@@ -3,7 +3,7 @@
 export const version = "0.3.0";
 export default function (K) {
 "use strict";
-const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
+const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -205,6 +205,12 @@ const TEXT = {
   cancelPreview: "Cancel preview",
   cancelPreviewOf: "Cancel preview: {name}",
   cancelled: "Preview cancelled.",
+  playing: "{name}, {part}, is playing in the preview.",
+  playingEveryday: "{name} is playing in the preview.",
+  playingRow: "Playing in the preview.",
+  stop: "Stop",
+  stopOf: "Stop the preview: {name}",
+  stopped: "Preview stopped.",
   copied: "Preview link copied.",
   copyHere: "Copying did not work here. Copy the link from this field:",
   linkLabel: "Preview link of {name}",
@@ -1473,7 +1479,8 @@ class SfShowList extends HTMLElement {
     pv.classList.toggle("on", !!pk);
     set(".pk > span", pk && pk.text);
     li.querySelector(".pk").hidden = !pk;
-    li.querySelector(".cx").setAttribute("aria-label", tr("cancelPreviewOf", { name: row.name }));
+    li.querySelector(".cx").textContent = tr(pk && pk.here ? "stop" : "cancelPreview");
+    li.querySelector(".cx").setAttribute("aria-label", tr(pk && pk.here ? "stopOf" : "cancelPreviewOf", { name: row.name }));
     // the copy of its link: "copied" on the button, or a field to copy it from by hand
     const cp = this._copied && this._copied.id === row.id ? this._copied : null, lk = li.querySelector(".lk");
     li.querySelector(".cl").textContent = cp && !cp.link ? cp.text : tr("copyLink");
@@ -1530,6 +1537,202 @@ class SfShowList extends HTMLElement {
         b.addEventListener("click", () => { pv.focus(); this.open = null; this._opened(li, row); this._fire("sf-preview", { id: row.id, part }); });
         return b;
       }));
+    }
+  }
+}
+
+// ==== editor/45-frame.js ====
+// The preview frame (docs/DECISIONS.md, "Visual editor"; dev/EDITOR.md,
+// "The preview frame"): where the dialog has two columns, ▶ plays the pick
+// in the dialog's preview half, on a model dashboard of its own: an iframe
+// made from text (srcdoc) in the panel "With these settings", holding a top
+// bar, a place for the strip and five plain cards (data-sf-perch), with the
+// theme's card colour, radius and font copied in as values. The core is
+// loaded into it again from its own address (CORE_URL; normally from the
+// browser's cache), and through it the pick's show and helper files; the
+// frame's <html> carries NAMES.frame, so its core plays only what it is
+// handed (SkyfolkCard.framePlay). Its card gets the editor's settings and a
+// cut-down hass (the weather entity's and the sun's states, the home's
+// location, dark mode; no connection, no callWS: no request to Home
+// Assistant). Inside it the sky and the stage are full-screen layers as
+// they are built to be: the frame is the screen.
+// Read-only: taps pass through, no focus, a screen reader skips it. It goes
+// when the window ends, on Stop, when the editor leaves the page, when the
+// tab is hidden, or when it did not come up within FRAME.WAIT (the editor
+// then falls back to the pick waiting for the dialog to close).
+const FRAME = { WAIT: 4000, LOOK: 500, MIN_H: 400, MAX_H: 560, MAX_W: 500, ONE: 440, HEAD: 56, CHROME: 208 };
+// The theme's values the model dashboard takes, read where the frame sits.
+const FRAME_VARS = ["--primary-text-color", "--secondary-text-color", "--primary-background-color", "--secondary-background-color",
+  "--card-background-color", "--ha-card-background", "--ha-card-border-radius", "--ha-card-box-shadow", "--primary-color",
+  "--state-icon-color", "--divider-color", "--app-header-background-color", "--app-header-text-color"];
+const FRAME_FONTS = ["--ha-font-family-body", "--paper-font-body1_-_font-family"];
+
+// Pure: the frame's page. vars: [[name, value]] (only those set), font, one
+// (one column), h (the frame's height): five cards under the strip.
+function framePage(vars, font, one, h) {
+  const rows = one ? 5 : 3, top = FRAME.HEAD + 8 + 44 + 8, gap = 8;
+  const card = Math.max(40, Math.min(110, Math.floor((h - top - 8 - gap * (rows - 1)) / rows)));
+  // a value cannot leave its rule or the style, nor fetch anything (url())
+  const css = (v) => (/url\s*\(|image-set|@import/i.test(String(v)) ? "" : String(v).replace(/[<>{};]/g, ""));
+  const root = vars.map(([k, v]) => [k, css(v)]).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).join(";");
+  const cards = `<div class="c" data-sf-perch><i></i><i></i></div>`.repeat(5);
+  return `<!DOCTYPE html><html ${NAMES.frame}><head><meta charset="utf-8"><style>
+:root{${root}}
+html,body{margin:0;height:100%;overflow:hidden}
+html{background:var(--primary-background-color,Canvas)}
+body{font-family:${css(font) || "Roboto,Noto,sans-serif"};font-size:14px;color:var(--primary-text-color,CanvasText)}
+.hd{height:${FRAME.HEAD}px;background:var(--app-header-background-color,var(--primary-color,Highlight))}
+.v{display:grid;grid-template-columns:${one ? "1fr" : "1fr 1fr"};gap:${gap}px;padding:8px}
+.s{grid-column:1/-1;height:44px}
+.c{height:${card}px;box-sizing:border-box;padding:10px 12px;background:var(--ha-card-background,var(--card-background-color,Canvas));border-radius:var(--ha-card-border-radius,12px);box-shadow:var(--ha-card-box-shadow,none)}
+.c i{display:block;height:8px;width:55%;border-radius:4px;background:currentColor;opacity:.18}
+.c i+i{margin-top:8px;width:35%;opacity:.12}
+</style></head><body><div class="hd"></div><div class="v"><div class="s"></div>${cards}</div></body></html>`;
+}
+
+// Pure: the cut-down hass the frame's card gets: the weather entity's and
+// the sun's states (as the card would pick them), the home's location and
+// time zone, dark mode, the language. Nothing to call or subscribe with.
+function frameHass(h, cfg) {
+  const states = (h && h.states) || {}, c = (h && h.config) || {}, out = {};
+  for (const id of [weatherEntity(cfg && cfg.entity, states), (cfg && typeof cfg.sun === "string" && cfg.sun) || CONFIG_DEFAULTS.sun]) {
+    if (id && states[id]) out[id] = states[id];
+  }
+  const config = {};
+  for (const k of ["latitude", "longitude", "elevation", "time_zone", "country", "unit_system"]) if (c[k] !== undefined) config[k] = c[k];
+  return { states: out, config, themes: { darkMode: !!(h && h.themes && h.themes.darkMode) }, language: (h && h.language) || "en", locale: (h && h.locale) || undefined };
+}
+
+class PreviewFrame {
+  constructor(ed) {
+    this.ed = ed;
+    this.f = null; // the iframe while it is up
+    this.card = null; // the Skyfolk card in it
+    this.key = null; // the pick it plays
+    this.onEnd = null;
+    this.gen = 0;
+    this.timer = 0;
+    this.sent = null; // the states last handed to its card
+    this.vis = () => { if (document.hidden) this.stop(); };
+  }
+
+  // Can ▶ play here: the panel drawn and on the page, beside the editor
+  // (two columns: measured, no breakpoint read), wide enough.
+  usable() {
+    const slot = this.ed.slot, shell = this.ed.shell;
+    if (!slot || !slot.isConnected || !shell || !shell.isConnected || !slot.shadowRoot || !slot.shadowRoot.querySelector(".fr")) return false;
+    const a = shell.getBoundingClientRect(), b = slot.getBoundingClientRect();
+    return a.width > 0 && b.width >= 280 && (b.left >= a.right - 1 || b.right <= a.left + 1);
+  }
+
+  get playing() {
+    return !!this.f;
+  }
+
+  // Bring the frame up and play key in it → Promise: true once it plays,
+  // false if it could not come up (nothing is left behind; onEnd is not
+  // called). onEnd(key) once when it ends after that; failed() instead
+  // when its window could not play (the show's file not loaded in it, the
+  // part not playable now): the frame goes and the caller falls back.
+  start(key, cfg, h, onEnd, failed = null) {
+    this.stop();
+    const gen = this.gen, at = this.usable() && this.ed.slot.shadowRoot.querySelector(".fr");
+    if (!at) return Promise.resolve(false);
+    const cs = getComputedStyle(at), vars = FRAME_VARS.map((k) => [k, cs.getPropertyValue(k).trim()]).filter(([, v]) => v);
+    const font = FRAME_FONTS.map((k) => cs.getPropertyValue(k).trim()).find(Boolean) || cs.fontFamily;
+    const w = Math.min(FRAME.MAX_W, at.getBoundingClientRect().width), hgt = Math.max(FRAME.MIN_H, Math.min(FRAME.MAX_H, innerHeight - FRAME.CHROME));
+    const f = (this.f = document.createElement("iframe"));
+    f.className = "frame";
+    f.title = "";
+    f.tabIndex = -1;
+    f.setAttribute("aria-hidden", "true");
+    f.setAttribute("inert", "");
+    f.style.height = `${hgt}px`;
+    f.srcdoc = framePage(vars, font, w < FRAME.ONE, hgt);
+    Object.assign(this, { key, onEnd, cfg: { ...cfg, type: `custom:${NAMES.tag}` }, sent: null });
+    const up = new Promise((done) => {
+      const t = (this.wait = setTimeout(() => done(false), FRAME.WAIT));
+      const ok = (v) => { clearTimeout(t); done(v); };
+      f.addEventListener("load", () => {
+        const win = f.contentWindow, d = f.contentDocument;
+        if (gen !== this.gen || !win || !d) return ok(false);
+        const s = d.createElement("script");
+        s.type = "module";
+        s.src = CORE_URL;
+        s.onerror = () => ok(false);
+        s.onload = () => {
+          if (gen !== this.gen) return ok(false);
+          try {
+            if (!win.customElements.get(NAMES.tag)) return ok(false);
+            const card = d.createElement(NAMES.tag);
+            card.setConfig(win.JSON.parse(JSON.stringify(this.cfg)));
+            this.card = card;
+            this.hass(h);
+            d.querySelector(".s").append(card);
+            ok(true);
+          } catch (e) {
+            ok(false);
+          }
+        };
+        d.head.append(s);
+      }, { once: true });
+    });
+    at.append(f);
+    return up.then((ok) => {
+      if (gen !== this.gen) return false;
+      if (!ok) {
+        this.onEnd = null; // the caller falls back
+        this.stop();
+        return false;
+      }
+      document.addEventListener("visibilitychange", this.vis);
+      this.timer = setInterval(() => this.look(), FRAME.LOOK);
+      const ended = (played) => {
+        if (gen !== this.gen) return;
+        if (played === false && failed) this.onEnd = null; // not played: the caller falls back, no "ended"
+        this.stop();
+        if (played === false && failed) failed(key);
+      };
+      Promise.resolve(this.card.framePlay(key)).then(ended, () => ended(false));
+      return true;
+    });
+  }
+
+  // While it plays: gone with the panel or the editor, or a hidden tab.
+  look() {
+    if (!this.f) return;
+    if (!this.f.isConnected || !this.ed.shell.isConnected || document.hidden) this.stop();
+  }
+
+  // New states from Home Assistant: the weather's and the sun's handed on
+  // when they changed.
+  hass(h) {
+    const card = this.card, win = this.f && this.f.contentWindow;
+    if (!card || !win || !h) return;
+    const m = frameHass(h, this.cfg), ids = Object.keys(m.states).sort(), was = this.sent;
+    const same = was && was.ids.join() === ids.join() && ids.every((id) => was.states[id] === m.states[id]) && was.dark === m.themes.darkMode;
+    if (same) return;
+    this.sent = { ids, states: m.states, dark: m.themes.darkMode };
+    try {
+      card.hass = win.JSON.parse(JSON.stringify(m));
+    } catch (e) { /* a frame going away */ }
+  }
+
+  // Take it away (its realm and everything in it go with it); onEnd(key)
+  // once, if it was playing.
+  stop() {
+    this.gen++;
+    clearTimeout(this.wait);
+    clearInterval(this.timer);
+    this.timer = 0;
+    document.removeEventListener("visibilitychange", this.vis);
+    const f = this.f, end = this.onEnd, key = this.key;
+    Object.assign(this, { f: null, card: null, key: null, onEnd: null, sent: null });
+    if (f) f.remove();
+    if (f && end && key) {
+      try {
+        end(key);
+      } catch (e) { /* an editor already gone */ }
     }
   }
 }
@@ -1686,6 +1889,7 @@ li{display:flex;align-items:center;gap:8px;padding:2px 0}
 .key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--ha-font-size-xs,11px)}
 .key span{display:inline-flex;align-items:center;gap:4px}
 .key .c{width:14px;height:10px}
+.fr iframe{display:block;width:100%;max-width:${FRAME.MAX_W}px;margin:10px auto 0;border:0;border-radius:var(--ha-card-border-radius,12px);pointer-events:none;background:transparent}
 .say{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [hidden]{display:none!important}
 `;
@@ -1704,7 +1908,9 @@ class Editor {
     this.h = null;
     this.forms = {};
     this.f = {}; // the holiday list's filters, as it reports them
-    this.pick = null; // the preview picked: { id, key, text }, drawn in its row
+    this.pick = null; // the preview picked: { id, key, text, said, here }, drawn in its row (here: playing in the preview frame)
+    this.slot = null; // the panel's place under the card in the dialog's preview, last drawn (panel)
+    this.frame = new PreviewFrame(this);
     this.copied = null; // the last copy of a preview link: { id, text, link }, drawn in its row
     this.copyTimer = 0;
     // the pick ended (played, expired, cancelled, replaced): its line goes;
@@ -1847,6 +2053,7 @@ class Editor {
 
   set hass(h) {
     this.h = h;
+    this.frame.hass(h);
     for (const f of Object.values(this.forms)) f.hass = h;
     if (this.keyOf(h) !== this.key) this.render();
   }
@@ -1947,12 +2154,14 @@ class Editor {
     return null;
   }
 
-  // What a pick says until the dialog closes: in its row (text: the name is
-  // on the row's line already), and in the announcement and the preview's
-  // panel (said: with the name).
-  pickText(s, part) {
+  // What a pick says until the dialog closes (here: while it plays in the
+  // preview frame): in its row (text: the name is on the row's line
+  // already), and in the announcement and the preview's panel (said: with
+  // the name).
+  pickText(s, part, here = false) {
     const name = s.name || s.id, ev = isEveryday(s), word = tr(`partWord.${part}`);
-    return { text: ev ? tr("pendingRowEveryday") : tr("pendingRow", { part: word }), said: ev ? tr("pendingEveryday", { name }) : tr("pending", { name, part: word }) };
+    if (here) return { here: true, text: tr("playingRow"), said: ev ? tr("playingEveryday", { name }) : tr("playing", { name, part: word }) };
+    return { here: false, text: ev ? tr("pendingRowEveryday") : tr("pendingRow", { part: word }), said: ev ? tr("pendingEveryday", { name }) : tr("pending", { name, part: word }) };
   }
 
   // The one polite announcement of the pick and the copy (the row shows them).
@@ -1961,22 +2170,38 @@ class Editor {
     if (el) el.textContent = text;
   }
 
-  // A preview picked: kept by the core until the dialog closes, its line in
-  // the row that was clicked (the one picked before goes).
+  // A preview picked, its line in the row that was clicked (the one picked
+  // before goes): played in the preview frame where the dialog has two
+  // columns (PreviewFrame), else, or when the frame does not come up, kept
+  // by the core until the dialog closes (editorPreview). A pick played in
+  // the frame is spent: it does not play on the dashboard afterwards.
   preview(id, part) {
     const s = byId(id);
     if (!s || this.previewOff()) return;
     const key = isEveryday(s) ? id : `${id}:${part}`;
-    editorPreview(key, this.ended);
-    this.pick = { id, key, ...this.pickText(s, part) };
+    const wait = () => {
+      editorPreview(key, this.ended);
+      this.pick = { id, key, ...this.pickText(s, part) };
+      this.say(this.pick.said);
+      this.render();
+    };
+    this.frame.stop();
+    if (!this.frame.usable()) return wait();
+    editorPreview(null); // a pick waiting for the dialog to close goes
+    this.pick = { id, key, ...this.pickText(s, part, true) };
     this.say(this.pick.said);
     this.render();
+    const mine = this.pick;
+    const back = () => { if (this.pick === mine) wait(); };
+    this.frame.start(key, this.cfg, this.h, this.ended, back).then((up) => { if (!up) back(); });
   }
 
   cancel() {
-    editorPreview(null);
+    const here = !!(this.pick && this.pick.here);
     this.pick = null;
-    this.say(tr("cancelled"));
+    if (here) this.frame.stop();
+    else editorPreview(null);
+    this.say(tr(here ? "stopped" : "cancelled"));
     this.render();
   }
 
@@ -2212,13 +2437,12 @@ class Editor {
   panel(slot) {
     const r = slot.shadowRoot || slot.attachShadow({ mode: "open" });
     if (!r.firstChild) {
-      r.innerHTML = `<style>${PANEL_CSS}</style><section class="wp"><h3></h3><p class="mk"></p><p class="pk" hidden><span></span><button type="button"></button></p><h4></h4><div class="ax" aria-hidden="true"></div><ul class="st"></ul><p class="none" hidden></p><p class="ev"></p><p class="key" aria-hidden="true"></p></section>`;
+      r.innerHTML = `<style>${PANEL_CSS}</style><section class="wp"><h3></h3><p class="mk"></p><p class="pk" hidden><span></span><button type="button"></button></p><div class="fr"></div><h4></h4><div class="ax" aria-hidden="true"></div><ul class="st"></ul><p class="none" hidden></p><p class="ev"></p><p class="key" aria-hidden="true"></p></section>`;
       r.querySelector("h3").textContent = tr("withThese");
       r.querySelector(".mk").textContent = tr("editOnly");
       r.querySelector("h4").textContent = tr("comingUp", { n: UPCOMING });
       r.querySelector(".wp").setAttribute("aria-label", tr("withThese"));
       const cx = r.querySelector(".pk button");
-      cx.textContent = tr("cancelPreview");
       cx.addEventListener("click", (e) => { e.stopPropagation(); this.cancel(); });
       r.querySelector(".key").replaceChildren(...["day", "near", "turns", "behind"].map((k) => {
         const x = document.createElement("span"), c = document.createElement("i");
@@ -2227,13 +2451,15 @@ class Editor {
         return x;
       }));
     }
-    const n = today(), locale = localeOf(this.h), readable = !!summary(this.cfg);
-    const key = JSON.stringify([this.cfg, this.pick && this.pick.key, n, locale, readable]);
+    this.slot = slot;
+    const n = today(), locale = localeOf(this.h), readable = !!summary(this.cfg), here = !!(this.pick && this.pick.here);
+    const key = JSON.stringify([this.cfg, this.pick && this.pick.key, here, n, locale, readable]);
     if (slot.dataset.k === key) return;
     slot.dataset.k = key;
     const pk = r.querySelector(".pk");
     pk.hidden = !this.pick;
     pk.querySelector("span").textContent = this.pick ? this.pick.said : "";
+    pk.querySelector("button").textContent = tr(here ? "stop" : "cancelPreview");
     const st = readable ? strip(this.cfg, n, locale) : { days: [], rows: [], free: 0, everyday: [], off: false };
     const cells = (list) => list.map((c) => { const i = document.createElement("i"); i.className = c ? `c ${c.kind === "hidden" ? "behind" : c.kind}` : "c"; return i; });
     // the days: a date every week over the strip
@@ -2276,7 +2502,7 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
     readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
-    missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };
 return EDITOR_API;

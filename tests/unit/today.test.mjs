@@ -331,7 +331,7 @@ describe("a Save reaches the Skyfolk card (core/77-dashboard.js)", () => {
       found.lovelace.config = { ...found.lovelace.config };
       assert.equal(T.dashBusy(found), true, "replaced: a save may be under way");
     } finally {
-      T.dialogEvent("dialog-closed", {});
+      T.dialogReset();
       T.DASH.WAIT = WAIT;
       T.DASH.STABLE = STABLE;
     }

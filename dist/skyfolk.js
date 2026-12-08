@@ -132,7 +132,8 @@ const VERSION = "0.3.0";
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
 // self-test file, its global and its panel ids, the show, helper and about
 // files' prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
-// "what's on today" card's element, picker entry and file.
+// "what's on today" card's element, picker entry and file, and the mark on
+// the editor's preview frame (framedPage).
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -157,6 +158,7 @@ const CHANNELS = {
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
     todayTag: "skyfolk-today-card", todayEditorTag: "skyfolk-today-card-editor", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
     todayDescription: "Tap it to read what the Skyfolk card plays on the dashboard today, phase by phase.",
+    frame: "data-skyfolk-frame",
   },
   dev: {
     tag: "skyfolk-card-dev", alias: null, rivals: ["skyfolk-card", "weather-background"],
@@ -170,9 +172,16 @@ const CHANNELS = {
     todayTag: "skyfolk-today-card-dev", todayEditorTag: "skyfolk-today-card-dev-editor", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
     todayDescription: "The dev build's \"what's on today\" card, for a test dashboard only.",
     off: "Skyfolk (dev) is off: this view also has the release card",
+    frame: "data-skyfolk-dev-frame",
   },
 };
 const NAMES = Object.freeze({ channel: CHANNEL, stamp: BUILD_STAMP, ...CHANNELS[CHANNEL] });
+// The editor's preview frame (editor/45-frame.js, docs/DECISIONS.md "Visual
+// editor"): a model dashboard of its own whose <html> carries NAMES.frame.
+// On such a page no window starts by itself and no show file is loaded
+// ahead (core/90-schedule.js); the card plays only what the editor hands
+// it (SkyfolkCard.framePlay), and adds no picker entry and no console line.
+const framedPage = () => !!(document.documentElement && document.documentElement.hasAttribute && document.documentElement.hasAttribute(NAMES.frame));
 // The sky layers of the other builds: while one of them is on the page, this
 // build leaves Home Assistant's variables on <html> to it.
 const OTHER_LAYERS = Object.values(CHANNELS).map((c) => c.layer).filter((id) => id !== NAMES.layer);
@@ -1926,25 +1935,71 @@ const CAPS = {
   },
 };
 
-// HA dialogs: hass-more-info (with an entity) and show-dialog open one;
-// dialog-closed, more-info without entity or popstate close it (HA 2026.11
-// closes more-info through history.back()).
+// HA dialogs, kept as a stack of the open ones' tags (`tags`, each once,
+// the top last): show-dialog opens one (its dialogTag, "?" without one),
+// hass-more-info with an entity opens the more-info dialog, without one it
+// closes it. dialog-closed closes the dialog it names (detail.dialog, else
+// the element that fired it); one that names none we know of closes the top
+// one. popstate (HA closes its top dialog on Back; HA 2026.11 closes
+// more-info through history.back()) closes every one but the card dialog.
 // The card's own dialog (the "what's on today" card's explanation) counts
 // too, while it is open (ownDialog): `ha` is Home Assistant's, `own` ours.
 // `edit`: Home Assistant's card dialog (hui-dialog-edit-card) is open, from
-// its show-dialog until its own dialog-closed (a dialog it opens on top,
-// such as "unsaved changes", does not end it); the today card's second save
-// waits for it (core/77-dashboard.js, dashBusy).
-const DIALOG = { open: false, ha: false, own: false, edit: false, EDIT_TAG: "hui-dialog-edit-card", EVENT: `${NAMES.keyframes}dialog` };
-const dialogSet = () => { DIALOG.open = DIALOG.ha || DIALOG.own; DECOR.onDialog(DIALOG.open); };
-function dialogEvent(type, detail) {
-  const d = detail || {};
-  DIALOG.ha = type === "show-dialog" || (type === "hass-more-info" && !!d.entityId);
-  if (type === "show-dialog" && d.dialogTag === DIALOG.EDIT_TAG) DIALOG.edit = true;
-  if (type === "dialog-closed" && (!d.dialog || d.dialog === DIALOG.EDIT_TAG)) DIALOG.edit = false;
+// its show-dialog until its own dialog-closed: a dialog it opens on top,
+// such as "unsaved changes", closing does not end it, and `open` stays true
+// under it. After a popstate it is looked at once HA has handled the Back
+// (EDIT_WAIT): disconnected or closed without its dialog-closed, it ends
+// there (editDialogOpen). The today card's second save waits for it
+// (core/77-dashboard.js, dashBusy); so does the editor's pick.
+const DIALOG = {
+  open: false, ha: false, own: false, edit: false, tags: [], _wait: 0,
+  EDIT_TAG: "hui-dialog-edit-card", MORE_TAG: "ha-more-info-dialog", EDIT_WAIT: 700, EVENT: `${NAMES.keyframes}dialog`,
+};
+const dialogSet = () => {
+  DIALOG.ha = DIALOG.tags.length > 0;
+  DIALOG.edit = DIALOG.tags.includes(DIALOG.EDIT_TAG);
+  DIALOG.open = DIALOG.ha || DIALOG.own;
+  DECOR.onDialog(DIALOG.open);
+};
+// Is Home Assistant's card dialog still open? Its element (in Home
+// Assistant's shadow root, or in the page) disconnected, or saying it is
+// closed (`_open` false): no. Not found where it is looked for (Home
+// Assistant may place it elsewhere): taken as still open, so a Back that
+// only dismissed a dialog on top never ends it; its own dialog-closed does.
+function editDialogOpen() {
+  const ha = document.querySelector("home-assistant"), T = DIALOG.EDIT_TAG;
+  const el = (ha && ha.shadowRoot && ha.shadowRoot.querySelector(T)) || document.querySelector(T);
+  if (!el) return true;
+  return el.isConnected && el._open !== false;
+}
+// origin: the tag of the element that fired the event, if any.
+function dialogEvent(type, detail, origin) {
+  const d = detail || {}, T = DIALOG.tags, E = DIALOG.EDIT_TAG;
+  const drop = (tag) => { const i = T.indexOf(tag); if (i >= 0) T.splice(i, 1); return i >= 0; };
+  const open = (tag) => { drop(tag); T.push(tag); };
+  const top = () => { for (let i = T.length - 1; i >= 0; i--) if (T[i] !== E) return T.splice(i, 1); };
+  if (type === "show-dialog") open(d.dialogTag || "?");
+  else if (type === "hass-more-info") { if (d.entityId) open(DIALOG.MORE_TAG); else if (!drop(DIALOG.MORE_TAG)) top(); }
+  else if (type === "dialog-closed") { const tag = d.dialog || origin; if (!drop(tag) && tag !== E) top(); }
+  else if (type === "popstate") {
+    T.splice(0, T.length, ...T.filter((t) => t === E));
+    clearTimeout(DIALOG._wait);
+    if (T.length) DIALOG._wait = setTimeout(() => { if (DIALOG.edit && !editDialogOpen()) { drop(E); dialogSet(); } }, DIALOG.EDIT_WAIT);
+  }
   dialogSet();
 }
-for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) window.addEventListener(type, (e) => dialogEvent(type, e.detail));
+// Back to no dialog (the self-test and the tests).
+function dialogReset() {
+  clearTimeout(DIALOG._wait);
+  DIALOG.tags.length = 0;
+  dialogSet();
+}
+for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) {
+  window.addEventListener(type, (e) => {
+    const from = type === "dialog-closed" && e.composedPath ? e.composedPath()[0] : null;
+    dialogEvent(type, e.detail, from && from.localName ? from.localName : undefined);
+  });
+}
 // The card's own dialog opened (true) or closed (false); a running show
 // halts as for Home Assistant's (ShowRun listens for DIALOG.EVENT).
 function ownDialog(open) {
@@ -4397,7 +4452,7 @@ const SHOW = {
   // while one is pending or playing, unless a delay is given.
   arm(delay) {
     const o = this.owner();
-    if (this.run || document.hidden || !o) return;
+    if (this.run || document.hidden || !o || framedPage()) return; // the preview frame: only what the editor hands it
     if (delay == null) {
       if (this.timer) return;
       delay = this.soon(o._config);
@@ -4452,7 +4507,7 @@ const SHOW = {
     // weather or the time of day may change); after a playSeasonal(id) the
     // schedule goes on (arm() keeps a look that is already pending).
     const later = () => { if (fresh()) this.arm(id ? undefined : this.idleMs(owner._config)); return false; };
-    if (!id) LOADER.everyday(owner); // preloaded, not waited for
+    if (!id && !framedPage()) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
     // Shows that take turns: all their files are loaded, the pick's waited
     // for (the others too when it fails); the turn passes over one whose
@@ -4503,7 +4558,7 @@ const SHOW = {
       if (!changed) this.seen = this.due(owner);
     }
     this.arm(changed ? Math.min(this.soon(cfg), this.pauseMs(cfg)) : this.pauseMs(cfg));
-    LOADER.ahead(owner); // preload the next shows, release the others' art
+    if (!framedPage()) LOADER.ahead(owner); // preload the next shows, release the others' art (never in the preview frame)
     return true;
   },
   // Between sequences of a window that was not forced: is the same season
@@ -5077,6 +5132,17 @@ class SkyfolkCard extends HTMLElement {
     return SHOW.play(id, this);
   }
 
+  // The editor's preview frame only (framedPage; editor/45-frame.js): play
+  // this pick's window with motion forced for it, as editorPreview does on
+  // the dashboard (the weather's caps and puddles still follow the device,
+  // SHOW.deviceReduced) → true once played, false if it could not play now.
+  framePlay(id) {
+    if (!framedPage() || this._off) return Promise.resolve(false);
+    SHOW.force = true;
+    const done = (v) => { SHOW.force = false; return v; };
+    return SHOW.play(String(id), this).then(done, () => done(false));
+  }
+
   // The live self-test (tests/README.md) → the JSON report.
   runSelfTest(options) {
     return selfTest(this, options);
@@ -5160,9 +5226,9 @@ class SkyfolkLegacyAlias extends SkyfolkCard {}
 if (!customElements.get(NAMES.tag)) customElements.define(NAMES.tag, SkyfolkCard);
 if (NAMES.alias && !customElements.get(NAMES.alias)) customElements.define(NAMES.alias, SkyfolkLegacyAlias);
 
-// The card picker (only the new name is listed).
+// The card picker (only the new name is listed; none in the preview frame).
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
+if (!framedPage() && !window.customCards.some((c) => c && c.type === NAMES.tag)) {
   window.customCards.push({
     type: NAMES.tag,
     name: NAMES.title,
@@ -5171,15 +5237,18 @@ if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
     documentationURL: "https://github.com/basile-done/skyfolk#configuration",
   });
 }
-console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
+if (!framedPage()) console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 
 // ==== card/30-editor.js ====
 // ---------------------------------------------------------------- visual editor: the shell
 // Imports the editor file next to the card when first shown, once per page
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
+// The core's own address: the editor's preview frame loads it again, into
+// the frame (editor/45-frame.js).
+const CORE_URL = import.meta.url;
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -5321,7 +5390,8 @@ function editorPanels() {
 
 // A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as
 // playSeasonal(pick) once no dialog or editor is open (Home Assistant's card
-// dialog counts until its own dialog-closed, DIALOG.edit); tried again until it
+// dialog counts until it has closed, also under its code editor: DIALOG.open
+// stays true while it is, core/50-decor.js); tried again until it
 // has played, for at most two minutes, or until a cancel (null). The two
 // minutes count from the moment the last dialog and editor closed: while one
 // is open the pick waits without expiring. Once a window has started nothing
@@ -5331,12 +5401,12 @@ function editorPanels() {
 // (played, expired, cancelled or replaced), so the editor can clear its line.
 // gen counts the calls: a try started for an earlier call (even of the same
 // pick) that resolves late is ignored, so it can never leave a timer behind.
-const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, gen: 0, seen: 0, WAIT: 120000, AGAIN: 10000, EDIT_MAX: 600000, onEnd: null };
+const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, gen: 0, WAIT: 120000, AGAIN: 10000, onEnd: null };
 function editorPreview(pick, onEnd = null) {
   const P = EDITOR_PICK, id = pick ? String(pick) : null, was = P.pick, end = P.onEnd, gen = ++P.gen;
   clearInterval(P.timer);
   SHOW.force = false;
-  Object.assign(P, { pick: id, timer: 0, next: 0, seen: Date.now(), until: Date.now() + P.WAIT, onEnd: id && typeof onEnd === "function" ? onEnd : null });
+  Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT, onEnd: id && typeof onEnd === "function" ? onEnd : null });
   if (end && was) {
     try {
       end(was);
@@ -5346,15 +5416,9 @@ function editorPreview(pick, onEnd = null) {
   let until = P.until;
   const look = () => {
     if (P.gen !== gen) return;
-    // the clock starts when they close. DIALOG.edit too: Home Assistant's card
-    // dialog may still be open after a dialog it opened on top has closed
-    // (dialog-closed clears DIALOG.open), and its code editor removes ours
-    // (#58). That flag alone holds the pick for at most EDIT_MAX after the
-    // last dialog or editor was seen, in case it was never cleared: then the
-    // pick plays.
-    const now = Date.now();
-    if (DIALOG.open || EDITOR.shells.size) P.seen = now;
-    if (DIALOG.open || EDITOR.shells.size || (DIALOG.edit && now - P.seen < P.EDIT_MAX)) { until = P.until = now + P.WAIT; return; }
+    // the clock starts when they close (Home Assistant's card dialog under
+    // its code editor, where ours is gone, counts: #58)
+    if (DIALOG.open || EDITOR.shells.size) { until = P.until = Date.now() + P.WAIT; return; }
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || document.hidden || !SHOW.owner()) return;
     clearInterval(P.timer); // one try at a time, and no expiry while it runs
@@ -5492,7 +5556,7 @@ class SkyfolkTodayCard extends HTMLElement {
 SkyfolkTodayCard._live = new Set(); // the today cards on the page
 if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
+if (!framedPage() && !window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
   window.customCards.push({ type: NAMES.todayTag, name: NAMES.todayTitle, description: NAMES.todayDescription, preview: false });
 }
 
@@ -5563,7 +5627,7 @@ export const __test = Object.freeze({
   SEASONS, season: (id) => showById(id), SHOW_ALIASES, showId, showIds, showById, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps, puddlesOn, skyOn,
-  SHOW, DECOR, CAPS, DIALOG, dialogEvent, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
+  SHOW, DECOR, CAPS, DIALOG, dialogEvent, dialogReset, editDialogOpen, framedPage, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
   CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, CULTURE_COUNTRY, stubShows, stubConfig, sunOf, culturesOf, preselected, showsProblem, isEveryday,
   SETTINGS, SHOWS_PARTS, settingsGate, versionsFor, storedVersion, wholeIn, bandsOf, BAND_KEYS, BAND_RANGE, cardSettings, SKY_PERCENT,
   HALVES, holidayKind, parseGroup, groupsOf, followedGroups, groupHas, showsReadable, groupsText, showsCanonical, withShows, showsFollow, showsSet, showsClear, newIn, releaseOf, RELEASE_RE,

@@ -959,6 +959,38 @@ describe("what the card needs and does not find", () => {
   });
 });
 
+describe("the preview frame's page and hass (editor/45-frame.js)", () => {
+  test("a model dashboard: the frame's mark, a top bar, a place for the strip and five plain cards; one column when narrow; no script", () => {
+    const two = P.framePage([["--primary-color", "red"]], "Roboto", false, 560), one = P.framePage([], "", true, 400);
+    for (const h of [two, one]) {
+      assert.match(h, new RegExp(`^<!DOCTYPE html><html ${T.names.frame}>`));
+      assert.equal(h.match(/data-sf-perch/g).length, 5);
+      assert.match(h, /<div class="s"><\/div>/);
+      assert.doesNotMatch(h, /<script/i, "the editor loads the core into it; nothing inline");
+      const card = Number(/\.c\{height:(\d+)px/.exec(h)[1]);
+      assert.ok(card >= 40 && card <= 110, String(card));
+      assert.ok(P.FRAME.HEAD + 8 + 44 + 8 >= T.PERCH_TOP, "the cards start below where the core looks for them");
+    }
+    assert.match(two, /grid-template-columns:1fr 1fr/);
+    assert.match(one, /grid-template-columns:1fr;/);
+    assert.match(two, /--primary-color:red/);
+    assert.match(P.framePage([["--x", "a}b<c>d;e"]], "f<o>n}t", false, 500), /--x:abcde[^<]*font-family:font;/, "values cannot leave their rule or the style");
+    assert.doesNotMatch(P.framePage([["--ha-card-background", "url(/local/bg.png)"], ["--y", "image-set('a.png' 1x)"]], "", false, 500), /url\(|image-set|:root\{[^}]*--/, "nothing that would fetch");
+  });
+  test("its hass: the weather entity's and the sun's states, the home's location, dark mode; nothing to call or subscribe with", () => {
+    const h = { states: { "weather.b": { state: "rainy" }, "weather.a": { state: "sunny" }, "sun.sun": { state: "below_horizon" }, "sun.x": { state: "above_horizon" }, "light.k": { state: "on" } },
+      config: { latitude: 52, longitude: 5, time_zone: "Europe/Amsterdam", country: "NL", unit_system: { temperature: "°C" }, external_url: "x" }, themes: { darkMode: true }, language: "ro", locale: { language: "ro" },
+      callWS: () => {}, connection: {}, user: { name: "x" } };
+    const m = P.frameHass(h, {});
+    assert.deepEqual(Object.keys(m.states).sort(), ["sun.sun", "weather.a"], "the first weather entity, as the card picks it, and sun.sun");
+    assert.deepEqual(Object.keys(P.frameHass(h, { entity: "weather.b", sun: "sun.x" }).states).sort(), ["sun.x", "weather.b"]);
+    assert.deepEqual(Object.keys(m).sort(), ["config", "language", "locale", "states", "themes"]);
+    assert.deepEqual(m.config, { latitude: 52, longitude: 5, time_zone: "Europe/Amsterdam", country: "NL", unit_system: { temperature: "°C" } });
+    assert.equal(m.themes.darkMode, true);
+    assert.deepEqual(P.frameHass(null, {}).states, {});
+  });
+});
+
 describe("scans of src/editor/", () => {
   const src = fs.readdirSync(EDITOR_SRC).filter((f) => f.endsWith(".js")).map((f) => [f, fs.readFileSync(path.join(EDITOR_SRC, f), "utf8")]);
   const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
@@ -968,6 +1000,10 @@ describe("scans of src/editor/", () => {
       const c = code(s);
       for (const bad of [/localStorage/, /sessionStorage/, /indexedDB/, /document\.cookie/, /\bfetch\s*\(/, /XMLHttpRequest/, /WebSocket/, /sendBeacon/, /callWS/, /callApi/, /callService/, /\bimport\s*\(/, /hass\.connection/]) assert.doesNotMatch(c, bad, `${f}: ${bad}`);
     }
+  });
+  test("the only file it loads is the core's own, into the preview frame", () => {
+    const loads = src.flatMap(([f, s]) => [...code(s).matchAll(/\.src\s*=\s*([^;\n]+)/g)].map((m) => `${f}: ${m[1].trim()}`));
+    assert.deepEqual(loads, ["45-frame.js: CORE_URL"]);
   });
   test("no colour written as a number: theme variables and the browser's own colour words only", () => {
     for (const [f, s] of src) {

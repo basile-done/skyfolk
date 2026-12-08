@@ -440,6 +440,17 @@ class SkyfolkCard extends HTMLElement {
     return SHOW.play(id, this);
   }
 
+  // The editor's preview frame only (framedPage; editor/45-frame.js): play
+  // this pick's window with motion forced for it, as editorPreview does on
+  // the dashboard (the weather's caps and puddles still follow the device,
+  // SHOW.deviceReduced) → true once played, false if it could not play now.
+  framePlay(id) {
+    if (!framedPage() || this._off) return Promise.resolve(false);
+    SHOW.force = true;
+    const done = (v) => { SHOW.force = false; return v; };
+    return SHOW.play(String(id), this).then(done, () => done(false));
+  }
+
   // The live self-test (tests/README.md) → the JSON report.
   runSelfTest(options) {
     return selfTest(this, options);
@@ -523,9 +534,9 @@ class SkyfolkLegacyAlias extends SkyfolkCard {}
 if (!customElements.get(NAMES.tag)) customElements.define(NAMES.tag, SkyfolkCard);
 if (NAMES.alias && !customElements.get(NAMES.alias)) customElements.define(NAMES.alias, SkyfolkLegacyAlias);
 
-// The card picker (only the new name is listed).
+// The card picker (only the new name is listed; none in the preview frame).
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
+if (!framedPage() && !window.customCards.some((c) => c && c.type === NAMES.tag)) {
   window.customCards.push({
     type: NAMES.tag,
     name: NAMES.title,
@@ -534,4 +545,4 @@ if (!window.customCards.some((c) => c && c.type === NAMES.tag)) {
     documentationURL: "https://github.com/basile-done/skyfolk#configuration",
   });
 }
-console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
+if (!framedPage()) console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);

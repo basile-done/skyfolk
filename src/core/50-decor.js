@@ -365,25 +365,71 @@ const CAPS = {
   },
 };
 
-// HA dialogs: hass-more-info (with an entity) and show-dialog open one;
-// dialog-closed, more-info without entity or popstate close it (HA 2026.11
-// closes more-info through history.back()).
+// HA dialogs, kept as a stack of the open ones' tags (`tags`, each once,
+// the top last): show-dialog opens one (its dialogTag, "?" without one),
+// hass-more-info with an entity opens the more-info dialog, without one it
+// closes it. dialog-closed closes the dialog it names (detail.dialog, else
+// the element that fired it); one that names none we know of closes the top
+// one. popstate (HA closes its top dialog on Back; HA 2026.11 closes
+// more-info through history.back()) closes every one but the card dialog.
 // The card's own dialog (the "what's on today" card's explanation) counts
 // too, while it is open (ownDialog): `ha` is Home Assistant's, `own` ours.
 // `edit`: Home Assistant's card dialog (hui-dialog-edit-card) is open, from
-// its show-dialog until its own dialog-closed (a dialog it opens on top,
-// such as "unsaved changes", does not end it); the today card's second save
-// waits for it (core/77-dashboard.js, dashBusy).
-const DIALOG = { open: false, ha: false, own: false, edit: false, EDIT_TAG: "hui-dialog-edit-card", EVENT: `${NAMES.keyframes}dialog` };
-const dialogSet = () => { DIALOG.open = DIALOG.ha || DIALOG.own; DECOR.onDialog(DIALOG.open); };
-function dialogEvent(type, detail) {
-  const d = detail || {};
-  DIALOG.ha = type === "show-dialog" || (type === "hass-more-info" && !!d.entityId);
-  if (type === "show-dialog" && d.dialogTag === DIALOG.EDIT_TAG) DIALOG.edit = true;
-  if (type === "dialog-closed" && (!d.dialog || d.dialog === DIALOG.EDIT_TAG)) DIALOG.edit = false;
+// its show-dialog until its own dialog-closed: a dialog it opens on top,
+// such as "unsaved changes", closing does not end it, and `open` stays true
+// under it. After a popstate it is looked at once HA has handled the Back
+// (EDIT_WAIT): disconnected or closed without its dialog-closed, it ends
+// there (editDialogOpen). The today card's second save waits for it
+// (core/77-dashboard.js, dashBusy); so does the editor's pick.
+const DIALOG = {
+  open: false, ha: false, own: false, edit: false, tags: [], _wait: 0,
+  EDIT_TAG: "hui-dialog-edit-card", MORE_TAG: "ha-more-info-dialog", EDIT_WAIT: 700, EVENT: `${NAMES.keyframes}dialog`,
+};
+const dialogSet = () => {
+  DIALOG.ha = DIALOG.tags.length > 0;
+  DIALOG.edit = DIALOG.tags.includes(DIALOG.EDIT_TAG);
+  DIALOG.open = DIALOG.ha || DIALOG.own;
+  DECOR.onDialog(DIALOG.open);
+};
+// Is Home Assistant's card dialog still open? Its element (in Home
+// Assistant's shadow root, or in the page) disconnected, or saying it is
+// closed (`_open` false): no. Not found where it is looked for (Home
+// Assistant may place it elsewhere): taken as still open, so a Back that
+// only dismissed a dialog on top never ends it; its own dialog-closed does.
+function editDialogOpen() {
+  const ha = document.querySelector("home-assistant"), T = DIALOG.EDIT_TAG;
+  const el = (ha && ha.shadowRoot && ha.shadowRoot.querySelector(T)) || document.querySelector(T);
+  if (!el) return true;
+  return el.isConnected && el._open !== false;
+}
+// origin: the tag of the element that fired the event, if any.
+function dialogEvent(type, detail, origin) {
+  const d = detail || {}, T = DIALOG.tags, E = DIALOG.EDIT_TAG;
+  const drop = (tag) => { const i = T.indexOf(tag); if (i >= 0) T.splice(i, 1); return i >= 0; };
+  const open = (tag) => { drop(tag); T.push(tag); };
+  const top = () => { for (let i = T.length - 1; i >= 0; i--) if (T[i] !== E) return T.splice(i, 1); };
+  if (type === "show-dialog") open(d.dialogTag || "?");
+  else if (type === "hass-more-info") { if (d.entityId) open(DIALOG.MORE_TAG); else if (!drop(DIALOG.MORE_TAG)) top(); }
+  else if (type === "dialog-closed") { const tag = d.dialog || origin; if (!drop(tag) && tag !== E) top(); }
+  else if (type === "popstate") {
+    T.splice(0, T.length, ...T.filter((t) => t === E));
+    clearTimeout(DIALOG._wait);
+    if (T.length) DIALOG._wait = setTimeout(() => { if (DIALOG.edit && !editDialogOpen()) { drop(E); dialogSet(); } }, DIALOG.EDIT_WAIT);
+  }
   dialogSet();
 }
-for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) window.addEventListener(type, (e) => dialogEvent(type, e.detail));
+// Back to no dialog (the self-test and the tests).
+function dialogReset() {
+  clearTimeout(DIALOG._wait);
+  DIALOG.tags.length = 0;
+  dialogSet();
+}
+for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) {
+  window.addEventListener(type, (e) => {
+    const from = type === "dialog-closed" && e.composedPath ? e.composedPath()[0] : null;
+    dialogEvent(type, e.detail, from && from.localName ? from.localName : undefined);
+  });
+}
 // The card's own dialog opened (true) or closed (false); a running show
 // halts as for Home Assistant's (ShowRun listens for DIALOG.EVENT).
 function ownDialog(open) {

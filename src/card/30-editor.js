@@ -2,6 +2,9 @@
 // Imports the editor file next to the card when first shown, once per page
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
+// The core's own address: the editor's preview frame loads it again, into
+// the frame (editor/45-frame.js).
+const CORE_URL = import.meta.url;
 // The core names the editor uses (written by the build, as kit).
 const editorKit = () => ({});
 
@@ -145,7 +148,8 @@ function editorPanels() {
 
 // A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as
 // playSeasonal(pick) once no dialog or editor is open (Home Assistant's card
-// dialog counts until its own dialog-closed, DIALOG.edit); tried again until it
+// dialog counts until it has closed, also under its code editor: DIALOG.open
+// stays true while it is, core/50-decor.js); tried again until it
 // has played, for at most two minutes, or until a cancel (null). The two
 // minutes count from the moment the last dialog and editor closed: while one
 // is open the pick waits without expiring. Once a window has started nothing
@@ -155,12 +159,12 @@ function editorPanels() {
 // (played, expired, cancelled or replaced), so the editor can clear its line.
 // gen counts the calls: a try started for an earlier call (even of the same
 // pick) that resolves late is ignored, so it can never leave a timer behind.
-const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, gen: 0, seen: 0, WAIT: 120000, AGAIN: 10000, EDIT_MAX: 600000, onEnd: null };
+const EDITOR_PICK = { pick: null, until: 0, timer: 0, next: 0, gen: 0, WAIT: 120000, AGAIN: 10000, onEnd: null };
 function editorPreview(pick, onEnd = null) {
   const P = EDITOR_PICK, id = pick ? String(pick) : null, was = P.pick, end = P.onEnd, gen = ++P.gen;
   clearInterval(P.timer);
   SHOW.force = false;
-  Object.assign(P, { pick: id, timer: 0, next: 0, seen: Date.now(), until: Date.now() + P.WAIT, onEnd: id && typeof onEnd === "function" ? onEnd : null });
+  Object.assign(P, { pick: id, timer: 0, next: 0, until: Date.now() + P.WAIT, onEnd: id && typeof onEnd === "function" ? onEnd : null });
   if (end && was) {
     try {
       end(was);
@@ -170,15 +174,9 @@ function editorPreview(pick, onEnd = null) {
   let until = P.until;
   const look = () => {
     if (P.gen !== gen) return;
-    // the clock starts when they close. DIALOG.edit too: Home Assistant's card
-    // dialog may still be open after a dialog it opened on top has closed
-    // (dialog-closed clears DIALOG.open), and its code editor removes ours
-    // (#58). That flag alone holds the pick for at most EDIT_MAX after the
-    // last dialog or editor was seen, in case it was never cleared: then the
-    // pick plays.
-    const now = Date.now();
-    if (DIALOG.open || EDITOR.shells.size) P.seen = now;
-    if (DIALOG.open || EDITOR.shells.size || (DIALOG.edit && now - P.seen < P.EDIT_MAX)) { until = P.until = now + P.WAIT; return; }
+    // the clock starts when they close (Home Assistant's card dialog under
+    // its code editor, where ours is gone, counts: #58)
+    if (DIALOG.open || EDITOR.shells.size) { until = P.until = Date.now() + P.WAIT; return; }
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || document.hidden || !SHOW.owner()) return;
     clearInterval(P.timer); // one try at a time, and no expiry while it runs

@@ -5,7 +5,8 @@
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
 // self-test file, its global and its panel ids, the show, helper and about
 // files' prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
-// "what's on today" card's element, picker entry and file.
+// "what's on today" card's element, picker entry and file, and the mark on
+// the editor's preview frame (framedPage).
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -30,6 +31,7 @@ const CHANNELS = {
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
     todayTag: "skyfolk-today-card", todayEditorTag: "skyfolk-today-card-editor", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
     todayDescription: "Tap it to read what the Skyfolk card plays on the dashboard today, phase by phase.",
+    frame: "data-skyfolk-frame",
   },
   dev: {
     tag: "skyfolk-card-dev", alias: null, rivals: ["skyfolk-card", "weather-background"],
@@ -43,9 +45,16 @@ const CHANNELS = {
     todayTag: "skyfolk-today-card-dev", todayEditorTag: "skyfolk-today-card-dev-editor", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
     todayDescription: "The dev build's \"what's on today\" card, for a test dashboard only.",
     off: "Skyfolk (dev) is off: this view also has the release card",
+    frame: "data-skyfolk-dev-frame",
   },
 };
 const NAMES = Object.freeze({ channel: CHANNEL, stamp: BUILD_STAMP, ...CHANNELS[CHANNEL] });
+// The editor's preview frame (editor/45-frame.js, docs/DECISIONS.md "Visual
+// editor"): a model dashboard of its own whose <html> carries NAMES.frame.
+// On such a page no window starts by itself and no show file is loaded
+// ahead (core/90-schedule.js); the card plays only what the editor hands
+// it (SkyfolkCard.framePlay), and adds no picker entry and no console line.
+const framedPage = () => !!(document.documentElement && document.documentElement.hasAttribute && document.documentElement.hasAttribute(NAMES.frame));
 // The sky layers of the other builds: while one of them is on the page, this
 // build leaves Home Assistant's variables on <html> to it.
 const OTHER_LAYERS = Object.values(CHANNELS).map((c) => c.layer).filter((id) => id !== NAMES.layer);
