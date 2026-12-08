@@ -1,0 +1,12 @@
+27 Jan, sunny morning: the slava table and its host; the teacher and three pupils recite, sing (notes rise), dance a round, bow | sveti-sava-rs:day,sunny,morning,cool,6
+27 Jan, cloudy dusk: the school by lamplight, a steady glow over the table | sveti-sava-rs:day,cloudy,dusk,cool,4
+27 Jan, evening: the programme by lamplight, glows on the figures | sveti-sava-rs:day,clear-night,night,rising:0,cold,0
+27 Jan, rain in the morning: umbrellas on the pupils and the host, a longer song, no dance | sveti-sava-rs:day,rainy,morning,cool,6
+27 Jan, snow in the morning: snow on hair and on the host, caps on the cards | sveti-sava-rs:day,snowy,morning,freezing,-3
+27 Jan, sunny afternoon: the flock eats hay in the fold, the wolf sits by the firs on another card, the herder puts his closed razor away | sveti-sava-rs:day,sunny,afternoon,cool,6
+27 Jan, dawn: the flock stands at the shut gate, the wolf watches from the trees | sveti-sava-rs:day,cloudy,dawn,cold,1
+27 Jan, small hours: the flock lies down, the herder's lantern glow, the wolf's pale eyes | sveti-sava-rs:day,clear-night,night,rising,cold,0
+27 Jan, storm in the afternoon: the herder looks up at the sky with the sky's own lightning, everyone hurried | sveti-sava-rs:day,lightning-rainy,afternoon,mild,10
+27 Jan, fog in the afternoon: the wolf half seen at the edge of the trees | sveti-sava-rs:day,fog,afternoon,cool,4
+27 Jan, snow in the afternoon: snow on the fence, the firs, the sheep and the wolf | sveti-sava-rs:day,snowy,afternoon,freezing,-4
+27 Jan, heat in the afternoon: the wolf lies down to watch, the herder in shades | sveti-sava-rs:day,sunny,afternoon,hot,31
