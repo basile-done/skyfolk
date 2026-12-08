@@ -107,6 +107,8 @@ With the shows, the browser suites' shard plan (`tests/tools/shards.mjs`) grows:
 
 Each is built one way today and waits for a yes or a change.
 
+- **Farolitos on 24 December** (`farolitos-us`, #86; not in 0.3.0): how the show shares Christmas Eve with the other Christmas shows a viewer follows. Open for the maintainer.
+- **Sâmbra oilor: the fiddler in rain and snow** (`sambra-oilor-ro`; not in 0.3.0): how the fiddler looks in rain and snow. Open for the maintainer.
 - **Proposal, not ordered: a lighter sky at high pixel ratios** (found while setting the television ceilings, #109). At ratio 4 (a 4K television's web view on a 960 × 540 page) Christmas's day in a storm animates 49.8 M device pixels, three times the 16 M a common Google TV GPU can draw at 30 frames a second; the suite holds it at 52 M and prints the gap. Only a product change reaches the target, for example drawing the sky's layers at ratio 2 when the page reports more, or a lighter storm at high ratios. The maintainer decides whether and when.
 
 - ~~**Smaller choices in the regional shows,** built as the designs recommended: Paparuda throws nothing in exceptional weather, visits not every house on each pass, and its raft leaves after the group; Caloianul has one banner and one doll on screen at a time; Armindeni's lying pole is the upright one turned down, its sway stays inside its box and the wind's leaves are particles.~~ Confirmed as built by the maintainer (7 December 2026).
