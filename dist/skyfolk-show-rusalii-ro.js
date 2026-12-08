@@ -107,7 +107,8 @@ function calusar(rib) {
     leap: body(armsUp(H), "up", "click", [0, 9]),
     tap: stick([...H, ...fr(BODY.down, { 3: ".n.nnnrrnnn.n.", 4: ".s.nnrnnrnn.s." }), ...LEGS.bent], 9, 18),
     stretch: body(armsUp(H), "up", "stand", [0, 9]),
-    mop: body(put(put(H, col(2, 4, 7), "n", true), [[3, 3]], "s", true), "down", "stand"),
+    // the sleeve wiped across the brow, the hand at its middle, two drops of sweat
+    mop: body(put(put(put(put(H, col(2, 4, 7), "n", true), [[2, 3], [3, 3], [4, 3]], "n", true), [[5, 3], [6, 3]], "s", true), [[11, 4], [12, 6]], "g"), "down", "stand"),
   };
   f.mop = fr(f.mop, { 9: "...nrnnnnrn.n.", 10: "...nnrnnrnn.n.", 11: "...nnnrrnnn.s.", 12: "...nnrnnrnn..." });
   const duckHead = put(put(H, [[3, 1], [10, 1]], "s", true), [[2, 2], [11, 2]], "n", true);
@@ -248,9 +249,10 @@ const flagPlanted = (ctx) => (ctx.part === "lead" && ctx.dayIndex >= 1) || (ctx.
 //   speed (px/s), cycle (ms per step cycle), walk ("walk" | "stroll"),
 //   leaps: "all" | leg indexes, lift (× the jump between cards), stretch (ms),
 //   taps, ducks (how many), mop (ms), legs (max legs), takesFlag }
+const MOP_MS = 1500; // the mop of the brow in the heat, held long enough to be seen
 function troupePlan(ctx, step = 0, wide = false) {
   const hot = ctx.band === "hot", storm = ctx.family === "storm", k = storm ? 1.4 : 1;
-  const base = { gap: 700, speed: 46 * k, cycle: 560 / k, walk: "walk", leaps: [], lift: 1, stretch: 0, taps: false, ducks: storm ? 2 : 0, mop: hot ? 900 : 0, legs: hot ? 2 : 4, takesFlag: false };
+  const base = { gap: 700, speed: 46 * k, cycle: 560 / k, walk: "walk", leaps: [], lift: 1, stretch: 0, taps: false, ducks: storm ? 2 : 0, mop: hot ? MOP_MS : 0, legs: hot ? 2 : 4, takesFlag: false };
   if (ctx.part === "lead") {
     const n = ctx.dayIndex >= 1 ? 2 + (step % 2) : 1;
     return { ...base, members: Array(n).fill("calusar"), gap: 1700, speed: 40 * k, stretch: storm ? 0 : 1100, leaps: [1], lift: 1.1 };
@@ -259,7 +261,7 @@ function troupePlan(ctx, step = 0, wide = false) {
     const members = ["bearer", ...Array(wide ? 5 : 4).fill("calusar"), ...(ctx.dayIndex >= 1 ? ["mut"] : [])];
     return { ...base, members, leaps: "all", lift: 1.3, taps: true };
   }
-  const tired = { ...base, speed: 32 * k, cycle: 720 / k, walk: "stroll", lift: 0.6, ducks: storm ? 1 : 0, mop: hot ? 900 : 0 };
+  const tired = { ...base, speed: 32 * k, cycle: 720 / k, walk: "stroll", lift: 0.6, ducks: storm ? 1 : 0, mop: hot ? MOP_MS : 0 };
   if (ctx.dayIndex >= 1) return { ...tired, members: ["calusar"] };
   if (step === 1) return { ...tired, members: ["bearer"], speed: 30 * k, takesFlag: true };
   return { ...tired, members: step === 0 || step % 2 === 0 ? ["calusar", "calusar"] : ["calusar"], gap: 1100 };
@@ -510,9 +512,19 @@ async function troupe(run, S, ctx, plan, side) {
           const kf = path.pts.map((p) => ({ transform: at(m, p.x, p.y), offset: Math.min(1, p.t / path.T), easing: p.easing }));
           m.el.style.transform = kf[0].transform;
           anims.push(run.fx(m.el, kf, { duration: path.T, delay: m.delay, fill: "both" }));
-          if (fog) run.fx(m.el.sq, [{ opacity: 0.1 }, { opacity: 0.1, offset: 0.45 }, { opacity: 1 }], { duration: m.delay + 5200, fill: "both" });
+          if (fog) { // unseen through the drop-in, then the bells alone for a moment, then he comes out of the mist
+            const hide = m.delay + path.lands[0].t + 1200;
+            run.fx(m.el.sq, [{ opacity: 0 }, { opacity: 0, offset: hide / (hide + 3000) }, { opacity: 1 }], { duration: hide + 3000, fill: "both" });
+          }
           pose(m, "jump", side);
-          for (const s of path.segs) later(m.delay + s.t0, () => { m.seg = s; pose(m, s.pose === "walk" ? plan.walk : s.pose, s.dir); });
+          for (const s of path.segs) later(m.delay + s.t0, () => {
+            m.seg = s;
+            pose(m, s.pose === "walk" ? plan.walk : s.pose, s.dir);
+            if (s.pose === "mop") { // drops flicked off the brow, on both sides of the hat
+              const r = m.el.getBoundingClientRect();
+              for (const dx of [-11, 11]) sweat(run, r.left + m.sp.w / 2 + dx, r.top + 12, { n: 3 });
+            }
+          });
           for (const l of path.lands) later(m.delay + l.t, () => land(m, l));
         }
         // stick taps, all together (each where he is), while walking

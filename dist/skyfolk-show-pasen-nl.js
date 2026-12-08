@@ -195,7 +195,7 @@ function prop(run, id, f, painted = 0) {
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { box.el.innerHTML = id === "table" ? tableHtml(box.data) : frameHtml(sp, 0, 0, 0, { foot: true, attrs: `data-ps="${id}"` }); },
     // it grows in from its foot, never above its box (a box lowered onto a stand-in card has its top on the keep-clear line)
-    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; run.fx(box.el, [{ transform: "scale(.85)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 500, easing: "ease-out" }); },
   }));
 }
 // The table to frame f with n eggs painted; a new egg painted gets a small squash, a new frame a soft dip.

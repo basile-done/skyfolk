@@ -295,7 +295,7 @@ function doorDecor(run, S, st, k) {
       const s = box.el.querySelector(".ma-s"), c = box.el.querySelector(".ma-c");
       if (s && loose && st.slide === k) s.animate([{ transform: "none" }, { transform: LOOSE }], { duration: 800, easing: "ease-in" });
       if (s && !loose) {
-        if (st.grow === k) s.animate([{ transform: "scaleY(0)", transformOrigin: "50% 0" }, { transform: "scaleY(1)", transformOrigin: "50% 0" }], { duration: 500, easing: "steps(5)" });
+        if (st.grow === k) { s.style.transformOrigin = "50% 0"; s.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 500, easing: "steps(5)" }); }
         sway(s.firstChild, w, { origin: "50% 0%", k: w >= 2 ? 1.4 : 1 });
       }
       if (c) {
@@ -314,7 +314,7 @@ function addSprig(st, k) {
   st.grow = null;
 }
 const swingCrown = (st) => { const b = doorBox(st, 0), c = b && b.el.querySelector(".ma-c"); if (c) c.animate([0, 9, -7, 5, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 900, easing: "ease-in-out" }); };
-const nudge = (st, k) => { const b = doorBox(st, k), s = b && b.el.querySelector(".ma-s"); if (s) s.animate([0, 12, -8, 0].map((r) => ({ transform: `rotate(${r}deg)`, transformOrigin: "50% 0" })), { duration: 700 }); };
+const nudge = (st, k) => { const b = doorBox(st, k), s = b && b.el.querySelector(".ma-s"); if (s) { const o = s.style.transformOrigin, back = () => { s.style.transformOrigin = o; }; s.style.transformOrigin = "50% 0"; s.animate([0, 12, -8, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 700 }).finished.then(back, back); } };
 function crownSet(st, v) { st.crown = v; st.swing = v === "up"; redrawDoor(st, 0); st.swing = false; }
 function bundleTo(run, S, st, f) {
   st.bundleF = f;

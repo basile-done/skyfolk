@@ -164,7 +164,7 @@ function nestOn(run, i, D) {
       box.el.innerHTML = (filled ? [3, 15].map((x, k) => frameHtml(E, eggFrame(E, 2 * i + k), x, 0, { attrs: "data-nest-egg" })).join("") : "")
         + frameHtml(sp, 2 * i + (made ? 1 : 0), 0, NEST_TOP, { foot: true, attrs: `data-eu="nest" data-made="${+made}" data-filled="${+filled}"` });
     },
-    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; run.fx(box.el, [{ transform: "scale(.85)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 500, easing: "ease-out" }); },
   }));
 }
 // A nest changed (made, or filled): marked first, then drawn with a squash on view.
