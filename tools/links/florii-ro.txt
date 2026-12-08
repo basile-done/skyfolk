@@ -1,6 +1,7 @@
 Friday: bare willow twigs | florii-ro:lead:0,sunny,morning,mild,12
 Saturday: gathering under the willow, bees | florii-ro:lead:1,sunny,afternoon,mild,12
-Sunday, sunny: bundles, the violet, swallows | florii-ro:day,sunny,morning,mild,12
+Sunday morning, sunny: the church far off, the families walk, the shelf | florii-ro:day,sunny,morning,mild,12
+Sunday afternoon, sunny: bundles, the violet, swallows | florii-ro:day,sunny,afternoon,mild,17
 Sunday, rain | florii-ro:day,rainy,morning
 Sunday, wind: catkin fluff | florii-ro:day,windy,afternoon
 Sunday, late snow | florii-ro:day,snowy,morning,freezing,-8

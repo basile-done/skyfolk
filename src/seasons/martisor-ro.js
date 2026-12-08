@@ -35,21 +35,6 @@ const MA_PAL = {
   p: "#8a5fd0", // crocus, violet
   z: "#c8acf2", // crocus, light
 };
-// A mutable pixel grid: g.set(x, y, ch), g.row(x0, x1, y, ch), g.line(...), g.rows().
-function grid(w, h) {
-  const g = Array.from({ length: h }, () => Array(w).fill("."));
-  return {
-    w, h,
-    set(x, y, ch) { if (x >= 0 && y >= 0 && x < w && y < h) g[y][x] = ch; },
-    get: (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? g[y][x] : "."),
-    row(x0, x1, y, ch) { for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) this.set(x, y, ch); },
-    line(x0, y0, x1, y1, ch) {
-      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-      for (let i = 0; i <= n; i++) this.set(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
-    },
-    rows: () => g.map((r) => r.join("")),
-  };
-}
 // An overlay on another sprite's outlined grid (ring: false): its own dark
 // outline drawn in, so it reads on top of the body.
 function outlined(rows) {
@@ -80,78 +65,78 @@ function babaFrame(coats, pose) {
   const g = grid(BW, BH), sit = pose === "sit", dy = sit ? 2 : 0, Y = (r) => TOP + r + dy;
   const blouse = coats === 0, cloth = blouse ? "w" : "c", sx = staffX(coats);
   // head: basma, fringe, face
-  g.row(CX - 2, CX + 2, Y(0), "h"); g.row(CX - 3, CX + 3, Y(1), "h"); g.set(CX - 1, Y(1), "r"); g.set(CX + 2, Y(1), "r");
-  for (let r = 2; r <= 4; r++) { g.set(CX - 4, Y(r), "h"); g.set(CX + 4, Y(r), "h"); g.row(CX - 3, CX + 3, Y(r), "s"); }
-  g.row(CX - 3, CX + 3, Y(2), "j");
-  g.row(CX - 3, CX + 3, Y(5), "h"); g.row(CX - 2, CX + 2, Y(5), "s");
+  hl(g, CX - 2, CX + 2, Y(0), "h"); hl(g, CX - 3, CX + 3, Y(1), "h"); px(g, CX - 1, Y(1), "r"); px(g, CX + 2, Y(1), "r");
+  for (let r = 2; r <= 4; r++) { px(g, CX - 4, Y(r), "h"); px(g, CX + 4, Y(r), "h"); hl(g, CX - 3, CX + 3, Y(r), "s"); }
+  hl(g, CX - 3, CX + 3, Y(2), "j");
+  hl(g, CX - 3, CX + 3, Y(5), "h"); hl(g, CX - 2, CX + 2, Y(5), "s");
   const shut = pose === "hug" || sit;
-  if (shut) { g.row(CX - 2, CX - 1, Y(3), "k"); g.row(CX + 1, CX + 2, Y(3), "k"); } else { g.set(CX - 1, Y(3), "k"); g.set(CX + 2, Y(3), "k"); }
-  g.set(CX - 2, Y(4), "m"); g.set(CX + 3, Y(4), "m");
-  if (pose === "hug") { g.set(CX - 1, Y(5), "k"); g.set(CX, Y(5), "d"); g.set(CX + 1, Y(5), "k"); }
-  else if (pose === "reach") g.row(CX, CX + 1, Y(4), "d");
-  else g.row(CX, CX + 1, Y(5), "d");
+  if (shut) { hl(g, CX - 2, CX - 1, Y(3), "k"); hl(g, CX + 1, CX + 2, Y(3), "k"); } else { px(g, CX - 1, Y(3), "k"); px(g, CX + 2, Y(3), "k"); }
+  px(g, CX - 2, Y(4), "m"); px(g, CX + 3, Y(4), "m");
+  if (pose === "hug") { px(g, CX - 1, Y(5), "k"); px(g, CX, Y(5), "d"); px(g, CX + 1, Y(5), "k"); }
+  else if (pose === "reach") hl(g, CX, CX + 1, Y(4), "d");
+  else hl(g, CX, CX + 1, Y(5), "d");
   // torso: rows 6–14
   for (let i = 0; i < 9; i++) {
     const hw = torsoHw(coats, i), y = Y(6 + i);
-    if (blouse && i >= 6) { g.row(CX - hw - (i - 5), CX + hw + (i - 5), y, "k"); continue; } // the fotă flares
-    g.row(CX - hw, CX + hw, y, cloth);
+    if (blouse && i >= 6) { hl(g, CX - hw - (i - 5), CX + hw + (i - 5), y, "k"); continue; } // the fotă flares
+    hl(g, CX - hw, CX + hw, y, cloth);
   }
   if (blouse) {
     // ie: red embroidery on shoulders, chest and sleeve bands; dark fotă with a red stripe
-    for (const s of [-1, 1]) { g.set(CX + s * 3, Y(7), "r"); g.set(CX + s * 4, Y(7), "r"); g.set(CX + s * torsoHw(0, 3), Y(9), "r"); g.set(CX + s * (torsoHw(0, 3) - 1), Y(9), "r"); }
-    g.set(CX, Y(8), "r"); g.set(CX, Y(10), "r"); g.set(CX - 1, Y(9), "r"); g.set(CX + 1, Y(9), "r");
-    g.row(CX - 6, CX + 6, Y(12), "r");
-    for (let x = CX - 7; x <= CX + 7; x += 2) g.set(x, Y(14), "r");
-    g.row(CX - 7, CX + 7, Y(15), "k"); g.row(CX - 7, CX + 7, Y(16), "k");
+    for (const s of [-1, 1]) { px(g, CX + s * 3, Y(7), "r"); px(g, CX + s * 4, Y(7), "r"); px(g, CX + s * torsoHw(0, 3), Y(9), "r"); px(g, CX + s * (torsoHw(0, 3) - 1), Y(9), "r"); }
+    px(g, CX, Y(8), "r"); px(g, CX, Y(10), "r"); px(g, CX - 1, Y(9), "r"); px(g, CX + 1, Y(9), "r");
+    hl(g, CX - 6, CX + 6, Y(12), "r");
+    for (let x = CX - 7; x <= CX + 7; x += 2) px(g, x, Y(14), "r");
+    hl(g, CX - 7, CX + 7, Y(15), "k"); hl(g, CX - 7, CX + 7, Y(16), "k");
   } else {
     // cojoc: fleece collar, front edge and hem, red flowers embroidered
-    for (let x = CX - torsoHw(coats, 0); x <= CX + torsoHw(coats, 0); x++) g.set(x, Y(6), "f");
-    for (let r = 7; r <= 13; r++) g.set(CX, Y(r), "f");
-    g.row(CX - torsoHw(coats, 8), CX + torsoHw(coats, 8), Y(14), "f");
+    for (let x = CX - torsoHw(coats, 0); x <= CX + torsoHw(coats, 0); x++) px(g, x, Y(6), "f");
+    for (let r = 7; r <= 13; r++) px(g, CX, Y(r), "f");
+    hl(g, CX - torsoHw(coats, 8), CX + torsoHw(coats, 8), Y(14), "f");
     for (const s of [-1, 1]) {
-      g.set(CX + s * 2, Y(8), "r"); g.set(CX + s * 2, Y(11), "r"); g.set(CX + s * 3, Y(11), "d");
-      if (coats >= 3) { const e = torsoHw(coats, 5) - 2; g.set(CX + s * e, Y(10), "r"); g.set(CX + s * e, Y(12), "r"); g.set(CX + s * (e + 1), Y(11), "r"); g.set(CX + s * (e - 1), Y(11), "r"); }
+      px(g, CX + s * 2, Y(8), "r"); px(g, CX + s * 2, Y(11), "r"); px(g, CX + s * 3, Y(11), "d");
+      if (coats >= 3) { const e = torsoHw(coats, 5) - 2; px(g, CX + s * e, Y(10), "r"); px(g, CX + s * e, Y(12), "r"); px(g, CX + s * (e + 1), Y(11), "r"); px(g, CX + s * (e - 1), Y(11), "r"); }
     }
     // inner coats peep out under the hem, then the skirt
     const inner = Math.min(coats - 1, 2);
-    for (let r = 0; r < 2; r++) g.row(CX - 6 + r, CX + 6 - r, Y(15 + r), r < inner ? (r ? "f" : "l") : "k");
+    for (let r = 0; r < 2; r++) hl(g, CX - 6 + r, CX + 6 - r, Y(15 + r), r < inner ? (r ? "f" : "l") : "k");
   }
   // arms and hands (row 10); the front hand holds the staff
   const hy = Y(10), hwA = torsoHw(coats, 4);
   if (pose === "hug") {
-    g.row(CX - hwA + 1, CX + hwA - 1, Y(9), blouse ? "w" : "l");
-    g.set(CX - 3, Y(10), "s"); g.set(CX + 3, Y(10), "s");
+    hl(g, CX - hwA + 1, CX + hwA - 1, Y(9), blouse ? "w" : "l");
+    px(g, CX - 3, Y(10), "s"); px(g, CX + 3, Y(10), "s");
   } else {
-    g.set(CX - hwA - 1, hy, "s");
-    if (!sit) { g.row(CX + hwA + 1, sx - 2, hy, cloth); g.set(sx - 1, hy, "s"); }
-    else g.set(CX + hwA + 1, hy, "s");
+    px(g, CX - hwA - 1, hy, "s");
+    if (!sit) { hl(g, CX + hwA + 1, sx - 2, hy, cloth); px(g, sx - 1, hy, "s"); }
+    else px(g, CX + hwA + 1, hy, "s");
   }
   if (pose === "fan" || pose === "fan2") {
     // the back hand up by her face, waving a white kerchief
     const sh = torsoHw(coats, 1);
-    g.set(CX - hwA - 1, hy, cloth);
-    g.line(CX - sh, Y(7), CX - 6, Y(4), cloth); g.set(CX - 6, Y(3), "s");
-    if (pose === "fan") { g.row(CX - 8, CX - 7, Y(1), "n"); g.row(CX - 8, CX - 7, Y(2), "n"); }
-    else { g.row(CX - 9, CX - 8, Y(3), "n"); g.row(CX - 9, CX - 8, Y(4), "n"); }
+    px(g, CX - hwA - 1, hy, cloth);
+    line(g, CX - sh, Y(7), CX - 6, Y(4), cloth); px(g, CX - 6, Y(3), "s");
+    if (pose === "fan") { hl(g, CX - 8, CX - 7, Y(1), "n"); hl(g, CX - 8, CX - 7, Y(2), "n"); }
+    else { hl(g, CX - 9, CX - 8, Y(3), "n"); hl(g, CX - 9, CX - 8, Y(4), "n"); }
   }
   if (pose === "reach") {
     const sh = torsoHw(coats, 1);
-    g.row(CX + sh + 1, BW - 2, Y(7), cloth); g.set(BW - 1, Y(7), "s");
+    hl(g, CX + sh + 1, BW - 2, Y(7), cloth); px(g, BW - 1, Y(7), "s");
   }
   // the staff (not while sitting: laid down beside her)
   if (!sit) {
-    for (let y = TOP; y <= TOP + 19; y++) g.set(sx, y, "b");
-    g.set(sx - 1, TOP - 1, "b"); g.set(sx - 2, TOP, "b"); g.set(sx - 2, TOP + 1, "b"); // the crook
+    for (let y = TOP; y <= TOP + 19; y++) px(g, sx, y, "b");
+    px(g, sx - 1, TOP - 1, "b"); px(g, sx - 2, TOP, "b"); px(g, sx - 2, TOP + 1, "b"); // the crook
   }
   // legs
   if (sit) {
-    g.row(CX - 6, CX + 9, Y(15), "k"); g.row(CX + 7, CX + 9, Y(16), "k"); g.row(CX + 9, CX + 11, Y(17), "b");
-    g.row(CX - 9, CX + 1, Y(17), "b");
+    hl(g, CX - 6, CX + 9, Y(15), "k"); hl(g, CX + 7, CX + 9, Y(16), "k"); hl(g, CX + 9, CX + 11, Y(17), "b");
+    hl(g, CX - 9, CX + 1, Y(17), "b");
   } else {
     const L = LEGS[{ w0: "w0", w1: "w1", w2: "w2", w3: "w3", jump: "jump", slip: "slip" }[pose] || "stand"];
-    L.forEach((row, r) => [...row].forEach((ch, k) => { if (ch !== ".") g.set(CX - 5 + k, TOP + 17 + r, ch); }));
+    L.forEach((row, r) => [...row].forEach((ch, k) => { if (ch !== ".") px(g, CX - 5 + k, TOP + 17 + r, ch); }));
   }
-  return g.rows();
+  return out(g);
 }
 const babaFrames = (coats) => POSES.map((p) => babaFrame(coats, p));
 const BABA = Array.from({ length: 10 }, (_, n) => babaFrames(n));
@@ -159,14 +144,14 @@ const BABA = Array.from({ length: 10 }, (_, n) => babaFrames(n));
 // outlined grid, with the two arms up to it), per coat count.
 function roofFrame(coats) {
   const g = grid(BW + 2, BH + 2), sh = torsoHw(coats, 1), x0 = CX - sh - 1, x1 = CX + sh + 1, o = 1;
-  g.row(x0 + 3 + o, x1 - 3 + o, 0, "c"); g.row(x0 + o, x1 + o, 1, "c"); g.row(x0 - 1 + o, x1 + 1 + o, 2, "c");
-  g.set(x0 + 3 + o, 1, "r"); g.set(x1 - 3 + o, 1, "r"); g.set(CX + o, 1, "f"); g.set(CX + o, 2, "f");
+  hl(g, x0 + 3 + o, x1 - 3 + o, 0, "c"); hl(g, x0 + o, x1 + o, 1, "c"); hl(g, x0 - 1 + o, x1 + 1 + o, 2, "c");
+  px(g, x0 + 3 + o, 1, "r"); px(g, x1 - 3 + o, 1, "r"); px(g, CX + o, 1, "f"); px(g, CX + o, 2, "f");
   // its sleeves dangle at both ends, fleece cuffs
-  for (const x of [x0 - 2, x1 + 2]) { g.set(x + o, 2, "c"); g.set(x + o, 3, "c"); g.set(x + o, 4, "c"); g.set(x + o, 5, "f"); }
+  for (const x of [x0 - 2, x1 + 2]) { px(g, x + o, 2, "c"); px(g, x + o, 3, "c"); px(g, x + o, 4, "c"); px(g, x + o, 5, "f"); }
   // her arms up to it
-  for (let y = 3; y <= TOP + 7; y++) { g.set(x0 + o, y + o, "c"); g.set(x1 + o, y + o, "c"); }
-  g.set(x0 + o, 2 + o, "s"); g.set(x1 + o, 2 + o, "s");
-  return outlined(g.rows());
+  for (let y = 3; y <= TOP + 7; y++) { px(g, x0 + o, y + o, "c"); px(g, x1 + o, y + o, "c"); }
+  px(g, x0 + o, 2 + o, "s"); px(g, x1 + o, 2 + o, "s");
+  return outlined(out(g));
 }
 const ROOF = Array.from({ length: 10 }, (_, n) => [roofFrame(n)]);
 const SNOW_ON = Array.from({ length: 10 }, (_, n) => snowTop([BABA[n][F.stand]], { maxRow: TOP + 7, thick: 2 }));
@@ -227,21 +212,25 @@ const CHARMS = [
   [...BOW, "...x...", "..nnn..", ".nnnnn.", "..n.n..", "......."], // snowdrop
 ].map((f) => [f]);
 
-// Snowdrops, crocuses and violets: a cluster of 9 × 9. Frames: shoots (0),
+// Snowdrops, crocuses and violets: a cluster of 11 × 12. Frames: shoots (0),
 // leaves (1), a bud (2), one open (3), two open (4), with a crocus (5), with
 // a violet (6), crocus and violet (7). Snowy: a mound of snow round the stems.
-const SHOOT = [".....", ".....", ".....", ".....", ".....", ".....", "..x..", ".xx..", ".ex.."];
-const LEAF = [".....", ".....", ".....", "..x..", "..x..", ".xx..", ".xex.", "..x..", ".exe."];
-const BUD = ["..xx.", ".x..x", ".n..x", ".n..x", "....x", "...xx", "..eex", "....x", "...ex"];
-const DROP = ["..xx.", ".x..x", "nnn.x", "nnn.x", "n.n.x", "....x", "...ex", "..e.x", "...ex"];
-const CROCUS = [".....", ".....", ".p.p.", "pzpzp", "pzyzp", ".ppp.", "..x..", ".exe.", "..x.."];
-const VIOLET = [".....", ".....", ".....", "pp.pp", ".pyp.", "pp.pp", "..e..", ".eee.", "..e.."];
-const cluster = (a, b) => stamp(stamp(blank(9, 9), a, 0, 0), b, 4, 0);
+// A snowdrop hangs from its arched stem: a green cap, a white bell three
+// pixels wide and four tall against the stem (no gap for the outline to
+// fill), a green tip between the outer petals.
+const inCell = (rows) => [...blank(6, 12 - rows.length), ...padTo(rows, 6)];
+const SHOOT = inCell([".....", ".....", ".....", ".....", ".....", ".....", "..x..", ".xx..", ".ex.."]);
+const LEAF = inCell([".....", ".....", ".....", "..x..", "..x..", ".xx..", ".xex.", "..x..", ".exe."]);
+const BUD = padTo([".xxx.", ".e.x.", ".n.x.", ".nnx.", ".n.x.", "...x.", "...x.", "...x.", "..ex.", "...xx", "..xxe", "..exe"], 6);
+const DROP = padTo([".xxx.", ".e.x.", "nnnx.", "nnnx.", "nnnx.", "nxnx.", "...x.", "...x.", "..ex.", ".x.xx", ".xxxe", ".exe."], 6);
+const CROCUS = inCell([".....", ".....", ".p.p.", "pzpzp", "pzyzp", ".ppp.", "..x..", ".exe.", "..x.."]);
+const VIOLET = inCell([".....", ".....", ".....", "pp.pp", ".pyp.", "pp.pp", "..e..", ".eee.", "..e.."]);
+const cluster = (a, b) => stamp(stamp(blank(11, 12), a, 0, 0), b, 5, 0);
 const FLOWERS = [
   cluster(SHOOT, SHOOT), cluster(LEAF, SHOOT), cluster(BUD, LEAF), cluster(DROP, mirror(BUD)), cluster(DROP, mirror(DROP)),
   cluster(DROP, CROCUS), cluster(mirror(DROP), VIOLET), cluster(CROCUS, VIOLET),
 ];
-const FLOWERS_SNOW = FLOWERS.map((f) => fr(f, { 7: f[7].replace(/^(.)(.*)(.)$/, (m, a, mid, b) => a + mid.replace(/\./g, "n") + b), 8: f[8].replace(/\./g, "n") }));
+const FLOWERS_SNOW = FLOWERS.map((f) => fr(f, { 10: f[10].replace(/^(.)(.*)(.)$/, (m, a, mid, b) => a + mid.replace(/\./g, "n") + b), 11: f[11].replace(/\./g, "n") }));
 const OPEN = 3; // from this frame on a cluster is in bloom
 
 // A shed coat hanging from a peg on a card corner, 11 × 10, its sleeves
@@ -263,12 +252,12 @@ function cordSwallow(f) {
   for (let x = 0; x <= 34; x++) {
     const y = 6 + Math.round(2.2 * Math.sin((x / 34) * Math.PI * 1.6 + f * 0.9) * (1 - x / 60));
     const a = (x >> 1) % 2 ? "r" : "n";
-    g.set(x, y, a); g.set(x, y + 1, a === "r" ? "n" : "r");
+    px(g, x, y, a); px(g, x, y + 1, a === "r" ? "n" : "r");
   }
   const y0 = 6 + Math.round(2.2 * Math.sin(f * 0.9));
-  ["rn.nr", ".rnr.", "n.r.n"].forEach((r, k) => [...r].forEach((ch, i) => { if (ch !== ".") g.set(i, y0 - 1 + k, ch); }));
-  sw.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") g.set(34 + x, y + 2, ch); }));
-  return g.rows();
+  ["rn.nr", ".rnr.", "n.r.n"].forEach((r, k) => [...r].forEach((ch, i) => { if (ch !== ".") px(g, i, y0 - 1 + k, ch); }));
+  sw.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, 34 + x, y + 2, ch); }));
+  return out(g);
 }
 const CORD_SWALLOW = [cordSwallow(0), cordSwallow(1)];
 // Swallows back from the south: three of them, 34 × 14.

@@ -160,17 +160,38 @@ describe("Dragobete: sprites", () => {
     assert.equal(NEST.length, 8);
     assert.deepEqual(size(NEST), [16, 8]);
     for (let s = 1; s <= NEST_DONE; s++) assert.ok(ink(NEST[s]) > ink(NEST[s - 1]), `stage ${s} adds twigs`);
-    assert.ok(NEST.slice(0, 6).every((f) => !has(f, "g")) && has(NEST[6], "g") && ink(NEST[7]) > ink(NEST[6]));
+    assert.ok(NEST.slice(0, 6).every((f) => !has(f, "E")) && has(NEST[6], "E") && ink(NEST[7]) > ink(NEST[6]));
+    // Each egg 5 wide and 3 tall over the full rim (was a 2 × 2 dot), cream, speckled and shaded.
+    const shell = (f) => f.slice(0, 3).join("").split("").filter((ch) => "EFd".includes(ch)).length;
+    assert.ok(shell(NEST[6]) >= 12 && shell(NEST[7]) >= 24, `shell over the rim: ${shell(NEST[6])}, ${shell(NEST[7])}`);
+    assert.ok(has(NEST[6].slice(0, 3), "d") && has(NEST[6], "F"), "speckles and a shaded side");
+    assert.equal(NEST[6][3], NEST[NEST_DONE][3], "the rim stays whole in front of them");
     assert.ok(has(NEST_SNOW[NEST_DONE], "n") && !has(NEST[NEST_DONE], "n"));
   });
   test("flowers: shoot → leaves → bud → open; crocus only in its frame; picked: no flower left; snowy: stems through a mound", () => {
     assert.equal(FLOWERS.length, 7);
-    assert.deepEqual(size(FLOWERS), [9, 9]);
+    assert.deepEqual(size(FLOWERS), [11, 12]);
     assert.ok(ink(FLOWERS[0]) < ink(FLOWERS[1]) && ink(FLOWERS[1]) < ink(FLOWERS[2]));
     for (let i = 0; i < FLOWERS.length; i++) assert.equal(pickable(i), has(FLOWERS[i], "nnn"), `frame ${i}: open snowdrop iff pickable`);
     assert.ok(!has(FLOWERS[PICKED], "n"));
     assert.ok(FLOWERS.every((f, i) => has(f, "c") === (i === 5)));
-    assert.ok(FLOWERS_SNOW.every((f) => !f[8].includes(".") && f[8].includes("n") && /[ie]/.test(f[8] + f[7])), "snow round the stems");
+    assert.ok(FLOWERS_SNOW.every((f) => !f[11].includes(".") && f[11].includes("n") && /[ie]/.test(f[11] + f[10])), "snow round the stems");
+  });
+  test("a snowdrop reads as a snowdrop: a white bell 3 wide and 4 tall under a green cap, hanging from its arched stem", () => {
+    for (const i of [3, 3 + 1]) {
+      const f = FLOWERS[i], y = f.findIndex((r) => r.startsWith("nnn"));
+      assert.ok(y > 0, `frame ${i}: a bell`);
+      for (let k = 0; k < 3; k++) assert.equal(f[y + k].slice(0, 3), "nnn", `frame ${i}: bell row ${k}`);
+      assert.equal(f[y + 3][0] + f[y + 3][2], "nn", `frame ${i}: the outer petals' tips`);
+      assert.match(f[y + 3][1], /[ie]/, `frame ${i}: the green tip between them`);
+      assert.match(f[y - 1][1], /[ie]/, `frame ${i}: the green cap above`);
+    }
+  });
+
+  test("the twig the wind takes off the nest is big enough to follow: 11 × 4 (was 7 × 3), forked, with a bud", () => {
+    const [f] = ART.twig.frames;
+    assert.deepEqual(size([f]), [11, 4]);
+    assert.ok(ink(f) >= 14 && has(f, "x") && has(f, "i"));
   });
   test("small things: a heart for the one moment, pairs in the flock", () => {
     assert.deepEqual(size([HEART]), [5, 4]);

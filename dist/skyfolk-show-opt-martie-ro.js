@@ -45,7 +45,10 @@ const WM_PAL = {
   j: "#3f7f88", // teal coat
   t: "#a55a8a", // plum shawl
   z: "#cbe8f0", // vase glass
+  Y: "#d49a1e", // yellow tulip, shade
 };
+// The shade of each tulip colour (a closed tulip's fold, a petal's curl).
+const SHADE = { r: "d", p: "t", y: "Y" };
 const recolour = (rows, map) => rows.map((r) => [...r].map((ch) => map[ch] || ch).join(""));
 
 // The child, 11 × 16, facing right: dark hair, red jumper, blue trousers.
@@ -127,13 +130,15 @@ const SHEET_STAGES = SHEET.length - 1;
 
 // Flowers on the cards, 7 × 12: sprout (0), bud (1), open (2), closed for
 // the night (3), drooping in the heat (4). Kinds: three tulips, a hyacinth,
-// a mimosa branch.
+// a mimosa branch. A closed tulip is a slim upright egg with a pointed tip
+// and a darker fold down its middle (S: the colour's shade), three wide
+// against the open cup's five.
 const STEM = ["...e...", "...e.i.", ".i.eii.", ".iie...", "..ie...", "...e...", "..eee.."];
 const SPROUT = [...blank(7, 8), "...i...", "..ii...", "..ie...", "..eee.."];
 const HEADS = {
   tulip: {
     bud: [".......", ".......", "...i...", "..CiC..", "..CCC.."], open: [".......", ".C.C.C.", ".CCCCC.", ".CCCCC.", "..CCC.."],
-    closed: [".......", "..C.C..", "..CCC..", "..CCC..", "...C..."], droop: ["....ee.", "...e..e", "...e.CC", ".i.eCCC", ".iie.C."],
+    closed: ["...C...", "..CCC..", "..CSC..", "..CSC..", "...C..."], droop: ["....ee.", "...e..e", "...e.CC", ".i.eCCC", ".iie.C."],
   },
   hyacinth: {
     bud: [".......", ".......", "...i...", "..iqi..", "..qiq.."], open: ["...q...", "..qcq..", ".cqcqc.", ".qcqcq.", "..cqc.."],
@@ -145,18 +150,20 @@ const HEADS = {
   },
 };
 function flowerFrames(kind, colour) {
-  const H = HEADS[kind], c = (rows) => rows.map((r) => r.replace(/C/g, colour));
+  const H = HEADS[kind], c = (rows) => rows.map((r) => r.replace(/C/g, colour).replace(/S/g, SHADE[colour] || colour));
   const top = (head) => [...c(head), ...STEM];
   const droop = [...blank(7, 3), ...c(H.droop), ...STEM.slice(3), "...e...", "..eee.."].slice(0, 12);
   return [SPROUT, top(H.bud), top(H.open), top(H.closed), droop];
 }
 const KINDS = [["tulip", "r"], ["hyacinth", "c"], ["tulip", "p"], ["mimosa", "y"], ["tulip", "y"]];
 const FLOWERS = KINDS.map(([k, c]) => flowerFrames(k, c));
-// In snow: a little snow hat on each head and a mound round the stem.
+// In snow: a snow hat on each head, two pixels deep (the top pixel of each
+// column of the head and the one above it, so a bud's green tip wears one
+// too), and a mound round the stem.
 const snowHat = (f, i) => {
   if (i === 0) return fr(f, { 11: "nneeenn" });
   const g = f.map((r) => [...r]);
-  for (let x = 0; x < 7; x++) for (let y = 0; y < 8; y++) if (g[y][x] !== ".") { if (g[y][x] !== "e" && g[y][x] !== "i") g[y][x] = "n"; break; }
+  for (let x = 0; x < 7; x++) for (let y = 0; y < 6; y++) if (g[y][x] !== ".") { g[y][x] = "n"; if (y > 0) g[y - 1][x] = "n"; break; }
   g[11] = [..."nneeenn"];
   g[10] = [...g[10].join("").replace(/^\.\./, "nn").replace(/\.\.$/, "nn")];
   return g.map((r) => r.join(""));
@@ -174,10 +181,13 @@ const VASE_FULL = [
 const VASE = [VASE_FULL, fr(VASE_FULL, { 0: "......r....", 1: "..p..rrr...", 2: ".p.p.rrr.y.", 3: "q...c.r.yfy" })];
 
 // Small things: the one heart (5 × 4), a bee (7 × 5, wings up / down),
-// petals (3 × 2, tumbling).
+// petals (5 × 4, tumbling: flat, then turned on edge, its curl shaded).
 const HEART = ["rr.rr", "rmrrr", ".rrr.", "..r.."];
 const BEE = [["..nn...", ".nnn...", "kykyky.", "ykykyk.", ".k.k..."], [".......", ".......", "kykyky.", "ykykykn", ".k.knn."]];
-const PETAL = (c) => [[`${c}${c}.`, `.${c}${c}`], [`.${c}.`, `${c}${c}${c}`]];
+const PETAL = (c, s = SHADE[c]) => [
+  [`.${c}${c}..`, `${c}${c}${c}${c}.`, `.${c}${c}${c}${s}`, `..${s}${s}.`],
+  [".....", `${c}${c}${c}..`, `.${c}${c}${c}${s}`, `...${s}.`],
+];
 
 const ART = {
   child: { frames: CHILD, pal: WM_PAL }, childSnow: { frames: snowTop(CHILD), ring: false },
@@ -539,9 +549,9 @@ function bee(run, d, y = 42) {
 // Wind: a handful of petals blow across the screen.
 function petalsBlow(run, d) {
   const S = sprites(), list = [];
-  for (let i = 0; i < 5; i++) {
-    const sp = S[["petalP", "petalR", "petalY"][i % 3]], y = 22 + i * 11 + Math.random() * 8, ph = Math.random() * 6;
-    list.push(run.sleep(i * 450).then((ok) => ok && flyby(run, {
+  for (let i = 0; i < 8; i++) {
+    const sp = S[["petalP", "petalR", "petalY"][i % 3]], y = 20 + ((i * 5) % 8) * 7 + Math.random() * 6, ph = Math.random() * 6;
+    list.push(run.sleep(i * 380).then((ok) => ok && flyby(run, {
       sprite: sp, name: "petal", dir: d, ms: 4200 + Math.random() * 1500, frames: 2, frameMs: 160,
       path: (t) => ({ u: d > 0 ? t : 1 - t, yv: y + 4 * Math.sin(ph + t * Math.PI * 3) + 6 * t }), slope: () => 0,
     })));

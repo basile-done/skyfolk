@@ -7,7 +7,7 @@
 // petals). Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, decodePng } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -65,6 +65,26 @@ describe("opt-martie-ro", () => {
     await until(p, () => T.decor("flowers").length >= 2 && T.decor("snow-caps").length >= 2, null, 15000);
     const urls = await p.evaluate((id) => { const S = sfTest.season(id).internals.sprites(); return Object.keys(S).filter((k) => k.startsWith("flowerSnow")).map((k) => S[k].url); }, ID);
     assert.equal(await p.evaluate((u) => T.decor("flowers").every((b) => [...b.querySelectorAll(".fl img")].every((i) => u.includes(i.getAttribute("src")))), urls), true);
+    // On the screen: white on top of each flower past the sprout, once all are up out of the card. In a
+    // screenshot of each head's top rows, the snow-white pixels inside the flower's dark outline (outline
+    // to the left, to the right and above) are the hat: 3 art pixels or more at scale 2, 12 screen pixels.
+    await until(p, () => T.decor("flowers").every((b) => [...b.querySelectorAll(".fl")].every((e) => e.getAnimations().every((a) => a.playState === "finished"))), null, 15000);
+    const hats = await p.evaluate(() => T.decor("flowers").flatMap((b) => [...b.querySelectorAll(".fl")]).filter((e) => +e.dataset.frame > 0)
+      .map((e) => e.getBoundingClientRect()).map((r) => ({ x: Math.max(0, Math.floor(r.left)), y: Math.max(0, Math.floor(r.top)), width: Math.ceil(r.width), height: 14 })));
+    assert.ok(hats.length >= 2, "flowers past the sprout");
+    const img = decodePng(await p.screenshot());
+    const snow = ([r, g, b]) => r >= 250 && g >= 250 && b >= 250, dark = ([r, g, b]) => r < 90 && g < 90 && b < 90;
+    const counts = hats.map((c) => {
+      let n = 0;
+      for (let y = c.y; y < c.y + c.height; y++) for (let x = c.x; x < c.x + c.width; x++) {
+        if (!snow(img.px(x, y))) continue;
+        const left = [...Array(x - c.x).keys()].some((d) => dark(img.px(x - 1 - d, y))), right = [...Array(c.x + c.width - 1 - x).keys()].some((d) => dark(img.px(x + 1 + d, y)));
+        const above = [...Array(y - c.y + 1).keys()].some((d) => y - 1 - d >= 0 && dark(img.px(x, y - 1 - d)));
+        if (left && right && above) n++;
+      }
+      return n;
+    });
+    assert.ok(counts.every((n) => n >= 12), `snow on each head, on the screen (${counts} white px)`);
   }, { mode: "window", cfg: cfg("day", "snowy", "morning", -1), timeout: 60000 });
 
   h.test("the day in rain: droplets sparkle on the flowers; the child comes under an umbrella", async (p) => {
@@ -90,9 +110,11 @@ describe("opt-martie-ro", () => {
     await until(p, (s) => document.querySelector(s + " .glow"), actor("child"), 25000);
   }, { mode: "window", cfg: cfg("day", "clear-night", "night", 3), timeout: 60000 });
 
-  h.test("the day in the wind: petals blow across the screen", async (p) => {
+  h.test("the day in the wind: petals blow across the screen, big enough and enough of them to see", async (p) => {
     await until(p, (s) => document.querySelector(s), actor("petal"), 15000);
     assert.equal(await p.evaluate((s) => document.querySelector(s).hasAttribute("data-sf-fixed"), actor("petal")), true);
+    // At one moment at least six on the screen, each 12 px wide or more (were five specks of 8 × 6 px).
+    await until(p, (s) => [...document.querySelectorAll(s)].filter((e) => { const r = __rect(e); return r.right > 0 && r.left < innerWidth && r.width >= 12; }).length >= 6, actor("petal"), 6000);
   }, { mode: "window", cfg: cfg("day", "windy", "afternoon", 12), timeout: 60000 });
 
   h.test("the day in frost: the bouquet wrapped in paper, breath puffs", async (p) => {

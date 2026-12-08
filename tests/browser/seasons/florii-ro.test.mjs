@@ -52,7 +52,9 @@ describe("florii-ro", () => {
     await until(p, () => !!T.decor("name-day")[0]?.querySelector(".gran"), null, 15000);
     await until(p, () => !!T.decor("name-day")[0]?.querySelector(".kid"), null, 15000);
     await p.waitForFunction((f) => { const g = T.decor("name-day")[0]?.querySelector(".gran"); return g && (0, eval)(f)(g) === 2; }, FRAME, { timeout: 20000, polling: 50 }); // the violet held
+    assert.ok(await p.evaluate(() => { const v = T.decor("name-day")[0].querySelector('.gran img[data-look="violet"]'); return !!v && __rect(v).width >= 14; }), "the violet at her chest, as big as the ones that rise");
     await until(p, (s) => document.querySelector(s), actor("swallows"), 25000);
+    assert.ok(await p.evaluate((s) => __rect(document.querySelector(s)).width >= 120, actor("swallows")), "three swallows, each about 40 px");
     assert.equal(await p.evaluate((s) => document.querySelector(s).hasAttribute("data-sf-fixed"), actor("swallows")), true, "fixed to the screen");
     await until(p, (s) => document.querySelector(s + ' img[data-look="carry"]'), actor("child"), 30000);
     await until(p, () => T.decor("willow-bundles").reduce((n, b) => n + b.querySelectorAll(".bu").length, 0) >= 2, null, 60000);
