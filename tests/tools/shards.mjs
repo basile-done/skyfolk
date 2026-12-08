@@ -116,6 +116,7 @@ export const FILE_SECONDS = {
   "seasons/ziua-nationala-ro.test.mjs": 69, "selftest-real-ha.test.mjs": 101, "selftest.test.mjs": 126,
   "show-files.test.mjs": 88, "sleigh-gifts.test.mjs": 78, "sleigh.test.mjs": 82, "teardown.test.mjs": 70,
   "tree.test.mjs": 22, "tv.test.mjs": 410, "url-preview.test.mjs": 39,
+  "seasons/three-kings-day-us.test.mjs": 200, "seasons/farolitos-us.test.mjs": 130,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -146,6 +147,7 @@ export const SEASON_SECONDS = {
   "test-midnight-fireworks": [315, 7], "test-tree-sleigh": [440, 13], "thanksgiving-us": [451, 20, 20],
   "unu-iunie-ro": [298, 7, 13], "vaskrs-rs": [208, 10, 14], "vinte-e-cinco-de-abril-pt": [148, 6, 18],
   "weihnachten-de": [278, 6, 17], "ziua-nationala-ro": [416, 12, 24],
+  "three-kings-day-us": [392, 14, 22], "farolitos-us": [172, 14, 22],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one
