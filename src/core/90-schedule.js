@@ -64,7 +64,7 @@ const SHOW = {
   // while one is pending or playing, unless a delay is given.
   arm(delay) {
     const o = this.owner();
-    if (this.run || document.hidden || !o) return;
+    if (this.run || document.hidden || !o || framedPage()) return; // the preview frame: only what the editor hands it
     if (delay == null) {
       if (this.timer) return;
       delay = this.soon(o._config);
@@ -119,7 +119,7 @@ const SHOW = {
     // weather or the time of day may change); after a playSeasonal(id) the
     // schedule goes on (arm() keeps a look that is already pending).
     const later = () => { if (fresh()) this.arm(id ? undefined : this.idleMs(owner._config)); return false; };
-    if (!id) LOADER.everyday(owner); // preloaded, not waited for
+    if (!id && !framedPage()) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
     // Shows that take turns: all their files are loaded, the pick's waited
     // for (the others too when it fails); the turn passes over one whose
@@ -170,7 +170,7 @@ const SHOW = {
       if (!changed) this.seen = this.due(owner);
     }
     this.arm(changed ? Math.min(this.soon(cfg), this.pauseMs(cfg)) : this.pauseMs(cfg));
-    LOADER.ahead(owner); // preload the next shows, release the others' art
+    if (!framedPage()) LOADER.ahead(owner); // preload the next shows, release the others' art (never in the preview frame)
     return true;
   },
   // Between sequences of a window that was not forced: is the same season

@@ -2,6 +2,9 @@
 // Imports the editor file next to the card when first shown, once per page
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
+// The core's own address: the editor's preview frame loads it again, into
+// the frame (editor/45-frame.js).
+const CORE_URL = import.meta.url;
 // The core names the editor uses (written by the build, as kit).
 const editorKit = () => ({});
 

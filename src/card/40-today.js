@@ -108,6 +108,6 @@ class SkyfolkTodayCard extends HTMLElement {
 SkyfolkTodayCard._live = new Set(); // the today cards on the page
 if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
+if (!framedPage() && !window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
   window.customCards.push({ type: NAMES.todayTag, name: NAMES.todayTitle, description: NAMES.todayDescription, preview: false });
 }
