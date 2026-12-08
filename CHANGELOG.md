@@ -89,6 +89,15 @@ Fixed:
   Assistant's still-open card dialog after a dialog on top of it closed
   and you switched to the code editor; it plays once the card dialog
   closes (#58).
+- **The preview plays inside the editor:** where the edit dialog shows the
+  editor and its preview side by side, ▶ and a part now play the show
+  right there, under the card, on a small model dashboard: the sky for the
+  weather now, a strip, five plain cards and the show playing on them,
+  for one window. The row and the panel say "Playing in the preview", with
+  Stop. On a phone (one column), or if the preview cannot start, the show
+  plays on the dashboard when you close the dialog, as before (#90). The
+  preview loads the card's own files once more, normally from the
+  browser's cache; nothing else is fetched and nothing is stored.
 - **Dialogs:** with Home Assistant's card dialog open, a dialog on top of
   it closing (such as "unsaved changes") no longer brings the decorations
   back on the dashboard behind it, and closing the card dialog with the

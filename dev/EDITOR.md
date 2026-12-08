@@ -717,13 +717,45 @@ not live regions). When the dialog closes (saved or not), the show plays
 often outside the dialog's visible area, so a pick looked like it did
 nothing.)
 
-**Why not inside the dialog:** a show plays on the dashboard's own cards,
-and card-tied things hide while a Home Assistant dialog is open
-(`docs/DECISIONS.md`, "Rules for every show"). A stage inside the editor
-would need a second, miniature dashboard and a show engine that can play
-on it; that is a large change to the core for a small gain. Home
-Assistant's own preview of the card (next to the editor) keeps showing the
-weather strip.
+**Inside the dialog, where it has two columns (#90, 0.3.0):** when the
+panel "With these settings" is drawn beside the editor (measured: the
+panel's box beside the editor's, not under it; no Home Assistant
+breakpoint is read), ▶ plays the pick right there instead, in **the
+preview frame** (`src/editor/45-frame.js`, `PreviewFrame`):
+
+- An `iframe` made from text (`srcdoc`, `framePage`) in the panel, under
+  its pick line and above "Coming up": a top bar, a place for the strip
+  and five plain cards (`data-sf-perch`) in two columns (one under
+  440 px), with the theme's card colour, radius, font and text colours
+  copied in as values. As wide as the panel (500 px at most), 400 to
+  560 px high as the window allows. `aria-hidden`, `tabindex=-1`, `inert`,
+  `pointer-events: none`.
+- Its `<html>` carries the frame's mark (`NAMES.frame`). The editor loads
+  the core into it with a `<script type="module">` whose `src` is the
+  core's own address (`CORE_URL`, `card/30-editor.js`); no inline script.
+  On a marked page (`framedPage`) the core starts no window by itself,
+  preloads no show file, adds no picker entry and no console line. The
+  editor makes one Skyfolk card there with its unsaved settings and a
+  cut-down hass (`frameHass`: the weather entity's and the sun's states,
+  the home's location and time zone, dark mode, the language; no
+  `callWS`, no connection), and calls `framePlay(pick)`: one window with
+  motion forced, as on the dashboard. New weather and sun states are
+  handed on as they come.
+- The row says "Playing in the preview." with "Stop", the panel "Moș
+  Nicolae, the day, is playing in the preview." with "Stop", and the one
+  announcement says the same. "Stop" says "Preview stopped.".
+- The frame goes when its window ends, on Stop, when the editor or the
+  panel leaves the page (looked at every 0.5 s), or when the tab is hidden.
+  A pick played there is spent: nothing waits for the dialog to close.
+- When the frame has not come up within 4 seconds (`FRAME.WAIT`: the core
+  file refused or slow, the card refusing the settings), it goes and the
+  pick waits for the dialog to close as below; the row's line changes to
+  say so. The same where the dialog has one column, or where no panel is
+  drawn.
+- Inside the frame the sky and the stage are full-screen layers, as they
+  are built to be: the frame is the screen, so no show and no part of the
+  core's drawing code knows about it. The frame's sizes are tested with
+  the fixture shows (`tests/browser/dialog-preview.test.mjs`).
 
 **How:** the existing developer path, without touching the page address.
 The editor hands the core a pick in the grammar `seasonal_preview` and
@@ -1072,7 +1104,9 @@ Marketplace install and from a manual one; the entity picker lists only
 weather entities; whether `ha-form` or the fallback drew (the editor writes
 one console line saying which); Save writes the YAML shown in the code
 editor; a preview plays after closing; the code editor and the visual one
-agree after switching back and forth.
+agree after switching back and forth; ▶ in the two-column dialog plays in
+the preview frame (and the network panel shows the core's second load
+answered from the cache).
 
 ## Language
 
