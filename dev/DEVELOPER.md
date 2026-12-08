@@ -603,7 +603,8 @@ scrolling.
   `DIALOG.open` and `DIALOG.edit` true. A `popstate` removes every dialog but
   the card dialog at once; the card dialog is looked at 700 ms later
   (`DIALOG.EDIT_WAIT`, once HA has handled the Back) and ends if its element
-  is gone or says it is closed (`_open`), its `dialog-closed` unheard.
+  is disconnected or says it is closed (`_open`), its `dialog-closed`
+  unheard; not found where it is looked for, it is kept.
 - Scroll listening: `scroll` events neither bubble nor leave a shadow root,
   and Home Assistant's scroller may live inside one. So the card listens
   (passive) on every ancestor of the card, through shadow hosts up to the
@@ -1031,8 +1032,8 @@ it, bump `?v=` again and reload.
 - If a dialog never fires `dialog-closed`, the decorations stay hidden and
   card passes stay out until the next history `popstate` or `dialog-closed`
   event. Home Assistant's card dialog is the exception: only its own
-  `dialog-closed`, or a `popstate` after which its element is seen gone or
-  closed, ends it; while it is open nothing card-tied shows on the
+  `dialog-closed`, or a `popstate` after which its element is seen
+  disconnected or closed, ends it; while it is open nothing card-tied shows on the
   dashboard behind it, as before.
 - Positions are measured at the start of a pass and after a scroll settles.
   A card that moves without resizing is followed by the decorations within

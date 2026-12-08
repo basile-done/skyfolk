@@ -82,14 +82,22 @@ describe("Home Assistant's dialogs", () => {
     assert.deepEqual(state(), [false, false]);
   });
 
-  test("Back: a card dialog no longer in the page ends; a dialog-closed before the look leaves nothing behind", async () => {
+  test("Back: a card dialog disconnected ends; one not found where it is looked for is kept; a dialog-closed before the look leaves nothing behind", async () => {
     DIALOG.EDIT_WAIT = 20;
-    page(null);
+    const el = { isConnected: true };
+    page(el);
     dialogEvent("show-dialog", { dialogTag: EDIT });
     dialogEvent("popstate");
     assert.deepEqual(state(), [true, true], "Home Assistant handles the Back first");
+    el.isConnected = false;
     await wait(60);
     assert.deepEqual(state(), [false, false]);
+    page(null);
+    dialogEvent("show-dialog", { dialogTag: EDIT });
+    dialogEvent("popstate");
+    await wait(60);
+    assert.deepEqual(state(), [true, true], "not found: kept until its own dialog-closed");
+    dialogEvent("dialog-closed", { dialog: EDIT });
     // closed properly: its dialog-closed comes; the later look changes nothing
     page({ isConnected: true, _open: true });
     dialogEvent("show-dialog", { dialogTag: EDIT });
@@ -100,9 +108,24 @@ describe("Home Assistant's dialogs", () => {
     assert.deepEqual(state(), [true, true], "the new card dialog is open");
   });
 
+  test("Back on unsaved changes, then Stay: the card dialog stays open throughout", async () => {
+    DIALOG.EDIT_WAIT = 20;
+    const el = { isConnected: true, _open: true };
+    page(el);
+    dialogEvent("show-dialog", { dialogTag: EDIT });
+    dialogEvent("popstate"); // closeDialog() refuses: _open stays true, the confirm opens
+    dialogEvent("show-dialog", { dialogTag: "dialog-box" });
+    await wait(60);
+    assert.deepEqual(state(), [true, true]);
+    dialogEvent("dialog-closed", { dialog: "dialog-box" }); // Stay
+    await wait(60);
+    assert.deepEqual(state(), [true, true]);
+    assert.deepEqual(DIALOG.tags, [EDIT]);
+  });
+
   test("editDialogOpen: the element in Home Assistant's shadow root or the page; _open where it has one", () => {
     page(null);
-    assert.equal(editDialogOpen(), false);
+    assert.equal(editDialogOpen(), true, "not found: taken as open");
     page({ isConnected: false, _open: true });
     assert.equal(editDialogOpen(), false);
     page({ isConnected: true });
