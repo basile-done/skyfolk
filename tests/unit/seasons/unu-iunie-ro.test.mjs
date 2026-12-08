@@ -221,12 +221,14 @@ describe("1 Iunie: sprites", () => {
   });
   test("chalk: flat drawings 6 px high, no outline; the hopscotch has six numbered boxes", () => {
     for (const k of CHALK_KINDS) {
-      assert.equal(CHALK[k].length, 6, k);
+      assert.equal(CHALK[k].length, k === "hopscotch" ? 7 : 6, k);
       assert.equal(ART[`chalk-${k}`].ring, false, k);
     }
-    assert.deepEqual(size([HOPSCOTCH]), [37, 6]);
+    assert.deepEqual(size([HOPSCOTCH]), [37, 7]);
     assert.equal(HOP_SQUARES.length, 6);
-    for (const x of HOP_SQUARES) assert.ok(HOPSCOTCH.slice(1, 5).some((r) => r.slice(x - 2, x + 3).includes("6")), `a digit in the box at ${x}`);
+    for (const x of HOP_SQUARES) assert.ok(HOPSCOTCH.slice(1, 6).some((r) => r.slice(x - 2, x + 3).includes("6")), `a digit in the box at ${x}`);
     for (let k = 0; k <= 6; k++) assert.equal(HOPSCOTCH[2][6 * k], "3", "the box walls");
+    // each number a whole 3 × 5 digit, one column clear of the walls on each side
+    for (const x of HOP_SQUARES) assert.equal(HOPSCOTCH.slice(1, 6).filter((r) => r.slice(x - 1, x + 2).includes("6")).length, 5, `a 5-row digit at ${x}`);
   });
 });

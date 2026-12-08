@@ -191,6 +191,8 @@ Fixed:
 - **Maslenița:** at phone width the villagers stand on the short cards'
   tops instead of over their title and value; the pelicans stay away in
   the rain; the boat at the foot of the page stays whole on screen.
+- **1 Iunie:** the hopscotch's numbers can be read: whole digits 1 to 6,
+  one in each box (they were 3 × 4 blobs touching the box lines).
 
 ## 0.2.9
 

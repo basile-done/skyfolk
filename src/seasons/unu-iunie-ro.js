@@ -244,15 +244,16 @@ const BUBBLE = [
 const FROZEN = [["..gg..", ".gnng.", "gngggg", "gggggg", ".gggg.", "..gg.."]];
 
 // ---- chalk drawings on the card tops, flat on the ground (seen at a low
-// angle: wide and short), drawn without an outline. 6 rows high.
-// Digits 1–6 for the hopscotch, 3 × 4.
+// angle: wide and short), drawn without an outline. 6 rows high; the
+// hopscotch 7, so that its numbers are whole digits (3 × 5) that can be read.
+// Digits 1–6 for the hopscotch, 3 × 5.
 const DIGITS = [
-  [".3.", "33.", ".3.", "333"], ["33.", "..3", ".3.", "333"], ["333", ".33", "..3", "333"],
-  ["3.3", "3.3", "333", "..3"], ["333", "33.", "..3", "33."], [".33", "3..", "333", "333"],
+  [".3.", "33.", ".3.", ".3.", "333"], ["33.", "..3", ".3.", "3..", "333"], ["33.", "..3", ".3.", "..3", "33."],
+  ["3.3", "3.3", "333", "..3", "..3"], ["333", "3..", "33.", "..3", "33."], [".33", "3..", "333", "3.3", "333"],
 ];
-// The hopscotch: six boxes in a row, 37 × 6; HOP_SQUARES: the boxes' centres (art px).
+// The hopscotch: six boxes in a row, 37 × 7; HOP_SQUARES: the boxes' centres (art px).
 const HOPSCOTCH = (() => {
-  const rows = ["3".repeat(37), ...Array.from({ length: 4 }, () => Array.from({ length: 37 }, (_, x) => (x % 6 === 0 ? "3" : ".")).join("")), "3".repeat(37)];
+  const rows = ["3".repeat(37), ...Array.from({ length: 5 }, () => Array.from({ length: 37 }, (_, x) => (x % 6 === 0 ? "3" : ".")).join("")), "3".repeat(37)];
   let g = rows;
   DIGITS.forEach((dg, k) => { g = stamp(g, dg.map((r) => r.replace(/3/g, "6")), 6 * k + 2, 1); });
   return g;
@@ -376,7 +377,7 @@ const cardOf = (run, el) => DECOR.forPass(run.owner).find((c) => c.el === el) ||
 function chalkFor(run, spots, p) {
   const S = sprites();
   const d = run.decorate({
-    id: "chalk", zone: "top", h: 12, inset: 0, sink: 14,
+    id: "chalk", zone: "top", h: 14, inset: 0, sink: 16, // the hopscotch is 14 px high, the others 12
     data: { spots, fade: p.fade, fresh: p.fresh, washed: false },
     pick: (cards, dd) => (dd.data.washed ? [] : cards.filter((c) => dd.data.spots.some((s) => s.el === c.el))),
     draw(box) {
