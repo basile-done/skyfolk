@@ -33,9 +33,10 @@ const ES_PAL = {
 const CASA_PAL = { ...PAL, X: "#b5553a", x: "#8e3f2a", h: "#f6f3ea", H: "#d3d8de", ...DOOR_PAL.portaVerde, t: "#c2bcb0", l: "#b78a4e", O: "#c98234", P: "#f0bd70" };
 const CASA_LIT = { ...CASA_PAL, v: "#ffd98a" };
 
-// A white dove in flight, as the flag and the gable show it.
-const DOVE = ["......nn.", ".....nnn.", ".nn.nnnn.", "nnnnnnnnn", "..nnnnnn.", "......n.."], DOVE_S = ["...nn..", "..nnn..", "nnnnnn.", ".nnnnnn", "....nn."];
-const put = (P, rows, x0, y0) => rows.forEach((r, y) => [...r].forEach((c, x) => c !== "." && P(x0 + x, y0 + y, c)));
+// A small white dove in flight seen from the side, as the flag and the
+// gable show it: facing right, a round head with a yellow beak, the wing
+// raised from the middle of the back, a forked tail.
+const DOVE = ["..nn......", "..nnn.....", "...nnn.nk.", "n.nnnnnnnY", "nnnnnnnn..", "...nnnn..."];
 
 // People, facing right, 18 wide: o.h the grid's height (taller for the
 // flag carried over the head), head(P, H, y), body: "opa" | "shirt" |
@@ -45,8 +46,7 @@ const ARMS = {
   side: [[10, 8], [11, 9], [11, 10], [11, 11], [11, 12]], reach: [[10, 8], [11, 8], [12, 8], [13, 8], [14, 8]],
   up: [[10, 8], [11, 7], [12, 6], [12, 5], [12, 4]], carry: [[10, 8], [11, 9], [12, 10], [13, 10]],
   wave: [[10, 8], [11, 7], [11, 6], [11, 5], [11, 4]], out: [[10, 8], [11, 8], [12, 8], [13, 9]],
-  drumA: [[10, 8], [11, 9], [12, 10]], drumB: [[10, 8], [11, 9], [12, 10]], chest: [[10, 8], [11, 9], [12, 9]],
-  raiseA: [[10, 8], [11, 7], [12, 6]], raiseB: [[10, 8], [11, 8], [12, 7]], pole: [[10, 8], [11, 9], [12, 10]],
+  low: [[10, 8], [11, 9], [12, 10]], chest: [[10, 8], [11, 9], [12, 9]], lift: [[10, 8], [11, 8], [12, 8]],
 };
 function person(o) {
   const hh = o.h || 22, g = grid(18, hh), [P, H, V] = pen(g), Y0 = hh - 22, y = (v) => v + Y0, top = o.top || "J";
@@ -101,14 +101,15 @@ const INSTR = {
     if (beat) { H(12, 14, y0 + 2, "Y"); H(12, 14, y0 + 3, "Z"); H(12, 14, y0 + 4, "Y"); }
     else { H(12, 14, y0, "Y"); P(13, y0 + 1, "Z"); P(13, y0 + 5, "Z"); H(12, 14, y0 + 6, "Y"); }
   },
-  // the tambourine held up, shaken
+  // the tambourine held out at the chest, clear of the head, shaken: a
+  // ring with its skin and two jingles on the rim
   pandeiro: (beat) => (P, H, V, y) => {
-    const t = beat ? 3 : 2;
-    H(13, 15, y(t), "b"); P(12, y(t + 1), "b"); P(16, y(t + 1), "c"); P(12, y(t + 2), "c"); P(16, y(t + 2), "b"); H(13, 15, y(t + 3), "b");
-    H(13, 15, y(t + 1), "W"); H(13, 15, y(t + 2), "W");
+    const t = beat ? 7 : 8;
+    H(14, 16, y(t), "b"); H(14, 16, y(t + 4), "b");
+    for (let r = t + 1; r <= t + 3; r++) { P(13, y(r), r === t + 2 ? "c" : "b"); H(14, 16, y(r), "W"); P(17, y(r), r === t + 2 ? "c" : "b"); }
   },
 };
-const INSTR_ARM = { caixa: ["drumA", "drumB"], pratos: ["chest", "chest"], pandeiro: ["raiseA", "raiseB"] };
+const INSTR_ARM = { caixa: ["low", "low"], pratos: ["chest", "chest"], pandeiro: ["chest", "lift"] };
 const foliao = (k) => {
   const o = { head: FOLIAO_HEAD, body: "opa" }, arm = INSTR_ARM[k], fr = (b) => ({ arm: arm[b], more: INSTR[k](b) });
   return [
@@ -144,24 +145,29 @@ function people(kind) {
 }
 const PF = { stand: 6, reach: 7, carry: 8, wave: 10, up: 11 };
 // The flag on its pole, carried by a member of the brotherhood: the red
-// cloth hangs from the crossbar at the top, the white dove on it.
+// cloth hangs from the crossbar at the top, the white dove on it. He walks
+// and stands upright with it (his hop from card to card is a walking step,
+// and he has no slip frame: frames 4 and 5 are walking ones).
 const FLAG_ON_POLE = (P, H, V) => {
-  V(13, 0, 23, "R"); P(13, 0, "Y"); H(2, 13, 1, "R");
-  for (let r = 2; r <= 9; r++) H(2, 12, r, r === 9 ? "f" : "F");
-  for (let x = 2; x <= 12; x += 2) P(x, 10, "F");
-  put(P, DOVE, 3, 3);
+  V(13, 0, 23, "R"); P(13, 0, "Y"); H(0, 13, 1, "R");
+  for (let r = 2; r <= 9; r++) H(1, 12, r, r === 9 ? "f" : "F");
+  for (let x = 1; x <= 12; x += 2) P(x, 10, "F");
 };
-const BEARER = sheet({ head: HEADS.irmao, top: "J", low: "D", h: 34, stand: "pole", more: FLAG_ON_POLE }, "pole");
+const BEARER = (() => {
+  const o = { head: HEADS.irmao, top: "J", low: "D", h: 34, stand: "low", more: FLAG_ON_POLE }, f = sheet(o, "low");
+  f[4] = f[0]; f[5] = f[2];
+  return f.map((rows) => stamp(rows, DOVE, 2, 3));
+})();
 // The young cattle, 26 × 16, facing right: paper flowers and ribbons on the
-// horns. 0-3 walk, 4 jump, 5 slip, 6 stand, 7 the head lowered.
+// horns. 0-3 walk, 4 and 5 (the hop and the slip in other sheets) walking
+// steps too, 6 stand, 7 the head lowered: they only walk and stand.
 function calf(legs, low) {
   const g = grid(26, 16), [P, H, V] = pen(g), dy = low ? 2 : 0;
   for (let r = 5; r <= 10; r++) H(4, 18, r, r === 10 ? "x" : "X");
   H(5, 17, 4, "X"); H(9, 12, 6, "W"); H(8, 13, 7, "W"); H(10, 11, 8, "W"); // a white patch
   V(3, 5, 9, "X"); P(2, 10, "k"); P(3, 10, "k");
-  const [a, b] = legs === "tuck" ? [0, 0] : legs;
-  if (legs === "tuck") { H(5, 8, 11, "X"); H(14, 17, 11, "X"); }
-  else for (const [x, s] of [[5, a], [8, b], [14, b], [17, a]]) { V(x + s, 11, 13, "X"); P(x + s, 14, "k"); }
+  const [a, b] = legs;
+  for (const [x, s] of [[5, a], [8, b], [14, b], [17, a]]) { V(x + s, 11, 13, "X"); P(x + s, 14, "k"); }
   // the head: forward and a little up, lowered on frame 7
   for (let r = 3; r <= 8; r++) H(18, 22, r + dy, "X");
   H(22, 24, 6 + dy, "z"); H(22, 24, 7 + dy, "z"); P(24, 5 + dy, "z"); P(23, 8 + dy, "z");
@@ -172,7 +178,7 @@ function calf(legs, low) {
   P(18, 2 + dy, "p"); P(17, 4 + dy, "p"); P(17, 5 + dy, "m");
   return out(g);
 }
-const CALF = [...W4.map((l) => calf(l)), calf("tuck"), calf([-2, 2]), calf([0, 0]), calf([0, 0], 1)];
+const CALF = [...W4.map((l) => calf(l)), calf(W4[0]), calf(W4[2]), calf([0, 0]), calf([0, 0], 1)];
 
 // The império (36 × 42): a gable with a bright roof and the dove's panel, a
 // blue-and-white front, a door up three steps on its plinth. Frames: state
@@ -187,9 +193,8 @@ function imperio(f) {
     if (r > 2) { P(a + 2, r, "Z"); P(b - 2, r, "Z"); }
   }
   H(0, 35, 14, "Y"); H(1, 34, 15, "Z"); H(3, 32, 16, "U");
-  // the gable's panel, the white dove on it
-  for (let r = 5; r <= 12; r++) H(12, 22, r, "U");
-  put(P, DOVE, 13, 6);
+  // the gable's panel (the white dove goes on it, below)
+  for (let r = 5; r <= 12; r++) { const half = Math.round(r * 1.3); H(Math.max(11, 19 - half), Math.min(24, 16 + half), r, "U"); }
   // the front
   for (let r = 17; r <= 35; r++) { H(3, 32, r, "W"); P(33, r, "H"); }
   for (let r = 17; r <= 35; r++) { H(3, 4, r, "U"); H(31, 32, r, "U"); }
@@ -203,7 +208,9 @@ function imperio(f) {
   H(14, 21, 19, "U"); V(13, 20, 33, "U"); V(22, 20, 33, "U");
   for (let r = 20; r <= 33; r++) H(14, 21, r, s === 3 ? (lit ? "L" : "K") : "V");
   P(14, 20, "U"); P(21, 20, "U");
-  if (s < 3) { V(17, 21, 33, "U"); V(18, 21, 33, "U"); H(15, 16, 24, "U"); H(19, 20, 24, "U"); H(15, 16, 29, "U"); H(19, 20, 29, "U"); P(16, 27, "Y"); P(19, 27, "Y"); }
+  // shut: two plain upright panels, one on each leaf, and the two handles
+  // between them (no bar across the door)
+  if (s < 3) { for (const x of [15, 19]) for (let r = 22; r <= 31; r++) H(x, x + 1, r, "U"); P(17, 27, "Y"); P(18, 27, "Y"); }
   else {
     // the leaves folded back on an open doorway
     V(14, 20, 33, "V"); V(21, 20, 33, "V"); H(15, 20, 33, lit ? "q" : "T");
@@ -218,12 +225,14 @@ function imperio(f) {
     for (let x = 14, i = 0; x <= 21; x += 2, i++) { P(x, 18, fl[(i + 1) % 4]); P(x + 1, 18, "e"); }
   }
   if (s >= 1) {
-    // the flag with the dove, hanging from the right window (over the flowers)
-    for (let r = 26; r <= 35; r++) H(22, 32, r, r === 35 ? "f" : "F");
-    V(32, 27, 34, "f"); H(22, 32, 26, "R");
-    put(P, DOVE, 23, 28);
+    // the flag with the dove, hung out of the right window from a short
+    // pole over its sill, the wall's blue base left showing under it
+    H(21, 34, 25, "R");
+    for (let r = 26; r <= 33; r++) H(22, 33, r, r === 33 ? "f" : "F");
+    V(33, 26, 33, "f");
   }
-  return out(g);
+  const rows = stamp(out(g), DOVE, 13, 6);
+  return s >= 1 ? stamp(rows, DOVE, 23, 27) : rows;
 }
 const IMPERIO = [0, 1, 2, 3, 4, 5, 6, 7].map(imperio);
 
@@ -253,7 +262,7 @@ const THINGS = {
   pao: [[".qqB.", "qBBBB", "BBBBB"]],
   // a bowl: 0 full, the mint on top; 1 emptied
   tigela: [["..M..", "SSSSS", "GGGGG", ".GiG."], [".....", "iiiii", "GGGGG", ".GiG."]],
-  nota: [["..O", "..O", "OOO", "OO."]],
+  nota: [["..k", "..k", "kkk", "kk."]],
 };
 // The house door of the lead-up evenings: the host holds a basket of round loaves.
 const CASA = [0, 1, 2, 3, 4].map((f) => houseFront(f, { more: (g, k) => {
@@ -261,7 +270,6 @@ const CASA = [0, 1, 2, 3, 4].map((f) => houseFront(f, { more: (g, k) => {
   hl(g, x0, x0 + 1, y0, "O"); hl(g, x0 + 2, x0 + 2, y0, "P");
 } }));
 
-const crop = (frames, rows) => frames.map((f) => f.slice(0, rows));
 const art = (frames, o) => ({ frames, pal: ES_PAL, ...o }), over = (frames) => art(frames, { ring: false });
 const FOL = Object.fromEntries(FOLIOES.map((k) => [k, foliao(k)]));
 const PPL = Object.fromEntries(Object.keys(PEOPLE).map((k) => [k, people(k)]));
@@ -275,7 +283,8 @@ const ART = {
   ...Object.fromEntries(GUESTS.map((k) => [k + "Sentado", art([PPL[k][PF.stand].slice(0, 13)])])),
   bandeira: art(BEARER), bandeiraSnow: over(snowTop(BEARER, { rel: true, skip: "RFfnY" })),
   bezerro: art(CALF), bezerroSnow: over(snowTop(CALF, { rel: true, skip: "PpmMh" })),
-  imperio: art(IMPERIO), mesa: art(MESA), toldo: art(TOLDO),
+  // snow along the roof's two slopes and its eaves
+  imperio: art(IMPERIO), imperioSnow: over(snowTop(IMPERIO, { maxRow: 15, thick: 2 })), mesa: art(MESA), toldo: art(TOLDO),
   casa: art(CASA, { pal: CASA_PAL }), casaLit: art(CASA, { pal: CASA_LIT }),
   ...Object.fromEntries(Object.entries(THINGS).map(([k, f]) => [k, art(f)])),
 };
@@ -298,13 +307,24 @@ const impAt = (scene, row, lead) => (scene === "bandeira" ? 0 : scene === "flore
 // place: 0 nothing, 1 a loaf, 2 a loaf and a full bowl, 3 a loaf and an
 // emptied bowl, 4 an emptied bowl).
 const SEATS = [12, 32, 52];
-function tableOf(scene, wild) {
-  const two = (list) => (wild ? [list[0], null, list[2]] : list);
-  if (scene === "mesa") return { seated: [null, null, null], come: two(["homem", "mulher", "forasteiro"]), set: [0, 0, 0] };
+// The table is bare until the afternoon lays it; the evening finds a loaf
+// at each place. Monday's dusk sends home the strangers of its second sitting.
+function tableOf(scene, wild, row = 0) {
+  const two = (list) => (wild ? [list[0], null, list[2]] : list), none = [null, null, null];
+  const empty = (list) => list.map((k) => (k ? 4 : 0));
+  if (scene === "mesa") return { seated: none, come: two(["homem", "mulher", "forasteiro"]), set: [0, 0, 0] };
   if (scene === "segunda") return { seated: ["homem", "mulher", null], come: wild ? ["forasteira", null, null] : ["forasteira", null, "forasteiro"], set: [4, 4, 0] };
-  if (scene === "despedida") return { seated: two(["homem", "mulher", "forasteiro"]), come: [null, null, null], set: wild ? [4, 0, 4] : [4, 4, 4] };
-  return { seated: [null, null, null], come: [null, null, null], set: [1, 1, 1] };
+  if (scene === "despedida") {
+    const seated = row ? (wild ? ["forasteira", null, null] : ["forasteira", null, "forasteiro"]) : two(["homem", "mulher", "forasteiro"]);
+    return { seated, come: none, set: empty(seated) };
+  }
+  return { seated: none, come: none, set: scene === "noite" ? [1, 1, 1] : [0, 0, 0] };
 }
+// On ice one folião slips, once: the one with the cymbals, never the flag's
+// bearer, never a calf; and nobody on the procession whose head the flag is
+// carried at, nor on the card of the império (where the flag hangs). (m: a
+// member { kind }, g: the leg it walks, k: the império's leg.)
+const slipWho = (P, k) => (P.slip && !P.flag ? (m, g) => m.kind === "pratos" && g !== k : null);
 const MAIN = { bandeira: "imp", flores: "imp", porta: "imp", gado: "imp", cortejo: "imp", noite: "imp", mesa: "mesa", segunda: "mesa", despedida: "mesa", sovadas: "casa" };
 function plan(ctx) {
   const f = ctx.family, b = ctx.band, scene = sceneOf(ctx), row = rowOf(ctx), lead = ctx.part === "lead", wild = WILD(f);
@@ -314,7 +334,7 @@ function plan(ctx) {
     imp: state + (lit ? 4 : 0), impTo: to + (lit ? 4 : 0),
     // beside the império on a wide card: the house door in the lead-up evenings, else (Sunday and Monday) the table
     beside: lead ? (scene === "sovadas" ? "casa" : null) : "mesa",
-    table: tableOf(scene, wild),
+    table: tableOf(scene, wild, row),
     awning: f === "rain" || f === "storm" || f === "snow", snow: f === "snow",
     steam: f === "snow" || b === "freezing" || b === "cold",
     flag: scene === "cortejo", cattle: scene === "gado" ? (wild ? 1 : 2) : 0,
@@ -358,7 +378,7 @@ function setFeast(run, S, P, card, dir) {
     h.imp = deco(run, { id: "imperio", at: far(wide ? 0.8 : 0.66), w: I.w, h: I.h, data: { f: P.imp },
       draw: (box) => {
         const lit = box.data.f >= 4, glow = lit ? steadyGlowHtml(56, I.w / 2, 60, { opacity: box.data.f === 7 ? 0.6 : 0.4 }) : "";
-        box.el.innerHTML = glow + frameHtml(I, box.data.f, 0, 0);
+        box.el.innerHTML = glow + frameHtml(I, box.data.f, 0, 0) + (P.snow ? frameHtml(S.imperioSnow, box.data.f, 0, 0) : "");
       } }, card.el);
   }
   const other = wide ? P.beside : null;
@@ -382,7 +402,9 @@ function dressOf(X, kind, o = {}) {
   const { run, S, look } = X;
   return (el) => LOOKS.dress(run, el, look, { umbrella: o.umbrella === false ? null : o.umbrella || [-4, -12], strips: { snow: S[kind + "Snow"] }, glow: o.glow || 60, sweat: o.sweat, mouth: o.mouth || [9, 9] });
 }
-const WHO = { irmao: { name: "irmao" } }; // data-sf-actor (each actor is named by its kind)
+// data-sf-actor: each actor is named by its kind; the member's name is
+// written out, as the live self-test's actor (selftest.actor) must be
+const WHO = { irmao: { name: "irmao" } };
 function actor(X, kind, o = {}) {
   const k = X.look.hurry ? LOOKS.HURRY : 1;
   return X.C.actor(X.S[kind], (WHO[kind] || { name: kind }).name, { speed: (o.speed || 56) * k, cycle: 480 / k, dress: dressOf(X, kind, o) });
@@ -416,7 +438,11 @@ function routeTo(run, el, side, whole) {
 async function atFeast(X0, act) {
   const { run, side, P, r, look } = X0, k0 = look.hurry ? LOOKS.HURRY : 1;
   return castPass(run, { side, legs: r.legs, stand: 6, speed: 56 * k0, cycle: 480 / k0 }, async (C, legs) => {
-    const L = legs[r.k], d = legDir(L), X = { ...X0, C, legs, k: r.k, L, d, slip: P.slip };
+    // d: the way they walk; first / last: the table's near and far places
+    // that way (the places are numbered from the left)
+    const L = legs[r.k], d = legDir(L), first = d > 0 ? 0 : 2, last = 2 - first;
+    // (the member who brings the flag on Friday never slips)
+    const X = { ...X0, C, legs, k: r.k, L, d, first, last, near: [first, 1, last], slip: P.slip && P.scene !== "bandeira" };
     if (!X.whole) stretchLeg(L, L.x0 - d * 200, L.x1 + d * 200, 8);
     await act(X);
   });
@@ -464,7 +490,7 @@ function procession(X0, legs, k) {
     // at the stop everyone turns to the império
     const arrive = (m) => C.pose(m.a, 6, cx != null && legs ? Math.sign(cx - m.a.x) || 1 : m.a.d);
     const spot = (st, m, i) => trailSpot(legs || [edgeLeg(side)], st.leg, st.x, back[i]), lag = (i) => (back[i] / M[0].a.speed) * 1000;
-    return groupPass(C, legs, M, { side, stops, stand: 6, arrive, spot, lag, slip: X.P.slip && { who: (m) => m.kind !== "bezerro", min: 90, frame: 5 } });
+    return groupPass(C, legs, M, { side, stops, stand: 6, arrive, spot, lag, slip: slipWho(X.P, k) && { who: slipWho(X.P, k), min: 90, frame: 5 } });
   });
 }
 
@@ -540,6 +566,8 @@ async function eat(X, places) {
   }
   return true;
 }
+// the member at the table works without an umbrella (an awning stands over it in the wet)
+const TABLE = { umbrella: false };
 const SCENES = {
   bandeira: atImperio, flores: atImperio, porta: atImperio,
   // the walk: the foliões over the cards, the young cattle behind; Sunday
@@ -551,11 +579,12 @@ const SCENES = {
   mesa: (X0) => atFeast(X0, async (X) => {
     const { C, h, P, d } = X;
     if (!firstBox(h.mesa)) return;
-    const m = { a: actor(X, "irmao") }, come = P.table.come.map((k, i) => k && { k, i }).filter(Boolean);
-    await $(lay(X, m, [0, 1, 2]));
+    const m = { a: actor(X, "irmao", TABLE) }, come = P.table.come.map((k, i) => k && { k, i }).filter(Boolean);
+    // laid from the near place to the far one; he then waits past the far end
+    await $(lay(X, m, X.near));
     await hold(X, m.a, PF.wave, 900, -d);
     const guests = come.map((g, j) => C.wait(j * 1300).then((ok) => ok && sit(X, actor(X, g.k), g.i, g.k)));
-    await $(C.walk(m.a, X.L, onLeg(X.L, tablePt(h.mesa, 2).x + d * 26)));
+    await $(C.walk(m.a, X.L, onLeg(X.L, tablePt(h.mesa, X.last).x + d * 26)));
     C.pose(m.a, 6, -d);
     await $(Promise.all(guests));
     await eat(X, come.map((g) => g.i));
@@ -568,22 +597,23 @@ const SCENES = {
   segunda: (X0) => atFeast(X0, async (X) => {
     const { C, h, P, d } = X;
     if (!firstBox(h.mesa)) return;
-    const m = { a: actor(X, "irmao") };
-    // the member comes to the table's end; the first guests rise and go
-    await $(walkIn(X, m.a, onLeg(X.L, tablePt(h.mesa, 0).x - d * 34)));
+    const m = { a: actor(X, "irmao", TABLE) };
+    // the member comes to the table's near end; the first guests rise and go
+    await $(walkIn(X, m.a, onLeg(X.L, tablePt(h.mesa, X.first).x - d * 34)));
     await hold(X, m.a, PF.wave, 900, d);
     const up = await Promise.all([0, 1].map((i) => C.wait(i * 500).then((ok) => ok && rise1(X, i))));
     await $(Promise.all(up.map((a, j) => a && C.wait(400 + j * 500).then((ok) => ok && leave(X, a, -d)))));
+    // cleared from the near place to the far one, laid again on the way back
     m.a.carry = PF.carry;
-    for (const i of [0, 1, 2]) {
+    for (const i of X.near) {
       const p = tablePt(h.mesa, i);
       await $(walkIn(X, m.a, onLeg(X.L, p.x - d * 14)));
       await hold(X, m.a, PF.reach, 500, d);
       await setAt(X, i, 0);
     }
-    await $(lay(X, m, [2, 1, 0]));
+    await $(lay(X, m, X.near.slice().reverse()));
     const come = P.table.come.map((k, i) => k && { k, i }).filter(Boolean);
-    await $(C.walk(m.a, X.L, onLeg(X.L, tablePt(h.mesa, 0).x - d * 30)));
+    await $(C.walk(m.a, X.L, onLeg(X.L, tablePt(h.mesa, X.first).x - d * 30)));
     C.pose(m.a, 6, d);
     await $(Promise.all(come.map((g, j) => C.wait(j * 1300).then((ok) => ok && sit(X, actor(X, g.k), g.i, g.k)))));
     await eat(X, come.map((g) => g.i));
@@ -594,12 +624,13 @@ const SCENES = {
   despedida: (X0) => atFeast(X0, async (X) => {
     const { C, h, S, d, run } = X;
     if (!firstBox(h.mesa)) return;
-    const m = actor(X, "irmao");
+    const m = actor(X, "irmao", TABLE);
     m.carry = PF.carry;
-    const end = onLeg(X.L, tablePt(h.mesa, 2).x + d * 30);
+    // he stands past the far end; the guests rise from the far place to the near one
+    const end = onLeg(X.L, tablePt(h.mesa, X.last).x + d * 30);
     await $(walkIn(X, m, end));
     C.pose(m, PF.carry, -d);
-    for (const i of [2, 1, 0]) {
+    for (const i of X.near.slice().reverse()) {
       if (!seatOf(X, i)) continue;
       const a = await rise1(X, i);
       if (!a) return;
@@ -644,15 +675,29 @@ const SCENES = {
   }),
 };
 
+// With no card: the band's scenes parade along the bottom of the screen;
+// in the others the member walks across it with his basket of loaves.
+const BAND = ["gado", "cortejo", "noite"];
+function stroll(X0) {
+  const { run, side, look } = X0, k = look.hurry ? LOOKS.HURRY : 1;
+  return castPass(run, { side, legs: null, stand: 6, speed: 56 * k, cycle: 480 / k }, async (C) => {
+    const L = edgeLeg(side), a = actor({ ...X0, C }, "irmao");
+    a.carry = PF.carry;
+    C.place(a, L.x0, L.y, side);
+    a.el.style.opacity = "";
+    await $(C.walk(a, L, L.x1));
+  });
+}
+
 // ---- one sequence: one card
 async function show(run, ctx) {
   const S = sprites(), st = run.es || (run.es = { seq: 0, last: null });
   const seq = st.seq++, P = plan(ctx), side = seq % 2 ? -1 : 1, look = LOOKS.of(ctx), X0 = { run, S, ctx, P, st, side, look };
   if (!(await run.settle(1500))) return;
   const card = feastCard(run, st);
-  if (!card) { await procession(X0, null, -1); return run.sleep(1200); }
+  if (!card) { await (BAND.includes(P.scene) ? procession(X0, null, -1) : stroll(X0)); return run.sleep(1200); }
   st.last = card.el;
-  const whole = ["gado", "cortejo", "noite"].includes(P.scene), r = routeTo(run, card.el, side, whole);
+  const whole = BAND.includes(P.scene), r = routeTo(run, card.el, side, whole);
   const h = setFeast(run, S, P, card, r ? legDir(r.legs[r.k]) : side);
   try {
     await (r ? SCENES[P.scene]({ ...X0, card, h, r, whole }) : procession({ ...X0, h }, null, -1));
@@ -681,7 +726,7 @@ defineSeason({
     decor: { name: "the long table", id: "mesa", min: 1 },
   },
   internals: {
-    ART, sprites, FOL, PPL, BEARER, CALF, IMPERIO, MESA, TOLDO, THINGS, CASA, DOVE, DOVE_S, PF, SEATS, GUESTS, FOLIOES,
-    SCENE_OF, SCENES, IMP_TO, MAIN, sceneOf, plan, tableOf, rowOf, BOTH, ONE,
+    ART, sprites, FOL, PPL, BEARER, CALF, IMPERIO, MESA, TOLDO, THINGS, CASA, DOVE, PF, SEATS, GUESTS, FOLIOES,
+    SCENE_OF, SCENES, IMP_TO, MAIN, sceneOf, plan, tableOf, slipWho, rowOf, BOTH, ONE,
   },
 });

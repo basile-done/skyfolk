@@ -5,8 +5,9 @@
 // house door in the lead-up evening, the long table laid and the guests
 // sitting down on Sunday, the strangers at Monday's second sitting, the
 // guests sent home with a loaf at dusk, the lit império at night, the
-// awning in the rain, a phone, no cards, and the real dates with the show
-// switched on. Scrolling, dialogs and teardown: the conformance suites.
+// awning in the rain, the band playing at the império, nobody slipping on
+// ice with the flag, the table scenes walked both ways, a phone, no cards,
+// and the real dates with the show switched on. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -29,6 +30,12 @@ const install = (p) => p.evaluate(() => {
   window.__inDeco = (id, sprite) => { const bs = T.decor(id); const b = bs[bs.length - 1]; return b ? [...b.querySelectorAll("img")].filter((i) => i.getAttribute("src") === __url(sprite)).length : 0; };
   window.__flying = (sprite) => [...document.querySelectorAll("#skyfolk-show img")].some((i) => i.getAttribute("src") === __url(sprite));
   window.__sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  window.__box = (id) => { const bs = T.decor(id), b = bs[bs.length - 1]; return b ? __rect(b) : null; };
+  window.__cx = (r) => r.left + r.width / 2;
+  // a folião playing (frame 7 or 8) within px of the império's box
+  window.__playingAt = (px) => { const b = __box("imperio"); return !!b && __seen().some((a) => ["caixa", "pratos", "pandeiro"].includes(a.dataset.sfActor) && __frameOf(a.querySelector("img.st")) >= 7 && Math.abs(__cx(__rect(a)) - __cx(b)) < b.width / 2 + px); };
+  // walkers whose middle is over the império (standing on the house)
+  window.__onHouse = () => { const b = __box("imperio"); return b ? __seen().filter((a) => { const x = __cx(__rect(a)); return x > b.left + 4 && x < b.right - 4; }).map((a) => a.dataset.sfActor) : []; };
   window.__watch = async (ms, id, sprite) => {
     const frames = [];
     for (let t = 0; t < ms; t += 100) { const f = __decoF(id, sprite); if (f != null && frames[frames.length - 1] !== f) frames.push(f); await __sleep(100); }
@@ -64,6 +71,28 @@ describe("Espírito Santo", () => {
     assert.equal(await p.evaluate(() => __seen("bandeira").length), 0, "no flag carried with the cattle");
   }, opts(cfg("lead", { condition: "sunny", phase: "morning", rising: true })));
 
+  h.test("the lead-up morning: the band stops before the império and plays, notes rising, nobody standing on the house", async (p) => {
+    await install(p);
+    await until(p, () => __playingAt(120), null, 40000);
+    await until(p, () => __flying("nota"), null, 5000);
+    const on = await p.evaluate(async () => { const seen = new Set(); for (let t = 0; t < 2500; t += 100) { __onHouse().forEach((k) => seen.add(k)); await __sleep(100); } return [...seen]; });
+    assert.deepEqual(on, [], "nobody walks over the império while the band plays");
+  }, opts(cfg("lead", { condition: "sunny", phase: "morning", rising: true })));
+
+  h.test("ice with the flag: the bearer and the foliões walking with him never slip", async (p) => {
+    await install(p);
+    await until(p, () => __seen("bandeira").length === 1, null, 30000);
+    const slips = await p.evaluate(async () => {
+      const out = [];
+      for (let t = 0; t < 15000; t += 100) {
+        for (const a of __seen()) if (__frameOf(a.querySelector("img.st")) === 5) out.push(a.dataset.sfActor);
+        await __sleep(100);
+      }
+      return out;
+    });
+    assert.deepEqual(slips, []);
+  }, opts(cfg("day", { condition: "sunny", phase: "morning", rising: true, temperature: -4 }), { timeout: 90000 }));
+
   h.test("the lead-up evening: the door opens and each neighbour is handed a round loaf", async (p) => {
     await install(p);
     await until(p, () => __decoF("casa", "casaLit") === 0, null, 15000);
@@ -94,6 +123,37 @@ describe("Espírito Santo", () => {
     await until(p, () => { const bs = T.decor("mesa"), b = bs[bs.length - 1]; return [...b.querySelectorAll("img")].filter((i) => i.getAttribute("src") === __url("tigela")).every((i) => __frameOf(i) === 1); }, null, 20000);
   }, opts(cfg("day", { condition: "sunny", phase: "afternoon" })));
 
+  h.test("Sunday afternoon over two sequences, one walking each way: the table laid from the near end, the member waits past the far end by the império", async (p) => {
+    await install(p);
+    // per sequence: the império's and the table's middles, the first loaf
+    // laid, and where the member stands while the guests are seated
+    const seqs = await p.evaluate(async () => {
+      const by = {};
+      for (let t = 0; t < 170000; t += 100) {
+        const run = sfTest.SHOW.run, n = run && run.es && run.es.seq, ib = __box("imperio"), mb = __box("mesa");
+        if (n && ib && mb) {
+          const s = by[n] || (by[n] = { imp: __cx(ib), table: __cx(mb), loaf: null, member: null });
+          const last = T.decor("mesa").slice(-1)[0], loaves = [...last.querySelectorAll("img")].filter((i) => i.getAttribute("src") === __url("pao"));
+          if (s.loaf == null && loaves.length === 1) s.loaf = __cx(__rect(loaves[0]));
+          const seated = ["homem", "mulher", "forasteiro"].reduce((n, k) => n + __inDeco("mesa", `${k}Sentado`), 0);
+          const m = __seen("irmao")[0];
+          if (seated >= 2 && m) s.member = __cx(__rect(m));
+        }
+        if (Object.values(by).filter((s) => s.loaf != null && s.member != null).length >= 2) break;
+        await __sleep(100);
+      }
+      return Object.values(by).filter((s) => s.loaf != null && s.member != null);
+    });
+    assert.equal(seqs.length, 2, JSON.stringify(seqs));
+    for (const s of seqs) {
+      const far = Math.sign(s.imp - s.table);
+      assert.equal(Math.sign(s.loaf - s.table), -far, `the first loaf at the near end, away from the império: ${JSON.stringify(s)}`);
+      assert.equal(Math.sign(s.member - s.table), far, `the member waits at the império's end: ${JSON.stringify(s)}`);
+      assert.ok(Math.abs(s.member - s.table) > 50, `past the far place, not in front of the cloth: ${JSON.stringify(s)}`);
+    }
+    assert.deepEqual(seqs.map((s) => Math.sign(s.imp - s.table)).sort(), [-1, 1], "one sequence each way");
+  }, opts(cfg("day", { condition: "sunny", phase: "afternoon" }), { timeout: 200000 }));
+
   h.test("Monday afternoon: the first guests rise and go, strangers sit down at the table laid again", async (p) => {
     await install(p);
     assert.deepEqual(await ctxOf(p), [ID, "day", 1]);
@@ -108,17 +168,32 @@ describe("Espírito Santo", () => {
     await until(p, () => __seen("forasteiro").some((a) => __frameOf(a.querySelector("img.st")) >= 8), null, 10000);
   }, opts(cfg("day", { condition: "sunny", phase: "dusk" })));
 
-  h.test("the evening: the império lit and open with a steady glow, the foliões at its steps", async (p) => {
+  h.test("Monday at dusk: the strangers of the second sitting rise from the table", async (p) => {
+    await install(p);
+    await until(p, () => __inDeco("mesa", "forasteiraSentado") === 1 && __inDeco("mesa", "forasteiroSentado") === 1, null, 15000);
+    assert.equal(await p.evaluate(() => __inDeco("mesa", "homemSentado") + __inDeco("mesa", "mulherSentado")), 0, "the first guests went home in the afternoon");
+    await until(p, () => __seen("forasteira").length === 1, null, 30000);
+  }, opts(cfg("day:1", { condition: "partlycloudy", phase: "dusk" })));
+
+  h.test("the evening: the império lit and open with a steady glow, the foliões playing at its steps", async (p) => {
     await install(p);
     await until(p, () => __decoF("imperio", "imperio") === 7, null, 15000);
     assert.equal(await p.evaluate(() => { const g = T.decor("imperio")[0].querySelector(".glow"); return g && getComputedStyle(g).animationName; }), "none");
-    await until(p, () => __seen("pandeiro").length === 1, null, 30000);
+    await until(p, () => __playingAt(120), null, 40000);
   }, opts(cfg("day", { condition: "clear-night", phase: "night", rising: false })));
 
-  h.test("rain: the awning over the table, the member under an umbrella", async (p) => {
+  h.test("snow: the awning carries snow, and so does the império's roof", async (p) => {
+    await install(p);
+    await until(p, () => __decoF("mesa", "toldo") === 1, null, 15000);
+    assert.equal(await p.evaluate(() => __inDeco("imperio", "imperioSnow")), 1);
+  }, opts(cfg("day", { condition: "snowy", phase: "afternoon", temperature: -2 })));
+
+  h.test("rain: the awning over the table, the member working under it without an umbrella, the guests coming under theirs", async (p) => {
     await install(p);
     await until(p, () => __inDeco("mesa", "toldo") === 1, null, 15000);
-    await until(p, () => __seen("irmao").some((a) => a.querySelector('[data-look="umbrella"]')), null, 20000);
+    await until(p, () => __seen("irmao").length === 1, null, 20000);
+    assert.equal(await p.evaluate(() => !!__seen("irmao")[0].querySelector('[data-look="umbrella"]')), false);
+    await until(p, () => __seen("homem").some((a) => a.querySelector('[data-look="umbrella"]')), null, 40000);
   }, opts(cfg("day", { condition: "rainy", phase: "afternoon" })));
 
   h.test("a phone: the table on one card", async (p) => {
@@ -126,9 +201,16 @@ describe("Espírito Santo", () => {
     await until(p, () => !!T.decor("mesa")[0] && __seen("irmao").length === 1, null, 30000);
   }, opts(cfg("day", { condition: "sunny", phase: "afternoon" }), { viewport: PHONE }));
 
-  h.test("no cards: the foliões walk along the bottom; no decorations", async (p) => {
+  h.test("no cards, the morning: the flag and the foliões walk along the bottom; no decorations", async (p) => {
     await install(p);
-    await until(p, () => __seen("caixa").length >= 1, null, 20000);
+    await until(p, () => __seen("caixa").length >= 1 && __seen("bandeira").length === 1, null, 20000);
+    assert.equal(await p.evaluate(() => !!T.decor("imperio")[0] || !!T.decor("mesa")[0]), false);
+  }, opts(cfg("day", { condition: "sunny", phase: "morning", rising: true }), { query: { tiles: "0", stack: "0" }, timeout: 60000 }));
+
+  h.test("no cards, the afternoon: the member walks along the bottom with his basket; no band", async (p) => {
+    await install(p);
+    await until(p, () => __seen("irmao").length === 1, null, 20000);
+    assert.equal(await p.evaluate(() => __seen("caixa").length + __seen("pandeiro").length), 0);
     assert.equal(await p.evaluate(() => !!T.decor("imperio")[0] || !!T.decor("mesa")[0]), false);
   }, opts(cfg("day", { condition: "sunny", phase: "afternoon" }), { query: { tiles: "0", stack: "0" }, timeout: 60000 }));
 

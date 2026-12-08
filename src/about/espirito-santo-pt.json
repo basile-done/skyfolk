@@ -64,11 +64,11 @@
     }
   ],
   "scenes": {
-    "bandeira": "A member of the brotherhood walks to the império, a small blue-and-white house raised on three steps with a white dove on its gable, and hangs the red flag with the white dove from its window. The flag is the feast's own sign and goes with the crown from house to house. Hanging it on the Friday is the show's own start.",
+    "bandeira": "A member of the brotherhood walks to the império, a small blue-and-white house raised on three steps with a white dove on its gable, and hangs the red flag with the white dove from its window. The flag is the feast's own sign and goes from house to house through the weeks before the feast. Hanging it on the Friday is the show's own start.",
     "flores": "The member comes back at first light and hangs paper flowers and greenery about the império's door; the flag already hangs from its window. The império is the brotherhood's small chapel-like house, its doorway hung with flowers for the feast. The Saturday for the flowers is the show's own.",
     "gado": "Three foliões in long red robes and red caps play their way over the cards with a drum, small cymbals and a tambourine, two young cattle with paper flowers on their horns walking behind them, and they stop to play at the império. In the days before the feast decorated young cattle are led through the village with music, the foliões leading the way.",
-    "sovadas": "A host stands at an open door with a basket of round sweet loaves and hands one to each neighbour who comes; they go home with it under the arm. Through the weeks before the feast the household that keeps the crown that week has the neighbours in of an evening and gives them sweet bread, massa sovada.",
-    "porta": "Before sunrise and at dawn the member climbs the império's three steps and opens its door wide, the flowers about it and the flag hanging from the window beside it. On the feast the império stands open, its doorway hung with flowers. Opening it at dawn is the show's own.",
+    "sovadas": "A host stands at an open door with a basket of round sweet loaves and hands one to each neighbour who comes; they go home with it under the arm. Through the weeks before the feast the household whose week it is has the neighbours in of an evening and gives them sweet bread, massa sovada.",
+    "porta": "Before sunrise and at dawn the member walks up to the império and opens its door wide, the flowers about it and the flag hanging from the window beside it. On the feast the império stands open, its doorway hung with flowers. Opening it at dawn is the show's own.",
     "cortejo": "A member carries the red flag with the white dove on its pole at the head, the three foliões follow with drum, cymbals and tambourine, and they stop to play at the open império. On the feast day a short procession goes with the flag at its head and the foliões playing.",
     "mesa": "The member lays the long table beside the império: a round loaf and a bowl of soup with a sprig of mint at each place. A man, a woman and a stranger with a rucksack sit down, and the bowls are emptied. On the feast the brotherhood feeds everyone who comes, rich or poor, at long tables: bread, and a broth poured over bread with mint.",
     "segunda": "The Monday, the Day of the Azores, at the same table: the first guests rise and go, the member clears the places and lays them again, and strangers sit down to bread and soup. The table is open to whoever comes; the second sitting is the show's own way of keeping the Monday at the table.",
@@ -79,7 +79,7 @@
     "rain": "In rain an awning stands over the long table and people walking carry umbrellas.",
     "storm": "In a storm everyone hurries under an awning and umbrellas: two guests sit down instead of three, one calf walks behind the foliões and one neighbour comes for a loaf.",
     "exceptional": "In exceptional weather everyone hurries: two guests sit down instead of three, one calf walks behind the foliões and one neighbour comes for a loaf.",
-    "snow": "In snow an awning over the table carries the snow, snow settles on caps and hats, and the soup steams in its bowls.",
+    "snow": "In snow an awning over the table carries the snow, snow lies along the império's roof, snow settles on caps and hats, and the soup steams in its bowls.",
     "fog": "In fog the império's windows are lit by day, with a soft glow about it.",
     "freezing": "When it is freezing the soup steams in its bowls and breath shows in the air.",
     "cold": "When it is cold the soup steams in its bowls."

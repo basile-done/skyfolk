@@ -93,6 +93,26 @@ describe("the story", () => {
     assert.ok(mon.come.filter(Boolean).every((k) => k.startsWith("forasteir")), "Monday's new guests are strangers");
     assert.deepEqual(T0(SUN, "dusk").seated, ["homem", "mulher", "forasteiro"]);
     assert.deepEqual(T0(SUN, "night").set, [1, 1, 1], "the evening: loaves only");
+    for (const day of [SUN, MON]) for (const phase of ["dawn", "morning"]) assert.deepEqual(T0(day, phase).set, [0, 0, 0], "bare until the afternoon lays it");
+    assert.deepEqual(T0(SUN, "dusk"), { seated: ["homem", "mulher", "forasteiro"], come: [null, null, null], set: [4, 4, 4] });
+    assert.deepEqual(T0(MON, "dusk"), { seated: ["forasteira", null, "forasteiro"], come: [null, null, null], set: [4, 0, 4] }, "Monday's dusk: the strangers of the second sitting");
+    assert.deepEqual(T0(MON, "dusk", "storm").seated, ["forasteira", null, null]);
+    assert.deepEqual(T0(MON, "dusk", "storm").seated, T0(MON, "afternoon", "storm").come, "who sat down in the afternoon rises at dusk");
+  });
+  test("on ice one folião slips, once: never the flag's bearer, nobody walking with the flag, never a calf, never on the império's card", () => {
+    const icy = (day, phase, rising) => I.plan(ctx({ ...day, phase, rising, band: "freezing" }));
+    const band = ["bandeira", "caixa", "pratos", "pandeiro", "bezerro", "bezerro"].map((kind) => ({ kind }));
+    const lead = icy(FRI, "morning", true);
+    assert.equal(lead.slip, true);
+    const who = I.slipWho(lead, 2);
+    assert.deepEqual(band.filter((m) => who(m, 0)).map((m) => m.kind), ["pratos"], "the cymbals alone");
+    assert.deepEqual(band.filter((m) => who(m, 2)), [], "not on the império's card");
+    for (const day of [SUN, MON]) {
+      const P = icy(day, "morning", true);
+      assert.equal(P.flag, true);
+      assert.equal(I.slipWho(P, 0), null, "nobody slips with the flag at the head");
+    }
+    assert.equal(I.slipWho(I.plan(ctx({ ...FRI, phase: "morning", rising: true })), 0), null, "no ice, no slip");
   });
   test("the plan, named cases: the awning, the steam, the house door in the lead-up evenings", () => {
     const at = (family, band, extra = {}) => I.plan(ctx({ family, condition: FAMILIES[family], band, ...extra }));
@@ -121,12 +141,39 @@ describe("the pictures", () => {
     const imp = I.IMPERIO;
     assert.equal(imp.length, 8);
     assert.ok(imp.every((f) => f.length === imp[0].length && f.every((r) => r.length === imp[0][0].length)));
-    const gable = (f) => f.slice(5, 13).map((r) => r.slice(12, 23));
+    const gable = (f) => f.slice(5, 13).map((r) => r.slice(11, 25));
     for (const f of imp) assert.equal(count(gable(f), "n"), count(I.DOVE, "n"), "the dove in the gable on every frame");
-    const hung = (f) => f.slice(26, 36).map((r) => r.slice(22, 33));
+    const hung = (f) => f.slice(25, 34).map((r) => r.slice(21, 35));
     assert.equal(count(hung(imp[0]), "F"), 0, "no flag before it is hung");
     for (const i of [1, 2, 3, 5, 6, 7]) { assert.ok(count(hung(imp[i]), "F") > 40); assert.equal(count(hung(imp[i]), "n"), count(I.DOVE, "n")); }
     for (const f of I.BEARER) assert.equal(count(f.slice(0, 11), "n"), count(I.DOVE, "n"), "the carried flag's dove in every frame");
+    for (const f of imp) assert.ok(f.slice(34, 36).every((r) => r.slice(5, 31) === "U".repeat(26)), "the wall's blue base shows under the hanging flag");
+  });
+  test("the dove: small, seen from the side, its head and beak at the front, the wing raised from the middle of the back", () => {
+    const D = I.DOVE, w = D[0].length, cols = (c) => D.flatMap((r) => [...r].map((ch, x) => (ch === c ? x : -1))).filter((x) => x >= 0);
+    assert.ok(w <= 10 && D.length <= 6, "small");
+    assert.deepEqual(cols("Y"), [w - 1], "one beak pixel, at the front");
+    assert.equal(cols("k").length, 1, "one eye");
+    assert.ok(D[3].endsWith("nY"), "the head before the beak");
+    const wing = cols("n").filter((x, i, a) => a.indexOf(x) === i && D[0][x] === "n");
+    assert.ok(wing.every((x) => x > 0 && x < w / 2), "the wing tip raised behind the head, clear of the tail");
+    assert.ok(D[0][w - 2] === "." && D[0][w - 1] === ".", "nothing over the head");
+    assert.equal(D[3][1], ".", "a notched tail");
+  });
+  test("the carried flag stays still: the top 11 rows (the flag and its dove) are the same in every frame of its bearer, and he has no slip or jump of his own", () => {
+    for (const f of I.BEARER) assert.deepEqual(f.slice(0, 11), I.BEARER[0].slice(0, 11));
+    assert.deepEqual(I.BEARER[4], I.BEARER[0], "the hop between cards: a walking step");
+    assert.deepEqual(I.BEARER[5], I.BEARER[2], "frame 5: a walking step, never a slip");
+  });
+  test("the shut door: two plain upright panels and the handles, no bar across it, no pane in it", () => {
+    for (const i of [0, 1, 2, 4, 5, 6]) {
+      const door = I.IMPERIO[i].slice(20, 34).map((r) => r.slice(14, 22));
+      for (const [y, r] of door.entries()) {
+        assert.doesNotMatch(r, /U{3}/, `frame ${i}, row ${20 + y}: no bar across the door`);
+        assert.doesNotMatch(r, /[jLnW]/, `frame ${i}, row ${20 + y}: no pane in the door`);
+      }
+      for (const x of [17, 18]) assert.ok(I.IMPERIO[i].slice(20, 34).every((r) => r[x] !== "U"), `frame ${i}: no line down the middle`);
+    }
   });
   test("the império: shut, then the flowers about the door, then open; lit windows when lit; three steps", () => {
     const door = (f) => f.slice(20, 33).map((r) => r.slice(15, 21));
@@ -147,10 +194,14 @@ describe("the pictures", () => {
     assert.ok(I.FOL.caixa.every((f) => count(f, "W") >= 12), "the drum");
     assert.ok(I.FOL.pratos.every((f) => count(f, "Y") >= 6), "the cymbals");
     assert.ok(I.FOL.pandeiro.every((f) => count(f, "c") === 2), "the tambourine's jingles");
+    // the tambourine held at the chest, in front of the robe: clear of the face (rows 0-6)
+    for (const f of I.FOL.pandeiro) assert.ok(f.every((r, y) => y > 6 || !/[bc]/.test(r.slice(11))), "nothing held up at the face");
   });
   test("the young cattle: paper flowers on the horns in every frame; only walking, standing and the head lowered", () => {
     assert.equal(I.CALF.length, 8);
     for (const f of I.CALF) { assert.ok(count(f, "P") >= 2 && count(f, "p") >= 1 && count(f, "m") >= 1, "flowers and ribbons"); assert.ok(count(f, "h") === 2, "two horns"); }
+    const walk = I.CALF.slice(0, 4).map(chars);
+    assert.ok(walk.includes(chars(I.CALF[4])) && walk.includes(chars(I.CALF[5])), "the hop between cards and frame 5 are walking steps: no jump, no slip");
   });
   test("the table: bread and soup with mint, nothing else; the things that fly are loaves and the music's notes", () => {
     assert.deepEqual(Object.keys(I.THINGS).sort(), ["nota", "pao", "tigela"]);

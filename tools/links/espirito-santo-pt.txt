@@ -5,7 +5,7 @@ Friday, dusk: round sweet loaves handed out at a house door | espirito-santo-pt:
 Friday, evening: the same door, its window lit | espirito-santo-pt:lead,clear-night,night,rising:0,13
 Saturday, dawn: flowers hung about the império's door | espirito-santo-pt:lead:1,sunny,dawn,rising,13
 Saturday, afternoon: the cattle walk again, the império in flowers | espirito-santo-pt:lead:1,partlycloudy,afternoon,19
-Sunday, dawn: the door opened on the crown on its stand | espirito-santo-pt:day,sunny,dawn,rising,14
+Sunday, dawn: the member opens the império's door wide, flowers about it, the flag hanging from the window | espirito-santo-pt:day,sunny,dawn,rising,14
 Sunday, morning: the flag carried at the head, the foliões play at the open império | espirito-santo-pt:day,sunny,morning,18
 Sunday, afternoon: the long table laid, a man, a woman and a stranger sit down | espirito-santo-pt:day,sunny,afternoon,20
 Sunday, dusk: each guest rises and is handed a loaf | espirito-santo-pt:day,sunny,dusk,17
