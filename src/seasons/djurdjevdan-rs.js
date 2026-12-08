@@ -629,7 +629,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "djurdjevdan-rs",
   name: "Đurđevdan",
-  since: "0.2.9", // the release this show first ships in (dev/SEASONS.md, "since")
+  since: "0.3.0", // the release this show first ships in (dev/SEASONS.md, "since")
   aka: ["Ђурђевдан", "Djurdjevdan"], // the Cyrillic name, and the plain Latin spelling (Đ is not an accented D for the search)
   cultures: ["serbia"],
   date: DATE.fixed(5, 6),

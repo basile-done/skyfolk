@@ -467,7 +467,7 @@ async function vrbica(run, ctx) {
 defineSeason({
   id: "vrbica-rs",
   name: "Vrbica",
-  since: "0.2.9",
+  since: "0.3.0",
   aka: ["Lazareva subota", "Врбица", "Лазарева субота"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["serbia"],
   date: DATE.orthodoxEaster(-8), // the Saturday before Palm Sunday

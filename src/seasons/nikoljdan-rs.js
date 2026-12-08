@@ -527,7 +527,7 @@ async function nikoljdan(run, ctx) {
 defineSeason({
   id: "nikoljdan-rs",
   name: "Nikoljdan",
-  since: "0.2.9",
+  since: "0.3.0",
   aka: ["Никољдан", "Sveti Nikola", "Свети Никола"], // other names in its own language, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["serbia"],
   date: DATE.fixed(12, 19),
