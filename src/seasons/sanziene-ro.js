@@ -25,8 +25,9 @@
 // ---- art
 const SZ_PAL = { ...PAL, y: "#f5c833", j: "#ffe680", q: "#e3c97a", m: "#8a9a4a", x: "#b39466" };
 // y / j: the sânziene yellows; q: straw; m: olive (drying leaves); x: dry brown
-const FAIRY_PAL = { ...SZ_PAL, p: "#fbfaf4", i: "#cfd6f2", c: "#f3d27a", t: "#fbe0cc", o: "#6d6496" };
-// p: the white dress; i: its lavender shade; c: golden hair; t: pale skin; o: a soft violet outline
+const FAIRY_PAL = { ...SZ_PAL, p: "#fbfaf4", i: "#aeb8ec", c: "#f0c95e", t: "#fbe0cc", o: "#4a3f86" };
+// p: the white dress; i: its lavender shade; c: golden hair; t: pale skin; o: a violet outline, dark
+// enough that a white dress reads on a white card
 
 // The girl, 14 × 22: dark braid, an ia (white blouse, red-black altiță on the
 // shoulders, red-black bands on chest and sleeves), a red brâu, a dark red
@@ -225,7 +226,8 @@ const sparkle = (run, x, y, parent) => { for (const colour of ["#ffe680", "#f5c8
 const hop = (run, el, px = 12) => run.fx(el, [{ transform: "translateY(0)" }, { transform: `translateY(-${px}px)`, offset: 0.45 }, { transform: "translateY(0)" }], { duration: 440, easing: "ease-out" });
 // A soft glow (pale gold for the flowers, moonlight white for the fairies).
 const GLOWS = { gold: "radial-gradient(circle,rgba(255,236,130,.8) 0%,rgba(255,220,90,.32) 42%,rgba(255,220,90,0) 70%)",
-  moon: "radial-gradient(circle,rgba(255,255,245,.7) 0%,rgba(215,225,255,.28) 42%,rgba(210,220,255,0) 70%)",
+  // moonlight: a white heart in a lavender ring, seen on the night sky and on a white card alike
+  moon: "radial-gradient(circle,rgba(255,255,245,.7) 0%,rgba(178,168,250,.42) 40%,rgba(170,160,245,0) 70%)",
   halo: "radial-gradient(circle,rgba(255,255,245,.42) 0%,rgba(225,232,255,.2) 50%,rgba(220,228,255,0) 72%)" };
 // A deterministic number 0…1 for a card (stable across redraws).
 const cardRnd = (c, k = 1) => { const v = Math.sin(Math.round(c.left) * 12.9898 + Math.round(c.width) * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };

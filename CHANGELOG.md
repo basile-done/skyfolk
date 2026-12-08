@@ -196,6 +196,9 @@ Fixed:
 - **1 Iunie:** on 2 and 3 June the kite stuck on a card keeps its tail: the
   tail hangs from the kite's bottom tip over the card's edge (it hung
   apart from the kite).
+- **Sânziene:** the night fairies can be seen on white cards: a darker
+  violet outline, a stronger lavender shade on the dress and a lavender
+  ring round their moonlight glow (it was white on white).
 
 ## 0.2.9
 
