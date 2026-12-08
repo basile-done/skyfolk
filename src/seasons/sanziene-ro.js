@@ -194,12 +194,30 @@ function ringAt(i, n, cx, y, R, th) {
 // ---- small helpers
 // Roofs for a scene: the upper cards, not the weather card itself nor a card
 // right under it (its text stays readable: a scene stands up to `tall` px
-// over a card). Falls back to every upper card but its own.
+// over a card). Falls back to every upper card but its own. A list, for
+// things spread over several roofs; one roof for one scene is the toolkit's
+// pickCard (roof() below).
 function roofs(run, minW = 90, tall = 56) {
   const own = ownCard(run), o = own && own.getBoundingClientRect ? own.getBoundingClientRect() : null;
   const all = upperCards(DECOR.forDecor(run.owner), minW).filter((c) => c.el !== own);
   const ok = all.filter((c) => !(o && c.top >= o.top && c.top - o.bottom < tall && c.l < o.right && c.r > o.left));
   return ok.length >= 2 ? ok : all;
+}
+// One roof for a scene at least minW wide (pickCard with the show's own card
+// and tall): at random among the first four (o.nth: the nth clear one in
+// order instead, 0 the top-most). → a card, or null.
+function roof(run, minW, tall, o = {}) {
+  const cards = DECOR.forDecor(run.owner), own = ownCard(run), first = () => 0;
+  if (o.nth == null) return pickCard(cards, minW, { own, tall });
+  const avoid = [];
+  let c = null;
+  for (let k = 0; k <= o.nth; k++) {
+    const n = pickCard(cards, minW, { own, tall, rnd: first, avoid });
+    if (!n) break;
+    c = n;
+    avoid.push(n.el);
+  }
+  return c;
 }
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 const side = (run) => (run.szSide = -(run.szSide || -1));
@@ -383,7 +401,7 @@ async function weave(run, ctx, p) {
   const F = flowersFor(run, p);
   if (F) regrow(run, F);
   if (!run.szWeaver || run.szWeaver.dead) {
-    const c = roofs(run, 150, 40)[0];
+    const c = roof(run, 150, 40, { nth: 0 });
     run.szWeaver = c ? weaverOn(run, c) : null;
   }
   const d = run.szWeaver;
@@ -485,8 +503,7 @@ async function flyWreath(run, from, t, o) {
 async function toss(run, ctx, p) {
   flowersFor(run, p);
   const W = placeWreaths(run, p);
-  const cards = roofs(run, 110, 56);
-  const c = cards.length >= 2 ? cards[Math.floor(Math.random() * Math.min(4, cards.length))] : null;
+  const c = roofs(run, 110, 56).length >= 2 ? roof(run, 110, 56) : null; // a roof to stand on and another to toss onto
   if (!c) { await girlPass(run, ctx); return; } // no roofs: she strolls along the bottom of the screen
   if (run.szGirl && !run.szGirl.dead) await DECOR.retire(run.szGirl);
   const G = (run.szGirl = standOn(run, c, 0.25 + Math.random() * 0.5, p));
@@ -632,7 +649,7 @@ async function omen(run, ctx, p) {
 }
 function herbsFor(run) {
   if (run.szHerbs && !run.szHerbs.dead) return run.szHerbs;
-  const c = roofs(run, 120, 40)[1] || roofs(run, 120, 40)[0], sp = sprites().herbs;
+  const c = roof(run, 120, 40, { nth: 1 }), sp = sprites().herbs;
   if (!c) return null;
   return (run.szHerbs = run.decorate({
     id: "herbs", zone: "top-right", w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el },
