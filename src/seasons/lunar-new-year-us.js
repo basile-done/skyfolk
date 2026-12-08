@@ -293,7 +293,12 @@ const SCENERY = { clean: [], paste: [], reunion: ["table"], envelopes: [], dance
 const D = (run) => (run.lnD = run.lnD || {});
 // Text and icons on the view (viewport rects): what a thing standing on a
 // card must leave readable on the card above it (its title, its value).
+// A control a card's value is set on counts too: a range input, anything with
+// the slider role, a slider element and a slider bar (on the test dashboard a
+// tile's div.sl, a player's volume span.tr).
+const SLIDER_CLASSES = ["sl", "slider", "tr"];
 const INK_TAGS = new Set(["svg", "img", "canvas", "video", "input", "ha-icon", "ha-state-icon", "ha-svg-icon", "ha-slider", "ha-control-slider"]);
+const isInk = (n, tag) => n.nodeType === 1 && (INK_TAGS.has(tag) || /-slider$/.test(tag) || n.getAttribute("role") === "slider" || SLIDER_CLASSES.some((k) => n.classList.contains(k)));
 function inkRects(run, root) {
   const out = [], stack = [root || document.body], r = document.createRange();
   for (let seen = 0; stack.length && seen < 8000; seen++) {
@@ -307,11 +312,20 @@ function inkRects(run, root) {
     if (n.nodeType !== 1 && n.nodeType !== 11) continue;
     const tag = n.localName;
     if (n === run.owner || tag === "style" || tag === "script" || tag === "template" || (n.id && [NAMES.decor, NAMES.show, NAMES.layer].includes(n.id))) continue;
-    if (INK_TAGS.has(tag)) { const b = n.getBoundingClientRect(); if (b.width && b.height) out.push(b); continue; }
+    if (isInk(n, tag)) { const b = n.getBoundingClientRect(); if (b.width && b.height) out.push(b); continue; }
     if (n.shadowRoot) stack.push(n.shadowRoot);
     for (let c = n.lastChild; c; c = c.previousSibling) stack.push(c);
   }
   return out;
+}
+// The ink (inkRects) under the box x0 … x1, y0 … y1, in px², pad px wider on each side.
+function coverOf(ink, x0, x1, y0, y1, pad = 3) {
+  let cover = 0;
+  for (const b of ink) {
+    const dx = Math.min(x1 + pad, b.right) - Math.max(x0 - pad, b.left), dy = Math.min(y1, b.bottom) - Math.max(y0, b.top);
+    if (dx > 0 && dy > 0) cover += dx * dy;
+  }
+  return cover;
 }
 // Shares 0 … 1 of a span in n steps, from the left, the right or the middle out.
 function spotOrder(n, from) {
@@ -334,11 +348,7 @@ function clearSpot(run, list, w, h, o = {}) {
     for (const t of spotOrder(n, o.from)) {
       const x0 = c.left + inset + span * t, x1 = x0 + w;
       if ((o.avoid || []).some((a) => a.el === c.el && x0 < a.r + 8 && x1 > a.l - 8)) continue;
-      let cover = 0;
-      for (const b of ink) {
-        const dx = Math.min(x1 + pad, b.right) - Math.max(x0 - pad, b.left), dy = Math.min(y1, b.bottom) - Math.max(y0, b.top);
-        if (dx > 0 && dy > 0) cover += dx * dy;
-      }
+      const cover = coverOf(ink, x0, x1, y0, y1, pad);
       if (!best || cover < best.cover) best = { el: c.el, at: (x0 + w / 2 - c.left) / c.width, cover, l: x0, r: x1 };
       if (!cover) return best;
     }
@@ -388,7 +398,7 @@ function tableOn(run, ctx, frame) {
     pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el),
     draw: (box) => {
       const k = box.data.frame, lit = weatherOf(box.ctx).lit;
-      box.el.innerHTML = (lit ? steadyGlowHtml(46, S.table.w / 2, 18, { opacity: 0.8 }) : "") + frameHtml(S.table, k, 0, 0, { foot: true, attrs: `data-table data-frame="${k}"` });
+      box.el.innerHTML = (lit ? steadyGlowHtml(Math.round(S.table.w * 1.3), S.table.w / 2, 4, { opacity: 0.9 }) : "") + frameHtml(S.table, k, 0, 0, { foot: true, attrs: `data-table data-frame="${k}"` });
     },
   }));
 }
@@ -462,6 +472,33 @@ const midway = (L, action) => { const k = Math.min(1, L.length - 1), g = L[k]; r
 const reach = (g, x, back = 60, ahead = 24) => { const d = legDir(g); stretchLeg(g, x - d * back, x + d * ahead); return onLeg(g, x); };
 // A stop in front of the thing on the leg: the leader off px before its middle.
 const before = (L, j, box, off, action, opts) => { const g = L[j], d = legDir(g); return { leg: j, x: reach(g, box.x + box.w / 2 - d * off), action, opts }; };
+// Where the group M (cast: what each holds) stands on leg j, the leader at x
+// and each other gap px behind the one before: on its card the place nearest
+// x where none of them (what they hold too) covers text or an icon on the
+// card above; else the least covered one. → a groupPass stop.
+function clearStop(run, L, j, M, cast, x, gap, action) {
+  const S = sprites(), g = L[j], d = legDir(g), c = g.c;
+  if (!c) return { leg: j, x: onLeg(g, x), action };
+  const lo = c.l + 26, hi = c.r - 26, ink = inkRects(run, DECOR.forDecor(run.owner).root);
+  const reachOf = M.map((m, i) => { // half its width (what it holds on its front side) and its height
+    const p = cast[i] && cast[i].prop, hd = p && HOLD[p], sp = p && S[p];
+    return { half: Math.max(m.a.w / 2, hd && sp ? hd[0] + sp.w - m.a.w / 2 : 0), h: Math.max(m.a.h, hd && sp ? m.a.h - hd[1] : 0) };
+  });
+  const xs = [x];
+  for (let v = lo; v <= hi; v += 6) xs.push(v);
+  xs.sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
+  let best = null;
+  for (const v of xs) {
+    const at = M.map((m, i) => v - d * gap * i);
+    if (at.some((u) => u < lo || u > hi)) continue;
+    const cover = at.reduce((t, u, i) => t + coverOf(ink, u - reachOf[i].half, u + reachOf[i].half, g.y - reachOf[i].h, g.y), 0);
+    if (!best || cover < best.cover) best = { x: v, cover };
+    if (!cover) break;
+  }
+  const v = best ? best.x : x;
+  stretchLeg(g, v - d * (gap * (M.length - 1) + 30), v + d * 24);
+  return { leg: j, x: onLeg(g, v), action };
+}
 
 // ---- the scenes
 // Two days before: the parent sweeps, dust (or snow) rising from the broom;
@@ -589,10 +626,11 @@ async function visit(run, ctx) {
 }
 // The lanterns: the child carries a small one past them, the parent following; they stop and look back at them.
 async function lanterns(run, ctx) {
-  const lit = weatherOf(ctx).lit;
+  const lit = weatherOf(ctx).lit, cast = [{ who: "kid", name: "kid", prop: lit ? "stickLit" : "stick" }, { who: "parent", name: "parent" }];
   await walk(run, ctx, {
-    decor: D(run).lanterns, cast: [{ who: "kid", name: "kid", prop: lit ? "stickLit" : "stick" }, { who: "parent", name: "parent" }], speed: 46,
-    stop: (L, j, box, C, M) => before(L, j, box, -(box.w / 2 + 16), () => C.hold(M.map((m) => [m.a, STAND, -legDir(L[j])]), 2200)), // just past them, looking back
+    decor: D(run).lanterns, cast, speed: 46,
+    // just past them, looking back; where they leave the card above readable
+    stop: (L, j, box, C, M) => clearStop(run, L, j, M, cast, box.x + box.w / 2 + legDir(L[j]) * (box.w / 2 + 16), 30, () => C.hold(M.map((m) => [m.a, STAND, -legDir(L[j])]), 2200)),
   });
 }
 const SCENES = { clean, paste, reunion, envelopes, dance, visit, lanterns };
