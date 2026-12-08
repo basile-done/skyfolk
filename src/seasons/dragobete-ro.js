@@ -33,6 +33,8 @@ const DR_PAL = {
   m: "#f3a6b6", // a blush
   t: "#9a6c3c", // twig
   x: "#5f4126", // twig, dark
+  E: "#f4e6c6", // egg shell, cream
+  F: "#d8c296", // egg shell, shade
 };
 // Replace characters in the given rows (all rows when rows is omitted).
 const recolour = (rows, map, only) => rows.map((r, i) => (only && !only.includes(i) ? r : [...r].map((ch) => map[ch] || ch).join("")));
@@ -121,17 +123,18 @@ const GRUB = [".ii.", "i..i"];
 const PERCH = ["tttxtttttxtttt..", "....t.....t....."];
 
 // The nest, 16 × 8: built bottom-up in six stages (0–5); full with one
-// egg (6) or two (7) over the rim, each 5 × 4, white with red-brown
-// speckles (a great tit's), its bottom row behind the rim; the snowy form
-// whitens the rim.
+// egg (6) or two (7) sitting in it, each 5 wide and 3 tall over the full
+// rim (in front of its sparse top twigs), cream with red-brown speckles and
+// a shaded side, so it shows on a white card; the snowy form whitens the
+// rim.
 const NEST_FULL = [
   "................", "................", ".t...t....t...t.", "ttxtttxttxtttxtt", ".txxtxxtxxtxxtx.", "..ttxttxttxttt..", "...xtxxtxxtxt...", ".....tttttt.....",
 ];
-const EGG = [".www.", "wwwdw", "wdwww", ".www."];
+const EGG = [".EEE.", "EEdEE", "EdEEF"];
 const NEST = [
   ...[0, 1, 2, 3, 4, 5].map((s) => NEST_FULL.map((r, y) => (y < 7 - s ? ".".repeat(16) : r))),
-  stamp(stamp(blank(16, 8), EGG, 5, 0), NEST_FULL),
-  stamp(stamp(stamp(blank(16, 8), EGG, 2, 0), mirror(EGG), 9, 0), NEST_FULL),
+  stamp(NEST_FULL, EGG, 5, 0),
+  stamp(stamp(NEST_FULL, EGG, 2, 0), mirror(EGG), 9, 0),
 ];
 const NEST_SNOW = NEST.map((f) => f.map((r, y) => (y === 2 || y === 3 ? r.replace(/t/g, "n") : r)));
 const NEST_DONE = 5;

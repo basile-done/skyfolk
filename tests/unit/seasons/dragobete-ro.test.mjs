@@ -160,12 +160,12 @@ describe("Dragobete: sprites", () => {
     assert.equal(NEST.length, 8);
     assert.deepEqual(size(NEST), [16, 8]);
     for (let s = 1; s <= NEST_DONE; s++) assert.ok(ink(NEST[s]) > ink(NEST[s - 1]), `stage ${s} adds twigs`);
-    assert.ok(NEST.slice(0, 6).every((f) => !has(f, "w")) && has(NEST[6], "w") && ink(NEST[7]) > ink(NEST[6]));
-    // Each egg 5 wide over the rim (was a 2 × 2 dot): three rows of shell above the full rim row, speckled.
-    const shell = (f) => f.slice(0, 3).join("").split("").filter((ch) => ch === "w" || ch === "d").length;
+    assert.ok(NEST.slice(0, 6).every((f) => !has(f, "E")) && has(NEST[6], "E") && ink(NEST[7]) > ink(NEST[6]));
+    // Each egg 5 wide and 3 tall over the full rim (was a 2 × 2 dot), cream, speckled and shaded.
+    const shell = (f) => f.slice(0, 3).join("").split("").filter((ch) => "EFd".includes(ch)).length;
     assert.ok(shell(NEST[6]) >= 12 && shell(NEST[7]) >= 24, `shell over the rim: ${shell(NEST[6])}, ${shell(NEST[7])}`);
-    assert.ok(has(NEST[6].slice(0, 3), "d"), "speckles");
-    assert.equal(NEST[6][3], NEST[NEST_DONE][3], "the rim stays in front of the eggs");
+    assert.ok(has(NEST[6].slice(0, 3), "d") && has(NEST[6], "F"), "speckles and a shaded side");
+    assert.equal(NEST[6][3], NEST[NEST_DONE][3], "the rim stays whole in front of them");
     assert.ok(has(NEST_SNOW[NEST_DONE], "n") && !has(NEST[NEST_DONE], "n"));
   });
   test("flowers: shoot → leaves → bud → open; crocus only in its frame; picked: no flower left; snowy: stems through a mound", () => {
