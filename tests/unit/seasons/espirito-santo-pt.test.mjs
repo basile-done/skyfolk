@@ -205,6 +205,7 @@ describe("the pictures", () => {
   });
   test("the table: bread and soup with mint, nothing else; the things that fly are loaves and the music's notes", () => {
     assert.deepEqual(Object.keys(I.THINGS).sort(), ["nota", "pao", "tigela"]);
+    assert.deepEqual([...new Set(chars(I.THINGS.nota[0]).replace(/\./g, ""))], ["Z"], "the notes in gold, never the robes' red");
     assert.match(chars(I.THINGS.tigela[0]), /M/, "the sprig of mint"); assert.match(chars(I.THINGS.tigela[0]), /S/, "the soup");
     assert.doesNotMatch(chars(I.THINGS.tigela[1]), /[MS]/, "an emptied bowl");
     assert.equal(I.SEATS.length, 3);

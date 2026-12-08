@@ -262,7 +262,8 @@ const THINGS = {
   pao: [[".qqB.", "qBBBB", "BBBBB"]],
   // a bowl: 0 full, the mint on top; 1 emptied
   tigela: [["..M..", "SSSSS", "GGGGG", ".GiG."], [".....", "iiiii", "GGGGG", ".GiG."]],
-  nota: [["..k", "..k", "kkk", "kk."]],
+  // a note of the music, in the cymbals' gold (it reads on light and dark cards)
+  nota: [["..Z", "..Z", "ZZZ", "ZZ."]],
 };
 // The house door of the lead-up evenings: the host holds a basket of round loaves.
 const CASA = [0, 1, 2, 3, 4].map((f) => houseFront(f, { more: (g, k) => {
