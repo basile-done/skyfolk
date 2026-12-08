@@ -261,8 +261,8 @@ const TEXT = {
   resetYes: "Reset all settings",
   // the "what's on today" card's editor: where the settings go
   "target.ok": "Editing the Skyfolk card on this view. Save writes these settings into it.",
-  "target.many": "This view has {n} Skyfolk cards: you are editing the first one that draws the sky. Remove the others, or edit them with their own editor.",
-  "target.other": "This view has no Skyfolk card; you are editing the one on the view \"{view}\". The sky and the shows play only on views that have one.",
+  "target.many": "This view has {n} Skyfolk cards: you are editing the first one. Remove the others, or edit them with their own editor.",
+  "target.other": "This view has no Skyfolk card; you are editing the one on the view \"{view}\". Skyfolk plays only on views that have one.",
   "target.none": "There is no Skyfolk card on this dashboard yet, so there is nothing to set up. Add one first: Edit dashboard, Add card, search for \"Skyfolk\". It draws the sky behind the whole view and shows no box of its own. Then open this editor again.",
   "target.strategy": "This dashboard is made by a strategy, so its cards cannot be changed here. Take control of it first (Edit dashboard, then Take control), or set Skyfolk up in YAML.",
   "target.generated": "This dashboard is made by Home Assistant until you take control of it (Edit dashboard, then Take control). Nothing can be saved here until then.",
