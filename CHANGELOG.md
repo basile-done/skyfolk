@@ -199,6 +199,9 @@ Fixed:
 - **Sânziene:** the night fairies can be seen on white cards: a darker
   violet outline, a stronger lavender shade on the dress and a lavender
   ring round their moonlight glow (it was white on white).
+- **Rusalii:** in the heat the dancers' mopped brows can be seen: the
+  sleeve wiped across the brow, drops of sweat on the face and flicked off
+  the hat, the pose held 1.5 s (it was 0.9 s and a few pixels).
 
 ## 0.2.9
 

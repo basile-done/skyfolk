@@ -137,7 +137,7 @@ Each is built one way today and waits for a yes or a change.
 
    | Variant | Weather and day that play it | Note |
    | --- | --- | --- |
-   | Rusalii mopped brows | Sun or Mon, hot band, by day | a 0.9 s pose at the end of each leg |
+   | ~~Rusalii mopped brows~~ | Sun or Mon, hot band, by day | Done 8 December 2026. It played (a 0.9 s pose at the end of the last leg) but could hardly be seen: the raised arm beside the face differed from the stand by a few pixels, with 1 px blue puffs (`rusalii-ro:day:0,sunny,afternoon,hot,33`, 1280 px, caught at 11.6 s). Now the sleeve is wiped across the brow with two outlined drops of sweat on the face, the pose is held 1.5 s, and drops fly off both sides of the hat as it starts (same link, 1280 and 390 px, at about 11.5 s) |
    | Rusalii bells first | Sun or Mon, fog | the dancers fade in over 5 s after the bell sparkles |
    | Rusalii duck | Sun or Mon, storm (`lightning*`) | twice a pass, 0.65 s |
    | ~~Boboteaza relieved swimmers, the mug~~ | 6 Jan mild or warmer; 8–9 Jan | Confirmed by eye (7 December 2026): the relieved swimmers, arms out and the winner holding the cross, on a card top (`boboteaza-ro:day:0,sunny,afternoon,mild,12`, 1280 px, at 17 s). The mug was a 3 px blue block; now a white enamel mug with a blue rim and a handle, raised to sip (`boboteaza-ro:after:0,cloudy,morning,cool,7`, 1280 px, at 7 s) |
