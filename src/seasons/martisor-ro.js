@@ -212,21 +212,24 @@ const CHARMS = [
   [...BOW, "...x...", "..nnn..", ".nnnnn.", "..n.n..", "......."], // snowdrop
 ].map((f) => [f]);
 
-// Snowdrops, crocuses and violets: a cluster of 9 × 9. Frames: shoots (0),
+// Snowdrops, crocuses and violets: a cluster of 11 × 12. Frames: shoots (0),
 // leaves (1), a bud (2), one open (3), two open (4), with a crocus (5), with
 // a violet (6), crocus and violet (7). Snowy: a mound of snow round the stems.
-const SHOOT = [".....", ".....", ".....", ".....", ".....", ".....", "..x..", ".xx..", ".ex.."];
-const LEAF = [".....", ".....", ".....", "..x..", "..x..", ".xx..", ".xex.", "..x..", ".exe."];
-const BUD = ["..xx.", ".x..x", ".n..x", ".n..x", "....x", "...xx", "..eex", "....x", "...ex"];
-const DROP = ["..xx.", ".x..x", "nnn.x", "nnn.x", "n.n.x", "....x", "...ex", "..e.x", "...ex"];
-const CROCUS = [".....", ".....", ".p.p.", "pzpzp", "pzyzp", ".ppp.", "..x..", ".exe.", "..x.."];
-const VIOLET = [".....", ".....", ".....", "pp.pp", ".pyp.", "pp.pp", "..e..", ".eee.", "..e.."];
-const cluster = (a, b) => stamp(stamp(blank(9, 9), a, 0, 0), b, 4, 0);
+// A snowdrop hangs from its arched stem: a green cap, a white bell three
+// pixels wide and four tall, a green tip between the outer petals.
+const inCell = (rows) => [...blank(6, 12 - rows.length), ...padTo(rows, 6)];
+const SHOOT = inCell([".....", ".....", ".....", ".....", ".....", ".....", "..x..", ".xx..", ".ex.."]);
+const LEAF = inCell([".....", ".....", ".....", "..x..", "..x..", ".xx..", ".xex.", "..x..", ".exe."]);
+const BUD = ["..xxx.", ".x...x", ".e...x", ".n...x", ".nn..x", ".n...x", ".....x", "....xx", "...eex", "....xx", "...x.x", "...exe"];
+const DROP = ["..xxx.", ".x...x", ".e...x", "nnn..x", "nnn..x", "nnn..x", "nxn..x", "....xx", "...eex", ".x..xx", ".xx.x.", ".exex."];
+const CROCUS = inCell([".....", ".....", ".p.p.", "pzpzp", "pzyzp", ".ppp.", "..x..", ".exe.", "..x.."]);
+const VIOLET = inCell([".....", ".....", ".....", "pp.pp", ".pyp.", "pp.pp", "..e..", ".eee.", "..e.."]);
+const cluster = (a, b) => stamp(stamp(blank(11, 12), a, 0, 0), b, 5, 0);
 const FLOWERS = [
   cluster(SHOOT, SHOOT), cluster(LEAF, SHOOT), cluster(BUD, LEAF), cluster(DROP, mirror(BUD)), cluster(DROP, mirror(DROP)),
   cluster(DROP, CROCUS), cluster(mirror(DROP), VIOLET), cluster(CROCUS, VIOLET),
 ];
-const FLOWERS_SNOW = FLOWERS.map((f) => fr(f, { 7: f[7].replace(/^(.)(.*)(.)$/, (m, a, mid, b) => a + mid.replace(/\./g, "n") + b), 8: f[8].replace(/\./g, "n") }));
+const FLOWERS_SNOW = FLOWERS.map((f) => fr(f, { 10: f[10].replace(/^(.)(.*)(.)$/, (m, a, mid, b) => a + mid.replace(/\./g, "n") + b), 11: f[11].replace(/\./g, "n") }));
 const OPEN = 3; // from this frame on a cluster is in bloom
 
 // A shed coat hanging from a peg on a card corner, 11 × 10, its sleeves

@@ -248,13 +248,24 @@ describe("Mărțișor: sprites", () => {
   });
   test("flowers: shoot → leaves → bud → open; crocus and violet only in their frames; snowy: stems through a mound", () => {
     assert.equal(FLOWERS.length, 8);
-    assert.deepEqual(size(FLOWERS), [9, 9]);
+    assert.deepEqual(size(FLOWERS), [11, 12]);
     assert.ok(ink(FLOWERS[0]) < ink(FLOWERS[1]) && ink(FLOWERS[1]) < ink(FLOWERS[2]));
     FLOWERS.forEach((f, i) => assert.equal(has(f, "nnn"), i >= OPEN && i < 7, `frame ${i}: a snowdrop open`));
     assert.ok(FLOWERS.every((f, i) => has(f, "z") === (i === 5 || i === 7)), "crocus");
     assert.ok(FLOWERS.every((f, i) => has(f, "pp.pp") === (i === 6 || i === 7)), "violet");
-    assert.ok(FLOWERS_SNOW.every((f) => !f[8].includes(".")));
+    assert.ok(FLOWERS_SNOW.every((f) => !f[11].includes(".")));
   });
+  test("a snowdrop reads as a snowdrop: a white bell 3 wide and 4 tall under a green cap, hanging from its arched stem", () => {
+    for (const i of [OPEN, OPEN + 1]) {
+      const f = FLOWERS[i], y = f.findIndex((r) => r.startsWith("nnn"));
+      assert.ok(y > 0, `frame ${i}: a bell`);
+      for (let k = 0; k < 3; k++) assert.equal(f[y + k].slice(0, 3), "nnn", `frame ${i}: bell row ${k}`);
+      assert.equal(f[y + 3][0] + f[y + 3][2], "nn", `frame ${i}: the outer petals' tips`);
+      assert.match(f[y + 3][1], /[xe]/, `frame ${i}: the green tip between them`);
+      assert.match(f[y - 1][1], /[xe]/, `frame ${i}: the green cap above`);
+    }
+  });
+
   test("the coats on their pegs: three embroideries (11 × 10), sleeves dangling; the coat in flight", () => {
     assert.equal(COATS.length, 3);
     for (const [f] of COATS) { assert.deepEqual(size([f]), [11, 10]); assert.equal(f[0][5], "a"); assert.ok(has(f, "c") && has(f, "f")); }

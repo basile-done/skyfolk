@@ -30,6 +30,8 @@ describe("martisor-ro", () => {
     const l0 = await len();
     await until(p, (l) => T.decor("snur")[0] && __rect(T.decor("snur")[0].querySelector(".cord")).width >= l + 8, l0, 20000);
     assert.ok(await p.evaluate(() => !!T.decor("snur")[0].querySelector(".kid")), "the child");
+    // The snowdrops' cluster is 11 × 12 art pixels (was 9 × 9, read as green tufts).
+    assert.ok(await p.evaluate(() => T.decor("ghiocei").every((b) => { const r = __rect(b.querySelector(".fl")); return r.width >= 26 && r.height >= 28; })), "snowdrops big enough to read");
     assert.equal(await p.evaluate(() => !!T.decor("snur")[0].querySelector(".made")), false, "not finished on the first day");
   }, { mode: "window", cfg: cfg("lead", "sunny", "afternoon"), timeout: 60000 });
 
