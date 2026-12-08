@@ -191,11 +191,10 @@ Fixed:
 - **Maslenița:** at phone width the villagers stand on the short cards'
   tops instead of over their title and value; the pelicans stay away in
   the rain; the boat at the foot of the page stays whole on screen.
-- **The New Year clock and Weihnachten's things in the corners** settle in
-  place from their foot instead of dropping in from a little above, so
-  with one row of cards right under the weather strip they no longer
-  touch it as they appear.
-- **Crăciun:** Santa picks up again the gifts the sleigh left on his path.
+- **Weihnachten's things in the corners and the New Year clock** settle in
+  place from their foot instead of dropping in from a little above the
+  card, so Weihnachten's no longer touch the weather strip as they appear
+  when one row of cards stands right under it.
 
 ## 0.2.9
 

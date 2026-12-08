@@ -293,7 +293,7 @@ async function bringerPass(run, o) {
           if (!ok) return;
         }
         if (i === slipLeg) {
-          if (!(await walk(a, g, a.x + (g.x1 - a.x) * 0.35)) || !(await sleighSlip(run, C, a, F.slip, out.dir))) return;
+          if (!(await walk(a, g, a.x + (g.x1 - a.x) * 0.35)) || !(await sleighSlip(run, C, a, F.slip, out.dir, g, o.pickUp))) return;
         }
         if (!(await walk(a, g, g.x1))) return;
       }
@@ -343,9 +343,11 @@ async function sleighFill(run, C, a, d, s, F, st, o) {
   }
   return C.wait(250);
 }
-// A slip on ice: arms out, a slide with a wobble, back on its feet.
-async function sleighSlip(run, C, a, frame, d) {
+// A slip on ice: arms out, a slide with a wobble, back on its feet (g, pick:
+// the gifts on the slide are picked up too).
+async function sleighSlip(run, C, a, frame, d, g, pick) {
   C.pose(a, frame, d);
+  if (pick) sleighPickUp(run, C, g, a.x, a.x + d * 38, (38 / 650) * 1000);
   run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 820, easing: "ease-in-out" });
   const x0 = a.x;
   a.x += d * 38;

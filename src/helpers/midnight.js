@@ -86,7 +86,13 @@ function clockOn(run, o = {}) {
     data: { el: c.el, frame: clockFrame(o.frame) },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { box.el.innerHTML = frameHtml(sp, Math.min(box.data.frame, (sp.n || 3) - 1), 0, 0, { foot: true, attrs: `data-clock="${box.data.frame}"` }); },
-    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; return run.fx(box.el, MIDNIGHT_SETTLE, { duration: 500, easing: "ease-out" }); },
+    // from its foot; the origin is put back after, as the strike's wobble turns the clock round its middle
+    grow: (box) => {
+      box.el.style.transformOrigin = "50% 100%";
+      const a = run.fx(box.el, MIDNIGHT_SETTLE, { duration: 500, easing: "ease-out" }), back = () => { box.el.style.transformOrigin = ""; };
+      a.finished.then(back, back);
+      return a;
+    },
   }));
 }
 // Set the clock's hands (a frame as clockOn's o.frame), with a soft dip

@@ -275,6 +275,7 @@ describe("sleigh: the bringer picks up gifts on its path (pickUp)", () => {
     assert.match(src, /const walk = \(a, g, x1\) => \{ if \(o\.pickUp\) sleighPickUp\(run, C, g, a\.x, x1, a\.speed\); return C\.walk\(a, g, x1\); \};/);
     const body = src.slice(src.indexOf("async function bringerPass"), src.indexOf("const sleighFresh"));
     assert.doesNotMatch(body.replace("return C.walk(a, g, x1)", ""), /C\.walk\(/, "no walk around it");
+    assert.match(src, /sleighSlip\(run, C, a, F\.slip, out\.dir, g, o\.pickUp\)/, "the slip's slide picks up too");
   });
   test("Crăciun's Santa picks up; the other bringers do not (unchanged)", () => {
     const src = (id) => fs.readFileSync(new URL(`../../src/seasons/${id}.js`, import.meta.url), "utf8");
