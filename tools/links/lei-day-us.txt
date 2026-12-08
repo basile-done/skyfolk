@@ -1,0 +1,24 @@
+1 May, small hours: a lei strung on a long needle from the basket by lamplight, then laid over a friend's shoulders | lei-day-us:day,clear-night,night,rising,mild,18
+1 May, dawn: the strand of flowers grows on the needle; the friend comes, the lei is given, a small bow each | lei-day-us:day,sunny,dawn,rising,20
+1 May, morning: the court of eight walks in, each in its island's colour with its lei, and bows | lei-day-us:day,sunny,morning,24
+1 May, afternoon: the contest lei on the rail, the visitor looks, a ribbon, the visitor's lei given; ukulele, steel guitar and hula on another card | lei-day-us:day,partlycloudy,afternoon,26
+1 May, afternoon, windy: the rail's lei swing, petals blow off | lei-day-us:day,windy,afternoon,24
+1 May, afternoon, rain: umbrellas, the rail's lei limp and beaded with drops | lei-day-us:day,rainy,afternoon,21
+1 May, afternoon, snow: snow on the rail and on each lei, snow on heads | lei-day-us:day,snowy,afternoon,freezing,-3
+1 May, afternoon, phone: the rail on one card, the music on another | lei-day-us:day,sunny,afternoon,26
+1 May, dusk: two dancers dance hula to ukulele and steel guitar, a lamp lit | lei-day-us:day,sunny,dusk,24
+1 May, evening: the music by a lamp, a lei given as two friends listen | lei-day-us:day,clear-night,night,rising:0,22
+1 May, morning, hot: the court with dark glasses | lei-day-us:day,sunny,morning,hot,34
+1 May, dawn, hot: water flicked over the basket to keep the flowers fresh | lei-day-us:day,sunny,dawn,rising,hot,33
+1 May, morning, ice: the court on the frost, one slip | lei-day-us:day,sunny,morning,freezing,-6
+1 May, dusk, storm: everyone hurries, the hula short | lei-day-us:day,lightning-rainy,dusk,18
+1 May, morning, fog: the court with a soft glow | lei-day-us:day,fog,morning,16
+2 May, morning: lei laid one by one on a plain stone tomb, heads bowed | lei-day-us:after,sunny,morning,22
+2 May, dawn, rain: the stone dark with rain, umbrellas, the lei laid | lei-day-us:after,rainy,dawn,rising,18
+2 May, morning, snow: the lei laid on the snow on the tomb | lei-day-us:after,snowy,morning,freezing,-4
+2 May, morning, frost: rime on the tomb, no slip: the visit stays slow | lei-day-us:after,sunny,morning,freezing,-5
+2 May, morning, storm: umbrellas and the dark stone, no hurry at the tomb | lei-day-us:after,lightning-rainy,morning,17
+2 May, afternoon: two friends still wearing their lei meet and walk on | lei-day-us:after,sunny,afternoon,25
+2 May, evening: a lei hung on the front door to keep, the lamp lit | lei-day-us:after,clear-night,night,rising:0,20
+2 May, dusk, windy: the lei on the door sways | lei-day-us:after,windy,dusk,20
+2 May, night, snow: snow on the eave, the lamp and the kept lei | lei-day-us:after,snowy,night,rising:0,freezing,-6
