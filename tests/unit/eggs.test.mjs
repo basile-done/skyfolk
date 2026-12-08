@@ -191,6 +191,23 @@ describe("eggs: on the cards", () => {
     assert.equal(r2.fxs.length, 0, "eggs standing on a card do not glint");
     assert.ok(standing);
   });
+  test("below: hidden eggs tucked under the card's bottom edge (a bottom box; the sliver at its top shows the egg's lower part, the glint under it); by default over the top edge, and standing eggs ignore it", () => {
+    const run = fakeRun(CARDS), spots = [{ el: "a", frac: 0.3, frame: 0 }];
+    const d = K.eggsOn(run, spots, { hidden: true, below: true }), box = boxOf(d, CARDS[0], CTX("dusk"));
+    assert.deepEqual([d.zone, d.sink, d.data.below], ["bottom", 0, true]);
+    d.draw(box);
+    const egg = box.el.children.find((c) => c.className === "egg"), glint = box.el.children.find((c) => "eggGlint" in c.dataset);
+    assert.match(egg.style.cssText, new RegExp(`top:0px;width:${d.data.sprite.w}px;height:${K.EGG_SHOW}px;overflow:hidden`), "the sliver at the top of a box under the card");
+    assert.match(egg.innerHTML, new RegExp(`top:${K.EGG_SHOW - d.h}px`), "the egg's lower part in it");
+    assert.match(glint.style.cssText, new RegExp(`top:${K.EGG_SHOW - 2}px`), "the glint just under the sliver");
+    assert.ok(Math.abs(spots[0].cy - (box.y + K.EGG_SHOW / 2)) < 1e-6);
+    const top = K.eggsOn(fakeRun(CARDS), [{ el: "a", frac: 0.3, frame: 0 }], { hidden: true }), tb = boxOf(top, CARDS[0], CTX("dusk"));
+    top.draw(tb);
+    assert.deepEqual([top.zone, top.data.below], ["top", false]);
+    assert.match(tb.el.children.find((c) => c.className === "egg").innerHTML, /top:0px/, "the default: over the top edge, the egg's upper part");
+    const standing = K.eggsOn(fakeRun(CARDS), [{ el: "a", frac: 0.3, frame: 0 }], { below: true });
+    assert.deepEqual([standing.zone, standing.sink, standing.data.below], ["top", 3, false], "standing eggs stand on the top");
+  });
   test("eggSet: appears with a soft pop (its fade EGG_RAMP ms or more), changes with a squash, goes with a fade of EGG_RAMP ms", () => {
     const run = fakeRun(CARDS), spots = [{ el: "a", frac: 0.3, frame: -1 }];
     const d = K.eggsOn(run, spots, { hidden: true }), box = boxOf(d, CARDS[0], CTX("morning"));
@@ -460,6 +477,20 @@ describe("eggs: eggVisit (public)", () => {
     const r2 = await K.eggVisit(run2, { sprite: SEEKER, halt: () => halted++ }, [{ el: "a", x: 100 }, { el: "b", x: 600 }], async (t, a, C) => { run2.halted = true; return C.wait(500); });
     assert.deepEqual([r2.done, halted], [false, 1]);
   });
+  test("inside: it stands with all of its width on the card by a target near an end; by default its middle keeps 4 px in", async () => {
+    const at = async (o) => { const seen = []; await K.eggVisit(passRun(PCARDS), { sprite: SEEKER, side: -1, ...o }, [{ el: "a", x: 380 }], async (t, a) => { seen.push(a.x); return true; }); return seen[0]; };
+    assert.equal(await at({}), 380 + SEEKER.w / 2 + 4, "the default: past the target, up to 4 px from the end");
+    assert.equal(await at({ inside: true }), 400 - SEEKER.w / 2, "inside: its whole width on the card");
+    const hunt = async (inside) => {
+      const run = passRun(PCARDS), spots = [{ el: "a", frac: 0.99, i: 0, egg: 0, frame: 0, found: false }, { el: "b", frac: 0.5, i: 1, egg: 1, frame: 1, found: false }], xs = [];
+      const d = K.eggsOn(run, spots, { hidden: true });
+      for (const c of PCARDS) d.draw(boxOf(d, c, CTX("morning")));
+      await K.eggHunt(run, CTX("morning"), { eggs: d, sprite: SEEKER, side: -1, dress: () => {}, inside, after: async (s, a) => { xs.push([s.el, a.x]); return true; } });
+      return xs.find(([el]) => el === "a")[1];
+    };
+    assert.equal(await hunt(true), 400 - SEEKER.w / 2, "eggHunt passes it on");
+    assert.ok((await hunt()) > 400 - SEEKER.w / 2, "and without it, past the end as before");
+  });
   test("on ice it slips once a pass, on a walk of 120 px or more, if it has a slip frame; never without one; long leaps are capped", async () => {
     const wobbles = (run) => run.fxs.filter((a) => a.kf.some((k) => /rotate\(/.test(k.transform || ""))).length;
     const go = async (look, frames) => {
@@ -497,6 +528,20 @@ describe("eggs: eggHunt on a recording run", () => {
     assert.equal((await K.eggHunt(passRun(PCARDS), CTX("morning"), { eggs: hiddenOn(passRun(PCARDS), 6).d, sprite: SEEKER, dress: () => {} })).found, 3, "by sight: 3 a pass");
     const dusk = passRun(PCARDS);
     assert.equal((await K.eggHunt(dusk, CTX("dusk"), { eggs: hiddenOn(dusk, 6, CTX("dusk")).d, sprite: SEEKER, dress: () => {} })).found, 2, "by the glint: 2 a pass");
+  });
+  test("after: awaited at each find once the egg is in the basket, before the seeker stands again; false stops the hunt", async () => {
+    const run = passRun(PCARDS), { d } = hiddenOn(run, 4), log = [];
+    const r = await K.eggHunt(run, CTX("morning"), {
+      eggs: d, sprite: SEEKER, dress: () => {}, frames: { walk: 4, jump: 4, stand: 6, stoop: 7 }, basket: K.basketArt().basket, basketAt: [12, 10],
+      after: async (s, a, C) => { log.push([s.found, a.el.name, run.actors.find((x) => x.name === "seeker").fl.kids[0].img.style.transform]); return C.wait(1500); },
+    });
+    const w = K.basketArt().basket.w;
+    assert.deepEqual(log, [1, 2, 3].map((n) => [true, "seeker", `translateX(${-n * w}px)`]), "after each find, the basket already fuller");
+    assert.deepEqual([r.found, r.done], [3, true]);
+    const run2 = passRun(PCARDS), h2 = hiddenOn(run2, 4);
+    let n = 0;
+    const r2 = await K.eggHunt(run2, CTX("morning"), { eggs: h2.d, sprite: SEEKER, dress: () => {}, after: async () => { n++; return false; } });
+    assert.deepEqual([n, r2.found, r2.done], [1, 1, false], "false: it stops after the first");
   });
   test("a halt while an egg is in the air removes it; the egg stays found", async () => {
     const run = passRun(PCARDS), { d, spots } = hiddenOn(run, 3);
