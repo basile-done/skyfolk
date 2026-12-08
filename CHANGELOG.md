@@ -61,6 +61,11 @@ Groundwork for the next holidays (nothing new plays yet):
   with sand and a candle in each; at dusk the rows are lit one by one,
   and at night they glow beside a small wood fire while walkers with
   bowls of stew stroll past. In rain the lanterns are electric.
+- **Lei Day** (`lei-day-us`, United States, regional: Hawaiʻi, 1 May,
+  with the morning after): a lei is strung from a basket and laid over a
+  friend's shoulders, a court of eight walks in in the islands' colours,
+  contest lei hang on a rail and the hula is danced to ukulele and steel
+  guitar; on 2 May lei are laid one by one on a plain stone tomb.
 
 Fixed:
 
