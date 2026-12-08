@@ -39,6 +39,23 @@ download.
   elements drawn), and check that every animation moves or fades only,
   the cheap kind for a television's graphics chip.
 
+Three regional shows for the Netherlands calendar (#103):
+
+- **Leidens Ontzet** (Zuid-Holland, 3 October, with its eve): hutspot
+  ladled at a long table as a boat comes up the canal, a child lifting the
+  lid of the pot left in the empty camp, the herring and white loaf at the
+  weigh-house at dawn, and the fair's carousel. Rain and storm raise the
+  water, as the storm of 1574 did.
+- **Midwinterhoornblazen** (Overijssel and Gelderland, the first Sunday of
+  Advent): a long wooden horn wetted and blown over a well at dusk, and a
+  second blower answering from a far farm; a maker hollows a horn by day.
+- **Driekoningen zingen** (Noord-Brabant, 6 January): three children in
+  paper crowns behind a star go from door to door with a rommelpot and a
+  tin, then sing for a jury and its egg cakes, one with the bean.
+- Manual install: three new show files and their about files
+  (`skyfolk-show-leidens-ontzet-nl.js`, `-midwinterhoorn-nl.js`,
+  `-driekoningen-nl.js`, and `skyfolk-about-…` for each).
+
 Groundwork for the next holidays (nothing new plays yet):
 
 - **New date rules:** holidays dated by the Hebrew calendar (Hanukkah), the
