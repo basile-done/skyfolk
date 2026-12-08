@@ -331,7 +331,7 @@ describe("a Save reaches the Skyfolk card (core/77-dashboard.js)", () => {
       found.lovelace.config = { ...found.lovelace.config };
       assert.equal(T.dashBusy(found), true, "replaced: a save may be under way");
     } finally {
-      T.dialogEvent("dialog-closed", {});
+      T.dialogReset();
       T.DASH.WAIT = WAIT;
       T.DASH.STABLE = STABLE;
     }
@@ -394,3 +394,19 @@ describe("a Save reaches the Skyfolk card (core/77-dashboard.js)", () => {
     }
   });
 });
+
+// Shows without the sky (docs/DECISIONS.md): the lines that said "only the
+// sky" say what is left.
+describe("the today card with the sky off", () => {
+  test("whatsOn says whether the sky is on; the lines without a show do not promise a sky", () => {
+    const n = DAY.num(2026, 7, 1), cfg = { shows: { cultures: [], everyday: Object.fromEntries(SEASONS_EVERYDAY().map((id) => [id, false])) } };
+    assert.equal(whatsOn(n, cfg, SNOW).sky, true);
+    const w = whatsOn(n, { ...cfg, sky: false }, SNOW);
+    assert.equal(w.sky, false);
+    assert.ok(lines(whatsOn(n, cfg, SNOW), "afternoon").includes("No holiday and no everyday show at this time of day: only the sky."));
+    assert.ok(lines(w, "afternoon").includes("No holiday and no everyday show at this time of day."));
+    assert.deepEqual(lines(whatsOn(n, { seasonal: false }, SNOW), "night"), ["Shows are switched off on this card: only the sky plays."]);
+    assert.deepEqual(lines(whatsOn(n, { seasonal: false, sky: false }, SNOW), "night"), ["Shows are switched off on this card, and the sky too: only the weather strip shows."]);
+  });
+});
+function SEASONS_EVERYDAY() { return T.SEASONS.filter((s) => T.isEveryday(s)).map((s) => s.id); }

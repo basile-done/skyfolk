@@ -52,6 +52,25 @@ describe("teardown", () => {
     assert.deepEqual({ ...r, during: 0 }, { during: 0, caps: false, stage: false, layer: false, style: false, vars: "", capsL: 0, runL: 0, live: 0, timer: 0 });
   }, { mode: "inner", cfg: XMAS });
 
+  // Shows without the sky (docs/DECISIONS.md, "Shows without the sky").
+  h.test("a card with the sky off leaves the page: caps, show and their listeners gone; it never had a layer, and the theme's own values stay", async (p) => {
+    await until(p, () => T.santa(), null, LATER);
+    const r = await p.evaluate(async () => {
+      const during = { layer: !!T.layer(), run: __count_by("run") > 0 };
+      document.querySelector("home-assistant").remove();
+      const left = () => ({ caps: !!T.capsEl(), stage: !!T.stage(), layer: !!T.layer(), style: !!document.getElementById("skyfolk-layer-style"),
+        capsL: __count_by("caps"), runL: __count_by("run"), live: sfTest.SkyfolkCard._live.size, timer: sfTest.SHOW.timer });
+      await T.until(() => !Object.values(left()).some(Boolean), 10000, 50);
+      return { during, ...left(), vars: document.documentElement.getAttribute("style") || "" };
+    });
+    assert.deepEqual(r, { during: { layer: false, run: true }, caps: false, stage: false, layer: false, style: false, capsL: 0, runL: 0, live: 0, timer: 0, vars: "--lovelace-background: url(\"data:,\");" });
+  }, { mode: "inner", cfg: { ...XMAS, sky: false }, init: () => {
+    // the theme's own view background (before <html> is parsed: wait for the element)
+    const set = () => document.documentElement.style.setProperty("--lovelace-background", "url(\"data:,\")");
+    if (document.documentElement) set();
+    else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); set(); } }).observe(document, { childList: true });
+  } });
+
   h.test("re-attached within 300 ms (HA re-rendering the view): the sky stays, the show carries on", async (p) => {
     await until(p, () => T.stage(), null, LATER);
     const r = await p.evaluate(async () => {

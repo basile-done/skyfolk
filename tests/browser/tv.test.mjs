@@ -24,7 +24,8 @@
 //      the viewport, nothing in the keep-clear zone (Christmas's day: Santa's
 //      feet on real cards; the snowman on a card); and one row of cards in
 //      view (Santa along the bottom edge; at night, Christmas's day against
-//      the keep-clear line, sampled every frame, a todo);
+//      the keep-clear line, sampled every frame; the same for the New Year
+//      shows and Weihnachten);
 //   3. no pointer needed: the "what's on today" card opens with Enter and
 //      its dialog closes with Escape; nothing Skyfolk draws takes the focus
 //      or a pointer event; no stylesheet of Skyfolk changes more than colour
@@ -447,6 +448,49 @@ describe("the television profile", () => {
     assert.deepEqual(r.seen, { gifts: true, glow: true }, "the gifts and the tree's glow were seen");
     assert.deepEqual({ gifts: r.gifts, glow: r.glow, other: r.other }, { gifts: [], glow: [], other: [] }, "nothing in the zone: the gifts (while they drop in), the tree's glow, anything else");
   }, { ...ROW, cfg: { ...XMAS, preview: { phase: "night" } } });
+  // The same for the shows whose things on the cards came in from above:
+  // the New Year clock (the midnight family's) and Weihnachten's corner
+  // things settle in place from their foot. Each show's self-test part and
+  // weather, one row of cards under the strip, every frame sampled from
+  // before its decorations appear until the show ends (or 90 s).
+  // LEFT: what this finds that is not fixed yet (a todo until its owner
+  // fixes it): the shows' own things that still come in from above, and
+  // Anul Nou's clock and fountains drawn over the weather strip itself in
+  // this layout (found here, there before the clock's change).
+  const LEFT = {
+    "anul-nou-ro": "the clock and the fountains are drawn over the weather strip with one row of cards",
+    "new-year-us": "the ball's pole still comes in from above", "silvester-de": "its things in the corners still come in from above",
+    "jour-de-l-an-fr": "its things in the corners still come in from above", "oud-en-nieuw-nl": "its things in the corners still come in from above",
+    "passagem-de-ano-pt": "its things in the corners still come in from above",
+  };
+  for (const id of ["anul-nou-ro", "weihnachten-de", "jour-de-l-an-fr", "new-year-us", "oud-en-nieuw-nl", "passagem-de-ano-pt", "silvester-de"]) h.test(`tv 1080p, one row of cards in view: nothing of ${id}'s decorations in the keep-clear zone, on any frame`, async (p) => {
+    const part = await p.evaluate((id) => (sfTest.season(id).selftest || {}).part || "day", id);
+    await prepareShow(p, id, part, { timeout: 60000 });
+    const r = await p.evaluate(async ({ id, part }) => {
+      sfTest.SHOW.stop();
+      const hits = new Map(), seen = new Set();
+      let frames = 0, done = false, over = 0;
+      const pr = wb.playSeasonal(`${id}:${part}`).then(() => { done = true; });
+      const t0 = performance.now();
+      await new Promise((end) => (function f() {
+        const rects = sfTest.showRects(__rect), zone = sfTest.keepClear(wb);
+        frames++;
+        for (const x of rects) seen.add(x.name);
+        for (const x of sfTest.zoneHits(rects, zone, innerWidth)) {
+          over = Math.max(over, Math.round(zone.bottom - x.t));
+          hits.set(`${x.why}:${x.kind}:${x.name}`, `${x.why}:${x.kind}:${x.name} at ${Math.round(x.l)},${Math.round(x.t)}–${Math.round(x.r)},${Math.round(x.b)}`);
+        }
+        if (done || performance.now() - t0 > 90000) return end();
+        requestAnimationFrame(f);
+      })());
+      await pr;
+      return { frames, rows: new Set(T.cards().map((c) => Math.round(c.t))).size, seen: [...seen].sort(), hits: [...hits.values()], over };
+    }, { id, part });
+    console.log(`# ${id} (${part}), one row of cards: ${r.frames} frames; seen: ${r.seen.join(", ") || "nothing"}; over the line: ${r.over} px at most`);
+    assert.equal(r.rows, 1, "one row of cards");
+    assert.ok(r.seen.length, "something of the show was drawn");
+    assert.deepEqual(r.hits, [], "nothing in the zone, on any frame");
+  }, { ...ROW, todo: LEFT[id], timeout: 240000 });
 
   test("the ceilings keep to their rules", () => {
     assert.ok(COUNTS.running <= 150, `running animations: ceiling ${COUNTS.running}, never above 150`);

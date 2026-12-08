@@ -35,7 +35,7 @@
 // The counts (chosen by the maintainer, 6 December 2026): CI_COUNT (20)
 // is the workflow's matrix: GitHub Actions starts 20 jobs at once on the
 // Free plan, and the shards start after the unit job, so all 20 run in one
-// round. LOCAL_COUNT (200) is the local full run's (full-run.mjs), 20 at a
+// round. LOCAL_COUNT (300) is the local full run's (full-run.mjs), 20 at a
 // time (LOCAL_JOBS): more shards than units, so each shard holds one file or
 // one show and a failure is rerun alone in minutes; the empty shards are
 // skipped (full-run.mjs) or exit at once (--run). The plan works for any
@@ -63,7 +63,7 @@ export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
 export const CONFORMANCE = ["conformance-parts.test.mjs", "conformance-rules.test.mjs"];
 // CI_COUNT and SHARD_MINUTES are set in tests/ci-config.json (browser.shards,
 // browser.shardMinutes), like the unit job's
-export const CI_COUNT = CI.browser.shards, LOCAL_COUNT = 200;
+export const CI_COUNT = CI.browser.shards, LOCAL_COUNT = 300;
 // a shard's timeout (the workflow's timeout-minutes), the model's worst
 // error, and the CI plan's longest estimate past which the unit test reports
 export const SHARD_MINUTES = CI.browser.shardMinutes, MARGIN = 1.12, WARN_MINUTES = 25;
@@ -82,21 +82,22 @@ export const START = 30, SHARD_START = 60;
 // after the demo's screen sizes, dark theme and headings were added.
 export const FILE_SECONDS = {
   "caps.test.mjs": 23, "demo.test.mjs": 135, "demo-screens.test.mjs": 155, "dev-build.test.mjs": 49, "dialogs.test.mjs": 29,
-  "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
+  "dialog-preview.test.mjs": 165, "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
   "fireworks.test.mjs": 85, "keep-clear.test.mjs": 88, "looks.test.mjs": 76, "midnight.test.mjs": 33,
+  "no-sky.test.mjs": 5, // timed alone (8 December 2026)
   "phases-sequences.test.mjs": 159, "puddles.test.mjs": 123, "render.test.mjs": 6, "santa.test.mjs": 77,
   "schedule.test.mjs": 237, "screens.test.mjs": 287, "scroll.test.mjs": 115, "seasons/a-festa-pt.test.mjs": 349,
   "seasons/anul-nou-ro.test.mjs": 77, "seasons/armindeni-ro.test.mjs": 175, "seasons/boboteaza-ro.test.mjs": 97,
   "seasons/bozic-rs.test.mjs": 171, "seasons/caloianul-ro.test.mjs": 194, "seasons/caretos-pt.test.mjs": 254,
   "seasons/chandeleur-fr.test.mjs": 197, "seasons/christmas-us.test.mjs": 44, "seasons/craciun-ro.test.mjs": 119,
   "seasons/cucii-ro.test.mjs": 151, "seasons/dauwtrappen-nl.test.mjs": 150, "seasons/dia-da-espiga-pt.test.mjs": 281,
-  "seasons/dierendag-nl.test.mjs": 91, "seasons/dragobete-ro.test.mjs": 73, "seasons/easter-us.test.mjs": 154,
+  "seasons/dierendag-nl.test.mjs": 91, "seasons/dragobete-ro.test.mjs": 73, "seasons/driekoningen-nl.test.mjs": 105, "seasons/easter-us.test.mjs": 154,
   "seasons/festa-da-coca-pt.test.mjs": 346, "seasons/fete-de-la-musique-fr.test.mjs": 84,
   "seasons/fireflies.test.mjs": 262, "seasons/florii-ro.test.mjs": 119, "seasons/fogaceiras-pt.test.mjs": 210,
   "seasons/groundhog-day-us.test.mjs": 110, "seasons/halloween-us.test.mjs": 30, "seasons/ignat-ro.test.mjs": 77,
   "seasons/independence-day-us.test.mjs": 78, "seasons/jour-de-l-an-fr.test.mjs": 84,
   "seasons/junii-brasovului-ro.test.mjs": 232, "seasons/karneval-de.test.mjs": 346, "seasons/kerst-nl.test.mjs": 34,
-  "seasons/koningsdag-nl.test.mjs": 97, "seasons/lazarelul-ro.test.mjs": 115, "seasons/madeiro-pt.test.mjs": 249,
+  "seasons/koningsdag-nl.test.mjs": 97, "seasons/lazarelul-ro.test.mjs": 115, "seasons/leidens-ontzet-nl.test.mjs": 180, "seasons/madeiro-pt.test.mjs": 249, "seasons/midwinterhoorn-nl.test.mjs": 235,
   "seasons/maias-pt.test.mjs": 194, "seasons/maios-pt.test.mjs": 314, "seasons/martinstag-de.test.mjs": 171,
   "seasons/martisor-ro.test.mjs": 152, "seasons/maslenita-ro.test.mjs": 146, "seasons/mos-nicolae-ro.test.mjs": 37,
   "seasons/natal-pt.test.mjs": 150, "seasons/new-year-us.test.mjs": 128, "seasons/nicolinas-pt.test.mjs": 182, "seasons/noel-fr.test.mjs": 53,
@@ -130,12 +131,12 @@ export const SEASON_SECONDS = {
   "a-festa-pt": [435, 17, 25], "anul-nou-ro": [365, 13, 21], "armindeni-ro": [450, 13, 20], "boboteaza-ro": [370, 16, 18],
   "bozic-rs": [356, 14, 34], "caloianul-ro": [547, 13, 24], "caretos-pt": [130, 17, 21], "chandeleur-fr": [210, 6, 26],
   "craciun-ro": [527, 13, 20], "christmas-us": [249, 6, 12], "cucii-ro": [405, 18, 21], "dauwtrappen-nl": [151, 7, 21],
-  "dia-da-espiga-pt": [115, 8, 19], "dierendag-nl": [198, 10, 26], "dragobete-ro": [441, 13, 21],
+  "dia-da-espiga-pt": [115, 8, 19], "dierendag-nl": [198, 10, 26], "dragobete-ro": [441, 13, 21], "driekoningen-nl": [205, 12, 25],
   "easter-us": [199, 6, 11], "festa-da-coca-pt": [178, 10, 27], "fete-de-la-musique-fr": [167, 19, 22],
   fireflies: [54, 9, 14], "florii-ro": [449, 13, 26], "fogaceiras-pt": [167, 10, 25], "groundhog-day-us": [183, 6, 16],
   "halloween-us": [374, 10, 14], "ignat-ro": [494, 16, 21], "independence-day-us": [262, 12, 23],
   "jour-de-l-an-fr": [241, 7, 14], "junii-brasovului-ro": [346, 12, 27], "karneval-de": [327, 12, 27],
-  "kerst-nl": [441, 10, 16], "koningsdag-nl": [252, 6, 21], "lazarelul-ro": [448, 17, 26], "madeiro-pt": [438, 10, 18],
+  "kerst-nl": [441, 10, 16], "koningsdag-nl": [252, 6, 21], "lazarelul-ro": [448, 17, 26], "leidens-ontzet-nl": [370, 12, 25], "madeiro-pt": [438, 10, 18], "midwinterhoorn-nl": [270, 12, 25],
   "maias-pt": [236, 8, 21], "maios-pt": [352, 6, 20], "martinstag-de": [355, 18, 37], "martisor-ro": [381, 13, 24],
   "maslenita-ro": [703, 12, 44], "mos-nicolae-ro": [428, 13, 20], "natal-pt": [300, 10, 22], "new-year-us": [179, 10, 17],
   "nicolinas-pt": [176, 33, 28], "noel-fr": [432, 6, 16], "nova-godina-rs": [171, 6, 20],

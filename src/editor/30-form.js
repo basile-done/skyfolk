@@ -36,6 +36,11 @@ class SfForm extends HTMLElement {
   get schema() { return this._schema; }
   set data(d) { this._data = d || {}; this._sync(); }
   get data() { return this._data; }
+  // new label or help functions: drawn again when their texts changed
+  set computeLabel(f) { this._label = f; this._draw(); }
+  get computeLabel() { return this._label; }
+  set computeHelper(f) { this._help = f; this._draw(); }
+  get computeHelper() { return this._help; }
   set disabled(v) { this._disabled = !!v; this._sync(); }
   get disabled() { return !!this._disabled; }
   connectedCallback() { this._draw(); }
@@ -48,13 +53,14 @@ class SfForm extends HTMLElement {
   _draw() {
     if (!this.isConnected) return;
     const fields = fieldsOf(this._schema);
-    // redraw only when the schema or the entity lists change
-    const key = JSON.stringify([this._schema, fields.filter((f) => f.selector && f.selector.entity).map((f) => this._entities(f.selector.entity.domain, this._data[f.name]))]);
+    const label = (f) => (this.computeLabel ? this.computeLabel(f) : f.name) || f.name;
+    const help = (f) => (this.computeHelper ? this.computeHelper(f) : "") || "";
+    // redraw only when the schema, its labels and help, or the entity lists change
+    const key = JSON.stringify([this._schema, fields.map((f) => [label(f), help(f)]), fields.filter((f) => f.selector && f.selector.entity).map((f) => this._entities(f.selector.entity.domain, this._data[f.name]))]);
     if (key === this._key) return this._sync();
     this._key = key;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
-    const root = this.shadowRoot, label = (f) => (this.computeLabel ? this.computeLabel(f) : f.name) || f.name;
-    const help = (f) => (this.computeHelper ? this.computeHelper(f) : "") || "";
+    const root = this.shadowRoot;
     const style = document.createElement("style");
     style.textContent = FORM_CSS;
     const draw = (schema, into) => {

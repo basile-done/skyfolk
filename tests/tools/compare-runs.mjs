@@ -1,6 +1,6 @@
 // Two local full runs side by side: the totals of a run against an earlier
 // one (a benchmark), from their summary.json; with --per-shard every step's
-// minutes too (200 rows with 200 shards, so not by default).
+// minutes too (300 rows with 300 shards, so not by default).
 //
 //   node tests/tools/compare-runs.mjs <earlier run> [<later run>] [--per-shard]
 //

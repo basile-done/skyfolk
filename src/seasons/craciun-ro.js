@@ -347,7 +347,7 @@ function dressFor(who, look) {
 // he left in.
 async function santaPass(run, S, look, side) {
   const r = await bringerPass(run, {
-    sprite: S.santa, name: "santa", side, look, speed: 70, frames: { walk: 4, jump: 4, slip: 5 },
+    sprite: S.santa, name: "santa", side, look, speed: 70, frames: { walk: 4, jump: 4, slip: 5 }, pickUp: true, // the gifts the sleigh left on his path
     wear: { umbrella: [10, -12], strips: S, glow: 110 }, // the shaft ends in his front hand
   });
   return r.dir;

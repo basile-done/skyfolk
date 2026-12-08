@@ -33,6 +33,27 @@ with the red flag and its white dove, and a long table of bread and soup
 with mint is laid for anyone who comes. Off until you enable it, like
 every regional show.
 
+**Shows without the sky** (#89): switch off "Sky and weather" in the
+editor (`sky: false`) and the dashboard keeps its own background and theme,
+while the shows still play on the cards and follow the real weather.
+
+- No sky, clouds, rain, snow, stars or lightning behind the dashboard, and
+  no change to the top bar or the headings' colours. The weather strip
+  stays as it is, and its tap still opens the weather.
+- No puddles either, and no history request for them, unless you write
+  `puddles: true`.
+- Switching it off or on and saving takes effect at once, without a reload.
+  With several Skyfolk cards on one view, the sky stays while one of them
+  has it on.
+- When the sky goes (switched off, or the card leaving the page), a
+  custom theme's own background, top bar and heading colours come back.
+- For trying it out: `#sf_preview=sky:0` (or `sky:1`), `sf_sky=0|1`, and
+  `sky` in `preview:`. The live self-test checks that nothing is painted
+  when the sky is off.
+- With the sky off, night scenes drawn for a dark sky are fainter on a
+  light theme, and a figure may carry an umbrella with no rain on screen:
+  it is the real weather.
+
 The release also carries `skyfolk.zip`, every file of the card in one
 download.
 
@@ -68,6 +89,23 @@ New show:
   the pupils recite, sing and dance; and in the village the flock is kept
   home, the razor stays shut, and a wolf watches from the edge of the
   trees.
+
+Three regional shows for the Netherlands calendar (#103):
+
+- **Leidens Ontzet** (Zuid-Holland, 3 October, with its eve): hutspot
+  ladled at a long table as a boat comes up the canal, a child lifting the
+  lid of the pot left in the empty camp, the herring and white loaf at the
+  weigh-house at dawn, and the fair's carousel. Rain and storm raise the
+  water, as the storm of 1574 did.
+- **Midwinterhoornblazen** (Overijssel and Gelderland, the first Sunday of
+  Advent): a long wooden horn wetted and blown over a well at dusk, and a
+  second blower answering from a far farm; a maker hollows a horn by day.
+- **Driekoningen zingen** (Noord-Brabant, 6 January): three children in
+  paper crowns behind a star go from door to door with a rommelpot and a
+  tin, then sing for a jury and its egg cakes, one with the bean.
+- Manual install: three new show files and their about files
+  (`skyfolk-show-leidens-ontzet-nl.js`, `-midwinterhoorn-nl.js`,
+  `-driekoningen-nl.js`, and `skyfolk-about-…` for each).
 
 Groundwork for the next holidays:
 
@@ -154,6 +192,19 @@ Fixed:
   Assistant's still-open card dialog after a dialog on top of it closed
   and you switched to the code editor; it plays once the card dialog
   closes (#58).
+- **The preview plays inside the editor:** where the edit dialog shows the
+  editor and its preview side by side, ▶ and a part now play the show
+  right there, under the card, on a small model dashboard: the sky for the
+  weather now, a strip, five plain cards and the show playing on them,
+  for one window. The row and the panel say "Playing in the preview", with
+  Stop. On a phone (one column), or if the preview cannot start, the show
+  plays on the dashboard when you close the dialog, as before (#90). The
+  preview loads the card's own files once more, normally from the
+  browser's cache; nothing else is fetched and nothing is stored.
+- **Dialogs:** with Home Assistant's card dialog open, a dialog on top of
+  it closing (such as "unsaved changes") no longer brings the decorations
+  back on the dashboard behind it, and closing the card dialog with the
+  browser's Back is now noticed even when Home Assistant does not say so.
 - **Visual editor:** a holiday opened at the bottom of the dialog stays
   wholly in sight when its description arrives a moment later.
 - **Visual editor:** Tab from "Shows on" now goes on to the first
@@ -220,6 +271,10 @@ Fixed:
   the cards: each is unseen as he drops in, his bells sparkle alone for a
   moment, then he comes out of the mist (on the lead-up days the bells
   sparkle as he stretches).
+- **Weihnachten's things in the corners and the New Year clock** settle in
+  place from their foot instead of dropping in from a little above the
+  card, so Weihnachten's no longer touch the weather strip as they appear
+  when one row of cards stands right under it.
 
 ## 0.2.9
 

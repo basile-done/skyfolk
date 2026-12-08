@@ -4,7 +4,7 @@ export const version = "0.3.0";
 export const family = "sleigh";
 export default function (K) {
 "use strict";
-const { $, DECOR, LOOKS, PAL, SEASONS, blank, byTop, cast, castPass, dropOnCards, firstBox, flyby, frameHtml, out, paint, puff, px, route, stamp } = K;
+const { $, DECOR, LOOKS, PAL, SEASONS, blank, byTop, cardPass, cast, castPass, dropOnCards, firstBox, flyby, frameHtml, out, paint, puff, px, route, stamp } = K;
 { // the helpers' own code
 // sleigh: a walk with stops (a gift-bringer's or anyone's), and the sleigh's fly-past (bringerPass, bringerStops, sleighArt, sleighPass, sleighAway)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Gift-bringers and the sleigh".
@@ -265,7 +265,9 @@ function bringerStops(run, st, o = {}) {
 // none: it only walks), onStop(spot, a, C) (awaited at each stop once it is
 // filled: the show's own beat, with the bringer a and the cast C (C.actor
 // for a figure of its own that the halt hops out too, C.walk, C.hold,
-// C.wait); return false when halted, which ends the walk).
+// C.wait); return false when halted, which ends the walk), pickUp (false:
+// gifts a flyby dropped on the cards (run.gifts) that lie on a leg it walks
+// are picked up as it reaches them, as cardPass's pickUp does).
 // → { dir (the direction it left in), done (false: a scroll, resize or
 // dialog hopped it out, or the window ended), filled (the stops it filled) }.
 async function bringerPass(run, o) {
@@ -286,25 +288,41 @@ async function bringerPass(run, o) {
       if (stops.some((s) => s.fresh)) { d.data.spots.push(...stops.filter((s) => s.fresh).map((s) => s.spot)); sleighRedraw(d); }
       const long = legs.map((g, i) => (Math.abs(g.x1 - g.x0) >= 120 && !stops.some((s) => s.leg === i) ? i : -1)).filter((i) => i >= 0);
       const slipLeg = look.slip && F.slip != null && long.length ? long[Math.floor(Math.random() * long.length)] : -1;
+      const walk = (a, g, x1) => { if (o.pickUp) sleighPickUp(run, C, g, a.x, x1, a.speed); return C.walk(a, g, x1); };
       if (!(await C.drop(a, legs[0], legs[0].x0, side))) return;
       for (let i = 0; i < legs.length; i++) {
         const g = legs[i];
         out.dir = Math.sign(g.x1 - g.x0) || out.dir;
         if (i && !((await C.jump(a, g.x0, g.y, 30 + Math.abs(g.x0 - a.x) * 0.15)) && (C.land(a, g), true))) return;
         for (const s of stops.filter((x) => x.leg === i)) {
-          if (!(await C.walk(a, g, s.x - out.dir * (a.w / 2 + 2)))) return;
+          if (!(await walk(a, g, s.x - out.dir * (a.w / 2 + 2)))) return;
           const ok = await sleighFill(run, C, a, d, s, F, st, o);
           if (s.spot.frame > (st.from || 0)) out.filled.push(s.spot);
           if (!ok) return;
         }
         if (i === slipLeg) {
-          if (!(await C.walk(a, g, a.x + (g.x1 - a.x) * 0.35)) || !(await sleighSlip(run, C, a, F.slip, out.dir))) return;
+          if (!(await walk(a, g, a.x + (g.x1 - a.x) * 0.35)) || !(await sleighSlip(run, C, a, F.slip, out.dir, g, o.pickUp))) return;
         }
-        if (!(await C.walk(a, g, g.x1))) return;
+        if (!(await walk(a, g, g.x1))) return;
       }
       await C.exit(a, out.dir);
     });
   return out;
+}
+// The gifts a flyby dropped (run.gifts) lying on leg g between x0 and x1 are
+// picked up as the walker (speed px/s) reaches each: a little lift and they
+// vanish. As cardPass's pickUp; nothing once the pass is halted.
+function sleighPickUp(run, C, g, x0, x1, speed) {
+  const d = Math.sign(x1 - x0);
+  if (!d || !run.gifts) return;
+  for (const gf of run.gifts) {
+    if (gf.card !== g.c.el || Math.abs(gf.top - g.c.top) > 2 || (gf.x - x0) * d < 0 || (x1 - gf.x) * d < 0) continue;
+    run.later((Math.abs(gf.x - x0) / speed) * 1000, () => {
+      if (C.halted || run.halted || run.dead || !run.gifts.has(gf)) return;
+      run.fx(gf.el.sq, [{ transform: "scale(1)" }, { transform: "translateY(-10px) scale(1.4)" }], { duration: 200, fill: "forwards" });
+      run.vanish(gf, 200);
+    });
+  }
 }
 // Pure: how many new stops a pass of these stops puts up on its own: st.n,
 // else 2 when the family draws them (st.sprite), else 0 (stops without a
@@ -333,14 +351,16 @@ async function sleighFill(run, C, a, d, s, F, st, o) {
   }
   return C.wait(250);
 }
-// A slip on ice: arms out, a slide with a wobble, back on its feet.
-async function sleighSlip(run, C, a, frame, d) {
+// A slip on ice: arms out, a slide with a wobble, back on its feet (g, pick:
+// the gifts on the slide are picked up too).
+async function sleighSlip(run, C, a, frame, d, g, pick) {
   C.pose(a, frame, d);
+  if (pick) sleighPickUp(run, C, g, a.x, a.x + d * 38, (38 / 650) * 1000);
   run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * d}deg)` })), { duration: 820, easing: "ease-in-out" });
   const x0 = a.x;
   a.x += d * 38;
   return (await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 650, "cubic-bezier(.2,.7,.3,1)")) && C.wait(200);
 }
-return { SLEIGH_BODY, SLEIGH_CACHE_MAX, SLEIGH_DEER_LEGS, SLEIGH_PAINTED, SLEIGH_PAL, SLEIGH_SACK, bringerPass, bringerStops, sleighAhead, sleighArt, sleighAway, sleighDeer, sleighFill, sleighFrames, sleighFresh, sleighLegs, sleighPass, sleighReach, sleighRedraw, sleighSlip, sleighStopX, sleighStopsOf, sleighStopsOn };
+return { SLEIGH_BODY, SLEIGH_CACHE_MAX, SLEIGH_DEER_LEGS, SLEIGH_PAINTED, SLEIGH_PAL, SLEIGH_SACK, bringerPass, bringerStops, sleighAhead, sleighArt, sleighAway, sleighDeer, sleighFill, sleighFrames, sleighFresh, sleighLegs, sleighPass, sleighPickUp, sleighReach, sleighRedraw, sleighSlip, sleighStopX, sleighStopsOf, sleighStopsOn };
 } // end of the helpers' own code
 }
