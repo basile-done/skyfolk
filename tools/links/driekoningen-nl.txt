@@ -1,5 +1,5 @@
 6 Jan, small hours: one child at the table of paper crowns, puts one on | driekoningen-nl:day:0,clear-night,night,rising:1,cold,3
-6 Jan, dawn: another crown taken from the table | driekoningen-nl:day:0,sunny,dawn,cold,2
+6 Jan, dawn: a crown taken from the table | driekoningen-nl:day:0,sunny,dawn,cold,2
 6 Jan, morning: the three take the star, the rommelpot and the tin; one growl | driekoningen-nl:day:0,sunny,morning,cool,6
 6 Jan, afternoon: getting ready, then the first door | driekoningen-nl:day:0,cloudy,afternoon,cool,7
 6 Jan, dusk: door to door behind the star, lit panes, a coin or a sweet | driekoningen-nl:day:0,partlycloudy,dusk,cold,5

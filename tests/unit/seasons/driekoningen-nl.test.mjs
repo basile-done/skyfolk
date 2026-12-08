@@ -57,9 +57,9 @@ describe("the story: a scene for every cell", () => {
     const day = [ctx({ phase: "morning" }), ctx({ phase: "afternoon", rising: false })].flatMap((c) => [I.plan(c).opener, I.plan(c).scene]);
     assert.ok(day.includes("round") && day.includes("ready"));
   });
-  test("doors per round: one at the end of the afternoon, two at dusk and in the evening, one in wild weather; panes lit from dusk and in fog", () => {
+  test("doors per round: one at the end of the afternoon, two at dusk and in the evening, one in wild weather; panes lit as the core lights its lamps (the small hours, dusk, the evening, fog) and in a storm", () => {
     assert.deepEqual(cells().slice(3).map((c) => I.plan(c).stops), [1, 2, 2]);
-    assert.deepEqual(cells().map((c) => I.plan(c).lit), [false, false, false, false, true, true]);
+    assert.deepEqual(cells().map((c) => I.plan(c).lit), [true, false, false, false, true, true]);
     for (const c of all) {
       const p = I.plan(c), wild = c.family === "storm" || c.family === "exceptional";
       if (wild) assert.equal(p.stops, 1);
@@ -67,7 +67,7 @@ describe("the story: a scene for every cell", () => {
       assert.equal(p.short, wild || c.family === "rain" || c.band === "freezing");
       assert.equal(p.ajar, c.band === "hot");
       assert.equal(p.lamp, c.family === "fog");
-      if (c.family === "fog") assert.equal(p.lit, true);
+      assert.equal(p.lit, T.TOOLKIT.lampsLit(c) || c.family === "storm");
       assert.equal(p.gap, c.family === "rain" ? 18 : 24);
     }
   });
@@ -88,13 +88,13 @@ describe("the gift and the bean", () => {
 describe("the art", () => {
   const A = I.ART, size = (n) => [A[n].frames[0][0].length, A[n].frames[0].length, A[n].frames.length];
   test("sizes and frame counts", () => {
-    const want = { ster: [12, 19, 11], rommel: [12, 19, 11], bus: [12, 19, 11], crown: [6, 3, 2], star: [7, 20, 2], pot: [8, 8, 2], tin: [5, 6, 2], koek: [5, 2, 2], table: [30, 14, 7], hall: [36, 20, 5], portaAzul: [18, 20, 8] };
+    const want = { ster: [12, 15, 11], rommel: [12, 15, 11], bus: [12, 15, 11], crown: [6, 3, 2], star: [7, 20, 2], pot: [8, 8, 2], tin: [5, 6, 2], koek: [5, 2, 2], table: [30, 14, 7], hall: [36, 20, 5], portaAzul: [18, 20, 8] };
     for (const [n, w] of Object.entries(want)) assert.deepEqual(size(n), w, n);
-    assert.deepEqual(size("kidSnow"), [14, 21, 11]);
+    assert.deepEqual(size("kidSnow"), [14, 17, 11]);
   });
   test("every face is the project's one face: skin and a dark eye, the same skin for all three children; nothing else on a face", () => {
     for (const n of I.CAST) {
-      assert.equal(A[n].pal.s, T.season("reis-pt").internals.ART.violeiro.pal.s, n);
+      assert.equal(A[n].pal.s, T.PAL.s, n);
       I.BODY[n].forEach((f, i) => {
         for (let y = 4; y <= 6; y++) for (let x = y === 4 ? 5 : 4; x <= 8; x++) assert.match(f[y][x], /[sk]/, `${n} ${i} (${x}, ${y})`);
         assert.equal(f[5][7], "k", `${n} ${i}: the eye`);
@@ -103,8 +103,15 @@ describe("the art", () => {
     }
     assert.ok(Object.values(I.ART).every((a) => a.pal.s === I.ART.ster.pal.s));
   });
-  test("the children are children: shorter than the shows' grown-ups; the crown is paper on top of the head", () => {
-    assert.ok(I.BODY.ster.length === 11 && I.BODY.ster[0].length === 19);
+  test("the children are children: shorter than the grown-up in the doorway, the crown no higher than the grown-up's head; the crown is paper on top of the head", () => {
+    const rows = (f, re) => f.map((r, y) => (re.test(r) ? y : null)).filter((y) => y != null);
+    const host = rows(I.PORTA[2].map((r) => r.slice(7, 12)), /[qsQ]/), tall = host[host.length - 1] - host[0] + 1;
+    const step = I.PORTA[2].length - 1 - host[host.length - 1]; // the host stands on the step
+    for (const n of I.CAST) for (const f of I.BODY[n]) {
+      const body = rows(f, /[^.]/), h = body[body.length - 1] - body[0] + 1;
+      assert.ok(h < tall, `${n}: ${h} rows against the host's ${tall}`);
+      assert.ok(h + I.CROWN[0].length <= tall + step, `${n}: crowned, no taller than the host on the step`);
+    }
     assert.ok(I.BODY.ster.every((f) => f.slice(0, 3).every((r) => r === ".".repeat(12))), "rows 0-2 free for the crown");
     for (const f of I.CROWN) assert.match(f.join(""), /^[yjrn.]+$/);
   });

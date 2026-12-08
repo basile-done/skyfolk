@@ -34,9 +34,10 @@ const DK_PAL = {
 };
 const DOORS = Object.keys(DOOR_PAL);
 
-// The children, 12 × 19, facing right: rows 0-2 are left free for the
+// The children, 12 × 15, facing right: rows 0-2 are left free for the
 // crown (worn), hair, the face (skin and one eye, the project's one face),
-// a cloak over a dark coat, boots. Frames: walk 0-3, jump 4, slip 5,
+// a short cloak over a dark coat, boots: 12 rows from hair to boots, a head
+// shorter than the grown-up in a doorway (13 rows, on the step). Frames: walk 0-3, jump 4, slip 5,
 // stand 6, sing 7, cheer 8, reach 9, bite 10.
 const FR = { stand: 6, sing: 7, cheer: 8, reach: 9, bite: 10 };
 const ARMS = {
@@ -59,7 +60,7 @@ const KIDS = {
   bus: { A: "k", C: "f", K: "F", long: false },
 };
 function kidFrame(k, arm, legs, o = {}) {
-  const g = grid(12, 19), [P, H] = pen(g);
+  const g = grid(12, 15), [P, H] = pen(g);
   H(3, 8, 3, k.A);
   for (let y = 4; y <= 6; y++) { H(4, 8, y, "s"); P(3, y, k.A); }
   P(4, 4, k.A); H(5, 7, 7, "s");
@@ -67,10 +68,10 @@ function kidFrame(k, arm, legs, o = {}) {
   P(7, 5, "k");
   if (o.mouth) P(8, 6, "k");
   H(3, 8, 8, k.C);
-  for (let y = 9; y <= 15; y++) { H(y < 12 ? 2 : 1, y < 12 ? 8 : 9, y, k.C); P(y < 12 ? 2 : 1, y, k.K); }
+  for (let y = 9; y <= 11; y++) { H(y < 11 ? 2 : 1, y < 11 ? 8 : 9, y, k.C); P(y < 11 ? 2 : 1, y, k.K); }
   H(7, 8, 9, "c"); H(7, 8, 10, "c");
   for (const [x, y, c] of ARMS[arm] || []) P(x, y, c || "c");
-  LEGS[legs].forEach((row, i) => [...row].forEach((c, x) => { if (c !== ".") P(x, 16 + i, c === "L" ? "c" : "k"); }));
+  LEGS[legs].forEach((row, i) => [...row].forEach((c, x) => { if (c !== ".") P(x, 12 + i, c === "L" ? "c" : "k"); }));
   return out(g);
 }
 const kidFrames = (k) => [
@@ -162,12 +163,11 @@ const DAY = {
 const CAST = ["ster", "rommel", "bus"];
 function plan(ctx) {
   const f = ctx.family, wild = WILD(f), wet = f === "rain" || wild, c = CELLS[cell(ctx)], [scene, opener, doors] = DAY[c];
-  const evening = c === "dusk" || c === "night";
   return {
     scene, opener, cell: c,
     stops: wild ? 1 : doors || 2,
     gifts: wild ? 1 : 2,
-    lit: evening || f === "fog" || f === "storm",
+    lit: lampsLit(ctx) || f === "storm",
     lamp: f === "fog",
     short: wet || ctx.band === "freezing", hurry: wild,
     ajar: ctx.band === "hot", gap: f === "rain" ? 18 : 24,
@@ -191,7 +191,7 @@ const hop = (X, list) => Promise.all(list.map((m) => X.C.jump(m.a, m.a.x, m.a.y,
 const DOOR_DECOR = { id: "deuren" }, LEADER = { name: "ster" };
 
 // ---- the children
-const PROP = { ster: ["star", 14, -18], rommel: ["pot", 10, 18], bus: ["tin", 16, 18] };
+const PROP = { ster: ["star", 14, -18], rommel: ["pot", 10, 14], bus: ["tin", 16, 14] };
 function child(X, kind, o = {}) {
   const { C, S, run, look } = X;
   const a = C.actor(S[kind], kind, { dress: (el) => LOOKS.dress(run, el, look, {
@@ -287,7 +287,8 @@ async function giving(X, s) {
 function tableFor(X, f) {
   const { run, S, st } = X;
   if (!st.table || st.table.dead) {
-    const cards = DECOR.forDecor(run.owner), c = byTop(cards, (q) => q.width >= 140 && !(q.room < 44))[0] || byTop(cards)[0];
+    const cards = DECOR.forDecor(run.owner), doorCard = (el) => st.doors && !st.doors.dead && st.doors.data.spots.some((s) => s.el === el);
+    const c = byTop(cards, (q) => q.width >= 140 && !doorCard(q.el) && !(q.room < 44))[0] || byTop(cards, (q) => !doorCard(q.el))[0] || byTop(cards)[0];
     if (!c) return null;
     st.tableEl = c.el;
     st.table = run.decorate({
@@ -328,7 +329,8 @@ const SCENES = {
     return [d && stopAt(X, X.st.tableEl, centreOf(d, X), 30, async () => {
       const { C, M, S, st } = X, m = M[0], cx = centreOf(d, X);
       await $(C.hold([[m.a, FR.reach, faceTo(m.a, cx)]], 600));
-      setDecor(d, "f", Math.min(2, (st.crowns || 0) + 1));
+      const left = (st.crowns || 0) + 1; // crowns taken: the table bare after the third
+      setDecor(d, "f", left >= 3 ? 6 : left);
       m.crown = wearFrame(m.a.el, S.crown, 6, 0, "crown", X.ctx.family === "snow" ? 1 : 0);
       await $(C.hold([[m.a, FR.stand]], 500));
       await hop(X, [m]);
@@ -408,18 +410,23 @@ const edgeStops = (X) => [{ leg: 0, x: innerWidth / 2, action: () => safe(async 
 async function play(run, ctx) {
   const S = sprites(), st = run.dk || (run.dk = {}), P = plan(ctx);
   if (!(await run.settle(1500))) return;
-  const scene = P.opener && !st.opened ? P.opener : P.scene;
-  st.opened = true;
+  // the opener once a date and cell, kept on the card for the windows that follow
+  const D = run.owner.dkDate && run.owner.dkDate.day === run.day ? run.owner.dkDate : (run.owner.dkDate = { day: run.day, opened: new Set() });
+  const scene = P.opener && !D.opened.has(P.cell) ? P.opener : P.scene;
+  D.opened.add(P.cell);
   const X = { run, ctx, P, S, st, scene, look: LOOKS.of(ctx), finder: FORCE.finder || finderOf() };
   // the doors stand in the street all day; the table and the hall only for their scenes
   const doors = doorsFor(X), spots = doors ? doors.data.spots : [];
   if (scene === "crowns") { st.crowns = (st.crowns || 0) % 3; tableFor(X, st.crowns); }
   if (scene === "ready") tableFor(X, 3);
   if (scene === "hall") hallFor(X);
+  // a table or a hall left from another scene goes
+  if (scene !== "crowns" && scene !== "ready" && st.table && !st.table.dead) { DECOR.retire(st.table); st.table = null; }
+  if (scene !== "hall" && st.hall && !st.hall.dead) { DECOR.retire(st.hall); st.hall = null; }
   const kinds = scene === "crowns" ? [CAST[st.crowns]] : CAST;
   const side = (st.side = -(st.side || 1)), k = X.look.hurry ? LOOKS.HURRY : 1;
   const want = scene === "round" ? new Set(spots.map((s) => s.el)) : new Set([scene === "hall" ? st.hallEl : st.tableEl].filter(Boolean));
-  const legs = routeVia(run, { side, want, start: scene === "round" ? undefined : [...want][0], room: 44, max: 4 });
+  const legs = routeVia(run, { side, want, start: scene === "round" ? undefined : [...want][0], room: 58, max: 4 });
   await castPass(run, { side, legs, pad: 26, speed: (scene === "crowns" ? 44 : 58) * k, cycle: 480 / k, stand: FR.stand }, async (C, legs) => {
     Object.assign(X, { C, legs });
     X.M = kinds.map((kind) => child(X, kind, { crown: scene !== "crowns", props: scene === "round" || scene === "hall" }));
