@@ -18,16 +18,16 @@
     }
   ],
   "scenes": {
-    "school": "A slava table stands at one end of a card: a round slava bread and a bowl of boiled wheat on a white cloth, and a parent, the year's host of the feast, beside it. A teacher and three pupils in their best clothes come in: one recites a poem, they sing together, they dance a round, then bow. Schools keep the day with the bread, the wheat and a host, then a programme the pupils rehearsed. The service is left out. After dark a lamp is lit; some towns hold an evening academy of recitals.",
-    "village": "The flock stays in its fold, and a grey wolf comes out of the trees on another card, sits and watches, then goes back. The herder lays his hand on the shut gate, holds up his razor, closed, and puts it away. In country belief the saint guards the flocks from wolves: on his day the flock is not driven to the forest, razors stay closed so the wolves' jaws stay shut, and nothing is dyed red. The herder and his razor are the show's own way of telling it."
+    "school": "A slava table stands at one end of a card: a round slava bread and a bowl of boiled wheat on a white cloth, and a parent, the year's host, beside it. A teacher and three pupils in their best clothes come in: one recites a poem, they sing together, dance a round, then bow. Schools keep the day in the morning; the service is left out. At dusk and after dark the show plays the same programme by lamplight, its own placing; some towns also hold an evening programme of recitals.",
+    "village": "The flock stays in its fold, and a grey wolf comes out of the trees on another card, sits and watches, then goes back. The herder lays his hand on the shut gate, holds his razor out in his hand, closed, and puts it away. In country belief the saint guards the flocks from wolves: on his day the flock is not driven to the forest, razors stay closed so the wolves' jaws stay shut, and nothing is dyed red. The herder and his razor are the show's own telling."
   },
   "weather": {
     "storm": "In a storm the herder looks up at the sky: thunder on the day is said to foretell great events. The lightning is the sky's own.",
     "rain": "In the rain the pupils sing longer under their umbrellas and do not dance; the herder has an umbrella too.",
     "exceptional": "In wild weather the pupils sing longer and do not dance.",
-    "snow": "Snow lies on the fold, the firs, the sheep, the wolf and on everyone's hair.",
+    "snow": "Snow lies on the fold, the firs, the sheep, the wolf and on the hair of the pupils, the teacher and the herder.",
     "fog": "In fog the wolf is only half seen at the edge of the trees, its eyes pale.",
-    "hot": "In the heat the wolf lies down to watch the fold."
+    "hot": "In the heat the wolf lies down to watch the fold, and the people wear dark glasses."
   },
   "sources": [
     {
@@ -52,7 +52,7 @@
     },
     {
       "publisher": "Večernje novosti",
-      "title": "У част светитељу: у крагујевачкој ОШ Ђура Јакшић обележили Светог Саву (27 Jan 2025)",
+      "title": "У част светитељу: у крагујевачкој ОШ „Ђура Јакшић“ обележили Светог Саву (27 Jan 2025)",
       "url": "https://www.novosti.rs/c/srbija/vesti/1454221/osnovna-skola-djura-jaksic-kragujevac-skolska-slava"
     },
     {

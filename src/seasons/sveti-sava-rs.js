@@ -1,4 +1,4 @@
-// sveti-sava-rs: Sveti Sava (Serbia, 27 January), the school feast and the wolf day: in the morning, at dusk and in the evening a school keeps its slava on a card, the round slava bread and the bowl of boiled wheat on a white cloth, the year's host standing by, and three pupils in their best clothes recite, sing together and dance a round for their teacher, then bow; in the small hours, at dawn and in the afternoon the village keeps the day against wolves: the flock stays home in its fold, the herder puts his closed razor away, and a calm wolf watches from the trees on another card and goes back
+// sveti-sava-rs: Sveti Sava (Serbia, 27 January): a school keeps its slava with a pupils' programme, and a village keeps the day against wolves
 //
 // The saint is not drawn in any form, and nothing of the service is acted
 // out: the bread and the wheat only stand on the table; no priest, no icon,
@@ -10,8 +10,10 @@
 //
 // One sequence is one scene, chosen from the sun's phase alone (plan):
 // the small hours, dawn and the afternoon are the village's; the morning,
-// dusk and the evening the school's (after dark the programme is given by
-// lamplight). So a day of night only, a day of morning and afternoon only,
+// dusk and the evening the school's. Schools give their programme in the
+// morning; at dusk and after dark the show plays the same programme by
+// lamplight, a placing of its own (some towns also hold an evening
+// programme of recitals). So a day of night only, a day of morning and afternoon only,
 // a day of night, dawn, dusk and night, and a day of dawn to dusk each
 // see both scenes. Nothing is remembered between sequences: the
 // decorations of a scene stay for the window while its phase lasts.
@@ -19,7 +21,7 @@
 // ---- palette: PAL plus the show's own colours (no red of its own)
 const SV_PAL = {
   ...PAL,
-  c: "#f3efe4", h: "#c98b3e", z: "#e8be74", q: "#efe6c8", f: "#3f7d45", F: "#2a5a33", m: "#4f5563", M: "#33363f",
+  c: "#f3efe4", h: "#c98b3e", z: "#e8be74", q: "#efe6c8", f: "#3f7d45", F: "#2a5a33", m: "#4f5563", M: "#33363f", B: "#7488a3",
   P: "#6a4c7d", t: "#8a6a4a", i: "#e9e4d6", x: "#4b4540", p: "#cfd6c0", G: "#8a8f98", H: "#c9ccd2", J: "#5a5f69", E: "#2e2a2a",
 };
 const NIGHT_PAL = { ...SV_PAL, E: "#f2e48a" }; // the wolf's eye after dark and in fog: pale, no light of its own
@@ -29,7 +31,7 @@ const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z
 // ---- the pupils, 10 × 15 (24 × 34 px). Side frames walk; front frames
 // perform. H hair, W collar or shirt, J dress or trousers, V the boy's
 // vest, L legs, M the mouth (skin, or dark when singing).
-const PU = { STAND: 6, SING: 7, RECITE: 8, DANCE: 9, BOW: 11 };
+const PU = { STAND: 5, SING: 6, RECITE: 7, DANCE: 8, BOW: 10 };
 const SIDE_TOP = {
   girl: ["...HHHH...", "..HHHHHH..", "..Hsssss..", "..Hssssk..", ".HHssss...", ".H.WWWW...", "..JJJJJJ..", "..JJJJJJs.", "..sJJJJ...", "..JJJJJJ..", ".JJJJJJJJ."],
   boy: ["...HHHH...", "..HHHHHH..", "..HHssss..", "..Hssssk..", "...ssss...", "..WWWWWW..", "..WVVVVW..", "..WVVVVWs.", "..sVVVV...", "..JJJJJJ..", "..JJJJJJ.."],
@@ -37,7 +39,6 @@ const SIDE_TOP = {
 const LEGS = {
   walk: [["..LL..LL..", ".LL....LL.", ".LL....LL.", ".kk....kkk"], ["...LLLL...", "....LL....", "....LL....", "....kkk..."], ["...LL.LL..", "...LL..LL.", "..LL...LL.", "..kk...kkk"], ["....LLL...", "....LL....", "....LL....", "....kkk..."]],
   jump: ["..LL..LL..", ".LL....LL.", ".kk....kk.", ".........."],
-  slip: [".LL....LL.", "LL......LL", "LL......LL", "kk......kk"],
   stand: ["..LL..LL..", "..LL..LL..", "..LL..LL..", ".kkk..kkk."],
   danceA: ["..LL..LL..", "..LL..LL..", ".kkk..LL..", "......kkk."],
   danceB: ["..LL..LL..", "..LL..LL..", "..LL..kkk.", ".kkk......"],
@@ -68,7 +69,6 @@ function pupilFrames(kind) {
   return [
     ...LEGS.walk.map((l) => [...top, ...l]),
     [...fr(top, { 7: "s.JJJJJJs.".replace(/J/g, kind === "boy" ? "V" : "J") }), ...LEGS.jump],
-    [...top, ...LEGS.slip],
     front(body.down, LEGS.stand, false),
     front(body.clasp, LEGS.stand, true),
     front(body.sheet, LEGS.stand, true),
@@ -89,13 +89,12 @@ const PUPIL = { name: "pupil" }; // data-sf-actor of every pupil (the self-test 
 // ---- the grown-ups, 12 × 19 (28 × 42 px): the teacher, the host, the
 // herder. Side frames walk; front frames stand and act. H hair, W collar,
 // J jacket or coat, K skirt or trousers, L legs.
-const AD = { STAND: 6, CONDUCT: 7, CLAP: 9, GATE: 7, RAZOR: 8, SKY: 9 };
+const AD = { STAND: 5, CONDUCT: 6, CLAP: 8, GATE: 6, RAZOR: 7, SKY: 8 };
 const A_SIDE = ["....HHHH....", "...HHHHHH...", "...Hssssss..", "...Hsssssk..", "....ssssss..", ".....ssss...", "....WWWWW...", "...JJJJJJJ..", "...JJJJJJJ..", "...JJJJJJJs.", "...JJJJJJJ..", "...JJJJJJJ..", "...KKKKKKK.."];
 const A_LEGS = {
   walk: [["...KKKKKKK..", "...LL...LL..", "...LL....LL.", "..LL.....LL.", "..LL.....LL.", ".kkk.....kkk"], ["...KKKKKKK..", ".....LLL....", ".....LL.....", ".....LL.....", ".....LL.....", ".....kkk...."],
     ["...KKKKKKK..", "....LL..LL..", "...LL....LL.", "...LL....LL.", "..LL.....LL.", "..kkk....kkk"], ["...KKKKKKK..", ".....LLL....", ".....LL.....", ".....LL.....", ".....LL.....", ".....kkk...."]],
   jump: ["...KKKKKKK..", "...LL...LL..", "..LL.....LL.", "..kk.....kk.", "............", "............"],
-  slip: ["...KKKKKKK..", "..LL.....LL.", ".LL.......LL", "LL........LL", "kk........kk", "............"],
   side: ["...KKKKKKK..", "....LL.LL...", "....LL.LL...", "....LL.LL...", "....LL.LL...", "...kkk.kkk.."],
   front: ["...KKKKKK...", "...KKKKKK...", "....LL.LL...", "....LL.LL...", "....LL.LL...", "...kkk.kkk.."],
 };
@@ -110,24 +109,31 @@ const A_BODY = {
 };
 const armUp = fr(A_HEAD, { 4: "...ssssss.s.", 5: "....ssss..J." });
 const front = (head, body) => [...head, ...body, ...A_LEGS.front];
-const walks = (top) => [...A_LEGS.walk.map((l) => [...top, ...l]), [...fr(top, { 9: ".s.JJJJJJs.." }), ...A_LEGS.jump], [...top, ...A_LEGS.slip]];
-// The teacher: 0–3 walk, 4 jump, 5 slip, 6 stand, 7–8 conduct (a hand up, then level), 9 clap.
+const walks = (top) => [...A_LEGS.walk.map((l) => [...top, ...l]), [...fr(top, { 9: ".s.JJJJJJs.." }), ...A_LEGS.jump]];
+// The teacher: 0–3 walk, 4 jump, 5 stand, 6–7 conduct (a hand up, then level), 8 clap.
 const TEACHER = tint([...walks(A_SIDE), front(A_HEAD, A_BODY.down), front(armUp, A_BODY.up), front(A_HEAD, A_BODY.level), front(A_HEAD, A_BODY.clap)], { H: "a", W: "n", J: "m", K: "m", L: "s" });
-// The host, a parent in a dark suit, in the table's box: 0 hands folded, 1 a nod, 2 clapping.
-const HOST = tint([front(A_HEAD, A_BODY.folded), front(A_NOD, A_BODY.folded), front(A_HEAD, A_BODY.clap)], { H: "k", W: "n", J: "M", K: "M", L: "M" });
-// The herder, a brimmed hat and a brown coat: 0–3 walk, 4 jump, 5 slip, 6 stand,
-// 7 a hand on the gate, 8 the razor held up, 9 looking up at the sky.
+// The host, a parent in a light slate jacket and a green tie, in the table's
+// box: 0 hands folded, 1 a nod, 2 clapping.
+const TIE = { 0: "...JWTTWJ...", 1: "..JJJTTJJJ.." };
+const HOST = tint([front(A_HEAD, fr(A_BODY.folded, TIE)), front(A_NOD, fr(A_BODY.folded, TIE)), front(A_HEAD, fr(A_BODY.clap, TIE))], { H: "k", W: "n", T: "e", J: "B", K: "M", L: "M" });
+// The herder, a brimmed hat and a brown coat: 0–3 walk, 4 jump, 5 stand,
+// 6 a hand on the gate, 7 an arm held out at chest height (the razor in
+// the hand), 8 looking up at the sky.
 const HAT = { 0: "....kkkk....", 1: "..kkkkkkkk.." };
 const H_SIDE = fr(A_SIDE, HAT);
 const HERDER = tint([
   ...walks(H_SIDE),
   [...H_SIDE, ...A_LEGS.side],
   [...fr(H_SIDE, { 9: "...JJJJJJJss" }), ...A_LEGS.side],
-  [...fr(H_SIDE, { 6: "....WWWWW.s.", 7: "...JJJJJJJJ.", 9: "...JJJJJJJ.." }), ...A_LEGS.side],
+  [...fr(H_SIDE, { 8: "...JJJJJJJJ.", 9: "...JJJJJJJ.." }), ...A_LEGS.side],
   [...fr(H_SIDE, { 0: ".....kkkk...", 1: "...kkkkkkkk.", 2: "...Hsssssk..", 3: "...Hssssss.." }), ...A_LEGS.side],
 ], { H: "a", W: "i", J: "t", K: "a", L: "a" });
-// The closed razor (6 × 2): the steel folded along the dark handle.
-const RAZOR = ["ppppp.", "aaaaaa"];
+// The closed razor in the herder's hand (9 × 3): the hand, the dark handle
+// with the blade folded into it, and the steel of the tang and the blade's
+// back showing past its end, shorter than the handle. Worn at the end of
+// his held-out arm (frame 7), clear of his face.
+const RAZOR = [".aaaaapp.", "saaaaappp", "sooooo..."]; // brown, not black: it must show on a dark card too
+const RAZOR_AT = [22, 14]; // px on the herder's box: the hand at the end of the arm, chest height
 
 // ---- the slava table (28 × 12): a white cloth to the floor with a light
 // border, the round slava bread (a braided rim, dough dots, no seal), the
@@ -146,8 +152,9 @@ const TABLE = [
   "ccc.a..................a.ccc",
   "ccc.a..................a.ccc",
 ];
-// A sung note (4 × 6), dark with a pale ring: it reads on white and dark cards.
-const NOTE = [".kkk", ".k.k", ".k.k", ".k.k", "kk.k", "kk.."];
+// A sung note (5 × 7): a round dark head, a stem and a flag, with a pale
+// ring, so it reads on white and on dark cards.
+const NOTE = ["..kk.", "..k.k", "..k.k", "..k..", ".kk..", "kkk..", ".k..."];
 
 // ---- the village: the fold (44 × 16) with the flock inside, the gate on
 // the right; frames 0 standing, 1 one looking up, 2 grazing, 3 lying, 4
@@ -181,7 +188,7 @@ function firs() {
 }
 const FOREST = [firs()];
 const FOREST_SNOW = snowTop(FOREST, { maxRow: 8 });
-const WF = { STAND: 6, SIT: 7, EARS: 8, LIE: 9 };
+const WF = { STAND: 5, SIT: 6, EARS: 7, LIE: 8 }; // 0–3 walk, 4 jump
 function wolfOf(o = {}) {
   const g = grid(20, 13), [P, H] = pen(g), feet = o.feet || [0, 0, 0, 0];
   for (const [i, x] of [4, 6, 11, 13].entries()) for (let y = 8; y <= 12; y++) P(x + (y >= 11 ? feet[i] : 0), y, i % 2 ? "J" : y === 12 ? "J" : "G");
@@ -199,19 +206,32 @@ const WOLF_SIT = [
 ];
 const WOLF = [
   wolfOf({ feet: [-1, 1, 1, -1] }), wolfOf(), wolfOf({ feet: [1, -1, -1, 1] }), wolfOf(),
-  wolfOf({ feet: [-1, -1, 1, 1] }), wolfOf({ feet: [-2, -1, 2, 2] }), wolfOf(),
+  wolfOf({ feet: [-1, -1, 1, 1] }), wolfOf(),
   WOLF_SIT,
   fr(WOLF_SIT, { 0: ".............J..J...", 1: ".............JGGJ..." }),
   [...blank(20, 7), "..........GGGG..J.J.", "J..JJJJJJJGGGGGGJJ..", ".JGGGGGGGGGGGGEGGHHk", ".GGGGGGGGGGGGGGGHHH.", "..HHHHHHHHHHHHHHGG..", "..JJJJJJJJJJJJJJJJ.."],
 ];
 
 const snowOf = (frames) => ({ frames: snowTop(frames, { rel: true }), ring: false });
+// Dark glasses in the heat: over both eyes on a front frame, over the one
+// eye on a side frame; none on a bow (the face hidden).
+const shadesOf = (frames) => ({
+  frames: shadesOn(frames, (f) => {
+    let y = f.findIndex((r) => /sk(?:ss|s)ks/.test(r));
+    if (y >= 0) return [y, f[y].indexOf("k", f[y].search(/sk/)) - 1, f[y].lastIndexOf("k") + 1];
+    y = f.findIndex((r) => /sk(?:\.|$)/.test(r));
+    if (y < 0) return null;
+    const k = f[y].search(/sk(?:\.|$)/) + 1;
+    return [y, k - 2, k];
+  }),
+  ring: false,
+});
 const ART = {
   ...Object.fromEntries(KIDS.map((k) => [k, { frames: PUPILS[k], pal: SV_PAL }])),
-  girlSnow: snowOf(PUPILS.girl), boySnow: snowOf(PUPILS.boy),
-  teacher: { frames: TEACHER, pal: SV_PAL }, teacherSnow: snowOf(TEACHER),
-  host: { frames: HOST, pal: SV_PAL }, hostSnow: snowOf(HOST),
-  herder: { frames: HERDER, pal: SV_PAL }, herderSnow: snowOf(HERDER),
+  girlSnow: snowOf(PUPILS.girl), boySnow: snowOf(PUPILS.boy), girlShades: shadesOf(PUPILS.girl), boyShades: shadesOf(PUPILS.boy),
+  teacher: { frames: TEACHER, pal: SV_PAL }, teacherSnow: snowOf(TEACHER), teacherShades: shadesOf(TEACHER),
+  host: { frames: HOST, pal: SV_PAL },
+  herder: { frames: HERDER, pal: SV_PAL }, herderSnow: snowOf(HERDER), herderShades: shadesOf(HERDER),
   razor: { frames: [RAZOR], pal: SV_PAL },
   table: { frames: [TABLE], pal: SV_PAL },
   note: { frames: [NOTE], pal: { ...PAL, o: PAL.w } },
@@ -226,7 +246,7 @@ const sprites = lazyArt(ART);
 const SCENES = ["village", "village", "school", "village", "school", "school"];
 const FOLD_POSE = ["lie", "stand", "stand", "graze", "stand", "lie"];
 function plan(ctx) {
-  const c = ctx || {}, k = cell(c), fam = c.family, band = c.band, wet = fam === "rain" || fam === "storm" || fam === "exceptional";
+  const c = ctx || {}, k = cell(c), fam = c.family, band = c.band, wet = fam === "rain" || WILD(fam);
   const scene = SCENES[k];
   return {
     scene,
@@ -250,41 +270,36 @@ const FIT = { kid: { umbrella: [4, -20], mouth: [4, 9], glow: 64 }, adult: { umb
 const kindOf = (who) => (who === "girl2" ? "girl" : who);
 function dressOf(run, look, who) {
   const S = sprites(), f = FIT[KIDS.includes(who) ? "kid" : "adult"];
-  return (el) => LOOKS.dress(run, el, look, { umbrella: f.umbrella, strips: { snow: S[`${kindOf(who)}Snow`] }, glow: f.glow, mouth: f.mouth });
+  return (el) => LOOKS.dress(run, el, look, { umbrella: f.umbrella, strips: { snow: S[`${kindOf(who)}Snow`], shades: S[`${kindOf(who)}Shades`] }, glow: f.glow, mouth: f.mouth });
 }
 const fadeTo = (C, a, from, to, ms = 400) => { const tr = a.el.style.transform; return C.move(a.el, [{ transform: tr, opacity: from }, { transform: tr, opacity: to }], ms); };
-// Notes rising over a singer, in the table's decoration group (they fade
-// with it on a scroll), kept under the keep-clear line.
-function note(run, d, a) {
-  const sp = sprites().note, x = a.x + (Math.random() - 0.5) * 10, y = a.y - a.h + 2, up = Math.min(26, y - sp.h - KEEP.y - 4);
+// Notes rising over a singer (above the umbrella, when there is one), in
+// the table's decoration group (they fade with it on a scroll), kept under
+// the keep-clear line.
+function note(run, d, a, wet) {
+  const sp = sprites().note, x = a.x + (Math.random() - 0.5) * 10, y = a.y - a.h + 2 - (wet ? 20 : 0), up = Math.min(28, y - sp.h - KEEP.y - 4);
   if (up < 6) return;
-  rise(run, d ? d.g : run.stage, sp, x, y, { up, ms: 1700, cls: "sv-note" });
+  rise(run, d ? d.g : run.stage, sp, x, y, { up, ms: 2400, cls: "sv-note" });
 }
 
 // ---- the school: the table and the host in one box at one end of a card
+// (indoors: no umbrella and no snow on the host)
 function drawSlava(box) {
   const S = sprites(), d = box.data, L = d.left, hx = L ? 0 : SLAVA_W - HOST_W, tx = L ? HOST_W + 2 : 0;
   let h = d.lamp ? steadyGlowHtml(70, tx + TABLE_W / 2, BOX_H - 26, { opacity: 0.6 }) : "";
   h += frameHtml(S.table, 0, tx, BOX_H - S.table.h, { attrs: "data-table" });
   h += frameHtml(S.host, d.host, hx, BOX_H - S.host.h, { attrs: "data-host", flip: !L });
-  if (d.snow) h += frameHtml(S.hostSnow, d.host, hx, BOX_H - S.host.h, { attrs: "data-host-snow", flip: !L });
-  // the umbrella's shaft at the host's side towards the table, so it stays inside the box
-  if (d.wet) h += frameHtml(sharedArt().umbrella, 0, hx + (L ? 6 : -14), BOX_H - S.host.h - 16, { attrs: 'data-look="umbrella"' });
   box.el.innerHTML = h;
 }
 function hostFrame(st, f) {
   const d = live(st.slava);
   if (!d) return true;
   d.data.host = f;
-  for (const b of boxesOf(d)) {
-    setFrame(b.el.querySelector("[data-host]"), sprites().host, f);
-    const s = b.el.querySelector("[data-host-snow]");
-    if (s) setFrame(s, sprites().hostSnow, f);
-  }
+  for (const b of boxesOf(d)) setFrame(b.el.querySelector("[data-host]"), sprites().host, f);
   return true;
 }
 function slavaOn(run, st, ctx, P) {
-  const want = { lamp: P.lamp, snow: P.snow, wet: LOOKS.of(ctx).acc === "umbrella", host: 0 };
+  const want = { lamp: P.lamp, host: 0 };
   const d = live(st.slava);
   if (d) {
     if (Object.keys(want).some((k) => d.data[k] !== want[k])) { Object.assign(d.data, want); DECOR.redraw(d); }
@@ -298,11 +313,11 @@ function slavaOn(run, st, ctx, P) {
   st.fresh = true;
   return (st.slava = run.decorate({
     id: "slava", zone: st.left ? "top-left" : "top-right", w: SLAVA_W, h: BOX_H, inset: 8, sink: 2,
-    pick: (cs) => cs.filter((k) => k.el === st.slavaEl),
+    pick: onCardEl(st.slavaEl),
     data: { left: st.left, ...want },
     draw: drawSlava,
     keep: () => plan(run.ctx()).scene === "school",
-    grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 800, easing: "ease-out" }),
+    grow: (b) => fadeIn(b, 800),
   }));
 }
 async function school(run, st, ctx, P, look) {
@@ -312,14 +327,16 @@ async function school(run, st, ctx, P, look) {
   const b = firstBox(d), c = b && DECOR.forPass(run.owner).find((k) => k.el === st.slavaEl);
   if (!c) return schoolEdge(run, ctx, P, look);
   const dir = st.left ? 1 : -1, inner = st.left ? b.x + b.w + 16 : b.x - 16, far = st.left ? c.r - 16 : c.l + 16;
-  const span = (far - inner) * dir, gap = Math.max(20, Math.min(30, (span - 26) / 3));
+  // under umbrellas (34 px wide) the line spreads out, as far as the card allows
+  const wet = look.acc === "umbrella", first = wet ? 36 : 26, span = (far - inner) * dir;
+  const gap = wet ? Math.max(24, Math.min(38, (span - first - 14) / 2)) : Math.max(20, Math.min(30, (span - 26) / 3));
   const L = { c, x0: far, x1: inner, y: c.top - (c.cap ? 2 : 0) };
   const k = look.hurry ? LOOKS.HURRY : 1;
   await castPass(run, { side: -dir, legs: [L], speed: 60 * k, cycle: 480 / k, stand: PU.STAND }, async (C) => {
     const order = Math.random() < 0.5 ? KIDS : [...KIDS].reverse();
     const t = C.actor(S.teacher, "teacher", { dress: dressOf(run, look, "teacher") });
     const kids = order.map((who) => C.actor(S[who], PUPIL.name, { dress: dressOf(run, look, who) }));
-    const spots = kids.map((a, i) => inner + dir * (26 + gap * i));
+    const spots = kids.map((a, i) => inner + dir * (first + gap * i));
     // they come in: the teacher first, then the pupils into their line
     const come = [C.drop(t, L, far, -dir).then((ok) => ok && C.walk(t, L, inner)).then((ok) => ok && (C.pose(t, AD.STAND, dir), true))];
     kids.forEach((a, i) => come.push(C.wait(800 + i * 650).then((ok) => ok && C.drop(a, L, far, -dir)).then((ok) => ok && C.walk(a, L, spots[i])).then((ok) => ok && (C.pose(a, PU.STAND, -dir), true))));
@@ -334,7 +351,7 @@ async function school(run, st, ctx, P, look) {
     C.pose(r, PU.STAND);
     if (!(await C.wait(400))) return;
     // the song, together: the teacher conducts, notes rise
-    for (let i = 0; i < Math.floor(P.song / 700); i++) run.later(300 + i * 700, () => { const a = kids[i % kids.length]; if (shown(a.el)) note(run, live(st.slava), a); });
+    for (let i = 0; i < Math.floor(P.song / 700); i++) run.later(300 + i * 700, () => { const a = kids[i % kids.length]; if (shown(a.el)) note(run, live(st.slava), a, wet); });
     if (!(await C.hold([[t, [AD.CONDUCT, AD.CONDUCT + 1], dir], ...kids.map((a, i) => [a, i % 2 ? [PU.STAND, PU.SING] : [PU.SING, PU.STAND]])], P.song, 450))) return;
     // a round: hands joined, the line steps one way and back
     if (P.dance) {
@@ -358,9 +375,10 @@ async function schoolEdge(run, ctx, P, look) {
     const t = C.actor(S.teacher, "teacher", { dress: dressOf(run, look, "teacher") });
     const kids = KIDS.map((who) => C.actor(S[who], PUPIL.name, { dress: dressOf(run, look, who) }));
     const mid = innerWidth / 2, all = [t, ...kids];
-    const go = all.map((a, i) => C.wait(i * 500).then((ok) => { if (!ok) return false; C.place(a, E.x0, E.y, side); return C.walk(a, null, mid + side * (40 - i * 28)); }).then((ok) => ok && (C.pose(a, a === t ? AD.STAND : PU.STAND, -side), true)));
+    const step = look.acc === "umbrella" ? 38 : 28; // umbrellas apart
+    const go = all.map((a, i) => C.wait(i * 500).then((ok) => { if (!ok) return false; C.place(a, E.x0, E.y, side); return C.walk(a, null, mid + side * (40 - i * step)); }).then((ok) => ok && (C.pose(a, a === t ? AD.STAND : PU.STAND, -side), true)));
     if (!(await Promise.all(go)).every(Boolean)) return;
-    for (let i = 0; i < 6; i++) run.later(300 + i * 700, () => { const a = kids[i % 3]; if (shown(a.el)) note(run, null, a); });
+    for (let i = 0; i < 6; i++) run.later(300 + i * 700, () => { const a = kids[i % 3]; if (shown(a.el)) note(run, null, a, look.acc === "umbrella"); });
     if (!(await C.hold([[t, [AD.CONDUCT, AD.CONDUCT + 1], -side], ...kids.map((a) => [a, [PU.SING, PU.STAND]])], P.song, 450))) return;
     if (!(await C.hold(kids.map((a) => [a, PU.BOW]), 1200))) return;
     await Promise.all(all.map((a, i) => C.wait(i * 300).then((ok) => ok && C.walk(a, null, E.x1))));
@@ -368,7 +386,7 @@ async function schoolEdge(run, ctx, P, look) {
 }
 
 // ---- the village: the fold on one card, the firs on another
-const FOLD_W = 92, FOLD_H = 36, FOREST_W = 56, FOREST_H = 52;
+const FOLD_W = 92, FOLD_H = 36, FOREST_W = 56, FOREST_H = 52, SAME_CARD = 300; // SAME_CARD: wide enough for the fold and the firs
 function drawFold(box) {
   const S = sprites(), d = box.data;
   box.el.innerHTML = frameHtml(S.fold, d.f, 0, 0, { attrs: "data-fold", flip: !d.left }) + (d.snow ? frameHtml(S.foldSnow, d.f, 0, 0, { attrs: "data-fold-snow", flip: !d.left }) : "");
@@ -389,6 +407,8 @@ function foldFrameOf(st, f) {
   }
   return true;
 }
+// Two cards side by side in one row (the firs there would put the wolf close by the fence).
+const besideOf = (c, cards) => cards.filter((k) => k.el !== c.el && Math.abs(k.top - c.top) < 8 && (Math.abs(k.l - c.r) < 40 || Math.abs(c.l - k.r) < 40)).map((k) => k.el);
 function villageOn(run, st, ctx, P) {
   const keep = () => plan(run.ctx()).scene === "village", f = FOLD_F[P.fold];
   for (const [k, want] of [["fold", { snow: P.snow, f }], ["forest", { snow: P.snow }]]) {
@@ -404,23 +424,44 @@ function villageOn(run, st, ctx, P) {
   st.fresh = true;
   st.fold = run.decorate({
     id: "fold", zone: st.foldLeft ? "top-left" : "top-right", w: FOLD_W, h: FOLD_H, inset: 10, sink: 2,
-    pick: (cs) => cs.filter((k) => k.el === st.foldEl), data: { left: st.foldLeft, snow: P.snow, f }, draw: drawFold, keep,
-    grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 800, easing: "ease-out" }),
+    pick: onCardEl(c.el), data: { left: st.foldLeft, snow: P.snow, f }, draw: drawFold, keep, grow: (b) => fadeIn(b, 800),
   });
-  // the firs on another card, at the end away from the fold's card, so the wolf looks across at it
-  const w = pickCard(cards.filter((k) => k.el !== c.el), 150, { own, room: 64 });
+  // The firs: on another card, not the fold's neighbour in its row when
+  // another card fits, at its end away from the fold, so the wolf looks
+  // across at it; else at the far end of the fold's own card when it is
+  // wide enough; else none (the wolf comes along the bottom edge).
+  const others = cards.filter((k) => k.el !== c.el), o = { own, room: 64 };
+  let w = pickCard(others, 150, { ...o, avoid: besideOf(c, cards) });
+  if (!w && c.width >= SAME_CARD) w = c;
+  if (!w) w = pickCard(others, 150, o);
   if (!w) return;
-  const fx = st.foldLeft ? c.l + 60 : c.r - 60, wx = (w.l + w.r) / 2;
   st.forestEl = w.el;
-  st.forestRight = wx !== fx ? wx > fx : Math.random() < 0.5;
+  if (w === c) st.forestRight = st.foldLeft;
+  else { const fx = st.foldLeft ? c.l + 60 : c.r - 60, wx = (w.l + w.r) / 2; st.forestRight = wx !== fx ? wx > fx : Math.random() < 0.5; }
   st.forest = run.decorate({
     id: "forest", zone: st.forestRight ? "top-right" : "top-left", w: FOREST_W, h: FOREST_H, inset: 6, sink: 2,
-    pick: (cs) => cs.filter((k) => k.el === st.forestEl), data: { snow: P.snow }, draw: drawForest, keep,
-    grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 800, easing: "ease-out" }),
+    pick: onCardEl(w.el), data: { snow: P.snow }, draw: drawForest, keep, grow: (b) => fadeIn(b, 800),
   });
 }
 function wolfDress(run, look) {
   return (el) => LOOKS.dress(run, el, look, { strips: { snow: sprites().wolfSnow }, mouth: [18, 9], sweat: false });
+}
+// The wolf sitting (lying in the heat) and watching until the herder is
+// done: in the rain a shake first (a quick sway, standing), now and then
+// its ears up. → false once halted.
+async function wolfSits(run, C, a, P, look, until) {
+  if (P.shake) {
+    C.pose(a, WF.STAND, look);
+    bob(run, a, [0, -2, 2, -2, 2, 0], 500, "X");
+    if (!(await C.wait(500))) return false;
+  }
+  C.pose(a, P.wolfPose, look);
+  while (!until.done) {
+    if (!(await C.wait(900 + Math.random() * 600))) return false;
+    if (P.wolfPose === WF.SIT && Math.random() < 0.5 && !(await C.hold([[a, WF.EARS, look]], 700))) return false;
+    C.pose(a, P.wolfPose, look);
+  }
+  return true;
 }
 // The wolf comes out of the trees, watches the fold, and goes back. → false once halted.
 async function wolfWatch(run, C, a, L, P, until) {
@@ -429,28 +470,34 @@ async function wolfWatch(run, C, a, L, P, until) {
   C.pose(a, WF.STAND, out);
   if (!(await fadeTo(C, a, 0, P.wolfDim, 600))) return false;
   if (!(await C.walk(a, L, onLeg(L, home + out * 40)))) return false;
-  const look = out; // out of the trees, towards the open and the fold
-  C.pose(a, P.wolfPose, look);
-  if (P.shake && !(await C.hold([[a, [WF.STAND, WF.SIT]]], 500, 120))) return false;
-  while (!until.done) {
-    if (!(await C.wait(900 + Math.random() * 600))) return false;
-    if (P.wolfPose === WF.SIT && Math.random() < 0.5 && !(await C.hold([[a, WF.EARS, look]], 700))) return false;
-    C.pose(a, P.wolfPose, look);
-  }
+  if (!(await wolfSits(run, C, a, P, out, until))) return false; // facing out of the trees, towards the fold
   C.pose(a, WF.STAND, -out);
   if (!(await C.wait(400)) || !(await C.walk(a, L, home))) return false;
   return fadeTo(C, a, P.wolfDim, 0, 500);
 }
-// The herder at the gate: his hand on it (the flock stays home), the closed
-// razor held up, a shake of the head, put away; a look at the sky in a storm.
-async function herderBeat(run, C, h, st, P, d) {
+// The wolf along the bottom edge from side (1: in from the right), as far
+// as `at`: it walks in, watches, and goes the way it came. → false once halted.
+async function wolfEdge(run, C, a, side, at, P, until) {
+  const E = edgeLeg(side, 30);
+  C.place(a, E.x1, E.y, -side);
+  a.el.style.opacity = String(P.wolfDim);
+  if (!(await C.walk(a, null, at))) return false;
+  if (!(await wolfSits(run, C, a, P, -side, until))) return false;
+  C.pose(a, WF.STAND, side);
+  return C.walk(a, null, E.x1);
+}
+// The herder at the gate: his hand on it (the flock stays home), then he
+// turns (to `out`, clear of the fence) and holds the closed razor out in
+// his hand, shakes his head, puts it away; a look at the sky in a storm.
+async function herderBeat(run, C, h, st, P, d, out = -d) {
   if (!(await C.hold([[h, AD.GATE, d]], 1400))) return false;
   foldFrameOf(st, P.fold === "lie" ? 4 : 1);
   run.later(1600, () => foldFrameOf(st, FOLD_F[P.fold]));
-  C.pose(h, AD.RAZOR, d);
-  const rz = wearFrame(h.el, sprites().razor, 14, 8, "razor");
-  if (!(await C.wait(1400))) return false;
-  if (!(await C.hold([[h, AD.RAZOR, -d]], 350)) || !(await C.hold([[h, AD.RAZOR, d]], 350)) || !(await C.hold([[h, AD.RAZOR, -d]], 350))) return false;
+  C.pose(h, AD.RAZOR, out);
+  const rz = wearFrame(h.el, sprites().razor, RAZOR_AT[0], RAZOR_AT[1], "razor");
+  if (!(await C.wait(1600))) return false;
+  bob(run, h, [0, -1, 1, -1, 1, 0], 900, "X");
+  if (!(await C.wait(1100))) return false;
   rz.remove();
   C.pose(h, AD.STAND, d);
   if (!(await C.wait(700))) return false;
@@ -471,7 +518,9 @@ async function village(run, st, ctx, P, look) {
   if (!c) return villageEdge(run, ctx, P, look);
   const wb = firstBox(live(st.forest)), w = wb && cards.find((k) => k.el === st.forestEl);
   const gx = st.foldLeft ? fb.x + fb.w + 8 : fb.x - 8, d = st.foldLeft ? -1 : 1; // the herder stands at the gate facing it
-  const LH = { c, x0: st.foldLeft ? c.r - 18 : c.l + 18, x1: gx, y: c.top - (c.cap ? 2 : 0) };
+  // on a card of its own he drops in at its far end; sharing it with the firs, a little way from the gate
+  const x0 = w && w.el === c.el ? gx - d * 36 : st.foldLeft ? c.r - 18 : c.l + 18;
+  const LH = { c, x0, x1: gx, y: c.top - (c.cap ? 2 : 0) };
   const legs = [LH];
   let LW = null;
   if (w) {
@@ -479,15 +528,17 @@ async function village(run, st, ctx, P, look) {
     LW = { c: w, x0: edge, x1: far, y: w.top - (w.cap ? 2 : 0) };
     legs.push(LW);
   }
+  // no firs: the wolf comes along the bottom edge from the side away from the fold
+  const wside = fb.x + fb.w / 2 < innerWidth / 2 ? 1 : -1;
   const k = look.hurry ? LOOKS.HURRY : 1;
   await castPass(run, { side: -d, legs, speed: 56 * k, cycle: 520 / k, stand: AD.STAND }, async (C) => {
     const until = { done: false };
     const h = C.actor(S.herder, "herder", { dress: dressOf(run, look, "herder") });
-    const wolf = LW ? C.actor(P.wolfNight ? S.wolfNight : S.wolf, "wolf", { speed: 46 * k, cycle: 600, dress: wolfDress(run, look) }) : null;
-    if (wolf) wolf.el.style.opacity = "0";
-    const ws = wolf ? wolfWatch(run, C, wolf, LW, P, until) : Promise.resolve(true);
+    const wolf = C.actor(P.wolfNight ? S.wolfNight : S.wolf, "wolf", { speed: 46 * k, cycle: 600, dress: wolfDress(run, look) });
+    wolf.el.style.opacity = "0";
+    const ws = LW ? wolfWatch(run, C, wolf, LW, P, until) : wolfEdge(run, C, wolf, wside, wside > 0 ? innerWidth - 60 : 60, P, until);
     const hs = (async () => {
-      if (!(await C.wait(wolf ? 1800 : 300)) || !(await C.drop(h, LH, LH.x0, -d)) || !(await C.walk(h, LH, gx))) return false;
+      if (!(await C.wait(1800)) || !(await C.drop(h, LH, LH.x0, -d)) || !(await C.walk(h, LH, gx))) return false;
       if (!(await herderBeat(run, C, h, st, P, d))) return false;
       until.done = true;
       if (!(await C.wait(1500))) return false;
@@ -496,24 +547,20 @@ async function village(run, st, ctx, P, look) {
     await Promise.all([ws, hs.then((r) => { until.done = true; return r; })]);
   });
 }
-// Without cards: the herder along the bottom of the screen with the razor beat; the wolf sits at the far side, watches and goes.
+// Without cards: the herder along the bottom of the screen with the razor
+// beat; the wolf sits near the far side (at least 150 px from him), watches
+// and goes.
 async function villageEdge(run, ctx, P, look) {
   const S = sprites(), side = Math.random() < 0.5 ? 1 : -1, E = edgeLeg(side, 30), k = look.hurry ? LOOKS.HURRY : 1;
+  const wx = E.x1 - side * 90, hx = side > 0 ? Math.min(innerWidth / 2 - innerWidth * 0.1, wx - 150) : Math.max(innerWidth / 2 + innerWidth * 0.1, wx + 150);
   return castPass(run, { side, legs: null, speed: Math.max(56, innerWidth / 14) * k }, async (C) => {
     const h = C.actor(S.herder, "herder", { dress: dressOf(run, look, "herder") });
     const wolf = C.actor(P.wolfNight ? S.wolfNight : S.wolf, "wolf", { speed: 46 * k, cycle: 600, dress: wolfDress(run, look) });
     const until = { done: false };
-    const ws = (async () => {
-      C.place(wolf, E.x1, E.y, -side);
-      if (!(await C.walk(wolf, null, E.x1 - side * 90))) return false;
-      C.pose(wolf, P.wolfPose, -side);
-      while (!until.done) if (!(await C.wait(800))) return false;
-      C.pose(wolf, WF.STAND, side);
-      return C.walk(wolf, null, E.x1);
-    })();
+    const ws = wolfEdge(run, C, wolf, side, wx, P, until);
     const hs = (async () => {
       C.place(h, E.x0, E.y, side);
-      if (!(await C.walk(h, null, innerWidth * 0.4)) || !(await herderBeat(run, C, h, {}, P, side))) return false;
+      if (!(await C.walk(h, null, hx)) || !(await herderBeat(run, C, h, {}, P, side, side))) return false;
       until.done = true;
       return C.walk(h, null, E.x0);
     })();

@@ -118,6 +118,8 @@ describe("what the weather changes", () => {
     assert.equal(I.plan(at("afternoon")).wolfNight, false);
     assert.equal(I.plan(at("afternoon", { family: "fog", condition: "fog" })).wolfNight, true);
     assert.equal(I.plan(at("afternoon", { family: "fog", condition: "fog" })).wolfDim, 0.65);
+    for (const family of ["rain", "storm"]) assert.equal(I.plan(at("afternoon", { family })).shake, true, family);
+    assert.equal(I.plan(at("afternoon")).shake, false);
     assert.equal(I.plan(at("afternoon")).wolfDim, 1);
   });
 });
@@ -139,15 +141,40 @@ describe("the sprites", () => {
   });
   test("sizes and frame counts", () => {
     const size = (frames) => { const h = frames[0].length, w = frames[0][0].length; for (const f of frames) { assert.equal(f.length, h); for (const r of f) assert.equal(r.length, w); } return [w, h, frames.length]; };
-    for (const k of ["girl", "boy", "girl2"]) assert.deepEqual(size(I.PUPILS[k]), [10, 15, 12], k);
-    assert.deepEqual(size(I.TEACHER), [12, 19, 10]);
+    for (const k of ["girl", "boy", "girl2"]) assert.deepEqual(size(I.PUPILS[k]), [10, 15, 11], k);
+    assert.deepEqual(size(I.TEACHER), [12, 19, 9]);
     assert.deepEqual(size(I.HOST), [12, 19, 3]);
-    assert.deepEqual(size(I.HERDER), [12, 19, 10]);
-    assert.deepEqual(size(I.WOLF), [20, 13, 10]);
+    assert.deepEqual(size(I.HERDER), [12, 19, 9]);
+    assert.deepEqual(size(I.WOLF), [20, 13, 9]);
     assert.deepEqual(size(I.FOLD), [44, 16, 5]);
     assert.deepEqual(size(I.FOREST), [26, 24, 1]);
     assert.deepEqual(size([I.TABLE]), [28, 12, 1]);
-    assert.deepEqual(size([I.RAZOR]), [6, 2, 1]);
+    assert.deepEqual(size([I.RAZOR]), [9, 3, 1]);
+  });
+  test("the closed razor: a hand, a dark handle longer than the steel past its end", () => {
+    const count = (ch) => Math.max(...I.RAZOR.map((r) => [...r].filter((c) => ch.includes(c)).length));
+    assert.ok(I.RAZOR.every((r) => !r.includes("k")));
+    assert.ok(I.RAZOR.some((r) => r[0] === "s"), "the hand");
+    assert.ok(count("oa") > count("p") + 1, "handle longer than the steel");
+    // held out at chest height: the herder's razor frame has the arm out at the front, the face rows untouched
+    const f = I.HERDER[I.AD.RAZOR], stand = I.HERDER[I.AD.STAND];
+    for (let y = 0; y < 6; y++) assert.equal(f[y], stand[y], `face row ${y}`);
+    assert.equal(f[8].replace(/\.+$/, "").length, 11, "the arm reaches the front of the frame");
+  });
+  test("shades in the heat for the pupils, the teacher and the herder: one dark line on every frame with a face", () => {
+    for (const k of ["girlShades", "boyShades", "teacherShades", "herderShades"]) {
+      const a = I.ART[k];
+      assert.equal(a.ring, false, k);
+      const lines = a.frames.map((f) => f.filter((r) => r.includes("k")).length);
+      assert.ok(lines.every((n) => n <= 1), k);
+      assert.ok(lines.filter((n) => n === 1).length >= a.frames.length - 1, `${k}: ${lines}`);
+    }
+    assert.equal(I.ART.girlShades.frames[I.PU.BOW].some((r) => r.includes("k")), false, "none on the bow");
+  });
+  test("the host stands indoors: no snow strip, a light jacket and a green tie (not all dark)", () => {
+    assert.equal(I.ART.hostSnow, undefined);
+    const used = new Set(I.HOST[0].join(""));
+    assert.ok(used.has("B") && used.has("e"));
   });
   test("the table holds the bread and the wheat only: no candle, no cross (no yellow flame, no dark pixels on it)", () => {
     const used = new Set(I.TABLE.join("").replace(/\./g, ""));
