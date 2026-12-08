@@ -51,6 +51,21 @@ Groundwork for the next holidays (nothing new plays yet):
   switch in the editor, so later releases can bring, for example, Ivanjdan
   on 7 July with the Sânziene show.
 
+New holidays:
+
+- **Hanukkah** (United States, regional: Jewish communities), eight days
+  from 25 Kislev, with the eve before: a lamp in a window gains one light
+  each evening, lit from its helper candle, with the dreidel, latkes and a
+  small gift.
+- **Lunar New Year** (United States, regional: Chinese, Vietnamese and
+  Korean Americans), on the first day of the lunar year: the cleaning and
+  the red paper by the door, the reunion dinner on the eve, red envelopes
+  and a lion and a dragon dance on the day, then the visits and lanterns.
+- **Ramazanski bajram** (Serbia, regional: Muslim communities), listed
+  twice, once by each Islamic community's calendar: "Novi Pazar calendar"
+  and "Belgrade calendar". Three days, with two days before: airing the
+  rugs, the baklava, children coming for bajramluk, guests at the table.
+
 Fixed:
 
 - In Home Assistant's dark mode the weather strip now has its dark,
