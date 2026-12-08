@@ -53,8 +53,13 @@ download.
   shared code as the other Easter shows. It looks as before, with a few
   small differences: at night the hidden eggs glint softly instead of
   glowing, the basket fills one egg at a time, and on ice the hare may
-  slip. In fog a clearer red "!" shows when the hare finds an egg, and he
-  no longer stands half off the end of a card.
+  slip. In fog a clearer red "!" shows when the hare finds an egg (rising
+  less, or not at all, on a card just under the weather strip), and he
+  no longer stands half off the end of a card. When rain starts or stops
+  during the hunt the hidden eggs move under or back over the cards
+  without losing their glint or a found egg staying behind, as often as
+  the weather changes; the hen lays two eggs at most, never beside
+  another egg.
 
 New show:
 

@@ -12,7 +12,7 @@ const {
   ART, EGG_LOOK, HAND_LOOK, PE_BASKET, LEAF, LAMB, LAMB_SLEEP, HEN, BOY, GIRL, GRAN, POT, COZONAC, BOWL, FRIENDS, PAIRS, KID_COLOURS,
   WHITE, BLUSH, RED, PAINTED, CRACKED, SHELLS, HOLD, CHEER, SAD, BAKED, DYE_EGGS, eggSprite, handSprite,
   WOMAN, MAN, CHILD, CANDLE, CHURCH, HOUSE, STAND, HANDS, LIT, OUT, CUPPED, JAR, candleAt, easterNight, candlePlan,
-  weatherOf, plan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, fillOf, spotsFor, hiddenFrame,
+  weatherOf, plan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, fillOf, spotsFor, hiddenFrame, bangRise, henRoom, HEN_LAYS,
 } = S.internals;
 // The eggs family, loaded with the show (dev/SEASONS.md, "Eggs and the hare").
 const E = T.LOADER.helpers.get("eggs");
@@ -191,6 +191,27 @@ describe("Paște: egg spots and the hare's choice", () => {
     assert.deepEqual(a.map(({ el, frac, i }) => ({ el, frac, i })), E.eggSpots(cards, 6));
     assert.deepEqual(a.map((s) => [s.frame, s.found]), [[RED, false], [RED, false], [-1, false], [-1, false], [-1, false], [-1, false]]);
     assert.ok(spotsFor(cards, 2, [cards[0].el], () => RED).every((s) => s.el !== cards[0].el), "avoids the cards it is told to");
+  });
+  test("the fog's \"!\" over the hare: 16 px of rise with room; less on a card just under the strip, never into the keep-clear zone; none with under 8 px", () => {
+    const h = 14, line = T.KEEP.y;
+    assert.equal(bangRise(line + 200, h), 16);
+    for (let top = line; top < line + 60; top++) {
+      const up = bangRise(top, h);
+      assert.ok(up === 0 || (up >= 8 && up <= 16), `${top}: ${up}`);
+      if (up) assert.ok(top - 2 - h - up >= line, `${top}: its top at the peak (${top - 2 - h - up}) under the line (${line})`);
+    }
+    assert.equal(bangRise(line + 2 + h + 7, h), 0, "7 px of room: no mark");
+    assert.equal(bangRise(line + 2 + h + 10, h), 10);
+    assert.equal(bangRise(100, h, 50), 16, "the line given");
+  });
+  test("the hen lays HEN_LAYS (2) eggs at most, never within an egg's width of another egg there on that card", () => {
+    assert.equal(HEN_LAYS, 2);
+    const a = { id: "a" }, b = { id: "b" }, spots = [{ el: a, cx: 100, frame: WHITE, found: false }, { el: a, cx: 200, frame: RED, found: true }, { el: a, cx: 300, frame: -1, found: false }];
+    assert.equal(henRoom(spots, a, 110, 16), false, "by an egg");
+    assert.equal(henRoom(spots, a, 84, 16), true, "an egg's width away");
+    assert.equal(henRoom(spots, b, 100, 16), true, "another card");
+    assert.equal(henRoom(spots, a, 200, 16), true, "a taken one is not there");
+    assert.equal(henRoom(spots, a, 300, 16), true, "nor one not there yet");
   });
   test("hidden eggs: mostly red, some painted", () => {
     for (const d of [1, 2]) {

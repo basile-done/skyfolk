@@ -166,7 +166,7 @@ const eggSense = (ctx) => {
 const eggLive = (d) => (d && !d.dead ? d : null);
 
 // ---- eggs on the cards
-// The window's eggs (once per window and o.id, "eggs") at the show's spots
+// The window's eggs (once per window and o.id, "eggs", while it lasts) at the show's spots
 // ({ el, frac, frame (-1: not there yet), found (taken: not drawn, its
 // frame kept) }; what happens is written into them). o.hidden: half behind
 // the card (a sliver over its edge, more in snow), glinting by eggSense on
@@ -183,6 +183,7 @@ function eggsOn(run, spots, o = {}) {
     data: { spots, hidden: !!o.hidden, below: !!(o.hidden && o.below), sprite: sp },
     pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
     draw(box) {
+      if (this.leaving || this.dead) return; // the spots may be another's now
       const D = box.data;
       // a new pass draws every box afresh: the last pass's glints stop, those of cards not drawn now too
       if (!this.boxes || !this.boxes.size) D.spots.forEach(eggGlintOff);
@@ -194,7 +195,10 @@ function eggsOn(run, spots, o = {}) {
       });
     },
     grow: (box) => box.el.querySelectorAll(".egg").forEach((el, i) => run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 200 + (box.i + i) * 160, fill: "backwards" })),
-    gone: (d) => d.data.spots.forEach((s) => { eggGlintOff(s); s.node = null; }),
+    gone: (d) => { // its own eggs only
+      d.data.spots.forEach((s) => { if (s.by === d.data) { eggGlintOff(s); s.node = s.by = null; } });
+      if (run[key] === d) run[key] = null;
+    },
   }));
 }
 // Spot s (the i-th) drawn into its box: where it is (cx, cy, top), and its
@@ -202,7 +206,7 @@ function eggsOn(run, spots, o = {}) {
 function eggPut(run, box, s, i) {
   const D = box.data, sp = D.sprite, h = box.h, snow = box.ctx && box.ctx.family === "snow";
   const show = D.hidden ? Math.min(h, snow ? EGG_SHOW_SNOW : EGG_SHOW) : h, left = Math.round(s.frac * Math.max(0, box.w - sp.w)), top = D.below ? 0 : h - show;
-  Object.assign(s, { cx: box.x + left + sp.w / 2, cy: box.y + top + show / 2, top: box.card.top, node: null });
+  Object.assign(s, { cx: box.x + left + sp.w / 2, cy: box.y + top + show / 2, top: box.card.top, node: null, by: D });
   if (s.frame == null || s.frame < 0 || s.found) return null;
   const w = document.createElement("div");
   w.className = "egg";

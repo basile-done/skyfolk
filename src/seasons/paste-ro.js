@@ -544,8 +544,8 @@ async function huntPass(run, ctx, d, side, mode) {
     },
     onFind: () => {
       st.found = (st.found || 0) + 1;
-      const el = mode.sense === "near" && actorNamed(run, "hare");
-      if (el) rise(run, el, S.bang, H.sprite.w / 2, -2, { dx: 0, up: 16, ms: 1500 });
+      const el = mode.sense === "near" && actorNamed(run, "hare"), a = el && actorAt(el), up = a ? bangRise(a.top, S.bang.h) : 0;
+      if (up) rise(run, el, S.bang, H.sprite.w / 2, -2, { dx: 0, up, ms: 1500 });
     },
     after: mode.rest ? async (s, a, C) => {
       C.pose(a, HARE_F.rest);
@@ -558,7 +558,22 @@ async function huntPass(run, ctx, d, side, mode) {
   return r.dir;
 }
 
-// The hen wanders the cards; on the hunting days she lays one more egg on a card.
+// How far the fog's "!" rises (up to 16 px) from 2 px over the hare's head
+// (its box's top, top) for its h px to stay under the keep-clear line; 0:
+// too little room (under 8 px, its first quarter's rise), no mark. Pure.
+const bangRise = (top, h, line = KEEP.y) => {
+  const up = Math.min(16, Math.floor(top - 2 - h - line));
+  return up >= 8 ? up : 0;
+};
+
+// The hen lays this many eggs at most in a window.
+const HEN_LAYS = 2;
+// Room for the hen's egg centred at cx on card el: none of these spots
+// (there: cx known, a frame, not taken) on that card within an egg's width w. Pure.
+const henRoom = (spots, el, cx, w) => !spots.some((s) => s.el === el && s.cx != null && s.frame >= 0 && !s.found && Math.abs(s.cx - cx) < w);
+
+// The hen wanders the cards; on the hunting days she lays one more egg on a
+// card (HEN_LAYS in all), never by another egg.
 async function henPass(run, ctx, side, hunt) {
   const S = sprites(), look = { ...LOOKS.of(ctx), acc: null, glow: false };
   const p = cardPass(run, { sprite: S.hen, name: "hen", side, look, speed: 45, cycle: 420 });
@@ -572,10 +587,13 @@ async function henPass(run, ctx, side, hunt) {
       const c = DECOR.cards.find((k) => Math.abs(k.top - (k.cap ? 2 : 0) - pos.y) < 2 && pos.x > k.l + 24 && pos.x < k.r - 24);
       const nest = c && eggsOn(run, [], { id: "laid", sprite: eggSprite() }), z = nest && zoneBox(nest, c);
       if (!z) return;
-      laid = true;
       // her egg stands on the card (the family's egg, popping in), white, fresh
-      const sp = eggSprite(), s = { el: c.el, frac: Math.min(1, Math.max(0, (pos.x - pos.d * 16 - z.x - sp.w / 2) / Math.max(1, z.w - sp.w))), frame: -1, found: false };
+      const sp = eggSprite(), frac = Math.min(1, Math.max(0, (pos.x - pos.d * 16 - z.x - sp.w / 2) / Math.max(1, z.w - sp.w)));
+      if (nest.data.spots.length >= HEN_LAYS) { laid = true; return; }
+      if (!henRoom([...nest.data.spots, ...(hunt.data.below ? [] : hunt.data.spots)], c.el, z.x + frac * Math.max(0, z.w - sp.w) + sp.w / 2, sp.w)) return; // a little further on
+      const s = { el: c.el, frac, frame: -1, found: false };
       nest.data.spots.push(s);
+      laid = true;
       DECOR.redraw(nest);
       eggSet(run, nest, s, WHITE);
       puff(run, pos.x - pos.d * 16, pos.y - 6, { n: 4, spread: 12, colour: "#f3e6d2" });
@@ -916,6 +934,6 @@ defineSeason({
     ART, PE_PAL, KID_COLOURS, EGG_LOOK, HAND_LOOK, PE_BASKET, LEAF, LAMB, LAMB_SLEEP, HEN, BOY, GIRL, GRAN, TABLE, POT, COZONAC, BOWL, FRIENDS, PAIRS,
     WHITE, BLUSH, RED, PAINTED, CRACKED, SHELLS, HOLD, CHEER, SAD, BAKED, DYE_EGGS, KID_HAND, eggSprite, handSprite,
     WOMAN, MAN, CHILD, CANDLE, CHURCH, HOUSE, STAND, HANDS, LIT, OUT, CUPPED, JAR, candleAt,
-    weatherOf, plan, easterNight, candlePlan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, fillOf, spotsFor, hiddenFrame, sprites,
+    weatherOf, plan, easterNight, candlePlan, huntMode, dyedBase, paintedBase, cozonacStage, basketBase, fillOf, spotsFor, hiddenFrame, sprites, bangRise, henRoom, HEN_LAYS,
   },
 });

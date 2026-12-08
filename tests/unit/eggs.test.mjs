@@ -208,6 +208,45 @@ describe("eggs: on the cards", () => {
     const standing = K.eggsOn(fakeRun(CARDS), [{ el: "a", frac: 0.3, frame: 0 }], { below: true });
     assert.deepEqual([standing.zone, standing.sink, standing.data.below], ["top", 3, false], "standing eggs stand on the top");
   });
+  test("one spots array, two ids (over the top, under the bottom): the one going away draws nothing more and, once gone, leaves the other's eggs and glints alone", () => {
+    const run = fakeRun(CARDS), spots = [{ el: "a", frac: 0.3, frame: 0 }, { el: "a", frac: 0.7, frame: 1 }];
+    const top = K.eggsOn(run, spots, { id: "hidden", hidden: true });
+    top.draw(boxOf(top, CARDS[0], CTX("dusk")));
+    const oldGlint = spots[0].glint;
+    top.leaving = Promise.resolve(); // retired (DECOR.retire marks it so at once)
+    const below = K.eggsOn(run, spots, { id: "hidden-below", hidden: true, below: true }), bb = boxOf(below, CARDS[0], CTX("dusk"));
+    below.draw(bb);
+    assert.ok(oldGlint.a.cancelled, "the old one's glints stop as the new one draws");
+    const nodes = spots.map((s) => s.node), glints = spots.map((s) => s.glint);
+    assert.ok(nodes.every((n) => n && bb.el.children.includes(n)) && glints.every(Boolean), "the new one's eggs and glints");
+    const tb = boxOf(top, CARDS[0], CTX("dusk"));
+    top.draw(tb); // a rebuild while it fades
+    assert.equal(tb.el.children.length, 0, "the one going away draws nothing more");
+    assert.deepEqual(spots.map((s) => s.node), nodes, "nor takes the spots back");
+    top.dead = true;
+    top.gone(top); // its fade done ~400 ms later
+    assert.deepEqual(spots.map((s) => s.node), nodes, "the new one's eggs kept");
+    assert.deepEqual(spots.map((s) => s.glint), glints, "its glints still glinting");
+    assert.ok(glints.every((g) => !g.a.cancelled));
+    below.dead = true;
+    below.gone(below);
+    assert.ok(spots.every((s) => s.node === null && s.glint === null), "its own gone clears them");
+  });
+  test("wet → dry → wet: an id retired and gone is drawn again by the next eggsOn of that id (not null for the rest of the window); one not gone is the same", () => {
+    const run = fakeRun(CARDS), spots = [{ el: "a", frac: 0.3, frame: 0 }];
+    const ids = ["hidden-eggs-below", "hidden-eggs", "hidden-eggs-below"], seen = [];
+    let last = null;
+    for (const id of ids) {
+      if (last) { last.dead = true; last.gone(last); }
+      const d = K.eggsOn(run, spots, { id, hidden: true, below: id.endsWith("below") });
+      assert.ok(d && !d.dead, id);
+      assert.equal(K.eggsOn(run, spots, { id, hidden: true }), d, `${id}: once while it lasts`);
+      seen.push(d);
+      last = d;
+    }
+    assert.notEqual(seen[2], seen[0], "a new one, the first long gone");
+    assert.equal(run.specs.length, 3);
+  });
   test("eggSet: appears with a soft pop (its fade EGG_RAMP ms or more), changes with a squash, goes with a fade of EGG_RAMP ms", () => {
     const run = fakeRun(CARDS), spots = [{ el: "a", frac: 0.3, frame: -1 }];
     const d = K.eggsOn(run, spots, { hidden: true }), box = boxOf(d, CARDS[0], CTX("morning"));
