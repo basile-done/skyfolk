@@ -1,0 +1,12 @@
+6 Jan, small hours: one child at the table of paper crowns, puts one on | driekoningen-nl:day:0,clear-night,night,rising:1,cold,3
+6 Jan, dawn: another crown taken from the table | driekoningen-nl:day:0,sunny,dawn,cold,2
+6 Jan, morning: the three take the star, the rommelpot and the tin; one growl | driekoningen-nl:day:0,sunny,morning,cool,6
+6 Jan, afternoon: getting ready, then the first door | driekoningen-nl:day:0,cloudy,afternoon,cool,7
+6 Jan, dusk: door to door behind the star, lit panes, a coin or a sweet | driekoningen-nl:day:0,partlycloudy,dusk,cold,5
+6 Jan, evening: one round, then the jury table, egg cakes and the bean | driekoningen-nl:day:0,clear-night,night,rising:0,cold,3
+Rain: an umbrella over the child with the tin, a short song | driekoningen-nl:day:0,rainy,dusk,cool,8
+Storm: one door, a hurry | driekoningen-nl:day:0,lightning-rainy,dusk,cool,9
+Snow: snow on the crowns and on the door's roof edge | driekoningen-nl:day:0,snowy,dusk,freezing,-3
+Fog: a lamp at every door, panes lit by day | driekoningen-nl:day:0,fog,morning,cold,3
+Heat: doors ajar, sweat | driekoningen-nl:day:0,sunny,dusk,hot,33
+Freezing and dry: one slip, breath | driekoningen-nl:day:0,sunny,dusk,freezing,-4

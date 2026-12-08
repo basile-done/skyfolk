@@ -1,0 +1,44 @@
+{
+  "id": "driekoningen-nl",
+  "summary": "Driekoningen zingen is kept on 6 January in and around Tilburg, in the middle of Noord-Brabant. From the end of the afternoon small groups of primary-school children in paper crowns and cloaks, dressed up as the three kings, go from door to door singing Epiphany songs for sweets or a little money in a collecting tin. In the evening groups also sing before a jury in community centres, where egg cakes are handed out.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "6 January: Driekoningen",
+      "phases": {
+        "small": "crowns",
+        "dawn": "crowns",
+        "morning": "ready",
+        "afternoon": ["ready", "round"],
+        "dusk": "round",
+        "night": ["round", "hall"]
+      }
+    }
+  ],
+  "scenes": {
+    "crowns": "Before dawn and at dawn a child walks to a table where home-made paper crowns lie ready, tries one on and wears it away; each time one crown fewer is left. This getting ready is the show's own; the paper crowns are part of the costume.",
+    "ready": "The three children meet at the table and take up what they will carry: the star on its pole, the rommelpot and the collecting tin. The pot gets one trial growl. The show's own start to the day; the singing itself begins at the end of the afternoon.",
+    "round": "Three children in paper crowns and cloaks go from door to door behind a star on a pole. At each door they sing, one rubs a stick through the rommelpot, a friction drum that growls, and the door opens on a sweet or a coin for the tin. The star and the rommelpot are recorded by the heritage inventory alone.",
+    "hall": "In the evening the children sing before a jury at a long table, and the jury claps. Everyone gets an egg cake, and one child bites on the bean baked into it and wins an extra prize. The juried singing with egg cakes takes place in community and care centres; the bean is recorded by the heritage inventory alone."
+  },
+  "weather": {
+    "rain": "In rain the songs are shorter, the children stand closer, and the one with the tin holds an umbrella.",
+    "storm": "In a storm the children hurry and sing at one door only.",
+    "exceptional": "In wild weather the children hurry and sing at one door only.",
+    "fog": "In fog every door has a lamp and the windows are lit by day.",
+    "freezing": "When it is freezing the songs are shorter and the children's breath shows.",
+    "hot": "When it is hot the doors stand ajar."
+  },
+  "sources": [
+    {
+      "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland",
+      "title": "Epiphany singing in Mid-Brabant",
+      "url": "https://www.immaterieelerfgoed.nl/en/driekoningenzingeninmiddenbrabant"
+    },
+    {
+      "publisher": "Omroep Brabant",
+      "title": "Populariteit van Driekoningen holt achteruit (2016)",
+      "url": "https://www.omroepbrabant.nl/nieuws/2232519/populariteit-van-driekoningen-holt-achteruit-het-is-doodzonde"
+    }
+  ]
+}
