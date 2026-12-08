@@ -190,6 +190,22 @@ The "what's on today" card tells more about each show.
 - The dialog now always ends with a note on where to choose the holidays
   and everyday shows you see.
 
+Three more Serbian shows (#85).
+
+- **Nikoljdan** (19 December, the most common family slava): on the eve
+  the woman of the house bakes the slava bread and lays on its braids, dove
+  and wheat ears; on the day the host lights the candle and breaks the bread
+  with the eldest guest, guests arrive through the real weather, and are
+  seen off at the door at night. No saint, icon or priest is drawn.
+- **Đurđevdan** (6 May, the great spring feast): herbs gathered and wreaths
+  woven on the eve; on the day a wreath on the gate and on the cow, water
+  taken at the mill wheel at dawn, the swing under the tree by day, and the
+  wreaths taken down in the evening. No St George and no dragon.
+- **Vrbica** (Lazarus Saturday, the day before Palm Sunday): a mother hangs
+  small bells on ribbons round her children's necks; the family walks to a
+  small church and comes out with pussy-willow twigs, and the children run
+  ahead ringing; the twigs go into a jar by the lamp at dusk.
+
 ## 0.2.8
 
 **If you had tuned the sky's animation strength, temperature colour

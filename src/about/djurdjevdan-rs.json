@@ -1,0 +1,47 @@
+{
+  "id": "djurdjevdan-rs",
+  "summary": "Đurđevdan, St George's Day on 6 May (23 April in the old calendar), is in folk terms the day winter hands over to summer, and it carries more customs than any other date in the Serbian year. Serbia's national register of intangible heritage notes that herders hold it as their feast, that it is among the commonest family patron days, that Roma keep it as one of their greatest holidays, and that Catholics and Muslims know it by names of their own. The show keeps its spring customs: herbs, wreaths, water and the swing.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "5 May, the eve: herbs and wreaths",
+      "phases": { "small": "watch", "dawn": "gather", "morning": "gather", "afternoon": "gather", "dusk": "weave", "night": "weave" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "6 May, Đurđevdan",
+      "phases": { "small": "hang", "dawn": "mill", "morning": "swing", "afternoon": "swing", "dusk": "down", "night": "down" }
+    }
+  ],
+  "scenes": {
+    "watch": "Before daybreak on the eve she walks the card with her basket still empty and stops by each clump of herbs and flowers she will pick; the cow lies at the end of the card. This quiet walk is the show's own: the small hours of the eve come before its dawn, when the gathering begins.",
+    "gather": "A young woman walks a card with a basket, picking the clumps of herbs and flowers that grow on it, then holds out a handful to the family's cow, which eats. On the eve herbs, plants and flowers are gathered; some are fed to the cattle and the rest are woven into wreaths.",
+    "weave": "She sits on the card with her full basket and weaves; the wreath in her lap grows from a few sprigs to a whole ring with white and violet flowers, and she holds it up before she goes. The cow lies at the end of the card. Wreaths are made on the eve for the cattle and the house.",
+    "hang": "Before sunrise she brings two wreaths: one goes on the wooden gate, the other round the cow's neck. Serbia's national register of intangible heritage records wreaths hung on the day on the houses and round the necks of the cattle. The gate stands in for the house, and the hour before sunrise is the show's own.",
+    "mill": "A mill wheel turns at the end of a card, drops falling from its paddles. A young man holds a jug under them and splashes his face, and the young woman washes hers with herb water from a bowl. Serbia's national register of intangible heritage records that on the day faces are washed in water in which herbs have soaked, and that young people bathe in rivers by a mill wheel and take its drops home.",
+    "swing": "The two take turns on a rope swing hung from a tree: she swings and he pushes, then he swings on his own, higher. Everyone wears a willow twig at the waist, and the cow wears its wreath on another card. Serbia's national register of intangible heritage records that young people swing from trees on the day and that a twig of willow is tied round the waist.",
+    "down": "In the evening a child comes to the gate, reaches up, takes the wreath down and carries it away; the cow, still in its wreath, rests at the end of the card. In many places children take the wreaths down from the houses in the evening of the day, as N1 Srbija reports."
+  },
+  "weather": {
+    "storm": "In a storm the two still come to the swing, but take only one short turn before they hurry on.",
+    "rain": "Umbrellas, and only one short turn on the wet swing; hail brings only one short turn too.",
+    "snow": "Snow on the wreaths and the swing, on the day that in folk terms winter hands over to summer.",
+    "fog": "In the fog a warm glow goes with everyone, by day too.",
+    "partly": "When the wind is up the herbs, the wreath on the gate and the swing sway harder, and the swing flies higher.",
+    "exceptional": "In weather like this only one short turn on the swing.",
+    "freezing": "When it is freezing breath shows, the mill wheel's drops are pale, and on the eve she slips once on the way to the herbs.",
+    "hot": "In the heat shades come out, and the young man splashes his face three times instead of two."
+  },
+  "sources": [
+    {
+      "publisher": "Ethnographic Museum in Belgrade, National Register of Intangible Cultural Heritage of Serbia",
+      "title": "St. George (Đurđevdan), register no. 29",
+      "url": "https://nkns.etnografskimuzej.rs/en/popis-nkns/st-george-djurdjevdan"
+    },
+    {
+      "publisher": "N1 Srbija",
+      "title": "Danas se obeležava Đurđevdan, praznik radosti sa najviše običaja (6 May 2026)",
+      "url": "https://n1info.rs/magazin/lifestyle/danas-se-obelezava-djurdjevdan-praznik-radosti-sa-najvise-obicaja/"
+    }
+  ]
+}
