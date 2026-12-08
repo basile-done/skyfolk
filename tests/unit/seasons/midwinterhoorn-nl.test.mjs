@@ -1,7 +1,8 @@
 // Midwinterhoornblazen (Overijssel and Gelderland, the first Sunday of
 // Advent): one day on the calendar, one scene for each time of day (the horn
 // wetted and laid on the well, the maker at the bench, the call over the
-// well and its answer at dusk, the walk home in the evening), the plan in
+// well and its answer at dusk, the walk home in the evening), the call off
+// dusk (less often: a turn in the afternoon, every other evening pass), the plan in
 // every weather, and the sprite rules (the horn longer than the blower is
 // wide, the call a pale arc and nothing else).
 import { test, describe } from "node:test";
@@ -54,22 +55,38 @@ describe("Midwinterhoornblazen on the calendar", () => {
 });
 
 describe("the story", () => {
-  test("one scene for each time of day; an unknown rising at night is the evening", () => {
-    assert.deepEqual(cells().map(I.sceneOf), ["nat", "nat", "maken", "maken", "blazen", "thuis"]);
+  test("one scene for each time of day, the afternoon opened by the maker; an unknown rising at night is the evening", () => {
+    assert.deepEqual(cells().map(I.sceneOf), [["nat"], ["nat"], ["maken"], ["maken", "blazen"], ["blazen"], ["thuis"]]);
     assert.deepEqual(cells().map((c) => I.plan(c).scene), I.SCENE_OF);
-    assert.equal(I.sceneOf(ctx({ phase: "night", rising: null })), "thuis");
-    assert.deepEqual(Object.keys(I.SCENES).sort(), [...new Set(I.SCENE_OF)].sort(), "every scene played is written, and every scene written is played");
+    assert.deepEqual(cells().map((c) => I.plan(c).opener), [null, null, null, "maken", null, null]);
+    assert.deepEqual(I.sceneOf(ctx({ phase: "night", rising: null })), ["thuis"]);
+    const played = new Set(cells().flatMap((c) => [0, 1, 2, 3, 4, 5].map((n) => I.playOf(c, n))));
+    assert.deepEqual(Object.keys(I.SCENES).sort(), [...played].sort(), "every scene played is written, and every scene written is played");
   });
-  test("a day with no dusk still plays: a polar night has the wetting and the walk home, a polar day the wetting and the maker", () => {
-    const night = [ctx({ phase: "night", rising: true }), ctx({ phase: "night", rising: false })].map(I.sceneOf);
-    assert.deepEqual(night, ["nat", "thuis"]);
-    const day = [ctx({ phase: "morning", rising: true }), ctx({ phase: "afternoon", rising: false })].map(I.sceneOf);
-    assert.deepEqual(day, ["maken", "maken"]);
+  test("pass by pass: dusk calls every time, twice; the afternoon every third pass and the evening every other, once; the small hours, dawn and morning never", () => {
+    const calls = (c) => [0, 1, 2, 3, 4, 5].map((n) => I.plan(c, n));
+    const [small, dawn, morning, afternoon, dusk, evening] = cells().map(calls);
+    assert.deepEqual(afternoon.map((p) => p.play), ["maken", "maken", "blazen", "maken", "maken", "blazen"]);
+    assert.deepEqual(evening.map((p) => p.play), Array(6).fill("thuis"));
+    assert.deepEqual([small, dawn, morning, afternoon, dusk, evening].map((ps) => ps.filter((p) => p.call).length), [0, 0, 0, 2, 6, 3]);
+    assert.deepEqual([afternoon[2], dusk[0], evening[0]].map((p) => p.rounds), [1, 2, 1], "dusk is the main moment: two rounds there, one off it");
+    assert.equal(I.plan(cells()[5]).call, true, "the evening's first pass calls");
+    for (const p of [afternoon[2], dusk[0], evening[0]]) assert.deepEqual([p.farm, p.who], [true, 1], "the far blower out when the horn sounds");
+    assert.deepEqual([evening[1].farm, evening[1].who], [true, 0]);
+    assert.equal(afternoon[2].well, 2, "the horn waits on the well for the afternoon's call too");
   });
-  test("what stands where: the horn waits on the well at dusk only; the far farm at dusk and in the evening, its blower out at dusk only; the afternoon carries on the morning's groove", () => {
+  test("a day with no dusk still hears the horn: a polar night's evening and a polar day's afternoon", () => {
+    const night = ctx({ phase: "night", rising: false });
+    assert.deepEqual([I.playOf(ctx({ phase: "night", rising: true })), I.playOf(night)], ["nat", "thuis"]);
+    assert.ok(I.plan(night, 0).call, "the evening's call");
+    const day = [ctx({ phase: "morning", rising: true }), ctx({ phase: "afternoon", rising: false })];
+    assert.deepEqual(day.map((c) => I.playOf(c)), ["maken", "maken"], "the maker first");
+    assert.deepEqual([0, 1, 2].map((n) => I.playOf(day[1], n)), ["maken", "maken", "blazen"], "then the call in the afternoon");
+  });
+  test("what stands where (first pass): the horn waits on the well when the call is played; the far farm with the call and in the evening, its blower out when the horn sounds; the afternoon carries on the morning's groove", () => {
     assert.deepEqual(cells().map((c) => I.plan(c).well), [0, 0, 0, 0, 2, 0]);
     assert.deepEqual(cells().map((c) => I.plan(c).farm), [false, false, false, false, true, true]);
-    assert.deepEqual(cells().map((c) => I.plan(c).who), [0, 0, 0, 0, 1, 0]);
+    assert.deepEqual(cells().map((c) => I.plan(c).who), [0, 0, 0, 0, 1, 1]);
     assert.deepEqual(cells().map((c) => I.plan(c).bench), [0, 0, 0, 1, 0, 0]);
   });
   test("the plan, named cases: two rounds of call and answer, one in wild weather; the far farm faint in fog, lit from dusk and in fog; snow on the scenery", () => {
@@ -92,7 +109,7 @@ describe("the story", () => {
   test("every weather, band and time of day has a plan for a written scene", () => {
     for (const [f, cond] of Object.entries(FAMILIES)) for (const band of BANDS) for (const c of cells({ family: f, condition: cond, band })) {
       const P = I.plan(c);
-      assert.ok(I.SCENES[P.scene], `${f} ${band} ${c.phase}`);
+      assert.ok(I.SCENES[P.scene] && I.SCENES[P.play], `${f} ${band} ${c.phase}`);
       assert.ok([1, 2].includes(P.rounds));
       assert.ok(I.farmFrame(P, 2) < I.FARM.length);
     }

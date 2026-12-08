@@ -5,14 +5,14 @@
     {
       "match": { "part": "day" },
       "title": "The first Sunday of Advent: the horns begin",
-      "phases": { "small": "nat", "dawn": "nat", "morning": "maken", "afternoon": "maken", "dusk": "blazen", "night": "thuis" }
+      "phases": { "small": "nat", "dawn": "nat", "morning": "maken", "afternoon": ["maken", "blazen"], "dusk": "blazen", "night": "thuis" }
     }
   ],
   "scenes": {
     "nat": "A blower in a cap and a long coat comes to a stone well with the long wooden horn on the shoulder and a bucket, pours the water through the horn and lays it across the rim, the bucket at its foot. The horn is kept wet so that the wood swells shut, and water is poured through it before it is played; leaving it by the well before daybreak is the show's own.",
     "maken": "At a bench a maker hollows one half of a split, curved trunk with a gouge, chips flying; the hollow grows through the morning and the afternoon. A midwinter horn is made from a curved trunk of alder, birch or willow, split, hollowed and joined again, with a mouthpiece of elder. Making it on the day itself is the show's own.",
-    "blazen": "At dusk the blower takes the horn up from the well, pours water through it and blows it held out over the well: the slow call is a few pale arcs drifting away from the bell. Far off, by a farmhouse on another card, a second blower answers, and the call goes back and forth. The horn is always blown alone, often over a well, which is said to make it louder, and one blower answers another.",
-    "thuis": "In the evening the blower comes past the well with the horn on the shoulder and the bucket in hand, stands a while towards the far farm and its lit window, and goes home. A quiet close of the show's own: the blowing belongs to dusk."
+    "blazen": "At dusk the blower takes the horn up from the well, pours water through it and blows it held out over the well: the slow call is a few pale arcs drifting away from the bell. Far off, by a farmhouse on another card, a second blower answers, and the call goes back and forth. Now and then in the afternoon the same plays with one call and one answer. The horn is usually blown at twilight, always alone, often over a well, which is said to make it louder, and one blower answers another.",
+    "thuis": "In the evening the blower comes past the well with the horn on the shoulder and the bucket in hand. Every other time the bucket is set down and the horn blown once over the well, and the far blower answers; then the blower stands a while towards the far farm and its lit window, and goes home. The walk home is the show's own; the horn is usually blown at twilight, so here it sounds less often."
   },
   "weather": {
     "rain": "In rain the blower and the maker carry an umbrella.",

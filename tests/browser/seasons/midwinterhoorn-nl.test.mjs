@@ -1,8 +1,9 @@
 // Midwinterhoornblazen on the mock dashboard: at dusk the horn taken up
 // from the well, the water poured through it, the call over the well and
 // the answer from the far farm; in the small hours the horn wetted and laid
-// on the rim; by day the maker hollowing the trunk at the bench; in the
-// evening the walk home under the far farm's lit window; snow on the well
+// on the rim; by day the maker hollowing the trunk at the bench, and the
+// afternoon's turn of the call; in the evening the walk home under the far
+// farm's lit window, with one call and its answer; snow on the well
 // and the farm, the far farm faint in fog, a phone, no cards, and the real
 // date with the show switched on. Scrolling, dialogs and teardown: the
 // conformance suites.
@@ -81,11 +82,21 @@ describe("Midwinterhoornblazen", () => {
     await until(p, () => __decoF("bank", "bench") === 2, null, 30000);
   }, { mode: "window", cfg: cfg({ condition: "cloudy", phase: "afternoon" }), timeout: 90000 });
 
-  h.test("evening: the far farm's window lit with a steady glow, nobody out; the blower passes the well with the horn on the shoulder", async (p) => {
+  h.test("afternoon, the third pass: the horn blown once over the well, and answered", async (p) => {
     await install(p);
-    await until(p, () => __decoF("hoeve", "farm") === 3 && __decoF("put", "well") === 0, null, 15000);
+    await until(p, () => __seen("maker").length === 1, null, 20000);
+    await until(p, () => __seen("blazer").length === 1, null, 60000);
+    await until(p, () => __load() === 3 && __calls("put") > 0, null, 20000);
+    await until(p, () => __decoF("hoeve", "farm") === 2 && __calls("hoeve") > 0, null, 15000);
+  }, { mode: "window", cfg: cfg({ condition: "cloudy", phase: "afternoon" }), timeout: 130000 });
+
+  h.test("evening: the far farm's window lit with a steady glow, its blower out; the blower comes past the well with the horn on the shoulder, blows once and is answered", async (p) => {
+    await install(p);
+    await until(p, () => __decoF("hoeve", "farm") === 4 && __decoF("put", "well") === 0, null, 15000);
     assert.equal(await p.evaluate(() => { const g = T.decor("hoeve")[0].querySelector(".glow"); return g && getComputedStyle(g).animationName; }), "none");
     await until(p, () => __seen("blazer").length === 1 && __load() === 0, null, 20000);
+    await until(p, () => __load() === 3 && __calls("put") > 0, null, 20000);
+    await until(p, () => __decoF("hoeve", "farm") === 5 && __calls("hoeve") > 0, null, 15000);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
 
   h.test("snow at dusk: snow on the well with the horn on it, and on the far farm", async (p) => {

@@ -1,4 +1,4 @@
-// midwinterhoorn-nl: Midwinterhoornblazen (Overijssel and Gelderland, the first Sunday of Advent; one day: in the small hours and at dawn water is poured through the long horn at a stone well and it is laid on the rim to stay wet; by day a maker hollows half of a split trunk at a bench; at dusk the blower takes the horn up, pours water through it and blows it out over the well, and far off a second blower answers from another farm; in the evening the blower goes home with the horn on the shoulder)
+// midwinterhoorn-nl: Midwinterhoornblazen (Overijssel and Gelderland, the first Sunday of Advent; one day: in the small hours and at dawn water is poured through the long horn at a stone well and it is laid on the rim to stay wet; by day a maker hollows half of a split trunk at a bench, and now and then in the afternoon the horn is blown; at dusk the blower takes the horn up, pours water through it and blows it out over the well, and far off a second blower answers from another farm; in the evening the blower goes home with the horn on the shoulder, and every other time blows once and is answered)
 //
 // The midwinter horn: a long, slightly bent wooden horn, over a metre, made
 // from a split and hollowed trunk; kept wet so that the wood swells shut;
@@ -13,14 +13,19 @@
 //     across the rim, the bucket at its foot.
 //   morning, afternoon: "maken": at a bench a maker hollows one half of a
 //     split, curved trunk with a gouge (the afternoon carries on from the
-//     morning's groove).
+//     morning's groove). In the afternoon the maker opens and every third
+//     pass is "blazen" instead, with one call and answer.
 //   dusk: "blazen": the horn and the bucket wait by the well; the blower
 //     takes them up, pours the water through the horn, sets the bucket
 //     down and blows out over the well; far off on another card a second
 //     blower by a farmhouse answers (twice; once in wild weather).
 //   evening: "thuis": the blower comes past the well with the horn on the
-//     shoulder, stands a while towards the far farm and its lit window, and
-//     goes home.
+//     shoulder; every other pass sets the bucket down and blows once, and
+//     the far blower answers; stands a while towards the far farm and its
+//     lit window, and goes home.
+// Dusk is the horn's own time (the sources: "usually at twilight"); off dusk
+// it sounds less often and once, so a day with no dusk (a polar night, a
+// polar day) still hears it.
 // Weather: the shared looks (umbrella, snow on the cap, a glow at night and
 // in fog, a hurry in storms, one slip on ice, breath in a frost, sunglasses
 // in the heat); snow on the well, the bench and the farm in snowfall; in fog
@@ -206,21 +211,35 @@ const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
 // One scene per time of day (cell: the small hours, dawn, morning,
-// afternoon, dusk, the evening).
-const SCENE_OF = ["nat", "nat", "maken", "maken", "blazen", "thuis"];
-const sceneOf = (ctx) => SCENE_OF[cell(ctx)];
-function plan(ctx) {
-  const scene = sceneOf(ctx), f = ctx.family;
+// afternoon, dusk, the evening). Dusk is the horn's own time: every pass
+// there is the call and its answer, twice. Off dusk it sounds less often,
+// once, so that a day without a dusk still hears it: in the afternoon the
+// maker opens and every third pass is the call (opener "maken", scene
+// "blazen"); in the evening every other pass the blower, on the way home,
+// blows once and is answered. n: the pass in this time of day, from 0.
+const SCENE_OF = ["nat", "nat", "maken", "blazen", "blazen", "thuis"];
+const OPENER_OF = [null, null, null, "maken", null, null];
+const AFTERNOON_CALL = 3, EVENING_CALL = 2; // a call every 3rd pass of the afternoon, every 2nd of the evening
+const sceneOf = (ctx) => [OPENER_OF[cell(ctx)], SCENE_OF[cell(ctx)]].filter(Boolean);
+// the scene that plays on pass n of this time of day
+function playOf(ctx, n = 0) {
+  const c = cell(ctx);
+  return OPENER_OF[c] && n % AFTERNOON_CALL !== AFTERNOON_CALL - 1 ? OPENER_OF[c] : SCENE_OF[c];
+}
+function plan(ctx, n = 0) {
+  const c = cell(ctx), scene = SCENE_OF[c], play = playOf(ctx, n), f = ctx.family;
+  const call = play === "blazen" || (play === "thuis" && n % EVENING_CALL === 0);
   return {
-    scene,
+    scene, opener: OPENER_OF[c], play,
+    call, // the horn sounds on this pass, and is answered
     snow: f === "snow",
     lit: lampsLit(ctx), // the far farm's window
     faint: f === "fog", // the far farm half lost in it
-    rounds: WILD(f) ? 1 : 2, // call and answer, and again
-    farm: scene === "blazen" || scene === "thuis",
-    who: scene === "blazen" ? 1 : 0, // the second blower out by the farm at dusk only
-    well: scene === "blazen" ? 2 : 0, // at dusk the horn and the bucket wait on the well, from the morning's wetting
-    bench: cell(ctx) === 3 ? 1 : 0, // the afternoon carries on from the morning's groove
+    rounds: c === 4 && !WILD(f) ? 2 : 1, // call and answer, and again at dusk; once off dusk and in wild weather
+    farm: play === "blazen" || play === "thuis",
+    who: call ? 1 : 0, // the second blower out by the farm when the horn sounds
+    well: play === "blazen" ? 2 : 0, // the horn and the bucket wait on the well, from the morning's wetting
+    bench: c === 3 ? 1 : 0, // the afternoon carries on from the morning's groove
     slip: !!LOOKS.of(ctx).slip,
   };
 }
@@ -235,7 +254,7 @@ const NEED = { nat: 200, maken: 180, blazen: 200, thuis: 200 };
 const deco = (run, spec, el) => run.decorate({ zone: "centre-top", inset: 4, sink: 2, pick: onCardEl(el), grow: fadeIn, leave: fadeOut, ...spec });
 function setPlace(run, S, P, card, d, cards) {
   const h = {};
-  if (P.scene === "maken") {
+  if (P.play === "maken") {
     const sp = S.bench;
     h.bench = deco(run, { id: "bank", at: 0.5 + d * 0.12, w: sp.w, h: sp.h, data: { f: P.bench + (P.snow ? 3 : 0) }, draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0); } }, card.el);
     return h;
@@ -346,10 +365,28 @@ async function atPlace(X0, act) {
     await act(X);
   });
 }
-const walkIn = (X, a, x) => walkRoute(X.C, X.legs, { a }, X.k, x, { slip: (m, g) => g < X.k && X.slip && !(X.slip = false) });
+// on ice one slip on the way, on any leg the walk is long enough for (walkRoute asks only past 90 px)
+const walkIn = (X, a, x) => walkRoute(X.C, X.legs, { a }, X.k, x, { slip: () => X.slip && !(X.slip = false) });
 // where the blower stands to pour and to blow: the bell over the well
 const blowAt = (X) => { const w = wellMid(X.h.well); return w && onLeg(X.L, w.x - X.d * BELL_DX); };
 const farDir = (X, a) => { const b = firstBox(X.h.farm); return b ? Math.sign(b.x + b.w / 2 - a.x) || X.d : X.d; };
+
+// The horn blown over the well, P.rounds times, each answered from the far
+// farm; with no far farm on the screen, no turn towards it and no wait.
+async function callAndAnswer(X, a) {
+  const { C, h, P, S } = X;
+  for (let i = 0; i < P.rounds; i++) {
+    C.pose(a, BF.blow, X.d); setLoad(X, a, LD.blow);
+    await call(X, h.well, wellBell(X.d), X.d, i ? 2 : 3);
+    C.pose(a, BF.stand, X.d); setLoad(X, a, LD.horn);
+    if (!h.farm || h.farm.dead) { await hold(X, a, BF.stand, 900); continue; }
+    await hold(X, a, BF.stand, 900, farDir(X, a));
+    await fadeFrame(X.run, h.farm, farmFrame(P, 2), 500);
+    await call(X, h.farm, farBell(S.farm), h.farm.data.flip ? -1 : 1, i ? 2 : 3);
+    await fadeFrame(X.run, h.farm, farmFrame(P, 1), 500);
+    await hold(X, a, BF.stand, 900, X.d);
+  }
+}
 
 // ---- the scenes
 const SCENES = {
@@ -389,9 +426,9 @@ const SCENES = {
     await $(C.wait(600));
     return $(leave(X, a, -X.d));
   }),
-  // dusk: the horn taken up, the water poured through it, the call over the well, the answer from far off
+  // dusk (and a turn in the afternoon): the horn taken up, the water poured through it, the call over the well, the answer from far off
   blazen: (X0) => atPlace(X0, async (X) => {
-    const { C, h, P, S } = X, x = blowAt(X);
+    const { C } = X, x = blowAt(X);
     if (x == null) return;
     const a = blower(X, LD.none);
     await $(walkIn(X, a, x));
@@ -407,19 +444,7 @@ const SCENES = {
     C.pose(a, BF.reach, X.d); setLoad(X, a, LD.horn);
     await setWell(X, 1, 500);
     await hold(X, a, BF.stand, 600);
-    for (let i = 0; i < P.rounds; i++) {
-      C.pose(a, BF.blow, X.d); setLoad(X, a, LD.blow);
-      await call(X, h.well, wellBell(X.d), X.d, i ? 2 : 3);
-      C.pose(a, BF.stand, X.d); setLoad(X, a, LD.horn);
-      await hold(X, a, BF.stand, 900, farDir(X, a));
-      if (h.farm && !h.farm.dead) {
-        await fadeFrame(X.run, h.farm, farmFrame(P, 2), 500);
-        const dir = h.farm.data.flip ? -1 : 1;
-        await call(X, h.farm, farBell(S.farm), dir, i ? 2 : 3);
-        await fadeFrame(X.run, h.farm, farmFrame(P, 1), 500);
-      }
-      await hold(X, a, BF.stand, 900, X.d);
-    }
+    await callAndAnswer(X, a);
     await hold(X, a, BF.stand, 1500);
     C.pose(a, BF.reach, X.d);
     await setWell(X, 0, 500);
@@ -427,13 +452,27 @@ const SCENES = {
     await hold(X, a, BF.stand, 600);
     return $(leave(X, a, -X.d));
   }),
-  // the evening: home past the well, the horn on the shoulder; a while still towards the far farm's lit window
+  // the evening: home past the well, the horn on the shoulder; every other
+  // pass the bucket set down and one call over the well, answered from far
+  // off; a while still towards the far farm's lit window
   thuis: (X0) => atPlace(X0, async (X) => {
-    const { C } = X, w = wellMid(X.h.well);
+    const { C, P } = X, w = wellMid(X.h.well);
     if (!w) return;
     const a = blower(X, LD.carry);
     await $(walkIn(X, a, blowAt(X)));
-    await hold(X, a, BF.stand, 3600, farDir(X, a));
+    if (P.call) {
+      C.pose(a, BF.stand, X.d);
+      await $(C.wait(500));
+      C.pose(a, BF.reach, X.d); setLoad(X, a, LD.horn);
+      await setWell(X, 1, 500);
+      await hold(X, a, BF.stand, 600);
+      await callAndAnswer(X, a);
+      C.pose(a, BF.reach, X.d);
+      await setWell(X, 0, 500);
+      setLoad(X, a, LD.carry);
+      await hold(X, a, BF.stand, 600);
+    }
+    await hold(X, a, BF.stand, P.call ? 2000 : 3600, farDir(X, a));
     nod(X.run, a);
     await hold(X, a, BF.stand, 1500, farDir(X, a));
     return $(leave(X, a, -X.d));
@@ -443,7 +482,7 @@ const SCENES = {
 function stroll(X0) {
   const { run, side, P } = X0;
   return castPass(run, { side, legs: null }, async (C) => {
-    const X = { ...X0, C }, a = P.scene === "maken" ? maker(X) : blower(X, LD.carry);
+    const X = { ...X0, C }, a = P.play === "maken" ? maker(X) : blower(X, LD.carry);
     await C.stroll(a, side, 11000);
   });
 }
@@ -451,16 +490,18 @@ function stroll(X0) {
 // ---- one sequence: one place
 async function show(run, ctx) {
   const S = sprites(), st = run.mh || (run.mh = { seq: 0, last: null });
-  const seq = st.seq++, P = plan(ctx), side = seq % 2 ? -1 : 1, look = LOOKS.of(ctx), X0 = { run, S, ctx, P, st, side, look };
+  const c = cell(ctx), n = st.cell === c ? ++st.n : ((st.cell = c), (st.n = 0));
+  const seq = st.seq++, P = plan(ctx, n), side = seq % 2 ? -1 : 1, look = LOOKS.of(ctx), X0 = { run, S, ctx, P, st, side, look };
   if (!(await run.settle(1500))) return;
   const cards = DECOR.forDecor(run.owner), o = { room: 70, own: ownCard(run) };
-  const card = pickCard(cards, NEED[P.scene], { ...o, avoid: st.last ? [st.last] : [] }) || pickCard(cards, NEED[P.scene], o);
+  const card = pickCard(cards, NEED[P.play], { ...o, avoid: st.last ? [st.last] : [] }) || pickCard(cards, NEED[P.play], o);
   if (!card) { await stroll(X0); return run.sleep(1200); }
   st.last = card.el;
   const r = routeTo(run, card.el, side), d = r ? legDir(r.legs[r.k]) : side;
-  const h = setPlace(run, S, P, card, d, cards);
+  // a stand-in card (no route to it): the blower strolls with the horn, so the well stands bare and nobody is out by the far farm
+  const h = setPlace(run, S, r ? P : { ...P, well: 0, who: 0 }, card, d, cards);
   try {
-    await (r ? SCENES[P.scene]({ ...X0, card, h, r }) : stroll(X0));
+    await (r ? SCENES[P.play]({ ...X0, card, h, r }) : stroll(X0));
     await run.sleep(1200);
   } finally {
     for (const x of Object.values(h)) if (x && !x.dead) DECOR.retire(x);
@@ -484,6 +525,6 @@ defineSeason({
     decor: { name: "the well", id: "put", min: 1 },
   },
   internals: {
-    ART, sprites, BLAZER, MAKER, BF, MF, LOAD, LD, LOAD_OX, LOAD_OY, HORN, WELL, FARM, BENCH, ARC, SCENE_OF, SCENES, sceneOf, plan, farmFrame, NEED, BELL_DX,
+    ART, sprites, BLAZER, MAKER, BF, MF, LOAD, LD, LOAD_OX, LOAD_OY, HORN, WELL, FARM, BENCH, ARC, SCENE_OF, OPENER_OF, AFTERNOON_CALL, EVENING_CALL, SCENES, sceneOf, playOf, plan, farmFrame, NEED, BELL_DX,
   },
 });
