@@ -49,6 +49,12 @@ download.
 - The Easter shows' baskets, props and eggs and As Maias's sprigs now
   grow in on the graphics chip alone, as everything else does; they kept
   a television's slower main processor busy while they grew (#109).
+- **Paște** now draws its eggs, hare, basket and egg hunt with the same
+  shared code as the other Easter shows. It looks as before, with a few
+  small differences: at night the hidden eggs glint softly instead of
+  glowing, the basket fills one egg at a time, and on ice the hare may
+  slip. In fog a clearer red "!" shows when the hare finds an egg, and he
+  no longer stands half off the end of a card.
 
 New show:
 
