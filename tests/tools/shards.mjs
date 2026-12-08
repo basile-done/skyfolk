@@ -84,6 +84,7 @@ export const FILE_SECONDS = {
   "caps.test.mjs": 23, "demo.test.mjs": 135, "demo-screens.test.mjs": 155, "dev-build.test.mjs": 49, "dialogs.test.mjs": 29,
   "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
   "fireworks.test.mjs": 85, "keep-clear.test.mjs": 88, "looks.test.mjs": 76, "midnight.test.mjs": 33,
+  "no-sky.test.mjs": 5, // timed alone (8 December 2026)
   "phases-sequences.test.mjs": 159, "puddles.test.mjs": 123, "render.test.mjs": 6, "santa.test.mjs": 77,
   "schedule.test.mjs": 237, "screens.test.mjs": 287, "scroll.test.mjs": 115, "seasons/a-festa-pt.test.mjs": 349,
   "seasons/anul-nou-ro.test.mjs": 77, "seasons/armindeni-ro.test.mjs": 175, "seasons/boboteaza-ro.test.mjs": 97,

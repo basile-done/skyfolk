@@ -67,6 +67,15 @@ describe("the \"what's on today\" card", () => {
     assert.deepEqual(await p.evaluate(() => window.__S), [], "no storage");
   }, { ...DAY6, reduced: true });
 
+  h.test("shows off and the preview token sky:0: the dialog says the sky is off too (the sky as the card plays it)", async (p) => {
+    await place(p);
+    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
+    assert.match(await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent), /Shows are switched off on this card, and the sky too: only the weather strip shows\./);
+    await p.keyboard.press("Escape");
+    await until(p, () => !window.today.shadowRoot.querySelector("dialog").open);
+  }, { ...DAY6, cfg: { seasonal: false }, hash: "sf_preview=sky:0" });
+
   h.test("no country chosen: the line and the dialog invite the user to pick one in the editor", async (p) => {
     await place(p);
     assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".s").textContent), "No country chosen: edit this card to pick one");

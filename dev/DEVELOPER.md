@@ -156,6 +156,7 @@ preview:                      # force any subset of the inputs
   date: 2026-12-24            # date used to pick the season (YYYY-MM-DD, local; without it
                               #   the date of the solar day, see "Schedule")
   # puddles: 2                # force the puddles' level: 0 (none) … 4 (full), true = 4
+  # sky: false                # the sky off (or true: on), over the card's `sky` option
 ```
 
 - Conditions: `sunny`, `clear-night`, `partlycloudy`, `cloudy`, `fog`,
@@ -439,11 +440,12 @@ The value is comma-separated tokens in any order (case does not matter):
 | `puddles`, `puddles:<0-4>` | force the puddles' level (`puddles` alone: 4, full) |
 | `rising`, `rising:<0\|1>` | force the sun rising (`rising` alone: yes, with `night` the small hours) or setting (`rising:0`, with `night` the evening) |
 | `noon`, `noon:<0\|1>` | force the hour after solar noon (`noon` alone: yes; the shows' `ctx.noon`), or any other time (`noon:0`); combine with `afternoon` for a whole scene |
+| `sky:<0\|1>` | the sky off (`sky:0`: no layer, no view variables, no puddles unless `puddles: true`; the strip and the shows stay) or on (`sky:1`), over the card's `sky` option; the PREVIEW tag says `sky 0` or `sky 1` (`sky` alone: on) |
 | `force` | play even when the device asks for reduced motion (this page only; nothing is changed or stored) |
 | `off` | alone: clear a remembered URL preview without reloading |
 
 Separate parameters do the same, for readability: `sf_season`, `sf_weather`,
-`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_rising=<0|1>`, `sf_noon=<0|1>`, `sf_motion=force` (each must be
+`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_rising=<0|1>`, `sf_noon=<0|1>`, `sf_sky=<0|1>`, `sf_motion=force` (each must be
 of its kind). Only the first token of each kind counts; `sf_preview` comes
 before the separate parameters, and the hash wins over the query for the same
 parameter. Unknown or repeated tokens are ignored and listed once in a

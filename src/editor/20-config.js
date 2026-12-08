@@ -24,7 +24,7 @@
 // (versionsFor).
 
 // The README's order of the options.
-const KEY_ORDER = ["type", "entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "breaks", "play_minutes", "break_minutes", "puddles", "seasonal_preview", "preview", "versions"];
+const KEY_ORDER = ["type", "entity", "sun", "sky", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "breaks", "play_minutes", "break_minutes", "puddles", "seasonal_preview", "preview", "versions"];
 // Skyfolk's own options without a control ("Also set in YAML"); other keys
 // (Home Assistant's, other tools' such as card_mod) are kept silently.
 const UNCONTROLLED = ["preview", "seasonal_preview"];
@@ -268,6 +268,9 @@ function effective(cfg) {
   const d = cardSettings(isPlainMap(cfg) ? cfg : {});
   return { ...d, entity: typeof d.entity === "string" ? d.entity : "", bands: { ...SF.BANDS_DEFAULT, ...(isPlainMap(d.bands) ? d.bands : {}) } };
 }
+// Is the sky off (sky: false)? The texts that speak of the sky then say
+// the same without it (skyTr).
+const noSky = (cfg) => effective(cfg).sky === false;
 
 // The number of holidays of a calendar's half ("national", "regional").
 const halfCount = (calendar, half) => holidaysOf().filter((s) => (s.cultures || []).includes(calendar) && holidayKind(s) === half).length;
@@ -344,7 +347,7 @@ function weatherNotes(raw, h) {
   const id = st ? weatherEntity(e.entity || undefined, st) : null, w = id ? st[id] : null;
   if (!w || w.state === "unavailable" || w.state === "unknown") return [];
   const a = w.attributes || {};
-  if (!hasNumber(a.temperature)) return [{ key: "capTemp", text: tr("capTemp", { id }), short: tr("warn.capTemp", { id }) }];
+  if (!hasNumber(a.temperature)) return [{ key: "capTemp", text: skyTr("capTemp", { id }, !e.sky), short: tr("warn.capTemp", { id }) }];
   if (!e.feels_like) return [];
   const gone = ["humidity", "wind"].filter((k) => !hasNumber(a[k === "wind" ? "wind_speed" : k]));
   if (!gone.length) return [];
@@ -360,10 +363,12 @@ function weatherValue(cfg, h) {
   const e = effective(cfg), st = (h && h.states) || {}, id = e.entity || weatherEntity(undefined, st);
   const name = id && st[id] && st[id].attributes && st[id].attributes.friendly_name;
   const who = !id ? tr("val.noEntity") : name ? `${name} (${id})` : id;
-  return `${!e.entity && id ? tr("val.auto", { who }) : who} · ${tr(e.feels_like ? "val.feelsOn" : "val.feelsOff")}`;
+  return `${!e.entity && id ? tr("val.auto", { who }) : who} · ${skyTr(e.feels_like ? "val.feelsOn" : "val.feelsOff", {}, !e.sky)}`;
 }
 function skyValue(cfg) {
-  const e = effective(cfg), changed = Object.keys(SKY_PERCENT).filter((k) => e[k] !== CONFIG_DEFAULTS[k]);
+  const e = effective(cfg);
+  if (!e.sky) return tr("val.skyOff");
+  const changed = Object.keys(SKY_PERCENT).filter((k) => e[k] !== CONFIG_DEFAULTS[k]);
   return changed.length ? changed.map((k) => `${tr(`short.${k}`)} ${e[k]}%`).join(" · ") : tr("val.skyDefault");
 }
 function advancedValue(cfg) {
@@ -530,7 +535,8 @@ function filterGroup(cfg, f = {}) {
 // lead-up or afterglow; "turns": it takes turns that day; "hidden": behind
 // another show that day); text: the same in words, runs of days ("Fri 4 –
 // Sat 5 Dec lead-up · Sun 6 Dec the day"). → { days: [day numbers], rows,
-// free (days without a holiday), everyday (the everyday shows on), off }.
+// free (days without a holiday), everyday (the everyday shows on), off,
+// sky (false with the sky off) }.
 const UPCOMING = 30;
 function strip(raw, n, locale, days = UPCOMING) {
   const cfg = gated(raw), off = cfg.seasonal === false, ag = agenda(n, days, onHolidays(raw)), rows = new Map();
@@ -554,13 +560,14 @@ function strip(raw, n, locale, days = UPCOMING) {
   const first = (r) => r.cells.findIndex(Boolean);
   return {
     days: ag.map((d) => d.day), rows: [...rows.values()].sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name)),
-    free: ag.filter((d) => !d.shows.length).length, everyday: off ? [] : everydayOf().filter((s) => seasonOn(s, cfg)).map((s) => s.name || s.id), off,
+    free: ag.filter((d) => !d.shows.length).length, everyday: off ? [] : everydayOf().filter((s) => seasonOn(s, cfg)).map((s) => s.name || s.id), off, sky: !noSky(raw),
   };
 }
 // The panel's line on the everyday shows and the free days.
 function everydayLine(st) {
-  if (st.off) return tr("upOff");
-  if (!st.everyday.length) return tr("upNoEveryday", { n: st.free });
+  const ns = st.sky === false;
+  if (st.off) return skyTr("upOff", {}, ns);
+  if (!st.everyday.length) return skyTr("upNoEveryday", { n: st.free }, ns);
   if (!st.free) return tr("upEverydayNone");
   return tr(st.free === 1 ? "upEveryday1" : "upEveryday", { list: andList(st.everyday), n: st.free });
 }

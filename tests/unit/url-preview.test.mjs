@@ -247,3 +247,32 @@ describe("precedence: URL > setPreview() > YAML", () => {
     } finally { globalThis.window.matchMedia = mm; }
   });
 });
+
+describe("the sky token (sky:0, sky:1, sf_sky)", () => {
+  afterEach(reset);
+  test("parsed like rising and noon, labelled sky 0 or sky 1", () => {
+    assert.deepEqual(P("?sf_preview=sky:0").overrides, { sky: false });
+    assert.deepEqual(P("#sf_preview=snowy,sky:1").overrides, { condition: "snowy", sky: true });
+    assert.equal(P("?sf_preview=sky").overrides.sky, true);
+    assert.equal(P("?sf_preview=sky:0").label, "sky 0");
+    assert.equal(P("?sf_preview=snowy,sky:1").label, "snowy · sky 1");
+    assert.equal(P("?sf_sky=0").overrides.sky, false);
+    assert.equal(P("", "#sf_sky=1").overrides.sky, true);
+    assert.equal(P("?sf_preview=sky:1&sf_sky=0").overrides.sky, true, "sf_preview wins");
+    for (const bad of ["sky:2", "sky:", "sky:true", "skies"]) assert.deepEqual(P(`?sf_preview=${bad}`).unknown, [bad], bad);
+    assert.deepEqual(P("?sf_sky=off").unknown, ["sf_sky=off"]);
+  });
+  test("the address wins over the option, both ways; the strip shows the PREVIEW tag", () => {
+    const off = card({ sky: false }, hass("sunny", { temperature: 10 })), on = card({}, hass("sunny", { temperature: 10 }));
+    at("?sf_preview=sky:1");
+    assert.equal(T.skyOn(off), true);
+    off.hass = off._hass;
+    const tag = off.shadowRoot.querySelector(".p");
+    assert.deepEqual([tag.hidden, tag.textContent], [false, "PREVIEW sky 1"]);
+    at("?sf_preview=sky:0");
+    assert.equal(T.skyOn(on), false);
+    assert.equal(T.puddlesOn(on), false, "the puddles follow the forced sky");
+    at("?sf_preview=off");
+    assert.deepEqual([T.skyOn(on), T.skyOn(off)], [true, false]);
+  });
+});

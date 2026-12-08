@@ -36,6 +36,7 @@ const TEXT = {
   "label.band_strength": "Temperature colour strength",
   "label.phase_strength": "Dawn and dusk tint",
   "label.sun": "Sun entity",
+  "label.sky": "Sky and weather",
   "help.entityAuto": "Empty: follows the first weather entity (now {id})",
   "help.entityNone": "Empty: follows the first weather entity (there is none now)",
   "help.feels_like": "Off: the plain temperature",
@@ -47,6 +48,12 @@ const TEXT = {
   "help.band_strength": "How far the temperature pushes the colours, in percent: 50 to 160",
   "help.phase_strength": "Strength of the dawn and dusk tint, in percent: 30 to 150",
   "help.sun": "Its elevation sets the time of day; empty: sun.sun",
+  "help.sky": "Off: no sky behind the dashboard and no puddles. The dashboard keeps its own background. The weather strip stays, and the shows still play and still follow the real weather.",
+  // with the sky off (sky: false), these say the same without the sky (skyTr)
+  "label.feels_likeNoSky": "Use the \"feels like\" temperature",
+  "help.seasonalNoSky": "Off: no shows; the weather strip stays",
+  skyBothOff: "The sky and the shows are both off: only the weather strip shows.",
+  weatherNoSky: "The strip and the shows follow this weather.",
   "label.bands": "Temperature bands (°C, the upper bound of each)",
   "band.freezing": "Freezing up to",
   "band.cold": "Cold up to",
@@ -159,6 +166,8 @@ const TEXT = {
   upEverydayNone: "No day is left free for the everyday shows.",
   upNoEveryday: "No everyday show is on: the {n} days left free have the sky alone.",
   upOff: "Shows are switched off. The sky stays.",
+  upNoEverydayNoSky: "No everyday show is on: the {n} days left free have no show.",
+  upOffNoSky: "Shows are switched off. The weather strip stays.",
   "up.lead": "lead-up",
   "up.day": "the day",
   "up.after": "afterglow",
@@ -201,13 +210,17 @@ const TEXT = {
   linkLabel: "Preview link of {name}",
   showsOff: "Shows are switched off.",
   reducedNote: "Animations are turned off on this device (reduced motion), so the card plays no shows here and the sky stays still. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
+  reducedNoteNoSky: "Animations are turned off on this device (reduced motion), so the card plays no shows here. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
   // what the card needs and does not find (Home Assistant's own menu names)
   noSun: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the sky stays in the afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
   sunOff: "The sun entity ({id}) is unavailable right now. Until it is back, the card works out the time of day from the home's location (Settings, System, General).",
   noSunId: "The sun entity ({id}) was not found. Check the sun option (Advanced). Until it is right, the card works out the time of day from the home's location (Settings, System, General).",
+  noSunNoSky: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the shows take it to be afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
   noWeatherId: "The weather entity {id} was not found, so the card shows \"Weather unavailable\" and the sky stays neutral. Pick another weather entity or remove the option.",
+  noWeatherIdNoSky: "The weather entity {id} was not found, so the strip shows \"Weather unavailable\" and the shows play in a neutral weather (cloudy, cool). Pick another weather entity or remove the option.",
   // what a weather entity does not give (the card's fallbacks, card/20-card.js _scene, SF.feelsLike)
   capTemp: "{id} gives no temperature, so the sky's colours stay on the \"cool\" band and the weather strip shows no temperature.",
+  capTempNoSky: "{id} gives no temperature, so the shows take the \"cool\" band and the weather strip shows no temperature.",
   capFeels: "{id} gives no {what}, so \"feels like\" uses an estimate for it: {guess}.",
   andNo: "and no",
   "cap.humidity": "humidity",
@@ -221,7 +234,10 @@ const TEXT = {
   "val.noEntity": "No weather entity",
   "val.feelsOn": "feels-like colours on",
   "val.feelsOff": "feels-like colours off",
+  "val.feelsOnNoSky": "\"feels like\" on",
+  "val.feelsOffNoSky": "\"feels like\" off",
   "val.skyDefault": "Default strengths",
+  "val.skyOff": "Off: the dashboard keeps its own background",
   "short.intensity": "Animation",
   "short.band_strength": "Temperature colour",
   "short.phase_strength": "Dawn and dusk",
@@ -234,6 +250,7 @@ const TEXT = {
   "warn.noSun": "No sun entity found",
   "warn.sunOff": "{id} unavailable",
   noWeather: "No weather entity found. The card plays a clear sky and its strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
+  noWeatherNoSky: "No weather entity found. The shows play as under a clear sky and the strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   // reset by an update, Reset all
   resetByUpdate: "Reset by an update: {list}. The value stored before has no effect now; it is dropped when you change any setting and save.",
   "setting.shows.cultures": "the countries followed",
@@ -244,8 +261,8 @@ const TEXT = {
   resetYes: "Reset all settings",
   // the "what's on today" card's editor: where the settings go
   "target.ok": "Editing the Skyfolk card on this view. Save writes these settings into it.",
-  "target.many": "This view has {n} Skyfolk cards: you are editing the first one that draws the sky. Remove the others, or edit them with their own editor.",
-  "target.other": "This view has no Skyfolk card; you are editing the one on the view \"{view}\". The sky and the shows play only on views that have one.",
+  "target.many": "This view has {n} Skyfolk cards: you are editing the first one. Remove the others, or edit them with their own editor.",
+  "target.other": "This view has no Skyfolk card; you are editing the one on the view \"{view}\". Skyfolk plays only on views that have one.",
   "target.none": "There is no Skyfolk card on this dashboard yet, so there is nothing to set up. Add one first: Edit dashboard, Add card, search for \"Skyfolk\". It draws the sky behind the whole view and shows no box of its own. Then open this editor again.",
   "target.strategy": "This dashboard is made by a strategy, so its cards cannot be changed here. Take control of it first (Edit dashboard, then Take control), or set Skyfolk up in YAML.",
   "target.generated": "This dashboard is made by Home Assistant until you take control of it (Edit dashboard, then Take control). Nothing can be saved here until then.",
@@ -258,6 +275,9 @@ const TEXT = {
 };
 // The text for key, with {name} placeholders filled in from vars.
 const tr = (key, vars = {}) => String(TEXT[key] == null ? key : TEXT[key]).replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k])));
+// The same with the sky off (noSky: sky: false): the key's "NoSky" text
+// where it has one (docs/DECISIONS.md, "Shows without the sky").
+const skyTr = (key, vars = {}, noSky = false) => tr(noSky && TEXT[`${key}NoSky`] != null ? `${key}NoSky` : key, vars);
 
 // ==== editor/20-config.js ====
 // ---------------------------------------------------------------- the configuration (pure)
@@ -286,7 +306,7 @@ const tr = (key, vars = {}) => String(TEXT[key] == null ? key : TEXT[key]).repla
 // (versionsFor).
 
 // The README's order of the options.
-const KEY_ORDER = ["type", "entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "breaks", "play_minutes", "break_minutes", "puddles", "seasonal_preview", "preview", "versions"];
+const KEY_ORDER = ["type", "entity", "sun", "sky", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "breaks", "play_minutes", "break_minutes", "puddles", "seasonal_preview", "preview", "versions"];
 // Skyfolk's own options without a control ("Also set in YAML"); other keys
 // (Home Assistant's, other tools' such as card_mod) are kept silently.
 const UNCONTROLLED = ["preview", "seasonal_preview"];
@@ -530,6 +550,9 @@ function effective(cfg) {
   const d = cardSettings(isPlainMap(cfg) ? cfg : {});
   return { ...d, entity: typeof d.entity === "string" ? d.entity : "", bands: { ...SF.BANDS_DEFAULT, ...(isPlainMap(d.bands) ? d.bands : {}) } };
 }
+// Is the sky off (sky: false)? The texts that speak of the sky then say
+// the same without it (skyTr).
+const noSky = (cfg) => effective(cfg).sky === false;
 
 // The number of holidays of a calendar's half ("national", "regional").
 const halfCount = (calendar, half) => holidaysOf().filter((s) => (s.cultures || []).includes(calendar) && holidayKind(s) === half).length;
@@ -606,7 +629,7 @@ function weatherNotes(raw, h) {
   const id = st ? weatherEntity(e.entity || undefined, st) : null, w = id ? st[id] : null;
   if (!w || w.state === "unavailable" || w.state === "unknown") return [];
   const a = w.attributes || {};
-  if (!hasNumber(a.temperature)) return [{ key: "capTemp", text: tr("capTemp", { id }), short: tr("warn.capTemp", { id }) }];
+  if (!hasNumber(a.temperature)) return [{ key: "capTemp", text: skyTr("capTemp", { id }, !e.sky), short: tr("warn.capTemp", { id }) }];
   if (!e.feels_like) return [];
   const gone = ["humidity", "wind"].filter((k) => !hasNumber(a[k === "wind" ? "wind_speed" : k]));
   if (!gone.length) return [];
@@ -622,10 +645,12 @@ function weatherValue(cfg, h) {
   const e = effective(cfg), st = (h && h.states) || {}, id = e.entity || weatherEntity(undefined, st);
   const name = id && st[id] && st[id].attributes && st[id].attributes.friendly_name;
   const who = !id ? tr("val.noEntity") : name ? `${name} (${id})` : id;
-  return `${!e.entity && id ? tr("val.auto", { who }) : who} · ${tr(e.feels_like ? "val.feelsOn" : "val.feelsOff")}`;
+  return `${!e.entity && id ? tr("val.auto", { who }) : who} · ${skyTr(e.feels_like ? "val.feelsOn" : "val.feelsOff", {}, !e.sky)}`;
 }
 function skyValue(cfg) {
-  const e = effective(cfg), changed = Object.keys(SKY_PERCENT).filter((k) => e[k] !== CONFIG_DEFAULTS[k]);
+  const e = effective(cfg);
+  if (!e.sky) return tr("val.skyOff");
+  const changed = Object.keys(SKY_PERCENT).filter((k) => e[k] !== CONFIG_DEFAULTS[k]);
   return changed.length ? changed.map((k) => `${tr(`short.${k}`)} ${e[k]}%`).join(" · ") : tr("val.skyDefault");
 }
 function advancedValue(cfg) {
@@ -792,7 +817,8 @@ function filterGroup(cfg, f = {}) {
 // lead-up or afterglow; "turns": it takes turns that day; "hidden": behind
 // another show that day); text: the same in words, runs of days ("Fri 4 –
 // Sat 5 Dec lead-up · Sun 6 Dec the day"). → { days: [day numbers], rows,
-// free (days without a holiday), everyday (the everyday shows on), off }.
+// free (days without a holiday), everyday (the everyday shows on), off,
+// sky (false with the sky off) }.
 const UPCOMING = 30;
 function strip(raw, n, locale, days = UPCOMING) {
   const cfg = gated(raw), off = cfg.seasonal === false, ag = agenda(n, days, onHolidays(raw)), rows = new Map();
@@ -816,13 +842,14 @@ function strip(raw, n, locale, days = UPCOMING) {
   const first = (r) => r.cells.findIndex(Boolean);
   return {
     days: ag.map((d) => d.day), rows: [...rows.values()].sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name)),
-    free: ag.filter((d) => !d.shows.length).length, everyday: off ? [] : everydayOf().filter((s) => seasonOn(s, cfg)).map((s) => s.name || s.id), off,
+    free: ag.filter((d) => !d.shows.length).length, everyday: off ? [] : everydayOf().filter((s) => seasonOn(s, cfg)).map((s) => s.name || s.id), off, sky: !noSky(raw),
   };
 }
 // The panel's line on the everyday shows and the free days.
 function everydayLine(st) {
-  if (st.off) return tr("upOff");
-  if (!st.everyday.length) return tr("upNoEveryday", { n: st.free });
+  const ns = st.sky === false;
+  if (st.off) return skyTr("upOff", {}, ns);
+  if (!st.everyday.length) return skyTr("upNoEveryday", { n: st.free }, ns);
   if (!st.free) return tr("upEverydayNone");
   return tr(st.free === 1 ? "upEveryday1" : "upEveryday", { list: andList(st.everyday), n: st.free });
 }
@@ -946,6 +973,11 @@ class SfForm extends HTMLElement {
   get schema() { return this._schema; }
   set data(d) { this._data = d || {}; this._sync(); }
   get data() { return this._data; }
+  // new label or help functions: drawn again when their texts changed
+  set computeLabel(f) { this._label = f; this._draw(); }
+  get computeLabel() { return this._label; }
+  set computeHelper(f) { this._help = f; this._draw(); }
+  get computeHelper() { return this._help; }
   set disabled(v) { this._disabled = !!v; this._sync(); }
   get disabled() { return !!this._disabled; }
   connectedCallback() { this._draw(); }
@@ -958,13 +990,14 @@ class SfForm extends HTMLElement {
   _draw() {
     if (!this.isConnected) return;
     const fields = fieldsOf(this._schema);
-    // redraw only when the schema or the entity lists change
-    const key = JSON.stringify([this._schema, fields.filter((f) => f.selector && f.selector.entity).map((f) => this._entities(f.selector.entity.domain, this._data[f.name]))]);
+    const label = (f) => (this.computeLabel ? this.computeLabel(f) : f.name) || f.name;
+    const help = (f) => (this.computeHelper ? this.computeHelper(f) : "") || "";
+    // redraw only when the schema, its labels and help, or the entity lists change
+    const key = JSON.stringify([this._schema, fields.map((f) => [label(f), help(f)]), fields.filter((f) => f.selector && f.selector.entity).map((f) => this._entities(f.selector.entity.domain, this._data[f.name]))]);
     if (key === this._key) return this._sync();
     this._key = key;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
-    const root = this.shadowRoot, label = (f) => (this.computeLabel ? this.computeLabel(f) : f.name) || f.name;
-    const help = (f) => (this.computeHelper ? this.computeHelper(f) : "") || "";
+    const root = this.shadowRoot;
     const style = document.createElement("style");
     style.textContent = FORM_CSS;
     const draw = (schema, into) => {
@@ -1529,11 +1562,13 @@ const SCHEMA = {
     { name: "feels_like", selector: { boolean: {} } },
   ],
   seasonal: [{ name: "seasonal", selector: { boolean: {} } }],
+  // "Sky and weather" (sky: false turns the sky off), leading the Sky section
+  skyon: [{ name: "sky", selector: { boolean: {} } }],
   sky: ["intensity", "band_strength", "phase_strength"].map((name) => ({ name, selector: NUM(...NUMBERS[name], "slider", "%") })),
   advanced: [{ name: "sun", selector: { entity: { domain: "sun" } } }],
 };
 // The option keys each form holds.
-const SLOTS = { weather: ["entity", "feels_like"], seasonal: ["seasonal"], sky: ["intensity", "band_strength", "phase_strength"], advanced: ["sun"] };
+const SLOTS = { weather: ["entity", "feels_like"], seasonal: ["seasonal"], skyon: ["sky"], sky: ["intensity", "band_strength", "phase_strength"], advanced: ["sun"] };
 
 // Which form draws the plain options: Home Assistant's when it is defined
 // (now, or within 2 seconds), else the editor's own. One console line says
@@ -1696,8 +1731,8 @@ class Editor {
           <h4 class="th"></h4><h4 class="te"></h4><p class="say" role="status"></p></div>
       </section>
       <details class="rh"><summary><span class="st"></span><span class="sv"></span></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
-      <details class="weather"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn nw" role="status" hidden></p><div class="caps"></div><div data-slot="weather"></div></details>
-      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="sky"></div></details>
+      <details class="weather"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn nw" role="status" hidden></p><div class="caps"></div><div data-slot="weather"></div><p class="h wl" hidden></p></details>
+      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="skyon"></div><p class="h sb" role="status" hidden></p><div data-slot="sky"></div></details>
       <details class="adv"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn ns" role="status" hidden></p><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p><p class="warn bo" role="status" hidden></p></fieldset><p class="also" hidden></p>
         <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div></details>
       <p class="note" hidden></p></div>`;
@@ -1720,7 +1755,8 @@ class Editor {
     $(".bo").textContent = tr("bandsOrder");
     $(".bad").textContent = tr("unreadable");
     $(".hint").textContent = tr("noCountryHint");
-    $(".note").textContent = tr("reducedNote");
+    $(".sb").textContent = tr("skyBothOff");
+    $(".wl").textContent = tr("weatherNoSky");
     $(".yl").textContent = tr("yamlFor");
     $(".ra").textContent = tr("resetAll");
     $(".rst .ask > span").textContent = tr("resetAsk");
@@ -1832,8 +1868,6 @@ class Editor {
   makeForms(tag) {
     for (const slot of Object.keys(SLOTS)) {
       const el = document.createElement(tag);
-      el.computeLabel = (s) => tr(`label.${s.name}`);
-      el.computeHelper = (s) => this.helper(s.name);
       el.addEventListener("value-changed", (e) => {
         e.stopPropagation();
         this.fromForm(slot, (e.detail && e.detail.value) || {});
@@ -1844,7 +1878,17 @@ class Editor {
       if (this.h) el.hass = this.h;
       this.root.querySelector(`[data-slot="${slot}"]`).append(el);
     }
+    this.labels();
     this.render();
+  }
+
+  // The forms' labels and help, new functions each time, so that a form
+  // draws them again: they follow the sky (skyTr), switched on or off.
+  labels() {
+    for (const el of Object.values(this.forms)) {
+      el.computeLabel = (s) => skyTr(`label.${s.name}`, {}, noSky(this.cfg));
+      el.computeHelper = (s) => this.helper(s.name);
+    }
   }
 
   helper(name) {
@@ -1852,7 +1896,7 @@ class Editor {
       const id = weatherEntity(undefined, this.h && this.h.states);
       return id ? tr("help.entityAuto", { id }) : tr("help.entityNone");
     }
-    return TEXT[`help.${name}`] || "";
+    return TEXT[`help.${name}`] == null ? "" : skyTr(`help.${name}`, {}, noSky(this.cfg));
   }
 
   // A form's new data → the changes it makes, as one config-changed.
@@ -2018,7 +2062,12 @@ class Editor {
     const reset = [...new Set([...(this.wasReset || []), ...resetBy(cfg)])].sort();
     $(".rs").hidden = !reset.length;
     $(".rs").textContent = reset.length ? tr("resetByUpdate", { list: andList(reset.map((n) => (TEXT[`setting.${n}`] ? tr(`setting.${n}`) : TEXT[`label.${n}`] ? tr(`label.${n}`) : n))) }) : "";
-    const sum = summary(cfg), off = g.seasonal === false;
+    const sum = summary(cfg), off = g.seasonal === false, ns = noSky(cfg);
+    // the sky off: the sliders hidden (their values kept), the texts without the sky
+    if (this.skyWas !== ns) { this.skyWas = ns; this.labels(); }
+    $('[data-slot="sky"]').hidden = ns;
+    $(".sb").hidden = !(ns && off);
+    $(".wl").hidden = !ns;
     for (const [slot, el] of Object.entries(this.forms)) {
       if (!el.schema || el.schema !== SCHEMA[slot]) el.schema = SCHEMA[slot];
       if (!this.editing.has(slot)) el.data = this.data(slot);
@@ -2086,11 +2135,12 @@ class Editor {
     $(".also").hidden = !also.length;
     $(".also").textContent = also.length ? tr("alsoYaml", { keys: also.join(", ") }) : "";
     $(".note").hidden = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    $(".note").textContent = skyTr("reducedNote", {}, ns);
     // what the card needs and Home Assistant does not have (only once hass
     // is here), and what the weather entity does not give
     const miss = missing(cfg, h), notes = miss.weather ? [] : weatherNotes(cfg, h);
     $(".nw").hidden = !miss.weather;
-    $(".nw").textContent = miss.weather === "entity" ? tr("noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("noWeather") : "";
+    $(".nw").textContent = miss.weather === "entity" ? skyTr("noWeatherId", { id: miss.weatherId }, ns) : miss.weather ? skyTr("noWeather", {}, ns) : "";
     const caps = $(".caps"), capText = notes.map((x) => x.text).join("|");
     if (caps.dataset.t !== capText) {
       caps.dataset.t = capText;
@@ -2098,7 +2148,7 @@ class Editor {
     }
     $(".ns").hidden = !miss.sun;
     const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
-    $(".ns").textContent = miss.sun ? tr(sunKey, { id: miss.sun }) : "";
+    $(".ns").textContent = miss.sun ? skyTr(sunKey, { id: miss.sun }, ns) : "";
     // the fold-away sections: what is set, in the closed header; a warning
     // there instead, and the section opens by itself (once per warning)
     const weatherWarn = miss.weather === "entity" ? tr("warn.noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("warn.noWeather") : notes.length ? notes[0].short : "";
@@ -2224,7 +2274,7 @@ for (const [tag, cls] of [[NAMES.editorForm, SfForm], [NAMES.editorList, SfShowL
 const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
-    TEXT, tr, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
+    TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
     readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
     missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },

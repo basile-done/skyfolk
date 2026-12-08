@@ -2034,6 +2034,14 @@ function pudSeed(el) {
   return PUD_SEEDS.get(el);
 }
 const pudHit = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) >= 2;
+// Are the puddles on for card o? `puddles: true` written, or `puddles` not
+// false and the sky on (skyOn: with the sky off they go with it unless
+// `puddles: true` brings them back; docs/DECISIONS.md, "Shows without the
+// sky"). The one check the draw, the history request and ctx.wet use.
+function puddlesOn(o) {
+  const p = o && o._config ? o._config.puddles : undefined;
+  return p === true || (p !== false && skyOn(o));
+}
 
 const PUDDLES = {
   deco: null,
@@ -2062,7 +2070,7 @@ const PUDDLES = {
   // Never with reduced motion on the device, also while the editor's
   // preview forces motion (SHOW.deviceReduced).
   ask(o, now = Date.now()) {
-    if (this.asked || o._config.puddles === false || SHOW.deviceReduced()) return;
+    if (this.asked || !puddlesOn(o) || SHOW.deviceReduced()) return;
     const h = o._hass, id = o._entity, ws = h && h.callWS;
     if (typeof ws !== "function" || !id || !h.states || !h.states[id]) return;
     this.asked = now;
@@ -2090,7 +2098,7 @@ const PUDDLES = {
     return { level, rain, ice, pal, fog, key: [level, rain, ice, pal, fog].join() };
   },
   wanted(o, st = this.state(o)) {
-    return o._config.puddles !== false && st.level > 0;
+    return puddlesOn(o) && st.level > 0;
   },
   // Another decoration's box over this spot of the card top.
   covered(el, x0, x1, y0, y1) {
@@ -3168,12 +3176,12 @@ const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, on
 // The stored side: `versions: { <setting>: n }` in the card's YAML, only for
 // a setting whose version is above 1 (no entry means 1).
 const SETTINGS = Object.freeze({
-  entity: 1, sun: 1, intensity: 2, feels_like: 1, band_strength: 2, phase_strength: 2, bands: 1,
+  entity: 1, sun: 1, sky: 1, intensity: 2, feels_like: 1, band_strength: 2, phase_strength: 2, bands: 1,
   seasonal: 1, "shows.cultures": 1, "shows.holidays": 1, "shows.everyday": 1,
   breaks: 1, play_minutes: 1, break_minutes: 1, puddles: 1, seasonal_preview: 1, preview: 1,
 });
 // The options' defaults (setConfig fills them in; the editor leaves them out).
-const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", intensity: 100, feels_like: true, band_strength: 100, phase_strength: 100, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3 });
+const CONFIG_DEFAULTS = Object.freeze({ sun: "sun.sun", sky: true, intensity: 100, feels_like: true, band_strength: 100, phase_strength: 100, seasonal: true, breaks: false, play_minutes: 1, break_minutes: 3 });
 // The sky's three strengths: whole percents from lowest to highest (100 is
 // the sky as drawn). The card turns them into its factors (percent / 100).
 const SKY_PERCENT = Object.freeze({ intensity: Object.freeze([30, 150]), band_strength: Object.freeze([50, 160]), phase_strength: Object.freeze([30, 150]) });
@@ -3251,15 +3259,34 @@ function bandsOf(v) {
 // The options a card plays by: the stored configuration gated by version
 // (settingsGate), the defaults filled in, and the numbers checked again
 // (whole minutes 1 to 99, whole-degree bands, the sky's three strengths
-// whole percents in SKY_PERCENT). `breaks` is on only when it is true. Never throws on a value; the shape of `shows` is checked by setConfig.
+// whole percents in SKY_PERCENT). `breaks` is on only when it is true;
+// `sky` is off only when it is false (docs/DECISIONS.md, "Shows without the
+// sky"). Never throws on a value; the shape of `shows` is checked by setConfig.
 function cardSettings(raw, table = SETTINGS) {
   const c = { ...CONFIG_DEFAULTS, ...settingsGate(raw, table).config };
   c.breaks = c.breaks === true;
+  c.sky = c.sky !== false;
   c.play_minutes = wholeIn(c.play_minutes, CONFIG_DEFAULTS.play_minutes);
   c.break_minutes = wholeIn(c.break_minutes, CONFIG_DEFAULTS.break_minutes);
   for (const k of Object.keys(SKY_PERCENT)) c[k] = wholeIn(c[k], CONFIG_DEFAULTS[k], ...SKY_PERCENT[k]);
   if (c.bands !== undefined) { const b = bandsOf(c.bands); if (b) c.bands = b; else delete c.bands; }
   return c;
+}
+// ---------------------------------------------------------------- the sky on or off
+// Is the sky on for card o (docs/DECISIONS.md, "Shows without the sky")?
+// A preview's `sky` (the address token sky:0 or sky:1, sf_sky, setPreview(),
+// YAML `preview:`) wins over the option, as `puddles` does: false, 0, "0"
+// or "false" turn it off, true, 1, "1" or "true" on; anything else leaves
+// the option. The option `sky` is off only when it is false. Never throws.
+function skyOn(o) {
+  try {
+    const v = (o && typeof o._overrides === "function" && o._overrides()) || {};
+    if (v.sky === false || v.sky === 0 || v.sky === "0" || v.sky === "false") return false;
+    if (v.sky === true || v.sky === 1 || v.sky === "1" || v.sky === "true") return true;
+    return !(o && o._config && o._config.sky === false);
+  } catch (e) {
+    return true;
+  }
 }
 
 // ==== core/77-dashboard.js ====
@@ -4069,11 +4096,12 @@ function seasonCtx(o) {
   };
 }
 // How wet the cards are: the puddles' level (PUDDLES.state: 0 dry … 4 full,
-// forced by a preview's puddles); 0 with puddles: false, before any state,
+// forced by a preview's puddles); 0 while the puddles are off (puddlesOn:
+// puddles: false, or the sky off without puddles: true), before any state,
 // or on any error.
 function wetOf(o) {
   try {
-    return (o._config && o._config.puddles === false) || typeof o._overrides !== "function" ? 0 : PUDDLES.state(o).level || 0;
+    return typeof o._overrides !== "function" || !puddlesOn(o) ? 0 : PUDDLES.state(o).level || 0;
   } catch (e) {
     return 0;
   }
@@ -4540,7 +4568,7 @@ function selfTest(card, options) {
 // on view changes), never stored; ignored with sf_selftest.
 let URLP = null; // { season, overrides, force, label } or null
 const URLP_WARNED = new Set();
-const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles", sf_rising: "rising", sf_noon: "noon" };
+const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles", sf_rising: "rising", sf_noon: "noon", sf_sky: "sky" };
 
 // Pure: the address parts → null or { selftest, off, season, overrides,
 // force, unknown, label }. Never throws.
@@ -4556,6 +4584,7 @@ function parseUrlPreview(search, hash, seasonIds) {
       if (t === "force") return ["force", true];
       if (/^rising(:[01])?$/.test(t)) return ["rising", t.length > 6 ? t.slice(7) === "1" : true];
       if (/^noon(:[01])?$/.test(t)) return ["noon", t.length > 4 ? t.slice(5) === "1" : true];
+      if (/^sky(:[01])?$/.test(t)) return ["sky", t.length > 3 ? t.slice(4) === "1" : true];
       if (/^puddles(:[0-4])?$/.test(t)) return ["puddles", t.length > 7 ? +t.slice(8) : 4];
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(t)) {
         const [y, m, d] = t.split("-").map(Number), dt = new Date(y, m - 1, d, 12);
@@ -4571,7 +4600,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     };
     const seen = new Set();
     const take = (t, want, label) => {
-      const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : (want === "rising" || want === "noon") && /^[01]$/.test(t) ? [want, t === "1"] : kind(t);
+      const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : (want === "rising" || want === "noon" || want === "sky") && /^[01]$/.test(t) ? [want, t === "1"] : kind(t);
       if (!k || (want && k[0] !== want) || seen.has(k[0])) return r.unknown.push(label);
       seen.add(k[0]);
       if (k[0] === "season") r.season = k[1];
@@ -4583,7 +4612,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     for (const t of tokens) take(t, null, t);
     for (const [k, want] of Object.entries(URLP_PARAMS)) if (params.has(k)) take(params.get(k).trim().toLowerCase(), want, `${k}=${params.get(k)}`);
     const o = r.overrides;
-    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, o.puddles != null ? `puddles ${o.puddles}` : null, o.rising != null ? (o.rising ? "rising" : "rising 0") : null, o.noon != null ? (o.noon ? "noon" : "noon 0") : null, r.force ? "force" : null].filter((v) => v != null).join(" · ");
+    r.label = [r.season, o.condition, o.phase, o.band, o.temperature != null ? `${o.temperature}°` : null, o.date, o.puddles != null ? `puddles ${o.puddles}` : null, o.rising != null ? (o.rising ? "rising" : "rising 0") : null, o.noon != null ? (o.noon ? "noon" : "noon 0") : null, o.sky != null ? `sky ${o.sky ? 1 : 0}` : null, r.force ? "force" : null].filter((v) => v != null).join(" · ");
     return r;
   } catch (e) {
     return null;
@@ -4663,6 +4692,17 @@ function rivalOnView(card, names = NAMES.rivals) {
   return false;
 }
 
+// The variables the sky sets on <html>, each with the values a sky (this
+// build's or the other's) gives it (_layer, _textVars, SF.headingText).
+const SKY_OWN = {
+  "--lovelace-background": ["transparent"],
+  "--ha-panel-background": ["transparent"],
+  "--app-header-text-color": ["#f2f5f8"],
+  "--app-header-background-color": ["rgba(10,16,26,.35)"],
+  "--ha-heading-card-title-color": ["#f2f5f8", "#ffffff", "#000000"],
+  "--ha-heading-card-subtitle-color": ["#e3e8ee", "#ffffff", "#000000"],
+};
+
 class SkyfolkCard extends HTMLElement {
   // The card picker's starting config (stubConfig).
   static getStubConfig(hass) {
@@ -4711,7 +4751,7 @@ class SkyfolkCard extends HTMLElement {
       });
     }
     // Seasonal / preview options changed: stop or reschedule shows, re-render a forced sky.
-    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.shows, c.seasons, c.breaks, c.play_minutes, c.break_minutes, c.seasonal_preview, c.preview, c.puddles]);
+    const c = this._config, seasonKey = JSON.stringify([c.seasonal, c.shows, c.seasons, c.breaks, c.play_minutes, c.break_minutes, c.seasonal_preview, c.preview, c.puddles, c.sky]);
     if (seasonKey !== this._seasonKey) {
       this._seasonKey = seasonKey;
       if (c.seasonal === false && SHOW.run && SHOW.run.owner === this) SHOW.stop();
@@ -4798,11 +4838,24 @@ class SkyfolkCard extends HTMLElement {
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;
     const key = `${sc.condition}|${sc.phase}|${sc.dark}|${sc.band}`;
-    const existing = document.getElementById(LAYER_ID);
-    // Repaint also when the layer is missing or stale (self-heal).
-    if (this._key !== key || !existing || existing.dataset.key !== key) {
+    // Only a flip of this card's own sky (on to off) looks at the layer: a
+    // card with the sky off that checked on every update could take the
+    // layer down while a card with the sky on is re-attached (the 300 ms of
+    // disconnectedCallback). setConfig and a preview reach here as a flip.
+    const on = skyOn(this), flipped = this._skyWas === true && !on;
+    this._skyWas = on;
+    if (on) {
+      const existing = document.getElementById(LAYER_ID);
+      // Repaint also when the layer is missing or stale (self-heal).
+      if (this._key !== key || !existing || existing.dataset.key !== key) {
+        this._key = key;
+        this._paint(key);
+      }
+    } else {
+      // The sky off (docs/DECISIONS.md, "Shows without the sky"): nothing
+      // painted; the layer goes when no other live card wants it.
       this._key = key;
-      this._paint(key);
+      if (flipped && this._connected) SkyfolkCard._skyCheck();
     }
     // strip
     const icon = this.shadowRoot.querySelector("ha-icon");
@@ -4906,7 +4959,7 @@ class SkyfolkCard extends HTMLElement {
         SkyfolkCard._live.delete(this);
         if (SHOW.run && SHOW.run.owner === this) SHOW.stop();
         if (SkyfolkCard._live.size === 0) SkyfolkCard._remove();
-        else { SHOW.arm(); DECOR.sync(); }
+        else { SkyfolkCard._skyCheck(); SHOW.arm(); DECOR.sync(); }
       }
       if (this._hass) this._notice();
     } else if (this._off !== false) {
@@ -4942,12 +4995,13 @@ class SkyfolkCard extends HTMLElement {
       if (SkyfolkCard._live.size === 0) return SkyfolkCard._remove();
       // Another instance carries on with a fresh window.
       if (SHOW.run && !SHOW.run.owner.isConnected) { SHOW.stop(); SHOW.arm(); }
+      SkyfolkCard._skyCheck(); // the others may all have the sky off
       DECOR.sync();
     }, 300);
   }
 
   _paint(key) {
-    if (!this._connected || this._off) return;
+    if (!this._connected || this._off || !skyOn(this)) return;
     const [condition, phase, darkStr, band] = key.split("|");
     const dark = darkStr === "true";
     const layer = SkyfolkCard._layer();
@@ -4967,7 +5021,9 @@ class SkyfolkCard extends HTMLElement {
     SkyfolkCard._textVars(sky.night, SF.headingText(sky));
   }
 
-  static _textVars(light, head) {
+  // The text colours over the sky; one the sky leaves unset is the theme's
+  // own again (SkyfolkCard._prior), or none.
+  static _textVars(light, head, prior = SkyfolkCard._prior || {}) {
     const s = document.documentElement.style;
     // all cleared first, then set in one fixed order, so the same state is the same style
     const vars = {
@@ -4978,7 +5034,21 @@ class SkyfolkCard extends HTMLElement {
       "--ha-heading-card-subtitle-color": head && head.subtitle,
     };
     for (const k of Object.keys(vars)) s.removeProperty(k);
-    for (const [k, v] of Object.entries(vars)) if (v) s.setProperty(k, v);
+    for (const [k, v] of Object.entries(vars)) if (v || prior[k]) s.setProperty(k, v || prior[k]);
+  }
+
+  // The theme's own values of the variables the sky sets on <html> (Home
+  // Assistant applies a theme as inline variables there), read once when
+  // the layer is made, so that taking the sky away gives them back. A value
+  // that is already a sky's own (this build's or the other's) is not one.
+  static _record() {
+    if (SkyfolkCard._prior) return;
+    const s = document.documentElement.style, prior = {};
+    for (const [k, own] of Object.entries(SKY_OWN)) {
+      const v = s.getPropertyValue(k).trim();
+      if (v && !own.includes(v.toLowerCase())) prior[k] = v;
+    }
+    SkyfolkCard._prior = prior;
   }
 
   static _layer() {
@@ -4991,6 +5061,7 @@ class SkyfolkCard extends HTMLElement {
       el = document.createElement("div");
       el.id = LAYER_ID;
       document.body.appendChild(el);
+      SkyfolkCard._record();
     }
     // HA's opaque view background (hui-view-background) would hide the layer
     // depending on stacking order: make it transparent (inherits from <html>).
@@ -5014,15 +5085,42 @@ class SkyfolkCard extends HTMLElement {
   static _remove() {
     SHOW.stop();
     DECOR.stop();
-    const el = document.getElementById(LAYER_ID);
+    SkyfolkCard._unsky();
+  }
+
+  // The sky layer, its style and the variables it set on <html> taken away:
+  // each variable back to the theme's own value (_record), or none. Only
+  // where this build's layer is on the page: a page whose cards all have the
+  // sky off never had them, and the theme's own values stay.
+  static _unsky() {
+    const el = document.getElementById(LAYER_ID), st = document.getElementById(LAYER_ID + "-style");
+    if (!el && !st) return;
     if (el) el.remove();
-    const st = document.getElementById(LAYER_ID + "-style");
     if (st) st.remove();
+    const prior = SkyfolkCard._prior || {};
+    SkyfolkCard._prior = null;
     // The other build's sky is on the page: the <html> variables are its own.
     if (OTHER_LAYERS.some((id) => document.getElementById(id))) return;
-    document.documentElement.style.removeProperty("--lovelace-background");
-    document.documentElement.style.removeProperty("--ha-panel-background");
-    SkyfolkCard._textVars(false);
+    const s = document.documentElement.style;
+    for (const k of ["--lovelace-background", "--ha-panel-background"]) {
+      if (prior[k]) s.setProperty(k, prior[k]);
+      else s.removeProperty(k);
+    }
+    SkyfolkCard._textVars(false, null, prior);
+  }
+
+  // Does a live card that is drawing have the sky on (skyOn)? The layer
+  // lives while one does.
+  static _skyWanted() {
+    for (const c of SkyfolkCard._live) if (!c._off && c._connected && skyOn(c)) return true;
+    return false;
+  }
+
+  // The sky turned off on a card, or a card with the sky on gone: the layer
+  // and its variables go at once when no live card wants the sky any more;
+  // a card with the sky off never takes away another card's.
+  static _skyCheck() {
+    if (!SkyfolkCard._skyWanted()) SkyfolkCard._unsky();
   }
 
   getCardSize() {
@@ -5036,6 +5134,8 @@ class SkyfolkCard extends HTMLElement {
 
 // Connected instances; the shared layer is removed only when this is empty.
 SkyfolkCard._live = new Set();
+// The theme's own values of the sky's <html> variables while the layer is up (_record).
+SkyfolkCard._prior = null;
 // Dev build: the cards running _check; the tab coming back checks them.
 SkyfolkCard._watched = new Set();
 document.addEventListener("visibilitychange", () => {
@@ -5289,7 +5389,7 @@ function editorPicked(onEnd) {
 // picker entry; the card's code is skyfolk-today.js next to the card,
 // fetched once per page when the card is first placed (as the editor's).
 // The core names the today file uses (written by the build, as kit).
-const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, dashReadOnly, evening, follow, followedGroups, isEveryday, line, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, shown, todaySource });
+const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, dashReadOnly, evening, follow, followedGroups, isEveryday, line, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, shown, skyOn, todaySource });
 const TODAY = {
   ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
   failed: (e) => (e && e.sfVersion
@@ -5462,7 +5562,7 @@ export const __test = Object.freeze({
   CALENDAR, DAY, DATE, solarDate, afterNoon, resolveAll, forcedBeat, parsePick,
   SEASONS, season: (id) => showById(id), SHOW_ALIASES, showId, showIds, showById, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
-  PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps,
+  PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps, puddlesOn, skyOn,
   SHOW, DECOR, CAPS, DIALOG, dialogEvent, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
   CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, CULTURE_COUNTRY, stubShows, stubConfig, sunOf, culturesOf, preselected, showsProblem, isEveryday,
   SETTINGS, SHOWS_PARTS, settingsGate, versionsFor, storedVersion, wholeIn, bandsOf, BAND_KEYS, BAND_RANGE, cardSettings, SKY_PERCENT,

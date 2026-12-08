@@ -449,6 +449,56 @@ describe("the editor, other cases", () => {
   }, { haform: true, query: { later: "1" } });
 
 
+  // Shows without the sky (docs/DECISIONS.md, "Shows without the sky").
+  edTest("\"Sky and weather\" leads the Sky section: off hides the sliders (their values kept) and writes only sky: false; the texts follow; on again leaves it out", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const look = () => p.evaluate(() => ({
+      first: $ed(".sky summary").nextElementSibling.dataset.slot,
+      sliders: $ed('[data-slot="sky"]').hidden, both: $ed(".sb").hidden ? null : $ed(".sb").textContent, line: $ed(".wl").hidden ? null : $ed(".wl").textContent,
+      head: $ed(".sky .sv").textContent,
+      words: [haForm("weather").computeLabel({ name: "feels_like" }), haForm("seasonal").computeHelper({ name: "seasonal" })],
+      data: [haForm("skyon").data, haForm("sky").data],
+    }));
+    const switchForm = await p.evaluate(() => [haForm("skyon").schema, haForm("skyon").computeLabel({ name: "sky" }), haForm("skyon").computeHelper({ name: "sky" })]);
+    assert.deepEqual(switchForm, [[{ name: "sky", selector: { boolean: {} } }], "Sky and weather", "Off: no sky behind the dashboard and no puddles. The dashboard keeps its own background. The weather strip stays, and the shows still play and still follow the real weather."]);
+    assert.deepEqual(await look(), {
+      first: "skyon", sliders: false, both: null, line: null, head: "Animation 80%",
+      words: ["Colour the sky by the \"feels like\" temperature", "Off: no shows; the sky stays"], data: [{ sky: true }, { intensity: 80, band_strength: 100, phase_strength: 100 }],
+    });
+    await p.evaluate(() => haForm("skyon").fire({ sky: false }));
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", sky: false, intensity: 80, versions: { intensity: 2 } });
+    assert.deepEqual(await look(), {
+      first: "skyon", sliders: true, both: null, line: "The strip and the shows follow this weather.", head: "Off: the dashboard keeps its own background",
+      words: ["Use the \"feels like\" temperature", "Off: no shows; the weather strip stays"], data: [{ sky: false }, { intensity: 80, band_strength: 100, phase_strength: 100 }],
+    });
+    await p.evaluate(() => haForm("seasonal").fire({ seasonal: false }));
+    assert.equal((await look()).both, "The sky and the shows are both off: only the weather strip shows.");
+    await p.evaluate(() => haForm("skyon").fire({ sky: true }));
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", intensity: 80, seasonal: false, versions: { intensity: 2 } }, "on is the default: left out");
+    const back = await look();
+    assert.deepEqual([back.sliders, back.both, back.line, back.head], [false, null, null, "Animation 80%"]);
+    // Reset all leaves it unset
+    await p.evaluate(() => haForm("skyon").fire({ sky: false }));
+    await p.evaluate(() => { $open(".adv"); $ed(".ra").click(); $ed(".rst .yes").click(); });
+    assert.equal("sky" in (await p.evaluate(() => $last().config)), false);
+  }, { haform: true, cfg: { type: "custom:skyfolk-card", intensity: 80, versions: { intensity: 2 } } });
+
+  edTest("the sky off in the editor's own form: the switch, the sliders gone, the labels drawn again without the sky", async (p) => {
+    await ready(p);
+    const labels = () => p.evaluate(() => [...window.ed.shadowRoot.querySelector('[data-slot="weather"] > sf-form').shadowRoot.querySelectorAll("label")].map((l) => l.textContent));
+    assert.deepEqual(await labels(), ["Weather entity", "Colour the sky by the \"feels like\" temperature"]);
+    await p.getByText("Sky", { exact: true }).click();
+    await p.getByRole("checkbox", { name: "Sky and weather" }).uncheck();
+    assert.deepEqual(await p.evaluate(() => window.changes.map((c) => c.config)), [{ type: "custom:skyfolk-card", sky: false }]);
+    assert.equal(await p.locator('[data-slot="sky"] sf-form input[data-name="intensity"]').isVisible(), false, "the sliders are not shown");
+    assert.deepEqual(await labels(), ["Weather entity", "Use the \"feels like\" temperature"]);
+    await p.getByRole("checkbox", { name: "Sky and weather" }).check();
+    assert.deepEqual(await p.evaluate(() => window.changes[1].config), { type: "custom:skyfolk-card" });
+    assert.equal(await p.locator('[data-slot="sky"] sf-form input[data-name="intensity"]').isVisible(), true);
+    assert.deepEqual(await labels(), ["Weather entity", "Colour the sky by the \"feels like\" temperature"]);
+  }, { cfg: { type: "custom:skyfolk-card" } });
+
   edTest("Shows off: the lists greyed and the previews off, with the reason", async (p) => {
     await ready(p);
     await helpers(p);

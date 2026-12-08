@@ -33,6 +33,27 @@ with the red flag and its white dove, and a long table of bread and soup
 with mint is laid for anyone who comes. Off until you enable it, like
 every regional show.
 
+**Shows without the sky** (#89): switch off "Sky and weather" in the
+editor (`sky: false`) and the dashboard keeps its own background and theme,
+while the shows still play on the cards and follow the real weather.
+
+- No sky, clouds, rain, snow, stars or lightning behind the dashboard, and
+  no change to the top bar or the headings' colours. The weather strip
+  stays as it is, and its tap still opens the weather.
+- No puddles either, and no history request for them, unless you write
+  `puddles: true`.
+- Switching it off or on and saving takes effect at once, without a reload.
+  With several Skyfolk cards on one view, the sky stays while one of them
+  has it on.
+- When the sky goes (switched off, or the card leaving the page), a
+  custom theme's own background, top bar and heading colours come back.
+- For trying it out: `#sf_preview=sky:0` (or `sky:1`), `sf_sky=0|1`, and
+  `sky` in `preview:`. The live self-test checks that nothing is painted
+  when the sky is off.
+- With the sky off, night scenes drawn for a dark sky are fainter on a
+  light theme, and a figure may carry an umbrella with no rain on screen:
+  it is the real weather.
+
 The release also carries `skyfolk.zip`, every file of the card in one
 download.
 

@@ -991,3 +991,60 @@ test("the dist/ editor is the one the build writes (with the other files: build.
   const file = path.join(ROOT, "dist", ed.name);
   assert.ok(fs.existsSync(file), "dist/skyfolk-editor.js exists: run npm run build");
 });
+
+// "Sky and weather" (docs/DECISIONS.md, "Shows without the sky"): only
+// sky: false is written; the texts that speak of the sky follow it.
+describe("the sky switch", () => {
+  test("its form leads the Sky section; only sky: false is written, in the README's place", () => {
+    assert.deepEqual(P.SLOTS.skyon, ["sky"]);
+    assert.deepEqual(P.SCHEMA.skyon, [{ name: "sky", selector: { boolean: {} } }]);
+    assert.deepEqual(P.SLOTS.sky, ["intensity", "band_strength", "phase_strength"], "the sliders stay a form of their own");
+    assert.equal(P.KEY_ORDER.indexOf("sky"), P.KEY_ORDER.indexOf("sun") + 1);
+    const off = CHANGE.option({ type: "custom:skyfolk-card", entity: "weather.home", intensity: 80, versions: { intensity: 2 } }, "sky", false);
+    assert.equal(text(off), '{"type":"custom:skyfolk-card","entity":"weather.home","sky":false,"intensity":80,"versions":{"intensity":2}}', "no versions entry: version 1");
+    assert.equal(text(CHANGE.option(off, "sky", true)), '{"type":"custom:skyfolk-card","entity":"weather.home","intensity":80,"versions":{"intensity":2}}', "on is the default: left out");
+    assert.equal(text(canonical({ sky: true })), "{}");
+    assert.equal(P.effective(off).intensity, 80, "the sliders' values are kept while the sky is off");
+    assert.equal(P.yamlText(CHANGE.option({ type: "custom:skyfolk-card" }, "sky", false)), "type: custom:skyfolk-card\nsky: false");
+  });
+  test("Reset all and a new card leave it unset (on)", () => {
+    const h = { states: { "weather.home": { state: "sunny", attributes: { temperature: 3 } } }, config: { country: "RO" } };
+    assert.deepEqual(CHANGE.reset({ type: "custom:skyfolk-card", sky: false, grid_options: { rows: 1 } }, h), { type: "custom:skyfolk-card", entity: "weather.home", grid_options: { rows: 1 } });
+    assert.equal("sky" in T.SkyfolkCard.getStubConfig(h), false);
+  });
+  test("the texts: the switch, its help, the both-off line, the Weather section's line", () => {
+    assert.equal(P.tr("label.sky"), "Sky and weather");
+    assert.equal(P.tr("help.sky"), "Off: no sky behind the dashboard and no puddles. The dashboard keeps its own background. The weather strip stays, and the shows still play and still follow the real weather.");
+    assert.equal(P.tr("skyBothOff"), "The sky and the shows are both off: only the weather strip shows.");
+    assert.equal(P.tr("weatherNoSky"), "The strip and the shows follow this weather.");
+    assert.equal(P.noSky({}), false);
+    assert.equal(P.noSky({ sky: false }), true);
+    assert.equal(P.noSky({ sky: "no" }), false, "only false turns it off, as on the card");
+  });
+  test("with the sky off the texts say the same without the sky; with it on, as before", () => {
+    assert.equal(P.skyTr("help.seasonal", {}, false), "Off: no shows; the sky stays");
+    assert.equal(P.skyTr("help.seasonal", {}, true), "Off: no shows; the weather strip stays");
+    assert.equal(P.skyTr("label.feels_like", {}, true), "Use the \"feels like\" temperature");
+    assert.equal(P.skyTr("label.intensity", {}, true), P.tr("label.intensity"), "a key without its own text: the usual one");
+    assert.equal(P.skyTr("noWeather", {}, true), "No weather entity found. The shows play as under a clear sky and the strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).");
+    assert.match(P.skyTr("noWeatherId", { id: "weather.x" }, true), /weather\.x was not found.*strip shows "Weather unavailable".*neutral weather/);
+    assert.match(P.skyTr("noSun", { id: "sun.sun" }, true), /Sun integration.*location.*Settings, Devices & services, Add integration, Sun/);
+    assert.match(P.skyTr("reducedNote", {}, true), /plays no shows here\. The ▶ preview/);
+    const skyWords = /colour|\bthe sky\b|sky's/i;
+    for (const k of Object.keys(P.TEXT).filter((x) => x.endsWith("NoSky"))) assert.doesNotMatch(P.TEXT[k], skyWords, k);
+    for (const k of ["help.seasonal", "upOff", "upNoEveryday", "reducedNote", "noWeather", "noWeatherId", "capTemp", "noSun", "val.feelsOn", "val.feelsOff", "label.feels_like"]) assert.ok(P.TEXT[`${k}NoSky`], `${k} has a text without the sky`);
+  });
+  test("the closed headers, the notes and the panel's line follow the sky", () => {
+    const h = { states: { "weather.home": { state: "sunny", attributes: { friendly_name: "Home" } } } };
+    assert.equal(P.skyValue({ sky: false, intensity: 80, versions: { intensity: 2 } }), "Off: the dashboard keeps its own background");
+    assert.equal(P.weatherValue({ entity: "weather.home", sky: false }, h), "Home (weather.home) · \"feels like\" on");
+    assert.equal(P.weatherValue({ entity: "weather.home", sky: false, feels_like: false }, h), "Home (weather.home) · \"feels like\" off");
+    assert.deepEqual(P.weatherNotes({ entity: "weather.home", sky: false }, h).map((n) => n.text), ["weather.home gives no temperature, so the shows take the \"cool\" band and the weather strip shows no temperature."]);
+    const n = DAY.num(2026, 12, 2);
+    const off = P.strip({ sky: false, seasonal: false }, n, "en");
+    assert.equal(off.sky, false);
+    assert.equal(P.everydayLine(off), "Shows are switched off. The weather strip stays.");
+    assert.equal(P.everydayLine(P.strip({ sky: false, shows: { cultures: [], everyday: Object.fromEntries(EVERYDAY.map((id) => [id, false])) } }, n, "en")), "No everyday show is on: the 30 days left free have no show.");
+    assert.equal(P.strip({}, n, "en").sky, true);
+  });
+});
