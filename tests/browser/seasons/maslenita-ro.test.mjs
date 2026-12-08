@@ -181,6 +181,58 @@ describe("Maslenița", () => {
     await until(p, () => { const b = sfTest.seasonFor(wb); return b && b.id === "maslenita-ro" && b.part === "lead" && b.dayIndex === 3; }, null, 10000);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-14", condition: "cloudy", phase: "morning" } }, timeout: 60000 });
 
+  h.test("the lotca crosses whole on the screen: its keel line just over the bottom edge, never under it", async (p) => {
+    const r = await p.evaluate(async () => {
+      const out = [];
+      const t0 = performance.now();
+      while (performance.now() - t0 < 40000 && out.length < 20) {
+        const a = document.querySelector('#skyfolk-show [data-sf-actor="lotca"] .fr');
+        if (a) { const b = __rect(a); if (b.right > 0 && b.left < innerWidth) out.push({ top: b.top, bottom: b.bottom }); }
+        await new Promise((ok) => setTimeout(ok, 200));
+      }
+      return { out, h: innerHeight, vv: visualViewport.height };
+    });
+    assert.ok(r.out.length >= 5, `the lotca seen (${r.out.length})`);
+    for (const b of r.out) assert.ok(b.bottom <= Math.min(r.h, r.vv) - 2 && b.bottom >= Math.min(r.h, r.vv) - 8, `lotca ${b.top}–${b.bottom} on a screen ${r.h} (seen ${r.vv}) tall`);
+  }, opts(`${ID}:after`, { condition: "sunny", phase: "afternoon" }, { beats: ["lotca"] }, { timeout: 90000 }));
+
+  h.test("Saturday in the rain: no pelicans over the cards", async (p) => {
+    await p.evaluate((sel) => {
+      window.__seen = 0;
+      new MutationObserver(() => { if (document.querySelector(sel)) window.__seen++; }).observe(document.documentElement, { subtree: true, childList: true });
+    }, actor("pelicans"));
+    // Saturday's whole sequence: the dancers, the cook, then (in dry weather) the pelicans
+    await until(p, () => __vis(["dancer"]).length >= 3, null, 40000);
+    await until(p, () => __vis(["cook"]).length >= 1, null, 40000);
+    await until(p, () => !__vis(["cook"]).length, null, 40000);
+    await p.waitForTimeout(10000);
+    assert.equal(await p.evaluate(() => window.__seen), 0);
+  }, opts(`${ID}:lead:5`, { condition: "rainy", phase: "afternoon" }, null, { timeout: 150000 }));
+
+  h.test("on a phone: the villagers stand on a tile, never on the card right under it (the tile's title and value stay readable)", async (p) => {
+    const r = await p.evaluate(async () => {
+      let n = 0;
+      const bad = [];
+      const t0 = performance.now();
+      while (performance.now() - t0 < 50000) {
+        // (the cook still goes to her plate, wherever it stands)
+        const cards = sfTest.DECOR.all, tiles = cards.filter((t) => t.height <= 80 && t.room >= 64), plates = T.decor("blini").map((b) => sfTest.DECOR.all.find((c) => Math.abs(__rect(b).bottom - c.top) < 6 && __cx(__rect(b)) > c.l && __cx(__rect(b)) < c.r)).filter(Boolean).map((c) => c.el);
+        for (const a of __vis(["cook", "lad", "dancer", "elder"])) {
+          const r = __rect(a.querySelector(".fr")), x = __cx(r);
+          const c = cards.find((k) => Math.abs(r.bottom - k.top) <= 3 && x > k.l && x < k.r);
+          if (!c) continue; // in the air
+          n++;
+          const t = tiles.find((t) => t !== c && t.top + t.height <= c.top && t.top + t.height >= c.top - 24 && r.right > t.l && r.left < t.r);
+          if (t && !plates.includes(c.el)) bad.push([a.dataset.sfActor, Math.round(x), Math.round(c.top), Math.round(t.top)]);
+        }
+        await new Promise((ok) => setTimeout(ok, 150));
+      }
+      return { n, bad: bad.slice(0, 6), count: bad.length };
+    });
+    assert.ok(r.n > 40, `villagers seen on the cards (${r.n})`);
+    assert.deepEqual(r.bad, [], `${r.count} samples under a tile`);
+  }, { ...opts(`${ID}:day`, { condition: "sunny", phase: "afternoon" }, { beats: ["haravod", "meet", "cook"] }), viewport: PHONE, timeout: 120000 });
+
   h.test("on a phone with no cards: the two still meet and bow, along the bottom edge", async (p) => {
     await meeting(p, "bow", 60000);
   }, { ...opts(`${ID}:day`, { condition: "cloudy", phase: "dusk" }), viewport: PHONE, query: { tiles: "0" }, timeout: 90000 });

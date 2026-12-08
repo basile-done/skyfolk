@@ -171,6 +171,69 @@ describe("Caloianul", () => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="drop"]'), null, 15000);
   }, { mode: "window", cfg: cfg(`${ID}:day:2`), timeout: 90000 });
 
+  h.test("day 2: the cloud with drops rides along the water's row, its bottom just above the water", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("stream").length >= 1, null, 15000);
+    const r = await p.evaluate(async () => {
+      const out = [];
+      const t0 = performance.now();
+      while (performance.now() - t0 < 40000 && out.length < 12) {
+        const c = document.querySelector('#skyfolk-show [data-sf-actor="cloud"] .fr'), ws = T.decor("stream").map((b) => __rect(b));
+        if (c && ws.length) { const b = __rect(c); if (b.right > 0 && b.left < innerWidth) out.push({ bottom: b.bottom, water: Math.min(...ws.map((w) => w.top)) }); }
+        await new Promise((ok) => setTimeout(ok, 250));
+      }
+      return out;
+    });
+    assert.ok(r.length >= 4, `the cloud seen (${r.length})`);
+    for (const q of r) assert.ok(q.bottom <= q.water && q.bottom >= q.water - 16, `cloud bottom ${q.bottom} over the water at ${q.water}`);
+  }, { mode: "window", cfg: cfg(`${ID}:day:2`), timeout: 90000 });
+
+  h.test("day 1: the dry cloud passes well clear of the weather strip", async (p) => {
+    await install(p);
+    const r = await p.evaluate(async () => {
+      const tops = [];
+      const t0 = performance.now();
+      while (performance.now() - t0 < 30000 && tops.length < 12) {
+        const c = document.querySelector('#skyfolk-show [data-sf-actor="cloud"] .fr');
+        if (c) tops.push(__rect(c).top);
+        await new Promise((ok) => setTimeout(ok, 250));
+      }
+      return { tops, strip: sfTest.DECOR.clear.y - 2 };
+    });
+    assert.ok(r.tops.length >= 4, `the cloud seen (${r.tops.length})`);
+    assert.ok(Math.min(...r.tops) >= r.strip + 16, `cloud top ${Math.min(...r.tops)}, strip bottom ${r.strip}`);
+  }, { mode: "window", cfg: cfg(`${ID}:day:1`, { condition: "partlycloudy", phase: "afternoon" }), timeout: 60000 });
+
+  for (const [what, wx] of [["snow", { condition: "snowy", phase: "afternoon", temperature: -4 }], ["a storm", { condition: "lightning-rainy", phase: "afternoon" }]]) {
+    h.test(`day 2 in ${what}: no girl is seen inside a card (no jump down the face of a card or over the water's row)`, async (p) => {
+      await install(p);
+      const r = await p.evaluate(async () => {
+        let seen = 0;
+        const inside = [], last = new Map();
+        const t0 = performance.now();
+        while (performance.now() - t0 < 40000) {
+          // the cards a girl can stand on (the drop-in from under the strip
+          // passes the cards above them); a frame counts when she is going
+          // down more than along (a drop down a card's face, a hop over the
+          // water's row), not the long leap off the screen at the end (the core's)
+          const cards = sfTest.DECOR.all.filter((c) => c.room >= 64);
+          for (const a of __seen("girl")) {
+            const r = __rect(a.querySelector(".fr")), x = (r.left + r.right) / 2, q = last.get(a);
+            last.set(a, { x, y: r.bottom });
+            seen++;
+            if (q && Math.abs(r.bottom - q.y) < Math.abs(x - q.x)) continue;
+            const c = cards.find((k) => x > k.l && x < k.r && r.bottom > k.top + 10 && r.bottom < k.top + k.height);
+            if (c) inside.push([Math.round(x), Math.round(r.bottom), Math.round(c.top)]);
+          }
+          await new Promise((ok) => setTimeout(ok, 100));
+        }
+        return { seen, inside };
+      });
+      assert.ok(r.seen > 50, `girls seen (${r.seen})`);
+      assert.deepEqual(r.inside, []);
+    }, { mode: "window", cfg: cfg(`${ID}:day:2`, wx), query: { demo: "home" }, timeout: 90000 }); // the demo's tall cards stand over smaller ones
+  }
+
   h.test("day 2 in rain: no umbrellas, no drawn cloud; the girls throw their arms up and hold them there", async (p) => {
     await install(p);
     await until(p, () => __seen("girl").length >= 1, null, 20000);

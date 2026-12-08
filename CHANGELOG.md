@@ -73,6 +73,13 @@ Fixed:
 - **Visual editor:** Tab from "Shows on" now goes on to the first
   country's button (or the next button); the focus no longer drops to
   the page there (#107).
+- **Caloianul:** the girls no longer end a walk inside a card in snow or a
+  storm; they stand on its top. The cloud that follows the doll rides along
+  the water's row instead of over the "What's on today" title, and the dry
+  cloud keeps clear of the weather strip.
+- **Maslenița:** at phone width the villagers stand on the short cards'
+  tops instead of over their title and value; the pelicans stay away in
+  the rain; the boat at the foot of the page stays whole on screen.
 
 ## 0.2.9
 

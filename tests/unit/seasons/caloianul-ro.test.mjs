@@ -280,6 +280,37 @@ describe("sprite data", () => {
   });
 });
 
+describe("the girls' route", () => {
+  const card = (l, top, w, h) => ({ l, r: l + w, top, height: h });
+  const leg = (c, x0, x1) => ({ c, x0, x1, y: c.top });
+  // a wide camera card over two tiles; a row of cards beside it
+  const cam = card(864, 237, 384, 248), chime = card(864, 493, 188, 56), robin = card(1060, 493, 188, 56), heat = card(448, 237, 384, 312);
+  const all = [cam, chime, robin, heat];
+  test("a jump from a leg cut short mid-card down onto the card under it goes through that card; along a row or into the gap it does not", () => {
+    assert.equal(I.throughCard(leg(cam, 888, 1048), leg(chime, 1026, 890), all), true, "down the face of the camera card");
+    assert.equal(I.throughCard(leg(heat, 650, 806), leg(cam, 890, 1050), all), false, "across the gap to the next card in the row");
+    assert.equal(I.throughCard(leg(chime, 890, 1026), leg(robin, 1086, 1222), all), false, "along the lower row");
+    // over the water's row: from the row above it to the row below it
+    const top = card(32, 173, 188, 56), water = card(32, 237, 384, 120), low = card(32, 365, 384, 184);
+    assert.equal(I.throughCard(leg(top, 58, 194), leg(low, 218, 378), [top, water, low]), true, "over the water's card");
+  });
+  test("the route is cut before its first jump through a card, never to nothing", () => {
+    const legs = [leg(heat, 474, 634), leg(cam, 890, 1048), leg(chime, 1026, 890), leg(robin, 1086, 1222)];
+    const cut = I.cleanLegs(legs, all);
+    assert.deepEqual(cut.length, 2);
+    assert.deepEqual(cut[0], legs[0]);
+    assert.deepEqual([cut[1].x0, cut[1].x1], [890, 1222], "the last leg walked on to its card's end");
+    assert.deepEqual(I.cleanLegs([leg(cam, 888, 1048), leg(chime, 1026, 890)], all).length, 1);
+    const two = legs.slice(0, 2);
+    assert.equal(I.cleanLegs(two, all), two, "an uncut route is kept as it is");
+    assert.equal(I.cleanLegs(null, all), null);
+  });
+  test("the sky: the dry cloud keeps a clear margin under the strip (more than the core's 6 px); the cloud with drops rides just above the water", () => {
+    assert.ok(I.CLOUD_CLEAR >= 16);
+    assert.ok(I.CLOUD_OVER >= 2 && I.CLOUD_OVER <= 8);
+  });
+});
+
 describe("content", () => {
   test("no art, actor or decoration named after what is left out", () => {
     const banned = /priest|deacon|coffin|candle|cross|censer/i;

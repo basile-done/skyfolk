@@ -421,7 +421,7 @@ function plan(ctx, rnd = Math.random, o = {}) {
     dir: ph === "dawn" ? 1 : ph === "dusk" ? -1 : rnd() < 0.5 ? 1 : -1,
     ms: Math.round(9000 * (windy && !ice ? 2 / 3 : 1) * (fog ? 2 : 1) * (ctx.part === "after" ? 1.3 : 1)),
   };
-  const pelicans = dayPhase && !storm && !exc && !snow && !fog;
+  const pelicans = dayPhase && !wet && !exc && !snow && !fog; // never in rain, storm or snow
   const strela = beat === "wide" && !storm && !exc ? { glow: ph === "dusk" || night } : null;
   const lit = night || ph === "dusk" || fog || storm;
   const chainKinds = shuffle(["lad", "dancer", "elder", "dancer", ...(o.wide ? ["lad"] : [])], rnd);
@@ -481,6 +481,28 @@ const KINDS = {
   dancer: { sp: "dancer", name: "dancer", stand: 1, jump: 4, slip: 5, raise: 6, half: 8, bow: 7, clasp: 9, sing: true, umbrella: [-10, -16], mouth: [8, 8] },
 };
 const ROOM = 64; // px a card needs above it (the tallest, an umbrella included)
+// A short card (a tile: its title and value fill it) a villager standing on
+// the card under it would cover: at most TILE_H tall, its bottom at most
+// TILE_GAP px above that card's top, over a third of its width or more.
+const TILE_H = 80, TILE_GAP = 24;
+// The cards to walk and stand on: a card right under such a tile, when the
+// tile is a card to stand on too, is left out, so the villagers stand on the
+// tile's top instead (lifted off its title and value; the heading above it
+// may be covered). Never fewer than two.
+function lifted(cards) {
+  const under = (c) => {
+    const over = cards.filter((t) => t !== c && t.height <= TILE_H && t.top + t.height <= c.top && t.top + t.height >= c.top - TILE_GAP && Math.min(t.r, c.r) - Math.max(t.l, c.l) > 0);
+    return over.reduce((w, t) => w + Math.min(t.r, c.r) - Math.max(t.l, c.l), 0) >= (c.r - c.l) / 3;
+  };
+  const kept = cards.filter((c) => !under(c));
+  return kept.length >= 2 ? kept : cards;
+}
+// The cards to walk on (with the plate's card `own`, which the cook must reach).
+function walkCards(run, own) {
+  const all = DECOR.forPass(run.owner).filter((c) => c.room >= ROOM), list = lifted(all);
+  const mine = own && all.find((c) => c.el === own.el);
+  return mine && !list.includes(mine) ? [...list, mine] : list;
+}
 const GAP = 30, LINKED = 24; // px between walkers; hand in hand
 
 // One villager on a cast. i: its place (a dancer's colouring).
@@ -657,7 +679,7 @@ const nextSide = (st) => (st.step++ % 2 ? -1 : 1) * (Math.random() < 0.25 ? -1 :
 // The route through the plate's card, the stop by the plate (at the plate's
 // near side, facing it). → { legs, stops: [stop] | [], tgt }
 function viaPlate(run, S, st, side, action, o = {}) {
-  const tgt = stackTarget(run, S, st), legs = routeVia(run, { side, room: ROOM, start: tgt && tgt.card.el, max: o.max });
+  const tgt = stackTarget(run, S, st), legs = routeVia(run, { side, cards: walkCards(run, tgt && tgt.card), start: tgt && tgt.card.el, max: o.max });
   const k = tgt ? legOnCard(legs, tgt.card.el) : -1, stops = [];
   if (k >= 0) {
     tgt.leg = reach(legs[k], tgt.x);
@@ -670,7 +692,7 @@ function viaPlate(run, S, st, side, action, o = {}) {
 async function cookBeat(run, S, ctx, P, st) {
   if (!(await run.settle(1500))) return false;
   const side = nextSide(st), act = (C, M, tgt) => tosses(run, S, P, st, C, M[0], tgt);
-  const { legs, stops } = P.tosses.length ? viaPlate(run, S, st, side, act) : { legs: routeVia(run, { side, room: ROOM }), stops: [] };
+  const { legs, stops } = P.tosses.length ? viaPlate(run, S, st, side, act) : { legs: routeVia(run, { side, cards: walkCards(run) }), stops: [] };
   return troupe(run, S, ctx, P, { kinds: ["cook"], side, legs, stops, stroll: P.tosses.length ? (C, M) => act(C, M, null) : null });
 }
 // Wednesday: the elder stops at the plate; the stack is one lower for two
@@ -702,7 +724,7 @@ async function dancersBeat(run, S, ctx, P, st) {
   };
   let legs, stops = [];
   if (P.dancers === 3) ({ legs, stops } = viaPlate(run, S, st, side, wave, { before: 30 }));
-  else legs = routeVia(run, { side, room: ROOM });
+  else legs = routeVia(run, { side, cards: walkCards(run) });
   if (legs && P.chain.extra) {
     const k = legs.findIndex((L, g) => g > 0 && !stops.some((s) => s.leg === g) && Math.abs(L.x1 - L.x0) >= 60);
     if (k > 0) stops.push({ leg: k, x: (legs[k].x0 + legs[k].x1) / 2 + legDir(legs[k]) * 20, action: wave });
@@ -716,7 +738,7 @@ async function dancersBeat(run, S, ctx, P, st) {
 async function chainBeat(run, S, ctx, P, st, which) {
   if (!(await run.settle(1500))) return false;
   const G = which === "haravod" ? P.haravod : P.chain, side = nextSide(st);
-  const legs = routeVia(run, { side, room: ROOM, max: G.legs });
+  const legs = routeVia(run, { side, cards: walkCards(run), max: G.legs });
   const act = async (C, M) => {
     const pose = which === "haravod" ? "bow" : "raise";
     M.forEach((m) => { C.pose(m.a, m.K[pose]); if (P.notes && which !== "haravod") rise(run, m.a.el, S.note, m.a.w / 2, 4, { up: 14, ms: 1200 }); });
@@ -744,7 +766,7 @@ async function chainBeat(run, S, ctx, P, st, which) {
 async function visitBeat(run, S, ctx, P, st) {
   if (!(await run.settle(1500))) return false;
   const side = nextSide(st), look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1;
-  const tgt = stackTarget(run, S, st), legs = tgt && routeVia(run, { side, room: ROOM, start: tgt.card.el });
+  const tgt = stackTarget(run, S, st), legs = tgt && routeVia(run, { side, cards: walkCards(run, tgt.card), start: tgt.card.el });
   const give = async (C, cook, lad) => {
     C.pose(lad.a, lad.K.half, lad.a.d);
     if (!(await C.wait(500))) return false;
@@ -791,7 +813,7 @@ async function meetBeat(run, S, ctx, P, st) {
   if (!(await run.settle(1500))) return false;
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, pair = st.met ? pairFor(false) : P.pair || pairFor(true);
   st.met = true;
-  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= ROOM && c.width >= 170);
+  const cards = walkCards(run).filter((c) => c.width >= 170);
   const hb = P.lit && ctx.phase === "night" ? firstBox(st.houses) : null;
   const card = (hb && cards.find((c) => c.el === hb.card.el)) || pickCard(cards, 170, { room: ROOM });
   const legs = card ? [cardLeg(card, 1)] : null;
@@ -868,14 +890,29 @@ async function sweepBeat(run, S, ctx, P, st) {
 async function walkBeat(run, S, ctx, P, st, kind, pace = 0.7) {
   if (!(await run.settle(1500))) return false;
   const side = nextSide(st);
-  return troupe(run, S, ctx, P, { kinds: [kind], side, legs: routeVia(run, { side, room: ROOM }), pace, colour: st.step });
+  return troupe(run, S, ctx, P, { kinds: [kind], side, legs: routeVia(run, { side, cards: walkCards(run) }), pace, colour: st.step });
 }
 // The flybys: the lotca along the bottom edge (out at dawn, home at dusk), the
 // pelicans high across the sky, the Thursday arrow on a high arc (a soft
 // glow and a pale trail at dusk and night).
+// px between the lotca's keel line (its water) and the bottom of the screen
+const LOTCA_CLEAR = 3;
+// The lotca's height on its path (vh, its centre): its whole picture over
+// the bottom of the screen as it is seen. The path is in vh, and 100vh can
+// be taller than the screen seen (a phone's toolbar, a zoomed page), so 1vh
+// is measured, and the bottom is the visual viewport's.
+function lotcaYv(run, h) {
+  const el = document.createElement("div");
+  el.style.cssText = "position:fixed;left:0;top:0;width:0;height:100vh;visibility:hidden;pointer-events:none";
+  run.stage.appendChild(el);
+  const vh = el.getBoundingClientRect().height || innerHeight, vv = window.visualViewport;
+  el.remove();
+  const seen = Math.min(innerHeight, vv && vv.height > 0 ? vv.offsetTop + vv.height : innerHeight);
+  return ((seen - LOTCA_CLEAR - h / 2) / Math.max(1, vh)) * 100;
+}
 function flight(run, S, ctx, P, kind) {
   if (kind === "lotca") {
-    const L = P.lotca, sp = S.lotca, yv = 100 - ((sp.h / 2 + 1) / Math.max(1, innerHeight)) * 100;
+    const L = P.lotca, sp = S.lotca, yv = lotcaYv(run, sp.h);
     // its own frames (rowing, the sail, the runners) step while it crosses
     return flyby(run, { sprite: sp, name: "lotca", dir: L.dir, ms: L.ms, path: (t) => ({ u: L.dir > 0 ? t : 1 - t, yv }), slope: () => 0, frames: L.frames[1], frameFrom: L.frames[0], frameMs: 900 });
   }
@@ -946,7 +983,7 @@ defineSeason({
   },
   internals: {
     MA_PAL, DANCER_PAL, COOK, BROOM, ELDER, LAD, LAD_PLATE, DANCER, STACK, BLIN, HOUSE, NOTE, LOTCA, PELICANS, STRELA, KINDS, ART, sprites,
-    beatFor, stackFrame, uncovered, steamEvery, pairFor, plan, beatsOf, pancakesIn, oneLess, reach, driftTo, meetX, FORCE,
+    beatFor, stackFrame, uncovered, steamEvery, pairFor, plan, beatsOf, pancakesIn, oneLess, reach, driftTo, meetX, FORCE, lifted, TILE_H, TILE_GAP, LOTCA_CLEAR,
   },
 });
 } // end of the show's own code

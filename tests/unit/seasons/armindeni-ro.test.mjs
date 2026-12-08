@@ -126,6 +126,15 @@ describe("the story", () => {
 });
 
 describe("weather and temperature", () => {
+  test("rain: the villager, his wife and the fiddler all carry the shared umbrella, on every day; in a storm's hold only the fiddler keeps his; the header says so", () => {
+    for (const [part, i] of [["lead", 0], ["day", 0], ["after", 0], ["after", 1]]) for (const f of [["rain", "rainy"], ["storm", "lightning-rainy"]]) assert.equal(I.lookOf(ctx(part, i, { family: f[0], condition: f[1] })).acc, "umbrella", `${part} ${i} ${f[0]}`);
+    const src = readFileSync(new URL("../../../src/seasons/armindeni-ro.js", import.meta.url), "utf8");
+    const kinds = src.slice(src.indexOf("const KINDS = {"), src.indexOf("};", src.indexOf("const KINDS = {")));
+    for (const k of ["villager", "wife", "fiddler"]) assert.match(kinds, new RegExp(`${k}: \\{ umbrella: \\[`), k);
+    assert.match(src, /held = holds \? \{ \.\.\.look, acc: null \} : look/, "the pair let go of theirs to hold the pole");
+    const header = src.slice(src.indexOf("// Weather:"), src.indexOf("// ---- art"));
+    assert.match(header.replace(/\/\/ /g, "").replace(/\s+/g, " "), /the villager, his wife and the fiddler carry the shared blue umbrellas/);
+  });
   test("the pole's frame: lying on the eve and before the raise; snow, storm, rain, frost, wilt, wind, in that order", () => {
     const f = (extra, part = "day", i = 0, up = true) => I.poleFrame(ctx(part, i, extra), up);
     assert.equal(f({}, "lead"), I.POLE_LYING);

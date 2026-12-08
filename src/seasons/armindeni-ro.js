@@ -26,14 +26,17 @@
 //                    the harvest (the pole will fire the oven for the first
 //                    bread, weeks later, beyond the show).
 // Weather: rain on the day is the punchline (forty more days of it, says the
-// saying): he holds out his palm and looks up, the fiddler plays on; the pole
-// droops wet, the cloth is covered, the ox is in the stable. Wind sways the
-// pole and sheds leaves; a storm turns the feast into holding the pole
-// steady. Snow: caps on the cards, snow on hats, pole and cloth, dancing only.
-// Frost on the pole and sprigs in a freeze (nobody sits). Heat: picnic only,
-// shades. Fog: a soft glow at the pole's foot. The ice slip is off all day
-// on 1 May, so a slip never follows a cup. Exceptional weather: the pole and
-// the sprigs, and the villager walking by.
+// saying): the villager, his wife and the fiddler carry the shared blue
+// umbrellas (on every day of the show), and at the pole he holds out his palm
+// from under his and looks up, the fiddler plays on; the pole droops wet, the
+// cloth is covered, the ox is in the stable. Wind sways the pole and sheds
+// leaves; a storm turns the feast into holding the pole steady (the pair
+// without umbrellas, both hands on the trunk; the fiddler keeps his). Snow:
+// caps on the cards, snow on hats, pole and cloth, dancing only. Frost on the
+// pole and sprigs in a freeze (nobody sits). Heat: picnic only, shades. Fog: a
+// soft glow at the pole's foot. The ice slip is off all day on 1 May, so a
+// slip never follows a cup. Exceptional weather: the pole and the sprigs, and
+// the villager walking by.
 
 // ---- art
 const AR_PAL = {
