@@ -28,9 +28,9 @@
 //     the elder steps out of the door, the child bows and gets a red
 //     envelope; from the afternoon the lion dances at the door to the
 //     drummer's beat, then the dragon on its poles comes over the cards.
-//   after, the second day: in the small hours the dance; by day the visit
-//     (the daughter and her husband at her parents' door, it opens, they go
-//     in); from dusk the lanterns. After, the third day: the lanterns.
+//   after, the second day: by day the visit (the daughter and her husband
+//     at her parents' door, it opens, they go in); from dusk and in the
+//     small hours the lanterns. After, the third day: the lanterns.
 // Weather (LOOKS on every walker; weatherOf() for the rest): umbrellas in
 // rain and storm (not on the lion or the dragon), snow on heads, on the
 // lion and on the dragon, a lantern glow at night and in fog, a hurry in
@@ -283,7 +283,7 @@ function plan(ctx) {
     const ph = ctx.phase;
     return ph === "dawn" || ph === "morning" ? at("envelopes", DECKED, { best: true }) : at("dance", DECKED, { best: true });
   }
-  if ((ctx.daysFromDay || 1) <= 1) return small ? at("dance", DECKED, { best: true }) : day ? at("visit", DECKED) : at("lanterns", DECKED);
+  if ((ctx.daysFromDay || 1) <= 1) return day ? at("visit", DECKED) : at("lanterns", DECKED);
   return at("lanterns", DECKED);
 }
 // The decorations each scene keeps beside the door (the others leave when the scene changes inside a window).
@@ -291,35 +291,86 @@ const SCENERY = { clean: [], paste: [], reunion: ["table"], envelopes: [], dance
 
 // ---- the scenery: the door on one card, the table or the lanterns on another
 const D = (run) => (run.lnD = run.lnD || {});
-// A card for each thing, kept by its element for the window: the door on the
-// first upper card the walkers can reach, the table or the lanterns on the
-// next one (or the door's card, in its other corner, when it is wide enough).
+// Text and icons on the view (viewport rects): what a thing standing on a
+// card must leave readable on the card above it (its title, its value).
+const INK_TAGS = new Set(["svg", "img", "canvas", "video", "input", "ha-icon", "ha-state-icon", "ha-svg-icon", "ha-slider", "ha-control-slider"]);
+function inkRects(run, root) {
+  const out = [], stack = [root || document.body], r = document.createRange();
+  for (let seen = 0; stack.length && seen < 8000; seen++) {
+    const n = stack.pop();
+    if (n.nodeType === 3) {
+      if (!n.data.trim()) continue;
+      r.selectNodeContents(n);
+      for (const b of r.getClientRects()) if (b.width && b.height) out.push(b);
+      continue;
+    }
+    if (n.nodeType !== 1 && n.nodeType !== 11) continue;
+    const tag = n.localName;
+    if (n === run.owner || tag === "style" || tag === "script" || tag === "template" || (n.id && [NAMES.decor, NAMES.show, NAMES.layer].includes(n.id))) continue;
+    if (INK_TAGS.has(tag)) { const b = n.getBoundingClientRect(); if (b.width && b.height) out.push(b); continue; }
+    if (n.shadowRoot) stack.push(n.shadowRoot);
+    for (let c = n.lastChild; c; c = c.previousSibling) stack.push(c);
+  }
+  return out;
+}
+// Shares 0 … 1 of a span in n steps, from the left, the right or the middle out.
+function spotOrder(n, from) {
+  const ts = [...Array(n + 1).keys()].map((k) => k / n);
+  return from === "right" ? ts.reverse() : from === "mid" ? ts.sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5)) : ts;
+}
+// The first place, in the order of the cards in list (on each from the
+// left, from the right with o.from "right", from the middle out with "mid"),
+// where a w × h box standing on a card (sunk o.sink px, o.inset px in from
+// its sides) covers no text or icon; else the least covered one. o.avoid:
+// [{ el, l, r }], spans of a card already taken. → { el, at (the box's
+// middle as a share of the card's width), cover, l, r }, or null.
+function clearSpot(run, list, w, h, o = {}) {
+  const inset = o.inset || 0, sink = o.sink || 0, pad = 3, ink = list.length ? inkRects(run, DECOR.forDecor(run.owner).root) : [];
+  let best = null;
+  for (const c of list) {
+    const span = c.width - 2 * inset - w, y0 = c.top + sink - h - pad, y1 = c.top + sink;
+    if (span < 0) continue;
+    const n = Math.max(2, Math.round(span / 8));
+    for (const t of spotOrder(n, o.from)) {
+      const x0 = c.left + inset + span * t, x1 = x0 + w;
+      if ((o.avoid || []).some((a) => a.el === c.el && x0 < a.r + 8 && x1 > a.l - 8)) continue;
+      let cover = 0;
+      for (const b of ink) {
+        const dx = Math.min(x1 + pad, b.right) - Math.max(x0 - pad, b.left), dy = Math.min(y1, b.bottom) - Math.max(y0, b.top);
+        if (dx > 0 && dy > 0) cover += dx * dy;
+      }
+      if (!best || cover < best.cover) best = { el: c.el, at: (x0 + w / 2 - c.left) / c.width, cover, l: x0, r: x1 };
+      if (!cover) return best;
+    }
+  }
+  return best;
+}
+// A place for each thing, kept by its card's element for the window: the
+// door on the first upper card the walkers can reach, the table or the
+// lanterns on the next one (or the door's card, beside the door, when it is
+// wide enough); on each card where it leaves the text above it readable.
 function cardFor(run, kind) {
   const C = (run.lnCards = run.lnCards || {});
-  if (C[kind] && DECOR.forDecor(run.owner).some((c) => c.el === C[kind])) return C[kind];
-  const up = upperCards(DECOR.forDecor(run.owner), 120, 0.85), door = C.door;
+  if (C[kind] && DECOR.forDecor(run.owner).some((c) => c.el === C[kind].el)) return C[kind];
+  const S = sprites(), up = upperCards(DECOR.forDecor(run.owner), 120, 0.85), door = C.door && C.door.el;
   const walked = new Set(DECOR.forPass(run.owner).filter((k) => k.room >= 60).map((k) => k.el)), near = (k) => walked.has(k.el);
-  const c = kind === "door" ? up.find(near) || up[0] : up.find((k) => k.el !== door && near(k)) || up.find((k) => k.el !== door) || up.find((k) => k.el === door && k.width >= 230);
-  return (C[kind] = c ? c.el : null);
+  const list = kind === "door" ? [...up.filter(near), ...up.filter((k) => !near(k))]
+    : [...up.filter((k) => k.el !== door && near(k)), ...up.filter((k) => k.el !== door && !near(k)), ...up.filter((k) => k.el === door && k.width >= 230)];
+  const [w, h] = kind === "door" ? [S.door.w, S.door.h] : [Math.max(S.table.w, S.line.w), Math.max(S.table.h, S.line.h)];
+  return (C[kind] = clearSpot(run, list, w, h, { inset: 16, sink: 2, from: kind === "door" ? "right" : "left", avoid: C.door ? [C.door] : [] }));
 }
-// Show frame f of a decoration, with a soft dip when it was on view (no pop).
-function setThing(run, kind, f) {
-  const d = D(run)[kind];
-  if (!d || d.dead || d.data.frame === f) return;
-  d.data.frame = f;
-  DECOR.redraw(d);
-  if (d.g && d.boxes.size) run.fx(d.g, [{ opacity: 0.3, offset: 0 }], { duration: 300, easing: "ease-out" });
-}
+// Show frame f of a decoration by a soft cross-fade of ms (never a cut). → Promise (false once gone).
+const setThing = (run, kind, f, ms = 600) => fadeFrame(run, D(run)[kind], f, ms, "frame");
 // The pasting the date has seen: the strips stay up once they are up.
 const dateKey = (ctx) => (ctx.date ? `${ctx.date.getFullYear()}-${ctx.date.getMonth()}-${ctx.date.getDate()}` : "");
 function doorOn(run, ctx, p) {
   const S = sprites(), d = D(run).door, pasted = run.owner && run.owner.lnPasted === dateKey(ctx);
   const f = p.scene === "paste" && pasted ? DECKED : p.door;
   if (d && !d.dead) { setThing(run, "door", f); return d; }
-  const el = cardFor(run, "door");
-  if (!el) return null;
+  const at = cardFor(run, "door");
+  if (!at) return null;
   return (D(run).door = run.decorate({
-    id: "door", zone: "top-right", w: S.door.w, h: S.door.h, inset: 14, sink: 2, data: { el, frame: f },
+    id: "door", zone: "centre-top", at: at.at, w: S.door.w, h: S.door.h, inset: 16, sink: 2, data: { el: at.el, frame: f },
     pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el),
     draw: (box) => {
       const k = box.data.frame;
@@ -330,10 +381,10 @@ function doorOn(run, ctx, p) {
 function tableOn(run, ctx, frame) {
   const S = sprites(), d = D(run).table;
   if (d && !d.dead) { setThing(run, "table", frame); return d; }
-  const el = cardFor(run, "other");
-  if (!el) return null;
+  const at = cardFor(run, "other");
+  if (!at) return null;
   return (D(run).table = run.decorate({
-    id: "table", zone: "top-left", w: S.table.w, h: S.table.h, inset: 16, sink: 2, data: { el, frame },
+    id: "table", zone: "centre-top", at: at.at, w: S.table.w, h: S.table.h, inset: 16, sink: 2, data: { el: at.el, frame },
     pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el),
     draw: (box) => {
       const k = box.data.frame, lit = weatherOf(box.ctx).lit;
@@ -344,10 +395,10 @@ function tableOn(run, ctx, frame) {
 function lanternsOn(run, ctx) {
   const S = sprites(), d = D(run).lanterns;
   if (d && !d.dead) return d;
-  const el = cardFor(run, "other");
-  if (!el) return null;
+  const at = cardFor(run, "other");
+  if (!at) return null;
   return (D(run).lanterns = run.decorate({
-    id: "lanterns", zone: "top-left", w: S.line.w, h: S.line.h, inset: 18, sink: 2, data: { el },
+    id: "lanterns", zone: "centre-top", at: at.at, w: S.line.w, h: S.line.h, inset: 16, sink: 2, data: { el: at.el },
     pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el),
     draw: (box) => {
       const w = weatherOf(box.ctx), f = w.lit ? 1 : 0, sp = S.lantern;
@@ -439,8 +490,8 @@ async function paste(run, ctx) {
     stop: (L, j, box, C, M) => before(L, j, box, 26, async () => {
       for (let f = (d && d.data.frame) || 0; f < DECKED; f++) {
         if (!(await C.hold([[M[0].a, ACT]], 500))) return false;
-        setThing(run, "door", f + 1);
-        if (!(await C.hold([[M[0].a, STAND]], 500))) return false;
+        if (!(await setThing(run, "door", f + 1, 450))) return false;
+        if (!(await C.hold([[M[0].a, STAND]], 300))) return false;
       }
       if (run.owner) run.owner.lnPasted = dateKey(ctx);
       putDown(M[1].a, "strips");
@@ -525,13 +576,11 @@ async function visit(run, ctx) {
     stop: (L, j, box, C, M) => {
       const g = L[j], dir = legDir(g), cx = reach(g, box.x + box.w / 2);
       return { leg: j, x: reach(g, cx - dir * 22), end: true, opts: { formation: "line", beat: "all" }, action: async () => {
-        setThing(run, "door", OPEN);
-        if (!(await C.wait(700))) return false;
+        if (!(await setThing(run, "door", OPEN, 500)) || !(await C.wait(400))) return false;
         for (const m of M) {
           if (!(await C.walk(m.a, g, cx)) || !(await C.move(m.a.el, [{ opacity: 1 }, { opacity: 0 }], 450))) return false;
         }
-        if (!(await C.wait(500))) return false;
-        setThing(run, "door", DECKED);
+        if (!(await C.wait(500)) || !(await setThing(run, "door", DECKED, 500))) return false;
         return C.wait(900);
       } };
     },

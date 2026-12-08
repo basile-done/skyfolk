@@ -20,7 +20,7 @@
     {
       "match": { "part": "after", "fromDay": 1 },
       "title": "The second day: visiting",
-      "phases": { "small": "dance", "dawn": "visit", "morning": "visit", "afternoon": "visit", "dusk": "lanterns", "night": "lanterns" }
+      "phases": { "small": "lanterns", "dawn": "visit", "morning": "visit", "afternoon": "visit", "dusk": "lanterns", "night": "lanterns" }
     },
     {
       "match": { "part": "after", "fromDay": 2 },

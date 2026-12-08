@@ -69,9 +69,10 @@ describe("lunar-new-year-us: the scene per part and phase", () => {
     for (const phase of ["dawn", "morning"]) assert.deepEqual(c("day", phase), { scene: "envelopes", door: DECKED, best: true });
     for (const x of [{ phase: "afternoon" }, { phase: "dusk" }, { phase: "night", rising: false }]) assert.deepEqual(c("day", x.phase, x), { scene: "dance", door: DECKED, best: true });
   });
-  test("the second day: the dance in its small hours, the visit by day, the lanterns from dusk; the third day the lanterns", () => {
+  test("the second day: the visit by day, the lanterns from dusk and in its small hours (the dance is the first day's only); the third day the lanterns", () => {
     const o = { daysFromDay: 1 };
-    assert.equal(scene("after", "night", { ...o, rising: true }), "dance");
+    assert.equal(scene("after", "night", { ...o, rising: true }), "lanterns");
+    for (const phase of PHASES) for (const rising of [null, true, false]) assert.notEqual(scene("after", phase, { ...o, rising }), "dance");
     for (const phase of ["dawn", "morning", "afternoon"]) assert.equal(scene("after", phase, o), "visit");
     for (const phase of ["dusk", "night"]) assert.equal(scene("after", phase, o), "lanterns");
     for (const phase of PHASES) for (const rising of [null, true, false]) assert.equal(scene("after", phase, { daysFromDay: 2, dayIndex: 1, rising }), "lanterns");
