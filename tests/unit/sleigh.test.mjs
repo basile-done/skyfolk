@@ -234,3 +234,53 @@ describe("sleigh: where the bringer stops", () => {
     assert.match(src, /out\.done = await castPass\(/);
   });
 });
+
+describe("sleigh: the bringer picks up gifts on its path (pickUp)", () => {
+  const C0 = { el: "a", top: 200 }, leg = { c: C0, x0: 0, x1: 300, y: 200 };
+  const fake = () => {
+    const run = { gifts: new Set(), laters: [], fxs: [], gone: [], halted: false, dead: false };
+    run.later = (ms, fn) => run.laters.push({ ms, fn });
+    run.fx = (el, kf) => { run.fxs.push({ el, kf }); return { finished: Promise.resolve() }; };
+    run.vanish = (g) => { run.gone.push(g); run.gifts.delete(g); };
+    return run;
+  };
+  const gift = (x, card = "a", top = 200) => ({ el: { sq: {} }, card, x, top });
+  test("the gifts on the walked part of this leg's card, each when the walker reaches it; none behind it, past where it stops, or on another card", () => {
+    const run = fake(), C = { halted: false };
+    const on = gift(150), behind = gift(40), past = gift(260), other = gift(150, "b"), lower = gift(150, "a", 260);
+    for (const g of [on, behind, past, other, lower]) run.gifts.add(g);
+    K.sleighPickUp(run, C, leg, 60, 240, 60);
+    assert.deepEqual(run.laters.map((l) => Math.round(l.ms)), [1500], "one, reached after 90 px at 60 px/s");
+    run.laters[0].fn();
+    assert.deepEqual(run.gone, [on]);
+    assert.equal(run.fxs.length, 1, "a little lift as it goes");
+  });
+  test("walking leftwards too; nothing once halted or already gone", () => {
+    const run = fake(), C = { halted: false }, a = gift(100), b = gift(200);
+    run.gifts.add(a); run.gifts.add(b);
+    K.sleighPickUp(run, C, leg, 250, 50, 100);
+    assert.deepEqual(run.laters.map((l) => Math.round(l.ms)), [1500, 500]);
+    C.halted = true;
+    run.laters.forEach((l) => l.fn());
+    assert.deepEqual(run.gone, [], "halted: nothing picked up");
+    const r2 = fake(), g = gift(100);
+    r2.gifts.add(g);
+    K.sleighPickUp(r2, { halted: false }, leg, 0, 200, 100);
+    r2.gifts.delete(g);
+    r2.laters[0].fn();
+    assert.deepEqual(r2.gone, [], "faded already: left alone");
+  });
+  test("source: off by default; every walk of the bringer goes through it when o.pickUp is set", () => {
+    const src = fs.readFileSync(`${HELPERS_SRC}/sleigh.js`, "utf8");
+    assert.match(src, /const walk = \(a, g, x1\) => \{ if \(o\.pickUp\) sleighPickUp\(run, C, g, a\.x, x1, a\.speed\); return C\.walk\(a, g, x1\); \};/);
+    const body = src.slice(src.indexOf("async function bringerPass"), src.indexOf("const sleighFresh"));
+    assert.doesNotMatch(body.replace("return C.walk(a, g, x1)", ""), /C\.walk\(/, "no walk around it");
+    assert.match(src, /sleighSlip\(run, C, a, F\.slip, out\.dir, g, o\.pickUp\)/, "the slip's slide picks up too");
+  });
+  test("Crăciun's Santa picks up; the other bringers do not (unchanged)", () => {
+    const src = (id) => fs.readFileSync(new URL(`../../src/seasons/${id}.js`, import.meta.url), "utf8");
+    assert.match(src("craciun-ro"), /name: "santa", side, look, speed: 70, frames: \{ walk: 4, jump: 4, slip: 5 \}, pickUp: true/);
+    for (const id of ["christmas-us", "weihnachten-de", "noel-fr", "natal-pt", "nova-godina-rs", "jour-de-l-an-fr", "silvester-de"]) assert.doesNotMatch(src(id), /pickUp/, id);
+  });
+});
+
