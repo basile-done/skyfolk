@@ -5,6 +5,7 @@
 // sheep, the child, the charms, the swallows, the stork).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("martisor-ro");
@@ -291,4 +292,10 @@ describe("Mărțișor: sprites", () => {
     assert.deepEqual(slots.map((s) => [s.el, s.side]), [["c", 1], ["a", 1], ["b", 1], ["a", -1], ["b", -1], ["c", -1]]);
     assert.ok(torsoHw(9, 4) > torsoHw(0, 4));
   });
+});
+
+test("draws on the core's grid (grid, px, hl, line, out), with no grid of its own", () => {
+  const src = readFileSync(new URL("../../../src/seasons/martisor-ro.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /\b(function|const|let)\s+(grid|put|rowsOf)\b/);
+  assert.doesNotMatch(src, /\bg\.(set|row|line|rows)\(/);
 });

@@ -42,13 +42,6 @@ const FL_PAL = {
   q: "#8456c8", // violet
   j: "#e07a2e", // butterfly, orange
 };
-const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
-const rowsOf = (g) => g.map((r) => r.join(""));
-function put(g, x, y, ch) { if (y >= 0 && y < g.length && x >= 0 && x < g[0].length) g[y][x] = ch; }
-function line(g, x0, y0, x1, y1, ch) {
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-  for (let i = 0; i <= n; i++) put(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
-}
 const setAt = (rows, y, x, ch) => rows.map((r, i) => (i === y ? r.slice(0, x) + ch + r.slice(x + 1) : r));
 
 // The grandmother, 13 × 18, facing right: a dark kerchief tied under the
@@ -112,10 +105,10 @@ const VIOLET = [".q.", "qyq", ".q.", ".e.", "ee."];
 // A catkin at bud (x, y), grown to stage s (0 bud … 3 fat and fluffy), leaning
 // left (-1) or right (1).
 function catkin(g, x, y, s, lean = -1) {
-  put(g, x, y, "x");
-  if (s >= 1) put(g, x, y - 1, "c");
-  if (s >= 2) put(g, x, y - 2, "c");
-  if (s >= 3) { put(g, x, y - 1, "z"); put(g, x, y - 3, "n"); put(g, x + lean, y - 1, "c"); put(g, x + lean, y - 2, "c"); }
+  px(g, x, y, "x");
+  if (s >= 1) px(g, x, y - 1, "c");
+  if (s >= 2) px(g, x, y - 2, "c");
+  if (s >= 3) { px(g, x, y - 1, "z"); px(g, x, y - 3, "n"); px(g, x + lean, y - 1, "c"); px(g, x + lean, y - 2, "c"); }
 }
 // Willow twigs for a card corner (10 × 15), leaning out (to the left), in four
 // stages: bare with red-brown buds (0), the first silver showing (1), small
@@ -126,7 +119,7 @@ const TWIGS = [0, 1, 2, 3].map((s) => {
   const g = grid(10, 15);
   for (const [a, b, c, d] of TWIG_LINES) line(g, a, b, c, d, "t");
   for (const [x, y, l] of TWIG_BUDS) catkin(g, x, y, s, l);
-  return rowsOf(g);
+  return out(g);
 });
 const TWIG_FULL = 3;
 // A bundle of catkin willow tied with a red thread (12 × 16): dry, with rain
@@ -137,10 +130,10 @@ function bundle(kind) {
   const g = grid(12, 16);
   for (const [a, b, c, d] of BUNDLE_LINES) line(g, a, b, c, d, "t");
   for (const [x, y, l] of BUNDLE_BUDS) catkin(g, x, y, 3, l);
-  for (const [x, y] of [[5, 12], [6, 12], [7, 12], [8, 13]]) put(g, x, y, "r");
-  if (kind === "rain") for (const [x, y] of [[1, 4], [9, 7], [4, 8], [11, 6]]) put(g, x, y, "v");
-  if (kind === "snow") for (const [x, y] of [[2, 0], [3, 0], [5, 0], [8, 0], [10, 1], [11, 1], [4, 2]]) put(g, x, y, "n");
-  return rowsOf(g);
+  for (const [x, y] of [[5, 12], [6, 12], [7, 12], [8, 13]]) px(g, x, y, "r");
+  if (kind === "rain") for (const [x, y] of [[1, 4], [9, 7], [4, 8], [11, 6]]) px(g, x, y, "v");
+  if (kind === "snow") for (const [x, y] of [[2, 0], [3, 0], [5, 0], [8, 0], [10, 1], [11, 1], [4, 2]]) px(g, x, y, "n");
+  return out(g);
 }
 const BUNDLE = [bundle(), bundle("rain"), bundle("snow")];
 const DRY = 0, BEADED = 1, SNOWY = 2;
@@ -156,28 +149,28 @@ const WILLOW = (() => {
   const trunk = (t) => [Math.round(2 + 12 * t + 3 * Math.sin(t * 2.4)), Math.round(59 - 44 * t)];
   for (let i = 0; i <= 44; i++) {
     const t = i / 44, [x, y] = trunk(t), w = Math.max(2, Math.round(5 - 3 * t));
-    for (let k = 0; k < w; k++) put(g, x + k, y, k === w - 1 ? "b" : "a");
+    for (let k = 0; k < w; k++) px(g, x + k, y, k === w - 1 ? "b" : "a");
   }
   // crown: arching boughs from the top of the trunk
   const top = trunk(1), boughs = [[top, [26, 6], [38, 13]], [top, [8, 4], [1, 11]], [[top[0] + 1, top[1] + 4], [24, 14], [33, 22]], [top, [18, 1], [30, 4]]];
   const hang = [];
   for (const [a, m, b] of boughs) for (let i = 0; i <= 24; i++) {
     const t = i / 24, x = (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * m[0] + t * t * b[0], y = (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * m[1] + t * t * b[1];
-    put(g, Math.round(x), Math.round(y), "b");
+    px(g, Math.round(x), Math.round(y), "b");
     if (i % 4 === 2) hang.push([Math.round(x), Math.round(y) + 1]);
   }
   // strands: hanging down with a slight drift out, catkins every few pixels
   hang.forEach(([x, y], k) => {
     const len = 10 + ((k * 7) % 9) + Math.round(x * 0.45);
-    let px = x;
+    let sx = x;
     for (let j = 0; j < len; j++) {
       const yy = y + j;
-      if (j && j % 6 === 0) px += x > 14 ? 1 : -1;
-      put(g, px, yy, j % 4 === 3 ? "c" : "i");
+      if (j && j % 6 === 0) sx += x > 14 ? 1 : -1;
+      px(g, sx, yy, j % 4 === 3 ? "c" : "i");
     }
-    WILLOW_TIPS.push([px, y + len - 1]);
+    WILLOW_TIPS.push([sx, y + len - 1]);
   });
-  return rowsOf(g);
+  return out(g);
 })();
 
 // Small things: a bee (5 × 4: wings up, down), a butterfly (7 × 5), swallows

@@ -5,6 +5,7 @@
 // the twigs budding, the bundles, the small things).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("florii-ro");
@@ -246,4 +247,10 @@ describe("Florii: sprites", () => {
       }
     }
   });
+});
+
+test("draws on the core's grid (grid, px, hl, line, out), with no grid of its own", () => {
+  const src = readFileSync(new URL("../../../src/seasons/florii-ro.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /\b(function|const|let)\s+(grid|put|rowsOf)\b/);
+  assert.doesNotMatch(src, /\bg\.(set|row|line|rows)\(/);
 });
