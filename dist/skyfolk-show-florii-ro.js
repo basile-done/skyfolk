@@ -49,15 +49,10 @@ const FL_PAL = {
   z: "#a3aab5", // catkin, shade
   i: "#c3cb63", // willow strand, yellow-green
   q: "#8456c8", // violet
+  Q: "#5b3596", // violet, the deep inner petals
   j: "#e07a2e", // butterfly, orange
+  R: "#b4532d", // a swallow's throat, rust
 };
-const grid = (w, h) => Array.from({ length: h }, () => Array(w).fill("."));
-const rowsOf = (g) => g.map((r) => r.join(""));
-function put(g, x, y, ch) { if (y >= 0 && y < g.length && x >= 0 && x < g[0].length) g[y][x] = ch; }
-function line(g, x0, y0, x1, y1, ch) {
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-  for (let i = 0; i <= n; i++) put(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
-}
 const setAt = (rows, y, x, ch) => rows.map((r, i) => (i === y ? r.slice(0, x) + ch + r.slice(x + 1) : r));
 
 // The grandmother, 13 × 18, facing right: a dark kerchief tied under the
@@ -75,11 +70,11 @@ const GRAN_JUMP = { 9: "s.mmmmrwmmm.s", 10: "smmmmmwrmmmms", 11: "..mmmmmmmmm.."
 const GRAN_SLIP = { 10: "smmmmmwrmmmms", 11: "..mmmmmmmmm.." };
 const granFrame = (f, up = GRAN_UP) => [...fr(up, f === 4 ? GRAN_JUMP : f === 5 ? GRAN_SLIP : {}), ...GRAN_LEGS[f]];
 // Standing for the greeting: waiting (0), her hand out (1), the violet held
-// to her chest with a happy squint (2).
+// to her chest with a happy squint (2); the violet itself is drawn on top.
 const GRAN_STAND = [
   granFrame(1),
   granFrame(1, fr(GRAN_UP, { 10: "..mmmmwrmmmss", 11: "..smmmmmmm..." })),
-  granFrame(1, fr(GRAN_UP, { 4: ".hhhhsskks...", 7: "...hhhhrh.qq.", 8: "...mmmwwmmqq.", 9: "..mmmmrwmmse.", 10: "..mmmmwrmmms." })),
+  granFrame(1, fr(GRAN_UP, { 4: ".hhhhsskks...", 9: "..mmmmrwmmse.", 10: "..mmmmwrmmms." })),
 ];
 
 // The grandchild, 11 × 14, facing right: brown hair with a red bow, a green
@@ -98,7 +93,7 @@ const KID_SLIP = { 7: "seeeeeeeees", 8: "...eeeee..." };
 const kidFrame = (f, up = KID_UP) => [...fr(up, f === 4 ? KID_JUMP : f === 5 ? KID_SLIP : {}), ...KID_LEGS[f]];
 const KID = [0, 1, 2, 3, 4, 5].map((f) => kidFrame(f));
 // The child at the greeting: walking (0–3), holding out a violet (4).
-const KID_GIVE = [...KID.slice(0, 4), kidFrame(1, fr(KID_UP, { 4: "..lssssssqq", 5: "...ssss..qq", 6: "..eeeeee.e.", 7: ".eeeeeeesss", 8: ".s.eeeee..." }))];
+const KID_GIVE = [...KID.slice(0, 4), kidFrame(1, fr(KID_UP, { 6: "..eeeeee.e.", 7: ".eeeeeeesss", 8: ".s.eeeee..." }))];
 
 // The two hand in hand, 23 × 18: the grandmother on the left, the child in
 // front; 4 walk frames, jump, slip.
@@ -115,16 +110,17 @@ const CARRY = [
   [".....", "c....", "z..c.", ".t.z.", ".tct.", "..tz.", "..t..", "..r..", "..t.."],
   ["c..c.", "zc.zc", ".tct.", "c.tz.", "zttc.", ".ttz.", "..t..", ".rr..", "..t.."],
 ];
-// A violet (3 × 5), for the name day.
-const VIOLET = [".q.", "qyq", ".q.", ".e.", "ee."];
+// A violet (5 × 7), for the name day: two upper petals, two side ones and
+// the lower one, deep violet round a yellow eye, on a short stem.
+const VIOLET = [".q.q.", "qqqqq", "qQyQq", ".qQq.", "..e..", ".eee.", "..e.."];
 
 // A catkin at bud (x, y), grown to stage s (0 bud … 3 fat and fluffy), leaning
 // left (-1) or right (1).
 function catkin(g, x, y, s, lean = -1) {
-  put(g, x, y, "x");
-  if (s >= 1) put(g, x, y - 1, "c");
-  if (s >= 2) put(g, x, y - 2, "c");
-  if (s >= 3) { put(g, x, y - 1, "z"); put(g, x, y - 3, "n"); put(g, x + lean, y - 1, "c"); put(g, x + lean, y - 2, "c"); }
+  px(g, x, y, "x");
+  if (s >= 1) px(g, x, y - 1, "c");
+  if (s >= 2) px(g, x, y - 2, "c");
+  if (s >= 3) { px(g, x, y - 1, "z"); px(g, x, y - 3, "n"); px(g, x + lean, y - 1, "c"); px(g, x + lean, y - 2, "c"); }
 }
 // Willow twigs for a card corner (10 × 15), leaning out (to the left), in four
 // stages: bare with red-brown buds (0), the first silver showing (1), small
@@ -135,7 +131,7 @@ const TWIGS = [0, 1, 2, 3].map((s) => {
   const g = grid(10, 15);
   for (const [a, b, c, d] of TWIG_LINES) line(g, a, b, c, d, "t");
   for (const [x, y, l] of TWIG_BUDS) catkin(g, x, y, s, l);
-  return rowsOf(g);
+  return out(g);
 });
 const TWIG_FULL = 3;
 // A bundle of catkin willow tied with a red thread (12 × 16): dry, with rain
@@ -146,10 +142,10 @@ function bundle(kind) {
   const g = grid(12, 16);
   for (const [a, b, c, d] of BUNDLE_LINES) line(g, a, b, c, d, "t");
   for (const [x, y, l] of BUNDLE_BUDS) catkin(g, x, y, 3, l);
-  for (const [x, y] of [[5, 12], [6, 12], [7, 12], [8, 13]]) put(g, x, y, "r");
-  if (kind === "rain") for (const [x, y] of [[1, 4], [9, 7], [4, 8], [11, 6]]) put(g, x, y, "v");
-  if (kind === "snow") for (const [x, y] of [[2, 0], [3, 0], [5, 0], [8, 0], [10, 1], [11, 1], [4, 2]]) put(g, x, y, "n");
-  return rowsOf(g);
+  for (const [x, y] of [[5, 12], [6, 12], [7, 12], [8, 13]]) px(g, x, y, "r");
+  if (kind === "rain") for (const [x, y] of [[1, 4], [9, 7], [4, 8], [11, 6]]) px(g, x, y, "v");
+  if (kind === "snow") for (const [x, y] of [[2, 0], [3, 0], [5, 0], [8, 0], [10, 1], [11, 1], [4, 2]]) px(g, x, y, "n");
+  return out(g);
 }
 const BUNDLE = [bundle(), bundle("rain"), bundle("snow")];
 const DRY = 0, BEADED = 1, SNOWY = 2;
@@ -165,42 +161,58 @@ const WILLOW = (() => {
   const trunk = (t) => [Math.round(2 + 12 * t + 3 * Math.sin(t * 2.4)), Math.round(59 - 44 * t)];
   for (let i = 0; i <= 44; i++) {
     const t = i / 44, [x, y] = trunk(t), w = Math.max(2, Math.round(5 - 3 * t));
-    for (let k = 0; k < w; k++) put(g, x + k, y, k === w - 1 ? "b" : "a");
+    for (let k = 0; k < w; k++) px(g, x + k, y, k === w - 1 ? "b" : "a");
   }
   // crown: arching boughs from the top of the trunk
   const top = trunk(1), boughs = [[top, [26, 6], [38, 13]], [top, [8, 4], [1, 11]], [[top[0] + 1, top[1] + 4], [24, 14], [33, 22]], [top, [18, 1], [30, 4]]];
   const hang = [];
   for (const [a, m, b] of boughs) for (let i = 0; i <= 24; i++) {
     const t = i / 24, x = (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * m[0] + t * t * b[0], y = (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * m[1] + t * t * b[1];
-    put(g, Math.round(x), Math.round(y), "b");
+    px(g, Math.round(x), Math.round(y), "b");
     if (i % 4 === 2) hang.push([Math.round(x), Math.round(y) + 1]);
   }
   // strands: hanging down with a slight drift out, catkins every few pixels
   hang.forEach(([x, y], k) => {
     const len = 10 + ((k * 7) % 9) + Math.round(x * 0.45);
-    let px = x;
+    let sx = x;
     for (let j = 0; j < len; j++) {
       const yy = y + j;
-      if (j && j % 6 === 0) px += x > 14 ? 1 : -1;
-      put(g, px, yy, j % 4 === 3 ? "c" : "i");
+      if (j && j % 6 === 0) sx += x > 14 ? 1 : -1;
+      px(g, sx, yy, j % 4 === 3 ? "c" : "i");
     }
-    WILLOW_TIPS.push([px, y + len - 1]);
+    WILLOW_TIPS.push([sx, y + len - 1]);
   });
-  return rowsOf(g);
+  return out(g);
 })();
 
-// Small things: a bee (5 × 4: wings up, down), a butterfly (7 × 5), swallows
-// (three, 46 × 16: wings up, down).
-const BEE = [["..gg.", "..gg.", "ykykk", ".yky."], [".....", "..gg.", "ykykk", ".yky."]];
+// Small things: a bee (9 × 7: wings up, down; striped, a dark head with a
+// bright eye), a butterfly (7 × 5), swallows (three, 62 × 25: wings up, down).
+const BEE = [
+  ["...gg.gg.", "...gg.gg.", "....g.g..", ".ykyykkk.", "yykyykknk", ".ykyykkk.", "..k..k..."],
+  [".........", ".........", ".........", ".ykyykkk.", "yykyykknk", ".ykyggggg", "..k.gggg."],
+];
 const BUTTERFLY = [
   ["jj...jj", "jkj.jkj", ".jjkjj.", ".jj.jj.", "...k..."],
   ["...j...", "..jj...", "..jkj..", "...jj..", "...k..."],
 ];
-const SW_UP = ["..kk........", "...kk.......", "....kkk.....", "k...kuuuuk..", ".kkkkkwwwrk.", "k...........", "............", "............"];
-const SW_DOWN = ["............", "............", "............", "k...kuuuuk..", ".kkkkkwwwrk.", "k...kkk.....", "...kk.......", "..kk........"];
+// A swallow, 20 × 13, facing right (a barn swallow): curved wings swept
+// back, glossy blue back and wings, a white belly, a rust throat under a
+// small dark beak, a deep forked tail of two long streamers.
+const SW_BODY = [
+  ".u.............uu...",
+  "..uuuuuuvvvuuuuuuu..",
+  "....uuuuuuuuuuuuRRk.",
+  "..uuu.wwwwwwwwwRR...",
+  ".u......wwwwww......",
+];
+const SW_TAIL = "u...................";
+const SW_UP = ["..kuuu..............", "....uuuuuu..........", "........uuuuu.......", "u.........uuuu......",
+  ...fr(SW_BODY, { 0: ".u........uuuu.uu..." }), SW_TAIL, ...blank(20, 3)];
+const SW_DOWN = [...blank(20, 3), SW_TAIL, ...fr(SW_BODY, { 3: "..uuu.wwwwwuuuwRR...", 4: ".u......wwuuuw......" }),
+  "u........uuuu.......", "........uuuu........", "....uuuuuu..........", "..kuuu.............."];
 const SWALLOWS = [SW_UP, SW_DOWN].map((a) => {
   const b = a === SW_UP ? SW_DOWN : SW_UP;
-  return stamp(stamp(stamp(blank(46, 16), a, 0, 5), b, 17, 0), a, 34, 8);
+  return stamp(stamp(stamp(blank(62, 25), a, 0, 8), b, 21, 0), a, 42, 12);
 });
 
 // A second family walking to church: the same two in other colours (a
@@ -238,8 +250,10 @@ const sprites = lazyArt(ART);
 // Where things go on the outlined grids (px, sprite facing right): the
 // bundle in the child's front hand (solo and in the pair), the umbrella's
 // top-left (its shaft ends at the hands), the violet at the grandmother's
-// chest in the pair, the mouths for breath puffs (from the centre and top).
-const KID_CARRY = [12, 4], PAIR_CARRY = [36, 12], KID_UMBRELLA = [2, -12], PAIR_UMBRELLA = [6, -10], PAIR_VIOLET = [20, 12];
+// chest in the pair, the violet's top-left in the child's held-out hand and
+// at the grandmother's chest at the greeting (on her own frame, facing
+// right), the mouths for breath puffs (from the centre and top).
+const KID_CARRY = [12, 4], PAIR_CARRY = [36, 12], KID_UMBRELLA = [2, -12], PAIR_UMBRELLA = [6, -10], PAIR_VIOLET = [18, 11], KID_VIOLET = [15, 6], GRAN_VIOLET = [17, 12];
 const KID_MOUTH = [[6, 12]], PAIR_MOUTHS = [[-2, 12], [16, 20]];
 
 // ---- the story, as pure choices (the unit tests check them)
@@ -551,7 +565,10 @@ function drawGreeting(run, box) {
   const kx = D.stage === "walk" ? P.start + (P.meet - P.start) * t : P.meet;
   if (D.stage !== "wait") html += frameHtml(S.kidGive, D.stage === "give" ? 4 : 0, kx, S.gran.h - S.kidGive.h, { cls: "kid" });
   box.el.innerHTML = html;
-  const umb = sharedArt().umbrella, k = box.el.querySelector(".kid");
+  const umb = sharedArt().umbrella, k = box.el.querySelector(".kid"), g = box.el.querySelector(".gran");
+  // The violet, the size of the one that rises: held out, then at her chest (she faces left).
+  if (D.stage === "give" && k) k.insertAdjacentHTML("beforeend", imgHtml(S.violet, KID_VIOLET[0], KID_VIOLET[1], { attrs: 'data-look="violet"' }));
+  if (D.stage === "thanks" && g) g.insertAdjacentHTML("beforeend", imgHtml(S.violet, S.gran.w - GRAN_VIOLET[0] - S.violet.w, GRAN_VIOLET[1], { attrs: 'data-look="violet"' }));
   if (wet && k) k.insertAdjacentHTML("beforeend", `<img alt="" data-look="umbrella" src="${umb.url}" width="${umb.w}" height="${umb.h}" style="position:absolute;left:${KID_UMBRELLA[0]}px;top:${KID_UMBRELLA[1]}px">`);
   if (D.stage === "walk" && k) {
     run.fx(k.querySelector("img"), [{ transform: "translateX(0)" }, { transform: `translateX(${-4 * S.kidGive.w}px)` }], { duration: 480, iterations: Infinity, easing: "steps(4)" });
@@ -662,7 +679,7 @@ async function familiesPass(run, ctx, side) {
 // ---- fixed to the screen
 function swallows(run, d) {
   return flyby(run, {
-    sprite: sprites().swallows, name: "swallows", dir: d, ms: 4200, frames: 2, frameMs: 180,
+    sprite: sprites().swallows, name: "swallows", dir: d, ms: 6500, frames: 2, frameMs: 200,
     path: (t) => ({ u: d > 0 ? t : 1 - t, yv: 14 + 9 * Math.sin(t * Math.PI) - 6 * t }),
   });
 }
@@ -775,7 +792,7 @@ defineSeason({
   },
   internals: {
     ART, FL_PAL, FL_PAL2, CHURCH_PAL, SHELF_PAL, GRAN_UP, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
-    BEE, BUTTERFLY, SWALLOWS, CHURCH, BELL, BELL_AT, PICTURE, SHELF, SHELF_SHARE_W, shelfCard, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, sprites,
+    BEE, BUTTERFLY, SW_UP, SW_DOWN, SWALLOWS, CHURCH, BELL, BELL_AT, PICTURE, SHELF, SHELF_SHARE_W, shelfCard, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, sprites,
   },
 });
 } // end of the show's own code

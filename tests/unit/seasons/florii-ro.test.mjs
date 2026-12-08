@@ -5,12 +5,13 @@
 // the twigs budding, the bundles, the small things).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("florii-ro");
 const {
   ART, FL_PAL, FL_PAL2, CHURCH_PAL, SHELF_PAL, CHURCH, BELL, BELL_AT, PICTURE, SHELF, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
-  BEE, SWALLOWS, SHELF_SHARE_W, shelfCard, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots,
+  BEE, SW_UP, SW_DOWN, SWALLOWS, SHELF_SHARE_W, shelfCard, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -162,13 +163,14 @@ describe("Florii: sprites", () => {
     assert.deepEqual(size(GRAN_STAND), [13, 18]);
     assert.ok(GRAN_STAND[0].slice(0, 3).every((r) => /^[.h]+$/.test(r)), "the kerchief on top");
     assert.ok(has(GRAN_STAND[0], "m") && has(GRAN_STAND[0], "f") && GRAN_STAND[0][15].includes("r"));
-    assert.ok(!has(GRAN_STAND[0], "q") && !has(GRAN_STAND[1], "q") && has(GRAN_STAND[2], "q"));
+    assert.ok(GRAN_STAND.every((f) => !has(f, "q")), "the violet she holds is drawn on top (data-look=\"violet\"), not in her frames");
   });
   test("the child: 6 frames (walk, jump, slip) of 11 × 14, shorter than the grandmother; gives a violet in the last greeting frame", () => {
     assert.equal(KID.length, 6);
     assert.deepEqual(size(KID), [11, 14]);
     assert.equal(KID_GIVE.length, 5);
-    assert.ok(KID_GIVE.slice(0, 4).every((f) => !has(f, "q")) && has(KID_GIVE[4], "q"));
+    assert.ok(KID_GIVE.every((f) => !has(f, "q")), "the violet held out is drawn on top, not in the frames");
+    assert.notDeepEqual(KID_GIVE[4], KID[1], "the arm held out");
     assert.ok(KID.every((f) => has(f, "e") && has(f, "l")), "green coat, brown hair");
   });
   test("the two hand in hand: 6 frames of 23 × 18 with the hands joined while walking", () => {
@@ -210,11 +212,39 @@ describe("Florii: sprites", () => {
     assert.ok(has([VIOLET[0], VIOLET[1]], "q") && has(VIOLET, "y"));
     assert.equal(BEE.length, 2);
     assert.equal(SWALLOWS.length, 2);
-    assert.deepEqual(size(SWALLOWS), [46, 16]);
-    assert.ok(SWALLOWS.every((f) => has(f, "r") && has(f, "w")), "red throats, pale bellies");
+    assert.deepEqual(size(SWALLOWS), [62, 25]);
+    assert.ok(SWALLOWS.every((f) => has(f, "R") && has(f, "w")), "rust throats, pale bellies");
     for (const d of Object.values(ART)) if (d.pal) assert.ok([FL_PAL, FL_PAL2, CHURCH_PAL, SHELF_PAL].includes(d.pal));
     for (const pal of [CHURCH_PAL, SHELF_PAL]) for (const [k, v] of Object.entries(FL_PAL)) assert.equal(pal[k], v, `${k}: the season's colours kept`);
     assert.deepEqual(Object.keys(FL_PAL2).filter((k) => FL_PAL2[k] !== FL_PAL[k]).sort(), ["e", "f", "h", "m"], "the second family: other clothes only");
+  });
+  test("the headline small things read at phone width: a violet of five petals round a yellow eye, a striped bee with wings, swallows with swept wings and a forked tail", () => {
+    assert.deepEqual(size([VIOLET]), [5, 7]);
+    assert.ok(count(VIOLET.slice(0, 4), "q") + count(VIOLET.slice(0, 4), "Q") >= 12 && count(VIOLET, "y") === 1, "petals round the eye");
+    assert.ok(VIOLET.slice(4).every((r) => /^[.e]+$/.test(r)), "a stem under it");
+    for (const f of BEE) {
+      assert.deepEqual(size([f]), [9, 7]);
+      const body = f.slice(3, 6);
+      assert.ok(body.every((r) => r.includes("y") && r.includes("k")) && has(f, "g") && has(f, "n"), "stripes, wings, an eye");
+    }
+    // Each swallow 20 × 13 (was 12 × 8): a wing four rows above or below the body, a tail of two streamers.
+    for (const f of SWALLOWS) {
+      assert.ok(count(f, "u") >= 3 * 11 && count(f, "R") >= 3 * 3 && count(f, "w") >= 20, "three birds: blue backs, rust throats, white bellies");
+    }
+    const first = (r) => r.search(/[^.]/), last = (r) => r.length - 1 - [...r].reverse().join("").search(/[^.]/);
+    for (const [name, f, wing, clear] of [["up", SW_UP, [0, 1, 2, 3], [10, 11, 12]], ["down", SW_DOWN, [9, 10, 11, 12], [0, 1, 2]]]) {
+      assert.deepEqual(size([f]), [20, 13], name);
+      // The forked tail: a streamer tip at the left edge above and below the body, the notch open between them.
+      assert.ok(f[3][0] !== "." && f[9][0] !== ".", `${name}: two streamer tips`);
+      assert.ok([4, 5, 6, 7, 8].every((y) => f[y][0] === ".") && /^\.{4}/.test(f[6]), `${name}: the fork open between them`);
+      // The wing: four rows from the shoulder (x ≥ 10) out to a tip swept back to the tail (x ≤ 3), nothing on the other side.
+      const tip = name === "up" ? f[0] : f[12], root = name === "up" ? f[3] : f[9];
+      assert.ok(wing.every((y) => /u/.test(f[y])), `${name}: the wing on rows ${wing}`);
+      assert.ok(first(tip) <= 3 && last(root) >= 12 && first(root.replace(/^u/, ".")) >= 8, `${name}: a wingspan from the shoulder back to the tip`);
+      assert.ok(clear.every((y) => f[y] === ".".repeat(20)), `${name}: no wing on the other side`);
+      // The body: a blue back, a white belly, a rust throat, the beak at the front.
+      assert.ok(/u/.test(f[5]) && /w/.test(f[7]) && /R/.test(f[6]) && f[6][18] === "k", `${name}: back, belly, throat, beak`);
+    }
   });
   test("the church far off: a plain outline (walls, roof, openings) with a small plain cross on its tower and the bell in an open belfry", () => {
     assert.deepEqual(size([CHURCH]), [19, 23]);
@@ -246,4 +276,10 @@ describe("Florii: sprites", () => {
       }
     }
   });
+});
+
+test("draws on the core's grid (grid, px, hl, line, out), with no grid of its own", () => {
+  const src = readFileSync(new URL("../../../src/seasons/florii-ro.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /\b(function|const|let)\s+(grid|put|rowsOf)\b/);
+  assert.doesNotMatch(src, /\bg\.(set|row|line|rows)\(/);
 });

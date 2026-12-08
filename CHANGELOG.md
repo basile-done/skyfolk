@@ -242,6 +242,19 @@ Fixed:
 - **Maslenița:** at phone width the villagers stand on the short cards'
   tops instead of over their title and value; the pelicans stay away in
   the rain; the boat at the foot of the page stays whole on screen.
+- **Mărțișor and Dragobete:** the snowdrops read as snowdrops, not green
+  tufts: each is a white bell hanging from an arched stem under a green
+  cap, a green tip between its petals.
+- **Dragobete:** the eggs in the nest are bigger, white with red-brown
+  speckles, and stay in view longer while the hen stands aside; in the
+  wind the twig blown off the nest is bigger and stays in sight as it
+  flies off (it used to vanish as the bird took off after it).
+- **8 Martie:** the petals in the wind are bigger and more of them blow
+  across; a tulip closed for the night is a slim pointed bud, no longer
+  like an open one; in snow every flower wears a snow hat you can see.
+- **Florii:** the swallows are bigger, with long swept wings and forked
+  tails, and cross more slowly; the bee and the name-day violet are
+  bigger too.
 - **Weihnachten's things in the corners and the New Year clock** settle in
   place from their foot instead of dropping in from a little above the
   card, so Weihnachten's no longer touch the weather strip as they appear

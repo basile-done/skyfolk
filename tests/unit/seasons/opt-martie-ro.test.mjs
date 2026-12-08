@@ -172,6 +172,29 @@ describe("8 Martie: sprites", () => {
       assert.notDeepEqual(f[DROOP], f[OPEN]);
       assert.ok(FLOWERS_SNOW[i].every((g) => has(g, "n")), `kind ${i}: snow`);
       assert.ok(FLOWERS_SNOW[i].every((g) => g[11].startsWith("nn")), `kind ${i}: a mound round the stem`);
+      // Every flower past the sprout wears a hat a still can show: 3 white pixels or more over its head (was 1–2).
+      assert.ok(FLOWERS_SNOW[i].slice(1).every((g) => g.slice(0, 6).join("").split("n").length - 1 >= 3), `kind ${i}: a snow hat on each head`);
+    }
+  });
+  test("a closed tulip is not an open one: a slim pointed egg, 3 wide with a darker fold, against the 5-wide cup", () => {
+    const head = (f) => f.slice(0, 5), width = (rows) => Math.max(...rows.map((r) => r.replace(/^\.+|\.+$/g, "").length));
+    for (const [i, [kind, c]] of KINDS.entries()) {
+      if (kind !== "tulip") continue;
+      const open = head(FLOWERS[i][OPEN]), closed = head(FLOWERS[i][CLOSED]);
+      assert.equal(width(open), 5, `kind ${i}: the open cup`);
+      assert.equal(width(closed), 3, `kind ${i}: closed, slim`);
+      assert.equal(closed[0].replace(/\./g, ""), c, `kind ${i}: a pointed tip`);
+      assert.ok(closed.filter((r) => r.includes(c)).length >= 5 && open.filter((r) => r.includes(c)).length <= 4, `kind ${i}: taller than the cup`);
+      assert.ok(/[dtY]/.test(closed.join("")), `kind ${i}: the fold`);
+    }
+  });
+  test("the petals in the wind are big enough to see: 5 × 4, two tumbling frames, in each tulip colour with its curl shaded", () => {
+    for (const k of ["petalP", "petalR", "petalY"]) {
+      const f = ART[k].frames;
+      assert.equal(f.length, 2);
+      assert.deepEqual(size(f), [5, 4]);
+      assert.ok(ink(f[0]) >= 12, `${k}: a petal, not a speck`);
+      assert.ok(f.every((g) => /[dtY]/.test(g.join(""))), `${k}: shaded`);
     }
   });
   test("the bouquet, wrapped in frost, the can; the jar and the vase; the one heart; the bee", () => {

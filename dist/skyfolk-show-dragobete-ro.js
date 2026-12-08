@@ -42,6 +42,8 @@ const DR_PAL = {
   m: "#f3a6b6", // a blush
   t: "#9a6c3c", // twig
   x: "#5f4126", // twig, dark
+  E: "#f4e6c6", // egg shell, cream
+  F: "#d8c296", // egg shell, shade
 };
 // Replace characters in the given rows (all rows when rows is omitted).
 const recolour = (rows, map, only) => rows.map((r, i) => (only && !only.includes(i) ? r : [...r].map((ch) => map[ch] || ch).join("")));
@@ -122,39 +124,48 @@ const TIT = [
 ];
 const SIT = 0, SING = 1, FLAP = 2, FLUFF = 4, SLEEP = 5;
 const HEN = TIT.map((f) => recolour(recolour(f, { y: "f" }), { k: "f" }, [6, 7]));
-// A twig in the beak (7 × 3) and a caterpillar for the sitting bird (4 × 2).
-const TWIG = ["t......", ".tttxt.", "......t"];
+// A twig in the beak (11 × 4, forked, a bud on it: it has to show when the
+// wind takes it off the nest) and a caterpillar for the sitting bird (4 × 2).
+const TWIG = ["t.......i..", ".tt....tt..", "...ttxtttxt", "......t...."];
 const GRUB = [".ii.", "i..i"];
 // A little branch under the birds when they shelter under a card (16 × 2).
 const PERCH = ["tttxtttttxtttt..", "....t.....t....."];
 
 // The nest, 16 × 8: built bottom-up in six stages (0–5); full with one
-// egg (6) or two (7) peeking over the rim; the snowy form whitens the rim.
+// egg (6) or two (7) sitting in it, each 5 wide and 3 tall over the full
+// rim (in front of its sparse top twigs), cream with red-brown speckles and
+// a shaded side, so it shows on a white card; the snowy form whitens the
+// rim.
 const NEST_FULL = [
   "................", "................", ".t...t....t...t.", "ttxtttxttxtttxtt", ".txxtxxtxxtxxtx.", "..ttxttxttxttt..", "...xtxxtxxtxt...", ".....tttttt.....",
 ];
+const EGG = [".EEE.", "EEdEE", "EdEEF"];
 const NEST = [
   ...[0, 1, 2, 3, 4, 5].map((s) => NEST_FULL.map((r, y) => (y < 7 - s ? ".".repeat(16) : r))),
-  stamp(NEST_FULL, ["......gg........", ".....gggg......."]),
-  stamp(NEST_FULL, ["......gg.gg.....", ".....ggggggg...."]),
+  stamp(NEST_FULL, EGG, 5, 0),
+  stamp(stamp(NEST_FULL, EGG, 2, 0), mirror(EGG), 9, 0),
 ];
 const NEST_SNOW = NEST.map((f) => f.map((r, y) => (y === 2 || y === 3 ? r.replace(/t/g, "n") : r)));
 const NEST_DONE = 5;
 
-// Flowers, a cluster of 9 × 9: shoots (0), leaves (1), a bud (2), one
+// Flowers, a cluster of 11 × 12: shoots (0), leaves (1), a bud (2), one
 // snowdrop open (3), two open (4), a snowdrop and a crocus (5), picked:
 // only the leaves left (6). Snowy: a little mound of snow round the stems.
-const SHOOT = [".....", ".....", ".....", ".....", ".....", ".....", "..i..", ".ii..", ".ei.."];
-const LEAF = [".....", ".....", ".....", "..i..", "..i..", ".ii..", ".iei.", "..i..", ".eie."];
-const BUD = ["..ii.", ".i..i", ".n..i", ".n..i", "....i", "...ii", "..eei", "....i", "...ei"];
-const DROP = ["..ii.", ".i..i", "nnn.i", "nnn.i", "n.n.i", "....i", "...ei", "..e.i", "...ei"];
-const CROCUS = [".....", ".....", ".....", ".c.c.", "ccqcc", "cqyqc", ".ccc.", "..i..", ".eie."];
-const cluster = (a, b) => stamp(stamp(blank(9, 9), a, 0, 0), b, 4, 0);
+// A snowdrop hangs from its arched stem: a green cap, a white bell three
+// pixels wide and four tall against the stem (no gap for the outline to
+// fill), a green tip between the outer petals.
+const inCell = (rows) => [...blank(6, 12 - rows.length), ...padTo(rows, 6)];
+const SHOOT = inCell([".....", ".....", ".....", ".....", ".....", ".....", "..i..", ".ii..", ".ei.."]);
+const LEAF = inCell([".....", ".....", ".....", "..i..", "..i..", ".ii..", ".iei.", "..i..", ".eie."]);
+const BUD = padTo([".iii.", ".e.i.", ".n.i.", ".nni.", ".n.i.", "...i.", "...i.", "...i.", "..ei.", "...ii", "..iie", "..eie"], 6);
+const DROP = padTo([".iii.", ".e.i.", "nnni.", "nnni.", "nnni.", "nini.", "...i.", "...i.", "..ei.", ".i.ii", ".iiie", ".eie."], 6);
+const CROCUS = inCell([".....", ".....", ".....", ".c.c.", "ccqcc", "cqyqc", ".ccc.", "..i..", ".eie."]);
+const cluster = (a, b) => stamp(stamp(blank(11, 12), a, 0, 0), b, 5, 0);
 const FLOWERS = [
   cluster(SHOOT, SHOOT), cluster(LEAF, SHOOT), cluster(BUD, LEAF), cluster(DROP, mirror(BUD)), cluster(DROP, mirror(DROP)),
   cluster(DROP, CROCUS), cluster(LEAF, LEAF),
 ];
-const FLOWERS_SNOW = FLOWERS.map((f) => fr(f, { 7: f[7].replace(/^(.)(.*)(.)$/, (m, a, mid, b) => a + mid.replace(/\./g, "n") + b), 8: f[8].replace(/\./g, "n") }));
+const FLOWERS_SNOW = FLOWERS.map((f) => fr(f, { 10: f[10].replace(/^(.)(.*)(.)$/, (m, a, mid, b) => a + mid.replace(/\./g, "n") + b), 11: f[11].replace(/\./g, "n") }));
 const PICKED = 6;
 const pickable = (frame) => frame === 3 || frame === 4 || frame === 5;
 
@@ -416,6 +427,7 @@ function drawNest(run, box) {
   box.el.innerHTML = html;
   // The sitters sit in the nest: the nest's front covers their feet.
   if (D.sleep) stars(run, box, 3);
+  blownTwig(run, box);
 }
 const nestBox = (run) => firstBox(run.dg.nest);
 // The mate flies in to the rim from off the card (with a twig or a grub), or out again.
@@ -428,7 +440,7 @@ async function flight(run, d, out, carry, side) {
   const node = el.firstChild;
   node.style.left = `${rx}px`;
   node.style.top = `${ry}px`;
-  if (carry) node.insertAdjacentHTML("beforeend", frameHtml(carry, 0, side > 0 ? -6 : k.w - 6, 4));
+  if (carry) node.insertAdjacentHTML("beforeend", frameHtml(carry, 0, (side > 0 ? -6 : k.w - 6) - Math.max(0, (carry.w - 18) / 2), 4));
   box.el.appendChild(node);
   const [fx, fy] = [far[0] - rx, far[1] - ry];
   const a = out ? [0, 0] : [fx, fy], b = out ? [fx, fy] : [0, 0];
@@ -459,16 +471,30 @@ async function bringTwig(run, d, side) {
   }
   return run.sleep(1200);
 }
-// Wind: a twig blows off the nest; the bird goes after it and brings it back.
-async function windTwig(run, d, side) {
-  const box = firstBox(d), S = sprites();
-  if (!box || d.data.stage < 2 || DECOR.state !== "shown") return true;
-  const P = nestSpots(box), el = frameEl(S.twig, 0, P.nx + 10, P.ny + 2);
+// Wind: a twig blows off the nest (lifting, turning over slowly, carried
+// well clear: 2.1 s in full view, then it fades); the bird goes after it and
+// brings it back. Its flight is kept in the nest's data and drawn again
+// part-way through when the nest is redrawn (the bird taking off redraws
+// it: the twig used to vanish then, 0.4 s after it left).
+const TWIG_MS = 2800;
+function blownTwig(run, box) {
+  const b = box.data.blown, t = b ? performance.now() - b.t0 : 0;
+  if (!b || t >= TWIG_MS) { box.data.blown = null; return; }
+  const P = nestSpots(box), el = frameEl(sprites().twig, 0, P.nx + 4, P.ny), s = b.side;
+  el.className = "blown";
   box.el.appendChild(el);
-  run.fx(el, [{ transform: "translate(0,0) rotate(0)", opacity: 1 }, { transform: `translate(${side * 90}px,-40px) rotate(${side * 300}deg)`, opacity: 1, offset: 0.6 }, { transform: `translate(${side * 220}px,-20px) rotate(${side * 600}deg)`, opacity: 0 }], { duration: 1500, easing: "ease-out", fill: "forwards" });
+  run.fx(el, [{ transform: "translate(0,0) rotate(0)", opacity: 1, easing: "ease-out" }, { transform: `translate(${s * 24}px,-26px) rotate(${s * 40}deg)`, opacity: 1, offset: 0.25 },
+    { transform: `translate(${s * 120}px,-46px) rotate(${s * 200}deg)`, opacity: 1, offset: 0.75, easing: "ease-in" }, { transform: `translate(${s * 200}px,-30px) rotate(${s * 300}deg)`, opacity: 0 }],
+  { duration: TWIG_MS, delay: -t, fill: "forwards" });
+}
+async function windTwig(run, d, side) {
+  const box = firstBox(d);
+  if (!box || d.data.stage < 2 || DECOR.state !== "shown") return true;
+  d.data.blown = { t0: performance.now(), side };
+  blownTwig(run, box);
   d.data.stage--;
   d.data.hearted = d.data.hearted && d.data.stage >= NEST_DONE;
-  if (!(await run.sleep(400))) return false;
+  if (!(await run.sleep(600))) return false;
   if (d.data.mate !== "away") { d.data.mate = "away"; DECOR.redraw(d); if (!(await flight(run, d, true, null, side))) return false; }
   if (!(await run.sleep(500))) return false;
   return bringTwig(run, d, side);
@@ -506,12 +532,12 @@ async function showEggs(run, d) {
   const box = firstBox(d), hen = box && box.el.querySelector(".hen");
   if (!hen) return run.sleep(500);
   const up = "translate(-12px,-12px)";
-  run.fx(hen, [{ transform: "translate(0,0)" }, { transform: up, offset: 0.15 }, { transform: up, offset: 0.85 }, { transform: "translate(0,0)" }], { duration: 3000, easing: "ease-in-out" });
+  run.fx(hen, [{ transform: "translate(0,0)" }, { transform: up, offset: 0.1 }, { transform: up, offset: 0.9 }, { transform: "translate(0,0)" }], { duration: 4400, easing: "ease-in-out" });
   if (!(await run.sleep(400))) return false;
   d.data.reveal = true;
   const nst = box.el.querySelector(".nst");
   if (nst && nst.isConnected) setFrame(nst, sprites().nest, 5 + d.data.eggs); // same frame grid in snow
-  if (!(await run.sleep(2100))) return false;
+  if (!(await run.sleep(3500))) return false;
   d.data.reveal = false;
   if (nst && nst.isConnected) setFrame(nst, sprites().nest, NEST_DONE);
   return run.sleep(700);
