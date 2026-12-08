@@ -17,7 +17,9 @@
 // actors at once, castPass, card-tied like cardPass) and the decorations
 // (icicles and frost, the grooming, the basil, the swimmer with the mug).
 // Fixed to the screen: the river along the bottom of the viewport on the day
-// (it carries no data-sf-* tag: it is scenery for the dive, removed with it).
+// (it carries no data-sf-* tag: it is scenery for the dive, removed with it);
+// under a weather strip low on the screen it comes only where the swimmers
+// and the lanterns fit under the strip (riverFit), else not at all.
 // Weather: freezing (thicker ice, breath puffs, more shivering, the splash
 // freezes into ice crystals, an icy river), snow (caps, footprints, snow on the
 // hats), a mild winter (no ice; the swimmers come out relieved and sunbathe
@@ -93,7 +95,7 @@ const NEIGHBOUR = [
   [BLK(16), ...W_SKIRT_ROWS(W_TOP), ...W_SKIRT.stand], [BLK(16), ...W_SKIRT_ROWS(fr(W_TOP, { 7: ".....srrs.......", 9: "s.uuuwwwwuuu.s..", 10: ".suuuwwwwuuus..." })), ...W_SKIRT.stand],
   [BLK(16), ...W_SKIRT_ROWS(fr(W_TOP, { 8: "...uuwwwwuusss..", 9: "..uuuwwwwuuu..s.", 10: ".suuuwwwwuuu...." })), ...W_SKIRT.stand], [BLK(16), ...W_SKIRT_ROWS(W_TOP), ...W_SKIRT.stand],
 ].map((f) => recolour(f, [["t", "u"]]));
-// The bucket she carries (6 × 6) and the same tipped forward to pour.
+// The bucket she carries (6 × 6): 0 upright, 1 tipped forward to pour.
 const BUCKET = ["..kk..", ".k..k.", "uuuuuu", "uvvvvu", "uvvvvu", ".uuuu."];
 const BUCKET_TIP = ["...uu.", "..uvvu", ".uvvvu", "uvvvu.", "uvvu.k", ".uu.k."];
 // A small lantern (5 × 7) on a short handle.
@@ -132,20 +134,36 @@ const SWF = { walk: 4, jump: 4, slip: 5, dive: 6, happy: 7, stand: 8 };
 const SUITS = ["r", "u", "e"]; // red, blue, green stripes
 const suit = (frames, k) => frames.map((f) => recolour(f, [["A", k]]));
 const SWIMMER_HAT = swimmerFrames(SW_HAT), SWIMMER = swimmerFrames(SW_HAIR);
-// Swimming, 16 × 15: head and shoulders above the water, the arms stroking
-// (the river is drawn over the lower rows; the top rows are clear but for
-// raised hands). Frame 2: the winner, the wooden cross held up high in one
-// hand, his arm straight up so it stands clear above his head; 3–4: the
-// others clap, hands up (open, together).
-const SWIM_STROKE = [".........aaaa...", "........aaaaaass", "........sssskss.", "........ssssss..", "....AAAAAAAAss..", "....nnnnnnnnn...", "....AAAAAAAAA...", "....nnnnnnnnn..."];
-const SWIM_CLAP = (hands) => [...hands, ".........aaaa.s.", "........aaaaaas.", "........ssssks..", "........ssssss..", "....AAAAAAAAA...", "....nnnnnnnnn...", "....AAAAAAAAA...", "....nnnnnnnnn..."];
-const SWIM = [
-  [...Array(7).fill(BLK(16)), ".........aaaa...", "........aaaaaa..", "..ss....sssskss.", "...ss...ssssss..", "....sAAAAAAsrs..", "....AnnnnnnAA...", "....nAAAAAAnn...", "....AnnnnnnAA..."],
-  [...Array(7).fill(BLK(16)), ...SWIM_STROKE],
-  ["...........Ta...", ".........TTTaTT.", ".........aaTaaa.", "...........Ta...", "..........sTas..", "...........ss...", "............s...", ".........aaaa.s.", "........aaaaa.s.", "........ssssks.s", "........ssssss.s", "....AAAAAAAAss..", "....nnnnnnnnn...", "....AAAAAAAAA...", "....nnnnnnnnn..."],
-  [...Array(5).fill(BLK(16)), ...SWIM_CLAP(["...........s.s..", "...........s.s.."])],
-  [...Array(5).fill(BLK(16)), ...SWIM_CLAP(["............s...", "...........s.s.."])],
+// Swimming, 18 × 20: waist-deep in the river, head, shoulders and the top of
+// the suit above the water (the river is drawn over rows 17–19; the rows
+// above the head are clear but for raised arms). 0–1 the stroke (the back
+// arm up behind, then the front arm up ahead); 2 the winner, the wooden
+// cross held up high in one hand, his arm straight up so it stands clear
+// above his head; 3–4 the others clap, hands up (open, together).
+const SWIM_BASE = [
+  ...Array(8).fill(BLK(18)), ".......aaaaa......", ".......aaaaaa.....", ".......ssssss.....", ".......sssskss....", ".......ssssss.....", "........ssrs......",
+  ".......AAAAAA.....", "......snnnnnns....", "......sAAAAAAs....", "......snnnnnns....", ".......AAAAAA.....", ".......nnnnnn.....",
 ];
+const SWIM_ARMS_UP = {
+  7: "......s......s....", 8: ".....s.aaaaa..s...", 9: ".....s.aaaaaa.s...", 10: ".....s.ssssss.s...", 11: ".....s.sssskssss..", 12: ".....s.ssssss.s...",
+  13: ".....s..ssrs..s...", 14: "......sAAAAAAs....", 15: ".......nnnnnn.....", 16: ".......AAAAAA.....", 17: ".......nnnnnn.....",
+};
+const SWIM = [
+  fr(SWIM_BASE, { 12: "...ss..ssssss.....", 13: "....ss..ssrs......", 14: ".....ssAAAAAA.....", 15: ".......nnnnnnss...", 16: ".......AAAAAA.ss..", 17: ".......nnnnnn....." }),
+  fr(SWIM_BASE, {
+    7: "..............ss..", 8: ".......aaaaa..ss..", 9: ".......aaaaaa.s...", 10: ".......ssssss.s...", 11: ".......ssssksss...", 12: ".......ssssss.s...",
+    13: "........ssrs..s...", 14: ".......AAAAAAs....", 15: "......snnnnnn.....", 16: "......sAAAAAA.....", 17: "......snnnnnn.....",
+  }),
+  fr(SWIM_BASE, {
+    0: ".............TTa..", 1: ".............TTa..", 2: "..........TTTTTaTT", 3: "..........aaaTTaaa", 4: ".............TTa..", 5: "............sTTas.",
+    6: ".............sss..", 7: "..............ss..", 8: ".......aaaaa..ss..", 9: ".......aaaaaa.ss..", 10: ".......ssssss.ss..", 11: ".......sssskssss..",
+    12: ".......ssssss.ss..", 13: "........ssrs..ss..", 14: ".......AAAAAAss...", 15: "......snnnnnn.....", 16: "......sAAAAAA.....", 17: "......snnnnnn.....",
+  }),
+  fr(SWIM_BASE, { ...SWIM_ARMS_UP, 6: "......s......s...." }),
+  fr(SWIM_BASE, { ...SWIM_ARMS_UP, 5: "........ssss......", 6: ".......s....s....." }),
+];
+// The rows of a swim frame under the water line (the river covers them).
+const SWIM_WET = 17;
 const SWIM_FR = { won: 2, clap: 3 };
 // Out of the water, 12 × 17: wrapped in a checked blanket, wet hair, bare
 // feet; frames 0–1 shiver (teeth chattering), 2 still.
@@ -156,12 +174,12 @@ const BLANKET = [
   [...fr(BL_HEAD, { 7: "...srrs....." }), ...BL_BODY.slice(0, 7).map((r) => "." + r.slice(0, 11)), ...BL_BODY.slice(7)],
   [...BL_HEAD, ...BL_BODY],
 ];
-// The cross they race for, 6 × 7: a small plain wooden cross (two bars,
+// The cross they race for, 8 × 10: a small plain wooden cross (two bars,
 // nothing on it), floating upright; the winner holds it up in the water and
-// carries it home wrapped in his blanket (CROSS_WRAP, 6 × 5: its top above a
+// carries it home wrapped in his blanket (CROSS_WRAP, 8 × 5: its top above a
 // fold of the blanket, pinned on the blanket's front).
-const CROSS = ["..Ta..", "TTTaTT", "aaTaaa", "..Ta..", "..Ta..", "..Ta..", "..aa.."];
-const CROSS_WRAP = ["..Ta..", "TTTaTT", "aaTaaa", "mcTamm", "mmmmcm"];
+const CROSS = ["...TTa..", "...TTa..", "TTTTTaTT", "aaaTTaaa", "...TTa..", "...TTa..", "...TTa..", "...TTa..", "...TTa..", "...aaa.."];
+const CROSS_WRAP = ["...TTa..", "TTTTTaTT", "aaaTTaaa", "mcmTTamm", "mmmmmcmm"];
 
 // Horse and rider, 24 × 21, facing right; the horse trots (0–3), leaps (4),
 // skids (5). Ribbons (R) in the mane on the feast days.
@@ -206,23 +224,36 @@ const ICICLES = [["izq", "izq", ".z."], ["izq", "izq", "izq", ".z.", ".q."], ["i
 const FROST = ["..i..", ".izi.", "izqzi", ".izi.", "..i.."];
 // A strip tile per frost level: one crystal and a gap that narrows as the frost thickens (scale 1).
 const frostTile = (w) => FROST.map((r) => r + BLK(w - 5));
-// The river along the bottom of the screen (no outline), a 16 × 10 tile; the icy one has floes.
+// The river along the bottom of the screen (no outline), a 16 × 22 tile
+// (44 px: the dive's stage, waist-deep for the swimmers); the icy one has floes.
 const WAVES = [
-  "....ii..........", "..izzzi.....ii..", "izqqqqzi..izzzi.", "qqqqqqqqzzqqqqqz", "qqQqqqqqqqqqQqqq", "QqqqqQqqqqqqqqqQ",
+  "....ii..........", "..izzzi.....ii..", "izqqqqzi..izzzi.", "qqqqqqqqzzqqqqqz", "qqzzqqqqqqqqqzqq", "qqqqqqqqqqqqqqqq",
+  "qqQqqqqqzzqqQqqq", "QqqqqQqqqqqqqqqQ", "QQQQqqQQQQQQQQQQ", "QQQQQQQQQQQqqQQQ", "QQqQQQQQQQQQQQQQ", "QQQQQQQQQQQQQQQQ",
+  "QQQQQQQQqqQQQQQQ", "QQQQQQQQQQQQQQQQ", "QQQQqQQQQQQQQQqQ", "QQQQQQQQQQQQQQQQ", "QQQQQQQQQQQQQQQQ", "QQQQQQQQQQqQQQQQ",
   "QQQQQQQQQQQQQQQQ", "QQQQQQQQQQQQQQQQ", "QQQQQQQQQQQQQQQQ", "QQQQQQQQQQQQQQQQ",
 ];
-const WAVES_ICE = fr(WAVES, { 1: "..izzzi.nnnn....", 2: "izqqqqzinnnnnni.", 3: "qqqqqqqqzzqqqqqz", 5: "QqnnnQqqqqqqqqqQ", 6: "QQQQQQQQQQnnQQQQ" });
+const WAVES_ICE = fr(WAVES, { 1: "..izzzi.nnnn....", 2: "izqqqqzinnnnnni.", 3: "qqqqqqqqzzqqqqqz", 5: "qqnnnqqqqqqqqqqq", 6: "qqQqqqqqzzqqQnnq", 9: "QQQQQQnnQQQqqQQQ" });
+// The splash where a swimmer goes in (no outline), 12 × 12: a low crown, the
+// column, then drops falling back; drawn in the river's blues (icy: paler).
+const SPLASH = [
+  [...Array(8).fill(BLK(12)), "...i....i...", "..iz.ii.zi..", ".izzqzzqzzi.", "izqqqqqqqqzi"],
+  [".....ii.....", "....izzi....", "...i.zz.i...", ".....zz.....", "..i..zq..i..", ".....zq.....", "....izqi....", "...i.zq.i...", "..i.izqi.i..", ".iz.zqqz.zi.", ".izzqqqqzzi.", "izqqqqqqqqzi"],
+  [BLK(12), "..i......i..", BLK(12), ".i...ii...i.", BLK(12), "i...i..i...i", BLK(12), "..i..zz..i..", "....izzi....", "..iz.zz.zi..", ".izzqzzqzzi.", "izqqqqqqqqzi"],
+];
 // Basil (busuioc) tied with red thread, 9 × 12.
 const BASIL = [
   "..L...L..", "..e.L.e..", ".ee.e.ee.", "..pe.ep..", ".eepeeee.", "ee.ppp.ee", "...ppp...", "...rrr...", "...rpr.r.", "...ppp.r.", "..p.p.p..", "..p.p.p..",
 ];
-// The swimmer sitting on a card in the blanket with a hot mug, 14 × 15
-// (rows 13–14 hang over the front of the card): 0 holding, 1 sipping.
+// The swimmer sitting on a card in the blanket with a hot mug, 16 × 15
+// (rows 13–14 hang over the front of the card): 0 holding the mug (white
+// enamel, a blue rim, the tea dark, a handle), 1 sipping from it.
 const SIT_BASE = [
-  BLK(14), "...aaaaa......", "..aaaaaa......", "..ssssss......", "..sssskss.....", "..ssssss......", "...ssss.......", ".mmmmmmmm.....",
-  "mmcmmcmmsuu...", "mmmmmmmmsuuu..", "mcmmcmmmmuu...", "mmmmmmmmmmmmm.", ".mmcmmcmmmmmm.", "..........ss..", ".........sss..",
+  BLK(16), "...aaaaa........", "..aaaaaa........", "..ssssss........", "..sssskss.......", "..ssssss........", "...ssss.........", ".mmmmmmmm.uhhu..",
+  "mmcmmcmmsswwwwww", "mmmmmmmmsswwww.w", "mcmmcmmmm.wwwwww", "mmmmmmmmmmmmm...", ".mmcmmcmmmmmm...", "..........ss....", ".........sss....",
 ];
-const SIT = [SIT_BASE, fr(SIT_BASE, { 5: "..ssssssuu....", 6: "...sssssuuu...", 7: ".mmmmmmmsuu...", 8: "mmcmmcmmm.....", 9: "mmmmmmmmm.....", 10: "mcmmcmmmm....." })];
+const SIT = [SIT_BASE, fr(SIT_BASE, {
+  5: "..ssssssuhhu....", 6: "...ssssswwwww...", 7: ".mmmmmmswwww.w..", 8: "mmcmmcmmswwwww..", 9: "mmmmmmmmm.......", 10: "mcmmcmmmm.......",
+})];
 // A mild winter: sunbathing on a towel with sunglasses, 22 × 6 (A: the suit).
 const SUNBATHE = [[
   "..aaa.................", ".asssss...............", ".skkgss.AAnnAAnnssss..", ".sssss.snnAAnnAAsssss.", "rrrrrrrrrrrrrrrrrrrrrr", "nrnrnrnrnrnrnrnrnrnrnr",
@@ -232,7 +263,7 @@ const ART = {
   villager: { frames: VILLAGER, pal: BB_PAL }, villagerSnow: { frames: snowTop(VILLAGER, { on: "f" }), ring: false, pal: BB_PAL },
   ion: { frames: ION, pal: BB_PAL }, ionSnow: { frames: snowTop(ION, { on: "f" }), ring: false, pal: BB_PAL },
   neighbour: { frames: NEIGHBOUR, pal: BB_PAL }, neighbourSnow: { frames: snowTop(NEIGHBOUR, { on: "r" }), ring: false, pal: BB_PAL },
-  bucket: { frames: [BUCKET], pal: BB_PAL }, bucketTip: { frames: [BUCKET_TIP], pal: BB_PAL }, lantern: { frames: [LANTERN], pal: BB_PAL },
+  bucket: { frames: [BUCKET, BUCKET_TIP], pal: BB_PAL }, lantern: { frames: [LANTERN], pal: BB_PAL },
   ...Object.fromEntries(SUITS.flatMap((k, i) => [
     [`swimHat${i}`, { frames: suit(SWIMMER_HAT, k), pal: BB_PAL }], [`swimBare${i}`, { frames: suit(SWIMMER, k), pal: BB_PAL }],
     [`swim${i}`, { frames: suit(SWIM, k), pal: BB_PAL }], [`hat${i}`, { frames: [suit([SW_HAT], k)[0]], pal: BB_PAL }],
@@ -244,6 +275,7 @@ const ART = {
   icicle0: { frames: [ICICLES[0]], ring: false, pal: BB_PAL }, icicle1: { frames: [ICICLES[1]], ring: false, pal: BB_PAL }, icicle2: { frames: [ICICLES[2]], ring: false, pal: BB_PAL },
   ...Object.fromEntries([40, 28, 20, 14].map((w, i) => [`frost${i}`, { frames: [frostTile(w)], ring: false, scale: 1, pal: BB_PAL }])),
   waves: { frames: [WAVES], ring: false, pal: BB_PAL }, wavesIce: { frames: [WAVES_ICE], ring: false, pal: BB_PAL },
+  splash: { frames: SPLASH.map((f) => recolour(f, [["q", "Q"], ["z", "q"], ["i", "z"]])), ring: false, pal: BB_PAL }, splashIce: { frames: SPLASH, ring: false, pal: BB_PAL },
   basil: { frames: [BASIL], pal: BB_PAL }, sit: { frames: SIT, pal: BB_PAL },
   sunbathe: { frames: SUNBATHE.map((f) => recolour(f, [["A", "r"]])), pal: BB_PAL },
 };
@@ -316,6 +348,7 @@ function spray(run, parent, x0, y0, x1, y1, o = {}) {
     p.className = "pt";
     p.style.background = frozen ? (i % 3 ? "#ffffff" : "#bfe6ff") : i % 3 ? "#9ad0ff" : "#5a8fd6";
     if (o.z) p.style.zIndex = o.z;
+    if (o.size) p.style.width = p.style.height = `${o.size}px`;
     parent.appendChild(p);
     const jx = (Math.random() - 0.5) * (o.spread || 14), jy = (Math.random() - 0.5) * 8, lift = o.lift != null ? o.lift : 18 + Math.random() * 12;
     const kf = [0, 0.5, 1].map((t) => ({
@@ -326,6 +359,16 @@ function spray(run, parent, x0, y0, x1, y1, o = {}) {
     run.fx(p, kf, { duration: (frozen ? 1500 : 650) + Math.random() * 250, delay: (o.delay || 0) + i * (o.every || 25), easing: "ease-out", fill: "both" })
       .finished.then(() => p.remove(), () => p.remove());
   }
+}
+// The splash where a swimmer goes in: the column of water rising and
+// falling back at (x, y) on the water line (frozen: icy white), with drops
+// thrown out to both sides. parent: the river's layer, fixed to the screen.
+function splashAt(run, parent, sp, x, y, frozen) {
+  const el = frameEl(sp, 0, x - sp.w / 2, y - sp.h + 4);
+  parent.appendChild(el);
+  run.fx(el.querySelector("img"), [{ transform: "translateX(0)" }, { transform: `translateX(${-2 * sp.w}px)` }], { duration: 720, easing: "steps(3, jump-none)", fill: "forwards" });
+  run.fx(el, [{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: 900, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
+  for (const s of [-1, 1]) spray(run, parent, x, y, x + s * 26, y - 4, { n: 9, lift: 36, spread: 20, frozen, every: 12, size: 4 });
 }
 // Steam rising (from a hot mug, from swimmers out of the icy water).
 function steam(run, parent, x, y, n = 3) {
@@ -457,19 +500,33 @@ function teaSpot(run, c, at, sun) {
 
 // ---- the river (the day): fixed to the bottom of the screen
 // (data-sf-fixed, with its splashes and lanterns), scenery for the dive,
-// drawn over the swimmers' lower half so they are in the water; lanterns on
-// the banks after dark.
-function riverOn(run, ctx) {
-  const S = sprites(), sp = chill(ctx) === 2 ? S.wavesIce : S.waves, H = sp.h;
+// up to 44 px tall, drawn over the swimmers from the waist down so they are
+// in the water; lanterns on the banks after dark. Never over a weather strip
+// that sits low on the screen: under one the river is only as tall as
+// leaves a swimmer's head and shoulders clear of the strip (none under 30 px:
+// then there is no river and no swim), and the lanterns come only where
+// they and their glow are clear of it too.
+const SWIM_OVER = 2 * (SWIM_WET + 1), STRIP_GAP = 6, LAMP_GLOW = 110;
+// What fits under the strip (no drawing): { sp, H (the river's height), swim, lamps }.
+function riverFit(run, ctx) {
+  const S = sprites(), sp = chill(ctx) === 2 ? S.wavesIce : S.waves, k = keepClear(run.owner);
+  const room = k.strip ? Math.floor(innerHeight - k.strip.bottom) : Infinity;
+  const H = Math.max(0, Math.min(sp.h, room - SWIM_OVER - STRIP_GAP));
+  // the lantern stands on the bank (its foot 4 px into the river), its glow round its middle
+  const lamps = lampOn(ctx) && room - (H - 4) - S.lantern.h / 2 - LAMP_GLOW / 2 >= STRIP_GAP;
+  return { sp, H, swim: H >= 30, lamps };
+}
+function riverOn(run, ctx, fit = riverFit(run, ctx)) {
+  const S = sprites(), { sp, H } = fit;
   const el = document.createElement("div");
   el.className = "bb-river";
   el.style.cssText = `position:absolute;left:0;bottom:0;width:100%;height:${H}px;z-index:2;overflow:hidden;opacity:0`;
-  el.innerHTML = `<div style="position:absolute;left:0;top:0;width:calc(100% + ${sp.w}px);height:${H}px;background:url(${sp.url}) repeat-x 0 0/${sp.w}px ${H}px;image-rendering:pixelated"></div>`;
+  el.innerHTML = `<div style="position:absolute;left:0;top:0;width:calc(100% + ${sp.w}px);height:${sp.h}px;background:url(${sp.url}) repeat-x 0 0/${sp.w}px ${sp.h}px;image-rendering:pixelated"></div>`;
   const fxl = document.createElement("div"); // splashes and the cross, over the water
   fxl.style.cssText = "position:absolute;inset:0;z-index:3";
   el.dataset.sfFixed = fxl.dataset.sfFixed = "";
   run.stage.append(el, fxl);
-  if (lampOn(ctx)) for (const u of [0.06, 0.94]) {
+  if (fit.lamps) for (const u of [0.06, 0.94]) {
     const L = document.createElement("div");
     L.style.cssText = `position:absolute;left:calc(${u * 100}vw - ${S.lantern.w / 2}px);bottom:${H - 4}px;width:${S.lantern.w}px;height:${S.lantern.h}px`;
     L.dataset.sfFixed = "";
@@ -482,7 +539,7 @@ function riverOn(run, ctx) {
   run.fx(el.firstChild, [{ transform: "translateX(0)" }, { transform: `translateX(${-sp.w}px)` }], { duration: 1500, iterations: Infinity });
   run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, fill: "forwards" });
   return {
-    el, fxl, H, surface: () => innerHeight - H + 5,
+    el, fxl, H, surface: () => innerHeight - H + 2, // the water line, among the crests
     async remove() {
       const all = [el, fxl, ...(fxl.lamps || [])];
       if (!run.dead) await Promise.all(all.map((e) => run.fx(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: "forwards" }).finished.catch(() => {})));
@@ -586,9 +643,14 @@ async function groomBeat(run, ctx, S, st) {
 // and steaming, the cross wrapped in the winner's blanket; in a mild winter
 // they come out relieved, the winner holding it. When the
 // weather card sits lower down (the shows play above it), the river at the
-// bottom of the screen is beyond the strip: they only swim across.
+// bottom of the screen is beyond the strip: they only swim across, and only
+// where the river and their heads above it fit under the strip (riverFit);
+// with no room there is no river and no swim.
 async function dive(run, ctx, S, look, side) {
-  const c = chill(ctx), k = look.hurry ? LOOKS.HURRY : 1, R = riverOn(run, ctx), first = run.pass % 3;
+  // under a low strip with no room for the swim: no river either (it would only fade in empty)
+  const fit = riverFit(run, ctx);
+  if (!fit.swim) return void (await run.sleep(1500));
+  const c = chill(ctx), k = look.hurry ? LOOKS.HURRY : 1, R = riverOn(run, ctx, fit), first = run.pass % 3;
   try {
     let cross = null; // on a halt it goes quietly with the rest (no hop of its own)
     await castPass(run, { side, legs: keepClear(run.owner).floor < Infinity ? null : undefined, halt: () => { if (cross) cross.el.style.opacity = "0"; } }, async (C, legs, cards) => {
@@ -596,8 +658,8 @@ async function dive(run, ctx, S, look, side) {
       const glow = (el) => { if (look.glow) run.glow(el, 70, 14, 20); };
       const runners = ids.map((id) => C.actor(S[`swimHat${id}`], ACT.swimmer.name, { speed: (105 + Math.random() * 35) * k, cycle: 300 / k, dress: glow }));
       runners.forEach((a, i) => { a.id = ids[i]; });
-      const swimY = surf + 4; // feet line of the swim sprite: head and shoulders above the water
-      if (!legs) { // no cards: they just swim across
+      const swimY = surf - 2 * (SWIM_WET + 1) + S.swim0.h - 2; // feet line of the swim sprite: its rows from SWIM_WET on under the water line
+      if (!legs) { // no cards: they just swim across (riverFit made room for it under a low strip)
         const sw = runners.map((a) => C.actor(S[`swim${a.id}`], ACT.swimmer.name, { n: 2, cycle: 520 }));
         runners.forEach((a) => { a.el.style.opacity = "0"; });
         await Promise.all(sw.map(async (a, i) => {
@@ -617,7 +679,7 @@ async function dive(run, ctx, S, look, side) {
       cross = C.actor(S.cross, "cross");
       cross.el.style.zIndex = "3";
       cross.el.style.opacity = "0";
-      C.place(cross, xt, surf + 3); // floating upright, its foot in the water
+      C.place(cross, xt, surf + 6); // floating upright, its foot in the water
       const out = []; // in the order they reach the cross: the first one takes it
       // one swimmer, start to finish
       const swimmer = async (a, i) => {
@@ -639,8 +701,7 @@ async function dive(run, ctx, S, look, side) {
         if (!(await C.jump(a, xw, surf + a.h + 6, 46, SWF.dive, Math.min(1300, 600 + (surf - a.y) * 0.5)))) return false;
         a.el.style.opacity = "0";
         if (i === 0) run.fx(cross.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: "forwards" });
-        spray(run, R.fxl, xw, surf, xw - 14, surf - 6, { n: 6, lift: 22, frozen: c === 2, every: 10 });
-        spray(run, R.fxl, xw, surf, xw + 14, surf - 6, { n: 6, lift: 22, frozen: c === 2, every: 10 });
+        splashAt(run, R.fxl, c === 2 ? S.splashIce : S.splash, xw, surf, c === 2);
         // swimming for the cross
         const s = C.actor(S[`swim${a.id}`], ACT.swimmer.name, { n: 2, cycle: 560, speed: 50 + Math.random() * 40 });
         s.el.style.zIndex = "1";
@@ -679,13 +740,13 @@ async function dive(run, ctx, S, look, side) {
         // blanket (or held, without one) before the swimmer is hidden, so it
         // is never out of sight between the water and the bank
         if (o.won) {
-          if (blanket) run.wear(o.el, S.crossWrap, 8, 14, "cross");
+          if (blanket) run.wear(o.el, S.crossWrap, 4, 14, "cross");
           else run.wear(o.el, S.cross, (o.w - S.cross.w) / 2 + 6, 6, "cross");
         }
         const sx = s.x;
         s.el.style.opacity = "0";
         C.place(o, sx, surf + o.h, tDir);
-        if (!cc) { C.pose(o, blanket ? 2 : SWF.stand, tDir); return C.jump(o, sx, surf + 8, 26, blanket ? 2 : SWF.stand, 500); }
+        if (!cc) { C.pose(o, blanket ? 2 : SWF.stand, tDir); return C.jump(o, sx, surf + 12, 26, blanket ? 2 : SWF.stand, 500); } // no card: they stand in the shallows
         const cx = Math.min(cc.r - PAD - 34, Math.max(cc.l + PAD + 34, xt)), x = Math.min(cc.r - PAD, Math.max(cc.l + PAD, cx + (rank - 1) * 34 * tDir));
         if (!(await C.jump(o, x, cc.top - (cc.cap ? 2 : 0), 50, blanket ? 2 : SWF.jump, 750))) return false;
         C.land(o, { c: cc });
@@ -750,7 +811,7 @@ async function splash(run, ctx, S, look, side) {
   return castPass(run, { side }, async (C, legs, cards) => {
     const ion = C.actor(S.ion, ACT.ion.name, { speed: 60, cycle: 480, dress: (el) => dressVillager(run, el, look, ctx, S.ionSnow) });
     const nb = C.actor(S.neighbour, ACT.neighbour.name, { speed: 60, cycle: 480, dress: (el) => { if (look.acc === "snow") run.wear(el, S.neighbourSnow, null, null, "snow"); if (lampOn(ctx)) run.glow(el, 90, 16, 20); } });
-    const bucket = run.wear(nb.el, S.bucket, 21, 22, "bucket");
+    const bucket = wearFrame(nb.el, S.bucket, 21, 22, "bucket");
     if (!legs) { await Promise.all([C.stroll(ion, side, 8000), C.wait(1200).then((ok) => ok && C.stroll(nb, side, 8000))]); return; }
     // a card of its own for the scene (not the weather card, not right under it), else the longest leg
     const pc = pickCard(cards, 150, { own: ownCard(run), tall: 44 });
@@ -766,7 +827,7 @@ async function splash(run, ctx, S, look, side) {
     if (!(await C.wait(450))) return;
     // the bucket!
     C.pose(nb, VF.throw, -d);
-    bucket.src = S.bucketTip.url;
+    setFrame(bucket, S.bucket, 1);
     Object.assign(bucket.style, { left: "24px", top: "12px" });
     const bx = nb.x - d * 16, by = nb.y - 26;
     spray(run, run.stage, bx, by, ion.x + d * 2, ion.y - 30, { n: 14, spread: 16, lift: 14, frozen: c === 2, every: 18 });
@@ -775,7 +836,7 @@ async function splash(run, ctx, S, look, side) {
     if (!(await C.jump(ion, ion.x - d * 6, ion.y, 14, VF.jump, 360))) return;
     spray(run, run.stage, ion.x, ion.y - 30, ion.x, ion.y, { n: 6, spread: 18, lift: 0, frozen: c === 2, every: 60 }); // drips
     if (c === 2) breath(run, ion.x + d * 14, ion.y - 26);
-    bucket.src = S.bucket.url;
+    setFrame(bucket, S.bucket, 0);
     Object.assign(bucket.style, { left: "21px", top: "22px" });
     // both laugh
     C.pose(ion, VF.laugh, d);
@@ -809,7 +870,7 @@ async function tea(run, ctx, S, st) {
     if (!(await run.sleep(900))) return false;
     return setData(d, { f: 0 });
   };
-  const steamUp = () => { if (!sun) for (const b of boxesOf(d)) steam(run, d.g, b.x + 21, b.y + 12, 3); return true; };
+  const steamUp = () => { if (!sun) for (const b of boxesOf(d)) steam(run, d.g, b.x + 26, b.y + 12, 3); return true; };
   const shiver = () => { if (!sun && c >= 1 && ctx.daysFromDay <= 1) for (const b of boxesOf(d)) { const el = b.el.querySelector(".bb-sit"); if (el) run.fx(el, [0, 1, -1, 1, -1, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 500 }); } return true; };
   const melt = () => {
     if (st.ice && st.ice.ice && !st.ice.ice.dead && c < 2) drips(run, st.ice.ice, 3);
@@ -879,7 +940,7 @@ defineSeason({
     actor: { name: "the swimmers", select: '[data-sf-actor="swimmer"]' },
   },
   internals: {
-    ART, BB_PAL, VILLAGER, VF, ION, NEIGHBOUR, SWIMMER, SWIMMER_HAT, SWF, SWIM, SWIM_FR, CROSS, CROSS_WRAP, BLANKET, HORSE, GROOM_HORSE, ICICLES, BASIL, SIT,
+    ART, BB_PAL, VILLAGER, VF, ION, NEIGHBOUR, SWIMMER, SWIMMER_HAT, SWF, SWIM, SWIM_FR, SWIM_WET, WAVES, SPLASH, CROSS, CROSS_WRAP, BLANKET, HORSE, GROOM_HORSE, ICICLES, BASIL, SIT,
     chill, sceneFor, SCENES, iceLevel, iceTop, ribbonsAt, basilCount, icicleRow, climbCard, recolour, sprites,
   },
 });

@@ -27,8 +27,8 @@
 //                    1 Dec is National Day: with 1 Decembrie on, neither 1 nor 2 Dec
 //                    plays Sf. Andrei (the afterglow plays for anyone who switches it off)
 // Weather: fog → more, fainter ghosts; rain → the ghosts shelter under card
-// bottoms, the girl has an umbrella; snow → snow caps with wolf tracks, snow
-// on her scarf; freezing → breath puffs from the wolves and the girl (and the
+// bottoms, the girl has an umbrella; snow → snow caps with wolf tracks (paired paw prints), snow
+// on her scarf; freezing → breath clouds from the wolves and the girl (and the
 // toolkit's slip on ice); night or fog → her lantern glow.
 
 // ---- art: one string per pixel row ("." = clear); extra colours on top of PAL.
@@ -136,7 +136,9 @@ const GARLIC = [
   [...BRAID_TOP, ...fr(BULB_L, { 4: ".QQQS..." }), ...fr(BULB_R, { 0: "...S.W..", 4: "...SQQQ." }), ...fr(BULB_L, { 4: ".QQQS..." }), ...fr(BULB_R, { 0: "...S.W..", 4: "...SQQQ." }), ...BULB_L].slice(0, 19),
 ];
 
-// A friendly ghost, 12 × 13: [float, float (hem waves), shy (eyes shut, arms up), peek/wave].
+// A friendly ghost, 14 × 13 (a free column each side for the waving arm):
+// [float, float (hem waves), shy (eyes shut, arms up), wave with the arm up,
+// wave with the arm out, peek (last: the shelter shows only that one)].
 const GHOST_HEAD = [
   "....nnnn....",
   "..nnnnnnnn..",
@@ -154,8 +156,15 @@ const GHOST = [
   [...GHOST_HEAD, ".Zn.nZZn.nZ.", ".n...nn...n."],
   [...GHOST_HEAD, "..nZn..nZn..", "..n.n..n.n.."],
   [...fr(GHOST_HEAD, { 2: "nnnnnnnnnnnn", 3: "nnkknnnnkknn", 4: ".nnnnnnnnnn.", 5: ".nPnnnnnnPn.", 6: ".nnnnkknnnn." }), ".Zn.nZZn.nZ.", ".n...nn...n."],
+  [...GHOST_HEAD, "..nZn..nZn..", "..n.n..n.n.."], // waving, the arm up (drawn below)
+  [...GHOST_HEAD, "..nZn..nZn..", "..n.n..n.n.."], // waving, the arm out
   [...fr(GHOST_HEAD, { 4: ".nnknnnnknnn", 5: "nnPnnnnnnPnn", 6: "nnnnnnnnnnn." }), "..nZn..nZn..", "..n.n..n.n.."],
-];
+].map((f) => f.map((r) => `.${r}.`));
+// The waving arm, on its right side: raised, then held out (the free column
+// between it and the body is outlined, so it reads as an arm).
+GHOST[3] = fr(GHOST[3], { 1: GHOST[3][1].slice(0, 13) + "n", 2: GHOST[3][2].slice(0, 13) + "n", 3: GHOST[3][3].slice(0, 13) + "n", 4: GHOST[3][4].slice(0, 12) + "n." });
+GHOST[4] = fr(GHOST[4], { 4: GHOST[4][4].slice(0, 13) + "n", 5: GHOST[4][5].slice(0, 13) + "n" });
+const WAVE = [3, 4], PEEK = GHOST.length - 1;
 
 // The wheat dish (strachină), 16 × 12: [bare soil, sown, short sprouts, tall wheat].
 const DISH = ["MMMMMMMMMMMMMMMM", "UTTTTTTTTTTTTTTU", ".TTyTTTyTTTyTTT.", "..TTTTTTTTTTTT..", "....UUUUUUUU...."];
@@ -167,7 +176,13 @@ const WHEAT = [
   ["..F...F....F....", ".FE..FE.F..EF.F.", ".E.F.E..E.F.E.EF", "FE.E.EF.EFE.FE.E", "E..EFE..E.E.E..E", ".EFE.E.FE.EFE.E.", ".E.E..E.E..E..E.", ...DISH],
 ];
 
+// A breath cloud in the frost, 5 × 3: white with a soft blue-grey outline, so
+// it reads on a white card face as well as on the night sky.
+const BREATH = [[".nn..", "nnnnn", ".nnn."]];
+const BREATH_PAL = { ...AND_PAL, n: "#f4f8fd", o: "#8a9bb5" };
+
 const ART = {
+  breath: { frames: BREATH, pal: BREATH_PAL },
   wolf: { frames: WOLF, pal: AND_PAL }, wolfPale: { frames: WOLF, pal: PALE_PAL }, wolfShadow: { frames: WOLF, pal: SHADOW_PAL },
   howl: { frames: HOWL, pal: AND_PAL }, note: { frames: NOTE, pal: AND_PAL },
   girl: { frames: GIRL, pal: AND_PAL }, girlSnow: { frames: GIRL_SNOW, ring: false, pal: AND_PAL },
@@ -180,6 +195,9 @@ const spooky = (ctx) => ctx.phase === "dusk" || ctx.phase === "night";
 const moonlit = (ctx) => ctx.phase === "night" && (ctx.family === "clear" || ctx.family === "partly");
 const wet = (ctx) => ctx.family === "rain" || ctx.family === "storm";
 const rnd = (a, b) => a + Math.random() * (b - a);
+// One breath cloud from a mouth at (x, y) (viewport px), drifting the way the
+// actor faces (d) and fading.
+const exhale = (run, x, y, d) => rise(run, run.stage, sprites().breath, x + d * 4, y, { cls: "sfa-breath", dx: d * 12, up: 8, ms: 900, op: 0.95, clear: true });
 
 
 // ---- garlic braids on the top-right corners of cards: a nail just above the
@@ -233,7 +251,7 @@ async function girlPass(run, ctx, look, side, garlic) {
   const el = actorNamed(run, "girl");
   let puffs = 0;
   if (el) follow(run, el, (p) => {
-    if (ctx.band === "freezing" && (puffs = (puffs + 1) % 6) === 0) breath(run, p.x + p.d * 7, p.top + 14, { spread: 8 });
+    if (ctx.band === "freezing" && (puffs = (puffs + 1) % 6) === 0) exhale(run, p.x + p.d * 7, p.top + 16, p.d);
     if (!garlic || garlic.dead) return;
     const c = DECOR.cards.find((k) => Math.abs(p.y - (k.top - (k.cap ? 2 : 0))) <= 3 && p.x >= k.l + 10 && p.x <= k.r - 10 && k.width >= 90);
     if (c) hang(garlic, c);
@@ -241,16 +259,85 @@ async function girlPass(run, ctx, look, side, garlic) {
   return pass;
 }
 
-// ---- a wolf on the card tops (the grey one or the pale one); footprints in
-// snow caps come with cardPass; breath puffs from the snout when freezing.
+// ---- wolf tracks in the snow caps: each print a notch in the cap's top
+// (CAPS.dent) with a blue-grey mark pressed in under it, so a pair reads on
+// the white snow over a white card as well as against the night sky. The
+// marks are a decoration on the cards walked (data.prints: card element →
+// offsets from its left edge), so they follow the cards; gone with the snow.
+// A print where one already is (within PRINT_NEAR px) is not added again, and
+// a card keeps its last PRINT_MAX: a snowy night of passes stays bounded.
+const TRACK_INK = "#5d7194", PRINT_NEAR = 3, PRINT_MAX = 40;
+// The prints of a card after adding fresh ones (pure): those close to one
+// already there are dropped, then only the last PRINT_MAX kept. → { list, added }.
+function addPrints(list, fresh) {
+  const added = [];
+  for (const v of fresh) if (![...list, ...added].some((o) => Math.abs(o - v) < PRINT_NEAR)) added.push(v);
+  return { list: [...list, ...added].slice(-PRINT_MAX), added };
+}
+function printHtml(box, ox) {
+  const k = box.card.cap;
+  if (!k) return "";
+  const x = box.card.l + ox, lx = x - k.x;
+  if (lx < 4 || lx > k.W - 4) return "";
+  return `<div class="sfa-print" style="position:absolute;left:${Math.round(x - box.x - 2)}px;top:${Math.round(box.h - k.shape(lx) + 1)}px;width:4px;height:2px;border-radius:1px;background:${TRACK_INK}"></div>`;
+}
+// The notch of a print in its card's cap, once per cap (a redraw of the
+// caps makes a new cap, so the notches of the prints kept are made again).
+const notched = new WeakMap();
+function notch(c, ox) {
+  const k = c.cap;
+  if (!k) return;
+  let done = notched.get(k);
+  if (!done) notched.set(k, (done = new Set()));
+  if (done.has(ox)) return;
+  done.add(ox);
+  CAPS.dent(c, c.l + ox);
+}
+function pawPrints(run, c, x, d) {
+  const st = run.sfa;
+  if (!st.tracks || st.tracks.dead) {
+    st.tracks = run.decorate({
+      id: "wolf-tracks", zone: "top", inset: 3, sink: 3, h: 13, data: { prints: new Map() },
+      pick: (cards, t) => cards.filter((k) => t.data.prints.has(k.el)),
+      draw(box) {
+        const list = box.data.prints.get(box.card.el) || [];
+        for (const ox of list) notch(box.card, ox);
+        box.el.innerHTML = list.map((ox) => printHtml(box, ox)).join("");
+      },
+      keep: () => run.ctx().family === "snow",
+    });
+  }
+  const t = st.tracks, old = t.data.prints.get(c.el) || [], { list, added } = addPrints(old, [x, x - d * PAW].map((v) => v - c.l));
+  if (!added.length) return;
+  t.data.prints.set(c.el, list);
+  const box = t.boxes.get(c.el);
+  if (box && old.length && list.length > old.length) {
+    for (const ox of added) notch(c, ox);
+    box.el.insertAdjacentHTML("beforeend", added.map((ox) => printHtml(box, ox)).join(""));
+  } else DECOR.redraw(t); // the card's first prints, or the oldest dropped
+}
+
+// ---- a wolf on the card tops (the grey one or the pale one); in a snow cap
+// it leaves its own tracks (below); breath clouds from the snout when freezing.
+// Tracks: a pair of paw prints every PRINT_GAP px (the toolkit's single
+// footprints are too like the cap's own bumps to read as tracks).
+const PRINT_GAP = 22, PAW = 6;
 async function wolfPass(run, ctx, look, side, pale) {
   const S = sprites();
-  const pass = cardPass(run, { sprite: pale ? S.wolfPale : S.wolf, name: "wolf", side, look, speed: 92, cycle: 380 });
+  const pass = cardPass(run, { sprite: pale ? S.wolfPale : S.wolf, name: "wolf", side, look, speed: 92, cycle: 380, footprints: false });
   const el = actorNamed(run, "wolf");
   if (el) el.dataset.coat = pale ? "pale" : "grey";
-  let n = 0;
+  let n = 0, last = null;
+  if (el) follow(run, el, (p) => {
+    const c = DECOR.cards.find((k) => k.cap && Math.abs(p.y - (k.top - 2)) <= 3 && p.x >= k.l && p.x <= k.r);
+    if (!c) last = null;
+    else if (!last || last.c !== c || Math.abs(p.x - last.x) >= PRINT_GAP) {
+      last = { c, x: p.x };
+      pawPrints(run, c, p.x - p.d * 4, p.d);
+    }
+  }, 50);
   if (el && ctx.band === "freezing") follow(run, el, (p) => {
-    if ((n = (n + 1) % 5) === 0) breath(run, p.d > 0 ? p.left + p.w - 2 : p.left + 2, p.top + 12, { spread: 9, ms: 600 });
+    if ((n = (n + 1) % 5) === 0) exhale(run, p.d > 0 ? p.left + p.w - 2 : p.left + 2, p.top + 14, p.d);
   }, 150);
   return pass;
 }
@@ -375,7 +462,7 @@ async function shelter(run, dir, alpha) {
     pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
     draw(box) {
       // the strip's last frame (peeking) only: shifted left, clipped to that frame
-      const f = sp.n - 1;
+      const f = PEEK;
       box.el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="left:${Math.round(box.data.dx - f * sp.w)}px;clip-path:inset(0 0 0 ${f * sp.w}px);opacity:${alpha};filter:${GHOST_HALO}">`;
       run.fx(box.el.firstChild, [{ transform: "translateY(0)" }, { transform: "translateY(2px)" }, { transform: "translateY(0)" }], { duration: 1500, iterations: Infinity, easing: "ease-in-out" });
     },
@@ -520,7 +607,10 @@ async function peek(run, ctx) {
     return run.sleep(1);
   };
   const shy = braids(run).length > 0;
-  const steps = [() => to("peek", 900), 1400, () => to("peek", 1, shy ? 2 : 0), 900, () => to("up", 600, ctx.dayIndex > 0 ? 3 : 0), ctx.dayIndex > 0 ? 1200 : 400, () => to("gone", 1500, 0)];
+  // On the last day it rises with the arm up and waves goodbye: out and up
+  // again, three times (it rose in the first frame, so the list starts at 1).
+  const wave = ctx.dayIndex > 0 ? [1, 2, 3, 4, 5].flatMap((i) => [() => to("up", 1, WAVE[i % 2]), 300]) : [];
+  const steps = [() => to("peek", 900), 1400, () => to("peek", 1, shy ? 2 : 0), 900, () => to("up", 600, ctx.dayIndex > 0 ? WAVE[0] : 0), ...wave, ctx.dayIndex > 0 ? 500 : 400, () => to("gone", 1500, 0)];
   const ok = await run.beats(...steps);
   if (!d.dead) DECOR.remove(d, false);
   return ok;
@@ -588,5 +678,5 @@ defineSeason({
     flyby: { name: "a ghost", select: '[data-sf-actor="ghost"]' },
     decor: { name: "garlic braids", id: "garlic", min: 1 },
   },
-  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, WHEAT, AND_PAL, spooky, moonlit, ghostPath, SHY_R, dishCard, shelterSpot, play },
+  internals: { ART, WOLF, HOWL, GIRL, GIRL_SNOW, GARLIC, GHOST, PEEK, WAVE, BREATH, PRINT_GAP, PAW, PRINT_NEAR, PRINT_MAX, addPrints, WHEAT, AND_PAL, spooky, moonlit, ghostPath, SHY_R, dishCard, shelterSpot, play },
 });

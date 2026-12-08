@@ -6,7 +6,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, LATER } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "mos-nicolae-ro";
@@ -54,6 +54,28 @@ describe("mos-nicolae-ro", () => {
     for (let n = 0; n < 80 && !(await boots(p)).every((x) => x.frame === 1); n++) await p.waitForTimeout(500);
     assert.ok((await boots(p)).every((x) => x.frame === 1), "polished after the child has passed, and shiny from then on");
   }, { mode: "window", cfg: cfg("lead", "rainy", "afternoon"), timeout: 60000 });
+
+  h.test("lead-up, 4 Dec: the child drops in beside a pair still to polish and polishes it, with gold sparkles (they read on a white card)", async (p) => {
+    await until(p, () => T.decor("boots").length >= 2, null, 12000);
+    // Over at most two passes (the second enters from the other side): a pair
+    // polished, with gold sparkles. Each pass watched until the child has gone.
+    let gold = false, b = [];
+    for (let n = 0; n < 2 && !b.some((x) => x.frame === 1); n++) {
+      await until(p, (s) => document.querySelector(s), actor("child"), LATER);
+      gold = (await p.evaluate(async ([s, ms]) => {
+        let gold = false;
+        const t0 = performance.now();
+        while (document.querySelector(s) && performance.now() - t0 < ms) {
+          gold = gold || [...document.querySelectorAll('#skyfolk-decor [data-sf-decor="boots"] .pt')].some((e) => /242, 196, 67/.test(e.style.background));
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+        return gold;
+      }, [actor("child"), LATER])) || gold;
+      b = await boots(p);
+    }
+    assert.ok(b.some((x) => x.frame === 1), `a pair polished within two passes: ${JSON.stringify(b)}`);
+    assert.ok(gold, "gold sparkles as it shines");
+  }, { mode: "window", cfg: cfg("lead", "cloudy", "morning"), timeout: 120000 });
 
   h.test("lead-up, the eve at dusk: four pairs stand ready; the child peeks from the screen's edge, then tiptoes", async (p) => {
     await until(p, () => T.decor("boots").length >= 4, null, 12000);

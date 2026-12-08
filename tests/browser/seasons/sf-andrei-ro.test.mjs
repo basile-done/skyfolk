@@ -167,22 +167,49 @@ describe("sf-andrei-ro", () => {
     }
   }, { mode: "window", cfg: cfg("after", { condition: "cloudy", phase: "afternoon" }), timeout: T_OUT });
 
-  h.test("freezing at night: breath puffs from the wolves; in snow, wolf tracks in the caps", async (p) => {
+  h.test("freezing at night: breath clouds from the wolves; in snow, wolf tracks in the caps: pairs of paw prints, a notch and a mark each", async (p) => {
     await setup(p);
     const r = await p.evaluate(async () => {
-      let breath = false, dents = 0;
+      let breath = false, dents = 0, prints = [];
       const t0 = performance.now();
-      while (performance.now() - t0 < 30000 && !(breath && dents > 0)) {
-        breath = breath || [...document.querySelectorAll("#skyfolk-show .pt")].some((e) => e.style.background && /238, 243, 251|eef3fb/i.test(e.style.background));
+      while (performance.now() - t0 < 30000 && !(breath && prints.length >= 8)) {
+        breath = breath || [...document.querySelectorAll("#skyfolk-show .sfa-breath")].some((e) => e.querySelector("img"));
         dents = T.caps().reduce((n, c) => n + c.dents.length, 0);
+        prints = [...document.querySelectorAll('#skyfolk-decor [data-sf-decor="wolf-tracks"] .sfa-print')].map((e) => { const q = __rect(e); return { x: q.left + q.width / 2, y: q.top, h: q.height }; });
         await T.sleep(50);
       }
-      return { breath, dents, band: sfTest.SHOW.run.ctx().band };
+      // each print sits in a snow cap: its mark starts within the cap band over a card's top edge
+      const inCap = prints.every((q) => T.cards().some((c) => q.y >= c.t - 13 && q.y <= c.t + 3));
+      // in pairs: each print has a partner PAW px from it on the same row
+      const { PAW } = sfTest.season("sf-andrei-ro").internals;
+      const paired = prints.filter((q) => prints.some((o) => o !== q && Math.abs(o.y - q.y) <= 3 && Math.abs(Math.abs(o.x - q.x) - PAW) <= 1)).length;
+      return { breath, dents, n: prints.length, inCap, paired, band: sfTest.SHOW.run.ctx().band };
     });
     assert.equal(r.band, "freezing");
-    assert.ok(r.breath, "breath puffs");
-    assert.ok(r.dents > 0, "footprints in the snow caps");
+    assert.ok(r.breath, "breath clouds");
+    assert.ok(r.n >= 8 && r.dents >= r.n, `paw prints in the snow caps, each with its notch: ${JSON.stringify(r)}`);
+    assert.ok(r.inCap, "every mark in a cap");
+    assert.ok(r.paired >= r.n - 1, `in pairs: ${r.paired} of ${r.n}`);
   }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "night", band: "freezing" }), timeout: T_OUT });
+
+  h.test("the afterglow's last day at dusk: the last ghost rises over a card and waves goodbye (the arm up and out, in turn)", async (p) => {
+    await setup(p);
+    await until(p, () => T.decor("peek").length, null, 15000);
+    const r = await p.evaluate(async () => {
+      const { WAVE, ART } = sfTest.season("sf-andrei-ro").internals, w = (ART.ghost.frames[0][0].length + 2) * 2, seen = [], t0 = performance.now();
+      while (T.decor("peek").length && performance.now() - t0 < 30000) {
+        const img = T.decor("peek")[0].querySelector("img");
+        if (img) {
+          const m = new DOMMatrixReadOnly(getComputedStyle(img).transform), f = Math.round(-m.m41 / w);
+          if (seen[seen.length - 1] !== f) seen.push(f);
+        }
+        await T.sleep(30);
+      }
+      return { seen, WAVE };
+    });
+    const waves = r.seen.filter((f) => r.WAVE.includes(f));
+    assert.ok(waves.length >= 4 && waves.includes(r.WAVE[0]) && waves.includes(r.WAVE[1]), `the arm goes up and out a few times: ${JSON.stringify(r)}`);
+  }, { mode: "window", cfg: cfg("after:1", { condition: "cloudy", phase: "dusk" }), timeout: T_OUT });
 
   h.test("on its real dates: 29 Nov is the eve (lead-up, day 2), 2 Dec the afterglow's second day", async (p) => {
     await until(p, () => sfTest.SHOW.run, null, 10000);

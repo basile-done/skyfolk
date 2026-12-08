@@ -9,7 +9,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, prepareShow } from "../lib/helpers.mjs";
 
 const h = harness();
 const ALONE = only("boboteaza-ro");
@@ -71,20 +71,29 @@ describe("boboteaza-ro", () => {
     assert.equal(await p.evaluate(() => sfTest.SHOW.run.ctx().part), "day");
     // the river: fixed to the bottom of the screen, the icy one (freezing)
     const river = await p.evaluate(() => { const r = document.querySelector("#skyfolk-show .bb-river"); if (!r) return null; const b = __rect(r); return { bottom: Math.round(b.bottom), h: b.height, bg: r.firstChild.style.backgroundImage }; });
-    assert.ok(river && river.bottom === 800 && river.h === 20, JSON.stringify(river));
+    assert.ok(river && river.bottom === 800 && river.h === 44, JSON.stringify(river));
     assert.ok(river.bg.includes(await url(p, "wavesIce")), "ice floes in the river");
-    // in the water: a swimming swimmer (swim sprite) with the water drawn over its lower half
-    const swim = await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="swimmer"]')].some((e) => e.offsetWidth === 36 && +getComputedStyle(e).opacity > 0.5 && __rect(e).bottom > innerHeight - 20), null, 30000);
+    // in the water: a swimming swimmer (swim sprite) waist-deep, the water drawn over him from the waist down;
+    // big enough to read: his box reaches 36 px above the water line (the clear rows for raised arms, then about 20 px of head, shoulders and suit)
+    const swim = await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="swimmer"]')].some((e) => e.offsetWidth === 40 && +getComputedStyle(e).opacity > 0.5 && __rect(e).bottom > innerHeight - 44 && !e.getAnimations().length), null, 30000);
     assert.ok(swim);
+    const dry = await p.evaluate(() => {
+      const water = __rect(document.querySelector("#skyfolk-show .bb-river")).top + 2;
+      return [...document.querySelectorAll('#skyfolk-show [data-sf-actor="swimmer"]')].filter((e) => e.offsetWidth === 40 && +getComputedStyle(e).opacity > 0.5 && !e.getAnimations().length)
+        .map((e) => ({ above: Math.round(water - __rect(e).top), under: Math.round(__rect(e).bottom - water) }));
+    });
+    assert.ok(dry.length && dry.every((d) => d.above >= 36 && d.under >= 4 && d.under <= 12), `head, shoulders and the suit's top above the water, the rest under it: ${JSON.stringify(dry)}`);
     // the cross floats on the river, then the winner holds it up (frame 2) and another claps (3, 4)
     await until(p, () => { const c = document.querySelector('#skyfolk-show [data-sf-actor="cross"]'); return c && +getComputedStyle(c).opacity > 0.5; }, null, 30000);
+    const cross = await p.evaluate(() => { const r = __rect(document.querySelector('#skyfolk-show [data-sf-actor="cross"]')), water = __rect(document.querySelector("#skyfolk-show .bb-river")).top + 2; return { h: r.height, above: Math.round(water - r.top) }; });
+    assert.ok(cross.h >= 24 && cross.above >= 16, `the floating cross reads: ${JSON.stringify(cross)}`);
     const frames = await p.evaluate(async () => {
       const seen = new Set(), t0 = performance.now();
       while (performance.now() - t0 < 15000 && !(seen.has(2) && (seen.has(3) || seen.has(4)))) {
         for (const e of document.querySelectorAll('#skyfolk-show [data-sf-actor="swimmer"]')) {
-          if (e.offsetWidth !== 36 || +getComputedStyle(e).opacity < 0.5) continue;
+          if (e.offsetWidth !== 40 || +getComputedStyle(e).opacity < 0.5) continue;
           const m = /translateX\((-?[\d.]+)px\)/.exec(e.querySelector("img.st").style.transform);
-          if (m) seen.add(Math.round(-m[1] / 36));
+          if (m) seen.add(Math.round(-m[1] / 40));
         }
         await T.sleep(50);
       }
@@ -97,6 +106,24 @@ describe("boboteaza-ro", () => {
     const wrap = await url(p, "crossWrap");
     await until(p, ([sel, src]) => [...document.querySelectorAll(sel)].filter((e) => [...e.querySelectorAll('[data-look="cross"]')].some((i) => i.src === src)).length === 1, [actor("swimmer"), wrap], 15000);
   }, { mode: "window", cfg: { seasonal_preview: "boboteaza-ro:day" }, timeout: 90000 });
+
+  h.test("Boboteaza at night (phone): out of the river, the swimmers in blankets stand on a card top, none left in mid-air", async (p) => {
+    const blanket = await url(p, "blanket");
+    await until(p, ([sel, src]) => [...document.querySelectorAll(sel)].filter((e) => e.querySelector("img.st").src === src).length === 3, [actor("swimmer"), blanket], 60000);
+    // once they have landed (no move running), every one stands on a card top
+    const r = await p.evaluate(async ([sel, src]) => {
+      const t0 = performance.now();
+      while (performance.now() - t0 < 6000) {
+        const bl = [...document.querySelectorAll(sel)].filter((e) => e.querySelector("img.st").src === src && +getComputedStyle(e).opacity > 0.5);
+        if (bl.length === 3 && bl.every((e) => !e.getAnimations().length)) {
+          return bl.map((e) => { const b = __rect(e), x = b.left + b.width / 2; return T.cards().some((k) => b.bottom >= k.t - 1 && b.bottom <= k.t + 4 && x >= k.l && x <= k.r) || b.bottom > innerHeight - 44; });
+        }
+        await T.sleep(50);
+      }
+      return null;
+    }, [actor("swimmer"), blanket]);
+    assert.deepEqual(r, [true, true, true], "on a card top (or in the shallows)");
+  }, { mode: "window", viewport: PHONE, cfg: { ...ALONE, preview: { date: "2027-01-06", condition: "clear-night", phase: "night", band: "freezing" } }, timeout: 120000 });
 
   h.test("Boboteaza on its real date in a mild winter: no ice anywhere, a plain river, the swimmers come out relieved (no blankets)", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="swimmer"]'), null, 15000);
@@ -133,8 +160,8 @@ describe("boboteaza-ro", () => {
     }
     assert.ok(both, "Ion and the neighbour seen on the same card top");
     assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run.pick.part, sfTest.SHOW.run.pick.dayIndex]), ["day", 1]);
-    const tip = await url(p, "bucketTip");
-    await until(p, ([sel, src]) => { const e = document.querySelector(sel); return e && [...e.querySelectorAll("img")].some((i) => i.src === src); }, [actor("neighbour"), tip], 15000);
+    // the bucket's tipped frame (1) in its window
+    await until(p, (sel) => { const b = document.querySelector(`${sel} [data-look="bucket"]`); return b && b.querySelector("img").style.transform === `translateX(${-b.offsetWidth}px)`; }, actor("neighbour"), 15000);
     // the laugh: frame 7 on both
     await until(p, () => ["ion", "neighbour"].every((n) => { const e = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); return e && e.querySelector("img.st").style.transform === `translateX(${-7 * e.offsetWidth}px)`; }), null, 10000);
   }, { mode: "window", cfg: { ...ALONE, preview: { date: "2027-01-07" } }, timeout: 90000 });
@@ -164,4 +191,40 @@ describe("boboteaza-ro", () => {
     await until(p, () => T.capsEl().querySelector('[data-sf-decor="ice"] .pt'), null, 15000); // a drop falling from an icicle
     await until(p, () => T.capsEl().querySelector('[data-sf-decor="warm-up"] .pt'), null, 15000); // steam
   }, { mode: "window", cfg: { ...ALONE, preview: { date: "2027-01-08", condition: "cloudy", phase: "afternoon", band: "cold" } }, timeout: 60000 });
+  // A weather card low on the dashboard (the mock's 16 tiles above it, its
+  // bottom at 507 px): the dive is a swim across the river under it. 600 px
+  // tall leaves 93 px under the strip: the river and the swimmers' heads fit,
+  // the bank lanterns with their glow do not. 570 px leaves 63 px: no river
+  // and no swim. Either way nothing comes over the strip.
+  const lowStrip = (height, swim) => h.test(`under a low weather strip with ${swim ? "room for the swim" : "too little room"} (${height} px tall, at night): ${swim ? "a river and swimmers, no lanterns" : "no river, no swimmers"}; nothing over the strip`, async (p) => {
+    await prepareShow(p, "boboteaza-ro", "day", { weather: { condition: "clear-night", phase: "night", band: "freezing" } });
+    const lantern = await url(p, "lantern");
+    const r = await p.evaluate(async (src) => {
+      const out = { low: sfTest.keepClear(wb).floor < Infinity, river: 0, swimmers: 0, lanterns: 0, hits: new Set(), samples: 0 };
+      let done = false;
+      const pr = wb.playSeasonal("boboteaza-ro:day").then((v) => { done = true; return v; });
+      const t0 = performance.now();
+      while (!done && performance.now() - t0 < 60000) {
+        const s = __rect(wb.shadowRoot.querySelector("ha-card")), zone = { bottom: 56, under: s.top, strip: { left: s.left, top: s.top, right: s.right, bottom: s.bottom } };
+        for (const x of sfTest.zoneHits(sfTest.showRects(__rect), zone, innerWidth)) out.hits.add(`${x.why}:${x.kind}:${x.name} at ${Math.round(x.t)}`);
+        const river = document.querySelector("#skyfolk-show .bb-river");
+        if (river) out.river = Math.max(out.river, __rect(river).height);
+        out.swimmers = Math.max(out.swimmers, document.querySelectorAll('#skyfolk-show [data-sf-actor="swimmer"]').length);
+        out.lanterns = Math.max(out.lanterns, [...document.querySelectorAll("#skyfolk-show img")].filter((i) => i.src === src).length);
+        out.samples++;
+        await T.sleep(100);
+      }
+      out.v = done ? await pr : "timeout";
+      out.hits = [...out.hits];
+      return out;
+    }, lantern);
+    assert.ok(r.low, "the shows play above the strip");
+    assert.equal(r.v, true, "played to the end");
+    assert.deepEqual(r.hits, [], "nothing over the strip");
+    assert.equal(r.lanterns, 0, `no bank lanterns: ${JSON.stringify(r)}`);
+    if (swim) assert.ok(r.river >= 30 && r.swimmers >= 3, `a river and the swimmers: ${JSON.stringify(r)}`);
+    else assert.deepEqual([r.river, r.swimmers], [0, 0], "no river fades in empty, no swimmers");
+  }, { mode: "window", query: { above: "16" }, viewport: { width: 1280, height }, timeout: 120000 });
+  lowStrip(600, true);
+  lowStrip(570, false);
 });

@@ -2,7 +2,7 @@
 // afterglow 8–9 Jan), which scene plays when, the weather choices (ice,
 // shivering, a mild winter), the card choices and the sprite data (the
 // small plain wooden cross the swimmers race for; the winner holds it up,
-// the others clap).
+// the others clap; the river and the swimmers in it big enough to read; the mug).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -116,30 +116,48 @@ describe("Boboteaza: sprites", () => {
   });
   test("the cross they race for: small, plain wood (two bars, nothing on it: no figure, no other colour)", () => {
     const x = I.ART.cross.frames[0];
-    assert.deepEqual([x[0].length, x.length], [6, 7], "small");
+    assert.deepEqual([x[0].length, x.length], [8, 10], "small, and big enough to read on the river (20 × 24 px with its outline)");
     assert.match(x.join(""), /^[.Ta]*$/, "wood colours only");
     const wide = x.map((r) => r.replace(/\./g, "").length);
-    assert.deepEqual(wide, [2, 6, 6, 2, 2, 2, 2], "an upright and one crossbar");
-    // wrapped in the blanket: the same top above a fold of the blanket's colours
-    assert.deepEqual(I.CROSS_WRAP.slice(0, 3), x.slice(0, 3));
+    assert.deepEqual(wide, [3, 3, 8, 8, 3, 3, 3, 3, 3, 3], "an upright and one crossbar");
+    // wrapped in the blanket: the same top (the upright's tip and the crossbar) above a fold of the blanket's colours
+    assert.deepEqual(I.CROSS_WRAP.slice(0, 3), [x[0], x[2], x[3]]);
     assert.match(I.CROSS_WRAP.slice(3).join(""), /^[mcTa]*$/);
   });
   test("in the water: the winner holds the cross up above his head, his hand on it and clear of his hair; the others clap, hands up; the stroke frames have no cross", () => {
-    assert.deepEqual(size(I.SWIM), [16, 15, 5]);
+    assert.deepEqual(size(I.SWIM), [18, 20, 5]);
     const wood = (f) => f.join("").replace(/[^T]/g, "").length;
     assert.equal(wood(I.SWIM[0]) + wood(I.SWIM[1]) + wood(I.SWIM[3]) + wood(I.SWIM[4]), 0);
     const won = I.SWIM[I.SWIM_FR.won];
     assert.ok(wood(won) >= 6, "the cross in his hand");
     const head = won.findIndex((r) => r.includes("aaaa."));
-    assert.ok(won.slice(0, head).join("").includes("TTTaTT"), "held up high, the crossbar above his head");
+    assert.ok(won.slice(0, head).join("").includes("TTTTTaTT"), "held up high, the crossbar above his head");
     const foot = won.reduce((y, r, i) => (/T/.test(r) ? i : y), -1);
     assert.ok(head - foot >= 3, "his arm between the cross and his hair");
     assert.match(won[foot], /sT/, "his hand on it");
     // the others: the swimming rows below the hands are the same; the hands open, then together
     const [open, shut] = [I.SWIM[I.SWIM_FR.clap], I.SWIM[I.SWIM_FR.clap + 1]];
-    assert.deepEqual(open.slice(6), shut.slice(6));
-    assert.equal(open[5], "...........s.s..");
-    assert.equal(shut[5], "............s...", "the hands meet");
+    assert.deepEqual(open.slice(7), shut.slice(7));
+    assert.equal(open[6], "......s......s....");
+    assert.equal(shut[5], "........ssss......", "the hands meet");
+  });
+  test("the dive reads on the river: a 44 px band, the swimmers waist-deep with head, shoulders and the suit's top above the water", () => {
+    assert.ok(I.WAVES.length * 2 >= 44, `the river ${I.WAVES.length * 2} px tall`);
+    assert.ok(I.WAVES.length * 2 > (I.SWIM[0].length - I.SWIM_WET) * 2 + 8, "the river covers the swimmers from the waist down");
+    for (const [i, f] of I.SWIM.entries()) {
+      const top = f.findIndex((r) => /[as]/.test(r) && r.includes("aaaaa")), dry = I.SWIM_WET - top;
+      assert.ok(dry >= 9, `frame ${i}: ${dry} rows (${dry * 2} px) of the swimmer above the water`);
+      assert.ok(f.slice(I.SWIM_WET).every((r) => /^[.Ans]*$/.test(r)), `frame ${i}: only the suit and the arms under the water line`);
+    }
+    assert.deepEqual(I.SPLASH.map((f) => [f[0].length, f.length]), [[12, 12], [12, 12], [12, 12]], "the splash: crown, column, drops");
+    assert.ok(I.SPLASH[1][0].includes("i"), "the column rises the splash's full height");
+  });
+  test("the warm-up's mug reads as a mug: white enamel, a blue rim, the tea, a handle; at the mouth when sipping", () => {
+    const [hold, sip] = I.SIT;
+    const count = (f, ch) => f.join("").split(ch).length - 1;
+    for (const f of [hold, sip]) assert.ok(count(f, "w") >= 12 && count(f, "u") >= 2 && count(f, "h") >= 2, f.join("/"));
+    const rim = (f) => f.findIndex((r) => r.includes("uhhu"));
+    assert.ok(rim(sip) < rim(hold) && rim(sip) <= 5, "raised to the mouth");
   });
   test("ribbons go into the mane one by one", () => {
     const red = (f) => f.join("").split("r").length - 1;

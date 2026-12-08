@@ -83,6 +83,24 @@ Fixed:
 - **Visual editor:** Tab from "Shows on" now goes on to the first
   country's button (or the next button); the focus no longer drops to
   the page there (#107).
+- **Boboteaza's dive reads at a glance:** the river is twice as tall, the
+  swimmers are in it waist-deep, the wooden cross they race for is bigger,
+  and the water splashes up where each one dives in.
+- **Boboteaza's afterglow:** the swimmer warming up in his blanket holds a
+  mug you can recognise (white enamel, a blue rim, a handle) and raises it
+  to sip.
+- **Sf. Maria:** the lighthouse in fog now sweeps a long, wide, warm beam
+  with a steady glow round its lamp, easy to see on white cards; it turns
+  slowly, never flashes and stays clear of the weather strip.
+- **Sf. Andrei:** the wolves leave pairs of paw prints in the snow on the
+  cards; breath in the frost is a small outlined cloud that shows on a white
+  card too; on 2 December the last ghost really waves goodbye.
+- **Moș Nicolae:** on 4 December the child drops in at the end of a card
+  nearer a pair of boots still to polish, so a walk reaches one whenever a
+  pair stands within its first stretch, and polishes it with gold sparkles.
+- **Boboteaza under a weather card low on the screen:** the swim across the
+  river comes only where the swimmers fit under the card (else no river at
+  all), and the bank lanterns only where they and their glow fit too.
 
 ## 0.2.9
 

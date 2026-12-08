@@ -5,7 +5,7 @@ export const id = "mos-nicolae-ro";
 export const helpers = ["spots"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, breath, breather, cardPass, cardSpots, defineSeason, flyby, follow, fr, frameHtml, grid, lazyArt, out, puff, px, spotFrame, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, breath, breather, cardPass, cardSpots, defineSeason, flyby, follow, fr, frameHtml, grid, lazyArt, out, puff, px, route, spotFrame, upperCards } = K;
 { // the show's own code
 // mos-nicolae-ro: Moș Nicolae, 4–8 Dec (lead-up 4–5: a child polishes boots and sets them out, on the 5th from dusk they stand ready; the day 6: at night Moș Nicolae walks the cards and fills each boot he passes (one gets the twig), by day the child finds them full and he leaves far away; afterglow 7–8: the child eats an orange among the wrappers, then only the twig is left)
 //
@@ -186,6 +186,32 @@ function bootsFor(run, p) {
 
 // The spot an actor's feet are at (on that card's top, within reach), or null.
 const spotAt = (d, pos, reach = 15) => (d && !d.dead ? d.data.spots.find((s) => s.top != null && Math.abs(pos.y - s.top) < 8 && Math.abs(pos.x - s.cx) < reach) : null);
+// Where the child's walk may drop in to reach a pair. cardPass enters a card
+// at its end on the entry side and walks its first leg at least 110 px (the
+// route's shortest walk) towards the other end, so a pair whose middle is at
+// most NEAR from that end is always reached. The pairs to aim for: those in
+// frame f (any if none is). → { side, start } for the next pass: the entry
+// side (the usual turn, or the other one when only that side has a pair in
+// reach) and a test for cardPass's start that accepts the cards whose pair is
+// in reach from that side, or, with none in reach, any card with a pair.
+// Measured from the boots' own boxes (their card as last drawn), no layout read.
+const NEAR = 110;
+const reach = (s, card, side) => (side > 0 ? s.cx - card.l : card.r - s.cx);
+function bootsStart(d, f, side) {
+  const all = d && !d.dead ? d.data.spots.filter((s) => s.top != null && s.cx != null && d.boxes.get(s.el)) : [];
+  const want = f != null && all.some((s) => s.frame === f) ? all.filter((s) => s.frame === f) : all;
+  const near = (sd) => want.filter((s) => reach(s, d.boxes.get(s.el).card, sd) <= NEAR);
+  if (!want.length) return { side, start: null };
+  if (!near(side).length && near(-side).length) side = -side;
+  const els = new Set((near(side).length ? near(side) : want).map((s) => s.el));
+  return { side, start: (c) => els.has(c.el) };
+}
+// The shine of a pair just polished: gold and white sparkles (they read on a
+// white card face and on the sky alike).
+const shine = (run, d, s) => {
+  puff(run, s.cx, s.top - 18, { parent: d.g, n: 5, spread: 22, colour: "#f2c443", ms: 560 });
+  puff(run, s.cx, s.top - 18, { parent: d.g, n: 3, spread: 16, colour: "#fff3b0", ms: 560 });
+};
 const SWEETS = ["#f28a1d", "#f2c443", "#d63a33", "#5a8fd6", "#3f9a4a"];
 const sweetsPuff = (run, d, x, y) => SWEETS.forEach((colour) => puff(run, x, y, { parent: d.g, n: 2, spread: 26, colour, ms: 520 }));
 
@@ -255,10 +281,14 @@ async function mosNicolae(run, ctx) {
       if (!(await peek(run, ctx)) || !(await run.settle(1500))) return;
     }
     // By day the child walks past, giving each pair a last shine; at dusk on the eve it tiptoes.
-    const done = new Set();
+    // It drops in at the end of a card nearer a pair still to shine (any pair
+    // at dusk): a pass reaches one whenever such a pair stands within NEAR of a
+    // card's end; with none, it drops in on a card with such a pair.
+    const done = new Set(), aim = bootsStart(d, p.scene === "polish" ? PLAIN : null, -(run.mnSide || -1)), start = aim.start;
+    run.mnSide = -aim.side; // pass() turns it round to aim.side
     await pass(run, ctx, "child", {
-      pass: p.scene === "tiptoe" ? { speed: 34, cycle: 820, footprints: true } : {},
-      tick: (pos) => { const s = spotAt(d, pos); if (s && !done.has(s)) { done.add(s); if (p.scene === "polish") spotFrame(d, s, POLISHED); puff(run, s.cx, s.top - 18, { parent: d.g, n: 6, spread: 20, colour: "#fff3b0" }); } },
+      pass: { ...(p.scene === "tiptoe" ? { speed: 34, cycle: 820, footprints: true } : {}), ...(start ? { start } : {}) },
+      tick: (pos) => { const s = spotAt(d, pos); if (s && !done.has(s)) { done.add(s); if (p.scene === "polish") spotFrame(d, s, POLISHED); shine(run, d, s); } },
     });
     await run.sleep(1500);
   } else if (p.scene === "fill") {
