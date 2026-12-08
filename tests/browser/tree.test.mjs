@@ -82,6 +82,47 @@ describe("tree", () => {
     }
   }, O);
 
+  // issue #108: with one row of cards under the strip, the decorations stand
+  // in on those cards, lowered to the keep-clear line: the tree's glow (lit
+  // at night) and the drop-in of what stands under it once reached over it.
+  // Sampled every frame from before they appear, through the drop-in.
+  h.test("one row of cards under the strip, at night: the tree lowered to the line, its glow and the gifts' drop-in never reach over it (every frame)", async (p) => {
+    await play(p, "day", { condition: "clear-night", phase: "night" });
+    const r = await p.evaluate(async () => {
+      const t0 = performance.now(), hits = new Set(), over = { glow: 0, other: 0, glowEdge: -Infinity }, seen = { tree: 0, glow: 0, under: 0 };
+      let frames = 0, standIn = false, last = 0;
+      await new Promise((done) => (function f() {
+        const now = performance.now(), zone = sfTest.keepClear(wb), rects = sfTest.showRects(__rect);
+        frames++;
+        standIn = standIn || !!sfTest.DECOR.cards.standIn;
+        if (rects.some((x) => x.name === "tree")) seen.tree = seen.tree || now;
+        if (rects.some((x) => x.name === "tree glow")) seen.glow = seen.glow || now;
+        if (rects.some((x) => x.name === "tree-under")) seen.under = seen.under || now;
+        for (const x of sfTest.zoneHits(rects, zone, innerWidth)) {
+          hits.add(`${x.why}:${x.kind}:${x.name}`);
+          const k = /glow$/.test(x.name) ? "glow" : "other";
+          over[k] = Math.max(over[k], Math.round(zone.bottom - x.t));
+        }
+        // the glow as it can be seen: a round element, its gradient reaching
+        // nearly to its edge (the core's measure takes less of it), its
+        // pulse included in the rect
+        const t = T.deco("tree");
+        for (const g of t && t.g ? t.g.querySelectorAll(".glow") : []) {
+          const q = g.getBoundingClientRect();
+          if (q.height) over.glowEdge = Math.max(over.glowEdge, Math.round(zone.y - q.top));
+        }
+        last = Math.max(seen.tree, seen.glow, seen.under);
+        if ((seen.tree && seen.glow && seen.under && now - last > 1500) || now - t0 > 60000) return done();
+        requestAnimationFrame(f);
+      })());
+      return { frames, standIn, seen: { tree: !!seen.tree, glow: !!seen.glow, under: !!seen.under }, hits: [...hits], over };
+    });
+    assert.equal(r.standIn, true, "one row: the cards stand in, the boxes lowered to the line");
+    assert.deepEqual(r.seen, { tree: true, glow: true, under: true }, `the tree, its glow and the gifts were seen (${r.frames} frames)`);
+    assert.deepEqual(r.hits, [], `nothing over the line (at most ${JSON.stringify(r.over)} px)`);
+    assert.ok(r.over.glowEdge <= 0, `the glow's whole disc, pulsing, under the line (${r.over.glowEdge} px over)`);
+  }, { ...O, mode: "window", query: { src: SRC, sections: "4", tiles: "1", cols: "1", stack: "0" } }); // a row of wide cards (room for the tree)
+
   h.test("the lead-up: the tree starts a step back and is dressed one step further, with a sparkle", async (p) => {
     await play(p, "lead", CLEAR_DAY);
     await until(p, () => T.deco("tree"), null, LATER);

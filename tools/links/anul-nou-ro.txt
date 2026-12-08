@@ -5,6 +5,8 @@
 Midnight, clear: fireworks | anul-nou-ro:day:0,clear-night,night
 Midnight, rain: some rockets fizzle | anul-nou-ro:day:0,rainy,night
 Midnight, fog: soft glows | anul-nou-ro:day:0,fog,night
+Midnight, storm: no fireworks, the rockets stay in their bottles | anul-nou-ro:day:0,lightning-rainy,night
+After midnight: the fireworks go on, the clock past twelve | anul-nou-ro:day:1,clear-night,night,rising:1
 1 Jan, morning: Sorcova and confetti | anul-nou-ro:day:1,sunny,morning
 1 Jan, wind: confetti blows away | anul-nou-ro:day:1,windy,morning
 2 Jan: sweeping up | anul-nou-ro:after:0,cloudy,morning

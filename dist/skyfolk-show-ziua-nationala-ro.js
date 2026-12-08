@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.0";
 export const id = "ziua-nationala-ro";
-export const helpers = [];
+export const helpers = ["fireworks"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass, cell, clearPath, defineSeason, flyby, follow, fr, imgHtml, keepChoice, keepClear, lazyArt, out, puff, px, rise, sharedArt, shown, snowTop, sweat, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass, cell, clearPath, defineSeason, flyby, follow, fr, fwRects, fwVolley, imgHtml, keepChoice, keepClear, lazyArt, out, puff, px, rise, rule, sharedArt, shown, snowTop, sweat, windOf } = K;
 { // the show's own code
 // ziua-nationala-ro: 1 Decembrie, Romania's National Day, 29 Nov–3 Dec (lead-up 29–30: a child strings tricolour bunting from card to card; the day 1 Dec: hora dancers in folk costume on the cards, a tricolour smoke fly-past (fireworks at night), a child waving the flag, a steaming pot of beans; afterglow 2–3 Dec: the bunting sags, a dancer walks home humming, the last pennant flutters away)
 //
@@ -18,9 +18,11 @@ const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass
 //   day   (1 Dec)      bunting on the top cards, a child waving a small flag on
 //                      one card, a pot of beans with sausage on another; a hora
 //                      (3 dancers, or 4 on wide screens) hops onto the cards and
-//                      dances along them in step, then three small planes cross
-//                      the sky trailing blue, yellow and red smoke. At night a
-//                      little fireworks show in the three colours instead.
+//                      dances along them in step, then three planes cross the
+//                      sky trailing blue, yellow and red smoke. At night a
+//                      volley of fireworks instead (the fireworks family),
+//                      each burst in two of the three colours, the pair
+//                      changing from burst to burst.
 //   after (2–3 Dec)    the bunting sags, with gaps; a dancer walks home humming
 //                      (notes in the three colours). On the second day only one
 //                      bare string with a last pennant is left, and it
@@ -28,8 +30,10 @@ const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass
 // Weather: wind makes the bunting and the flag flap harder, rain makes it hang
 // limp and the dancers share umbrellas, snow puts snow on the bunting, hats and
 // scarves (and caps on the cards), fog hides the planes (only the coloured
-// smoke shows), night brings lantern glows and fireworks, freezing air shows
-// the dancers' breath, and the pot steams whenever it is cold.
+// smoke shows), night brings lantern glows and fireworks (the family's
+// weather rule: soft glows in fog, some rockets fizzle in rain, none in a
+// storm), freezing air shows the dancers' breath, and the pot steams
+// whenever it is cold.
 // Only the Romanian tricolour (blue at the hoist, yellow, red: three clean
 // vertical bands); no other flags or symbols. No soldiers, no weapons.
 
@@ -176,7 +180,7 @@ const ART = {
   penB: { frames: pennant("B"), pal: ZN_PAL }, penY: { frames: pennant("Y"), pal: ZN_PAL }, penR: { frames: pennant("R"), pal: ZN_PAL },
   penBs: { frames: pennant("B", true), pal: ZN_PAL }, penYs: { frames: pennant("Y", true), pal: ZN_PAL }, penRs: { frames: pennant("R", true), pal: ZN_PAL },
   pot: { frames: [POT], pal: ZN_PAL },
-  planeB: { frames: plane("B"), pal: ZN_PAL }, planeY: { frames: plane("Y"), pal: ZN_PAL }, planeR: { frames: plane("R"), pal: ZN_PAL },
+  planeB: { frames: plane("B"), scale: 3, pal: ZN_PAL }, planeY: { frames: plane("Y"), scale: 3, pal: ZN_PAL }, planeR: { frames: plane("R"), scale: 3, pal: ZN_PAL },
   noteB: { frames: note("B"), pal: ZN_PAL }, noteY: { frames: note("Y"), pal: ZN_PAL }, noteR: { frames: note("R"), pal: ZN_PAL },
   rocket: { frames: [ROCKET], pal: ZN_PAL },
 };
@@ -332,82 +336,70 @@ function stringAlong(run, d, side) {
 }
 
 // ---- the sky
-// Three planes in echelon, each with its own smoke trail (a soft ribbon of
-// puffs that widen and fade). In fog the planes are hidden in the mist and
+// Three planes in echelon (drawn at 3 px per art pixel, so they read from
+// across the room), each with its own smoke trail: a ribbon of soft puffs
+// in its colour that come up over a quarter of a second, widen and fade
+// slowly (nothing flashes). In fog the planes are hidden in the mist and
 // only the smoke shows.
+const FLY_MS = 6000, PUFF = 10;
 function flypast(run, S, dir, hidden) {
-  const lag = 0.035, ms = 4400, base = 11 + Math.random() * 5;
+  const lag = 0.04, base = 13 + Math.random() * 5, sp0 = S.planeB, gap = sp0.h + 4; // one plane height and a gap between neighbours (px)
+  // The formation kept under the weather strip (the keep-clear zone) as
+  // one: its middle plane's path, lowered for the three planes' height, so
+  // the echelon keeps its steps instead of each plane being pressed against
+  // the strip on its own. The smoke follows the same paths.
+  const mid = clearPath(run, (t) => ({ u: t, yv: base - 4 * Math.sin(t * Math.PI) }), sp0.h + 2 * gap, false, { w: sp0.w });
   return Promise.all(COLOURS.map((c, i) => {
-    const sp = S[`plane${c}`];
-    // under the weather strip (the keep-clear zone); the smoke follows the same lowered path
-    const path = clearPath(run, (t) => { const u = t * (1 + 2 * lag) - i * lag; return { u: dir > 0 ? u : 1 - u, yv: base + i * 3.4 - 6 * Math.sin(t * Math.PI) }; }, sp.h, false, { w: sp.w });
-    const p = flyby(run, { sprite: sp, name: "plane", dir, path, ms });
+    const sp = S[`plane${c}`], step = ((i - 1) * gap * 100) / innerHeight;
+    const path = (t) => { const u = t * (1 + 2 * lag) - i * lag; return { u: dir > 0 ? u : 1 - u, yv: mid(t).yv + step }; };
+    path.cleared = mid.cleared; // lowered already
+    const p = flyby(run, { sprite: sp, name: "plane", dir, path, ms: FLY_MS });
     if (hidden) for (const el of run.stage.querySelectorAll('[data-sf-actor="plane"]')) el.sq.style.opacity = "0.06";
-    smoke(run, sp, path, ms, dir, SMOKE[c], hidden ? 1 : 0.85);
+    smoke(run, sp, path, FLY_MS, dir, SMOKE[c], hidden ? 1 : 0.8);
     return p;
   }));
 }
 async function smoke(run, sp, path, ms, dir, colour, alpha) {
-  // puffs every ~7 px along the way flown since the last tick, so the trail
-  // reads as one ribbon whatever the frame rate
-  const t0 = performance.now();
+  // puffs every ~8 px along the way flown since the last tick, so the trail
+  // reads as one ribbon whatever the frame rate; each grows about its centre
+  // as it sinks, so its top stays level with where it was let out (under
+  // the plane's top, so under the strip)
+  const t0 = performance.now(), r = PUFF / 2;
   let last = null;
   for (;;) {
     const t = (performance.now() - t0) / ms;
     if (t > 0.98 || run.dead) return;
     const { u, yv } = path(t), vw = innerWidth, vh = innerHeight;
-    const x = u * vw + (u - 1) * sp.w + (dir > 0 ? 2 : sp.w - 2), y = (yv * vh) / 100 + 2;
-    const from = last || [x, y], steps = Math.min(12, Math.max(1, Math.round(Math.hypot(x - from[0], y - from[1]) / 7)));
+    const x = u * vw + (u - 1) * sp.w + (dir > 0 ? 3 : sp.w - 3), y = (yv * vh) / 100 + 2;
+    const from = last || [x, y], steps = Math.min(12, Math.max(1, Math.round(Math.hypot(x - from[0], y - from[1]) / 8)));
     last = [x, y];
     for (let k = 1; k <= steps; k++) {
       const px = from[0] + ((x - from[0]) * k) / steps, py = from[1] + ((y - from[1]) * k) / steps;
       const p = document.createElement("div");
       p.className = "pt";
-      p.style.cssText = `width:7px;height:7px;border-radius:4px;background:${colour}`;
+      p.style.cssText = `width:${PUFF}px;height:${PUFF}px;border-radius:${r}px;background:${colour}`;
       run.stage.appendChild(p);
-      const at = `translate(${Math.round(px - 3)}px,${Math.round(py - 3)}px)`;
-      run.fx(p, [{ transform: `${at} scale(1)`, opacity: alpha }, { transform: `${at} translate(${-dir * 6}px,6px) scale(2.2)`, opacity: 0 }],
-        { duration: 1300 + Math.random() * 300, easing: "ease-out", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
+      const at = `translate(${Math.round(px - r)}px,${Math.round(py - r)}px)`;
+      run.fx(p, [
+        { transform: `${at} translate(0,0) scale(1)`, opacity: 0 },
+        { transform: `${at} translate(${-dir}px,1px) scale(1.2)`, opacity: alpha, offset: 0.12 },
+        { transform: `${at} translate(${-dir * 8}px,8px) scale(2.6)`, opacity: 0 },
+      ], { duration: 2100 + Math.random() * 400, easing: "ease-out", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
     }
     if (!(await run.sleep(50))) return;
   }
 }
-// Night: three rockets, each bursting in one colour of the flag, then one
-// burst in all three.
-async function fireworks(run, S) {
-  // the bursts (rings up to ~75 px) stay under the weather strip (the keep-clear zone)
-  const low = ((keepClear(run.owner).y + 76) / innerHeight) * 100, at = (yv) => Math.max(yv, low);
-  const spots = [[22, 22], [50, 15], [76, 23]].map(([x, y]) => [x, at(y)]).sort(() => Math.random() - 0.5);
-  for (let i = 0; i < 3; i++) {
-    const [xv, yv] = spots[i];
-    if (!(await rocket(run, S, xv, yv))) return false;
-    burst(run, xv, yv, [SPARK[COLOURS[i]]]);
-    if (!(await run.sleep(900))) return false;
-  }
-  if (!(await rocket(run, S, 50, at(18)))) return false;
-  burst(run, 50, at(18), COLOURS.map((c) => SPARK[c]));
-  return run.sleep(1500);
-}
-async function rocket(run, S, xv, yv) {
-  const sp = S.rocket, el = run.actor(sp, "firework");
-  el.dataset.sfFixed = "";
-  const at = (y) => ({ transform: `translate(calc(${xv}vw - ${sp.w / 2}px),calc(${y} - ${sp.h / 2}px))` });
-  const ok = await run.move(el, [at("100vh"), at(`${yv}vh`)], 1100, "cubic-bezier(.2,.6,.4,1)");
-  el.remove();
-  return ok;
-}
-function burst(run, xv, yv, colours) {
-  // two rings of sparks (an outer and an inner one), drooping as they fade
-  for (const [n, r0, size] of [[22, 62, 6], [12, 30, 5]]) for (let i = 0; i < n; i++) {
-    const p = document.createElement("div"), a = (i / n) * Math.PI * 2 + Math.random() * 0.15, r = r0 * (0.85 + Math.random() * 0.3);
-    p.className = "pt";
-    p.style.cssText = `width:${size}px;height:${size}px;border-radius:${size / 2}px;background:${colours[i % colours.length]};box-shadow:0 0 6px ${colours[i % colours.length]}`;
-    run.stage.appendChild(p);
-    const at = `translate(calc(${xv}vw - ${size / 2}px),calc(${yv}vh - ${size / 2}px))`, dx = Math.cos(a) * r, dy = Math.sin(a) * r;
-    run.fx(p, [{ transform: `${at} translate(0,0) scale(1.5)`, opacity: 1 }, { transform: `${at} translate(${dx}px,${dy}px) scale(1)`, opacity: 1, offset: 0.5 }, { transform: `${at} translate(${dx * 1.12}px,${dy * 1.12 + 26}px) scale(.5)`, opacity: 0 }],
-      { duration: 1700 + Math.random() * 400, easing: "ease-out", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
-  }
-}
+// Night: a volley of the fireworks family (it keeps the house rule and the
+// weather's: glows in fog, fizzles in rain, nothing in a storm). Each burst
+// opens in a pair of the flag's colours, the pair changing from burst to
+// burst, so all three are seen over any three bursts in a row; never over
+// the dancers, the flag child or the pot.
+const ZN_SKY = [["R", "Y"], ["B", "R"], ["Y", "B"]].map((pair) => pair.map((c) => SPARK[c]));
+const ZN_SHAPES = ["ring", "double", "ring", "double", "ring"];
+const fireworks = (run, ctx, S, st) => fwVolley(run, ctx, {
+  colours: ZN_SKY, shape: ZN_SHAPES, n: 5, sprite: S.rocket, trail: SPARK.Y,
+  avoid: () => fwRects([actorNamed(run, "hora"), st.kid, st.pot], { pad: 12, up: 20 }),
+});
 
 // After, second day: the last pennant comes loose and flutters off the screen.
 async function flutterAway(run, d, S) {
@@ -491,7 +483,7 @@ async function play(run, ctx) {
     if (await run.settle(1500)) d = await horaPass(run, S, ctx, side);
     if (!(await run.sleep(800 + Math.random() * 1200))) return;
     const sky = skyShow(run.ctx());
-    if (sky === "fireworks") await fireworks(run, S);
+    if (sky === "fireworks") await fireworks(run, run.ctx(), S, st);
     else await flypast(run, S, d || 1, sky === "smoke");
     return;
   }
@@ -527,6 +519,7 @@ defineSeason({
   internals: {
     ZN_PAL, COLOURS, HEAD, ARMS, LEGS, CELL, dancer, chain, HORA3, HORA4, WALK_M, WALK_W, KID, FLAG, FLAG_KID, flagKid,
     PENNANT, pennant, POT, plane, NOTE, ROCKET, ART, sprites, FLAP, buntingPlan, skyShow, steams, frosty, pennants,
+    SMOKE, SPARK, ZN_SKY, ZN_SHAPES, FLY_MS, PUFF,
   },
 });
 } // end of the show's own code

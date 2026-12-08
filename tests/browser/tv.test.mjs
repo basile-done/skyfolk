@@ -211,7 +211,8 @@ const costCheck = (c, what, s) => {
 
 // A show of each helper family (src/helpers/), named here and checked to
 // use that family (so a show moving off a family is noticed). Christmas's
-// day and the snowman have code of their own.
+// day (on the tree and sleigh families too) and the snowman are measured
+// on their own.
 const FAMILY_SHOWS = [["tree", "christmas-us"], ["sleigh", "noel-fr"], ["midnight", "oud-en-nieuw-nl"], ["fireworks", "new-year-us"], ["route", "koningsdag-nl"], ["doors", "reis-pt"], ["eggs", "easter-us"]];
 const SHOW_IDS = ["craciun-ro", "snowman", ...FAMILY_SHOWS.map((x) => x[1])];
 // The weathers whose sky and weather decorations (caps, puddles), with no
@@ -410,32 +411,27 @@ describe("the television profile", () => {
     assert.equal(r.standIn, true, "the cards stand in for platforms");
     assert.equal(r.fixed, true, "Santa fixed to the screen");
   }, ROW);
-  // A finding of this suite (kept as a todo, the card is not changed here),
-  // with one row of cards under the strip, two things of Christmas's day:
-  //   - the gifts, on a stand-in card, drop in (src/seasons/christmas.js,
-  //     their grow: 500 ms from translateY(-10px)), so their top is up to
-  //     about 10 px over the keep-clear line for the first ~150 ms: a
-  //     transient hit, seen only by sampling every frame from before they
-  //     appear (at 1280 × 800 with one row of cards too);
-  //   - the tree, lowered to the line, has its glow (lit at dusk and at
-  //     night, outside the lowered box) reach about 10 px over the line for
-  //     as long as it stands.
+  // With one row of cards under the strip, Christmas's day keeps clear of
+  // the line on every frame (#108): what stands under the tree settles in
+  // place (no drop-in from above), and the tree's glow, lit at dusk and at
+  // night, stays inside the tree's lowered box. Sampled every frame from
+  // before the presents appear, as the drop-in was a transient hit.
   // The page is set to night so the glow is lit; the two are reported apart.
   h.test("tv 1080p, one row of cards in view, at night: nothing of Christmas's day in the keep-clear zone", async (p) => {
     const r = await p.evaluate(async () => {
       const out = { gifts: new Map(), glow: new Map(), other: new Map() }, over = { gifts: 0, glow: 0, other: 0 }, seen = { gifts: 0, glow: 0 }, shown = { gifts: 0, glow: 0 }, hit = { gifts: 0, glow: 0, other: 0 };
-      const giftsBefore = !!T.decor("xmas-gifts").length, t0 = performance.now();
+      const giftsBefore = !!T.decor("xmas-tree-under").length, t0 = performance.now();
       let frames = 0;
       // every frame until the gifts and the tree's glow have both been seen
       // for 1.5 s (past the drop-in), or a minute and a half
       await new Promise((done) => (function f() {
         const now = performance.now(), zone = sfTest.keepClear(wb), rects = sfTest.showRects(__rect);
         frames++;
-        if (rects.some((x) => x.name === "xmas-gifts")) { seen.gifts = seen.gifts || now; shown.gifts++; }
+        if (rects.some((x) => x.name === "xmas-tree-under")) { seen.gifts = seen.gifts || now; shown.gifts++; }
         if (rects.some((x) => x.name === "xmas-tree glow")) { seen.glow = seen.glow || now; shown.glow++; }
         const kinds = new Set();
         for (const x of sfTest.zoneHits(rects, zone, innerWidth)) {
-          const k = x.name === "xmas-gifts" ? "gifts" : /glow$/.test(x.name) ? "glow" : "other";
+          const k = x.name === "xmas-tree-under" ? "gifts" : /glow$/.test(x.name) ? "glow" : "other";
           kinds.add(k);
           over[k] = Math.max(over[k], Math.round(zone.bottom - x.t));
           out[k].set(`${x.why}:${x.kind}:${x.name}`, `${x.why}:${x.kind}:${x.name} at ${Math.round(x.l)},${Math.round(x.t)}–${Math.round(x.r)},${Math.round(x.b)}`);
@@ -450,7 +446,7 @@ describe("the television profile", () => {
     assert.equal(r.giftsBefore, false, "sampled from before the gifts appear");
     assert.deepEqual(r.seen, { gifts: true, glow: true }, "the gifts and the tree's glow were seen");
     assert.deepEqual({ gifts: r.gifts, glow: r.glow, other: r.other }, { gifts: [], glow: [], other: [] }, "nothing in the zone: the gifts (while they drop in), the tree's glow, anything else");
-  }, { ...ROW, cfg: { ...XMAS, preview: { phase: "night" } }, todo: "on one row of stand-in cards, Christmas's gifts reach up to about 10 px over the keep-clear line while they drop in, and the tree's glow at night as long as it stands" });
+  }, { ...ROW, cfg: { ...XMAS, preview: { phase: "night" } } });
 
   test("the ceilings keep to their rules", () => {
     assert.ok(COUNTS.running <= 150, `running animations: ceiling ${COUNTS.running}, never above 150`);

@@ -62,6 +62,18 @@ describe("Ignat: the story's beats", () => {
     const ice = { family: "clear", band: "freezing" };
     assert.deepEqual([1, 2, 3].map((p) => I.trickFor(p, ice)), ["slip", "wrong", "slip"]);
   });
+  test("the victory lap is a headline moment: there and back, 8–12 s in all, the way back higher or livelier", () => {
+    for (const kind of ["sled", "skate", "leaf", "lantern", "shades", "plain"]) for (const d of [1, -1]) {
+      const legs = I.lapLegs(kind, d);
+      assert.equal(legs.length, 2, kind);
+      assert.deepEqual(legs.map((l) => l.dir), [d, -d], `${kind}: there and back`);
+      const total = legs.reduce((a, l) => a + l.ms, 0) + I.LAP_GAP * (legs.length - 1);
+      assert.ok(total >= 8000 && total <= 12000, `${kind}: ${total} ms`);
+      for (const l of legs) for (let t = 0; t <= 1; t += 0.05) { const y = l.yv(t); assert.ok(y > 15 && y < 80, `${kind} at ${t}: ${y} vh`); }
+      const swing = (l) => { const ys = Array.from({ length: 41 }, (_, k) => l.yv(k / 40)); return Math.max(...ys) - Math.min(...ys); };
+      if (kind !== "sled") assert.ok(swing(legs[1]) > swing(legs[0]), `${kind}: the lap of honour moves more`);
+    }
+  });
   test("the victory lap: sled in snow, skates on ice, leaf in rain, lantern after dark, shades in the heat", () => {
     const lap = (family, band, phase = "afternoon") => I.lapKind({ family, band, phase });
     assert.equal(lap("snow", "freezing", "night"), "sled");

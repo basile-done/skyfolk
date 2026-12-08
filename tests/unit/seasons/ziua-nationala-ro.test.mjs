@@ -70,6 +70,33 @@ describe("the story", () => {
     assert.equal(I.skyShow({ phase: "night", family: "snow" }), "fireworks");
     assert.equal(I.skyShow({ phase: "dusk", family: "rain" }), "flypast");
   });
+  test("the fireworks: every burst in two of the flag's colours, all three seen over any three bursts in a row", () => {
+    const flag = Object.values(I.SPARK);
+    assert.equal(flag.length, 3);
+    for (const c of flag) assert.match(c, /^#[0-9a-f]{6}$/i, "the family's colour form");
+    for (const pair of I.ZN_SKY) {
+      assert.equal(pair.length, 2);
+      assert.notEqual(pair[0], pair[1], "two colours, not one");
+      for (const c of pair) assert.ok(flag.includes(c), c);
+      assert.ok(Math.min(...[1, 3, 5].map((k) => parseInt(pair[0].slice(k, k + 2), 16))) < 0xc0, "the first (the bloom's) not near white");
+    }
+    for (let i = 0; i < 5; i++) {
+      const seen = new Set([0, 1, 2].flatMap((k) => I.ZN_SKY[(i + k) % I.ZN_SKY.length]));
+      assert.equal(seen.size, 3, `bursts ${i}–${i + 2}`);
+    }
+    assert.deepEqual(new Set(I.ZN_SKY.map((p) => p[0])), new Set(flag), "each colour leads a burst");
+    assert.ok(I.ZN_SHAPES.every((s) => ["ring", "double"].includes(s)));
+  });
+  test("the fly-past: planes at 3 px per art pixel, a 6 s pass, thick smoke in the three colours", () => {
+    for (const c of I.COLOURS) {
+      const a = I.ART[`plane${c}`], w = (a.frames[0][0].length + 2) * a.scale, hh = (a.frames[0].length + 2) * a.scale; // painted, with the outline
+      assert.equal(a.scale, 3);
+      assert.ok(w >= 48 && hh >= 21, `plane${c}: ${w} × ${hh}`);
+      assert.match(I.SMOKE[c], /^#[0-9a-f]{6}$/i);
+    }
+    assert.equal(new Set(Object.values(I.SMOKE)).size, 3);
+    assert.ok(I.FLY_MS >= 5000 && I.PUFF >= 10);
+  });
   test("wind: still in rain, a breeze, windy, storm; the flapping grows with it", () => {
     assert.equal(T.TOOLKIT.windOf({ family: "rain", condition: "rainy" }), 0);
     assert.equal(T.TOOLKIT.windOf({ family: "clear", condition: "sunny" }), 1);

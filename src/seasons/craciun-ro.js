@@ -13,26 +13,29 @@
 //     added). On 24 Dec from dusk it is Santa's night: Santa and the sleigh,
 //     as on the day, by the finished tree.
 //   day 25 Dec: Santa on the cards, the sleigh dropping gifts; the finished
-//     tree stands on its card with the unopened gifts beside it (the
-//     wrappings of 26–28 Dec lie where they stood).
+//     tree stands on its card with the unopened gifts beside it.
 //   after 26–28 Dec: the dancers who go from house to house until New Year,
 //     people in costume: Capra (a dancer under a ribboned cloth, a goat head
 //     with a clacking wooden jaw and bells; 26–27) and Ursul (a dancer in a
 //     bear costume with red tassels, his face showing under the bear's head;
 //     27–28), led by a drummer boy. They dance on cards (hops, spins, the jaw
-//     clacks to the drum); gift wrappings lie by the tree; on the 26th the
-//     sleigh is seen once, small and far, heading home.
+//     clacks to the drum); gift wrappings lie on the tree's card and on one
+//     more; on the 26th the sleigh is seen once, small and far, heading
+//     home.
 // Weather (LOOKS + own touches): umbrellas in rain, the Steaua wrapped in a
 // clear plastic cover; snow on hats and the tree, footprints in the caps;
-// hurry and shorter songs in storms; one slip on ice when freezing; breath
+// hurry and shorter songs in storms; one slip on ice when freezing and dry
+// (Santa's, or the last of a troupe's, on a long enough card top); breath
 // clouds in the cold; at night and in fog the star and the tree lights glow;
 // the bear shakes the rain off his fur.
 //
-// Santa and the sleigh are built from the shared toolkit (cardPass, flyby,
-// dropOnCards); the troupes walk together through castPass (the same rules
-// as cardPass).
+// From the helper families: Santa's walk and the sleigh (sleigh: bringerPass
+// without stops, sleighPass dropping the tree family's gift boxes, sleighAway
+// far and small), the fir, the presents at its foot and the wrappings (tree:
+// treeOn, treeDress, giftsUnder, wrapsOn). The troupes walk together through
+// castPass (the same rules as cardPass).
 
-// ---- art: Santa, the sleigh, the gifts
+// ---- art: Santa (on foot and in the sleigh)
 const BLANK = "..............";
 // Santa, 14 × 17 art. UPPER: hat to belt; the legs differ per frame.
 const UPPER = [
@@ -63,25 +66,11 @@ function overlay(rows) {
   const still = [e, ...art, e], bob = [...art, e, e];
   return [still, bob, still, bob, still, still];
 }
-// Sleigh (16 px) + two reindeer (16 px each), facing right, 2 gallop frames.
-const SLEIGH_BACK = [
-  "...ww.rrr.......", "...wrrrrrr......", "....wwwwwww.....", ".....sssks......", "....wwwwwww.....", "dd..rwwwwwr.....",
-  "dd.rrrwwwrrryyyy", "ddrrrrrrrrrrrrr.", "dyyyyyyyyyyyyyd.", ".ddddddddddddd..", "..ddddddddddd...", "...k...k...k...k",
-  ".kkkkkkkkkkkkkk.",
-];
-const LEGS = [["...bb....bb.....", "..bb......bb....", ".kk........kk..."], ["....bb..bb......", "....bb..bb......", ".....kk..kk....."]];
-const deer = (legs, lead) => [
-  "..........a.a.a.", "...........aaa..", "............bb..", "...........bbbbk", "...........bbb..", "..........bbb...",
-  lead ? "yyybbbbbbbbbb..." : "yyybbbbbbbbbbyyy", "..bbbbbbbbbbb...", "...bllllllbb....", ...legs, "................",
-];
-const SLEIGH = [0, 1].map((f) => {
-  const back = deer(LEGS[f], false), front = deer(LEGS[1 - f], true);
-  return SLEIGH_BACK.map((row, i) => row + back[i] + front[i]);
-});
-
-// Gift, 7 × 7: x = box, z = ribbon; a few colourways.
-const GIFT = [".z...z.", "..zzz..", "xxxzxxx", "zzzzzzz", "xxxzxxx", "xxxzxxx", "xxxzxxx"];
-const gift = (box, ribbon) => [GIFT.map((row) => row.replace(/x/g, box).replace(/z/g, ribbon))];
+// Santa in the sleigh's seat (the sleigh family's rider, 10 × 7: the
+// sleigh's body hides him from the beard down).
+const SANTA_RIDER = [".ww.rrr...", ".wrrrrrr..", "..wwwwwww.", "...sssks..", "..wwwwwww.", "..rwwwwwr.", ".rrrwwwrrr"];
+// The gifts the sleigh drops (the tree family's boxes), box and ribbon.
+const SLEIGH_GIFTS = [["r", "y"], ["u", "n"], ["e", "r"]];
 
 // ---- art: the Romanian Christmas (colours on top of the shared PAL)
 const XM_PAL = {
@@ -197,19 +186,22 @@ const STAR_FOOT = [6, 23];
 // Capra: a dancer under a ribboned cloth; the goat head (wood, horns with
 // ribbons, bells) on a stick in front, its lower jaw clacks. 20 × 16, facing
 // right. Frames: walk 1–4 (the jaw clacks every other step), jump, slip,
-// stand jaw shut, stand jaw open.
+// stand jaw shut, stand jaw open. The head reads as a goat's, not a horse's:
+// short horns swept back, an ear sticking out behind, a short blunt muzzle
+// and a dark beard under the chin (on the lower jaw: it drops when it opens;
+// dark, so that it shows on white cards).
 const GOAT_HEAD = [
-  "ra..ru...",
-  ".aa..aa..",
-  "..aa.aa..",
-  "..mmmmm..",
-  "mmmmmkmmm",
-  ".mmmmmmmm",
-  "..mmmmmmm",
+  "aa.......",
+  ".aar.....",
+  "..aaau...",
   "...mmmmm.",
-  "....w....",
+  "bbmmmkmmm",
+  "...mmmmmm",
+  "....mmmm.",
+  "....bb...",
+  ".....b...",
 ];
-const GOAT_OPEN = fr(GOAT_HEAD, { 6: "..mmmmrr.", 7: "...mmrrr.", 8: "....wmmmm" });
+const GOAT_OPEN = fr(GOAT_HEAD, { 6: "....mmrr.", 7: "....bmmm." });
 const GOAT_CLOTH = [
   ".......rrr.....",
   ".....rrryrrr...",
@@ -275,48 +267,9 @@ const BEAR = [
 ];
 const BEAR_SNOW = BEAR.map((f) => dots(f, [[3, 1, "n"], [4, 1, "n"], [5, 1, "n"], [6, 1, "n"], [7, 1, "n"], [8, 1, "n"], [1, 10, "n"], [13, 10, "n"]]));
 
-// The fir tree, 15 × 21: bare, lights (2 twinkle frames), lights + baubles
-// (2), the star on top (2). Lights chase through four colours.
-const FIR = [
-  ".......y.......",
-  "......yyy......",
-  ".......y.......",
-  ".......e.......",
-  "......eee......",
-  ".....eejee.....",
-  "....eeejeee....",
-  "......eee......",
-  ".....eejee.....",
-  "....eeejjee....",
-  "...eeeejjeee...",
-  "..eeeeejjjeee..",
-  ".....eejee.....",
-  "....eeejjee....",
-  "...eeeejjjee...",
-  "..eeeeejjjeee..",
-  ".eeeeeejjjjeee.",
-  "eeeeeeejjjjeeee",
-  "......bbb......",
-  "......aaa......",
-  "....aaaaaaa....",
-];
-const LIGHTS = [[6, 5], [8, 6], [5, 9], [9, 8], [7, 10], [4, 11], [10, 11], [6, 13], [9, 14], [3, 15], [11, 15], [7, 16], [5, 17], [12, 17], [1, 17]];
-const LIGHT_COLOURS = ["y", "r", "v", "i"];
-const BAUBLES = [[8, 9, "d"], [5, 12, "u"], [10, 14, "d"], [4, 16, "u"], [9, 16, "c"], [6, 7, "c"]];
-const FIR_SNOW = [[6, 4, "n"], [5, 5, "n"], [5, 7, "n"], [4, 8, "n"], [4, 12, "n"], [3, 13, "n"], [2, 11, "n"], [1, 16, "n"], [0, 17, "n"], [2, 15, "n"], [13, 17, "n"]];
-const TREE_STAGES = 4; // bare, lights, baubles, star
-function fir(stage, blink, snow) {
-  let g = fr(FIR, { 0: ".".repeat(15), 1: ".".repeat(15), 2: ".".repeat(15) });
-  if (stage >= 3) g = FIR.slice(0, 3).concat(g.slice(3));
-  if (snow) g = dots(g, FIR_SNOW);
-  if (stage >= 1) g = dots(g, LIGHTS.map(([x, y], i) => [x, y, LIGHT_COLOURS[(i + blink) % 4]]));
-  if (stage >= 2) g = dots(g, BAUBLES);
-  if (stage >= 3 && blink) g = dots(g, [[7, 0, "n"], [6, 1, "n"], [8, 1, "n"], [7, 2, "n"]]);
-  return g;
-}
-// Frame 2 × stage + blink.
-const TREE = Array.from({ length: 2 * TREE_STAGES }, (_, i) => fir(i >> 1, i & 1, false));
-const TREE_SNOW = Array.from({ length: 2 * TREE_STAGES }, (_, i) => fir(i >> 1, i & 1, true));
+// The fir (the tree family's), dressed a step a day: bare → lights →
+// baubles → the star on top; lights chasing through four colours.
+const XM_TREE = { topper: "star", lightColours: ["y", "r", "v", "i"], baubles: ["d", "u", "d", "u", "c", "c"] };
 
 // The carollers' rewards, 9 × 7: a covrig (pretzel ring), an apple, nuts.
 const REWARDS = [
@@ -337,14 +290,9 @@ const GIFTS = [
   "rrryrrruuunuuu..",
   "rrryrrruuunuuu..",
 ];
-// Gift wrappings after the presents were opened, 16 × 5.
-const WRAPS = [
-  "..y.........e...",
-  ".y.y...rr..eee..",
-  "y...y.rrrr.e.e.y",
-  "..uu.rrnrr..yyy.",
-  ".uuuu.rrr..yy.yy",
-];
+// The wrappings after the presents were opened (the tree family's), in the
+// pile's colours: [paper, ribbon, paper, paper, ribbon].
+const WRAP_COLOURS = [["r", "n", "u", "e", "y"], ["u", "y", "e", "r", "n"]];
 // Music notes: a quaver and a pair of beamed quavers.
 const NOTE1 = ["..yy.", "..y.y", "..y..", "yyy..", "yyy.."];
 const NOTE2 = ["..yyyyy", "..y...y", "..y...y", "yyy.yyy", "yyy.yyy"];
@@ -352,15 +300,13 @@ const NOTE2 = ["..yyyyy", "..y...y", "..y...y", "yyy.yyy", "yyy.yyy"];
 const XM = (frames, o = {}) => ({ frames, pal: XM_PAL, ...o });
 const ART = {
   santa: { frames: SANTA }, snow: { frames: overlay(SNOW_ON), ring: false }, shades: { frames: overlay(SHADES), ring: false },
-  sleigh: { frames: SLEIGH }, sleighFar: { frames: SLEIGH, scale: 1 },
-  gift0: { frames: gift("r", "y") }, gift1: { frames: gift("u", "n") }, gift2: { frames: gift("e", "r") },
   ...Object.fromEntries(Object.entries(KIDS).filter(([k]) => k !== "drum").flatMap(([k, map]) => [
     [k, XM(tint(kid({ still: k === "star" }), map))], [`${k}Snow`, XM(tint(kid({ still: k === "star", snow: true }), map))],
   ])),
   drum: XM(tint(drummer(), KIDS.drum)), drumSnow: XM(tint(drummer({ snow: true }), KIDS.drum)),
   steaua: XM([STEAUA]), steauaWet: XM([STEAUA_WET]),
   capra: XM(CAPRA), capraSnow: XM(CAPRA_SNOW), ursul: XM(BEAR), ursulSnow: XM(BEAR_SNOW),
-  tree: XM(TREE), treeSnow: XM(TREE_SNOW), rewards: XM(REWARDS), wraps: XM([WRAPS]), gifts: XM([GIFTS]),
+  rewards: XM(REWARDS), gifts: XM([GIFTS]),
   note1: XM([NOTE1]), note2: XM([NOTE2]),
 };
 const sprites = lazyArt(ART);
@@ -397,47 +343,30 @@ function dressFor(who, look) {
 
 // ---- Santa (the day, and the night of 24 Dec)
 // Santa on the cards (or along the bottom edge), entering from side (1 =
-// left). Resolves to the direction he left in.
-function santaPass(run, S, look, side) {
-  return cardPass(run, {
-    sprite: S.santa, name: "santa", side, look, pickUp: true,
-    dress: (el) => LOOKS.dress(run, el, look, { umbrella: [10, -12], strips: S, glow: 110 }), // the shaft ends in his front hand
+// left): the sleigh family's walk, without stops. Resolves to the direction
+// he left in.
+async function santaPass(run, S, look, side) {
+  const r = await bringerPass(run, {
+    sprite: S.santa, name: "santa", side, look, speed: 70, frames: { walk: 4, jump: 4, slip: 5 },
+    wear: { umbrella: [10, -12], strips: S, glow: 110 }, // the shaft ends in his front hand
   });
-}
-
-// The sleigh crosses the upper screen once on a gentle arc (fixed to the
-// screen), dropping 1–3 gifts onto cards below its path. In snow or at night
-// it leaves a short trail of snow dust or golden sparkles.
-function sleighPass(run, S, d, look) {
-  return flyby(run, {
-    sprite: S.sleigh, name: "sleigh", dir: d, frames: 2, frameMs: 300,
-    glow: look.glow ? { size: 84, x: 18 } : null, // around Santa in the sleigh
-    trail: look.trail ? { colour: look.acc === "snow" ? "#ffffff" : "#ffe6a0" } : null,
-    drop: { sprites: [S.gift0, S.gift1, S.gift2], name: "gift" },
-  });
+  return r.dir;
 }
 
 // Santa (entering from alternate sides on each pass, and only once scrolling
-// has settled and no dialog is open), then the sleigh.
+// has settled and no dialog is open), then the sleigh crossing once and
+// dropping gifts on the cards (the sleigh family's sleighPass: a glow round
+// him at night and in fog, a trail of snow dust or golden sparkles in snow
+// and at night).
 async function santaShow(run, ctx) {
   const S = sprites(), look = LOOKS.of(ctx);
   run.pass = (run.pass || 0) + 1;
   let d = run.pass % 2 ? 1 : -1;
   if (await run.settle(1500)) d = await santaPass(run, S, look, d);
-  if (await run.sleep(2000 + Math.random() * 2000)) await sleighPass(run, S, d, look);
+  if (await run.sleep(2000 + Math.random() * 2000)) await sleighPass(run, { look, dir: d, rider: SANTA_RIDER, gifts: SLEIGH_GIFTS.map((g) => giftArt(...g)) });
 }
 
-// The sleigh far away and small, heading home (the day after).
-function sleighHome(run, ctx) {
-  const S = sprites(), d = Math.random() < 0.5 ? 1 : -1;
-  return flyby(run, {
-    sprite: S.sleighFar, name: "sleigh-far", dir: d, ms: 9000, frames: 2, frameMs: 420,
-    path: (t) => ({ u: d > 0 ? t : 1 - t, yv: 11 - 5 * t }), // climbing away
-    trail: ctx.phase === "night" ? { colour: "#ffe6a0", rear: 3 } : null,
-  });
-}
-
-// ---- decorations: the tree, the rewards, the wrappings
+// ---- decorations: the tree, the rewards, the gifts and the wrappings
 // While the window plays the calendar's beat, the story's decorations leave
 // as soon as the date moves past their part (midnight, a preview date), not
 // only when the sequence in progress ends; a forced beat keeps them. The
@@ -448,42 +377,14 @@ function keeper(run) {
   const b0 = now(), real = !!b0 && b0.part === run.pick.part && b0.dayIndex === run.pick.dayIndex;
   return () => { if (!real) return true; const b = now(); return !!b && (b.part === "day") === (b0.part === "day"); };
 }
-const TREE_INSET = 10;
-const lightsOn = (ctx) => !!ctx && (ctx.phase === "night" || ctx.phase === "dusk" || ctx.family === "fog");
-// The tree of this window, on one wide card's top-right corner; data.stage
-// is how far it is dressed. Its lights twinkle; at dusk, at night and in fog
-// they glow.
+const live = (d) => (d && !d.dead ? d : null);
+// The tree of this window (the tree family's, on one wide card's top-right
+// corner; made once per window), from stage; data.stage is how far it is
+// dressed. Its lights twinkle; at dusk, at night and in fog they glow.
 function treeFor(run, stage) {
-  if (run.xmTree) return run.xmTree.dead ? null : run.xmTree; // made once per window (gone: retired)
-  const S = sprites(), all = DECOR.forDecor(run.owner), cards = upperCards(all, 150, 0.8);
-  if (all.length < 2 || !cards.length) return null;
-  const c = cards[Math.min(cards.length - 1, 1)];
-  const sp = (box) => (box.ctx && box.ctx.family === "snow" ? S.treeSnow : S.tree);
-  return (run.xmTree = run.decorate({
-    id: "xmas-tree", keep: keeper(run), zone: "top-right", w: S.tree.w, h: S.tree.h, inset: TREE_INSET, sink: 3,
-    data: { el: c.el, stage },
-    pick: (list, d) => list.filter((k) => k.el === d.data.el),
-    draw(box) {
-      const s = sp(box), st = box.data.stage, glow = st >= 1 && lightsOn(box.ctx);
-      box.el.innerHTML = `${glow ? `<div class="glow" style="width:${s.w + 30}px;height:${s.w + 30}px;left:-15px;top:${s.h - s.w - 30}px"></div>` : ""}`
-        + frameHtml(s, 2 * st, 0, 0, { foot: true });
-      if (st >= 1) {
-        const img = box.el.querySelector("img"), at = (k) => ({ transform: `translateX(${-(2 * st + k) * s.w}px)`, easing: "steps(1,end)" });
-        run.fx(img, [at(0), at(1), at(0)], { duration: lightsOn(box.ctx) ? 900 : 1400, iterations: Infinity });
-      }
-    },
-    grow: (box) => run.fx(box.el, [{ transform: "scaleY(0)", opacity: 0 }, { transform: "scaleY(1)", opacity: 1 }], { duration: 700, easing: "cubic-bezier(.3,1.4,.6,1)" }),
-  }));
-}
-// Dress the tree one step further (a sparkle round it).
-function dressTree(run, d, stage) {
-  if (!d || d.dead || d.data.stage >= stage) return;
-  d.data.stage = stage;
-  DECOR.redraw(d);
-  const box = [...d.boxes.values()][0];
-  if (!box) return;
-  run.fx(box.el, [{ transform: "scale(1,1)" }, { transform: "scale(1.08,.94)", offset: 0.3 }, { transform: "scale(1,1)" }], { duration: 420, easing: "ease-out" });
-  for (let i = 0; i < 3; i++) run.later(i * 180, () => puff(run, box.x + box.w / 2, box.y + 6 + i * 12, { parent: d.g, n: 6, spread: 30, colour: i === 0 && stage >= 3 ? "#ffe27a" : "#fff6c8" }));
+  const t = treeOn(run, { ...XM_TREE, id: "xmas-tree", stage, keep: keeper(run) });
+  if (t) run.xmTree = t;
+  return t;
 }
 
 // The rewards on cards the carollers have sung at: data.spots = [{ el (the
@@ -504,11 +405,12 @@ function rewardsFor(run) {
     },
   }));
 }
-// The fraction along card c where a reward may go near x (clear of the tree).
+// The fraction along card c where a reward may go near x (clear of the
+// tree: its decoration's width and the family's inset from the card's edge).
 function rewardFrac(run, c, x) {
   let f = (x - c.left) / c.width;
-  const t = run.xmTree;
-  if (t && !t.dead && t.data.el === c.el) f = Math.min(f, 1 - (TREE_INSET + 48) / c.width);
+  const t = live(run.xmTree);
+  if (t && t.data.el === c.el) f = Math.min(f, 1 - (TREE_INSET + t.w + 14) / c.width);
   return Math.max(0.08, Math.min(0.92, f));
 }
 // A reward pops onto card c at x (a bounce and a sparkle).
@@ -526,35 +428,32 @@ function giveReward(run, c, x, kind) {
 function earlierRewards(run, n) {
   if (!n || run.xmEarlier) return;
   run.xmEarlier = true;
-  const d = rewardsFor(run), t = run.xmTree, cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
+  const d = rewardsFor(run), t = live(run.xmTree), cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
   if (!d || d.dead) return;
-  const pickFrom = cards.filter((c) => !(t && !t.dead && t.data.el === c.el)).concat(cards.filter((c) => t && !t.dead && t.data.el === c.el));
+  const onTree = (c) => !!t && t.data.el === c.el;
+  const pickFrom = cards.filter((c) => !onTree(c)).concat(cards.filter(onTree));
   pickFrom.slice(0, n).forEach((c, i) => d.data.spots.push({ el: c.el, frac: rewardFrac(run, c, c.left + c.width * (0.2 + 0.15 * i)), kind: i % 3 }));
   DECOR.redraw(d);
 }
-// The wrappings of the opened presents, next to the tree (or on a card of their own).
-function wrapsFor(run, gifts) {
-  if (run.xmWraps) return run.xmWraps.dead ? null : run.xmWraps;
-  const S = sprites(), sp = gifts ? S.gifts : S.wraps, t = run.xmTree, cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
-  const onTree = t && !t.dead && cards.find((c) => c.el === t.data.el && c.width >= 190);
-  const c = onTree || cards.find((k) => !(t && !t.dead && t.data.el === k.el));
-  if (!c) return null;
-  return (run.xmWraps = run.decorate({
-    id: gifts ? "xmas-gifts" : "gift-wraps", keep: keeper(run), zone: onTree ? "top-right" : "top-left", w: sp.w, h: sp.h, inset: onTree ? TREE_INSET + S.tree.w + 2 : 14, sink: 2,
-    data: { el: c.el },
-    pick: (list, d) => list.filter((k) => k.el === d.data.el),
-    draw: (box) => { box.el.innerHTML = frameHtml(sp); },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-10px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
-  }));
+// The day's unopened presents at the tree's foot (the tree family's
+// giftsUnder: beside it on its card, or on a card of their own), or the
+// afterglow's wrappings on the tree's card and one more (wrapsOn).
+// Without a tree (no card wide enough for it) the wrappings still lie on
+// the cards; the presents need the tree.
+function giftsFor(run, t, gifts) {
+  if (!gifts) return wrapsOn(run, { tree: t || undefined, colours: WRAP_COLOURS, keep: keeper(run) });
+  if (!t) return null;
+  if (!live(run.xmGifts)) run.xmGifts = giftsUnder(run, t, [sprites().gifts]);
+  return run.xmGifts;
 }
 // Decorations of the window, made on its first sequence (and today's step of
 // the tree added once, with a sparkle, a moment later).
 async function setTheScene(run, p) {
   if (p.tree == null) return;
-  const t = treeFor(run, p.tree > 0 && !run.xmTree && !p.done ? p.tree - 1 : p.tree);
+  const t = treeFor(run, p.tree > 0 && !live(run.xmTree) && !p.done ? p.tree - 1 : p.tree);
   earlierRewards(run, p.rewards);
-  if (p.wraps || p.gifts) wrapsFor(run, p.gifts);
-  if (t && t.data.stage < p.tree && (await run.sleep(1600))) dressTree(run, t, p.tree);
+  if (p.wraps || p.gifts) giftsFor(run, t, p.gifts);
+  if (t && t.data.stage < p.tree && (await run.sleep(1600))) treeDress(run, t, p.tree);
 }
 
 // ---- the troupe: several characters on the card tops together (castPass;
@@ -768,7 +667,7 @@ async function dancers(run, ctx, p) {
   });
   if (ok && p.far && !run.xmHome && (await run.sleep(1500))) {
     run.xmHome = true;
-    await sleighHome(run, ctx);
+    await sleighAway(run, ctx, { rider: SANTA_RIDER }); // far and small, heading home
   }
 }
 
@@ -805,8 +704,8 @@ defineSeason({
     flyby: { name: "sleigh", select: '[data-sf-actor="sleigh"]' },
   },
   internals: {
-    UPPER, UPPER_B, PASS, SANTA, SNOW_ON, SHADES, overlay, SLEIGH, GIFT, gift, ART, sprites, santaPass, sleighPass,
-    XM_PAL, KID_UP, kid, KIDS, drummer, STEAUA, STEAUA_WET, STAR_FOOT, STAR_AT, CAPRA, CAPRA_SNOW, BEAR, BEAR_SNOW,
-    TREE, TREE_SNOW, TREE_STAGES, LIGHTS, REWARDS, REWARD_KINDS, WRAPS, GIFTS, plan, santaNight, dressFor, slot, spacing, CAROLLERS, DANCERS,
+    UPPER, UPPER_B, PASS, SANTA, SNOW_ON, SHADES, overlay, SANTA_RIDER, SLEIGH_GIFTS, ART, sprites, santaPass,
+    XM_PAL, KID_UP, kid, KIDS, drummer, STEAUA, STEAUA_WET, STAR_FOOT, STAR_AT, GOAT_HEAD, GOAT_OPEN, CAPRA, CAPRA_SNOW, BEAR, BEAR_SNOW,
+    XM_TREE, WRAP_COLOURS, REWARDS, REWARD_KINDS, GIFTS, plan, santaNight, dressFor, slot, spacing, CAROLLERS, DANCERS,
   },
 });

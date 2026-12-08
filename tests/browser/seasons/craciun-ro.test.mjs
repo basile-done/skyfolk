@@ -4,8 +4,8 @@
 // tree dressed step by step), Santa on Christmas Eve night and on the day,
 // Capra and Ursul with the drummer in the afterglow (gift wrappings, the
 // sleigh far away on the 26th); weather touches (the wet star and umbrellas,
-// the star's glow at night); the beat follows the date, also across midnight
-// within a window. (Santa, the sleigh, the gifts and the looks: santa,
+// the star's glow at night, Santa's slip on the ice); the beat follows the
+// date, also across midnight within a window. (Santa, the sleigh, the gifts and the looks: santa,
 // sleigh-gifts, looks .test.mjs, which also exercise the shared toolkit.)
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -83,10 +83,30 @@ describe("craciun-ro: the day", () => {
     await santaOnCard(p, 15000);
     assert.deepEqual(await ctxOf(p), ["craciun-ro", "day", 0, 0, 0]);
     await until(p, () => T.sleigh(), null, 30000);
-    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("xmas-gifts").length === 1, null, 10000);
+    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("xmas-tree-under").length === 1, null, 10000);
     assert.equal(await treeStage(p), 3, "finished at once");
     assert.deepEqual(await p.evaluate(() => ["colinde-rewards", "gift-wraps"].map((id) => T.decor(id).length)), [0, 0]);
   }, { mode: "window", cfg: cfg("2026-12-25"), timeout: 90000 });
+
+  h.test("25 Dec, freezing and dry: Santa slips once on the ice (arms out, a wobble), then walks on", async (p) => {
+    const r = await p.evaluate(async () => {
+      await T.until(() => T.santa(), 20000, 10);
+      const st = T.santa().querySelector("img.st");
+      let slips = 0, was = false, rot = 0;
+      while (T.santa()) {
+        const now = st.style.transform === "translateX(-160px)" && !st.getAnimations().length; // frame 5: the slip
+        if (now && !was) slips++;
+        was = now;
+        const m = new DOMMatrix(getComputedStyle(T.santa().querySelector(".sq")).transform);
+        rot = Math.max(rot, Math.abs((Math.atan2(m.b, m.a) * 180) / Math.PI));
+        await T.sleep(30);
+      }
+      return { slips, rot: Math.round(rot), family: sfTest.SHOW.run.ctx().family, band: sfTest.SHOW.run.ctx().band };
+    });
+    assert.deepEqual([r.family, r.band], ["clear", "freezing"]);
+    assert.equal(r.slips, 1, "one slip in the pass");
+    assert.ok(r.rot >= 4, `a wobble (${r.rot} degrees)`);
+  }, { mode: "window", cfg: cfg("2026-12-25", { condition: "sunny", phase: "morning", band: "freezing" }), query: { cols: "1" }, timeout: 90000 }); // full-width tiles: long enough legs to slip on
 
   h.test("25 Dec at dusk: the tree's lights glow softly", async (p) => {
     await until(p, () => T.decor("xmas-tree").length === 1, null, 10000);
@@ -94,9 +114,9 @@ describe("craciun-ro: the day", () => {
   }, { mode: "window", cfg: cfg("2026-12-25", { condition: "cloudy", phase: "dusk" }), timeout: 60000 });
 
   h.test("the date moves from 25 to 26 Dec: the day's tree and gifts leave at once", async (p) => {
-    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("xmas-gifts").length === 1, null, 15000);
+    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("xmas-tree-under").length === 1, null, 15000);
     await p.evaluate(() => wb.setPreview({ date: "2026-12-26", condition: "cloudy", phase: "afternoon" }));
-    await until(p, () => !T.decor("xmas-tree").length && !T.decor("xmas-gifts").length, null, 3000);
+    await until(p, () => !T.decor("xmas-tree").length && !T.decor("xmas-tree-under").length, null, 3000);
   }, { mode: "window", cfg: cfg("2026-12-25", { condition: "cloudy", phase: "afternoon" }), timeout: 60000 });
 });
 
@@ -105,7 +125,7 @@ describe("craciun-ro: the afterglow, the dancers", () => {
     await onCard(p, "capra");
     assert.deepEqual(await ctxOf(p), ["craciun-ro", "after", 0, 0, 1]);
     assert.deepEqual(await names(p).then((n) => n.filter((x) => x !== "note")), ["capra", "drum"]);
-    await until(p, () => T.decor("gift-wraps").length === 1 && T.decor("xmas-tree").length === 1, null, 10000);
+    await until(p, () => T.decor("gift-wraps").length === 2 && T.decor("xmas-tree").length === 1, null, 10000);
     assert.equal(await treeStage(p), 3);
     // the jaw: the goat's frame strip steps through the open-mouth frames while it walks or dances
     const frames = await p.evaluate(async () => {
@@ -139,7 +159,7 @@ describe("craciun-ro: the afterglow, the dancers", () => {
 
 describe("craciun-ro: the beat follows the clock", () => {
   h.test("the date moves past the afterglow mid-sequence: the tree and the wrappings leave at once", async (p) => {
-    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("gift-wraps").length === 1, null, 15000);
+    await until(p, () => T.decor("xmas-tree").length === 1 && T.decor("gift-wraps").length === 2, null, 15000);
     await p.evaluate(() => wb.setPreview({ date: "2026-12-29", condition: "cloudy", phase: "afternoon" }));
     await until(p, () => !T.decor("xmas-tree").length && !T.decor("gift-wraps").length, null, 3000);
   }, { mode: "window", cfg: cfg("2026-12-28", { condition: "cloudy", phase: "afternoon" }), timeout: 60000 });

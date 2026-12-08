@@ -61,6 +61,22 @@ New shows:
   strewn before the door). Following Portugal plays them with its other
   national shows.
 
+Three more Serbian shows (#85):
+
+- **Nikoljdan** (19 December, the most common family slava): on the eve
+  the woman of the house bakes the slava bread and lays on its braids, dove
+  and wheat ears; on the day the host lights the candle and breaks the bread
+  with the eldest guest, guests arrive through the real weather, and are
+  seen off at the door at night. No saint, icon or priest is drawn.
+- **Đurđevdan** (6 May, the great spring feast): herbs gathered and wreaths
+  woven on the eve; on the day a wreath on the gate and on the cow, water
+  taken at the mill wheel at dawn, the swing under the tree by day, and the
+  wreaths taken down in the evening. No St George and no dragon.
+- **Vrbica** (Lazarus Saturday, the day before Palm Sunday): a mother hangs
+  small bells on ribbons round her children's necks; the family walks to a
+  small church and comes out with pussy-willow twigs, and the children run
+  ahead ringing; the twigs go into a jar by the lamp at dusk.
+
 Fixed:
 
 - In Home Assistant's dark mode the weather strip now has its dark,
@@ -101,6 +117,26 @@ Fixed:
 - **Boboteaza under a weather card low on the screen:** the swim across the
   river comes only where the swimmers fit under the card (else no river at
   all), and the bank lanterns only where they and their glow fit too.
+- With only one row of cards under the weather strip, the Christmas trees
+  (Crăciun, Christmas, Kerst, Noël, Nova godina, Weihnachten) no longer
+  reach over it: the lights' glow stays round the tree, and the presents
+  and wrappings settle in place instead of dropping in from above (#108).
+- Crăciun: the Capra's head reads as a goat's (short horns swept back, a
+  beard, a shorter muzzle); the tree, the presents, the wrappings, Santa's
+  walk and the sleigh are now the ones the other Christmas shows share; the
+  wrappings lie on two cards.
+- 1 Decembrie: the fly-past's planes are larger, with thicker, longer blue,
+  yellow and red smoke trails; the night fireworks are the shared fireworks
+  (soft glows in fog, some rockets fizzle in rain, none in a storm), each
+  burst in two of the flag's colours, so all three are seen.
+- Ignat: the pig's victory lap is a real lap, there and back across the
+  screen in about 10 s, with a few sparkles behind him.
+- Anul Nou: the fireworks are the shared fireworks, readable and frequent on
+  New Year's Eve (the bottles' rockets, then the town's, a burst every few
+  seconds; soft glows in fog, some fizzle in rain, none in a storm); the
+  clock, the confetti and the sweeping are the shared midnight ones. The
+  clock strikes twelve once a window; the small hours of 31 Dec play
+  Plugușorul, and those of 1 Jan the fireworks with the clock past twelve.
 
 ## 0.2.9
 
@@ -189,22 +225,6 @@ The "what's on today" card tells more about each show.
   each a link that opens in a new tab when you tap it.
 - The dialog now always ends with a note on where to choose the holidays
   and everyday shows you see.
-
-Three more Serbian shows (#85).
-
-- **Nikoljdan** (19 December, the most common family slava): on the eve
-  the woman of the house bakes the slava bread and lays on its braids, dove
-  and wheat ears; on the day the host lights the candle and breaks the bread
-  with the eldest guest, guests arrive through the real weather, and are
-  seen off at the door at night. No saint, icon or priest is drawn.
-- **Đurđevdan** (6 May, the great spring feast): herbs gathered and wreaths
-  woven on the eve; on the day a wreath on the gate and on the cow, water
-  taken at the mill wheel at dawn, the swing under the tree by day, and the
-  wreaths taken down in the evening. No St George and no dragon.
-- **Vrbica** (Lazarus Saturday, the day before Palm Sunday): a mother hangs
-  small bells on ribbons round her children's necks; the family walks to a
-  small church and comes out with pussy-willow twigs, and the children run
-  ahead ringing; the twigs go into a jar by the lamp at dusk.
 
 ## 0.2.8
 
