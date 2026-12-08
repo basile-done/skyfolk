@@ -1944,8 +1944,8 @@ const CAPS = {
 // its show-dialog until its own dialog-closed: a dialog it opens on top,
 // such as "unsaved changes", closing does not end it, and `open` stays true
 // under it. After a popstate it is looked at once HA has handled the Back
-// (EDIT_WAIT): gone or closed without its dialog-closed, it ends there
-// (editDialogOpen). The today card's second save waits for it
+// (EDIT_WAIT): disconnected or closed without its dialog-closed, it ends
+// there (editDialogOpen). The today card's second save waits for it
 // (core/77-dashboard.js, dashBusy); so does the editor's pick.
 const DIALOG = {
   open: false, ha: false, own: false, edit: false, tags: [], _wait: 0,
@@ -1958,12 +1958,15 @@ const dialogSet = () => {
   DECOR.onDialog(DIALOG.open);
 };
 // Is Home Assistant's card dialog still open? Its element (in Home
-// Assistant's shadow root, or in the page) connected and, where it says
-// so, open (`_open`); no such element: not open.
+// Assistant's shadow root, or in the page) disconnected, or saying it is
+// closed (`_open` false): no. Not found where it is looked for (Home
+// Assistant may place it elsewhere): taken as still open, so a Back that
+// only dismissed a dialog on top never ends it; its own dialog-closed does.
 function editDialogOpen() {
   const ha = document.querySelector("home-assistant"), T = DIALOG.EDIT_TAG;
   const el = (ha && ha.shadowRoot && ha.shadowRoot.querySelector(T)) || document.querySelector(T);
-  return !!el && el.isConnected && (typeof el._open === "boolean" ? el._open : true);
+  if (!el) return true;
+  return el.isConnected && el._open !== false;
 }
 // origin: the tag of the element that fired the event, if any.
 function dialogEvent(type, detail, origin) {

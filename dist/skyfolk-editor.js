@@ -1572,8 +1572,9 @@ const FRAME_FONTS = ["--ha-font-family-body", "--paper-font-body1_-_font-family"
 function framePage(vars, font, one, h) {
   const rows = one ? 5 : 3, top = FRAME.HEAD + 8 + 44 + 8, gap = 8;
   const card = Math.max(40, Math.min(110, Math.floor((h - top - 8 - gap * (rows - 1)) / rows)));
-  const css = (v) => String(v).replace(/[<>{};]/g, "");
-  const root = vars.map(([k, v]) => `${k}:${css(v)}`).join(";");
+  // a value cannot leave its rule or the style, nor fetch anything (url())
+  const css = (v) => (/url\s*\(|image-set|@import/i.test(String(v)) ? "" : String(v).replace(/[<>{};]/g, ""));
+  const root = vars.map(([k, v]) => [k, css(v)]).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).join(";");
   const cards = `<div class="c" data-sf-perch><i></i><i></i></div>`.repeat(5);
   return `<!DOCTYPE html><html ${NAMES.frame}><head><meta charset="utf-8"><style>
 :root{${root}}
@@ -1630,8 +1631,10 @@ class PreviewFrame {
 
   // Bring the frame up and play key in it → Promise: true once it plays,
   // false if it could not come up (nothing is left behind; onEnd is not
-  // called). onEnd(key) once when it ends after that.
-  start(key, cfg, h, onEnd) {
+  // called). onEnd(key) once when it ends after that; failed() instead
+  // when its window could not play (the show's file not loaded in it, the
+  // part not playable now): the frame goes and the caller falls back.
+  start(key, cfg, h, onEnd, failed = null) {
     this.stop();
     const gen = this.gen, at = this.usable() && this.ed.slot.shadowRoot.querySelector(".fr");
     if (!at) return Promise.resolve(false);
@@ -1648,7 +1651,7 @@ class PreviewFrame {
     f.srcdoc = framePage(vars, font, w < FRAME.ONE, hgt);
     Object.assign(this, { key, onEnd, cfg: { ...cfg, type: `custom:${NAMES.tag}` }, sent: null });
     const up = new Promise((done) => {
-      const t = setTimeout(() => done(false), FRAME.WAIT);
+      const t = (this.wait = setTimeout(() => done(false), FRAME.WAIT));
       const ok = (v) => { clearTimeout(t); done(v); };
       f.addEventListener("load", () => {
         const win = f.contentWindow, d = f.contentDocument;
@@ -1684,7 +1687,13 @@ class PreviewFrame {
       }
       document.addEventListener("visibilitychange", this.vis);
       this.timer = setInterval(() => this.look(), FRAME.LOOK);
-      Promise.resolve(this.card.framePlay(key)).then(() => { if (gen === this.gen) this.stop(); }, () => { if (gen === this.gen) this.stop(); });
+      const ended = (played) => {
+        if (gen !== this.gen) return;
+        if (played === false && failed) this.onEnd = null; // not played: the caller falls back, no "ended"
+        this.stop();
+        if (played === false && failed) failed(key);
+      };
+      Promise.resolve(this.card.framePlay(key)).then(ended, () => ended(false));
       return true;
     });
   }
@@ -1713,6 +1722,7 @@ class PreviewFrame {
   // once, if it was playing.
   stop() {
     this.gen++;
+    clearTimeout(this.wait);
     clearInterval(this.timer);
     this.timer = 0;
     document.removeEventListener("visibilitychange", this.vis);
@@ -2182,7 +2192,8 @@ class Editor {
     this.say(this.pick.said);
     this.render();
     const mine = this.pick;
-    this.frame.start(key, this.cfg, this.h, this.ended).then((up) => { if (!up && this.pick === mine) wait(); });
+    const back = () => { if (this.pick === mine) wait(); };
+    this.frame.start(key, this.cfg, this.h, this.ended, back).then((up) => { if (!up) back(); });
   }
 
   cancel() {
