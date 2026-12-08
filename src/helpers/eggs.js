@@ -21,6 +21,7 @@ const EGG_CACHE_MAX = 24;
 const EGG_PAINTED = new Map(); // options → painted sprites (a few; kept for the page)
 const EGG_SHOW = 8; // px of a hidden egg that peek over the card's edge (EGG_SHOW_SNOW in snow)
 const EGG_SHOW_SNOW = 11;
+const EGG_BY = Symbol("by"); // who drew a spot (not in JSON)
 
 // ---- colours
 function eggHex(c) {
@@ -166,7 +167,7 @@ const eggSense = (ctx) => {
 const eggLive = (d) => (d && !d.dead ? d : null);
 
 // ---- eggs on the cards
-// The window's eggs (once per window and o.id, "eggs", while it lasts) at the show's spots
+// The window's eggs (once per window and o.id, "eggs") at the show's spots
 // ({ el, frac, frame (-1: not there yet), found (taken: not drawn, its
 // frame kept) }; what happens is written into them). o.hidden: half behind
 // the card (a sliver over its edge, more in snow), glinting by eggSense on
@@ -195,8 +196,8 @@ function eggsOn(run, spots, o = {}) {
       });
     },
     grow: (box) => box.el.querySelectorAll(".egg").forEach((el, i) => run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 200 + (box.i + i) * 160, fill: "backwards" })),
-    gone: (d) => { // its own eggs only
-      d.data.spots.forEach((s) => { if (s.by === d.data) { eggGlintOff(s); s.node = s.by = null; } });
+    gone: (d) => { // only its own
+      d.data.spots.forEach((s) => { if (s[EGG_BY] === d.data) { eggGlintOff(s); s.node = s[EGG_BY] = null; } });
       if (run[key] === d) run[key] = null;
     },
   }));
@@ -206,7 +207,7 @@ function eggsOn(run, spots, o = {}) {
 function eggPut(run, box, s, i) {
   const D = box.data, sp = D.sprite, h = box.h, snow = box.ctx && box.ctx.family === "snow";
   const show = D.hidden ? Math.min(h, snow ? EGG_SHOW_SNOW : EGG_SHOW) : h, left = Math.round(s.frac * Math.max(0, box.w - sp.w)), top = D.below ? 0 : h - show;
-  Object.assign(s, { cx: box.x + left + sp.w / 2, cy: box.y + top + show / 2, top: box.card.top, node: null, by: D });
+  Object.assign(s, { cx: box.x + left + sp.w / 2, cy: box.y + top + show / 2, top: box.card.top, node: null, [EGG_BY]: D });
   if (s.frame == null || s.frame < 0 || s.found) return null;
   const w = document.createElement("div");
   w.className = "egg";
@@ -361,7 +362,7 @@ function basketOn(run, o = {}) {
     data: { el: c.el, fill: Math.max(0, Math.min(BASKET_FULL, o.fill || 0)) },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw: (box) => { box.el.innerHTML = frameHtml(eggWindy(box.ctx) ? A.basketWind : A.basket, box.data.fill, 0, 0, { foot: true, attrs: "data-basket" }); },
-    // it grows in from its foot, never above its box (a box lowered onto a stand-in card has its top on the keep-clear line)
+    // it grows in from its foot, never above its box (a lowered box's top is the keep-clear line)
     grow: (box) => { box.el.style.transformOrigin = "50% 100%"; run.fx(box.el, [{ transform: "scale(.85)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 600, easing: "ease-out" }); },
   }));
 }
