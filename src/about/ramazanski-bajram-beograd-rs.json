@@ -14,7 +14,7 @@
         "morning": "airing",
         "afternoon": "airing",
         "dusk": "airing",
-        "night": "night"
+        "night": "airing"
       }
     },
     {
@@ -29,7 +29,7 @@
         "morning": "baklava",
         "afternoon": "baklava",
         "dusk": "baklava",
-        "night": "night"
+        "night": "baklava"
       }
     },
     {
@@ -44,7 +44,7 @@
         "morning": "bajramluk",
         "afternoon": "guests",
         "dusk": "guests",
-        "night": "night"
+        "night": "guests"
       }
     },
     {
@@ -59,7 +59,7 @@
         "morning": "guests",
         "afternoon": "guests",
         "dusk": "guests",
-        "night": "night"
+        "night": "guests"
       }
     },
     {
@@ -74,17 +74,17 @@
         "morning": "women",
         "afternoon": "women",
         "dusk": "women",
-        "night": "night"
+        "night": "women"
       }
     }
   ],
   "scenes": {
-    "airing": "The woman of the house carries a rug out to the fence beside the house and beats it, then kneels to scrub the doorstep with a brush and a bucket, and goes back in. Before Bajram the house is cleaned from top to bottom and made ready for guests; this is from one report, from Priboj.",
+    "airing": "The woman of the house carries a rug out to the fence beside the house and beats it, then kneels to scrub the doorstep with a brush and a bucket, and goes back in; after dark, by the lit window, only the doorstep is scrubbed. Before Bajram the house is cleaned from top to bottom and made ready for guests; this is from one report, from Priboj.",
     "baklava": "At the table beside the house the woman of the house sets down a round tray of baklava, cuts it into diamonds and pours syrup over it from a jug. The dishes and sweets are made before the feast, and sweets in syrup such as baklava, hurmašice and kadaif are the pride of the Bajram table.",
     "bajramluk": "Two of the neighbours' children walk over the cards and knock. The woman of the house opens, they give their good wishes with a little bow, and each is given a coin; they hop and go on their way. Children come early on the first morning to offer their wishes and are given a little money, the bajramluk; this is from one report, from Priboj.",
-    "guests": "A couple in their best clothes come to the door and are greeted, then sit at the full table beside the house: a round pie, stuffed peppers, soup and baklava. The woman of the house brings coffee, and after a while they wave and go. Bajram is a time of visits to relatives and friends, received at a full table of pies, stuffed peppers, soup and sweets.",
+    "guests": "Two men in their best clothes come to the door and are greeted by the woman of the house, then sit at the full table beside the house: a round pie, stuffed peppers, soup and baklava. She brings coffee, and after a while they wave and go; in the evening the window is lit beside them. Bajram is a time of visits to relatives and friends at a full table of pies, stuffed peppers, soup and sweets: the men go calling while the women receive the guests at home.",
     "women": "Two women walk over the cards, one of them carrying a covered plate. They knock, the woman of the house opens and takes the plate, they greet each other and the visitors go on. On the third day of Bajram it is the women who go visiting; this, and the covered plate of sweets, is from one report, from Priboj.",
-    "night": "The house at night, its window lit. The woman of the house opens the door, looks out for a moment and goes back in, and the house rests until morning. A quiet beat of the show's own between the days of the feast."
+    "night": "The house in the small hours, its window lit. The woman of the house opens the door, looks out for a moment and goes back in, and the house rests until morning. A quiet beat of the show's own between the days of the feast; in the evening the day's own work or visit goes on by the lit window."
   },
   "weather": {
     "rain": "In rain the visitors carry umbrellas, and the rugs stay indoors: only the doorstep is scrubbed.",

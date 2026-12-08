@@ -5,24 +5,27 @@
 // window, a tiled roof) and, beside it, the fence where the rugs are aired
 // or the table where the baklava is cut and the guests sit. The cast are
 // ordinary people in ordinary clothes: the woman of the house, two
-// neighbours' children, two guests in their best clothes, two women out
-// visiting. Nothing written anywhere, no emblem, nothing to drink but
+// neighbours' children, two men calling as guests in their best clothes
+// (the men go visiting while the women receive), two women out visiting on
+// the third day. Nothing written anywhere, no emblem, nothing to drink but
 // coffee. The story, by part and time of day (plan() decides, the unit
 // tests pin it down):
 //   lead, 2 days before   airing: a rug carried to the fence and beaten,
-//                         then the doorstep scrubbed (in rain and storms the
-//                         rugs stay in: only the step)
+//                         then the doorstep scrubbed (in rain, storms and
+//                         after dark the rugs stay in: only the step)
 //   lead, the day before  baklava: the round tray carried to the table, cut
 //                         into diamonds, syrup poured over it
 //   day 1                 bajramluk (dawn, morning): two children knock, give
 //                         their wishes with a little bow and are given a coin
-//                         each; guests (afternoon, dusk): a couple greets the
-//                         woman of the house, sits at the full table, coffee
-//                         is brought (in a storm or exceptional weather they
-//                         only call at the door)
+//                         each; guests (afternoon to evening): two men greet
+//                         the woman of the house, sit at the full table,
+//                         coffee is brought (in a storm or exceptional
+//                         weather they only call at the door)
 //   day 2                 guests, all day
 //   day 3                 women: two women bring a covered plate to the door
-//   every night           night: the woman of the house looks out of the
+//   every evening         the day's own beat (the airing only the step), the
+//                         window lit
+//   the small hours       night: the woman of the house looks out of the
 //                         door and goes back in; the window stays lit
 
 // ---- art
@@ -47,7 +50,7 @@ const pal = (o) => ({ ...RB_PAL, ...o });
 // N hair, P top, U lower (trousers or skirt), J front (a shirt, an apron), A legs
 const HOSTESS_P = pal({ N: "#3a2a1e", P: "#7a4a6a", U: "#4a4a5a", J: "#ece6d8", A: "#4a4a5a" });
 const MAN_P = pal({ N: "#2a2a2a", P: "#2e3a4e", U: "#2e3a4e", J: "#f4f4f4", A: "#2e3a4e" });
-const WOMAN_P = pal({ N: "#5a3a22", P: "#2f6e6e", U: "#3d3550", J: "#2f6e6e", A: "#3d3550" });
+const MAN2_P = pal({ N: "#8a8a8a", P: "#5a4636", U: "#5a4636", J: "#f4f4f4", A: "#5a4636" });
 const AUNT_P = pal({ N: "#8a8a8a", P: "#6a3a3a", U: "#3a3a44", J: "#6a3a3a", A: "#3a3a44" });
 const FRIEND_P = pal({ N: "#2a1e14", P: "#3e5a8a", U: "#4a4038", J: "#3e5a8a", A: "#4a4038" });
 const KID_P = pal({ N: "#4a3020", P: "#d8643a", U: "#2e4a7a" });
@@ -225,7 +228,7 @@ const art = (frames, p, o) => ({ frames, pal: p, ...o }), over = (frames, p) => 
 const shades = (sh, p, x0) => over(shadesOn(sh.frames, (g, i) => (sh.eyes[i] == null ? null : [sh.eyes[i], x0, x0 + 3])), p);
 const looks = (k, sh, p, x0) => ({ [k]: art(sh.frames, p), [k + "Snow"]: over(snowTop(sh.frames, { rel: true }), p), [k + "Shades"]: shades(sh, p, x0) });
 const ART = {
-  ...looks("hostess", HOSTESS, HOSTESS_P, 7), ...looks("man", MAN, MAN_P, 7), ...looks("woman", WOMAN, WOMAN_P, 7),
+  ...looks("hostess", HOSTESS, HOSTESS_P, 7), ...looks("man", MAN, MAN_P, 7), ...looks("man2", MAN, MAN2_P, 7),
   ...looks("aunt", WOMAN, AUNT_P, 7), ...looks("friend", WOMAN, FRIEND_P, 7),
   ...looks("kid", KID, KID_P, 5), ...looks("kid2", KID, KID2_P, 5),
   house: art(HOUSE, RB_PAL), fence: art(FENCE, RB_PAL), table: art(TABLE, RB_PAL),
@@ -236,12 +239,15 @@ const sprites = lazyArt(ART);
 // ---- the story's choices (pure; unit-tested)
 // A scene for each day of the feast and each time of day (cell: the small
 // hours, dawn, morning, afternoon, dusk, the evening).
+// The evening plays the day's own beat by the lit window (so that a day
+// with no daylight, polar night or a feast in midwinter far north, still
+// tells its story); the small hours are the quiet house.
 const SCENE_OF = {
-  clean: ["night", "airing", "airing", "airing", "airing", "night"],
-  bake: ["night", "baklava", "baklava", "baklava", "baklava", "night"],
-  first: ["night", "bajramluk", "bajramluk", "guests", "guests", "night"],
-  second: ["night", "guests", "guests", "guests", "guests", "night"],
-  third: ["night", "women", "women", "women", "women", "night"],
+  clean: ["night", "airing", "airing", "airing", "airing", "airing"],
+  bake: ["night", "baklava", "baklava", "baklava", "baklava", "baklava"],
+  first: ["night", "bajramluk", "bajramluk", "guests", "guests", "guests"],
+  second: ["night", "guests", "guests", "guests", "guests", "guests"],
+  third: ["night", "women", "women", "women", "women", "women"],
 };
 const dayOf = (ctx) => (ctx.part === "lead" ? (ctx.daysToDay >= 2 ? "clean" : "bake") : ["first", "second", "third"][Math.min(2, Math.max(0, ctx.dayIndex | 0))]);
 const sceneOf = (ctx) => SCENE_OF[dayOf(ctx)][cell(ctx)];
@@ -251,8 +257,8 @@ function plan(ctx) {
   const scene = sceneOf(ctx), f = ctx.family, wet = f === "rain" || f === "storm", wild = WILD(f);
   return {
     scene, day: dayOf(ctx), side: SIDE[scene], table: scene === "guests" ? TF.full : TF.bare,
-    rug: !wet, sit: !wild, lit: lampsLit(ctx), slip: !!LOOKS.of(ctx).slip,
-    guests: ctx.dayIndex === 1 ? ["woman", "man"] : ["man", "woman"],
+    rug: !wet && ctx.phase !== "night", sit: !wild, lit: lampsLit(ctx), slip: !!LOOKS.of(ctx).slip,
+    guests: ctx.dayIndex === 1 ? ["man2", "man"] : ["man", "man2"],
   };
 }
 const houseFrame = (open, lit) => (open ? 1 : 0) + (lit ? 2 : 0);
@@ -262,20 +268,83 @@ const houseFrame = (open, lit) => (open ? 1 : 0) + (lit ? 2 : 0);
 const GAP = 8;
 const sideOf = (S, P) => (P.side ? S[P.side] : null);
 const widthOf = (S, P) => S.house.w + (P.side ? GAP + S[P.side].w : 0);
-function houseCard(run, st, need) {
-  const cards = DECOR.forDecor(run.owner), o = { room: 76, own: ownCard(run) };
-  for (const n of [need + 90, need + 40]) {
-    const c = pickCard(cards, n, { ...o, avoid: st.last ? [st.last] : [] }) || pickCard(cards, n, o);
-    if (c) return c;
+// Text and icons on the view (viewport rects): what a thing standing on a
+// card must leave readable on the card above it (its title, its value).
+const INK_TAGS = new Set(["svg", "img", "canvas", "video", "input", "ha-icon", "ha-state-icon", "ha-svg-icon", "ha-slider", "ha-control-slider"]);
+function inkRects(run, root) {
+  const out = [], stack = [root || document.body], r = document.createRange();
+  for (let seen = 0; stack.length && seen < 8000; seen++) {
+    const n = stack.pop();
+    if (n.nodeType === 3) {
+      if (!n.data.trim()) continue;
+      r.selectNodeContents(n);
+      for (const b of r.getClientRects()) if (b.width && b.height) out.push(b);
+      continue;
+    }
+    if (n.nodeType !== 1 && n.nodeType !== 11) continue;
+    const tag = n.localName;
+    if (n === run.owner || tag === "style" || tag === "script" || tag === "template" || (n.id && [NAMES.decor, NAMES.show, NAMES.layer].includes(n.id))) continue;
+    if (INK_TAGS.has(tag)) { const b = n.getBoundingClientRect(); if (b.width && b.height) out.push(b); continue; }
+    if (n.shadowRoot) stack.push(n.shadowRoot);
+    for (let c = n.lastChild; c; c = c.previousSibling) stack.push(c);
   }
-  return null;
+  return out;
+}
+// Shares 0 … 1 of a span in n steps, from the left, the right or the middle out.
+function spotOrder(n, from) {
+  const ts = [...Array(n + 1).keys()].map((k) => k / n);
+  return from === "right" ? ts.reverse() : from === "mid" ? ts.sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5)) : ts;
+}
+// The first place, in the order of the cards in list (on each from the
+// left, from the right with o.from "right", from the middle out with "mid"),
+// where a w × h box standing on a card (sunk o.sink px, o.inset px in from
+// its sides) covers no text or icon; else the least covered one. o.avoid:
+// [{ el, l, r }], spans of a card already taken. → { el, at (the box's
+// middle as a share of the card's width), cover, l, r }, or null.
+function clearSpot(run, list, w, h, o = {}) {
+  const inset = o.inset || 0, sink = o.sink || 0, pad = 3, ink = list.length ? inkRects(run, DECOR.forDecor(run.owner).root) : [];
+  let best = null;
+  for (const c of list) {
+    const span = c.width - 2 * inset - w, y0 = c.top + sink - h - pad, y1 = c.top + sink;
+    if (span < 0) continue;
+    const n = Math.max(2, Math.round(span / 8));
+    for (const t of spotOrder(n, o.from)) {
+      const x0 = c.left + inset + span * t, x1 = x0 + w;
+      if ((o.avoid || []).some((a) => a.el === c.el && x0 < a.r + 8 && x1 > a.l - 8)) continue;
+      let cover = 0;
+      for (const b of ink) {
+        const dx = Math.min(x1 + pad, b.right) - Math.max(x0 - pad, b.left), dy = Math.min(y1, b.bottom) - Math.max(y0, b.top);
+        if (dx > 0 && dy > 0) cover += dx * dy;
+      }
+      if (!best || cover < best.cover) best = { el: c.el, at: (x0 + w / 2 - c.left) / c.width, cover, l: x0, r: x1 };
+      if (!cover) return best;
+    }
+  }
+  return best;
+}
+// The house's card and its place on it: one of the first cards as pickCard
+// would choose them (wide enough for the house and the people beside it,
+// with room above it, not the last one's when another will do), where the
+// house leaves the text of the card above it readable. → { card, at } or null.
+function houseCard(run, st, need, h) {
+  const cards = DECOR.forDecor(run.owner), own = ownCard(run), roomy = (c) => (c.room != null ? c.room : c.top - KEEP.y) >= 76;
+  let best = null;
+  for (const [n, inset] of [[need + 90, 45], [need + 40, 20]]) {
+    const fit = byTop(cards, (c) => c.width >= n && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75), ok = [...fit.filter(roomy), ...fit.filter((c) => !roomy(c))];
+    const list = [...ok.filter((c) => c.el !== st.last), ...ok.filter((c) => c.el === st.last)];
+    const s = clearSpot(run, [...list.slice(0, 4).sort(() => Math.random() - 0.5), ...list.slice(4)], need, h, { inset, sink: 2, from: "mid" });
+    if (s && (!best || s.cover < best.cover)) best = s;
+    if (best && !best.cover) break;
+  }
+  return best && { card: cards.find((c) => c.el === best.el), at: best.at };
 }
 // fwd: the visitors walk to the right (the house on the left, its door first)
-function setHouse(run, S, P, card, fwd) {
-  const side = sideOf(S, P), W = widthOf(S, P), h = Math.max(S.house.h, side ? side.h : 0);
+const heightOf = (S, P) => Math.max(S.house.h, P.side ? S[P.side].h : 0);
+function setHouse(run, S, P, card, at, fwd) {
+  const side = sideOf(S, P), W = widthOf(S, P), h = heightOf(S, P);
   const hx = fwd || !side ? 0 : side.w + GAP, sx = fwd ? S.house.w + GAP : 0;
   return run.decorate({
-    id: "bajram-house", zone: "centre-top", at: 0.5 + (fwd ? 0.08 : -0.08), w: W, h, inset: 4, sink: 2, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut,
+    id: "bajram-house", zone: "centre-top", at, w: W, h, inset: 4, sink: 2, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut,
     data: { door: 0, lit: P.lit, f: P.side === "table" ? P.table : 0, hx, sx, fwd, h },
     draw: (box) => {
       const D = box.data;
@@ -293,7 +362,7 @@ const sideY = (d, sp, ay) => { const b = firstBox(d); return b && b.y + d.data.h
 // ---- the people
 // data-sf-actor
 const HOSTESS_N = { name: "hostess" }, GUEST_N = { name: "guest" }, VISITOR_N = { name: "visitor" }, CHILD_N = { name: "child" };
-const WHO = { hostess: HOSTESS_N, man: GUEST_N, woman: GUEST_N, aunt: VISITOR_N, friend: VISITOR_N, kid: CHILD_N, kid2: CHILD_N };
+const WHO = { hostess: HOSTESS_N, man: GUEST_N, man2: GUEST_N, aunt: VISITOR_N, friend: VISITOR_N, kid: CHILD_N, kid2: CHILD_N };
 function actor(X, kind, home = false) {
   const { C, S, run, look } = X, k = look.hurry ? LOOKS.HURRY : 1, small = kind.startsWith("kid");
   const dress = (el) => LOOKS.dress(run, el, look, {
@@ -501,7 +570,7 @@ const SCENES = {
     await door(X, false);
     return C.wait(1200);
   }),
-  // every night: the woman of the house looks out and goes back in; the window stays lit
+  // the small hours: the woman of the house looks out and goes back in; the window stays lit
   night: (X0) => atHouse(X0, async (X) => {
     const { C, S, h, L, d, run } = X, dx = doorX(h, S);
     if (dx == null) return;
@@ -535,10 +604,10 @@ async function show(run, ctx) {
   const S = sprites(), st = run.rb || (run.rb = { seq: 0, last: null });
   const seq = st.seq++, P = plan(ctx), side = seq % 2 ? -1 : 1, X0 = { run, S, ctx, P, st, side };
   if (!(await run.settle(1500))) return;
-  const card = houseCard(run, st, widthOf(S, P)), r = card && routeTo(run, card.el, side);
+  const spot = houseCard(run, st, widthOf(S, P), heightOf(S, P)), card = spot && spot.card, r = card && routeTo(run, card.el, side);
   if (!card || !r) { await stroll(X0); return run.sleep(1200); }
   st.last = card.el;
-  const h = setHouse(run, S, P, card, legDir(r.legs[r.k]) > 0);
+  const h = setHouse(run, S, P, card, spot.at, legDir(r.legs[r.k]) > 0);
   try {
     await SCENES[P.scene]({ ...X0, card, h, r });
     await run.sleep(1200);

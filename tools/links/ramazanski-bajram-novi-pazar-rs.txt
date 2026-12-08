@@ -1,13 +1,14 @@
 Two days before, morning: a rug over the fence, beaten, then the doorstep scrubbed | ramazanski-bajram-novi-pazar-rs:lead:0,sunny,morning,rising,mild,14
 Two days before, rain: the rugs stay in, only the step scrubbed | ramazanski-bajram-novi-pazar-rs:lead:0,rainy,afternoon,12
-Two days before, evening: she looks out, the window lit | ramazanski-bajram-novi-pazar-rs:lead:0,clear-night,night,rising:0,8
+Two days before, evening: only the step scrubbed, by the lit window | ramazanski-bajram-novi-pazar-rs:lead:0,clear-night,night,rising:0,8
 The day before, afternoon: the tray on the table, cut into diamonds, the syrup poured | ramazanski-bajram-novi-pazar-rs:lead:1,partlycloudy,afternoon,16
 The day before, snow: snow on her head and the caps | ramazanski-bajram-novi-pazar-rs:lead:1,snowy,morning,rising,freezing,-3
 Day 1, dawn: the children knock, bow and get a coin each | ramazanski-bajram-novi-pazar-rs:day:0,sunny,dawn,rising,cool,8
 Day 1, morning, freezing: a child slips on the way to the door | ramazanski-bajram-novi-pazar-rs:day:0,sunny,morning,rising,freezing,-4
-Day 1, afternoon: the guests sit at the full table, the coffee comes | ramazanski-bajram-novi-pazar-rs:day:0,cloudy,afternoon,mild,17
+Day 1, afternoon: two men in their best clothes sit at the full table, the coffee comes | ramazanski-bajram-novi-pazar-rs:day:0,cloudy,afternoon,mild,17
 Day 1, dusk: the guests at the table, the window lit | ramazanski-bajram-novi-pazar-rs:day:0,partlycloudy,dusk,12
 Day 1, small hours: the quiet house | ramazanski-bajram-novi-pazar-rs:day:0,clear-night,night,rising,6
+Day 2, evening: two men at the full table by the lit window | ramazanski-bajram-novi-pazar-rs:day:1,clear-night,night,rising:0,5
 Day 2, morning, rain: the guests under umbrellas | ramazanski-bajram-novi-pazar-rs:day:1,rainy,morning,rising,11
 Day 2, afternoon, storm: a greeting at the door, nobody sits | ramazanski-bajram-novi-pazar-rs:day:1,lightning-rainy,afternoon,14
 Day 2, afternoon, hot: sunglasses at the table | ramazanski-bajram-novi-pazar-rs:day:1,sunny,afternoon,hot,33

@@ -2,7 +2,8 @@
 // fence and beaten; the day before, the baklava cut and its syrup poured; the
 // first morning, the children's bajramluk (a coin each); the guests at the
 // full table and the coffee; the third day, the covered plate handed over at
-// the door; the lit window at night; the umbrella in the rain; no cards; the
+// the door; the quiet house in the small hours and the guests by the lit
+// window in the evening; the umbrella in the rain; no cards; the
 // real date; and the entry (the Belgrade calendar) playing this show's code
 // from the address. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
@@ -101,11 +102,17 @@ describe("Ramazanski bajram", () => {
     await until(p, () => __seen("hostess").some((a) => __body(a) === __I.HF.plate), null, 5000);
   }, { mode: "window", cfg: cfg("day:2", { condition: "sunny", phase: "morning", rising: true }), timeout: 90000 });
 
-  h.test("at night: the window lit with a steady glow; she looks out and goes in", async (p) => {
+  h.test("the small hours: the window lit with a steady glow; she looks out and goes in", async (p) => {
     await install(p);
     await until(p, () => [2, 3].includes(__decoF("house")), null, 15000);
     await until(p, () => __seen("hostess").length === 1, null, 15000);
     await until(p, () => __decoF("house") === 2 && __seen("hostess").length === 0, null, 20000);
+  }, { mode: "window", cfg: cfg("day:1", { condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
+
+  h.test("the evening: the day's own beat by the lit window (two guests sit at the full table)", async (p) => {
+    await install(p);
+    await until(p, () => [2, 3].includes(__decoF("house")) && __decoF("table") === __I.TF.full, null, 15000);
+    await until(p, () => __seen("guest").filter((a) => [__I.VF.sit, __I.VF.munch].includes(__body(a))).length === 2, null, 30000);
   }, { mode: "window", cfg: cfg("day:1", { condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
 
   h.test("rain: the guests come under umbrellas", async (p) => {

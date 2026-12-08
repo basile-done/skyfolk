@@ -2,8 +2,9 @@
 // (Belgrade calendar) on the same published dates, 2 lead-up days and the
 // three days of the feast; one scene per day and time of day (the rugs aired
 // and the step scrubbed, the baklava cut and its syrup poured, the children's
-// bajramluk, the guests at the full table, the women with a covered plate,
-// the quiet night), the plan in every weather, and the sprite rules (nothing
+// bajramluk, the men calling as guests at the full table, the women with a
+// covered plate on the third day, each day's beat again in the evening, the
+// quiet small hours; a day with no daylight), the plan in every weather, and the sprite rules (nothing
 // to drink but coffee, coins only for the children, nothing written).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -68,15 +69,25 @@ describe("Ramazanski bajram on the calendar", () => {
 });
 
 describe("the story", () => {
-  test("one scene per day of the feast and time of day; every night is the quiet house", () => {
+  test("one scene per day of the feast and time of day; the evening plays the day's beat, the small hours are the quiet house", () => {
     const at = (day) => cells({ ...DAYS[day], part: DAYS[day].part || "day" }).map(I.sceneOf);
-    assert.deepEqual(at("clean"), ["night", "airing", "airing", "airing", "airing", "night"]);
-    assert.deepEqual(at("bake"), ["night", "baklava", "baklava", "baklava", "baklava", "night"]);
-    assert.deepEqual(at("first"), ["night", "bajramluk", "bajramluk", "guests", "guests", "night"]);
-    assert.deepEqual(at("second"), ["night", "guests", "guests", "guests", "guests", "night"]);
-    assert.deepEqual(at("third"), ["night", "women", "women", "women", "women", "night"]);
-    assert.equal(I.sceneOf(ctx({ phase: "night", rising: null })), "night");
+    assert.deepEqual(at("clean"), ["night", "airing", "airing", "airing", "airing", "airing"]);
+    assert.deepEqual(at("bake"), ["night", "baklava", "baklava", "baklava", "baklava", "baklava"]);
+    assert.deepEqual(at("first"), ["night", "bajramluk", "bajramluk", "guests", "guests", "guests"]);
+    assert.deepEqual(at("second"), ["night", "guests", "guests", "guests", "guests", "guests"]);
+    assert.deepEqual(at("third"), ["night", "women", "women", "women", "women", "women"]);
+    assert.equal(I.sceneOf(ctx({ phase: "night", rising: null })), "guests", "a night of unknown direction counts as the evening");
     assert.deepEqual(Object.keys(I.SCENES).sort(), [...new Set(Object.values(I.SCENE_OF).flat())].sort(), "every scene played is written, and every scene written is played");
+  });
+  test("a day with no daylight (polar night, or the feast in midwinter far north): every day still plays its own beat, by the lit window, between the quiet small hours", () => {
+    const OWN = { clean: "airing", bake: "baklava", first: "guests", second: "guests", third: "women" };
+    for (const [day, own] of Object.entries(OWN)) {
+      const night = [true, false, null].map((rising) => I.plan(ctx({ ...DAYS[day], part: DAYS[day].part || "day", phase: "night", rising })));
+      assert.deepEqual(night.map((P) => P.scene), ["night", own, own], day);
+      assert.ok(night.every((P) => P.lit), `${day}: the window lit`);
+      if (own === "airing") assert.equal(night[1].rug, false, "after dark the rugs stay in: only the step");
+      if (own === "guests") assert.equal(night[1].table, I.TF.full, "the full table by the lit window");
+    }
   });
   test("the entry's beat plays the same scenes", () => {
     const n = T.DAY.num(2027, 3, 9), [b] = T.resolveAll(n, [E]);
@@ -84,10 +95,12 @@ describe("the story", () => {
   });
   test("what stands beside the house: the fence for the airing, the table for the baklava and the guests (laid full for them)", () => {
     const P = (day, phase) => I.plan(ctx({ ...DAYS[day], part: DAYS[day].part || "day", phase, rising: phase === "morning" }));
-    assert.deepEqual([P("clean", "morning").side, P("bake", "morning").side, P("first", "morning").side, P("first", "afternoon").side, P("third", "afternoon").side, P("first", "night").side], ["fence", "table", null, "table", null, null]);
+    assert.deepEqual([P("clean", "morning").side, P("bake", "morning").side, P("first", "morning").side, P("first", "afternoon").side, P("third", "afternoon").side, P("first", "night").side], ["fence", "table", null, "table", null, "table"]);
     assert.equal(P("bake", "morning").table, I.TF.bare);
     assert.equal(P("second", "afternoon").table, I.TF.full);
-    assert.deepEqual(P("second", "afternoon").guests, ["woman", "man"], "the second day: the guests come the other way round");
+    assert.deepEqual(P("first", "afternoon").guests, ["man", "man2"], "the men go visiting while the women receive");
+    assert.deepEqual(P("second", "afternoon").guests, ["man2", "man"], "the second day: the guests come the other way round");
+    for (const day of ["first", "second"]) for (const phase of ["morning", "afternoon", "night"]) assert.ok(P(day, phase).guests.every((k) => k.startsWith("man")), `${day} ${phase}: no woman guest before the third day`);
   });
   test("the weather: the rugs stay in in rain and storms; guests only call at the door in a storm or exceptional weather; the window lit from dusk and in fog", () => {
     const at = (family, phase = "afternoon") => I.plan(ctx({ ...DAYS.clean, part: "lead", family, condition: FAMILIES[family], phase }));
