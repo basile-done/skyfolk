@@ -215,8 +215,14 @@ describe("Maslenița", () => {
       const bad = [];
       const t0 = performance.now();
       while (performance.now() - t0 < 50000) {
-        // (the cook still goes to her plate, wherever it stands)
-        const cards = sfTest.DECOR.all, tiles = cards.filter((t) => t.height <= 80 && t.room >= 64), plates = T.decor("blini").map((b) => sfTest.DECOR.all.find((c) => Math.abs(__rect(b).bottom - c.top) < 6 && __cx(__rect(b)) > c.l && __cx(__rect(b)) < c.r)).filter(Boolean).map((c) => c.el);
+        // every short card is a tile (standable or not: one in the first row
+        // under the weather strip still has its title and value there); the
+        // plate stands on a card under none when there is one wide enough, so
+        // the cook going to her plate is exempt only when there is not
+        const cards = sfTest.DECOR.all, tiles = cards.filter((t) => t.height <= 80);
+        const underOf = (c) => tiles.filter((t) => t !== c && t.top + t.height <= c.top && t.top + t.height >= c.top - 24).reduce((w, t) => w + Math.max(0, Math.min(t.r, c.r) - Math.max(t.l, c.l)), 0) >= (c.r - c.l) / 3;
+        const clearPlace = cards.some((c) => c.width >= 150 && c.room >= 64 && !underOf(c));
+        const plates = clearPlace ? [] : T.decor("blini").map((b) => sfTest.DECOR.all.find((c) => Math.abs(__rect(b).bottom - c.top) < 6 && __cx(__rect(b)) > c.l && __cx(__rect(b)) < c.r)).filter(Boolean).map((c) => c.el);
         for (const a of __vis(["cook", "lad", "dancer", "elder"])) {
           const r = __rect(a.querySelector(".fr")), x = __cx(r);
           const c = cards.find((k) => Math.abs(r.bottom - k.top) <= 3 && x > k.l && x < k.r);

@@ -5,7 +5,7 @@ export const id = "maslenita-ro";
 export const helpers = ["route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardLeg, cast, castPass, defineSeason, edgeLeg, evening, firstBox, flyby, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, line, onLeg, orthodoxEaster, out, pickCard, puff, px, rise, route, routeVia, rule, shadesOn, shown, snowTop, stamp, stretchLeg, sweat } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, byTop, cardLeg, cast, castPass, defineSeason, edgeLeg, evening, firstBox, flyby, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, line, onLeg, orthodoxEaster, out, pickCard, puff, px, rise, route, routeVia, rule, shadesOn, shown, snowTop, stamp, stretchLeg, sweat } = K;
 { // the show's own code
 // maslenita-ro: Maslenița (Cheese Week and Forgiveness Sunday of the Lipovan Russians of Dobrogea, Orthodox Easter −49): all week a household by the lagoon fries blini and the stack on the card grows by one a day while neighbours visit and dance (lead-up Mon–Sat: the cook's toss, two dancers singing, the elder taking one, the chain hand in hand and the Thursday arrow, a lad brought a pancake on his plate, the sister-in-law's gathering), a fishing boat on the water or pushed over the ice; on Sunday young and old meet on a card and bow to ask each other's forgiveness, then everyone dances the haravod; on Monday the pan hangs by the door and the plate is swept clean
 //
@@ -39,8 +39,9 @@ const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardLeg, cast, castP
 // Weather: the cold is the punchline (steam from the stacks, breath, the lotca
 // pushed on runners over the frozen lagoon, a slip with the pancake jumping
 // out of the pan); heat runs the butter and the cook fans herself; rain and
-// snow cover the plate with a cloth she lifts to toss low; a storm stops the
-// tossing and empties the sky; wind blows the pancake downwind and sets the
+// snow cover the plate with a cloth she lifts to toss low, and rain keeps the
+// pelicans away (as snow, fog and night do); a storm stops the tossing and
+// empties the sky; wind blows the pancake downwind and sets the
 // sail; fog lights the windows; the exceptional weather keeps it calm (one
 // walker at a time; the meeting still happens). Night lights the windows.
 
@@ -485,22 +486,29 @@ const ROOM = 64; // px a card needs above it (the tallest, an umbrella included)
 // the card under it would cover: at most TILE_H tall, its bottom at most
 // TILE_GAP px above that card's top, over a third of its width or more.
 const TILE_H = 80, TILE_GAP = 24;
-// The cards to walk and stand on: a card right under such a tile, when the
-// tile is a card to stand on too, is left out, so the villagers stand on the
-// tile's top instead (lifted off its title and value; the heading above it
-// may be covered). Never fewer than two.
-function lifted(cards) {
-  const under = (c) => {
-    const over = cards.filter((t) => t !== c && t.height <= TILE_H && t.top + t.height <= c.top && t.top + t.height >= c.top - TILE_GAP && Math.min(t.r, c.r) - Math.max(t.l, c.l) > 0);
-    return over.reduce((w, t) => w + Math.min(t.r, c.r) - Math.max(t.l, c.l), 0) >= (c.r - c.l) / 3;
-  };
-  const kept = cards.filter((c) => !under(c));
-  return kept.length >= 2 ? kept : cards;
+// The part of c's width under such tiles (0 to 1 or more).
+const coverOf = (c, tiles) => tiles.filter((t) => t !== c && !(t.el && t.el === c.el) && t.height <= TILE_H && t.top + t.height <= c.top && t.top + t.height >= c.top - TILE_GAP && Math.min(t.r, c.r) - Math.max(t.l, c.l) > 0)
+    .reduce((w, t) => w + Math.min(t.r, c.r) - Math.max(t.l, c.l), 0) / (c.r - c.l);
+// The cards under no such tile.
+const clearOf = (cards, tiles = cards) => cards.filter((c) => coverOf(c, tiles) < 1 / 3);
+// The cards to walk and stand on: a card right under such a tile (any short
+// card, standable or not: a tile in the first row under the weather strip
+// still has its title and value there) is left out, so the villagers stand
+// on the tile's top instead when they can (lifted off its title and value;
+// the heading above it may be covered). Never fewer than two: when too few
+// are clear, the least covered of the rest make up the two (somewhere to
+// stand rather than the bottom edge). cards: where to stand; tiles: every
+// card measured (the default: the same).
+function lifted(cards, tiles = cards) {
+  const cover = (c) => coverOf(c, tiles), kept = clearOf(cards, tiles);
+  if (kept.length >= 2 || kept.length === cards.length) return kept;
+  const rest = cards.filter((c) => !kept.includes(c)).sort((a, b) => cover(a) - cover(b)), add = rest.slice(0, 2 - kept.length);
+  return cards.filter((c) => kept.includes(c) || add.includes(c));
 }
 // The cards to walk on (with the plate's card `own`, which the cook must reach).
 function walkCards(run, own) {
-  const all = DECOR.forPass(run.owner).filter((c) => c.room >= ROOM), list = lifted(all);
-  const mine = own && all.find((c) => c.el === own.el);
+  const all = DECOR.forPass(run.owner), stand = all.filter((c) => c.room >= ROOM), list = lifted(stand, DECOR.all || all);
+  const mine = own && stand.find((c) => c.el === own.el);
   return mine && !list.includes(mine) ? [...list, mine] : list;
 }
 const GAP = 30, LINKED = 24; // px between walkers; hand in hand
@@ -648,7 +656,18 @@ function decorate(run, S, ctx, P, st) {
     st.blini = run.decorate({
       id: "blini", zone: "centre-top", at: 0.4, w: sp.w, h: sp.h, inset: 10, sink: 0,
       data: { frame: P.stack, own: new Map() },
-      pick: (cards) => keepChoice(cards, chosen, max, (c) => c.width >= 150 && !(c.room < ROOM)),
+      // wide cards with room, those under no tile first (the cards the
+      // villagers walk): the first plate, the cook's (walkCards adds its
+      // card back), is on one of them when there is one
+      pick: (cards) => {
+        const ok = cards.filter((c) => c.width >= 150 && !(c.room < ROOM)), clear = clearOf(ok, DECOR.all || cards);
+        const vis = cards.filter((c) => chosen.has(c.el));
+        for (const c of [...byTop(clear), ...byTop(ok, (c) => !clear.includes(c))]) {
+          if (vis.length >= max) break;
+          if (!chosen.has(c.el)) { chosen.add(c.el); vis.push(c); }
+        }
+        return vis.slice(0, max).sort((a, b) => clear.includes(b) - clear.includes(a));
+      },
       draw: (box) => { box.el.innerHTML = frameHtml(sp, stackOf(box.data, box.card.el), 0, box.h - sp.h); },
       grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-12px) scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
     });
@@ -983,7 +1002,7 @@ defineSeason({
   },
   internals: {
     MA_PAL, DANCER_PAL, COOK, BROOM, ELDER, LAD, LAD_PLATE, DANCER, STACK, BLIN, HOUSE, NOTE, LOTCA, PELICANS, STRELA, KINDS, ART, sprites,
-    beatFor, stackFrame, uncovered, steamEvery, pairFor, plan, beatsOf, pancakesIn, oneLess, reach, driftTo, meetX, FORCE, lifted, TILE_H, TILE_GAP, LOTCA_CLEAR,
+    beatFor, stackFrame, uncovered, steamEvery, pairFor, plan, beatsOf, pancakesIn, oneLess, reach, driftTo, meetX, FORCE, lifted, clearOf, TILE_H, TILE_GAP, LOTCA_CLEAR,
   },
 });
 } // end of the show's own code

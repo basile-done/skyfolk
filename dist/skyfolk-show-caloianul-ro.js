@@ -5,7 +5,7 @@ export const id = "caloianul-ro";
 export const helpers = ["route","tiles","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, bob, boxesOf, byTop, cast, castPass, cycleTiles, defineSeason, dots, edgeLeg, edgeStrip, firstBox, flyby, fr, frameEl, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, keepClear, lazyArt, legDir, line, nod, onLeg, orthodoxEaster, out, puff, px, route, routeVia, setFrame, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, arcFrames, blank, bob, boxesOf, byTop, cast, castPass, cycleTiles, defineSeason, dots, edgeLeg, edgeStrip, firstBox, flyby, fr, frameEl, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, keepClear, lazyArt, legDir, line, nod, onLeg, orthodoxEaster, out, puff, px, route, routeVia, setFrame, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
 { // the show's own code
 // caloianul-ro: Caloianul, the clay rain-doll (Muntenia and Dobrogea; the third Tuesday after Orthodox Easter to the Thursday; lead-up the Monday: three girls bring flowers and a lump of clay, the doll is shaped on a card and gets its red eggshell cap; Tuesday: they carry it on a board behind a reed banner and tuck it into a bed of green shoots under a blanket of flowers; Wednesday: the flowers wait, the girls look at the sky; Thursday: the doll drifts along the card tops on a board of flowers and a small cloud follows with the first fat drops; afterglow Friday and Saturday: the feast pie, flowers still drifting on the water; in real rain no umbrellas, arms up)
 //
@@ -558,25 +558,34 @@ const GAP = 24; // px between girls in the line
 // A jump from leg A's end to leg B's start that passes in front of a card
 // (a drop from a leg cut short mid-card onto the card under it, a hop over
 // the water's row): on its way the girl would be seen standing inside that
-// card, her feet more than `sink` px under its top. The straight line is
-// tested (the jump's arc only lifts it).
+// card, her feet more than `sink` px under its top. The arc tested is the one
+// groupPass draws (src/helpers/route.js: arcFrames with lift 30 + 0.15 × the
+// gap, 4u(1 − u) × lift above the straight line), so a hop up onto a
+// neighbouring card that clears its top is not counted. A card ending above
+// both ends (the hop over the gap between two tiles under a wide card) is
+// the arc's top brushing its bottom edge mid-hop, by design: not counted.
+const HOP_LIFT = 30, HOP_LIFT_K = 0.15;
 function throughCard(A, B, cards, sink = 10) {
+  const lift = HOP_LIFT + HOP_LIFT_K * Math.abs(B.x0 - A.x1), hi = Math.min(A.y, B.y);
   for (let k = 1; k < 12; k++) {
-    const u = k / 12, x = A.x1 + (B.x0 - A.x1) * u, y = A.y + (B.y - A.y) * u;
-    if (cards.some((c) => x > c.l && x < c.r && y > c.top + sink && y < c.top + c.height)) return true;
+    const u = k / 12, x = A.x1 + (B.x0 - A.x1) * u, y = A.y + (B.y - A.y) * u - lift * 4 * u * (1 - u);
+    if (cards.some((c) => x > c.l && x < c.r && y > c.top + sink && y < c.top + c.height && c.top + c.height > hi)) return true;
   }
   return false;
 }
+// The core's longest leg (route() in src/core/40-cards.js, its maxWalk: the
+// same formula, which the core does not export), so a pass stays ~10 s.
+const maxWalk = (vw = innerWidth) => Math.max(110, Math.min(160, vw * 0.16));
 // The legs of a route up to its first jump through a card (at least one);
-// a route cut there walks its last leg on to its card's end before the
-// girls jump off.
-function cleanLegs(legs, cards, pad = 26) {
+// a route cut there walks its last leg on towards its card's end (no longer
+// than the core's maxWalk) before the girls jump off.
+function cleanLegs(legs, cards, pad = 26, vw = innerWidth) {
   if (!legs) return legs;
   let n = 1;
   while (n < legs.length && !throughCard(legs[n - 1], legs[n], cards)) n++;
   if (n === legs.length) return legs;
-  const out = legs.slice(0, n), L = out[n - 1], d = legDir(L);
-  if (L.c) out[n - 1] = { ...L, x1: d > 0 ? Math.max(L.x1, L.c.r - pad) : Math.min(L.x1, L.c.l + pad) };
+  const out = legs.slice(0, n), L = out[n - 1], d = legDir(L), most = maxWalk(vw);
+  if (L.c) out[n - 1] = { ...L, x1: d > 0 ? Math.max(L.x1, Math.min(L.c.r - pad, L.x0 + most)) : Math.min(L.x1, Math.max(L.c.l + pad, L.x0 - most)) };
   return out;
 }
 // The girls' route over `cards` (by the bed's card when want has it): the
@@ -673,14 +682,20 @@ function overWater(st, h) {
   const bs = boxesOf(st.stream);
   return bs.length ? ((Math.min(...bs.map((b) => b.y)) - CLOUD_OVER - h / 2) / innerHeight) * 100 : null;
 }
+// The dry cloud's height (vh, its centre): its top CLOUD_CLEAR px under the
+// keep-clear line y (the weather strip's bottom), 3 vh lower, never above
+// 12 vh.
+const cloudHigh = (y, h) => Math.max(12, ((y + CLOUD_CLEAR + h / 2) / innerHeight) * 100 + 3);
 // The small cloud: dry and high on the Wednesday (clear of the strip), with
 // fat drops from the Thursday on, along the row the doll drifts on (slow on
-// the Saturday).
+// the Saturday). A cloud with drops and no water row on the cards (no stream
+// decoration shown) takes the dry cloud's paths: low at 30 vh on the
+// Saturday, else the high path under the strip.
 async function cloudPass(run, st, S, P, side) {
   const c = P.cloud, sp = c.small ? S.cloudSmall : S.cloud;
   for (let k = 0; k < c.passes; k++) {
     const d = k % 2 ? -side : side, u = (t) => (d > 0 ? t : 1 - t);
-    const high = Math.max(12, ((keepClear(run.owner).y + CLOUD_CLEAR + sp.h / 2) / innerHeight) * 100 + 3), water = c.drops ? overWater(st, sp.h) : null;
+    const high = cloudHigh(keepClear(run.owner).y, sp.h), water = c.drops ? overWater(st, sp.h) : null;
     const path = water != null ? (t) => ({ u: u(t), yv: water - 0.6 * Math.sin(t * Math.PI) }) : c.low ? (t) => ({ u: u(t), yv: 30 + 2 * Math.sin(t * Math.PI) }) : (t) => ({ u: u(t), yv: high - 3 * Math.sin(t * Math.PI) });
     const ok = await flyby(run, { sprite: sp, name: "cloud", dir: d, ms: c.ms, frames: 2, frameMs: 900, path, drop: c.drops ? { sprites: [S.drop], name: "drop" } : undefined });
     if (!ok) return false;
@@ -818,7 +833,7 @@ defineSeason({
   },
   internals: {
     CAL_PAL, GIRL_PAL, GIRL, FR, BANNER, BAN, DOLL, CAP, BOARD, BASKET, PATCH, BED, BED_EMPTIED, STREAM, RAFT, RIPPLE, FLOWER, PIE, PIE_STEAM, PIE_CUT, PIE_CRUMBS, PIE_WHOLE, CLOUD, DROP, SPARKLE, ART, sprites,
-    lookOf, bedFrame, streamLook, bannerFrame, bannerSways, raftMs, castOf, plan, pieNext, FORCE, throughCard, cleanLegs, CLOUD_CLEAR, CLOUD_OVER,
+    lookOf, bedFrame, streamLook, bannerFrame, bannerSways, raftMs, castOf, plan, pieNext, FORCE, throughCard, cleanLegs, maxWalk, CLOUD_CLEAR, CLOUD_OVER, cloudHigh, overWater,
   },
 });
 } // end of the show's own code

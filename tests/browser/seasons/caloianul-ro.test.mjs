@@ -209,22 +209,29 @@ describe("Caloianul", () => {
       await install(p);
       const r = await p.evaluate(async () => {
         let seen = 0;
-        const inside = [], last = new Map();
+        const inside = [], maybe = [], seenAt = new Map(), offAt = new Map();
         const t0 = performance.now();
         while (performance.now() - t0 < 40000) {
           // the cards a girl can stand on (the drop-in from under the strip
-          // passes the cards above them); a frame counts when she is going
-          // down more than along (a drop down a card's face, a hop over the
-          // water's row), not the long leap off the screen at the end (the core's)
-          const cards = sfTest.DECOR.all.filter((c) => c.room >= 64);
+          // passes the cards above them); every frame counts, diagonal ones
+          // too (a drop down a card's face, a hop over the water's row), but
+          // not the arc's top over the gap between two cards of a row just
+          // under a card (its feet in that card's bottom band, the lift of
+          // the core's hop: 30 + 0.15 × the gap, so < 60 px), by design, nor
+          // the long leap off the screen at the end (the core's: a frame
+          // whose girl is off the screen or gone within 1.5 s)
+          const now = performance.now(), cards = sfTest.DECOR.all.filter((c) => c.room >= 64);
+          const overGap = (c, x, y) => y > c.top + c.height - 60 && sfTest.DECOR.all.some((k) => k !== c && k.top >= c.top + c.height && k.top - (c.top + c.height) <= 24 && x > k.l - 40 && x < k.r + 40);
           for (const a of __seen("girl")) {
-            const r = __rect(a.querySelector(".fr")), x = (r.left + r.right) / 2, q = last.get(a);
-            last.set(a, { x, y: r.bottom });
+            const r = __rect(a.querySelector(".fr")), x = (r.left + r.right) / 2;
             seen++;
-            if (q && Math.abs(r.bottom - q.y) < Math.abs(x - q.x)) continue;
-            const c = cards.find((k) => x > k.l && x < k.r && r.bottom > k.top + 10 && r.bottom < k.top + k.height);
-            if (c) inside.push([Math.round(x), Math.round(r.bottom), Math.round(c.top)]);
+            seenAt.set(a, now);
+            if (r.right < 0 || r.left > innerWidth) { if (!offAt.has(a)) offAt.set(a, now); continue; }
+            const c = cards.find((k) => x > k.l && x < k.r && r.bottom > k.top + 10 && r.bottom < k.top + k.height && !overGap(k, x, r.bottom));
+            if (c) maybe.push({ a, t: now, at: [Math.round(x), Math.round(r.bottom), Math.round(c.top)] });
           }
+          const leaving = (m) => (offAt.has(m.a) && offAt.get(m.a) - m.t < 1500) || seenAt.get(m.a) - m.t < 1500 - 200;
+          while (maybe.length && now - maybe[0].t > 1500) { const m = maybe.shift(); if (!leaving(m)) inside.push(m.at); }
           await new Promise((ok) => setTimeout(ok, 100));
         }
         return { seen, inside };
