@@ -21,6 +21,9 @@ them all from its own folder):
   them; their own suites run on this build too) and
   `test-midnight-fireworks` (the `midnight` and `fireworks` families, the
   same way);
+  and the test-only entry in `tests/fixtures/entries/`, `test-sundays-rs`
+  (test-hello's code on the two Sundays before 7 July, with a variant:
+  `tests/unit/entries.test.mjs`);
 - `tests/.build/dev/`: the dev build, `skyfolk-dev.js` with its
   `skyfolk-dev-show-<id>.js` and `skyfolk-dev-helpers-<family>.js` files and
   its self-test, stamped `+test`.

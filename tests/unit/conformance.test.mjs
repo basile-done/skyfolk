@@ -10,7 +10,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { seasonFiles, testBuilds, FIXTURE_SEASONS } from "../../dev/build.mjs";
+import { seasonFiles, entryFiles, testBuilds, FIXTURE_SEASONS, FIXTURE_ENTRIES, ENTRIES_SRC } from "../../dev/build.mjs";
 import { pickSeasons } from "../browser/lib/conformance.mjs";
 import { FAMILIES, BANDS, PHASES as ALL_PHASES, BAND_TEMP, CONDITIONS_OF, weatherRuns } from "../browser/lib/matrix.mjs";
 
@@ -18,6 +18,9 @@ process.env.SF_MODULE = testBuilds().fixtures;
 const { T, card } = await import("./env.mjs");
 const { DAY, resolveDate, resolveAll, SF } = T;
 const files = new Map(seasonFiles([FIXTURE_SEASONS]).map((f) => [f.id, f]));
+// the entries (docs/DECISIONS.md, "Entries"): checked here like a show, with
+// their show's code (an entry has no file of its own)
+const entries = entryFiles([ENTRIES_SRC, FIXTURE_ENTRIES]).map((e) => e.id);
 // the same selection as the browser suites: an unknown id is an error, so a
 // typo cannot pass by checking nothing
 const picked = pickSeasons(T.SEASONS.map((s) => s.id), process.env.SF_SEASON);
@@ -25,9 +28,10 @@ const SEASONS = T.SEASONS.filter((s) => picked.includes(s.id));
 const PHASES = new Set(SF.PHASES), PARTS = ["lead", "day", "after"];
 const YEARS = Array.from({ length: 10 }, (_, i) => 2026 + i);
 
-test("the fixtures build registers every season file, in build order (and the test-only season)", () => {
-  assert.deepEqual(T.SEASONS.map((s) => s.id), [...files.keys()]);
+test("the fixtures build registers every season file, in build order (and the test-only season), then every entry", () => {
+  assert.deepEqual(T.SEASONS.map((s) => s.id), [...files.keys(), ...entries]);
   assert.ok(files.has("test-hello"), "tests/fixtures/seasons/test-hello.js is picked up");
+  assert.ok(entries.includes("test-sundays-rs"), "tests/fixtures/entries/test-sundays-rs.json is picked up");
 });
 
 // The looks a run shows (core LOOKS.of, the same for every character) and
@@ -138,11 +142,12 @@ test("shows that take turns: none is starved, in any phase of the day (2026–20
 });
 
 for (const s of SEASONS) describe(`season ${s.id}`, () => {
-  const src = fs.readFileSync(files.get(s.id).file, "utf8");
+  const src = fs.readFileSync(files.get(s.show || s.id).file, "utf8"); // an entry: its show's
 
   test("shape: id = file name, kind, region, since, parts, defaultOn, snowCaps, play (no priority)", () => {
     assert.match(s.id, /^[a-z][a-z0-9-]*$/);
-    assert.ok(files.has(s.id), `defined in seasons/${s.id}.js`);
+    if (s.show) assert.ok(entries.includes(s.id) && files.has(s.show) && !T.season(s.show).show, `an entry (entries/${s.id}.json) of a show (seasons/${s.show}.js)`);
+    else assert.ok(files.has(s.id), `defined in seasons/${s.id}.js`);
     assert.equal(typeof s.name, "string", "a name for people");
     assert.ok(["date", "weather"].includes(s.kind));
     assert.equal(typeof s.play, "function");
@@ -160,7 +165,7 @@ for (const s of SEASONS) describe(`season ${s.id}`, () => {
     else assert.equal(s.region, undefined, "an everyday show has no region");
     assert.match(String(s.since), /^\d+\.\d+\.\d+$/, "since: the release the show first shipped in");
     if (s.aka !== undefined) assert.ok(Array.isArray(s.aka) && s.aka.length >= 1 && s.aka.length <= 6 && s.aka.every((a) => typeof a === "string" && a.length >= 2 && a.length <= 40 && a !== s.name), "aka: 1 to 6 other names in the holiday's own language");
-    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "since", "aka", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded"]);
+    const known = new Set(["id", "name", "date", "weather", "cultures", "region", "since", "aka", "parts", "defaultOn", "snowCaps", "play", "art", "selftest", "internals", "kind", "caps", "loaded", ...(s.show ? ["show", "variant"] : [])]);
     for (const k of Object.keys(s)) assert.ok(known.has(k), `unknown field "${k}" (typo?)`);
   });
 

@@ -16,14 +16,15 @@ import { isDeepStrictEqual } from "node:util";
 import os from "node:os";
 import path from "node:path";
 import { T } from "./env.mjs";
-import { aboutFiles, aboutProblems, buildFiles, seasonFiles, ABOUT_PREFIX, ABOUT_RULES, ABOUT_SRC, ABOUT_WARN_KB, isAboutFile, isShowFile, isHelperFile } from "../../dev/build.mjs";
+import { aboutFiles, aboutProblems, buildFiles, seasonFiles, entryFiles, ABOUT_PREFIX, ABOUT_RULES, ABOUT_SRC, ABOUT_WARN_KB, isAboutFile, isShowFile, isHelperFile } from "../../dev/build.mjs";
 
 const { DAY, makeSeason, DATE, ABOUT } = T;
 const api = await T.TODAY.load();
 const P = api.pure;
 const FILES = aboutFiles();
 const BUILT = buildFiles(), BUILT_DEV = buildFiles({ dev: true, stamp: "+abc" });
-const IDS = seasonFiles().map((s) => s.id);
+// the shows and the entries (an entry's text is its own; its code is its show's)
+const IDS = [...seasonFiles().map((s) => s.id), ...entryFiles().map((e) => e.id)];
 const CELLS = [["small", "night", true], ["dawn", "dawn", true], ["morning", "morning", true], ["afternoon", "afternoon", false], ["dusk", "dusk", false], ["night", "night", false]];
 const list = (v) => (v == null ? v : [].concat(v));
 
@@ -48,6 +49,7 @@ function beatsOf(s, years = [2027, 2028, 2029, 2030]) {
 const ctxOf = (n, b, phase, rising) => ({
   date: DAY.date(n), condition: "sunny", family: "clear", band: "mild", phase, phaseBy: "sun", rising, noon: false, wet: 0, temperature: 18, feelsLike: 18, dark: phase === "night",
   part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay,
+  show: b.show, entry: b.entry, variant: b.variant, which: b.which,
 });
 
 // The guard against drift: which scenes the show's code plays in a context,
@@ -305,8 +307,9 @@ describe("the about files", () => {
         }
       });
       test("the guard against drift: days gives the scenes the show's code plays, for every part, day and phase, in even and odd years (KNOWN_MISMATCH apart)", () => {
-        const scene = codeScene(a.id), known = KNOWN_MISMATCH[a.id] || [], hit = new Set();
-        assert.ok(scene, NO_PLAN.includes(a.id) ? `${a.id} has no pure plan or sceneOf: map it by hand in HAND` : `${a.id}: give it an adapter in ADAPT`);
+        const code = s.show || a.id; // an entry: its show's code and maps
+        const scene = codeScene(code), known = KNOWN_MISMATCH[a.id] || [], hit = new Set();
+        assert.ok(scene, NO_PLAN.includes(code) ? `${code} has no pure plan or sceneOf: map it by hand in HAND` : `${code}: give it an adapter in ADAPT`);
         for (const { n, y, beat: b } of beatsOf(s)) {
           const cells = P.aboutCells(P.aboutDay(a.data, b, y));
           for (const [c, phase, rising] of CELLS) {
@@ -324,7 +327,7 @@ describe("the about files", () => {
       test("its text scenes are the show code's scene names, or the names RENAME maps them to", () => {
         const S = (s.internals || {}).SCENES;
         if (!Array.isArray(S)) return;
-        const names = new Set([...S.flatMap((x) => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x) : [])), ...Object.values(RENAME[a.id] || {}).filter((v) => typeof v === "string")]);
+        const names = new Set([...S.flatMap((x) => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x) : [])), ...Object.values(RENAME[s.show || a.id] || {}).filter((v) => typeof v === "string")]);
         for (const k of Object.keys(a.data.scenes)) assert.ok(names.has(k), k);
       });
     });

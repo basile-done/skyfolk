@@ -39,6 +39,18 @@ download.
   elements drawn), and check that every animation moves or fades only,
   the cheap kind for a television's graphics chip.
 
+Groundwork for the next holidays (nothing new plays yet):
+
+- **New date rules:** holidays dated by the Hebrew calendar (Hanukkah), the
+  Chinese New Year, the Islamic calendar (Ramazanski bajram: the published
+  days of 2027–2035, then the Umm al-Qura calendar your browser carries)
+  and several Sundays before a date (Materice). Worked out on your device,
+  nothing is fetched.
+- **One show, several holidays:** a show can now be listed again under
+  another country's name and date (an "entry"), with its own row and
+  switch in the editor, so later releases can bring, for example, Ivanjdan
+  on 7 July with the Sânziene show.
+
 Fixed:
 
 - In Home Assistant's dark mode the weather strip now has its dark,
