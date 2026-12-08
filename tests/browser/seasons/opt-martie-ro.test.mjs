@@ -65,6 +65,13 @@ describe("opt-martie-ro", () => {
     await until(p, () => T.decor("flowers").length >= 2 && T.decor("snow-caps").length >= 2, null, 15000);
     const urls = await p.evaluate((id) => { const S = sfTest.season(id).internals.sprites(); return Object.keys(S).filter((k) => k.startsWith("flowerSnow")).map((k) => S[k].url); }, ID);
     assert.equal(await p.evaluate((u) => T.decor("flowers").every((b) => [...b.querySelectorAll(".fl img")].every((i) => u.includes(i.getAttribute("src")))), urls), true);
+    // Every flower past the sprout wears a hat a still can show: 3 white pixels or more over its head (was 1–2).
+    const hats = await p.evaluate((id) => {
+      const F = sfTest.season(id).internals.FLOWERS_SNOW;
+      return T.decor("flowers").flatMap((b) => [...b.querySelectorAll(".fl")]).filter((e) => +e.dataset.frame > 0)
+        .map((e) => F[+e.dataset.kind][+e.dataset.frame].slice(0, 6).join("").split("n").length - 1);
+    }, ID);
+    assert.ok(hats.length >= 2 && hats.every((n) => n >= 3), `snow on each head (${hats})`);
   }, { mode: "window", cfg: cfg("day", "snowy", "morning", -1), timeout: 60000 });
 
   h.test("the day in rain: droplets sparkle on the flowers; the child comes under an umbrella", async (p) => {
@@ -90,9 +97,11 @@ describe("opt-martie-ro", () => {
     await until(p, (s) => document.querySelector(s + " .glow"), actor("child"), 25000);
   }, { mode: "window", cfg: cfg("day", "clear-night", "night", 3), timeout: 60000 });
 
-  h.test("the day in the wind: petals blow across the screen", async (p) => {
+  h.test("the day in the wind: petals blow across the screen, big enough and enough of them to see", async (p) => {
     await until(p, (s) => document.querySelector(s), actor("petal"), 15000);
     assert.equal(await p.evaluate((s) => document.querySelector(s).hasAttribute("data-sf-fixed"), actor("petal")), true);
+    // At one moment at least six on the screen, each 12 px wide or more (were five specks of 8 × 6 px).
+    await until(p, (s) => [...document.querySelectorAll(s)].filter((e) => { const r = __rect(e); return r.right > 0 && r.left < innerWidth && r.width >= 12; }).length >= 6, actor("petal"), 6000);
   }, { mode: "window", cfg: cfg("day", "windy", "afternoon", 12), timeout: 60000 });
 
   h.test("the day in frost: the bouquet wrapped in paper, breath puffs", async (p) => {
