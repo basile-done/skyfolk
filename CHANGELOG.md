@@ -51,6 +51,17 @@ Groundwork for the next holidays (nothing new plays yet):
   switch in the editor, so later releases can bring, for example, Ivanjdan
   on 7 July with the Sânziene show.
 
+- **Three Kings Day** (`three-kings-day-us`, United States, regional:
+  Puerto Rico, 6 January): on the eve a child cuts fresh grass into a
+  shoebox and sets it by the bed with a cup, and three saddled horses
+  come in the night to eat it; in the morning presents stand where the
+  grass was, and later the ring cake is cut and its tiny figure found.
+- **Farolitos** (`farolitos-us`, United States, regional: New Mexico,
+  24 December): by day neighbours set paper bags along the card tops
+  with sand and a candle in each; at dusk the rows are lit one by one,
+  and at night they glow beside a small wood fire while walkers with
+  bowls of stew stroll past. In rain the lanterns are electric.
+
 Fixed:
 
 - In Home Assistant's dark mode the weather strip now has its dark,
