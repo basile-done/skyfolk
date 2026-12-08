@@ -156,6 +156,7 @@ preview:                      # force any subset of the inputs
   date: 2026-12-24            # date used to pick the season (YYYY-MM-DD, local; without it
                               #   the date of the solar day, see "Schedule")
   # puddles: 2                # force the puddles' level: 0 (none) … 4 (full), true = 4
+  # sky: false                # the sky off (or true: on), over the card's `sky` option
 ```
 
 - Conditions: `sunny`, `clear-night`, `partlycloudy`, `cloudy`, `fog`,
@@ -439,11 +440,12 @@ The value is comma-separated tokens in any order (case does not matter):
 | `puddles`, `puddles:<0-4>` | force the puddles' level (`puddles` alone: 4, full) |
 | `rising`, `rising:<0\|1>` | force the sun rising (`rising` alone: yes, with `night` the small hours) or setting (`rising:0`, with `night` the evening) |
 | `noon`, `noon:<0\|1>` | force the hour after solar noon (`noon` alone: yes; the shows' `ctx.noon`), or any other time (`noon:0`); combine with `afternoon` for a whole scene |
+| `sky:<0\|1>` | the sky off (`sky:0`: no layer, no view variables, no puddles unless `puddles: true`; the strip and the shows stay) or on (`sky:1`), over the card's `sky` option; the PREVIEW tag says `sky 0` or `sky 1` (`sky` alone: on) |
 | `force` | play even when the device asks for reduced motion (this page only; nothing is changed or stored) |
 | `off` | alone: clear a remembered URL preview without reloading |
 
 Separate parameters do the same, for readability: `sf_season`, `sf_weather`,
-`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_rising=<0|1>`, `sf_noon=<0|1>`, `sf_motion=force` (each must be
+`sf_phase`, `sf_band`, `sf_temp`, `sf_date`, `sf_puddles=<0-4>`, `sf_rising=<0|1>`, `sf_noon=<0|1>`, `sf_sky=<0|1>`, `sf_motion=force` (each must be
 of its kind). Only the first token of each kind counts; `sf_preview` comes
 before the separate parameters, and the hash wins over the query for the same
 parameter. Unknown or repeated tokens are ignored and listed once in a
@@ -593,6 +595,16 @@ scrolling.
   firing `wa-hide`, `popstate`, `wa-after-hide`, `closed`, `dialog-closed` on
   window in that order; the card needs only `popstate` / `dialog-closed`.
   HA's dialog manager has its own `popstate` listener while a dialog is open.
+  The core keeps the open dialogs as a stack of tags (`DIALOG.tags`):
+  `show-dialog` pushes its `dialogTag`, `dialog-closed` removes the dialog it
+  names (else the element that fired it; one naming no open dialog removes
+  the top one), so a dialog stacked on Home Assistant's card dialog
+  (`hui-dialog-edit-card`, such as "unsaved changes") closing leaves
+  `DIALOG.open` and `DIALOG.edit` true. A `popstate` removes every dialog but
+  the card dialog at once; the card dialog is looked at 700 ms later
+  (`DIALOG.EDIT_WAIT`, once HA has handled the Back) and ends if its element
+  is disconnected or says it is closed (`_open`), its `dialog-closed`
+  unheard; not found where it is looked for, it is kept.
 - Scroll listening: `scroll` events neither bubble nor leave a shadow root,
   and Home Assistant's scroller may live inside one. So the card listens
   (passive) on every ancestor of the card, through shadow hosts up to the
@@ -731,7 +743,7 @@ for experiments in the console. Shows never run with
 Chrome on a mock dashboard, `tests/browser/mock/index.html`). Locally, run the
 unit tests and the browser suites a change touches. The full run (unit tests
 and the whole browser suite) is local: `npm run test:full` runs the GitHub
-Actions workflow's steps and its shard plan (cut into 200 shards where GitHub Actions has 20, the empty ones skipped, 40 at a time with the GPU, the first 40 started 10 s apart after one build of the test builds)
+Actions workflow's steps and its shard plan (cut into 300 shards where GitHub Actions has 20, the empty ones skipped, 40 at a time with the GPU, the first 40 started 10 s apart after one build of the test builds)
 as a plain script, and writes a summary and one log per shard
 (`tests/README.md`, "The local full run"). Run it before a merge to `main`
 or a release. GitHub Actions (`.github/workflows/tests.yml`) runs the same
@@ -1019,7 +1031,10 @@ it, bump `?v=` again and reload.
   painted above them.
 - If a dialog never fires `dialog-closed`, the decorations stay hidden and
   card passes stay out until the next history `popstate` or `dialog-closed`
-  event.
+  event. Home Assistant's card dialog is the exception: only its own
+  `dialog-closed`, or a `popstate` after which its element is seen
+  disconnected or closed, ends it; while it is open nothing card-tied shows on the
+  dashboard behind it, as before.
 - Positions are measured at the start of a pass and after a scroll settles.
   A card that moves without resizing is followed by the decorations within
   4 s, but a character and things on cards already placed are not moved.

@@ -363,7 +363,8 @@ class SfShowList extends HTMLElement {
     pv.classList.toggle("on", !!pk);
     set(".pk > span", pk && pk.text);
     li.querySelector(".pk").hidden = !pk;
-    li.querySelector(".cx").setAttribute("aria-label", tr("cancelPreviewOf", { name: row.name }));
+    li.querySelector(".cx").textContent = tr(pk && pk.here ? "stop" : "cancelPreview");
+    li.querySelector(".cx").setAttribute("aria-label", tr(pk && pk.here ? "stopOf" : "cancelPreviewOf", { name: row.name }));
     // the copy of its link: "copied" on the button, or a field to copy it from by hand
     const cp = this._copied && this._copied.id === row.id ? this._copied : null, lk = li.querySelector(".lk");
     li.querySelector(".cl").textContent = cp && !cp.link ? cp.text : tr("copyLink");

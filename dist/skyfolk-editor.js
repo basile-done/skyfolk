@@ -3,7 +3,7 @@
 export const version = "0.3.0";
 export default function (K) {
 "use strict";
-const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
+const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, agenda, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, versionsFor, viewFromUrl, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -36,6 +36,7 @@ const TEXT = {
   "label.band_strength": "Temperature colour strength",
   "label.phase_strength": "Dawn and dusk tint",
   "label.sun": "Sun entity",
+  "label.sky": "Sky and weather",
   "help.entityAuto": "Empty: follows the first weather entity (now {id})",
   "help.entityNone": "Empty: follows the first weather entity (there is none now)",
   "help.feels_like": "Off: the plain temperature",
@@ -47,6 +48,12 @@ const TEXT = {
   "help.band_strength": "How far the temperature pushes the colours, in percent: 50 to 160",
   "help.phase_strength": "Strength of the dawn and dusk tint, in percent: 30 to 150",
   "help.sun": "Its elevation sets the time of day; empty: sun.sun",
+  "help.sky": "Off: no sky behind the dashboard and no puddles. The dashboard keeps its own background. The weather strip stays, and the shows still play and still follow the real weather.",
+  // with the sky off (sky: false), these say the same without the sky (skyTr)
+  "label.feels_likeNoSky": "Use the \"feels like\" temperature",
+  "help.seasonalNoSky": "Off: no shows; the weather strip stays",
+  skyBothOff: "The sky and the shows are both off: only the weather strip shows.",
+  weatherNoSky: "The strip and the shows follow this weather.",
   "label.bands": "Temperature bands (°C, the upper bound of each)",
   "band.freezing": "Freezing up to",
   "band.cold": "Cold up to",
@@ -159,6 +166,8 @@ const TEXT = {
   upEverydayNone: "No day is left free for the everyday shows.",
   upNoEveryday: "No everyday show is on: the {n} days left free have the sky alone.",
   upOff: "Shows are switched off. The sky stays.",
+  upNoEverydayNoSky: "No everyday show is on: the {n} days left free have no show.",
+  upOffNoSky: "Shows are switched off. The weather strip stays.",
   "up.lead": "lead-up",
   "up.day": "the day",
   "up.after": "afterglow",
@@ -196,18 +205,28 @@ const TEXT = {
   cancelPreview: "Cancel preview",
   cancelPreviewOf: "Cancel preview: {name}",
   cancelled: "Preview cancelled.",
+  playing: "{name}, {part}, is playing in the preview.",
+  playingEveryday: "{name} is playing in the preview.",
+  playingRow: "Playing in the preview.",
+  stop: "Stop",
+  stopOf: "Stop the preview: {name}",
+  stopped: "Preview stopped.",
   copied: "Preview link copied.",
   copyHere: "Copying did not work here. Copy the link from this field:",
   linkLabel: "Preview link of {name}",
   showsOff: "Shows are switched off.",
   reducedNote: "Animations are turned off on this device (reduced motion), so the card plays no shows here and the sky stays still. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
+  reducedNoteNoSky: "Animations are turned off on this device (reduced motion), so the card plays no shows here. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
   // what the card needs and does not find (Home Assistant's own menu names)
   noSun: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the sky stays in the afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
   sunOff: "The sun entity ({id}) is unavailable right now. Until it is back, the card works out the time of day from the home's location (Settings, System, General).",
   noSunId: "The sun entity ({id}) was not found. Check the sun option (Advanced). Until it is right, the card works out the time of day from the home's location (Settings, System, General).",
+  noSunNoSky: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the shows take it to be afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
   noWeatherId: "The weather entity {id} was not found, so the card shows \"Weather unavailable\" and the sky stays neutral. Pick another weather entity or remove the option.",
+  noWeatherIdNoSky: "The weather entity {id} was not found, so the strip shows \"Weather unavailable\" and the shows play in a neutral weather (cloudy, cool). Pick another weather entity or remove the option.",
   // what a weather entity does not give (the card's fallbacks, card/20-card.js _scene, SF.feelsLike)
   capTemp: "{id} gives no temperature, so the sky's colours stay on the \"cool\" band and the weather strip shows no temperature.",
+  capTempNoSky: "{id} gives no temperature, so the shows take the \"cool\" band and the weather strip shows no temperature.",
   capFeels: "{id} gives no {what}, so \"feels like\" uses an estimate for it: {guess}.",
   andNo: "and no",
   "cap.humidity": "humidity",
@@ -221,7 +240,10 @@ const TEXT = {
   "val.noEntity": "No weather entity",
   "val.feelsOn": "feels-like colours on",
   "val.feelsOff": "feels-like colours off",
+  "val.feelsOnNoSky": "\"feels like\" on",
+  "val.feelsOffNoSky": "\"feels like\" off",
   "val.skyDefault": "Default strengths",
+  "val.skyOff": "Off: the dashboard keeps its own background",
   "short.intensity": "Animation",
   "short.band_strength": "Temperature colour",
   "short.phase_strength": "Dawn and dusk",
@@ -234,6 +256,7 @@ const TEXT = {
   "warn.noSun": "No sun entity found",
   "warn.sunOff": "{id} unavailable",
   noWeather: "No weather entity found. The card plays a clear sky and its strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
+  noWeatherNoSky: "No weather entity found. The shows play as under a clear sky and the strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   // reset by an update, Reset all
   resetByUpdate: "Reset by an update: {list}. The value stored before has no effect now; it is dropped when you change any setting and save.",
   "setting.shows.cultures": "the countries followed",
@@ -244,8 +267,8 @@ const TEXT = {
   resetYes: "Reset all settings",
   // the "what's on today" card's editor: where the settings go
   "target.ok": "Editing the Skyfolk card on this view. Save writes these settings into it.",
-  "target.many": "This view has {n} Skyfolk cards: you are editing the first one that draws the sky. Remove the others, or edit them with their own editor.",
-  "target.other": "This view has no Skyfolk card; you are editing the one on the view \"{view}\". The sky and the shows play only on views that have one.",
+  "target.many": "This view has {n} Skyfolk cards: you are editing the first one. Remove the others, or edit them with their own editor.",
+  "target.other": "This view has no Skyfolk card; you are editing the one on the view \"{view}\". Skyfolk plays only on views that have one.",
   "target.none": "There is no Skyfolk card on this dashboard yet, so there is nothing to set up. Add one first: Edit dashboard, Add card, search for \"Skyfolk\". It draws the sky behind the whole view and shows no box of its own. Then open this editor again.",
   "target.strategy": "This dashboard is made by a strategy, so its cards cannot be changed here. Take control of it first (Edit dashboard, then Take control), or set Skyfolk up in YAML.",
   "target.generated": "This dashboard is made by Home Assistant until you take control of it (Edit dashboard, then Take control). Nothing can be saved here until then.",
@@ -258,6 +281,9 @@ const TEXT = {
 };
 // The text for key, with {name} placeholders filled in from vars.
 const tr = (key, vars = {}) => String(TEXT[key] == null ? key : TEXT[key]).replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k])));
+// The same with the sky off (noSky: sky: false): the key's "NoSky" text
+// where it has one (docs/DECISIONS.md, "Shows without the sky").
+const skyTr = (key, vars = {}, noSky = false) => tr(noSky && TEXT[`${key}NoSky`] != null ? `${key}NoSky` : key, vars);
 
 // ==== editor/20-config.js ====
 // ---------------------------------------------------------------- the configuration (pure)
@@ -286,7 +312,7 @@ const tr = (key, vars = {}) => String(TEXT[key] == null ? key : TEXT[key]).repla
 // (versionsFor).
 
 // The README's order of the options.
-const KEY_ORDER = ["type", "entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "breaks", "play_minutes", "break_minutes", "puddles", "seasonal_preview", "preview", "versions"];
+const KEY_ORDER = ["type", "entity", "sun", "sky", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "breaks", "play_minutes", "break_minutes", "puddles", "seasonal_preview", "preview", "versions"];
 // Skyfolk's own options without a control ("Also set in YAML"); other keys
 // (Home Assistant's, other tools' such as card_mod) are kept silently.
 const UNCONTROLLED = ["preview", "seasonal_preview"];
@@ -530,6 +556,9 @@ function effective(cfg) {
   const d = cardSettings(isPlainMap(cfg) ? cfg : {});
   return { ...d, entity: typeof d.entity === "string" ? d.entity : "", bands: { ...SF.BANDS_DEFAULT, ...(isPlainMap(d.bands) ? d.bands : {}) } };
 }
+// Is the sky off (sky: false)? The texts that speak of the sky then say
+// the same without it (skyTr).
+const noSky = (cfg) => effective(cfg).sky === false;
 
 // The number of holidays of a calendar's half ("national", "regional").
 const halfCount = (calendar, half) => holidaysOf().filter((s) => (s.cultures || []).includes(calendar) && holidayKind(s) === half).length;
@@ -606,7 +635,7 @@ function weatherNotes(raw, h) {
   const id = st ? weatherEntity(e.entity || undefined, st) : null, w = id ? st[id] : null;
   if (!w || w.state === "unavailable" || w.state === "unknown") return [];
   const a = w.attributes || {};
-  if (!hasNumber(a.temperature)) return [{ key: "capTemp", text: tr("capTemp", { id }), short: tr("warn.capTemp", { id }) }];
+  if (!hasNumber(a.temperature)) return [{ key: "capTemp", text: skyTr("capTemp", { id }, !e.sky), short: tr("warn.capTemp", { id }) }];
   if (!e.feels_like) return [];
   const gone = ["humidity", "wind"].filter((k) => !hasNumber(a[k === "wind" ? "wind_speed" : k]));
   if (!gone.length) return [];
@@ -622,10 +651,12 @@ function weatherValue(cfg, h) {
   const e = effective(cfg), st = (h && h.states) || {}, id = e.entity || weatherEntity(undefined, st);
   const name = id && st[id] && st[id].attributes && st[id].attributes.friendly_name;
   const who = !id ? tr("val.noEntity") : name ? `${name} (${id})` : id;
-  return `${!e.entity && id ? tr("val.auto", { who }) : who} · ${tr(e.feels_like ? "val.feelsOn" : "val.feelsOff")}`;
+  return `${!e.entity && id ? tr("val.auto", { who }) : who} · ${skyTr(e.feels_like ? "val.feelsOn" : "val.feelsOff", {}, !e.sky)}`;
 }
 function skyValue(cfg) {
-  const e = effective(cfg), changed = Object.keys(SKY_PERCENT).filter((k) => e[k] !== CONFIG_DEFAULTS[k]);
+  const e = effective(cfg);
+  if (!e.sky) return tr("val.skyOff");
+  const changed = Object.keys(SKY_PERCENT).filter((k) => e[k] !== CONFIG_DEFAULTS[k]);
   return changed.length ? changed.map((k) => `${tr(`short.${k}`)} ${e[k]}%`).join(" · ") : tr("val.skyDefault");
 }
 function advancedValue(cfg) {
@@ -792,7 +823,8 @@ function filterGroup(cfg, f = {}) {
 // lead-up or afterglow; "turns": it takes turns that day; "hidden": behind
 // another show that day); text: the same in words, runs of days ("Fri 4 –
 // Sat 5 Dec lead-up · Sun 6 Dec the day"). → { days: [day numbers], rows,
-// free (days without a holiday), everyday (the everyday shows on), off }.
+// free (days without a holiday), everyday (the everyday shows on), off,
+// sky (false with the sky off) }.
 const UPCOMING = 30;
 function strip(raw, n, locale, days = UPCOMING) {
   const cfg = gated(raw), off = cfg.seasonal === false, ag = agenda(n, days, onHolidays(raw)), rows = new Map();
@@ -816,13 +848,14 @@ function strip(raw, n, locale, days = UPCOMING) {
   const first = (r) => r.cells.findIndex(Boolean);
   return {
     days: ag.map((d) => d.day), rows: [...rows.values()].sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name)),
-    free: ag.filter((d) => !d.shows.length).length, everyday: off ? [] : everydayOf().filter((s) => seasonOn(s, cfg)).map((s) => s.name || s.id), off,
+    free: ag.filter((d) => !d.shows.length).length, everyday: off ? [] : everydayOf().filter((s) => seasonOn(s, cfg)).map((s) => s.name || s.id), off, sky: !noSky(raw),
   };
 }
 // The panel's line on the everyday shows and the free days.
 function everydayLine(st) {
-  if (st.off) return tr("upOff");
-  if (!st.everyday.length) return tr("upNoEveryday", { n: st.free });
+  const ns = st.sky === false;
+  if (st.off) return skyTr("upOff", {}, ns);
+  if (!st.everyday.length) return skyTr("upNoEveryday", { n: st.free }, ns);
   if (!st.free) return tr("upEverydayNone");
   return tr(st.free === 1 ? "upEveryday1" : "upEveryday", { list: andList(st.everyday), n: st.free });
 }
@@ -946,6 +979,11 @@ class SfForm extends HTMLElement {
   get schema() { return this._schema; }
   set data(d) { this._data = d || {}; this._sync(); }
   get data() { return this._data; }
+  // new label or help functions: drawn again when their texts changed
+  set computeLabel(f) { this._label = f; this._draw(); }
+  get computeLabel() { return this._label; }
+  set computeHelper(f) { this._help = f; this._draw(); }
+  get computeHelper() { return this._help; }
   set disabled(v) { this._disabled = !!v; this._sync(); }
   get disabled() { return !!this._disabled; }
   connectedCallback() { this._draw(); }
@@ -958,13 +996,14 @@ class SfForm extends HTMLElement {
   _draw() {
     if (!this.isConnected) return;
     const fields = fieldsOf(this._schema);
-    // redraw only when the schema or the entity lists change
-    const key = JSON.stringify([this._schema, fields.filter((f) => f.selector && f.selector.entity).map((f) => this._entities(f.selector.entity.domain, this._data[f.name]))]);
+    const label = (f) => (this.computeLabel ? this.computeLabel(f) : f.name) || f.name;
+    const help = (f) => (this.computeHelper ? this.computeHelper(f) : "") || "";
+    // redraw only when the schema, its labels and help, or the entity lists change
+    const key = JSON.stringify([this._schema, fields.map((f) => [label(f), help(f)]), fields.filter((f) => f.selector && f.selector.entity).map((f) => this._entities(f.selector.entity.domain, this._data[f.name]))]);
     if (key === this._key) return this._sync();
     this._key = key;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
-    const root = this.shadowRoot, label = (f) => (this.computeLabel ? this.computeLabel(f) : f.name) || f.name;
-    const help = (f) => (this.computeHelper ? this.computeHelper(f) : "") || "";
+    const root = this.shadowRoot;
     const style = document.createElement("style");
     style.textContent = FORM_CSS;
     const draw = (schema, into) => {
@@ -1440,7 +1479,8 @@ class SfShowList extends HTMLElement {
     pv.classList.toggle("on", !!pk);
     set(".pk > span", pk && pk.text);
     li.querySelector(".pk").hidden = !pk;
-    li.querySelector(".cx").setAttribute("aria-label", tr("cancelPreviewOf", { name: row.name }));
+    li.querySelector(".cx").textContent = tr(pk && pk.here ? "stop" : "cancelPreview");
+    li.querySelector(".cx").setAttribute("aria-label", tr(pk && pk.here ? "stopOf" : "cancelPreviewOf", { name: row.name }));
     // the copy of its link: "copied" on the button, or a field to copy it from by hand
     const cp = this._copied && this._copied.id === row.id ? this._copied : null, lk = li.querySelector(".lk");
     li.querySelector(".cl").textContent = cp && !cp.link ? cp.text : tr("copyLink");
@@ -1501,6 +1541,202 @@ class SfShowList extends HTMLElement {
   }
 }
 
+// ==== editor/45-frame.js ====
+// The preview frame (docs/DECISIONS.md, "Visual editor"; dev/EDITOR.md,
+// "The preview frame"): where the dialog has two columns, ▶ plays the pick
+// in the dialog's preview half, on a model dashboard of its own: an iframe
+// made from text (srcdoc) in the panel "With these settings", holding a top
+// bar, a place for the strip and five plain cards (data-sf-perch), with the
+// theme's card colour, radius and font copied in as values. The core is
+// loaded into it again from its own address (CORE_URL; normally from the
+// browser's cache), and through it the pick's show and helper files; the
+// frame's <html> carries NAMES.frame, so its core plays only what it is
+// handed (SkyfolkCard.framePlay). Its card gets the editor's settings and a
+// cut-down hass (the weather entity's and the sun's states, the home's
+// location, dark mode; no connection, no callWS: no request to Home
+// Assistant). Inside it the sky and the stage are full-screen layers as
+// they are built to be: the frame is the screen.
+// Read-only: taps pass through, no focus, a screen reader skips it. It goes
+// when the window ends, on Stop, when the editor leaves the page, when the
+// tab is hidden, or when it did not come up within FRAME.WAIT (the editor
+// then falls back to the pick waiting for the dialog to close).
+const FRAME = { WAIT: 4000, LOOK: 500, MIN_H: 400, MAX_H: 560, MAX_W: 500, ONE: 440, HEAD: 56, CHROME: 208 };
+// The theme's values the model dashboard takes, read where the frame sits.
+const FRAME_VARS = ["--primary-text-color", "--secondary-text-color", "--primary-background-color", "--secondary-background-color",
+  "--card-background-color", "--ha-card-background", "--ha-card-border-radius", "--ha-card-box-shadow", "--primary-color",
+  "--state-icon-color", "--divider-color", "--app-header-background-color", "--app-header-text-color"];
+const FRAME_FONTS = ["--ha-font-family-body", "--paper-font-body1_-_font-family"];
+
+// Pure: the frame's page. vars: [[name, value]] (only those set), font, one
+// (one column), h (the frame's height): five cards under the strip.
+function framePage(vars, font, one, h) {
+  const rows = one ? 5 : 3, top = FRAME.HEAD + 8 + 44 + 8, gap = 8;
+  const card = Math.max(40, Math.min(110, Math.floor((h - top - 8 - gap * (rows - 1)) / rows)));
+  // a value cannot leave its rule or the style, nor fetch anything (url())
+  const css = (v) => (/url\s*\(|image-set|@import/i.test(String(v)) ? "" : String(v).replace(/[<>{};]/g, ""));
+  const root = vars.map(([k, v]) => [k, css(v)]).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).join(";");
+  const cards = `<div class="c" data-sf-perch><i></i><i></i></div>`.repeat(5);
+  return `<!DOCTYPE html><html ${NAMES.frame}><head><meta charset="utf-8"><style>
+:root{${root}}
+html,body{margin:0;height:100%;overflow:hidden}
+html{background:var(--primary-background-color,Canvas)}
+body{font-family:${css(font) || "Roboto,Noto,sans-serif"};font-size:14px;color:var(--primary-text-color,CanvasText)}
+.hd{height:${FRAME.HEAD}px;background:var(--app-header-background-color,var(--primary-color,Highlight))}
+.v{display:grid;grid-template-columns:${one ? "1fr" : "1fr 1fr"};gap:${gap}px;padding:8px}
+.s{grid-column:1/-1;height:44px}
+.c{height:${card}px;box-sizing:border-box;padding:10px 12px;background:var(--ha-card-background,var(--card-background-color,Canvas));border-radius:var(--ha-card-border-radius,12px);box-shadow:var(--ha-card-box-shadow,none)}
+.c i{display:block;height:8px;width:55%;border-radius:4px;background:currentColor;opacity:.18}
+.c i+i{margin-top:8px;width:35%;opacity:.12}
+</style></head><body><div class="hd"></div><div class="v"><div class="s"></div>${cards}</div></body></html>`;
+}
+
+// Pure: the cut-down hass the frame's card gets: the weather entity's and
+// the sun's states (as the card would pick them), the home's location and
+// time zone, dark mode, the language. Nothing to call or subscribe with.
+function frameHass(h, cfg) {
+  const states = (h && h.states) || {}, c = (h && h.config) || {}, out = {};
+  for (const id of [weatherEntity(cfg && cfg.entity, states), (cfg && typeof cfg.sun === "string" && cfg.sun) || CONFIG_DEFAULTS.sun]) {
+    if (id && states[id]) out[id] = states[id];
+  }
+  const config = {};
+  for (const k of ["latitude", "longitude", "elevation", "time_zone", "country", "unit_system"]) if (c[k] !== undefined) config[k] = c[k];
+  return { states: out, config, themes: { darkMode: !!(h && h.themes && h.themes.darkMode) }, language: (h && h.language) || "en", locale: (h && h.locale) || undefined };
+}
+
+class PreviewFrame {
+  constructor(ed) {
+    this.ed = ed;
+    this.f = null; // the iframe while it is up
+    this.card = null; // the Skyfolk card in it
+    this.key = null; // the pick it plays
+    this.onEnd = null;
+    this.gen = 0;
+    this.timer = 0;
+    this.sent = null; // the states last handed to its card
+    this.vis = () => { if (document.hidden) this.stop(); };
+  }
+
+  // Can ▶ play here: the panel drawn and on the page, beside the editor
+  // (two columns: measured, no breakpoint read), wide enough.
+  usable() {
+    const slot = this.ed.slot, shell = this.ed.shell;
+    if (!slot || !slot.isConnected || !shell || !shell.isConnected || !slot.shadowRoot || !slot.shadowRoot.querySelector(".fr")) return false;
+    const a = shell.getBoundingClientRect(), b = slot.getBoundingClientRect();
+    return a.width > 0 && b.width >= 280 && (b.left >= a.right - 1 || b.right <= a.left + 1);
+  }
+
+  get playing() {
+    return !!this.f;
+  }
+
+  // Bring the frame up and play key in it → Promise: true once it plays,
+  // false if it could not come up (nothing is left behind; onEnd is not
+  // called). onEnd(key) once when it ends after that; failed() instead
+  // when its window could not play (the show's file not loaded in it, the
+  // part not playable now): the frame goes and the caller falls back.
+  start(key, cfg, h, onEnd, failed = null) {
+    this.stop();
+    const gen = this.gen, at = this.usable() && this.ed.slot.shadowRoot.querySelector(".fr");
+    if (!at) return Promise.resolve(false);
+    const cs = getComputedStyle(at), vars = FRAME_VARS.map((k) => [k, cs.getPropertyValue(k).trim()]).filter(([, v]) => v);
+    const font = FRAME_FONTS.map((k) => cs.getPropertyValue(k).trim()).find(Boolean) || cs.fontFamily;
+    const w = Math.min(FRAME.MAX_W, at.getBoundingClientRect().width), hgt = Math.max(FRAME.MIN_H, Math.min(FRAME.MAX_H, innerHeight - FRAME.CHROME));
+    const f = (this.f = document.createElement("iframe"));
+    f.className = "frame";
+    f.title = "";
+    f.tabIndex = -1;
+    f.setAttribute("aria-hidden", "true");
+    f.setAttribute("inert", "");
+    f.style.height = `${hgt}px`;
+    f.srcdoc = framePage(vars, font, w < FRAME.ONE, hgt);
+    Object.assign(this, { key, onEnd, cfg: { ...cfg, type: `custom:${NAMES.tag}` }, sent: null });
+    const up = new Promise((done) => {
+      const t = (this.wait = setTimeout(() => done(false), FRAME.WAIT));
+      const ok = (v) => { clearTimeout(t); done(v); };
+      f.addEventListener("load", () => {
+        const win = f.contentWindow, d = f.contentDocument;
+        if (gen !== this.gen || !win || !d) return ok(false);
+        const s = d.createElement("script");
+        s.type = "module";
+        s.src = CORE_URL;
+        s.onerror = () => ok(false);
+        s.onload = () => {
+          if (gen !== this.gen) return ok(false);
+          try {
+            if (!win.customElements.get(NAMES.tag)) return ok(false);
+            const card = d.createElement(NAMES.tag);
+            card.setConfig(win.JSON.parse(JSON.stringify(this.cfg)));
+            this.card = card;
+            this.hass(h);
+            d.querySelector(".s").append(card);
+            ok(true);
+          } catch (e) {
+            ok(false);
+          }
+        };
+        d.head.append(s);
+      }, { once: true });
+    });
+    at.append(f);
+    return up.then((ok) => {
+      if (gen !== this.gen) return false;
+      if (!ok) {
+        this.onEnd = null; // the caller falls back
+        this.stop();
+        return false;
+      }
+      document.addEventListener("visibilitychange", this.vis);
+      this.timer = setInterval(() => this.look(), FRAME.LOOK);
+      const ended = (played) => {
+        if (gen !== this.gen) return;
+        if (played === false && failed) this.onEnd = null; // not played: the caller falls back, no "ended"
+        this.stop();
+        if (played === false && failed) failed(key);
+      };
+      Promise.resolve(this.card.framePlay(key)).then(ended, () => ended(false));
+      return true;
+    });
+  }
+
+  // While it plays: gone with the panel or the editor, or a hidden tab.
+  look() {
+    if (!this.f) return;
+    if (!this.f.isConnected || !this.ed.shell.isConnected || document.hidden) this.stop();
+  }
+
+  // New states from Home Assistant: the weather's and the sun's handed on
+  // when they changed.
+  hass(h) {
+    const card = this.card, win = this.f && this.f.contentWindow;
+    if (!card || !win || !h) return;
+    const m = frameHass(h, this.cfg), ids = Object.keys(m.states).sort(), was = this.sent;
+    const same = was && was.ids.join() === ids.join() && ids.every((id) => was.states[id] === m.states[id]) && was.dark === m.themes.darkMode;
+    if (same) return;
+    this.sent = { ids, states: m.states, dark: m.themes.darkMode };
+    try {
+      card.hass = win.JSON.parse(JSON.stringify(m));
+    } catch (e) { /* a frame going away */ }
+  }
+
+  // Take it away (its realm and everything in it go with it); onEnd(key)
+  // once, if it was playing.
+  stop() {
+    this.gen++;
+    clearTimeout(this.wait);
+    clearInterval(this.timer);
+    this.timer = 0;
+    document.removeEventListener("visibilitychange", this.vis);
+    const f = this.f, end = this.onEnd, key = this.key;
+    Object.assign(this, { f: null, card: null, key: null, onEnd: null, sent: null });
+    if (f) f.remove();
+    if (f && end && key) {
+      try {
+        end(key);
+      } catch (e) { /* an editor already gone */ }
+    }
+  }
+}
+
 // ==== editor/50-editor.js ====
 // ---------------------------------------------------------------- the editor
 // Mounted by the shell (card/30-editor.js) into its shadow root: one column,
@@ -1529,11 +1765,13 @@ const SCHEMA = {
     { name: "feels_like", selector: { boolean: {} } },
   ],
   seasonal: [{ name: "seasonal", selector: { boolean: {} } }],
+  // "Sky and weather" (sky: false turns the sky off), leading the Sky section
+  skyon: [{ name: "sky", selector: { boolean: {} } }],
   sky: ["intensity", "band_strength", "phase_strength"].map((name) => ({ name, selector: NUM(...NUMBERS[name], "slider", "%") })),
   advanced: [{ name: "sun", selector: { entity: { domain: "sun" } } }],
 };
 // The option keys each form holds.
-const SLOTS = { weather: ["entity", "feels_like"], seasonal: ["seasonal"], sky: ["intensity", "band_strength", "phase_strength"], advanced: ["sun"] };
+const SLOTS = { weather: ["entity", "feels_like"], seasonal: ["seasonal"], skyon: ["sky"], sky: ["intensity", "band_strength", "phase_strength"], advanced: ["sun"] };
 
 // Which form draws the plain options: Home Assistant's when it is defined
 // (now, or within 2 seconds), else the editor's own. One console line says
@@ -1651,6 +1889,7 @@ li{display:flex;align-items:center;gap:8px;padding:2px 0}
 .key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--ha-font-size-xs,11px)}
 .key span{display:inline-flex;align-items:center;gap:4px}
 .key .c{width:14px;height:10px}
+.fr iframe{display:block;width:100%;max-width:${FRAME.MAX_W}px;margin:10px auto 0;border:0;border-radius:var(--ha-card-border-radius,12px);pointer-events:none;background:transparent}
 .say{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [hidden]{display:none!important}
 `;
@@ -1669,7 +1908,9 @@ class Editor {
     this.h = null;
     this.forms = {};
     this.f = {}; // the holiday list's filters, as it reports them
-    this.pick = null; // the preview picked: { id, key, text }, drawn in its row
+    this.pick = null; // the preview picked: { id, key, text, said, here }, drawn in its row (here: playing in the preview frame)
+    this.slot = null; // the panel's place under the card in the dialog's preview, last drawn (panel)
+    this.frame = new PreviewFrame(this);
     this.copied = null; // the last copy of a preview link: { id, text, link }, drawn in its row
     this.copyTimer = 0;
     // the pick ended (played, expired, cancelled, replaced): its line goes;
@@ -1696,8 +1937,8 @@ class Editor {
           <h4 class="th"></h4><h4 class="te"></h4><p class="say" role="status"></p></div>
       </section>
       <details class="rh"><summary><span class="st"></span><span class="sv"></span></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
-      <details class="weather"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn nw" role="status" hidden></p><div class="caps"></div><div data-slot="weather"></div></details>
-      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="sky"></div></details>
+      <details class="weather"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn nw" role="status" hidden></p><div class="caps"></div><div data-slot="weather"></div><p class="h wl" hidden></p></details>
+      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="skyon"></div><p class="h sb" role="status" hidden></p><div data-slot="sky"></div></details>
       <details class="adv"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn ns" role="status" hidden></p><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p><p class="warn bo" role="status" hidden></p></fieldset><p class="also" hidden></p>
         <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div></details>
       <p class="note" hidden></p></div>`;
@@ -1720,7 +1961,8 @@ class Editor {
     $(".bo").textContent = tr("bandsOrder");
     $(".bad").textContent = tr("unreadable");
     $(".hint").textContent = tr("noCountryHint");
-    $(".note").textContent = tr("reducedNote");
+    $(".sb").textContent = tr("skyBothOff");
+    $(".wl").textContent = tr("weatherNoSky");
     $(".yl").textContent = tr("yamlFor");
     $(".ra").textContent = tr("resetAll");
     $(".rst .ask > span").textContent = tr("resetAsk");
@@ -1811,6 +2053,7 @@ class Editor {
 
   set hass(h) {
     this.h = h;
+    this.frame.hass(h);
     for (const f of Object.values(this.forms)) f.hass = h;
     if (this.keyOf(h) !== this.key) this.render();
   }
@@ -1832,8 +2075,6 @@ class Editor {
   makeForms(tag) {
     for (const slot of Object.keys(SLOTS)) {
       const el = document.createElement(tag);
-      el.computeLabel = (s) => tr(`label.${s.name}`);
-      el.computeHelper = (s) => this.helper(s.name);
       el.addEventListener("value-changed", (e) => {
         e.stopPropagation();
         this.fromForm(slot, (e.detail && e.detail.value) || {});
@@ -1844,7 +2085,17 @@ class Editor {
       if (this.h) el.hass = this.h;
       this.root.querySelector(`[data-slot="${slot}"]`).append(el);
     }
+    this.labels();
     this.render();
+  }
+
+  // The forms' labels and help, new functions each time, so that a form
+  // draws them again: they follow the sky (skyTr), switched on or off.
+  labels() {
+    for (const el of Object.values(this.forms)) {
+      el.computeLabel = (s) => skyTr(`label.${s.name}`, {}, noSky(this.cfg));
+      el.computeHelper = (s) => this.helper(s.name);
+    }
   }
 
   helper(name) {
@@ -1852,7 +2103,7 @@ class Editor {
       const id = weatherEntity(undefined, this.h && this.h.states);
       return id ? tr("help.entityAuto", { id }) : tr("help.entityNone");
     }
-    return TEXT[`help.${name}`] || "";
+    return TEXT[`help.${name}`] == null ? "" : skyTr(`help.${name}`, {}, noSky(this.cfg));
   }
 
   // A form's new data → the changes it makes, as one config-changed.
@@ -1903,12 +2154,14 @@ class Editor {
     return null;
   }
 
-  // What a pick says until the dialog closes: in its row (text: the name is
-  // on the row's line already), and in the announcement and the preview's
-  // panel (said: with the name).
-  pickText(s, part) {
+  // What a pick says until the dialog closes (here: while it plays in the
+  // preview frame): in its row (text: the name is on the row's line
+  // already), and in the announcement and the preview's panel (said: with
+  // the name).
+  pickText(s, part, here = false) {
     const name = s.name || s.id, ev = isEveryday(s), word = tr(`partWord.${part}`);
-    return { text: ev ? tr("pendingRowEveryday") : tr("pendingRow", { part: word }), said: ev ? tr("pendingEveryday", { name }) : tr("pending", { name, part: word }) };
+    if (here) return { here: true, text: tr("playingRow"), said: ev ? tr("playingEveryday", { name }) : tr("playing", { name, part: word }) };
+    return { here: false, text: ev ? tr("pendingRowEveryday") : tr("pendingRow", { part: word }), said: ev ? tr("pendingEveryday", { name }) : tr("pending", { name, part: word }) };
   }
 
   // The one polite announcement of the pick and the copy (the row shows them).
@@ -1917,22 +2170,38 @@ class Editor {
     if (el) el.textContent = text;
   }
 
-  // A preview picked: kept by the core until the dialog closes, its line in
-  // the row that was clicked (the one picked before goes).
+  // A preview picked, its line in the row that was clicked (the one picked
+  // before goes): played in the preview frame where the dialog has two
+  // columns (PreviewFrame), else, or when the frame does not come up, kept
+  // by the core until the dialog closes (editorPreview). A pick played in
+  // the frame is spent: it does not play on the dashboard afterwards.
   preview(id, part) {
     const s = byId(id);
     if (!s || this.previewOff()) return;
     const key = isEveryday(s) ? id : `${id}:${part}`;
-    editorPreview(key, this.ended);
-    this.pick = { id, key, ...this.pickText(s, part) };
+    const wait = () => {
+      editorPreview(key, this.ended);
+      this.pick = { id, key, ...this.pickText(s, part) };
+      this.say(this.pick.said);
+      this.render();
+    };
+    this.frame.stop();
+    if (!this.frame.usable()) return wait();
+    editorPreview(null); // a pick waiting for the dialog to close goes
+    this.pick = { id, key, ...this.pickText(s, part, true) };
     this.say(this.pick.said);
     this.render();
+    const mine = this.pick;
+    const back = () => { if (this.pick === mine) wait(); };
+    this.frame.start(key, this.cfg, this.h, this.ended, back).then((up) => { if (!up) back(); });
   }
 
   cancel() {
-    editorPreview(null);
+    const here = !!(this.pick && this.pick.here);
     this.pick = null;
-    this.say(tr("cancelled"));
+    if (here) this.frame.stop();
+    else editorPreview(null);
+    this.say(tr(here ? "stopped" : "cancelled"));
     this.render();
   }
 
@@ -2018,7 +2287,12 @@ class Editor {
     const reset = [...new Set([...(this.wasReset || []), ...resetBy(cfg)])].sort();
     $(".rs").hidden = !reset.length;
     $(".rs").textContent = reset.length ? tr("resetByUpdate", { list: andList(reset.map((n) => (TEXT[`setting.${n}`] ? tr(`setting.${n}`) : TEXT[`label.${n}`] ? tr(`label.${n}`) : n))) }) : "";
-    const sum = summary(cfg), off = g.seasonal === false;
+    const sum = summary(cfg), off = g.seasonal === false, ns = noSky(cfg);
+    // the sky off: the sliders hidden (their values kept), the texts without the sky
+    if (this.skyWas !== ns) { this.skyWas = ns; this.labels(); }
+    $('[data-slot="sky"]').hidden = ns;
+    $(".sb").hidden = !(ns && off);
+    $(".wl").hidden = !ns;
     for (const [slot, el] of Object.entries(this.forms)) {
       if (!el.schema || el.schema !== SCHEMA[slot]) el.schema = SCHEMA[slot];
       if (!this.editing.has(slot)) el.data = this.data(slot);
@@ -2086,11 +2360,12 @@ class Editor {
     $(".also").hidden = !also.length;
     $(".also").textContent = also.length ? tr("alsoYaml", { keys: also.join(", ") }) : "";
     $(".note").hidden = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    $(".note").textContent = skyTr("reducedNote", {}, ns);
     // what the card needs and Home Assistant does not have (only once hass
     // is here), and what the weather entity does not give
     const miss = missing(cfg, h), notes = miss.weather ? [] : weatherNotes(cfg, h);
     $(".nw").hidden = !miss.weather;
-    $(".nw").textContent = miss.weather === "entity" ? tr("noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("noWeather") : "";
+    $(".nw").textContent = miss.weather === "entity" ? skyTr("noWeatherId", { id: miss.weatherId }, ns) : miss.weather ? skyTr("noWeather", {}, ns) : "";
     const caps = $(".caps"), capText = notes.map((x) => x.text).join("|");
     if (caps.dataset.t !== capText) {
       caps.dataset.t = capText;
@@ -2098,7 +2373,7 @@ class Editor {
     }
     $(".ns").hidden = !miss.sun;
     const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
-    $(".ns").textContent = miss.sun ? tr(sunKey, { id: miss.sun }) : "";
+    $(".ns").textContent = miss.sun ? skyTr(sunKey, { id: miss.sun }, ns) : "";
     // the fold-away sections: what is set, in the closed header; a warning
     // there instead, and the section opens by itself (once per warning)
     const weatherWarn = miss.weather === "entity" ? tr("warn.noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("warn.noWeather") : notes.length ? notes[0].short : "";
@@ -2162,13 +2437,12 @@ class Editor {
   panel(slot) {
     const r = slot.shadowRoot || slot.attachShadow({ mode: "open" });
     if (!r.firstChild) {
-      r.innerHTML = `<style>${PANEL_CSS}</style><section class="wp"><h3></h3><p class="mk"></p><p class="pk" hidden><span></span><button type="button"></button></p><h4></h4><div class="ax" aria-hidden="true"></div><ul class="st"></ul><p class="none" hidden></p><p class="ev"></p><p class="key" aria-hidden="true"></p></section>`;
+      r.innerHTML = `<style>${PANEL_CSS}</style><section class="wp"><h3></h3><p class="mk"></p><p class="pk" hidden><span></span><button type="button"></button></p><div class="fr"></div><h4></h4><div class="ax" aria-hidden="true"></div><ul class="st"></ul><p class="none" hidden></p><p class="ev"></p><p class="key" aria-hidden="true"></p></section>`;
       r.querySelector("h3").textContent = tr("withThese");
       r.querySelector(".mk").textContent = tr("editOnly");
       r.querySelector("h4").textContent = tr("comingUp", { n: UPCOMING });
       r.querySelector(".wp").setAttribute("aria-label", tr("withThese"));
       const cx = r.querySelector(".pk button");
-      cx.textContent = tr("cancelPreview");
       cx.addEventListener("click", (e) => { e.stopPropagation(); this.cancel(); });
       r.querySelector(".key").replaceChildren(...["day", "near", "turns", "behind"].map((k) => {
         const x = document.createElement("span"), c = document.createElement("i");
@@ -2177,13 +2451,15 @@ class Editor {
         return x;
       }));
     }
-    const n = today(), locale = localeOf(this.h), readable = !!summary(this.cfg);
-    const key = JSON.stringify([this.cfg, this.pick && this.pick.key, n, locale, readable]);
+    this.slot = slot;
+    const n = today(), locale = localeOf(this.h), readable = !!summary(this.cfg), here = !!(this.pick && this.pick.here);
+    const key = JSON.stringify([this.cfg, this.pick && this.pick.key, here, n, locale, readable]);
     if (slot.dataset.k === key) return;
     slot.dataset.k = key;
     const pk = r.querySelector(".pk");
     pk.hidden = !this.pick;
     pk.querySelector("span").textContent = this.pick ? this.pick.said : "";
+    pk.querySelector("button").textContent = tr(here ? "stop" : "cancelPreview");
     const st = readable ? strip(this.cfg, n, locale) : { days: [], rows: [], free: 0, everyday: [], off: false };
     const cells = (list) => list.map((c) => { const i = document.createElement("i"); i.className = c ? `c ${c.kind === "hidden" ? "behind" : c.kind}` : "c"; return i; });
     // the days: a date every week over the strip
@@ -2224,9 +2500,9 @@ for (const [tag, cls] of [[NAMES.editorForm, SfForm], [NAMES.editorList, SfShowL
 const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
-    TEXT, tr, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
+    TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
     readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
-    missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };
 return EDITOR_API;

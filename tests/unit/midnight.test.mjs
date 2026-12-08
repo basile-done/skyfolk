@@ -110,6 +110,19 @@ describe("midnight: the clock", () => {
     assert.equal(K.clockOn(fakeRun([]), {}), null);
     assert.equal(K.clockOn(fakeRun([card("x", 120, 0, 80)]), { card: "x" }), null, "a card too narrow");
   });
+  test("the clock settles in place from its foot, never above its box (a box lowered onto a stand-in card has its top on the keep-clear line)", async () => {
+    const run = fakeRun(CARDS), d = K.clockOn(run, {}), box = boxOf(d, CARDS[0], { family: "clear" });
+    const n = run.fxs.length;
+    d.grow(box);
+    const { el, kf } = run.fxs[n];
+    assert.equal(el, box.el);
+    assert.equal(el.style.transformOrigin, "50% 100%", "from its foot");
+    const scaleY = (t) => { const m = t.match(/scale\(([\d.]+)(?:,\s*([\d.]+))?\)/); return !m ? 1 : +(m[2] || m[1]); };
+    assert.ok(kf.every((k) => !/translate/.test(k.transform) && scaleY(k.transform) <= 1), `no lift, never taller than its box (${JSON.stringify(kf)})`);
+    assert.deepEqual([kf[0].opacity, kf.at(-1).transform], [0, "scale(1,1)"], "fades in, ends at its size");
+    await Promise.resolve();
+    assert.equal(el.style.transformOrigin, "", "the origin put back once it has settled (the strike turns it round its middle)");
+  });
   test("the hands move with a soft dip (not a pop); the strike puts them up and rings three times, each a wobble", async () => {
     const run = fakeRun(CARDS), d = K.clockOn(run, {});
     const box = boxOf(d, CARDS[0], { family: "clear" });

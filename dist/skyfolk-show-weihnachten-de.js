@@ -5,7 +5,7 @@ export const id = "weihnachten-de";
 export const helpers = ["sleigh","trail","tree"];
 export default function (K) {
 "use strict";
-const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, defineSeason, dots, evening, firstBox, followTrail, fr, frameHtml, giftArt, giftsUnder, glowHtml, lampsLit, lazyArt, out, puff, px, rise, shown, smallHours, snowTop, sweat, treeDress, treeOn, upperCards, wrapsOn } = K;
+const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, defineSeason, dots, evening, firstBox, followTrail, fr, frameHtml, giftArt, giftsUnder, glowHtml, lampsLit, lazyArt, line, out, puff, px, rise, shown, smallHours, snowTop, sweat, treeDress, treeOn, upperCards, wrapsOn } = K;
 { // the show's own code
 // weihnachten-de: Weihnachten, Christmas in Germany, 24–26 Dec (lead-up 22–23 Dec: the Advent wreath with its four candles lit at dusk, a calendar door opened each morning, biscuits baked, the Barbara branch in bud; the 24th: the last door, the branch in bloom, the tree dressed in the afternoon, then the children wait at the closed door until it opens on the lit room and the presents, and sing; sausages and potato salad later; the 25th: the roast goose; the 26th: a walk past the tree)
 //
@@ -220,9 +220,12 @@ function prop(run, id, o = {}) {
       const f = o.frame ? o.frame(box) : box.data.f, g = o.glow ? o.glow(box, f) : 0;
       box.el.innerHTML = (g ? glowHtml(g, box.w / 2, o.gy ? o.gy(box) : box.h / 2) : "") + frameHtml(sp, f, 0, 0, { foot: true, style: "z-index:1", attrs: `data-wd="${id}" data-frame="${f}"` }); // over its glow
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // settles in place from its foot, never above its box (a box lowered
+    // onto a stand-in card has its top on the keep-clear line)
+    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; return run.fx(box.el, SETTLE, { duration: 500, easing: "ease-out" }); },
   }));
 }
+const SETTLE = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.08,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
 // Change a thing's data and redraw it, with a soft dip when it was on view.
 function setProp(run, d, data) {
   if (!d || d.dead || Object.keys(data).every((k) => d.data[k] === data[k])) return;
@@ -443,7 +446,7 @@ defineSeason({
   },
   internals: {
     ART, WD_PAL, PEOPLE, KID, ADULT, WREATH, CALENDAR, CAL_ORDER, BARBARA, BISCUITS, SUPPER, GOOSE, DOOR, TRAY, BOWL, PLATTER, NOTE,
-    WD_TREE, WD_SPIRE, BELL, GIFTS, WANT, OPEN, LIT, SHUT, STAND, REACH, CANDLE_X, plan, weatherOf, people, sprites,
+    WD_TREE, WD_SPIRE, BELL, GIFTS, WANT, OPEN, LIT, SHUT, STAND, REACH, CANDLE_X, SETTLE, plan, weatherOf, people, sprites,
   },
 });
 } // end of the show's own code

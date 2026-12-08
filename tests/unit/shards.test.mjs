@@ -137,7 +137,7 @@ test("the plan is deterministic and balanced", () => {
 // with the ones the tables name; past WARN_MINUTES it is reported, so growth
 // shows before it fails. The local plan (more shards) is shorter still.
 test(`the counts: ${CI_COUNT} shards on CI keep the longest shard within the ${PLAN_SHARD_MINUTES}-min timeout with the margin`, () => {
-  assert.deepEqual([CI_COUNT, PLAN_LOCAL_COUNT, PLAN_SHARD_MINUTES, WARN_MINUTES], [20, 200, 35, 25]);
+  assert.deepEqual([CI_COUNT, PLAN_LOCAL_COUNT, PLAN_SHARD_MINUTES, WARN_MINUTES], [20, 300, 35, 25]);
   const longest = (o, n) => Math.max(...plan({ ...o, count: n }).map((s) => s.est));
   for (const [what, o] of [["the shows here", {}], [`with the ${tableOnlyShows().length} shows the tables add`, withShows(tableOnlyShows())]]) {
     const ci = longest(o, CI_COUNT), local = longest(o, PLAN_LOCAL_COUNT);
@@ -299,7 +299,7 @@ test("full-run: test counts and failing tests from the node:test output", () => 
     "test at tests\\browser\\seasons\\x.test.mjs:3:1", "✖ bad one (0.1302ms)", "  Error: x", "      at TestContext.<anonymous> (file:///x.test.mjs:3:31)"].join("\n");
   assert.deepEqual(parseLog(spec), { counts: { tests: 2, suites: 0, pass: 1, fail: 1, cancelled: 0 }, failing: ["bad one (seasons/x.test.mjs)"] });
   assert.deepEqual(parseLog("not ok 3 - it broke\n# tests 4\n# pass 3\n# fail 1\n").failing, ["it broke"]);
-  assert.equal(LOCAL_COUNT, 200);
+  assert.equal(LOCAL_COUNT, 300);
   assert.equal(STAGGER_SECONDS, 10);
   assert.equal(LOCAL_JOBS, 40);
   assert.equal(defaultJobs(LOCAL_COUNT, 24), 40, "with the GPU at most 40 at once (the first wave 10 s apart)");
@@ -495,7 +495,7 @@ test("compare-runs: per shard and in total against an earlier run", () => {
   assert.match(c, /\| shard 1\/32 \|  \| 12 \|  \| passed \|/);
 });
 
-// 200 shards locally: more shards than units, so the plan leaves some empty;
+// 300 shards locally: more shards than units, so the plan leaves some empty;
 // the full run skips them and counts them apart.
 test(`the local plan: ${PLAN_LOCAL_COUNT} shards, one unit each, the rest empty`, () => {
   const p = plan({ count: PLAN_LOCAL_COUNT }), full = p.filter((s) => s.files.length), empty = p.filter((s) => !s.files.length);

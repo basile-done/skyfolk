@@ -86,6 +86,15 @@ rain from before the page was opened, the card asks Home Assistant once per
 page load for the weather entity's last 4 hours of history; nothing else is
 ever asked.
 
+**Only the shows, without the sky.** Switch off "Sky and weather" in the
+editor (`sky: false`) and the dashboard keeps its own background and theme:
+no sky, clouds, rain, snow, stars or lightning behind it, no change to the
+top bar or the headings, and no puddles (nor their history request). The
+weather strip stays, and the shows play on the cards as before, still
+following the real weather, the sun and the temperature: snow caps come
+with a show while it snows, and a figure may carry an umbrella while it
+rains outside, with no rain drawn on screen.
+
 <p align="center"><img src="docs/images/sf-ilie-storm.webp" width="100%" alt="A summer thunderstorm on the Outside view: rain over the sky and the cards while Sf. Ilie's chariot of fire crosses the dashboard"></p>
 
 <p align="center">
@@ -195,7 +204,7 @@ neutral sky). Dashboards written for the card's old name,
 **Without YAML:** add the card from the card picker ("Skyfolk") and open
 its editor. It has the weather entity, the shows (a switch for all of them,
 the calendars, a searchable list of every holiday with its next date, the
-everyday shows), the show rhythm, the sky's sliders and the sun entity. A
+everyday shows), the show rhythm, the sky's switch and sliders and the sun entity. A
 holiday's ▶ button plays it on the dashboard once you close the dialog (not
 on a device that asks for reduced motion). The editor writes only what
 differs from the defaults; options it has no control for (`bands`,
@@ -254,6 +263,7 @@ All options:
 | --- | --- | --- |
 | `entity` | first `weather.*` entity | The weather entity the sky and the shows follow. |
 | `sun` | `sun.sun` | The sun entity; its elevation sets the time of day (night, dawn, morning, afternoon, dusk). Missing or unavailable: the sun computed in the browser from the home's location. |
+| `sky` | `true` | `false`: no sky behind the dashboard and no puddles; the dashboard keeps its own background and theme. The weather strip stays, and the shows still play and follow the real weather. The editor's "Sky and weather" switch. Since 0.3.0. |
 | `intensity` | `100` | Speed and strength of the sky's animation, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { intensity: 2 }` (below). |
 | `feels_like` | `true` | Colour the sky by the "feels like" temperature (from temperature, humidity and wind); `false` uses the plain temperature. |
 | `band_strength` | `100` | How far the temperature pushes the colours, in percent: a whole number from 50 to 160. Set by hand, it needs `versions: { band_strength: 2 }`. |
@@ -265,9 +275,9 @@ All options:
 | `breaks` | `false` | `false`: the shows play without a pause. `true`: a show plays for `play_minutes`, then rests for `break_minutes`. |
 | `play_minutes` | `1` | With breaks: minutes a show keeps playing in one go, a whole number from 1 to 99. |
 | `break_minutes` | `3` | With breaks: minutes of rest between two runs, a whole number from 1 to 99. |
-| `puddles` | `true` | `false`: no puddles on the cards after rain (and no history request). |
+| `puddles` | `true` | `false`: no puddles on the cards after rain (and no history request). With `sky: false` they are off unless `puddles: true` is written. |
 | `seasonal_preview` | none | For trying things out: play this show whatever the date (`craciun-ro`, `craciun-ro:lead`, `craciun-ro:after:1`). |
-| `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`, `puddles` (0–4), `noon` (the hour after solar noon). |
+| `preview` | none | For trying things out: force the inputs, e.g. `preview: { condition: snowy, phase: night, temperature: -4, date: 2026-12-24 }`. Keys: `condition`, `phase`, `elevation`, `rising`, `temperature`, `humidity`, `wind_speed`, `band`, `date`, `puddles` (0–4), `noon` (the hour after solar noon), `sky` (`false` or `true`, over the `sky` option). |
 | `versions` | none | The version of each setting chosen under a version above 1, written by the visual editor. When an update changes what a setting means, a value chosen under its old version has no effect (the new default applies) until you save in the editor. The sky's three strengths are at version 2 since 0.2.8 (whole percents; they were decimals before): when you set one by hand, give its entry too, e.g. `versions: { intensity: 2, phase_strength: 2 }`; nothing else needs one by hand. |
 
 `seasonal_run` and `seasonal_pause` (the old rhythm) are no longer read:
@@ -421,6 +431,7 @@ last 4 hours (state changes only, no attributes), for the puddles. It is
 never repeated or retried, nothing waits for it, and it is not made with
 reduced motion, `seasonal: false`, `puddles: false` or a hidden tab (a tab
 hidden at load asks when it is first shown).
+With `sky: false` it is not made either, unless `puddles: true` is written.
 
 The only thing the card fetches is its own show files, as static files from
 its own folder: a show's file when that show is due, with the helper files
@@ -467,7 +478,8 @@ The tokens are comma-separated: a show and beat (`<id>`, `<id>:lead`,
 weather state, a time of day, a temperature band, a temperature, a date
 (`YYYY-MM-DD`), and `force` to play even when the device asks for reduced
 motion. `#sf_preview=off` or a reload without it returns to normal; nothing
-is stored. The full grammar is in [dev/DEVELOPER.md](dev/DEVELOPER.md).
+is stored.
+`sky:0` shows the dashboard with the sky off, `sky:1` with it on. The full grammar is in [dev/DEVELOPER.md](dev/DEVELOPER.md).
 
 **Live self-test:** open the dashboard with `?sf_selftest=1` at the end of the
 address (`?sf_selftest=force` under reduced motion; add `&sf_season=<id>` for
@@ -515,6 +527,11 @@ clicks nothing and calls no Home Assistant API. Details in
   Tab, Enter and Escape; a remote's arrow keys are not tested yet). Safari,
   iPhones and tablets are covered only by the live self-test, and a real
   television not yet.
+
+- **With the sky off,** night scenes (fireworks, fireflies, lanterns, lit
+  windows) are drawn for a dark sky and are fainter at night on a light
+  theme; weather that is not drawn can surprise (an umbrella with no rain on
+  screen); fog variants fade in out of nothing, and a storm has no lightning.
 
 More open work is listed in [docs/BACKLOG.md](docs/BACKLOG.md).
 

@@ -78,6 +78,14 @@ function pudSeed(el) {
   return PUD_SEEDS.get(el);
 }
 const pudHit = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) >= 2;
+// Are the puddles on for card o? `puddles: true` written, or `puddles` not
+// false and the sky on (skyOn: with the sky off they go with it unless
+// `puddles: true` brings them back; docs/DECISIONS.md, "Shows without the
+// sky"). The one check the draw, the history request and ctx.wet use.
+function puddlesOn(o) {
+  const p = o && o._config ? o._config.puddles : undefined;
+  return p === true || (p !== false && skyOn(o));
+}
 
 const PUDDLES = {
   deco: null,
@@ -106,7 +114,7 @@ const PUDDLES = {
   // Never with reduced motion on the device, also while the editor's
   // preview forces motion (SHOW.deviceReduced).
   ask(o, now = Date.now()) {
-    if (this.asked || o._config.puddles === false || SHOW.deviceReduced()) return;
+    if (this.asked || !puddlesOn(o) || SHOW.deviceReduced()) return;
     const h = o._hass, id = o._entity, ws = h && h.callWS;
     if (typeof ws !== "function" || !id || !h.states || !h.states[id]) return;
     this.asked = now;
@@ -134,7 +142,7 @@ const PUDDLES = {
     return { level, rain, ice, pal, fog, key: [level, rain, ice, pal, fog].join() };
   },
   wanted(o, st = this.state(o)) {
-    return o._config.puddles !== false && st.level > 0;
+    return puddlesOn(o) && st.level > 0;
   },
   // Another decoration's box over this spot of the card top.
   covered(el, x0, x1, y0, y1) {
