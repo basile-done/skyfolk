@@ -1,0 +1,30 @@
+{
+  "id": "midwinterhoorn-nl",
+  "summary": "Midwinterhoornblazen is the blowing of the midwinter horn in Twente, the Achterhoek and on the Veluwe, in Overijssel and Gelderland. From the first Sunday of Advent until Epiphany a long wooden horn, over a metre long and slightly bent, sounds across the fields at dusk, often blown over a well, and a blower at another farm answers. First described in the early nineteenth century and revived in Twente from 1949, it is now taken to announce Christmas; how old it is, is disputed.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "The first Sunday of Advent: the horns begin",
+      "phases": { "small": "nat", "dawn": "nat", "morning": "maken", "afternoon": "maken", "dusk": "blazen", "night": "thuis" }
+    }
+  ],
+  "scenes": {
+    "nat": "A blower in a cap and a long coat comes to a stone well with the long wooden horn on the shoulder and a bucket, pours the water through the horn and lays it across the rim, the bucket at its foot. The horn is kept wet so that the wood swells shut, and water is poured through it before it is played; leaving it by the well before daybreak is the show's own.",
+    "maken": "At a bench a maker hollows one half of a split, curved trunk with a gouge, chips flying; the hollow grows through the morning and the afternoon. A midwinter horn is made from a curved trunk of alder, birch or willow, split, hollowed and joined again, with a mouthpiece of elder. Making it on the day itself is the show's own.",
+    "blazen": "At dusk the blower takes the horn up from the well, pours water through it and blows it held out over the well: the slow call is a few pale arcs drifting away from the bell. Far off, by a farmhouse on another card, a second blower answers, and the call goes back and forth. The horn is always blown alone, often over a well, which is said to make it louder, and one blower answers another.",
+    "thuis": "In the evening the blower comes past the well with the horn on the shoulder and the bucket in hand, stands a while towards the far farm and its lit window, and goes home. A quiet close of the show's own: the blowing belongs to dusk."
+  },
+  "weather": {
+    "rain": "In rain the blower and the maker carry an umbrella.",
+    "storm": "In a storm everyone hurries, and the call and its answer go once instead of twice.",
+    "exceptional": "In exceptional weather the call and its answer go once instead of twice.",
+    "snow": "In snow it lies on the well, the bench and the far farm's roof, and on the caps.",
+    "fog": "In fog the far farm and its blower are faint, and the farm's window is lit by day.",
+    "freezing": "When it is freezing breath shows in the air, and on ice the blower slips once on the way.",
+    "hot": "In the heat the blower and the maker wear sunglasses."
+  },
+  "sources": [
+    { "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland", "title": "Midwinterhoornblazen in Gelderland en Overijssel", "url": "https://www.immaterieelerfgoed.nl/en/midwinterhoornblazen" },
+    { "publisher": "Wikipedia", "title": "Midwinter horn", "url": "https://en.wikipedia.org/wiki/Midwinter_horn" }
+  ]
+}

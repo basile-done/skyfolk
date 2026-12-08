@@ -1,0 +1,14 @@
+First Sunday of Advent, small hours: water poured through the horn at the well, the horn laid across the rim | midwinterhoorn-nl:day,clear-night,night,rising,2
+First Sunday of Advent, dawn: the same wetting in the first light | midwinterhoorn-nl:day,cloudy,dawn,rising,3
+First Sunday of Advent, morning: the maker hollows the split trunk at the bench, chips flying | midwinterhoorn-nl:day,partlycloudy,morning,rising,5
+First Sunday of Advent, afternoon: the hollow carried on nearly to the end | midwinterhoorn-nl:day,cloudy,afternoon,6
+First Sunday of Advent, dusk: the horn taken up, poured through, blown over the well; the far farm's blower answers | midwinterhoorn-nl:day,sunny,dusk,3
+First Sunday of Advent, evening: home past the well, the far farm's window lit | midwinterhoorn-nl:day,clear-night,night,rising:0,1
+Dusk, fog: the far farm faint, its window lit | midwinterhoorn-nl:day,fog,dusk,4
+Dusk, snow: snow on the well, the horn and the far farm's roof, snow on the cap | midwinterhoorn-nl:day,snowy,dusk,freezing,-3
+Dusk, frost: breath in the air, one slip on the way | midwinterhoorn-nl:day,sunny,dusk,freezing,-6
+Dusk, rain: the blower under an umbrella | midwinterhoorn-nl:day,rainy,dusk,7
+Dusk, storm: one call and one answer, a hurry | midwinterhoorn-nl:day,lightning-rainy,dusk,8
+Dusk, hot: sunglasses (another latitude: simply dusk) | midwinterhoorn-nl:day,sunny,dusk,hot,31
+Afternoon, snow: snow on the bench and the trunk | midwinterhoorn-nl:day,snowy,afternoon,-1
+Dusk, phone: the call over the well on one card | midwinterhoorn-nl:day,partlycloudy,dusk,4
