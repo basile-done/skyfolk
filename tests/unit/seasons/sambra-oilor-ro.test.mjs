@@ -231,6 +231,14 @@ describe("weather and temperature", () => {
     const dress = text.slice(text.indexOf("function dressBaci"), text.indexOf("// The baci's walk"));
     assert.ok(!/umbrella/.test(dress.replace(/\/\/.*$/gm, "")), "dressBaci passes no umbrella");
   });
+  test("the umbrella is the woman's: the fold draws the shared one over her in rain and storms, and the header says so beside his \"never an umbrella\"", () => {
+    const text = readFileSync(new URL("../../../src/seasons/sambra-oilor-ro.js", import.meta.url), "utf8");
+    const stage = text.slice(text.indexOf("function drawStage"), text.indexOf("// The element of a figure in the fold"));
+    assert.match(stage, /if \(D\.woman\) \{\n[^\n]*\n[^\n]*"wo"[^\n]*\n\s*if \(WET\(c\)\) h \+= imgHtml\(sharedArt\(\)\.umbrella/, "the umbrella drawn with the woman");
+    const head = text.slice(0, text.indexOf("// ---- art")).replace(/\/\/ ?/g, "").replace(/\s+/g, " ");
+    assert.match(head, /never takes an umbrella, while the woman \(at the meal, or waving them off\) holds the shared blue one/);
+    assert.match(head, /never an umbrella for him, while the woman holds the shared blue umbrella/);
+  });
   test("the gap between the animals: 18 px in a storm and in fog, else 26", () => {
     for (const f of Object.keys(FAMILIES)) assert.equal(I.gapOf(ctx("day", 0, wx(f))), f === "storm" || f === "fog" ? 18 : 26, f);
   });
@@ -308,6 +316,22 @@ describe("sprite data", () => {
       assert.deepEqual(size(I.ART[o].frames), [w + 2, h + 2], o);
       assert.ok(I.ART[o].frames.every((f) => f.some((r) => /[^.]/.test(r))), `${o}: something on every frame`);
     }
+  });
+  test("the cloak, hood and wet overlays are drawn on the core's grid: rows of text, clear but for their marks; no grid of the show's own", () => {
+    const text = readFileSync(new URL("../../../src/seasons/sambra-oilor-ro.js", import.meta.url), "utf8");
+    assert.ok(!/\b(?:const|let|function)\s+grid\b/.test(text), "the core's grid(w, h), not a local one");
+    for (const o of ["baciCloak", "baciHood", "eweWet", "ramWet"]) for (const f of I.ART[o].frames) assert.ok(f.every((r) => typeof r === "string"), o);
+    // the wet ewe, worked out by hand on a clear outlined grid: its lowest
+    // fleece row darkened, a drop under each end of it
+    I.EWE.forEach((f, k) => {
+      let low = -1;
+      f.forEach((r, y) => { if (/[fi]/.test(r)) low = y; });
+      const xs = [...f[low]].map((c, x) => (c === "f" || c === "i" ? x : -1)).filter((x) => x >= 0);
+      const want = Array.from({ length: f.length + 2 }, () => [...".".repeat(f[0].length + 2)]);
+      xs.forEach((x) => { want[low + 1][x + 1] = "t"; });
+      for (const x of [xs[0] + 1, xs[xs.length - 1] - 1]) if (want[low + 3]) want[low + 3][x + 1] = "v";
+      assert.deepEqual(I.ART.eweWet.frames[k], want.map((r) => r.join("")), `ewe frame ${k}`);
+    });
   });
   test("the walkers' frames: the baci and the dog walk on 0–3, jump on 4, slip on 5; the baci holds his staff in every frame", () => {
     for (const k of ["baci", "dog"]) assert.ok(I.ART[k].frames.length >= 6, k);

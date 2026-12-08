@@ -280,6 +280,70 @@ describe("sprite data", () => {
   });
 });
 
+describe("the girls' route", () => {
+  const card = (l, top, w, h) => ({ l, r: l + w, top, height: h });
+  const leg = (c, x0, x1) => ({ c, x0, x1, y: c.top });
+  // a wide camera card over two tiles; a row of cards beside it
+  const cam = card(864, 237, 384, 248), chime = card(864, 493, 188, 56), robin = card(1060, 493, 188, 56), heat = card(448, 237, 384, 312);
+  const all = [cam, chime, robin, heat];
+  test("a jump from a leg cut short mid-card down onto the card under it goes through that card; along a row or into the gap it does not", () => {
+    assert.equal(I.throughCard(leg(cam, 888, 1048), leg(chime, 1026, 890), all), true, "down the face of the camera card");
+    assert.equal(I.throughCard(leg(heat, 650, 806), leg(cam, 890, 1050), all), false, "across the gap to the next card in the row");
+    assert.equal(I.throughCard(leg(chime, 890, 1026), leg(robin, 1086, 1222), all), false, "along the lower row");
+    // over the water's row: from the row above it to the row below it
+    const top = card(32, 173, 188, 56), water = card(32, 237, 384, 120), low = card(32, 365, 384, 184);
+    assert.equal(I.throughCard(leg(top, 58, 194), leg(low, 218, 378), [top, water, low]), true, "over the water's card");
+  });
+  test("a hop up onto a neighbouring card: the arc the core draws clears its top, a straight line would not", () => {
+    // from a lower card up 50 px onto the next one, 24 px across the gap
+    const lo = card(32, 300, 188, 120), hi = card(244, 250, 188, 120);
+    assert.equal(I.throughCard(leg(lo, 58, 194), leg(hi, 268, 400), [lo, hi]), false, "up 50 px: the arc clears the card's top");
+    // far up and far in: the arc cannot clear the card's face
+    const tall = card(244, 140, 188, 240);
+    assert.equal(I.throughCard(leg(lo, 58, 194), leg(tall, 400, 420), [lo, tall]), true, "up 160 px to the card's far side: through its face");
+  });
+  test("the route is cut before its first jump through a card, never to nothing", () => {
+    const legs = [leg(heat, 474, 634), leg(cam, 890, 1048), leg(chime, 1026, 890), leg(robin, 1086, 1222)];
+    const cut = I.cleanLegs(legs, all);
+    assert.deepEqual(cut.length, 2);
+    assert.deepEqual(cut[0], legs[0]);
+    assert.deepEqual([cut[1].x0, cut[1].x1], [890, 890 + I.maxWalk()], "the last leg walked on towards its card's end, no longer than the core's maxWalk");
+    assert.equal(I.maxWalk(1280), 160);
+    assert.equal(I.maxWalk(390), 110);
+    // a short leg near its card's end: walked on to the end (under maxWalk)
+    const near = I.cleanLegs([leg(cam, 1100, 1150), leg(chime, 1026, 890)], all);
+    assert.deepEqual([near[0].x0, near[0].x1], [1100, cam.r - 26]);
+    // going left: capped the same way
+    const left = I.cleanLegs([leg(cam, 1200, 1150), leg(chime, 1026, 890)], all, 26, 390);
+    assert.deepEqual([left[0].x0, left[0].x1], [1200, 1200 - 110]);
+    assert.deepEqual(I.cleanLegs([leg(cam, 888, 1048), leg(chime, 1026, 890)], all).length, 1);
+    const two = legs.slice(0, 2);
+    assert.equal(I.cleanLegs(two, all), two, "an uncut route is kept as it is");
+    assert.equal(I.cleanLegs(null, all), null);
+  });
+  test("the sky: the dry cloud keeps a clear margin under the strip (more than the core's 6 px); the cloud with drops rides just above the water", () => {
+    assert.ok(I.CLOUD_CLEAR >= 16);
+    assert.ok(I.CLOUD_OVER >= 2 && I.CLOUD_OVER <= 8);
+  });
+  test("the cloud's heights: high under the strip with CLOUD_CLEAR to spare, over the water just above its top row", () => {
+    const vh = innerHeight, h = 14;
+    // the dry cloud's top (centre − h/2) is CLOUD_CLEAR px under the strip, plus 3 vh
+    for (const y of [100, 200, 300]) {
+      const top = (I.cloudHigh(y, h) / 100) * vh - h / 2;
+      assert.ok(Math.abs(top - (y + I.CLOUD_CLEAR + 0.03 * vh)) < 0.01, `strip ${y}: top ${top}`);
+      assert.ok(top - y >= I.CLOUD_CLEAR);
+    }
+    assert.equal(I.cloudHigh(0, h), 12, "never above 12 vh");
+    // over the water: the cloud's bottom CLOUD_OVER px above the topmost water box
+    const st = (ys) => ({ stream: { boxes: new Map(ys.map((y, i) => [i, { x: 0, y, w: 100, h: 40 }])) } });
+    const mid = I.overWater(st([500, 420, 610]), h);
+    assert.ok(Math.abs((mid / 100) * vh + h / 2 - (420 - I.CLOUD_OVER)) < 0.01, `bottom at ${(mid / 100) * vh + h / 2}`);
+    assert.equal(I.overWater(st([]), h), null, "no water: null");
+    assert.equal(I.overWater({ stream: null }, h), null);
+    assert.equal(I.overWater({ stream: { dead: true, boxes: new Map([[0, { y: 300 }]]) } }, h), null, "a dead stream: null");
+  });
+});
+
 describe("content", () => {
   test("no art, actor or decoration named after what is left out", () => {
     const banned = /priest|deacon|coffin|candle|cross|censer/i;

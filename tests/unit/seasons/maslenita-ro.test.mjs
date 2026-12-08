@@ -110,6 +110,40 @@ describe("the story", () => {
     for (const extra of [{ phase: "night" }, { family: "snow", condition: "snowy" }, { family: "fog", condition: "fog" }]) assert.equal(P(ctx("lead", 5, extra)).pelicans, false, JSON.stringify(extra));
     assert.equal(P(ctx("lead", 5)).pelicans, true);
   });
+  test("no pelicans in the rain or a storm: not on Saturday, not in Sunday's sky, not on the quiet Monday", () => {
+    for (const [family, condition] of [["rain", "rainy"], ["storm", "lightning-rainy"]]) for (const r of [0.05, 0.5, 0.95]) {
+      const w = { family, condition, band: "mild" };
+      assert.equal(P(ctx("lead", 5, w), () => r).pelicans, false, `${family} ${r}`);
+      assert.ok(!P(ctx("lead", 5, w), () => r).beats.includes("pelicans"), `${family} Saturday ${r}`);
+      assert.notEqual(P(ctx("day", 0, w), () => r).sky, "pelicans", `${family} Sunday ${r}`);
+      assert.ok(!P(ctx("after", 0, w), () => r).beats.includes("pelicans"), `${family} Monday ${r}`);
+    }
+    assert.equal(P(ctx("day", 0, { band: "mild" }), () => 0.05).sky, "pelicans", "a dry Sunday may have them");
+  });
+  test("the villagers stand on a tile, not on the card right under it (its title and value stay readable)", () => {
+    const card = (l, top, w, h, name) => ({ name, l, r: l + w, top, height: h, width: w });
+    // a section: two tiles (56 px) over a wide gauge card, 8 px apart; another column with a heading gap
+    const tiles = [card(16, 200, 150, 56, "outdoor"), card(174, 200, 150, 56, "home")], gauge = card(16, 264, 308, 180, "gauge");
+    const server = card(360, 200, 300, 240, "server"), below = card(360, 448, 300, 120, "below");
+    const names = (l) => l.map((c) => c.name).sort();
+    assert.deepEqual(names(I.lifted([...tiles, gauge, server, below])), ["below", "home", "outdoor", "server"], "the gauge under the tiles is left out");
+    assert.deepEqual(names(I.lifted([card(16, 200, 300, 200, "tall"), card(16, 408, 300, 120, "next")])), ["next", "tall"], "a tall card above covers no tile");
+    assert.deepEqual(names(I.lifted([card(16, 200, 150, 56, "a"), card(16, 300, 300, 120, "far")])), ["a", "far"], "a tile far above (a heading between)");
+    assert.deepEqual(names(I.lifted([card(16, 200, 40, 56, "small"), card(16, 264, 300, 120, "wide")])), ["small", "wide"], "a tile over less than a third");
+    assert.deepEqual(names(I.lifted([tiles[0], gauge])), ["gauge", "outdoor"], "never fewer than two cards");
+    // the first row under the weather strip: tiles with no room to stand on
+    // still have their title and value right over the card below
+    const strip = [card(16, 90, 170, 56, "t1"), card(204, 90, 170, 56, "t2")], wide = card(16, 154, 358, 200, "wide"), low = card(16, 400, 358, 120, "low"), far = card(16, 600, 358, 120, "far");
+    assert.deepEqual(names(I.lifted([wide, low, far], [...strip, wide, low, far])), ["far", "low"], "a card under unstandable tiles is left out too");
+    // every card under a tile: the least covered still make two places to stand
+    const a = card(16, 300, 358, 120, "a"), b = card(16, 500, 358, 120, "b"), c3 = card(16, 700, 358, 120, "c");
+    const over = [card(16, 236, 358, 56, "oa"), card(16, 436, 200, 56, "ob"), card(16, 636, 300, 56, "oc")];
+    assert.deepEqual(names(I.lifted([a, b, c3], [...over, a, b, c3])), ["b", "c"], "all covered: the two least covered");
+    assert.deepEqual(names(I.lifted([a], [over[0], a])), ["a"], "one covered card: still somewhere to stand");
+    assert.deepEqual(I.lifted([], over), []);
+    // the plate's cards: only those under no tile
+    assert.deepEqual(names(I.clearOf([wide, low], [...strip, wide, low])), ["low"]);
+  });
   test("the lotca: on the ice when freezing or in snow, under sail in the wind, else rowing; out at dawn, home at dusk; slower in fog", () => {
     assert.deepEqual(P(ctx("lead", 0, { band: "freezing" })).lotca.frames, [4, 2]);
     assert.deepEqual(P(ctx("lead", 0, { family: "snow", condition: "snowy", band: "mild" })).lotca.frames, [4, 2]);

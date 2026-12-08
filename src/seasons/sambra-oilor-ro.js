@@ -1,4 +1,4 @@
-// sambra-oilor-ro: Sâmbra oilor, the measuring of the milk (Maramureș and Țara Oașului; the first Sunday of May; lead-up two days: the fold goes up and the ewes come in, then on the eve the measuring stick is notched, the dog makes its round and a fire is lit at dusk; the day: the shepherd brings the flock, milks the ewes at the gate into a wooden pail, reads the stick and cuts a notch in the tally, or the meal on a towel with a fiddler and a dance; afterglow: the shepherd, the ram with its bell, the ewes, the lamb and the dog climb away over the cards, then graze on the high pasture; in rain the shepherd pulls his cloak over his hat, never an umbrella)
+// sambra-oilor-ro: Sâmbra oilor, the measuring of the milk (Maramureș and Țara Oașului; the first Sunday of May; lead-up two days: the fold goes up and the ewes come in, then on the eve the measuring stick is notched, the dog makes its round and a fire is lit at dusk; the day: the shepherd brings the flock, milks the ewes at the gate into a wooden pail, reads the stick and cuts a notch in the tally, or the meal on a towel with a fiddler and a dance; afterglow: the shepherd, the ram with its bell, the ewes, the lamb and the dog climb away over the cards, then graze on the high pasture; in rain the shepherd pulls his cloak over his hat and never takes an umbrella, while the woman (at the meal, or waving them off) holds the shared blue one)
 //
 // A small story over five days around the first Sunday of May, the family
 // sâmbră at a fold, not the stage festival. No blessing of the flock or the
@@ -37,8 +37,10 @@
 //                  at dawn and dusk, the cheese dripping by day, a small fire
 //                  at night; the dog makes its round.
 // Weather: rain is the small pay-off (the cloak pulled up over the hat as a
-// hood, wet fleeces, the sheep shake, he holds his hat over the pail while he
-// reads the stick, the meal moves under the lean-to, the fire under a rail);
+// hood, never an umbrella for him, while the woman holds the shared blue
+// umbrella at the meal and when she waves; wet fleeces, the sheep shake, he
+// holds his hat over the pail while he reads the stick, the meal moves under
+// the lean-to, the fire under a rail);
 // a storm hurries the flock, closes it up and the dog barks; snow on hats and
 // backs, the sheep paw before they graze; fog: lantern and glow by day, the
 // ram's bell, one ewe trails late; exceptional weather keeps the flock in
@@ -63,7 +65,6 @@ const SO_PAL = {
 const DARK_PAL = { ...SO_PAL, f: SO_PAL.j, i: SO_PAL.q };
 const CALL_DARK = { ...SO_PAL, k: "#3a332f" }, CALL_PALE = { ...SO_PAL, k: "#f4efe2" };
 const B16 = ".".repeat(16);
-const grid = (f) => blank(f[0].length + 2, f.length + 2);
 
 // The baci (16 × 22), facing right: the small straw hat with a dark band and
 // a red and a blue bead, a dark moustache, the white shirt and wide trousers,
@@ -114,7 +115,7 @@ function cloakOf(frames, hood) {
       }
     }
     if (hood) pts.push([6, y0 - 1, "t"], [5, y0 - 1, "t"]);
-    return dots(grid(f), pts, 1, 1);
+    return dots(grid(f[0].length + 2, f.length + 2), pts, 1, 1);
   });
 }
 const shadesOf = (frames) => shadesOn(frames, (f, k) => [HEAD_Y[k] + 4, 5, 8]);
@@ -276,7 +277,7 @@ function wetOf(frames) {
       xs.forEach((x) => pts.push([x, low, "t"]));
       if (xs.length) pts.push([xs[0] + 1, low + 2, "v"], [xs[xs.length - 1] - 1, low + 2, "v"]);
     }
-    return dots(grid(f), pts, 1, 1);
+    return dots(grid(f[0].length + 2, f.length + 2), pts, 1, 1);
   });
 }
 const over = (frames) => ({ frames, ring: false, pal: SO_PAL });

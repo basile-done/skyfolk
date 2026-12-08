@@ -153,6 +153,14 @@ Fixed:
   clock, the confetti and the sweeping are the shared midnight ones. The
   clock strikes twelve once a window; the small hours of 31 Dec play
   Plugușorul, and those of 1 Jan the fireworks with the clock past twelve.
+- **Caloianul:** the girls no longer walk or land inside a card (most
+  visible in snow and storms); their walks stop where the next hop would
+  cross a card's face. The cloud that follows the doll rides along
+  the water's row instead of over the "What's on today" title, and the dry
+  cloud keeps clear of the weather strip.
+- **Maslenița:** at phone width the villagers stand on the short cards'
+  tops instead of over their title and value; the pelicans stay away in
+  the rain; the boat at the foot of the page stays whole on screen.
 
 ## 0.2.9
 
