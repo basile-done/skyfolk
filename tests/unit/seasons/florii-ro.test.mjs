@@ -163,13 +163,14 @@ describe("Florii: sprites", () => {
     assert.deepEqual(size(GRAN_STAND), [13, 18]);
     assert.ok(GRAN_STAND[0].slice(0, 3).every((r) => /^[.h]+$/.test(r)), "the kerchief on top");
     assert.ok(has(GRAN_STAND[0], "m") && has(GRAN_STAND[0], "f") && GRAN_STAND[0][15].includes("r"));
-    assert.ok(!has(GRAN_STAND[0], "q") && !has(GRAN_STAND[1], "q") && has(GRAN_STAND[2], "q"));
+    assert.ok(GRAN_STAND.every((f) => !has(f, "q")), "the violet she holds is drawn on top (data-look=\"violet\"), not in her frames");
   });
   test("the child: 6 frames (walk, jump, slip) of 11 × 14, shorter than the grandmother; gives a violet in the last greeting frame", () => {
     assert.equal(KID.length, 6);
     assert.deepEqual(size(KID), [11, 14]);
     assert.equal(KID_GIVE.length, 5);
-    assert.ok(KID_GIVE.slice(0, 4).every((f) => !has(f, "q")) && has(KID_GIVE[4], "q"));
+    assert.ok(KID_GIVE.every((f) => !has(f, "q")), "the violet held out is drawn on top, not in the frames");
+    assert.notDeepEqual(KID_GIVE[4], KID[1], "the arm held out");
     assert.ok(KID.every((f) => has(f, "e") && has(f, "l")), "green coat, brown hair");
   });
   test("the two hand in hand: 6 frames of 23 × 18 with the hands joined while walking", () => {

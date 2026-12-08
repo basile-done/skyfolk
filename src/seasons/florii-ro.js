@@ -61,11 +61,11 @@ const GRAN_JUMP = { 9: "s.mmmmrwmmm.s", 10: "smmmmmwrmmmms", 11: "..mmmmmmmmm.."
 const GRAN_SLIP = { 10: "smmmmmwrmmmms", 11: "..mmmmmmmmm.." };
 const granFrame = (f, up = GRAN_UP) => [...fr(up, f === 4 ? GRAN_JUMP : f === 5 ? GRAN_SLIP : {}), ...GRAN_LEGS[f]];
 // Standing for the greeting: waiting (0), her hand out (1), the violet held
-// to her chest with a happy squint (2).
+// to her chest with a happy squint (2); the violet itself is drawn on top.
 const GRAN_STAND = [
   granFrame(1),
   granFrame(1, fr(GRAN_UP, { 10: "..mmmmwrmmmss", 11: "..smmmmmmm..." })),
-  granFrame(1, fr(GRAN_UP, { 4: ".hhhhsskks...", 7: "...hhhhrh.qq.", 8: "...mmmwwmmqq.", 9: "..mmmmrwmmse.", 10: "..mmmmwrmmms." })),
+  granFrame(1, fr(GRAN_UP, { 4: ".hhhhsskks...", 9: "..mmmmrwmmse.", 10: "..mmmmwrmmms." })),
 ];
 
 // The grandchild, 11 × 14, facing right: brown hair with a red bow, a green
@@ -84,7 +84,7 @@ const KID_SLIP = { 7: "seeeeeeeees", 8: "...eeeee..." };
 const kidFrame = (f, up = KID_UP) => [...fr(up, f === 4 ? KID_JUMP : f === 5 ? KID_SLIP : {}), ...KID_LEGS[f]];
 const KID = [0, 1, 2, 3, 4, 5].map((f) => kidFrame(f));
 // The child at the greeting: walking (0–3), holding out a violet (4).
-const KID_GIVE = [...KID.slice(0, 4), kidFrame(1, fr(KID_UP, { 4: "..lssssssqq", 5: "...ssss..qq", 6: "..eeeeee.e.", 7: ".eeeeeeesss", 8: ".s.eeeee..." }))];
+const KID_GIVE = [...KID.slice(0, 4), kidFrame(1, fr(KID_UP, { 6: "..eeeeee.e.", 7: ".eeeeeeesss", 8: ".s.eeeee..." }))];
 
 // The two hand in hand, 23 × 18: the grandmother on the left, the child in
 // front; 4 walk frames, jump, slip.
