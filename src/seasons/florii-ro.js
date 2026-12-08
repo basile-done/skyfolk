@@ -40,6 +40,7 @@ const FL_PAL = {
   z: "#a3aab5", // catkin, shade
   i: "#c3cb63", // willow strand, yellow-green
   q: "#8456c8", // violet
+  Q: "#5b3596", // violet, the deep inner petals
   j: "#e07a2e", // butterfly, orange
 };
 const setAt = (rows, y, x, ch) => rows.map((r, i) => (i === y ? r.slice(0, x) + ch + r.slice(x + 1) : r));
@@ -99,8 +100,9 @@ const CARRY = [
   [".....", "c....", "z..c.", ".t.z.", ".tct.", "..tz.", "..t..", "..r..", "..t.."],
   ["c..c.", "zc.zc", ".tct.", "c.tz.", "zttc.", ".ttz.", "..t..", ".rr..", "..t.."],
 ];
-// A violet (3 × 5), for the name day.
-const VIOLET = [".q.", "qyq", ".q.", ".e.", "ee."];
+// A violet (5 × 7), for the name day: two upper petals, two side ones and
+// the lower one, deep violet round a yellow eye, on a short stem.
+const VIOLET = [".q.q.", "qqqqq", "qQyQq", ".qQq.", "..e..", ".eee.", "..e.."];
 
 // A catkin at bud (x, y), grown to stage s (0 bud … 3 fat and fluffy), leaning
 // left (-1) or right (1).
@@ -173,18 +175,26 @@ const WILLOW = (() => {
   return out(g);
 })();
 
-// Small things: a bee (5 × 4: wings up, down), a butterfly (7 × 5), swallows
-// (three, 46 × 16: wings up, down).
-const BEE = [["..gg.", "..gg.", "ykykk", ".yky."], [".....", "..gg.", "ykykk", ".yky."]];
+// Small things: a bee (9 × 7: wings up, down; striped, a dark head with a
+// bright eye), a butterfly (7 × 5), swallows (three, 62 × 25: wings up, down).
+const BEE = [
+  ["...gg.gg.", "...gg.gg.", "....g.g..", ".ykyykkk.", "yykyykknk", ".ykyykkk.", "..k..k..."],
+  [".........", ".........", ".........", ".ykyykkk.", "yykyykknk", ".ykyggggg", "..k.gggg."],
+];
 const BUTTERFLY = [
   ["jj...jj", "jkj.jkj", ".jjkjj.", ".jj.jj.", "...k..."],
   ["...j...", "..jj...", "..jkj..", "...jj..", "...k..."],
 ];
-const SW_UP = ["..kk........", "...kk.......", "....kkk.....", "k...kuuuuk..", ".kkkkkwwwrk.", "k...........", "............", "............"];
-const SW_DOWN = ["............", "............", "............", "k...kuuuuk..", ".kkkkkwwwrk.", "k...kkk.....", "...kk.......", "..kk........"];
+// A swallow, 20 × 13, facing right: long wings swept back, a deep forked
+// tail, a blue back, a red throat and a white belly.
+const SW_BODY = ["k...................", ".kk........kkkkkk...", "...kkkkkkkuuuuukkkkk", ".kk...kkkuuuuuukrr..", "k.......wwwwwwwwr..."];
+const SW_UP = ["...kkk..............", "....kkkk............", ".....kkkkk..........", ".......kkkkk........", ...fr(SW_BODY, { 0: "k........kkkkk......" }),
+  "..........wwwww.....", "....................", "....................", "...................."];
+const SW_DOWN = [...blank(20, 4), ...fr(SW_BODY, { 1: ".kk..............k..", 4: "k.......wwkkkkkwr..." }),
+  "........kkkkkkw.....", "......kkkkkk........", "....kkkkk...........", "...kkk.............."];
 const SWALLOWS = [SW_UP, SW_DOWN].map((a) => {
   const b = a === SW_UP ? SW_DOWN : SW_UP;
-  return stamp(stamp(stamp(blank(46, 16), a, 0, 5), b, 17, 0), a, 34, 8);
+  return stamp(stamp(stamp(blank(62, 25), a, 0, 8), b, 21, 0), a, 42, 12);
 });
 
 // A second family walking to church: the same two in other colours (a
@@ -222,8 +232,10 @@ const sprites = lazyArt(ART);
 // Where things go on the outlined grids (px, sprite facing right): the
 // bundle in the child's front hand (solo and in the pair), the umbrella's
 // top-left (its shaft ends at the hands), the violet at the grandmother's
-// chest in the pair, the mouths for breath puffs (from the centre and top).
-const KID_CARRY = [12, 4], PAIR_CARRY = [36, 12], KID_UMBRELLA = [2, -12], PAIR_UMBRELLA = [6, -10], PAIR_VIOLET = [20, 12];
+// chest in the pair, the violet's top-left in the child's held-out hand and
+// at the grandmother's chest at the greeting (on her own frame, facing
+// right), the mouths for breath puffs (from the centre and top).
+const KID_CARRY = [12, 4], PAIR_CARRY = [36, 12], KID_UMBRELLA = [2, -12], PAIR_UMBRELLA = [6, -10], PAIR_VIOLET = [18, 11], KID_VIOLET = [15, 6], GRAN_VIOLET = [17, 12];
 const KID_MOUTH = [[6, 12]], PAIR_MOUTHS = [[-2, 12], [16, 20]];
 
 // ---- the story, as pure choices (the unit tests check them)
@@ -535,7 +547,10 @@ function drawGreeting(run, box) {
   const kx = D.stage === "walk" ? P.start + (P.meet - P.start) * t : P.meet;
   if (D.stage !== "wait") html += frameHtml(S.kidGive, D.stage === "give" ? 4 : 0, kx, S.gran.h - S.kidGive.h, { cls: "kid" });
   box.el.innerHTML = html;
-  const umb = sharedArt().umbrella, k = box.el.querySelector(".kid");
+  const umb = sharedArt().umbrella, k = box.el.querySelector(".kid"), g = box.el.querySelector(".gran");
+  // The violet, the size of the one that rises: held out, then at her chest (she faces left).
+  if (D.stage === "give" && k) k.insertAdjacentHTML("beforeend", imgHtml(S.violet, KID_VIOLET[0], KID_VIOLET[1], { attrs: 'data-look="violet"' }));
+  if (D.stage === "thanks" && g) g.insertAdjacentHTML("beforeend", imgHtml(S.violet, S.gran.w - GRAN_VIOLET[0] - S.violet.w, GRAN_VIOLET[1], { attrs: 'data-look="violet"' }));
   if (wet && k) k.insertAdjacentHTML("beforeend", `<img alt="" data-look="umbrella" src="${umb.url}" width="${umb.w}" height="${umb.h}" style="position:absolute;left:${KID_UMBRELLA[0]}px;top:${KID_UMBRELLA[1]}px">`);
   if (D.stage === "walk" && k) {
     run.fx(k.querySelector("img"), [{ transform: "translateX(0)" }, { transform: `translateX(${-4 * S.kidGive.w}px)` }], { duration: 480, iterations: Infinity, easing: "steps(4)" });
@@ -646,7 +661,7 @@ async function familiesPass(run, ctx, side) {
 // ---- fixed to the screen
 function swallows(run, d) {
   return flyby(run, {
-    sprite: sprites().swallows, name: "swallows", dir: d, ms: 4200, frames: 2, frameMs: 180,
+    sprite: sprites().swallows, name: "swallows", dir: d, ms: 6500, frames: 2, frameMs: 200,
     path: (t) => ({ u: d > 0 ? t : 1 - t, yv: 14 + 9 * Math.sin(t * Math.PI) - 6 * t }),
   });
 }

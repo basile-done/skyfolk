@@ -211,11 +211,27 @@ describe("Florii: sprites", () => {
     assert.ok(has([VIOLET[0], VIOLET[1]], "q") && has(VIOLET, "y"));
     assert.equal(BEE.length, 2);
     assert.equal(SWALLOWS.length, 2);
-    assert.deepEqual(size(SWALLOWS), [46, 16]);
+    assert.deepEqual(size(SWALLOWS), [62, 25]);
     assert.ok(SWALLOWS.every((f) => has(f, "r") && has(f, "w")), "red throats, pale bellies");
     for (const d of Object.values(ART)) if (d.pal) assert.ok([FL_PAL, FL_PAL2, CHURCH_PAL, SHELF_PAL].includes(d.pal));
     for (const pal of [CHURCH_PAL, SHELF_PAL]) for (const [k, v] of Object.entries(FL_PAL)) assert.equal(pal[k], v, `${k}: the season's colours kept`);
     assert.deepEqual(Object.keys(FL_PAL2).filter((k) => FL_PAL2[k] !== FL_PAL[k]).sort(), ["e", "f", "h", "m"], "the second family: other clothes only");
+  });
+  test("the headline small things read at phone width: a violet of five petals round a yellow eye, a striped bee with wings, swallows with swept wings and a forked tail", () => {
+    assert.deepEqual(size([VIOLET]), [5, 7]);
+    assert.ok(count(VIOLET.slice(0, 4), "q") + count(VIOLET.slice(0, 4), "Q") >= 12 && count(VIOLET, "y") === 1, "petals round the eye");
+    assert.ok(VIOLET.slice(4).every((r) => /^[.e]+$/.test(r)), "a stem under it");
+    assert.equal(FL_PAL.Q.length, 7);
+    for (const f of BEE) {
+      assert.deepEqual(size([f]), [9, 7]);
+      const body = f.slice(3, 6);
+      assert.ok(body.every((r) => r.includes("y") && r.includes("k")) && has(f, "g") && has(f, "n"), "stripes, wings, an eye");
+    }
+    // Each swallow 20 × 13 (was 12 × 8): a wing four rows above or below the body, a tail of two streamers.
+    for (const f of SWALLOWS) {
+      assert.ok(count(f, "u") >= 3 * 11 && count(f, "r") >= 3 * 3 && count(f, "w") >= 20, "three birds: blue backs, red throats, white bellies");
+    }
+    assert.ok(SWALLOWS.every((f) => f.filter((r) => /kkkk/.test(r)).length >= 8), "long wings");
   });
   test("the church far off: a plain outline (walls, roof, openings) with a small plain cross on its tower and the bell in an open belfry", () => {
     assert.deepEqual(size([CHURCH]), [19, 23]);
