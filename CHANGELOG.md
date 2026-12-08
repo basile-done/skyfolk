@@ -39,6 +39,14 @@ download.
   elements drawn), and check that every animation moves or fades only,
   the cheap kind for a television's graphics chip.
 
+New show:
+
+- **Sveti Sava** (Serbia, 27 January), St Sava's Day, the feast of every
+  Serbian school: the slava bread and the boiled wheat on the table while
+  the pupils recite, sing and dance; and in the village the flock is kept
+  home, the razor stays shut, and a wolf watches from the edge of the
+  trees.
+
 Groundwork for the next holidays (nothing new plays yet):
 
 - **New date rules:** holidays dated by the Hebrew calendar (Hanukkah), the
