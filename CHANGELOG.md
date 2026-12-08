@@ -37,6 +37,8 @@ while the shows still play on the cards and follow the real weather.
 - Switching it off or on and saving takes effect at once, without a reload.
   With several Skyfolk cards on one view, the sky stays while one of them
   has it on.
+- When the sky goes (switched off, or the card leaving the page), a
+  custom theme's own background, top bar and heading colours come back.
 - For trying it out: `#sf_preview=sky:0` (or `sky:1`), `sf_sky=0|1`, and
   `sky` in `preview:`. The live self-test checks that nothing is painted
   when the sky is off.

@@ -105,6 +105,19 @@ describe("live self-test on the mock dashboard", () => {
     assert.match(layer.detail, /#skyfolk-layer is on the page with the sky off/);
   }, { mode: "window", reduced: true, cfg: { sky: false }, query: { tag2: "skyfolk-card" }, timeout: 120000 });
 
+  h.test("the sky off: a theme's own transparent background is a note, not a FAIL; a sky's own top bar colour FAILS", async (p) => {
+    const vars = (k, v) => p.evaluate(async ([k, v]) => {
+      document.documentElement.style.setProperty(k, v);
+      return (await wb.runSelfTest({ panel: false, season: "craciun-ro" })).checks.find((c) => c.id === "vars");
+    }, [k, v]);
+    const note = await vars("--lovelace-background", "transparent");
+    assert.equal(note.status, "PASS");
+    assert.match(note.detail, /note: --lovelace-background transparent equals the sky's value/);
+    const bad = await vars("--ha-heading-card-subtitle-color", "#e3e8ee");
+    assert.equal(bad.status, "FAIL");
+    assert.match(bad.detail, /^equals the sky's value with the sky off: --ha-heading-card-subtitle-color #e3e8ee$/);
+  }, { mode: "window", reduced: true, cfg: { sky: false }, timeout: 120000 });
+
   h.test("an opaque backdrop over the sky: the sky check FAILS naming the element and the variable; other checks carry on", async (p) => {
     const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
     const st = statuses(rep), sky = rep.checks.find((c) => c.id === "sky");

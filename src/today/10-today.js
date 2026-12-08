@@ -103,7 +103,8 @@ const andOf = joinWith("and"), orOf = joinWith("or");
 // What plays on day n for a card config, phase by phase, as plain data.
 // now: the card's seasonCtx. → { day, off, noCountry, shows, turns, hidden,
 // everyday, now, sky, phases: [{ phase, now, plays, turns, waiting, everyday,
-// fits }] }: sky: false with the sky off (sky: false); shows: the holidays due (agenda), each with its beat (part,
+// fits }] }: sky: false with the sky off (cfg.sky false: todayNow passes the
+// card's skyOn, a preview's included); shows: the holidays due (agenda), each with its beat (part,
 // dayIndex, partDays, daysToDay, daysFromDay, which, phases); everyday: on a day
 // without a holiday, the everyday shows switched on (phases: their
 // condition's, or null); per phase, plays: the shows due whose part may
@@ -259,7 +260,8 @@ function setupText(ro) {
 // the config or the weather and phase change, not on every state update.
 let TODAY_LAST = { key: null, w: null };
 function todayNow(host) {
-  const src = todaySource(host._config || {}, host._hass), n = DAY.of(src._date()), cfg = src._config || {}, ctx = seasonCtx(src);
+  // sky: the card's sky as it plays (skyOn), so that a preview's sky:0 or sky:1 counts
+  const src = todaySource(host._config || {}, host._hass), n = DAY.of(src._date()), cfg = { ...(src._config || {}), sky: skyOn(src) }, ctx = seasonCtx(src);
   const key = JSON.stringify([n, cfg, { ...ctx, date: null }]);
   if (key !== TODAY_LAST.key) TODAY_LAST = { key, w: whatsOn(n, cfg, ctx) };
   return TODAY_LAST.w;

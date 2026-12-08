@@ -3,7 +3,8 @@
 // untouched, the strip there and correct, the shows on the cards keeping
 // clear of it, snow caps in snow, no puddles and no history request unless
 // puddles: true, the preview token, and switching the sky off and on while
-// the page is open (one card and two). The per-show suites are not run again
+// the page is open (one card and two; a theme's own <html> values given
+// back). The per-show suites are not run again
 // with the sky off: no show changes and the keep-clear zone is the same.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -77,7 +78,7 @@ describe("the sky off: what the page keeps", () => {
   }, { mode: "window", cfg: OFF });
 
   h.test("reduced motion with the sky off: only the strip", async (p) => {
-    await p.waitForTimeout(1500);
+    await until(p, () => wb.shadowRoot.querySelector("ha-icon").getAttribute("icon") === "mdi:weather-snowy" && T.decorSettled());
     const r = await p.evaluate(async () => ({ v: await wb.playSeasonal("craciun-ro"), caps: !!T.capsEl(), stage: !!T.stage(), layer: !!T.layer(), vars: document.documentElement.getAttribute("style") || "" }));
     assert.deepEqual(r, { v: false, caps: false, stage: false, layer: false, vars: "" });
     assert.equal((await strip(p)).icon, "mdi:weather-snowy");
@@ -86,7 +87,8 @@ describe("the sky off: what the page keeps", () => {
 
 describe("the sky off: puddles", () => {
   h.test("rain until 30 min ago with the sky off: no puddles, no history request, ctx.wet 0", async (p) => {
-    await p.waitForTimeout(2000);
+    // the strip drawn and the decorations' owner settled: the history request would have gone by now
+    await until(p, () => wb.shadowRoot.querySelector("ha-icon").getAttribute("icon") === "mdi:weather-rainy" && sfTest.DECOR.wantedOwner() === wb && T.decorSettled());
     const r = await p.evaluate(() => ({ puddles: T.puddles().length, ws: mock.ws.length, api: mock.api.length, wet: sfTest.seasonCtx(wb).wet, layer: !!T.layer() }));
     assert.deepEqual(r, { puddles: 0, ws: 0, api: 0, wet: 0, layer: false });
   }, { mode: "window", cfg: { ...NONE, sky: false }, wx: RAIN, query: { hist: "rain:30" } });
@@ -124,6 +126,33 @@ describe("the sky off and on while the page is open", () => {
     await capsSettled(p);
   }, { mode: "window", cfg: XMAS });
 
+  h.test("a theme's own values on <html> come back when the sky is switched off, and when the card leaves the page", async (p) => {
+    await capsSettled(p);
+    const THEMED = { "--lovelace-background": "rgb(1, 2, 3)", "--ha-panel-background": "rgb(7, 8, 9)", "--app-header-text-color": "rgb(4, 5, 6)", "--ha-heading-card-title-color": "rgb(10, 11, 12)" };
+    const vars = () => p.evaluate(() => Object.fromEntries(["--lovelace-background", "--ha-panel-background", "--app-header-text-color", "--app-header-background-color", "--ha-heading-card-title-color", "--ha-heading-card-subtitle-color"].map((k) => [k, document.documentElement.style.getPropertyValue(k).trim()]).filter(([, v]) => v)));
+    const on = await vars();
+    assert.equal(on["--lovelace-background"], "transparent", "the sky's while it is on");
+    assert.equal(on["--ha-panel-background"], "transparent");
+    assert.equal(on["--app-header-text-color"], "#f2f5f8", "a night sky's top bar text");
+    await p.evaluate(() => wb.setConfig({ ...wb._raw, sky: false }));
+    assert.deepEqual(await vars(), THEMED, "switched off: the theme's own, at once");
+    await p.evaluate(() => { const { sky, ...raw } = wb._raw; wb.setConfig(raw); });
+    assert.equal((await vars())["--lovelace-background"], "transparent", "on again: the sky's");
+    await p.evaluate(() => wb.closest("hui-card").remove());
+    await until(p, () => !T.layer());
+    assert.deepEqual(await vars(), THEMED, "the card gone: the theme's own");
+  }, { mode: "window", cfg: XMAS, init: () => {
+    const set = () => {
+      const s = document.documentElement.style;
+      s.setProperty("--lovelace-background", "rgb(1, 2, 3)");
+      s.setProperty("--ha-panel-background", "rgb(7, 8, 9)");
+      s.setProperty("--app-header-text-color", "rgb(4, 5, 6)");
+      s.setProperty("--ha-heading-card-title-color", "rgb(10, 11, 12)");
+    };
+    if (document.documentElement) set();
+    else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); set(); } }).observe(document, { childList: true });
+  } });
+
   h.test("the preview token sky:0 turns the sky off for the page, with the PREVIEW tag; sf_preview=off brings it back", async (p) => {
     await capsSettled(p);
     assert.deepEqual(await page(p).then((x) => [x.layer, x.vars]), [false, {}]);
@@ -150,5 +179,19 @@ describe("the sky off and on while the page is open", () => {
     assert.equal(r.afterUpdate, true, "and keeps it through state updates");
     assert.deepEqual(r.gone, { layer: false, vars: "", live: 1 }, "the card with the sky off stays, without a sky");
     await capsSettled(p);
+  }, { mode: "window", cfg: XMAS, query: { tag2: "skyfolk-card" } });
+
+  h.test("two cards: a state update on the card with the sky off while the other is re-attached leaves the layer alone", async (p) => {
+    await capsSettled(p);
+    const r = await p.evaluate(async () => {
+      wb2.setConfig({ ...wb2._raw, sky: false });
+      const L = T.layer(), box = wb.closest("hui-card"), parent = box.parentNode, next = box.nextSibling;
+      box.remove(); // HA re-attaches cards one by one: for a moment only the card with the sky off is live
+      wb2.hass = mock.hass;
+      const during = T.layer() === L;
+      parent.insertBefore(box, next);
+      return { during, same: T.layer() === L && L.dataset.key === wb._key, live: sfTest.SkyfolkCard._live.size };
+    });
+    assert.deepEqual(r, { during: true, same: true, live: 2 });
   }, { mode: "window", cfg: XMAS, query: { tag2: "skyfolk-card" } });
 });

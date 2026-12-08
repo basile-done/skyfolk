@@ -208,11 +208,21 @@ export async function run(card, api, options = {}) {
 
   // ---- the sky off (sky: false, or a preview's sky:0): no layer, and none of
   // the view variables the sky sets, unless another card on the page has
-  // the sky on (the layer is that card's). Read when the checks run.
+  // the sky on (the layer is that card's). The checks' names are worked out
+  // once, when the list below is made; their functions ask again when they run.
   const skyOff = () => typeof api.skyOn === "function" && !api.skyOn(card);
   const otherSky = () => !!(api.SkyfolkCard && [...api.SkyfolkCard._live].some((c) => c !== card && !c._off && api.skyOn(c)));
-  // The values only the sky sets on <html> (its own text colours).
-  const SKY_VALUES = { "--app-header-text-color": "#f2f5f8", "--app-header-background-color": "rgba(10,16,26,.35)" };
+  // The values the sky sets on <html>: "only" those no theme is likely to
+  // use (a FAIL with the sky off), "shared" those a theme may set itself
+  // (a note in the detail, never a FAIL: the self-test cannot tell whose).
+  const SKY_VALUES = {
+    "--lovelace-background": { shared: ["transparent"] },
+    "--ha-panel-background": { shared: ["transparent"] },
+    "--app-header-text-color": { only: ["#f2f5f8"] },
+    "--app-header-background-color": { only: ["rgba(10,16,26,.35)"] },
+    "--ha-heading-card-title-color": { only: ["#f2f5f8"], shared: ["#ffffff", "#000000"] },
+    "--ha-heading-card-subtitle-color": { only: ["#e3e8ee"], shared: ["#ffffff", "#000000"] },
+  };
 
   // ---- the checks: [id, name, timeout ms, needs, fn(w)]; fn returns a detail
   // string (PASS), or throws fail(...) / skip(...). w(fn, ms) waits for fn().
@@ -260,10 +270,11 @@ export async function run(card, api, options = {}) {
     ["vars", skyOff() ? "View variables untouched (the sky is off)" : "View background variables applied", 2000, ["layer"], async () => {
       const s = document.documentElement.style;
       if (skyOff()) {
-        const set = ["--lovelace-background", "--ha-panel-background"].filter((k) => s.getPropertyValue(k).trim() === "transparent")
-          .concat(Object.keys(SKY_VALUES).filter((k) => s.getPropertyValue(k).trim() === SKY_VALUES[k]));
-        if (set.length) throw fail(`set with the sky off: ${set.join(", ")}`);
-        return "--lovelace-background, --ha-panel-background and the top bar's colours left to the theme";
+        const val = (k) => s.getPropertyValue(k).trim().toLowerCase(), of = (kind) => Object.keys(SKY_VALUES).filter((k) => (SKY_VALUES[k][kind] || []).includes(val(k)));
+        const set = of("only"), same = of("shared");
+        if (set.length) throw fail(`equals the sky's value with the sky off: ${set.map((k) => `${k} ${val(k)}`).join(", ")}`);
+        const note = same.length ? `; note: ${same.map((k) => `${k} ${val(k)}`).join(", ")} equals the sky's value (the theme's own, or a sky that was not taken away)` : "";
+        return `the view background, the top bar's and the headings' colours left to the theme${note}`;
       }
       const bad = ["--lovelace-background", "--ha-panel-background"].filter((k) => s.getPropertyValue(k).trim() !== "transparent");
       if (bad.length) throw fail(`not transparent: ${bad.join(", ")}`);
