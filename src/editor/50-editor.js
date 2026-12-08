@@ -149,6 +149,7 @@ li{display:flex;align-items:center;gap:8px;padding:2px 0}
 .key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--ha-font-size-xs,11px)}
 .key span{display:inline-flex;align-items:center;gap:4px}
 .key .c{width:14px;height:10px}
+.fr iframe{display:block;width:100%;max-width:${FRAME.MAX_W}px;margin:10px auto 0;border:0;border-radius:var(--ha-card-border-radius,12px);pointer-events:none;background:transparent}
 .say{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [hidden]{display:none!important}
 `;
@@ -167,7 +168,9 @@ class Editor {
     this.h = null;
     this.forms = {};
     this.f = {}; // the holiday list's filters, as it reports them
-    this.pick = null; // the preview picked: { id, key, text }, drawn in its row
+    this.pick = null; // the preview picked: { id, key, text, said, here }, drawn in its row (here: playing in the preview frame)
+    this.slot = null; // the panel's place under the card in the dialog's preview, last drawn (panel)
+    this.frame = new PreviewFrame(this);
     this.copied = null; // the last copy of a preview link: { id, text, link }, drawn in its row
     this.copyTimer = 0;
     // the pick ended (played, expired, cancelled, replaced): its line goes;
@@ -310,6 +313,7 @@ class Editor {
 
   set hass(h) {
     this.h = h;
+    this.frame.hass(h);
     for (const f of Object.values(this.forms)) f.hass = h;
     if (this.keyOf(h) !== this.key) this.render();
   }
@@ -410,12 +414,14 @@ class Editor {
     return null;
   }
 
-  // What a pick says until the dialog closes: in its row (text: the name is
-  // on the row's line already), and in the announcement and the preview's
-  // panel (said: with the name).
-  pickText(s, part) {
+  // What a pick says until the dialog closes (here: while it plays in the
+  // preview frame): in its row (text: the name is on the row's line
+  // already), and in the announcement and the preview's panel (said: with
+  // the name).
+  pickText(s, part, here = false) {
     const name = s.name || s.id, ev = isEveryday(s), word = tr(`partWord.${part}`);
-    return { text: ev ? tr("pendingRowEveryday") : tr("pendingRow", { part: word }), said: ev ? tr("pendingEveryday", { name }) : tr("pending", { name, part: word }) };
+    if (here) return { here: true, text: tr("playingRow"), said: ev ? tr("playingEveryday", { name }) : tr("playing", { name, part: word }) };
+    return { here: false, text: ev ? tr("pendingRowEveryday") : tr("pendingRow", { part: word }), said: ev ? tr("pendingEveryday", { name }) : tr("pending", { name, part: word }) };
   }
 
   // The one polite announcement of the pick and the copy (the row shows them).
@@ -424,22 +430,37 @@ class Editor {
     if (el) el.textContent = text;
   }
 
-  // A preview picked: kept by the core until the dialog closes, its line in
-  // the row that was clicked (the one picked before goes).
+  // A preview picked, its line in the row that was clicked (the one picked
+  // before goes): played in the preview frame where the dialog has two
+  // columns (PreviewFrame), else, or when the frame does not come up, kept
+  // by the core until the dialog closes (editorPreview). A pick played in
+  // the frame is spent: it does not play on the dashboard afterwards.
   preview(id, part) {
     const s = byId(id);
     if (!s || this.previewOff()) return;
     const key = isEveryday(s) ? id : `${id}:${part}`;
-    editorPreview(key, this.ended);
-    this.pick = { id, key, ...this.pickText(s, part) };
+    const wait = () => {
+      editorPreview(key, this.ended);
+      this.pick = { id, key, ...this.pickText(s, part) };
+      this.say(this.pick.said);
+      this.render();
+    };
+    this.frame.stop();
+    if (!this.frame.usable()) return wait();
+    editorPreview(null); // a pick waiting for the dialog to close goes
+    this.pick = { id, key, ...this.pickText(s, part, true) };
     this.say(this.pick.said);
     this.render();
+    const mine = this.pick;
+    this.frame.start(key, this.cfg, this.h, this.ended).then((up) => { if (!up && this.pick === mine) wait(); });
   }
 
   cancel() {
-    editorPreview(null);
+    const here = !!(this.pick && this.pick.here);
     this.pick = null;
-    this.say(tr("cancelled"));
+    if (here) this.frame.stop();
+    else editorPreview(null);
+    this.say(tr(here ? "stopped" : "cancelled"));
     this.render();
   }
 
@@ -675,13 +696,12 @@ class Editor {
   panel(slot) {
     const r = slot.shadowRoot || slot.attachShadow({ mode: "open" });
     if (!r.firstChild) {
-      r.innerHTML = `<style>${PANEL_CSS}</style><section class="wp"><h3></h3><p class="mk"></p><p class="pk" hidden><span></span><button type="button"></button></p><h4></h4><div class="ax" aria-hidden="true"></div><ul class="st"></ul><p class="none" hidden></p><p class="ev"></p><p class="key" aria-hidden="true"></p></section>`;
+      r.innerHTML = `<style>${PANEL_CSS}</style><section class="wp"><h3></h3><p class="mk"></p><p class="pk" hidden><span></span><button type="button"></button></p><div class="fr"></div><h4></h4><div class="ax" aria-hidden="true"></div><ul class="st"></ul><p class="none" hidden></p><p class="ev"></p><p class="key" aria-hidden="true"></p></section>`;
       r.querySelector("h3").textContent = tr("withThese");
       r.querySelector(".mk").textContent = tr("editOnly");
       r.querySelector("h4").textContent = tr("comingUp", { n: UPCOMING });
       r.querySelector(".wp").setAttribute("aria-label", tr("withThese"));
       const cx = r.querySelector(".pk button");
-      cx.textContent = tr("cancelPreview");
       cx.addEventListener("click", (e) => { e.stopPropagation(); this.cancel(); });
       r.querySelector(".key").replaceChildren(...["day", "near", "turns", "behind"].map((k) => {
         const x = document.createElement("span"), c = document.createElement("i");
@@ -690,13 +710,15 @@ class Editor {
         return x;
       }));
     }
-    const n = today(), locale = localeOf(this.h), readable = !!summary(this.cfg);
-    const key = JSON.stringify([this.cfg, this.pick && this.pick.key, n, locale, readable]);
+    this.slot = slot;
+    const n = today(), locale = localeOf(this.h), readable = !!summary(this.cfg), here = !!(this.pick && this.pick.here);
+    const key = JSON.stringify([this.cfg, this.pick && this.pick.key, here, n, locale, readable]);
     if (slot.dataset.k === key) return;
     slot.dataset.k = key;
     const pk = r.querySelector(".pk");
     pk.hidden = !this.pick;
     pk.querySelector("span").textContent = this.pick ? this.pick.said : "";
+    pk.querySelector("button").textContent = tr(here ? "stop" : "cancelPreview");
     const st = readable ? strip(this.cfg, n, locale) : { days: [], rows: [], free: 0, everyday: [], off: false };
     const cells = (list) => list.map((c) => { const i = document.createElement("i"); i.className = c ? `c ${c.kind === "hidden" ? "behind" : c.kind}` : "c"; return i; });
     // the days: a date every week over the strip
@@ -739,6 +761,6 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
     readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
-    missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };

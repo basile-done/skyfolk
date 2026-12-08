@@ -710,8 +710,9 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
   // ▶ opens the row (the whole list first, if the row is beyond the first 8), then a part
   const pick = async (p, id, part) => {
     await p.evaluate((x) => { if ($li(x).hidden) $all(); }, id);
-    await p.locator(`li[data-id="${id}"] .pv`).click();
-    if (part) await p.locator(`li[data-id="${id}"] .op button[data-part="${part}"]`).click();
+    await until(p, (i) => !!$li(i), id);
+    await p.evaluate((i) => $li(i).querySelector(".pv").click(), id);
+    if (part) await p.evaluate(([i, pt]) => $li(i).querySelector(`.op button[data-part="${pt}"]`).click(), [id, part]);
   };
   const copyLink = async (p, id) => {
     await p.evaluate((x) => { if ($li(x).hidden) $all(); }, id);
@@ -1284,6 +1285,135 @@ describe("\"With these settings\": the panel under the card in the dialog's prev
     await search.fill("weihnachten");
     assert.deepEqual(await p.evaluate(() => $rows(0)), ["weihnachten-de"]);
   }, PV);
+});
+
+describe("the preview frame: ▶ plays in the dialog's preview half where it has two columns (dialog=1, preview=1)", () => {
+  const WIDE = { haform: true, viewport: { width: 1280, height: 800 }, query: { dialog: "1", preview: "1" }, cfg: { ...only("mos-nicolae-ro", "snowman"), ...rhythm(0.25) } };
+  // the frame, its card and what is drawn in it (null: no frame)
+  const frameOf = (p) => p.evaluate(() => {
+    const slot = window.preview.shadowRoot.querySelector(".sf-with"), f = slot && slot.shadowRoot.querySelector(".fr iframe");
+    if (!f) return null;
+    const d = f.contentDocument, b = f.getBoundingClientRect(), card = d && d.querySelector(".s > *");
+    return {
+      w: Math.round(b.width), h: Math.round(b.height), hidden: f.getAttribute("aria-hidden"), tab: f.tabIndex, inert: f.hasAttribute("inert"), taps: getComputedStyle(f).pointerEvents,
+      mark: d.documentElement.hasAttribute(sfTest.names.frame), card: card && card.localName, strip: card && card.shadowRoot && card.shadowRoot.querySelector(".t").textContent,
+      cards: d.querySelectorAll("[data-sf-perch]").length, layer: !!d.getElementById(sfTest.ids.LAYER_ID), stage: !!d.getElementById(sfTest.ids.SHOW_ID),
+      inner: [f.contentWindow.innerWidth, f.contentWindow.innerHeight],
+    };
+  });
+  const panelPick = (p) => p.evaluate(() => { const r = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot, pk = r.querySelector(".pk"); return pk.hidden ? null : [pk.querySelector("span").textContent, pk.querySelector("button").textContent]; });
+  const rowPick = (p, id) => p.evaluate((i) => { const pk = $li(i).querySelector(".pk"); return pk.hidden ? null : [pk.querySelector("span").textContent, pk.querySelector(".cx").textContent]; }, id);
+  const play = async (p, id = "mos-nicolae-ro", part = "day") => {
+    await until(p, (i) => !!$li(i), id);
+    await p.evaluate((i) => $li(i).querySelector(".pv").click(), id);
+    if (part) await p.evaluate(([i, pt]) => $li(i).querySelector(`.op button[data-part="${pt}"]`).click(), [id, part]);
+  };
+  // the frame's own core (its test hook), from inside the frame
+  const inFrame = (p, fn, arg) => p.evaluate(async ([src, a]) => {
+    const f = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".fr iframe");
+    const T = (await f.contentWindow.eval(`import(${JSON.stringify(sfTest.url)})`)).__test;
+    return new Function("T", "a", `return (${src})(T, a);`)(T, a);
+  }, [fn.toString(), arg]);
+  const start = async (p) => {
+    await ready(p);
+    await helpers(p);
+    await until(p, () => !!window.preview.shadowRoot.querySelector(".sf-with"));
+  };
+
+  edTest("plays the day on a model dashboard in the panel: the row and the panel say so with Stop; nothing waits for the dashboard; only the card's own files are fetched", async (p) => {
+    await start(p);
+    const before = p.reqs.length;
+    await play(p);
+    assert.deepEqual(await rowPick(p, "mos-nicolae-ro"), ["Playing in the preview.", "Stop"]);
+    assert.deepEqual(await panelPick(p), ["Moș Nicolae, the day, is playing in the preview.", "Stop"]);
+    assert.equal(await p.evaluate(() => $ed(".say").textContent), "Moș Nicolae, the day, is playing in the preview.");
+    await until(p, () => { const f = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".fr iframe"); return !!(f && f.contentDocument && f.contentDocument.getElementById(sfTest.ids.SHOW_ID)); }, null, LATER);
+    const f = await frameOf(p);
+    assert.deepEqual([f.hidden, f.tab, f.inert, f.taps, f.mark, f.card, f.cards, f.layer, f.stage], ["true", -1, true, "none", true, "skyfolk-card", 5, true, true]);
+    assert.ok(f.w <= 500 && f.w >= 280 && f.h >= 400 && f.h <= 560, `${f.w} x ${f.h}`);
+    assert.deepEqual(f.inner, [f.w, f.h], "the frame is the screen");
+    assert.equal(f.strip, await p.evaluate(() => window.preview.shadowRoot.querySelector(".t").textContent), "the strip as the dialog's card has it");
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null, "nothing waits for the dashboard");
+    assert.deepEqual(await inFrame(p, (T) => [T.SHOW.run && T.SHOW.run.pick.id, T.SHOW.run && T.SHOW.run.forced, T.SHOW.timer]), ["mos-nicolae-ro", true, 0]);
+    const got = p.reqs.slice(before).map((r) => new URL(r.url)).map((u) => u.pathname.split("/").pop());
+    assert.ok(got.includes("skyfolk.js") && got.includes("skyfolk-show-mos-nicolae-ro.js"), got.join());
+    assert.deepEqual(got.filter((n) => !/^skyfolk(-show-mos-nicolae-ro|-helpers-[a-z]+)?\.js$/.test(n) && !/^skyfolk-about-mos-nicolae-ro\.js$/.test(n)), [], "the core, the show's file and its helpers (and the row's about file), nothing else");
+    // its window ends: the frame goes, and so do the lines
+    await inFrame(p, (T) => T.SHOW.stop());
+    await until(p, () => !window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".fr iframe"));
+    assert.equal(await rowPick(p, "mos-nicolae-ro"), null);
+    assert.equal(await panelPick(p), null);
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), null, "spent: it does not play on the dashboard afterwards");
+  }, WIDE);
+
+  edTest("Stop (in the row or the panel), the tab hidden, or the editor gone: the frame goes at once", async (p) => {
+    await start(p);
+    const up = () => until(p, () => !!window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".fr iframe"));
+    const gone = () => until(p, () => !window.preview.shadowRoot.querySelector(".sf-with") || !window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".fr iframe"));
+    await play(p, "snowman", null); // an everyday show: ▶ alone
+    await up();
+    assert.deepEqual(await rowPick(p, "snowman"), ["Playing in the preview.", "Stop"]);
+    assert.deepEqual(await panelPick(p), ["Snowman is playing in the preview.", "Stop"]);
+    await p.evaluate(() => $li("snowman").querySelector(".cx").click());
+    await gone();
+    assert.equal(await p.evaluate(() => $ed(".say").textContent), "Preview stopped.");
+    assert.equal(await rowPick(p, "snowman"), null);
+    await play(p);
+    await up();
+    await p.evaluate(() => window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".pk button").click());
+    await gone();
+    await play(p);
+    await up();
+    await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
+    await gone();
+    await p.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
+    await play(p);
+    await up();
+    await p.evaluate(() => window.ed.remove());
+    await gone();
+  }, WIDE);
+
+  edTest("with reduced motion it plays, forced for its window; a weather change and dark mode reach its card", async (p) => {
+    await start(p);
+    await play(p);
+    await until(p, () => { const f = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".fr iframe"); return !!(f && f.contentDocument && f.contentDocument.getElementById(sfTest.ids.SHOW_ID)); }, null, LATER);
+    assert.deepEqual(await inFrame(p, (T) => [matchMedia("(prefers-reduced-motion: reduce)").matches, T.SHOW.reduced(), T.SHOW.deviceReduced()]), [true, false, true]);
+    const wx = await p.evaluate(() => window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".fr iframe").contentDocument.querySelector(".s > *")._entity);
+    await p.evaluate((id) => {
+      window.ed.hass = { ...window.hass, states: { ...window.hass.states, [id]: { ...window.hass.states[id], state: "snowy", attributes: { temperature: -3 } } }, themes: { darkMode: true } };
+    }, wx);
+    await until(p, () => { const d = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".fr iframe").contentDocument; return d.querySelector(".s > *").shadowRoot.querySelector(".t").textContent === "Snowy"; });
+    assert.equal(await inFrame(p, (T) => T.SkyfolkCard._live.values().next().value._sc.dark), true);
+    assert.equal(await p.evaluate(() => Object.keys(window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".fr iframe").contentDocument.querySelector(".s > *")._hass.states).sort().join()), `sun.sun,${wx}`, "only the weather's and the sun's states");
+  }, { ...WIDE, reduced: true });
+
+  edTest("falls back to playing on the dashboard after the dialog closes: the frame cannot load the core", async (p) => {
+    await start(p);
+    await p.route(/\/skyfolk\.js(\?|$)/, (r) => r.abort());
+    await play(p);
+    await until(p, () => sfTest.EDITOR_PICK.pick === "mos-nicolae-ro:day", null, LATER);
+    assert.deepEqual(await rowPick(p, "mos-nicolae-ro"), ["Plays the day on the dashboard when you close this dialog.", "Cancel preview"]);
+    assert.equal(await frameOf(p), null, "nothing left behind");
+  }, { ...WIDE, missing: true });
+
+  edTest("falls back when the frame has not come up within 4 seconds", async (p) => {
+    await start(p);
+    await p.route(/\/skyfolk\.js(\?|$)/, () => {}); // never answered
+    await play(p);
+    await p.waitForTimeout(2500);
+    assert.deepEqual(await rowPick(p, "mos-nicolae-ro"), ["Playing in the preview.", "Stop"]);
+    await until(p, () => sfTest.EDITOR_PICK.pick === "mos-nicolae-ro:day", null, LATER);
+    assert.deepEqual(await rowPick(p, "mos-nicolae-ro"), ["Plays the day on the dashboard when you close this dialog.", "Cancel preview"]);
+    assert.equal(await frameOf(p), null);
+  }, WIDE);
+
+  edTest("one column (under 1000 px): today's behaviour, no frame", async (p) => {
+    await start(p);
+    await play(p);
+    assert.equal(await p.evaluate(() => sfTest.EDITOR_PICK.pick), "mos-nicolae-ro:day");
+    assert.deepEqual(await rowPick(p, "mos-nicolae-ro"), ["Plays the day on the dashboard when you close this dialog.", "Cancel preview"]);
+    assert.equal(await frameOf(p), null);
+  }, { ...WIDE, viewport: { width: 900, height: 800 } });
 });
 
 describe("the editor's settings saved and read back (mock dashboard)", () => {
