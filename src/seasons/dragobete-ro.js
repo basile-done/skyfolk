@@ -113,8 +113,9 @@ const TIT = [
 ];
 const SIT = 0, SING = 1, FLAP = 2, FLUFF = 4, SLEEP = 5;
 const HEN = TIT.map((f) => recolour(recolour(f, { y: "f" }), { k: "f" }, [6, 7]));
-// A twig in the beak (7 × 3) and a caterpillar for the sitting bird (4 × 2).
-const TWIG = ["t......", ".tttxt.", "......t"];
+// A twig in the beak (11 × 4, forked, a bud on it: it has to show when the
+// wind takes it off the nest) and a caterpillar for the sitting bird (4 × 2).
+const TWIG = ["t.......i..", ".tt....tt..", "...ttxtttxt", "......t...."];
 const GRUB = [".ii.", "i..i"];
 // A little branch under the birds when they shelter under a card (16 × 2).
 const PERCH = ["tttxtttttxtttt..", "....t.....t....."];
@@ -413,6 +414,7 @@ function drawNest(run, box) {
   box.el.innerHTML = html;
   // The sitters sit in the nest: the nest's front covers their feet.
   if (D.sleep) stars(run, box, 3);
+  blownTwig(run, box);
 }
 const nestBox = (run) => firstBox(run.dg.nest);
 // The mate flies in to the rim from off the card (with a twig or a grub), or out again.
@@ -425,7 +427,7 @@ async function flight(run, d, out, carry, side) {
   const node = el.firstChild;
   node.style.left = `${rx}px`;
   node.style.top = `${ry}px`;
-  if (carry) node.insertAdjacentHTML("beforeend", frameHtml(carry, 0, side > 0 ? -6 : k.w - 6, 4));
+  if (carry) node.insertAdjacentHTML("beforeend", frameHtml(carry, 0, (side > 0 ? -6 : k.w - 6) - Math.max(0, (carry.w - 18) / 2), 4));
   box.el.appendChild(node);
   const [fx, fy] = [far[0] - rx, far[1] - ry];
   const a = out ? [0, 0] : [fx, fy], b = out ? [fx, fy] : [0, 0];
@@ -456,16 +458,30 @@ async function bringTwig(run, d, side) {
   }
   return run.sleep(1200);
 }
-// Wind: a twig blows off the nest; the bird goes after it and brings it back.
-async function windTwig(run, d, side) {
-  const box = firstBox(d), S = sprites();
-  if (!box || d.data.stage < 2 || DECOR.state !== "shown") return true;
-  const P = nestSpots(box), el = frameEl(S.twig, 0, P.nx + 10, P.ny + 2);
+// Wind: a twig blows off the nest (lifting, turning over slowly, carried
+// well clear before it fades: 2.6 s in view); the bird goes after it and
+// brings it back. Its flight is kept in the nest's data and drawn again
+// part-way through when the nest is redrawn (the bird taking off redraws
+// it: the twig used to vanish then, 0.4 s after it left).
+const TWIG_MS = 2600;
+function blownTwig(run, box) {
+  const b = box.data.blown, t = b ? performance.now() - b.t0 : 0;
+  if (!b || t >= TWIG_MS) { box.data.blown = null; return; }
+  const P = nestSpots(box), el = frameEl(sprites().twig, 0, P.nx + 4, P.ny), s = b.side;
+  el.className = "blown";
   box.el.appendChild(el);
-  run.fx(el, [{ transform: "translate(0,0) rotate(0)", opacity: 1 }, { transform: `translate(${side * 90}px,-40px) rotate(${side * 300}deg)`, opacity: 1, offset: 0.6 }, { transform: `translate(${side * 220}px,-20px) rotate(${side * 600}deg)`, opacity: 0 }], { duration: 1500, easing: "ease-out", fill: "forwards" });
+  run.fx(el, [{ transform: "translate(0,0) rotate(0)", opacity: 1 }, { transform: `translate(${s * 24}px,-26px) rotate(${s * 40}deg)`, opacity: 1, offset: 0.25 },
+    { transform: `translate(${s * 120}px,-46px) rotate(${s * 200}deg)`, opacity: 1, offset: 0.75 }, { transform: `translate(${s * 200}px,-30px) rotate(${s * 300}deg)`, opacity: 0 }],
+  { duration: TWIG_MS, delay: -t, easing: "ease-out", fill: "forwards" });
+}
+async function windTwig(run, d, side) {
+  const box = firstBox(d);
+  if (!box || d.data.stage < 2 || DECOR.state !== "shown") return true;
+  d.data.blown = { t0: performance.now(), side };
+  blownTwig(run, box);
   d.data.stage--;
   d.data.hearted = d.data.hearted && d.data.stage >= NEST_DONE;
-  if (!(await run.sleep(400))) return false;
+  if (!(await run.sleep(600))) return false;
   if (d.data.mate !== "away") { d.data.mate = "away"; DECOR.redraw(d); if (!(await flight(run, d, true, null, side))) return false; }
   if (!(await run.sleep(500))) return false;
   return bringTwig(run, d, side);

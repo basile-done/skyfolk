@@ -58,6 +58,20 @@ describe("dragobete-ro", () => {
     assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="flock"]')), false, "no flock in the rain");
   }, { mode: "window", cfg: cfg("day", "rainy", "afternoon", 5), timeout: 120000 });
 
+  h.test("the day in the wind: a twig blows off the nest and stays in view while the bird takes off after it, then it is brought back", async (p) => {
+    await until(p, () => T.decor("nest").length === 1, null, 15000);
+    await until(p, () => !!T.decor("nest")[0]?.querySelector(".blown"), null, 45000);
+    // Seen for 2 s or more, through the nest's redraw as the bird leaves (it used to vanish after 0.4 s).
+    const seen = await p.evaluate(async () => {
+      const t0 = performance.now(), on = () => [...(T.decor("nest")[0]?.querySelectorAll(".blown") || [])].some((e) => +getComputedStyle(e).opacity > 0.5);
+      while (on() && performance.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50));
+      return performance.now() - t0;
+    });
+    assert.ok(seen >= 2000, `the twig in view for ${Math.round(seen)} ms`);
+    assert.ok(await p.evaluate((id) => sfTest.season(id).internals.sprites().twig.w >= 22, ID), "a twig as long as the bird");
+    await until(p, () => !!T.decor("nest")[0]?.querySelector(".fly"), null, 10000);
+  }, { mode: "window", cfg: cfg("day", "windy", "afternoon", 6), timeout: 90000 });
+
   h.test("the day at night: the pair asleep in the finished nest under twinkling stars; the two stroll with a glow", async (p) => {
     await until(p, () => T.decor("nest").length === 1, null, 15000);
     const r = await p.evaluate((f) => { const n = T.decor("nest")[0], ev = (0, eval)(f); return { nest: ev(n.querySelector(".nst")), birds: [ev(n.querySelector(".cock")), ev(n.querySelector(".hen"))], stars: n.querySelectorAll(":scope > div:not(.nst):not(.cock):not(.hen)").length }; }, FRAME);

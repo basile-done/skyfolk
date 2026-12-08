@@ -188,6 +188,11 @@ describe("Dragobete: sprites", () => {
     }
   });
 
+  test("the twig the wind takes off the nest is big enough to follow: 11 × 4 (was 7 × 3), forked, with a bud", () => {
+    const [f] = ART.twig.frames;
+    assert.deepEqual(size([f]), [11, 4]);
+    assert.ok(ink(f) >= 14 && has(f, "x") && has(f, "i"));
+  });
   test("small things: a heart for the one moment, pairs in the flock", () => {
     assert.deepEqual(size([HEART]), [5, 4]);
     assert.equal(FLOCK.length, 2);
