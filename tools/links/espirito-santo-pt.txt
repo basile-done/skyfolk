@@ -1,0 +1,21 @@
+Friday, small hours: a member hangs the red flag with the white dove from the império's window | espirito-santo-pt:lead,clear-night,night,rising,13
+Friday, dawn: the flag hung, the império shut | espirito-santo-pt:lead,sunny,dawn,rising,13
+Friday, morning: the foliões play over the cards, two young cattle in paper flowers behind; a stop at the império | espirito-santo-pt:lead,sunny,morning,17
+Friday, dusk: round sweet loaves handed out at a house door | espirito-santo-pt:lead,partlycloudy,dusk,15
+Friday, evening: the same door, its window lit | espirito-santo-pt:lead,clear-night,night,rising:0,13
+Saturday, dawn: flowers hung about the império's door | espirito-santo-pt:lead:1,sunny,dawn,rising,13
+Saturday, afternoon: the cattle walk again, the império in flowers | espirito-santo-pt:lead:1,partlycloudy,afternoon,19
+Sunday, dawn: the member opens the império's door wide, flowers about it, the flag hanging from the window | espirito-santo-pt:day,sunny,dawn,rising,14
+Sunday, morning: the flag carried at the head, the foliões play at the open império | espirito-santo-pt:day,sunny,morning,18
+Sunday, afternoon: the long table laid, a man, a woman and a stranger sit down | espirito-santo-pt:day,sunny,afternoon,20
+Sunday, dusk: each guest rises and is handed a loaf | espirito-santo-pt:day,sunny,dusk,17
+Sunday, evening: the lit império, the table with its loaves, a last tune | espirito-santo-pt:day,clear-night,night,rising:0,14
+Monday, afternoon: the table cleared and laid again, strangers sit down | espirito-santo-pt:day:1,partlycloudy,afternoon,19
+Sunday, afternoon, rain: the awning over the table, umbrellas | espirito-santo-pt:day,rainy,afternoon,15
+Sunday, afternoon, storm: two guests, everyone hurries | espirito-santo-pt:day,lightning-rainy,afternoon,16
+Sunday, afternoon, snow: snow on the awning, the soup steams | espirito-santo-pt:day,snowy,afternoon,freezing,-2
+Friday, morning, snow: the cattle walk in snow | espirito-santo-pt:lead,snowy,morning,freezing,-3
+Sunday, morning, fog: the império lit by day | espirito-santo-pt:day,fog,morning,12
+Sunday, afternoon, hot | espirito-santo-pt:day,sunny,afternoon,hot,34
+Friday, morning, ice: one slip on the way | espirito-santo-pt:lead,sunny,morning,freezing,-4
+Sunday, phone: the table on one card | espirito-santo-pt:day,partlycloudy,afternoon,18
