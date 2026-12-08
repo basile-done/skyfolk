@@ -46,6 +46,9 @@ download.
   a cost ceiling (the animated area, the running animations and the
   elements drawn), and check that every animation moves or fades only,
   the cheap kind for a television's graphics chip.
+- The Easter shows' baskets, props and eggs and As Maias's sprigs now
+  grow in on the graphics chip alone, as everything else does; they kept
+  a television's slower main processor busy while they grew (#109).
 
 New show:
 

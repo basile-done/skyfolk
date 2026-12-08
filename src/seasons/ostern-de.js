@@ -212,7 +212,7 @@ function prop(run, id, f, lit = false) {
       if (fire) loops.set(box.card.el, run.loop(box.el.querySelector("[data-flames] img"), F.w, 1100, 2, flamePair(box.ctx)));
     },
     // it grows in from its foot, never above its box (a box lowered onto a stand-in card has its top on the keep-clear line)
-    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; run.fx(box.el, [{ transform: "scale(.85)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 500, easing: "ease-out" }); },
   }));
 }
 // A thing's frame changed and redrawn, with a soft dip when it was on view.
