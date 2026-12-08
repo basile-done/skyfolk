@@ -477,6 +477,8 @@ function honeyOn(run, cardEls, frames) {
 // Which cards carry the hives and the honey: hives on every other card from
 // the top (wide enough), honey on the others; a hive card also takes honey
 // when it is wide enough for both. → { apiary: [card], honey: [card] }
+// (The toolkit's pickCard gives one card at random for one scene; this
+// spreads several things over the cards in a fixed order, on its byTop.)
 function pickCards(cards, nHives, nHoney) {
   const ok = byTop(cards, (c) => c.width >= AP.W + 30);
   const apiary = [], honey = [];

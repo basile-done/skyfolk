@@ -244,15 +244,16 @@ const BUBBLE = [
 const FROZEN = [["..gg..", ".gnng.", "gngggg", "gggggg", ".gggg.", "..gg.."]];
 
 // ---- chalk drawings on the card tops, flat on the ground (seen at a low
-// angle: wide and short), drawn without an outline. 6 rows high.
-// Digits 1–6 for the hopscotch, 3 × 4.
+// angle: wide and short), drawn without an outline. 6 rows high; the
+// hopscotch 7, so that its numbers are whole digits (3 × 5) that can be read.
+// Digits 1–6 for the hopscotch, 3 × 5.
 const DIGITS = [
-  [".3.", "33.", ".3.", "333"], ["33.", "..3", ".3.", "333"], ["333", ".33", "..3", "333"],
-  ["3.3", "3.3", "333", "..3"], ["333", "33.", "..3", "33."], [".33", "3..", "333", "333"],
+  [".3.", "33.", ".3.", ".3.", "333"], ["33.", "..3", ".3.", "3..", "333"], ["33.", "..3", ".3.", "..3", "33."],
+  ["3.3", "3.3", "333", "..3", "..3"], ["333", "3..", "33.", "..3", "33."], [".33", "3..", "333", "3.3", "333"],
 ];
-// The hopscotch: six boxes in a row, 37 × 6; HOP_SQUARES: the boxes' centres (art px).
+// The hopscotch: six boxes in a row, 37 × 7; HOP_SQUARES: the boxes' centres (art px).
 const HOPSCOTCH = (() => {
-  const rows = ["3".repeat(37), ...Array.from({ length: 4 }, () => Array.from({ length: 37 }, (_, x) => (x % 6 === 0 ? "3" : ".")).join("")), "3".repeat(37)];
+  const rows = ["3".repeat(37), ...Array.from({ length: 5 }, () => Array.from({ length: 37 }, (_, x) => (x % 6 === 0 ? "3" : ".")).join("")), "3".repeat(37)];
   let g = rows;
   DIGITS.forEach((dg, k) => { g = stamp(g, dg.map((r) => r.replace(/3/g, "6")), 6 * k + 2, 1); });
   return g;
@@ -376,7 +377,7 @@ const cardOf = (run, el) => DECOR.forPass(run.owner).find((c) => c.el === el) ||
 function chalkFor(run, spots, p) {
   const S = sprites();
   const d = run.decorate({
-    id: "chalk", zone: "top", h: 12, inset: 0, sink: 14,
+    id: "chalk", zone: "top", h: 14, inset: 0, sink: 16, // the hopscotch is 14 px high, the others 12
     data: { spots, fade: p.fade, fresh: p.fresh, washed: false },
     pick: (cards, dd) => (dd.data.washed ? [] : cards.filter((c) => dd.data.spots.some((s) => s.el === c.el))),
     draw(box) {
@@ -413,8 +414,7 @@ const BALLOON_BOX = { w: 18, h: 52 };
 function balloonHtml(S, shape, colour, k) {
   const b = S[shape];
   return `<div class="bl" data-k="${k}" style="position:absolute;left:0;top:0;width:${BALLOON_BOX.w}px;height:${BALLOON_BOX.h}px;transform-origin:50% 100%">`
-    + `<img alt="" src="${S.bstring.url}" width="${S.bstring.w}" height="${S.bstring.h}" style="position:absolute;left:0;top:20px">`
-    + frameHtml(b, colour) + `</div>`;
+    + frameHtml(S.bstring, 0, 0, 20) + frameHtml(b, colour) + `</div>`;
 }
 function balloonsFor(run, els, w) {
   const S = sprites();
@@ -451,17 +451,27 @@ function caughtFor(run, el, stage, w) {
 }
 // The kite after the day: stuck on a card top, tilted, its tail hanging over
 // the card's right edge (it flutters in the wind). data.taken once fetched.
-function stuckFor(run, el, w) {
-  const S = sprites(), k = S.kite, t = S.tail, r = (58 * Math.PI) / 180;
+// Where its pictures go in the box (px): the kite turned by 58° about a
+// point 60 % down its spine, its bottom tip at the box's right edge, the
+// tail's string starting at that tip. Pure on the two sprites' sizes.
+function stuckLayout(k, t) {
+  const r = (58 * Math.PI) / 180, oy = 0.6 * k.h, d = k.h - 3 - oy; // the tip pixel's centre, below the turning point
   // the turned kite's corner reaches above its picture: the box includes it
-  const over = Math.max(0, Math.ceil(2 - 0.6 * k.h + (k.w / 2) * Math.sin(r) + 0.6 * k.h * Math.cos(r)));
+  const over = Math.max(0, Math.ceil(2 - oy + (k.w / 2) * Math.sin(r) + oy * Math.cos(r)));
+  const w = k.w + 8, ky = over - 2, kx = Math.round(w - 1 - k.w / 2 - d * Math.sin(r));
+  const tip = { x: kx + k.w / 2 + d * Math.sin(r), y: ky + oy + d * Math.cos(r) };
+  const sx = t.w / 2; // the tail's string: the middle of its picture, its top row under the clear ring
+  return { w, h: k.h - 6 + over, over, kx, ky, tx: Math.round(tip.x - sx), ty: Math.round(tip.y - 3), tip, mid: kx + k.w / 2 };
+}
+function stuckFor(run, el, w) {
+  const S = sprites(), k = S.kite, t = S.tail, L = stuckLayout(k, t);
   return run.decorate({
-    id: "stuck-kite", zone: "top-right", w: k.w, h: k.h - 6 + over, inset: 8, sink: 3,
-    data: { el, taken: false },
+    id: "stuck-kite", zone: "top-right", w: L.w, h: L.h, inset: 0, sink: 3,
+    data: { el, taken: false, mid: L.mid },
     pick: (cards, d) => (d.data.taken ? [] : cards.filter((c) => c.el === d.data.el)),
     draw(box) {
-      box.el.innerHTML = frameHtml(t, 0, box.w - 2, box.h - 8, { cls: "tl", style: "transform-origin:50% 0" })
-        + frameHtml(k, 0, 0, over - 2, { cls: "kt", style: "transform:rotate(-58deg);transform-origin:50% 60%" });
+      box.el.innerHTML = frameHtml(t, 0, L.tx, L.ty, { cls: "tl", style: "transform-origin:50% 0" })
+        + frameHtml(k, 0, L.kx, L.ky, { cls: "kt", style: "transform:rotate(-58deg);transform-origin:50% 60%" });
       const tl = box.el.querySelector(".tl");
       run.loop(tl.querySelector("img"), t.w, w.wind ? 400 : 1600, 2);
       if (w.wind) run.fx(tl, [{ transform: "rotate(-18deg)" }, { transform: "rotate(-34deg)" }, { transform: "rotate(-18deg)" }], { duration: 700, iterations: Infinity });
@@ -507,12 +517,9 @@ function popAt(cards, x, y, y1) {
 // wobble and pops on a card's bottom edge or in the air. In the cold it
 // freezes into a little sphere that falls back onto the card and rolls.
 function bubble(run, d, w, x, y, cardTop) {
-  const S = sprites(), sp = w.freeze ? S.frozen : S.bubble, el = document.createElement("div");
-  el.className = "db";
-  el.style.cssText = `left:0;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden`;
-  el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}">`;
+  const S = sprites(), sp = w.freeze ? S.frozen : S.bubble, el = frameEl(sp, 0, 0, 0, { cls: "db" });
   d.g.appendChild(el);
-  if (sp.n > 1) run.loop(el.firstChild, sp.w, 700, 2);
+  if (sp.n > 1) run.loop(el.querySelector("img"), sp.w, 700, 2);
   const at = (X, Y, extra = "") => ({ transform: `translate(${Math.round(X - sp.w / 2)}px,${Math.round(Y - sp.h / 2)}px)${extra}` });
   let kf, ms, end;
   if (w.freeze) {
@@ -645,15 +652,14 @@ function rig(run, el, mode, w) {
   wrap.className = "kr";
   wrap.style.cssText = `position:absolute;left:0;top:0;width:${el.style.width};height:${el.style.height};transform-origin:${HAND[0]}px ${HAND[1]}px`;
   el.fl.insertBefore(wrap, el.fr);
-  const img = (sp, x, y, extra = "") => `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="left:${x}px;top:${y}px;${extra}">`;
   const tailSp = w.lit ? S.tailLit : S.tail, fade = w.fog ? "opacity:.1;" : "";
   // flying: string from the hand up to the bridle, the kite, its tail
   const sx = HAND[0] - (S.stringFly.w - 1), sy = HAND[1] - (S.stringFly.h - 1), bx = sx + 1, by = sy + 1;
   const kx = bx - 15, ky = by - 15, tx = kx + 15 - 9, ty = ky + 27 - 3;
-  const fly = `<div class="kf">${img(S.stringFly, sx, sy)}`
+  const fly = `<div class="kf">${frameHtml(S.stringFly, 0, sx, sy, { cls: "ks" })}`
     + (w.lit ? `<div class="glow" style="width:64px;height:64px;left:${bx - 32}px;top:${by - 32}px"></div>` : "")
-    + `<div class="tl" style="position:absolute;left:${tx}px;top:${ty}px;width:${tailSp.w}px;height:${tailSp.h}px;overflow:hidden;${fade}">${img(tailSp, 0, 0)}</div>`
-    + `<div class="kk" style="position:absolute;left:${kx}px;top:${ky}px;width:${k.w}px;height:${k.h}px;transform-origin:15px 15px;${fade}">${img(k, 0, 0)}</div></div>`;
+    + frameHtml(tailSp, 0, tx, ty, { cls: "tl", style: fade })
+    + frameHtml(k, 0, kx, ky, { cls: "kk", style: `transform-origin:15px 15px;${fade}` }) + `</div>`;
   if (mode === "fly" || mode === "soar" || mode === "droop") {
     wrap.innerHTML = fly;
     const base = mode === "soar" ? 14 : mode === "droop" ? -34 : 0, sw = mode === "soar" ? 9 : mode === "droop" ? 2 : 5;
@@ -672,15 +678,15 @@ function rig(run, el, mode, w) {
   if (mode === "drag" || mode === "hop") {
     // dragged: a short sagging string back to the kite tumbling on the ground, its tail flat behind
     const ex = HAND[0] - (S.stringDrag.w - 1), gx = ex + 1, gy = HAND[1] + 2;
-    wrap.innerHTML = `<div class="kd">${img(S.stringDrag, ex, HAND[1] - 1)}${img(S.tailFlat, gx - 15 - S.tailFlat.w + 6, 28)}`
-      + `<div class="lift" style="position:absolute;left:${gx - 15}px;top:${gy - 15}px;width:${k.w}px;height:${k.h}px"><div class="kk" style="position:absolute;inset:0;transform:rotate(-45deg);transform-origin:15px 15px">${img(k, 0, 0)}</div></div></div>`
-      + `<div class="kf" style="opacity:0">${img(S.stringFly, sx, sy)}</div>`;
+    wrap.innerHTML = `<div class="kd">${frameHtml(S.stringDrag, 0, ex, HAND[1] - 1, { cls: "ks" })}${frameHtml(S.tailFlat, 0, gx - 15 - S.tailFlat.w + 6, 28)}`
+      + `<div class="lift" style="position:absolute;left:${gx - 15}px;top:${gy - 15}px;width:${k.w}px;height:${k.h}px">${frameHtml(k, 0, 0, 0, { cls: "kk", style: "transform:rotate(-45deg);transform-origin:15px 15px" })}</div></div>`
+      + `<div class="kf" style="opacity:0">${frameHtml(S.stringFly, 0, sx, sy, { cls: "ks" })}</div>`;
     const kk = wrap.querySelector(".kk");
     run.fx(kk, [{ transform: "rotate(-45deg) translateY(0)" }, { transform: "rotate(-30deg) translateY(-5px)", offset: 0.35 }, { transform: "rotate(-52deg) translateY(0)", offset: 0.7 }, { transform: "rotate(-45deg) translateY(0)" }], { duration: 430, iterations: Infinity });
     return wrap;
   }
   // reeled in / carried: rolled up on her back
-  wrap.innerHTML = `<div class="kk" style="position:absolute;left:-8px;top:-2px;width:${k.w}px;height:${k.h}px;transform:rotate(-24deg)">${img(k, 0, 0)}</div>`;
+  wrap.innerHTML = frameHtml(k, 0, -8, -2, { cls: "kk", style: "transform:rotate(-24deg)" });
   return wrap;
 }
 // The kite hops into the air for a moment and flops back (the second lead-up day).
@@ -690,7 +696,7 @@ function liftKite(run, wrap) {
   const ms = 1700, dx = -20, dy = -64;
   run.fx(lift, [{ transform: "translate(0,0)" }, { transform: `translate(${dx * 0.7}px,${dy}px)`, offset: 0.42 }, { transform: `translate(${dx}px,${dy + 6}px)`, offset: 0.6 }, { transform: "translate(0,0)", offset: 0.92 }, { transform: "translate(0,0)" }], { duration: ms, easing: "ease-in-out" });
   run.fx(lift.firstChild, [{ transform: "rotate(-45deg)" }, { transform: "rotate(0deg)", offset: 0.42 }, { transform: "rotate(10deg)", offset: 0.6 }, { transform: "rotate(-80deg)", offset: 0.92 }, { transform: "rotate(-45deg)" }], { duration: ms, easing: "ease-in-out", composite: "replace" });
-  const str = wrap.querySelector(".kd > img"), flyStr = wrap.querySelector(".kf");
+  const str = wrap.querySelector(".kd > .ks"), flyStr = wrap.querySelector(".kf");
   run.fx(str, [{ opacity: 1 }, { opacity: 0, offset: 0.2 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { duration: ms });
   run.fx(flyStr, [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.45 }, { opacity: 1, offset: 0.6 }, { opacity: 0, offset: 0.75 }, { opacity: 0 }], { duration: ms });
 }
@@ -813,7 +819,7 @@ async function fetchVisit(run, ctx, p) {
   const st = run.ijStuck, w = p.w, look = lookOf(ctx, w);
   const box = st && !st.dead && !st.data.taken ? st.boxes.values().next().value : null, c = box && cardOf(run, st.data.el);
   if (!c) return kitePass(run, ctx, { ...p, kite: "none" });
-  const kx = box.x + box.w / 2;
+  const kx = box.x + st.data.mid; // the kite's middle
   const ok = await visit(run, {
     sprite: kidSprite("kite", w), name: "kite-girl", card: c, side: 1, speed: 80,
     dress: (el) => LOOKS.dress(run, el, look, { umbrella: [6, -14], glow: 80 }),
@@ -911,7 +917,7 @@ defineSeason({
   },
   internals: {
     ART, sprites, IJ_PAL, KID_UP, kid, KIDS, OUTFITS, kidFrames, scooter, poser, POSE, huddle, KITE, KITE_BRIDLE, TAIL, TAIL_LIT, TAIL_FLAT,
-    STRING_FLY, STRING_DRAG, BALLOON, BALLOON_SOFT, BALLOON_LIMP, BALLOON_COLOURS, BUBBLE, FROZEN, CHALK, CHALK_KINDS, HOPSCOTCH, HOP_SQUARES, DIGITS, PUDDLE,
+    STRING_FLY, STRING_DRAG, BALLOON, BALLOON_SOFT, BALLOON_LIMP, BALLOON_COLOURS, BUBBLE, FROZEN, CHALK, CHALK_KINDS, HOPSCOTCH, HOP_SQUARES, DIGITS, PUDDLE, stuckLayout,
     weatherOf, plan, cast, popAt, shelterCard, line, STAND, CHEER, JUMP, LEAD_CHALK,
   },
 });

@@ -10,7 +10,7 @@ const ID = "unu-iunie-ro";
 const S = T.season(ID);
 const {
   ART, KIDS, OUTFITS, kidFrames, scooter, poser, POSE, huddle, KITE, KITE_BRIDLE, TAIL, TAIL_LIT, STRING_FLY, STRING_DRAG, BALLOON, BALLOON_SOFT, BALLOON_LIMP,
-  BUBBLE, FROZEN, CHALK, CHALK_KINDS, HOPSCOTCH, HOP_SQUARES, PUDDLE, weatherOf, plan, cast, popAt, shelterCard, line, STAND, CHEER, JUMP, LEAD_CHALK,
+  BUBBLE, FROZEN, CHALK, CHALK_KINDS, HOPSCOTCH, HOP_SQUARES, PUDDLE, stuckLayout, weatherOf, plan, cast, popAt, shelterCard, line, STAND, CHEER, JUMP, LEAD_CHALK,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -221,12 +221,23 @@ describe("1 Iunie: sprites", () => {
   });
   test("chalk: flat drawings 6 px high, no outline; the hopscotch has six numbered boxes", () => {
     for (const k of CHALK_KINDS) {
-      assert.equal(CHALK[k].length, 6, k);
+      assert.equal(CHALK[k].length, k === "hopscotch" ? 7 : 6, k);
       assert.equal(ART[`chalk-${k}`].ring, false, k);
     }
-    assert.deepEqual(size([HOPSCOTCH]), [37, 6]);
+    assert.deepEqual(size([HOPSCOTCH]), [37, 7]);
     assert.equal(HOP_SQUARES.length, 6);
-    for (const x of HOP_SQUARES) assert.ok(HOPSCOTCH.slice(1, 5).some((r) => r.slice(x - 2, x + 3).includes("6")), `a digit in the box at ${x}`);
+    for (const x of HOP_SQUARES) assert.ok(HOPSCOTCH.slice(1, 6).some((r) => r.slice(x - 2, x + 3).includes("6")), `a digit in the box at ${x}`);
     for (let k = 0; k <= 6; k++) assert.equal(HOPSCOTCH[2][6 * k], "3", "the box walls");
+    // each number a whole 3 × 5 digit, one column clear of the walls on each side
+    for (const x of HOP_SQUARES) assert.equal(HOPSCOTCH.slice(1, 6).filter((r) => r.slice(x - 1, x + 2).includes("6")).length, 5, `a 5-row digit at ${x}`);
+  });
+  test("the stuck kite: its tail hangs from the kite's bottom tip, over the card's right edge", () => {
+    // painted sizes (2 px a pixel, a clear ring round each): the kite and the tail
+    const k = { w: (KITE[0].length + 2) * 2, h: (KITE.length + 2) * 2 }, t = { w: (TAIL[0][0].length + 2) * 2, h: (TAIL[0].length + 2) * 2 };
+    const L = stuckLayout(k, t);
+    assert.ok(Math.abs(L.tx + t.w / 2 - L.tip.x) <= 1, `the string's top under the tip (${L.tx + t.w / 2} vs ${L.tip.x})`);
+    assert.ok(L.ty + 2 <= L.tip.y + 1 && L.ty + 2 >= L.tip.y - 3, "the string starts at the tip's height");
+    assert.ok(L.tip.x >= L.w - 2 && L.tip.x <= L.w, "the tip at the box's right edge (the card's, inset 0)");
+    assert.ok(L.kx >= 0 && L.mid < L.w, "the kite inside the box");
   });
 });
