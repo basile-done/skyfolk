@@ -68,6 +68,10 @@ describe("dragobete-ro", () => {
   h.test("afterglow, 26 Feb: the sitting bird stands up to show two eggs; food is brought; flowers in bloom with crocuses; the two stroll", async (p) => {
     await until(p, () => T.decor("nest").length === 1 && T.decor("snowdrops").length >= 4, null, 15000);
     await p.waitForFunction((f) => { const n = T.decor("nest")[0]; return n && (0, eval)(f)(n.querySelector(".nst")) === 7; }, FRAME, { timeout: 15000, polling: 50 });
+    // The eggs stay in view a good while (3 s or more) while she stands aside.
+    const shown = await p.evaluate(async (f) => { const t0 = performance.now(); while ((0, eval)(f)(T.decor("nest")[0].querySelector(".nst")) === 7 && performance.now() - t0 < 6000) await new Promise((r) => setTimeout(r, 50)); return performance.now() - t0; }, FRAME);
+    assert.ok(shown >= 3000, `eggs shown for ${Math.round(shown)} ms`);
+    assert.ok(await p.evaluate(() => T.decor("snowdrops").every((b) => { const r = __rect(b.querySelector(".fl")); return r.width >= 26 && r.height >= 28; })), "snowdrops big enough to read");
     await until(p, () => !!T.decor("nest")[0]?.querySelector(".fly"), null, 20000);
     assert.ok(await p.evaluate(() => T.decor("snowdrops").length >= 4));
     await until(p, (s) => document.querySelector(s), actor("couple"), 30000);

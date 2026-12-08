@@ -120,32 +120,38 @@ const GRUB = [".ii.", "i..i"];
 const PERCH = ["tttxtttttxtttt..", "....t.....t....."];
 
 // The nest, 16 × 8: built bottom-up in six stages (0–5); full with one
-// egg (6) or two (7) peeking over the rim; the snowy form whitens the rim.
+// egg (6) or two (7) over the rim, each 5 × 4, white with red-brown
+// speckles (a great tit's), its bottom row behind the rim; the snowy form
+// whitens the rim.
 const NEST_FULL = [
   "................", "................", ".t...t....t...t.", "ttxtttxttxtttxtt", ".txxtxxtxxtxxtx.", "..ttxttxttxttt..", "...xtxxtxxtxt...", ".....tttttt.....",
 ];
+const EGG = [".www.", "wwwdw", "wdwww", ".www."];
 const NEST = [
   ...[0, 1, 2, 3, 4, 5].map((s) => NEST_FULL.map((r, y) => (y < 7 - s ? ".".repeat(16) : r))),
-  stamp(NEST_FULL, ["......gg........", ".....gggg......."]),
-  stamp(NEST_FULL, ["......gg.gg.....", ".....ggggggg...."]),
+  stamp(stamp(blank(16, 8), EGG, 5, 0), NEST_FULL),
+  stamp(stamp(stamp(blank(16, 8), EGG, 2, 0), mirror(EGG), 9, 0), NEST_FULL),
 ];
 const NEST_SNOW = NEST.map((f) => f.map((r, y) => (y === 2 || y === 3 ? r.replace(/t/g, "n") : r)));
 const NEST_DONE = 5;
 
-// Flowers, a cluster of 9 × 9: shoots (0), leaves (1), a bud (2), one
+// Flowers, a cluster of 11 × 12: shoots (0), leaves (1), a bud (2), one
 // snowdrop open (3), two open (4), a snowdrop and a crocus (5), picked:
 // only the leaves left (6). Snowy: a little mound of snow round the stems.
-const SHOOT = [".....", ".....", ".....", ".....", ".....", ".....", "..i..", ".ii..", ".ei.."];
-const LEAF = [".....", ".....", ".....", "..i..", "..i..", ".ii..", ".iei.", "..i..", ".eie."];
-const BUD = ["..ii.", ".i..i", ".n..i", ".n..i", "....i", "...ii", "..eei", "....i", "...ei"];
-const DROP = ["..ii.", ".i..i", "nnn.i", "nnn.i", "n.n.i", "....i", "...ei", "..e.i", "...ei"];
-const CROCUS = [".....", ".....", ".....", ".c.c.", "ccqcc", "cqyqc", ".ccc.", "..i..", ".eie."];
-const cluster = (a, b) => stamp(stamp(blank(9, 9), a, 0, 0), b, 4, 0);
+// A snowdrop hangs from its arched stem: a green cap, a white bell three
+// pixels wide and four tall, a green tip between the outer petals.
+const inCell = (rows) => [...blank(6, 12 - rows.length), ...padTo(rows, 6)];
+const SHOOT = inCell([".....", ".....", ".....", ".....", ".....", ".....", "..i..", ".ii..", ".ei.."]);
+const LEAF = inCell([".....", ".....", ".....", "..i..", "..i..", ".ii..", ".iei.", "..i..", ".eie."]);
+const BUD = ["..iii.", ".i...i", ".e...i", ".n...i", ".nn..i", ".n...i", ".....i", "....ii", "...eei", "....ii", "...i.i", "...eie"];
+const DROP = ["..iii.", ".i...i", ".e...i", "nnn..i", "nnn..i", "nnn..i", "nin..i", "....ii", "...eei", ".i..ii", ".ii.i.", ".eiei."];
+const CROCUS = inCell([".....", ".....", ".....", ".c.c.", "ccqcc", "cqyqc", ".ccc.", "..i..", ".eie."]);
+const cluster = (a, b) => stamp(stamp(blank(11, 12), a, 0, 0), b, 5, 0);
 const FLOWERS = [
   cluster(SHOOT, SHOOT), cluster(LEAF, SHOOT), cluster(BUD, LEAF), cluster(DROP, mirror(BUD)), cluster(DROP, mirror(DROP)),
   cluster(DROP, CROCUS), cluster(LEAF, LEAF),
 ];
-const FLOWERS_SNOW = FLOWERS.map((f) => fr(f, { 7: f[7].replace(/^(.)(.*)(.)$/, (m, a, mid, b) => a + mid.replace(/\./g, "n") + b), 8: f[8].replace(/\./g, "n") }));
+const FLOWERS_SNOW = FLOWERS.map((f) => fr(f, { 10: f[10].replace(/^(.)(.*)(.)$/, (m, a, mid, b) => a + mid.replace(/\./g, "n") + b), 11: f[11].replace(/\./g, "n") }));
 const PICKED = 6;
 const pickable = (frame) => frame === 3 || frame === 4 || frame === 5;
 
@@ -497,12 +503,12 @@ async function showEggs(run, d) {
   const box = firstBox(d), hen = box && box.el.querySelector(".hen");
   if (!hen) return run.sleep(500);
   const up = "translate(-12px,-12px)";
-  run.fx(hen, [{ transform: "translate(0,0)" }, { transform: up, offset: 0.15 }, { transform: up, offset: 0.85 }, { transform: "translate(0,0)" }], { duration: 3000, easing: "ease-in-out" });
+  run.fx(hen, [{ transform: "translate(0,0)" }, { transform: up, offset: 0.1 }, { transform: up, offset: 0.9 }, { transform: "translate(0,0)" }], { duration: 4400, easing: "ease-in-out" });
   if (!(await run.sleep(400))) return false;
   d.data.reveal = true;
   const nst = box.el.querySelector(".nst");
   if (nst && nst.isConnected) setFrame(nst, sprites().nest, 5 + d.data.eggs); // same frame grid in snow
-  if (!(await run.sleep(2100))) return false;
+  if (!(await run.sleep(3500))) return false;
   d.data.reveal = false;
   if (nst && nst.isConnected) setFrame(nst, sprites().nest, NEST_DONE);
   return run.sleep(700);
