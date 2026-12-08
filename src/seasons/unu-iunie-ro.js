@@ -413,8 +413,7 @@ const BALLOON_BOX = { w: 18, h: 52 };
 function balloonHtml(S, shape, colour, k) {
   const b = S[shape];
   return `<div class="bl" data-k="${k}" style="position:absolute;left:0;top:0;width:${BALLOON_BOX.w}px;height:${BALLOON_BOX.h}px;transform-origin:50% 100%">`
-    + `<img alt="" src="${S.bstring.url}" width="${S.bstring.w}" height="${S.bstring.h}" style="position:absolute;left:0;top:20px">`
-    + frameHtml(b, colour) + `</div>`;
+    + frameHtml(S.bstring, 0, 0, 20) + frameHtml(b, colour) + `</div>`;
 }
 function balloonsFor(run, els, w) {
   const S = sprites();
@@ -507,12 +506,9 @@ function popAt(cards, x, y, y1) {
 // wobble and pops on a card's bottom edge or in the air. In the cold it
 // freezes into a little sphere that falls back onto the card and rolls.
 function bubble(run, d, w, x, y, cardTop) {
-  const S = sprites(), sp = w.freeze ? S.frozen : S.bubble, el = document.createElement("div");
-  el.className = "db";
-  el.style.cssText = `left:0;top:0;width:${sp.w}px;height:${sp.h}px;overflow:hidden`;
-  el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}">`;
+  const S = sprites(), sp = w.freeze ? S.frozen : S.bubble, el = frameEl(sp, 0, 0, 0, { cls: "db" });
   d.g.appendChild(el);
-  if (sp.n > 1) run.loop(el.firstChild, sp.w, 700, 2);
+  if (sp.n > 1) run.loop(el.querySelector("img"), sp.w, 700, 2);
   const at = (X, Y, extra = "") => ({ transform: `translate(${Math.round(X - sp.w / 2)}px,${Math.round(Y - sp.h / 2)}px)${extra}` });
   let kf, ms, end;
   if (w.freeze) {
@@ -645,15 +641,14 @@ function rig(run, el, mode, w) {
   wrap.className = "kr";
   wrap.style.cssText = `position:absolute;left:0;top:0;width:${el.style.width};height:${el.style.height};transform-origin:${HAND[0]}px ${HAND[1]}px`;
   el.fl.insertBefore(wrap, el.fr);
-  const img = (sp, x, y, extra = "") => `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="left:${x}px;top:${y}px;${extra}">`;
   const tailSp = w.lit ? S.tailLit : S.tail, fade = w.fog ? "opacity:.1;" : "";
   // flying: string from the hand up to the bridle, the kite, its tail
   const sx = HAND[0] - (S.stringFly.w - 1), sy = HAND[1] - (S.stringFly.h - 1), bx = sx + 1, by = sy + 1;
   const kx = bx - 15, ky = by - 15, tx = kx + 15 - 9, ty = ky + 27 - 3;
-  const fly = `<div class="kf">${img(S.stringFly, sx, sy)}`
+  const fly = `<div class="kf">${frameHtml(S.stringFly, 0, sx, sy, { cls: "ks" })}`
     + (w.lit ? `<div class="glow" style="width:64px;height:64px;left:${bx - 32}px;top:${by - 32}px"></div>` : "")
-    + `<div class="tl" style="position:absolute;left:${tx}px;top:${ty}px;width:${tailSp.w}px;height:${tailSp.h}px;overflow:hidden;${fade}">${img(tailSp, 0, 0)}</div>`
-    + `<div class="kk" style="position:absolute;left:${kx}px;top:${ky}px;width:${k.w}px;height:${k.h}px;transform-origin:15px 15px;${fade}">${img(k, 0, 0)}</div></div>`;
+    + frameHtml(tailSp, 0, tx, ty, { cls: "tl", style: fade })
+    + frameHtml(k, 0, kx, ky, { cls: "kk", style: `transform-origin:15px 15px;${fade}` }) + `</div>`;
   if (mode === "fly" || mode === "soar" || mode === "droop") {
     wrap.innerHTML = fly;
     const base = mode === "soar" ? 14 : mode === "droop" ? -34 : 0, sw = mode === "soar" ? 9 : mode === "droop" ? 2 : 5;
@@ -672,15 +667,15 @@ function rig(run, el, mode, w) {
   if (mode === "drag" || mode === "hop") {
     // dragged: a short sagging string back to the kite tumbling on the ground, its tail flat behind
     const ex = HAND[0] - (S.stringDrag.w - 1), gx = ex + 1, gy = HAND[1] + 2;
-    wrap.innerHTML = `<div class="kd">${img(S.stringDrag, ex, HAND[1] - 1)}${img(S.tailFlat, gx - 15 - S.tailFlat.w + 6, 28)}`
-      + `<div class="lift" style="position:absolute;left:${gx - 15}px;top:${gy - 15}px;width:${k.w}px;height:${k.h}px"><div class="kk" style="position:absolute;inset:0;transform:rotate(-45deg);transform-origin:15px 15px">${img(k, 0, 0)}</div></div></div>`
-      + `<div class="kf" style="opacity:0">${img(S.stringFly, sx, sy)}</div>`;
+    wrap.innerHTML = `<div class="kd">${frameHtml(S.stringDrag, 0, ex, HAND[1] - 1, { cls: "ks" })}${frameHtml(S.tailFlat, 0, gx - 15 - S.tailFlat.w + 6, 28)}`
+      + `<div class="lift" style="position:absolute;left:${gx - 15}px;top:${gy - 15}px;width:${k.w}px;height:${k.h}px">${frameHtml(k, 0, 0, 0, { cls: "kk", style: "transform:rotate(-45deg);transform-origin:15px 15px" })}</div></div>`
+      + `<div class="kf" style="opacity:0">${frameHtml(S.stringFly, 0, sx, sy, { cls: "ks" })}</div>`;
     const kk = wrap.querySelector(".kk");
     run.fx(kk, [{ transform: "rotate(-45deg) translateY(0)" }, { transform: "rotate(-30deg) translateY(-5px)", offset: 0.35 }, { transform: "rotate(-52deg) translateY(0)", offset: 0.7 }, { transform: "rotate(-45deg) translateY(0)" }], { duration: 430, iterations: Infinity });
     return wrap;
   }
   // reeled in / carried: rolled up on her back
-  wrap.innerHTML = `<div class="kk" style="position:absolute;left:-8px;top:-2px;width:${k.w}px;height:${k.h}px;transform:rotate(-24deg)">${img(k, 0, 0)}</div>`;
+  wrap.innerHTML = frameHtml(k, 0, -8, -2, { cls: "kk", style: "transform:rotate(-24deg)" });
   return wrap;
 }
 // The kite hops into the air for a moment and flops back (the second lead-up day).
@@ -690,7 +685,7 @@ function liftKite(run, wrap) {
   const ms = 1700, dx = -20, dy = -64;
   run.fx(lift, [{ transform: "translate(0,0)" }, { transform: `translate(${dx * 0.7}px,${dy}px)`, offset: 0.42 }, { transform: `translate(${dx}px,${dy + 6}px)`, offset: 0.6 }, { transform: "translate(0,0)", offset: 0.92 }, { transform: "translate(0,0)" }], { duration: ms, easing: "ease-in-out" });
   run.fx(lift.firstChild, [{ transform: "rotate(-45deg)" }, { transform: "rotate(0deg)", offset: 0.42 }, { transform: "rotate(10deg)", offset: 0.6 }, { transform: "rotate(-80deg)", offset: 0.92 }, { transform: "rotate(-45deg)" }], { duration: ms, easing: "ease-in-out", composite: "replace" });
-  const str = wrap.querySelector(".kd > img"), flyStr = wrap.querySelector(".kf");
+  const str = wrap.querySelector(".kd > .ks"), flyStr = wrap.querySelector(".kf");
   run.fx(str, [{ opacity: 1 }, { opacity: 0, offset: 0.2 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { duration: ms });
   run.fx(flyStr, [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.45 }, { opacity: 1, offset: 0.6 }, { opacity: 0, offset: 0.75 }, { opacity: 0 }], { duration: ms });
 }
