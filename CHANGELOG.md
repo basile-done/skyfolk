@@ -89,6 +89,10 @@ Fixed:
   Assistant's still-open card dialog after a dialog on top of it closed
   and you switched to the code editor; it plays once the card dialog
   closes (#58).
+- **Dialogs:** with Home Assistant's card dialog open, a dialog on top of
+  it closing (such as "unsaved changes") no longer brings the decorations
+  back on the dashboard behind it, and closing the card dialog with the
+  browser's Back is now noticed even when Home Assistant does not say so.
 - **Visual editor:** a holiday opened at the bottom of the dialog stays
   wholly in sight when its description arrives a moment later.
 - **Visual editor:** Tab from "Shows on" now goes on to the first
