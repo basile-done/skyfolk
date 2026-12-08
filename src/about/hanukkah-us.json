@@ -1,0 +1,175 @@
+{
+  "id": "hanukkah-us",
+  "summary": "Hanukkah is the eight-day Jewish festival of lights. It begins on the 25th of the Hebrew month of Kislev, between late November and late December, and since the Jewish day begins in the evening its first light is lit at nightfall on the eve. Each night the family lights one more light in a lamp of eight lights and a helper candle, set in a window; songs, the dreidel, fried foods and, in North America, a small gift each night belong to the nights.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "The eve: the first light at nightfall",
+      "phases": {
+        "small": "quiet",
+        "dawn": "ready",
+        "morning": "ready",
+        "afternoon": "ready",
+        "dusk": "first",
+        "night": "first"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "The first day: two lights at nightfall",
+      "phases": {
+        "small": "quiet",
+        "dawn": "set",
+        "morning": "set",
+        "afternoon": "set",
+        "dusk": "light",
+        "night": "light"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "The second day: three lights at nightfall",
+      "phases": {
+        "small": "quiet",
+        "dawn": "set",
+        "morning": "set",
+        "afternoon": "set",
+        "dusk": "light",
+        "night": "light"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "title": "The third day: four lights at nightfall",
+      "phases": {
+        "small": "quiet",
+        "dawn": "set",
+        "morning": "set",
+        "afternoon": "set",
+        "dusk": "light",
+        "night": "light"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 3
+      },
+      "title": "The fourth day: five lights at nightfall",
+      "phases": {
+        "small": "quiet",
+        "dawn": "set",
+        "morning": "set",
+        "afternoon": "set",
+        "dusk": "light",
+        "night": "light"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 4
+      },
+      "title": "The fifth day: six lights at nightfall",
+      "phases": {
+        "small": "quiet",
+        "dawn": "set",
+        "morning": "set",
+        "afternoon": "set",
+        "dusk": "light",
+        "night": "light"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 5
+      },
+      "title": "The sixth day: seven lights at nightfall",
+      "phases": {
+        "small": "quiet",
+        "dawn": "set",
+        "morning": "set",
+        "afternoon": "set",
+        "dusk": "light",
+        "night": "light"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 6
+      },
+      "title": "The seventh day: all eight lights at nightfall",
+      "phases": {
+        "small": "quiet",
+        "dawn": "set",
+        "morning": "set",
+        "afternoon": "set",
+        "dusk": "light",
+        "night": "light"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 7
+      },
+      "title": "The eighth day: the festival ends at nightfall",
+      "phases": {
+        "small": "quiet",
+        "dawn": "last",
+        "morning": "last",
+        "afternoon": "last",
+        "dusk": "over",
+        "night": "over"
+      }
+    }
+  ],
+  "scenes": {
+    "quiet": "Before dawn the lamp stands in the dark window as the night left it: last night's candles and the helper candle burned down to stubs (before the eve the sill is still bare). A parent looks in on it and goes back in, a beat of the show's own.",
+    "ready": "On the eve, by day, a parent sets the lamp on the window sill and a child puts in the first candle, on the far right, then the helper candle in its own raised cup in the middle. The lamp holds eight lights in a row and one more, the helper, set apart and used to light the others. One of the sources adds that it stands in a window or by the door so that people passing can see it; later a passer-by stops to look. Nothing is lit by day.",
+    "set": "By day the lamp stands unlit. A child sets tonight's candles, one more than last night, each new one to the left of the last, and puts the helper candle back in its raised cup. Then the child spins the dreidel, the four-sided top played with at Hanukkah, on the card beside the window, until it slows and falls on its side. The show leaves its faces plain.",
+    "first": "The Jewish day begins in the evening, so the festival begins at nightfall on the eve. A parent lights the helper candle and with it the first light, on the right; the helper goes back to its cup and both burn steadily in the window. Later a passer-by walks along the cards, stops to look at the light and walks on.",
+    "light": "At nightfall a parent lights the helper candle and with it tonight's lights, one more than the night before, the newest, on the left, first; then the family sings. Through the evening the lamp burns on and the family keeps the customs of the nights in turn: the dreidel, a plate of latkes (fried potato pancakes) with a jam doughnut, and a small present for the child, as many families in North America give one each night. A passer-by stops to look.",
+    "last": "On the eighth day all eight lights burned last night, and no new candles are set, since nothing is lit tonight. The lamp stands empty and unlit in the window while the child spins the dreidel beside it and the parent looks on.",
+    "over": "The festival ends at nightfall on the eighth day, so this evening nothing new is lit and the window stays dark. The parent and the child stand by the lamp a while and go in, an ending of the show's own."
+  },
+  "weather": {
+    "rain": "In rain the passer-by comes under an umbrella; the family stands at its own window, and the lights, indoors, burn the same in any weather.",
+    "storm": "In a storm the passer-by hurries under an umbrella; the lights in the window burn on, steady as ever.",
+    "snow": "Snow settles on the cards and on hats; the lamp in the window is not touched by it.",
+    "fog": "In fog the figures carry a soft glow; the lamp is still lit only at nightfall.",
+    "freezing": "In the frost breath shows, and the latkes steam on their plate.",
+    "cold": "In the cold the latkes steam on their plate.",
+    "hot": "The heat changes nothing at the lamp; the figures sweat a little."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Hanukkah",
+      "url": "https://en.wikipedia.org/wiki/Hanukkah"
+    },
+    {
+      "publisher": "My Jewish Learning",
+      "title": "Hanukkah 101",
+      "url": "https://www.myjewishlearning.com/article/hanukkah-101/"
+    },
+    {
+      "publisher": "Hebcal Jewish Calendar",
+      "title": "Chanukah dates",
+      "url": "https://www.hebcal.com/holidays/chanukah"
+    }
+  ]
+}
