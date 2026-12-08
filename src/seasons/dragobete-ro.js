@@ -459,20 +459,20 @@ async function bringTwig(run, d, side) {
   return run.sleep(1200);
 }
 // Wind: a twig blows off the nest (lifting, turning over slowly, carried
-// well clear before it fades: 2.6 s in view); the bird goes after it and
+// well clear: 2.1 s in full view, then it fades); the bird goes after it and
 // brings it back. Its flight is kept in the nest's data and drawn again
 // part-way through when the nest is redrawn (the bird taking off redraws
 // it: the twig used to vanish then, 0.4 s after it left).
-const TWIG_MS = 2600;
+const TWIG_MS = 2800;
 function blownTwig(run, box) {
   const b = box.data.blown, t = b ? performance.now() - b.t0 : 0;
   if (!b || t >= TWIG_MS) { box.data.blown = null; return; }
   const P = nestSpots(box), el = frameEl(sprites().twig, 0, P.nx + 4, P.ny), s = b.side;
   el.className = "blown";
   box.el.appendChild(el);
-  run.fx(el, [{ transform: "translate(0,0) rotate(0)", opacity: 1 }, { transform: `translate(${s * 24}px,-26px) rotate(${s * 40}deg)`, opacity: 1, offset: 0.25 },
-    { transform: `translate(${s * 120}px,-46px) rotate(${s * 200}deg)`, opacity: 1, offset: 0.75 }, { transform: `translate(${s * 200}px,-30px) rotate(${s * 300}deg)`, opacity: 0 }],
-  { duration: TWIG_MS, delay: -t, easing: "ease-out", fill: "forwards" });
+  run.fx(el, [{ transform: "translate(0,0) rotate(0)", opacity: 1, easing: "ease-out" }, { transform: `translate(${s * 24}px,-26px) rotate(${s * 40}deg)`, opacity: 1, offset: 0.25 },
+    { transform: `translate(${s * 120}px,-46px) rotate(${s * 200}deg)`, opacity: 1, offset: 0.75, easing: "ease-in" }, { transform: `translate(${s * 200}px,-30px) rotate(${s * 300}deg)`, opacity: 0 }],
+  { duration: TWIG_MS, delay: -t, fill: "forwards" });
 }
 async function windTwig(run, d, side) {
   const box = firstBox(d);
