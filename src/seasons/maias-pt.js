@@ -305,7 +305,21 @@ function addSprig(st, k) {
   st.grow = null;
 }
 const swingCrown = (st) => { const b = doorBox(st, 0), c = b && b.el.querySelector(".ma-c"); if (c) c.animate([0, 9, -7, 5, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 900, easing: "ease-in-out" }); };
-const nudge = (st, k) => { const b = doorBox(st, k), s = b && b.el.querySelector(".ma-s"); if (s) { const o = s.style.transformOrigin, back = () => { s.style.transformOrigin = o; }; s.style.transformOrigin = "50% 0"; s.animate([0, 12, -8, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 700 }).finished.then(back, back); } };
+// The sprig at door k nudged: a swing from its top (the origin set on it
+// for the swing, as animating it would keep the swing off the graphics
+// chip). A nudge while one runs takes over from it: the origin to restore
+// is the one from before the first, so it cannot stick at the top.
+const nudge = (st, k) => {
+  const b = doorBox(st, k), s = b && b.el.querySelector(".ma-s");
+  if (!s) return;
+  const all = st.nudges || (st.nudges = new Map()), was = all.get(s), n = { o: was ? was.o : s.style.transformOrigin };
+  if (was) was.a.cancel();
+  all.set(s, n);
+  s.style.transformOrigin = "50% 0";
+  n.a = s.animate([0, 12, -8, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 700 });
+  const back = () => { if (all.get(s) !== n) return; all.delete(s); s.style.transformOrigin = n.o; };
+  n.a.finished.then(back, back);
+};
 function crownSet(st, v) { st.crown = v; st.swing = v === "up"; redrawDoor(st, 0); st.swing = false; }
 function bundleTo(run, S, st, f) {
   st.bundleF = f;
@@ -815,5 +829,5 @@ defineSeason({
     actor: { name: "the girl with the basket", select: '[data-sf-actor="girl"]' },
     decor: { name: "the doors in bloom", id: "maias-doors", min: 1 },
   },
-  internals: { ART, sprites, MA_PAL, GIRL, BOY, MAIO, DONKEY_F, DOOR, SPRIG, CROWN, BUSH, GF, BF, DF, DONKEY, FORCE, bloomAt, crownAt, sceneOf, plan, sprigF, crownF, bushF, lamps, eyesOf },
+  internals: { ART, sprites, MA_PAL, GIRL, BOY, MAIO, DONKEY_F, DOOR, SPRIG, CROWN, BUSH, GF, BF, DF, DONKEY, FORCE, bloomAt, crownAt, sceneOf, plan, sprigF, crownF, bushF, lamps, eyesOf, nudge },
 });
