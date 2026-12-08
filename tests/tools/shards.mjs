@@ -117,6 +117,8 @@ export const FILE_SECONDS = {
   "show-files.test.mjs": 88, "sleigh-gifts.test.mjs": 78, "sleigh.test.mjs": 82, "teardown.test.mjs": 70,
   "tree.test.mjs": 22, "tv.test.mjs": 410, "url-preview.test.mjs": 39,
   "seasons/hanukkah-us.test.mjs": 200, "seasons/lunar-new-year-us.test.mjs": 200, "seasons/ramazanski-bajram-novi-pazar-rs.test.mjs": 200,
+  "seasons/three-kings-day-us.test.mjs": 200, "seasons/farolitos-us.test.mjs": 130,
+  "seasons/lei-day-us.test.mjs": 200,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -148,6 +150,8 @@ export const SEASON_SECONDS = {
   "unu-iunie-ro": [298, 7, 13], "vaskrs-rs": [208, 10, 14], "vinte-e-cinco-de-abril-pt": [148, 6, 18],
   "weihnachten-de": [278, 6, 17], "ziua-nationala-ro": [416, 12, 24],
   "hanukkah-us": [400, 15, 30], "lunar-new-year-us": [400, 15, 30], "ramazanski-bajram-novi-pazar-rs": [400, 15, 30],
+  "three-kings-day-us": [392, 14, 22], "farolitos-us": [172, 14, 22],
+  "lei-day-us": [345, 18, 22],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one

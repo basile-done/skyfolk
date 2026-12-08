@@ -1,0 +1,19 @@
+24 Dec, small hours: a neighbour sets out the bags in the dark, a scoop of sand in each | farolitos-us:day,clear-night,night,rising,2
+24 Dec, dawn: the bags set out in a row, a scoop of sand in each; finished rows on other cards | farolitos-us:day,sunny,dawn,rising,1
+24 Dec, morning: the neighbour with the bucket sets the bags and pours the sand | farolitos-us:day,sunny,morning,6
+24 Dec, morning, windy: the empty bags rock, then stand still once the sand is in | farolitos-us:day,windy,morning,8
+24 Dec, afternoon: a child lowers a candle into each bag | farolitos-us:day,partlycloudy,afternoon,9
+24 Dec, dusk: the lighter with the long taper, each bag glows warm gold in turn | farolitos-us:day,sunny,dusk,3
+24 Dec, evening: every row glows, the stacked fire, a neighbour's hands held out to it, walkers with bowls | farolitos-us:day,clear-night,night,rising:0,-2
+24 Dec, evening, mild: no scarves, the neighbour stands by the fire | farolitos-us:day,clear-night,night,rising:0,16
+24 Dec, evening, just after rain: the row relit with the taper, then the walkers | farolitos-us:day,clear-night,night,rising:0,puddles:3,4
+24 Dec, morning, rain: electric lanterns set out, umbrellas | farolitos-us:day,rainy,morning,7
+24 Dec, dusk, rain: the electric lanterns switched on one by one | farolitos-us:day,rainy,dusk,5
+24 Dec, evening, rain: electric rows lit, the fire low in its embers | farolitos-us:day,rainy,night,rising:0,5
+24 Dec, evening, storm: electric rows, the fire laid but unlit, one walker hurrying | farolitos-us:day,lightning-rainy,night,rising:0,6
+24 Dec, dusk, snow: the bags in the snow, each lit one throws a pool of light | farolitos-us:day,snowy,dusk,freezing,-4
+24 Dec, evening, snow: the glowing rows on the snow, snow on the walkers | farolitos-us:day,snowy,night,rising:0,freezing,-6
+24 Dec, afternoon, fog: the child with a soft glow, the bags still unlit | farolitos-us:day,fog,afternoon,4
+24 Dec, morning, ice: one slip on the way along the row | farolitos-us:day,sunny,morning,freezing,-5
+24 Dec, afternoon, hot: the child sweats; candles still go in | farolitos-us:day,sunny,afternoon,hot,33
+24 Dec, phone: the lighting at dusk on one card | farolitos-us:day,sunny,dusk,3
