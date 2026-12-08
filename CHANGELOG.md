@@ -25,6 +25,14 @@ ids keep working.
   every file of the release and remove the old `skyfolk-show-christmas.js`,
   `skyfolk-about-christmas.js` and the other files named by the old ids.
 
+A new regional show for Portugal: **Espírito Santo** (`espirito-santo-pt`),
+the Azorean feasts of the Holy Spirit, on Pentecost Sunday and Monday with
+the Friday and Saturday before. Three foliões in red play over the cards,
+young cattle in paper flowers walk behind them, the império stands open
+with the red flag and its white dove, and a long table of bread and soup
+with mint is laid for anyone who comes. Off until you enable it, like
+every regional show.
+
 The release also carries `skyfolk.zip`, every file of the card in one
 download.
 
