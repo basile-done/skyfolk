@@ -1369,7 +1369,7 @@ describe("a preview picked in the editor", () => {
     await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
   }, { cfg: { ...only(), ...rhythm(0.25) } });
 
-  h.test("after a dialog opened on top has closed and the code editor has replaced ours, the pick still waits for Home Assistant's card dialog to close (#58)", async (p) => {
+  h.test("after a dialog opened on top has closed and the code editor has replaced ours, the pick still waits for Home Assistant's card dialog to close (#58), also through a Back", async (p) => {
     await p.evaluate(() => {
       window.dispatchEvent(new CustomEvent("show-dialog", { detail: { dialogTag: "hui-dialog-edit-card" } }));
       const el = customElements.get("skyfolk-card").getConfigElement();
@@ -1389,19 +1389,26 @@ describe("a preview picked in the editor", () => {
       window.dispatchEvent(new CustomEvent("dialog-closed", { detail: { dialog: "dialog-box" } }));
       window.ed.remove();
     });
-    assert.deepEqual(await p.evaluate(() => [sfTest.DIALOG.open, sfTest.DIALOG.edit]), [false, true], "the card dialog is still open");
+    assert.deepEqual(await p.evaluate(() => [sfTest.DIALOG.open, sfTest.DIALOG.edit]), [true, true], "the card dialog is still open");
     await p.waitForTimeout(1500); // the pick is looked at every 0.4 s
     assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run, sfTest.EDITOR_PICK.pick, Number.isFinite(sfTest.EDITOR_PICK.until), sfTest.EDITOR_PICK.timer !== 0]), [null, "mos-nicolae-ro:day", true, true], "nothing plays under the open card dialog, and no try has started");
-    // a card dialog whose closing was never heard: after EDIT_MAX the pick plays
-    await p.evaluate(() => { sfTest.EDITOR_PICK.EDIT_MAX = 500; });
-    await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
-    await until(p, () => !sfTest.SHOW.run && sfTest.EDITOR_PICK.pick === null, null, LATER);
-    // again, and this time the card dialog closes (Save from the code editor, or Cancel): one window
-    await p.evaluate(() => { sfTest.EDITOR_PICK.EDIT_MAX = 600000; sfTest.editorPreview("mos-nicolae-ro:day"); });
-    await p.waitForTimeout(1500);
-    assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run, Number.isFinite(sfTest.EDITOR_PICK.until)]), [null, true], "held by the card dialog alone");
+    // the card dialog closes (Save from the code editor, or Cancel): one window
     await p.evaluate(() => window.dispatchEvent(new CustomEvent("dialog-closed", { detail: { dialog: "hui-dialog-edit-card" } })));
     await until(p, () => !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
+    await until(p, () => !sfTest.SHOW.run && sfTest.EDITOR_PICK.pick === null, null, LATER);
+    // again, and this time Back closes the card dialog and its dialog-closed is never heard:
+    // still open (its element there, open) holds the pick; once it is gone the pick plays
+    await p.evaluate(() => {
+      window.dispatchEvent(new CustomEvent("show-dialog", { detail: { dialogTag: "hui-dialog-edit-card" } }));
+      window.fakeEdit = Object.assign(document.createElement("hui-dialog-edit-card"), { _open: true });
+      document.body.appendChild(window.fakeEdit);
+      sfTest.editorPreview("mos-nicolae-ro:day");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await p.waitForTimeout(1500);
+    assert.deepEqual(await p.evaluate(() => [sfTest.SHOW.run, sfTest.DIALOG.edit, Number.isFinite(sfTest.EDITOR_PICK.until)]), [null, true, true], "a Back that left it open (unsaved changes) holds the pick");
+    await p.evaluate(() => { window.fakeEdit._open = false; window.dispatchEvent(new PopStateEvent("popstate")); });
+    await until(p, () => !sfTest.DIALOG.edit && !!sfTest.SHOW.run && sfTest.SHOW.run.pick.id === "mos-nicolae-ro", null, LATER);
   }, { cfg: { ...only(), ...rhythm(0.25) } });
 
   h.test("with reduced motion the preview still plays, forced, and the card plays nothing by itself afterwards", async (p) => {

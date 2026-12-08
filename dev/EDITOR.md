@@ -734,11 +734,11 @@ can be previewed before it is ticked or saved. It is forgotten after it
 played, on Cancel, or two minutes **after the last dialog and editor
 closed**: while one is open the pick waits without expiring (a user who
 picks and goes on configuring still gets it). Home Assistant's card dialog
-counts until its own `dialog-closed` (`DIALOG.edit`), also when a dialog it
-opened on top has closed and its code editor has taken our editor out of
-the page (#58); that flag alone holds the pick for at most 10 minutes
-(`EDITOR_PICK.EDIT_MAX`) after the last dialog or editor was seen, so a
-closing that was never heard cannot hold it for ever: then it plays. `editorPreview(pick, onEnd)`
+counts until it has closed (`DIALOG.open` stays true while it is open, also
+when a dialog it opened on top has closed and its code editor has taken our
+editor out of the page, #58): its own `dialog-closed` ends it, or a Back
+after which its element is seen gone or closed (core/50-decor.js, DIALOG).
+`editorPreview(pick, onEnd)`
 calls `onEnd` once when the pick ends (played, expired, cancelled or
 replaced), and the editor clears its line then (an editor no longer on
 the page clears only its lists' line, without a full draw). Each call
