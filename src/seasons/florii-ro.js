@@ -42,6 +42,7 @@ const FL_PAL = {
   q: "#8456c8", // violet
   Q: "#5b3596", // violet, the deep inner petals
   j: "#e07a2e", // butterfly, orange
+  R: "#b4532d", // a swallow's throat, rust
 };
 const setAt = (rows, y, x, ch) => rows.map((r, i) => (i === y ? r.slice(0, x) + ch + r.slice(x + 1) : r));
 
@@ -185,13 +186,21 @@ const BUTTERFLY = [
   ["jj...jj", "jkj.jkj", ".jjkjj.", ".jj.jj.", "...k..."],
   ["...j...", "..jj...", "..jkj..", "...jj..", "...k..."],
 ];
-// A swallow, 20 × 13, facing right: long wings swept back, a deep forked
-// tail, a blue back, a red throat and a white belly.
-const SW_BODY = ["k...................", ".kk........kkkkkk...", "...kkkkkkkuuuuukkkkk", ".kk...kkkuuuuuukrr..", "k.......wwwwwwwwr..."];
-const SW_UP = ["...kkk..............", "....kkkk............", ".....kkkkk..........", ".......kkkkk........", ...fr(SW_BODY, { 0: "k........kkkkk......" }),
-  "..........wwwww.....", "....................", "....................", "...................."];
-const SW_DOWN = [...blank(20, 4), ...fr(SW_BODY, { 1: ".kk..............k..", 4: "k.......wwkkkkkwr..." }),
-  "........kkkkkkw.....", "......kkkkkk........", "....kkkkk...........", "...kkk.............."];
+// A swallow, 20 × 13, facing right (a barn swallow): curved wings swept
+// back, glossy blue back and wings, a white belly, a rust throat under a
+// small dark beak, a deep forked tail of two long streamers.
+const SW_BODY = [
+  ".u.............uu...",
+  "..uuuuuuvvvuuuuuuu..",
+  "....uuuuuuuuuuuuRRk.",
+  "..uuu.wwwwwwwwwRR...",
+  ".u......wwwwww......",
+];
+const SW_TAIL = "u...................";
+const SW_UP = ["..kuuu..............", "....uuuuuu..........", "........uuuuu.......", "u.........uuuu......",
+  ...fr(SW_BODY, { 0: ".u........uuuu.uu..." }), SW_TAIL, ...blank(20, 3)];
+const SW_DOWN = [...blank(20, 3), SW_TAIL, ...fr(SW_BODY, { 3: "..uuu.wwwwwuuuwRR...", 4: ".u......wwuuuw......" }),
+  "u........uuuu.......", "........uuuu........", "....uuuuuu..........", "..kuuu.............."];
 const SWALLOWS = [SW_UP, SW_DOWN].map((a) => {
   const b = a === SW_UP ? SW_DOWN : SW_UP;
   return stamp(stamp(stamp(blank(62, 25), a, 0, 8), b, 21, 0), a, 42, 12);
@@ -774,6 +783,6 @@ defineSeason({
   },
   internals: {
     ART, FL_PAL, FL_PAL2, CHURCH_PAL, SHELF_PAL, GRAN_UP, GRAN_STAND, KID, KID_GIVE, PAIR, CARRY, VIOLET, TWIGS, TWIG_FULL, BUNDLE, DRY, BEADED, SNOWY, WILLOW, WILLOW_TIPS,
-    BEE, BUTTERFLY, SWALLOWS, CHURCH, BELL, BELL_AT, PICTURE, SHELF, SHELF_SHARE_W, shelfCard, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, sprites,
+    BEE, BUTTERFLY, SW_UP, SW_DOWN, SWALLOWS, CHURCH, BELL, BELL_AT, PICTURE, SHELF, SHELF_SHARE_W, shelfCard, TUCKS_PER_PASS, MAX_BUNDLES, weatherOf, twigStages, bundleLook, plan, tuckEnd, restingSpots, sprites,
   },
 });
