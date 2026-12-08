@@ -42,13 +42,13 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (200 shards, 40 at a time, the first 40 10 s apart, GPU) estimated at about 20–25 min after the unit tests (41 min measured at 20 at a time); ~35–40 min on CI (20 shards in one round) |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (300 shards, 40 at a time, the first 40 10 s apart, GPU) estimated at about 20–25 min after the unit tests (41 min measured at 20 at a time); ~35–40 min on CI (20 shards in one round) |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
 It does what the GitHub Actions workflow does, as a plain script on your own
 machine: "dist/ is what src/ builds", the unit tests, then the whole browser
-suite cut by the workflow's plan into 200 shards (the workflow's has 20;
+suite cut by the workflow's plan into 300 shards (the workflow's has 20;
 about 170 hold tests, one file or one show each, and the empty ones are
 skipped and not counted; each with two browsers, a 35-minute limit per shard counted from the shard's own
 start, every shard runs even when another fails), at most 40 at a time
@@ -104,7 +104,7 @@ as the artefact `skyfolk-test-artifacts-shard-<n>`.
 ### The local full run
 
 ```sh
-npm run test:full                    # everything: the plan cut into 200 shards, 40 at a time, the first 40 10 s apart
+npm run test:full                    # everything: the plan cut into 300 shards, 40 at a time, the first 40 10 s apart
 npm run test:full -- --count 20      # another shard count (20: the workflow's)
 npm run test:full -- --compare test-results/full-run/<date>_<time>   # also: totals against that earlier run
 npm run test:full -- --compare <run> --per-shard   # and every shard side by side
@@ -144,7 +144,7 @@ It writes `test-results/full-run/<date>_<time>/` (git-ignored):
   number in the totals;
 - one log per step: `build-check.log`, `unit.log` (or `test-build.log` with
   `--skip-unit`),
-  `test-build.log`, `shard-001.log` … `shard-200.log` (the full test output; the number is as wide as the count);
+  `test-build.log`, `shard-001.log` … `shard-300.log` (the full test output; the number is as wide as the count);
 - `telemetry.csv`: one row every ~2 s from the start of the run: time,
   shards running, CPU %, RAM used and total, GPU 3D, copy, video and compute
   %, GPU dedicated memory, Chrome and node processes
@@ -156,7 +156,7 @@ It writes `test-results/full-run/<date>_<time>/` (git-ignored):
   from `nvidia-smi` when there is one, and the processes from `/proc`;
   elsewhere, or without those counters, the GPU columns stay empty and the
   summary says so;
-- `timings-001.jsonl` … `timings-200.jsonl`: every browser test's time and
+- `timings-001.jsonl` … `timings-300.jsonl`: every browser test's time and
   timeout, and every file's time (the harness writes them when the run sets
   `SF_TIMINGS`), for the timing tables below;
 - `compare.md` with `--compare`: this run against the earlier one;
@@ -296,7 +296,7 @@ its page), a shard the longer of its two lanes plus 60 s (`SHARD_START`).
 On a measured run (5 December 2026) it erred by a median of +3%, at most
 +12%. The shard counts are there: `CI_COUNT` (20), the workflow's matrix,
 all at once in one round (GitHub's Free plan starts 20 jobs at once, and
-the shards start once the unit job has ended), and `LOCAL_COUNT` (200), the local full run's (since 6 December 2026, chosen by the maintainer),
+the shards start once the unit job has ended), and `LOCAL_COUNT` (300; 200 from 6 December 2026, chosen by the maintainer, 300 since 8 December 2026 when the plan passed 200 units), the local full run's,
 40 at a time: more shards than the plan has units, so a shard holds one
 file or one show (two in its two lanes when the second fits beside the
 first), about 30 are empty and skipped, and the longest shard is the

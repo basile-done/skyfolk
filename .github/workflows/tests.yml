@@ -38,7 +38,7 @@
 # (SF_SEASON=<list>); new files and shows are placed by it with no change
 # here. Every shard reports (fail-fast off); a failing shard uploads its
 # screenshots (tests/artifacts/) as skyfolk-test-artifacts-shard-<n>. npm
-# run test:full runs the same plan locally, cut into 200 shards; to repeat
+# run test:full runs the same plan locally, cut into 300 shards; to repeat
 # one of these shards: npm run test:shard -- 3/20
 #
 # EXPECTED TIME: unit ~5-10 min (its longest shard, tests/unit/build.test.mjs

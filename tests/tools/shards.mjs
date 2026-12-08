@@ -35,7 +35,7 @@
 // The counts (chosen by the maintainer, 6 December 2026): CI_COUNT (20)
 // is the workflow's matrix: GitHub Actions starts 20 jobs at once on the
 // Free plan, and the shards start after the unit job, so all 20 run in one
-// round. LOCAL_COUNT (200) is the local full run's (full-run.mjs), 20 at a
+// round. LOCAL_COUNT (300) is the local full run's (full-run.mjs), 20 at a
 // time (LOCAL_JOBS): more shards than units, so each shard holds one file or
 // one show and a failure is rerun alone in minutes; the empty shards are
 // skipped (full-run.mjs) or exit at once (--run). The plan works for any
@@ -63,7 +63,7 @@ export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
 export const CONFORMANCE = ["conformance-parts.test.mjs", "conformance-rules.test.mjs"];
 // CI_COUNT and SHARD_MINUTES are set in tests/ci-config.json (browser.shards,
 // browser.shardMinutes), like the unit job's
-export const CI_COUNT = CI.browser.shards, LOCAL_COUNT = 200;
+export const CI_COUNT = CI.browser.shards, LOCAL_COUNT = 300;
 // a shard's timeout (the workflow's timeout-minutes), the model's worst
 // error, and the CI plan's longest estimate past which the unit test reports
 export const SHARD_MINUTES = CI.browser.shardMinutes, MARGIN = 1.12, WARN_MINUTES = 25;
@@ -82,7 +82,7 @@ export const START = 30, SHARD_START = 60;
 // after the demo's screen sizes, dark theme and headings were added.
 export const FILE_SECONDS = {
   "caps.test.mjs": 23, "demo.test.mjs": 135, "demo-screens.test.mjs": 155, "dev-build.test.mjs": 49, "dialogs.test.mjs": 29,
-  "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
+  "dialog-preview.test.mjs": 165, "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
   "fireworks.test.mjs": 85, "keep-clear.test.mjs": 88, "looks.test.mjs": 76, "midnight.test.mjs": 33,
   "no-sky.test.mjs": 5, // timed alone (8 December 2026)
   "phases-sequences.test.mjs": 159, "puddles.test.mjs": 123, "render.test.mjs": 6, "santa.test.mjs": 77,
