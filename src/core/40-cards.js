@@ -152,8 +152,11 @@ function turningRig(a) {
   }
 }
 // Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
-// is flattened, anything else held at lim; a drop-in from above fades in.
+// is flattened, anything else held at lim; a drop-in from above fades in,
+// within DROP_IN px of where it lands: faded on its way down from the line
+// it would cross the cards above its row as a ghost (the eye review, V1).
 // Unreadable keyframes (calc(), vw/vh) are left alone.
+const DROP_IN = 24;
 function keepBelow(kf, lim, h = 0) {
   if (!Array.isArray(kf) || !kf.length) return kf;
   const P = kf.map((k) => (k && typeof k.transform === "string" ? xyOf(k.transform) : null));
@@ -163,8 +166,10 @@ function keepBelow(kf, lim, h = 0) {
   let k = 1;
   for (let i = 0; i < n; i++) if (P[i].y < lim && P[i].y < base[i] && base[i] >= lim) k = Math.min(k, (base[i] - lim) / (base[i] - P[i].y));
   const ys = P.map((p, i) => Math.max(lim, p.y < base[i] ? base[i] - (base[i] - p.y) * k : p.y));
+  const drop = lim - y0 > h / 2 && !kf.some((f) => "opacity" in f);
+  if (drop) for (let i = 0; i < n; i++) ys[i] = Math.max(ys[i], ys[n - 1] - DROP_IN);
   const out = kf.map((f, i) => ({ ...f, transform: `translate(${P[i].x}px,${Math.round(ys[i])}px)${P[i].rest}` }));
-  if (lim - y0 > h / 2 && !kf.some((f) => "opacity" in f)) out.forEach((f, i) => { f.opacity = i ? 1 : 0; });
+  if (drop) out.forEach((f, i) => { f.opacity = i ? 1 : 0; });
   return out;
 }
 // translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.

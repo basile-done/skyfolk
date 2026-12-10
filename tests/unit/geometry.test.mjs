@@ -445,10 +445,27 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
 
   test("keepBelow(): a drop-in from above the screen starts under the line and fades in", () => {
     const out = keepBelow([{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,151px)" }], 109, 38);
-    assert.deepEqual(out.map((k) => k.transform), ["translate(300px,109px)", "translate(300px,151px)"]);
+    assert.deepEqual(out.map((k) => k.transform), ["translate(300px,127px)", "translate(300px,151px)"], "from 24 px above where it lands");
     assert.deepEqual(out.map((k) => k.opacity), [0, 1]);
+    const near = keepBelow([{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,120px)" }], 109, 38);
+    assert.deepEqual(near.map((k) => k.transform), ["translate(300px,109px)", "translate(300px,120px)"], "a row right under the line: from the line");
     const op = keepBelow([{ transform: "translate(1px,-44px)", opacity: 1 }, { transform: "translate(1px,151px)", opacity: 1 }], 109, 38);
     assert.deepEqual(op.map((k) => k.opacity), [1, 1], "its own opacity is kept");
+  });
+
+  const xy = (k) => { const m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(k.transform); return { x: +m[1], y: +m[2] }; };
+  test("keepBelow(): a fading walker stays at its row's height (no faded figure over the cards above, V1)", () => {
+    // a walker 38 px tall dropping in onto a row far down the screen (its frame's top at 460, feet at 496),
+    // in two keyframes and in several, with the line at 109
+    for (const kf of [
+      [{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,460px)" }],
+      [{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,200px)", offset: 0.5 }, { transform: "translate(300px,460px)" }],
+    ]) {
+      const out = keepBelow(kf, 109, 38);
+      assert.ok(out.every((k) => k.opacity === 1 || xy(k).y >= 460 - 24), `faded only within 24 px of its row: ${JSON.stringify(out)}`);
+      assert.equal(out[0].opacity, 0, "it fades in");
+      assert.equal(xy(out[out.length - 1]).y, 460, "and lands on its row");
+    }
   });
 
   test("keepBelow(): what it reads and what it leaves alone", () => {
