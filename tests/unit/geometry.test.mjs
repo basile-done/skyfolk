@@ -522,7 +522,7 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
   });
 
   const xy = (k) => { const m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(k.transform); return { x: +m[1], y: +m[2] }; };
-  test("keepBelow(): a fading walker stays at its row's height (no faded figure over the cards above, V1)", () => {
+  test("keepBelow(): a fading walker stays at its row's height (no faded figure over the cards above)", () => {
     // a walker 38 px tall dropping in onto a row far down the screen (its frame's top at 460, feet at 496),
     // in two keyframes and in several, with the line at 109
     for (const kf of [
@@ -534,6 +534,16 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
       assert.equal(out[0].opacity, 0, "it fades in");
       assert.equal(xy(out[out.length - 1]).y, 460, "and lands on its row");
     }
+  });
+  test("keepBelow(): only a fall is a drop-in; a longer path keeps its shape; a fall past the screen's bottom is not faded", () => {
+    // a walker on a card at 200 that then drops to a row at 460, starting above the line (109)
+    const path = keepBelow([{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,200px)" }, { transform: "translate(300px,200px)" }, { transform: "translate(300px,460px)" }], 109, 38);
+    assert.deepEqual(path.map((k) => xy(k).y), [176, 200, 200, 460], "its first keyframe 24 px above the next, the rest as given");
+    assert.deepEqual(path.map((k) => k.opacity), [0, 1, 1, 1], "faded in on its first leg only");
+    // a fall ending below the viewport (800): held at the line, never faded (it would start out of sight)
+    const past = keepBelow([{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,900px)" }], 109, 38, 800);
+    assert.deepEqual(past.map((k) => xy(k).y), [109, 900]);
+    assert.ok(past.every((k) => !("opacity" in k)), "no fade");
   });
 
   test("keepBelow(): what it reads and what it leaves alone", () => {

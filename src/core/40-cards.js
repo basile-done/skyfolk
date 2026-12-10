@@ -152,12 +152,16 @@ function turningRig(a) {
   }
 }
 // Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
-// is flattened, anything else held at lim; a drop-in from above fades in,
-// within DROP_IN px of where it lands: faded on its way down from the line
-// it would cross the cards above its row as a ghost (the eye review, V1).
+// is flattened, anything else held at lim. A drop-in from above the line
+// with no opacity of its own fades in, within DROP_IN px of where it
+// lands: faded all the way down from the line, it would cross the cards
+// above its row as a ghost. Only a fall is a drop-in: two keyframes, or
+// more going down all the way; a longer path keeps its shape, only its
+// first keyframe starts faded, DROP_IN px above the next. A fall that ends
+// below the viewport (vh) is no drop-in (it would start out of sight).
 // Unreadable keyframes (calc(), vw/vh) are left alone.
 const DROP_IN = 24;
-function keepBelow(kf, lim, h = 0) {
+function keepBelow(kf, lim, h = 0, vh = typeof innerHeight === "number" ? innerHeight : Infinity) {
   if (!Array.isArray(kf) || !kf.length) return kf;
   const P = kf.map((k) => (k && typeof k.transform === "string" ? xyOf(k.transform) : null));
   if (P.some((p) => !p) || P.every((p) => p.y >= lim - 0.5)) return kf;
@@ -166,8 +170,11 @@ function keepBelow(kf, lim, h = 0) {
   let k = 1;
   for (let i = 0; i < n; i++) if (P[i].y < lim && P[i].y < base[i] && base[i] >= lim) k = Math.min(k, (base[i] - lim) / (base[i] - P[i].y));
   const ys = P.map((p, i) => Math.max(lim, p.y < base[i] ? base[i] - (base[i] - p.y) * k : p.y));
-  const drop = lim - y0 > h / 2 && !kf.some((f) => "opacity" in f);
-  if (drop) for (let i = 0; i < n; i++) ys[i] = Math.max(ys[i], ys[n - 1] - DROP_IN);
+  const drop = n > 1 && lim - y0 > h / 2 && y1 < vh && !kf.some((f) => "opacity" in f);
+  if (drop) {
+    if (P.every((p, i) => !i || p.y > P[i - 1].y)) for (let i = 0; i < n; i++) ys[i] = Math.max(ys[i], ys[n - 1] - DROP_IN); // a fall
+    else ys[0] = Math.max(ys[0], ys[1] - DROP_IN); // a path: its first leg
+  }
   const out = kf.map((f, i) => ({ ...f, transform: `translate(${P[i].x}px,${Math.round(ys[i])}px)${P[i].rest}` }));
   if (drop) out.forEach((f, i) => { f.opacity = i ? 1 : 0; });
   return out;
