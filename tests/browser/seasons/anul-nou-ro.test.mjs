@@ -178,10 +178,10 @@ describe("anul-nou-ro", () => {
     assert.deepEqual(await frames(p, "leftovers"), [1]);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-01-03", condition: "cloudy" } } });
 
-  // #13: the whip boy replays the bell boy's trail, his fade-in under the weather strip included.
-  for (const viewport of [DESKTOP, PHONE]) h.test(`the whip boy, ${viewport.width} px: near the weather strip never more opaque than the bell boy was there`, async (p) => {
+  // #13: the whip boy replays the bell boy's trail, his fade-in where he drops onto the cards included.
+  for (const viewport of [DESKTOP, PHONE]) h.test(`the whip boy, ${viewport.width} px: where the bell boy fades in, never more opaque than he was there`, async (p) => {
     const r = await followerFade(p, "bell", ["whip"], 60000);
-    assert.ok(r.lead > 20 && r.near > 0, `both were seen near the strip: ${JSON.stringify(r)}`);
+    assert.ok(r.lead > 20 && r.fading >= 5, `the whip boy was seen where the bell boy faded in: ${JSON.stringify(r)}`);
     assert.ok(r.worst <= 0.15, `the follower more opaque than the leader was there: ${JSON.stringify(r)}`);
   }, { mode: "window", viewport, cfg: cfg("lead", "sunny", "morning"), timeout: 90000 });
 });
