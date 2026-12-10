@@ -34,8 +34,6 @@ const KN_PAL = {
   ...PAL, j: "#2f3e5c", m: "#d7a637", f: "#3f7d4e", t: "#3a3a44", h: "#e0c27a", p: "#c49a5c", q: "#8a6a3a", i: "#b9bcc2", x: "#c8a040", c: "#f4ead2", z: "#ffcf5a",
   1: "#2f5d46", 2: "#ffdc94", 3: "#e9d6b4", 4: "#a85a43", 7: "#2b6b37",
 }; // j navy coat, m mustard knit, f green coat, t trousers, h fair hair, p q cardboard, i tin, x brass, c wax, z flame; 1 door green, 2 warm light, 3 pale light, 4 wall, 7 fir shade
-// Template capitals → palette letters; unknown capitals clear.
-const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // The child, 10 × 14, facing right: P bobble, H cap, C coat, L trousers, B
 // boots. Frames: walk 0–3, jump 4, slip 5, stand 6, sit 7 (on a chair's seat, hands to the table).
@@ -174,7 +172,6 @@ function dress(run, el, look, who, prop) {
   LOOKS.dress(run, el, look, { umbrella: f.umbrella, strips: { snow: S[`${who}Snow`] }, glow: f.glow, mouth: f.mouth });
   if (prop) run.wear(el, S[prop], HOLD[prop][0], HOLD[prop][1], prop);
 }
-const putDown = (a, prop) => { const img = a.el.querySelector(`img[data-look="${prop}"]`); if (img) img.remove(); };
 // The parent leads, the child follows, over a route that passes o.decor's
 // card; at it, o.stop(L, box, C, M) → a groupPass stop (or null). o.props:
 // what each carries; o.indoor: the thing is indoors (the tree, the box, the
@@ -234,7 +231,7 @@ async function boxScene(run, ctx) {
     stop: (L, j, box, C, M) => {
       const g = L[j], dir = legDir(g), x = reach(g, box.x + box.w / 2 - dir * 30);
       return { leg: j, x, action: async () => {
-        putDown(M[0].a, "box");
+        propDrop(M[0].a, "box");
         setThing(run, "workBox", 0);
         if (!(await C.wait(1100))) return false;
         setThing(run, "workBox", 1);
@@ -249,7 +246,7 @@ async function laying(run, ctx) {
   const r = await walk(run, ctx, {
     decor: run.knD && run.knD.table, props: ["plates", "sticks"], indoor: true,
     stop: (L, j, box, C, M) => ends(L, j, box, C, 4, STAND, async () => {
-      M.forEach((m) => putDown(m.a, m.i ? "sticks" : "plates"));
+      M.forEach((m) => propDrop(m.a, m.i ? "sticks" : "plates"));
       setThing(run, "table", 1);
       return C.wait(1600);
     }),

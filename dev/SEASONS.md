@@ -50,7 +50,9 @@ src/
                             the sleigh), midnight (the beat around midnight, the clock,
                             confetti and the sweep, the popper), fireworks (rockets,
                             bursts, fog glows, the volley), eggs (the eggs, the hunt,
-                            the hare), church (churchRows)
+                            the hare), church (churchRows), props (a show's own
+                            decorations by name: propLive, propSet, propLeg, propDrop),
+                            diary (what the date has seen: diaryOf, diaryMark)
   card/…                    the self-test loader, the card element, the today card's shell and
                             its loader of about files (ABOUT), the __test export
 tests/fixtures/seasons/     test-only seasons (built only into the test build)
@@ -636,23 +638,25 @@ Everything a season needs is in scope in its file. The Promises resolve
 Most of it is in the core. The helpers only some shows use are in helper
 families (`src/helpers/`), each its own file: **route** (`groupPass`,
 `legDir`, `onLeg`, `trailSpot`, `stretchLeg`, `cardLeg`, `edgeLeg`,
-`legOnCard`, `routeVia`, `routeStops`, `walkRoute`, `walkOff`, `legHop`), **fireflies** (`firefly`,
+`legOnCard`, `routeVia`, `routeStops`, `walkRoute`, `walkOff`, `legHop`, `routeToCard`, `stepIn`, `stepOut`), **fireflies** (`firefly`,
 `lampGlow`, `fireflySwarm`, `fireflySwarmOut` and the rest of "Fireflies"),
 **tiles** (`tilesHtml`, `setTiles`, `setTile`, `cycleTiles`, `edgeStrip`), **wind**
 (`WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`),
-**trail** (`followTrail`), **embers** (`EMBER`, `LIT`, `EMBER_LEAN`,
+**trail** (`followTrail`, `trailPose`), **embers** (`EMBER`, `LIT`, `EMBER_LEAN`,
 `emberLit`, `emberFrame`, `emberSteps`, `emberHeight`, `emberFire`, `emberSet`, `emberSmoke`), **doors** (`DOOR_PAL`, `houseFront`, `doorStop`, `lineAt`,
 `throughDoor`, `doorWaves`), **sea** (`seaOn`, `cruise`), **church** (`churchRows`, `plainCross`,
 `roofSnow`), **tree** (`treeArt`, `treeOn`, `treeDress`,
 `giftArt`, `giftsUnder`, `wrapsOn`: "Trees and gifts") and **sleigh**
 (`bringerPass`, `bringerStops`, `sleighArt`, `sleighPass`, `sleighAway`: "Gift-bringers and
 the sleigh"), **midnight** (`midnightBeat`, `clockOn`, `clockHands`,
-`clockStrike`, `confettiOn`, `confettiSweep`, `confettiFall`,
+`clockStrike`, `confettiOn`, `confettiSweep`, `confettiBlow`, `confettiFall`,
 `popperBurst`: "Midnight"), **fireworks** (`fwVolley`, `fwRocket`,
 `fwBurst`, `fwGlow`, `fwSky`, `fwRects`: "Fireworks") and **eggs**
 (`eggArt`, `eggSpots`, `eggsOn`, `eggSet`, `eggHunt`, `eggSense`,
 `basketArt`, `basketOn`, `basketFill`, `hareArt`, `harePass`: "Eggs and
-the hare"). You use them the same way: the build sees the names and your
+the hare"), **props** (`propLive`, `propSet`, `propLeg`, `propDrop`:
+"Props") and **diary** (`diaryOf`, `diaryMark`: "What the date has
+seen"). You use them the same way: the build sees the names and your
 show file names the family. Call a helper inside your `play` (or a function
 it calls), never at your file's top level: there the build's facts sandbox
 has only stand-ins for helper names.
@@ -698,6 +702,8 @@ of a season file, where the build reads its art):
 | `stamp(dst, src, dx, dy)` | `src` drawn on `dst` at (dx, dy); `.` in `src` is clear, what falls outside is cut |
 | `dots(rows, [[x, y, ch], …], ox, oy)` | single pixels on `rows` (at an offset); outside the grid ignored |
 | `mirror(rows)`, `padTo(rows, w)` | flipped left to right; every row padded with `.` to `w` |
+| `tint(frames, map, keep)` | the same figure in other clothes: every capital letter becomes `map[letter]`, or `.` (left out) where the map names none; `keep`: a string of small letters recoloured too but kept where the map names none (`"s"`: a skin the map may change), or `true`: a capital the map does not name stays. Draw a cast once with capitals for what changes (`H` hair, `J` jacket, …) and `tint` it per figure: `const people = (who) => tint(ADULT, PEOPLE[who])` |
+| `snowdrops(stem)` | the snowdrops of a flower bed on a card, in your palette (`stem`: the letter of stems and leaves; `e` the dark leaf, `n` the petals): `{ SHOOT, LEAF, BUD, DROP }`, cells 6 × 12 with their foot on the bottom row; `cell(rows)` another flower as a cell (a crocus); `pair(a, b)` a cluster 11 × 12, `b` 5 px right of `a`; `snowy(cluster)` the cluster with a mound of snow round the stems. Dragobete and Mărțișor draw theirs from it |
 | `grid(w, h)`, `px(g, x, y, ch)`, `hl(g, x0, x1, y, ch)`, `out(g)` | drawing on a grid changed in place (for a figure built up part by part): `w × h` clear cells; one pixel; a row from `x0` to `x1`; what falls outside is ignored; `out` gives the rows |
 | `pen(g)` | the three pens of grid `g`: `const [P, H, V] = pen(g)`, `P(x, y, ch)` one pixel, `H(x0, x1, y, ch)` a row, `V(x, y0, y1, ch)` a column |
 | `line(g, x0, y0, x1, y1, ch)` | a straight line of pixels on grid `g`, both ends included (a stick, a pole, a rope) |
@@ -858,6 +864,9 @@ Route helpers (pure; a leg is `{ c, x0, x1, y }`):
 | `walkRoute(C, legs, m, k, x, o)` | (not pure) one member `m` (`{ a, g }`) on along the route on its own, outside a `groupPass`: from leg `m.g` (none: dropped in at the first leg's start, facing its way) to the end of each leg and `legHop` the next, to `x` (kept on the leg) on leg `k` (already past `k`: to `x` on its own leg). `m.g` follows it; `m.moving` is true while it walks a leg. `o`: `speed`; `walk(m, L, x)` (a step of your own: a carry pose, a prop); `leg(m, L, g, end)` before each leg's walk (things to do on the way; `false` stops); `slip(m, g)` asked before a walk of more than 90 px (`true`: the slip: 40 px on, frame 5, a 30 px slide in 650 ms, a 200 ms rest; keep your own "once"); `frame` (the jump's, or `(m) → frame`). → `true`, `false` once halted |
 | `walkOff(C, legs, m, o)` | (not pure) on to the end of the last leg (`walkRoute`, `o` as there), then `C.exit` the way it goes |
 | `routeVia(run, o)` | a route through given cards (not pure: it reads the platforms): over `DECOR.forPass` with `o.room` px above each (or `o.cards`), from `o.side`, `o.pad` px in (26), at most `o.max` legs (never under 2); `o.start` the first card's element or a test `(c) → bool`; with `o.want` (a Set of card elements) the route with the most legs on them, or `o.score(legs)` yours: the best of `o.tries` routes (8; `o.start`, else `o.want`, for the first `o.startTries`, 5), stopping at `o.enough` (all of `o.want`). → legs, or `null` without two cards |
+| `routeToCard(run, el, side, o)` | (route; not pure) a visit to something on card element `el`: a `routeVia` from `side` to that card, up to 3 legs ending on it (`o.whole`: 4, and the legs after it kept), over cards with `o.room` px above them (56), from `o.cards` (the platforms); when no route reaches it, one leg along the card 12 px in. → `{ legs, k (the leg on the card), card }`, or `null` when `el` is not one of the cards |
+| `stepIn(X, a, x, d, ms, y, f)` | (route) a visit's figure fades in where it stands (someone at home, or out of the fog): placed at `x` on leg `X.L` (or at `y`) facing `d`, in frame `f` (6), over `ms` (800). `X`: `{ C, L }`. → `true`; halted, it throws `STOP` (as `$` does) |
+| `stepOut(X, a, dir, step)` | (route) a visit's figure leaves: `step` px (26) along `X.L` towards `dir`, then a hop down, faded out over 520 ms. → `false` once halted |
 | `arcFrames(from, to, lift, at, n)` | the keyframes of a low arc from `from` to `to` (`{ x, y }`), `lift` px above the line at its middle, in `n` steps (8); `at(x, y)` → one keyframe (`C.at` bound to an actor, or a transform of your own for a thing on `run.stage`) |
 
 ### Following an actor
@@ -874,6 +883,7 @@ flower pinned where it stops, a prop that sparkles):
 | `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; it stops when the pass is halted (hopping out; an actor fixed to the screen goes on); resolves when it stops |
 | `breath(run, x, y, o)` | one breath in the cold: a small white puff at viewport px (`o`: `puff`'s options, e.g. `parent: d.g` for a decoration) |
 | `breather(run, mouths, o)` | a `follow` tick that breathes now and then (every `o.every` ms, 1100, plus up to 600) from the actor's mouth: `[dx, dy]` px from its centre towards the way it faces and from its top; several mouths take turns; only while the actor is shown (opacity 0.5 or more); `o.fx` puts out something else (`sweat`) |
+| `trailPose(run, f, m)` | (helper family `trail`) the usual `o.pose` for `followTrail`: the walk loop while the follower moves along, frame `f.jump` (4) while it rises or drops (a hop on or off a card), frame `f.stand` (6) when it stops. Give each follower `cycle` (its walk's ms): `followTrail(run, lead, [{ el, lag, cycle }], { pose: (f, m) => trailPose(run, f, m) })` |
 | `followTrail(run, lead, list, o)` | (helper family `trail`) followers that walk exactly where a leader walked, each `lag` ms later (`list`: `[{ el, lag }]`, actors made with `run.actor` right after starting the leader's pass). Each replays the leader's position, facing and opacity at that point, so it comes in faded under the strip just as the leader did and is never more opaque than the leader was there. They are card-tied (or fixed) as the leader is, and the run stays card-tied (`run.holds`) from the start until the last one is done, after the leader has left too: a scroll fades them out. `o.pose(f, m)` on each new point (`m`: `{ x, y, d, op, dx, dy, first }`, `dx`/`dy` since its last point: set its frames here), `o.tick(f, pos)` about every 100 ms. → `true` once they walked the whole trail, `false` when halted, the window ended or there is no leader (`lead` null); they are removed either way |
 
 ```js
@@ -983,6 +993,36 @@ side when that fits better. The pictures of `cardSpots` slide the same way on
 every draw (their `frac` is the wish), so a show places nothing along a strip
 itself to dodge the card above; read where a picture ended up from its spot
 (`cx`, `x0`).
+
+### Props
+
+Helper family `props`: a show's own decorations kept by name for the
+window (`run.xx.table = run.decorate(…)`, made once, set to other frames as
+the story goes), and what a figure carries.
+
+| Helper | Does |
+| --- | --- |
+| `propLive(d, leaving)` | `d` while it stands (made and not retired), else `null`; `leaving`: one with your own `d.leaving` mark counts as gone |
+| `propSet(run, d, f, dip)` | frame `f` (or an object of data fields, `{ open: 2, lit: 1 }`, set at once) and a redraw, with a 300 ms dip of its opacity so the change reads; `dip: false` for none (something counted down many times a minute). Nothing when `d` is gone or shows it already |
+| `propLeg(run, d, h)` | a leg along the card `d` stands on (26 px in), when it has `h` px of room over it; else along the widest card with that room, 120 px wide at least. → `{ leg, box (d's box there, or null) }` or `null` |
+| `propDrop(a, look)` | actor `a` puts down what it carries: the picture pinned with `run.wear(…, look)` (`look` "prop" by default) is taken off |
+
+### What the date has seen
+
+Helper family `diary`. A show whose day is a story told in several windows
+(the eggs hidden at dawn, found from the morning) keeps what the date has
+seen on the card, so the next window carries on from there:
+
+```js
+const D = diaryOf(run, "myDate", { spots: null }); // { day, st: {}, spots: null }, today's
+const p = plan(ctx, D.st);                        // the plan reads the marks
+diaryMark(D, "hidden");                           // the moment it happens: D.st.hidden = true
+```
+
+| Helper | Does |
+| --- | --- |
+| `diaryOf(run, key, init)` | the show's record for today, kept on the card under `key` (your own, e.g. `"osDate"`) from one window to the next and started afresh on another day: `{ day, st: {}, ...init }` (`init` may give `st`, the first marks, and fields of your own) |
+| `diaryMark(D, mark, v)` | `D.st[mark] = v` (`true`), as a new `st` (a plan handed the old marks keeps them) |
 
 ### The keep-clear zone
 
@@ -1385,6 +1425,7 @@ names for your own helpers.
 | `clockStrike(run, d, o)` | the hands up, then `o.rings` (3) wobbles with sparks, `o.ms` (650) apart. `o.sparks`: their colour (`"#rrggbb"`, warm yellow), or `false` for none (a strike with nothing like fire). → `false` once the window has ended |
 | `confettiOn(run, density, colours, o)` | pieces along the top of every card (once per window and `o.id`, `"confetti"`), the same on every redraw, raised onto the snow while it snows. `density` 0–1.5 (1: a piece every 7 px, a streamer every 140); `colours` the show's `"#rrggbb"`; `o`: `id`, `streamers` (`false`: paper scraps only), `max` (cards), `avoid` (card elements), `keep`. Asked again in the window with another density (a window that crosses into the evening), it is redrawn with that density, the swept part still swept. → the decoration (`data: { density, colours, swept }`). `confettiBits` is the pure part |
 | `confettiSweep(d, el, x0, x1)` | the pieces on card `el` between `x0` and `x1` (viewport px: a broom's reach as a walker passes) go, and stay gone through redraws and scrolls for the window. → how many went now |
+| `confettiBlow(run, d, dir, on)` | in the wind: now and then three pieces of confetti decoration `d` (in its colours) blow off a card sideways towards `dir` (±1), lifting no higher than the keep-clear line, while `on.go` and `d` stand: start it with `const on = { go: true }` and set `on.go = false` when the gusts stop (the sequence ends) |
 | `confettiFall(run, colours, o)` | confetti falling slowly for about `o.ms` (6000, at most 20000): `o.n` pieces (24, at most 60), 22–48 px a second, swinging and turning, each fading in and out over 400 ms or more, through `o.band` (`{ l, r, top, bottom }`, viewport px; the whole width from the line to the bottom), held under the line and above a lower strip. `o.fixed`: fixed to the screen; otherwise card-tied particles (they fade with a scroll); decided once per shower. → a Promise, when the last piece is down. `confettiFallPlan` is the pure part |
 | `popperBurst(run, x, y, colours, o)` | a paper popper at (x, y): pieces fly up `o.up` px (34), tumble and fall, fading. `o`: `n` (14), `dir` (-1, 0, 1), `parent` (a decoration's group). → a Promise, when the paper is down |
 

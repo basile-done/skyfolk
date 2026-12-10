@@ -142,21 +142,13 @@ const NEST_DONE = 5;
 // Flowers, a cluster of 11 × 12: shoots (0), leaves (1), a bud (2), one
 // snowdrop open (3), two open (4), a snowdrop and a crocus (5), picked:
 // only the leaves left (6). Snowy: a little mound of snow round the stems.
-// A snowdrop hangs from its arched stem: a green cap, a white bell three
-// pixels wide and four tall against the stem (no gap for the outline to
-// fill), a green tip between the outer petals.
-const inCell = (rows) => [...blank(6, 12 - rows.length), ...padTo(rows, 6)];
-const SHOOT = inCell([".....", ".....", ".....", ".....", ".....", ".....", "..i..", ".ii..", ".ei.."]);
-const LEAF = inCell([".....", ".....", ".....", "..i..", "..i..", ".ii..", ".iei.", "..i..", ".eie."]);
-const BUD = padTo([".iii.", ".e.i.", ".n.i.", ".nni.", ".n.i.", "...i.", "...i.", "...i.", "..ei.", "...ii", "..iie", "..eie"], 6);
-const DROP = padTo([".iii.", ".e.i.", "nnni.", "nnni.", "nnni.", "nini.", "...i.", "...i.", "..ei.", ".i.ii", ".iiie", ".eie."], 6);
+const { SHOOT, LEAF, BUD, DROP, cell: inCell, pair: cluster, snowy } = snowdrops("i"); // the core's snowdrops
 const CROCUS = inCell([".....", ".....", ".....", ".c.c.", "ccqcc", "cqyqc", ".ccc.", "..i..", ".eie."]);
-const cluster = (a, b) => stamp(stamp(blank(11, 12), a, 0, 0), b, 5, 0);
 const FLOWERS = [
   cluster(SHOOT, SHOOT), cluster(LEAF, SHOOT), cluster(BUD, LEAF), cluster(DROP, mirror(BUD)), cluster(DROP, mirror(DROP)),
   cluster(DROP, CROCUS), cluster(LEAF, LEAF),
 ];
-const FLOWERS_SNOW = FLOWERS.map((f) => fr(f, { 10: f[10].replace(/^(.)(.*)(.)$/, (m, a, mid, b) => a + mid.replace(/\./g, "n") + b), 11: f[11].replace(/\./g, "n") }));
+const FLOWERS_SNOW = FLOWERS.map(snowy);
 const PICKED = 6;
 const pickable = (frame) => frame === 3 || frame === 4 || frame === 5;
 

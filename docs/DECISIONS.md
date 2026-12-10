@@ -223,6 +223,44 @@ split, the harder it gets.
   The eye finders of Dia da Espiga, the Caretos and the Senhora d'Agonia
   stay too: a bird's single eye, a masked face, a table of poses, not a
   row of `sksks`.
+- **What the shows had copied, swept for 0.3.0** (#99, December 2026; no
+  visible change: every show's art and data compared before and after).
+  Into the core's art (`core/20-art.js`), because shows build their art
+  with them at their top level, where a family's names are not there yet:
+  `tint` (one cast in other clothes; 23 shows; `keep` covers the copies
+  that kept unknown capitals or recoloured the skin) and `snowdrops` (the
+  flower bed of Dragobete and Mărțișor, the stem's letter the only
+  difference). Two new families, prefixed: `props` (`propLive`,
+  `propSet`, `propLeg`, `propDrop`: a decoration still standing, set to
+  another frame or data with its dip, a leg on its card, a carried prop
+  put down; 27 shows) and `diary` (`diaryOf`, `diaryMark`: what the date
+  has seen, kept on the card; 13 shows, each with its own key). Into
+  existing families: `trailPose` (trail, 9 shows), `routeToCard`,
+  `stepIn` and `stepOut` (route: the visit of Santo Amaro, A Festa, the
+  Espírito Santo, Hanukkah, Ramazanski bajram, Three Kings, Leidens
+  Ontzet and Midwinterhoorn), `confettiBlow` (midnight: Anul Nou's
+  confetti in the wind); Anul Nou's own `covers` was `fwApart` turned
+  round and uses it. Where copies differed, the difference is an option
+  (`propLive`'s `leaving`, `propSet`'s `dip` and data fields, `diaryOf`'s
+  `init`, `trailPose`'s `stand` and `jump` on the follower,
+  `routeToCard`'s `room`, `whole` and `cards`, `stepIn`'s `ms`, `y` and
+  frame, `stepOut`'s `step`). Left as they are, each for its reason:
+  functions that only share a name (`stopX` in three shows, `spotOf` in
+  Driekoningen and the Senhora d'Agonia, `setProp` in Vaskrs, which grows
+  the guard instead of a dip, `see` in Oud en Nieuw and the Passagem de
+  Ano, which mark a scene's set of marks, and the various `hold`, `drop`,
+  `leave` and `sheet`); `hold`, one line over the core's `C.hold` with
+  each show's own defaults; A Festa's and Santo Amaro's grown-ups (Santo
+  Amaro's is a rewrite with a broom, a box and an apron, not a copy);
+  the doorways of Dia de Reis and Driekoningen (what each door draws
+  around it differs: a glow, a lamp, a garland; Reis's were left in the
+  show before, see the entry above); and `clockStrike` per ring (the
+  Passagem de Ano's twelve rings interleave with the guests' poses and
+  run without a clock too, so a callback would not remove its loop).
+  Smaller copies the sweep found (one-line weather tests, `snowOf`,
+  `doorway`, `spotAt`, `cardOf`, the ink measure of three shows) are in
+  `docs/BACKLOG.md`. A unit test (`tests/unit/copies.test.mjs`) fails
+  when a show declares one of the moved names again.
 - **One file per family, not per helper.** The helpers of a family call
   each other (`edgeStrip` draws with `tilesHtml`, `groupPass` walks
   `trailSpot` and `edgeLeg`, `fireflySwarm` makes `firefly`s), and a file

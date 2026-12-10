@@ -47,8 +47,6 @@ const LN_PAL = {
   1: "#eadfca", 2: "#455a6e", 3: "#ffd98a", 4: "#8a4f2a", 5: "#d98a4a", 6: "#f3ead6", 7: "#f08a24", 8: "#dfe3ea", 9: "#ff7a4a",
 }; // h black hair, i grey hair, m maroon, c lucky red, x gold, z pale gold, j navy, t dark trousers, f green, p blue, q straw;
 // 1 wall, 2 door (slate), 3 warm light, 4 table wood, 5 fish, 6 dumplings, 7 mandarins, 8 china, 9 a lit lantern's paper
-// Template capitals → palette letters ({ H: "h", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 const WALK = 4, JUMP = 4, SLIP = 5, STAND = 6, ACT = 7;
 
 // Grown-ups, 12 × 17, facing right: H hair, C top, L trousers, B shoes.
@@ -442,7 +440,6 @@ function dress(run, el, look, who, prop) {
   LOOKS.dress(run, el, look, { ...fit, strips: { snow: S[`${who}Snow`] } });
   if (prop) run.wear(el, S[prop], HOLD[prop][0], HOLD[prop][1], prop);
 }
-const putDown = (a, prop) => { const img = a.el.querySelector(`img[data-look="${prop}"]`); if (img) img.remove(); };
 // A group over the cards on a route that passes o.decor's card; at it,
 // o.stop(L, j, box, C, M) → a groupPass stop (or null). o.cast: [{ who,
 // name, prop }, …], the first leads. Without two cards they walk along the bottom
@@ -515,7 +512,7 @@ async function clean(run, ctx) {
     },
     stop: (L, j, box, C, M) => before(L, j, box, 30, async () => {
       if (!(await C.hold([[M[0].a, STAND]], 600))) return false;
-      putDown(M[0].a, "broom");
+      propDrop(M[0].a, "broom");
       return C.wait(900);
     }),
   });
@@ -531,7 +528,7 @@ async function paste(run, ctx) {
         if (!(await C.hold([[M[0].a, STAND]], 300))) return false;
       }
       if (run.owner) run.owner.lnPasted = dateKey(ctx);
-      putDown(M[1].a, "strips");
+      propDrop(M[1].a, "strips");
       return C.wait(900);
     }),
   });
@@ -549,7 +546,7 @@ async function reunion(run, ctx) {
   const r = await walk(run, ctx, {
     decor: t, cast: [{ who: "parent", name: "parent", prop: "fish" }],
     stop: (L, j, box, C, M) => ({ ...before(L, j, box, 0, async () => {
-      putDown(M[0].a, "fish");
+      propDrop(M[0].a, "fish");
       setThing(run, "table", SEATED);
       return C.move(M[0].a.el, [{ opacity: 1 }, { opacity: 0 }], 450);
     }), end: true }),

@@ -5,7 +5,7 @@ export const id = "a-festa-pt";
 export const helpers = ["route","tiles"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, STOP, actorAt, blank, blankCost, bob, boxesOf, cardLeg, cast, castPass, cell, defineSeason, edgeStrip, fadeFrame, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, nod, onActor, onLeg, out, ownCard, pen, pickCard, px, rise, route, routeVia, safe, setDecor, setFrame, shadesOn, shown, skyLook, snowTop, spotNeed, stretchLeg, tilesHtml, walkRoute, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, STOP, actorAt, blank, blankCost, bob, boxesOf, cardLeg, cast, castPass, cell, defineSeason, edgeStrip, fadeFrame, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, line, nod, onActor, onLeg, out, ownCard, pen, pickCard, px, rise, route, routeToCard, routeVia, safe, setDecor, setFrame, shadesOn, shown, skyLook, snowTop, spotNeed, stretchLeg, tilesHtml, walkRoute, wearFrame, windOf } = K;
 { // the show's own code
 // a-festa-pt: A Festa (Madeira, 24–26 Dec; 22–24 Dec before dawn: cocoa, biscuits, a small guitar and castanets on the church steps; 23 Dec night: the market stall of tangerines and flowers under a string of lights; the stepped nativity at home with its wheat, fruit and two oil lamps, the small Child still on the top step; 26–28 Dec: visits with a covered dish from house to house; steady lamps only, no fireworks, no mass, no clergy)
 
@@ -441,12 +441,8 @@ async function skyBeat(X, list, dawn) {
 // ---- routes: to a scene's card, never across another nativity's card
 const lapEls = (st) => [st.cards.casa, st.cards.casa2].filter(Boolean);
 function routeTo(run, st, el, side) {
-  const bad = new Set(lapEls(st).filter((e) => e !== el)), cards = DECOR.forPass(run.owner).filter((c) => !bad.has(c.el)), card = cards.find((c) => c.el === el);
-  if (!card) return null;
-  let legs = routeVia(run, { cards, side, want: new Set([el]), max: 3, room: 48 });
-  const k = legOnCard(legs, el);
-  if (k < 0) return { legs: [cardLeg(card, side, 12)], k: 0, card };
-  return { legs: legs.slice(0, k + 1), k, card };
+  const bad = new Set(lapEls(st).filter((e) => e !== el));
+  return routeToCard(run, el, side, { room: 48, cards: DECOR.forPass(run.owner).filter((c) => !bad.has(c.el)) });
 }
 const DOOR_PX = (DOOR + 1) * 2 + 1;
 function centreOf(st, key, card) {

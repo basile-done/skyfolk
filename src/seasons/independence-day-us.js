@@ -389,19 +389,6 @@ function walker(run, ctx, side, kind, name, prop) {
 const FLAG_AT = { sp: "handFlag", x: 18, y: -8 }; // the stick in the child's front hand
 const PLATE_AT = { sp: "plate", x: 12, y: 14 };
 
-// The pose of a follower on the leader's trail: the walk cycle while it
-// moves, the jump frame in the air, frame 5 standing.
-function trailPose(run, sp, cycle) {
-  return (f, m) => {
-    const want = Math.abs(m.dy) > 1.5 ? 4 : Math.abs(m.dx) > 0.3 ? -1 : 5;
-    if (f.frame === want) return;
-    f.frame = want;
-    if (f.loop) { f.loop.forEach((a) => a.cancel()); f.loop = null; }
-    const imgs = [...f.el.querySelectorAll("img.st")];
-    if (want < 0) f.loop = imgs.map((img) => run.loop(img, sp.w, cycle, 4));
-    else imgs.forEach((img) => { img.style.transform = `translateX(${-want * sp.w}px)`; });
-  };
-}
 // How far behind the drummer each follower marches (ms on its trail; at 50
 // px/s about 50 px between marchers of 28–40 px): the bikes go last, with a
 // little more room.
@@ -420,10 +407,9 @@ async function parade(run, ctx, side, band) {
     const kind = m === "flag" ? "kid2" : m, el = run.actor(S[kind], m);
     dressUp(run, el, look, S, kind, { uDx: m === "flag" ? -6 : 0 });
     if (m === "flag") run.wear(el, S.handFlag, FLAG_AT.x, FLAG_AT.y, "handFlag");
-    return { el, lag: marchLag(members, i) / k, frame: -2, loop: null, sp: S[kind] };
+    return { el, lag: marchLag(members, i) / k, cycle: kind === "bike" ? 360 : 600 / k, stand: 5, frame: -2, loops: null };
   });
-  const poses = new Map(list.map((f) => [f, trailPose(run, f.sp, f.sp === S.bike ? 360 : 600 / k)]));
-  const behind = followTrail(run, actorNamed(run, "drummer"), list, { pose: (f, m) => poses.get(f)(f, m) });
+  const behind = followTrail(run, actorNamed(run, "drummer"), list, { pose: (f, m) => trailPose(run, f, m) });
   await Promise.all([lead, behind]);
 }
 

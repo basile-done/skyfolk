@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.0";
 export const id = "vrbica-rs";
-export const helpers = ["church","doors","route"];
+export const helpers = ["church","doors","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, WILD, bob, breath, cardLeg, cast, castPass, cell, churchRows, defineSeason, evening, fadeFrame, fadeIn, firstBox, follow, fr, frameHtml, grid, lampsLit, lazyArt, legDir, legOnCard, line, lineAt, onCardEl, onLeg, orthodoxEaster, out, pen, px, roofSnow, route, routeVia, rule, setDecor, snowTop, steadyGlowHtml, stretchLeg, sweat, throughDoor, upperCards, walkOff, walkRoute, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, WILD, bob, breath, cardLeg, cast, castPass, cell, churchRows, defineSeason, evening, fadeFrame, fadeIn, firstBox, follow, fr, frameHtml, grid, lampsLit, lazyArt, legDir, legOnCard, line, lineAt, onCardEl, onLeg, orthodoxEaster, out, pen, propLive, px, roofSnow, route, routeVia, rule, setDecor, snowTop, steadyGlowHtml, stretchLeg, sweat, throughDoor, tint, upperCards, walkOff, walkRoute, wearFrame, windOf } = K;
 { // the show's own code
 // vrbica-rs: Vrbica (Serbia, Lazarus Saturday, Orthodox Easter − 8), the children's day: two children in their best clothes wear small brass bells on plain green ribbons and wreaths, and the bells swing and ring as they walk; in the small hours the mother lays the bells out beside the oil lamp on the home shelf, at dawn and in the morning she hangs them on the children, in the afternoon the family walks over the cards to a small church and comes out with pussy-willow twigs, at dusk the twigs go into a jar by the lamp, and in the evening the girl lays her bell beside them
 //
@@ -102,8 +102,7 @@ function kidFrame(kind, f, o = {}) {
   return g.map((r) => r.join(""));
 }
 const KIDS = { girl: { H: "a", J: "q", W: "w", P: "q", S: "w" }, boy: { H: "b", J: "j", W: "w", P: "k", S: "k" } };
-const tint = (frames, map) => frames.map((rows) => rows.map((r) => r.replace(/[HJWPS]/g, (ch) => map[ch])));
-const kidSheet = (kind, o) => tint(Array.from({ length: 9 }, (_, f) => kidFrame(kind, f, o)), KIDS[kind]);
+const kidSheet = (kind, o) => tint(Array.from({ length: 9 }, (_, f) => kidFrame(kind, f, o)), KIDS[kind], true);
 
 // ---- the parents, 12 × 19, facing right: the mother (olive scarf and
 // cardigan, a white collar, a mustard skirt) and the father (bareheaded,
@@ -211,7 +210,6 @@ function plan(ctx) {
 }
 
 // ---- the things on the cards
-const live = (d) => (d && !d.dead ? d : null);
 const ROOM = (CHURCH_H + 2) * 2 + 4; // px over a card for the church (and a grown-up with an umbrella)
 // The cards of the window: the shelf's and the church's, chosen once (by
 // card element) among the cards a family can walk on.
@@ -227,7 +225,7 @@ const PAD_TOP = 4; // room over the shelf for the lamp's glow
 // card; setDecor(d, "el", …) then redraws it there).
 const onItsCard = (cards, d) => onCardEl(d.data.el)(cards);
 // A live decoration, moved to card el (redrawn there when it changed), or null.
-const moved = (d, el) => { if (!live(d)) return null; setDecor(d, "el", el); return d; };
+const moved = (d, el) => { if (!propLive(d)) return null; setDecor(d, "el", el); return d; };
 function shelfOn(run, el, f, glow) {
   const W = run.vr;
   if (moved(W.shelf, el)) return W.shelf;
@@ -456,7 +454,7 @@ async function vrbica(run, ctx) {
   const p = plan(ctx), at = places(run), W = run.vr;
   // the shelf stays on its card all day, but for the afternoon when the church needs that card
   const shared = p.scene === "church" && at.church === at.shelf;
-  if (shared && live(W.shelf)) DECOR.retire(W.shelf);
+  if (shared && propLive(W.shelf)) DECOR.retire(W.shelf);
   const D = at.shelf && !shared ? shelfOn(run, at.shelf, p.shelf[0], p.glow) : null;
   // the scene's first picture and the lamp as the plan has it, never a cut
   if (D) await Promise.all([fadeFrame(run, D, p.shelf[0], 900), fadeFrame(run, D, p.glow, 1500, "glow")]);

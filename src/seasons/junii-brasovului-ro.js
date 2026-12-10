@@ -516,14 +516,13 @@ function gateDecor(run, S, keep) {
 function decorate(run, st, S, ctx) {
   const D = decorPlan(ctx);
   if (DECOR.forPass(run.owner).length < 2) return D;
-  const live = (d) => d && !d.dead && !d.leaving;
   const dayGate = () => { const c = run.ctx(); return c.part === "day" && (c.phase === "dawn" || c.phase === "morning"); };
   const keepRocks = ctx.part === "day" ? () => !dayGate() : null;
-  if (D.banner && !live(st.banner)) st.banner = bannerDecor(run, S, "tineri");
-  if (D.gate && !live(st.gate)) st.gate = gateDecor(run, S, dayGate);
-  if (D.church && !live(st.church)) st.church = churchDecor(run, S, st, () => { const c = run.ctx(); return c.part === "day" && c.phase === "dawn"; });
-  if (D.rocks != null && !live(st.rocks)) st.rocks = rocksDecor(run, S, keepRocks);
-  if (D.table != null && !live(st.table)) st.table = tableDecor(run, S, st, keepRocks, ctx.part === "lead" ? D.table : null);
+  if (D.banner && !propLive(st.banner, true)) st.banner = bannerDecor(run, S, "tineri");
+  if (D.gate && !propLive(st.gate, true)) st.gate = gateDecor(run, S, dayGate);
+  if (D.church && !propLive(st.church, true)) st.church = churchDecor(run, S, st, () => { const c = run.ctx(); return c.part === "day" && c.phase === "dawn"; });
+  if (D.rocks != null && !propLive(st.rocks, true)) st.rocks = rocksDecor(run, S, keepRocks);
+  if (D.table != null && !propLive(st.table, true)) st.table = tableDecor(run, S, st, keepRocks, ctx.part === "lead" ? D.table : null);
   return D;
 }
 // The platform card a decoration stands on, else one for a scene `need` px

@@ -467,23 +467,6 @@ function setClock(run, frame) {
   const ok = upperCards(cards, 100, 0.8), c = clockCard(cards, all, used, sp.w, sp.h) || ok.find((k) => !used.includes(k.el)) || ok[0];
   return (run.anClock = c ? clockOn(run, { frame, card: c.el }) : null);
 }
-// In the wind, now and then a few pieces blow off a card sideways (while
-// `on.go`), lifting no higher than the keep-clear line.
-async function blow(run, d, dir, on) {
-  while (on.go && !run.dead && d && !d.dead) {
-    const boxes = [...d.boxes.values()], box = boxes[Math.floor(Math.random() * boxes.length)];
-    if (box && DECOR.state === "shown") for (let i = 0; i < 3; i++) {
-      const p = document.createElement("div"), x = box.x + Math.random() * box.w, y = box.y + box.h - 4;
-      p.className = "pt";
-      p.style.cssText = `width:${Math.random() < 0.4 ? 4 : 2}px;height:2px;background:${CONFETTI[Math.floor(Math.random() * CONFETTI.length)]}`;
-      d.g.appendChild(p);
-      const dx = dir * (50 + Math.random() * 60), lift = Math.max(0, Math.min(6 + Math.random() * 14, y - KEEP.y - 2)), a = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
-      run.fx(p, [{ transform: `${a} translate(0,0) rotate(0)`, opacity: 1 }, { transform: `${a} translate(${dx * 0.5}px,${-lift}px) rotate(${dir * 180}deg)`, opacity: 1, offset: 0.5 }, { transform: `${a} translate(${dx}px,${lift * 0.4}px) rotate(${dir * 360}deg)`, opacity: 0 }],
-        { duration: 1300 + Math.random() * 500, easing: "ease-out", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
-    }
-    if (!(await run.sleep(650 + Math.random() * 400))) return;
-  }
-}
 
 // ---- fireworks (the family's: fixed to the screen, under the weather strip)
 // The bursts' colour pairs, one per rocket picture (red, blue, green), and their shapes in turn.
@@ -501,15 +484,13 @@ const windDir = (run, ctx) => {
 };
 // What a burst keeps off: the child with the sparkler and the clock.
 const watchers = (run) => fwRects([actorNamed(run, "sparkler"), run.anClock], { pad: 12, up: 24 });
-// Does a burst at (x, y) (its spread and droop) cover rect q?
-const covers = (x, y, q) => x + 80 > q.l && x - 80 < q.r && y + 128 > q.t && y - 80 < q.b;
 // The rocket from a bottle at (x, y0) rises (the show's picture, the
 // family's rocket) to y and opens there in the weather's way: a burst, a
 // soft glow in fog, or it fizzles (fate). A burst that would cover a
 // watcher is held back.
 async function fly(run, ctx, x, y0, y, colour, fate, i) {
   const ok = await fwRocket(run, x, y0, y, { sprite: sprites()[`rocket${colour}`], trail: TRAIL, fizzle: fate === "fizzle" });
-  if (!ok || run.dead || watchers(run).some((q) => covers(x, y, q))) return false;
+  if (!ok || run.dead || !watchers(run).every((q) => fwApart(x, y, q))) return false;
   if (fate === "glow") return fwGlow(run, x, y, { colours: SPARKS[colour] });
   return fwBurst(run, x, y, { colours: SPARKS[colour], shape: SHAPES[i % SHAPES.length], r: 50 + Math.random() * 10, sparks: innerWidth >= 1100 ? 20 : 16, drift: windDir(run, ctx) * 30 });
 }
@@ -686,7 +667,7 @@ async function anulNou(run, ctx) {
   if (!(await run.settle(1500))) return;
   const conf = p.confetti ? confettiOn(run, p.confetti, CONFETTI) : null;
   const wind = { go: windy(ctx) && !!conf };
-  if (wind.go) blow(run, conf, windDir(run, ctx), wind);
+  if (wind.go) confettiBlow(run, conf, windDir(run, ctx), wind);
   try {
     if (p.scene === "rehearse" || p.scene === "plough" || p.scene === "plugusor") await plugusor(run, ctx, p);
     else if (p.scene === "setup") await setup(run, ctx, p);

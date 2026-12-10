@@ -5,7 +5,7 @@ export const id = "three-kings-day-us";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KF, LOOKS, PAL, STOP, WILD, bob, breath, cardLeg, cast, castPass, cell, defineSeason, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, frameHtml, grid, lampsLit, lazyArt, legDir, legOnCard, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, route, routeVia, safe, setDecor, snowTop, steadyGlowHtml, stretchLeg, sway, walkRoute, windOf } = K;
+const { $, DATE, DECOR, KF, LOOKS, PAL, STOP, WILD, bob, breath, cast, castPass, cell, defineSeason, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, frameHtml, grid, lampsLit, lazyArt, legDir, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, route, routeToCard, safe, setDecor, snowTop, steadyGlowHtml, stepIn, stretchLeg, sway, walkRoute, windOf } = K;
 { // the show's own code
 // three-kings-day-us: Three Kings Day (Puerto Rico, 6 Jan; on the eve a child cuts fresh grass into a shoebox and sets it by the bed with a cup, and three saddled horses with their saddle cloths come in the night to eat it; on the day presents stand in the empty box's place, and the family cuts the ring cake and finds the tiny figure)
 //
@@ -472,12 +472,6 @@ function horseActor(X, i) {
   const dress = (el) => LOOKS.dress(run, el, look, { strips: { snow: S.horseSnow }, mouth: [26, 14], brow: [18, 8] });
   return C.actor(S["horse" + i], WHO.horse.name, { speed: 46 * k, cycle: 640 / k, dress });
 }
-// fades in where it stands (at home, or out of the fog)
-async function appear(X, a, x, d, ms = 700) {
-  const { C, L } = X;
-  C.place(a, x, L.y, d); C.pose(a, 6, d);
-  return $(C.move(a.el, [{ ...C.at(a, x, L.y), opacity: 0 }, { ...C.at(a, x, L.y), opacity: 1 }], ms));
-}
 // on the way given to the end of the leg, then off the screen (never a fade:
 // a half-faded figure dropping over a card reads as a ghost)
 async function leave(X, a, dir) {
@@ -488,13 +482,6 @@ async function leave(X, a, dir) {
 const hold = (X, a, f, ms, d) => $(X.C.hold([[a, f, d]], ms, 300));
 const mouthOf = (a, isMom) => onActor(a, isMom ? [27, 12] : [21, 12]);
 
-function routeTo(run, el, side) {
-  const cards = DECOR.forPass(run.owner), card = cards.find((c) => c.el === el);
-  if (!card) return null;
-  const legs = routeVia(run, { cards, side, want: new Set([el]), max: 3, room: 60 }), k = legOnCard(legs, el);
-  if (k < 0) return { legs: [cardLeg(card, side, 12)], k: 0 };
-  return { legs: legs.slice(0, k + 1), k };
-}
 async function atCard(X0, act) {
   const { run, side, P, r } = X0, look = LOOKS.of(X0.ctx), k0 = look.hurry ? LOOKS.HURRY : 1;
   return castPass(run, { side, legs: r.legs, stand: 6, speed: 58 * k0, cycle: 480 / k0 }, async (C, legs) => {
@@ -505,7 +492,7 @@ async function atCard(X0, act) {
 }
 // along the route to x on the scene's leg (one slip on ice, on an earlier leg), or out of the fog
 async function walkIn(X, a, x) {
-  if (X.P.appear) { await appear(X, a, onLeg(X.L, x - X.d * 40), X.d, 1600); return $(X.C.walk(a, X.L, x)); }
+  if (X.P.appear) { await stepIn(X, a, onLeg(X.L, x - X.d * 40), X.d, 1600); return $(X.C.walk(a, X.L, x)); }
   return $(walkRoute(X.C, X.legs, { a }, X.k, x, { slip: (m, g) => g < X.k && X.slip && !(X.slip = false) }));
 }
 // The slip on the frost, on the scene's own card where it is seen: walked in
@@ -600,7 +587,7 @@ const SCENES = {
     const farX = roomX(dd, S, d, Lo.w, 0), landX = onLeg(L, farX + d * (hw / 2 + 6));
     const one = async (i) => {
       const h = horseActor(X, i);
-      if (P.appear) { await appear(X, h, roomy ? waitX : eatX, d, 1600); } else if (!(await walkRoute(C, X.legs, { a: h }, X.k, roomy ? waitX : eatX, {}))) return false;
+      if (P.appear) { await stepIn(X, h, roomy ? waitX : eatX, d, 1600); } else if (!(await walkRoute(C, X.legs, { a: h }, X.k, roomy ? waitX : eatX, {}))) return false;
       C.pose(h, HF.stand, d);
       return h;
     };
@@ -639,7 +626,7 @@ const SCENES = {
     await $(C.wait(700));
     await fadeFrame(run, dd, 3, 500, "bed");
     const a = actor(X, "kid", true);
-    await appear(X, a, onLeg(L, bedx - d * 10), -d, 500);
+    await stepIn(X, a, onLeg(L, bedx - d * 10), -d, 500);
     await $(C.walk(a, L, onLeg(L, gx + d * 22)));
     await $(C.hold([[a, KF.cheer, -d]], 900, 300));
     bob(run, a, [0, -6, 0, -4, 0], 700);
@@ -666,7 +653,7 @@ const SCENES = {
     const { C, S, P, run, L, d } = X, dd = X.dd, tx = tableX(dd, S, d);
     if (tx == null) return;
     const half = S.table.w / 2, m = actor(X, "mom", true), a = actor(X, "kid", true);
-    await appear(X, m, onLeg(L, tx + d * (half + 4)), -d, 900);
+    await stepIn(X, m, onLeg(L, tx + d * (half + 4)), -d, 900);
     await walkIn(X, a, onLeg(L, tx - d * (half + 6)));
     C.pose(a, KF.stand, d);
     if (P.fan) await $(C.hold([[m, MF.fan, -d]], 2600, 260));
@@ -721,7 +708,7 @@ async function show(run, ctx) {
   const S = sprites(), st = run.kd || (run.kd = { seq: 0, last: null });
   const seq = st.seq++, P = plan(ctx, seq), side = seq % 2 ? -1 : 1, X0 = { run, S, ctx, P, st, side };
   if (!(await run.settle(1500))) return;
-  const card = sceneCard(run, st, NEED[P.scene]), r = card && routeTo(run, card.el, side);
+  const card = sceneCard(run, st, NEED[P.scene]), r = card && routeToCard(run, card.el, side, { room: 60 });
   if (!card || !r) { await stroll(X0, LOOKS.of(ctx)); return run.sleep(1200); }
   st.last = card.el;
   const d = legDir(r.legs[r.k]);

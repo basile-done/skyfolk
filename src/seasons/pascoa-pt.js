@@ -274,10 +274,9 @@ function plan(ctx, st = {}) {
 const SCENE_NAMES = ["calm", "cod", "whitewash", "dress", "strew", "visit", "folar", "home", "onward", "homeward"];
 
 // ---- the scenery: the house front on the first upper card, the table on the next
-const live = (d) => (d && !d.dead ? d : null);
 function casaOn(run, p) {
   const W = run.pt;
-  if (W.casa) return live(W.casa);
+  if (W.casa) return propLive(W.casa);
   const card = upperCards(DECOR.forDecor(run.owner), 120, 0.8)[0];
   if (!card) return null;
   const S = sprites(), sp = S.casaWhite, st = S.strew, w = Math.max(sp.w, st.w) + 4, h = sp.h + 2;
@@ -297,8 +296,8 @@ function casaOn(run, p) {
 }
 function mesaOn(run, p) {
   const W = run.pt;
-  if (W.mesa) return live(W.mesa);
-  const cards = upperCards(DECOR.forDecor(run.owner), 120, 0.8), casa = live(W.casa);
+  if (W.mesa) return propLive(W.mesa);
+  const cards = upperCards(DECOR.forDecor(run.owner), 120, 0.8), casa = propLive(W.casa);
   const card = cards.find((k) => !casa || k.el !== casa.data.el) || (cards[0] && cards[0].width >= 320 ? cards[0] : null);
   if (!card) return null;
   const S = sprites(), sp = S.mesa, h = sp.h + 8;
@@ -322,7 +321,7 @@ function scenery(run, p) {
   if (m && m.data.f !== p.table) fadeFrame(run, m, p.table, 1200);
 }
 // A thing on the cards to walk to: { el (its card), x (its middle), reach }.
-const target = (d, more = 8) => { const b = live(d) && firstBox(d); return b ? { el: d.data.el, x: b.x + b.w / 2, reach: b.w / 2 + more } : null; };
+const target = (d, more = 8) => { const b = propLive(d) && firstBox(d); return b ? { el: d.data.el, x: b.x + b.w / 2, reach: b.w / 2 + more } : null; };
 
 // ---- the people
 const FIT = { adult: { umbrella: [4, -16], mouth: [6, 10], brow: [6, 6], glow: 80 }, kid: { umbrella: [2, -16], mouth: [4, 14], brow: [4, 10], glow: 70 } };
@@ -344,7 +343,6 @@ const dress = (run, el, look, sheet) => {
   LOOKS.dress(run, el, look, { umbrella: f.umbrella, strips: { snow: sprites()[`${sheet}Snow`] }, glow: f.glow, mouth: f.mouth, sweat: false });
   if (look.sweat) follow(run, el, breather(run, f.brow, { every: 1000, fx: heatDrop }), 150);
 };
-const see = (D, k, v = true) => { D.st = { ...D.st, [k]: v }; };
 const speedOf = (look, v) => (look.hurry ? v * LOOKS.HURRY : v);
 // The householder walks to a thing (eggVisit) with a sheet and does her
 // beat there; no such thing on the cards: she walks over them. On quiet
@@ -367,7 +365,7 @@ async function cod(run, ctx, p, D) {
   await visitThing(run, ctx, has ? "donaCod" : "dona", run.pt.mesa, async (a, C) => {
     if (has) {
       await $(C.hold([[a, ACT_A]], 900));
-      see(D, "cod");
+      diaryMark(D, "cod");
       fadeFrame(run, run.pt.mesa, T_COD, 600);
       C.swap(a, sprites().dona);
     }
@@ -379,7 +377,7 @@ async function cod(run, ctx, p, D) {
 async function whitewash(run, ctx, p, D) {
   await visitThing(run, ctx, "donaBrush", run.pt.casa, async (a, C) => {
     const fresh = !D.st.white;
-    if (fresh) { see(D, "white"); fadeFrame(run, run.pt.casa, 1, 4200, "white"); }
+    if (fresh) { diaryMark(D, "white"); fadeFrame(run, run.pt.casa, 1, 4200, "white"); }
     return C.hold([[a, [ACT_A, ACT_B]]], fresh ? 4600 : 2400, 380);
   }, 10);
   await run.sleep(1400);
@@ -393,7 +391,7 @@ async function dressTable(run, ctx, p, D) {
     if (!steps.length) return C.hold([[a, STAND]], 2400);
     for (const s of steps) {
       await $(C.hold([[a, [ACT_A, ACT_B]]], 1400, 450));
-      see(D, "table", s);
+      diaryMark(D, "table", s);
       await fadeFrame(run, run.pt.mesa, s, 700);
       if (s === T_POT) await $(steam(run, C));
     }
@@ -404,7 +402,7 @@ async function dressTable(run, ctx, p, D) {
 // Steam off the pot, three soft puffs.
 async function steam(run, C) {
   for (let i = 0; i < 3; i++) {
-    const b = firstBox(live(run.pt.mesa));
+    const b = firstBox(propLive(run.pt.mesa));
     if (b) puff(run, b.x + 36, b.y + 10, { n: 3, spread: 6, colour: "#f3f1ec", dy: -10 });
     if (!(await C.wait(700))) return false;
   }
@@ -421,7 +419,7 @@ async function strew(run, ctx, p, D) {
         puff(run, hand.x, hand.y, { n: 5, spread: 8, ms: 700, colour: ["#e3708f", "#4f7d3a", "#f2c443"][i], dx: drift * a.d, dy: 12 });
         await $(C.hold([[a, i % 2 ? ACT_B : ACT_A]], 330));
       }
-      if (k <= 3) { see(D, "strew", k); fadeFrame(run, run.pt.casa, k, 600, "strew"); }
+      if (k <= 3) { diaryMark(D, "strew", k); fadeFrame(run, run.pt.casa, k, 600, "strew"); }
     }
     return C.hold([[a, STAND]], 1000);
   }, 6);
@@ -449,7 +447,7 @@ async function atDoor(run, C, M, d, cx, D) {
     hold: () => ring(C, boy.a, face, 2400).then((ok) => ok && C.wait(300)),
     gifts: 1,
     give: async () => {
-      see(D, "visited");
+      diaryMark(D, "visited");
       C.pose(man.a, ACT_B, face);
       const b = firstBox(d), E = eggArt(PT_EGGS);
       if (!b || !man.box) return C.wait(600);
@@ -465,7 +463,7 @@ async function atDoor(run, C, M, d, cx, D) {
 // Easter Sunday morning: the visit comes along the cards to the door and goes on.
 async function visit(run, ctx, p, D) {
   if (!(await run.settle(1500))) return;
-  const lk = LOOKS.of(ctx), casa = live(run.pt.casa), box = casa && firstBox(casa);
+  const lk = LOOKS.of(ctx), casa = propLive(run.pt.casa), box = casa && firstBox(casa);
   let side = run.ptSide, legs = null;
   if (box) for (const sd of [side, -side]) {
     const L = routeVia(run, { side: sd, want: new Set([casa.data.el]), room: 50, max: 3 });
@@ -479,7 +477,7 @@ async function visit(run, ctx, p, D) {
     const stops = door ? [{ ...lineAt(legs, g, cx, 40, 2, 26), action: () => safe(() => atDoor(run, C, M, casa, cx, D)) }] : [];
     return groupPass(C, legs, M, { side, gap: 26, formation: "line", beat: "all", stops, stand: STAND });
   });
-  if (!door) see(D, "visited"); // no door this dashboard can reach: the story goes on
+  if (!door) diaryMark(D, "visited"); // no door this dashboard can reach: the story goes on
   await run.sleep(1200);
 }
 // Easter Monday by day: the visit passes on to the next houses, ringing
@@ -534,12 +532,8 @@ async function home(run, ctx) {
 const SCENES = { calm, cod, whitewash, dress: dressTable, strew, visit, folar, home, onward, homeward: onward };
 
 // ---- one sequence
-// What this date has seen, kept on the card for the windows that follow
-// (a new date starts afresh); each mark is set the moment it happens.
-function dateState(run) {
-  const o = run.owner, had = o.pascoaPt;
-  return had && had.day === run.day ? had : (o.pascoaPt = { day: run.day, st: {} });
-}
+// What this date has seen, kept on the card (diaryOf).
+const dateState = (run) => diaryOf(run, "pascoaPt");
 async function pascoa(run, ctx) {
   run.pt = run.pt || {};
   run.ptSide = -(run.ptSide || -1); // alternate the side

@@ -41,8 +41,6 @@
 // that stays on the cards is a decoration (run.decorate).
 
 // ---- small pixel helpers (stamp, dots, blank, padTo: the core's)
-// Template letters → colours: { H: "k", … } (unknown capitals: clear).
-const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 // A straight 1-px line from (x0, y0) to (x1, y1) on a w × h grid, sagging by
 // `sag` px in the middle (a string).
 function line(w, h, x0, y0, x1, y1, ch, sag = 0) {

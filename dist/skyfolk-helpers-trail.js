@@ -6,7 +6,7 @@ export default function (K) {
 "use strict";
 const { $, SEASONS, actorAt, px } = K;
 { // the helpers' own code
-// trail: followers replaying a leader's trail (followTrail)
+// trail: followers replaying a leader's trail (followTrail) and a follower's pose on it (trailPose)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Following an actor".
 
 // Followers [{ el, lag }] replaying a leader's trail lag ms later: place,
@@ -64,6 +64,20 @@ async function followTrail(run, lead, list, o = {}) {
     }
   }
 }
-return { TRAIL_TICK, followTrail };
+// A follower's pose for followTrail's o.pose: the walk cycle while it moves
+// along, frame s.jump (4) while it rises or drops (a hop on or off a card),
+// frame s.stand (6) when it stops. The follower carries cycle (the walk's
+// ms) and keeps frame and loops (its walk's animations) on itself.
+function trailPose(run, s, m) {
+  const f = Math.abs(m.dy) > 1.5 ? (s.jump != null ? s.jump : 4) : Math.abs(m.dx) > 0.3 ? -1 : s.stand != null ? s.stand : 6;
+  if (s.frame === f) return;
+  s.frame = f;
+  if (s.loops) s.loops.forEach((a) => a.cancel());
+  s.loops = null;
+  const imgs = [...s.el.querySelectorAll("img.st")];
+  if (f < 0) s.loops = imgs.map((img) => run.loop(img, s.w, s.cycle, 4));
+  else imgs.forEach((img) => { img.style.transform = `translateX(${-f * s.w}px)`; });
+}
+return { TRAIL_TICK, followTrail, trailPose };
 } // end of the helpers' own code
 }

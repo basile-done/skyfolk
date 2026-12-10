@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.0";
 export const id = "silvester-de";
-export const helpers = ["fireworks","midnight","sleigh","trail"];
+export const helpers = ["diary","fireworks","midnight","props","sleigh","trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, confettiOn, confettiSweep, defineSeason, dots, evening, firstBox, follow, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, kit, lazyArt, midnightBeat, out, puff, px, rise, rule, smallHours, snowTop, stamp, sweat, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, confettiOn, confettiSweep, defineSeason, diaryOf, dots, evening, firstBox, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, kit, lazyArt, midnightBeat, out, propSet, puff, px, rise, rule, smallHours, snowTop, stamp, sweat, tint, trailPose, upperCards } = K;
 { // the show's own code
 // silvester-de: Silvester, New Year in Germany, 31 Dec–1 Jan (31 Dec: a child sets out the lucky charms in the morning, the host carries in the plate of doughnuts in the afternoon; in the evening tin is melted in a spoon over a candle and poured into water, glasses are raised and fireworks go up above the cards, and a guest bites the doughnut filled with mustard; 1 Jan: the firework paper lies on the cards, the guest walks home in the small hours, the host sweeps by day, a quiet stroll in the evening)
 //
@@ -57,8 +57,6 @@ const SV_PAL = {
   ...PAL,
   x: "#f08a2c", f: "#ffd98a", i: "#b9bcc2", h: "#7d828a", c: "#d9a55b", t: "#d8b21c", p: "#f4a7b9", q: "#f3e3a0", j: "#2b6b37",
 }; // x flame, f warm light, i tin, h iron grey, c crust, t mustard, p pig pink, q glass, j dark green
-// Template capitals → palette letters ({ C: "r", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // The child, 10 × 14, facing right: B bobble, C cap, W scarf, P coat, L
 // trousers. Frames: walk 0–3, jump 4, slip 5, stand 6, reach 7, cheer 8 (both arms up, empty hands).
@@ -202,17 +200,10 @@ function prop(run, id) {
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
   }));
 }
-// Change a thing's frame and redraw it, with a soft dip when it was on view.
-function setProp(run, d, f) {
-  if (!d || d.dead || d.data.f === f) return;
-  d.data.f = f;
-  DECOR.redraw(d);
-  if (d.g && d.boxes.size) run.fx(d.g, [{ opacity: 0.3, offset: 0 }], { duration: 300, easing: "ease-out" });
-}
 function scenery(run, ctx, p) {
   const W = run.sv;
   if (p.day === 0 && !W.at) W.at = layout(run);
-  for (const id of WANT) if (p[id] != null) setProp(run, prop(run, id), p[id]);
+  for (const id of WANT) if (p[id] != null) propSet(run, prop(run, id), p[id]);
   W.paper = p.paper ? confettiOn(run, p.paper, SV_PAPER, { id: "paper", streamers: false }) : null;
 }
 const sparkle = (run, d, k = 0.5, colour = "#fff3b0") => { const box = d && !d.dead && firstBox(d); if (box) puff(run, box.x + box.w * k, box.y + 6, { parent: d.g, n: 5, spread: 16, colour }); };
@@ -224,17 +215,6 @@ const wearOf = (who) => { const S = sprites(), fit = who === "kid" ? FIT.kid : F
 function dress(run, el, look, who, carry) {
   LOOKS.dress(run, el, look, wearOf(who));
   if (carry) run.wear(el, sprites()[carry], HOLD[carry][0], HOLD[carry][1], carry);
-}
-// A follower's frame from its movement on the trail: walking, jumping or standing.
-function trailPose(run, s, m) {
-  const f = Math.abs(m.dy) > 1.5 ? JUMP : Math.abs(m.dx) > 0.3 ? -1 : STAND;
-  if (s.frame === f) return;
-  s.frame = f;
-  if (s.loops) s.loops.forEach((a) => a.cancel());
-  s.loops = null;
-  const imgs = [...s.el.querySelectorAll("img.st")];
-  if (f < 0) s.loops = imgs.map((img) => run.loop(img, s.w, s.cycle, 4));
-  else imgs.forEach((img) => { img.style.transform = `translateX(${-f * s.w}px)`; });
 }
 // The host over the cards (carrying o.carry), the child on its trail behind.
 async function together(run, ctx, o = {}) {
@@ -274,22 +254,22 @@ async function charms(run, ctx, p) {
     await run.sleep(1400);
     return;
   }
-  setProp(run, d, 0);
+  propSet(run, d, 0);
   await visit(run, ctx, "kid", d, "charms", async (a, C) => {
     for (let n = 1; n <= 4; n++) {
       if (!(await C.hold([[a, REACH]], 650))) return false;
-      setProp(run, d, n);
+      propSet(run, d, n);
       sparkle(run, d, (CHARM[n - 1][0] + 3) / 24);
     }
     return C.hold([[a, STAND]], 600);
   });
-  if (!run.dead) setProp(run, run.sv.charms, 4);
+  if (!run.dead) propSet(run, run.sv.charms, 4);
   await run.sleep(1400);
 }
 // The host carries the plate in, the child follows; the plate appears on its card once they have passed.
 async function doughnuts(run, ctx, p) {
   const ok = await together(run, ctx, p.again ? { speed: 50 } : { carry: "dish", speed: 56 });
-  if (ok !== false && !run.dead) setProp(run, prop(run, "plate"), 0);
+  if (ok !== false && !run.dead) propSet(run, prop(run, "plate"), 0);
   await run.sleep(1500);
 }
 // The tin melted over the candle and poured into the water; the shape is
@@ -301,11 +281,11 @@ async function pouring(run, ctx, p) {
     await run.sleep(1200);
     return;
   }
-  setProp(run, d, POUR_REST);
+  propSet(run, d, POUR_REST);
   await visit(run, ctx, "host", d, "pouring", async (a, C) => {
     for (const [f, ms] of [[POUR_LIT, 700], [POUR_MOLTEN, 1400], [POUR_DONE, 1100]]) {
       if (!(await C.hold([[a, REACH]], ms))) return false;
-      setProp(run, d, f);
+      propSet(run, d, f);
     }
     const box = d && !d.dead && firstBox(d);
     if (box) for (let k = 0; k < 3; k++) rise(run, box.el, sprites().steam, (BOWL_AT + 3 + k) * 2, 6, { up: 12, ms: 1300, delay: k * 250, dx: 3 });
@@ -313,7 +293,7 @@ async function pouring(run, ctx, p) {
     sparkle(run, d, 0.75);
     return C.hold([[a, STAND]], 700);
   });
-  if (!run.dead) setProp(run, d, POUR_DONE);
+  if (!run.dead) propSet(run, d, POUR_DONE);
   await run.sleep(1200);
 }
 // Midnight: three stand on a card, glasses up, the child cheers; fireworks above, never over them.
@@ -359,11 +339,11 @@ async function late(run, ctx, p) {
     await run.sleep(1200);
     return;
   }
-  setProp(run, d, 0);
+  propSet(run, d, 0);
   await visit(run, ctx, "guest", d, "doughnut", async (a, C) => {
     list.push(a);
     if (!(await C.hold([[a, REACH]], 700))) return false;
-    setProp(run, d, 1);
+    propSet(run, d, 1);
     const box = d && !d.dead && firstBox(d);
     if (box) puff(run, box.x + box.w * 0.6, box.y + 4, { parent: d.g, n: 6, spread: 12, colour: "#d8b21c" });
     if (!(await C.hold([[a, [JUMP, STAND]]], 1600, 400))) return false;
@@ -408,17 +388,11 @@ async function stroll(run, ctx) {
 const SCENES = { quiet, charms, doughnuts, pouring, midnight, late, home, sweep, stroll };
 
 // ---- one sequence
-// What this date has seen, kept on the card for the windows that follow
-// (a new date starts afresh).
-function dateState(run) {
-  const o = run.owner, had = o.svDate;
-  return had && had.day === run.day ? had : (o.svDate = { day: run.day, st: {} });
-}
 async function silvesterDe(run, ctx) {
   const W = run.sv || (run.sv = { k: 0 });
   run.svSide = -(run.svSide || -1); // alternate the side
   if (!(await run.settle(1500))) return;
-  const D = dateState(run), p = plan(ctx, { ...D.st, k: W.k });
+  const D = diaryOf(run, "svDate"), p = plan(ctx, { ...D.st, k: W.k });
   if (midnightBeat(ctx, 0) === "before") W.k++;
   scenery(run, ctx, p);
   await SCENES[p.scene](run, ctx, p);

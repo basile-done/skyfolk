@@ -96,9 +96,9 @@ describe("oud-en-nieuw-nl: the scene per day and phase", () => {
     const st = marks({}, "midnight");
     for (const o of EVENING.slice(1)) assert.deepEqual([day(0, o.phase, o, st).scene, day(0, o.phase, o, st).again, day(0, o.phase, o, st).clock], ["midnight", true, "past"]);
     const code = SRC.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
-    for (const [what, re] of [["the plate", /setProp\(run, d, 1\); see\(D, "plate"\)/], ["the oliebol", /setProp\(run, d, 2\); see\(D, "oliebollen"\)/], ["the heap", /setProp\(run, d, n\); see\(D, "trees"\)/], ["the strike", /if \(rang !== false && !run\.dead\) see\(D, "midnight"\)/]])
+    for (const [what, re] of [["the plate", /propSet\(run, d, 1\); see\(D, "plate"\)/], ["the oliebol", /propSet\(run, d, 2\); see\(D, "oliebollen"\)/], ["the heap", /propSet\(run, d, n\); see\(D, "trees"\)/], ["the strike", /if \(rang !== false && !run\.dead\) see\(D, "midnight"\)/]])
       assert.match(code, re, what);
-    assert.match(code, /clockHands\(run, live\(clock\), "past"\)/, "the hands past twelve after the toast");
+    assert.match(code, /clockHands\(run, propLive\(clock\), "past"\)/, "the hands past twelve after the toast");
   });
   test("a scene seen again is a quiet look, and nothing is undone: the state only grows", () => {
     const st = ["stall", "plate", "oliebollen", "midnight"].reduce(played, {});

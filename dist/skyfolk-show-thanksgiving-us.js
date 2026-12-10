@@ -5,7 +5,7 @@ export const id = "thanksgiving-us";
 export const helpers = ["route","spots","trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, cardSpots, castPass, defineSeason, dots, flyby, follow, followTrail, fr, glowHtml, groupPass, lazyArt, legOnCard, line, onLeg, out, padTo, puff, px, rise, route, routeVia, snowTop, spotFrame, stamp, sweat, upperCards, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, cardSpots, castPass, defineSeason, dots, flyby, follow, followTrail, fr, glowHtml, groupPass, lazyArt, legOnCard, line, onLeg, out, padTo, puff, px, rise, route, routeVia, snowTop, spotFrame, stamp, sweat, tint, trailPose, upperCards, windOf } = K;
 { // the show's own code
 // thanksgiving-us: Thanksgiving, the fourth Thursday of November (lead-up Tue: the family comes home, the car parked with bags on its roof, a plane overhead; Wed: pies cool on the cards while Grandma carries one more; the day: a turkey trot with a live turkey joining in and a plain-shaped parade balloon in the morning, the family table and a game of catch in the afternoon, thanks at dusk, pie at night, the roasting pan carried out in the small hours; after Fri: leftovers and a slow walk, a sandwich raid in the small hours)
 //
@@ -57,8 +57,6 @@ const TG_PAL = {
   c: "#e07a26", p: "#d9a25a", q: "#6e3d1c", t: "#9a5a2c", x: "#a3213f", m: "#f4ead0", i: "#b9bcc2",
   h: "#3f5f8f", f: "#2f6b4f", j: "#e3b23c", z: "#6b3f25", 1: "#8a4f26", 2: "#c98b4a", 3: "#ead2a2", 4: "#e8913a",
 }; // c pumpkin, p crust, q pecan, t roast, x cranberry, m potato, i grey hair, h denim, f sweater, j mustard, z turkey, 1–3 tail bands, 4 balloon orange
-// Template capitals → palette letters ({ H: "a", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // Adults, 12 × 17 (the turkey hat's runner 12 × 20), facing right. H hair, R cap, C top, A sleeve, L hips,
 // K legs, B shoes. Front hand at (10, 8), back hand at (2, 9), mouth (9, 4).
@@ -403,17 +401,6 @@ function walk(run, ctx, who, o = {}) {
     return { el: a, lag: f.lag, cycle: (o.cycle || 480) / (look.hurry ? LOOKS.HURRY : 1), stand: STAND, frame: null, loops: null };
   });
   return Promise.all([p, followTrail(run, el, list, { pose: (s, m) => trailPose(run, s, m) })]);
-}
-// A follower's frame from its movement on the trail: walking, jumping or standing.
-function trailPose(run, s, m) {
-  const f = Math.abs(m.dy) > 1.5 ? JUMP : Math.abs(m.dx) > 0.3 ? -1 : s.stand;
-  if (s.frame === f) return;
-  s.frame = f;
-  if (s.loops) s.loops.forEach((a) => a.cancel());
-  s.loops = null;
-  const imgs = [...s.el.querySelectorAll("img.st")];
-  if (f < 0) s.loops = imgs.map((img) => run.loop(img, s.w, s.cycle, 4));
-  else imgs.forEach((img) => { img.style.transform = `translateX(${-f * s.w}px)`; });
 }
 // A group on a route through one card of a decoration (castPass, groupPass):
 // list [{ who, lag, prop, umbrella }] (the first leads), at speed and cycle;

@@ -264,7 +264,6 @@ function walker(run, ctx, who, o = {}) {
     },
   });
 }
-const drop = (a) => { const img = a.el.querySelector('img[data-look="prop"]'); if (img) img.remove(); };
 const hold = (run, a, sp, who) => run.wear(a.el, sp, ...(who === "crianca" ? FIT.kid : FIT.adult).hold, "prop");
 // Over the pan: sugar and cinnamon (dust), or the steam of the frying.
 function overPan(run, a, dust) {
@@ -282,9 +281,9 @@ async function sossego(run, ctx) {
 }
 async function trigo(run, ctx, p) {
   const S = sprites();
-  const r = await walker(run, ctx, "avo", { speed: 44, prop: S.pires, stops: rowStop(run), onStop: (s, a) => { drop(a); underIs(run, WHEAT, p.gifts); } });
+  const r = await walker(run, ctx, "avo", { speed: 44, prop: S.pires, stops: rowStop(run), onStop: (s, a) => { propDrop(a); underIs(run, WHEAT, p.gifts); } });
   if (run.dead || !r.done || !(await run.sleep(800))) return;
-  await walker(run, ctx, "crianca", { speed: 56, prop: S.laranja, stops: rowStop(run), onStop: (s, a) => { drop(a); underIs(run, ORANGES_ON, p.gifts); } });
+  await walker(run, ctx, "crianca", { speed: 56, prop: S.laranja, stops: rowStop(run), onStop: (s, a) => { propDrop(a); underIs(run, ORANGES_ON, p.gifts); } });
   await run.sleep(1400);
 }
 async function fritos(run, ctx) {
@@ -303,16 +302,16 @@ async function fritos(run, ctx) {
 }
 async function mesa(run, ctx) {
   const S = sprites();
-  const r = await walker(run, ctx, "avo", { name: "avo", speed: 44, prop: S.bolo, stops: tableStop(LAID), onStop: (s, a) => drop(a) });
+  const r = await walker(run, ctx, "avo", { name: "avo", speed: 44, prop: S.bolo, stops: tableStop(LAID), onStop: (s, a) => propDrop(a) });
   if (run.dead || !r.done || !(await run.sleep(700))) return;
-  await walker(run, ctx, "crianca", { speed: 54, prop: S.doces, stops: tableStop(BOLO_ON), onStop: (s, a) => drop(a) });
+  await walker(run, ctx, "crianca", { speed: 54, prop: S.doces, stops: tableStop(BOLO_ON), onStop: (s, a) => propDrop(a) });
   await run.sleep(1400);
 }
 async function consoada(run, ctx) {
   const S = sprites(), cover = weatherOf(ctx).covered;
-  const r = await walker(run, ctx, "mae", { speed: 48, prop: cover ? S.tapado : S.bacalhau, stops: tableStop(SWEETS_ON), onStop: (s, a) => drop(a) });
+  const r = await walker(run, ctx, "mae", { speed: 48, prop: cover ? S.tapado : S.bacalhau, stops: tableStop(SWEETS_ON), onStop: (s, a) => propDrop(a) });
   if (run.dead || !r.done || !(await run.sleep(700))) return;
-  await walker(run, ctx, "pai", { speed: 50, prop: S.galheta, stops: tableStop(COD_ON), onStop: (s, a) => drop(a) });
+  await walker(run, ctx, "pai", { speed: 50, prop: S.galheta, stops: tableStop(COD_ON), onStop: (s, a) => propDrop(a) });
   await run.sleep(1600);
 }
 async function presentes(run, ctx) {
@@ -331,12 +330,12 @@ async function roupaVelha(run, ctx) {
 }
 async function assado(run, ctx) {
   const S = sprites(), cover = weatherOf(ctx).covered;
-  await walker(run, ctx, "pai", { speed: 48, prop: cover ? S.tapado : S.assado, stops: tableStop(CLEARED), onStop: (s, a) => drop(a) });
+  await walker(run, ctx, "pai", { speed: 48, prop: cover ? S.tapado : S.assado, stops: tableStop(CLEARED), onStop: (s, a) => propDrop(a) });
   await run.sleep(1600);
 }
 async function depois(run, ctx) {
   const S = sprites();
-  const r = await walker(run, ctx, "avo", { speed: 44, prop: S.doces, stops: tableStop(BOLO_ON), onStop: (s, a) => drop(a) });
+  const r = await walker(run, ctx, "avo", { speed: 44, prop: S.doces, stops: tableStop(BOLO_ON), onStop: (s, a) => propDrop(a) });
   if (run.dead || !r.done || !(await run.sleep(600))) return;
   await walker(run, ctx, "crianca", { speed: 54, prop: giftArt(...GIFTS[0]) });
   await run.sleep(1400);
