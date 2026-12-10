@@ -68,20 +68,21 @@ function decorReach(spec) {
   return { t: Math.max(0, r.t || 0), l: Math.max(0, r.l || 0), r: Math.max(0, r.r || 0) };
 }
 // The blank spot a decoration (or { w, up }) needs above its card for the
-// card choice (pickCard, keepChoice: cards with one come first): its width
-// and how far it reaches above the card's top, what turns in it included;
-// null for strips along a whole edge (zone top or bottom) and for things
-// that do not reach above the card.
+// card choice (pickCard, keepChoice: cards with one come first): its width,
+// how far it reaches above the card's top, and how far what turns in it
+// reaches past its sides (l, r: the slide lets that overhang the card, so
+// the choice does too); null for strips along a whole edge (zone top or
+// bottom) and for things that do not reach above the card.
 function spotNeed(s) {
   if (!s) return null;
-  if (s.up != null) return s.up > 0 && s.w > 0 ? { w: s.w, up: s.up } : null;
+  if (s.up != null) return s.up > 0 && s.w > 0 ? { w: s.w, up: s.up, l: 0, r: 0 } : null;
   const z = s.zone || "top";
   if (z === "top" || z === "bottom" || !(s.w > 0)) return null;
   const R = decorReach(s), up = s.h - (s.sink != null ? s.sink : 3) + R.t;
-  return up > 0 ? { w: s.w + R.l + R.r, up, inset: s.inset } : null;
+  return up > 0 ? { w: s.w, up, l: R.l, r: R.r, inset: s.inset != null ? s.inset : 3 } : null;
 }
 // Is there a blank spot for need on card c (spotNeed's), and how bad is the least bad one: 0 = blank.
-const blankCost = (c, need) => (need ? spotCost(c, need.w, need.up, need.inset != null ? need.inset : 4) : 0);
+const blankCost = (c, need) => (need ? spotCost(c, need.w, need.up, need.inset != null ? need.inset : 4, need.l || 0, need.r || 0) : 0);
 
 const DECOR = {
   on: false,

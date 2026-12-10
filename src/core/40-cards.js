@@ -556,8 +556,13 @@ function quietX(c, x0, w, up, lo = x0, hi = x0) {
   return best;
 }
 // The least a thing w wide reaching up px above card c covers anywhere along
-// it (inset px in from its sides; 0: a blank spot wide enough).
-const spotCost = (c, w, up, inset = 4) => quietX(c, c.left + inset, w, up, c.left + inset, c.left + c.width - inset - w).cost;
+// it (its box inset px in from the card's sides, what turns in it reaching
+// l px further left and r px further right, as the slide has it; 0: a blank
+// spot wide enough).
+const spotCost = (c, w, up, inset = 4, l = 0, r = 0) => {
+  const lo = c.left + inset, hi = c.left + c.width - inset - w;
+  return quietX(c, lo - l, w + l + r, up, lo - l, hi - l).cost;
+};
 // The innermost cards of [{ el, b }]: a stack or grid that contains another
 // card is dropped. Sorted by left edge, each card is held only against the
 // cards starting inside its own width (a column), not every card on the page.

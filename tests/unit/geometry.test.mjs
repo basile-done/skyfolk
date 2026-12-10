@@ -336,12 +336,26 @@ describe("tall decorations stand where the card above is empty (#81)", () => {
     assert.deepEqual(K.decorReach({}), { t: 0, l: 0, r: 0 });
   });
   test("spotCost / spotNeed: the blank spot a decoration needs above its card", () => {
-    assert.deepEqual(K.spotNeed(spec), { w: 60, up: 48, inset: 6 });
+    assert.deepEqual(K.spotNeed(spec), { w: 60, up: 48, l: 0, r: 0, inset: 6 });
     assert.equal(K.spotNeed({ ...spec, zone: "top" }), null, "a strip: none");
     assert.equal(K.spotNeed({ ...spec, h: 2 }), null, "nothing above the card: none");
-    assert.deepEqual(K.spotNeed({ w: 100, up: 70 }), { w: 100, up: 70 });
+    assert.deepEqual(K.spotNeed({ w: 100, up: 70 }), { w: 100, up: 70, l: 0, r: 0 });
     assert.equal(K.spotCost(card([text(230, 270)]), 60, 48), 0, "a blank spot along the card");
     assert.ok(K.spotCost(card([text(104, 396)]), 60, 48) > 0, "none");
+  });
+  test("the card choice and the slide agree on a reach wider than the card (the sweep may overhang it)", () => {
+    // a pole 20 wide whose sweep reaches 120 px left of its box, on a card 100 wide (at 100..200):
+    // the slide puts it at the card's right end, its sweep over 0..200; the choice must see the same spot
+    const pole = { zone: "centre-top", at: 0.5, w: 20, h: 100, inset: 6, sink: 2, reach: { t: 0, l: 120, r: 0 } };
+    const narrow = (ink) => card(ink, { width: 100, r: 200, room: 300 });
+    const need = K.spotNeed(pole);
+    assert.deepEqual([need.w, need.l, need.r], [20, 120, 0], "the need carries the box and what turns past its sides");
+    assert.equal(K.blankCost(narrow([]), need), 0, "nothing drawn: a blank spot, though the sweep is wider than the card");
+    // text past the card's right end (in the band beside it): the sweep, reaching left, keeps off it
+    const z = T.zoneBox(pole, narrow([text(200, 240)]));
+    assert.ok(z.x + 20 <= 200, `the slide keeps the sweep off the text (x ${z.x})`);
+    assert.equal(K.blankCost(narrow([text(200, 240)]), need), 0, "and the choice finds that place blank (not the box at the card's left end with the sweep to its right)");
+    assert.ok(K.blankCost(narrow([text(60, 240)]), need) > 0, "no such place: not blank");
   });
   // a fake tree: elements with text nodes, shadow roots, rects
   const X = (data, rect) => ({ nodeType: 3, data, rect });
