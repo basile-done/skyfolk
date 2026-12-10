@@ -547,10 +547,16 @@ function inkCost(c, x, w, up, extra) {
 // so its least is at x0, lo, hi or where an edge of the box meets an edge of
 // something drawn (or held: extra). → { x, cost }.
 function quietX(c, x0, w, up, lo = x0, hi = x0, extra) {
-  const at = (x) => inkCost(c, x, w, up, extra), c0 = at(x0);
+  return quietGroup(c, x0, [{ dx: 0, w, up }], lo, hi, extra);
+}
+// The same for things that move together along card c (a decoration and
+// the ones that follow it): parts [{ dx, w, up }], each dx px right of the
+// place x; the cost is what they cover together. → { x, cost }.
+function quietGroup(c, x0, parts, lo = x0, hi = x0, extra) {
+  const at = (x) => parts.reduce((s, p) => s + inkCost(c, x + p.dx, p.w, p.up, extra), 0), c0 = at(x0);
   if (!c0 || !(hi >= lo)) return { x: x0, cost: c0 };
   const xs = [lo, hi], ink = c.ink;
-  for (const list of [Array.isArray(ink) ? ink : [], extra || []]) for (const q of list) xs.push(q.l - w, q.r, q.l, q.r - w);
+  for (const list of [Array.isArray(ink) ? ink : [], extra || []]) for (const q of list) for (const { dx, w } of parts) xs.push(q.l - w - dx, q.r - dx, q.l - dx, q.r - w - dx);
   let best = { x: x0, cost: c0 };
   for (const v of xs) {
     const x = Math.min(hi, Math.max(lo, v)), k = at(x);

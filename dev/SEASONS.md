@@ -989,7 +989,15 @@ drawn before it hold there (in the order they were added). A decoration that
 belongs beside another (gifts under a tree) gives `follow: <that decoration>`:
 on the leader's card it does not slide on its own but keeps the place the two
 asked for to each other beside the leader's box, or takes the leader's other
-side when that fits better. The pictures of `cardSpots` slide the same way on
+side when that fits better. The leader slides for both: it looks for a place
+where neither covers what is drawn above the card (a follower that would
+leave the card that way is left out of the search); when there is none, it
+slides alone. Add the follower in the
+same step as its leader (no `await` between the two), and the leader may
+still move for it before either is seen; added later, it takes the leader
+where it stands, and a redraw of the leader (a new frame or stage) keeps it
+there. A follower's `pick` must be a plain filter of the cards it is given
+(the core asks it about one card at a time). The pictures of `cardSpots` slide the same way on
 every draw (their `frac` is the wish), so a show places nothing along a strip
 itself to dodge the card above; read where a picture ended up from its spot
 (`cx`, `x0`).

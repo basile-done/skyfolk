@@ -492,7 +492,9 @@ function boyFor(run, el, w, mode) {
         + frameHtml(sp, dd.frame, 0, 0, { cls: "kid" });
       if (lit) run.fx(box.el.querySelector(".kid img"), [{ transform: `translateX(${-POSE.SPARK * sp.w}px)` }, { transform: `translateX(${-(POSE.SPARK + 2) * sp.w}px)` }], { duration: 260, easing: "steps(2)", iterations: Infinity });
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-26px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "cubic-bezier(.4,1.6,.6,1)" }),
+    // he steps up onto the card, rising 10 px into place: never above his box,
+    // so never over the card above (a drop from above crossed its text)
+    grow: (box) => run.fx(box.el, [{ transform: "translateY(10px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
   });
 }
 const boyBox = (d) => (d && !d.dead && DECOR.state === "shown" ? d.boxes.values().next().value || null : null);

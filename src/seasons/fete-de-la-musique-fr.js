@@ -386,6 +386,10 @@ function lights(run, box, el) {
   const b = el.querySelector("[data-lit]");
   if (b) run.fx(b, [{ opacity: 0.85 }, { opacity: 1 }], { duration: 2000, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
 }
+// The lamp's glow (LAMP_GLOW px, round its head 9 px down the lamp) stays
+// inside the lamp's box, pulse and all (GLOW_PULSE): the lamp stands
+// LAMP_TOP px down its box, so the box holds all that is drawn.
+const LAMP_GLOW = 44, LAMP_TOP = Math.ceil((LAMP_GLOW / 2) * GLOW_PULSE - 9);
 const LIGHTS = (inner) => `<div data-lights style="position:absolute;inset:0">${inner}</div>`;
 function setDecor(run, fm, P) {
   const S = sprites(), look = { snow: P.snowy, shades: P.shades && !P.snowy }, figs = {}, cfigs = {};
@@ -413,9 +417,9 @@ function setDecor(run, fm, P) {
     },
   });
   decor(run, fm, "lamp", { el: fm.lampEl, lit: P.lamp, fadeIn: P.lamp && !(fm.lamp && !fm.lamp.dead && fm.lamp.data.lit) }, fm.lampEl && {
-    id: "lamp", zone: "centre-top", at: 0.82, w: S.lamp.w, h: S.lamp.h + 8, inset: 8, sink: 2, pick: onCard,
+    id: "lamp", zone: "centre-top", at: 0.82, w: S.lamp.w, h: S.lamp.h + LAMP_TOP, inset: 8, sink: 2, pick: onCard,
     draw(box) {
-      box.el.innerHTML = (box.data.lit ? LIGHTS(glowHtml(44, 9, 17)) : "") + frameHtml(S.lamp, box.data.lit ? 1 : 0, 0, 8); // the glow's visible part inside the box
+      box.el.innerHTML = (box.data.lit ? LIGHTS(glowHtml(LAMP_GLOW, 9, LAMP_TOP + 9)) : "") + frameHtml(S.lamp, box.data.lit ? 1 : 0, 0, LAMP_TOP);
       lights(run, box, box.el.querySelector("[data-lights]"));
     },
   });

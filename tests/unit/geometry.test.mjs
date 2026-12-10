@@ -394,6 +394,31 @@ describe("tall decorations stand where the card above is empty (#81)", () => {
     assert.equal(g2.x, t2.x + 30 + 2, "the gifts on its right");
     assert.deepEqual(T.zoneBox(gifts, card([]), null, null, false, { lead: T.zoneBox(tree, card([])) }).x, T.zoneBox({ ...gifts, follow: null }, card([])).x, "nothing moved: where it always stood");
   });
+  test("a leader slides with its followers (o.followers): the group stands where the card above is empty", () => {
+    // a 400 px card; text over 150..210 above it. The tree (30 px) asks for the left end with the
+    // gifts (58 px) on its right: alone it fits at the left end (110..140), but the gifts would
+    // cover the text; together they slide past it.
+    const c = card([text(150, 210)], { width: 400, r: 500 });
+    const tree = { zone: "top-left", w: 30, h: 42, inset: 10, sink: 3 };
+    const gifts = { zone: "top-left", w: 58, h: 18, inset: 10 + 30 + 2, sink: 2, follow: tree };
+    assert.equal(T.zoneBox(tree, c).x, 110, "alone: the tree stays where it was asked");
+    const t = T.zoneBox(tree, c, null, null, false, { followers: [gifts] });
+    const g = T.zoneBox(gifts, c, null, null, false, { held: t.held, lead: t });
+    assert.equal(g.x, t.x + 30 + 2, "the gifts beside it, as asked");
+    assert.equal(K.inkCost(c, t.x, 30, 39) + K.inkCost(c, g.x, 58, 16), 0, `neither covers the text (tree at ${t.x}, gifts at ${g.x})`);
+    assert.equal(t.x, 210, "the nearest blank place for both");
+    assert.equal(t.slid.cost, 0, "the leader's own place, as DECOR.check keeps it");
+    // no blank place for both: the leader slides alone, as without followers
+    const crowded = card([text(150, 210), text(250, 260, 296, 300)], { width: 400, r: 500 });
+    assert.equal(T.zoneBox(tree, crowded, null, null, false, { followers: [{ ...gifts, w: 250 }] }).x, T.zoneBox(tree, crowded).x, "no blank place for the group: the tree's own");
+    // a leader redrawn in place (o.stay) keeps its place, even off its best one
+    assert.equal(T.zoneBox(tree, c, null, null, false, { followers: [gifts], stay: 300 }).x, 300, "redrawn: where it stood");
+    assert.equal(T.zoneBox(tree, c, null, null, false, { followers: [gifts], stay: 480 }).x, 210, "a place now off the card: it slides again");
+    // a follower that cannot fit beside it is left out
+    assert.equal(T.zoneBox(tree, card([]), null, null, false, { followers: [gifts] }).x, 110, "nothing drawn: where it was asked");
+    const narrow = card([text(150, 210)], { width: 90, r: 190 });
+    assert.equal(T.zoneBox(tree, narrow, null, null, false, { followers: [gifts] }).x, T.zoneBox(tree, narrow).x, "the gifts do not fit beside it: the tree slides alone");
+  });
   // a fake tree: elements with text nodes, shadow roots, rects
   const X = (data, rect) => ({ nodeType: 3, data, rect });
   const join = (p, kids) => {
@@ -881,6 +906,27 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     const flat = clearPath(run, steep, 20), tilted = clearPath(run, steep, 20, false, { w: 160 });
     assert.ok(tilted.cleared > flat.cleared, `tilted ${tilted.cleared} > ${flat.cleared}`);
     assert.equal(clearPath(run, steep, 20, false, { w: 160, slope: () => 0 }).cleared, flat.cleared, "a level sprite (slope 0): as without");
+  });
+
+  test("clearPath(): a glow tilts with its sprite: its round box measured as the browser bounds it, off-centre too", () => {
+    setVP();
+    const run = { owner: page(R(16, 72, 1248, 35), []) };
+    // Sf. Ilie's chariot at night: a 190 px glow on a sprite 100 wide, 40 tall, on a slope
+    const slope = (t) => ({ u: t, yv: 14 + 20 * t }), r = Math.atan((20 * VH) / (100 * VW)), G = 190 * 1.06;
+    const top = (p, half) => { let m = Infinity; for (let i = 0; i <= 48; i++) m = Math.min(m, (p(i / 48).yv * VH) / 100 - half); return m; };
+    const p = clearPath(run, slope, 40, false, { w: 100, glow: { size: 190 } });
+    const bound = (G * (Math.cos(r) + Math.sin(r))) / 2; // the tilted square's bounding box, from its centre
+    assert.ok(top(p, bound) >= 109 + 4 - 1e-6, `the tilted glow's bounding box stays under the strip (top ${top(p, bound).toFixed(2)})`);
+    assert.ok(Math.abs(top(p, bound) - (109 + 4)) < 1e-6, "and no lower than it needs");
+    // the glow's centre 8 px left of the sprite's: tilted, it swings 8 sin r higher
+    const q = clearPath(run, slope, 40, false, { w: 100, glow: { size: 190, x: 42 } });
+    assert.ok(Math.abs(q.cleared - p.cleared - ((8 * Math.sin(r)) / VH) * 100) < 1e-6, "an off-centre glow swings with the tilt");
+    // the tilt it reads off the path is the one flyby draws (its slope: yv in vh, u a fraction of vw)
+    const drawn = (t) => ((20 * VH) / VW) / 100;
+    assert.ok(Math.abs(clearPath(run, slope, 40, false, { w: 100, glow: { size: 190 }, slope: drawn }).cleared - p.cleared) < 1e-9, "read off the path or given: the same tilt");
+    // a level path: the glow's own half, as before
+    const level = clearPath(run, (t) => ({ u: t, yv: 10 }), 40, false, { w: 100, glow: { size: 190 } });
+    assert.ok(Math.abs((level(0.5).yv * VH) / 100 - G / 2 - (109 + 4)) < 1e-6);
   });
 
   test("clearPath(): with the shows above a lower strip, the path also stays above it (room for a trail)", () => {
