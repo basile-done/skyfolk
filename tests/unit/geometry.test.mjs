@@ -473,6 +473,33 @@ describe("tall decorations stand where the card above is empty (#81)", () => {
       globalThis.getComputedStyle = gcs; document.createRange = cr;
     }
   });
+  test("DECOR.check: content drawn after the decorations over a place one slid to redraws them, on the checks after a draw or a card's resize", () => {
+    globalThis.innerWidth = 1280; globalThis.innerHeight = 800;
+    const owner = E("skyfolk-card", R(16, 64, 1248, 48));
+    const label = E("div", null), upper = E("ha-card", R(100, 200, 300, 92), [label]), lower = E("ha-card", R(100, 300, 300, 56));
+    join(E("html", null), [E("hui-view", null, [owner, upper, lower])]);
+    const cards = withInk(() => T.perches(owner, true)), c = cards.find((k) => k.el === lower);
+    // a decoration slid to 220..280 along the lower card, reaching 40 px up, nothing drawn there then
+    const spec = { zone: "centre-top", at: 0.5, w: 60, h: 42, inset: 6, sink: 2 }, z = T.zoneBox(spec, c);
+    let moved = 0;
+    const fake = { on: true, state: "shown", owner, key: T.cardsKey(cards), _inkChecks: 1, list: [{ boxes: new Map([[lower, { card: c, slides: [z.slid] }]]) }], moved() { moved++; } };
+    const check = (ink) => withInk(() => T.DECOR.check.call(fake, ink));
+    check();
+    assert.equal(moved, 0, "nothing new: no redraw");
+    // the tile above renders its name under the decoration
+    join(label, [X("Living room lamp", R(215, 265, 120, 20))]);
+    check();
+    assert.equal(moved, 0, "past the checks after a draw: not measured again (the timer stays cheap)");
+    check(true);
+    assert.equal(moved, 1, "a card's resize: measured, covered, a better place: redrawn");
+    fake._inkChecks = 1;
+    check();
+    assert.equal(moved, 2, "one of the checks after a draw: the same");
+    // covered everywhere along the card: no better place, no redraw
+    join(label, [X("x".repeat(40), R(100, 265, 300, 20))]);
+    check(true);
+    assert.equal(moved, 2);
+  });
   test("perches: c.free is the px up to the card right above, else to the line (c.room)", () => {
     globalThis.innerWidth = 1280; globalThis.innerHeight = 800;
     const R = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });

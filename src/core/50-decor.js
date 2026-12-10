@@ -219,7 +219,7 @@ const DECOR = {
     add(window, "resize");
     this._ro = new ResizeObserver(() => {
       if (this._roSkip) this._roSkip = false; // the first call just reports the observed sizes
-      else { clearTimeout(this._c); this._c = setTimeout(() => this.check(), 200); }
+      else { clearTimeout(this._c); this._c = setTimeout(() => this.check(true), 200); }
     });
     // cards that move without resizing (only weather decor: every 12 s, 32 s while it draws nothing); a date that changes
     let tick = 0;
@@ -278,9 +278,23 @@ const DECOR = {
     this.fade(1, 200);
   },
   // Card geometry may have changed without a scroll: fade out/in if it did.
-  check() {
+  // Or what is drawn on the cards did (content that renders after the first
+  // draw): for INK_CHECKS checks after a draw, and on every resize of a card
+  // (the ResizeObserver's check: ink true), what is drawn is measured again
+  // in the same walk, and a decoration that slid to a blank place now covered,
+  // with a better place along its card, redraws them all (once, faded). On
+  // the timer and the observer that are already there: never on a scroll frame.
+  check(ink = false) {
     if (!this.on || this.state !== "shown") return;
-    if (cardsKey(perches(this.owner)) !== this.key) this.moved();
+    const slid = [];
+    for (const d of this.list) for (const b of d.boxes.values()) for (const s of b.slides || []) slid.push([b.card.el, s]);
+    const look = slid.length > 0 && (ink || this._inkChecks > 0);
+    if (look) this._inkChecks--;
+    const cards = perches(this.owner, look);
+    if (cardsKey(cards) !== this.key) return this.moved();
+    if (!look) return;
+    const by = new Map(cards.map((c) => [c.el, c]));
+    if (slid.some(([el, s]) => coveredNow(by.get(el), s))) this.moved();
   },
   onDialog(open) {
     this.dialog = open;
@@ -316,6 +330,7 @@ const DECOR = {
   // when a decoration needs it (lazyInk; grow: first-draw build-up).
   build(grow, cards = lazyInk(perches(this.owner), this.owner)) {
     this.key = cardsKey(cards);
+    this._inkChecks = INK_CHECKS;
     this.all = cards.length >= 2 ? cards : [];
     this.cards = platforms(cards);
     this.clear = cards.clear || null;
@@ -396,6 +411,15 @@ const DECOR = {
     P.g.animate([{ opacity: 0 }], { duration: 300, fill: "forwards" }).finished.then(done, done);
   },
 };
+// After a draw, how many of the timer's checks measure what is drawn again.
+const INK_CHECKS = 4;
+// Is a place a decoration slid to (zoneBox0's z.slid) covered now on card c,
+// with a better place along the card? (DECOR.check; c gone: no.)
+function coveredNow(c, s) {
+  if (!c || !Array.isArray(c.ink)) return false;
+  const now = inkCost(c, s.x, s.w, s.up);
+  return now > s.cost + 0.5 && quietX(c, s.x, s.w, s.up, s.lo, s.hi, s.held).cost < inkCost(c, s.x, s.w, s.up, s.held) - 0.5;
+}
 function safely(fn) {
   try { return fn(); } catch (e) { return undefined; }
 }
