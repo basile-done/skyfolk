@@ -57,6 +57,12 @@ describe("toolkit: drawing pictures", () => {
     assert.match(h, /image-rendering:pixelated;transform:translateX\(-12px\)/);
     assert.doesNotMatch(h, /scaleX/);
   });
+  test("frameHtml: filter on the box, after the window's cut (a halo round the figure, past the frame's edges)", () => {
+    const h = K.frameHtml(sp, 1, 0, 0, { filter: "drop-shadow(0 0 3px red)", style: "opacity:.5" });
+    assert.match(h, /^<div style="[^"]*;filter:drop-shadow\(0 0 3px red\);opacity:.5">/, "on the outer box");
+    assert.equal((h.match(/filter:/g) || []).length, 1, "and nowhere else (not on the cut picture)");
+    assert.doesNotMatch(K.frameHtml(sp, 1), /filter/);
+  });
   test("frameHtml: flip mirrors the window, foot puts the box's origin at its feet", () => {
     const h = K.frameHtml(sp, 0, 0, 0, { flip: true, foot: true });
     assert.match(h, /^<div style="[^"]*transform-origin:50% 100%;">/);
@@ -1272,6 +1278,42 @@ describe("LOOKS.of(): Santa's accessory and effects by weather (shared by every 
       assert.equal(looks({ family: "snow", band: "freezing", phase }).slip, false);
       assert.equal(looks({ family: "clear", band: "cold", phase }).slip, false);
     }
+  });
+});
+
+describe("LOOKS indoors (docs/DECISIONS.md, \"Indoors\"): a scene at things indoors, and a stop at one on a walk", () => {
+  const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
+  test("LOOKS.of(ctx, { indoor: true }): nothing for the weather outside; the glow at night only; sweat in the hot band", () => {
+    for (const family of FAMILIES) for (const band of SF.ORDER) for (const phase of SF.PHASES) {
+      assert.deepEqual(K.LOOKS.of({ family, band, phase }, { indoor: true }),
+        { acc: null, hurry: false, glow: phase === "night", slip: false, trail: false, sweat: band === "hot", breath: false, indoor: true }, `${family} ${band} ${phase}`);
+    }
+    assert.equal(K.LOOKS.of({ family: "rain", band: "cool", phase: "afternoon" }, {}).acc, "umbrella", "without indoor: the weather's look");
+  });
+  // A figure with things pinned on it, each [data-look=…].
+  const figure = (...looks) => {
+    const worn = looks.map((look) => ({ look, style: { visibility: "" } }));
+    return { worn, dataset: {}, querySelectorAll: (sel) => worn.filter((w) => sel === `[data-look="${w.look}"]`) };
+  };
+  const hidden = (el) => el.worn.filter((w) => w.style.visibility === "hidden").map((w) => w.look);
+  test("LOOKS.inside: the umbrella, snow on the head and shades put away (what it carries stays), and out again", () => {
+    const el = figure("umbrella", "snow", "shades", "dish", "brush");
+    K.LOOKS.inside(el);
+    assert.deepEqual(hidden(el), ["umbrella", "snow", "shades"]);
+    assert.ok("sfIndoor" in el.dataset, "marked indoors (no breath meanwhile)");
+    K.LOOKS.inside(el, false);
+    assert.deepEqual(hidden(el), []);
+    assert.equal("sfIndoor" in el.dataset, false);
+    K.LOOKS.inside(null);
+  });
+  test("LOOKS.within: each stepped in for the beat and out after it, also when the beat throws; its result passed on", async () => {
+    const a = figure("umbrella"), b = figure("snow");
+    let during = null;
+    assert.equal(await K.LOOKS.within([a, null, b], async () => { during = [hidden(a), hidden(b)]; return "done"; }), "done");
+    assert.deepEqual(during, [["umbrella"], ["snow"]]);
+    assert.deepEqual([hidden(a), hidden(b)], [[], []]);
+    await assert.rejects(K.LOOKS.within([a], async () => { throw new Error("cut"); }));
+    assert.deepEqual(hidden(a), [], "out again after a beat cut short");
   });
 });
 

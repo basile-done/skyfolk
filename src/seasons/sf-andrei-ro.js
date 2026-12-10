@@ -362,6 +362,7 @@ async function shadowTrot(run, dir) {
 // { x, y } (stop there instead of leaving; the ghost stays and is returned) }.
 const SHY_R = 66;
 const GHOST_HALO = "drop-shadow(0 0 3px rgba(140,180,255,.85))";
+const HALO_PAD = 8; // how far the halo reaches past the figure (px), room for it round a clipped box
 const GHOST_ACTOR = { name: "ghost" }; // data-sf-actor of the drifting ghosts (the self-test looks for it)
 // top: the highest the ghost's centre may go (under the weather strip, the
 // keep-clear zone): braids it could not pass over are passed under; bottom:
@@ -461,9 +462,8 @@ async function shelter(run, dir, alpha) {
     id: "shelter", zone: "bottom", h: sp.h, inset, sink: 2, data: { card: c.el, dx },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
     draw(box) {
-      // the strip's last frame (peeking) only: shifted left, clipped to that frame
-      const f = PEEK;
-      box.el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="left:${Math.round(box.data.dx - f * sp.w)}px;clip-path:inset(0 0 0 ${f * sp.w}px);opacity:${alpha};filter:${GHOST_HALO}">`;
+      // the strip's last frame (peeking), its halo round the outline (past the frame's edges)
+      box.el.innerHTML = frameHtml(sp, PEEK, box.data.dx, 0, { filter: GHOST_HALO, style: `opacity:${alpha}` });
       run.fx(box.el.firstChild, [{ transform: "translateY(0)" }, { transform: "translateY(2px)" }, { transform: "translateY(0)" }], { duration: 1500, iterations: Infinity, easing: "ease-in-out" });
     },
     leave: (g) => run.fx(g, [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(10px)" }], { duration: 700, fill: "forwards" }).finished,
@@ -594,15 +594,19 @@ async function peek(run, ctx) {
     id: "peek", zone: "centre-top", at: rnd(0.25, 0.75), w: sp.w, h: H, inset: 10, sink: 0, data: { card: c.el, y: "hide", frame: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
     draw(box) {
-      box.el.style.overflow = "hidden";
-      box.el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="top:${sp.h}px;filter:${GHOST_HALO};transform:translate(${-box.data.frame * sp.w}px,${Y[box.data.y]}px)">`;
+      // cut along the card's top edge only (it rises from behind the card); its halo shows on the other three sides
+      box.el.style.clipPath = `inset(-${HALO_PAD}px -${HALO_PAD}px 0 -${HALO_PAD}px)`;
+      box.el.innerHTML = frameHtml(sp, box.data.frame, 0, sp.h, { filter: GHOST_HALO, style: `transform:translateY(${Y[box.data.y]}px)` });
     },
   });
   const to = async (y, ms, frame = d.data.frame) => {
     const a = Y[d.data.y];
     d.data.y = y;
     d.data.frame = frame;
-    const anims = [...d.boxes.values()].map((b) => run.fx(b.el.firstChild, [{ transform: `translate(${-frame * sp.w}px,${a}px)` }, { transform: `translate(${-frame * sp.w}px,${Y[y]}px)` }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.catch(() => {}));
+    const anims = [...d.boxes.values()].map((b) => {
+      setFrame(b.el.firstChild, sp, frame);
+      return run.fx(b.el.firstChild, [{ transform: `translateY(${a}px)` }, { transform: `translateY(${Y[y]}px)` }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.catch(() => {});
+    });
     await Promise.all(anims);
     return run.sleep(1);
   };

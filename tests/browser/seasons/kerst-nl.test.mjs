@@ -15,6 +15,21 @@ const ID = "kerst-nl";
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
 const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, preview: { condition, phase, ...o } });
 const seen = (p, sel, timeout = 20000) => until(p, (s) => document.querySelector(s), sel, timeout);
+// Umbrellas on the stage, sampled every 100 ms until the scene ends (every
+// actor gone after some came) or ms pass: { actors (the most at once),
+// shown (samples with an umbrella in sight), hidden (samples with one put away) }.
+const umbrellas = (p, ms = 60000) => p.evaluate(async (ms) => {
+  const r = { actors: 0, shown: 0, hidden: 0 }, t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    const n = document.querySelectorAll("#skyfolk-show [data-sf-actor]").length, u = [...document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')];
+    if (r.actors && !n) break;
+    r.actors = Math.max(r.actors, n);
+    if (u.some((e) => e.style.visibility !== "hidden")) r.shown++;
+    if (u.some((e) => e.style.visibility === "hidden")) r.hidden++;
+    await T.sleep(100);
+  }
+  return r;
+}, ms);
 // The frame a thing of the day shows (-1: drawn empty, or none).
 const frameOf = (p, id) => p.evaluate((id) => { const b = T.decor(id)[0], e = b && b.querySelector("[data-frame]"); return e ? +e.dataset.frame : -1; }, id);
 const waitFrame = (p, id, f, timeout = 60000) => until(p, ([id, f]) => { const b = T.decor(id)[0], e = b && b.querySelector("[data-frame]"); return e && +e.dataset.frame === f; }, [id, f], timeout);
@@ -59,6 +74,18 @@ describe("kerst-nl", () => {
     }, [actor("parent"), actor("kid")], 90000);
     assert.ok(seated);
   }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 120000 });
+
+  h.test("25 Dec in the evening rain: under umbrellas on the way, put away while they sit at the table", async (p) => {
+    await until(p, () => T.decor("table").length === 1, null, 15000);
+    const seated = await until(p, ([a, b]) => {
+      const pose = (s) => { const e = document.querySelector(s), img = e && e.querySelector("img.st"); return img ? img.style.transform : ""; };
+      return pose(a).includes("-196px") && pose(b).includes("-168px");
+    }, [actor("parent"), actor("kid")], 90000);
+    assert.ok(seated);
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')].map((e) => e.style.visibility)), ["hidden", "hidden"], "both put away, seated");
+    const r = await umbrellas(p);
+    assert.ok(r.shown > 0, `out again as they walk on: ${JSON.stringify(r)}`);
+  }, { mode: "window", cfg: cfg("day", "rainy", "night", { rising: false }), timeout: 150000 });
 
   h.test("26 Dec by day: the front door opens, the pair goes in, the door closes", async (p) => {
     await until(p, () => T.decor("door").length === 1, null, 15000);

@@ -20,6 +20,21 @@ const spots = (p, id) => p.evaluate((id) => T.decor(id).map((b) => {
 }), id);
 const ctxNow = (p) => p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return { part: c.part, phase: c.phase, family: c.family, rising: c.rising, daysToDay: c.daysToDay }; });
 const seen = (p, sel, timeout = 20000) => until(p, (s) => document.querySelector(s), sel, timeout);
+// Umbrellas on the stage, sampled every 100 ms until the scene ends (every
+// actor gone after some came) or ms pass: { actors (the most at once),
+// shown (samples with an umbrella in sight), hidden (samples with one put away) }.
+const umbrellas = (p, ms = 60000) => p.evaluate(async (ms) => {
+  const r = { actors: 0, shown: 0, hidden: 0 }, t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    const n = document.querySelectorAll("#skyfolk-show [data-sf-actor]").length, u = [...document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')];
+    if (r.actors && !n) break;
+    r.actors = Math.max(r.actors, n);
+    if (u.some((e) => e.style.visibility !== "hidden")) r.shown++;
+    if (u.some((e) => e.style.visibility === "hidden")) r.hidden++;
+    await T.sleep(100);
+  }
+  return r;
+}, ms);
 // on the stage and showing (a follower waits unseen until its lag is over)
 const showing = (p, sel, timeout = 20000) => until(p, (s) => {
   const e = document.querySelector(s), r = e && __rect(e);
@@ -111,6 +126,12 @@ describe("thanksgiving-us", () => {
     assert.ok(await p.evaluate(([a, b]) => !!document.querySelector(a) && !!document.querySelector(b), [actor("parent"), actor("kid")]));
     assert.equal((await spots(p, "table"))[0].frame, 8, "two empty chairs during the catch");
   }, { mode: "window", cfg: cfg("day", "sunny", "afternoon"), timeout: 60000 });
+
+  h.test("the day, a rainy afternoon: the kid puts the umbrella away at the table before sitting down", async (p) => {
+    await seen(p, actor("kid"), 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.shown > 0 && r.hidden > 0, `under it on the way, put away at the table: ${JSON.stringify(r)}`);
+  }, { mode: "window", cfg: cfg("day", "rainy", "afternoon"), timeout: 90000 });
 
   h.test("the day, a rainy afternoon: no catch; the kid walks to the table with the dish under an umbrella and sits down", async (p) => {
     await until(p, () => T.decor("table").length === 1, null, 12000);

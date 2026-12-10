@@ -47,7 +47,12 @@ const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath
 // Weather: LOOKS on every walker (umbrellas in rain and storm, snow on
 // heads, lantern glow at night and in fog, a hurry in storms, one slip on
 // ice, breath in a frost, sweat in the heat); the door, the table and the
-// clock are indoors. Nothing is lit, nothing flashes: the strike is the
+// clock are indoors, and so is the household at them: the supper and the
+// midnight are indoor scenes (LOOKS.of's indoor: no umbrella, no snow on
+// the head, no hurry, slip or breath, the glow at night only), and the
+// parent who stops on a walk to hang the sprig or lay the table puts the
+// umbrella away for it (LOOKS.within). The caller and the walks past are
+// out of doors. Nothing is lit, nothing flashes: the strike is the
 // clock's wobble without sparks.
 
 // ---- art
@@ -260,14 +265,15 @@ const castOf = (C, run, look, list) => list.map(([who, what]) => C.actor(sprites
 // the family's): at one of its things, or beside the door (on the side
 // towards the card's middle, where the householder looks out). Each place
 // has its own stops ("visit-door", "visit-table"), so a window that goes on from
-// one scene to the next never stops at the other's place. → the pass's { done, … }
+// one scene to the next never stops at the other's place. The household
+// steps in for its stop (the caller stays at the door, out of doors). → the pass's { done, … }
 async function visit(run, ctx, who, at, beat, what, place) {
   if (!(await run.settle(1500))) return { done: false };
-  const look = LOOKS.of(ctx), stops = at ? { id: `visit-${place}`, ms: 500 } : null;
+  const look = LOOKS.of(ctx), stops = at ? { id: `visit-${place}`, ms: 500 } : null, inside = who !== "caller";
   if (stops) bringerStops(run, stops, { at: [at], frame: 0 });
   return bringerPass(run, {
     sprite: sprites()[who], name: who, look, side: run.jlSide, speed: who === "caller" ? 58 : 54, frames: { walk: 4, jump: JUMP, slip: 5, stand: STAND, give: GIVE },
-    dress: (el) => dress(run, el, look, who, what), stops, onStop: (spot, a, C) => beat(a, C),
+    dress: (el) => dress(run, el, look, who, what), stops, onStop: (spot, a, C) => (inside ? LOOKS.within([a.el], () => beat(a, C)) : beat(a, C)),
   });
 }
 // The stop beside the door, on its side towards the card's middle → { el,
@@ -327,7 +333,7 @@ async function table(run, ctx, p, D) {
 // The long supper: the three stand at the laid table and pass things round, then go.
 async function supper(run, ctx) {
   if (!(await run.settle(1500))) return false;
-  const look = LOOKS.of(ctx), on = spotOf(run, run.jl.table, sprites().parent.h);
+  const look = LOOKS.of(ctx, { indoor: true }), on = spotOf(run, run.jl.table, sprites().parent.h);
   return walkOn(run, on, async (C, lg) => {
     const [h, q, k] = castOf(C, run, look, [["parent"], ["partner"], ["kid"]]), box = on.box;
     // stand on the side of the table towards the card's middle, facing it
@@ -343,7 +349,7 @@ async function supper(run, ctx) {
 // the sprig, the child cheers; the hands past twelve. Struck already: the kiss again.
 async function midnight(run, ctx, p, D) {
   if (!(await run.settle(1500))) return false;
-  const look = LOOKS.of(ctx), clock = run.jl.clock, door = run.jl.door, on = spotOf(run, door, sprites().parent.h);
+  const look = LOOKS.of(ctx, { indoor: true }), clock = run.jl.clock, door = run.jl.door, on = spotOf(run, door, sprites().parent.h);
   const strike = async () => { if (!p.again && (await clockStrike(run, live(clock), { sparks: false })) !== false) see(D, "struck"); };
   if (!on) { await strike(); clockHands(run, live(clock), "past"); return walkOn(run, null, null); }
   return walkOn(run, on, async (C, lg) => {

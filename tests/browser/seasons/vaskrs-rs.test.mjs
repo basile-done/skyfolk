@@ -9,8 +9,9 @@
 // Good Friday the egg set in the first stands on its shelf in the second,
 // with nobody; over two windows of Saturday the basket keeps its eggs; once
 // the basket is full the woman sets the covered dish on the table; on cards
-// with room for nobody under an umbrella the egg is still set and the basket
-// still fills; and on its real dates. Scrolling, dialogs, keep-clear and
+// with room for nobody the egg is still set and the basket still fills; in
+// the rain whoever works at the pot, the basket or the table carries no
+// umbrella (indoors), and the walk home is out of doors; and on its real dates. Scrolling, dialogs, keep-clear and
 // teardown: the conformance suites and the eggs family's own tests.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -22,6 +23,21 @@ const ID = "vaskrs-rs";
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
 const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, breaks: true, play_minutes: 3, preview: { condition, phase, ...o } });
 const seen = (p, sel, timeout = 20000) => until(p, (s) => document.querySelector(s), sel, timeout);
+// Umbrellas on the stage, sampled every 100 ms until the scene ends (every
+// actor gone after some came) or ms pass: { actors (the most at once),
+// shown (samples with an umbrella in sight), hidden (samples with one put away) }.
+const umbrellas = (p, ms = 60000) => p.evaluate(async (ms) => {
+  const r = { actors: 0, shown: 0, hidden: 0 }, t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    const n = document.querySelectorAll("#skyfolk-show [data-sf-actor]").length, u = [...document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')];
+    if (r.actors && !n) break;
+    r.actors = Math.max(r.actors, n);
+    if (u.some((e) => e.style.visibility !== "hidden")) r.shown++;
+    if (u.some((e) => e.style.visibility === "hidden")) r.hidden++;
+    await T.sleep(100);
+  }
+  return r;
+}, ms);
 // The frame an image shows in its window (its translateX over the frame's width).
 const FRAME = `(i, w) => Math.round(-parseFloat(/translateX\\((-?[\\d.]+)px/.exec(i.style.transform)[1]) / w) || 0`;
 // One window of one sequence, as the schedule plays it: the date's marks
@@ -194,13 +210,26 @@ describe("vaskrs-rs", () => {
     assert.ok(r.decor.includes("dish"), `${r.decor}`);
   }, { mode: "window", cfg: cfg("lead:1", "sunny", "afternoon"), timeout: 120000 });
 
-  h.test("cards with room for nobody under an umbrella: in the rain the red egg is still set on Good Friday and the basket still fills on Saturday", async (p) => {
-    const fri = await play(p, "lead:0", { room: 36, st: {} });
+  h.test("cards with room for nobody: in the rain the red egg is still set on Good Friday and the basket still fills on Saturday", async (p) => {
+    const fri = await play(p, "lead:0", { room: 16, st: {} });
     assert.deepEqual([fri.st.guard, fri.actors], [true, []], "set, with nobody walking");
-    const sat = await play(p, "lead:1", { room: 36, st: { guard: true } });
+    const sat = await play(p, "lead:1", { room: 16, st: { guard: true } });
     assert.ok(sat.st.dyed >= 3, `filled: ${sat.st.dyed}`);
     assert.deepEqual(sat.actors, []);
   }, { mode: "window", cfg: cfg("lead:0", "rainy", "afternoon"), timeout: 240000 });
+
+  h.test("in the rain the eggs are carried from the pot to the basket indoors: no umbrella", async (p) => {
+    await until(p, () => document.querySelector("#skyfolk-show [data-sf-actor]"), null, 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.actors >= 1, JSON.stringify(r));
+    assert.deepEqual([r.shown, r.hidden], [0, 0], "no umbrella at all");
+  }, { mode: "window", cfg: cfg("lead:1", "rainy", "afternoon"), timeout: 120000 });
+
+  h.test("in the rain the guest walking home at night is out of doors: under an umbrella", async (p) => {
+    await seen(p, actor("guest"), 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.shown > 0, JSON.stringify(r));
+  }, { mode: "window", cfg: cfg("day:1", "rainy", "night"), timeout: 120000 });
 
   h.test("on its real dates: Good Friday 2028 is the first lead-up day, with the pot", async (p) => {
     await until(p, () => document.querySelector('[data-vk="pot"]'), null, 30000);

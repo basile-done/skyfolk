@@ -45,10 +45,11 @@ const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, breath, ca
 // set down, each egg hidden or found), marked the moment it happens.
 // Weather: LOOKS on the children (umbrellas in rain and storm, snow on
 // heads, lantern glow at night and in fog, a hurry in storms, breath in a
-// frost, sweat in the heat; one slip on ice on the walks to the nests and
-// in the hunt, none in the slow race); the hare, the eggs and the baskets
+// frost, sweat in the heat; one slip on ice in the hunt, none in the slow
+// race or at the hats); the hare, the eggs and the baskets
 // as the eggs family has them; the lawn white-topped in snow. The hats are
-// indoors or at the door and do not change.
+// indoors or at the door and do not change, and the child at them is
+// indoors (no umbrella, no snow on the head; the glow at night only).
 
 // ---- art
 const EU_PAL = {
@@ -243,12 +244,15 @@ function nestStop(run, i) {
 async function calm(run) {
   await run.sleep(9000);
 }
-// Easter Eve: a child turns each hat still a hat into a nest of grass; both made: a child looks at them and goes.
+// Easter Eve: a child turns each hat still a hat into a nest of grass; both
+// made: a child looks at them and goes. The hats are indoors or at the
+// door: the child going from hat to hat is indoors (LOOKS.of's indoor);
+// the walk by, where no hat can be reached, is out of doors.
 async function nests(run, ctx, p, D) {
   if (!(await run.settle(1500))) return;
-  const S = sprites(), who = kidOf(run.euSide), look = LOOKS.of(ctx), make = p.scene === "nests";
+  const S = sprites(), who = kidOf(run.euSide), look = LOOKS.of(ctx), inside = LOOKS.of(ctx, { indoor: true }), make = p.scene === "nests";
   const targets = [0, 1].filter((i) => !make || !D.st.made[i]).map((i) => nestStop(run, i)).filter(Boolean);
-  const r = targets.length ? await eggVisit(run, { sprite: S[who], name: "child", side: run.euSide, look, frames: KID_FRAMES, dress: (el) => dress(run, el, look, who), reach: 18 }, targets, async (t, a, C) => {
+  const r = targets.length ? await eggVisit(run, { sprite: S[who], name: "child", side: run.euSide, look: inside, frames: KID_FRAMES, dress: (el) => dress(run, el, inside, who), reach: 18 }, targets, async (t, a, C) => {
     if (!make) return C.wait(1500);
     C.pose(a, STOOP);
     if (!(await C.wait(700))) return false;

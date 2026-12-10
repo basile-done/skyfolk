@@ -19,6 +19,21 @@ const ID = "jour-de-l-an-fr";
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
 const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, breaks: true, play_minutes: 3, preview: { condition, phase, ...o } });
 const seen = (p, sel, timeout = 20000) => until(p, (s) => document.querySelector(s), sel, timeout);
+// Umbrellas on the stage, sampled every 100 ms until the scene ends (every
+// actor gone after some came) or ms pass: { actors (the most at once),
+// shown (samples with an umbrella in sight), hidden (samples with one put away) }.
+const umbrellas = (p, ms = 60000) => p.evaluate(async (ms) => {
+  const r = { actors: 0, shown: 0, hidden: 0 }, t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    const n = document.querySelectorAll("#skyfolk-show [data-sf-actor]").length, u = [...document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')];
+    if (r.actors && !n) break;
+    r.actors = Math.max(r.actors, n);
+    if (u.some((e) => e.style.visibility !== "hidden")) r.shown++;
+    if (u.some((e) => e.style.visibility === "hidden")) r.hidden++;
+    await T.sleep(100);
+  }
+  return r;
+}, ms);
 // The frame one of the show's things shows now (-1: not drawn); the clock's.
 const frameOf = (p, id) => p.evaluate((id) => { const e = document.querySelector(`[data-jl="${id}"]`); return e ? +e.dataset.frame : -1; }, id);
 const frameIs = (p, id, f, timeout = 30000) => until(p, ([id, f]) => { const e = document.querySelector(`[data-jl="${id}"]`); return e && +e.dataset.frame === f; }, [id, f], timeout);
@@ -109,6 +124,20 @@ describe("jour-de-l-an-fr", () => {
     await seen(p, actor("partner"));
     assert.deepEqual([await clockOf(p), await frameOf(p, "table"), await noFire(p)], [0, 1, 0]);
   }, { mode: "window", cfg: cfg("day", "rainy", "dusk"), timeout: 60000 });
+
+  h.test("31 Dec at dusk in the rain: the supper is indoors, nobody under an umbrella", async (p) => {
+    await seen(p, actor("parent"), 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.actors >= 3, JSON.stringify(r));
+    assert.deepEqual([r.shown, r.hidden], [0, 0], "no umbrella at all");
+  }, { mode: "window", cfg: cfg("day", "rainy", "dusk"), timeout: 120000 });
+
+  h.test("31 Dec in the afternoon rain: the parent walks under an umbrella and puts it away to lay the table", async (p) => {
+    await seen(p, actor("parent"), 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.shown > 0 && r.hidden > 0, `out on the walk, put away at the table: ${JSON.stringify(r)}`);
+    assert.equal(await frameOf(p, "table"), 1, "laid");
+  }, { mode: "window", cfg: cfg("day", "rainy", "afternoon"), timeout: 120000 });
 
   h.test("1 Jan by day: the postal worker brings a calendar; the door opens, the envelope is handed over; he leaves with it, the door shut again", async (p) => {
     await until(p, () => document.querySelector('[data-jl="door"]'), null, 15000);
