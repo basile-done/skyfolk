@@ -48,9 +48,12 @@
                         today card then the Skyfolk card); without today=1,
                         handed to the Skyfolk card's editor as its lovelace
                         (as hui-card-element-editor does)
-    viewbg=<css>        a hui-view-background on the page (in a shadow root,
-                        as in hui-root) with this inline --view-background,
-                        as Home Assistant draws a view's own background
+    viewbg=<css>        a hui-view-background on the page with this inline
+                        --view-background, as Home Assistant draws a view's
+                        own background: inside home-assistant >
+                        home-assistant-main > hui-root (each with its shadow
+                        root; the Skyfolk cards of today=1 are not under it,
+                        so the editor finds it from home-assistant-main)
     mode=yaml           the dashboard's mode (default storage; also generated)
     strategy=1          the dashboard is made by a strategy (rawConfig holds it)
     fail=1              saveConfig fails on the second save
@@ -221,10 +224,12 @@ window.inView = (el) => {
 };
 window.host = host;
 if (Q.get("viewbg") != null) {
-  const root = document.createElement("div"), bg = document.createElement("hui-view-background");
+  const ha = document.createElement("home-assistant"), main = document.createElement("home-assistant-main"), root = document.createElement("hui-root"), bg = document.createElement("hui-view-background");
+  ha.attachShadow({ mode: "open" }).appendChild(main);
+  main.attachShadow({ mode: "open" }).appendChild(root);
   root.attachShadow({ mode: "open" }).appendChild(bg);
-  bg.style.setProperty("--view-background", Q.get("viewbg"));
-  document.body.prepend(root);
+  if (Q.get("viewbg")) bg.style.setProperty("--view-background", Q.get("viewbg"));
+  document.body.prepend(ha);
   window.viewBg = bg;
 }
 window.openEditor = (cfg = CFG) => {

@@ -357,19 +357,37 @@ function weatherNotes(raw, h) {
 // A background of the view's own (docs/DECISIONS.md, "The sky"): Home
 // Assistant draws it in hui-view-background, over the sky, and the card
 // never overrides it. The editor only reads it, to say so: from the view's
-// configuration (`background`, a CSS value or { image }), or from the page
-// (a hui-view-background whose --view-background, inline or computed,
-// paints something). Nothing is written to the page.
+// configuration (`background`: a CSS value, or the map Home Assistant's
+// view settings write, { image: { media_content_id }, opacity, ... }, an
+// image given as text too; opacity 0 is none), or from the page (a
+// hui-view-background whose inline --view-background paints something:
+// Home Assistant sets it there when the view has a background and removes
+// it otherwise). Nothing is written to the page.
 const NO_PAINT = ["", "none", "transparent", "initial", "unset", "inherit", "revert", "revert-layer"];
 const paints = (v) => typeof v === "string" && !NO_PAINT.includes(v.trim().toLowerCase());
 function viewHasBackground(view) {
   const b = isPlainMap(view) ? view.background : null;
-  return paints(b) || (isPlainMap(b) && paints(b.image));
+  if (paints(b)) return true;
+  if (!isPlainMap(b) || (b.opacity != null && Number(b.opacity) === 0)) return false;
+  return paints(b.image) || (isPlainMap(b.image) && paints(b.image.media_content_id));
 }
-// The page's view backgrounds, through the shadow roots (at most
+// Where the page's view background is: the shadow root of hui-root above a
+// Skyfolk or today card on the dashboard (cards: those on the page), else
+// home-assistant-main's (never the edit dialog's), else null.
+function viewBgRoot(cards = []) {
+  for (const c of cards) {
+    if (!lovelaceOf(c)) continue; // the dialog's preview has no dashboard above it
+    const root = ancestors(c).find((n) => n.localName === "hui-root" && n.shadowRoot);
+    if (root) return root.shadowRoot;
+  }
+  const ha = typeof document !== "undefined" && document.querySelector("home-assistant");
+  const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector("home-assistant-main");
+  return (main && main.shadowRoot) || null;
+}
+// The view backgrounds under root, through the shadow roots (at most
 // VIEW_BG.nodes elements looked at): true when one paints.
 const VIEW_BG = { tag: "hui-view-background", prop: "--view-background", nodes: 5000 };
-function pageViewBackground(root = typeof document !== "undefined" ? document : null) {
+function pageViewBackground(root) {
   const roots = root ? [root] : [];
   let n = 0;
   while (roots.length) {
@@ -378,10 +396,7 @@ function pageViewBackground(root = typeof document !== "undefined" ? document : 
     for (const el of r.querySelectorAll("*")) {
       if (++n > VIEW_BG.nodes) return false;
       if (el.shadowRoot) roots.push(el.shadowRoot);
-      if (el.localName !== VIEW_BG.tag) continue;
-      const inline = el.style && typeof el.style.getPropertyValue === "function" ? el.style.getPropertyValue(VIEW_BG.prop) : "";
-      const computed = typeof getComputedStyle === "function" && el.nodeType === 1 ? getComputedStyle(el).getPropertyValue(VIEW_BG.prop) : "";
-      if (paints(inline) || paints(computed)) return true;
+      if (el.localName === VIEW_BG.tag && el.style && typeof el.style.getPropertyValue === "function" && paints(el.style.getPropertyValue(VIEW_BG.prop))) return true;
     }
   }
   return false;

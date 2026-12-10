@@ -238,6 +238,7 @@ const TEXT = {
   "val.feelsOffNoSky": "\"feels like\" off",
   "val.skyDefault": "Default strengths",
   "val.skyOff": "Off: the dashboard keeps its own background",
+  "val.viewBackground": "Covered by the view's background image",
   "short.intensity": "Animation",
   "short.band_strength": "Temperature colour",
   "short.phase_strength": "Dawn and dusk",
@@ -249,7 +250,6 @@ const TEXT = {
   "warn.capFeels": "\"Feels like\" estimated",
   "warn.noSun": "No sun entity found",
   "warn.sunOff": "{id} unavailable",
-  "warn.viewBackground": "Covered by the view's background image",
   noWeather: "No weather entity found. The card plays a clear sky and its strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   noWeatherNoSky: "No weather entity found. The shows play as under a clear sky and the strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   // reset by an update, Reset all

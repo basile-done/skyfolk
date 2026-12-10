@@ -382,15 +382,24 @@ December 2026, docs/DECISIONS.md "The sky"): Home Assistant draws a view's
 `background` in `hui-view-background`, over the sky, and the card never
 overrides it. With the sky on, one line under the switch says so ("This
 view has its own background image, which covers the sky. Remove it in the
-view's settings to see the sky.") and the closed header carries the
-warning ("⚠ Covered by the view's background image"), opening the section
-once, as the other warnings do. Read only, never written: the view of the
-card edited from the dashboard's configuration (`viewHasBackground`: a CSS
-value, or `{ image }`; `none` and `transparent` are none), and, for the
-view shown now, a `hui-view-background` on the page whose
-`--view-background`, inline or computed, paints (`pageViewBackground`,
-through the shadow roots, at most 5000 elements). With `sky: false` the
-switch's own text already says the dashboard keeps its background.
+view's settings to see the sky."), in the neutral info style of the
+today editor's lines: a state the user chose, not an error. The closed
+header says "Covered by the view's background image" in its plain look,
+no ⚠ (`Editor.fold`'s note), and the section opens by itself once, as for
+a warning. Read only, never written: the view of the card edited from the
+dashboard's configuration (`viewHasBackground`: a CSS value, a colour or
+gradient too, or the map Home Assistant's view settings write, `{ image:
+{ media_content_id }, opacity, … }`, an image given as text too; `none`,
+`transparent` and `opacity: 0` are none), and, for the view shown now, a
+`hui-view-background` whose inline `--view-background` paints (Home
+Assistant sets it only while the view has a background). It is looked for
+under the `hui-root` above a Skyfolk or today card on the dashboard, else
+under `home-assistant-main` (never in the edit dialog), through the shadow
+roots, at most 5000 elements (`viewBgRoot`, `pageViewBackground`). The
+editor looks when the configuration or the dashboard arrives (`setConfig`,
+the today card's `setToday`, `lovelace`, `start`), keeps the answer and
+draws from it. With `sky: false` the switch's own text already says the
+dashboard keeps its background.
 
 ### Advanced (fold-away)
 

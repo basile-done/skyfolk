@@ -27,6 +27,9 @@
                         var(--ha-panel-background, …) like HA 2026.11 (the card
                         neutralises it); opaque: a backdrop with a variable the card
                         does not know (the sky is hidden); none: no backdrop
+    viewbg=<css>        the view's own background, as Home Assistant draws it: an
+                        inline --view-background on hui-view-background, which
+                        paints it (it covers the sky; the card leaves it alone)
     cfg={...}           card config (JSON), merged over {entity: weather.home}
     entity=auto         leave `entity` out of the config (the card picks the first
                         weather.* entity itself)
@@ -238,10 +241,11 @@ panel.style.display = "block";
 ppr.appendChild(panel);
 const root = shadow("hui-root", `:host{display:block}
   ${demo ? demo.HEADER_CSS : ".header{position:fixed;top:0;left:0;right:0;height:56px;z-index:4;background:var(--app-header-background-color,#03a9f4);color:var(--app-header-text-color,#fff);font:20px system-ui;line-height:56px;padding-left:16px}"}
-  hui-view-background{position:fixed;inset:0;z-index:-1;background:var(--lovelace-background,#fafafa)}
+  hui-view-background{position:fixed;inset:0;z-index:-1;background:var(--view-background,var(--lovelace-background,#fafafa))}
   #view{display:block;padding-top:56px;box-sizing:border-box${MODE === "inner" ? ";height:100vh;overflow:auto" : ""}}`,
   `<hui-view-background></hui-view-background><div class="header">${demo ? demo.headerHtml(DEMO) : "Home"}</div><div id="view"></div>`);
 panel.appendChild(root);
+if (Q.get("viewbg")) root.shadowRoot.querySelector("hui-view-background").style.setProperty("--view-background", Q.get("viewbg"));
 const makeCard = (cfg, tag = TAG) => {
   const c = document.createElement(tag);
   // test_minute (ms): a shorter minute for play_minutes and break_minutes

@@ -130,6 +130,17 @@ describe("live self-test on the mock dashboard", () => {
     for (const id of ["caps", "scroll", "actor", "hop", "flyby", "return", "cleanup"]) assert.equal(st[id], "SKIP", `${id} (reduced motion)`);
   }, { mode: "inner", reduced: true, query: { backdrop: "opaque" }, timeout: 120000 });
 
+  h.test("a view with its own background over the sky: the sky check SKIPS (it wins by decision); the view variables still PASS", async (p) => {
+    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
+    const st = statuses(rep), sky = rep.checks.find((c) => c.id === "sky");
+    assert.equal(st.sky, "SKIP");
+    assert.equal(sky.detail, "the view has its own background image, which covers the sky (remove it in the view's settings to see the sky)");
+    assert.equal(rep.checks.find((c) => c.id === "vars").name, "View background variables applied");
+    for (const id of ["module", "card", "layer", "vars", "motion", "season", "preview", "dialog", "errors"]) assert.equal(st[id], "PASS", id);
+    assert.equal(rep.ok, true);
+    assert.equal(await p.evaluate(() => mock.root.shadowRoot.querySelector("hui-view-background").style.getPropertyValue("--view-background")), "rgb(20, 40, 60)", "left as it was");
+  }, { mode: "inner", reduced: true, query: { viewbg: "rgb(20, 40, 60)" }, timeout: 120000 });
+
   h.test("reduced motion: show checks SKIP with a note; ?sf_selftest=force runs them and restores the setting", async (p) => {
     await until(p, () => !!window.skyfolkSelfTest, null, 10000);
     const full = await p.evaluate(() => window.skyfolkSelfTest); // the URL run: force

@@ -504,22 +504,23 @@ describe("the editor, other cases", () => {
   // or from the page, and writes nothing.
   const VIEW_LINE = "This view has its own background image, which covers the sky. Remove it in the view's settings to see the sky.";
   const viewLook = (p) => p.evaluate(() => ({ line: $ed(".vb").hidden ? null : $ed(".vb").textContent, after: $ed(".vb").previousElementSibling.dataset.slot, head: $ed(".sky .sv").textContent, open: $ed(".sky").open }));
-  edTest("a view with its own background (its configuration): one line under the switch, the Sky section opens with a warning; none with the sky off", async (p) => {
+  edTest("a view with its own background (its configuration): one line under the switch in the info look, the Sky section's header says it (no warning look) and opens once; none with the sky off", async (p) => {
     await ready(p);
     await helpers(p);
-    assert.deepEqual(await viewLook(p), { line: VIEW_LINE, after: "skyon", head: "⚠ Covered by the view's background image", open: true });
+    assert.deepEqual(await viewLook(p), { line: VIEW_LINE, after: "skyon", head: "Covered by the view's background image", open: true });
     assert.equal(await p.evaluate(() => { const b = $ed(".vb").getBoundingClientRect(); return b.width > 0 && b.height > 0; }), true, "seen");
+    assert.deepEqual(await p.evaluate(() => [$ed(".vb").className, $ed(".sky").classList.contains("warned")]), ["warn info vb", false], "a state the user chose, not a warning");
     assert.equal(await p.evaluate(() => window.changes.length), 0, "it writes nothing");
     await p.evaluate(() => haForm("skyon").fire({ sky: false }));
     assert.deepEqual(await viewLook(p), { line: null, after: "skyon", head: "Off: the dashboard keeps its own background", open: true }, "with the sky off the switch's own text says it");
     await p.evaluate(() => { $ed(".sky").open = false; haForm("skyon").fire({ sky: true }); });
-    assert.deepEqual(await viewLook(p), { line: VIEW_LINE, after: "skyon", head: "⚠ Covered by the view's background image", open: false }, "opened once, as every warning");
+    assert.deepEqual(await viewLook(p), { line: VIEW_LINE, after: "skyon", head: "Covered by the view's background image", open: false }, "opened once");
     assert.equal(await p.evaluate(() => document.documentElement.style.cssText), "", "nothing on <html>");
   }, { haform: true, query: { dash: JSON.stringify({ views: [{ title: "Home", background: "center / cover no-repeat url('/local/bg.png') fixed", cards: [{ type: "custom:skyfolk-card" }] }] }) } });
   edTest("a view with its own background (on the page: hui-view-background's --view-background): the same line; gone with it", async (p) => {
     await ready(p);
     await helpers(p);
-    assert.deepEqual(await viewLook(p), { line: VIEW_LINE, after: "skyon", head: "⚠ Covered by the view's background image", open: true });
+    assert.deepEqual(await viewLook(p), { line: VIEW_LINE, after: "skyon", head: "Covered by the view's background image", open: true });
     assert.equal(await p.evaluate(() => window.viewBg.style.getPropertyValue("--view-background")), "center / cover url(\"/local/bg.png\")", "the page's value is left as it is");
     await p.evaluate(() => { window.viewBg.style.removeProperty("--view-background"); window.ed.setConfig({ type: "custom:skyfolk-card" }); });
     assert.deepEqual(await viewLook(p), { line: null, after: "skyon", head: "Default strengths", open: true });
@@ -651,9 +652,15 @@ describe("the today card's editor: the Skyfolk card's settings, saved into that 
     await opened(p);
     const line = () => p.evaluate(() => ($ed(".vb").hidden ? null : $ed(".vb").textContent));
     assert.equal(await line(), "This view has its own background image, which covers the sky. Remove it in the view's settings to see the sky.");
-    assert.equal(await p.evaluate(() => $ed(".sky .sv").textContent), "⚠ Covered by the view's background image");
+    assert.equal(await p.evaluate(() => $ed(".sky .sv").textContent), "Covered by the view's background image");
     assert.equal(await p.evaluate(() => window.changes.length), 0, "it writes nothing");
-  }, { haform: true, query: { today: "1", dash: JSON.stringify({ views: [{ title: "Home", cards: [{ type: T }] }, { title: "Garden", background: { image: "/local/garden.png" }, cards: [{ type: S }] }] }) } });
+  }, { haform: true, query: { today: "1", dash: JSON.stringify({ views: [{ title: "Home", cards: [{ type: T }] }, { title: "Garden", background: { image: { media_content_id: "media-source://media_source/local/garden.png" }, opacity: 80 }, cards: [{ type: S }] }] }) } });
+  edTest("the Skyfolk card on another view without a background, the view shown with one: no line (the page shows another view)", async (p) => {
+    await opened(p);
+    assert.match((await tgt(p)).text, /you are editing the one on the view "Garden"/);
+    assert.equal(await p.evaluate(() => getComputedStyle(window.viewBg).getPropertyValue("--view-background")), "url(x)", "the page has one");
+    assert.deepEqual(await p.evaluate(() => [$ed(".vb").hidden, $ed(".sky .sv").textContent]), [true, "Default strengths"]);
+  }, { haform: true, query: { today: "1", viewbg: "url(x)", dash: JSON.stringify({ views: [{ title: "Home", cards: [{ type: T }] }, { title: "Garden", cards: [{ type: S }] }] }) } });
 
   edTest("a YAML dashboard: the controls work, nothing is handed to the dialog, the YAML to copy follows them", async (p) => {
     await opened(p);
