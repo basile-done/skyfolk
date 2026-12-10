@@ -87,17 +87,20 @@ describe("screen sizes", () => {
     }, open(s, { cfg: XMAS, timeout: 150000 }));
   }
 
-  // A known gap (docs/BACKLOG.md, "Technical debt"): the core measures at most 80 cards,
-  // the first in page order (core/40-cards.js, perches), so on a screen with
-  // more cards in view the last columns get no snow caps and are never
-  // platforms. Kept as an expectation that fails today (todo), not skipped.
+  // More cards in view than the core used to measure (#57: the first 80 in
+  // page order, so the last columns got no snow caps and were never
+  // platforms): every card in view is measured (core/40-cards.js, perches;
+  // past PERCH_MAX an even spread by place), so every card gets its cap. The
+  // measurement's cost on that screen is printed.
   for (const s of SCREENS.filter((x) => ["4K", "6K"].includes(x.name))) {
     h.test(`${s.name} full of cards (more than ${CARDS} in view): every card gets its cap`, async (p) => {
       await until(p, () => T.capOpacity() > 0.99, null, 15000);
       const r = await p.evaluate(async () => { await T.until(() => T.match().ok, 4000); return T.match(); });
+      const ms = await p.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 5; i++) sfTest.perches(wb); return (performance.now() - t0) / 5; });
+      console.log(`# ${s.name} full of cards: ${r.cards} cards in view, ${r.caps} caps; perches() ${ms.toFixed(1)} ms`);
       assert.ok(r.cards > CARDS, `${r.cards} cards in view`);
       assert.deepEqual({ caps: r.caps, miss: r.miss }, { caps: r.cards, miss: 0 }, `every card capped (${r.cards} cards)`);
-    }, { ...open(s, { cfg: XMAS, timeout: 60000 }), query: dashboard(s, true), todo: `the core measures at most ${CARDS} cards` });
+    }, { ...open(s, { cfg: XMAS, timeout: 60000 }), query: dashboard(s, true) });
   }
 
   test("a walk keeps its speed at every size; a flyby its crossing time", () => {

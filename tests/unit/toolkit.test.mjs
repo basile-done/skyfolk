@@ -100,6 +100,37 @@ describe("toolkit: picking cards", () => {
     assert.equal(K.pickCard([own, under, C], 100, { rnd: one, own: "own", tall: 50 }).el, "c", "not right under the weather card");
     assert.equal(K.pickCard([own, under], 100, { rnd: one, own: "own", tall: 50 }).el, "u", "unless nothing else fits");
   });
+  test("pickCard: the free space up to the card right above, not only up to the line (a card close above)", () => {
+    const one = () => 0;
+    // both have 200 px under the keep-clear line; X has a tile 8 px above it, Y open sky
+    const X = { ...card("x", 10, 300), room: 200, free: 8 }, Y = { ...card("y", 300, 310), room: 210, free: 120 };
+    assert.equal(K.pickCard([X, Y], 100, { rnd: one, room: 72 }).el, "y", "the cascata's 72 px: not under a card 8 px above");
+    assert.equal(K.pickCard([X], 100, { rnd: one, room: 72 }).el, "x", "none free: still a card (the show plays)");
+    assert.equal(K.pickCard([X, Y], 100, { rnd: one }).el, "x", "no room asked: as before");
+  });
+  test("pickCard and keepChoice: cards with a blank spot above them first (#81)", () => {
+    const one = () => 0, txt = (l, r) => ({ l, r, t: 270, b: 292, k: 1 });
+    // P: text right across the band above it; Q: text only at its left end
+    const P = { ...card("p", 10, 300, 300), room: 200, free: 8, ink: [txt(10, 310)] }, Q = { ...card("q", 330, 300, 300), room: 200, free: 8, ink: [txt(330, 400)] };
+    assert.equal(K.pickCard([P, Q], 120, { rnd: one, room: 50 }).el, "q");
+    assert.equal(K.pickCard([P, Q], 120, { rnd: one, room: 50, spot: { w: 260, up: 50 } }).el, "p", "a spot wider than Q's blank part: neither, byTop");
+    assert.equal(K.pickCard([P, Q], 120, { rnd: one, room: 50, spot: null }).el, "p", "spot null: no preference");
+    const spot = { zone: "centre-top", w: 80, h: 52, sink: 2 };
+    assert.deepEqual(K.keepChoice([P, Q], new Set(), 1, undefined, spot).map((c) => c.el), ["q"]);
+    assert.deepEqual(K.keepChoice([P, Q], new Set(), 1, undefined, { ...spot, zone: "top" }).map((c) => c.el), ["p"], "a strip: byTop");
+    assert.deepEqual(K.keepChoice([P, Q], new Set(["p"]), 1, undefined, spot).map((c) => c.el), ["p"], "a choice already made is kept");
+    T.DECOR.picking = spot;
+    try { assert.deepEqual(K.keepChoice([P, Q], new Set(), 1).map((c) => c.el), ["q"], "inside a decoration's pick: its own spot"); } finally { T.DECOR.picking = null; }
+    assert.deepEqual(K.blankFirst([P, Q], spot).map((c) => c.el), ["q", "p"]);
+    assert.deepEqual(K.blankFirst([P, Q], null).map((c) => c.el), ["p", "q"]);
+  });
+  test("turnReach: how far a turned picture reaches past its box", () => {
+    assert.deepEqual(K.turnReach(20, 100, [0]), { t: 0, l: 0, r: 0 });
+    // lying: turned -90° about its foot (bottom centre), then 9 px up
+    assert.deepEqual(K.turnReach(20, 100, [-90], { dy: -9 }), { t: 0, l: 90, r: 0 });
+    const sw = K.turnReach(20, 100, [-12, 12]);
+    assert.ok(sw.l === sw.r && sw.l > 10 && sw.l < 25 && sw.t >= 0 && sw.t <= 3, JSON.stringify(sw));
+  });
   test("boxesOf, firstBox: none once the decoration is gone", () => {
     const d = { dead: false, boxes: new Map([[1, "x"], [2, "y"]]) };
     assert.deepEqual(K.boxesOf(d), ["x", "y"]);
@@ -741,10 +772,10 @@ describe("toolkit: an ember fire (family embers)", () => {
     assert.equal(spec.data.f, 0, "frame 0, never null");
     const o2 = fake();
     K.emberFire(o2.run, { el: "c" }, { sprite: SP, frames: FRAMES, glow: 60, glowAt: [24, 18], smoke: false });
-    assert.equal(o2.spec.h, Math.ceil(10 + 60 * 0.35 * 1.06), "the glow's visible part above its centre, 10 px over the foot");
+    assert.equal(o2.spec.h, Math.ceil(10 + 60 * 0.5 * 1.06), "the glow's visible part above its centre, 10 px over the foot");
     const o3 = fake();
     K.emberFire(o3.run, { el: "c" }, { sprite: SP, frames: FRAMES, glow: 20, glowMax: 80, glowAt: [24, 18], scale: 2, h: 30, smoke: false });
-    assert.equal(o3.spec.h, Math.ceil(20 + 80 * 0.35 * 1.06), "the largest glow, the sprite scaled");
+    assert.equal(o3.spec.h, Math.ceil(20 + 80 * 0.5 * 1.06), "the largest glow, the sprite scaled");
     assert.equal(K.emberHeight(SP, 90, 40, 18), 90, "a box tall enough is kept");
   });
   // A shown box of the fake: 100 × 50 at (200, 300); puffs and fades recorded.
@@ -1067,6 +1098,31 @@ describe("toolkit: one tile, a mirrored spot, the sea (families tiles, spots, se
     assert.equal(inner.style.transform, "scaleX(-1)");
     K.spotFrame(d, s1, 1);
     assert.equal(inner.style.transform, "scaleX(-1)", "kept when not given");
+  });
+  test("cardSpots: a prop slides off what is drawn above its card and off what the decorations drawn before it hold, on each draw; it holds its own place", () => {
+    let spec;
+    const run = { decorate: (s) => (spec = Object.assign(s, { boxes: new Map(), dead: false })), fx: () => {} };
+    const sp = { url: "data:x", w: 20, h: 30, n: 1 }, s1 = { el: "c", frac: 0, frame: 0 };
+    K.cardSpots(run, "pots", [s1], { h: 30, sprite: () => sp });
+    // a card 300 wide at (100, 300); the strip's box (inset 6, sink 2): x 106, w 288, y 272, h 30; the pot reaches 28 px above the card
+    const txt = (l, r) => ({ l, r, t: 275, b: 295, k: 1 });
+    const draw = (ink, others) => {
+      const el = { set innerHTML(v) { this.html = v; } }, box = { el, card: { el: "c", left: 100, top: 300, width: 300, ink }, x: 106, y: 272, w: 288, h: 30, data: spec.data, others };
+      spec.draw(box);
+      return box;
+    };
+    let b = draw([]);
+    assert.equal(s1.x0, 106, "nothing drawn above: at its end of the card, as asked");
+    assert.deepEqual(b.held.map((q) => [q.l, q.r, q.t]), [[106, 126, 272]], "the place it holds for the ones drawn after it");
+    b = draw([txt(100, 180)]);
+    assert.equal(s1.x0, 180, "a name over the card's left end: next to it");
+    assert.equal(s1.cx, 190);
+    b = draw([txt(100, 180)], [{ l: 175, r: 240, t: 250, b: 300, k: 8 }]);
+    assert.equal(s1.x0, 240, "a decoration drawn before it there: past it too");
+    assert.equal(b.slides.length, 1, "noted for the check that redraws when content comes late");
+    assert.equal(s1.frac, 0, "the wish is kept: the next draw starts from it again");
+    draw([]);
+    assert.equal(s1.x0, 106);
   });
   test("seaOn: the show's tile by the time and the weather, rolling, fixed, fading in; remove fades it out", async () => {
     const S = { waves: { url: "w", w: 16, h: 10 }, wavesNight: { url: "n", w: 16, h: 12 }, wavesFog: { url: "f", w: 16, h: 9 } }, fx = [];

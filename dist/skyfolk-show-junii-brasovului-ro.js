@@ -5,7 +5,7 @@ export const id = "junii-brasovului-ro";
 export const helpers = ["church","route","tiles"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, arcFrames, blank, bob, breath, breather, byTop, cardLeg, cardPass, castPass, churchRows, cycleTiles, defineSeason, dots, evening, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, line, nod, orthodoxEaster, out, ownCard, pickCard, platforms, puff, px, rise, route, shown, snowTop, stamp, wearFrame, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, arcFrames, blank, blankFirst, bob, breath, breather, byTop, cardLeg, cardPass, castPass, churchRows, cycleTiles, defineSeason, dots, evening, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, line, nod, orthodoxEaster, out, ownCard, pickCard, platforms, puff, px, rise, route, shown, snowTop, stamp, wearFrame, windOf } = K;
 { // the show's own code
 // junii-brasovului-ro: Junii Brașovului, the riders' day of Brașov (the first Sunday after Orthodox Easter, Easter +7; lead-up Fri–Sat: on Friday the young men toss one of their own high in a woollen blanket and he claps three times in the air, on Saturday they sweep the meadow by the rocks, lay the table and groom a horse; the day: at dawn the riders gather under a church tower, then one of the seven groups of riders trots along the card tops behind its leader and banner, each group told by its cap, then the open hora and the mace thrown up and caught by the rocks, the feast at dusk, horses dozing by lantern light at night; in rain, snow or frost everyone rides in a shaggy cloak except the Junii Tineri; no afterglow)
 //
@@ -497,7 +497,7 @@ function tableDecor(run, S, st, keep, stage) {
       const kept = cards.filter((c) => d.data.cards.has(c.el));
       if (kept.length) return kept.slice(0, 1);
       const re = cardOf(st.rocks), rc = cards.find((c) => c.el === re);
-      const c = rc && rc.width >= 340 ? rc : byTop(cards, (k) => k.el !== re && k.width >= sp.w + 60)[0] || rc;
+      const c = rc && rc.width >= 340 ? rc : blankFirst(byTop(cards, (k) => k.el !== re && k.width >= sp.w + 60), d)[0] || rc;
       if (c) d.data.cards.add(c.el);
       return c ? [c] : [];
     },
@@ -661,11 +661,14 @@ async function throwMace(run, C, S, ctx, a, T, o = {}) {
 }
 
 // ---- Friday: the blanket toss
+// The toss's blank spot above its card (blankFirst): the three and the
+// blanket, the one in the air rising up to 90 px over it.
+const TOSS_SPOT = { w: 160, up: 90 };
 async function toss(run, st, S, ctx, side) {
   const P = tossPlan(ctx), look = LOOKS.of(ctx), T = throwPlan(ctx);
   const cards = DECOR.forPass(run.owner).filter((c) => c.width >= 200 && c.top < innerHeight * 0.85 && c.el !== ownCard(run));
   const roomy = cards.filter((c) => c.room >= 110), pool = roomy.length ? roomy : cards;
-  const c = DECOR.forPass(run.owner).length >= 2 ? pool.slice().sort((a, b) => b.width - a.width)[0] || null : null;
+  const c = DECOR.forPass(run.owner).length >= 2 ? blankFirst(pool.slice().sort((a, b) => b.width - a.width), TOSS_SPOT)[0] || null : null;
   const lantern = P.lanterns ? 1 : 0;
   const list = [
     { key: "left", sp: S.june, name: "june", x: -40, d: 1, walk: true, delay: 0, stand: FR.low, dress: juneDress(run, S, look, { carry: true, lantern: lantern && -1 }) },

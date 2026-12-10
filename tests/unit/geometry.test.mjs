@@ -2,7 +2,11 @@
 // zones and the snow-cap shape.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { T, seeded } from "./env.mjs";
+
+const SRC = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "..", "src");
 
 const { route, perches, cardsKey, ancestors, capShape, CAP_H, PERCH_TOP } = T;
 
@@ -38,7 +42,7 @@ describe("perches(): the cards Santa and the caps use", () => {
     const p = perches(owner);
     assert.deepEqual(p.map((c) => c.left), [16, 330, 644]);
     assert.equal(p.root, view);
-    assert.deepEqual(Object.keys(p[0]).sort(), ["el", "height", "l", "left", "r", "room", "top", "width"]);
+    assert.deepEqual(Object.keys(p[0]).sort(), ["el", "free", "height", "l", "left", "r", "room", "top", "width"]);
   });
   test("size, header and viewport rules", () => {
     setVP();
@@ -97,19 +101,43 @@ describe("perches(): the cards Santa and the caps use", () => {
     document.body = body;
     try { assert.equal(perches(lone).root, body); } finally { document.body = prevBody; }
   });
-  test("at most 80 cards; a throwing tree gives []", () => {
+  test("every card in view is kept (#57: not only the first 80); a throwing tree gives []", () => {
     setVP();
     const many = [];
     for (let i = 0; i < 120; i++) many.push(wrap(R(16 + (i % 4) * 310, 100 + Math.floor(i / 4) * 20, 300, 30)));
     globalThis.innerHeight = 5000;
     const { owner } = build(many);
-    assert.equal(perches(owner).length, 80);
+    assert.equal(perches(owner).length, 120);
     setVP();
     const bad = el("hui-view", null, { kids: [] });
     const o2 = el("skyfolk-card", null);
     o2.parentNode = bad;
     link(bad, [o2, { localName: "x", hasAttribute: () => { throw new Error("boom"); } }]);
     assert.deepEqual(perches(o2), []);
+  });
+  test("a screen of more cards than the core keeps: thinned by place, spread over every column and row, in page order", () => {
+    // 40 × 50, 55 × 40 and 89 × 30 cards in view (more than PERCH_MAX, 1,500);
+    // 55 and 89 columns: Fibonacci numbers, where one golden-ratio sequence
+    // over the whole screen lines its drops up in columns
+    for (const [cols, rows] of [[40, 50], [55, 40], [89, 30]]) {
+      const tag = `${cols} × ${rows}`;
+      globalThis.innerWidth = cols * 100 + 60; globalThis.innerHeight = 100 + rows * 40 + 60;
+      const many = [];
+      for (let i = 0; i < cols * rows; i++) many.push(wrap(R(16 + (i % cols) * 100, 100 + Math.floor(i / cols) * 40, 90, 30)));
+      const { owner } = build(many);
+      const t0 = performance.now(), p = perches(owner), ms = performance.now() - t0;
+      assert.equal(p.length, 1500, `${tag}: PERCH_MAX kept`);
+      const perCol = new Map(), perRow = new Map();
+      for (const c of p) { perCol.set(c.left, (perCol.get(c.left) || 0) + 1); perRow.set(c.top, (perRow.get(c.top) || 0) + 1); }
+      assert.equal(perCol.size, cols, `${tag}: every column keeps cards`);
+      assert.equal(perRow.size, rows, `${tag}: every row keeps cards`);
+      const share = 1500 / (cols * rows);
+      for (const [x, k] of perCol) assert.ok(k >= Math.floor(rows * share) - 2 && k <= Math.ceil(rows * share) + 2, `${tag}: column at ${x} keeps ${k} of ${rows}, about its share`);
+      for (const [y, k] of perRow) assert.ok(Math.abs(k - cols * share) <= 1, `${tag}: row at ${y} keeps ${k} of ${cols}`);
+      assert.deepEqual(p.map((c) => c.top * 1e5 + c.left), p.map((c) => c.top * 1e5 + c.left).slice().sort((a, b) => a - b), `${tag}: page order`);
+      assert.ok(ms < 1500, `${tag}: measured in ${ms.toFixed(0)} ms (the innermost-card check is not quadratic)`);
+    }
+    setVP();
   });
   test("cardsKey: rounded left, top, width per card", () => {
     assert.equal(cardsKey([{ left: 16.4, top: 139.6, width: 300.5 }, { left: -3.2, top: 200, width: 80 }]), "16,140,301;-3,200,80");
@@ -263,6 +291,231 @@ describe("decoration zones (zoneBox)", () => {
     assert.deepEqual(T.zoneBox(spec, c, 60), { x: 230, y: 83, w: 40, h: 44 }, "room enough: as it is");
     assert.deepEqual(T.zoneBox(spec, c, 60, 125), { x: 230, y: 83, w: 40, h: 44 }, "its foot sunk 2 px at the strip's top: within KEEP_GAP");
     assert.equal(T.zoneBox({ zone: "bottom", h: 10, sink: 2 }, c, 60, 170), null, "a strip under the card: a box hanging under it is not drawn");
+  });
+});
+
+describe("tall decorations stand where the card above is empty (#81)", () => {
+  const K = T.TOOLKIT;
+  // a card 300 px wide at (100, 300), the card above it ends 8 px higher;
+  // text of the card above in the band above it: a name at 220..300, a state at 330..360
+  const text = (l, r, t = 270, b = 292, k = 1) => ({ l, t, r, b, k });
+  const card = (ink, o = {}) => ({ left: 100, top: 300, width: 300, height: 56, l: 100, r: 400, room: 200, free: 8, ink, ...o });
+  const spec = { zone: "centre-top", at: 0.5, w: 60, h: 50, inset: 6, sink: 2 };
+  test("inkCost: what a box covers above its card, weighted; unknown: the part past the card right above", () => {
+    const c = card([text(200, 260), text(300, 320, 270, 292, 0.3)]);
+    assert.equal(K.inkCost(c, 100, 40, 48), 0, "nothing there");
+    assert.equal(K.inkCost(c, 200, 60, 48), 60 * 22, "text: all of it");
+    assert.ok(Math.abs(K.inkCost(c, 300, 20, 48) - 20 * 22 * 0.3) < 1e-9, "a picture weighs less");
+    assert.equal(K.inkCost(c, 200, 60, 6), 0, "a lower thing does not reach the text");
+    assert.equal(K.inkCost(card(null), 200, 60, 48), (48 - 8) * 60, "unknown: what reaches past the card right above (free 8)");
+    assert.equal(K.inkCost(card(undefined, { free: 60 }), 200, 60, 48), 0, "unknown, the card above far enough");
+  });
+  test("the slide (zoneBox): nothing covered, no move; else the nearest place covering least; no blank spot: the least bad, always drawn", () => {
+    const at = (ink, o = {}) => T.zoneBox({ ...spec, ...o }, card(ink));
+    assert.equal(at([]).x, 220, "nothing drawn above: where it was asked for (the centre)");
+    assert.equal(at([text(110, 160)]).x, 220, "text elsewhere: no move");
+    assert.equal(at([text(230, 270)]).x, 170, "text under it: to the nearest blank place (its right edge on the text's left)");
+    assert.equal(at([text(200, 250)]).x, 250, "the nearest is the other way");
+    assert.equal(at([text(106, 394, 270, 292, 0.3), text(240, 270)]).x, 180, "a picture all along and text in the middle: the nearest place over the picture alone");
+    const worst = at([text(106, 250), text(250, 394, 270, 292, 0.3)]);
+    assert.ok(worst && worst.x >= 250, `no blank spot: the least bad place, over the picture (x ${worst && worst.x})`);
+    assert.equal(at([text(230, 270)], { slide: false }).x, 220, "slide false: where it was asked for");
+    assert.equal(at([text(106, 394)]).x, 220, "covered everywhere alike: stays");
+    assert.equal(T.zoneBox({ ...spec, zone: "top" }, card([text(106, 394)])).x, 106, "a strip along the edge does not slide");
+    assert.equal(T.zoneBox({ ...spec, h: 6 }, card([text(230, 270, 280, 290)])).x, 220, "something that does not reach the card above (4 px over its top, 8 px gap): no move");
+  });
+  test("a turning decoration's declared reach counts (spec.reach): for the slide and for the line", () => {
+    // a pole 20 × 100 lying to the left of its foot: it reaches 90 px left of its box
+    const pole = { zone: "centre-top", at: 0.5, w: 20, h: 100, inset: 6, sink: 2, reach: { t: 0, l: 90, r: 0 } };
+    const c = card([text(160, 200)], { room: 300 });
+    assert.equal(T.zoneBox({ ...pole, reach: 0 }, c).x, 240, "without its reach: the box alone covers nothing");
+    const z = T.zoneBox(pole, c);
+    assert.ok(z.x - 90 >= 200, `with it: the whole sweep keeps off the text (x ${z.x})`);
+    assert.equal(T.zoneBox({ ...pole, reach: 30 }, { ...c, ink: [] }, 300 + 2 - 100 - 20), null, "what turns above the box counts for the line");
+    assert.deepEqual(K.spotNeed({ ...pole, reach: 12 }), { w: 20, up: 110, l: 0, r: 0, inset: 6 }, "a number: above the box");
+    assert.deepEqual(K.spotNeed({ ...pole, reach: 0 }), { w: 20, up: 98, l: 0, r: 0, inset: 6 }, "none");
+  });
+  test("blankCost / spotNeed: the blank spot a decoration needs above its card", () => {
+    assert.deepEqual(K.spotNeed(spec), { w: 60, up: 48, l: 0, r: 0, inset: 6 });
+    assert.equal(K.spotNeed({ ...spec, zone: "top" }), null, "a strip: none");
+    assert.equal(K.spotNeed({ ...spec, h: 2 }), null, "nothing above the card: none");
+    assert.deepEqual(K.spotNeed({ w: 100, up: 70 }), { w: 100, up: 70, l: 0, r: 0 });
+    assert.equal(K.blankCost(card([text(230, 270)]), { w: 60, up: 48 }), 0, "a blank spot along the card");
+    assert.ok(K.blankCost(card([text(104, 396)]), { w: 60, up: 48 }) > 0, "none");
+  });
+  test("the card choice and the slide agree on a reach wider than the card (the sweep may overhang it)", () => {
+    // a pole 20 wide whose sweep reaches 120 px left of its box, on a card 100 wide (at 100..200):
+    // the slide puts it at the card's right end, its sweep over 0..200; the choice must see the same spot
+    const pole = { zone: "centre-top", at: 0.5, w: 20, h: 100, inset: 6, sink: 2, reach: { t: 0, l: 120, r: 0 } };
+    const narrow = (ink) => card(ink, { width: 100, r: 200, room: 300 });
+    const need = K.spotNeed(pole);
+    assert.deepEqual([need.w, need.l, need.r], [20, 120, 0], "the need carries the box and what turns past its sides");
+    assert.equal(K.blankCost(narrow([]), need), 0, "nothing drawn: a blank spot, though the sweep is wider than the card");
+    // text past the card's right end (in the band beside it): the sweep, reaching left, keeps off it
+    const z = T.zoneBox(pole, narrow([text(200, 240)]));
+    assert.ok(z.x + 20 <= 200, `the slide keeps the sweep off the text (x ${z.x})`);
+    assert.equal(K.blankCost(narrow([text(200, 240)]), need), 0, "and the choice finds that place blank (not the box at the card's left end with the sweep to its right)");
+    assert.ok(K.blankCost(narrow([text(60, 240)]), need) > 0, "no such place: not blank");
+  });
+  test("decorations on one card keep off each other: each slides off what those drawn before it hold (DECOR.held)", () => {
+    // a 320 px card, the name of the card above over its left part; a table (60 wide, at 0.14) drawn first, a grill (36 wide, at 0.55) after it
+    const c = card([text(106, 240)], { width: 320, r: 420 });
+    const table = { zone: "centre-top", at: 0.14, w: 60, h: 30, inset: 6, sink: 2 }, grill = { zone: "centre-top", at: 0.55, w: 36, h: 48, inset: 6, sink: 2 };
+    const a = T.zoneBox(table, c), alone = T.zoneBox(grill, c);
+    const apart = (p, q) => p.x + p.w <= q.x || q.x + q.w <= p.x;
+    assert.ok(!apart(a, alone), `on their own they land on each other (table ${a.x}, grill ${alone.x}): what was wrong`);
+    const b = T.zoneBox(grill, c, null, null, false, { held: a.held });
+    assert.ok(apart(a, b), `the grill keeps off the table (table ${a.x}..${a.x + a.w}, grill ${b.x}..${b.x + b.w})`);
+    assert.equal(K.inkCost(c, b.x, b.w, 46), 0, "and off the text");
+    // what each holds: its sweep above the card, for the ones drawn after it
+    assert.deepEqual(a.held.map((q) => [q.l, q.r, q.t, q.b]), [[a.x, a.x + 60, 300 - 28, 300]]);
+    assert.deepEqual(Object.keys(b), ["x", "y", "w", "h"], "the box itself stays { x, y, w, h }");
+    // DECOR.held: what the decorations drawn before d hold on the card, in drawing order; not the lowest, the weather's, every card's or a dead one's
+    const box = (l) => ({ held: [{ l, r: l + 10, t: 0, b: 1, k: 8 }] }), on = (l) => ({ boxes: new Map([["c", box(l)]]) });
+    const d = on(0), list = [{ ...on(1), under: true }, on(2), { ...on(3), weather: true }, { ...on(4), all: true }, { ...on(5), dead: true }, on(6), d, on(7)];
+    assert.deepEqual(T.DECOR.held.call({ list }, d, { el: "c" }).map((q) => q.l), [2, 6]);
+    assert.deepEqual(T.DECOR.held.call({ list }, d, { el: "x" }), [], "another card: nothing");
+  });
+  test("a follower (spec.follow) stays beside its leader: gifts under a tree that slid", () => {
+    // a 400 px card, text of the card above over its right corner; the tree at top-right, the gifts left of it as asked
+    const c = card([text(400, 494)], { width: 400, r: 500 });
+    const tree = { zone: "top-right", w: 30, h: 42, inset: 10, sink: 3 };
+    const gifts = { zone: "top-right", w: 58, h: 18, inset: 10 + 30 + 2, sink: 2, follow: tree };
+    const t = T.zoneBox(tree, c);
+    assert.ok(t.x + 30 <= 400, `the tree slides off the text (x ${t.x})`);
+    const g = T.zoneBox(gifts, c, null, null, false, { held: t.held, lead: t });
+    assert.equal(g.x + 58 + 2, t.x, "beside the tree, 2 px apart, as asked");
+    // no room left of the tree (it slid to the card's left end): on its other side
+    const c2 = card([text(140, 494)], { width: 400, r: 500 });
+    const t2 = T.zoneBox(tree, c2);
+    assert.equal(t2.x, 110, "the tree at the card's left end");
+    const g2 = T.zoneBox(gifts, c2, null, null, false, { held: t2.held, lead: t2 });
+    assert.equal(g2.x, t2.x + 30 + 2, "the gifts on its right");
+    assert.deepEqual(T.zoneBox(gifts, card([]), null, null, false, { lead: T.zoneBox(tree, card([])) }).x, T.zoneBox({ ...gifts, follow: null }, card([])).x, "nothing moved: where it always stood");
+  });
+  // a fake tree: elements with text nodes, shadow roots, rects
+  const X = (data, rect) => ({ nodeType: 3, data, rect });
+  const join = (p, kids) => {
+    let prev = null, prevEl = null;
+    p.firstChild = kids[0] || null; p.firstElementChild = null;
+    for (const k of kids) {
+      k.parentNode = p;
+      if (prev) prev.nextSibling = k;
+      prev = k;
+      if (k.nodeType === 1) { k.previousElementSibling = prevEl; if (!p.firstElementChild) p.firstElementChild = k; prevEl = k; }
+    }
+    if (prev) prev.nextSibling = null;
+    p.lastElementChild = prevEl;
+  };
+  const E = (tag, rect, kids = [], o = {}) => {
+    const n = { localName: tag, nodeType: 1, id: "", attrs: o.attrs || {}, getBoundingClientRect: () => rect || R(0, 0, 0, 0) };
+    n.hasAttribute = (k) => k in n.attrs; n.getAttribute = (k) => (k in n.attrs ? n.attrs[k] : null);
+    join(n, kids);
+    if (o.shadow) { const sr = { nodeType: 11, host: n }; join(sr, o.shadow); n.shadowRoot = sr; }
+    return n;
+  };
+  // what the walk needs of the browser: text rects, computed styles
+  const withInk = (fn) => {
+    const gcs = globalThis.getComputedStyle, cr = document.createRange;
+    globalThis.getComputedStyle = () => ({ backgroundImage: "none", backgroundColor: "transparent" });
+    document.createRange = () => ({ selectNodeContents(t) { this.t = t; }, getBoundingClientRect() { return this.t.rect; } });
+    try { return fn(); } finally { globalThis.getComputedStyle = gcs; document.createRange = cr; }
+  };
+  test("perches(owner, true): what is drawn above each card, as the walk finds it", () => {
+    globalThis.innerWidth = 1280; globalThis.innerHeight = 800;
+    let ownerReads = 0;
+    const owner = E("skyfolk-card", null);
+    owner.getBoundingClientRect = () => { ownerReads++; return R(16, 64, 1248, 48); }; // the line at 114
+    const off = []; // 7,000 text nodes scrolled out of view: not counted against INK_MAX
+    for (let i = 0; i < 7000; i++) off.push(X("x", R(10, -900, 10, 10)));
+    const view = E("hui-view", null, [
+      owner,
+      E("img", R(0, 0, 1280, 800)), E("svg", R(0, 0, 1280, 800)), // a page's background, not in a card: no ink
+      E("div", null, off),
+      // A: a tile whose whole background is role=button (a ripple and a focus ring filling it), a short name in it, a picture
+      E("ha-card", R(100, 200, 300, 92), [E("div", R(100, 200, 300, 92), [X("Lamp", R(110, 260, 40, 20)), E("md-ripple", R(100, 200, 300, 92)), E("md-focus-ring", R(100, 200, 300, 92)), E("ha-ripple", R(100, 200, 300, 92))], { attrs: { role: "button" } }), E("img", R(300, 210, 80, 40))]),
+      E("ha-card", R(100, 300, 300, 56)), // B, under A
+      // C: text right in a card's shadow root
+      E("ha-card", R(500, 200, 300, 92), [], { shadow: [X("21 °C", R(520, 250, 60, 20))] }),
+      E("ha-card", R(500, 300, 300, 56)), // D, under C
+      E("ha-card", R(860, 250, 60, 40)), // E: too narrow to stand on, still a card above F
+      E("ha-card", R(840, 300, 200, 56)), // F
+      E("ha-card", R(1060, 40, 200, 250)), // G: partly under the header
+      E("ha-card", R(1060, 300, 200, 56)), // H, under G
+    ]);
+    join(E("html", null), [view]);
+    const gcs = globalThis.getComputedStyle, cr = document.createRange;
+    globalThis.getComputedStyle = () => ({ backgroundImage: "none", backgroundColor: "transparent" });
+    document.createRange = () => ({ selectNodeContents(t) { this.t = t; }, getBoundingClientRect() { return this.t.rect; } });
+    try {
+      const p = T.perches(owner, true), at = (l, t) => p.find((c) => c.left === l && c.top === t);
+      const B = at(100, 300), D = at(500, 300), F = at(840, 300), H = at(1060, 300);
+      assert.ok(Array.isArray(B.ink), "measured (the marks out of view do not count against INK_MAX)");
+      const heavy = (c) => c.ink.filter((q) => q.k === 1 && q.b > 205 && q.t < 290); // under the top edge of the card above, over the cards' own row
+      assert.deepEqual(heavy(B).map((q) => [q.l, q.r]), [[110, 150]], "the tile's role=button background is no ink, its name is; ripples and focus rings are none");
+      assert.equal(K.blankCost(B, { w: 60, up: 40, inset: 6 }), 0, "the rest of the tile above is blank");
+      assert.ok(B.ink.some((q) => q.k === 0.3 && q.l === 300), "a picture in a card: light ink");
+      assert.ok(!B.ink.some((q) => q.l <= 0 && q.r >= 1280), "the page's background picture and graph: none");
+      assert.deepEqual(heavy(D).map((q) => [q.l, q.r]), [[520, 580]], "text right in a shadow root counts");
+      assert.equal(F.free, 10, "a card above narrower than 80 px still counts (c.free)");
+      assert.ok(F.ink.some((q) => q.k === 1 && q.t === 247 && q.l === 860), "and its top edge");
+      assert.equal(H.free, 10, "a card above partly under the header still counts");
+      // DECOR off: forDecor measures what is drawn only when a card's ink is read
+      ownerReads = 0;
+      const cards = T.DECOR.forDecor(owner);
+      assert.equal(ownerReads, 1, "one walk for the cards");
+      assert.ok(!Object.keys(cards[0]).includes("ink"));
+      assert.ok(Array.isArray(cards.find((c) => c.left === 100 && c.top === 300).ink), "read: measured");
+      assert.equal(ownerReads, 2, "a second walk, once");
+      cards.forEach((c) => c.ink);
+      assert.equal(ownerReads, 2);
+    } finally {
+      globalThis.getComputedStyle = gcs; document.createRange = cr;
+    }
+  });
+  test("DECOR.check: content drawn after the decorations over a place one slid to redraws them, on the checks after a draw or a card's resize", () => {
+    globalThis.innerWidth = 1280; globalThis.innerHeight = 800;
+    const owner = E("skyfolk-card", R(16, 64, 1248, 48));
+    const label = E("div", null), upper = E("ha-card", R(100, 200, 300, 92), [label]), lower = E("ha-card", R(100, 300, 300, 56));
+    join(E("html", null), [E("hui-view", null, [owner, upper, lower])]);
+    const cards = withInk(() => T.perches(owner, true)), c = cards.find((k) => k.el === lower);
+    // a decoration slid to 220..280 along the lower card, reaching 40 px up, nothing drawn there then
+    const spec = { zone: "centre-top", at: 0.5, w: 60, h: 42, inset: 6, sink: 2 }, z = T.zoneBox(spec, c);
+    let moved = 0;
+    const fake = { on: true, state: "shown", owner, key: T.cardsKey(cards), _inkChecks: 1, list: [{ boxes: new Map([[lower, { card: c, slides: [z.slid] }]]) }], moved() { moved++; } };
+    const check = (ink) => withInk(() => T.DECOR.check.call(fake, ink));
+    check();
+    assert.equal(moved, 0, "nothing new: no redraw");
+    // the tile above renders its name under the decoration
+    join(label, [X("Living room lamp", R(215, 265, 120, 20))]);
+    check();
+    assert.equal(moved, 0, "past the checks after a draw: not measured again (the timer stays cheap)");
+    check(true);
+    assert.equal(moved, 1, "a card's resize: measured, covered, a better place: redrawn");
+    fake._inkChecks = 1;
+    check();
+    assert.equal(moved, 2, "one of the checks after a draw: the same");
+    // covered everywhere along the card: no better place, no redraw
+    join(label, [X("x".repeat(40), R(100, 265, 300, 20))]);
+    check(true);
+    assert.equal(moved, 2);
+  });
+  test("perches: c.free is the px up to the card right above, else to the line (c.room)", () => {
+    globalThis.innerWidth = 1280; globalThis.innerHeight = 800;
+    const R = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
+    const mk = (rect) => ({ localName: "ha-card", nodeType: 1, hasAttribute: () => false, getBoundingClientRect: () => rect });
+    const owner = { localName: "skyfolk-card", nodeType: 1, hasAttribute: () => false, getBoundingClientRect: () => R(16, 64, 1248, 48) };
+    const kids = [owner, mk(R(16, 140, 300, 56)), mk(R(16, 204, 300, 56)), mk(R(400, 300, 300, 56)), mk(R(200, 400, 300, 56))];
+    const view = { localName: "hui-view", nodeType: 1, hasAttribute: () => false };
+    let prev = null;
+    for (const k of kids) { k.parentNode = view; k.previousElementSibling = prev; prev = k; }
+    view.lastElementChild = prev;
+    const p = T.perches(owner);
+    const byTop = (t) => p.find((c) => c.top === t);
+    assert.equal(byTop(204).free, 8, "a tile 8 px above");
+    assert.equal(byTop(140).free, byTop(140).room, "nothing above: the line");
+    assert.equal(byTop(300).free, byTop(300).room, "the card above to the side: nothing above");
+    assert.equal(byTop(400).free, 44, "the card above overlapping it (by 300 px)");
   });
 });
 
@@ -427,10 +680,37 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
 
   test("keepBelow(): a drop-in from above the screen starts under the line and fades in", () => {
     const out = keepBelow([{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,151px)" }], 109, 38);
-    assert.deepEqual(out.map((k) => k.transform), ["translate(300px,109px)", "translate(300px,151px)"]);
+    assert.deepEqual(out.map((k) => k.transform), ["translate(300px,127px)", "translate(300px,151px)"], "from 24 px above where it lands");
     assert.deepEqual(out.map((k) => k.opacity), [0, 1]);
+    const near = keepBelow([{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,120px)" }], 109, 38);
+    assert.deepEqual(near.map((k) => k.transform), ["translate(300px,109px)", "translate(300px,120px)"], "a row right under the line: from the line");
     const op = keepBelow([{ transform: "translate(1px,-44px)", opacity: 1 }, { transform: "translate(1px,151px)", opacity: 1 }], 109, 38);
     assert.deepEqual(op.map((k) => k.opacity), [1, 1], "its own opacity is kept");
+  });
+
+  const xy = (k) => { const m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(k.transform); return { x: +m[1], y: +m[2] }; };
+  test("keepBelow(): a fading walker stays at its row's height (no faded figure over the cards above)", () => {
+    // a walker 38 px tall dropping in onto a row far down the screen (its frame's top at 460, feet at 496),
+    // in two keyframes and in several, with the line at 109
+    for (const kf of [
+      [{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,460px)" }],
+      [{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,200px)", offset: 0.5 }, { transform: "translate(300px,460px)" }],
+    ]) {
+      const out = keepBelow(kf, 109, 38);
+      assert.ok(out.every((k) => k.opacity === 1 || xy(k).y >= 460 - 24), `faded only within 24 px of its row: ${JSON.stringify(out)}`);
+      assert.equal(out[0].opacity, 0, "it fades in");
+      assert.equal(xy(out[out.length - 1]).y, 460, "and lands on its row");
+    }
+  });
+  test("keepBelow(): only a fall is a drop-in; a longer path keeps its shape; a fall past the screen's bottom is not faded", () => {
+    // a walker on a card at 200 that then drops to a row at 460, starting above the line (109)
+    const path = keepBelow([{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,200px)" }, { transform: "translate(300px,200px)" }, { transform: "translate(300px,460px)" }], 109, 38);
+    assert.deepEqual(path.map((k) => xy(k).y), [176, 200, 200, 460], "its first keyframe 24 px above the next, the rest as given");
+    assert.deepEqual(path.map((k) => k.opacity), [0, 1, 1, 1], "faded in on its first leg only");
+    // a fall ending below the viewport (800): held at the line, never faded (it would start out of sight)
+    const past = keepBelow([{ transform: "translate(300px,-44px)" }, { transform: "translate(300px,900px)" }], 109, 38, 800);
+    assert.deepEqual(past.map((k) => xy(k).y), [109, 900]);
+    assert.ok(past.every((k) => !("opacity" in k)), "no fade");
   });
 
   test("keepBelow(): what it reads and what it leaves alone", () => {
@@ -466,6 +746,50 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     try { assert.equal(hopOut(el)[0].opacity, 0.6); } finally { globalThis.getComputedStyle = gcs; }
   });
 
+  test("a glow is measured as far as its gradient is drawn: radial-gradient(circle, …) reaches the farthest corner, so 70 % of it is 0.495 of the box", () => {
+    // every glow gradient of the core and the helpers: `circle` (the farthest
+    // corner, half the box's diagonal), its last stop at p %; the round box clips at 0.5
+    const files = ["core/50-decor.js", "core/60-show.js", ...fs.readdirSync(path.join(SRC, "helpers")).map((f) => `helpers/${f}`)];
+    const drawn = [];
+    for (const f of files) for (const m of fs.readFileSync(path.join(SRC, f), "utf8").matchAll(/radial-gradient\(circle,[^;`"]*?(\d+)%\)/g)) drawn.push([f, Math.min(0.5, (+m[1] / 100) * Math.SQRT1_2)]);
+    assert.ok(drawn.length >= 3, "the gradients are found");
+    // the measured reach of a 100 px glow centred on the frame's top, not pulsing: headroom / 1.06 = the radius measured
+    const g = { localName: "div", style: { top: "-50px", height: "100px" }, classList: { contains: (c) => c === "glow" }, children: [] };
+    const measured = headroom({ style: {}, dataset: {}, children: [g] }) / 1.06 / 100;
+    for (const [f, r] of drawn) assert.ok(measured >= r - 1e-9, `${f}: drawn to ${r.toFixed(3)} of the box, measured ${measured.toFixed(3)}`);
+    assert.ok(measured <= 0.5 + 1e-9, "never more than the round box");
+  });
+
+  // A lantern walker with its glow measured as drawn (GLOW_R 0.5) on a row
+  // with 64–90 px of room under the line: is it pushed down into its card?
+  // Its frame stands 2 px into the card top; the safety net holds the frame's
+  // top headroom() under the line. Santa (craciun-ro; LOOKS.dress: a 110 px
+  // glow at his centre) walks by cardPass, which only takes cards with room
+  // for his frame and his headroom; Martinstag's children (their stick
+  // lantern's glow centred 7 px under the frame's top: 80 px at night, 104
+  // in fog) walk routes of every platform (routeVia, route: 64 px).
+  const sinkOf = (h, size, cy, room) => {
+    const g = { localName: "div", style: { top: `${cy - size / 2}px`, height: `${size}px` }, classList: { contains: (c) => c === "glow" }, children: [] };
+    const head = headroom({ style: {}, dataset: {}, children: [g] }), line = 114, y = line + room + 2 - h;
+    return { head, need: h - 2 + head, sink: xyOfY(keepBelow([{ transform: `translate(0px,${y}px)` }, { transform: `translate(40px,${y}px)` }], line + head, h)[0]) - y };
+  };
+  const xyOfY = (k) => +/translate\(-?[\d.]+px,(-?[\d.]+)px\)/.exec(k.transform)[1];
+  const tall = (id, k) => (T.season(id).internals.ART[k].frames[0].length + 2) * 2; // scale 2, outlined
+  test("a lantern walker on a row with 64–90 px of room: Santa is never routed where his glow would push him into the card", () => {
+    const h = tall("craciun-ro", "santa");
+    for (let room = 64; room <= 90; room++) {
+      const r = sinkOf(h, 110, h / 2, room);
+      // cardPass leaves out a card with less room than h - 2 + headroom: there he is never pushed down
+      if (room >= r.need) assert.equal(r.sink, 0, `room ${room}: on the card, not pushed down`);
+    }
+    const r = sinkOf(h, 110, h / 2, 64);
+    assert.ok(r.need > 64 && r.need < 80, `rows with 64 to ${Math.ceil(r.need) - 1} px of room are not his platforms any more (needs ${r.need.toFixed(1)}; ${(r.need - (110 * 0.35 * 1.06 - 110 * 0.5 * 1.06)).toFixed(1)} with the glow measured at 0.35)`);
+  });
+  test("a lantern walker on a row with 64–90 px of room: Martinstag's children are not pushed into their card", { todo: "their routes take every platform (64 px of room); measured as drawn, the glow needs about 72 px at night and 85 in fog (docs/BACKLOG.md)" }, () => {
+    const h = tall("martinstag-de", "kid0"), worst = {};
+    for (const [when, size] of [["night", 80], ["fog", 104]]) for (let room = 64; room <= 90; room++) worst[when] = Math.max(worst[when] || 0, sinkOf(h, size, 7, room).sink);
+    assert.deepEqual(worst, { night: 0, fog: 0 }, "pushed down into the card by at most (px)");
+  });
   test("headroom(): pinned pictures above the frame, nested tops added up; a declared reach wins when larger", () => {
     const node = (tag, top, kids = [], cls = "", height) => ({ localName: tag, style: { top: top == null ? "" : `${top}px`, height: height == null ? "" : `${height}px` }, classList: { contains: (c) => cls === c }, children: kids });
     const fr = node("div", null, [node("img", 0)]);
@@ -473,12 +797,12 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     assert.equal(headroom(actor([])), 0, "just the frame");
     assert.equal(headroom(actor([node("img", -14)])), 14, "an umbrella");
     assert.equal(headroom(actor([node("div", 0, [node("div", -52, [node("img", 0)]), node("img", -38)])])), 52, "a kite on its string (nested)");
-    // a 100 px lantern glow centred 19 px under the frame's top: its gradient ends at 35 % of 100 px, pulsing up to 106 %
-    assert.ok(Math.abs(headroom(actor([node("div", -31, [], "glow", 100)])) - (31 - 50 + 35 * 1.06)) < 1e-9, "the visible part of a glow counts");
-    assert.equal(headroom(actor([node("div", 0, [], "glow", 30)])), 0, "a small glow inside the frame");
+    // a 100 px lantern glow centred 19 px under the frame's top: its gradient reaches the round box's edge (50 % of 100 px), pulsing up to 106 %
+    assert.ok(Math.abs(headroom(actor([node("div", -31, [], "glow", 100)])) - (31 - 50 + 50 * 1.06)) < 1e-9, "the visible part of a glow counts");
+    assert.equal(headroom(actor([node("div", 2, [], "glow", 30)])), 0, "a small glow inside the frame");
     const withGlow = actor([]);
     withGlow.children = [{ localName: "div", style: { top: "-40px", height: "60px" }, classList: { contains: (c) => c === "glow" } }];
-    assert.ok(Math.abs(headroom(withGlow) - (40 - 30 + 21 * 1.06)) < 1e-9, "a glow put on the actor itself (LOOKS.dress)");
+    assert.ok(Math.abs(headroom(withGlow) - (40 - 30 + 30 * 1.06)) < 1e-9, "a glow put on the actor itself (LOOKS.dress)");
     assert.equal(headroom(actor([node("img", -14)], 70)), 70, "a declared reach");
     assert.equal(headroom(actor([node("img", -14)], 5)), 14);
   });

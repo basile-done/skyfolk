@@ -26,12 +26,28 @@ const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:
 // the line y, or reaching under the edge `under` by more than KEEP_GAP when
 // the shows play above a lower strip). lower: a box reaching above the
 // line is lowered to it (into the card) instead (stand-ins, platforms()).
-function zoneBox(spec, c, y, under, lower = false) {
-  let z = zoneBox0(spec, c);
-  if (z && lower && y != null && z.y < y) z = { ...z, y };
-  return z && ((y != null && z.y < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
+// What turns past the box (spec.reach, decorReach) counts for the line.
+// o: held, lead (zoneBox0).
+function zoneBox(spec, c, y, under, lower = false, o = {}) {
+  let z = zoneBox0(spec, c, o);
+  const up = decorReach(spec).t;
+  if (z && lower && y != null && z.y - up < y) z = Object.defineProperties({ ...z, y: y + up }, { slid: { value: z.slid }, held: { value: z.held } });
+  return z && ((y != null && z.y - up < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
 }
-function zoneBox0(spec, c) {
+// The place a show asks for (zone, at) is a wish: a decoration with a width
+// slides along the card's top edge from there to the nearest place that
+// covers least of what is drawn above the card, text, icons and controls
+// most, pictures and graphs less, and of what the decorations drawn before
+// it hold on the card (o.held, DECOR.held), more than anything (quietX);
+// covering nothing, it stays; with no blank spot it takes the least bad
+// place, and it is always drawn (#81). spec.slide false keeps it where it
+// was asked for. A follower (spec.follow: the decoration it belongs to,
+// whose box on this card is o.lead) does not slide on its own: it keeps the
+// place the two asked for to each other beside its leader's box, or takes
+// the leader's other side if that fits better (or only that fits).
+// The box notes how it was placed (z.slid: { x, w, up, lo, hi, cost }, for
+// DECOR.check) and what it holds on its card (z.held).
+function zoneBox0(spec, c, o = {}) {
   const inset = spec.inset != null ? spec.inset : 3, sink = spec.sink != null ? spec.sink : 3, h = spec.h;
   const top = Math.round(c.top) + sink - h;
   switch (spec.zone || "top") {
@@ -40,10 +56,61 @@ function zoneBox0(spec, c) {
   }
   const w = spec.w;
   if (c.width < w + 2 * inset) return null;
-  const x = spec.zone === "top-left" ? c.left + inset : spec.zone === "top-right" ? c.left + c.width - inset - w
-    : Math.min(c.left + c.width - inset - w, Math.max(c.left + inset, c.left + c.width * (spec.at != null ? spec.at : 0.5) - w / 2));
-  return { x: Math.round(x), y: top, w, h };
+  const lo = c.left + inset, hi = c.left + c.width - inset - w;
+  let x = spec.zone === "top-left" ? lo : spec.zone === "top-right" ? hi
+    : Math.min(hi, Math.max(lo, c.left + c.width * (spec.at != null ? spec.at : 0.5) - w / 2));
+  const R = decorReach(spec), up = h - sink + R.t, held = o.held || [];
+  const cost = (v) => inkCost(c, v - R.l, w + R.l + R.r, up, held);
+  let slid = null;
+  const L = o.lead, L0 = L && spec.follow ? zoneBox0(spec.follow, c, { asked: true }) : null;
+  if (L && L0) {
+    // beside the leader as asked, else on its other side
+    const gap = x < L0.x ? L0.x - (x + w) : x - (L0.x + L0.w);
+    const near = x < L0.x ? L.x - gap - w : L.x + L.w + gap, far = x < L0.x ? L.x + L.w + gap : L.x - gap - w;
+    const fits = (v) => v >= lo - 0.5 && v <= hi + 0.5;
+    x = fits(near) && (!fits(far) || cost(near) <= cost(far) + 0.5) ? near : fits(far) ? far : Math.min(hi, Math.max(lo, near));
+  } else if (spec.slide !== false && !o.asked) {
+    const q = quietX(c, x - R.l, w + R.l + R.r, up, lo - R.l, hi - R.l, held);
+    x = q.x + R.l;
+    slid = { x: q.x, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, q.x, w + R.l + R.r, up), held };
+  }
+  x = Math.round(x);
+  const z = { x, y: top, w, h };
+  if (o.asked) return z;
+  return Object.defineProperties(z, { // not enumerable: the box is { x, y, w, h }
+    slid: { value: slid },
+    held: { value: up > 0 ? [{ l: x - R.l, r: x + w + R.r, t: c.top - up, b: c.top, k: HELD_K }] : [] },
+  });
 }
+// What a decoration's box holds on its card weighs, against what is drawn
+// (INK_HEAVY): more than anything, so decorations keep off each other.
+const HELD_K = 8;
+// How far what turns in a decoration reaches past its box, px: spec.reach,
+// a number (above it) or { t, l, r } (above, left, right; turnReach() works
+// it out from the angles). Turning rigs declare their reach; so do turning
+// decorations (#81: Armindeni's pole lying and swaying).
+function decorReach(spec) {
+  const r = spec && spec.reach;
+  if (!r) return { t: 0, l: 0, r: 0 };
+  if (typeof r === "number") return { t: Math.max(0, r), l: 0, r: 0 };
+  return { t: Math.max(0, r.t || 0), l: Math.max(0, r.l || 0), r: Math.max(0, r.r || 0) };
+}
+// The blank spot a decoration (or { w, up }) needs above its card for the
+// card choice (pickCard, keepChoice: cards with one come first): its width,
+// how far it reaches above the card's top, and how far what turns in it
+// reaches past its sides (l, r: the slide lets that overhang the card, so
+// the choice does too); null for strips along a whole edge (zone top or
+// bottom) and for things that do not reach above the card.
+function spotNeed(s) {
+  if (!s) return null;
+  if (s.up != null) return s.up > 0 && s.w > 0 ? { w: s.w, up: s.up, l: 0, r: 0 } : null;
+  const z = s.zone || "top";
+  if (z === "top" || z === "bottom" || !(s.w > 0)) return null;
+  const R = decorReach(s), up = s.h - (s.sink != null ? s.sink : 3) + R.t;
+  return up > 0 ? { w: s.w, up, l: R.l, r: R.r, inset: s.inset != null ? s.inset : 3 } : null;
+}
+// Is there a blank spot for need on card c (spotNeed's), and how bad is the least bad one: 0 = blank.
+const blankCost = (c, need) => (need ? spotCost(c, need.w, need.up, need.inset != null ? need.inset : 4, need.l || 0, need.r || 0) : 0);
 
 const DECOR = {
   on: false,
@@ -56,6 +123,7 @@ const DECOR = {
   state: "off", // shown | faded (scrolling, a dialog, re-measuring)
   dialog: false,
   list: [], // registered decorations, drawing order
+  picking: null, // the decoration whose pick() runs now
   _off: [],
   // The card instance decorations belong to now, or null.
   wantedOwner() {
@@ -151,7 +219,7 @@ const DECOR = {
     add(window, "resize");
     this._ro = new ResizeObserver(() => {
       if (this._roSkip) this._roSkip = false; // the first call just reports the observed sizes
-      else { clearTimeout(this._c); this._c = setTimeout(() => this.check(), 200); }
+      else { clearTimeout(this._c); this._c = setTimeout(() => this.check(true), 200); }
     });
     // cards that move without resizing (only weather decor: every 12 s, 32 s while it draws nothing); a date that changes
     let tick = 0;
@@ -210,9 +278,23 @@ const DECOR = {
     this.fade(1, 200);
   },
   // Card geometry may have changed without a scroll: fade out/in if it did.
-  check() {
+  // Or what is drawn on the cards did (content that renders after the first
+  // draw): for INK_CHECKS checks after a draw, and on every resize of a card
+  // (the ResizeObserver's check: ink true), what is drawn is measured again
+  // in the same walk, and a decoration that slid to a blank place now covered,
+  // with a better place along its card, redraws them all (once, faded). On
+  // the timer and the observer that are already there: never on a scroll frame.
+  check(ink = false) {
     if (!this.on || this.state !== "shown") return;
-    if (cardsKey(perches(this.owner)) !== this.key) this.moved();
+    const slid = [];
+    for (const d of this.list) for (const b of d.boxes.values()) for (const s of b.slides || []) slid.push([b.card.el, s]);
+    const look = slid.length > 0 && (ink || this._inkChecks > 0);
+    if (look) this._inkChecks--;
+    const cards = perches(this.owner, look);
+    if (cardsKey(cards) !== this.key) return this.moved();
+    if (!look) return;
+    const by = new Map(cards.map((c) => [c.el, c]));
+    if (slid.some(([el, s]) => coveredNow(by.get(el), s))) this.moved();
   },
   onDialog(open) {
     this.dialog = open;
@@ -231,18 +313,24 @@ const DECOR = {
   // The same for a show's decorations: the platforms, else their stand-ins
   // (.standIn; DECOR lowers a box onto the card where it would reach above
   // the line), as DECOR.cards and a decoration's pick have them.
+  // What is drawn on the cards is measured (perches(owner, true)) only when
+  // a decoration's slide or a card choice reads it (lazyInk), and only when
+  // nothing scrolls: never while the decorations are faded out.
   forDecor(owner) {
-    if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner));
+    if (!this.on || owner !== this.owner) return platforms(lazyInk(perches(owner), owner));
+    if (this.state !== "shown") return platforms(perches(owner));
     const cards = perches(owner);
     if (cardsKey(cards) !== this.key) {
-      this.build(false, cards);
+      this.build(false);
       this.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "forwards" });
     }
     return this.cards;
   },
-  // Redraw all from a fresh measurement (grow: first-draw build-up).
-  build(grow, cards = perches(this.owner)) {
+  // Redraw all from a fresh measurement, what is drawn on the cards included
+  // when a decoration needs it (lazyInk; grow: first-draw build-up).
+  build(grow, cards = lazyInk(perches(this.owner), this.owner)) {
     this.key = cardsKey(cards);
+    this._inkChecks = INK_CHECKS;
     this.all = cards.length >= 2 ? cards : [];
     this.cards = platforms(cards);
     this.clear = cards.clear || null;
@@ -264,28 +352,49 @@ const DECOR = {
     // A season's: the platforms, else their stand-ins (boxes lowered under
     // the line), else every card (only what fits in the room the zone leaves).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
+    this.picking = d; // keepChoice's spot (the cards with a blank spot for it first)
     const cards = d.pick ? safely(() => d.pick(pool, d)) || [] : pool;
+    this.picking = null;
     const ctx = d.run && !d.run.dead ? d.run.ctx() : null, z0 = this.clear && !d.all ? this.clear : null;
     const y = z0 ? z0.y : null, under = z0 && z0.under < Infinity ? z0.under : null, lower = !d.all && !!this.cards.standIn;
+    const lead = d.follow && !d.follow.dead ? d.follow : null;
     cards.forEach((c, i) => {
-      const z = zoneBox(d, c, y, under, lower);
+      const held = this.held(d, c), z = zoneBox(d, c, y, under, lower, { held, lead: lead && lead.boxes.get(c.el) });
       if (!z) return;
       const el = document.createElement("div");
       el.className = "db";
       el.style.cssText = `left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px`;
       d.g.appendChild(el);
-      const box = { el, card: c, ...z, i, first, ctx, data: d.data };
+      const { slid, held: own, ...at } = z;
+      const box = { el, card: c, ...at, i, first, ctx, data: d.data, others: held, held: own || [], slides: slid ? [slid] : [] };
       d.draw(box);
       d.boxes.set(c.el, box);
       if (grow && first && d.grow) d.grow(box);
     });
   },
-  // Redraw one decoration in place (e.g. after its data changed).
+  // What the decorations drawn before d (in drawing order; not the weather's,
+  // not the lowest) hold on card c: [{ l, t, r, b, k }] for the slide
+  // (zoneBox0) and the props (cardSpots). A box's own (box.held) is its
+  // sweep above the card; a strip along the edge holds what it draws there.
+  held(d, c) {
+    const out = [];
+    for (const e of this.list) {
+      if (e === d) break;
+      if (e.under || e.all || e.weather || e.dead) continue;
+      const b = e.boxes.get(c.el);
+      if (b && b.held) out.push(...b.held);
+    }
+    return out;
+  },
+  // Redraw one decoration in place (e.g. after its data changed); the
+  // decorations that follow it (spec.follow) come along.
   redraw(d) {
     if (d.dead || !this.on || this.state !== "shown") return;
     const at = (x) => [...x.boxes.values()].map((b) => [b.x, b.y, b.w, b.h]).join(";"), was = at(d);
     this.draw(d, false);
-    if (!d.under && was !== at(d)) this.reflow(); // its boxes moved: the puddles under them too
+    const moved = was !== at(d);
+    if (moved) for (const f of this.list) if (f.follow === d && !f.dead) this.draw(f, false);
+    if (!d.under && moved) this.reflow(); // its boxes moved: the puddles under them too
   },
   // Redraw the puddles under a change of what covers them: out and back in softly, no pop.
   reflow() {
@@ -302,6 +411,15 @@ const DECOR = {
     P.g.animate([{ opacity: 0 }], { duration: 300, fill: "forwards" }).finished.then(done, done);
   },
 };
+// After a draw, how many of the timer's checks measure what is drawn again.
+const INK_CHECKS = 4;
+// Is a place a decoration slid to (zoneBox0's z.slid) covered now on card c,
+// with a better place along the card? (DECOR.check; c gone: no.)
+function coveredNow(c, s) {
+  if (!c || !Array.isArray(c.ink)) return false;
+  const now = inkCost(c, s.x, s.w, s.up);
+  return now > s.cost + 0.5 && quietX(c, s.x, s.w, s.up, s.lo, s.hi, s.held).cost < inkCost(c, s.x, s.w, s.up, s.held) - 0.5;
+}
 function safely(fn) {
   try { return fn(); } catch (e) { return undefined; }
 }

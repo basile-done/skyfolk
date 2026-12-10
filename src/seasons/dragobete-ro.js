@@ -381,9 +381,12 @@ function nestFor(run, p) {
   else {
     // In rain it goes under a card with room below if there is one.
     const free = w.shelter ? U.filter((c) => roomBelow(c, DECOR.cards)) : [];
-    // Else a card in a lower row (the nest is tall: on the top row it would cover the header above).
+    // Else a card with a blank spot above it (#81), in a lower row first
+    // (the nest is tall: on the top row it would cover the header above);
+    // with none blank, a lower row's.
+    const spot = { zone: "centre-top", w: NBOX_W, h: bird.h + sp.h - 2, inset: 10, sink: 3 };
     const low = U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.6);
-    const c = free[0] || low[0] || U[U.length > 1 ? 1 : 0];
+    const c = free[0] || blankFirst([...low, ...U.slice(1).filter((k) => !low.includes(k))], spot)[0] || U[0];
     if (!c) return null;
     data = { key, el: c.el, stage: p.nest, eggs: p.eggs || 0, sitter: true, mate: p.scene === "night" || (p.scene === "nest" && p.nest >= NEST_DONE) ? "in" : "rim", hearted: p.nest >= NEST_DONE };
   }
@@ -429,6 +432,7 @@ async function flight(run, d, out, carry, side) {
   const el = document.createElement("div");
   el.innerHTML = frameHtml(k, FLAP, 0, 0, { cls: "fly", flip: side > 0 });
   const node = el.firstChild;
+  node.dataset.sfActor = "cock"; // a figure passing, not the decoration standing (the checks of #81)
   node.style.left = `${rx}px`;
   node.style.top = `${ry}px`;
   if (carry) node.insertAdjacentHTML("beforeend", frameHtml(carry, 0, (side > 0 ? -6 : k.w - 6) - Math.max(0, (carry.w - 18) / 2), 4));
@@ -536,10 +540,10 @@ async function showEggs(run, d) {
 
 // ---- the meeting (the day): she waits on a card; he comes with the posy
 function meetingFor(run, avoid) {
-  const cards = upperCards(DECOR.forDecor(run.owner), 200).filter((c) => !avoid.includes(c.el));
-  const c = cards.sort((a, b) => b.width - a.width)[0] || upperCards(DECOR.cards, 150).find((k) => !avoid.includes(k.el));
+  const S = sprites(), cards = upperCards(DECOR.forDecor(run.owner), 200).filter((c) => !avoid.includes(c.el));
+  // the widest, one with a blank spot above it for the pair first (#81)
+  const c = blankFirst(cards.sort((a, b) => b.width - a.width), { w: S.maiden.w + S.suitor.w + 40, up: S.suitor.h - 2 })[0] || upperCards(DECOR.cards, 150).find((k) => !avoid.includes(k.el));
   if (!c) return null;
-  const S = sprites();
   return run.decorate({
     id: "meeting", zone: "top", h: S.suitor.h, inset: 10, sink: 2, data: { el: c.el, stage: "wait", t0: 0, ms: 1 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),

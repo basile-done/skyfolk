@@ -1216,13 +1216,12 @@ function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
   return out;
 }
 // A lantern glow's radial gradient fades out at GLOW_R of its box's size
-// from the centre; its pulse scales the box by up to GLOW_PULSE.
-const GLOW_R = 0.35, GLOW_PULSE = 1.06;
-// The part of a glow's box that can be seen (the rect as measured now).
-function glowRect(q) {
-  const cx = (q.left + q.right) / 2, cy = (q.top + q.bottom) / 2, rx = q.width * GLOW_R, ry = q.height * GLOW_R;
-  return { left: cx - rx, top: cy - ry, right: cx + rx, bottom: cy + ry, width: 2 * rx, height: 2 * ry };
-}
+// from the centre; its pulse scales the box by up to GLOW_PULSE. The
+// gradients are radial-gradient(circle, …), whose size is the farthest
+// corner (half the box's diagonal), and fade out at 70 % of it: 0.495 of
+// the box (a few at 72 %, past the round box, which clips them at 0.5). So
+// the visible part is the whole round box, measured as it is drawn.
+const GLOW_R = 0.5, GLOW_PULSE = 1.06;
 // What a show has on screen now, for that check: visible actors (frame plus
 // pinned pictures), their glows, particles and other things of the show
 // overlay, decoration boxes and the glows and particles in decorations. An
@@ -1236,7 +1235,7 @@ function showRects(rect = (e) => e.getBoundingClientRect()) {
   const shown = (e, stop) => { for (let n = e; n && n !== stop && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (+cs.opacity < 0.05 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
   const box = (els) => {
     let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
-    for (const e of els) { const q = e.classList.contains("glow") ? glowRect(rect(e)) : rect(e); if (!q.width || !q.height) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
+    for (const e of els) { const q = rect(e); if (!q.width || !q.height) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
     return r > l ? { l, t, r, b } : null;
   };
   const kindOf = (e, top, own) => { for (let n = e; n && n !== top; n = n.parentElement) { if ("sfFixed" in n.dataset) return "fixed"; if ("sfTied" in n.dataset) return "tied"; } return own; };
@@ -1300,9 +1299,16 @@ function turningRig(a) {
   }
 }
 // Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
-// is flattened, anything else held at lim; a drop-in from above fades in.
+// is flattened, anything else held at lim. A drop-in from above the line
+// with no opacity of its own fades in, within DROP_IN px of where it
+// lands: faded all the way down from the line, it would cross the cards
+// above its row as a ghost. Only a fall is a drop-in: two keyframes, or
+// more going down all the way; a longer path keeps its shape, only its
+// first keyframe starts faded, DROP_IN px above the next. A fall that ends
+// below the viewport (vh) is no drop-in (it would start out of sight).
 // Unreadable keyframes (calc(), vw/vh) are left alone.
-function keepBelow(kf, lim, h = 0) {
+const DROP_IN = 24;
+function keepBelow(kf, lim, h = 0, vh = typeof innerHeight === "number" ? innerHeight : Infinity) {
   if (!Array.isArray(kf) || !kf.length) return kf;
   const P = kf.map((k) => (k && typeof k.transform === "string" ? xyOf(k.transform) : null));
   if (P.some((p) => !p) || P.every((p) => p.y >= lim - 0.5)) return kf;
@@ -1311,8 +1317,13 @@ function keepBelow(kf, lim, h = 0) {
   let k = 1;
   for (let i = 0; i < n; i++) if (P[i].y < lim && P[i].y < base[i] && base[i] >= lim) k = Math.min(k, (base[i] - lim) / (base[i] - P[i].y));
   const ys = P.map((p, i) => Math.max(lim, p.y < base[i] ? base[i] - (base[i] - p.y) * k : p.y));
+  const drop = n > 1 && lim - y0 > h / 2 && y1 < vh && !kf.some((f) => "opacity" in f);
+  if (drop) {
+    if (P.every((p, i) => !i || p.y > P[i - 1].y)) for (let i = 0; i < n; i++) ys[i] = Math.max(ys[i], ys[n - 1] - DROP_IN); // a fall
+    else ys[0] = Math.max(ys[0], ys[1] - DROP_IN); // a path: its first leg
+  }
   const out = kf.map((f, i) => ({ ...f, transform: `translate(${P[i].x}px,${Math.round(ys[i])}px)${P[i].rest}` }));
-  if (lim - y0 > h / 2 && !kf.some((f) => "opacity" in f)) out.forEach((f, i) => { f.opacity = i ? 1 : 0; });
+  if (drop) out.forEach((f, i) => { f.opacity = i ? 1 : 0; });
   return out;
 }
 // translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.
@@ -1484,8 +1495,13 @@ function platforms(cards) {
 
 // Card rectangles, measured once: {l, r (clamped), top, left, width, height,
 // room (px under the line), el}, .root (the view), .clear (the zone). Walks
-// the view's tree through shadow roots with a node cap; never the strip.
+// the view's tree through shadow roots with a node cap (PERCH_NODES); never
+// the strip. The cards are the ones in view, in page order; more than
+// PERCH_MAX in view (a huge screen of small tiles) are thinned by place, an
+// even spread over the rows and columns, never the first ones in page order
+// (#57: at 6K about 1,000 cards are in view).
 const PERCH_TOP = 96; // card tops above this sit under the app header (56 px) + Santa
+const PERCH_NODES = 30000, PERCH_MAX = 1500;
 // Every Skyfolk card of either build (a second weather strip is never a card).
 const SKY_TAGS = new Set(Object.values(CHANNELS).flatMap((c) => [c.tag, c.alias]).filter(Boolean));
 // The hui-view an element sits in, else the nearest *-view, else the body.
@@ -1498,34 +1514,244 @@ function viewRoot(owner) {
   }
   return root || document.body;
 }
-function perches(owner) {
+function perches(owner, ink = false) {
   try {
     const root = viewRoot(owner);
     const clear = keepClear(owner);
-    const found = [], stack = [root];
-    for (let seen = 0; stack.length && seen < 6000; seen++) {
-      const n = stack.pop();
+    const found = [], stack = [root], marks = ink ? [] : null, inCard = ink ? [false] : null, skip = ink ? new Set([LAYER_ID, SHOW_ID, DECOR_ID]) : null;
+    for (let seen = 0; stack.length && seen < PERCH_NODES; seen++) {
+      const n = stack.pop(), within = inCard ? inCard.pop() : false;
       if (n === owner || SKY_TAGS.has(n.localName)) continue; // a strip: never a platform or a path
-      if (n.localName === "ha-card" || (n.hasAttribute && n.hasAttribute("data-sf-perch"))) found.push(n);
-      if (n.shadowRoot) stack.push(n.shadowRoot);
-      for (let c = n.lastElementChild; c; c = c.previousElementSibling) stack.push(c);
+      if (marks && n.nodeType === 11) inkText(n, marks); // text right in a shadow root
+      const card = n.localName === "ha-card" || (n.hasAttribute && n.hasAttribute("data-sf-perch"));
+      if (card) found.push(n);
+      if (marks && n.nodeType === 1 && (skip.has(n.id) || inkMark(n, within || card, marks))) continue; // ours, or drawn as a whole
+      if (n.shadowRoot) { stack.push(n.shadowRoot); if (inCard) inCard.push(within || card); }
+      for (let c = n.lastElementChild; c; c = c.previousElementSibling) { stack.push(c); if (inCard) inCard.push(within || card); }
     }
     const vw = innerWidth, vh = innerHeight, keys = new Set();
-    let r = found.map((el) => ({ el, b: el.getBoundingClientRect() })).filter(({ b }) => {
+    // every card found that reaches below the line (for what stands above a
+    // card: c.free, the card edges in c.ink), then the ones in view and
+    // large enough to stand on
+    const every = found.map((el) => ({ el, b: el.getBoundingClientRect() })).filter(({ b }) => {
       const k = [b.left, b.top, b.width, b.height].map(Math.round).join();
       if (keys.has(k)) return false;
       keys.add(k);
-      return b.width >= 80 && b.height >= 28 && b.top >= PERCH_TOP && b.top <= vh - 24 && b.left < vw - 60 && b.right > 60;
+      return true;
     });
-    // Keep the innermost cards: drop stacks/grids that contain another card.
-    r = r.filter(({ b: a }) => !r.some(({ b }) => b !== a && b.left >= a.left - 1 && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1));
-    const out = r.slice(0, 80).map(({ el, b }) => ({ l: Math.max(4, b.left), r: Math.min(vw - 4, b.right), top: b.top, left: b.left, width: b.width, height: b.height, room: Math.floor(b.top - clear.y), el }));
+    let r = innermost(every.filter(({ b }) => b.width >= 80 && b.height >= 28 && b.top >= PERCH_TOP && b.top <= vh - 24 && b.left < vw - 60 && b.right > 60));
+    const all = innermost(every.filter(({ b }) => b.width > 0 && b.height > 0 && b.bottom > clear.y));
+    if (r.length > PERCH_MAX) r = byPlace(r, PERCH_MAX);
+    const out = r.map(({ el, b }) => ({ l: Math.max(4, b.left), r: Math.min(vw - 4, b.right), top: b.top, left: b.left, width: b.width, height: b.height, room: Math.floor(b.top - clear.y), el }));
+    freeAbove(out, all);
+    if (marks) inkAbove(out, all, inkSeen(marks, vw, vh));
     out.root = root;
     out.clear = clear;
     return out;
   } catch (e) {
     return [];
   }
+}
+// Cards whose c.ink (what is drawn above them) is measured when first read:
+// a second walk, done only when a decoration's slide or a card choice needs
+// it (perches(owner, true)); never for a pass that does not ask, and never
+// while the decorations are faded out for a scroll (unknown then: null).
+function lazyInk(cards, owner) {
+  let done = false;
+  const measure = () => {
+    if (done) return;
+    done = true;
+    const m = perches(owner, true), by = new Map(m.map((c) => [c.el, c]));
+    for (const c of cards) Object.defineProperty(c, "ink", { value: by.has(c.el) ? by.get(c.el).ink : null, writable: true, configurable: true, enumerable: false });
+  };
+  for (const c of cards) Object.defineProperty(c, "ink", { get() { if (DECOR.on && DECOR.state !== "shown") return null; measure(); return this.ink; }, set(v) { Object.defineProperty(this, "ink", { value: v, writable: true, configurable: true }); }, configurable: true, enumerable: false });
+  return cards;
+}
+
+// ---------------------------------------------------------------- what is drawn above a card (#81)
+// A decoration standing on a card reaches up over the card above where the
+// gap is smaller than it is tall. perches(owner, true) also notes, in the
+// same walk that finds the cards, what is drawn in the view: text, icons and
+// controls (INK_HEAVY) and, inside the cards, pictures, camera views and
+// graphs (INK_LIGHT); section headings count as text, open sky and the blank
+// part of a card as nothing. It only reads the page, and the decorations
+// measure with it only when they are drawn and something needs it, never on
+// a scroll frame. At most PERCH_NODES nodes are walked; past INK_MAX marks in
+// view what is drawn is unknown (c.ink null). Each card gets c.ink, what is
+// drawn in the band INK_BAND px above its top (and INK_SIDE px past its
+// sides), with the top edges of the cards standing in that band (something
+// rising past a card's top covers all of that card and the path along its
+// top; every card found counts, in view and large enough or not), and
+// c.free, the px up to the card right above it (else to the line: c.room).
+// spotCost() and quietX() read them.
+const INK_HEAVY = 1, INK_LIGHT = 0.3, INK_BAND = 128, INK_SIDE = 48, INK_MAX = 6000, INK_ICON = 48;
+const INK_PIC = new Set(["img", "canvas", "video", "picture", "iframe", "hui-image", "ha-camera-stream", "ha-hls-player", "ha-web-rtc-player"]);
+const INK_ICONS = new Set(["ha-icon", "ha-svg-icon", "ha-state-icon", "ha-domain-icon", "ha-entity-icon", "ha-icon-button"]);
+const INK_CONTROL = /^(input|button|select|textarea|ha-switch|ha-slider|ha-button|ha-checkbox|ha-select|ha-textfield|mwc-.+|md-.+|ha-control-.+)$/;
+// Layers that fill their parent and draw nothing at rest (a ripple, a focus
+// ring, a shadow): never a mark, never walked into.
+const INK_FILL = /-(ripple|focus-ring|elevation)$/;
+const INK_SKIP = new Set(["style", "script", "template", "slot"]);
+// Notes what element n draws as a whole (→ true: not walked into), or its own
+// text; a painted leaf inside a card (a knob, a badge, a picture by CSS) is
+// looked at when read. An element that is a control only by its role
+// (role="button": a tile's whole background, a button card's ha-card) is
+// walked into, and counts itself only if it is icon-sized.
+function inkMark(n, inCard, marks) {
+  const name = n.localName;
+  if (INK_SKIP.has(name) || INK_FILL.test(name)) return true;
+  if (INK_PIC.has(name)) { if (inCard) marks.push({ e: n, k: INK_LIGHT }); return true; } // a page's background is no ink
+  if (name === "svg") { marks.push({ e: n, svg: true, out: !inCard }); return true; }
+  if (INK_ICONS.has(name) || INK_CONTROL.test(name)) { marks.push({ e: n, k: INK_HEAVY }); return true; }
+  const role = n.getAttribute ? n.getAttribute("role") : null;
+  if (role && /^(button|slider|switch|checkbox)$/.test(role)) marks.push({ e: n, k: INK_HEAVY, small: true });
+  const text = inkText(n, marks);
+  if (inCard && !text && !n.firstElementChild && !n.shadowRoot && name !== "ha-card") marks.push({ e: n, paint: true });
+  return false;
+}
+// Marks n's own non-empty text nodes (an element's, or a shadow root's) → any.
+function inkText(n, marks) {
+  let text = false;
+  for (let t = n.firstChild; t; t = t.nextSibling) if (t.nodeType === 3 && /\S/.test(t.data)) { marks.push({ t, k: INK_HEAVY }); text = true; }
+  return text;
+}
+// The marks' rects in view → [{ l, t, r, b, k }], or null past INK_MAX of them.
+function inkSeen(marks, vw, vh) {
+  const out = [], range = document.createRange ? document.createRange() : null;
+  let seen = 0;
+  for (const m of marks) {
+    let q;
+    if (m.t) { if (!range) continue; range.selectNodeContents(m.t); q = range.getBoundingClientRect(); } else q = m.e.getBoundingClientRect();
+    if (!(q.width > 1 && q.height > 1 && q.bottom > 0 && q.top < vh && q.right > 0 && q.left < vw)) continue;
+    if (++seen > INK_MAX) return null;
+    let k = m.k;
+    const icon = q.width <= INK_ICON && q.height <= INK_ICON;
+    if (m.small && !icon) continue; // a control by its role alone, larger than an icon: what is in it counts
+    if (m.svg) { if (!icon && m.out) continue; k = icon ? INK_HEAVY : INK_LIGHT; } // an icon, else a graph (in a card)
+    else if (m.paint) {
+      const cs = getComputedStyle(m.e);
+      if (cs.backgroundImage && cs.backgroundImage !== "none") k = q.height <= INK_ICON ? INK_HEAVY : INK_LIGHT;
+      else if (cs.backgroundColor && !/^(transparent|rgba\(.*,\s*0\))$/.test(cs.backgroundColor)) k = q.height <= INK_ICON ? INK_HEAVY : 0; // a control's part (a knob, a bar), else a panel
+      else k = 0;
+      if (!k) continue;
+    }
+    out.push({ l: q.left, t: q.top, r: q.right, b: q.bottom, k });
+  }
+  return out;
+}
+// Items in rows of 64 px by their span top(q)..bottom(q): Map(row → items).
+function inkRows(items, top, bottom) {
+  const m = new Map();
+  for (const q of items) for (let k = Math.floor(top(q) / 64), e = Math.floor(bottom(q) / 64); k <= e; k++) { let a = m.get(k); if (!a) m.set(k, (a = [])); a.push(q); }
+  return m;
+}
+// c.free: px from each card's top up to the bottom of the card right above
+// it (overlapping it by 8 px or more), at most c.room (the line).
+function freeAbove(cards, all) {
+  const rows = inkRows(all, (x) => x.b.bottom, (x) => x.b.bottom);
+  for (const c of cards) {
+    let free = c.room;
+    for (let k = Math.floor((c.top + 2) / 64); k >= Math.floor((c.top - Math.max(0, free)) / 64) - 1; k--) {
+      for (const { el, b } of rows.get(k) || []) if (el !== c.el && b.bottom <= c.top + 2 && Math.min(b.right, c.left + c.width) - Math.max(b.left, c.left) >= 8) free = Math.min(free, Math.floor(c.top - b.bottom));
+      if (free <= c.top - k * 64) break;
+    }
+    c.free = free;
+  }
+}
+// c.ink: what is drawn in each card's band, clipped to it, with the tops of
+// the cards standing in it; null when unknown (rects null).
+function inkAbove(cards, all, rects) {
+  if (!rects) { for (const c of cards) c.ink = null; return; }
+  const edges = all.map(({ el, b }) => ({ l: b.left, t: b.top - 3, r: b.right, b: b.top + 3, k: INK_HEAVY, el, box: b }));
+  const rows = inkRows([...rects, ...edges], (q) => q.t, (q) => q.b);
+  for (const c of cards) {
+    const y0 = c.top - INK_BAND, y1 = c.top, x0 = c.left - INK_SIDE, x1 = c.left + c.width + INK_SIDE, seen = new Set(), ink = [];
+    for (let k = Math.floor(y0 / 64); k <= Math.floor(y1 / 64); k++) for (const q of rows.get(k) || []) {
+      if (seen.has(q) || q.el === c.el || (q.box && q.box.left >= c.left - 1 && q.box.right <= c.left + c.width + 1 && q.box.top >= c.top - 1)) continue; // its own edge, or a card in it
+      seen.add(q);
+      if (q.b > y0 && q.t < y1 && q.r > x0 && q.l < x1) ink.push({ l: Math.max(q.l, x0), t: Math.max(q.t, y0), r: Math.min(q.r, x1), b: Math.min(q.b, y1), k: q.k });
+    }
+    c.ink = ink;
+  }
+}
+// What a thing on card c covers, weighted px²: the box x..x+w from up px
+// above the card's top down to it. With what is drawn unknown (c.ink null or
+// not measured), only the card right above counts: the part of up past
+// c.free, the whole width. extra: more rects to weigh the same way (what
+// other decorations hold on the card, DECOR.held).
+function inkCost(c, x, w, up, extra) {
+  if (!(up > 0)) return 0;
+  const y = c.top - up, over = (list) => {
+    let s = 0;
+    for (const q of list) {
+      const ox = Math.min(x + w, q.r) - Math.max(x, q.l), oy = Math.min(c.top, q.b) - Math.max(y, q.t);
+      if (ox > 0 && oy > 0) s += ox * oy * q.k;
+    }
+    return s;
+  };
+  const ink = c.ink, more = extra && extra.length ? over(extra) : 0;
+  if (!Array.isArray(ink)) { const f = c.free != null ? c.free : c.room != null ? c.room : Infinity; return (up > f ? (up - f) * w : 0) + more; }
+  return over(ink) + more;
+}
+// The place for a thing w wide reaching up px above card c, from x0 (the
+// place asked for) between lo and hi: x0 when it covers nothing; else the
+// nearest place that covers least (#81). The cost is piecewise linear in x,
+// so its least is at x0, lo, hi or where an edge of the box meets an edge of
+// something drawn (or held: extra). → { x, cost }.
+function quietX(c, x0, w, up, lo = x0, hi = x0, extra) {
+  const at = (x) => inkCost(c, x, w, up, extra), c0 = at(x0);
+  if (!c0 || !(hi >= lo)) return { x: x0, cost: c0 };
+  const xs = [lo, hi], ink = c.ink;
+  for (const list of [Array.isArray(ink) ? ink : [], extra || []]) for (const q of list) xs.push(q.l - w, q.r, q.l, q.r - w);
+  let best = { x: x0, cost: c0 };
+  for (const v of xs) {
+    const x = Math.min(hi, Math.max(lo, v)), k = at(x);
+    if (k < best.cost - 0.5 || (Math.abs(k - best.cost) <= 0.5 && Math.abs(x - x0) < Math.abs(best.x - x0))) best = { x, cost: k };
+  }
+  return best;
+}
+// The least a thing w wide reaching up px above card c covers anywhere along
+// it (its box inset px in from the card's sides, what turns in it reaching
+// l px further left and r px further right, as the slide has it; 0: a blank
+// spot wide enough).
+const spotCost = (c, w, up, inset = 4, l = 0, r = 0) => {
+  const lo = c.left + inset, hi = c.left + c.width - inset - w;
+  return quietX(c, lo - l, w + l + r, up, lo - l, hi - l).cost;
+};
+// The innermost cards of [{ el, b }]: a stack or grid that contains another
+// card is dropped. Sorted by left edge, each card is held only against the
+// cards starting inside its own width (a column), not every card on the page.
+function innermost(r) {
+  const byL = r.slice().sort((p, q) => p.b.left - q.b.left), L = byL.map((x) => x.b.left);
+  return r.filter(({ b: a }) => {
+    let lo = 0, hi = L.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (L[m] < a.left - 1) lo = m + 1; else hi = m; }
+    for (let i = lo; i < byL.length && L[i] <= a.right + 1; i++) {
+      const b = byL[i].b;
+      if (b !== a && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1) return false;
+    }
+    return true;
+  });
+}
+// max of [{ el, b }] chosen by place: in rows (tops within 8 px: the same
+// Math.round(top / 8), top down; left to right in a row), every row keeps
+// the same share of its cards, at an even stride along it, from a start
+// that shifts by the golden ratio from row to row (a Bresenham line with a
+// moving phase): no column is dropped in every row, whatever the number of
+// columns, and each column keeps about its share of the rows; then back in
+// page order.
+function byPlace(r, max) {
+  const PHI = 0.6180339887498949, by = new Map();
+  for (const [i, x] of r.entries()) { const k = Math.round(x.b.top / 8); let a = by.get(k); if (!a) by.set(k, (a = [])); a.push(i); }
+  const rows = [...by.keys()].sort((p, q) => p - q).map((k) => by.get(k).sort((p, q) => r[p].b.left - r[q].b.left || p - q));
+  const o = (j) => ((j + 1) * PHI) % 1, kept = (n, f, j) => Math.floor(n * f + o(j)) - Math.floor(o(j));
+  let lo = 0, f = 1; // the least share that keeps max (or a few more)
+  for (let k = 0; k < 40; k++) { const m = (lo + f) / 2; if (rows.reduce((s, row, j) => s + kept(row.length, m, j), 0) >= max) f = m; else lo = m; }
+  const keep = rows.map((row, j) => row.filter((i, x) => Math.floor((x + 1) * f + o(j)) > Math.floor(x * f + o(j))));
+  let extra = keep.reduce((s, k) => s + k.length, 0) - max;
+  for (let j = keep.length - 1; extra > 0; j = (j || keep.length) - 1) if (keep[j].length) { keep[j].pop(); extra--; }
+  const set = new Set(keep.flat());
+  return r.filter((x, i) => set.has(i));
 }
 const cardsKey = (cards) => cards.map((c) => [c.left, c.top, c.width].map(Math.round).join()).join(";");
 
@@ -1596,12 +1822,28 @@ const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:
 // the line y, or reaching under the edge `under` by more than KEEP_GAP when
 // the shows play above a lower strip). lower: a box reaching above the
 // line is lowered to it (into the card) instead (stand-ins, platforms()).
-function zoneBox(spec, c, y, under, lower = false) {
-  let z = zoneBox0(spec, c);
-  if (z && lower && y != null && z.y < y) z = { ...z, y };
-  return z && ((y != null && z.y < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
+// What turns past the box (spec.reach, decorReach) counts for the line.
+// o: held, lead (zoneBox0).
+function zoneBox(spec, c, y, under, lower = false, o = {}) {
+  let z = zoneBox0(spec, c, o);
+  const up = decorReach(spec).t;
+  if (z && lower && y != null && z.y - up < y) z = Object.defineProperties({ ...z, y: y + up }, { slid: { value: z.slid }, held: { value: z.held } });
+  return z && ((y != null && z.y - up < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
 }
-function zoneBox0(spec, c) {
+// The place a show asks for (zone, at) is a wish: a decoration with a width
+// slides along the card's top edge from there to the nearest place that
+// covers least of what is drawn above the card, text, icons and controls
+// most, pictures and graphs less, and of what the decorations drawn before
+// it hold on the card (o.held, DECOR.held), more than anything (quietX);
+// covering nothing, it stays; with no blank spot it takes the least bad
+// place, and it is always drawn (#81). spec.slide false keeps it where it
+// was asked for. A follower (spec.follow: the decoration it belongs to,
+// whose box on this card is o.lead) does not slide on its own: it keeps the
+// place the two asked for to each other beside its leader's box, or takes
+// the leader's other side if that fits better (or only that fits).
+// The box notes how it was placed (z.slid: { x, w, up, lo, hi, cost }, for
+// DECOR.check) and what it holds on its card (z.held).
+function zoneBox0(spec, c, o = {}) {
   const inset = spec.inset != null ? spec.inset : 3, sink = spec.sink != null ? spec.sink : 3, h = spec.h;
   const top = Math.round(c.top) + sink - h;
   switch (spec.zone || "top") {
@@ -1610,10 +1852,61 @@ function zoneBox0(spec, c) {
   }
   const w = spec.w;
   if (c.width < w + 2 * inset) return null;
-  const x = spec.zone === "top-left" ? c.left + inset : spec.zone === "top-right" ? c.left + c.width - inset - w
-    : Math.min(c.left + c.width - inset - w, Math.max(c.left + inset, c.left + c.width * (spec.at != null ? spec.at : 0.5) - w / 2));
-  return { x: Math.round(x), y: top, w, h };
+  const lo = c.left + inset, hi = c.left + c.width - inset - w;
+  let x = spec.zone === "top-left" ? lo : spec.zone === "top-right" ? hi
+    : Math.min(hi, Math.max(lo, c.left + c.width * (spec.at != null ? spec.at : 0.5) - w / 2));
+  const R = decorReach(spec), up = h - sink + R.t, held = o.held || [];
+  const cost = (v) => inkCost(c, v - R.l, w + R.l + R.r, up, held);
+  let slid = null;
+  const L = o.lead, L0 = L && spec.follow ? zoneBox0(spec.follow, c, { asked: true }) : null;
+  if (L && L0) {
+    // beside the leader as asked, else on its other side
+    const gap = x < L0.x ? L0.x - (x + w) : x - (L0.x + L0.w);
+    const near = x < L0.x ? L.x - gap - w : L.x + L.w + gap, far = x < L0.x ? L.x + L.w + gap : L.x - gap - w;
+    const fits = (v) => v >= lo - 0.5 && v <= hi + 0.5;
+    x = fits(near) && (!fits(far) || cost(near) <= cost(far) + 0.5) ? near : fits(far) ? far : Math.min(hi, Math.max(lo, near));
+  } else if (spec.slide !== false && !o.asked) {
+    const q = quietX(c, x - R.l, w + R.l + R.r, up, lo - R.l, hi - R.l, held);
+    x = q.x + R.l;
+    slid = { x: q.x, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, q.x, w + R.l + R.r, up), held };
+  }
+  x = Math.round(x);
+  const z = { x, y: top, w, h };
+  if (o.asked) return z;
+  return Object.defineProperties(z, { // not enumerable: the box is { x, y, w, h }
+    slid: { value: slid },
+    held: { value: up > 0 ? [{ l: x - R.l, r: x + w + R.r, t: c.top - up, b: c.top, k: HELD_K }] : [] },
+  });
 }
+// What a decoration's box holds on its card weighs, against what is drawn
+// (INK_HEAVY): more than anything, so decorations keep off each other.
+const HELD_K = 8;
+// How far what turns in a decoration reaches past its box, px: spec.reach,
+// a number (above it) or { t, l, r } (above, left, right; turnReach() works
+// it out from the angles). Turning rigs declare their reach; so do turning
+// decorations (#81: Armindeni's pole lying and swaying).
+function decorReach(spec) {
+  const r = spec && spec.reach;
+  if (!r) return { t: 0, l: 0, r: 0 };
+  if (typeof r === "number") return { t: Math.max(0, r), l: 0, r: 0 };
+  return { t: Math.max(0, r.t || 0), l: Math.max(0, r.l || 0), r: Math.max(0, r.r || 0) };
+}
+// The blank spot a decoration (or { w, up }) needs above its card for the
+// card choice (pickCard, keepChoice: cards with one come first): its width,
+// how far it reaches above the card's top, and how far what turns in it
+// reaches past its sides (l, r: the slide lets that overhang the card, so
+// the choice does too); null for strips along a whole edge (zone top or
+// bottom) and for things that do not reach above the card.
+function spotNeed(s) {
+  if (!s) return null;
+  if (s.up != null) return s.up > 0 && s.w > 0 ? { w: s.w, up: s.up, l: 0, r: 0 } : null;
+  const z = s.zone || "top";
+  if (z === "top" || z === "bottom" || !(s.w > 0)) return null;
+  const R = decorReach(s), up = s.h - (s.sink != null ? s.sink : 3) + R.t;
+  return up > 0 ? { w: s.w, up, l: R.l, r: R.r, inset: s.inset != null ? s.inset : 3 } : null;
+}
+// Is there a blank spot for need on card c (spotNeed's), and how bad is the least bad one: 0 = blank.
+const blankCost = (c, need) => (need ? spotCost(c, need.w, need.up, need.inset != null ? need.inset : 4, need.l || 0, need.r || 0) : 0);
 
 const DECOR = {
   on: false,
@@ -1626,6 +1919,7 @@ const DECOR = {
   state: "off", // shown | faded (scrolling, a dialog, re-measuring)
   dialog: false,
   list: [], // registered decorations, drawing order
+  picking: null, // the decoration whose pick() runs now
   _off: [],
   // The card instance decorations belong to now, or null.
   wantedOwner() {
@@ -1721,7 +2015,7 @@ const DECOR = {
     add(window, "resize");
     this._ro = new ResizeObserver(() => {
       if (this._roSkip) this._roSkip = false; // the first call just reports the observed sizes
-      else { clearTimeout(this._c); this._c = setTimeout(() => this.check(), 200); }
+      else { clearTimeout(this._c); this._c = setTimeout(() => this.check(true), 200); }
     });
     // cards that move without resizing (only weather decor: every 12 s, 32 s while it draws nothing); a date that changes
     let tick = 0;
@@ -1780,9 +2074,23 @@ const DECOR = {
     this.fade(1, 200);
   },
   // Card geometry may have changed without a scroll: fade out/in if it did.
-  check() {
+  // Or what is drawn on the cards did (content that renders after the first
+  // draw): for INK_CHECKS checks after a draw, and on every resize of a card
+  // (the ResizeObserver's check: ink true), what is drawn is measured again
+  // in the same walk, and a decoration that slid to a blank place now covered,
+  // with a better place along its card, redraws them all (once, faded). On
+  // the timer and the observer that are already there: never on a scroll frame.
+  check(ink = false) {
     if (!this.on || this.state !== "shown") return;
-    if (cardsKey(perches(this.owner)) !== this.key) this.moved();
+    const slid = [];
+    for (const d of this.list) for (const b of d.boxes.values()) for (const s of b.slides || []) slid.push([b.card.el, s]);
+    const look = slid.length > 0 && (ink || this._inkChecks > 0);
+    if (look) this._inkChecks--;
+    const cards = perches(this.owner, look);
+    if (cardsKey(cards) !== this.key) return this.moved();
+    if (!look) return;
+    const by = new Map(cards.map((c) => [c.el, c]));
+    if (slid.some(([el, s]) => coveredNow(by.get(el), s))) this.moved();
   },
   onDialog(open) {
     this.dialog = open;
@@ -1801,18 +2109,24 @@ const DECOR = {
   // The same for a show's decorations: the platforms, else their stand-ins
   // (.standIn; DECOR lowers a box onto the card where it would reach above
   // the line), as DECOR.cards and a decoration's pick have them.
+  // What is drawn on the cards is measured (perches(owner, true)) only when
+  // a decoration's slide or a card choice reads it (lazyInk), and only when
+  // nothing scrolls: never while the decorations are faded out.
   forDecor(owner) {
-    if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner));
+    if (!this.on || owner !== this.owner) return platforms(lazyInk(perches(owner), owner));
+    if (this.state !== "shown") return platforms(perches(owner));
     const cards = perches(owner);
     if (cardsKey(cards) !== this.key) {
-      this.build(false, cards);
+      this.build(false);
       this.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "forwards" });
     }
     return this.cards;
   },
-  // Redraw all from a fresh measurement (grow: first-draw build-up).
-  build(grow, cards = perches(this.owner)) {
+  // Redraw all from a fresh measurement, what is drawn on the cards included
+  // when a decoration needs it (lazyInk; grow: first-draw build-up).
+  build(grow, cards = lazyInk(perches(this.owner), this.owner)) {
     this.key = cardsKey(cards);
+    this._inkChecks = INK_CHECKS;
     this.all = cards.length >= 2 ? cards : [];
     this.cards = platforms(cards);
     this.clear = cards.clear || null;
@@ -1834,28 +2148,49 @@ const DECOR = {
     // A season's: the platforms, else their stand-ins (boxes lowered under
     // the line), else every card (only what fits in the room the zone leaves).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
+    this.picking = d; // keepChoice's spot (the cards with a blank spot for it first)
     const cards = d.pick ? safely(() => d.pick(pool, d)) || [] : pool;
+    this.picking = null;
     const ctx = d.run && !d.run.dead ? d.run.ctx() : null, z0 = this.clear && !d.all ? this.clear : null;
     const y = z0 ? z0.y : null, under = z0 && z0.under < Infinity ? z0.under : null, lower = !d.all && !!this.cards.standIn;
+    const lead = d.follow && !d.follow.dead ? d.follow : null;
     cards.forEach((c, i) => {
-      const z = zoneBox(d, c, y, under, lower);
+      const held = this.held(d, c), z = zoneBox(d, c, y, under, lower, { held, lead: lead && lead.boxes.get(c.el) });
       if (!z) return;
       const el = document.createElement("div");
       el.className = "db";
       el.style.cssText = `left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px`;
       d.g.appendChild(el);
-      const box = { el, card: c, ...z, i, first, ctx, data: d.data };
+      const { slid, held: own, ...at } = z;
+      const box = { el, card: c, ...at, i, first, ctx, data: d.data, others: held, held: own || [], slides: slid ? [slid] : [] };
       d.draw(box);
       d.boxes.set(c.el, box);
       if (grow && first && d.grow) d.grow(box);
     });
   },
-  // Redraw one decoration in place (e.g. after its data changed).
+  // What the decorations drawn before d (in drawing order; not the weather's,
+  // not the lowest) hold on card c: [{ l, t, r, b, k }] for the slide
+  // (zoneBox0) and the props (cardSpots). A box's own (box.held) is its
+  // sweep above the card; a strip along the edge holds what it draws there.
+  held(d, c) {
+    const out = [];
+    for (const e of this.list) {
+      if (e === d) break;
+      if (e.under || e.all || e.weather || e.dead) continue;
+      const b = e.boxes.get(c.el);
+      if (b && b.held) out.push(...b.held);
+    }
+    return out;
+  },
+  // Redraw one decoration in place (e.g. after its data changed); the
+  // decorations that follow it (spec.follow) come along.
   redraw(d) {
     if (d.dead || !this.on || this.state !== "shown") return;
     const at = (x) => [...x.boxes.values()].map((b) => [b.x, b.y, b.w, b.h]).join(";"), was = at(d);
     this.draw(d, false);
-    if (!d.under && was !== at(d)) this.reflow(); // its boxes moved: the puddles under them too
+    const moved = was !== at(d);
+    if (moved) for (const f of this.list) if (f.follow === d && !f.dead) this.draw(f, false);
+    if (!d.under && moved) this.reflow(); // its boxes moved: the puddles under them too
   },
   // Redraw the puddles under a change of what covers them: out and back in softly, no pop.
   reflow() {
@@ -1872,6 +2207,15 @@ const DECOR = {
     P.g.animate([{ opacity: 0 }], { duration: 300, fill: "forwards" }).finished.then(done, done);
   },
 };
+// After a draw, how many of the timer's checks measure what is drawn again.
+const INK_CHECKS = 4;
+// Is a place a decoration slid to (zoneBox0's z.slid) covered now on card c,
+// with a better place along the card? (DECOR.check; c gone: no.)
+function coveredNow(c, s) {
+  if (!c || !Array.isArray(c.ink)) return false;
+  const now = inkCost(c, s.x, s.w, s.up);
+  return now > s.cost + 0.5 && quietX(c, s.x, s.w, s.up, s.lo, s.hi, s.held).cost < inkCost(c, s.x, s.w, s.up, s.held) - 0.5;
+}
 function safely(fn) {
   try { return fn(); } catch (e) { return undefined; }
 }
@@ -2622,10 +2966,23 @@ const lampsLit = (ctx) => !!ctx && (ctx.phase === "dusk" || ctx.phase === "night
 const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
 // At least minW wide, top in the upper `below` of the screen.
 const upperCards = (cards, minW = 90, below = 0.85) => byTop(cards, (c) => c.width >= minW && c.top < innerHeight * below);
-// The chosen cards (a Set of elements) still measured, topped up to max.
-function keepChoice(cards, chosen, max, ok = () => true) {
+// The cards with a blank spot for `spot` above them first (#81), the rest
+// after them, each part in the order given. spot: a decoration (its width
+// and how far it reaches above its card, spotNeed) or { w, up }; none, or a
+// strip along a whole edge: the list as given.
+function blankFirst(cards, spot) {
+  const need = spotNeed(spot);
+  if (!need) return cards.slice();
+  const blank = [], rest = [];
+  for (const c of cards) (blankCost(c, need) ? rest : blank).push(c);
+  return [...blank, ...rest];
+}
+// The chosen cards (a Set of elements) still measured, topped up to max:
+// byTop, the cards with a blank spot above them for spot first (default:
+// the decoration whose pick this is, DECOR.picking).
+function keepChoice(cards, chosen, max, ok = () => true, spot = DECOR.picking) {
   const vis = cards.filter((c) => chosen.has(c.el));
-  for (const c of byTop(cards)) {
+  for (const c of blankFirst(byTop(cards), spot)) {
     if (vis.length >= max) break;
     if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
   }
@@ -2635,8 +2992,12 @@ function keepChoice(cards, chosen, max, ok = () => true) {
 const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 // The show's own (weather) card element, or null.
 const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
-// A card for a scene need px wide; o: avoid, own, room (px free above it,
-// under the keep-clear line: card.room as measured), tall, rnd.
+// A card for a scene need px wide; o: avoid, own, room (px it stands above
+// the card: cards with that much under the keep-clear line, card.room,
+// first), tall, rnd, spot (the blank spot it needs above the card: a
+// decoration or { w, up }; default need × room). Among those, the cards with
+// a blank spot above them come first (#81): nothing drawn there, or, where
+// what is drawn is not known, no card closer above than that (card.free).
 function pickCard(cards, need, o = {}) {
   const avoid = o.avoid || [], own = o.own || null, rnd = o.rnd || Math.random;
   let ob = own && o.tall && cards.find((c) => c.el === own);
@@ -2645,8 +3006,26 @@ function pickCard(cards, need, o = {}) {
   const fit = byTop(cards, (c) => c.width >= need && !avoid.includes(c.el) && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75);
   const roomOf = (c) => (c.room != null ? c.room : c.top - KEEP.y);
   const best = fit.filter((c) => !under(c) && (!o.room || roomOf(c) >= o.room));
-  const list = best.length ? best : fit;
+  let list = best.length ? best : fit;
+  const spot = spotNeed(o.spot !== undefined ? o.spot : o.room ? { w: need, up: o.room } : null);
+  if (spot) { const blank = list.filter((c) => !blankCost(c, spot)); if (blank.length) list = blank; }
   return list.length ? list[Math.floor(rnd() * Math.min(4, list.length))] : null;
+}
+// How far a picture w × h turned about its origin (o.origin [x, y], px;
+// default its bottom centre) through the angles degs (degrees) reaches past
+// its box, then moved o.dy px down: { t, l, r } for a decoration's reach
+// (spec.reach) or an actor's (data-sf-reach: t).
+function turnReach(w, h, degs, o = {}) {
+  const [ox, oy] = o.origin || [w / 2, h], dy = o.dy || 0;
+  let x0 = 0, x1 = w, y0 = 0;
+  for (const deg of degs) {
+    const r = (deg * Math.PI) / 180, cs = Math.cos(r), sn = Math.sin(r);
+    for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) {
+      const X = ox + (x - ox) * cs - (y - oy) * sn, Y = oy + (x - ox) * sn + (y - oy) * cs + dy;
+      x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y);
+    }
+  }
+  return { t: Math.max(0, Math.ceil(-y0 - 1e-9)), l: Math.max(0, Math.ceil(-x0 - 1e-9)), r: Math.max(0, Math.ceil(x1 - w - 1e-9)) };
 }
 // A decoration's boxes (none once gone), its first box.
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
@@ -3215,7 +3594,7 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
 
 // ==== core/75-settings.js ====
 // ---------------------------------------------------------------- settings
@@ -4233,7 +4612,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, blank, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puff, px, rise, route, rule, safe, seasonFor, setDecor, setFrame, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, stamp, steadyGlowHtml, sweat, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
+const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HELD_K, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, inkCost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, spotNeed, stamp, steadyGlowHtml, sweat, turnReach, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

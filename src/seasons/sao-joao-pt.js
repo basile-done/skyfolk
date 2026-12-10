@@ -297,8 +297,10 @@ function layFire(run, S, st, card, P) {
 }
 const fireX = (st) => { const b = firstBox(st.fire); return b ? b.x + FW / 2 : null; };
 const rank = (f) => (isFlame(f) ? 1 : f);
+// A pot at one end of a card (cardSpots moves it off what is drawn above, #81).
 function layPots(run, S, st, n, f) {
-  const own = ownCard(run), cards = byTop(DECOR.forDecor(run.owner), (c) => c.el !== st.hillEl && c.el !== st.fireEl && c.el !== own && c.width >= 110).slice(0, n);
+  const own = ownCard(run), spot = { w: S.pot.w, up: S.pot.h - 2 };
+  const cards = blankFirst(byTop(DECOR.forDecor(run.owner), (c) => c.el !== st.hillEl && c.el !== st.fireEl && c.el !== own && c.width >= 110), spot).slice(0, n);
   if (cards.length) st.pots = cardSpots(run, "sills", cards.map((c) => ({ el: c.el, frac: Math.random() < 0.5 ? 0.12 : 0.88, frame: f })), { h: S.pot.h, sprite: () => S.pot });
 }
 const spotsOf = (st) => (st.pots && !st.pots.dead ? st.pots.data.spots : []);
@@ -306,7 +308,9 @@ function setup(run, S, ctx, P, st) {
   const own = ownCard(run);
   if (!st.hill || st.hill.dead) {
     // wide enough for the cast to stand beside it (at 0.3), if there is one
-    const all = DECOR.forDecor(run.owner), opt = { room: P.room, own }, card = pickCard(all.filter((c) => c.room >= P.room), 260, opt) || pickCard(all, 170, opt);
+    // and a blank spot above it for the cascata (#80, #81)
+    const all = DECOR.forDecor(run.owner), opt = { room: P.room, own, spot: { zone: "centre-top", w: S.hill.w, h: S.hill.h, inset: 6, sink: 2 } };
+    const card = pickCard(all.filter((c) => c.room >= P.room), 260, opt) || pickCard(all, 170, opt);
     if (card) layHill(run, S, st, card, P);
   } else {
     setStage(run, st, P.stage0);
@@ -316,7 +320,7 @@ function setup(run, S, ctx, P, st) {
     if (st.fire && !st.fire.dead) DECOR.retire(st.fire);
     st.fire = null;
   } else if (!st.fire || st.fire.dead) {
-    const all = DECOR.forPass(run.owner), opt = { room: P.room, own, avoid: [st.hillEl] };
+    const all = DECOR.forPass(run.owner), opt = { room: P.room, own, avoid: [st.hillEl], spot: { zone: "centre-top", w: FW, h: FH, inset: 6, sink: 2 } };
     const card = pickCard(all.filter((c) => !overHill(st, c)), 170, opt) || pickCard(all, 170, opt);
     if (card) layFire(run, S, st, card, P);
   } else {
@@ -504,7 +508,7 @@ async function launch(X, a, kid) {
 // room: px above the card for the cast and what they raise (P.room).
 function targetOf(run, st, where, room) {
   const own = ownCard(run), pass = DECOR.forPass(run.owner).filter((c) => c.el !== own && c.room >= room && !overHill(st, c));
-  const byW = (ok) => pass.filter(ok).sort((a, b) => b.width - a.width)[0] || null;
+  const byW = (ok) => blankFirst(pass.filter(ok).sort((a, b) => b.width - a.width), { w: 140, up: room })[0] || null; // the widest, one with a blank spot above it for the cast first
   const notHill = (c) => c.el !== st.hillEl, potEls = new Set(spotsOf(st).map((s) => s.el));
   if (where === "hill") return pass.find((c) => c.el === st.hillEl) && hillX(st) != null ? { el: st.hillEl, cx: hillX(st) } : null;
   if (where === "fire" && st.fire && fireX(st) != null && pass.find((c) => c.el === st.fireEl)) return { el: st.fireEl, cx: fireX(st), fire: true };
@@ -762,7 +766,7 @@ const SCENES = {
     await hold(X, M.map((m) => [m, F.sit, dir]), 1200);
     if (P.sunrise) {
       const card = DECOR.forDecor(run.owner).find((c) => c.el === T.el), ky = card ? Math.max(0, KEEP.y + 23 - (card.top - 6)) : 0;
-      st.sun = card && run.decorate({ id: "nascer", zone: "centre-top", at: dir > 0 ? 0.92 : 0.08, w: 64, h: 40, inset: 0, sink: 0, pick: onCardEl(T.el),
+      st.sun = card && run.decorate({ id: "nascer", zone: "centre-top", at: dir > 0 ? 0.92 : 0.08, w: 64, h: 40, inset: 0, sink: 0, slide: false, pick: onCardEl(T.el), // the light they turn to: it stays at the card's end
         grow: (box) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 3000, easing: "ease-in-out" }), leave: fadeOut,
         draw: (box) => { box.el.innerHTML = glowHtml(64, 32, 34 + ky, "radial-gradient(circle, rgba(255,214,150,.85), rgba(255,214,150,0) 70%)"); } });
       await $(C.wait(3000));

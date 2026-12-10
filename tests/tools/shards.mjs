@@ -170,6 +170,10 @@ export const SHOW_SECONDS = {
 export const SHARED_SECONDS = { "phases.test.mjs": 70 };
 export const DEFAULT_FILE = 60, DEFAULT_SEASON = [400, 15, 30], DEFAULT_SHOW = { "phases.test.mjs": 11 };
 
+// decor-reach.test.mjs (#81), split by show: its main part at 1280 and at
+// 390 px side by side, up to 45 s; measured locally for the six shows of
+// the tall decorations (0.3.0) at 40 to 55 s with two files at once.
+const DECOR_REACH_SECONDS = 55;
 // The files split by show: which shows each checks ("fixtures": every season
 // of the fixtures build, test seasons included; "shipped": the shows of the
 // card), and its seconds for one show. A shard that gets shows runs every
@@ -182,6 +186,7 @@ export const SPLIT = {
   "conformance-rules.test.mjs": { shows: "fixtures", sec: seasonSec(1) },
   "keep-clear-shows.test.mjs": { shows: "shipped", sec: seasonSec(2) },
   "phases.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["phases.test.mjs"]?.[id] ?? DEFAULT_SHOW["phases.test.mjs"] },
+  "decor-reach.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["decor-reach.test.mjs"]?.[id] ?? DECOR_REACH_SECONDS },
 };
 // SF_SHARED's name of a split file
 export const sharedName = (f) => f.replace(/\.test\.mjs$/, "");

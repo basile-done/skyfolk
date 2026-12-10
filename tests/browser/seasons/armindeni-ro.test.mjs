@@ -232,9 +232,26 @@ describe("Armindeni", () => {
   // #79 (not reproduced): the pole on the card right under the strip (one
   // tile a row), raised in a storm (the 10° overshoot), then swaying: in no
   // frame does its drawing reach the strip or above the keep-clear line.
-  for (const wx of [{ condition: "lightning-rainy", phase: "morning" }, { condition: "windy", phase: "afternoon" }]) h.test(`the pole stays out of the weather strip on the card under it (${wx.condition}, ${wx.phase})`, async (p) => {
+  // The cards of the first row here have 14 px under the line, no platform;
+  // the tightest platform is the next row (78 px). Since #81 the pole would
+  // not choose it: its sweep (67 px over the card, lying 49 px to the left)
+  // rises past the top of the tile above (56 px tall, 8 px apart), which
+  // counts as drawn. So the test pins it there, as on a page where that tile
+  // is empty: the tightest case for the strip.
+  for (const wx of [{ condition: "lightning-rainy", phase: "morning" }, { condition: "windy", phase: "afternoon" }]) h.test(`the pole stays out of the weather strip on the first platform under it, pinned there (${wx.condition}, ${wx.phase})`, async (p) => {
     await install(p);
     const raise = wx.condition !== "windy";
+    // pin it on the platform with the least room it can stand on, as soon as it is drawn
+    const pinned = await (await until(p, () => {
+      const d = sfTest.DECOR.list.find((x) => x.id === "armindeni-pole");
+      if (!d || !d.boxes.size) return false;
+      const y = sfTest.keepClear(wb).y, c = sfTest.DECOR.cards.filter((k) => k.width >= 150 && sfTest.zoneBox(d, k, y)).sort((a, b) => a.room - b.room)[0];
+      if (!c) return { room: null };
+      d.data.cards = new Set([c.el]);
+      sfTest.DECOR.redraw(d);
+      return { room: c.room };
+    }, null, 15000)).jsonValue();
+    assert.ok(pinned.room >= 64 && pinned.room < 90, `pinned on the tightest platform (${pinned.room} px under the line)`);
     // the storm: from the pole lying to standing after the raise (4.5 s, its 10° peak at 3.6 s); wind: the sway
     if (raise) await until(p, () => { const s = __pole(); return s && s.lying; }, null, 15000);
     await until(p, () => { const s = __pole(); return s && s.turning; }, null, 30000);
@@ -260,7 +277,7 @@ describe("Armindeni", () => {
     });
     assert.ok(r.n > 100 && r.turned > 0, `the pole watched turning (${r.turned} of ${r.n} frames)`);
     if (raise) assert.ok(r.lying && r.up, `the whole raise watched (lying ${r.lying}, then standing ${r.up})`);
-    assert.ok(r.gap < 40, `its card is right under the strip (box ${r.gap} px under the line)`);
+    assert.ok(r.gap < 30, `its card is the nearest to the strip it can stand on (box ${r.gap} px under the line)`);
     assert.deepEqual(r.hits, [], "never over the strip");
     assert.ok(r.worst >= -3, `never above the line (${r.worst.toFixed(1)} px)`);
   }, { mode: "window", query: { cols: "1" }, cfg: cfg(`${ID}:day`, wx), timeout: 90000 });
