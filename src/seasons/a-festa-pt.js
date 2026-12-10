@@ -295,18 +295,26 @@ async function lightUp(run, st, ms = 3000, on = 1) {
   setDecor(d, "lit", on);
   return !run.dead;
 }
-// The cards: once per window, the current scene's home first.
+// The cards: once per window, the current scene's home first. Each prefers
+// a card with a blank spot above it for what stands there (spot: the
+// nativity, the church, the stall; #81); a nativity never goes on a card
+// with a short card right above it, which it would rise past (the walkers
+// on that card's top would cross the Child), unless no other card fits.
 const WIDE = { casa: [180, 110], casa2: [180, 110], adro: [150, 150], feira: [280, 150] };
-function pickCards(run, st, scene) {
+const SPOT = { casa: "lapinha", casa2: "lapinha", adro: "igreja", feira: "barraca" };
+const risesPast = (c, all, up) => all.some((a) => a.el !== c.el && a.top < c.top && a.top > c.top - up - 4 && Math.min(a.r, c.r) - Math.max(a.l, c.l) > 8);
+function pickCards(run, st, scene, S) {
   const all = DECOR.forDecor(run.owner), own = ownCard(run), avoid = Object.values(st.cards);
   for (const k of new Set([HOME[scene] || "casa", "casa", "adro", "feira", "casa2"])) {
     if (st.cards[k]) continue;
-    const o = { room: { feira: 64, adro: 78 }[k] || 66, own, avoid }, [w, w0] = WIDE[k], c = pickCard(all, w, o) || pickCard(all, w0, o);
+    const sp = S[SPOT[k]], spot = { zone: "centre-top", w: sp.w, h: sp.h, inset: 4, sink: 2 }, o = { room: { feira: 64, adro: 78 }[k] || 66, own, avoid, spot }, [w, w0] = WIDE[k];
+    const ok = SPOT[k] === "lapinha" ? all.filter((c) => !risesPast(c, all, sp.h - 2)) : all;
+    const c = pickCard(ok, w, o) || pickCard(ok, w0, o) || pickCard(all, w, o) || pickCard(all, w0, o);
     if (c) { st.cards[k] = c.el; avoid.push(c.el); }
   }
 }
 function setup(run, S, ctx, P, st) {
-  pickCards(run, st, P.scene);
+  pickCards(run, st, P.scene, S);
   const live = (k) => st.d[k] && !st.d[k].dead, C = st.cards, stand = P.stand;
   let lap = P.lap;
   if ((P.scene === "enfeitar" || (P.key === "day0" && ctx.phase === "morning")) && !st.dressed) lap &= 1;

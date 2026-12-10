@@ -488,7 +488,7 @@ function tableDecor(run, S, st, keep, stage) {
       const kept = cards.filter((c) => d.data.cards.has(c.el));
       if (kept.length) return kept.slice(0, 1);
       const re = cardOf(st.rocks), rc = cards.find((c) => c.el === re);
-      const c = rc && rc.width >= 340 ? rc : byTop(cards, (k) => k.el !== re && k.width >= sp.w + 60)[0] || rc;
+      const c = rc && rc.width >= 340 ? rc : blankFirst(byTop(cards, (k) => k.el !== re && k.width >= sp.w + 60), d)[0] || rc;
       if (c) d.data.cards.add(c.el);
       return c ? [c] : [];
     },
@@ -652,11 +652,14 @@ async function throwMace(run, C, S, ctx, a, T, o = {}) {
 }
 
 // ---- Friday: the blanket toss
+// The toss's blank spot above its card (blankFirst): the three and the
+// blanket, the one in the air rising up to 90 px over it.
+const TOSS_SPOT = { w: 160, up: 90 };
 async function toss(run, st, S, ctx, side) {
   const P = tossPlan(ctx), look = LOOKS.of(ctx), T = throwPlan(ctx);
   const cards = DECOR.forPass(run.owner).filter((c) => c.width >= 200 && c.top < innerHeight * 0.85 && c.el !== ownCard(run));
   const roomy = cards.filter((c) => c.room >= 110), pool = roomy.length ? roomy : cards;
-  const c = DECOR.forPass(run.owner).length >= 2 ? pool.slice().sort((a, b) => b.width - a.width)[0] || null : null;
+  const c = DECOR.forPass(run.owner).length >= 2 ? blankFirst(pool.slice().sort((a, b) => b.width - a.width), TOSS_SPOT)[0] || null : null;
   const lantern = P.lanterns ? 1 : 0;
   const list = [
     { key: "left", sp: S.june, name: "june", x: -40, d: 1, walk: true, delay: 0, stand: FR.low, dress: juneDress(run, S, look, { carry: true, lantern: lantern && -1 }) },
