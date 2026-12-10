@@ -490,7 +490,7 @@ const atImperio = (X0) => atFeast(X0, async (X) => {
   await $(C.wait(600));
   await $(C.walk(m, X.L, onLeg(X.L, at - d * 20)));
   await hold(X, m, PF.stand, 1800, d);
-  return $(stepOut(X, m, -d));
+  return $(routeStepOut(X, m, -d));
 });
 // Guests walk to their places and sit (the figure fades into the seated one behind the table).
 async function sit(X, a, i, kind) {
@@ -508,7 +508,7 @@ async function rise1(X, i) {
   if (!kind || !p) return null;
   const a = actor(X, kind);
   want(X, "seats", i, null, 500);
-  await stepIn(X, a, onLeg(X.L, p.x), d, 500);
+  await routeStepIn(X, a, onLeg(X.L, p.x), d, 500);
   return a;
 }
 // The table's places and what is on them change by cross-fades that may
@@ -572,7 +572,7 @@ const SCENES = {
     await hold(X, m.a, PF.stand, 1200, -d);
     nod(X.run, m.a);
     await $(C.wait(800));
-    return $(stepOut(X, m.a, d));
+    return $(routeStepOut(X, m.a, d));
   }),
   // Monday afternoon: the table cleared and laid again; strangers sit down
   segunda: (X0) => atFeast(X0, async (X) => {
@@ -583,7 +583,7 @@ const SCENES = {
     await $(walkIn(X, m.a, onLeg(X.L, tablePt(h.mesa, X.first).x - d * 34)));
     await hold(X, m.a, PF.wave, 900, d);
     const up = await Promise.all([0, 1].map((i) => C.wait(i * 500).then((ok) => ok && rise1(X, i))));
-    await $(Promise.all(up.map((a, j) => a && C.wait(400 + j * 500).then((ok) => ok && stepOut(X, a, -d)))));
+    await $(Promise.all(up.map((a, j) => a && C.wait(400 + j * 500).then((ok) => ok && routeStepOut(X, a, -d)))));
     // cleared from the near place to the far one, laid again on the way back
     m.a.carry = PF.carry;
     for (const i of X.near) {
@@ -599,7 +599,7 @@ const SCENES = {
     await $(Promise.all(come.map((g, j) => C.wait(j * 1300).then((ok) => ok && sit(X, actor(X, g.k), g.i, g.k)))));
     await eat(X, come.map((g) => g.i));
     await hold(X, m.a, PF.wave, 1000, d);
-    return $(stepOut(X, m.a, -d));
+    return $(routeStepOut(X, m.a, -d));
   }),
   // dusk: each guest rises, is handed a loaf, and goes off with it
   despedida: (X0) => atFeast(X0, async (X) => {
@@ -622,13 +622,13 @@ const SCENES = {
       C.pose(a, PF.carry, d);
       await $(C.wait(300));
       C.pose(m, PF.carry, -d);
-      C.wait(200).then((ok) => ok && stepOut(X, a, -d));
+      C.wait(200).then((ok) => ok && routeStepOut(X, a, -d));
       await $(C.wait(900));
     }
     await hold(X, m, PF.stand, 900, -d);
     nod(run, m);
     await $(C.wait(700));
-    return $(stepOut(X, m, d));
+    return $(routeStepOut(X, m, d));
   }),
   // the lead-up evenings: at a house door, the host hands each neighbour a round sweet loaf
   sovadas: (X0) => atFeast(X0, async (X) => {
@@ -652,7 +652,7 @@ const SCENES = {
     if (!ok) return;
     nod(run, M[0].a);
     await $(C.wait(500));
-    return $(Promise.all(M.map((g, j) => C.wait(j * 400).then((v) => v && stepOut(X, g.a, -1)))));
+    return $(Promise.all(M.map((g, j) => C.wait(j * 400).then((v) => v && routeStepOut(X, g.a, -1)))));
   }),
 };
 

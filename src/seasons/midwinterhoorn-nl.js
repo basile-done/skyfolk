@@ -391,7 +391,7 @@ const SCENES = {
     C.pose(a, BF.reach, X.d); setLoad(X, a, LD.none);
     await setWell(X, 2);
     await hold(X, a, BF.rest, 2800);
-    return $(stepOut(X, a, -X.d));
+    return $(routeStepOut(X, a, -X.d));
   }),
   // morning and afternoon: the maker hollows the split trunk with a gouge
   maken: (X0) => atPlace(X0, async (X) => {
@@ -411,7 +411,7 @@ const SCENES = {
     await hold(X, a, MF.stand, 2200);
     nod(run, a);
     await $(C.wait(600));
-    return $(stepOut(X, a, -X.d));
+    return $(routeStepOut(X, a, -X.d));
   }),
   // dusk (and a turn in the afternoon): the horn taken up, the water poured through it, the call over the well, the answer from far off
   blazen: (X0) => atPlace(X0, async (X) => {
@@ -437,7 +437,7 @@ const SCENES = {
     await setWell(X, 0, 500);
     setLoad(X, a, LD.carry);
     await hold(X, a, BF.stand, 600);
-    return $(stepOut(X, a, -X.d));
+    return $(routeStepOut(X, a, -X.d));
   }),
   // the evening: home past the well, the horn on the shoulder; every other
   // pass the bucket set down and one call over the well, answered from far
@@ -462,7 +462,7 @@ const SCENES = {
     await hold(X, a, BF.stand, P.call ? 2000 : 3600, farDir(X, a));
     nod(X.run, a);
     await hold(X, a, BF.stand, 1500, farDir(X, a));
-    return $(stepOut(X, a, -X.d));
+    return $(routeStepOut(X, a, -X.d));
   }),
 };
 // No card to stand on: the blower (or by day the maker) walks along the bottom of the screen.

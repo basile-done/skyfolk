@@ -5,7 +5,7 @@ export const id = "kerst-nl";
 export const helpers = ["props","route","tree"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, breath, castPass, defineSeason, dots, evening, firstBox, follow, fr, frameHtml, groupPass, lampsLit, lazyArt, legDir, legOnCard, line, mirror, onLeg, out, propDrop, puff, px, route, routeVia, shown, smallHours, snowTop, stamp, stretchLeg, sweat, tint, treeOn, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, breath, castPass, defineSeason, dots, evening, firstBox, follow, fr, frameHtml, groupPass, lampsLit, lazyArt, legDir, legOnCard, line, mirror, onLeg, out, propDrop, propSet, puff, px, route, routeVia, shown, smallHours, snowTop, stamp, stretchLeg, sweat, tint, treeOn, upperCards } = K;
 { // the show's own code
 // kerst-nl: Kerst, the Dutch Christmas, 25–26 Dec (lead-up 24 Dec: a parent carries the Christmas box from work over the cards, sets it down and opens it, tins and jars beside it, and the tree with its spike glows from dusk; 25 Dec the table laid by day and the long dinner by candlelight from dusk; 26 Dec a visit through a front door by day and the second dinner in the evening; 27 Dec the tree still up; 28 Dec the bare tree carried out, needles falling behind)
 //
@@ -155,13 +155,7 @@ function thing(run, kind, f) {
   }));
 }
 // Show frame f of a thing, with a soft dip when it was on view (no pop).
-function setThing(run, kind, f) {
-  const d = run.knD && run.knD[kind];
-  if (!d || d.dead || d.data.frame === f) return;
-  d.data.frame = f;
-  DECOR.redraw(d);
-  if (d.g && d.boxes.size) run.fx(d.g, [{ opacity: 0.3, offset: 0 }], { duration: 300, easing: "ease-out" });
-}
+const setThing = (run, kind, f) => propSet(run, run.knD && run.knD[kind], { frame: f });
 // The needles where the tree stood (on the tree's card, in its corner).
 function needles(run, el) {
   const sp = sprites().needles;

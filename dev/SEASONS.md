@@ -638,7 +638,7 @@ Everything a season needs is in scope in its file. The Promises resolve
 Most of it is in the core. The helpers only some shows use are in helper
 families (`src/helpers/`), each its own file: **route** (`groupPass`,
 `legDir`, `onLeg`, `trailSpot`, `stretchLeg`, `cardLeg`, `edgeLeg`,
-`legOnCard`, `routeVia`, `routeStops`, `walkRoute`, `walkOff`, `legHop`, `routeToCard`, `stepIn`, `stepOut`), **fireflies** (`firefly`,
+`legOnCard`, `routeVia`, `routeStops`, `walkRoute`, `walkOff`, `legHop`, `routeToCard`, `routeStepIn`, `routeStepOut`), **fireflies** (`firefly`,
 `lampGlow`, `fireflySwarm`, `fireflySwarmOut` and the rest of "Fireflies"),
 **tiles** (`tilesHtml`, `setTiles`, `setTile`, `cycleTiles`, `edgeStrip`), **wind**
 (`WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`),
@@ -651,7 +651,7 @@ families (`src/helpers/`), each its own file: **route** (`groupPass`,
 the sleigh"), **midnight** (`midnightBeat`, `clockOn`, `clockHands`,
 `clockStrike`, `confettiOn`, `confettiSweep`, `confettiBlow`, `confettiFall`,
 `popperBurst`: "Midnight"), **fireworks** (`fwVolley`, `fwRocket`,
-`fwBurst`, `fwGlow`, `fwSky`, `fwRects`: "Fireworks") and **eggs**
+`fwBurst`, `fwGlow`, `fwSky`, `fwRects`, `fwApart`: "Fireworks") and **eggs**
 (`eggArt`, `eggSpots`, `eggsOn`, `eggSet`, `eggHunt`, `eggSense`,
 `basketArt`, `basketOn`, `basketFill`, `hareArt`, `harePass`: "Eggs and
 the hare"), **props** (`propLive`, `propSet`, `propLeg`, `propDrop`:
@@ -865,8 +865,8 @@ Route helpers (pure; a leg is `{ c, x0, x1, y }`):
 | `walkOff(C, legs, m, o)` | (not pure) on to the end of the last leg (`walkRoute`, `o` as there), then `C.exit` the way it goes |
 | `routeVia(run, o)` | a route through given cards (not pure: it reads the platforms): over `DECOR.forPass` with `o.room` px above each (or `o.cards`), from `o.side`, `o.pad` px in (26), at most `o.max` legs (never under 2); `o.start` the first card's element or a test `(c) → bool`; with `o.want` (a Set of card elements) the route with the most legs on them, or `o.score(legs)` yours: the best of `o.tries` routes (8; `o.start`, else `o.want`, for the first `o.startTries`, 5), stopping at `o.enough` (all of `o.want`). → legs, or `null` without two cards |
 | `routeToCard(run, el, side, o)` | (route; not pure) a visit to something on card element `el`: a `routeVia` from `side` to that card, up to 3 legs ending on it (`o.whole`: 4, and the legs after it kept), over cards with `o.room` px above them (56), from `o.cards` (the platforms); when no route reaches it, one leg along the card 12 px in. → `{ legs, k (the leg on the card), card }`, or `null` when `el` is not one of the cards |
-| `stepIn(X, a, x, d, ms, y, f)` | (route) a visit's figure fades in where it stands (someone at home, or out of the fog): placed at `x` on leg `X.L` (or at `y`) facing `d`, in frame `f` (6), over `ms` (800). `X`: `{ C, L }`. → `true`; halted, it throws `STOP` (as `$` does) |
-| `stepOut(X, a, dir, step)` | (route) a visit's figure leaves: `step` px (26) along `X.L` towards `dir`, then a hop down, faded out over 520 ms. → `false` once halted |
+| `routeStepIn(X, a, x, d, ms, y, f)` | (route) a visit's figure fades in where it stands (someone at home, or out of the fog): placed at `x` on leg `X.L` (or at `y`) facing `d`, in frame `f` (6), over `ms` (800). `X`: `{ C, L }`. → `true`; halted, it throws `STOP` (as `$` does) |
+| `routeStepOut(X, a, dir, step)` | (route) a visit's figure leaves: `step` px (26) along `X.L` towards `dir`, then a hop down, faded out over 520 ms. → `false` once halted |
 | `arcFrames(from, to, lift, at, n)` | the keyframes of a low arc from `from` to `to` (`{ x, y }`), `lift` px above the line at its middle, in `n` steps (8); `at(x, y)` → one keyframe (`C.at` bound to an actor, or a transform of your own for a thing on `run.stage`) |
 
 ### Following an actor
@@ -1487,6 +1487,7 @@ nothing has flown and no slot is kept.
 | `fwGlow(run, x, y, o)` | the fog's soft disc in `o.colours`; `o.glows` (1–3): as many discs, one in each colour that is not near white (gold when none is), a little apart and 160 ms after each other, each fainter so that together they stay at 0.5. → `true` when it played out |
 | `fwSky(ctx, i)` | `"burst"`, `"glow"`, `"fizzle"` or `"none"`; with `i`, the i-th rocket's fate. Pure |
 | `fwRects(things, o)` | the rects for `avoid` from actors (an element, or an object with `.el`), decorations (each box on view) and rects; gone ones left out. `o.pad` (px each side and under), `o.up` (px above: a raised glass, a hat). Pure but for measuring |
+| `fwApart(x, y, q)` | pure: is a burst at (x, y), its whole spread, droop and fall included, clear of rect `q` (`{ l, t, r, b }`)? For a show's own rockets that hold back over a watcher (Anul Nou's bottles) |
 
 The plans are pure and unit-tested (`fwBurstPlan`, `fwGlowPlan`,
 `fwRisePlan`, `fwRoom`, `fwPlace`, `fwAhead`). A one-line volley:

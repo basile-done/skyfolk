@@ -5,7 +5,7 @@ export const id = "florii-ro";
 export const helpers = ["church","trail","wind"];
 export default function (K) {
 "use strict";
-const { $, CSS, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, breather, cardPass, churchRows, defineSeason, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, line, orthodoxEaster, out, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sway, sweat, upperCards } = K;
+const { $, CSS, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, breather, cardPass, churchRows, defineSeason, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, line, orthodoxEaster, out, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sway, sweat, trailPose, upperCards } = K;
 { // the show's own code
 // florii-ro: Florii, Orthodox Palm Sunday (Orthodox Easter − 7; lead-up Fri–Sat: willow twigs bud on the card corners and fatten into catkins while a grandmother and her grandchild gather branches from a willow leaning in at the screen's edge; the day: in the morning two families walk to a small church far off with their willow and come back with the same branches while its bell swings, and at home the bundle is put up behind a small gold-framed picture on a shelf; then the child tucks a bundle of catkin willow on card after card, hands the grandmother a violet for her name day, bees and swallows in fair weather; afterglow Mon–Tue: only the bundles stay, still and quiet)
 //
@@ -662,16 +662,8 @@ async function familiesPass(run, ctx, side) {
   const el = run.actor(S.pair2, "family");
   dress(run, el, look, S.pair2, PAIR_UMBRELLA, S.pairSnow);
   run.wear(el, S.carry3, PAIR_CARRY[0], PAIR_CARRY[1], "carry");
-  const f = { el, lag: 1500, frame: -2, loop: null };
-  const pose = (q, m) => {
-    const want = Math.abs(m.dy) > 1.5 ? 4 : Math.abs(m.dx) > 0.3 ? -1 : 0;
-    if (q.frame === want) return;
-    q.frame = want;
-    if (q.loop) { q.loop.forEach((a) => a.cancel()); q.loop = null; }
-    const imgs = [...q.el.querySelectorAll("img.st")];
-    if (want < 0) q.loop = imgs.map((img) => run.loop(img, S.pair2.w, 560, 4));
-    else imgs.forEach((img) => { img.style.transform = `translateX(${-want * S.pair2.w}px)`; });
-  };
+  const f = { el, lag: 1500, cycle: 560, stand: 0, frame: -2, loops: null };
+  const pose = (q, m) => trailPose(run, q, m);
   if (ctx.band === "freezing") follow(run, el, breather(run, PAIR_MOUTHS));
   await Promise.all([lead, followTrail(run, actorNamed(run, "pair"), [f], { pose })]);
 }

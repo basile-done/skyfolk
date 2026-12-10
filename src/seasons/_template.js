@@ -20,7 +20,7 @@
 // toolkit"): before writing a small helper, look there first (a decoration
 // still standing, set to another frame: propLive, propSet; what the date has
 // seen: diaryOf, diaryMark; a follower's pose: trailPose; a visit to a card:
-// routeToCard, stepIn, stepOut). Do not change shared files: if you need a
+// routeToCard, routeStepIn, routeStepOut). Do not change shared files: if you need a
 // new shared helper, write it here first and say so in your report; the
 // reviewer promotes it.
 //

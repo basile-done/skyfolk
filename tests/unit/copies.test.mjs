@@ -2,8 +2,8 @@
 // tint and snowdrops (art a show builds at its top level), the props family
 // (a decoration still standing, set to another frame, a leg on its card, a
 // carried prop put down), the diary family (what the date has seen), the
-// trail family's trailPose, the route family's visit (routeToCard, stepIn,
-// stepOut) and the midnight family's confettiBlow; and that no show keeps a
+// trail family's trailPose, the route family's visit (routeToCard, routeStepIn,
+// routeStepOut) and the midnight family's confettiBlow; and that no show keeps a
 // private copy of one of them. dev/SEASONS.md documents each contract.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -151,7 +151,7 @@ describe("copies: trailPose (trail), the visit (route), confettiBlow (midnight)"
     assert.equal(imgs[0].style.transform, "translateX(-50px)");
   });
   test("the families hold the names, with their family's rules", () => {
-    for (const [f, names] of Object.entries({ props: ["propLive", "propSet", "propLeg", "propDrop"], diary: ["diaryOf", "diaryMark"], trail: ["trailPose"], route: ["routeToCard", "stepIn", "stepOut"], midnight: ["confettiBlow"] })) {
+    for (const [f, names] of Object.entries({ props: ["propLive", "propSet", "propLeg", "propDrop"], diary: ["diaryOf", "diaryMark"], trail: ["trailPose"], route: ["routeToCard", "routeStepIn", "routeStepOut"], midnight: ["confettiBlow"] })) {
       for (const n of names) {
         assert.ok(FAMILIES[f].includes(n), `${f}: ${n}`);
         assert.equal(typeof K[n], "function", n);
@@ -179,6 +179,10 @@ describe("copies: none left in the shows", () => {
   const KEPT = {
     tint: [], live: [], dateState: ["easter-us", "ostern-de", "paques-fr", "pasen-nl", "pascoa-pt", "vaskrs-rs"], trailPose: [],
     setProp: ["vaskrs-rs"], see: ["oud-en-nieuw-nl", "passagem-de-ano-pt"], putDown: [], inCell: [], cluster: [], covers: [], blow: [],
+    // the visit's fades and route (routeStepIn, routeStepOut, routeToCard) and a carried prop put down (propDrop)
+    appear: ["dierendag-nl", "sambra-oilor-ro"],
+    leave: ["easter-us", "jour-de-l-an-fr", "koningsdag-nl", "lei-day-us", "madeiro-pt", "pao-por-deus-pt", "paques-fr", "quatorze-juillet-fr", "santo-antonio-pt", "three-kings-day-us"],
+    routeTo: ["a-festa-pt", "bozic-rs"], spotOf: ["driekoningen-nl", "senhora-da-agonia-pt"], drop: ["new-year-us", "santo-antonio-pt", "sao-joao-pt"],
   };
   test("no show declares its own copy (a show that keeps the name binds it to the shared one, or does something else, listed)", () => {
     for (const f of SHOWS) {

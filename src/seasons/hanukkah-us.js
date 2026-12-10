@@ -359,7 +359,7 @@ async function family(X, kid = true, together = false) {
   if (!at) throw STOP;
   const ps = X.seq % 2 ? 1 : -1, px0 = ps < 0 ? at.left : at.right, pa = actor(X, "parent", true), k = kid ? actor(X, "kid", true) : null;
   const pd = together ? ps : -ps, kx = together ? onLeg(X.L, px0 + ps * 34) : ps < 0 ? at.right : at.left, kd = together ? -ps : ps;
-  await Promise.all([stepIn(X, pa, px0, pd), k && X.C.wait(300).then((ok) => ok && stepIn(X, k, kx, kd))]);
+  await Promise.all([routeStepIn(X, pa, px0, pd), k && X.C.wait(300).then((ok) => ok && routeStepIn(X, k, kx, kd))]);
   return { pa, pd, k, kd, at };
 }
 const goIn = (X, ...list) => Promise.all(list.filter(Boolean).map((a, i) => X.C.wait(i * 300).then((ok) => ok && fadeAway(X, a))));

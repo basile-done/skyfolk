@@ -394,7 +394,7 @@ const SCENES = {
     if (dx == null) return;
     const host = (X.host = actor(X, "hostess", true)), fx = sideX(h, d > 0 ? 3 : 21) - d * 14;
     await door(X, true);
-    await stepIn(X, host, dx, d);
+    await routeStepIn(X, host, dx, d);
     if (P.rug) {
       host.carry = HF.rug;
       await $(C.walk(host, L, onLeg(L, fx)));
@@ -426,7 +426,7 @@ const SCENES = {
     if (dx == null) return;
     const host = (X.host = actor(X, "hostess", true)), at = onLeg(L, sideX(h, 19) - d * 22);
     await door(X, true);
-    await stepIn(X, host, dx, d);
+    await routeStepIn(X, host, dx, d);
     host.carry = HF.tray;
     await $(C.walk(host, L, at));
     host.carry = null;
@@ -455,7 +455,7 @@ const SCENES = {
     await hold(X, kids[0], [KF.knock, KF.stand], 1100, d);
     await door(X, true);
     const host = (X.host = actor(X, "hostess", true));
-    await stepIn(X, host, onLeg(L, dx), -d);
+    await routeStepIn(X, host, onLeg(L, dx), -d);
     await $(C.hold(kids.map((a) => [a, KF.bow, d]), 1100, 1100));
     nod(run, host);
     for (const a of kids) {
@@ -466,7 +466,7 @@ const SCENES = {
       bob(run, a, [0, -4, 0], 400);
     }
     await $(C.hold([...kids.map((a) => [a, [KF.hop, KF.stand], d]), [host, HF.wave, -d]], 1300, 320));
-    await $(Promise.all([stepOut(X, kids[0], -d), C.wait(300).then((ok) => ok && stepOut(X, kids[1], -d))]));
+    await $(Promise.all([routeStepOut(X, kids[0], -d), C.wait(300).then((ok) => ok && routeStepOut(X, kids[1], -d))]));
     await goIn(X, host);
     await door(X, false);
     return C.wait(1200);
@@ -477,13 +477,13 @@ const SCENES = {
     if (dx == null) return;
     const host = (X.host = actor(X, "hostess", true)), [a, b] = P.guests.map((k) => actor(X, k));
     await door(X, true);
-    await stepIn(X, host, onLeg(L, dx), -d);
+    await routeStepIn(X, host, onLeg(L, dx), -d);
     await $(Promise.all([walkIn(X, a, onLeg(L, dx - d * 26)), C.wait(700).then((ok) => ok && walkIn(X, b, onLeg(L, dx - d * 48)))]));
     await $(C.hold([[a, VF.reach, d], [host, HF.reach, -d], [b, VF.stand, d]], 900, 900));
     nod(run, host); nod(run, b);
     if (!P.sit) {
       await $(C.hold([[a, VF.wave, d], [b, VF.wave, d], [host, HF.wave, -d]], 1200, 400));
-      await $(Promise.all([stepOut(X, a, -d), stepOut(X, b, -d)]));
+      await $(Promise.all([routeStepOut(X, a, -d), routeStepOut(X, b, -d)]));
       await goIn(X, host);
       await door(X, false);
       return C.wait(800);
@@ -518,7 +518,7 @@ const SCENES = {
     // up and away with a wave
     C.pose(a, VF.stand, -d); C.pose(b, VF.stand, -d);
     await $(C.hold([[a, VF.wave, -d], [b, VF.wave, -d], [host, HF.wave, -d]], 1100, 550));
-    await $(Promise.all([stepOut(X, b, -d), C.wait(400).then((ok) => ok && C.walk(a, L, onLeg(L, b.x)).then((go) => go && stepOut(X, a, -d)))]));
+    await $(Promise.all([routeStepOut(X, b, -d), C.wait(400).then((ok) => ok && C.walk(a, L, onLeg(L, b.x)).then((go) => go && routeStepOut(X, a, -d)))]));
     await $(C.walk(host, L, onLeg(L, dx)));
     await goIn(X, host);
     await door(X, false);
@@ -536,7 +536,7 @@ const SCENES = {
     await hold(X, b, [VF.knock, VF.stand], 1100, d);
     await door(X, true);
     const host = (X.host = actor(X, "hostess", true));
-    await stepIn(X, host, onLeg(L, dx), -d);
+    await routeStepIn(X, host, onLeg(L, dx), -d);
     await $(C.hold([[a, VF.offer, d], [b, VF.stand, d], [host, HF.stand, -d]], 900, 900));
     nod(run, host);
     C.pose(a, VF.reach, d);
@@ -546,7 +546,7 @@ const SCENES = {
     nod(run, a); nod(run, b); nod(run, host);
     await $(C.wait(700));
     await $(C.hold([[a, VF.wave, d], [b, VF.wave, d]], 1000, 500));
-    await $(Promise.all([stepOut(X, a, -d), C.wait(300).then((ok) => ok && stepOut(X, b, -d))]));
+    await $(Promise.all([routeStepOut(X, a, -d), C.wait(300).then((ok) => ok && routeStepOut(X, b, -d))]));
     await goIn(X, host);
     await door(X, false);
     return C.wait(1200);
@@ -557,7 +557,7 @@ const SCENES = {
     if (dx == null) return;
     const host = (X.host = actor(X, "hostess", true));
     await door(X, true);
-    await stepIn(X, host, onLeg(L, dx), -d, 1000);
+    await routeStepIn(X, host, onLeg(L, dx), -d, 1000);
     await hold(X, host, HF.stand, 1800, -d);
     await hold(X, host, HF.stand, 1200, d);
     nod(run, host);

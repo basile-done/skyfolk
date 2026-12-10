@@ -332,7 +332,8 @@ async function roll(run, ctx) {
 const SCENES = { calm, nests, look: nests, leave, watch: hare, evening: hare, night: hare, hunt, basket: hunt, roll };
 
 // ---- one sequence
-// What this date has seen, kept on the card (diaryOf).
+// What this date has seen, kept on the card (diaryOf); each mark is set the
+// moment it happens.
 const dateState = (run) => diaryOf(run, "euDate", { st: { made: [false, false], filled: [false, false], basket: false }, spots: null });
 async function easter(run, ctx) {
   run.eu = run.eu || {};

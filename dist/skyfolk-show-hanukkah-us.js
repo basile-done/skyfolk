@@ -5,7 +5,7 @@ export const id = "hanukkah-us";
 export const helpers = ["diary","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, STOP, bob, boxesOf, byTop, cast, castPass, cell, defineSeason, diaryOf, evening, fadeIn, fadeOut, firstBox, fr, frameHtml, grid, lazyArt, legDir, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, rise, route, routeToCard, setFrame, shown, snowTop, steadyGlowHtml, stepIn, stretchLeg, tint, walkOff, walkRoute, wearFrame } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, NAMES, PAL, STOP, bob, boxesOf, byTop, cast, castPass, cell, defineSeason, diaryOf, evening, fadeIn, fadeOut, firstBox, fr, frameHtml, grid, lazyArt, legDir, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, rise, route, routeStepIn, routeToCard, setFrame, shown, snowTop, steadyGlowHtml, stretchLeg, tint, walkOff, walkRoute, wearFrame } = K;
 { // the show's own code
 // hanukkah-us: Hanukkah in the United States, 25 Kislev for eight days (the eve: the lamp set in the window and the first light lit at nightfall; each day the night's candles set by day, one more each night, and lit at nightfall with the helper candle, the family singing, the dreidel, the latkes and a small gift; the eighth day ends at nightfall with nothing new lit)
 //
@@ -368,7 +368,7 @@ async function family(X, kid = true, together = false) {
   if (!at) throw STOP;
   const ps = X.seq % 2 ? 1 : -1, px0 = ps < 0 ? at.left : at.right, pa = actor(X, "parent", true), k = kid ? actor(X, "kid", true) : null;
   const pd = together ? ps : -ps, kx = together ? onLeg(X.L, px0 + ps * 34) : ps < 0 ? at.right : at.left, kd = together ? -ps : ps;
-  await Promise.all([stepIn(X, pa, px0, pd), k && X.C.wait(300).then((ok) => ok && stepIn(X, k, kx, kd))]);
+  await Promise.all([routeStepIn(X, pa, px0, pd), k && X.C.wait(300).then((ok) => ok && routeStepIn(X, k, kx, kd))]);
   return { pa, pd, k, kd, at };
 }
 const goIn = (X, ...list) => Promise.all(list.filter(Boolean).map((a, i) => X.C.wait(i * 300).then((ok) => ok && fadeAway(X, a))));

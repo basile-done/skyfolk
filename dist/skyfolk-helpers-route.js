@@ -6,7 +6,7 @@ export default function (K) {
 "use strict";
 const { $, DECOR, LOOKS, SEASONS, STOP, follow, line, out, platforms, px, route } = K;
 { // the helpers' own code
-// route: a group on a route with its stops and cues (groupPass), the legs it walks (legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard), one member walking it (walkRoute, walkOff, legHop), routes through given cards (routeVia, routeStops) and a visit to a card (routeToCard, stepIn, stepOut)
+// route: a group on a route with its stops and cues (groupPass), the legs it walks (legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard), one member walking it (walkRoute, walkOff, legHop), routes through given cards (routeVia, routeStops) and a visit to a card (routeToCard, routeStepIn, routeStepOut)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "A group on a route".
 
 const legDir = (L) => Math.sign(L.x1 - L.x0) || 1;
@@ -70,14 +70,14 @@ function routeToCard(run, el, side, o = {}) {
 // over ms (800), at y (the leg's), in frame f (6: standing): someone at
 // home, or out of the fog. X: { C, L }. → true (once halted it throws
 // STOP, as $ does).
-async function stepIn(X, a, x, d, ms = 800, y = X.L.y, f = 6) {
+async function routeStepIn(X, a, x, d, ms = 800, y = X.L.y, f = 6) {
   const { C } = X;
   C.place(a, x, y, d); C.pose(a, f, d);
   return $(C.move(a.el, [{ ...C.at(a, x, y), opacity: 0 }, { ...C.at(a, x, y), opacity: 1 }], ms));
 }
 // A visit's figure a leaves: step px (26) back along leg X.L towards dir,
 // then a hop down, faded out. → false once halted.
-async function stepOut(X, a, dir, step = 26) {
+async function routeStepOut(X, a, dir, step = 26) {
   const { C, L } = X, x = onLeg(L, a.x + dir * step);
   if (Math.abs(x - a.x) > 4 && !(await C.walk(a, L, x))) return false;
   return C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + dir * 22, a.y + 30), opacity: 0 }], 520, "ease-in");
@@ -222,6 +222,6 @@ async function groupPass(C, legs, list, o = {}) {
   stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; s.over = false; s.beat = s.who && !s.who(lead, 0) ? "each" : beat; s.need = list.filter((q, i) => !s.who || s.who(q, i)).length; });
   return (await Promise.all(list.map((m, i) => walker(m, i).then((r) => { if (m === lead) gone = true; return r; })))).every(Boolean);
 }
-return { cardLeg, edgeLeg, groupPass, legDir, legHop, legOnCard, onLeg, routeStops, routeToCard, routeVia, stepIn, stepOut, stretchLeg, trailSpot, walkOff, walkRoute };
+return { cardLeg, edgeLeg, groupPass, legDir, legHop, legOnCard, onLeg, routeStepIn, routeStepOut, routeStops, routeToCard, routeVia, stretchLeg, trailSpot, walkOff, walkRoute };
 } // end of the helpers' own code
 }

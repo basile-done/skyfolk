@@ -199,7 +199,6 @@ const windy = (ctx) => ctx.condition === "windy" || ctx.condition === "windy-var
 // The paper's colours (the confetti on the cards, the poppers, the blown pieces).
 const CONFETTI = ["#d63a33", "#f2c443", "#2d5ea8", "#3f9a4a", "#f49ac1", "#a46bd6", "#ee8a2c"];
 
-
 // ---- the children
 // Where the front hand is (px on the outlined frame), the umbrella's top-left
 // and the mouth (from the centre, from the top); the prop each one carries.

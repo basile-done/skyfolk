@@ -366,7 +366,7 @@ const SCENES = {
       cycleTiles(box.el.firstChild, S.water, box.data.f * 2, 2, 1400);
     }, { w: cw, sink: 2 });
     const buur = actor(X, "buur"), ub = ut + T.w / 2 + 12;
-    await stepIn(X, buur, at(X, ub), -s, 900);
+    await routeStepIn(X, buur, at(X, ub), -s, 900);
     steam(X, artPt(X, tab, T, POT_AT));
     const A = actor(X, "folkA"), B = actor(X, "folkC"), g1 = ut - T.w / 2 - 12, g2 = g1 - 26;
     if (canal) {
@@ -386,7 +386,7 @@ const SCENES = {
       }
       rock.cancel();
       const ua = u1 - bt.w / 2 + (BOAT_SEAT + 1) * 2, uc = u1 - bt.w / 2 + (BOAT_POLE + 1) * 2;
-      await Promise.all([stepIn(X, A, at(X, ua), s, 400, bt.y - 6), stepIn(X, B, at(X, uc), s, 400, bt.y - 6)]);
+      await Promise.all([routeStepIn(X, A, at(X, ua), s, 400, bt.y - 6), routeStepIn(X, B, at(X, uc), s, 400, bt.y - 6)]);
       C.pose(bt, 2, s);
       await $(Promise.all([C.jump(A, at(X, ua + 14), L.y, 10), C.jump(B, at(X, uc + 12), L.y, 10)]));
       C.land(A, L); C.land(B, L);
@@ -412,9 +412,9 @@ const SCENES = {
     await hold(X, buur, BF.wave, 1200, -s);
     C.pose(buur, BF.stand, -s);
     A.carry = FF.carryBowl; B.carry = FF.carryBowl;
-    await $(Promise.all([stepOut(X, A, -s, 30), C.wait(300).then((ok) => ok && stepOut(X, B, -s, 30))]));
+    await $(Promise.all([routeStepOut(X, A, -s, 30), C.wait(300).then((ok) => ok && routeStepOut(X, B, -s, 30))]));
     await $(C.wait(800));
-    return $(stepOut(X, buur, s, 30));
+    return $(routeStepOut(X, buur, s, 30));
   }),
   // night: a child comes into the empty camp, lifts the lid of the iron pot
   // by the dead fire, finds it still steaming, and puts the lid back
@@ -445,7 +445,7 @@ const SCENES = {
     await hold(X, kid, [KF.hop, KF.stand], 1000);
     await hold(X, kid, KF.wave, 900, -s);
     await $(C.wait(400));
-    return $(stepOut(X, kid, -s, 30));
+    return $(routeStepOut(X, kid, -s, 30));
   }),
   // dawn and morning: a queue at the weigh-house; each shows a ticket and
   // goes off with a herring and a white loaf
@@ -473,7 +473,7 @@ const SCENES = {
       await $(C.wait(500));
       queue.shift();
       a.carry = FF.goods;
-      const go = stepOut(X, a, -s, 30);
+      const go = routeStepOut(X, a, -s, 30);
       await Promise.all([go, ...queue.map((b, i) => C.wait(400).then((ok) => ok && walkTo(X, b, at(X, Q[i]))))]);
     }
     return $(C.wait(600));
@@ -496,7 +496,7 @@ const SCENES = {
       await $(C.hold([[kid, KF.stand, s], [mum, FF.stand, s]], 1600, 800));
       nod(run, mum);
       await hold(X, kid, KF.wave, 900, -s);
-      return $(Promise.all([stepOut(X, kid, -s, 30), C.wait(300).then((ok) => ok && stepOut(X, mum, -s, 30))]));
+      return $(Promise.all([routeStepOut(X, kid, -s, 30), C.wait(300).then((ok) => ok && routeStepOut(X, mum, -s, 30))]));
     }
     await hold(X, kid, KF.hop, 500, s);
     await $(C.jump(kid, at(X, near + 14), L.y - 4, 16, 4, 520));
@@ -510,7 +510,7 @@ const SCENES = {
     C.land(kid, L);
     await hold(X, kid, [KF.hop, KF.stand], 900, -s);
     nod(run, mum);
-    return $(Promise.all([stepOut(X, kid, -s, 30), C.wait(400).then((ok) => ok && stepOut(X, mum, -s, 30))]));
+    return $(Promise.all([routeStepOut(X, kid, -s, 30), C.wait(400).then((ok) => ok && routeStepOut(X, mum, -s, 30))]));
   }),
 };
 // No card to play on: one figure walks along the bottom of the screen.

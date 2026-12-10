@@ -235,16 +235,17 @@ split, the harder it gets.
   another frame or data with its dip, a leg on its card, a carried prop
   put down; 27 shows) and `diary` (`diaryOf`, `diaryMark`: what the date
   has seen, kept on the card; 13 shows, each with its own key). Into
-  existing families: `trailPose` (trail, 9 shows), `routeToCard`,
-  `stepIn` and `stepOut` (route: the visit of Santo Amaro, A Festa, the
+  existing families: `trailPose` (trail, 10 shows with Florii's
+  hand-written one), `routeToCard`, `routeStepIn` and `routeStepOut` (route, named
+  with the family's prefix as new families are: the visit of Santo Amaro, A Festa, the
   Espírito Santo, Hanukkah, Ramazanski bajram, Three Kings, Leidens
   Ontzet and Midwinterhoorn), `confettiBlow` (midnight: Anul Nou's
   confetti in the wind); Anul Nou's own `covers` was `fwApart` turned
   round and uses it. Where copies differed, the difference is an option
   (`propLive`'s `leaving`, `propSet`'s `dip` and data fields, `diaryOf`'s
   `init`, `trailPose`'s `stand` and `jump` on the follower,
-  `routeToCard`'s `room`, `whole` and `cards`, `stepIn`'s `ms`, `y` and
-  frame, `stepOut`'s `step`). Left as they are, each for its reason:
+  `routeToCard`'s `room`, `whole` and `cards`, `routeStepIn`'s `ms`, `y` and
+  frame, `routeStepOut`'s `step`). Left as they are, each for its reason:
   functions that only share a name (`stopX` in three shows, `spotOf` in
   Driekoningen and the Senhora d'Agonia, `setProp` in Vaskrs, which grows
   the guard instead of a dip, `see` in Oud en Nieuw and the Passagem de
@@ -260,7 +261,8 @@ split, the harder it gets.
   Smaller copies the sweep found (one-line weather tests, `snowOf`,
   `doorway`, `spotAt`, `cardOf`, the ink measure of three shows) are in
   `docs/BACKLOG.md`. A unit test (`tests/unit/copies.test.mjs`) fails
-  when a show declares one of the moved names again.
+  when a show declares one of the moved names again (the ones a show may
+  keep for something else are listed there).
 - **One file per family, not per helper.** The helpers of a family call
   each other (`edgeStrip` draws with `tilesHtml`, `groupPass` walks
   `trailSpot` and `edgeLeg`, `fireflySwarm` makes `firefly`s), and a file

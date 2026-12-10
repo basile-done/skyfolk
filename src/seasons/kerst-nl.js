@@ -146,13 +146,7 @@ function thing(run, kind, f) {
   }));
 }
 // Show frame f of a thing, with a soft dip when it was on view (no pop).
-function setThing(run, kind, f) {
-  const d = run.knD && run.knD[kind];
-  if (!d || d.dead || d.data.frame === f) return;
-  d.data.frame = f;
-  DECOR.redraw(d);
-  if (d.g && d.boxes.size) run.fx(d.g, [{ opacity: 0.3, offset: 0 }], { duration: 300, easing: "ease-out" });
-}
+const setThing = (run, kind, f) => propSet(run, run.knD && run.knD[kind], { frame: f });
 // The needles where the tree stood (on the tree's card, in its corner).
 function needles(run, el) {
   const sp = sprites().needles;

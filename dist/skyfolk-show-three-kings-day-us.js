@@ -5,7 +5,7 @@ export const id = "three-kings-day-us";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KF, LOOKS, PAL, STOP, WILD, bob, breath, cast, castPass, cell, defineSeason, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, frameHtml, grid, lampsLit, lazyArt, legDir, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, route, routeToCard, safe, setDecor, snowTop, steadyGlowHtml, stepIn, stretchLeg, sway, walkRoute, windOf } = K;
+const { $, DATE, DECOR, KF, LOOKS, PAL, STOP, WILD, bob, breath, cast, castPass, cell, defineSeason, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, frameHtml, grid, lampsLit, lazyArt, legDir, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, route, routeStepIn, routeToCard, safe, setDecor, snowTop, steadyGlowHtml, stretchLeg, sway, walkRoute, windOf } = K;
 { // the show's own code
 // three-kings-day-us: Three Kings Day (Puerto Rico, 6 Jan; on the eve a child cuts fresh grass into a shoebox and sets it by the bed with a cup, and three saddled horses with their saddle cloths come in the night to eat it; on the day presents stand in the empty box's place, and the family cuts the ring cake and finds the tiny figure)
 //
@@ -492,7 +492,7 @@ async function atCard(X0, act) {
 }
 // along the route to x on the scene's leg (one slip on ice, on an earlier leg), or out of the fog
 async function walkIn(X, a, x) {
-  if (X.P.appear) { await stepIn(X, a, onLeg(X.L, x - X.d * 40), X.d, 1600); return $(X.C.walk(a, X.L, x)); }
+  if (X.P.appear) { await routeStepIn(X, a, onLeg(X.L, x - X.d * 40), X.d, 1600); return $(X.C.walk(a, X.L, x)); }
   return $(walkRoute(X.C, X.legs, { a }, X.k, x, { slip: (m, g) => g < X.k && X.slip && !(X.slip = false) }));
 }
 // The slip on the frost, on the scene's own card where it is seen: walked in
@@ -587,7 +587,7 @@ const SCENES = {
     const farX = roomX(dd, S, d, Lo.w, 0), landX = onLeg(L, farX + d * (hw / 2 + 6));
     const one = async (i) => {
       const h = horseActor(X, i);
-      if (P.appear) { await stepIn(X, h, roomy ? waitX : eatX, d, 1600); } else if (!(await walkRoute(C, X.legs, { a: h }, X.k, roomy ? waitX : eatX, {}))) return false;
+      if (P.appear) { await routeStepIn(X, h, roomy ? waitX : eatX, d, 1600); } else if (!(await walkRoute(C, X.legs, { a: h }, X.k, roomy ? waitX : eatX, {}))) return false;
       C.pose(h, HF.stand, d);
       return h;
     };
@@ -626,7 +626,7 @@ const SCENES = {
     await $(C.wait(700));
     await fadeFrame(run, dd, 3, 500, "bed");
     const a = actor(X, "kid", true);
-    await stepIn(X, a, onLeg(L, bedx - d * 10), -d, 500);
+    await routeStepIn(X, a, onLeg(L, bedx - d * 10), -d, 500);
     await $(C.walk(a, L, onLeg(L, gx + d * 22)));
     await $(C.hold([[a, KF.cheer, -d]], 900, 300));
     bob(run, a, [0, -6, 0, -4, 0], 700);
@@ -653,7 +653,7 @@ const SCENES = {
     const { C, S, P, run, L, d } = X, dd = X.dd, tx = tableX(dd, S, d);
     if (tx == null) return;
     const half = S.table.w / 2, m = actor(X, "mom", true), a = actor(X, "kid", true);
-    await stepIn(X, m, onLeg(L, tx + d * (half + 4)), -d, 900);
+    await routeStepIn(X, m, onLeg(L, tx + d * (half + 4)), -d, 900);
     await walkIn(X, a, onLeg(L, tx - d * (half + 6)));
     C.pose(a, KF.stand, d);
     if (P.fan) await $(C.hold([[m, MF.fan, -d]], 2600, 260));

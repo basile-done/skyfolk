@@ -322,7 +322,7 @@ const walkIn = (X, a, x) => walkRoute(X.C, X.legs, { a }, X.k, x, { slip: (m, g)
 async function arrive(X, x) {
   const { C, viz, d, P } = X;
   if (P.appear) {
-    await stepIn(X, viz, onLeg(X.L, x - d * 40), d, 1600);
+    await routeStepIn(X, viz, onLeg(X.L, x - d * 40), d, 1600);
     await $(C.walk(viz, X.L, x));
   } else await $(walkIn(X, viz, x));
   C.pose(viz, 6, d);
@@ -330,7 +330,7 @@ async function arrive(X, x) {
 }
 // at dusk and in the evening the neighbour is already at the door (the
 // visit goes on): he fades in where he stands, or comes out of the fog
-const there = (X, x) => (X.P.appear ? arrive(X, x) : stepIn(X, X.viz, x, X.d, 900));
+const there = (X, x) => (X.P.appear ? arrive(X, x) : routeStepIn(X, X.viz, x, X.d, 900));
 // the stand and the cupboard's places on the leg: the neighbour before the door, the host past it
 function places(X) {
   const { S, h, L, d } = X, cx = cupCx(h.cup, S), half = S.armario.w / 2;
@@ -358,7 +358,7 @@ const SCENES = {
     const { C, S, h } = X, at = places(X);
     if (!at) return;
     const host = (X.host = actor(X, "dona", true));
-    await stepIn(X, host, at.host, -X.d, 900);
+    await routeStepIn(X, host, at.host, -X.d, 900);
     await hold(X, host, DF.reach, 700, -X.d);
     await door(X, 1);
     await hold(X, host, DF.stand, 1800, -X.d);
@@ -369,7 +369,7 @@ const SCENES = {
     C.pose(host, 6, X.d);
     if (h.lap) await hold(X, host, DF.stand, 1200, Math.sign(lapCx(h.lap) - host.x) || -X.d);
     await $(C.wait(900));
-    return $(stepOut(X, host, X.d));
+    return $(routeStepOut(X, host, X.d));
   }),
   // morning: the lapinha comes down, one thing at a time into the box
   desmanchar: (X0) => atHouse(X0, async (X) => {
@@ -410,14 +410,14 @@ const SCENES = {
     await hold(X, host, DF.stand, 1400, -1);
     nod(run, host);
     await $(C.wait(700));
-    return $(stepOut(X, host, 1));
+    return $(routeStepOut(X, host, 1));
   }),
   // afternoon: the visit; the broom sweeps the shelf, the broas go one by one
   visita: (X0) => atHouse(X0, async (X) => {
     const { C, S, h, P, run } = X, at = places(X);
     if (!at) return;
     const host = (X.host = actor(X, "dona", true)), viz = (X.viz = actor(X, "vizinho"));
-    await stepIn(X, host, at.host, -X.d, 900);
+    await routeStepIn(X, host, at.host, -X.d, 900);
     await arrive(X, at.viz);
     await knock(X);
     await hold(X, host, DF.reach, 600, -X.d);
@@ -440,14 +440,14 @@ const SCENES = {
     await hold(X, viz, VF.stand, 600, X.d);
     nod(run, viz); nod(run, host);
     await $(C.wait(700));
-    return $(Promise.all([stepOut(X, viz, -X.d), C.wait(400).then((ok) => ok && stepOut(X, host, X.d))]));
+    return $(Promise.all([routeStepOut(X, viz, -X.d), C.wait(400).then((ok) => ok && routeStepOut(X, host, X.d))]));
   }),
   // dusk: the last broa; both reach, the broom gets there first; the empty tin; the crumbs swept off the edge
   ultima: (X0) => atHouse(X0, async (X) => {
     const { C, S, h, L, run } = X, at = places(X);
     if (!at) return;
     const host = (X.host = actor(X, "dona", true)), viz = (X.viz = actor(X, "vizinho"));
-    await Promise.all([stepIn(X, host, at.host, -X.d, 900), there(X, at.viz)]);
+    await Promise.all([routeStepIn(X, host, at.host, -X.d, 900), there(X, at.viz)]);
     await hold(X, host, DF.reach, 500, -X.d);
     await door(X, 4);
     await $(C.hold([[host, DF.reach, -X.d], [viz, VF.reach, X.d]], 1100, 400));
@@ -466,7 +466,7 @@ const SCENES = {
     await hold(X, viz, VF.sweep, 900, -X.d);
     C.pose(viz, 6, X.d);
     await $(C.wait(800));
-    return $(Promise.all([stepOut(X, viz, -X.d), C.wait(500).then((ok) => ok && stepOut(X, host, X.d))]));
+    return $(Promise.all([routeStepOut(X, viz, -X.d), C.wait(500).then((ok) => ok && routeStepOut(X, host, X.d))]));
   }),
   // the evening: the last call, the tin empty; the doors close, the broom
   // leans by them, the neighbour goes home; then the house stays a while as
@@ -475,7 +475,7 @@ const SCENES = {
     const { C, S, run } = X, at = places(X);
     if (!at) return;
     const host = (X.host = actor(X, "dona", true)), viz = (X.viz = actor(X, "vizinho"));
-    await Promise.all([stepIn(X, host, at.host, -X.d, 900), there(X, at.viz)]);
+    await Promise.all([routeStepIn(X, host, at.host, -X.d, 900), there(X, at.viz)]);
     bob(run, viz, [0, -2, 0, -2, 0], 700);
     await $(C.hold([[host, DF.stand, -X.d], [viz, VF.stand, X.d]], 800, 800));
     await hold(X, host, DF.reach, 600, -X.d);
@@ -489,7 +489,7 @@ const SCENES = {
     await door(X, X.d > 0 ? 7 : 6, 600);
     await $(C.hold([[host, DF.wave, -X.d], [viz, VF.wave, X.d]], 1300, 650));
     C.pose(host, 6, -X.d);
-    await $(Promise.all([stepOut(X, viz, -X.d), C.wait(900).then((ok) => ok && stepOut(X, host, X.d))]));
+    await $(Promise.all([routeStepOut(X, viz, -X.d), C.wait(900).then((ok) => ok && routeStepOut(X, host, X.d))]));
     return C.wait(9000);
   }),
 };
