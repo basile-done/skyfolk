@@ -961,6 +961,20 @@ box): draw at whole pixels (the toolkit's `frameHtml` rounds).
 | `onCardEl(el)` | a `pick` for one card: `pick: onCardEl(card.el)` |
 | `fadeIn(box, ms = 900)`, `fadeOut(group, ms = 2000)` | a `grow` (the box fades in, easing out) and a `leave` (the group fades out; its promise): `grow: fadeIn, leave: fadeOut`, or `grow: (b) => fadeIn(b, 1500)` |
 
+**The place you ask for is a wish the core may move** (#81, `DECISIONS.md`,
+"A tall decoration stands where the card above is empty"). A zone decoration
+with a width slides along its card to where the band above the card is
+emptiest (text, icons and controls of the card above count fully, pictures
+lightly), so it covers no text where its card has room for it. Place a scene
+around a decoration from where the decoration ends up (`zoneBox(spec, card)`
+gives its box, or the box's own `x`), never from the card's left edge and a
+fraction. Give `slide: false` for a thing tied to its place (a sunrise at the
+card's edge). A decoration that turns or swings past its box declares how far
+it then reaches: `reach: px` above the box, or `{ t, l, r }`, which the
+toolkit's `turnReach(w, h, degs, { origin, dy })` works out for a picture
+turned through the given angles (Armindeni's pole while it is raised). The
+reach is measured for the keep-clear zone and for the empty spot alike.
+
 ### The keep-clear zone
 
 The **zone** is the weather strip's rectangle (measured from the real strip
@@ -1100,8 +1114,11 @@ is called on every redraw.
 | --- | --- |
 | `byTop(cards, ok)` | the cards that pass `ok`, top rows first (tops within 8 px are one row), then left to right |
 | `upperCards(cards, minW, below)` | `byTop` of the cards at least `minW` (90) px wide whose top is in the upper `below` (0.85) of the screen |
-| `keepChoice(cards, chosen, max, ok)` | the cards in `chosen` (a Set of card elements) still measured, topped up `byTop` with cards that pass `ok` (default all; `() => false` never tops up) to `max`; new ones are added to `chosen` |
-| `pickCard(cards, need, o)` | a card for a scene `need` px wide: its top on the screen in the upper three quarters, one of the first four `byTop` at random (`o.rnd`), never `o.own` or one in `o.avoid`. Preferred when there are any: `o.room` px free above it under the keep-clear line (`card.room`, else from `KEEP.y`) and, with `o.tall`, not right under `o.own` (the scene stands up to `o.tall` px over the card). `null` if none fits |
+| `keepChoice(cards, chosen, max, ok, spot)` | the cards in `chosen` (a Set of card elements) still measured, topped up `byTop` with cards that pass `ok` (default all; `() => false` never tops up) to `max`; new ones are added to `chosen`. Cards with an empty spot for `spot` above them come first (default: the decoration whose `pick` is running) |
+| `pickCard(cards, need, o)` | a card for a scene `need` px wide: its top on the screen in the upper three quarters, one of the first four `byTop` at random (`o.rnd`), never `o.own` or one in `o.avoid`. Preferred when there are any: `o.room` px free above it under the keep-clear line (`card.room`, else from `KEEP.y`) and, with `o.tall`, not right under `o.own` (the scene stands up to `o.tall` px over the card). `null` if none fits. Among those, cards with an empty spot above them come first: `o.spot` (a decoration spec, or `{ w, up }`), by default `need` wide and `o.room` high |
+| `blankFirst(cards, spot)` | the cards with an empty spot for `spot` (a decoration spec, or `{ w, up }`: px wide, px reaching above the card) above them first, then the rest, each part in the order given: wrap your own sort in it when a show orders cards itself |
+| `quietFrac(c, frac, w, up, inset)` | for a prop a show places itself along a card's top strip (`cardSpots`' fraction): the fraction nearest `frac` where a thing `w` wide reaching `up` px covers least of the card above |
+| `turnReach(w, h, degs, o)` | how far a picture turned about `o.origin` (default its bottom centre) through `degs` reaches past its box: `{ t, l, r }` for a decoration's `reach` |
 | `ownCard(run)` | the show's own weather card element (to keep its text readable), or `null` |
 | `boxesOf(d)`, `firstBox(d)` | a decoration's boxes (none once it is gone), and its first box or `null` |
 
@@ -1161,7 +1178,8 @@ page, each thing out of step with the others; `o`: `k` (the angle times
 before the turn, `"scaleX(-1)"` for a mirrored one). → the Animation.
 Rusalii's branches sway this way; Rusalii, Sf. Maria and 1 Decembrie read their cloth from `windOf`. A decoration has no declared reach: keep
 what sways inside its box, or small enough that its tip stays under the
-keep-clear line at the widest angle.
+keep-clear line at the widest angle. Since 0.3.0 a decoration can declare one
+(`reach`, from `turnReach`; "Decorations on the cards").
 
 ### Fireflies
 

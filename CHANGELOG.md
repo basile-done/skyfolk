@@ -288,6 +288,20 @@ Fixed:
   place from their foot instead of dropping in from a little above the
   card, so Weihnachten's no longer touch the weather strip as they appear
   when one row of cards stands right under it.
+- **Tall things on the cards keep off the card above** (#81): a nest, a
+  pole, a church, a cascata or a table now stands where the space above
+  its card is empty, so it covers no title or value of the card above
+  when there is room elsewhere; with no empty spot it stands where it
+  covers least. Dragobete, Armindeni, Santo António, A Festa, Junii
+  Brașovului and São João choose their cards this way, and São João's
+  cascata no longer covers the text of a short card above it (#80).
+- **Big screens:** every card in view now gets its snow cap and can carry
+  a show, not only the first 80 (#57); a 4K or 6K dashboard full of small
+  cards is covered to the last column.
+- Figures dropping onto a card lower down fade in just above it, no
+  longer as faint ghosts over the cards in between.
+- Glows are measured as far as they are drawn, so a glowing thing keeps
+  fully clear of the weather strip.
 
 ## 0.2.9
 
