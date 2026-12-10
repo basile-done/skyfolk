@@ -4,9 +4,10 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { T, seeded } from "./env.mjs";
 
-const SRC = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "..", "src");
+const SRC = fileURLToPath(new URL("../../src", import.meta.url));
 
 const { route, perches, cardsKey, ancestors, capShape, CAP_H, PERCH_TOP } = T;
 
