@@ -194,16 +194,6 @@ function pickCard(cards, need, o = {}) {
   if (spot) { const blank = list.filter((c) => !blankCost(c, spot)); if (blank.length) list = blank; }
   return list.length ? list[Math.floor(rnd() * Math.min(4, list.length))] : null;
 }
-// Where along card c a prop w wide, reaching up px above the card's top,
-// covers least of what is drawn above it, as the fraction of a strip along
-// the top edge (zone "top", inset px in) a show places the prop in itself
-// (cardSpots' frac), from the fraction asked for: the slide of zoneBox for
-// a prop inside a strip (#81: props too).
-function quietFrac(c, frac, w, up, inset = 6) {
-  const lo = Math.round(c.left + inset), span = Math.round(c.width - 2 * inset) - w;
-  if (!(span > 0) || !(up > 0)) return frac;
-  return (quietX(c, lo + frac * span, w, up, lo, lo + span).x - lo) / span;
-}
 // How far a picture w × h turned about its origin (o.origin [x, y], px;
 // default its bottom centre) through the angles degs (degrees) reaches past
 // its box, then moved o.dy px down: { t, l, r } for a decoration's reach
@@ -787,4 +777,4 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, quietFrac, turnReach, spotNeed, blankCost, inkCost, quietX, spotCost, decorReach, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, spotCost, decorReach, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };

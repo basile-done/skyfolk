@@ -1099,6 +1099,31 @@ describe("toolkit: one tile, a mirrored spot, the sea (families tiles, spots, se
     K.spotFrame(d, s1, 1);
     assert.equal(inner.style.transform, "scaleX(-1)", "kept when not given");
   });
+  test("cardSpots: a prop slides off what is drawn above its card and off what the decorations drawn before it hold, on each draw; it holds its own place", () => {
+    let spec;
+    const run = { decorate: (s) => (spec = Object.assign(s, { boxes: new Map(), dead: false })), fx: () => {} };
+    const sp = { url: "data:x", w: 20, h: 30, n: 1 }, s1 = { el: "c", frac: 0, frame: 0 };
+    K.cardSpots(run, "pots", [s1], { h: 30, sprite: () => sp });
+    // a card 300 wide at (100, 300); the strip's box (inset 6, sink 2): x 106, w 288, y 272, h 30; the pot reaches 28 px above the card
+    const txt = (l, r) => ({ l, r, t: 275, b: 295, k: 1 });
+    const draw = (ink, others) => {
+      const el = { set innerHTML(v) { this.html = v; } }, box = { el, card: { el: "c", left: 100, top: 300, width: 300, ink }, x: 106, y: 272, w: 288, h: 30, data: spec.data, others };
+      spec.draw(box);
+      return box;
+    };
+    let b = draw([]);
+    assert.equal(s1.x0, 106, "nothing drawn above: at its end of the card, as asked");
+    assert.deepEqual(b.held.map((q) => [q.l, q.r, q.t]), [[106, 126, 272]], "the place it holds for the ones drawn after it");
+    b = draw([txt(100, 180)]);
+    assert.equal(s1.x0, 180, "a name over the card's left end: next to it");
+    assert.equal(s1.cx, 190);
+    b = draw([txt(100, 180)], [{ l: 175, r: 240, t: 250, b: 300, k: 8 }]);
+    assert.equal(s1.x0, 240, "a decoration drawn before it there: past it too");
+    assert.equal(b.slides.length, 1, "noted for the check that redraws when content comes late");
+    assert.equal(s1.frac, 0, "the wish is kept: the next draw starts from it again");
+    draw([]);
+    assert.equal(s1.x0, 106);
+  });
   test("seaOn: the show's tile by the time and the weather, rolling, fixed, fading in; remove fades it out", async () => {
     const S = { waves: { url: "w", w: 16, h: 10 }, wavesNight: { url: "n", w: 16, h: 12 }, wavesFog: { url: "f", w: 16, h: 9 } }, fx = [];
     const run = { dead: false, stage: { appendChild() {} }, fx: (el, kf, o) => { fx.push({ el, kf, o }); return { finished: Promise.resolve() }; } };

@@ -353,8 +353,8 @@ function layGarlands(run, S, st, n, ctx) {
 function setGarlands(st, n) { const d = st.festoes; if (live(d) && d.data.n < n) { d.data.n = n; DECOR.redraw(d); } }
 const spotsOf = (st) => (live(st.vasos) ? st.vasos.data.spots : []);
 function layPots(run, S, st, n) {
-  const up = S.pot.h - 2, cards = blankFirst(byTop(DECOR.forDecor(run.owner), spare(run, st)), { w: S.pot.w, up }).slice(0, n);
-  if (cards.length) st.vasos = cardSpots(run, "vasos", cards.map((c) => ({ el: c.el, frac: quietFrac(c, Math.random() < 0.5 ? 0.12 : 0.88, S.pot.w, up), frame: 1 })), { h: S.pot.h, sprite: () => S.pot });
+  const cards = blankFirst(byTop(DECOR.forDecor(run.owner), spare(run, st)), { w: S.pot.w, up: S.pot.h - 2 }).slice(0, n);
+  if (cards.length) st.vasos = cardSpots(run, "vasos", cards.map((c) => ({ el: c.el, frac: Math.random() < 0.5 ? 0.12 : 0.88, frame: 1 })), { h: S.pot.h, sprite: () => S.pot });
 }
 function setup(run, S, ctx, P, st) {
   const own = ownCard(run);
