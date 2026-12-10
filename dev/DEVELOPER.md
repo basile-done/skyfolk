@@ -1050,6 +1050,11 @@ it, bump `?v=` again and reload.
   4 s, but a character and things on cards already placed are not moved.
 - A decoration whose card scrolls under the header or out of view is not
   drawn until its card is back (it keeps its state, e.g. the snowman's stage).
+- A view's own background image (its `background` setting, which Home
+  Assistant draws in `hui-view-background` with an inline
+  `--view-background`) covers the sky, and the card never overrides it
+  (docs/DECISIONS.md, "The sky"). The visual editor says so in its Sky
+  section (dev/EDITOR.md, "Sky (fold-away)").
 - Caps sit above the card tops and straight across; on strongly rounded
   corners the tapered ends overhang a little.
 - Looks are fixed per sequence (from the context at its start); a weather

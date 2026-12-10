@@ -377,6 +377,21 @@ editor writes always comes with its entry, e.g. `intensity: 80` and
 `versions: { intensity: 2 }`, and a decimal stored before is "reset by an
 update".
 
+**A view with its own background** (decided by the maintainer on 10
+December 2026, docs/DECISIONS.md "The sky"): Home Assistant draws a view's
+`background` in `hui-view-background`, over the sky, and the card never
+overrides it. With the sky on, one line under the switch says so ("This
+view has its own background image, which covers the sky. Remove it in the
+view's settings to see the sky.") and the closed header carries the
+warning ("⚠ Covered by the view's background image"), opening the section
+once, as the other warnings do. Read only, never written: the view of the
+card edited from the dashboard's configuration (`viewHasBackground`: a CSS
+value, or `{ image }`; `none` and `transparent` are none), and, for the
+view shown now, a `hui-view-background` on the page whose
+`--view-background`, inline or computed, paints (`pageViewBackground`,
+through the shadow roots, at most 5000 elements). With `sky: false` the
+switch's own text already says the dashboard keeps its background.
+
 ### Advanced (fold-away)
 
 - **Sun entity** (`sun`): an entity picker limited to the `sun` domain;

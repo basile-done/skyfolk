@@ -108,6 +108,12 @@ while the shows still play on the cards and follow the real weather.
   light theme, and a figure may carry an umbrella with no rain on screen:
   it is the real weather.
 
+**A view's own background wins over the sky:** a background image set in
+the view's settings covers the sky, and Skyfolk leaves it as it is. The
+editor now says so in its Sky section ("This view has its own background
+image, which covers the sky. Remove it in the view's settings to see the
+sky."); it only reads the view, and changes nothing on it.
+
 **The preview plays inside the editor:** where the edit dialog shows the
 editor and its preview side by side, ▶ and a part now play the show
 right there, under the card, on a small model dashboard: the sky for the

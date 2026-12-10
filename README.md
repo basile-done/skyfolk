@@ -31,7 +31,10 @@ planned.
    dashboard for you, it asks you to **Take control** first: accept.
 3. **Add the Skyfolk card:** select **Add card**, type **Skyfolk** in the
    search box and pick **Skyfolk**. Put it at the top of the view; it takes
-   the full width by itself and paints the sky behind the whole view.
+   the full width by itself and paints the sky behind the whole view. A
+   view with a background image of its own (in the view's settings) keeps
+   it, and it covers the sky: remove it there to see the sky. The editor
+   says so in its Sky section.
 4. **Add the "what's on today" card:** select **Add card** again, type
    **Skyfolk** and pick **Skyfolk: what's on today**. Place it anywhere on
    the same view. It names today's show and, tapped, tells what each one is
@@ -528,6 +531,9 @@ clicks nothing and calls no Home Assistant API. Details in
   iPhones and tablets are covered only by the live self-test, and a real
   television not yet.
 
+- **A view's own background wins:** a background image set in the view's
+  settings covers the sky, and Skyfolk does not override it; the shows
+  still play over it.
 - **With the sky off,** night scenes (fireworks, fireflies, lanterns, lit
   windows) are drawn for a dark sky and are fainter at night on a light
   theme; weather that is not drawn can surprise (an umbrella with no rain on
