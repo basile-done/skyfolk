@@ -42,7 +42,7 @@ describe("perches(): the cards Santa and the caps use", () => {
     const p = perches(owner);
     assert.deepEqual(p.map((c) => c.left), [16, 330, 644]);
     assert.equal(p.root, view);
-    assert.deepEqual(Object.keys(p[0]).sort(), ["el", "height", "l", "left", "r", "room", "top", "width"]);
+    assert.deepEqual(Object.keys(p[0]).sort(), ["el", "free", "height", "l", "left", "r", "room", "top", "width"]);
   });
   test("size, header and viewport rules", () => {
     setVP();
@@ -281,6 +281,74 @@ describe("decoration zones (zoneBox)", () => {
     assert.deepEqual(T.zoneBox(spec, c, 60), { x: 230, y: 83, w: 40, h: 44 }, "room enough: as it is");
     assert.deepEqual(T.zoneBox(spec, c, 60, 125), { x: 230, y: 83, w: 40, h: 44 }, "its foot sunk 2 px at the strip's top: within KEEP_GAP");
     assert.equal(T.zoneBox({ zone: "bottom", h: 10, sink: 2 }, c, 60, 170), null, "a strip under the card: a box hanging under it is not drawn");
+  });
+});
+
+describe("tall decorations stand where the card above is empty (#81)", () => {
+  const K = T.TOOLKIT;
+  // a card 300 px wide at (100, 300), the card above it ends 8 px higher;
+  // text of the card above in the band above it: a name at 220..300, a state at 330..360
+  const text = (l, r, t = 270, b = 292, k = 1) => ({ l, t, r, b, k });
+  const card = (ink, o = {}) => ({ left: 100, top: 300, width: 300, height: 56, l: 100, r: 400, room: 200, free: 8, ink, ...o });
+  const spec = { zone: "centre-top", at: 0.5, w: 60, h: 50, inset: 6, sink: 2 };
+  test("inkCost: what a box covers above its card, weighted; unknown: the part past the card right above", () => {
+    const c = card([text(200, 260), text(300, 320, 270, 292, 0.3)]);
+    assert.equal(K.inkCost(c, 100, 40, 48), 0, "nothing there");
+    assert.equal(K.inkCost(c, 200, 60, 48), 60 * 22, "text: all of it");
+    assert.ok(Math.abs(K.inkCost(c, 300, 20, 48) - 20 * 22 * 0.3) < 1e-9, "a picture weighs less");
+    assert.equal(K.inkCost(c, 200, 60, 6), 0, "a lower thing does not reach the text");
+    assert.equal(K.inkCost(card(null), 200, 60, 48), (48 - 8) * 60, "unknown: what reaches past the card right above (free 8)");
+    assert.equal(K.inkCost(card(undefined, { free: 60 }), 200, 60, 48), 0, "unknown, the card above far enough");
+  });
+  test("the slide (zoneBox): nothing covered, no move; else the nearest place covering least; no blank spot: the least bad, always drawn", () => {
+    const at = (ink, o = {}) => T.zoneBox({ ...spec, ...o }, card(ink));
+    assert.equal(at([]).x, 220, "nothing drawn above: where it was asked for (the centre)");
+    assert.equal(at([text(110, 160)]).x, 220, "text elsewhere: no move");
+    assert.equal(at([text(230, 270)]).x, 170, "text under it: to the nearest blank place (its right edge on the text's left)");
+    assert.equal(at([text(200, 250)]).x, 250, "the nearest is the other way");
+    assert.equal(at([text(106, 394, 270, 292, 0.3), text(240, 270)]).x, 180, "a picture all along and text in the middle: the nearest place over the picture alone");
+    const worst = at([text(106, 250), text(250, 394, 270, 292, 0.3)]);
+    assert.ok(worst && worst.x >= 250, `no blank spot: the least bad place, over the picture (x ${worst && worst.x})`);
+    assert.equal(at([text(230, 270)], { slide: false }).x, 220, "slide false: where it was asked for");
+    assert.equal(at([text(106, 394)]).x, 220, "covered everywhere alike: stays");
+    assert.equal(T.zoneBox({ ...spec, zone: "top" }, card([text(106, 394)])).x, 106, "a strip along the edge does not slide");
+    assert.equal(T.zoneBox({ ...spec, h: 6 }, card([text(230, 270, 280, 290)])).x, 220, "something that does not reach the card above (4 px over its top, 8 px gap): no move");
+  });
+  test("a turning decoration's declared reach counts (spec.reach): for the slide and for the line", () => {
+    // a pole 20 × 100 lying to the left of its foot: it reaches 90 px left of its box
+    const pole = { zone: "centre-top", at: 0.5, w: 20, h: 100, inset: 6, sink: 2, reach: { t: 0, l: 90, r: 0 } };
+    const c = card([text(160, 200)], { room: 300 });
+    assert.equal(T.zoneBox({ ...pole, reach: 0 }, c).x, 240, "without its reach: the box alone covers nothing");
+    const z = T.zoneBox(pole, c);
+    assert.ok(z.x - 90 >= 200, `with it: the whole sweep keeps off the text (x ${z.x})`);
+    assert.equal(T.zoneBox({ ...pole, reach: 30 }, { ...c, ink: [] }, 300 + 2 - 100 - 20), null, "what turns above the box counts for the line");
+    assert.deepEqual(K.decorReach({ reach: 12 }), { t: 12, l: 0, r: 0 });
+    assert.deepEqual(K.decorReach({}), { t: 0, l: 0, r: 0 });
+  });
+  test("spotCost / spotNeed: the blank spot a decoration needs above its card", () => {
+    assert.deepEqual(K.spotNeed(spec), { w: 60, up: 48, inset: 6 });
+    assert.equal(K.spotNeed({ ...spec, zone: "top" }), null, "a strip: none");
+    assert.equal(K.spotNeed({ ...spec, h: 2 }), null, "nothing above the card: none");
+    assert.deepEqual(K.spotNeed({ w: 100, up: 70 }), { w: 100, up: 70 });
+    assert.equal(K.spotCost(card([text(230, 270)]), 60, 48), 0, "a blank spot along the card");
+    assert.ok(K.spotCost(card([text(104, 396)]), 60, 48) > 0, "none");
+  });
+  test("perches: c.free is the px up to the card right above, else to the line (c.room)", () => {
+    globalThis.innerWidth = 1280; globalThis.innerHeight = 800;
+    const R = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
+    const mk = (rect) => ({ localName: "ha-card", nodeType: 1, hasAttribute: () => false, getBoundingClientRect: () => rect });
+    const owner = { localName: "skyfolk-card", nodeType: 1, hasAttribute: () => false, getBoundingClientRect: () => R(16, 64, 1248, 48) };
+    const kids = [owner, mk(R(16, 140, 300, 56)), mk(R(16, 204, 300, 56)), mk(R(400, 300, 300, 56)), mk(R(200, 400, 300, 56))];
+    const view = { localName: "hui-view", nodeType: 1, hasAttribute: () => false };
+    let prev = null;
+    for (const k of kids) { k.parentNode = view; k.previousElementSibling = prev; prev = k; }
+    view.lastElementChild = prev;
+    const p = T.perches(owner);
+    const byTop = (t) => p.find((c) => c.top === t);
+    assert.equal(byTop(204).free, 8, "a tile 8 px above");
+    assert.equal(byTop(140).free, byTop(140).room, "nothing above: the line");
+    assert.equal(byTop(300).free, byTop(300).room, "the card above to the side: nothing above");
+    assert.equal(byTop(400).free, 44, "the card above overlapping it (by 300 px)");
   });
 });
 

@@ -100,6 +100,37 @@ describe("toolkit: picking cards", () => {
     assert.equal(K.pickCard([own, under, C], 100, { rnd: one, own: "own", tall: 50 }).el, "c", "not right under the weather card");
     assert.equal(K.pickCard([own, under], 100, { rnd: one, own: "own", tall: 50 }).el, "u", "unless nothing else fits");
   });
+  test("pickCard: the free space up to the card right above, not only up to the line (a card close above)", () => {
+    const one = () => 0;
+    // both have 200 px under the keep-clear line; X has a tile 8 px above it, Y open sky
+    const X = { ...card("x", 10, 300), room: 200, free: 8 }, Y = { ...card("y", 300, 310), room: 210, free: 120 };
+    assert.equal(K.pickCard([X, Y], 100, { rnd: one, room: 72 }).el, "y", "the cascata's 72 px: not under a card 8 px above");
+    assert.equal(K.pickCard([X], 100, { rnd: one, room: 72 }).el, "x", "none free: still a card (the show plays)");
+    assert.equal(K.pickCard([X, Y], 100, { rnd: one }).el, "x", "no room asked: as before");
+  });
+  test("pickCard and keepChoice: cards with a blank spot above them first (#81)", () => {
+    const one = () => 0, txt = (l, r) => ({ l, r, t: 270, b: 292, k: 1 });
+    // P: text right across the band above it; Q: text only at its left end
+    const P = { ...card("p", 10, 300, 300), room: 200, free: 8, ink: [txt(10, 310)] }, Q = { ...card("q", 330, 300, 300), room: 200, free: 8, ink: [txt(330, 400)] };
+    assert.equal(K.pickCard([P, Q], 120, { rnd: one, room: 50 }).el, "q");
+    assert.equal(K.pickCard([P, Q], 120, { rnd: one, room: 50, spot: { w: 260, up: 50 } }).el, "p", "a spot wider than Q's blank part: neither, byTop");
+    assert.equal(K.pickCard([P, Q], 120, { rnd: one, room: 50, spot: null }).el, "p", "spot null: no preference");
+    const spot = { zone: "centre-top", w: 80, h: 52, sink: 2 };
+    assert.deepEqual(K.keepChoice([P, Q], new Set(), 1, undefined, spot).map((c) => c.el), ["q"]);
+    assert.deepEqual(K.keepChoice([P, Q], new Set(), 1, undefined, { ...spot, zone: "top" }).map((c) => c.el), ["p"], "a strip: byTop");
+    assert.deepEqual(K.keepChoice([P, Q], new Set(["p"]), 1, undefined, spot).map((c) => c.el), ["p"], "a choice already made is kept");
+    T.DECOR.picking = spot;
+    try { assert.deepEqual(K.keepChoice([P, Q], new Set(), 1).map((c) => c.el), ["q"], "inside a decoration's pick: its own spot"); } finally { T.DECOR.picking = null; }
+    assert.deepEqual(K.blankFirst([P, Q], spot).map((c) => c.el), ["q", "p"]);
+    assert.deepEqual(K.blankFirst([P, Q], null).map((c) => c.el), ["p", "q"]);
+  });
+  test("turnReach: how far a turned picture reaches past its box", () => {
+    assert.deepEqual(K.turnReach(20, 100, [0]), { t: 0, l: 0, r: 0 });
+    // lying: turned -90° about its foot (bottom centre), then 9 px up
+    assert.deepEqual(K.turnReach(20, 100, [-90], { dy: -9 }), { t: 0, l: 90, r: 0 });
+    const sw = K.turnReach(20, 100, [-12, 12]);
+    assert.ok(sw.l === sw.r && sw.l > 10 && sw.l < 25 && sw.t >= 0 && sw.t <= 3, JSON.stringify(sw));
+  });
   test("boxesOf, firstBox: none once the decoration is gone", () => {
     const d = { dead: false, boxes: new Map([[1, "x"], [2, "y"]]) };
     assert.deepEqual(K.boxesOf(d), ["x", "y"]);

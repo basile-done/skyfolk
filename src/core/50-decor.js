@@ -26,11 +26,19 @@ const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:
 // the line y, or reaching under the edge `under` by more than KEEP_GAP when
 // the shows play above a lower strip). lower: a box reaching above the
 // line is lowered to it (into the card) instead (stand-ins, platforms()).
+// What turns past the box (spec.reach, decorReach) counts for the line.
 function zoneBox(spec, c, y, under, lower = false) {
   let z = zoneBox0(spec, c);
-  if (z && lower && y != null && z.y < y) z = { ...z, y };
-  return z && ((y != null && z.y < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
+  const up = decorReach(spec).t;
+  if (z && lower && y != null && z.y - up < y) z = { ...z, y: y + up };
+  return z && ((y != null && z.y - up < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
 }
+// The place a show asks for (zone, at) is a wish: a decoration with a width
+// slides along the card's top edge from there to the nearest place that
+// covers least of what is drawn above the card, text, icons and controls
+// most, pictures and graphs less (quietX); covering nothing, it stays; with
+// no blank spot it takes the least bad place, and it is always drawn (#81).
+// spec.slide false keeps it where it was asked for.
 function zoneBox0(spec, c) {
   const inset = spec.inset != null ? spec.inset : 3, sink = spec.sink != null ? spec.sink : 3, h = spec.h;
   const top = Math.round(c.top) + sink - h;
@@ -40,10 +48,40 @@ function zoneBox0(spec, c) {
   }
   const w = spec.w;
   if (c.width < w + 2 * inset) return null;
-  const x = spec.zone === "top-left" ? c.left + inset : spec.zone === "top-right" ? c.left + c.width - inset - w
-    : Math.min(c.left + c.width - inset - w, Math.max(c.left + inset, c.left + c.width * (spec.at != null ? spec.at : 0.5) - w / 2));
+  const lo = c.left + inset, hi = c.left + c.width - inset - w;
+  let x = spec.zone === "top-left" ? lo : spec.zone === "top-right" ? hi
+    : Math.min(hi, Math.max(lo, c.left + c.width * (spec.at != null ? spec.at : 0.5) - w / 2));
+  if (spec.slide !== false) {
+    const R = decorReach(spec);
+    x = quietX(c, x - R.l, w + R.l + R.r, h - sink + R.t, lo - R.l, hi - R.l).x + R.l;
+  }
   return { x: Math.round(x), y: top, w, h };
 }
+// How far what turns in a decoration reaches past its box, px: spec.reach,
+// a number (above it) or { t, l, r } (above, left, right; turnReach() works
+// it out from the angles). Turning rigs declare their reach; so do turning
+// decorations (#81: Armindeni's pole lying and swaying).
+function decorReach(spec) {
+  const r = spec && spec.reach;
+  if (!r) return { t: 0, l: 0, r: 0 };
+  if (typeof r === "number") return { t: Math.max(0, r), l: 0, r: 0 };
+  return { t: Math.max(0, r.t || 0), l: Math.max(0, r.l || 0), r: Math.max(0, r.r || 0) };
+}
+// The blank spot a decoration (or { w, up }) needs above its card for the
+// card choice (pickCard, keepChoice: cards with one come first): its width
+// and how far it reaches above the card's top, what turns in it included;
+// null for strips along a whole edge (zone top or bottom) and for things
+// that do not reach above the card.
+function spotNeed(s) {
+  if (!s) return null;
+  if (s.up != null) return s.up > 0 && s.w > 0 ? { w: s.w, up: s.up } : null;
+  const z = s.zone || "top";
+  if (z === "top" || z === "bottom" || !(s.w > 0)) return null;
+  const R = decorReach(s), up = s.h - (s.sink != null ? s.sink : 3) + R.t;
+  return up > 0 ? { w: s.w + R.l + R.r, up, inset: s.inset } : null;
+}
+// Is there a blank spot for need on card c (spotNeed's), and how bad is the least bad one: 0 = blank.
+const blankCost = (c, need) => (need ? spotCost(c, need.w, need.up, need.inset != null ? need.inset : 4) : 0);
 
 const DECOR = {
   on: false,
@@ -56,6 +94,7 @@ const DECOR = {
   state: "off", // shown | faded (scrolling, a dialog, re-measuring)
   dialog: false,
   list: [], // registered decorations, drawing order
+  picking: null, // the decoration whose pick() runs now
   _off: [],
   // The card instance decorations belong to now, or null.
   wantedOwner() {
@@ -231,17 +270,20 @@ const DECOR = {
   // The same for a show's decorations: the platforms, else their stand-ins
   // (.standIn; DECOR lowers a box onto the card where it would reach above
   // the line), as DECOR.cards and a decoration's pick have them.
+  // What is drawn on the cards is measured with them (perches(owner, true))
+  // only when nothing scrolls: never while the decorations are faded out.
   forDecor(owner) {
-    if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner));
+    if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner, !this.on || owner !== this.owner));
     const cards = perches(owner);
     if (cardsKey(cards) !== this.key) {
-      this.build(false, cards);
+      this.build(false);
       this.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "forwards" });
     }
     return this.cards;
   },
-  // Redraw all from a fresh measurement (grow: first-draw build-up).
-  build(grow, cards = perches(this.owner)) {
+  // Redraw all from a fresh measurement, what is drawn on the cards included
+  // (grow: first-draw build-up).
+  build(grow, cards = perches(this.owner, true)) {
     this.key = cardsKey(cards);
     this.all = cards.length >= 2 ? cards : [];
     this.cards = platforms(cards);
@@ -264,7 +306,9 @@ const DECOR = {
     // A season's: the platforms, else their stand-ins (boxes lowered under
     // the line), else every card (only what fits in the room the zone leaves).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
+    this.picking = d; // keepChoice's spot (the cards with a blank spot for it first)
     const cards = d.pick ? safely(() => d.pick(pool, d)) || [] : pool;
+    this.picking = null;
     const ctx = d.run && !d.run.dead ? d.run.ctx() : null, z0 = this.clear && !d.all ? this.clear : null;
     const y = z0 ? z0.y : null, under = z0 && z0.under < Infinity ? z0.under : null, lower = !d.all && !!this.cards.standIn;
     cards.forEach((c, i) => {

@@ -149,10 +149,23 @@ const lampsLit = (ctx) => !!ctx && (ctx.phase === "dusk" || ctx.phase === "night
 const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
 // At least minW wide, top in the upper `below` of the screen.
 const upperCards = (cards, minW = 90, below = 0.85) => byTop(cards, (c) => c.width >= minW && c.top < innerHeight * below);
-// The chosen cards (a Set of elements) still measured, topped up to max.
-function keepChoice(cards, chosen, max, ok = () => true) {
+// The cards with a blank spot for `spot` above them first (#81), the rest
+// after them, each part in the order given. spot: a decoration (its width
+// and how far it reaches above its card, spotNeed) or { w, up }; none, or a
+// strip along a whole edge: the list as given.
+function blankFirst(cards, spot) {
+  const need = spotNeed(spot);
+  if (!need) return cards.slice();
+  const blank = [], rest = [];
+  for (const c of cards) (blankCost(c, need) ? rest : blank).push(c);
+  return [...blank, ...rest];
+}
+// The chosen cards (a Set of elements) still measured, topped up to max:
+// byTop, the cards with a blank spot above them for spot first (default:
+// the decoration whose pick this is, DECOR.picking).
+function keepChoice(cards, chosen, max, ok = () => true, spot = DECOR.picking) {
   const vis = cards.filter((c) => chosen.has(c.el));
-  for (const c of byTop(cards)) {
+  for (const c of blankFirst(byTop(cards), spot)) {
     if (vis.length >= max) break;
     if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
   }
@@ -162,8 +175,12 @@ function keepChoice(cards, chosen, max, ok = () => true) {
 const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 // The show's own (weather) card element, or null.
 const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
-// A card for a scene need px wide; o: avoid, own, room (px free above it,
-// under the keep-clear line: card.room as measured), tall, rnd.
+// A card for a scene need px wide; o: avoid, own, room (px it stands above
+// the card: cards with that much under the keep-clear line, card.room,
+// first), tall, rnd, spot (the blank spot it needs above the card: a
+// decoration or { w, up }; default need × room). Among those, the cards with
+// a blank spot above them come first (#81): nothing drawn there, or, where
+// what is drawn is not known, no card closer above than that (card.free).
 function pickCard(cards, need, o = {}) {
   const avoid = o.avoid || [], own = o.own || null, rnd = o.rnd || Math.random;
   let ob = own && o.tall && cards.find((c) => c.el === own);
@@ -172,8 +189,36 @@ function pickCard(cards, need, o = {}) {
   const fit = byTop(cards, (c) => c.width >= need && !avoid.includes(c.el) && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75);
   const roomOf = (c) => (c.room != null ? c.room : c.top - KEEP.y);
   const best = fit.filter((c) => !under(c) && (!o.room || roomOf(c) >= o.room));
-  const list = best.length ? best : fit;
+  let list = best.length ? best : fit;
+  const spot = spotNeed(o.spot !== undefined ? o.spot : o.room ? { w: need, up: o.room } : null);
+  if (spot) { const blank = list.filter((c) => !blankCost(c, spot)); if (blank.length) list = blank; }
   return list.length ? list[Math.floor(rnd() * Math.min(4, list.length))] : null;
+}
+// Where along card c a prop w wide, reaching up px above the card's top,
+// covers least of what is drawn above it, as the fraction of a strip along
+// the top edge (zone "top", inset px in) a show places the prop in itself
+// (cardSpots' frac), from the fraction asked for: the slide of zoneBox for
+// a prop inside a strip (#81: props too).
+function quietFrac(c, frac, w, up, inset = 6) {
+  const lo = Math.round(c.left + inset), span = Math.round(c.width - 2 * inset) - w;
+  if (!(span > 0) || !(up > 0)) return frac;
+  return (quietX(c, lo + frac * span, w, up, lo, lo + span).x - lo) / span;
+}
+// How far a picture w × h turned about its origin (o.origin [x, y], px;
+// default its bottom centre) through the angles degs (degrees) reaches past
+// its box, then moved o.dy px down: { t, l, r } for a decoration's reach
+// (spec.reach) or an actor's (data-sf-reach: t).
+function turnReach(w, h, degs, o = {}) {
+  const [ox, oy] = o.origin || [w / 2, h], dy = o.dy || 0;
+  let x0 = 0, x1 = w, y0 = 0;
+  for (const deg of degs) {
+    const r = (deg * Math.PI) / 180, cs = Math.cos(r), sn = Math.sin(r);
+    for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) {
+      const X = ox + (x - ox) * cs - (y - oy) * sn, Y = oy + (x - ox) * sn + (y - oy) * cs + dy;
+      x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y);
+    }
+  }
+  return { t: Math.max(0, Math.ceil(-y0 - 1e-9)), l: Math.max(0, Math.ceil(-x0 - 1e-9)), r: Math.max(0, Math.ceil(x1 - w - 1e-9)) };
 }
 // A decoration's boxes (none once gone), its first box.
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
@@ -742,4 +787,4 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, quietFrac, turnReach, spotNeed, blankCost, inkCost, quietX, spotCost, decorReach, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
