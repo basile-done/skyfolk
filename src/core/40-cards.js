@@ -542,15 +542,25 @@ function innermost(r) {
     return true;
   });
 }
-// max of [{ el, b }] chosen by place: in place order (rows, tops within 8
-// px, top down; left to right) the cards dropped follow the golden ratio's
-// sequence, so they never line up in a column or a row and the cards kept
-// spread evenly over the whole screen; then back in page order.
+// max of [{ el, b }] chosen by place: in rows (tops within 8 px: the same
+// Math.round(top / 8), top down; left to right in a row), every row keeps
+// the same share of its cards, at an even stride along it, from a start
+// that shifts by the golden ratio from row to row (a Bresenham line with a
+// moving phase): no column is dropped in every row, whatever the number of
+// columns, and each column keeps about its share of the rows; then back in
+// page order.
 function byPlace(r, max) {
-  const ord = r.map((x, i) => [x, i]).sort(([p], [q]) => Math.round((p.b.top - q.b.top) / 8) || p.b.left - q.b.left);
-  const at = ord.map(([, i], k) => [i, ((k + 1) * 0.6180339887498949) % 1]).sort((p, q) => p[1] - q[1]);
-  const keep = new Set(at.slice(0, max).map(([i]) => i));
-  return r.filter((x, i) => keep.has(i));
+  const PHI = 0.6180339887498949, by = new Map();
+  for (const [i, x] of r.entries()) { const k = Math.round(x.b.top / 8); let a = by.get(k); if (!a) by.set(k, (a = [])); a.push(i); }
+  const rows = [...by.keys()].sort((p, q) => p - q).map((k) => by.get(k).sort((p, q) => r[p].b.left - r[q].b.left || p - q));
+  const o = (j) => ((j + 1) * PHI) % 1, kept = (n, f, j) => Math.floor(n * f + o(j)) - Math.floor(o(j));
+  let lo = 0, f = 1; // the least share that keeps max (or a few more)
+  for (let k = 0; k < 40; k++) { const m = (lo + f) / 2; if (rows.reduce((s, row, j) => s + kept(row.length, m, j), 0) >= max) f = m; else lo = m; }
+  const keep = rows.map((row, j) => row.filter((i, x) => Math.floor((x + 1) * f + o(j)) > Math.floor(x * f + o(j))));
+  let extra = keep.reduce((s, k) => s + k.length, 0) - max;
+  for (let j = keep.length - 1; extra > 0; j = (j || keep.length) - 1) if (keep[j].length) { keep[j].pop(); extra--; }
+  const set = new Set(keep.flat());
+  return r.filter((x, i) => set.has(i));
 }
 const cardsKey = (cards) => cards.map((c) => [c.left, c.top, c.width].map(Math.round).join()).join(";");
 

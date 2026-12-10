@@ -116,17 +116,27 @@ describe("perches(): the cards Santa and the caps use", () => {
     assert.deepEqual(perches(o2), []);
   });
   test("a screen of more cards than the core keeps: thinned by place, spread over every column and row, in page order", () => {
-    // 40 columns × 50 rows = 2,000 cards in view (more than PERCH_MAX, 1,500)
-    globalThis.innerWidth = 40 * 100 + 60; globalThis.innerHeight = 100 + 50 * 40 + 60;
-    const many = [];
-    for (let i = 0; i < 2000; i++) many.push(wrap(R(16 + (i % 40) * 100, 100 + Math.floor(i / 40) * 40, 90, 30)));
-    const { owner } = build(many);
-    const t0 = performance.now(), p = perches(owner), ms = performance.now() - t0;
-    assert.ok(p.length < 2000 && p.length >= 1000, `${p.length} kept`);
-    assert.equal(new Set(p.map((c) => c.left)).size, 40, "every column keeps cards");
-    assert.equal(new Set(p.map((c) => c.top)).size, 50, "every row keeps cards");
-    assert.deepEqual(p.map((c) => c.top * 1e5 + c.left), p.map((c) => c.top * 1e5 + c.left).slice().sort((a, b) => a - b), "page order");
-    assert.ok(ms < 1000, `measured in ${ms.toFixed(0)} ms (the innermost-card check is not quadratic)`);
+    // 40 × 50, 55 × 40 and 89 × 30 cards in view (more than PERCH_MAX, 1,500);
+    // 55 and 89 columns: Fibonacci numbers, where one golden-ratio sequence
+    // over the whole screen lines its drops up in columns
+    for (const [cols, rows] of [[40, 50], [55, 40], [89, 30]]) {
+      const tag = `${cols} × ${rows}`;
+      globalThis.innerWidth = cols * 100 + 60; globalThis.innerHeight = 100 + rows * 40 + 60;
+      const many = [];
+      for (let i = 0; i < cols * rows; i++) many.push(wrap(R(16 + (i % cols) * 100, 100 + Math.floor(i / cols) * 40, 90, 30)));
+      const { owner } = build(many);
+      const t0 = performance.now(), p = perches(owner), ms = performance.now() - t0;
+      assert.equal(p.length, 1500, `${tag}: PERCH_MAX kept`);
+      const perCol = new Map(), perRow = new Map();
+      for (const c of p) { perCol.set(c.left, (perCol.get(c.left) || 0) + 1); perRow.set(c.top, (perRow.get(c.top) || 0) + 1); }
+      assert.equal(perCol.size, cols, `${tag}: every column keeps cards`);
+      assert.equal(perRow.size, rows, `${tag}: every row keeps cards`);
+      const share = 1500 / (cols * rows);
+      for (const [x, k] of perCol) assert.ok(k >= Math.floor(rows * share) - 2 && k <= Math.ceil(rows * share) + 2, `${tag}: column at ${x} keeps ${k} of ${rows}, about its share`);
+      for (const [y, k] of perRow) assert.ok(Math.abs(k - cols * share) <= 1, `${tag}: row at ${y} keeps ${k} of ${cols}`);
+      assert.deepEqual(p.map((c) => c.top * 1e5 + c.left), p.map((c) => c.top * 1e5 + c.left).slice().sort((a, b) => a - b), `${tag}: page order`);
+      assert.ok(ms < 1500, `${tag}: measured in ${ms.toFixed(0)} ms (the innermost-card check is not quadratic)`);
+    }
     setVP();
   });
   test("cardsKey: rounded left, top, width per card", () => {
