@@ -496,7 +496,10 @@ async function coin(X, kid, giver, own) {
   if (!own) { await one(X, kid, F.bend, 400); drop(kid); setAltar(run, st, "held", false); }
   return one(X, kid, F.stand, 300);
 }
+// The griller drops onto the grill's card: only in a pass on the cards (a
+// pass along the bottom edge is fixed to the screen, out of the safety net).
 async function grillerOut(X, h) {
+  if (!X.C.tied) return null;
   const G = grillSpot(X.run, X.st, X.P);
   if (!G || X.P.wild) return null;
   const g = await dropAt(X, member(X, "grelhador", { h, out: -1 }), G.L, G.gx, 1);
@@ -865,7 +868,7 @@ defineSeason({
     decor: { name: "the doorstep altar", id: "trono", min: 1 },
   },
   internals: {
-    LIT, ART, GRELHA, GRILL_STATES, TRONO, PAPEIS, ENFEITES, CHAMAS, HAND, F, NAMES, TX, CANDLE_AT, overJump, edgeOverAltar, JUMP_REACH,
+    LIT, ART, GRELHA, GRILL_STATES, TRONO, PAPEIS, ENFEITES, CHAMAS, HAND, F, NAMES, TX, CANDLE_AT, overJump, edgeOverAltar, JUMP_REACH, grillerOut,
     sceneOf, stageAt, stage0At, coinsAt, grillAt, tableAt, table0At, garlandsAt, garlands0At, potsAt, pots0At, plan,
   },
 });

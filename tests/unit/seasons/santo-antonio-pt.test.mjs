@@ -192,6 +192,12 @@ describe("routes beside the altar", () => {
     assert.equal(I.edgeOverAltar({ x: 82, y: 810, w: 88, h: 48 }, 800), false, "below the screen");
     assert.equal(I.edgeOverAltar(null, 800), false, "no altar");
   });
+  test("a pass along the bottom edge brings out no griller: he would drop onto the grill's card fixed to the screen, from the top bar", async () => {
+    // a grill whose card is found wherever it is looked up
+    const st = { grill: { boxes: new Map([["g", { x: 300, y: 200, w: 60, h: 40 }]]) }, grillEl: "g" }, run = { owner: null };
+    assert.equal(await I.grillerOut({ C: { tied: false }, run, st, P: {} }), null, "a pass fixed to the screen: none");
+    assert.equal(await I.grillerOut({ C: { tied: true }, run, st: {}, P: {} }), null, "on the cards, with no grill drawn: none either");
+  });
 });
 
 describe("the art", () => {
