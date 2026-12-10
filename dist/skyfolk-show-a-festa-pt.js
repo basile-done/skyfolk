@@ -309,6 +309,8 @@ async function lightUp(run, st, ms = 3000, on = 1) {
 // nativity, the church, the stall; #81); a nativity never goes on a card
 // with a short card right above it, which it would rise past (the walkers
 // on that card's top would cross the Child), unless no other card fits.
+// The second nativity prefers a card beside the first one's, not above or
+// under it: the visits' walk from one to the other would pass over a Child.
 const WIDE = { casa: [180, 110], casa2: [180, 110], adro: [150, 150], feira: [280, 150] };
 const SPOT = { casa: "lapinha", casa2: "lapinha", adro: "igreja", feira: "barraca" };
 const risesPast = (c, all, up) => all.some((a) => a.el !== c.el && a.top < c.top && a.top > c.top - up - 4 && Math.min(a.r, c.r) - Math.max(a.l, c.l) > 8);
@@ -317,8 +319,9 @@ function pickCards(run, st, scene, S) {
   for (const k of new Set([HOME[scene] || "casa", "casa", "adro", "feira", "casa2"])) {
     if (st.cards[k]) continue;
     const sp = S[SPOT[k]], spot = { zone: "centre-top", w: sp.w, h: sp.h, inset: 4, sink: 2 }, o = { room: { feira: 64, adro: 78 }[k] || 66, own, avoid, spot }, [w, w0] = WIDE[k];
-    const ok = SPOT[k] === "lapinha" ? all.filter((c) => !risesPast(c, all, sp.h - 2)) : all;
-    const c = pickCard(ok, w, o) || pickCard(ok, w0, o) || pickCard(all, w, o) || pickCard(all, w0, o);
+    const lap = SPOT[k] === "lapinha", other = lap && all.find((c) => c.el === st.cards[k === "casa" ? "casa2" : "casa"]);
+    const ok = lap ? all.filter((c) => !risesPast(c, all, sp.h - 2)) : all, apart = other ? ok.filter((c) => c.r <= other.l || c.l >= other.r) : ok;
+    const c = pickCard(apart, w, o) || pickCard(apart, w0, o) || pickCard(ok, w, o) || pickCard(ok, w0, o) || pickCard(all, w, o) || pickCard(all, w0, o);
     if (c) { st.cards[k] = c.el; avoid.push(c.el); }
   }
 }
