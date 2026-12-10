@@ -2,97 +2,43 @@
 
 ## Unreleased
 
-The Romanian holidays have new ids: each one's name plus `-ro`, like every
-other country's (`koningsdag-nl`, `halloween-us`). Nothing to do: the old
-ids keep working.
-
-- **New ids:** `anul-nou-ro`, `armindeni-ro`, `boboteaza-ro`,
-  `caloianul-ro`, `craciun-ro` (was `christmas`), `cucii-ro`,
-  `dragobete-ro`, `florii-ro`, `ignat-ro`, `junii-brasovului-ro`,
-  `lazarelul-ro`, `martisor-ro`, `maslenita-ro`, `mos-nicolae-ro`,
-  `opt-martie-ro`, `paparuda-ro`, `paste-ro`, `rusalii-ro`,
-  `sambra-oilor-ro`, `sanziene-ro`, `sf-andrei-ro`, `sf-ilie-ro`,
-  `sf-maria-ro`, `tanjaua-ro`, `unu-iunie-ro` and `ziua-nationala-ro`.
-  `snowman` and `fireflies` are unchanged.
-- **The old ids still work** wherever you give one: `shows: holidays:`,
-  the older `seasons:`, `seasonal_preview`, and preview links
-  (`#sf_preview=christmas:day` plays Crăciun). The visual editor shows
-  them as they are set and writes the new ids when you save.
-- **Crăciun is called Crăciun** in the editor and the "what's on today"
-  card, and the American show is plain "Christmas".
-- Manual install: the show and about files are named by the new ids
-  (`skyfolk-show-craciun-ro.js`, `skyfolk-about-craciun-ro.js`, …). Copy
-  every file of the release and remove the old `skyfolk-show-christmas.js`,
-  `skyfolk-about-christmas.js` and the other files named by the old ids.
-- Under the hood, small functions that many shows carried a copy of are
-  shared now (#99), with no visible change. Manual install: two new helper
-  files come with the release, `skyfolk-helpers-props.js` and
-  `skyfolk-helpers-diary.js`; copy them with the others.
-
-A new regional show for Portugal: **Espírito Santo** (`espirito-santo-pt`),
-the Azorean feasts of the Holy Spirit, on Pentecost Sunday and Monday with
-the Friday and Saturday before. Three foliões in red play over the cards,
-young cattle in paper flowers walk behind them, the império stands open
-with the red flag and its white dove, and a long table of bread and soup
-with mint is laid for anyone who comes. Off until you enable it, like
-every regional show.
-
-**Shows without the sky** (#89): switch off "Sky and weather" in the
-editor (`sky: false`) and the dashboard keeps its own background and theme,
-while the shows still play on the cards and follow the real weather.
-
-- No sky, clouds, rain, snow, stars or lightning behind the dashboard, and
-  no change to the top bar or the headings' colours. The weather strip
-  stays as it is, and its tap still opens the weather.
-- No puddles either, and no history request for them, unless you write
-  `puddles: true`.
-- Switching it off or on and saving takes effect at once, without a reload.
-  With several Skyfolk cards on one view, the sky stays while one of them
-  has it on.
-- When the sky goes (switched off, or the card leaving the page), a
-  custom theme's own background, top bar and heading colours come back.
-- For trying it out: `#sf_preview=sky:0` (or `sky:1`), `sf_sky=0|1`, and
-  `sky` in `preview:`. The live self-test checks that nothing is painted
-  when the sky is off.
-- With the sky off, night scenes drawn for a dark sky are fainter on a
-  light theme, and a figure may carry an umbrella with no rain on screen:
-  it is the real weather.
-
-The release also carries `skyfolk.zip`, every file of the card in one
-download.
-
-- Home Assistant 2026.12 and later install Skyfolk from that ZIP in one
-  download; 2026.11 takes the separate files as before. Nothing to do on
-  your side.
-- Manual install: you can download `skyfolk.zip` and unpack it into the
-  card's folder instead of downloading every `.js` file.
-
-- Tests: the emulated television tests now hold each show and weather to
-  a cost ceiling (the animated area, the running animations and the
-  elements drawn), and check that every animation moves or fades only,
-  the cheap kind for a television's graphics chip.
-- The Easter shows' baskets, props and eggs and As Maias's sprigs now
-  grow in on the graphics chip alone, as everything else does; they kept
-  a television's slower main processor busy while they grew (#109).
-- **Paște** now draws its eggs, hare, basket and egg hunt with the same
-  shared code as the other Easter shows. It looks as before, with a few
-  small differences: at night the hidden eggs glint softly instead of
-  glowing, the basket fills one egg at a time, and on ice the hare may
-  slip. In fog a clearer red "!" shows when the hare finds an egg (rising
-  less, or not at all, on a card just under the weather strip), and he
-  no longer stands half off the end of a card. When rain starts or stops
-  during the hunt the hidden eggs move under or back over the cards
-  without losing their glint or a found egg staying behind, as often as
-  the weather changes; the hen lays two eggs at most, never beside
-  another egg.
-
-New show:
+New shows:
 
 - **Sveti Sava** (Serbia, 27 January), St Sava's Day, the feast of every
   Serbian school: the slava bread and the boiled wheat on the table while
   the pupils recite, sing and dance; and in the village the flock is kept
   home, the razor stays shut, and a wolf watches from the edge of the
   trees.
+- Portugal's own Christmas, New Year and Easter, three new national
+  shows: **Natal** (the consoada, the fried sweets, the wheat sprouting in
+  saucers), **Passagem de Ano** (the twelve raisins at the twelve strokes,
+  the step into the year with the right foot, a few soft rockets) and
+  **Páscoa** (on the Western date: the godparent's folar, the flowers
+  strewn before the door). Following Portugal plays them with its other
+  national shows.
+- **Espírito Santo** (`espirito-santo-pt`, Portugal, regional: the
+  Azores), the Azorean feasts of the Holy Spirit, on Pentecost Sunday and
+  Monday with the Friday and Saturday before. Three foliões in red play
+  over the cards, young cattle in paper flowers walk behind them, the
+  império stands open with the red flag and its white dove, and a long
+  table of bread and soup with mint is laid for anyone who comes. Off
+  until you enable it, like every regional show.
+
+Three more Serbian shows (#85):
+
+- **Nikoljdan** (19 December, the most common family slava): on the eve
+  the woman of the house bakes the slava bread and lays on its braids, dove
+  and wheat ears; on the day the host lights the candle and breaks the bread
+  with the eldest guest, guests arrive through the real weather, and are
+  seen off at the door at night. No saint, icon or priest is drawn.
+- **Đurđevdan** (6 May, the great spring feast): herbs gathered and wreaths
+  woven on the eve; on the day a wreath on the gate and on the cow, water
+  taken at the mill wheel at dawn, the swing under the tree by day, and the
+  wreaths taken down in the evening. No St George and no dragon.
+- **Vrbica** (Lazarus Saturday, the day before Palm Sunday): a mother hangs
+  small bells on ribbons round her children's necks; the family walks to a
+  small church and comes out with pussy-willow twigs, and the children run
+  ahead ringing; the twigs go into a jar by the lamp at dusk.
 
 Three regional shows for the Netherlands calendar (#103):
 
@@ -110,44 +56,6 @@ Three regional shows for the Netherlands calendar (#103):
 - Manual install: three new show files and their about files
   (`skyfolk-show-leidens-ontzet-nl.js`, `-midwinterhoorn-nl.js`,
   `-driekoningen-nl.js`, and `skyfolk-about-…` for each).
-
-Groundwork for the next holidays:
-
-- **New date rules:** holidays dated by the Hebrew calendar (Hanukkah), the
-  Chinese New Year, the Islamic calendar (Ramazanski bajram: the published
-  days of 2027–2035, then the Umm al-Qura calendar your browser carries)
-  and several Sundays before a date (Materice). Worked out on your device,
-  nothing is fetched.
-- **One show, several holidays:** a show can now be listed again under
-  another country's name and date (an "entry"), with its own row and
-  switch in the editor, so later releases can bring, for example, Ivanjdan
-  on 7 July with the Sânziene show.
-
-New shows:
-
-- Portugal's own Christmas, New Year and Easter, three new national
-  shows: **Natal** (the consoada, the fried sweets, the wheat sprouting in
-  saucers), **Passagem de Ano** (the twelve raisins at the twelve strokes,
-  the step into the year with the right foot, a few soft rockets) and
-  **Páscoa** (on the Western date: the godparent's folar, the flowers
-  strewn before the door). Following Portugal plays them with its other
-  national shows.
-
-Three more Serbian shows (#85):
-
-- **Nikoljdan** (19 December, the most common family slava): on the eve
-  the woman of the house bakes the slava bread and lays on its braids, dove
-  and wheat ears; on the day the host lights the candle and breaks the bread
-  with the eldest guest, guests arrive through the real weather, and are
-  seen off at the door at night. No saint, icon or priest is drawn.
-- **Đurđevdan** (6 May, the great spring feast): herbs gathered and wreaths
-  woven on the eve; on the day a wreath on the gate and on the cow, water
-  taken at the mill wheel at dawn, the swing under the tree by day, and the
-  wreaths taken down in the evening. No St George and no dragon.
-- **Vrbica** (Lazarus Saturday, the day before Palm Sunday): a mother hangs
-  small bells on ribbons round her children's necks; the family walks to a
-  small church and comes out with pussy-willow twigs, and the children run
-  ahead ringing; the twigs go into a jar by the lamp at dusk.
 
 New holidays:
 
@@ -179,8 +87,114 @@ New holidays:
   contest lei hang on a rail and the hula is danced to ukulele and steel
   guitar; on 2 May lei are laid one by one on a plain stone tomb.
 
+**Shows without the sky** (#89): switch off "Sky and weather" in the
+editor (`sky: false`) and the dashboard keeps its own background and theme,
+while the shows still play on the cards and follow the real weather.
+
+- No sky, clouds, rain, snow, stars or lightning behind the dashboard, and
+  no change to the top bar or the headings' colours. The weather strip
+  stays as it is, and its tap still opens the weather.
+- No puddles either, and no history request for them, unless you write
+  `puddles: true`.
+- Switching it off or on and saving takes effect at once, without a reload.
+  With several Skyfolk cards on one view, the sky stays while one of them
+  has it on.
+- When the sky goes (switched off, or the card leaving the page), a
+  custom theme's own background, top bar and heading colours come back.
+- For trying it out: `#sf_preview=sky:0` (or `sky:1`), `sf_sky=0|1`, and
+  `sky` in `preview:`. The live self-test checks that nothing is painted
+  when the sky is off.
+- With the sky off, night scenes drawn for a dark sky are fainter on a
+  light theme, and a figure may carry an umbrella with no rain on screen:
+  it is the real weather.
+
+**The preview plays inside the editor:** where the edit dialog shows the
+editor and its preview side by side, ▶ and a part now play the show
+right there, under the card, on a small model dashboard: the sky for the
+weather now, a strip, five plain cards and the show playing on them,
+for one window. The row and the panel say "Playing in the preview", with
+Stop. On a phone (one column), or if the preview cannot start, the show
+plays on the dashboard when you close the dialog, as before (#90). The
+preview loads the card's own files once more, normally from the
+browser's cache; nothing else is fetched and nothing is stored.
+
+Groundwork for the next holidays:
+
+- **New date rules:** holidays dated by the Hebrew calendar (Hanukkah), the
+  Chinese New Year, the Islamic calendar (Ramazanski bajram: the published
+  days of 2027–2035, then the Umm al-Qura calendar your browser carries)
+  and several Sundays before a date (Materice). Worked out on your device,
+  nothing is fetched.
+- **One show, several holidays:** a show can now be listed again under
+  another country's name and date (an "entry"), with its own row and
+  switch in the editor, so later releases can bring, for example, Ivanjdan
+  on 7 July with the Sânziene show.
+
+The Romanian holidays have new ids: each one's name plus `-ro`, like every
+other country's (`koningsdag-nl`, `halloween-us`). Nothing to do: the old
+ids keep working.
+
+- **New ids:** `anul-nou-ro`, `armindeni-ro`, `boboteaza-ro`,
+  `caloianul-ro`, `craciun-ro` (was `christmas`), `cucii-ro`,
+  `dragobete-ro`, `florii-ro`, `ignat-ro`, `junii-brasovului-ro`,
+  `lazarelul-ro`, `martisor-ro`, `maslenita-ro`, `mos-nicolae-ro`,
+  `opt-martie-ro`, `paparuda-ro`, `paste-ro`, `rusalii-ro`,
+  `sambra-oilor-ro`, `sanziene-ro`, `sf-andrei-ro`, `sf-ilie-ro`,
+  `sf-maria-ro`, `tanjaua-ro`, `unu-iunie-ro` and `ziua-nationala-ro`.
+  `snowman` and `fireflies` are unchanged.
+- **The old ids still work** wherever you give one: `shows: holidays:`,
+  the older `seasons:`, `seasonal_preview`, and preview links
+  (`#sf_preview=christmas:day` plays Crăciun). The visual editor shows
+  them as they are set and writes the new ids when you save.
+- **Crăciun is called Crăciun** in the editor and the "what's on today"
+  card, and the American show is plain "Christmas".
+- Manual install: the show and about files are named by the new ids
+  (`skyfolk-show-craciun-ro.js`, `skyfolk-about-craciun-ro.js`, …). Copy
+  every file of the release and remove the old `skyfolk-show-christmas.js`,
+  `skyfolk-about-christmas.js` and the other files named by the old ids.
+- Under the hood, small functions that many shows carried a copy of are
+  shared now (#99), with no visible change. Manual install: two new helper
+  files come with the release, `skyfolk-helpers-props.js` and
+  `skyfolk-helpers-diary.js`; copy them with the others.
+
+The release also carries `skyfolk.zip`, every file of the card in one
+download.
+
+- Home Assistant 2026.12 and later install Skyfolk from that ZIP in one
+  download; 2026.11 takes the separate files as before. Nothing to do on
+  your side.
+- Manual install: you can download `skyfolk.zip` and unpack it into the
+  card's folder instead of downloading every `.js` file.
+
+Changed:
+
+- **Paște** now draws its eggs, hare, basket and egg hunt with the same
+  shared code as the other Easter shows. It looks as before, with a few
+  small differences: at night the hidden eggs glint softly instead of
+  glowing, the basket fills one egg at a time, and on ice the hare may
+  slip. In fog a clearer red "!" shows when the hare finds an egg (rising
+  less, or not at all, on a card just under the weather strip), and he
+  no longer stands half off the end of a card. When rain starts or stops
+  during the hunt the hidden eggs move under or back over the cards
+  without losing their glint or a found egg staying behind, as often as
+  the weather changes; the hen lays two eggs at most, never beside
+  another egg.
+- The Easter shows' baskets, props and eggs and As Maias's sprigs now
+  grow in on the graphics chip alone, as everything else does; they kept
+  a television's slower main processor busy while they grew (#109).
+- Tests: the emulated television tests now hold each show and weather to
+  a cost ceiling (the animated area, the running animations and the
+  elements drawn), and check that every animation moves or fades only,
+  the cheap kind for a television's graphics chip.
+
 Fixed:
 
+- **Figures indoors** no longer carry the weather in with them: at a
+  table, a door or a tree inside, they put away the umbrella, the snow on
+  their heads and the sunglasses, and take them up again when they walk
+  back out (Easter in the USA, the Netherlands and Serbia, Jour de l'An,
+  Kerst and Thanksgiving). Sf. Andrei's ghosts keep their whole halo
+  instead of one cut at its edges.
 - In Home Assistant's dark mode the weather strip now has its dark,
   see-through background, as it was meant to; it stayed light, under the
   dark mode's light text.
@@ -196,15 +210,6 @@ Fixed:
   Assistant's still-open card dialog after a dialog on top of it closed
   and you switched to the code editor; it plays once the card dialog
   closes (#58).
-- **The preview plays inside the editor:** where the edit dialog shows the
-  editor and its preview side by side, ▶ and a part now play the show
-  right there, under the card, on a small model dashboard: the sky for the
-  weather now, a strip, five plain cards and the show playing on them,
-  for one window. The row and the panel say "Playing in the preview", with
-  Stop. On a phone (one column), or if the preview cannot start, the show
-  plays on the dashboard when you close the dialog, as before (#90). The
-  preview loads the card's own files once more, normally from the
-  browser's cache; nothing else is fetched and nothing is stored.
 - **Dialogs:** with Home Assistant's card dialog open, a dialog on top of
   it closing (such as "unsaved changes") no longer brings the decorations
   back on the dashboard behind it, and closing the card dialog with the
