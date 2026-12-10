@@ -55,27 +55,38 @@ export const santaOnCard = (p, timeout = LATER) => until(p, () => {
 }, null, timeout);
 // Followers on a leader's trail (issue #13): watch the leader and its
 // followers (actor names) every frame, from now until a leader with
-// followers has come and gone with them. → { lead (frames the leader was seen), near (follower
-// frames near or above the weather strip), worst } where worst is the
-// largest excess of a follower's opacity near the strip over the most the
-// leader had at about the same place (feet within 8 px).
+// followers has come and gone with them. → { lead (frames the leader was
+// seen), fading (follower frames where the leader was fading in: feet
+// within 8 px across and 3 px up or down of a place where it was seen
+// before it was first fully opaque), near
+// (follower frames near or above the weather strip), worst } where worst is
+// the largest excess of a follower's opacity, in those frames, over the most
+// the leader had at about the same place (feet within 8 px; on its fade-in,
+// within 8 px across and 3 px up or down: the fade spans only 24 px). A walker fades
+// in where it first comes onto the cards: since 0.3.0 just above where it
+// lands (docs/DECISIONS.md, "A drop-in fades in just above where it
+// lands"), no longer always at the strip, so `fading` is what a test needs
+// seen; `near` keeps the strip itself checked whenever a follower is there.
 export const followerFade = (p, lead, followers, timeout = 60000) => p.evaluate(async ({ lead, followers, timeout }) => {
   const q = (n) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${n}"]`)];
   const feet = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom, top: r.top, on: r.bottom > 0 && r.right > 0 && r.left < innerWidth && r.top < innerHeight, op: +getComputedStyle(el).opacity }; };
-  const trail = [], out = { lead: 0, near: 0, worst: 0 };
-  let both = false;
+  const trail = [], out = { lead: 0, fading: 0, near: 0, worst: 0 };
+  let both = false, opaque = false;
   const t0 = performance.now();
   while (performance.now() - t0 < timeout) {
     const strip = Math.max(56, wb.shadowRoot.querySelector("ha-card").getBoundingClientRect().bottom);
     const L = q(lead)[0], F = followers.flatMap(q);
     if (L && F.length) both = true;
-    if (L) { const f = feet(L); if (f.on) { trail.push(f); out.lead++; } }
+    if (L) { const f = feet(L); if (f.on) { f.fadeIn = !(opaque = opaque || f.op >= 0.99); trail.push(f); out.lead++; } }
     for (const el of F) {
       const f = feet(el);
-      if (!f.on || f.top > strip + 60) continue;
-      out.near++;
-      const had = Math.max(0, ...trail.filter((t) => Math.abs(t.x - f.x) <= 8 && Math.abs(t.y - f.y) <= 8).map((t) => t.op));
-      out.worst = Math.max(out.worst, f.op - had);
+      if (!f.on) continue;
+      const there = trail.filter((t) => Math.abs(t.x - f.x) <= 8 && Math.abs(t.y - f.y) <= 8);
+      const fade = there.filter((t) => t.fadeIn && Math.abs(t.y - f.y) <= 3), near = f.top <= strip + 60;
+      if (!fade.length && !near) continue;
+      if (fade.length) out.fading++;
+      if (near) out.near++;
+      out.worst = Math.max(out.worst, f.op - Math.max(0, ...(fade.length ? fade : there).map((t) => t.op)));
     }
     if (both && !L && !F.length) break;
     await new Promise((r) => requestAnimationFrame(r));
