@@ -5,7 +5,7 @@ export const id = "armindeni-ro";
 export const helpers = ["route","tiles","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, WIND_SWAY, actorNamed, blank, cardLeg, cardPass, castPass, cycleTiles, defineSeason, dots, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, lazyArt, legDir, out, padTo, puff, px, rise, route, shadesOn, shown, snowTop, sway, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, WIND_SWAY, actorNamed, blank, blankFirst, cardLeg, cardPass, castPass, cycleTiles, defineSeason, dots, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, lazyArt, legDir, out, padTo, puff, px, rise, route, shadesOn, shown, snowTop, sway, turnReach, windOf } = K;
 { // the show's own code
 // armindeni-ro: Armindeni, the May pole at the gate (1 May, everywhere in the countryside; lead-up 30 April: a villager and his wife carry a tall green-topped pole home and lay it on a card, at dusk green birch sprigs appear at the card corners; the day: they raise the pole with its wreath and red ribbon, then a fiddler plays by it while the pair dance or sit at a cloth with a jug of wormwood wine, cheese and two cups, an ox rests unyoked, dew on the cards at dawn; afterglow 2–3 May: the fiddler goes home, the cloth is folded, the pole stands on and starts to wilt beside the young wheat it waits for)
 //
@@ -328,11 +328,12 @@ const POLE_MIN = 150, CLOTH_MIN = 220, PAD = 26;
 // How far a holder stands from the trunk: px from his centre to his hands
 // (art columns 11–12 of 14, raised; the trunk is 1 px right of the pole's centre).
 const HAND = 10;
-// The widest platform for the pole, kept for the window.
+// The widest platform for the pole with a blank spot above it for all its
+// sweep (blankFirst), kept for the window.
 function pickPole(cards, d) {
   const kept = cards.filter((c) => d.data.cards.has(c.el));
   if (kept.length) return kept.slice(0, 1);
-  const best = cards.filter((c) => c.width >= POLE_MIN && c.top < innerHeight * 0.85).sort((a, b) => b.width - a.width || a.top - b.top)[0];
+  const best = blankFirst(cards.filter((c) => c.width >= POLE_MIN && c.top < innerHeight * 0.85).sort((a, b) => b.width - a.width || a.top - b.top), d)[0];
   if (!best) return [];
   d.data.cards.add(best.el);
   return [best];
@@ -364,10 +365,15 @@ function onCard(run, st, id, sp, at, o = {}) {
 }
 // The pole on its card: lying on the eve (turned down about its foot), the
 // raise turns it up; standing, it sways in the wind; a glow at its foot in fog.
+// Its declared reach (reach): everything it sweeps, from lying (9 px up) to
+// up with the raise's overshoot, so its card and its place along it leave
+// room for all of it (#81).
+const POLE_TURN = Array.from({ length: 21 }, (_, i) => -90 + i * 5);
+const poleReach = (sp) => { const a = turnReach(sp.w, sp.h, POLE_TURN), b = turnReach(sp.w, sp.h, POLE_TURN, { dy: -9 }); return { t: Math.max(a.t, b.t), l: Math.max(a.l, b.l), r: Math.max(a.r, b.r) }; };
 function poleDecor(run, st, S, shown, up) {
   const sp = S.pole;
   return run.decorate({
-    id: "armindeni-pole", zone: "centre-top", at: 0.42, w: sp.w, h: sp.h, inset: 10, sink: 4,
+    id: "armindeni-pole", zone: "centre-top", at: 0.42, w: sp.w, h: sp.h, inset: 10, sink: 4, reach: poleReach(sp),
     data: { cards: new Set(), shown, up, lie: 1 }, // lie: lying, its tuft to the left (its foot to the right)
     pick: pickPole,
     draw: (box) => {

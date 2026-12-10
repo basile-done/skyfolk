@@ -5,7 +5,7 @@ export const id = "dragobete-ro";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, mirror, out, padTo, perches, platforms, puff, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sweat, upperCards, zoneBox } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, blankFirst, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, mirror, out, padTo, perches, platforms, puff, px, rise, setFrame, sharedArt, shown, snowTop, stamp, sweat, upperCards, zoneBox } = K;
 { // the show's own code
 // dragobete-ro: Dragobete, 24 Feb (lead-up 22–23: two great tits call from card to card and hop closer while snowdrops sprout and a lad picks them; the day: the birds build a nest twig by twig, the lad gives the snowdrops to a girl and they walk the cards hand in hand, pairs of birds fly over; afterglow 25–26: the pair keeps the nest, food then eggs, among snowdrops and crocuses in bloom)
 //
@@ -390,9 +390,11 @@ function nestFor(run, p) {
   else {
     // In rain it goes under a card with room below if there is one.
     const free = w.shelter ? U.filter((c) => roomBelow(c, DECOR.cards)) : [];
-    // Else a card in a lower row (the nest is tall: on the top row it would cover the header above).
-    const low = U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.6);
-    const c = free[0] || low[0] || U[U.length > 1 ? 1 : 0];
+    // Else a card in a lower row (the nest is tall: on the top row it would
+    // cover the header above), one with a blank spot above it first (#81).
+    const spot = { zone: "centre-top", w: NBOX_W, h: bird.h + sp.h - 2, inset: 10, sink: 3 };
+    const low = blankFirst(U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.6), spot);
+    const c = free[0] || low[0] || blankFirst(U.slice(1), spot)[0] || U[0];
     if (!c) return null;
     data = { key, el: c.el, stage: p.nest, eggs: p.eggs || 0, sitter: true, mate: p.scene === "night" || (p.scene === "nest" && p.nest >= NEST_DONE) ? "in" : "rim", hearted: p.nest >= NEST_DONE };
   }
@@ -545,10 +547,10 @@ async function showEggs(run, d) {
 
 // ---- the meeting (the day): she waits on a card; he comes with the posy
 function meetingFor(run, avoid) {
-  const cards = upperCards(DECOR.forDecor(run.owner), 200).filter((c) => !avoid.includes(c.el));
-  const c = cards.sort((a, b) => b.width - a.width)[0] || upperCards(DECOR.cards, 150).find((k) => !avoid.includes(k.el));
+  const S = sprites(), cards = upperCards(DECOR.forDecor(run.owner), 200).filter((c) => !avoid.includes(c.el));
+  // the widest, one with a blank spot above it for the pair first (#81)
+  const c = blankFirst(cards.sort((a, b) => b.width - a.width), { w: S.maiden.w + S.suitor.w + 40, up: S.suitor.h - 2 })[0] || upperCards(DECOR.cards, 150).find((k) => !avoid.includes(k.el));
   if (!c) return null;
-  const S = sprites();
   return run.decorate({
     id: "meeting", zone: "top", h: S.suitor.h, inset: 10, sink: 2, data: { el: c.el, stage: "wait", t0: 0, ms: 1 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),

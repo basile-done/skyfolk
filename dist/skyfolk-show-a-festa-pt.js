@@ -5,7 +5,7 @@ export const id = "a-festa-pt";
 export const helpers = ["route","tiles"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, STOP, actorAt, bob, boxesOf, cardLeg, cast, castPass, cell, defineSeason, edgeStrip, fadeFrame, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, nod, onActor, onLeg, out, ownCard, pen, pickCard, px, rise, route, routeVia, safe, setDecor, setFrame, shadesOn, shown, skyLook, snowTop, stretchLeg, tilesHtml, walkRoute, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, STOP, actorAt, blank, bob, boxesOf, cardLeg, cast, castPass, cell, defineSeason, edgeStrip, fadeFrame, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, nod, onActor, onLeg, out, ownCard, pen, pickCard, px, rise, route, routeVia, safe, setDecor, setFrame, shadesOn, shown, skyLook, snowTop, stretchLeg, tilesHtml, walkRoute, wearFrame, windOf } = K;
 { // the show's own code
 // a-festa-pt: A Festa (Madeira, 24–26 Dec; 22–24 Dec before dawn: cocoa, biscuits, a small guitar and castanets on the church steps; 23 Dec night: the market stall of tangerines and flowers under a string of lights; the stepped nativity at home with its wheat, fruit and two oil lamps, the small Child still on the top step; 26–28 Dec: visits with a covered dish from house to house; steady lamps only, no fireworks, no mass, no clergy)
 
@@ -304,18 +304,26 @@ async function lightUp(run, st, ms = 3000, on = 1) {
   setDecor(d, "lit", on);
   return !run.dead;
 }
-// The cards: once per window, the current scene's home first.
+// The cards: once per window, the current scene's home first. Each prefers
+// a card with a blank spot above it for what stands there (spot: the
+// nativity, the church, the stall; #81); a nativity never goes on a card
+// with a short card right above it, which it would rise past (the walkers
+// on that card's top would cross the Child), unless no other card fits.
 const WIDE = { casa: [180, 110], casa2: [180, 110], adro: [150, 150], feira: [280, 150] };
-function pickCards(run, st, scene) {
+const SPOT = { casa: "lapinha", casa2: "lapinha", adro: "igreja", feira: "barraca" };
+const risesPast = (c, all, up) => all.some((a) => a.el !== c.el && a.top < c.top && a.top > c.top - up - 4 && Math.min(a.r, c.r) - Math.max(a.l, c.l) > 8);
+function pickCards(run, st, scene, S) {
   const all = DECOR.forDecor(run.owner), own = ownCard(run), avoid = Object.values(st.cards);
   for (const k of new Set([HOME[scene] || "casa", "casa", "adro", "feira", "casa2"])) {
     if (st.cards[k]) continue;
-    const o = { room: { feira: 64, adro: 78 }[k] || 66, own, avoid }, [w, w0] = WIDE[k], c = pickCard(all, w, o) || pickCard(all, w0, o);
+    const sp = S[SPOT[k]], spot = { zone: "centre-top", w: sp.w, h: sp.h, inset: 4, sink: 2 }, o = { room: { feira: 64, adro: 78 }[k] || 66, own, avoid, spot }, [w, w0] = WIDE[k];
+    const ok = SPOT[k] === "lapinha" ? all.filter((c) => !risesPast(c, all, sp.h - 2)) : all;
+    const c = pickCard(ok, w, o) || pickCard(ok, w0, o) || pickCard(all, w, o) || pickCard(all, w0, o);
     if (c) { st.cards[k] = c.el; avoid.push(c.el); }
   }
 }
 function setup(run, S, ctx, P, st) {
-  pickCards(run, st, P.scene);
+  pickCards(run, st, P.scene, S);
   const live = (k) => st.d[k] && !st.d[k].dead, C = st.cards, stand = P.stand;
   let lap = P.lap;
   if ((P.scene === "enfeitar" || (P.key === "day0" && ctx.phase === "morning")) && !st.dressed) lap &= 1;
