@@ -295,13 +295,18 @@ Fixed:
   covers least. Dragobete, Armindeni, Santo António, A Festa, Junii
   Brașovului and São João choose their cards this way, and São João's
   cascata no longer covers the text of a short card above it (#80).
+- Decorations standing on the same card no longer land on each other
+  (a grill and a table, a tree and its gifts), and little props along a
+  card's top edge move off the text of the card above too.
 - **Big screens:** every card in view now gets its snow cap and can carry
   a show, not only the first 80 (#57); a 4K or 6K dashboard full of small
   cards is covered to the last column.
 - Figures dropping onto a card lower down fade in just above it, no
   longer as faint ghosts over the cards in between.
-- Glows are measured as far as they are drawn, so a glowing thing keeps
-  fully clear of the weather strip.
+- Glows are measured as far as they are drawn (they were measured smaller
+  than they are), for the keep-clear zone and for the room a show leaves
+  above a glow; Ostern's fire on one row of cards right under the strip
+  still reaches a little over the line.
 
 ## 0.2.9
 

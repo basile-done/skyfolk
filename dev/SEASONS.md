@@ -974,6 +974,15 @@ it then reaches: `reach: px` above the box, or `{ t, l, r }`, which the
 toolkit's `turnReach(w, h, degs, { origin, dy })` works out for a picture
 turned through the given angles (Armindeni's pole while it is raised). The
 reach is measured for the keep-clear zone and for the empty spot alike.
+Decorations on one card keep off each other: each slides off what the ones
+drawn before it hold there (in the order they were added). A decoration that
+belongs beside another (gifts under a tree) gives `follow: <that decoration>`:
+on the leader's card it does not slide on its own but keeps the place the two
+asked for to each other beside the leader's box, or takes the leader's other
+side when that fits better. The pictures of `cardSpots` slide the same way on
+every draw (their `frac` is the wish), so a show places nothing along a strip
+itself to dodge the card above; read where a picture ended up from its spot
+(`cx`, `x0`).
 
 ### The keep-clear zone
 
@@ -1117,7 +1126,6 @@ is called on every redraw.
 | `keepChoice(cards, chosen, max, ok, spot)` | the cards in `chosen` (a Set of card elements) still measured, topped up `byTop` with cards that pass `ok` (default all; `() => false` never tops up) to `max`; new ones are added to `chosen`. Cards with an empty spot for `spot` above them come first (default: the decoration whose `pick` is running) |
 | `pickCard(cards, need, o)` | a card for a scene `need` px wide: its top on the screen in the upper three quarters, one of the first four `byTop` at random (`o.rnd`), never `o.own` or one in `o.avoid`. Preferred when there are any: `o.room` px free above it under the keep-clear line (`card.room`, else from `KEEP.y`) and, with `o.tall`, not right under `o.own` (the scene stands up to `o.tall` px over the card). `null` if none fits. Among those, cards with an empty spot above them come first: `o.spot` (a decoration spec, or `{ w, up }`), by default `need` wide and `o.room` high |
 | `blankFirst(cards, spot)` | the cards with an empty spot for `spot` (a decoration spec, or `{ w, up }`: px wide, px reaching above the card) above them first, then the rest, each part in the order given: wrap your own sort in it when a show orders cards itself |
-| `quietFrac(c, frac, w, up, inset)` | for a prop a show places itself along a card's top strip (`cardSpots`' fraction): the fraction nearest `frac` where a thing `w` wide reaching `up` px covers least of the card above |
 | `turnReach(w, h, degs, o)` | how far a picture turned about `o.origin` (default its bottom centre) through `degs` reaches past its box: `{ t, l, r }` for a decoration's `reach` |
 | `ownCard(run)` | the show's own weather card element (to keep its text readable), or `null` |
 | `boxesOf(d)`, `firstBox(d)` | a decoration's boxes (none once it is gone), and its first box or `null` |
