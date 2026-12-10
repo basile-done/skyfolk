@@ -42,7 +42,7 @@ Three layers, one command for the first two:
 | Layer | What | Where | Time |
 | --- | --- | --- | --- |
 | Unit | Pure logic in plain Node (`node --test`), no browser, no dependencies | `tests/unit/` | < 1 s |
-| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (300 shards, 40 at a time, the first 40 10 s apart, GPU) estimated at about 20–25 min after the unit tests (41 min measured at 20 at a time); ~35–40 min on CI (20 shards in one round) |
+| Browser | The real card on a mock Home Assistant dashboard in headless Chrome (Playwright) | `tests/browser/` | ~2 h 15 min locally two at a time; with `npm run test:full` (300 shards, 40 at a time, the first 40 20 s apart, GPU) estimated at about 20–25 min after the unit tests (41 min measured at 20 at a time); ~35–40 min on CI (20 shards in one round) |
 | Live self-test | Checks the deployed card on the real dashboard, on any device | `dist/skyfolk-selftest.js` | ~15–60 s |
 
 **The full run is local: `npm run test:full`** (`tests/tools/full-run.mjs`).
@@ -53,7 +53,7 @@ about 170 hold tests, one file or one show each, and the empty ones are
 skipped and not counted; each with two browsers, a 35-minute limit per shard counted from the shard's own
 start, every shard runs even when another fails), at most 40 at a time
 with the GPU (`--jobs` sets another number), one per three CPU threads
-without it. The first 40 start 10 s apart, so their browsers do not all
+without it. The first 40 start 20 s apart, so their browsers do not all
 start in the same second; after that a shard that ends makes room for the
 next at once (shards end at different times). A shard of one file uses one
 browser, its second lane idle, so 40 of them are about the 40 browsers of
@@ -104,7 +104,7 @@ as the artefact `skyfolk-test-artifacts-shard-<n>`.
 ### The local full run
 
 ```sh
-npm run test:full                    # everything: the plan cut into 300 shards, 40 at a time, the first 40 10 s apart
+npm run test:full                    # everything: the plan cut into 300 shards, 40 at a time, the first 40 20 s apart
 npm run test:full -- --count 20      # another shard count (20: the workflow's)
 npm run test:full -- --compare test-results/full-run/<date>_<time>   # also: totals against that earlier run
 npm run test:full -- --compare <run> --per-shard   # and every shard side by side

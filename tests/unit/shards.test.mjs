@@ -300,9 +300,9 @@ test("full-run: test counts and failing tests from the node:test output", () => 
   assert.deepEqual(parseLog(spec), { counts: { tests: 2, suites: 0, pass: 1, fail: 1, cancelled: 0 }, failing: ["bad one (seasons/x.test.mjs)"] });
   assert.deepEqual(parseLog("not ok 3 - it broke\n# tests 4\n# pass 3\n# fail 1\n").failing, ["it broke"]);
   assert.equal(LOCAL_COUNT, 300);
-  assert.equal(STAGGER_SECONDS, 10);
+  assert.equal(STAGGER_SECONDS, 20);
   assert.equal(LOCAL_JOBS, 40);
-  assert.equal(defaultJobs(LOCAL_COUNT, 24), 40, "with the GPU at most 40 at once (the first wave 10 s apart)");
+  assert.equal(defaultJobs(LOCAL_COUNT, 24), 40, "with the GPU at most 40 at once (the first wave 20 s apart)");
   assert.equal(defaultJobs(LOCAL_COUNT, 4), 40, "whatever the threads");
   assert.equal(defaultJobs(6, 24), 6, "fewer shards than that: all at once");
   assert.equal(defaultJobs(LOCAL_COUNT, 24, false), 8, "one per three threads without it");

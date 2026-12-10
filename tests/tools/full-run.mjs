@@ -3,7 +3,7 @@
 // plain script. It is the run to do before a merge to main or a release;
 // GitHub Actions then runs it once more on the pull request to main.
 //
-//   npm run test:full                     # everything: 300 shards, 40 at a time (the first 40 10 s apart)
+//   npm run test:full                     # everything: 300 shards, 40 at a time (the first 40 20 s apart)
 //   npm run test:full -- --count 20       # another count (20: the workflow's)
 //   npm run test:full -- --jobs 8         # at most 8 shards at once (default: LOCAL_JOBS, 40)
 //   npm run test:full -- --shards 3,7     # only these shards (after the unit step)
@@ -135,7 +135,7 @@ export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_S
 // ~100% and failed 7 timing checks, while 6 at once used ~17% and passed
 // (6 December 2026). A shard's time is mostly the shows' own playing time,
 // so fewer at once barely slows each shard (about 13 minutes either way).
-export const STAGGER_SECONDS = 10;
+export const STAGGER_SECONDS = 20;
 export const LOCAL_JOBS = 40;
 export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length, gpu = true) => Math.max(1, Math.min(count, gpu ? LOCAL_JOBS : Math.floor(cpus / 3)));
 // Run every item with at most jobs at once, longest-first as given: each
