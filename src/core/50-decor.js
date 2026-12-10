@@ -270,10 +270,12 @@ const DECOR = {
   // The same for a show's decorations: the platforms, else their stand-ins
   // (.standIn; DECOR lowers a box onto the card where it would reach above
   // the line), as DECOR.cards and a decoration's pick have them.
-  // What is drawn on the cards is measured with them (perches(owner, true))
-  // only when nothing scrolls: never while the decorations are faded out.
+  // What is drawn on the cards is measured (perches(owner, true)) only when
+  // a decoration's slide or a card choice reads it (lazyInk), and only when
+  // nothing scrolls: never while the decorations are faded out.
   forDecor(owner) {
-    if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner, !this.on || owner !== this.owner));
+    if (!this.on || owner !== this.owner) return platforms(lazyInk(perches(owner), owner));
+    if (this.state !== "shown") return platforms(perches(owner));
     const cards = perches(owner);
     if (cardsKey(cards) !== this.key) {
       this.build(false);
@@ -282,8 +284,8 @@ const DECOR = {
     return this.cards;
   },
   // Redraw all from a fresh measurement, what is drawn on the cards included
-  // (grow: first-draw build-up).
-  build(grow, cards = perches(this.owner, true)) {
+  // when a decoration needs it (lazyInk; grow: first-draw build-up).
+  build(grow, cards = lazyInk(perches(this.owner), this.owner)) {
     this.key = cardsKey(cards);
     this.all = cards.length >= 2 ? cards : [];
     this.cards = platforms(cards);

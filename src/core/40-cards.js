@@ -400,6 +400,21 @@ function perches(owner, ink = false) {
     return [];
   }
 }
+// Cards whose c.ink (what is drawn above them) is measured when first read:
+// a second walk, done only when a decoration's slide or a card choice needs
+// it (perches(owner, true)); never for a pass that does not ask, and never
+// while the decorations are faded out for a scroll (unknown then: null).
+function lazyInk(cards, owner) {
+  let done = false;
+  const measure = () => {
+    if (done) return;
+    done = true;
+    const m = perches(owner, true), by = new Map(m.map((c) => [c.el, c]));
+    for (const c of cards) Object.defineProperty(c, "ink", { value: by.has(c.el) ? by.get(c.el).ink : null, writable: true, configurable: true, enumerable: false });
+  };
+  for (const c of cards) Object.defineProperty(c, "ink", { get() { if (DECOR.on && DECOR.state !== "shown") return null; measure(); return this.ink; }, set(v) { Object.defineProperty(this, "ink", { value: v, writable: true, configurable: true }); }, configurable: true, enumerable: false });
+  return cards;
+}
 
 // ---------------------------------------------------------------- what is drawn above a card (#81)
 // A decoration standing on a card reaches up over the card above where the

@@ -410,6 +410,15 @@ describe("tall decorations stand where the card above is empty (#81)", () => {
       assert.equal(F.free, 10, "a card above narrower than 80 px still counts (c.free)");
       assert.ok(F.ink.some((q) => q.k === 1 && q.t === 247 && q.l === 860), "and its top edge");
       assert.equal(H.free, 10, "a card above partly under the header still counts");
+      // DECOR off: forDecor measures what is drawn only when a card's ink is read
+      ownerReads = 0;
+      const cards = T.DECOR.forDecor(owner);
+      assert.equal(ownerReads, 1, "one walk for the cards");
+      assert.ok(!Object.keys(cards[0]).includes("ink"));
+      assert.ok(Array.isArray(cards.find((c) => c.left === 100 && c.top === 300).ink), "read: measured");
+      assert.equal(ownerReads, 2, "a second walk, once");
+      cards.forEach((c) => c.ink);
+      assert.equal(ownerReads, 2);
     } finally {
       globalThis.getComputedStyle = gcs; document.createRange = cr;
     }
