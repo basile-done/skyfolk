@@ -127,10 +127,12 @@ async function sample([id, ms, part, own]) {
         if (!(y < c.top - 1)) continue;
         const group = groupOf(d, box), lead = d.follow && !d.follow.dead ? d.follow : d;
         const held = heldBy(lead, c, sfTest.DECOR.list.filter((f) => f.follow === lead));
-        if (group ? !group.every(([L, F]) => groupBlank(L, F, held)) : !blank(c, w, y, { held })) {
+        // with no blank place for the group, the leader is still judged alone (the core slides it alone)
+        const alone = !group || (d === lead && !group.every(([L, F]) => groupBlank(L, F, held)));
+        if (alone ? !blank(c, w, y, { held }) : !group.every(([L, F]) => groupBlank(L, F, held))) {
           // the choice: no blank spot on its card even as the core lets it stand (its inset, what
           // turns in it overhanging the card), while another card it could stand on had one
-          if (!own || !wide || group) continue;
+          if (!own || !wide || !alone) continue;
           const ins = d.inset != null ? d.inset : 3, lo = c.left + ins - R.l, hi = c.left + c.width - ins + R.r - w;
           if (blank(c, w, y, { lo, hi })) continue;
           const up = c.top - y, held = new Set();

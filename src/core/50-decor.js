@@ -72,6 +72,10 @@ function zoneBox0(spec, c, o = {}) {
     const near = x < L0.x ? L.x - gap - w : L.x + L.w + gap, far = x < L0.x ? L.x + L.w + gap : L.x - gap - w;
     const fits = (v) => v >= lo - 0.5 && v <= hi + 0.5;
     x = fits(near) && (!fits(far) || cost(near) <= cost(far) + 0.5) ? near : fits(far) ? far : Math.min(hi, Math.max(lo, near));
+  } else if (o.stay != null && o.stay >= lo - 0.5 && o.stay <= hi + 0.5) {
+    // a leader redrawn in place (DECOR.redraw): it stays where it stood
+    x = o.stay;
+    slid = { x: x - R.l, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, x - R.l, w + R.l + R.r, up), held };
   } else if (spec.slide !== false && !o.asked) {
     // its followers on this card (o.followers) slide with it, beside it as
     // asked, so the group looks for a blank spot together; one that would
@@ -187,7 +191,12 @@ const DECOR = {
       // a follower of a decoration drawn in this same step: the leader slides
       // again for both before either is seen (it stays where it is once seen)
       const lead = spec.follow && !spec.follow.dead && spec.follow.unpainted ? spec.follow : null;
-      if (lead && this.state === "shown") this.draw(lead, grow);
+      if (lead && this.state === "shown") {
+        const at = () => [...lead.boxes.values()].map((b) => b.x).join(";"), was = at();
+        this.draw(lead, grow);
+        // it moved: the ones drawn after it in this step slide again off its new place
+        if (at() !== was) for (const e of this.list.slice(this.list.indexOf(lead) + 1)) if (e !== d && e.unpainted && !e.under && !e.dead) this.draw(e, grow);
+      }
       if (this.state === "shown") this.draw(d, grow);
       if (!spec.under) this.reflow(); // the spots under it are taken
     }
@@ -367,7 +376,8 @@ const DECOR = {
     for (const d of this.list) if (d.under) this.draw(d, grow);
   },
   // Draw one decoration on the current measurement (its old boxes go).
-  draw(d, grow) {
+  // o.stay: Map card element → x, a leader's places to keep (redraw).
+  draw(d, grow, o = {}) {
     d.g.replaceChildren();
     d.boxes = new Map();
     const first = !d.drawn || !!d.unpainted;
@@ -387,7 +397,7 @@ const DECOR = {
     const lead = d.follow && !d.follow.dead ? d.follow : null, fol = this.list.filter((f) => f.follow === d && !f.dead);
     cards.forEach((c, i) => {
       const followers = fol.filter((f) => { this.picking = f; const on = (safely(() => (f.pick ? f.pick([c], f) : [c])) || []).includes(c); this.picking = null; return on; });
-      const held = this.held(d, c), z = zoneBox(d, c, y, under, lower, { held, lead: lead && lead.boxes.get(c.el), followers });
+      const held = this.held(d, c), z = zoneBox(d, c, y, under, lower, { held, lead: lead && lead.boxes.get(c.el), followers, stay: o.stay && o.stay.get(c.el) });
       if (!z) return;
       const el = document.createElement("div");
       el.className = "db";
@@ -419,7 +429,10 @@ const DECOR = {
   redraw(d) {
     if (d.dead || !this.on || this.state !== "shown") return;
     const at = (x) => [...x.boxes.values()].map((b) => [b.x, b.y, b.w, b.h]).join(";"), was = at(d);
-    this.draw(d, false);
+    // a leader with followers keeps its places (a new dress for the tree
+    // must not carry it off along the card); a build may move it, faded
+    const leads = this.list.some((f) => f.follow === d && !f.dead);
+    this.draw(d, false, leads ? { stay: new Map([...d.boxes].map(([el, b]) => [el, b.x])) } : {});
     const moved = was !== at(d);
     if (moved) for (const f of this.list) if (f.follow === d && !f.dead) this.draw(f, false);
     if (!d.under && moved) this.reflow(); // its boxes moved: the puddles under them too

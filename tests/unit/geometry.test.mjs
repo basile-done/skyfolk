@@ -411,6 +411,9 @@ describe("tall decorations stand where the card above is empty (#81)", () => {
     // no blank place for both: the leader slides alone, as without followers
     const crowded = card([text(150, 210), text(250, 260, 296, 300)], { width: 400, r: 500 });
     assert.equal(T.zoneBox(tree, crowded, null, null, false, { followers: [{ ...gifts, w: 250 }] }).x, T.zoneBox(tree, crowded).x, "no blank place for the group: the tree's own");
+    // a leader redrawn in place (o.stay) keeps its place, even off its best one
+    assert.equal(T.zoneBox(tree, c, null, null, false, { followers: [gifts], stay: 300 }).x, 300, "redrawn: where it stood");
+    assert.equal(T.zoneBox(tree, c, null, null, false, { followers: [gifts], stay: 480 }).x, 210, "a place now off the card: it slides again");
     // a follower that cannot fit beside it is left out
     assert.equal(T.zoneBox(tree, card([]), null, null, false, { followers: [gifts] }).x, 110, "nothing drawn: where it was asked");
     const narrow = card([text(150, 210)], { width: 90, r: 190 });

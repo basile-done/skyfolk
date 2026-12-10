@@ -995,7 +995,9 @@ leave the card that way is left out of the search); when there is none, it
 slides alone. Add the follower in the
 same step as its leader (no `await` between the two), and the leader may
 still move for it before either is seen; added later, it takes the leader
-where it stands. The pictures of `cardSpots` slide the same way on
+where it stands, and a redraw of the leader (a new frame or stage) keeps it
+there. A follower's `pick` must be a plain filter of the cards it is given
+(the core asks it about one card at a time). The pictures of `cardSpots` slide the same way on
 every draw (their `frac` is the wish), so a show places nothing along a strip
 itself to dodge the card above; read where a picture ended up from its spot
 (`cx`, `x0`).
