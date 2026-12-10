@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.0";
 export const id = "natal-pt";
-export const helpers = ["sleigh","tree"];
+export const helpers = ["props","sleigh","tree"];
 export default function (K) {
 "use strict";
-const { $, DATE, LOOKS, PAL, blank, breath, breather, bringerPass, bringerStops, defineSeason, dots, evening, follow, giftArt, giftsUnder, grid, lazyArt, onActor, out, pen, puff, px, shadesAt, shadesOn, shown, smallHours, snowTop, stamp, sweat, treeOn, wrapsOn } = K;
+const { $, DATE, LOOKS, PAL, blank, breath, breather, bringerPass, bringerStops, defineSeason, dots, evening, follow, giftArt, giftsUnder, grid, lazyArt, onActor, out, pen, propDrop, puff, px, shadesAt, shadesOn, shown, smallHours, snowTop, stamp, sweat, treeOn, wrapsOn } = K;
 { // the show's own code
 // natal-pt: Natal, Christmas in Portugal, 24–25 Dec (lead-up 22–23 Dec: saucers of green wheat and oranges set on a stepped stand at the foot of the tree, then the fried sweets made at the stove and dusted with sugar and cinnamon; the 24th by day the bolo-rei and the sweets carried to the table, from dusk the consoada: the dish of salt cod, potatoes, cabbage and eggs set in the middle, the olive-oil cruet beside it; the 25th the presents found under the tree, the leftovers fried as roupa-velha, the roast carried in; afterglow 26 Dec: the wrappings on the cards, the tree and the wheat still up)
 //
@@ -273,7 +273,6 @@ function walker(run, ctx, who, o = {}) {
     },
   });
 }
-const drop = (a) => { const img = a.el.querySelector('img[data-look="prop"]'); if (img) img.remove(); };
 const hold = (run, a, sp, who) => run.wear(a.el, sp, ...(who === "crianca" ? FIT.kid : FIT.adult).hold, "prop");
 // Over the pan: sugar and cinnamon (dust), or the steam of the frying.
 function overPan(run, a, dust) {
@@ -291,9 +290,9 @@ async function sossego(run, ctx) {
 }
 async function trigo(run, ctx, p) {
   const S = sprites();
-  const r = await walker(run, ctx, "avo", { speed: 44, prop: S.pires, stops: rowStop(run), onStop: (s, a) => { drop(a); underIs(run, WHEAT, p.gifts); } });
+  const r = await walker(run, ctx, "avo", { speed: 44, prop: S.pires, stops: rowStop(run), onStop: (s, a) => { propDrop(a); underIs(run, WHEAT, p.gifts); } });
   if (run.dead || !r.done || !(await run.sleep(800))) return;
-  await walker(run, ctx, "crianca", { speed: 56, prop: S.laranja, stops: rowStop(run), onStop: (s, a) => { drop(a); underIs(run, ORANGES_ON, p.gifts); } });
+  await walker(run, ctx, "crianca", { speed: 56, prop: S.laranja, stops: rowStop(run), onStop: (s, a) => { propDrop(a); underIs(run, ORANGES_ON, p.gifts); } });
   await run.sleep(1400);
 }
 async function fritos(run, ctx) {
@@ -312,16 +311,16 @@ async function fritos(run, ctx) {
 }
 async function mesa(run, ctx) {
   const S = sprites();
-  const r = await walker(run, ctx, "avo", { name: "avo", speed: 44, prop: S.bolo, stops: tableStop(LAID), onStop: (s, a) => drop(a) });
+  const r = await walker(run, ctx, "avo", { name: "avo", speed: 44, prop: S.bolo, stops: tableStop(LAID), onStop: (s, a) => propDrop(a) });
   if (run.dead || !r.done || !(await run.sleep(700))) return;
-  await walker(run, ctx, "crianca", { speed: 54, prop: S.doces, stops: tableStop(BOLO_ON), onStop: (s, a) => drop(a) });
+  await walker(run, ctx, "crianca", { speed: 54, prop: S.doces, stops: tableStop(BOLO_ON), onStop: (s, a) => propDrop(a) });
   await run.sleep(1400);
 }
 async function consoada(run, ctx) {
   const S = sprites(), cover = weatherOf(ctx).covered;
-  const r = await walker(run, ctx, "mae", { speed: 48, prop: cover ? S.tapado : S.bacalhau, stops: tableStop(SWEETS_ON), onStop: (s, a) => drop(a) });
+  const r = await walker(run, ctx, "mae", { speed: 48, prop: cover ? S.tapado : S.bacalhau, stops: tableStop(SWEETS_ON), onStop: (s, a) => propDrop(a) });
   if (run.dead || !r.done || !(await run.sleep(700))) return;
-  await walker(run, ctx, "pai", { speed: 50, prop: S.galheta, stops: tableStop(COD_ON), onStop: (s, a) => drop(a) });
+  await walker(run, ctx, "pai", { speed: 50, prop: S.galheta, stops: tableStop(COD_ON), onStop: (s, a) => propDrop(a) });
   await run.sleep(1600);
 }
 async function presentes(run, ctx) {
@@ -340,12 +339,12 @@ async function roupaVelha(run, ctx) {
 }
 async function assado(run, ctx) {
   const S = sprites(), cover = weatherOf(ctx).covered;
-  await walker(run, ctx, "pai", { speed: 48, prop: cover ? S.tapado : S.assado, stops: tableStop(CLEARED), onStop: (s, a) => drop(a) });
+  await walker(run, ctx, "pai", { speed: 48, prop: cover ? S.tapado : S.assado, stops: tableStop(CLEARED), onStop: (s, a) => propDrop(a) });
   await run.sleep(1600);
 }
 async function depois(run, ctx) {
   const S = sprites();
-  const r = await walker(run, ctx, "avo", { speed: 44, prop: S.doces, stops: tableStop(BOLO_ON), onStop: (s, a) => drop(a) });
+  const r = await walker(run, ctx, "avo", { speed: 44, prop: S.doces, stops: tableStop(BOLO_ON), onStop: (s, a) => propDrop(a) });
   if (run.dead || !r.done || !(await run.sleep(600))) return;
   await walker(run, ctx, "crianca", { speed: 54, prop: giftArt(...GIFTS[0]) });
   await run.sleep(1400);

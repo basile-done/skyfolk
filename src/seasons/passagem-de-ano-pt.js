@@ -51,8 +51,6 @@ const PDA_PAL = {
   c: "#8a2f45", m: "#d9a23a", h: "#5d6470", p: "#4a2350", q: "#f3e3a0", i: "#c3c7cd", j: "#7a8089", x: "#86b86e", X: "#4f8a46",
   t: "#ead9ae", T: "#c9b07e", f: "#8c98a3", F: "#c5ced6", z: "#ffd36a", H: "#e0c27a",
 }; // c burgundy, m mustard, h grey, p raisin, q glass, i j metal, x X banknote, t T sand, f F fog sea, z wish gold, H fair hair
-// Template capitals → palette letters ({ A: "a", … }); an unknown capital stays.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ch)));
 // A figure from its parts on a w × h grid: head rows, a torso, legs, arms ([x, y, ch]).
 function figure(w, h, head, torso, legs, arms) {
   const g = grid(w, h), [P, H] = pen(g);
@@ -132,7 +130,7 @@ const PEOPLE = {
   kid: { frames: KID, tint: { Q: "r", B: "u", L: "h" } },
   swimmer: { frames: SWIM, tint: { A: "H", U: "u" } },
 };
-const people = (who) => tint(PEOPLE[who].frames, PEOPLE[who].tint);
+const people = (who) => tint(PEOPLE[who].frames, PEOPLE[who].tint, true);
 const JUMP = 4, SLIP = 5, STAND = 6, EAT = 7, HOLD = 8, STEP = 9, NOTE = 10, STOP = 11, BANG = 12;
 const LIDS = 9, REACH = 11, WADE = 7, SPLASH = 8, TOWEL = 9, SHIVER = 10;
 
@@ -282,18 +280,10 @@ function prop(run, id) {
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
   }));
 }
-// A thing's frame, redrawn; with a soft dip when it was on view (dip:
-// false for the raisins counted one by one, which must not blink).
-function setProp(run, d, f, dip = true) {
-  if (!d || d.dead || d.data.f === f) return;
-  d.data.f = f;
-  DECOR.redraw(d);
-  if (dip && d.g && d.boxes.size) run.fx(d.g, [{ opacity: 0.3, offset: 0 }], { duration: 300, easing: "ease-out" });
-}
 function scenery(run, ctx, p) {
   const W = run.pda;
   if (!W.at || !W.at.main) W.at = spots(DECOR.forPass(run.owner), upperCards(DECOR.forDecor(run.owner), 100, 0.8));
-  if (p.table != null) setProp(run, prop(run, "table"), p.table);
+  if (p.table != null) propSet(run, prop(run, "table"), p.table);
   for (const id of ["chair", "beach", "broom"]) if (p[id]) prop(run, id);
   const at = W.at.clock;
   if (p.clock && at) {
@@ -301,7 +291,6 @@ function scenery(run, ctx, p) {
     clockHands(run, W.clock, p.clock);
   }
 }
-const live = (d) => (d && !d.dead ? d : null);
 
 // ---- the people
 const FIT = { adult: { umbrella: [4, -16], mouth: [6, 10], glow: 80 }, kid: { umbrella: [2, -18], mouth: [4, 10], glow: 70 } };
@@ -311,7 +300,6 @@ function dress(run, el, look, who, carry) {
   LOOKS.dress(run, el, look, { umbrella: who === "swimmer" ? null : f.umbrella, strips: { snow: S[`${who}Snow`] }, glow: f.glow, mouth: f.mouth });
   if (carry) run.wear(el, S[carry], HELD[carry][0], HELD[carry][1], carry);
 }
-const putDown = (a, carry) => { const img = a.el.querySelector(`img[data-look="${carry}"]`); if (img) img.remove(); };
 const WHO = { host: { name: "host" }, guest: { name: "guest" }, kid: { name: "kid" }, swimmer: { name: "swimmer" } };
 // The cast (names; the first leads) drops onto the main card one by one
 // and walks up to the thing in its corner, in single file; beat(C, M, box,
@@ -320,7 +308,7 @@ const WHO = { host: { name: "host" }, guest: { name: "guest" }, kid: { name: "ki
 // change. → true when the beat played (or the fallback made the change).
 async function atThing(run, ctx, names, d, beat, o = {}) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, box = live(d) && firstBox(d);
+  const S = sprites(), look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, box = propLive(d) && firstBox(d);
   const tall = Math.max(...names.map((n) => S[n].h)) + (look.acc === "umbrella" ? 18 : 4) + (o.up || 0);
   const c = box && DECOR.forPass(run.owner).find((q) => q.el === box.card.el && q.room >= tall);
   const x1 = box ? box.x - (o.back || 14) : 0, gap = o.gap || 26, span = (names.length - 1) * gap;
@@ -350,17 +338,6 @@ async function atThing(run, ctx, names, d, beat, o = {}) {
   if (!did && !legs && !run.dead && o.fallback) { o.fallback(); did = true; }
   return did;
 }
-// A follower's frame from its movement on the trail: walking, jumping or standing.
-function trailPose(run, s, m) {
-  const f = Math.abs(m.dy) > 1.5 ? JUMP : Math.abs(m.dx) > 0.3 ? -1 : STAND;
-  if (s.frame === f) return;
-  s.frame = f;
-  if (s.loops) s.loops.forEach((a) => a.cancel());
-  s.loops = null;
-  const imgs = [...s.el.querySelectorAll("img.st")];
-  if (f < 0) s.loops = imgs.map((img) => run.loop(img, s.w, s.cycle, 4));
-  else imgs.forEach((img) => { img.style.transform = `translateX(${-f * s.w}px)`; });
-}
 // A walk past over the cards: the leader, and a follower on its trail.
 async function walkPast(run, ctx, lead, follow, o = {}) {
   if (!(await run.settle(1500))) return false;
@@ -385,13 +362,13 @@ const wish = (run, a) => rise(run, run.stage, sprites().wish, a.x, a.y - a.h - 2
 const quiet = (run, ctx) => walkPast(run, ctx, "guest");
 // The child counts twelve raisins into the dish, one by one. Counted already: a look.
 async function raisins(run, ctx, p, D) {
-  const d = run.pda.table, fill = () => { setProp(run, d, tableFrame(12, false)); see(D, "raisins"); };
+  const d = run.pda.table, fill = () => { propSet(run, d, tableFrame(12, false)); see(D, "raisins"); };
   if (p.again) return atThing(run, ctx, ["kid"], d, (C, M) => C.hold([[M[0], STAND]], 1600));
   return atThing(run, ctx, ["kid"], d, async (C, M) => {
     const a = M[0];
     for (let n = 1; n <= 12; n++) {
       if (!(await C.hold([[a, REACH]], 300))) return false;
-      setProp(run, d, tableFrame(n, false), false);
+      propSet(run, d, tableFrame(n, false), false);
       if (!(await C.hold([[a, STAND]], 160))) return false;
     }
     see(D, "raisins");
@@ -405,7 +382,7 @@ async function chair(run, ctx, p, D) {
   if (p.again) return atThing(run, ctx, ["host", "kid"], run.pda.table, (C, M) => C.hold(M.map((a) => [a, STAND]), 1600), { back: 40 });
   return atThing(run, ctx, ["host", "kid"], run.pda.table, async (C, M) => {
     if (!(await C.hold([[M[0], STAND]], 500))) return false;
-    putDown(M[0], "chair");
+    propDrop(M[0], "chair");
     set();
     return C.hold(M.map((a) => [a, STAND]), 1300);
   }, { back: 40, carry: { host: "chair" }, fallback: set });
@@ -417,7 +394,7 @@ async function chair(run, ctx, p, D) {
 // on: the strike is the midnight).
 async function midnight(run, ctx, p) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), look = LOOKS.of(ctx), W = run.pda, table = live(W.table), chairD = live(W.chair), clock = live(W.clock);
+  const S = sprites(), look = LOOKS.of(ctx), W = run.pda, table = propLive(W.table), chairD = propLive(W.chair), clock = propLive(W.clock);
   const tb = table && firstBox(table), cb = chairD && firstBox(chairD), up = look.acc === "umbrella" ? 18 : 4;
   const c = tb && DECOR.forPass(run.owner).find((k) => k.el === tb.card.el && k.room >= S.host.h + up);
   const seat = S.chair.h - 2 - 2 * (SEAT_ROW + 1), climb = !!(c && cb && c.room >= S.host.h + seat + up + 4);
@@ -431,7 +408,7 @@ async function midnight(run, ctx, p) {
         M.forEach((a) => C.pose(a, EAT));
         wish(run, M[i % M.length]);
       }
-      setProp(run, table, tableFrame(11 - i, true), false);
+      propSet(run, table, tableFrame(11 - i, true), false);
       const ok = clock ? await clockStrike(run, clock, { rings: 1, ms: 380, sparks: false }) : await run.sleep(380);
       if (!ok) return false;
       if (i === 11 && !run.dead) did = true;
@@ -507,7 +484,7 @@ const home = (run, ctx, p) => walkPast(run, ctx, "guest", null, { rockets: p.roc
 // the knees and straight back; a shiver in the cold.
 async function swim(run, ctx) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, sw = swimOf(ctx), bd = live(run.pda.beach), box = bd && firstBox(bd);
+  const S = sprites(), look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, sw = swimOf(ctx), bd = propLive(run.pda.beach), box = bd && firstBox(bd);
   const c = box && DECOR.forPass(run.owner).find((q) => q.el === box.card.el && q.room >= S.swimmer.h + 4);
   const edge = box ? box.x + 2 * (SAND + 1) : 0, x0 = c ? c.l + 24 : 0;
   const legs = c && edge - x0 >= 110 ? [{ c, x0, x1: edge, y: c.top - (c.cap ? 2 : 0) }] : null;
@@ -529,7 +506,7 @@ async function swim(run, ctx) {
     await kidTo;
     if (!(await C.jump(s, wait + 24, g.y, 14, JUMP, 520))) return;
     C.land(s, g);
-    putDown(kid, "towel");
+    propDrop(kid, "towel");
     C.pose(s, TOWEL, -1);
     if (sw.shiver) {
       if (!(await C.hold([[kid, STAND, 1], [s, [TOWEL, SHIVER], -1]], 1600, 110))) return;
@@ -553,17 +530,12 @@ const stroll = (run, ctx) => walkPast(run, ctx, "host", "kid", { speed: 42, cycl
 const SCENES = { quiet, raisins, chair, midnight, noise, home, swim, broom, stroll };
 
 // ---- one sequence
-// What this date has seen, kept on the card for the windows that follow (a new date starts afresh).
-function dateState(run) {
-  const o = run.owner, had = o.pdaDate;
-  return had && had.day === run.day ? had : (o.pdaDate = { day: run.day, st: {} });
-}
 const see = (D, scene) => { D.st = marks(D.st, scene); };
 async function passagemDeAno(run, ctx) {
   if (!run.pda) run.pda = {};
   run.pdaSide = -(run.pdaSide || -1); // alternate the side
   if (!(await run.settle(1500))) return;
-  const D = dateState(run), p = plan(ctx, D.st, run.pda.w);
+  const D = diaryOf(run, "pdaDate"), p = plan(ctx, D.st, run.pda.w);
   scenery(run, ctx, p);
   const did = await SCENES[p.opener || p.scene](run, ctx, p, D);
   run.pda.w = played(run.pda.w || {}, p, did);

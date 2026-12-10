@@ -24,6 +24,10 @@ ids keep working.
   (`skyfolk-show-craciun-ro.js`, `skyfolk-about-craciun-ro.js`, …). Copy
   every file of the release and remove the old `skyfolk-show-christmas.js`,
   `skyfolk-about-christmas.js` and the other files named by the old ids.
+- Under the hood, small functions that many shows carried a copy of are
+  shared now (#99), with no visible change. Manual install: two new helper
+  files come with the release, `skyfolk-helpers-props.js` and
+  `skyfolk-helpers-diary.js`; copy them with the others.
 
 A new regional show for Portugal: **Espírito Santo** (`espirito-santo-pt`),
 the Azorean feasts of the Holy Spirit, on Pentecost Sunday and Monday with

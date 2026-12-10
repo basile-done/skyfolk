@@ -39,8 +39,6 @@ const HK_PAL = {
   W: "#ece6da", P: "#d29a3c", Q: "#9a6424", E: "#d8a060", J: "#b8323a", // the plate, a latke and its edge, a doughnut and its jam
   G: "#e0a032", K: "#4a2f45", // the gift's paper; the note
 };
-// Template capitals → palette letters; other capitals clear.
-const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // A grown-up, 12 × 18, facing right: H hair, C top, L trousers, B shoes
 // (T cap, Z scarf for the passer-by). Frames: walk 0-3, jump 4, slip 5,
@@ -346,12 +344,6 @@ function actor(X, kind, home) {
   const dress = (el) => LOOKS.dress(run, el, look, { umbrella: home ? null : [-3, -12], strips: { snow: S[kind + "Snow"] }, glow: 60, mouth: kind === "kid" ? [6, 9] : [8, 9] });
   return C.actor(S[kind], WHO[kind].name, { speed: 56 * k, cycle: 480 / k, dress });
 }
-// a figure of the house fades in where it stands, and out again
-async function appear(X, a, x, d, ms = 800) {
-  const { C, L } = X;
-  C.place(a, x, L.y, d); C.pose(a, STAND, d);
-  return $(C.move(a.el, [{ ...C.at(a, x, L.y), opacity: 0 }, { ...C.at(a, x, L.y), opacity: 1 }], ms));
-}
 const fadeAway = (X, a, ms = 700) => X.C.move(a.el, [{ ...X.C.at(a, a.x, a.y), opacity: 1 }, { ...X.C.at(a, a.x, a.y), opacity: 0 }], ms);
 const hold = (X, a, f, ms, d) => $(X.C.hold([[a, f, d]], ms, 300));
 // Places beside the window on its card: left and right of the house front.
@@ -367,7 +359,7 @@ async function family(X, kid = true, together = false) {
   if (!at) throw STOP;
   const ps = X.seq % 2 ? 1 : -1, px0 = ps < 0 ? at.left : at.right, pa = actor(X, "parent", true), k = kid ? actor(X, "kid", true) : null;
   const pd = together ? ps : -ps, kx = together ? onLeg(X.L, px0 + ps * 34) : ps < 0 ? at.right : at.left, kd = together ? -ps : ps;
-  await Promise.all([appear(X, pa, px0, pd), k && X.C.wait(300).then((ok) => ok && appear(X, k, kx, kd))]);
+  await Promise.all([routeStepIn(X, pa, px0, pd), k && X.C.wait(300).then((ok) => ok && routeStepIn(X, k, kx, kd))]);
   return { pa, pd, k, kd, at };
 }
 const goIn = (X, ...list) => Promise.all(list.filter(Boolean).map((a, i) => X.C.wait(i * 300).then((ok) => ok && fadeAway(X, a))));
@@ -549,27 +541,14 @@ function stroll(X0) {
 }
 
 // ---- one sequence
-function routeTo(run, el, side) {
-  const cards = DECOR.forPass(run.owner), card = cards.find((c) => c.el === el);
-  if (!card) return null;
-  const legs = routeVia(run, { cards, side, want: new Set([el]), max: 3, room: 48 }), k = legOnCard(legs, el);
-  if (k < 0) return { legs: [cardLeg(card, side, 12)], k: 0 };
-  return { legs: legs.slice(0, k + 1), k };
-}
-// What this date has seen, kept on the card for the windows that follow (a
-// new date starts afresh).
-function dateState(run) {
-  const o = run.owner, had = o.hkDate;
-  return had && had.day === run.day ? had : (o.hkDate = { day: run.day, st: {} });
-}
 async function show(run, ctx) {
-  const S = sprites(), H = run.hk || (run.hk = { seq: 0, win: null }), D = dateState(run);
+  const S = sprites(), H = run.hk || (run.hk = { seq: 0, win: null }), D = diaryOf(run, "hkDate");
   const seq = H.seq++, side = seq % 2 ? -1 : 1;
   if (!(await run.settle(1500))) return;
   const P = plan(ctx, D.st), look = LOOKS.of(ctx), win = windowOn(run, S, P);
   const X0 = { run, S, ctx, P, st: D.st, seq, side, win, look, slip: !!look.slip };
   if (win) await prime(run, win, P);
-  const el = win && win.data.el, r = el && routeTo(run, el, side);
+  const el = win && win.data.el, r = el && routeToCard(run, el, side, { room: 48 });
   if (!r) { await Promise.all([stroll(X0), win ? lampOnly(X0) : true]); return run.sleep(1200); }
   await castPass(run, { side, legs: r.legs, stand: STAND, speed: 56, cycle: 480 }, async (C, legs) => {
     const L = legs[r.k];

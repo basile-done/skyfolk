@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.0";
 export const id = "weihnachten-de";
-export const helpers = ["sleigh","trail","tree"];
+export const helpers = ["props","sleigh","trail","tree"];
 export default function (K) {
 "use strict";
-const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, defineSeason, dots, evening, firstBox, followTrail, fr, frameHtml, giftArt, giftsUnder, glowHtml, lampsLit, lazyArt, line, out, puff, px, rise, shown, smallHours, snowTop, sweat, treeDress, treeOn, upperCards, wrapsOn } = K;
+const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, defineSeason, dots, evening, firstBox, followTrail, fr, frameHtml, giftArt, giftsUnder, glowHtml, lampsLit, lazyArt, line, out, propSet, puff, rise, shown, smallHours, snowTop, sweat, tint, trailPose, treeDress, treeOn, upperCards, wrapsOn } = K;
 { // the show's own code
 // weihnachten-de: Weihnachten, Christmas in Germany, 24–26 Dec (lead-up 22–23 Dec: the Advent wreath with its four candles lit at dusk, a calendar door opened each morning, biscuits baked, the Barbara branch in bud; the 24th: the last door, the branch in bloom, the tree dressed in the afternoon, then the children wait at the closed door until it opens on the lit room and the presents, and sing; sausages and potato salad later; the 25th: the roast goose; the 26th: a walk past the tree)
 //
@@ -55,8 +55,6 @@ const WD_PAL = {
   ...PAL,
   f: "#ffd98a", x: "#f08a2c", c: "#d9a55b", q: "#9b3b2a", m: "#e9d58e", z: "#a8622a", j: "#2b6b37", i: "#b9bcc2", p: "#f6c9d4", h: "#cfe3a6", t: "#c8323c",
 }; // f warm light, x flame, c biscuit, q sausage, m potato salad, z roast, j dark fir, i tin, p blossom pink, h bud green, t candle red
-// Template capitals → palette letters ({ C: "r", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // A child, 10 × 14, facing right: B bobble, C cap, W scarf, P coat, L
 // trousers. Front hand (7, 8). Frames: walk 0–3, jump 4, slip 5, stand 6, reach 7.
@@ -226,13 +224,6 @@ function prop(run, id, o = {}) {
   }));
 }
 const SETTLE = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.08,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
-// Change a thing's data and redraw it, with a soft dip when it was on view.
-function setProp(run, d, data) {
-  if (!d || d.dead || Object.keys(data).every((k) => d.data[k] === data[k])) return;
-  Object.assign(d.data, data);
-  DECOR.redraw(d);
-  if (d.g && d.boxes.size) run.fx(d.g, [{ opacity: 0.3, offset: 0 }], { duration: 300, easing: "ease-out" });
-}
 const candlesLit = (box) => (box.data.lit != null ? box.data.lit : lampsLit(box.ctx) ? 4 : 0);
 function scenery(run, ctx, p) {
   const W = run.wd;
@@ -240,10 +231,10 @@ function scenery(run, ctx, p) {
   if (!W.at) W.at = layout(run, tree, p.day, p.day === 0 || p.entry != null);
   if (tree && p.tree > tree.data.stage && p.scene !== "dressing") treeDress(run, tree, p.tree);
   prop(run, "wreath", { frame: candlesLit, glow: (box, f) => (f ? 26 : 0), gy: () => 9 });
-  setProp(run, prop(run, "barbara"), { f: p.bloom ? 1 : 0 });
-  if (p.day <= 0) setProp(run, prop(run, "calendar", { frame: (box) => box.data.open, data: { open: p.doors } }), { open: p.doors });
-  if (p.scene === "baking") setProp(run, prop(run, "biscuits"), { f: weatherOf(ctx).covered ? 1 : 0 });
-  if (p.entry != null) setProp(run, prop(run, "door", { glow: (box, f) => (f === OPEN ? 56 : 0) }), { f: p.entry });
+  propSet(run, prop(run, "barbara"), { f: p.bloom ? 1 : 0 });
+  if (p.day <= 0) propSet(run, prop(run, "calendar", { frame: (box) => box.data.open, data: { open: p.doors } }), { open: p.doors });
+  if (p.scene === "baking") propSet(run, prop(run, "biscuits"), { f: weatherOf(ctx).covered ? 1 : 0 });
+  if (p.entry != null) propSet(run, prop(run, "door", { glow: (box, f) => (f === OPEN ? 56 : 0) }), { f: p.entry });
   if (tree && p.under === "wraps") {
     giftsUnder(run, tree, []);
     wrapsOn(run, { tree, cards: 1 });
@@ -262,17 +253,6 @@ const wearOf = (who) => { const S = sprites(), fit = who === "parent" ? FIT.adul
 function dress(run, el, look, who, prop) {
   LOOKS.dress(run, el, look, wearOf(who));
   if (prop) run.wear(el, sprites()[prop], HOLD[prop][0], HOLD[prop][1], prop);
-}
-// A follower's frame from its movement on the trail: walking, jumping or standing.
-function trailPose(run, s, m) {
-  const f = Math.abs(m.dy) > 1.5 ? 4 : Math.abs(m.dx) > 0.3 ? -1 : STAND;
-  if (s.frame === f) return;
-  s.frame = f;
-  if (s.loops) s.loops.forEach((a) => a.cancel());
-  s.loops = null;
-  const imgs = [...s.el.querySelectorAll("img.st")];
-  if (f < 0) s.loops = imgs.map((img) => run.loop(img, s.w, s.cycle, 4));
-  else imgs.forEach((img) => { img.style.transform = `translateX(${-f * s.w}px)`; });
 }
 // The parent over the cards (carrying o.prop), the children on its trail behind.
 async function family(run, ctx, kids, o = {}) {
@@ -311,9 +291,9 @@ const sing = (run, a, n = 3) => { for (let k = 0; k < n; k++) rise(run, a.el, sp
 // ---- the scenes
 async function calendar(run, ctx, p) {
   const d = run.wd.calendar;
-  setProp(run, d, { open: p.door - 1 });
+  propSet(run, d, { open: p.door - 1 });
   await visit(run, ctx, "kid", d, "calendar-door", async (a, C) => {
-    setProp(run, d, { open: p.door });
+    propSet(run, d, { open: p.door });
     sparkle(run, d);
     return C.hold([[a, STAND]], 600);
   });
@@ -333,12 +313,12 @@ async function baking(run, ctx) {
 }
 async function wreath(run, ctx) {
   const d = run.wd.wreath;
-  setProp(run, d, { lit: 0 });
+  propSet(run, d, { lit: 0 });
   await visit(run, ctx, "parent", d, "wreath-candles", async (a, C) => {
     run.wd.wreathLit = true;
     for (let i = 1; i <= 4; i++) {
       if (!(await C.hold([[a, REACH]], 650))) return false;
-      setProp(run, d, { lit: i });
+      propSet(run, d, { lit: i });
       sparkle(run, d, CANDLE_X[i - 1] / 18);
     }
     return C.hold([[a, STAND]], 700);
@@ -351,7 +331,7 @@ async function candles(run, ctx) {
   await run.sleep(1600);
 }
 async function dressing(run, ctx, p, tree) {
-  if (tree && !tree.dead && tree.data.stage) setProp(run, tree, { stage: 0 });
+  if (tree && !tree.dead && tree.data.stage) propSet(run, tree, { stage: 0 });
   await visit(run, ctx, "parent", tree, "tree-dressing", async (a, C) => {
     for (const st of [1, 2, 3]) {
       if (!(await C.hold([[a, [REACH, STAND]]], 900))) return false;
@@ -366,7 +346,7 @@ async function door(run, ctx, p, tree) {
   const dd = run.wd.door;
   const open = () => {
     run.wd.opened = true;
-    setProp(run, dd, { f: OPEN });
+    propSet(run, dd, { f: OPEN });
     if (tree && !tree.dead) run.wd.under = giftsUnder(run, tree, giftList(), { room: giftList() });
   };
   if (!(await run.settle(1500))) { if (!run.dead) open(); return; }

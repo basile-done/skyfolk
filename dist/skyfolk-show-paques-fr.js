@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.0";
 export const id = "paques-fr";
-export const helpers = ["eggs","route"];
+export const helpers = ["diary","eggs","props","route"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, breath, cardPass, castPass, defineSeason, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggVisit, eggsFall, eggsOn, evening, firstBox, flyby, follow, fr, frameHtml, grid, groupPass, lazyArt, line, out, px, smallHours, snowTop, stamp, sweat, upperCards, westernEaster } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, breath, cardPass, castPass, defineSeason, diaryMark, diaryOf, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggVisit, eggsFall, eggsOn, evening, firstBox, flyby, fr, frameHtml, grid, groupPass, lazyArt, line, out, propLive, px, smallHours, snowTop, stamp, sweat, tint, upperCards, westernEaster } = K;
 { // the show's own code
 // paques-fr: Pâques, Easter in France, Good Friday to Easter Monday (Good Friday: the belfry with its two bronze bells, calm; at dusk the bells grow small wings and fly away, the belfry empty; Holy Saturday: the silent, empty belfry, a child walks to it and looks; Easter Sunday: the bells fly back over the cards dropping chocolate eggs that land half behind them, then swing home in the belfry; children with baskets hunt the eggs, a pass each; Easter Monday, the day off: the full basket on a card, a parent and a child walk over the cards together)
 //
@@ -60,8 +60,6 @@ const PQ_PAL = {
   ...PAL,
   c: "#cdbfa6", q: "#9a8b72", j: "#3b3330", t: "#56606c", h: "#7d8996", x: "#b07a36", z: "#74501f", f: "#e6bd72", i: "#c9cfd8", m: "#2b3a67", p: "#b89a6a",
 }; // c stone, q its shade, j an opening's dark, t slate, h its light, x bronze, z its shade, f its light, i the wings' shade, m navy, p a light jacket
-// Template capitals → palette letters ({ J: "r", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // The child, 10 × 13, facing right: H hair, W collar, J jumper. Frames:
 // walk 0–3, jump 4, slip 5, stand 6, stoop 7 (reaching down to an egg).
@@ -161,12 +159,11 @@ function plan(ctx, st = {}) {
 const flightMs = (ctx) => (ctx.family === "storm" || ctx.family === "exceptional" ? 3600 : /windy/.test(ctx.condition || "") ? 4400 : 5200);
 
 // ---- the scenery
-const live = (d) => (d && !d.dead ? d : null);
 // The belfry in the top-right corner of the first upper card (made once
 // per window), in the frame the plan gives; data.ring: the bells swinging.
 function belfryOn(run, f) {
   const W = run.pq, S = sprites(), sp = S.belfry;
-  if (W.belfry) return live(W.belfry);
+  if (W.belfry) return propLive(W.belfry);
   const card = upperCards(DECOR.forDecor(run.owner), 100, 0.8)[0];
   if (!card) return null;
   let loop = null;
@@ -185,7 +182,7 @@ function belfryOn(run, f) {
 }
 // The belfry's frame changed (and the swing on or off), with a soft dip on view.
 function setBelfry(run, f, ring = false) {
-  const d = live(run.pq.belfry);
+  const d = propLive(run.pq.belfry);
   if (!d || (d.data.f === f && d.data.ring === ring)) return;
   Object.assign(d.data, { f, ring });
   DECOR.redraw(d);
@@ -198,11 +195,11 @@ function setBelfry(run, f, ring = false) {
 function eggsFor(run, D, there) {
   const W = run.pq;
   if (W.eggs) {
-    const d = live(W.eggs);
+    const d = propLive(W.eggs);
     if (d && there) d.data.spots.forEach((s) => { if (s.frame < 0 && !s.found) eggSet(run, d, s, s.egg); });
     return d;
   }
-  const cards = upperCards(DECOR.forDecor(run.owner), 80), b = live(W.belfry);
+  const cards = upperCards(DECOR.forDecor(run.owner), 80), b = propLive(W.belfry);
   const avoid = b ? [{ el: b.data.el, from: 0.58, to: 1 }] : [];
   D.spots = eggSpotsKept(D.spots, cards, EGGS_N, { there, avoid, egg: (i) => i % PQ_CHOC.length });
   return (W.eggs = eggsOn(run, D.spots, { sprite: eggArt(PQ_EGGS), hidden: true }));
@@ -212,7 +209,7 @@ function scenery(run, ctx, p, D) {
   if (belfryOn(run, p.belfry)) setBelfry(run, p.belfry);
   if (p.eggs) eggsFor(run, D, p.there);
   if (p.basket) {
-    const b = live(W.belfry);
+    const b = propLive(W.belfry);
     W.basket = basketOn(run, { ...PQ_BASKET, fill: BASKET_FULL, avoid: b ? [b.data.el] : [] }) || basketOn(run, { ...PQ_BASKET, fill: BASKET_FULL, at: 0.25, card: b && b.data.el });
   }
 }
@@ -225,7 +222,6 @@ const fitOf = (who) => (who === "parent" ? FIT.parent : FIT.kid);
 const wear = (who) => { const f = fitOf(who); return { umbrella: f.umbrella, strips: { snow: sprites()[`${who}Snow`] }, glow: f.glow, mouth: f.mouth }; };
 const dress = (run, el, look, who) => LOOKS.dress(run, el, look, wear(who));
 const kidOf = (side) => (side > 0 ? "kidBlue" : "kidRed");
-const see = (D, mark, v = true) => { D.st = { ...D.st, [mark]: v }; };
 
 // ---- the scenes
 // Nothing moves: the belfry stands (Good Friday; the night).
@@ -237,7 +233,7 @@ async function leave(run, ctx, p, D) {
   if (!(await run.sleep(2000))) return; // the bells seen hanging first
   setBelfry(run, WINGED);
   if (!(await run.sleep(1800))) return;
-  see(D, "gone");
+  diaryMark(D, "gone");
   setBelfry(run, EMPTY);
   await flyby(run, { sprite: sprites().flight, name: "bells", dir: run.pqSide, ms: flightMs(ctx), frames: 2, frameMs: 260 });
   await run.sleep(2400);
@@ -245,7 +241,7 @@ async function leave(run, ctx, p, D) {
 // Holy Saturday by day: a child walks to the empty belfry, stands looking at it, and goes.
 async function look(run, ctx) {
   if (!(await run.settle(1500))) return;
-  const S = sprites(), who = kidOf(run.pqSide), lk = LOOKS.of(ctx), b = live(run.pq.belfry), box = b && firstBox(b);
+  const S = sprites(), who = kidOf(run.pqSide), lk = LOOKS.of(ctx), b = propLive(run.pq.belfry), box = b && firstBox(b);
   const o = { sprite: S[who], name: "child", side: run.pqSide, look: lk, frames: KID_FRAMES, dress: (el) => dress(run, el, lk, who) };
   const r = box ? await eggVisit(run, { ...o, reach: box.w / 2 + 12 }, [{ el: b.data.el, x: box.x + box.w / 2 }], (t, a, C) => C.wait(2600)) : null;
   if (!r) await cardPass(run, o);
@@ -260,14 +256,14 @@ async function ret(run, ctx, p, D) {
   const S = sprites(), ms = flightMs(ctx);
   let flew = false;
   for (const dir of [run.pqSide, -run.pqSide]) {
-    const eggs = live(run.pq.eggs);
+    const eggs = propLive(run.pq.eggs);
     if (eggs) eggsFall(run, eggs, { dir, ms, w: S.flight.w, h: S.flight.h, glint: true });
     if (!(await flyby(run, { sprite: S.flight, name: "bells", dir, ms, frames: 2, frameMs: 260 }))) break;
     flew = true;
     if (!(await run.sleep(700))) break;
   }
   if (!flew) return; // not one flight seen whole (the tab hidden, the window over): the return is left for the next window
-  see(D, "back"); // the bells are home
+  diaryMark(D, "back"); // the bells are home
   setBelfry(run, BELLS, true);
   if (await run.sleep(3200)) setBelfry(run, BELLS);
   await run.sleep(1400);
@@ -295,12 +291,8 @@ async function monday(run, ctx) {
 const SCENES = { calm, still: calm, leave, look, return: ret, hunt, basket: hunt, monday };
 
 // ---- one sequence
-// What this date has seen, kept on the card for the windows that follow
-// (a new date starts afresh); each mark is set the moment it happens.
-function dateState(run) {
-  const o = run.owner, had = o.pqDate;
-  return had && had.day === run.day ? had : (o.pqDate = { day: run.day, st: {}, spots: null });
-}
+// What this date has seen, kept on the card (diaryOf).
+const dateState = (run) => diaryOf(run, "pqDate", { spots: null });
 async function paques(run, ctx) {
   run.pq = run.pq || {};
   run.pqSide = -(run.pqSide || -1); // alternate the side

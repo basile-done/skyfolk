@@ -432,12 +432,8 @@ async function skyBeat(X, list, dawn) {
 // ---- routes: to a scene's card, never across another nativity's card
 const lapEls = (st) => [st.cards.casa, st.cards.casa2].filter(Boolean);
 function routeTo(run, st, el, side) {
-  const bad = new Set(lapEls(st).filter((e) => e !== el)), cards = DECOR.forPass(run.owner).filter((c) => !bad.has(c.el)), card = cards.find((c) => c.el === el);
-  if (!card) return null;
-  let legs = routeVia(run, { cards, side, want: new Set([el]), max: 3, room: 48 });
-  const k = legOnCard(legs, el);
-  if (k < 0) return { legs: [cardLeg(card, side, 12)], k: 0, card };
-  return { legs: legs.slice(0, k + 1), k, card };
+  const bad = new Set(lapEls(st).filter((e) => e !== el));
+  return routeToCard(run, el, side, { room: 48, cards: DECOR.forPass(run.owner).filter((c) => !bad.has(c.el)) });
 }
 const DOOR_PX = (DOOR + 1) * 2 + 1;
 function centreOf(st, key, card) {

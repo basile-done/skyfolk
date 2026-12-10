@@ -411,12 +411,6 @@ function actor(X, kind, o = {}) {
   return X.C.actor(X.S[kind], (WHO[kind] || { name: kind }).name, { speed: (o.speed || 56) * k, cycle: 480 / k, dress: dressOf(X, kind, o) });
 }
 const hold = (X, a, f, ms, d) => $(X.C.hold([[a, f, d]], ms, 300));
-// a few steps back the way they came, a hop down, faded (Santo Amaro's leave)
-async function leave(X, a, dir) {
-  const { C, L } = X, x = onLeg(L, a.x + dir * 26);
-  if (Math.abs(x - a.x) > 4 && !(await C.walk(a, L, x))) return false;
-  return C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + dir * 22, a.y + 30), opacity: 0 }], 520, "ease-in");
-}
 // a note rising from a folião's instrument (a small picture; no sound)
 const note = (X, a) => { const p = onActor(a, [30, 8]); if (p && shown(a.el)) rise(X.run, X.run.stage, X.S.nota, p.x, p.y, { clear: true, up: 22, ms: 1600 }); };
 // the foliões play where they stand: the two beats in turn, notes rising
@@ -428,14 +422,6 @@ async function playing(X, list, ms) {
 }
 
 // ---- routes
-// to the feast card: the legs up to it (its leg stretched across the card), or one leg on it
-function routeTo(run, el, side, whole) {
-  const cards = DECOR.forPass(run.owner), card = cards.find((c) => c.el === el);
-  if (!card) return null;
-  const legs = routeVia(run, { cards, side, want: new Set([el]), max: whole ? 4 : 3, room: 60 }), k = legOnCard(legs, el);
-  if (k < 0) return { legs: [cardLeg(card, side, 12)], k: 0 };
-  return { legs: whole ? legs : legs.slice(0, k + 1), k };
-}
 async function atFeast(X0, act) {
   const { run, side, P, r, look } = X0, k0 = look.hurry ? LOOKS.HURRY : 1;
   return castPass(run, { side, legs: r.legs, stand: 6, speed: 56 * k0, cycle: 480 / k0 }, async (C, legs) => {
@@ -450,12 +436,6 @@ async function atFeast(X0, act) {
 }
 // (one route member per actor, so a second walk goes on from where it is)
 const walkIn = (X, a, x) => walkRoute(X.C, X.legs, a.m || (a.m = { a }), X.k, x, { slip: (m, g) => g < X.k && X.slip && !(X.slip = false) });
-// someone already at the table or the door fades in where they stand
-async function appear(X, a, x, d, ms = 800) {
-  const { C, L } = X;
-  C.place(a, x, L.y, d); C.pose(a, 6, d);
-  return $(C.move(a.el, [{ ...C.at(a, x, L.y), opacity: 0 }, { ...C.at(a, x, L.y), opacity: 1 }], ms));
-}
 
 // The band: the flag at the head on Sunday and Monday mornings, the three
 // foliões, and in the lead-up the young cattle walking behind.
@@ -510,7 +490,7 @@ const atImperio = (X0) => atFeast(X0, async (X) => {
   await $(C.wait(600));
   await $(C.walk(m, X.L, onLeg(X.L, at - d * 20)));
   await hold(X, m, PF.stand, 1800, d);
-  return $(leave(X, m, -d));
+  return $(routeStepOut(X, m, -d));
 });
 // Guests walk to their places and sit (the figure fades into the seated one behind the table).
 async function sit(X, a, i, kind) {
@@ -528,7 +508,7 @@ async function rise1(X, i) {
   if (!kind || !p) return null;
   const a = actor(X, kind);
   want(X, "seats", i, null, 500);
-  await appear(X, a, onLeg(X.L, p.x), d, 500);
+  await routeStepIn(X, a, onLeg(X.L, p.x), d, 500);
   return a;
 }
 // The table's places and what is on them change by cross-fades that may
@@ -592,7 +572,7 @@ const SCENES = {
     await hold(X, m.a, PF.stand, 1200, -d);
     nod(X.run, m.a);
     await $(C.wait(800));
-    return $(leave(X, m.a, d));
+    return $(routeStepOut(X, m.a, d));
   }),
   // Monday afternoon: the table cleared and laid again; strangers sit down
   segunda: (X0) => atFeast(X0, async (X) => {
@@ -603,7 +583,7 @@ const SCENES = {
     await $(walkIn(X, m.a, onLeg(X.L, tablePt(h.mesa, X.first).x - d * 34)));
     await hold(X, m.a, PF.wave, 900, d);
     const up = await Promise.all([0, 1].map((i) => C.wait(i * 500).then((ok) => ok && rise1(X, i))));
-    await $(Promise.all(up.map((a, j) => a && C.wait(400 + j * 500).then((ok) => ok && leave(X, a, -d)))));
+    await $(Promise.all(up.map((a, j) => a && C.wait(400 + j * 500).then((ok) => ok && routeStepOut(X, a, -d)))));
     // cleared from the near place to the far one, laid again on the way back
     m.a.carry = PF.carry;
     for (const i of X.near) {
@@ -619,7 +599,7 @@ const SCENES = {
     await $(Promise.all(come.map((g, j) => C.wait(j * 1300).then((ok) => ok && sit(X, actor(X, g.k), g.i, g.k)))));
     await eat(X, come.map((g) => g.i));
     await hold(X, m.a, PF.wave, 1000, d);
-    return $(leave(X, m.a, -d));
+    return $(routeStepOut(X, m.a, -d));
   }),
   // dusk: each guest rises, is handed a loaf, and goes off with it
   despedida: (X0) => atFeast(X0, async (X) => {
@@ -642,13 +622,13 @@ const SCENES = {
       C.pose(a, PF.carry, d);
       await $(C.wait(300));
       C.pose(m, PF.carry, -d);
-      C.wait(200).then((ok) => ok && leave(X, a, -d));
+      C.wait(200).then((ok) => ok && routeStepOut(X, a, -d));
       await $(C.wait(900));
     }
     await hold(X, m, PF.stand, 900, -d);
     nod(run, m);
     await $(C.wait(700));
-    return $(leave(X, m, d));
+    return $(routeStepOut(X, m, d));
   }),
   // the lead-up evenings: at a house door, the host hands each neighbour a round sweet loaf
   sovadas: (X0) => atFeast(X0, async (X) => {
@@ -672,7 +652,7 @@ const SCENES = {
     if (!ok) return;
     nod(run, M[0].a);
     await $(C.wait(500));
-    return $(Promise.all(M.map((g, j) => C.wait(j * 400).then((v) => v && leave(X, g.a, -1)))));
+    return $(Promise.all(M.map((g, j) => C.wait(j * 400).then((v) => v && routeStepOut(X, g.a, -1)))));
   }),
 };
 
@@ -698,7 +678,7 @@ async function show(run, ctx) {
   const card = feastCard(run, st);
   if (!card) { await (BAND.includes(P.scene) ? procession(X0, null, -1) : stroll(X0)); return run.sleep(1200); }
   st.last = card.el;
-  const whole = BAND.includes(P.scene), r = routeTo(run, card.el, side, whole);
+  const whole = BAND.includes(P.scene), r = routeToCard(run, card.el, side, { room: 60, whole });
   const h = setFeast(run, S, P, card, r ? legDir(r.legs[r.k]) : side);
   try {
     await (r ? SCENES[P.scene]({ ...X0, card, h, r, whole }) : procession({ ...X0, h }, null, -1));

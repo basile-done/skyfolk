@@ -253,13 +253,12 @@ function stageOf(run) {
   }
   return W;
 }
-const live = (d) => (d && !d.dead && !d.leaving ? d : null);
 const far = (W) => (W.side > 0 ? "top-right" : "top-left");
 const atF = (W, f) => (W.side > 0 ? f : 1 - f);
 // A decoration of the show (made once per window): kept while its scene plays.
 function deco(run, key, o) {
   const W = run.dj;
-  if (live(W.d[key])) return W.d[key];
+  if (propLive(W.d[key], true)) return W.d[key];
   if (!o.el) return null;
   return (W.d[key] = run.decorate({
     id: ID[key], zone: o.zone || "centre-top", at: o.at, w: o.w, h: o.h, inset: o.inset != null ? o.inset : 8, sink: 2,
@@ -270,13 +269,13 @@ function deco(run, key, o) {
 // New data for a decoration at a new sequence: the changed values set, the
 // last of them through the shared cross-fade (never a pop).
 function refresh(run, d, want, ms = 700) {
-  const ch = live(d) ? Object.keys(want).filter((k) => d.data[k] !== want[k]) : [];
+  const ch = propLive(d, true) ? Object.keys(want).filter((k) => d.data[k] !== want[k]) : [];
   if (!ch.length) return;
   const k = ch.pop();
   for (const j of ch) d.data[j] = want[j];
   fadeFrame(run, d, want[k], ms, k);
 }
-const spotX = (d, dx = 0) => { const b = live(d) && firstBox(d); return b ? b.x + dx : null; };
+const spotX = (d, dx = 0) => { const b = propLive(d, true) && firstBox(d); return b ? b.x + dx : null; };
 const scenesKeep = (run, ...names) => () => names.includes(plan(run.ctx()).scene);
 
 // The cow, standing (or grazing, or lying) at the far end of the stage, or
@@ -292,7 +291,7 @@ const drawCow = (run) => (box) => {
 // it, it leaves (the figures walk the bottom edge with no decoration).
 function cowOn(run, P) {
   const W = run.dj, el = W.el && (P.cowAway ? W.other : W.el), want = { f: P.cow, wreath: P.cowWreath, snow: P.snow, flip: P.cowAway ? false : W.side > 0 };
-  let d = live(W.d.cow);
+  let d = propLive(W.d.cow, true);
   if (d && (d.data.el !== el || d.data.away !== P.cowAway)) { DECOR.retire(d); d = W.d.cow = null; }
   if (!el) return null;
   if (d) { refresh(run, d, want); return d; }
@@ -304,7 +303,7 @@ function herbsOn(run, P) {
   const W = run.dj, c = DECOR.forDecor(run.owner).find((k) => k.el === W.el);
   if (!c) return null;
   const n = c.width >= 220 ? 3 : 2, w = Math.round(Math.min(c.width - COW_W - 40, c.width * 0.62));
-  const d = live(W.d.herbs);
+  const d = propLive(W.d.herbs, true);
   if (d) { refresh(run, d, { picked: "", wind: P.wind }); return d; }
   return deco(run, "herbs", {
     el: W.el, at: atF(W, 0.4), w, h: 22, data: { n, picked: "", wind: P.wind }, keep: scenesKeep(run, "gather", "watch"),
@@ -319,7 +318,7 @@ const herbAt = (n, i, w) => (w * (2 * i + 1)) / (2 * n);
 // The gate with its wreath (data.on), the wreath swaying in the wind.
 function gateOn(run, P) {
   const W = run.dj, want = { on: P.gate, snow: P.snow, wind: P.wind };
-  const d = live(W.d.gate);
+  const d = propLive(W.d.gate, true);
   if (d) { refresh(run, d, want); return d; }
   return deco(run, "gate", {
     el: W.el, at: atF(W, 0.5), w: GATE_W, h: 48, data: want, keep: scenesKeep(run, "hang", "down"),
@@ -332,11 +331,11 @@ function gateOn(run, P) {
     },
   });
 }
-const gateSet = (run, on) => fadeFrame(run, live(run.dj.d.gate), on, 450, "on");
+const gateSet = (run, on) => fadeFrame(run, propLive(run.dj.d.gate, true), on, 450, "on");
 // The mill at the far end of the stage: its wheel turning, drops falling from it.
 const MILL_DRIP = [24, 38]; // where the wheel lets its drops fall (px in the box, near side)
 function millOn(run, P) {
-  const W = run.dj, d0 = live(W.d.mill);
+  const W = run.dj, d0 = propLive(W.d.mill, true);
   if (d0) { d0.data.drip = P.drip; return d0; }
   const d = deco(run, "mill", {
     el: W.el, zone: far(W), w: MILL_W, h: 56, inset: 4, data: { drip: P.drip, flip: W.side < 0 }, keep: scenesKeep(run, "mill"),
@@ -351,14 +350,14 @@ function millOn(run, P) {
 }
 const dripX = (W, b) => b.x + (W.side > 0 ? MILL_DRIP[0] : b.w - MILL_DRIP[0]);
 function drip(run, d) {
-  if (!live(d) || run.dead) return;
+  if (!propLive(d, true) || run.dead) return;
   const b = firstBox(d);
   if (b && !d.leaving) puff(run, dripX(run.dj, b), b.y + MILL_DRIP[1], { parent: d.g, n: 2, spread: 6, colour: d.data.drip, dy: 10, ms: 700 });
   run.later(550, () => drip(run, d));
 }
 // The tree with the swing; the rig (data.rig: its frame) turns about the branch.
 function swingOn(run, P) {
-  const W = run.dj, d0 = live(W.d.swing);
+  const W = run.dj, d0 = propLive(W.d.swing, true);
   if (d0) { refresh(run, d0, { rig: 0, snow: P.snow, wind: P.wind }); return d0; }
   return deco(run, "swing", {
     el: W.el, at: atF(W, 0.55), w: TREE_W, h: TREE_H, inset: 4, data: { rig: 0, snow: P.snow, wind: P.wind, flip: W.side < 0 }, keep: scenesKeep(run, "swing"),
@@ -371,9 +370,9 @@ function swingOn(run, P) {
     },
   });
 }
-const rigEl = (d) => { const b = live(d) && firstBox(d); return b && b.el.querySelector("[data-rig]"); };
+const rigEl = (d) => { const b = propLive(d, true) && firstBox(d); return b && b.el.querySelector("[data-rig]"); };
 function rigSet(run, f) {
-  const d = live(run.dj.d.swing);
+  const d = propLive(run.dj.d.swing, true);
   if (!d) return;
   d.data.rig = f;
   for (const b of boxesOf(d)) setFrame(b.el.querySelector("[data-sway]"), sprites().rig, f);
@@ -447,7 +446,7 @@ async function gather(run, ctx, P) {
   let basket = null;
   await scene(run, ctx, P, ["girl"], [(el, a) => { basket = inHand(a, "basket", 0, WHO.girl.hand); }], async (C, [a], L, s) => {
     await $(dropIn(C, a, L, s));
-    const hb = live(herbs) && firstBox(herbs), n = hb ? hb.data.n : 0;
+    const hb = propLive(herbs, true) && firstBox(herbs), n = hb ? hb.data.n : 0;
     let slipped = !P.slip;
     for (let j = 0; j < n; j++) {
       const i = s > 0 ? j : n - 1 - j, x = clampX(L, hb.x + herbAt(n, i, hb.w) - s * 14);
@@ -457,7 +456,7 @@ async function gather(run, ctx, P) {
       C.pose(a, F.CROUCH, s);
       moveTo(basket, [WHO.girl.hand[0], 28], sprites().basket);
       await $(C.wait(700));
-      if (live(herbs)) { herbs.data.picked += i; DECOR.redraw(herbs); puff(run, x + s * 14, L.y - 6, { n: 3, spread: 8, colour: DJ_PAL.G, dy: -6 }); }
+      if (propLive(herbs, true)) { herbs.data.picked += i; DECOR.redraw(herbs); puff(run, x + s * 14, L.y - 6, { n: 3, spread: 8, colour: DJ_PAL.G, dy: -6 }); }
       setFrame(basket, sprites().basket, Math.min(3, j + 1));
       await $(C.wait(400));
       C.pose(a, 0, s);
@@ -541,7 +540,7 @@ async function mill(run, ctx, P) {
   const d = millOn(run, P);
   cowOn(run, P);
   await scene(run, ctx, P, ["lad", "girl"], [(el, a) => { inHand(a, "jug", 0, WHO.lad.hand); }, (el, a) => { inHand(a, "bowl", 0, WHO.girl.hand); }], async (C, [m, g], L, s) => {
-    const b = live(d) && firstBox(d), wx = clampX(L, b ? dripX(run.dj, b) - s * 18 : (L.x0 + L.x1) / 2);
+    const b = propLive(d, true) && firstBox(d), wx = clampX(L, b ? dripX(run.dj, b) - s * 18 : (L.x0 + L.x1) / 2);
     await $(dropIn(C, m, L, s));
     const her = C.wait(900).then((ok) => ok && dropIn(C, g, L, s)).then((ok) => ok && C.walk(g, L, clampX(L, wx - s * 28)));
     await $(C.walk(m, L, wx));
@@ -569,7 +568,7 @@ async function swing(run, ctx, P) {
   cowOn(run, P);
   const halt = () => rigSet(run, 0);
   await scene(run, ctx, P, ["girl", "lad"], [], async (C, [g, m], L, s) => {
-    const b = live(d) && firstBox(d), px = b ? b.x + (s > 0 ? (PIVOT[0] + 1) * 2 : b.w - (PIVOT[0] + 1) * 2) : (L.x0 + L.x1) / 2;
+    const b = propLive(d, true) && firstBox(d), px = b ? b.x + (s > 0 ? (PIVOT[0] + 1) * 2 : b.w - (PIVOT[0] + 1) * 2) : (L.x0 + L.x1) / 2;
     const seat = clampX(L, px), period = 1400;
     await $(dropIn(C, g, L, s));
     const him = C.wait(700).then((ok) => ok && dropIn(C, m, L, s)).then((ok) => ok && C.walk(m, L, clampX(L, seat - s * 32)));

@@ -1,4 +1,4 @@
-// route: a group on a route with its stops and cues (groupPass), the legs it walks (legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard), one member walking it (walkRoute, walkOff, legHop) and routes through given cards (routeVia, routeStops)
+// route: a group on a route with its stops and cues (groupPass), the legs it walks (legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard), one member walking it (walkRoute, walkOff, legHop), routes through given cards (routeVia, routeStops) and a visit to a card (routeToCard, routeStepIn, routeStepOut)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "A group on a route".
 
 const legDir = (L) => Math.sign(L.x1 - L.x0) || 1;
@@ -44,6 +44,35 @@ function routeVia(run, o = {}) {
     if (n > top) { best = legs; top = n; }
   }
   return best;
+}
+// A route to the card of element el for a visit to something on it: from
+// side, up to 3 legs (o.whole: 4, and the legs after it kept too), over
+// cards with o.room px above them (56), from o.cards (the platforms). The
+// legs end on el's card; when no route reaches it, one leg along that card
+// (12 px in). → { legs, k (the leg on el's card), card } or null (el is no
+// card of o.cards).
+function routeToCard(run, el, side, o = {}) {
+  const cards = o.cards || DECOR.forPass(run.owner), card = cards.find((c) => c.el === el);
+  if (!card) return null;
+  const legs = routeVia(run, { cards, side, want: new Set([el]), max: o.whole ? 4 : 3, room: o.room || 56 }), k = legOnCard(legs, el);
+  if (k < 0) return { legs: [cardLeg(card, side, 12)], k: 0, card };
+  return { legs: o.whole ? legs : legs.slice(0, k + 1), k, card };
+}
+// A visit's figure a fades in where it stands, at x on leg X.L facing d,
+// over ms (800), at y (the leg's), in frame f (6: standing): someone at
+// home, or out of the fog. X: { C, L }. → true (once halted it throws
+// STOP, as $ does).
+async function routeStepIn(X, a, x, d, ms = 800, y = X.L.y, f = 6) {
+  const { C } = X;
+  C.place(a, x, y, d); C.pose(a, f, d);
+  return $(C.move(a.el, [{ ...C.at(a, x, y), opacity: 0 }, { ...C.at(a, x, y), opacity: 1 }], ms));
+}
+// A visit's figure a leaves: step px (26) back along leg X.L towards dir,
+// then a hop down, faded out. → false once halted.
+async function routeStepOut(X, a, dir, step = 26) {
+  const { C, L } = X, x = onLeg(L, a.x + dir * step);
+  if (Math.abs(x - a.x) > 4 && !(await C.walk(a, L, x))) return false;
+  return C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + dir * 22, a.y + 30), opacity: 0 }], 520, "ease-in");
 }
 // the stops in route order, none on a leg after the one that ends it
 function routeStops(legs, stops) {

@@ -407,14 +407,13 @@ function stroll(run, X0) {
 // sequence adds what it needs (a row to work, finished rows up to three),
 // brings the rows already standing up to the time of day, never down, and
 // the window's end takes them away (a 2 s fade), so a lit bag stays lit.
-const live = (x) => !!(x && !x.dead);
 async function show(run, ctx) {
   const S = sprites(), st = run.fa || (run.fa = { seq: 0, last: null, d: null, fire: null, n: 0 });
   const P = plan(ctx), look = LOOKS.of(ctx);
   let dir = st.seq++ % 2 ? -1 : 1;
   if (!(await run.settle(1500))) return;
   const pass = DECOR.forPass(run.owner), own = ownCard(run);
-  const rows = live(st.d) ? st.d.data.rows : new Map(), fireEl = live(st.fire) ? st.fire.data.el : null;
+  const rows = propLive(st.d) ? st.d.data.rows : new Map(), fireEl = propLive(st.fire) ? st.fire.data.el : null;
   const pick = (cards, avoid) => pickCard(cards, 150, { own, avoid: avoid.filter(Boolean), room: 60 });
   // work to do: a row not done yet, else a new one; none (the evening): past a row already standing
   const done = P.from < P.to ? [...rows].filter(([, r]) => rowDone(r, P.to)).map(([el]) => el) : [];
@@ -430,7 +429,7 @@ async function show(run, ctx) {
     if (rows.size >= 3) break;
     if (!rows.has(c.el) && (!fireCard || c.el !== fireCard.el) && c.el !== fireEl) rows.set(c.el, row(P.others));
   }
-  let d = live(st.d) ? st.d : null;
+  let d = propLive(st.d) ? st.d : null;
   if (d) {
     d.data.P = P;
     const fresh = [...rows.keys()].filter((el) => !old.has(el));
@@ -446,7 +445,7 @@ async function show(run, ctx) {
   if (!card) { await stroll(run, X0); return run.sleep(1200); }
   st.last = card.el;
   const L = cardLeg(card, dir, 16), fireLeg = fireCard ? cardLeg(fireCard, 1, 16) : null;
-  const fireX = () => { const b = live(st.fire) && firstBox(st.fire); return b ? b.x + b.w / 2 : null; };
+  const fireX = () => { const b = propLive(st.fire) && firstBox(st.fire); return b ? b.x + b.w / 2 : null; };
   const legs = fireLeg ? [L, fireLeg] : [L];
   await castPass(run, { side: dir, legs, stand: F.stand }, (C) => SCENES[P.scene]({ ...X0, C, L, card, r: rows.get(card.el), fireLeg, fireX }));
   await run.sleep(1200);

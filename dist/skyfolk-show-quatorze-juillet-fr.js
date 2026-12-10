@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.0";
 export const id = "quatorze-juillet-fr";
-export const helpers = ["fireworks","route","spots","tiles"];
+export const helpers = ["fireworks","props","route","spots","tiles"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorAt, blank, byTop, cardSpots, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, follow, fr, frameHtml, fwRects, fwSky, fwVolley, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, mirror, onLeg, out, puff, px, rise, route, routeVia, rule, shadesAt, shadesOn, shown, snowTop, spotFrame, stamp, stretchLeg, upperCards, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorAt, blank, byTop, cardSpots, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, follow, fr, frameHtml, fwRects, fwSky, fwVolley, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, mirror, onLeg, out, propLive, puff, px, rise, route, routeVia, rule, shadesAt, shadesOn, shown, snowTop, spotFrame, stamp, stretchLeg, upperCards, wearFrame, windOf } = K;
 { // the show's own code
 // quatorze-juillet-fr: Le 14 juillet, 13–14 July (eve: firefighters hang blue-white-red bunting and paper lanterns on the cards and hold their ball, couples waltzing to an accordion; the day: a village band strolls the cards, a long table is set, a torchlit walk at dusk, slow soft fireworks after dark)
 //
@@ -311,17 +311,16 @@ async function unhang(run, st, el) {
 // an earlier one). Each leaves (keep) once a sequence of a scene without it begins.
 const EVE = new Set([...SCENES.lead, "lastWaltz", "sweep"]);
 const shadeOf = (ctx) => (ctx.family === "rain" || ctx.family === "storm" ? 1 : ctx.band === "hot" ? 0 : -1);
-const live = (d) => d && !d.dead;
 function setUp(run, st, P) {
   const S = sprites(), sc = P.sc, all = DECOR.forDecor(run.owner), pass = DECOR.forPass(run.owner), roomy = pass.filter((c) => c.room >= ROOM);
   const eve = EVE.has(sc);
   if (eve && !st.ball) st.ball = claim(st, roomy.length ? roomy : pass.length ? pass : all, innerWidth >= 1100 ? 2 : 1, 150);
-  if (eve && !live(st.engine)) {
+  if (eve && !propLive(st.engine)) {
     const e = st.engineEls || (st.engineEls = claim(st, all, 1, 100));
     st.engine = e.size ? cardSpots(run, "engine", [...e].map((el) => ({ el, frac: 0.3 + Math.random() * 0.4, frame: P.wet ? 1 : 0 })), { h: S.engine.h, sprite: () => S.engine }) : null;
     if (st.engine) st.engine.keep = () => EVE.has(st.sc);
   } else if (eve && st.engine.data.spots[0].frame !== (P.wet ? 1 : 0)) spotFrame(st.engine, st.engine.data.spots[0], P.wet ? 1 : 0);
-  if (sc === "feast" && !live(st.table)) {
+  if (sc === "feast" && !propLive(st.table)) {
     const e = st.tableEls || (st.tableEls = claim(st, all, 1, 110)), roof = shadeOf(P.ctx) >= 0;
     st.table = e.size ? cardSpots(run, "table", [...e].map((el) => ({ el, frac: 0.5, frame: 0 })), {
       h: S.table.h + (roof ? 16 : 0), sprite: () => S.table,
@@ -329,7 +328,7 @@ function setUp(run, st, P) {
     }) : null;
     if (st.table) st.table.keep = () => st.sc === "feast";
   }
-  if (sc === "fireworks" && !live(st.crowd)) {
+  if (sc === "fireworks" && !propLive(st.crowd)) {
     const e = st.crowdEls || (st.crowdEls = claim(st, all, innerWidth >= 700 ? 2 : 1, 90)), roof = P.wet;
     st.crowd = e.size ? cardSpots(run, "crowd", [...e].map((el, i) => ({ el, frac: 0.3 + Math.random() * 0.4, frame: i % 2 ? 2 : 0, base: i % 2 ? 2 : 0 })), {
       h: S.crowd.h + (roof ? 16 : 0), sprite: () => S.crowd,
@@ -348,12 +347,12 @@ function setUp(run, st, P) {
       if (lit && st.lamps.has(el) && !st.lit.has(el)) { st.lit.add(el); st.fresh.add(el); changed = true; }
       if (dark && st.lit.delete(el)) changed = true;
     }
-    if (!live(st.lampD)) st.lampD = lampsDecor(run, st, P);
+    if (!propLive(st.lampD)) st.lampD = lampsDecor(run, st, P);
     else if (changed) DECOR.redraw(st.lampD);
     st.fresh = null;
   }
   if (P.bunt.max) {
-    if (!live(st.bunt)) st.bunt = buntDecor(run, st, P);
+    if (!propLive(st.bunt)) st.bunt = buntDecor(run, st, P);
     else if (st.bunt.data.plan.max !== P.bunt.max) { st.bunt.data.plan = P.bunt; DECOR.redraw(st.bunt); }
   }
 }
@@ -437,7 +436,7 @@ function tying(run, st, P) {
     want, beat: "lead",
     stops: (route, M, C) => route.map((L, j) => L.c && want.has(L.c.el) && {
       leg: j, x: mid(L), action: async (m) => {
-        const el = L.c.el, ball = st.ball && st.ball.has(el), p = live(st.bunt) && st.bunt.data.plan;
+        const el = L.c.el, ball = st.ball && st.ball.has(el), p = propLive(st.bunt) && st.bunt.data.plan;
         // Nothing left to tie here: he only looks the strings over.
         if (ball ? st.lamps.has(el) : !p || st.on.has(el) || st.on.size >= p.max) return C.hold([[m.a, FR.look]], 900);
         if (!(await C.hold([[m.a, FR.reach]], 1200))) return false;
@@ -619,7 +618,7 @@ function cheer(run, st, x) {
 // The watchers of the crowd spots as rects (viewport px): the pictures only, not their whole card.
 function crowdRects(st) {
   const S = sprites();
-  return live(st.crowd) ? st.crowd.data.spots.filter((q) => q.cx != null).map((q) => ({ l: q.x0, t: q.y0, r: q.x0 + S.crowd.w, b: q.y0 + S.crowd.h })) : [];
+  return propLive(st.crowd) ? st.crowd.data.spots.filter((q) => q.cx != null).map((q) => ({ l: q.x0, t: q.y0, r: q.x0 + S.crowd.w, b: q.y0 + S.crowd.h })) : [];
 }
 // The shared fireworks (fwVolley): four or five rockets one after another in
 // the soft colours, then a finale of three gold willows; at most two bursts

@@ -241,7 +241,6 @@ function plan(ctx, seq = 0, narrow = false) {
 }
 
 const GROW = { grow: (b) => fadeIn(b, 1500), leave: fadeOut }, IN = { duration: 1500, easing: "ease-out" }, SLOW = { duration: 2000, fill: "forwards" };
-const live = (d) => d && !d.dead;
 const fade = (a, b) => [{ opacity: a }, { opacity: b }];
 const cardOf = (run, el, all = DECOR.forPass(run.owner)) => all.find((c) => c.el === el);
 // A card for the table or the sills.
@@ -269,7 +268,7 @@ function layAltar(run, S, st, card, P) {
 }
 function setAltar(run, st, k, v) {
   const d = st.trono;
-  if (!live(d) || d.data[k] === v) return;
+  if (!propLive(d) || d.data[k] === v) return;
   const was = d.data[k];
   d.data[k] = v;
   const b = firstBox(d), q = (sel) => b && b.el.querySelector(sel);
@@ -279,8 +278,8 @@ function setAltar(run, st, k, v) {
   const el = k === "stage" && q(`[data-ov="${["papeis", "enfeites"][v - 1]}"]`);
   if (el) run.fx(el, fade(0, 1), IN);
 }
-const coinsNow = (st) => (live(st.trono) ? Math.min(3, st.trono.data.coins + st.trono.data.extra) : 0);
-const altarBox = (st) => live(st.trono) && (firstBox(st.trono) || st.box0);
+const coinsNow = (st) => (propLive(st.trono) ? Math.min(3, st.trono.data.coins + st.trono.data.extra) : 0);
+const altarBox = (st) => propLive(st.trono) && (firstBox(st.trono) || st.box0);
 // A jump between legs, or off the screen (o.W, o.dir), over box b? The legs'
 // x are the figures' middles: a marcher reaches JUMP_REACH to either side
 // (its arch), so a drop that lands just beside the box still crosses it. The
@@ -328,7 +327,7 @@ function layGrill(run, S, st, P, f) {
   });
 }
 function grillSpot(run, st, P) {
-  const b = live(st.grill) && firstBox(st.grill), c = b && cardOf(run, st.grillEl);
+  const b = propLive(st.grill) && firstBox(st.grill), c = b && cardOf(run, st.grillEl);
   if (!c) return null;
   const cx = b.x + GW / 2, L = { c, x0: c.l + 20, x1: c.r - 20, y: c.top - (c.cap ? 2 : 0) };
   return { L, cx, gx: onLeg(L, cx - 30 - P.back), nx: onLeg(L, cx - 64 - P.back) };
@@ -350,15 +349,15 @@ function layGarlands(run, S, st, n, ctx) {
   });
   st.festoes.data.live = true;
 }
-function setGarlands(st, n) { const d = st.festoes; if (live(d) && d.data.n < n) { d.data.n = n; DECOR.redraw(d); } }
-const spotsOf = (st) => (live(st.vasos) ? st.vasos.data.spots : []);
+function setGarlands(st, n) { const d = st.festoes; if (propLive(d) && d.data.n < n) { d.data.n = n; DECOR.redraw(d); } }
+const spotsOf = (st) => (propLive(st.vasos) ? st.vasos.data.spots : []);
 function layPots(run, S, st, n) {
   const cards = blankFirst(byTop(DECOR.forDecor(run.owner), spare(run, st)), { w: S.pot.w, up: S.pot.h - 2 }).slice(0, n);
   if (cards.length) st.vasos = cardSpots(run, "vasos", cards.map((c) => ({ el: c.el, frac: Math.random() < 0.5 ? 0.12 : 0.88, frame: 1 })), { h: S.pot.h, sprite: () => S.pot });
 }
 function setup(run, S, ctx, P, st) {
   const own = ownCard(run);
-  if (!live(st.trono)) {
+  if (!propLive(st.trono)) {
     const card = pickCard(DECOR.forDecor(run.owner), 170, { room: 70, own, spot: ALTAR });
     if (card) layAltar(run, S, st, card, P);
   } else {
@@ -379,16 +378,16 @@ function setup(run, S, ctx, P, st) {
     const card = pickCard(all.filter((c) => !overAltar(st, c)), 170, opt);
     if (card) { st.grillEl = card.el; st.grillAt = grillPlace(cardOf(run, card.el, DECOR.forDecor(run.owner)) || card); }
   }
-  if (P.grill == null) { if (live(st.grill)) DECOR.retire(st.grill); }
-  else if (!live(st.grill)) { if (P.scene !== "chegada") layGrill(run, S, st, P, P.grill); }
+  if (P.grill == null) { if (propLive(st.grill)) DECOR.retire(st.grill); }
+  else if (!propLive(st.grill)) { if (P.scene !== "chegada") layGrill(run, S, st, P, P.grill); }
   else {
     const d = st.grill;
     setDecor(d, "glow", P.glow);
     emberSet(run, d, P.grill);
   }
-  if (P.table0 != null) { if (!live(st.mesa)) layTable(run, S, st, P); else setDecor(st.mesa, "f", P.table0); }
-  if (P.garlands0 > 0) { if (!live(st.festoes)) layGarlands(run, S, st, P.garlands0, ctx); else setGarlands(st, P.garlands0); }
-  if (P.pots0 && !live(st.vasos)) layPots(run, S, st, P.pots0);
+  if (P.table0 != null) { if (!propLive(st.mesa)) layTable(run, S, st, P); else setDecor(st.mesa, "f", P.table0); }
+  if (P.garlands0 > 0) { if (!propLive(st.festoes)) layGarlands(run, S, st, P.garlands0, ctx); else setGarlands(st, P.garlands0); }
+  if (P.pots0 && !propLive(st.vasos)) layPots(run, S, st, P.pots0);
 }
 
 // ---- the cast
@@ -490,7 +489,7 @@ async function coin(X, kid, giver, own) {
   const hand = (m, dy) => { const p = onActor(m.a, HAND[m.kid ? "K" : "A"][F.fwd].map((v) => v * 2 + 2)); p.y += dy; return p; };
   drop(giver);
   await $(C.toss(S.moeda, 0, hand(giver, 0), hand(kid, -6), 10, 400, { mid: true, attrs: "data-moeda" }));
-  if (!own && live(st.trono)) st.trono.data.extra++;
+  if (!own && propLive(st.trono)) st.trono.data.extra++;
   setHeld(kid, own ? 1 : coinsNow(st));
   if (X.seq % 2) { nod(X.run, kid.a, NOD); await one(X, giver, F.stand, 600); } else await hold(X, [[kid, F.arms], [giver, F.stand]], 500);
   if (!own) { await one(X, kid, F.bend, 400); drop(kid); setAltar(run, st, "held", false); }
@@ -508,7 +507,7 @@ async function grillerOut(X, h) {
 }
 async function charcoal(X, g, cx) {
   await one(X, g, F.bend, 800);
-  const b = live(X.st.grill) && firstBox(X.st.grill);
+  const b = propLive(X.st.grill) && firstBox(X.st.grill);
   if (b) puff(X.run, cx, b.y + GH - 14, { n: 3, spread: 8, colour: PAL.k, dy: -4, parent: X.st.grill.g });
   return one(X, g, F.stand, 300);
 }
@@ -520,7 +519,7 @@ async function slice(X, g, to) {
   give(to, "sardinha", 2);
   return hold(X, [[to, F.carry], [g, F.stand]], 500);
 }
-const setGrill = (X, f) => (live(X.st.grill) ? emberSet(X.run, X.st.grill, f) : true);
+const setGrill = (X, f) => (propLive(X.st.grill) ? emberSet(X.run, X.st.grill, f) : true);
 
 // ---- the scenes: [where, what happens]
 async function duo(X, kh, ah, kx = X.AL.r + 16, ax = X.AL.r + 52) {
@@ -584,7 +583,7 @@ const SCENES = {
     return waveBy(X, 600);
   }],
   chegada: ["grill", async (X) => {
-    const { st, S, P, run } = X, laid = live(st.grill), g = member(X, "grelhador", { h: !laid && ["grelha"] });
+    const { st, S, P, run } = X, laid = propLive(st.grill), g = member(X, "grelhador", { h: !laid && ["grelha"] });
     await grillWalk(X, g, []);
     if (!laid) { await one(X, g, F.bend, 800); drop(g); layGrill(run, S, st, P, 0); await one(X, g, F.stand, 1200); }
     await charcoal(X, g, X.R.cx);
@@ -622,7 +621,7 @@ const SCENES = {
     await setGrill(X, "raw");
     await hold(X, [[g, F.stand], [a, F.bend, R.d]], 600);
     drop(a);
-    if (!live(st.vasos)) layPots(run, X.S, st, P.pots);
+    if (!propLive(st.vasos)) layPots(run, X.S, st, P.pots);
     setAltar(run, st, "pot", 1);
     await one(X, a, F.stand, 600);
     await leave(X, a);
@@ -718,7 +717,7 @@ const SCENES = {
 };
 
 function targetOf(run, st, where) {
-  const pass = passCards(run, st), has = (el) => el && pass.some((c) => c.el === el), box = (d) => live(d) && firstBox(d);
+  const pass = passCards(run, st), has = (el) => el && pass.some((c) => c.el === el), box = (d) => propLive(d) && firstBox(d);
   if (where === "grill") { const c = has(st.grillEl) && pass.find((q) => q.el === st.grillEl), b = box(st.grill); return c && { el: c.el, cx: b ? b.x + GW / 2 : grillX(c, st.grillAt) }; }
   if (where === "table") { const b = box(st.mesa); return b && has(st.mesaEl) && { el: st.mesaEl, cx: b.x + b.w / 2 }; }
   if (where === "pot") return spotsOf(st).filter((s) => s.cx != null && has(s.el)).map((s) => ({ el: s.el, cx: s.cx, spot: s }))[0];

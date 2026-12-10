@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.0";
 export const id = "junii-brasovului-ro";
-export const helpers = ["church","route","tiles"];
+export const helpers = ["church","props","route","tiles"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, arcFrames, blank, blankFirst, bob, breath, breather, byTop, cardLeg, cardPass, castPass, churchRows, cycleTiles, defineSeason, dots, evening, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, line, nod, orthodoxEaster, out, ownCard, pickCard, platforms, puff, px, rise, route, shown, snowTop, stamp, wearFrame, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, arcFrames, blank, blankFirst, bob, breath, breather, byTop, cardLeg, cardPass, castPass, churchRows, cycleTiles, defineSeason, dots, evening, fadeIn, fadeOut, firstBox, follow, fr, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, line, nod, orthodoxEaster, out, ownCard, pickCard, platforms, propLive, puff, px, rise, route, shown, snowTop, stamp, wearFrame, windOf } = K;
 { // the show's own code
 // junii-brasovului-ro: Junii Brașovului, the riders' day of Brașov (the first Sunday after Orthodox Easter, Easter +7; lead-up Fri–Sat: on Friday the young men toss one of their own high in a woollen blanket and he claps three times in the air, on Saturday they sweep the meadow by the rocks, lay the table and groom a horse; the day: at dawn the riders gather under a church tower, then one of the seven groups of riders trots along the card tops behind its leader and banner, each group told by its cap, then the open hora and the mace thrown up and caught by the rocks, the feast at dusk, horses dozing by lantern light at night; in rain, snow or frost everyone rides in a shaggy cloak except the Junii Tineri; no afterglow)
 //
@@ -525,14 +525,13 @@ function gateDecor(run, S, keep) {
 function decorate(run, st, S, ctx) {
   const D = decorPlan(ctx);
   if (DECOR.forPass(run.owner).length < 2) return D;
-  const live = (d) => d && !d.dead && !d.leaving;
   const dayGate = () => { const c = run.ctx(); return c.part === "day" && (c.phase === "dawn" || c.phase === "morning"); };
   const keepRocks = ctx.part === "day" ? () => !dayGate() : null;
-  if (D.banner && !live(st.banner)) st.banner = bannerDecor(run, S, "tineri");
-  if (D.gate && !live(st.gate)) st.gate = gateDecor(run, S, dayGate);
-  if (D.church && !live(st.church)) st.church = churchDecor(run, S, st, () => { const c = run.ctx(); return c.part === "day" && c.phase === "dawn"; });
-  if (D.rocks != null && !live(st.rocks)) st.rocks = rocksDecor(run, S, keepRocks);
-  if (D.table != null && !live(st.table)) st.table = tableDecor(run, S, st, keepRocks, ctx.part === "lead" ? D.table : null);
+  if (D.banner && !propLive(st.banner, true)) st.banner = bannerDecor(run, S, "tineri");
+  if (D.gate && !propLive(st.gate, true)) st.gate = gateDecor(run, S, dayGate);
+  if (D.church && !propLive(st.church, true)) st.church = churchDecor(run, S, st, () => { const c = run.ctx(); return c.part === "day" && c.phase === "dawn"; });
+  if (D.rocks != null && !propLive(st.rocks, true)) st.rocks = rocksDecor(run, S, keepRocks);
+  if (D.table != null && !propLive(st.table, true)) st.table = tableDecor(run, S, st, keepRocks, ctx.part === "lead" ? D.table : null);
   return D;
 }
 // The platform card a decoration stands on, else one for a scene `need` px

@@ -653,16 +653,8 @@ async function familiesPass(run, ctx, side) {
   const el = run.actor(S.pair2, "family");
   dress(run, el, look, S.pair2, PAIR_UMBRELLA, S.pairSnow);
   run.wear(el, S.carry3, PAIR_CARRY[0], PAIR_CARRY[1], "carry");
-  const f = { el, lag: 1500, frame: -2, loop: null };
-  const pose = (q, m) => {
-    const want = Math.abs(m.dy) > 1.5 ? 4 : Math.abs(m.dx) > 0.3 ? -1 : 0;
-    if (q.frame === want) return;
-    q.frame = want;
-    if (q.loop) { q.loop.forEach((a) => a.cancel()); q.loop = null; }
-    const imgs = [...q.el.querySelectorAll("img.st")];
-    if (want < 0) q.loop = imgs.map((img) => run.loop(img, S.pair2.w, 560, 4));
-    else imgs.forEach((img) => { img.style.transform = `translateX(${-want * S.pair2.w}px)`; });
-  };
+  const f = { el, lag: 1500, cycle: 560, stand: 0, frame: -2, loops: null };
+  const pose = (q, m) => trailPose(run, q, m);
   if (ctx.band === "freezing") follow(run, el, breather(run, PAIR_MOUTHS));
   await Promise.all([lead, followTrail(run, actorNamed(run, "pair"), [f], { pose })]);
 }

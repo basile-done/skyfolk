@@ -2,10 +2,10 @@
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
 export const version = "0.3.0";
 export const id = "nikoljdan-rs";
-export const helpers = ["doors","embers","route"];
+export const helpers = ["doors","embers","props","route"];
 export default function (K) {
 "use strict";
-const { $, CLAY_JUG, DATE, DECOR, DOOR_PAL, EMBER, LOOKS, PAL, SEASONS, STOP, actorAt, blank, bob, cardLeg, castPass, defineSeason, doorStop, doorWaves, dots, emberFire, emberSet, evening, firstBox, fr, frameHtml, grid, groupPass, hl, houseFront, lampsLit, lazyArt, legDir, legOnCard, line, lineAt, mirror, nod, onCardEl, onLeg, out, pen, puff, px, route, routeVia, safe, setDecor, smallHours, snowTop, stamp, steadyGlowHtml, stretchLeg, sweat, throughDoor, upperCards, wearFrame } = K;
+const { $, CLAY_JUG, DATE, DECOR, DOOR_PAL, EMBER, LOOKS, PAL, SEASONS, STOP, actorAt, blank, bob, cardLeg, castPass, defineSeason, doorStop, doorWaves, dots, emberFire, emberSet, evening, firstBox, fr, frameHtml, grid, groupPass, hl, houseFront, lampsLit, lazyArt, legDir, legOnCard, line, lineAt, mirror, nod, onCardEl, onLeg, out, pen, propLive, puff, px, route, routeVia, safe, setDecor, smallHours, snowTop, stamp, steadyGlowHtml, stretchLeg, sweat, throughDoor, tint, upperCards, wearFrame } = K;
 { // the show's own code
 // nikoljdan-rs: Nikoljdan, St Nicholas's Day and the commonest family slava (Serbia, 19 December; lead-up 18 December: the woman of the house puts a braid, a dove and a wheat ear on the round slava bread and bakes it in the stove; 19 December: the table laid before dawn with the bread, the bowl of boiled wheat, a tall candle and a plain jug; in the morning the host lights the candle and he and the eldest guest turn the bread and break it; through the afternoon and at dusk guests come to the door, are given a spoonful of the wheat and go in; in the evening they leave)
 //
@@ -50,8 +50,6 @@ const NK_PAL = {
   I: "#3b3e44", i: "#b9bcc2", j: "#33343d", t: "#7a5a3c", f: "#3f6b4a", h: "#c9962e", U: "#6b2f4a", W: "#d6cfbf", T: "#b0643a",
 }; // p P dough, m M crust, z glaze, Y wheat ear, q boiled wheat, c beeswax, x brass, I i stove iron and grey, j waistcoat, t brown coat, f green coat, h mustard coat, U plum dress, W cloth shade, T clay
 const TABLE_PAL = { ...NK_PAL, t: "#86492a", f: "#e9c38f" }; // CLAY_JUG's shade and glaze light
-// Template capitals → palette letters; unknown capitals clear.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // A grown-up, 12 × 16, facing right: C hair or cap, H hair, M moustache, S
 // collar or scarf, J dress or coat, W its front (apron, shirt), L legs, B
@@ -210,7 +208,6 @@ function places(run) {
   W.doorEl = other ? other.el : W.home;
   return W;
 }
-const live = (d) => (d && !d.dead && !d.leaving ? d : null);
 // A fire kept from an earlier sequence takes this one's glow size.
 function glowTo(d, size) {
   if (d.data.glow !== size) { d.data.glow = size; DECOR.redraw(d); }
@@ -218,14 +215,14 @@ function glowTo(d, size) {
 }
 // What this sequence's plan does not name goes (a new part or phase in the same window).
 function tidy(run, p) {
-  const W = run.nk, drop = (k) => { if (live(W[k])) DECOR.retire(W[k]); W[k] = null; };
+  const W = run.nk, drop = (k) => { if (propLive(W[k], true)) DECOR.retire(W[k]); W[k] = null; };
   if (!p.stove) { drop("stove"); drop("board"); }
   if (p.table == null) drop("table");
   if (!p.door) drop("door");
 }
 function stoveOn(run, p) {
   const W = places(run);
-  if (live(W.stove)) { emberSet(run, W.stove, "fire", 400); return glowTo(W.stove, p.stoveGlow); } // a halted bake leaves it open
+  if (propLive(W.stove, true)) { emberSet(run, W.stove, "fire", 400); return glowTo(W.stove, p.stoveGlow); } // a halted bake leaves it open
   if (!W.home) return null;
   const sp = sprites().stove;
   return (W.stove = emberFire(run, { el: W.home }, {
@@ -235,7 +232,7 @@ function stoveOn(run, p) {
 }
 function boardOn(run, f) {
   const W = places(run);
-  if (live(W.board)) { setBoard(run, f); return W.board; }
+  if (propLive(W.board, true)) { setBoard(run, f); return W.board; }
   if (!W.home) return null;
   const sp = sprites().board;
   return (W.board = run.decorate({
@@ -244,7 +241,7 @@ function boardOn(run, f) {
   }));
 }
 function setBoard(run, f) {
-  const d = live(run.nk.board);
+  const d = propLive(run.nk.board, true);
   if (!d || d.data.f === f) return;
   d.data.f = f;
   DECOR.redraw(d);
@@ -253,7 +250,7 @@ function setBoard(run, f) {
 }
 function tableOn(run, p) {
   const W = places(run);
-  if (live(W.table)) { emberSet(run, W.table, p.table, 800); return glowTo(W.table, p.glow); } // each sequence starts from its own state
+  if (propLive(W.table, true)) { emberSet(run, W.table, p.table, 800); return glowTo(W.table, p.glow); } // each sequence starts from its own state
   if (!W.home) return null;
   const sp = sprites().table, alone = W.doorEl === W.home;
   return (W.table = emberFire(run, { el: W.home }, {
@@ -267,7 +264,7 @@ function tableOn(run, p) {
 const DX = 24, DY = 16, DOOR_GLOW = 96;
 function doorOn(run, p) {
   const W = places(run);
-  if (live(W.door) || !W.doorEl) return live(W.door);
+  if (propLive(W.door, true) || !W.doorEl) return propLive(W.door, true);
   const sp = sprites().door, alone = W.doorEl === W.home;
   return (W.door = run.decorate({
     id: "door", zone: alone ? "top-right" : "centre-top", at: alone ? undefined : 0.68, w: sp.w + 2 * DX, h: sp.h + DY, inset: 24 - DX, sink: 2, data: { f: p.rest }, pick: onCardEl(W.doorEl),
@@ -281,7 +278,7 @@ function doorOn(run, p) {
 const setDoor = (run, f) => setDecor(run.nk.door, "f", f);
 // Where a decoration's first box is: its card, its middle and ends (viewport px), or null.
 function spot(d) {
-  const b = live(d) && firstBox(d);
+  const b = propLive(d, true) && firstBox(d);
   return b ? { el: b.card.el, x: b.x + b.w / 2, l: b.x, r: b.x + b.w, b } : null;
 }
 // The card of element el a figure of `room` px fits on, or null.

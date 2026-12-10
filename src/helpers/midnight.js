@@ -1,4 +1,4 @@
-// midnight: the clock near twelve and its strike, confetti or paper lying on the cards and the part swept away, confetti falling, the paper popper, the beat around midnight (clockOn, clockHands, clockStrike, confettiOn, confettiSweep, confettiFall, popperBurst, midnightBeat)
+// midnight: the clock near twelve and its strike, confetti or paper lying on the cards, the part swept away and pieces blown off in the wind, confetti falling, the paper popper, the beat around midnight (clockOn, clockHands, clockStrike, confettiOn, confettiSweep, confettiBlow, confettiFall, popperBurst, midnightBeat)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Midnight".
 //
 // How midnight works on this card: no show reads the clock's hour, and the
@@ -174,6 +174,25 @@ function confettiOn(run, density, colours, o = {}) {
     },
     grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: box.i * 60, fill: "backwards" }),
   }));
+}
+// In the wind: now and then a few pieces of confetti decoration d
+// (confettiOn's, in its colours) blow off a card sideways towards dir (±1),
+// lifting no higher than the keep-clear line, for as long as on.go (the
+// show's switch: set it false when the gusts are to stop) and d stands.
+async function confettiBlow(run, d, dir, on) {
+  while (on.go && !run.dead && d && !d.dead) {
+    const boxes = [...d.boxes.values()], box = boxes[Math.floor(Math.random() * boxes.length)], cs = d.data.colours;
+    if (box && DECOR.state === "shown") for (let i = 0; i < 3; i++) {
+      const p = document.createElement("div"), x = box.x + Math.random() * box.w, y = box.y + box.h - 4;
+      p.className = "pt";
+      p.style.cssText = `width:${Math.random() < 0.4 ? 4 : 2}px;height:2px;background:${cs[Math.floor(Math.random() * cs.length)]}`;
+      d.g.appendChild(p);
+      const dx = dir * (50 + Math.random() * 60), lift = Math.max(0, Math.min(6 + Math.random() * 14, y - KEEP.y - 2)), a = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+      run.fx(p, [{ transform: `${a} translate(0,0) rotate(0)`, opacity: 1 }, { transform: `${a} translate(${dx * 0.5}px,${-lift}px) rotate(${dir * 180}deg)`, opacity: 1, offset: 0.5 }, { transform: `${a} translate(${dx}px,${lift * 0.4}px) rotate(${dir * 360}deg)`, opacity: 0 }],
+        { duration: 1300 + Math.random() * 500, easing: "ease-out", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
+    }
+    if (!(await run.sleep(650 + Math.random() * 400))) return;
+  }
 }
 // Sweep the part of card el's confetti between x0 and x1 (viewport px; a
 // broom's reach as a sweeper passes): those pieces go and stay gone through

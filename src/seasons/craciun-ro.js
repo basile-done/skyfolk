@@ -87,8 +87,6 @@ const XM_PAL = {
   t: "#d8eefc", // a clear plastic cover (the star in the rain)
   h: "#b8862a", // the old gold of the small picture's frame in the star's middle
 };
-// Template letters → colours: { H: "k", … }.
-const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // A child in winter clothes, 12 × 15, facing right. Template letters: H hat,
 // R its brim, Z scarf, C coat, T belt, L trousers, B boots. The front hand is
@@ -377,7 +375,6 @@ function keeper(run) {
   const b0 = now(), real = !!b0 && b0.part === run.pick.part && b0.dayIndex === run.pick.dayIndex;
   return () => { if (!real) return true; const b = now(); return !!b && (b.part === "day") === (b0.part === "day"); };
 }
-const live = (d) => (d && !d.dead ? d : null);
 // The tree of this window (the tree family's, on one wide card's top-right
 // corner; made once per window), from stage; data.stage is how far it is
 // dressed. Its lights twinkle; at dusk, at night and in fog they glow.
@@ -409,7 +406,7 @@ function rewardsFor(run) {
 // tree: its decoration's width and the family's inset from the card's edge).
 function rewardFrac(run, c, x) {
   let f = (x - c.left) / c.width;
-  const t = live(run.xmTree);
+  const t = propLive(run.xmTree);
   if (t && t.data.el === c.el) f = Math.min(f, 1 - (TREE_INSET + t.w + 14) / c.width);
   return Math.max(0.08, Math.min(0.92, f));
 }
@@ -428,7 +425,7 @@ function giveReward(run, c, x, kind) {
 function earlierRewards(run, n) {
   if (!n || run.xmEarlier) return;
   run.xmEarlier = true;
-  const d = rewardsFor(run), t = live(run.xmTree), cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
+  const d = rewardsFor(run), t = propLive(run.xmTree), cards = upperCards(DECOR.forDecor(run.owner), 100, 0.8);
   if (!d || d.dead) return;
   const onTree = (c) => !!t && t.data.el === c.el;
   const pickFrom = cards.filter((c) => !onTree(c)).concat(cards.filter(onTree));
@@ -443,14 +440,14 @@ function earlierRewards(run, n) {
 function giftsFor(run, t, gifts) {
   if (!gifts) return wrapsOn(run, { tree: t || undefined, colours: WRAP_COLOURS, keep: keeper(run) });
   if (!t) return null;
-  if (!live(run.xmGifts)) run.xmGifts = giftsUnder(run, t, [sprites().gifts]);
+  if (!propLive(run.xmGifts)) run.xmGifts = giftsUnder(run, t, [sprites().gifts]);
   return run.xmGifts;
 }
 // Decorations of the window, made on its first sequence (and today's step of
 // the tree added once, with a sparkle, a moment later).
 async function setTheScene(run, p) {
   if (p.tree == null) return;
-  const t = treeFor(run, p.tree > 0 && !live(run.xmTree) && !p.done ? p.tree - 1 : p.tree);
+  const t = treeFor(run, p.tree > 0 && !propLive(run.xmTree) && !p.done ? p.tree - 1 : p.tree);
   earlierRewards(run, p.rewards);
   if (p.wraps || p.gifts) giftsFor(run, t, p.gifts);
   if (t && t.data.stage < p.tree && (await run.sleep(1600))) treeDress(run, t, p.tree);

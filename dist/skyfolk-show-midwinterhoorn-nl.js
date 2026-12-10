@@ -5,7 +5,7 @@ export const id = "midwinterhoorn-nl";
 export const helpers = ["route"];
 export default function (K) {
 "use strict";
-const { $, ARC, DATE, DECOR, LOOKS, PAL, WILD, breath, cardLeg, castPass, cell, defineSeason, evening, fadeFrame, fadeIn, fadeOut, firstBox, frameEl, frameHtml, grid, lampsLit, lazyArt, legDir, legOnCard, line, nod, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, route, routeVia, setFrame, shadesOn, shown, snowTop, steadyGlowHtml, stretchLeg, walkRoute, wearFrame } = K;
+const { $, ARC, DATE, DECOR, LOOKS, PAL, WILD, breath, castPass, cell, defineSeason, evening, fadeFrame, fadeIn, fadeOut, firstBox, frameEl, frameHtml, grid, lampsLit, lazyArt, legDir, line, nod, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, route, routeStepOut, routeToCard, setFrame, shadesOn, shown, snowTop, steadyGlowHtml, stretchLeg, walkRoute, wearFrame } = K;
 { // the show's own code
 // midwinterhoorn-nl: Midwinterhoornblazen (Overijssel and Gelderland, the first Sunday of Advent; one day: in the small hours and at dawn water is poured through the long horn at a stone well and it is laid on the rim to stay wet; by day a maker hollows half of a split trunk at a bench, and now and then in the afternoon the horn is blown; at dusk the blower takes the horn up, pours water through it and blows it out over the well, and far off a second blower answers from another farm; in the evening the blower goes home with the horn on the shoulder, and every other time blows once and is answered)
 //
@@ -344,12 +344,6 @@ function maker(X) {
   const { C, S, run, look } = X, k = look.hurry ? LOOKS.HURRY : 1;
   return C.actor(S.maker, WHO.maker.name, { speed: 50 * k, cycle: 520 / k, dress: (el) => LOOKS.dress(run, el, look, { umbrella: [-10, -14], strips: { snow: S.makerSnow, shades: S.makerShades }, glow: 64, mouth: [4, 12] }) });
 }
-// a few steps back the way they came, a hop down, faded
-async function leave(X, a, dir) {
-  const { C, L } = X, x = onLeg(L, a.x + dir * 26);
-  if (Math.abs(x - a.x) > 4 && !(await C.walk(a, L, x))) return false;
-  return C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + dir * 22, a.y + 30), opacity: 0 }], 520, "ease-in");
-}
 const setWell = (X, f, ms = 600) => fadeFrame(X.run, X.h.well, f + (X.P.snow ? 3 : 0), ms);
 // the water poured through the horn: drops from its narrow end into the well
 function drops(X, a) {
@@ -359,13 +353,6 @@ function drops(X, a) {
 }
 
 // One scene on its card: the route there, then act(X).
-function routeTo(run, el, side) {
-  const cards = DECOR.forPass(run.owner), card = cards.find((c) => c.el === el);
-  if (!card) return null;
-  const legs = routeVia(run, { cards, side, want: new Set([el]), max: 3, room: 64 }), k = legOnCard(legs, el);
-  if (k < 0) return { legs: [cardLeg(card, side, 12)], k: 0 };
-  return { legs: legs.slice(0, k + 1), k };
-}
 async function atPlace(X0, act) {
   const { run, side, P, r } = X0, look = X0.look, k0 = look.hurry ? LOOKS.HURRY : 1;
   return castPass(run, { side, legs: r.legs, stand: 6, speed: 50 * k0, cycle: 520 / k0 }, async (C, legs) => {
@@ -413,7 +400,7 @@ const SCENES = {
     C.pose(a, BF.reach, X.d); setLoad(X, a, LD.none);
     await setWell(X, 2);
     await hold(X, a, BF.rest, 2800);
-    return $(leave(X, a, -X.d));
+    return $(routeStepOut(X, a, -X.d));
   }),
   // morning and afternoon: the maker hollows the split trunk with a gouge
   maken: (X0) => atPlace(X0, async (X) => {
@@ -433,7 +420,7 @@ const SCENES = {
     await hold(X, a, MF.stand, 2200);
     nod(run, a);
     await $(C.wait(600));
-    return $(leave(X, a, -X.d));
+    return $(routeStepOut(X, a, -X.d));
   }),
   // dusk (and a turn in the afternoon): the horn taken up, the water poured through it, the call over the well, the answer from far off
   blazen: (X0) => atPlace(X0, async (X) => {
@@ -459,7 +446,7 @@ const SCENES = {
     await setWell(X, 0, 500);
     setLoad(X, a, LD.carry);
     await hold(X, a, BF.stand, 600);
-    return $(leave(X, a, -X.d));
+    return $(routeStepOut(X, a, -X.d));
   }),
   // the evening: home past the well, the horn on the shoulder; every other
   // pass the bucket set down and one call over the well, answered from far
@@ -484,7 +471,7 @@ const SCENES = {
     await hold(X, a, BF.stand, P.call ? 2000 : 3600, farDir(X, a));
     nod(X.run, a);
     await hold(X, a, BF.stand, 1500, farDir(X, a));
-    return $(leave(X, a, -X.d));
+    return $(routeStepOut(X, a, -X.d));
   }),
 };
 // No card to stand on: the blower (or by day the maker) walks along the bottom of the screen.
@@ -506,7 +493,7 @@ async function show(run, ctx) {
   const card = pickCard(cards, NEED[P.play], { ...o, avoid: st.last ? [st.last] : [] }) || pickCard(cards, NEED[P.play], o);
   if (!card) { await stroll(X0); return run.sleep(1200); }
   st.last = card.el;
-  const r = routeTo(run, card.el, side), d = r ? legDir(r.legs[r.k]) : side;
+  const r = routeToCard(run, card.el, side, { room: 64 }), d = r ? legDir(r.legs[r.k]) : side;
   // a stand-in card (no route to it): the blower strolls with the horn, so the well stands bare and nobody is out by the far farm
   const h = setPlace(run, S, r ? P : { ...P, well: 0, who: 0 }, card, d, cards);
   try {

@@ -5,7 +5,7 @@ export const id = "ramazanski-bajram-novi-pazar-rs";
 export const helpers = ["route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, KF, LOOKS, NAMES, PAL, WILD, bob, byTop, cardLeg, cast, castPass, cell, defineSeason, evening, fadeFrame, fadeIn, fadeOut, firstBox, frameHtml, grid, lampsLit, lazyArt, legDir, legOnCard, line, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, route, routeVia, shadesOn, snowTop, steadyGlowHtml, stretchLeg, walkRoute } = K;
+const { $, DATE, DECOR, KEEP, KF, LOOKS, NAMES, PAL, WILD, bob, byTop, cast, castPass, cell, defineSeason, evening, fadeFrame, fadeIn, fadeOut, firstBox, frameHtml, grid, lampsLit, lazyArt, legDir, line, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, route, routeStepIn, routeStepOut, routeToCard, shadesOn, snowTop, steadyGlowHtml, stretchLeg, walkRoute } = K;
 { // the show's own code
 // ramazanski-bajram-novi-pazar-rs: Ramazanski bajram (Serbia, 1 Shawwal and two more days, a table of published dates 2027–2035, then the browser's Umm al-Qura calendar; lead-up 2: the house cleaned, the rugs aired on the fence and the doorstep scrubbed, then a round tray of baklava cut into diamonds and syrup poured over it; day 1: the neighbours' children come for bajramluk in the morning and are given coins, then guests in their best clothes sit at a full table and coffee comes; day 2: the visits go on; day 3: the women go visiting with a covered plate; every night the house rests, its window lit)
 //
@@ -380,29 +380,10 @@ function actor(X, kind, home = false) {
   return C.actor(S[kind], WHO[kind].name, { speed: (small ? 66 : 58) * k, cycle: (small ? 420 : 480) / k, dress });
 }
 const hold = (X, a, f, ms, d) => $(X.C.hold([[a, f, d]], ms, 300));
-// the woman of the house steps out of her door, or goes back in
-async function appear(X, a, x, d, ms = 800) {
-  const { C, L } = X;
-  C.place(a, x, L.y, d); C.pose(a, 6, d);
-  return $(C.move(a.el, [{ ...C.at(a, x, L.y), opacity: 0 }, { ...C.at(a, x, L.y), opacity: 1 }], ms));
-}
 const goIn = (X, a, ms = 700) => $(X.C.move(a.el, [{ ...X.C.at(a, a.x, a.y), opacity: 1 }, { ...X.C.at(a, a.x, a.y), opacity: 0 }], ms));
 const door = (X, open) => fadeFrame(X.run, X.h, open ? 1 : 0, 400, "door");
-// a few steps back the way they came, a hop down, faded
-async function leave(X, a, dir) {
-  const { C, L } = X, x = onLeg(L, a.x + dir * 26);
-  if (Math.abs(x - a.x) > 4 && !(await C.walk(a, L, x))) return false;
-  return C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + dir * 22, a.y + 30), opacity: 0 }], 520, "ease-in");
-}
 // the walk in along the route to x on the house's leg (one slip on ice, on an earlier leg)
 const walkIn = (X, a, x) => walkRoute(X.C, X.legs, { a }, X.k, x, { slip: (m, g) => g < X.k && X.slip && !(X.slip = false) });
-function routeTo(run, el, side) {
-  const cards = DECOR.forPass(run.owner), card = cards.find((c) => c.el === el);
-  if (!card) return null;
-  const legs = routeVia(run, { cards, side, want: new Set([el]), max: 3, room: 56 }), k = legOnCard(legs, el);
-  if (k < 0) return { legs: [cardLeg(card, side, 12)], k: 0 };
-  return { legs: legs.slice(0, k + 1), k };
-}
 async function atHouse(X0, act) {
   const { run, side, r } = X0, look = LOOKS.of(X0.ctx), k0 = look.hurry ? LOOKS.HURRY : 1;
   return castPass(run, { side, legs: r.legs, stand: 6, speed: 58 * k0, cycle: 480 / k0 }, async (C, legs) => {
@@ -422,7 +403,7 @@ const SCENES = {
     if (dx == null) return;
     const host = (X.host = actor(X, "hostess", true)), fx = sideX(h, d > 0 ? 3 : 21) - d * 14;
     await door(X, true);
-    await appear(X, host, dx, d);
+    await routeStepIn(X, host, dx, d);
     if (P.rug) {
       host.carry = HF.rug;
       await $(C.walk(host, L, onLeg(L, fx)));
@@ -454,7 +435,7 @@ const SCENES = {
     if (dx == null) return;
     const host = (X.host = actor(X, "hostess", true)), at = onLeg(L, sideX(h, 19) - d * 22);
     await door(X, true);
-    await appear(X, host, dx, d);
+    await routeStepIn(X, host, dx, d);
     host.carry = HF.tray;
     await $(C.walk(host, L, at));
     host.carry = null;
@@ -483,7 +464,7 @@ const SCENES = {
     await hold(X, kids[0], [KF.knock, KF.stand], 1100, d);
     await door(X, true);
     const host = (X.host = actor(X, "hostess", true));
-    await appear(X, host, onLeg(L, dx), -d);
+    await routeStepIn(X, host, onLeg(L, dx), -d);
     await $(C.hold(kids.map((a) => [a, KF.bow, d]), 1100, 1100));
     nod(run, host);
     for (const a of kids) {
@@ -494,7 +475,7 @@ const SCENES = {
       bob(run, a, [0, -4, 0], 400);
     }
     await $(C.hold([...kids.map((a) => [a, [KF.hop, KF.stand], d]), [host, HF.wave, -d]], 1300, 320));
-    await $(Promise.all([leave(X, kids[0], -d), C.wait(300).then((ok) => ok && leave(X, kids[1], -d))]));
+    await $(Promise.all([routeStepOut(X, kids[0], -d), C.wait(300).then((ok) => ok && routeStepOut(X, kids[1], -d))]));
     await goIn(X, host);
     await door(X, false);
     return C.wait(1200);
@@ -505,13 +486,13 @@ const SCENES = {
     if (dx == null) return;
     const host = (X.host = actor(X, "hostess", true)), [a, b] = P.guests.map((k) => actor(X, k));
     await door(X, true);
-    await appear(X, host, onLeg(L, dx), -d);
+    await routeStepIn(X, host, onLeg(L, dx), -d);
     await $(Promise.all([walkIn(X, a, onLeg(L, dx - d * 26)), C.wait(700).then((ok) => ok && walkIn(X, b, onLeg(L, dx - d * 48)))]));
     await $(C.hold([[a, VF.reach, d], [host, HF.reach, -d], [b, VF.stand, d]], 900, 900));
     nod(run, host); nod(run, b);
     if (!P.sit) {
       await $(C.hold([[a, VF.wave, d], [b, VF.wave, d], [host, HF.wave, -d]], 1200, 400));
-      await $(Promise.all([leave(X, a, -d), leave(X, b, -d)]));
+      await $(Promise.all([routeStepOut(X, a, -d), routeStepOut(X, b, -d)]));
       await goIn(X, host);
       await door(X, false);
       return C.wait(800);
@@ -546,7 +527,7 @@ const SCENES = {
     // up and away with a wave
     C.pose(a, VF.stand, -d); C.pose(b, VF.stand, -d);
     await $(C.hold([[a, VF.wave, -d], [b, VF.wave, -d], [host, HF.wave, -d]], 1100, 550));
-    await $(Promise.all([leave(X, b, -d), C.wait(400).then((ok) => ok && C.walk(a, L, onLeg(L, b.x)).then((go) => go && leave(X, a, -d)))]));
+    await $(Promise.all([routeStepOut(X, b, -d), C.wait(400).then((ok) => ok && C.walk(a, L, onLeg(L, b.x)).then((go) => go && routeStepOut(X, a, -d)))]));
     await $(C.walk(host, L, onLeg(L, dx)));
     await goIn(X, host);
     await door(X, false);
@@ -564,7 +545,7 @@ const SCENES = {
     await hold(X, b, [VF.knock, VF.stand], 1100, d);
     await door(X, true);
     const host = (X.host = actor(X, "hostess", true));
-    await appear(X, host, onLeg(L, dx), -d);
+    await routeStepIn(X, host, onLeg(L, dx), -d);
     await $(C.hold([[a, VF.offer, d], [b, VF.stand, d], [host, HF.stand, -d]], 900, 900));
     nod(run, host);
     C.pose(a, VF.reach, d);
@@ -574,7 +555,7 @@ const SCENES = {
     nod(run, a); nod(run, b); nod(run, host);
     await $(C.wait(700));
     await $(C.hold([[a, VF.wave, d], [b, VF.wave, d]], 1000, 500));
-    await $(Promise.all([leave(X, a, -d), C.wait(300).then((ok) => ok && leave(X, b, -d))]));
+    await $(Promise.all([routeStepOut(X, a, -d), C.wait(300).then((ok) => ok && routeStepOut(X, b, -d))]));
     await goIn(X, host);
     await door(X, false);
     return C.wait(1200);
@@ -585,7 +566,7 @@ const SCENES = {
     if (dx == null) return;
     const host = (X.host = actor(X, "hostess", true));
     await door(X, true);
-    await appear(X, host, onLeg(L, dx), -d, 1000);
+    await routeStepIn(X, host, onLeg(L, dx), -d, 1000);
     await hold(X, host, HF.stand, 1800, -d);
     await hold(X, host, HF.stand, 1200, d);
     nod(run, host);
@@ -613,7 +594,7 @@ async function show(run, ctx) {
   const S = sprites(), st = run.rb || (run.rb = { seq: 0, last: null });
   const seq = st.seq++, P = plan(ctx), side = seq % 2 ? -1 : 1, X0 = { run, S, ctx, P, st, side };
   if (!(await run.settle(1500))) return;
-  const spot = houseCard(run, st, widthOf(S, P), heightOf(S, P)), card = spot && spot.card, r = card && routeTo(run, card.el, side);
+  const spot = houseCard(run, st, widthOf(S, P), heightOf(S, P)), card = spot && spot.card, r = card && routeToCard(run, card.el, side);
   if (!card || !r) { await stroll(X0); return run.sleep(1200); }
   st.last = card.el;
   const h = setHouse(run, S, P, card, spot.at, legDir(r.legs[r.k]) > 0);

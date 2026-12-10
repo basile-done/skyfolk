@@ -5,7 +5,7 @@ export const id = "martisor-ro";
 export const helpers = ["trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass, defineSeason, dots, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, headroom, hl, imgHtml, lazyArt, line, mirror, out, padTo, puff, px, rise, setFrame, sharedArt, snowTop, stamp, upperCards, zoneBox } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass, cell, defineSeason, dots, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, headroom, hl, imgHtml, lazyArt, line, mirror, out, puff, px, rise, setFrame, sharedArt, snowTop, snowdrops, stamp, upperCards, zoneBox } = K;
 { // the show's own code
 // martisor-ro: Mărțișor and the days of Baba Dochia, 1–9 Mar (lead-up the two days before 1 Mar: snowdrops push up through the cards while a child twists the red-and-white cord; 1 Mar: a swallow brings a long cord across the screen and the child pins mărțișoare on the cards; 1–9 Mar: Baba Dochia walks the cards with her sheep and sheds one of her nine sheepskin coats a day, reacting to the real weather, the shed coats left hanging on card corners, in her blouse on the 9th she sits down content with a plate of mucenici; afterglow 10–11 Mar: bows thinning out, crocuses and violets, a stork builds on a card corner, the sheep graze)
 //
@@ -224,22 +224,14 @@ const CHARMS = [
 // Snowdrops, crocuses and violets: a cluster of 11 × 12. Frames: shoots (0),
 // leaves (1), a bud (2), one open (3), two open (4), with a crocus (5), with
 // a violet (6), crocus and violet (7). Snowy: a mound of snow round the stems.
-// A snowdrop hangs from its arched stem: a green cap, a white bell three
-// pixels wide and four tall against the stem (no gap for the outline to
-// fill), a green tip between the outer petals.
-const inCell = (rows) => [...blank(6, 12 - rows.length), ...padTo(rows, 6)];
-const SHOOT = inCell([".....", ".....", ".....", ".....", ".....", ".....", "..x..", ".xx..", ".ex.."]);
-const LEAF = inCell([".....", ".....", ".....", "..x..", "..x..", ".xx..", ".xex.", "..x..", ".exe."]);
-const BUD = padTo([".xxx.", ".e.x.", ".n.x.", ".nnx.", ".n.x.", "...x.", "...x.", "...x.", "..ex.", "...xx", "..xxe", "..exe"], 6);
-const DROP = padTo([".xxx.", ".e.x.", "nnnx.", "nnnx.", "nnnx.", "nxnx.", "...x.", "...x.", "..ex.", ".x.xx", ".xxxe", ".exe."], 6);
+const { SHOOT, LEAF, BUD, DROP, cell: inCell, pair: cluster, snowy } = snowdrops("x"); // the core's snowdrops
 const CROCUS = inCell([".....", ".....", ".p.p.", "pzpzp", "pzyzp", ".ppp.", "..x..", ".exe.", "..x.."]);
 const VIOLET = inCell([".....", ".....", ".....", "pp.pp", ".pyp.", "pp.pp", "..e..", ".eee.", "..e.."]);
-const cluster = (a, b) => stamp(stamp(blank(11, 12), a, 0, 0), b, 5, 0);
 const FLOWERS = [
   cluster(SHOOT, SHOOT), cluster(LEAF, SHOOT), cluster(BUD, LEAF), cluster(DROP, mirror(BUD)), cluster(DROP, mirror(DROP)),
   cluster(DROP, CROCUS), cluster(mirror(DROP), VIOLET), cluster(CROCUS, VIOLET),
 ];
-const FLOWERS_SNOW = FLOWERS.map((f) => fr(f, { 10: f[10].replace(/^(.)(.*)(.)$/, (m, a, mid, b) => a + mid.replace(/\./g, "n") + b), 11: f[11].replace(/\./g, "n") }));
+const FLOWERS_SNOW = FLOWERS.map(snowy);
 const OPEN = 3; // from this frame on a cluster is in bloom
 
 // A shed coat hanging from a peg on a card corner, 11 × 10, its sleeves
