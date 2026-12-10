@@ -4,7 +4,7 @@ export const version = "0.3.0";
 export const family = "tree";
 export default function (K) {
 "use strict";
-const { $, DECOR, PAL, SEASONS, blank, dots, firstBox, frameHtml, glowHtml, lampsLit, line, out, paint, puff, px, stamp, upperCards } = K;
+const { $, DECOR, PAL, SEASONS, blank, dots, firstBox, follow, frameHtml, glowHtml, lampsLit, line, out, paint, puff, px, stamp, upperCards } = K;
 { // the helpers' own code
 // tree: a fir dressed by stages, what stands under it and the wrappings after (treeArt, treeOn, treeDress, giftArt, giftsUnder, wrapsOn)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Trees and gifts".
@@ -254,7 +254,7 @@ function giftsUnder(run, d, list, o = {}) {
   }
   if (!c) return null;
   return treeLive(run[key] = run.decorate({
-    id: `${d.id}-under`, keep: d.keep, zone, w, h, inset: onTree ? inset : 14, sink: 2,
+    id: `${d.id}-under`, keep: d.keep, zone, w, h, inset: onTree ? inset : 14, sink: 2, follow: onTree ? d : null, // beside the tree wherever it stands
     data: { el: c.el, items },
     pick: (all, u) => all.filter((k) => k.el === u.data.el),
     draw(box) {

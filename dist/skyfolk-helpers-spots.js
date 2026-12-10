@@ -4,22 +4,31 @@ export const version = "0.3.0";
 export const family = "spots";
 export default function (K) {
 "use strict";
-const { SEASONS, frameHtml, px, setFrame } = K;
+const { HELD_K, SEASONS, frameHtml, inkCost, px, quietX, setFrame } = K;
 { // the helpers' own code
 // spots: little pictures standing on chosen cards (cardSpots, spotFrame)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Drawing pictures".
 
 // Little pictures standing on cards: list [{ el, frac, frame, flip }]; o:
-// h, sprite(box), sink, drawn. A spot with flip is mirrored. Each draw notes
-// cx, top, x0, y0 on its spot.
+// h, sprite(box), sink, drawn. A spot with flip is mirrored. frac (along
+// the strip) is a wish, as a decoration's place is (#81): on each draw the
+// picture slides from there to the nearest place along its card that covers
+// least of what is drawn above the card and of what the decorations drawn
+// before it hold there (quietX, box.others), and holds its own place for the
+// ones after it. Each draw notes cx, top, x0, y0 on its spot.
 function cardSpots(run, id, list, o) {
   return run.decorate({
     id, zone: "top", h: o.h, inset: 6, sink: o.sink != null ? o.sink : 2,
     data: { spots: list },
     pick: (cards, d) => cards.filter((c) => d.data.spots.some((s) => s.el === c.el)),
     draw(box) {
-      const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box);
-      const left = Math.round(s.frac * Math.max(0, box.w - sp.w));
+      const s = box.data.spots.find((k) => k.el === box.card.el), sp = o.sprite(box), c = box.card;
+      const up = sp.h - (box.y + box.h - c.top), lo = box.x, hi = box.x + Math.max(0, box.w - sp.w);
+      const q = quietX(c, lo + s.frac * (hi - lo), sp.w, up, lo, hi, box.others), left = Math.round(q.x - lo);
+      if (up > 0) {
+        box.held = [{ l: lo + left, r: lo + left + sp.w, t: c.top - up, b: c.top, k: HELD_K }];
+        box.slides = [{ x: q.x, w: sp.w, up, lo, hi, cost: inkCost(c, q.x, sp.w, up), held: box.others }];
+      }
       box.el.innerHTML = frameHtml(sp, s.frame || 0, left, box.h - sp.h, { foot: true, attrs: "data-spot", flip: s.flip });
       Object.assign(s, { cx: box.x + left + sp.w / 2, top: box.card.top, x0: box.x + left, y0: box.y + box.h - sp.h });
       if (o.drawn) o.drawn(box, s);

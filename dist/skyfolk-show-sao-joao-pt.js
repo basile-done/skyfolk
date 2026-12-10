@@ -5,7 +5,7 @@ export const id = "sao-joao-pt";
 export const helpers = ["embers","route","spots"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, EMBER, EMBER_LEAN, KEEP, LIT, LOOKS, NAMES, PAL, STOP, WILD, actorNamed, basilPot, blank, blankFirst, byTop, cardSpots, cast, castPass, cell, defineSeason, dots, emberFire, emberSet, emberSteps, eyesOf, fadeIn, fadeOut, firstBox, flyby, frameEl, frameHtml, glowHtml, grid, hl, lazyArt, legDir, legOnCard, line, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, quietFrac, rise, route, routeVia, setFrame, shadesAt, shadesOn, snowTop, spotFrame, stretchLeg, walkRoute, wearFrame, windOf } = K;
+const { $, DATE, DECOR, EMBER, EMBER_LEAN, KEEP, LIT, LOOKS, NAMES, PAL, STOP, WILD, actorNamed, basilPot, blank, blankFirst, byTop, cardSpots, cast, castPass, cell, defineSeason, dots, emberFire, emberSet, emberSteps, eyesOf, fadeIn, fadeOut, firstBox, flyby, frameEl, frameHtml, glowHtml, grid, hl, lazyArt, legDir, legOnCard, line, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, rise, route, routeVia, setFrame, shadesAt, shadesOn, snowTop, spotFrame, stretchLeg, walkRoute, wearFrame, windOf } = K;
 { // the show's own code
 // sao-joao-pt: São João (Porto and the north, 23–24 Jun; 22 Jun: the table-top hill village finished, its water set running, a small clay Saint John with his lamb on top; 23 Jun: basil pots with a paper flag, a herb fire laid and lit at dusk, taps on the head with a toy hammer or a leek in flower, a jump over the embers, paper balloons as small steady lights on the real wind; 24 Jun: the walk at first light, a cheek washed in the dew, the sunrise watched sitting down, the basil carried home; no fireworks)
 //
@@ -306,12 +306,11 @@ function layFire(run, S, st, card, P) {
 }
 const fireX = (st) => { const b = firstBox(st.fire); return b ? b.x + FW / 2 : null; };
 const rank = (f) => (isFlame(f) ? 1 : f);
-// A pot at one end of a card, or the nearest place that covers least of the
-// card above (quietFrac, #81).
+// A pot at one end of a card (cardSpots moves it off what is drawn above, #81).
 function layPots(run, S, st, n, f) {
-  const own = ownCard(run), up = S.pot.h - 2, spot = { w: S.pot.w, up };
+  const own = ownCard(run), spot = { w: S.pot.w, up: S.pot.h - 2 };
   const cards = blankFirst(byTop(DECOR.forDecor(run.owner), (c) => c.el !== st.hillEl && c.el !== st.fireEl && c.el !== own && c.width >= 110), spot).slice(0, n);
-  if (cards.length) st.pots = cardSpots(run, "sills", cards.map((c) => ({ el: c.el, frac: quietFrac(c, Math.random() < 0.5 ? 0.12 : 0.88, S.pot.w, up), frame: f })), { h: S.pot.h, sprite: () => S.pot });
+  if (cards.length) st.pots = cardSpots(run, "sills", cards.map((c) => ({ el: c.el, frac: Math.random() < 0.5 ? 0.12 : 0.88, frame: f })), { h: S.pot.h, sprite: () => S.pot });
 }
 const spotsOf = (st) => (st.pots && !st.pots.dead ? st.pots.data.spots : []);
 function setup(run, S, ctx, P, st) {

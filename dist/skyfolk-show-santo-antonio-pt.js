@@ -5,7 +5,7 @@ export const id = "santo-antonio-pt";
 export const helpers = ["embers","route","spots","tiles","wind"];
 export default function (K) {
 "use strict";
-const { $, CLAY_JUG, DATE, DECOR, EMBER, LIT, LOOKS, NAMES, PAL, STOP, WILD, actorAt, basilPot, blankFirst, bob, byTop, cardLeg, cardSpots, cast, castPass, cell, defineSeason, edgeLeg, edgeStrip, emberFire, emberSet, fadeIn, fadeOut, firstBox, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, quietFrac, route, routeVia, setDecor, setFrame, shadesAt, shadesOn, snowTop, spotFrame, stretchLeg, sway, sweat, trailSpot, walkRoute, wetOf, windOf, zoneBox } = K;
+const { $, CLAY_JUG, DATE, DECOR, EMBER, LIT, LOOKS, NAMES, PAL, STOP, WILD, actorAt, basilPot, blankFirst, bob, byTop, cardLeg, cardSpots, cast, castPass, cell, defineSeason, edgeLeg, edgeStrip, emberFire, emberSet, fadeIn, fadeOut, firstBox, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, puff, px, route, routeVia, setDecor, setFrame, shadesAt, shadesOn, snowTop, spotFrame, stretchLeg, sway, sweat, trailSpot, walkRoute, wetOf, windOf, zoneBox } = K;
 { // the show's own code
 // santo-antonio-pt: Santo António (Lisboa, 12–13 Jun; 10 Jun: a child dresses a stepped doorstep altar of boxes, a small clay Saint Anthony on its top step, and puts out a coin saucer; 11 Jun: paper garlands, a table, the sardine grill lit; 12 Jun: brides and grooms in a row by day, a basil pot with a paper carnation and a folded verse at dusk, the troupe two by two under lantern arches at night; 13 Jun: sardines on bread, the saucer carried home; embers only, a jug nobody lifts; rain empties the table)
 
@@ -362,8 +362,8 @@ function layGarlands(run, S, st, n, ctx) {
 function setGarlands(st, n) { const d = st.festoes; if (live(d) && d.data.n < n) { d.data.n = n; DECOR.redraw(d); } }
 const spotsOf = (st) => (live(st.vasos) ? st.vasos.data.spots : []);
 function layPots(run, S, st, n) {
-  const up = S.pot.h - 2, cards = blankFirst(byTop(DECOR.forDecor(run.owner), spare(run, st)), { w: S.pot.w, up }).slice(0, n);
-  if (cards.length) st.vasos = cardSpots(run, "vasos", cards.map((c) => ({ el: c.el, frac: quietFrac(c, Math.random() < 0.5 ? 0.12 : 0.88, S.pot.w, up), frame: 1 })), { h: S.pot.h, sprite: () => S.pot });
+  const cards = blankFirst(byTop(DECOR.forDecor(run.owner), spare(run, st)), { w: S.pot.w, up: S.pot.h - 2 }).slice(0, n);
+  if (cards.length) st.vasos = cardSpots(run, "vasos", cards.map((c) => ({ el: c.el, frac: Math.random() < 0.5 ? 0.12 : 0.88, frame: 1 })), { h: S.pot.h, sprite: () => S.pot });
 }
 function setup(run, S, ctx, P, st) {
   const own = ownCard(run);
@@ -505,7 +505,10 @@ async function coin(X, kid, giver, own) {
   if (!own) { await one(X, kid, F.bend, 400); drop(kid); setAltar(run, st, "held", false); }
   return one(X, kid, F.stand, 300);
 }
+// The griller drops onto the grill's card: only in a pass on the cards (a
+// pass along the bottom edge is fixed to the screen, out of the safety net).
 async function grillerOut(X, h) {
+  if (!X.C.tied) return null;
   const G = grillSpot(X.run, X.st, X.P);
   if (!G || X.P.wild) return null;
   const g = await dropAt(X, member(X, "grelhador", { h, out: -1 }), G.L, G.gx, 1);
@@ -874,7 +877,7 @@ defineSeason({
     decor: { name: "the doorstep altar", id: "trono", min: 1 },
   },
   internals: {
-    LIT, ART, GRELHA, GRILL_STATES, TRONO, PAPEIS, ENFEITES, CHAMAS, HAND, F, NAMES, TX, CANDLE_AT, overJump, edgeOverAltar, JUMP_REACH,
+    LIT, ART, GRELHA, GRILL_STATES, TRONO, PAPEIS, ENFEITES, CHAMAS, HAND, F, NAMES, TX, CANDLE_AT, overJump, edgeOverAltar, JUMP_REACH, grillerOut,
     sceneOf, stageAt, stage0At, coinsAt, grillAt, tableAt, table0At, garlandsAt, garlands0At, potsAt, pots0At, plan,
   },
 });

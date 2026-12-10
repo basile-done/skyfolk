@@ -390,11 +390,12 @@ function nestFor(run, p) {
   else {
     // In rain it goes under a card with room below if there is one.
     const free = w.shelter ? U.filter((c) => roomBelow(c, DECOR.cards)) : [];
-    // Else a card in a lower row (the nest is tall: on the top row it would
-    // cover the header above), one with a blank spot above it first (#81).
+    // Else a card with a blank spot above it (#81), in a lower row first
+    // (the nest is tall: on the top row it would cover the header above);
+    // with none blank, a lower row's.
     const spot = { zone: "centre-top", w: NBOX_W, h: bird.h + sp.h - 2, inset: 10, sink: 3 };
-    const low = blankFirst(U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.6), spot);
-    const c = free[0] || low[0] || blankFirst(U.slice(1), spot)[0] || U[0];
+    const low = U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.6);
+    const c = free[0] || blankFirst([...low, ...U.slice(1).filter((k) => !low.includes(k))], spot)[0] || U[0];
     if (!c) return null;
     data = { key, el: c.el, stage: p.nest, eggs: p.eggs || 0, sitter: true, mate: p.scene === "night" || (p.scene === "nest" && p.nest >= NEST_DONE) ? "in" : "rim", hearted: p.nest >= NEST_DONE };
   }
@@ -440,6 +441,7 @@ async function flight(run, d, out, carry, side) {
   const el = document.createElement("div");
   el.innerHTML = frameHtml(k, FLAP, 0, 0, { cls: "fly", flip: side > 0 });
   const node = el.firstChild;
+  node.dataset.sfActor = "cock"; // a figure passing, not the decoration standing (the checks of #81)
   node.style.left = `${rx}px`;
   node.style.top = `${ry}px`;
   if (carry) node.insertAdjacentHTML("beforeend", frameHtml(carry, 0, (side > 0 ? -6 : k.w - 6) - Math.max(0, (carry.w - 18) / 2), 4));
