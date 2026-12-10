@@ -5,7 +5,7 @@ export const id = "fete-de-la-musique-fr";
 export const helpers = ["route","spots","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, PAL, WIND_SWAY, breath, cardSpots, castPass, defineSeason, evening, fadeIn, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setDecor, setFrame, shadesOn, snowTop, stretchLeg, sway, sweat, upperCards, walkOff, windOf } = K;
+const { $, DATE, DECOR, GLOW_PULSE, KEEP, LOOKS, PAL, WIND_SWAY, breath, cardSpots, castPass, defineSeason, evening, fadeIn, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setDecor, setFrame, shadesOn, snowTop, stretchLeg, sway, sweat, upperCards, walkOff, windOf } = K;
 { // the show's own code
 // fete-de-la-musique-fr: Fête de la musique (France, 21 June, one day): the street closes at dawn, musicians carry their instruments in and tune, the afternoon ends with the first tune; from dusk a band on a lit stage, a violinist at a café, strollers dancing; in rain the band squeezes under the café's awning and the drops on the drum play along
 //
@@ -395,6 +395,10 @@ function lights(run, box, el) {
   const b = el.querySelector("[data-lit]");
   if (b) run.fx(b, [{ opacity: 0.85 }, { opacity: 1 }], { duration: 2000, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
 }
+// The lamp's glow (LAMP_GLOW px, round its head 9 px down the lamp) stays
+// inside the lamp's box, pulse and all (GLOW_PULSE): the lamp stands
+// LAMP_TOP px down its box, so the box holds all that is drawn.
+const LAMP_GLOW = 44, LAMP_TOP = Math.ceil((LAMP_GLOW / 2) * GLOW_PULSE - 9);
 const LIGHTS = (inner) => `<div data-lights style="position:absolute;inset:0">${inner}</div>`;
 function setDecor(run, fm, P) {
   const S = sprites(), look = { snow: P.snowy, shades: P.shades && !P.snowy }, figs = {}, cfigs = {};
@@ -422,9 +426,9 @@ function setDecor(run, fm, P) {
     },
   });
   decor(run, fm, "lamp", { el: fm.lampEl, lit: P.lamp, fadeIn: P.lamp && !(fm.lamp && !fm.lamp.dead && fm.lamp.data.lit) }, fm.lampEl && {
-    id: "lamp", zone: "centre-top", at: 0.82, w: S.lamp.w, h: S.lamp.h + 8, inset: 8, sink: 2, pick: onCard,
+    id: "lamp", zone: "centre-top", at: 0.82, w: S.lamp.w, h: S.lamp.h + LAMP_TOP, inset: 8, sink: 2, pick: onCard,
     draw(box) {
-      box.el.innerHTML = (box.data.lit ? LIGHTS(glowHtml(44, 9, 17)) : "") + frameHtml(S.lamp, box.data.lit ? 1 : 0, 0, 8); // the glow's visible part inside the box
+      box.el.innerHTML = (box.data.lit ? LIGHTS(glowHtml(LAMP_GLOW, 9, LAMP_TOP + 9)) : "") + frameHtml(S.lamp, box.data.lit ? 1 : 0, 0, LAMP_TOP);
       lights(run, box, box.el.querySelector("[data-lights]"));
     },
   });

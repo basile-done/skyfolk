@@ -607,7 +607,7 @@ async function chariotPass(run, ctx, st) {
   const dir = (st.dir = st.dir > 0 ? -1 : 1);
   const path = clearPath(run, P.big // under the weather strip; the sparks follow the same path
     ? (t) => ({ u: dir > 0 ? t : 1 - t, yv: 14 + 14 * Math.sin(t * Math.PI) * (0.75 + 0.25 * t) })
-    : (t) => ({ u: dir > 0 ? t : 1 - t, yv: 16 - 4 * Math.sin(t * Math.PI) }), sp.h, false, { w: sp.w, glow: { size: P.glow } });
+    : (t) => ({ u: dir > 0 ? t : 1 - t, yv: 16 - 4 * Math.sin(t * Math.PI) }), sp.h, false, { w: sp.w, glow: { size: P.glow, x: sp.w * 0.42 } });
   const ms = P.ms * rnd(0.92, 1.08);
   // in a storm he sets off so that the sky's next flash comes mid-sky, his
   // whip arm already up (the show only waits for the sky; it makes no flash)

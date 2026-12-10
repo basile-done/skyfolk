@@ -1731,10 +1731,16 @@ function inkCost(c, x, w, up, extra) {
 // so its least is at x0, lo, hi or where an edge of the box meets an edge of
 // something drawn (or held: extra). → { x, cost }.
 function quietX(c, x0, w, up, lo = x0, hi = x0, extra) {
-  const at = (x) => inkCost(c, x, w, up, extra), c0 = at(x0);
+  return quietGroup(c, x0, [{ dx: 0, w, up }], lo, hi, extra);
+}
+// The same for things that move together along card c (a decoration and
+// the ones that follow it): parts [{ dx, w, up }], each dx px right of the
+// place x; the cost is what they cover together. → { x, cost }.
+function quietGroup(c, x0, parts, lo = x0, hi = x0, extra) {
+  const at = (x) => parts.reduce((s, p) => s + inkCost(c, x + p.dx, p.w, p.up, extra), 0), c0 = at(x0);
   if (!c0 || !(hi >= lo)) return { x: x0, cost: c0 };
   const xs = [lo, hi], ink = c.ink;
-  for (const list of [Array.isArray(ink) ? ink : [], extra || []]) for (const q of list) xs.push(q.l - w, q.r, q.l, q.r - w);
+  for (const list of [Array.isArray(ink) ? ink : [], extra || []]) for (const q of list) for (const { dx, w } of parts) xs.push(q.l - w - dx, q.r - dx, q.l - dx, q.r - w - dx);
   let best = { x: x0, cost: c0 };
   for (const v of xs) {
     const x = Math.min(hi, Math.max(lo, v)), k = at(x);
@@ -1872,7 +1878,10 @@ function zoneBox(spec, c, y, under, lower = false, o = {}) {
 // was asked for. A follower (spec.follow: the decoration it belongs to,
 // whose box on this card is o.lead) does not slide on its own: it keeps the
 // place the two asked for to each other beside its leader's box, or takes
-// the leader's other side if that fits better (or only that fits).
+// the leader's other side if that fits better (or only that fits). The
+// leader slides for both (o.followers: its followers on this card), so the
+// group stands where the card above is empty when such a place exists;
+// without one, the leader slides alone, as if it had none.
 // The box notes how it was placed (z.slid: { x, w, up, lo, hi, cost }, for
 // DECOR.check) and what it holds on its card (z.held).
 function zoneBox0(spec, c, o = {}) {
@@ -1897,8 +1906,28 @@ function zoneBox0(spec, c, o = {}) {
     const near = x < L0.x ? L.x - gap - w : L.x + L.w + gap, far = x < L0.x ? L.x + L.w + gap : L.x - gap - w;
     const fits = (v) => v >= lo - 0.5 && v <= hi + 0.5;
     x = fits(near) && (!fits(far) || cost(near) <= cost(far) + 0.5) ? near : fits(far) ? far : Math.min(hi, Math.max(lo, near));
+  } else if (o.stay != null && o.stay >= lo - 0.5 && o.stay <= hi + 0.5) {
+    // a leader redrawn in place (DECOR.redraw): it stays where it stood
+    x = o.stay;
+    slid = { x: x - R.l, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, x - R.l, w + R.l + R.r, up), held };
   } else if (spec.slide !== false && !o.asked) {
-    const q = quietX(c, x - R.l, w + R.l + R.r, up, lo - R.l, hi - R.l, held);
+    // its followers on this card (o.followers) slide with it, beside it as
+    // asked, so the group looks for a blank spot together; one that would
+    // leave the card that way is left out (it takes the leader's other side).
+    let a = lo, b = hi;
+    const parts = [{ dx: 0, w: w + R.l + R.r, up }];
+    for (const f of o.followers || []) {
+      const F = zoneBox0(f, c, { asked: true }), Rf = decorReach(f), fi = f.inset != null ? f.inset : 3, fw = f.w;
+      if (!F) continue;
+      const off = F.x - x, fa = Math.max(a, c.left + fi - off), fb = Math.min(b, c.left + c.width - fi - fw - off);
+      if (fb < fa) continue;
+      a = fa; b = fb;
+      parts.push({ dx: off - Rf.l + R.l, w: fw + Rf.l + Rf.r, up: f.h - (f.sink != null ? f.sink : 3) + Rf.t });
+    }
+    // with no blank place for them all, the leader slides alone (its own
+    // place is never made worse for a follower's)
+    const g = parts.length > 1 ? quietGroup(c, Math.min(b, Math.max(a, x)) - R.l, parts, a - R.l, b - R.l, held) : null;
+    const q = g && g.cost <= 0.5 ? g : quietX(c, x - R.l, w + R.l + R.r, up, lo - R.l, hi - R.l, held);
     x = q.x + R.l;
     slid = { x: q.x, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, q.x, w + R.l + R.r, up), held };
   }
@@ -1993,6 +2022,15 @@ const DECOR = {
     if (!this.on) this.start(owner, grow);
     else {
       this.el.insertBefore(d.g, spec.under ? this.el.querySelector(".dg") : null);
+      // a follower of a decoration drawn in this same step: the leader slides
+      // again for both before either is seen (it stays where it is once seen)
+      const lead = spec.follow && !spec.follow.dead && spec.follow.unpainted ? spec.follow : null;
+      if (lead && this.state === "shown") {
+        const at = () => [...lead.boxes.values()].map((b) => b.x).join(";"), was = at();
+        this.draw(lead, grow);
+        // it moved: the ones drawn after it in this step slide again off its new place
+        if (at() !== was) for (const e of this.list.slice(this.list.indexOf(lead) + 1)) if (e !== d && e.unpainted && !e.under && !e.dead) this.draw(e, grow);
+      }
       if (this.state === "shown") this.draw(d, grow);
       if (!spec.under) this.reflow(); // the spots under it are taken
     }
@@ -2172,11 +2210,16 @@ const DECOR = {
     for (const d of this.list) if (d.under) this.draw(d, grow);
   },
   // Draw one decoration on the current measurement (its old boxes go).
-  draw(d, grow) {
+  // o.stay: Map card element → x, a leader's places to keep (redraw).
+  draw(d, grow, o = {}) {
     d.g.replaceChildren();
     d.boxes = new Map();
-    const first = !d.drawn;
+    const first = !d.drawn || !!d.unpainted;
     d.drawn = true;
+    // just drawn, in the step that is running (no await since): a follower
+    // added in it may still move it, first build-up and all (add); a
+    // microtask, not a timer: it ends with the step, before any paint
+    if (first && !d.unpainted) { d.unpainted = true; queueMicrotask(() => { d.unpainted = false; }); }
     // A season's: the platforms, else their stand-ins (boxes lowered under
     // the line), else every card (only what fits in the room the zone leaves).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
@@ -2185,9 +2228,10 @@ const DECOR = {
     this.picking = null;
     const ctx = d.run && !d.run.dead ? d.run.ctx() : null, z0 = this.clear && !d.all ? this.clear : null;
     const y = z0 ? z0.y : null, under = z0 && z0.under < Infinity ? z0.under : null, lower = !d.all && !!this.cards.standIn;
-    const lead = d.follow && !d.follow.dead ? d.follow : null;
+    const lead = d.follow && !d.follow.dead ? d.follow : null, fol = this.list.filter((f) => f.follow === d && !f.dead);
     cards.forEach((c, i) => {
-      const held = this.held(d, c), z = zoneBox(d, c, y, under, lower, { held, lead: lead && lead.boxes.get(c.el) });
+      const followers = fol.filter((f) => { this.picking = f; const on = (safely(() => (f.pick ? f.pick([c], f) : [c])) || []).includes(c); this.picking = null; return on; });
+      const held = this.held(d, c), z = zoneBox(d, c, y, under, lower, { held, lead: lead && lead.boxes.get(c.el), followers, stay: o.stay && o.stay.get(c.el) });
       if (!z) return;
       const el = document.createElement("div");
       el.className = "db";
@@ -2219,7 +2263,10 @@ const DECOR = {
   redraw(d) {
     if (d.dead || !this.on || this.state !== "shown") return;
     const at = (x) => [...x.boxes.values()].map((b) => [b.x, b.y, b.w, b.h]).join(";"), was = at(d);
-    this.draw(d, false);
+    // a leader with followers keeps its places (a new dress for the tree
+    // must not carry it off along the card); a build may move it, faded
+    const leads = this.list.some((f) => f.follow === d && !f.dead);
+    this.draw(d, false, leads ? { stay: new Map([...d.boxes].map(([el, b]) => [el, b.x])) } : {});
     const moved = was !== at(d);
     if (moved) for (const f of this.list) if (f.follow === d && !f.dead) this.draw(f, false);
     if (!d.under && moved) this.reflow(); // its boxes moved: the puddles under them too
@@ -3536,7 +3583,8 @@ async function castPass(run, o, script) {
 
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
 // with o.w) passes FLY_GAP px under the strip, the visible part of its glow
-// too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
+// too (o.glow: { size, x, y }, as flyby takes it, its round box tilted with
+// the sprite); high: the path as given. When
 // the shows play above a lower strip, the path also keeps FLY_GAP +
 // FLY_TRAIL px (room for a trail) above the strip, raised if needed. Where
 // the path climbs or falls more than the band between the top bar and the
@@ -3549,16 +3597,20 @@ function clearPath(run, path, h, high = false, o = {}) {
   if (high || path.cleared != null) return path;
   const z = keepClear(run.owner), vh = innerHeight || 1, vw = innerWidth || 1, e = 0.01;
   const under = z.under != null && z.under < Infinity ? z.under : null;
-  if (o.glow) h = Math.max(h, 2 * (Math.abs((o.glow.y != null ? o.glow.y : h / 2) - h / 2) + o.glow.size * GLOW_R * GLOW_PULSE));
+  // the glow's round box tilts with the sprite: its bounding box is G (cos r
+  // + |sin r|) tall, and its centre (o.glow.x, o.glow.y in the sprite's box)
+  // swings round the sprite's centre
+  const g = o.glow, G = g ? 2 * g.size * GLOW_R * GLOW_PULSE : 0, gy = g ? Math.abs((g.y != null ? g.y : h / 2) - h / 2) : 0, gx = g && g.x != null && o.w ? Math.abs(g.x - o.w / 2) : 0;
   const tilt = (t) => {
     if (!o.w) return 0;
     if (o.slope) return Math.atan(o.slope(t));
     const a = path(Math.max(0, t - e)), b = path(Math.min(1, t + e));
-    return Math.atan(((b.yv - a.yv) * vh) / (((b.u - a.u) * vw) || 1e-6));
+    return Math.atan(((b.yv - a.yv) * vh) / (((b.u - a.u) * vw * 100) || 1e-6)); // yv in vh (%), u a fraction of vw
   };
   let s = -Infinity, up = Infinity, hmax = 0, lo = Infinity, hi = -Infinity;
   for (let i = 0; i <= 48; i++) {
-    const t = i / 48, r = tilt(t), half = (h * Math.cos(r) + (o.w || 0) * Math.abs(Math.sin(r))) / 2, yv = path(t).yv;
+    const t = i / 48, r = tilt(t), cr = Math.abs(Math.cos(r)), sr = Math.abs(Math.sin(r)), yv = path(t).yv;
+    const half = Math.max((h * cr + (o.w || 0) * sr) / 2, g ? gy * cr + gx * sr + (G * (cr + sr)) / 2 : 0);
     s = Math.max(s, ((z.y + FLY_GAP + half) / vh) * 100 - yv);
     if (under != null) up = Math.min(up, ((under - FLY_GAP - FLY_TRAIL - half) / vh) * 100 - yv);
     hmax = Math.max(hmax, half); lo = Math.min(lo, yv); hi = Math.max(hi, yv);
