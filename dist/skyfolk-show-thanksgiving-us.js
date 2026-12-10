@@ -48,7 +48,8 @@ const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, cardSpo
 // table under an umbrella instead); the balloon takes the shared wind
 // (windOf): limp and low in rain, lower and rocking more in the wind,
 // grounded in a storm. The table is indoors: only its
-// candles react (lit at dusk, at night and in fog).
+// candles react (lit at dusk, at night and in fog), and whoever walks to it
+// puts the umbrella away there before sitting down.
 
 // ---- art
 const TG_PAL = {
@@ -438,7 +439,9 @@ function troupe(run, ctx, list, o = {}) {
 const seatX = (d, k) => { const s = d && !d.dead && d.data.spots[0]; return s && s.x0 != null ? s.x0 + (TABLE_AT[k] + 4.5) * 2 : null; };
 // One member walks over the cards to the table and sits down: the empty
 // chair stays until they get there (frame `away` meanwhile, `after` once
-// seated, also when the walk is cut short or never reaches the table).
+// seated, also when the walk is cut short or never reaches the table). The
+// table is indoors: at it they step in (the stop's indoor: the umbrella and
+// snow on the head put away) before sitting down.
 async function toTable(run, ctx, d, who, prop, away, after, o = {}) {
   const card = d && !d.dead ? d.data.spots[0].el : null;
   if (card) setAll(d, away);
@@ -447,7 +450,7 @@ async function toTable(run, ctx, d, who, prop, away, after, o = {}) {
     stops: (C, legs, j) => {
       const x = j >= 0 && seatX(d, SEAT[who]);
       if (!x) return [];
-      return [{ leg: j, x: onLeg(legs[j], x), end: true, action: async (m) => {
+      return [{ leg: j, x: onLeg(legs[j], x), end: true, indoor: true, action: async (m) => {
         C.pose(m.a, STAND, m.a.d);
         if (!(await C.wait(500))) return false;
         m.a.el.style.opacity = "0"; // sits down: the chair is taken

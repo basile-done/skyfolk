@@ -23,7 +23,9 @@
 //     (once it is out: the needles where it stood).
 // Weather: the shared looks on both walkers (umbrellas, snow on heads, a
 // glow at night and in fog, a hurry in storms, one slip on ice, breath in a
-// frost, sweat in the heat); the tree's lights and the door's warm light at
+// frost, sweat in the heat), put away while they stand at the tree, the box
+// or the table, which are indoors (each steps in there: LOOKS.inside); the
+// tree's lights and the door's warm light at
 // dusk, at night and in fog; snow on the tree in snowfall; the needles
 // drift further in a storm.
 
@@ -175,7 +177,10 @@ function dress(run, el, look, who, prop) {
 const putDown = (a, prop) => { const img = a.el.querySelector(`img[data-look="${prop}"]`); if (img) img.remove(); };
 // The parent leads, the child follows, over a route that passes o.decor's
 // card; at it, o.stop(L, box, C, M) → a groupPass stop (or null). o.props:
-// what each carries. Without two cards they stroll along the bottom of the
+// what each carries; o.indoor: the thing is indoors (the tree, the box, the
+// table), so each steps in as it arrives there and out again as they walk
+// on (the stop's indoor in groupPass: the umbrella and snow on the head put
+// away meanwhile). Without two cards they stroll along the bottom of the
 // screen. → { ok (played to the end), met (the stop was on the route) }.
 async function walk(run, ctx, o = {}) {
   const r = { ok: false, met: false };
@@ -188,6 +193,7 @@ async function walk(run, ctx, o = {}) {
     const M = CAST.map(({ name }, i) => ({ i, a: C.actor(S[name], name, { dress: (el) => dress(run, el, look, name, o.props && o.props[i]) }) }));
     const j = L && box ? legOnCard(L, box.card.el) : -1, s = j >= 0 && o.stop ? o.stop(L, j, box, C, M) : null;
     r.met = !!s;
+    if (s && o.indoor) s.indoor = true; // groupPass steps them in there
     return groupPass(C, L, M, { side, gap: 30, stops: s ? [s] : [], stand: STAND, edge: 20, slip: look.slip && { who: (m) => m.i === 0, frame: 5 }, ...(s && s.opts) });
   });
   return r;
@@ -218,13 +224,13 @@ const lookAt = (L, j, box, C, M) => {
   return { leg: j, x: onLeg(g, x0), spots: [{ leg: j, x: onLeg(g, x0) }, { leg: j, x: onLeg(g, x1) }], action: () => C.hold(M.map((m) => [m.a, STAND, -inner]), 2200) };
 };
 async function treeScene(run, ctx, p, tree) {
-  await walk(run, ctx, { decor: tree, stop: lookAt });
+  await walk(run, ctx, { decor: tree, stop: lookAt, indoor: true });
 }
 async function boxScene(run, ctx) {
   const d = run.knD && run.knD.workBox;
   setThing(run, "workBox", -1);
   const r = await walk(run, ctx, {
-    decor: d, props: ["box"],
+    decor: d, props: ["box"], indoor: true,
     stop: (L, j, box, C, M) => {
       const g = L[j], dir = legDir(g), x = reach(g, box.x + box.w / 2 - dir * 30);
       return { leg: j, x, action: async () => {
@@ -241,7 +247,7 @@ async function boxScene(run, ctx) {
 async function laying(run, ctx) {
   setThing(run, "table", 0);
   const r = await walk(run, ctx, {
-    decor: run.knD && run.knD.table, props: ["plates", "sticks"],
+    decor: run.knD && run.knD.table, props: ["plates", "sticks"], indoor: true,
     stop: (L, j, box, C, M) => ends(L, j, box, C, 4, STAND, async () => {
       M.forEach((m) => putDown(m.a, m.i ? "sticks" : "plates"));
       setThing(run, "table", 1);
@@ -252,7 +258,7 @@ async function laying(run, ctx) {
 }
 // The long dinner: they sit at the two ends for a long beat.
 async function dinner(run, ctx) {
-  await walk(run, ctx, { decor: run.knD && run.knD.table, stop: (L, j, box, C, M) => ends(L, j, box, C, 9, SIT, () => C.wait(8000)) });
+  await walk(run, ctx, { decor: run.knD && run.knD.table, indoor: true, stop: (L, j, box, C, M) => ends(L, j, box, C, 9, SIT, () => C.wait(8000)) });
 }
 // The visit: the door opens, both go in (they fade on the step), it closes.
 async function visit(run, ctx) {
@@ -276,10 +282,10 @@ async function visit(run, ctx) {
 }
 // The 28th: the bare tree leaves its card on the parent's shoulder, needles falling behind.
 async function carryOut(run, ctx, p, tree) {
-  if (!tree) return walk(run, ctx, { decor: run.knNeedles, stop: lookAt });
+  if (!tree) return walk(run, ctx, { decor: run.knNeedles, stop: lookAt, indoor: true });
   const S = sprites(), storm = weatherOf(ctx).storm;
   const r = await walk(run, ctx, {
-    decor: tree,
+    decor: tree, indoor: true,
     stop: (L, j, box, C, M) => {
       const g = L[j], d = legDir(g), x = reach(g, box.x + box.w / 2 - d * 16);
       return { leg: j, x, action: async () => {

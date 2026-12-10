@@ -261,7 +261,8 @@ function bringerStops(run, st, o = {}) {
 // it stops), from (0: the frame its stops wait in, so that one decoration
 // can be filled twice, by two walkers), avoid (card elements that get no
 // new stop), n (new stops a pass: 2 with a picture, 0 without one, see
-// sleighFresh), id, keep, ms (held at each, 1400) };
+// sleighFresh), id, keep, ms (held at each, 1400), indoor (the stops are
+// at things indoors: the walker steps in there, LOOKS.inside) };
 // none: it only walks), onStop(spot, a, C) (awaited at each stop once it is
 // filled: the show's own beat, with the bringer a and the cast C (C.actor
 // for a figure of its own that the halt hops out too, C.walk, C.hold,
@@ -331,8 +332,16 @@ function sleighPickUp(run, C, g, x0, x1, speed) {
 const sleighFresh = (st) => (st.n != null ? st.n : st.sprite ? 2 : 0);
 // At a stop: the give pose held, then the thing is filled (frame from + 1;
 // with the show's picture a little hop and a sparkle), then the show's own
-// beat (o.onStop, awaited). → false once halted.
+// beat (o.onStop, awaited); with st.indoor the walker steps in for all of it
+// (LOOKS.inside; out again after, unless halted). → false once halted.
 async function sleighFill(run, C, a, d, s, F, st, o) {
+  if (!st.indoor) return sleighBeat(run, C, a, d, s, F, st, o);
+  LOOKS.inside(a.el);
+  const r = await sleighBeat(run, C, a, d, s, F, st, o);
+  if (r !== false) LOOKS.inside(a.el, false);
+  return r;
+}
+async function sleighBeat(run, C, a, d, s, F, st, o) {
   const give = F.give != null ? F.give : F.stand != null ? F.stand : 0;
   if (!(await C.hold([[a, give, a.d]], st.ms != null ? st.ms : 1400))) return false;
   s.spot.frame = (st.from || 0) + 1;
@@ -361,6 +370,6 @@ async function sleighSlip(run, C, a, frame, d, g, pick) {
   a.x += d * 38;
   return (await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 650, "cubic-bezier(.2,.7,.3,1)")) && C.wait(200);
 }
-return { SLEIGH_BODY, SLEIGH_CACHE_MAX, SLEIGH_DEER_LEGS, SLEIGH_PAINTED, SLEIGH_PAL, SLEIGH_SACK, bringerPass, bringerStops, sleighAhead, sleighArt, sleighAway, sleighDeer, sleighFill, sleighFrames, sleighFresh, sleighLegs, sleighPass, sleighPickUp, sleighReach, sleighRedraw, sleighSlip, sleighStopX, sleighStopsOf, sleighStopsOn };
+return { SLEIGH_BODY, SLEIGH_CACHE_MAX, SLEIGH_DEER_LEGS, SLEIGH_PAINTED, SLEIGH_PAL, SLEIGH_SACK, bringerPass, bringerStops, sleighAhead, sleighArt, sleighAway, sleighBeat, sleighDeer, sleighFill, sleighFrames, sleighFresh, sleighLegs, sleighPass, sleighPickUp, sleighReach, sleighRedraw, sleighSlip, sleighStopX, sleighStopsOf, sleighStopsOn };
 } // end of the helpers' own code
 }

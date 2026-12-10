@@ -9,13 +9,14 @@
 // Good Friday the egg set in the first stands on its shelf in the second,
 // with nobody; over two windows of Saturday the basket keeps its eggs; once
 // the basket is full the woman sets the covered dish on the table; on cards
-// with room for nobody under an umbrella the egg is still set and the basket
-// still fills; and on its real dates. Scrolling, dialogs, keep-clear and
+// with room for nobody the egg is still set and the basket still fills; in
+// the rain whoever works at the pot, the basket or the table carries no
+// umbrella (indoors), and the walk home is out of doors; and on its real dates. Scrolling, dialogs, keep-clear and
 // teardown: the conformance suites and the eggs family's own tests.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, umbrellas } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "vaskrs-rs";
@@ -194,13 +195,26 @@ describe("vaskrs-rs", () => {
     assert.ok(r.decor.includes("dish"), `${r.decor}`);
   }, { mode: "window", cfg: cfg("lead:1", "sunny", "afternoon"), timeout: 120000 });
 
-  h.test("cards with room for nobody under an umbrella: in the rain the red egg is still set on Good Friday and the basket still fills on Saturday", async (p) => {
-    const fri = await play(p, "lead:0", { room: 36, st: {} });
+  h.test("cards with room for nobody: in the rain the red egg is still set on Good Friday and the basket still fills on Saturday", async (p) => {
+    const fri = await play(p, "lead:0", { room: 16, st: {} });
     assert.deepEqual([fri.st.guard, fri.actors], [true, []], "set, with nobody walking");
-    const sat = await play(p, "lead:1", { room: 36, st: { guard: true } });
+    const sat = await play(p, "lead:1", { room: 16, st: { guard: true } });
     assert.ok(sat.st.dyed >= 3, `filled: ${sat.st.dyed}`);
     assert.deepEqual(sat.actors, []);
   }, { mode: "window", cfg: cfg("lead:0", "rainy", "afternoon"), timeout: 240000 });
+
+  h.test("in the rain the eggs are carried from the pot to the basket indoors: no umbrella", async (p) => {
+    await until(p, () => document.querySelector("#skyfolk-show [data-sf-actor]"), null, 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.actors >= 1, JSON.stringify(r));
+    assert.deepEqual([r.shown, r.hidden], [0, 0], "no umbrella at all");
+  }, { mode: "window", cfg: cfg("lead:1", "rainy", "afternoon"), timeout: 120000 });
+
+  h.test("in the rain the guest walking home at night is out of doors: under an umbrella", async (p) => {
+    await seen(p, actor("guest"), 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.shown > 0, JSON.stringify(r));
+  }, { mode: "window", cfg: cfg("day:1", "rainy", "night"), timeout: 120000 });
 
   h.test("on its real dates: Good Friday 2028 is the first lead-up day, with the pot", async (p) => {
     await until(p, () => document.querySelector('[data-vk="pot"]'), null, 30000);

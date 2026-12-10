@@ -50,7 +50,9 @@ const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, bre
 // sweat in the heat; one slip on ice on the hunt's walks over the cards);
 // the hare and the eggs as the eggs family has them (snow on its back,
 // ears in the wind, one slip on ice, more of an egg over the edge in snow).
-// The branch, the table and the loaf are indoors and do not change.
+// The branch, the table and the loaf are indoors and do not change; the
+// two at the table are indoors too (no umbrella, no snow on the head, no
+// hurry or breath; their glow at night only).
 
 // ---- art
 const PS_PAL = {
@@ -252,16 +254,18 @@ const see = (D, mark, v = true) => { D.st = { ...D.st, [mark]: v }; };
 // walks to its end of the table (the first on the left, the second on the
 // right, facing it: on its stool when sit, else just outside it), plays
 // beat(C, [{ a, d, who }]), and walks off the way it came. Without the
-// table's card, or room over it for them (an umbrella's too): beat(C, null)
-// and a stroll along the bottom.
+// table's card, or room over it for them: beat(C, null) and a stroll along
+// the bottom. The table's card is the room: they are indoors (no umbrella,
+// no snow on the head; LOOKS.of's indoor).
 const SEAT = 12, BESIDE = 16;
 async function atTable(run, ctx, who, sit, beat) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), look = LOOKS.of(ctx), box = live(run.ps.table) && firstBox(run.ps.table);
-  const room = S.parent.h + (look.acc === "umbrella" ? 18 : 4), c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= room);
+  const S = sprites(), look = LOOKS.of(ctx, { indoor: true }), box = live(run.ps.table) && firstBox(run.ps.table);
+  const room = S.parent.h + 4, c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= room);
   const leg = c ? { c, x0: c.l + 20, x1: c.r - 20, y: c.top - (c.cap ? 2 : 0) } : null;
   return castPass(run, { side: run.psSide, legs: leg ? [leg] : null, speed: 54, stand: STAND }, async (C, L) => {
-    const cast = who.map((w) => C.actor(S[w], w === "parent" ? "parent" : "child", { dress: (el) => dress(run, el, look, w) }));
+    const lk = L ? look : LOOKS.of(ctx); // the stroll along the bottom is out of doors
+    const cast = who.map((w) => C.actor(S[w], w === "parent" ? "parent" : "child", { dress: (el) => dress(run, el, lk, w) }));
     if (!L) {
       if (!(await beat(C, null))) return;
       await Promise.all(cast.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, run.psSide, 7000))));

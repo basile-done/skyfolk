@@ -9,14 +9,15 @@
 // windows of one date the nests made in the first stand made in the second
 // (the look, no making again) and the eggs found stay found; a window that
 // passes from dawn into the morning shows the nests filled; on cards with
-// room for nobody under an umbrella the nests are still made; and on its
+// room for nobody the nests are still made; in the rain the child at the
+// hats is indoors (no umbrella); and on its
 // real dates. Scrolling,
 // dialogs, keep-clear and teardown: the conformance suites and the eggs
 // family's own tests.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, umbrellas } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "easter-us";
@@ -226,7 +227,14 @@ describe("easter-us", () => {
     assert.deepEqual(r, { atDawn: 0, morning: 2, same: true, st: [true, true] });
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-28", condition: "sunny", phase: "dawn" } }, timeout: 180000 });
 
-  h.test("cards with room for nobody under an umbrella: in the rain the nests are still made on Saturday", async (p) => {
+  h.test("in the rain the child making the nests in the hats is indoors: no umbrella", async (p) => {
+    await seen(p, actor("child"), 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.actors >= 1, JSON.stringify(r));
+    assert.deepEqual([r.shown, r.hidden], [0, 0], "no umbrella at all");
+  }, { mode: "window", cfg: cfg("lead", "rainy", "afternoon"), timeout: 120000 });
+
+  h.test("cards with room for nobody: in the rain the nests are still made on Saturday", async (p) => {
     const r = await p.evaluate(async () => {
       sfTest.SHOW.stop();
       sfTest.SHOW.FIRST = 1e9;
@@ -235,7 +243,7 @@ describe("easter-us", () => {
       wb.setPreview({ date: "2027-03-27", condition: "rainy", phase: "afternoon" });
       await T.until(T.decorSettled, 30000, 50);
       const forPass = sfTest.DECOR.forPass;
-      sfTest.DECOR.forPass = (w) => { const c = forPass.call(sfTest.DECOR, w); return Object.assign(c.map((k) => ({ ...k, room: Math.min(k.room, 36) })), { clear: c.clear, root: c.root, standIn: c.standIn }); };
+      sfTest.DECOR.forPass = (w) => { const c = forPass.call(sfTest.DECOR, w); return Object.assign(c.map((k) => ({ ...k, room: Math.min(k.room, 16) })), { clear: c.clear, root: c.root, standIn: c.standIn }); };
       const first = await Promise.race([wb.playSeasonal("easter-us:lead"), T.sleep(90000).then(() => "timeout")]);
       sfTest.DECOR.forPass = forPass;
       return { first, made: wb.euDate.st.made };

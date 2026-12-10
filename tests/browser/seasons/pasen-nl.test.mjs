@@ -8,13 +8,14 @@
 // a child walks past with a full basket; over two windows of one date the
 // eggs painted in the first stay painted in the second, which paints the
 // rest, the loaf cut in the first is not cut again, and the eggs found in
-// the first stay found; on cards with room for nobody under an umbrella the
-// eggs are still painted and the loaf still cut; and on its real dates. Scrolling, dialogs, keep-clear and
+// the first stay found; on cards with room for nobody the eggs are still
+// painted and the loaf still cut; in the rain the two at the table carry no
+// umbrella (indoors); and on its real dates. Scrolling, dialogs, keep-clear and
 // teardown: the conformance suites and the eggs family's own tests.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, umbrellas } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "pasen-nl";
@@ -161,12 +162,19 @@ describe("pasen-nl", () => {
     assert.ok(r.found2 > r.found, `more found in the second (${r.found} → ${r.found2})`);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-28", condition: "sunny", phase: "afternoon" } }, timeout: 240000 });
 
-  h.test("cards with room for nobody under an umbrella: in the rain the eggs are still painted on Saturday and the loaf still cut on Sunday morning", async (p) => {
-    const sat = await twice(p, "2027-03-27", "afternoon", "lead:1", { room: 40, condition: "rainy", once: true });
+  h.test("cards with room for nobody: in the rain the eggs are still painted on Saturday and the loaf still cut on Sunday morning", async (p) => {
+    const sat = await twice(p, "2027-03-27", "afternoon", "lead:1", { room: 16, condition: "rainy", once: true });
     assert.deepEqual([sat.first, sat.st.painted], [true, 4]);
-    const sun = await twice(p, "2027-03-28", "morning", "day:0", { room: 40, condition: "rainy", once: true });
+    const sun = await twice(p, "2027-03-28", "morning", "day:0", { room: 16, condition: "rainy", once: true });
     assert.deepEqual([sun.first, sun.st.sliced], [true, true]);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-03-27", condition: "rainy", phase: "afternoon" } }, timeout: 240000 });
+
+  h.test("in the rain the two painting at the table are indoors: no umbrella", async (p) => {
+    await seen(p, actor("parent"), 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.actors >= 2, `the two came: ${JSON.stringify(r)}`);
+    assert.deepEqual([r.shown, r.hidden], [0, 0], "no umbrella at all");
+  }, { mode: "window", cfg: cfg("lead:1", "rainy", "afternoon"), timeout: 120000 });
 
   h.test("over two windows: the loaf cut in the first window is sliced from the start of the second, and not cut again", async (p) => {
     const r = await twice(p, "2027-03-28", "morning", "day:0");

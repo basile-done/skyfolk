@@ -553,6 +553,16 @@ reindeer has a red or glowing nose. A character dressed through
 `LOOKS.dress` with no sunglasses of its own (the carollers, the dancers)
 sweats in the hot band instead: two small drops from the brow now and then.
 
+Indoors (`docs/DECISIONS.md`, "Indoors"): a scene played only at things
+indoors takes `LOOKS.of(ctx, { indoor: true })`: no accessory, no hurry,
+slip, trail or breath, the glow at night only, sweat in the hot band. A walk
+over the cards that stops at an indoor thing keeps the weather's look on
+the way and steps in for the stop: give the stop `indoor: true` (a
+`groupPass` stop, or `bringerPass`'s `stops`). Underneath, `LOOKS.inside(el)`
+hides what the figure wears for the weather (`[data-look]` umbrella, snow,
+shades) and stops its breath, `LOOKS.inside(el, false)` takes it out again,
+and `LOOKS.within(els, beat)` does both round a beat of a show's own.
+
 ## The scrolling rule
 
 Anything placed relative to the cards fades out while the page is scrolling,

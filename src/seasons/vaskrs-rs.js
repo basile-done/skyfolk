@@ -47,7 +47,9 @@
 // at night and in fog, a hurry in storms, breath in a frost, sweat in the
 // heat, one slip on ice on a long walk). The shelf, the pot, the bowl, the
 // bread and the dish are indoors and do not change; the pot steams only
-// while its day's work is not done.
+// while its day's work is not done. Whoever works at them is indoors too
+// (LOOKS.of's indoor: no umbrella, no snow on the head, no hurry, slip or
+// breath, the glow at night only); only the walks past are out of doors.
 
 // ---- art
 const VK_PAL = {
@@ -231,25 +233,26 @@ function carry(el, who, sp, f, reach) { const [x, y] = HAND[isKid(who) ? "kid" :
 const holdOut = (box, who, reach) => { const [x, y] = HAND[isKid(who) ? "kid" : "adult"][reach ? 1 : 0]; box.style.left = `${x}px`; box.style.top = `${y}px`; };
 const kidOf = (run) => (run.vkSide > 0 ? "kidRed" : "kidBlue");
 const see = (D, mark, v = true) => { D.st = { ...D.st, [mark]: v }; };
-// One walker to things on the cards (the family's eggVisit). → its result, or null (no target it can walk).
+// One walker to things on the cards (the family's eggVisit), indoors. → its result, or null (no target it can walk).
 async function visit(run, ctx, who, targets, at, extra) {
   if (!(await run.settle(1500))) return { done: false };
-  const S = sprites(), look = LOOKS.of(ctx), T = targets.filter(Boolean);
+  const S = sprites(), look = LOOKS.of(ctx, { indoor: true }), T = targets.filter(Boolean);
   if (!T.length) return null;
   return eggVisit(run, { sprite: S[who], name: NAME[who], side: run.vkSide, speed: 56, frames: isKid(who) ? KID_FRAMES : A_FRAMES, look, dress: (el) => { dress(run, el, look, who); if (extra) extra(el); } }, T, at);
 }
 // Two at the table, facing each other either side of x (the basket, the
 // bread): they drop onto its card from either end, walk up, play beat(C,
-// [{ a, who, d }]), and walk off the way they came. Without the card, or
-// without room over it for them (an umbrella's too): beat(C, null) and a
-// stroll along the bottom.
+// [{ a, who, d }]), and walk off the way they came; indoors. Without the
+// card, or without room over it for them: beat(C, null) and a stroll along
+// the bottom.
 async function pair(run, ctx, who, x, beat) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), look = LOOKS.of(ctx), T = run.vk.at.table, room = S.mother.h + (look.acc === "umbrella" ? 18 : 4);
+  const S = sprites(), look = LOOKS.of(ctx, { indoor: true }), T = run.vk.at.table, room = S.mother.h + 4;
   const c = T && DECOR.forPass(run.owner).find((k) => k.el === T.el && k.room >= room);
   const leg = c ? { c, x0: c.l + 16, x1: c.r - 16, y: c.top - (c.cap ? 2 : 0) } : null, mid = Number.isFinite(x) ? x : c && (c.l + c.r) / 2;
   return castPass(run, { side: run.vkSide, legs: leg ? [leg] : null, speed: 54, stand: STAND }, async (C, L) => {
-    const A = who.map((w) => C.actor(S[w], NAME[w], { dress: (el) => dress(run, el, look, w) }));
+    const lk = L ? look : LOOKS.of(ctx); // the stroll along the bottom is out of doors
+    const A = who.map((w) => C.actor(S[w], NAME[w], { dress: (el) => dress(run, el, lk, w) }));
     if (!L) {
       if (!(await beat(C, null))) return;
       await Promise.all(A.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, i ? -run.vkSide : run.vkSide, 7000))));

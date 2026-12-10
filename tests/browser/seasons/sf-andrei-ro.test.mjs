@@ -106,6 +106,8 @@ describe("sf-andrei-ro", () => {
       return { under: !!under, garlic: T.decor("garlic").length };
     });
     assert.ok(r.under, "its top tucked under a card's bottom edge");
+    const halo = await p.evaluate(() => { const f = T.decor("shelter")[0].firstElementChild; return [getComputedStyle(f).filter, getComputedStyle(f.querySelector("img")).filter]; });
+    assert.ok(halo[0].includes("drop-shadow") && halo[1] === "none", `the halo round the frame, not cut with the picture: ${halo}`);
     assert.ok(r.garlic >= 1);
   }, { mode: "window", cfg: cfg("day", { condition: "rainy", phase: "night" }), timeout: T_OUT });
 
@@ -152,6 +154,8 @@ describe("sf-andrei-ro", () => {
   h.test("afterglow: short sprouts the first day, tall wheat the second; a last ghost peeks over a card and leaves", async (p) => {
     await setup(p);
     await until(p, () => T.decor("wheat").length && T.decor("peek").length, null, 10000);
+    const cut = await p.evaluate(() => { const b = T.decor("peek")[0], f = b.firstElementChild; return { clip: getComputedStyle(b).clipPath, overflow: getComputedStyle(b).overflow, frame: getComputedStyle(f).filter, img: getComputedStyle(f.querySelector("img")).filter }; });
+    assert.deepEqual([cut.overflow, /^inset\(-8px -8px 0px( -8px)?\)$/.test(cut.clip), cut.frame.includes("drop-shadow"), cut.img], ["visible", true, true, "none"], `cut along the card's top only, the halo round the frame: ${JSON.stringify(cut)}`);
     assert.equal(await p.evaluate(() => T.sfa.dish()), 2, "short sprouts");
     assert.ok(await p.evaluate(() => T.decor("garlic").length >= 1), "the garlic is still up on the first day");
     await until(p, () => !T.decor("peek").length, null, 20000);

@@ -12,7 +12,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, umbrellas } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "jour-de-l-an-fr";
@@ -109,6 +109,20 @@ describe("jour-de-l-an-fr", () => {
     await seen(p, actor("partner"));
     assert.deepEqual([await clockOf(p), await frameOf(p, "table"), await noFire(p)], [0, 1, 0]);
   }, { mode: "window", cfg: cfg("day", "rainy", "dusk"), timeout: 60000 });
+
+  h.test("31 Dec at dusk in the rain: the supper is indoors, nobody under an umbrella", async (p) => {
+    await seen(p, actor("parent"), 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.actors >= 3, JSON.stringify(r));
+    assert.deepEqual([r.shown, r.hidden], [0, 0], "no umbrella at all");
+  }, { mode: "window", cfg: cfg("day", "rainy", "dusk"), timeout: 120000 });
+
+  h.test("31 Dec in the afternoon rain: the parent walks under an umbrella and puts it away to lay the table", async (p) => {
+    await seen(p, actor("parent"), 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.shown > 0 && r.hidden > 0, `out on the walk, put away at the table: ${JSON.stringify(r)}`);
+    assert.equal(await frameOf(p, "table"), 1, "laid");
+  }, { mode: "window", cfg: cfg("day", "rainy", "afternoon"), timeout: 120000 });
 
   h.test("1 Jan by day: the postal worker brings a calendar; the door opens, the envelope is handed over; he leaves with it, the door shut again", async (p) => {
     await until(p, () => document.querySelector('[data-jl="door"]'), null, 15000);

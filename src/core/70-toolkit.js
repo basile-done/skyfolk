@@ -46,7 +46,7 @@ function breather(run, mouths, o = {}) {
   let next = 0, i = 0;
   return (pos, el) => {
     const now = performance.now();
-    if (now < next || (el && !shown(el))) return;
+    if (now < next || (el && (!shown(el) || (fx === breath && "sfIndoor" in el.dataset)))) return; // no breath indoors (LOOKS.inside)
     next = now + (o.every || 1100) + Math.random() * 600;
     const m = list[i++ % list.length];
     fx(run, pos.x + pos.d * m[0], pos.top + m[1], el && "sfFixed" in el.dataset ? { ...o.puff, fixed: true } : o.puff);
@@ -75,9 +75,15 @@ function sweat(run, x, y, o = {}) {
 // (freezing without snow); trail: snow and night; sweat: the hot band when
 // it is dry (no shades on: a drop from the brow now and then); breath: the
 // freezing band (a puff from the mouth, for a character that says where).
+// Indoors (docs/DECISIONS.md, "Indoors"): o.indoor gives the look of a scene
+// played only at things indoors (a table, a shelf, the hats by the door):
+// nothing for the weather (no umbrella, no snow on the head, no shades, no
+// hurry, no slip, no breath), the glow at night only (the room's lamp, not
+// the fog's), sweat in the hot band whatever falls outside.
 const LOOKS = {
-  of(ctx) {
+  of(ctx, o = {}) {
     const f = ctx.family, wet = f === "rain" || f === "storm";
+    if (o.indoor) return { acc: null, hurry: false, glow: ctx.phase === "night", slip: false, trail: false, sweat: ctx.band === "hot", breath: false, indoor: true };
     return {
       acc: wet ? "umbrella" : f === "snow" ? "snow" : ctx.band === "hot" ? "shades" : null,
       hurry: f === "storm" || f === "exceptional",
@@ -104,6 +110,28 @@ const LOOKS = {
     if (look.glow && o.glow) run.glow(el, o.glow, w / 2, h / 2);
     if (look.sweat && acc !== "shades" && o.sweat !== false) follow(run, el, breather(run, o.brow || [Math.round(w / 6), Math.round(h / 5)], { every: 1400, fx: sweat }), 150);
     if (look.breath && o.mouth) follow(run, el, breather(run, o.mouth, { every: 1300 }), 150);
+  },
+  // A figure on a walk over the cards that stops at a thing indoors (sits
+  // at the table, sets an egg on the shelf) steps in for the stop: inside(el)
+  // puts what it wears for the weather away (the umbrella, snow on the head,
+  // the shades) and stops its breath; inside(el, false) as it walks on takes
+  // them out again. Its glow and sweat stay as they were outside.
+  WEATHER_WEAR: ["umbrella", "snow", "shades"],
+  inside(el, on = true) {
+    if (!el || !el.dataset) return;
+    if (on) el.dataset.sfIndoor = ""; else delete el.dataset.sfIndoor;
+    for (const k of LOOKS.WEATHER_WEAR) for (const w of el.querySelectorAll(`[data-look="${k}"]`)) w.style.visibility = on ? "hidden" : "";
+  },
+  // beat() played with els stepped in (each inside, and out again after it;
+  // not after a halt, false: they hop out as they were). The stops of
+  // groupPass and bringerPass take indoor: true for the same. → its result
+  async within(els, beat) {
+    const list = els.filter(Boolean), out = () => list.forEach((el) => LOOKS.inside(el, false));
+    list.forEach((el) => LOOKS.inside(el));
+    let r;
+    try { r = await beat(); } catch (e) { out(); throw e; }
+    if (r !== false) out();
+    return r;
   },
 };
 
@@ -255,9 +283,12 @@ function footsteps(run, c, x0, x1, ms, step, d, halted, dent = true) {
 
 // ---- pictures: whole pixels, pixelated (never soft)
 const PIXEL_IMG = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated";
-// Frame f as a box at (x, y) holding its window; o: cls, attrs, flip, foot, style.
+// Frame f as a box at (x, y) holding its window; o: cls, attrs, flip, foot,
+// style, filter (a CSS filter on the frame as it is shown, after the window
+// has cut it from the sheet: a halo or a shadow goes round the figure's
+// outline and past the frame's edges instead of being cut at them).
 function frameHtml(sp, f = 0, x = 0, y = 0, o = {}) {
-  return `<div${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px;${o.foot ? "transform-origin:50% 100%;" : ""}${o.style || ""}">`
+  return `<div${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px;${o.foot ? "transform-origin:50% 100%;" : ""}${o.filter ? `filter:${o.filter};` : ""}${o.style || ""}">`
     + `<div style="position:absolute;inset:0;overflow:hidden;transform-origin:50% 100%${o.flip ? ";transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};transform:translateX(${-f * sp.w}px)"></div></div>`;
 }
 function frameEl(sp, f, x, y, o) {
