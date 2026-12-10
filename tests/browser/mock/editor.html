@@ -45,7 +45,12 @@
                         handed their new config, the dialog closed),
                         window.cancel() closes it without saving
     dash={...}          the dashboard's config (default: one view, the
-                        today card then the Skyfolk card)
+                        today card then the Skyfolk card); without today=1,
+                        handed to the Skyfolk card's editor as its lovelace
+                        (as hui-card-element-editor does)
+    viewbg=<css>        a hui-view-background on the page (in a shadow root,
+                        as in hui-root) with this inline --view-background,
+                        as Home Assistant draws a view's own background
     mode=yaml           the dashboard's mode (default storage; also generated)
     strategy=1          the dashboard is made by a strategy (rawConfig holds it)
     fail=1              saveConfig fails on the second save
@@ -215,10 +220,18 @@ window.inView = (el) => {
   return inside({ top: 0, left: 0, bottom: innerHeight, right: innerWidth });
 };
 window.host = host;
+if (Q.get("viewbg") != null) {
+  const root = document.createElement("div"), bg = document.createElement("hui-view-background");
+  root.attachShadow({ mode: "open" }).appendChild(bg);
+  bg.style.setProperty("--view-background", Q.get("viewbg"));
+  document.body.prepend(root);
+  window.viewBg = bg;
+}
 window.openEditor = (cfg = CFG) => {
   const Card = customElements.get(TAG);
   const el = Card.getConfigElement();
   el.hass = window.hass;
+  if (Q.get("dash") && Q.get("today") !== "1") el.lovelace = JSON.parse(Q.get("dash"));
   el.setConfig(cfg);
   host.shadowRoot.appendChild(el);
   window.ed = el;

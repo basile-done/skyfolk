@@ -46,6 +46,8 @@ const TEXT = {
   "help.seasonalNoSky": "Off: no shows; the weather strip stays",
   skyBothOff: "The sky and the shows are both off: only the weather strip shows.",
   weatherNoSky: "The strip and the shows follow this weather.",
+  // the view has a background of its own, which wins over the sky (docs/DECISIONS.md, "The sky")
+  viewBackground: "This view has its own background image, which covers the sky. Remove it in the view's settings to see the sky.",
   "label.bands": "Temperature bands (°C, the upper bound of each)",
   "band.freezing": "Freezing up to",
   "band.cold": "Cold up to",
@@ -247,6 +249,7 @@ const TEXT = {
   "warn.capFeels": "\"Feels like\" estimated",
   "warn.noSun": "No sun entity found",
   "warn.sunOff": "{id} unavailable",
+  "warn.viewBackground": "Covered by the view's background image",
   noWeather: "No weather entity found. The card plays a clear sky and its strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   noWeatherNoSky: "No weather entity found. The shows play as under a clear sky and the strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   // reset by an update, Reset all

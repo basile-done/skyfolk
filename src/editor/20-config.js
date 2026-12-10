@@ -354,6 +354,39 @@ function weatherNotes(raw, h) {
   const no = (k) => tr(`cap.${k}`);
   return [{ key: "capFeels", text: tr("capFeels", { id, what: gone.map(no).join(` ${tr("andNo")} `), guess: andList(gone.map((k) => tr(`guess.${k}`))) }), short: tr("warn.capFeels") }];
 }
+// A background of the view's own (docs/DECISIONS.md, "The sky"): Home
+// Assistant draws it in hui-view-background, over the sky, and the card
+// never overrides it. The editor only reads it, to say so: from the view's
+// configuration (`background`, a CSS value or { image }), or from the page
+// (a hui-view-background whose --view-background, inline or computed,
+// paints something). Nothing is written to the page.
+const NO_PAINT = ["", "none", "transparent", "initial", "unset", "inherit", "revert", "revert-layer"];
+const paints = (v) => typeof v === "string" && !NO_PAINT.includes(v.trim().toLowerCase());
+function viewHasBackground(view) {
+  const b = isPlainMap(view) ? view.background : null;
+  return paints(b) || (isPlainMap(b) && paints(b.image));
+}
+// The page's view backgrounds, through the shadow roots (at most
+// VIEW_BG.nodes elements looked at): true when one paints.
+const VIEW_BG = { tag: "hui-view-background", prop: "--view-background", nodes: 5000 };
+function pageViewBackground(root = typeof document !== "undefined" ? document : null) {
+  const roots = root ? [root] : [];
+  let n = 0;
+  while (roots.length) {
+    const r = roots.pop();
+    if (!r || typeof r.querySelectorAll !== "function") continue;
+    for (const el of r.querySelectorAll("*")) {
+      if (++n > VIEW_BG.nodes) return false;
+      if (el.shadowRoot) roots.push(el.shadowRoot);
+      if (el.localName !== VIEW_BG.tag) continue;
+      const inline = el.style && typeof el.style.getPropertyValue === "function" ? el.style.getPropertyValue(VIEW_BG.prop) : "";
+      const computed = typeof getComputedStyle === "function" && el.nodeType === 1 ? getComputedStyle(el).getPropertyValue(VIEW_BG.prop) : "";
+      if (paints(inline) || paints(computed)) return true;
+    }
+  }
+  return false;
+}
+
 // What the closed header of each fold-away section says is set.
 function rhythmValue(cfg) {
   const e = effective(cfg);

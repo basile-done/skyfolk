@@ -198,7 +198,7 @@ class Editor {
       </section>
       <details class="rh"><summary><span class="st"></span><span class="sv"></span></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
       <details class="weather"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn nw" role="status" hidden></p><div class="caps"></div><div data-slot="weather"></div><p class="h wl" hidden></p></details>
-      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="skyon"></div><p class="h sb" role="status" hidden></p><div data-slot="sky"></div></details>
+      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="skyon"></div><p class="warn vb" role="status" hidden></p><p class="h sb" role="status" hidden></p><div data-slot="sky"></div></details>
       <details class="adv"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn ns" role="status" hidden></p><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p><p class="warn bo" role="status" hidden></p></fieldset><p class="also" hidden></p>
         <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div></details>
       <p class="note" hidden></p></div>`;
@@ -223,6 +223,7 @@ class Editor {
     $(".hint").textContent = tr("noCountryHint");
     $(".sb").textContent = tr("skyBothOff");
     $(".wl").textContent = tr("weatherNoSky");
+    $(".vb").textContent = tr("viewBackground");
     $(".yl").textContent = tr("yamlFor");
     $(".ra").textContent = tr("resetAll");
     $(".rst .ask > span").textContent = tr("resetAsk");
@@ -329,6 +330,18 @@ class Editor {
 
   set lovelace(l) {
     this.ll = l;
+    if (this.started) this.render();
+  }
+
+  // Does the view's own background cover the sky? (docs/DECISIONS.md, "The
+  // sky": it wins, and the card never overrides it.) The view of the card
+  // edited, from the dashboard's configuration; for the view shown now,
+  // also from the page. Read only.
+  viewCovered() {
+    const found = pageLovelace(), dash = found ? found.lovelace.config : this.ll, t = this.target;
+    let view = found && found.view != null ? found.view : viewFromUrl(dash), here = true;
+    if (this.today && t && t.state === "ok") { view = t.view.index; here = t.here; }
+    return viewHasBackground(viewsOf(dash)[view]) || (here && pageViewBackground());
   }
 
   // One form per slot, of the chosen kind.
@@ -553,6 +566,10 @@ class Editor {
     $('[data-slot="sky"]').hidden = ns;
     $(".sb").hidden = !(ns && off);
     $(".wl").hidden = !ns;
+    // the view's own background covers the sky: said under the switch, and
+    // in the closed header as a warning (it opens the section once)
+    const covered = !ns && this.viewCovered();
+    $(".vb").hidden = !covered;
     for (const [slot, el] of Object.entries(this.forms)) {
       if (!el.schema || el.schema !== SCHEMA[slot]) el.schema = SCHEMA[slot];
       if (!this.editing.has(slot)) el.data = this.data(slot);
@@ -640,7 +657,7 @@ class Editor {
     const sunWarn = miss.sun ? (miss.sunWhy === "unavailable" ? tr("warn.sunOff", { id: miss.sun }) : tr("warn.noSun")) : "";
     this.fold(".rh", rhythmValue(cfg), "");
     this.fold(".weather", weatherValue(cfg, h), weatherWarn);
-    this.fold(".sky", skyValue(cfg), "");
+    this.fold(".sky", skyValue(cfg), covered ? tr("warn.viewBackground") : "");
     this.fold(".adv", advancedValue(cfg), sunWarn);
     editorPanels(); // the card in the dialog's preview follows
   }
@@ -762,6 +779,6 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
     readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
-    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, viewHasBackground, pageViewBackground, VIEW_BG, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };
