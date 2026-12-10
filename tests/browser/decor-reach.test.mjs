@@ -85,7 +85,8 @@ async function sample([id, ms, part, own]) {
   while (!done && performance.now() - t0 < ms) {
     if (sfTest.DECOR.state === "shown") for (const d of sfTest.DECOR.list) {
       if (d.weather || d.dead) continue;
-      const R = sfTest.TOOLKIT.decorReach(d), wide = d.zone && d.zone !== "top" && d.zone !== "bottom";
+      const r = d.reach, R = typeof r === "number" ? { t: Math.max(0, r), l: 0, r: 0 } : { t: (r && r.t) || 0, l: (r && r.l) || 0, r: (r && r.r) || 0 }; // what turns in it (spec.reach)
+      const wide = d.zone && d.zone !== "top" && d.zone !== "bottom";
       for (const box of d.boxes.values()) {
         const c = box.card, y = box.y - R.t, w = wide ? box.w + R.l + R.r : box.w;
         // a prop of cardSpots slides along its card: never off it

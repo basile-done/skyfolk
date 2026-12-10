@@ -332,16 +332,16 @@ describe("tall decorations stand where the card above is empty (#81)", () => {
     const z = T.zoneBox(pole, c);
     assert.ok(z.x - 90 >= 200, `with it: the whole sweep keeps off the text (x ${z.x})`);
     assert.equal(T.zoneBox({ ...pole, reach: 30 }, { ...c, ink: [] }, 300 + 2 - 100 - 20), null, "what turns above the box counts for the line");
-    assert.deepEqual(K.decorReach({ reach: 12 }), { t: 12, l: 0, r: 0 });
-    assert.deepEqual(K.decorReach({}), { t: 0, l: 0, r: 0 });
+    assert.deepEqual(K.spotNeed({ ...pole, reach: 12 }), { w: 20, up: 110, l: 0, r: 0, inset: 6 }, "a number: above the box");
+    assert.deepEqual(K.spotNeed({ ...pole, reach: 0 }), { w: 20, up: 98, l: 0, r: 0, inset: 6 }, "none");
   });
-  test("spotCost / spotNeed: the blank spot a decoration needs above its card", () => {
+  test("blankCost / spotNeed: the blank spot a decoration needs above its card", () => {
     assert.deepEqual(K.spotNeed(spec), { w: 60, up: 48, l: 0, r: 0, inset: 6 });
     assert.equal(K.spotNeed({ ...spec, zone: "top" }), null, "a strip: none");
     assert.equal(K.spotNeed({ ...spec, h: 2 }), null, "nothing above the card: none");
     assert.deepEqual(K.spotNeed({ w: 100, up: 70 }), { w: 100, up: 70, l: 0, r: 0 });
-    assert.equal(K.spotCost(card([text(230, 270)]), 60, 48), 0, "a blank spot along the card");
-    assert.ok(K.spotCost(card([text(104, 396)]), 60, 48) > 0, "none");
+    assert.equal(K.blankCost(card([text(230, 270)]), { w: 60, up: 48 }), 0, "a blank spot along the card");
+    assert.ok(K.blankCost(card([text(104, 396)]), { w: 60, up: 48 }) > 0, "none");
   });
   test("the card choice and the slide agree on a reach wider than the card (the sweep may overhang it)", () => {
     // a pole 20 wide whose sweep reaches 120 px left of its box, on a card 100 wide (at 100..200):
@@ -453,7 +453,7 @@ describe("tall decorations stand where the card above is empty (#81)", () => {
       assert.ok(Array.isArray(B.ink), "measured (the marks out of view do not count against INK_MAX)");
       const heavy = (c) => c.ink.filter((q) => q.k === 1 && q.b > 205 && q.t < 290); // under the top edge of the card above, over the cards' own row
       assert.deepEqual(heavy(B).map((q) => [q.l, q.r]), [[110, 150]], "the tile's role=button background is no ink, its name is; ripples and focus rings are none");
-      assert.equal(K.spotCost(B, 60, 40, 6), 0, "the rest of the tile above is blank");
+      assert.equal(K.blankCost(B, { w: 60, up: 40, inset: 6 }), 0, "the rest of the tile above is blank");
       assert.ok(B.ink.some((q) => q.k === 0.3 && q.l === 300), "a picture in a card: light ink");
       assert.ok(!B.ink.some((q) => q.l <= 0 && q.r >= 1280), "the page's background picture and graph: none");
       assert.deepEqual(heavy(D).map((q) => [q.l, q.r]), [[520, 580]], "text right in a shadow root counts");
