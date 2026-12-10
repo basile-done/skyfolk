@@ -760,6 +760,36 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     assert.ok(measured <= 0.5 + 1e-9, "never more than the round box");
   });
 
+  // A lantern walker with its glow measured as drawn (GLOW_R 0.5) on a row
+  // with 64–90 px of room under the line: is it pushed down into its card?
+  // Its frame stands 2 px into the card top; the safety net holds the frame's
+  // top headroom() under the line. Santa (craciun-ro; LOOKS.dress: a 110 px
+  // glow at his centre) walks by cardPass, which only takes cards with room
+  // for his frame and his headroom; Martinstag's children (their stick
+  // lantern's glow centred 7 px under the frame's top: 80 px at night, 104
+  // in fog) walk routes of every platform (routeVia, route: 64 px).
+  const sinkOf = (h, size, cy, room) => {
+    const g = { localName: "div", style: { top: `${cy - size / 2}px`, height: `${size}px` }, classList: { contains: (c) => c === "glow" }, children: [] };
+    const head = headroom({ style: {}, dataset: {}, children: [g] }), line = 114, y = line + room + 2 - h;
+    return { head, need: h - 2 + head, sink: xyOfY(keepBelow([{ transform: `translate(0px,${y}px)` }, { transform: `translate(40px,${y}px)` }], line + head, h)[0]) - y };
+  };
+  const xyOfY = (k) => +/translate\(-?[\d.]+px,(-?[\d.]+)px\)/.exec(k.transform)[1];
+  const tall = (id, k) => (T.season(id).internals.ART[k].frames[0].length + 2) * 2; // scale 2, outlined
+  test("a lantern walker on a row with 64–90 px of room: Santa is never routed where his glow would push him into the card", () => {
+    const h = tall("craciun-ro", "santa");
+    for (let room = 64; room <= 90; room++) {
+      const r = sinkOf(h, 110, h / 2, room);
+      // cardPass leaves out a card with less room than h - 2 + headroom: there he is never pushed down
+      if (room >= r.need) assert.equal(r.sink, 0, `room ${room}: on the card, not pushed down`);
+    }
+    const r = sinkOf(h, 110, h / 2, 64);
+    assert.ok(r.need > 64 && r.need < 80, `rows with 64 to ${Math.ceil(r.need) - 1} px of room are not his platforms any more (needs ${r.need.toFixed(1)}; ${(r.need - (110 * 0.35 * 1.06 - 110 * 0.5 * 1.06)).toFixed(1)} with the glow measured at 0.35)`);
+  });
+  test("a lantern walker on a row with 64–90 px of room: Martinstag's children are not pushed into their card", { todo: "their routes take every platform (64 px of room); measured as drawn, the glow needs about 72 px at night and 85 in fog (docs/BACKLOG.md)" }, () => {
+    const h = tall("martinstag-de", "kid0"), worst = {};
+    for (const [when, size] of [["night", 80], ["fog", 104]]) for (let room = 64; room <= 90; room++) worst[when] = Math.max(worst[when] || 0, sinkOf(h, size, 7, room).sink);
+    assert.deepEqual(worst, { night: 0, fog: 0 }, "pushed down into the card by at most (px)");
+  });
   test("headroom(): pinned pictures above the frame, nested tops added up; a declared reach wins when larger", () => {
     const node = (tag, top, kids = [], cls = "", height) => ({ localName: tag, style: { top: top == null ? "" : `${top}px`, height: height == null ? "" : `${height}px` }, classList: { contains: (c) => cls === c }, children: kids });
     const fr = node("div", null, [node("img", 0)]);
