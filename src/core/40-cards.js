@@ -332,8 +332,13 @@ function platforms(cards) {
 
 // Card rectangles, measured once: {l, r (clamped), top, left, width, height,
 // room (px under the line), el}, .root (the view), .clear (the zone). Walks
-// the view's tree through shadow roots with a node cap; never the strip.
+// the view's tree through shadow roots with a node cap (PERCH_NODES); never
+// the strip. The cards are the ones in view, in page order; more than
+// PERCH_MAX in view (a huge screen of small tiles) are thinned by place, an
+// even spread over the rows and columns, never the first ones in page order
+// (#57: at 6K about 1,000 cards are in view).
 const PERCH_TOP = 96; // card tops above this sit under the app header (56 px) + Santa
+const PERCH_NODES = 30000, PERCH_MAX = 1500;
 // Every Skyfolk card of either build (a second weather strip is never a card).
 const SKY_TAGS = new Set(Object.values(CHANNELS).flatMap((c) => [c.tag, c.alias]).filter(Boolean));
 // The hui-view an element sits in, else the nearest *-view, else the body.
@@ -351,7 +356,7 @@ function perches(owner) {
     const root = viewRoot(owner);
     const clear = keepClear(owner);
     const found = [], stack = [root];
-    for (let seen = 0; stack.length && seen < 6000; seen++) {
+    for (let seen = 0; stack.length && seen < PERCH_NODES; seen++) {
       const n = stack.pop();
       if (n === owner || SKY_TAGS.has(n.localName)) continue; // a strip: never a platform or a path
       if (n.localName === "ha-card" || (n.hasAttribute && n.hasAttribute("data-sf-perch"))) found.push(n);
@@ -365,15 +370,40 @@ function perches(owner) {
       keys.add(k);
       return b.width >= 80 && b.height >= 28 && b.top >= PERCH_TOP && b.top <= vh - 24 && b.left < vw - 60 && b.right > 60;
     });
-    // Keep the innermost cards: drop stacks/grids that contain another card.
-    r = r.filter(({ b: a }) => !r.some(({ b }) => b !== a && b.left >= a.left - 1 && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1));
-    const out = r.slice(0, 80).map(({ el, b }) => ({ l: Math.max(4, b.left), r: Math.min(vw - 4, b.right), top: b.top, left: b.left, width: b.width, height: b.height, room: Math.floor(b.top - clear.y), el }));
+    r = innermost(r);
+    if (r.length > PERCH_MAX) r = byPlace(r, PERCH_MAX);
+    const out = r.map(({ el, b }) => ({ l: Math.max(4, b.left), r: Math.min(vw - 4, b.right), top: b.top, left: b.left, width: b.width, height: b.height, room: Math.floor(b.top - clear.y), el }));
     out.root = root;
     out.clear = clear;
     return out;
   } catch (e) {
     return [];
   }
+}
+// The innermost cards of [{ el, b }]: a stack or grid that contains another
+// card is dropped. Sorted by left edge, each card is held only against the
+// cards starting inside its own width (a column), not every card on the page.
+function innermost(r) {
+  const byL = r.slice().sort((p, q) => p.b.left - q.b.left), L = byL.map((x) => x.b.left);
+  return r.filter(({ b: a }) => {
+    let lo = 0, hi = L.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (L[m] < a.left - 1) lo = m + 1; else hi = m; }
+    for (let i = lo; i < byL.length && L[i] <= a.right + 1; i++) {
+      const b = byL[i].b;
+      if (b !== a && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1) return false;
+    }
+    return true;
+  });
+}
+// max of [{ el, b }] chosen by place: in place order (rows, tops within 8
+// px, top down; left to right) the cards dropped follow the golden ratio's
+// sequence, so they never line up in a column or a row and the cards kept
+// spread evenly over the whole screen; then back in page order.
+function byPlace(r, max) {
+  const ord = r.map((x, i) => [x, i]).sort(([p], [q]) => Math.round((p.b.top - q.b.top) / 8) || p.b.left - q.b.left);
+  const at = ord.map(([, i], k) => [i, ((k + 1) * 0.6180339887498949) % 1]).sort((p, q) => p[1] - q[1]);
+  const keep = new Set(at.slice(0, max).map(([i]) => i));
+  return r.filter((x, i) => keep.has(i));
 }
 const cardsKey = (cards) => cards.map((c) => [c.left, c.top, c.width].map(Math.round).join()).join(";");
 

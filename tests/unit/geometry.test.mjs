@@ -97,19 +97,33 @@ describe("perches(): the cards Santa and the caps use", () => {
     document.body = body;
     try { assert.equal(perches(lone).root, body); } finally { document.body = prevBody; }
   });
-  test("at most 80 cards; a throwing tree gives []", () => {
+  test("every card in view is kept (#57: not only the first 80); a throwing tree gives []", () => {
     setVP();
     const many = [];
     for (let i = 0; i < 120; i++) many.push(wrap(R(16 + (i % 4) * 310, 100 + Math.floor(i / 4) * 20, 300, 30)));
     globalThis.innerHeight = 5000;
     const { owner } = build(many);
-    assert.equal(perches(owner).length, 80);
+    assert.equal(perches(owner).length, 120);
     setVP();
     const bad = el("hui-view", null, { kids: [] });
     const o2 = el("skyfolk-card", null);
     o2.parentNode = bad;
     link(bad, [o2, { localName: "x", hasAttribute: () => { throw new Error("boom"); } }]);
     assert.deepEqual(perches(o2), []);
+  });
+  test("a screen of more cards than the core keeps: thinned by place, spread over every column and row, in page order", () => {
+    // 40 columns × 50 rows = 2,000 cards in view (more than PERCH_MAX, 1,500)
+    globalThis.innerWidth = 40 * 100 + 60; globalThis.innerHeight = 100 + 50 * 40 + 60;
+    const many = [];
+    for (let i = 0; i < 2000; i++) many.push(wrap(R(16 + (i % 40) * 100, 100 + Math.floor(i / 40) * 40, 90, 30)));
+    const { owner } = build(many);
+    const t0 = performance.now(), p = perches(owner), ms = performance.now() - t0;
+    assert.ok(p.length < 2000 && p.length >= 1000, `${p.length} kept`);
+    assert.equal(new Set(p.map((c) => c.left)).size, 40, "every column keeps cards");
+    assert.equal(new Set(p.map((c) => c.top)).size, 50, "every row keeps cards");
+    assert.deepEqual(p.map((c) => c.top * 1e5 + c.left), p.map((c) => c.top * 1e5 + c.left).slice().sort((a, b) => a - b), "page order");
+    assert.ok(ms < 1000, `measured in ${ms.toFixed(0)} ms (the innermost-card check is not quadratic)`);
+    setVP();
   });
   test("cardsKey: rounded left, top, width per card", () => {
     assert.equal(cardsKey([{ left: 16.4, top: 139.6, width: 300.5 }, { left: -3.2, top: 200, width: 80 }]), "16,140,301;-3,200,80");

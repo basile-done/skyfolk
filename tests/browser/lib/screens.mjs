@@ -28,8 +28,8 @@ export const WALK = [20, 300], CROSS = [1.5, 20];
 
 // The plain mock (sections of 300 px or more, 16 px gaps) with one section per
 // grid column. Tiles: enough to reach the bottom of the screen, but at most
-// CARDS on the page, the most cards the core measures (core/40-cards.js,
-// perches).
+// CARDS on the page (the most cards the core measured before #57; a page
+// full of cards is checked on its own, dashboard(s, true)).
 export const CARDS = 80;
 export const columnsOf = (s) => Math.max(1, Math.floor((s.width - 16) / 316));
 export const dashboard = (s, full = false) => {
