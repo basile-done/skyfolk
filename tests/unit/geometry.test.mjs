@@ -357,6 +357,42 @@ describe("tall decorations stand where the card above is empty (#81)", () => {
     assert.equal(K.blankCost(narrow([text(200, 240)]), need), 0, "and the choice finds that place blank (not the box at the card's left end with the sweep to its right)");
     assert.ok(K.blankCost(narrow([text(60, 240)]), need) > 0, "no such place: not blank");
   });
+  test("decorations on one card keep off each other: each slides off what those drawn before it hold (DECOR.held)", () => {
+    // a 320 px card, the name of the card above over its left part; a table (60 wide, at 0.14) drawn first, a grill (36 wide, at 0.55) after it
+    const c = card([text(106, 240)], { width: 320, r: 420 });
+    const table = { zone: "centre-top", at: 0.14, w: 60, h: 30, inset: 6, sink: 2 }, grill = { zone: "centre-top", at: 0.55, w: 36, h: 48, inset: 6, sink: 2 };
+    const a = T.zoneBox(table, c), alone = T.zoneBox(grill, c);
+    const apart = (p, q) => p.x + p.w <= q.x || q.x + q.w <= p.x;
+    assert.ok(!apart(a, alone), `on their own they land on each other (table ${a.x}, grill ${alone.x}): what was wrong`);
+    const b = T.zoneBox(grill, c, null, null, false, { held: a.held });
+    assert.ok(apart(a, b), `the grill keeps off the table (table ${a.x}..${a.x + a.w}, grill ${b.x}..${b.x + b.w})`);
+    assert.equal(K.inkCost(c, b.x, b.w, 46), 0, "and off the text");
+    // what each holds: its sweep above the card, for the ones drawn after it
+    assert.deepEqual(a.held.map((q) => [q.l, q.r, q.t, q.b]), [[a.x, a.x + 60, 300 - 28, 300]]);
+    assert.deepEqual(Object.keys(b), ["x", "y", "w", "h"], "the box itself stays { x, y, w, h }");
+    // DECOR.held: what the decorations drawn before d hold on the card, in drawing order; not the lowest, the weather's, every card's or a dead one's
+    const box = (l) => ({ held: [{ l, r: l + 10, t: 0, b: 1, k: 8 }] }), on = (l) => ({ boxes: new Map([["c", box(l)]]) });
+    const d = on(0), list = [{ ...on(1), under: true }, on(2), { ...on(3), weather: true }, { ...on(4), all: true }, { ...on(5), dead: true }, on(6), d, on(7)];
+    assert.deepEqual(T.DECOR.held.call({ list }, d, { el: "c" }).map((q) => q.l), [2, 6]);
+    assert.deepEqual(T.DECOR.held.call({ list }, d, { el: "x" }), [], "another card: nothing");
+  });
+  test("a follower (spec.follow) stays beside its leader: gifts under a tree that slid", () => {
+    // a 400 px card, text of the card above over its right corner; the tree at top-right, the gifts left of it as asked
+    const c = card([text(400, 494)], { width: 400, r: 500 });
+    const tree = { zone: "top-right", w: 30, h: 42, inset: 10, sink: 3 };
+    const gifts = { zone: "top-right", w: 58, h: 18, inset: 10 + 30 + 2, sink: 2, follow: tree };
+    const t = T.zoneBox(tree, c);
+    assert.ok(t.x + 30 <= 400, `the tree slides off the text (x ${t.x})`);
+    const g = T.zoneBox(gifts, c, null, null, false, { held: t.held, lead: t });
+    assert.equal(g.x + 58 + 2, t.x, "beside the tree, 2 px apart, as asked");
+    // no room left of the tree (it slid to the card's left end): on its other side
+    const c2 = card([text(140, 494)], { width: 400, r: 500 });
+    const t2 = T.zoneBox(tree, c2);
+    assert.equal(t2.x, 110, "the tree at the card's left end");
+    const g2 = T.zoneBox(gifts, c2, null, null, false, { held: t2.held, lead: t2 });
+    assert.equal(g2.x, t2.x + 30 + 2, "the gifts on its right");
+    assert.deepEqual(T.zoneBox(gifts, card([]), null, null, false, { lead: T.zoneBox(tree, card([])) }).x, T.zoneBox({ ...gifts, follow: null }, card([])).x, "nothing moved: where it always stood");
+  });
   // a fake tree: elements with text nodes, shadow roots, rects
   const X = (data, rect) => ({ nodeType: 3, data, rect });
   const join = (p, kids) => {

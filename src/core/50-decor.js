@@ -27,19 +27,27 @@ const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:
 // the shows play above a lower strip). lower: a box reaching above the
 // line is lowered to it (into the card) instead (stand-ins, platforms()).
 // What turns past the box (spec.reach, decorReach) counts for the line.
-function zoneBox(spec, c, y, under, lower = false) {
-  let z = zoneBox0(spec, c);
+// o: held, lead (zoneBox0).
+function zoneBox(spec, c, y, under, lower = false, o = {}) {
+  let z = zoneBox0(spec, c, o);
   const up = decorReach(spec).t;
-  if (z && lower && y != null && z.y - up < y) z = { ...z, y: y + up };
+  if (z && lower && y != null && z.y - up < y) z = Object.defineProperties({ ...z, y: y + up }, { slid: { value: z.slid }, held: { value: z.held } });
   return z && ((y != null && z.y - up < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
 }
 // The place a show asks for (zone, at) is a wish: a decoration with a width
 // slides along the card's top edge from there to the nearest place that
 // covers least of what is drawn above the card, text, icons and controls
-// most, pictures and graphs less (quietX); covering nothing, it stays; with
-// no blank spot it takes the least bad place, and it is always drawn (#81).
-// spec.slide false keeps it where it was asked for.
-function zoneBox0(spec, c) {
+// most, pictures and graphs less, and of what the decorations drawn before
+// it hold on the card (o.held, DECOR.held), more than anything (quietX);
+// covering nothing, it stays; with no blank spot it takes the least bad
+// place, and it is always drawn (#81). spec.slide false keeps it where it
+// was asked for. A follower (spec.follow: the decoration it belongs to,
+// whose box on this card is o.lead) does not slide on its own: it keeps the
+// place the two asked for to each other beside its leader's box, or takes
+// the leader's other side if that fits better (or only that fits).
+// The box notes how it was placed (z.slid: { x, w, up, lo, hi, cost }, for
+// DECOR.check) and what it holds on its card (z.held).
+function zoneBox0(spec, c, o = {}) {
   const inset = spec.inset != null ? spec.inset : 3, sink = spec.sink != null ? spec.sink : 3, h = spec.h;
   const top = Math.round(c.top) + sink - h;
   switch (spec.zone || "top") {
@@ -51,12 +59,32 @@ function zoneBox0(spec, c) {
   const lo = c.left + inset, hi = c.left + c.width - inset - w;
   let x = spec.zone === "top-left" ? lo : spec.zone === "top-right" ? hi
     : Math.min(hi, Math.max(lo, c.left + c.width * (spec.at != null ? spec.at : 0.5) - w / 2));
-  if (spec.slide !== false) {
-    const R = decorReach(spec);
-    x = quietX(c, x - R.l, w + R.l + R.r, h - sink + R.t, lo - R.l, hi - R.l).x + R.l;
+  const R = decorReach(spec), up = h - sink + R.t, held = o.held || [];
+  const cost = (v) => inkCost(c, v - R.l, w + R.l + R.r, up, held);
+  let slid = null;
+  const L = o.lead, L0 = L && spec.follow ? zoneBox0(spec.follow, c, { asked: true }) : null;
+  if (L && L0) {
+    // beside the leader as asked, else on its other side
+    const gap = x < L0.x ? L0.x - (x + w) : x - (L0.x + L0.w);
+    const near = x < L0.x ? L.x - gap - w : L.x + L.w + gap, far = x < L0.x ? L.x + L.w + gap : L.x - gap - w;
+    const fits = (v) => v >= lo - 0.5 && v <= hi + 0.5;
+    x = fits(near) && (!fits(far) || cost(near) <= cost(far) + 0.5) ? near : fits(far) ? far : Math.min(hi, Math.max(lo, near));
+  } else if (spec.slide !== false && !o.asked) {
+    const q = quietX(c, x - R.l, w + R.l + R.r, up, lo - R.l, hi - R.l, held);
+    x = q.x + R.l;
+    slid = { x: q.x, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, q.x, w + R.l + R.r, up), held };
   }
-  return { x: Math.round(x), y: top, w, h };
+  x = Math.round(x);
+  const z = { x, y: top, w, h };
+  if (o.asked) return z;
+  return Object.defineProperties(z, { // not enumerable: the box is { x, y, w, h }
+    slid: { value: slid },
+    held: { value: up > 0 ? [{ l: x - R.l, r: x + w + R.r, t: c.top - up, b: c.top, k: HELD_K }] : [] },
+  });
 }
+// What a decoration's box holds on its card weighs, against what is drawn
+// (INK_HEAVY): more than anything, so decorations keep off each other.
+const HELD_K = 8;
 // How far what turns in a decoration reaches past its box, px: spec.reach,
 // a number (above it) or { t, l, r } (above, left, right; turnReach() works
 // it out from the angles). Turning rigs declare their reach; so do turning
@@ -314,25 +342,44 @@ const DECOR = {
     this.picking = null;
     const ctx = d.run && !d.run.dead ? d.run.ctx() : null, z0 = this.clear && !d.all ? this.clear : null;
     const y = z0 ? z0.y : null, under = z0 && z0.under < Infinity ? z0.under : null, lower = !d.all && !!this.cards.standIn;
+    const lead = d.follow && !d.follow.dead ? d.follow : null;
     cards.forEach((c, i) => {
-      const z = zoneBox(d, c, y, under, lower);
+      const held = this.held(d, c), z = zoneBox(d, c, y, under, lower, { held, lead: lead && lead.boxes.get(c.el) });
       if (!z) return;
       const el = document.createElement("div");
       el.className = "db";
       el.style.cssText = `left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px`;
       d.g.appendChild(el);
-      const box = { el, card: c, ...z, i, first, ctx, data: d.data };
+      const { slid, held: own, ...at } = z;
+      const box = { el, card: c, ...at, i, first, ctx, data: d.data, others: held, held: own || [], slides: slid ? [slid] : [] };
       d.draw(box);
       d.boxes.set(c.el, box);
       if (grow && first && d.grow) d.grow(box);
     });
   },
-  // Redraw one decoration in place (e.g. after its data changed).
+  // What the decorations drawn before d (in drawing order; not the weather's,
+  // not the lowest) hold on card c: [{ l, t, r, b, k }] for the slide
+  // (zoneBox0) and the props (cardSpots). A box's own (box.held) is its
+  // sweep above the card; a strip along the edge holds what it draws there.
+  held(d, c) {
+    const out = [];
+    for (const e of this.list) {
+      if (e === d) break;
+      if (e.under || e.all || e.weather || e.dead) continue;
+      const b = e.boxes.get(c.el);
+      if (b && b.held) out.push(...b.held);
+    }
+    return out;
+  },
+  // Redraw one decoration in place (e.g. after its data changed); the
+  // decorations that follow it (spec.follow) come along.
   redraw(d) {
     if (d.dead || !this.on || this.state !== "shown") return;
     const at = (x) => [...x.boxes.values()].map((b) => [b.x, b.y, b.w, b.h]).join(";"), was = at(d);
     this.draw(d, false);
-    if (!d.under && was !== at(d)) this.reflow(); // its boxes moved: the puddles under them too
+    const moved = was !== at(d);
+    if (moved) for (const f of this.list) if (f.follow === d && !f.dead) this.draw(f, false);
+    if (!d.under && moved) this.reflow(); // its boxes moved: the puddles under them too
   },
   // Redraw the puddles under a change of what covers them: out and back in softly, no pop.
   reflow() {

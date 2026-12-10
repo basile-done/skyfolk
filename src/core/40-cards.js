@@ -529,25 +529,28 @@ function inkAbove(cards, all, rects) {
 // other decorations hold on the card, DECOR.held).
 function inkCost(c, x, w, up, extra) {
   if (!(up > 0)) return 0;
-  if (!Array.isArray(c.ink)) { const f = c.free != null ? c.free : c.room != null ? c.room : Infinity; return up > f ? (up - f) * w : 0; }
-  const y = c.top - up;
-  let s = 0;
-  for (const q of c.ink) {
-    const ox = Math.min(x + w, q.r) - Math.max(x, q.l), oy = Math.min(c.top, q.b) - Math.max(y, q.t);
-    if (ox > 0 && oy > 0) s += ox * oy * q.k;
-  }
-  return s;
+  const y = c.top - up, over = (list) => {
+    let s = 0;
+    for (const q of list) {
+      const ox = Math.min(x + w, q.r) - Math.max(x, q.l), oy = Math.min(c.top, q.b) - Math.max(y, q.t);
+      if (ox > 0 && oy > 0) s += ox * oy * q.k;
+    }
+    return s;
+  };
+  const ink = c.ink, more = extra && extra.length ? over(extra) : 0;
+  if (!Array.isArray(ink)) { const f = c.free != null ? c.free : c.room != null ? c.room : Infinity; return (up > f ? (up - f) * w : 0) + more; }
+  return over(ink) + more;
 }
 // The place for a thing w wide reaching up px above card c, from x0 (the
 // place asked for) between lo and hi: x0 when it covers nothing; else the
 // nearest place that covers least (#81). The cost is piecewise linear in x,
 // so its least is at x0, lo, hi or where an edge of the box meets an edge of
-// something drawn. → { x, cost }.
-function quietX(c, x0, w, up, lo = x0, hi = x0) {
-  const at = (x) => inkCost(c, x, w, up), c0 = at(x0);
+// something drawn (or held: extra). → { x, cost }.
+function quietX(c, x0, w, up, lo = x0, hi = x0, extra) {
+  const at = (x) => inkCost(c, x, w, up, extra), c0 = at(x0);
   if (!c0 || !(hi >= lo)) return { x: x0, cost: c0 };
-  const xs = [lo, hi];
-  if (Array.isArray(c.ink)) for (const q of c.ink) xs.push(q.l - w, q.r, q.l, q.r - w);
+  const xs = [lo, hi], ink = c.ink;
+  for (const list of [Array.isArray(ink) ? ink : [], extra || []]) for (const q of list) xs.push(q.l - w, q.r, q.l, q.r - w);
   let best = { x: x0, cost: c0 };
   for (const v of xs) {
     const x = Math.min(hi, Math.max(lo, v)), k = at(x);

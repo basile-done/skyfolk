@@ -269,6 +269,7 @@ describe("tree: on the cards", () => {
     DECOR.redraw = (x) => redraws.push(x);
     const u = K.giftsUnder(run, d, [g, g, { sprite: g, frame: 0 }]);
     assert.deepEqual([u.id, u.zone, u.w, u.h, u.inset, u.data.el], ["tree-under", "top-right", 3 * 18 + 4, 18, 10 + 34 + 2, "b"]);
+    assert.equal(u.follow, d, "on the tree's card it follows the tree (placed beside the tree's box, wherever the tree slid)");
     const box = boxOf(u, CARDS[1], {});
     u.draw(box);
     assert.equal((box.el.html.match(/data-under=/g) || []).length, 3);
@@ -279,6 +280,7 @@ describe("tree: on the cards", () => {
     const narrow = [card("a", 120, 0, 300), card("b", 120, 320, 150)], r2 = fakeRun(narrow), d2 = K.treeOn(r2, {});
     const u2 = K.giftsUnder(r2, d2, Array(5).fill(g));
     assert.deepEqual([u2.zone, u2.inset, u2.data.el], ["top-left", 14, "a"], "no room by the tree: another card");
+    assert.equal(u2.follow, null, "on a card of its own: no leader");
     const tight = [card("a", 120, 0, 110), card("b", 120, 320, 150), card("w", 120, 640, 300)], r5 = fakeRun(tight), d5 = K.treeOn(r5, { card: "b" });
     assert.equal(K.giftsUnder(r5, d5, Array(5).fill(g)).data.el, "w", "only a card the list fits on (5 × 18 + 8 + 2 × 14)");
     const r6 = fakeRun(tight.slice(0, 2));

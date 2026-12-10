@@ -246,7 +246,7 @@ function giftsUnder(run, d, list, o = {}) {
   }
   if (!c) return null;
   return treeLive(run[key] = run.decorate({
-    id: `${d.id}-under`, keep: d.keep, zone, w, h, inset: onTree ? inset : 14, sink: 2,
+    id: `${d.id}-under`, keep: d.keep, zone, w, h, inset: onTree ? inset : 14, sink: 2, follow: onTree ? d : null, // beside the tree wherever it stands
     data: { el: c.el, items },
     pick: (all, u) => all.filter((k) => k.el === u.data.el),
     draw(box) {
