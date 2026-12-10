@@ -347,6 +347,17 @@ describe("toolkit: a group on a route", () => {
     assert.deepEqual(of("a"), ["drop 100", "walk 240", "jump 300", "walk 340", "walk 420", "exit 1"]);
     assert.deepEqual(of("c"), ["drop 100", "walk 220", "walk 240", "jump 300", "walk 420", "exit 1"]);
   });
+  test("an indoor stop (docs/DECISIONS.md, \"Indoors\"): each steps in as it arrives, all out again after the beat; not after a halt", async () => {
+    const fig = (a) => { const u = { style: { visibility: "" } }; a.a.el = { dataset: {}, u, querySelectorAll: (sel) => (sel === '[data-look="umbrella"]' ? [u] : []) }; return a; };
+    const { C, actor } = stage(), M = [fig(actor("a", 0)), fig(actor("b", 1))], during = [];
+    const action = () => { during.push(M.map((q) => q.a.el.u.style.visibility)); return true; };
+    assert.equal(await K.groupPass(C, two, M, { gap: 30, stops: [{ leg: 1, x: 340, indoor: true, action }] }), true);
+    assert.deepEqual(during, [["hidden", "hidden"]], "both put away for the beat");
+    assert.deepEqual(M.map((q) => q.a.el.u.style.visibility), ["", ""], "out again as they walk on");
+    const h = stage(), N = [fig(h.actor("a", 0))];
+    assert.equal(await K.groupPass(h.C, two, N, { stops: [{ leg: 1, x: 340, indoor: true, action: () => { h.C.halted = true; return false; } }] }), false);
+    assert.equal(N[0].a.el.u.style.visibility, "hidden", "halted: it hops out as it was");
+  });
   test("line, lead: the leader plays at once; the others stand gap px behind on the leg (never before its start), then leave from where it ended", async () => {
     const { C, actor, of } = stage(), M = [actor("a", 0), actor("b", 1), actor("c", 2)];
     let at = null;
@@ -1306,14 +1317,16 @@ describe("LOOKS indoors (docs/DECISIONS.md, \"Indoors\"): a scene at things indo
     assert.equal("sfIndoor" in el.dataset, false);
     K.LOOKS.inside(null);
   });
-  test("LOOKS.within: each stepped in for the beat and out after it, also when the beat throws; its result passed on", async () => {
+  test("LOOKS.within: each stepped in for the beat and out after it (also when it throws, not after a halt); its result passed on", async () => {
     const a = figure("umbrella"), b = figure("snow");
     let during = null;
     assert.equal(await K.LOOKS.within([a, null, b], async () => { during = [hidden(a), hidden(b)]; return "done"; }), "done");
     assert.deepEqual(during, [["umbrella"], ["snow"]]);
     assert.deepEqual([hidden(a), hidden(b)], [[], []]);
     await assert.rejects(K.LOOKS.within([a], async () => { throw new Error("cut"); }));
-    assert.deepEqual(hidden(a), [], "out again after a beat cut short");
+    assert.deepEqual(hidden(a), [], "out again after a beat that throws");
+    assert.equal(await K.LOOKS.within([a], async () => false), false);
+    assert.deepEqual(hidden(a), ["umbrella"], "halted (false): left as it was, to hop out");
   });
 });
 

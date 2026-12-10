@@ -108,3 +108,19 @@ export async function placeToday(p, mode = null, timeout = SOON) {
   }, mode);
   await until(p, () => !!(window.today.shadowRoot && window.today.shadowRoot.querySelector("ha-card .s") && window.today.shadowRoot.querySelector("ha-card .s").textContent), null, timeout);
 }
+
+// Umbrellas on the stage, sampled every 100 ms until the scene ends (every
+// actor gone after some came) or ms pass: { actors (the most at once),
+// shown (samples with an umbrella in sight), hidden (samples with one put away) }.
+export const umbrellas = (p, ms = 60000) => p.evaluate(async (ms) => {
+  const r = { actors: 0, shown: 0, hidden: 0 }, t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    const n = document.querySelectorAll("#skyfolk-show [data-sf-actor]").length, u = [...document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')];
+    if (r.actors && !n) break;
+    r.actors = Math.max(r.actors, n);
+    if (u.some((e) => e.style.visibility !== "hidden")) r.shown++;
+    if (u.some((e) => e.style.visibility === "hidden")) r.hidden++;
+    await T.sleep(100);
+  }
+  return r;
+}, ms);

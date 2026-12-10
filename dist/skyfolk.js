@@ -2930,20 +2930,25 @@ const LOOKS = {
   },
   // A figure on a walk over the cards that stops at a thing indoors (sits
   // at the table, sets an egg on the shelf) steps in for the stop: inside(el)
-  // puts its weather things away (the umbrella, snow on the head, the
-  // shades; no breath meanwhile), inside(el, false) as it walks on
-  // takes them out again. Its glow stays (the room is lit at night too).
+  // puts what it wears for the weather away (the umbrella, snow on the head,
+  // the shades) and stops its breath; inside(el, false) as it walks on takes
+  // them out again. Its glow and sweat stay as they were outside.
   WEATHER_WEAR: ["umbrella", "snow", "shades"],
   inside(el, on = true) {
     if (!el || !el.dataset) return;
     if (on) el.dataset.sfIndoor = ""; else delete el.dataset.sfIndoor;
     for (const k of LOOKS.WEATHER_WEAR) for (const w of el.querySelectorAll(`[data-look="${k}"]`)) w.style.visibility = on ? "hidden" : "";
   },
-  // beat() played with els stepped in (each inside, and out again after it, also when it is cut short). → its result
+  // beat() played with els stepped in (each inside, and out again after it;
+  // not after a halt, false: they hop out as they were). The stops of
+  // groupPass and bringerPass take indoor: true for the same. → its result
   async within(els, beat) {
-    const list = els.filter(Boolean);
+    const list = els.filter(Boolean), out = () => list.forEach((el) => LOOKS.inside(el, false));
     list.forEach((el) => LOOKS.inside(el));
-    try { return await beat(); } finally { list.forEach((el) => LOOKS.inside(el, false)); }
+    let r;
+    try { r = await beat(); } catch (e) { out(); throw e; }
+    if (r !== false) out();
+    return r;
   },
 };
 

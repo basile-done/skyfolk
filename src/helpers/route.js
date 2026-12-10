@@ -94,14 +94,23 @@ async function walkOff(C, legs, m, o) {
   const L = legs[legs.length - 1];
   return (await walkRoute(C, legs, m, legs.length - 1, L.x1, o)) && C.exit(m.a, legDir(L));
 }
-// list[0] leads, the others ({ a }) follow on the route, stopping at its stops → true if all walked it
+// list[0] leads, the others ({ a }) follow on the route, stopping at its stops → true if all walked it.
+// A stop with indoor: true is at a thing indoors (docs/DECISIONS.md, "Indoors"): each steps in as it
+// arrives (LOOKS.inside) and out again once the stop's beat is over, unless the walk was halted.
 async function groupPass(C, legs, list, o = {}) {
   const run = C.run, fixed = !C.tied, line = o.formation === "line", beat = o.beat || (line ? "lead" : "all");
   if (!legs) legs = [edgeLeg(o.side, o.edge)];
   const gap = o.gap || 26, lead = list[0], stops = routeStops(legs, o.stops || []), SL = o.slip, slipped = new Set();
   const val = (v, m) => (typeof v === "function" ? v(m) : v), ok = () => !C.halted && !run.dead;
   const stand = (m, d) => { const f = val(o.stand, m); if (f != null) C.pose(m.a, f, d); };
-  const act = async (s, m) => (await (o.act ? o.act(s, m) : s.action(m, s))) !== false && ok();
+  const act = async (s, m) => {
+    const r = (await (o.act ? o.act(s, m) : s.action(m, s))) !== false && ok();
+    if (s.indoor && r) {
+      if (s.beat === "each") LOOKS.inside(m.a.el, false);
+      else { s.over = true; list.forEach((q) => LOOKS.inside(q.a.el, false)); }
+    }
+    return r;
+  };
   const spotOf = (s, m, i) => {
     if (s.spots) return s.spots[i];
     if (o.spot) return o.spot(s, m, i);
@@ -150,6 +159,7 @@ async function groupPass(C, legs, list, o = {}) {
         if (sp.leg !== g) continue;
         for (const w of sp.path || [sp]) { if (o.via) o.via(m, w); if (!(await stepTo(m, L, g, w.x))) return false; }
         m.moving = false;
+        if (s.indoor && !s.over) LOOKS.inside(a.el);
         if (o.arrive) o.arrive(m, s, legs[sp.leg]); else stand(m, d);
         if (s.beat === "each") { if (!(await act(s, m))) return false; } else {
           s.n++;
@@ -172,6 +182,6 @@ async function groupPass(C, legs, list, o = {}) {
     return fixed || C.exit(a, legDir(legs[legs.length - 1]));
   };
   // a stop the leader sits out is played by each member; the leader waits only for the members a stop admits
-  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; s.beat = s.who && !s.who(lead, 0) ? "each" : beat; s.need = list.filter((q, i) => !s.who || s.who(q, i)).length; });
+  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; s.over = false; s.beat = s.who && !s.who(lead, 0) ? "each" : beat; s.need = list.filter((q, i) => !s.who || s.who(q, i)).length; });
   return (await Promise.all(list.map((m, i) => walker(m, i).then((r) => { if (m === lead) gone = true; return r; })))).every(Boolean);
 }

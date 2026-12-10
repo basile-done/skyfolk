@@ -16,28 +16,13 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, umbrellas } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "vaskrs-rs";
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
 const cfg = (part, condition, phase, o = {}) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, breaks: true, play_minutes: 3, preview: { condition, phase, ...o } });
 const seen = (p, sel, timeout = 20000) => until(p, (s) => document.querySelector(s), sel, timeout);
-// Umbrellas on the stage, sampled every 100 ms until the scene ends (every
-// actor gone after some came) or ms pass: { actors (the most at once),
-// shown (samples with an umbrella in sight), hidden (samples with one put away) }.
-const umbrellas = (p, ms = 60000) => p.evaluate(async (ms) => {
-  const r = { actors: 0, shown: 0, hidden: 0 }, t0 = performance.now();
-  while (performance.now() - t0 < ms) {
-    const n = document.querySelectorAll("#skyfolk-show [data-sf-actor]").length, u = [...document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')];
-    if (r.actors && !n) break;
-    r.actors = Math.max(r.actors, n);
-    if (u.some((e) => e.style.visibility !== "hidden")) r.shown++;
-    if (u.some((e) => e.style.visibility === "hidden")) r.hidden++;
-    await T.sleep(100);
-  }
-  return r;
-}, ms);
 // The frame an image shows in its window (its translateX over the frame's width).
 const FRAME = `(i, w) => Math.round(-parseFloat(/translateX\\((-?[\\d.]+)px/.exec(i.style.transform)[1]) / w) || 0`;
 // One window of one sequence, as the schedule plays it: the date's marks

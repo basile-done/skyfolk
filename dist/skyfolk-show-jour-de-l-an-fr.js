@@ -51,7 +51,7 @@ const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath
 // midnight are indoor scenes (LOOKS.of's indoor: no umbrella, no snow on
 // the head, no hurry, slip or breath, the glow at night only), and the
 // parent who stops on a walk to hang the sprig or lay the table puts the
-// umbrella away for it (LOOKS.within). The caller and the walks past are
+// umbrella away for it (the stop's indoor). The caller and the walks past are
 // out of doors. Nothing is lit, nothing flashes: the strike is the
 // clock's wobble without sparks.
 
@@ -269,11 +269,11 @@ const castOf = (C, run, look, list) => list.map(([who, what]) => C.actor(sprites
 // steps in for its stop (the caller stays at the door, out of doors). → the pass's { done, … }
 async function visit(run, ctx, who, at, beat, what, place) {
   if (!(await run.settle(1500))) return { done: false };
-  const look = LOOKS.of(ctx), stops = at ? { id: `visit-${place}`, ms: 500 } : null, inside = who !== "caller";
+  const look = LOOKS.of(ctx), stops = at ? { id: `visit-${place}`, ms: 500, indoor: who !== "caller" } : null;
   if (stops) bringerStops(run, stops, { at: [at], frame: 0 });
   return bringerPass(run, {
     sprite: sprites()[who], name: who, look, side: run.jlSide, speed: who === "caller" ? 58 : 54, frames: { walk: 4, jump: JUMP, slip: 5, stand: STAND, give: GIVE },
-    dress: (el) => dress(run, el, look, who, what), stops, onStop: (spot, a, C) => (inside ? LOOKS.within([a.el], () => beat(a, C)) : beat(a, C)),
+    dress: (el) => dress(run, el, look, who, what), stops, onStop: (spot, a, C) => beat(a, C),
   });
 }
 // The stop beside the door, on its side towards the card's middle → { el,

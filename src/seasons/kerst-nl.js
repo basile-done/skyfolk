@@ -179,7 +179,7 @@ const putDown = (a, prop) => { const img = a.el.querySelector(`img[data-look="${
 // card; at it, o.stop(L, box, C, M) → a groupPass stop (or null). o.props:
 // what each carries; o.indoor: the thing is indoors (the tree, the box, the
 // table), so each steps in as it arrives there and out again as they walk
-// on (LOOKS.inside, LOOKS.within: the umbrella and snow on the head put
+// on (the stop's indoor in groupPass: the umbrella and snow on the head put
 // away meanwhile). Without two cards they stroll along the bottom of the
 // screen. → { ok (played to the end), met (the stop was on the route) }.
 async function walk(run, ctx, o = {}) {
@@ -193,22 +193,10 @@ async function walk(run, ctx, o = {}) {
     const M = CAST.map(({ name }, i) => ({ i, a: C.actor(S[name], name, { dress: (el) => dress(run, el, look, name, o.props && o.props[i]) }) }));
     const j = L && box ? legOnCard(L, box.card.el) : -1, s = j >= 0 && o.stop ? o.stop(L, j, box, C, M) : null;
     r.met = !!s;
-    if (s && o.indoor) stepIn(s, C, M);
+    if (s && o.indoor) s.indoor = true; // groupPass steps them in there
     return groupPass(C, L, M, { side, gap: 30, stops: s ? [s] : [], stand: STAND, edge: 20, slip: look.slip && { who: (m) => m.i === 0, frame: 5 }, ...(s && s.opts) });
   });
   return r;
-}
-// A stop at a thing indoors: each steps in as it arrives (then the stop's
-// own arrive, or stands facing on), all step out again once its action is
-// over (also when cut short); one arriving after that walks on as it came.
-function stepIn(s, C, M) {
-  const act = s.action, arrive = s.opts && s.opts.arrive;
-  let over = false;
-  s.action = (...a) => LOOKS.within(M.map((m) => m.a.el), () => act(...a)).finally(() => { over = true; });
-  s.opts = { ...s.opts, arrive: (m, st, g) => {
-    if (!over) LOOKS.inside(m.a.el);
-    if (arrive) arrive(m, st, g); else C.pose(m.a, STAND, legDir(g));
-  } };
 }
 // x on leg g, the leg first made long enough to reach it (from back px
 // before it, for the ones behind, to ahead px past it): a leg may end short
@@ -297,7 +285,7 @@ async function carryOut(run, ctx, p, tree) {
   if (!tree) return walk(run, ctx, { decor: run.knNeedles, stop: lookAt, indoor: true });
   const S = sprites(), storm = weatherOf(ctx).storm;
   const r = await walk(run, ctx, {
-    decor: tree,
+    decor: tree, indoor: true,
     stop: (L, j, box, C, M) => {
       const g = L[j], d = legDir(g), x = reach(g, box.x + box.w / 2 - d * 16);
       return { leg: j, x, action: async () => {
