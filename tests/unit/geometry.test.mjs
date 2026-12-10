@@ -343,6 +343,77 @@ describe("tall decorations stand where the card above is empty (#81)", () => {
     assert.equal(K.spotCost(card([text(230, 270)]), 60, 48), 0, "a blank spot along the card");
     assert.ok(K.spotCost(card([text(104, 396)]), 60, 48) > 0, "none");
   });
+  // a fake tree: elements with text nodes, shadow roots, rects
+  const X = (data, rect) => ({ nodeType: 3, data, rect });
+  const join = (p, kids) => {
+    let prev = null, prevEl = null;
+    p.firstChild = kids[0] || null; p.firstElementChild = null;
+    for (const k of kids) {
+      k.parentNode = p;
+      if (prev) prev.nextSibling = k;
+      prev = k;
+      if (k.nodeType === 1) { k.previousElementSibling = prevEl; if (!p.firstElementChild) p.firstElementChild = k; prevEl = k; }
+    }
+    if (prev) prev.nextSibling = null;
+    p.lastElementChild = prevEl;
+  };
+  const E = (tag, rect, kids = [], o = {}) => {
+    const n = { localName: tag, nodeType: 1, id: "", attrs: o.attrs || {}, getBoundingClientRect: () => rect || R(0, 0, 0, 0) };
+    n.hasAttribute = (k) => k in n.attrs; n.getAttribute = (k) => (k in n.attrs ? n.attrs[k] : null);
+    join(n, kids);
+    if (o.shadow) { const sr = { nodeType: 11, host: n }; join(sr, o.shadow); n.shadowRoot = sr; }
+    return n;
+  };
+  // what the walk needs of the browser: text rects, computed styles
+  const withInk = (fn) => {
+    const gcs = globalThis.getComputedStyle, cr = document.createRange;
+    globalThis.getComputedStyle = () => ({ backgroundImage: "none", backgroundColor: "transparent" });
+    document.createRange = () => ({ selectNodeContents(t) { this.t = t; }, getBoundingClientRect() { return this.t.rect; } });
+    try { return fn(); } finally { globalThis.getComputedStyle = gcs; document.createRange = cr; }
+  };
+  test("perches(owner, true): what is drawn above each card, as the walk finds it", () => {
+    globalThis.innerWidth = 1280; globalThis.innerHeight = 800;
+    let ownerReads = 0;
+    const owner = E("skyfolk-card", null);
+    owner.getBoundingClientRect = () => { ownerReads++; return R(16, 64, 1248, 48); }; // the line at 114
+    const off = []; // 7,000 text nodes scrolled out of view: not counted against INK_MAX
+    for (let i = 0; i < 7000; i++) off.push(X("x", R(10, -900, 10, 10)));
+    const view = E("hui-view", null, [
+      owner,
+      E("img", R(0, 0, 1280, 800)), E("svg", R(0, 0, 1280, 800)), // a page's background, not in a card: no ink
+      E("div", null, off),
+      // A: a tile whose whole background is role=button (a ripple and a focus ring filling it), a short name in it, a picture
+      E("ha-card", R(100, 200, 300, 92), [E("div", R(100, 200, 300, 92), [X("Lamp", R(110, 260, 40, 20)), E("md-ripple", R(100, 200, 300, 92)), E("md-focus-ring", R(100, 200, 300, 92)), E("ha-ripple", R(100, 200, 300, 92))], { attrs: { role: "button" } }), E("img", R(300, 210, 80, 40))]),
+      E("ha-card", R(100, 300, 300, 56)), // B, under A
+      // C: text right in a card's shadow root
+      E("ha-card", R(500, 200, 300, 92), [], { shadow: [X("21 °C", R(520, 250, 60, 20))] }),
+      E("ha-card", R(500, 300, 300, 56)), // D, under C
+      E("ha-card", R(860, 250, 60, 40)), // E: too narrow to stand on, still a card above F
+      E("ha-card", R(840, 300, 200, 56)), // F
+      E("ha-card", R(1060, 40, 200, 250)), // G: partly under the header
+      E("ha-card", R(1060, 300, 200, 56)), // H, under G
+    ]);
+    join(E("html", null), [view]);
+    const gcs = globalThis.getComputedStyle, cr = document.createRange;
+    globalThis.getComputedStyle = () => ({ backgroundImage: "none", backgroundColor: "transparent" });
+    document.createRange = () => ({ selectNodeContents(t) { this.t = t; }, getBoundingClientRect() { return this.t.rect; } });
+    try {
+      const p = T.perches(owner, true), at = (l, t) => p.find((c) => c.left === l && c.top === t);
+      const B = at(100, 300), D = at(500, 300), F = at(840, 300), H = at(1060, 300);
+      assert.ok(Array.isArray(B.ink), "measured (the marks out of view do not count against INK_MAX)");
+      const heavy = (c) => c.ink.filter((q) => q.k === 1 && q.b > 205 && q.t < 290); // under the top edge of the card above, over the cards' own row
+      assert.deepEqual(heavy(B).map((q) => [q.l, q.r]), [[110, 150]], "the tile's role=button background is no ink, its name is; ripples and focus rings are none");
+      assert.equal(K.spotCost(B, 60, 40, 6), 0, "the rest of the tile above is blank");
+      assert.ok(B.ink.some((q) => q.k === 0.3 && q.l === 300), "a picture in a card: light ink");
+      assert.ok(!B.ink.some((q) => q.l <= 0 && q.r >= 1280), "the page's background picture and graph: none");
+      assert.deepEqual(heavy(D).map((q) => [q.l, q.r]), [[520, 580]], "text right in a shadow root counts");
+      assert.equal(F.free, 10, "a card above narrower than 80 px still counts (c.free)");
+      assert.ok(F.ink.some((q) => q.k === 1 && q.t === 247 && q.l === 860), "and its top edge");
+      assert.equal(H.free, 10, "a card above partly under the header still counts");
+    } finally {
+      globalThis.getComputedStyle = gcs; document.createRange = cr;
+    }
+  });
   test("perches: c.free is the px up to the card right above, else to the line (c.room)", () => {
     globalThis.innerWidth = 1280; globalThis.innerHeight = 800;
     const R = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });

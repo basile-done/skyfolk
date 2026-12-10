@@ -370,6 +370,7 @@ function perches(owner, ink = false) {
     for (let seen = 0; stack.length && seen < PERCH_NODES; seen++) {
       const n = stack.pop(), within = inCard ? inCard.pop() : false;
       if (n === owner || SKY_TAGS.has(n.localName)) continue; // a strip: never a platform or a path
+      if (marks && n.nodeType === 11) inkText(n, marks); // text right in a shadow root
       const card = n.localName === "ha-card" || (n.hasAttribute && n.hasAttribute("data-sf-perch"));
       if (card) found.push(n);
       if (marks && n.nodeType === 1 && (skip.has(n.id) || inkMark(n, within || card, marks))) continue; // ours, or drawn as a whole
@@ -377,13 +378,17 @@ function perches(owner, ink = false) {
       for (let c = n.lastElementChild; c; c = c.previousElementSibling) { stack.push(c); if (inCard) inCard.push(within || card); }
     }
     const vw = innerWidth, vh = innerHeight, keys = new Set();
-    let r = found.map((el) => ({ el, b: el.getBoundingClientRect() })).filter(({ b }) => {
+    // every card found that reaches below the line (for what stands above a
+    // card: c.free, the card edges in c.ink), then the ones in view and
+    // large enough to stand on
+    const every = found.map((el) => ({ el, b: el.getBoundingClientRect() })).filter(({ b }) => {
       const k = [b.left, b.top, b.width, b.height].map(Math.round).join();
       if (keys.has(k)) return false;
       keys.add(k);
-      return b.width >= 80 && b.height >= 28 && b.top >= PERCH_TOP && b.top <= vh - 24 && b.left < vw - 60 && b.right > 60;
+      return true;
     });
-    const all = (r = innermost(r));
+    let r = innermost(every.filter(({ b }) => b.width >= 80 && b.height >= 28 && b.top >= PERCH_TOP && b.top <= vh - 24 && b.left < vw - 60 && b.right > 60));
+    const all = innermost(every.filter(({ b }) => b.width > 0 && b.height > 0 && b.bottom > clear.y));
     if (r.length > PERCH_MAX) r = byPlace(r, PERCH_MAX);
     const out = r.map(({ el, b }) => ({ l: Math.max(4, b.left), r: Math.min(vw - 4, b.right), top: b.top, left: b.left, width: b.width, height: b.height, room: Math.floor(b.top - clear.y), el }));
     freeAbove(out, all);
@@ -400,47 +405,62 @@ function perches(owner, ink = false) {
 // A decoration standing on a card reaches up over the card above where the
 // gap is smaller than it is tall. perches(owner, true) also notes, in the
 // same walk that finds the cards, what is drawn in the view: text, icons and
-// controls (INK_HEAVY) and pictures, camera views and graphs (INK_LIGHT);
-// section headings count as text, open sky and the blank part of a card as
-// nothing. It only reads the page, and the decorations measure with it only
-// when they are redrawn, never on a scroll frame. At most PERCH_NODES nodes
-// are walked and INK_MAX rects read; past that what is drawn is unknown
-// (c.ink null). Each card gets c.ink, what is drawn in the band INK_BAND px
-// above its top (and INK_SIDE px past its sides), the top edges of the cards
-// standing in that band among it (something rising past a card's top covers
-// all of that card and the path along its top), and c.free, the px up to
-// the card right above it (else to the line: c.room). spotCost() and
-// quietX() read them.
+// controls (INK_HEAVY) and, inside the cards, pictures, camera views and
+// graphs (INK_LIGHT); section headings count as text, open sky and the blank
+// part of a card as nothing. It only reads the page, and the decorations
+// measure with it only when they are drawn and something needs it, never on
+// a scroll frame. At most PERCH_NODES nodes are walked; past INK_MAX marks in
+// view what is drawn is unknown (c.ink null). Each card gets c.ink, what is
+// drawn in the band INK_BAND px above its top (and INK_SIDE px past its
+// sides), with the top edges of the cards standing in that band (something
+// rising past a card's top covers all of that card and the path along its
+// top; every card found counts, in view and large enough or not), and
+// c.free, the px up to the card right above it (else to the line: c.room).
+// spotCost() and quietX() read them.
 const INK_HEAVY = 1, INK_LIGHT = 0.3, INK_BAND = 128, INK_SIDE = 48, INK_MAX = 6000, INK_ICON = 48;
 const INK_PIC = new Set(["img", "canvas", "video", "picture", "iframe", "hui-image", "ha-camera-stream", "ha-hls-player", "ha-web-rtc-player"]);
 const INK_ICONS = new Set(["ha-icon", "ha-svg-icon", "ha-state-icon", "ha-domain-icon", "ha-entity-icon", "ha-icon-button"]);
 const INK_CONTROL = /^(input|button|select|textarea|ha-switch|ha-slider|ha-button|ha-checkbox|ha-select|ha-textfield|mwc-.+|md-.+|ha-control-.+)$/;
+// Layers that fill their parent and draw nothing at rest (a ripple, a focus
+// ring, a shadow): never a mark, never walked into.
+const INK_FILL = /-(ripple|focus-ring|elevation)$/;
 const INK_SKIP = new Set(["style", "script", "template", "slot"]);
 // Notes what element n draws as a whole (→ true: not walked into), or its own
 // text; a painted leaf inside a card (a knob, a badge, a picture by CSS) is
-// looked at when read.
+// looked at when read. An element that is a control only by its role
+// (role="button": a tile's whole background, a button card's ha-card) is
+// walked into, and counts itself only if it is icon-sized.
 function inkMark(n, inCard, marks) {
   const name = n.localName;
-  if (INK_SKIP.has(name)) return true;
-  if (INK_PIC.has(name)) { marks.push({ e: n, k: INK_LIGHT }); return true; }
-  if (name === "svg") { marks.push({ e: n, svg: true }); return true; }
+  if (INK_SKIP.has(name) || INK_FILL.test(name)) return true;
+  if (INK_PIC.has(name)) { if (inCard) marks.push({ e: n, k: INK_LIGHT }); return true; } // a page's background is no ink
+  if (name === "svg") { marks.push({ e: n, svg: true, out: !inCard }); return true; }
+  if (INK_ICONS.has(name) || INK_CONTROL.test(name)) { marks.push({ e: n, k: INK_HEAVY }); return true; }
   const role = n.getAttribute ? n.getAttribute("role") : null;
-  if (INK_ICONS.has(name) || INK_CONTROL.test(name) || (role && /^(button|slider|switch|checkbox)$/.test(role))) { marks.push({ e: n, k: INK_HEAVY }); return true; }
-  let text = false;
-  for (let t = n.firstChild; t; t = t.nextSibling) if (t.nodeType === 3 && /\S/.test(t.data)) { marks.push({ t, k: INK_HEAVY }); text = true; }
+  if (role && /^(button|slider|switch|checkbox)$/.test(role)) marks.push({ e: n, k: INK_HEAVY, small: true });
+  const text = inkText(n, marks);
   if (inCard && !text && !n.firstElementChild && !n.shadowRoot && name !== "ha-card") marks.push({ e: n, paint: true });
   return false;
 }
-// The marks' rects in view → [{ l, t, r, b, k }], or null past INK_MAX.
+// Marks n's own non-empty text nodes (an element's, or a shadow root's) → any.
+function inkText(n, marks) {
+  let text = false;
+  for (let t = n.firstChild; t; t = t.nextSibling) if (t.nodeType === 3 && /\S/.test(t.data)) { marks.push({ t, k: INK_HEAVY }); text = true; }
+  return text;
+}
+// The marks' rects in view → [{ l, t, r, b, k }], or null past INK_MAX of them.
 function inkSeen(marks, vw, vh) {
-  if (marks.length > INK_MAX) return null;
   const out = [], range = document.createRange ? document.createRange() : null;
+  let seen = 0;
   for (const m of marks) {
     let q;
     if (m.t) { if (!range) continue; range.selectNodeContents(m.t); q = range.getBoundingClientRect(); } else q = m.e.getBoundingClientRect();
     if (!(q.width > 1 && q.height > 1 && q.bottom > 0 && q.top < vh && q.right > 0 && q.left < vw)) continue;
+    if (++seen > INK_MAX) return null;
     let k = m.k;
-    if (m.svg) k = q.width <= INK_ICON && q.height <= INK_ICON ? INK_HEAVY : INK_LIGHT; // an icon, else a graph
+    const icon = q.width <= INK_ICON && q.height <= INK_ICON;
+    if (m.small && !icon) continue; // a control by its role alone, larger than an icon: what is in it counts
+    if (m.svg) { if (!icon && m.out) continue; k = icon ? INK_HEAVY : INK_LIGHT; } // an icon, else a graph (in a card)
     else if (m.paint) {
       const cs = getComputedStyle(m.e);
       if (cs.backgroundImage && cs.backgroundImage !== "none") k = q.height <= INK_ICON ? INK_HEAVY : INK_LIGHT;
@@ -475,12 +495,12 @@ function freeAbove(cards, all) {
 // the cards standing in it; null when unknown (rects null).
 function inkAbove(cards, all, rects) {
   if (!rects) { for (const c of cards) c.ink = null; return; }
-  const edges = all.map(({ el, b }) => ({ l: b.left, t: b.top - 3, r: b.right, b: b.top + 3, k: INK_HEAVY, el }));
+  const edges = all.map(({ el, b }) => ({ l: b.left, t: b.top - 3, r: b.right, b: b.top + 3, k: INK_HEAVY, el, box: b }));
   const rows = inkRows([...rects, ...edges], (q) => q.t, (q) => q.b);
   for (const c of cards) {
     const y0 = c.top - INK_BAND, y1 = c.top, x0 = c.left - INK_SIDE, x1 = c.left + c.width + INK_SIDE, seen = new Set(), ink = [];
     for (let k = Math.floor(y0 / 64); k <= Math.floor(y1 / 64); k++) for (const q of rows.get(k) || []) {
-      if (seen.has(q) || q.el === c.el) continue;
+      if (seen.has(q) || q.el === c.el || (q.box && q.box.left >= c.left - 1 && q.box.right <= c.left + c.width + 1 && q.box.top >= c.top - 1)) continue; // its own edge, or a card in it
       seen.add(q);
       if (q.b > y0 && q.t < y1 && q.r > x0 && q.l < x1) ink.push({ l: Math.max(q.l, x0), t: Math.max(q.t, y0), r: Math.min(q.r, x1), b: Math.min(q.b, y1), k: q.k });
     }
@@ -490,8 +510,9 @@ function inkAbove(cards, all, rects) {
 // What a thing on card c covers, weighted px²: the box x..x+w from up px
 // above the card's top down to it. With what is drawn unknown (c.ink null or
 // not measured), only the card right above counts: the part of up past
-// c.free, the whole width.
-function inkCost(c, x, w, up) {
+// c.free, the whole width. extra: more rects to weigh the same way (what
+// other decorations hold on the card, DECOR.held).
+function inkCost(c, x, w, up, extra) {
   if (!(up > 0)) return 0;
   if (!Array.isArray(c.ink)) { const f = c.free != null ? c.free : c.room != null ? c.room : Infinity; return up > f ? (up - f) * w : 0; }
   const y = c.top - up;
