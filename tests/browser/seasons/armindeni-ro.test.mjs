@@ -232,6 +232,9 @@ describe("Armindeni", () => {
   // #79 (not reproduced): the pole on the card right under the strip (one
   // tile a row), raised in a storm (the 10° overshoot), then swaying: in no
   // frame does its drawing reach the strip or above the keep-clear line.
+  // Since #81 the pole takes the highest of the widest cards with an empty
+  // spot above it for its whole sweep: on this page the second row, so the
+  // check is that no card higher up would have done.
   for (const wx of [{ condition: "lightning-rainy", phase: "morning" }, { condition: "windy", phase: "afternoon" }]) h.test(`the pole stays out of the weather strip on the card under it (${wx.condition}, ${wx.phase})`, async (p) => {
     await install(p);
     const raise = wx.condition !== "windy";
@@ -240,6 +243,8 @@ describe("Armindeni", () => {
     await until(p, () => { const s = __pole(); return s && s.turning; }, null, 30000);
     const r = await p.evaluate(async () => {
       const out = { n: 0, turned: 0, worst: Infinity, gap: null, hits: [], lying: false, up: false };
+      const K = sfTest.TOOLKIT, d = sfTest.DECOR.list.find((x) => x.id === "armindeni-pole"), pc = d && [...d.boxes.values()][0].card;
+      out.higher = pc ? sfTest.DECOR.cards.filter((c) => c.top < pc.top - 8 && c.width >= pc.width && sfTest.zoneBox(d, c, sfTest.keepClear(wb).y) && !K.blankCost(c, K.spotNeed(d))).map((c) => Math.round(c.top)) : null;
       const t0 = performance.now();
       while (performance.now() - t0 < 7000) {
         const ps = __pole();
@@ -260,7 +265,8 @@ describe("Armindeni", () => {
     });
     assert.ok(r.n > 100 && r.turned > 0, `the pole watched turning (${r.turned} of ${r.n} frames)`);
     if (raise) assert.ok(r.lying && r.up, `the whole raise watched (lying ${r.lying}, then standing ${r.up})`);
-    assert.ok(r.gap < 40, `its card is right under the strip (box ${r.gap} px under the line)`);
+    assert.deepEqual(r.higher, [], `no higher card with an empty spot for it (box ${r.gap} px under the line)`);
+    assert.ok(r.gap < 60, `its card is near the strip (box ${r.gap} px under the line)`);
     assert.deepEqual(r.hits, [], "never over the strip");
     assert.ok(r.worst >= -3, `never above the line (${r.worst.toFixed(1)} px)`);
   }, { mode: "window", query: { cols: "1" }, cfg: cfg(`${ID}:day`, wx), timeout: 90000 });
