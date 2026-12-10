@@ -354,6 +354,54 @@ function weatherNotes(raw, h) {
   const no = (k) => tr(`cap.${k}`);
   return [{ key: "capFeels", text: tr("capFeels", { id, what: gone.map(no).join(` ${tr("andNo")} `), guess: andList(gone.map((k) => tr(`guess.${k}`))) }), short: tr("warn.capFeels") }];
 }
+// A background of the view's own (docs/DECISIONS.md, "The sky"): Home
+// Assistant draws it in hui-view-background, over the sky, and the card
+// never overrides it. The editor only reads it, to say so: from the view's
+// configuration (`background`: a CSS value, or the map Home Assistant's
+// view settings write, { image: { media_content_id }, opacity, ... }, an
+// image given as text too; opacity 0 is none), or from the page (a
+// hui-view-background whose inline --view-background paints something:
+// Home Assistant sets it there when the view has a background and removes
+// it otherwise). Nothing is written to the page.
+const NO_PAINT = ["", "none", "transparent", "initial", "unset", "inherit", "revert", "revert-layer"];
+const paints = (v) => typeof v === "string" && !NO_PAINT.includes(v.trim().toLowerCase());
+function viewHasBackground(view) {
+  const b = isPlainMap(view) ? view.background : null;
+  if (paints(b)) return true;
+  if (!isPlainMap(b) || (b.opacity != null && Number(b.opacity) === 0)) return false;
+  return paints(b.image) || (isPlainMap(b.image) && paints(b.image.media_content_id));
+}
+// Where the page's view background is: the shadow root of hui-root above a
+// Skyfolk or today card on the dashboard (cards: those on the page), else
+// home-assistant-main's (never the edit dialog's), else null.
+function viewBgRoot(cards = []) {
+  for (const c of cards) {
+    if (!lovelaceOf(c)) continue; // the dialog's preview has no dashboard above it
+    const root = ancestors(c).find((n) => n.localName === "hui-root" && n.shadowRoot);
+    if (root) return root.shadowRoot;
+  }
+  const ha = typeof document !== "undefined" && document.querySelector("home-assistant");
+  const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector("home-assistant-main");
+  return (main && main.shadowRoot) || null;
+}
+// The view backgrounds under root, through the shadow roots (at most
+// VIEW_BG.nodes elements looked at): true when one paints.
+const VIEW_BG = { tag: "hui-view-background", prop: "--view-background", nodes: 5000 };
+function pageViewBackground(root) {
+  const roots = root ? [root] : [];
+  let n = 0;
+  while (roots.length) {
+    const r = roots.pop();
+    if (!r || typeof r.querySelectorAll !== "function") continue;
+    for (const el of r.querySelectorAll("*")) {
+      if (++n > VIEW_BG.nodes) return false;
+      if (el.shadowRoot) roots.push(el.shadowRoot);
+      if (el.localName === VIEW_BG.tag && el.style && typeof el.style.getPropertyValue === "function" && paints(el.style.getPropertyValue(VIEW_BG.prop))) return true;
+    }
+  }
+  return false;
+}
+
 // What the closed header of each fold-away section says is set.
 function rhythmValue(cfg) {
   const e = effective(cfg);

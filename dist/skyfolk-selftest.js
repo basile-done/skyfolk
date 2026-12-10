@@ -20,7 +20,10 @@
  * view variables, reduced motion) are the same for every season; on a card
  * with the sky off (sky: false, or a preview's sky:0) the layer, sky and
  * variable checks turn round: no layer and none of the view variables the
- * sky sets, and the "covers the sky" check is skipped. The season
+ * sky sets, and the "covers the sky" check is skipped. With the sky on, a
+ * view with its own background (hui-view-background with an inline
+ * --view-background) covering it skips that check too: it wins over the
+ * sky by decision (docs/DECISIONS.md, "The sky"). The season
  * checks come from the season's own `selftest` descriptor (in its file under
  * src/seasons/), so a new holiday brings its live checks
  * without an edit here (from API 5 a show may be listed but not loaded yet:
@@ -634,6 +637,11 @@ function skyVisible(card, api) {
   if (!empty) throw skip(`no empty spot between the cards among ${tried} points`);
   if (covers.size) {
     const [k, v] = [...covers.entries()].sort((a, b) => b[1].n - a[1].n)[0];
+    // A view's own background wins over the sky (docs/DECISIONS.md, "The
+    // sky"): Home Assistant draws it in hui-view-background with an inline
+    // --view-background. The user chose it: not a failure.
+    const vb = !v.pseudo && v.el.localName === "hui-view-background" && v.el.style ? v.el.style.getPropertyValue("--view-background").trim().toLowerCase() : "";
+    if (vb && !["none", "transparent", "initial", "unset", "inherit"].includes(vb)) throw skip("the view has its own background image, which covers the sky (remove it in the view's settings to see the sky)");
     const cs = getComputedStyle(v.el, v.pseudo || undefined), vr = cssVar(v.el, v.pseudo);
     throw fail(`${k} covers the sky at ${v.n} of ${empty} empty points (background ${cs.backgroundColor}${cs.backgroundImage !== "none" ? " " + cs.backgroundImage.slice(0, 60) : ""}${vr ? `, from var(${vr}): set it to transparent` : ""})`);
   }

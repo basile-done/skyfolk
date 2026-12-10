@@ -46,6 +46,8 @@ const TEXT = {
   "help.seasonalNoSky": "Off: no shows; the weather strip stays",
   skyBothOff: "The sky and the shows are both off: only the weather strip shows.",
   weatherNoSky: "The strip and the shows follow this weather.",
+  // the view has a background of its own, which wins over the sky (docs/DECISIONS.md, "The sky")
+  viewBackground: "This view has its own background image, which covers the sky. Remove it in the view's settings to see the sky.",
   "label.bands": "Temperature bands (°C, the upper bound of each)",
   "band.freezing": "Freezing up to",
   "band.cold": "Cold up to",
@@ -236,6 +238,7 @@ const TEXT = {
   "val.feelsOffNoSky": "\"feels like\" off",
   "val.skyDefault": "Default strengths",
   "val.skyOff": "Off: the dashboard keeps its own background",
+  "val.viewBackground": "Covered by the view's background image",
   "short.intensity": "Animation",
   "short.band_strength": "Temperature colour",
   "short.phase_strength": "Dawn and dusk",

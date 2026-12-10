@@ -164,6 +164,7 @@ class Editor {
     this.token = this.today ? dashId() : null; // this editor's transient key (core/77-dashboard.js)
     this.target = null; // the Skyfolk card it edits (the today card's editor)
     this.ro = null; // why it cannot save: "yaml", "generated", "strategy", "none"
+    this.covered = false; // the view's own background covers the sky (look)
     this.cfg = {};
     this.h = null;
     this.forms = {};
@@ -198,7 +199,7 @@ class Editor {
       </section>
       <details class="rh"><summary><span class="st"></span><span class="sv"></span></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
       <details class="weather"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn nw" role="status" hidden></p><div class="caps"></div><div data-slot="weather"></div><p class="h wl" hidden></p></details>
-      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="skyon"></div><p class="h sb" role="status" hidden></p><div data-slot="sky"></div></details>
+      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="skyon"></div><p class="warn info vb" role="status" hidden></p><p class="h sb" role="status" hidden></p><div data-slot="sky"></div></details>
       <details class="adv"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn ns" role="status" hidden></p><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p><p class="warn bo" role="status" hidden></p></fieldset><p class="also" hidden></p>
         <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div></details>
       <p class="note" hidden></p></div>`;
@@ -223,6 +224,7 @@ class Editor {
     $(".hint").textContent = tr("noCountryHint");
     $(".sb").textContent = tr("skyBothOff");
     $(".wl").textContent = tr("weatherNoSky");
+    $(".vb").textContent = tr("viewBackground");
     $(".yl").textContent = tr("yamlFor");
     $(".ra").textContent = tr("resetAll");
     $(".rst .ask > span").textContent = tr("resetAsk");
@@ -268,6 +270,7 @@ class Editor {
     cfg = isPlainMap(cfg) ? cfg : {};
     if (this.today) return this.setToday(cfg);
     this.cfg = cfg;
+    this.look();
     this.render();
     this.start();
   }
@@ -280,6 +283,7 @@ class Editor {
     const p = pendingOf(cfg);
     if (p && p.id === this.token) { this.cfg = p.config; return this.render(); } // its own config handed back
     this.locate();
+    this.look();
     this.carried = !!p && !this.ro;
     this.cfg = p ? p.config : this.target && this.target.state === "ok" ? this.target.config : {};
     this.render();
@@ -307,6 +311,7 @@ class Editor {
   start() {
     if (this.started) return;
     this.started = true;
+    this.look();
     this.wasReset = resetBy(this.cfg);
     if (this.wasReset.length && !this.ro) { this.cfg = canonical(this.cfg, Object.keys(this.cfg)); this.render(); }
   }
@@ -329,6 +334,21 @@ class Editor {
 
   set lovelace(l) {
     this.ll = l;
+    this.look();
+    if (this.started) this.render();
+  }
+
+  // Does the view's own background cover the sky? (docs/DECISIONS.md, "The
+  // sky": it wins, and the card never overrides it.) The view of the card
+  // edited, from the dashboard's configuration; for the view shown now,
+  // also from the page. Read only; looked at when the configuration or the
+  // dashboard arrives (setConfig, setToday, lovelace, start), not on every
+  // draw: render reads this.covered.
+  look() {
+    const found = pageLovelace(), dash = found ? found.lovelace.config : this.ll, t = this.target;
+    let view = found && found.view != null ? found.view : viewFromUrl(dash), here = true;
+    if (this.today && t && t.state === "ok") { view = t.view.index; here = t.here; }
+    this.covered = viewHasBackground(viewsOf(dash)[view]) || (here && pageViewBackground(viewBgRoot([...SkyfolkCard._live, ...SkyfolkTodayCard._live])));
   }
 
   // One form per slot, of the chosen kind.
@@ -553,6 +573,11 @@ class Editor {
     $('[data-slot="sky"]').hidden = ns;
     $(".sb").hidden = !(ns && off);
     $(".wl").hidden = !ns;
+    // the view's own background covers the sky: said under the switch, and
+    // in the closed header, in the plain look (a state the user chose, not
+    // a warning); it opens the section once
+    const covered = !ns && !!this.covered;
+    $(".vb").hidden = !covered;
     for (const [slot, el] of Object.entries(this.forms)) {
       if (!el.schema || el.schema !== SCHEMA[slot]) el.schema = SCHEMA[slot];
       if (!this.editing.has(slot)) el.data = this.data(slot);
@@ -640,19 +665,21 @@ class Editor {
     const sunWarn = miss.sun ? (miss.sunWhy === "unavailable" ? tr("warn.sunOff", { id: miss.sun }) : tr("warn.noSun")) : "";
     this.fold(".rh", rhythmValue(cfg), "");
     this.fold(".weather", weatherValue(cfg, h), weatherWarn);
-    this.fold(".sky", skyValue(cfg), "");
+    this.fold(".sky", skyValue(cfg), "", covered ? tr("val.viewBackground") : "");
     this.fold(".adv", advancedValue(cfg), sunWarn);
     editorPanels(); // the card in the dialog's preview follows
   }
 
   // A fold-away section's closed header: its value, or its warning (⚠),
-  // which opens the section the first time it appears.
-  fold(sel, value, warn) {
-    const d = this.root.querySelector(sel), sv = d.querySelector(".sv");
-    sv.textContent = warn ? `⚠ ${warn}` : value;
+  // which opens the section the first time it appears; or a note (a state
+  // worth knowing, in the plain look) instead of the value, which opens it
+  // once the same way.
+  fold(sel, value, warn, note = "") {
+    const d = this.root.querySelector(sel), sv = d.querySelector(".sv"), why = warn || note;
+    sv.textContent = warn ? `⚠ ${warn}` : note || value;
     d.classList.toggle("warned", !!warn);
-    if (warn && !this.opened.has(`${sel} ${warn}`)) {
-      this.opened.add(`${sel} ${warn}`);
+    if (why && !this.opened.has(`${sel} ${why}`)) {
+      this.opened.add(`${sel} ${why}`);
       d.open = true;
     }
   }
@@ -762,6 +789,6 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
     readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
-    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, viewHasBackground, viewBgRoot, pageViewBackground, VIEW_BG, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };
