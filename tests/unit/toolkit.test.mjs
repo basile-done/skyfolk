@@ -741,10 +741,10 @@ describe("toolkit: an ember fire (family embers)", () => {
     assert.equal(spec.data.f, 0, "frame 0, never null");
     const o2 = fake();
     K.emberFire(o2.run, { el: "c" }, { sprite: SP, frames: FRAMES, glow: 60, glowAt: [24, 18], smoke: false });
-    assert.equal(o2.spec.h, Math.ceil(10 + 60 * 0.35 * 1.06), "the glow's visible part above its centre, 10 px over the foot");
+    assert.equal(o2.spec.h, Math.ceil(10 + 60 * 0.5 * 1.06), "the glow's visible part above its centre, 10 px over the foot");
     const o3 = fake();
     K.emberFire(o3.run, { el: "c" }, { sprite: SP, frames: FRAMES, glow: 20, glowMax: 80, glowAt: [24, 18], scale: 2, h: 30, smoke: false });
-    assert.equal(o3.spec.h, Math.ceil(20 + 80 * 0.35 * 1.06), "the largest glow, the sprite scaled");
+    assert.equal(o3.spec.h, Math.ceil(20 + 80 * 0.5 * 1.06), "the largest glow, the sprite scaled");
     assert.equal(K.emberHeight(SP, 90, 40, 18), 90, "a box tall enough is kept");
   });
   // A shown box of the fake: 100 × 50 at (200, 300); puffs and fades recorded.

@@ -64,8 +64,12 @@ function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
   return out;
 }
 // A lantern glow's radial gradient fades out at GLOW_R of its box's size
-// from the centre; its pulse scales the box by up to GLOW_PULSE.
-const GLOW_R = 0.35, GLOW_PULSE = 1.06;
+// from the centre; its pulse scales the box by up to GLOW_PULSE. The
+// gradients are radial-gradient(circle, …), whose size is the farthest
+// corner (half the box's diagonal), and fade out at 70 % of it: 0.495 of
+// the box (a few at 72 %, past the round box, which clips them at 0.5). So
+// the visible part is the whole round box.
+const GLOW_R = 0.5, GLOW_PULSE = 1.06;
 // The part of a glow's box that can be seen (the rect as measured now).
 function glowRect(q) {
   const cx = (q.left + q.right) / 2, cy = (q.top + q.bottom) / 2, rx = q.width * GLOW_R, ry = q.height * GLOW_R;

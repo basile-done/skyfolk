@@ -2,7 +2,11 @@
 // zones and the snow-cap shape.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { T, seeded } from "./env.mjs";
+
+const SRC = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "..", "src");
 
 const { route, perches, cardsKey, ancestors, capShape, CAP_H, PERCH_TOP } = T;
 
@@ -480,6 +484,20 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     try { assert.equal(hopOut(el)[0].opacity, 0.6); } finally { globalThis.getComputedStyle = gcs; }
   });
 
+  test("a glow is measured as far as its gradient is drawn: radial-gradient(circle, …) reaches the farthest corner, so 70 % of it is 0.495 of the box", () => {
+    // every glow gradient of the core and the helpers: `circle` (the farthest
+    // corner, half the box's diagonal), its last stop at p %; the round box clips at 0.5
+    const files = ["core/50-decor.js", "core/60-show.js", ...fs.readdirSync(path.join(SRC, "helpers")).map((f) => `helpers/${f}`)];
+    const drawn = [];
+    for (const f of files) for (const m of fs.readFileSync(path.join(SRC, f), "utf8").matchAll(/radial-gradient\(circle,[^;`"]*?(\d+)%\)/g)) drawn.push([f, Math.min(0.5, (+m[1] / 100) * Math.SQRT1_2)]);
+    assert.ok(drawn.length >= 3, "the gradients are found");
+    // the measured reach of a 100 px glow centred on the frame's top, not pulsing: headroom / 1.06 = the radius measured
+    const g = { localName: "div", style: { top: "-50px", height: "100px" }, classList: { contains: (c) => c === "glow" }, children: [] };
+    const measured = headroom({ style: {}, dataset: {}, children: [g] }) / 1.06 / 100;
+    for (const [f, r] of drawn) assert.ok(measured >= r - 1e-9, `${f}: drawn to ${r.toFixed(3)} of the box, measured ${measured.toFixed(3)}`);
+    assert.ok(measured <= 0.5 + 1e-9, "never more than the round box");
+  });
+
   test("headroom(): pinned pictures above the frame, nested tops added up; a declared reach wins when larger", () => {
     const node = (tag, top, kids = [], cls = "", height) => ({ localName: tag, style: { top: top == null ? "" : `${top}px`, height: height == null ? "" : `${height}px` }, classList: { contains: (c) => cls === c }, children: kids });
     const fr = node("div", null, [node("img", 0)]);
@@ -487,12 +505,12 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     assert.equal(headroom(actor([])), 0, "just the frame");
     assert.equal(headroom(actor([node("img", -14)])), 14, "an umbrella");
     assert.equal(headroom(actor([node("div", 0, [node("div", -52, [node("img", 0)]), node("img", -38)])])), 52, "a kite on its string (nested)");
-    // a 100 px lantern glow centred 19 px under the frame's top: its gradient ends at 35 % of 100 px, pulsing up to 106 %
-    assert.ok(Math.abs(headroom(actor([node("div", -31, [], "glow", 100)])) - (31 - 50 + 35 * 1.06)) < 1e-9, "the visible part of a glow counts");
-    assert.equal(headroom(actor([node("div", 0, [], "glow", 30)])), 0, "a small glow inside the frame");
+    // a 100 px lantern glow centred 19 px under the frame's top: its gradient reaches the round box's edge (50 % of 100 px), pulsing up to 106 %
+    assert.ok(Math.abs(headroom(actor([node("div", -31, [], "glow", 100)])) - (31 - 50 + 50 * 1.06)) < 1e-9, "the visible part of a glow counts");
+    assert.equal(headroom(actor([node("div", 2, [], "glow", 30)])), 0, "a small glow inside the frame");
     const withGlow = actor([]);
     withGlow.children = [{ localName: "div", style: { top: "-40px", height: "60px" }, classList: { contains: (c) => c === "glow" } }];
-    assert.ok(Math.abs(headroom(withGlow) - (40 - 30 + 21 * 1.06)) < 1e-9, "a glow put on the actor itself (LOOKS.dress)");
+    assert.ok(Math.abs(headroom(withGlow) - (40 - 30 + 30 * 1.06)) < 1e-9, "a glow put on the actor itself (LOOKS.dress)");
     assert.equal(headroom(actor([node("img", -14)], 70)), 70, "a declared reach");
     assert.equal(headroom(actor([node("img", -14)], 5)), 14);
   });
