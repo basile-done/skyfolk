@@ -195,6 +195,15 @@ Changed:
 
 Fixed:
 
+- **Above the weather strip:** Fête de la musique's street lamp no longer
+  lets its glow reach over the strip on a single row of cards, and Sf.
+  Ilie's chariot keeps its whole glow under the strip on a sloping pass at
+  night (a flight path now measures a glow as it tilts with its sprite).
+- **Decorations over text:** the gifts under a Christmas tree (Noël,
+  Christmas in the USA, Natal, Weihnachten, Crăciun) now look for an empty
+  place together with the tree, so they no longer stand over the text of
+  the card above when there is room for both; 1 Iunie's bubble boy steps
+  up onto his card instead of dropping in over the card above.
 - **Figures indoors** no longer carry the weather in with them: at a
   table, a door or a tree inside, they put away the umbrella, the snow on
   their heads and the sunglasses, and take them up again when they walk

@@ -11,6 +11,10 @@
 // passing through its box, data-sf-actor, such as a bird flying in to its
 // nest, which is a character for the rules). With no
 // blank spot it takes the least bad place, which this test does not judge.
+// A decoration that stands beside another (follow: gifts under a tree) is
+// judged with it: the two need a blank spot together (as the core slides
+// them, "Decorations on one card keep off each other"), and a place that a
+// decoration drawn before it holds on the card is no blank spot for it.
 // For the six shows that choose their cards by the rule (OWN), it also checks
 // the choice: a decoration on a card with no blank spot, while another card
 // it could stand on had one (at least as wide as its own card, in the pool
@@ -73,10 +77,36 @@ async function sample([id, ms, part, own]) {
   const blank = (c, w, y, o = {}) => {
     const lo = o.lo != null ? o.lo : c.left + 10, hi = o.hi != null ? o.hi : c.left + c.width - 10 - w;
     if (hi < lo) return false;
-    const cut = [...drawn, ...(o.also || []).filter((q) => q.card < c.top - 4)].filter((q) => q.bottom > y + 1 && q.top < c.top - 1).map((q) => [q.left - w + 1, q.right - 1]).sort((a, b) => a[0] - b[0]); // touching by 1 px is not covering (as hit)
+    const cut = [...drawn, ...(o.also || []).filter((q) => q.card < c.top - 4), ...(o.held || [])].filter((q) => q.bottom > y + 1 && q.top < c.top - 1).map((q) => [q.left - w + 1, q.right - 1]).sort((a, b) => a[0] - b[0]); // touching by 1 px is not covering (as hit)
     let x = lo;
     for (const [a, b] of cut) { if (a >= x + 1) break; x = Math.max(x, b); }
     return x <= hi;
+  };
+  // A decoration that stands beside another (spec.follow: gifts under a tree) moves with it, so
+  // the two have a blank spot only together: one for the leader's box with the follower's beside
+  // it, on the side it stands or the other (as the core places it), both on the card.
+  const at = (c, x, w, y, held = []) => x >= c.left + 10 - 0.5 && x + w <= c.left + c.width - 10 + 0.5 && ![...drawn, ...held].some((q) => q.bottom > y + 1 && q.top < c.top - 1 && Math.min(x + w, q.right) - Math.max(x, q.left) > 1);
+  const groupBlank = (L, F, held) => {
+    const c = L.card, gap = F.x < L.x ? L.x - (F.x + F.w) : F.x - (L.x + L.w), sides = [F.x - L.x, F.x < L.x ? L.w + gap : -(gap + F.w)];
+    for (let x = Math.floor(c.left); x <= c.left + c.width; x++) if (at(c, x, L.w, L.y, held) && sides.some((dx) => at(c, x + dx, F.w, F.y, held))) return true;
+    return false;
+  };
+  // Decorations keep off each other (DECISIONS, "Decorations on one card keep off each other"):
+  // a place another decoration on the card holds, drawn before this one, is not a blank spot for it.
+  const heldBy = (d, c, skip) => {
+    const out = [];
+    for (const e of sfTest.DECOR.list) {
+      if (e === d) break;
+      if (e.weather || e.dead || e.under || e.all || skip.includes(e)) continue;
+      const b = e.boxes.get(c.el);
+      if (b) out.push({ left: b.x, right: b.x + b.w, top: b.y, bottom: c.top });
+    }
+    return out;
+  };
+  const groupOf = (d, box) => {
+    const L = d.follow && !d.follow.dead ? d.follow : d, lb = L.boxes.get(box.card.el);
+    const fs = sfTest.DECOR.list.filter((f) => f.follow === L && !f.dead && f.boxes.get(box.card.el));
+    return lb && fs.length ? fs.map((f) => [lb, f.boxes.get(box.card.el)]) : null;
   };
   const out = { samples: 0, checked: 0, bad: [], choice: [], off: [] };
   let done = false;
@@ -95,10 +125,12 @@ async function sample([id, ms, part, own]) {
           if ((q.left < c.left - 1 || q.right > c.left + c.width + 1) && !out.off.includes(why)) out.off.push(why);
         }
         if (!(y < c.top - 1)) continue;
-        if (!blank(c, w, y)) {
+        const group = groupOf(d, box), lead = d.follow && !d.follow.dead ? d.follow : d;
+        const held = heldBy(lead, c, sfTest.DECOR.list.filter((f) => f.follow === lead));
+        if (group ? !group.every(([L, F]) => groupBlank(L, F, held)) : !blank(c, w, y, { held })) {
           // the choice: no blank spot on its card even as the core lets it stand (its inset, what
           // turns in it overhanging the card), while another card it could stand on had one
-          if (!own || !wide) continue;
+          if (!own || !wide || group) continue;
           const ins = d.inset != null ? d.inset : 3, lo = c.left + ins - R.l, hi = c.left + c.width - ins + R.r - w;
           if (blank(c, w, y, { lo, hi })) continue;
           const up = c.top - y, held = new Set();

@@ -44,7 +44,10 @@ function zoneBox(spec, c, y, under, lower = false, o = {}) {
 // was asked for. A follower (spec.follow: the decoration it belongs to,
 // whose box on this card is o.lead) does not slide on its own: it keeps the
 // place the two asked for to each other beside its leader's box, or takes
-// the leader's other side if that fits better (or only that fits).
+// the leader's other side if that fits better (or only that fits). The
+// leader slides for both (o.followers: its followers on this card), so the
+// group stands where the card above is empty when such a place exists;
+// without one, the leader slides alone, as if it had none.
 // The box notes how it was placed (z.slid: { x, w, up, lo, hi, cost }, for
 // DECOR.check) and what it holds on its card (z.held).
 function zoneBox0(spec, c, o = {}) {
@@ -70,7 +73,23 @@ function zoneBox0(spec, c, o = {}) {
     const fits = (v) => v >= lo - 0.5 && v <= hi + 0.5;
     x = fits(near) && (!fits(far) || cost(near) <= cost(far) + 0.5) ? near : fits(far) ? far : Math.min(hi, Math.max(lo, near));
   } else if (spec.slide !== false && !o.asked) {
-    const q = quietX(c, x - R.l, w + R.l + R.r, up, lo - R.l, hi - R.l, held);
+    // its followers on this card (o.followers) slide with it, beside it as
+    // asked, so the group looks for a blank spot together; one that would
+    // leave the card that way is left out (it takes the leader's other side).
+    let a = lo, b = hi;
+    const parts = [{ dx: 0, w: w + R.l + R.r, up }];
+    for (const f of o.followers || []) {
+      const F = zoneBox0(f, c, { asked: true }), Rf = decorReach(f), fi = f.inset != null ? f.inset : 3, fw = f.w;
+      if (!F) continue;
+      const off = F.x - x, fa = Math.max(a, c.left + fi - off), fb = Math.min(b, c.left + c.width - fi - fw - off);
+      if (fb < fa) continue;
+      a = fa; b = fb;
+      parts.push({ dx: off - Rf.l + R.l, w: fw + Rf.l + Rf.r, up: f.h - (f.sink != null ? f.sink : 3) + Rf.t });
+    }
+    // with no blank place for them all, the leader slides alone (its own
+    // place is never made worse for a follower's)
+    const g = parts.length > 1 ? quietGroup(c, Math.min(b, Math.max(a, x)) - R.l, parts, a - R.l, b - R.l, held) : null;
+    const q = g && g.cost <= 0.5 ? g : quietX(c, x - R.l, w + R.l + R.r, up, lo - R.l, hi - R.l, held);
     x = q.x + R.l;
     slid = { x: q.x, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, q.x, w + R.l + R.r, up), held };
   }
@@ -165,6 +184,10 @@ const DECOR = {
     if (!this.on) this.start(owner, grow);
     else {
       this.el.insertBefore(d.g, spec.under ? this.el.querySelector(".dg") : null);
+      // a follower of a decoration drawn in this same step: the leader slides
+      // again for both before either is seen (it stays where it is once seen)
+      const lead = spec.follow && !spec.follow.dead && spec.follow.unpainted ? spec.follow : null;
+      if (lead && this.state === "shown") this.draw(lead, grow);
       if (this.state === "shown") this.draw(d, grow);
       if (!spec.under) this.reflow(); // the spots under it are taken
     }
@@ -347,8 +370,12 @@ const DECOR = {
   draw(d, grow) {
     d.g.replaceChildren();
     d.boxes = new Map();
-    const first = !d.drawn;
+    const first = !d.drawn || !!d.unpainted;
     d.drawn = true;
+    // just drawn, in the step that is running (no await since): a follower
+    // added in it may still move it, first build-up and all (add); a
+    // microtask, not a timer: it ends with the step, before any paint
+    if (first && !d.unpainted) { d.unpainted = true; queueMicrotask(() => { d.unpainted = false; }); }
     // A season's: the platforms, else their stand-ins (boxes lowered under
     // the line), else every card (only what fits in the room the zone leaves).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
@@ -357,9 +384,10 @@ const DECOR = {
     this.picking = null;
     const ctx = d.run && !d.run.dead ? d.run.ctx() : null, z0 = this.clear && !d.all ? this.clear : null;
     const y = z0 ? z0.y : null, under = z0 && z0.under < Infinity ? z0.under : null, lower = !d.all && !!this.cards.standIn;
-    const lead = d.follow && !d.follow.dead ? d.follow : null;
+    const lead = d.follow && !d.follow.dead ? d.follow : null, fol = this.list.filter((f) => f.follow === d && !f.dead);
     cards.forEach((c, i) => {
-      const held = this.held(d, c), z = zoneBox(d, c, y, under, lower, { held, lead: lead && lead.boxes.get(c.el) });
+      const followers = fol.filter((f) => { this.picking = f; const on = (safely(() => (f.pick ? f.pick([c], f) : [c])) || []).includes(c); this.picking = null; return on; });
+      const held = this.held(d, c), z = zoneBox(d, c, y, under, lower, { held, lead: lead && lead.boxes.get(c.el), followers });
       if (!z) return;
       const el = document.createElement("div");
       el.className = "db";
