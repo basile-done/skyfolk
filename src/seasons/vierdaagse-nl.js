@@ -739,7 +739,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "vierdaagse-nl",
   name: "De Vierdaagse",
-  since: "0.3.2",
+  since: "0.3.1",
   cultures: ["netherlands"],
   date: DATE.nthWeekday(7, 2, 3, 4),
   region: "Gelderland",

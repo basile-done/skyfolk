@@ -55,7 +55,7 @@ describe("Bloemencorso Bollenstreek on the calendar", () => {
     assert.deepEqual(S.region, ["Zuid-Holland", "Noord-Holland"]);
     assert.equal(S.name, "Bloemencorso Bollenstreek");
     assert.equal(S.aka, undefined);
-    assert.equal(S.since, "0.3.2");
+    assert.equal(S.since, "0.3.1");
   });
   test("seasonal_preview picks each part", () => {
     for (const part of ["lead", "day", "after"]) {

@@ -588,7 +588,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "paasvuren-nl",
   name: "Paasvuren",
-  since: "0.3.2",
+  since: "0.3.1",
   cultures: ["netherlands"],
   date: DATE.westernEaster(0),
   region: ["Overijssel", "Gelderland", "Drenthe"],

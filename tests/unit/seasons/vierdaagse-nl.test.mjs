@@ -35,10 +35,10 @@ describe("De Vierdaagse on the calendar: four days from the third Tuesday of Jul
     assert.deepEqual(ids(20), [`sf-ilie-ro:day`, `${ID}:day`]);
     assert.deepEqual(ids(21), [`${ID}:day`]);
   });
-  test("the facts: Gelderland, the Netherlands, since 0.3.2, no lead-up or afterglow, no phases, snow caps", () => {
+  test("the facts: Gelderland, the Netherlands, since 0.3.1, no lead-up or afterglow, no phases, snow caps", () => {
     assert.deepEqual(S.region, ["Gelderland"]);
     assert.deepEqual(S.cultures, ["netherlands"]);
-    assert.equal(S.since, "0.3.2");
+    assert.equal(S.since, "0.3.1");
     assert.equal(S.name, "De Vierdaagse");
     assert.equal(S.parts.lead.days, 0);
     assert.equal(S.parts.after.days, 0);

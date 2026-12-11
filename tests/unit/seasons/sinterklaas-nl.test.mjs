@@ -45,9 +45,9 @@ describe("sinterklaas-nl on the calendar", () => {
       }
     }
   });
-  test("fixed on 5 December; a Dutch show, nationwide, since 0.3.2, aka Pakjesavond; through the card and switched off", () => {
+  test("fixed on 5 December; a Dutch show, nationwide, since 0.3.1, aka Pakjesavond; through the card and switched off", () => {
     assert.deepEqual(S.date.how.slice(0, 3), ["fixed", 12, 5]);
-    assert.equal(S.since, "0.3.2");
+    assert.equal(S.since, "0.3.1");
     assert.deepEqual(S.cultures, ["netherlands"]);
     assert.deepEqual(S.region, ["nationwide"]);
     assert.equal(S.name, "Sinterklaas");

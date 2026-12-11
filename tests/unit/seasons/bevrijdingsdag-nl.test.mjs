@@ -39,7 +39,7 @@ describe("Bevrijdingsdag on the calendar", () => {
     }
     assert.ok(!DUTCH.some((s) => s.id !== ID && T.resolveAll(T.DAY.num(2027, 5, 4), [s]).length), "no Dutch show has a part on 4 May 2027");
   });
-  test("the facts: 5 May, no lead or after, every phase, the Netherlands, nationwide, since 0.3.2, its name", () => {
+  test("the facts: 5 May, no lead or after, every phase, the Netherlands, nationwide, since 0.3.1, its name", () => {
     assert.deepEqual(S.date.how.slice(0, 3), ["fixed", 5, 5]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
@@ -47,7 +47,7 @@ describe("Bevrijdingsdag on the calendar", () => {
     assert.deepEqual(S.region, ["nationwide"]);
     assert.equal(S.snowCaps, true);
     assert.equal(S.name, "Bevrijdingsdag");
-    assert.equal(S.since, "0.3.2");
+    assert.equal(S.since, "0.3.1");
     assert.equal(S.aka, undefined);
   });
   test("seasonal_preview picks the day", () => {

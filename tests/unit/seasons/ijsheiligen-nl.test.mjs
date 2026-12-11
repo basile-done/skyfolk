@@ -37,13 +37,13 @@ describe("IJsheiligen on the calendar", () => {
       assert.equal(beat(y, 5, 16), null, `${y}-05-16`);
     }
   });
-  test("the facts: 11 to 14 May, no lead-up, one day after, every phase, the Netherlands, nationwide, since 0.3.2", () => {
+  test("the facts: 11 to 14 May, no lead-up, one day after, every phase, the Netherlands, nationwide, since 0.3.1", () => {
     assert.deepEqual(S.date.how.slice(0, 5), ["fixed", 5, 11, 5, 14]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 1]);
     for (const p of ["lead", "day", "after"]) assert.equal(S.parts[p].phases, undefined, `${p}: every phase plays`);
     assert.deepEqual(S.cultures, ["netherlands"]);
     assert.deepEqual(S.region, ["nationwide"]);
-    assert.equal(S.since, "0.3.2");
+    assert.equal(S.since, "0.3.1");
     assert.equal(S.name, "IJsheiligen");
     assert.equal(S.aka, undefined);
     assert.equal(S.snowCaps, true);

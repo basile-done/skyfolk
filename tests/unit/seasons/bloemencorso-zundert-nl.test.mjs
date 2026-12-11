@@ -36,13 +36,13 @@ describe("Bloemencorso Zundert on the calendar", () => {
       assert.equal(beat(y, tue.getUTCMonth() + 1, tue.getUTCDate()), null, `${y} Tuesday`);
     }
   });
-  test("the facts: the first Sunday of September, lead 2, after 1, no phase limits, Noord-Brabant, the Netherlands, 0.3.2", () => {
+  test("the facts: the first Sunday of September, lead 2, after 1, no phase limits, Noord-Brabant, the Netherlands, 0.3.1", () => {
     assert.deepEqual(S.date.how.slice(0, 4), ["nthWeekday", 9, 0, 1]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [2, 1]);
     for (const p of ["lead", "day", "after"]) assert.equal(S.parts[p].phases, undefined, p);
     assert.deepEqual(S.region, ["Noord-Brabant"]);
     assert.deepEqual(S.cultures, ["netherlands"]);
-    assert.equal(S.since, "0.3.2");
+    assert.equal(S.since, "0.3.1");
     assert.equal(S.name, "Bloemencorso Zundert");
   });
 });

@@ -595,7 +595,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "bloemencorso-zundert-nl",
   name: "Bloemencorso Zundert",
-  since: "0.3.2",
+  since: "0.3.1",
   cultures: ["netherlands"],
   date: DATE.nthWeekday(9, 0, 1),
   region: "Noord-Brabant",

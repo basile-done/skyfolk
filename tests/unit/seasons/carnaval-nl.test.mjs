@@ -49,7 +49,7 @@ describe("Carnaval on the calendar", () => {
     assert.deepEqual(S.cultures, ["netherlands"]);
     assert.deepEqual(S.region, ["Limburg", "Noord-Brabant"]);
     assert.deepEqual(S.aka, ["Vastelaovend"]);
-    assert.equal(S.since, "0.3.2");
+    assert.equal(S.since, "0.3.1");
     assert.equal(S.name, "Carnaval");
   });
   test("seasonal_preview picks each part", () => {

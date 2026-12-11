@@ -631,7 +631,7 @@ async function show(run, ctx) {
 defineSeason({
   id: "bevrijdingsdag-nl",
   name: "Bevrijdingsdag",
-  since: "0.3.2",
+  since: "0.3.1",
   cultures: ["netherlands"],
   region: "nationwide",
   date: DATE.fixed(5, 5),

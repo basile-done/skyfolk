@@ -606,7 +606,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "luilak-nl",
   name: "Luilak",
-  since: "0.3.2",
+  since: "0.3.1",
   cultures: ["netherlands"],
   date: DATE.westernEaster(48),
   region: "Noord-Holland",

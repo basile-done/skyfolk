@@ -45,11 +45,11 @@ describe("paasvuren-nl on the calendar", () => {
       assert.equal(beat(+y, ...shift(+y, ...e, 1)), null, `${y} Monday`);
     }
   });
-  test("a regional Dutch show in Overijssel, Gelderland and Drenthe, named Paasvuren, since 0.3.2, with snow caps; through the card and switched off", () => {
+  test("a regional Dutch show in Overijssel, Gelderland and Drenthe, named Paasvuren, since 0.3.1, with snow caps; through the card and switched off", () => {
     assert.deepEqual(S.cultures, ["netherlands"]);
     assert.deepEqual(S.region, ["Overijssel", "Gelderland", "Drenthe"]);
     assert.equal(S.name, "Paasvuren");
-    assert.equal(S.since, "0.3.2");
+    assert.equal(S.since, "0.3.1");
     assert.equal(S.snowCaps, true);
     assert.ok(!T.SEASONS.some((s) => s.id !== ID && s.name === S.name));
     const at = (date, cfg = only(ID)) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part]; };

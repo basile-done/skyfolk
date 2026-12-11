@@ -37,10 +37,10 @@ describe("1 april in Brielle on the calendar", () => {
       assert.equal(new Date(Date.UTC(y, 3, 1)).getUTCDay(), w1);
     }
   });
-  test("the facts: Zuid-Holland, the Netherlands, since 0.3.2, the lead at dusk and night only, no afterglow, no other name", () => {
+  test("the facts: Zuid-Holland, the Netherlands, since 0.3.1, the lead at dusk and night only, no afterglow, no other name", () => {
     assert.deepEqual(S.region, ["Zuid-Holland"]);
     assert.deepEqual(S.cultures, ["netherlands"]);
-    assert.equal(S.since, "0.3.2");
+    assert.equal(S.since, "0.3.1");
     assert.equal(S.name, "1 april in Brielle");
     assert.equal(S.parts.lead.days, 1);
     assert.deepEqual(S.parts.lead.phases, ["dusk", "night"]);

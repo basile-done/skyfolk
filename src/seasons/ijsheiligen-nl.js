@@ -633,7 +633,7 @@ async function show(run, ctx) {
 defineSeason({
   id: "ijsheiligen-nl",
   name: "IJsheiligen",
-  since: "0.3.2",
+  since: "0.3.1",
   cultures: ["netherlands"],
   date: DATE.fixed(5, 11, 5, 14),
   region: "nationwide",

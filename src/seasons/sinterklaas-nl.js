@@ -573,7 +573,7 @@ async function sinterklaas(run, ctx) {
 defineSeason({
   id: "sinterklaas-nl",
   name: "Sinterklaas",
-  since: "0.3.2",
+  since: "0.3.1",
   aka: ["Pakjesavond"], // the evening's own name, for the editor's search
   cultures: ["netherlands"],
   date: DATE.fixed(12, 5),

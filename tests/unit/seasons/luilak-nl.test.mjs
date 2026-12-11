@@ -39,13 +39,13 @@ describe("Luilak on the calendar", () => {
       assert.equal(beat(...ymd(utc(y, m, d, 1))), null, `${y}: Pentecost Sunday`);
     }
   });
-  test("the facts: Western Easter + 48 as data, no lead or after, no phases limit, Noord-Holland, the Netherlands, since 0.3.2", () => {
+  test("the facts: Western Easter + 48 as data, no lead or after, no phases limit, Noord-Holland, the Netherlands, since 0.3.1", () => {
     assert.deepEqual(S.date.how, ["westernEaster", 48, 1]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
     for (const p of ["lead", "day", "after"]) assert.equal(S.parts[p].phases, undefined, p);
     assert.deepEqual(S.region, ["Noord-Holland"]);
     assert.deepEqual(S.cultures, ["netherlands"]);
-    assert.equal(S.since, "0.3.2");
+    assert.equal(S.since, "0.3.1");
     assert.equal(S.name, "Luilak");
     assert.equal(S.aka, undefined);
   });

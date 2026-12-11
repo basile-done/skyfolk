@@ -674,7 +674,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "bloemencorso-bollenstreek-nl",
   name: "Bloemencorso Bollenstreek",
-  since: "0.3.2",
+  since: "0.3.1",
   cultures: ["netherlands"],
   date: DATE.weekdayOnOrAfter(4, 17, 6, 1, 0, [-1, -7]), // the first Saturday on or after 17 April; a week earlier when that is Holy Saturday
   region: ["Zuid-Holland", "Noord-Holland"],

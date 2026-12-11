@@ -581,7 +581,7 @@ async function show(run, ctx) {
 defineSeason({
   id: "een-april-brielle-nl",
   name: "1 april in Brielle",
-  since: "0.3.2",
+  since: "0.3.1",
   cultures: ["netherlands"],
   region: "Zuid-Holland",
   date: DATE.fixed(4, 1),

@@ -703,7 +703,7 @@ defineSeason({
   id: "carnaval-nl",
   name: "Carnaval",
   aka: ["Vastelaovend"],
-  since: "0.3.2",
+  since: "0.3.1",
   cultures: ["netherlands"],
   date: DATE.westernEaster(-49, 3),
   region: ["Limburg", "Noord-Brabant"],
