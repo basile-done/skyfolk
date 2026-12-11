@@ -1,0 +1,16 @@
+The eve, morning: a carrier, a musician, or a family reading the sky cross the cards | guadalupe-us:lead,partlycloudy,morning,rising,2
+The eve, evening: the pilgrims walk the cards in a line and pause once; glow on the first and last | guadalupe-us:lead,clear-night,night,rising:0,-2
+The eve, dusk, snow: the walk goes on, snow on heads, footprints | guadalupe-us:lead,snowy,dusk,rising:0,freezing,-8
+The eve, evening, storm: the walkers hurry under umbrellas, the pause cut short | guadalupe-us:lead,lightning-rainy,night,rising:0,4
+The eve, evening, ice: the child slips at the pause, a hand given | guadalupe-us:lead,clear-night,night,rising:0,freezing,-6
+The day, small hours: the crowd sings at the lit church, musicians in front, two walkers arrive | guadalupe-us:day,clear-night,night,rising,-4
+The day, dawn: the serenade again, no arrivals | guadalupe-us:day,partlycloudy,dawn,rising,-1
+The day, small hours, rain: singers' umbrellas between the musicians, notes straight up | guadalupe-us:day,rainy,night,rising,5
+The day, small hours, snow: snow on the roof and heads, breath, the image bare | guadalupe-us:day,snowy,night,rising,freezing,-9
+The day, morning: roses carried in, a bunch laid on the ledge, guitar and trumpet by the steps | guadalupe-us:day,sunny,morning,rising,3
+The day, afternoon, fog: roses, the window lit, glow on the people | guadalupe-us:day,fog,afternoon,rising:0,6
+The day, evening: roses at the lit door, two leave as one arrives | guadalupe-us:day,clear-night,night,rising:0,1
+The day, afternoon, hot: coats on, sweat, the scene unchanged | guadalupe-us:day,sunny,afternoon,hot,33
+The day, windy morning: the notes drift | guadalupe-us:day,windy,morning,rising,8
+The day shared with Hanukkah (turns) | guadalupe-us,2031-12-12,clear-night,night,rising,0
+Phone: guitar, singer, trumpet and child at the church on one card | guadalupe-us:day,clear-night,night,rising,-3
