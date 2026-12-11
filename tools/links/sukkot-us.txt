@@ -1,0 +1,16 @@
+The eve, morning: the last branches laid, the roof full with gaps | sukkot-us:lead,sunny,morning,rising,16
+The eve, afternoon: fruit, gourd and corn hung, then the chain and the drawing | sukkot-us:lead,partlycloudy,afternoon,18
+The eve, dusk: two candles come up steady, the family sits | sukkot-us:lead,partlycloudy,dusk,rising:0,14
+The eve, evening: the first meal, loaf and honey, a guest | sukkot-us:lead,clear-night,night,rising:0,11
+The eve, small hours: half a roof, the parent looks it over | sukkot-us:lead,clear-night,night,rising,8
+Third day, morning: breakfast in the booth, the four kinds lying on the table | sukkot-us:day:2,sunny,morning,rising,15
+First day 2027, a Saturday, morning: no four kinds on the table | sukkot-us:day:0,2027-10-16,sunny,morning,rising,15
+Fourth day, afternoon: a guest brings a covered dish | sukkot-us:day:3,partlycloudy,afternoon,19
+Fifth day, evening: stars in the roof gaps, the child points up | sukkot-us:day:4,clear-night,night,rising:0,10
+Fifth day, evening, cloudy: no stars, a shrug | sukkot-us:day:4,cloudy,night,rising:0,10
+Third day, small hours: someone asleep in the booth | sukkot-us:day:2,clear-night,night,rising,9
+Evening, rain: the plates carried indoors, then the empty booth | sukkot-us:day:1,rainy,night,rising:0,12
+Afternoon, rain just over: the plates carried back out | sukkot-us:day:3,cloudy,afternoon,puddles:2,14
+Afternoon, wind: the hangings sway, the walls stand still | sukkot-us:day:3,windy,afternoon,15
+Evening, snow, freezing: snow on the roof, breath, a short meal | sukkot-us:day:5,snowy,night,rising:0,freezing,-3
+Seventh day, evening, phone (shoot at 390): the last supper in the booth | sukkot-us:day:6,clear-night,night,rising:0,10

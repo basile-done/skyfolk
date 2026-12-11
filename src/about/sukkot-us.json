@@ -1,0 +1,52 @@
+{
+  "id": "sukkot-us",
+  "summary": "Sukkot is the week-long Jewish harvest festival of early autumn, from the 15th of the Hebrew month of Tishrei, beginning on the evening before. Families and congregations build a sukkah, a temporary booth whose roof of cut branches gives shade and still lets the stars show, hang it with fruit and handmade decorations and eat their meals in it, weather permitting. It recalls the frail huts of the forty years in the desert.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "The eve of Sukkot",
+      "phases": { "small": "watch", "dawn": "building", "morning": "building", "afternoon": "building", "dusk": "candles", "night": "meal" }
+    },
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "The first day",
+      "phases": { "small": "sleep", "dawn": "meal", "morning": "meal", "afternoon": "meal", "dusk": "candles", "night": "meal" }
+    },
+    {
+      "match": { "part": "day", "day": [1, 5] },
+      "phases": { "small": "sleep", "dawn": "meal", "morning": "meal", "afternoon": "meal", "dusk": "meal", "night": "meal" }
+    },
+    {
+      "match": { "part": "day", "day": 6 },
+      "title": "The seventh day",
+      "phases": { "small": "sleep", "dawn": "meal", "morning": "meal", "afternoon": "meal", "dusk": "meal", "night": "last" }
+    }
+  ],
+  "scenes": {
+    "watch": "In the small hours before the eve the booth stands on a card with half its roof laid and nothing hung yet; the parent steps out, looks it over and goes back in. A beat of the show's own. The booth has three walls and a roof of loose branches with gaps, as the sukkah must.",
+    "building": "On the eve, by day, the parent lays the last branches on the roof while the child watches, then the two hang apples, an orange, a gourd and dried corn on strings, two at a time, and the child adds a paper chain, a paper lantern and a drawing of its own. The booth is built after Yom Kippur and decorated by the eve; the hour of the work is the show's own.",
+    "candles": "At dusk the table in the booth is laid with a braided loaf and a dish of honey, and two candles stand on it. The parent reaches out and the two flames come up and burn steadily; the family sits down. Holiday candles are lit in the booth before the evening meal on the first evenings; the blessings that go with them are not shown.",
+    "meal": "The family eats in the booth: breakfast in the morning, with the palm frond, myrtle and willow bound together and the citron in its box lying on the table (not on a Saturday, when they are not taken); in the afternoon a guest brings a covered dish; supper at dusk and in the evening, with talk and singing, and in turn the child points up at the stars between the branches. The four kinds are waved with a blessing, which the show does not act. The hours of the day meals are the show's own.",
+    "sleep": "In the small hours someone is asleep in a sleeping bag on the booth's floor, and small zigzags rise. The parent comes out, tucks the bag in and looks up through the roof at the stars before going back in. Some people sleep in the sukkah for the week; how the bedding looks is the show's own.",
+    "last": "On the seventh evening the family and the guest eat their last supper in the booth, then all look up through the branches, nod and go in; the booth stays as it is. The days that follow, Shemini Atzeret and Simchat Torah, are holidays of their own. This farewell is the show's own."
+  },
+  "weather": {
+    "rain": "When rain would spoil the food the family carries the plates indoors and the booth stands empty; once the rain stops and the cards are still wet, they carry them back out, as some do.",
+    "storm": "In a storm, as in rain, the meal moves indoors (the show's own); the walls and the roof do not move, only the hangings swing.",
+    "snow": "Snow settles on the branches of the roof and on heads; the meal stays out but is short, and the dish steams. The show's own.",
+    "fog": "In fog the figures carry a soft glow and no stars show through the roof.",
+    "cloudy": "Under a cloudy night sky no stars show through the roof; the child looks up and shrugs.",
+    "exceptional": "In exceptional weather, as in rain, the meal moves indoors (the show's own).",
+    "freezing": "In the frost breath shows and the dish steams; nobody sleeps out in the booth, since the cold excuses people from it."
+  },
+  "sources": [
+    { "publisher": "My Jewish Learning", "title": "What Is A Sukkah?", "url": "https://www.myjewishlearning.com/article/the-sukkah/" },
+    { "publisher": "Union for Reform Judaism", "title": "What is a sukkah?", "url": "https://www.reformjudaism.org/learning/answers-jewish-questions/what-sukkah" },
+    { "publisher": "Chabad.org", "title": "How to Celebrate Sukkot", "url": "https://www.chabad.org/library/article_cdo/aid/4457/jewish/How-To-Celebrate-Sukkot.htm" },
+    { "publisher": "The Pluralism Project, Harvard University", "title": "Sukkot, Shemini Atzeret, and Simchat Torah", "url": "https://pluralism.org/sukkot-shemini-atzeret-and-simchat-torah" },
+    { "publisher": "University of Colorado Boulder", "title": "Finding home and community in a temporary shelter", "url": "https://www.colorado.edu/asmagazine/2023/09/26/finding-home-and-community-temporary-shelter" },
+    { "publisher": "My Jewish Learning", "title": "Ask the Expert: Rain on Sukkot", "url": "https://www.myjewishlearning.com/article/ask-the-expert-rain-on-sukkot/" },
+    { "publisher": "Chabad.org", "title": "Why Stay in the Sukkah When It is Raining?", "url": "https://www.chabad.org/library/article_cdo/aid/4128852/jewish/Why-Stay-in-the-Sukkah-When-It-is-Raining.htm" },
+    { "publisher": "Hebcal Jewish Calendar", "title": "Sukkot dates", "url": "https://www.hebcal.com/holidays/sukkot" }
+  ]
+}
