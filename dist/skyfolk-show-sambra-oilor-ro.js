@@ -5,7 +5,7 @@ export const id = "sambra-oilor-ro";
 export const helpers = ["tiles","trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, boxesOf, breath, breather, cardPass, cycleTiles, defineSeason, dots, firstBox, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, mirror, out, pen, puff, px, rise, shadesOn, sharedArt, shown, snowTop, stamp, sweat, wearFrame, wetOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, blankFirst, boxesOf, breath, breather, cardPass, cycleTiles, defineSeason, dots, firstBox, follow, followTrail, fr, frameEl, frameHtml, glowHtml, grid, imgHtml, keepChoice, lazyArt, mirror, out, pen, puff, px, rise, shadesOn, sharedArt, shown, snowTop, stamp, sweat, wearFrame, wetOf } = K;
 { // the show's own code
 // sambra-oilor-ro: Sâmbra oilor, the measuring of the milk (Maramureș and Țara Oașului; the first Sunday of May; lead-up two days: the fold goes up and the ewes come in, then on the eve the measuring stick is notched, the dog makes its round and a fire is lit at dusk; the day: the shepherd brings the flock, milks the ewes at the gate into a wooden pail, reads the stick and cuts a notch in the tally, or the meal on a towel with a fiddler and a dance; afterglow: the shepherd, the ram with its bell, the ewes, the lamb and the dog climb away over the cards, then graze on the high pasture; in rain the shepherd pulls his cloak over his hat and never takes an umbrella, while the woman (at the meal, or waving them off) holds the shared blue one)
 //
@@ -501,7 +501,7 @@ function stageDecor(run, st, S, ctx) {
       const kept = cards.filter((c) => d.data.cards.has(c.el));
       if (kept.length) return kept.slice(0, 1);
       const fit = cards.filter((c) => c.width >= FOLD_W && c.top < innerHeight * 0.85);
-      const best = (fit.length ? fit : cards.filter((c) => c.width >= FOLD_W)).sort((a, b) => b.width - a.width || a.top - b.top)[0];
+      const best = blankFirst((fit.length ? fit : cards.filter((c) => c.width >= FOLD_W)).sort((a, b) => b.width - a.width || a.top - b.top), { w: FOLD_W - 12, up: STAGE_H - 2 })[0];
       if (best) d.data.cards.add(best.el);
       return best ? [best] : [];
     },

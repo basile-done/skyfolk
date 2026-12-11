@@ -194,7 +194,7 @@ function places(run) {
   const W = run.nk;
   if (W.home && DECOR.forDecor(run.owner).some((c) => c.el === W.home)) return W;
   const up = upperCards(DECOR.forDecor(run.owner), 100, 0.85);
-  const home = up.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width)[0] || up[0], other = home && up.find((c) => c.el !== home.el);
+  const home = blankFirst(up.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), () => ({ w: sprites().table.w, up: sprites().table.h - 2 }))[0] || up[0], other = home && up.find((c) => c.el !== home.el);
   W.home = home ? home.el : null;
   W.doorEl = other ? other.el : W.home;
   return W;

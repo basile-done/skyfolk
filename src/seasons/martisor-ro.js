@@ -359,13 +359,14 @@ function dayStep(p, seq) {
 // ---- helpers
 // A card for a tall scene: preferably in a row below the top one (on the top
 // row it would cover what is above the cards), in the upper part of the
-// screen, the widest of the first few; else the widest top card.
-function stageCard(cards, minW, avoid = []) {
+// screen, the widest of the first few; else the widest top card. Cards with
+// a blank spot minW wide and up px high above them first (blankFirst).
+function stageCard(cards, minW, avoid = [], up = 0) {
   const U = upperCards(cards, minW).filter((c) => !avoid.includes(c.el));
   if (!U.length) return null;
   const low = U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.62);
   const pool = (low.length ? low : U).slice(0, 4);
-  return pool.slice().sort((a, b) => b.width - a.width)[0];
+  return blankFirst(pool.slice().sort((a, b) => b.width - a.width), { w: minW - 12, up })[0];
 }
 // Drops falling from (x, y) in parent (rain off the coat).
 function drips(run, parent, x0, x1, y, n = 4) {
@@ -505,7 +506,7 @@ function todaySlotAt(d) {
 function sceneFor(run, p) {
   const st = run.ma;
   if (st.scene && !st.scene.dead) return st.scene;
-  const c = stageCard(DECOR.forDecor(run.owner), 150);
+  const c = stageCard(DECOR.forDecor(run.owner), 150, [], sprites().baba0.h - 2);
   if (!c) return null;
   const S = sprites();
   return (st.scene = run.decorate({
@@ -755,7 +756,7 @@ const CORD_MAX = 60; // art px of cord when it is done
 function cordFor(run, p) {
   const st = run.ma;
   if (st.cord && !st.cord.dead) return st.cord;
-  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 160) || stageCard(DECOR.cards, 120);
+  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 160, [], S.childSit.h + 12) || stageCard(DECOR.cards, 120, [], S.childSit.h + 12);
   if (!c) return null;
   return (st.cord = run.decorate({
     id: "snur", zone: "top", h: S.childSit.h + 14, inset: 8, sink: 2,
@@ -829,7 +830,7 @@ async function clatter(run, d) {
 function grazeFor(run, p, avoid) {
   const st = run.ma;
   if (st.graze && !st.graze.dead) return st.graze;
-  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 150, avoid);
+  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 150, avoid, S.sheep.h - 2);
   if (!c) return null;
   return (st.graze = run.decorate({
     id: "oi", zone: "top", h: S.sheep.h, inset: 6, sink: 2, data: { el: c.el, off: 0, sleep: p.sleep },

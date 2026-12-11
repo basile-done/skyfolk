@@ -831,7 +831,7 @@ async function rehearsal(run, S, ctx, P, st) {
   if (P.extra === "fire") {
     if (!st.fire || st.fire.dead) {
       const cards = DECOR.forPass(run.owner).filter((c) => c.width >= 130 && c.room >= 64 && c.el !== st.chipCard);
-      const c = cards.sort((a, b) => b.width - a.width)[0];
+      const c = blankFirst(cards.sort((a, b) => b.width - a.width), { w: 104, up: 60 })[0]; // the fire's box (fireDecor)
       if (c) st.fire = fireDecor(run, S, ctx, P, c);
     }
     await run.sleep(10000);

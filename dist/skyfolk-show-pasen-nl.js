@@ -5,7 +5,7 @@ export const id = "pasen-nl";
 export const helpers = ["diary","eggs","props"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, breath, cast, castPass, defineSeason, diaryMark, diaryOf, dots, eggArt, eggFrame, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, fr, frameHtml, grid, harePass, lazyArt, line, out, paint, propDrop, propLive, px, smallHours, snowTop, stamp, sweat, tint, upperCards, westernEaster } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, blankFirst, breath, cast, castPass, defineSeason, diaryMark, diaryOf, dots, eggArt, eggFrame, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, fr, frameHtml, grid, harePass, lazyArt, line, out, paint, propDrop, propLive, px, smallHours, snowTop, stamp, sweat, tint, upperCards, westernEaster } = K;
 { // the show's own code
 // pasen-nl: Pasen, Easter in the Netherlands, Good Friday to Easter Monday (Good Friday: calm, only a branch in a jug hung with painted eggs; Holy Saturday: a parent and a child sit at the kitchen table and paint the eggs in their egg cups, one at a time; Easter Sunday: a plain hare leaves painted and chocolate eggs half behind the cards before it is light, the Easter loaf is sliced for breakfast, a child with a basket hunts the eggs; Easter Monday: the sliced loaf and the full basket, a child walks past with it, the hare hops by)
 //
@@ -168,7 +168,7 @@ function plan(ctx, st = {}) {
 // of the first upper card, the table in the middle of the widest card 180
 // px wide or more (another than the branch's if it can).
 function layout(cards) {
-  const wide = cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), t = wide.find((c) => c.el !== cards[0].el) || wide[0];
+  const wide = blankFirst(cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), () => ({ w: sprites().table.w, up: sprites().table.h - 2 })), t = wide.find((c) => c.el !== cards[0].el) || wide[0];
   return { branch: cards[0] ? { el: cards[0].el, zone: "top-right" } : null, table: t ? { el: t.el, zone: "centre-top" } : null };
 }
 

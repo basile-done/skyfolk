@@ -362,7 +362,7 @@ function layout(st, cards) {
   const L0 = st.lay, has = (el) => !el || cards.some((c) => c.el === el);
   if (L0 && L0.tent && has(L0.tent) && has(L0.grill) && has(L0.blanket)) return L0;
   const ok = cards.filter((c) => c.top < innerHeight * 0.85);
-  const tent = ok.filter((c) => c.width >= TENT_MIN).sort((a, b) => b.width - a.width || a.top - b.top)[0];
+  const tent = blankFirst(ok.filter((c) => c.width >= TENT_MIN).sort((a, b) => b.width - a.width || a.top - b.top), { w: TENT_W, up: TENT_H - 2 })[0];
   const L = { tent: null, grill: null, blanket: null, at: { tent: 0.5, grill: 0.5, blanket: 0.5 } };
   if (!tent) return (st.lay = L);
   const mid = (c) => [c.left + c.width / 2, c.top];

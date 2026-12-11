@@ -428,7 +428,7 @@ function lastCard(cards, need) {
   const ok = cards.filter((c) => c.width >= need);
   if (!ok.length) return null;
   const top = Math.min(...ok.map((c) => c.top));
-  return ok.filter((c) => c.top <= top + 24).sort((a, b) => b.left + b.width - (a.left + a.width) || a.top - b.top)[0];
+  return blankFirst(ok.filter((c) => c.top <= top + 24).sort((a, b) => b.left + b.width - (a.left + a.width) || a.top - b.top), DECOR.picking)[0];
 }
 // A route to the monastery: the walkers' legs (never turning round) up to the
 // leg on its card, cut there (they go in at the gate); null if it is not on

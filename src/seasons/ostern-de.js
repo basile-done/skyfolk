@@ -180,7 +180,7 @@ function plan(ctx, st = {}) {
 // widest card 180 px wide or more (another than the twigs' if it can).
 function layout(cards) {
   const slots = [...cards.map((c) => ({ el: c.el, zone: "top-right" })), ...cards.filter((c) => c.width >= 200).map((c) => ({ el: c.el, zone: "top-left" }))];
-  const wide = cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), pile = wide.find((c) => c.el !== cards[0].el) || wide[0];
+  const wide = blankFirst(cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), () => ({ w: sprites().pile.w, up: sprites().pile.h + GLOW_PAD - 2 })), pile = wide.find((c) => c.el !== cards[0].el) || wide[0];
   return { twigs: slots[0] || null, cake: slots[1] || null, pile: pile ? { el: pile.el, zone: "centre-top" } : null };
 }
 

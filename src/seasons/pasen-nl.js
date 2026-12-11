@@ -159,7 +159,7 @@ function plan(ctx, st = {}) {
 // of the first upper card, the table in the middle of the widest card 180
 // px wide or more (another than the branch's if it can).
 function layout(cards) {
-  const wide = cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), t = wide.find((c) => c.el !== cards[0].el) || wide[0];
+  const wide = blankFirst(cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), () => ({ w: sprites().table.w, up: sprites().table.h - 2 })), t = wide.find((c) => c.el !== cards[0].el) || wide[0];
   return { branch: cards[0] ? { el: cards[0].el, zone: "top-right" } : null, table: t ? { el: t.el, zone: "centre-top" } : null };
 }
 

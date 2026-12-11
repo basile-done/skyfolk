@@ -5,7 +5,7 @@ export const id = "nikoljdan-rs";
 export const helpers = ["doors","embers","props","route"];
 export default function (K) {
 "use strict";
-const { $, CLAY_JUG, DATE, DECOR, DOOR_PAL, EMBER, LOOKS, PAL, SEASONS, STOP, actorAt, blank, bob, cardLeg, castPass, defineSeason, doorStop, doorWaves, dots, emberFire, emberSet, evening, firstBox, fr, frameHtml, grid, groupPass, hl, houseFront, lampsLit, lazyArt, legDir, legOnCard, line, lineAt, mirror, nod, onCardEl, onLeg, out, pen, propLive, puff, px, route, routeVia, safe, setDecor, smallHours, snowTop, stamp, steadyGlowHtml, stretchLeg, sweat, throughDoor, tint, upperCards, wearFrame } = K;
+const { $, CLAY_JUG, DATE, DECOR, DOOR_PAL, EMBER, LOOKS, PAL, SEASONS, STOP, actorAt, blank, blankFirst, bob, cardLeg, castPass, defineSeason, doorStop, doorWaves, dots, emberFire, emberSet, evening, firstBox, fr, frameHtml, grid, groupPass, hl, houseFront, lampsLit, lazyArt, legDir, legOnCard, line, lineAt, mirror, nod, onCardEl, onLeg, out, pen, propLive, puff, px, route, routeVia, safe, setDecor, smallHours, snowTop, stamp, steadyGlowHtml, stretchLeg, sweat, throughDoor, tint, upperCards, wearFrame } = K;
 { // the show's own code
 // nikoljdan-rs: Nikoljdan, St Nicholas's Day and the commonest family slava (Serbia, 19 December; lead-up 18 December: the woman of the house puts a braid, a dove and a wheat ear on the round slava bread and bakes it in the stove; 19 December: the table laid before dawn with the bread, the bowl of boiled wheat, a tall candle and a plain jug; in the morning the host lights the candle and he and the eldest guest turn the bread and break it; through the afternoon and at dusk guests come to the door, are given a spoonful of the wheat and go in; in the evening they leave)
 //
@@ -203,7 +203,7 @@ function places(run) {
   const W = run.nk;
   if (W.home && DECOR.forDecor(run.owner).some((c) => c.el === W.home)) return W;
   const up = upperCards(DECOR.forDecor(run.owner), 100, 0.85);
-  const home = up.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width)[0] || up[0], other = home && up.find((c) => c.el !== home.el);
+  const home = blankFirst(up.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), () => ({ w: sprites().table.w, up: sprites().table.h - 2 }))[0] || up[0], other = home && up.find((c) => c.el !== home.el);
   W.home = home ? home.el : null;
   W.doorEl = other ? other.el : W.home;
   return W;

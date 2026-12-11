@@ -5,7 +5,7 @@ export const id = "karneval-de";
 export const helpers = ["route","spots","tiles","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorAt, arcFrames, breath, cardLeg, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, firstBox, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, keepChoice, lazyArt, legDir, legOnCard, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, wearFrame, westernEaster, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorAt, arcFrames, blank, blankFirst, breath, cardLeg, cardSpots, cast, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, firstBox, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, keepChoice, lazyArt, legDir, legOnCard, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, sweat, wearFrame, westernEaster, windOf } = K;
 { // the show's own code
 // karneval-de: Karneval (Western Easter −52 to −47, ties cut Thursday, parades at the weekend, the great parade on Rosenmontag, the straw doll taken away Tuesday night; Ash Wednesday purses washed)
 //
@@ -671,7 +671,7 @@ const speeds = (look, v) => { const k = look.hurry ? LOOKS.HURRY : 1; return { s
 // float (with P.floatThrows), extra (a member instead of a missing float).
 async function bandPass(run, S, ctx, P, st, side, o) {
   const look = LOOKS.of(ctx), all = DECOR.forPass(run.owner);
-  let fc = o.float ? all.filter((c) => c.room >= 64 && c.width >= 200 && c.top >= 0 && c.top < innerHeight * 0.75).sort((p, q) => q.width - p.width)[0] || null : null; // the widest with room
+  let fc = o.float ? blankFirst(all.filter((c) => c.room >= 64 && c.width >= 200 && c.top >= 0 && c.top < innerHeight * 0.75).sort((p, q) => q.width - p.width), ((f) => ({ w: f.w, up: f.h - 2 }))(P.float === "great" ? S.float : S.floatSmall))[0] || null : null; // the widest with room, a blank spot above it for the float first
   let legs = routeVia(run, { side, room: ROOM, max: P.legs, ...(fc ? { cards: all.filter((c) => c.el !== fc.el) } : {}) });
   if (!legs && fc) { fc = null; legs = routeVia(run, { side, room: ROOM, max: P.legs }); }
   const members = o.float && legs && !fc && o.extra ? [...o.members, o.extra] : o.members;

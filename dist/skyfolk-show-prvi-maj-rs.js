@@ -5,7 +5,7 @@ export const id = "prvi-maj-rs";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, cardLeg, castPass, defineSeason, dots, evening, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, lazyArt, legDir, legOnCard, line, onLeg, out, platforms, px, rise, route, setFrame, shadesOn, shown, snowTop, stamp, sway, wetOf, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blankFirst, cardLeg, castPass, defineSeason, dots, evening, firstBox, fr, frameEl, frameHtml, glowHtml, grid, groupPass, lazyArt, legDir, legOnCard, line, onLeg, out, platforms, px, rise, route, setFrame, shadesOn, shown, snowTop, stamp, sway, wetOf, windOf } = K;
 { // the show's own code
 // prvi-maj-rs: Prvi maj, the May Day outing (Serbia, 1–2 May; lead-up 30 April: friends carry a tent onto a card and pitch it to hold their spot, at dusk they crawl in; 1 May: at first light the grill master crawls out, lights the grill and wakes the camp, then skewers on the coals, a checked blanket with a basket, a flask and two cups, everyone sitting down, by the embers at dusk; 2 May: a slower second day, and at dusk the grill goes out, the blanket is rolled, the tent comes down and they walk home)
 //
@@ -371,7 +371,7 @@ function layout(st, cards) {
   const L0 = st.lay, has = (el) => !el || cards.some((c) => c.el === el);
   if (L0 && L0.tent && has(L0.tent) && has(L0.grill) && has(L0.blanket)) return L0;
   const ok = cards.filter((c) => c.top < innerHeight * 0.85);
-  const tent = ok.filter((c) => c.width >= TENT_MIN).sort((a, b) => b.width - a.width || a.top - b.top)[0];
+  const tent = blankFirst(ok.filter((c) => c.width >= TENT_MIN).sort((a, b) => b.width - a.width || a.top - b.top), { w: TENT_W, up: TENT_H - 2 })[0];
   const L = { tent: null, grill: null, blanket: null, at: { tent: 0.5, grill: 0.5, blanket: 0.5 } };
   if (!tent) return (st.lay = L);
   const mid = (c) => [c.left + c.width / 2, c.top];

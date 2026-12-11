@@ -129,6 +129,10 @@ describe("toolkit: picking cards", () => {
     try { assert.deepEqual(K.keepChoice([P, Q], new Set(), 1).map((c) => c.el), ["q"], "inside a decoration's pick: its own spot"); } finally { T.DECOR.picking = null; }
     assert.deepEqual(K.blankFirst([P, Q], spot).map((c) => c.el), ["q", "p"]);
     assert.deepEqual(K.blankFirst([P, Q], null).map((c) => c.el), ["p", "q"]);
+    let asked = 0;
+    assert.deepEqual(K.blankFirst([P, Q], () => (asked++, spot)).map((c) => c.el), ["q", "p"], "a spot given by a function (#119)");
+    assert.deepEqual(K.blankFirst([card("a", 0, 300, 300), card("b", 330, 300, 300)], () => (asked++, spot)).map((c) => c.el), ["a", "b"], "no card measured: the list as given");
+    assert.equal(asked, 1, "the function is called only when a card is measured (a pure layout's painted sizes)");
   });
   test("turnReach: how far a turned picture reaches past its box", () => {
     assert.deepEqual(K.turnReach(20, 100, [0]), { t: 0, l: 0, r: 0 });

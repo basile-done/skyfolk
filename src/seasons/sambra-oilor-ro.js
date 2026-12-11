@@ -492,7 +492,7 @@ function stageDecor(run, st, S, ctx) {
       const kept = cards.filter((c) => d.data.cards.has(c.el));
       if (kept.length) return kept.slice(0, 1);
       const fit = cards.filter((c) => c.width >= FOLD_W && c.top < innerHeight * 0.85);
-      const best = (fit.length ? fit : cards.filter((c) => c.width >= FOLD_W)).sort((a, b) => b.width - a.width || a.top - b.top)[0];
+      const best = blankFirst((fit.length ? fit : cards.filter((c) => c.width >= FOLD_W)).sort((a, b) => b.width - a.width || a.top - b.top), { w: FOLD_W - 12, up: STAGE_H - 2 })[0];
       if (best) d.data.cards.add(best.el);
       return best ? [best] : [];
     },

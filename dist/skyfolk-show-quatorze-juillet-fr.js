@@ -5,7 +5,7 @@ export const id = "quatorze-juillet-fr";
 export const helpers = ["fireworks","props","route","spots","tiles"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorAt, blank, byTop, cardSpots, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, follow, fr, frameHtml, fwRects, fwSky, fwVolley, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, mirror, onLeg, out, propLive, puff, px, rise, route, routeVia, rule, shadesAt, shadesOn, shown, snowTop, spotFrame, stamp, stretchLeg, upperCards, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorAt, blank, blankFirst, byTop, cardSpots, castPass, defineSeason, dots, edgeLeg, edgeStrip, evening, follow, fr, frameHtml, fwRects, fwSky, fwVolley, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, mirror, onLeg, out, propLive, puff, px, rise, route, routeVia, rule, shadesAt, shadesOn, shown, snowTop, spotFrame, stamp, stretchLeg, upperCards, wearFrame, windOf } = K;
 { // the show's own code
 // quatorze-juillet-fr: Le 14 juillet, 13–14 July (eve: firefighters hang blue-white-red bunting and paper lanterns on the cards and hold their ball, couples waltzing to an accordion; the day: a village band strolls the cards, a long table is set, a torchlit walk at dusk, slow soft fireworks after dark)
 //
@@ -222,10 +222,11 @@ function burstColours(i, rnd = Math.random) {
 }
 
 // ---- the cards: roles kept for the window
-// Up to n cards (the widest of the upper ones) no other role holds.
+// Up to n cards (the widest of the upper ones) no other role holds; those
+// with a blank spot above them for spot ({ w, up }; none: any) first.
 const ROOM = 72; // the room a dance or a walk over the ball cards needs
-function claim(st, cards, n, minW) {
-  const out = upperCards(cards, minW).filter((c) => !st.used.has(c.el)).sort((a, b) => b.width - a.width).slice(0, n);
+function claim(st, cards, n, minW, spot) {
+  const out = blankFirst(upperCards(cards, minW).filter((c) => !st.used.has(c.el)).sort((a, b) => b.width - a.width), spot).slice(0, n);
   out.forEach((c) => st.used.add(c.el));
   return new Set(out.map((c) => c.el));
 }
@@ -316,12 +317,12 @@ function setUp(run, st, P) {
   const eve = EVE.has(sc);
   if (eve && !st.ball) st.ball = claim(st, roomy.length ? roomy : pass.length ? pass : all, innerWidth >= 1100 ? 2 : 1, 150);
   if (eve && !propLive(st.engine)) {
-    const e = st.engineEls || (st.engineEls = claim(st, all, 1, 100));
+    const e = st.engineEls || (st.engineEls = claim(st, all, 1, 100, { w: S.engine.w, up: S.engine.h - 2 }));
     st.engine = e.size ? cardSpots(run, "engine", [...e].map((el) => ({ el, frac: 0.3 + Math.random() * 0.4, frame: P.wet ? 1 : 0 })), { h: S.engine.h, sprite: () => S.engine }) : null;
     if (st.engine) st.engine.keep = () => EVE.has(st.sc);
   } else if (eve && st.engine.data.spots[0].frame !== (P.wet ? 1 : 0)) spotFrame(st.engine, st.engine.data.spots[0], P.wet ? 1 : 0);
   if (sc === "feast" && !propLive(st.table)) {
-    const e = st.tableEls || (st.tableEls = claim(st, all, 1, 110)), roof = shadeOf(P.ctx) >= 0;
+    const e = st.tableEls || (st.tableEls = claim(st, all, 1, 110, { w: S.table.w, up: S.table.h + (shadeOf(P.ctx) >= 0 ? 16 : 0) - 2 })), roof = shadeOf(P.ctx) >= 0;
     st.table = e.size ? cardSpots(run, "table", [...e].map((el) => ({ el, frac: 0.5, frame: 0 })), {
       h: S.table.h + (roof ? 16 : 0), sprite: () => S.table,
       drawn: (box, s) => { const f = shadeOf(box.ctx || P.ctx); if (roof && f >= 0) box.el.insertAdjacentHTML("afterbegin", frameHtml(S.parasol, f, s.x0 - box.x + (S.table.w - S.parasol.w) / 2, 0)); },
@@ -329,7 +330,7 @@ function setUp(run, st, P) {
     if (st.table) st.table.keep = () => st.sc === "feast";
   }
   if (sc === "fireworks" && !propLive(st.crowd)) {
-    const e = st.crowdEls || (st.crowdEls = claim(st, all, innerWidth >= 700 ? 2 : 1, 90)), roof = P.wet;
+    const e = st.crowdEls || (st.crowdEls = claim(st, all, innerWidth >= 700 ? 2 : 1, 90, { w: S.crowd.w, up: S.crowd.h + (P.wet ? 16 : 0) - 2 })), roof = P.wet;
     st.crowd = e.size ? cardSpots(run, "crowd", [...e].map((el, i) => ({ el, frac: 0.3 + Math.random() * 0.4, frame: i % 2 ? 2 : 0, base: i % 2 ? 2 : 0 })), {
       h: S.crowd.h + (roof ? 16 : 0), sprite: () => S.crowd,
       drawn: (box, s) => { if (roof && shadeOf(box.ctx || P.ctx) === 1) box.el.insertAdjacentHTML("afterbegin", frameHtml(S.parasol, 1, s.x0 - box.x + (S.crowd.w - S.parasol.w) / 2, 0)); },

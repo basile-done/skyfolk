@@ -621,7 +621,7 @@ function ensureHome(run, S, st, f = 0) {
   const g = gated(st), cards = DECOR.forPass(run.owner).filter((c) => c.width >= S.home.w + 52 && !g.has(c.el) && c.top > 0 && c.top < innerHeight * 0.85);
   if (!cards.length) return null;
   const wide = cards.filter((c) => c.width >= 170);
-  const c = wide.length ? wide.sort((a, b) => b.top - a.top || a.left - b.left)[0] : cards.sort((a, b) => b.width - a.width)[0];
+  const c = blankFirst(wide.length ? wide.sort((a, b) => b.top - a.top || a.left - b.left) : cards.sort((a, b) => b.width - a.width), { w: S.home.w, up: S.home.h })[0];
   st.home = cardSpots(run, DECORS.home.id, [{ el: c.el, card: c, frac: 0.5, frame: f }], { h: S.home.h + 2, sprite: () => S.home });
   return c.el;
 }

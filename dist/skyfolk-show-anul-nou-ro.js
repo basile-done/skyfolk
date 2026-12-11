@@ -5,7 +5,7 @@ export const id = "anul-nou-ro";
 export const helpers = ["fireworks","midnight","spots","trail"];
 export default function (K) {
 "use strict";
-const { $, CAPS, DATE, DECOR, FW_CLIMB_MIN, FW_EDGE, KEEP, LOOKS, PAL, SEASONS, actorAt, actorNamed, blank, breath, breather, cardPass, cardSpots, clockArt, clockFrame, clockHands, clockOn, clockStrike, confettiBlow, confettiOn, confettiSweep, defineSeason, dots, evening, flyby, follow, followTrail, fr, fwApart, fwBurst, fwGlow, fwRects, fwRocket, fwRoom, fwSky, fwVolley, keepClear, lazyArt, line, midnightBeat, out, popperBurst, puff, px, rise, rule, shown, spotFrame, upperCards } = K;
+const { $, CAPS, DATE, DECOR, FW_CLIMB_MIN, FW_EDGE, KEEP, LOOKS, PAL, SEASONS, actorAt, actorNamed, blank, blankFirst, breath, breather, cardPass, cardSpots, clockArt, clockFrame, clockHands, clockOn, clockStrike, confettiBlow, confettiOn, confettiSweep, defineSeason, dots, evening, flyby, follow, followTrail, fr, fwApart, fwBurst, fwGlow, fwRects, fwRocket, fwRoom, fwSky, fwVolley, keepClear, lazyArt, line, midnightBeat, out, popperBurst, puff, px, rise, rule, shown, spotFrame, upperCards } = K;
 { // the show's own code
 // anul-nou-ro: Anul Nou, 29 Dec–3 Jan (lead-up 29–30: children rehearse Plugușorul on the cards with a bell and a cracking whip, then pull a little decorated plough, while a sorcova gets its paper flowers; 31 Dec: Plugușorul in full with wheat tossed for luck, from dusk rockets stand ready in bottles and a clock nears twelve, at night a child with a sparkler lights them and they burst as slow fireworks; 1 Jan: the sorcova taps every card into flower among confetti, a late rocket or two at night; afterglow 2–3 Jan: confetti thinning, a party hat, an empty glass and a spent rocket stick, a child sweeps)
 //
@@ -384,7 +384,7 @@ const firstRow = (ok) => ok.filter((c) => c.top <= ok[0].top + 40).sort((a, b) =
 function fountainCards(cards, n) {
   const ok = upperCards(cards, 100, 0.8);
   if (!ok.length) return [];
-  const row = firstRow(ok), out = [row[Math.min(2, row.length - 1)]], far = row[Math.max(0, row.length - 3)];
+  const row = firstRow(ok), blank = (k) => blankFirst(k.filter(Boolean), () => ({ w: sprites().fountain.w, up: sprites().fountain.h - 1 }))[0], out = [blank([row[2], row[1], row[0]])], far = blank([row[row.length - 3], row[row.length - 2], row[row.length - 1]].filter((c) => c !== out[0])) || out[0];
   if (n > 1 && !out.includes(far)) out.push(far);
   return out.slice(0, n);
 }
@@ -397,7 +397,7 @@ function fountainCards(cards, n) {
 function padCards(cards, n, avoid = [], minTop = -Infinity) {
   const free = upperCards(cards, 100, 0.8).filter((c) => !avoid.includes(c.el)), climb = free.filter((c) => c.top >= minTop);
   const ok = climb.length ? climb : free;
-  const roomy = ok.filter((c) => c.top >= Math.min(260, innerHeight * 0.34)), pool = (roomy.length >= n ? roomy : ok).slice(0, 2 * n).sort((a, b) => a.left - b.left);
+  const roomy = ok.filter((c) => c.top >= Math.min(260, innerHeight * 0.34)), pool = blankFirst(roomy.length >= n ? roomy : ok, () => ({ w: sprites().pad.w, up: sprites().pad.h - 2 })).slice(0, 2 * n).sort((a, b) => a.left - b.left);
   const out = [];
   for (let j = 0; j < n && pool.length; j++) { const c = pool[Math.floor(((j + 0.5) * pool.length) / n)]; if (!out.includes(c)) out.push(c); }
   return out;

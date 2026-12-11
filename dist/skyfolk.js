@@ -3236,9 +3236,13 @@ const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.r
 const upperCards = (cards, minW = 90, below = 0.85) => byTop(cards, (c) => c.width >= minW && c.top < innerHeight * below);
 // The cards with a blank spot for `spot` above them first (#81), the rest
 // after them, each part in the order given. spot: a decoration (its width
-// and how far it reaches above its card, spotNeed) or { w, up }; none, or a
-// strip along a whole edge: the list as given.
+// and how far it reaches above its card, spotNeed) or { w, up }, or a
+// function giving one (called only when a card is measured, so a pure
+// layout may name its painted sprites' sizes); none, or a strip along a
+// whole edge: the list as given. A card not measured (no ink, free or room)
+// is blank.
 function blankFirst(cards, spot) {
+  if (typeof spot === "function") spot = cards.some((c) => Array.isArray(c.ink) || c.free != null || c.room != null) ? spot() : null;
   const need = spotNeed(spot);
   if (!need) return cards.slice();
   const blank = [], rest = [];

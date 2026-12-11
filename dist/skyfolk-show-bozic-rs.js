@@ -5,7 +5,7 @@ export const id = "bozic-rs";
 export const helpers = ["church","route","tiles","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KF, LOOKS, PAL, SEASONS, blank, breath, byTop, cardLeg, cardPass, cast, castPass, defineSeason, dots, edgeStrip, evening, fadeIn, firstBox, fr, frameEl, frameHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, onLeg, out, plainCross, puff, px, rise, roofSnow, route, routeVia, setFrame, shadesOn, shown, smallHours, snowTop, stamp, steadyGlowHtml, stretchLeg, sway, upperCards, windOf } = K;
+const { $, DATE, DECOR, KF, LOOKS, PAL, SEASONS, blank, blankFirst, breath, byTop, cardLeg, cardPass, cast, castPass, defineSeason, dots, edgeStrip, evening, fadeIn, firstBox, fr, frameEl, frameHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, line, onLeg, out, plainCross, puff, px, rise, roofSnow, route, routeVia, setFrame, shadesOn, shown, smallHours, snowTop, stamp, steadyGlowHtml, stretchLeg, sway, upperCards, windOf } = K;
 { // the show's own code
 // bozic-rs: Božić, the Serbian Christmas (7–9 January, lead-up Badnji dan): the oak badnjak, the straw, the fire, the townspeople's churchyard fire and the first visitor
 //
@@ -515,7 +515,7 @@ function chooseRoles(cards, st, pass) {
   const ok = pass ? cards.filter((c) => pass.has(c.el)) : [], pool = ok.length ? ok : cards, has = (el) => !!el && cards.some((c) => c.el === el);
   if (!has(st.hearthEl)) {
     const up = upperCards(pool, 200), list = up.length ? up : upperCards(pool, 90).length ? upperCards(pool, 90) : pool;
-    const c = list.slice().sort((a, b) => b.width - a.width)[0];
+    const c = blankFirst(list.slice().sort((a, b) => b.width - a.width), () => ({ w: HEARTH_W, up: sprites().hearth.h + EMBER_ROOM - 2 }))[0];
     st.hearthEl = c ? c.el : null;
   }
   // the nearest cards to the hearth's, so that a walk over the cards (which

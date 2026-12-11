@@ -189,3 +189,26 @@ describe("helper files", () => {
     }
   });
 });
+
+describe("card choice (#81, #119)", () => {
+  // A show that picks one card by its own sort (by width, top or left) puts
+  // the cards with a blank spot above them first: blankFirst(cards, spot),
+  // as pickCard and keepChoice do. Not a decoration's card: the stream's row
+  // (a strip along the card tops, which needs no spot) and the edge the
+  // pilgrims climb (characters).
+  const OWN_SORT = /\.sort\(\(([a-z]), ([a-z])\) => [^;\n]*\b(?:width|top|left)\b[^;\n]*\)\[0\]/;
+  const NOT_A_SPOT = { "caloianul-ro": ["rows.sort("], "sf-maria-ro": ["return ok.sort((a, b) => a.top - b.top || side * (a.left - b.left))[0]"] };
+  test("a show's own sort that picks one card goes through blankFirst", () => {
+    for (const s of seasonFiles()) {
+      const lines = fs.readFileSync(s.file, "utf8").split("\n").filter((l) => OWN_SORT.test(l) && !l.includes("blankFirst(") && !/^\s*\/\//.test(l));
+      const left = lines.filter((l) => !(NOT_A_SPOT[s.id] || []).some((k) => l.includes(k)));
+      assert.deepEqual(left, [], `${s.id}: a card chosen by its own sort without blankFirst`);
+    }
+  });
+  test("the shows that sorted cards themselves (#119) all reach the empty-spot rule", () => {
+    const shows = ["ostern-de", "tanjaua-ro", "pasen-nl", "bozic-rs", "lazarelul-ro", "vaskrs-rs", "cucii-ro", "prvi-maj-rs", "sambra-oilor-ro", "florii-ro", "unu-iunie-ro", "paste-ro", "nikoljdan-rs",
+      "passagem-de-ano-pt", "caloianul-ro", "martisor-ro", "senhora-da-agonia-pt", "quatorze-juillet-fr", "anul-nou-ro", "easter-us", "sf-maria-ro", "karneval-de", "boboteaza-ro"];
+    const files = new Map(seasonFiles().map((s) => [s.id, s.file]));
+    for (const id of shows) assert.match(fs.readFileSync(files.get(id), "utf8"), /\bblankFirst\(/, id);
+  });
+});

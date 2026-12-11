@@ -5,7 +5,7 @@ export const id = "boboteaza-ro";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameEl, frameHtml, glowHtml, grid, keepClear, lazyArt, line, out, ownCard, pickCard, puff, px, route, setFrame, sharedArt, snowTop, sweat, wearFrame } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, blankFirst, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameEl, frameHtml, glowHtml, grid, keepClear, lazyArt, line, out, ownCard, pickCard, puff, px, route, setFrame, sharedArt, snowTop, sweat, wearFrame } = K;
 { // the show's own code
 // boboteaza-ro: Boboteaza and Sf. Ion, 4–9 Jan (lead-up 4–5: the frost comes, icicles grow under the cards, a villager knocks on the ice and the horses are groomed and get ribbons; the day 6 Jan: three swimmers race over the cards, dive into the icy river for the wooden cross (the winner holds it up, the others clap) and climb out in blankets, riders race their horses; 7 Jan, Sf. Ion: Ion gets a bucket of water for his name day and both laugh, the horses trot; afterglow 8–9: basil tied with red thread on the cards, the icicles drip, a swimmer in a blanket sips something hot)
 //
@@ -331,15 +331,16 @@ function icicleRow(W, seed, level) {
   return out;
 }
 // The card the swimmers climb out onto: a low card in view (not under the
-// river), preferably one over the cross, else the nearest of the lowest two.
-function climbCard(cards, x, vh) {
+// river), preferably one over the cross, else the nearest of the lowest two;
+// among those, one with a blank spot above it for spot ({ w, up }) first.
+function climbCard(cards, x, vh, spot) {
   const ok = cards.filter((c) => c.r - c.l >= 90 && c.top < vh - 70).sort((a, b) => b.top - a.top);
   if (!ok.length) return null;
   const low = ok.filter((c) => c.top >= ok[0].top - 140);
-  const over = low.find((c) => x >= c.l + 20 && x <= c.r - 20);
+  const over = blankFirst(low.filter((c) => x >= c.l + 20 && x <= c.r - 20), spot)[0];
   if (over) return over;
   const near = (c) => Math.min(Math.abs(x - c.l), Math.abs(x - c.r));
-  return ok.slice(0, 2).sort((a, b) => near(a) - near(b))[0];
+  return blankFirst(ok.slice(0, 2).sort((a, b) => near(a) - near(b)), spot)[0];
 }
 
 // ---- the cast: several characters on the card tops at once (castPass)
@@ -737,7 +738,7 @@ async function dive(run, ctx, S, look, side) {
       const ok = await Promise.all(runners.map((a, i) => swimmer(a, i)));
       if (!ok.every(Boolean)) return;
       // out of the water, onto a low card
-      const cc = climbCard(DECOR.forPass(run.owner), xt, vh) || null;
+      const cc = climbCard(DECOR.forPass(run.owner), xt, vh, { w: out.length * S.blanket.w, up: S.blanket.h - 2 }) || null;
       const blanket = c >= 0;
       const outers = [];
       await Promise.all(out.map(async ({ s, a }, rank) => {

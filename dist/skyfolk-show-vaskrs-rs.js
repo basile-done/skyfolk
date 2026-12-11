@@ -5,7 +5,7 @@ export const id = "vaskrs-rs";
 export const helpers = ["diary","eggs","props"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, SEASONS, basketFill, basketOn, breath, cardPass, castPass, defineSeason, diaryMark, diaryOf, eggArt, eggFrame, eggVisit, evening, firstBox, fr, frameHtml, grid, lazyArt, orthodoxEaster, out, propLive, puff, px, rise, setFrame, smallHours, snowTop, sweat, tint, upperCards, wearFrame } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, SEASONS, basketFill, basketOn, blankFirst, breath, cardPass, castPass, defineSeason, diaryMark, diaryOf, eggArt, eggFrame, eggVisit, evening, firstBox, fr, frameHtml, grid, lazyArt, orthodoxEaster, out, propLive, puff, px, rise, setFrame, smallHours, snowTop, sweat, tint, upperCards, wearFrame } = K;
 { // the show's own code
 // vaskrs-rs: Vaskrs, Easter in Serbia, Good Friday to Easter Tuesday (Good Friday: the woman of the house lifts the first egg, red, out of the dye pot and sets it on its shelf as the guardian of the house, quietly, and nothing else moves; Holy Saturday: the rest of the eggs dyed in the pot and carried to the basket one by one, a child helping, then the covered dish of the Easter food set on the table; Easter Sunday: the red egg and green sprigs laid in a bowl of water at dawn and the child washes in it, then egg tapping at the basket until one egg cracks, in the evening the child walks past with the egg that held; Easter Monday: the round Easter bread with red eggs set in it, a guest given a dyed egg; Easter Tuesday: a guest and the woman of the house meet and greet; the guardian egg stays on its shelf to the end)
 //
@@ -164,7 +164,7 @@ function plan(ctx, st = {}) {
 // of the first other card (top-left of the table's when it is the only one).
 function layout(cards) {
   if (!cards.length) return {};
-  const table = cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width)[0] || cards[0], other = cards.find((c) => c.el !== table.el);
+  const table = blankFirst(cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), () => ({ w: sprites().pot.w, up: sprites().pot.h + PAD.pot - 2 }))[0] || cards[0], other = cards.find((c) => c.el !== table.el);
   return other
     ? { shelf: { el: other.el, zone: "top-right" }, table: { el: table.el, main: 0.25, basket: 0.55, side: 0.85 } }
     : { shelf: { el: table.el, zone: "top-left" }, table: { el: table.el, main: 0.45, basket: 0.68, side: 0.92 } };

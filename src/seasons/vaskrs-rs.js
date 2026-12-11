@@ -155,7 +155,7 @@ function plan(ctx, st = {}) {
 // of the first other card (top-left of the table's when it is the only one).
 function layout(cards) {
   if (!cards.length) return {};
-  const table = cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width)[0] || cards[0], other = cards.find((c) => c.el !== table.el);
+  const table = blankFirst(cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), () => ({ w: sprites().pot.w, up: sprites().pot.h + PAD.pot - 2 }))[0] || cards[0], other = cards.find((c) => c.el !== table.el);
   return other
     ? { shelf: { el: other.el, zone: "top-right" }, table: { el: table.el, main: 0.25, basket: 0.55, side: 0.85 } }
     : { shelf: { el: table.el, zone: "top-left" }, table: { el: table.el, main: 0.45, basket: 0.68, side: 0.92 } };

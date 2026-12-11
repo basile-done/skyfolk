@@ -5,7 +5,7 @@ export const id = "cucii-ro";
 export const helpers = ["route","spots","wind"];
 export default function (K) {
 "use strict";
-const { $, CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, breath, cardSpots, castPass, defineSeason, dots, evening, firstBox, follow, frameEl, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, lazyArt, legDir, legOnCard, mirror, onLeg, orthodoxEaster, out, pickCard, puff, px, rise, route, routeVia, rule, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, trailSpot, wearFrame, windOf } = K;
+const { $, CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, blankFirst, breath, cardSpots, castPass, defineSeason, dots, evening, firstBox, follow, frameEl, frameHtml, glowHtml, grid, groupPass, hl, imgHtml, lazyArt, legDir, legOnCard, mirror, onLeg, orthodoxEaster, out, pickCard, puff, px, rise, route, routeVia, rule, setFrame, shadesOn, sharedArt, shown, snowTop, spotFrame, stamp, stretchLeg, sway, trailSpot, wearFrame, windOf } = K;
 { // the show's own code
 // cucii-ro: Cucii (the Monday that opens Lent, Orthodox Easter −48; Muntenia, Brănești) with the masked bell-runners (lead-up Sat–Sun: a tall paper-flower mask is made flower by flower on a card and the bell belts are tried on; on the eve a rehearsal, and at dusk and night a small fire with two neighbours warming their hands; the day: the cuc in his tall flowered mask, cucoaice in headscarves and skirts and a sweeper with a willow broom run along the card tops with swinging bell belts, scatter the last grey wisps of winter and wish a neighbour health with a soft tap on the shoulder or a handshake; the mask goes on at dawn, a dance to a drum in the afternoon, a visit at dusk, the mask put away at night; no afterglow)
 //
@@ -840,7 +840,7 @@ async function rehearsal(run, S, ctx, P, st) {
   if (P.extra === "fire") {
     if (!st.fire || st.fire.dead) {
       const cards = DECOR.forPass(run.owner).filter((c) => c.width >= 130 && c.room >= 64 && c.el !== st.chipCard);
-      const c = cards.sort((a, b) => b.width - a.width)[0];
+      const c = blankFirst(cards.sort((a, b) => b.width - a.width), { w: 104, up: 60 })[0]; // the fire's box (fireDecor)
       if (c) st.fire = fireDecor(run, S, ctx, P, c);
     }
     await run.sleep(10000);

@@ -5,7 +5,7 @@ export const id = "paste-ro";
 export const helpers = ["church","eggs","route"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, HARE_F, HARE_PANNIER, HARE_WALK, KEEP, LOOKS, PAL, SEASONS, actorAt, actorNamed, basketArt, blank, breath, breather, cardPass, castPass, churchRows, defineSeason, dots, edgeLeg, eggArt, eggFrame, eggHunt, eggSense, eggSet, eggSpots, eggsOn, evening, firstBox, follow, fr, frameHtml, grid, groupPass, hareArt, hareDress, hareFrames, imgHtml, lazyArt, line, orthodoxEaster, out, paint, puff, px, rise, routeVia, rule, setFrame, sharedArt, shown, snowTop, stamp, steadyGlowHtml, upperCards, wearFrame, zoneBox } = K;
+const { $, BASKET_FULL, DATE, DECOR, HARE_F, HARE_PANNIER, HARE_WALK, KEEP, LOOKS, PAL, SEASONS, actorAt, actorNamed, basketArt, blank, blankFirst, breath, breather, cardPass, castPass, churchRows, defineSeason, dots, edgeLeg, eggArt, eggFrame, eggHunt, eggSense, eggSet, eggSpots, eggsOn, evening, firstBox, follow, fr, frameHtml, grid, groupPass, hareArt, hareDress, hareFrames, imgHtml, lazyArt, line, orthodoxEaster, out, paint, puff, px, rise, routeVia, rule, setFrame, sharedArt, shown, snowTop, stamp, steadyGlowHtml, upperCards, wearFrame, zoneBox } = K;
 { // the show's own code
 // paste-ro: Paște, Orthodox Easter Sunday–Tuesday (lead-up Good Friday: red eggs dyed and drying, quietly, no characters; Holy Saturday: grandmother and child paint egg patterns while a cozonac rises and a hen wanders; Easter night, in Sunday's small hours after the midnight service: villagers carry the candle light home across the cards, one lights the next one's candle, windows warm up one by one, a small church far off with one lit window; Sunday: children knock red eggs, a lamb skips, the table with cozonac and red eggs; Monday–Tuesday: the hare's egg hunt by daylight (by sight, by the glint at dawn and dusk, asleep by his basket among glinting eggs at night) while a hen lays one more; afterglow Wednesday–Thursday: the full basket, shells, the hare naps, then walks off with the lamb)
 //
@@ -396,7 +396,7 @@ function paintingFor(run) {
   const S = sprites();
   const W = S.gran.w + S.table.w + S["girl-pink"].w - 6;
   return oneOn(run, "painting", {
-    minW: W + 16, choose: (cards) => cards.slice().sort((a, b) => b.width - a.width)[0],
+    minW: W + 16, choose: (cards) => blankFirst(cards.slice().sort((a, b) => b.width - a.width), { w: W, up: S.gran.h - 3 })[0],
     spec: {
       id: "painting", at: 0.5, w: W, h: S.gran.h, data: { egg: RED, brush: 0 },
       draw(box) {
@@ -687,7 +687,7 @@ const nightKeep = (run) => () => easterNight(run.ctx());
 function churchFor(run) {
   const sp = sprites().church;
   return oneOn(run, "church", {
-    choose: (cards) => cards.slice().sort((a, b) => a.top - b.top || b.left - a.left)[0],
+    choose: (cards) => blankFirst(cards.slice().sort((a, b) => a.top - b.top || b.left - a.left), { w: sp.w, up: sp.h - 3 })[0],
     spec: { id: "church", at: 0.82, w: sp.w, h: sp.h, keep: nightKeep(run), draw(box) { box.el.innerHTML = frameHtml(sp, 0, 0, 0, { cls: "church", foot: true }); } },
   });
 }

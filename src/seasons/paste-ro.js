@@ -387,7 +387,7 @@ function paintingFor(run) {
   const S = sprites();
   const W = S.gran.w + S.table.w + S["girl-pink"].w - 6;
   return oneOn(run, "painting", {
-    minW: W + 16, choose: (cards) => cards.slice().sort((a, b) => b.width - a.width)[0],
+    minW: W + 16, choose: (cards) => blankFirst(cards.slice().sort((a, b) => b.width - a.width), { w: W, up: S.gran.h - 3 })[0],
     spec: {
       id: "painting", at: 0.5, w: W, h: S.gran.h, data: { egg: RED, brush: 0 },
       draw(box) {
@@ -678,7 +678,7 @@ const nightKeep = (run) => () => easterNight(run.ctx());
 function churchFor(run) {
   const sp = sprites().church;
   return oneOn(run, "church", {
-    choose: (cards) => cards.slice().sort((a, b) => a.top - b.top || b.left - a.left)[0],
+    choose: (cards) => blankFirst(cards.slice().sort((a, b) => a.top - b.top || b.left - a.left), { w: sp.w, up: sp.h - 3 })[0],
     spec: { id: "church", at: 0.82, w: sp.w, h: sp.h, keep: nightKeep(run), draw(box) { box.el.innerHTML = frameHtml(sp, 0, 0, 0, { cls: "church", foot: true }); } },
   });
 }

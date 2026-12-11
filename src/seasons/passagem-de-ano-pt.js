@@ -255,7 +255,7 @@ const swimOf = (ctx) => ({
 // clock on another upper card (or the main card's other corner when it is
 // 300 px wide or more). pass: DECOR.forPass's cards; upper: upperCards of DECOR.forDecor's.
 function spots(pass, upper) {
-  const wide = pass.filter((c) => c.width >= 200).sort((a, b) => b.width - a.width)[0];
+  const wide = blankFirst(pass.filter((c) => c.width >= 200).sort((a, b) => b.width - a.width), () => ({ w: sprites().table.w + CHAIR_GAP() + sprites().chair.w, up: Math.max(sprites().table.h, sprites().chair.h) - 2 }))[0];
   const main = wide ? wide.el : upper[0] ? upper[0].el : null, other = upper.find((c) => c.el !== main);
   return { main, clock: other ? { el: other.el, zone: "top-right" } : wide && wide.width >= 300 ? { el: main, zone: "top-left" } : null };
 }

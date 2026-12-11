@@ -5,7 +5,7 @@ export const id = "ostern-de";
 export const helpers = ["diary","eggs","props"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, breath, cast, castPass, defineSeason, diaryMark, diaryOf, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, fr, frameHtml, glowHtml, grid, harePass, lazyArt, line, mirror, out, propLive, propSet, puff, px, rise, smallHours, snowTop, stamp, sweat, tint, upperCards, westernEaster } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, blankFirst, breath, cast, castPass, defineSeason, diaryMark, diaryOf, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, fr, frameHtml, glowHtml, grid, harePass, lazyArt, line, mirror, out, propLive, propSet, puff, px, rise, smallHours, snowTop, stamp, sweat, tint, upperCards, westernEaster } = K;
 { // the show's own code
 // ostern-de: Ostern, Easter in Germany, Good Friday to Easter Monday (Good Friday: calm, only the twigs in a vase hung with blown, painted eggs; Holy Saturday: neighbours carry brushwood to a pile by day and light the Easter fire at dusk, then stand round it with bread on sticks; Easter Sunday: the brown hare with its pannier hides dyed eggs half behind the cards before it is light, a child with a basket hunts them from the morning, the lamb cake on a card; Easter Monday: the full basket and the cut cake, a child walks past with the basket, the hare hops by)
 //
@@ -189,7 +189,7 @@ function plan(ctx, st = {}) {
 // widest card 180 px wide or more (another than the twigs' if it can).
 function layout(cards) {
   const slots = [...cards.map((c) => ({ el: c.el, zone: "top-right" })), ...cards.filter((c) => c.width >= 200).map((c) => ({ el: c.el, zone: "top-left" }))];
-  const wide = cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), pile = wide.find((c) => c.el !== cards[0].el) || wide[0];
+  const wide = blankFirst(cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), () => ({ w: sprites().pile.w, up: sprites().pile.h + GLOW_PAD - 2 })), pile = wide.find((c) => c.el !== cards[0].el) || wide[0];
   return { twigs: slots[0] || null, cake: slots[1] || null, pile: pile ? { el: pile.el, zone: "centre-top" } : null };
 }
 

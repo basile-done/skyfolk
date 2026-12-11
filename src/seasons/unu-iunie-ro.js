@@ -362,7 +362,7 @@ function cast(cards) {
   if (hop) chalk.push({ el: hop.el, kind: "hopscotch", frac: 0.5 });
   const balloons = [U[0], U[Math.min(U.length - 1, 2)]].filter((c, k, a) => a.indexOf(c) === k).map((c) => c.el);
   const caught = U[1].el;
-  const stuck = (U.slice(0, 4).filter((c) => c.el !== caught && c.width >= 140).sort((a, b) => b.width - a.width)[0] || U[0]).el;
+  const stuck = (blankFirst(U.slice(0, 4).filter((c) => c.el !== caught && c.width >= 140).sort((a, b) => b.width - a.width), () => { const L = stuckLayout(sprites().kite, sprites().tail); return { w: L.w, up: L.h - 3 }; })[0] || U[0]).el;
   return { hop: hop && hop.el, boy: boy.el, chalk, balloons, caught, stuck };
 }
 const cardOf = (run, el) => DECOR.forPass(run.owner).find((c) => c.el === el) || null;

@@ -5,7 +5,7 @@ export const id = "tanjaua-ro";
 export const helpers = ["route","tiles","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorAt, blank, boxesOf, breath, breather, byTop, castPass, cycleTiles, defineSeason, dots, edgeStrip, evening, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hopOut, imgHtml, keepChoice, lazyArt, legDir, legOnCard, line, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, stretchLeg, sway, sweat, trailSpot, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorAt, blank, blankFirst, boxesOf, breath, breather, byTop, castPass, cycleTiles, defineSeason, dots, edgeStrip, evening, firstBox, flyby, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, hopOut, imgHtml, keepChoice, lazyArt, legDir, legOnCard, line, out, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, stretchLeg, sway, sweat, trailSpot, wearFrame, windOf } = K;
 { // the show's own code
 // tanjaua-ro: Tânjaua de pe Mara, the ploughman's day (Maramureș, the Mara valley; the second Sunday of May; lead-up Friday: the plough team cuts the first furrow and the ploughman walks his cards; Saturday: the young men dress the yoke poles with birch, ribbons, a towel and a bell by a carved gate; Sunday: pairs of lads pull the ploughman on the plough's little cart to the stream, a pail splashes him for a rich year, a fiddler plays and the village dances; afterglow Monday: the poles carried home, green shoots in the furrow; in real rain the sky does the splashing)
 //
@@ -438,7 +438,7 @@ function gateDecor(run, st, S, P) {
     pick: (cards, d) => {
       const kept = cards.filter((c) => d.data.cards.has(c.el));
       if (kept.length) return kept.slice(0, 1);
-      const best = cards.filter((c) => platform(c) && c.width >= 150 && !heldBy(st, d).has(c.el)).sort((a, b) => b.width - a.width || a.top - b.top)[0];
+      const best = blankFirst(cards.filter((c) => platform(c) && c.width >= 150 && !heldBy(st, d).has(c.el)).sort((a, b) => b.width - a.width || a.top - b.top), { w: S.gate.w, up: S.gate.h - 2 })[0];
       if (best) d.data.cards.add(best.el);
       return best ? [best] : [];
     },
