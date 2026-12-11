@@ -96,8 +96,12 @@ describe("the story", () => {
     assert.equal(I.BUBBLE.length, 3);
     for (const f of I.BUBBLE) assert.match(f.join(""), /^[.nmTkCa]+$/, "white, metal grey, red, dark and brown only");
   });
-  test("the slip on ice is given only to the old hand", () => {
+  test("the slip on ice is given only to the old hand, never in the scene that fools him", () => {
     assert.deepEqual(I.SLIPS, ["hand"]);
+    for (const [scene, target] of Object.entries(I.TARGET)) {
+      for (const who of ["hand", "mate", "rookie", "walker"]) assert.equal(I.slipsIn(scene, who), who === "hand" && target !== "hand", `${scene}: ${who}`);
+    }
+    assert.equal(I.slipsIn("box", "hand"), false, "the evening's box fools the old hand: no slip");
   });
 });
 

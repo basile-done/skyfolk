@@ -209,14 +209,16 @@ const CELL_SCENES = [["board", "errand"], ["paper", "errand"], ["errand", "lace"
 // (or a child's giggle) every time. The board has no trick: the old hand grins.
 const TARGET = { board: null, errand: "rookie", paper: "mate", phone: "mate", lace: "kidB", class: "kids", purse: "walker", box: "hand" };
 const ENDS = { board: [F.laugh], errand: [F.laugh, F.laugh2], paper: [F.laugh, F.laugh2], phone: [F.laugh, F.laugh2], lace: [KF.giggle, KF.giggle2], class: [KF.giggle, KF.giggle2], purse: [F.laugh, F.laugh2], box: [F.laugh, F.laugh2] };
-// The one slip on ice: only the old hand, on his walk in.
+// The one slip on ice: only the old hand, on his walk in, and never in the
+// scene that fools him.
 const SLIPS = ["hand"];
+const slipsIn = (scene, who) => SLIPS.includes(who) && TARGET[scene] !== who;
 // The bench as a scene opens: the tools hung and what stands on it.
 const benchFor = (scene) => (scene === "board" ? { tools: 0, top: 1 } : scene === "box" ? { tools: 4, top: 0 } : { tools: 4, top: 1 });
 function plan(ctx) {
   const c = cell(ctx), [opener, scene] = CELL_SCENES[c];
   return {
-    cell: c, opener, scene, bench: benchFor(opener), lamp: lampsLit(ctx),
+    cell: c, opener, scene, bench: benchFor(opener),
     search: WILD(ctx.family) ? 2 : 3, // stops on the errand: fewer in a storm or wild weather
     slides: ctx.family === "storm" ? 1 : 2, // the purse: one bend and one slide in a storm
     wind: windOf(ctx) >= 2,
@@ -334,11 +336,12 @@ function benchStage(X) {
   return st;
 }
 // The old hand walks in along the route to his place (the one slip on ice
-// is his), or along the bottom edge.
-async function walkIn(X, st, a, x) {
+// is his, slip false: none), or along the bottom edge.
+async function walkIn(X, st, a, x, slip = true) {
   const { C } = X;
   if (!st.tied) { C.place(a, st.L.from, st.L.y, st.d); return $(C.walk(a, null, x)); }
-  const m = { a }, slip = X.look.slip && SLIPS.includes(a.who) ? { on: true } : null;
+  const m = { a };
+  slip = slip && X.look.slip && SLIPS.includes(a.who) ? { on: true } : null;
   return $(walkRoute(C, st.legs, m, st.k, x, { slip: () => !!slip && slip.on && !(slip.on = false) }));
 }
 const stepIn = (X, st, a, x, d, f = F.stand) => routeStepIn({ C: X.C, L: st.L }, a, x, d, 700, st.L.y, f);
@@ -462,7 +465,7 @@ async function boxScene(X) {
     const hand = person(X, C, "hand"), mate = person(X, C, "mate"), rookie = person(X, C, "rookie");
     bench(X, { top: 0 });
     await stepIn(X, st, mate, st.mate, st.d);
-    await walkIn(X, st, hand, st.hand);
+    await walkIn(X, st, hand, st.hand, slipsIn("box", "hand"));
     pose(X, hand, F.stand, st.d);
     await stepIn(X, st, rookie, st.rookie, -st.d);
     const held = carry(X, rookie, S.wrapped, P.wind ? 1 : 0, true);
@@ -524,12 +527,11 @@ function reads(thing) {
       const face = Math.sign(hx - cx) || 1;
       if (!cb) { const seat = C.actor(S.crate, WHO.seat.name); await routeStepIn({ C, L: st.L }, seat, cx, 1, 500, st.L.y, 0); }
       const phone = thing === "phone";
+      // the phone's small glow comes in with the figure
+      if (phone) mate.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(10, Math.round(mate.w / 2 + 7), 17, { opacity: 0.5, attrs: 'data-look="glow-phone"' }));
       await stepIn(X, st, mate, cx, face, phone ? F.phone : F.read);
       let held = null;
-      if (phone) {
-        mate.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(10, Math.round(mate.w / 2 + 7), 17, { opacity: 0.5, attrs: 'data-look="glow-phone"' }));
-        held = carry(X, mate, S.phone, 0, true);
-      }
+      if (phone) held = carry(X, mate, S.phone, 0, true);
       await wait(X, 1400);
       const b = bubble(X, mate, BUBBLES.bicycle);
       await wait(X, 1900);
@@ -544,7 +546,7 @@ function reads(thing) {
       held = carry(X, mate, phone ? S.phone : S.paper, 0, true);
       await wait(X, 1000);
       held.remove();
-      if (phone) mate.el.fl.querySelector('[data-look="glow-phone"]')?.remove();
+      if (phone) fadeTo(X, mate.el.fl.querySelector('[data-look="glow-phone"]'), 0);
       await $(C.hold([[mate, ENDS[thing], face], [hand, [F.laugh2, F.laugh], -face]], 1700, 260));
       marks(X, [mate, hand]);
       await wait(X, 300);
@@ -558,7 +560,7 @@ function reads(thing) {
 // when another will do), or null.
 function sceneCard(X, need) {
   const cards = DECOR.forPass(X.run.owner), el = X.bench && X.bench.data.el, o = { room: ROOM, own: ownCard(X.run) };
-  return pickCard(cards.filter((c) => c.room >= ROOM), need, { ...o, avoid: el ? [el] : [] }) || pickCard(cards.filter((c) => c.room >= ROOM), need, o);
+  return pickCard(cards, need, { ...o, avoid: el ? [el] : [] }) || pickCard(cards, need, o);
 }
 // The leg on such a card (a castPass with it), or the bottom edge without cards.
 function sceneLeg(X, need) {
@@ -648,10 +650,14 @@ async function purse(X) {
   const { run, S, P } = X, s = sceneLeg(X, PURSE_W);
   if (!s) return errand(X);
   const L0 = s.legs ? s.legs[0] : s.L, d0 = legDir(L0);
-  let crate = null;
-  if (s.card) {
+  // on the bench's card the child hides behind the bench's own crate
+  const shared = s.card && propLive(run.af.crate) && firstBox(run.af.crate);
+  let crate = null, own = false;
+  if (shared && shared.card.el === s.card.el) crate = run.af.crate;
+  else if (s.card) {
+    own = true;
     crate = run.decorate({
-      id: "crate", zone: d0 > 0 ? "top-right" : "top-left", slide: false, inset: 18, w: S.crate.w, h: S.crate.h, sink: 2, pick: onCardEl(s.card.el), grow: fadeIn, leave: fadeOut,
+      id: "purse-crate", zone: d0 > 0 ? "top-right" : "top-left", slide: false, inset: 18, w: S.crate.w, h: S.crate.h, sink: 2, pick: onCardEl(s.card.el), grow: fadeIn, leave: fadeOut,
       draw: (box) => { box.el.innerHTML = frameHtml(sprites().crate, 0, 0, 0); },
     });
   }
@@ -700,7 +706,7 @@ async function purse(X) {
     await $(C.hold([[walker, ENDS.purse, d]], 700, 260));
     await Promise.all([depart(X, walker, L, d), C.wait(900).then((go) => go && fadeAway(X, kid))]);
   });
-  if (crate) DECOR.retire(crate);
+  if (crate && own) DECOR.retire(crate);
   return ok;
 }
 
@@ -734,7 +740,7 @@ defineSeason({
     decor: { name: "the workbench", id: "bench", min: 1 },
   },
   internals: {
-    ART, sprites, plan, sceneAt, benchFor, WHO, F, KF, GROWN, CHILD, TINTS, PEOPLE, KIDS, BUBBLES, BUBBLE, TARGET, ENDS, SLIPS, CELL_SCENES,
+    ART, sprites, plan, sceneAt, benchFor, WHO, F, KF, GROWN, CHILD, TINTS, PEOPLE, KIDS, BUBBLES, BUBBLE, TARGET, ENDS, SLIPS, slipsIn, CELL_SCENES,
     TOOLS, TOP, CUTOUT, TOOLBOX, WRAPPED, HOOK, benchRows,
   },
 });

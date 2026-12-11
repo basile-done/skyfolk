@@ -2,9 +2,10 @@
 // phase; the morning's errand (the newest workmate with the toolbox, nothing
 // in the sky), then the shoelace trick; the afternoon's classroom (the
 // teacher and the children); the small hours' tool board; the paper at dawn
-// indoors (no umbrella in the rain); the purse on a string at dusk; the
-// wrapped box in the evening, then the phone; the real date. Scrolling,
-// dialogs and teardown: the conformance suites.
+// indoors (no umbrella in the rain, no snow in snow); the errand in snow;
+// the purse on a string at dusk; the wrapped box in the evening, then the
+// phone; the real date. Scrolling, dialogs and teardown: the conformance
+// suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -54,6 +55,20 @@ describe("April Fools' Day", () => {
     await install(p);
     await until(p, () => __holds("rookie", "prop") && __holds("rookie", "umbrella"), null, 40000);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "morning", rising: true, temperature: 9 }), timeout });
+
+  h.test("snow, freezing: snow on the bench; the errand in snow, the toolbox in hand", async (p) => {
+    await install(p);
+    await until(p, () => __bench() >= 1, null, 15000);
+    assert.equal(await p.evaluate(() => T.decor("bench")[0].querySelectorAll("img").length), 4, "the bench, its tools, its top and the snow");
+    await until(p, () => __holds("rookie", "prop") && __holds("rookie", "snow"), null, 40000);
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "morning", rising: true, temperature: -4 }), timeout });
+
+  h.test("dawn in snow: the paper read indoors, no snow on anyone", async (p) => {
+    await install(p);
+    await until(p, () => __bench() >= 1 && __seen("mate").length === 1, null, 30000);
+    await until(p, () => __seen("hand").length === 1, null, 30000);
+    assert.equal(await p.evaluate(() => __holds("mate", "snow") || __holds("hand", "snow")), false);
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "dawn", rising: true, temperature: -4 }), timeout });
 
   h.test("afternoon: the teacher and the children in the classroom; brown paper in their hands", async (p) => {
     await install(p);
