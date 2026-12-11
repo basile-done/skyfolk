@@ -886,9 +886,13 @@ describe("the rows", () => {
     assert.equal(P.fold("Moș Nicolae"), "mos nicolae");
     assert.equal(P.fold("Mărțișor"), "martisor");
     assert.equal(P.fold("Oud-en-Nieuw"), "oud en nieuw", "a hyphen reads as a space");
+    assert.equal(P.fold("Hawai\u02BBi"), "hawaii", "the ʻokina is dropped (#125)");
+    for (const a of ["'", "\u2019", "\u2018", "\u02BC"]) assert.equal(P.fold(`d${a}Agonia`), "dagonia", `an apostrophe (U+${a.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}) is dropped`);
     const rows = P.holidayRows({}, DAY.num(2026, 12, 1), "en");
     assert.deepEqual(rows.filter((r) => r.hay.includes(P.fold("SANZ"))).map((r) => r.id), ["sanziene-ro"]);
     assert.ok(rows.filter((r) => r.hay.includes("romania")).length === ROMANIA.length, "the calendar's name is searched too");
+    assert.ok(P.filterRows(rows, { q: "hawaii" }).some((r) => r.id === "lei-day-us"), "\"hawaii\" finds Lei Day (region Hawai\u02BBi)");
+    assert.ok(P.filterRows(rows, { q: "Hawai\u2019i" }).some((r) => r.id === "lei-day-us"), "typed with an apostrophe too");
   });
   test("the search finds a Romanian holiday by its id from before 0.3.0: \"christmas\" finds Crăciun (and Christmas in the US), \"paste\" Paște", () => {
     const rows = P.holidayRows({}, DAY.num(2026, 12, 1), "en"), find = (q) => P.filterRows(rows, { q }).map((r) => r.id);

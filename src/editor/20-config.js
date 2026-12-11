@@ -414,8 +414,9 @@ function advancedValue(cfg) {
 // show file's `aka` (dev/SEASONS.md), written here by the build.
 const SHOW_AKA = {};
 // Text folded for the search: lower case, accents dropped, a hyphen read as
-// a space ("Sânziene" → "sanziene", "Oud-en-Nieuw" → "oud en nieuw").
-const fold = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/-/g, " ").toLowerCase();
+// a space, the ʻokina and apostrophes dropped ("Sânziene" → "sanziene",
+// "Oud-en-Nieuw" → "oud en nieuw", "Hawaiʻi" → "hawaii", "d'Agonia" → "dagonia").
+const fold = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[\u02BB\u02BC'\u2018\u2019]/g, "").replace(/-/g, " ").toLowerCase();
 // A holiday's regions (the calendar fact `region`: "nationwide", or the
 // regions by name; a name or a list), or [] for a show without one. Plain
 // text for people: a region is never selected, filtered by or stored.
