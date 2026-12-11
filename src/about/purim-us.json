@@ -1,0 +1,41 @@
+{
+  "id": "purim-us",
+  "summary": "Purim is a merry Jewish holiday on the 14th of the Hebrew month of Adar (the second Adar in a leap year), in late February or March. It recalls the story of Queen Esther, read aloud in the evening and again the next morning while the listeners drown out the villain's name with rattles. People come in costume, send baskets of food to friends, give to those in need and end the day with a festive meal.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "The eve: the Fast of Esther, then the reading at nightfall",
+      "phases": { "small": "ready", "dawn": null, "morning": null, "afternoon": null, "dusk": "gather", "night": "rattles" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "Purim",
+      "phases": { "small": "home", "dawn": "bake", "morning": ["parade", "basket"], "afternoon": ["basket", "parade"], "dusk": "feast", "night": "feast" }
+    }
+  ],
+  "scenes": {
+    "ready": "Before dawn on the eve a paper crown and a rattle lie ready on a card, and a child in everyday clothes stops to look, yawns and is led off by a parent. This quiet start is the show's own: the day ahead is the Fast of Esther, kept from before sunrise until nightfall (on the Thursday before when Purim falls on a Sunday), so nothing festive happens until the evening.",
+    "gather": "At dusk on the eve a parent and three children in costume, a little queen, a king and a fairy, walk across the cards with their rattles hanging still, and the queen stops to set her crown straight. The walk to the evening reading is the show's own; the fast lasts until nightfall, so the rattles stay quiet and nothing is eaten.",
+    "rattles": "After dark the children and the parent stand in a row, all facing the same way, towards the reading of the Book of Esther that opens Purim at nightfall. They listen, then whirl their rattles over their heads and stamp, three times, standing still in between. The rattles are groggers, small ratchets of wood or tin: whenever the villain of the story is named, everyone sounds them to drown the name out.",
+    "home": "In the small hours of Purim the parent leads the three costumed children home along the cards, rattles hanging. The last one gives one more whirl and runs to catch up, and the little queen yawns. The walk home after the evening reading is the show's own.",
+    "bake": "At dawn the parent brings a steaming tray of hamantaschen to the table and a child packs them into a small basket, then lifts it. Hamantaschen are the three-cornered pastries of Purim: a round of dough folded up on three sides round a filling of poppy seed, apricot or prune. They go into the baskets of food sent to friends; the hour of the baking is the show's own.",
+    "parade": "By day the costume parade marches over the cards: a little Queen Esther in a skirt, tights and a veil with a paper crown, a king and a fairy, with the parent behind. On the widest card they stop to whirl their rattles and stamp, as listeners do again at the morning reading, then march on. Children and many adults dress up on Purim, and the day also asks for gifts to at least two people in need.",
+    "basket": "A little queen carries a full basket card to card to a neighbour's door. The door opens, the neighbour takes the basket, hands a bag back and waves. These are mishloach manot: on Purim, in daylight, friends send each other gifts of at least two kinds of ready-to-eat food, and children make eager messengers. That friends send a basket back in return is told by one source.",
+    "feast": "From dusk the table is laid with a cloth, plates, the pastries and the day's baskets; the parent and the children come to it and a child takes a pastry. Later a guest arrives and is waved to the table. The Purim feast begins before sundown and lasts well into the evening, with family and guests; what stands on the table besides the pastries is the show's own."
+  },
+  "weather": {
+    "rain": "The parent carries the umbrella and walks the basket carrier under it; the rain is the dashboard's weather and no Purim custom depends on it.",
+    "storm": "Everyone hurries and the parade stops for one burst of rattles only; the storm is the dashboard's weather, not part of the custom.",
+    "snow": "Snow settles on crowns and heads and the cards keep footprints; it is the dashboard's weather and no Purim custom depends on it.",
+    "freezing": "In the frost the walkers' breath shows, one may slip and the pastries steam; the cold is the dashboard's weather and no custom depends on it.",
+    "hot": "In the heat the costumes stay as they are, the walkers sweat and nothing steams; the heat is the dashboard's weather, not the custom's."
+  },
+  "sources": [
+    { "publisher": "Union for Reform Judaism", "title": "Purim: Customs and Rituals", "url": "https://www.reformjudaism.org/purim-customs-and-rituals" },
+    { "publisher": "Chabad.org", "title": "What Is Purim?", "url": "https://www.chabad.org/holidays/purim/article_cdo/aid/645309/jewish/What-Is-Purim.htm" },
+    { "publisher": "Chabad.org", "title": "Purim How-To Guide", "url": "https://www.chabad.org/holidays/purim/article_cdo/aid/1362/jewish/Purim-How-To-Guide.htm" },
+    { "publisher": "The Pluralism Project, Harvard University", "title": "Purim", "url": "https://pluralism.org/purim" },
+    { "publisher": "TIME", "title": "What Is Purim?", "url": "https://time.com/5554508/what-is-purim/" },
+    { "publisher": "Hebcal Jewish Calendar", "title": "Purim dates", "url": "https://www.hebcal.com/holidays/purim" }
+  ]
+}

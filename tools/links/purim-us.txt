@@ -1,0 +1,16 @@
+Eve, small hours: a crown and a rattle wait on a card; a child looks, yawns and is led off | purim-us:lead,clear-night,night,rising,cool,6
+Eve, morning: nothing plays (the fast) | purim-us:lead,sunny,morning,cool,9
+Eve, dusk: the walk to the reading, rattles still; the queen sets her crown straight | purim-us:lead,partlycloudy,dusk,cool,8
+Eve, evening: three bursts of rattles and stamping, stillness between | purim-us:lead,clear-night,night,rising:0,cool,6
+Leap year: the eve is 22 March 2027, not February | purim-us,2027-03-22,clear-night,night,rising:0,cool,6
+Day, small hours: the walk home, one last whirl, the queen yawns | purim-us:day,clear-night,night,rising,cool,5
+Day, dawn: the tray steams, the basket is packed | purim-us:day,sunny,dawn,cold,3
+Day, morning: the costume parade stops to whirl and stamp | purim-us:day,sunny,morning,cool,9
+Day, afternoon: the queen carries the basket to the door and gets a bag back | purim-us:day,partlycloudy,afternoon,mild,13
+Day, dusk: the laid table, a pastry taken; no cups anywhere | purim-us:day,cloudy,dusk,cool,9
+Day, evening: the guest is waved to the table | purim-us:day,clear-night,night,rising:0,cool,6
+Rain: the parent walks the basket carrier under the umbrella | purim-us:day,rainy,afternoon,cool,8
+Snow: snow on crowns, footprints, the parade goes on | purim-us:day,snowy,morning,freezing,-4
+Storm: the eve's rattles, everyone hurries in and out | purim-us:lead,lightning-rainy,night,rising:0,cool,7
+Wind and heat: the veil streams, no steam | purim-us:day,windy,afternoon,hot,31
+Phone: house front and carrier on one card | purim-us:day,sunny,afternoon,mild,13
