@@ -1,0 +1,16 @@
+17 March, small hours: the small figure tiptoes over the cards and sets shamrocks one by one | st-patricks-day-us:day,clear-night,night,rising,cool,8
+17 March, dawn: parent and child hang the last shamrocks and pin one on each coat; then the pinch | st-patricks-day-us:day,sunny,dawn,rising,cool,7
+17 March, morning: the boat crosses, the dye is tipped, the river turns green; two watch from a card | st-patricks-day-us:day,sunny,morning,10
+17 March, afternoon: banner, two pipers, drummer and two dancers march; band plays, dancers dance in a line | st-patricks-day-us:day,partlycloudy,afternoon,12
+17 March, afternoon, the pinch: a tap at the sleeve, a start, a laugh, the green scarf and hat given | st-patricks-day-us:day,cloudy,afternoon,12
+17 March, dusk: the table laid with the plate and the loaf, steam, nothing to drink on it | st-patricks-day-us:day,sunny,dusk,9
+17 March, evening: the parade by lantern glow; the green river with the boat's lamp | st-patricks-day-us:day,clear-night,night,rising:0,6
+17 March, afternoon, rain: umbrellas, limp banner, dancers only step, green puddles on the cards | st-patricks-day-us:day,rainy,afternoon,9
+17 March, afternoon, just after rain: dry sky, green puddles stay | st-patricks-day-us:day,cloudy,afternoon,puddles:3,10
+17 March, morning, storm: everyone hurries, no dance stop, the boat moored at the bank | st-patricks-day-us:day,lightning-rainy,morning,8
+17 March, afternoon, snow: snow on heads and shamrocks, footprints in the caps | st-patricks-day-us:day,snowy,afternoon,freezing,-4
+17 March, morning, ice: breath, the drummer slips once | st-patricks-day-us:day,sunny,morning,freezing,-6
+17 March, afternoon, hot: sunglasses on the friends, the band sweats | st-patricks-day-us:day,sunny,afternoon,hot,33
+17 March, morning, fog: glows on the walkers, the fog river, the boat's lamp lit | st-patricks-day-us:day,fog,morning,7
+17 March, afternoon, windy: the banner streams, the shamrocks sway | st-patricks-day-us:day,windy,afternoon,11
+17 March, afternoon, phone (shoot at 390): four in the parade, shamrocks on three cards | st-patricks-day-us:day,sunny,afternoon,12

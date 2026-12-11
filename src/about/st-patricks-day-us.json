@@ -1,0 +1,39 @@
+{
+  "id": "st-patricks-day-us",
+  "summary": "St. Patrick's Day, 17 March, began as the feast of Ireland's patron saint and is kept in the United States as a day of Irish heritage, by Irish Americans and by everyone else. Cities hold parades with pipe bands and step dancers, often on a nearby weekend, people wear something green, and Chicago has dyed its river green since 1962. The show follows one neighbourhood through the day.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "phases": {
+        "small": "wee",
+        "dawn": ["hang", "pinch"],
+        "morning": ["dye", "parade", "pinch", "green"],
+        "afternoon": ["parade", "green", "pinch"],
+        "dusk": ["supper", "parade", "green"],
+        "night": ["supper", "parade", "green"]
+      }
+    }
+  ],
+  "scenes": {
+    "wee": "Before dawn a small figure in a soft green cap and coat tiptoes over the cards and sets a shamrock at each bare place; once all are up he only walks through and peeks. He comes from Irish folklore; the scene is the show's own.",
+    "hang": "At dawn a parent and a child hang the shamrocks still missing on the cards, then the parent pins a small shamrock on the child's coat and on their own. Shamrocks are pinned on or hung up for the day, in shop windows too (one source).",
+    "pinch": "A friend comes by with no green on; another catches up and gives a friendly pinch at the sleeve. A start, a laugh, and a green hat and scarf are handed over at once. Wearing green, and the pinch for anyone caught without it, belong to the day.",
+    "dye": "In the morning a small boat with a crew in green crosses the river at the foot of the screen; the stern hand tips the dye and the water turns green, while a parent and a child watch from a card and the child cheers. Chicago has dyed its river green for the day since 1962, a boat crew doing it in the morning (one source).",
+    "parade": "A plain green banner with a white shamrock, two pipers and a drummer in kilts and two step dancers march over the cards. On the longest stretch they stop: the band plays and the dancers dance in a line. Parades with pipe bands and step dancers are the day's best-known custom, in many cities on a nearby weekend. In the evening the band marches home by lantern.",
+    "green": "The river stays green for the rest of the day: the boat goes back the other way and its crew waves, a steady lamp at the bow from dusk and in fog. After rain the puddles on the cards turn green as well, which is the show's own idea.",
+    "supper": "At dusk the family lays its table on a card: the parent brings the plate of corned beef and cabbage, the child the soda bread, and they stand at it while the plate steams. Corned beef and cabbage is an Irish American dinner rather than one from Ireland (one source); the show sets nothing to drink."
+  },
+  "weather": {
+    "rain": "Everyone walks under umbrellas, the band too; the banner hangs limp and the dancers only step. Once the water is green, the puddles on the cards are green.",
+    "storm": "Everyone hurries and the parade does not stop to dance; the banner clings to its pole, and the boat stays moored at the bank while the dye is tipped.",
+    "snow": "Snow on heads and on the shamrocks, snow caps and footprints on the cards; the river is unchanged.",
+    "fog": "A soft glow around the walkers, a paler river and the boat's lamp lit.",
+    "exceptional": "Everyone hurries; as in a storm, there is no stop to dance and the boat stays moored at the bank.",
+    "freezing": "Breath in the cold air, one slip on the ice for the drummer, and more steam over the supper plate.",
+    "hot": "Sunglasses on the friends and the family, while the band and the small figure sweat; no steam over the plate."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Saint Patrick's Day in the United States", "url": "https://en.wikipedia.org/wiki/Saint_Patrick%27s_Day_in_the_United_States" },
+    { "publisher": "Library of Congress", "title": "Today in History, March 17: St. Patrick's Day", "url": "https://www.loc.gov/item/today-in-history/march-17/" }
+  ]
+}
