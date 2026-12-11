@@ -59,13 +59,20 @@ describe("the keep-clear zone, every show", () => {
     const r = await p.evaluate(async ({ id, part }) => {
       sfTest.SHOW.stop();
       const hits = new Map(), seen = new Set();
-      let frames = 0, done = false, over = 0, standIn = false;
+      let frames = 0, done = false, over = 0, decorated = 0, platformsSeen = 0;
+      // the layout's answer, from the core (platforms() on a fresh
+      // measurement): the cards stand in whether or not the show decorates
+      const standIn = !!sfTest.platforms(sfTest.perches(wb)).standIn;
       const pr = wb.playSeasonal(`${id}:${part}`).then((v) => { done = true; return v; });
       const t0 = performance.now();
       await new Promise((end) => (function f() {
         const rects = sfTest.showRects(__rect), zone = sfTest.keepClear(wb);
         frames++;
-        standIn = standIn || !!sfTest.DECOR.cards.standIn;
+        // a show that placed decorations has them on the stand-ins, never on platforms
+        if (sfTest.DECOR.list.some((d) => !d.all && !d.weather && d.boxes && d.boxes.size)) {
+          decorated++;
+          if (!sfTest.DECOR.cards.standIn) platformsSeen++;
+        }
         for (const x of rects) seen.add(x.name);
         for (const x of sfTest.zoneHits(rects, zone, innerWidth)) {
           over = Math.max(over, Math.round(zone.bottom - x.t));
@@ -76,11 +83,12 @@ describe("the keep-clear zone, every show", () => {
         requestAnimationFrame(f);
       })());
       const v = done ? await pr : "timeout";
-      return { v, frames, standIn, rows: new Set(T.cards().map((c) => Math.round(c.t))).size, seen: seen.size, hits: [...hits.values()], over };
+      return { v, frames, standIn, decorated, platformsSeen, rows: new Set(T.cards().map((c) => Math.round(c.t))).size, seen: seen.size, hits: [...hits.values()], over };
     }, { id, part });
-    console.log(`# ${id} (${r.v === true ? "played" : r.v}), one row of cards: ${r.frames} frames, ${r.seen} things seen; over the line: ${r.over} px at most`);
+    console.log(`# ${id} (${r.v === true ? "played" : r.v}), one row of cards: ${r.frames} frames, ${r.seen} things seen, ${r.decorated} frames with decorations; over the line: ${r.over} px at most`);
     assert.equal(r.rows, 1, "one row of cards");
-    assert.equal(r.standIn, true, "the cards stand in");
+    assert.equal(r.standIn, true, "the cards stand in (no platforms in this layout)");
+    assert.equal(r.platformsSeen, 0, `decorations on stand-ins on every frame they show (${r.decorated} frames)`);
     assert.equal(r.v, true, "played to the end");
     assert.deepEqual(r.hits, [], "nothing in the zone, on any frame");
   }, { mode: "window", query: { sections: "4", tiles: "2", stack: "0" }, timeout: 150000 });
