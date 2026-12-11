@@ -279,7 +279,8 @@ const pt = (d, ax, ay, ox = 0, oy = 0) => { const b = firstBox(d); return b && {
 const cxOf = (d, fb) => { const b = firstBox(d); return b ? b.x + b.w / 2 : fb; };
 
 // ---- the people
-// data-sf-actor: the cast name
+// data-sf-actor: the cast name (the self-test looks for the prince by his)
+const PRINCE = { name: "prins" };
 const NAME = (k) => (BAND.includes(k) ? "muzikant" : k.replace(/[A-C]$/, ""));
 function actor(X, k, i = 0) {
   const { C, S, run } = X, look = lookFor(X.look, X.key, i, k), sp = S[k], q = (look.hurry ? LOOKS.HURRY : 1) * (X.fast || 1);
@@ -727,7 +728,7 @@ defineSeason({
   selftest: {
     part: "day",
     weather: { condition: "sunny", phase: "morning" },
-    actor: { name: "the prince", select: '[data-sf-actor="prins"]' },
+    actor: { name: "the prince", select: `[data-sf-actor="${PRINCE.name}"]` },
     decor: { name: "the town hall", id: "raadhuis", min: 1 },
   },
   internals: {
