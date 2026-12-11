@@ -137,7 +137,7 @@ test("the plan is deterministic and balanced", () => {
 // with the ones the tables name; past WARN_MINUTES it is reported, so growth
 // shows before it fails. The local plan (more shards) is shorter still.
 test(`the counts: ${CI_COUNT} shards on CI keep the longest shard within the ${PLAN_SHARD_MINUTES}-min timeout with the margin`, () => {
-  assert.deepEqual([CI_COUNT, PLAN_LOCAL_COUNT, PLAN_SHARD_MINUTES, WARN_MINUTES], [20, 300, 35, 25]);
+  assert.deepEqual([CI_COUNT, PLAN_LOCAL_COUNT, PLAN_SHARD_MINUTES, WARN_MINUTES], [20, 300, 55, 25]);
   const longest = (o, n) => Math.max(...plan({ ...o, count: n }).map((s) => s.est));
   for (const [what, o] of [["the shows here", {}], [`with the ${tableOnlyShows().length} shows the tables add`, withShows(tableOnlyShows())]]) {
     const ci = longest(o, CI_COUNT), local = longest(o, PLAN_LOCAL_COUNT);

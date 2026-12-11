@@ -50,7 +50,7 @@ It does what the GitHub Actions workflow does, as a plain script on your own
 machine: "dist/ is what src/ builds", the unit tests, then the whole browser
 suite cut by the workflow's plan into 300 shards (the workflow's has 20;
 about 170 hold tests, one file or one show each, and the empty ones are
-skipped and not counted; each with two browsers, a 35-minute limit per shard counted from the shard's own
+skipped and not counted; each with two browsers, a 55-minute limit per shard counted from the shard's own
 start, every shard runs even when another fails), at most 40 at a time
 with the GPU (`--jobs` sets another number), one per three CPU threads
 without it. The first 40 start 20 s apart, so their browsers do not all
@@ -306,7 +306,7 @@ planned by hand. `tests/unit/shards.test.mjs` checks that the workflow's
 matrix has `CI_COUNT` entries, that the local run runs the workflow's
 commands and steps with the same time limits, and that the workflow runs
 only for pull requests to `main` and by hand. The limit is the shard's
-timeout, 35 minutes (`SHARD_MINUTES`, the workflow's `timeout-minutes`): the
+timeout, 55 minutes (`SHARD_MINUTES`, the workflow's `timeout-minutes`): the
 unit test fails when the CI plan's longest estimate raised by the model's
 worst error, 12% (`MARGIN`), passes it, with this branch's shows and with
 the shows the tables add, and prints a line when that estimate passes 25

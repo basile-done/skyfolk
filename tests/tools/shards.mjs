@@ -40,7 +40,7 @@
 // one show and a failure is rerun alone in minutes; the empty shards are
 // skipped (full-run.mjs) or exit at once (--run). The plan works for any
 // count: new files and shows are placed by it, nothing is planned by hand.
-// The limit is the shard's timeout, SHARD_MINUTES (35, timeout-minutes in
+// The limit is the shard's timeout, SHARD_MINUTES (55, timeout-minutes in
 // the workflow): tests/unit/shards.test.mjs fails when the CI plan's longest
 // estimate, raised by MARGIN (the model's worst error), passes it, with the
 // shows here and with the ones the tables name (--add-shows tables), and

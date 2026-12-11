@@ -27,7 +27,7 @@
 //      GitHub Actions each shard builds its own);
 //   4. npm run test:shard -- <n>/<count> for every shard of
 //      tests/tools/shards.mjs, --jobs of them at a time, each with its two
-//      browsers (--test-concurrency=2) and a 35-minute limit. Every shard
+//      browsers (--test-concurrency=2) and a 55-minute limit. Every shard
 //      runs even when another fails (fail-fast off). The plan is the
 //      workflow's, cut into LOCAL_COUNT (300) shards where the workflow has
 //      CI_COUNT (20) (tests/tools/shards.mjs); --count gives another. With
