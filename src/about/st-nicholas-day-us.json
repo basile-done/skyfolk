@@ -1,0 +1,101 @@
+{
+  "id": "st-nicholas-day-us",
+  "summary": "In Wisconsin, Ohio and other places settled by German and Dutch families, children keep St. Nick's Day on 6 December, weeks before Christmas. On the evening before, St. Nicholas Eve, they polish their shoes and set them out on the doorstep or a window sill. In the morning the shoes are full of small things: an orange, nuts, candy, chocolate coins and perhaps a toy. The day is the feast of Saint Nicholas, a bishop of the fourth century, and whoever fills the shoes is never seen.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "5 December, St. Nicholas Eve: the shoes are set out",
+      "phases": {
+        "small": "bare",
+        "dawn": "polish",
+        "morning": "polish",
+        "afternoon": "polish",
+        "dusk": [
+          "setout",
+          "wait"
+        ],
+        "night": [
+          "setout",
+          "wait"
+        ]
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "6 December, St. Nick's Day: the shoes are full",
+      "phases": {
+        "small": [
+          "fill",
+          "peek"
+        ],
+        "dawn": [
+          "find",
+          "treats"
+        ],
+        "morning": [
+          "find",
+          "treats"
+        ],
+        "afternoon": [
+          "find",
+          "play"
+        ],
+        "dusk": [
+          "find",
+          "keep"
+        ],
+        "night": [
+          "find",
+          "keep"
+        ]
+      }
+    }
+  ],
+  "scenes": {
+    "bare": "Before dawn on the eve the step is still bare. The door opens a crack, and the older child looks out at the sky and the empty step, yawns and goes back in. This scene is the show's own: the custom itself begins in the evening.",
+    "polish": "The two children come out with their shoes, sit on the step and rub them with a cloth until the scuffed leather shines, then hold one up and carry them back in. Polishing the shoes before setting them out belongs to the custom; doing it by day is the show's own choice.",
+    "setout": "From dusk the children set both pairs side by side on the doorstep, the younger lays a carrot on the window sill, and both look up at the sky before going in. Children set their polished shoes on the doorstep or a window sill on St. Nicholas Eve, before bed. The carrot, left for St. Nick's horse, is recalled by one source.",
+    "wait": "The shoes and the carrot wait under the lit window. Now and then the door opens a crack and one of the children peeks at the still empty shoes, then goes back in. The peeking is the show's own.",
+    "fill": "In the small hours a child peeks out, yawns and goes in. With nobody in view the shoes slowly fill and the carrot fades from the sill; a moment later the child peeks again, sees them and hops for joy. The custom has the shoes filled unseen in the night; no source gives an hour.",
+    "peek": "Once the shoes are full, one child or the other tiptoes out, bends over them without touching, and tiptoes back in to wait for daylight. This scene is the show's own.",
+    "find": "The children run out, cheer and lift their finds one by one: an orange, a gold chocolate coin, a candy cane and a ball; the younger points at the bare sill. Children wake early and run to find their shoes filled with an orange or a tangerine, nuts, candy, chocolate coins and a small toy; the ball is the show's choice of toy. Some families use a stocking or a plate instead, and one source tells of shoes left on school desks.",
+    "treats": "The children sit on the step under the hood: the older peels the orange and eats it segment by segment, the younger looks at a gold coin and eats a nut. This scene is the show's own.",
+    "play": "Beside the house the older child bounces the ball and tosses it to the younger, three times there and back, and the last catch ends in a cheer; on a narrow card the ball is thrown straight up and caught. This scene is the show's own.",
+    "keep": "At dusk the children bend, pick up their shoes from the step and carry them in after a look at the sky; later one of them steps out onto the bare step to look up again. Taking the shoes in is the show's own end to the day."
+  },
+  "weather": {
+    "rain": "No umbrellas: the children stay under the hood of their own door, a few drops fall from its edge, and the ball game gives way to the treats on the step.",
+    "storm": "As in rain, and the children hurry; their peeks out of the door are shorter.",
+    "snow": "Snow lies on the hood and the roof's edge but never on the shoes under the hood; a hand is held out to the snow, and the ball game gives way to the treats.",
+    "fog": "The window is lit by day too, and a soft glow lies on the children.",
+    "exceptional": "The children hurry, and the ball game gives way to the treats on the step.",
+    "freezing": "The children's breath shows, and on ice the older one slips once on the way out to the ball.",
+    "hot": "The children wear the same clothes and sweat."
+  },
+  "sources": [
+    {
+      "publisher": "WUWM, Milwaukee Public Media",
+      "title": "St. Nick: Who And Why Are Milwaukeeans Celebrating Him?",
+      "url": "https://www.wuwm.com/post/st-nick-who-and-why-are-milwaukeeans-celebrating-him"
+    },
+    {
+      "publisher": "The Cincinnati Enquirer",
+      "title": "Nick before Kris: How St. Nicholas Day became a Cincinnati tradition",
+      "url": "https://www.yahoo.com/news/nick-kris-st-nicholas-day-030005845.html"
+    },
+    {
+      "publisher": "USC Digital Folklore Archives",
+      "title": "St. Nick's Day",
+      "url": "https://folklore.usc.edu/?p=26084"
+    },
+    {
+      "publisher": "St. Nicholas Center",
+      "title": "St. Nick's: a merry Milwaukee tradition",
+      "url": "https://www.stnicholascenter.org/around-the-world/customs/united-states/milwaukee"
+    }
+  ]
+}

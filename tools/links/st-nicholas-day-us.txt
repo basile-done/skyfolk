@@ -1,0 +1,15 @@
+The eve, small hours: the bare step, a child looks out and yawns | st-nicholas-day-us:lead,clear-night,night,rising,-3
+The eve, morning: both children sit on the step and polish their shoes, dull to shiny | st-nicholas-day-us:lead,sunny,morning,rising,2
+The eve, dusk: the two pairs set out on the step, the carrot on the sill, a look at the sky | st-nicholas-day-us:lead,partlycloudy,dusk,rising:0,1
+The eve, evening, snow: snow on the hood and the cards, none on the shoes; a palm held out | st-nicholas-day-us:lead,snowy,night,rising:0,freezing,-5
+The day, small hours: a child peeks and goes in; with nobody on screen the shoes are full and the carrot gone | st-nicholas-day-us:day,clear-night,night,rising,-4
+The day, dawn: the children run out, lift the orange, a coin, a candy cane and the ball | st-nicholas-day-us:day,sunny,dawn,rising,-2
+The day, morning: the find, then the orange eaten on the step | st-nicholas-day-us:day,cloudy,morning,rising,0
+The day, afternoon: the find, then the ball bounced and tossed beside the house | st-nicholas-day-us:day,sunny,afternoon,3
+The day, afternoon, rain: no ball game; treats under the hood, drops from its edge, no umbrellas | st-nicholas-day-us:day,rainy,afternoon,6
+The day, afternoon, ice: the one slip on the way out to the ball; breath | st-nicholas-day-us:day,sunny,afternoon,freezing,-6
+The day, dusk: the shoes picked up and carried in under the lit window | st-nicholas-day-us:day,partlycloudy,dusk,rising:0,1
+The day, evening, storm: the find in a hurry, then the shoes taken in | st-nicholas-day-us:day,lightning-rainy,night,rising:0,5
+The day, morning, fog: the pane lit by day, a soft glow on the children | st-nicholas-day-us:day,fog,morning,rising,2
+The day, afternoon, hot: the same clothes, the children sweat | st-nicholas-day-us:day,sunny,afternoon,hot,33
+Phone: the house, the full shoes and both children on one card (shoot at 390) | st-nicholas-day-us:day,sunny,morning,rising,1
