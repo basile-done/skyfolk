@@ -9,6 +9,12 @@ const TODAY_TEXT = {
   none: "No holiday today",
   noCountry: "No calendar chosen",
   noCountryLine: "No calendar is chosen, so no holiday plays; the everyday shows still come with their weather.",
+  // the same when the home's country has no calendar yet (uncoveredHome);
+  // "0": when the browser cannot name the country
+  noHome: "No calendar for {name} yet",
+  noHome0: "No calendar for this home yet",
+  noHomeLine: "Skyfolk has no calendar for {name} yet, so no holiday plays; the everyday shows still come with their weather.",
+  noHome0Line: "Skyfolk has no calendar for this home yet, so no holiday plays; the everyday shows still come with their weather.",
   about: "About today",
   close: "Close",
   "phase.dawn": "Dawn",
@@ -169,12 +175,22 @@ function phaseLines(w) {
     return { phase: p.phase, now: p.now, title: p.now ? tt("now", { phase: title }) : title, lines };
   });
 }
+// With no calendar followed, which words: "No calendar chosen", or, when
+// Skyfolk has no calendar for the home's country (uncoveredHome), "No
+// calendar for DR Congo yet" (the country named in the home's language) →
+// { key, vars }; the dialog's line is key + "Line".
+function noneKey(hass) {
+  const c = uncoveredHome();
+  if (!c) return { key: "noCountry", vars: {} };
+  const country = countryName(c, todayLocale(hass));
+  return country ? { key: "noHome", vars: { name: country } } : { key: "noHome0", vars: {} };
+}
 // The card's one line: the shows due, or why there are none. It says what
 // is, never how to change it: only its editor points to the settings
 // (pointerText).
-function summaryText(w) {
+function summaryText(w, home = noneKey()) {
   if (w.off) return tt("off");
-  if (w.noCountry) return tt("noCountry");
+  if (w.noCountry) return tt(home.key, home.vars);
   if (!w.shows.length) return tt("none");
   return w.shows.map((b) => `${b.name} · ${shortPart[b.part]}`).join(", ");
 }
@@ -219,12 +235,13 @@ function todayLocale(hass) {
 
 // The card's state now: the data and its lines, from the Skyfolk card on
 // the page (or a stand-in, todaySource). Worked out again only when the day,
-// the config or the weather and phase change, not on every state update.
+// the config, the home's calendar (defaultCultures) or the weather and
+// phase change, not on every state update.
 let TODAY_LAST = { key: null, w: null };
 function todayNow(host) {
   // sky: the card's sky as it plays (skyOn), so that a preview's sky:0 or sky:1 counts
   const src = todaySource(host._config || {}, host._hass), n = DAY.of(src._date()), cfg = { ...(src._config || {}), sky: skyOn(src) }, ctx = seasonCtx(src);
-  const key = JSON.stringify([n, cfg, { ...ctx, date: null }]);
+  const key = JSON.stringify([n, cfg, defaultCultures(), { ...ctx, date: null }]);
   if (key !== TODAY_LAST.key) TODAY_LAST = { key, w: whatsOn(n, cfg, ctx) };
   return TODAY_LAST.w;
 }
@@ -237,7 +254,8 @@ function mount(host) {
   const card = root.querySelector("ha-card"), dlg = root.querySelector("dialog");
   const render = () => {
     const w = todayNow(host);
-    card.querySelector(".s").textContent = summaryText(w);
+    const home = noneKey(host._hass);
+    card.querySelector(".s").textContent = summaryText(w, home);
     card.title = tt("tap");
     if (!dlg.open) return;
     root.querySelector(".date").textContent = new Intl.DateTimeFormat(todayLocale(host._hass), { weekday: "long", day: "numeric", month: "long" }).format(DAY.date(w.day));
@@ -247,7 +265,7 @@ function mount(host) {
     // The long view once the file of a show shown is here; before that, without
     // one, or when one failed (then one quiet line), the phase by phase lines.
     const view = aboutView(w, (id) => ABOUT.get(id)), failed = aboutIds(w).some((id) => ABOUT.failed(id));
-    const top = [...(w.noCountry ? [tt("noCountryLine")] : []), ...(reduced ? [tt("reduced")] : []), ...(w.hidden.length && !view.full ? [hiddenText(w.hidden)] : [])];
+    const top = [...(w.noCountry ? [tt(`${home.key}Line`, home.vars)] : []), ...(reduced ? [tt("reduced")] : []), ...(w.hidden.length && !view.full ? [hiddenText(w.hidden)] : [])];
     root.querySelector(".body").innerHTML = top.map((l) => `<p>${esc(l)}</p>`).join("")
       + (view.full ? aboutHtml(view, w) : phaseLines(w).map((p) => `<section data-phase="${p.phase}"><h3${p.now ? ' class="now"' : ""}>${esc(p.title)}</h3>${p.lines.map((l) => `<p>${esc(l)}</p>`).join("")}</section>`).join(""))
       + (failed ? `<p class="failed">${esc(tt("about.failed"))}</p>` : "")

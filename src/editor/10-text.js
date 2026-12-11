@@ -73,6 +73,12 @@ const TEXT = {
   calRegional: "{name} regional",
   noCountry: "No calendar chosen",
   noCountryHint: "Add a calendar below to play its holidays; the everyday shows play meanwhile.",
+  // the same when the home's country has no calendar yet; "0": when the
+  // browser cannot name the country
+  noHome: "No calendar for {name} yet",
+  noHome0: "No calendar for this home yet",
+  noHomeHint: "Skyfolk has no calendar for {name} yet. You can follow other calendars: add one below to play its holidays; the everyday shows play meanwhile.",
+  noHome0Hint: "Skyfolk has no calendar for this home yet. You can follow other calendars: add one below to play its holidays; the everyday shows play meanwhile.",
   added: "{n} added",
   offByYou: "{n} off",
   holidaysOn: "{n} holidays on",

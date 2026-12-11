@@ -35,7 +35,7 @@
  *     warm: 30                        # above = hot
  *   seasonal: true                    # optional; false = no seasonal shows at all (master switch)
  *   shows:                            # optional; which shows play (the visual editor writes it)
- *     cultures: [romania]             #   groups followed: romania, romania/national, romania/regional (default: romania)
+ *     cultures: [romania]             #   groups followed: romania, romania/national, romania/regional (default: the home country's calendar, or none)
  *     holidays: { rusalii-ro: false } #   single holidays off or on by hand
  *     everyday: { snowman: false }    #   changes to the everyday shows (on by default)
  *   seasons:                          # optional; turn single seasons on or off by id
@@ -4220,8 +4220,9 @@ const VIEW_COVER = {
 //               that does not come that day (polar day or night) means the
 //               part does not play: nothing waits for it (phaseOk)
 //   cultures    a holiday's calendars, ["romania"]: a card that follows its
-//               group in one of them (shows.cultures, else DEFAULT_CULTURES:
-//               the whole calendar, or its national or regional half)
+//               group in one of them (shows.cultures, else the home's
+//               calendar, defaultCultures: the whole calendar, or its
+//               national or regional half)
 //               switches it on unless it says otherwise; a key of CULTURES.
 //               Everyday shows have none
 //   defaultOn   true or false: whether an everyday show (or a holiday that
@@ -4495,24 +4496,47 @@ for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // "<calendar>" (the whole country: its national and its regional holidays,
 // now and later), "<calendar>/national" and "<calendar>/regional". Regions
 // are not selected, stored or filtered by: `region` is a fact for people.
-// The calendars a show can name, with their names for people.
+// The calendars a show can name, with their names for people. Their order
+// here is the order the stored shows.cultures is written in (groupsText).
 const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States" });
-// Followed without shows.cultures: the whole first calendar, for good, so no
-// dashboard changes when a second one ships (dev/EDITOR.md, question 2).
-const DEFAULT_CULTURES = Object.freeze(["romania"]);
+// The order people are offered the calendars in (the editor's "Add a
+// calendar"; the README's calendar table follows it): every key of
+// CULTURES, once.
+const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia"]);
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
-// calendar belongs to: a new card starts with its home's calendar (stubShows).
+// calendar belongs to.
 const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US" });
-// The shows part a new card starts with, from hass.config.country: {} for a
-// home in Romania (no shows.cultures means Romania) or when the country is
-// not known; the home's calendar; or no calendar (cultures: [], the
-// everyday shows still play) for a country without one yet.
-function stubShows(hass) {
-  const code = hass && hass.config && typeof hass.config.country === "string" ? hass.config.country.trim().toUpperCase() : "";
-  if (!code) return {};
-  const c = Object.keys(CULTURE_COUNTRY).find((k) => CULTURE_COUNTRY[k] === code);
-  if (c && DEFAULT_CULTURES.length === 1 && DEFAULT_CULTURES[0] === c) return {};
-  return { shows: { cultures: c ? [c] : [] } };
+// ---- the home's calendar (docs/DECISIONS.md, "Choosing shows")
+// A card without shows.cultures follows the calendar of its home's country
+// when Skyfolk has one, else no calendar (the everyday shows still play).
+// The home's country is Home Assistant's hass.config.country: every card,
+// today card and editor hands each hass it gets to homeFrom, so the card,
+// the today card, the editor and the self-test read the same default. One
+// page has one home. Nothing is stored.
+const HOME_COUNTRY = { code: "" };
+// An ISO 3166 code as Home Assistant gives it ("ro", " RO") → "RO", or "".
+const countryCode = (v) => (typeof v === "string" && /^[A-Za-z]{2}$/.test(v.trim()) ? v.trim().toUpperCase() : "");
+// Take the home's country from a hass (one without config changes nothing).
+function homeFrom(hass) {
+  if (hass && hass.config && typeof hass.config === "object") HOME_COUNTRY.code = countryCode(hass.config.country);
+  return HOME_COUNTRY.code;
+}
+// The calendar of a country (code), or null.
+const calendarOf = (code) => Object.keys(CULTURE_COUNTRY).find((k) => CULTURE_COUNTRY[k] === countryCode(code)) || null;
+// The followed entries of a card without shows.cultures: the home's calendar, or none.
+const defaultCultures = () => { const c = calendarOf(HOME_COUNTRY.code); return c ? [c] : []; };
+// The home's country when Skyfolk has no calendar for it ("CD"), else ""
+// (a covered country, or none known).
+const uncoveredHome = () => (HOME_COUNTRY.code && !calendarOf(HOME_COUNTRY.code) ? HOME_COUNTRY.code : "");
+// A country's name in a language (Intl.DisplayNames), or null when the
+// browser cannot name it (ZZ is the code of an unknown region).
+function countryName(code, lang) {
+  try {
+    const n = code === "ZZ" ? null : new Intl.DisplayNames([lang || "en", "en"], { type: "region", fallback: "none" }).of(code);
+    return n && n !== code ? n : null;
+  } catch (e) {
+    return null;
+  }
 }
 const isPlainMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const hasOwn = (m, k) => isPlainMap(m) && Object.prototype.hasOwnProperty.call(m, k);
@@ -4531,10 +4555,10 @@ function parseGroup(g) {
   return m ? { calendar: m[1], halves: m[2] ? [m[2]] : [...HALVES] } : null;
 }
 // The followed entries as they are stored: shows.cultures when it is a list
-// (an empty list: none), else the default.
+// (an empty list: none), else the home's calendar (defaultCultures).
 function culturesOf(cfg) {
   const c = cfg && isPlainMap(cfg.shows) ? cfg.shows.cultures : null;
-  return Array.isArray(c) ? c : DEFAULT_CULTURES;
+  return Array.isArray(c) ? c : defaultCultures();
 }
 // The groups followed by a list of entries, per calendar: { romania: {
 // national: true, regional: true } } (a calendar this build does not know
@@ -4615,7 +4639,8 @@ const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]
 const showById = (id) => { const k = showId(id); return SEASONS.find((s) => s.id === k) || null; };
 // The shows part in its smallest stable form → { shows, seasons } (null: no
 // key). cfg: as the card plays it (gated by version). Rules:
-//   - cultures in groupsText's form, left out when it is the default;
+//   - cultures in groupsText's form, left out when it is the default (the
+//     home's calendar, or none: defaultCultures);
 //   - holidays: false only for a holiday a followed group contains, true
 //     only for one no followed group contains; everyday: only what differs
 //     from the default; both sorted, left out when empty;
@@ -4638,7 +4663,7 @@ function showsCanonical(cfg) {
   const rest = {};
   for (const id of Object.keys(old)) if (!showById(id)) rest[id] = old[id];
   const shows = {};
-  if (!sameList(cultures, DEFAULT_CULTURES)) shows.cultures = cultures;
+  if (!sameList(cultures, defaultCultures())) shows.cultures = cultures;
   if (Object.keys(holidays).length) shows.holidays = sortedMap(holidays);
   if (Object.keys(everyday).length) shows.everyday = sortedMap(everyday);
   for (const k of Object.keys(sh)) if (!SHOWS_PARTS.includes(k)) shows[k] = sh[k];
@@ -5328,10 +5353,11 @@ function weatherEntity(configured, states) {
 // A new card's config, for the card picker (getStubConfig) and the editor's
 // Reset all: a weather entity, written down so that the card keeps it when
 // others are added (stubWeather; none: no entity, the card works without
-// one), and the calendar of the home's country (stubShows).
+// one). Nothing about the shows: a card without shows.cultures follows its
+// home's calendar, or none where Skyfolk has none (defaultCultures).
 function stubConfig(hass) {
   const entity = stubWeather(hass && hass.states);
-  return { ...(entity ? { entity } : {}), ...stubShows(hass) };
+  return entity ? { entity } : {};
 }
 // The weather entity a new card starts with: the first weather.* by id that
 // is available (not "unavailable" or "unknown") and gives a temperature (a
@@ -5516,6 +5542,7 @@ class SkyfolkCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass); // the home's calendar: what a card without shows.cultures follows
     if (this._off === true) return this._notice();
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;
@@ -5898,7 +5925,7 @@ const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, 
 // the frame (editor/45-frame.js).
 const CORE_URL = import.meta.url;
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, culturesOf, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -5940,6 +5967,7 @@ class SkyfolkEditorShell extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass);
     if (this._ed) this._ed.hass = hass;
   }
 
@@ -6092,7 +6120,7 @@ function editorPicked(onEnd) {
 // picker entry; the card's code is skyfolk-today.js next to the card,
 // fetched once per page when the card is first placed (as the editor's).
 // The core names the today file uses (written by the build, as kit).
-const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, dashReadOnly, dashTarget, evening, follow, followedGroups, isEveryday, isPlainMap, line, out, ownDialog, pageLovelace, px, rule, seasonCtx, seasonOn, shown, skyOn, todaySource, viewFromUrl });
+const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, countryName, dashReadOnly, dashTarget, defaultCultures, evening, follow, followedGroups, isEveryday, isPlainMap, line, out, ownDialog, pageLovelace, px, rule, seasonCtx, seasonOn, shown, skyOn, todaySource, uncoveredHome, viewFromUrl });
 const TODAY = {
   ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pointer, pure }
   failed: (e) => (e && e.sfVersion
@@ -6134,6 +6162,7 @@ class SkyfolkTodayCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass);
     if (this._ui) this._ui.update();
   }
 
@@ -6289,7 +6318,7 @@ export const __test = Object.freeze({
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps, puddlesOn, skyOn,
   SHOW, DECOR, CAPS, DIALOG, dialogEvent, dialogReset, editDialogOpen, framedPage, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
-  CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, CULTURE_COUNTRY, stubShows, stubConfig, sunOf, culturesOf, preselected, showsProblem, isEveryday,
+  CONFIG_DEFAULTS, CULTURES, CALENDAR_ORDER, CULTURE_COUNTRY, HOME_COUNTRY, homeFrom, calendarOf, defaultCultures, uncoveredHome, countryName, stubConfig, sunOf, culturesOf, preselected, showsProblem, isEveryday,
   SETTINGS, SHOWS_PARTS, settingsGate, versionsFor, storedVersion, wholeIn, bandsOf, BAND_KEYS, BAND_RANGE, cardSettings, SKY_PERCENT,
   HALVES, holidayKind, parseGroup, groupsOf, followedGroups, groupHas, showsReadable, groupsText, showsCanonical, withShows, showsFollow, showsSet, showsClear, newIn, releaseOf, RELEASE_RE,
   EDITOR, editorUrl, editorKit, editorPreview, editorPicked, EDITOR_PICK, SkyfolkEditorShell,

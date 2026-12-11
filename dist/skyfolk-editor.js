@@ -3,7 +3,7 @@
 export const version = "0.3.1";
 export default function (K) {
 "use strict";
-const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, culturesOf, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn } = K;
+const { $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -81,6 +81,12 @@ const TEXT = {
   calRegional: "{name} regional",
   noCountry: "No calendar chosen",
   noCountryHint: "Add a calendar below to play its holidays; the everyday shows play meanwhile.",
+  // the same when the home's country has no calendar yet; "0": when the
+  // browser cannot name the country
+  noHome: "No calendar for {name} yet",
+  noHome0: "No calendar for this home yet",
+  noHomeHint: "Skyfolk has no calendar for {name} yet. You can follow other calendars: add one below to play its holidays; the everyday shows play meanwhile.",
+  noHome0Hint: "Skyfolk has no calendar for this home yet. You can follow other calendars: add one below to play its holidays; the everyday shows play meanwhile.",
   added: "{n} added",
   offByYou: "{n} off",
   holidaysOn: "{n} holidays on",
@@ -530,9 +536,9 @@ const CHANGE = {
   // "Reset all": every setting back to what a new card gets: `type` and
   // Home Assistant's own keys (where the card sits, when it shows) stay; the
   // rest is the card picker's stub (stubConfig): the first weather entity by
-  // id that is available and gives a temperature, else the first by id, and
-  // the calendar of the home's country (nothing written for Romania, which
-  // no shows.cultures means).
+  // id that is available and gives a temperature, else the first by id; no
+  // shows.cultures, so the card follows its home's calendar (or none where
+  // Skyfolk has none: defaultCultures).
   reset(cfg, hass) {
     return canonical({ ...resetSettings(cfg), ...stubConfig(hass) }, Object.keys(isPlainMap(cfg) ? cfg : {}));
   },
@@ -576,8 +582,9 @@ function calendarBlocks(cfg) {
     regional: { on: !!g[c].regional, n: halfCount(c, "regional") },
   }));
 }
-// The countries that can be added: this version's calendars not followed.
-const addable = (cfg) => Object.keys(CULTURES).filter((c) => !followedCalendars(cfg).includes(c)).map((value) => ({ value, label: CULTURES[value] }));
+// The calendars that can be added: this version's calendars not followed,
+// in the order people are offered them (CALENDAR_ORDER).
+const addable = (cfg) => CALENDAR_ORDER.filter((c) => !followedCalendars(cfg).includes(c)).map((value) => ({ value, label: CULTURES[value] }));
 // The entries this version does not know, kept and listed "not in this
 // version" with a remove button: [{ kind, key }].
 function unknowns(cfg) {
@@ -588,10 +595,21 @@ function unknowns(cfg) {
   return out;
 }
 
+// With no calendar followed, which words (the summary's first part and the
+// hint under it): "No calendar chosen", or, when Skyfolk has no calendar
+// for the home's country (uncoveredHome), "No calendar for DR Congo yet"
+// (named in the language of locale) → { label, hint }.
+function noneText(locale) {
+  const c = uncoveredHome();
+  if (!c) return { label: tr("noCountry"), hint: tr("noCountryHint") };
+  const country = countryName(c, locale);
+  return country ? { label: tr("noHome", { name: country }), hint: tr("noHomeHint", { name: country }) } : { label: tr("noHome0"), hint: tr("noHome0Hint") };
+}
 // The summary line: "Romania · Serbia regional · 2 added · 1 off · 27
-// holidays on"; with no country followed it invites the user to add one.
+// holidays on"; with no calendar followed it says so (noneText), and the
+// hint under it invites the user to add one.
 // null when the shows part cannot be read.
-function summary(cfg) {
+function summary(cfg, locale) {
   if (!readable(cfg)) return null;
   const g = gated(cfg), groups = followedGroups(g), hol = holidaysOf();
   const cals = sortCultures(Object.keys(groups)).filter((c) => CULTURES[c] && (groups[c].national || groups[c].regional)).map((c) => {
@@ -601,7 +619,7 @@ function summary(cfg) {
   const states = hol.map((s) => rowState(s, g));
   const added = states.filter((x) => x === "added").length, off = states.filter((x) => x === "excluded").length;
   const on = g.seasonal === false ? 0 : states.filter((x) => x === "inherited" || x === "added").length;
-  const parts = cals.length ? [...cals] : [tr("noCountry")];
+  const parts = cals.length ? [...cals] : [noneText(locale).label];
   if (added) parts.push(tr("added", { n: added }));
   if (off) parts.push(tr("offByYou", { n: off }));
   parts.push(on === 1 ? tr("holidaysOn1") : tr("holidaysOn", { n: on }));
@@ -1933,7 +1951,6 @@ class Editor {
     $(".bands .h").textContent = tr("help.bands");
     $(".bo").textContent = tr("bandsOrder");
     $(".bad").textContent = tr("unreadable");
-    $(".hint").textContent = tr("noCountryHint");
     $(".sb").textContent = tr("skyBothOff");
     $(".wl").textContent = tr("weatherNoSky");
     $(".vt").textContent = tr("viewBackground");
@@ -2055,6 +2072,7 @@ class Editor {
 
   set hass(h) {
     this.h = h;
+    homeFrom(h);
     this.frame.hass(h);
     for (const f of Object.values(this.forms)) f.hass = h;
     if (this.keyOf(h) !== this.key) this.render();
@@ -2066,7 +2084,7 @@ class Editor {
   keyOf(h) {
     const ids = Object.keys((h && h.states) || {}).filter((id) => /^(weather|sun)\./.test(id)).sort().join();
     const cfg = this.cfg || {};
-    return [localeOf(h), today(), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
+    return [localeOf(h), today(), homeFrom(h), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
   }
 
   set lovelace(l) {
@@ -2286,7 +2304,7 @@ class Editor {
     const reset = [...new Set([...(this.wasReset || []), ...resetBy(cfg)])].sort();
     $(".rs").hidden = !reset.length;
     $(".rs").textContent = reset.length ? tr("resetByUpdate", { list: andList(reset.map((n) => (TEXT[`setting.${n}`] ? tr(`setting.${n}`) : TEXT[`label.${n}`] ? tr(`label.${n}`) : n))) }) : "";
-    const sum = summary(cfg), off = g.seasonal === false, ns = noSky(cfg);
+    const sum = summary(cfg, localeOf(h)), off = g.seasonal === false, ns = noSky(cfg);
     // the sky off: the sliders hidden (their values kept), the texts without the sky
     if (this.skyWas !== ns) { this.skyWas = ns; this.labels(); }
     $('[data-slot="sky"]').hidden = ns;
@@ -2305,6 +2323,7 @@ class Editor {
     $(".shows").classList.toggle("off", off);
     $(".lbl").textContent = sum ? sum.text : "";
     $(".hint").hidden = !(sum && sum.none);
+    $(".hint").textContent = noneText(localeOf(h)).hint;
     $(".bad").hidden = !!sum;
     $(".lists").hidden = !sum;
     if (sum) {
@@ -2342,7 +2361,7 @@ class Editor {
       }));
       // the lists
       const rows = holidayRows(cfg, n, localeOf(h), phaseNow());
-      this.hol.countries = Object.keys(CULTURES).map((value) => ({ value, label: CULTURES[value] }));
+      this.hol.countries = CALENDAR_ORDER.map((value) => ({ value, label: CULTURES[value] }));
       this.hol.rows = rows;
       this.hol.group = filterGroup(cfg, this.f);
       this.hol.changes = sum.changed;
@@ -2508,7 +2527,7 @@ const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
-    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
+    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, noneText, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
     framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };

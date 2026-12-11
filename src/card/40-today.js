@@ -47,6 +47,7 @@ class SkyfolkTodayCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass);
     if (this._ui) this._ui.update();
   }
 

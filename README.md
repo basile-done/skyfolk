@@ -13,12 +13,12 @@ nights without a holiday. More calendars are planned.
 
 | Calendar | Holiday shows | Regional shows |
 | --- | --- | --- |
+| Netherlands (`netherlands`) | 10 | 3 |
 | Germany (`germany`) | 6 | 0 |
 | United States (`usa`) | 12 | 5 |
-| Netherlands (`netherlands`) | 10 | 3 |
+| Romania (`romania`) | 26 | 8 |
 | France (`france`) | 8 | 0 |
 | Portugal (`portugal`) | 21 | 12 |
-| Romania (`romania`) | 26 | 8 |
 | Serbia (`serbia`) | 11 | 2 |
 
 "Holiday shows" counts every holiday of the calendar, national and
@@ -26,10 +26,8 @@ regional; "Regional shows" is how many of them are customs of one region
 or community (every one is listed under [The shows](#the-shows)). The
 lantern walk of Martinstag is in both the German and the Dutch calendar,
 and Serbia's Ramazanski bajram is listed twice, by the Novi Pazar and the
-Belgrade calendar, with one show. The calendars are in order of the
-number of Home Assistant installations where each one comes from (Home
-Assistant's public analytics, December 2026). Any show of any calendar
-can be turned on, wherever you live.
+Belgrade calendar, with one show. Any show of any calendar can be turned
+on, wherever you live.
 
 <p align="center"><img src="docs/images/christmas-night.webp" width="100%" alt="Christmas night in the snow on a desktop dashboard: snow falls over snow-capped cards, the sleigh crosses the top of the view, a tree and gifts stand on a card, the porch camera shows the night"></p>
 
@@ -66,11 +64,14 @@ can be turned on, wherever you live.
    each one is about. It has no settings of its own: its editor only says
    where the Skyfolk card is.
 
-A new card starts with the calendar of your home (as set in Home
-Assistant's **Settings → System → General**) when Skyfolk has one.
-Otherwise no calendar is followed: no holiday plays, the everyday shows
-still come with their weather, and the "what's on today" card says "No
-calendar chosen" until you add one in the Skyfolk card's editor. If the
+Until you choose calendars in its editor, a Skyfolk card follows the
+calendar of your home (the country set in Home Assistant's **Settings →
+System → General**) when Skyfolk has one. Otherwise no calendar is followed: no
+holiday plays, the everyday shows still come with their weather, and the
+Skyfolk card's editor and the "what's on today" card say there is no
+calendar for your country yet ("No calendar for Congo - Kinshasa yet", the
+name in your language). Any other calendar can still be followed: add it
+in the Skyfolk card's editor. If the
 weather strip says "No weather entity", see
 [Requirements](#requirements). Everything else is optional; every option
 is under [Configuration](#configuration).
@@ -321,7 +322,7 @@ All options:
 | `phase_strength` | `100` | Strength of the dawn and dusk tint, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { phase_strength: 2 }`. |
 | `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C, whole degrees from −60 to 60; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
-| `shows` | the whole Romanian calendar, every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `portugal`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ halloween-us: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
+| `shows` | the whole calendar of the home's country (Home Assistant's Settings → System → General) when Skyfolk has one, else none; every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `portugal`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ halloween-us: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
 | `seasons` | none | The older way to turn single shows on or off by id, e.g. `seasons: { snowman: false }`; still read. Where `shows` names the same show, `shows` wins; the editor moves these into `shows` when it saves. |
 | `breaks` | `false` | `false`: the shows play without a pause. `true`: a show plays for `play_minutes`, then rests for `break_minutes`. |
 | `play_minutes` | `1` | With breaks: minutes a show keeps playing in one go, a whole number from 1 to 99. |
@@ -346,11 +347,27 @@ afterglow, so a show may be cut short by its neighbour. Shows whose days
 fall on the same date take turns, one run each (Noël and Weihnachten share
 24 and 25 December). A regional custom names its region. Every show of
 the calendars you pick, national and regional, is on by default (a card without
-`shows:` follows Romania's); follow only a calendar's national or regional half if
+`shows: cultures:` follows the calendar of its home's country, or none when
+Skyfolk has none yet); follow only a calendar's national or regional half if
 you prefer, and switch off any show you do not want; any show of any
 calendar can be turned on. In the YAML a holiday's id
 goes under `shows: holidays:`, the snowman's and the fireflies' under
 `shows: everyday:`.
+
+**Netherlands** (`netherlands`):
+
+| Id | Show | When |
+| --- | --- | --- |
+| `driekoningen-nl` | Driekoningen zingen (Noord-Brabant): three children in paper crowns behind a star go from door to door with a rommelpot, then sing for a jury and its egg cakes, one with the bean | 6 Jan |
+| `pasen-nl` | Pasen: a branch hung with eggs, eggs painted at the kitchen table, the hare at dawn, the egg hunt and the Easter loaf | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `koningsdag-nl` | Koningsdag: spots claimed with chalk on the eve, then the children's street market in orange | 26–27 Apr (day 27 Apr; 26 Apr when the 27th is a Sunday) |
+| `dauwtrappen-nl` | Dauwtrappen: a walk through the dew at dawn, cyclists, breakfast on a cloth | Ascension Day, dawn and morning only |
+| `leidens-ontzet-nl` | Leidens Ontzet (Zuid-Holland): hutspot ladled at a long table as a boat comes up the canal, the herring and white loaf at the weigh-house at dawn, the fair's carousel | The evening of 2 Oct and 3 Oct (day 3 Oct) |
+| `dierendag-nl` | Dierendag: a dog, a cat and a rabbit are spoiled with treats and a long walk | 4 Oct |
+| `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk (also in the German calendar) | 10–11 Nov (day 11 Nov) |
+| `midwinterhoorn-nl` | Midwinterhoornblazen (Overijssel, Gelderland): a long wooden horn wetted and blown over a well at dusk, a second blower answering from a far farm; a maker hollows a horn by day | The first Sunday of Advent |
+| `kerst-nl` | Kerst: the Christmas box from work, the long family dinner on the first day, visits on the second, the tree carried out afterwards | 24–28 Dec (days 25–26 Dec) |
+| `oud-en-nieuw-nl` | Oud en Nieuw: the queue at the oliebollen stall, the plate on the table, the clock striking twelve, the New Year's dive into the sea | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
 
 **Germany** (`germany`):
 
@@ -380,20 +397,40 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `christmas-us` | Christmas: baking, house lights on at dusk, stockings by the fireplace, cookies and milk for Santa, presents by the tree in the morning | 23–25 Dec (day 25 Dec) |
 | `new-year-us` | New Year: a crowd in winter coats watches the ball slide down its pole, paper hats, horns, confetti and fireworks at midnight | 31 Dec – 1 Jan |
 
-**Netherlands** (`netherlands`):
+**Romania** (`romania`). Until
+0.3.0 these ids had no `-ro` (`christmas` for Crăciun, `paste`, `rusalii`,
+…); the old ids still work wherever you give an id (`shows:`, `seasons:`,
+`seasonal_preview`, preview links), and the visual editor writes the new
+ones when you save.
 
 | Id | Show | When |
 | --- | --- | --- |
-| `driekoningen-nl` | Driekoningen zingen (Noord-Brabant): three children in paper crowns behind a star go from door to door with a rommelpot, then sing for a jury and its egg cakes, one with the bean | 6 Jan |
-| `pasen-nl` | Pasen: a branch hung with eggs, eggs painted at the kitchen table, the hare at dawn, the egg hunt and the Easter loaf | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
-| `koningsdag-nl` | Koningsdag: spots claimed with chalk on the eve, then the children's street market in orange | 26–27 Apr (day 27 Apr; 26 Apr when the 27th is a Sunday) |
-| `dauwtrappen-nl` | Dauwtrappen: a walk through the dew at dawn, cyclists, breakfast on a cloth | Ascension Day, dawn and morning only |
-| `leidens-ontzet-nl` | Leidens Ontzet (Zuid-Holland): hutspot ladled at a long table as a boat comes up the canal, the herring and white loaf at the weigh-house at dawn, the fair's carousel | The evening of 2 Oct and 3 Oct (day 3 Oct) |
-| `dierendag-nl` | Dierendag: a dog, a cat and a rabbit are spoiled with treats and a long walk | 4 Oct |
-| `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk (also in the German calendar) | 10–11 Nov (day 11 Nov) |
-| `midwinterhoorn-nl` | Midwinterhoornblazen (Overijssel, Gelderland): a long wooden horn wetted and blown over a well at dusk, a second blower answering from a far farm; a maker hollows a horn by day | The first Sunday of Advent |
-| `kerst-nl` | Kerst: the Christmas box from work, the long family dinner on the first day, visits on the second, the tree carried out afterwards | 24–28 Dec (days 25–26 Dec) |
-| `oud-en-nieuw-nl` | Oud en Nieuw: the queue at the oliebollen stall, the plate on the table, the clock striking twelve, the New Year's dive into the sea | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
+| `sf-andrei-ro` | Sfântul Andrei: garlic on the cards, wolves and shy ghosts by night | 28 Nov – 2 Dec (day 30 Nov) |
+| `ziua-nationala-ro` | 1 Decembrie, National Day: tricolour bunting, hora dancers, a fly-past | 29 Nov – 3 Dec (day 1 Dec) |
+| `mos-nicolae-ro` | Moș Nicolae: polished boots, filled at night | 4–8 Dec (day 6 Dec) |
+| `ignat-ro` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
+| `craciun-ro` | Crăciun, Christmas: carollers and a fir tree, then Santa, the sleigh and gifts, then the Capra and Ursul | 21–28 Dec (day 25 Dec) |
+| `anul-nou-ro` | Anul Nou, New Year: Plugușorul, a sorcova, midnight fireworks | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
+| `boboteaza-ro` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
+| `dragobete-ro` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
+| `martisor-ro` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
+| `opt-martie-ro` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
+| `maslenita-ro` | Maslenița (Dobrogea, the Lipovan villages of the Danube Delta): Cheese Week by the lagoon, a stack of blini that grows day by day, a chain dance, young and old bowing on Forgiveness Sunday | Monday to the Monday after (day Forgiveness Sunday, Orthodox Easter − 49 days) |
+| `cucii-ro` | Cucii (Muntenia, Brănești): a paper-flower mask is made, masked bell-runners scatter winter's wisps and wish a neighbour health | Saturday to Monday (day the Monday that opens Lent, Orthodox Easter − 48 days) |
+| `lazarelul-ro` | Lăzărelul (Dobrogea, Tulcea): girls rehearse the chain dance; on the day the chain winds from yard to yard and shares out eggs, flour and coins by lantern; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
+| `florii-ro` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild; on the morning of the day the willow goes to a small church far off and comes home | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
+| `paste-ro` | Paște, Orthodox Easter: red eggs; in Easter Sunday's small hours the candle light carried home from a small church far off; the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
+| `junii-brasovului-ro` | Junii Brașovului (Transilvania, Brașov): a blanket toss, the meadow made ready, then the riders behind their banner, the open hora and the mace by the rocks | Friday to Sunday (day the first Sunday after Orthodox Easter, + 7 days) |
+| `caloianul-ro` | Caloianul (Muntenia and Dobrogea): three girls shape a clay rain-doll, tuck it under flowers and send it drifting along the card tops while a small cloud brings the first drops | Monday to Saturday (days the third Tuesday to Thursday after Orthodox Easter, + 16 to + 18 days) |
+| `paparuda-ro` | Paparuda (Muntenia, Oltenia, Dobrogea): a child in green leaves dances along the cards with clapping friends while villagers empty buckets of water; in real rain the buckets become rain hats | Wednesday to Friday (day the third Thursday after Orthodox Easter, + 18 days) |
+| `armindeni-ro` | Armindeni: a May pole carried home and raised at the gate with a fiddler and wormwood wine, then left to wait for the wheat | 30 Apr – 3 May (day 1 May) |
+| `sambra-oilor-ro` | Sâmbra oilor (Maramureș, Țara Oașului): the fold built, the ewes milked and each one's milk measured and tallied, a meal and a dance, then the flock climbs to the mountain | Friday to Tuesday (day the first Sunday of May; the Sunday after when that is Orthodox Easter) |
+| `tanjaua-ro` | Tânjaua de pe Mara (Maramureș): pairs of lads at dressed yoke poles pull the first ploughman on his little cart to the stream for a splash, then dance by a carved gate | Friday to Monday (day the second Sunday of May) |
+| `unu-iunie-ro` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
+| `rusalii-ro` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
+| `sanziene-ro` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
+| `sf-ilie-ro` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first honey | 18–22 Jul (day 20 Jul) |
+| `sf-maria-ro` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
 
 **France** (`france`):
 
@@ -433,41 +470,6 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `madeiro-pt` | Madeiro de Natal (Beira Interior): the great log pile hauled in and lit, the village round the embers | 22–26 Dec (days 24–25 Dec) |
 | `a-festa-pt` | A Festa (Madeira): music on the church steps before dawn, the market stall, the stepped nativity, visits with a covered dish | 22–28 Dec (days 24–26 Dec) |
 | `passagem-de-ano-pt` | Passagem de Ano: the twelve raisins at the twelve strokes, the step into the year with the right foot, a few soft rockets | 31 Dec – 1 Jan |
-
-**Romania** (`romania`, the calendar a card plays without `shows:`). Until
-0.3.0 these ids had no `-ro` (`christmas` for Crăciun, `paste`, `rusalii`,
-…); the old ids still work wherever you give an id (`shows:`, `seasons:`,
-`seasonal_preview`, preview links), and the visual editor writes the new
-ones when you save.
-
-| Id | Show | When |
-| --- | --- | --- |
-| `sf-andrei-ro` | Sfântul Andrei: garlic on the cards, wolves and shy ghosts by night | 28 Nov – 2 Dec (day 30 Nov) |
-| `ziua-nationala-ro` | 1 Decembrie, National Day: tricolour bunting, hora dancers, a fly-past | 29 Nov – 3 Dec (day 1 Dec) |
-| `mos-nicolae-ro` | Moș Nicolae: polished boots, filled at night | 4–8 Dec (day 6 Dec) |
-| `ignat-ro` | Ignat: a pig's comedy escape from the farmer | 18–22 Dec (day 20 Dec) |
-| `craciun-ro` | Crăciun, Christmas: carollers and a fir tree, then Santa, the sleigh and gifts, then the Capra and Ursul | 21–28 Dec (day 25 Dec) |
-| `anul-nou-ro` | Anul Nou, New Year: Plugușorul, a sorcova, midnight fireworks | 29 Dec – 3 Jan (days 31 Dec – 1 Jan) |
-| `boboteaza-ro` | Boboteaza and Sf. Ion: frost, icicles, horses with ribbons, swimmers racing for a small wooden cross | 4–9 Jan (days 6–7 Jan) |
-| `dragobete-ro` | Dragobete: two birds build a nest, snowdrops | 22–26 Feb (day 24 Feb) |
-| `martisor-ro` | Mărțișor and Baba Dochia: snowdrops, a swallow brings the red-and-white cord, Baba Dochia sheds a coat a day | the two days before 1 Mar – 11 Mar (days 1–9 Mar) |
-| `opt-martie-ro` | 8 Martie: a card and flowers for mum | 6–10 Mar (day 8 Mar) |
-| `maslenita-ro` | Maslenița (Dobrogea, the Lipovan villages of the Danube Delta): Cheese Week by the lagoon, a stack of blini that grows day by day, a chain dance, young and old bowing on Forgiveness Sunday | Monday to the Monday after (day Forgiveness Sunday, Orthodox Easter − 49 days) |
-| `cucii-ro` | Cucii (Muntenia, Brănești): a paper-flower mask is made, masked bell-runners scatter winter's wisps and wish a neighbour health | Saturday to Monday (day the Monday that opens Lent, Orthodox Easter − 48 days) |
-| `lazarelul-ro` | Lăzărelul (Dobrogea, Tulcea): girls rehearse the chain dance; on the day the chain winds from yard to yard and shares out eggs, flour and coins by lantern; the next day the dress dries on the line | Friday to Sunday (day the Saturday before Florii, Orthodox Easter − 8 days) |
-| `florii-ro` | Florii, Orthodox Palm Sunday: willow catkins on the cards, a grandmother and her grandchild; on the morning of the day the willow goes to a small church far off and comes home | Friday to Tuesday around Palm Sunday (Orthodox Easter − 7 days) |
-| `paste-ro` | Paște, Orthodox Easter: red eggs; in Easter Sunday's small hours the candle light carried home from a small church far off; the lamb, the hare's egg hunt | Good Friday to the Thursday after (days Sunday–Tuesday) |
-| `junii-brasovului-ro` | Junii Brașovului (Transilvania, Brașov): a blanket toss, the meadow made ready, then the riders behind their banner, the open hora and the mace by the rocks | Friday to Sunday (day the first Sunday after Orthodox Easter, + 7 days) |
-| `caloianul-ro` | Caloianul (Muntenia and Dobrogea): three girls shape a clay rain-doll, tuck it under flowers and send it drifting along the card tops while a small cloud brings the first drops | Monday to Saturday (days the third Tuesday to Thursday after Orthodox Easter, + 16 to + 18 days) |
-| `paparuda-ro` | Paparuda (Muntenia, Oltenia, Dobrogea): a child in green leaves dances along the cards with clapping friends while villagers empty buckets of water; in real rain the buckets become rain hats | Wednesday to Friday (day the third Thursday after Orthodox Easter, + 18 days) |
-| `armindeni-ro` | Armindeni: a May pole carried home and raised at the gate with a fiddler and wormwood wine, then left to wait for the wheat | 30 Apr – 3 May (day 1 May) |
-| `sambra-oilor-ro` | Sâmbra oilor (Maramureș, Țara Oașului): the fold built, the ewes milked and each one's milk measured and tallied, a meal and a dance, then the flock climbs to the mountain | Friday to Tuesday (day the first Sunday of May; the Sunday after when that is Orthodox Easter) |
-| `tanjaua-ro` | Tânjaua de pe Mara (Maramureș): pairs of lads at dressed yoke poles pull the first ploughman on his little cart to the stream for a splash, then dance by a carved gate | Friday to Monday (day the second Sunday of May) |
-| `unu-iunie-ro` | 1 Iunie, Children's Day: a kite, bubbles, hopscotch, balloons | 30 May – 3 Jun (day 1 Jun) |
-| `rusalii-ro` | Rusalii, Orthodox Pentecost: green branches, the Călușari dance along the card tops | Friday to Wednesday around Pentecost (Orthodox Easter + 49 days; days Sunday–Monday) |
-| `sanziene-ro` | Sânziene: yellow flowers, a wreath, night fairies and fireflies | 22–26 Jun (day 24 Jun) |
-| `sf-ilie-ro` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first honey | 18–22 Jul (day 20 Jul) |
-| `sf-maria-ro` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
 
 **Serbia** (`serbia`):
 
@@ -587,12 +589,12 @@ clicks nothing and calls no Home Assistant API. Details in
 - **Dates follow the browser's clock:** a dashboard viewed from a time zone
   far from the home's may show the neighbouring date's show for a few hours
   around the change of date.
-- **Seven calendars** so far (Germany, the United States, the Netherlands,
-  France, Portugal, Romania, Serbia). A card added from the card picker
-  starts with the calendar of the home (Settings, System, General) when
-  Skyfolk has one, or with none followed otherwise, and with a weather
-  entity (the first that reports a temperature); a card without `shows:`
-  in its YAML plays the Romanian calendar; pick others in the editor. More
+- **Seven calendars** so far (the Netherlands, Germany, the United States,
+  Romania, France, Portugal, Serbia). A card that names no calendars (no
+  `shows: cultures:`, as a card added from the card picker) follows the
+  calendar of the home's country (Settings, System, General) when Skyfolk
+  has one, or none otherwise; pick others in the editor. A new card also
+  gets a weather entity (the first that reports a temperature). More
   holidays and calendars are planned.
 - **Layout:** shows play from the second row of cards down (with the weather
   card lower on the page, on the cards above it); with a single row of cards
@@ -652,8 +654,9 @@ and, in step 1, the resource list.
   takes no options and reads the Skyfolk card on the same view.
 - Calendars for `shows: cultures:` are `romania`, `france`, `germany`,
   `netherlands`, `portugal`, `serbia`, `usa`, or one half of one, such as
-  `romania/national` or `romania/regional`. Without `shows:` the card
-  plays the Romanian calendar.
+  `romania/national` or `romania/regional`. Without `shows: cultures:` the
+  card follows the calendar of the home's country (Home Assistant's
+  Settings → System → General) when Skyfolk has one, else none.
 
 **Steps**
 

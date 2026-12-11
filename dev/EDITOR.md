@@ -216,7 +216,11 @@ warning opens it again. The controls inside are as before.
   "Choosing shows"). The focus stays on the button pressed, or moves to
   "Add a calendar" when the calendar went. "Add a calendar" is a native
   dropdown of the calendars not followed yet (typing a name finds it),
-  drawn as a dashed pill under the rows. "Show in list" is gone.
+  drawn as a dashed pill under the rows, in the core's `CALENDAR_ORDER`
+  (the Netherlands, Germany, the United States, Romania, France,
+  Portugal, Serbia; the list's Calendar filter too; the README's calendar
+  table and show lists follow it, `facts.test.mjs`). "Show in list" is
+  gone.
 - **Holidays** (`shows.holidays`): one list of every holiday of every
   calendar. It opens on the Calendar choice **"Followed calendars"**
   (decided 6 December 2026): the holidays of the followed groups, those
@@ -460,11 +464,11 @@ ways out (`vbTip.*` in the text table):
   the card goes back to its default. Nothing is stored until you press
   Save.") and then writes what a new card from the picker gets (decided 6
   December 2026): `type`, Home Assistant's own layout keys (`grid_options`,
-  `layout_options`, `view_layout`, `visibility`) and the calendar of the
-  home's country and a weather entity (`stubConfig(hass)`, as the
-  card picker's stub: nothing for Romania, `cultures: []` for a country
-  without a calendar, no `entity` without a weather entity). The focus
-  goes back to "Reset all".
+  `layout_options`, `view_layout`, `visibility`) and a weather entity
+  (`stubConfig(hass)`, as the card picker's stub: no `entity` without a
+  weather entity), and nothing about the shows: the card then follows its
+  home's calendar (`defaultCultures`, 0.3.1). The focus goes back to
+  "Reset all".
 - **Reset by an update:** a setting whose stored version is not the
   installed one is named ("Reset by an update: Take breaks. The value
   stored before has no effect now; it is dropped when you change any
@@ -620,7 +624,13 @@ by hand in a form the editor does not know; edit it in YAML." The card's
 Derived by one pure function (`summary(cfg)`): the followed groups, "n
 added", "n off", "n holidays on" ("Romania · Serbia national · 1 added · 1
 off · 23 holidays on"); with no group, "No calendar chosen" (and a hint
-under it to add one); with Shows off, "0 holidays on".
+under it to add one), or, in a home whose country Skyfolk has no calendar
+for (`uncoveredHome`), "No calendar for Congo - Kinshasa yet" (the country
+named in the editor's language, `countryName`; "this home" when the
+browser cannot name it) with the hint "Skyfolk has no calendar for … yet.
+You can follow other calendars: add one below to play its holidays; the
+everyday shows play meanwhile." (`noneText(locale)`); with Shows off, "0
+holidays on".
 
 ### Show rhythm (#10)
 
@@ -1200,7 +1210,11 @@ the build order.
    2026):* as recommended, except that a home in Romania and a home with no
    country set get `{}` (no `cultures` means Romania); the label line reads
    "custom · 0 of N holidays" for `cultures: []` (`docs/DECISIONS.md`,
-   "Visual editor").
+   "Visual editor"). *Changed in 0.3.1 (questions 2 and 3, the
+   maintainer's decision):* a card without `shows.cultures` follows the
+   calendar of `hass.config.country` (`defaultCultures` in the core; none
+   for a country without one, or none set), and the stub writes nothing
+   about the shows (`docs/DECISIONS.md`, "Choosing shows").
 4. **Where does a show's culture come from?** *Recommendation:* from the
    show's own file (`cultures: [...]`), collected by the build like every
    calendar fact, so a show stays exactly three files and a holiday shared

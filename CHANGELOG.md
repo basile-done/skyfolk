@@ -62,7 +62,28 @@ Belgrade listing of Ramazanski bajram, three Dutch), and the Dutch table
 now lists Martinstag too. It
 opens with a table of the calendars and how many holiday and regional
 shows each has, and says how to set Skyfolk up through the Skyfolk card's
-own editor only.
+own editor only. The calendar table and the show lists are in the order
+the editor now offers the calendars: the Netherlands, Germany, the United
+States, Romania, France, Portugal, Serbia.
+
+**A card that names no calendars follows your home's.** A Skyfolk card
+without `shows: cultures:` used to follow the Romanian calendar on every
+home. It now follows the calendar of the country set in Home Assistant
+(**Settings → System → General**) when Skyfolk has one, and no calendar
+otherwise (the everyday shows still play). A home in Romania sees no
+change. Elsewhere, a card that relied on the old default now plays its own
+country's holidays (or none): to keep Romania's, add Romania in the
+Skyfolk card's editor and Save. A new card from the picker, and "Reset
+all", write nothing about the calendars, so the card follows its home.
+
+**A home whose country has no calendar yet** is told so: the today card
+says "No calendar for <your country> yet" (the name in your language), and
+the Skyfolk card's editor says the same and that you can follow other
+calendars from "Add a calendar".
+
+**"Add a calendar" lists the calendars in a fixed order:** the
+Netherlands, Germany, the United States, Romania, France, Portugal,
+Serbia.
 
 ## 0.3.0
 

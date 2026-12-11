@@ -115,6 +115,7 @@ describe("the README's show lists", () => {
   test("\"The shows\" lists every holiday under each of its calendars, once, and the everyday shows under theirs", () => {
     assert.ok(shows.length > 1000, "the section is there");
     assert.deepEqual(blocks.filter((b) => b.calendar).map((b) => b.calendar).sort(), Object.keys(T.CULTURES).sort(), "one heading per calendar");
+    assert.deepEqual(blocks.filter((b) => b.calendar).map((b) => b.calendar), [...T.CALENDAR_ORDER], "in the order of the calendar table (CALENDAR_ORDER)");
     for (const b of blocks.filter((x) => x.calendar)) {
       assert.equal(new Set(b.ids).size, b.ids.length, `${b.calendar}: an id twice`);
       assert.deepEqual([...b.ids].sort(), of(b.calendar).map((f) => f.id).sort(), b.calendar);
@@ -126,6 +127,7 @@ describe("the README's show lists", () => {
   test("the calendar table counts each calendar's holidays and its regional ones, and the first line the holiday shows", () => {
     const table = [...md.slice(0, md.indexOf("\n## ")).matchAll(/^\| [^|`]+\(`([a-z]+)`\) \| (\d+) \| (\d+) \|$/gm)].map((m) => [m[1], +m[2], +m[3]]);
     assert.deepEqual(table.map((r) => r[0]).sort(), Object.keys(T.CULTURES).sort(), "one row per calendar");
+    assert.deepEqual(table.map((r) => r[0]), [...T.CALENDAR_ORDER], "in the order the editor offers them (CALENDAR_ORDER)");
     for (const [c, n, r] of table) assert.deepEqual([n, r], [of(c).length, of(c).filter(regional).length], c);
     // shows with code of their own: a calendar entry (src/entries/) plays another's
     const own = holidays.filter((f) => !f.show).length;

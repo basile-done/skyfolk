@@ -220,7 +220,6 @@ class Editor {
     $(".bands .h").textContent = tr("help.bands");
     $(".bo").textContent = tr("bandsOrder");
     $(".bad").textContent = tr("unreadable");
-    $(".hint").textContent = tr("noCountryHint");
     $(".sb").textContent = tr("skyBothOff");
     $(".wl").textContent = tr("weatherNoSky");
     $(".vt").textContent = tr("viewBackground");
@@ -342,6 +341,7 @@ class Editor {
 
   set hass(h) {
     this.h = h;
+    homeFrom(h);
     this.frame.hass(h);
     for (const f of Object.values(this.forms)) f.hass = h;
     if (this.keyOf(h) !== this.key) this.render();
@@ -353,7 +353,7 @@ class Editor {
   keyOf(h) {
     const ids = Object.keys((h && h.states) || {}).filter((id) => /^(weather|sun)\./.test(id)).sort().join();
     const cfg = this.cfg || {};
-    return [localeOf(h), today(), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
+    return [localeOf(h), today(), homeFrom(h), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
   }
 
   set lovelace(l) {
@@ -573,7 +573,7 @@ class Editor {
     const reset = [...new Set([...(this.wasReset || []), ...resetBy(cfg)])].sort();
     $(".rs").hidden = !reset.length;
     $(".rs").textContent = reset.length ? tr("resetByUpdate", { list: andList(reset.map((n) => (TEXT[`setting.${n}`] ? tr(`setting.${n}`) : TEXT[`label.${n}`] ? tr(`label.${n}`) : n))) }) : "";
-    const sum = summary(cfg), off = g.seasonal === false, ns = noSky(cfg);
+    const sum = summary(cfg, localeOf(h)), off = g.seasonal === false, ns = noSky(cfg);
     // the sky off: the sliders hidden (their values kept), the texts without the sky
     if (this.skyWas !== ns) { this.skyWas = ns; this.labels(); }
     $('[data-slot="sky"]').hidden = ns;
@@ -592,6 +592,7 @@ class Editor {
     $(".shows").classList.toggle("off", off);
     $(".lbl").textContent = sum ? sum.text : "";
     $(".hint").hidden = !(sum && sum.none);
+    $(".hint").textContent = noneText(localeOf(h)).hint;
     $(".bad").hidden = !!sum;
     $(".lists").hidden = !sum;
     if (sum) {
@@ -629,7 +630,7 @@ class Editor {
       }));
       // the lists
       const rows = holidayRows(cfg, n, localeOf(h), phaseNow());
-      this.hol.countries = Object.keys(CULTURES).map((value) => ({ value, label: CULTURES[value] }));
+      this.hol.countries = CALENDAR_ORDER.map((value) => ({ value, label: CULTURES[value] }));
       this.hol.rows = rows;
       this.hol.group = filterGroup(cfg, this.f);
       this.hol.changes = sum.changed;
@@ -795,7 +796,7 @@ const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
-    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
+    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, noneText, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
     framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };

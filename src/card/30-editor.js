@@ -48,6 +48,7 @@ class SkyfolkEditorShell extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass);
     if (this._ed) this._ed.hass = hass;
   }
 

@@ -9,10 +9,11 @@ function weatherEntity(configured, states) {
 // A new card's config, for the card picker (getStubConfig) and the editor's
 // Reset all: a weather entity, written down so that the card keeps it when
 // others are added (stubWeather; none: no entity, the card works without
-// one), and the calendar of the home's country (stubShows).
+// one). Nothing about the shows: a card without shows.cultures follows its
+// home's calendar, or none where Skyfolk has none (defaultCultures).
 function stubConfig(hass) {
   const entity = stubWeather(hass && hass.states);
-  return { ...(entity ? { entity } : {}), ...stubShows(hass) };
+  return entity ? { entity } : {};
 }
 // The weather entity a new card starts with: the first weather.* by id that
 // is available (not "unavailable" or "unknown") and gives a temperature (a
@@ -197,6 +198,7 @@ class SkyfolkCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass); // the home's calendar: what a card without shows.cultures follows
     if (this._off === true) return this._notice();
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;

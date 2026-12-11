@@ -1,12 +1,16 @@
 // A home in a country that has no Skyfolk calendar yet (docs/DECISIONS.md,
-// calendars): Home Assistant's home country DR Congo (CD) or
-// Congo-Brazzaville (CG). A new card from the picker starts with no
-// calendar (shows.cultures: []): the sky plays, the everyday shows play,
-// no holiday; the today card says no calendar is chosen and that the
-// everyday shows still come; the editor opens on "No calendar chosen", every
-// calendar offered under "Add a calendar", and the holidays of any of them
-// can be followed; Reset all comes back to no calendar, not to another
-// country's. Nothing is empty without a line saying why, and no page error.
+// "Choosing shows"): Home Assistant's home country DR Congo (CD) or
+// Congo-Brazzaville (CG). A card without shows.cultures follows the home's
+// calendar, so there none: the sky plays, the everyday shows play, no
+// holiday; a new card from the picker writes nothing about the shows; the
+// today card says there is no calendar for the country yet (named) and that
+// the everyday shows still come, with no instruction; the editor says the
+// same and that other calendars can be followed, offers every calendar
+// under "Add a calendar" (in the order people are offered them), and the
+// holidays of any of them can be followed; Reset all comes back to no
+// calendar, not to another country's. Nothing is empty without a line
+// saying why, and no page error. A covered home's bare card follows its own
+// calendar (Romania's, Germany's).
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { harness, assertNoErrors, snap } from "./lib/browser.mjs";
@@ -17,7 +21,9 @@ const h = harness();
 // 6 December 2026 in the afternoon: Moș Nicolae's day in Romania, a plain
 // day for a home that follows no calendar.
 const DAY6 = { clock: "2026-12-06T14:00:00" };
-const COUNTRIES = [["CD", "DR Congo"], ["CG", "Congo-Brazzaville"]];
+// [code, name in these notes, its name as the browser gives it in English]
+const COUNTRIES = [["CD", "DR Congo", "Congo - Kinshasa"], ["CG", "Congo-Brazzaville", "Congo - Brazzaville"]];
+const ORDER = ["Netherlands", "Germany", "United States", "Romania", "France", "Portugal", "Serbia"];
 
 // The editor's mock page (lib/editor.mjs), with a page error failing the test.
 const edTest = (name, fn, o = {}) => test(name, { timeout: 120000 }, async () => {
@@ -33,9 +39,18 @@ const edTest = (name, fn, o = {}) => test(name, { timeout: 120000 }, async () =>
   }
 });
 
-for (const [code, name] of COUNTRIES) {
+describe("a covered home: a card without shows.cultures follows the home's own calendar", () => {
+  for (const [country, want] of [["RO", ["romania"]], ["DE", ["germany"]], ["US", ["usa"]]]) {
+    h.test(`${country}: ${want[0]}, and the picker's stub writes nothing about the shows`, async (p) => {
+      const got = await p.evaluate(() => ({ cultures: window.sfTest.culturesOf(window.mock.wb._config), stub: window.sfTest.SkyfolkCard.getStubConfig(window.mock.hass) }));
+      assert.deepEqual(got, { cultures: want, stub: { entity: "weather.home" } });
+    }, { ...DAY6, query: { country } });
+  }
+});
+
+for (const [code, name, named] of COUNTRIES) {
   describe(`a home in ${name} (${code}), a country without a Skyfolk calendar`, () => {
-    h.test("a new card from the picker: no calendar, written down (not another country's); the sky and the everyday shows play, no holiday", async (p) => {
+    h.test("a card without shows (as the picker's stub leaves it): no calendar, not another country's; the sky and the everyday shows play, no holiday", async (p) => {
       const got = await p.evaluate(() => {
         const stub = window.sfTest.SkyfolkCard.getStubConfig(window.mock.hass);
         const cfg = window.mock.wb._config, on = window.sfTest.SEASONS.filter((s) => window.sfTest.seasonOn(s, cfg));
@@ -49,39 +64,38 @@ for (const [code, name] of COUNTRIES) {
         };
       });
       assert.equal(got.country, code);
-      assert.deepEqual(got.stub, { entity: "weather.home", shows: { cultures: [] } }, "no calendar, written down");
+      assert.deepEqual(got.stub, { entity: "weather.home" }, "nothing about the shows: the card follows its home");
       assert.deepEqual(got.cultures, []);
       assert.deepEqual(got.holidays, [], "no holiday");
       assert.ok(got.everyday > 0 && got.everyday === got.all, "every everyday show is on");
       assert.equal(got.sky, true, "the sky is drawn");
       assert.equal(got.strip, true, "the weather strip shows");
-    }, { ...DAY6, query: { country: code }, cfg: { shows: { cultures: [] } } });
+    }, { ...DAY6, query: { country: code } });
 
-    h.test("the today card: its line says no calendar is chosen; its dialog says the everyday shows still come, and what each is", async (p) => {
+    h.test("the today card: its line says there is no calendar for the country yet; its dialog says the everyday shows still come, and what each is; no instruction", async (p) => {
       await placeToday(p);
-      assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".s").textContent), "No calendar chosen");
+      assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".s").textContent), `No calendar for ${named} yet`);
       await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
       await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
       const got = await p.evaluate(() => {
         const r = window.today.shadowRoot;
         return { first: r.querySelector(".body p").textContent, text: r.querySelector(".body").textContent, everyday: window.sfTest.SEASONS.filter((s) => window.sfTest.isEveryday(s)).map((s) => s.name) };
       });
-      assert.equal(got.first, "No calendar is chosen, so no holiday plays; the everyday shows still come with their weather.");
+      assert.equal(got.first, `Skyfolk has no calendar for ${named} yet, so no holiday plays; the everyday shows still come with their weather.`);
       for (const n of got.everyday) assert.ok(got.text.includes(n), `${n}: what it is and when it comes`);
       assert.match(got.text, /No holiday today\./);
       assert.doesNotMatch(got.text, /countr|undefined|null|NaN/i);
+      assert.doesNotMatch(got.text, /\bedit|editor|select |add a calendar/i, "a status only: no instruction");
       await p.keyboard.press("Escape");
       await until(p, () => !window.today.shadowRoot.querySelector("dialog").open);
-    }, { ...DAY6, query: { country: code }, cfg: { shows: { cultures: [] } } });
-
-    // A card written by hand with only its type (no shows): Romania, the
-    // first calendar, as on every home (dev/EDITOR.md, question 2). Pinned
-    // here so that a change to it is a decision, not an accident.
-    h.test("a card written by hand with no shows key follows the first calendar (Romania), whatever the home's country", async (p) => {
-      assert.deepEqual(await p.evaluate(() => window.sfTest.culturesOf(window.mock.wb._config)), ["romania"]);
     }, { ...DAY6, query: { country: code } });
 
-    edTest("the editor on a new card: \"No calendar chosen\" with a line saying what to do, every calendar offered, the everyday shows listed and on", async (p) => {
+    h.test("a card written down with no calendar (as 0.3.0's picker left it) says the same", async (p) => {
+      await placeToday(p);
+      assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".s").textContent), `No calendar for ${named} yet`);
+    }, { ...DAY6, query: { country: code }, cfg: { shows: { cultures: [] } } });
+
+    edTest("the editor on a new card: no calendar for the country yet, with a line saying other calendars can be followed, every calendar offered in order, the everyday shows listed and on", async (p) => {
       await p.evaluate(() => window.openEditor({ type: "custom:skyfolk-card", ...window.sfTest.SkyfolkCard.getStubConfig(window.hass) }));
       await editorReady(p);
       const got = await p.evaluate(() => {
@@ -96,10 +110,10 @@ for (const [code, name] of COUNTRIES) {
           changes: window.changes.length,
         };
       });
-      assert.equal(got.label, "No calendar chosen · 0 holidays on");
-      assert.equal(got.hint, "Add a calendar below to play its holidays; the everyday shows play meanwhile.");
+      assert.equal(got.label, `No calendar for ${named} yet · 0 holidays on`);
+      assert.equal(got.hint, `Skyfolk has no calendar for ${named} yet. You can follow other calendars: add one below to play its holidays; the everyday shows play meanwhile.`);
       assert.deepEqual([got.heading, got.cals], ["Calendars", 0]);
-      assert.deepEqual(got.add, ["Add a calendar", "Romania", "France", "Germany", "Netherlands", "Portugal", "Serbia", "United States"]);
+      assert.deepEqual(got.add, ["Add a calendar", ...ORDER]);
       assert.equal(got.addOn, true);
       assert.equal(got.holidays, 0);
       assert.ok(got.empty.includes("No holiday followed yet. Add a calendar above, or choose All calendars."), JSON.stringify(got.empty));
@@ -132,8 +146,8 @@ for (const [code, name] of COUNTRIES) {
       await p.evaluate(() => { const d = window.ed.shadowRoot.querySelector(".adv"); d.open = true; });
       await p.getByRole("button", { name: "Reset all", exact: true }).click();
       await p.getByRole("button", { name: "Reset all settings" }).click();
-      assert.deepEqual(await p.evaluate(() => window.changes[window.changes.length - 1].config.shows), { cultures: [] }, "no calendar, not another country's");
-      assert.equal(await p.evaluate(() => window.ed.shadowRoot.querySelector(".lbl").textContent), "No calendar chosen · 0 holidays on");
+      assert.equal(await p.evaluate(() => window.changes[window.changes.length - 1].config.shows), undefined, "nothing about the shows: the home's calendar, that is none, not another country's");
+      assert.equal(await p.evaluate(() => window.ed.shadowRoot.querySelector(".lbl").textContent), `No calendar for ${named} yet · 0 holidays on`);
     }, { haform: true, query: { country: code, later: "1" } });
   });
 }

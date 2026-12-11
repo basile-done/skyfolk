@@ -9,7 +9,7 @@ import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { T } from "./env.mjs";
+import { T, setHome } from "./env.mjs";
 import { buildFiles, TODAY_FILE, TODAY_SRC, TODAY_WARN_KB } from "../../dev/build.mjs";
 
 const { TODAY, DAY, makeSeason, DATE } = T;
@@ -129,6 +129,22 @@ describe("the today card as the front of Skyfolk", () => {
     assert.equal(api.pure.TODAY_TEXT.noCountryLine, "No calendar is chosen, so no holiday plays; the everyday shows still come with their weather.");
     assert.equal(whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [], holidays: { "mos-nicolae-ro": true } } }, SNOW).noCountry, false, "a holiday ticked by hand is a choice");
     assert.equal(whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [] }, seasonal: false }, SNOW).noCountry, false, "shows off says so instead");
+  });
+  test("a home whose country has no calendar yet: the line and the dialog say so, naming the country, and give no instruction", () => {
+    try {
+      setHome("CG");
+      const w = whatsOn(DAY.num(2026, 12, 6), {}, SNOW);
+      assert.equal(w.noCountry, true, "a bare card follows no calendar there");
+      assert.deepEqual(w.shows, [], "no holiday (Moș Nicolae is Romania's)");
+      const t = api.pure.TODAY_TEXT;
+      assert.equal(summaryText(w, { key: "noHome", vars: { name: "Congo - Brazzaville" } }), "No calendar for Congo - Brazzaville yet");
+      assert.equal(summaryText(w, { key: "noHome0", vars: {} }), "No calendar for this home yet");
+      assert.equal(t.noHomeLine, "Skyfolk has no calendar for {name} yet, so no holiday plays; the everyday shows still come with their weather.");
+      assert.equal(t.noHome0Line, "Skyfolk has no calendar for this home yet, so no holiday plays; the everyday shows still come with their weather.");
+      assert.equal(summaryText(whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: ["romania"] } }, SNOW), { key: "noHome", vars: { name: "x" } }).includes(" · the day"), true, "a calendar followed: its shows");
+    } finally {
+      setHome();
+    }
   });
   test("the card's own words (its line and its dialog) give no instruction about editing the dashboard or a card; only its editor points to the settings", () => {
     for (const [k, v] of Object.entries(api.pure.TODAY_TEXT)) {

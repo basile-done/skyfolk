@@ -238,9 +238,9 @@ const CHANGE = {
   // "Reset all": every setting back to what a new card gets: `type` and
   // Home Assistant's own keys (where the card sits, when it shows) stay; the
   // rest is the card picker's stub (stubConfig): the first weather entity by
-  // id that is available and gives a temperature, else the first by id, and
-  // the calendar of the home's country (nothing written for Romania, which
-  // no shows.cultures means).
+  // id that is available and gives a temperature, else the first by id; no
+  // shows.cultures, so the card follows its home's calendar (or none where
+  // Skyfolk has none: defaultCultures).
   reset(cfg, hass) {
     return canonical({ ...resetSettings(cfg), ...stubConfig(hass) }, Object.keys(isPlainMap(cfg) ? cfg : {}));
   },
@@ -284,8 +284,9 @@ function calendarBlocks(cfg) {
     regional: { on: !!g[c].regional, n: halfCount(c, "regional") },
   }));
 }
-// The countries that can be added: this version's calendars not followed.
-const addable = (cfg) => Object.keys(CULTURES).filter((c) => !followedCalendars(cfg).includes(c)).map((value) => ({ value, label: CULTURES[value] }));
+// The calendars that can be added: this version's calendars not followed,
+// in the order people are offered them (CALENDAR_ORDER).
+const addable = (cfg) => CALENDAR_ORDER.filter((c) => !followedCalendars(cfg).includes(c)).map((value) => ({ value, label: CULTURES[value] }));
 // The entries this version does not know, kept and listed "not in this
 // version" with a remove button: [{ kind, key }].
 function unknowns(cfg) {
@@ -296,10 +297,21 @@ function unknowns(cfg) {
   return out;
 }
 
+// With no calendar followed, which words (the summary's first part and the
+// hint under it): "No calendar chosen", or, when Skyfolk has no calendar
+// for the home's country (uncoveredHome), "No calendar for DR Congo yet"
+// (named in the language of locale) → { label, hint }.
+function noneText(locale) {
+  const c = uncoveredHome();
+  if (!c) return { label: tr("noCountry"), hint: tr("noCountryHint") };
+  const country = countryName(c, locale);
+  return country ? { label: tr("noHome", { name: country }), hint: tr("noHomeHint", { name: country }) } : { label: tr("noHome0"), hint: tr("noHome0Hint") };
+}
 // The summary line: "Romania · Serbia regional · 2 added · 1 off · 27
-// holidays on"; with no country followed it invites the user to add one.
+// holidays on"; with no calendar followed it says so (noneText), and the
+// hint under it invites the user to add one.
 // null when the shows part cannot be read.
-function summary(cfg) {
+function summary(cfg, locale) {
   if (!readable(cfg)) return null;
   const g = gated(cfg), groups = followedGroups(g), hol = holidaysOf();
   const cals = sortCultures(Object.keys(groups)).filter((c) => CULTURES[c] && (groups[c].national || groups[c].regional)).map((c) => {
@@ -309,7 +321,7 @@ function summary(cfg) {
   const states = hol.map((s) => rowState(s, g));
   const added = states.filter((x) => x === "added").length, off = states.filter((x) => x === "excluded").length;
   const on = g.seasonal === false ? 0 : states.filter((x) => x === "inherited" || x === "added").length;
-  const parts = cals.length ? [...cals] : [tr("noCountry")];
+  const parts = cals.length ? [...cals] : [noneText(locale).label];
   if (added) parts.push(tr("added", { n: added }));
   if (off) parts.push(tr("offByYou", { n: off }));
   parts.push(on === 1 ? tr("holidaysOn1") : tr("holidaysOn", { n: on }));

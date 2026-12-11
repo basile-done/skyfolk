@@ -127,7 +127,7 @@ for (const haform of [true, false]) {
       assert.deepEqual(got.filters, [["Calendar", "Followed calendars", false], ["Kind", "Any kind", false], ["State", "On and off", false]], "the dropdowns name themselves, no side labels");
       assert.deepEqual([...got.everyday].sort(), ["fireflies", "snowman"]);
       assert.deepEqual(got.cals, [["romania", true, true]], "one row per country followed, both halves pressed");
-      assert.deepEqual(got.add, ["", ...(await p.evaluate(() => Object.keys(sfTest.CULTURES).filter((c) => c !== "romania")))]);
+      assert.deepEqual(got.add, ["", ...(await p.evaluate(() => sfTest.CALENDAR_ORDER.filter((c) => c !== "romania")))]);
       assert.equal(got.chips, false, "no region chips");
       assert.deepEqual(got.bulk, [], "no Check all or Uncheck all");
       assert.deepEqual([got.also, got.note, got.bad, got.mins, got.unk, got.reset], [true, true, true, true, true, true], "the rhythm's minutes only while breaks are on");
@@ -402,18 +402,21 @@ describe("the editor, other cases", () => {
     assert.equal(await p.evaluate(() => $last().config.feels_like), false);
     await p.getByRole("button", { name: "Reset all", exact: true }).click();
     await p.getByRole("button", { name: "Reset all settings" }).click();
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, entity: "weather.backyard" }, "type, Home Assistant's own keys, the first weather entity, and the home's country (Romania: nothing to write)");
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, entity: "weather.backyard" }, "type, Home Assistant's own keys, the first weather entity; nothing about the shows (the card follows its home's calendar)");
     assert.equal(await p.evaluate(() => $focus() === $ed(".ra")), true, "the focus back on Reset all");
   }, { haform: true, cfg: { type: "custom:skyfolk-card", grid_options: { columns: 12 }, intensity: 0.5, feels_like: false, breaks: true, versions: { breaks: 9 }, shows: { cultures: ["romania", "atlantis"], holidays: { "zz-future": true } } } });
 
-  edTest("Reset all lands on the home's country (Portugal here), as a new card from the picker would", async (p) => {
+  edTest("Reset all lands on the home's calendar (Portugal here), as a new card from the picker would: nothing written about the shows", async (p) => {
     await p.evaluate(() => { window.hass = { ...window.hass, config: { country: "PT" } }; window.openEditor(); });
     await ready(p);
     await helpers(p);
     await p.evaluate(() => $open(".adv"));
     await p.getByRole("button", { name: "Reset all", exact: true }).click();
     await p.getByRole("button", { name: "Reset all settings" }).click();
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", entity: "weather.backyard", shows: { cultures: ["portugal"] } });
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", entity: "weather.backyard" });
+    await p.evaluate(() => window.ed.setConfig($last().config));
+    assert.match(await p.evaluate(() => $ed(".lbl").textContent), /^Portugal · \d+ holidays on$/, "a Portuguese home's bare card follows Portugal");
+    assert.deepEqual(await p.evaluate(() => [...$ed(".cals").children].map((c) => c.dataset.calendar)), ["portugal"]);
     assert.deepEqual(await p.evaluate(() => $last().config), await p.evaluate(() => ({ type: "custom:skyfolk-card", ...customElements.get("skyfolk-card").getStubConfig(window.hass) })), "the picker's stub");
   }, { haform: true, query: { later: "1" }, cfg: { type: "custom:skyfolk-card", intensity: 80, versions: { intensity: 2 }, shows: { cultures: ["france"], holidays: { "paste-ro": true } } } });
 

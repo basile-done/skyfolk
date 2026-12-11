@@ -18,8 +18,9 @@
 //               that does not come that day (polar day or night) means the
 //               part does not play: nothing waits for it (phaseOk)
 //   cultures    a holiday's calendars, ["romania"]: a card that follows its
-//               group in one of them (shows.cultures, else DEFAULT_CULTURES:
-//               the whole calendar, or its national or regional half)
+//               group in one of them (shows.cultures, else the home's
+//               calendar, defaultCultures: the whole calendar, or its
+//               national or regional half)
 //               switches it on unless it says otherwise; a key of CULTURES.
 //               Everyday shows have none
 //   defaultOn   true or false: whether an everyday show (or a holiday that
@@ -197,24 +198,47 @@ for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // "<calendar>" (the whole country: its national and its regional holidays,
 // now and later), "<calendar>/national" and "<calendar>/regional". Regions
 // are not selected, stored or filtered by: `region` is a fact for people.
-// The calendars a show can name, with their names for people.
+// The calendars a show can name, with their names for people. Their order
+// here is the order the stored shows.cultures is written in (groupsText).
 const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States" });
-// Followed without shows.cultures: the whole first calendar, for good, so no
-// dashboard changes when a second one ships (dev/EDITOR.md, question 2).
-const DEFAULT_CULTURES = Object.freeze(["romania"]);
+// The order people are offered the calendars in (the editor's "Add a
+// calendar"; the README's calendar table follows it): every key of
+// CULTURES, once.
+const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia"]);
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
-// calendar belongs to: a new card starts with its home's calendar (stubShows).
+// calendar belongs to.
 const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US" });
-// The shows part a new card starts with, from hass.config.country: {} for a
-// home in Romania (no shows.cultures means Romania) or when the country is
-// not known; the home's calendar; or no calendar (cultures: [], the
-// everyday shows still play) for a country without one yet.
-function stubShows(hass) {
-  const code = hass && hass.config && typeof hass.config.country === "string" ? hass.config.country.trim().toUpperCase() : "";
-  if (!code) return {};
-  const c = Object.keys(CULTURE_COUNTRY).find((k) => CULTURE_COUNTRY[k] === code);
-  if (c && DEFAULT_CULTURES.length === 1 && DEFAULT_CULTURES[0] === c) return {};
-  return { shows: { cultures: c ? [c] : [] } };
+// ---- the home's calendar (docs/DECISIONS.md, "Choosing shows")
+// A card without shows.cultures follows the calendar of its home's country
+// when Skyfolk has one, else no calendar (the everyday shows still play).
+// The home's country is Home Assistant's hass.config.country: every card,
+// today card and editor hands each hass it gets to homeFrom, so the card,
+// the today card, the editor and the self-test read the same default. One
+// page has one home. Nothing is stored.
+const HOME_COUNTRY = { code: "" };
+// An ISO 3166 code as Home Assistant gives it ("ro", " RO") → "RO", or "".
+const countryCode = (v) => (typeof v === "string" && /^[A-Za-z]{2}$/.test(v.trim()) ? v.trim().toUpperCase() : "");
+// Take the home's country from a hass (one without config changes nothing).
+function homeFrom(hass) {
+  if (hass && hass.config && typeof hass.config === "object") HOME_COUNTRY.code = countryCode(hass.config.country);
+  return HOME_COUNTRY.code;
+}
+// The calendar of a country (code), or null.
+const calendarOf = (code) => Object.keys(CULTURE_COUNTRY).find((k) => CULTURE_COUNTRY[k] === countryCode(code)) || null;
+// The followed entries of a card without shows.cultures: the home's calendar, or none.
+const defaultCultures = () => { const c = calendarOf(HOME_COUNTRY.code); return c ? [c] : []; };
+// The home's country when Skyfolk has no calendar for it ("CD"), else ""
+// (a covered country, or none known).
+const uncoveredHome = () => (HOME_COUNTRY.code && !calendarOf(HOME_COUNTRY.code) ? HOME_COUNTRY.code : "");
+// A country's name in a language (Intl.DisplayNames), or null when the
+// browser cannot name it (ZZ is the code of an unknown region).
+function countryName(code, lang) {
+  try {
+    const n = code === "ZZ" ? null : new Intl.DisplayNames([lang || "en", "en"], { type: "region", fallback: "none" }).of(code);
+    return n && n !== code ? n : null;
+  } catch (e) {
+    return null;
+  }
 }
 const isPlainMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const hasOwn = (m, k) => isPlainMap(m) && Object.prototype.hasOwnProperty.call(m, k);
@@ -233,10 +257,10 @@ function parseGroup(g) {
   return m ? { calendar: m[1], halves: m[2] ? [m[2]] : [...HALVES] } : null;
 }
 // The followed entries as they are stored: shows.cultures when it is a list
-// (an empty list: none), else the default.
+// (an empty list: none), else the home's calendar (defaultCultures).
 function culturesOf(cfg) {
   const c = cfg && isPlainMap(cfg.shows) ? cfg.shows.cultures : null;
-  return Array.isArray(c) ? c : DEFAULT_CULTURES;
+  return Array.isArray(c) ? c : defaultCultures();
 }
 // The groups followed by a list of entries, per calendar: { romania: {
 // national: true, regional: true } } (a calendar this build does not know
@@ -317,7 +341,8 @@ const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]
 const showById = (id) => { const k = showId(id); return SEASONS.find((s) => s.id === k) || null; };
 // The shows part in its smallest stable form → { shows, seasons } (null: no
 // key). cfg: as the card plays it (gated by version). Rules:
-//   - cultures in groupsText's form, left out when it is the default;
+//   - cultures in groupsText's form, left out when it is the default (the
+//     home's calendar, or none: defaultCultures);
 //   - holidays: false only for a holiday a followed group contains, true
 //     only for one no followed group contains; everyday: only what differs
 //     from the default; both sorted, left out when empty;
@@ -340,7 +365,7 @@ function showsCanonical(cfg) {
   const rest = {};
   for (const id of Object.keys(old)) if (!showById(id)) rest[id] = old[id];
   const shows = {};
-  if (!sameList(cultures, DEFAULT_CULTURES)) shows.cultures = cultures;
+  if (!sameList(cultures, defaultCultures())) shows.cultures = cultures;
   if (Object.keys(holidays).length) shows.holidays = sortedMap(holidays);
   if (Object.keys(everyday).length) shows.everyday = sortedMap(everyday);
   for (const k of Object.keys(sh)) if (!SHOWS_PARTS.includes(k)) shows[k] = sh[k];
