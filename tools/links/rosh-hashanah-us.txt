@@ -1,0 +1,16 @@
+The eve, morning: the cloth spread, the round loaf carried in | rosh-hashanah-us:lead,sunny,morning,rising,17
+The eve, dusk: two candles come up steady, the family sits | rosh-hashanah-us:lead,partlycloudy,dusk,rising:0,15
+The eve, evening: the child dips an apple slice in the honey, the loaf is torn and dipped | rosh-hashanah-us:lead,clear-night,night,rising:0,12
+The eve, small hours: the bare table, the parent looks it over | rosh-hashanah-us:lead,clear-night,night,rising,9
+First day, morning: the horn lies on its cloth, the family walks off | rosh-hashanah-us:day:0,2028-09-21,sunny,morning,rising,16
+First day, afternoon: crumbs cast on the moving water, then a still stand | rosh-hashanah-us:day:0,2028-09-21,partlycloudy,afternoon,19
+First day, evening: the pomegranate cut open, candles lit | rosh-hashanah-us:day:0,2028-09-21,clear-night,night,rising:0,13
+Second day, afternoon: a quiet walk, no water | rosh-hashanah-us:day:1,2028-09-22,cloudy,afternoon,17
+Second day, evening: the cloth folded, the family goes in | rosh-hashanah-us:day:1,2028-09-22,clear-night,night,rising:0,12
+First day 2027, a Saturday, morning: no horn on the table | rosh-hashanah-us:day:0,2027-10-02,sunny,morning,rising,14
+First day 2027, a Saturday, afternoon: a walk, no casting | rosh-hashanah-us:day:0,2027-10-02,sunny,afternoon,16
+Second day 2027, a Sunday, afternoon: tashlich moved here | rosh-hashanah-us:day:1,2027-10-03,sunny,afternoon,16
+Tashlich, rain: umbrellas, dimples on the water, a short stand | rosh-hashanah-us:day:0,2028-09-21,rainy,afternoon,13
+Tashlich, snow, freezing: snow on heads, a white bank, the water flowing | rosh-hashanah-us:day:0,2028-09-21,snowy,afternoon,freezing,-3
+Tashlich, hot, after rain: sweat, puddles on the cards, nobody casts into them | rosh-hashanah-us:day:0,2028-09-21,sunny,afternoon,hot,33,puddles:2
+The eve, evening, phone (shoot at 390): the table and two figures on one card | rosh-hashanah-us:lead,clear-night,night,rising:0,12

@@ -1,0 +1,43 @@
+{
+  "id": "rosh-hashanah-us",
+  "summary": "Rosh Hashanah is the Jewish New Year, two days in early autumn, from the 1st of the Hebrew month of Tishrei, beginning on the evening before. Families light candles and sit down to a festive meal with a round loaf and apple slices dipped in honey, for a sweet year. A ram's horn, the shofar, is sounded in the synagogue, and on the first afternoon many people walk to a river, a pond or the sea and cast crumbs on the water, a custom called tashlich. The days open a reflective time that leads to Yom Kippur.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "The eve of Rosh Hashanah",
+      "phases": { "small": "quiet", "dawn": "laying", "morning": "laying", "afternoon": "laying", "dusk": ["candles", "dipping"], "night": "dipping" }
+    },
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "The first day",
+      "phases": { "small": "quiet", "dawn": "morning", "morning": "morning", "afternoon": "water", "dusk": ["candles", "fruit"], "night": "fruit" }
+    },
+    {
+      "match": { "part": "day", "day": 1 },
+      "title": "The second day",
+      "phases": { "small": "quiet", "dawn": "morning", "morning": "morning", "afternoon": "water", "dusk": "close", "night": "close" }
+    }
+  ],
+  "scenes": {
+    "quiet": "In the small hours a table stands on a card, bare on the eve and with last night's cloth, loaf and honey on the days. The parent steps in, looks it over, nods and goes. A beat of the show's own.",
+    "laying": "On the eve, by day, the table is laid one step at a time: a white cloth, a round loaf carried in, a bowl of apples and a small bowl of honey, then two candles. The family stands back, looks and nods. The loaf for the new year is baked round rather than plaited, for the circle of the year or a crown; the hour of the laying is the show's own.",
+    "candles": "At dusk on the eve and on the first day the parent reaches out and the two candles come alight one after the other, then burn steadily while the family sits down. Candles are lit at dusk before the festive meal; the blessing said with them is not shown. Candles on the second evening are given by one of the sources only.",
+    "dipping": "At the evening table the child dips a slice of apple into the bowl of honey, and the parent tears a piece of the round loaf and dips it too; the elder nods. Honey is eaten for the hope of a sweet year ahead, on the bread as well as on the apples.",
+    "morning": "In the morning the ram's horn, the shofar, lies still on a folded cloth on the table beside a closed book. The child stops a step from it and looks, the elder nods, and the family walks off over the cards to the morning service, which the show does not enter. The shofar is sounded there; it is never sounded or touched on screen, and it is not shown when the first day is a Saturday, when it is not sounded.",
+    "water": "On the first afternoon the family walks to a run of moving water on a card, stands on the bank and, one after another, casts crumbs from their pockets into it; rings spread and the crumbs drift away, then all three stand still a while. This is tashlich, casting off the wrongs of the past year. When the first day is a Saturday it moves to the second afternoon; on the other afternoon the family only walks, the show's own.",
+    "fruit": "On the first day's evening, after the candles, a pomegranate stands on the table; the parent cuts it open and its red seeds show, and the child takes a few. A new fruit, often a pomegranate, is eaten on the second night; one source says its many seeds stand for the good deeds hoped for in the year. Later the dipping comes round again.",
+    "close": "On the second day there are no candles. At dusk the family sits at the table a while, then rises, looks up and nods; in the evening the bowl and the loaf are carried off, the cloth is folded and the bare table is left. The second day ends at nightfall, and the reflective days leading to Yom Kippur follow. A beat of the show's own."
+  },
+  "weather": {
+    "rain": "The table scenes are indoors and stay as they are. By the water the grown-ups hold umbrellas, rain dimples the water and the still stand is short. The show's own.",
+    "storm": "Indoors nothing changes. By the water everyone hurries, each casts once and the stand is brief; the crumbs drift further. The show's own.",
+    "snow": "Out of doors snow settles on heads and a white rim on the bank; the water keeps flowing. The table is as on any day. The show's own.",
+    "freezing": "Out of doors breath shows, and one of the family may slip once on the way when it is dry; the water does not freeze. The show's own."
+  },
+  "sources": [
+    { "publisher": "Union for Reform Judaism", "title": "Rosh HaShanah: Customs, Symbols and Traditions", "url": "https://www.reformjudaism.org/jewish-holidays/rosh-hashanah/rosh-hashanah-customs-symbols-and-traditions" },
+    { "publisher": "My Jewish Learning", "title": "Rosh Hashanah Customs", "url": "https://www.myjewishlearning.com/article/rosh-hashanah-customs/" },
+    { "publisher": "Chabad.org", "title": "What Is Rosh Hashanah?", "url": "https://www.chabad.org/holidays/JewishNewYear/template_cdo/aid/4762/jewish/What-Is-Rosh-Hashanah.htm" },
+    { "publisher": "Hebcal Jewish Calendar", "title": "Rosh Hashana dates", "url": "https://www.hebcal.com/holidays/rosh-hashana" }
+  ]
+}
