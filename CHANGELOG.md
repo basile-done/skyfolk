@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased
+
+Ten more shows for the Netherlands calendar (#83, #84):
+
+- **Sinterklaas** (5 December, with the week before and the 6th): a
+  shoe by the door with a carrot and water for the horse, the saint in his
+  red robes on the white horse riding the card tops at night and stopping
+  at each shoe, the treat found in the morning, and on pakjesavond the
+  sack on the step, the poem and the surprise.
+- **IJsheiligen** (11 to 14 May, and the 15th): each morning a gardener
+  reads the thermometer by the back door; on a frosty night the pots are
+  covered, and when the Ice Saints are over the seedlings are planted out.
+  The real temperature decides.
+- **Bevrijdingsdag** (5 May): runners carry the liberation flame through
+  the small hours, the flag goes out, the fire bowl on the square is lit,
+  a band plays by day and on the water in the evening. Nothing plays on
+  the evening of 4 May.
+- Regional: **Carnaval** (Limburg, Noord-Brabant; the Friday to Ash
+  Wednesday), **De Vierdaagse** (Gelderland; four days of walkers from the
+  third Tuesday of July), **Paasvuren** (Overijssel, Gelderland, Drenthe;
+  the Easter fire stack built, measured and lit on Easter Sunday evening),
+  **1 april in Brielle** (Zuid-Holland; the chalk night and the lost
+  glasses), **Luilak** (Noord-Holland; children wake the street before
+  dawn), **Bloemencorso Zundert** (Noord-Brabant; a giant float filled
+  with dahlias, the parade and the jury) and **Bloemencorso Bollenstreek**
+  (Zuid-Holland, Noord-Holland; the April flower parade of the bulb
+  district). Off until you enable them, like every regional show.
+- A date rule for the Bollenstreek parade: `DATE.weekdayOnOrAfter` can move
+  its day in a year when it falls on a day relative to Western Easter (the
+  parade moves a week earlier when its Saturday is Holy Saturday).
+- Manual install: ten new show files and their about files
+  (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each).
+
 ## 0.3.0
 
 New shows:

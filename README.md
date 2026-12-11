@@ -9,7 +9,7 @@ from card to card and leave things behind. Today there are seven calendars: 26
 Romanian holidays (eight of them regional customs, such as the Cucii of
 Muntenia or the Tânjaua of Maramureș), 16 Portuguese (ten of them regional,
 such as São João in Porto or the Caretos of Trás-os-Montes), eight French,
-seven American, six German, six Dutch and five Serbian (the lantern walk
+seven American, six German, 19 Dutch and five Serbian (the lantern walk
 of 11 November is in both the German and the Dutch calendar), plus a snowman for snowy days and
 fireflies for clear, mild nights without a holiday. More calendars are
 planned.
@@ -362,14 +362,27 @@ ones when you save.
 | `weihnachten-de` | Weihnachten: the Advent wreath and calendar, baking, the tree dressed on the 24th, children waiting at the closed door until the candles are lit, the goose on the 25th | 22–26 Dec (days 24–26 Dec) |
 | `silvester-de` | Silvester: lucky charms set out, doughnuts with one filled with mustard, metal pouring, glasses raised and small fireworks at midnight, a quiet first of January | 31 Dec – 1 Jan |
 
-**Netherlands** (`netherlands`):
+**Netherlands** (`netherlands`; the regional shows name their region):
 
 | Id | Show | When |
 | --- | --- | --- |
+| `driekoningen-nl` | Driekoningen zingen (Noord-Brabant): three children in paper crowns behind a star sing from door to door with a rommelpot, then for a jury and its egg cakes | 6 Jan |
+| `carnaval-nl` | Carnaval (Limburg, Noord-Brabant): blue smocks on the line, the prince given the town's key, floats and the polonaise, a straw figure buried on Tuesday night, herring on Ash Wednesday | Friday before Lent to Ash Wednesday (days Western Easter − 49 to − 47) |
+| `een-april-brielle-nl` | 1 april in Brielle (Zuid-Holland): windows chalked with drawings in the night, the shopkeeper's sponge, a craft stall and a lost pair of glasses | 31 Mar – 1 Apr (day 1 Apr) |
 | `pasen-nl` | Pasen: a branch hung with eggs, eggs painted at the kitchen table, the hare at dawn, the egg hunt and the Easter loaf | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `paasvuren-nl` | Paasvuren (Overijssel, Gelderland, Drenthe): the stack of branches built, measured, and lit at dusk on Easter Sunday | Good Friday to Easter Sunday (day Easter Sunday, Western date) |
+| `bloemencorso-bollenstreek-nl` | Bloemencorso Bollenstreek (Zuid-Holland, Noord-Holland): floats pinned with hyacinths and tulips, lit on Friday night, the Saturday parade, the floats on show on Sunday | Thursday to Sunday around the parade (day: the first Saturday on or after 17 Apr, a week earlier when that is Holy Saturday) |
 | `koningsdag-nl` | Koningsdag: spots claimed with chalk on the eve, then the children's street market in orange | 26–27 Apr (day 27 Apr; 26 Apr when the 27th is a Sunday) |
+| `bevrijdingsdag-nl` | Bevrijdingsdag: runners carry the flame through the night, the flag out, the fire bowl lit on the square, a band, an evening concert on the water | 5 May |
+| `ijsheiligen-nl` | IJsheiligen: a gardener reads the thermometer each morning and covers the pots on a frosty night; the seedlings are planted out on the 15th | 11–15 May (days 11–14 May) |
 | `dauwtrappen-nl` | Dauwtrappen: a walk through the dew at dawn, cyclists, breakfast on a cloth | Ascension Day, dawn and morning only |
+| `luilak-nl` | Luilak (Noord-Holland): children wake the street before dawn with pans, lids and tin cans until the sleepy neighbour opens up | The Saturday before Pentecost (Western Easter + 48) |
+| `vierdaagse-nl` | De Vierdaagse (Gelderland): four days of walkers setting off at dawn whatever the weather, gladioli and the small medal on Friday | Four days from the third Tuesday of July |
+| `bloemencorso-zundert-nl` | Bloemencorso Zundert (Noord-Brabant): a giant float filled with dahlias in its tent, the Sunday parade and the jury, the floats on show on Monday | Friday to Monday (day: the first Sunday of September) |
+| `leidens-ontzet-nl` | Leidens Ontzet (Zuid-Holland): hutspot at a long table on the eve, herring and white bread at the weigh-house at dawn, the fair's carousel | 2–3 Oct (day 3 Oct) |
 | `dierendag-nl` | Dierendag: a dog, a cat and a rabbit are spoiled with treats and a long walk | 4 Oct |
+| `midwinterhoorn-nl` | Midwinterhoornblazen (Overijssel, Gelderland): a long wooden horn blown over a well at dusk, and a far farm answering | The first Sunday of Advent |
+| `sinterklaas-nl` | Sinterklaas: a shoe by the door with a carrot for the horse, the saint in red on the white horse over the roofs at night, the sack on the step on pakjesavond | 28 Nov – 6 Dec (day 5 Dec) |
 | `kerst-nl` | Kerst: the Christmas box from work, the long family dinner on the first day, visits on the second, the tree carried out afterwards | 24–28 Dec (days 25–26 Dec) |
 | `oud-en-nieuw-nl` | Oud en Nieuw: the queue at the oliebollen stall, the plate on the table, the clock striking twelve, the New Year's dive into the sea | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
 
