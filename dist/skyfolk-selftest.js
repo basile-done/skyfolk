@@ -191,7 +191,15 @@ export async function run(card, api, options = {}) {
       tg.removeEventListener("scroll", on, { passive: true });
     }
   };
-  const noEvents = () => skip("page did not deliver scroll events (background tab?)");
+  // No scroll event came: the card never learnt of the scroll and still
+  // holds the positions measured before it, so the view goes back to where
+  // it was at once (no event to wait for); left scrolled, the later checks
+  // would compare the cards where they are now with a show walking where
+  // they were (an actor that "never stood on a card top").
+  const noEvents = () => {
+    if (saved.scroll) saved.scroll.el.scrollTop = saved.scroll.top;
+    return skip("page did not deliver scroll events (background tab?)");
+  };
   const restoreScroll = async (w) => {
     if (!saved.scroll || saved.scroll.el.scrollTop === saved.scroll.top) return true;
     return scrollBy(w, saved.scroll.top - saved.scroll.el.scrollTop);
@@ -349,7 +357,7 @@ export async function run(card, api, options = {}) {
       ensureShow();
       if (!(await w(() => onCard(actor()), 20000))) throw fail(`${desc.actor.name} not on a card to start with`);
       const delivered = await scrollBy(w, 40);
-      if (!delivered) { await restoreScroll(w); throw noEvents(); }
+      if (!delivered) throw noEvents();
       const gone = await w(() => !actor(), 1500);
       await restoreScroll(w);
       if (!gone) throw fail(`${desc.actor.name} still there 1.5 s after the scroll event`);
