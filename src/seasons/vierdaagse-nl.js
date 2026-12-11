@@ -580,7 +580,7 @@ async function mars(X) {
       o.arrive = (m) => C.pose(m.a, m.i === 0 ? FR.up : FR.stand, m.i === 0 ? -d : d);
       stops.push({ leg: j, x, action: () => C.hold([[lead, FR.stand, d]], 300) });
     }
-    const ride = groupPass(C, legs, M, { side: Y.side, gap: P.gap, stand: FR.stand, stops, wait: 9000, slip: P.slip && { frame: FR.slip, min: 120, who: (m) => m.i === 1 }, ...o });
+    const ride = groupPass(C, legs, M, { side: Y.side, gap: P.gap, stand: FR.stand, stops, wait: 9000, slip: P.slip && { frame: FR.slip, min: 90, who: (m) => m.i === 1 }, ...o });
     const near = () => { const p = actorAt(lead.el); return p && Math.abs(p.x - O.x) < 150 && Math.abs(p.y - O.y) < 30; };
     const wave = O ? until(C, near, 16000).then((ok) => ok && waveFor(C, O, 2600)) : null;
     await $(Promise.all([ride, wave]).then(([r]) => r));

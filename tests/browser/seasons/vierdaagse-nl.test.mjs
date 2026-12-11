@@ -66,18 +66,22 @@ describe("De Vierdaagse", () => {
   h.test("Friday afternoon: every walker of the column is handed a gladiolus at a bucket", everyHanded, { mode: "window", cfg: cfg(3, SUN), timeout: 120000 });
   h.test("a phone, Friday afternoon: at the one bucket every walker is handed a gladiolus", everyHanded, { mode: "window", viewport: PHONE, cfg: cfg(3, SUN), timeout: 120000 });
 
+  // The first pass, watched from its start until the column has gone by.
   h.test("Tuesday morning on ice: one walker of the column slips", async (p) => {
     await install(p);
-    await until(p, () => __seen("walker").length >= 3, null, 30000);
-    const n = await p.evaluate(async () => {
+    const [most, n] = await p.evaluate(async () => {
       const slipped = new Set();
-      for (let t = 0; t < 25000; t += 50) {
-        for (const a of __seen("walker")) if (__frame(a) === 5) slipped.add(a);
-        if (slipped.size && !__seen("walker").length) break;
+      let most = 0;
+      for (let t = 0; t < 45000; t += 50) {
+        const s = __seen("walker");
+        most = Math.max(most, s.length);
+        for (const a of s) if (__frame(a) === 5) slipped.add(a);
+        if (most >= 3 && !s.length) break;
         await new Promise((r) => setTimeout(r, 50));
       }
-      return slipped.size;
+      return [most, slipped.size];
     });
+    assert.ok(most >= 3, `walkers: ${most}`);
     assert.equal(n, 1);
   }, { mode: "window", cfg: cfg(0, { condition: "sunny", phase: "morning", rising: true, temperature: -3 }), timeout: 90000 });
 
