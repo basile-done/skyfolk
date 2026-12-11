@@ -88,7 +88,7 @@ const build = (top, legs, list) => list.map(([arm, leg]) => [...fr(top, ARM[arm]
 // Recolour a placeholder in rows y0-y1 (and columns x0-x1) of every frame.
 const recol = (frames, y0, y1, from, to, x0 = 0, x1 = 99) => frames.map((f) => f.map((r, y) => (y < y0 || y > y1 ? r : [...r].map((ch, x) => (ch === from && x >= x0 && x <= x1 ? to : ch)).join(""))));
 // Frames: 0-3 walk, 4 jump, 5 slip, 6 stand, then each figure's own.
-const F = { stand: 6, fork: 7, lift: 8, point: 9, out: 10, carry: 11, eat: 7, rub: 8, peer: 10, fPoint: 12, stretch: 7, rubEye: 8, shrug: 9, lEat: 10, bucket: 11, tip: 13, cEat: 7, cPoint: 8, cheer: 9, yawn: 10 };
+const F = { stand: 6, fork: 7, lift: 8, point: 9, out: 10, carry: 11, eat: 7, rub: 8, peer: 10, fPoint: 12, stretch: 7, rubEye: 8, shrug: 9, lEat: 10, bucket: 11, tip: 13, cEat: 7, cPoint: 8 };
 // The cook: hair tied back, a sweater with a cream yoke, a cream apron, a grey skirt.
 const COOK = recol(recol(recol(build(fr(TOP, { 2: "..XXXsssss.." }), SKIRT, [...BASE, ["fork", 6], ["lift", 6], ["point", 6], ["out", 6], ["carry", 0], ["carry", 2]]), 6, 6, "J", "C"), 10, 13, "J", "C", 6, 8), 12, 14, "T", "C", 6, 8);
 // The farmer: a short-billed cap, a work jacket, trousers, boots; clean-shaven.
@@ -172,7 +172,7 @@ function kitchen(f) {
   H(48, 63, 14, "i");
   for (const x of [49, 50, 61, 62]) V(x, 24, 25, "I");
   H(51, 56, 16, "i"); H(51, 56, 21, "i"); V(51, 16, 21, "i"); V(56, 16, 21, "i");
-  for (let y = 17; y <= 20; y++) H(52, 55, y, f === 1 || f === 2 ? "E" : f === 4 ? "k" : "k");
+  for (let y = 17; y <= 20; y++) H(52, 55, y, f === 1 || f === 2 ? "E" : "k");
   if (f === 1) { H(53, 54, 19, "F"); P(53, 18, "F"); P(54, 20, "F"); }
   if (f === 2) { H(53, 54, 18, "F"); P(54, 19, "F"); P(52, 20, "F"); }
   if (f === 3) { P(53, 20, "E"); P(55, 20, "E"); P(54, 19, "E"); }
@@ -245,7 +245,7 @@ function plan(ctx, st, n) {
     stove: "lit", plate: wed ? 0 : [0, 2, 2, 3, 3, 6][c], pot: wed ? -1 : c === 0 ? -1 : 1, fork: wed,
     wet: f === "rain" || f === "storm", snow: f === "snow", wind, wild: f === "storm" || f === "exceptional", storm: f === "storm",
     steam: ctx.band === "freezing" || ctx.band === "cold" || ctx.band === "cool", cover: f === "rain" || f === "storm" || wind >= 2,
-    greased: !!s.greased, lantern: c === 5 || c === 0,
+    greased: !!s.greased,
   };
   const turn = (open, scene, first) => Object.assign(P, { opener: open, scene, now: first ? open : scene });
   if (!wed) {
@@ -260,6 +260,7 @@ function plan(ctx, st, n) {
     return Object.assign(P, { scene: "bed", now: "bed" });
   }
   P.pile = f === "snow" ? 4 : P.wet ? 3 : s.ashes ? 2 : 1;
+  if (s.ashes) P.stove = "ash";
   if (c === 0) return Object.assign(P, { stove: "cold", scene: "cold", now: "cold" });
   if (c === 1) return Object.assign(P, { scene: "rise", now: "rise" });
   if (c === 2) return Object.assign(P, { scene: "ashes", now: "ashes" });
@@ -298,7 +299,7 @@ const setKit = (X, o) => { for (const [k, v] of Object.entries(o)) if (propLive(
 function prime(X) {
   const { run, kit, P } = X;
   setKit(X, { plate: P.plate, pot: P.pot, fork: P.fork });
-  return emberSet(run, kit, P.stove, 900);
+  return emberSet(run, kit, P.stove, 2000);
 }
 // Viewport px of a kitchen column (its middle) and of the top of a row.
 function kx(X, col) { const b = firstBox(X.kit); return b ? onLeg(X.L, b.x + Math.round((b.w - X.S.kitchen.w) / 2) + col * 2 + 3) : X.L.x0; }
@@ -482,7 +483,7 @@ const KSCENES = {
   // the evening: at the table by the stove's glow (the tease first if not yet
   // seen), then up the stairs one by one, the lad first, the cook last
   bed: async (X) => {
-    const { C, P, D, run } = X, cook = person(X, "cook"), fam = [person(X, "farmer"), person(X, "child")], lad = person(X, "ladDay");
+    const { C, P, D, run } = X, cook = person(X, "cook"), fam = [person(X, "farmer"), person(X, "child")], lad = person(X, P.tease ? "lad" : "ladDay");
     await Promise.all([routeStepIn(X, cook, kx(X, SPOT.stove), -1), routeStepIn(X, fam[0], kx(X, SPOT.tableL), 1), C.wait(300).then((ok) => ok && routeStepIn(X, fam[1], kx(X, SPOT.tableR), -1))]);
     if (P.tease) {
       await down(X, lad);
@@ -554,14 +555,15 @@ function atStove(X, scene) {
   if (!c || !firstBox(X.kit)) return stroll(X);
   return castPass(X.run, { side: X.side, legs: [cardLeg(c, X.side, 10)], stand: F.stand }, async (C, legs) => scene({ ...X, C, legs, L: legs[0] }));
 }
-// No kitchen to play in: figures stroll along the bottom edge (the cook
-// with the tray, the lad in his nightcap with the bucket, the child behind).
+// No kitchen to play in: figures stroll along the bottom edge, the child
+// behind: on Tuesday the cook with the tray and the lad in his nightcap,
+// on Ash Wednesday the cook empty-handed and the lad with the bucket.
 function stroll(X) {
   const { run, side, S, P } = X;
   return castPass(run, { side, legs: null }, async (C) => {
     const Y = { ...X, C, inLook: X.look }, cook = person(Y, "cook", true), lad = person(Y, "lad", true), kid = person(Y, "child", true);
-    wearFrame(cook.el, S.tray, 14, 14, "prop", P.cover ? 1 : 0); cook.carry = F.carry;
-    wearFrame(lad.el, S.bucket, 15, 21, "prop", 0); lad.carry = F.bucket;
+    if (P.wed) { wearFrame(lad.el, S.bucket, 15, 21, "prop", 0); lad.carry = F.bucket; }
+    else { wearFrame(cook.el, S.tray, 14, 14, "prop", P.cover ? 1 : 0); cook.carry = F.carry; }
     await Promise.all([C.stroll(cook, side, 11000), C.wait(1400).then((ok) => ok && C.stroll(lad, side, 11000)), C.wait(2600).then((ok) => ok && C.stroll(kid, side, 10000))]);
   });
 }
@@ -575,7 +577,7 @@ async function tools(X) {
     const Y = { ...X, C, legs }, L = legs[r.k], d = legDir(L), f = person(Y, "farmer", true), m = { a: f };
     stretchLeg(L, toolX(b, "plough") - 60, toolX(b, "scythe") + 60);
     stretchLeg(L, toolX(b, "scythe") + 60, toolX(b, "plough") - 60);
-    const crock = wearFrame(f.el, S.crock, 17, 17, "prop");
+    wearFrame(f.el, S.crock, 17, 17, "prop");
     let order = P.storm ? ["plough"] : TOOLS.slice();
     if (d < 0) order.reverse();
     const slip = { on: !!X.look.slip };
@@ -585,7 +587,6 @@ async function tools(X) {
       const x = onLeg(L, toolX(box, k) - d * (k === "plough" ? 26 : 14));
       await $(walkRoute(C, legs, m, r.k, x, { slip: () => slip.on && !(slip.on = false) }));
       C.pose(f, F.stand, d);
-      if (crock.parentNode && k === order[0]) crock.style.opacity = "0";
       if (t.data[k] >= 2) {
         await hold(Y, f, F.rub, 500, d);
         const p = onActor(f, [f.w - 2, f.h - 8]);
@@ -638,7 +639,7 @@ async function ashes(X) {
     if (kid) { C.pose(kid, F.cPoint, -1); bob(run, kid, [0, -3, 0, -3, 0], 900); }
     await wait(Y, 1100);
     if (kid) C.pose(kid, F.stand, -1);
-    await emberSet(run, kit, "ash", 1200);
+    await emberSet(run, kit, "ash", 2000);
     await $(C.walk(lad, L, kx(Y, SPOT.stove - 9)));
     await hold(Y, cook, F.out, 700, -1);
     C.pose(cook, F.stand, -1);
@@ -708,7 +709,7 @@ async function show(run, ctx) {
   const P = plan(ctx, D.st, n);
   const X = { run, S, ctx, P, D, n, side, narrow: innerWidth < 600, look: LOOKS.of(ctx), inLook: LOOKS.of(ctx, { indoor: true }) };
   X.kit = kitchenOn(X);
-  if (X.kit) { await prime(X); if (P.now === "ashes" || P.now === "tidy") setKit(X, { fork: P.fork }); }
+  if (X.kit) await prime(X);
   if (P.now === "tools") await tools(X);
   else if (P.now === "ashes") await ashes(X);
   else if (P.now === "supper") await supper(X);

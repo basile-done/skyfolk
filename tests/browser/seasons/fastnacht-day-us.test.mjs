@@ -3,8 +3,9 @@
 // and the lad in his nightcap last; in the afternoon the tools greased one
 // by one; on Ash Wednesday the lad carries the bucket out to the ash pile,
 // under an umbrella in the rain while nobody in the kitchen has one; the
-// real dates with the show switched on. Scrolling, dialogs and teardown:
-// the conformance suites.
+// tools under snow; the evening's stove down to its embers; the real dates
+// with the show switched on. Scrolling, dialogs and teardown: the
+// conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -54,6 +55,21 @@ describe("Fastnacht Day", () => {
     await until(p, () => __seen("lad").some((a) => { const u = a.querySelector('[data-look="umbrella"]'); return u && getComputedStyle(u).visibility !== "hidden"; }), null, 15000);
     await until(p, () => __fn().pile.data.f === 3 && sfTest.SHOW.run.owner.fnDate.st.ashes, null, 60000);
   }, { mode: "window", cfg: cfg("after", { condition: "rainy", phase: "morning", rising: true, temperature: 8 }), timeout: 150000 });
+
+  h.test("the afternoon in snow: the tools under snow, brushed off and greased; the farmer outside in snow", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("tools").length && __seen("farmer").length === 1, null, 20000);
+    assert.deepEqual(await p.evaluate(() => ["plough", "hoe", "scythe"].map((k) => __fn().tools.data[k])), [2, 2, 2], "snow on the tools");
+    assert.ok(await p.evaluate(() => __seen("farmer").some((a) => a.querySelector('[data-look="snow"]'))), "snow on the farmer out on the cards");
+    await until(p, () => ["plough", "hoe", "scythe"].every((k) => __fn().tools.data[k] === 1), null, 60000);
+  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "afternoon", rising: false, temperature: -2 }), timeout: 120000 });
+
+  h.test("the evening: at the table, up the stairs one by one, the stove down to its embers", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("kitchen").length && __seen("cook").length === 1, null, 20000);
+    await until(p, () => __seen("lad").length === 1, null, 30000);
+    await until(p, () => __fn().kit.data.f === 3, null, 90000);
+  }, { mode: "window", cfg: cfg("day", { condition: "clear-night", phase: "night", rising: false }), timeout: 150000 });
 
   h.test("on its real dates: Shrove Tuesday 2027 is 9 February, Ash Wednesday the 10th", async (p) => {
     await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);

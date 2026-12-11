@@ -56,7 +56,7 @@ describe("Fastnacht Day on the calendar", () => {
 describe("the story", () => {
   const now = (c, st, n) => I.plan(c, st, n).now;
   test("Shrove Tuesday: fry, fry, the wake, the tools, the supper, the evening", () => {
-    assert.deepEqual(cells().map((c) => I.plan(c).now), ["fry", "fry", "wake", "tools", "supper", "bed"].map((k, i) => (i === 5 ? "bed" : k)));
+    assert.deepEqual(cells().map((c) => I.plan(c).now), ["fry", "fry", "wake", "tools", "supper", "bed"]);
     assert.deepEqual(cells().map((c) => I.plan(c).scene), ["fry", "fry", "tag", "tag", "tag", "bed"]);
     assert.deepEqual(cells().map((c) => I.plan(c).opener), [null, null, "wake", "tools", "supper", "tools"]);
   });
@@ -93,6 +93,7 @@ describe("the story", () => {
     const w = cells({ part: "after" }).map((c) => I.plan(c, {}, 0));
     assert.deepEqual(w.map((p) => p.stove), ["cold", "lit", "lit", "lit", "lit", "lit"]);
     assert.ok(w.every((p) => p.plate === 0 && p.pot === -1), "the doughnuts gone, the pot put away");
+    assert.deepEqual(cells({ part: "after" }).map((c) => I.plan(c, { ashes: true }, 0).stove), ["cold", "ash", "ash", "ash", "ash", "ash"], "once the ashes are out the stove is not relit");
     assert.equal(I.plan(cells({ part: "after" })[3], { ashes: true }).fork, false, "the tidying hangs the fork up");
   });
   test("the four phase patterns are complete", () => {
