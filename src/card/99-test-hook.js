@@ -18,4 +18,5 @@ export const __test = Object.freeze({
   lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayPointer, ownDialog,
   ABOUT, aboutUrl,
   BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, viewCards, dashTarget, viewFromUrl, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, VIEW_WALK,
+  NO_PAINT, bgPaints, fullOpacity, viewHasBackground, bgCovers, viewBgRoot, viewBgEl, pageViewBackground, VIEW_BG, VIEW_COVER,
 });

@@ -547,7 +547,7 @@ describe("the editor, other cases", () => {
     "Close this dialog (Save keeps your changes here). If the dashboard is no longer in edit mode, select Edit dashboard at the top right.",
     "Next to the view's name, select Edit view (the pencil).",
     "Open the Background tab.",
-    "Select Clear picture, or set Background opacity to 0.",
+    "Select Clear picture, or lower Background opacity to let the sky show through (not to 0: Home Assistant then shows the picture in full).",
     "Select Save, then Done.",
   ];
   edTest("the view background's tooltip: closed at first, described by role and aria; hover opens it and leaving closes it; a click pins it; nothing written", async (p) => {

@@ -256,6 +256,11 @@ export async function run(card, api, options = {}) {
       }
       const L = await w(() => { const l = document.getElementById(ids.LAYER_ID); return l && l.isConnected && l.dataset.key ? l : null; }, 5000);
       if (!L) throw fail(`#${ids.LAYER_ID} missing`);
+      // Paused while the view's own background covers it (docs/DECISIONS.md, "The sky"): not drawn.
+      if (L.hidden) {
+        if (L.dataset.key !== card._key) throw fail(`layer painted for ${L.dataset.key}, card is ${card._key}`);
+        return `${L.dataset.key}, paused: the view's own background image covers the sky`;
+      }
       const cs = getComputedStyle(L), r = L.getBoundingClientRect();
       if (cs.position !== "fixed" || cs.zIndex !== "-1" || cs.display === "none" || +cs.opacity < 0.99) throw fail(`layer style position ${cs.position} z ${cs.zIndex} display ${cs.display} opacity ${cs.opacity}`);
       // A fixed inset:0 layer covers the layout viewport: without a classic
@@ -268,6 +273,8 @@ export async function run(card, api, options = {}) {
     }],
     ["sky", "Sky actually visible (nothing opaque covers it)", 8000, ["layer"], async () => {
       if (skyOff()) throw skip("the sky is off: nothing to see");
+      const L = document.getElementById(ids.LAYER_ID);
+      if (L && L.hidden) throw skip(COVERED);
       return skyVisible(card, api);
     }],
     ["vars", skyOff() ? "View variables untouched (the sky is off)" : "View background variables applied", 2000, ["layer"], async () => {
@@ -586,6 +593,8 @@ function track(card, api) {
 // ---- sky visibility: at empty spots between cards, walk the paint stack
 // through shadow roots and look for anything opaque (incl. ::before/::after
 // backdrops) above the z-index -1 sky layer.
+// The sky check's word for a view whose own background covers the sky (the card pauses the sky under it).
+const COVERED = "the view has its own background image, which covers the sky: the sky is paused (remove the image in the view's settings to see the sky)";
 function skyVisible(card, api) {
   const vw = innerWidth, vh = innerHeight, area = vw * vh;
   const { LAYER_ID: L, SHOW_ID: S, DECOR_ID: D } = PAGE.ids;
@@ -641,7 +650,7 @@ function skyVisible(card, api) {
     // sky"): Home Assistant draws it in hui-view-background with an inline
     // --view-background. The user chose it: not a failure.
     const vb = !v.pseudo && v.el.localName === "hui-view-background" && v.el.style ? v.el.style.getPropertyValue("--view-background").trim().toLowerCase() : "";
-    if (vb && !["none", "transparent", "initial", "unset", "inherit"].includes(vb)) throw skip("the view has its own background image, which covers the sky (remove it in the view's settings to see the sky)");
+    if (vb && !["none", "transparent", "initial", "unset", "inherit"].includes(vb)) throw skip(COVERED);
     const cs = getComputedStyle(v.el, v.pseudo || undefined), vr = cssVar(v.el, v.pseudo);
     throw fail(`${k} covers the sky at ${v.n} of ${empty} empty points (background ${cs.backgroundColor}${cs.backgroundImage !== "none" ? " " + cs.backgroundImage.slice(0, 60) : ""}${vr ? `, from var(${vr}): set it to transparent` : ""})`);
   }

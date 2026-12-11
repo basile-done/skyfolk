@@ -360,9 +360,10 @@ class Editor {
   }
 
   // Does the view's own background cover the sky? (docs/DECISIONS.md, "The
-  // sky": it wins, and the card never overrides it.) The view of the card
-  // edited, from the dashboard's configuration; for the view shown now,
-  // also from the page. Read only; looked at when the configuration or the
+  // sky": it wins, the card never overrides it and pauses the sky under it;
+  // the same rule as the card's, core/78-view-background.js.) The view of
+  // the card edited, from the dashboard's configuration; for the view shown
+  // now, also from the page. Read only; looked at when the configuration or the
   // dashboard arrives (setConfig, lovelace, start), not on every
   // draw: render reads this.covered.
   look() {
@@ -788,6 +789,6 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
     readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
-    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, viewHasBackground, viewBgRoot, pageViewBackground, VIEW_BG, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };

@@ -3,7 +3,7 @@
 export const version = "0.3.0";
 export default function (K) {
 "use strict";
-const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CSS, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, ancestors, bandsOf, blank, cardSettings, culturesOf, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, lovelaceOf, newIn, out, pageLovelace, parseGroup, pen, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, versionsFor, viewFromUrl, viewsOf, weatherEntity, wholeIn } = K;
+const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, blank, cardSettings, culturesOf, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, newIn, out, pageLovelace, pageViewBackground, parseGroup, pen, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, versionsFor, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -65,7 +65,7 @@ const TEXT = {
   "vbTip.step1": "Close this dialog (Save keeps your changes here). If the dashboard is no longer in edit mode, select Edit dashboard at the top right.",
   "vbTip.step2": "Next to the view's name, select Edit view (the pencil).",
   "vbTip.step3": "Open the Background tab.",
-  "vbTip.step4": "Select Clear picture, or set Background opacity to 0.",
+  "vbTip.step4": "Select Clear picture, or lower Background opacity to let the sky show through (not to 0: Home Assistant then shows the picture in full).",
   "vbTip.step5": "Select Save, then Done.",
   "label.bands": "Temperature bands (°C, the upper bound of each)",
   "band.freezing": "Freezing up to",
@@ -646,53 +646,8 @@ function weatherNotes(raw, h) {
   const no = (k) => tr(`cap.${k}`);
   return [{ key: "capFeels", text: tr("capFeels", { id, what: gone.map(no).join(` ${tr("andNo")} `), guess: andList(gone.map((k) => tr(`guess.${k}`))) }), short: tr("warn.capFeels") }];
 }
-// A background of the view's own (docs/DECISIONS.md, "The sky"): Home
-// Assistant draws it in hui-view-background, over the sky, and the card
-// never overrides it. The editor only reads it, to say so: from the view's
-// configuration (`background`: a CSS value, or the map Home Assistant's
-// view settings write, { image: { media_content_id }, opacity, ... }, an
-// image given as text too; opacity 0 is none), or from the page (a
-// hui-view-background whose inline --view-background paints something:
-// Home Assistant sets it there when the view has a background and removes
-// it otherwise). Nothing is written to the page.
-const NO_PAINT = ["", "none", "transparent", "initial", "unset", "inherit", "revert", "revert-layer"];
-const paints = (v) => typeof v === "string" && !NO_PAINT.includes(v.trim().toLowerCase());
-function viewHasBackground(view) {
-  const b = isPlainMap(view) ? view.background : null;
-  if (paints(b)) return true;
-  if (!isPlainMap(b) || (b.opacity != null && Number(b.opacity) === 0)) return false;
-  return paints(b.image) || (isPlainMap(b.image) && paints(b.image.media_content_id));
-}
-// Where the page's view background is: the shadow root of hui-root above a
-// Skyfolk or today card on the dashboard (cards: those on the page), else
-// home-assistant-main's (never the edit dialog's), else null.
-function viewBgRoot(cards = []) {
-  for (const c of cards) {
-    if (!lovelaceOf(c)) continue; // the dialog's preview has no dashboard above it
-    const root = ancestors(c).find((n) => n.localName === "hui-root" && n.shadowRoot);
-    if (root) return root.shadowRoot;
-  }
-  const ha = typeof document !== "undefined" && document.querySelector("home-assistant");
-  const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector("home-assistant-main");
-  return (main && main.shadowRoot) || null;
-}
-// The view backgrounds under root, through the shadow roots (at most
-// VIEW_BG.nodes elements looked at): true when one paints.
-const VIEW_BG = { tag: "hui-view-background", prop: "--view-background", nodes: 5000 };
-function pageViewBackground(root) {
-  const roots = root ? [root] : [];
-  let n = 0;
-  while (roots.length) {
-    const r = roots.pop();
-    if (!r || typeof r.querySelectorAll !== "function") continue;
-    for (const el of r.querySelectorAll("*")) {
-      if (++n > VIEW_BG.nodes) return false;
-      if (el.shadowRoot) roots.push(el.shadowRoot);
-      if (el.localName === VIEW_BG.tag && el.style && typeof el.style.getPropertyValue === "function" && paints(el.style.getPropertyValue(VIEW_BG.prop))) return true;
-    }
-  }
-  return false;
-}
+// The view's own background (viewHasBackground, pageViewBackground,
+// viewBgRoot): core/78-view-background.js, shared with the card.
 
 // What the closed header of each fold-away section says is set.
 function rhythmValue(cfg) {
@@ -2118,9 +2073,10 @@ class Editor {
   }
 
   // Does the view's own background cover the sky? (docs/DECISIONS.md, "The
-  // sky": it wins, and the card never overrides it.) The view of the card
-  // edited, from the dashboard's configuration; for the view shown now,
-  // also from the page. Read only; looked at when the configuration or the
+  // sky": it wins, the card never overrides it and pauses the sky under it;
+  // the same rule as the card's, core/78-view-background.js.) The view of
+  // the card edited, from the dashboard's configuration; for the view shown
+  // now, also from the page. Read only; looked at when the configuration or the
   // dashboard arrives (setConfig, lovelace, start), not on every
   // draw: render reads this.covered.
   look() {
@@ -2546,7 +2502,7 @@ const EDITOR_API = {
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
     readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
-    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, viewHasBackground, viewBgRoot, pageViewBackground, VIEW_BG, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };
 return EDITOR_API;

@@ -243,6 +243,7 @@ class SkyfolkCard extends HTMLElement {
     tag.classList.toggle("u", !!URLP);
     PUDDLES.note(this); // the rain the puddles remember (the owner card's real weather)
     DECOR.sync(); // snow caps and puddles follow the weather (cheap when nothing changes)
+    VIEW_COVER.touch(); // the view background watched still on the page (core/78-view-background.js)
     if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
     this._sunWatch();
     editorPanel(this); // in the edit dialog's preview: the editor's panel under the strip (card/30-editor.js)
@@ -307,6 +308,7 @@ class SkyfolkCard extends HTMLElement {
     PUDDLES.note(this);
     DECOR.sync();
     this._sunWatch();
+    VIEW_COVER.soon(); // does the view's own background cover the sky?
     if (!selfTestAuto && /[?&#]sf_selftest=/.test(location.search + location.hash)) { selfTestAuto = true; this.runSelfTest(); }
   }
 
@@ -380,8 +382,22 @@ class SkyfolkCard extends HTMLElement {
     // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
     const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
     layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies: light headings and top bar text; dusk: light or dark by the sky's top.
-    SkyfolkCard._textVars(sky.night, SF.headingText(sky));
+    // Night skies: light headings and top bar text; dusk: light or dark by
+    // the sky's top. While the sky is paused (VIEW_COVER), the theme's own.
+    SkyfolkCard._text = [sky.night, SF.headingText(sky)];
+    SkyfolkCard._cover();
+  }
+
+  // The sky paused or going on (VIEW_COVER, core/78-view-background.js): the
+  // layer not drawn while the view's own background covers it, and the
+  // text colours the sky chose (_text) only while it is drawn. Nothing
+  // when no layer is up (every card has the sky off).
+  static _cover() {
+    const el = document.getElementById(LAYER_ID);
+    if (!el) return;
+    el.hidden = VIEW_COVER.on;
+    const [light, head] = (!VIEW_COVER.on && SkyfolkCard._text) || [false, null];
+    SkyfolkCard._textVars(light, head);
   }
 
   // The text colours over the sky; one the sky leaves unset is the theme's
@@ -426,6 +442,7 @@ class SkyfolkCard extends HTMLElement {
       document.body.appendChild(el);
       SkyfolkCard._record();
     }
+    el.hidden = VIEW_COVER.on;
     // HA's opaque view background (hui-view-background) would hide the layer
     // depending on stacking order: make it transparent (inherits from <html>).
     document.documentElement.style.setProperty("--lovelace-background", "transparent");
@@ -459,6 +476,7 @@ class SkyfolkCard extends HTMLElement {
   static _remove() {
     SHOW.stop();
     DECOR.stop();
+    VIEW_COVER.stop();
     SkyfolkCard._unsky();
   }
 
@@ -473,6 +491,7 @@ class SkyfolkCard extends HTMLElement {
     if (st) st.remove();
     const prior = SkyfolkCard._prior || {};
     SkyfolkCard._prior = null;
+    SkyfolkCard._text = null;
     // The other build's sky is on the page: the <html> variables are its own.
     if (OTHER_LAYERS.some((id) => document.getElementById(id))) return;
     const s = document.documentElement.style;
@@ -510,6 +529,8 @@ class SkyfolkCard extends HTMLElement {
 SkyfolkCard._live = new Set();
 // The theme's own values of the sky's <html> variables while the layer is up (_record).
 SkyfolkCard._prior = null;
+// The text colours of the sky painted last ([light, head], _paint), set while it is not paused.
+SkyfolkCard._text = null;
 // Dev build: the cards running _check; the tab coming back checks them.
 SkyfolkCard._watched = new Set();
 document.addEventListener("visibilitychange", () => {
@@ -520,8 +541,10 @@ SkyfolkCard.version = VERSION;
 SkyfolkCard.SF = SF;
 SkyfolkCard.SEASONS = SEASONS;
 
-// The address changed: apply a new or cleared URL preview to every card.
+// The address changed: apply a new or cleared URL preview to every card,
+// and look again at the view's own background (another view: VIEW_COVER).
 function urlPreviewChanged() {
+  if (SkyfolkCard._live.size) VIEW_COVER.soon();
   if (!urlPreviewRead()) return;
   SHOW.stop();
   for (const c of SkyfolkCard._live) c._rerender();

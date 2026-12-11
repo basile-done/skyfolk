@@ -1107,24 +1107,12 @@ describe("the view's own background", () => {
     const steps = [1, 2, 3, 4, 5].map((i) => P.tr(`vbTip.step${i}`)).join(" ");
     for (const w of ["Edit dashboard", "Edit view", "Background tab", "Clear picture", "Background opacity", "Save", "Done"]) assert.ok(steps.includes(w), w);
     assert.equal(P.TEXT["vbTip.step6"], undefined, "five steps");
+    // Home Assistant paints the image in full at an opacity of 0
+    // (hui-view-background.ts sets no opacity then): never offered as a way out
+    assert.doesNotMatch(steps, /opacity to 0\b/);
   });
-  test("from the view's configuration: a CSS value (a colour or a gradient too), or the map of the view's settings; nothing, none, transparent or opacity 0 is none", () => {
-    const media = { media_content_id: "media-source://media_source/local/bg.png", media_content_type: "image/png" };
-    for (const v of [{ background: "center / cover no-repeat url('/local/bg.png') fixed" }, { background: "var(--primary-color)" }, { background: "linear-gradient(#123, #456)" }, { background: { image: media, opacity: 50, size: "cover" } }, { background: { image: media } }, { background: { image: "/local/bg.png", opacity: 50 } }, { background: { image: media, opacity: "10" } }]) assert.equal(P.viewHasBackground(v), true, JSON.stringify(v));
-    for (const v of [{}, { background: "" }, { background: "  " }, { background: "none" }, { background: "Transparent" }, { background: { opacity: 30 } }, { background: { image: "" } }, { background: { image: {} } }, { background: { image: { media_content_id: "" } } }, { background: { image: media, opacity: 0 } }, { background: { image: "/local/bg.png", opacity: "0" } }, { background: 3 }, null, undefined, "x", []]) assert.equal(P.viewHasBackground(v), false, JSON.stringify(v));
-  });
-  test("from the page: a hui-view-background whose inline --view-background paints, found through the shadow roots", () => {
-    const el = (tag, bg, kids = [], shadow = null) => ({ localName: tag, style: { getPropertyValue: (k) => (k === "--view-background" ? bg : "") }, shadowRoot: shadow, kids });
-    const root = (...els) => ({ querySelectorAll: (s) => { assert.equal(s, "*"); const out = []; const walk = (e) => { out.push(e); e.kids.forEach(walk); }; els.forEach(walk); return out; } });
-    const page = (bg) => root(el("home-assistant", "", [], root(el("ha-panel-lovelace", "", [el("hui-root", "", [], root(el("div", ""), el("hui-view-background", bg)))]))));
-    assert.equal(P.pageViewBackground(page("center / cover url('/local/bg.png')")), true);
-    for (const bg of ["", "none", " transparent "]) assert.equal(P.pageViewBackground(page(bg)), false, bg);
-    assert.equal(P.pageViewBackground(root(el("div", "url(x)"))), false, "only Home Assistant's view background counts");
-    assert.equal(P.pageViewBackground(null), false);
-    assert.equal(P.pageViewBackground(undefined), false, "no root found: none");
-    const many = root(...Array.from({ length: P.VIEW_BG.nodes + 1 }, () => el("div", "")), el("hui-view-background", "url(x)"));
-    assert.equal(P.pageViewBackground(many), false, "a bounded look");
-  });
+  // The rule itself (viewHasBackground, pageViewBackground): the core's,
+  // shared with the card (tests/unit/view-background.test.mjs).
   test("the editor only reads the page: no style is set, nothing on <html>", () => {
     const src = fs.readdirSync(EDITOR_SRC).filter((f) => f.endsWith(".js")).map((f) => fs.readFileSync(path.join(EDITOR_SRC, f), "utf8")).join("\n");
     assert.doesNotMatch(src, /setProperty\(\s*["'`]--view-background/);
