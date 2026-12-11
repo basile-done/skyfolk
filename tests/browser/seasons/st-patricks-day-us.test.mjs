@@ -3,7 +3,8 @@
 // pinning one on each coat at dawn, then the pinch with the green hat and
 // scarf; the river at the foot of the screen turning green in the morning;
 // the parade with its banner, pipers, drummer and dancers; the table laid at
-// dusk; the band under umbrellas in the rain and the green puddles; the real
+// dusk; the band under umbrellas in the rain and the green puddles; snow on
+// the shamrocks and the band; the real
 // date with the show switched on. Scrolling, dialogs and teardown: the
 // conformance suites.
 import { describe } from "node:test";
@@ -68,6 +69,13 @@ describe("St. Patrick's Day", () => {
     await until(p, () => T.decor("green-puddles").length >= 1, null, 15000);
     await until(p, () => __seen("drummer").some((a) => a.querySelector('[data-look="umbrella"]')) && __seen("piper").some((a) => a.querySelector('[data-look="umbrella"]')), null, 30000);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "afternoon", rising: false }), timeout: 90000 });
+
+  h.test("snow in the afternoon: the shamrocks with snow on them, snow on the band's caps", async (p) => {
+    await install(p);
+    await until(p, () => { const d = __sp().sham; return !!d && !d.dead && d.data.spots.length > 0; }, null, 15000);
+    assert.ok(await p.evaluate(() => __sp().sham.data.spots.every((s) => s.frame === 2)), "every shamrock up, with snow");
+    await until(p, () => ["piper", "drummer"].every((k) => __seen(k).some((a) => a.querySelector('[data-look="snow"]'))), null, 30000);
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "afternoon", rising: false, temperature: -1 }), timeout: 90000 });
 
   h.test("on its real date: 17 March 2027", async (p) => {
     await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);

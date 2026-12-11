@@ -268,12 +268,7 @@ function actor(X, C, kind, o = {}) {
   });
 }
 // Onto the start of a leg: dropped in on the cards, placed and faded in along the bottom edge.
-async function enter(C, a, L, x, d) {
-  if (C.tied) return C.drop(a, L, x, d);
-  C.place(a, x, L.y, d);
-  C.pose(a, STAND, d);
-  return C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], 500);
-}
+const enter = (C, a, L, x, d) => (C.tied ? C.drop(a, L, x, d) : routeStepIn({ C, L }, a, x, d, 500, L.y, STAND));
 const pinned = (X) => X.P.cell >= 2 || !!X.D.st.pinned;
 
 // ---- the shamrocks on the cards (one decoration, a spot per card)
@@ -320,7 +315,8 @@ function puddlesOn(X) {
 // The small hours: the small figure sets a shamrock at each bare place on his way.
 async function wee(X) {
   const { run, side } = X, spots = spotsOf(X);
-  const legs = routeVia(run, { side, room: 40, want: new Set(spots.map((s) => s.el)), max: 3 });
+  const todo = spots.filter((s) => !isUp(X, s));
+  const legs = routeVia(run, { side, room: 40, want: new Set((todo.length ? todo : spots).map((s) => s.el)), max: 3 });
   await castPass(run, { side, legs, stand: STAND }, async (C, legs) => {
     const a = actor(X, C, "wee", { speed: 58, cycle: 420 });
     if (!legs) {
@@ -490,7 +486,7 @@ async function river(X, mode) {
 // The parent and the child watch from a card; the child cheers as the water turns green.
 async function watchers(X, cue) {
   const { run, side } = X, cards = DECOR.forPass(run.owner);
-  const c = cards.length >= 2 && pickCard(cards, 120, { room: 56 });
+  const c = cards.length >= 2 && pickCard(cards, 120, { room: 56, own: ownCard(run) });
   if (!c) return run.sleep(13000);
   const L = cardLeg(c, side, 30), d = legDir(L), mid = L.x0 + d * len(L) * 0.5;
   return castPass(run, { side, legs: [L], stand: STAND }, async (C) => {
@@ -514,7 +510,7 @@ function tableOn(X) {
   const { run, S, st, D } = X;
   if (propLive(st.table)) return st.table;
   const plat = DECOR.forPass(run.owner).filter((k) => k.width >= 140);
-  const c = pickCard(plat, S.table.w + 90, { room: 56, spot: { w: S.table.w, up: S.table.h } }) || byTop(DECOR.forDecor(run.owner), (k) => k.width >= 100)[0];
+  const own = ownCard(run), c = pickCard(plat, S.table.w + 90, { room: 56, own, spot: { w: S.table.w, up: S.table.h } }) || byTop(DECOR.forDecor(run.owner), (k) => k.width >= 100 && k.el !== own)[0];
   if (!c) return null;
   st.tableRoute = plat.some((k) => k.el === c.el);
   return (st.table = run.decorate({
@@ -527,7 +523,8 @@ function tableOn(X) {
 async function supper(X) {
   const { run, S, st, D, ctx, side } = X, t = tableOn(X), laid = !!D.st.laid || (t && t.data.f === 2);
   if (t && !st.tableRoute) diaryMark(D, "laid");
-  const on = t && st.tableRoute && propLeg(run, t, S.parent.h + 6), look = LOOKS.of(ctx, { indoor: true });
+  // indoors only at the table; the stand-in stroll along the bottom of the screen is out of doors
+  const on = t && st.tableRoute && propLeg(run, t, S.parent.h + 6), look = on && on.box ? LOOKS.of(ctx, { indoor: true }) : X.look;
   await castPass(run, { side, legs: on && on.box ? [on.leg] : null, stand: STAND }, async (C, legs) => {
     const p = actor(X, C, "parent", { look, pin: true, carry: laid ? null : "plate", speed: 54 }), k = actor(X, C, "child", { look, pin: true, carry: laid ? null : "loaf", speed: 54 });
     if (!legs) { await Promise.all([C.stroll(p, side, 9000), C.wait(700).then((ok) => ok && C.stroll(k, side, 9000))]); return; }
@@ -541,7 +538,7 @@ async function supper(X) {
       await $(C.hold([[p, HOLD, pd]], 600));
       propDrop(p);
       propSet(run, t, 1);
-      await $(C.hold([[k, HOLD, kd], [p, STAND, pd]], 600));
+      await $(C.hold([[k, STAND, kd], [p, STAND, pd]], 600));
       propDrop(k);
       propSet(run, t, 2);
       diaryMark(D, "laid");

@@ -1,6 +1,6 @@
 {
   "id": "st-patricks-day-us",
-  "summary": "St. Patrick's Day, 17 March, began as the feast of Ireland's patron saint and is kept in the United States as a day of Irish heritage, by Irish Americans and by everyone else. Cities hold parades with pipe bands and step dancers, often on a nearby weekend, people wear something green, and Chicago has dyed its river green since 1962. The show follows one neighbourhood through the day.",
+  "summary": "St. Patrick's Day, 17 March, began as an Irish feast day and is kept in the United States as a day of Irish heritage, by Irish Americans and by everyone else. Cities hold parades with pipe bands and step dancers, often on a nearby weekend, people wear something green, and Chicago has dyed its river green since 1962. The show follows one neighbourhood through the day.",
   "days": [
     {
       "match": { "part": "day" },
@@ -19,7 +19,7 @@
     "hang": "At dawn a parent and a child hang the shamrocks still missing on the cards, then the parent pins a small shamrock on the child's coat and on their own. Shamrocks are pinned on or hung up for the day, in shop windows too (one source).",
     "pinch": "A friend comes by with no green on; another catches up and gives a friendly pinch at the sleeve. A start, a laugh, and a green hat and scarf are handed over at once. Wearing green, and the pinch for anyone caught without it, belong to the day.",
     "dye": "In the morning a small boat with a crew in green crosses the river at the foot of the screen; the stern hand tips the dye and the water turns green, while a parent and a child watch from a card and the child cheers. Chicago has dyed its river green for the day since 1962, a boat crew doing it in the morning (one source).",
-    "parade": "A plain green banner with a white shamrock, two pipers and a drummer in kilts and two step dancers march over the cards. On the longest stretch they stop: the band plays and the dancers dance in a line. Parades with pipe bands and step dancers are the day's best-known custom, in many cities on a nearby weekend. In the evening the band marches home by lantern.",
+    "parade": "A plain green banner with a white shamrock, two pipers and a drummer in kilts and two step dancers march over the cards. On the longest stretch they stop: the band plays and the dancers dance in a line. Many cities hold a parade with pipe bands and step dancers, often on a nearby weekend. In the evening the band marches home by lantern.",
     "green": "The river stays green for the rest of the day: the boat goes back the other way and its crew waves, a steady lamp at the bow from dusk and in fog. After rain the puddles on the cards turn green as well, which is the show's own idea.",
     "supper": "At dusk the family lays its table on a card: the parent brings the plate of corned beef and cabbage, the child the soda bread, and they stand at it while the plate steams. Corned beef and cabbage is an Irish American dinner rather than one from Ireland (one source); the show sets nothing to drink."
   },
