@@ -386,15 +386,21 @@ function nestFor(run, p) {
   Object.assign(data, { sleep: w.sleep, fluff: w.fluff || (w.shelter && !under), under, huddle: w.huddle });
   if (w.sleep || w.shelter) data.mate = "in"; // asleep, or sitting out the rain together
   return (st.nest = run.decorate({
-    id: "nest", zone: under ? "bottom" : "centre-top", at: 0.72, w: NBOX_W, h: bird.h + sp.h - 2 + (under ? S.perch.h : 0), inset: 10, sink: under ? -2 : 3, data,
+    id: "nest", zone: under ? "bottom" : "centre-top", at: 0.72, w: NBOX_W, h: bird.h + sp.h - 2 + (under ? S.perch.h - UNDER_LIFT : 0), inset: 10, sink: under ? UNDER_SINK : 3, data,
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawNest(run, box); },
     grow: (box) => run.fx(box.el, [{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 700, easing: "cubic-bezier(.3,1.4,.6,1)", fill: "backwards" }),
   }));
 }
 // Positions inside the nest box (px): the nest, the sitter in it, the mate on the rim.
+// Under a card (data.under) the pair is tucked against the card's bottom
+// edge, the nest and its branch under them: the box starts UNDER_SINK px
+// over the edge (the birds' empty top rows), and the room kept over the
+// pair for the mate on the rim (who stays in the nest in rain) is left
+// out. Without both, the nest floated in the gap below the card (#6).
+const UNDER_LIFT = 6, UNDER_SINK = 2;
 function nestSpots(box) {
-  const S = sprites(), sp = S.nest, b = S.cock, nx = Math.round((box.w - sp.w) / 2), ny = b.h - 6;
+  const S = sprites(), sp = S.nest, b = S.cock, nx = Math.round((box.w - sp.w) / 2), ny = b.h - 6 - (box.data && box.data.under ? UNDER_LIFT : 0);
   return { nx, ny, sit: [nx + 1, ny - b.h + 12], pair: [nx - 6, ny - b.h + 12], pair2: [nx + sp.w - b.w + 6, ny - b.h + 12], rim: [nx + sp.w - 8, ny - b.h + 7] };
 }
 function drawNest(run, box) {

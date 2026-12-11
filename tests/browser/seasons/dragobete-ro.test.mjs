@@ -50,9 +50,20 @@ describe("dragobete-ro", () => {
     await until(p, (s) => document.querySelector(s), actor("couple"), 45000);
   }, { mode: "window", cfg: cfg("day", "sunny", "afternoon", 6), timeout: 120000 });
 
-  h.test("the day in rain: he carries the umbrella and holds it over both; the birds sit it out together in the nest", async (p) => {
+  h.test("the day in rain: he carries the umbrella and holds it over both; the birds sit it out together in the nest, under a card's bottom edge", async (p) => {
     await until(p, () => T.decor("nest").length === 1, null, 15000);
     assert.ok(await p.evaluate(() => !!T.decor("nest")[0].querySelector(".cock") && !!T.decor("nest")[0].querySelector(".hen")), "both in the nest");
+    // this page has cards with room below: the nest hangs under one, the pair tucked against its
+    // bottom edge (their frames' empty top row over it), not floating in the gap below it (#6)
+    await until(p, () => !T.decor("nest")[0].getAnimations().length, null, 5000); // grown
+    const under = await p.evaluate(() => {
+      const d = sfTest.DECOR.list.find((x) => x.id === "nest" && !x.dead), box = d && [...d.boxes.values()][0];
+      if (!box) return null;
+      const edge = __rect(box.card.el).bottom, top = Math.min(...[...box.el.querySelectorAll(".cock,.hen")].map((e) => __rect(e).top));
+      return { under: !!d.data.under, gap: Math.round(top - edge) };
+    });
+    assert.equal(under && under.under, true, "the nest hangs under a card");
+    assert.ok(under.gap >= -2 && under.gap <= 0, `the birds against the card's bottom edge (their frames' top ${under.gap} px from it)`);
     await until(p, () => !!T.decor("meeting")[0]?.querySelector('.suitor img[data-look="umbrella"]'), null, 20000);
     await until(p, (s) => document.querySelector(s + ' img[data-look="umbrella"]'), actor("couple"), 60000);
     assert.equal(await p.evaluate(() => !!document.querySelector('#skyfolk-show [data-sf-actor="flock"]')), false, "no flock in the rain");
