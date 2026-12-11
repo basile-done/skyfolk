@@ -64,6 +64,41 @@ describe("the sky as drawn (SF.drawn)", () => {
     assert.deepEqual(SF.drawn(sky, { condition: "rainy", vw: 1000, vh: 1000 })(5, 600), veil(mid, W, 0.08));
     assert.deepEqual(SF.drawn(sky, { condition: "rainy", dark: true, vw: 1000, vh: 1000 })(5, 600), veil(mid, K, 0.35));
   });
+  // The model reads the same clouds, cloud colour and sun as the CSS and the
+  // layers, and nothing the lights animate changes their opacity, so it holds
+  // with the animations running as well as held still (#118).
+  test("the clouds' CSS is SKY_CLOUDS, faded at SKY_CLOUD_FADE", () => {
+    const rule = (sel) => new RegExp(`#${T.ids.LAYER_ID} \\.${sel}\\{background-image:([\\s\\S]*?);\\s*animation`).exec(T.CSS)[1];
+    const ells = (css) => [...css.matchAll(/ellipse (\d+)vmax (\d+)vmax at (\d+)% (\d+)%,rgba\(var\(--sf-cloud,255,255,255\),([\d.]+)\) 0%,rgba\(var\(--sf-cloud,255,255,255\),0\) (\d+)%\)/g)]
+      .map((m) => { assert.equal(Number(m[6]), T.SKY_CLOUD_FADE * 100); return m.slice(1, 6).map(Number); });
+    assert.deepEqual(ells(rule("cloud")), T.SKY_CLOUDS.a);
+    assert.deepEqual(ells(rule("cloud\\.b")), T.SKY_CLOUDS.b);
+  });
+  test("the sun, moon and low sun's glow pulse in size only", () => {
+    for (const sel of ["sun", "glow", "moon"]) {
+      const kf = new RegExp(`#${T.ids.LAYER_ID} \\.${sel}\\{[^}]*animation:([\\w-]+) `).exec(T.CSS)[1];
+      const body = new RegExp(`@keyframes ${kf}\\{(.*)\\}\\n`).exec(T.CSS)[1];
+      assert.ok(!/opacity/.test(body), `${sel}: ${kf} animates the opacity: ${body}`);
+    }
+  });
+  test("every cloud layer is tinted as the model's clouds, and the sun drawn as bright as the model's", () => {
+    let warm = 0;
+    for (const condition of Object.keys(SF.FAMILY)) for (const band of SF.ORDER) for (const phase of SF.PHASES) {
+      const f = SF.FAMILY[condition], sky = SF.sky(f, band, phase), html = T.layersFor(condition, f, sky, band, 1);
+      const want = sky.haze && !sky.night ? "255,246,230" : "255,255,255";
+      for (const [div] of html.matchAll(/<div class="l cloud[^"]*"[^>]*>/g)) assert.match(div, new RegExp(`--sf-cloud:${want}"`), `${condition} ${band} ${phase}: ${div}`);
+      if (want !== "255,255,255" && /class="l cloud/.test(html)) warm++;
+      const sun = /<div class="l sun[^"]*" style="opacity:([\d.]+)"/.exec(html);
+      if (sun) assert.equal(Number(sun[1]), f === "clear" ? 1 : 0.6, `${condition} ${band} ${phase}`);
+    }
+    assert.ok(warm > 0, "some hazy sky has clouds");
+    // the warm snow cloud is in the model: a hazy snowy day differs from a white one under the cloud
+    const sky = SF.sky("snow", "hot", "afternoon"), cold = { ...sky, haze: 0 };
+    const at = (s) => SF.drawn(s, { condition: "snowy", vw: 1000, vh: 1000 });
+    const p = [(-0.2 + 0.62 * 1.4) * 1000, (-0.2 + 0.15 * 1.4) * 1000];
+    assert.ok(sky.haze > 0);
+    assert.notDeepEqual(at(sky)(...p), at(cold)(...p), "under the cloud, at the top: no haze there");
+  });
   test("SF.ratio is SF.contrast on [r, g, b]", () => {
     for (const [a, b] of [["#000000", "#ffffff"], ["#5e5e5e", "#d8eefa"], ["#123456", "#abcdef"]]) assert.ok(Math.abs(SF.ratio(SF.hex2rgb(a), SF.hex2rgb(b)) - SF.contrast(a, b)) < 1e-9);
   });

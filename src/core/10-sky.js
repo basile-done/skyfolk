@@ -38,6 +38,23 @@ const LABELS = {
   "windy-variant": "Windy",
 };
 
+// The clouds' ellipses, for the CSS below and the model of the drawn sky
+// (SF.drawn), so the two cannot drift apart: [rx, ry (vmax), x, y (% of the
+// layer, 20 % larger than the screen on each side), alpha at the centre];
+// each fades out at SKY_CLOUD_FADE of its radii. a: the first cloud layer
+// (every cloudy sky), b: the second (partly cloudy and cloudy).
+const SKY_CLOUDS = {
+  a: [[28, 10, 20, 22, 0.55], [34, 12, 62, 15, 0.5], [24, 9, 85, 40, 0.45]],
+  b: [[30, 11, 40, 55, 0.35], [22, 8, 75, 70, 0.3]],
+};
+const SKY_CLOUD_FADE = 0.7;
+// The clouds' colour [r, g, b]: warm in a hazy day sky, else white; every
+// cloud layer carries it as --sf-cloud, and SF.drawn uses the same.
+const skyCloudRgb = (sky) => (sky.haze && !sky.night ? [255, 246, 230] : [255, 255, 255]);
+// The sun's opacity in a partly cloudy sky (1 in a clear one), inline on
+// its layer; the pulse animates only its size, so this holds as drawn.
+const SKY_SUN_PARTLY = 0.6;
+
 // ---------------------------------------------------------------- palette
 // Shared verbatim with dev/preview.html (built from this file) and the mood
 // boards. Colours are mixed in RGB: base → band target → phase target.
@@ -193,11 +210,9 @@ const SF = {
       default: return v / 3.6; // km/h
     }
   },
-  // Contrast ratio (WCAG) of two #rrggbb colours.
+  // Contrast ratio (WCAG) of two #rrggbb colours (SF.ratio's, one formula).
   contrast(a, b) {
-    const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
-    const x = lum(a), y = lum(b);
-    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    return SF.ratio(SF.hex2rgb(a), SF.hex2rgb(b));
   },
   // Heading colours (title, subtitle) the card sets over the sky (#118). The
   // sky is fixed to the screen and headings scroll over all of it, so the
@@ -290,25 +305,25 @@ const SF = {
       const st = [[0, 255, 165, 80, g], [0.4, 255, 140, 90, g * 0.5], [0.72, 255, 140, 90, 0]];
       layers.push((x, y, c) => (y < 0.5 * vh ? c : over(c, ramp(st, Math.hypot((x - cx) / rx, (y - cy) / ry)))));
     } else if (family === "clear" || family === "partly") {
-      const hot = sky.band === "hot", op = family === "clear" ? 1 : 0.6, u = vmax / 100;
+      const hot = sky.band === "hot", op = family === "clear" ? 1 : SKY_SUN_PARTLY, u = vmax / 100;
       const st = hot ? [[0, 255, 250, 225, 0.9], [0.28, 255, 236, 170, 0.45], [0.7, 255, 220, 120, 0]] : [[0, 255, 236, 170, 0.75], [0.3, 255, 220, 120, 0.35], [0.7, 255, 200, 80, 0]];
       if (sky.phase === "morning") disc(-22 * u, -18 * u, 52 * u, st, op);
       else disc(vw + 20 * u - 60 * u, -25 * u, 60 * u, st, op);
     }
     // clouds: ellipses in a layer 20 % larger than the screen on each side
-    const cloudRgb = sky.haze && !night ? [255, 246, 230] : [255, 255, 255];
+    const cloudRgb = skyCloudRgb(sky);
     const cloud = (ells, op) => {
       const u = vmax / 100;
       layers.push((x, y, c) => {
         let clear = 1;
         for (const [rx, ry, px, py, a] of ells) {
-          const d = Math.hypot((x - (-0.2 * vw + px * 1.4 * vw)) / (rx * u), (y - (-0.2 * vh + py * 1.4 * vh)) / (ry * u));
-          if (d < 0.7) clear *= 1 - a * (1 - d / 0.7);
+          const d = Math.hypot((x - (-0.2 * vw + (px / 100) * 1.4 * vw)) / (rx * u), (y - (-0.2 * vh + (py / 100) * 1.4 * vh)) / (ry * u));
+          if (d < SKY_CLOUD_FADE) clear *= 1 - a * (1 - d / SKY_CLOUD_FADE);
         }
         return over(c, [...cloudRgb, 1 - clear], op);
       });
     };
-    const A = [[28, 10, 0.2, 0.22, 0.55], [34, 12, 0.62, 0.15, 0.5], [24, 9, 0.85, 0.4, 0.45]], B = [[30, 11, 0.4, 0.55, 0.35], [22, 8, 0.75, 0.7, 0.3]];
+    const A = SKY_CLOUDS.a, B = SKY_CLOUDS.b;
     if (family === "partly" || family === "cloudy") { cloud(A, 1); cloud(B, 1); }
     if (family === "rain" || family === "storm") cloud(A, 0.5);
     if (family === "snow") cloud(A, 0.6);
@@ -368,6 +383,8 @@ const SF = {
 // The storm sky's lightning: one cycle of FLASH_MS, its first flash at
 // FLASH_AT of it (the keyframes below are built from both).
 const FLASH_MS = 11000, FLASH_AT = 0.94;
+// SKY_CLOUDS as the layer's radial gradients, tinted by --sf-cloud.
+const cloudCss = (ells) => ells.map(([rx, ry, x, y, a]) => `radial-gradient(ellipse ${rx}vmax ${ry}vmax at ${x}% ${y}%,rgba(var(--sf-cloud,255,255,255),${String(a).replace(/^0\./, ".")}) 0%,rgba(var(--sf-cloud,255,255,255),0) ${SKY_CLOUD_FADE * 100}%)`).join(",\n  ");
 const CSS = `
 #${LAYER_ID}{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
 #${LAYER_ID}[hidden]{display:none}
@@ -394,13 +411,10 @@ const CSS = `
   radial-gradient(1px 1px at 65% 55%,#fff 60%,transparent 61%);
   animation:${KF}twinkle 6s ease-in-out infinite}
 #${LAYER_ID} .cloud{background-image:
-  radial-gradient(ellipse 28vmax 10vmax at 20% 22%,rgba(var(--sf-cloud,255,255,255),.55) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
-  radial-gradient(ellipse 34vmax 12vmax at 62% 15%,rgba(var(--sf-cloud,255,255,255),.5) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
-  radial-gradient(ellipse 24vmax 9vmax at 85% 40%,rgba(var(--sf-cloud,255,255,255),.45) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%);
+  ${cloudCss(SKY_CLOUDS.a)};
   animation:${KF}drift var(--sf-drift,90s) linear infinite}
 #${LAYER_ID} .cloud.b{background-image:
-  radial-gradient(ellipse 30vmax 11vmax at 40% 55%,rgba(var(--sf-cloud,255,255,255),.35) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
-  radial-gradient(ellipse 22vmax 8vmax at 75% 70%,rgba(var(--sf-cloud,255,255,255),.3) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%);
+  ${cloudCss(SKY_CLOUDS.b)};
   animation-duration:calc(var(--sf-drift,90s) * 1.6);animation-direction:reverse}
 #${LAYER_ID} .night .cloud{filter:brightness(.45)}
 #${LAYER_ID} .frozen .cloud{filter:brightness(1.08) contrast(1.05)}
@@ -432,7 +446,7 @@ const CSS = `
 @keyframes ${KF}drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
 @keyframes ${KF}fall{from{transform:translateY(-30px)}to{transform:translateY(0)}}
 @keyframes ${KF}snow{from{transform:translate(0,-220px)}to{transform:translate(40px,0)}}
-@keyframes ${KF}pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
+@keyframes ${KF}pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @keyframes ${KF}twinkle{0%,100%{opacity:.5}50%{opacity:1}}
 @keyframes ${KF}shimmer{from{transform:translateX(-4%) skewX(-2deg)}to{transform:translateX(4%) skewX(2deg)}}
 @keyframes ${KF}flash{0%,${FLASH_AT * 100 - 1}%,100%{opacity:0}${FLASH_AT * 100}%{opacity:.5}${FLASH_AT * 100 + 1}%{opacity:0}${FLASH_AT * 100 + 3}%{opacity:.3}${FLASH_AT * 100 + 4}%{opacity:0}}
@@ -467,11 +481,11 @@ function layersFor(condition, family, sky, bandName, intensity) {
     out.push(`<div class="l glow" style="--sf-glow:${g}"></div>`);
   } else if (family === "clear" || family === "partly") {
     const cls = `l sun${sky.phase === "morning" ? " am" : ""}${hot ? " hot" : ""}`;
-    out.push(`<div class="${cls}" style="opacity:${family === "clear" ? 1 : 0.6}"></div>`);
+    out.push(`<div class="${cls}" style="opacity:${family === "clear" ? 1 : SKY_SUN_PARTLY}"></div>`);
   }
   // clouds
   const windy = condition === "windy" || condition === "windy-variant";
-  const cloudRgb = sky.haze && !night ? "255,246,230" : "255,255,255";
+  const cloudRgb = skyCloudRgb(sky).join(",");
   if (family === "partly" || family === "cloudy") {
     const drift = windy ? fast(35) : fast(90);
     out.push(`<div class="l cloud" style="--sf-drift:${drift};--sf-cloud:${cloudRgb}"></div>`, `<div class="l cloud b" style="--sf-drift:${drift};--sf-cloud:${cloudRgb}"></div>`);
@@ -489,7 +503,7 @@ function layersFor(condition, family, sky, bandName, intensity) {
     if (condition === "snowy-rainy" || condition === "hail") out.push('<div class="l snow b"></div>');
     else if (sky.sleet) out.push('<div class="l snow sleet"></div>');
   }
-  if (family === "snow") out.push('<div class="l cloud" style="--sf-drift:80s;opacity:.6"></div>', '<div class="l snow"></div>', '<div class="l snow b"></div>');
+  if (family === "snow") out.push(`<div class="l cloud" style="--sf-drift:80s;opacity:.6;--sf-cloud:${cloudRgb}"></div>`, '<div class="l snow"></div>', '<div class="l snow b"></div>');
   if (family === "fog") out.push('<div class="l fog"></div>');
   // temperature layers
   if (sky.frost) out.push('<div class="l frost"></div>');
