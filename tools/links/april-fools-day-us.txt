@@ -1,0 +1,15 @@
+1 Apr, small hours: the tools hung up by lamplight, one bare hook | april-fools-day-us:day,clear-night,night,rising:1,cool
+1 Apr, dawn: an unlikely story in the morning paper, then the laugh | april-fools-day-us:day,sunny,dawn,cool
+1 Apr, morning: the fool's errand, out and back empty-handed | april-fools-day-us:day,sunny,morning,mild,14
+1 Apr, morning, second sequence: the shoelace trick | april-fools-day-us:day,partlycloudy,morning,mild
+1 Apr, afternoon: brownies that are brown paper, then the real tray | april-fools-day-us:day,partlycloudy,afternoon,mild
+1 Apr, dusk: the purse on a string | april-fools-day-us:day,cloudy,dusk
+1 Apr, evening: the wrapped box is empty, three laugh | april-fools-day-us:day,clear-night,night,rising:0
+1 Apr, evening, second sequence: the story on a phone | april-fools-day-us:day,cloudy,night,rising:0
+1 Apr, rain: the errand under an umbrella, puddles | april-fools-day-us:day,rainy,morning,cool
+1 Apr, storm: the hurry, a shorter search | april-fools-day-us:day,lightning-rainy,morning
+1 Apr, snow (Alaska): snow on heads and the tool board | april-fools-day-us:day,snowy,morning,freezing,-6
+1 Apr, freezing and dry: breath, no slip for a target | april-fools-day-us:day,sunny,morning,freezing,-9
+1 Apr, fog: the lamp lit, glows | april-fools-day-us:day,fog,morning
+1 Apr, hot (Florida, Hawaiʻi): sunglasses, work clothes kept on | april-fools-day-us:day,sunny,afternoon,hot,33
+1 Apr, phone (390 px): a two-card errand | april-fools-day-us:day,sunny,morning,14
