@@ -1,0 +1,25 @@
+28 Nov, dusk: the child sets a shoe on the mat by the door, a carrot in it, the bowl beside it | sinterklaas-nl:lead:0,cloudy,dusk,5
+29 Nov, small hours: the saint rides the card tops, the horse's head down at each shoe, a small parcel left | sinterklaas-nl:lead:1,clear-night,night,rising,3
+30 Nov, dawn: the far rider crosses once, then the child finds the mandarin, a wave from the door | sinterklaas-nl:lead:2,partlycloudy,dawn,rising,2
+29 Nov, afternoon: lots drawn at the table, a slip peeked at; every other window the shoe set out | sinterklaas-nl:lead:1,cloudy,afternoon,6
+1 Dec, afternoon: the cardboard cat cut out at the table | sinterklaas-nl:lead:3,sunny,afternoon,7
+2 Dec, afternoon: the cardboard cat taped | sinterklaas-nl:lead:4,sunny,afternoon,7
+3 Dec, afternoon: the cardboard cat painted ginger | sinterklaas-nl:lead:5,cloudy,afternoon,6
+4 Dec, morning: the wrapped chocolate letter found in the shoe, one bite | sinterklaas-nl:lead:6,sunny,morning,rising,4
+4 Dec, afternoon: the poem written and held up, the child turned away | sinterklaas-nl:lead:6,cloudy,afternoon,6
+5 Dec, small hours: the last ride, the wrapped chocolate letter in each shoe | sinterklaas-nl:day,clear-night,night,rising,1
+5 Dec, morning: the letter held up, one bite | sinterklaas-nl:day,sunny,morning,rising,4
+5 Dec, afternoon: the poem written and held up; every other window the sack | sinterklaas-nl:day,cloudy,afternoon,6
+5 Dec, dusk: the rider crosses another row, the sack on the step, the door opens, it is carried in | sinterklaas-nl:day,partlycloudy,dusk,4
+5 Dec, evening: the sack first, then the lamp lit, the cat opened, the poem read, pepernoten in a dish | sinterklaas-nl:day,clear-night,night,rising:0,2
+6 Dec, morning: bare mats, wrappings on two cards, the folded sack, the child with the cardboard cat waves | sinterklaas-nl:after,sunny,morning,rising,5
+6 Dec, evening: the same with the pane lit | sinterklaas-nl:after,clear-night,night,rising:0,3
+Small hours, snow: snow on the mitre and the horse, hoofprints in the caps, snow on the shoe's toe | sinterklaas-nl:lead:3,snowy,night,rising,freezing,-4
+Small hours, frost: the bowls iced, the horse's breath | sinterklaas-nl:lead:3,clear-night,night,rising,freezing,-6
+Dusk, rain: the child under an umbrella, the shoe close against the door | sinterklaas-nl:lead:3,rainy,dusk,7
+Small hours, storm: one stop, the cape streaming, no umbrella | sinterklaas-nl:lead:3,lightning-rainy,night,rising,8
+Small hours, hot: the horse drinks the bowl dry; no sunglasses on the rider | sinterklaas-nl:lead:3,clear-night,night,rising,hot,31
+Morning, fog: the far rider faint, the pane lit | sinterklaas-nl:lead:2,fog,morning,rising,6
+Phone (390): 5 Dec dusk, the house, its shoe and the sack on one card | sinterklaas-nl:day,cloudy,dusk,4
+Phone (390): 6 Dec, the child with the cat and the folded sack | sinterklaas-nl:after,fog,morning,rising,6
+The real date at dusk (1 Dec 2027) | sinterklaas-nl,2027-12-01,cloudy,dusk
