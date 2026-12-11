@@ -2,7 +2,8 @@
 // scene, the camp set out in the afternoon of the 23rd (the chairs opened,
 // the date remembers it), the fire lit at dusk, the evening's bathers fixed
 // to the screen and their splashes, nobody in the sea in a storm, the camp
-// packed on the morning of the 24th, and the real dates with the show
+// packed on the morning of the 24th, rain (wet wood, umbrellas on the
+// cards only) and snow (snowy chairs, no sand, three falls), and the real dates with the show
 // switched on. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -67,6 +68,32 @@ describe("Noche de San Juan", () => {
     assert.equal(seen, 0);
     assert.equal(await p.evaluate(() => __fire()), 0, "no fire in a storm");
   }, { mode: "window", cfg: cfg({ condition: "lightning-rainy", phase: "night", rising: false }), timeout: 120000 });
+
+  h.test("23 June, evening, rain: the wood wet, no radio, umbrellas on the cards, none in the sea", async (p) => {
+    await install(p);
+    await until(p, () => { const c = __camp(); return !!c && c.f === 7; }, null, 20000);
+    assert.equal(await p.evaluate(() => __camp().radio), false, "no radio in the rain");
+    await until(p, () => __seen().some((a) => a.querySelector('[data-look="umbrella"]')), null, 30000);
+    await until(p, () => __bathers().length >= 3, null, 60000);
+    const r = await p.evaluate(() => ({ bathers: __bathers().filter((a) => a.querySelector('[data-look="umbrella"]')).length, f: __camp().f }));
+    assert.equal(r.bathers, 0, "the bathers go in bare-headed");
+    assert.equal(r.f, 7, "still wet wood");
+  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "night", rising: false }), timeout: 150000 });
+
+  h.test("23 June, evening, snow and freezing: the chairs carry snow, no sand, three falls", async (p) => {
+    await install(p);
+    await p.evaluate(() => {
+      window.__rings = 0;
+      new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains("nsj-ring")) window.__rings++; }).observe(document.body, { childList: true, subtree: true });
+    });
+    await until(p, () => { const c = __camp(); return !!c && c.chairs.some((f) => f === 2); }, null, 20000);
+    assert.equal(await p.evaluate(() => T.decor("nsj-sand").length), 0, "no sand under snow");
+    assert.ok(await p.evaluate(() => __camp().chairs.every((f) => f === 2 || f < 0)), "every open chair carries snow");
+    await until(p, () => __bathers().length >= 2, null, 60000);
+    const n = await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor$="-bather"]').length);
+    await until(p, () => document.querySelectorAll('#skyfolk-show [data-sf-actor$="-bather"]').length === 0, null, 60000);
+    assert.equal(await p.evaluate(() => __rings), 3 * n, "three falls, a ring for each bather");
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "night", rising: false, temperature: -3 }), timeout: 180000 });
 
   h.test("24 June, small hours: the embers, two bathers fall back three times", async (p) => {
     await install(p);

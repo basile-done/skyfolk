@@ -104,6 +104,7 @@ describe("the story", () => {
     assert.deepEqual(I.campStart(P({}), "arrive", 0), { chairs: -1, cooler: false, radio: false, fire: "none" }, "nothing before they come");
     assert.deepEqual(I.campStart(P({}, { camped: true }), "arrive", 1), { chairs: 1, cooler: true, radio: true, fire: "none" });
     assert.deepEqual(I.campStart(P({}, { camped: true, laid: true }), "arrive", 1).fire, "laid");
+    assert.equal(I.campStart(P({ family: "rain" }, { camped: true, laid: true }), "arrive", 1).fire, "wet", "rain: the laid wood is wet, as at dusk");
     assert.deepEqual(I.campStart(P({ phase: "dusk" }), "fogata", 0).fire, "laid", "dusk: the wood waits to be lit");
     assert.deepEqual(I.campStart(P({ phase: "dusk" }, { lit: true }), "fogata", 0).fire, "flames");
     assert.deepEqual(I.campStart(P({ phase: "night" }), "fogata", 0).fire, "flames", "the evening opens with the fire burning");

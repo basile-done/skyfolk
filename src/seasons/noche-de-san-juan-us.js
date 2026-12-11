@@ -289,7 +289,7 @@ function bathersOf(scene, narrow) {
 function campStart(P, scene, seq) {
   const open = P.snow ? 2 : 1, out = (chairs, more) => ({ chairs, cooler: chairs >= 0, radio: false, fire: "none", ...more });
   if (scene === "shore") return P.day ? out(-1, { cooler: false, fire: "ash" }) : null;
-  if (scene === "arrive") return P.wild || !P.camped ? out(-1, { cooler: false }) : out(open, { radio: P.radio, fire: P.laid ? "laid" : "none" });
+  if (scene === "arrive") return P.wild || !P.camped ? out(-1, { cooler: false }) : out(open, { radio: P.radio, fire: P.laid ? (P.fire === "wet" ? "wet" : "laid") : "none" });
   if (scene === "home") return out(open, { radio: P.radio, fire: "ash" });
   if (scene === "last") return P.wild ? out(0, { fire: "ash" }) : out(open, { fire: "ash" });
   if (P.wild) return out(0, { fire: scene === "late" ? "ash" : "none" });
@@ -336,12 +336,7 @@ function setCamp(run, S, P, st, narrow) {
     const card = pickCard(widest, w + 12, { own, room: 64 }) || widest[0];
     if (!card) return;
     M.campEl = card.el;
-    if (P.sand) {
-      M.sand = edgeStrip(run, "nsj-sand", {
-        h: S.sand.h, inset: 6, sink: 3, data: { wet: P.wetSand }, sprite: () => S.sand, frames: (box) => (box.data.wet ? 1 : 0),
-        pick: (cs) => cs.filter((k) => k.el === card.el),
-      });
-    }
+    sandUp(run, S, P);
     M.camp = emberFire(run, card, {
       id: "camp", sprite: S.fire, frames: FIRE_STATES, lit: FIRE, state: st.fire, w, h: S.chair.h + 4, at: 0.5,
       glow: P.glow, glowMax: 70, glowAt: [S.fire.w / 2, S.fire.h * 0.55], smokeAt: [S.fire.w / 2, S.fire.h * 0.25], scale: P.scale,
@@ -350,9 +345,21 @@ function setCamp(run, S, P, st, narrow) {
     });
     return;
   }
+  sandUp(run, S, P);
   setDecor(M.sand, "wet", P.wetSand);
   propSet(run, M.camp, { chairs: [st.chairs, st.chairs, st.chairs], cooler: st.cooler, radio: st.radio, spread: spreadOf(P), glow: P.glow, scale: P.scale }, false);
   emberSet(run, M.camp, st.fire, 1500);
+}
+// The sand along the camp's card: added when missing, gone once snow lies.
+function sandUp(run, S, P) {
+  const M = run.nsj;
+  M.sandOn = P.sand;
+  if (!P.sand || propLive(M.sand, true) || !M.campEl) return;
+  const el = M.campEl;
+  M.sand = edgeStrip(run, "nsj-sand", {
+    h: S.sand.h, inset: 6, sink: 3, data: { wet: P.wetSand }, sprite: () => S.sand, frames: (box) => (box.data.wet ? 1 : 0),
+    pick: (cs) => cs.filter((k) => k.el === el), keep: () => run.nsj.sandOn && run.nsj.campEl === el,
+  });
 }
 const campSet = (X, data) => propSet(X.run, X.M.camp, data);
 const chairSet = (X, i, f) => { const d = propLive(X.M.camp); if (d) { const c = [...d.data.chairs]; c[i] = f; campSet(X, { chairs: c }); } };
@@ -407,7 +414,7 @@ async function sitIn(X, a, ms = 700) {
   return true;
 }
 // …and gets up and goes at the end of a sequence: a step and a hop down, fading.
-async function leave(X, list) {
+async function getUp(X, list) {
   for (const a of list) { if (a.seated) X.C.pose(a, a.F.stand); }
   await Promise.all(list.map((a, i) => X.C.wait(i * 160).then((go) => go && routeStepOut({ C: X.C, L: X.L }, a, -a.d, 20))));
 }
@@ -435,6 +442,8 @@ function frameOf(b, f, d = b.d) {
   b.el.querySelector("img.st").style.transform = `translateX(${-f * b.w}px)`;
 }
 const walkFrames = (X, b, d) => { frameOf(b, 0, d); b.loop = X.run.loop(b.el.querySelector("img.st"), b.w, 420, 4); };
+// the child hand in hand with its mother, bobbing as it wades
+const handFrames = (X, b, d) => { frameOf(b, KF.hand, d); b.loop = bob(X.run, { el: b.el }, [0, -2, 0], { duration: 420, iterations: Infinity }); };
 // x: [u (0 … 1 of the screen's width), px]
 const bAt = (X, b, u, px, dy = 0) => ({ transform: `translate(calc(${(u * 100).toFixed(2)}vw + ${Math.round(px - b.w / 2)}px),calc(100vh - ${Math.round(b.h + X.sea.H - b.sink - dy)}px))` });
 async function bGo(X, b, kf, ms, easing = "linear") {
@@ -486,7 +495,7 @@ async function bathe(X, list, falls) {
     // in: the child hand in hand with its mother
     await Promise.all(B.map((p) => {
       const [u, px] = off(p), d = -p.side;
-      if (p.who === "kid") frameOf(p.b, KF.hand, d); else walkFrames(X, p.b, d);
+      if (p.who === "kid") handFrames(X, p.b, d); else walkFrames(X, p.b, d);
       return bGo(X, p.b, [bAt(X, p.b, u, px), bAt(X, p.b, p.u, p.px)], ms * (0.9 + Math.random() * 0.15), "ease-out");
     }));
     if (run.dead) return false;
@@ -510,7 +519,7 @@ async function bathe(X, list, falls) {
     // out the way they came, the child first, with its mother
     await Promise.all(B.map((p) => {
       const [u, px] = off(p);
-      if (p.who === "kid") frameOf(p.b, KF.hand, p.side); else walkFrames(X, p.b, p.side);
+      if (p.who === "kid") handFrames(X, p.b, p.side); else walkFrames(X, p.b, p.side);
       return bGo(X, p.b, [bAt(X, p.b, p.u, p.px), bAt(X, p.b, u, px)], ms * (p.who === "kid" ? 0.85 : 0.95) * (P.huddle ? 0.8 : 1), "ease-in");
     }));
     return !run.dead;
@@ -667,8 +676,8 @@ async function atCamp(X, beat, o = {}) {
     if (o.notes) notes(Y, 2);
     const last = await beat(Y, list);
     const gone = list.filter((a) => !a.gone && (!last || !last.includes(a)));
-    await leave(Y, gone);
-    if (last) await leave(Y, last);
+    await getUp(Y, gone);
+    if (last) await getUp(Y, last);
   });
 }
 // The route of a camp scene: from the camp's card on, else that card alone.
@@ -693,7 +702,7 @@ async function layWood(Y) {
   a.carry = null;
   wood.remove();
   await hold(Y, a, AF.crouch, 900, f.d);
-  fireTo(Y, "laid", 900);
+  fireTo(Y, Y.P.fire === "wet" ? "wet" : "laid", 900);
   diaryMark(Y.D, "laid");
   await hold(Y, a, AF.crouch, 700, f.d);
   await hold(Y, a, AF.stand, 900, f.d);
@@ -756,7 +765,7 @@ async function setUp(X) {
       }
       C.pose(dad, AF.sit, p0.d);
       await C.wait(3200);
-      return leave(Y, list);
+      return getUp(Y, list);
     }
     // in wild weather they walk on with their things
     await Promise.all(M.map((m, i) => C.wait(i * 200).then((go) => go && walkOff(C, legs, m))));
