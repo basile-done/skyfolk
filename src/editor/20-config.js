@@ -640,40 +640,6 @@ const everydayRows = (cfg) => everydayOf().map((s) => {
   return { id: s.id, name: s.name || s.id, state: on ? "inherited" : "off", on, countries: [], tags: [], kind: null, kindText: "", sub: conditionWords(s.when), now: false, fresh: newIn(s), next: null, short: "", dates: [], turnsText: "", parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
 });
 
-// ---- the "what's on today" card's editor
-// The today card's config the editor hands Home Assistant's dialog: the
-// today card's own keys (without any transient key) and, while the options
-// differ from what the Skyfolk card has (target, dashTarget), the transient
-// key carrying them (core/77-dashboard.js). The dialog's Save is enabled
-// only while it differs from what was stored, so that is exactly when the
-// key is there; Cancel discards it with the rest.
-function todayConfig(today, id, target, cfg) {
-  const { [PENDING_KEY]: gone, ...own } = isPlainMap(today) ? today : {};
-  if (!target || target.state !== "ok" || JSON.stringify(cfg) === JSON.stringify(target.config)) return own;
-  return { ...own, [PENDING_KEY]: { id, path: target.path, config: cfg } };
-}
-// A configuration as YAML, to copy by hand where the editor cannot save
-// (a YAML-mode dashboard): maps in block style, lists in flow style.
-// A text is written plain only when YAML cannot read it as anything else:
-// it starts with a letter or "_" (not a number, not an indicator such as
-// "-", "?", "&", "*", "!", "|", ">", "%", "@", "`", "#", quotes or
-// brackets), holds only letters, digits and . - / : _, does not end with ":"
-// (nor hold ": ", which the characters already rule out), and is not a word
-// YAML reads as a boolean or null (true, no, on, ~ ...). Anything else is
-// quoted, keys included.
-const Y_PLAIN = /^[A-Za-z_][\w.\-/:]*$/, Y_WORD = /^(true|false|null|yes|no|on|off|y|n|~)$/i;
-const yPlain = (v) => Y_PLAIN.test(v) && !/:$/.test(v) && !/: /.test(v) && !Y_WORD.test(v);
-const yScalar = (v) => (typeof v === "string" ? (yPlain(v) ? v : JSON.stringify(v)) : v === null || v === undefined ? "null" : String(v));
-const yFlow = (v) => (isPlainMap(v) || Array.isArray(v) ? JSON.stringify(v) : yScalar(v));
-function yamlText(m, ind = "") {
-  return Object.entries(isPlainMap(m) ? m : {}).map(([k, v]) => {
-    const key = `${ind}${yPlain(k) ? k : JSON.stringify(k)}:`;
-    if (isPlainMap(v)) return Object.keys(v).length ? `${key}\n${yamlText(v, `${ind}  `)}` : `${key} {}`;
-    if (Array.isArray(v)) return `${key} [${v.map(yFlow).join(", ")}]`;
-    return `${key} ${yScalar(v)}`;
-  }).join("\n");
-}
-
 // Today's day number: the effective date of a Skyfolk card on the page
 // (solar midnight, a preview date), else the clock's date.
 function today() {

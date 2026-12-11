@@ -16,6 +16,7 @@
                         Assistant's (see below); window.haForm(slotName) is the
                         form of a slot, .fire(value) fires value-changed
     later=1             do not open the editor; window.openEditor() does
+    country=<code>      hass.config.country (default RO)
     dialog=1            the editor inside a scrolling box of 560 x 620 px
                         (window.box), standing in for Home Assistant's
                         dialog; window.inView(el) says whether an element
@@ -34,16 +35,20 @@
                         today card with today=1), outside any dashboard, at
                         most 500 px wide, handed every config-changed as Home
                         Assistant hands its preview the dialog's config
-    today=1             the "what's on today" card's editor, on a mock
-                        dashboard: a ha-panel-lovelace element holding a
-                        Lovelace object ({ config: dash, mode, saveConfig },
-                        every save kept in window.saves), a hui-view (index 0)
-                        with the today card and the Skyfolk cards of the
-                        first view; window.save() does what Home Assistant's
-                        edit dialog does on Save (the today card's entry set
-                        to the last config-changed, saveConfig, the cards
-                        handed their new config, the dialog closed),
-                        window.cancel() closes it without saving
+    today=1             the "what's on today" card's editor (a pointer to
+                        the Skyfolk card's), on a mock dashboard: a
+                        ha-panel-lovelace element holding a Lovelace object
+                        ({ config: dash, mode, saveConfig }, every save kept
+                        in window.saves), a hui-view (index 0) with the today
+                        card and the Skyfolk cards of the first view;
+                        window.save() does what Home Assistant's edit dialog
+                        does on Save (the edited card's entry set to the
+                        last config-changed, saveConfig, the cards handed
+                        their new config, the dialog closed), window.cancel()
+                        closes it without saving
+    edit=skyfolk        with today=1: the editor opened (and saved by
+                        window.save(), and drawn in the dialog's preview) is
+                        the first Skyfolk card's on that view instead
     dash={...}          the dashboard's config (default: one view, the
                         today card then the Skyfolk card); without today=1,
                         handed to the Skyfolk card's editor as its lovelace
@@ -56,14 +61,9 @@
                         so the editor finds it from home-assistant-main)
     mode=yaml           the dashboard's mode (default storage; also generated)
     strategy=1          the dashboard is made by a strategy (rawConfig holds it)
-    fail=1              saveConfig fails on the second save
-    slow=1              the first saveConfig takes 3 s after it has set the
-                        new config (Home Assistant sets it before the
-                        request returns)
   In today=1 mode the dialog is announced as Home Assistant does: a
   show-dialog event for hui-dialog-edit-card when the editor opens, its
-  dialog-closed after Save or Cancel; window.codeEditor() takes the editor
-  element away while the dialog stays open (the code editor).
+  dialog-closed after Save or Cancel.
   Served from the repo root by tests/browser/lib/server.mjs.
 -->
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -167,7 +167,7 @@ window.hass = {
     "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } },
     "sensor.temperature": { entity_id: "sensor.temperature", state: "12", attributes: {} },
   },
-  locale: { language: "en-GB" }, language: "en", config: { country: "RO" }, themes: { darkMode: false },
+  locale: { language: "en-GB" }, language: "en", config: { country: Q.get("country") || "RO" }, themes: { darkMode: false },
 };
 window.changes = [];
 window.leaks = [];
@@ -250,10 +250,8 @@ if (Q.get("today") === "1") {
     config: dash0, mode: Q.get("mode") || "storage",
     saveConfig: async (c) => {
       window.saves.push(JSON.parse(JSON.stringify(c)));
-      if (Q.get("fail") === "1" && window.saves.length === 2) throw new Error("Unable to save: unauthorized");
       lovelace.config = c;
       window.place();
-      if (Q.get("slow") === "1" && window.saves.length === 1) await new Promise((r) => setTimeout(r, 3000));
     },
   };
   if (Q.get("strategy") === "1") lovelace.rawConfig = { strategy: { type: "original-states" } };
@@ -276,9 +274,10 @@ if (Q.get("today") === "1") {
   };
   window.place();
   window.todayCard = () => els.get(lovelace.config.views[0].cards.findIndex((c) => c.type === TODAY_TYPE));
-  const at = () => lovelace.config.views[0].cards.findIndex((c) => c.type === TODAY_TYPE);
+  const EDITED = Q.get("edit") === "skyfolk" ? `custom:${TAG}` : TODAY_TYPE;
+  const at = () => lovelace.config.views[0].cards.findIndex((c) => c.type === EDITED);
   window.openEditor = () => {
-    const el = customElements.get(tag).getConfigElement();
+    const el = customElements.get(EDITED.slice(7)).getConfigElement();
     el.hass = window.hass;
     el.lovelace = lovelace.config;
     el.setConfig(lovelace.config.views[0].cards[at()]);
@@ -288,7 +287,6 @@ if (Q.get("today") === "1") {
     return el;
   };
   const closed = () => window.dispatchEvent(new CustomEvent("dialog-closed", { detail: { dialog: "hui-dialog-edit-card" } }));
-  window.codeEditor = () => window.ed.remove();
   // The edit dialog's Save: hui-view's saveCardConfig (setAtPath on the
   // dashboard's config at call time, then saveConfig), then the dialog closes.
   window.save = async () => {
@@ -303,9 +301,9 @@ if (Q.get("today") === "1") {
 }
 // The dialog's preview: the edited card, outside any dashboard, handed the dialog's config.
 if (window.pvBox) {
-  const tag = Q.get("today") === "1" ? TAG.replace("skyfolk-card", "skyfolk-today-card") : TAG;
+  const tag = Q.get("today") === "1" && Q.get("edit") !== "skyfolk" ? TAG.replace("skyfolk-card", "skyfolk-today-card") : TAG;
   const card = document.createElement(tag);
-  card.setConfig(Q.get("today") === "1" ? { type: `custom:${tag}` } : CFG);
+  card.setConfig(tag !== TAG ? { type: `custom:${tag}` } : CFG);
   card.hass = window.hass;
   window.pvBox.appendChild(card);
   window.preview = card;

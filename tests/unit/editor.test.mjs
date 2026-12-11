@@ -618,14 +618,6 @@ describe("what the editor writes back", () => {
     assert.equal(P.bandsOutOfOrder({ ...S, bands: { freezing: -5, cold: 2 } }), false);
     assert.ok(P.TEXT.bandsOrder.length > 20);
   });
-  test("the YAML to paste quotes every text YAML could read as something else", () => {
-    const y = (v) => P.yamlText({ k: v });
-    for (const v of ["custom:skyfolk-card", "weather.home", "romania/national", "sun.sun", "http://x/y"]) assert.equal(y(v), `k: ${v}`, v);
-    for (const v of ["foo:", "a: b", "true", "No", "null", "~", "y", "12", "0.5", "1e3", "-x", "?x", "&a", "*a", "!t", "|", ">", "%x", "@x", "`x", "#x", "'x", '"x', "[x]", "{x}", " x", "x ", "", ".inf", "0x1F", "1:20"]) {
-      assert.equal(y(v), `k: ${JSON.stringify(v)}`, v);
-    }
-    assert.equal(P.yamlText({ "on": 1, "a:": 2, b: [true, "no", "x:"] }), '"on": 1\n"a:": 2\nb: [true, "no", "x:"]');
-  });
 });
 
 describe("the summary line", () => {
@@ -643,9 +635,9 @@ describe("the summary line", () => {
   test("no country chosen: the summary invites the user to add one", () => {
     const s = summary({ shows: { cultures: [] } });
     assert.equal(s.none, true);
-    assert.equal(s.text, "No country chosen · 0 holidays on");
-    assert.equal(P.tr("noCountryHint"), "Add a country below to play its holidays; the everyday shows play meanwhile.");
-    assert.equal(summary({ shows: { cultures: [], holidays: { "craciun-ro": true } } }).text, "No country chosen · 1 added · 1 holiday on");
+    assert.equal(s.text, "No calendar chosen · 0 holidays on");
+    assert.equal(P.tr("noCountryHint"), "Add a calendar below to play its holidays; the everyday shows play meanwhile.");
+    assert.equal(summary({ shows: { cultures: [], holidays: { "craciun-ro": true } } }).text, "No calendar chosen · 1 added · 1 holiday on");
     assert.equal(summary({ shows: { cultures: ["atlantis"] } }).none, true, "a calendar this version does not know is not a country chosen");
   });
 });
@@ -1041,7 +1033,6 @@ describe("the sky switch", () => {
     assert.equal(text(CHANGE.option(off, "sky", true)), '{"type":"custom:skyfolk-card","entity":"weather.home","intensity":80,"versions":{"intensity":2}}', "on is the default: left out");
     assert.equal(text(canonical({ sky: true })), "{}");
     assert.equal(P.effective(off).intensity, 80, "the sliders' values are kept while the sky is off");
-    assert.equal(P.yamlText(CHANGE.option({ type: "custom:skyfolk-card" }, "sky", false)), "type: custom:skyfolk-card\nsky: false");
   });
   test("Reset all and a new card leave it unset (on)", () => {
     const h = { states: { "weather.home": { state: "sunny", attributes: { temperature: 3 } } }, config: { country: "RO" } };
@@ -1085,14 +1076,37 @@ describe("the sky switch", () => {
   });
 });
 
+// The words: the user chooses calendars, never countries (docs/DECISIONS.md,
+// 11 December 2026). Config keys and code names keep "country" and "cultures".
+describe("calendars, not countries", () => {
+  test("no text of the editor, the today card or its pointer says country", async () => {
+    const today = (await T.TODAY.load()).pure.TODAY_TEXT;
+    for (const [where, table] of [["editor", P.TEXT], ["today", today]]) for (const [k, v] of Object.entries(table)) assert.doesNotMatch(String(v), /countr/i, `${where} ${k}`);
+    const entries = window.customCards.filter((c) => /skyfolk/.test(c.type));
+    assert.ok(entries.length >= 2);
+    for (const e of entries) assert.doesNotMatch(`${e.name} ${e.description}`, /countr/i, e.type);
+    assert.equal(P.tr("countries"), "Calendars");
+    assert.equal(P.tr("addCountryLabel"), "Add a calendar");
+  });
+});
+
 // A view's own background wins over the sky (docs/DECISIONS.md, "The sky",
 // 10 December 2026): the editor reads it, from the view's configuration or
 // the page, and says so under the switch; it writes nothing.
 describe("the view's own background", () => {
   test("the line and the closed header's note", () => {
-    assert.equal(P.tr("viewBackground"), "This view has its own background image, which covers the sky. Remove it in the view's settings to see the sky.");
+    assert.equal(P.tr("viewBackground"), "This view has its own background image, which covers the sky.");
     assert.equal(P.tr("val.viewBackground"), "Covered by the view's background image");
     assert.equal(P.TEXT["warn.viewBackground"], undefined, "a state the user chose, not a warning");
+  });
+  // The steps name Home Assistant's own controls, as its frontend words them
+  // (en: menu.configure_ui, edit_view.edit, edit_view.tab_background,
+  // picture-upload.clear_picture, edit_view.background.opacity).
+  test("its tooltip: the two ways out, the steps in Home Assistant's words", () => {
+    assert.equal(P.tr("vbTip.off"), "Turn off the sky");
+    const steps = [1, 2, 3, 4, 5].map((i) => P.tr(`vbTip.step${i}`)).join(" ");
+    for (const w of ["Edit dashboard", "Edit view", "Background tab", "Clear picture", "Background opacity", "Save", "Done"]) assert.ok(steps.includes(w), w);
+    assert.equal(P.TEXT["vbTip.step6"], undefined, "five steps");
   });
   test("from the view's configuration: a CSS value (a colour or a gradient too), or the map of the view's settings; nothing, none, transparent or opacity 0 is none", () => {
     const media = { media_content_id: "media-source://media_source/local/bg.png", media_content_type: "image/png" };
