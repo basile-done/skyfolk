@@ -470,7 +470,8 @@ function honeyOn(run, cardEls, frames) {
     data: { cards: cardEls.slice(), frames },
     pick: (cards, d) => cards.filter((c) => d.data.cards.includes(c.el)),
     draw(box) { box.el.innerHTML = frameHtml(sp, box.data.frames[box.data.cards.indexOf(box.card.el)] || 0, 0, 0); },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-18px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, delay: 300 + box.i * 160, easing: "cubic-bezier(.3,1.4,.6,1)", fill: "backwards" }),
+    // set down in place, from its foot (never dropped in from above its box, over the card above)
+    grow: (box) => settleIn(run, box, { delay: 300 + box.i * 160 }),
   });
 }
 

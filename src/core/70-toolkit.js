@@ -270,6 +270,21 @@ function fadeFrame(run, d, v, ms = 2000, k = "f") {
 // A decoration's grow (its box fades in over ms) and leave (it fades out over ms).
 const fadeIn = (box, ms = 900) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-out" });
 const fadeOut = (g, ms = 2000) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished;
+// A decoration's grow that settles in place from its foot: it swells up
+// from a smaller self at its bottom centre, squats a little and stands,
+// never reaching above its box (a box lowered onto a stand-in card has its
+// top on the keep-clear line, and a box in a blank spot reaches no higher
+// than that spot). Use it instead of a drop from above (translateY(-n px)).
+// o: ms (500), delay (0), easing ("ease-out"). The box's own transform
+// origin is put back once it has stood up. → the Animation.
+const SETTLE_IN = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.08,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
+function settleIn(run, box, o = {}) {
+  const el = box.el, was = el.style.transformOrigin;
+  el.style.transformOrigin = "50% 100%";
+  const a = run.fx(el, SETTLE_IN, { duration: o.ms || 500, delay: o.delay || 0, easing: o.easing || "ease-out", fill: "backwards" }), back = () => { el.style.transformOrigin = was; };
+  a.finished.then(back, back);
+  return a;
+}
 const firstBox = (d) => boxesOf(d)[0] || null;
 
 // Each footstep of a walk on card c (x0 → x1 in ms, one every step ms,
@@ -817,4 +832,4 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, settleIn, SETTLE_IN, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };

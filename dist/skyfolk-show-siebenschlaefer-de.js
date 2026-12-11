@@ -5,7 +5,7 @@ export const id = "siebenschlaefer-de";
 export const helpers = ["route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, ICONS, LOOKS, PAL, boxesOf, breath, cardLeg, castPass, defineSeason, dots, edgeLeg, evening, eyesOf, firstBox, fr, frameEl, frameHtml, grid, lazyArt, legDir, legOnCard, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
+const { $, DATE, DECOR, ICONS, LOOKS, PAL, boxesOf, breath, cardLeg, castPass, defineSeason, dots, edgeLeg, evening, eyesOf, firstBox, fr, frameEl, frameHtml, grid, lazyArt, legDir, legOnCard, line, nod, onLeg, out, pickCard, puff, px, rise, route, routeVia, setFrame, shadesOn, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
 { // the show's own code
 // siebenschlaefer-de: Siebenschläfertag, 27 June (one day): a dormouse reads the real sky as a seven-week forecast, lays today's weather out seven times along a card and reacts; asleep in its nest by day, out on the cards at night
 //
@@ -301,7 +301,8 @@ function nestOn(run, st, c, at, frame) {
   return (st.nest = run.decorate({
     id: NEST_ID, zone: "centre-top", at, w: sp.w, h: sp.h, inset: 6, sink: 2,
     data: { card: c.el, frame },
-    pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
+    // the Zs rise over the nest: its reach, as far as its card has room under the line
+    pick: (cards, d) => { const on = cards.filter((k) => k.el === d.data.card); if (on[0]) d.reach = zedReach(on[0]); return on; },
     draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.frame, 0, 0, { attrs: "data-nest" }); box.el.dataset.frame = box.data.frame; },
     grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" }),
   }));
@@ -320,6 +321,18 @@ function nestX(st, c) {
   const w = sprites().nest.w, at = st.nest ? st.nest.at : 0.5;
   return Math.min(c.left + c.width - 6 - w / 2, Math.max(c.left + 6 + w / 2, c.left + c.width * at));
 }
+// How far the Zs rise over the nest's box on card c (the nest's reach): ZED_UP
+// px, less where the card has less room under the keep-clear line, so the
+// nest is never lowered into its card for them (no rise under 8 px: no Zs).
+// A Z starts with its foot ZED_Y px under the box's top, ZED_X px right of
+// its middle, and drifts up to ZED_DX px to either side as it rises.
+// → { t, l, r, up (the rise) }
+const ZED_UP = 26, ZED_Y = 6, ZED_X = 6, ZED_DX = 7;
+function zedReach(c) {
+  const n = sprites().nest, z = sprites().zed, room = c && c.room != null ? c.room : Infinity;
+  const over = z.h - ZED_Y, up = Math.max(0, Math.min(ZED_UP, room - (n.h - 2) - over - 2)); // 2: the nest's sink, then a margin
+  return up < 8 ? { t: 0, l: 0, r: 0, up: 0 } : { t: up + over, l: 0, r: Math.max(0, ZED_X + ZED_DX + z.w / 2 - n.w / 2), up };
+}
 // Zs rise from an occupied nest, one every zEvery ms, for the whole window.
 function zzz(run, st) {
   if (st.zzz) return;
@@ -327,7 +340,8 @@ function zzz(run, st) {
   (async () => {
     while (await run.sleep(st.zEvery || 1600)) {
       if (!asleep(st)) continue;
-      for (const b of boxesOf(st.nest)) rise(run, b.el, sprites().zed, b.w / 2 + 6, 6, { up: 26, ms: 2000, cls: "zed" });
+      const up = st.nest.reach ? st.nest.reach.up : 0;
+      if (up) for (const b of boxesOf(st.nest)) rise(run, b.el, sprites().zed, b.w / 2 + ZED_X, ZED_Y, { up, dx: (Math.random() - 0.5) * 2 * ZED_DX, ms: 2000, cls: "zed" });
     }
   })();
 }

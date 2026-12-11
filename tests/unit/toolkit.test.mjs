@@ -570,6 +570,25 @@ describe("toolkit: a point on an actor, a decoration's data and fades", () => {
     K.fadeOut(el, 1500);
     assert.deepEqual(got, [[[0, 1], 900, "ease-out"], [[0, 1], 800, "ease-out"], [[1, 0], 2000, "forwards"], [[1, 0], 1500, "forwards"]]);
   });
+  test("settleIn: a grow from the box's foot that never reaches above the box (no lift, height never over 1), its origin put back after", async () => {
+    let end;
+    const got = [], run = { fx: (el, kf, o) => { got.push([kf, o, el.style.transformOrigin]); return { finished: new Promise((r) => { end = r; }) }; } };
+    const el = { style: { transformOrigin: "10% 20%" } };
+    K.settleIn(run, { el }, { delay: 460 });
+    const [kf, o, origin] = got[0];
+    assert.equal(origin, "50% 100%", "from its foot");
+    assert.deepEqual([o.duration, o.delay, o.easing, o.fill], [500, 460, "ease-out", "backwards"]);
+    assert.deepEqual([kf[0].opacity, kf[kf.length - 1].opacity, kf[kf.length - 1].transform], [0, 1, "scale(1,1)"]);
+    for (const k of kf) {
+      assert.ok(!/translate/.test(k.transform), `no lift: ${k.transform}`);
+      const [sx, sy = sx] = k.transform.match(/scale\(([^)]*)\)/)[1].split(",").map(Number);
+      assert.ok(sy <= 1 && sx <= 1.1, `stays in its box: ${k.transform}`);
+    }
+    end();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(el.style.transformOrigin, "10% 20%", "its own origin back");
+    assert.equal(K.SETTLE_IN, kf);
+  });
 });
 
 describe("toolkit: a scene's stop (STOP, $, safe)", () => {
