@@ -800,7 +800,15 @@ async function visit(run, S, ctx, P, st) {
   };
   const best = (kb ? 8 : 0) + (wb ? 6 : 0) + Math.max(0, 2 * cbs.length - 1);
   const start = P.box && wb ? wb.card.el : P.light ? null : kb && kb.card.el;
-  const legs = want.size ? routeVia(run, { side, room: ROOM, want, start, max: 4, score, tries: 12, enough: best }) : routeVia(run, { side, room: ROOM, max: 3 });
+  let legs = want.size ? routeVia(run, { side, room: ROOM, want, start, max: 4, score, tries: 12, enough: best }) : routeVia(run, { side, room: ROOM, max: 3 });
+  // A route walks on to the nearest card ahead, so with the wardrobe right
+  // under the kitchen (one column) it can take the card below instead, on
+  // every try: then the visit goes over the two cards alone, in the beat's
+  // order (the box first, the crêpe after the toss).
+  if (kb && wb && !small && (kI(legs) < 0 || wI(legs) < 0)) {
+    const two = DECOR.forPass(run.owner).filter((c) => c.el === kb.card.el || c.el === wb.card.el);
+    legs = routeVia(run, { side, room: ROOM, cards: two, start: P.box ? wb.card.el : kb.card.el, max: 2 }) || legs;
+  }
   return castPass(run, { side, legs, speed, cycle }, async (C) => {
     const dressCook = (el) => LOOKS.dress(run, el, look, { strips: { snow: S.cookSnow, shades: S.cookShades }, glow: 90, mouth: [6, 12] });
     const dressKid = (el) => LOOKS.dress(run, el, look, { umbrella: P.umbrella, strips: { snow: S.childSnow, shades: S.childShades }, glow: 70, mouth: [5, 13] });
