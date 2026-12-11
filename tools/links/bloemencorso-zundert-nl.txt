@@ -1,0 +1,18 @@
+Friday, morning: the grower carries a crate in from the trailer and sets it down under the tent, a builder on the scaffold presses dahlias on, the owl a quarter coloured | bloemencorso-zundert-nl:lead:0,sunny,morning,rising,19
+Friday, morning, rain: the grower under an umbrella puts it away under the tent, the pinning goes on dry, the flap limp | bloemencorso-zundert-nl:lead:0,rainy,morning,rising,16
+Friday, evening: one builder by the steady work lamp fetches dahlias from the crate and presses them on from the deck | bloemencorso-zundert-nl:lead:0,clear-night,night,rising:0,14
+Saturday, afternoon: two builders and the child, the breast fills, they step back and look up | bloemencorso-zundert-nl:lead:1,partlycloudy,afternoon,21
+Saturday, dusk, windy: the tent flap sways wide, the lamp lit, no petals fly under the tent | bloemencorso-zundert-nl:lead:1,windy,dusk,17
+Saturday, morning, fog: the lamp lit by day, the grower comes in with a crate | bloemencorso-zundert-nl:lead:1,fog,morning,rising,11
+Sunday, small hours: the head and ear tufts go on by the lamp, the owl is finished, a cheer | bloemencorso-zundert-nl:day,clear-night,night,rising,13
+Sunday, dawn: the scaffold gone, the team looks up, the float rolls out of the tent | bloemencorso-zundert-nl:day,sunny,dawn,rising,14
+Sunday, afternoon: the parade, the jury member raises a hand; about one window in three the float stops and the team cheers | bloemencorso-zundert-nl:day,sunny,afternoon,22
+Sunday, afternoon, storm: the float stands at the card's end, a builder holds on, nobody is judged | bloemencorso-zundert-nl:day,lightning-rainy,afternoon,15
+Sunday, morning, snow: snow on heads and on the float, the parade goes on | bloemencorso-zundert-nl:day,snowy,morning,rising,freezing,-2
+Sunday, evening: the parade by the walkers' glow, the float unlit, then the float at rest with its builders | bloemencorso-zundert-nl:day,clear-night,night,rising:0,15
+Sunday, dusk, hot: sunglasses on the team and the onlookers | bloemencorso-zundert-nl:day,sunny,dusk,hot,32
+Sunday, afternoon, windy: petals blow off the float as it rolls | bloemencorso-zundert-nl:day,windy,afternoon,18
+Monday, afternoon: the float on show, onlookers look up, the child points | bloemencorso-zundert-nl:after,cloudy,afternoon,18
+Monday, morning, ice: an onlooker slips once on the way to the float | bloemencorso-zundert-nl:after,sunny,morning,rising,freezing,-3
+Phone, 390 px wide (shoot with width 390): Saturday, morning, one builder and the child, no trailer | bloemencorso-zundert-nl:lead:1,sunny,morning,rising,20
+Phone, 390 px wide (shoot with width 390): Sunday, morning, the parade with one builder, one onlooker and the jury member | bloemencorso-zundert-nl:day,partlycloudy,morning,rising,18
