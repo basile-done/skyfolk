@@ -1,0 +1,18 @@
+Thursday, morning: the hall, a bare snail with its first colour, a volunteer on the platform and a child pin the next, a visitor looks in | bloemencorso-bollenstreek-nl:lead:0,partlycloudy,morning,rising,12
+Thursday, evening, rain: the hall's lamp on, nobody inside under an umbrella, the visitor's umbrella away at the stop | bloemencorso-bollenstreek-nl:lead:0,rainy,night,rising:0,9
+Friday, afternoon: the last colour goes on, the volunteer steps back, the child claps, the visitor waves | bloemencorso-bollenstreek-nl:lead:1,sunny,afternoon,15
+Friday, dusk: the snail and the swan roll past under steady lamps, watchers turn and wave | bloemencorso-bollenstreek-nl:lead:1,clear-night,dusk,11
+Friday, evening, fog: the lit floats come slowly out of the fog, the lamps do not blink | bloemencorso-bollenstreek-nl:lead:1,fog,night,rising:0,8
+Saturday, small hours: two unlit floats wait, a volunteer with a lantern tucks a flower in | bloemencorso-bollenstreek-nl:day,clear-night,night,rising,6
+Saturday, dawn: two watchers bring folding chairs, set them down and sit by the empty road | bloemencorso-bollenstreek-nl:day,sunny,dawn,rising,7
+Saturday, morning: the snail, a flower car, the teapot roll left to right, three watchers, two seated | bloemencorso-bollenstreek-nl:day,sunny,morning,rising,13
+Saturday, afternoon: the busiest stretch, up to four vehicles, five watchers | bloemencorso-bollenstreek-nl:day,partlycloudy,afternoon,16
+Saturday, afternoon, rain: the parade goes on, umbrellas over the watchers | bloemencorso-bollenstreek-nl:day,rainy,afternoon,11
+Saturday, afternoon, windy: petals blow off the floats | bloemencorso-bollenstreek-nl:day,windy,afternoon,12
+Saturday, afternoon, storm: faster, one vehicle fewer, nobody seated | bloemencorso-bollenstreek-nl:day,lightning-rainy,afternoon,13
+Saturday, morning, snow: snow on the floats, the cars, heads and cards | bloemencorso-bollenstreek-nl:day,snowy,morning,rising,freezing,-2
+Saturday, evening: a float rolls in and parks, the driver steps out and waves | bloemencorso-bollenstreek-nl:day,clear-night,night,rising:0,10
+Sunday, morning: parked floats on paving, a grown-up and a child stop at each and look up | bloemencorso-bollenstreek-nl:after,sunny,morning,rising,14
+Sunday, dusk: a float rolls away, the last visitor waves | bloemencorso-bollenstreek-nl:after,clear-night,dusk,12
+Phone (shoot at 390): Saturday, dusk: one float and one car, two watchers | bloemencorso-bollenstreek-nl:day,partlycloudy,dusk,12
+Phone (shoot at 390): Thursday, dawn, ice: a bare float, one volunteer, the visitor slips on the way in | bloemencorso-bollenstreek-nl:lead:0,sunny,dawn,rising,freezing,-3
