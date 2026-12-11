@@ -513,7 +513,10 @@ drift apart:
    when the old `seasons:` names it → anything but `false` is on; else when
    a followed group contains it; else it is off.
 2. **The followed groups** are `shows.cultures` when the key is a list (an
-   empty list means none), else `[romania]`, the whole of Romania. An entry
+   empty list means none); else, when `shows.holidays` or `seasons:` has
+   entries (a card set up under 0.3.0), `[romania]`; else the calendar of
+   the home's country (`hass.config.country`; none when it is not set or
+   not a two-letter code), or none (`culturesOf`, 0.3.1). An entry
    `<calendar>` contains every national and regional holiday of that
    calendar, `<calendar>/national` only its national ones,
    `<calendar>/regional` only its regional ones (`holidayKind`: from
@@ -547,7 +550,10 @@ in its **canonical form**:
 - **The shows part** comes from the core (`showsCanonical(cfg)` →
   `{ shows, seasons }`, or `withShows(cfg)`): `cultures` one entry per
   calendar (both halves as `<calendar>`), calendars in the core's order,
-  left out when it is `[romania]`, `[]` written; `holidays` holds `false`
+  written (`[]` too) whenever the card has a calendar choice (a list, or a
+  0.3.0 card's Romania) or names holidays by hand, left out only on a card
+  with neither (a change to the shows of a bare card writes its home's
+  calendar down); `holidays` holds `false`
   only for a holiday a followed group contains and `true` only for one no
   followed group contains; `everyday` only what differs from the default;
   entries sorted; empty maps removed; ids, entries and keys this version
@@ -621,13 +627,16 @@ by hand in a form the editor does not know; edit it in YAML." The card's
 
 ### The summary
 
-Derived by one pure function (`summary(cfg)`): the followed groups, "n
+Derived by one pure function (`summary(cfg)`): the followed groups (in
+`CALENDAR_ORDER`, as the calendar rows; the stored list keeps its own
+order), "n
 added", "n off", "n holidays on" ("Romania · Serbia national · 1 added · 1
 off · 23 holidays on"); with no group, "No calendar chosen" (and a hint
 under it to add one), or, in a home whose country Skyfolk has no calendar
 for (`uncoveredHome`), "No calendar for Congo - Kinshasa yet" (the country
-named in the editor's language, `countryName`; "this home" when the
-browser cannot name it) with the hint "Skyfolk has no calendar for … yet.
+named in the editor's language, `countryName`; "No calendar for this home
+yet" when the browser cannot name it or no country is set, or it is not a
+two-letter code) with the hint "Skyfolk has no calendar for … yet.
 You can follow other calendars: add one below to play its holidays; the
 everyday shows play meanwhile." (`noneText(locale)`); with Shows off, "0
 holidays on".
@@ -1213,8 +1222,11 @@ the build order.
    "Visual editor"). *Changed in 0.3.1 (questions 2 and 3, the
    maintainer's decision):* a card without `shows.cultures` follows the
    calendar of `hass.config.country` (`defaultCultures` in the core; none
-   for a country without one, or none set), and the stub writes nothing
-   about the shows (`docs/DECISIONS.md`, "Choosing shows").
+   when no country is set or for a country without a calendar), except a card with `shows.holidays` or `seasons:`
+   entries, which keeps 0.3.0's Romania (`culturesOf`); the stub and
+   "Reset all" write nothing about the shows, and every other change to
+   the shows writes `cultures` down (`showsCanonical`; `docs/DECISIONS.md`,
+   "Choosing shows").
 4. **Where does a show's culture come from?** *Recommendation:* from the
    show's own file (`cultures: [...]`), collected by the build like every
    calendar fact, so a show stays exactly three files and a holiday shared

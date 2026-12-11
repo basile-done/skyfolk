@@ -64,13 +64,18 @@ on, wherever you live.
    each one is about. It has no settings of its own: its editor only says
    where the Skyfolk card is.
 
-Until you choose calendars in its editor, a Skyfolk card follows the
-calendar of your home (the country set in Home Assistant's **Settings →
-System → General**) when Skyfolk has one. Otherwise no calendar is followed: no
+A new Skyfolk card follows the calendar of your home (the country set in
+Home Assistant's **Settings → System → General**) when Skyfolk has one, until you choose
+calendars in its editor; a change to the calendars or the holidays there
+writes them down. A card
+set up before 0.3.1 with holidays ticked or unticked in its YAML but no
+calendars written keeps Romania's. Where Skyfolk has no calendar for the
+home, none is followed: no
 holiday plays, the everyday shows still come with their weather, and the
 Skyfolk card's editor and the "what's on today" card say there is no
 calendar for your country yet ("No calendar for Congo - Kinshasa yet", the
-name in your language). Any other calendar can still be followed: add it
+name in your language; "No calendar for this home yet" when no country is
+known). Any other calendar can still be followed: add it
 in the Skyfolk card's editor. If the
 weather strip says "No weather entity", see
 [Requirements](#requirements). Everything else is optional; every option
@@ -593,7 +598,9 @@ clicks nothing and calls no Home Assistant API. Details in
   Romania, France, Portugal, Serbia). A card that names no calendars (no
   `shows: cultures:`, as a card added from the card picker) follows the
   calendar of the home's country (Settings, System, General) when Skyfolk
-  has one, or none otherwise; pick others in the editor. A new card also
+  has one, or none otherwise (none either when no country is set); pick
+  others in the editor. A card with holiday entries but no calendars
+  written keeps Romania's, as before 0.3.1. A new card also
   gets a weather entity (the first that reports a temperature). More
   holidays and calendars are planned.
 - **Layout:** shows play from the second row of cards down (with the weather
@@ -656,7 +663,10 @@ and, in step 1, the resource list.
   `netherlands`, `portugal`, `serbia`, `usa`, or one half of one, such as
   `romania/national` or `romania/regional`. Without `shows: cultures:` the
   card follows the calendar of the home's country (Home Assistant's
-  Settings → System → General) when Skyfolk has one, else none.
+  Settings → System → General) when Skyfolk has one, else none (none
+  either when no country is set); but a card with `shows: holidays:` or
+  `seasons:` entries and no `cultures` follows `romania` (0.3.0's
+  default). A change to the shows in the editor writes `cultures` down.
 
 **Steps**
 

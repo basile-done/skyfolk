@@ -68,22 +68,35 @@ States, Romania, France, Portugal, Serbia.
 
 **A card that names no calendars follows your home's.** A Skyfolk card
 without `shows: cultures:` used to follow the Romanian calendar on every
-home. It now follows the calendar of the country set in Home Assistant
-(**Settings → System → General**) when Skyfolk has one, and no calendar
-otherwise (the everyday shows still play). A home in Romania sees no
-change. Elsewhere, a card that relied on the old default now plays its own
-country's holidays (or none): to keep Romania's, add Romania in the
-Skyfolk card's editor and Save. A new card from the picker, and "Reset
-all", write nothing about the calendars, so the card follows its home.
+home. Who sees what now:
+
+- A home whose Home Assistant country is Romania sees no change.
+- A card whose YAML has holiday or show entries (`shows: holidays:` or the
+  old `seasons:`) but no calendar list keeps Romania: it was set up under
+  that default. Its next Save writes `cultures: [romania]` down, with your
+  ticks and unticks as they were.
+- A bare card (no calendar list, no holiday entries) in another home
+  Skyfolk has a calendar for now follows that home's calendar: the country
+  set in Home Assistant (**Settings → System → General**). To keep
+  Romania's, add Romania in the editor.
+- With no country set in Home Assistant, the card follows no calendar
+  (the everyday shows still play) until you add one in the editor or set
+  the country.
+- The Skyfolk card's editor writes the calendars down, an empty list
+  included, whenever the card has a calendar choice or you change its
+  shows. A new card from the picker, and "Reset all", write nothing about
+  the calendars, so the card follows its home.
 
 **A home whose country has no calendar yet** is told so: the today card
-says "No calendar for <your country> yet" (the name in your language), and
-the Skyfolk card's editor says the same and that you can follow other
+says "No calendar for <your country> yet" (the name in your language;
+"No calendar for this home yet" when no country is set), and the
+Skyfolk card's editor says the same and that you can follow other
 calendars from "Add a calendar".
 
-**"Add a calendar" lists the calendars in a fixed order:** the
-Netherlands, Germany, the United States, Romania, France, Portugal,
-Serbia.
+**The editor shows the calendars in one fixed order:** the Netherlands,
+Germany, the United States, Romania, France, Portugal, Serbia, in "Add a
+calendar", the followed rows and the summary line. The YAML keeps its own
+order.
 
 ## 0.3.0
 
