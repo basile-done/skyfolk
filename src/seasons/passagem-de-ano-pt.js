@@ -277,7 +277,8 @@ function prop(run, id) {
       const f = id === "beach" ? swimOf(box.ctx).sea : box.data.f;
       box.el.innerHTML = frameHtml(sp, f, 0, 0, { foot: true, attrs: `data-pda="${id}" data-frame="${f}"` });
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // set down in place, from its foot (never dropped in from above its box, over the line or the card above)
+    grow: (box) => settleIn(run, box),
   }));
 }
 function scenery(run, ctx, p) {

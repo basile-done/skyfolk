@@ -666,7 +666,7 @@ function beltsDecor(run, S, ctx, els) {
     data: { els },
     pick: (cards, dd) => cards.filter((c) => dd.data.els.includes(c.el)),
     draw: (box) => { box.el.innerHTML = frameHtml(sp, 0, 0, 0); },
-    grow: (box) => box.el.animate([{ transform: "translateY(-10px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 500, delay: box.i * 200, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { hang: true, delay: box.i * 200 }),
   });
   d.swing = (box) => {
     if (!box || box.swung || d.dead) return;

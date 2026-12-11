@@ -5,7 +5,7 @@ export const id = "dragobete-ro";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, blankFirst, breath, breather, cardPass, cell, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, mirror, out, padTo, perches, platforms, puff, px, rise, setFrame, sharedArt, shown, snowTop, snowdrops, stamp, sweat, upperCards, zoneBox } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, blankFirst, breath, breather, cardPass, cell, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, mirror, out, padTo, perches, platforms, puff, px, rise, setFrame, settleIn, sharedArt, shown, snowTop, snowdrops, stamp, sweat, upperCards, zoneBox } = K;
 { // the show's own code
 // dragobete-ro: Dragobete, 24 Feb (lead-up 22–23: two great tits call from card to card and hop closer while snowdrops sprout and a lad picks them; the day: the birds build a nest twig by twig, the lad gives the snowdrops to a girl and they walk the cards hand in hand, pairs of birds fly over; afterglow 25–26: the pair keeps the nest, food then eggs, among snowdrops and crocuses in bloom)
 //
@@ -549,7 +549,7 @@ function meetingFor(run, avoid) {
     id: "meeting", zone: "top", h: S.suitor.h, inset: 10, sink: 2, data: { el: c.el, stage: "wait", t0: 0, ms: 1 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawMeeting(run, box); },
-    grow: (box) => { const g = box.el.querySelector(".maiden"); if (g) run.fx(g, [{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 700, easing: "ease-out", fill: "backwards" }); },
+    grow: (box) => { const g = box.el.querySelector(".maiden"); if (g) settleIn(run, box, { el: g, ms: 700 }); },
   });
 }
 // Where they stand in the meeting box (px): her, and him at the meeting point.

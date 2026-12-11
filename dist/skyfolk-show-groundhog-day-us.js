@@ -5,7 +5,7 @@ export const id = "groundhog-day-us";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, defineSeason, evening, firstBox, follow, fr, frameHtml, glowHtml, grid, imgHtml, lazyArt, out, pickCard, puff, px, rise, setFrame, sharedArt, snowTop, stamp, sweat, upperCards, wetOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, cardPass, defineSeason, evening, firstBox, follow, fr, frameHtml, glowHtml, grid, imgHtml, lazyArt, out, pickCard, puff, px, rise, setFrame, settleIn, sharedArt, snowTop, stamp, sweat, upperCards, wetOf } = K;
 { // the show's own code
 // groundhog-day-us: Groundhog Day, 2 Feb (the day only: in the small hours a crowd waits with lanterns by a burrow on a card; at dawn and in the morning two handlers in top hats wait as the groundhog comes up and looks for its shadow under the real sky (clear or partly cloudy: a shadow, it scurries back in, six more weeks of winter; otherwise it stays out and stretches, an early spring); in the afternoon it goes about its day and looks again; at dusk it yawns and goes to bed; in the evening it sleeps)
 //
@@ -402,8 +402,7 @@ function crowdFor(run, burrow) {
     keep: () => plan(run.ctx()).crowd,
     pick: (list, d) => list.filter((c) => d.data.groups.some((x) => x.el === c.el)),
     draw: drawCrowd,
-    grow: (box) => box.el.querySelectorAll("[data-p]").forEach((el, j) => run.fx(el, [{ transform: "translateY(-10px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }],
-      { duration: 520, delay: (box.i * 3 + j) * 140, easing: "ease-out", fill: "backwards" })),
+    grow: (box) => box.el.querySelectorAll("[data-p]").forEach((el, j) => settleIn(run, box, { el, ms: 520, delay: (box.i * 3 + j) * 140 })),
   }));
 }
 // Hops in the crowd (a cheer, or stamping in the cold before dawn).

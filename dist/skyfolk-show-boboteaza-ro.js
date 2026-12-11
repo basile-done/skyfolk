@@ -5,7 +5,7 @@ export const id = "boboteaza-ro";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, blankFirst, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameEl, frameHtml, glowHtml, grid, keepClear, lazyArt, line, out, ownCard, pickCard, puff, px, route, setFrame, sharedArt, snowTop, sweat, wearFrame } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, blankFirst, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, fr, frameEl, frameHtml, glowHtml, grid, keepClear, lazyArt, line, out, ownCard, pickCard, puff, px, route, setFrame, settleIn, sharedArt, snowTop, sweat, wearFrame } = K;
 { // the show's own code
 // boboteaza-ro: Boboteaza and Sf. Ion, 4–9 Jan (lead-up 4–5: the frost comes, icicles grow under the cards, a villager knocks on the ice and the horses are groomed and get ribbons; the day 6 Jan: three swimmers race over the cards, dive into the icy river for the wooden cross (the winner holds it up, the others clap) and climb out in blankets, riders race their horses; 7 Jan, Sf. Ion: Ion gets a bucket of water for his name day and both laugh, the horses trot; afterglow 8–9: basil tied with red thread on the cards, the icicles drip, a swimmer in a blanket sips something hot)
 //
@@ -474,7 +474,7 @@ function groomSpot(run, c, at, ribbons) {
       if (snow) h += frameHtml(S.villagerSnow, dt.vf, hw - 8, H - S.villager.h - 2, { flip: true });
       box.el.innerHTML = h;
     },
-    grow: (box) => box.el.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 800, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 800 }),
   });
 }
 const setData = (d, o) => { if (d && !d.dead) { Object.assign(d.data, o); DECOR.redraw(d); } return true; };
@@ -486,7 +486,7 @@ function basilOn(run, n) {
     id: "basil", zone: "top-left", w: S.basil.w, h: S.basil.h, inset: 8, sink: 4, data: { cards },
     pick: (cs, d) => cs.filter((c) => d.data.cards.includes(c.el)),
     draw: (box) => { box.el.innerHTML = frameHtml(S.basil, 0, 0, 0, { cls: "bb-basil" }); },
-    grow: (box) => box.el.animate([{ transform: "translateY(-30px) rotate(-20deg)", opacity: 0 }, { transform: "translateY(0) rotate(4deg)", opacity: 1, offset: 0.7 }, { transform: "rotate(0)" }], { duration: 900, delay: box.i * 300, easing: "ease-in", fill: "backwards" }),
+    grow: (box) => settleIn(run, box, { ms: 900, delay: box.i * 300 }),
   });
 }
 // The swimmer of the day, still in the blanket, with a hot mug on a card

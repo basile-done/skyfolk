@@ -5,7 +5,7 @@ export const id = "maslenita-ro";
 export const helpers = ["route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, byTop, cardLeg, cast, castPass, defineSeason, edgeLeg, evening, firstBox, flyby, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, line, onLeg, orthodoxEaster, out, pickCard, puff, px, rise, route, routeVia, rule, shadesOn, shown, snowTop, stamp, stretchLeg, sweat } = K;
+const { $, DATE, DECOR, LOOKS, PAL, blank, boxesOf, breath, byTop, cardLeg, cast, castPass, defineSeason, edgeLeg, evening, firstBox, flyby, frameHtml, glowHtml, grid, groupPass, hl, keepChoice, lazyArt, legDir, legOnCard, line, onLeg, orthodoxEaster, out, pickCard, puff, px, rise, route, routeVia, rule, settleIn, shadesOn, shown, snowTop, stamp, stretchLeg, sweat } = K;
 { // the show's own code
 // maslenita-ro: Maslenița (Cheese Week and Forgiveness Sunday of the Lipovan Russians of Dobrogea, Orthodox Easter −49): all week a household by the lagoon fries blini and the stack on the card grows by one a day while neighbours visit and dance (lead-up Mon–Sat: the cook's toss, two dancers singing, the elder taking one, the chain hand in hand and the Thursday arrow, a lad brought a pancake on his plate, the sister-in-law's gathering), a fishing boat on the water or pushed over the ice; on Sunday young and old meet on a card and bow to ask each other's forgiveness, then everyone dances the haravod; on Monday the pan hangs by the door and the plate is swept clean
 //
@@ -648,7 +648,7 @@ function decorate(run, S, ctx, P, st) {
         const f = box.data.frame, lit = f % 2 === 1;
         box.el.innerHTML = (lit ? glowHtml(36, 12, 25) + glowHtml(36, 40, 25) : "") + frameHtml(sp, f, 0, box.h - sp.h);
       },
-      grow: (box) => run.fx(box.el.lastChild, [{ transform: "translateY(-10px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, delay: box.i * 200, easing: "ease-out", fill: "backwards" }),
+      grow: (box) => settleIn(run, box, { el: box.el.lastChild, ms: 600, delay: box.i * 200 }),
     });
   } else if (st.houses.data.frame !== P.house) { st.houses.data.frame = P.house; DECOR.redraw(st.houses); }
   if (!st.blini || st.blini.dead) {
@@ -669,7 +669,7 @@ function decorate(run, S, ctx, P, st) {
         return vis.slice(0, max).sort((a, b) => clear.includes(b) - clear.includes(a));
       },
       draw: (box) => { box.el.innerHTML = frameHtml(sp, stackOf(box.data, box.card.el), 0, box.h - sp.h); },
-      grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-12px) scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
+      grow: (box) => settleIn(run, box, { el: box.el.firstChild, ms: 520, delay: box.i * 160 }),
     });
   } else setStack(st, P.stack);
   if (!st.ticking) {

@@ -4,7 +4,7 @@ export const version = "0.3.1";
 export const family = "spots";
 export default function (K) {
 "use strict";
-const { HELD_K, SEASONS, frameHtml, inkCost, px, quietX, setFrame } = K;
+const { HELD_K, SEASONS, frameHtml, inkCost, line, quietX, setFrame, settleIn } = K;
 { // the helpers' own code
 // spots: little pictures standing on chosen cards (cardSpots, spotFrame)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Drawing pictures".
@@ -33,8 +33,8 @@ function cardSpots(run, id, list, o) {
       Object.assign(s, { cx: box.x + left + sp.w / 2, top: box.card.top, x0: box.x + left, y0: box.y + box.h - sp.h });
       if (o.drawn) o.drawn(box, s);
     },
-    grow: (box) => run.fx(box.el.querySelector("[data-spot]"), [{ transform: "translateY(-14px) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
-      { duration: 520, delay: box.i * 160, easing: "cubic-bezier(.3,1.5,.6,1)", fill: "backwards" }),
+    // the picture settles in place from its foot (never dropped in from above the box, over the line or the card above)
+    grow: (box) => settleIn(run, box, { el: box.el.querySelector("[data-spot]"), ms: 520, delay: box.i * 160 }),
   });
 }
 // Frame f for one spot (kept for redraws); flip (given): mirrored or not.

@@ -5,7 +5,7 @@ export const id = "oud-en-nieuw-nl";
 export const helpers = ["diary","midnight","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, breath, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, diaryOf, dots, evening, firstBox, fr, frameHtml, groupPass, lampsLit, lazyArt, legDir, legOnCard, midnightBeat, mirror, onLeg, out, propDrop, propLive, propSet, puff, px, rise, route, routeVia, smallHours, snowTop, stamp, stretchLeg, sweat, tint, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, breath, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, diaryOf, dots, evening, firstBox, fr, frameHtml, groupPass, lampsLit, lazyArt, legDir, legOnCard, line, midnightBeat, mirror, onLeg, out, propDrop, propLive, propSet, puff, px, rise, route, routeVia, settleIn, smallHours, snowTop, stamp, stretchLeg, sweat, tint, upperCards } = K;
 { // the show's own code
 // oud-en-nieuw-nl: Oud en Nieuw, New Year in the Netherlands, 31 Dec–1 Jan with an afterglow on 2 Jan (31 Dec: the queue at the oliebollen stall in the morning and the paper bag, the plate on the table in the afternoon, in the evening an oliebol taken and the clock striking twelve with glasses raised; 1 Jan: the guest walks home in the small hours, the New Year's dive by day, a walk home in the evening; 2 Jan: the bare Christmas tree dragged on a rope to the collecting place)
 //
@@ -242,7 +242,8 @@ function prop(run, id) {
       const f = id === "sea" ? (rough(box.ctx) ? 1 : 0) : box.data.f, lit = id === "stall" && lampsLit(box.ctx);
       box.el.innerHTML = (lit ? stillGlow(26, 2 + 2 * STALL_LAMP[0], 2 + 2 * STALL_LAMP[1]) : "") + frameHtml(sp, f, 0, 0, { foot: true, style: "z-index:1", attrs: `data-on="${id}" data-frame="${f}"` });
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // set down in place, from its foot (never dropped in from above its box, over the line or the card above)
+    grow: (box) => settleIn(run, box),
   }));
 }
 function scenery(run, ctx, p) {

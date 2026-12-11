@@ -318,7 +318,7 @@ function sceneDecor(run, id, sp, o = {}) {
       box.el.innerHTML = html;
       if (o.lamp && box.ctx && (box.ctx.phase === "dusk" || box.ctx.phase === "night" || box.ctx.family === "fog")) run.glow(box.el, 70, (19 + 1) * 2 + 1, lift + (5 + 1) * 2 + 1);
     },
-    grow: (box) => box.el.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 450 }),
   });
 }
 function scene(run, S, id, p) {

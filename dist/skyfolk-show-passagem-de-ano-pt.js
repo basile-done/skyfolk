@@ -5,7 +5,7 @@ export const id = "passagem-de-ano-pt";
 export const helpers = ["diary","fireworks","midnight","props","trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, STOP, actorNamed, blank, blankFirst, breath, cardPass, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, diaryOf, dots, evening, firstBox, follow, followTrail, frameHtml, fwRects, fwVolley, grid, lazyArt, line, midnightBeat, out, pen, propDrop, propLive, propSet, puff, px, rise, rule, smallHours, snowTop, sweat, tint, trailPose, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, STOP, actorNamed, blank, blankFirst, breath, cardPass, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, diaryOf, dots, evening, firstBox, follow, followTrail, frameHtml, fwRects, fwVolley, grid, lazyArt, line, midnightBeat, out, pen, propDrop, propLive, propSet, puff, px, rise, rule, settleIn, smallHours, snowTop, sweat, tint, trailPose, upperCards } = K;
 { // the show's own code
 // passagem-de-ano-pt: Passagem de Ano, New Year in Portugal, 31 Dec–1 Jan (31 Dec: a child counts twelve raisins into a dish in the morning, a chair is carried to the table in the afternoon; in the evening the clock strikes twelve and a raisin is eaten at every stroke with a silent wish, the host steps down from the chair right foot first with a banknote in hand, lids and a pot are banged to chase the old year off and a few soft fireworks go up; 1 Jan: a guest walks home in the small hours, the brave swimmer runs into the sea in the morning, and the broom stays in its corner all day)
 //
@@ -286,7 +286,8 @@ function prop(run, id) {
       const f = id === "beach" ? swimOf(box.ctx).sea : box.data.f;
       box.el.innerHTML = frameHtml(sp, f, 0, 0, { foot: true, attrs: `data-pda="${id}" data-frame="${f}"` });
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // set down in place, from its foot (never dropped in from above its box, over the line or the card above)
+    grow: (box) => settleIn(run, box),
   }));
 }
 function scenery(run, ctx, p) {

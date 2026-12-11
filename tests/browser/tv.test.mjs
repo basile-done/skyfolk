@@ -449,19 +449,17 @@ describe("the television profile", () => {
     assert.deepEqual({ gifts: r.gifts, glow: r.glow, other: r.other }, { gifts: [], glow: [], other: [] }, "nothing in the zone: the gifts (while they drop in), the tree's glow, anything else");
   }, { ...ROW, cfg: { ...XMAS, preview: { phase: "night" } } });
   // The same for the shows whose things on the cards came in from above:
-  // the New Year clock (the midnight family's) and Weihnachten's corner
-  // things settle in place from their foot. Each show's self-test part and
-  // weather, one row of cards under the strip, every frame sampled from
-  // before its decorations appear until the show ends (or 90 s).
-  // LEFT: what this finds that is not fixed yet (a todo until its owner
-  // fixes it): the shows' own things that still come in from above, and
-  // Anul Nou's clock and fountains drawn over the weather strip itself in
-  // this layout (found here, there before the clock's change).
+  // the New Year clock (the midnight family's), Weihnachten's corner things,
+  // and the corner things and the ball's pole of the other New Year shows
+  // settle in place from their foot (settleIn, #124). Each show's self-test
+  // part and weather, one row of cards under the strip, every frame sampled
+  // from before its decorations appear until the show ends (or 90 s).
+  // LEFT: what this finds that is not fixed yet (a todo until it is): what
+  // rises out of a lowered box over the line, Anul Nou's fountains' sparks
+  // and Oud en Nieuw's steam over the stall.
   const LEFT = {
-    "anul-nou-ro": "the clock and the fountains are drawn over the weather strip with one row of cards",
-    "new-year-us": "the ball's pole still comes in from above", "silvester-de": "its things in the corners still come in from above",
-    "jour-de-l-an-fr": "its things in the corners still come in from above", "oud-en-nieuw-nl": "its things in the corners still come in from above",
-    "passagem-de-ano-pt": "its things in the corners still come in from above",
+    "anul-nou-ro": "the fountains' sparks rise over the weather strip with one row of cards",
+    "oud-en-nieuw-nl": "the steam over the stall rises over the line with one row of cards",
   };
   for (const id of ["anul-nou-ro", "weihnachten-de", "jour-de-l-an-fr", "new-year-us", "oud-en-nieuw-nl", "passagem-de-ano-pt", "silvester-de"]) h.test(`tv 1080p, one row of cards in view: nothing of ${id}'s decorations in the keep-clear zone, on any frame`, async (p) => {
     const part = await p.evaluate((id) => (sfTest.season(id).selftest || {}).part || "day", id);

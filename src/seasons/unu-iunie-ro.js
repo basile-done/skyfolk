@@ -638,7 +638,7 @@ function shelterFor(run, w) {
       const left = Math.round(Math.max(8, box.w * 0.3 - sp.w / 2));
       box.el.innerHTML = frameHtml(sp, 0, left, 0, { cls: "hd", style: "transform-origin:50% 0" });
     },
-    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-12px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { el: box.el.firstChild, hang: true, ms: 450 }),
   });
 }
 

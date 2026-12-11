@@ -540,7 +540,7 @@ function greetingFor(run, avoid) {
     id: "name-day", zone: "top", h: S.gran.h, inset: 10, sink: 2, data: { el: c.el, stage: "wait", t0: 0, ms: 1 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawGreeting(run, box); },
-    grow: (box) => { const g = box.el.querySelector(".gran"); if (g) run.fx(g, [{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 700, easing: "ease-out", fill: "backwards" }); },
+    grow: (box) => { const g = box.el.querySelector(".gran"); if (g) settleIn(run, box, { el: g, ms: 700 }); },
   });
 }
 function greetSpots(box) {

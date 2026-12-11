@@ -182,7 +182,8 @@ function pole(run, o = {}) {
         + `<div data-ny="ball" data-pos="${pos}" data-lit="${lit ? 1 : 0}" style="position:absolute;left:${bx}px;top:0;width:${S.ball.w}px;height:${S.ball.h}px;transform:translateY(${pos * 2}px)">`
         + (lit ? glowHtml(46, S.ball.w / 2, S.ball.h / 2) : "") + frameHtml(S.ball, lit ? 1 : 0, 0, 0, { style: "z-index:1" }) + "</div>";
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // set down in place, from its foot (never dropped in from above its box, over the line or the card above)
+    grow: (box) => settleIn(run, box),
   }));
 }
 // The ball one place further down (no redraw: the ball's own box moves).

@@ -589,6 +589,27 @@ describe("toolkit: a point on an actor, a decoration's data and fades", () => {
     assert.equal(el.style.transformOrigin, "10% 20%", "its own origin back");
     assert.equal(K.SETTLE_IN, kf);
   });
+  test("settleIn with o.el: one part of the box settles from its own foot, the box itself untouched", () => {
+    const got = [], run = { fx: (el, kf, o) => { got.push([el, kf, o, el.style.transformOrigin]); return { finished: new Promise(() => {}) }; } };
+    const box = { el: { style: { transformOrigin: "" } } }, part = { style: { transformOrigin: "" } };
+    K.settleIn(run, box, { el: part, ms: 700, delay: 120 });
+    assert.equal(got.length, 1);
+    const [el, kf, o, origin] = got[0];
+    assert.equal(el, part, "the part settles");
+    assert.equal(origin, "50% 100%", "from the part's foot");
+    assert.equal(box.el.style.transformOrigin, "", "the box is left as it is");
+    assert.deepEqual([kf, o.duration, o.delay, o.fill], [K.SETTLE_IN, 700, 120, "backwards"]);
+  });
+  test("settleIn with o.hang: a hanging thing unfolds from its top centre, its origin put back after", async () => {
+    let end;
+    const got = [], run = { fx: (el, kf) => { got.push([kf, el.style.transformOrigin]); return { finished: new Promise((r) => { end = r; }) }; } };
+    const el = { style: { transformOrigin: "50% 2px" } };
+    K.settleIn(run, { el }, { hang: true });
+    assert.deepEqual(got[0], [K.SETTLE_IN, "50% 0"], "from its top");
+    end();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(el.style.transformOrigin, "50% 2px", "its own origin back");
+  });
 });
 
 describe("toolkit: a scene's stop (STOP, $, safe)", () => {

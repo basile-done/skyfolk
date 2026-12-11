@@ -5,7 +5,7 @@ export const id = "paste-ro";
 export const helpers = ["church","eggs","route"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, HARE_F, HARE_PANNIER, HARE_WALK, KEEP, LOOKS, PAL, SEASONS, actorAt, actorNamed, basketArt, blank, blankFirst, breath, breather, cardPass, castPass, churchRows, defineSeason, dots, edgeLeg, eggArt, eggFrame, eggHunt, eggSense, eggSet, eggSpots, eggsOn, evening, firstBox, follow, fr, frameHtml, grid, groupPass, hareArt, hareDress, hareFrames, imgHtml, lazyArt, line, orthodoxEaster, out, paint, puff, px, rise, routeVia, rule, setFrame, sharedArt, shown, snowTop, stamp, steadyGlowHtml, upperCards, wearFrame, zoneBox } = K;
+const { $, BASKET_FULL, DATE, DECOR, HARE_F, HARE_PANNIER, HARE_WALK, KEEP, LOOKS, PAL, SEASONS, actorAt, actorNamed, basketArt, blank, blankFirst, breath, breather, cardPass, castPass, churchRows, defineSeason, dots, edgeLeg, eggArt, eggFrame, eggHunt, eggSense, eggSet, eggSpots, eggsOn, evening, firstBox, follow, fr, frameHtml, grid, groupPass, hareArt, hareDress, hareFrames, imgHtml, lazyArt, line, orthodoxEaster, out, paint, puff, px, rise, routeVia, rule, setFrame, settleIn, sharedArt, shown, snowTop, stamp, steadyGlowHtml, upperCards, wearFrame, zoneBox } = K;
 { // the show's own code
 // paste-ro: Paște, Orthodox Easter Sunday–Tuesday (lead-up Good Friday: red eggs dyed and drying, quietly, no characters; Holy Saturday: grandmother and child paint egg patterns while a cozonac rises and a hen wanders; Easter night, in Sunday's small hours after the midnight service: villagers carry the candle light home across the cards, one lights the next one's candle, windows warm up one by one, a small church far off with one lit window; Sunday: children knock red eggs, a lamb skips, the table with cozonac and red eggs; Monday–Tuesday: the hare's egg hunt by daylight (by sight, by the glint at dawn and dusk, asleep by his basket among glinting eggs at night) while a hen lays one more; afterglow Wednesday–Thursday: the full basket, shells, the hare naps, then walks off with the lamb)
 //
@@ -404,7 +404,7 @@ function paintingFor(run) {
         box.el.innerHTML = frameHtml(S.gran, D.brush, 0, h - S.gran.h, { cls: "gran", foot: true }) + frameHtml(S.table, 0, tx, h - S.table.h, { cls: "table", foot: true })
           + frameHtml(E, D.egg, tx + (S.table.w - E.w) / 2, h - S.table.h - E.h + 4, { cls: "tegg", foot: true }) + frameHtml(S["girl-pink"], HOLD, kx, h - S["girl-pink"].h, { cls: "kid", flip: true, foot: true });
       },
-      grow: (box) => [...box.el.children].forEach((el, i) => run.fx(el, [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 700, delay: i * 150, easing: "ease-out", fill: "backwards" })),
+      grow: (box) => [...box.el.children].forEach((el, i) => settleIn(run, box, { el, ms: 700, delay: i * 150 })),
     },
   });
 }
@@ -465,7 +465,7 @@ function knockFor(run, pair, loser, avoid) {
     id: "knock", zone: "top", h: a.h + 4, inset: 8, sink: 2, data: { el: c.el, pair, loser, stage: "meet" },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawKnock(run, box); },
-    grow: (box) => box.el.querySelectorAll(".kid").forEach((el, i) => run.fx(el, [{ opacity: 0, transform: "translateY(-50px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 500, delay: i * 350, easing: "cubic-bezier(.5,0,1,1)", fill: "backwards" })),
+    grow: (box) => box.el.querySelectorAll(".kid").forEach((el, i) => settleIn(run, box, { el, delay: i * 350 })),
   });
 }
 const KNOCK_GAP = 6;

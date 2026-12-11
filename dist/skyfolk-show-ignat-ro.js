@@ -5,7 +5,7 @@ export const id = "ignat-ro";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, follow, fr, frameHtml, glowHtml, lazyArt, line, out, ownCard, pickCard, puff, px, rise, route, sharedArt, shown, snowTop, stamp, sweat } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, actorNamed, blank, boxesOf, breath, cardPass, cast, castPass, defineSeason, dots, flyby, follow, fr, frameHtml, glowHtml, lazyArt, line, out, ownCard, pickCard, puff, px, rise, route, settleIn, sharedArt, shown, snowTop, stamp, sweat } = K;
 { // the show's own code
 // ignat-ro: Ignat, 20 Dec (lead-up 18–19, afterglow 21–22): a comedy escape. The pig naps and dreams of the farmer's rope, then wakes and packs a bundle; on the day he out-runs the puffing farmer over the cards and takes a victory lap there and back (sled in snow, skates on ice, leaf in rain, lantern at night; a tiptoe gag in fog); afterwards he munches an apple in a scarf while the farmer feeds the hens
 //
@@ -593,7 +593,7 @@ function napSpot(run, c, at, S) {
       box.el.innerHTML = h;
       if (dt.sp.startsWith("nap") && !run.dead) { const m = dt.flip ? "scaleX(-1) " : ""; run.fx(inner(box.el.querySelector(".ig-pig")), [{ transform: `${m}scaleY(1)` }, { transform: `${m}scaleY(1.06)` }, { transform: `${m}scaleY(1)` }], { duration: 2400, iterations: Infinity, easing: "ease-in-out" }); }
     },
-    grow: (box) => box.el.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 800, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 800 }),
   });
 }
 // Change the napping pig's sprite / frame / facing (kept in data for redraws).
@@ -720,7 +720,7 @@ function snackSpot(run, c, at, S, food) {
       if (ctx.family === "rain" || ctx.family === "storm") h += frameHtml(S.leaf, 0, -2, SNACK_H - sp.h - S.leaf.h + 10);
       box.el.innerHTML = h;
     },
-    grow: (box) => box.el.animate([{ transform: "translateY(-60px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1, offset: 0.7 }, { transform: "translateY(-6px)" }, { transform: "translateY(0)" }], { duration: 900, easing: "ease-in" }),
+    grow: (box) => settleIn(run, box, { ms: 900 }),
   });
 }
 const set = (d, o) => { if (d && !d.dead) { Object.assign(d.data, o); DECOR.redraw(d); } return true; };

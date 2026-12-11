@@ -536,7 +536,7 @@ function standOn(run, st, id, w, h, zone, at, fits, draw, o = {}) {
     data: { cards: new Set() },
     pick: claimPick(st, id, 1, (c, cards) => c.width >= w + 40 && fits(c, cards)),
     draw, keep: o.keep,
-    grow: (box) => box.el.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 450 }),
   });
 }
 // The paper boat rocks (more in the wind; in the rain as if in a puddle).
@@ -562,7 +562,7 @@ function laidFlowers(run, S, cardEl, at) {
     id: "laid-flowers", zone: "centre-top", at, w: sp.w, h: sp.h, inset: 6, sink: 2, data: { card: cardEl },
     pick: (cards, d) => cards.filter((c) => c.el === d.data.card),
     draw: (box) => { box.el.innerHTML = imgHtml(sp); },
-    grow: (box) => box.el.animate([{ transform: "translateY(-6px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 600 }),
   });
 }
 // A straw hat hung on a card corner: summer is over.

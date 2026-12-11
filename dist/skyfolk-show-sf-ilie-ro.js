@@ -568,7 +568,7 @@ async function share(run, st) {
     draw(box) {
       box.el.innerHTML = frameHtml(K, box.data.kf, 0, 0, { attrs: 'data-part="keeper"' }) + frameHtml(Ch, box.data.cf, cx, cy, { attrs: 'data-part="child"', flip: true });
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-30px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 450 }),
     leave: (g) => run.fx(g, [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-26px)", opacity: 0 }], { duration: 420, fill: "forwards" }).finished,
   });
   if (d.dead) return false;

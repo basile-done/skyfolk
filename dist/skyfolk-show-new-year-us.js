@@ -5,7 +5,7 @@ export const id = "new-year-us";
 export const helpers = ["diary","fireworks","midnight","trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, boxesOf, breath, byTop, cardPass, castPass, confettiFall, confettiOn, defineSeason, diaryOf, evening, firstBox, follow, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, grid, lazyArt, midnightBeat, out, perches, px, rule, smallHours, snowTop, sweat, tint, trailPose } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, boxesOf, breath, byTop, cardPass, castPass, confettiFall, confettiOn, defineSeason, diaryOf, evening, firstBox, follow, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, grid, lazyArt, line, midnightBeat, out, perches, px, rule, settleIn, smallHours, snowTop, sweat, tint, trailPose } = K;
 { // the show's own code
 // new-year-us: New Year in the United States, 31 Dec–1 Jan (31 Dec: a plain ball at the top of its pole on a card; a passer-by looks up at it in the morning and a crowd in winter coats gathers by it in the afternoon; in the evening the ball is lit and the crowd puts on paper hats, then the lit ball slides down the pole, confetti falls, horns and rattles sound and fireworks go up above the cards; 1 Jan: confetti lies on the cards, two of the crowd walk home in their hats in the small hours, a quiet walk by day and in the evening)
 //
@@ -191,7 +191,8 @@ function pole(run, o = {}) {
         + `<div data-ny="ball" data-pos="${pos}" data-lit="${lit ? 1 : 0}" style="position:absolute;left:${bx}px;top:0;width:${S.ball.w}px;height:${S.ball.h}px;transform:translateY(${pos * 2}px)">`
         + (lit ? glowHtml(46, S.ball.w / 2, S.ball.h / 2) : "") + frameHtml(S.ball, lit ? 1 : 0, 0, 0, { style: "z-index:1" }) + "</div>";
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // set down in place, from its foot (never dropped in from above its box, over the line or the card above)
+    grow: (box) => settleIn(run, box),
   }));
 }
 // The ball one place further down (no redraw: the ball's own box moves).

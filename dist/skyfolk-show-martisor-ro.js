@@ -5,7 +5,7 @@ export const id = "martisor-ro";
 export const helpers = ["trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, blankFirst, breath, cardPass, cell, defineSeason, dots, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, headroom, hl, imgHtml, lazyArt, line, mirror, out, puff, px, rise, setFrame, sharedArt, snowTop, snowdrops, stamp, upperCards, zoneBox } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, blankFirst, breath, cardPass, cell, defineSeason, dots, firstBox, flyby, follow, followTrail, fr, frameEl, frameHtml, grid, headroom, hl, imgHtml, lazyArt, line, mirror, out, puff, px, rise, setFrame, settleIn, sharedArt, snowTop, snowdrops, stamp, upperCards, zoneBox } = K;
 { // the show's own code
 // martisor-ro: Mărțișor and the days of Baba Dochia, 1–9 Mar (lead-up the two days before 1 Mar: snowdrops push up through the cards while a child twists the red-and-white cord; 1 Mar: a swallow brings a long cord across the screen and the child pins mărțișoare on the cards; 1–9 Mar: Baba Dochia walks the cards with her sheep and sheds one of her nine sheepskin coats a day, reacting to the real weather, the shed coats left hanging on card corners, in her blouse on the 9th she sits down content with a plate of mucenici; afterglow 10–11 Mar: bows thinning out, crocuses and violets, a stork builds on a card corner, the sheep graze)
 //
@@ -500,7 +500,7 @@ function coatsFor(run, p, sceneEl) {
         run.fx(img, [{ transform: "rotate(-3deg)" }, { transform: "rotate(3deg)" }], { duration: 2200 + Math.random() * 600, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
       }
     },
-    grow: (box) => [...box.el.children].forEach((el, i) => run.fx(el, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 600, delay: 300 + box.i * 200 + i * 120, easing: "ease-out", fill: "backwards" })),
+    grow: (box) => [...box.el.children].forEach((el, i) => settleIn(run, box, { el, hang: true, ms: 600, delay: 300 + box.i * 200 + i * 120 })),
   }));
 }
 // Where today's coat lands, in viewport px (the top-left of its picture).
@@ -523,7 +523,7 @@ function sceneFor(run, p) {
     data: { el: c.el, coats: p.coatsStart, frame: F.stand, flip: false, roof: false, lantern: p.lantern, plate: false, sheep: SH.graze, gone: false, x: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawScene(run, box); },
-    grow: (box) => [...box.el.children].forEach((el) => run.fx(el, [{ transform: "translateY(-50px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 650, easing: "cubic-bezier(.5,0,1,1)", fill: "backwards" })),
+    grow: (box) => [...box.el.children].forEach((el) => settleIn(run, box, { el, ms: 650 })),
   }));
 }
 // Positions in the scene box (px): Baba and her two sheep behind her.

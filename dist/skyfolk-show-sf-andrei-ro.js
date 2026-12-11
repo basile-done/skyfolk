@@ -5,7 +5,7 @@ export const id = "sf-andrei-ro";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, flyby, follow, fr, frameHtml, grid, keepClear, lazyArt, out, puff, px, rise, setFrame, shown } = K;
+const { $, CAPS, DATE, DECOR, LOOKS, PAL, actorNamed, breath, byTop, cardPass, defineSeason, flyby, follow, fr, frameHtml, grid, keepClear, lazyArt, out, puff, px, rise, setFrame, settleIn, shown } = K;
 { // the show's own code
 // sf-andrei-ro: Sfântul Andrei, 28 Nov – 2 Dec (lead-up 28–29: a girl hangs garlic on the cards, a wolf about at dusk; 30 Nov: by night wolves run the cards and friendly ghosts shy away from the garlic, by day she sows wheat in a dish; afterglow: the wheat sprouts, a last ghost peeks and leaves)
 //
@@ -495,7 +495,7 @@ function ghosts(run, ctx) {
   return Promise.all(out);
 }
 
-// ---- a wolf sits on a card and howls at the moon (a decoration: it hops in,
+// ---- a wolf sits on a card and howls at the moon (a decoration: it settles in,
 // howls two or three times with little rings of sound rising, hops off).
 async function howl(run) {
   const S = sprites(), sp = S.howl, cards = DECOR.forDecor(run.owner);
@@ -505,7 +505,7 @@ async function howl(run) {
     id: "howl", zone: "centre-top", at: rnd(0.3, 0.7), w: sp.w, h: sp.h, inset: 8, sink: 2, data: { card: c.el, frame: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
     draw(box) { box.el.style.overflow = "hidden"; box.el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-box.data.frame * sp.w}px)">`; },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-36px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 450 }),
     leave: (g) => run.fx(g, [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-24px)", opacity: 0 }], { duration: 400, fill: "forwards" }).finished,
   });
   const set = (f) => { d.data.frame = f; for (const b of d.boxes.values()) if (b.el.firstChild) b.el.firstChild.style.transform = `translateX(${-f * sp.w}px)`; };

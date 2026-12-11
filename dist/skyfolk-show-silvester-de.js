@@ -5,7 +5,7 @@ export const id = "silvester-de";
 export const helpers = ["diary","fireworks","midnight","props","sleigh","trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, confettiOn, confettiSweep, defineSeason, diaryOf, dots, evening, firstBox, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, kit, lazyArt, midnightBeat, out, propSet, puff, px, rise, rule, smallHours, snowTop, stamp, sweat, tint, trailPose, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, confettiOn, confettiSweep, defineSeason, diaryOf, dots, evening, firstBox, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, kit, lazyArt, line, midnightBeat, out, propSet, puff, px, rise, rule, settleIn, smallHours, snowTop, stamp, sweat, tint, trailPose, upperCards } = K;
 { // the show's own code
 // silvester-de: Silvester, New Year in Germany, 31 Dec–1 Jan (31 Dec: a child sets out the lucky charms in the morning, the host carries in the plate of doughnuts in the afternoon; in the evening tin is melted in a spoon over a candle and poured into water, glasses are raised and fireworks go up above the cards, and a guest bites the doughnut filled with mustard; 1 Jan: the firework paper lies on the cards, the guest walks home in the small hours, the host sweeps by day, a quiet stroll in the evening)
 //
@@ -197,7 +197,8 @@ function prop(run, id) {
       const f = box.data.f, lit = id === "pour" && f >= POUR_LIT; // the candle's steady glow
       box.el.innerHTML = (lit ? glowHtml(22, 4, 6) : "") + frameHtml(sp, f, 0, 0, { foot: true, style: "z-index:1", attrs: `data-sv="${id}" data-frame="${f}"` });
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // set down in place, from its foot (never dropped in from above its box, over the line or the card above)
+    grow: (box) => settleIn(run, box),
   }));
 }
 function scenery(run, ctx, p) {
