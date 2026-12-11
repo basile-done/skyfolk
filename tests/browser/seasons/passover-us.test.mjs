@@ -3,8 +3,9 @@
 // twists on the cards going one by one), the twists hidden by day, the
 // burning in the pan (its ember frames), the table laid in the afternoon,
 // the seder (the four seated, the reading passed round), the second
-// table's cloth and matzot at dusk, the guest's umbrella in the rain, the
-// real date. Scrolling, dialogs and teardown: the conformance suites.
+// table's cloth and matzot at dusk, the guest's umbrella in the rain, snow
+// on the guest coming over the cards and on nobody indoors (the hiding,
+// the table), the real date. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -73,6 +74,18 @@ describe("Passover", () => {
     await until(p, () => __seen("guest").some((a) => a.querySelector('[data-look="umbrella"]')), null, 40000);
     assert.equal(await p.evaluate(() => [...__seen("youngest"), ...__seen("elder")].some((a) => a.querySelector('[data-look="umbrella"]'))), false);
   }, { mode: "window", cfg: cfg("day", { condition: "rainy", phase: "dusk", rising: false, temperature: 9 }), timeout: 120000 });
+
+  h.test("snow at dusk: snow on the guest who comes over the cards, none on the family stepping in to the table", async (p) => {
+    await install(p);
+    await until(p, () => __seen("guest").some((a) => a.querySelector('[data-look="snow"]')), null, 40000);
+    assert.equal(await p.evaluate(() => [...__seen("parent"), ...__seen("elder"), ...__seen("youngest")].some((a) => a.querySelector('[data-look="snow"]'))), false);
+  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "dusk", rising: false, temperature: -3 }), timeout: 120000 });
+
+  h.test("snow by day on the evening before: the twists hidden indoors, no snow on the two", async (p) => {
+    await install(p);
+    await until(p, () => __seen("elder").length && __seen("youngest").length, null, 30000);
+    assert.equal(await p.evaluate(() => __ever(4000, () => [...__seen("elder"), ...__seen("youngest")].some((a) => a.querySelector('[data-look="snow"]')))), false);
+  }, { mode: "window", cfg: cfg("lead", { condition: "snowy", phase: "morning", rising: true, temperature: -2 }), timeout: 120000 });
 
   h.test("on its real dates, switched on: 20 April 2027 at night is the search", async (p) => {
     await install(p);

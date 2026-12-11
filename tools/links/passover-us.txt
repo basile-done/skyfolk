@@ -5,7 +5,7 @@ Lead, evening: the search, a steady candle, feather and spoon | passover-us:lead
 The date: the search is on 20 April 2027 | passover-us,2027-04-20,clear-night,night,rising:0,cool,8
 Day 0, small hours: the shut bag waits | passover-us:day:0,clear-night,night,rising,cool,6
 Day 0, morning: the bag burns in the pan, low steady flames | passover-us:day:0,sunny,morning,cool,9
-Day 0, afternoon: plate, covered matzot, bowl and goblet are set | passover-us:day:0,partlycloudy,afternoon,mild,15
+Day 0, afternoon: plate, covered matzot and bowl set by the standing goblet and cups | passover-us:day:0,partlycloudy,afternoon,mild,15
 Day 0, dusk: the guest arrives, everyone sits | passover-us:day:0,cloudy,dusk,cool,11
 Day 0, evening: the seder (reading round, then questions, hunt, door in turn; watch three sequences) | passover-us:day:0,clear-night,night,rising:0,cool,9
 Day 1, small hours: the table after the meal, the goblet still full | passover-us:day:1,clear-night,night,rising,cool,7
@@ -13,5 +13,6 @@ Day 1, morning: matzah at the table, then the walk | passover-us:day:1,sunny,mor
 Day 1, evening: the second seder, the plate set down first | passover-us:day:1,clear-night,night,rising:0,mild,12
 Rain: the pan steams, the guest under an umbrella | passover-us:day:0,rainy,morning,cool,8
 Snow and frost: snow on walkers, none at the table | passover-us:day:0,snowy,dusk,freezing,-3
-Storm and wind: the candle shielded, everyone hurries | passover-us:lead,lightning-rainy,night,rising:0,cool,9
+Storm and wind: the search indoors, the candle shielded, nobody hurries | passover-us:lead,lightning-rainy,night,rising:0,cool,9
 Phone: table, napkin and door on a narrow column | passover-us:day:0,clear-night,night,rising:0,cool,9
+Lead, morning, snow: the pieces hidden indoors, no snow on the two | passover-us:lead,snowy,morning,freezing,-2

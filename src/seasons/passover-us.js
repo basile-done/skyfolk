@@ -1,10 +1,11 @@
 // passover-us: Passover in the United States, 14 and 15 Nisan with the evening before (the evening before: a candle, a feather and a wooden spoon wait, wrapped pieces are hidden by day, and after nightfall a child with the candle and a parent with the feather and spoon find them and bag them; 14 Nisan: the bag burned in a small pan in the morning, the seder table laid in the afternoon, a guest at dusk, after nightfall the first seder: the reading passed round, then the four questions, the hunt for the hidden napkin or the door opened on nobody while the tall cup stands full; 15 Nisan: the table after the meal, matzah and a family walk by day, the second seder after nightfall)
 //
 // The cast: a parent in plum, a guest in mustard, an elder child in teal
-// and the youngest in rust, in plain holiday clothes. Their props: one
+// and the youngest in orange, in plain holiday clothes. Their props: one
 // candle with a steady flame (it never flickers), a feather, a wooden
 // spoon, a paper bag, a small pan on two feet for the burning, and the
-// seder table: a cream cloth, the round plate of six foods, three matzot
+// seder table: a cream cloth, the round plate of five foods (six with
+// PLATE_SIX), three matzot
 // under a cover, a bowl of salt water, a small cup at each place and one
 // tall goblet; the cups stand on the cloth and are never touched. Books are
 // plain covers with cream pages; nothing on screen is written.
@@ -29,12 +30,12 @@
 //     "walk" in turn, dusk "gather" (cloth and matzot only), after
 //     nightfall "seder" again (the plate and bowl set down first).
 // The date remembers what it has seen (hidden, found, done, burned, laid,
-// sat, and the evening's count n); every scene draws what it needs at once
-// when a mark is missing. Weather: the shared looks out on the cards; the
-// table, the search and the door are indoors.
+// books, sat, and the evening's count n); every scene draws what it needs at
+// once when a mark is missing. Weather: the shared looks out on the cards;
+// the hiding, the table, the search and the door are indoors.
 
 // ---- the reader's choices (one constant each)
-const PLATE_SIX = true; // false: five foods (bone, egg, bitter herb, charoset, greens)
+const PLATE_SIX = false; // false: five foods (bone, egg, bitter herb, charoset, greens); true: the second bitter herb at six o'clock too
 // The foods' places on the plate, [x, y] in the plate's pixels: the bitter
 // herb in the middle and the second bitter herb at six o'clock; the other four
 // are the show's choice.
@@ -57,7 +58,7 @@ const PE_PAL = {
   P: "#e8dcc2", p: "#bfae8c", c: "#f3ecd8", f: "#f6c545", q: "#fff1b0", // paper and its fold; the candle, its flame
   4: "#f2f2ee", 5: "#a9a9a0", G: "#5a7a52", 6: "#8a3f3f", Y: "#d9a13a", // the feather and its quill; the book covers; the prize
   D: "#7a4a2e", 7: "#5c3822", m: "#232831", // the door, its frame, the dark doorway
-  8: "#6e3f6a", 9: "#c8a03a", 0: "#2f7f7a", j: "#b8562e", x: "#4a4a52", h: "#7a6a5a", z: "#a8744f", // plum, mustard, teal, rust, trousers, grey hair, a darker skin
+  8: "#7b3f6e", 9: "#c8a03a", 0: "#2f7f7a", j: "#d9762b", x: "#4a4a52", h: "#7a6a5a", z: "#a8744f", // plum, mustard, teal, orange (the household of the Hanukkah show), trousers, grey hair, a darker skin
 };
 
 // A grown-up, 12 × 18, facing right: X hair, J top, T trousers.
@@ -119,7 +120,7 @@ const KID = [
 // The four, in holiday clothes; Q is each one's book at the table.
 const DRESS = {
   parent: [{ X: "a", J: "8", T: "x", Q: "6" }], guest: [{ X: "h", J: "9", T: "x", Q: "G", s: "z" }, "s"],
-  elder: [{ X: "b", J: "0", T: "x", Q: "G" }], young: [{ X: "l", J: "j", T: "x", Q: "6" }],
+  elder: [{ X: "b", J: "0", T: "x", Q: "G" }], young: [{ X: "o", J: "j", T: "x", Q: "6" }],
 };
 const dress = (frames, who) => tint(frames, DRESS[who][0], DRESS[who][1]);
 const PEOPLE = { parent: dress(ADULT, "parent"), guest: dress(ADULT, "guest"), elder: dress(KID, "elder"), young: dress(KID, "young") };
@@ -233,7 +234,8 @@ const LAIDT = { ...T0, plate: 1, matzot: 1, bowl: 1, goblet: 1, cups: SMALL_CUPS
 const ALL = { s0: 1, s1: 1, s2: 1, s3: 1 };
 const TABLES = {
   cloth: { ...T0, goblet: 1, cups: SMALL_CUPS ? 1 : 0 }, laid: LAIDT, seated: { ...LAIDT, ...ALL }, after: { ...LAIDT, books: 0, stack: 1 }, d1: { ...T0, d1: 1 },
-  d1gather: { ...T0, matzot: 1 }, d1seated: { ...T0, matzot: 1, ...ALL }, setdown: { ...T0, matzot: 1, ...ALL, s1: 0 },
+  unbooked: { ...LAIDT, books: 0 }, // laid, the books still to be brought
+  d1gather: { ...T0, matzot: 1 }, d1seated: { ...T0, matzot: 1, ...ALL }, setdown: { ...T0, matzot: 1, goblet: 1, cups: SMALL_CUPS ? 1 : 0, ...ALL, s1: 0 },
 };
 // The scene of a sequence. st: the date's marks; n: the window's sequence
 // count. → { scene (the about file's name), opener, now (the code's scene),
@@ -261,7 +263,7 @@ function plan(ctx, st, n) {
   if (!d1) {
     if (c === 0 || (c === 1 && !BURN_AT_DAWN)) return one("bag");
     if (c <= 2) return one("burn", "burn", { burned: !!s.burned });
-    if (c === 3) return one("lay", "lay", { table: s.laid ? "laid" : "cloth" });
+    if (c === 3) return one("lay", "lay", { table: s.books ? "laid" : s.laid ? "unbooked" : "cloth" });
     return one("gather", "gather", { table: s.sat ? "seated" : "laid" });
   }
   if (c === 0) return one("late", "late", { table: "after" });
@@ -429,6 +431,8 @@ const STROLL = {
   hide: [["elder", "packet"]], search: [[CHILD_HOLDS_CANDLE ? "young" : "parent", "candle"], [CHILD_HOLDS_CANDLE ? "parent" : "young", "sweep"]],
   burn: [["parent", "sack"]], table: [["parent", "matzot"], ["young", "book"]], family: [["parent", null], ["young", null], ["elder", null]],
 };
+// The search's stand-in keeps the indoor look (the lit candle is carried
+// through the house, not out in the rain); the others walk out of doors.
 function strollers(X, what) {
   const { run, side, S } = X;
   return castPass(run, { side, legs: null, stand: STAND }, async (C) => {
@@ -459,20 +463,23 @@ async function laidOut(X, f) {
     return C.wait(800);
   }, { who: () => ({ umbrella: true }), off: 22 });
 }
-// By day: the elder child sets the twists, the youngest points; once hidden, the two walk by and count.
+// By day: the elder child sets the twists, the youngest points; once hidden,
+// the two walk by and count. The pieces are hidden round the house: the
+// indoor look, as for the search (the stroll along the bottom of the screen
+// without cards is out of doors).
 async function hide(X) {
-  const { run, D, side, look } = X, hidden = !!D.st.hidden, Q = packetsOn(X, hidden ? 0 : 1);
+  const { run, D, side } = X, look = X.inLook, hidden = !!D.st.hidden, Q = packetsOn(X, hidden ? 0 : 1);
   if (!Q) return strollers(X, "hide");
   if (!(await run.sleep(600))) return;
   const legs = routeVia(run, { side, room: 64, want: new Set(Q.cards.map((c) => c.el)), max: 4 });
   if (!legs) return strollers(X, "hide");
   const k = look.hurry ? LOOKS.HURRY : 1;
   return castPass(run, { side, legs, speed: 58 * k, cycle: 460 / k, stand: STAND }, async (C) => {
-    const M = [person(X, C, "elder"), person(X, C, "young")];
+    const M = [person(X, C, "elder", { indoor: true }), person(X, C, "young", { indoor: true })];
     const at = Q.list.filter((q) => q.s.cx != null && legOnCard(legs, q.el) >= 0 && (q.s.frame === 1 || hidden));
     const stops = hidden ? at.slice(0, 1) : at.slice(0, 6);
     return groupPass(C, legs, M, {
-      side, gap: 24, stand: STAND, slip: slipOf(X),
+      side, gap: 24, stand: STAND, slip: slipOf({ look }),
       stops: stops.map((q) => {
         const g = legOnCard(legs, q.el), L = legs[g];
         return { leg: g, x: onLeg(L, q.s.cx + legDir(L) * 10), action: () => safe(async () => {
@@ -632,15 +639,18 @@ const sitDown = async (X, C, m, i) => { await $(fade(C, m.a, 1, 0, 600)); setTab
 const lay = (X) => atTable(X, X.P.table, async (C, L, b) => {
   const { S, D } = X;
   if (D.st.laid) {
-    const y = person(X, C, "young", { indoor: true });
-    carry(X, y, S.book, 0);
+    // the books brought to the places one by one (once brought, the
+    // youngest goes round them again and touches each)
+    const y = person(X, C, "young", { indoor: true }), bring = X.P.table === "unbooked";
+    if (bring) carry(X, y, S.book, 0);
     await stepIn(C, L, y, seatX(b, 0) - 14, 1);
     for (let i = 0; i < 4; i++) {
       await $(C.walk(y.a, L, onLeg(L, seatX(b, i))));
       C.pose(y.a, KF.reach, 1);
-      setTable(X, { books: i + 1 });
+      if (bring) setTable(X, { books: i + 1 });
       await $(C.wait(500));
     }
+    if (bring) diaryMark(D, "books");
     unload(y);
     await $(C.walk(y.a, L, onLeg(L, seatX(b, 3) + 24)));
     return stepOut(C, y);
@@ -727,7 +737,6 @@ const seder = (X) => atTable(X, X.P.table, async (C, L, b) => {
     diaryMark(D, "laid");
     await $(C.walk(pa.a, L, onLeg(L, seatX(b, 1))));
     await sitDown(X, C, pa, 1);
-    setTable(X, { goblet: 1, cups: SMALL_CUPS ? 1 : 0 });
     await $(C.wait(600));
   }
   for (let i = 0; i < 4; i++) { setTable(X, { read: i }); await $(C.wait(1500)); }
@@ -765,6 +774,7 @@ async function questions(X, C, L, b) {
 // The hunt: the napkin waits on another card; the children look, the youngest finds it and carries it back; the prize.
 async function hunt(X, C, L, b, nap) {
   const { run, S, side } = X, s = nap.data.spots[0];
+  spotFrame(nap, s, 0); // hidden again (a later hunt in the same window)
   const legs = routeVia(run, { side, start: b.card.el, want: new Set([s.el]), room: 56, max: 3 }), kp = legs ? legOnCard(legs, s.el) : -1;
   if (!legs || kp <= 0 || legOnCard(legs, b.card.el) !== 0 || s.cx == null) return questions(X, C, L, b);
   const route = legs.slice(0, kp + 1), back = route.slice().reverse().map((g) => ({ ...g, x0: g.x1, x1: g.x0 }));

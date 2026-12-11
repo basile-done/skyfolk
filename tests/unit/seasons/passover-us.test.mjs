@@ -58,9 +58,10 @@ describe("Passover on the calendar", () => {
 });
 
 describe("the story", () => {
-  test("the reader's choices, one constant each, as the design made them", () => {
-    assert.deepEqual([I.PLATE_SIX, I.DOOR_SCENE, I.CHILD_HOLDS_CANDLE, I.PIECES, I.NIGHTFALL_STRICT, I.SECOND_TABLE_BY_DAY, I.BURN_AT_DAWN, I.GOBLET_FILL, I.SMALL_CUPS],
-      [true, true, true, 10, true, false, true, true, true]);
+  test("the reader's choices, one constant each, as the design made them (PLATE_SIX left to the reader)", () => {
+    assert.equal(typeof I.PLATE_SIX, "boolean");
+    assert.deepEqual([I.DOOR_SCENE, I.CHILD_HOLDS_CANDLE, I.PIECES, I.NIGHTFALL_STRICT, I.SECOND_TABLE_BY_DAY, I.BURN_AT_DAWN, I.GOBLET_FILL, I.SMALL_CUPS],
+      [true, true, 10, true, false, true, true, true]);
     assert.deepEqual(I.TURN, ["questions", "hunt", "door"]);
   });
   test("the evening before: tools, hide by day, ready at dusk, the search after nightfall; lastlook once all are found", () => {
@@ -74,7 +75,9 @@ describe("the story", () => {
     assert.deepEqual(row("day", 0), ["bag", "burn", "burn", "lay", "gather", "seder"]);
     assert.equal(I.plan(at("day", 0, 2), { burned: true }).burned, true);
     assert.equal(I.plan(at("day", 0, 3)).table, "cloth");
-    assert.equal(I.plan(at("day", 0, 3), { laid: true }).table, "laid");
+    assert.equal(I.plan(at("day", 0, 3), { laid: true }).table, "unbooked", "laid, the books not brought yet");
+    assert.equal(I.TABLES.unbooked.books, 0);
+    assert.equal(I.plan(at("day", 0, 3), { laid: true, books: true }).table, "laid");
     assert.equal(I.plan(at("day", 0, 4)).table, "laid");
     assert.equal(I.plan(at("day", 0, 4), { sat: true }).table, "seated");
   });
@@ -126,16 +129,17 @@ describe("the story", () => {
 
 describe("the pictures", () => {
   const chars = (rows) => rows.join("");
-  test("the plate: six foods at their places, the bitter herb in the middle and the second below it at six o'clock; nothing else on it", () => {
-    assert.deepEqual(I.FOODS, ["egg", "bone", "maror", "chazeret", "karpas", "charoset"]);
+  test("the plate: five foods (six with PLATE_SIX) at their places, the bitter herb in the middle (the second below it at six o'clock); nothing else on it", () => {
+    assert.deepEqual(I.FOODS, I.PLATE_SIX ? ["egg", "bone", "maror", "chazeret", "karpas", "charoset"] : ["egg", "bone", "maror", "karpas", "charoset"]);
     const p = I.plate(), [mx, my] = I.PLATE_LAYOUT.maror, [cx, cy] = I.PLATE_LAYOUT.chazeret;
     assert.equal(p[my][mx + 1], "M", "the bitter herb in the middle");
-    assert.ok(cy > my && cx === mx, "the second bitter herb straight below it");
-    assert.equal(p[cy][cx + 1], "R");
+    assert.ok(cy > my && cx === mx, "the second bitter herb's place straight below it");
+    assert.equal(p[cy][cx + 1], I.PLATE_SIX ? "R" : "I", "six o'clock: the second bitter herb, or the bare plate");
     assert.equal(p.length, 7);
     assert.equal(p[0].length, 15);
-    for (const ch of "OZMRCK") assert.ok(chars(p).includes(ch), ch);
-    assert.match(chars(p), /^[.iIOZBMRCKt]+$/, "only the plate and its six foods");
+    for (const ch of I.PLATE_SIX ? "OZMRCK" : "OZMCK") assert.ok(chars(p).includes(ch), ch);
+    if (!I.PLATE_SIX) assert.ok(!chars(p).includes("R"), "no second bitter herb");
+    assert.match(chars(p), /^[.iIOZBMRCKt]+$/, "only the plate and its foods");
   });
   test("the goblet: filled with one dark row at the rim, twice a small cup's height; the cups are plain", () => {
     const [g] = I.ART.goblet.frames, [c] = I.ART.cup.frames;
@@ -151,6 +155,7 @@ describe("the pictures", () => {
     assert.equal(I.TABLES.seated.s0 + I.TABLES.seated.s1 + I.TABLES.seated.s2 + I.TABLES.seated.s3, 4);
     assert.equal(I.TABLES.d1.plate, 0);
     assert.equal(I.TABLES.d1gather.plate, 0, "15 Nisan's table before nightfall: the cloth and the covered matzot");
+    assert.deepEqual([I.TABLES.setdown.goblet, I.TABLES.setdown.plate], [1, 0], "15 Nisan's seder opens with the goblet standing, the plate still to come");
   });
   test("no cup is ever lifted: nobody carries or holds the goblet or a small cup", () => {
     const src = readFileSync(new URL("../../../src/seasons/passover-us.js", import.meta.url), "utf8");
