@@ -1416,6 +1416,10 @@ function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
 // the box (a few at 72 %, past the round box, which clips them at 0.5). So
 // the visible part is the whole round box, measured as it is drawn.
 const GLOW_R = 0.5, GLOW_PULSE = 1.06;
+// How far a glow `size` px wide reaches over a line, px, pulse included,
+// its centre `depth` px under that line (negative: it ends under the line).
+// The one measure of a glow's room: a box that holds a glow is raised by it.
+const glowOver = (size, depth) => size * GLOW_R * GLOW_PULSE - depth;
 // What a show has on screen now, for that check: visible actors (frame plus
 // pinned pictures), their glows, particles and other things of the show
 // overlay, decoration boxes and the glows and particles in decorations. An
@@ -1621,7 +1625,7 @@ function headroom(el) {
 // The top of a glow's visible part, pulse included, from its inline box (top at y).
 function glowTop(g, y) {
   const size = parseFloat(g.style && g.style.height) || 0;
-  return y + size / 2 - size * GLOW_R * GLOW_PULSE;
+  return -glowOver(size, y + size / 2);
 }
 // How far a turning rig reaches above its actor's frame, px: every picture
 // under the actor's .sq layer, turned through the angles of each element
@@ -5189,7 +5193,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HELD_K, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, inkCost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotNeed, stamp, steadyGlowHtml, sweat, tint, turnReach, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
+const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HELD_K, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, glowOver, grid, headroom, hl, hopOut, imgHtml, inkCost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotNeed, stamp, steadyGlowHtml, sweat, tint, turnReach, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

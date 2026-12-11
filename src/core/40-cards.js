@@ -70,6 +70,10 @@ function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
 // the box (a few at 72 %, past the round box, which clips them at 0.5). So
 // the visible part is the whole round box, measured as it is drawn.
 const GLOW_R = 0.5, GLOW_PULSE = 1.06;
+// How far a glow `size` px wide reaches over a line, px, pulse included,
+// its centre `depth` px under that line (negative: it ends under the line).
+// The one measure of a glow's room: a box that holds a glow is raised by it.
+const glowOver = (size, depth) => size * GLOW_R * GLOW_PULSE - depth;
 // What a show has on screen now, for that check: visible actors (frame plus
 // pinned pictures), their glows, particles and other things of the show
 // overlay, decoration boxes and the glows and particles in decorations. An
@@ -275,7 +279,7 @@ function headroom(el) {
 // The top of a glow's visible part, pulse included, from its inline box (top at y).
 function glowTop(g, y) {
   const size = parseFloat(g.style && g.style.height) || 0;
-  return y + size / 2 - size * GLOW_R * GLOW_PULSE;
+  return -glowOver(size, y + size / 2);
 }
 // How far a turning rig reaches above its actor's frame, px: every picture
 // under the actor's .sq layer, turned through the angles of each element

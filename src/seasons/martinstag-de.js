@@ -460,13 +460,13 @@ const LAN_AT = [19, -7], LAN_FOOT = [3, 27], LAN_C = [16, 14]; // the stick lant
 const HANG_AT = [26, -9], HANG_TOP = [8, 2], HANG_C = [8, 12]; // under the umbrella's front rib
 // The room a child needs over a card (px under the keep-clear line), for the
 // routes the children walk (routeVia's room): its frame (2 px into the card)
-// and what it carries above it: the lantern's glow as drawn (its visible part
-// reaches GLOW_R of its size from its centre, pulse included), the lantern,
+// and what it carries above it: the lantern's glow as drawn (how far it
+// reaches over the frame's top, glowOver), the lantern,
 // the umbrella. Never less than a platform's. P: the sequence (plan()).
 const KID_H = (KID[0].length + 2) * 2; // scale 2, outlined
 function kidRoom(P) {
   const hang = P.lanterns === "hang", gy = hang ? HANG_AT[1] + HANG_C[1] : LAN_AT[1] + LAN_C[1];
-  const glow = P.lit && P.glow > 0 ? P.glow * GLOW_R * GLOW_PULSE - gy : 0, top = -(hang ? Math.min(KID_UMB[1], HANG_AT[1]) : LAN_AT[1]);
+  const glow = P.lit && P.glow > 0 ? glowOver(P.glow, gy) : 0, top = -(hang ? Math.min(KID_UMB[1], HANG_AT[1]) : LAN_AT[1]);
   return Math.max(PLATFORM_ROOM, Math.ceil(KID_H - 2 + Math.max(0, glow, top)));
 }
 const BUN_UP = [1, -6], BUN_BAG = [0, 10], BAG = [6, 24], HAND_UP = [7, 10];

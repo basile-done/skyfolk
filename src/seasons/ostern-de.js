@@ -193,11 +193,11 @@ const flamePair = (ctx) => (ctx && (ctx.family === "rain" || ctx.family === "sto
 // fire's glow stays inside the box (and under the keep-clear line, where
 // the box is lowered onto a stand-in card). The glow (GLOW px) is centred
 // GLOW_AT of the pile's height down the pile; its visible part reaches
-// GLOW_R of its size from its centre, pulse included (GLOW_PULSE): the pad
-// is worked out from that, as drawn.
+// GLOW_R of its size from its centre, pulse included: the pad is how far
+// it reaches over the pile's top (glowOver), as drawn.
 const GLOW = 70, GLOW_AT = 0.45;
 const glowY = (sp) => Math.round(sp.h * GLOW_AT);
-const glowPad = (sp) => Math.max(0, Math.ceil(GLOW * GLOW_R * GLOW_PULSE - glowY(sp)));
+const glowPad = (sp) => Math.max(0, Math.ceil(glowOver(GLOW, glowY(sp))));
 function prop(run, id, f, lit = false) {
   const W = run.os, S = sprites(), sp = S[id], at = W.at && W.at[id], loops = new Map(), pad = id === "pile" ? glowPad(sp) : 0;
   if (W[id]) return propLive(W[id]);

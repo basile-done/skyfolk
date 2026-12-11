@@ -871,6 +871,20 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     const rain = I.kidRoom({ lit: true, glow: 80, lanterns: "hang" });
     assert.equal(sinkOf(h, 80, 3, rain).sink, 0, `rain at night: ${rain} px, not pushed down`);
   });
+  test("a glow's room is worked out once (glowOver): Ostern's pile, Martinstag's children and the toolkit's fires (#121, #122)", () => {
+    const { glowOver } = T.kit();
+    assert.equal(glowOver(100, 0), 53, "half its size, pulse included, over its centre");
+    assert.equal(glowOver(100, 60), -7, "a centre deep enough: under the line");
+    const O = T.season("ostern-de").internals, pile = { h: (O.ART.pile.frames[0].length + 2) * 2 }; // as painted: scale 2, outlined
+    assert.equal(O.glowPad(pile), Math.ceil(glowOver(O.GLOW, Math.round(pile.h * O.GLOW_AT))));
+    assert.equal(O.glowPad(pile), 22, "Ostern's pile: 22 px over it");
+    const M = T.season("martinstag-de").internals;
+    const rooms = ["clear", "fog"].map((family) => M.kidRoom({ lit: true, glow: M.glowOf({ phase: "night", family }), lanterns: "stick" }));
+    assert.deepEqual([...rooms, M.kidRoom({ lit: false, glow: 0, lanterns: "stick" })], [72, 85, 64], "Martinstag's children: night, fog, unlit");
+    const SP = { w: 48, h: 28 };
+    assert.equal(T.TOOLKIT.emberHeight(SP, 10, 60, 18), Math.ceil(10 + 60 * 0.5 * 1.06));
+    assert.equal(T.TOOLKIT.emberHeight(SP, 30, 80, 18, 2), Math.ceil(20 + 80 * 0.5 * 1.06));
+  });
   test("headroom(): pinned pictures above the frame, nested tops added up; a declared reach wins when larger", () => {
     const node = (tag, top, kids = [], cls = "", height) => ({ localName: tag, style: { top: top == null ? "" : `${top}px`, height: height == null ? "" : `${height}px` }, classList: { contains: (c) => cls === c }, children: kids });
     const fr = node("div", null, [node("img", 0)]);

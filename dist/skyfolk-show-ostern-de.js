@@ -5,7 +5,7 @@ export const id = "ostern-de";
 export const helpers = ["diary","eggs","props"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, GLOW_PULSE, GLOW_R, LOOKS, PAL, basketArt, basketOn, blank, blankFirst, breath, cast, castPass, defineSeason, diaryMark, diaryOf, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, fr, frameHtml, glowHtml, grid, harePass, lazyArt, line, mirror, out, propLive, propSet, puff, px, rise, smallHours, snowTop, stamp, sweat, tint, upperCards, westernEaster } = K;
+const { $, BASKET_FULL, DATE, DECOR, GLOW_R, LOOKS, PAL, basketArt, basketOn, blank, blankFirst, breath, cast, castPass, defineSeason, diaryMark, diaryOf, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, fr, frameHtml, glowHtml, glowOver, grid, harePass, lazyArt, line, mirror, out, propLive, propSet, puff, px, rise, smallHours, snowTop, stamp, sweat, tint, upperCards, westernEaster } = K;
 { // the show's own code
 // ostern-de: Ostern, Easter in Germany, Good Friday to Easter Monday (Good Friday: calm, only the twigs in a vase hung with blown, painted eggs; Holy Saturday: neighbours carry brushwood to a pile by day and light the Easter fire at dusk, then stand round it with bread on sticks; Easter Sunday: the brown hare with its pannier hides dyed eggs half behind the cards before it is light, a child with a basket hunts them from the morning, the lamb cake on a card; Easter Monday: the full basket and the cut cake, a child walks past with the basket, the hare hops by)
 //
@@ -202,11 +202,11 @@ const flamePair = (ctx) => (ctx && (ctx.family === "rain" || ctx.family === "sto
 // fire's glow stays inside the box (and under the keep-clear line, where
 // the box is lowered onto a stand-in card). The glow (GLOW px) is centred
 // GLOW_AT of the pile's height down the pile; its visible part reaches
-// GLOW_R of its size from its centre, pulse included (GLOW_PULSE): the pad
-// is worked out from that, as drawn.
+// GLOW_R of its size from its centre, pulse included: the pad is how far
+// it reaches over the pile's top (glowOver), as drawn.
 const GLOW = 70, GLOW_AT = 0.45;
 const glowY = (sp) => Math.round(sp.h * GLOW_AT);
-const glowPad = (sp) => Math.max(0, Math.ceil(GLOW * GLOW_R * GLOW_PULSE - glowY(sp)));
+const glowPad = (sp) => Math.max(0, Math.ceil(glowOver(GLOW, glowY(sp))));
 function prop(run, id, f, lit = false) {
   const W = run.os, S = sprites(), sp = S[id], at = W.at && W.at[id], loops = new Map(), pad = id === "pile" ? glowPad(sp) : 0;
   if (W[id]) return propLive(W[id]);
