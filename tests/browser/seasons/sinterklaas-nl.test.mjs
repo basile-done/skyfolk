@@ -30,6 +30,7 @@ describe("sinterklaas-nl", () => {
 
   for (const [what, wx, key, want] of [["a storm", { condition: "lightning-rainy" }, "family", "storm"], ["the heat", { condition: "clear-night", band: "hot", temperature: 31 }, "band", "hot"]]) {
     h.test(`the small hours in ${what}: the saint rides as he is, with his staff and his glow`, async (p) => {
+      await until(p, () => !!(sfTest.SHOW.run && sfTest.SHOW.run.ctx), null, 20000);
       assert.equal(await p.evaluate((k) => sfTest.SHOW.run.ctx()[k], key), want);
       await seen(p, actor("rider"), 30000);
       for (let i = 0; i < 4; i++) {
