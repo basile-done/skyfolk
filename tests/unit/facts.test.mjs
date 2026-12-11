@@ -3,6 +3,7 @@
 // own defineSeason (dev/build.mjs, seasonFacts).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { T } from "./env.mjs";
 import { build, seasonFiles, seasonFacts, entryFiles, entryFacts, regionOf, akaOf } from "../../dev/build.mjs";
 
@@ -95,5 +96,39 @@ describe("calendar facts", () => {
     assert.deepEqual(akaOf({ id: "x", name: "X", aka: "Yy" }), ["Yy"]);
     for (const bad of [[], ["Yy", "Yy"], ["X"], [""], [" Yy"], ["a<b"], ["n1", "n2", "n3", "n4", "n5", "n6", "n7"]]) assert.throws(() => akaOf({ id: "x", name: "X", aka: bad }), /aka/, JSON.stringify(bad));
     assert.throws(() => akaOf({ id: "x", name: "X", weather: { family: "snow" }, aka: ["Yy"] }), /everyday/);
+  });
+});
+
+// The README's lists (README.md, the calendar table at the top and "The
+// shows"): every holiday and everyday show of this build, each calendar's
+// under its own heading, and the table's counts made from the same facts
+// (a calendar's holidays, national and regional; regional: a region other
+// than "nationwide"). A show in two calendars is listed in both.
+describe("the README's show lists", () => {
+  const md = fs.readFileSync(new URL("../../README.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const holidays = FACTS.filter((f) => !f.weather), of = (c) => holidays.filter((f) => (f.cultures || []).includes(c));
+  const regional = (f) => !(f.region && f.region.length === 1 && f.region[0] === "nationwide");
+  const rows = (text) => [...text.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map((m) => m[1]);
+  const shows = md.slice(md.indexOf("\n## The shows\n"), md.indexOf("\n## ", md.indexOf("\n## The shows\n") + 1));
+  const heads = [...shows.matchAll(/^\*\*([^*]+)\*\*(?: \(`([a-z]+)`)?/gm)];
+  const blocks = heads.map((h, i) => ({ name: h[1], calendar: h[2] || null, ids: rows(shows.slice(h.index, i + 1 < heads.length ? heads[i + 1].index : shows.length)) }));
+  test("\"The shows\" lists every holiday under each of its calendars, once, and the everyday shows under theirs", () => {
+    assert.ok(shows.length > 1000, "the section is there");
+    assert.deepEqual(blocks.filter((b) => b.calendar).map((b) => b.calendar).sort(), Object.keys(T.CULTURES).sort(), "one heading per calendar");
+    for (const b of blocks.filter((x) => x.calendar)) {
+      assert.equal(new Set(b.ids).size, b.ids.length, `${b.calendar}: an id twice`);
+      assert.deepEqual([...b.ids].sort(), of(b.calendar).map((f) => f.id).sort(), b.calendar);
+    }
+    const everyday = blocks.find((b) => /^Everyday shows/.test(b.name));
+    assert.ok(everyday, "an everyday heading");
+    assert.deepEqual([...everyday.ids].sort(), FACTS.filter((f) => f.weather).map((f) => f.id).sort());
+  });
+  test("the calendar table counts each calendar's holidays and its regional ones, and the first line the holiday shows", () => {
+    const table = [...md.slice(0, md.indexOf("\n## ")).matchAll(/^\| [^|`]+\(`([a-z]+)`\) \| (\d+) \| (\d+) \|$/gm)].map((m) => [m[1], +m[2], +m[3]]);
+    assert.deepEqual(table.map((r) => r[0]).sort(), Object.keys(T.CULTURES).sort(), "one row per calendar");
+    for (const [c, n, r] of table) assert.deepEqual([n, r], [of(c).length, of(c).filter(regional).length], c);
+    // shows with code of their own: a calendar entry (src/entries/) plays another's
+    const own = holidays.filter((f) => !f.show).length;
+    assert.ok(md.includes(`Around holidays, ${own} small pixel-art shows`), `${own} holiday shows`);
   });
 });
