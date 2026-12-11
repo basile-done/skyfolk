@@ -15,7 +15,7 @@ export const __test = Object.freeze({
   SETTINGS, SHOWS_PARTS, settingsGate, versionsFor, storedVersion, wholeIn, bandsOf, BAND_KEYS, BAND_RANGE, cardSettings, SKY_PERCENT,
   HALVES, holidayKind, parseGroup, groupsOf, followedGroups, groupHas, showsReadable, groupsText, showsCanonical, withShows, showsFollow, showsSet, showsClear, newIn, releaseOf, RELEASE_RE,
   EDITOR, editorUrl, editorKit, editorPreview, editorPicked, EDITOR_PICK, SkyfolkEditorShell,
-  lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayEditorShell, ownDialog,
+  lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayPointer, ownDialog,
   ABOUT, aboutUrl,
-  PENDING_KEY, BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, atPath, setAtPath, viewCards, dashTarget, viewFromUrl, pendingOf, pendingMove, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, DASH, dashId, dashMove, dashMoveAll, dashBusy, VIEW_WALK,
+  BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, viewCards, dashTarget, viewFromUrl, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, VIEW_WALK,
 });

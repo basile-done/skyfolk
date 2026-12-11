@@ -3,14 +3,14 @@
 // only its own file from the card's folder, opens its explanation on a tap
 // (a dialog in the top layer, card-tied things hidden while it is open) with
 // what each show is about, closes, and touches no storage. With reduced
-// motion it says so, above the text. With no country chosen it invites the
-// user to pick one. The dialog fetches the about files of the day's shows
+// motion it says so, above the text. With no calendar chosen it says so,
+// and nothing more: the card itself never says how to edit the dashboard or
+// a card, on any kind of dashboard. The dialog fetches the about files of the day's shows
 // when it opens, never before, and reads them as the long view, with the
 // sources line (links that open in a new tab, followed when tapped); with
 // the file missing it opens with the short view, phase by phase, and one
-// quiet line. The closing note says where to choose the shows.
-// (Its editor, which saves into the Skyfolk card, is tested on the mock
-// editor page: editor.test.mjs.)
+// quiet line. Its editor is a pointer to the Skyfolk card's editor: words
+// only, nothing handed to Home Assistant, the editor file never fetched.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
@@ -51,7 +51,7 @@ describe("the \"what's on today\" card", () => {
     await p.evaluate(() => window.today.shadowRoot.querySelector(".foot button").click());
     await until(p, () => !window.today.shadowRoot.querySelector("dialog").open && !window.sfTest.DIALOG.open);
     assert.deepEqual(p.reqs.filter((u) => !/skyfolk-today\.js\?v=test$/.test(u)).map((u) => new URL(u).pathname), ["/tests/.build/skyfolk-about-mos-nicolae-ro.js"], "no other request but the day's about file");
-    assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".note").textContent), "To choose which holidays and everyday shows you see, edit this card.");
+    assert.equal(await p.evaluate(() => !!window.today.shadowRoot.querySelector(".note")), false, "no closing note");
     assert.deepEqual(await p.evaluate(() => window.__S), [], "no storage");
   }, DAY6);
 
@@ -76,37 +76,49 @@ describe("the \"what's on today\" card", () => {
     await until(p, () => !window.today.shadowRoot.querySelector("dialog").open);
   }, { ...DAY6, cfg: { seasonal: false }, hash: "sf_preview=sky:0" });
 
-  h.test("no country chosen: the line and the dialog invite the user to pick one in the editor", async (p) => {
+  // The card states what is, and gives no instruction about editing (only
+  // its editor points to the settings): the same words on every kind of
+  // dashboard.
+  const EDITING = /\bedit|take control|\byaml\b|\bsave\b|setting/i;
+  for (const mode of [null, "storage", "yaml", "generated"]) {
+    h.test(`no calendar chosen, ${mode || "no dashboard object"}: the line and the dialog say so and that the everyday shows still come, nothing about editing`, async (p) => {
+      await place(p, mode);
+      assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".s").textContent), "No calendar chosen");
+      await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+      await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
+      const got = await p.evaluate(() => ({ body: window.today.shadowRoot.querySelector(".body").textContent, all: window.today.shadowRoot.querySelector("dialog").textContent, note: !!window.today.shadowRoot.querySelector(".note") }));
+      assert.match(got.body, /^No calendar is chosen, so no holiday plays; the everyday shows still come with their weather\./);
+      assert.doesNotMatch(got.all, EDITING);
+      assert.equal(got.note, false);
+      await p.keyboard.press("Escape");
+      await until(p, () => !window.today.shadowRoot.querySelector("dialog").open);
+    }, { ...DAY6, cfg: { shows: { cultures: [] } } });
+  }
+
+  h.test("its editor: the pointer to the Skyfolk card on this view; no controls, no config-changed, the editor file never fetched", async (p) => {
     await place(p);
-    assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".s").textContent), "No country chosen: edit this card to pick one");
-    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
-    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
-    assert.match(await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent), /No country is chosen, so no holiday plays.*add a country under Shows\./);
-    await p.keyboard.press("Escape");
-    await until(p, () => !window.today.shadowRoot.querySelector("dialog").open);
-  }, { ...DAY6, cfg: { shows: { cultures: [] } } });
-
-  h.test("a YAML dashboard (Home Assistant opens no card editor there): the line and the dialog say how to set the Skyfolk card's YAML", async (p) => {
-    await place(p, "yaml");
-    await until(p, () => window.today.shadowRoot.querySelector(".s").textContent === "No country chosen: add one in the Skyfolk card's YAML");
-    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
-    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
-    const body = await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent);
-    assert.match(body, /No country is chosen, so no holiday plays; the everyday shows still come with their weather\./);
-    assert.doesNotMatch(body, /edit this card/);
-    assert.match(body, /This dashboard is kept in YAML, so Home Assistant opens no card editor on it.*type: custom:skyfolk-card.*add shows: holding cultures: \[\.\.\.\].*romania/);
-    await p.keyboard.press("Escape");
-    assert.equal(await p.evaluate(() => !!window.savedHere), false, "nothing written");
-  }, { ...DAY6, cfg: { shows: { cultures: [] } } });
-
-  h.test("a dashboard Home Assistant makes for you: take control first", async (p) => {
-    await place(p, "generated");
-    await until(p, () => window.today.shadowRoot.querySelector(".s").textContent === "No country chosen: take control of this dashboard to pick one");
-    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
-    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
-    assert.match(await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent), /Take control first \(Edit dashboard, then Take control\), then edit this card\./);
-    await p.keyboard.press("Escape");
-  }, { ...DAY6, cfg: { shows: { cultures: [] } } });
+    const got = await p.evaluate(async () => {
+      const fired = [], ed = window.sfTest.SkyfolkTodayCard.getConfigElement();
+      ed.addEventListener("config-changed", (e) => fired.push(e.detail));
+      window.addEventListener("config-changed", (e) => fired.push(e.detail));
+      ed.setConfig({ type: `custom:${window.sfTest.names.todayTag}` });
+      ed.hass = window.mock.hass;
+      ed.lovelace = { views: [{ cards: [{ type: `custom:${window.sfTest.names.tag}` }, { type: `custom:${window.sfTest.names.todayTag}` }] }] };
+      document.body.appendChild(ed);
+      const t0 = performance.now();
+      while (!ed.shadowRoot.querySelector("p") && performance.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 20));
+      ed.setConfig({ type: `custom:${window.sfTest.names.todayTag}`, entity: "weather.home" });
+      await new Promise((r) => setTimeout(r, 200));
+      const out = { tag: ed.localName, text: [...ed.shadowRoot.querySelectorAll("p")].map((x) => x.textContent), controls: ed.shadowRoot.querySelectorAll("input,button,select,textarea,ha-form,ha-selector").length, fired };
+      ed.remove();
+      return out;
+    });
+    assert.equal(got.tag, await p.evaluate(() => window.sfTest.names.todayEditorTag));
+    assert.deepEqual(got.text, ["This card has no settings of its own. Skyfolk's settings (weather, calendars, holidays, the sky) are in the Skyfolk card on this view: the card with the weather strip. Close this dialog, then select Edit on that card."]);
+    assert.equal(got.controls, 0);
+    assert.deepEqual(got.fired, [], "nothing handed to Home Assistant's dialog");
+    assert.deepEqual(p.reqs.filter((u) => /skyfolk-editor\.js/.test(u)), [], "the editor file is not fetched");
+  }, DAY6);
 
   h.test("on a Nicolinas day the dialog fetches only that day's about file, when it opens and not before, and reads it as the long view", async (p) => {
     await place(p);
@@ -126,14 +138,14 @@ describe("the \"what's on today\" card", () => {
         now: [...r.querySelectorAll(".show h4.now")].length,
         wx: [...r.querySelectorAll(".wx")].map((x) => x.textContent),
         failed: !!r.querySelector(".failed"),
-        note: r.querySelector(".note").textContent,
+        note: !!r.querySelector(".note"),
         order: [...r.querySelector("dialog").children].map((x) => x.className || x.localName),
         last: r.querySelector(".body").lastElementChild.className,
         src: r.querySelector(".src").textContent,
         links: [...r.querySelectorAll(".src a")].map((a) => ({ href: a.getAttribute("href"), target: a.target, rel: a.rel })),
       };
     });
-    assert.equal(got.last, "src", "the sources line closes the text, just above the closing note");
+    assert.equal(got.last, "src", "the sources line closes the text");
     assert.match(got.src, /^Sources: \S/);
     assert.ok(got.links.length > 0);
     for (const l of got.links) assert.deepEqual([/^https:\/\//.test(l.href), l.target, l.rel], [true, "_blank", "noopener noreferrer"], l.href);
@@ -154,8 +166,8 @@ describe("the \"what's on today\" card", () => {
     assert.equal(got.wx.length, 1);
     assert.match(got.wx[0], /^Weather now: /);
     assert.equal(got.failed, false);
-    assert.equal(got.note, "To choose which holidays and everyday shows you see, edit this card.");
-    assert.deepEqual(got.order.slice(-2), ["note", "foot"], "the closing note at the bottom, above Close");
+    assert.equal(got.note, false, "no closing note");
+    assert.deepEqual(got.order.slice(-2), ["body", "foot"], "the text, then Close");
     // closed and opened again: kept in memory, not fetched again
     await p.keyboard.press("Escape");
     await until(p, () => !window.today.shadowRoot.querySelector("dialog").open);
@@ -194,17 +206,4 @@ describe("the \"what's on today\" card", () => {
     assert.equal(asked.length, 2);
     assert.match(asked[1], /\?v=test&sf_retry=1$/, "at another address (a browser keeps a failed import)");
   }, { ...NICOLINAS, allowErrors: true });
-
-  h.test("a YAML dashboard: the closing note says to set the shows in the Skyfolk card's YAML; a generated one: take control first", async (p) => {
-    await place(p, "yaml");
-    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
-    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
-    assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".note").textContent), "To choose which holidays and everyday shows you see, set them in the Skyfolk card's YAML.");
-    await p.keyboard.press("Escape");
-    await until(p, () => !window.today.shadowRoot.querySelector("dialog").open);
-    await p.evaluate(() => { window.today.parentElement.parentElement.lovelace.mode = "generated"; });
-    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
-    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
-    assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".note").textContent), "To choose which holidays and everyday shows you see, take control of this dashboard, then edit this card.");
-  }, NICOLINAS);
 });

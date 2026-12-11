@@ -2372,8 +2372,8 @@ const CAPS = {
 // such as "unsaved changes", closing does not end it, and `open` stays true
 // under it. After a popstate it is looked at once HA has handled the Back
 // (EDIT_WAIT): disconnected or closed without its dialog-closed, it ends
-// there (editDialogOpen). The today card's second save waits for it
-// (core/77-dashboard.js, dashBusy); so does the editor's pick.
+// there (editDialogOpen). The editor's pick waits for it (DIALOG.open
+// stays true under it).
 const DIALOG = {
   open: false, ha: false, own: false, edit: false, tags: [], _wait: 0,
   EDIT_TAG: "hui-dialog-edit-card", MORE_TAG: "ha-more-info-dialog", EDIT_WAIT: 700, EVENT: `${NAMES.keyframes}dialog`,
@@ -3840,22 +3840,16 @@ function skyOn(o) {
 
 // ==== core/77-dashboard.js ====
 // ---------------------------------------------------------------- the dashboard's configuration
-// The "what's on today" card's editor sets up the whole of Skyfolk: it edits
-// the options of the background card (the Skyfolk card of the view) and, on
-// Save, they are written into that card's entry in the dashboard's own
-// configuration (docs/DECISIONS.md, "The 'what's on today' card", "How a
-// Save reaches the Skyfolk card"). Home Assistant's edit dialog saves only
-// the card it edits, and only when that card's config changed, so the
-// editor hands the dialog the today card's config with one transient key
-// (PENDING_KEY: { id, path, config }); once the dialog has saved it, this
-// page moves the config into the Skyfolk card's entry and takes the key
-// away again, in one more save of the dashboard (the ordinary save Home
-// Assistant's own editors make, started by a click on Save). Nothing else
-// is ever written, and nothing is requested.
+// Read only. The cards and their editors never save the dashboard: an
+// editor reports only its own card's config to Home Assistant's dialog
+// (config-changed), and Home Assistant saves it when the user presses Save
+// (docs/DECISIONS.md, "Why no extra requests"). What is read here: where the
+// Skyfolk card sits (the "what's on today" card's editor points to it) and
+// how the dashboard is kept (its mode). Nothing is requested.
 //
 // A path is a list of keys from the dashboard's config down to a card:
 // ["views", 0, "sections", 1, "cards", 2] (in a stack: ..., "cards", 0).
-const PENDING_KEY = "save_to_skyfolk_card";
+
 // The card types of the background card of this build, and of the today card.
 const BACKGROUND_TYPES = Object.freeze([`custom:${NAMES.tag}`, ...(NAMES.alias ? [`custom:${NAMES.alias}`] : [])]);
 const TODAY_TYPE = `custom:${NAMES.todayTag}`;
@@ -3865,34 +3859,14 @@ const isTodayCard = (c) => isPlainMap(c) && c.type === TODAY_TYPE;
 // ("Reset all" keeps them: where the card sits and when it shows).
 const HA_CARD_KEYS = Object.freeze(["type", "grid_options", "layout_options", "view_layout", "visibility"]);
 
-// The value at a path, or undefined.
-function atPath(root, path) {
-  let n = root;
-  for (const k of path) {
-    if (n == null || typeof n !== "object") return undefined;
-    n = n[k];
-  }
-  return n;
-}
-// A copy of root with the value at path replaced (each map and list on the
-// way copied; nothing else). undefined as value removes a map's key.
-function setAtPath(root, path, value) {
-  if (!path.length) return value;
-  const [k, ...rest] = path, copy = Array.isArray(root) ? [...root] : { ...(root || {}) };
-  const v = setAtPath(copy[k], rest, value);
-  if (v === undefined && !Array.isArray(copy)) delete copy[k];
-  else copy[k] = v;
-  return copy;
-}
 // Every card of a view with its path, in page order: any map with a `type`
 // below the view, found by walking every map and list under it (the view's
 // cards, each section's cards, stacks and grids, a conditional card's card,
 // and the containers other cards bring: tabs, pop-ups, expanders), at most
 // VIEW_WALK.depth levels down and VIEW_WALK.nodes maps and lists per view.
 // The walk does not go into a Skyfolk or today card (their settings hold no
-// cards; the today card's transient key holds a copy of the Skyfolk card's),
-// nor into a view or section made by a strategy (no cards of its own in the
-// configuration).
+// cards), nor into a view or section made by a strategy (no cards of its
+// own in the configuration).
 const VIEW_WALK = { depth: 32, nodes: 5000 };
 function viewCards(view, base) {
   const out = [];
@@ -3912,7 +3886,7 @@ function viewCards(view, base) {
 }
 // The views of a dashboard's config (none for a strategy dashboard).
 const viewsOf = (dash) => (isPlainMap(dash) && !dash.strategy && Array.isArray(dash.views) ? dash.views : []);
-// The Skyfolk card the today card's editor edits → { state, path, config,
+// The Skyfolk card the today card's editor points to → { state, path, config,
 // count, view: { index, title }, here }:
 //   state "ok": path and config of the card; count: how many background
 //     cards its view has; here: in the view shown now (else in another view,
@@ -3943,44 +3917,20 @@ function viewFromUrl(dash, pathname = (typeof location !== "undefined" && locati
   if (byPath >= 0) return byPath;
   return /^\d+$/.test(last) && Number(last) < views.length ? Number(last) : 0;
 }
-// A today card's transient key, when it is well formed → { id, path, config }, else null.
-function pendingOf(cfg) {
-  const p = isPlainMap(cfg) ? cfg[PENDING_KEY] : null;
-  return isPlainMap(p) && typeof p.id === "string" && p.id && Array.isArray(p.path) && isPlainMap(p.config) ? p : null;
-}
-// The dashboard with a today card's transient key moved into the Skyfolk
-// card's entry (id: the key's id) → { config, from, to } or { error }:
-// "missing" (no today card holds it: not saved yet), "none" (no Skyfolk card
-// to move it to). The Skyfolk card is the one at the key's path when it is
-// still one there, else the first of the today card's view (dashTarget);
-// its type is kept as it is (the alias stays the alias).
-function pendingMove(dash, id) {
-  const views = viewsOf(dash);
-  let from = null;
-  views.forEach((v, i) => { for (const x of viewCards(v, ["views", i])) if (!from && isTodayCard(x.card) && pendingOf(x.card) && pendingOf(x.card).id === id) from = x; });
-  if (!from) return { error: "missing" };
-  const p = pendingOf(from.card), at = atPath(dash, p.path);
-  const to = isBackgroundCard(at) ? p.path : (dashTarget(dash, from.path[1]).path || null);
-  if (!to) return { error: "none" };
-  const { [PENDING_KEY]: gone, ...today } = from.card;
-  let out = setAtPath(dash, from.path, today);
-  out = setAtPath(out, to, { ...p.config, type: atPath(dash, to).type });
-  return { config: out, from: from.path, to };
-}
 // The settings of a Skyfolk card back to their defaults: only `type` and
 // Home Assistant's own keys stay (HA_CARD_KEYS).
 const resetSettings = (cfg) => Object.fromEntries(Object.entries(isPlainMap(cfg) ? cfg : {}).filter(([k]) => HA_CARD_KEYS.includes(k)));
 
 // ---- where the page keeps the dashboard
-// Home Assistant's dashboard object (Lovelace: { config, mode, saveConfig })
+// Home Assistant's dashboard object (Lovelace: its config and its mode)
 // above an element on the page, and the view it is in → { lovelace, view }
-// or null. The outermost one wins (the dashboard panel's own, which a save
-// updates at once); a card in the edit dialog's preview has none.
+// or null. The outermost one wins (the dashboard panel's own, which Home
+// Assistant replaces on every save); a card in the edit dialog's preview has none.
 function lovelaceOf(el) {
   let best = null, view = null;
   for (const n of ancestors(el)) {
     const l = n && n.lovelace;
-    if (l && typeof l === "object" && typeof l.saveConfig === "function" && isPlainMap(l.config)) best = l;
+    if (l && typeof l === "object" && isPlainMap(l.config) && typeof l.mode === "string") best = l;
     if (view == null && n.localName === "hui-view" && Number.isInteger(n.index)) view = n.index;
   }
   return best ? { lovelace: best, view } : null;
@@ -3993,77 +3943,15 @@ function pageLovelace() {
   }
   return null;
 }
-// Can this dashboard be written? → null, or why not: "yaml" (a YAML-mode
-// dashboard), "generated" (made by Home Assistant until somebody takes
-// control), "strategy" (made by a strategy).
+// Can this dashboard's cards be edited in Home Assistant's dialog? → null,
+// or why not: "yaml" (a YAML-mode dashboard), "generated" (made by Home
+// Assistant until somebody takes control), "strategy" (made by a strategy).
 function dashReadOnly(lovelace) {
   if (!lovelace) return null;
   if (lovelace.mode === "yaml") return "yaml";
   if (lovelace.mode === "generated") return "generated";
   if ((isPlainMap(lovelace.rawConfig) && lovelace.rawConfig.strategy) || (isPlainMap(lovelace.config) && lovelace.config.strategy)) return "strategy";
   return null;
-}
-// The transient keys this page's editors handed out (in memory, never
-// stored): only those are moved, and only by this page, so a viewer on
-// another device never writes. status: id → { state: "saving" | "failed",
-// message }, for the today card's line. WAIT: the first look after the
-// today card was handed a key; STABLE: how long the dashboard's config must
-// have stayed the same object before the second save starts (a save
-// replaces it); seen: the config last looked at and since when.
-const DASH = { ids: new Set(), moving: new Set(), status: new Map(), WAIT: 1500, STABLE: 1000, seen: { config: null, at: 0 }, again: 0 };
-const dashId = () => `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
-// Could a save of the dashboard be under way, so that the second save must
-// wait? While Home Assistant's card dialog is open (DIALOG.edit: also when
-// the user saves from its code editor, where no editor of ours is open), or
-// a today card's editor is open, or the dashboard's config (found: the
-// page's, lovelaceOf) changed less than DASH.STABLE ago.
-function dashBusy(found) {
-  if (DIALOG.edit || [...EDITOR.shells].some((s) => s._today)) return true;
-  const config = found && found.lovelace ? found.lovelace.config : null, now = Date.now();
-  if (config !== DASH.seen.config) DASH.seen = { config, at: now };
-  return now - DASH.seen.at < DASH.STABLE;
-}
-// Move one transient key into the Skyfolk card (one save of the dashboard).
-// → "moved", "waiting" (the dashboard does not hold it yet: the dialog was
-// not saved), "failed" (DASH.status says why) or "none" (no dashboard here).
-// final: the dialog has closed and the today card holding the key is on
-// the dashboard, so a dashboard that does not hold the key now will not
-// ("missing": a failure the card names, instead of waiting for ever).
-async function dashMove(id, found = pageLovelace(), final = false) {
-  if (!DASH.ids.has(id) || DASH.moving.has(id)) return "waiting";
-  if (!found) return "none";
-  const ro = dashReadOnly(found.lovelace);
-  const fail = (message) => { DASH.ids.delete(id); DASH.status.set(id, { state: "failed", message }); return "failed"; };
-  if (ro) return fail(ro);
-  const m = pendingMove(found.lovelace.config, id);
-  if (m.error === "missing") return final ? fail("missing") : "waiting";
-  if (m.error) return fail(m.error);
-  DASH.moving.add(id);
-  DASH.status.set(id, { state: "saving" });
-  try {
-    await found.lovelace.saveConfig(m.config);
-    DASH.ids.delete(id);
-    DASH.status.delete(id);
-    return "moved";
-  } catch (e) {
-    return fail((e && e.message) || String(e));
-  } finally {
-    DASH.moving.delete(id);
-  }
-}
-// After an editor closed (Save or Cancel): every key of this page that the
-// dashboard now holds is moved, once no save can be under way (dashBusy;
-// looked at again every half second, for two minutes at most). The page's
-// dashboard is found again for each key: Home Assistant replaces its
-// dashboard object on every save.
-async function dashMoveAll(tries = 0) {
-  clearTimeout(DASH.again);
-  if (!DASH.ids.size) return;
-  if (dashBusy(pageLovelace())) {
-    if (tries < 240) DASH.again = setTimeout(() => dashMoveAll(tries + 1), 500);
-    return;
-  }
-  for (const id of [...DASH.ids]) await dashMove(id, pageLovelace());
 }
 
 // ==== core/80-seasons.js ====
@@ -5742,7 +5630,7 @@ const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, 
 // the frame (editor/45-frame.js).
 const CORE_URL = import.meta.url;
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CSS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, ancestors, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, lovelaceOf, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, versionsFor, viewFromUrl, viewsOf, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CSS, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, ancestors, bandsOf, blank, cardSettings, culturesOf, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, lovelaceOf, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, versionsFor, viewFromUrl, viewsOf, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -5826,24 +5714,13 @@ class SkyfolkEditorShell extends HTMLElement {
   disconnectedCallback() {
     EDITOR.shells.delete(this);
     setTimeout(() => editorPanels(), 0); // the panel under the card in the dialog's preview goes with its editor
-    // The today card's editor closed (Save or Cancel): a transient key the
-    // dialog saved is moved into the Skyfolk card now (core/77-dashboard.js).
-    if (this._today && DASH.ids.size) setTimeout(() => dashMoveAll(), 0);
   }
 }
 if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag, SkyfolkEditorShell);
-// The "what's on today" card's editor: the same editor, editing the Skyfolk
-// card's settings (docs/DECISIONS.md, "The 'what's on today' card").
-class SkyfolkTodayEditorShell extends SkyfolkEditorShell {
-  get _today() {
-    return true;
-  }
-}
-if (!customElements.get(NAMES.todayEditorTag)) customElements.define(NAMES.todayEditorTag, SkyfolkTodayEditorShell);
 
 // "With these settings" (docs/DECISIONS.md, "Visual editor"): a Skyfolk
-// card or a today card draws the editor's panel under itself only in the
-// edit dialog's preview, and fails closed: a Skyfolk editor is open on the
+// card (only it) draws the editor's panel under itself only in the edit
+// dialog's preview, and fails closed: a Skyfolk editor is open on the
 // page, the card sits inside Home Assistant's edit dialog (an ancestor,
 // through the shadow roots, named DIALOG.EDIT_TAG) and has no dashboard
 // above it (lovelaceOf; Home Assistant sets `preview` on every card in edit
@@ -5879,7 +5756,7 @@ function editorPanel(host) {
 }
 // Every card that may draw it: when the editor changed, or closed.
 function editorPanels() {
-  for (const set of [SkyfolkCard._live, SkyfolkTodayCard._live]) for (const c of set) editorPanel(c);
+  for (const c of SkyfolkCard._live) editorPanel(c);
 }
 
 // A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as
@@ -5947,9 +5824,9 @@ function editorPicked(onEnd) {
 // picker entry; the card's code is skyfolk-today.js next to the card,
 // fetched once per page when the card is first placed (as the editor's).
 // The core names the today file uses (written by the build, as kit).
-const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, dashReadOnly, evening, follow, followedGroups, isEveryday, line, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, shown, skyOn, todaySource });
+const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, dashReadOnly, dashTarget, evening, follow, followedGroups, isEveryday, isPlainMap, line, out, ownDialog, pageLovelace, px, rule, seasonCtx, seasonOn, shown, skyOn, todaySource, viewFromUrl });
 const TODAY = {
-  ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
+  ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pointer, pure }
   failed: (e) => (e && e.sfVersion
     ? "This card is from another version: reload the page."
     : `This card could not be loaded (${NAMES.todayFile} should sit next to the Skyfolk card). Tap to try again.`),
@@ -5973,8 +5850,8 @@ class SkyfolkTodayCard extends HTMLElement {
     return {};
   }
 
-  // Its editor sets up the whole of Skyfolk: the Skyfolk card's settings,
-  // written into that card's entry on Save (core/77-dashboard.js).
+  // Its editor has no settings: it points to the Skyfolk card's editor
+  // (SkyfolkTodayPointer, below).
   static getConfigElement() {
     return document.createElement(NAMES.todayEditorTag);
   }
@@ -5985,33 +5862,11 @@ class SkyfolkTodayCard extends HTMLElement {
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
     this._config = config;
     if (this._ui) this._ui.update();
-    this._tryMove();
-  }
-
-  // Settings this page's editor handed the dialog, now saved in this card's
-  // entry: moved into the Skyfolk card once no save can be under way
-  // (dashBusy: Home Assistant's card dialog closed, no today editor open,
-  // the dashboard's config unchanged for a moment), so the two saves do not
-  // cross; the first look after DASH.WAIT, then every half second. Only the
-  // page whose editor made the key moves it (DASH.ids). A card on the
-  // dashboard whose key the dashboard does not hold once all is quiet says
-  // so (dashMove's final) instead of waiting for ever.
-  _tryMove(tries = 0) {
-    clearTimeout(this._mv);
-    const p = pendingOf(this._config);
-    if (!p || !DASH.ids.has(p.id) || tries > 240) return;
-    this._mv = setTimeout(() => {
-      if (!this.isConnected) return;
-      const found = lovelaceOf(this);
-      if (found && dashBusy(found)) return this._tryMove(tries + 1);
-      dashMove(p.id, found, !!found).then(() => { if (this._ui) this._ui.update(); });
-    }, tries ? 500 : DASH.WAIT);
   }
 
   set hass(hass) {
     this._hass = hass;
     if (this._ui) this._ui.update();
-    editorPanel(this); // in the edit dialog's preview: the editor's panel (card/30-editor.js)
   }
 
   get hass() {
@@ -6024,7 +5879,6 @@ class SkyfolkTodayCard extends HTMLElement {
 
   connectedCallback() {
     SkyfolkTodayCard._live.add(this);
-    this._tryMove();
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._ui || this._loading) return;
     this._loading = true;
@@ -6032,7 +5886,6 @@ class SkyfolkTodayCard extends HTMLElement {
     TODAY.load().then((api) => {
       this._loading = false;
       if (!this._ui) this._ui = api.mount(this);
-      editorPanel(this);
     }).catch((e) => {
       this._loading = false;
       console.warn(`${NAMES.log}: ${e && e.message}`);
@@ -6043,12 +5896,58 @@ class SkyfolkTodayCard extends HTMLElement {
 
   disconnectedCallback() {
     SkyfolkTodayCard._live.delete(this);
-    clearTimeout(this._mv);
     if (this._ui) this._ui.close();
   }
 }
 SkyfolkTodayCard._live = new Set(); // the today cards on the page
 if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
+// Its editor (docs/DECISIONS.md, "Its editor is a pointer"): a few lines in
+// Home Assistant's dialog saying where Skyfolk's settings are, the Skyfolk
+// card on this view or another one (read from the page's dashboard, read
+// only). No controls: it never fires config-changed, so the dialog's Save
+// stays off and Cancel asks nothing. Its words and code are in the today
+// file (the dialog's preview card loads it anyway); the editor file is
+// never fetched for it.
+class SkyfolkTodayPointer extends HTMLElement {
+  setConfig(config) {
+    this._config = config;
+    this._draw();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  // The dashboard's configuration, as Home Assistant hands it to a card
+  // editor: where the Skyfolk card is when the page's own is not found.
+  set lovelace(lovelace) {
+    this._lovelace = lovelace;
+    this._draw();
+  }
+
+  get lovelace() {
+    return this._lovelace;
+  }
+
+  connectedCallback() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._draw();
+  }
+
+  _draw() {
+    if (!this.isConnected || !this.shadowRoot) return;
+    TODAY.load().then((api) => { if (this.isConnected) api.pointer(this); }).catch((e) => {
+      console.warn(`${NAMES.log}: ${e && e.message}`);
+      this.shadowRoot.innerHTML = `<p style="margin:8px 0;cursor:pointer;color:var(--primary-text-color)">${TODAY.failed(e)}</p>`;
+      this.shadowRoot.firstChild.addEventListener("click", () => this._draw(), { once: true });
+    });
+  }
+}
+if (!customElements.get(NAMES.todayEditorTag)) customElements.define(NAMES.todayEditorTag, SkyfolkTodayPointer);
 window.customCards = window.customCards || [];
 if (!framedPage() && !window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
   window.customCards.push({ type: NAMES.todayTag, name: NAMES.todayTitle, description: NAMES.todayDescription, preview: false });
@@ -6126,7 +6025,7 @@ export const __test = Object.freeze({
   SETTINGS, SHOWS_PARTS, settingsGate, versionsFor, storedVersion, wholeIn, bandsOf, BAND_KEYS, BAND_RANGE, cardSettings, SKY_PERCENT,
   HALVES, holidayKind, parseGroup, groupsOf, followedGroups, groupHas, showsReadable, groupsText, showsCanonical, withShows, showsFollow, showsSet, showsClear, newIn, releaseOf, RELEASE_RE,
   EDITOR, editorUrl, editorKit, editorPreview, editorPicked, EDITOR_PICK, SkyfolkEditorShell,
-  lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayEditorShell, ownDialog,
+  lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayPointer, ownDialog,
   ABOUT, aboutUrl,
-  PENDING_KEY, BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, atPath, setAtPath, viewCards, dashTarget, viewFromUrl, pendingOf, pendingMove, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, DASH, dashId, dashMove, dashMoveAll, dashBusy, VIEW_WALK,
+  BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, viewCards, dashTarget, viewFromUrl, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, VIEW_WALK,
 });

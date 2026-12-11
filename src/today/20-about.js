@@ -130,8 +130,6 @@ function aboutView(w, got) {
   const hidden = free ? [] : w.hidden.map((s) => ({ id: s.id, name: s.name, part: s.part, summary: (got(s.id) || {}).summary || "" }));
   return { full: shows.some((s) => s.file), shows, hidden, sources: aboutSources([...shows, ...hidden].map((s) => got(s.id))), weather: wx };
 }
-// The closing note: where to choose the shows (ro: todayMode).
-const footText = (ro) => tt(ro ? `foot.${roKey(ro)}` : "foot");
 // The long view as HTML (view: aboutView's, full).
 function aboutHtml(view, w) {
   const p = (t, cls) => (t ? `<p${cls ? ` class="${cls}"` : ""}>${esc(t)}</p>` : "");
@@ -152,6 +150,6 @@ function aboutHtml(view, w) {
   if (view.hidden.length) h += p(hiddenText(view.hidden)) + view.hidden.map((b) => (b.summary ? `<p><b>${esc(b.name)}.</b> ${esc(b.summary)}</p>` : "")).join("");
   return `${h}</div>`;
 }
-// The sources line, above the closing note: each publisher a link when it
+// The sources line, last: each publisher a link when it
 // has a url (a new tab; a link the user follows, not a request of the card).
 const sourcesHtml = (list) => (list.length ? `<p class="src">${esc(tt("sources"))} ${list.map((s) => (s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"${s.title ? ` title="${esc(s.title)}"` : ""}>${esc(s.publisher)}</a>` : esc(s.publisher))).join(", ")}</p>` : "");

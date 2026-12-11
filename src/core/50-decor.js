@@ -538,8 +538,8 @@ const CAPS = {
 // such as "unsaved changes", closing does not end it, and `open` stays true
 // under it. After a popstate it is looked at once HA has handled the Back
 // (EDIT_WAIT): disconnected or closed without its dialog-closed, it ends
-// there (editDialogOpen). The today card's second save waits for it
-// (core/77-dashboard.js, dashBusy); so does the editor's pick.
+// there (editDialogOpen). The editor's pick waits for it (DIALOG.open
+// stays true under it).
 const DIALOG = {
   open: false, ha: false, own: false, edit: false, tags: [], _wait: 0,
   EDIT_TAG: "hui-dialog-edit-card", MORE_TAG: "ha-more-info-dialog", EDIT_WAIT: 700, EVENT: `${NAMES.keyframes}dialog`,

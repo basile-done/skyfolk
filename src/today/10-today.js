@@ -7,23 +7,9 @@ const TODAY_TEXT = {
   tap: "Tap for the day, phase by phase",
   off: "Shows are switched off",
   none: "No holiday today",
-  noCountry: "No country chosen: edit this card to pick one",
-  noCountryLine: "No country is chosen, so no holiday plays; the everyday shows still come with their weather. To pick one, edit this card (Edit dashboard, then Edit on this card) and add a country under Shows.",
-  "noCountry.yaml": "No country chosen: add one in the Skyfolk card's YAML",
-  "noCountry.control": "No country chosen: take control of this dashboard to pick one",
-  noCountryShort: "No country is chosen, so no holiday plays; the everyday shows still come with their weather.",
-  "setup.yaml": "This dashboard is kept in YAML, so Home Assistant opens no card editor on it and this card cannot set Skyfolk up. Set it in the Skyfolk card's YAML instead (its entry with type: {type}): to pick countries, add shows: holding cultures: [...] with your countries' calendars, for example cultures: [romania, france]. The calendars are {list}. The README lists every option.",
-  "setup.generated": "Home Assistant makes this dashboard until you take control of it, so this card cannot set Skyfolk up yet. Take control first (Edit dashboard, then Take control), then edit this card.",
-  "setup.strategy": "A strategy makes this dashboard, so its cards cannot be changed here. Take control of it first (Edit dashboard, then Take control) and then edit this card, or set Skyfolk up in YAML.",
+  noCountry: "No calendar chosen",
+  noCountryLine: "No calendar is chosen, so no holiday plays; the everyday shows still come with their weather.",
   about: "About today",
-  "pending.saving": "Saving the settings into the Skyfolk card…",
-  "pending.failed": "The settings could not be written into the Skyfolk card ({why}). Nothing is lost: they are kept in this card. Open its editor, change any setting (changing it back is fine) and press Save to try again.",
-  "pending.waiting": "Settings for the Skyfolk card are waiting in this card, from a Save that did not finish or was undone halfway. To write them into the Skyfolk card, open this card's editor, change any setting (changing it back is fine) and press Save. After an undo, undo once more to drop them.",
-  "why.yaml": "this dashboard is kept in YAML",
-  "why.generated": "Home Assistant makes this dashboard until you take control of it",
-  "why.strategy": "a strategy makes this dashboard",
-  "why.none": "there is no Skyfolk card on the dashboard",
-  "why.missing": "this card was not found in the dashboard's configuration",
   close: "Close",
   "phase.dawn": "Dawn",
   "phase.morning": "Morning",
@@ -91,9 +77,16 @@ const TODAY_TEXT = {
   "about.nothing": "Nothing plays then.",
   "about.failed": "More about today could not be loaded.",
   sources: "Sources:",
-  foot: "To choose which holidays and everyday shows you see, edit this card.",
-  "foot.yaml": "To choose which holidays and everyday shows you see, set them in the Skyfolk card's YAML.",
-  "foot.control": "To choose which holidays and everyday shows you see, take control of this dashboard, then edit this card.",
+  // its editor (pointerText): where Skyfolk's settings are
+  "pointer.own": "This card has no settings of its own.",
+  "pointer.here": "Skyfolk's settings (weather, calendars, holidays, the sky) are in the Skyfolk card on this view: the card with the weather strip. Close this dialog, then select Edit on that card.",
+  "pointer.many": "This view has {n} Skyfolk cards; each has its own settings.",
+  "pointer.other": "Skyfolk's settings (weather, calendars, holidays, the sky) are in the Skyfolk card on the view \"{view}\": the card with the weather strip. Close this dialog, go to that view, then select Edit on that card. Skyfolk plays only on views that have one.",
+  "pointer.manyOther": "The view \"{view}\" has {n} Skyfolk cards; each has its own settings.",
+  "pointer.none": "There is no Skyfolk card on this dashboard yet. Add one: Add card, search for Skyfolk. It draws the sky behind the whole view. Its editor holds every setting.",
+  "pointer.control": "Skyfolk's settings are in the Skyfolk card. Take control of this dashboard first (Edit dashboard, then Take control), then edit the Skyfolk card.",
+  "pointer.yaml": "This dashboard is kept in YAML: Skyfolk's settings go in the Skyfolk card's entry (type: {type}). The README lists every option.",
+  "pointer.unknown": "Skyfolk's settings (weather, calendars, holidays, the sky) are in the Skyfolk card: the card with the weather strip. Close this dialog, then select Edit on that card.",
 };
 const tt = (key, vars = {}) => String(TODAY_TEXT[key] == null ? key : TODAY_TEXT[key]).replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k])));
 const joinWith = (word) => (xs) => (xs.length < 2 ? xs.join("") : tt(word, { list: xs.slice(0, -1).join(", "), last: xs[xs.length - 1] }));
@@ -144,8 +137,6 @@ const shortPart = { lead: "lead-up", day: "the day", after: "afterglow" };
 const hiddenText = (hidden) => tt("hidden", { list: andOf(hidden.map((b) => `${b.name} (${shortPart[b.part]})`)) });
 // "Weather now: rain, feels cool." (without a feel band: "Weather now: rain."), or "".
 const weatherLine = (now) => (now.family ? tt(now.band ? "weatherNow" : "weatherNow0", { family: tt(`family.${now.family}`), band: now.band }) : "");
-// The dashboard modes' wording: "yaml", else "control" (generated, strategy).
-const roKey = (ro) => (ro === "yaml" ? "yaml" : "control");
 // An everyday show's condition in words, without the phase (the section says it).
 function whenText(when) {
   const out = [];
@@ -178,25 +169,12 @@ function phaseLines(w) {
     return { phase: p.phase, now: p.now, title: p.now ? tt("now", { phase: title }) : title, lines };
   });
 }
-// The line about settings waiting in this card for the Skyfolk card
-// (core/77-dashboard.js), or "". inDash: the card sits in the dashboard
-// (lovelaceOf); in the edit dialog's preview, before Save, it says nothing
-// unless the save is really under way.
-function pendingText(cfg, inDash = true) {
-  const p = pendingOf(cfg);
-  if (!p) return "";
-  const st = DASH.status.get(p.id);
-  if (st && st.state === "saving") return tt("pending.saving");
-  if (!inDash) return "";
-  if (st && st.state === "failed") return tt("pending.failed", { why: TODAY_TEXT[`why.${st.message}`] ? tt(`why.${st.message}`) : st.message });
-  return DASH.ids.has(p.id) ? tt("pending.saving") : tt("pending.waiting");
-}
-// The card's one line: the shows due, or why there are none. ro: why the
-// dashboard cannot be saved from a card editor ("yaml", "generated",
-// "strategy": dashReadOnly), or null.
-function summaryText(w, ro = null) {
+// The card's one line: the shows due, or why there are none. It says what
+// is, never how to change it: only its editor points to the settings
+// (pointerText).
+function summaryText(w) {
   if (w.off) return tt("off");
-  if (w.noCountry) return tt(ro ? `noCountry.${roKey(ro)}` : "noCountry");
+  if (w.noCountry) return tt("noCountry");
   if (!w.shows.length) return tt("none");
   return w.shows.map((b) => `${b.name} · ${shortPart[b.part]}`).join(", ");
 }
@@ -208,8 +186,7 @@ ha-card{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointe
 ha-card:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 ha-icon{color:var(--state-icon-color,var(--primary-color));flex:none}
 .t{font-weight:500}
-.s,.pw{font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
-.pw{margin-top:2px}
+.s{font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
 .ab b{font-weight:500}
 dialog{border:none;padding:24px;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;
   border-radius:var(--ha-dialog-border-radius,28px);background:var(--ha-dialog-surface-background,var(--mdc-theme-surface,var(--card-background-color,#fff)));
@@ -226,8 +203,7 @@ p{margin:2px 0;line-height:1.45}
 .show .where{margin-top:.9em}
 .wx{font-style:italic;margin-top:1em}
 .wx+p{margin-top:.4em}
-.note,.src{margin:20px 0 0;font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
-.body:has(>.src)+.note{margin-top:4px}
+.src{margin:20px 0 0;font-size:var(--ha-font-size-s,13px);color:var(--secondary-text-color)}
 .src a{color:var(--primary-color,#03a9f4);text-decoration:underline}
 .foot{display:flex;justify-content:flex-end;margin-top:12px}
 button{font:inherit;font-weight:500;color:var(--primary-color);background:none;border:none;border-radius:20px;padding:8px 16px;cursor:pointer}
@@ -239,20 +215,6 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 function todayLocale(hass) {
   const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || "en";
   try { return Intl.DateTimeFormat.supportedLocalesOf([l]).length ? l : "en"; } catch (e) { return "en"; }
-}
-
-// Why this card's dashboard cannot be saved from a card editor ("yaml":
-// Home Assistant opens no editor on a YAML dashboard; "generated",
-// "strategy": not until somebody takes control), or null (also in the edit
-// dialog's preview, which has no dashboard above it).
-function todayMode(host) {
-  const found = lovelaceOf(host);
-  return found ? dashReadOnly(found.lovelace) : null;
-}
-// How to set Skyfolk up where the editor cannot (ro: todayMode), or "".
-function setupText(ro) {
-  if (!ro || !TODAY_TEXT[`setup.${ro}`]) return "";
-  return tt(`setup.${ro}`, { type: BACKGROUND_TYPES[0], list: andOf(Object.keys(CULTURES)) });
 }
 
 // The card's state now: the data and its lines, from the Skyfolk card on
@@ -270,15 +232,12 @@ function todayNow(host) {
 function mount(host) {
   const root = host.shadowRoot;
   root.innerHTML = `<style>${TODAY_CSS}</style><ha-card role="button" tabindex="0"><ha-icon icon="mdi:calendar-star"></ha-icon>
-    <div><div class="t">${esc(tt("title"))}</div><div class="s"></div><div class="pw" role="status" hidden></div></div></ha-card>
-    <dialog aria-labelledby="h"><h2 id="h">${esc(tt("title"))}</h2><p class="date"></p><div class="body"></div><p class="note"></p><div class="foot"><button>${esc(tt("close"))}</button></div></dialog>`;
+    <div><div class="t">${esc(tt("title"))}</div><div class="s"></div></div></ha-card>
+    <dialog aria-labelledby="h"><h2 id="h">${esc(tt("title"))}</h2><p class="date"></p><div class="body"></div><div class="foot"><button>${esc(tt("close"))}</button></div></dialog>`;
   const card = root.querySelector("ha-card"), dlg = root.querySelector("dialog");
   const render = () => {
-    const w = todayNow(host), ro = todayMode(host);
-    card.querySelector(".s").textContent = summaryText(w, ro);
-    const pw = card.querySelector(".pw"), pt = pendingText(host._config, !!lovelaceOf(host));
-    pw.textContent = pt;
-    pw.hidden = !pt;
+    const w = todayNow(host);
+    card.querySelector(".s").textContent = summaryText(w);
     card.title = tt("tap");
     if (!dlg.open) return;
     root.querySelector(".date").textContent = new Intl.DateTimeFormat(todayLocale(host._hass), { weekday: "long", day: "numeric", month: "long" }).format(DAY.date(w.day));
@@ -288,12 +247,11 @@ function mount(host) {
     // The long view once the file of a show shown is here; before that, without
     // one, or when one failed (then one quiet line), the phase by phase lines.
     const view = aboutView(w, (id) => ABOUT.get(id)), failed = aboutIds(w).some((id) => ABOUT.failed(id));
-    const top = [...(w.noCountry ? [tt(ro ? "noCountryShort" : "noCountryLine")] : []), ...(ro ? [setupText(ro)] : []), ...(reduced ? [tt("reduced")] : []), ...(w.hidden.length && !view.full ? [hiddenText(w.hidden)] : [])];
+    const top = [...(w.noCountry ? [tt("noCountryLine")] : []), ...(reduced ? [tt("reduced")] : []), ...(w.hidden.length && !view.full ? [hiddenText(w.hidden)] : [])];
     root.querySelector(".body").innerHTML = top.map((l) => `<p>${esc(l)}</p>`).join("")
       + (view.full ? aboutHtml(view, w) : phaseLines(w).map((p) => `<section data-phase="${p.phase}"><h3${p.now ? ' class="now"' : ""}>${esc(p.title)}</h3>${p.lines.map((l) => `<p>${esc(l)}</p>`).join("")}</section>`).join(""))
       + (failed ? `<p class="failed">${esc(tt("about.failed"))}</p>` : "")
       + sourcesHtml(view.full ? view.sources : []);
-    root.querySelector(".note").textContent = footText(ro);
   };
   // On opening: the about files of the day's shows not here yet (each once
   // per page; one that failed is tried again now), then render again.
@@ -317,4 +275,36 @@ function mount(host) {
     update: render,
     close: () => { if (dlg.open) dlg.close(); },
   };
+}
+
+// ---------------------------------------------------------------- its editor
+// The today card's editor is a pointer (docs/DECISIONS.md, "Its editor is a
+// pointer"): no settings, no controls, nothing handed to Home Assistant;
+// only where Skyfolk's settings are. Read from the page's dashboard (read
+// only: core/77-dashboard.js), else from the configuration Home Assistant
+// hands the editor → { state, n, view }: "here" (a Skyfolk card on this
+// view; n: how many), "other" (none here, one on the view named view),
+// "none" (none on the dashboard), "control" (generated or made by a
+// strategy: take control first), "yaml" (kept in YAML), "unknown" (the
+// dashboard could not be read).
+function pointerPlace(host) {
+  const found = pageLovelace(), ro = dashReadOnly(found && found.lovelace);
+  if (ro) return { state: ro === "yaml" ? "yaml" : "control" };
+  const dash = found ? found.lovelace.config : host && host._lovelace;
+  if (!isPlainMap(dash)) return { state: "unknown" };
+  const t = dashTarget(dash, found && found.view != null ? found.view : viewFromUrl(dash));
+  if (t.state === "strategy") return { state: "control" };
+  if (t.state !== "ok") return { state: "none" };
+  return { state: t.here ? "here" : "other", n: t.count, view: t.view.title };
+}
+// The pointer's paragraphs for a place (pointerPlace).
+function pointerText(place) {
+  const st = TODAY_TEXT[`pointer.${place.state}`] ? place.state : "unknown";
+  const first = `${tt("pointer.own")} ${tt(`pointer.${st}`, { view: place.view, type: BACKGROUND_TYPES[0] })}`;
+  const many = place.n > 1 && (st === "here" || st === "other") ? [tt(st === "here" ? "pointer.many" : "pointer.manyOther", { n: place.n, view: place.view })] : [];
+  return [first, ...many];
+}
+// Draws the pointer into the editor element's shadow root.
+function pointer(host) {
+  host.shadowRoot.innerHTML = `<style>:host{display:block}p{margin:8px 0;line-height:1.45;color:var(--primary-text-color)}</style>${pointerText(pointerPlace(host)).map((l) => `<p>${esc(l)}</p>`).join("")}`;
 }
