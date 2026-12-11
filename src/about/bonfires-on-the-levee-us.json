@@ -37,7 +37,7 @@
     "burning": "The whole row burns with a steady glow and pale smoke while the family sits and watches. In turn the child walks a little way towards the fires and stops well back, two passers-by stroll along another card and one stops to look, or an adult stands and looks along the row as a spark rises from each cone. The fires burn all night; the show ends at solar midnight, when 25 December begins."
   },
   "weather": {
-    "rain": "In rain umbrellas stay up and the cones burn low, embers and steam; on the 23rd's evening they are lit a day early, as officials once did for a forecast of heavy rain.",
+    "rain": "In rain umbrellas stay up and the cones burn low, embers and steam. In heavy rain on Christmas Eve the cones are left dark, as officials have moved the lighting for heavy rain.",
     "storm": "In a storm on Christmas Eve the cones are left dark: officials have moved the lighting for heavy rain. An adult and the child look up under umbrellas and hurry home.",
     "exceptional": "In exceptional weather on Christmas Eve the cones are left dark, and everyone hurries home.",
     "snow": "In snow the unlit cones carry snow on one side, snow settles on caps and chairs, and the burning cones steam.",
@@ -45,7 +45,7 @@
     "freezing": "When it is freezing breath shows, someone slips once on the way in, and whoever gets up by the fires ends with hands held out to the warmth.",
     "cold": "When it is cold the child holds out its hands to the fires from well back.",
     "cool": "On a cool evening the child holds out its hands to the fires from well back.",
-    "hot": "On a hot, dry Christmas Eve the cones are left dark: one source tells of a drought burn ban that can stop the fires. Everyone out of doors sweats."
+    "hot": "On a hot evening the fires are lit all the same, and everyone out of doors sweats."
   },
   "sources": [
     { "publisher": "64 Parishes, Louisiana Endowment for the Humanities", "title": "Bonfires on the Levee", "url": "https://64parishes.org/bonfires-on-the-levee-1930s" },

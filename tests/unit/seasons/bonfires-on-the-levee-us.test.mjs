@@ -1,9 +1,8 @@
 // Bonfires on the Levee (Louisiana, 24 December, one lead-up day): the
 // dates; one scene for each time of day, the openers by day until the cones
 // are topped off and the chairs set out, the lighting until the row is lit;
-// what the weather changes (the lighting held in heavy rain and in a hot,
-// dry evening, lit a day early in rain on the 23rd, low embers in rain, a
-// slower catch just after rain); the cones' states; and the sprite rules
+// what the weather changes (the lighting held in heavy rain, never lit on
+// the 23rd, low embers in rain, a slower catch just after rain); the cones' states; and the sprite rules
 // (one size per sprite, the fire's frames, the flames differing by a few
 // pixels only, no lit pixel off the fire).
 import { test, describe } from "node:test";
@@ -87,29 +86,27 @@ describe("the story", () => {
     assert.deepEqual(cells({}, { chairs: 1 }).map((p) => p.chairs), [0, 1, 1, 1, 3, 3]);
     assert.deepEqual(cells(lead, { chairs: 2 }).map((p) => p.chairs), [0, 0, 0, 0, 0, 0]);
   });
-  test("the 24th's evening: lit in clear, cloudy, fog and snow; held in heavy rain, a storm, wild weather and a hot, dry evening", () => {
+  test("the 24th's evening: lit in clear, cloudy, fog, snow and heat; held in heavy rain, a storm and wild weather", () => {
     const fire = (extra, st) => I.plan(ctx({ ...eve, ...extra }), st).fire;
     for (const f of ["clear", "partly", "cloudy", "fog", "snow"]) assert.equal(fire({ family: f, condition: FAMILIES[f] }), "yes", f);
     assert.equal(fire({ family: "rain", condition: "rainy" }), "yes", "rain: lit all the same");
     assert.equal(fire({ family: "rain", condition: "pouring" }), "held-rain");
     assert.equal(fire({ family: "storm", condition: "lightning-rainy" }), "held-rain");
     assert.equal(fire({ family: "exceptional", condition: "exceptional" }), "held-rain");
-    assert.equal(fire({ band: "hot" }), "held-ban", "a hot, dry evening stands for a burn ban");
-    assert.equal(fire({ band: "hot", wet: 2 }), "yes", "not dry: no ban");
+    assert.equal(fire({ band: "hot" }), "yes", "a hot, dry evening: lit all the same");
     assert.equal(fire({ band: "hot", family: "rain", condition: "rainy" }), "yes", "hot with rain: lit as in rain");
     assert.equal(I.plan(ctx({ ...eve, condition: "pouring", family: "rain" })).scene, "held");
     assert.equal(fire({ family: "rain", condition: "pouring" }, { lit: true }), "yes", "once lit, a downpour does not put the row out");
     assert.equal(I.plan(ctx({ ...eve, condition: "pouring", family: "rain" }), { lit: true }).burn, "low");
   });
-  test("the 23rd's evening: dark in dry weather, lit a day early in rain or just after it, never in heavy rain", () => {
+  test("the 23rd's evening: the finished row stays dark in every weather, so the 24th opens on whole cones", () => {
     const p = (extra, st) => I.plan(ctx({ ...lead, ...eve, ...extra }), st);
-    assert.deepEqual([p({}).scene, p({}).fire], ["ready", "no"]);
-    assert.deepEqual([p({ family: "rain", condition: "rainy" }).opener, p({ family: "rain", condition: "rainy" }).scene, p({ family: "rain", condition: "rainy" }).fire], ["lighting", "burning", "early"]);
-    assert.equal(p({ wet: 2 }).fire, "early", "just after rain");
-    assert.equal(p({ family: "rain", condition: "pouring" }).fire, "no");
-    assert.equal(p({ family: "storm", condition: "lightning-rainy" }).scene, "ready");
-    assert.equal(p({}, { lit: true }).scene, "burning", "lit earlier that evening: it goes on burning");
+    for (const [f, cond] of Object.entries(FAMILIES)) for (const wet of [0, 2]) {
+      const q = p({ family: f, condition: cond, wet });
+      assert.deepEqual([q.scene, q.opener, q.fire, q.lit], ["ready", undefined, "no", false], `${f} ${wet}`);
+    }
     assert.equal(p({ band: "hot" }).fire, "no");
+    assert.equal(p({}, { lit: true }).lit, false, "a stray mark never lights the 23rd");
   });
   test("how the fires burn: flames, low embers in rain, a slower catch just after rain, the glow by the weather", () => {
     assert.equal(I.plan(ctx(eve)).burn, "flames");

@@ -10,10 +10,8 @@
 //
 // What the date has seen is kept (the diary): which cones were topped off,
 // how many chairs stand, whether the row was lit. Heavy rain, a storm or
-// wild weather holds the lighting on Christmas Eve; a hot, dry evening
-// stands for the drought burn ban that can stop the fires. Rain on the
-// evening of the 23rd lights them a day early, as officials once did for a
-// forecast of heavy rain.
+// wild weather holds the lighting on Christmas Eve, as officials have moved
+// it for heavy rain; the row is lit on Christmas Eve only.
 
 // ---- art
 const BL_PAL = {
@@ -176,16 +174,14 @@ function plan(ctx, st = {}, room = 3) {
   st = st || {};
   const c = cell(ctx), lead = ctx.part === "lead", f = ctx.family, wet = (ctx.wet || 0) > 0;
   const heavy = ctx.condition === "pouring" || WILD(f), rain = f === "rain" || f === "storm";
-  const after = wet && DRY.includes(f), lit = !!st.lit;
-  const ban = ctx.band === "hot" && DRY.includes(f) && !wet;
+  const after = wet && DRY.includes(f), lit = !lead && !!st.lit;
   let scene = SCENE_OF[lead ? "lead" : "day"][c], opener = null, fire = "no";
   if (lead) {
     if (c >= 1 && c <= 3 && !st.topped) opener = "stack";
-    if (c === 5 && (lit || (rain && !heavy) || after)) { fire = "early"; scene = "burning"; if (!lit) opener = "lighting"; }
   } else {
     if (c >= 1 && c <= 3 && (st.chairs || 0) < room) opener = "chairs";
     if (c === 5) {
-      fire = lit ? "yes" : heavy ? "held-rain" : ban ? "held-ban" : "yes";
+      fire = lit ? "yes" : heavy ? "held-rain" : "yes";
       if (fire !== "yes") scene = "held";
       else if (!lit) opener = "lighting";
     }
@@ -197,7 +193,7 @@ function plan(ctx, st = {}, room = 3) {
     pre: lead && c <= 3, rush: lead && c === 3, done: st.done || 0, topped: !!st.topped,
     chairs: lead || c === 0 ? 0 : c >= 4 ? room : Math.min(st.chairs || 0, room),
     glow: f === "fog" ? 1.3 : burn === "low" ? 0.8 : 1,
-    slowCatch: after, heavy, ban, snow: f === "snow", wetGrass: rain || wet,
+    slowCatch: after, heavy, snow: f === "snow", wetGrass: rain || wet,
     warm: COLD.includes(ctx.band), freezing: ctx.band === "freezing",
   };
 }
@@ -244,7 +240,8 @@ function pickStage(run) {
     const chosen = new Set();
     for (const c of keepChoice(decor.filter((k) => k.el !== card.el && k.el !== own), chosen, 2, (k) => k.width >= 120)) B.places.push({ el: c.el, at: 0.5, small: !big(c) });
   }
-  B.others = pass.filter((c) => c.el !== card.el && c.width >= 160);
+  // the passers-by walk a card with no cone on it, never past or onto a fire
+  B.others = pass.filter((c) => c.el !== card.el && c.width >= 160 && !B.places.some((p) => p.el === c.el));
   return B;
 }
 // The decorations for the window, made once and brought to the plan's state
@@ -347,10 +344,11 @@ function person(X, kind, name, o = {}) {
 const hold = (X, a, f, ms, d = a.d) => $(X.C.hold([[a, f, d]], ms, 360));
 // art px (x, y) of a frame → px in the actor's box (scale 2, the outline)
 const px = (x, y) => [(x + 1) * 2 + 1, (y + 1) * 2 + 1];
-// A walk to x on the leg; on ice the one slip of the sequence on the first long walk.
+// A walk to x on the leg; on ice the one slip of the sequence on the first
+// long walk with empty hands (a log or a chair is never dropped).
 async function walkTo(X, a, x, L = X.L) {
   const { C, run } = X;
-  if (X.slip && Math.abs(x - a.x) > 60) {
+  if (X.slip && a.carry == null && Math.abs(x - a.x) > 60) {
     X.slip = false;
     const s = Math.sign(x - a.x), x0 = onLeg(L, a.x + s * 20);
     await $(C.walk(a, L, x0));
@@ -514,14 +512,16 @@ const SCENES = {
     await $(C.wait(4000));
     return allHome(X, [kid, a, b]);
   },
-  // the 24th's evening (or the 23rd's in rain): an adult walks to each cone in turn, kneels at its
-  // foot, and it catches; it burns as the adult walks on; the others follow; the child cheers once
+  // the 24th's evening: an adult walks past the unlit row to the far cone, kneels at its foot and
+  // it catches; it burns as the adult walks back to the next; the others follow; the child cheers once
   async lighting(X) {
     const { C, P, D } = X, row = leveeStacks(X), q = seats(X);
     const fam = await seated(X, ["adultB", "child"]);
     const a = person(X, "adultA", "adult", { speed: 48 });
     await comeIn(X, a, q.end + 30);
-    for (const g of row) {
+    // from the far end back towards the chairs: the lighter kneels on the
+    // chairs' side of each cone and never crosses a lit one
+    for (const g of [...row].reverse()) {
       await walkTo(X, a, g.cx - g.half - 8);
       await hold(X, a, AF.kneel, 1200, 1);
       fireTo(X, g.s, "catch", P.slowCatch ? 5000 : 2500);
@@ -568,28 +568,20 @@ const SCENES = {
     await $(C.wait(3000));
     return allHome(X, [fam.child, fam.adultA, fam.adultB]);
   },
-  // the lighting held: in heavy rain an adult and the child come under umbrellas, a palm out, a look up,
-  // and hurry home; in the heat of a burn ban the family sits by the dark row and one adult walks it
+  // the lighting held in heavy rain, a storm or wild weather: an adult and the child come under
+  // umbrellas, a palm out, a look up, and hurry home
   async held(X) {
-    const { C, P } = X, row = leveeStacks(X), g = row[0], q = seats(X);
-    if (P.fire === "held-rain") {
-      const a = person(X, "adultA", "adult", { speed: 50 }), kid = person(X, "child", "child", { speed: 54 });
-      await comeIn(X, a, q.end + 20);
-      const kidIn = safe(async () => { await $(C.wait(500)); return comeIn(X, kid, q.end + 10); });
-      if (g) await walkTo(X, a, g.cx - g.half - 12);
-      await hold(X, a, AF.palm, 1400, 1);
-      await hold(X, a, AF.look, 1200, 1);
-      await kidIn;
-      a.speed *= 1.3;
-      kid.speed *= 1.3;
-      return allHome(X, [kid, a]);
-    }
-    const fam = await seated(X, ["adultB", "child"]), a = person(X, "adultA", "adult", { speed: 46 }), last = row[row.length - 1];
-    await comeIn(X, a, q.end + 30);
-    if (last) { await walkTo(X, a, last.cx - last.half - 10); await hold(X, a, AF.look, 1800, 1); }
-    await walkTo(X, a, q.end + 34);
-    await hold(X, a, AF.stand, 2400, 1);
-    return allHome(X, [fam.child, a, fam.adultB]);
+    const { C } = X, g = leveeStacks(X)[0], q = seats(X);
+    const a = person(X, "adultA", "adult", { speed: 50 }), kid = person(X, "child", "child", { speed: 54 });
+    await comeIn(X, a, q.end + 20);
+    const kidIn = safe(async () => { await $(C.wait(500)); return comeIn(X, kid, q.end + 10); });
+    if (g) await walkTo(X, a, g.cx - g.half - 12);
+    await hold(X, a, AF.palm, 1400, 1);
+    await hold(X, a, AF.look, 1200, 1);
+    await kidIn;
+    a.speed *= 1.3;
+    kid.speed *= 1.3;
+    return allHome(X, [kid, a]);
   },
 };
 

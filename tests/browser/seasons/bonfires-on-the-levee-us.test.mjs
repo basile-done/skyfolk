@@ -1,8 +1,8 @@
 // Bonfires on the Levee on the mock dashboard: the 23rd's morning (a cone
 // topped off, the date remembers it), Christmas Eve's evening (the cones
 // lit one by one, their glow held steady), the lighting held in pouring
-// rain and on a hot, dry evening, a phone, and the real date with the show
-// switched on. Scrolling, dialogs and teardown: the conformance suites.
+// rain, lit all the same on a hot, dry evening, the evening in snow, a
+// phone, and the real date with the show switched on. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -23,6 +23,8 @@ const install = (p) => p.evaluate(() => {
   window.__lit = () => __stacks().filter((b) => { const g = b.querySelector(".ember-g"); return g && +getComputedStyle(g).opacity > 0.9; }).length;
   window.__marks = () => { const r = sfTest.SHOW.run, d = r && r.owner && r.owner.blDate; return d ? d.st : {}; };
   window.__sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // the frame a frame box shows (its strip's offset over the box's width)
+  window.__frame = (el) => { const img = el && el.querySelector("img"); return img ? Math.round(-new DOMMatrix(getComputedStyle(img).transform).m41 / parseFloat(el.style.width)) : -1; };
 });
 const ctxOf = async (p) => {
   await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);
@@ -64,11 +66,22 @@ describe("Bonfires on the Levee", () => {
     assert.equal(r, 0);
   }, { mode: "window", cfg: cfg("day", { ...EVE, condition: "pouring" }), timeout: 90000 });
 
-  h.test("Christmas Eve, evening, hot and dry: the burn ban; the family by the dark row", async (p) => {
+  h.test("Christmas Eve, evening, hot and dry: lit all the same", async (p) => {
     await install(p);
-    await until(p, () => __seen("parent").length === 1 && __seen("adult").length === 1, null, 25000);
-    assert.equal(await p.evaluate(() => __lit()), 0);
+    await until(p, () => __lit() >= 1, null, 30000);
   }, { mode: "window", cfg: cfg("day", { ...EVE, temperature: 33 }), timeout: 90000 });
+
+  h.test("Christmas Eve, evening, snow: the unlit cones snowy, snow on the chairs and on a figure, then the cones burn bare", async (p) => {
+    await install(p);
+    await until(p, () => __stacks().length >= 2, null, 15000);
+    const cones = await p.evaluate(() => __stacks().map((b) => __frame(b.querySelector(".ember-f"))));
+    assert.ok(cones.every((f) => f === 4), `the snowy frame before the lighting: ${cones}`);
+    // the chairs (on the levee card, once its box is drawn): the snowy frame
+    await until(p, () => { const c = [...document.querySelectorAll("[data-chair]")].map((el) => __frame(el)); return c.length >= 1 && c.every((f) => f === 2); }, null, 15000);
+    await until(p, () => __seen().some((a) => a.querySelector('[data-look="snow"]')), null, 20000);
+    await until(p, () => __lit() >= 1, null, 40000);
+    await until(p, () => __stacks().some((b) => { const f = __frame([...b.querySelectorAll(".ember-f")].pop()); return f >= 6 && f <= 8; }), null, 20000);
+  }, { mode: "window", cfg: cfg("day", { ...EVE, condition: "snowy", temperature: -4 }), timeout: 120000 });
 
   h.test("phone: two small cones at most, lit on the levee card", async (p) => {
     await install(p);

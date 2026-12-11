@@ -2,14 +2,14 @@
 23 Dec, morning: a log on the shoulder, tossed onto the cone, the child hands the next; one cone finished | bonfires-on-the-levee-us:lead,sunny,morning,14
 23 Dec, afternoon: every cone topped in the first sequence, then the walk along the row | bonfires-on-the-levee-us:lead,partlycloudy,afternoon,17
 23 Dec, evening: the finished row dark, adult and child look up | bonfires-on-the-levee-us:lead,clear-night,night,rising:0,10
-23 Dec, evening, rain: lit a day early, low and steaming, umbrellas | bonfires-on-the-levee-us:lead,rainy,night,rising:0,12
+23 Dec, evening, rain: the finished row stays dark, umbrellas on the walk | bonfires-on-the-levee-us:lead,rainy,night,rising:0,12
 24 Dec, morning: a lawn chair carried in, opened and tried; the child points at a cone | bonfires-on-the-levee-us:day,sunny,morning,13
 24 Dec, dusk: the family sits down facing the unlit row | bonfires-on-the-levee-us:day,sunny,dusk,12
 24 Dec, evening: the adult kneels at each cone, they catch one by one, a steady glow | bonfires-on-the-levee-us:day,clear-night,night,rising:0,9
 24 Dec, evening, just after rain: a slower catch with more smoke | bonfires-on-the-levee-us:day,clear-night,night,rising:0,puddles:3,11
 24 Dec, evening, pouring: not lit; a palm held out under the umbrella, then home | bonfires-on-the-levee-us:day,pouring,night,rising:0,14
 24 Dec, evening, storm: not lit, the hurry | bonfires-on-the-levee-us:day,lightning-rainy,night,rising:0,15
-24 Dec, evening, hot and dry: the burn ban, the family by the dark row | bonfires-on-the-levee-us:day,clear-night,night,rising:0,hot,33
+24 Dec, evening, hot and dry: lit all the same, everyone sweating | bonfires-on-the-levee-us:day,clear-night,night,rising:0,hot,33
 24 Dec, evening, snow: bare lit cones steaming, snow on heads and chairs | bonfires-on-the-levee-us:day,snowy,night,rising:0,freezing,-4
 24 Dec, evening, fog: wider soft glows | bonfires-on-the-levee-us:day,fog,night,rising:0,8
 24 Dec, evening, windy: the smoke leans | bonfires-on-the-levee-us:day,windy,night,rising:0,10
