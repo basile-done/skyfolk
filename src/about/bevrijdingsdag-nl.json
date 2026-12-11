@@ -1,0 +1,35 @@
+{
+  "id": "bevrijdingsdag-nl",
+  "summary": "Bevrijdingsdag, Liberation Day, is 5 May, the day the Netherlands celebrates its liberation at the end of the Second World War and its freedom since. It begins at midnight, when a fire is lit in Wageningen and thousands of runners carry the flame by torch through the night to towns across the country. By day the flag flies, there are festivals with free music, and the day closes with a concert on the water.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "5 May: Bevrijdingsdag (Liberation Day)",
+      "phases": { "small": "relay", "dawn": ["flag", "arrive", "relay"], "morning": ["arrive", "gather"], "afternoon": "festival", "dusk": ["strike", "gather"], "night": "concert" }
+    }
+  ],
+  "scenes": {
+    "relay": "Het Bevrijdingsvuur, the liberation fire: two runners in plain vests carry a burning torch over the dark cards; one waits with an unlit torch, the other lights it from their own, and both run on. The fire is lit at midnight in Wageningen, where the end of the occupation was agreed, and the relay takes it across the country. The torch lit from torch is the show's own.",
+    "flag": "De vlag uit, the flag out: at sunrise a householder steps out at the door and puts the flag out on its slanting pole, where it unfurls in the wind; a child comes to look up at it. On this day the flag flies at the top of the pole from sunrise to sunset. The sources give no reason.",
+    "arrive": "The fire bowl: a runner brings the flame to a fire bowl on the square and lights it from the torch while three townspeople clap; when it already burns, the torch is lifted beside it. A fire bowl is lit from the torch on a square, and the sources give no reason. That the bowl burns on all day is the show's own.",
+    "gather": "Two townspeople, a neighbour and a child, come to the burning fire bowl on the square and stand a while to look at the flame before they walk on. This visit is the show's own.",
+    "festival": "Bevrijdingsfestivals: a band plays guitar, accordion and drum on a small open-air stage while two visitors sit on a picnic blanket beside it, and notes rise from the stage. Liberation festivals with free music are held in fourteen cities. The sources give no reason.",
+    "strike": "At sunset the householder steps out again, furls the flag and takes it in with its pole, while the windows are lit. The flag flies on this day from sunrise to sunset. The sources give no reason.",
+    "concert": "The closing concert: a band plays on a floating stage moored on the water along the bottom of the screen, its bulbs lit, while two listeners sit on a card. The day closes with a concert on a floating stage on the Amstel in Amsterdam (one source). The listeners are the show's own."
+  },
+  "weather": {
+    "rain": "In rain the townspeople carry umbrellas and one is held over the fire bowl as it is lit; the runners carry none, their flames small and a hand cupped by them; the flag hangs limp.",
+    "storm": "In a storm both stages are under a tarpaulin and there is no music, nobody sits, the flag streams and the bowl burns low.",
+    "exceptional": "In exceptional weather both stages are covered, there is no music and nobody sits.",
+    "snow": "In snow it lies on heads and on the cards, the picnic blanket stays rolled, and the fire bowl steams.",
+    "fog": "In fog the windows and the stage bulbs are lit by day, and the townspeople carry a glow.",
+    "freezing": "When it is freezing breath shows, a runner may slip once with the torch held up, and hands are warmed at the fire bowl.",
+    "cold": "In the cold the townspeople warm their hands at the fire bowl.",
+    "hot": "In the heat the townspeople wear sunglasses and the runners sweat."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Liberation Day (Netherlands)", "url": "https://en.wikipedia.org/wiki/Liberation_Day_(Netherlands)" },
+    { "publisher": "Hart van Nederland", "title": "Bevrijdingsvuur aangestoken in Wageningen (2025)", "url": "https://www.hartvannederland.nl/entertainment/evenementen/artikelen/bevrijdingsvuur-aangestoken-wageningen-hardlopers" },
+    { "publisher": "Rijksoverheid", "title": "Welke dagen zijn officiële feestdagen?", "url": "https://www.rijksoverheid.nl/onderwerpen/arbeidsovereenkomst-en-cao/vraag-en-antwoord/officiele-feestdagen" }
+  ]
+}
