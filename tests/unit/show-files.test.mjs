@@ -191,25 +191,79 @@ describe("helper files", () => {
 });
 
 describe("card choice (#81, #119)", () => {
-  // A show that picks one card by its own sort (by width, top or left) puts
-  // the cards with a blank spot above them first: blankFirst(cards, spot),
-  // as pickCard and keepChoice do. Not a decoration's card: the stream's row
-  // (a strip along the card tops, which needs no spot) and the edge the
-  // pilgrims climb (characters).
-  const OWN_SORT = /\.sort\(\(([a-z]), ([a-z])\) => [^;\n]*\b(?:width|top|left)\b[^;\n]*\)\[0\]/;
-  const NOT_A_SPOT = { "caloianul-ro": ["rows.sort("], "sf-maria-ro": ["return ok.sort((a, b) => a.top - b.top || side * (a.left - b.left))[0]"] };
+  // A show that picks one card by its own sort (by width, top, left or its
+  // edges) puts the cards with a blank spot above them first:
+  // blankFirst(cards, spot), as pickCard and keepChoice do, with the sort
+  // inside blankFirst's first argument. Not a decoration's card: the
+  // stream's row (a strip along the card tops, which needs no spot), and
+  // cards characters walk, who stand on a card's edge over the card above
+  // (DECISIONS, #7): the edge the pilgrims climb, the card Oud en Nieuw's
+  // and Silvester's families toast on at midnight.
+  const NOT_A_SPOT = {
+    "caloianul-ro": ["rows.sort("], "sf-maria-ro": ["return ok.sort((a, b) => a.top - b.top || side * (a.left - b.left))[0]"],
+    "oud-en-nieuw-nl": ["k.room >= S.parent.h + 8 && k.r - k.l >= 200).sort((m, n) => n.r - n.l - (m.r - m.l))[0]"],
+    "silvester-de": ["k.room >= S.host.h && k.r - k.l >= 200).sort((m, n) => n.r - n.l - (m.r - m.l))[0]"],
+  };
+  const GEOMETRY = /\b(?:width|top|left)\b|\.[lr]\b/;
+  // the index just past the bracket that closes the one at i
+  const close = (t, i) => { for (let d = 0, k = i; k < t.length; k++) { if ("([{".includes(t[k])) d++; else if (")]}".includes(t[k]) && --d === 0) return k + 1; } return t.length; };
+  // [from, to) of the first argument of every blankFirst( call
+  const firstArgs = (t) => [...t.matchAll(/\bblankFirst\(/g)].map((m) => {
+    const from = m.index + m[0].length;
+    for (let d = 0, k = from; k < t.length; k++) { if ("([{".includes(t[k])) d++; else if (")]}".includes(t[k])) { if (d-- === 0) return [from, k]; } else if (t[k] === "," && d === 0) return [from, k]; }
+    return [from, t.length];
+  });
+  // The sorts of a file's code that pick one card by where it is, and are
+  // not inside blankFirst's first argument: a comparator written out or
+  // named (its definition read), followed by [0], by .find(…) || x[0], or
+  // kept in a name that is then read as name.find(…) || name[0].
+  const ownPicks = (text) => {
+    const t = text.replace(/^\s*\/\/.*$/gm, ""), wraps = firstArgs(t), out = [];
+    for (const m of t.matchAll(/\.sort\(/g)) {
+      const open = m.index + 5, end = close(t, open), arg = t.slice(open + 1, end - 1).trim();
+      const named = /^[A-Za-z_$][\w$]*$/.test(arg) && new RegExp(`(?:(?:const|let|var)\\s+|[,;]\\s*)${arg}\\s*=([^;\\n]*)|function\\s+${arg}\\s*\\(([^\\n]*)`).exec(t);
+      if (!GEOMETRY.test(named ? named[1] || named[2] : arg)) continue;
+      const rest = t.slice(end), line = t.slice(t.lastIndexOf("\n", m.index) + 1, t.indexOf("\n", end) < 0 ? t.length : t.indexOf("\n", end));
+      let picks = /^\s*\[0\]/.test(rest);
+      if (!picks && /^\s*\.find\(/.test(rest)) picks = /^\s*\|\|\s*[\w$.]+\[0\]/.test(rest.slice(close(rest, rest.indexOf("("))));
+      if (!picks) {
+        const before = t.slice(t.lastIndexOf("\n", m.index) + 1, m.index), held = [...before.matchAll(/([A-Za-z_$][\w$]*)\s*=(?![=>])/g)].pop();
+        if (held) picks = new RegExp(`\\b${held[1]}\\.find\\(.*\\|\\|\\s*${held[1]}\\[0\\]`).test(t.slice(end));
+      }
+      if (picks && !wraps.some(([a, b]) => m.index >= a && m.index < b)) out.push(line.trim());
+    }
+    return out;
+  };
+  test("the check finds a sort that picks a card outside blankFirst, in each form it is written", () => {
+    const found = (code) => ownPicks(code).length;
+    assert.equal(found("const c = cards.sort((a, b) => b.width - a.width)[0];"), 1, "written out, then [0]");
+    assert.equal(found("const wider = (a, b) => b.width - a.width;\nconst c = cards.sort(wider)[0];"), 1, "a named comparator");
+    assert.equal(found("function lower(a, b) { return b.top - a.top; }\nconst c = cards.sort(lower)[0];"), 1, "a comparator function");
+    assert.equal(found("const by = ok.slice().sort((m, n) => n.r - n.l - (m.r - m.l));\nreturn by.find((k) => k.free) || by[0];"), 1, "kept, then .find(…) || by[0]");
+    assert.equal(found("const c = ok.sort((a, b) => a.left - b.left).find((k) => k.free) || ok[0];"), 1, ".find(…) || x[0] on the sort");
+    assert.equal(found("const c = cards.sort((a, b) => b.width - a.width).slice(0, 2)[0]; blankFirst(cards, spot);"), 0, "not a pick of the sort's first: none");
+    assert.equal(found("const c = blankFirst(cards.sort((a, b) => b.width - a.width), spot)[0];"), 0, "wrapped");
+    assert.equal(found("const wider = (a, b) => b.width - a.width;\nconst c = blankFirst(cards.sort(wider), spot)[0];"), 0, "named, wrapped");
+    assert.equal(found("const w = blankFirst(cards.sort((a, b) => b.width - a.width), spot), c = w.find((k) => k.ok) || w[0];"), 0, "wrapped, then .find(…) || w[0]");
+    assert.equal(found("const c = cards.sort((a, b) => b.width - a.width)[0]; const d = blankFirst(cards, spot)[0];"), 1, "blankFirst elsewhere on the line does not count");
+    assert.equal(found("const c = blankFirst(cards, { at: cards.sort((a, b) => b.width - a.width)[0] });"), 1, "inside blankFirst's spot, not its first argument");
+  });
   test("a show's own sort that picks one card goes through blankFirst", () => {
     for (const s of seasonFiles()) {
-      const lines = fs.readFileSync(s.file, "utf8").split("\n").filter((l) => OWN_SORT.test(l) && !l.includes("blankFirst(") && !/^\s*\/\//.test(l));
-      const left = lines.filter((l) => !(NOT_A_SPOT[s.id] || []).some((k) => l.includes(k)));
+      const left = ownPicks(fs.readFileSync(s.file, "utf8")).filter((l) => !(NOT_A_SPOT[s.id] || []).some((k) => l.includes(k)));
       assert.deepEqual(left, [], `${s.id}: a card chosen by its own sort without blankFirst`);
     }
   });
-  test("the shows that sorted cards themselves (#119) all reach the empty-spot rule", () => {
+  test("the shows that sorted cards themselves (#119) all reach the empty-spot rule, a sort of cards inside blankFirst", () => {
     const shows = ["ostern-de", "tanjaua-ro", "pasen-nl", "bozic-rs", "lazarelul-ro", "vaskrs-rs", "cucii-ro", "prvi-maj-rs", "sambra-oilor-ro", "florii-ro", "unu-iunie-ro", "paste-ro", "nikoljdan-rs",
-      "passagem-de-ano-pt", "caloianul-ro", "martisor-ro", "senhora-da-agonia-pt", "quatorze-juillet-fr", "anul-nou-ro", "easter-us", "sf-maria-ro", "karneval-de", "boboteaza-ro"];
+      "passagem-de-ano-pt", "caloianul-ro", "martisor-ro", "senhora-da-agonia-pt", "quatorze-juillet-fr", "easter-us", "sf-maria-ro", "karneval-de", "boboteaza-ro", "new-year-us"];
     const files = new Map(seasonFiles().map((s) => [s.id, s.file]));
-    for (const id of shows) assert.match(fs.readFileSync(files.get(id), "utf8"), /\bblankFirst\(/, id);
+    for (const id of shows) {
+      const t = fs.readFileSync(files.get(id), "utf8").replace(/^\s*\/\/.*$/gm, "");
+      assert.ok(firstArgs(t).some(([a, b]) => /\.sort\(/.test(t.slice(a, b))), `${id}: blankFirst wraps its sort`);
+    }
+    // Anul Nou takes the blank cards first and only then sorts them left to right.
+    assert.match(fs.readFileSync(files.get("anul-nou-ro"), "utf8"), /blankFirst\([^;]*\)\.slice\(0, 2 \* n\)\.sort\(/);
   });
 });
 
