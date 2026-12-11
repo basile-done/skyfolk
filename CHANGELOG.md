@@ -113,6 +113,39 @@ Germany, the United States, Romania, France, Portugal, Serbia, in "Add a
 calendar", the followed rows and the summary line. The YAML keeps its own
 order.
 
+**Headings read over the sky.** With the sky on, the headings of a
+view (the heading card's title and badges) are now pure white or pure
+black, whichever reads over the sky as it is drawn at that moment, in
+every weather, time of day and theme; before, a dark theme kept light
+headings over a light day sky, and a storm kept dark ones over a dark
+sky. The choice changes only when the sky changes, or once after the
+screen is turned, never back and forth. Your theme's own heading colours
+show again when the sky is off or covered.
+
+**A heading is never a card.** A theme that makes the heading card's
+title larger no longer gets a snow cap or characters on its heading.
+
+**Shows stay in their own place more often:**
+
+- Shows that choose a card themselves (24 of them, among them Ostern,
+  Paște, Božić and Easter in the USA) now prefer, like the rest, a card
+  with nothing drawn just above it.
+- Things that appear on a card settle in place from their foot, instead
+  of dropping in from above it over the card above: the New Year shows'
+  things in the corners and the ball's pole, Sf. Ilie's honey, and the
+  grows of about twenty other shows.
+- With one row of cards right under the weather strip (a television,
+  for example), Anul Nou's clock and fountains and anything that rises
+  out of a decoration (steam, notes, sparks) stay under the strip.
+- Siebenschläfer's sleeping Zs, Ostern's fire glow and Martinstag's
+  lantern children keep off the card above; Dragobete's pair sitting out
+  the rain under a card is tucked against its edge instead of floating
+  below it.
+- The partly cloudy sun is drawn at its own, softer brightness again.
+
+**The editor's search finds Lei Day for "hawaii":** the ʻokina and
+apostrophes are ignored.
+
 ## 0.3.0
 
 New shows:
