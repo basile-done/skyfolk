@@ -185,8 +185,9 @@ function phaseLines(w) {
 }
 // With no calendar followed, which words: "No calendar chosen", or, when
 // Skyfolk has no calendar for the home's country (uncoveredHome), "No
-// calendar for DR Congo yet" (the country named in the home's language) →
-// { key, vars }; the dialog's line is key + "Line".
+// calendar for Czechia yet" (the country named in the home's language), or
+// "No calendar for this home yet" when the country cannot be named or the
+// home has none → { key, vars }; the dialog's line is key + "Line".
 function noneKey(hass) {
   const c = uncoveredHome();
   if (!c) return { key: "noCountry", vars: {} };
@@ -497,7 +498,7 @@ const sourcesHtml = (list) => (list.length ? `<p class="src">${esc(tt("sources")
 // Last, so that every name of the files before it is defined.
 // The card's code, handed to the shell: { mount, pointer, pure } (pointer: its
 // editor's; pure: for the unit tests).
-const TODAY_API = { mount, pointer, pure: { whatsOn, phaseLines, summaryText, partText, whenText, pointerPlace, pointerText, TODAY_TEXT, aboutDay, aboutCells, aboutGroups, aboutNowCell, cellsTitle, aboutWeather, aboutIds, aboutView, aboutHtml, groupTexts, aboutSources, sourcesHtml, hiddenText, weatherLine } };
+const TODAY_API = { mount, pointer, pure: { whatsOn, phaseLines, summaryText, noneKey, partText, whenText, pointerPlace, pointerText, TODAY_TEXT, aboutDay, aboutCells, aboutGroups, aboutNowCell, cellsTitle, aboutWeather, aboutIds, aboutView, aboutHtml, groupTexts, aboutSources, sourcesHtml, hiddenText, weatherLine } };
 return TODAY_API;
 } // end of the today card's own code
 }

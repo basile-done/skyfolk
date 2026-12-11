@@ -347,13 +347,14 @@ class Editor {
     if (this.keyOf(h) !== this.key) this.render();
   }
 
-  // What a new hass redraws for: the locale, the date and the entities (the
-  // lists), and what the weather entity gives (the Weather section's notes
-  // and header). Other state changes redraw nothing.
+  // What a new hass redraws for: the locale, the date, the home (its country,
+  // and whether Skyfolk has its calendar), the entities (the lists), and what
+  // the weather entity gives (the Weather section's notes and header). Other
+  // state changes redraw nothing.
   keyOf(h) {
     const ids = Object.keys((h && h.states) || {}).filter((id) => /^(weather|sun)\./.test(id)).sort().join();
     const cfg = this.cfg || {};
-    return [localeOf(h), today(), homeFrom(h), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
+    return [localeOf(h), today(), homeFrom(h), uncoveredHome(), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
   }
 
   set lovelace(l) {

@@ -14,7 +14,7 @@ import { buildFiles, TODAY_FILE, TODAY_SRC, TODAY_WARN_KB } from "../../dev/buil
 
 const { TODAY, DAY, makeSeason, DATE } = T;
 const api = await TODAY.load();
-const { whatsOn, phaseLines, summaryText } = api.pure;
+const { whatsOn, phaseLines, summaryText, noneKey } = api.pure;
 const SNOW = { phase: "afternoon", family: "snow", band: "freezing", condition: "snowy" };
 const lines = (w, phase) => phaseLines(w).find((p) => p.phase === phase).lines;
 
@@ -142,6 +142,25 @@ describe("the today card as the front of Skyfolk", () => {
       assert.equal(t.noHomeLine, "Skyfolk has no calendar for {name} yet, so no holiday plays; the everyday shows still come with their weather.");
       assert.equal(t.noHome0Line, "Skyfolk has no calendar for this home yet, so no holiday plays; the everyday shows still come with their weather.");
       assert.equal(summaryText(whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: ["romania"] } }, SNOW), { key: "noHome", vars: { name: "x" } }).includes(" · the day"), true, "a calendar followed: its shows");
+    } finally {
+      setHome();
+    }
+  });
+  test("noneKey: no calendar chosen, the home's uncovered country named in its language, or this home", () => {
+    const h = (language) => ({ locale: { language } });
+    try {
+      assert.deepEqual(noneKey(h("en")), { key: "noCountry", vars: {} }, "a covered home");
+      setHome("CG");
+      assert.deepEqual(noneKey(h("en")), { key: "noHome", vars: { name: "Congo - Brazzaville" } });
+      assert.deepEqual(noneKey(h("fr")), { key: "noHome", vars: { name: "Congo-Brazzaville" } }, "in the home's language");
+      assert.deepEqual(noneKey(h("not a language!")), { key: "noHome", vars: { name: "Congo - Brazzaville" } }, "a bad language: English");
+      assert.deepEqual(noneKey(), { key: "noHome", vars: { name: "Congo - Brazzaville" } }, "no hass: English");
+      setHome("AA");
+      assert.deepEqual(noneKey(h("en")), { key: "noHome0", vars: {} }, "a country the browser cannot name");
+      setHome(null);
+      assert.deepEqual(noneKey(h("en")), { key: "noHome0", vars: {} }, "no country set: this home");
+      setHome("XYZ");
+      assert.deepEqual(noneKey(h("en")), { key: "noHome0", vars: {} }, "a country that is not a code: this home");
     } finally {
       setHome();
     }

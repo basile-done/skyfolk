@@ -51,7 +51,7 @@ describe("the card's editor and the picker", () => {
     try {
       for (const c of ["RO", "FR", "DE", "nl", "US", "RS", "PT", "IT", "CD", "", undefined]) assert.deepEqual(stub(c), {}, `${c}: nothing written, a bare card follows the home`);
       for (const c of Object.keys(CULTURES)) assert.ok(T.CULTURE_COUNTRY[c], `${c} has a country`);
-      const cases = [["RO", ["romania"], ""], ["FR", ["france"], ""], ["de", ["germany"], ""], [" NL ", ["netherlands"], ""], ["US", ["usa"], ""], ["RS", ["serbia"], ""], ["PT", ["portugal"], ""], ["CD", [], "CD"], ["CG", [], "CG"], ["IT", [], "IT"], [null, [], ""], ["", [], ""], ["XYZ", [], ""]];
+      const cases = [["RO", ["romania"], ""], ["FR", ["france"], ""], ["de", ["germany"], ""], [" NL ", ["netherlands"], ""], ["US", ["usa"], ""], ["RS", ["serbia"], ""], ["PT", ["portugal"], ""], ["CD", [], "CD"], ["CG", [], "CG"], ["IT", [], "IT"], [null, [], "ZZ"], ["", [], "ZZ"], ["XYZ", [], "ZZ"]];
       for (const [country, want, unc] of cases) {
         setHome(country);
         assert.deepEqual(T.culturesOf({}), want, `${country}: a card without shows`);
@@ -59,7 +59,8 @@ describe("the card's editor and the picker", () => {
         assert.deepEqual(T.culturesOf({ shows: { cultures: ["serbia"] } }), ["serbia"], `${country}: a list written down wins`);
         assert.deepEqual(T.culturesOf({ shows: { cultures: [] } }), [], `${country}: an empty list is none`);
         assert.equal(T.uncoveredHome(), unc, `${country}: uncovered`);
-        assert.equal(canonical({ type: "custom:skyfolk-card", shows: { cultures: want } }).shows, undefined, `${country}: the home's calendar is left out when written`);
+        assert.deepEqual(canonical({ type: "custom:skyfolk-card", shows: { cultures: want } }).shows, { cultures: want }, `${country}: a calendar choice is written, the home's own and [] too`);
+        assert.equal(canonical({ type: "custom:skyfolk-card" }).shows, undefined, `${country}: a bare card stays bare`);
       }
       setHome("DE");
       assert.equal(SEASONS.filter((s) => !T.isEveryday(s) && T.seasonOn(s, {})).every((s) => s.cultures.includes("germany")), true, "a German home's bare card: the German holidays");
@@ -69,7 +70,44 @@ describe("the card's editor and the picker", () => {
       assert.equal(SEASONS.filter((s) => T.isEveryday(s) && T.seasonOn(s, {})).length, SEASONS.filter((s) => T.isEveryday(s) && s.defaultOn !== false).length, "the everyday shows still play");
       T.homeFrom({ states: {} });
       assert.equal(T.uncoveredHome(), "CD", "a hass without config changes nothing");
+      // no country set, or one that is not a code: none, "this home"
+      for (const country of [null, "", "XYZ", "R", 42]) {
+        setHome(country);
+        assert.deepEqual([T.culturesOf({}), T.uncoveredHome()], [[], "ZZ"], `${country}`);
+      }
       for (const c of ["RO", "FR", "IT"]) assert.doesNotThrow(() => new T.SkyfolkCard().setConfig(stub(c)));
+    } finally {
+      setHome();
+    }
+  });
+  test("a card with hand entries and no shows.cultures was written under 0.3.0 and keeps Romania; a save writes the choice down", () => {
+    const on = (cfg, id) => T.seasonOn(SEASONS.find((s) => s.id === id), cfg);
+    try {
+      setHome("DE");
+      const old = { type: "custom:skyfolk-card", shows: { holidays: { "karneval-de": true, "paste-ro": false } } };
+      assert.deepEqual(T.culturesOf(old), ["romania"], "shows.holidays entries: Romania");
+      assert.deepEqual(T.culturesOf({ seasons: { christmas: true } }), ["romania"], "seasons: entries: Romania");
+      assert.deepEqual(T.culturesOf({ shows: { holidays: {} }, seasons: {} }), ["germany"], "empty maps are no entries: the home's");
+      assert.deepEqual(T.culturesOf({ shows: { everyday: { snowman: false } } }), ["germany"], "an everyday switch is not a 0.3.0 calendar choice");
+      const saved = canonical(old);
+      assert.deepEqual(saved.shows, { cultures: ["romania"], holidays: { "karneval-de": true, "paste-ro": false } }, "a save writes Romania down");
+      for (const cfg of [old, saved]) {
+        assert.equal(on(cfg, "craciun-ro"), true, "Romania's holidays stay on");
+        assert.equal(on(cfg, "paste-ro"), false, "paste-ro stays off");
+        assert.equal(on(cfg, "karneval-de"), true, "karneval-de stays on");
+        assert.equal(on(cfg, "weihnachten-de"), false, "Germany's are not added");
+      }
+      assert.deepEqual(canonical({ type: "custom:skyfolk-card", seasons: { christmas: true } }).shows, { cultures: ["romania"] }, "an old seasons: card keeps Romania once saved");
+      // a bare card's first hand switch pins the home's calendar, so that it is not read as a 0.3.0 card
+      const ticked = CHANGE.toggle({ type: "custom:skyfolk-card" }, "craciun-ro");
+      assert.deepEqual(ticked.shows, { cultures: ["germany"], holidays: { "craciun-ro": true } });
+      assert.equal(on(ticked, "weihnachten-de"), true, "Germany's holidays stay on");
+      assert.deepEqual(CHANGE.toggle({ type: "custom:skyfolk-card" }, "weihnachten-de").shows, { cultures: ["germany"], holidays: { "weihnachten-de": false } });
+      assert.deepEqual(CHANGE.follow({ type: "custom:skyfolk-card" }, "france", null, true).shows, { cultures: ["france", "germany"] }, "adding a calendar keeps the home's (stored in the core's order)");
+      assert.deepEqual(CHANGE.follow({ type: "custom:skyfolk-card" }, "germany", null, false).shows, { cultures: [] }, "removing the home's writes []");
+      assert.equal(CHANGE.reset({ type: "custom:skyfolk-card", shows: { cultures: ["france"] } }, { states: {} }).shows, undefined, "Reset all: bare");
+      setHome("RO");
+      assert.deepEqual(canonical(old).shows, saved.shows, "a Romanian home: the same");
     } finally {
       setHome();
     }
@@ -94,7 +132,7 @@ describe("the card's editor and the picker", () => {
     assert.equal(T.countryName("CD", "en"), "Congo - Kinshasa");
     assert.equal(T.countryName("CG", "en"), "Congo - Brazzaville");
     assert.equal(T.countryName("DE", "fr"), "Allemagne");
-    assert.equal(T.countryName("CD", "not a language!"), null, "a language the browser does not take: none");
+    assert.equal(T.countryName("CD", "not a language!"), "Congo - Kinshasa", "a language the browser does not take: English");
     for (const c of ["AA", "ZZ", "QM"]) assert.equal(T.countryName(c, "en"), null, `${c}: no country's name`);
   });
   test("a new card writes down a weather entity: the first by id that is available and gives a temperature, else the first by id (the card picker's stub)", () => {
@@ -379,7 +417,7 @@ describe("the canonical form", () => {
   test("a card of type only stays type: custom:skyfolk-card; defaults are left out", () => {
     assert.equal(text(canonical({ type: "custom:skyfolk-card" })), '{"type":"custom:skyfolk-card"}');
     assert.equal(text(canonical(CASES[3])), '{"type":"custom:skyfolk-card"}');
-    assert.equal(text(canonical({ shows: { cultures: ["romania"], holidays: { "rusalii-ro": true } } })), "{}");
+    assert.equal(text(canonical({ shows: { cultures: ["romania"], holidays: { "rusalii-ro": true } } })), '{"shows":{"cultures":["romania"]}}', "a calendar choice is written, the home's own too");
   });
   test("round trip: the canonical form of a canonical form is itself, and the card behaves the same with both", () => {
     for (const c of CASES) {
@@ -394,7 +432,8 @@ describe("the canonical form", () => {
       for (const key of Object.keys(k)) {
         if (key === "type") continue;
         const { [key]: gone, ...less } = k;
-        if (key === "shows" && Object.keys(k.shows).every((x) => x === "extra" || (x === "cultures" && k.shows.cultures.some((c) => !(c in CULTURES))))) continue;
+        // cultures is a choice, written on purpose even where the home would give the same
+        if (key === "shows" && Object.keys(k.shows).every((x) => x === "extra" || x === "cultures")) continue;
         if (key === "seasons" && Object.keys(k.seasons).every((id) => !T.season(id))) continue;
         assert.notDeepEqual(behaviour(less), base, `${text(k)} without ${key}`);
       }
@@ -404,29 +443,25 @@ describe("the canonical form", () => {
         delete less.shows[part][id];
         assert.notDeepEqual(behaviour(less), base, `${text(k)} without shows.${part}.${id}`);
       }
-      if (k.shows && k.shows.cultures && k.shows.cultures.every((c) => c in CULTURES)) {
-        const less = JSON.parse(text(k));
-        delete less.shows.cultures;
-        assert.notDeepEqual(behaviour(less), base, `${text(k)} without shows.cultures`);
-      }
     }
   });
   test("a known id under the wrong map is kept as it is (the card ignores it there too)", () => {
-    const c = { shows: { holidays: { snowman: false }, everyday: { "craciun-ro": false } } };
+    const c = { shows: { cultures: ["romania"], holidays: { snowman: false }, everyday: { "craciun-ro": false } } };
     assert.equal(text(canonical(c)), text(c));
-    assert.deepEqual(CHANGE.shows(c, { "rusalii-ro": false }).shows, { holidays: { "rusalii-ro": false, snowman: false }, everyday: { "craciun-ro": false } });
+    assert.deepEqual(canonical({ shows: { holidays: { snowman: false } } }).shows, { cultures: ["romania"], holidays: { snowman: false } }, "a holidays entry, even a wrong one: a 0.3.0 card, Romania written down");
+    assert.deepEqual(CHANGE.shows(c, { "rusalii-ro": false }).shows, { cultures: ["romania"], holidays: { "rusalii-ro": false, snowman: false }, everyday: { "craciun-ro": false } });
     assert.deepEqual(CHANGE.clear(c).shows, c.shows);
     assert.deepEqual(CHANGE.follow(c, "romania", null, false).shows, { cultures: [], holidays: { snowman: false }, everyday: { "craciun-ro": false } });
   });
   test("stable: the same choices give the same text, key for key", () => {
-    assert.equal(text(canonical({ shows: { holidays: { "rusalii-ro": false, "paste-ro": false, "craciun-ro": false } } })), '{"shows":{"holidays":{"craciun-ro":false,"paste-ro":false,"rusalii-ro":false}}}');
+    assert.equal(text(canonical({ shows: { holidays: { "rusalii-ro": false, "paste-ro": false, "craciun-ro": false } } })), '{"shows":{"cultures":["romania"],"holidays":{"craciun-ro":false,"paste-ro":false,"rusalii-ro":false}}}');
     assert.equal(text(canonical({ shows: { cultures: ["zz-b", "zz-a", "romania"] } })), '{"shows":{"cultures":["romania","zz-a","zz-b"]}}');
     assert.equal(text(canonical({ shows: { everyday: { snowman: false }, holidays: { "rusalii-ro": false }, cultures: [] } })),
       `{"shows":{"cultures":[],"everyday":{"snowman":false}}}`);
     // the old seasons: moves into shows, in the README's place
     assert.equal(text(canonical({ type: "custom:skyfolk-card", entity: "weather.home", seasons: { snowman: false, "rusalii-ro": false }, play_minutes: 2 })),
-      '{"type":"custom:skyfolk-card","entity":"weather.home","shows":{"holidays":{"rusalii-ro":false},"everyday":{"snowman":false}},"play_minutes":2}');
-    assert.equal(text(canonical(CASES[14])), '{"type":"custom:skyfolk-card","foo":1,"shows":{"holidays":{"ignat-ro":false,"zz-future":true},"extra":1},"seasons":{"zz-old":false}}');
+      '{"type":"custom:skyfolk-card","entity":"weather.home","shows":{"cultures":["romania"],"holidays":{"rusalii-ro":false},"everyday":{"snowman":false}},"play_minutes":2}');
+    assert.equal(text(canonical(CASES[14])), '{"type":"custom:skyfolk-card","foo":1,"shows":{"cultures":["romania"],"holidays":{"ignat-ro":false,"zz-future":true},"extra":1},"seasons":{"zz-old":false}}');
     assert.equal(text(canonical(CASES[15])), text(CASES[15]), "Home Assistant's keys and the options without a control are kept as they are");
   });
   test("what the editor cannot read is left byte for byte, and the editor says so", () => {
@@ -447,10 +482,12 @@ describe("the canonical form", () => {
 
 describe("the changes", () => {
   const start = { type: "custom:skyfolk-card", entity: "weather.home" };
-  test("tick off and on again: the starting text", () => {
+  // start after a change: its home's calendar (Romania) written down
+  const pinned = { ...start, shows: { cultures: ["romania"] } };
+  test("tick off and on again: the home's calendar written down, the holiday entry gone; an everyday switch alone writes no calendar", () => {
     const off = CHANGE.shows(start, { "rusalii-ro": false });
-    assert.equal(text(off), '{"type":"custom:skyfolk-card","entity":"weather.home","shows":{"holidays":{"rusalii-ro":false}}}');
-    assert.equal(text(CHANGE.shows(off, { "rusalii-ro": true })), text(start));
+    assert.equal(text(off), '{"type":"custom:skyfolk-card","entity":"weather.home","shows":{"cultures":["romania"],"holidays":{"rusalii-ro":false}}}');
+    assert.equal(text(CHANGE.shows(off, { "rusalii-ro": true })), text({ ...start, shows: { cultures: ["romania"] } }));
     const snow = CHANGE.shows(start, { snowman: false });
     assert.deepEqual(snow.shows, { everyday: { snowman: false } });
     assert.equal(text(CHANGE.shows(snow, { snowman: true })), text(start));
@@ -460,20 +497,20 @@ describe("the changes", () => {
     // grey tick: on because its country is followed → a click unticks it, and it stays out
     assert.equal(state("paste-ro", start), "inherited");
     const a = CHANGE.toggle(start, "paste-ro");
-    assert.deepEqual(a.shows, { holidays: { "paste-ro": false } });
+    assert.deepEqual(a.shows, { cultures: ["romania"], holidays: { "paste-ro": false } });
     assert.equal(state("paste-ro", a), "excluded");
     // empty, "switched off by you" → a click brings the grey tick back (no entry left)
-    assert.equal(text(CHANGE.toggle(a, "paste-ro")), text(start));
+    assert.equal(text(CHANGE.toggle(a, "paste-ro")), text(pinned));
     // empty (off: its country not followed) → a click ticks it, coloured
     assert.equal(state("paques-fr", start), "off");
     const b = CHANGE.toggle(start, "paques-fr");
-    assert.deepEqual(b.shows, { holidays: { "paques-fr": true } });
+    assert.deepEqual(b.shows, { cultures: ["romania"], holidays: { "paques-fr": true } });
     assert.equal(state("paques-fr", b), "added");
     // coloured tick → a click unticks it
-    assert.equal(text(CHANGE.toggle(b, "paques-fr")), text(start));
+    assert.equal(text(CHANGE.toggle(b, "paques-fr")), text(pinned));
     // the #35 use case
     let c = CHANGE.toggle(CHANGE.toggle(CHANGE.toggle(start, "paste-ro"), "paques-fr"), "bozic-rs");
-    assert.deepEqual(c.shows, { holidays: { "bozic-rs": true, "paques-fr": true, "paste-ro": false } });
+    assert.deepEqual(c.shows, { cultures: ["romania"], holidays: { "bozic-rs": true, "paques-fr": true, "paste-ro": false } });
     // a coloured tick becomes a grey tick when its group is switched on, and goes off with it (section 8)
     c = CHANGE.follow(c, "serbia", null, true);
     assert.equal(state("bozic-rs", c), "inherited");
@@ -488,7 +525,7 @@ describe("the changes", () => {
     assert.deepEqual(P.calendarBlocks(fr).map((b) => [b.calendar, b.national.on, b.regional.on]), [["romania", true, true], ["france", true, true]]);
     const half = CHANGE.follow(fr, "france", "regional", false);
     assert.deepEqual(half.shows, { cultures: ["romania", "france/national"] });
-    assert.deepEqual(CHANGE.follow(half, "france", "national", false).shows, undefined, "both halves off: the country is gone (back to the default, Romania)");
+    assert.deepEqual(CHANGE.follow(half, "france", "national", false).shows, { cultures: ["romania"] }, "both halves off: the country is gone (Romania stays written down)");
     assert.deepEqual(P.addable(start).map((o) => o.value), ["netherlands", "germany", "usa", "france", "portugal", "serbia"], "in CALENDAR_ORDER, the followed one left out");
     assert.deepEqual(P.addable({ shows: { cultures: [] } }).map((o) => o.label), ["Netherlands", "Germany", "United States", "Romania", "France", "Portugal", "Serbia"]);
     assert.deepEqual([...T.CALENDAR_ORDER].sort(), Object.keys(CULTURES).sort(), "CALENDAR_ORDER names every calendar once");
@@ -498,7 +535,7 @@ describe("the changes", () => {
     const un = CHANGE.toggle(start, "paste-ro");
     const none = CHANGE.follow(un, "romania", null, false);
     assert.deepEqual(none.shows, { cultures: [] });
-    assert.equal(text(CHANGE.follow(none, "romania", null, true)), text(start));
+    assert.equal(text(CHANGE.follow(none, "romania", null, true)), text(pinned));
     // unticking single regional holidays keeps the regional switch on
     const reg = CHANGE.toggle(start, "cucii-ro");
     assert.equal(P.calendarBlocks(reg)[0].regional.on, true);
@@ -512,7 +549,7 @@ describe("the changes", () => {
   });
   test("Clear my changes: every hand-made tick and untick goes; everyday switches and unknown ids stay", () => {
     const many = CHANGE.shows({ ...start, seasons: { "zz-old": true } }, { "rusalii-ro": false, "craciun-ro": false, snowman: false, "paques-fr": true });
-    assert.equal(text(CHANGE.clear(many)), '{"type":"custom:skyfolk-card","entity":"weather.home","shows":{"everyday":{"snowman":false}},"seasons":{"zz-old":true}}');
+    assert.equal(text(CHANGE.clear(many)), '{"type":"custom:skyfolk-card","entity":"weather.home","shows":{"cultures":["romania"],"everyday":{"snowman":false}},"seasons":{"zz-old":true}}');
     assert.equal(summary(many).changed, 3);
   });
   test("Reset all: every setting back to what a new card gets: type, Home Assistant's own keys, the first weather entity, no shows.cultures (the home's calendar)", () => {
@@ -535,7 +572,7 @@ describe("the changes", () => {
     assert.deepEqual(P.unknowns(c), [{ kind: "cultures", key: "atlantis" }, { kind: "cultures", key: "Romania" }, { kind: "cultures", key: "romania/all" }, { kind: "holidays", key: "zz-future" }, { kind: "everyday", key: "zz-rain" }, { kind: "seasons", key: "zz-old" }]);
     let d = c;
     for (const u of P.unknowns(c)) d = CHANGE.drop(d, u.kind, u.key);
-    assert.deepEqual(d, { type: "custom:skyfolk-card", shows: { holidays: { "paste-ro": false } } });
+    assert.deepEqual(d, { type: "custom:skyfolk-card", shows: { cultures: ["romania"], holidays: { "paste-ro": false } } });
     assert.deepEqual(P.unknowns(d), []);
   });
   test("whole numbers: digits only, two at most, anything else dropped as it arrives; empty or out of range writes nothing; a number, never text", () => {
@@ -609,7 +646,7 @@ describe("the changes", () => {
   test("the old seasons: moves on the first change, and is untouched without one", () => {
     const old = { type: "custom:skyfolk-card", seasons: { snowman: false, "craciun-ro": false, "ignat-ro": true } };
     const next = CHANGE.option(old, "intensity", 50);
-    assert.equal(text(next), '{"type":"custom:skyfolk-card","intensity":50,"shows":{"holidays":{"craciun-ro":false},"everyday":{"snowman":false}},"versions":{"intensity":2}}');
+    assert.equal(text(next), '{"type":"custom:skyfolk-card","intensity":50,"shows":{"cultures":["romania"],"holidays":{"craciun-ro":false},"everyday":{"snowman":false}},"versions":{"intensity":2}}');
     assert.deepEqual(behaviour({ ...next, intensity: 100 }).all, behaviour(old).all);
     assert.equal(text(old), '{"type":"custom:skyfolk-card","seasons":{"snowman":false,"craciun-ro":false,"ignat-ro":true}}', "the given object is not changed");
   });
@@ -756,7 +793,7 @@ describe("the rows", () => {
     assert.deepEqual([cal.tags, cal.kind, cal.kindText, cal.countries], [["Romania"], "regional", "Regional · Muntenia, Dobrogea", ["romania"]], "the region is plain text, never a tag or a filter");
     assert.deepEqual([row("ignat-ro", 2026, 12, 1).kind, row("ignat-ro", 2026, 12, 1).kindText], ["national", "National"]);
     assert.ok(cal.hay.includes("muntenia") && cal.hay.includes("romania"), "searchable by its country and its region's name");
-    assert.deepEqual(row("martinstag-de", 2026, 12, 1).tags, ["Germany", "Netherlands"]);
+    assert.deepEqual(row("martinstag-de", 2026, 12, 1).tags, ["Netherlands", "Germany"]);
     assert.deepEqual(P.playingOn({}, DAY.num(2027, 3, 8)), ["martisor-ro", "opt-martie-ro"], "ON NOW marks every show that takes turns that day");
   });
   test("the \"they take turns\" note: a row whose next main day another ticked show shares", () => {

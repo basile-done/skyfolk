@@ -177,8 +177,9 @@ function phaseLines(w) {
 }
 // With no calendar followed, which words: "No calendar chosen", or, when
 // Skyfolk has no calendar for the home's country (uncoveredHome), "No
-// calendar for DR Congo yet" (the country named in the home's language) →
-// { key, vars }; the dialog's line is key + "Line".
+// calendar for Czechia yet" (the country named in the home's language), or
+// "No calendar for this home yet" when the country cannot be named or the
+// home has none → { key, vars }; the dialog's line is key + "Line".
 function noneKey(hass) {
   const c = uncoveredHome();
   if (!c) return { key: "noCountry", vars: {} };

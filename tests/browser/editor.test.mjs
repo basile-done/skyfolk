@@ -273,14 +273,14 @@ for (const haform of [true, false]) {
       // keyboard: Enter on National: both off removes the country, the focus goes to Add a country
       await p.getByRole("button", { name: /^National \d+, France$/ }).focus();
       await p.keyboard.press("Enter");
-      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card" }, "both off: the country is gone");
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", shows: { cultures: ["romania"] } }, "both off: the country is gone (the calendars stay written down)");
       await p.evaluate(() => window.ed.setConfig($last().config));
       assert.equal(await p.evaluate(() => $focus() === $ed(".addsel")), true);
       // the remove button
       await p.getByLabel("Add a calendar").selectOption("serbia");
       await p.evaluate(() => window.ed.setConfig($last().config));
       await p.getByRole("button", { name: "Remove Serbia" }).click();
-      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card" });
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", shows: { cultures: ["romania"] } });
       await p.evaluate(() => window.ed.setConfig($last().config));
       // keyboard on a holiday's checkbox
       const box = p.getByRole("checkbox", { name: "Moș Nicolae" });
@@ -288,12 +288,12 @@ for (const haform of [true, false]) {
       assert.equal(await box.evaluate((b) => b.getRootNode().getElementById(b.getAttribute("aria-describedby")).textContent), "Romania · National");
       await box.focus();
       await p.keyboard.press("Space");
-      assert.deepEqual(await p.evaluate(() => $last().config.shows), { holidays: { "mos-nicolae-ro": false } });
+      assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania"], holidays: { "mos-nicolae-ro": false } });
       await p.evaluate(() => window.ed.setConfig($last().config));
       assert.equal(await box.evaluate((b) => b.getRootNode().activeElement === b), true, "the focus stays on the checkbox");
       // everyday shows: a short list of switches
       await p.getByRole("switch", { name: "Snowman" }).click();
-      assert.deepEqual(await p.evaluate(() => $last().config.shows), { holidays: { "mos-nicolae-ro": false }, everyday: { snowman: false } });
+      assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania"], holidays: { "mos-nicolae-ro": false }, everyday: { snowman: false } });
     }, { haform });
 
     edTest("the editor file is requested once, only after the shell is shown, from the card's folder; nothing else; no storage; nothing left behind", async (p) => {
@@ -391,7 +391,7 @@ describe("the editor, other cases", () => {
     assert.match(got.reset, /^Reset by an update: Take breaks and Animation strength\. The value stored before has no effect now; it is dropped when you change any setting and save\.$/, "a decimal of before the percents (intensity 0.5) too");
     assert.equal(got.first, undefined, "opening hands the dialog nothing, so Cancel asks nothing");
     await p.getByRole("button", { name: "Remove calendar atlantis" }).click();
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, feels_like: false, shows: { holidays: { "zz-future": true } } }, "the first change: the old values go from the text too");
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, feels_like: false, shows: { cultures: ["romania"], holidays: { "zz-future": true } } }, "the first change: the old values go from the text too");
     assert.match(await p.evaluate(() => $ed(".rs").textContent), /^Reset by an update: .*Take breaks/, "the note stays");
     await p.evaluate(() => window.ed.setConfig($last().config));
     assert.equal(await p.evaluate(() => !!$ed(".adv .rst")), true, "Reset all is at the end of Advanced");

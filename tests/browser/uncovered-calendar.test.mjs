@@ -10,7 +10,8 @@
 // holidays of any of them can be followed; Reset all comes back to no
 // calendar, not to another country's. Nothing is empty without a line
 // saying why, and no page error. A covered home's bare card follows its own
-// calendar (Romania's, Germany's).
+// calendar (Romania's, Germany's). A home with no country set (or one that
+// is not a country code) follows no calendar ("this home").
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { harness, assertNoErrors, snap } from "./lib/browser.mjs";
@@ -151,3 +152,28 @@ for (const [code, name, named] of COUNTRIES) {
     }, { haform: true, query: { country: code, later: "1" } });
   });
 }
+
+describe("a home with no country set: no calendar", () => {
+  const T0 = "No calendar for this home yet";
+  for (const [country, what, has] of [["none", "no country set", undefined], ["XYZ", "a country that is not a code", "XYZ"]]) {
+    const q = { country };
+    h.test(`${what}: a bare card follows no calendar; the today card says so`, async (p) => {
+      const got = await p.evaluate(() => ({ country: window.mock.hass.config.country, cultures: window.sfTest.culturesOf(window.mock.wb._config), stub: window.sfTest.SkyfolkCard.getStubConfig(window.mock.hass) }));
+      assert.deepEqual(got, { country: has, cultures: [], stub: { entity: "weather.home" } });
+      await placeToday(p);
+      assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".s").textContent), T0);
+      await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+      await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
+      assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".body p").textContent), "Skyfolk has no calendar for this home yet, so no holiday plays; the everyday shows still come with their weather.");
+    }, { ...DAY6, query: q });
+
+    edTest(`${what}: the editor on a new card says the same`, async (p) => {
+      await p.evaluate(() => window.openEditor({ type: "custom:skyfolk-card", ...window.sfTest.SkyfolkCard.getStubConfig(window.hass) }));
+      await editorReady(p);
+      const got = await p.evaluate(() => ({ label: window.ed.shadowRoot.querySelector(".lbl").textContent, changes: window.changes.length }));
+      assert.equal(got.label, `${T0} · 0 holidays on`);
+      assert.equal(await p.evaluate(() => window.ed.shadowRoot.querySelector(".hint").textContent), "Skyfolk has no calendar for this home yet. You can follow other calendars: add one below to play its holidays; the everyday shows play meanwhile.");
+      assert.equal(got.changes, 0, "opening writes nothing");
+    }, { haform: true, query: { ...q, later: "1" } });
+  }
+});

@@ -3,7 +3,7 @@
 export const version = "0.3.1";
 export default function (K) {
 "use strict";
-const { $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn } = K;
+const { $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -343,10 +343,12 @@ const everydayOf = () => SEASONS.filter(isEveryday);
 // A show by id; an old id (SHOW_ALIASES) gives its new show, so a config that names one shows it ticked.
 const byId = (id) => showById(id);
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x)) && b.every((x) => a.includes(x));
-// Calendars in a fixed order: the core's list first, then any other id (a
-// calendar of a newer release, kept), alphabetically; each once.
+// Calendars in the order the editor shows them: the order people are
+// offered them in (CALENDAR_ORDER), then any other id (a calendar of a newer
+// release, kept), alphabetically; each once. (The stored list keeps its own
+// order: core's groupsText.)
 function sortCultures(list) {
-  const ids = Object.keys(CULTURES), rank = (c) => (ids.includes(c) ? ids.indexOf(c) : ids.length);
+  const ids = CALENDAR_ORDER, rank = (c) => (ids.includes(c) ? ids.indexOf(c) : ids.length);
   return [...new Set(list)].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 // The configuration as the card plays it (a value stored under another
@@ -597,8 +599,9 @@ function unknowns(cfg) {
 
 // With no calendar followed, which words (the summary's first part and the
 // hint under it): "No calendar chosen", or, when Skyfolk has no calendar
-// for the home's country (uncoveredHome), "No calendar for DR Congo yet"
-// (named in the language of locale) → { label, hint }.
+// for the home's country (uncoveredHome), "No calendar for Czechia yet"
+// (named in the language of locale), or "No calendar for this home yet" when
+// the country cannot be named or the home has none → { label, hint }.
 function noneText(locale) {
   const c = uncoveredHome();
   if (!c) return { label: tr("noCountry"), hint: tr("noCountryHint") };
@@ -801,7 +804,7 @@ function datesOf(s, o, locale, fmt = dateFormat(locale)) {
 // folded.
 function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg), sfmt = shortFormat(locale)) {
   const state = rowState(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id).filter((r) => r !== NATIONWIDE), turns = turnMates(s, o, onList);
-  const countries = (s.cultures || []).filter((c) => CULTURES[c]);
+  const countries = sortCultures((s.cultures || []).filter((c) => CULTURES[c]));
   const tags = countries.map((c) => CULTURES[c]), on = state === "inherited" || state === "added";
   const sub = [tags.join(", "), kindText(s), state === "excluded" ? tr("offTag") : state === "added" ? tr("addedTag") : ""].filter(Boolean).join(" · ");
   return {
@@ -2078,13 +2081,14 @@ class Editor {
     if (this.keyOf(h) !== this.key) this.render();
   }
 
-  // What a new hass redraws for: the locale, the date and the entities (the
-  // lists), and what the weather entity gives (the Weather section's notes
-  // and header). Other state changes redraw nothing.
+  // What a new hass redraws for: the locale, the date, the home (its country,
+  // and whether Skyfolk has its calendar), the entities (the lists), and what
+  // the weather entity gives (the Weather section's notes and header). Other
+  // state changes redraw nothing.
   keyOf(h) {
     const ids = Object.keys((h && h.states) || {}).filter((id) => /^(weather|sun)\./.test(id)).sort().join();
     const cfg = this.cfg || {};
-    return [localeOf(h), today(), homeFrom(h), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
+    return [localeOf(h), today(), homeFrom(h), uncoveredHome(), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
   }
 
   set lovelace(l) {
