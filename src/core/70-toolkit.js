@@ -340,14 +340,20 @@ const steadyGlowHtml = (size, x, y, o = {}) => `<div class="glow"${o.attrs ? ` $
 // A picture floating up from (x, y) (its bottom centre) and fading; o: dx,
 // up (30), ms (1800), delay, cls, frame (0), op (1: its opacity at the
 // fullest), clear (held low enough that it never rises into the keep-clear
-// zone: for a parent fixed at the stage's origin).
+// zone: for a parent fixed at the stage's origin). In a decoration's box
+// (steam over a stall, Zs over a nest) it rises no higher than the line: a
+// box lowered onto a stand-in card has its top on it, so there it rises
+// less, or only fades in and out where it is (#123).
+// A decoration's box (not the weather's), whose top is on the screen at its style.top.
+const inDecorBox = (e) => !!(e && e.classList && e.classList.contains("db") && e.parentNode && e.parentNode.dataset && "sfDecor" in e.parentNode.dataset && !("sfWeather" in e.parentNode.dataset));
 function rise(run, parent, sp, x, y, o = {}) {
-  const up = o.up || 30;
+  let up = o.up || 30;
   if (o.clear) y = Math.max(KEEP.y + sp.h + up + 4, y);
+  else if (inDecorBox(parent)) up = Math.max(0, Math.min(up, Math.floor((parseFloat(parent.style.top) || 0) + y - sp.h - KEEP.y)));
   const el = frameEl(sp, o.frame || 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,-${up}px) scale(1)`, opacity: 0 }],
+  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-${Math.min(8, up)}px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,-${up}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 

@@ -451,16 +451,12 @@ describe("the television profile", () => {
   // The same for the shows whose things on the cards came in from above:
   // the New Year clock (the midnight family's), Weihnachten's corner things,
   // and the corner things and the ball's pole of the other New Year shows
-  // settle in place from their foot (settleIn, #124). Each show's self-test
-  // part and weather, one row of cards under the strip, every frame sampled
-  // from before its decorations appear until the show ends (or 90 s).
-  // LEFT: what this finds that is not fixed yet (a todo until it is): what
-  // rises out of a lowered box over the line, Anul Nou's fountains' sparks
-  // and Oud en Nieuw's steam over the stall.
-  const LEFT = {
-    "anul-nou-ro": "the fountains' sparks rise over the weather strip with one row of cards",
-    "oud-en-nieuw-nl": "the steam over the stall rises over the line with one row of cards",
-  };
+  // settle in place from their foot (settleIn, #124). Anul Nou's fountains'
+  // sparks and the clock's strike, particles in the decorations' own group,
+  // are held under the line like the show's own (#123). Each show's
+  // self-test part and weather, one row of cards under the strip, every
+  // frame sampled from before its decorations appear until the show ends
+  // (or 90 s).
   for (const id of ["anul-nou-ro", "weihnachten-de", "jour-de-l-an-fr", "new-year-us", "oud-en-nieuw-nl", "passagem-de-ano-pt", "silvester-de"]) h.test(`tv 1080p, one row of cards in view: nothing of ${id}'s decorations in the keep-clear zone, on any frame`, async (p) => {
     const part = await p.evaluate((id) => (sfTest.season(id).selftest || {}).part || "day", id);
     await prepareShow(p, id, part, { timeout: 60000 });
@@ -488,7 +484,7 @@ describe("the television profile", () => {
     assert.equal(r.rows, 1, "one row of cards");
     assert.ok(r.seen.length, "something of the show was drawn");
     assert.deepEqual(r.hits, [], "nothing in the zone, on any frame");
-  }, { ...ROW, todo: LEFT[id], timeout: 240000 });
+  }, { ...ROW, timeout: 240000 });
 
   test("the ceilings keep to their rules", () => {
     assert.ok(COUNTS.running <= 150, `running animations: ceiling ${COUNTS.running}, never above 150`);

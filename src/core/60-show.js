@@ -90,7 +90,20 @@ class ShowRun {
       }
       if ("sfFixed" in el.dataset) return kf;
       if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
-      if (el.parentNode !== this.stage) return kf; // a decoration's own: DECOR placed it
+      const p = el.parentNode;
+      if (p !== this.stage) {
+        // A decoration's box (and what is in it) DECOR placed, under the
+        // line. A particle the show put in a decoration's group itself (the
+        // fountains' sparks, a popper's paper; puff(…, { parent: d.g }))
+        // moves in the screen's px as the show's own do, and is held out of
+        // the zone the same way, from where its own top puts it (#123: the
+        // sparks rose 60 px over the strip on one row of cards). Not the
+        // weather's groups (caps, puddles).
+        if (el.classList.contains("db") || !p || !p.dataset || !("sfDecor" in p.dataset) || "sfWeather" in p.dataset) return kf;
+        const f = foldTranslates(kf), h = parseFloat(el.style.height) || 0, y0 = parseFloat(el.style.top) || 0, g = scaleGrow(f, h, el.style.transformOrigin);
+        const out = keepAbove(keepBelow(f, KEEP.y + g - y0, h), KEEP.floor - h - g - y0);
+        return out === f ? kf : out;
+      }
       const h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(kf, h, el.style.transformOrigin);
       return keepAbove(keepBelow(kf, KEEP.y + g, h), KEEP.floor - h - g);
     }

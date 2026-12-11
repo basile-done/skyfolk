@@ -1413,9 +1413,22 @@ const GLOW_R = 0.5, GLOW_PULSE = 1.06;
 function showRects(rect = (e) => e.getBoundingClientRect()) {
   const out = [];
   const shown = (e, stop) => { for (let n = e; n && n !== stop && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (+cs.opacity < 0.05 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
-  const box = (els) => {
+  // stop: measure each element as clipped by its ancestors up to stop that
+  // clip (a frame window shows one frame of a whole sheet: the sheet's other
+  // frames are not drawn, and a box that turns would lift them past the box)
+  const box = (els, stop) => {
     let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
-    for (const e of els) { const q = rect(e); if (!q.width || !q.height) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
+    for (const e of els) {
+      let q = rect(e);
+      if (!q.width || !q.height) continue;
+      if (stop) for (let n = e.parentElement; n && n !== stop; n = n.parentElement) {
+        if (getComputedStyle(n).overflow === "visible") continue;
+        const k = rect(n);
+        q = { left: Math.max(q.left, k.left), top: Math.max(q.top, k.top), right: Math.min(q.right, k.right), bottom: Math.min(q.bottom, k.bottom) };
+      }
+      if (!(q.right > q.left && q.bottom > q.top)) continue;
+      l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+    }
     return r > l ? { l, t, r, b } : null;
   };
   const kindOf = (e, top, own) => { for (let n = e; n && n !== top; n = n.parentElement) { if ("sfFixed" in n.dataset) return "fixed"; if ("sfTied" in n.dataset) return "tied"; } return own; };
@@ -1455,7 +1468,7 @@ function showRects(rect = (e) => e.getBoundingClientRect()) {
     for (const d of g.querySelectorAll(".db")) {
       if (!shown(d, g)) continue;
       const media = [...d.querySelectorAll("img,svg,canvas,.pt")].filter((i) => shown(i, d));
-      const q = box(media.length ? media : [d]);
+      const q = media.length ? box(media, d) : box([d]);
       if (q) out.push({ kind: weather ? "weather" : "decor", name, ...q });
       const gl = box(glows(d, d));
       if (gl) out.push({ kind: "decor", name: `${name} glow`, ...gl });
@@ -1505,6 +1518,23 @@ function keepBelow(kf, lim, h = 0, vh = typeof innerHeight === "number" ? innerH
   const out = kf.map((f, i) => ({ ...f, transform: `translate(${P[i].x}px,${Math.round(ys[i])}px)${P[i].rest}` }));
   if (drop) out.forEach((f, i) => { f.opacity = i ? 1 : 0; });
   return out;
+}
+// A particle's move written as two translations, translate(a, b)
+// translate(c, d) (where it starts, then how far it goes: the fountains'
+// sparks, a popper's paper), as the one it is, translate(a + c, b + d), so
+// the safety net reads it (keepBelow, keepAbove); keyframes without such a
+// pair are left as they are. → the keyframes (the same array if none changed)
+const TWO_MOVES = /^\s*translate\(\s*(-?[\d.]+)(?:px)?\s*,\s*(-?[\d.]+)(?:px)?\s*\)\s*translate\(\s*(-?[\d.]+)(?:px)?\s*,\s*(-?[\d.]+)(?:px)?\s*\)/;
+function foldTranslates(kf) {
+  if (!Array.isArray(kf)) return kf;
+  let any = false;
+  const out = kf.map((k) => {
+    const m = k && typeof k.transform === "string" && TWO_MOVES.exec(k.transform);
+    if (!m) return k;
+    any = true;
+    return { ...k, transform: `translate(${+m[1] + +m[3]}px,${+m[2] + +m[4]}px)${k.transform.slice(m[0].length)}` };
+  });
+  return any ? out : kf;
 }
 // translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.
 function xyOf(tr) {
@@ -2887,7 +2917,20 @@ class ShowRun {
       }
       if ("sfFixed" in el.dataset) return kf;
       if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
-      if (el.parentNode !== this.stage) return kf; // a decoration's own: DECOR placed it
+      const p = el.parentNode;
+      if (p !== this.stage) {
+        // A decoration's box (and what is in it) DECOR placed, under the
+        // line. A particle the show put in a decoration's group itself (the
+        // fountains' sparks, a popper's paper; puff(…, { parent: d.g }))
+        // moves in the screen's px as the show's own do, and is held out of
+        // the zone the same way, from where its own top puts it (#123: the
+        // sparks rose 60 px over the strip on one row of cards). Not the
+        // weather's groups (caps, puddles).
+        if (el.classList.contains("db") || !p || !p.dataset || !("sfDecor" in p.dataset) || "sfWeather" in p.dataset) return kf;
+        const f = foldTranslates(kf), h = parseFloat(el.style.height) || 0, y0 = parseFloat(el.style.top) || 0, g = scaleGrow(f, h, el.style.transformOrigin);
+        const out = keepAbove(keepBelow(f, KEEP.y + g - y0, h), KEEP.floor - h - g - y0);
+        return out === f ? kf : out;
+      }
       const h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(kf, h, el.style.transformOrigin);
       return keepAbove(keepBelow(kf, KEEP.y + g, h), KEEP.floor - h - g);
     }
@@ -3397,14 +3440,20 @@ const steadyGlowHtml = (size, x, y, o = {}) => `<div class="glow"${o.attrs ? ` $
 // A picture floating up from (x, y) (its bottom centre) and fading; o: dx,
 // up (30), ms (1800), delay, cls, frame (0), op (1: its opacity at the
 // fullest), clear (held low enough that it never rises into the keep-clear
-// zone: for a parent fixed at the stage's origin).
+// zone: for a parent fixed at the stage's origin). In a decoration's box
+// (steam over a stall, Zs over a nest) it rises no higher than the line: a
+// box lowered onto a stand-in card has its top on it, so there it rises
+// less, or only fades in and out where it is (#123).
+// A decoration's box (not the weather's), whose top is on the screen at its style.top.
+const inDecorBox = (e) => !!(e && e.classList && e.classList.contains("db") && e.parentNode && e.parentNode.dataset && "sfDecor" in e.parentNode.dataset && !("sfWeather" in e.parentNode.dataset));
 function rise(run, parent, sp, x, y, o = {}) {
-  const up = o.up || 30;
+  let up = o.up || 30;
   if (o.clear) y = Math.max(KEEP.y + sp.h + up + 4, y);
+  else if (inDecorBox(parent)) up = Math.max(0, Math.min(up, Math.floor((parseFloat(parent.style.top) || 0) + y - sp.h - KEEP.y)));
   const el = frameEl(sp, o.frame || 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,-${up}px) scale(1)`, opacity: 0 }],
+  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-${Math.min(8, up)}px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,-${up}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
@@ -6527,7 +6576,7 @@ export const __test = Object.freeze({
   SF, ICONS, LABELS, layersFor,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
-  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
+  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, foldTranslates, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, solarDate, afterNoon, resolveAll, forcedBeat, parsePick,
   SEASONS, season: (id) => showById(id), SHOW_ALIASES, showId, showIds, showById, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,

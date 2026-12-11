@@ -1073,6 +1073,16 @@ describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and 
       K.rise(run, parent, sp, 100, T.KEEP.y);
       assert.match(made[2].html, new RegExp(`top:${Math.round(T.KEEP.y - 6)}px;`), "without clear: where asked");
       assert.match(made[2].html, /translateX\(-0px\)|translateX\(0px\)/, "frame 0 by default");
+      // in a decoration's box whose top is 2 px under the line (lowered onto a stand-in card): steam
+      // whose top starts at the box's top rises 2 px, not 14, so its top never passes the line (#123)
+      const box = { classList: { contains: (c) => c === "db" }, parentNode: { dataset: { sfDecor: "stall" } }, style: { top: `${T.KEEP.y + 2}px` }, appendChild: (e) => made.push(e) };
+      K.rise(run, box, sp, 20, 6, { up: 14, dx: 0 });
+      assert.deepEqual(fx[3].kf.map((k) => k.transform), ["translate(0,0) scale(.6)", "translate(0px,-2px) scale(1)", "translate(0px,-2px) scale(1)"], "held under the line");
+      K.rise(run, box, sp, 20, 40, { up: 14, dx: 0 });
+      assert.equal(fx[4].kf[2].transform, "translate(0px,-14px) scale(1)", "room enough: as asked");
+      const weather = { ...box, parentNode: { dataset: { sfDecor: "caps", sfWeather: "" } } };
+      K.rise(run, weather, sp, 20, 6, { up: 14, dx: 0 });
+      assert.equal(fx[5].kf[2].transform, "translate(0px,-14px) scale(1)", "not the weather's");
     } finally { document.createElement = keep; }
   });
   test("fadeFrame: data[k] at once, the old boxes fade out over the new ones, removed at the end; waits for a running fade; at once when not shown", async () => {

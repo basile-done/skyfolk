@@ -755,6 +755,21 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     assert.ok(past.every((k) => !("opacity" in k)), "no fade");
   });
 
+  test("foldTranslates(): a particle's two translations read as one, so its rise is held under the line (#123)", () => {
+    const { foldTranslates } = T;
+    // the fountains' spark: where it starts, then how far it goes
+    const spark = [{ transform: "translate(616px,116px) translate(0,0)", opacity: 1 }, { transform: "translate(616px,116px) translate(-6.5px,-60px)", opacity: 1, offset: 0.5 }, { transform: "translate(616px,116px) translate(-11px,-14px) scale(.5)", opacity: 0 }];
+    const f = foldTranslates(spark);
+    assert.deepEqual(f.map((k) => k.transform), ["translate(616px,116px)", "translate(609.5px,56px)", "translate(605px,102px) scale(.5)"]);
+    assert.deepEqual(f.map((k) => [k.opacity, k.offset]), spark.map((k) => [k.opacity, k.offset]), "the rest of each keyframe kept");
+    const held = keepBelow(f, 109, 3);
+    assert.ok(held.every((k) => +/translate\([^,]+,\s*(-?[\d.]+)px/.exec(k.transform)[1] >= 109 - 0.5), `the rise flattened under the line: ${held.map((k) => k.transform).join(" | ")}`);
+    assert.equal(keepBelow(spark, 109, 3), spark, "unfolded, the safety net cannot read it");
+    const one = [{ transform: "translate(1px,2px)" }, { transform: "rotate(3deg)" }];
+    assert.equal(foldTranslates(one), one, "nothing to fold: the same keyframes");
+    const pc = [{ transform: "translate(-50%,0px) translate(4px,5px)" }];
+    assert.equal(foldTranslates(pc), pc, "a percentage is not read");
+  });
   test("keepBelow(): what it reads and what it leaves alone", () => {
     const lim = 109;
     // the hop-out after a halt: a committed matrix plus translateY
