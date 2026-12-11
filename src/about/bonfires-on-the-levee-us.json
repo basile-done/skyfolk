@@ -1,0 +1,56 @@
+{
+  "id": "bonfires-on-the-levee-us",
+  "summary": "On Christmas Eve, families in Louisiana's river parishes above New Orleans light a long row of bonfires on the levee, the grassy bank that holds back the Mississippi. They build the tall cones of logs themselves, round a centre pole, in the weeks after Thanksgiving. Local lore says the fires light the way for Papa Noël.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "23 December: the stacks stand finished",
+      "phases": {
+        "small": "dark",
+        "dawn": ["stack", "ready"],
+        "morning": ["stack", "ready"],
+        "afternoon": ["stack", "ready"],
+        "dusk": "ready",
+        "night": "ready"
+      }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "24 December, Christmas Eve: the lighting of the bonfires",
+      "phases": {
+        "small": "dark",
+        "dawn": ["chairs", "ready"],
+        "morning": ["chairs", "ready"],
+        "afternoon": ["chairs", "ready"],
+        "dusk": "gather",
+        "night": ["lighting", "burning"]
+      }
+    }
+  ],
+  "scenes": {
+    "dark": "Before dawn the tall cones of logs stand dark in a row along the card tops, the levee's crown. One person walks the row, stops under the first cone, looks up at it and walks on. The walk is the show's own.",
+    "stack": "An adult carries a log up on one shoulder, a child follows with a short one; at a cone the adult reaches up and tosses the log on, the child hands up the next, and the cone stands finished. Families cut the logs and build the stacks from Thanksgiving week, and the finished stacks stand on the levee the day before.",
+    "ready": "Every cone stands finished. An adult and a child walk along the row; the child stops by a cone, the adult looks up and the child points at its top, then they walk on. In life the stacks are about fifteen feet tall, about three times a person; here they are smaller.",
+    "chairs": "On Christmas Eve by day an adult carries a folded lawn chair to the left end of the levee, opens it and sits a moment to try it, one chair at a time, while the child runs to the nearest cone and points at its top. Setting the chairs out early is the show's own; people watch from lawn chairs.",
+    "gather": "At dusk the family comes and sits down facing the unlit row: two adults on the chairs, the child on the grass. One adult stands to read the sky and sits again. On the night, people gather on the lawns and the levee to watch.",
+    "lighting": "In the evening an adult walks to each cone in turn and kneels at its foot; a low flame catches there and, as the adult walks on, the cone burns. The others follow one after another, and the child cheers once. The fires are lit at seven, by local lore to light the way for Papa Noël; some elders say the way to midnight Mass. Firecrackers on the stacks are no longer allowed.",
+    "burning": "The whole row burns with a steady glow and pale smoke while the family sits and watches. In turn the child walks a little way towards the fires and stops well back, two passers-by stroll along another card and one stops to look, or an adult stands and looks along the row as a spark rises from each cone. The fires burn all night; the show ends at solar midnight, when 25 December begins."
+  },
+  "weather": {
+    "rain": "In rain umbrellas stay up and the cones burn low, embers and steam; on the 23rd's evening they are lit a day early, as officials once did for a forecast of heavy rain.",
+    "storm": "In a storm on Christmas Eve the cones are left dark: officials have moved the lighting for heavy rain. An adult and the child look up under umbrellas and hurry home.",
+    "exceptional": "In exceptional weather on Christmas Eve the cones are left dark, and everyone hurries home.",
+    "snow": "In snow the unlit cones carry snow on one side, snow settles on caps and chairs, and the burning cones steam.",
+    "fog": "In fog the fires' glow spreads wider and softer, and everyone out of doors carries a soft glow.",
+    "freezing": "When it is freezing breath shows, someone slips once on the way in, and whoever gets up by the fires ends with hands held out to the warmth.",
+    "cold": "When it is cold the child holds out its hands to the fires from well back.",
+    "cool": "On a cool evening the child holds out its hands to the fires from well back.",
+    "hot": "On a hot, dry Christmas Eve the cones are left dark: one source tells of a drought burn ban that can stop the fires. Everyone out of doors sweats."
+  },
+  "sources": [
+    { "publisher": "64 Parishes, Louisiana Endowment for the Humanities", "title": "Bonfires on the Levee", "url": "https://64parishes.org/bonfires-on-the-levee-1930s" },
+    { "publisher": "PBS NewsHour", "title": "After a three-month burn ban, Christmas Eve bonfires can light up the Mississippi", "url": "https://www.pbs.org/newshour/health/after-a-three-month-burn-ban-christmas-eve-bonfires-can-light-up-the-mississippi" },
+    { "publisher": "St. John the Baptist Parish Government", "title": "Christmas Eve Bonfires Rescheduled to December 23rd", "url": "https://www.sjbparish.gov/News-articles/Christmas-Eve-Bonfires-Rescheduled-to-December-23rd" },
+    { "publisher": "WBRZ", "title": "Lutcher residents prepare for decades-old Christmas Eve tradition", "url": "https://www.wbrz.com/news/lutcher-residents-prepare-for-decades-old-christmas-eve-tradition/" }
+  ]
+}
