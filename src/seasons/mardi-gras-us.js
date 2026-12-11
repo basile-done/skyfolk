@@ -461,10 +461,10 @@ async function paradePass(X) {
     const stops = [], first = crowd && crowd.data.spots[0];
     if (P.now === "night-parade" && legs && first && M[0].kind === "carrier") { // a goer tosses a coin to the nearest carrier
       const L = legs[first.k];
-      stops.push({ leg: first.k, x: onLeg(L, first.x - legDir(L) * 30), who: (m) => m === M[0], action: () => coinToCarrier(X, C, M[0], crowd, first) });
+      stops.push({ leg: first.k, x: onLeg(L, (first.cx ?? first.x) - legDir(L) * 30), action: () => coinToCarrier(X, C, M[0], crowd, first) });
     }
     notes(X, C, M);
-    cheer(X, C, M[0].a, crowd, P.vehicle && !fc);
+    cheer(X, C, M[0].a, crowd, !P.vehicle || !fc); // no float on the cards: they clap for the band
     const band = groupPass(C, legs, M, walkOpts(X, C, legs, M, stops));
     const veh = P.vehicle ? (legs ? (fc ? C.wait(7000).then((go) => go && rollOn(X, C, fc, side, crowd, T)) : null) : band.then((go) => go && rollOn(X, C, null, side, null, T))) : null;
     await Promise.all([band, veh]);
@@ -501,7 +501,7 @@ async function maskersPass(X) {
     const M = kinds.map((kd) => person(X, C, kd, { name: kd === "drum" ? "band" : "masker" }));
     const stops = [];
     if (P.bow) {
-      const L = legs ? legs[k] : edgeLeg(side), x = legs ? onLeg(L, (crowd && crowd.data.spots[0] ? crowd.data.spots[0].x : (L.x0 + L.x1) / 2) - legDir(L) * 40) : innerWidth / 2;
+      const L = legs ? legs[k] : edgeLeg(side), x = legs ? onLeg(L, (crowd && crowd.data.spots[0] ? crowd.data.spots[0].cx ?? crowd.data.spots[0].x : (L.x0 + L.x1) / 2) - legDir(L) * 40) : innerWidth / 2;
       stops.push({ leg: k, x, action: () => bow(C, M.filter((m) => m.kind !== "drum"), crowd) });
     }
     notes(X, C, M);
@@ -529,7 +529,7 @@ async function homePass(X) {
   return castPass(run, { side, legs, ...speeds(X.look, 50) }, async (C) => {
     const M = [person(X, C, "goerA", { name: "goer", beads: P.caught }), ...(P.kid ? [person(X, C, "kid", { name: "kid", beads: 1 })] : [])];
     const k = legs ? Math.min(1, legs.length - 1) : 0, L = legs ? legs[k] : edgeLeg(side);
-    const stops = [{ leg: k, x: legs ? onLeg(L, (L.x0 + L.x1) / 2) : innerWidth / 2, who: (m) => m === M[0], action: async () => {
+    const stops = [{ leg: k, x: legs ? onLeg(L, (L.x0 + L.x1) / 2) : innerWidth / 2, action: async () => {
       const a = M[0].a, coin = wearFrame(a.el, S.coin, 20, -4, "coin", 0);
       C.pose(a, CATCH, a.d);
       if (!(await C.wait(900))) return false;
@@ -577,9 +577,10 @@ async function cakeScene(X) {
   if (d) { propSet(run, d, { f: second ? 1 : 0, lamp: ctx.phase === "night" }); }
   return visit(X, d, async (V) => {
     const { C, L, box } = V, left = box.x + box.w / 2 - S.table.w / 2 - 10, right = box.x + box.w / 2 + S.table.w / 2 + 10;
-    const host = person(X, C, "host", { name: "host" }).a, guests = [person(X, C, "guest", { name: "guest" }).a, ...(second ? [person(X, C, "goerA", { name: "guest" }).a] : [])];
+    const host = person(X, C, "host", { name: "host", look: X.inLook }).a, guests = [person(X, C, "guest", { name: "guest" }).a, ...(second ? [person(X, C, "goerA", { name: "guest" }).a] : [])];
     await routeStepIn(V.X, host, onLeg(L, left), 1, 900);
-    await Promise.all(guests.map((g, i) => C.wait(i * 900).then((go) => go && walkRoute(C, V.legs, { a: g }, V.k, onLeg(L, right + i * 22), {}))));
+    // the guests walk over the cards in the weather and step in on arriving at the table
+    await Promise.all(guests.map((g, i) => C.wait(i * 900).then((go) => go && walkRoute(C, V.legs, { a: g }, V.k, onLeg(L, right + i * 22), {})).then((go) => go && LOOKS.inside(g.el))));
     guests.forEach((g) => C.pose(g, STAND, -1));
     await $(C.hold([[host, [FWD, STAND]]], 1200, 300)); // the knife
     propSet(run, d, { f: 1 }); // a slice cut
@@ -598,6 +599,7 @@ async function cakeScene(X) {
     held.remove();
     C.pose(g, STAND, -1);
     await $(C.wait(600));
+    guests.forEach((x) => LOOKS.inside(x.el, false));
     await Promise.all([...guests.map((x) => walkOff(C, V.legs, { a: x, g: V.k }, {})), C.wait(400).then((go) => go && routeStepOut(V.X, host, -1))]);
   }, (C) => { // no card for the table: the host carries the cake along the bottom edge
     const host = person(X, C, "host", { name: "host" }).a;
@@ -610,7 +612,7 @@ async function costumeScene(X) {
   if (d) propSet(run, d, { f: 7, lamp: ctx.phase === "night" }, false);
   return visit(X, d, async (V) => {
     const { C, L, box } = V, x = box.x + box.w / 2 - S.stand.w / 2 - 12, skin = X.skin();
-    const n = person(X, C, "goerB", { name: "neighbour", skin }).a;
+    const n = person(X, C, "goerB", { name: "neighbour", skin, look: X.inLook }).a;
     await routeStepIn(V.X, n, onLeg(L, x), 1, 900);
     for (let i = 0; i < 4; i++) { // the last gold trim stitched on
       C.pose(n, i % 2 ? STAND : FWD, 1);
@@ -649,6 +651,7 @@ async function closeScene(X) {
     const { C, L, box } = V, x = box.x + box.w / 2 - S.stand.w / 2 - 12, skin = X.skin();
     const m = person(X, C, "maskP", { name: "masker", skin, beads: n });
     await $(walkRoute(C, V.legs, m, V.k, onLeg(L, x), {}));
+    LOOKS.inside(m.a.el); // home: in at the stand
     C.pose(m.a, STAND, 1);
     await $(C.wait(500));
     C.swap(m.a, S["maskPbare" + skin]); // the mask comes off
@@ -695,7 +698,8 @@ async function play(run, ctx) {
   const S = sprites(), W = run.mg || (run.mg = { step: 0, cakes: 0, swagAt: new Set() }), D = diaryOf(run, "mgDate");
   const side = W.step++ % 2 ? -1 : 1, P = plan(ctx, D.st), phone = innerWidth < 600;
   let sk = Math.floor(Math.random() * 3);
-  const X = { run, S, ctx, P, D, W, side, phone, look: LOOKS.of(ctx, { indoor: P.indoor }), skin: () => sk++ % 3 };
+  // the weather's look for every walk; the indoor look only for the one who steps in beside the table or the stand
+  const X = { run, S, ctx, P, D, W, side, phone, look: LOOKS.of(ctx), inLook: LOOKS.of(ctx, { indoor: true }), skin: () => sk++ % 3 };
   if (!propLive(W.swags)) W.swags = swagsOn(X);
   if (!(await run.settle(1500))) return;
   diaryMark(D, "n", (D.st.n | 0) + 1); // the beat begins: the date has seen one more

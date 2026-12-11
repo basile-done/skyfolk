@@ -2,7 +2,8 @@
 // Tuesday morning the band and the float with its riders, beads caught by
 // the goers; the night parade's torch carriers with steady flames, none in a
 // storm; the king cake on its table; Tuesday evening's maskers and the
-// ending at the costume stand; umbrellas in the rain (not for the band); the
+// ending at the costume stand; umbrellas in the rain (not for the band, nor
+// for the host at the table); snow on the float, a miss gone into it; the
 // real date. Scrolling, dialogs, keep-clear and teardown: the conformance
 // suites.
 import { describe } from "node:test";
@@ -60,6 +61,24 @@ describe("mardi-gras-us", () => {
     await until(p, () => T.decor("mg-crowd").some((b) => b.querySelectorAll(":scope > img").length > 0), null, 20000);
     assert.equal(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="carrier"], #skyfolk-show [data-sf-actor="band"]')].some((a) => a.querySelector('[data-look="umbrella"]'))), false);
   }, { mode: "window", cfg: cfg("lead:1", "rainy", "dusk", { rising: false }), timeout: 90000 });
+
+  h.test("rain on Sunday at dawn: the guest walks to the cake under an umbrella, the host at the table has none", async (p) => {
+    await seen(p, actor("host"));
+    await seen(p, actor("guest"));
+    const u = await p.evaluate((ss) => ss.map((s) => !!document.querySelector(`${s} [data-look="umbrella"]`)), [actor("host"), actor("guest")]);
+    assert.deepEqual(u, [false, true]);
+  }, { mode: "window", cfg: cfg("lead", "rainy", "dawn", { rising: true }), timeout: 90000 });
+
+  h.test("snow on Tuesday morning: snow on the float; a string that misses is gone into the snow, nothing left lying on the card", async (p) => {
+    await seen(p, actor("float"), 60000);
+    assert.ok(await p.evaluate((s) => !!document.querySelector(`${s} [data-look="snow"]`), actor("float")), "the float's snow");
+    const most = await p.evaluate(async () => {
+      let m = 0;
+      for (let t = 0; t < 12000; t += 150) { m = Math.max(m, sfTest.SHOW.run ? sfTest.SHOW.run.gifts.size : 0); await new Promise((r) => setTimeout(r, 150)); }
+      return m;
+    });
+    assert.equal(most, 0, "no throw left lying");
+  }, { mode: "window", cfg: cfg("day", "snowy", "morning", { temperature: -2 }), timeout: 120000 });
 
   h.test("on its real dates: Shrove Tuesday 2027 is 9 February, the Sunday 7 February the lead-up", async (p) => {
     await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);

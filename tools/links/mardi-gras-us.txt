@@ -11,6 +11,7 @@ Tuesday, afternoon: two maskers on foot, the band, the decorated truck throwing 
 Tuesday, afternoon, windy: swags streaming, beads fall short | mardi-gras-us:day,windy,afternoon,17
 Tuesday, morning, snow: snow on the float and heads, a string dug out of the cap | mardi-gras-us:day,snowy,morning,freezing,-3
 Tuesday, morning, hot: dark glasses on goers and band, the masked ones sweat | mardi-gras-us:day,sunny,morning,hot,33
+Tuesday, morning, wild weather: no float or truck, the band and goers alone | mardi-gras-us:day,exceptional,morning,15
 Tuesday, morning, storm: a hurried band, three throws, no ball | mardi-gras-us:day,lightning-rainy,morning,15
 Tuesday, morning, fog: lamps on the float by day, a glow on the walkers | mardi-gras-us:day,fog,morning,9
 Tuesday, evening: the mask off and hung up, the beads beside it, the lamp; in turn the maskers and the drum | mardi-gras-us:day,clear-night,night,rising:0,11
