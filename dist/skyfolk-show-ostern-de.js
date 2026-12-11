@@ -5,7 +5,7 @@ export const id = "ostern-de";
 export const helpers = ["diary","eggs","props"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, blankFirst, breath, cast, castPass, defineSeason, diaryMark, diaryOf, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, fr, frameHtml, glowHtml, grid, harePass, lazyArt, line, mirror, out, propLive, propSet, puff, px, rise, smallHours, snowTop, stamp, sweat, tint, upperCards, westernEaster } = K;
+const { $, BASKET_FULL, DATE, DECOR, GLOW_PULSE, GLOW_R, LOOKS, PAL, basketArt, basketOn, blank, blankFirst, breath, cast, castPass, defineSeason, diaryMark, diaryOf, dots, eggArt, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, fr, frameHtml, glowHtml, grid, harePass, lazyArt, line, mirror, out, propLive, propSet, puff, px, rise, smallHours, snowTop, stamp, sweat, tint, upperCards, westernEaster } = K;
 { // the show's own code
 // ostern-de: Ostern, Easter in Germany, Good Friday to Easter Monday (Good Friday: calm, only the twigs in a vase hung with blown, painted eggs; Holy Saturday: neighbours carry brushwood to a pile by day and light the Easter fire at dusk, then stand round it with bread on sticks; Easter Sunday: the brown hare with its pannier hides dyed eggs half behind the cards before it is light, a child with a basket hunts them from the morning, the lamb cake on a card; Easter Monday: the full basket and the cut cake, a child walks past with the basket, the hare hops by)
 //
@@ -198,12 +198,17 @@ function layout(cards) {
 const flamePair = (ctx) => (ctx && (ctx.family === "rain" || ctx.family === "storm") ? FLAME_PAIR.low : ctx && /windy/.test(ctx.condition || "") ? FLAME_PAIR.wind : FLAME_PAIR.up);
 // One of the show's things in its place (made once per window): twigs, cake, pile.
 // lit: a fire lit before (in an earlier window) burns from the start. The
-// pile's box has GLOW_PAD px of room over it, so the visible part of the
+// pile's box has glowPad px of room over it, so the visible part of the
 // fire's glow stays inside the box (and under the keep-clear line, where
-// the box is lowered onto a stand-in card).
-const GLOW = 70, GLOW_PAD = 12;
+// the box is lowered onto a stand-in card). The glow (GLOW px) is centred
+// GLOW_AT of the pile's height down the pile; its visible part reaches
+// GLOW_R of its size from its centre, pulse included (GLOW_PULSE): the pad
+// is worked out from that, as drawn.
+const GLOW = 70, GLOW_AT = 0.45;
+const glowY = (sp) => Math.round(sp.h * GLOW_AT);
+const glowPad = (sp) => Math.max(0, Math.ceil(GLOW * GLOW_R * GLOW_PULSE - glowY(sp)));
 function prop(run, id, f, lit = false) {
-  const W = run.os, S = sprites(), sp = S[id], at = W.at && W.at[id], loops = new Map(), pad = id === "pile" ? GLOW_PAD : 0;
+  const W = run.os, S = sprites(), sp = S[id], at = W.at && W.at[id], loops = new Map(), pad = id === "pile" ? glowPad(sp) : 0;
   if (W[id]) return propLive(W[id]);
   if (!at) return null;
   return (W[id] = run.decorate({
@@ -212,7 +217,7 @@ function prop(run, id, f, lit = false) {
     draw(box) {
       const D = box.data, fire = id === "pile" && D.lit, F = S.flames, snow = id === "pile" && !D.lit && box.ctx && box.ctx.family === "snow";
       if (loops.has(box.card.el)) loops.get(box.card.el).cancel();
-      box.el.innerHTML = (fire ? glowHtml(GLOW, sp.w / 2, pad + sp.h * 0.45) : "") + frameHtml(sp, D.f, 0, pad, { foot: true, style: "z-index:1", attrs: `data-os="${id}" data-frame="${D.f}"` })
+      box.el.innerHTML = (fire ? glowHtml(GLOW, sp.w / 2, pad + glowY(sp)) : "") + frameHtml(sp, D.f, 0, pad, { foot: true, style: "z-index:1", attrs: `data-os="${id}" data-frame="${D.f}"` })
         + (snow ? frameHtml(S.pileSnow, D.f, 0, pad, { style: "z-index:2" }) : "")
         + (fire ? frameHtml(F, flamePair(box.ctx), 2, pad + 2, { foot: true, style: "z-index:2", attrs: "data-flames" }) : "");
       if (fire) loops.set(box.card.el, run.loop(box.el.querySelector("[data-flames] img"), F.w, 1100, 2, flamePair(box.ctx)));
@@ -425,7 +430,7 @@ defineSeason({
   },
   internals: {
     ART, OS_PAL, PEOPLE, KID, ADULT, BUNDLE, STICK, TWIGS, PILE, PILE_FULL, FLAMES, FLAME_PAIR, LAMBS, WHOLE, CUT, OS_EGGS, OS_BASKET, OS_BASKET_AT, KID_FRAMES, EGGS_N,
-    JUMP, SLIP, STAND, STOOP, K_REACH, A_REACH, plan, layout, flamePair, people, sprites, eggsFor, eggState, dateState,
+    JUMP, SLIP, STAND, STOOP, K_REACH, A_REACH, GLOW, GLOW_AT, glowPad, plan, layout, flamePair, people, sprites, eggsFor, eggState, dateState,
   },
 });
 } // end of the show's own code
