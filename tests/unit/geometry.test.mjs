@@ -325,6 +325,13 @@ describe("tall decorations stand where the card above is empty (#81)", () => {
     assert.equal(T.zoneBox({ ...spec, zone: "top" }, card([text(106, 394)])).x, 106, "a strip along the edge does not slide");
     assert.equal(T.zoneBox({ ...spec, h: 6 }, card([text(230, 270, 280, 290)])).x, 220, "something that does not reach the card above (4 px over its top, 8 px gap): no move");
   });
+  test("a slid box goes to whole px on the side that covers nothing (#114)", () => {
+    // text ending at 253.31: the box slides flush to it; 253 would cover 0.31 px of it
+    const z = T.zoneBox(spec, card([text(230, 253.31)]));
+    assert.equal(z.x, 254, `rounded away from the text, not into it (x ${z.x})`);
+    // text starting at 260.6: flush on its left is 200.6; 201 would cover 0.4 px of it
+    assert.equal(T.zoneBox({ ...spec, at: 0.48 }, card([text(260.6, 300)])).x, 200, "rounded away on the left too");
+  });
   test("a turning decoration's declared reach counts (spec.reach): for the slide and for the line", () => {
     // a pole 20 × 100 lying to the left of its foot: it reaches 90 px left of its box
     const pole = { zone: "centre-top", at: 0.5, w: 20, h: 100, inset: 6, sink: 2, reach: { t: 0, l: 90, r: 0 } };

@@ -984,6 +984,9 @@ it then reaches: `reach: px` above the box, or `{ t, l, r }`, which the
 toolkit's `turnReach(w, h, degs, { origin, dy })` works out for a picture
 turned through the given angles (Armindeni's pole while it is raised). The
 reach is measured for the keep-clear zone and for the empty spot alike.
+So does one drawn wider than its box for a moment (a nudge, a pop, a settle
+or a melt that scales it from its foot): the slide can put a box flush
+against text, so 1 px past it already covers that text (#114).
 Decorations on one card keep off each other: each slides off what the ones
 drawn before it hold there (in the order they were added). A decoration that
 belongs beside another (gifts under a tree) gives `follow: <that decoration>`:

@@ -97,7 +97,10 @@ function zoneBox0(spec, c, o = {}) {
     x = q.x + R.l;
     slid = { x: q.x, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, q.x, w + R.l + R.r, up), held };
   }
-  x = Math.round(x);
+  // to whole px: a slid box takes the side that covers less (#114: slid
+  // flush against text, rounding toward it covered its edge)
+  const xl = Math.floor(x), xr = Math.ceil(x), kl = slid && xl !== xr ? cost(xl) : 0, kr = slid && xl !== xr ? cost(xr) : 0;
+  x = kl !== kr ? (kl < kr ? xl : xr) : Math.round(x);
   const z = { x, y: top, w, h };
   if (o.asked) return z;
   return Object.defineProperties(z, { // not enumerable: the box is { x, y, w, h }
