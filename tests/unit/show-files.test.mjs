@@ -3,7 +3,7 @@
 // helper family, written together; the size budget of the core; the dev
 // build's show and helper files; which helper files a show names; --check
 // over every file.
-import { test, describe } from "node:test";
+import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -11,7 +11,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { T } from "./env.mjs";
+import { T, fake } from "./env.mjs";
 import { aboutFiles, coreNames, namesUsed, buildFiles, writeFiles, staleFiles, seasonFiles, helperFiles, helperNames, familiesUsed, isShowFile, isHelperFile, SHOW_PREFIX, HELPER_PREFIX, HELPER_WARN_KB, SHOW_WARN_KB, OUT, ROOT, DEV_OUT, HELPERS_SRC, FIXTURE_SEASONS } from "../../dev/build.mjs";
 
 const KB = 1024;
@@ -211,4 +211,56 @@ describe("card choice (#81, #119)", () => {
     const files = new Map(seasonFiles().map((s) => [s.id, s.file]));
     for (const id of shows) assert.match(fs.readFileSync(files.get(id), "utf8"), /\bblankFirst\(/, id);
   });
+});
+
+describe("a spot named by a function (#119, #121)", () => {
+  // blankFirst calls a spot given as a function only once a card is
+  // measured (ink, free or room set): a show's pure layout may name its
+  // painted sprites' sizes there. On a test's unmeasured cards it is never
+  // called, so a name it reads that no longer exists (Ostern's GLOW_PAD)
+  // throws only on a real dashboard. Each show's code that passes one runs
+  // here on measured cards: every card blank, then every card but one
+  // blocked above (free 0). It must not throw, and some blocked layout must
+  // differ from the blank one (the spot was worked out and used).
+  const realCreate = fake.doc.createElement;
+  before(() => {
+    fake.doc.createElement = (t) => (t === "canvas"
+      ? { width: 0, height: 0, getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }), toDataURL: () => "data:image/png;base64,x" }
+      : realCreate(t));
+  });
+  after(() => { fake.doc.createElement = realCreate; });
+  const I = (id) => T.season(id).internals;
+  // Two rows of cards under the strip, room above each; open: the one card
+  // left blank above it (-1: all of them).
+  const cards = (open) => ["a", "b", "c", "d", "e"].map((el, k) => {
+    const top = k > 2 ? 440 : 300, left = (k % 3) * 420, width = 410 - k * 10;
+    return { el, top, left, width, height: 120, right: left + width, bottom: top + 120, room: 280, free: open < 0 || k === open ? 999 : 0 };
+  });
+  const ENTRIES = {
+    "ostern-de": [(c) => I("ostern-de").layout(c)],
+    "pasen-nl": [(c) => I("pasen-nl").layout(c)],
+    "vaskrs-rs": [(c) => I("vaskrs-rs").layout(c)],
+    "easter-us": [(c) => I("easter-us").layout(c)],
+    "unu-iunie-ro": [(c) => I("unu-iunie-ro").cast(c)],
+    "passagem-de-ano-pt": [(c) => I("passagem-de-ano-pt").spots(c, c)],
+    "anul-nou-ro": [(c) => I("anul-nou-ro").fountainCards(c, 2), (c) => I("anul-nou-ro").padCards(c, 2)],
+    "bozic-rs": [(c) => { const st = {}; I("bozic-rs").chooseRoles(c, st, null); return st; }],
+    "nikoljdan-rs": [(c) => { const was = T.DECOR.forDecor; T.DECOR.forDecor = () => c; try { return I("nikoljdan-rs").places({ nk: {}, owner: null }); } finally { T.DECOR.forDecor = was; } }],
+  };
+  // a card in a result as its element
+  const key = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && "el" in x && "width" in x ? x.el : x));
+  test("every show that names a spot by a function is run here", () => {
+    const lazy = /\bblankFirst\((?:[^;]|;(?!\s*$))*?,\s*\(\)\s*=>/m;
+    const found = seasonFiles().filter((s) => lazy.test(fs.readFileSync(s.file, "utf8"))).map((s) => s.id).sort();
+    assert.deepEqual(found, Object.keys(ENTRIES).sort());
+  });
+  for (const [id, fns] of Object.entries(ENTRIES)) {
+    test(`${id}: its function spots resolve on measured cards and steer the choice`, () => {
+      fns.forEach((f, n) => {
+        const blank = key(f(cards(-1)));
+        const moved = [0, 1, 2, 3, 4].some((k) => key(f(cards(k))) !== blank);
+        assert.ok(moved, `${id} #${n}: a blocked spot changed nothing`);
+      });
+    });
+  }
 });

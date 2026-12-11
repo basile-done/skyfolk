@@ -541,6 +541,6 @@ defineSeason({
   },
   internals: {
     ART, NK_PAL, TABLE_PAL, DOOR_ART_PAL, PEOPLE, ADULT, BREAD, BAKED, BROKEN, DOVE, WHEAT, HELD, BOARD, STOVE, STOVE_STATE, TABLE, TABLE_STATE, HOUSE,
-    SLIP, STAND, REACH, SCENES, CLAY_JUG, plan, arrival, people, sprites,
+    SLIP, STAND, REACH, SCENES, CLAY_JUG, plan, arrival, people, places, sprites,
   },
 });
