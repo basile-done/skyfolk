@@ -827,10 +827,25 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     const r = sinkOf(h, 110, h / 2, 64);
     assert.ok(r.need > 64 && r.need < 80, `rows with 64 to ${Math.ceil(r.need) - 1} px of room are not his platforms any more (needs ${r.need.toFixed(1)}; ${(r.need - (110 * 0.35 * 1.06 - 110 * 0.5 * 1.06)).toFixed(1)} with the glow measured at 0.35)`);
   });
-  test("a lantern walker on a row with 64–90 px of room: Martinstag's children are not pushed into their card", { todo: "their routes take every platform (64 px of room); measured as drawn, the glow needs about 72 px at night and 85 in fog (docs/BACKLOG.md)" }, () => {
-    const h = tall("martinstag-de", "kid0"), worst = {};
-    for (const [when, size] of [["night", 80], ["fog", 104]]) for (let room = 64; room <= 90; room++) worst[when] = Math.max(worst[when] || 0, sinkOf(h, size, 7, room).sink);
+  test("a lantern walker on a row with 64–90 px of room: Martinstag's children are not pushed into their card", () => {
+    // their routes (routeVia's room: kidRoom) take only cards with room for the frame and the glow as drawn
+    const I = T.season("martinstag-de").internals, h = tall("martinstag-de", "kid0"), worst = {}, rooms = {};
+    const cy = I.LAN_AT[1] + I.LAN_C[1];
+    assert.deepEqual([I.KID_H, cy], [h, 7], "the frame's height; the stick lantern's glow centred 7 px under the frame's top");
+    for (const [when, family] of [["night", "clear"], ["fog", "fog"]]) {
+      const size = I.glowOf({ phase: "night", family }), room = I.kidRoom({ lit: true, glow: size, lanterns: "stick" }), r = sinkOf(h, size, cy, room);
+      rooms[when] = room;
+      assert.ok(room >= r.need && room < r.need + 1, `${when}: the room asked (${room}) is the need as drawn (${r.need.toFixed(1)})`);
+      for (let k = room; k <= 90; k++) worst[when] = Math.max(worst[when] || 0, sinkOf(h, size, cy, k).sink);
+    }
+    assert.deepEqual(rooms, { night: 72, fog: 85 }, "rows with less room than these are not theirs");
     assert.deepEqual(worst, { night: 0, fog: 0 }, "pushed down into the card by at most (px)");
+    // by day, unlit, or with a faint glow: every platform
+    assert.equal(I.kidRoom({ lit: false, glow: 0, lanterns: "stick" }), 64);
+    assert.equal(I.kidRoom({ lit: true, glow: 34, lanterns: "stick" }), 64);
+    // in the rain (a lantern hung under the umbrella, its glow centred 3 px under the frame's top): more room still
+    const rain = I.kidRoom({ lit: true, glow: 80, lanterns: "hang" });
+    assert.equal(sinkOf(h, 80, 3, rain).sink, 0, `rain at night: ${rain} px, not pushed down`);
   });
   test("headroom(): pinned pictures above the frame, nested tops added up; a declared reach wins when larger", () => {
     const node = (tag, top, kids = [], cls = "", height) => ({ localName: tag, style: { top: top == null ? "" : `${top}px`, height: height == null ? "" : `${height}px` }, classList: { contains: (c) => cls === c }, children: kids });
