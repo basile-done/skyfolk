@@ -362,6 +362,16 @@ function viewRoot(owner) {
   }
   return root || document.body;
 }
+// A section heading (Home Assistant's heading card) draws its ha-card with no
+// background, border or shadow: it is text on the sky, never a card, whatever
+// its height (a theme may enlarge its title past the 28 px line, #117). Its
+// text and icons still count as what is drawn above the card under it. Only
+// the heading card is left out by name: a card a theme or a stack makes
+// transparent is still a card.
+function headingCard(n) {
+  const root = n.getRootNode ? n.getRootNode() : null;
+  return !!(root && root.host && root.host.localName === "hui-heading-card");
+}
 function perches(owner, ink = false) {
   try {
     const root = viewRoot(owner);
@@ -372,7 +382,7 @@ function perches(owner, ink = false) {
       if (n === owner || SKY_TAGS.has(n.localName)) continue; // a strip: never a platform or a path
       if (marks && n.nodeType === 11) inkText(n, marks); // text right in a shadow root
       const card = n.localName === "ha-card" || (n.hasAttribute && n.hasAttribute("data-sf-perch"));
-      if (card) found.push(n);
+      if (card && !headingCard(n)) found.push(n);
       if (marks && n.nodeType === 1 && (skip.has(n.id) || inkMark(n, within || card, marks))) continue; // ours, or drawn as a whole
       if (n.shadowRoot) { stack.push(n.shadowRoot); if (inCard) inCard.push(within || card); }
       for (let c = n.lastElementChild; c; c = c.previousElementSibling) { stack.push(c); if (inCard) inCard.push(within || card); }

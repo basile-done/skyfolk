@@ -15,6 +15,7 @@ const { route, perches, cardsKey, ancestors, capShape, CAP_H, PERCH_TOP } = T;
 const R = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
 function el(tag, rect, { attrs = {}, kids = [], shadow } = {}) {
   const n = { localName: tag, nodeType: 1, _attrs: attrs, hasAttribute: (k) => k in attrs, getBoundingClientRect: () => rect || R(0, 0, 0, 0) };
+  n.getRootNode = () => { let r = n; while (r.parentNode) r = r.parentNode; return r; };
   link(n, kids);
   if (shadow) { const s = { nodeType: 11, host: n }; link(s, shadow); n.shadowRoot = s; }
   return n;
@@ -76,6 +77,14 @@ describe("perches(): the cards Santa and the caps use", () => {
     const outer = el("ha-card", R(16, 140, 600, 220), { kids: [wrap(R(22, 146, 588, 100)), wrap(R(22, 252, 588, 100))] });
     const { owner } = build([el("hui-vertical-stack-card", null, { shadow: [outer] }), wrap(R(644, 140, 300, 100))]);
     assert.deepEqual(perches(owner).map((c) => [c.left, c.top]), [[22, 146], [22, 252], [644, 140]]);
+  });
+  test("a heading card's ha-card is never a card, whatever its height (#117)", () => {
+    setVP();
+    const heading = (rect) => el("hui-card", null, { shadow: [el("hui-heading-card", null, { shadow: [el("ha-card", rect)] })] });
+    const { owner } = build([heading(R(16, 140, 600, 38.4)), heading(R(16, 300, 600, 80)), wrap(R(16, 190, 300, 100))]);
+    const p = perches(owner);
+    assert.deepEqual(p.map((c) => [c.left, c.top]), [[16, 190]]);
+    assert.equal(p[0].free, Math.floor(190 - p.clear.y), "a heading is no card above: its text is what counts (c.ink)");
   });
   test("duplicate rects (same rounded box) count once", () => {
     setVP();

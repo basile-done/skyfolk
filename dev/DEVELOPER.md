@@ -921,7 +921,7 @@ and use it in `views.mjs`; the gallery picks it up by itself. The rules:
 
 - each card is one `ha-card` in the open shadow root of its element inside a `hui-card`; no `ha-card` inside another except the vertical stack;
 - `ha-card` clips its content (`overflow: hidden`), has no shadow, and nothing sits outside it: card tops are the stage;
-- cards are 6 or 12 grid columns wide (a 3-column card is under the card's 80 px minimum); a heading stays under 28 px so it is never a card;
+- cards are 6 or 12 grid columns wide (a 3-column card is under the card's 80 px minimum); a heading is never a card, whatever its height (the core leaves out the `ha-card` of a `hui-heading-card`);
 - read the card's night and dusk variables (`--ha-heading-card-title-color`, `--app-header-*`) with fallbacks and never set them;
 - invented names only, no brands, places or clock times; no network, no binary files, no animation.
 

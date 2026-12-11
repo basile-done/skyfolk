@@ -250,9 +250,9 @@ describe("demo dashboards", () => {
   // Assistant's own heading card is as tall as its content, at least 24 px
   // (heading=ha: a 16 px title and the badges in one row, 25.6 px), and a theme
   // can enlarge the title (heading=big: a 24 px title, a 38.4 px row). The core
-  // takes any ha-card of 28 px or more for a card (core/40-cards.js, perches),
-  // so a big heading gets a snow cap and can be a platform: a heading is never
-  // meant to be one (docs/BACKLOG.md, "Headings over 28 px").
+  // takes an ha-card of 28 px or more for a card (core/40-cards.js, perches),
+  // but never the one in a heading card, whatever its height (#117): no snow
+  // cap, never a platform.
   const headings = () => {
     const perch = sfTest.perches(wb), caps = T.caps();
     return T.deepAll((n) => n.localName === "hui-heading-card").map((e) => {
@@ -277,5 +277,5 @@ describe("demo dashboards", () => {
     const r = await p.evaluate(headings);
     assert.ok(r.length >= 2 && r.every((x) => x.h >= 28), `the headings pass the 28 px line: ${r.map((x) => x.h)}`);
     assert.deepEqual(r.filter((x) => x.card || x.cap), [], "no heading is a card");
-  }, { mode: "window", cfg: XMAS, query: { demo: "home", heading: "big" }, todo: "the core takes a heading of 28 px or more for a card" });
+  }, { mode: "window", cfg: XMAS, query: { demo: "home", heading: "big" } });
 });
