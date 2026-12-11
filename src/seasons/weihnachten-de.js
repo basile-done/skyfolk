@@ -202,10 +202,8 @@ function prop(run, id, o = {}) {
   const W = run.wd, sp = sprites()[id], at = id === "door" ? W.at.door && { el: W.at.door, zone: "centre-top" } : W.at[id];
   if (W[id]) return W[id].dead ? null : W[id];
   if (!at) return null;
-  const side = Math.ceil((sp.w * (SETTLE_W - 1)) / 2);
   return (W[id] = run.decorate({
-    // its settle (SETTLE_W) draws it wider from its foot: past its box on both sides
-    id, zone: at.zone, at: 0.42, w: sp.w, h: sp.h, inset: 14, sink: 2, reach: { l: side, r: side }, data: { el: at.el, f: 0, ...o.data },
+    id, zone: at.zone, at: 0.42, w: sp.w, h: sp.h, inset: 14, sink: 2, data: { el: at.el, f: 0, ...o.data },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) {
       const f = o.frame ? o.frame(box) : box.data.f, g = o.glow ? o.glow(box, f) : 0;
@@ -213,10 +211,9 @@ function prop(run, id, o = {}) {
     },
     // settles in place from its foot, never above its box (a box lowered
     // onto a stand-in card has its top on the keep-clear line)
-    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; return run.fx(box.el, SETTLE, { duration: 500, easing: "ease-out" }); },
+    grow: (box) => settleIn(run, box),
   }));
 }
-const SETTLE_W = 1.08, SETTLE = [{ transform: "scale(.6)", opacity: 0 }, { transform: `scale(${SETTLE_W},.92)`, opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
 const candlesLit = (box) => (box.data.lit != null ? box.data.lit : lampsLit(box.ctx) ? 4 : 0);
 function scenery(run, ctx, p) {
   const W = run.wd;
@@ -419,6 +416,6 @@ defineSeason({
   },
   internals: {
     ART, WD_PAL, PEOPLE, KID, ADULT, WREATH, CALENDAR, CAL_ORDER, BARBARA, BISCUITS, SUPPER, GOOSE, DOOR, TRAY, BOWL, PLATTER, NOTE,
-    WD_TREE, WD_SPIRE, BELL, GIFTS, WANT, OPEN, LIT, SHUT, STAND, REACH, CANDLE_X, SETTLE, plan, weatherOf, people, sprites,
+    WD_TREE, WD_SPIRE, BELL, GIFTS, WANT, OPEN, LIT, SHUT, STAND, REACH, CANDLE_X, plan, weatherOf, people, sprites,
   },
 });

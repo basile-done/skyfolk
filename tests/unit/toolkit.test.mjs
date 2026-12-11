@@ -582,7 +582,7 @@ describe("toolkit: a point on an actor, a decoration's data and fades", () => {
     for (const k of kf) {
       assert.ok(!/translate/.test(k.transform), `no lift: ${k.transform}`);
       const [sx, sy = sx] = k.transform.match(/scale\(([^)]*)\)/)[1].split(",").map(Number);
-      assert.ok(sy <= 1 && sx <= 1.1, `stays in its box: ${k.transform}`);
+      assert.ok(sy <= 1 && sx <= 1, `stays in its box, never wider (#124): ${k.transform}`);
     }
     end();
     await new Promise((r) => setTimeout(r, 0));

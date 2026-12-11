@@ -3405,11 +3405,13 @@ const fadeOut = (g, ms = 2000) => g.animate([{ opacity: 1 }, { opacity: 0 }], { 
 // part's own foot: a figure among others, the picture of a spot), hang
 // (true: a thing hanging from its top, a coat on a line or a shelter under a
 // card, unfolds from its top centre instead, never reaching above its box
-// either), ms (500), delay (0), easing ("ease-out"). The settling thing's own
+// either), ms (500), delay (0), easing ("ease-out"). It squats without
+// widening: a box slid flush against the text beside it never covers it
+// (#114), not even for the squat (#124). The settling thing's own
 // transform origin is put back once it has stood up. → the Animation.
-const SETTLE_IN = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.08,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
+const SETTLE_IN = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
 function settleIn(run, box, o = {}) {
-  const el = o.el || box.el, was = el.style.transformOrigin;
+  const el = o.el || box.el, was = el.style.transformOrigin || "";
   el.style.transformOrigin = o.hang ? "50% 0" : "50% 100%";
   const a = run.fx(el, SETTLE_IN, { duration: o.ms || 500, delay: o.delay || 0, easing: o.easing || "ease-out", fill: "backwards" }), back = () => { el.style.transformOrigin = was; };
   a.finished.then(back, back);

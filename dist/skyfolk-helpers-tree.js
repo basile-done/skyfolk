@@ -4,7 +4,7 @@ export const version = "0.3.1";
 export const family = "tree";
 export default function (K) {
 "use strict";
-const { $, DECOR, PAL, SEASONS, blank, dots, firstBox, follow, frameHtml, glowHtml, lampsLit, line, out, paint, puff, px, stamp, upperCards } = K;
+const { $, DECOR, PAL, SEASONS, blank, dots, firstBox, follow, frameHtml, glowHtml, lampsLit, line, out, paint, puff, px, settleIn, stamp, upperCards } = K;
 { // the helpers' own code
 // tree: a fir dressed by stages, what stands under it and the wrappings after (treeArt, treeOn, treeDress, giftArt, giftsUnder, wrapsOn)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Trees and gifts".
@@ -50,7 +50,6 @@ const treeGlowHtml = (s) => { const size = s.w + 30; return glowHtml(size, s.w /
 // in with a small settle at the foot: never above the box they rest in (a
 // box lowered to the keep-clear line stays under it from the first frame).
 const TREE_GROW = [{ transform: "scale(.9,0)", opacity: 0 }, { transform: "scale(1.06,.96)", opacity: 1, offset: 0.65 }, { transform: "scale(1,1)", opacity: 1 }];
-const TREE_SETTLE = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.08,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
 const treeFoot = (box) => { box.el.style.transformOrigin = "50% 100%"; return box.el; };
 const TREE_PAINTED = new Map(); // options → painted sprites (a few, kept for the page)
 
@@ -265,7 +264,7 @@ function giftsUnder(run, d, list, o = {}) {
         return html;
       }).join("");
     },
-    grow: (box) => run.fx(treeFoot(box), TREE_SETTLE, { duration: 500, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box),
   }));
 }
 // The wrappings on the cards after the presents were opened (made once per
@@ -286,9 +285,9 @@ function wrapsOn(run, o = {}) {
     data: { els },
     pick: (all, w) => all.filter((k) => w.data.els.includes(k.el)),
     draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.els.indexOf(box.card.el) % sp.n, 0, 0, { foot: true, attrs: "data-wraps", flip: box.data.els.indexOf(box.card.el) % 2 === 1 }); },
-    grow: (box) => run.fx(treeFoot(box), TREE_SETTLE, { duration: 500, delay: box.i * 160, easing: "ease-out", fill: "backwards" }),
+    grow: (box) => settleIn(run, box, { delay: box.i * 160 }),
   }));
 }
-return { TREE_BAUBLE_AT, TREE_CACHE_MAX, TREE_CANDLE_AT, TREE_CARD_MIN, TREE_FIR, TREE_GIFT, TREE_GLOW_REACH, TREE_GROW, TREE_INSET, TREE_LIGHT_AT, TREE_PAINTED, TREE_PAL, TREE_SETTLE, TREE_SNOW_AT, TREE_STAGES, TREE_STAR, TREE_STAR_TWINKLE, TREE_WRAPS, TREE_WRAP_COLOURS, giftArt, giftsUnder, treeArt, treeDigit, treeDress, treeFoot, treeFrames, treeGiftFrames, treeGlowHtml, treeInk, treeLetter, treeLive, treeOn, treePaint, treeTopper, treeWrapFrames, wrapsOn };
+return { TREE_BAUBLE_AT, TREE_CACHE_MAX, TREE_CANDLE_AT, TREE_CARD_MIN, TREE_FIR, TREE_GIFT, TREE_GLOW_REACH, TREE_GROW, TREE_INSET, TREE_LIGHT_AT, TREE_PAINTED, TREE_PAL, TREE_SNOW_AT, TREE_STAGES, TREE_STAR, TREE_STAR_TWINKLE, TREE_WRAPS, TREE_WRAP_COLOURS, giftArt, giftsUnder, treeArt, treeDigit, treeDress, treeFoot, treeFrames, treeGiftFrames, treeGlowHtml, treeInk, treeLetter, treeLive, treeOn, treePaint, treeTopper, treeWrapFrames, wrapsOn };
 } // end of the helpers' own code
 }
