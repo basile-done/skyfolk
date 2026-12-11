@@ -205,10 +205,11 @@ describe("the pictures", () => {
     assert.ok(pancakes(T3[0]) > pancakes(T3[1]) && pancakes(T3[1]) > pancakes(T3[2]));
     assert.deepEqual(I.CAN.map((f) => f[2]), ["TTTTT", "TNNNT", "TMMMT"]);
   });
-  test("the wagon: a horse at a walk (two frames), no whip, riders on the hay", () => {
+  test("the wagon: a horse at a walk (two frames), no whip, riders on the hay, none dressed as someone on the cards", () => {
     const [a, b] = I.WAGON;
     assert.notDeepEqual(a, b);
     assert.match(chars(a), /K/); assert.match(chars(a), /Y/);
-    assert.match(chars(a), /3/); assert.match(chars(a), /4/); assert.match(chars(a), /1/);
+    assert.match(chars(a), /3/); assert.match(chars(a), /6/); assert.match(chars(a), /5/);
+    for (const who of ["maker", "child"]) assert.doesNotMatch(chars(a), new RegExp(I.PEOPLE[who][1].J), `not the ${who}'s jacket`);
   });
 });

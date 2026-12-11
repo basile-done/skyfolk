@@ -211,12 +211,13 @@ const WISP = [[".VV..", "VnnV.", ".VnnV", "..VV."], ["..VV.", ".VnnV", "VnnV.", 
 
 // The hay wagon, 50 × 18, facing right: one heavy bay horse at a walk (two
 // frames), the farmer seated at the front, the wagon with a low rail and its
-// hay, a visitor and the child riding on top. No whip.
+// hay, a visitor and another child riding on top. No whip.
 function wagon(step) {
   const g = grid(50, 18), [P, H, V] = pen(g);
-  // the riders: a visitor (mustard jacket) and the child (blue), the farmer at the front (barn red)
+  // the riders: a visitor (mustard jacket) and another child (brown), the farmer at the front (slate),
+  // none of them dressed as the maker or the family's child, who are on the cards meanwhile
   const bust = (x, y, hair, coat, w) => { H(x + 1, x + 3, y, hair); H(x, x + 3, y + 1, hair); H(x, x + 3, y + 2, "s"); P(x + 3, y + 2, "k"); H(x, x + 3, y + 3, "s"); for (let k = y + 4; k <= 8; k++) H(x - 1, x + w, k, coat); };
-  bust(9, 0, "7", "3", 4); bust(19, 1, "y", "4", 3); bust(30, 0, "a", "1", 4);
+  bust(9, 0, "7", "3", 4); bust(19, 1, "7", "6", 3); bust(30, 0, "b", "5", 4);
   for (let y = 6; y <= 9; y++) H(3 + (y === 6 ? 2 : 0), 34 - (y === 6 ? 3 : 0), y, "Y");
   for (const [x, y] of [[6, 7], [11, 8], [17, 7], [22, 8], [27, 7], [32, 8]]) P(x, y, "b");
   V(2, 5, 9, "X"); V(35, 5, 9, "X");
@@ -477,11 +478,12 @@ const kin = (X, withChild = true) => {
   return list;
 };
 // the family's stop at the door: a taste of warm syrup from the maker's ladle
-// (the visitors stand before the door, the maker beside it)
-function doorStop(X, hl, list, maker) {
+// (the visitors stand before the door, the maker beside it); at the door
+// umbrellas are put away, as at the table
+function tasteStop(X, hl, list, maker) {
   const spots = list.map((m, i) => ({ leg: hl.k, x: onLeg(hl.L, hl.front - i * 24) }));
   return {
-    leg: hl.k, x: spots[0].x, spots,
+    leg: hl.k, x: spots[0].x, spots, indoor: true,
     action: async () => {
       if (maker) await hold(X, maker, MF.ladle, 900, -1);
       await $(X.C.hold(list.map((m) => [m.a, F.taste, 1]), 1700, 400));
@@ -490,7 +492,8 @@ function doorStop(X, hl, list, maker) {
     },
   };
 }
-// the table: the child sits and eats, the stack goes full → half → empty; the hot band: the ice cream
+// the table: the child sits and eats, the stack goes full → half → empty; the
+// hot band: the ice cream, the stack left whole
 function tableStop(X, t, list) {
   const kid = list.find((m) => m.i === 1) || list[0];
   return {
@@ -498,8 +501,9 @@ function tableStop(X, t, list) {
     action: async () => {
       const a = kid.a;
       stack(X, 0);
-      X.C.place(a, onLeg(t.L, t.seat), a.y, 1);
-      await hold(X, a, a.sp === X.S.child ? F.eat : F.taste, 1300);
+      await $(X.C.walk(a, t.L, onLeg(t.L, t.seat)));
+      if (X.P.hot) { await hold(X, a, F.taste, 2600, 1); return hold(X, a, F.stand, 600); }
+      await hold(X, a, a.sp === X.S.child ? F.eat : F.taste, 1300, 1);
       stack(X, 1);
       await hold(X, a, a.sp === X.S.child ? F.eat : F.taste, 1300);
       stack(X, 2);
@@ -507,8 +511,9 @@ function tableStop(X, t, list) {
     },
   };
 }
-// the maker drops in at the door and plays his beat there
+// the maker drops in at the door and plays his beat there, out of the weather
 async function atDoor(X, hl, maker, beat) {
+  LOOKS.inside(maker.el);
   await $(X.C.drop(maker, hl.L, onLeg(hl.L, hl.side), -1));
   return beat();
 }
@@ -561,7 +566,7 @@ const SCENES = {
   async breakfast(X) {
     const { C } = X, hl = houseLeg(X), t = tableOn(X), list = kin(X);
     const maker = hl ? person(X, "maker", "maker") : null, stops = [];
-    if (hl) stops.push(doorStop(X, hl, list, maker));
+    if (hl) stops.push(tasteStop(X, hl, list, maker));
     if (t) stops.push(tableStop(X, t, list));
     else if (hl) stops.push(plateStop(X, hl, list));
     let done = false;
@@ -584,7 +589,7 @@ const SCENES = {
   async boil(X) {
     const { C, P } = X, hl = houseLeg(X), t = tableOn(X), list = kin(X);
     if (!hl) return family(X, list, []);
-    const maker = person(X, "maker", "maker"), stops = [doorStop(X, hl, list, maker)];
+    const maker = person(X, "maker", "maker"), stops = [tasteStop(X, hl, list, maker)];
     if (P.hot && t) stops.push(tableStop(X, t, list));
     let done = false;
     const walk = family(X, list, stops).then((r) => { done = true; return r; });
@@ -605,7 +610,7 @@ const SCENES = {
   async ride(X) {
     const { C, P } = X, mp = mapleOn(X), hl = houseLeg(X), list = kin(X);
     const wagon = P.ride ? X.run.sleep(1500).then((go) => go && hayRide(X)) : null;
-    const stops = mp ? [{ leg: mp.k, x: onLeg(mp.L, mp.s.cx + legDir(mp.L) * 22), action: () => mapleBeat(X, null, list[1]) }] : hl ? [doorStop(X, hl, list, null)] : [];
+    const stops = mp ? [{ leg: mp.k, x: onLeg(mp.L, mp.s.cx + legDir(mp.L) * 22), action: () => mapleBeat(X, null, list[1]) }] : hl ? [tasteStop(X, hl, list, null)] : [];
     let done = false;
     const walk = family(X, list, stops).then((r) => { done = true; return r; });
     if (hl) {
@@ -617,7 +622,7 @@ const SCENES = {
   // dusk: the family waves and goes; the syrup drawn off into the can, the fire let down to embers
   async drawoff(X) {
     const { C, P, M } = X, hl = houseLeg(X), list = kin(X);
-    const stops = hl ? [{ ...doorStop(X, hl, list, null), action: () => $(C.hold(list.map((m) => [m.a, F.wave, 1]), 1600, 400)) }] : [];
+    const stops = hl ? [{ ...tasteStop(X, hl, list, null), action: () => $(C.hold(list.map((m) => [m.a, F.wave, 1]), 1600, 400)) }] : [];
     const walk = family(X, list, stops);
     if (hl) {
       const maker = person(X, "maker", "maker");

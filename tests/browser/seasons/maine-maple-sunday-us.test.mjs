@@ -2,8 +2,9 @@
 // hours with the maker's round to the maples, the fire lit at dawn, the
 // breakfast in the morning (the family, the long table, the stack eaten),
 // the boil and the hay wagon in the afternoon, the draw-off at dusk (the
-// can), the drip in the cold and the icicles in a frost, a phone (no table),
-// and the real dates with the show switched on. Scrolling, dialogs and
+// can), the drip in the cold and the icicles in a frost, the rain (mud,
+// umbrellas put away at the door), the snow (lids, no lane), the evening's
+// fire out, a phone (no table), and the real dates with the show switched on. Scrolling, dialogs and
 // teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -77,6 +78,29 @@ describe("Maine Maple Sunday", () => {
     await until(p, () => { const d = __mm().house; return !!d && d.data.can === 2; }, null, 25000);
     assert.ok(await p.evaluate(() => __fire() > 0.5), "the embers still glow");
   }, { mode: "window", cfg: cfg({ condition: "cloudy", phase: "dusk", temperature: 3 }), timeout: 90000 });
+
+  h.test("afternoon in the rain: the lane is mud, the family under umbrellas on the way, none at the door", async (p) => {
+    await install(p);
+    await until(p, () => { const d = __mm().lane; return !!d && !d.dead && d.data.ground === "mud"; }, null, 20000);
+    await until(p, () => __seen("parent").some((a) => a.querySelector('[data-look="umbrella"]')), null, 40000);
+    await until(p, () => __seen("maker").length === 1, null, 40000);
+    assert.equal(await p.evaluate(() => __seen("maker").some((a) => { const u = a.querySelector('[data-look="umbrella"]'); return u && getComputedStyle(u).visibility !== "hidden"; })), false, "the maker at the door has none");
+  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "afternoon", temperature: 8 }), timeout: 120000 });
+
+  h.test("afternoon in snow: snow on the sugarhouse with the fire in, lids on the buckets, no lane", async (p) => {
+    await install(p);
+    await until(p, () => { const d = __mm().house; return !!d && !d.dead && d.data.f === 5; }, null, 20000);
+    assert.ok(await p.evaluate(() => __mm().maples.data.spots.every((s) => s.frame >= 2)), "lids on the buckets");
+    assert.equal(await p.evaluate(() => T.decor("lane").length), 0, "no lane under snow");
+    await until(p, () => __seen("maker").length === 1, null, 40000);
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "afternoon", temperature: 1 }), timeout: 120000 });
+
+  h.test("the evening: the last boil, then the fire out and the steam stopped", async (p) => {
+    await install(p);
+    await until(p, () => __seen("maker").length === 1, null, 25000);
+    // shut: frame 0, or 4 with snow on the roof (the freezing band)
+    await until(p, () => { const d = __mm().house; return !!d && [0, 4].includes(d.data.f) && __mm().steam === 0; }, null, 90000);
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false, temperature: 2 }), timeout: 150000 });
 
   h.test("phone: no table, the sugarhouse and the maker", async (p) => {
     await install(p);

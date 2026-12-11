@@ -24,7 +24,7 @@
     "late": "In the evening the last of the sap boils by the glow of the embers. A visitor tastes a last cup at the door and walks home, the syrup maker carries in the last two buckets, ladles once more and shuts the door on the embers, and the steam fades away. The evening boil is the show's own: the sources give no hours."
   },
   "weather": {
-    "rain": "In rain umbrellas come out, put away only at the table; the buckets keep their lids, as they are covered against rain and snow, and the lane turns to mud.",
+    "rain": "In rain umbrellas come out, put away at the sugarhouse door and the table; the buckets keep their lids, as they are covered against rain and snow, and the lane turns to mud.",
     "storm": "In a storm everyone hurries and there is no walk to the maples and no hay wagon: the family goes only to the sugarhouse door and the table, and the steam and smoke blow flat.",
     "exceptional": "In exceptional weather everyone hurries, and there is no walk to the maples and no hay wagon.",
     "snow": "In snow it goes on: snow on the roof, the woodpile and the bucket lids, on heads and on the cards, and the sap still follows the thermometer.",
@@ -39,7 +39,6 @@
   "sources": [
     { "publisher": "Maine Department of Agriculture, Conservation and Forestry", "title": "Maine Maple Sunday", "url": "https://maine.gov/dacf/ard/market_promotion/maine_maple_sunday.shtml" },
     { "publisher": "Office of the Governor of Maine", "title": "Proclamation: Maine Maple Sunday Weekend, March 22-23, 2025", "url": "https://www.maine.gov/governor/mills/official_documents/proclamations/2025-02-maine-maple-sunday-weekend-march-22-23" },
-    { "publisher": "Office of the Governor of Maine", "title": "Maine maple producers ahead of the 41st Maine Maple Sunday", "url": "https://maine.gov/governor/mills/news/governor-mills-maine-maple-producers-tap-blaine-house-maple-tree-ahead-41st-maine-maple-sunday" },
     { "publisher": "University of Maine Cooperative Extension", "title": "Bulletin #7036, How to Tap Maple Trees and Make Maple Syrup", "url": "https://extension.umaine.edu/publications/resource/bulletin-7036-how-to-tap-maple-trees-and-make-maple-syrup" },
     { "publisher": "Maine Public", "title": "Maine Maple Syrup Producers Open Their Doors In Annual Tradition", "url": "https://www.mainepublic.org/business-and-economy/2019-03-25/maine-maple-syrup-producers-open-their-doors-in-annual-tradition" },
     { "publisher": "Portland Press Herald", "title": "Maine Maple Sunday celebrates hard work, sweet treats", "url": "https://www.pressherald.com/2018/03/25/maine-maple-sunday-celebrates-hard-work-sweet-treats/" },
