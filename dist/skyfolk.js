@@ -6027,8 +6027,26 @@ class SkyfolkCard extends HTMLElement {
     // previous choice kept while it still reads. While the sky is paused
     // (VIEW_COVER), the theme's own.
     const prev = SkyfolkCard._text && SkyfolkCard._text[1];
+    SkyfolkCard._sky = { sky, view: { condition, dark } };
     SkyfolkCard._text = [sky.night, SF.headingText(sky, { condition, dark, vw: innerWidth, vh: innerHeight }, prev)];
     SkyfolkCard._cover();
+  }
+
+  // The screen changed size (a phone turned, a window resized): the
+  // headings judged again over the sky painted last, on the new size, once
+  // the resizing has stopped for RESIZE_MS. The previous choice is kept
+  // while it still reads (SF.headingText), so a small resize changes
+  // nothing. Listened to only while the layer is up (_layer, _unsky).
+  static _resized() {
+    clearTimeout(SkyfolkCard._resizeT);
+    SkyfolkCard._resizeT = setTimeout(() => {
+      const s = SkyfolkCard._sky, t = SkyfolkCard._text;
+      if (!s || !t || !document.getElementById(LAYER_ID)) return;
+      const head = SF.headingText(s.sky, { ...s.view, vw: innerWidth, vh: innerHeight }, t[1]);
+      if (head === t[1]) return;
+      SkyfolkCard._text = [t[0], head];
+      SkyfolkCard._cover();
+    }, SkyfolkCard.RESIZE_MS);
   }
 
   // The sky paused or going on (VIEW_COVER, core/78-view-background.js): the
@@ -6084,6 +6102,7 @@ class SkyfolkCard extends HTMLElement {
       el.id = LAYER_ID;
       document.body.appendChild(el);
       SkyfolkCard._record();
+      window.addEventListener("resize", SkyfolkCard._resized);
     }
     el.hidden = VIEW_COVER.on;
     // HA's opaque view background (hui-view-background) would hide the layer
@@ -6132,9 +6151,12 @@ class SkyfolkCard extends HTMLElement {
     if (!el && !st) return;
     if (el) el.remove();
     if (st) st.remove();
+    window.removeEventListener("resize", SkyfolkCard._resized);
+    clearTimeout(SkyfolkCard._resizeT);
     const prior = SkyfolkCard._prior || {};
     SkyfolkCard._prior = null;
     SkyfolkCard._text = null;
+    SkyfolkCard._sky = null;
     // The other build's sky is on the page: the <html> variables are its own.
     if (OTHER_LAYERS.some((id) => document.getElementById(id))) return;
     const s = document.documentElement.style;
@@ -6174,6 +6196,10 @@ SkyfolkCard._live = new Set();
 SkyfolkCard._prior = null;
 // The text colours of the sky painted last ([light, head], _paint), set while it is not paused.
 SkyfolkCard._text = null;
+// The sky painted last and what its headings were judged with ({ sky, view }), for a resize (_resized).
+SkyfolkCard._sky = null;
+SkyfolkCard._resizeT = 0;
+SkyfolkCard.RESIZE_MS = 300;
 // Dev build: the cards running _check; the tab coming back checks them.
 SkyfolkCard._watched = new Set();
 document.addEventListener("visibilitychange", () => {

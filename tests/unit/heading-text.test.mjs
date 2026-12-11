@@ -6,7 +6,7 @@
 // average, the one chosen before kept within a margin.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { T } from "./env.mjs";
+import { T, events, fake } from "./env.mjs";
 
 const { SF } = T;
 const CONDITIONS = ["sunny", "partlycloudy", "cloudy", "rainy", "lightning-rainy", "snowy", "fog", "exceptional"];
@@ -124,5 +124,43 @@ describe("heading colours over the sky (SF.headingText)", () => {
     assert.ok(w.light < 3 && w.dark < 3, "a split sky: dark at the top, the haze light at the bottom");
     const fresh = kind(SF.headingText(sky, view));
     assert.equal(kind(SF.headingText(sky, view, fresh === "dark" ? SF.HEAD_DARK : SF.HEAD_LIGHT)), fresh);
+  });
+});
+
+describe("the headings judged again when the screen changes size (#118)", () => {
+  // A clear night over a mild band, light theme: light headings on a phone
+  // held upright, dark ones once it is turned (the screen's other shape
+  // reads the sky's haze at the bottom more): the pick follows the turn.
+  test("a phone turned: the headings judged again on the new size, once the resizing has stopped; nothing once the sky is gone", async () => {
+    const C = T.SkyfolkCard, size = [innerWidth, innerHeight], ms = C.RESIZE_MS;
+    const title = () => fake.doc.documentElement.style.getPropertyValue("--ha-heading-card-title-color");
+    const turn = (w, h) => { globalThis.innerWidth = w; globalThis.innerHeight = h; };
+    C.RESIZE_MS = 0;
+    try {
+      turn(390, 844);
+      C.prototype._paint.call({ _connected: true, _config: { entity: "weather.test" } }, "sunny|night|false|mild");
+      assert.ok(events.includes("resize"), "listened to while the layer is up");
+      assert.equal(C._text[1], SF.HEAD_LIGHT, "upright: light");
+      assert.equal(title(), SF.HEAD_LIGHT.title);
+      turn(844, 390);
+      C._resized();
+      assert.equal(C._text[1], SF.HEAD_LIGHT, "not before the resizing has stopped");
+      await new Promise((r) => setTimeout(r, 5));
+      assert.equal(C._text[1], SF.HEAD_DARK, "turned: dark");
+      assert.equal(title(), SF.HEAD_DARK.title, "the variable set");
+      turn(844, 400);
+      C._resized();
+      await new Promise((r) => setTimeout(r, 5));
+      assert.equal(C._text[1], SF.HEAD_DARK, "a small resize keeps it");
+      C._unsky();
+      turn(390, 844);
+      C._resized();
+      await new Promise((r) => setTimeout(r, 5));
+      assert.equal(C._text, null, "the sky gone: nothing judged");
+    } finally {
+      C.RESIZE_MS = ms;
+      turn(...size);
+      C._unsky();
+    }
   });
 });
