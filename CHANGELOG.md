@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.3.1
+
+**The "what's on today" card no longer saves the dashboard.** Until now
+its editor held Skyfolk's settings and, after Home Assistant's own Save,
+moved them into the Skyfolk card's entry with a second save of the
+dashboard. The catalog review asked for that to go: a card may save only
+its own settings, through its own editor. It was also a real bug: the
+second save was built from the dashboard as your browser last saw it, so
+a change saved from another device in between could be silently
+overwritten. The whole second save is removed.
+
+- **Set Skyfolk up in the Skyfolk card's own editor:** in edit mode,
+  select **Edit** on the Skyfolk card (the weather strip at the top of the
+  view). Save there is one save, and one undo takes it back.
+- **The today card's editor has no settings now.** It says where the
+  Skyfolk card is (on this view, on which other view, or that there is
+  none yet and how to add one), and never changes anything, so its Save
+  stays off.
+- **The today card itself no longer tells you how to edit anything.** Its
+  line and its dialog explain the day; with no calendar chosen they say
+  "No calendar chosen", and that the everyday shows still come with their
+  weather.
+- If the today card's YAML holds a save_to_skyfolk_card block, delete it;
+  to keep those settings, copy its config part into the Skyfolk card
+  first. Such a block is left from a Save that failed or was undone
+  halfway; it is ignored, as its settings were before.
+- Nothing else needs doing: settings saved through the today card's editor
+  are already in the Skyfolk card.
+
+**The sky pauses while the view's background image covers it.** A
+background image set in the view's own settings covers the sky; the card
+now stops drawing the sky under it, as it does in a hidden tab: no sky
+animation and no lightning, and the top bar and headings keep your
+theme's colours. The shows, the puddles and the weather strip keep
+playing, and the sky comes back as soon as the image is gone. An image at
+a background opacity below 100% lets the sky through and pauses nothing.
+Corrected: an opacity of 0 does not let the sky through; Home Assistant
+then shows the picture in full, so it counts as covering.
+
+**What can I do?** next to the editor's line "This view has its own
+background image, which covers the sky." opens a tooltip (by mouse, tap or
+keyboard) with the two ways out: **Turn off the sky** (it changes the
+setting only when you select it; Save keeps it), or the steps to remove
+the image in the view's settings (Edit view, the Background tab, Clear
+picture). The README has the same steps.
+
+**Calendars, not countries:** the card, the today card, the editor and
+the README say "calendar" where they said "country" ("Add a calendar",
+"No calendar chosen"). Your YAML is unchanged: the key is still
+`cultures`.
+
+The README lists every show again: 18 shows of 0.3.0 were missing from
+its tables (five American, five Portuguese, five Serbian and the
+Belgrade listing of Ramazanski bajram, three Dutch), and the Dutch table
+now lists Martinstag too. It
+opens with a table of the calendars and how many holiday and regional
+shows each has, and says how to set Skyfolk up through the Skyfolk card's
+own editor only.
+
 ## 0.3.0
 
 New shows:
