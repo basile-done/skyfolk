@@ -1,9 +1,10 @@
 // Purim on the mock dashboard: the eve's evening (a row of children whirling
 // their rattles, the clatter rising, the tin rattle among them), the eve's
-// dusk walk with the rattles still, the eve's daylight playing nothing (the
-// fast), the dawn's tray and basket at the table, the afternoon's basket at
-// the neighbour's door and the bag given back, the laid table at dusk, the
-// parent's umbrella in the rain, the leap year's real date. Scrolling,
+// dusk (the walk with the rattles still, or nothing, as EVE_PHASES says),
+// the eve's daylight playing nothing (the fast), the dawn's tray and basket
+// at the table, the afternoon's basket at the neighbour's door (a bag given
+// back with BASKET_RETURN), the laid table at dusk, the parent's umbrella in
+// the rain, snow on crowns and heads, the leap year's real date. Scrolling,
 // dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -29,14 +30,21 @@ describe("Purim", () => {
     await until(p, () => __seen("queen").length && __seen("king").length && __seen("fairy").length, null, 30000);
     await until(p, () => __raised() >= 3, null, 30000);
     assert.ok(await p.evaluate(() => [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].length >= 3));
-    // the king's rattle shows a tin frame (5 to 9)
-    const tin = await p.evaluate(() => { const k = __seen("king")[0], img = k && k.querySelector('[data-look="rattle"] img'); return !!img; });
-    assert.ok(tin);
+    // the king's rattle shows a tin frame (5 to 9): read from the strip's shift
+    const tin = await p.evaluate(() => {
+      const k = __seen("king")[0], box = k && k.querySelector('[data-look="rattle"]'), img = box && box.querySelector("img");
+      if (!img) return -1;
+      const m = new DOMMatrix(getComputedStyle(img).transform);
+      return Math.round(-m.m41 / box.offsetWidth);
+    });
+    assert.ok(tin >= 5 && tin <= 9, `the king's rattle on frame ${tin}`);
   }, { mode: "window", cfg: cfg("lead", { condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
 
-  h.test("the eve's dusk: the walk in costume with the rattles still", async (p) => {
+  h.test("the eve's dusk: the walk in costume with the rattles still, or nothing while the fast lasts (EVE_PHASES)", async (p) => {
     await install(p);
-    await until(p, () => __seen("queen").length === 1 && __seen("parent").length === 1, null, 30000);
+    const dusk = await p.evaluate(() => { const ph = sfTest.season("purim-us").internals.EVE_PHASES; return !ph || ph.includes("dusk"); });
+    if (dusk) await until(p, () => __seen("queen").length === 1 && __seen("parent").length === 1, null, 30000);
+    else assert.equal(await p.evaluate(() => __ever(8000, () => __seen("queen").length > 0)), false, "nobody in costume");
     assert.equal(await p.evaluate(() => __ever(8000, () => __raised() > 0)), false, "no rattle raised");
   }, { mode: "window", cfg: cfg("lead", { condition: "partlycloudy", phase: "dusk", rising: false }), timeout: 90000 });
 
@@ -48,11 +56,13 @@ describe("Purim", () => {
     assert.ok(await p.evaluate(() => __seen("queen").some((a) => a.querySelector('[data-look="basket"]'))));
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "dawn", rising: true, temperature: 4 }), timeout: 90000 });
 
-  h.test("the afternoon: the queen carries the basket to the door, which opens; a bag comes back", async (p) => {
+  h.test("the afternoon: the queen carries the basket to the door, which opens; it is taken (a bag back with BASKET_RETURN)", async (p) => {
     await install(p);
+    const back = await p.evaluate(() => sfTest.season("purim-us").internals.BASKET_RETURN);
     await until(p, () => T.decor("house").length > 0, null, 20000);
     await until(p, () => __seen("queen").some((a) => a.querySelector('[data-look="basket"]')), null, 30000);
-    await until(p, () => __seen("queen").some((a) => a.querySelector('[data-look="bag"]')), null, 40000);
+    await until(p, () => __seen("queen").some((a) => !a.querySelector('[data-look="basket"]')), null, 40000);
+    assert.equal(await p.evaluate(() => __ever(3000, () => __seen("queen").some((a) => a.querySelector('[data-look="bag"]')))), back);
   }, { mode: "window", cfg: cfg("day", { condition: "partlycloudy", phase: "afternoon", rising: false, temperature: 13 }), timeout: 120000 });
 
   h.test("dusk: the laid table; a child takes a pastry", async (p) => {
@@ -65,7 +75,13 @@ describe("Purim", () => {
     await install(p);
     await until(p, () => __seen("parent").some((a) => a.querySelector('[data-look="umbrella"]')), null, 40000);
     assert.equal(await p.evaluate(() => __seen("queen").some((a) => a.querySelector('[data-look="umbrella"]'))), false);
-  }, { mode: "window", cfg: cfg("lead", { condition: "rainy", phase: "dusk", rising: false, temperature: 9 }), timeout: 90000 });
+  }, { mode: "window", cfg: cfg("day", { condition: "rainy", phase: "afternoon", rising: false, temperature: 9 }), timeout: 90000 });
+
+  h.test("snow: the parade goes on, snow on the crowns and heads", async (p) => {
+    await install(p);
+    await until(p, () => __seen("queen").some((a) => a.querySelector('[data-look="snow"]')), null, 30000);
+    await until(p, () => __seen("parent").some((a) => a.querySelector('[data-look="snow"]')), null, 30000);
+  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "morning", rising: true, temperature: -4 }), timeout: 90000 });
 
   h.test("on its real dates, switched on: 22 March 2027 (the leap year's eve) at night plays the eve", async (p) => {
     await install(p);

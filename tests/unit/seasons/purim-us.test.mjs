@@ -1,7 +1,7 @@
 // Purim (United States): 14 Adar II, read as 14 Adar in a common year, with
 // its eve (the research's sample dates for 2027 to 2031, the leap years 2027
-// and 2030 in March, never a month early); the eve plays only from dusk and
-// in the small hours; one scene per part and time of day, the morning's and
+// and 2030 in March, never a month early); the eve plays only in the phases
+// EVE_PHASES names (the evening and the small hours; dusk if it holds it); one scene per part and time of day, the morning's and
 // afternoon's two in turn, the guest in later sequences; the crowns' four
 // points, the rattle and its tin twin, the pastries, the table with nothing
 // to drink; the reader's constants; every weather.
@@ -39,9 +39,9 @@ describe("Purim on the calendar", () => {
     assert.deepEqual(beat(2030, 3, 19), [ID, "day", 0]);
     for (const [y, m, d] of [[2027, 2, 20], [2027, 2, 21], [2030, 2, 16], [2030, 2, 17]]) assert.equal(beat(y, m, d), null, `${y}-${m}-${d}`);
   });
-  test("the facts: DATE.hebrew(13, 14), the eve from dusk, no afterglow, the United States, Jewish communities (regional), 0.3.1", () => {
+  test("the facts: DATE.hebrew(13, 14), the eve in EVE_PHASES only, no afterglow, the United States, Jewish communities (regional), 0.3.1", () => {
     assert.deepEqual(S.date.how, ["hebrew", 13, 14, 1]);
-    assert.deepEqual(S.parts.lead, { days: 1, phases: ["dusk", "night"] });
+    assert.deepEqual(S.parts.lead, I.EVE_PHASES ? { days: 1, phases: I.EVE_PHASES } : { days: 1 });
     assert.equal(S.parts.after.days, 0);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
     assert.deepEqual(S.cultures, ["usa"]);
@@ -51,12 +51,12 @@ describe("Purim on the calendar", () => {
     assert.equal(S.aka, undefined);
     assert.equal(S.snowCaps, true);
   });
-  test("the reader's choices, one constant each, as made", () => {
-    assert.equal(I.ESTHER_COSTUME, true);
-    assert.equal(I.EVE_RATTLES, true);
-    assert.deepEqual(I.EVE_PHASES, ["dusk", "night"]);
-    assert.equal(I.BASKET_RETURN, true);
-    assert.deepEqual(I.PARTS.lead.phases, I.EVE_PHASES);
+  test("the reader's choices, one constant each; the eve's daylight is never played (the fast)", () => {
+    assert.equal(typeof I.ESTHER_COSTUME, "boolean");
+    assert.equal(typeof I.EVE_RATTLES, "boolean");
+    assert.equal(typeof I.BASKET_RETURN, "boolean");
+    assert.ok(I.EVE_PHASES === null || (I.EVE_PHASES.includes("night") && I.EVE_PHASES.every((ph) => ph === "dusk" || ph === "night")), "the eve: the night, and dusk at most");
+    assert.deepEqual(I.PARTS.lead.phases, I.EVE_PHASES || undefined);
   });
   test("seasonal_preview picks the eve and the day", () => {
     const b = T.seasonFor(card({ seasonal_preview: `${ID}:lead`, preview: { date: "2026-06-01" } }));
@@ -67,9 +67,9 @@ describe("Purim on the calendar", () => {
 });
 
 describe("the story", () => {
-  test("the eve: ready in the small hours, the walk at dusk, the rattles in the evening; nothing by day is a phase the part never plays", () => {
+  test("the eve: ready in the small hours, the walk at dusk (when EVE_PHASES plays it), the rattles in the evening; nothing by day is a phase the part never plays", () => {
     assert.deepEqual([0, 4, 5].map((k) => I.plan(at("lead", k)).now), ["ready", "gather", "rattles"]);
-    for (const k of [1, 2, 3]) assert.ok(!S.parts.lead.phases.includes(CELLS[k][0]), CELLS[k][0]);
+    if (I.EVE_PHASES) for (const k of [1, 2, 3]) assert.ok(!S.parts.lead.phases.includes(CELLS[k][0]), CELLS[k][0]);
     assert.equal(I.plan(at("lead", 5)).rattle, true);
   });
   test("the day: home, bake, the parade and the basket in turn, the feast at dusk and in the evening", () => {
@@ -89,7 +89,7 @@ describe("the story", () => {
     for (const [k, cells] of Object.entries(patterns)) {
       const day = cells.map((c) => I.plan(at("day", c)).now);
       assert.ok(day.every((s) => I.SCENES[s]), `${k}: ${day}`);
-      const eve = cells.filter((c) => S.parts.lead.phases.includes(CELLS[c][0])).map((c) => I.plan(at("lead", c)).now);
+      const eve = cells.filter((c) => !S.parts.lead.phases || S.parts.lead.phases.includes(CELLS[c][0])).map((c) => I.plan(at("lead", c)).now);
       assert.ok(eve.every((s) => I.SCENES[s]), `${k}: ${eve}`);
     }
   });

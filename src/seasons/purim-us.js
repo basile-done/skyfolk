@@ -1,4 +1,4 @@
-// purim-us: Purim in the United States, 14 Adar (14 Adar II in a Hebrew leap year) with its eve (the eve: nothing by day, the Fast of Esther; at dusk children in costume walk to the evening reading with their rattles held still, after dark they whirl the rattles and stamp in bursts; the day: the walk home before dawn, the three-cornered pastries packed into a basket at dawn, the costume parade and the basket carried to a neighbour's door by daylight, the festive meal from dusk into the evening)
+// purim-us: Purim in the United States, 14 Adar (14 Adar II in a Hebrew leap year) with its eve (the eve: nothing by day or at dusk, the Fast of Esther; after dark children in costume whirl their rattles and stamp in bursts at the evening reading; the day: the walk home before dawn, the three-cornered pastries packed into a basket at dawn, the costume parade and the basket carried to a neighbour's door by daylight, the festive meal from dusk into the evening)
 //
 // The cast: a parent and three children in costume, a little queen with a
 // veil and a paper crown, a king with a cape and a crown, a fairy with
@@ -10,8 +10,9 @@
 // The story, by part and time of day (plan() decides; the unit tests pin it):
 //   the eve: the small hours "ready" (a crown and a rattle wait on a card; a
 //     child in everyday clothes looks, yawns and is led off), the day plays
-//     nothing (EVE_PHASES), dusk "gather" (the walk, rattles still), the
-//     evening "rattles" (a listen, three bursts, stillness between).
+//     nothing (EVE_PHASES), dusk nothing too, or "gather" (the walk, rattles
+//     still) when EVE_PHASES holds it, the evening "rattles" (a listen,
+//     three bursts, stillness between).
 //   the day: the small hours "home" (the walk home, one last whirl), dawn
 //     "bake" (the tray to the table, the basket packed), morning and
 //     afternoon "parade" and "basket" in turn (the costume parade stops to
@@ -26,8 +27,8 @@
 // ---- the reader's choices (one constant each)
 const ESTHER_COSTUME = true; // false: the queen's child wears the king's cape and crown instead
 const EVE_RATTLES = true; // false: on the eve they stand and listen, rattles held still
-const EVE_PHASES = ["dusk", "night"]; // the eve's phases; ["night"]: no dusk walk; null: "ready" by day too
-const BASKET_RETURN = true; // false: the neighbour takes the basket and only waves
+const EVE_PHASES = ["night"]; // the eve's phases (the fast quiet until nightfall); ["dusk", "night"]: the dusk walk too; null: "ready" by day too
+const BASKET_RETURN = false; // false: the neighbour takes the basket and only waves; true: hands a bag back
 
 // ---- art
 const PU_PAL = {
@@ -40,7 +41,7 @@ const PU_PAL = {
   L: "#c99a55", l: "#9a6f35", N: "#f4ead2", C: "#c85a4a", // wicker; the cloth and its stripe
   A: "#d8c19a", Z: "#bfa67c", E: "#f1e7cf", R: "#a8462f", S: "#56606e", X: "#2b2430", // wall, clapboard line, trim, door, pane, a dark doorway
   1: "#3a2a20", 2: "#8a4a2a", 3: "#d6a85a", 4: "#b8323a", 5: "#d9762b", 6: "#4a4a52", // hair dark, auburn, fair; king's tunic; a plain top; trousers
-  7: "#2f7f7a", 8: "#c8a03a", 9: "#8a5a32", U: "#5e3c22", 0: "#b8bcc0", // the parent's sweater, the guest's coat; table wood, its shade; the tray
+  7: "#7b3f6e", 8: "#c8a03a", 9: "#8a5a32", U: "#5e3c22", 0: "#b8bcc0", // the parent's plum sweater (the household of the Hanukkah show), the guest's coat; table wood, its shade; the tray
 };
 
 // A child, 14 × 18, facing right: G the crown's rows, H hair, C top, K the
@@ -292,7 +293,7 @@ function whirl(X, m, on) {
   if (r.loop) { r.loop.cancel(); r.loop = null; }
   const [x, y] = (on ? R_HIGH : R_LOW)[m.t];
   r.box.style.left = `${x}px`; r.box.style.top = `${y}px`;
-  if (on) r.loop = X.run.loop(r.box.querySelector("img"), X.S.rattle.w, 300, 4, r.base);
+  if (on) r.loop = X.run.loop(r.box.querySelector("img"), X.S.rattle.w, 480, 4, r.base);
   else setFrame(r.box, X.S.rattle, r.base + HANG);
 }
 // The clatter of a burst: ticks rising from the whirling rattles (downwind when windy).
@@ -422,8 +423,8 @@ function houseOn(X) {
   return (U.house = cardSpots(run, "house", [{ el: c.el, frac: 0.7, frame: 0 }], { h: S.house.h, sprite: () => S.house }));
 }
 // The basket: the queen carries it card to card to a neighbour's door; the
-// door opens, the neighbour takes it and hands a bag back, waves; she walks
-// off with the bag. In the rain the parent walks with her under the umbrella.
+// door opens, the neighbour takes it (with BASKET_RETURN, hands a bag back),
+// waves; she walks off. In the rain the parent walks with her under the umbrella.
 async function basketRun(X) {
   const { run, S, side, look, P } = X, d = houseOn(X);
   if (d && !(await run.sleep(500))) return;
@@ -485,12 +486,14 @@ function steamOn(X, d, ax) {
   if (!b || !P.steam) return;
   for (let k = 0; k < 3; k++) rise(run, run.stage, S.steam, b.x + (ax + 1) * 2 + (k - 1) * 7, b.y + 10, { up: 14, ms: 1700, delay: k * 380, dx: P.wind ? 10 : 2, clear: true });
 }
-// The bake and the feast stand at the table: no route, the table's card alone (indoors).
+// The bake and the feast stand at the table: no route, the table's card alone
+// (indoors). Without one, the stand-in stroll along the bottom of the screen
+// is out of doors, in the weather's look.
 async function atTable(X, f, script) {
   const { run, side } = X, d = tableOn(X, f);
   if (d && !(await run.sleep(500))) return;
   const pl = d && propLeg(run, d, 56);
-  if (!pl || !pl.box) return carryAcross(X);
+  if (!pl || !pl.box) return carryAcross({ ...X, look: LOOKS.of(X.ctx) });
   return castPass(run, { side, legs: [pl.leg], speed: 50, cycle: 480, stand: KF.stand }, (C) => script(C, pl.leg, pl.box, d));
 }
 const enter = async (C, m, L, x, to, face) => {
@@ -498,7 +501,7 @@ const enter = async (C, m, L, x, to, face) => {
   await $(C.walk(m.a, L, onLeg(L, to)));
   C.pose(m.a, stand(m), face);
 };
-const leave = async (C, m, L, x, d) => { await $(C.walk(m.a, L, x)); return C.exit(m.a, d); };
+const walkOut = async (C, m, L, x, d) => { await $(C.walk(m.a, L, x)); return C.exit(m.a, d); };
 // Dawn: the parent brings the steaming tray; the queen packs the pastries into her basket and lifts it.
 const bake = (X) => atTable(X, 0, async (C, L, b, d) => {
   const { run, S } = X, pa = member(X, C, "parent", { tray: true, umbrella: false }), q = member(X, C, "queen", { basket: 0 });
@@ -521,7 +524,7 @@ const bake = (X) => atTable(X, 0, async (C, L, b, d) => {
   }
   await $(C.jump(q.a, q.a.x, q.a.y, 6, KF.carry, 360));
   await $(C.wait(400));
-  await Promise.all([leave(C, q, L, L.x1, 1), C.wait(700).then((ok) => ok && leave(C, pa, L, L.x0, -1))]);
+  await Promise.all([walkOut(C, q, L, L.x1, 1), C.wait(700).then((ok) => ok && walkOut(C, pa, L, L.x0, -1))]);
 });
 // Dusk and evening: the laid table; the parent and two children come to it, a child takes a pastry; later a guest is waved in.
 const feast = (X) => atTable(X, 4, async (C, L, b, d) => {
@@ -553,7 +556,7 @@ const feast = (X) => atTable(X, 4, async (C, L, b, d) => {
     nod(run, g.a);
   }
   await $(C.wait(2000));
-  // they sit down to the meal
+  // they go round the table to the meal (out of sight)
   await Promise.all([pa, ...kids, g].filter(Boolean).map(({ a }, i) => C.wait(i * 250).then((ok) => ok && C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], 700))));
   return C.wait(1200);
 });
