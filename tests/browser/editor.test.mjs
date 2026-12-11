@@ -152,15 +152,15 @@ for (const haform of [true, false]) {
         await p.evaluate(() => haForm("sky").fire({ intensity: 50, band_strength: 100, phase_strength: 100 }));
         const c = await p.evaluate(() => ({ changes: window.changes, leaks: window.leaks }));
         assert.equal(c.changes.length, 1);
-        assert.deepEqual(c.changes[0], { config: { type: "custom:skyfolk-card", intensity: 50, play_minutes: 2, versions: { intensity: 2 } }, bubbles: true, composed: true });
+        assert.deepEqual(c.changes[0], { config: { type: "custom:skyfolk-card", intensity: 50, play_minutes: 2, shows: { cultures: ["romania"] }, versions: { intensity: 2 } }, bubbles: true, composed: true });
         assert.deepEqual(c.leaks, [], "the form's own value-changed stays inside the editor");
         await p.evaluate(() => window.ed.setConfig(window.changes[0].config));
         assert.deepEqual(await p.evaluate(() => haForm("sky").data), { intensity: 50, band_strength: 100, phase_strength: 100 });
         await p.evaluate(() => haForm("weather").fire({ entity: "weather.home", feels_like: true }));
         await p.evaluate(() => haForm("weather").fire({ entity: undefined, feels_like: true }));
         const last = await p.evaluate(() => window.changes.map((x) => x.config));
-        assert.deepEqual(last[1], { type: "custom:skyfolk-card", entity: "weather.home", intensity: 50, play_minutes: 2, versions: { intensity: 2 } });
-        assert.deepEqual(last[2], { type: "custom:skyfolk-card", intensity: 50, play_minutes: 2, versions: { intensity: 2 } });
+        assert.deepEqual(last[1], { type: "custom:skyfolk-card", entity: "weather.home", intensity: 50, play_minutes: 2, shows: { cultures: ["romania"] }, versions: { intensity: 2 } });
+        assert.deepEqual(last[2], { type: "custom:skyfolk-card", intensity: 50, play_minutes: 2, shows: { cultures: ["romania"] }, versions: { intensity: 2 } });
       }, { haform, cfg: { type: "custom:skyfolk-card", play_minutes: 2, intensity: 80, versions: { intensity: 2 } } });
     } else {
       edTest("the editor's own form: entity list, switch and slider work and write the canonical config", async (p) => {
@@ -189,9 +189,9 @@ for (const haform of [true, false]) {
         await p.locator('[data-slot="sky"] sf-form input[data-name="intensity"]').dispatchEvent("change");
         const changes = await p.evaluate(() => window.changes.map((c) => c.config));
         assert.deepEqual(changes, [
-          { type: "custom:skyfolk-card", entity: "weather.home" },
-          { type: "custom:skyfolk-card", entity: "weather.home", feels_like: false },
-          { type: "custom:skyfolk-card", entity: "weather.home", intensity: 70, feels_like: false, versions: { intensity: 2 } },
+          { type: "custom:skyfolk-card", entity: "weather.home", shows: { cultures: ["romania"] } },
+          { type: "custom:skyfolk-card", entity: "weather.home", feels_like: false, shows: { cultures: ["romania"] } },
+          { type: "custom:skyfolk-card", entity: "weather.home", intensity: 70, feels_like: false, shows: { cultures: ["romania"] }, versions: { intensity: 2 } },
         ]);
         assert.deepEqual(await p.evaluate(() => window.leaks), []);
       }, { haform });
@@ -326,14 +326,14 @@ for (const haform of [true, false]) {
       await helpers(p);
       await p.getByText("Rhythm", { exact: true }).click();
       await p.getByRole("switch", { name: "Take breaks" }).click();
-      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", breaks: true });
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", breaks: true, shows: { cultures: ["romania"] } });
       await p.evaluate(() => window.ed.setConfig($last().config));
       const play = p.getByLabel("Play for (minutes)"), rest = p.getByLabel("Rest for (minutes)");
       assert.equal(await play.isVisible(), true);
       assert.equal(await play.inputValue(), "1");
       await play.fill("");
       await play.pressSequentially("5");
-      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", breaks: true, play_minutes: 5 });
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", breaks: true, play_minutes: 5, shows: { cultures: ["romania"] } });
       await play.pressSequentially("a");
       assert.equal(await play.inputValue(), "5", "a letter is dropped as it arrives");
       await play.fill("");
@@ -451,7 +451,7 @@ describe("the editor, other cases", () => {
     assert.deepEqual(await p.evaluate(() => window.changes.length), 0, "a warning writes nothing");
   }, { haform: true, query: { later: "1" } });
 
-  edTest("no sun entity and no location in Home Assistant: the warning says the sky follows a fixed day of 07:00 to 19:00 and where the location is set; a location brings the usual words back", async (p) => {
+  edTest("no sun entity and no location in Home Assistant: the warning says the sky follows a fixed day of 07:00 to 19:00 and where the location is set; a location brings the usual words back; with the sun entity there and the location 0, 0 it says the fixed day too", async (p) => {
     const ns = () => p.evaluate(() => { const w = window.ed.shadowRoot.querySelector(".adv .ns"); return w.hidden ? null : w.textContent; });
     await p.evaluate(() => { const { "sun.sun": _, ...states } = window.hass.states; window.hass = { ...window.hass, states }; window.openEditor(); });
     await ready(p);
@@ -460,6 +460,12 @@ describe("the editor, other cases", () => {
     assert.match(await ns(), /^The sun entity \(sun\.sun\) is unavailable right now, and no location is set in Home Assistant.*fixed day: sunrise at 07:00, sunset at 19:00/);
     await p.evaluate(() => { window.hass = { ...window.hass, config: { ...window.hass.config, latitude: 52, longitude: 5 } }; window.ed.hass = window.hass; });
     assert.match(await ns(), /^The sun entity \(sun\.sun\) is unavailable right now\. Until it is back, the card works out the time of day from the home's location/);
+    // the sun entity there, the location 0, 0 (never set): the card follows the fixed day all the same, and the warning says so
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } } }, config: { ...window.hass.config, latitude: 0, longitude: 0 } }; window.ed.hass = window.hass; });
+    assert.equal(await ns(), "No location is set in Home Assistant, so the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.");
+    assert.equal(await p.evaluate(() => window.ed.shadowRoot.querySelector(".adv .sv").textContent), "⚠ No location set", "the closed header says so");
+    await p.evaluate(() => { window.hass = { ...window.hass, config: { ...window.hass.config, latitude: 52, longitude: 5 } }; window.ed.hass = window.hass; });
+    assert.equal(await ns(), null, "a real location and the sun entity: no warning");
     assert.deepEqual(await p.evaluate(() => window.changes.length), 0, "a warning writes nothing");
   }, { haform: true, query: { later: "1", loc: "none" } });
 
@@ -482,7 +488,7 @@ describe("the editor, other cases", () => {
       words: ["Colour the sky by the \"feels like\" temperature", "Off: no shows; the sky stays"], data: [{ sky: true }, { intensity: 80, band_strength: 100, phase_strength: 100 }],
     });
     await p.evaluate(() => haForm("skyon").fire({ sky: false }));
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", sky: false, intensity: 80, versions: { intensity: 2 } });
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", sky: false, intensity: 80, shows: { cultures: ["romania"] }, versions: { intensity: 2 } });
     assert.deepEqual(await look(), {
       first: "skyon", sliders: true, both: null, line: "The strip and the shows follow this weather.", head: "Off: the dashboard keeps its own background",
       words: ["Use the \"feels like\" temperature", "Off: no shows; the weather strip stays"], data: [{ sky: false }, { intensity: 80, band_strength: 100, phase_strength: 100 }],
@@ -490,7 +496,7 @@ describe("the editor, other cases", () => {
     await p.evaluate(() => haForm("seasonal").fire({ seasonal: false }));
     assert.equal((await look()).both, "The sky and the shows are both off: only the weather strip shows.");
     await p.evaluate(() => haForm("skyon").fire({ sky: true }));
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", intensity: 80, seasonal: false, versions: { intensity: 2 } }, "on is the default: left out");
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", intensity: 80, seasonal: false, shows: { cultures: ["romania"] }, versions: { intensity: 2 } }, "on is the default: left out");
     const back = await look();
     assert.deepEqual([back.sliders, back.both, back.line, back.head], [false, null, null, "Animation 80%"]);
     // Reset all leaves it unset
@@ -505,11 +511,11 @@ describe("the editor, other cases", () => {
     assert.deepEqual(await labels(), ["Weather entity", "Colour the sky by the \"feels like\" temperature"]);
     await p.getByText("Sky", { exact: true }).click();
     await p.getByRole("checkbox", { name: "Sky and weather" }).uncheck();
-    assert.deepEqual(await p.evaluate(() => window.changes.map((c) => c.config)), [{ type: "custom:skyfolk-card", sky: false }]);
+    assert.deepEqual(await p.evaluate(() => window.changes.map((c) => c.config)), [{ type: "custom:skyfolk-card", sky: false, shows: { cultures: ["romania"] } }]);
     assert.equal(await p.locator('[data-slot="sky"] sf-form input[data-name="intensity"]').isVisible(), false, "the sliders are not shown");
     assert.deepEqual(await labels(), ["Weather entity", "Use the \"feels like\" temperature"]);
     await p.getByRole("checkbox", { name: "Sky and weather" }).check();
-    assert.deepEqual(await p.evaluate(() => window.changes[1].config), { type: "custom:skyfolk-card" });
+    assert.deepEqual(await p.evaluate(() => window.changes[1].config), { type: "custom:skyfolk-card", shows: { cultures: ["romania"] } });
     assert.equal(await p.locator('[data-slot="sky"] sf-form input[data-name="intensity"]').isVisible(), true);
     assert.deepEqual(await labels(), ["Weather entity", "Colour the sky by the \"feels like\" temperature"]);
   }, { cfg: { type: "custom:skyfolk-card" } });
@@ -634,7 +640,7 @@ describe("the editor, other cases", () => {
     assert.equal((await tipLook(p)).open, true, "the focus inside it keeps it open");
     assert.equal(await p.evaluate(() => window.changes.length), 0);
     await p.keyboard.press("Enter");
-    assert.deepEqual(await p.evaluate(() => window.changes.map((c) => c.config)), [{ type: "custom:skyfolk-card", sky: false }], "one config-changed, the card's own, sky: false");
+    assert.deepEqual(await p.evaluate(() => window.changes.map((c) => c.config)), [{ type: "custom:skyfolk-card", sky: false, shows: { cultures: ["romania"] } }], "one config-changed, the card's own, sky: false");
     assert.deepEqual(await viewLook(p), { line: null, after: "skyon", head: "Off: the dashboard keeps its own background", open: true }, "the line goes with the sky");
     assert.equal(await p.evaluate(() => haForm("skyon").shadowRoot.querySelector('input[data-name="sky"]').checked), false, "the switch follows (not greyed out)");
     assert.equal(await p.evaluate(() => haForm("skyon").shadowRoot.querySelector('input[data-name="sky"]').disabled), false);
@@ -653,7 +659,7 @@ describe("the editor, other cases", () => {
     assert.equal((await tipLook(p)).open, false);
     await p.locator(".vq").tap();
     await p.locator(".skyoff").tap();
-    assert.deepEqual(await p.evaluate(() => window.changes.map((c) => c.config)), [{ type: "custom:skyfolk-card", sky: false }]);
+    assert.deepEqual(await p.evaluate(() => window.changes.map((c) => c.config)), [{ type: "custom:skyfolk-card", sky: false, shows: { cultures: ["romania"] } }]);
   }, { haform: true, touch: true, ...BG_DASH });
 
   edTest("Shows off: the lists greyed and the previews off, with the reason", async (p) => {

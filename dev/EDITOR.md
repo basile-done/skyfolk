@@ -451,7 +451,11 @@ ways out (`vbTip.*` in the text table):
   usable location either (`missing().clock`, `SF.homePlace`), each has a
   `…Clock` text instead (`noSunClock`, `sunOffClock`, `noSunIdClock`, with
   their `NoSky` forms): the sky follows a fixed day of 07:00 to 19:00, and
-  the location is set under Settings, System, General.
+  the location is set under Settings, System, General. Without a usable
+  location the card follows that fixed day even when the sun entity is
+  there (`missing().clock` true with `sun` null), so the same warning
+  shows then with its own text (`noPlaceClock`, `noPlaceClockNoSky`; the
+  closed header: `warn.noPlace`, "No location set").
 - **Bands:** five whole-number fields, cold, cool, mild, warm and hot
   (`bands`), each empty until set; a value is written only when it differs
   from the default (`BANDS_DEFAULT`), within `BAND_RANGE`. Bounds out of
@@ -517,8 +521,8 @@ drift apart:
    when the old `seasons:` names it → anything but `false` is on; else when
    a followed group contains it; else it is off.
 2. **The followed groups** are `shows.cultures` when the key is a list (an
-   empty list means none); else, when `shows.holidays` or `seasons:` has
-   entries (a card set up under 0.3.0), `[romania]`; else the calendar of
+   empty list means none); else, when `shows.holidays`, `shows.everyday` or
+   `seasons:` has entries (a card set up under 0.3.0), `[romania]`; else the calendar of
    the home's country (`hass.config.country`; none when it is not set or
    not a two-letter code), or none (`culturesOf`, 0.3.1). An entry
    `<calendar>` contains every national and regional holiday of that
@@ -553,11 +557,16 @@ in its **canonical form**:
 - `entity` is removed when the picker is cleared.
 - **The shows part** comes from the core (`showsCanonical(cfg)` →
   `{ shows, seasons }`, or `withShows(cfg)`): `cultures` one entry per
-  calendar (both halves as `<calendar>`), calendars in the core's order,
-  written (`[]` too) whenever the card has a calendar choice (a list, or a
-  0.3.0 card's Romania) or names holidays by hand, left out only on a card
-  with neither (a change to the shows of a bare card writes its home's
-  calendar down); `holidays` holds `false`
+  calendar (both halves as `<calendar>`), calendars in the core's order.
+  The editor writes it on every change it hands Home Assistant
+  (`commit` passes the change through `pinned`, which calls
+  `showsCanonical` with `pin`): the calendars in force, a stored list as
+  it is, a 0.3.0 card's Romania, and on a bare card its current effective
+  calendars (the home's, or `[]` when Skyfolk has none or no country is
+  set). Only "Reset all" (`commit(…, bare)`) and the card picker's stub
+  leave it out, so the card follows its home's calendar. (`canonical`
+  alone, without `pin`, writes it only when the card has a calendar
+  choice or hand entries.) `holidays` holds `false`
   only for a holiday a followed group contains and `true` only for one no
   followed group contains; `everyday` only what differs from the default;
   entries sorted; empty maps removed; ids, entries and keys this version
@@ -820,8 +829,9 @@ preview frame** (`src/editor/45-frame.js`, `PreviewFrame`):
   editor makes one Skyfolk card there with its unsaved settings (as they
 are at the click) and a
   cut-down hass (`frameHass`: the weather entity's and the sun's states,
-  the home's location and time zone, dark mode, the language; no
-  `callWS`, no connection), and calls `framePlay(pick)`: one window with
+  the home's location and time zone, dark mode, the language; a `config`
+  only when the dashboard's hass has one, so that the frame's card follows
+  the same sun; no `callWS`, no connection), and calls `framePlay(pick)`: one window with
   motion forced, as on the dashboard. New weather and sun states are
   handed on as they come.
 - The row says "Playing in the preview." with "Stop", the panel "Moș
@@ -1226,11 +1236,13 @@ the build order.
    "Visual editor"). *Changed in 0.3.1 (questions 2 and 3, the
    maintainer's decision):* a card without `shows.cultures` follows the
    calendar of `hass.config.country` (`defaultCultures` in the core; none
-   when no country is set or for a country without a calendar), except a card with `shows.holidays` or `seasons:`
-   entries, which keeps 0.3.0's Romania (`culturesOf`); the stub and
-   "Reset all" write nothing about the shows, and every other change to
-   the shows writes `cultures` down (`showsCanonical`; `docs/DECISIONS.md`,
-   "Choosing shows").
+   when no country is set or for a country without a calendar), except a
+   card with `shows.holidays`, `shows.everyday` or `seasons:` entries,
+   which keeps 0.3.0's Romania (`culturesOf`); the stub and "Reset all"
+   write nothing about the shows, and every other change the editor makes,
+   to the shows or to any other setting, writes `cultures` down: the
+   calendars in force, on a bare card its home's calendar or `[]`
+   (`showsCanonical` with `pin`; `docs/DECISIONS.md`, "Choosing shows").
 4. **Where does a show's culture come from?** *Recommendation:* from the
    show's own file (`cultures: [...]`), collected by the build like every
    calendar fact, so a show stays exactly three files and a holiday shared

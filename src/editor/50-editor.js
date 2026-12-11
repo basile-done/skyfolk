@@ -244,7 +244,7 @@ class Editor {
     // Reset all, with an inline confirm; stored only on Save
     $(".ra").addEventListener("click", () => { this.asking = true; this.render(); $(".rst .no").focus(); });
     $(".rst .no").addEventListener("click", () => { this.asking = false; this.render(); $(".ra").focus(); });
-    $(".rst .yes").addEventListener("click", () => { this.asking = false; this.wasReset = []; this.commit(CHANGE.reset(this.cfg, this.h)); $(".ra").focus(); });
+    $(".rst .yes").addEventListener("click", () => { this.asking = false; this.wasReset = []; this.commit(CHANGE.reset(this.cfg, this.h), false, true); $(".ra").focus(); });
     this.hol = document.createElement(NAMES.editorList);
     this.hol.dated = true;
     this.evd = document.createElement(NAMES.editorList);
@@ -436,8 +436,13 @@ class Editor {
   // typed into is not redrawn (render leaves the focused field alone). Any
   // change but a row's own tick (toggle) lets the holiday list forget the
   // rows it kept in view after a tick: they belonged to the settings before.
-  commit(next, toggle = false) {
+  // Every change writes the calendars down (pinned), except "Reset all"
+  // (bare), which leaves the card following its home's calendar; what
+  // changes nothing writes nothing.
+  commit(next, toggle = false, bare = false) {
     if (!toggle) this.hol.forget();
+    if (JSON.stringify(next) === JSON.stringify(this.cfg)) return this.render();
+    if (!bare) next = pinned(next);
     if (JSON.stringify(next) === JSON.stringify(this.cfg)) return this.render();
     this.cfg = next;
     this.send();
@@ -666,13 +671,15 @@ class Editor {
       caps.dataset.t = capText;
       caps.replaceChildren(...notes.map((x) => Object.assign(document.createElement("p"), { className: "warn cap", textContent: x.text })));
     }
-    $(".ns").hidden = !miss.sun;
-    const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
-    $(".ns").textContent = miss.sun ? skyTr(miss.clock ? `${sunKey}Clock` : sunKey, { id: miss.sun }, ns) : "";
+    // the sun: a missing or unavailable entity, and (a location never set)
+    // the clock sun, which the card follows then even with a sun entity
+    $(".ns").hidden = !miss.sun && !miss.clock;
+    const sunKey = !miss.sun ? "noPlace" : miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
+    $(".ns").textContent = miss.sun || miss.clock ? skyTr(miss.clock ? `${sunKey}Clock` : sunKey, { id: miss.sun }, ns) : "";
     // the fold-away sections: what is set, in the closed header; a warning
     // there instead, and the section opens by itself (once per warning)
     const weatherWarn = miss.weather === "entity" ? tr("warn.noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("warn.noWeather") : notes.length ? notes[0].short : "";
-    const sunWarn = miss.sun ? (miss.sunWhy === "unavailable" ? tr("warn.sunOff", { id: miss.sun }) : tr("warn.noSun")) : "";
+    const sunWarn = miss.sun ? (miss.sunWhy === "unavailable" ? tr("warn.sunOff", { id: miss.sun }) : tr("warn.noSun")) : miss.clock ? tr("warn.noPlace") : "";
     this.fold(".rh", rhythmValue(cfg), "");
     this.fold(".weather", weatherValue(cfg, h), weatherWarn);
     this.fold(".sky", skyValue(cfg), "", covered ? tr("val.viewBackground") : "");
@@ -798,7 +805,7 @@ const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
-    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, noneText, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
+    readable, gated, resetBy, canonical, pinned, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, noneText, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
     framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };

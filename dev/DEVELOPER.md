@@ -226,6 +226,11 @@ preview:                      # force any subset of the inputs
   so the date does not jump back to the clock's for a moment; the clock's
   date applies only when the card never had one. Nothing reads the clock's
   hour.
+- **Without a usable location** (`SF.homePlace` null) in a hass that has
+  a `config`, `sunOf()` in card/20-card.js gives the clock sun (below)
+  even when the sun entity is there: Home Assistant computes that entity
+  for the location it is given, 0° N 0° E when none is set. With a
+  location nothing changes: the entity first, else the computed sun.
 - **Without a sun entity** (missing, or `unavailable`/`unknown`), `sunOf()`
   in card/20-card.js stands in a sun computed from `hass.config.latitude`
   and `longitude` (`SF.sunAt` in core/10-sky.js: `elevation`, `rising`,

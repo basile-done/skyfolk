@@ -71,21 +71,23 @@ without `shows: cultures:` used to follow the Romanian calendar on every
 home. Who sees what now:
 
 - A home whose Home Assistant country is Romania sees no change.
-- A card whose YAML has holiday or show entries (`shows: holidays:` or the
-  old `seasons:`) but no calendar list keeps Romania: it was set up under
+- A card whose YAML has holiday or show entries (`shows: holidays:`,
+  `shows: everyday:` or the old `seasons:`) but no calendar list keeps
+  Romania: it was set up under
   that default. Its next Save writes `cultures: [romania]` down, with your
   ticks and unticks as they were.
-- A bare card (no calendar list, no holiday entries) in another home
+- A bare card (no calendar list, no holiday or show entries) in another home
   Skyfolk has a calendar for now follows that home's calendar: the country
   set in Home Assistant (**Settings → System → General**). To keep
   Romania's, add Romania in the editor.
 - With no country set in Home Assistant, the card follows no calendar
   (the everyday shows still play) until you add one in the editor or set
   the country.
-- The Skyfolk card's editor writes the calendars down, an empty list
-  included, whenever the card has a calendar choice or you change its
-  shows. A new card from the picker, and "Reset all", write nothing about
-  the calendars, so the card follows its home.
+- The Skyfolk card's editor writes the calendars down on every change
+  it makes, whatever the setting: the calendars the card follows at that
+  moment, on a card without a list its home's calendar, or an empty list
+  when there is none. A new card from the picker, and "Reset all", write
+  nothing about the calendars, so the card follows its home.
 
 **A home whose country has no calendar yet** is told so: the today card
 says "No calendar for <your country> yet" (the name in your language;
@@ -98,9 +100,13 @@ card already worked out the sun from the home's location; with no
 location set in Home Assistant either (none, or 0, 0), the sky stayed in
 the afternoon. It now follows a fixed day, the same everywhere: sunrise
 at 07:00, noon at 13:00, sunset at 19:00 on the browser's clock, with
-dawn from about 06:30 and dusk until about 19:30. The shows read it as
-they read the Sun integration. The editor's warning says so, and that the
-location is set under **Settings → System → General**.
+dawn from about 06:30 and dusk until about 19:30, and the day of the
+shows changing at 01:00. It does so with the Sun integration too: Home
+Assistant works its sun out for the location it is given, 0° N 0° E
+when none is set, which is not where the home is. The shows read the
+fixed day as they read the Sun integration. The editor's warning says
+so, and that the location is set under **Settings → System → General**.
+With a location set nothing changes.
 
 **The editor shows the calendars in one fixed order:** the Netherlands,
 Germany, the United States, Romania, France, Portugal, Serbia, in "Add a

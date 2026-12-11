@@ -233,7 +233,7 @@ describe("writing the choices", () => {
   });
   test("holidays holds false only inside a followed group and true only outside; equal values go", () => {
     assert.deepEqual(W({ shows: { holidays: { "paste-ro": true, "cucii-ro": false, "bozic-rs": false, "paques-fr": true } } }), { shows: { cultures: ["romania"], holidays: { "cucii-ro": false, "paques-fr": true } } }, "holiday entries without cultures: a 0.3.0 card, Romania");
-    assert.deepEqual(W({ shows: { everyday: { snowman: true, fireflies: false } } }), { shows: { everyday: { fireflies: false } } });
+    assert.deepEqual(W({ shows: { everyday: { snowman: true, fireflies: false } } }), { shows: { cultures: ["romania"], everyday: { fireflies: false } } }, "everyday entries without cultures: a 0.3.0 card too, Romania");
     assert.deepEqual(W({ shows: { holidays: {}, everyday: {} } }), {}, "empty maps removed");
   });
   test("cultures in a fixed order, each calendar once, groups first, other entries kept after them", () => {

@@ -60,7 +60,11 @@ describe("the card's editor and the picker", () => {
         assert.deepEqual(T.culturesOf({ shows: { cultures: [] } }), [], `${country}: an empty list is none`);
         assert.equal(T.uncoveredHome(), unc, `${country}: uncovered`);
         assert.deepEqual(canonical({ type: "custom:skyfolk-card", shows: { cultures: want } }).shows, { cultures: want }, `${country}: a calendar choice is written, the home's own and [] too`);
-        assert.equal(canonical({ type: "custom:skyfolk-card" }).shows, undefined, `${country}: a bare card stays bare`);
+        assert.equal(canonical({ type: "custom:skyfolk-card" }).shows, undefined, `${country}: the smallest form of a bare card leaves the calendars out`);
+        assert.deepEqual(P.pinned({ type: "custom:skyfolk-card" }), { type: "custom:skyfolk-card", shows: { cultures: want } }, `${country}: an editor change writes a bare card's calendars down (the home's, or [])`);
+        assert.deepEqual(P.pinned(CHANGE.option({ type: "custom:skyfolk-card" }, "breaks", true)), { type: "custom:skyfolk-card", shows: { cultures: want }, breaks: true }, `${country}: any change, not only to the shows`);
+        assert.deepEqual(P.pinned({ type: "custom:skyfolk-card", shows: { cultures: ["serbia"] } }).shows, { cultures: ["serbia"] }, `${country}: a list written down stays`);
+        assert.equal(CHANGE.reset({ type: "custom:skyfolk-card", shows: { cultures: ["france"] } }, { states: {} }).shows, undefined, `${country}: Reset all stays bare (the editor hands it on unpinned)`);
       }
       setHome("DE");
       assert.equal(SEASONS.filter((s) => !T.isEveryday(s) && T.seasonOn(s, {})).every((s) => s.cultures.includes("germany")), true, "a German home's bare card: the German holidays");
@@ -88,7 +92,7 @@ describe("the card's editor and the picker", () => {
       assert.deepEqual(T.culturesOf(old), ["romania"], "shows.holidays entries: Romania");
       assert.deepEqual(T.culturesOf({ seasons: { christmas: true } }), ["romania"], "seasons: entries: Romania");
       assert.deepEqual(T.culturesOf({ shows: { holidays: {} }, seasons: {} }), ["germany"], "empty maps are no entries: the home's");
-      assert.deepEqual(T.culturesOf({ shows: { everyday: { snowman: false } } }), ["germany"], "an everyday switch is not a 0.3.0 calendar choice");
+      assert.deepEqual(T.culturesOf({ shows: { everyday: {} } }), ["germany"], "an empty everyday map is no entry");
       const saved = canonical(old);
       assert.deepEqual(saved.shows, { cultures: ["romania"], holidays: { "karneval-de": true, "paste-ro": false } }, "a save writes Romania down");
       for (const cfg of [old, saved]) {
@@ -108,6 +112,22 @@ describe("the card's editor and the picker", () => {
       assert.equal(CHANGE.reset({ type: "custom:skyfolk-card", shows: { cultures: ["france"] } }, { states: {} }).shows, undefined, "Reset all: bare");
       setHome("RO");
       assert.deepEqual(canonical(old).shows, saved.shows, "a Romanian home: the same");
+    } finally {
+      setHome();
+    }
+  });
+  test("a card with only everyday switches and no shows.cultures was written under 0.3.0 too: it keeps Romania; a save writes it down", () => {
+    try {
+      setHome("NL");
+      const old = { type: "custom:skyfolk-card", shows: { everyday: { snowman: false } } };
+      assert.deepEqual(T.culturesOf(old), ["romania"], "shows.everyday entries: Romania");
+      assert.equal(T.seasonOn(SEASONS.find((s) => s.id === "craciun-ro"), old), true, "Romania's holidays play");
+      assert.equal(SEASONS.filter((s) => !T.isEveryday(s) && s.cultures.includes("netherlands") && !s.cultures.includes("romania")).some((s) => T.seasonOn(s, old)), false, "the Dutch ones do not");
+      assert.deepEqual(canonical(old).shows, { cultures: ["romania"], everyday: { snowman: false } }, "a save writes cultures: [romania]");
+      assert.deepEqual(T.showsCanonical(old).shows, { cultures: ["romania"], everyday: { snowman: false } }, "the core's smallest form too");
+      // a bare card's first everyday switch pins the home's calendar, so that it is not read as a 0.3.0 card
+      assert.deepEqual(CHANGE.shows({ type: "custom:skyfolk-card" }, { snowman: false }).shows, { cultures: ["netherlands"], everyday: { snowman: false } });
+      assert.deepEqual(T.showsSet({}, { snowman: false }).shows, { cultures: ["netherlands"], everyday: { snowman: false } });
     } finally {
       setHome();
     }
@@ -484,13 +504,13 @@ describe("the changes", () => {
   const start = { type: "custom:skyfolk-card", entity: "weather.home" };
   // start after a change: its home's calendar (Romania) written down
   const pinned = { ...start, shows: { cultures: ["romania"] } };
-  test("tick off and on again: the home's calendar written down, the holiday entry gone; an everyday switch alone writes no calendar", () => {
+  test("tick off and on again: the home's calendar written down, the holiday entry gone; an everyday switch writes it down too (else the card would read as a 0.3.0 one)", () => {
     const off = CHANGE.shows(start, { "rusalii-ro": false });
     assert.equal(text(off), '{"type":"custom:skyfolk-card","entity":"weather.home","shows":{"cultures":["romania"],"holidays":{"rusalii-ro":false}}}');
     assert.equal(text(CHANGE.shows(off, { "rusalii-ro": true })), text({ ...start, shows: { cultures: ["romania"] } }));
     const snow = CHANGE.shows(start, { snowman: false });
-    assert.deepEqual(snow.shows, { everyday: { snowman: false } });
-    assert.equal(text(CHANGE.shows(snow, { snowman: true })), text(start));
+    assert.deepEqual(snow.shows, { cultures: ["romania"], everyday: { snowman: false } });
+    assert.equal(text(CHANGE.shows(snow, { snowman: true })), text(pinned));
   });
   test("the four checkbox states and their clicks (the plan's table)", () => {
     const state = (id, c) => P.rowState(T.season(id), c);
@@ -994,7 +1014,14 @@ describe("what the card needs and does not find", () => {
     for (const config of [{ latitude: 48.85, longitude: 2.35 }, { latitude: 0, longitude: 7 }, { latitude: "52", longitude: "5" }])
       assert.equal(P.missing({}, { states: st, config }).clock, false, `a location: the computed sun (${JSON.stringify(config)})`);
     assert.equal(P.missing({}, { states: st }).clock, false, "no config at all: as before");
-    assert.equal(P.missing({}, { states: { ...st, "sun.sun": S }, config: {} }).clock, false, "a sun entity: no clock sun");
+    assert.deepEqual(P.missing({}, { states: { ...st, "sun.sun": S }, config: {} }), { ...N, clock: true }, "a sun entity and no location: the clock sun all the same (no sun warning of its own)");
+    assert.deepEqual(P.missing({}, { states: { ...st, "sun.sun": S }, config: { latitude: 0, longitude: 0 } }), { ...N, clock: true }, "0, 0: no location");
+    assert.deepEqual(P.missing({}, { states: { ...st, "sun.sun": S }, config: { latitude: 48.85, longitude: 2.35 } }), N, "a sun entity and a location: no warning");
+    for (const [k, sky] of [["noPlaceClock", "the sky follows"], ["noPlaceClockNoSky", "the shows follow"]]) {
+      assert.equal(P.TEXT[k], `No location is set in Home Assistant, so ${sky} a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.`, k);
+    }
+    assert.equal(P.skyTr("noPlaceClock", {}, true), P.TEXT.noPlaceClockNoSky);
+    assert.equal(P.tr("warn.noPlace"), "No location set");
     for (const k of ["noSunClock", "sunOffClock", "noSunIdClock"]) {
       const t = P.tr(k, { id: "sun.sun" });
       assert.match(t, /no location is set in Home Assistant/i, k);
@@ -1087,6 +1114,9 @@ describe("the preview frame's page and hass (editor/45-frame.js)", () => {
     assert.deepEqual(m.config, { latitude: 52, longitude: 5, time_zone: "Europe/Amsterdam", country: "NL", unit_system: { temperature: "°C" } });
     assert.equal(m.themes.darkMode, true);
     assert.deepEqual(P.frameHass(null, {}).states, {});
+    assert.equal("config" in P.frameHass({ states: h.states }, {}), false, "no config in the hass: none in the frame (the card keeps the old afternoon, as on the page)");
+    assert.equal("config" in P.frameHass(null, {}), false);
+    assert.deepEqual(P.frameHass({ states: h.states, config: {} }, {}).config, {}, "an empty config is handed on as it is");
   });
 });
 

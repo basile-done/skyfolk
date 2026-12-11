@@ -93,10 +93,13 @@ is under [Configuration](#configuration).
   not, add it under **Settings → Devices & services → Add integration →
   Sun**. Without it (or while it is unavailable) the card works out the
   sun's position in the browser from the home's location (**Settings →
-  System → General**). Without a location either, the sky follows a fixed
-  day, the same everywhere: sunrise at 07:00, sunset at 19:00 on the
-  browser's clock (dawn from about 06:30, dusk until about 19:30); set the
-  location under **Settings → System → General** for the real one.
+  System → General**). With no location set there (none, or 0, 0), the
+  sky follows a fixed day, the same everywhere: sunrise at 07:00, sunset
+  at 19:00 on the browser's clock (dawn from about 06:30, dusk until about
+  19:30, the day of the shows changing at 01:00), with or without the Sun
+  integration, which then works its sun out for 0° N 0° E instead of the
+  home; set the location under **Settings → System → General** for the
+  real one.
 - **A weather entity** (any `weather.*`, for example from the Met.no or
   Open-Meteo integration: **Settings → Devices & services → Add
   integration**). Without one the card plays a clear sky and its strip says
@@ -321,7 +324,7 @@ All options:
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `entity` | first `weather.*` entity | The weather entity the sky and the shows follow. |
-| `sun` | `sun.sun` | The sun entity; its elevation sets the time of day (night, dawn, morning, afternoon, dusk). Missing or unavailable: the sun computed in the browser from the home's location; without a location, a fixed day of 07:00 to 19:00. |
+| `sun` | `sun.sun` | The sun entity; its elevation sets the time of day (night, dawn, morning, afternoon, dusk). Missing or unavailable: the sun computed in the browser from the home's location. Without a location in Home Assistant (none, or 0, 0), a fixed day of 07:00 to 19:00, even when this entity is there. |
 | `sky` | `true` | `false`: no sky behind the dashboard and no puddles; the dashboard keeps its own background and theme. The weather strip stays, and the shows still play and follow the real weather. The editor's "Sky and weather" switch. Since 0.3.0. |
 | `intensity` | `100` | Speed and strength of the sky's animation, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { intensity: 2 }` (below). |
 | `feels_like` | `true` | Colour the sky by the "feels like" temperature (from temperature, humidity and wind); `false` uses the plain temperature. |
@@ -329,7 +332,7 @@ All options:
 | `phase_strength` | `100` | Strength of the dawn and dusk tint, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { phase_strength: 2 }`. |
 | `bands` | `freezing: 0`, `cold: 8`, `cool: 16`, `mild: 24`, `warm: 30` | Upper bounds of the temperature bands in °C, whole degrees from −60 to 60; above `warm` is hot. Give only the keys you want to change. |
 | `seasonal` | `true` | `false` turns all shows off (the sky stays). |
-| `shows` | the whole calendar of the home's country (Home Assistant's Settings → System → General) when Skyfolk has one, else none; every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `portugal`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ halloween-us: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. The visual editor writes this. |
+| `shows` | the whole calendar of the home's country (Home Assistant's Settings → System → General) when Skyfolk has one, else none; every everyday show on | Which shows play. `cultures`: the groups followed, now and in later releases: a calendar (`romania`, `france`, `germany`, `netherlands`, `portugal`, `serbia`, `usa`) for all its holidays, or one half of it, `romania/national` or `romania/regional`; for example `[romania]` or `[france, germany/national]`; `[]` for none. `holidays`: single holidays switched by hand, e.g. `{ halloween-us: false, paques-fr: true }` (off inside a followed group, on outside). `everyday`: changes to the everyday shows, e.g. `{ snowman: false }`. Without `cultures`, a card with `holidays` or `everyday` entries (or the old `seasons:`) follows `romania`, 0.3.0's default. The visual editor writes this, and writes `cultures` down on every change it makes: the calendars in force, on a card without them the home's calendar (or `[]` when Skyfolk has none or no country is set). Only a new card from the card picker and "Reset all" leave `cultures` out, so the card follows its home. |
 | `seasons` | none | The older way to turn single shows on or off by id, e.g. `seasons: { snowman: false }`; still read. Where `shows` names the same show, `shows` wins; the editor moves these into `shows` when it saves. |
 | `breaks` | `false` | `false`: the shows play without a pause. `true`: a show plays for `play_minutes`, then rests for `break_minutes`. |
 | `play_minutes` | `1` | With breaks: minutes a show keeps playing in one go, a whole number from 1 to 99. |
@@ -668,7 +671,8 @@ and, in step 1, the resource list.
   Settings → System → General) when Skyfolk has one, else none (none
   either when no country is set); but a card with `shows: holidays:` or
   `seasons:` entries and no `cultures` follows `romania` (0.3.0's
-  default). A change to the shows in the editor writes `cultures` down.
+  default), and so does one with `shows: everyday:` entries. Every change
+  made in the editor writes `cultures` down.
 
 **Steps**
 

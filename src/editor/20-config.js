@@ -7,8 +7,10 @@
 //     is left out, and so is an empty entity;
 //   - shows.holidays holds only the holidays whose switch differs from what
 //     the calendars in force preselect, shows.everyday only the everyday
-//     shows that differ from their default; shows.cultures is left out when
-//     it is the default calendars (an empty list is written: none);
+//     shows that differ from their default; shows.cultures is left out
+//     when the card names no calendar and nothing by hand (an empty list is
+//     written: none); pinned() writes it down in any case, and the editor
+//     hands every change but "Reset all" to Home Assistant pinned;
 //   - the old seasons: is moved into shows on the first write, where both
 //     name a show shows wins; ids the build does not know stay where they are;
 //   - keys the configuration had keep their place, a new key goes where the
@@ -77,9 +79,10 @@ function ordered(out, had) {
 }
 
 // The canonical form of a configuration. had: the keys of the configuration
-// before the change (their order is kept). A value stored under another
+// before the change (their order is kept); pin: write shows.cultures down
+// even when the card names no calendar (pinned). A value stored under another
 // version of its setting, and the options no longer read, are dropped.
-function canonical(cfg, had) {
+function canonical(cfg, had, pin = false) {
   const src = gated(cfg);
   const out = {};
   for (const [k, raw] of Object.entries(src)) {
@@ -91,7 +94,7 @@ function canonical(cfg, had) {
     out[k] = v;
   }
   if (showsReadable(src)) {
-    const w = showsCanonical(src);
+    const w = showsCanonical(src, pin);
     delete out.shows;
     delete out.seasons;
     if (w.shows) out.shows = w.shows;
@@ -102,6 +105,12 @@ function canonical(cfg, had) {
   else delete out.versions;
   return ordered(out, had || Object.keys(src));
 }
+// The configuration the editor hands Home Assistant on a change: canonical,
+// with shows.cultures written down, the calendars in force (on a card
+// without them its home's calendar, or [] when Skyfolk has none or no
+// country is set), so that a saved card no longer depends on the home.
+// Only "Reset all" (and the card picker's stub) leave a card bare.
+const pinned = (cfg) => (isPlainMap(cfg) ? canonical(cfg, Object.keys(cfg), true) : cfg);
 // A stored number as the card reads it, so the text says what plays: the
 // rhythm's minutes whole from 1 to 99 and the sky's strengths whole percents
 // in their ranges (wholeIn; what is not a number gives the default, which is
@@ -338,7 +347,9 @@ const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k
 // clear sky), "entity" when the set `entity` is not there (the card shows
 // "Weather unavailable"; weatherId names it), else null; sun: the sun
 // entity's id when that is absent or unavailable (sunWhy: "absent" or
-// "unavailable"), else null }. Nothing before hass arrives.
+// "unavailable"), else null; clock: true when Home Assistant's config is
+// there without a usable location (SF.homePlace), so the card follows the
+// clock sun, a sun entity or not }. Nothing before hass arrives.
 function missing(raw, h) {
   const st = h && h.states, cfg = gated(raw);
   if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null, clock: false };
@@ -346,9 +357,9 @@ function missing(raw, h) {
   const wid = typeof cfg.entity === "string" && cfg.entity ? cfg.entity : null;
   const weather = wid ? (st[wid] ? null : "entity") : Object.keys(st).some((k) => k.startsWith("weather.")) ? null : "none";
   const off = !s ? "absent" : s.state === "unavailable" || s.state === "unknown" ? "unavailable" : null;
-  // without the sun entity and without a location, the card follows the
-  // clock sun (card/20-card.js sunOf, SF.clockSunAt): a fixed day
-  const clock = !!off && !!h.config && typeof h.config === "object" && !SF.homePlace(h.config);
+  // without a location, the card follows the clock sun (card/20-card.js
+  // sunOf, SF.clockSunAt): a fixed day, even with a sun entity
+  const clock = !!h.config && typeof h.config === "object" && !SF.homePlace(h.config);
   return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off, clock };
 }
 

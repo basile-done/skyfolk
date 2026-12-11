@@ -27,20 +27,21 @@ function stubWeather(states) {
   return good || ids[0] || null;
 }
 
-// The sun the card follows: its sun entity (`id`, default sun.sun) while
-// that is there and available; else, when Home Assistant knows the home's
-// location (hass.config.latitude and longitude, SF.homePlace), the sun
-// computed in the browser for time `at` (SF.sunAt: elevation, rising,
-// next_midnight; no request); else, when Home Assistant's config is there
-// but has no usable location, the clock sun (SF.clockSunAt: a fixed day of
-// 07:00 to 19:00, the same attributes); else (no config at all: not Home
-// Assistant's hass) the entity as it is (the afternoon). → { sun, computed,
-// clock }.
+// The sun the card follows. With Home Assistant's config there but no
+// usable location (SF.homePlace: latitude or longitude missing or not a
+// number, or both exactly 0), the clock sun (SF.clockSunAt: a fixed day of
+// 07:00 to 19:00), even when a sun entity is there: that entity would
+// place the sun at 0° N 0° E, not at the home. With a location: its sun
+// entity (`id`, default sun.sun) while that is there and available, else
+// the sun computed in the browser for time `at` (SF.sunAt: elevation,
+// rising, next_midnight; no request). With no config at all (not Home
+// Assistant's hass): the entity as it is (unavailable or absent: the
+// afternoon). → { sun, computed, clock }.
 const finiteOf = (v) => (v == null || v === "" ? NaN : Number(v));
 function sunOf(hass, id, at = Date.now()) {
   const s = hass && hass.states && id ? hass.states[id] : undefined;
-  if (s && s.state !== "unavailable" && s.state !== "unknown") return { sun: s, computed: false, clock: false };
   const c = hass && hass.config && typeof hass.config === "object" ? hass.config : null, place = SF.homePlace(c);
+  if (s && s.state !== "unavailable" && s.state !== "unknown" && (!c || place)) return { sun: s, computed: false, clock: false };
   if (!c || !Number.isFinite(at)) return { sun: s, computed: false, clock: false };
   const a = place ? SF.sunAt(place.lat, place.lon, at) : SF.clockSunAt(at);
   return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true, clock: !place };

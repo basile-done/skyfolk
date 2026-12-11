@@ -4587,16 +4587,17 @@ function parseGroup(g) {
   return m ? { calendar: m[1], halves: m[2] ? [m[2]] : [...HALVES] } : null;
 }
 // The followed entries as they are stored: shows.cultures when it is a list
-// (an empty list: none); else, for a card with hand entries (shows.holidays
-// or the old seasons:), Romania, which 0.3.0 followed then (legacyCard);
-// else the home's calendar (defaultCultures).
+// (an empty list: none); else, for a card with hand entries (shows.holidays,
+// shows.everyday or the old seasons:), Romania, which 0.3.0 followed then
+// (legacyCard); else the home's calendar (defaultCultures).
 function culturesOf(cfg) {
   const c = cfg && isPlainMap(cfg.shows) ? cfg.shows.cultures : null;
   return Array.isArray(c) ? c : legacyCard(cfg) ? ["romania"] : defaultCultures();
 }
-// A card without shows.cultures that names holidays by hand (shows.holidays
-// or seasons: entries): written under 0.3.0, whose default was Romania.
-const legacyCard = (cfg) => !!cfg && [isPlainMap(cfg.shows) ? cfg.shows.holidays : null, cfg.seasons].some((m) => isPlainMap(m) && Object.keys(m).length > 0);
+// A card without shows.cultures that names shows by hand (shows.holidays,
+// shows.everyday or seasons: entries): written under 0.3.0, whose default
+// was Romania (0.3.1's editor writes shows.cultures down on every change).
+const legacyCard = (cfg) => !!cfg && [isPlainMap(cfg.shows) ? cfg.shows.holidays : null, isPlainMap(cfg.shows) ? cfg.shows.everyday : null, cfg.seasons].some((m) => isPlainMap(m) && Object.keys(m).length > 0);
 // The groups followed by a list of entries, per calendar: { romania: {
 // national: true, regional: true } } (a calendar this build does not know
 // is kept; it contains no holiday).
@@ -4674,12 +4675,17 @@ const sortedMap = (m) => Object.fromEntries(Object.keys(m).sort().map((k) => [k,
 // The show an id names (an old id: its new show, showId), or null.
 const showById = (id) => { const k = showId(id); return SEASONS.find((s) => s.id === k) || null; };
 // The shows part in its smallest stable form → { shows, seasons } (null: no
-// key). cfg: as the card plays it (gated by version). Rules:
-//   - cultures in groupsText's form, written whenever the card has a
-//     calendar choice: a stored list ([] too) or a 0.3.0 card's Romania
-//     (culturesOf), or once it names holidays or keeps old seasons: entries
-//     (so that it is not read as a 0.3.0 card); left out only for a card
-//     that names no calendar and nothing by hand (it follows its home's);
+// key). cfg: as the card plays it (gated by version); pin: write the
+// calendars down in any case (the editor's every change) once a hass has
+// told the home's country (before that, a bare card's are not known yet).
+// Rules:
+//   - cultures in groupsText's form (culturesOf: a stored list, [] too, a
+//     0.3.0 card's Romania, else the home's calendar or [] where Skyfolk has
+//     none), written with pin, whenever the card has a calendar choice (a
+//     stored list or a 0.3.0 card's Romania), or once it names shows by
+//     hand or keeps old seasons: entries (so that it is not read as a 0.3.0
+//     card); left out only, without pin, for a card that names no calendar
+//     and nothing by hand (it follows its home's);
 //   - holidays: false only for a holiday a followed group contains, true
 //     only for one no followed group contains; everyday: only what differs
 //     from the default; both sorted, left out when empty;
@@ -4687,7 +4693,7 @@ const showById = (id) => { const k = showId(id); return SEASONS.find((s) => s.id
 //   - ids the build does not know, or a known id in the other map, stay
 //     where they were, and so does any other key of shows (a newer release's).
 // A cfg whose shows part cannot be read gives its parts back as they are.
-function showsCanonical(cfg) {
+function showsCanonical(cfg, pin = false) {
   if (!showsReadable(cfg)) return { shows: cfg && cfg.shows != null ? cfg.shows : null, seasons: cfg && cfg.seasons != null ? cfg.seasons : null };
   const sh = isPlainMap(cfg.shows) ? cfg.shows : {}, old = isPlainMap(cfg.seasons) ? cfg.seasons : {};
   const cultures = groupsText(culturesOf(cfg)), holidays = {}, everyday = {};
@@ -4702,7 +4708,7 @@ function showsCanonical(cfg) {
   const rest = {};
   for (const id of Object.keys(old)) if (!showById(id)) rest[id] = old[id];
   const shows = {};
-  const chosen = Array.isArray(sh.cultures) || legacyCard(cfg) || Object.keys(holidays).length > 0 || Object.keys(rest).length > 0;
+  const chosen = (pin && HOME_COUNTRY.known) || Array.isArray(sh.cultures) || legacyCard(cfg) || Object.keys(holidays).length > 0 || Object.keys(everyday).length > 0 || Object.keys(rest).length > 0;
   if (chosen) shows.cultures = cultures;
   if (Object.keys(holidays).length) shows.holidays = sortedMap(holidays);
   if (Object.keys(everyday).length) shows.everyday = sortedMap(everyday);
@@ -4752,16 +4758,15 @@ function showsFollow(cfg, calendar, half, on) {
 // Switch shows by id, { "rusalii-ro": false, snowman: true } (ids this build
 // does not know are ignored): a holiday unticked or ticked by hand, an
 // everyday show switched. A switch back to what the groups say leaves no
-// entry (the followed entries, once written down, stay). → the new config
-// in canonical form.
+// entry; the followed entries are written down in any case. → the new
+// config in canonical form.
 function showsSet(cfg, set) {
   if (!showsReadable(cfg) || !isPlainMap(set)) return cfg;
   const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) }, holidays = { ...(isPlainMap(sh.holidays) ? sh.holidays : {}) }, everyday = { ...(isPlainMap(sh.everyday) ? sh.everyday : {}) };
   for (const [id, on] of Object.entries(set)) { const s = showById(id); if (s) (isEveryday(s) ? everyday : holidays)[s.id] = !!on; }
-  // A holiday named by hand writes the followed entries down with it, so
-  // that the card is not read as a 0.3.0 one (culturesOf).
-  const pin = Object.keys(holidays).length ? { cultures: [...culturesOf(cfg)] } : {};
-  return withShows({ ...cfg, shows: { ...sh, ...pin, holidays, everyday } });
+  // A switch writes the followed entries down with it, so that the card is
+  // not read as a 0.3.0 one (culturesOf).
+  return withShows({ ...cfg, shows: { ...sh, cultures: [...culturesOf(cfg)], holidays, everyday } });
 }
 // "Clear my changes": every holiday as its followed groups say (the
 // everyday switches stay). → the new config in canonical form.
@@ -5415,20 +5420,21 @@ function stubWeather(states) {
   return good || ids[0] || null;
 }
 
-// The sun the card follows: its sun entity (`id`, default sun.sun) while
-// that is there and available; else, when Home Assistant knows the home's
-// location (hass.config.latitude and longitude, SF.homePlace), the sun
-// computed in the browser for time `at` (SF.sunAt: elevation, rising,
-// next_midnight; no request); else, when Home Assistant's config is there
-// but has no usable location, the clock sun (SF.clockSunAt: a fixed day of
-// 07:00 to 19:00, the same attributes); else (no config at all: not Home
-// Assistant's hass) the entity as it is (the afternoon). → { sun, computed,
-// clock }.
+// The sun the card follows. With Home Assistant's config there but no
+// usable location (SF.homePlace: latitude or longitude missing or not a
+// number, or both exactly 0), the clock sun (SF.clockSunAt: a fixed day of
+// 07:00 to 19:00), even when a sun entity is there: that entity would
+// place the sun at 0° N 0° E, not at the home. With a location: its sun
+// entity (`id`, default sun.sun) while that is there and available, else
+// the sun computed in the browser for time `at` (SF.sunAt: elevation,
+// rising, next_midnight; no request). With no config at all (not Home
+// Assistant's hass): the entity as it is (unavailable or absent: the
+// afternoon). → { sun, computed, clock }.
 const finiteOf = (v) => (v == null || v === "" ? NaN : Number(v));
 function sunOf(hass, id, at = Date.now()) {
   const s = hass && hass.states && id ? hass.states[id] : undefined;
-  if (s && s.state !== "unavailable" && s.state !== "unknown") return { sun: s, computed: false, clock: false };
   const c = hass && hass.config && typeof hass.config === "object" ? hass.config : null, place = SF.homePlace(c);
+  if (s && s.state !== "unavailable" && s.state !== "unknown" && (!c || place)) return { sun: s, computed: false, clock: false };
   if (!c || !Number.isFinite(at)) return { sun: s, computed: false, clock: false };
   const a = place ? SF.sunAt(place.lat, place.lon, at) : SF.clockSunAt(at);
   return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true, clock: !place };

@@ -82,8 +82,10 @@ const ART = { cat: { frames: CAT, pal: FF_PAL }, zed: { frames: [ZED] } };
 const sprites = lazyArt(ART);
 
 // ---- when: the calendar facts (data), and the same test for a context
-// (phaseBy "sun": night as the sun says; without a sun entity the card only
-// guesses the phase from the weather state, and there are no fireflies.)
+// (phaseBy "sun": night as the sun says, its entity's, the one computed
+// from the home's location or the clock sun's; only a hass with no config at
+// all and no sun entity leaves the card guessing the phase from the weather
+// state, and then there are no fireflies.)
 const WHEN = { condition: ["clear-night", "sunny", "partlycloudy"], band: ["mild", "warm", "hot"], phase: "night", phaseBy: "sun" };
 const fits = (ctx) => !!ctx && Object.entries(WHEN).every(([k, v]) => [].concat(v).includes(k === "phaseBy" && ctx[k] == null ? "sun" : ctx[k]));
 // How many fireflies (3…10, 0 outside the condition): more on a clear sky and

@@ -245,7 +245,7 @@ describe("the clock sun: no sun entity and no location (SF.clockSunAt)", () => {
     for (const c of [null, undefined, {}, { latitude: 0, longitude: 0 }, { latitude: null, longitude: 2 }, { latitude: "", longitude: "" }, { latitude: "x", longitude: 1 }, { latitude: Infinity, longitude: 1 }])
       assert.equal(SF.homePlace(c), null, JSON.stringify(c));
   });
-  test("the card follows it, and a real location still follows SF.sunAt", () => {
+  test("the card follows it, also with a sun entity when there is no location (exactly 0, 0, missing or not a number); a real location still follows the entity, else SF.sunAt", () => {
     const real = Date.now, t = at(10);
     Date.now = () => t;
     try {
@@ -255,6 +255,24 @@ describe("the clock sun: no sun entity and no location (SF.clockSunAt)", () => {
       assert.deepEqual(T.sunOf(h({ latitude: 48.8566, longitude: 2.3522 }), "sun.sun", t).sun.attributes, SF.sunAt(48.8566, 2.3522, t));
       const el = card({}, h({}));
       assert.deepEqual([el._sc.phase, el._sc.rising, el._sc.sunComputed, el._sc.sunClock], ["morning", true, true, true], "10:00 on the clock: morning");
+      // a sun entity with no location: it would place the sun at 0° N 0° E, so the clock sun
+      const S = { state: "below_horizon", attributes: { elevation: -30, rising: false, next_midnight: new Date(t + 3600e3).toISOString() } };
+      const hs = (config, sun = S) => ({ ...hass("sunny", { temperature: 3 }, sun), config });
+      for (const config of [{ latitude: 0, longitude: 0 }, {}, { latitude: null, longitude: 5 }, { latitude: "x", longitude: 1 }, { country: "NL" }]) {
+        const f = T.sunOf(hs(config), "sun.sun", t);
+        assert.deepEqual([f.sun.attributes, f.computed, f.clock], [SF.clockSunAt(t), true, true], `a sun entity and ${JSON.stringify(config)}: the clock sun`);
+        const c = card({}, hs(config));
+        assert.deepEqual([c._sc.phase, c._sc.sunClock], ["morning", true], `${JSON.stringify(config)}: the card's phase from the clock, not the entity's night`);
+        assert.equal(c._date().getTime(), T.solarDate(SF.clockSunAt(t).next_midnight, t).getTime(), `${JSON.stringify(config)}: the date from the clock sun's 01:00, never the entity's midnight`);
+      }
+      const paris = { latitude: 48.8566, longitude: 2.3522 };
+      assert.deepEqual(T.sunOf(hs(paris), "sun.sun", t), { sun: S, computed: false, clock: false }, "a real location: the entity first");
+      for (const off of [{ state: "unavailable", attributes: {} }, { state: "unknown", attributes: {} }, null]) {
+        const f = T.sunOf(hs(paris, off), "sun.sun", t);
+        assert.deepEqual([f.sun.attributes, f.computed, f.clock], [SF.sunAt(48.8566, 2.3522, t), true, false], `a real location, the entity ${off ? off.state : "missing"}: SF.sunAt as before`);
+      }
+      const noConfig = { ...hass("sunny", { temperature: 3 }, S) };
+      assert.deepEqual(T.sunOf(noConfig, "sun.sun", t), { sun: S, computed: false, clock: false }, "no config at all: the entity, as before");
       assert.equal(el._date().getTime(), T.solarDate(SF.clockSunAt(t).next_midnight, t).getTime(), "the date from the clock sun's midnight");
     } finally {
       Date.now = real;

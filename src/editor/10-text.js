@@ -240,6 +240,10 @@ const TEXT = {
   sunOffClockNoSky: "The sun entity ({id}) is unavailable right now, and no location is set in Home Assistant, so until it is back the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
   noSunIdClock: "The sun entity ({id}) was not found. Check the sun option (Advanced). No location is set in Home Assistant either, so until it is right the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
   noSunIdClockNoSky: "The sun entity ({id}) was not found. Check the sun option (Advanced). No location is set in Home Assistant either, so until it is right the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  // a sun entity there, but no location set in Home Assistant: the clock sun
+  // too (the entity would place the sun at 0° N 0° E)
+  noPlaceClock: "No location is set in Home Assistant, so the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  noPlaceClockNoSky: "No location is set in Home Assistant, so the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
   noWeatherId: "The weather entity {id} was not found, so the card shows \"Weather unavailable\" and the sky stays neutral. Pick another weather entity or remove the option.",
   noWeatherIdNoSky: "The weather entity {id} was not found, so the strip shows \"Weather unavailable\" and the shows play in a neutral weather (cloudy, cool). Pick another weather entity or remove the option.",
   // what a weather entity does not give (the card's fallbacks, card/20-card.js _scene, SF.feelsLike)
@@ -274,6 +278,7 @@ const TEXT = {
   "warn.capFeels": "\"Feels like\" estimated",
   "warn.noSun": "No sun entity found",
   "warn.sunOff": "{id} unavailable",
+  "warn.noPlace": "No location set",
   noWeather: "No weather entity found. The card plays a clear sky and its strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   noWeatherNoSky: "No weather entity found. The shows play as under a clear sky and the strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   // reset by an update, Reset all

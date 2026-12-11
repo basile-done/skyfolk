@@ -248,6 +248,10 @@ const TEXT = {
   sunOffClockNoSky: "The sun entity ({id}) is unavailable right now, and no location is set in Home Assistant, so until it is back the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
   noSunIdClock: "The sun entity ({id}) was not found. Check the sun option (Advanced). No location is set in Home Assistant either, so until it is right the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
   noSunIdClockNoSky: "The sun entity ({id}) was not found. Check the sun option (Advanced). No location is set in Home Assistant either, so until it is right the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  // a sun entity there, but no location set in Home Assistant: the clock sun
+  // too (the entity would place the sun at 0° N 0° E)
+  noPlaceClock: "No location is set in Home Assistant, so the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  noPlaceClockNoSky: "No location is set in Home Assistant, so the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
   noWeatherId: "The weather entity {id} was not found, so the card shows \"Weather unavailable\" and the sky stays neutral. Pick another weather entity or remove the option.",
   noWeatherIdNoSky: "The weather entity {id} was not found, so the strip shows \"Weather unavailable\" and the shows play in a neutral weather (cloudy, cool). Pick another weather entity or remove the option.",
   // what a weather entity does not give (the card's fallbacks, card/20-card.js _scene, SF.feelsLike)
@@ -282,6 +286,7 @@ const TEXT = {
   "warn.capFeels": "\"Feels like\" estimated",
   "warn.noSun": "No sun entity found",
   "warn.sunOff": "{id} unavailable",
+  "warn.noPlace": "No location set",
   noWeather: "No weather entity found. The card plays a clear sky and its strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   noWeatherNoSky: "No weather entity found. The shows play as under a clear sky and the strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   // reset by an update, Reset all
@@ -312,8 +317,10 @@ const skyTr = (key, vars = {}, noSky = false) => tr(noSky && TEXT[`${key}NoSky`]
 //     is left out, and so is an empty entity;
 //   - shows.holidays holds only the holidays whose switch differs from what
 //     the calendars in force preselect, shows.everyday only the everyday
-//     shows that differ from their default; shows.cultures is left out when
-//     it is the default calendars (an empty list is written: none);
+//     shows that differ from their default; shows.cultures is left out
+//     when the card names no calendar and nothing by hand (an empty list is
+//     written: none); pinned() writes it down in any case, and the editor
+//     hands every change but "Reset all" to Home Assistant pinned;
 //   - the old seasons: is moved into shows on the first write, where both
 //     name a show shows wins; ids the build does not know stay where they are;
 //   - keys the configuration had keep their place, a new key goes where the
@@ -382,9 +389,10 @@ function ordered(out, had) {
 }
 
 // The canonical form of a configuration. had: the keys of the configuration
-// before the change (their order is kept). A value stored under another
+// before the change (their order is kept); pin: write shows.cultures down
+// even when the card names no calendar (pinned). A value stored under another
 // version of its setting, and the options no longer read, are dropped.
-function canonical(cfg, had) {
+function canonical(cfg, had, pin = false) {
   const src = gated(cfg);
   const out = {};
   for (const [k, raw] of Object.entries(src)) {
@@ -396,7 +404,7 @@ function canonical(cfg, had) {
     out[k] = v;
   }
   if (showsReadable(src)) {
-    const w = showsCanonical(src);
+    const w = showsCanonical(src, pin);
     delete out.shows;
     delete out.seasons;
     if (w.shows) out.shows = w.shows;
@@ -407,6 +415,12 @@ function canonical(cfg, had) {
   else delete out.versions;
   return ordered(out, had || Object.keys(src));
 }
+// The configuration the editor hands Home Assistant on a change: canonical,
+// with shows.cultures written down, the calendars in force (on a card
+// without them its home's calendar, or [] when Skyfolk has none or no
+// country is set), so that a saved card no longer depends on the home.
+// Only "Reset all" (and the card picker's stub) leave a card bare.
+const pinned = (cfg) => (isPlainMap(cfg) ? canonical(cfg, Object.keys(cfg), true) : cfg);
 // A stored number as the card reads it, so the text says what plays: the
 // rhythm's minutes whole from 1 to 99 and the sky's strengths whole percents
 // in their ranges (wholeIn; what is not a number gives the default, which is
@@ -643,7 +657,9 @@ const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k
 // clear sky), "entity" when the set `entity` is not there (the card shows
 // "Weather unavailable"; weatherId names it), else null; sun: the sun
 // entity's id when that is absent or unavailable (sunWhy: "absent" or
-// "unavailable"), else null }. Nothing before hass arrives.
+// "unavailable"), else null; clock: true when Home Assistant's config is
+// there without a usable location (SF.homePlace), so the card follows the
+// clock sun, a sun entity or not }. Nothing before hass arrives.
 function missing(raw, h) {
   const st = h && h.states, cfg = gated(raw);
   if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null, clock: false };
@@ -651,9 +667,9 @@ function missing(raw, h) {
   const wid = typeof cfg.entity === "string" && cfg.entity ? cfg.entity : null;
   const weather = wid ? (st[wid] ? null : "entity") : Object.keys(st).some((k) => k.startsWith("weather.")) ? null : "none";
   const off = !s ? "absent" : s.state === "unavailable" || s.state === "unknown" ? "unavailable" : null;
-  // without the sun entity and without a location, the card follows the
-  // clock sun (card/20-card.js sunOf, SF.clockSunAt): a fixed day
-  const clock = !!off && !!h.config && typeof h.config === "object" && !SF.homePlace(h.config);
+  // without a location, the card follows the clock sun (card/20-card.js
+  // sunOf, SF.clockSunAt): a fixed day, even with a sun entity
+  const clock = !!h.config && typeof h.config === "object" && !SF.homePlace(h.config);
   return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off, clock };
 }
 
@@ -1596,15 +1612,17 @@ body{font-family:${css(font) || "Roboto,Noto,sans-serif"};font-size:14px;color:v
 
 // Pure: the cut-down hass the frame's card gets: the weather entity's and
 // the sun's states (as the card would pick them), the home's location and
-// time zone, dark mode, the language. Nothing to call or subscribe with.
+// time zone, dark mode, the language. Nothing to call or subscribe with. A
+// config only when the hass has one, so that the frame's card picks the
+// same sun as the cards on the page (card/20-card.js sunOf).
 function frameHass(h, cfg) {
-  const states = (h && h.states) || {}, c = (h && h.config) || {}, out = {};
+  const states = (h && h.states) || {}, c = h && h.config && typeof h.config === "object" ? h.config : null, out = {};
   for (const id of [weatherEntity(cfg && cfg.entity, states), (cfg && typeof cfg.sun === "string" && cfg.sun) || CONFIG_DEFAULTS.sun]) {
     if (id && states[id]) out[id] = states[id];
   }
-  const config = {};
-  for (const k of ["latitude", "longitude", "elevation", "time_zone", "country", "unit_system"]) if (c[k] !== undefined) config[k] = c[k];
-  return { states: out, config, themes: { darkMode: !!(h && h.themes && h.themes.darkMode) }, language: (h && h.language) || "en", locale: (h && h.locale) || undefined };
+  const config = c ? {} : undefined;
+  if (c) for (const k of ["latitude", "longitude", "elevation", "time_zone", "country", "unit_system"]) if (c[k] !== undefined) config[k] = c[k];
+  return { states: out, ...(config ? { config } : {}), themes: { darkMode: !!(h && h.themes && h.themes.darkMode) }, language: (h && h.language) || "en", locale: (h && h.locale) || undefined };
 }
 
 class PreviewFrame {
@@ -1988,7 +2006,7 @@ class Editor {
     // Reset all, with an inline confirm; stored only on Save
     $(".ra").addEventListener("click", () => { this.asking = true; this.render(); $(".rst .no").focus(); });
     $(".rst .no").addEventListener("click", () => { this.asking = false; this.render(); $(".ra").focus(); });
-    $(".rst .yes").addEventListener("click", () => { this.asking = false; this.wasReset = []; this.commit(CHANGE.reset(this.cfg, this.h)); $(".ra").focus(); });
+    $(".rst .yes").addEventListener("click", () => { this.asking = false; this.wasReset = []; this.commit(CHANGE.reset(this.cfg, this.h), false, true); $(".ra").focus(); });
     this.hol = document.createElement(NAMES.editorList);
     this.hol.dated = true;
     this.evd = document.createElement(NAMES.editorList);
@@ -2180,8 +2198,13 @@ class Editor {
   // typed into is not redrawn (render leaves the focused field alone). Any
   // change but a row's own tick (toggle) lets the holiday list forget the
   // rows it kept in view after a tick: they belonged to the settings before.
-  commit(next, toggle = false) {
+  // Every change writes the calendars down (pinned), except "Reset all"
+  // (bare), which leaves the card following its home's calendar; what
+  // changes nothing writes nothing.
+  commit(next, toggle = false, bare = false) {
     if (!toggle) this.hol.forget();
+    if (JSON.stringify(next) === JSON.stringify(this.cfg)) return this.render();
+    if (!bare) next = pinned(next);
     if (JSON.stringify(next) === JSON.stringify(this.cfg)) return this.render();
     this.cfg = next;
     this.send();
@@ -2410,13 +2433,15 @@ class Editor {
       caps.dataset.t = capText;
       caps.replaceChildren(...notes.map((x) => Object.assign(document.createElement("p"), { className: "warn cap", textContent: x.text })));
     }
-    $(".ns").hidden = !miss.sun;
-    const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
-    $(".ns").textContent = miss.sun ? skyTr(miss.clock ? `${sunKey}Clock` : sunKey, { id: miss.sun }, ns) : "";
+    // the sun: a missing or unavailable entity, and (a location never set)
+    // the clock sun, which the card follows then even with a sun entity
+    $(".ns").hidden = !miss.sun && !miss.clock;
+    const sunKey = !miss.sun ? "noPlace" : miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
+    $(".ns").textContent = miss.sun || miss.clock ? skyTr(miss.clock ? `${sunKey}Clock` : sunKey, { id: miss.sun }, ns) : "";
     // the fold-away sections: what is set, in the closed header; a warning
     // there instead, and the section opens by itself (once per warning)
     const weatherWarn = miss.weather === "entity" ? tr("warn.noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("warn.noWeather") : notes.length ? notes[0].short : "";
-    const sunWarn = miss.sun ? (miss.sunWhy === "unavailable" ? tr("warn.sunOff", { id: miss.sun }) : tr("warn.noSun")) : "";
+    const sunWarn = miss.sun ? (miss.sunWhy === "unavailable" ? tr("warn.sunOff", { id: miss.sun }) : tr("warn.noSun")) : miss.clock ? tr("warn.noPlace") : "";
     this.fold(".rh", rhythmValue(cfg), "");
     this.fold(".weather", weatherValue(cfg, h), weatherWarn);
     this.fold(".sky", skyValue(cfg), "", covered ? tr("val.viewBackground") : "");
@@ -2542,7 +2567,7 @@ const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
-    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, noneText, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
+    readable, gated, resetBy, canonical, pinned, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, noneText, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
     framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };
