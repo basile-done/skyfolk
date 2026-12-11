@@ -16,7 +16,6 @@ What the automated tests cannot cover: a real Home Assistant, its dashboards and
 
 ## Next
 
-- **README animations:** short animations of a few shows for the README.
 - **Name check:** trademark registers and domains for "Skyfolk" were not checked.
 - **Visual editor**: built (steps 1–5 of `dev/EDITOR.md`, "Build order": `shows:` and `showsOn` in the core, the editor file in every build, the editor with its forms and lists, preview after the dialog closes, "Coming up" from the core's `agenda` and the "they take turns" note on a row; a hand checklist in `tests/README.md`). What is left is in the hand checks above (a save that fails, the editor's fallback form on a Home Assistant without its own).
 - **The calendar facts, split per holiday** (the maintainer, 6 December 2026; before the next calendar is added): largely answered. The core's calendar facts were just under their 30 KB line after Portugal; every show now has its about file, so the short `about` left the facts (`DECISIONS.md`, "Show files" and "About files"), along with the core's list of shows that have an about file (`ABOUT_FILES`), and the facts dropped from about 30 KB to about 17 KB. What is left can wait until the facts near 30 KB again: whether the date rules and the rest are split per holiday, or live inside each show's own file since the client loads both together, in place of the one facts file per calendar that `DECISIONS.md` ("Show files") plans for then.
