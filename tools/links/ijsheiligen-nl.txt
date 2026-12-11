@@ -1,0 +1,19 @@
+Dusk, frost: the thermometer read, the white cover fetched and spread over the pots, the window lit | ijsheiligen-nl:day,clear-night,dusk,freezing,-2
+Dusk, cold: a look at the sky, the cover fetched and laid folded beside the pots | ijsheiligen-nl:day:1,partlycloudy,dusk,cold,5
+Dusk, mild: a nod at the thermometer, the pots watered, a look at the tray on the sill | ijsheiligen-nl:day:2,sunny,dusk,mild,18
+Evening, frost: lantern glow, the cover goes on, a look at the window | ijsheiligen-nl:day,clear-night,night,rising:0,freezing,-1
+Small hours, frost: the pots already covered, one check and a tuck | ijsheiligen-nl:day:3,clear-night,night,rising,freezing,-3
+Dawn, frost: rime on the cover, breath, a corner lifted | ijsheiligen-nl:day:1,sunny,dawn,freezing,-2
+Dawn, cold: the unused cover carried in | ijsheiligen-nl:day:2,partlycloudy,dawn,cold,4
+Morning, mild: watering, the thermometer, the seedlings behind the glass | ijsheiligen-nl:day,sunny,morning,mild,17
+Afternoon, cloudy: the pots watered, a shrug at the sky | ijsheiligen-nl:day:3,cloudy,afternoon,cool,13
+Morning, rain: umbrella, a palm held out, no watering | ijsheiligen-nl:day:1,rainy,morning,cool,11
+Morning, snow: the cover under snow, snow on the gutter, the sill and the cap | ijsheiligen-nl:day:2,snowy,morning,freezing,-1
+Afternoon, hot: hanging leaves watered twice, sunglasses | ijsheiligen-nl:day,sunny,afternoon,hot,32
+Dusk, storm: read and hurry in | ijsheiligen-nl:day:3,lightning-rainy,dusk,cool,12
+Day after, morning, mild: the tray at the bed, seedlings set in with the trowel | ijsheiligen-nl:after,sunny,morning,mild,16
+Day after, evening: the last seedling by lantern, then the row watered | ijsheiligen-nl:after,clear-night,night,rising:0,cool,10
+Day after, morning, frost: the thermometer, a shake of the head, the tray carried back in | ijsheiligen-nl:after,sunny,morning,freezing,-1
+Phone (390): dusk, frost on one card | ijsheiligen-nl:day,clear-night,dusk,freezing,-2
+Phone (390): the day after, the bed beside the house | ijsheiligen-nl:after,partlycloudy,afternoon,mild,15
+The real date (15 May 2028, a Monday) | ijsheiligen-nl,2028-05-15,sunny,morning
