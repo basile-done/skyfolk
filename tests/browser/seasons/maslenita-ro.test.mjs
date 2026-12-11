@@ -223,7 +223,11 @@ describe("Maslenița", () => {
         const underOf = (c) => tiles.filter((t) => t !== c && t.top + t.height <= c.top && t.top + t.height >= c.top - 24).reduce((w, t) => w + Math.max(0, Math.min(t.r, c.r) - Math.max(t.l, c.l)), 0) >= (c.r - c.l) / 3;
         const clearPlace = cards.some((c) => c.width >= 150 && c.room >= 64 && !underOf(c));
         const plates = clearPlace ? [] : T.decor("blini").map((b) => sfTest.DECOR.all.find((c) => Math.abs(__rect(b).bottom - c.top) < 6 && __cx(__rect(b)) > c.l && __cx(__rect(b)) < c.r)).filter(Boolean).map((c) => c.el);
+        // a villager in its jump frame is in the air: a hop from one card
+        // down to a card far below passes the card tops between them
+        const K = sfTest.season("maslenita-ro").internals.KINDS;
         for (const a of __vis(["cook", "lad", "dancer", "elder"])) {
+          if (__af(a) === K[a.dataset.sfActor].jump) continue;
           const r = __rect(a.querySelector(".fr")), x = __cx(r);
           const c = cards.find((k) => Math.abs(r.bottom - k.top) <= 3 && x > k.l && x < k.r);
           if (!c) continue; // in the air
