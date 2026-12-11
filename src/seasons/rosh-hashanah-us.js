@@ -1,4 +1,4 @@
-// rosh-hashanah-us: Rosh Hashanah in the United States, 1 Tishrei for two days with the eve before it (the eve: the table laid by day with a cloth, a round loaf, honey and apples, two candles lit at dusk and apple slices dipped in honey in the evening; the first day: the ram's horn lying still on its cloth in the morning as the family walks off, crumbs cast on running water in the afternoon, the candles again and a pomegranate cut open in the evening; the second day: the horn again in the morning, a quiet walk in the afternoon, the table cleared at nightfall)
+// rosh-hashanah-us: Rosh Hashanah in the United States, 1 Tishrei for two days with the eve before it (the eve: the table laid by day with a cloth, a round loaf, honey and apples, two candles lit at dusk and apple slices dipped in honey in the evening; the first day: the family at the morning table before it walks off, crumbs cast on running water in the afternoon, the candles again and a pomegranate cut open in the evening; the second day: the morning again, a quiet walk in the afternoon, the table cleared at nightfall)
 //
 // One table on one card, indoors, and on one afternoon a short run of
 // moving water on another card, out of doors. A family keeps the days: a
@@ -12,17 +12,19 @@
 //     back; at dusk the two candles lit; in the evening the child dips an
 //     apple slice in the honey, the parent tears and dips a piece of the loaf.
 //   the first day: in the small hours last night's table; at dawn and in the
-//     morning the ram's horn lies still on its folded cloth beside a closed
-//     book (not when the first day is a Saturday) and the family walks off
-//     over the cards; in the afternoon they walk to the water and cast crumbs
+//     morning the family stops at the table (with SHOFAR, the ram's horn
+//     lies still on its folded cloth beside a closed book, not when the
+//     first day is a Saturday) and walks off over the cards; in the afternoon they walk to the water and cast crumbs
 //     from their pockets, then stand still; at dusk the candles again, then
 //     the pomegranate cut open; later the dipping and the fruit in turn.
 //   the second day: the morning as the first; in the afternoon a quiet walk
 //     (the casting, when the first day was a Saturday); at dusk the family
 //     sits a while at the table without candles, in the evening the cloth is
-//     folded and the table left bare.
+//     folded and the table left bare (later sequences: the bare table, the
+//     parent looks at it and nods).
 // The date remembers what it has seen (the cloth, the loaf, the bowl, the
-// candles set and lit, the loaf torn, the fruit cut, the sequences), so a
+// candles set and lit, the loaf torn, the fruit cut, the cloth folded, the
+// sequences), so a
 // later window carries on. Weather: the table scenes are indoors and do not
 // change; the walks and the water take the shared looks (umbrellas, snow on
 // the head, breath, a slip on ice, sweat); in rain the water dimples and the
@@ -39,7 +41,7 @@ const RH_PAL = {
   P: "#a3262e", O: "#7c1c24", J: "#e2475a", h: "#f1dcc4", // the pomegranate, its crown, seeds, pith
   I: "#e9dfc3", t: "#b89466", N: "#6e4a2c", W: "#5a4636", // the horn's ivory, tan and brown; the book
   1: "#4f86a8", 2: "#3a6a8c", 3: "#9cc4d8", 4: "#d5e8f0", 5: "#6b5a3e", m: "#e8d5a3", // water, deep, light, a ring; the bank; a crumb
-  6: "#5f7a3a", 7: "#6e6e74", 8: "#a5502c", 9: "#3a3a42", 0: "#b9b6b0", j: "#6e3b5e", x: "#3f3f46", z: "#3a2a20", i: "#7a4a28", // clothes and hair
+  6: "#7b3f6e", 7: "#4a4a52", 8: "#d9762b", 9: "#3a3a42", 0: "#b9b6b0", j: "#2f7f7a", x: "#3f3f46", z: "#3a2a20", // clothes and hair (the elder in teal)
 };
 
 // The people, facing right, drawn once and tinted: H hair, s skin, k the eye,
@@ -107,8 +109,8 @@ const KID = Array.from({ length: 15 }, (_, i) => {
 // The elder: the grown-up in a skirt (every frame but the seated ones).
 const ELDER = ADULT.map((f, i) => (i === F.sit || i === F.dip ? f : fr(f, { 11: "...LLLLLL...", 12: "..LLLLLLLL..", 13: "..LLLLLLLL.." })));
 const PEOPLE = {
-  parent: tint(ADULT, { H: "z", C: "6", L: "7", B: "k" }),
-  child: tint(KID, { H: "i", C: "8", L: "9", B: "k" }),
+  parent: tint(ADULT, { H: "a", C: "6", L: "7", B: "k" }), // the household of the Hanukkah show: plum, charcoal
+  child: tint(KID, { H: "z", C: "8", L: "b", B: "k" }), // and orange
   elder: tint(ELDER, { H: "0", C: "j", L: "x", B: "k" }),
 };
 
@@ -209,8 +211,9 @@ const TABLE = { loaf: true, honey: true, apples: true };
 const TASHLICH = true;
 // The pomegranate on the second evening.
 const NEW_FRUIT = true;
-// The horn lying on its cloth on the two mornings.
-const SHOFAR = true;
+// The horn lying on its cloth on the two mornings (off: the morning table
+// holds the cloth and the bowl only; turning it on needs no other change).
+const SHOFAR = false;
 // No horn on a first day that is a Saturday.
 const SAT_NO_HORN = true;
 // The casting on the second afternoon when the first day is a Saturday.
@@ -268,7 +271,9 @@ function plan(ctx, st = {}) {
     const beat = !NEW_FRUIT ? "dip" : !st.cut || n % 2 === 0 ? "fruit" : "dip";
     return P("fruit", beat, "table", { ...fruitT, candles: lit ? 2 : 0 });
   }
-  // the second day: no candles (the days end at nightfall); the cloth folded
+  // the second day: no candles (the days end at nightfall); the cloth folded,
+  // then the bare table stays
+  if (c === 5 && st.folded) return P("close", "bare", "table", {});
   const closeT = { cloth: 1, apples: 1, loaf: 2, candles: lit ? 2 : 0 };
   return P("close", c === 4 ? "sit" : "fold", "table", closeT);
 }
@@ -286,6 +291,7 @@ function marked(st, p) {
     case "torn": return { ...st, torn: true };
     case "fruit": return { ...st, cut: true, n: n + 1 };
     case "tashlich": return { ...st, n: n + 1 };
+    case "fold": return { ...st, folded: true };
     default: return st;
   }
 }
@@ -390,8 +396,10 @@ const mark = (X, beat) => { const nx = marked(X.D.st, { beat }); for (const [k, 
 const hold = (X, a, f, ms, d) => $(X.C.hold([[a, f, d]], ms, 300));
 const fadeAway = (X, a, ms = 700) => a && X.C.move(a.el, [{ ...X.C.at(a, a.x, a.y), opacity: 1 }, { ...X.C.at(a, a.x, a.y), opacity: 0 }], ms);
 const goIn = (X, ...list) => Promise.all(list.filter(Boolean).map((a, i) => X.C.wait(i * 300).then((ok) => ok && fadeAway(X, a))));
-const carry = (a, sp, look, dx = 4, dy = 0.4) => wearFrame(a.el, sp, Math.round(a.w / 2) + dx, Math.round(a.h * dy), look, 0);
-const letGo = (a, el) => { if (el) el.remove(); if (a) a.still = undefined; };
+// What a figure carries, pinned at its hands (look "carried"), and put down
+// again with the shared propDrop, its arms free.
+const carry = (X, a, sp, dx = 4, dy = 0.4) => X.run.wear(a.el, sp, Math.round(a.w / 2) + dx, Math.round(a.h * dy), "carried");
+const handsFree = (a) => { if (a) { propDrop(a, "carried"); a.still = undefined; } };
 // Places at the table (viewport x on the leg): the seats at its ends (the
 // parent left facing in, the child right, the elder beside the child), its sides.
 function spots(X) {
@@ -409,7 +417,7 @@ function spots(X) {
 // o.who: the members; o.carry: { kind: sprite }; o.at: { kind: x }.
 async function family(X, o = {}) {
   const at = spots(X), narrow = !X.table.data.elder, who = (o.who || ["parent", "child", "elder"]).filter((k) => k !== "elder" || !narrow);
-  const f = { at, held: {} };
+  const f = { at };
   await Promise.all(who.map((kind, i) => X.C.wait(i * 450).then(async (ok) => {
     if (!ok) return;
     const a = (f[kind] = actor(X, kind));
@@ -417,7 +425,7 @@ async function family(X, o = {}) {
     const to = o.at && o.at[kind] != null ? onLeg(X.L, o.at[kind]) : at.seat[kind];
     const from = narrow ? to : kind === "parent" ? at.left : at.right, sp = o.carry && o.carry[kind];
     await routeStepIn(X, a, from, kind === "parent" ? 1 : -1);
-    if (sp) { f.held[kind] = carry(a, sp, "carried"); a.still = F.hold; }
+    if (sp) { carry(X, a, sp); a.still = F.hold; }
     if (Math.abs(to - a.x) > 2) await $(X.C.walk(a, X.L, to));
     X.C.pose(a, F.stand, to <= at.b.x + at.b.w / 2 ? 1 : -1);
   })));
@@ -443,7 +451,7 @@ async function dipOne(X, f, kind) {
   if (!a) return;
   const face = f.at.face[kind];
   if (kind === "parent") { mark(X, "torn"); await swap(run, X.table, "loaf", TABLE.loaf ? 2 : 0, 500); }
-  const held = carry(a, kind === "parent" ? S.piece : S.slice, "carried", 5, kind === "child" ? 0.5 : 0.55);
+  const held = carry(X, a, kind === "parent" ? S.piece : S.slice, 5, kind === "child" ? 0.5 : 0.55);
   await hold(X, a, F.dip, 900, face);
   if (TABLE.honey) dropIn(X, 1, AT.honey[0] + 2, AT.honey[1] - 2);
   C.pose(a, F.sit, face);
@@ -484,7 +492,7 @@ const BEATS = {
     const who = step === "bowl" ? "child" : "parent", a = f[who], face = who === "parent" ? 1 : -1;
     await hold(X, a, step === "set" ? F.reach : F.hold, 800, face);
     mark(X, step);
-    letGo(a, f.held[who]);
+    handsFree(a);
     if (step === "cloth") await swap(run, table, "cloth", 1, 900);
     else if (step === "loaf") await swap(run, table, "loaf", TABLE.loaf ? 1 : 0, 700);
     else if (step === "bowl") await Promise.all([swap(run, table, "apples", TABLE.apples ? 1 : 0, 700), swap(run, table, "honey", TABLE.honey ? 1 : 0, 700)]);
@@ -532,7 +540,7 @@ const BEATS = {
     if (f.elder) nod(run, f.elder);
     await $(C.wait(700));
     for (let i = 0; i < 2; i++) {
-      const held = carry(f.child, S.seed, "carried", 5, 0.55);
+      const held = carry(X, f.child, S.seed, 5, 0.55);
       await hold(X, f.child, F.dip, 700, -1);
       C.pose(f.child, F.sit, -1);
       await $(C.wait(600));
@@ -542,14 +550,14 @@ const BEATS = {
     await $(C.wait(3000));
     return goIn(X, f.elder, f.child, f.parent);
   },
-  // the second day at dusk: the family sits a while, looks to the sky side, nods
+  // the second day at dusk: the family sits a while, rises, looks at the table, nods
   sit: async (X) => {
     const f = await family(X);
     sitAll(X, f);
     await $(X.C.wait(6000));
-    for (const k of seated(f)) X.C.pose(f[k], F.up, -f.at.face[k]);
+    for (const k of seated(f)) X.C.pose(f[k], F.look, f.at.face[k]);
     await $(X.C.wait(1800));
-    if (skyLook(X.ctx, { grey: true }) !== "shrug") for (const k of seated(f)) nod(X.run, f[k]);
+    for (const k of seated(f)) nod(X.run, f[k]);
     await $(X.C.wait(1200));
     return goIn(X, f.elder, f.child, f.parent);
   },
@@ -558,21 +566,32 @@ const BEATS = {
   fold: async (X) => {
     const { C, run, S, table } = X, f = await family(X);
     await hold(X, f.parent, F.hold, 700, 1);
-    const bowl = carry(f.parent, S.bowlCarried, "carried");
+    carry(X, f.parent, S.bowlCarried);
     await swap(run, table, "apples", 0, 600);
     f.parent.still = F.hold;
     await hold(X, f.child, F.hold, 700, -1);
-    const loaf = carry(f.child, S.loafCarried, "carried");
+    carry(X, f.child, S.loafCarried);
     await Promise.all([swap(run, table, "loaf", 0, 600), swap(run, table, "honey", 0, 600)]);
     await $(C.wait(500));
-    letGo(f.parent, bowl); letGo(f.child, loaf);
+    handsFree(f.parent); handsFree(f.child);
     await hold(X, f.parent, F.hold, 600, 1);
+    mark(X, "fold");
     await swap(run, table, "cloth", 0, 900);
     for (const k of seated(f)) C.pose(f[k], F.look, f.at.face[k]);
     await $(C.wait(1500));
     for (const k of seated(f)) nod(run, f[k]);
     await $(C.wait(900));
     return goIn(X, f.elder, f.child, f.parent);
+  },
+  // after the cloth is folded: the parent comes to the bare table, looks at
+  // it a while, nods and goes in
+  bare: async (X) => {
+    const f = await family(X, { who: ["parent"] });
+    await hold(X, f.parent, F.look, 2200, 1);
+    nod(X.run, f.parent);
+    await $(X.C.wait(900));
+    await goIn(X, f.parent);
+    return $(X.C.wait(2000));
   },
   // the morning: the family comes to the table; the child stops a step from
   // the horn and looks at it, the elder nods, and the three walk off over
@@ -608,7 +627,7 @@ async function tableOnly(X) {
   if (b === "candles") { mark(X, "candles"); await swap(run, d, "candles", 4, 500); return swap(run, d, "candles", 2, 500); }
   if (b === "dip") { mark(X, "dip"); return swap(run, d, "loaf", TABLE.loaf ? 2 : 0, 700); }
   if (b === "fruit") { mark(X, "fruit"); return swap(run, d, "fruit", NEW_FRUIT ? 2 : 0, 900); }
-  if (b === "fold") return Promise.all(["apples", "loaf", "honey", "cloth"].map((k) => swap(run, d, k, 0, 900)));
+  if (b === "fold") { mark(X, "fold"); return Promise.all(["apples", "loaf", "honey", "cloth"].map((k) => swap(run, d, k, 0, 900))); }
   return true;
 }
 // The family strolls along the bottom of the screen (the parent carrying the
@@ -617,7 +636,7 @@ function stroll(X0) {
   const { run, side, ctx } = X0;
   return castPass(run, { side, legs: null }, async (C) => {
     const X = { ...X0, C, look: LOOKS.of(ctx) }, M = ["parent", "child", "elder"].map((k) => ({ kind: k, a: actor(X, k) }));
-    if (ctx.part === "lead") { carry(M[0].a, X.S.loafCarried, "carried"); M[0].a.still = F.hold; }
+    if (ctx.part === "lead") { carry(X, M[0].a, X.S.loafCarried); M[0].a.still = F.hold; }
     return groupPass(C, null, M, { side, gap: 22, stand: F.stand, maxMs: 14000 });
   });
 }

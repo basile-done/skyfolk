@@ -1,7 +1,7 @@
 // Rosh Hashanah (United States): 1 Tishrei for two days with the eve before
 // it; one scene per part, day and time of day; the table laid step by step
 // and remembered by the date; the round loaf; the two candles on the
-// candle evenings only; the horn lying still on the mornings (never on a
+// candle evenings only; with SHOFAR the horn lying still on the mornings (never on a
 // Saturday first day, never carried by anyone); the casting on the first
 // afternoon, or the second when the first day is a Saturday; every weather.
 import { test, describe } from "node:test";
@@ -120,10 +120,11 @@ describe("the story", () => {
     assert.equal(I.plan(ctx({ ...D1, phase: "night", rising: true })).table.fruit, 2, "the second day's small hours: the cut fruit's plate");
     assert.equal(I.NEW_FRUIT, true);
   });
-  test("the horn: on the main days' dawn and morning only, never on a Saturday first day, on that year's second day", () => {
-    assert.deepEqual([I.SHOFAR, I.SAT_NO_HORN], [true, true]);
+  test("the horn (SHOFAR): on the main days' dawn and morning only, never on a Saturday first day, on that year's second day", () => {
+    assert.equal(typeof I.SHOFAR, "boolean");
+    assert.equal(I.SAT_NO_HORN, true);
     for (const [label, e] of [["eve", EVE], ["day 0", D0], ["day 1", D1], ["sat day 0", SAT.D0], ["sat day 1", SAT.D1]]) for (const c of cells(e)) {
-      const day = (c.phase === "dawn" || c.phase === "morning") && label !== "eve" && label !== "sat day 0";
+      const day = I.SHOFAR && (c.phase === "dawn" || c.phase === "morning") && label !== "eve" && label !== "sat day 0";
       assert.equal(I.plan(c).table.horn, day ? 1 : 0, `${label} ${c.phase}`);
       assert.equal(I.plan(c).horn, day, `${label} ${c.phase}`);
     }
@@ -131,7 +132,7 @@ describe("the story", () => {
     assert.equal(I.sat0({ ...SAT.D1, phase: "morning" }), true, "the second day knows its first was a Saturday");
     assert.equal(I.sat0({ part: "lead", dayIndex: 0, date: date(2030, 9, 27) }), true, "the eve of 2030 (Friday)");
     assert.equal(I.sat0({ ...D0 }), false);
-    assert.equal(I.hornDay({ ...SAT.D1 }), true);
+    assert.equal(I.hornDay({ ...SAT.D1 }), I.SHOFAR);
   });
   test("the casting: on the first afternoon, or the second when the first day is a Saturday; the other afternoon a walk", () => {
     assert.deepEqual([I.TASHLICH, I.SAT_TASHLICH_LATER], [true, true]);
@@ -149,13 +150,16 @@ describe("the story", () => {
     assert.equal(at(EVE, "night", false).table.candles, 2);
     assert.equal(at(D0, "night", false).beat, "fruit");
     assert.equal(at(D1, "night", false).beat, "fold");
+    assert.equal(at(D1, "night", false, I.marked({}, { beat: "fold" })).beat, "bare", "once folded, the bare table stays");
+    assert.deepEqual(at(D1, "night", false, { folded: true }).table, { cloth: 0, candles: 0, loaf: 0, honey: 0, apples: 0, fruit: 0, horn: 0 });
+    assert.equal(at(D1, "dusk", false, { folded: true }).beat, "sit");
     assert.equal(at(D0, "morning", true).beat, "morning", "no night: the morning, then the casting");
     assert.equal(at(EVE, "dusk", false, { lit: true }).beat, "dip", "dawn to dusk: at dusk the candles, then the dipping");
   });
   test("every weather, band, part, day and time of day has a plan for a beat the show plays", () => {
     const beats = new Set([...Object.keys(I.BEATS), "cloth", "loaf", "bowl", "set", "ready", "tashlich", "walk"]);
     for (const [f, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const e of [EVE, D0, D1, SAT.D0, SAT.D1]) for (const c of cells({ ...e, family: f, condition, band })) {
-      for (const st of [{}, { cloth: true, loaf: true }, { lit: true, n: 1, cut: true, torn: true }, { cloth: true, loaf: true, bowl: true, set: true }]) for (const wet of [0, 2]) {
+      for (const st of [{}, { cloth: true, loaf: true }, { lit: true, n: 1, cut: true, torn: true }, { cloth: true, loaf: true, bowl: true, set: true }, { folded: true }]) for (const wet of [0, 2]) {
         const p = I.plan({ ...c, wet }, st);
         assert.ok(beats.has(p.beat), p.beat);
         assert.ok(I.SCENES.includes(p.scene), p.scene);

@@ -1,10 +1,11 @@
 // Rosh Hashanah on the mock dashboard: the table on a card; on the eve by
 // day the cloth laid; at dusk on the eve the two candles lit, steady; the
-// first day's morning with the horn lying on the table, and none on a
-// Saturday first day; the casting on the water on the first afternoon, and
-// only a walk on that afternoon when the first day is a Saturday; the
-// second day's evening with the cloth folded; the real date with the show
-// switched on. Scrolling, dialogs and teardown: the conformance suites.
+// first day's morning (the horn lying on the table as SHOFAR says), and none
+// on a Saturday first day; the casting on the water on the first afternoon,
+// in rain (umbrellas) and in snow (snow on heads, the white lip at the
+// water), and only a walk on that afternoon when the first day is a
+// Saturday; the second day's evening with the cloth folded; the real date
+// with the show switched on. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -41,13 +42,16 @@ describe("Rosh Hashanah", () => {
     await install(p);
     await until(p, () => __table() && __table().loaf === 1 && __table().candles === 1, null, 15000);
     await until(p, () => __table().candles === 2, null, 25000);
-    assert.equal(await p.evaluate(() => { const g = T.decor("rh-table").pop().querySelectorAll('[data-slot="candles"] .glow'); return [...g].map((x) => getComputedStyle(x).animationName).join(); }), "none,none");
+    // the newest candles layer (a cross-fade may still hold the old one under it)
+    assert.equal(await p.evaluate(() => { const g = [...T.decor("rh-table").pop().querySelectorAll('[data-slot="candles"]')].pop().querySelectorAll(".glow"); return [...g].map((x) => getComputedStyle(x).animationName).join(); }), "none,none");
   }, { mode: "window", cfg: cfg("lead", { condition: "partlycloudy", phase: "dusk", rising: false }, "2028-09-20"), timeout: 90000 });
 
-  h.test("the first day's morning: the horn lies on the table, the family comes and walks off", async (p) => {
+  h.test("the first day's morning: the horn lies on the table only with SHOFAR; the family comes and walks off", async (p) => {
     await install(p);
-    await until(p, () => __table() && __table().horn === 1, null, 15000);
+    const horn = await p.evaluate(() => (sfTest.season("rosh-hashanah-us").internals.SHOFAR ? 1 : 0));
+    await until(p, (k) => __table() && __table().horn === k && __table().cloth === 1, horn, 15000);
     await until(p, () => __seen("child").length === 1, null, 20000);
+    if (!horn) assert.equal(await p.evaluate(() => __ever(3000, () => __table().horn > 0)), false);
   }, { mode: "window", cfg: cfg("day:0", { condition: "sunny", phase: "morning", rising: true }), timeout: 90000 });
 
   h.test("a Saturday first day's morning: no horn", async (p) => {
@@ -63,6 +67,18 @@ describe("Rosh Hashanah", () => {
     await until(p, () => __seen("child").length === 1, null, 25000);
   }, { mode: "window", cfg: cfg("day:0", { condition: "partlycloudy", phase: "afternoon", rising: false }), timeout: 90000 });
 
+  h.test("the first afternoon in rain: the water dimples, the grown-ups under umbrellas", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("rh-water").length >= 1, null, 15000);
+    await until(p, () => __seen("parent").some((a) => a.querySelector('[data-look="umbrella"]')), null, 25000);
+  }, { mode: "window", cfg: cfg("day:0", { condition: "rainy", phase: "afternoon", rising: false, temperature: 13 }), timeout: 90000 });
+
+  h.test("the first afternoon in snow: a white lip at the water's end, snow on heads", async (p) => {
+    await install(p);
+    await until(p, () => { const b = T.decor("rh-water").pop(), lip = b && b.lastElementChild, img = lip && lip.querySelector("img"); return img && img.style.transform !== "translateX(0px)"; }, null, 15000);
+    await until(p, () => __seen("parent").some((a) => a.querySelector('[data-look="snow"]')), null, 25000);
+  }, { mode: "window", cfg: cfg("day:0", { condition: "snowy", phase: "afternoon", rising: false, temperature: -3 }), timeout: 90000 });
+
   h.test("a Saturday first day's afternoon: a walk, no water", async (p) => {
     await install(p);
     await until(p, () => __seen("parent").length >= 1, null, 20000);
@@ -73,6 +89,8 @@ describe("Rosh Hashanah", () => {
     await install(p);
     await until(p, () => __table() && __table().cloth === 1, null, 15000);
     await until(p, () => __table().cloth === 0 && __table().apples === 0, null, 30000);
+    // later sequences: the bare table stays
+    assert.equal(await p.evaluate(() => __ever(12000, () => __table() && __table().cloth > 0)), false, "the cloth is not laid again");
   }, { mode: "window", cfg: cfg("day:1", { condition: "clear-night", phase: "night", rising: false }, "2028-09-22"), timeout: 90000 });
 
   h.test("on its real dates: the eve of 2028 is 20 September", async (p) => {
