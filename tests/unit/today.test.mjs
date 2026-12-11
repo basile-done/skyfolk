@@ -240,10 +240,37 @@ describe("its editor is a pointer to the Skyfolk card's editor", () => {
 describe("the cards write nothing", () => {
   const ROOT = path.resolve(TODAY_SRC, "..", "..");
   const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(path.join(dir, d.name)) : [path.join(dir, d.name)]));
-  test("no file in src/ or dist/ names a dashboard save or the old transient key", () => {
+  // A save or delete of the dashboard: Home Assistant's dashboard methods,
+  // any lovelace config message type, the old transient key and moves, and
+  // those names put together from pieces ("save" + "Config",
+  // "lovelace/" + "config", ["lovelace", "config"].join("/"), a template).
+  const Q = "[\"'`]";
+  const WRITES = [
+    /saveConfig|deleteConfig|save_to_skyfolk_card|dashMove|pendingMove/,
+    /lovelace[/]config\b/,
+    new RegExp(`(save|delete)${Q}\\s*\\+\\s*${Q}Config`),
+    new RegExp(`(save|delete)\\$\\{[^}]*\\}Config|\\$\\{[^}]*\\}Config${Q}`),
+    new RegExp(`lovelace\\/?${Q}\\s*\\+|${Q}lovelace${Q}\\s*,\\s*${Q}config${Q}`),
+    new RegExp(`${Q}config\\/(save|delete)${Q}`),
+  ];
+  const writes = (s) => WRITES.find((r) => r.test(s));
+  test("the rule catches the forms it is meant to", () => {
+    const bad = [
+      "lovelace.saveConfig(c)", "l.deleteConfig()", "{ type: \"lovelace/config" + "/save\", config }", "{ type: 'lovelace/config' }",
+      "l[\"save\" + \"Config\"](c)", "l['delete' + 'Config']()", "l[`save` +`Config`]()", "l[`${\"save\"}Config`]()", "l[`save${\"\"}Config`]()",
+      "type: \"lovelace/\" + \"config/save\"", "type: 'lovelace' + '/config'", "[\"lovelace\", \"config\", \"save\"].join(\"/\")", "x + \"config/save\"",
+      "{ save_to_skyfolk_card: {} }", "dashMoveAll()", "pendingMove",
+    ];
+    for (const s of bad) assert.ok(writes(s), s);
+    for (const s of ["setConfig(c)", "getConfig()", "this._config", "callWS({ type: \"history/history_during_period\" })", "lovelace.config.views", "\"config-changed\""]) assert.equal(writes(s), undefined, s);
+  });
+  test("no file in src/ or dist/ saves or deletes the dashboard, or names the old transient key", () => {
     const all = [...files(path.join(ROOT, "src")), ...files(path.join(ROOT, "dist"))];
     assert.ok(all.length > 100);
-    for (const f of all) assert.doesNotMatch(fs.readFileSync(f, "utf8"), /saveConfig|save_to_skyfolk_card|dashMove|dashMoveAll|pendingMove/, path.relative(ROOT, f));
+    for (const f of all) {
+      const s = fs.readFileSync(f, "utf8"), r = writes(s);
+      assert.equal(r, undefined, `${path.relative(ROOT, f)}: ${r && s.match(r)[0]}`);
+    }
   });
   test("lovelaceOf finds Home Assistant's dashboard object by its config and mode (the outermost; the view it is in); a card in the dialog's preview has none", () => {
     const lovelace = { config: { views: [] }, mode: "storage" };
