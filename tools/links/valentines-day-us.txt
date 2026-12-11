@@ -8,6 +8,7 @@
 14 Feb, morning: three children swap cards at the teacher's table | valentines-day-us:day,sunny,morning,mild,12
 14 Feb, afternoon: cards for friends and family, Cupid's hearts | valentines-day-us:day,partlycloudy,afternoon
 14 Feb, dusk: roses for a sweetheart | valentines-day-us:day,cloudy,dusk
+14 Feb, windy afternoon: a dove lifts a wing, the cards lean | valentines-day-us:day,windy,afternoon
 14 Feb, evening: the heart box opened, doves asleep | valentines-day-us:day,clear-night,night,rising:0
 14 Feb, snow: snow on heads, doves and letterbox | valentines-day-us:day,snowy,dawn,freezing,-8
 14 Feb, storm: hurry, hunched doves, no Cupid | valentines-day-us:day,lightning-rainy,afternoon

@@ -132,15 +132,15 @@ describe("the sprites", () => {
   test("cards, envelopes, the table and the box carry hearts and lace only (no marks that read as letters)", () => {
     for (const k of ["card", "small", "envelope", "heartBox", "table"]) for (const f of I.ART[k].frames) assert.match(f.join(""), /^[.cLRpnwdabDljk]+$/, k);
   });
-  test("the table: tools, one to six cards, the bundle, the teacher's table with 0, 3, 6, 9 small cards", () => {
-    assert.equal(I.TABLE.length, 12);
+  test("the table: tools, one to six cards, the bundle, the teacher's table with 0 to 9 small cards, one at a time", () => {
+    assert.equal(I.TABLE.length, 18);
     for (let n = 1; n <= 6; n++) { // the newest card on top of the pile, whole
       const x = 1 + 2 * (n - 1), y = 3 - ((n - 1) % 2), card = I.TABLE[n].slice(y, y + 4).map((r) => r.slice(x, x + 5));
       assert.deepEqual(card.map((r) => r.replace(/p/g, "R")), ["LcLcL", "cRcRc", "cRRRc", "LcRcL"], `${n} cards`);
       assert.notDeepEqual(I.TABLE[n], I.TABLE[n - 1]);
     }
     const smalls = (f) => I.TABLE[f].slice(0, 7).join("|").split("cRc").length - 1;
-    assert.deepEqual([8, 9, 10, 11].map(smalls), [0, 3, 6, 9]);
+    assert.deepEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map(smalls), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "one small card laid at a time");
   });
   test("the letterbox: shut, an envelope in the slot, open; and the same with a row of snow", () => {
     assert.equal(I.LETTERBOX.length, 6);

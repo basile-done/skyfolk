@@ -138,9 +138,9 @@ const CUPID = [cupid(true), cupid(false)];
 
 // The table, 24 × 12: frame 0 paper, scissors and the paste pot; 1-6 that
 // many finished cards fanned on it (the tools beside them); 7 the cards in
-// envelopes, tied in a bundle; 8-11 the teacher's table, bare, with 0, 3, 6,
-// 9 small cards. The home table has a little lamp (its glow from dusk).
-const PILE_MAX = 6, BUNDLE = 7, TEACHER = 8;
+// envelopes, tied in a bundle; 8-17 the teacher's table, bare, then with 1
+// to 9 small cards, one laid at a time. The home table has a little lamp (its glow from dusk).
+const PILE_MAX = 6, BUNDLE = 7, TEACHER = 8, TEACHER_MAX = TEACHER + 9;
 const CARD5 = [["LcLcL", "cRcRc", "cRRRc", "LcRcL"], ["LcLcL", "cpcpc", "cpppc", "LcpcL"]];
 const SMALL_AT = [[2, 5], [7, 5], [12, 5], [4, 3], [10, 3], [15, 5], [7, 1], [13, 3], [1, 3]];
 function table(f) {
@@ -153,10 +153,10 @@ function table(f) {
   if (f === 0) rows = stamp(rows, ["..ppppp", "nnnnnnn"], 3, 5);
   else if (f <= PILE_MAX) for (let k = 0; k < f; k++) rows = stamp(rows, CARD5[k % 2], 1 + 2 * k, 3 - (k % 2));
   else if (f === BUNDLE) rows = stamp(rows, ["....R.R...", "cccccRcccc", "LLLLLRLLLL", "RRRRRRRRRR", "LLLLLRLLLL", "cccccRcccc"], 5, 1);
-  else for (let k = 0; k < (f - TEACHER) * 3; k++) rows = stamp(rows, ["cRc", "LcL"], SMALL_AT[k][0], SMALL_AT[k][1]);
+  else for (let k = 0; k < f - TEACHER; k++) rows = stamp(rows, ["cRc", "LcL"], SMALL_AT[k][0], SMALL_AT[k][1]);
   return rows;
 }
-const TABLE = Array.from({ length: 12 }, (_, f) => table(f));
+const TABLE = Array.from({ length: TEACHER_MAX + 1 }, (_, f) => table(f));
 
 // The letterbox, 9 × 16: a plain grey-green box on a wooden post with a
 // slot; 0 shut, 1 an envelope's corner in the slot, 2 open and empty; 3-5
@@ -235,7 +235,11 @@ const lampOn = (ctx) => ctx.phase === "dusk" || ctx.phase === "night";
 const lit = (S, d) => (d.f < TEACHER && d.lit ? steadyGlowHtml(30, (21.5 + 1) * 2, 10 + 5, { opacity: 0.6 }) : "") + frameHtml(S.table, d.f, 0, 10, { attrs: `data-f="${d.f}"` });
 function tableOn(run, S, ctx, f, cards) {
   const V = run.vd, d = propLive(V.table), lamp = lampOn(ctx);
-  if (d) { propSet(run, d, { f, lit: lamp }, d.data.f !== f); return d; }
+  if (d) {
+    if (f >= TEACHER && d.data.f >= TEACHER) f = Math.max(f, d.data.f); // the cards already laid stay
+    propSet(run, d, { f, lit: lamp }, d.data.f !== f);
+    return d;
+  }
   const own = ownCard(run), avoid = [V.boxEl, V.doveEl].filter(Boolean);
   const c = pickCard(cards, 150, { room: 56, own, avoid }) || pickCard(cards, 60, { own, avoid }) || pickCard(cards, 60, { own });
   if (!c) return (V.table = null);
@@ -322,21 +326,10 @@ async function waveUp(X, C, list) {
   kids.forEach((a) => C.pose(a, K.stand));
   return true;
 }
-// A walk to x on leg L with the one slip on ice of the sequence (never for
-// one carrying the box open; nothing on a short walk).
-async function stepTo(X, C, a, L, x, may = true) {
-  const d = Math.sign(x - a.x) || a.d;
-  if (may && X.slip && Math.abs(x - a.x) > 90 && L.c) {
-    X.slip = false;
-    await $(C.walk(a, L, a.x + d * 40));
-    C.pose(a, 5, d);
-    const x0 = a.x;
-    a.x += d * 26;
-    await $(C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 650, "ease-out"));
-    await $(C.wait(220));
-  }
-  return $(C.walk(a, L.c ? L : null, x));
-}
+// A walk to x on leg L with the one slip on ice of the sequence (the route
+// family's; never for one carrying the box open, nor along the bottom edge;
+// nothing on a short walk).
+const stepTo = (X, C, a, L, x, may = true) => $(walkRoute(C, [L], { a, g: 0 }, 0, x, { slip: () => may && !!L.c && X.slip && !(X.slip = false) }));
 
 // ---- the table (write, make, seal's table side): figures step in at it,
 // indoors; without a figure's way to it, the pile grows by itself while
@@ -348,7 +341,7 @@ async function tableAlone(X, kind) {
     const f = T.data.f + 1, b = firstBox(T);
     propSet(run, T, f);
     diaryMark(D, "pile", f);
-    if (b) rise(run, run.stage, S.heart, b.x + 10 + 4 * f, b.y + 14, { clear: true });
+    if (b && DECOR.state === "shown") rise(run, run.stage, S.heart, b.x + 10 + 4 * f, b.y + 14, { clear: true });
   };
   const post = async () => {
     if (P.scene !== "seal" || !propLive(V.box) || !(await run.sleep(5000))) return;
@@ -508,8 +501,10 @@ async function klass(X) {
     const tx = b && L ? onLeg(L, d > 0 ? b.x + b.w + 8 : b.x - 8) : null, sx = b && L ? (d > 0 ? b.x - 6 : b.x + b.w + 6) : innerWidth / 2;
     if (L && b) teacher = person(X, C, "teacher", LOOKS.of(ctx, { indoor: true }));
     if (teacher) await routeStepIn({ C, L }, teacher, tx, -d);
+    // out of doors (no table to step in at) nothing is tossed under umbrellas or in the wind
+    const toss = teacher || (X.look.acc !== "umbrella" && windOf(ctx) < 2);
     const swapCards = async () => {
-      const kids = M.map((m) => m.a), order = kids.length === 3 ? [[0, 1], [1, 2], [2, 0], [1, 0], [2, 1], [0, 2]] : [[0, 1], [1, 0]];
+      const kids = M.map((m) => m.a), order = !toss ? [] : kids.length === 3 ? [[0, 1], [1, 2], [2, 0], [1, 0], [2, 1], [0, 2]] : [[0, 1], [1, 0]];
       for (const [i, j] of order) {
         const p = kids[i], q = kids[j], dd = Math.sign(q.x - p.x) || p.d;
         C.pose(p, K.hold, dd);
@@ -520,7 +515,7 @@ async function klass(X) {
       if (teacher && propLive(T)) for (const p of kids) {
         C.pose(p, K.hold, d);
         await $(C.toss(S.small, 0, onActor(p, [p.w / 2 + 8, 16]), { x: b.x + b.w / 2 + (Math.random() - 0.5) * 20, y: b.y + 26 }, 10, 520));
-        propSet(run, T, Math.min(11, T.data.f + 1), false);
+        propSet(run, T, Math.min(TEACHER_MAX, T.data.f + 1), false);
         C.pose(p, K.stand, d);
       }
       if (teacher) {
@@ -602,7 +597,7 @@ async function doveLoop(X) {
     if (!(await run.sleep(2400 + Math.random() * 1400)) || X.over || !propLive(d)) return;
     const f = wind && i % 3 === 2 ? DV.wing : steps[i % steps.length], s = d.data.spots[0];
     setDoves(run, f);
-    if (f === DV.bill && s.cx != null) rise(run, run.stage, i % 8 < 4 ? S.heart : S.heartPink, s.cx, s.y0 + 4, { clear: true, up: 22, dx: 0 });
+    if (f === DV.bill && s.cx != null && DECOR.state === "shown") rise(run, run.stage, i % 8 < 4 ? S.heart : S.heartPink, s.cx, s.y0 + 4, { clear: true, up: 22, dx: 0 });
   }
 }
 function cupidOver(X) {
@@ -647,7 +642,7 @@ defineSeason({
     decor: { name: "the doves", id: "doves", min: 1 },
   },
   internals: {
-    ART, sprites, PEOPLE, KIDS, GROWN, K, A, DV, DOVES, CUPID, BOW, STRING, ARROW, TABLE, LETTERBOX, PILE_MAX, BUNDLE, TEACHER, FLOORS,
+    ART, sprites, PEOPLE, KIDS, GROWN, K, A, DV, DOVES, CUPID, BOW, STRING, ARROW, TABLE, LETTERBOX, PILE_MAX, BUNDLE, TEACHER, TEACHER_MAX, FLOORS,
     PAIRS, COUPLES, SCENES: SCENE_NAMES, plan, pileFloor, lampOn,
   },
 });

@@ -3,7 +3,8 @@
 // bundle and the letterbox, a card posted; on the 14th the doves on a card
 // all day, the letterbox at dawn and the card taken out, three children and
 // the teacher at the teacher's table in the morning, Cupid flying over; the
-// real date with the show switched on. Scrolling, dialogs, teardown and
+// evening of the 13th in rain and the dawn of the 14th in snow; the real
+// date with the show switched on. Scrolling, dialogs, teardown and
 // every weather: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -16,6 +17,8 @@ const ON = { ...only(ID), shows: { cultures: ["usa"], holidays: { [ID]: true } }
 const cfg = (part, wx) => ({ ...ON, seasonal_preview: `${ID}:${part}`, preview: { date: "2026-06-01", temperature: 6, ...wx } });
 const install = (p) => p.evaluate(() => {
   window.__f = (id) => { const b = T.decor(id)[0], el = b && b.querySelector("[data-f]"); return el ? +el.dataset.f : null; };
+  // the frame a decoration's first picture shows (its strip moved left a frame's width per frame)
+  window.__shown = (id) => { const b = T.decor(id)[0], img = b && b.querySelector("img"), m = img && /translateX\((-?[\d.]+)px\)/.exec(img.style.transform); return m ? Math.round(-m[1] / parseFloat(img.parentElement.parentElement.style.width)) + 0 : null; };
   window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter((a) => +getComputedStyle(a).opacity > 0.5);
 });
 
@@ -33,6 +36,21 @@ describe("Valentine's Day", () => {
     await until(p, () => __f("table") === 7 && __f("letterbox") === 0, null, 20000);
     await until(p, () => __f("letterbox") === 1, null, 60000);
   }, { mode: "window", cfg: cfg("lead", { condition: "partlycloudy", phase: "dusk", rising: false }), timeout: 120000 });
+
+  h.test("the 13th, the evening in rain: the parent posts under an umbrella; the child at the table has none", async (p) => {
+    await install(p);
+    await until(p, () => __seen("kidA").length === 1 && __seen("parent").length === 1, null, 30000);
+    const u = await p.evaluate(() => ["kidA", "parent"].map((k) => !!__seen(k)[0].querySelector('[data-look="umbrella"]')));
+    assert.deepEqual(u, [false, true], "indoors at the table no umbrella; out to the letterbox under one");
+  }, { mode: "window", cfg: cfg("lead", { condition: "rainy", phase: "night", rising: false }), timeout: 90000 });
+
+  h.test("the 14th, dawn in snow: snow on the doves and on top of the letterbox", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("doves").length === 1 && __f("letterbox") != null, null, 20000);
+    assert.ok(await p.evaluate(() => !!T.decor("doves")[0].querySelector("[data-snow]")), "the doves' snow");
+    assert.ok(await p.evaluate(() => __shown("letterbox") >= 3), "the letterbox with its row of snow");
+    await until(p, () => __seen("friend").length === 1, null, 30000);
+  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "dawn", rising: true, temperature: -3 }), timeout: 90000 });
 
   h.test("the 14th, morning: the doves on a card; three children and the teacher at the teacher's table, cards laid on it", async (p) => {
     await install(p);
