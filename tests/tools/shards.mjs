@@ -157,6 +157,13 @@ export const SEASON_SECONDS = {
   "hanukkah-us": [400, 15, 30], "lunar-new-year-us": [400, 15, 30], "ramazanski-bajram-novi-pazar-rs": [400, 15, 30],
   "three-kings-day-us": [392, 14, 22], "farolitos-us": [172, 14, 22],
   "lei-day-us": [345, 18, 22],
+  // 0.3.1, not measured yet: the default, until a full run refreshes them.
+  "valentines-day-us": [400, 15, 30], "st-patricks-day-us": [400, 15, 30], "mardi-gras-us": [400, 15, 30],
+  "dyngus-day-us": [400, 15, 30], "fastnacht-day-us": [400, 15, 30], "april-fools-day-us": [400, 15, 30],
+  "sukkot-us": [400, 15, 30], "maine-maple-sunday-us": [400, 15, 30], "purim-us": [400, 15, 30],
+  "passover-us": [400, 15, 30], "noche-de-san-juan-us": [400, 15, 30], "st-josephs-day-us": [400, 15, 30],
+  "st-nicholas-day-us": [400, 15, 30], "pascha-us": [400, 15, 30], "rosh-hashanah-us": [400, 15, 30],
+  "guadalupe-us": [400, 15, 30], "bonfires-on-the-levee-us": [400, 15, 30],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one

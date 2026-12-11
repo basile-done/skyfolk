@@ -790,9 +790,9 @@ describe("the rows", () => {
     assert.deepEqual(rows.filter((r) => r.hay.includes(P.fold("SANZ"))).map((r) => r.id), ["sanziene-ro"]);
     assert.ok(rows.filter((r) => r.hay.includes("romania")).length === ROMANIA.length, "the calendar's name is searched too");
   });
-  test("the search finds a Romanian holiday by its id from before 0.3.0: \"christmas\" finds Crăciun (and Christmas in the US), \"paste\" Paște", () => {
+  test("the search finds a Romanian holiday by its id from before 0.3.0: \"christmas\" finds Crăciun (and Christmas and the Christmas Eve bonfires in the US), \"paste\" Paște", () => {
     const rows = P.holidayRows({}, DAY.num(2026, 12, 1), "en"), find = (q) => P.filterRows(rows, { q }).map((r) => r.id);
-    assert.deepEqual(find("christmas").sort(), ["christmas-us", "craciun-ro"]);
+    assert.deepEqual(find("christmas").sort(), ["bonfires-on-the-levee-us", "christmas-us", "craciun-ro"]);
     assert.deepEqual(find("paste"), ["paste-ro"]);
     assert.deepEqual(find("mos-nicolae"), ["mos-nicolae-ro"]);
     assert.ok(!rows.find((r) => r.id === "christmas-us").hay.includes("craciun"), "an alias belongs to its own show only");
