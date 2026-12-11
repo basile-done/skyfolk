@@ -1053,8 +1053,21 @@ it, bump `?v=` again and reload.
 - A view's own background image (its `background` setting, which Home
   Assistant draws in `hui-view-background` with an inline
   `--view-background`) covers the sky, and the card never overrides it
-  (docs/DECISIONS.md, "The sky"). The visual editor says so in its Sky
-  section (dev/EDITOR.md, "Sky (fold-away)").
+  (docs/DECISIONS.md, "The sky"). While it covers the sky at full
+  opacity (an opacity of 0 included, which Home Assistant paints in full)
+  the sky pauses like a hidden tab: the layer is not drawn, so it runs no
+  animation and no lightning, and the top bar and headings keep the
+  theme's colours; the shows, decorations, puddles and the strip go on.
+  `core/78-view-background.js` holds the rule (`viewHasBackground`,
+  `bgCovers`, `pageViewBackground`, shared with the editor) and the
+  watcher `VIEW_COVER`: one bounded search from the `hui-root` shadow root
+  (at most 5000 elements) when a card starts and when the address changes
+  (`popstate`, `hashchange`, `location-changed`), then a
+  `MutationObserver` on that one element's `style`; a `hass` update only
+  checks that the element is still on the page (a new search at most
+  every 2 s if it was replaced); the observer goes with the last card.
+  Nothing is written. The visual editor says so in its Sky section, with
+  a "What can I do?" tooltip (dev/EDITOR.md, "Sky (fold-away)").
 - Caps sit above the card tops and straight across; on strongly rounded
   corners the tapered ends overhang a little.
 - Looks are fixed per sequence (from the context at its start); a weather
