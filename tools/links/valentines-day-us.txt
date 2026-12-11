@@ -1,0 +1,16 @@
+13 Feb, small hours: the parent writes one card by the lamp | valentines-day-us:lead,clear-night,night,rising:1,cold
+13 Feb, morning: the child cuts and pastes, the pile grows | valentines-day-us:lead,sunny,morning,cool
+13 Feb, afternoon, snow outside: indoor look at the table | valentines-day-us:lead,snowy,afternoon,freezing,-6
+13 Feb, dusk: envelopes tied, one posted in the letterbox | valentines-day-us:lead,partlycloudy,dusk
+13 Feb, evening, rain: the parent posts under an umbrella | valentines-day-us:lead,rainy,night,rising:0
+14 Feb, small hours: doves asleep, envelope in the letterbox | valentines-day-us:day,clear-night,night,rising:1
+14 Feb, dawn: a card taken from the letterbox, then the class | valentines-day-us:day,sunny,dawn,cold
+14 Feb, morning: three children swap cards at the teacher's table | valentines-day-us:day,sunny,morning,mild,12
+14 Feb, afternoon: cards for friends and family, Cupid's hearts | valentines-day-us:day,partlycloudy,afternoon
+14 Feb, dusk: roses for a sweetheart | valentines-day-us:day,cloudy,dusk
+14 Feb, evening: the heart box opened, doves asleep | valentines-day-us:day,clear-night,night,rising:0
+14 Feb, snow: snow on heads, doves and letterbox | valentines-day-us:day,snowy,dawn,freezing,-8
+14 Feb, storm: hurry, hunched doves, no Cupid | valentines-day-us:day,lightning-rainy,afternoon
+14 Feb, fog: glows, Cupid with a soft glow | valentines-day-us:day,fog,morning
+14 Feb, hot (Florida, Hawaiʻi): sunglasses, coats kept on | valentines-day-us:day,sunny,afternoon,hot,33
+14 Feb, phone: two children, one heart dropped | valentines-day-us:day,sunny,morning

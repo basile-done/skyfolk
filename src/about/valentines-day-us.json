@@ -1,0 +1,39 @@
+{
+  "id": "valentines-day-us",
+  "summary": "On 14 February people in the United States give cards, flowers and sweets to those they are fond of: sweethearts, but also family, friends and classmates. Schoolchildren swap small cards with the whole class, and red roses and heart-shaped boxes of chocolates are the usual gifts. Hearts, doves and a small winged Cupid decorate the day.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "13 February: making the cards",
+      "phases": { "small": "write", "dawn": "make", "morning": "make", "afternoon": "make", "dusk": "seal", "night": "seal" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "14 February",
+      "phases": { "small": "roost", "dawn": ["mail", "class"], "morning": "class", "afternoon": ["class", "hand"], "dusk": ["hand", "sweet"], "night": ["sweet", "hand"] }
+    }
+  ],
+  "scenes": {
+    "write": "A parent sits at a table under the lamp, writes one card, holds it to the chest and slips it into an envelope. Valentine cards are handed over or posted. The sources record no custom for the day before, so the whole of the 13th, this beat included, is the show's own.",
+    "make": "A child sits at the table with paper, scissors and a paste pot, cuts and pastes a card with a lace edge and a heart, holds it up and lays it on the pile while a parent looks on, until six are done. Handmade paper valentines were the first kind, before printed ones with lace and ribbon. The table and the tools are the show's own.",
+    "seal": "The cards are in their envelopes, tied in a bundle on the table, and the child cheers. The parent walks out over the cards to a letterbox on its post and posts one more card through the slot. Valentines are handed over or sent by post; the evening of the 13th is the show's own.",
+    "roost": "Before dawn two doves sleep side by side on a card top, heads tucked in; one lifts its head and settles again. An envelope waits in the letterbox, and a neighbour walks past by lantern light. Doves belong to the day through an old belief that birds choose their mates on 14 February.",
+    "mail": "At dawn a friend walks to the letterbox, opens it, takes out the envelope and holds the card to the chest; a paper heart rises. A card with a paper-lace edge, posted or handed over, is the day's commonest token.",
+    "class": "Children walk to the teacher's table and swap small cards, each with every other child, then lay one each on the table while the teacher puts a hand to the chest. Pupils exchange cards with the whole class and teachers get the most; one source describes the classroom custom. The teacher's table is the show's own.",
+    "hand": "Two people come onto a card from either end and meet in the middle: a child gives a grandparent a card, then two friends, then a child and a parent. The cards are not only for sweethearts but for family and friends too.",
+    "sweet": "From dusk a sweetheart brings a bunch of red roses, and an elderly couple share a heart-shaped box of chocolates, opened and passed between them. One source each records the roses and the box. The small winged Cupid flying over now and then, letting paper hearts fall on the cards, is card decoration; his arrow stays on his bow."
+  },
+  "weather": {
+    "rain": "In rain the walkers go under umbrellas, holding the card or the roses close, and the doves sit hunched.",
+    "storm": "In a storm the walkers hurry under umbrellas, the doves sit hunched and still, and Cupid stays away.",
+    "snow": "Snow settles on hats, on the doves' backs and on top of the letterbox; at the table indoors nobody notices.",
+    "fog": "In fog the walkers carry a soft glow, and Cupid passes over with one too.",
+    "exceptional": "In wild weather the walkers hurry, the doves sit hunched and Cupid stays away.",
+    "freezing": "In the frost breath shows outdoors and the doves fluff up; one walker may slip on the ice.",
+    "hot": "In the heat the walkers wear sunglasses but keep their coats on; at the table they only sweat a little."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Valentine's Day", "url": "https://en.wikipedia.org/wiki/Valentine%27s_Day" },
+    { "publisher": "Library of Congress", "title": "Today in History, February 14: Valentine's Day", "url": "https://www.loc.gov/item/today-in-history/february-14/" }
+  ]
+}
