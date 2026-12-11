@@ -1,0 +1,16 @@
+Sunday, dawn: the king cake cut at the table, the baby found, a hop | mardi-gras-us:lead,sunny,dawn,rising,14
+Sunday, afternoon: drum and horn, the small float, three strings of beads to raised hands, swags on the corners | mardi-gras-us:lead,partlycloudy,afternoon,18
+Sunday, evening: two torch carriers, steady flames, the float's lamps, a coin tossed to a carrier | mardi-gras-us:lead,clear-night,night,rising:0,12
+Monday, small hours: a parade-goer walks home with beads, looks at a doubloon | mardi-gras-us:lead:1,clear-night,night,rising,10
+Monday, afternoon: the costume on its stand, a last stitch, the mask tried on | mardi-gras-us:lead:1,cloudy,afternoon,16
+Monday, dusk, rain: torches low with steam, umbrellas, limp swags | mardi-gras-us:lead:1,rainy,dusk,13
+Tuesday, dawn: maskers in purple, green and gold walk and bow | mardi-gras-us:day,sunny,dawn,rising,12
+Tuesday, morning: the full band, the float with two masked riders, beads, doubloons and a ball caught | mardi-gras-us:day,sunny,morning,19
+Tuesday, morning, phone: drum and horn, two goers, the float on one card | mardi-gras-us:day,sunny,morning,19
+Tuesday, afternoon: two maskers on foot, the band, the decorated truck throwing | mardi-gras-us:day,partlycloudy,afternoon,21
+Tuesday, afternoon, windy: swags streaming, beads fall short | mardi-gras-us:day,windy,afternoon,17
+Tuesday, morning, snow: snow on the float and heads, a string dug out of the cap | mardi-gras-us:day,snowy,morning,freezing,-3
+Tuesday, morning, hot: dark glasses on goers and band, the masked ones sweat | mardi-gras-us:day,sunny,morning,hot,33
+Tuesday, morning, storm: a hurried band, three throws, no ball | mardi-gras-us:day,lightning-rainy,morning,15
+Tuesday, morning, fog: lamps on the float by day, a glow on the walkers | mardi-gras-us:day,fog,morning,9
+Tuesday, evening: the mask off and hung up, the beads beside it, the lamp; in turn the maskers and the drum | mardi-gras-us:day,clear-night,night,rising:0,11

@@ -1,0 +1,45 @@
+{
+  "id": "mardi-gras-us",
+  "summary": "Mardi Gras, Fat Tuesday, is the last day of Carnival before Lent, kept along the Gulf Coast from Texas through southern Louisiana to Alabama, and most of all in New Orleans. Clubs stage parades in the days before it; masked riders on floats throw strings of beads and coins to the crowd, and purple, green and gold are everywhere. It all stops when Lent begins the next morning, on Ash Wednesday.",
+  "days": [
+    {
+      "match": { "part": "lead", "toDay": 2 },
+      "title": "Sunday before Mardi Gras",
+      "phases": { "small": "cake", "dawn": "cake", "morning": "parade", "afternoon": "parade", "dusk": "night-parade", "night": "night-parade" }
+    },
+    {
+      "match": { "part": "lead", "toDay": 1 },
+      "title": "Monday before Mardi Gras",
+      "phases": { "small": "home", "dawn": "cake", "morning": "cake", "afternoon": "costume", "dusk": "night-parade", "night": "night-parade" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "Mardi Gras, Fat Tuesday",
+      "phases": { "small": "home", "dawn": "maskers", "morning": "parade", "afternoon": "trucks", "dusk": ["maskers", "close"], "night": ["maskers", "close"] }
+    }
+  ],
+  "scenes": {
+    "cake": "A ring cake iced in purple, green and gold stands on a table on a card; the host cuts a slice, and the guest finds the tiny baby figure beside it, hops and holds the slice up while the host claps. The king cake is the cake of the Carnival season; the hidden baby is mentioned by one of the sources only.",
+    "parade": "Drum and horn walk over the cards (on Tuesday a sousaphone too) while parade-goers wait with their hands raised; then a float in satin bands rolls along the widest card and its masked riders throw strings of beads, and on Tuesday plain coins and a soft ball. Each caught string goes round the catcher's neck.",
+    "night-parade": "Two torch carriers lead the drum and a small float with its lamps lit; the flames burn steadily, and one goer tosses a coin to a carrier, who catches it and nods. Night parades are lit by torch carriers, and people toss them coins, as one of the sources describes.",
+    "home": "A parade-goer walks home over the cards with strings of beads round the neck, on Tuesday a child behind, and stops once to hold up a caught coin and look at it. The coins are plain discs here, with nothing stamped on them.",
+    "costume": "On a card a home-made costume hangs on a wooden stand; a neighbour stitches a last gold trim on the purple tunic, lifts the half-mask off, holds it up to the face, turns once each way and hangs it back. The costume made at home is the show's own picture of the days before.",
+    "maskers": "People in purple, green and gold satin tunics and plain half-masks walk over the cards, stop to bow to one another and turn once while a goer claps; from dusk the drum walks with them. On the day itself the streets fill with people in home-made costumes and masks.",
+    "trucks": "A walking club of two maskers comes first, then the full band, and after them a decorated truck rolls along the widest card with two masked riders throwing beads and coins. Long lines of decorated trucks follow the morning's parades on the day, with walking clubs and bands.",
+    "close": "A masker comes home to a wooden stand on a card, takes the mask off and hangs it up, lifts the beads over the head and hangs them beside it, stands a moment and goes; the lamp stays on. Carnival ends when Lent begins on Ash Wednesday; this quiet ending is the show's own picture of that stop."
+  },
+  "weather": {
+    "rain": "In rain the people on foot carry umbrellas, the swags hang limp, fewer things are thrown and the torch flames burn low with a little steam.",
+    "storm": "In a storm everyone hurries, the float throws only three times and the night parade goes without torch carriers.",
+    "snow": "In snow there is snow on heads and on the float, and a string that misses sinks into the snow and is dug out.",
+    "fog": "In fog the float's lamps are lit by day, the walkers carry a glow and the riders throw only to the nearest goer.",
+    "exceptional": "In exceptional weather the float and the truck stay out, and the band and the maskers hurry through.",
+    "freezing": "When it is freezing you can see breath, the waiting goers stamp their feet and one walker slips on the ice.",
+    "hot": "When it is hot the goers and the band wear dark glasses; the masked riders and maskers sweat instead."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Mardi Gras in New Orleans", "url": "https://en.wikipedia.org/wiki/Mardi_Gras_in_New_Orleans" },
+    { "publisher": "64 Parishes, Louisiana Endowment for the Humanities", "title": "Mardi Gras", "url": "https://64parishes.org/entry/mardi-gras" },
+    { "publisher": "timeanddate.com", "title": "Holidays and Observances in the United States in 2029", "url": "https://www.timeanddate.com/holidays/us/2029" }
+  ]
+}
