@@ -1,0 +1,39 @@
+{
+  "id": "dyngus-day-us",
+  "summary": "Dyngus Day is Easter Monday as Polish American communities keep it, best known in Buffalo, New York, and kept in Cleveland and South Bend too. People splash each other with water and tap each other with pussy willow branches, a custom brought from Poland: the water stands for life, and the willows are among the first things in bloom in spring. The day also has polka, Polish food and red and white clothes.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Easter Monday",
+      "phases": {
+        "small": "sneak",
+        "dawn": ["sneak", "splash"],
+        "morning": ["splash", "parade"],
+        "afternoon": ["splash", "parade", "polka", "pierogi"],
+        "dusk": ["splash", "polka", "pierogi"],
+        "night": ["splash", "polka", "pierogi"]
+      }
+    }
+  ],
+  "scenes": {
+    "sneak": "A child walks in with a willow branch and stops by the bucket of willows; another creeps up behind with a bucket and soaks them. The soaked one laughs and taps back twice with the branch, and next time round the other one throws. Sneaking up with water and the tap of the pussy willow are the custom; doing it before it is light is the show's own.",
+    "splash": "Two children face each other: one squirts a water pistol, the other answers with the whole bucket, then both raise their willow branches and tap at once, laughing. Now and then a grown-up walking through gets a squirt from both sides. Today both sides splash on the Monday; in the older form the soaking was paid back on the Tuesday.",
+    "parade": "Four walk over the cards in file, the grown-ups in front, each with a willow branch, all in red and white. A parade in red and white is part of the day in Buffalo; this is from one source, and the show keeps it to the walkers.",
+    "polka": "A couple, arms joined, gallops a polka the length of a card, swaps sides with a little jump and gallops back while the children clap and notes rise. Polka bands and dancing belong to the day, from one source that names no instrument, so only the dancers are drawn.",
+    "pierogi": "A woman stops with a plate of pierogi, and each of the others comes up in turn, takes one and nibbles it; then they all walk on. Polish food such as pierogi belongs to the day, from one source."
+  },
+  "weather": {
+    "rain": "Under umbrellas nobody throws a bucket: the water pistol only, answered by a stamp in a puddle, and the pail stands brimming with rain.",
+    "storm": "In a storm nobody stops and nothing is thrown: everyone hurries over the cards under umbrellas, and the willows sway hard.",
+    "exceptional": "In wild weather nobody stops and nothing is thrown: everyone hurries over the cards.",
+    "snow": "In snow only a sprinkle from the water pistol; snow on heads, on the pail and on the catkins.",
+    "freezing": "When it freezes the pail is iced over: the bucket is swung and nothing comes out, so the willow taps carry the day, the show's own choice.",
+    "cold": "In the cold only a sprinkle from the water pistol, and a shiver before the laugh.",
+    "hot": "In the heat both children bring a full bucket and throw at once, and lift their arms in the spray."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Dyngus Day", "url": "https://en.wikipedia.org/wiki/Dyngus_Day" },
+    { "publisher": "Buffalo State University", "title": "Dyngus Day Celebration Is an Ancient Custom", "url": "https://newsarchive.buffalostate.edu/news/dyngus-day-celebration-ancient-custom" },
+    { "publisher": "timeanddate.com", "title": "Holidays and Observances in the United States in 2029", "url": "https://www.timeanddate.com/holidays/us/2029" }
+  ]
+}

@@ -1,0 +1,15 @@
+Small hours: a child tiptoes up with the bucket, the soaked one taps back with a willow branch, by lantern glow | dyngus-day-us:day,clear-night,night,rising,6
+Dawn: the sneak, then the first water fight; the willows and the pail on the cards | dyngus-day-us:day,sunny,dawn,rising,8
+Morning: pistol against bucket, then both tap with willow; later the walk in red and white | dyngus-day-us:day,sunny,morning,mild,12
+Afternoon: the water fight, the walk, then the polka couple and the notes, then the plate of pierogi goes round | dyngus-day-us:day,partlycloudy,afternoon,mild,14
+Dusk: splash, polka, pierogi in turn | dyngus-day-us:day,partlycloudy,dusk,rising:0,10
+Evening: the same by lantern glow | dyngus-day-us:day,clear-night,night,rising:0,7
+Rain: umbrellas, the pail brimming, pistol and puddle stamp, no bucket thrown | dyngus-day-us:day,rainy,morning,cool,9
+Just after rain: the soaked one jumps in a puddle and splashes back | dyngus-day-us:day,sunny,morning,puddles:3,12
+Storm: everyone hurries under umbrellas, nothing thrown, the willows sway hard | dyngus-day-us:day,lightning-rainy,afternoon,11
+Snow above freezing: a sprinkle only, snow on heads, on the pail and on the catkins | dyngus-day-us:day,snowy,morning,cold,2
+Frost: the pail iced over, nothing comes out, both peek in, willow taps only, breath, one slip | dyngus-day-us:day,sunny,morning,freezing,-4
+Hot: two full buckets at once, arms up | dyngus-day-us:day,sunny,afternoon,hot,31
+Windy: the water drifts and both get wet | dyngus-day-us:day,windy,afternoon,mild,13
+Fog: the glow by day, the splash as usual | dyngus-day-us:day,fog,morning,cool,8
+Phone width, morning: the water fight on one narrow card | dyngus-day-us:day,sunny,morning,mild,12
