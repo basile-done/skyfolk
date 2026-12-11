@@ -4,8 +4,9 @@
 // afternoon the polka with its notes and the plate of pierogi; the willows
 // and the pail on the cards; the weather (the frozen pail, two buckets in
 // the heat, the pistol and umbrellas in the rain, nothing thrown in a
-// storm); a phone, and the real date with the show switched on. Scrolling,
-// dialogs and teardown: the conformance suites.
+// storm, a sprinkle in snow); no cards (one throw on the bottom edge); a
+// phone, and the real date with the show switched on. Scrolling, dialogs
+// and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -135,6 +136,31 @@ describe("Dyngus Day", () => {
     assert.equal(s.splash + s.drop, 0, "nothing thrown in a storm");
     assert.ok(!s.kid.includes(I.aim) && !s.kid.includes(I.throw) && !s.kid.includes(I.tap));
   }, { mode: "window", cfg: cfg({ condition: "lightning-rainy", phase: "morning", rising: true }), timeout: 90000 });
+
+  h.test("snow: a sprinkle from the pistol and no bucket; the pail heaped with snow, snow on the catkins", async (p) => {
+    await install(p);
+    await until(p, () => __seen("girl").length === 1 && __seen("boy").length === 1, null, 20000);
+    const w = await p.evaluate(() => __watch(14000));
+    assert.equal(w.splash, 0, "no bucket thrown");
+    assert.ok(w.drop > 0 && w.kid.includes(I.aim), "the pistol's drops");
+    const f = await p.evaluate(() => {
+      const fr = (img) => { const m = /translateX\((-?[\d.]+)px\)/.exec(img ? img.style.transform : ""); return m ? Math.round(-m[1] / parseFloat(img.parentElement.parentElement.style.width)) + 0 : null; };
+      const boxes = T.decor("dd-things");
+      return { twigs: boxes.map((b) => fr(b.querySelector(".dd-tw img"))).filter((v) => v != null), pail: boxes.filter((b) => !b.querySelector(".dd-tw")).map((b) => fr(b.querySelector("img"))) };
+    });
+    assert.ok(f.twigs.includes(2), `the twigs: ${f.twigs}`);
+    assert.ok(f.pail.length === 0 || f.pail.includes(3), `the pail: ${f.pail}`);
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "morning", rising: true, temperature: 6 }), timeout: 90000 });
+
+  h.test("no cards: the two children meet mid-screen on the bottom edge, one throw and the taps back", async (p) => {
+    await install(p);
+    await until(p, () => __seen("girl").length === 1 && __seen("boy").length === 1, null, 20000);
+    const r = await p.evaluate(() => ({ b: __seen().map((a) => __rect(a).bottom), h: innerHeight }));
+    assert.ok(r.b.every((b) => b >= r.h - 6), JSON.stringify(r));
+    const w = await p.evaluate(() => __watch(14000));
+    assert.ok(w.splash + w.drop > 0, "water thrown");
+    for (const f of [I.tap, I.laugh]) assert.ok(w.kid.includes(f), `frame ${f} in ${w.kid}`);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
 
   h.test("phone: the water fight on one narrow card", async (p) => {
     await install(p);

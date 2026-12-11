@@ -73,17 +73,36 @@ describe("the story", () => {
     assert.ok(run(shapes[1]).includes("parade") && run(shapes[3]).includes("parade"));
     assert.deepEqual([...new Set(run(shapes[3]))].sort(), ["parade", "pierogi", "polka", "sneak", "splash"]);
   });
-  test("mutual: the first thrower alternates every sequence, in every weather; over any two sequences each child throws once and is soaked once", () => {
+  test("mutual: the first thrower alternates each time the same scene comes round in a window, in every weather; over any two plays each child throws once and is soaked once", () => {
+    // the window's sequences as the show counts them: n, and the plays of the sneak and the splash so far
+    const window = (c, flip, k = 12) => {
+      const st = { n: 0, flip, sp: 0, sn: 0 }, out = [];
+      for (let i = 0; i < k; i++) {
+        const P = I.beatOf(c, st);
+        out.push(P);
+        st.n++;
+        if (P.scene === "splash") st.sp++;
+        if (P.scene === "sneak") st.sn++;
+      }
+      return out;
+    };
     every((c) => {
-      for (const flip of [0, 1]) for (let n = 0; n < 6; n++) {
-        const a = I.beatOf(c, { n, flip }).first, b = I.beatOf(c, { n: n + 1, flip }).first;
-        assert.notEqual(a, b, `${c.family} ${c.band} ${c.phase} n ${n}`);
-        assert.deepEqual([a, b].sort(), [0, 1]);
+      for (const flip of [0, 1]) {
+        const seq = window(c, flip);
+        for (const scene of ["sneak", "splash"]) {
+          const firsts = seq.filter((P) => P.scene === scene).map((P) => P.first);
+          for (let i = 1; i < firsts.length; i++) assert.notEqual(firsts[i], firsts[i - 1], `${c.family} ${c.band} ${c.phase} ${scene} play ${i}`);
+          if (firsts.length) assert.equal(firsts[0], flip, "the window's first thrower opens");
+        }
       }
     });
-    assert.deepEqual([0, 1, 2, 3].map((n) => I.beatOf(ctx(), { n, flip: 1 }).first), [1, 0, 1, 0]);
-    // the sneak and the splash name both children, the thrower first
-    assert.match(String(I.beatOf.toString()), /first: \(n \+ \(st\.flip \|\| 0\)\) % 2/);
+    // the scenes that come round at dawn and in the afternoon: each child opens the splash in turn
+    const dawn = window(ctx({ phase: "dawn", rising: true }), 0, 8);
+    assert.deepEqual(dawn.filter((P) => P.scene === "splash").map((P) => P.first), [0, 1, 0, 1]);
+    assert.deepEqual(dawn.filter((P) => P.scene === "sneak").map((P) => P.first), [0, 1, 0, 1]);
+    const aft = window(ctx({ phase: "afternoon" }), 1, 8);
+    assert.deepEqual(aft.filter((P) => P.scene === "splash").map((P) => P.first), [1, 0]);
+    assert.deepEqual([0, 1, 2, 3].map((sp) => I.beatOf(ctx({ phase: "morning", rising: true }), { n: 0, sp, flip: 1 }).first), [1, 0, 1, 0]);
   });
   test("the water in the weather: nothing in wild weather, the frozen pail, the pistol in the rain, a sprinkle in snow and the cold, two buckets in the heat", () => {
     const w = (family, band = "mild") => I.waterOf(ctx({ family, condition: FAMILIES[family], band }));
@@ -155,7 +174,7 @@ describe("the pictures", () => {
     assert.ok(tops.length);
   });
   test("the willows, the twigs, the pail, the water, the plate, the notes", () => {
-    for (const [k, n, w, h] of [["WILLOWS", 2, 11, 20], ["TWIGS", 3, 11, 13], ["PAIL", 6, 7, 7], ["SPLASH", 3, 16, 10], ["DROP", 1, 2, 2], ["PLATE", 4, 9, 4], ["NOTE", 2, 5, 6]]) {
+    for (const [k, n, w, h] of [["WILLOWS", 2, 11, 20], ["TWIGS", 3, 11, 13], ["PAIL", 5, 7, 7], ["SPLASH", 3, 16, 10], ["DROP", 1, 2, 2], ["PLATE", 4, 9, 4], ["NOTE", 2, 5, 6]]) {
       assert.equal(I[k].length, n, k); assert.ok(sameSize(I[k]), k); assert.deepEqual([I[k][0][0].length, I[k][0].length], [w, h], k);
     }
     assert.deepEqual(I.PLATE.map((f) => (chars(f).match(/P/g) || []).length), [4, 3, 2, 1], "4, 3, 2, 1 pierogi");

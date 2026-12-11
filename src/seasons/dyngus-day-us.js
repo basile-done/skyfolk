@@ -218,7 +218,7 @@ function twigs(f) {
 }
 const TWIGS = [0, 1, 2].map(twigs);
 // The pail of water left on a card (7 × 7): 0 empty, 1 full, 2 brimming
-// (rain), 3 heaped with snow, 4 iced over, 5 upturned.
+// (rain), 3 heaped with snow, 4 iced over.
 const PAIL_BODY = [".xiiix.", ".xiiix.", ".xiiix.", "..xxx.."];
 const PAIL = [
   ["..kkk..", ".k...k.", "ixxxxxi", ...PAIL_BODY],
@@ -226,7 +226,6 @@ const PAIL = [
   ["..kkk..", ".kqqqk.", "iQQnQQi", ".xiiixq", ".xiiix.", ".xiiixq", "..xxx.."],
   ["..nnn..", ".nnnnn.", "innnnni", ...PAIL_BODY],
   ["..kkk..", ".k...k.", "iIgnIgi", ...PAIL_BODY],
-  [".......", "..xxx..", ".xiiix.", ".xiiix.", ".xiiix.", "iiiiiii", ".qQqQq."],
 ];
 // The water: the sheet leaving the bucket, the arc, the crown at the hit (16 × 10).
 const SPLASH = [
@@ -281,14 +280,15 @@ function waterOf(ctx) {
   return "full";
 }
 // One sequence: st = { n (the sequence in this window), flip (0 or 1, the
-// window's first thrower), sp (splash scenes so far) }, kept in memory for
-// the window only; narrow: a phone's width. first: the child who throws
-// first (0 the girl, 1 the boy), so the two take turns sequence by sequence.
+// window's first thrower), sp and sn (splash and sneak scenes so far) },
+// kept in memory for the window only; narrow: a phone's width. first: the
+// child who throws first (0 the girl, 1 the boy), counted per scene, so the
+// two take turns each time the same scene comes round, within the window too.
 function beatOf(ctx, st = {}, narrow = false) {
   const list = sceneOf(ctx), n = st.n || 0, water = waterOf(ctx), dash = water === "none", f = ctx.family, wind = windOf(ctx);
-  const scene = list[n % list.length];
+  const scene = list[n % list.length], played = scene === "sneak" ? st.sn || 0 : scene === "splash" ? st.sp || 0 : n;
   return {
-    scene, first: (n + (st.flip || 0)) % 2, water, dash,
+    scene, first: (played + (st.flip || 0)) % 2, water, dash,
     // the soaked one stamps in a puddle at the other: just after the rain, or in it
     stamp: ctx.wet > 0 && ctx.band !== "freezing" && !dash,
     pail: f === "snow" ? 3 : water === "ice" ? 4 : f === "rain" || ctx.wet > 0 ? 2 : 1,
@@ -356,33 +356,16 @@ function actor(X, who, o = {}) {
 const F_OF = (a) => (a.kid ? K : A);
 const hold = (X, a, f, ms, d = a.d) => $(X.C.hold([[a, f, d]], ms, 300));
 // a walk on the scene's leg; on ice, one slip on the first long walk of the sequence
-async function walkTo(X, a, x, slip = true) {
-  const { C, L, run } = X;
-  x = onLeg(L, x);
-  if (slip && X.slip.left && Math.abs(x - a.x) > 60) {
-    X.slip.left = false;
-    const s = Math.sign(x - a.x), mid = onLeg(L, a.x + s * 24), keep = a.carry;
-    await $(C.walk(a, L, mid));
-    a.carry = null;
-    C.pose(a, 5, s);
-    const x0 = a.x;
-    a.x = onLeg(L, x0 + s * 20);
-    puff(run, x0, L.y - 1, { n: 5, spread: 10, colour: "#eef3fb", dx: -s * 6, ms: 600 });
-    await $(C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 600, "cubic-bezier(.2,.7,.3,1)"));
-    await $(C.wait(300));
-    a.carry = keep;
-  }
-  return $(C.walk(a, L, x));
-}
+const walkTo = (X, a, x, slip = true) => $(walkRoute(X.C, [X.L], { a, g: 0 }, 0, x, { slip: () => slip && X.slip.left && !(X.slip.left = false) }));
 const goOff = async (X, a, d) => { await walkTo(X, a, d === legDir(X.L) ? X.L.x1 : X.L.x0, false); return $(X.C.exit(a, d)); };
 const face = (a, b) => (b.x >= a.x ? 1 : -1);
 
-// drips off a soaked figure for 3 s
+// drips off a soaked figure for about 3 s (six ticks)
 function drips(X, a) {
-  const t0 = performance.now();
+  let t = 0;
   follow(X.run, a.el, (pos) => {
-    if (!pos || performance.now() - t0 > 3000 || !shown(a.el)) return;
-    puff(X.run, pos.x + (Math.random() * 10 - 5), pos.y - 8, { n: 1 + (Math.random() < 0.5 ? 1 : 0), spread: 4, colour: WATER, dy: 7, ms: 500 });
+    if (!pos || ++t > 6 || !shown(a.el)) return;
+    puff(X.run, pos.x + (Math.random() * 10 - 5), pos.y - 8, { n: 1 + (Math.random() < 0.5 ? 1 : 0), spread: 4, colour: WATER, dy: 7, ms: 500, fixed: X.fixed });
   }, 500);
 }
 // the water from a's bucket onto b: the sheet leaving, the arc, the crown,
@@ -390,11 +373,11 @@ function drips(X, a) {
 async function bucketThrow(X, a, b) {
   const { C, S, run, P } = X;
   const from = onActor(a, [26, 14]), to = onActor(b, [13, 22]);
-  const el = await C.toss(S.splash, 1, from, to, 10, 380, { wait: 140, f0: 0, keep: true, attrs: 'data-dd="splash"' });
+  const el = await C.toss(S.splash, 1, from, to, 10, 380, { wait: 140, f0: 0, keep: true, attrs: `data-dd="splash"${X.fixed ? " data-sf-fixed" : ""}` });
   if (!el) return false;
   if (a.d < 0) el.firstChild.style.transform = "scaleX(-1)";
   setFrame(el, S.splash, 2);
-  puff(run, to.x, to.y - 10, { n: 7, spread: 16, colour: DEEP, dx: P.drift ? 10 : 0, dy: -4, ms: 520 });
+  puff(run, to.x, to.y - 10, { n: 7, spread: 16, colour: DEEP, dx: P.drift ? 10 : 0, dy: -4, ms: 520, fixed: X.fixed });
   run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: "ease-in", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
   return true;
 }
@@ -405,8 +388,8 @@ async function squirt(X, a, b, n = 3) {
   await $(C.wait(250));
   for (let i = 0; i < n; i++) {
     const from = onActor(a, [28, 14]), to = onActor(b, [14, 18]);
-    if (!(await C.toss(S.drop, 0, from, to, 4, 240, { attrs: 'data-dd="drop"' }))) return false;
-    puff(X.run, to.x, to.y - 2, { n: 2, spread: 6, colour: DEEP, ms: 360 });
+    if (!(await C.toss(S.drop, 0, from, to, 4, 240, { attrs: `data-dd="drop"${X.fixed ? " data-sf-fixed" : ""}` }))) return false;
+    puff(X.run, to.x, to.y - 2, { n: 2, spread: 6, colour: DEEP, ms: 360, fixed: X.fixed });
   }
   return true;
 }
@@ -428,7 +411,7 @@ async function stamp(X, a, b) {
   const { C, run } = X, dir = face(a, b);
   await $(C.jump(a, a.x, a.y, 12, K.jump, 420));
   C.land(a);
-  puff(run, a.x + dir * 6, a.y - 2, { n: 6, spread: 10, colour: DEEP, dx: dir * 22, dy: -6, ms: 520 });
+  puff(run, a.x + dir * 6, a.y - 2, { n: 6, spread: 10, colour: DEEP, dx: dir * 22, dy: -6, ms: 520, fixed: X.fixed });
   await $(C.wait(250));
   return soak(X, b, { light: true });
 }
@@ -586,7 +569,7 @@ const SCENES = {
     const music = (async () => {
       for (let i = 0; on.go && !C.halted && !run.dead; i++) {
         const k = kids[i % 2];
-        if (k.el.isConnected && shown(k.el)) rise(run, k.el, S.note, k.w / 2 + (i % 3) * 4 - 4, 0, { frame: i % 2, up: 26, ms: 1800, dx: d * 6, cls: "dd-note" });
+        if (k.el.isConnected && shown(k.el)) rise(run, k.el, S.note, k.w / 2 + (i % 3) * 4 - 4, 10, { frame: i % 2, up: 16, ms: 1800, dx: d * 6, cls: "dd-note" });
         if (!(await run.sleep(1800 / P.notes))) return;
       }
     })();
@@ -685,6 +668,26 @@ function parade(run, X0) {
     })));
   });
 }
+// no card for the sneak or the splash (fewer than two platforms, or none wide
+// enough): the two children meet mid-screen along the bottom edge for one
+// throw, the way the weather allows, and the taps back, then walk on together
+async function edgeSplash(X) {
+  const { C, P, L, d } = X, mid = innerWidth / 2;
+  const a = actor(X, KIDS[P.first]), b = actor(X, KIDS[1 - P.first]);
+  a.speed = b.speed = Math.max(a.speed, innerWidth / 10);
+  a.carry = b.carry = K.carry;
+  C.place(a, L.x0, L.y, d); C.place(b, L.x1, L.y, -d);
+  await Promise.all([walkTo(X, a, mid - d * 22), C.wait(300).then((ok) => $(ok) && walkTo(X, b, mid + d * 22, false))]);
+  a.carry = b.carry = null;
+  C.pose(a, K.stand, d); C.pose(b, K.stand, -d);
+  await $(C.wait(300));
+  await douse(X, a, b);
+  C.pose(b, K.stand, -d);
+  await $(C.wait(300));
+  await tapBack(X, b, a);
+  a.carry = b.carry = K.carry;
+  await Promise.all([walkTo(X, b, L.x1, false), C.wait(300).then((ok) => $(ok) && walkTo(X, a, L.x1, false))]);
+}
 // no card to stand on: the scene's people along the bottom of the screen
 function strollOf(X, list) {
   const { C, d } = X;
@@ -700,10 +703,11 @@ function strollOf(X, list) {
 
 // ---- one sequence: one scene on one card (the walk over several)
 async function show(run, ctx) {
-  const S = sprites(), st = run.dd || (run.dd = { n: 0, flip: Math.random() < 0.5 ? 0 : 1, sp: 0, things: null });
+  const S = sprites(), st = run.dd || (run.dd = { n: 0, flip: Math.random() < 0.5 ? 0 : 1, sp: 0, sn: 0, things: null });
   const narrow = innerWidth < 500, P = beatOf(ctx, st, narrow), d = st.n % 2 ? -1 : 1;
   st.n++;
   if (P.scene === "splash") st.sp++;
+  if (P.scene === "sneak") st.sn++;
   const look = LOOKS.of(ctx);
   const X0 = { run, S, ctx, P, look, d, st, slip: { left: !!look.slip } };
   if (!(await run.settle(1500))) return;
@@ -717,7 +721,11 @@ async function show(run, ctx) {
   const deco = DECOR.forDecor(run.owner);
   X0.things = thingsOn(run, S, P, deco, (card && deco.find((c) => c.el === card.el)) || byTop(deco)[0] || null);
   if (P.scene === "parade") { await parade(run, X0); return run.sleep(1200); }
-  if (!card) { await castPass(run, { side: d, legs: null }, (C) => strollOf({ ...X0, C }, STROLL[P.scene])); return run.sleep(1200); }
+  if (!card) {
+    const water = !P.dash && (P.scene === "sneak" || P.scene === "splash");
+    await castPass(run, { side: d, legs: null }, (C) => (water ? edgeSplash({ ...X0, C, L: edgeLeg(d, 30), fixed: true }) : strollOf({ ...X0, C }, STROLL[P.scene])));
+    return run.sleep(1200);
+  }
   st.last = card.el;
   const L = stageLeg(card, d);
   await castPass(run, { side: d, legs: [L], stand: K.stand }, (C) => {
