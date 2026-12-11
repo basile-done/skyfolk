@@ -14,6 +14,4 @@ Dusk, storm: read and hurry in | ijsheiligen-nl:day:3,lightning-rainy,dusk,cool,
 Day after, morning, mild: the tray at the bed, seedlings set in with the trowel | ijsheiligen-nl:after,sunny,morning,mild,16
 Day after, evening: the last seedling by lantern, then the row watered | ijsheiligen-nl:after,clear-night,night,rising:0,cool,10
 Day after, morning, frost: the thermometer, a shake of the head, the tray carried back in | ijsheiligen-nl:after,sunny,morning,freezing,-1
-Phone (390): dusk, frost on one card | ijsheiligen-nl:day,clear-night,dusk,freezing,-2
-Phone (390): the day after, the bed beside the house | ijsheiligen-nl:after,partlycloudy,afternoon,mild,15
 The real date (15 May 2028, a Monday) | ijsheiligen-nl,2028-05-15,sunny,morning

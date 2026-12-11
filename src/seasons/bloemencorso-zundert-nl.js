@@ -1,11 +1,10 @@
-// bloemencorso-zundert-nl: Bloemencorso Zundert (Noord-Brabant, the first Sunday of September; Friday and Saturday: under a building tent a hamlet's giant owl, bare papier-mache, fills with dahlias zone by zone as volunteers on a scaffold press them on, by day and by the work lamp at night, while a grower carries in crates from the trailer; Sunday: in the small hours the head and ear tufts go on, at dawn the finished float rolls out of the tent, then it rolls through the street with its team, a jury member raises a hand to it and now and then it stops and the team cheers: it has won; in the evening it stands at rest; Monday: the float on show, people come to look up at it)
+// bloemencorso-zundert-nl: Bloemencorso Zundert (Noord-Brabant, the first Sunday of September; Friday and Saturday: under a building tent a hamlet's giant owl, bare papier-mache, fills with dahlias zone by zone as volunteers on a scaffold press them on, by day and by the work lamp at night, while a grower carries in crates from the trailer; Sunday: in the small hours the head and ear tufts go on, at dawn the finished float rolls out of the tent, then it rolls through the street with its team, a jury member raises a hand to it and now and then it stops and the team cheers: it has won; in the evening it stands at rest; Monday: the float on show with a builder standing by it, people come to look up at it)
 //
 // One hamlet, one float, followed for four days. The float is the show's own
-// figure, a giant owl on a low skirt (no real float is copied), covered in
-// dahlias only, in their warm colours: red, orange, yellow, pink, purple and
-// white, never blue. Nothing on the float is ever lit: at night only the
-// tent's one work lamp glows, steadily, and the walkers carry the shared
-// glow. Nobody is shown pushing or driving it: it rolls with a hand on it.
+// figure, a giant owl on a low skirt, covered in dahlias only, in their warm
+// colours: red, orange, yellow, pink, purple and white. At night the light
+// is the tent's one work lamp, glowing steadily, and the shared glow the
+// walkers carry. It rolls with the builders walking beside it, a hand on it.
 //
 // The story, by time of day (plan() decides; the unit tests pin it down):
 //   lead (Friday, Saturday): "pin": the tent on one card, the owl at the
@@ -22,8 +21,9 @@
 //     passes, and in about one window in three it stops and the team cheers;
 //     evening: one parade, then "stand": the float at rest, the builders
 //     beside it wave to a passer-by.
-//   after (Monday): "show": the float stands on its own; onlookers come to
-//     look up at it (one at a time from dusk to the small hours).
+//   after (Monday): "show": the float on show, a builder standing by it
+//     with a hand on it; onlookers come to look up at it (one at a time
+//     from dusk to the small hours).
 // The level of colour comes from the day and the time of day only (FROM),
 // one higher in a GAIN cell once the date has seen that fill (the diary),
 // so it never falls, whatever phases a day has.
@@ -219,14 +219,14 @@ function plan(ctx, st = {}, o = {}) {
   const judging = play === "parade" && !wild, outdoors = ["out", "parade", "stand", "show"].includes(play);
   return {
     scene, opener, play, cell: c, ...levelOf(ctx, st),
-    builders: play === "pin" ? (c === 3 || c === 4 ? 2 : 1) : ["last", "out", "parade", "stand"].includes(play) ? 2 : 0,
+    builders: play === "pin" ? (c === 3 || c === 4 ? 2 : 1) : ["last", "out", "parade", "stand"].includes(play) ? 2 : play === "show" ? 1 : 0,
     child: (play === "pin" && c >= 1 && c <= 4) || play === "out" || play === "parade",
     lamp: (part === "lead" || play === "last") && lampsLit(ctx),
     judging, prize: judging && !!o.prize && o.first !== false,
     roll: !wild, outdoors,
     petals: outdoors && windOf(ctx) >= 2,
     snow: ctx.family === "snow",
-    crowd: play === "show" ? (c === 0 || c >= 4 ? 1 : 3) : 0,
+    crowd: play === "show" ? (c === 0 || c >= 4 ? 1 : 2) : 0,
     slip: !!LOOKS.of(ctx).slip,
   };
 }
@@ -275,12 +275,24 @@ function karOn(run, S, st, card, f) {
 }
 const roomOf = (c) => (c.room != null ? c.room : c.top - KEEP.y);
 // the tent's card: the one it stood on this window, else a new choice
+// (avoid: cards to leave free while another fits)
 function tentCard(run, st, avoid) {
   const cards = DECOR.forDecor(run.owner), kept = st.card && cards.find((c) => c.el === st.card && !(avoid && avoid.includes(c.el)));
-  const c = kept || pickCard(cards, TW + 8, { room: 90, tall: 90, own: ownCard(run), avoid });
+  const pick = (a) => pickCard(cards, TW + 8, { room: 90, tall: 90, own: ownCard(run), avoid: a });
+  const c = kept || pick(avoid) || (avoid && !st.card ? pick() : null);
   if (c) st.card = c.el;
   return c;
 }
+// The parade's card: wide enough and in view, the widest first among those
+// with a float's height free above them (no card's name under the owl),
+// else the widest.
+function paradeCard(run) {
+  const vh = innerHeight, fit = DECOR.forPass(run.owner).filter((c) => roomOf(c) >= 76 && c.width >= 240 && c.top >= 0 && c.top < vh * 0.8).sort((a, b) => b.width - a.width);
+  const clear = fit.filter((c) => (c.free != null ? c.free : roomOf(c)) >= RIJDT[0].length * 2 + 4);
+  return blankFirst(clear.length ? clear : fit, { w: 220, up: 76 })[0] || null;
+}
+// On Sunday the tent stands away from the parade's card.
+const notParade = (run) => { const p = DECOR.forPass(run.owner), c = p.length > 1 && paradeCard(run); return c ? [c.el] : undefined; };
 
 // ---- the people
 const SPEED = 46, CYC = 520;
@@ -294,7 +306,6 @@ function who(C, X, kind, o = {}) {
 const hold = (C, a, f, ms, d) => $(C.hold([[a, f, d]], ms, 300));
 const fadeTo = (C, a, op, ms = 600) => $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: op ? 0 : 1 }, { ...C.at(a, a.x, a.y), opacity: op }], ms));
 const stepOff = (X, a, dir) => safe(routeStepOut(X, a, dir)); // never throws: for the last steps
-const near = (L, x) => onLeg(L, x);
 // the leg on the scene's card, stretched to the card's ends (10 px in)
 const wide = (L) => { const d = legDir(L); stretchLeg(L, L.x0 - d * 2000, L.x1 + d * 2000, 10); return L; };
 // the box of a decoration once it is drawn (null: not on view)
@@ -335,9 +346,9 @@ async function pin(X) {
     const scaf = !!W.data.scaf, deck = L.y - DECK, sx = b.x + SX + 20, fx = b.x + b.w / 2, crate = b.x + SX - 12, work = !(P.play === "last" && !P.gain);
     const A = who(C, X, "bouwerA", { look }), B = two ? who(C, X, "bouwerB", { look }) : null, K = P.child ? who(C, X, "kind", { look }) : null;
     const Q = { C, L };
-    await routeStepIn(Q, A, near(L, scaf ? sx + 22 : fx + 40), -1);
-    if (K) await routeStepIn(Q, K, near(L, scaf ? sx - 30 : fx + 70), 1, 500);
-    if (B) await routeStepIn(Q, B, near(L, b.x + 30), 1, 500);
+    await routeStepIn(Q, A, onLeg(L, scaf ? sx + 22 : fx + 40), -1);
+    if (K) await routeStepIn(Q, K, onLeg(L, scaf ? sx - 30 : fx + 70), 1, 500);
+    if (B) await routeStepIn(Q, B, onLeg(L, b.x + 30), 1, 500);
     if (scaf) { await $(C.jump(A, sx, deck, 14)); C.land(A); C.pose(A, BF.stand, -1); }
     const pressA = async (i) => {
       const col = Math.floor(Math.random() * COLS);
@@ -387,11 +398,11 @@ async function crates(X) {
   return castPass(run, { side: X.side, legs: r.legs, stand: 6 }, async (C, legs) => {
     const L = wide(legs[r.k]), b = await boxOf(C, W);
     if (!b) return;
-    const G = who(C, X, "teler", { crate: true }), d = legDir(L), x = near(L, b.x + SX - 24 * Math.min(W.data.crates + 1, 2) + 12 - d * 22), m = { a: G };
+    const G = who(C, X, "teler", { crate: true }), d = legDir(L), x = onLeg(L, b.x + SX - 24 * Math.min(W.data.crates + 1, 2) + 12 - d * 22), m = { a: G };
     G.carry = TF.carry;
     // meanwhile a builder at work on the deck (or at the float's foot)
     const scaf = !!W.data.scaf, A = who(C, X, "bouwerA", { look: LOOKS.of(X.ctx, { indoor: true }) }), Q = { C, L }, f = scaf ? BF.up : BF.low;
-    await routeStepIn(Q, A, near(L, b.x + SX + 20), -1, 600, scaf ? L.y - DECK : L.y);
+    await routeStepIn(Q, A, onLeg(L, b.x + SX + 20), -1, 600, scaf ? L.y - DECK : L.y);
     const work = safe(async () => { for (let i = 0; i < 2; i++) { await $(C.wait(1500)); C.pose(A, f, -1); await $(press(C, X, A, scaf ? [36, 8] : [27, 24], Math.floor(Math.random() * COLS))); await hold(C, A, f, 800, -1); C.pose(A, BF.stand, -1); } return true; });
     await $(walkRoute(C, legs, m, r.k, x, { slip: () => look.slip && !st.slipped && (st.slipped = true) }));
     await LOOKS.within([G.el], async () => {
@@ -423,26 +434,29 @@ async function rollOut(X) {
     if (!b) return;
     const fx = b.x + b.w / 2, Q = { C, L }, narrow = innerWidth < 600, d = fx - L.c.l > L.c.r - fx ? -1 : 1;
     const A = who(C, X, "bouwerA"), B = narrow ? null : who(C, X, "bouwerB"), K = who(C, X, "kind");
-    await routeStepIn(Q, A, near(L, fx - d * 46), d, 500);
-    await routeStepIn(Q, K, near(L, fx - d * 70), d, 400);
-    if (B) await routeStepIn(Q, B, near(L, fx + d * 44), -d, 400);
+    await routeStepIn(Q, A, onLeg(L, fx - d * 46), d, 500);
+    await routeStepIn(Q, K, onLeg(L, fx - d * 70), d, 400);
+    if (B) await routeStepIn(Q, B, onLeg(L, fx + d * 44), -d, 400);
     await $(C.hold([[A, BF.look, d], [K, KF.point, d], ...(B ? [[B, BF.look, -d]] : [])], 2200, 400));
     if (P.roll) {
-      const F = floatActor(C, X), end = near({ ...L, x0: L.c.l + 56, x1: L.c.r - 56 }, fx + d * 400);
+      const F = floatActor(C, X), end = onLeg({ ...L, x0: L.c.l + 56, x1: L.c.r - 56 }, fx + d * 400);
       C.place(F, fx, L.y, d); F.el.style.opacity = 0;
       await Promise.all([fadeFrame(run, W, -1, 500, "level"), fadeTo(C, F, 1, 500)]);
       if (B) C.pose(B, BF.wave, d);
-      await $(walkAll(C, [[F, 0], [A, d * 8, BF.hand]], end, d));
+      await $(walkAll(C, L, [[F, 0], [A, d * 8, BF.hand]], end, d));
       await fadeTo(C, F, 0, 500);
     } else await $(C.hold([[A, BF.look, d], [K, KF.stand, d]], 2500, 400));
     await Promise.all([A, B, K].filter(Boolean).map((a, i) => C.wait(i * 250).then((go) => go && stepOff(Q, a, d))));
   });
 }
-const floatActor = (C, X) => C.actor(X.S.wagenRijdt, "wagen", { n: 2, cycle: 500, speed: 30, dress: (el) => LOOKS.dress(X.run, el, X.look, { strips: { snow: X.S.rijdtSnow }, glow: 0, sweat: false }) });
-// several walk together to x (the first's place): [a, offset from it, the walk's frames from]
-function walkAll(C, list, x, d) {
+// the rolling float's dress: weather and snow only, its colour its own
+const FLOAT_DRESS = { glow: 0, sweat: false };
+const floatActor = (C, X) => C.actor(X.S.wagenRijdt, "wagen", { n: 2, cycle: 500, speed: 30, dress: (el) => LOOKS.dress(X.run, el, X.look, { strips: { snow: X.S.rijdtSnow }, ...FLOAT_DRESS }) });
+// several walk together to x (the first's place): [a, offset from it, the
+// walk's frames from], each kept on leg G
+function walkAll(C, G, list, x, d) {
   return Promise.all(list.map(([a, off, from]) => {
-    const to = x + off, ms = (Math.abs(to - a.x) / 30) * 1000;
+    const to = onLeg(G, x + off), ms = (Math.abs(to - a.x) / 30) * 1000;
     if (ms < 30) return true;
     if (from != null) { a.carry = from; C.pose(a, -1, d); }
     else C.pose(a, -1, d);
@@ -458,10 +472,10 @@ function walkAll(C, list, x, d) {
 // cheers, the onlookers clap. A storm: it stands at the card's end, A
 // holding on, nobody judges, onlookers hurry past.
 async function parade(X) {
-  const { run, S, P, st, side } = X, pass = DECOR.forPass(run.owner), vh = innerHeight, narrow = innerWidth < 600;
-  const fc = blankFirst(pass.filter((c) => roomOf(c) >= 76 && c.width >= 240 && c.top >= 0 && c.top < vh * 0.8).sort((a, b) => b.width - a.width), { w: 220, up: 76 })[0];
+  const { run, S, P, st, side } = X, pass = DECOR.forPass(run.owner), narrow = innerWidth < 600;
+  const fc = paradeCard(run);
   if (fc && propLive(st.werk) && st.werk.bzEl === fc.el) { DECOR.retire(st.werk); st.werk = null; }
-  if (fc && pass.length > 1) { const tc = tentCard(run, st, [fc.el]); if (tc && roomOf(tc) >= 90) werkOn(run, S, st, tc, { tent: 1, level: -1, scaf: 0, lamp: 0, snow: P.snow ? 1 : 0, wind: windOf(X.ctx) }); }
+  if (fc && pass.length > 1) { const tc = tentCard(run, st, [fc.el]); if (tc && tc.el !== fc.el && roomOf(tc) >= 90) werkOn(run, S, st, tc, { tent: 1, level: -1, scaf: 0, lamp: 0, snow: P.snow ? 1 : 0, wind: windOf(X.ctx) }); }
   if (!fc) return stroll(X, "wagen");
   const Lw = cardLeg(fc, side, 14);
   return castPass(run, { side, legs: [Lw] }, async (C) => {
@@ -476,7 +490,7 @@ async function parade(X) {
         await routeStepIn(Q, A, L.x1 - d * 20, d, 500, L.y, BF.hand);
         const O = who(C, X, "kijkerA");
         await routeStepIn(Q, O, Lw.x0, d, 400);
-        await $(C.walk(O, Lw, near(Lw, L.x1 - d * 70)));
+        await $(C.walk(O, Lw, onLeg(Lw, L.x1 - d * 70)));
         await hold(C, A, BF.hand, 1500, d);
         await stepOff(Q, O, d);
         await hold(C, A, BF.hand, 2000, d);
@@ -484,16 +498,19 @@ async function parade(X) {
         return stepOff(Q, A, -d);
       }
       const J = L.x0 + d * Math.max(len * 0.66, Math.min(len, 150)), stopX = L.x0 + d * Math.max(0, Math.abs(J - L.x0) - 94);
+      // the float made first: the jury and the onlookers stand in front of it as it passes
+      const F = floatActor(C, X);
+      F.el.style.opacity = 0;
       const jury = P.judging ? who(C, X, "jury") : null, folk = ["kijkerA", "kijkerB"].slice(0, narrow ? 1 : 2).map((k) => who(C, X, k));
-      if (jury) await routeStepIn(Q, jury, near(Lw, J), -d, 500);
-      for (let i = 0; i < folk.length; i++) await routeStepIn(Q, folk[i], near(Lw, J + d * (30 + 26 * i)), -d, 400);
-      const F = floatActor(C, X), A = who(C, X, "bouwerA"), K = who(C, X, "kind"), B = narrow ? null : who(C, X, "bouwerB");
+      if (jury) await routeStepIn(Q, jury, onLeg(Lw, J), -d, 500);
+      for (let i = 0; i < folk.length; i++) await routeStepIn(Q, folk[i], onLeg(Lw, J + d * (30 + 26 * i)), -d, 400);
+      const A = who(C, X, "bouwerA"), K = who(C, X, "kind"), B = narrow ? null : who(C, X, "bouwerB");
       const team = [[F, 0], [A, d * 14, BF.hand], [K, d * 66], ...(B ? [[B, -d * 66]] : [])];
-      for (const [a, off] of team) { C.place(a, near(Lw, L.x0 + off), L.y, d); C.pose(a, a === F ? 0 : 6, d); a.el.style.opacity = 0; }
+      for (const [a, off] of team) { C.place(a, onLeg(Lw, L.x0 + off), L.y, d); C.pose(a, a === F ? 0 : 6, d); a.el.style.opacity = 0; }
       await Promise.all(team.map(([a]) => fadeTo(C, a, 1, 500)));
       if (on.go) petals(run, S, () => { const p = actorAt(F.el); return p && { x: p.x, y: p.top + 10 }; }, on);
       const wave = () => folk.forEach((o, i) => C.pose(o, i ? PF.wave : PF.look, -d));
-      await $(walkAll(C, team, stopX, d));
+      await $(walkAll(C, Lw, team, stopX, d));
       if (jury) C.pose(jury, PF.hand, -d);
       wave();
       if (P.prize) {
@@ -502,9 +519,9 @@ async function parade(X) {
         await $(C.hold([...folk.map((o) => [o, [PF.clap, PF.stand], -d]), [K, [KF.cheer, KF.stand], d]], 3000, 300));
         C.pose(jury, PF.stand, -d);
         await $(C.wait(400));
-        await $(walkAll(C, team, L.x1, d));
+        await $(walkAll(C, Lw, team, L.x1, d));
       } else {
-        const go = walkAll(C, team, L.x1, d);
+        const go = walkAll(C, Lw, team, L.x1, d);
         await $(C.wait(1600));
         if (jury) C.pose(jury, PF.stand, -d);
         await $(go);
@@ -526,10 +543,10 @@ async function stand(X) {
     if (on.go) petals(run, S, () => ({ x: fx, y: b.y + 14 }), on);
     try {
       const A = who(C, X, "bouwerA"), B = innerWidth < 600 ? null : who(C, X, "bouwerB"), V = who(C, X, run.bz.seq % 2 ? "kijkerB" : "kijkerA");
-      await routeStepIn(Q, A, near(L, b.x - 4), 1, 600);
-      if (B) await routeStepIn(Q, B, near(L, b.x + b.w + 4), -1, 600);
+      await routeStepIn(Q, A, onLeg(L, b.x - 4), 1, 600);
+      if (B) await routeStepIn(Q, B, onLeg(L, b.x + b.w + 4), -1, 600);
       const m = { a: V };
-      await $(walkRoute(C, legs, m, r.k, near(L, fx + d * 30), { slip: () => P.slip && !st.slipped && (st.slipped = true) }));
+      await $(walkRoute(C, legs, m, r.k, onLeg(L, fx + d * 30), { slip: () => P.slip && !st.slipped && (st.slipped = true) }));
       await $(C.hold([[V, PF.look, -d], [A, BF.wave, 1], ...(B ? [[B, BF.wave, -1]] : [])], 1800, 400));
       await $(C.hold([[V, PF.wave, -d], [A, BF.stand, 1], ...(B ? [[B, BF.look, -1]] : [])], 1400, 400));
       await stepOff(Q, V, d);
@@ -538,8 +555,9 @@ async function stand(X) {
     } finally { on.go = false; }
   });
 }
-// After: the float on show; onlookers walk the route, stop at it and look up
-// (the child points), and walk on.
+// After: the float on show, a builder standing by it with a hand on it;
+// onlookers walk the route, stop at it and look up, the builder looking up
+// with them, and walk on.
 async function show(X) {
   const { run, S, P, st, r, look } = X, W = st.werk, on = { go: P.petals }, b0 = firstBox(W);
   if (on.go && b0) petals(run, S, () => { const b = firstBox(W); return b && { x: b.x + b.w / 2, y: b.y + 14 }; }, on);
@@ -547,10 +565,14 @@ async function show(X) {
     return await castPass(run, { side: X.side, legs: r.legs, speed: SPEED * (look.hurry ? LOOKS.HURRY : 1), cycle: CYC }, async (C, legs) => {
       const L = wide(legs[r.k]), b = firstBox(W);
       if (!b) return;
-      const kinds = P.crowd > 1 ? (innerWidth < 600 ? ["kijkerA", "kind"] : ["kijkerA", "kind", "kijkerB"]) : [run.bz.seq % 2 ? "kijkerB" : "kijkerA"];
-      const M = kinds.map((k) => ({ k, a: who(C, X, k) })), d = legDir(L);
-      const stops = [{ leg: r.k, x: near(L, b.x + b.w / 2 + d * 30), action: (m) => C.hold([[m.a, m.k === "kind" ? KF.point : PF.look, d]], 3000, 400) }];
-      return groupPass(C, legs, M, { side: X.side, gap: 26, stops, beat: "each", stand: 6, slip: P.slip && { leg: r.k, min: 90, frame: 5 } });
+      const d = legDir(L), Q = { C, L }, A = who(C, X, "bouwerA");
+      await routeStepIn(Q, A, onLeg(L, b.x + b.w / 2 - d * (b.w / 2 + 4)), d, 600, L.y, BF.hand);
+      const kinds = P.crowd > 1 ? ["kijkerA", "kijkerB"] : [run.bz.seq % 2 ? "kijkerB" : "kijkerA"];
+      const M = kinds.map((k) => ({ k, a: who(C, X, k) }));
+      const stops = [{ leg: r.k, x: onLeg(L, b.x + b.w / 2 + d * 30), action: async (m) => { const ok = await C.hold([[m.a, PF.look, d], [A, BF.look, d]], 3000, 400); C.pose(A, BF.hand, d); return ok; } }];
+      if (!(await groupPass(C, legs, M, { side: X.side, gap: 26, stops, beat: "each", stand: 6, slip: P.slip && { leg: r.k, min: 90, frame: 5, who: (m) => m === M[0] } }))) return false;
+      await $(C.wait(600));
+      return stepOff(Q, A, -d);
     });
   } finally { on.go = false; }
 }
@@ -576,7 +598,7 @@ async function play(run, ctx) {
   const P = plan(ctx, D.st, { seq, prize: st.prize, first: !st.paraded }), look = LOOKS.of(ctx), X = { run, ctx, S, P, D, st, side, look };
   if (!(await run.settle(1500))) return;
   if (P.play === "parade") { st.paraded = true; await parade(X); return run.sleep(1000); }
-  const c = tentCard(run, st);
+  const c = tentCard(run, st, ctx.part === "day" ? notParade(run) : undefined);
   const strollKind = ctx.part === "lead" ? "teler" : ctx.part === "day" ? "wagen" : "kijkerA";
   if (!c || (!DECOR.forDecor(run.owner).standIn && roomOf(c) < 72)) { await stroll(X, strollKind); return run.sleep(1000); }
   const tentOn = (P.play === "pin" || P.play === "crates" || P.play === "last" || P.play === "out") && roomOf(c) >= 90;
@@ -609,6 +631,6 @@ defineSeason({
     decor: { name: "the float in its tent", id: "werk", min: 1 },
   },
   internals: {
-    ART, sprites, BOUWER, TELER, PERSON, KIND, BF, TF, PF, KF, CLOTHES, OWL, WAGEN, RIJDT, TENT, STEIGER, LAMP, KRAT, KAR, DAHLIA, ZONES, FROM, GAIN, DAY_SCENE, levelOf, plan, fillFrames, BZ_PAL, DECK,
+    ART, sprites, BOUWER, TELER, PERSON, KIND, BF, TF, PF, KF, CLOTHES, OWL, WAGEN, RIJDT, TENT, STEIGER, LAMP, KRAT, KAR, DAHLIA, ZONES, FROM, GAIN, DAY_SCENE, levelOf, plan, fillFrames, BZ_PAL, DECK, FLOAT_DRESS,
   },
 });

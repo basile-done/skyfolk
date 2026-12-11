@@ -12,7 +12,7 @@
 // the saint gone on the 6th (s6). The saint is drawn as the costumed role
 // of the towns' arrival: upright, at a walk or a calm trot, nothing done to
 // him, and he hands nothing over in person. The chocolate letter is drawn
-// wrapped (a slab in gold foil), the poem as plain bars: no text.
+// wrapped (a slab in gold foil), the poem as plain bars.
 //
 // The story, by part and phase (plan() decides; the unit tests pin it down):
 //   lead, 28 Nov to 4 Dec: in the small hours the ride (shoes with carrots
@@ -33,9 +33,8 @@
 // Weather: LOOKS on the household (umbrellas, snow on heads, glow at night
 // and in fog, a hurry in storms, one slip on ice, breath in a frost,
 // sunglasses in the heat), none of it at the table indoors. The rider has
-// only his glow, snow on the mitre and the horse, and the horse's breath:
-// no umbrella, no shades, no sweat, no slip; the cape and tail stream in a
-// wind or a storm. The bowl ices over in a frost, is full in rain and is
+// only his glow, snow on the mitre and the horse, and the horse's breath,
+// and keeps his seat; the cape and tail stream in a wind or a storm. The bowl ices over in a frost, is full in rain and is
 // drunk dry in the heat; snow on the shoe's toe; panes lit at dusk, at
 // night and in fog; a storm cuts the ride to one shoe and the sack is
 // carried in at once.
@@ -257,8 +256,8 @@ const weatherOf = (ctx) => ({
   shoe: { ice: ctx.band === "freezing", snow: ctx.family === "snow", bowl2: ctx.band === "hot" ? "empty" : ctx.family === "rain" || ctx.family === "storm" ? "full" : "half" },
   near: ctx.family === "rain" || ctx.family === "storm", far: ctx.family === "fog" ? 0.6 : ctx.family === "cloudy" ? 0.8 : 1,
 });
-// The rider's frames for bringerPass: no slip frame, ever; in the heat the
-// horse drinks at the bowl first.
+// The rider's frames for bringerPass (walk, leap, stand, give); in the heat
+// the horse drinks at the bowl first.
 const riderFrames = (ctx) => ({ ...RIDER_FRAMES, give: ctx.band === "hot" ? [7, 7, 7, 6] : RIDER_FRAMES.give });
 
 // ---- the scenery: the house with its mat, the table, the shoes
@@ -269,10 +268,10 @@ function scenery(run, ctx, p, scene) {
     const t = c && pickCard(pass, 140, { room: 40, own: c.el });
     run.skHome = c ? c.el : null;
     run.skTable = t ? t.el : run.skHome;
-    run.skSmall = innerWidth < 420;
+    run.skSmall = innerWidth < 600;
   }
   house(run, ctx);
-  if (!run.skShoesUp && !["rit", "zetten", "vinden", "vertrokken"].includes(scene)) shoes(run, ctx, p, SHOE_TAKEN, 0); // the house's shoe, emptied this morning
+  if (!run.skShoesUp && !["rit", "weg", "zetten", "vinden", "vertrokken"].includes(scene)) shoes(run, ctx, p, SHOE_TAKEN, 0); // the house's shoe, emptied this morning (after the far rider, vinden puts it up)
   if (p.table && ["loten", "surprise", "gedicht", "avond"].includes(scene)) table(run, p.table[0]);
 }
 // The house front on its card, the sack on its step when there is one
@@ -331,7 +330,7 @@ function dress(run, el, look, who, prop) {
 }
 const hold = (run, el, prop) => run.wear(el, sprites()[prop], HOLD[prop][0], HOLD[prop][1], prop);
 // The rider: his glow, snow on the mitre and the horse, the horse's breath;
-// nothing else of the weather's (no umbrella, no shades, no sweat).
+// that is all the weather does to him.
 const riderDress = (run, look) => (el) => LOOKS.dress(run, el, look, { strips: { snow: sprites().ruiterSnow }, glow: 100, sweat: false, mouth: [18, 20] });
 const riderSprite = (ctx) => (weatherOf(ctx).wind ? sprites().ruiterWind : sprites().ruiter);
 
@@ -391,9 +390,8 @@ async function vinden(run, ctx, p) {
 // along the bottom (out of doors).
 const BESIDE = 14;
 async function atTable(run, ctx, who, beat) {
-  const S = sprites(), look = LOOKS.of(ctx, { indoor: true }), box = propLive(run.skTafel) && firstBox(run.skTafel);
-  const c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= S.parent.h + 4);
-  const leg = c ? { c, x0: c.l + 20, x1: c.r - 20, y: c.top - (c.cap ? 2 : 0) } : null;
+  const S = sprites(), look = LOOKS.of(ctx, { indoor: true }), on = propLeg(run, run.skTafel, S.parent.h + 4);
+  const box = on && on.box, leg = box ? on.leg : null, c = leg && leg.c;
   const cast = c && c.width >= 300 ? who : who.slice(0, 2);
   return castPass(run, { side: run.skSide, legs: leg ? [leg] : null, speed: 54, stand: STAND }, async (C, L) => {
     const lk = L ? look : LOOKS.of(ctx);
@@ -481,13 +479,13 @@ async function zak(run, ctx, p, D) {
   setHouse(run, { f: H_SHUT, zak: -1 });
   if (evening(ctx)) await crossing(run, ctx, run.skHome);
   if (run.dead || !(await run.settle(1500))) return;
-  const box = huis && firstBox(huis), c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= S.parent.h + 4);
+  const on = huis && propLeg(run, huis, S.parent.h + 4), box = on && on.box, leg = box ? on.leg : null;
   const appear = () => { setHouse(run, { zak: 0 }); diaryMark(D, "zak"); };
-  if (!c) { // no walk here: the sack comes, the door opens and shuts on it
+  if (!leg) { // no walk here: the sack comes, the door opens and shuts on it
     await run.beats(1500, appear, 1600, () => setHouse(run, { f: H_OPEN }), 1400, () => setHouse(run, { f: H_SHUT, zak: -1 }), 900);
     return;
   }
-  const leg = { c, x0: c.l + 16, x1: c.r - 16, y: c.top - (c.cap ? 2 : 0) }, door = box.x + 18;
+  const door = box.x + 18;
   await castPass(run, { side: run.skSide, legs: [leg], speed: 54, stand: STAND }, async (C) => {
     const par = C.actor(S.parent, "parent", { dress: (el) => dress(run, el, look, "parent") }), kid = C.actor(S.kid, "kid", { dress: (el) => dress(run, el, look, "kid") });
     if (!(await C.wait(1500))) return;
@@ -508,7 +506,7 @@ async function zak(run, ctx, p, D) {
     if (!(await C.hold([[par, REACH, -1], [kid, BEND, 1]], 700))) return;
     setHouse(run, { zak: -1 });
     hold(run, par.el, "zak");
-    for (const a of [kid, par]) if (!(await throughDoor(C, a, door, false, { step: 8, ms: 420 }))) return;
+    for (const a of [kid, par]) if (!(await throughDoor(C, a, door, false, { L: leg, step: 8, ms: 420 }))) return;
     setHouse(run, { f: H_AJAR });
     if (!(await C.wait(500))) return;
     setHouse(run, { f: H_SHUT });
@@ -516,10 +514,13 @@ async function zak(run, ctx, p, D) {
   });
   if (!run.dead) setHouse(run, { f: H_SHUT, zak: -1 });
 }
-// The saint crosses the card tops of another row (never the house's card)
-// and leaves; with no other row he is not seen.
+// The saint crosses the card tops of another row (the cards whose top is
+// more than 8 px off the house card's) and leaves; with no other row he is
+// not seen.
 async function crossing(run, ctx, avoid) {
-  const sp = riderSprite(ctx), look = LOOKS.of(ctx), cards = DECOR.forPass(run.owner).filter((c) => c.room >= sp.h && c.el !== avoid);
+  const sp = riderSprite(ctx), look = LOOKS.of(ctx), all = DECOR.forPass(run.owner), home = all.find((c) => c.el === avoid);
+  const top = home ? home.top : avoid ? avoid.getBoundingClientRect().top : null;
+  const cards = all.filter((c) => c.room >= sp.h && c.el !== avoid && (top == null || Math.abs(c.top - top) > 8));
   if (cards.length < 2 || !(await run.settle(1500))) return;
   await castPass(run, { cards, side: run.skSide, pad: Math.ceil(sp.w / 2) + 6, speed: 50, cycle: 560, stand: 5 }, async (C, legs) => {
     if (!legs) return;

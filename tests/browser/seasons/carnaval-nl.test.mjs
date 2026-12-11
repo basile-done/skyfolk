@@ -1,7 +1,8 @@
 // Carnaval on the mock dashboard: Sunday morning (the adjutant lifts the
 // key down, the prince opens the town hall), Monday morning (the band at two
 // cafés on a desktop, one on a phone), Tuesday evening (the plot by lantern
-// light, its glow steady), the phone (never more than four on the cards),
+// light, its glow steady), the phone (never more than four on the cards,
+// with the band and with the float),
 // and the real dates with the show switched on. Scrolling, dialogs and
 // teardown: the conformance suites.
 import { describe } from "node:test";
@@ -50,6 +51,14 @@ describe("Carnaval", () => {
     assert.ok(most <= 4, `${most}`);
     assert.equal(await p.evaluate(() => T.decor("cafe").length), 1);
   }, { mode: "window", viewport: PHONE, cfg: cfg("day:1", { condition: "sunny", phase: "morning", rising: true }), timeout: 120000 });
+
+  h.test("Sunday afternoon on a phone: the float, the prince and one onlooker, never more than four on the cards", async (p) => {
+    await install(p);
+    await until(p, () => __seen("tractor").length === 1 && __seen("prins").length === 1, null, 30000);
+    let most = 0;
+    for (let t = 0; t < 100; t++) { most = Math.max(most, await p.evaluate(() => __seen().length)); await new Promise((r) => setTimeout(r, 100)); }
+    assert.ok(most <= 4, `${most}`);
+  }, { mode: "window", viewport: PHONE, cfg: cfg("day:0", { condition: "sunny", phase: "afternoon", rising: false }), timeout: 120000 });
 
   h.test("Tuesday evening: the plot by lantern light; its glow is steady", async (p) => {
     await install(p);

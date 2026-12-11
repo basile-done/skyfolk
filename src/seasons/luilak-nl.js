@@ -1,11 +1,10 @@
 // luilak-nl: Luilak, the Saturday before Pentecost in Noord-Holland (one day: in the small hours, at dawn and in the morning children bang a saucepan, two lids and a tin horn under a shuttered window until a lamp comes on and a sleepy neighbour opens up, yawns and waves; a sound sleeper needs a knock on the shutter; a child on a bicycle rattles along the bottom of the screen dragging a string of tin cans; from the afternoon the street is quiet and the pans go home under an arm)
 //
-// The show has no sound, so the din is drawn four ways at once: small marks
-// (rays, a zigzag, arcs, a burst; never letters) flying off the pan, the
-// lids, the horn and the cans; the striking frames; the house shaking; the
-// cans bouncing. Sleep is a small curl rising from the shutters. Nothing is
-// thrown, smeared or left behind: noise only, and the neighbour always ends
-// friendly (a yawn, an eye rubbed, a wave).
+// The din is drawn four ways at once: small marks (rays, a zigzag, arcs, a
+// burst) flying off the pan, the lids, the horn and the cans; the striking
+// frames; the house shaking; the cans bouncing. Sleep is a small curl rising
+// from the shutters. The neighbour always ends friendly (a yawn, an eye
+// rubbed, a wave).
 //
 // The story, by time of day (sceneOf; the sequences of a cell take turns):
 //   small hours  wake, ride        (by lamp and lantern glow)
@@ -16,8 +15,8 @@
 //     and waves, at dusk pulls the shutters to, in the evening the lamp
 //     behind them fades out; every second time the cyclist rides by slowly
 //     with the cans hung on the carrier.
-//   storm: dash (one hurried clash) or quiet; exceptional: careful (one
-//   child, one burst, the lamp comes on, nothing opens) or quiet.
+//   storm: dash (one hurried clash) or quiet; exceptional: careful (two
+//   children, one burst, the lamp comes on, the shutters stay shut) or quiet.
 // Weather: the shared looks on the children (umbrella, snow, sunglasses,
 // sweat, breath, a lantern glow, a hurry, one slip on ice that clatters);
 // the neighbour indoors answers the sky (a palm out in rain and snow, arms
@@ -206,8 +205,8 @@ const HUIS = [];
 for (let s = 0; s < HOUSE_STATES; s++) for (const who of [0, 1]) for (const lit of [0, 1]) for (const snow of [0, 1]) HUIS[huisFrame(s, who, lit, snow)] = huis(s, who, lit, snow);
 
 // The marks: the din (three short rays, a zigzag, two arcs, a burst), a
-// knock (two ticks), a sleeper's breath (a curl, small and big). Strokes
-// only, never a letter; outlined, a sheet for light and one for dark cards.
+// knock (two ticks), a sleeper's breath (a curl, small and big). Strokes,
+// outlined; a sheet for light and one for dark cards.
 const DIN = [
   ["m..m..m", ".m.m.m.", ".......", ".......", ".......", ".......", "......."],
   [".......", ".......", "m...m..", ".m.m.m.", "..m...m", ".......", "......."],
@@ -228,8 +227,6 @@ const ART = {
   din: art(DIN), dinLight: art(light(DIN)), tik: art(TIK), tikLight: art(light(TIK)), krul: art(KRUL), krulLight: art(light(KRUL)),
 };
 const sprites = lazyArt(ART);
-// What a child holds: the props of the custom, and nothing else.
-const PROP_LIST = ["saucepan", "spoon", "lids", "horn", "cans"];
 
 // ---- the story's choices (pure; unit-tested)
 // The scenes of each cell (the small hours, dawn, morning, afternoon, dusk,
@@ -268,7 +265,7 @@ function planOf(ctx, step = 0, o = {}) {
   const list = sceneOf(ctx), n = Math.max(0, Math.floor(+step || 0)), scene = list[n % list.length];
   const f = ctx.family, band = ctx.band, c = cell(ctx), narrow = !!(o && o.narrow), wind = windOf(ctx);
   const noise = scene === "wake" || scene === "knock";
-  const kids = scene === "careful" ? ["pan"] : !narrow && (scene === "knock" || (scene === "wake" && c === 1)) ? ["pan", "lids", "horn"] : ["pan", "lids"];
+  const kids = scene === "careful" ? ["pan", "lids"] : !narrow && (scene === "knock" || (scene === "wake" && c === 1)) ? ["pan", "lids", "horn"] : ["pan", "lids"];
   const quiet = scene === "quiet";
   return {
     scene, kids, narrow,
@@ -327,7 +324,8 @@ function houses(run, st, S, narrow) {
   return st.houses;
 }
 const shake = (run, d) => { const b = firstBox(d); if (b) bob(run, b.el, [0, -1, 1, -1, 1, 0], 300, "X"); };
-const setHouse = (run, d, v, dip = true) => propSet(run, d, v, dip);
+// The window's poses change in place; only the lamp coming on takes propSet's dip.
+const setHouse = (run, d, v, dip = v.lit === 1 && !!d && !d.data.lit) => propSet(run, d, v, dip);
 
 // ---- the marks
 // A mark of the din off actor a at (x, y) in its unmirrored box; at most
@@ -377,17 +375,16 @@ function visit(X, o) {
   return castPass(run, { side, legs, speed: 60 * k, cycle: 460 / k, stand, halt: (C) => C.actors.forEach((a) => C.pose(a, FR.jump)) }, async (C, L) => {
     const M = o.kids.map((kind) => ({ kind, a: kidActor(C, X, kind) }));
     if (o.carry) M.forEach((m) => { m.a.carry = FR.carry; });
-    let s;
+    let s, cx = null;
     if (r && L) {
-      // the places come from where the house stands when they get there (the core may slide it once late content renders)
-      const cx = () => { const b = firstBox(h) || hb; return b.x + b.w / 2; };
+      // the house's middle read again when the stop's beat starts (the core may slide it once late content renders)
+      cx = () => { const b = firstBox(h) || hb; return b.x + b.w / 2; };
       s = lineAt(L, r.k, cx(), 6, M.length, 24);
-      Object.defineProperties(s, { cx: { get: cx }, spots: { get: () => lineAt(L, r.k, cx(), 6, M.length, 24).spots } });
     }
     else if (L) { const j = L.reduce((b, g, i) => (Math.abs(g.x1 - g.x0) > Math.abs(L[b].x1 - L[b].x0) ? i : b), 0); s = { leg: j, x: (L[j].x0 + L[j].x1) / 2 }; }
     else s = { leg: 0, x: innerWidth / 2 };
-    s.action = () => o.action(C, M, s, L).then((v) => v !== false, (e) => { if (e !== STOP) throw e; return false; });
-    const slip = P.slip && { frame: FR.slip, min: 100, fx: (m) => strikeMarks(X, m.a, m.kind, 3, 140) };
+    s.action = () => { if (cx) s.cx = cx(); return safe(() => o.action(C, M, s, L)); };
+    const slip = P.slip && { frame: FR.slip, min: 100, who: (m) => m === M[0], fx: (m) => strikeMarks(X, m.a, m.kind, 3, 140) };
     return groupPass(C, L, M, { side, formation: "line", beat: "all", gap: 20, stops: [s], stand, slip, edge: 20, wait: 9000 });
   });
 }
@@ -489,22 +486,24 @@ const PLAY = {
     if (!legs) { await fly; return walk(); } // both on the bottom edge: the cyclist first
     return Promise.all([fly, run.sleep(1200).then((ok) => ok && walk())]);
   },
-  // later in the day: pan and lids go home past the house, the prop under an arm; no noise at all
+  // later in the day: pan and lids go home past the house, the prop under an arm, and the marks stay away
   async quiet(X) {
-    const { run, P } = X, h = X.house, Q = P.quiet;
-    if (standing(h)) setHouse(run, h, { state: Q.state, lit: Q.lit });
+    const { run, P, st } = X, h = X.house, Q = P.quiet;
+    // every house as the hour finds it; one already pulled to or put out stays so for the window
+    for (const d of st.houses || []) if (standing(d)) setHouse(run, d, d.closed || { state: Q.state, lit: Q.lit });
     const fly = P.bike ? cyclist(X) : null;
     const walk = visit(X, {
       kids: ["pan", "lids"], h, carry: true,
       action: async (C, M, s) => {
         faceTo(C, M, s.cx, FR.carry);
-        if (Q.wild || !standing(h)) return $(C.wait(600));
+        if (Q.wild || !standing(h) || (Q.kind === "dusk" && h.closed)) return $(C.wait(600));
         if (Q.kind === "evening") {
           await $(C.wait(500));
           C.pose(M[0].a, FR.yawn);
           if (M[1]) nod(run, M[1].a);
           await $(C.wait(1200));
           faceTo(C, M, s.cx, FR.carry);
+          h.closed = { state: h.data.state, lit: 0 };
           if (h.data.lit) await fadeFrame(run, h, 0, 2000, "lit");
           return $(C.wait(600));
         }
@@ -512,7 +511,7 @@ const PLAY = {
         await $(C.hold(M.map((m) => [m.a, [FR.wave, FR.carry]]), 1000, 250));
         setHouse(run, h, { state: open === HS.ajar ? HS.gap : HS.wave });
         await $(C.wait(1200));
-        if (Q.kind === "dusk") { setHouse(run, h, { state: HS.peep }); await $(C.wait(500)); setHouse(run, h, { state: HS.shut }); }
+        if (Q.kind === "dusk") { setHouse(run, h, { state: HS.peep }); await $(C.wait(500)); setHouse(run, h, { state: HS.shut }); h.closed = { state: HS.shut, lit: h.data.lit }; }
         else setHouse(run, h, { state: open });
         return $(C.wait(500));
       },
@@ -535,11 +534,11 @@ const PLAY = {
       },
     });
   },
-  // exceptional weather: pan alone, slowly, one burst; the lamp comes on, nothing opens
+  // exceptional weather: pan and lids, slowly, one burst; the lamp comes on, the shutters stay shut
   async careful(X) {
     const { run } = X, h = X.house;
     await visit(X, {
-      kids: ["pan"], h,
+      kids: X.P.kids, h,
       action: async (C, M, s) => {
         faceTo(C, M, s.cx);
         await burst(X, C, M);
@@ -623,7 +622,7 @@ defineSeason({
     decor: { name: "the shuttered house", id: "luilak-huis", min: 1 },
   },
   internals: {
-    LK_PAL, KIDS, KID_ART, POSE, FR, FIETS, CANS, HUIS, HS, HOUSE_STATES, DIN, TIK, KRUL, ART, PROP_LIST, SCENES, FORCE,
+    LK_PAL, KIDS, KID_ART, POSE, FR, FIETS, CANS, HUIS, HS, HOUSE_STATES, DIN, TIK, KRUL, ART, SCENES, FORCE,
     sprites, huisFrame, eyeRow, sceneOf, answerOf, quietHouse, planOf,
   },
 });

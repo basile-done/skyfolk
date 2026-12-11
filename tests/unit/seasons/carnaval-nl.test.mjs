@@ -101,11 +101,13 @@ describe("the story", () => {
     assert.deepEqual([at("clear").lit, at("clear", { phase: "dusk" }).lit, at("fog").lit, at("clear", { phase: "night" }).lit], [false, true, true, true]);
     assert.deepEqual([at("clear", { band: "freezing" }).slip, at("clear", { band: "freezing" }).frost, at("snow", { band: "freezing" }).slip], [true, true, false]);
   });
-  test("in rain only the polonaise's leader carries an umbrella", () => {
+  test("in rain the umbrellas go to free hands: the polonaise's leader, the onlookers; the band's and the carriers' hands are full", () => {
     const look = T.looks(ctx({ family: "rain", condition: "rainy" }));
     assert.equal(look.acc, "umbrella");
-    assert.deepEqual([0, 1, 4].map((i) => I.lookFor(look, "polonaise", i).acc), ["umbrella", null, null]);
-    assert.deepEqual([0, 1].map((i) => I.lookFor(look, "band", i).acc), ["umbrella", "umbrella"]);
+    assert.deepEqual([0, 1, 4].map((i) => I.lookFor(look, "polonaise", i, "kielA").acc), ["umbrella", null, null]);
+    assert.deepEqual(I.BAND.map((k, i) => I.lookFor(look, "band", i, k).acc), [null, null, null]);
+    assert.deepEqual([0, 1, 2].map((i) => I.lookFor(look, "carry", i, "kielA").acc), [null, null, null]);
+    assert.deepEqual([0, 1].map((i) => I.lookFor(look, "float", i, "kok").acc), ["umbrella", "umbrella"]);
   });
   test("every part, weather, band and time of day plans a written scene", () => {
     for (const day of Object.keys(DAYS)) for (const [f, cond] of Object.entries(FAMILIES)) for (const band of BANDS) for (const c of cells({ ...DAYS[day], family: f, condition: cond, band })) for (const st of [{}, { key: true, buried: true }]) {
@@ -128,7 +130,7 @@ describe("the pictures", () => {
       for (const ch of new Set(f.map(chars).join(""))) assert.ok(ch === "." || ch in I.CV, `${k}: ${ch}`);
     }
   });
-  test("every face is the one skin colour with two dark eyes: no mask, paint or darker tone in any frame", () => {
+  test("every face is the one skin colour with two dark eyes, in every frame", () => {
     assert.equal(I.CV.s, T.PAL.s);
     for (const [k, frames] of Object.entries(CASTART)) frames.forEach((f, i) => {
       if (k.startsWith("kiel") || k.startsWith("burger") || k.startsWith("bouwer") || k === "kok" || k === "eend") if (i === I.FF.over) return;
@@ -142,12 +144,17 @@ describe("the pictures", () => {
     const names = new Set([...Object.keys(I.FOLK).map((k) => k.replace(/[A-C]$/, "")), "prins", "adjudant", "muzikant"]);
     assert.deepEqual([...names].sort(), [...I.CAST].sort());
   });
+  test("a laden walk is two frames with the arm up; the prince walks with the key held high", () => {
+    for (const f of Object.values(I.FOLK)) { assert.equal(f.length, I.FF.laden + 2); assert.notDeepEqual(f[I.FF.laden], f[I.FF.laden + 1]); assert.deepEqual(f[I.FF.laden].slice(0, 16), f[I.FF.carry].slice(0, 16)); }
+    for (const i of [I.PF.march, I.PF.march + 1]) assert.deepEqual(I.PRINS[i].slice(0, 20), I.PRINS[I.PF.high].slice(0, 20), `${i}`);
+    assert.notDeepEqual(I.PRINS[I.PF.march], I.PRINS[I.PF.march + 1]);
+  });
   test("three pheasant feathers on the prince's hat, two on the adjutant's", () => {
     const feathers = (f) => new Set(f.slice(0, 8).flatMap((r) => [...r].map((ch, x) => (ch === "P" || ch === "p") && x < 6 ? x : -1).filter((x) => x >= 0))).size;
     for (let i = 0; i <= 8; i++) { assert.equal(feathers(I.PRINS[i]), 3, `prince ${i}`); assert.equal(feathers(I.ADJUDANT[i]), 2, `adjutant ${i}`); }
     assert.equal(feathers(I.PRINS[I.PF.bare]), 0, "the hat off at the chest");
   });
-  test("the town hall, the plot and the float hold no one; the straw figure is straw only", () => {
+  test("the town hall, the plot and the float are buildings and things only; the straw figure is straw only", () => {
     for (const [k, frames] of Object.entries({ raadhuis: I.RAAD, kuil: I.KUIL, wagen: I.WAGEN })) for (const f of frames) assert.doesNotMatch(chars(f), /s/, k);
     assert.deepEqual([...new Set(chars(I.SMALL.stropop[0]).replace(/\./g, ""))].sort(), ["Z", "z"]);
   });
@@ -157,7 +164,7 @@ describe("the pictures", () => {
       assert.equal(I.RAAD[i][28][14] === "f", i % 3 === 2, `open ${i}`);
     }
   });
-  test("no drink anywhere: no glass, bottle or barrel; the herring and the plate are the only food", () => {
+  test("the small props are the herring and its plate, the lantern, the spade, the straw figure, the key, a feather and a note", () => {
     assert.deepEqual(Object.keys(I.SMALL).sort(), ["haring", "lantaarn", "noot", "schop", "sleutel", "stropop", "tafeltje", "veer"]);
   });
 });

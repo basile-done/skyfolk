@@ -43,13 +43,14 @@ function fig(o = {}) {
   if (o.fish === "low") P(11, 7, "i");
   return out(g);
 }
-// 0-3 walk, 4 jump, 5 slip, 6 stand, then the poses named here
-const FF = { stand: 6, up: 7, shuffle: 8, hop: 10, look: 11, carry: 12, yawn: 13, reach: 14, over: 15, knot: 16, fish: 17, fishLow: 18, bow: 19 };
+// 0-3 walk, 4 jump, 5 slip, 6 stand, then the poses named here (laden: a walk with an arm up, two frames)
+const FF = { stand: 6, up: 7, shuffle: 8, hop: 10, look: 11, carry: 12, yawn: 13, reach: 14, over: 15, knot: 16, fish: 17, fishLow: 18, bow: 19, laden: 20 };
 const folk = (head) => [
   ...W4.map((legs) => ({ legs })), { legs: "tuck", arm: "up" }, { legs: [-2, 2], arm: "up", back: "up" }, {},
   { arm: "up", back: "up" }, { legs: [-1, 1], arm: "fwd" }, { legs: [1, -1], arm: "fwd" }, { legs: "tuck", arm: "up", back: "up" }, { look: 1 },
   { arm: "shoulder" }, { arm: "up", back: "up", yawn: 1 }, { arm: "reach", look: 1 }, { arm: "up", back: "up", over: 1 }, { arm: "neck", back: "neck" },
   { arm: "high", look: 1, fish: "up" }, { arm: "up", look: 1, fish: "low" }, { bow: 1 },
+  { legs: [-1, 1], arm: "shoulder" }, { legs: [1, -1], arm: "shoulder" },
 ].map((o) => fig({ head, ...o }));
 // the clothes: the Brabant smock and red kerchief, a plain coat, overalls, the cook, the duck
 const DRESS = {
@@ -60,13 +61,13 @@ const DRESS = {
 };
 const BASE = { hair: folk("hair"), kok: folk("kok"), eend: folk("eend") };
 const FOLK = Object.fromEntries(Object.entries(DRESS).map(([k, m]) => [k, tint(BASE[k === "kok" || k === "eend" ? k : "hair"], m, true)]));
-// the cast: who may be drawn (no costume of a people or a faith)
+// the cast: who may be drawn
 const CAST = ["kiel", "burger", "bouwer", "kok", "eend", "prins", "adjudant", "muzikant"];
 
 // Prince Carnaval and his adjutant, 16 × 24: the two-cornered hat with three
 // or two pheasant feathers. 7 the key held high / a reach, 8 the key held
-// out, 9 the hat off at the chest / a bow
-const PF = { stand: 6, high: 7, turn: 8, bare: 9 };
+// out, 9 the hat off at the chest / a bow, 10-11 a walk with the key held high
+const PF = { stand: 6, high: 7, turn: 8, bare: 9, march: 10 };
 function lord(n, coat, cape, o = {}) {
   const g = grid(16, 24), [P, H, V] = pen(g), dy = o.bow ? 1 : 0;
   if (!o.bare) {
@@ -90,7 +91,7 @@ function lord(n, coat, cape, o = {}) {
 }
 const lords = (n, coat, cape, last) => [
   ...W4.map((legs) => ({ legs })), { legs: [-1, 1], arm: "up" }, { legs: [-2, 2], arm: "up" }, {},
-  { arm: "up", key: n === 3 ? "high" : null }, { arm: "fwd", key: "fwd" }, last,
+  { arm: "up", key: n === 3 ? "high" : null }, { arm: "fwd", key: "fwd" }, last, ...[[-1, 1], [1, -1]].map((legs) => ({ legs, arm: "up", key: n === 3 ? "high" : null })),
 ].map((o) => lord(n, coat, cape, o));
 const PRINS = lords(3, "R", "E", { arm: "fwd", bare: 1 }), ADJUDANT = lords(2, "E", "R", { bow: 1 });
 
@@ -251,7 +252,7 @@ function plan(ctx, st) {
   if (c === 5 && day === "sun" && !m.key) opener = "key";
   if (c === 5 && day === "tue" && !m.buried) opener = "burial";
   return {
-    day, scene: turns ? turns[1] : v, opener, turns, stage: [4, 1, 2, 3, 4, 4][c], finish: c >= 4,
+    day, scene: turns ? turns[1] : v, opener, turns, stage: [4, 1, 2, 3, 3, 4][c], finish: c >= 4,
     lit: lampsLit(ctx), wind, cover: f === "rain", flat: WILD(f), chase: wind >= 2, cafes: ctx.band === "hot" ? 1 : 2,
     slow: f === "fog", snow: f === "snow", wet: f === "rain", frost: ctx.band === "freezing", slip: !!LOOKS.of(ctx).slip,
     sky: skyLook(ctx, { grey: true, warm: true }), late: evening(ctx), prince: day === "sun",
@@ -259,18 +260,19 @@ function plan(ctx, st) {
 }
 // the scene to play in sequence `seq` of a window
 const sceneAt = (P, seq) => (P.turns ? P.turns[seq % 2] : P.opener || P.scene);
-// in the polonaise only the leader has a hand free for an umbrella
-const lookFor = (look, scene, i) => (scene === "polonaise" && i > 0 && look.acc === "umbrella" ? { ...look, acc: null } : look);
+// an umbrella only for a free hand: the polonaise's leader, nobody in the band or the carry
+const lookFor = (look, scene, i, k) => (look.acc === "umbrella" && ((scene === "polonaise" && i > 0) || scene === "carry" || BAND.includes(k)) ? { ...look, acc: null } : look);
 // How wide a card each scene needs (px), and the room above it.
 const NEED = { line: [190, 56], dress: [190, 56], build: [180, 70], hall: [170, 84], key: [210, 84], float: [300, 70], carry: [200, 56], burial: [200, 56], farewell: [190, 56], lantern: [190, 56], herring: [180, 56] };
 
 // ---- places
 const at = (X, u) => (X.s > 0 ? X.card.l + u : X.card.r - u);
-function deco(X, id, sp, w, h, u, data, draw, o = {}) {
-  const { run, card, s } = X, cx = s > 0 ? u : card.width - u;
-  const d = run.decorate({ id, zone: "centre-top", at: cx / card.width, inset: 2, sink: 2, w, h, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut, data, draw, ...o });
-  X.decos.push(d);
-  return d;
+// kept by id while the same scene plays again on the card (data: an object, or a function of the kept one's data)
+function deco(X, id, sp, w, h, u, data, draw) {
+  const { run, card, s, keep } = X, cx = s > 0 ? u : card.width - u, old = propLive(keep[id]);
+  if (typeof data === "function") data = data(old && old.data);
+  if (old) { propSet(run, old, data); return old; }
+  return (keep[id] = run.decorate({ id, zone: "centre-top", at: cx / card.width, inset: 2, sink: 2, w, h, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut, data, draw }));
 }
 // the viewport point of art pixel (ax, ay) of a picture drawn at (ox, oy) in d's box
 const pt = (d, ax, ay, ox = 0, oy = 0) => { const b = firstBox(d); return b && { x: b.x + ox + (ax + 1) * 2 + 1, y: b.y + oy + (ay + 1) * 2 }; };
@@ -278,10 +280,9 @@ const cxOf = (d, fb) => { const b = firstBox(d); return b ? b.x + b.w / 2 : fb; 
 
 // ---- the people
 // data-sf-actor: the cast name
-const ROLE = { prins: { name: "prins" }, adjudant: { name: "adjudant" } };
-const NAME = (k) => (ROLE[k] ? ROLE[k].name : BAND.includes(k) ? "muzikant" : k.replace(/[A-C]$/, ""));
+const NAME = (k) => (BAND.includes(k) ? "muzikant" : k.replace(/[A-C]$/, ""));
 function actor(X, k, i = 0) {
-  const { C, S, run } = X, look = lookFor(X.look, X.key, i), sp = S[k], q = (look.hurry ? LOOKS.HURRY : 1) * (X.fast || 1);
+  const { C, S, run } = X, look = lookFor(X.look, X.key, i, k), sp = S[k], q = (look.hurry ? LOOKS.HURRY : 1) * (X.fast || 1);
   return C.actor(sp, NAME(k), {
     speed: 56 * q, cycle: 480 / q, dress: (el) => LOOKS.dress(run, el, look, {
       umbrella: [-3, FOLK[k] ? -12 : -8], strips: { snow: S[k + "Snow"], shades: S[k + "Shades"] }, glow: 60, mouth: [9, 13],
@@ -292,7 +293,10 @@ const hold = (X, a, f, ms, d) => $(X.C.hold([[a, f, d]], ms, 300));
 const walkTo = (X, a, x) => $(walkRoute(X.C, [X.L], { a, g: 0 }, 0, x, { slip: () => X.slip && !(X.slip = false) }));
 const stepIn = (X, a, u, d, ms = 700) => routeStepIn(X, a, at(X, u), d, ms);
 const put = (X, a, x, d) => routeStepIn(X, a, onLeg(X.L, x), d, 700);
-const outAll = (X, list, d) => $(Promise.all(list.map((a, i) => X.C.wait(i * 250).then((ok) => ok && routeStepOut(X, a, d, 30)))));
+const $all = (ps) => $(Promise.all(ps).then((r) => r.every(Boolean)));
+const outAll = (X, list, d) => $all(list.map((a, i) => X.C.wait(i * 250).then((ok) => ok && routeStepOut(X, a, d, 30))));
+// drop a onto the card u px in and send it on to x; its walk joins ws
+const goTo = (X, ws, a, u, x) => $(X.C.drop(a, X.L, at(X, u), X.s)).then(() => { ws.push(walkTo(X, a, x).catch(() => false)); });
 const notes = (X, a, n = 2, p = [15, 10]) => { for (let i = 0; i < n; i++) X.run.later(i * 500, () => { const q = onActor(a, p); rise(X.run, X.run.stage, X.S.noot, q.x, q.y, { up: 26, ms: 1600, clear: true }); }); };
 // the frames of a decoration by the weather: lit windows, snow on top
 const litOf = (X, n) => (X.P.lit ? n : 0) + (X.P.snow ? 2 * n : 0);
@@ -319,7 +323,7 @@ async function chase(X, a, d) {
   if (!p) return;
   setDecor(d, "gone", 0);
   const to = { x: p.x + s * 70, y: X.L.y - 30 };
-  await $(Promise.all([C.toss(S.doekHang, 0, p, to, 26, 900, { spin: 200 }), C.wait(250).then((ok) => ok && C.jump(a, to.x, X.L.y, 24, FF.up, 650))]));
+  await $all([C.toss(S.doekHang, 0, p, to, 26, 900, { spin: 200 }), C.wait(250).then((ok) => ok && C.jump(a, to.x, X.L.y, 24, FF.up, 650))]);
   C.land(a, X.L);
   await hold(X, a, FF.up, 500, -s);
   await walkTo(X, a, p.x - s * 6);
@@ -328,6 +332,16 @@ async function chase(X, a, d) {
 }
 
 // ---- the scenes on one card
+// one walks up to decoration d, looks at it, nods and walks on
+async function visit(X, d, k) {
+  const { C, s } = X, a = actor(X, k);
+  await $(C.drop(a, X.L, at(X, 16), s));
+  await walkTo(X, a, cxOf(d, at(X, 150)) - s * 10);
+  await hold(X, a, FF.look, 1600, s);
+  nod(X.run, a);
+  await walkTo(X, a, at(X, X.card.width - 30));
+  return $(routeStepOut(X, a, s, 20));
+}
 function scene(X0, act) {
   const { run, card, s } = X0, L = cardLeg(card, s, 8);
   return castPass(run, { side: s, legs: [L], stand: 6 }, async (C) => act({ ...X0, C, L, slip: X0.P.slip }));
@@ -350,11 +364,12 @@ const SCENES = {
   }),
   // two in plain coats pull the smocks off the line, over their heads, and knot the kerchiefs
   dress: (X0) => scene(X0, async (X) => {
-    const { C, S, P, s, run } = X, d = lijn(X, X.card.width * 0.55, { s: 3, k: 3, gone: -1 });
-    const M = [["burgerA", "kielA"], ["burgerB", "kielB"]].map(([k, to], i) => ({ a: actor(X, k, i), to }));
+    const { C, S, P, s, run } = X, d = lijn(X, X.card.width * 0.55, (o) => (o ? { ...o, gone: -1 } : { s: 3, k: 3, gone: -1 })), n = d.data.s;
+    if (!n) return visit(X, d, "kielC");
+    const M = [["burgerA", "kielA"], ["burgerB", "kielB"]].slice(0, n).map(([k, to], i) => ({ a: actor(X, k, i), to }));
     await $(C.drop(M[0].a, X.L, at(X, 16), s));
-    const spot = (i) => hangX(d, "s", 2 - i) - s * 14;
-    await Promise.all([walkTo(X, M[0].a, spot(0)), C.wait(500).then((ok) => ok && C.drop(M[1].a, X.L, at(X, 16), s)).then((ok) => ok && walkTo(X, M[1].a, spot(1)))]);
+    const spot = (i) => hangX(d, "s", n - 1 - i) - s * 14;
+    await Promise.all([walkTo(X, M[0].a, spot(0)), M[1] && C.wait(500).then((ok) => ok && C.drop(M[1].a, X.L, at(X, 16), s)).then((ok) => ok && walkTo(X, M[1].a, spot(1)))]);
     for (const [i, m] of M.entries()) {
       await hold(X, m.a, FF.reach, 600, s);
       setDecor(d, "s", d.data.s - 1); setDecor(d, "k", d.data.k - 1);
@@ -370,8 +385,10 @@ const SCENES = {
   }),
   // the builders set a feather on the float's hat; at dusk the tractor comes for it
   build: (X0) => scene(X0, async (X) => {
-    const { C, S, P, s, run } = X, Wg = S.wagen, sn = P.snow ? WF.snow : 0, f0 = P.cover ? WF.sheet : P.stage;
-    const d = deco(X, "wagen", Wg, Wg.w, Wg.h, X.card.width * 0.58, { f: f0 + sn }, (box) => { box.el.innerHTML = frameHtml(Wg, box.data.f, 0, 0); });
+    const { C, S, P, s, run } = X, Wg = S.wagen, sn = P.snow ? WF.snow : 0;
+    const d = deco(X, "wagen", Wg, Wg.w, Wg.h, X.card.width * 0.58, (o) => { const k = o ? o.f % WF.snow : 0; return { f: (P.cover ? WF.sheet : k && k < WF.sheet ? Math.max(k, P.stage) : P.stage) + sn }; }, (box) => { box.el.innerHTML = frameHtml(Wg, box.data.f, 0, 0); });
+    const f0 = d.data.f - sn;
+    if (f0 === 4 && !P.finish) return visit(X, d, "bouwerA");
     const cx = cxOf(d, at(X, 150)), A = actor(X, "bouwerA"), B = actor(X, "bouwerB", 1);
     await $(C.drop(B, X.L, at(X, 18), s));
     await walkTo(X, B, cx - s * 22);
@@ -382,11 +399,11 @@ const SCENES = {
       nod(run, B);
       return outAll(X, [A, B], -s);
     }
-    A.still = FF.carry;
+    A.carry = FF.laden;
     const feather = run.wear(A.el, S.veer, 22, -2, "prop");
     await $(C.drop(A, X.L, at(X, 18), s));
     await walkTo(X, A, cx - s * 48);
-    A.still = null;
+    A.carry = null;
     C.pose(A, FF.reach, s);
     feather.remove();
     const tip = pt(d, 9, 9);
@@ -405,97 +422,85 @@ const SCENES = {
     return outAll(X, [A, B], -s);
   }),
   // the town hall, the key on its hook; a reveller looks up at it and walks on
-  hall: (X0) => scene(X0, async (X) => {
-    const { C, S, s } = X, d = raadhuis(X, 0), a = actor(X, "kielA");
-    await $(C.drop(a, X.L, at(X, 16), s));
-    await walkTo(X, a, cxOf(d, at(X, 150)) - s * 10);
-    await hold(X, a, FF.look, 1600, s);
-    nod(X.run, a);
-    await walkTo(X, a, at(X, X.card.width - 30));
-    return $(routeStepOut(X, a, s, 20));
-  }),
+  hall: (X0) => scene(X0, (X) => visit(X, raadhuis(X, 0), "kielA")),
   // the key off its hook, handed to the prince, who opens the town hall with it
   key: (X0) => scene(X0, async (X) => {
-    const { C, S, P, s, run } = X, d = raadhuis(X, 0), cx = cxOf(d, at(X, 160)), hook = pt(d, 22, 26);
-    const adj = X.phone ? null : actor(X, "adjudant"), pr = actor(X, "prins"), K = [actor(X, "kielA", 1), ...(X.phone ? [] : [actor(X, "kielB", 2)])];
-    const all = [pr, ...(adj ? [adj] : []), ...K], spot = new Map([[pr, cx - 30], [adj, cx + 44], [K[0], cx - 60], [K[1], cx - 86]]);
-    for (const a of all) { await $(C.drop(a, X.L, at(X, 16), s)); walkTo(X, a, spot.get(a)).catch(() => {}); await $(C.wait(450)); }
-    await $(C.wait(1800));
+    const { C, S, s, run } = X, d = raadhuis(X, 0), cx = cxOf(d, at(X, 160));
+    const adj = actor(X, "adjudant"), pr = actor(X, "prins"), K = [actor(X, "kielA", 1), ...(X.phone ? [] : [actor(X, "kielB", 2)])];
+    const all = [pr, adj, ...K], spot = new Map([[pr, cx - 30], [adj, cx + 26], [K[0], cx - 60], [K[1], cx - 86]]), ws = [];
+    // the farthest place first, so no one walks through another
+    for (const a of [...all].sort((p, q) => s * (spot.get(q) - spot.get(p)))) { await goTo(X, ws, a, 16, spot.get(a)); await $(C.wait(450)); }
+    await $all(ws);
     C.pose(pr, PF.stand, 1); K.forEach((a) => C.pose(a, FF.stand, 1));
-    const giver = adj || pr;
-    if (adj) C.pose(adj, PF.stand, 1);
-    await hold(X, giver, PF.high, 700, 1);
+    await hold(X, adj, PF.high, 700, -1);
     propSet(run, d, 1 + litOf(X, 3));
     diaryMark(X.D, "key");
-    if (adj) {
-      await hold(X, adj, PF.turn, 600, -1);
-      if (hook) await $(C.toss(S.sleutel, 0, onActor(adj, [30, 22]), onActor(pr, [27, 20]), 10, 500));
-      C.pose(adj, PF.stand, -1);
-    }
+    await hold(X, adj, PF.turn, 600, -1);
+    await $(C.toss(S.sleutel, 0, onActor(adj, [30, 22]), onActor(pr, [27, 20]), 10, 500));
+    C.pose(adj, PF.stand, -1);
+    pr.carry = PF.march;
     await $(C.hold([[pr, PF.high, 1], ...K.map((a) => [a, [FF.up, FF.hop], 1])], 1800, 360));
     await walkTo(X, pr, cx - 16);
     await hold(X, pr, PF.turn, 1000, 1);
     propSet(run, d, 2 + litOf(X, 3));
     await $(C.hold([[pr, PF.high, 1], ...K.map((a) => [a, FF.up, 1])], 1400));
-    pr.still = PF.high;
     return outAll(X, all, s);
   }),
   // the tractor pulls the float past; the onlookers dance (Sunday: the prince walks ahead with the key)
   float: (X0) => scene(X0, async (X) => {
     const { C, S, P, s, run, card } = X, Wg = S.wagen, Tr = S.tractor, w = card.width, sn = P.snow ? WF.snow : 0, sp = P.slow ? 13 : 26;
-    const look = X.phone ? [0.7, 0.86] : [0.68, 0.8, 0.92], who = ["kielA", "kok", "kielC"];
+    // a phone: four on the card at most
+    const look = X.phone ? (P.prince ? [0.8] : [0.7, 0.86]) : [0.68, 0.8, 0.92], who = ["kielA", "kok", "kielC"];
     const L = look.map((k, i) => actor(X, who[i], i));
     for (const [i, a] of L.entries()) await stepIn(X, a, w * look[i] - 8, -s, 500);
-    const pr = P.prince ? actor(X, "prins") : null;
-    if (pr) { pr.still = PF.high; await $(C.drop(pr, X.L, at(X, 20), s)); walkTo(X, pr, at(X, w * 0.58)).catch(() => {}); }
+    const pr = P.prince ? actor(X, "prins") : null, gap = Tr.w / 2 + Wg.w / 2 - 4, u0 = Wg.w + Tr.w / 2 - 20;
+    if (pr) { pr.carry = PF.march; await $(C.drop(pr, X.L, at(X, u0 + 40), s)); walkTo(X, pr, at(X, w * 0.58)).catch(() => {}); }
     const tr = C.actor(Tr, "tractor", { n: 2, speed: sp, cycle: 500 }), wg = C.actor(Wg, "wagen", { speed: sp, cycle: 900 });
     if (P.lit) tr.el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(22, Tr.w - 3, 18, { opacity: 0.55 }));
     if (P.flat) wg.still = WF.flat + sn; else wg.carry = WF.done + sn;
-    const gap = Tr.w / 2 + Wg.w / 2 - 4, u0 = Wg.w + Tr.w / 2 - 20;
     const t0 = at(X, u0), w0 = t0 - s * gap;
     C.place(tr, t0, X.L.y, s); C.place(wg, w0, X.L.y, s); C.pose(tr, -1, s); C.pose(wg, -1, s);
-    await $(Promise.all([C.move(tr.el, [{ ...C.at(tr, t0, X.L.y), opacity: 0 }, { ...C.at(tr, t0, X.L.y), opacity: 1 }], 800), C.move(wg.el, [{ ...C.at(wg, w0, X.L.y), opacity: 0 }, { ...C.at(wg, w0, X.L.y), opacity: 1 }], 800)]));
-    const roll = (dx) => { C.pose(tr, -1, s); C.pose(wg, -1, s); return $(Promise.all([tr, wg].map((a) => { const x0 = a.x; a.x += s * dx; return C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], (dx / sp) * 1000); }))); };
-    const mid = Math.max(40, w * 0.4 - u0);
-    if (P.flat) {
-      roll(mid + 40).catch(() => {});
-      await $(C.hold(L.map((a) => [a, [FF.up, FF.stand], -s]), 2600, 400));
-    } else {
+    await $all([C.move(tr.el, [{ ...C.at(tr, t0, X.L.y), opacity: 0 }, { ...C.at(tr, t0, X.L.y), opacity: 1 }], 800), C.move(wg.el, [{ ...C.at(wg, w0, X.L.y), opacity: 0 }, { ...C.at(wg, w0, X.L.y), opacity: 1 }], 800)]);
+    const roll = (dx) => { C.pose(tr, -1, s); C.pose(wg, -1, s); return $all([tr, wg].map((a) => { const x0 = a.x; a.x += s * dx; return C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], (dx / sp) * 1000); })); };
+    const mid = Math.min(120, Math.max(40, w * 0.4 - u0));
+    if (P.flat) await Promise.all([roll(mid + 40), $(C.hold(L.map((a) => [a, [FF.up, FF.stand], -s]), 2600, 400))]);
+    else {
       await roll(mid);
       C.pose(tr, 0, s); C.pose(wg, WF.done + sn, s);
       await $(C.hold([...L.map((a, i) => [a, i % 2 ? [FF.up, FF.hop] : [FF.hop, FF.up], -s]), ...(pr ? [[pr, PF.high, -s]] : [])], 4000, 380));
       await roll(30);
     }
-    await $(Promise.all([tr, wg].map((a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + s * 20, a.y), opacity: 0 }], 900))));
+    await $all([tr, wg].map((a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + s * 20, a.y), opacity: 0 }], 900)));
     return outAll(X, [...L, ...(pr ? [pr] : [])], s);
   }),
   // the straw figure carried shoulder-high to the plot, which is dug (at dusk by lantern light)
   carry: (X0) => scene(X0, async (X) => {
-    const { C, S, P, s, run } = X, d = plot(X, { f: 0, straw: 0, lantern: 0, spade: 0 }), px = cxOf(d, at(X, 150));
-    const A = actor(X, "kielA"), B = actor(X, "kielB", 1), G = actor(X, "kielC", 2);
-    A.still = B.still = G.still = FF.carry;
+    const { C, S, P, s, run } = X, d = plot(X, (o) => o || { f: 0, straw: 0, lantern: 0, spade: 0 }), px = cxOf(d, at(X, 150));
+    if (d.data.straw) return visit(X, d, "kielB");
+    const A = actor(X, "kielA"), B = actor(X, "kielB", 1), G = actor(X, "kielC", 2), ws = [];
+    A.carry = B.carry = G.carry = FF.laden;
     const straw = run.wear(A.el, S.stropop, -S.stropop.w + 12, 10, "prop"), spade = run.wear(G.el, S.schop, 18, -8, "prop");
-    await $(C.drop(G, X.L, at(X, 16), s));
-    const g = walkTo(X, G, px - 22).catch(() => {});
-    await $(C.wait(900));
-    await $(C.drop(A, X.L, at(X, 42), s)); await $(C.drop(B, X.L, at(X, 16), s));
-    await $(Promise.all([walkTo(X, A, px - 66), walkTo(X, B, px - 92), g]));
-    A.still = B.still = G.still = null;
+    // the spade ahead; from the right the front carrier stands nearer the plot's far end, the straw between the two
+    if (s > 0) { await goTo(X, ws, G, 16, px - 22); await $(C.wait(900)); }
+    await goTo(X, ws, A, 42, px - (s > 0 ? 66 : 92)); await goTo(X, ws, B, 16, px - (s > 0 ? 92 : 66));
+    if (s < 0) { await $(C.wait(900)); await goTo(X, ws, G, 16, px - 22); }
+    await $all(ws);
+    A.carry = B.carry = G.carry = null;
     straw.remove(); setDecor(d, "straw", 1);
-    C.pose(A, FF.stand, 1); C.pose(B, FF.stand, 1);
+    C.pose(A, FF.stand, 1); C.pose(B, FF.stand, 1); C.pose(G, FF.carry, 1);
     if (P.lit) { setDecor(d, "lantern", 1); await $(C.wait(500)); propSet(run, d, { lantern: 2 }); }
-    spade.remove(); C.pose(G, FF.carry, 1);
     if (P.frost) bob(run, G, [0, -4, 0, -4, 0], 900);
     await $(C.wait(P.frost ? 900 : 200));
     await dig(X, G, d, 1);
-    propSet(run, d, P.wet ? 4 : 1);
+    spade.remove();
+    propSet(run, d, { f: P.wet ? 4 : 1, spade: 2 });
     await $(C.hold([[A, FF.stand, 1], [B, FF.stand, 1], [G, FF.stand, 1]], 900));
     nod(run, A);
     return outAll(X, [G, A, B], s);
   }),
   // at night the figure is lowered and covered by lantern light; the prince bares his head, all bow
   burial: (X0) => scene(X0, async (X) => {
-    const { C, P, s, run } = X, d = plot(X, { f: P.wet ? 4 : 1, straw: 1, lantern: P.lit ? 2 : 1, spade: 0 }), px = cxOf(d, at(X, 150));
+    const { C, S, P, s, run } = X, d = plot(X, { f: P.wet ? 4 : 1, straw: 1, lantern: P.lit ? 2 : 1, spade: 2 }), px = cxOf(d, at(X, 150));
     const A = actor(X, "kielA"), B = actor(X, "kielB", 1), pr = actor(X, "prins"), adj = X.phone ? null : actor(X, "adjudant");
     await put(X, A, px - 62, 1); await put(X, B, px - 88, 1);
     await put(X, pr, px + 70, -1); if (adj) await put(X, adj, px + 96, -1);
@@ -504,7 +509,11 @@ const SCENES = {
     diaryMark(X.D, "buried");
     await $(C.wait(800));
     await walkTo(X, A, px - 22);
+    await hold(X, A, FF.reach, 500, 1);
+    setDecor(d, "spade", 0);
+    const spade = run.wear(A.el, S.schop, 18, -8, "prop");
     await dig(X, A, d, 1);
+    spade.remove();
     propSet(run, d, { f: P.snow ? 5 : 3, spade: 1 });
     await walkTo(X, A, px - 50);
     await $(C.hold([[pr, PF.bare, -1], ...(adj ? [[adj, PF.bare, -1]] : []), [A, FF.bow, 1], [B, FF.bow, 1]], P.flat ? 800 : 3000));
@@ -515,8 +524,9 @@ const SCENES = {
   farewell: (X0) => scene(X0, async (X) => {
     const { C, P, s } = X, d = plot(X, { f: P.snow ? 5 : 3, straw: 0, lantern: P.lit ? 2 : 1, spade: 1 }), px = cxOf(d, at(X, 150));
     const M = (X.card.width >= 300 ? BAND : BAND.slice(0, 2)).map((k, i) => actor(X, k, i));
-    for (const [i, a] of M.entries()) { await $(C.drop(a, X.L, at(X, 16), s)); walkTo(X, a, px - 70 - i * 30).catch(() => {}); await $(C.wait(500)); }
-    await $(C.wait(1400));
+    const ws = [], n = M.length;
+    for (const [i, a] of M.entries()) { await goTo(X, ws, a, 16, px - 70 - (s > 0 ? i : n - 1 - i) * 30); await $(C.wait(500)); }
+    await $all(ws);
     M.forEach((a) => notes(X, a, 1));
     await $(C.hold(M.map((a) => [a, [MF.play, MF.play + 1], 1]), 4200, 900));
     await $(C.hold(M.map((a) => [a, MF.low, 1]), 1400));
@@ -540,7 +550,7 @@ const SCENES = {
   herring: (X0) => scene(X0, async (X) => {
     const { C, S, P, s, run } = X, T = S.tafeltje, wide = X.card.width >= 220;
     const t = deco(X, "tafeltje", T, T.w, T.h, X.card.width * (wide ? 0.72 : 0.6), { f: 3 }, (box) => { box.el.innerHTML = frameHtml(T, box.data.f, 0, 0); });
-    const l = wide ? lijn(X, X.card.width * 0.3, { s: 1, k: 0, gone: -1 }) : null, tx = cxOf(t, at(X, 150));
+    const l = wide ? lijn(X, X.card.width * 0.3, (o) => o || { s: 1, k: 0, gone: -1 }) : null, tx = cxOf(t, at(X, 150));
     const M = ["burgerC", "burgerA"].map((k, i) => actor(X, k, i));
     await $(C.drop(M[0], X.L, at(X, 16), s));
     walkTo(X, M[0], tx - s * 30).catch(() => {});
@@ -555,12 +565,13 @@ const SCENES = {
       nod(run, a);
       await $(C.wait(300));
     }
-    if (l && P.late) {
+    if (l && P.late && l.data.s) {
       const b = M[1];
       await walkTo(X, b, hangX(l, "s", 0) - s * 14);
       await hold(X, b, FF.reach, 600, s);
       setDecor(l, "s", 0);
-      b.still = FF.carry;
+      run.wear(b.el, S.kielHang, 12, 10, "prop");
+      b.carry = FF.laden;
       await $(C.wait(300));
     }
     return outAll(X, M, -s);
@@ -569,18 +580,18 @@ const SCENES = {
 // the town hall on the scene's card (its frame: the key on the hook, gone, the doors open)
 function raadhuis(X, f) {
   const R = X.S.raadhuis;
-  return deco(X, null, R, R.w + 20, R.h, X.card.width * 0.68, { f: f + litOf(X, 3) }, (box) => {
-    box.el.innerHTML = (X.P.lit ? steadyGlowHtml(30, 10 + 10 * 2, 17 * 2, { opacity: 0.4 }) + steadyGlowHtml(30, 10 + 24 * 2, 17 * 2, { opacity: 0.4 }) : "") + frameHtml(R, box.data.f, 10, 0);
-  }, { id: "raadhuis" });
+  return deco(X, "raadhuis", R, R.w + 20, R.h, X.card.width * 0.68, { f: f + litOf(X, 3) }, (box) => {
+    box.el.innerHTML = (box.data.f % 6 >= 3 ? steadyGlowHtml(30, 10 + 10 * 2, 17 * 2, { opacity: 0.4 }) + steadyGlowHtml(30, 10 + 24 * 2, 17 * 2, { opacity: 0.4 }) : "") + frameHtml(R, box.data.f, 10, 0);
+  });
 }
-// the plot, and by it the straw figure, the lantern (1 unlit, 2 lit), the spade
+// the plot, and by it the straw figure, the lantern (1 unlit, 2 lit; in wind on the lee side, before the straw), the spade (1 in the mound, 2 lying)
 function plot(X, data) {
-  const { S, P } = X, K = S.kuil, st = S.stropop, la = S.lantaarn, sc = S.schop, w = st.w + K.w + la.w + 8, h = sc.h + 12, lee = P.chase ? 0 : 1, kx = st.w + 4, lx = lee ? kx + K.w + 4 : 0;
+  const { S, P } = X, K = S.kuil, st = S.stropop, la = S.lantaarn, sc = S.schop, w = st.w + K.w + la.w + 8, h = sc.h + 12, sx = P.chase ? la.w + 4 : 0, kx = sx + st.w + 4, lx = sx ? 0 : kx + K.w + 4;
   const d = deco(X, "kuil", K, w, h, X.card.width * 0.62, data, (box) => {
     const D = box.data;
     let html = frameHtml(K, D.f, kx, h - K.h);
-    if (D.straw) html += frameHtml(st, 0, 0, h - st.h);
-    if (D.spade) html += frameHtml(sc, 0, kx + 9 * 2, h - K.h + 16 - sc.h);
+    if (D.straw) html += frameHtml(st, 0, sx, h - st.h);
+    if (D.spade) html += frameHtml(sc, 0, kx + (D.spade > 1 ? 39 : 18), h - K.h + (D.spade > 1 ? 29 : 16) - sc.h, D.spade > 1 ? { style: "transform:rotate(80deg)" } : {});
     if (D.lantern) html += (D.lantern === 2 ? steadyGlowHtml(26, lx + la.w / 2, h - la.h / 2, { opacity: 0.35 }) : "") + frameHtml(la, D.lantern - 1, lx, h - la.h);
     box.el.innerHTML = html;
   });
@@ -656,14 +667,14 @@ const ROUTED = {
           return $(C.hold(M.map((m) => [m.a, [MF.play, MF.play + 1], dir]), 2600, 420));
         };
         const ok = await doorStop(C, door, { at: { ajar: 1600, open: 2200 }, hold: play, gifts: 1, give: () => C.wait(1400), after: async () => {
-          if (P.flat) { for (const m of M) await $(throughDoor(C, m.a, cx, false, { step: 6 })); notes(X, { x: cx, y: legs[k].y, d: 1, w: 0, h: 20 }, 4, [0, 0]); return C.wait(1800); }
+          if (P.flat) { for (const m of M) await $(throughDoor(C, m.a, cx, false, { L: legs[k], step: 6 })); notes(X, { x: cx, y: legs[k].y, d: 1, w: 0, h: 20 }, 4, [0, 0]); return C.wait(1800); }
           if (P.cafes === 1) return $(C.hold(M.map((m) => [m.a, MF.low, dir]), 1600));
           return C.wait(900);
         } });
         return ok;
       }) });
     }
-    return pass(X, M, stops, { formation: "line", gap: 28 });
+    return pass(X, M, stops, { formation: "line", beat: "all", gap: 28 });
   }, { room: 64 }),
 };
 // no card for a one-card scene: one figure of it strolls along the bottom of the screen
@@ -672,7 +683,7 @@ function stroll(X0) {
   const { run, side, P, key } = X0, k = key === "float" && !P.prince ? "kielA" : STROLL[key];
   return castPass(run, { side, legs: null }, async (C) => {
     const a = actor({ ...X0, C }, k);
-    if (k === "prins") a.still = PF.high;
+    if (k === "prins") a.carry = PF.march;
     if (key === "key") diaryMark(X0.D, "key");
     if (key === "burial") diaryMark(X0.D, "buried");
     await C.stroll(a, side, 11000);
@@ -681,17 +692,20 @@ function stroll(X0) {
 
 // ---- one sequence
 async function show(run, ctx) {
-  const S = sprites(), D = diaryOf(run, "cvDate"), st = run.cv || (run.cv = { seq: 0, last: null }), seq = st.seq++, side = seq % 2 ? -1 : 1;
-  const P = plan(ctx, D.st), key = sceneAt(P, seq);
+  const S = sprites(), D = diaryOf(run, "cvDate"), st = run.cv || (run.cv = { seq: 0, last: null, keep: {} }), seq = st.seq++, side = seq % 2 ? -1 : 1;
+  const P = plan(ctx, D.st), key = sceneAt(P, seq), drop = () => { Object.values(st.keep).forEach((d) => propLive(d) && DECOR.retire(d)); st.keep = {}; };
+  // a scene's decorations stand while it plays again on their card; another scene or card: they go
+  if (key !== st.key) drop();
+  st.key = key;
   const X0 = { run, S, ctx, P, D, key, side, s: side, look: LOOKS.of(ctx), phone: innerWidth < 600, decos: [] };
   if (!(await run.settle(1500))) return;
   try {
     if (ROUTED[key]) await ROUTED[key](X0);
     else {
       const cards = DECOR.forPass(run.owner), own = ownCard(run), [need, room] = NEED[key], w = key === "float" && X0.phone ? 220 : need;
-      const card = pickCard(cards, w, { room, own, avoid: st.last ? [st.last] : [] }) || pickCard(cards, w, { room, own });
-      if (!card) await stroll(X0);
-      else { st.last = card.el; await SCENES[key]({ ...X0, card }); }
+      const card = (Object.keys(st.keep).length && cards.find((c) => c.el === st.last && c.width >= w)) || pickCard(cards, w, { room, own, avoid: st.last ? [st.last] : [] }) || pickCard(cards, w, { room, own });
+      if (!card || (card.room != null ? card.room : card.top - KEEP.y) < room) { drop(); await stroll(X0); }
+      else { if (card.el !== st.last) drop(); st.last = card.el; await SCENES[key]({ ...X0, card, keep: st.keep }); }
     }
     await run.sleep(1200);
   } finally {

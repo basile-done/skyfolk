@@ -72,12 +72,12 @@ const TUINIER = [
   body({ arm: "read" }), body({ legs: "bend", dx: 1, dy: 3 }), body({ legs: "kneel", dy: 5, tool: true }),
   body({ arm: "pour" }), body({ arm: "rub" }), body({ arm: "side", up: true }), body({ arm: "side", back: true }),
 ];
-const F = { STAND: 6, SLIP: 5, READ: 7, STOOP: 8, KNEEL: 9, POUR: 10, RUB: 11, UP: 12, BACK: 13 };
+const F = { STAND: 6, READ: 7, STOOP: 8, KNEEL: 9, POUR: 10, RUB: 11, UP: 12, BACK: 13 };
 
 // What the gardener carries, 12 × 12, pinned on the body's grid at LAST_AT
 // (the hand of the carry arm is its (2, 6); the hand of the pouring arm its
 // (3, 2)): 0 the watering can, 1 the can tipped, 2 the cover bundled, 3 the
-// tray with seedlings, 4 the tray empty, 5 the trowel.
+// tray with seedlings, 4 the trowel.
 const LAST_AT = [10, 7];
 const pad = (rows) => [...rows, ...blank(12, 12 - rows.length)].map((r) => r.padEnd(12, "."));
 const LAST = [
@@ -85,10 +85,9 @@ const LAST = [
   pad(["", "", "", "...WWW......", "..W...WW....", "..W..WWWW...", "...WWWWWWW..", "....WxxxWWW.", ".....WWWW.Wx", "...........x", "..........xx"]),
   pad(["", "", "", "", "", "..ZZZZZZ....", ".ZZzZZZzZ...", ".ZZZZZZZZ...", ".ZzZZZZZz...", "..ZZZZZZ...."]),
   pad(["", "", "", "", ".G.G.G.G.G..", ".E.E.E.E.E..", "qEqEqEqEqEq.", "KKKKKKKKKKK.", ".K.......K.."]),
-  pad(["", "", "", "", "", "", "qqqqqqqqqqq.", "KKKKKKKKKKK.", ".K.......K.."]),
   pad(["", "", "", "", "", "", "..bb........", "...bb.......", "....xW......", ".....WW.....", "......W....."]),
 ];
-const LS = { CAN: 0, TIPPED: 1, BUNDLE: 2, TRAY: 3, EMPTY: 4, TROWEL: 5 };
+const LS = { CAN: 0, TIPPED: 1, BUNDLE: 2, TRAY: 3, TROWEL: 4 };
 
 // The back of the house, 34 × 26: a gutter, a brick wall, the green back
 // door (shut, ajar, open) with a small pane, a window with the tray of
@@ -160,7 +159,7 @@ function pots(f) {
       const a = Math.max(from, y === 1 ? 3 : y === 2 ? 1 : 0), b = y === 1 ? 13 : y === 2 ? 15 : 16;
       H(a, b, y, y === 8 ? "z" : "Z");
     }
-    for (let y = 3; y <= 7; y++) { if (from <= 5) P(5, y, "z"); P(11, y, "z"); }
+    for (let y = 3; y <= 7; y++) { P(5, y, "z"); P(11, y, "z"); }
     if (f === PT.RIME) { for (let x = 4; x <= 12; x += 2) P(x, 1, "R"); for (let x = 2; x <= 15; x += 3) P(x, 2, "R"); for (let y = 3; y <= 7; y += 2) { P(5, y, "R"); P(11, y, "R"); P(0, y + 1, "R"); P(16, y, "R"); } }
     if (f === PT.SNOW) { H(5, 11, 0, "n"); H(3, 13, 1, "n"); H(1, 15, 2, "n"); }
     if (f === PT.PEEK) { P(0, 0, "Z"); P(1, 0, "Z"); P(2, 1, "Z"); P(3, 1, "z"); P(4, 2, "Z"); P(4, 3, "z"); }
@@ -248,7 +247,7 @@ function plan(ctx) {
     rounds: hot ? 2 : 1, pours: windOf(ctx) === 2 ? 1 : 3, tucks: windOf(ctx) === 2 ? 2 : 1,
     seeds: fam === "storm" ? 1 : 2, // seedlings set in per sequence
     step: fam === "exceptional", // read from the step and in again
-    window: fam !== "storm" && !wild, // a look at the tray on the sill
+    window: !wild, // a look at the tray on the sill
     sky: c === 3 || (action === "ready") || (after && frost === 1) ? skyLook(ctx, { warm: true, grey: true }) : null,
     stroll: frost === 2 ? LS.BUNDLE : after && frost < 2 ? LS.TRAY : LS.CAN, // carried along the bottom edge (no cards)
   };
@@ -263,53 +262,65 @@ function layout(width, S, right, left) {
   const gw = S.gevel.w, rw = right ? right.w + GAP : 0, lw = left ? left.w + GAP : 0, x0 = (width - (gw + rw + lw)) / 2 + lw;
   return { gevel: (x0 + gw / 2) / width, right: right && (x0 + gw + GAP + right.w / 2) / width, left: left && (x0 - GAP - left.w / 2) / width };
 }
-// The window's scenery: made once, on one card, the bed's place chosen
-// with it. W keeps it and the state of the pots, the sill and the bed.
-function scenery(run, W, P, S) {
-  if (W.made) return;
-  W.made = true;
-  const all = DECOR.forDecor(run.owner), own = ownCard(run);
-  const card = pickCard(all, 190, { room: 60, tall: 56, own }) || all.filter((c) => c.width >= 150 && c.el !== own).sort((a, b) => b.width - a.width)[0];
-  if (!card) return;
-  W.card = card.el;
-  const after = !!P.bed, frosty = P.action === "back";
-  let bedEl = null, place = null;
-  if (after && card.width >= 320) place = "house";
-  else if (after) {
-    const need = S.tuinier.h + 22, near = (c) => Math.abs(c.left + c.width / 2 - (card.left + card.width / 2));
-    const ok = DECOR.forPass(run.owner).filter((c) => c.el !== card.el && c.el !== own && c.width >= 120 && c.room >= need && c.top > 0 && c.top < innerHeight * 0.85);
-    const row = ok.filter((c) => Math.abs(c.top - card.top) < 8).sort((a, b) => near(a) - near(b));
-    const below = ok.filter((c) => c.top > card.top + 8).sort((a, b) => a.top - b.top || near(a) - near(b));
-    const other = row[0] || below[0];
-    if (other) { place = "other"; bedEl = other.el; } else place = "swap";
+// The window's scenery: the house made once, on one card, with what stands
+// beside it fitted to each sequence's plan: the pots, and the bed from the
+// first plan that has one (beside the house on a wide card, on a card near
+// it, or else in the pots' place while it is not freezing). after: the
+// window opened on the day after, so the house leaves room for the bed.
+// W keeps it all and the state of the pots, the sill and the bed.
+function bedPlace(run, W, S, house) {
+  const card = W.cardInfo, own = ownCard(run);
+  if (house && card.width >= 320) return "house";
+  const need = S.tuinier.h + 22, near = (c) => Math.abs(c.left + c.width / 2 - (card.left + card.width / 2));
+  const ok = DECOR.forPass(run.owner).filter((c) => c.el !== card.el && c.el !== own && c.width >= 120 && c.room >= need && c.top > 0 && c.top < innerHeight * 0.85);
+  const row = ok.filter((c) => Math.abs(c.top - card.top) < 8).sort((a, b) => near(a) - near(b));
+  const below = ok.filter((c) => c.top > card.top + 8).sort((a, b) => a.top - b.top || near(a) - near(b));
+  const other = row[0] || below[0];
+  W.bedEl = other ? other.el : null;
+  return other ? "other" : "swap";
+}
+function scenery(run, W, P, S, after) {
+  if (!W.made) {
+    W.made = true;
+    const all = DECOR.forDecor(run.owner), own = ownCard(run);
+    const card = pickCard(all, 190, { room: 60, tall: 56, own }) || all.filter((c) => c.width >= 150 && c.el !== own).sort((a, b) => b.width - a.width)[0];
+    if (!card) return;
+    W.card = card.el; W.cardInfo = card;
+    if (after) W.bedPlace = bedPlace(run, W, S, true);
+    const swap = W.bedPlace === "swap";
+    W.at = layout(card.width, S, swap ? S.bed : S.potten, W.bedPlace === "house" ? S.bed : null);
+    const G = S.gevel, M = S.meter;
+    W.gevel = run.decorate({
+      id: "ijs-gevel", zone: "centre-top", at: W.at.gevel, w: G.w, h: G.h, inset: 14, sink: 2, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut,
+      data: { door: 0, sill: W.sill, lit: P.lit, snow: P.snow, meter: P.meter },
+      draw(box) {
+        const D = box.data, wx = (WIN_X + 1) * SC;
+        box.el.innerHTML = frameHtml(G, gevelFrame(D), 0, 0, { attrs: `data-gevel="${gevelFrame(D)}"` })
+          + frameHtml(M, D.meter, MX * SC, MY * SC, { attrs: `data-meter="${D.meter}"` })
+          + (D.lit ? steadyGlowHtml(46, wx, 14 * SC, { opacity: 0.45, attrs: "data-lamp" }) : "");
+      },
+    });
   }
-  W.bedPlace = place;
-  const showPots = place !== "swap" || frosty, bedHere = place === "house" || (place === "swap" && !frosty);
-  const at = layout(card.width, S, showPots ? S.potten : S.bed, place === "house" ? S.bed : null);
-  const G = S.gevel, M = S.meter;
-  W.gevel = run.decorate({
-    id: "ijs-gevel", zone: "centre-top", at: at.gevel, w: G.w, h: G.h, inset: 14, sink: 2, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut,
-    data: { door: 0, sill: W.sill, lit: P.lit, snow: P.snow, meter: P.meter },
-    draw(box) {
-      const D = box.data, wx = (WIN_X + 1) * SC;
-      box.el.innerHTML = frameHtml(G, gevelFrame(D), 0, 0, { attrs: `data-gevel="${gevelFrame(D)}"` })
-        + frameHtml(M, D.meter, MX * SC, MY * SC, { attrs: `data-meter="${D.meter}"` })
-        + (D.lit ? steadyGlowHtml(46, wx, 14 * SC, { opacity: 0.45, attrs: "data-lamp" }) : "");
-    },
-  });
+  if (!W.card || !propLive(W.gevel)) return;
+  if (P.bed && !W.bedPlace) W.bedPlace = bedPlace(run, W, S, false);
+  const place = W.bedPlace, frosty = P.action === "back", el = W.card;
+  const showPots = place !== "swap" || !P.bed || frosty, bedHere = !!P.bed && (place !== "swap" || !frosty);
   const beside = (id, sp, f, at2) => run.decorate({
-    id, zone: "centre-top", at: at2, w: sp.w, h: sp.h, inset: 14, sink: 2, follow: W.gevel, pick: (cards) => cards.filter((k) => k.el === card.el),
+    id, zone: "centre-top", at: at2, w: sp.w, h: sp.h, inset: 14, sink: 2, follow: W.gevel, pick: (cards) => cards.filter((k) => k.el === el),
     grow: fadeIn, leave: fadeOut, data: { f }, draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { attrs: `data-${id}="${box.data.f}"` }); },
   });
-  if (showPots) W.potten = beside("potten", S.potten, W.pots, at.right);
-  if (bedHere) W.bed = beside("bed", S.bed, W.beds, place === "house" ? at.left : at.right);
+  // in the pots' place: the one this plan needs, the other let go
+  if (place === "swap" && !showPots && propLive(W.potten)) { DECOR.retire(W.potten); W.potten = null; }
+  if (place === "swap" && !bedHere && propLive(W.bed)) { DECOR.retire(W.bed); W.bed = null; }
+  if (showPots && !propLive(W.potten)) W.potten = beside("potten", S.potten, W.pots, W.at.right);
+  if (!bedHere || propLive(W.bed)) return;
   if (place === "other") {
     const sp = S.bed;
     W.bed = run.decorate({
-      id: "bed", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 14, sink: 2, pick: onCardEl(bedEl), grow: fadeIn, leave: fadeOut,
+      id: "bed", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 14, sink: 2, pick: onCardEl(W.bedEl), grow: fadeIn, leave: fadeOut,
       data: { f: W.beds }, draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { attrs: `data-bed="${box.data.f}"` }); },
     });
-  }
+  } else W.bed = beside("bed", S.bed, W.beds, place === "house" ? W.at.left : W.at.right);
 }
 // The state of the pots, the sill and the bed as a sequence starts: the
 // first of a window from the plan; later ones carry on, unless the weather
@@ -321,11 +332,12 @@ function carryOn(W, P) {
   else if (kind(W.pots) === 2 && kind(P.pots[0]) === 2) W.pots = P.pots[0];
   if (P.bed && P.action === "plant") W.beds = W.beds > 6 ? P.bed[0] : Math.max(W.beds, P.bed[0]);
   if (P.bed && P.action === "back") W.beds = P.bed[0];
-  if (P.action !== "back" && P.action !== "plant") W.sill = 1;
+  if (P.action === "plant") W.sill = 0; // the tray out at the bed
+  else if (P.action !== "back") W.sill = 1;
 }
 
 // ---- the gardener
-const WHO = { name: "tuinier" }; // data-sf-actor
+const WHO = { name: "tuinier" }; // data-sf-actor (the self-test finds it by this name)
 const LOOK_FIT = { umbrella: [-8, -12], glow: 64, mouth: [5, 10] };
 function gardener(C, X, f) {
   const { S, run, look } = X;
@@ -470,7 +482,7 @@ const SCENES = {
     } else {
       nod(X.run, a);
       await $(X.C.wait(500));
-      if (P.water && a.pf === LS.CAN) await waterPots(X);
+      if (P.water) await waterPots(X);
       else if (P.palm) await palm(X);
       setPots(X, P.pots[1]);
     }
@@ -497,10 +509,10 @@ const SCENES = {
   },
   // by day: the pots watered, the thermometer, the tray waiting on the sill
   async tend(X) {
-    const { P, a } = X;
+    const { P } = X;
     await outDoor(X);
     if (P.step) { await read(X, true); return inDoor(X); }
-    if (P.water && a.pf === LS.CAN) await waterPots(X);
+    if (P.water) await waterPots(X);
     else if (P.palm && (await toPots(X))) await palm(X);
     setPots(X, P.pots[1]);
     await read(X);
@@ -532,25 +544,26 @@ const SCENES = {
     if (B) {
       if (!done) {
         for (let k = 0; k < P.seeds && W.beds < top; k++) {
-          const sx = B.seed(W.beds);
-          await B.go(sx - 14);
-          X.C.pose(a, F.STAND, 1);
+          const sx = B.seed(W.beds), d = B.face(sx, 14);
+          await B.go(sx - d * 14);
+          X.C.pose(a, F.STAND, d);
           carry(X, a, -1);
-          await hold(X, F.KNEEL, 600, 1);
+          await hold(X, F.KNEEL, 600, d);
           puff(X.run, sx, B.L.y - 4, { n: 4, spread: 10, colour: "#7a5638", dy: -4, ms: 500 });
           setBed(X, W.beds + 1);
-          await hold(X, F.KNEEL, 700, 1);
-          X.C.pose(a, F.STAND, 1);
+          await hold(X, F.KNEEL, 700, d);
+          X.C.pose(a, F.STAND, d);
           carry(X, a, LS.TROWEL);
           await $(X.C.wait(300));
         }
-      } else if (P.water && a.pf === LS.CAN) {
+      } else if (P.water) {
         for (let i = 0; i < 3; i++) {
-          await B.go(B.seed(i * 2 + 1) - 16);
-          X.C.pose(a, F.POUR, 1); carry(X, a, LS.TIPPED);
+          const sx = B.seed(i * 2 + 1), d = B.face(sx, 16);
+          await B.go(sx - d * 16);
+          X.C.pose(a, F.POUR, d); carry(X, a, LS.TIPPED);
           drops(X, ROSE); X.run.later(350, () => !X.C.halted && drops(X, ROSE, 3));
           await $(X.C.wait(900));
-          X.C.pose(a, F.STAND, 1); carry(X, a, LS.CAN);
+          X.C.pose(a, F.STAND, d); carry(X, a, LS.CAN);
         }
       } else if (P.palm) await palm(X);
       if (done && !X.phone) await hold(X, F.STAND, 1400, -1);
@@ -560,22 +573,23 @@ const SCENES = {
   },
 };
 // The way to the bed and back: along the house's leg when it stands there,
-// else a hop to its card and back. → { L, seed(i) (its x), go(x), back() } or null.
+// else a hop to its card and back. → { L, seed(i) (its x), face(x, off) (the
+// way to face something at x from off px before it on the leg: right, or
+// left from beyond it when the near side is off the leg), go(x), back() } or null.
 async function toBed(X) {
   const { C, a, L, W } = X, b = firstBox(propLive(W.bed));
   if (!b) return null;
-  const seed = (i) => b.x + (SEED_X[Math.min(i, 5)] + 1) * SC;
-  if (W.bedPlace !== "other") return { L, seed, go: (x) => go(X, onLeg(L, x)), back: async () => true };
+  const seed = (i) => b.x + (SEED_X[Math.min(i, 5)] + 1) * SC, faceOn = (G) => (x, off) => (onLeg(G, x - off) === x - off ? 1 : -1);
+  if (W.bedPlace !== "other") return { L, seed, face: faceOn(L), go: (x) => go(X, onLeg(L, x)), back: async () => true };
   const c = DECOR.forPass(X.run.owner).find((k) => k.el === b.card.el), cx = b.x + b.w / 2;
   if (!c) return null;
-  const s = Math.sign(cx - a.x) || 1, yB = c.top - (c.cap ? 2 : 0);
-  const B = { c, x0: s > 0 ? c.l + 12 : c.r - 12, x1: s > 0 ? c.r - 12 : c.l + 12, y: yB };
+  const B = cardLeg(c, Math.sign(cx - a.x) || 1, 12);
   const end = s > 0 ? Math.max(L.x0, L.x1) : Math.min(L.x0, L.x1);
   await go(X, end);
   if (!(await legHop(C, a, B, 4))) throw STOP;
   const walkB = (x) => $(C.walk(a, B, onLeg(B, x)));
   return {
-    L: B, seed, go: walkB,
+    L: B, seed, face: faceOn(B), go: walkB,
     back: async () => {
       await walkB(B.x0);
       const H = { c: L.c, x0: end, x1: end === L.x0 ? L.x1 : L.x0, y: L.y };
@@ -601,7 +615,7 @@ async function show(run, ctx) {
   const X0 = { run, S, P, W, look, side, speed: 48 * k, cycle: 520 / k, slip: !!look.slip, phone: innerWidth < 600 };
   if (!(await run.settle(1500))) return;
   carryOn(W, P);
-  scenery(run, W, P, S);
+  scenery(run, W, P, S, ctx.part === "after");
   const g = propLive(W.gevel);
   if (g) propSet(run, g, { lit: P.lit, snow: P.snow, meter: P.meter, sill: W.sill, door: 0 }, false);
   const on = g && propLeg(run, g, S.tuinier.h + (look.acc === "umbrella" ? 18 : 4));

@@ -27,12 +27,12 @@
   },
   "weather": {
     "clear": "In sunshine the tree on the cards casts a shade, and when it is warm the walkers rest in it.",
-    "rain": "In rain the walkers go on under umbrellas at a slower plod, and nobody sits down.",
+    "rain": "In rain the walkers go on under umbrellas at a slower plod.",
     "storm": "In a thunderstorm the column bunches up and ducks at the flash, then hurries on; a storm washed out the opening parade in 1999.",
     "snow": "In snow it lies on the hats, the tree and the cards, and the walkers go slower; the flowers are handed all the same.",
     "fog": "In fog the walkers carry a glow and close up, and the flowers are handed from close by.",
     "exceptional": "In exceptional weather only two walkers go out, in a hurry, and on Friday one flower is handed.",
-    "freezing": "When it is freezing breath shows in the air and one walker slips on the ice.",
+    "freezing": "When it is freezing breath shows in the air and one walker slips on the ice on the march.",
     "warm": "When it is warm the column rests in the tree's shade on every other afternoon pass.",
     "hot": "In the heat the start moves into the small hours, the afternoon route ends in the tree's shade, and the walkers wear sunglasses."
   },

@@ -2,8 +2,8 @@
 // the thermometer and the pots end up covered; at a mild dusk they never
 // are; rime on the cover at a freezing dawn; the day after, seedlings go
 // into the bed on a mild morning and none on a freezing one, the pots
-// staying covered; the window lit at night with a steady glow; a phone; no
-// text anywhere in the show. Scrolling, dialogs and teardown: the
+// staying covered; the window lit at night with a steady glow; a phone; the
+// show in pictures only. Scrolling, dialogs and teardown: the
 // conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -45,7 +45,7 @@ describe("IJsheiligen", () => {
     await until(p, () => [2, 3, 4, 5].includes(__f("potten")), null, 45000);
     assert.equal(await p.evaluate(() => __seen().length), 1, "one actor");
     assert.ok(await p.evaluate(() => T.decor("ijs-gevel")[0].querySelector("[data-lamp]") !== null), "the window lit from dusk");
-    assert.deepEqual(await p.evaluate(() => __noText()), [], "no text in the show");
+    assert.deepEqual(await p.evaluate(() => __noText()), [], "pictures only");
   }, { mode: "window", cfg: cfg("day", { condition: "clear-night", phase: "dusk", rising: false, temperature: -2 }), timeout: 90000 });
 
   h.test("a mild dusk: the pots are watered and never covered", async (p) => {
@@ -80,7 +80,7 @@ describe("IJsheiligen", () => {
     await until(p, () => __f("ijs-gevel", "gevel") % 6 >= 3, null, 30000);
   }, { mode: "window", cfg: cfg("after", { condition: "sunny", phase: "morning", rising: true, temperature: -1 }), timeout: 90000 });
 
-  h.test("night: the window's lit frame and a steady glow (no animation on it)", async (p) => {
+  h.test("night: the window's lit frame and a steady glow, held still", async (p) => {
     await install(p);
     await until(p, () => __f("ijs-gevel", "gevel") >= 6, null, 15000);
     assert.equal(await p.evaluate(() => getComputedStyle(T.decor("ijs-gevel")[0].querySelector("[data-lamp]")).animationName), "none");

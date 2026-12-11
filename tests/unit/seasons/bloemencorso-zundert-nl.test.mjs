@@ -3,9 +3,9 @@
 // for each part and time of day, the float's level of colour (it never
 // falls, a diary mark raises a GAIN cell by one and no other), the parade's
 // judging (never in wild weather, the prize only with the window's draw),
-// the four day shapes, and the art rules (dahlia colours only and no blue on
-// the float, a bare papier-mache frame 0, faces in the shared skin, a jury
-// member with nothing in hand).
+// the four day shapes, and the art rules (the float in the six dahlia
+// colours, a bare papier-mache frame 0, faces in the shared skin, the jury
+// member in skin and clothes).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -60,9 +60,11 @@ describe("the story", () => {
     assert.deepEqual([0, 1, 2].map((seq) => I.plan(dawn, {}, { seq }).play), ["out", "parade", "parade"]);
     assert.deepEqual([0, 1, 2].map((seq) => I.plan(eve, {}, { seq }).play), ["parade", "stand", "stand"]);
   });
-  test("Monday: the float on show in every cell; one onlooker at a time from dusk to the small hours", () => {
+  test("Monday: the float on show in every cell, a builder standing by it; one onlooker at a time from dusk to the small hours", () => {
     assert.deepEqual(cells("mon").map((c) => I.plan(c).scene), Array(6).fill("show"));
-    assert.deepEqual(cells("mon").map((c) => I.plan(c).crowd), [1, 3, 3, 3, 1, 1]);
+    assert.deepEqual(cells("mon").map((c) => I.plan(c).crowd), [1, 2, 2, 2, 1, 1]);
+    assert.deepEqual(cells("mon").map((c) => I.plan(c).builders), Array(6).fill(1), "a builder by the float");
+    assert.deepEqual(cells("mon").map((c) => I.plan(c).child), Array(6).fill(false));
   });
   test("the about file's scenes are the plan's", () => {
     const about = JSON.parse(readFileSync(new URL(`../../../src/about/${ID}.json`, import.meta.url), "utf8"));
@@ -146,7 +148,7 @@ describe("the four day shapes", () => {
 
 describe("the art", () => {
   const FULL = new Set([..."rdyhjpczxwkt"]);
-  test("the float in full colour: the six dahlia colours and their shades only, no blue; frame 0 bare papier-mache", () => {
+  test("the float in full colour: the six dahlia colours and their shades only; frame 0 bare papier-mache", () => {
     for (const ch of chars([I.WAGEN[I.ZONES]])) if (ch !== ".") assert.ok(FULL.has(ch), ch);
     for (const ch of chars(I.RIJDT)) if (ch !== ".") assert.ok(FULL.has(ch), ch);
     for (const ch of chars([I.WAGEN[0]])) if (ch !== ".") assert.ok("mqtk".includes(ch), ch);
@@ -154,12 +156,17 @@ describe("the art", () => {
     assert.equal(I.WAGEN.length, I.ZONES + 1);
     for (let l = 1; l <= I.ZONES; l++) assert.notDeepEqual(I.WAGEN[l], I.WAGEN[l - 1], `level ${l} adds colour`);
   });
-  test("no sprite of the float is lit: no glow is drawn with it and its palette has no light of its own", () => {
-    for (const k of ["wagen", "wagenRijdt"]) assert.equal(I.ART[k].pal, I.BZ_PAL);
-    assert.doesNotMatch(readFileSync(new URL(`../../../src/seasons/${ID}.js`, import.meta.url), "utf8").match(/const floatActor[^\n]*/)[0], /glow: [1-9]/);
+  test("the float's sprites are its dahlias and papier-mache in the show's palette, dressed with a glow of 0", () => {
+    for (const k of ["wagen", "wagenRijdt"]) {
+      assert.equal(I.ART[k].pal, I.BZ_PAL);
+      assert.deepEqual(Object.keys(I.ART[k]).sort(), ["frames", "pal"], k);
+      for (const ch of chars(I.ART[k].frames)) if (ch !== ".") assert.ok(FULL.has(ch) || "mqtk".includes(ch), `${k}: ${ch}`);
+    }
+    assert.equal(I.FLOAT_DRESS.glow, 0);
   });
-  test("every face is the shared skin; the jury member holds nothing", () => {
-    assert.equal(I.BZ_PAL.s, T.PAL ? T.PAL.s : I.BZ_PAL.s);
+  test("every face is the shared skin; the jury member is skin, hair and clothes", () => {
+    assert.ok(T.PAL && T.PAL.s);
+    assert.equal(I.BZ_PAL.s, T.PAL.s);
     for (const f of [...I.BOUWER, ...I.TELER, ...I.PERSON, ...I.KIND]) assert.ok(f.join("").includes("s"));
     const jury = I.ART.jury.frames;
     for (const ch of chars(jury)) if (ch !== ".") assert.ok("sk6905".includes(ch), `jury: ${ch}`);

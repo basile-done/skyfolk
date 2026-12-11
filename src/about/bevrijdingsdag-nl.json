@@ -18,9 +18,9 @@
     "concert": "The closing concert: a band plays on a floating stage moored on the water along the bottom of the screen, its bulbs lit, while two listeners sit on a card. The day closes with a concert on a floating stage on the Amstel in Amsterdam (one source). The listeners are the show's own."
   },
   "weather": {
-    "rain": "In rain the townspeople carry umbrellas and one is held over the fire bowl as it is lit; the runners carry none, their flames small and a hand cupped by them; the flag hangs limp.",
-    "storm": "In a storm both stages are under a tarpaulin and there is no music, nobody sits, the flag streams and the bowl burns low.",
-    "exceptional": "In exceptional weather both stages are covered, there is no music and nobody sits.",
+    "rain": "In rain the townspeople carry umbrellas and one is held over the fire bowl as it is lit; the runners keep their flames small with a hand cupped by them; the flag hangs limp.",
+    "storm": "In a storm both stages are under a tarpaulin, the band is silent and people stand, the flag streams and the bowl burns low.",
+    "exceptional": "In exceptional weather both stages are covered, the band is silent and people stand.",
     "snow": "In snow it lies on heads and on the cards, the picnic blanket stays rolled, and the fire bowl steams.",
     "fog": "In fog the windows and the stage bulbs are lit by day, and the townspeople carry a glow.",
     "freezing": "When it is freezing breath shows, a runner may slip once with the torch held up, and hands are warmed at the fire bowl.",

@@ -24,7 +24,7 @@
     }
   ],
   "scenes": {
-    "pin": "In a hall on one card a float in the shape of a snail stands bare. A volunteer climbs a step platform with an armful of flowers and pins high, a child pins low, and the next colour fades in; the date keeps how far they got. A visitor walks in over the cards and looks up. In the days before the parade volunteers of all ages pin the flowers on one by one in the halls, and anyone may come and watch. At night the hall's lamp is on.",
+    "pin": "In a hall on one card a float in the shape of a snail stands bare. A volunteer climbs a step platform with an armful of flowers and pins high, a child pins low, and the next colour fades in; the float stays as full as they left it. A visitor walks in over the cards and looks up. In the days before the parade volunteers of all ages pin the flowers on one by one in the halls, and anyone may come and watch. At night the hall's lamp is on.",
     "finish": "On Friday the last colours go on the same snail: the yellow, then in the afternoon the red, after which the volunteer steps back to look, the child claps and the visitor waves.",
     "lit": "From dusk on Friday the finished floats, the snail and a swan, roll along the widest card at walking pace, dotted with small lamps that fade in once and then stay on. Watchers on the other cards turn to follow them and wave as they pass. On the Friday evening the finished floats drive through Noordwijkerhout lit with small lamps.",
     "wait": "Before dawn on Saturday two finished floats wait unlit on two cards, and a volunteer with a lantern goes to each and tucks a flower back in. This quiet beat before the parade is the show's own.",
@@ -39,13 +39,14 @@
     "partly": "When it is windy, petals blow off the floats.",
     "rain": "The parade goes on in rain; the people watching put up umbrellas.",
     "storm": "In a storm everything hurries: the floats roll faster, one vehicle fewer comes, nobody brings a chair and visitors pass the floats without stopping.",
-    "snow": "Snow settles on the floats, the cars and the people's heads; the floats keep their flowers.",
+    "snow": "Snow settles on the floats, the cars and the people's heads.",
     "fog": "In fog the hall's lamp stays on and the floats come slowly out of the mist.",
     "hot": "In the heat the watchers wear sunglasses, and the volunteers in the hall sweat.",
-    "freezing": "In a frost breath shows, and someone slips once on the way in."
+    "freezing": "In a frost breath shows, and someone slips once on the way in.",
+    "exceptional": "In exceptional weather everything hurries as in a storm: one vehicle fewer, no chairs, and nobody stops at the floats."
   },
   "sources": [
-    { "publisher": "Bloemencorso Bollenstreek", "title": "Programme: the floats on show", "url": "https://bloemencorso-bollenstreek.nl/en/programma/praalwagen-expo" },
+    { "publisher": "Bloemencorso Bollenstreek", "title": "2025 parade, 9th to 13th April: programme", "url": "https://bloemencorso-bollenstreek.nl/en/programma/praalwagen-expo" },
     { "publisher": "Bloemencorso Bollenstreek", "title": "Bloemencorso Bollenstreek immaterieel erfgoed Nederland", "url": "https://bloemencorso-bollenstreek.nl/en/blog/bloemencorso-bollenstreek-immaterieel-erfgoed-nederland/" },
     { "publisher": "Wikipedia", "title": "Bloemencorso Bollenstreek", "url": "https://en.wikipedia.org/wiki/Bloemencorso_Bollenstreek" },
     { "publisher": "NOS", "title": "Tulpen toch op tijd voor corsozaterdag", "url": "https://nos.nl/artikel/2563311-tulpen-toch-op-tijd-voor-corsozaterdag" },

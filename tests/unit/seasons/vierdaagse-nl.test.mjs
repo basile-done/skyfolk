@@ -109,8 +109,8 @@ describe("the story", () => {
     }
     assert.notEqual(I.plan(ctx(0, 2)).beat, "hat", "no hat without wind");
   });
-  test("the day differs without the weather: nobody in pink; Thursday the slowest; only Friday names buckets and onlookers", () => {
-    for (const k of Object.keys(I.TINTS)) assert.notEqual(I.TINTS[k].J, "p", k);
+  test("the day differs without the weather: the shirts are blue, orange, green and yellow; Thursday the slowest; only Friday names buckets and onlookers", () => {
+    assert.deepEqual(Object.values(I.TINTS).map((x) => x.J), ["u", "j", "e", "y"]);
     const sp = [0, 1, 2, 3].map((d) => I.plan(ctx(d, 2)).speed);
     assert.equal(Math.min(...sp), sp[2]);
     assert.ok(sp[2] < sp[0] && sp[2] < sp[1] && sp[2] < sp[3]);
@@ -122,6 +122,18 @@ describe("the story", () => {
     assert.equal(I.plan(ctx(2, 2)).beat, "behind");
     assert.equal(I.plan(ctx(3, 2)).beat, "wave");
     assert.deepEqual(I.castOf(I.plan(ctx(2, 2)), true), ["a", "b", "y"], "Thursday on a phone: the youth comes last");
+  });
+  test("a stop leaves room on the route behind it for the whole column at its gap", () => {
+    const leg = (x0, x1) => ({ c: null, x0, x1, y: 0 });
+    const room = (legs, { j, x }) => legs.slice(0, j).reduce((t, L) => t + Math.abs(L.x1 - L.x0), 0) + Math.abs(x - legs[j].x0);
+    for (const legs of [[leg(0, 150), leg(200, 700)], [leg(0, 400), leg(450, 600)], [leg(800, 650), leg(600, 100)], [leg(0, 900)]]) {
+      for (const [n, gap] of [[5, 26], [4, 26], [3, 14], [2, 18]]) {
+        const s = I.stopAt(legs, 0, n, gap);
+        assert.ok(room(legs, s) >= (n - 1) * gap, JSON.stringify([legs, n, s]));
+        assert.ok(Math.abs(s.x - s.L.x0) <= Math.abs(s.L.x1 - s.L.x0));
+      }
+    }
+    assert.equal(I.stopAt([leg(0, 900)], 0, 5, 26).x, 450, "the middle of a long leg");
   });
   test("rain and snow plod slower; a storm bunches up; fog closes up and hands over from close by", () => {
     const base = I.plan(ctx(1, 2)).speed;
@@ -153,25 +165,41 @@ describe("the sprites", () => {
     assert.deepEqual(size("kind"), [12, 16, 11]);
     assert.deepEqual(size("glad"), [5, 12, 3]);
     assert.deepEqual(size("glads"), [12, 18, 4]);
-    assert.deepEqual(size("boom"), [30, 34, 2]);
+    assert.deepEqual(size("boom"), [30, 44, 2]);
   });
-  test("nothing behind a walker's back (no bag): the back columns of the torso rows are clear in frames 0 to 6", () => {
+  test("the walker's back: the back columns of the torso rows are clear in frames 0 to 6", () => {
     for (let i = 0; i <= 6; i++) {
       for (let y = 7; y <= 12; y++) assert.match(I.WALKER[i][y].slice(0, 3), /^\.{3}$/, `walker ${i} row ${y}`);
       for (let y = 6; y <= 10; y++) assert.match(I.YOUTH[i][y].slice(0, 2), /^\.{2}$/, `youth ${i} row ${y}`);
     }
   });
-  test("four walkers in their own clothes: no two share shirt and shorts, none in one colour, no olive or khaki", () => {
+  // hue in degrees and HSL saturation of a #rrggbb colour
+  const hs = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn, l = (mx + mn) / 2;
+    const h = !c ? 0 : mx === r ? 60 * (((g - b) / c + 6) % 6) : mx === g ? 60 * ((b - r) / c + 2) : 60 * ((r - g) / c + 4);
+    return [h, c ? c / (1 - Math.abs(2 * l - 1)) : 0];
+  };
+  test("four walkers in their own clothes: no two share shirt and shorts, none in one colour; shirts and shorts bright or out of the 40° to 75° hue band", () => {
     const t = Object.values(I.TINTS), pairs = new Set(t.map((x) => `${x.J}${x.T}`));
     assert.equal(pairs.size, t.length);
     for (const x of t) assert.notEqual(x.J, x.T);
-    for (const x of Object.values(I.TINTS)) for (const ch of Object.values(x)) assert.ok(I.VD_PAL[ch], ch);
+    for (const x of t) for (const ch of Object.values(x)) assert.ok(I.VD_PAL[ch], ch);
+    for (const x of [...t, { J: "r", T: "u" }]) for (const ch of [x.J, x.T]) {
+      const [h, sat] = hs(I.VD_PAL[ch]);
+      assert.ok(!(h >= 40 && h <= 75 && sat < 0.6), `${ch} ${I.VD_PAL[ch]}: hue ${Math.round(h)}, saturation ${sat.toFixed(2)}`);
+    }
+    assert.ok(hs("#b89b4e")[0] >= 40 && hs("#b89b4e")[1] < 0.6, "the check itself: a muted 44° is in the band");
   });
-  test("every face is the shared skin colour; nothing in the art paints another skin", () => {
-    for (const k of ["walkerA", "youth", "publiekM", "kind"]) {
+  test("faces use the shared skin colour: s is the core's, no other key of the palette is, and the head rows paint skin only with s", () => {
+    assert.equal(I.VD_PAL.s, T.PAL.s);
+    assert.deepEqual(Object.entries(I.VD_PAL).filter(([, v]) => v === T.PAL.s).map(([k]) => k), ["s"]);
+    for (const k of ["walkerA", "walkerB", "walkerC", "walkerD", "youth", "publiekM", "publiekN", "kind"]) {
       const pal = I.ART[k].pal;
-      assert.equal(pal.s, T.PAL ? T.PAL.s : pal.s);
+      assert.equal(pal.s, T.PAL.s, k);
       for (const f of I.ART[k].frames) assert.ok(f.join("").includes("s"), k);
+    }
+    for (const [rows, from, to] of [[I.WALKER[0], 2, 6], [I.YOUTH[0], 2, 5], [I.PUBLIEK[0], 2, 6], [I.KIND[0], 2, 4]]) {
+      for (let y = from; y <= to; y++) assert.match(rows[y], /^[.HABvbyks]+$/, rows[y]);
     }
   });
   test("the medal: 7 × 7 at most under its ribbon, the same under a quarter turn; pinned, a 3 × 3 plus under one ribbon pixel; in no decoration", () => {
@@ -189,11 +217,11 @@ describe("the sprites", () => {
 });
 
 describe("the about file", () => {
-  test("the scenes are the eight of the code; four day titles", async () => {
+  test("the scenes are the eight of the code; the four day titles", async () => {
     const { readFileSync } = await import("node:fs");
     const a = JSON.parse(readFileSync(new URL("../../../src/about/vierdaagse-nl.json", import.meta.url), "utf8"));
     assert.deepEqual(Object.keys(a.scenes).sort(), [...I.SCENES].sort());
     assert.equal(a.days.filter((d) => d.title).length, 4);
-    for (const d of a.days) assert.doesNotMatch(d.title, /Elst|Wijchen|Groesbeek|Cuijk|pink|Roze/i);
+    assert.deepEqual(a.days.map((d) => d.title), ["Tuesday: the first start", "Wednesday: the second day", "Thursday: the third day", "Friday: the Via Gladiola"]);
   });
 });

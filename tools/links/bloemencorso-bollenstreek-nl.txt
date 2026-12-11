@@ -2,7 +2,7 @@ Thursday, morning: the hall, a bare snail with its first colour, a volunteer on 
 Thursday, evening, rain: the hall's lamp on, nobody inside under an umbrella, the visitor's umbrella away at the stop | bloemencorso-bollenstreek-nl:lead:0,rainy,night,rising:0,9
 Friday, afternoon: the last colour goes on, the volunteer steps back, the child claps, the visitor waves | bloemencorso-bollenstreek-nl:lead:1,sunny,afternoon,15
 Friday, dusk: the snail and the swan roll past under steady lamps, watchers turn and wave | bloemencorso-bollenstreek-nl:lead:1,clear-night,dusk,11
-Friday, evening, fog: the lit floats come slowly out of the fog, the lamps do not blink | bloemencorso-bollenstreek-nl:lead:1,fog,night,rising:0,8
+Friday, evening, fog: the lit floats come slowly out of the fog under steady lamps | bloemencorso-bollenstreek-nl:lead:1,fog,night,rising:0,8
 Saturday, small hours: two unlit floats wait, a volunteer with a lantern tucks a flower in | bloemencorso-bollenstreek-nl:day,clear-night,night,rising,6
 Saturday, dawn: two watchers bring folding chairs, set them down and sit by the empty road | bloemencorso-bollenstreek-nl:day,sunny,dawn,rising,7
 Saturday, morning: the snail, a flower car, the teapot roll left to right, three watchers, two seated | bloemencorso-bollenstreek-nl:day,sunny,morning,rising,13

@@ -1,8 +1,8 @@
-Small hours: two runners carry the flame over the dark cards, one lights the other's torch; nothing else on the cards | bevrijdingsdag-nl:day,clear-night,night,rising,9
-Small hours, rain: no umbrellas for the runners, the small flame, a hand cupped by it when they stop | bevrijdingsdag-nl:day,rainy,night,rising,8
-Dawn: the householder puts the flag out at the pole's tip (no pennant), a child looks up; then a runner arrives and lights the fire bowl | bevrijdingsdag-nl:day,sunny,dawn,rising,8
+Small hours: two runners carry the flame over the dark cards, one lights the other's torch | bevrijdingsdag-nl:day,clear-night,night,rising,9
+Small hours, rain: the small flame, a hand cupped by it when they stop | bevrijdingsdag-nl:day,rainy,night,rising,8
+Dawn: the householder puts the flag out at the pole's tip, a child looks up; then a runner arrives and lights the fire bowl | bevrijdingsdag-nl:day,sunny,dawn,rising,8
 Morning: a runner brings the flame to the bowl (lit on the first pass), three clap; the flag in a breeze | bevrijdingsdag-nl:day,partlycloudy,morning,rising,13
-Morning, rain: umbrellas, one held over the bowl as it is lit; the runner without one; the flag limp | bevrijdingsdag-nl:day,rainy,morning,rising,11
+Morning, rain: umbrellas, one held over the bowl as it is lit; the runner's flame small; the flag limp | bevrijdingsdag-nl:day,rainy,morning,rising,11
 Morning, freezing: a slip with the torch held up, breath; later passes warm their hands at the bowl | bevrijdingsdag-nl:day,sunny,morning,rising,freezing,-2
 Afternoon: the band on the stage, two on the picnic blanket, notes rise; bowl burning, flag flying | bevrijdingsdag-nl:day,sunny,afternoon,rising:0,17
 Afternoon, windy: the flag flutters and sways, notes and smoke drift | bevrijdingsdag-nl:day,windy,afternoon,rising:0,14

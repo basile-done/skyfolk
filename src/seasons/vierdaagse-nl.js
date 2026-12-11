@@ -185,16 +185,16 @@ function bucket(k) {
   return out(g);
 }
 const GLADS = [0, 1, 2, 3].map(bucket);
-// The roadside tree (30 × 34): a round crown on a trunk four wide; 1: snow
-// on the crown.
+// The roadside tree (30 × 44): a round crown on a trunk four wide, the
+// crown above a walker's head; 1: snow on the crown.
 function tree(snow) {
-  const g = grid(30, 34), [P, H, V] = pen(g);
-  for (let y = 0; y <= 23; y++) for (let x = 0; x < 30; x++) {
-    const dx = (x - 14.5) / 14.5, dy = (y - 11.5) / 12;
+  const g = grid(30, 44), [P, H, V] = pen(g);
+  for (let y = 0; y <= 21; y++) for (let x = 0; x < 30; x++) {
+    const dx = (x - 14.5) / 14.5, dy = (y - 10.5) / 11;
     if (dx * dx + dy * dy <= 1) P(x, y, dx + dy > 0.55 || (x * x + y * 5) % 17 === 0 ? "D" : "C");
   }
-  for (let x = 13; x <= 16; x++) V(x, 22, 33, x === 16 ? "a" : "t");
-  H(11, 18, 33, "t"); P(12, 32, "t"); P(17, 32, "a");
+  for (let x = 13; x <= 16; x++) V(x, 20, 43, x === 16 ? "a" : "t");
+  H(11, 18, 43, "t"); P(12, 42, "t"); P(17, 42, "a");
   if (snow) for (let x = 0; x < 30; x++) { const y = g.findIndex((r) => r[x] !== "."); if (y >= 0 && y < 12) { P(x, y, "n"); if (y < 6) P(x, y + 1, "n"); } }
   return out(g);
 }
@@ -361,11 +361,12 @@ async function duck(C, M) {
   return C.hold(M.map((m) => [m.a, FR.duck]), 700);
 }
 // The hat in the wind: walker b raises an arm, the hat lifts off and lands
-// ahead on the card; b goes bare-headed to it, stoops, puts it on.
+// ahead on the card; b goes bare-headed to it, stoops, puts it on and trots
+// back to its place in the column.
 async function hatBeat(X, b, L) {
   const { C, S } = X;
   if (!b || b.k !== "b" || !L.c) return true;
-  const d = legDir(L), x = onLeg(L, b.x + d * 50);
+  const d = legDir(L), home = b.x, x = onLeg(L, b.x + d * 50);
   C.pose(b, FR.up, d);
   const p = onActor(b, [16, 4]);
   C.swap(b, S.walkerBBare);
@@ -375,7 +376,8 @@ async function hatBeat(X, b, L) {
     if (!(await C.walk(b, L, onLeg(L, x - d * 8))) || !(await C.hold([[b, FR.stoop, d]], 500))) return false;
   } finally { el.remove(); }
   C.swap(b, S.walkerB);
-  C.pose(b, FR.stand);
+  if (!(await C.walk(b, L, home, b.speed * 1.6))) return false;
+  C.pose(b, FR.stand, d);
   return C.wait(300);
 }
 // What a walker says to the sky at a hold: a palm out, a nod, hands warmed,
@@ -398,8 +400,8 @@ function scenery(run, st, S, ctx, P) {
   const pass = DECOR.forPass(run.owner), cards = pass.length ? pass : DECOR.forDecor(run.owner), phone = innerWidth < 600;
   if (P.day < 3) {
     if (propLive(st.tree)) return;
-    const c = (st.treeEl && cards.find((k) => k.el === st.treeEl)) || pickCard(cards, 70, { room: 72, tall: 72, own: ownCard(run) });
-    if (!c || (phone && c.room != null && c.room < 72 && pass.length)) return;
+    const c = (st.treeEl && cards.find((k) => k.el === st.treeEl)) || pickCard(cards, 70, { room: 92, tall: 92, own: ownCard(run) });
+    if (!c || (phone && c.room != null && c.room < 92 && pass.length)) return;
     st.treeEl = c.el;
     const w = windOf(ctx), deg = WIND_SWAY[w].deg * 0.4, sp = S.boom;
     st.tree = run.decorate({
@@ -468,6 +470,20 @@ const waveFor = (C, O, ms) => (O ? C.hold([[O, [FR.wave, FR.wave + 1]]], ms, 300
 // ---- the scenes
 const PHONE = () => innerWidth < 600;
 const longest = (legs) => legs.reduce((b, L, i) => (Math.abs(L.x1 - L.x0) > Math.abs(legs[b].x1 - legs[b].x0) ? i : b), 0);
+// A stop at fraction f of leg j with room behind it on the route for a
+// column of n at gap px; else at the earliest place on j or a later leg
+// that has it. → { j, L, x }
+function stopAt(legs, j, n, gap, f = 0.5) {
+  const need = (n - 1) * gap + 8, len = (L) => Math.abs(L.x1 - L.x0);
+  let before = legs.slice(0, j).reduce((t, L) => t + len(L), 0);
+  for (let g = j; g < legs.length; g++) {
+    const L = legs[g], d = legDir(L), want = Math.max(len(L) * (g === j ? f : 0.5), need - before);
+    if (want <= len(L) - 20) return { j: g, L, x: L.x0 + d * want };
+    before += len(L);
+  }
+  const L = legs[j];
+  return { j, L, x: L.x0 + (L.x1 - L.x0) * f };
+}
 const room = (X) => (X.look.acc === "umbrella" ? 60 : 48);
 const path = (X, max, want) => routeVia(X.run, { side: X.side, room: room(X), max, ...(want ? { want: new Set([want]) } : {}) });
 const scene = (X, legs, fn) => castPass(X.run, { side: X.side, legs, speed: X.speed, cycle: X.cycle, stand: FR.stand, halt: (C) => C.actors.forEach((a) => C.pose(a, FR.jump)) }, (C) => fn({ ...X, C }));
@@ -529,8 +545,7 @@ async function start(X) {
     M.forEach((m) => { m.g = 0; });
     const y = M.find((m) => m.k === "y");
     if (y && P.youthSits) C.pose(y.a, FR.sit);
-    if (P.beat === "duck") await $(duck(C, M));
-    else await $(answer(Y, lead, P.hold));
+    if (P.beat === "duck") { await $(duck(C, M)); M.forEach((m) => C.pose(m.a, FR.stand)); } else await $(answer(Y, lead, P.hold));
     if (y && P.youthSits) { await $(C.wait(500)); C.pose(y.a, FR.stand); }
     await $(C.hold([[lead, FR.up]], 800));
     const off = M.map((m) => walkOff(C, legs, m, { speed: m.a.speed, frame: FR.jump }));
@@ -544,7 +559,7 @@ async function mars(X) {
   const { P, st } = X, legs = path(X, PHONE() ? 2 : 4, P.day === 3 ? st.via : null);
   if (!legs) return stroll(X);
   return scene(X, legs, async (Y) => {
-    const { C } = Y, M = members(Y, castOf(P, PHONE())), lead = M[0].a, j = longest(legs), L = legs[j], d = legDir(L), x = (L.x0 + L.x1) / 2;
+    const { C } = Y, M = members(Y, castOf(P, PHONE())), lead = M[0].a, { j, L, x } = stopAt(legs, longest(legs), M.length, P.gap), d = legDir(L);
     const O = P.day === 3 ? await onlookerAt(Y, legs) : null;
     const stops = [], by = (k) => M.find((m) => m.k === k), o = {};
     if (P.beat === "duck") stops.push({ leg: j, x, action: () => duck(C, M) });
@@ -552,7 +567,7 @@ async function mars(X) {
     else if (P.beat === "palm") stops.push({ leg: j, x, action: () => C.hold([[lead, FR.reach]], 900) });
     else if (P.beat === "stoop" && by(P.who)) {
       const m = by(P.who);
-      stops.push({ leg: j, x, beat: "each", who: (q) => q === m, action: async () => {
+      stops.push({ leg: j, x, who: (q) => q === m, action: async () => {
         if (!(await C.hold([[m.a, FR.stoop]], 900))) return false;
         const [s0, c0] = [m.a.speed, m.a.cycle];
         Object.assign(m.a, { speed: s0 * 1.6, cycle: c0 * 0.7 });
@@ -565,7 +580,7 @@ async function mars(X) {
       o.arrive = (m) => C.pose(m.a, m.i === 0 ? FR.up : FR.stand, m.i === 0 ? -d : d);
       stops.push({ leg: j, x, action: () => C.hold([[lead, FR.stand, d]], 300) });
     }
-    const ride = groupPass(C, legs, M, { side: Y.side, gap: P.gap, stand: FR.stand, stops, wait: 9000, slip: P.slip && { frame: FR.slip, min: 120 }, ...o });
+    const ride = groupPass(C, legs, M, { side: Y.side, gap: P.gap, stand: FR.stand, stops, wait: 9000, slip: P.slip && { frame: FR.slip, min: 120, who: (m) => m.i === 1 }, ...o });
     const near = () => { const p = actorAt(lead.el); return p && Math.abs(p.x - O.x) < 150 && Math.abs(p.y - O.y) < 30; };
     const wave = O ? until(C, near, 16000).then((ok) => ok && waveFor(C, O, 2600)) : null;
     await $(Promise.all([ride, wave]).then(([r]) => r));
@@ -615,10 +630,10 @@ async function laat(X) {
   if (!legs) return stroll(X);
   return scene(X, legs, async (Y) => {
     const { C } = Y, M = members(Y, castOf(P, PHONE())), lead = M[0].a, last = M[M.length - 1], n = M.length;
-    const j = longest(legs), L = legs[j], E = legs[legs.length - 1], d = legDir(E), stops = [];
-    if (P.beat === "duck") stops.push({ leg: j, x: (L.x0 + L.x1) / 2, action: () => duck(C, M) });
-    else if (P.beat === "hat" && M.some((m) => m.k === "b")) stops.push({ leg: j, x: (L.x0 + L.x1) / 2, action: () => hatBeat(Y, M.find((m) => m.k === "b").a, L) });
-    else if (P.stoopLast) stops.push({ leg: j, x: L.x0 + (L.x1 - L.x0) * 0.6, beat: "each", who: (m) => m === last, action: () => C.hold([[last.a, FR.stoop]], 900) });
+    const { j, L, x } = stopAt(legs, longest(legs), n, P.gap, P.stoopLast && !["duck", "hat"].includes(P.beat) ? 0.6 : 0.5), E = legs[legs.length - 1], d = legDir(E), stops = [];
+    if (P.beat === "duck") stops.push({ leg: j, x, action: () => duck(C, M) });
+    else if (P.beat === "hat" && M.some((m) => m.k === "b")) stops.push({ leg: j, x, action: () => hatBeat(Y, M.find((m) => m.k === "b").a, L) });
+    else if (P.stoopLast) stops.push({ leg: j, x, who: (m) => m === last, action: () => C.hold([[last.a, FR.stoop]], 900) });
     if (P.waveOn && n > 1) {
       stops.push({ leg: legs.length - 1, x: E.x1 - d * 20, who: (m) => m !== last, action: async () => {
         C.pose(lead, FR.up, -d);
@@ -681,21 +696,21 @@ async function intocht(X) {
     const at = (i) => nbk - 1 - (i % nbk);
     const stops = B.map((b, j) => {
       const x = onLeg(L, bucketX(b, r.card) - d * P.reach);
-      return { leg: k, x, beat: "each", who: (m, i) => i < given && at(i) === j, spots: M.map(() => ({ leg: k, x })), action: (m) => handOver(Y, O[j], m.a, b) };
+      return { leg: k, x, who: (m, i) => i < given && at(i) === j, spots: M.map(() => ({ leg: k, x })), action: (m) => handOver(Y, O[j], m.a, b) };
     });
     const far = onLeg(L, Math.max(...O.map((o) => o.x * d)) * d + d * 40);
-    stops.push({ leg: k, x: far, beat: "each", who: (m, i) => i === 0, action: async (m) => {
+    stops.push({ leg: k, x: far, who: (m, i) => i === 0, action: async (m) => {
       const w = Promise.all(O.map((o) => C.wait(P.pinHold ? 1400 : 200).then((ok) => ok && waveFor(C, o, 1200))));
       const ok = await medal(Y, m.a);
       return ok && (await w).every(Boolean);
     } });
     const lag = (i) => i * (P.gap / M[0].a.speed) * 1000 + (i >= nbk ? 2600 : 0);
-    await $(groupPass(C, legs, M, { side: Y.side, gap: P.gap, stand: FR.stand, stops, lag, wait: 12000 }));
+    await $(groupPass(C, legs, M, { side: Y.side, gap: P.gap, stand: FR.stand, stops, lag, wait: 12000, beat: "each" }));
     await Promise.all(O.map((o, j) => C.wait(j * 300).then((ok) => ok && routeStepOut({ C, L }, o, d))));
   });
 }
-// thuis: Friday evening: two finishers with their flowers (the lead with the
-// medal on) walk the route slowly; the late one is handed the last
+// thuis: Friday evening: the finishers with their flowers (the lead with the
+// medal on; one less in exceptional weather) walk the route slowly; the late one is handed the last
 // gladiolus at the bucket and pins on the medal; the onlooker waves.
 async function thuis(X) {
   const { run, st, P } = X, r = st.via && routeToCard(run, st.via, X.side, { room: room(X), whole: true });
@@ -703,20 +718,20 @@ async function thuis(X) {
   const [b] = buckets(X, 1, 2);
   if (!b) return stroll(X);
   return scene({ ...X, speed: X.speed * 0.8 }, r.legs, async (Y) => {
-    const { C } = Y, legs = r.legs, k = r.k, L = legs[k], d = legDir(L), M = members(Y, ["a", "b", "c"]);
-    flowerOn(Y, M[0].a, 0); pinIt(Y, M[0].a); flowerOn(Y, M[1].a, 2);
+    const { C } = Y, legs = r.legs, k = r.k, L = legs[k], d = legDir(L), M = members(Y, P.n >= 3 ? ["a", "b", "c"] : ["a", "c"]), n = M.length;
+    flowerOn(Y, M[0].a, 0); pinIt(Y, M[0].a); if (n > 2) flowerOn(Y, M[1].a, 2);
     await $(C.wait(150));
     const bx = bucketX(b, r.card);
     stretchLeg(L, bx - d * (P.reach + 30), bx + d * 60);
     const O = mk(Y, "n");
     await routeStepIn({ C, L }, O, onLeg(L, bx + d * 16), -d, 600);
-    const late = M[2], x = onLeg(L, bx - d * P.reach), far = onLeg(L, bx + d * 56);
+    const late = M[n - 1], x = onLeg(L, bx - d * P.reach), far = onLeg(L, bx + d * 56);
     const stops = [
-      { leg: k, x, beat: "each", who: (m) => m === late, spots: M.map(() => ({ leg: k, x })), action: () => handOver(Y, O, late.a, b) },
-      { leg: k, x: far, beat: "each", who: (m) => m === late, action: async () => (await Promise.all([medal(Y, late.a), C.wait(P.pinHold ? 1400 : 200).then((ok) => ok && waveFor(C, O, 1200))])).every(Boolean) },
+      { leg: k, x, who: (m) => m === late, spots: M.map(() => ({ leg: k, x })), action: () => handOver(Y, O, late.a, b) },
+      { leg: k, x: far, who: (m) => m === late, action: async () => (await Promise.all([medal(Y, late.a), C.wait(P.pinHold ? 1400 : 200).then((ok) => ok && waveFor(C, O, 1200))])).every(Boolean) },
     ];
-    const lag = (i) => i * (P.gap / M[0].a.speed) * 1000 + (i === 2 ? 3200 : 0);
-    await $(groupPass(C, legs, M, { side: Y.side, gap: P.gap, stand: FR.stand, stops, lag, wait: 12000 }));
+    const lag = (i) => i * (P.gap / M[0].a.speed) * 1000 + (i === n - 1 ? 3200 : 0);
+    await $(groupPass(C, legs, M, { side: Y.side, gap: P.gap, stand: FR.stand, stops, lag, wait: 12000, beat: "each" }));
     await routeStepOut({ C, L }, O, d);
   });
 }
@@ -757,6 +772,6 @@ defineSeason({
   },
   internals: {
     VD_PAL, WALKER, YOUTH, PUBLIEK, KIND, GLAD, KRUIS, MEDAL, PIN, HOED, GLADS, BOOM, TINTS, ONLOOKERS, STRAW, ART, FR, HAND, SCENES, SPEED, CYCLE, FORCE,
-    sprites, bare, shade, plan, castOf,
+    sprites, bare, shade, plan, castOf, stopAt,
   },
 });

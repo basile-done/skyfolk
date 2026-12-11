@@ -68,7 +68,7 @@ describe("Bloemencorso Bollenstreek on the calendar", () => {
 describe("the public text", () => {
   const src = readFileSync(new URL("../../../src/seasons/bloemencorso-bollenstreek-nl.js", import.meta.url), "utf8");
   const about = readFileSync(new URL("../../../src/about/bloemencorso-bollenstreek-nl.json", import.meta.url), "utf8");
-  test("never the garden's parade, and nothing of royalty, pesticides, subsidies or sponsors", () => {
+  test("the public text keeps to the parade, its flowers and its people", () => {
     for (const t of [src, about]) {
       assert.doesNotMatch(t, /Keukenhof('s)?\s+(flower\s+|tulip\s+)?(parade|corso)/i);
       assert.doesNotMatch(t, /royal|pesticide|subsid|sponsor/i);
@@ -151,18 +151,27 @@ describe("the pictures", () => {
     assert.ok(same(I.FILL, 44, 26));
     assert.ok(same(I.CAR, 22, 12));
     assert.ok(same(I.HAL, 60, 36));
-    assert.equal(I.STEKER.stekerA.length, 13);
+    assert.equal(I.STEKER.stekerA.length, 14);
     assert.equal(I.KIJKER.length, 14);
     assert.equal(I.KIND.length, 10);
   });
   test("exactly three float shapes, all invented: a snail, a teapot and a swan", () => {
     assert.deepEqual([...I.FLOAT_KINDS].sort(), ["slak", "theepot", "zwaan"]);
   });
-  test("the lamps are about forty single dots and nothing else", () => {
+  test("the lamps are about forty amber dots, those on the upper edge with a dark rim above", () => {
     for (const k of I.FLOAT_KINDS) {
-      const n = (chars(I.LAMPS[k][0]).match(/L/g) || []).length;
+      const f = I.LAMPS[k][0], n = (chars(f).match(/L/g) || []).length;
       assert.ok(n >= 25 && n <= 50, `${k}: ${n}`);
-      assert.match(chars(I.LAMPS[k][0]), /^[.L]+$/);
+      assert.match(chars(f), /^[.Lm]+$/);
+      f.forEach((r, y) => [...r].forEach((c, x) => { if (c === "m") assert.equal(f[y + 1][x], "L", `${k}: rim at ${x},${y}`); }));
+      assert.ok((chars(f).match(/m/g) || []).length >= 15, `${k}: rims`);
+    }
+  });
+  test("a float rolls with its driver in the slot and parks with the slot empty", () => {
+    for (const k of I.FLOAT_KINDS) {
+      assert.equal(I.FLOATS[k].length, 3);
+      assert.deepEqual(I.FLOATS[k].map((f) => f[16].slice(37, 39)), ["aa", "aa", "kk"], k);
+      assert.equal(I.PARKED, 2);
     }
   });
   test("the hall's float: step k shows the first k colours, the rest the bare frame", () => {
@@ -175,7 +184,7 @@ describe("the pictures", () => {
   test("the hall's lamp is lit only in its second frame", () => {
     assert.deepEqual(I.HAL.map((f) => /L/.test(chars(f))), [false, true]);
   });
-  test("every face pixel of the three people is the shared skin colour, and the people wear no flags or costumes", () => {
+  test("faces use the shared skin colour, with two eyes, and the clothes are the people's own colours", () => {
     const pals = Object.fromEntries(Object.entries(I.ART).map(([k, v]) => [k, v.pal]));
     for (const k of ["stekerA", "stekerB", "kijkerA", "kijkerB", "kijkerC", "kind"]) {
       assert.equal(pals[k].s, T.PAL ? T.PAL.s : pals[k].s);

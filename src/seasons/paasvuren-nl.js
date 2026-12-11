@@ -11,8 +11,7 @@
 //     (stil); from dawn to the evening one builder carries bundles in and
 //     the other forks them up onto the crown, two loads a sequence; the
 //     stack grows a step with the second load while the phase allows (a
-//     second heap from dawn, a third from the afternoon). Quietly: a slow
-//     walk, nobody cheering or playing music.
+//     second heap from dawn, a third from the afternoon), at a slow walk.
 //   Holy Saturday: stil in the small hours; then, in this order, the first
 //     beat not yet seen that the phase allows: the last load and the flanks
 //     raked smooth and round (afwerken, from dawn), the string of paper
@@ -27,13 +26,13 @@
 //     other sequence; the third such sequence the fire slumps to embers
 //     (branden); then two stay by the embers and poke them once (nagloed).
 // The fire is one ember fire (helper family embers): steady, its states
-// change by slow cross-fades, its glow stays inside its box, nothing lights
-// the screen. A day with no dusk or night never lights it: the stack then
-// stands finished. Weather: LOOKS on the people (umbrellas for free hands,
-// snow on heads, glow, breath, sweat, a hurry, a slip on ice); rain and wet
-// cards take two tries at the lighting, rain and storms only smoulder;
-// wind leans the smoke and the ring stands upwind; the heat keeps the ring
-// back and the fire smaller.
+// change by slow cross-fades and its glow stays inside its box. A day with
+// no dusk or night never lights it: the stack then stands finished.
+// Weather: LOOKS on the people (umbrellas for free hands, snow on heads,
+// glow, breath, sweat, a hurry, one slip on ice a pass); rain and wet cards
+// take two tries at the lighting, rain and storms only smoulder; wind leans
+// the smoke and the ring stands upwind; the heat keeps the ring back and the
+// fire smaller; palms go out to the fire in the cold once it burns.
 
 // ---- art
 const PV_PAL = {
@@ -43,7 +42,8 @@ const PV_PAL = {
 
 // The adult, 12 × 16, facing right: H hair, J top, L trousers, B boots.
 // Frames: walk 0–3, jump 4, slip 5, stand 6, reach 7 (the front arm out),
-// up 8 (both arms raised), carry 9 (arms forward and low).
+// up 8 (both arms raised), carry 9 (arms forward and low) and 10 (the same
+// in mid-stride: 9 and 10 in turn are the laden walk, a.carry).
 const A_TOP = ["....HHHH....", "...HHHHHH...", "...Hsssss...", "...Hsssks...", "....ssss....", "...JJJJJJ...", "..JJJJJJJJ..", "..JJJJJJJs..", "..sJJJJJJ...", "...JJJJJJ...", "...JJJJJJ...", "...LLLLLL..."];
 const A_STAND = ["...LL..LL...", "...LL..LL...", "...LL..LL...", "..BBB..BBB.."];
 const A_LEGS = [
@@ -55,7 +55,8 @@ const A_ARMS = [{}, { 7: "..JJJJJJJJ..", 8: ".sJJJJJJ...." }, {}, { 7: "..JJJJJJ
   { 5: ".s.JJJJJJ.s.", 6: "..JJJJJJJJ.." }, { 7: "sJJJJJJJJJJs", 8: "...JJJJJJ..." }, {}, { 6: "..JJJJJJJJss", 7: "..JJJJJJJ..." },
   { 1: ".s.HHHHHH.s.", 2: ".J.Hsssss.J.", 3: ".J.Hsssks.J.", 4: "..J.ssss.J..", 6: "...JJJJJJ...", 7: "...JJJJJJ...", 8: "...JJJJJJ..." },
   { 7: "...JJJJJJJ..", 8: "..sJJJJJJJJs" }];
-const ADULT = A_ARMS.map((a, i) => [...fr(A_TOP, a), ...(A_LEGS[i] || A_STAND)]);
+A_ARMS.push(A_ARMS[9]);
+const ADULT = A_ARMS.map((a, i) => [...fr(A_TOP, a), ...(i === 10 ? A_LEGS[0] : A_LEGS[i] || A_STAND)]);
 // The same with hair to the shoulders.
 const LONG = ADULT.map((f) => f.map((r, y) => (y === 4 || y === 5 ? r.slice(0, 3) + "H" + r.slice(4) : r)));
 // The child, 10 × 13, the same frames.
@@ -66,7 +67,7 @@ const K_LEGS = [["..LL..LL..", ".LL....LL.", ".BB....BBB"], ["...LLL....", "...L
 const K_ARMS = [{}, {}, {}, {}, { 5: "s.JJJJJJ.s", 6: ".JJJJJJJJ." }, { 7: "sJJJJJJJJs" }, {}, { 6: "..JJJJJJss", 7: "..JJJJJJ.." },
   { 1: ".sHHHHHHs.", 2: ".JHsssssJ.", 3: ".JHsssksJ.", 4: "..Jssss.J.", 7: "..JJJJJJ..", 8: "...JJJJ..." }, { 7: "..JJJJJJJ.", 8: "..sJJJJJJs" }];
 const KIND = K_ARMS.map((a, i) => [...fr(K_TOP, a), ...(K_LEGS[i] || K_STAND)]);
-const JUMP = 4, SLIP = 5, STAND = 6, REACH = 7, UP = 8, CARRY = 9;
+const SLIP = 5, STAND = 6, REACH = 7, UP = 8, CARRY = 9;
 // Who wears what: [grid, hair, top, trousers].
 const PEOPLE = {
   bouwerA: ["adult", "b", "z", "z"], bouwerB: ["adult", "l", "x", "x"], oudere: ["adult", "j", "a", "k"], vrouw: ["long", "a", "h", "k"],
@@ -78,7 +79,7 @@ const people = (who) => { const [g, H, J, L] = PEOPLE[who]; return tint(GRIDS[g]
 
 // Carried things. The pitchfork, 7 × 14 (1: a branch on its tines); a
 // bundle of branches 10 × 5; the measuring pole carried level, 24 × 1, and
-// the blank notebook; the string of paper roses, 14 × 4 (six roses, red and
+// the notebook; the string of paper roses, 14 × 4 (six roses, red and
 // white in turn, a leaf each, the string sagging by a pixel); the tuba, its
 // bell above the head; the drum and its stick (1: the stick down); the
 // lantern on a short stick.
@@ -194,8 +195,9 @@ const sprites = lazyArt(ART);
 // (finished), rozen, gemeten, lit, branden (ring sequences seen), gloed.
 // → { day, scene, stack (its state), grow (Friday: the state this
 // sequence's second load reaches, or null), ladder, roses, end (the state
-// the lighting reaches), glow, scale, back, tries, loads, windy, look,
-// extra, wild, band (the band plays beside the ring), slump }
+// the lighting reaches), glow, scale, back, tries, loads, windy, look (palms
+// out to the fire in the cold only once it burns), wild, band (the band
+// plays beside the ring), slump }
 const BEATS = [["afwerken", "vol"], ["rozen", "rozen"], ["meten", "gemeten"]];
 const BACK = { freezing: 0, cold: 4, cool: 8, mild: 8, warm: 14, hot: 20 };
 const GLOW_MAX = 110;
@@ -207,7 +209,7 @@ function plan(ctx, st = {}) {
   const w = {
     day, end: f === "rain" || wild ? "smeul" : "vlam", glow: glowOf(ctx), scale: ctx.band === "hot" ? 0.8 : ctx.band === "warm" ? 0.9 : 1,
     back: BACK[ctx.band] != null ? BACK[ctx.band] : 8, tries: f === "rain" || f === "snow" || dryWet(ctx) ? 2 : 1, loads: wild ? 1 : 2,
-    windy: windOf(ctx) === 2, look: skyLook(ctx, { warm: true }), extra: ctx.band === "freezing" ? 1 : 0, wild,
+    windy: windOf(ctx) === 2, look: skyLook(ctx, { warm: day === "sun" && !!st.lit }), wild,
     ladder: day !== "sun", roses: false, grow: null, band: false, slump: false,
   };
   if (day === "fri") {
@@ -262,13 +264,19 @@ function swaying(box) {
   if (r && w >= 2) sway(r, w, { k: 0.3, origin: "50% 0%" });
   if (p && w >= 3) sway(p, w, { k: 0.4, origin: "50% 100%" });
 }
-function stackCard(run) {
-  const all = DECOR.forDecor(run.owner), up = upperCards(all, 130), own = ownCard(run);
-  return pickCard(up.filter((c) => c.width >= 200), 200, { room: 82, own }) || pickCard(up, 130, { room: 82, own });
+// The stack's card: the one the date chose (kept in the diary) while it is
+// still measured, else a new pick, kept from then on.
+function stackCard(run, D) {
+  const all = DECOR.forDecor(run.owner), kept = D.el && all.find((c) => c.el === D.el);
+  if (kept) return kept;
+  const up = upperCards(all, 130), own = ownCard(run);
+  const c = pickCard(up.filter((q) => q.width >= 200), 200, { room: 82, own }) || pickCard(up, 130, { room: 82, own });
+  if (c) D.el = c.el;
+  return c;
 }
 function layStack(X) {
-  const { run, ctx, p, W, S } = X;
-  if (!W.el) { const c = stackCard(run); if (!c) return; W.el = c.el; W.small = c.width < 260; }
+  const { run, ctx, p, W, S, D } = X;
+  if (!W.el) { const c = stackCard(run, D); if (!c) return; W.el = c.el; W.small = c.width < 260; }
   const k = W.small ? 0.75 : 1, snow = ctx.family === "snow", wind = windOf(ctx);
   if (W.bult) {
     const d = propLive(W.bult);
@@ -317,7 +325,7 @@ function member(Y, s) {
   // a picture of several frames in a frame window (setFrame), else pinned whole (propDrop takes it off)
   for (const k of carry) m.props[k] = S[k].n > 1 ? wearFrame(a.el, S[k], HOLD[k][0], HOLD[k][1], k, 0) : run.wear(a.el, S[k], HOLD[k][0], HOLD[k][1], k);
   if (carry.includes("lantaarn")) a.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(26, LANTERN_GLOW[0], LANTERN_GLOW[1], { opacity: 0.5, attrs: 'data-look="lantern-glow"' }));
-  if (s.walkF != null) a.still = s.walkF;
+  if (s.laden) a.carry = CARRY;
   return m;
 }
 const hold = (C, m, f, ms, d) => $(C.hold([[m.a, f, d != null ? d : m.a.d]], ms));
@@ -336,26 +344,31 @@ async function skyBeat(Y, list, ms = 1200) {
   return $(C.hold(list.map((m) => [m.a, REACH, toward(Y, m)]), ms));
 }
 
+// The walking pace: slow on Good Friday, a hurry in wild weather.
+const pace = (X) => { const k = X.look.hurry ? LOOKS.HURRY : 1, fri = X.p.day === "fri"; return { speed: (fri ? 46 : 70) * k, cycle: (fri ? 520 : 480) / k }; };
 // A scene at the stack: a route to its card (castPass), each member walks
 // along it to its place (`at`: px from the stack's middle, towards the way
 // the route comes from when negative; or `x` given), or drops in at its
-// place when that lies past the stack; then act(Y, M); then they leave.
-// Without the stack or a route to it: quick(X) (the date's step, also with
-// no cards) and the cast strolls along the bottom of the screen.
-async function atStack(X, specs, act, quick) {
+// place when that lies past the stack; on ice one of them slips on the way.
+// begin(Y) starts as they set off (its promise is Y.begun); act(Y, M) once
+// all stand; then they leave. Without the stack or a route to it: quick(X)
+// (the date's step, also with no cards) and the cast strolls along the
+// bottom of the screen.
+async function atStack(X, specs, act, quick, begin) {
   const { run, W, look } = X, d = stackOf(W), b = d && firstBox(d), r = b && routeToCard(run, b.card.el, X.side, { room: 46 });
   if (!r) { if (quick) await quick(X); return stroll(X, specs); }
-  const k0 = look.hurry ? LOOKS.HURRY : 1, cx = b.x + b.w / 2;
-  return castPass(run, { side: X.side, legs: r.legs, stand: STAND, speed: 46 * k0, cycle: 520 / k0 }, async (C, legs) => {
+  const cx = b.x + b.w / 2;
+  return castPass(run, { side: X.side, legs: r.legs, stand: STAND, ...pace(X) }, async (C, legs) => {
     const L = legs[r.k], dir = legDir(L);
     stretchLeg(L, cx - dir * 200, cx + dir * 200);
-    const Y = { ...X, C, legs, k: r.k, L, d: dir, cx, half: 24 * d.data.scale, lo: Math.min(L.x0, L.x1), hi: Math.max(L.x0, L.x1) };
+    const Y = { ...X, C, legs, k: r.k, L, d: dir, cx, half: 24 * d.data.scale };
     const M = specs.filter(Boolean).map((s) => member(Y, s));
     M.forEach((m) => { m.x = onLeg(L, m.x != null ? m.x : m.flank ? cx + m.flank[0] * (Y.half + m.flank[1]) : cx + dir * m.at); m.far = (m.x - cx) * dir > 0; });
+    Y.begun = begin ? begin(Y) : null;
     const go = async (m, i) => {
       if (!(await C.wait(m.lag != null ? m.lag : i * 1000))) return false;
       if (m.far) { if (!(await C.drop(m.a, L, m.x, -dir))) return false; }
-      else if (!(await walkRoute(C, legs, m, r.k, m.x, { slip: () => false }))) return false;
+      else if (!(await walkRoute(C, legs, m, r.k, m.x, { slip: () => look.slip && !Y.slipped && (Y.slipped = true) }))) return false;
       C.pose(m.a, STAND, toward(Y, m));
       return true;
     };
@@ -389,13 +402,14 @@ const slump = (X) => { const d = stackOf(X.W); diaryMark(X.D, "gloed"); return d
 const crownOf = (Y) => { const d = stackOf(Y.W), b = d && firstBox(d), f = d ? d.data.f : 3, top = f < 3 ? STACK_TOPS[f] : 0; return b ? { x: Y.cx, y: b.y + b.h - (BH - top) * 2 * d.data.scale + 4 } : { x: Y.cx, y: Y.L.y - 60 }; };
 
 // One load: the carrier walks in with a bundle and puts it down at the
-// foot; the forker forks it up onto the crown. → true
+// foot; the forker forks it up onto the crown; with home given the carrier
+// fetches the next bundle there. → true
 async function load(Y, A, B, home) {
   const { C, S, d } = Y, s = -d, foot = footX(Y, s, 6);
   await walkTo(Y, B, footX(Y, s, 46));
   await hold(C, B, REACH, 500, d);
   propDrop(B.a, "bundel");
-  B.a.still = null;
+  B.a.carry = null;
   const bun = await C.toss(S.bundel, 0, onActor(B.a, [22, 26]), { x: foot, y: Y.L.y }, 6, 380, { keep: true });
   if (!bun) return $(false);
   C.pose(B.a, STAND, d);
@@ -408,15 +422,16 @@ async function load(Y, A, B, home) {
   C.pose(A.a, STAND, d);
   if (home != null) {
     await walkTo(Y, B, home);
+    await hold(C, B, REACH, 500, -d);
     Y.run.wear(B.a.el, S.bundel, HOLD.bundel[0], HOLD.bundel[1], "bundel");
-    B.a.still = CARRY;
+    B.a.carry = CARRY;
   }
   return true;
 }
 
 // ---- the scenes
 const B_A = (o) => ({ who: "bouwerA", carry: ["vork"], ...o });
-const B_B = (o) => ({ who: "bouwerB", carry: ["bundel"], walkF: CARRY, ...o });
+const B_B = (o) => ({ who: "bouwerB", carry: ["bundel"], laden: true, ...o });
 const SCENES = {
   // the stack alone with one builder, who comes to look and goes
   stil: (X) => atStack(X, [{ who: "bouwerA", at: -96 }], async (Y, [m]) => {
@@ -429,16 +444,15 @@ const SCENES = {
     const { C, p } = Y;
     if (E) { await hold(C, E, REACH, 1400, Y.d); C.pose(E.a, STAND, Y.d); }
     for (let i = 0; i < p.loads; i++) {
-      await load(Y, A, B, i < p.loads - 1 ? footX(Y, -Y.d, 100) : null);
+      await load(Y, A, B, i < p.loads - 1 ? Y.L.x0 : null);
       if (i === p.loads - 1 && p.grow != null) await grow(Y, p.grow);
     }
     return $(C.wait(1200));
   }, (X) => X.p.grow != null && grow(X, X.p.grow)),
   // Saturday: the last load, then both rake the flanks; the stack is finished
-  afwerken: (X) => atStack(X, [B_A({ at: -40 }), B_B({ at: -124, lag: 600 })], async (Y, [A, B]) => {
-    const { C, S } = Y;
+  afwerken: (X) => atStack(X, [B_A({ at: -40 }), B_B({ at: -124, lag: 600, carry: ["bundel", "vork"] })], async (Y, [A, B]) => {
+    const { C } = Y;
     await load(Y, A, B, null);
-    B.props.vork = wearFrame(B.a.el, S.vork, HOLD.vork[0], HOLD.vork[1], "vork", 0);
     await walkTo(Y, B, footX(Y, Y.d, 12));
     const rake = (ms) => $(C.hold([[A.a, [REACH, STAND], Y.d], [B.a, [STAND, REACH], -Y.d]], ms, 450));
     await rake(1400);
@@ -448,11 +462,11 @@ const SCENES = {
     return $(C.hold([[A.a, STAND, Y.d], [B.a, STAND, -Y.d]], 900));
   }, finish),
   // Saturday: the woman brings the string of roses; at the ladder a builder takes one end
-  rozen: (X) => atStack(X, [{ who: "bouwerA", flank: [-1, 10] }, { who: "vrouw", carry: ["slinger"], walkF: CARRY, flank: [-1, 36], lag: 800 }], async (Y, [A, V]) => {
+  rozen: (X) => atStack(X, [{ who: "bouwerA", flank: [-1, 10] }, { who: "vrouw", carry: ["slinger"], laden: true, flank: [-1, 36], lag: 800 }], async (Y, [A, V]) => {
     const { C } = Y;
     await $(C.hold([[A.a, UP, 1], [V.a, UP, 1]], 1200));
     propDrop(V.a, "slinger");
-    V.a.still = null;
+    V.a.carry = null;
     await hangRoses(Y);
     await $(C.hold([[A.a, STAND, 1], [V.a, STAND, 1]], 500));
     await Promise.all([walkTo(Y, A, A.a.x - 20), walkTo(Y, V, V.a.x - 20)]);
@@ -487,14 +501,18 @@ const SCENES = {
   // Sunday afternoon: the village gathers; the band crosses with its instruments, not playing
   verzamelen: (X) => {
     const ph = phoneOf();
-    return atStack(X, [{ who: "dorp", at: -50 }, { who: "kind", at: -80, lag: 600 }, !ph && { who: "vrouw", at: 60, lag: 1200 }], async (Y, M) => {
+    // the band sets off behind the villagers and crosses while they gather
+    const cross = (Y) => {
       const { C, legs, k } = Y, band = [{ who: "tuba", carry: ["tuba"] }, !ph && { who: "trom", carry: ["trommel"] }].filter(Boolean).map((s) => member(Y, s));
-      const cross = band.map((m, i) => C.wait(400 + i * 1300).then((ok) => ok && walkRoute(C, legs, m, k, onLeg(Y.L, Y.cx + Y.d * 190))).then((ok) => ok && C.exit(m.a, Y.d)));
+      return Promise.all(band.map((m, i) => C.wait(1800 + i * 1300).then((ok) => ok && walkRoute(C, legs, m, k, onLeg(Y.L, Y.cx + Y.d * 190))).then((ok) => ok && C.exit(m.a, Y.d))));
+    };
+    return atStack(X, [{ who: "dorp", at: -50 }, { who: "kind", at: -80, lag: 600 }, !ph && { who: "vrouw", at: 60, lag: 1200 }], async (Y, M) => {
+      const { C } = Y;
       await $(C.hold(M.map((m) => [m.a, STAND, toward(Y, m)]), 2400));
       await skyBeat(Y, M.slice(0, 2));
-      await Promise.all(cross);
+      await Y.begun;
       return $(C.wait(600));
-    });
+    }, null, cross);
   },
   stoet: (X) => stoet(X),
   branden: (X) => ring(X, async (Y, M) => {
@@ -523,11 +541,16 @@ const SCENES = {
 };
 // The ring round the fire: villagers (the child outermost), the band beside
 // it when it plays; upwind only in wind.
+// Who stands in it: ringN of them, the child last; the band when it plays.
+function ringCast(width, ctx, p, ph) {
+  const n = ringN(width, ctx, ph);
+  const folk = ["dorp", "vrouw", "bouwerA", "bouwerB", "oudere"].slice(0, Math.max(1, n - 1)).map((who) => ({ who })).concat([{ who: "kind" }]);
+  const band = p.band ? [{ who: "tuba", carry: ["tuba"] }, !ph && { who: "trom", carry: ["trommel"] }].filter(Boolean) : [];
+  return { folk, band };
+}
 function ring(X, act, quick) {
   const { p, W, run, ctx } = X, d = stackOf(W), b = d && firstBox(d), ph = phoneOf();
-  const c = b && DECOR.forPass(run.owner).find((q) => q.el === b.card.el), n = ringN(c ? c.width : 0, ctx, ph) + (ph || p.wild ? 0 : p.extra);
-  const folk = ["dorp", "vrouw", "bouwerA", "bouwerB", "oudere", "meterB"].slice(0, Math.max(1, n - 1)).map((who) => ({ who })).concat([{ who: "kind" }]);
-  const band = p.band ? [{ who: "tuba", carry: ["tuba"] }, !ph && { who: "trom", carry: ["trommel"] }].filter(Boolean) : [];
+  const c = b && DECOR.forPass(run.owner).find((q) => q.el === b.card.el), { folk, band } = ringCast(c ? c.width : 0, ctx, p, ph);
   const cx = b ? b.x + b.w / 2 : 0, lo = c ? c.l + 14 : 0, hi = c ? c.r - 14 : innerWidth;
   const spots = ringSpots(cx, lo, hi, folk.length + band.length, p.back, X.side > 0 ? -1 : 1, p.windy ? -1 : 0);
   const near = spots.slice(0, folk.length), far = spots.slice(folk.length);
@@ -543,15 +566,15 @@ function stoet(X) {
   const kinds = [{ who: "tuba", carry: ["tuba"] }, !ph && { who: "trom", carry: ["trommel"] }, { who: "drager", carry: ["lantaarn"] }, !ph && { who: "dorp" }, { who: "kind" }].filter(Boolean);
   const r = b && routeToCard(run, b.card.el, side, { room: 46 });
   if (!r) { light(X); return stroll(X, kinds); }
-  const k0 = look.hurry ? LOOKS.HURRY : 1, cx = b.x + b.w / 2;
-  return castPass(run, { side, legs: r.legs, stand: STAND, speed: 46 * k0, cycle: 520 / k0 }, async (C, legs) => {
+  const cx = b.x + b.w / 2;
+  return castPass(run, { side, legs: r.legs, stand: STAND, ...pace(X) }, async (C, legs) => {
     const L = legs[r.k], dir = legDir(L), half = 24 * d.data.scale;
     stretchLeg(L, cx - dir * 220, cx + dir * 200);
     const Y = { ...X, C, legs, k: r.k, L, d: dir, cx, half };
     const M = kinds.map((s) => member(Y, s)), band = M.filter((m) => m.who === "tuba" || m.who === "trom"), dr = M.find((m) => m.who === "drager");
     if (!p.wild) band.forEach((m, i) => bob(run, m.a, [0, -2, 0], { duration: 520, iterations: 40, delay: i * 260 }));
-    const stop = { leg: r.k, x: onLeg(L, cx - dir * (half + 16)), end: true, action: () => true };
-    const slip = look.slip && { leg: 0, min: 90, frame: SLIP };
+    const stop = { ...lineAt(legs, r.k, cx, half + 16, M.length, 26), end: true, action: () => true };
+    const slip = look.slip && { leg: 0, min: 90, frame: SLIP, who: (m) => m === M[0] };
     if (!(await groupPass(C, legs, M, { side, gap: 26, stops: [stop], stand: STAND, slip }))) return;
     band.forEach((m) => m.a.el.sq.getAnimations().forEach((an) => an.cancel()));
     // the band steps aside, past the stack
@@ -562,6 +585,7 @@ function stoet(X) {
       if (i < p.tries - 1) { emberSmoke(run, d, { n: 2, up: 8 }); await hold(C, dr, STAND, 700, dir); }
     }
     const lit = light(Y);
+    Y.p = { ...p, look: skyLook(X.ctx, { warm: true }) };
     C.pose(dr.a, STAND, dir);
     const rest = M.filter((m) => !band.includes(m)), spots = ringSpots(cx, Math.min(L.x0, L.x1), Math.max(L.x0, L.x1), rest.length, p.back, -dir, p.windy ? -1 : 0);
     await Promise.all(rest.map((m, i) => spots[i] != null ? C.walk(m.a, L, spots[i]).then((ok) => ok && (C.pose(m.a, STAND, toward(Y, m)), true)) : true));
@@ -578,7 +602,7 @@ async function play(run, ctx) {
   W.side = -W.side;
   W.seq++;
   if (!(await run.settle(1500))) return;
-  const D = diaryOf(run, "pvDate", {}), p = plan(ctx, D.st);
+  const D = diaryOf(run, "pvDate", { el: null }), p = plan(ctx, D.st);
   const X = { run, ctx, p, D, W, S: sprites(), side: W.side, look: LOOKS.of(ctx) };
   layStack(X);
   await SCENES[p.scene](X);
@@ -604,6 +628,6 @@ defineSeason({
   },
   internals: {
     ART, PV_PAL, sprites, ADULT, LONG, KIND, PEOPLE, people, BULT, STATES, VERTE, LADDER, LAT_OP, VORK, BUNDEL, LAT, BOEKJE, SLINGER, TUBA, TROMMEL, LANTAARN,
-    JUMP, SLIP, STAND, REACH, UP, CARRY, GLOW_MAX, TONGUES, TONGUE_H, plan, ringN, ringSpots, glowOf, dayOf,
+    SLIP, STAND, REACH, UP, CARRY, GLOW_MAX, TONGUES, TONGUE_H, plan, ringN, ringCast, ringSpots, glowOf, dayOf,
   },
 });

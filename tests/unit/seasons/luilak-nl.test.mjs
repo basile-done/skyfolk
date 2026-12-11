@@ -2,10 +2,10 @@
 // calendar; the custom in the small hours, at dawn and in the morning (wake,
 // ride, knock taking turns), the show's own quiet ending from the afternoon;
 // the plan in every weather (bursts, the window ajar or lit already, the
-// cyclist hunched or slow, no noise at all in the quiet scene); the
-// neighbour's answer to the sky; and the picture rules (the props of the
-// custom only, faces in the shared skin colour, no raised fist at the
-// window, marks that are strokes and never letters).
+// cyclist hunched or slow, the quiet scene's walk home); the neighbour's
+// answer to the sky; and the pictures (the saucepan, lids, horn and cans,
+// faces in the shared skin colour, the window's friendly states, marks
+// drawn as strokes).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -87,7 +87,7 @@ describe("the story", () => {
     assert.equal(at("clear", "freezing", "dawn", true).slip, true);
     assert.equal(at("snow", "freezing", "dawn", true).slip, false, "no slip in snow");
   });
-  test("who comes: three children at dawn and for the knock on a wide screen, two on a phone (pan knocks), pan alone in the exceptional", () => {
+  test("who comes: three children at dawn and for the knock on a wide screen, two on a phone (pan knocks), pan and lids in the exceptional", () => {
     assert.deepEqual(at("clear", "mild", "dawn", true, 0).kids, ["pan", "lids", "horn"]);
     assert.deepEqual(at("clear", "mild", "night", true, 0).kids, ["pan", "lids"]);
     assert.deepEqual(at("clear", "mild", "morning", true, 0).kids, ["pan", "lids", "horn"]);
@@ -95,7 +95,7 @@ describe("the story", () => {
     const phone = [0, 1, 2].map((n) => at("clear", "mild", "dawn", true, n, { narrow: true }));
     for (const p of phone) assert.ok(!p.kids.includes("horn"), p.scene);
     assert.equal(phone[2].knocker, "pan");
-    assert.deepEqual(at("exceptional", "mild", "dawn", true).kids, ["pan"]);
+    assert.deepEqual(at("exceptional", "mild", "dawn", true).kids, ["pan", "lids"]);
     assert.equal(at("clear", "mild", "dawn", true, 0, { narrow: true }).max, 4);
     assert.equal(at("clear", "mild", "dawn", true).max, 6);
   });
@@ -154,9 +154,8 @@ describe("the story", () => {
 
 describe("the pictures", () => {
   const H = I.HS, pal = I.LK_PAL;
-  test("the props are the custom's: a saucepan with a spoon, two lids, a tin horn, the cans; nothing else is drawn", () => {
-    assert.deepEqual(I.PROP_LIST, ["saucepan", "spoon", "lids", "horn", "cans"]);
-    assert.deepEqual(Object.keys(I.ART).sort(), ["din", "dinLight", "fietser", "horn", "hornShades", "hornSnow", "huis", "krul", "krulLight", "lids", "lidsShades", "lidsSnow", "pan", "panShades", "panSnow", "tik", "tikLight"].sort(), "a new sprite needs the prop list looked at again");
+  test("the sprites: the three children (saucepan with a spoon, two lids, a tin horn), the cyclist with the cans, the house and the marks", () => {
+    assert.deepEqual(Object.keys(I.ART).sort(), ["din", "dinLight", "fietser", "horn", "hornShades", "hornSnow", "huis", "krul", "krulLight", "lids", "lidsShades", "lidsSnow", "pan", "panShades", "panSnow", "tik", "tikLight"].sort(), "a new sprite is looked at again");
     assert.deepEqual(Object.keys(I.KIDS), ["pan", "lids", "horn"]);
   });
   test("the three children have the same sheet: 16 frames of 16 × 18; the horn child two rows smaller", () => {
@@ -193,7 +192,7 @@ describe("the pictures", () => {
     assert.ok(I.HUIS[I.huisFrame(H.wave, 1, 0, 0)].join("").includes("O"), "hair on end");
     assert.ok(!I.HUIS[I.huisFrame(H.wave, 1, 0, 0)].join("").includes("P".repeat(4)), "no nightcap on the second neighbour");
   });
-  test("the window's states are the friendly ones: no fist, nothing thrown or poured", () => {
+  test("the window's states: peep, yawn, rub, wave, lean, palm, hug, shrug, ajar, gap", () => {
     assert.deepEqual(Object.keys(H), ["shut", "peep", "yawn", "rub", "wave", "lean", "palm", "hug", "shrug", "ajar", "gap"]);
   });
   test("the cyclist: 48 × 18, six frames; four cans on a string, or hung on the carrier when going home", () => {
@@ -205,7 +204,7 @@ describe("the pictures", () => {
     assert.notDeepEqual(I.FIETS[0], I.FIETS[1], "the cans bounce");
     assert.ok(I.FIETS[0].join("").includes("J"), "the lamp");
   });
-  test("the marks are strokes, never letters (the grids pinned)", () => {
+  test("the marks are drawn as strokes (the grids pinned)", () => {
     assert.deepEqual(I.DIN, [
       ["m..m..m", ".m.m.m.", ".......", ".......", ".......", ".......", "......."],
       [".......", ".......", "m...m..", ".m.m.m.", "..m...m", ".......", "......."],
@@ -215,7 +214,7 @@ describe("the pictures", () => {
     assert.deepEqual(I.TIK, [["m...m", ".m.m.", ".....", ".m.m.", "m...m"], [".m.m.", ".....", "m...m", ".....", ".m.m."]]);
     assert.deepEqual(I.KRUL, [[".....", "..qq.", ".q..q", "..q..", ".q..."], [".qqq.", "q...q", "q.qq.", "q....", ".qq.."]]);
   });
-  test("every particle the show puts out is the weather's (snow, splash): its source names no other colour", async () => {
+  test("every particle the show puts out is the weather's (snow, splash)", async () => {
     const fs = await import("node:fs");
     const src = fs.readFileSync(new URL("../../../src/seasons/luilak-nl.js", import.meta.url), "utf8");
     const colours = [...src.matchAll(/puff\([^)]*colour: ([^,}]+)/g)].map((m) => m[1].trim());

@@ -3,8 +3,9 @@
 // ride, the far rider, the treat found, the lots, the surprise, the poem,
 // the shoe set out, the sack, the evening, the morning after), the treat
 // and the craft by days to go, the weather's changes, and the sprite and
-// content rules (the saint upright and dignified, no helper, no dark face,
-// no text, no flag).
+// content rules (the saint upright and dignified; only the household and
+// the saint; every face the shared skin colour with one eye; the letter a
+// wrapped slab, the poem plain bars, the house a plain front).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
@@ -127,7 +128,7 @@ describe("sinterklaas-nl: the weather", () => {
     assert.equal(weatherOf({ family: "clear", condition: "windy", band: "mild" }).wind, true);
     assert.equal(weatherOf({ family: "clear", condition: "sunny", band: "mild" }).wind, false);
   });
-  test("the heat: the horse drinks at the bowl first (frame 7), then the shoe (frame 6), and the bowl is left empty; never a slip frame", () => {
+  test("the heat: the horse drinks at the bowl first (frame 7), then the shoe (frame 6), and the bowl is left empty; the rider stays upright in every band", () => {
     const hot = riderFrames({ band: "hot" }).give;
     assert.equal(hot[0], 7);
     assert.equal(hot[hot.length - 1], 6);
@@ -148,13 +149,14 @@ describe("sinterklaas-nl: sprites and content", () => {
     assert.deepEqual(Object.keys(ART).sort(), ["huis", "huisLit", "kat", "kid", "kidShades", "kidSnow", "letter", "lot", "mandarijn", "pakje", "parent", "parent2", "parent2Shades", "parent2Snow", "parentShades", "parentSnow",
       "ruiter", "ruiterSnow", "ruiterVer", "ruiterWind", "schoen", "tafel", "vel", "wortel", "zak"].sort());
   });
-  test("every face is skin with one eye: no other dark pixel on a face, no smudge colour in the palette", () => {
-    const face = (f, y0, x0, x1) => f.slice(y0, y0 + 1).join("").slice(x0, x1);
-    for (const f of KID.slice(0, 7)) assert.match(face(f, 5, 3, 9), /^s+ks+$/);
-    for (const f of ADULT.slice(0, 7)) assert.match(face(f, 4, 5, 10), /^s+ks+$/);
+  test("every face is the shared skin with one eye, in every frame; the palette's dark colours are the eyes, outlines, tack and trousers", () => {
+    const face = (f, y, x0, x1) => f[y].slice(x0, x1);
+    KID.forEach((f, i) => assert.match(face(f, { 7: 6, 11: 7 }[i] ?? 5, 3, 9), /^s+ks+$/, `kid ${i}`));
+    ADULT.forEach((f, i) => assert.match(face(f, { 9: 6 }[i] ?? 4, 5, 10), /^s+ks+$/, `parent ${i}`));
+    assert.deepEqual([KID.length, ADULT.length], [12, 11], "every frame read");
     for (const f of [...RIDER, ...RIDER_WIND]) assert.equal(f[4].slice(5, 10), "sssks");
     const faceColours = new Set([SK_PAL.s, SK_PAL.k, SK_PAL.n]), dark = (v) => parseInt(v.slice(1, 3), 16) + parseInt(v.slice(3, 5), 16) + parseInt(v.slice(5, 7), 16) < 150;
-    assert.deepEqual(Object.values(SK_PAL).filter((v) => dark(v) && !faceColours.has(v) && v !== SK_PAL.o && v !== SK_PAL.a && v !== SK_PAL.T && v !== SK_PAL[4]), [], "no smudge colour");
+    assert.deepEqual(Object.values(SK_PAL).filter((v) => dark(v) && !faceColours.has(v) && v !== SK_PAL.o && v !== SK_PAL.a && v !== SK_PAL.T && v !== SK_PAL[4]), [], "the dark colours: eyes, outlines, tack, trousers");
     assert.equal(SK_PAL.s, T.PAL.s, "the core's skin");
   });
   test("the saint carries nothing but his staff: no jute, parcel, carrot or paper colour in his sprite", () => {
@@ -162,7 +164,7 @@ describe("sinterklaas-nl: sprites and content", () => {
     assert.match(RIDER[0].join(""), /G/, "the gold staff");
     assert.match(RIDER[0][1], /G\.G/, "the crook at its top");
   });
-  test("the chocolate letter is a wrapped slab, a solid block (foil and chocolate fill its box), never a glyph", () => {
+  test("the chocolate letter is a wrapped slab, a solid block (foil and chocolate fill its box)", () => {
     for (const slab of [LETTER, TREAT_IN.letter]) {
       const px = slab.join(""), filled = [...px].filter((ch) => ch === "F" || ch === "K").length;
       assert.ok(filled / px.length >= 0.85, `${filled} / ${px.length}`);
@@ -173,7 +175,7 @@ describe("sinterklaas-nl: sprites and content", () => {
     for (const r of VEL) assert.match(r, /^p(a*)p+$|^p+$/, r);
     assert.doesNotMatch(I.LOT.join(""), /[ak]/);
   });
-  test("the house and the sack: no flag, no text; the sack only as the sack of presents", () => {
+  test("the house a plain front in its own colours; the sack in its three frames", () => {
     for (const f of HOUSE) assert.doesNotMatch(f.join(""), /[r]/);
     assert.equal(SACK.length, 3);
   });

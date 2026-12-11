@@ -1,7 +1,7 @@
 // Luilak on the mock dashboard: at dawn the children bang under the
 // shuttered house until it opens, then it shuts again; in the small hours
 // the lamp comes on before the window opens, and the cyclist rides by with
-// a lamp; the quiet afternoon and evening make no mark at all; umbrellas on
+// a lamp; the quiet afternoon and evening keep the marks away; umbrellas on
 // the children in rain and none at the window; no cyclist in a storm; a
 // phone (one house, no horn); no cards (the bottom edge, the din still
 // drawn); the real date. Scrolling, dialogs and teardown: the conformance
@@ -65,7 +65,7 @@ describe("Luilak", () => {
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 120000 });
 
   for (const [label, wx] of [["afternoon", { condition: "sunny", phase: "afternoon", rising: false }], ["evening", { condition: "clear-night", phase: "night", rising: false }]]) {
-    h.test(`${label}: the quiet street, the children going home, no mark of noise anywhere`, async (p) => {
+    h.test(`${label}: the quiet street: the children going home, the marks gone`, async (p) => {
       await install(p);
       await until(p, () => __seen("pan").length === 1, null, 25000);
       const marks = await p.evaluate(() => __watch(18000, () => __marks()));

@@ -24,7 +24,7 @@
     "cold": "It is cold but not freezing: the cover is laid ready beside the pots.",
     "snow": "Snow counts as frost here: the pots are covered and the seedlings stay in.",
     "rain": "In rain nobody waters; the rain does it.",
-    "storm": "In a storm the gardener only reads the thermometer, does what the cold asks and hurries in.",
+    "storm": "In a storm the gardener hurries, waters nothing and does not stop at the window.",
     "hot": "In the heat the leaves hang until they are watered, twice.",
     "mild": "A mild day: a nod at the thermometer and the watering can."
   },

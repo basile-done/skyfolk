@@ -17,8 +17,8 @@
 Small hours, snow: snow on the mitre and the horse, hoofprints in the caps, snow on the shoe's toe | sinterklaas-nl:lead:3,snowy,night,rising,freezing,-4
 Small hours, frost: the bowls iced, the horse's breath | sinterklaas-nl:lead:3,clear-night,night,rising,freezing,-6
 Dusk, rain: the child under an umbrella, the shoe close against the door | sinterklaas-nl:lead:3,rainy,dusk,7
-Small hours, storm: one stop, the cape streaming, no umbrella | sinterklaas-nl:lead:3,lightning-rainy,night,rising,8
-Small hours, hot: the horse drinks the bowl dry; no sunglasses on the rider | sinterklaas-nl:lead:3,clear-night,night,rising,hot,31
+Small hours, storm: one stop, the cape streaming, the rider unchanged | sinterklaas-nl:lead:3,lightning-rainy,night,rising,8
+Small hours, hot: the horse drinks the bowl dry; the rider unchanged | sinterklaas-nl:lead:3,clear-night,night,rising,hot,31
 Morning, fog: the far rider faint, the pane lit | sinterklaas-nl:lead:2,fog,morning,rising,6
 Phone (390): 5 Dec dusk, the house, its shoe and the sack on one card | sinterklaas-nl:day,cloudy,dusk,4
 Phone (390): 6 Dec, the child with the cat and the folded sack | sinterklaas-nl:after,fog,morning,rising,6

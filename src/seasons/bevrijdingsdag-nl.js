@@ -1,7 +1,7 @@
 // bevrijdingsdag-nl: Bevrijdingsdag, 5 May: runners carry a steady flame over the cards before dawn, a flag is put out on a house at sunrise, the flame lights a fire bowl on the square, a band plays to a picnic blanket, the flag comes in at dusk and a band plays on the water in the evening
 //
-// Liberation Day. The day begins at solar midnight and not a second earlier:
-// the show has no lead-up, so nothing at all plays on the evening of 4 May.
+// Liberation Day. The day begins at solar midnight of 5 May; the show is
+// that one day.
 // A quiet, glad show: at most four figures at a time, every flame a single
 // steady frame with a glow that never pulses, every change of a fire a
 // cross-fade. The national flag only as one small flag on one house, plain
@@ -11,7 +11,7 @@
 //
 // The story, by time of day (playOf() decides; the unit tests pin it down):
 //   small hours: "relay": two runners carry the flame over the dark cards;
-//     one lights the other's torch from their own. Nothing else is drawn.
+//     one lights the other's torch from their own. The cast is the two runners.
 //   dawn: "flag" (until it is out): a householder puts the flag out at the
 //     door; then "arrive": a runner brings the flame to the fire bowl on the
 //     square and lights it while three townspeople clap; then "relay" again.
@@ -26,8 +26,8 @@
 // What stands on the cards follows from the time of day and what the date
 // has seen (standing()), so a page opened at any hour is right.
 // Weather: the shared looks for the townspeople (umbrella, snow, glow, hurry,
-// slip, breath, sunglasses); the runners carry no umbrella (a small flame and
-// a hand cupped by it in rain); the flag hangs, flies, flutters or streams
+// slip, breath, sunglasses); the runners' hands are full with the torch (a
+// small flame and a hand cupped by it in rain); the flag hangs, flies, flutters or streams
 // with the wind; storms and the exceptional cover both stages (no music, no
 // sitting); rain and snow keep the blanket rolled; the bowl burns low in a
 // storm and steams in rain and snow.
@@ -52,7 +52,7 @@ const KD = { W: 12, H: 16, bx: 3, bw: 5, hx: 4, hw: 4, f1: 4, t0: 5, t1: 9, l0: 
 const RN = { ...AD, hair: "l", leg: (y) => (y < AD.l0 + 2 ? "N" : "s") };
 // arm paths from the shoulder ([dx, dy]; the last pixel is the hand)
 const ARM = {
-  down: [[0, 0], [0, 1], [0, 2], [0, 3]], back: [[0, 0], [0, 1], [0, 2], [0, 3]], swing: [[0, 0], [-1, 1], [-1, 2]],
+  down: [[0, 0], [0, 1], [0, 2], [0, 3]], swing: [[0, 0], [-1, 1], [-1, 2]],
   up: [[0, 0], [0, -1], [1, -2], [1, -3], [1, -4]], torch: [[0, 0], [1, -1], [1, -2], [1, -3], [1, -4], [1, -5]],
   fwd: [[0, 0], [1, 0], [2, 0], [3, 0]], reach: [[0, 0], [1, -1], [2, -2], [3, -3], [3, -4]], knee: [[0, 0], [1, 1], [1, 2], [1, 3], [1, 4]],
   clap: [[0, 0], [1, 1], [2, 1]], clap2: [[0, 0], [1, 1], [2, 2]], carry: [[0, 0], [1, 1], [1, 2]],
@@ -76,7 +76,7 @@ function fig(Z, o = {}) {
   for (let y = f1 + 1; y < t0; y++) UH(hx + 1, hx + 2, y, "s");
   for (let y = t0; y <= t1; y++) UH(bx, bx + bw - 1, y, top);
   const arm = (sx, path) => path.forEach(([ax, ay], i) => U(sx + ax, t0 + 1 + ay, i === path.length - 1 ? "s" : sleeve));
-  if (o.back !== null) arm(bx - 1, ARM[o.back || "back"]);
+  if (o.back !== null) arm(bx - 1, ARM[o.back || "down"]);
   arm(bx + bw, ARM[o.arm || "down"]);
   (o.hands || []).forEach(([x, y]) => U(bx + bw + x, t0 + 1 + y, "s"));
   return out(g);
@@ -96,8 +96,8 @@ const F = { stand: 6, up: 7, clap: [8, 9], sit: 10, sway: [10, 11], reach: 12, c
 // held forward, 8 bent, hands on the knees, 9 stand, the free hand cupped by the flame
 const run4 = (o) => RUN.map((legs) => fig(RN, { legs, ...o }));
 const RO = { top: "V", bare: true, arm: "torch", back: "swing" };
-const LOPER = [...run4(RO), fig(RN, { ...RO, legs: "tuck" }), fig(RN, { ...RO, legs: [-3, 3], back: "up" }), fig(RN, { ...RO, back: "back" }),
-  fig(RN, { ...RO, arm: "fwd", back: "back" }), fig(RN, { ...RO, bend: true, arm: "knee", back: null }), fig(RN, { ...RO, back: null, hands: [[2, -5]] })];
+const LOPER = [...run4(RO), fig(RN, { ...RO, legs: "tuck" }), fig(RN, { ...RO, legs: [-3, 3], back: "up" }), fig(RN, { ...RO, back: "down" }),
+  fig(RN, { ...RO, arm: "fwd", back: "down" }), fig(RN, { ...RO, bend: true, arm: "knee", back: null }), fig(RN, { ...RO, back: null, hands: [[2, -5]] })];
 const R = { stand: 6, fwd: 7, bent: 8, cup: 9 };
 // where the torch's grip is pinned (px in the runner's box), per frame
 const GRIP_ART = { up: [11, 3], 7: [13, 8], 8: [12, 14] };
@@ -247,14 +247,14 @@ function houseOn(X) {
   const { run, S, W, P } = X;
   return run.decorate({
     id: "house", zone: "top-right", w: HB_W, h: HB_H, inset: 6, sink: 0, reach: 6,
-    pick: onCardEl(W.houseEl), data: { lit: P.lit ? 1 : 0, flag: P.flag ? 1 : 0, ff: P.ff },
+    pick: onCardEl(W.houseEl), data: { lit: P.lit ? 1 : 0, flag: P.flag ? 1 : 0, ff: P.ff, wind: P.wind },
     draw: (box) => {
       const D = box.data, sp = S.vlag;
       box.el.innerHTML = frameHtml(S.huis, D.lit, HX, HY) + (D.flag ? `<div data-k="flag" style="position:absolute;left:${FX}px;top:${FY}px;width:${sp.w}px;height:${sp.h}px;transform-origin:36px 28px">${frameHtml(sp, D.ff, 0, 0)}</div>` : "");
       const w = box.el.querySelector('[data-k="flag"]');
       if (!w || !D.flag || D.ff === 0) return;
       if (D.ff === 3) run.loop(w.querySelector("img"), sp.w, 640, 2, 3);
-      sway(w, X.P.wind, { k: 0.5 });
+      sway(w, D.wind, { k: 0.5 });
     },
     grow: fadeIn, leave: fadeOut,
   });
@@ -342,6 +342,7 @@ function place(X, scene) {
   else if (!wantHouse && propLive(W.house)) { DECOR.retire(W.house); W.house = null; }
   if (propLive(W.house)) {
     setDecor(W.house, "lit", P.lit ? 1 : 0);
+    setDecor(W.house, "wind", P.wind);
     if (scene !== "flag" && scene !== "strike") { setDecor(W.house, "ff", P.flag ? P.ff : 0); setDecor(W.house, "flag", P.flag ? 1 : 0); }
   }
   if (P.bowl && W.bowlEl && !propLive(W.fire)) W.fire = bowlOn(X);
@@ -355,7 +356,8 @@ function place(X, scene) {
 
 // ---- the people
 // data-sf-actor names: the runners loper and loperB, the townspeople buur, buurvrouw, bewoner and kind
-const WHO = { visitor: { name: "buur" } };
+// (the self-test looks for the visitor by this name)
+const WHO = { name: "buur" };
 const hurry = (X) => (X.look.hurry ? LOOKS.HURRY : 1);
 function person(X, C, kind, umb) {
   const { run, S, look } = X, k = hurry(X), kid = kind === "kind";
@@ -363,8 +365,8 @@ function person(X, C, kind, umb) {
     umbrella: umb || (kid ? [-10, -18] : [-8, -16]), strips: { snow: S[kind + "Snow"], shades: S[kind + "Shades"] }, glow: 60, mouth: kid ? [5, 10] : [6, 12],
   }) });
 }
-// A runner with a torch (lit or not): no umbrella in any weather, the flame
-// a single frame with a glow that never pulses.
+// A runner with a torch (lit or not), both hands busy with it in any weather;
+// the flame a single frame with a steady glow.
 function runner(X, C, kind, lit) {
   const { run, S, look, P } = X, k = hurry(X), sp = S.fakkel;
   const a = C.actor(S[kind], kind, { speed: 95 * k, cycle: 360 / k, dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S[kind + "Snow"] }, mouth: [6, 12] }) });
@@ -382,10 +384,12 @@ async function light(X, a) {
   X.run.fx(gl, [{ opacity: 0 }, { opacity: 0.9 }], o);
   return X.run.fx(fl, [{ opacity: 0 }, { opacity: 1 }], o).finished.then(() => true, () => false);
 }
+// a runner with the torch up and its glow is 64 px tall: the room a runner's route asks
+const TORCH_ROOM = 66;
 const slipper = (X) => () => X.slip && !(X.slip = false);
 const hold = (C, list, ms, every = 420) => $(C.hold(list, ms, every));
 // a figure stepping back in at a door: fades where it stands
-const inDoor = (C, a) => $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], 500));
+const inDoor = (C, a) => $(throughDoor(C, a, a.x, false, { step: 0, ms: 500 }));
 // notes rising every 1.5 s from where at() says ({ parent, x, y, fixed }), until stopped
 function notes(X, at) {
   const { run, S, P } = X;
@@ -406,8 +410,8 @@ function notes(X, at) {
 // ---- scenes
 // A visit to the thing on card el: the route there, then act(X, C, legs, k, L, d);
 // without a route a stand-in walks along the bottom of the screen.
-async function atCard(X, el, act, kind = WHO.visitor.name) {
-  const { run, side } = X, r = el && routeToCard(run, el, side, { room: 60 });
+async function atCard(X, el, act, kind = WHO.name, room = 60, r = el && routeToCard(X.run, el, X.side, { room })) {
+  const { run, side } = X;
   if (!r) return stroll(X, kind);
   return castPass(run, { side, legs: r.legs, stand: 6 }, async (C, legs) => {
     const L = legs[r.k];
@@ -426,15 +430,17 @@ const bowlX = (W) => { const b = firstBox(W.fire); return b && b.x + b.w / 2; };
 async function doorWave(X, C, legs) {
   const { W } = X, g = legOnCard(legs, W.houseEl), b = firstBox(W.house);
   if (g < 0 || !b) return;
-  const L = legs[g], h = person(X, C, "bewoner");
-  await routeStepIn({ C, L }, h, onLeg(L, b.x + HX + (DOOR + 1) * SC), 1, 800);
+  const L = legs[g], h = person(X, C, "bewoner"), door = b.x + HX + (DOOR + 1) * SC;
+  stretchLeg(L, door - 20, door + 20, 12);
+  await routeStepIn({ C, L }, h, onLeg(L, door), 1, 800);
   await hold(C, [[h, F.up, 1]], 9000);
   await inDoor(C, h);
 }
 
 // At the house: without a route to it the flag still goes out (or in), and the householder walks along the bottom.
 async function atHouse(X, out, act) {
-  if (routeToCard(X.run, X.W.houseEl, X.side, { room: 60 })) return atCard(X, X.W.houseEl, act, "bewoner");
+  const r = routeToCard(X.run, X.W.houseEl, X.side, { room: 60 });
+  if (r) return atCard(X, X.W.houseEl, act, "bewoner", 60, r);
   diaryMark(X.D, out ? "up" : "down");
   await flagSet(X, out);
   return stroll(X, "bewoner");
@@ -443,7 +449,7 @@ async function atHouse(X, out, act) {
 const SCENES = {
   // the small hours (and now and then at dawn): the flame carried over the cards, one torch lit from the other
   relay: (X) => {
-    const { run, side, P, ctx } = X, legs = routeVia(run, { side, room: 60, max: 4 });
+    const { run, side, P, ctx } = X, legs = routeVia(run, { side, room: TORCH_ROOM, max: 4 });
     return castPass(run, { side, legs, stand: 6 }, async (C, legs) => {
       const a = runner(X, C, "loper", true), m = { a }, slip = slipper(X);
       if (!legs) return C.stroll(a, side, 9000);
@@ -503,8 +509,10 @@ const SCENES = {
   // dawn and morning: a runner brings the flame to the bowl on the square and lights it (or lifts the torch by it), three townspeople clap
   arrive: async (X) => {
     const { run, W, D, P } = X;
-    if (!(W.fire && bowlX(W) != null && routeToCard(run, W.bowlEl, X.side, { room: 60 }))) {
-      if (!D.st.lit && propLive(W.fire)) { diaryMark(D, "lit"); emberSet(run, W.fire, "flame", 1500); }
+    const r = W.fire && bowlX(W) != null && routeToCard(run, W.bowlEl, X.side, { room: TORCH_ROOM });
+    // no bowl to reach on this dashboard: it is lit unseen (or not at all), and the story goes on
+    if (!r) {
+      if (!D.st.lit) { diaryMark(D, "lit"); if (propLive(W.fire)) emberSet(run, W.fire, "flame", 1500); }
       return stroll(X, "loper");
     }
     return atCard(X, W.bowlEl, async (X, C, legs, k, L, d) => {
@@ -534,7 +542,7 @@ const SCENES = {
       tp(C, a, R.stand, d);
       await $(C.wait(400));
       await Promise.all([$(walkOff(C, legs, m)), C.wait(700).then((ok) => ok && Promise.all(folk.map((p) => $(routeStepOut({ C, L }, p, d)))))]);
-    });
+    }, "loper", TORCH_ROOM, r);
   },
   // morning and dusk: two townspeople come to look at the burning bowl
   gather: (X) => atCard(X, X.W.bowlEl, async (X, C, legs, k, L, d) => {
@@ -591,16 +599,16 @@ const SCENES = {
     const { run, side, W, P } = X;
     const stop = notes(X, () => { const p = W.raft && actorAt(W.raft); return p && { parent: run.stage, x: p.x + (Math.random() - 0.5) * 60, y: p.top + 26, fixed: true }; });
     try {
-      const cards = DECOR.forPass(run.owner).filter((c) => c.room >= 48 && c.width >= 160), low = byTop(cards).pop();
-      if (!low) return run.sleep(16000);
+      // the lowest card clear of the water and the raft at the bottom
+      const cards = DECOR.forPass(run.owner).filter((c) => c.room >= 48 && c.width >= 160 && c.top < innerHeight - 90), low = byTop(cards).pop();
+      if (!low) return await stroll(X, "buur");
       return await castPass(run, { side, legs: [cardLeg(low, side, 20)], stand: 6 }, async (C, legs) => {
-        const L = legs[0], d = legDir(L), kinds = narrow() ? ["buur"] : ["buur", "kind"], seat = L.y;
+        const L = legs[0], d = legDir(L), kinds = narrow() ? ["buur"] : ["buur", "kind"];
         const as = kinds.map((kind) => person(X, C, kind)), xs = as.map((a, i) => onLeg(L, (L.x0 + L.x1) / 2 + d * (14 - 30 * i)));
         await Promise.all(as.map((a, i) => C.wait(i * 700).then((ok) => ok && $(walkRoute(C, legs, { a }, 0, xs[i])))));
         const face = (a) => Math.sign(innerWidth / 2 - a.x) || 1;
         if (P.sit) { await hold(C, as.map((a) => [a, F.sit, face(a)]), 600); await hold(C, as.map((a) => [a, F.sway, face(a)]), 9800, 700); }
         else await hold(C, as.map((a) => [a, F.stand, face(a)]), P.wild ? 2500 : 8000);
-        as.forEach((a) => C.place(a, a.x, seat));
         await hold(C, as.map((a) => [a, F.stand, d]), 500);
         await Promise.all(as.map((a) => $(routeStepOut({ C, L }, a, d))));
       });

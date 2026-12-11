@@ -4,8 +4,8 @@
 // to right over four days.
 //   Thu   a hall on one card: a bare float under a truss, a step platform at
 //         its high end; a volunteer climbs it with an armful and pins, a
-//         child pins low, the next colour fades in (the date remembers how
-//         far they got: dawn 0, morning 1, afternoon 2, dusk and evening 3,
+//         child pins low, the next colour fades in (the colours stay as far
+//         as they got: dawn 0, morning 1, afternoon 2, dusk and evening 3,
 //         each phase adds one); a visitor walks in over the cards and looks.
 //   Fri   the last colours (the sixth in the afternoon: they step back, the
 //         child claps); from dusk the finished floats roll along the widest
@@ -25,7 +25,7 @@
 const BC_PAL = {
   ...PAL,
   H: "#8e6bd6", h: "#6a4bb0", B: "#5b7fe0", P: "#f08fc0", q: "#f7c3dc", W: "#fbf7ee", Y: "#ffd23f", R: "#e8423f", G: "#4f9a4a", // flowers, leaf
-  F: "#d9cfae", f: "#b8ac86", T: "#8a6a4a", t: "#5e4630", M: "#8d97a3", K: "#2b2b33", L: "#fff3b8", // bare frame, timber, metal, tyre, lamp
+  F: "#d9cfae", f: "#b8ac86", T: "#8a6a4a", t: "#5e4630", M: "#8d97a3", K: "#2b2b33", L: "#ffb02e", m: "#7a4a12", // bare frame, timber, metal, tyre, lamp and its rim
   C: "#e9e4d8", J: "#3f6ea8", A: "#cfd8dc", S: "#b9b2a6", z: "#8f887c", // car, dungarees, apron, paving
 };
 // the people: 1 hair, 2 shirt or scarf, 3 dungarees, sweater or coat, 4 trousers
@@ -80,12 +80,12 @@ function adult(o = {}) {
 const W4 = [[-1, 1], [0, 0], [1, -1], [0, 0]];
 // the volunteers (steker): 0-3 walk, 4 jump, 5 slip, 6 stand, 7 reach high
 // (a flower in the hand), 8 reach low, 9-10 walk with an armful, 11 step
-// back and look up, 12 wave
-const SF = { stand: 6, high: 7, low: 8, carry: 9, look: 11, wave: 12 };
+// back and look up, 12 wave, 13 stretch (empty hand up)
+const SF = { stand: 6, high: 7, low: 8, carry: 9, look: 11, wave: 12, stretch: 13 };
 const steker = (cloth) => [
   ...W4.map((legs) => ({ legs, arm: "swing" })), { legs: "tuck", arm: "up" }, { legs: [-2, 2], arm: "up" }, {},
   { arm: "up", flower: 1, up: 1 }, { arm: "low", dy: 1 }, { legs: [-1, 1], arm: "carry", hold: "armful" }, { legs: [1, -1], arm: "carry", hold: "armful" },
-  { legs: [-1, 1], up: 1 }, { arm: "wave" },
+  { legs: [-1, 1], up: 1 }, { arm: "wave" }, { arm: "up", up: 1 },
 ].map((p) => adult({ cloth, ...p }));
 const STEKER = { stekerA: steker("bib"), stekerB: steker("apron") };
 // the watchers and visitors (kijker): 0-3 walk, 4 jump, 5 slip, 6 stand, 7
@@ -178,15 +178,17 @@ function floatFrame(kind, f, driver = true) {
   SHAPES[kind](g);
   return out(g);
 }
-const FLOATS = Object.fromEntries(FLOAT_KINDS.map((k) => [k, [0, 1].map((f) => floatFrame(k, f))]));
+// 0-1 rolling with the driver in the slot, 2 parked with the slot empty
+const FLOATS = Object.fromEntries(FLOAT_KINDS.map((k) => [k, [floatFrame(k, 0), floatFrame(k, 1), floatFrame(k, 0, false)]]));
+const PARKED = 2;
 // The hall's float: the snail, wheels still, no driver; step k shows the
 // first k colours, the rest is the bare frame with its mesh.
 const bare = (rows, k) => rows.map((r, y) => [...r].map((c, x) => (ORDER.includes(c) && ORDER.indexOf(c) >= k ? ((x + y) % 3 ? "F" : "f") : c)).join(""));
 const FILL = [0, 1, 2, 3, 4, 5, 6].map((k) => bare(floatFrame("slak", 0, false), k));
-// the lamps of the lit parade: single steady dots on each float's upper edges, on its outlined grid
+// the lamps of the lit parade: steady amber dots on each float's upper edges, on its outlined grid, each with a dark rim above so it reads on a white card too
 function lampjes(kind) {
   const rows = FLOATS[kind][0], g = grid(46, 28);
-  for (let x = 0; x < 44; x += 2) { const y = rows.findIndex((r) => r[x] !== "."); if (y >= 0 && y < 16) px(g, x + 1, y + 1, "L"); }
+  for (let x = 0; x < 44; x += 2) { const y = rows.findIndex((r) => r[x] !== "."); if (y >= 0 && y < 16) { px(g, x + 1, y + 1, "L"); px(g, x + 1, y, "m"); } }
   for (let x = 2; x < 36; x += 3) px(g, x + 1, 17, "L");
   return [out(g)];
 }
@@ -393,13 +395,14 @@ function vehicle(C, run, S, ctx, kind, lamps) {
   });
 }
 const rollLeg = (c, a) => cardLeg(c, 1, a.w / 2 + 6);
+const PARK_AT = 0.6; // where along its card a float parks, rolled in or set down
 // a float standing on a card (a decoration); at: where along the card (the place it rolled to), else the core picks the emptiest
 function parked(run, S, ctx, card, kind, at) {
   const sp = S[kind], snow = ctx.family === "snow";
   return run.decorate({
-    id: "praalwagens", zone: "centre-top", w: sp.w, h: sp.h, inset: 6, sink: 2, ...(at != null ? { at, slide: false } : { at: 0.55 }),
+    id: "praalwagens", zone: "centre-top", w: sp.w, h: sp.h, inset: 6, sink: 2, ...(at != null ? { at, slide: false } : { at: PARK_AT }),
     pick: onCardEl(card.el), data: { kind, hide: false }, grow: at != null ? () => {} : fadeIn, leave: fadeOut,
-    draw: (box) => { box.el.innerHTML = box.data.hide ? "" : frameHtml(sp, 0, 0, 0) + (snow ? frameHtml(S[kind + "Snow"], 0, 0, 0) : ""); },
+    draw: (box) => { box.el.innerHTML = box.data.hide ? "" : frameHtml(sp, PARKED, 0, 0) + (snow ? frameHtml(S[kind + "Snow"], 0, 0, 0) : ""); },
   });
 }
 
@@ -559,7 +562,7 @@ async function arrive(run, S, ctx, P, st, D, cards) {
   const ds = spots.slice(0, had).map((c, i) => propLive(st["park" + i]) || (st["park" + i] = parked(run, S, ctx, c, P.vehicles[i])));
   if (had >= spots.length) return passer(run, S, ctx, P, spots, ds);
   const card = spots[had], kind = P.vehicles[had], sp = S[kind];
-  const z = zoneBox({ zone: "centre-top", w: sp.w, h: sp.h, inset: 6, sink: 2, at: 0.6 }, card);
+  const z = zoneBox({ zone: "centre-top", w: sp.w, h: sp.h, inset: 6, sink: 2, at: PARK_AT }, card);
   if (!z) return stroll(run, S, ctx, P);
   const to = z.x + sp.w / 2, d = watchers(run, S, ctx, spots.map((c) => c.el), phone() ? 1 : P.crowd, 0);
   const on = { go: true, list: [] };
@@ -574,7 +577,7 @@ async function arrive(run, S, ctx, P, st, D, cards) {
     f.el.style.opacity = "0";
     const X = { C, L: legOn(card) }, drv = person(C, run, S, look, "stekerA");
     await routeStepIn(X, drv, onLeg(X.L, f.x + f.w / 2 + 10), -1, 700);
-    await hold(C, drv, SF.high, 900, -1);
+    await hold(C, drv, SF.stretch, 900, -1);
     await hold(C, drv, [SF.wave, SF.stand], 1800, -1);
     await $(C.wait(600));
     return routeStepOut(X, drv, 1, 26);
@@ -622,7 +625,7 @@ async function sunday(run, S, ctx, P, st, D, cards) {
         const M = [{ a: person(C, run, S, look, "kijkerA", "kijker") }, { a: person(C, run, S, look, "kind") }];
         if (innerWidth >= 1200) M.push({ a: person(C, run, S, look, "kijkerC", "kijker") });
         const act = (s) => C.hold([[M[0].a, WF.look, 1], [M[1].a, [KF.point, KF.stand], 1], ...(M[2] ? [[M[2].a, WF.stand, 1]] : [])], 2000, 500);
-        return groupPass(C, legs, M, { side: 1, gap: 24, stand: (m) => (m.a.sp.h < 40 ? KF.stand : WF.stand), stops: P.stop ? stops.map((s) => ({ leg: s.k, x: s.x + 20, action: () => act(s) })) : [], slip: look.slip && { leg: 0, frame: 5 } });
+        return groupPass(C, legs, M, { side: 1, gap: 24, stand: (m) => (m.a.sp.h < 40 ? KF.stand : WF.stand), stops: P.stop ? stops.map((s) => ({ leg: s.k, x: s.x + 20, action: () => act(s) })) : [], slip: look.slip && { leg: 0, frame: 5, who: (m) => m === M[0] } });
       }
       // one passer-by (small hours: walks on; dawn: the first visitor stays a while; dusk: picks up a fallen flower)
       const m = { a: person(C, run, S, look, P.scene === "leave" ? "kijkerB" : "kijkerC", "kijker") }, s0 = stops[0];
@@ -689,7 +692,7 @@ defineSeason({
     decor: { name: "the watchers", id: "kijkers", min: 1 },
   },
   internals: {
-    BC_PAL, ART, sprites, STEKER, SF, KIJKER, WF, KIND, KF, FLOATS, FLOAT_KINDS, FILL, LAMPS, CAR, HAL, STEPS, KLINKERS, STOEL, BLOEM, ORDER,
+    BC_PAL, ART, sprites, STEKER, SF, KIJKER, WF, KIND, KF, FLOATS, PARKED, FLOAT_KINDS, FILL, LAMPS, CAR, HAL, STEPS, KLINKERS, STOEL, BLOEM, ORDER,
     PARADE, CROWD, LIT, PARK, WAIT, SCENES, plan, fits, fillOf,
   },
 });

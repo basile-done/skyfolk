@@ -172,11 +172,11 @@ describe("the pictures", () => {
   });
   test("one figure only, the gardener: the art is exactly the house, the pots, the bed, the thermometer, what is carried and the gardener", () => {
     assert.deepEqual(Object.keys(I.ART).sort(), ["bed", "gevel", "last", "meter", "potten", "tuinier", "tuinierShades", "tuinierSnow"]);
-    for (const f of I.TUINIER) assert.doesNotMatch(chars(f), /[yLm]/, "no halo or gold on the figure");
+    for (const f of I.TUINIER) assert.doesNotMatch(chars(f), /[yLm]/, "the gardener's own colours");
     assert.equal(I.IJ_PAL.s, T.PAL.s, "the shared skin colour");
     assert.ok(I.TUINIER.every((f) => /s/.test(chars(f))));
   });
-  test("the thermometer: a strictly rising red column across the bands, frame 0 ending under the blue freezing tick; no digits, only ticks", () => {
+  test("the thermometer: a strictly rising red column across the bands, frame 0 ending under the blue freezing tick, plain ticks", () => {
     const top = (f) => f.findIndex((r) => r[1] === "m");
     const tops = I.METER.map(top);
     for (let i = 1; i < tops.length; i++) assert.ok(tops[i] < tops[i - 1], `frame ${i} higher than frame ${i - 1}`);

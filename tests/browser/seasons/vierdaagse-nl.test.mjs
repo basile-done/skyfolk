@@ -1,7 +1,7 @@
 // De Vierdaagse on the mock dashboard: the column on the cards with the
 // roadside tree (Tuesday to Thursday), the Via Gladiola on Friday (buckets
 // of gladioli, onlookers, a flower handed to each walker, the medal pinned
-// on), Friday evening, the rest in the shade in the heat and none in rain,
+// on), Friday evening, one walker slipping on ice, the rest in the shade in the heat and none in rain,
 // a phone, and no cards. Scrolling, dialogs and teardown: the conformance
 // suites.
 import { describe } from "node:test";
@@ -47,6 +47,39 @@ describe("De Vierdaagse", () => {
     await until(p, () => __bucketFrames().some((f) => f > 0), null, 10000);
     await until(p, () => __seen("walker").some((a) => a.querySelector('[data-look="pin"]')), null, 30000);
   }, { mode: "window", cfg: cfg(3, SUN), timeout: 120000 });
+
+  // Every walker of the first pass, and those of them that ever held a
+  // gladiolus; once the medal is on and the pass is over: the same.
+  const everyHanded = async (p) => {
+    await install(p);
+    await p.evaluate(() => {
+      window.__walkers = new Set(); window.__handed = new Set();
+      const tick = () => { for (const a of __seen("walker")) { __walkers.add(a); if (a.querySelector('[data-look="prop"]')) __handed.add(a); } requestAnimationFrame(tick); };
+      tick();
+    });
+    await until(p, () => __seen("walker").some((a) => a.querySelector('[data-look="pin"]')), null, 45000);
+    await until(p, () => __seen("walker").length === 0, null, 30000);
+    const r = await p.evaluate(() => [__walkers.size, [...__walkers].filter((a) => !__handed.has(a)).length]);
+    assert.ok(r[0] >= 2, `walkers: ${r[0]}`);
+    assert.equal(r[1], 0, `of ${r[0]} walkers, ${r[1]} went on with no gladiolus`);
+  };
+  h.test("Friday afternoon: every walker of the column is handed a gladiolus at a bucket", everyHanded, { mode: "window", cfg: cfg(3, SUN), timeout: 120000 });
+  h.test("a phone, Friday afternoon: at the one bucket every walker is handed a gladiolus", everyHanded, { mode: "window", viewport: PHONE, cfg: cfg(3, SUN), timeout: 120000 });
+
+  h.test("Tuesday morning on ice: one walker of the column slips", async (p) => {
+    await install(p);
+    await until(p, () => __seen("walker").length >= 3, null, 30000);
+    const n = await p.evaluate(async () => {
+      const slipped = new Set();
+      for (let t = 0; t < 25000; t += 50) {
+        for (const a of __seen("walker")) if (__frame(a) === 5) slipped.add(a);
+        if (slipped.size && !__seen("walker").length) break;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      return slipped.size;
+    });
+    assert.equal(n, 1);
+  }, { mode: "window", cfg: cfg(0, { condition: "sunny", phase: "morning", rising: true, temperature: -3 }), timeout: 90000 });
 
   h.test("Friday evening: a finisher wears the medal, one bucket stands", async (p) => {
     await install(p);

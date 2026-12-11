@@ -1,8 +1,7 @@
-// Bevrijdingsdag (5 May): one day, no lead-up and no afterglow, so nothing on
-// 4 May; the scene for each time of day and what the date has seen (the
+// Bevrijdingsdag (5 May): one day, with no lead-up and no afterglow; the scene for each time of day and what the date has seen (the
 // flag out, the bowl lit, the flag in), what stands on the cards, the four
-// shapes of a day, and the sprite rules (the flag alone in red, white and
-// blue, no pennant, steady single-frame flames).
+// shapes of a day, and the sprite rules (red, white and blue in the flag
+// alone, steady single-frame flames).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -22,22 +21,22 @@ const chars = (rows) => rows.join("");
 const DUTCH = T.SEASONS.filter((s) => (s.cultures || []).includes("netherlands"));
 
 describe("Bevrijdingsdag on the calendar", () => {
-  test("2027 to 2031: 5 May only (Wed, Fri, Sat, Sun, Mon); nothing on 4 May or 6 May", () => {
+  test("2027 to 2031: 5 May only (Wed, Fri, Sat, Sun, Mon), the days either side not", () => {
     const days = { 2027: 3, 2028: 5, 2029: 6, 2030: 0, 2031: 1 };
     for (const [ys, wd] of Object.entries(days)) {
       const y = +ys;
       assert.equal(new Date(Date.UTC(y, 4, 5)).getUTCDay(), wd, `${y}: the weekday`);
       assert.deepEqual(beat(y, 5, 5), [ID, "day", 0], `${y}-05-05`);
-      assert.equal(beat(y, 5, 4), null, `${y}-05-04: the Remembrance of the Dead, nothing plays`);
+      assert.equal(beat(y, 5, 4), null, `${y}-05-04`);
       assert.equal(beat(y, 5, 6), null, `${y}-05-06`);
     }
   });
-  test("with every Dutch show on: 5 May is this show alone, and 4 May never resolves to it", () => {
+  test("with every Dutch show on: 5 May is this show alone, and the show is 5 May alone", () => {
     for (let y = 2027; y <= 2031; y++) {
       assert.deepEqual(T.resolveAll(T.DAY.num(y, 5, 5), DUTCH).map((b) => [b.id, b.part]), [[ID, "day"]], `${y}-05-05`);
       for (const d of [4, 6]) assert.ok(!T.resolveAll(T.DAY.num(y, 5, d), DUTCH).some((b) => b.id === ID), `${y}-05-0${d}`);
     }
-    assert.ok(!DUTCH.some((s) => s.id !== ID && T.resolveAll(T.DAY.num(2027, 5, 4), [s]).length), "no Dutch show has a part on 4 May 2027");
+    assert.ok(!DUTCH.some((s) => s.id !== ID && T.resolveAll(T.DAY.num(2027, 5, 4), [s]).length), "4 May 2027 resolves to no Dutch show");
   });
   test("the facts: 5 May, no lead or after, every phase, the Netherlands, nationwide, since 0.3.1, its name", () => {
     assert.deepEqual(S.date.how.slice(0, 3), ["fixed", 5, 5]);
@@ -140,7 +139,7 @@ describe("the story", () => {
 });
 
 describe("the pictures and the content rules", () => {
-  test("the flag: red, white and blue on the pole and nothing else; those reds and blues nowhere else; no r or d anywhere; no pennant orange", () => {
+  test("the flag: red, white and blue on the pole; that red and blue in the flag alone; the only reds drawn are the flag's", () => {
     for (const f of I.VLAG) assert.doesNotMatch(chars(f), /[^RnJa.]/);
     for (const f of I.VLAG.slice(1)) assert.ok(/R/.test(chars(f)) && /n/.test(chars(f)) && /J/.test(chars(f)));
     for (const [k, a] of Object.entries(I.ART)) {
@@ -175,7 +174,7 @@ describe("the pictures and the content rules", () => {
     assert.equal(hand(8, [12, 14]), "s");
     assert.deepEqual(I.gripOf(6), [24, 8]);
   });
-  test("plain vests and stages: nothing written, no flag colours on the people, the stage covered in frame 3", () => {
+  test("plain vests and stages: the stage covered in frame 3, the band moving, the bulbs lit in the evening frames", () => {
     assert.doesNotMatch(chars(I.PODIUM[3]), /[sTCV]/, "nobody under the tarpaulin");
     assert.match(chars(I.PODIUM[1]), /s/);
     assert.notEqual(chars(I.PODIUM[1]), chars(I.PODIUM[2]), "the band moves");

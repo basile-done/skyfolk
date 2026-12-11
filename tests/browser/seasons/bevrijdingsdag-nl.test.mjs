@@ -1,10 +1,10 @@
 // Bevrijdingsdag on the mock dashboard: the two runners in the small hours
-// (nothing else on the cards, the torch's glow steady), the flag put out at
+// (the cast is the runners, the torch's glow steady), the flag put out at
 // the pole's tip and the fire bowl lit at dawn, the stage and the blanket in
 // the afternoon (covered and silent in a storm), the flag taken in at dusk,
-// the floating stage in the evening, the runners without umbrellas in the
-// rain, a phone, and the real dates: 5 May plays, the evening of 4 May and
-// 6 May play nothing of it. Scrolling, dialogs and teardown: the conformance suites.
+// the floating stage in the evening, the runners' hands on the torch in the
+// rain, a phone, and the real dates: 5 May is the show's, the days either
+// side are not. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -34,7 +34,7 @@ const ctxOf = async (p) => {
 };
 
 describe("Bevrijdingsdag", () => {
-  h.test("the small hours: two runners, one torch lit from the other, a steady glow, and nothing else on the cards", async (p) => {
+  h.test("the small hours: two runners, one torch lit from the other, a steady glow; the cast is the runners", async (p) => {
     await install(p);
     assert.deepEqual(await ctxOf(p), [ID, "day", 0]);
     await until(p, () => __seen("loper").length === 1 && __seen("loperB").length === 1, null, 40000);
@@ -86,7 +86,7 @@ describe("Bevrijdingsdag", () => {
     await until(p, () => __notes() > 0, null, 15000);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 60000 });
 
-  h.test("rain in the morning: the runner carries no umbrella, the townspeople do", async (p) => {
+  h.test("rain in the morning: the runner's hands on the torch, the townspeople under umbrellas", async (p) => {
     await install(p);
     await until(p, () => __seen("loper").length === 1 && __seen("buur").length === 1, null, 40000);
     assert.deepEqual(await p.evaluate(() => ["loper", "buur"].map((n) => !!__seen(n)[0].querySelector('[data-look="umbrella"]'))), [false, true]);
@@ -111,7 +111,7 @@ describe("Bevrijdingsdag", () => {
   }, { mode: "window", cfg: { ...ON, preview: { date: "2027-05-05", condition: "cloudy", phase: "morning", rising: true } }, timeout: 60000 });
 
   for (const [date, phase, rising] of [["2027-05-04", "night", false], ["2027-05-04", "dusk", false], ["2027-05-06", "dawn", true]]) {
-    h.test(`${date} (${phase}) plays nothing of it`, async (p) => {
+    h.test(`${date} (${phase}) is not the show's`, async (p) => {
       const hit = await p.evaluate(async () => {
         for (let t = 0; t < 6000; t += 100) {
           const run = sfTest.SHOW.run;

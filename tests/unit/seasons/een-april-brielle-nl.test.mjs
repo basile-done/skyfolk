@@ -1,7 +1,7 @@
 // 1 april in Brielle: 1 April with its chalk night on the evening of 31 March
 // (dusk and night only), no afterglow; the story's choices per part, hour and
 // weather, what the date remembers, and the sprite rules (the chalk marks are
-// pictures, never letters).
+// six pictures).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -95,10 +95,10 @@ describe("the story", () => {
     for (const c of [4, 5]) assert.equal(I.plan(ctx("day", c), { washed: true }, 0).opener, null);
     assert.equal(I.plan(ctx("day", 1), { washed: true }, 0).opener, "lezen");
   });
-  test("the weather: rain and storm run the chalk, just after rain streaks, snow and exceptional keep it; freezing: no wash; storm and exceptional: the stall covered", () => {
+  test("the weather: rain and a rainy storm run the chalk, just after rain streaks, snow and exceptional keep it; freezing: no wash; storm and exceptional: the stall covered", () => {
     every((part, c, wx) => {
       const p = I.plan(ctx(part, c, wx)), f = wx.family;
-      if (f === "rain" || f === "storm") assert.equal(p.chalk, "run");
+      if (f === "rain" || (f === "storm" && wx.condition !== "lightning")) assert.equal(p.chalk, "run");
       else if (wx.wet > 0 && f !== "snow" && f !== "exceptional") assert.equal(p.chalk, "streaks");
       else assert.equal(p.chalk, "keep");
       assert.equal(p.wash, wx.band !== "freezing");
@@ -106,6 +106,8 @@ describe("the story", () => {
       assert.equal(p.hurry, f === "storm" || f === "exceptional");
     });
     assert.equal(I.plan(ctx("lead", 5, { wet: 2, family: "cloudy" })).start, 0, "the lead after rain starts from streaks");
+    assert.equal(I.plan(ctx("day", 2, { family: "storm", condition: "lightning" })).chalk, "keep", "a dry thunderstorm");
+    assert.equal(I.plan(ctx("day", 2, { family: "storm", condition: "lightning" })).covered, true);
     assert.equal(I.kOf(0, { chalk: "streaks" }), 13);
     assert.equal(I.kOf(0, { chalk: "keep" }), 0);
     assert.equal(I.kOf(4, { chalk: "streaks" }), 4);
@@ -128,7 +130,7 @@ describe("the story", () => {
     assert.deepEqual([0, 1, 2, 3, 4, 5].map((c) => I.plan(ctx("day", c)).lit), [false, false, false, false, true, true]);
     assert.equal(I.plan(ctx("day", 2, { family: "fog" })).lit, true);
   });
-  test("the spectacles are never worn: nothing pins them on a figure", () => {
+  test("the spectacles go in the hand and lie on the card", () => {
     const src = readFileSync(new URL(`../../../src/seasons/${ID}.js`, import.meta.url), "utf8");
     assert.doesNotMatch(src, /wear(?:Frame)?\([^)]*\bbril\b/);
     assert.doesNotMatch(src, /\.wear\([^)]*S\.bril/);
@@ -145,8 +147,8 @@ describe("the art", () => {
     ]);
     for (const k of Object.keys(I.ART)) assert.doesNotMatch(k, /flag|vlag|sword|zwaard|gun|ship|schip|boat|poorter|soldier|armour|cannon/i, k);
   });
-  test("the chalk marks: exactly six pictures, none a letter or a digit", () => {
-    assert.deepEqual(I.ORDER, ["zon", "hart", "ster", "golf", "vis", "bril"]);
+  test("the chalk marks: exactly six pictures, a sun, a heart, a star, a wave, a spiral and spectacles", () => {
+    assert.deepEqual(I.ORDER, ["zon", "hart", "ster", "golf", "spiraal", "bril"]);
     assert.deepEqual(Object.keys(I.GLYPHS).sort(), [...I.ORDER].sort());
     for (const [k, g] of Object.entries(I.GLYPHS)) for (const r of g) assert.match(r, /^[c.]+$/, k);
     assert.equal(I.SLOTS.length, I.MAX);
@@ -160,7 +162,7 @@ describe("the art", () => {
       b.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== a[y][x]) assert.ok("cC".includes(ch), `raam ${lit * 6 + k} (${x}, ${y}) ${ch}`); }));
     }
   });
-  test("colours: no sprite puts red beside yellow, or orange with white and blue; every face is the core's skin", () => {
+  test("colours: the set's colour pairs; every face is the core's skin", () => {
     for (const [k, a] of Object.entries(I.ART)) {
       const pal = a.pal || I.ART.bril.pal, cols = new Set([...used(a.frames)].map((ch) => (pal[ch] || "").toLowerCase()));
       const has = (list) => list.some((c) => cols.has(c.toLowerCase()));

@@ -1,10 +1,10 @@
-// een-april-brielle-nl: 1 april in Brielle (Zuid-Holland; 1 April with its chalk night: on the evening of 31 March two youngsters chalk squiggles, stars, hearts and suns on a shop window and on house windows standing on the cards, and finish in the small hours; in the morning the shopkeeper comes out with bucket and sponge, reads the window, chuckles and wipes one mark off; in the afternoon a craft stall; at dusk the window is washed clean; all day a pair of lost spectacles lies on a card, and a passer-by peers through them and lays them back; rain washes the chalk off by itself)
+// een-april-brielle-nl: 1 april in Brielle (Zuid-Holland; 1 April with its chalk night: on the evening of 31 March two youngsters chalk spirals, stars, hearts and suns on a shop window and on house windows standing on the cards, and finish in the small hours; in the morning the shopkeeper comes out with bucket and sponge, reads the window, chuckles and wipes one mark off; in the afternoon a craft stall; at dusk the window is washed clean; all day a pair of lost spectacles lies on a card, and a passer-by peers through them and lays them back; rain washes the chalk off by itself)
 //
 // What the date has seen is kept on the card (diaryOf): how many marks the
 // shop window and each house window carry, whether the window was washed
 // or the rain took the chalk. Each sequence plays one scene; on 1 April the
 // day's scene and the spectacles take turns. The chalk marks are pictures
-// only (a sun, a heart, a star, a wave, a fish, a pair of spectacles).
+// only (a sun, a heart, a star, a wave, a spiral, a pair of spectacles).
 
 // ---- art
 const EAB_PAL = {
@@ -12,7 +12,7 @@ const EAB_PAL = {
   N: "#26384a", L: "#e3a93f", c: "#f4f2ea", C: "#cfd3d6", G: "#2f5d46", A: "#dfe7ea", // dark pane, lit pane; chalk, chalk run thin; door green; apron
   E: "#5d7a3a", F: "#3b3340", m: "#efe2bd", M: "#c98b2b", q: "#79aae6", Y: "#e6c04a", i: "#d5ecf7", // moss; felt; awning cream, ochre; water; sponge; ice, lens
 };
-// the people: H hair, c cap, J jacket, L legs (the apron is A, the hat F)
+// the people: H hair, c cap, J jacket, L legs (the apron is A)
 const WHO = {
   jongA: { H: "#3b2a20", c: "#26384a", J: "#2f8f86", L: "#3a3f4a" },
   jongB: { H: "#d9b36a", c: "#5b2c1e", J: "#7a4b7a", L: "#3a3a44" },
@@ -23,7 +23,7 @@ const WHO = {
 const palOf = (k) => ({ ...EAB_PAL, ...WHO[k] });
 
 // A figure, 18 × 21, facing right. o: kid (three rows shorter), hat
-// ("cap" | "hair" | "felt" | "scarf"), apron, skirt, legs [a, b] | "tuck",
+// ("cap" | "hair" | "scarf"), apron, skirt, legs [a, b] | "tuck",
 // arm (a path from the shoulder), item in the hand (chalk, sponge, specs),
 // bend, lean, laugh.
 const ARMS = {
@@ -37,8 +37,7 @@ function person(o = {}) {
   const y0 = t + b, hx = 4 + (o.lean ? 1 : 0) + b, hat = o.hat || "hair";
   const ty = t + 6, ly = o.kid ? 15 : 14; // the torso's first row, the legs' first row
   // the head: hair or a hat, the face (eyes "sksks"), the back of the head
-  if (hat === "felt") { H(hx + 1, hx + 5, y0, "F"); H(hx - 1, hx + 7, y0 + 1, "F"); }
-  else { H(hx + 1, hx + 5, y0, hat === "cap" ? "c" : "H"); H(hx, hx + 6, y0 + 1, hat === "cap" ? "c" : "H"); }
+  H(hx + 1, hx + 5, y0, hat === "cap" ? "c" : "H"); H(hx, hx + 6, y0 + 1, hat === "cap" ? "c" : "H");
   for (let y = y0 + 2; y <= y0 + 5; y++) H(hx + 1, hx + 6, y, "s");
   V(hx, y0 + 2, y0 + 4, hat === "scarf" ? "c" : "H");
   if (hat === "scarf") V(hx + 1, y0 + 2, y0 + 5, "c");
@@ -73,20 +72,20 @@ const figure = (base, tool) => [
   { ...base, bend: 1, arm: "down" }, { ...base, arm: "peer", item: "specs" }, { ...base, arm: "head" }, { ...base, lean: 1, arm: "side" }, { ...base, arm: "chest" },
 ].map(person);
 const JONG = figure({ kid: 1, hat: "cap" }, "chalk"), JONG_B = figure({ kid: 1, hat: "hair" }, "chalk");
-const WINKELIER = figure({ hat: "hair", apron: 1 }, "sponge"), PASSANT = figure({ hat: "felt" }), PASSANT_B = figure({ hat: "scarf", skirt: 1 });
+const WINKELIER = figure({ hat: "hair", apron: 1 }, "sponge"), PASSANT = figure({ hat: "hair" }), PASSANT_B = figure({ hat: "scarf", skirt: 1 });
 
-// The chalk marks: six pictures (never a letter or a digit), each 5 × 5
-// (the fish and the spectacles 7 × 3), in the order they are drawn on the shop window:
+// The chalk marks: six pictures, each 5 × 5 (the spiral 7 × 5, the
+// spectacles 7 × 3), in the order they are drawn on the shop window:
 // high, low, high, low … Slots on the pane (art, its top left).
 const GLYPHS = {
   zon: ["c.c.c", ".ccc.", "ccccc", ".ccc.", "c.c.c"],
   hart: [".c.c.", "ccccc", "ccccc", ".ccc.", "..c.."],
   ster: ["..c..", "ccccc", ".ccc.", ".c.c.", "c...c"],
   golf: [".....", ".c...", "c.c.c", "...c.", "....."],
-  vis: [".cccc.c", "cc.cccc", ".cccc.c"],
+  spiraal: ["ccccccc", "c.....c", "c.ccc.c", "c.c...c", "c.ccccc"],
   bril: ["ccc.ccc", "c.ccc.c", "ccc.ccc"],
 };
-const ORDER = ["zon", "hart", "ster", "golf", "vis", "bril"];
+const ORDER = ["zon", "hart", "ster", "golf", "spiraal", "bril"];
 const SLOTS = [[1, 1], [1, 7], [8, 1], [8, 7], [14, 2], [14, 8]];
 const PANE = { x: 15, y: 8, w: 22, h: 13 }, MAX = 6;
 // a layer of marks: the first n of list at their slots; run: smeared down
@@ -229,11 +228,13 @@ function startOf(ctx) {
 }
 const raamOf = (n) => (n >= MAX ? 2 : n >= 3 ? 1 : 0);
 const brilFrame = (ctx) => (ctx.family === "snow" ? 3 : ctx.family === "rain" || ctx.family === "storm" ? 1 : ctx.band === "freezing" ? 2 : 0);
+// rain or a storm with rain (a dry thunderstorm leaves the chalk)
+const rains = (ctx) => ctx.family === "rain" || (ctx.family === "storm" && ctx.condition !== "lightning");
 // st: what the date has seen; seq: the window's sequence (the day's scene
 // opens, the spectacles follow, in turn)
 function plan(ctx, st = {}, seq = 0) {
   const f = ctx.family, main = sceneOf(ctx), day = ctx.part === "day";
-  const chalk = f === "rain" || f === "storm" ? "run" : ctx.wet > 0 && !["snow", "exceptional"].includes(f) ? "streaks" : "keep";
+  const chalk = rains(ctx) ? "run" : ctx.wet > 0 && !["snow", "exceptional"].includes(f) ? "streaks" : "keep";
   const opens = day && seq % 2 === 0 && !(main === "wassen" && st.washed);
   return {
     scene: day ? "bril" : main, opener: opens ? main : null, main, chalk,
@@ -250,9 +251,10 @@ const shopFrame = (P, door) => (P.lit ? 4 : 0) + door;
 function setup(run, S, P, D) {
   const W = run.eab, all = DECOR.forDecor(run.owner), pass = DECOR.forPass(run.owner), used = () => [W.shopEl, W.brilEl, W.kraamEl, ...(W.raamEls || [])].filter(Boolean);
   if (!propLive(W.shop)) {
-    const c = pickCard(pass.length ? pass : all, 150, { room: 64, own: ownCard(run), tall: 60 }) || pickCard(all, 100, { own: ownCard(run) });
+    // the shop keeps its card for the date while that card is measured
+    const c = all.find((k) => k.el === D.shopEl) || pickCard(pass.length ? pass : all, 150, { room: 64, own: ownCard(run), tall: 60 }) || pickCard(all, 100, { own: ownCard(run) });
     if (c) {
-      W.shopEl = c.el;
+      W.shopEl = D.shopEl = c.el;
       W.shop = run.decorate({
         id: "eab-winkel", zone: "centre-top", at: 0.5, w: S.winkel.w, h: S.winkel.h, inset: 8, sink: 2, pick: onCardEl(c.el), grow: fadeIn, leave: fadeOut,
         data: { f: shopFrame(P, 0), k: kOf(D.st.marks, P), e: -1, lit: P.lit },
@@ -328,15 +330,17 @@ async function chalkRun(X) {
 
 // ---- the people
 const dressOf = (X, kind) => (el) => LOOKS.dress(X.run, el, X.look, {
-  umbrella: kind.startsWith("jong") ? [-4, -8] : [-4, -12], strips: { snow: X.S[kind + "Snow"], shades: X.S[kind + "Shades"] },
+  umbrella: kind === "winkelier" ? null : kind.startsWith("jong") ? [-4, -8] : [-4, -12], // the shopkeeper's hands hold the bucket and sponge strips: { snow: X.S[kind + "Snow"], shades: X.S[kind + "Shades"] },
   glow: 60, mouth: [8, kind.startsWith("jong") ? 14 : 8],
 });
-const NAMES = { jong: { name: "jong" }, winkelier: { name: "winkelier" }, passant: { name: "passant" } }; // data-sf-actor
+const ACTOR = { jong: { name: "jong" }, winkelier: { name: "winkelier" }, passant: { name: "passant" } }; // data-sf-actor
 function actor(X, C, kind) {
-  const k = X.look.hurry ? LOOKS.HURRY : 1, name = NAMES[kind.replace(/[AB]$/, "")].name;
+  const k = X.look.hurry ? LOOKS.HURRY : 1, name = ACTOR[kind.replace(/[AB]$/, "")].name;
   return C.actor(X.S[kind], name, { speed: (kind.startsWith("jong") ? 62 : 54) * k, cycle: 480 / k, dress: dressOf(X, kind) });
 }
 const hold = (C, a, f, ms, d) => $(C.hold([[a, f, d]], ms, 300));
+// both walks of a pair (b may be null); false once either is stopped
+const pair = (a, b) => Promise.all([a, b]).then((r) => !r.includes(false));
 const slip = (X) => () => X.look.slip && !X.slipped && (X.slipped = true);
 // the route over the cards to the card of el, and the leg on it
 const visitRoute = (X, el) => (el ? routeToCard(X.run, el, X.side, { whole: true, room: 56 }) : null);
@@ -377,7 +381,7 @@ async function kalk(X) {
   const win = onRoute.find((v) => (D.st.ramen[v.i] || 0) < 2) || onRoute[0], two = R.card.width >= 200;
   return castPass(run, { side: X.side, legs: R.legs }, async (C) => {
     const A = actor(X, C, "jongA"), B = two ? actor(X, C, "jongB") : null, mA = { a: A }, mB = B && { a: B }, d = legDir(R.legs[k]);
-    const go = (g, x, back) => Promise.all([walkRoute(C, R.legs, mA, g, x, { slip: slip(X) }), mB && C.wait(700).then((ok) => ok && walkRoute(C, R.legs, mB, g, x - legDir(R.legs[g]) * back))]);
+    const go = (g, x, back) => pair(walkRoute(C, R.legs, mA, g, x, { slip: slip(X) }), mB && C.wait(700).then((ok) => ok && walkRoute(C, R.legs, mB, g, x - legDir(R.legs[g]) * back)));
     const stops = [{ g: k, x: p.x + d * 2, shop: true }, ...(win && P.chalk !== "run" ? [{ g: win.g, x: win.s.cx - legDir(R.legs[win.g]) * 14, w: win }] : [])].sort((s, t) => s.g - t.g);
     for (const s of stops) {
       await $(go(s.g, s.x, 26));
@@ -389,7 +393,7 @@ async function kalk(X) {
       await $(C.hold([[A, FR.palm, d], ...(B ? [[B, FR.palm, d]] : [])], 1000, 300));
       await $(C.hold([[A, FR.shrug, d], ...(B ? [[B, FR.shrug, -d]] : [])], 900, 300));
     }
-    return $(Promise.all([walkOff(C, R.legs, mA, { slip: slip(X) }), mB && C.wait(500).then((ok) => ok && walkOff(C, R.legs, mB, {}))]));
+    return $(pair(walkOff(C, R.legs, mA, { slip: slip(X) }), mB && C.wait(500).then((ok) => ok && walkOff(C, R.legs, mB, {}))));
   });
 }
 async function drawShop(X, C, A, B, d) {
@@ -439,7 +443,7 @@ function shopkeeper(X, act) {
   return castPass(run, { side: X.side, legs: [L] }, async (C) => {
     const K = actor(X, C, "winkelier"), ice = !P.wash ? 1 : 0, bucket = (on) => {
       const img = K.el.querySelector('[data-look="emmer"]');
-      if (on && !img) wearFrame(K.el, S.emmer, 22, 20, "emmer", P.chalk === "keep" ? ice : 3); else if (!on && img) img.remove();
+      if (on && !img) wearFrame(K.el, S.emmer, 22, 20, "emmer", X.tipped ? 3 : ice); else if (!on && img) img.remove();
     };
     C.place(K, onLeg(L, door.x), L.y, 1); C.pose(K, FR.stand, 1); K.el.style.opacity = 0;
     setDoor(1); await $(C.wait(350)); setDoor(2);
@@ -448,7 +452,7 @@ function shopkeeper(X, act) {
     setDoor(0);
     await $(C.walk(K, L, onLeg(L, pane.x)));
     C.pose(K, FR.bend, 1); await $(C.wait(400));
-    bucket(false); setDecor(W.shop, "e", P.chalk === "keep" ? ice : 3);
+    bucket(false); setDecor(W.shop, "e", ice);
     C.pose(K, FR.stand, 1);
     await act(C, K);
     C.pose(K, FR.bend, 1); await $(C.wait(400));
@@ -468,7 +472,7 @@ const lezen = (X) => shopkeeper(X, async (C, K) => {
   await hold(C, K, FR.read, 1300, 1);
   if (P.chalk !== "keep" || D.st.marks === 0) {
     await hold(C, K, FR.palm, 1000, 1);
-    setDecor(X.W.shop, "e", 2);
+    setDecor(X.W.shop, "e", 2); X.tipped = true;
     const p = shopPt(X, EMMER_X + 3, 27);
     if (p) puff(run, p.x, p.y, { n: 6, spread: 10, colour: EAB_PAL.q, dx: 12 });
     return hold(C, K, FR.shrug, 900, 1);
@@ -514,7 +518,7 @@ async function markt(X) {
   return castPass(run, { side: X.side, legs: R.legs }, async (C) => {
     const A = actor(X, C, "passant"), B = phone() ? null : actor(X, C, "passantB"), mA = { a: A }, mB = B && { a: B };
     const at = cx - d * (b.w / 2 - 6);
-    await $(Promise.all([walkRoute(C, R.legs, mA, R.k, at, { slip: slip(X) }), mB && C.wait(800).then((ok) => ok && walkRoute(C, R.legs, mB, R.k, at - d * 24))]));
+    await $(pair(walkRoute(C, R.legs, mA, R.k, at, { slip: slip(X) }), mB && C.wait(800).then((ok) => ok && walkRoute(C, R.legs, mB, R.k, at - d * 24))));
     if (P.covered) await $(C.hold([[A, FR.stand, d], ...(B ? [[B, FR.stand, d]] : [])], 600, 300));
     else {
       await $(C.hold([[A, FR.read, d], ...(B ? [[B, FR.stand, d]] : [])], 1200, 300));
@@ -525,7 +529,7 @@ async function markt(X) {
       await $(C.hold([[A, FR.stand, d], ...(B ? [[B, FR.laugh, d]] : [])], 1000, 300));
       propSet(run, W.kraam, 0);
     }
-    return $(Promise.all([walkOff(C, R.legs, mA, {}), mB && C.wait(500).then((ok) => ok && walkOff(C, R.legs, mB, {}))]));
+    return $(pair(walkOff(C, R.legs, mA, {}), mB && C.wait(500).then((ok) => ok && walkOff(C, R.legs, mB, {}))));
   });
 }
 // The spectacles: someone finds them on a card, bends, holds them up and
@@ -563,7 +567,7 @@ const SCENES = { stil, kalk, lezen, markt, wassen, bril };
 // ---- one sequence
 async function show(run, ctx) {
   const S = sprites(), W = run.eab || (run.eab = { seq: 0 }), seq = W.seq++, side = seq % 2 ? -1 : 1;
-  const D = diaryOf(run, "eabDate", { marks: null });
+  const D = diaryOf(run, "eabDate");
   const P = plan(ctx, D.st, seq), key = P.opener || P.scene;
   if (!(await run.settle(1500))) return;
   if (D.st.marks == null) { seeMarks({ D }, P.start); diaryMark(D, "ramen", [0, 1, 2].map(() => raamOf(P.start))); }

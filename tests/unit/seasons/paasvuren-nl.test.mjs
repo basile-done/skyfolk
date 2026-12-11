@@ -7,8 +7,8 @@
 // decided by what the date has seen and never going back; the weather's
 // changes (two tries on wet wood, a smoulder in rain and storms); the ring;
 // and the sprite and content rules (a mirror-symmetric finished stack, the
-// flames' equal counts and their share, no ember colours on the unlit
-// stack, faces in skin only, the roses on one line, the glow's cap).
+// flames' equal counts and their share, the unlit stack in branch colours,
+// faces in skin only, the roses on one line, the glow's cap).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
@@ -16,7 +16,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "paasvuren-nl";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, PV_PAL, ADULT, LONG, KIND, PEOPLE, people, BULT, STATES, VERTE, SLINGER, LANTAARN, GLOW_MAX, plan, ringN, ringSpots, glowOf } = I;
+const { ART, PV_PAL, ADULT, LONG, KIND, PEOPLE, people, BULT, STATES, VERTE, SLINGER, LANTAARN, GLOW_MAX, CARRY, plan, ringN, ringCast, ringSpots, glowOf } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.part === "lead" ? b.daysToDay : b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const base = { family: "clear", band: "cool", condition: "sunny", rising: null, daysFromDay: 0, wet: 0 };
@@ -130,6 +130,13 @@ describe("paasvuren-nl: the scene per day and phase", () => {
       assert.ok(!["stoet", "verzamelen"].includes(lit.scene));
     }
   });
+  test("in the cold, palms go out to the stack only once it burns; a nod before", () => {
+    for (const band of ["cold", "freezing"]) {
+      assert.deepEqual([fri("morning", { band }).look, sat("afternoon", { band }).look, sun("morning", { band }).look, sun("dusk", { band }).look], ["nod", "nod", "nod", "nod"], band);
+      assert.deepEqual([sun("dusk", { band }, { lit: true }).look, sun("night", { band, rising: false }, { lit: true, gloed: true }).look], ["warm", "warm"], band);
+    }
+    assert.equal(sun("dusk", { family: "rain" }, { lit: true }).look, "palm");
+  });
   test("every day plays something in every phase and weather, and every glow is at most 110 px", () => {
     const scenes = ["stil", "stapelen", "afwerken", "rozen", "meten", "kijken", "verzamelen", "stoet", "branden", "nagloed"];
     for (const [name, f] of Object.entries(DAYS)) for (const phase of PHASES) for (const rising of [null, true, false]) for (const family of ["clear", "rain", "snow", "fog", "storm", "exceptional"]) for (const band of ["freezing", "cool", "hot"]) for (const st of MARKS) {
@@ -148,6 +155,10 @@ describe("paasvuren-nl: the scene per day and phase", () => {
     assert.equal(ringN(600, c("freezing")), 6);
     assert.equal(ringN(600, c("cool", "storm")), 2);
     assert.equal(ringN(600, c(), true), 2);
+    const inRing = (w, band, family = "clear", ph = false) => { const ctx = { ...base, part: "day", phase: "dusk", band, family }, r = ringCast(w, ctx, sun("dusk", { band, family }, { lit: true }), ph); return r.folk.length; };
+    assert.deepEqual([inRing(200, "cool"), inRing(600, "cool"), inRing(200, "freezing"), inRing(600, "freezing")], [2, 5, 3, 6], "one more in a frost, no more");
+    assert.deepEqual([inRing(600, "freezing", "storm"), inRing(600, "freezing", "clear", true)], [2, 2]);
+    assert.equal(ringCast(600, base, sun("dusk", {}, { lit: true }), false).folk.at(-1).who, "kind");
     assert.deepEqual(ringSpots(500, 0, 1000, 4, 0, 1), [546, 454, 572, 428]);
     assert.deepEqual(ringSpots(500, 0, 1000, 3, 0, 1, -1), [454, 428, 402]);
     assert.deepEqual(ringSpots(500, 0, 1000, 2, 14, -1), [440, 560]);
@@ -180,7 +191,7 @@ describe("paasvuren-nl: the art", () => {
     for (const r of BULT[3]) assert.equal(r.replace(/[^.]/g, "#"), [...r.replace(/[^.]/g, "#")].reverse().join(""));
     assert.ok(rows(BULT[8]) <= 14);
   });
-  test("no ember colour on the unlit stack; the three flame frames hold the same E and the same F counts, and at most 35 % of their pixels are flame; five embers in the smoulder", () => {
+  test("the unlit stack in branch colours; the three flame frames hold the same E and the same F counts, and at most 35 % of their pixels are flame; five embers in the smoulder", () => {
     for (const f of [0, 1, 2, 3]) assert.doesNotMatch(BULT[f].join(""), /[EF]/, `frame ${f}`);
     const [a, n] = STATES.vlam, fl = BULT.slice(a, a + n);
     assert.equal(n, 3);
@@ -199,8 +210,8 @@ describe("paasvuren-nl: the art", () => {
     assert.match(VERTE[1].join(""), /[EF]/);
   });
   test("every face pixel of every person frame is skin or an eye, before and after the fire", () => {
-    for (const [grid, rows, x0, x1] of [[ADULT, [2, 3, 4], 4, 8], [LONG, [2, 3, 4], 4, 8], [KIND, [2, 3, 4], 3, 7]]) {
-      assert.equal(grid.length, 10);
+    for (const [grid, rows, x0, x1, n] of [[ADULT, [2, 3, 4], 4, 8, 11], [LONG, [2, 3, 4], 4, 8, 11], [KIND, [2, 3, 4], 3, 7, 10]]) {
+      assert.equal(grid.length, n);
       for (const f of grid) for (const y of rows) for (let x = x0; x <= x1; x++) assert.ok(".sk".includes(f[y][x]), `${y},${x}: ${f[y]}`);
     }
     for (const who of Object.keys(PEOPLE)) for (const f of people(who)) {
@@ -209,7 +220,14 @@ describe("paasvuren-nl: the art", () => {
       assert.ok(face.includes("s") && face.includes("k"), who);
     }
   });
-  test("the roses lie on one sagging line, red and white in turn, never letter shapes; the lantern's pane is the only flame colour outside the fire", () => {
+  test("the laden walk: the carry frame and the same arms in mid-stride", () => {
+    for (const grid of [ADULT, LONG]) {
+      assert.deepEqual(grid[CARRY + 1].slice(0, 12), grid[CARRY].slice(0, 12));
+      assert.deepEqual(grid[CARRY + 1].slice(12), grid[0].slice(12));
+      assert.notDeepEqual(grid[CARRY + 1].slice(12), grid[CARRY].slice(12));
+    }
+  });
+  test("the roses lie on one sagging line, red and white in turn, a leaf each; the lantern's pane is the only flame colour outside the fire", () => {
     for (let x = 0; x < SLINGER[0].length; x++) assert.ok(SLINGER.filter((r) => "rw".includes(r[x])).length <= 2, `column ${x}`);
     assert.equal(SLINGER.join("").split("p").length - 1, 6, "a leaf each");
     assert.match(LANTAARN.join(""), /F/);
