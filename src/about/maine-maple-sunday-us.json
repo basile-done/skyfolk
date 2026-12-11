@@ -1,0 +1,48 @@
+{
+  "id": "maine-maple-sunday-us",
+  "summary": "On the fourth weekend of March, the fourth Sunday and the Saturday before it, maple syrup makers across Maine open their sugarhouses to visitors, as they have for more than forty years. People watch sap boil down over a wood fire, about forty gallons of sap for one gallon of syrup, walk the tapped woods, ride hay wagons and eat pancakes, maple candy and ice cream. The sap runs only while the nights freeze and the days thaw.",
+  "days": [
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "Saturday, the first open day",
+      "phases": { "small": "freeze", "dawn": "fire", "morning": ["breakfast", "tour"], "afternoon": ["boil", "ride"], "dusk": "drawoff", "night": "late" }
+    },
+    {
+      "match": { "part": "day", "day": 1 },
+      "title": "Maine Maple Sunday, the fourth Sunday in March",
+      "phases": { "small": "freeze", "dawn": "fire", "morning": ["breakfast", "tour"], "afternoon": ["boil", "ride"], "dusk": "drawoff", "night": "late" }
+    }
+  ],
+  "scenes": {
+    "freeze": "Before dawn the sugarhouse is dark and covered buckets hang on the maples. The syrup maker walks the cards by lantern light, stops at a maple and looks at the bucket: in a frost an icicle hangs from the spout and nothing drips, and he rubs his hands. Sap runs only when the nights freeze and the days thaw; this night round is the show's own.",
+    "fire": "At dawn the syrup maker carries split wood from the woodpile to the open door and feeds the firebox under the evaporator, the long shallow steel pan inside. The fire comes up as a steady glow of embers, wood smoke rises from the stovepipe and the first steam from the vent along the ridge. Once it burns it only needs another log. The hour is the show's own.",
+    "breakfast": "A family walks over the cards to the sugarhouse door, where the syrup maker holds out a taste of warm syrup, then on to the long table, where the child sits down to a stack of pancakes with syrup and eats it down to an empty plate. Some farms serve a pancake breakfast on both days, as two newspapers report.",
+    "tour": "The syrup maker leads the family to the tapped maples, the sugarbush: a covered bucket hangs from the spout driven into each trunk, and on a wide card blue tubing runs from tree to tree. He points, the child reaches up, and while the sap runs a drop falls into each bucket.",
+    "boil": "The sap boils: steam pours from the vent, the syrup maker feeds the fire and holds out the ladle, and the family tastes at the door. Boiling drives off the water, about forty gallons of sap for one gallon of syrup. In the heat the child has ice cream with syrup at the table as well, and the maker steps back from the fire after each log.",
+    "ride": "A horse-drawn hay wagon rolls at a walk along the bottom of the screen, a farmer at the front and visitors on the hay, while the family walks out to the maples again and the syrup maker waves from the door. Some farms add hayrides or wagon rides; the look of the wagon is the show's own.",
+    "drawoff": "At dusk the family waves and goes. The syrup maker sets a plain can by the door and pours the amber syrup into it until it is full, then lets the fire sink to embers and the steam thins. Syrup is canned hot; the hour is the show's own. Later in the dusk he rakes the embers, the full can by the door.",
+    "late": "In the evening the last of the sap boils by the glow of the embers. A visitor tastes a last cup at the door and walks home, the syrup maker carries in the last two buckets, ladles once more and shuts the door on the embers, and the steam fades away. The evening boil is the show's own: the sources give no hours."
+  },
+  "weather": {
+    "rain": "In rain umbrellas come out, put away only at the table; the buckets keep their lids, as they are covered against rain and snow, and the lane turns to mud.",
+    "storm": "In a storm everyone hurries and there is no walk to the maples and no hay wagon: the family goes only to the sugarhouse door and the table, and the steam and smoke blow flat.",
+    "exceptional": "In exceptional weather everyone hurries, and there is no walk to the maples and no hay wagon.",
+    "snow": "In snow it goes on: snow on the roof, the woodpile and the bucket lids, on heads and on the cards, and the sap still follows the thermometer.",
+    "fog": "In fog everyone out of doors carries a soft glow, and the glow of the open door shows by day.",
+    "freezing": "When it freezes the sap does not run: icicles hang from the spouts, nothing drips, the steam is thin, the lane is frozen hard and the syrup maker rubs his hands.",
+    "cold": "Cold is sugaring weather: by day the sap runs, a drop falls into each bucket and the steam pours out at its fullest; old snow lies at the roots and the lane is mud.",
+    "cool": "Cool is sugaring weather: by day the sap runs, a drop falls into each bucket and the steam pours out at its fullest, and the lane is mud.",
+    "mild": "On a mild day without a night frost the run is over: the spouts are dry and the steam is thin. If the date has been freezing, the sap still runs.",
+    "warm": "In the warm the sap no longer runs, as a warm spell ends the season: the spouts are dry and only a thin steam rises.",
+    "hot": "In the heat the sap does not run, everyone sweats in their winter jackets, the child gets ice cream with syrup, and the syrup maker steps back from the fire."
+  },
+  "sources": [
+    { "publisher": "Maine Department of Agriculture, Conservation and Forestry", "title": "Maine Maple Sunday", "url": "https://maine.gov/dacf/ard/market_promotion/maine_maple_sunday.shtml" },
+    { "publisher": "Office of the Governor of Maine", "title": "Proclamation: Maine Maple Sunday Weekend, March 22-23, 2025", "url": "https://www.maine.gov/governor/mills/official_documents/proclamations/2025-02-maine-maple-sunday-weekend-march-22-23" },
+    { "publisher": "Office of the Governor of Maine", "title": "Maine maple producers ahead of the 41st Maine Maple Sunday", "url": "https://maine.gov/governor/mills/news/governor-mills-maine-maple-producers-tap-blaine-house-maple-tree-ahead-41st-maine-maple-sunday" },
+    { "publisher": "University of Maine Cooperative Extension", "title": "Bulletin #7036, How to Tap Maple Trees and Make Maple Syrup", "url": "https://extension.umaine.edu/publications/resource/bulletin-7036-how-to-tap-maple-trees-and-make-maple-syrup" },
+    { "publisher": "Maine Public", "title": "Maine Maple Syrup Producers Open Their Doors In Annual Tradition", "url": "https://www.mainepublic.org/business-and-economy/2019-03-25/maine-maple-syrup-producers-open-their-doors-in-annual-tradition" },
+    { "publisher": "Portland Press Herald", "title": "Maine Maple Sunday celebrates hard work, sweet treats", "url": "https://www.pressherald.com/2018/03/25/maine-maple-sunday-celebrates-hard-work-sweet-treats/" },
+    { "publisher": "Central Maine (Kennebec Journal and Morning Sentinel)", "title": "Maine Maple Weekend turns sweet 42", "url": "https://www.centralmaine.com/2025/03/16/maine-maple-weekend-turns-sweet-42" }
+  ]
+}

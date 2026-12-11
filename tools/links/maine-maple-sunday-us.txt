@@ -1,0 +1,16 @@
+Small hours, frost: the dark house, icicles on the spouts, the maker's lantern | maine-maple-sunday-us:day:0,clear-night,night,rising,freezing,-6
+Dawn: wood carried in, the fire lit, the first steam | maine-maple-sunday-us:day:0,sunny,dawn,freezing,-2
+Morning, the run: full steam, drops in the buckets, the pancake breakfast | maine-maple-sunday-us:day:1,partlycloudy,morning,cold,4
+Afternoon: the boil and the taste at the door, then the hay wagon and the walk to the maples | maine-maple-sunday-us:day:0,sunny,afternoon,cool,9
+Afternoon, Sunday: the same day's beats on the fourth Sunday | maine-maple-sunday-us:day:1,sunny,afternoon,cool,9
+Dusk: the draw-off, the can fills, the fire sinks | maine-maple-sunday-us:day:1,cloudy,dusk,cold,3
+Evening: the late boil, the door shut | maine-maple-sunday-us:day:1,clear-night,night,rising:0,cold,1
+Easter Sunday 2027: the date it shares | maine-maple-sunday-us:day:1,sunny,morning,cool,8,2027-03-28
+Snow: it goes on, snow on roof and lids | maine-maple-sunday-us:day:0,snowy,afternoon,cold,1
+Rain: umbrellas, mud, covered buckets | maine-maple-sunday-us:day:0,rainy,afternoon,cool,7
+After rain: mud under a dry sky | maine-maple-sunday-us:day:0,cloudy,morning,cool,9,puddles:3
+Storm: no tour, no ride, steam blown flat | maine-maple-sunday-us:day:1,lightning-rainy,afternoon,cool,8
+Wind: steam and smoke lean | maine-maple-sunday-us:day:1,windy,afternoon,cold,5
+Mild: dry spouts, thin steam, a dry lane | maine-maple-sunday-us:day:0,sunny,afternoon,mild,19
+Heat: sweat, ice cream with syrup, no drip | maine-maple-sunday-us:day:1,sunny,afternoon,hot,33
+Fog, phone: the door's glow, no table | maine-maple-sunday-us:day:0,fog,morning,cold,3
