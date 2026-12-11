@@ -388,9 +388,12 @@ class SkyfolkCard extends HTMLElement {
     // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
     const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
     layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies: light headings and top bar text; dusk: light or dark by
-    // the sky's top. While the sky is paused (VIEW_COVER), the theme's own.
-    SkyfolkCard._text = [sky.night, SF.headingText(sky)];
+    // Night skies: light top bar text. Headings: light or dark, whichever
+    // reads over this sky as drawn on this screen (SF.headingText), the
+    // previous choice kept while it still reads. While the sky is paused
+    // (VIEW_COVER), the theme's own.
+    const prev = SkyfolkCard._text && SkyfolkCard._text[1];
+    SkyfolkCard._text = [sky.night, SF.headingText(sky, { condition, dark, vw: innerWidth, vh: innerHeight }, prev)];
     SkyfolkCard._cover();
   }
 

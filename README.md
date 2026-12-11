@@ -548,8 +548,9 @@ show's file.
   shows play from the second row of cards down.
 - **Nothing flashes.** The only flash is the storm sky's own lightning, which
   is weather, not part of a show.
-- On dark skies, headings and the top bar switch to light text, and switch
-  back when you leave the view.
+- On dark skies the top bar switches to light text. Section headings are
+  light or dark, whichever reads over the sky as it is drawn, in either
+  theme. Both switch back when you leave the view.
 
 ## Trying a show out of season
 

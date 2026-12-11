@@ -388,18 +388,139 @@ const SF = {
     const x = lum(a), y = lum(b);
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   },
-  // Heading colours (title, subtitle) the card sets over the sky, or null to leave
-  // the theme's own. Night: light. Dusk: headings sit all down the page, so light or
-  // dark is judged by its worst contrast over every stop of the sky; the better of
-  // the two when it reaches 4.5 everywhere, else the theme's own colours.
-  headingText(sky) {
-    const LIGHT = { title: "#ffffff", subtitle: "#ffffff" }, DARK = { title: "#000000", subtitle: "#000000" };
-    if (sky.night) return { title: "#f2f5f8", subtitle: "#e3e8ee" };
-    if (sky.phase !== "dusk") return null;
-    const worst = (c) => Math.min(...sky.stops.map((s) => SF.contrast(c, s)));
-    const light = worst(LIGHT.subtitle), dark = worst(DARK.subtitle);
-    if (Math.max(light, dark) < 4.5) return null;
-    return light >= dark ? LIGHT : DARK;
+  // Heading colours (title, subtitle) the card sets over the sky (#118). The
+  // sky is fixed to the screen and headings scroll over all of it, so the
+  // colour is judged on the sky as drawn (SF.drawn: the gradient and the
+  // layers over it, the theme's tint included) at points all over the screen
+  // under the top bar: light (white) or dark (black). A colour that reads
+  // everywhere (contrast HEAD_FLOOR or more at every point) is taken; where
+  // both do, the one chosen before (prev) stays, else the one that reads
+  // better on average (each point's contrast counted up to HEAD_EASY, so a
+  // colour gains nothing from being very far from part of the sky). Where
+  // neither reads everywhere (a few light-theme night skies: the moon's
+  // glow, fog's bands or the warm haze against the dark top), the one that
+  // reads better on average; prev stays unless the other is better by more
+  // than HEAD_MARGIN. So a sky that moves across the middle never makes the
+  // headings flip back and forth. view: { condition, dark (the theme's dark
+  // mode), vw, vh }.
+  HEAD_LIGHT: { title: "#ffffff", subtitle: "#ffffff" },
+  HEAD_DARK: { title: "#000000", subtitle: "#000000" },
+  HEAD_FLOOR: 3,
+  HEAD_EASY: 4.5,
+  HEAD_MARGIN: 0.25,
+  headingText(sky, view = {}, prev = null) {
+    const vw = view.vw > 0 ? view.vw : 1280, vh = view.vh > 0 ? view.vh : 800;
+    const at = SF.drawn(sky, { ...view, vw, vh });
+    const ink = { light: [255, 255, 255], dark: [0, 0, 0] }, worst = { light: Infinity, dark: Infinity }, mean = { light: 0, dark: 0 };
+    let n = 0;
+    for (let y = 60, step = Math.max(12, vh / 64); y < vh; y += step) for (let i = 0; i < 16; i++) {
+      const c = at(((i + 0.5) * vw) / 16, y);
+      n++;
+      for (const k of ["light", "dark"]) {
+        const r = SF.ratio(ink[k], c);
+        worst[k] = Math.min(worst[k], r);
+        mean[k] += Math.min(r, SF.HEAD_EASY);
+      }
+    }
+    for (const k of ["light", "dark"]) mean[k] /= n || 1;
+    const was = prev && prev.title === SF.HEAD_DARK.title ? "dark" : prev && prev.title === SF.HEAD_LIGHT.title ? "light" : null;
+    const reads = (k) => worst[k] >= SF.HEAD_FLOOR, other = (k) => (k === "dark" ? "light" : "dark");
+    const better = mean.dark > mean.light ? "dark" : "light";
+    let pick;
+    if (was && reads(was)) pick = was;
+    else if (reads("dark") !== reads("light")) pick = reads("dark") ? "dark" : "light";
+    else if (was && !reads(other(was)) && mean[was] >= mean[other(was)] - SF.HEAD_MARGIN) pick = was;
+    else pick = better;
+    return pick === "dark" ? SF.HEAD_DARK : SF.HEAD_LIGHT;
+  },
+  // Contrast ratio (WCAG) of two [r, g, b] colours.
+  ratio(a, b) {
+    const lum = (c) => { const l = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+    const x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  },
+  // The sky as drawn on a vw × vh screen → at(x, y) → [r, g, b]: the colour
+  // of the gradient there with what layersFor() and the tint put over it,
+  // in their order: the sun, moon or low sun's glow, the clouds, the fog's
+  // bands, the frost, the haze, then the tint (dark mode's dimming, or the
+  // light one's veil). It mirrors the CSS below at rest (the animations at
+  // their start); the drops, flakes, stars and the shimmer are left out:
+  // they cover too little of the screen to change the colour behind a line
+  // of text. The colours of the layers' gradients are mixed with
+  // premultiplied alpha, as the browser does. The CSS's `.night …` and
+  // `.frozen …` rules (dimmer clouds, frost and haze at night) name a
+  // descendant of the layer, while the layer itself carries those classes,
+  // so they do not apply today; this model follows what is drawn.
+  drawn(sky, { condition, dark, vw = 1280, vh = 800 } = {}) {
+    const family = sky.family || SF.FAMILY[condition] || "cloudy", night = sky.night, vmax = Math.max(vw, vh);
+    const stops = sky.stops.map(SF.hex2rgb);
+    const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+    // a gradient's colour stops [[pos, r, g, b, a]] at d → [r, g, b, a]
+    const ramp = (st, d) => {
+      if (d <= st[0][0]) return st[0].slice(1);
+      for (let i = 1; i < st.length; i++) if (d <= st[i][0]) {
+        const p = st[i - 1], q = st[i], t = (d - p[0]) / (q[0] - p[0]), a = p[4] + (q[4] - p[4]) * t;
+        return a > 0 ? [...[1, 2, 3].map((k) => (p[k] * p[4] + (q[k] * q[4] - p[k] * p[4]) * t) / a), a] : [0, 0, 0, 0];
+      }
+      return st[st.length - 1].slice(1);
+    };
+    const over = (base, c, op = 1) => { const a = c[3] * op; return a > 0 ? lerp(base, c, a) : base; };
+    const layers = [];
+    // a round light (sun, moon): a box `size` wide at (left, top), clipped
+    // to its circle, its radial gradient sized to the box's corner
+    const disc = (left, top, size, st, op) => {
+      const cx = left + size / 2, cy = top + size / 2, R = (size / 2) * Math.SQRT2;
+      layers.push((x, y, c) => { const r = Math.hypot(x - cx, y - cy); return r > size / 2 ? c : over(c, ramp(st, r / R), op); });
+    };
+    if (night) {
+      if (family === "clear" || family === "partly") disc(vw + 8 * vmax / 100 - 34 * vmax / 100, -10 * vmax / 100, 34 * vmax / 100, [[0, 230, 236, 255, 0.55], [0.35, 200, 215, 255, 0.2], [0.7, 200, 215, 255, 0]], 1);
+    } else if (sky.lowSun) {
+      const g = 0.55 * (SF.TINT[family] || 0.5), cx = vw / 2, cy = 1.2 * vh, rx = 0.72 * vw, ry = 0.385 * vh;
+      const st = [[0, 255, 165, 80, g], [0.4, 255, 140, 90, g * 0.5], [0.72, 255, 140, 90, 0]];
+      layers.push((x, y, c) => (y < 0.5 * vh ? c : over(c, ramp(st, Math.hypot((x - cx) / rx, (y - cy) / ry)))));
+    } else if (family === "clear" || family === "partly") {
+      const hot = sky.band === "hot", op = family === "clear" ? 1 : 0.6, u = vmax / 100;
+      const st = hot ? [[0, 255, 250, 225, 0.9], [0.28, 255, 236, 170, 0.45], [0.7, 255, 220, 120, 0]] : [[0, 255, 236, 170, 0.75], [0.3, 255, 220, 120, 0.35], [0.7, 255, 200, 80, 0]];
+      if (sky.phase === "morning") disc(-22 * u, -18 * u, 52 * u, st, op);
+      else disc(vw + 20 * u - 60 * u, -25 * u, 60 * u, st, op);
+    }
+    // clouds: ellipses in a layer 20 % larger than the screen on each side
+    const cloudRgb = sky.haze && !night ? [255, 246, 230] : [255, 255, 255];
+    const cloud = (ells, op) => {
+      const u = vmax / 100;
+      layers.push((x, y, c) => {
+        let clear = 1;
+        for (const [rx, ry, px, py, a] of ells) {
+          const d = Math.hypot((x - (-0.2 * vw + px * 1.4 * vw)) / (rx * u), (y - (-0.2 * vh + py * 1.4 * vh)) / (ry * u));
+          if (d < 0.7) clear *= 1 - a * (1 - d / 0.7);
+        }
+        return over(c, [...cloudRgb, 1 - clear], op);
+      });
+    };
+    const A = [[28, 10, 0.2, 0.22, 0.55], [34, 12, 0.62, 0.15, 0.5], [24, 9, 0.85, 0.4, 0.45]], B = [[30, 11, 0.4, 0.55, 0.35], [22, 8, 0.75, 0.7, 0.3]];
+    if (family === "partly" || family === "cloudy") { cloud(A, 1); cloud(B, 1); }
+    if (family === "rain" || family === "storm") cloud(A, 0.5);
+    if (family === "snow") cloud(A, 0.6);
+    if (family === "fog") layers.push((x, y, c) => ((((y + 0.2 * vh) % 120) + 120) % 120 >= 60 ? over(c, [255, 255, 255, 0.25], 0.8) : c));
+    if (sky.frost) {
+      const D = Math.hypot(vw, vh);
+      const corners = [[0, 0, [0, 255, 255, 255, 0.55], 0.38], [vw, vh, [0, 255, 255, 255, 0.45], 0.38], [vw, 0, [0, 235, 248, 255, 0.3], 0.3]];
+      layers.push((x, y, c) => {
+        for (const [cx, cy, s0, end] of corners) c = over(c, ramp([s0, [end, s0[1], s0[2], s0[3], 0]], Math.hypot(x - cx, y - cy) / D));
+        return c;
+      });
+    }
+    if (sky.haze) {
+      const h = 0.35 * sky.haze;
+      layers.push((x, y, c) => over(c, ramp([[0, 255, 238, 200, h], [0.55, 255, 238, 200, 0]], (vh - y) / vh)));
+    }
+    const tint = dark ? [0, 0, 0, 0.35] : [255, 255, 255, 0.08];
+    return (x, y) => {
+      const f = Math.min(1, Math.max(0, y / vh));
+      let c = f <= 0.6 ? lerp(stops[0], stops[1], f / 0.6) : lerp(stops[1], stops[2], (f - 0.6) / 0.4);
+      for (const l of layers) c = l(x, y, c);
+      return over(c, tint).map((v) => Math.round(v));
+    };
   },
   // -> { stops, css, layer params }
   sky(family, bandName, phaseName, opts) {
@@ -426,6 +547,8 @@ const SF = {
       night: phaseName === "night",
       lowSun: phaseName === "dawn" || phaseName === "dusk",
       phase: phaseName,
+      family,
+      band: bandName,
     };
   },
 };
@@ -5794,9 +5917,12 @@ class SkyfolkCard extends HTMLElement {
     // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
     const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
     layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies: light headings and top bar text; dusk: light or dark by
-    // the sky's top. While the sky is paused (VIEW_COVER), the theme's own.
-    SkyfolkCard._text = [sky.night, SF.headingText(sky)];
+    // Night skies: light top bar text. Headings: light or dark, whichever
+    // reads over this sky as drawn on this screen (SF.headingText), the
+    // previous choice kept while it still reads. While the sky is paused
+    // (VIEW_COVER), the theme's own.
+    const prev = SkyfolkCard._text && SkyfolkCard._text[1];
+    SkyfolkCard._text = [sky.night, SF.headingText(sky, { condition, dark, vw: innerWidth, vh: innerHeight }, prev)];
     SkyfolkCard._cover();
   }
 
