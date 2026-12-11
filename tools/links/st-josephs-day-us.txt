@@ -1,0 +1,14 @@
+Small hours: the candles are lit, beans go into the bags | st-josephs-day-us:day,clear-night,night,rising,mild,16
+Dawn: the knocking, two doors shut, the third opens | st-josephs-day-us:day,sunny,dawn,mild,15
+Morning: visitors past the altar, a bean each, one into a wallet | st-josephs-day-us:day,partlycloudy,morning,mild,18
+Afternoon: the visit, then the long table | st-josephs-day-us:day,sunny,afternoon,warm,22
+Dusk: bread into the box, the box to a neighbour's door | st-josephs-day-us:day,cloudy,dusk,mild,17
+Evening: the thinner altar, the last bean, nobody else in the street | st-josephs-day-us:day,clear-night,night,rising:0,mild,15
+Rain: umbrellas outside, none at the altar | st-josephs-day-us:day,rainy,morning,cool,12
+Storm: a hurry, two visitors, one angel | st-josephs-day-us:day,lightning-rainy,dawn,cool,13
+Snow: snow on heads and caps, the altar bare of it | st-josephs-day-us:day,snowy,afternoon,freezing,-2
+Frost: the second visitor slips on the way in, no bread is carried | st-josephs-day-us:day,sunny,morning,freezing,-4
+Fog: glows on the walkers, steady candles | st-josephs-day-us:day,fog,morning,cool,9
+Heat: shades on visitors, sweat, same clothes | st-josephs-day-us:day,sunny,afternoon,hot,34
+Statue check: the top tier at rest, nobody near it | st-josephs-day-us:day,sunny,afternoon,mild,18
+Phone (shoot at 390): one angel, two visitors, the wave at the altar's edge | st-josephs-day-us:day,sunny,dawn,mild,15
