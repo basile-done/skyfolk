@@ -1,8 +1,8 @@
 # Skyfolk: the visual editor (design)
 
 The design of the card's visual editor (#9): what Home Assistant shows when
-someone edits the Skyfolk card, or the "what's on today" card, without
-touching YAML. **Built** (`src/editor/`, `src/card/30-editor.js`,
+someone edits the Skyfolk card without touching YAML (the "what's on
+today" card's editor only points to it, see "The today card's editor"). **Built** (`src/editor/`, `src/card/30-editor.js`,
 `src/core/77-dashboard.js`) as decided on 5 December 2026: the rules are in
 `docs/DECISIONS.md` ("Choosing shows", "Visual editor", "The 'what's on
 today' card", "Design principle: the host stays idle"); this file says how
@@ -29,9 +29,11 @@ Contents: [Rules](#rules-the-editor-keeps) ·
 - **The host stays idle.** The editor adds no entity, helper or automation
   and makes no request to Home Assistant: no WebSocket call, no REST call,
   no history, no forecast. It reads only the `hass` object it is handed
-  (the states, the locale, the country) and, from the today card, the
-  dashboard's configuration. The one request is the dashboard save the user
-  starts (see "The today card's editor"). Besides it, it fetches only the
+  (the states, the locale, the country) and the dashboard's configuration,
+  read only. It saves nothing itself: it reports its own card's config to
+  Home Assistant's dialog (`config-changed`), and Home Assistant saves it
+  when the user presses Save; it never saves the dashboard and never
+  writes another card's entry. Besides that, it fetches only the
   card's own files: the editor file, and the about file of a holiday whose
   row the user opens (that holiday only, once per page; never while the
   dashboard just shows; docs/DECISIONS.md, "About files").
@@ -121,13 +123,13 @@ these settings", below). Top to bottom:
 │ Shows                     [on ●   ]  │ │ ☁ Rainy                 9 °C      │
 │ Romania · 26 holidays on             │ │ ┌ With these settings ──────────┐ │
 │                                      │ │ │ shown only while you edit     │ │
-│ Countries                            │ │ │ Ignat, the lead-up, plays …   │ │
+│ Calendars                            │ │ │ Ignat, the lead-up, plays …   │ │
 │ Romania  [National 18][Regional 8] ✕ │ │ │ [Cancel preview]              │ │
-│ ( Add a country ▾ )  (dashed pill)   │ │ │ Coming up, the next 30 days   │ │
+│ ( Add a calendar ▾ )  (dashed pill)  │ │ │ Coming up, the next 30 days   │ │
 │                                      │ │ │ Moș Nicolae  ▒▒█▒▒            │ │
 │ Holidays                             │ │ │ Ignat              ▒▒█□□      │ │
-│ [ Search holidays, countries, … ]    │ │ │ Christmas            ▒▒▒▒█▒▒▒ │ │
-│ [Followed countries▾][Any kind▾][On▾]│ │ │ Everyday shows (…) can play   │ │
+│ [ Search holidays, calendars, … ]    │ │ │ Christmas            ▒▒▒▒█▒▒▒ │ │
+│ [Followed calendars▾][Any kind▾][On▾]│ │ │ Everyday shows (…) can play   │ │
 │ The next 8 of 26  [By next date ▾]   │ │ │ on the 9 days left free, …    │ │
 │ [✓] Moș Nicolae          ON NOW  [▶] │ │ │ ■ the day ▒ lead-up/afterglow │ │
 │     Romania · National    6 Dec      │ │ └───────────────────────────────┘ │
@@ -154,11 +156,6 @@ these settings", below). Top to bottom:
 │ ⓘ Reduced motion is asked for: …     │
 └──────────────────────────────────────┘
 ```
-
-From the today card the editor adds a line at the top saying which Skyfolk
-card it edits (or why it cannot), see "The today card's editor": one small
-grey line when all is well, the grey box for the cases that need
-attention.
 
 ### The fold-away sections
 
@@ -209,24 +206,29 @@ warning opens it again. The controls inside are as before.
   followed groups ("Romania", "Serbia national"), then "n added" and "n
   off" (the hand ticks and unticks), then "n holidays on". Calendars this
   version does not know are left out of it.
-- **Countries** (`shows.cultures`; the heading says "Countries", the YAML
-  key stays `cultures`): one compact row per followed country: its name,
+- **Calendars** (`shows.cultures`; the heading says "Calendars", "Countries"
+  until 0.3.1; the YAML key and the code names stay `cultures` and
+  `country`): one compact row per followed calendar: its name,
   two toggle buttons "National n" and "Regional n" (`aria-pressed`:
   followed; named "National 18, Romania", `halfLabel.*`), and a remove button ("Remove
-  Romania"). Adding a country follows both halves; switching both off, or
-  the remove button, removes the country (its unticks go with it,
+  Romania"). Adding a calendar follows both halves; switching both off, or
+  the remove button, removes the calendar (its unticks go with it,
   "Choosing shows"). The focus stays on the button pressed, or moves to
-  "Add a country" when the country went. "Add a country" is a native
+  "Add a calendar" when the calendar went. "Add a calendar" is a native
   dropdown of the calendars not followed yet (typing a name finds it),
-  drawn as a dashed pill under the rows. "Show in list" is gone.
+  drawn as a dashed pill under the rows, in the core's `CALENDAR_ORDER`
+  (the Netherlands, Germany, the United States, Romania, France,
+  Portugal, Serbia; the list's Calendar filter too; the README's calendar
+  table and show lists follow it, `facts.test.mjs`). "Show in list" is
+  gone.
 - **Holidays** (`shows.holidays`): one list of every holiday of every
-  calendar. It opens on the Country choice **"Followed countries"**
+  calendar. It opens on the Calendar choice **"Followed calendars"**
   (decided 6 December 2026): the holidays of the followed groups, those
   ticked by hand and those "switched off by you" (every row whose state is
-  not `off`), so a country the user does not follow does not fill the
-  list. "All countries" lists every holiday; each country can be chosen
+  not `off`), so a calendar the user does not follow does not fill the
+  list. "All calendars" lists every holiday; each calendar can be chosen
   alone.
-  - **Search** filters by name, id, country, region and **the holiday's
+  - **Search** filters by name, id, calendar, region and **the holiday's
     other names in its own country's language** (`aka` in each show file,
     written into the editor file by the build as `SHOW_AKA`: "revelion"
     finds Anul Nou, "pasti" Paște, "fasching" Karneval) and a Romanian
@@ -236,16 +238,16 @@ warning opens it again. The controls inside are as before.
     ("sanziene" finds Sânziene, "maramures" finds the holidays of
     Maramureș, "sao martinho" finds sao-martinho-pt); 64 characters at most;
     never stored.
-  - **Country, Kind, State:** three native dropdowns on one line that name
-    themselves by their first choice, "Followed countries", "Any kind", "On
-    and off", with no label beside them (`aria-label`: Country, Kind,
+  - **Calendar, Kind, State:** three native dropdowns on one line that name
+    themselves by their first choice, "Followed calendars", "Any kind", "On
+    and off", with no label beside them (`aria-label`: Calendar, Kind,
     State). They only filter; nothing about them is stored. The search and
     the dropdowns stick to the top of the editor column (`position:
     sticky`) while the list scrolls by. A row ticked or unticked by hand
     stays in view until the filters change (under "On" an untick would
     otherwise make it vanish before a mis-click could be undone), or until
     any other change: the editor calls the list's `forget()` for every
-    change that is not a row's own tick (a country followed or removed,
+    change that is not a row's own tick (a calendar followed or removed,
     the group's switch, Clear my changes, Reset all, an entry removed, a
     form field), so a row kept for the settings before does not linger.
     The row of the preview picked is always among those shown (after the
@@ -269,16 +271,16 @@ warning opens it again. The controls inside are as before.
     filter changes, and is never stored.
   - **No row left:** one line instead of an empty box: "No holiday
     matches."; under Followed "No holiday you follow matches. Choose All
-    countries to look in every country.", or, with nothing followed and
-    nothing ticked, "No holiday followed yet. Add a country above, or
-    choose All countries." When only the picked row is shown, the line is
+    calendars to look in every calendar.", or, with nothing followed and
+    nothing ticked, "No holiday followed yet. Add a calendar above, or
+    choose All calendars." When only the picked row is shown, the line is
     a small note under it, about the other holidays: "No other holiday
     matches." or "No other holiday you follow matches. Choose All
-    countries to look in every country."
-  - **The group line:** when the filters name exactly one group (a country
+    calendars to look in every calendar."
+  - **The group line:** when the filters name exactly one group (a calendar
     and a kind), a switch over the list follows or stops following it
     ("Follow every national holiday of Serbia (6), also those added
-    later"). A kind alone, or a country alone, names no group.
+    later"). A kind alone, or a calendar alone, names no group.
   - **Four checkbox states:** a grey tick (on because a followed group
     contains it; a click unticks it by hand, and "switched off by you"
     appears); an empty box with "switched off by you" (a click gives it
@@ -288,7 +290,7 @@ warning opens it again. The controls inside are as before.
   - **"Clear my changes"** asks inline ("Clear 2 changes made by hand?",
     Clear or Keep) and then drops every hand tick and untick.
   - **A row, closed,** is a grid of four cells: the checkbox; the show's
-    name with a grey second line (its countries, the kind as plain text,
+    name with a grey second line (its calendars, the kind as plain text,
     "Regional · Muntenia, Dobrogea", and "switched off by you" or "added by
     you"), which describes the checkbox; the next main day(s), short ("6
     Dec", "24 Dec – 26 Dec"), with "ON NOW" (the core's resolver plays it
@@ -341,13 +343,12 @@ exactly as it will look on the dashboard, and under it a read-only panel,
   (Fireflies and Snowman) can play on the 9 days left free, when their
   weather comes."), or "Shows are switched off. The sky stays.".
 
-The same panel serves both editors (the Skyfolk card's and the today
-card's). **Where it is drawn:** a Skyfolk card or a today card draws it
-under itself only when all three hold, and fails closed otherwise: a
+Only the Skyfolk card's editor has this panel (the today card's editor is a
+pointer, "The today card's editor"). **Where it is drawn:** a Skyfolk card
+draws it under itself only when all three hold, and fails closed otherwise: a
 Skyfolk editor is open on the page; the card sits inside the edit dialog
 (an ancestor, through the shadow roots, named `hui-dialog-edit-card`,
-`DIALOG.EDIT_TAG`); and it has no dashboard above it (`lovelaceOf`, as
-the today card already tells the dialog's preview apart). `preview` alone
+`DIALOG.EDIT_TAG`); and it has no dashboard above it (`lovelaceOf`). `preview` alone
 would not do: Home Assistant sets it on every card in edit mode. So a card
 on a dashboard (in edit mode too), a card in the card picker
 (`hui-dialog-create-card`) and a card on a page without an editor draw
@@ -355,7 +356,7 @@ nothing. **How:** the core's `editorPanel(host)`
 (`card/30-editor.js`) gives the panel a place, a `div.sf-with` after the
 card's own box in its shadow root, and hands it to the open editor's
 `panel(slot)`, which draws into the slot's own shadow root from the
-editor's live configuration and pick, in memory. The cards call it on each
+editor's live configuration and pick, in memory. The card calls it on each
 `hass` (cheap when no editor is open), the editor after each render
 (`editorPanels()`), and the shell when the editor closes, which removes
 the slot, and when it comes back (the dialog's Visibility tab and back
@@ -380,26 +381,64 @@ update".
 **A view with its own background** (decided by the maintainer on 10
 December 2026, docs/DECISIONS.md "The sky"): Home Assistant draws a view's
 `background` in `hui-view-background`, over the sky, and the card never
-overrides it. With the sky on, one line under the switch says so ("This
-view has its own background image, which covers the sky. Remove it in the
-view's settings to see the sky."), in the neutral info style of the
-today editor's lines: a state the user chose, not an error. The closed
-header says "Covered by the view's background image" in its plain look,
-no ⚠ (`Editor.fold`'s note), and the section opens by itself once, as for
-a warning. Read only, never written: the view of the card edited from the
-dashboard's configuration (`viewHasBackground`: a CSS value, a colour or
-gradient too, or the map Home Assistant's view settings write, `{ image:
-{ media_content_id }, opacity, … }`, an image given as text too; `none`,
-`transparent` and `opacity: 0` are none), and, for the view shown now, a
-`hui-view-background` whose inline `--view-background` paints (Home
-Assistant sets it only while the view has a background). It is looked for
-under the `hui-root` above a Skyfolk or today card on the dashboard, else
-under `home-assistant-main` (never in the edit dialog), through the shadow
-roots, at most 5000 elements (`viewBgRoot`, `pageViewBackground`). The
-editor looks when the configuration or the dashboard arrives (`setConfig`,
-the today card's `setToday`, `lovelace`, `start`), keeps the answer and
-draws from it. With `sky: false` the switch's own text already says the
-dashboard keeps its background.
+overrides it; while it covers the sky the card pauses the sky (0.3.1).
+With the sky on and the view's background covering it (exactly when the
+card would pause: the core's rule, `core/78-view-background.js`), one
+line under the switch says so ("This view has its own background image,
+which covers the sky."), in the editor's neutral info style: a state the
+user chose, not an error. The closed header says "Covered by the view's
+background image" in its plain look, no ⚠ (`Editor.fold`'s note), and the
+section opens by itself once, as for a warning. Read only, never written,
+and decided as the card decides: from the page's `hui-view-background`
+whenever there is one (the view shown now: `bgCovers`, its inline
+`--view-background` covers, read as the CSS background shorthand by
+`bgTextCovers`, and its `--view-background-opacity` is unset or at least
+100%), and only when the page has none (the dialog's preview without a
+dashboard behind it) from the dashboard's configuration of the card's view
+(`viewHasBackground`: the map Home Assistant's view settings write,
+`{ image: { media_content_id }, opacity, size, repeat, … }`, an image
+given as text too, sized `cover` (the default) or repeated (`repeat`),
+with an opacity that is empty, 0 or 100; or a CSS value read by
+`bgTextCovers`). Covering means filling the whole view, opaque: Fit view
+(`contain`) or Original (`auto`) with No repeat, an opacity from 1 to 99,
+a `var(...)`, a colour or gradient stop below full alpha, `none`,
+`transparent` and `currentcolor` do not cover. It is looked for under the `hui-root` above a Skyfolk
+or today card on the dashboard, else under `home-assistant-main` (never in
+the edit dialog), through the shadow roots, at most 5000 elements
+(`viewBgRoot`). The editor looks when the configuration or the dashboard
+arrives (`setConfig`, `lovelace`, `start`), keeps the answer and draws from
+it. With `sky: false` the line is not shown: the switch's own text already
+says the dashboard keeps its background.
+
+**What can I do?** (0.3.1): a button after the line opens a panel, a
+disclosure: the button carries `aria-expanded` and `aria-controls`; the
+panel holds a button, so it has no `role="tooltip"` and nothing points
+`aria-describedby` at it. Hover (a mouse) opens it and leaving closes it
+unless the pointer or the focus is inside it; a mouse click pins it and a
+second one closes it; a tap opens or closes it; by the keyboard the focus
+alone opens nothing, Enter or Space on the button opens it at the first
+press and closes it at the next. Escape closes it and puts the focus back
+on the button; it calls `preventDefault()` (a native `<dialog>` would
+close) and `stopPropagation()` (Home Assistant's dialog would close), as
+the list's Escape does. The focus leaving it closes it. It offers the two
+ways out (`vbTip.*` in the text table):
+
+1. Keep the image and turn the sky off: "Turn off the sky", the only
+   thing in it that changes anything, and only when clicked: it writes
+   `sky: false` through the normal `config-changed` (as the switch does),
+   moves the focus to the Sky header and says "The sky is off. Press Save
+   to keep it." Nothing is unticked or greyed out by itself.
+2. Remove the view's background image, five steps in Home Assistant's own
+   words (its English frontend: `menu.configure_ui`, `edit_view.edit`,
+   `edit_view.tab_background`, `edit_view.background.image`,
+   `picture-upload.clear_picture`, the button under the Background image
+   picker once a picture is set, `ha-media-item-picker.ts`,
+   `edit_view.background.opacity`): close this dialog (and select Edit
+   dashboard if the dashboard left edit mode); next to the view's name
+   select Edit view (the pencil); open the Background tab; under
+   Background image select Clear picture, or lower Background opacity to let the sky show through (not
+   to 0: Home Assistant then shows the picture in full); select Save, then
+   Done.
 
 ### Advanced (fold-away)
 
@@ -408,7 +447,15 @@ dashboard keeps its background.
   texts: the Sun integration is missing (the default `sun.sun` is absent;
   how to add it), the configured sun entity is not found (check the `sun`
   option), or it is unavailable or unknown (the card works out the time of
-  day from the home's location meanwhile).
+  day from the home's location meanwhile). When Home Assistant has no
+  usable location either (`missing().clock`, `SF.homePlace`), each has a
+  `…Clock` text instead (`noSunClock`, `sunOffClock`, `noSunIdClock`, with
+  their `NoSky` forms): the sky follows a fixed day of 07:00 to 19:00, and
+  the location is set under Settings, System, General. Without a usable
+  location the card follows that fixed day even when the sun entity is
+  there (`missing().clock` true with `sun` null), so the same warning
+  shows then with its own text (`noPlaceClock`, `noPlaceClockNoSky`; the
+  closed header: `warn.noPlace`, "No location set").
 - **Bands:** five whole-number fields, cold, cool, mild, warm and hot
   (`bands`), each empty until set; a value is written only when it differs
   from the default (`BANDS_DEFAULT`), within `BAND_RANGE`. Bounds out of
@@ -425,11 +472,11 @@ dashboard keeps its background.
   the card goes back to its default. Nothing is stored until you press
   Save.") and then writes what a new card from the picker gets (decided 6
   December 2026): `type`, Home Assistant's own layout keys (`grid_options`,
-  `layout_options`, `view_layout`, `visibility`) and the calendar of the
-  home's country and a weather entity (`stubConfig(hass)`, as the
-  card picker's stub: nothing for Romania, `cultures: []` for a country
-  without a calendar, no `entity` without a weather entity). The focus
-  goes back to "Reset all".
+  `layout_options`, `view_layout`, `visibility`) and a weather entity
+  (`stubConfig(hass)`, as the card picker's stub: no `entity` without a
+  weather entity), and nothing about the shows: the card then follows its
+  home's calendar (`defaultCultures`, 0.3.1). The focus goes back to
+  "Reset all".
 - **Reset by an update:** a setting whose stored version is not the
   installed one is named ("Reset by an update: Take breaks. The value
   stored before has no effect now; it is dropped when you change any
@@ -437,7 +484,7 @@ dashboard keeps its background.
   dialog gets that text with the first change (opening hands it nothing,
   so Cancel asks nothing), and Save drops it.
 - **Not in this version:** a calendar, holiday or everyday show the build
-  does not know is listed ("country atlantis", "holiday zz-future") with a
+  does not know is listed ("calendar atlantis", "holiday zz-future") with a
   Remove button; the card ignores it, and the editor keeps it until it is
   removed.
 
@@ -474,7 +521,10 @@ drift apart:
    when the old `seasons:` names it → anything but `false` is on; else when
    a followed group contains it; else it is off.
 2. **The followed groups** are `shows.cultures` when the key is a list (an
-   empty list means none), else `[romania]`, the whole of Romania. An entry
+   empty list means none); else, when `shows.holidays`, `shows.everyday` or
+   `seasons:` has entries (a card set up under 0.3.0), `[romania]`; else the calendar of
+   the home's country (`hass.config.country`; none when it is not set or
+   not a two-letter code), or none (`culturesOf`, 0.3.1). An entry
    `<calendar>` contains every national and regional holiday of that
    calendar, `<calendar>/national` only its national ones,
    `<calendar>/regional` only its regional ones (`holidayKind`: from
@@ -507,8 +557,16 @@ in its **canonical form**:
 - `entity` is removed when the picker is cleared.
 - **The shows part** comes from the core (`showsCanonical(cfg)` →
   `{ shows, seasons }`, or `withShows(cfg)`): `cultures` one entry per
-  calendar (both halves as `<calendar>`), calendars in the core's order,
-  left out when it is `[romania]`, `[]` written; `holidays` holds `false`
+  calendar (both halves as `<calendar>`), calendars in the core's order.
+  The editor writes it on every change it hands Home Assistant
+  (`commit` passes the change through `pinned`, which calls
+  `showsCanonical` with `pin`): the calendars in force, a stored list as
+  it is, a 0.3.0 card's Romania, and on a bare card its current effective
+  calendars (the home's, or `[]` when Skyfolk has none or no country is
+  set). Only "Reset all" (`commit(…, bare)`) and the card picker's stub
+  leave it out, so the card follows its home's calendar. (`canonical`
+  alone, without `pin`, writes it only when the card has a calendar
+  choice or hand entries.) `holidays` holds `false`
   only for a holiday a followed group contains and `true` only for one no
   followed group contains; `everyday` only what differs from the default;
   entries sorted; empty maps removed; ids, entries and keys this version
@@ -582,10 +640,19 @@ by hand in a form the editor does not know; edit it in YAML." The card's
 
 ### The summary
 
-Derived by one pure function (`summary(cfg)`): the followed groups, "n
+Derived by one pure function (`summary(cfg)`): the followed groups (in
+`CALENDAR_ORDER`, as the calendar rows; the stored list keeps its own
+order), "n
 added", "n off", "n holidays on" ("Romania · Serbia national · 1 added · 1
-off · 23 holidays on"); with no group, "No country chosen" (and a hint
-under it to add one); with Shows off, "0 holidays on".
+off · 23 holidays on"); with no group, "No calendar chosen" (and a hint
+under it to add one), or, in a home whose country Skyfolk has no calendar
+for (`uncoveredHome`), "No calendar for Congo - Kinshasa yet" (the country
+named in the editor's language, `countryName`; "No calendar for this home
+yet" when the browser cannot name it or no country is set, or it is not a
+two-letter code) with the hint "Skyfolk has no calendar for … yet.
+You can follow other calendars: add one below to play its holidays; the
+everyday shows play meanwhile." (`noneText(locale)`); with Shows off, "0
+holidays on".
 
 ### Show rhythm (#10)
 
@@ -611,8 +678,8 @@ break_minutes: 3    # with breaks: minutes of rest, a whole number 1–99 (defau
 | Part | Element | Notes |
 | --- | --- | --- |
 | Shell | `skyfolk-card-editor` (in the core) | What `getConfigElement()` returns. Holds `hass`, `lovelace` and the configuration until the editor file is here, then hands them over. |
-| Today card's shell | `skyfolk-today-card-editor` (in the core) | The same shell, marked as the today card's: the editor edits the Skyfolk card's options and saves them there. |
-| Countries, number fields, Reset all | plain markup in the editor | Native controls; the countries' halves are toggle buttons (`aria-pressed`). |
+| Today card's pointer | `skyfolk-today-card-editor` (in the core) | Not the editor: a few lines of text saying where the Skyfolk card is ("The today card's editor"). No controls, no `config-changed`; the editor file is never loaded for it. |
+| Calendars, number fields, Reset all | plain markup in the editor | Native controls; the calendars' halves are toggle buttons (`aria-pressed`). |
 | Editor | mounted into the shell's shadow root by the editor file | Sections, state, `config-changed`. |
 | Plain options | `ha-form`, one per section | `hass`, `data`, `schema`, `computeLabel`, `computeHelper`; listens for `value-changed` (`detail.value` is the form's data). |
 | Holidays, everyday shows | `sf-show-list` (in the editor file) | Native controls. One element, two uses (`dated` or not). |
@@ -762,8 +829,9 @@ preview frame** (`src/editor/45-frame.js`, `PreviewFrame`):
   editor makes one Skyfolk card there with its unsaved settings (as they
 are at the click) and a
   cut-down hass (`frameHass`: the weather entity's and the sun's states,
-  the home's location and time zone, dark mode, the language; no
-  `callWS`, no connection), and calls `framePlay(pick)`: one window with
+  the home's location and time zone, dark mode, the language; a `config`
+  only when the dashboard's hass has one, so that the frame's card follows
+  the same sun; no `callWS`, no connection), and calls `framePlay(pick)`: one window with
   motion forced, as on the dashboard. New weather and sun states are
   handed on as they come.
 - The row says "Playing in the preview." with "Stop", the panel "Moș
@@ -842,81 +910,50 @@ which is the point of the card. Forcing weather stays a developer option.
 
 ## The today card's editor
 
-`custom:skyfolk-today-card` has no options of its own worth a form, and the
-Skyfolk card draws behind the view, so its box is easy to miss in edit
-mode. So the today card's `getConfigElement()` returns the whole editor
-(the shell `skyfolk-today-card-editor`), editing the Skyfolk card's options;
-the today card stores nothing of its own.
+`custom:skyfolk-today-card` has no options of its own. Since 0.3.1 its
+`getConfigElement()` returns a pointer, not the editor (docs/DECISIONS.md,
+"Its editor is a pointer" and "Why it writes nothing"): the element
+`skyfolk-today-card-editor` (`SkyfolkTodayPointer`, `card/40-today.js`)
+draws a few lines of text in Home Assistant's dialog saying where
+Skyfolk's settings are. It has no controls and never fires
+`config-changed`, so the dialog's Save stays off and Cancel asks nothing;
+nothing is saved. Its words and code are in the today file
+(`TODAY_TEXT`'s `pointer.*`, `pointerPlace` and `pointerText` in
+`src/today/10-today.js`), which the dialog's preview card loads anyway;
+`skyfolk-editor.js` is never fetched for it.
 
-**What Home Assistant does** (frontend 20261028 and 20261125, that is
-2026.11 and 2026.12, read on 5 December 2026):
+Until 0.3.0 this was the whole editor, and a Save moved its settings into
+the Skyfolk card's entry with a second save of the dashboard. That write
+path is deleted whole (no dashboard save is left in `src/` or `dist/`, and
+`tests/unit/today.test.mjs` keeps it out). A block a failed or half-undone
+Save left in a today card's configuration is ignored.
 
-- `hui-dialog-edit-card.ts`: the edit dialog keeps the edited card's config
-  and enables Save only when it differs from the config it opened with
-  (`isDirtyState`, a deep compare); Save calls `saveCardConfig` and then
-  closes. It hands the editor `lovelace` (the dashboard's configuration as
-  it was when the dialog opened).
-- `hui-element-editor.ts`: sets `hass`, then `lovelace` (when the editor
-  has that property), then `setConfig`; a `config-changed` replaces the
-  dialog's config.
-- `hui-view.ts` `saveCardConfig`: puts the new config at the card's path in
-  the dashboard's configuration as it is at that moment, then calls
-  `lovelace.saveConfig`.
-- `ha-panel-lovelace.ts` `saveConfig`: updates the page at once, then saves
-  over the WebSocket, and puts the old configuration back if that fails;
-  strategy and generated dashboards cannot be edited; a dashboard in YAML
-  mode cannot be saved.
+**Where the Skyfolk card is** (`src/core/77-dashboard.js`, read only): the
+dashboard of the page (`pageLovelace`: the outermost element above a
+today or Skyfolk card whose `lovelace` has a `config` map and a `mode`,
+and the `hui-view`'s index), else the configuration the dialog hands the
+editor (`lovelace`); `dashReadOnly` for a YAML, generated or strategy
+dashboard; then `dashTarget`: on the view shown, else the first view that
+has one (`viewCards` walks every map and list under a view that holds
+entries with a `type`, so sections, stacks, conditional cards and other
+cards' tabs and pop-ups are searched, at most 32 levels and 5,000 nodes per
+view, never into a Skyfolk or today card).
 
-So the dialog can save only the card it edits. **How the options reach the
-Skyfolk card** (`src/core/77-dashboard.js`):
+**The cases** (every one opens with "This card has no settings of its
+own."):
 
-1. The editor finds the Skyfolk card: the dashboard of the page (the
-   outermost element above a Skyfolk card or today card with a `lovelace`
-   that has `saveConfig`, and the `hui-view`'s index), else the `lovelace`
-   the dialog hands over; on the view shown, the card drawing the sky, else
-   the first one; else the first on another view (`dashTarget`; `viewCards`
-   walks every map and list under a view that holds entries with a `type`,
-   so sections, stacks, conditional cards and other cards' tabs and pop-ups
-   are searched, at most 32 levels and 5,000 nodes per view, never into a
-   Skyfolk or today card).
-2. Each change (never the opening alone) hands the dialog the today
-   card's config with a transient key: `save_to_skyfolk_card: { id, path, config }`. The key makes the
-   dialog's config differ, so Save is enabled and writes it, with Home
-   Assistant's own save. The id is a random token kept in memory
-   (`DASH.ids`), never stored in the browser.
-3. When the dialog has closed, the page that made the token moves
-   `config` into the Skyfolk card's entry at `path` (keeping its `type`, so
-   `custom:weather-background` stays), removes the key, and saves the
-   dashboard once more (`dashMove`), on the configuration the page holds
-   after the first save (looked up again for each key). It waits while
-   `dashBusy`: Home Assistant's card dialog is open (`DIALOG.edit`, from
-   `show-dialog` with `dialogTag: "hui-dialog-edit-card"` to that dialog's
-   `dialog-closed`, which also covers a Save from the code editor, where
-   our shell is not connected), a today editor is open, or the dashboard's
-   config changed less than `DASH.STABLE` (1 s) ago. The shell's
-   disconnect starts `dashMoveAll`; the today card also tries when it is
-   handed a config with a key (after `DASH.WAIT`, then every half second),
-   so the two saves never cross. A today card on the dashboard whose key
-   the dashboard does not hold once all is quiet fails with "missing"
-   instead of waiting for ever.
-4. Cancel: nothing was saved; the token is forgotten with the page.
-5. Undo: Home Assistant records one undo step per save, so a Save is two
-   steps; after one undo the today card holds the key again, this page
-   no longer holds its token, and the card says settings are waiting
-   ("from a Save that did not finish or was undone halfway").
+| Case | The pointer says |
+| --- | --- |
+| a Skyfolk card on this view | the settings are in the Skyfolk card on this view, the card with the weather strip: close this dialog, then select Edit on that card |
+| several on this view | the same, and "This view has {n} Skyfolk cards; each has its own settings." |
+| none on this view, one on another | the card on the view "{view}": close this dialog, go to that view, select Edit on that card; Skyfolk plays only on views that have one (several there: how many) |
+| none on the dashboard | there is no Skyfolk card on this dashboard yet: Add card, search for Skyfolk; its editor holds every setting |
+| strategy, or generated by Home Assistant | take control of this dashboard first (Edit dashboard, then Take control), then edit the Skyfolk card |
+| YAML mode | the settings go in the Skyfolk card's entry (`type: custom:skyfolk-card`); the README lists every option. Home Assistant opens no card editor on a YAML dashboard, so this is a safety net |
+| the dashboard cannot be read | the settings are in the Skyfolk card, the card with the weather strip: close this dialog, then select Edit on that card |
 
-**The cases** (the line at the top of the editor):
-
-| Case | Editor | Save |
-| --- | --- | --- |
-| one Skyfolk card on this view | "These are the settings of the Skyfolk card on this view …" | moves |
-| several on this view | names how many; edits the one drawing, else the first | moves into that one |
-| none on this view, one on another | names the view | moves there |
-| none on the dashboard | says how to add one; no settings shown | nothing handed to the dialog; nothing created |
-| strategy, or generated by Home Assistant | says why (take control first); no settings shown; the today card says it too | nothing |
-| YAML mode | Home Assistant opens no card editor on a YAML dashboard, so the today card's line and dialog say how to set the Skyfolk card's YAML (`shows:` with `cultures: [...]`); kept as a safety net: the controls work and the YAML of the Skyfolk card follows them, to paste | nothing handed to the dialog |
-| the second save fails | the today card says why, and that nothing is lost | the key stays in the today card; opening the editor again shows those settings with a note, and the first change hands them to the dialog, so the next Save moves them |
-| a key from another device | the today card says settings are waiting | that page never writes; the editor there shows them and Save moves them |
+The today card's own line and dialog give no instruction about editing
+(docs/DECISIONS.md, "It gives no instruction about editing").
 
 ## Loading the editor file
 
@@ -1033,13 +1070,16 @@ the real core.
   and drops the right hand-made changes. Clearing the entity removes the
   key. The old `seasons:` moves on the first change and is untouched
   without one.
-- **The summary,** the country blocks and "Add a country"; the number
+- **The summary,** the calendar blocks and "Add a calendar"; the number
   fields (digits, ranges, empty writes nothing); the settings an update
   reset; what this version does not know.
-- **The today card's editor:** `dashTarget` for every case (none, several,
-  another view, sections, stacks, strategy), `pendingMove`, `dashReadOnly`,
-  the transient key and the YAML text (`tests/unit/config.test.mjs`,
-  `tests/unit/today.test.mjs`).
+- **The today card's editor, a pointer:** `dashTarget` for every case
+  (none, several, another view, sections, stacks, strategy) and
+  `dashReadOnly` (`tests/unit/config.test.mjs`); the pointer's text for
+  every case, its element (no controls, no `config-changed`, the editor
+  file never loaded), `lovelaceOf` by `config` and `mode`, a leftover block
+  ignored, and the source rule: no file in `src/` or `dist/` names a
+  dashboard save or the old key (`tests/unit/today.test.mjs`).
 - **Rows.** The next main day of every show for several dates (before, on
   and after the day; across New Year; both Easters); days before and after
   from the facts; the words for an everyday show's condition.
@@ -1072,9 +1112,9 @@ page. Two runs:
   canonical configuration;
 - **without `ha-form`:** the shipped fallback form draws and works.
 
-In both: the search (with accents and regions), the Country (opening on
+In both: the search (with accents and regions), the Calendar (opening on
 Followed), Kind and State dropdowns, the group line, the four checkbox states, "Clear my changes",
-the countries, the summary; the whole-number fields; every checkbox has a name and works from
+the calendars, the summary; the whole-number fields; every checkbox has a name and works from
 the keyboard; the editor file is requested exactly once, only after the
 shell was connected, and from the card's folder; no other request (an
 about file only for a row the user opens, see the dialog-sized cases), no
@@ -1095,7 +1135,7 @@ the copy without a clipboard (the fallback inside the click; a selected
 field when that fails too), with one, and when it refuses; a pick and a
 copy together; a pick kept while the editor is open and forgotten after
 its time once closed, with no stale line in an editor opened afterwards;
-the Followed list, All countries, a row changed by hand kept in view, the
+the Followed list, All calendars, a row changed by hand kept in view, the
 line for nothing followed and for no match; no scroll box, the short list
 with "Show all" and "Show fewer", the sticky filters, a row opened at the
 dialog's edge brought into sight; the opened row (its about file's summary,
@@ -1111,17 +1151,19 @@ preview half, handed every `config-changed`. Checked there: the panel
 `agenda`, its cells and words, the everyday line), following an unsaved
 change and the pick, its Cancel; gone when the editor closes; none while no
 editor is open (the card picker) and none under a card with a dashboard
-above it; under the today card in its editor's preview and not under the
-today card on the dashboard; the fold-away sections' headers, a warning
+above it; never under the today card (in its editor's preview or on the
+dashboard); the fold-away sections' headers, a warning
 opening its section (the weather entity's missing temperature, humidity
 and wind), and the search by local names.
 
 With `today=1` the mock page is a dashboard (`ha-panel-lovelace` with a
 Lovelace object whose saves are recorded, a `hui-view` with the today card
-and the Skyfolk cards) and the dialog's Save and Cancel: Save moves the
-settings in a second save; Cancel saves nothing; several cards; another
-view inside a section; YAML mode; no Skyfolk card, a strategy, a generated
-dashboard; a failed second save, and the next Save moving what was kept.
+and the Skyfolk cards) and the dialog's Save and Cancel. The today card's
+editor shows the pointer in every case (one Skyfolk card, several, another
+view inside a section, YAML mode, no Skyfolk card, a strategy, a generated
+dashboard): no controls, nothing handed to the dialog, nothing saved, the
+editor file never fetched. The Skyfolk card's own editor saves its
+settings and reads them back, one save each.
 
 ### On a real Home Assistant (by hand, on the test channel)
 
@@ -1163,7 +1205,7 @@ table, not a rewrite:
 6. Rhythm, with #10.
 7. The decided editor (0.2.8): countries, the one list with its filters,
    the four states, the number fields, Reset all; the today card's editor
-   saving into the Skyfolk card.
+   saving into the Skyfolk card (removed in 0.3.1: it is a pointer now).
 
 All seven are built.
 
@@ -1191,7 +1233,16 @@ the build order.
    2026):* as recommended, except that a home in Romania and a home with no
    country set get `{}` (no `cultures` means Romania); the label line reads
    "custom · 0 of N holidays" for `cultures: []` (`docs/DECISIONS.md`,
-   "Visual editor").
+   "Visual editor"). *Changed in 0.3.1 (questions 2 and 3, the
+   maintainer's decision):* a card without `shows.cultures` follows the
+   calendar of `hass.config.country` (`defaultCultures` in the core; none
+   when no country is set or for a country without a calendar), except a
+   card with `shows.holidays`, `shows.everyday` or `seasons:` entries,
+   which keeps 0.3.0's Romania (`culturesOf`); the stub and "Reset all"
+   write nothing about the shows, and every other change the editor makes,
+   to the shows or to any other setting, writes `cultures` down: the
+   calendars in force, on a bare card its home's calendar or `[]`
+   (`showsCanonical` with `pin`; `docs/DECISIONS.md`, "Choosing shows").
 4. **Where does a show's culture come from?** *Recommendation:* from the
    show's own file (`cultures: [...]`), collected by the build like every
    calendar fact, so a show stays exactly three files and a holiday shared
@@ -1244,10 +1295,13 @@ the build order.
     nothing now beyond sharing `agenda()`; that card gets its own design,
     and "Coming up" shows whether the function is right. *Built (0.2.8):*
     the today card's editor is this editor ("The today card's editor").
+    *Changed (0.3.1, after the catalog review):* the today card's editor is
+    a pointer to the Skyfolk card's and saves nothing.
 14. **The user-facing word: "Calendars" or "Cultures"?** *Recommendation
     (then):* "Calendars" in the editor (a region is not a culture, and
     `docs/DECISIONS.md` already says "Skyfolk calendar"). *Built (6
     December 2026):* neither: the heading is "Countries", one compact row
     per country, added with "Add a country", since each calendar today is
     a country's ("Shows", above). The YAML key stays `cultures` as
-    decided.
+    decided. *Changed (11 December 2026, 0.3.1):* "Calendars", with "Add a
+    calendar", in every text the user reads; the keys and code names stay.

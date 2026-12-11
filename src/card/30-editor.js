@@ -48,6 +48,7 @@ class SkyfolkEditorShell extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass);
     if (this._ed) this._ed.hass = hass;
   }
 
@@ -90,24 +91,13 @@ class SkyfolkEditorShell extends HTMLElement {
   disconnectedCallback() {
     EDITOR.shells.delete(this);
     setTimeout(() => editorPanels(), 0); // the panel under the card in the dialog's preview goes with its editor
-    // The today card's editor closed (Save or Cancel): a transient key the
-    // dialog saved is moved into the Skyfolk card now (core/77-dashboard.js).
-    if (this._today && DASH.ids.size) setTimeout(() => dashMoveAll(), 0);
   }
 }
 if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag, SkyfolkEditorShell);
-// The "what's on today" card's editor: the same editor, editing the Skyfolk
-// card's settings (docs/DECISIONS.md, "The 'what's on today' card").
-class SkyfolkTodayEditorShell extends SkyfolkEditorShell {
-  get _today() {
-    return true;
-  }
-}
-if (!customElements.get(NAMES.todayEditorTag)) customElements.define(NAMES.todayEditorTag, SkyfolkTodayEditorShell);
 
 // "With these settings" (docs/DECISIONS.md, "Visual editor"): a Skyfolk
-// card or a today card draws the editor's panel under itself only in the
-// edit dialog's preview, and fails closed: a Skyfolk editor is open on the
+// card (only it) draws the editor's panel under itself only in the edit
+// dialog's preview, and fails closed: a Skyfolk editor is open on the
 // page, the card sits inside Home Assistant's edit dialog (an ancestor,
 // through the shadow roots, named DIALOG.EDIT_TAG) and has no dashboard
 // above it (lovelaceOf; Home Assistant sets `preview` on every card in edit
@@ -143,7 +133,7 @@ function editorPanel(host) {
 }
 // Every card that may draw it: when the editor changed, or closed.
 function editorPanels() {
-  for (const set of [SkyfolkCard._live, SkyfolkTodayCard._live]) for (const c of set) editorPanel(c);
+  for (const c of SkyfolkCard._live) editorPanel(c);
 }
 
 // A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as

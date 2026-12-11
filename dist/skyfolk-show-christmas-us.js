@@ -1,6 +1,6 @@
-// Skyfolk 0.3.0, show file "christmas-us": built from src/seasons/christmas-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.1, show file "christmas-us": built from src/seasons/christmas-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.0";
+export const version = "0.3.1";
 export const id = "christmas-us";
 export const helpers = ["sleigh","tiles","trail","tree"];
 export default function (K) {

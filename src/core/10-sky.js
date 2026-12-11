@@ -140,6 +140,30 @@ const SF = {
     if (dt <= 0) dt += 864e5;
     return { elevation, rising: p.h < 0, next_midnight: new Date(at + dt).toISOString() };
   },
+  // The home's location from Home Assistant's hass.config → { lat, lon }
+  // (degrees), or null when it is not usable: latitude or longitude missing
+  // or not a number, or both exactly 0 (a location never set).
+  homePlace(config) {
+    const num = (v) => (v == null || v === "" ? NaN : Number(v));
+    const lat = num(config && config.latitude), lon = num(config && config.longitude);
+    return Number.isFinite(lat) && Number.isFinite(lon) && !(lat === 0 && lon === 0) ? { lat, lon } : null;
+  },
+  // The clock sun, for a card with neither a usable sun entity nor a home
+  // location (docs/DECISIONS.md, "The Sun integration and a weather entity
+  // are requirements"): a fixed day, the same everywhere, from the browser's
+  // local clock at time `at` (ms): sunrise 07:00, solar noon 13:00 (+45°),
+  // sunset 19:00, solar midnight 01:00 (-45°), the elevation 45° ·
+  // sin(π (t - 7) / 12), so civil twilight (-6°) falls at about 06:30 and
+  // 19:30. → the attributes SF.sunAt gives ({ elevation, rising (01:00 to
+  // 13:00), next_midnight (the next 01:00, ISO) }), read by SF.phase,
+  // SF.rising and the solar date exactly as the entity's. The one place the
+  // clock's hour is read, and only to place this sun.
+  clockSunAt(at) {
+    const d = new Date(at), t = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+    let mid = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 1);
+    if (mid.getTime() <= at) mid = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 1);
+    return { elevation: 45 * Math.sin((Math.PI * (t - 7)) / 12), rising: t >= 1 && t < 13, next_midnight: mid.toISOString() };
+  },
   // Is the sun on its way up (solar midnight to solar noon)? From the phase
   // when it says so, else from sun.sun's `rising`; null when unknown. A night
   // with rising false is the evening's, with rising true the small hours'.
@@ -223,6 +247,7 @@ const SF = {
 const FLASH_MS = 11000, FLASH_AT = 0.94;
 const CSS = `
 #${LAYER_ID}{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
+#${LAYER_ID}[hidden]{display:none}
 #${LAYER_ID} .l{position:absolute;inset:-20%;will-change:transform}
 #${LAYER_ID} .sun{inset:auto;width:60vmax;height:60vmax;right:-20vmax;top:-25vmax;border-radius:50%;
   background:radial-gradient(circle,rgba(255,236,170,.75) 0%,rgba(255,220,120,.35) 30%,rgba(255,200,80,0) 70%);

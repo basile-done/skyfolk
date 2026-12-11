@@ -7,8 +7,10 @@
 //     is left out, and so is an empty entity;
 //   - shows.holidays holds only the holidays whose switch differs from what
 //     the calendars in force preselect, shows.everyday only the everyday
-//     shows that differ from their default; shows.cultures is left out when
-//     it is the default calendars (an empty list is written: none);
+//     shows that differ from their default; shows.cultures is left out
+//     when the card names no calendar and nothing by hand (an empty list is
+//     written: none); pinned() writes it down in any case, and the editor
+//     hands every change but "Reset all" to Home Assistant pinned;
 //   - the old seasons: is moved into shows on the first write, where both
 //     name a show shows wins; ids the build does not know stay where they are;
 //   - keys the configuration had keep their place, a new key goes where the
@@ -45,10 +47,12 @@ const everydayOf = () => SEASONS.filter(isEveryday);
 // A show by id; an old id (SHOW_ALIASES) gives its new show, so a config that names one shows it ticked.
 const byId = (id) => showById(id);
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x)) && b.every((x) => a.includes(x));
-// Calendars in a fixed order: the core's list first, then any other id (a
-// calendar of a newer release, kept), alphabetically; each once.
+// Calendars in the order the editor shows them: the order people are
+// offered them in (CALENDAR_ORDER), then any other id (a calendar of a newer
+// release, kept), alphabetically; each once. (The stored list keeps its own
+// order: core's groupsText.)
 function sortCultures(list) {
-  const ids = Object.keys(CULTURES), rank = (c) => (ids.includes(c) ? ids.indexOf(c) : ids.length);
+  const ids = CALENDAR_ORDER, rank = (c) => (ids.includes(c) ? ids.indexOf(c) : ids.length);
   return [...new Set(list)].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 // The configuration as the card plays it (a value stored under another
@@ -75,9 +79,10 @@ function ordered(out, had) {
 }
 
 // The canonical form of a configuration. had: the keys of the configuration
-// before the change (their order is kept). A value stored under another
+// before the change (their order is kept); pin: write shows.cultures down
+// even when the card names no calendar (pinned). A value stored under another
 // version of its setting, and the options no longer read, are dropped.
-function canonical(cfg, had) {
+function canonical(cfg, had, pin = false) {
   const src = gated(cfg);
   const out = {};
   for (const [k, raw] of Object.entries(src)) {
@@ -89,7 +94,7 @@ function canonical(cfg, had) {
     out[k] = v;
   }
   if (showsReadable(src)) {
-    const w = showsCanonical(src);
+    const w = showsCanonical(src, pin);
     delete out.shows;
     delete out.seasons;
     if (w.shows) out.shows = w.shows;
@@ -100,6 +105,12 @@ function canonical(cfg, had) {
   else delete out.versions;
   return ordered(out, had || Object.keys(src));
 }
+// The configuration the editor hands Home Assistant on a change: canonical,
+// with shows.cultures written down, the calendars in force (on a card
+// without them its home's calendar, or [] when Skyfolk has none or no
+// country is set), so that a saved card no longer depends on the home.
+// Only "Reset all" (and the card picker's stub) leave a card bare.
+const pinned = (cfg) => (isPlainMap(cfg) ? canonical(cfg, Object.keys(cfg), true) : cfg);
 // A stored number as the card reads it, so the text says what plays: the
 // rhythm's minutes whole from 1 to 99 and the sky's strengths whole percents
 // in their ranges (wholeIn; what is not a number gives the default, which is
@@ -238,9 +249,9 @@ const CHANGE = {
   // "Reset all": every setting back to what a new card gets: `type` and
   // Home Assistant's own keys (where the card sits, when it shows) stay; the
   // rest is the card picker's stub (stubConfig): the first weather entity by
-  // id that is available and gives a temperature, else the first by id, and
-  // the calendar of the home's country (nothing written for Romania, which
-  // no shows.cultures means).
+  // id that is available and gives a temperature, else the first by id; no
+  // shows.cultures, so the card follows its home's calendar (or none where
+  // Skyfolk has none: defaultCultures).
   reset(cfg, hass) {
     return canonical({ ...resetSettings(cfg), ...stubConfig(hass) }, Object.keys(isPlainMap(cfg) ? cfg : {}));
   },
@@ -284,8 +295,9 @@ function calendarBlocks(cfg) {
     regional: { on: !!g[c].regional, n: halfCount(c, "regional") },
   }));
 }
-// The countries that can be added: this version's calendars not followed.
-const addable = (cfg) => Object.keys(CULTURES).filter((c) => !followedCalendars(cfg).includes(c)).map((value) => ({ value, label: CULTURES[value] }));
+// The calendars that can be added: this version's calendars not followed,
+// in the order people are offered them (CALENDAR_ORDER).
+const addable = (cfg) => CALENDAR_ORDER.filter((c) => !followedCalendars(cfg).includes(c)).map((value) => ({ value, label: CULTURES[value] }));
 // The entries this version does not know, kept and listed "not in this
 // version" with a remove button: [{ kind, key }].
 function unknowns(cfg) {
@@ -296,10 +308,22 @@ function unknowns(cfg) {
   return out;
 }
 
+// With no calendar followed, which words (the summary's first part and the
+// hint under it): "No calendar chosen", or, when Skyfolk has no calendar
+// for the home's country (uncoveredHome), "No calendar for Czechia yet"
+// (named in the language of locale), or "No calendar for this home yet" when
+// the country cannot be named or the home has none → { label, hint }.
+function noneText(locale) {
+  const c = uncoveredHome();
+  if (!c) return { label: tr("noCountry"), hint: tr("noCountryHint") };
+  const country = countryName(c, locale);
+  return country ? { label: tr("noHome", { name: country }), hint: tr("noHomeHint", { name: country }) } : { label: tr("noHome0"), hint: tr("noHome0Hint") };
+}
 // The summary line: "Romania · Serbia regional · 2 added · 1 off · 27
-// holidays on"; with no country followed it invites the user to add one.
+// holidays on"; with no calendar followed it says so (noneText), and the
+// hint under it invites the user to add one.
 // null when the shows part cannot be read.
-function summary(cfg) {
+function summary(cfg, locale) {
   if (!readable(cfg)) return null;
   const g = gated(cfg), groups = followedGroups(g), hol = holidaysOf();
   const cals = sortCultures(Object.keys(groups)).filter((c) => CULTURES[c] && (groups[c].national || groups[c].regional)).map((c) => {
@@ -309,7 +333,7 @@ function summary(cfg) {
   const states = hol.map((s) => rowState(s, g));
   const added = states.filter((x) => x === "added").length, off = states.filter((x) => x === "excluded").length;
   const on = g.seasonal === false ? 0 : states.filter((x) => x === "inherited" || x === "added").length;
-  const parts = cals.length ? [...cals] : [tr("noCountry")];
+  const parts = cals.length ? [...cals] : [noneText(locale).label];
   if (added) parts.push(tr("added", { n: added }));
   if (off) parts.push(tr("offByYou", { n: off }));
   parts.push(on === 1 ? tr("holidaysOn1") : tr("holidaysOn", { n: on }));
@@ -323,15 +347,20 @@ const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k
 // clear sky), "entity" when the set `entity` is not there (the card shows
 // "Weather unavailable"; weatherId names it), else null; sun: the sun
 // entity's id when that is absent or unavailable (sunWhy: "absent" or
-// "unavailable"), else null }. Nothing before hass arrives.
+// "unavailable"), else null; clock: true when Home Assistant's config is
+// there without a usable location (SF.homePlace), so the card follows the
+// clock sun, a sun entity or not }. Nothing before hass arrives.
 function missing(raw, h) {
   const st = h && h.states, cfg = gated(raw);
-  if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null };
+  if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null, clock: false };
   const id = typeof cfg.sun === "string" && cfg.sun ? cfg.sun : CONFIG_DEFAULTS.sun, s = st[id];
   const wid = typeof cfg.entity === "string" && cfg.entity ? cfg.entity : null;
   const weather = wid ? (st[wid] ? null : "entity") : Object.keys(st).some((k) => k.startsWith("weather.")) ? null : "none";
   const off = !s ? "absent" : s.state === "unavailable" || s.state === "unknown" ? "unavailable" : null;
-  return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off };
+  // without a location, the card follows the clock sun (card/20-card.js
+  // sunOf, SF.clockSunAt): a fixed day, even with a sun entity
+  const clock = !!h.config && typeof h.config === "object" && !SF.homePlace(h.config);
+  return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off, clock };
 }
 
 // What the weather entity the card follows does not give, and how the
@@ -354,53 +383,8 @@ function weatherNotes(raw, h) {
   const no = (k) => tr(`cap.${k}`);
   return [{ key: "capFeels", text: tr("capFeels", { id, what: gone.map(no).join(` ${tr("andNo")} `), guess: andList(gone.map((k) => tr(`guess.${k}`))) }), short: tr("warn.capFeels") }];
 }
-// A background of the view's own (docs/DECISIONS.md, "The sky"): Home
-// Assistant draws it in hui-view-background, over the sky, and the card
-// never overrides it. The editor only reads it, to say so: from the view's
-// configuration (`background`: a CSS value, or the map Home Assistant's
-// view settings write, { image: { media_content_id }, opacity, ... }, an
-// image given as text too; opacity 0 is none), or from the page (a
-// hui-view-background whose inline --view-background paints something:
-// Home Assistant sets it there when the view has a background and removes
-// it otherwise). Nothing is written to the page.
-const NO_PAINT = ["", "none", "transparent", "initial", "unset", "inherit", "revert", "revert-layer"];
-const paints = (v) => typeof v === "string" && !NO_PAINT.includes(v.trim().toLowerCase());
-function viewHasBackground(view) {
-  const b = isPlainMap(view) ? view.background : null;
-  if (paints(b)) return true;
-  if (!isPlainMap(b) || (b.opacity != null && Number(b.opacity) === 0)) return false;
-  return paints(b.image) || (isPlainMap(b.image) && paints(b.image.media_content_id));
-}
-// Where the page's view background is: the shadow root of hui-root above a
-// Skyfolk or today card on the dashboard (cards: those on the page), else
-// home-assistant-main's (never the edit dialog's), else null.
-function viewBgRoot(cards = []) {
-  for (const c of cards) {
-    if (!lovelaceOf(c)) continue; // the dialog's preview has no dashboard above it
-    const root = ancestors(c).find((n) => n.localName === "hui-root" && n.shadowRoot);
-    if (root) return root.shadowRoot;
-  }
-  const ha = typeof document !== "undefined" && document.querySelector("home-assistant");
-  const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector("home-assistant-main");
-  return (main && main.shadowRoot) || null;
-}
-// The view backgrounds under root, through the shadow roots (at most
-// VIEW_BG.nodes elements looked at): true when one paints.
-const VIEW_BG = { tag: "hui-view-background", prop: "--view-background", nodes: 5000 };
-function pageViewBackground(root) {
-  const roots = root ? [root] : [];
-  let n = 0;
-  while (roots.length) {
-    const r = roots.pop();
-    if (!r || typeof r.querySelectorAll !== "function") continue;
-    for (const el of r.querySelectorAll("*")) {
-      if (++n > VIEW_BG.nodes) return false;
-      if (el.shadowRoot) roots.push(el.shadowRoot);
-      if (el.localName === VIEW_BG.tag && el.style && typeof el.style.getPropertyValue === "function" && paints(el.style.getPropertyValue(VIEW_BG.prop))) return true;
-    }
-  }
-  return false;
-}
+// The view's own background (viewHasBackground, bgCovers, viewBgEl,
+// viewBgRoot): core/78-view-background.js, shared with the card.
 
 // What the closed header of each fold-away section says is set.
 function rhythmValue(cfg) {
@@ -536,7 +520,7 @@ function datesOf(s, o, locale, fmt = dateFormat(locale)) {
 // folded.
 function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg), sfmt = shortFormat(locale)) {
   const state = rowState(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id).filter((r) => r !== NATIONWIDE), turns = turnMates(s, o, onList);
-  const countries = (s.cultures || []).filter((c) => CULTURES[c]);
+  const countries = sortCultures((s.cultures || []).filter((c) => CULTURES[c]));
   const tags = countries.map((c) => CULTURES[c]), on = state === "inherited" || state === "added";
   const sub = [tags.join(", "), kindText(s), state === "excluded" ? tr("offTag") : state === "added" ? tr("addedTag") : ""].filter(Boolean).join(" · ");
   return {
@@ -639,40 +623,6 @@ const everydayRows = (cfg) => everydayOf().map((s) => {
   const on = seasonOn(s, gated(cfg));
   return { id: s.id, name: s.name || s.id, state: on ? "inherited" : "off", on, countries: [], tags: [], kind: null, kindText: "", sub: conditionWords(s.when), now: false, fresh: newIn(s), next: null, short: "", dates: [], turnsText: "", parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
 });
-
-// ---- the "what's on today" card's editor
-// The today card's config the editor hands Home Assistant's dialog: the
-// today card's own keys (without any transient key) and, while the options
-// differ from what the Skyfolk card has (target, dashTarget), the transient
-// key carrying them (core/77-dashboard.js). The dialog's Save is enabled
-// only while it differs from what was stored, so that is exactly when the
-// key is there; Cancel discards it with the rest.
-function todayConfig(today, id, target, cfg) {
-  const { [PENDING_KEY]: gone, ...own } = isPlainMap(today) ? today : {};
-  if (!target || target.state !== "ok" || JSON.stringify(cfg) === JSON.stringify(target.config)) return own;
-  return { ...own, [PENDING_KEY]: { id, path: target.path, config: cfg } };
-}
-// A configuration as YAML, to copy by hand where the editor cannot save
-// (a YAML-mode dashboard): maps in block style, lists in flow style.
-// A text is written plain only when YAML cannot read it as anything else:
-// it starts with a letter or "_" (not a number, not an indicator such as
-// "-", "?", "&", "*", "!", "|", ">", "%", "@", "`", "#", quotes or
-// brackets), holds only letters, digits and . - / : _, does not end with ":"
-// (nor hold ": ", which the characters already rule out), and is not a word
-// YAML reads as a boolean or null (true, no, on, ~ ...). Anything else is
-// quoted, keys included.
-const Y_PLAIN = /^[A-Za-z_][\w.\-/:]*$/, Y_WORD = /^(true|false|null|yes|no|on|off|y|n|~)$/i;
-const yPlain = (v) => Y_PLAIN.test(v) && !/:$/.test(v) && !/: /.test(v) && !Y_WORD.test(v);
-const yScalar = (v) => (typeof v === "string" ? (yPlain(v) ? v : JSON.stringify(v)) : v === null || v === undefined ? "null" : String(v));
-const yFlow = (v) => (isPlainMap(v) || Array.isArray(v) ? JSON.stringify(v) : yScalar(v));
-function yamlText(m, ind = "") {
-  return Object.entries(isPlainMap(m) ? m : {}).map(([k, v]) => {
-    const key = `${ind}${yPlain(k) ? k : JSON.stringify(k)}:`;
-    if (isPlainMap(v)) return Object.keys(v).length ? `${key}\n${yamlText(v, `${ind}  `)}` : `${key} {}`;
-    if (Array.isArray(v)) return `${key} [${v.map(yFlow).join(", ")}]`;
-    return `${key} ${yScalar(v)}`;
-  }).join("\n");
-}
 
 // Today's day number: the effective date of a Skyfolk card on the page
 // (solar midnight, a preview date), else the clock's date.

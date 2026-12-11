@@ -97,7 +97,7 @@ export const followerFade = (p, lead, followers, timeout = 60000) => p.evaluate(
 // The "what's on today" card placed on the mock dashboard's view, as Home
 // Assistant would (whats-on.test.mjs, tv.test.mjs); → the requests
 // made from then on (p.reqs). mode: the card sits under a dashboard object
-// of that mode (Home Assistant's Lovelace: { config, mode, saveConfig });
+// of that mode (Home Assistant's Lovelace: { config, mode });
 // timeout: for its line to show (default SOON).
 export async function placeToday(p, mode = null, timeout = SOON) {
   p.reqs = [];
@@ -111,7 +111,7 @@ export async function placeToday(p, mode = null, timeout = SOON) {
     let at = hc;
     if (mode) {
       at = document.createElement("div");
-      at.lovelace = { mode, config: { views: [{ cards: [{ type: `custom:${tag}` }] }] }, saveConfig: async () => { window.savedHere = true; } };
+      at.lovelace = { mode, config: { views: [{ cards: [{ type: `custom:${tag}` }] }] } };
       at.appendChild(hc);
     }
     window.mock.wb.parentElement.after(at);
