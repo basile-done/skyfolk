@@ -1,0 +1,42 @@
+{
+  "id": "pascha-us",
+  "summary": "Greek Americans keep Easter, Pascha, by the Orthodox reckoning, often weeks after their neighbours. On Holy Thursday the eggs are dyed red and the braided bread is baked; Good Friday is a day of mourning. Late on Saturday the church goes dark, and at midnight a flame is passed from candle to candle and carried home. On Easter day red eggs are knocked end to end, the last whole egg bringing luck, and the family eats together.",
+  "days": [
+    { "match": { "part": "lead", "toDay": 3 }, "title": "Holy Thursday: red eggs and the braided bread",
+      "phases": { "small": "dough", "dawn": "kitchen", "morning": "kitchen", "afternoon": "kitchen", "dusk": "kitchen", "night": "kitchen" } },
+    { "match": { "part": "lead", "toDay": 2 }, "title": "Good Friday",
+      "phases": { "small": "quiet", "dawn": "quiet", "morning": "quiet", "afternoon": "quiet", "dusk": "bier", "night": "bier" } },
+    { "match": { "part": "lead", "toDay": 1 }, "title": "Holy Saturday",
+      "phases": { "small": "quiet", "dawn": "candles", "morning": "candles", "afternoon": "candles", "dusk": "gather", "night": "gather" } },
+    { "match": { "part": "day" }, "title": "Easter Sunday: the light at midnight, the red eggs and the meal",
+      "phases": { "small": ["light", "tap"], "dawn": ["lay", "tap"], "morning": ["lay", "tap"], "afternoon": ["tap", "meal"], "dusk": ["tap", "meal"], "night": "tidy" } }
+  ],
+  "scenes": {
+    "dough": "In the small hours before Holy Thursday the elder of the family comes to the kitchen table, lifts the cloth off three ropes of dough, looks at them and lays the cloth back. A beat of the show's own: the sources give the day of the baking, not its hour.",
+    "kitchen": "On Holy Thursday the elder and the girl take white eggs from the tray, dip them in the pot and lift them out a deep red into the bowl. Then the three ropes of dough are plaited, the loaf is carried off to bake and brought back golden, and a red egg is set in one end. Eggs are dyed one colour only, red, and the braided tsoureki is baked on this day; one source says its three strands stand for the Trinity. The hour of the work is the show's own.",
+    "quiet": "Good Friday is a solemn day of fasting, with no work. The bread and the eggs stand under cloths on the table, flowers lie at the church door, and one person walks slowly across the cards, now and then stopping at the church with head bowed. In the small hours before Holy Saturday, still the night of Good Friday, nobody comes at all.",
+    "bier": "In the evening of Good Friday the epitaphios is carried in procession: a bier heaped with white, red and purple flowers under a wooden canopy on posts, borne on the shoulders, moves slowly along one card and fades away, with people behind it holding lit candles, heads bowed. It mourns the burial. The show draws the bier with its flowers only, and in a storm it stays in and the day stays quiet.",
+    "candles": "On Holy Saturday the family come one at a time to the covered table and each takes a long thin white candle from the jar, unlit, for the night; later a neighbour passes with one. Taking them by day is the show's own; the thin white candle, sometimes in a paper cup against drips, is the one held at the midnight service.",
+    "gather": "On Holy Saturday evening the church stands with its windows lit, and people come to its door with their candles still unlit, wait a moment and go in. The service begins late on the Saturday; the light itself is passed at midnight, so the evening stays quiet here.",
+    "light": "In Easter Sunday's small hours the church windows go dark one by one. A candle stands lit by the door, and from it the light goes from candle to candle down the little crowd outside until all hold a flame, while the hymn Christos anesti rises. Then the family walks home across the cards, a hand cupped round each flame, and the elder sets hers on the table; neighbours pass with theirs. The light stands for the Resurrection and is taken home to bless the house.",
+    "tap": "Tsougrisma: the elder and the man each hold a red egg in the fist and knock them end to end, the elder first; one cracks, the winner turns to the girl and knocks again, and the one whose egg stays whole lifts it. The last unbroken egg brings luck for the year; one source says the eldest begins. In the small hours it happens by the candle brought home, over bowls of soup: magiritsa ends the fast after the service.",
+    "lay": "On Easter morning the elder takes the cloths off the bread and the bowl of red eggs, the girl sets the plates and the man brings the lidded roasting pan. Laying the table is the show's own.",
+    "meal": "Once one egg is left whole the roasting pan is opened on a plain brown roast and the elder hands the girl a plate with a piece of the braided bread. Roast lamb is the meal of Easter day, often turned on a spit; the show draws it as a covered roasting pan.",
+    "tidy": "In the evening of Easter Sunday the man and the girl carry the plates away. The candle brought home in the night still burns in its holder on the table, with the one egg that stayed whole beside it. The tidying is the show's own."
+  },
+  "weather": {
+    "rain": "The thin candles go into paper cups and the walkers carry umbrellas; the crowd still comes in light rain, and the bier's followers walk under umbrellas.",
+    "storm": "Candles in paper cups, their flames leaning but never out, and the walkers hurry; on Good Friday the bier stays in.",
+    "snow": "Snow lies on the church roof, on heads and on the bier; the flames burn steady.",
+    "fog": "Walkers without a candle carry a faint glow, and the candles at the church door and on the table glow through the fog.",
+    "freezing": "Breath shows out of doors; nobody holding a flame slips.",
+    "hot": "The family sweats at the table and on the way."
+  },
+  "sources": [
+    { "publisher": "Macaulay Honors College, City University of New York", "title": "Orthodox Easter Overview", "url": "https://eportfolios.macaulay.cuny.edu/holidaysnyc/2019/05/06/orthodox-easter-overview" },
+    { "publisher": "WNYC (New York Public Radio)", "title": "Orthodox Easter Celebrated with Light and Food", "url": "https://wnyc.org/story/84458-orthodox-easter-celebrated-with-light-and-food" },
+    { "publisher": "American Religious Sounds Project, The Ohio State University", "title": "Tsougrisma", "url": "https://religioussounds.osu.edu/blog/111.php" },
+    { "publisher": "Orthodox Times", "title": "The customs of the Holy Week", "url": "https://orthodoxtimes.com/the-customs-of-the-holy-week/" },
+    { "publisher": "timeanddate.com", "title": "Orthodox Easter Day in the United States", "url": "https://www.timeanddate.com/holidays/us/orthodox-easter-day" }
+  ]
+}

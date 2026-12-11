@@ -1,0 +1,16 @@
+Holy Thursday, morning: white eggs dipped and lifted out red, the bowl filling | pascha-us:lead:0,sunny,morning,rising,14
+Holy Thursday, small hours: the elder looks under the cloth at the dough | pascha-us:lead:0,clear-night,night,rising,9
+Good Friday, afternoon: covered table, flowers at the church door, one slow walker | pascha-us:lead:1,cloudy,afternoon,13
+Good Friday, evening: the flower-covered bier along one card, candles behind | pascha-us:lead:1,clear-night,night,rising:0,10
+Good Friday, evening, storm: no bier, the quiet scene | pascha-us:lead:1,lightning-rainy,night,rising:0,11
+Holy Saturday, afternoon: candles taken from the jar on the covered table, unlit | pascha-us:lead:2,sunny,afternoon,17
+Holy Saturday, evening: the church lit, people gathering at its door, no flame passed | pascha-us:lead:2,clear-night,night,rising:0,11
+Holy Saturday, dusk, snow: snow on the church roof and on heads, candles unlit | pascha-us:lead:2,snowy,dusk,freezing,-3
+Easter Sunday, small hours: windows dark one by one, the door candle, the flame passed down the crowd | pascha-us:day,clear-night,night,rising,8
+Easter Sunday, small hours, wind: the walk home leftwards, flames leaning, backs turned once | pascha-us:day,windy,night,rising,9
+Easter Sunday, small hours, rain: umbrellas and paper cups, the crowd still there | pascha-us:day,rainy,night,rising,10
+Easter Sunday, morning: the table laid, the pan brought | pascha-us:day,sunny,morning,rising,15
+Easter Sunday, afternoon: eggs knocked end to end, the whole one lifted | pascha-us:day,sunny,afternoon,19
+Easter Sunday, afternoon, hot: the family sweats at the table | pascha-us:day,sunny,afternoon,hot,33
+Easter Sunday, evening: plates carried off, the candle and the whole egg on the table, no light carried | pascha-us:day,clear-night,night,rising:0,12
+Phone: Easter Sunday's small hours on one card | pascha-us:day,clear-night,night,rising,8
