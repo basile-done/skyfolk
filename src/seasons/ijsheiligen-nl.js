@@ -583,7 +583,7 @@ async function toBed(X) {
   if (W.bedPlace !== "other") return { L, seed, face: faceOn(L), go: (x) => go(X, onLeg(L, x)), back: async () => true };
   const c = DECOR.forPass(X.run.owner).find((k) => k.el === b.card.el), cx = b.x + b.w / 2;
   if (!c) return null;
-  const B = cardLeg(c, Math.sign(cx - a.x) || 1, 12);
+  const s = Math.sign(cx - a.x) || 1, B = cardLeg(c, s, 12);
   const end = s > 0 ? Math.max(L.x0, L.x1) : Math.min(L.x0, L.x1);
   await go(X, end);
   if (!(await legHop(C, a, B, 4))) throw STOP;
