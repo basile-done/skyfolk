@@ -90,7 +90,7 @@ describe("nova-godina-rs: the scene per day and phase", () => {
   test("source: the evening visit is marked when he comes on view (the walk's dress), not when the hand-over ends", () => {
     const src = fs.readFileSync(new URL("../../../src/seasons/nova-godina-rs.js", import.meta.url), "utf8");
     assert.match(src, /dress: \(el\) => \{ dress\(run, el, look, who\); if \(onSeen\) onSeen\(\); \}/);
-    assert.match(src, /p\.clock \? \(\) => see\(D, "came"\) : null/);
+    assert.match(src, /p\.clock \? \(\) => diaryMark\(D, "came"\) : null/);
   });
   test("nothing goes back: the star stays on, the clock stays past twelve, the tree never loses a stage", () => {
     for (const phase of ["dawn", "morning"]) assert.equal(day(0, phase, {}, { star: true }).stage, TOPPED);

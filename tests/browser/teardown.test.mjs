@@ -7,7 +7,7 @@ import { harness } from "./lib/browser.mjs";
 import { XMAS, LATER, until, capsSettled, santaOnCard, only, rhythm } from "./lib/helpers.mjs";
 
 const h = harness();
-const MARTISOR = { ...only("martisor"), preview: { date: "2027-03-03", condition: "cloudy", phase: "afternoon" } };
+const MARTISOR = { ...only("martisor-ro"), preview: { date: "2027-03-03", condition: "cloudy", phase: "afternoon" } };
 
 describe("teardown", () => {
   h.test("hidden tab: show and caps gone at once with all their listeners; visible again: caps back", async (p) => {
@@ -30,7 +30,7 @@ describe("teardown", () => {
   h.test("reduced motion: no caps, no show, playSeasonal() false; the sky is painted without CSS animation", async (p) => {
     await p.waitForTimeout(2500);
     const r = await p.evaluate(async () => ({
-      v: await wb.playSeasonal("christmas"), caps: !!T.capsEl(), stage: !!T.stage(),
+      v: await wb.playSeasonal("craciun-ro"), caps: !!T.capsEl(), stage: !!T.stage(),
       layer: !!T.layer(), anim: getComputedStyle(T.layer().querySelector(".l")).animationName,
     }));
     assert.deepEqual(r, { v: false, caps: false, stage: false, layer: true, anim: "none" });
@@ -51,6 +51,25 @@ describe("teardown", () => {
     assert.ok(r.during > 0);
     assert.deepEqual({ ...r, during: 0 }, { during: 0, caps: false, stage: false, layer: false, style: false, vars: "", capsL: 0, runL: 0, live: 0, timer: 0 });
   }, { mode: "inner", cfg: XMAS });
+
+  // Shows without the sky (docs/DECISIONS.md, "Shows without the sky").
+  h.test("a card with the sky off leaves the page: caps, show and their listeners gone; it never had a layer, and the theme's own values stay", async (p) => {
+    await until(p, () => T.santa(), null, LATER);
+    const r = await p.evaluate(async () => {
+      const during = { layer: !!T.layer(), run: __count_by("run") > 0 };
+      document.querySelector("home-assistant").remove();
+      const left = () => ({ caps: !!T.capsEl(), stage: !!T.stage(), layer: !!T.layer(), style: !!document.getElementById("skyfolk-layer-style"),
+        capsL: __count_by("caps"), runL: __count_by("run"), live: sfTest.SkyfolkCard._live.size, timer: sfTest.SHOW.timer });
+      await T.until(() => !Object.values(left()).some(Boolean), 10000, 50);
+      return { during, ...left(), vars: document.documentElement.getAttribute("style") || "" };
+    });
+    assert.deepEqual(r, { during: { layer: false, run: true }, caps: false, stage: false, layer: false, style: false, capsL: 0, runL: 0, live: 0, timer: 0, vars: "--lovelace-background: url(\"data:,\");" });
+  }, { mode: "inner", cfg: { ...XMAS, sky: false }, init: () => {
+    // the theme's own view background (before <html> is parsed: wait for the element)
+    const set = () => document.documentElement.style.setProperty("--lovelace-background", "url(\"data:,\")");
+    if (document.documentElement) set();
+    else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); set(); } }).observe(document, { childList: true });
+  } });
 
   h.test("re-attached within 300 ms (HA re-rendering the view): the sky stays, the show carries on", async (p) => {
     await until(p, () => T.stage(), null, LATER);
@@ -115,7 +134,7 @@ describe("teardown", () => {
     await until(p, () => T.ownDecor().length, null, 30000);
     const r = await p.evaluate(() => {
       const run = (T.r = sfTest.SHOW.run);
-      wb.setConfig({ ...wb._config, seasons: { ...wb._config.seasons, martisor: false } });
+      wb.setConfig({ ...wb._config, seasons: { ...wb._config.seasons, "martisor-ro": false } });
       sfTest.DECOR.sync(false);
       const mine = sfTest.DECOR.ofRun(run);
       return { due: run.due(), same: sfTest.SHOW.run === run, staying: mine.filter((d) => !d.leaving).length };

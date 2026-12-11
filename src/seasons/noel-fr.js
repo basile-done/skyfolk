@@ -44,8 +44,6 @@ const NF_PAL = {
   ...PAL,
   x: "#8e1f3a", z: "#5e1428", m: "#2b3a67", c: "#f1e6c8", q: "#c09050", h: "#7d5a2c", j: "#3a3446", f: "#3f6b4a", G: "#c9c9cf", t: "#ffd65a",
 }; // x wine robe, z its shadow, m navy, c cream, q h wicker, j dark coat, f green coat, G grey hair, t flame
-// Template capitals → palette letters ({ H: "a", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // The child, 10 × 14, facing right: H cap, A hair, S scarf, C coat, L
 // trousers, B boots. Front hand (8, 7). Frames: walk 0–3, jump 4, slip 5,
@@ -240,7 +238,6 @@ function walker(run, ctx, who, o) {
     },
   });
 }
-const drop = (a) => { const img = a.el.querySelector('img[data-look="prop"]'); if (img) img.remove(); };
 
 // ---- the scenes
 async function calendar(run, ctx, p) {
@@ -257,12 +254,12 @@ async function supper(run, ctx, p, tree) {
   const S = sprites(), cover = weatherOf(ctx).covered;
   const r = await walker(run, ctx, "parent", {
     name: "parent", speed: 54, frames: FRAMES(GIVE), prop: cover ? S.bucheCovered : S.buche,
-    stops: { sprite: S.table, id: "table", from: p.table, n: 0, ms: 1200 }, onStop: (spot, a) => drop(a),
+    stops: { sprite: S.table, id: "table", from: p.table, n: 0, ms: 1200 }, onStop: (spot, a) => propDrop(a),
   });
   if (run.dead || !r.done || !(await run.sleep(900)) || !tree) return;
   await walker(run, ctx, "kid", {
     name: "kid", speed: 56, frames: FRAMES(KNEEL), prop: S.shoesCarry, stops: rowStop(run),
-    onStop: (spot, a) => { drop(a); giftsUnder(run, tree, row(S, p, EMPTY, 0)); },
+    onStop: (spot, a) => { propDrop(a); giftsUnder(run, tree, row(S, p, EMPTY, 0)); },
   });
   await run.sleep(1400);
 }
@@ -286,7 +283,7 @@ async function visit(run, ctx, p, tree) {
   const S = sprites();
   await walker(run, ctx, "granny", {
     name: "granny", speed: 46, frames: FRAMES(GIVE), prop: giftArt(...GIFTS[2]), stops: rowStop(run),
-    onStop: (spot, a) => { drop(a); if (tree) giftsUnder(run, tree, row(S, p, null, 3)); },
+    onStop: (spot, a) => { propDrop(a); if (tree) giftsUnder(run, tree, row(S, p, null, 3)); },
   });
   await run.sleep(1500);
 }

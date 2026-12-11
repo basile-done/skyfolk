@@ -1,0 +1,3 @@
+Entry (Belgrade calendar), two days before: the show's airing | ramazanski-bajram-beograd-rs:lead:0,sunny,morning,rising,14
+Entry (Belgrade calendar), day 1, morning: the children's bajramluk | ramazanski-bajram-beograd-rs:day:0,sunny,morning,rising,12
+Entry (Belgrade calendar), day 3: the covered plate | ramazanski-bajram-beograd-rs:day:2,cloudy,afternoon,15

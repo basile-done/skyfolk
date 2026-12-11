@@ -25,12 +25,14 @@ const ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-background-n
 
 // o.scrollbars: keep classic scrollbars (Playwright hides them in headless
 // mode with --hide-scrollbars; the scrollbar=classic mock mode needs them).
+// o.args: more command-line switches for the browser (the television
+// profile's spatial navigation, tv.test.mjs).
 // SF_BROWSER=chromium-gpu: Playwright's Chromium in its full headless mode,
 // which draws with the GPU (the plain "chromium" is the headless shell, which
 // draws on the CPU, as on GitHub Actions).
 export async function launch(o = {}) {
   const want = (process.env.SF_BROWSER || "auto").toLowerCase();
-  const base = { args: ARGS, ...(o.scrollbars ? { ignoreDefaultArgs: ["--hide-scrollbars"] } : {}) };
+  const base = { args: [...ARGS, ...(o.args || [])], ...(o.scrollbars ? { ignoreDefaultArgs: ["--hide-scrollbars"] } : {}) };
   if (want === "chrome") return chromium.launch({ channel: "chrome", ...base });
   if (want === "chromium") return chromium.launch(base);
   if (want === "chromium-gpu") return chromium.launch({ channel: "chromium", ...base });
@@ -49,7 +51,7 @@ export async function launch(o = {}) {
 async function warmPage(env) {
   let p;
   try {
-    p = await openMock(env, { cfg: { seasonal_preview: "christmas:day" } });
+    p = await openMock(env, { cfg: { seasonal_preview: "craciun-ro:day" } });
     await p.waitForFunction(() => T.capOpacity() > 0.99, null, { timeout: 10000, polling: 50 });
     await p.evaluate(() => Promise.race([
       T.capsEl().animate([{ opacity: 1 }, { opacity: 0 }], { duration: 50 }).finished,
@@ -62,7 +64,9 @@ async function warmPage(env) {
 
 // SF_CPU_THROTTLE=<n>: every page runs n times slower (Chrome's CPU
 // throttling through the DevTools protocol), to check that a suite holds up
-// on a loaded machine. Unset or 1: full speed.
+// on a loaded machine. Unset or 1: full speed. A page opened with its own
+// rate (openMock's throttle, the television profile's) runs at the larger
+// of the two: the rates are not multiplied.
 export const CPU_THROTTLE = Math.max(1, +(process.env.SF_CPU_THROTTLE || 1) || 1);
 export async function throttle(p, rate) {
   const cdp = await p.context().newCDPSession(p);
@@ -78,11 +82,13 @@ export const PHONE = { width: 390, height: 800 };
 //   (time keeps flowing; use p.clock.fastForward to jump); waitCard: false to skip waiting;
 //   init (+ initArg): a function run in the page before its own scripts (Playwright addInitScript);
 //   onPage(page): called with the new page before it loads (to attach listeners, e.g. page.on("request")).
-//   scale: device pixel ratio (default 1).
+//   scale: device pixel ratio (default 1); throttle: this page's CPU throttling rate (the larger of it and
+//   SF_CPU_THROTTLE applies).
 export async function openMock(env, o = {}) {
   const ctx = await env.browser.newContext({ viewport: o.viewport || DESKTOP, deviceScaleFactor: o.scale || 1, reducedMotion: o.reduced ? "reduce" : "no-preference" });
   const p = await ctx.newPage();
-  if (CPU_THROTTLE > 1) await throttle(p, CPU_THROTTLE);
+  const rate = Math.max(CPU_THROTTLE, o.throttle || 1);
+  if (rate > 1) await throttle(p, rate);
   if (o.onPage) o.onPage(p);
   p.errs = [];
   p.on("pageerror", (e) => p.errs.push(`pageerror: ${e.message}`));
@@ -106,6 +112,7 @@ export async function openMock(env, o = {}) {
 }
 
 // harness({ scrollbars: true }): a browser that shows classic scrollbars.
+// harness({ args: [...] }): the browser launched with these switches too.
 // harness({ aliases }): the server also answers these URL paths with these
 // files (server.mjs serve(aliases); a missing file is a 404).
 export function harness(opts = {}) {

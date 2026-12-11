@@ -24,6 +24,7 @@ export const SHOW_OF = {
   "conformance-rules.test.mjs": (name) => /^([a-z0-9-]+):/.exec(name)?.[1] ?? null,
   "keep-clear-shows.test.mjs": (name) => /^a weather card lower on the dashboard: ([a-z0-9-]+)'s main part plays to the end/.exec(name)?.[1] ?? null,
   "phases.test.mjs": (name) => /^([a-z0-9-]+)$/.exec(name)?.[1] ?? null,
+  "decor-reach.test.mjs": (name) => /^([a-z0-9-]+): where a blank spot of its size/.exec(name)?.[1] ?? null,
 };
 
 // The split files whose seconds a show are SEASON_SECONDS' entries, by place.

@@ -2,6 +2,9 @@
 // Imports the editor file next to the card when first shown, once per page
 // (dev/EDITOR.md, "Loading the editor file").
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
+// The core's own address: the editor's preview frame loads it again, into
+// the frame (editor/45-frame.js).
+const CORE_URL = import.meta.url;
 // The core names the editor uses (written by the build, as kit).
 const editorKit = () => ({});
 
@@ -143,8 +146,10 @@ function editorPanels() {
   for (const set of [SkyfolkCard._live, SkyfolkTodayCard._live]) for (const c of set) editorPanel(c);
 }
 
-// A preview picked in the editor ("mos-nicolae:day"), in memory: played as
-// playSeasonal(pick) once no dialog or editor is open; tried again until it
+// A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as
+// playSeasonal(pick) once no dialog or editor is open (Home Assistant's card
+// dialog counts until it has closed, also under its code editor: DIALOG.open
+// stays true while it is, core/50-decor.js); tried again until it
 // has played, for at most two minutes, or until a cancel (null). The two
 // minutes count from the moment the last dialog and editor closed: while one
 // is open the pick waits without expiring. Once a window has started nothing
@@ -169,7 +174,9 @@ function editorPreview(pick, onEnd = null) {
   let until = P.until;
   const look = () => {
     if (P.gen !== gen) return;
-    if (DIALOG.open || EDITOR.shells.size) { until = P.until = Date.now() + P.WAIT; return; } // the clock starts when they close
+    // the clock starts when they close (Home Assistant's card dialog under
+    // its code editor, where ours is gone, counts: #58)
+    if (DIALOG.open || EDITOR.shells.size) { until = P.until = Date.now() + P.WAIT; return; }
     if (Date.now() > P.until) return editorPreview(null);
     if (Date.now() < P.next || document.hidden || !SHOW.owner()) return;
     clearInterval(P.timer); // one try at a time, and no expiry while it runs

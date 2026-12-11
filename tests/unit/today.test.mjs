@@ -64,7 +64,7 @@ describe("the today card's shell and file", () => {
 describe("what each phase explains", () => {
   test("a lead-up, the day and an afterglow (Moș Nicolae, 6 December)", () => {
     const lead = whatsOn(DAY.num(2026, 12, 5), {}, SNOW), day = whatsOn(DAY.num(2026, 12, 6), {}, SNOW), after = whatsOn(DAY.num(2026, 12, 7), {}, SNOW);
-    assert.deepEqual(lead.shows.map((b) => [b.id, b.part, b.daysToDay]), [["mos-nicolae", "lead", 1]]);
+    assert.deepEqual(lead.shows.map((b) => [b.id, b.part, b.daysToDay]), [["mos-nicolae-ro", "lead", 1]]);
     assert.equal(summaryText(lead), "Moș Nicolae · lead-up");
     assert.deepEqual(lines(lead, "dawn"), ["Moș Nicolae: the lead-up, 1 day before the day."]);
     assert.deepEqual(lines(day, "night"), ["Moș Nicolae: the day itself."]);
@@ -78,7 +78,7 @@ describe("what each phase explains", () => {
   });
   test("a show hidden by the overlap rule is named once, not in the phases", () => {
     const w = whatsOn(DAY.num(2026, 3, 10), {}, SNOW);
-    assert.ok(w.hidden.some((b) => b.id === "opt-martie" && b.part === "after"), JSON.stringify(w.hidden));
+    assert.ok(w.hidden.some((b) => b.id === "opt-martie-ro" && b.part === "after"), JSON.stringify(w.hidden));
     assert.ok(!phaseLines(w).some((p) => p.lines.join(" ").includes("8 Martie")));
   });
   test("a part limited to some phases: nothing plays in the others, and everyday shows stay away", () => {
@@ -109,15 +109,15 @@ describe("what each phase explains", () => {
     const off = whatsOn(DAY.num(2026, 12, 6), { seasonal: false }, SNOW);
     assert.equal(summaryText(off), "Shows are switched off");
     assert.deepEqual(lines(off, "dawn"), ["Shows are switched off on this card: only the sky plays."]);
-    const w = whatsOn(DAY.num(2026, 12, 6), { shows: { holidays: { "mos-nicolae": false } } }, SNOW);
-    assert.ok(!w.shows.some((b) => b.id === "mos-nicolae"));
+    const w = whatsOn(DAY.num(2026, 12, 6), { shows: { holidays: { "mos-nicolae-ro": false } } }, SNOW);
+    assert.ok(!w.shows.some((b) => b.id === "mos-nicolae-ro"));
   });
 });
 
 describe("the today card as the front of Skyfolk", () => {
   test("tapped, it says what today's shows are (their about files, asked for by id); with no country chosen it invites the user to pick one", () => {
     const w = whatsOn(DAY.num(2026, 12, 6), {}, SNOW);
-    assert.deepEqual(api.pure.aboutIds(w), ["mos-nicolae"]);
+    assert.deepEqual(api.pure.aboutIds(w), ["mos-nicolae-ro"]);
     const turns = whatsOn(DAY.num(2026, 3, 8), {}, SNOW);
     assert.deepEqual(turns.shows.map((a) => a.name), ["Mărțișor", "8 Martie"]);
     const free = whatsOn(DAY.num(2026, 7, 1), {}, SNOW);
@@ -125,7 +125,7 @@ describe("the today card as the front of Skyfolk", () => {
     const none = whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [] } }, SNOW);
     assert.equal(none.noCountry, true);
     assert.equal(summaryText(none), "No country chosen: edit this card to pick one");
-    assert.equal(whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [], holidays: { "mos-nicolae": true } } }, SNOW).noCountry, false, "a holiday ticked by hand is a choice");
+    assert.equal(whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [], holidays: { "mos-nicolae-ro": true } } }, SNOW).noCountry, false, "a holiday ticked by hand is a choice");
     assert.equal(whatsOn(DAY.num(2026, 12, 6), { shows: { cultures: [] }, seasonal: false }, SNOW).noCountry, false, "shows off says so instead");
   });
   test("its editor is the full editor, editing the Skyfolk card's options (the shell knows it is the today card's)", () => {
@@ -331,7 +331,7 @@ describe("a Save reaches the Skyfolk card (core/77-dashboard.js)", () => {
       found.lovelace.config = { ...found.lovelace.config };
       assert.equal(T.dashBusy(found), true, "replaced: a save may be under way");
     } finally {
-      T.dialogEvent("dialog-closed", {});
+      T.dialogReset();
       T.DASH.WAIT = WAIT;
       T.DASH.STABLE = STABLE;
     }
@@ -394,3 +394,19 @@ describe("a Save reaches the Skyfolk card (core/77-dashboard.js)", () => {
     }
   });
 });
+
+// Shows without the sky (docs/DECISIONS.md): the lines that said "only the
+// sky" say what is left.
+describe("the today card with the sky off", () => {
+  test("whatsOn says whether the sky is on; the lines without a show do not promise a sky", () => {
+    const n = DAY.num(2026, 7, 1), cfg = { shows: { cultures: [], everyday: Object.fromEntries(SEASONS_EVERYDAY().map((id) => [id, false])) } };
+    assert.equal(whatsOn(n, cfg, SNOW).sky, true);
+    const w = whatsOn(n, { ...cfg, sky: false }, SNOW);
+    assert.equal(w.sky, false);
+    assert.ok(lines(whatsOn(n, cfg, SNOW), "afternoon").includes("No holiday and no everyday show at this time of day: only the sky."));
+    assert.ok(lines(w, "afternoon").includes("No holiday and no everyday show at this time of day."));
+    assert.deepEqual(lines(whatsOn(n, { seasonal: false }, SNOW), "night"), ["Shows are switched off on this card: only the sky plays."]);
+    assert.deepEqual(lines(whatsOn(n, { seasonal: false, sky: false }, SNOW), "night"), ["Shows are switched off on this card, and the sky too: only the weather strip shows."]);
+  });
+});
+function SEASONS_EVERYDAY() { return T.SEASONS.filter((s) => T.isEveryday(s)).map((s) => s.id); }

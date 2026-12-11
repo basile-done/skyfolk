@@ -1,0 +1,11 @@
+{
+  "id": "test-sundays-rs",
+  "show": "test-hello",
+  "name": "Test Sundays",
+  "aka": ["Test nedelje"],
+  "cultures": ["serbia"],
+  "region": "nationwide",
+  "date": ["weekdaysBefore", 7, 7, 0, [2, 1]],
+  "since": "0.3.0",
+  "variant": "sundays"
+}

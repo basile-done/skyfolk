@@ -1,11 +1,11 @@
-// Skyfolk 0.2.9, show file "pasen-nl": built from src/seasons/pasen-nl.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "pasen-nl": built from src/seasons/pasen-nl.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "pasen-nl";
-export const helpers = ["eggs"];
+export const helpers = ["diary","eggs","props"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, breath, cast, castPass, defineSeason, dots, eggArt, eggFrame, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, follow, fr, frameHtml, grid, harePass, lazyArt, line, out, paint, px, smallHours, snowTop, stamp, sweat, upperCards, westernEaster } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, breath, cast, castPass, defineSeason, diaryMark, diaryOf, dots, eggArt, eggFrame, eggHunt, eggSet, eggSpotsKept, eggsOn, evening, firstBox, fr, frameHtml, grid, harePass, lazyArt, line, out, paint, propDrop, propLive, px, smallHours, snowTop, stamp, sweat, tint, upperCards, westernEaster } = K;
 { // the show's own code
 // pasen-nl: Pasen, Easter in the Netherlands, Good Friday to Easter Monday (Good Friday: calm, only a branch in a jug hung with painted eggs; Holy Saturday: a parent and a child sit at the kitchen table and paint the eggs in their egg cups, one at a time; Easter Sunday: a plain hare leaves painted and chocolate eggs half behind the cards before it is light, the Easter loaf is sliced for breakfast, a child with a basket hunts the eggs; Easter Monday: the sliced loaf and the full basket, a child walks past with it, the hare hops by)
 //
@@ -50,15 +50,15 @@ const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blank, bre
 // sweat in the heat; one slip on ice on the hunt's walks over the cards);
 // the hare and the eggs as the eggs family has them (snow on its back,
 // ears in the wind, one slip on ice, more of an egg over the edge in snow).
-// The branch, the table and the loaf are indoors and do not change.
+// The branch, the table and the loaf are indoors and do not change; the
+// two at the table are indoors too (no umbrella, no snow on the head, no
+// hurry or breath; their glow at night only).
 
 // ---- art
 const PS_PAL = {
   ...PAL,
   h: "#c98a5a", j: "#3f6f9f", m: "#8cc152", t: "#dcbf8e", c: "#b8742f", q: "#f1d9a2", i: "#c9ced4", x: "#3c8c8c", f: "#e3c27a", z: "#4a4f63",
 }; // h jug glaze, j its band, m buds, t table top, c crust, q crumb, i blade, x teal jumper, f fair hair, z trousers
-// Template capitals → palette letters ({ J: "y", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // The child, 10 × 13, facing right: H hair, J jumper, L trousers, B shoes.
 // Frames: walk 0–3, jump 4, slip 5, stand 6, stoop 7 (a hand down to an
@@ -173,7 +173,6 @@ function layout(cards) {
 }
 
 // ---- the scenery
-const live = (d) => (d && !d.dead ? d : null);
 // The eggs in the cups: x on the table's painted grid (px), and y.
 const cupAt = (k) => [2 * CUPS_X[k], 2];
 function tableHtml(D) {
@@ -188,19 +187,19 @@ function tableHtml(D) {
 // One of the show's things in its place (made once per window): the branch, the table.
 function prop(run, id, f, painted = 0) {
   const W = run.ps, S = sprites(), sp = S[id], at = W.at && W.at[id];
-  if (W[id]) return live(W[id]);
+  if (W[id]) return propLive(W[id]);
   if (!at) return null;
   return (W[id] = run.decorate({
     id, zone: at.zone, at: 0.5, w: sp.w, h: sp.h, inset: 14, sink: 2, data: { el: at.el, f, painted },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { box.el.innerHTML = id === "table" ? tableHtml(box.data) : frameHtml(sp, 0, 0, 0, { foot: true, attrs: `data-ps="${id}"` }); },
     // it grows in from its foot, never above its box (a box lowered onto a stand-in card has its top on the keep-clear line)
-    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; run.fx(box.el, [{ transform: "scale(.85)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 500, easing: "ease-out" }); },
   }));
 }
 // The table to frame f with n eggs painted; a new egg painted gets a small squash, a new frame a soft dip.
 function setTable(run, d, f, n) {
-  if (!live(d) || (d.data.f === f && d.data.painted === n)) return;
+  if (!propLive(d) || (d.data.f === f && d.data.painted === n)) return;
   const newFrame = d.data.f !== f, was = d.data.painted;
   Object.assign(d.data, { f, painted: n });
   DECOR.redraw(d);
@@ -215,7 +214,7 @@ function setTable(run, d, f, n) {
 function eggsFor(run, D, there) {
   const W = run.ps;
   if (W.eggs) {
-    const d = live(W.eggs);
+    const d = propLive(W.eggs);
     if (d && there) d.data.spots.forEach((s) => { if (s.frame < 0 && !s.found) eggSet(run, d, s, s.egg); });
     return d;
   }
@@ -245,23 +244,23 @@ const dress = (run, el, look, who) => { const f = fitOf(who); LOOKS.dress(run, e
 // What they hold: the brush and the knife at the front hand.
 const HOLD = { parent: { brush: [22, 14], knife: [22, 12] }, kid: { brush: [18, 14] } };
 const hold = (run, a, who, what) => run.wear(a.el, sprites()[what], ...HOLD[who === "parent" ? "parent" : "kid"][what], what);
-const drop = (a, what) => { const e = a.el.querySelector(`[data-look="${what}"]`); if (e) e.remove(); };
 const kidOf = (side) => (side > 0 ? "kidYellow" : "kidBlue");
-const see = (D, mark, v = true) => { D.st = { ...D.st, [mark]: v }; };
 // A scene at the table: the cast drops onto its card from either end and
 // walks to its end of the table (the first on the left, the second on the
 // right, facing it: on its stool when sit, else just outside it), plays
 // beat(C, [{ a, d, who }]), and walks off the way it came. Without the
-// table's card, or room over it for them (an umbrella's too): beat(C, null)
-// and a stroll along the bottom.
+// table's card, or room over it for them: beat(C, null) and a stroll along
+// the bottom. The table's card is the room: they are indoors (no umbrella,
+// no snow on the head; LOOKS.of's indoor).
 const SEAT = 12, BESIDE = 16;
 async function atTable(run, ctx, who, sit, beat) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), look = LOOKS.of(ctx), box = live(run.ps.table) && firstBox(run.ps.table);
-  const room = S.parent.h + (look.acc === "umbrella" ? 18 : 4), c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= room);
+  const S = sprites(), look = LOOKS.of(ctx, { indoor: true }), box = propLive(run.ps.table) && firstBox(run.ps.table);
+  const room = S.parent.h + 4, c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= room);
   const leg = c ? { c, x0: c.l + 20, x1: c.r - 20, y: c.top - (c.cap ? 2 : 0) } : null;
   return castPass(run, { side: run.psSide, legs: leg ? [leg] : null, speed: 54, stand: STAND }, async (C, L) => {
-    const cast = who.map((w) => C.actor(S[w], w === "parent" ? "parent" : "child", { dress: (el) => dress(run, el, look, w) }));
+    const lk = L ? look : LOOKS.of(ctx); // the stroll along the bottom is out of doors
+    const cast = who.map((w) => C.actor(S[w], w === "parent" ? "parent" : "child", { dress: (el) => dress(run, el, lk, w) }));
     if (!L) {
       if (!(await beat(C, null))) return;
       await Promise.all(cast.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, run.psSide, 7000))));
@@ -288,7 +287,7 @@ const PAINT_N = 2;
 async function painting(run, ctx, p, D) {
   const d = run.ps.table, one = () => {
     const n = Math.min(EGG_CUPS, (D.st.painted || 0) + 1);
-    see(D, "painted", n);
+    diaryMark(D, "painted", n);
     setTable(run, d, CUPS, n);
   };
   await atTable(run, ctx, ["parent", kidOf(run.psSide)], true, async (C, at) => {
@@ -303,7 +302,7 @@ async function painting(run, ctx, p, D) {
       if (!(await C.wait(500))) return false;
     }
     if (!(await C.hold(at.map((q) => [q.a, sitOf(q), q.d]), 1200))) return false;
-    at.forEach((q) => drop(q.a, "brush"));
+    at.forEach((q) => propDrop(q.a, "brush"));
     return C.hold(at.map((q) => [q.a, STAND, q.d]), 500);
   });
   await run.sleep(1400);
@@ -322,7 +321,7 @@ async function hide(run, ctx) {
 // The hare hops past, sniffs and rests (all hidden; the evening; Monday); with a basket: it sniffs at it.
 async function hare(run, ctx) {
   if (!(await run.settle(1500))) return;
-  const b = live(run.ps.basket), box = b && firstBox(b);
+  const b = propLive(run.ps.basket), box = b && firstBox(b);
   await harePass(run, ctx, { side: run.psSide, stops: box ? [{ el: b.data.el, x: box.x + box.w / 2 }] : null, onStop: (st, a, C) => C.wait(1200) });
   await run.sleep(1400);
 }
@@ -341,14 +340,14 @@ async function hunt(run, ctx, p, D) {
 }
 // Easter Sunday morning: the parent slices the loaf (once), then the hunt.
 async function breakfast(run, ctx, p, D) {
-  const d = run.ps.table, cut = () => { see(D, "sliced"); setTable(run, d, LOAF_SLICED, 0); };
+  const d = run.ps.table, cut = () => { diaryMark(D, "sliced"); setTable(run, d, LOAF_SLICED, 0); };
   await atTable(run, ctx, ["parent"], false, async (C, at) => {
     if (!at) { cut(); return true; }
     const [q] = at;
     hold(run, q.a, "parent", "knife");
     if (!(await C.hold([[q.a, A_REACH, q.d]], 1400))) return false;
     cut();
-    drop(q.a, "knife");
+    propDrop(q.a, "knife");
     return C.hold([[q.a, STAND, q.d]], 1200);
   });
   await hunt(run, ctx, p, D);
@@ -361,12 +360,8 @@ async function monday(run, ctx, p, D) {
 const SCENES = { calm, paint: painting, dry, hide, watch: hare, evening: hare, night: hare, breakfast, hunt, basket: hunt, monday };
 
 // ---- one sequence
-// What this date has seen, kept on the card for the windows that follow
-// (a new date starts afresh); each mark is set the moment it happens.
-function dateState(run) {
-  const o = run.owner, had = o.psDate;
-  return had && had.day === run.day ? had : (o.psDate = { day: run.day, st: {}, spots: null });
-}
+// What this date has seen, kept on the card (diaryOf).
+const dateState = (run) => diaryOf(run, "psDate", { spots: null });
 async function pasen(run, ctx) {
   run.ps = run.ps || {};
   run.psSide = -(run.psSide || -1); // alternate the side

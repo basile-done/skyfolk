@@ -295,18 +295,32 @@ async function lightUp(run, st, ms = 3000, on = 1) {
   setDecor(d, "lit", on);
   return !run.dead;
 }
-// The cards: once per window, the current scene's home first.
+// The cards: once per window, the current scene's home first. Each prefers
+// a card with a blank spot above it for what stands there (spot: the
+// nativity, the church, the stall; #81); a nativity never goes on a card
+// with a short card right above it, which it would rise past (the walkers
+// on that card's top would cross the Child), unless no other card fits.
+// The second nativity prefers a card beside the first one's, not above or
+// under it: the visits' walk from one to the other would pass over a Child.
+// A card with a blank spot comes before both preferences.
 const WIDE = { casa: [180, 110], casa2: [180, 110], adro: [150, 150], feira: [280, 150] };
-function pickCards(run, st, scene) {
+const SPOT = { casa: "lapinha", casa2: "lapinha", adro: "igreja", feira: "barraca" };
+const risesPast = (c, all, up) => all.some((a) => a.el !== c.el && a.top < c.top && a.top > c.top - up - 4 && Math.min(a.r, c.r) - Math.max(a.l, c.l) > 8);
+function pickCards(run, st, scene, S) {
   const all = DECOR.forDecor(run.owner), own = ownCard(run), avoid = Object.values(st.cards);
   for (const k of new Set([HOME[scene] || "casa", "casa", "adro", "feira", "casa2"])) {
     if (st.cards[k]) continue;
-    const o = { room: { feira: 64, adro: 78 }[k] || 66, own, avoid }, [w, w0] = WIDE[k], c = pickCard(all, w, o) || pickCard(all, w0, o);
+    const sp = S[SPOT[k]], spot = { zone: "centre-top", w: sp.w, h: sp.h, inset: 4, sink: 2 }, o = { room: { feira: 64, adro: 78 }[k] || 66, own, avoid, spot }, [w, w0] = WIDE[k];
+    const lap = SPOT[k] === "lapinha", other = lap && all.find((c) => c.el === st.cards[k === "casa" ? "casa2" : "casa"]);
+    const ok = lap ? all.filter((c) => !risesPast(c, all, sp.h - 2)) : all, apart = other ? ok.filter((c) => c.r <= other.l || c.l >= other.r) : ok;
+    const tries = [[apart, w], [apart, w0], [ok, w], [ok, w0], [all, w], [all, w0]], need = spotNeed(spot);
+    const blank = (c) => c && !blankCost(c, need) ? c : null; // a blank spot comes before the other preferences
+    const c = tries.reduce((f, [L, ww]) => f || blank(pickCard(L, ww, o)), null) || tries.reduce((f, [L, ww]) => f || pickCard(L, ww, o), null);
     if (c) { st.cards[k] = c.el; avoid.push(c.el); }
   }
 }
 function setup(run, S, ctx, P, st) {
-  pickCards(run, st, P.scene);
+  pickCards(run, st, P.scene, S);
   const live = (k) => st.d[k] && !st.d[k].dead, C = st.cards, stand = P.stand;
   let lap = P.lap;
   if ((P.scene === "enfeitar" || (P.key === "day0" && ctx.phase === "morning")) && !st.dressed) lap &= 1;
@@ -418,12 +432,8 @@ async function skyBeat(X, list, dawn) {
 // ---- routes: to a scene's card, never across another nativity's card
 const lapEls = (st) => [st.cards.casa, st.cards.casa2].filter(Boolean);
 function routeTo(run, st, el, side) {
-  const bad = new Set(lapEls(st).filter((e) => e !== el)), cards = DECOR.forPass(run.owner).filter((c) => !bad.has(c.el)), card = cards.find((c) => c.el === el);
-  if (!card) return null;
-  let legs = routeVia(run, { cards, side, want: new Set([el]), max: 3, room: 48 });
-  const k = legOnCard(legs, el);
-  if (k < 0) return { legs: [cardLeg(card, side, 12)], k: 0, card };
-  return { legs: legs.slice(0, k + 1), k, card };
+  const bad = new Set(lapEls(st).filter((e) => e !== el));
+  return routeToCard(run, el, side, { room: 48, cards: DECOR.forPass(run.owner).filter((c) => !bad.has(c.el)) });
 }
 const DOOR_PX = (DOOR + 1) * 2 + 1;
 function centreOf(st, key, card) {

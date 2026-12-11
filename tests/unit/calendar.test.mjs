@@ -246,92 +246,92 @@ describe("beats and the resolver", () => {
     return got;
   };
   test("Rusalii and 1 Iunie take turns when they meet: Pentecost Monday 2026, Pentecost Sunday 2031", () => {
-    const rus = T.season("rusalii"), iun = T.season("unu-iunie"); // the shipped seasons, both 2/2 days around their main days
+    const rus = T.season("rusalii-ro"), iun = T.season("unu-iunie-ro"); // the shipped seasons, both 2/2 days around their main days
     assert.equal(iso(orthodoxEaster(2026)), "2026-04-12");
     assert.deepEqual(days([rus, iun], DAY.num(2026, 5, 27), DAY.num(2026, 6, 5)), [
-      "05-27 -", "05-28 -", "05-29 rusalii:lead:0", "05-30 rusalii:lead:1", "05-31 rusalii:day:0", "06-01 rusalii:day:1+unu-iunie:day:0",
-      "06-02 rusalii:after:0+unu-iunie:after:0", "06-03 rusalii:after:1+unu-iunie:after:1", "06-04 -", "06-05 -",
+      "05-27 -", "05-28 -", "05-29 rusalii-ro:lead:0", "05-30 rusalii-ro:lead:1", "05-31 rusalii-ro:day:0", "06-01 rusalii-ro:day:1+unu-iunie-ro:day:0",
+      "06-02 rusalii-ro:after:0+unu-iunie-ro:after:0", "06-03 rusalii-ro:after:1+unu-iunie-ro:after:1", "06-04 -", "06-05 -",
     ], "2–3 Jun: both afterglows as near to a main day: they take turns too");
-    assert.deepEqual(windows(DAY.num(2026, 6, 1), [iun, rus], 4), ["rusalii", "unu-iunie", "rusalii", "unu-iunie"]);
+    assert.deepEqual(windows(DAY.num(2026, 6, 1), [iun, rus], 4), ["rusalii-ro", "unu-iunie-ro", "rusalii-ro", "unu-iunie-ro"]);
     assert.equal(iso(orthodoxEaster(2031)), "2031-04-13");
     assert.deepEqual(days([rus, iun], DAY.num(2031, 5, 30), DAY.num(2031, 6, 3)), [
-      "05-30 rusalii:lead:0+unu-iunie:lead:0", "05-31 rusalii:lead:1+unu-iunie:lead:1", "06-01 rusalii:day:0+unu-iunie:day:0", "06-02 rusalii:day:1", "06-03 rusalii:after:0",
+      "05-30 rusalii-ro:lead:0+unu-iunie-ro:lead:0", "05-31 rusalii-ro:lead:1+unu-iunie-ro:lead:1", "06-01 rusalii-ro:day:0+unu-iunie-ro:day:0", "06-02 rusalii-ro:day:1", "06-03 rusalii-ro:after:0",
     ], "3 Jun: Rusalii's afterglow is a day from its Monday, 1 Iunie's two days from its day");
   });
   test("2040: Rusalii (Pentecost Sunday and Monday, 24–25 Jun) and Sânziene take turns on Pentecost Sunday", () => {
-    const rus = T.season("rusalii"), san = T.season("sanziene"); // the shipped seasons, both 2/2 days around their main days
+    const rus = T.season("rusalii-ro"), san = T.season("sanziene-ro"); // the shipped seasons, both 2/2 days around their main days
     assert.equal(iso(orthodoxEaster(2040)), "2040-05-06");
     assert.deepEqual(days([rus, san], DAY.num(2040, 6, 20), DAY.num(2040, 6, 28)), [
-      "06-20 -", "06-21 -", "06-22 rusalii:lead:0+sanziene:lead:0", "06-23 rusalii:lead:1+sanziene:lead:1", "06-24 rusalii:day:0+sanziene:day:0", "06-25 rusalii:day:1",
-      "06-26 rusalii:after:0", "06-27 rusalii:after:1", "06-28 -",
+      "06-20 -", "06-21 -", "06-22 rusalii-ro:lead:0+sanziene-ro:lead:0", "06-23 rusalii-ro:lead:1+sanziene-ro:lead:1", "06-24 rusalii-ro:day:0+sanziene-ro:day:0", "06-25 rusalii-ro:day:1",
+      "06-26 rusalii-ro:after:0", "06-27 rusalii-ro:after:1", "06-28 -",
     ], "22–23 Jun: both lead-ups as near; 26 Jun Rusalii's afterglow is nearer");
   });
   test("8 Martie and Mărțișor (Baba Dochia's eighth day) take turns on 8 March, every year", () => {
-    const mar = T.season("martisor"), opt = T.season("opt-martie"); // the shipped seasons
+    const mar = T.season("martisor-ro"), opt = T.season("opt-martie-ro"); // the shipped seasons
     for (const y of [2026, 2027, 2028, 2031, 2040]) {
       assert.deepEqual(days([opt, mar], DAY.num(y, 3, 6), DAY.num(y, 3, 10)), [
-        "03-06 martisor:day:5", "03-07 martisor:day:6", "03-08 martisor:day:7+opt-martie:day:0", "03-09 martisor:day:8", "03-10 martisor:after:0",
+        "03-06 martisor-ro:day:5", "03-07 martisor-ro:day:6", "03-08 martisor-ro:day:7+opt-martie-ro:day:0", "03-09 martisor-ro:day:8", "03-10 martisor-ro:after:0",
       ], `${y}: 8 Martie's lead-up and afterglow stay under Mărțișor's main days and nearer afterglow`);
-      assert.deepEqual(windows(DAY.num(y, 3, 8), [opt, mar], 3), ["martisor", "opt-martie", "martisor"], `${y}: window by window`);
+      assert.deepEqual(windows(DAY.num(y, 3, 8), [opt, mar], 3), ["martisor-ro", "opt-martie-ro", "martisor-ro"], `${y}: window by window`);
     }
   });
   // Stand-ins with the regional shows' calendar facts (kept as plain fakes so
   // these rules are tested apart from the show files; facts.test.mjs checks
   // the shows' own): Caloianul Orthodox Easter +16 for 3 days (lead 1, after 2),
   // Paparuda Easter +18 (lead 1, after 1), Armindeni 1 May (lead 1, after 2).
-  const caloianul = fake("caloianul", DATE.orthodoxEaster(16, 3), { lead: 1, after: 2 });
-  const paparuda = fake("paparuda", DATE.orthodoxEaster(18), { lead: 1, after: 1 });
-  const armindeni = fake("armindeni", DATE.fixed(5, 1), { lead: 1, after: 2 });
+  const caloianul = fake("caloianul-ro", DATE.orthodoxEaster(16, 3), { lead: 1, after: 2 });
+  const paparuda = fake("paparuda-ro", DATE.orthodoxEaster(18), { lead: 1, after: 1 });
+  const armindeni = fake("armindeni-ro", DATE.fixed(5, 1), { lead: 1, after: 2 });
   test("Caloianul and Paparuda take turns on the Thursday (Orthodox Easter +18) every year", () => {
     for (let y = 2026; y <= 2045; y++) {
       const e = orthodoxEaster(y), on = (k) => resolveAll(e + k, [paparuda, caloianul]).map((b) => `${b.id}:${b.part}`).join("+");
-      assert.equal(on(15), "caloianul:lead", `${y}: Monday, making the doll`);
-      assert.equal(on(16), "caloianul:day", `${y}: Tuesday`);
-      assert.equal(on(17), "caloianul:day", `${y}: Wednesday: Paparuda's lead-up yields to Caloianul's main day`);
-      assert.equal(on(18), "caloianul:day+paparuda:day", `${y}: Thursday: they take turns`);
-      assert.equal(on(19), "caloianul:after+paparuda:after", `${y}: Friday: both afterglows a day from a main day, so they take turns too`);
-      assert.equal(on(20), "caloianul:after", `${y}: Saturday`);
-      assert.deepEqual(windows(e + 18, [paparuda, caloianul], 4), ["caloianul", "paparuda", "caloianul", "paparuda"], `${y}: window by window`);
+      assert.equal(on(15), "caloianul-ro:lead", `${y}: Monday, making the doll`);
+      assert.equal(on(16), "caloianul-ro:day", `${y}: Tuesday`);
+      assert.equal(on(17), "caloianul-ro:day", `${y}: Wednesday: Paparuda's lead-up yields to Caloianul's main day`);
+      assert.equal(on(18), "caloianul-ro:day+paparuda-ro:day", `${y}: Thursday: they take turns`);
+      assert.equal(on(19), "caloianul-ro:after+paparuda-ro:after", `${y}: Friday: both afterglows a day from a main day, so they take turns too`);
+      assert.equal(on(20), "caloianul-ro:after", `${y}: Saturday`);
+      assert.deepEqual(windows(e + 18, [paparuda, caloianul], 4), ["caloianul-ro", "paparuda-ro", "caloianul-ro", "paparuda-ro"], `${y}: window by window`);
     }
   });
   test("1 May 2031: Armindeni, Paparuda and Caloianul's Thursday take turns three ways", () => {
     assert.equal(iso(orthodoxEaster(2031) + 18), "2031-05-01");
     const list = [paparuda, armindeni, caloianul];
     assert.deepEqual(days(list, DAY.num(2031, 4, 28), DAY.num(2031, 5, 4)), [
-      "04-28 caloianul:lead:0", "04-29 caloianul:day:0", "04-30 caloianul:day:1",
-      "05-01 armindeni:day:0+caloianul:day:2+paparuda:day:0",
-      "05-02 armindeni:after:0+caloianul:after:0+paparuda:after:0", "05-03 armindeni:after:1+caloianul:after:1", "05-04 -",
+      "04-28 caloianul-ro:lead:0", "04-29 caloianul-ro:day:0", "04-30 caloianul-ro:day:1",
+      "05-01 armindeni-ro:day:0+caloianul-ro:day:2+paparuda-ro:day:0",
+      "05-02 armindeni-ro:after:0+caloianul-ro:after:0+paparuda-ro:after:0", "05-03 armindeni-ro:after:1+caloianul-ro:after:1", "05-04 -",
     ]);
-    assert.deepEqual(windows(DAY.num(2031, 5, 1), list, 6), ["armindeni", "caloianul", "paparuda", "armindeni", "caloianul", "paparuda"], "window by window, none starved");
+    assert.deepEqual(windows(DAY.num(2031, 5, 1), list, 6), ["armindeni-ro", "caloianul-ro", "paparuda-ro", "armindeni-ro", "caloianul-ro", "paparuda-ro"], "window by window, none starved");
   });
   test("Sâmbra oilor in Orthodox Easter years: the Sunday after Easter, with Junii Brașovului and Tânjaua; they take turns", () => {
-    const sambra = fake("sambra-oilor", DATE.nthWeekday(5, 0, 1, 1, 7), { lead: 2, after: 2 });
-    const junii = fake("junii-brasovului", DATE.orthodoxEaster(7), { lead: 2, after: 0 });
-    const tanjaua = fake("tanjaua", DATE.nthWeekday(5, 0, 2), { lead: 2, after: 1 });
+    const sambra = fake("sambra-oilor-ro", DATE.nthWeekday(5, 0, 1, 1, 7), { lead: 2, after: 2 });
+    const junii = fake("junii-brasovului-ro", DATE.orthodoxEaster(7), { lead: 2, after: 0 });
+    const tanjaua = fake("tanjaua-ro", DATE.nthWeekday(5, 0, 2), { lead: 2, after: 1 });
     const list = [sambra, junii, tanjaua];
     for (const y of [2027, 2032, 2040, 2043]) {
       const e = orthodoxEaster(y), on = (k) => resolveAll(e + k, list).map((b) => `${b.id}:${b.part}`).join("+");
       assert.equal(on(0), "", `${y}: nothing of theirs on Easter Sunday`);
-      assert.equal(on(7), "junii-brasovului:day+sambra-oilor:day+tanjaua:day", `${y}: the Sunday after Easter`);
-      assert.deepEqual(windows(e + 7, list, 3), ["junii-brasovului", "sambra-oilor", "tanjaua"], `${y}: window by window`);
+      assert.equal(on(7), "junii-brasovului-ro:day+sambra-oilor-ro:day+tanjaua-ro:day", `${y}: the Sunday after Easter`);
+      assert.deepEqual(windows(e + 7, list, 3), ["junii-brasovului-ro", "sambra-oilor-ro", "tanjaua-ro"], `${y}: window by window`);
     }
     const e30 = orthodoxEaster(2030);
     assert.equal(iso(e30 + 7), "2030-05-05", "an ordinary year can meet Junii too");
-    assert.equal(resolveAll(e30 + 7, [sambra, junii]).map((b) => `${b.id}:${b.part}`).join("+"), "junii-brasovului:day+sambra-oilor:day");
+    assert.equal(resolveAll(e30 + 7, [sambra, junii]).map((b) => `${b.id}:${b.part}`).join("+"), "junii-brasovului-ro:day+sambra-oilor-ro:day");
   });
   // TURN.rng returning r while fn runs (the random start of a page just opened)
   const withRng = (r, fn) => { const rng0 = T.TURN.rng; T.TURN.rng = () => r; try { return fn(); } finally { T.TURN.rng = rng0; } };
   test("through the card: seasonFor gives the show whose turn it is (TURN.at), passing over a closed phase gate", () => {
     const at0 = T.TURN.at;
     try {
-      const el = card({ ...only("martisor", "opt-martie"), preview: { date: "2027-03-08" } });
+      const el = card({ ...only("martisor-ro", "opt-martie-ro"), preview: { date: "2027-03-08" } });
       el._sc = { condition: "cloudy", band: "cool", phase: "afternoon" };
-      T.TURN.at = "martisor";
+      T.TURN.at = "martisor-ro";
       const b = T.seasonFor(el);
-      assert.deepEqual([b.id, b.turns], ["martisor", ["martisor", "opt-martie"]]);
-      T.TURN.at = "opt-martie";
-      assert.equal(T.seasonFor(el).id, "opt-martie");
-      assert.equal(T.seasonFor(el, undefined, (s) => s.id !== "opt-martie").id, "martisor", "a show whose file is not here is passed over");
+      assert.deepEqual([b.id, b.turns], ["martisor-ro", ["martisor-ro", "opt-martie-ro"]]);
+      T.TURN.at = "opt-martie-ro";
+      assert.equal(T.seasonFor(el).id, "opt-martie-ro");
+      assert.equal(T.seasonFor(el, undefined, (s) => s.id !== "opt-martie-ro").id, "martisor-ro", "a show whose file is not here is passed over");
       // a phase gate: the gated show is passed over while its phase has not come
       const dusk = fake("a-dusk", DATE.fixed(8, 1), { day: { phases: ["dusk"] } }), any = fake("b-any", DATE.fixed(8, 1));
       const n = DAY.num(2026, 8, 1), ctx = (phase) => ({ _config: {}, _date: () => DAY.date(n), _sc: { condition: "cloudy", band: "cool", phase } });
@@ -345,23 +345,23 @@ describe("beats and the resolver", () => {
   test("a page just opened (no turn yet): a random one of the shows starts, kept for the page; then they go round in a fixed order", () => {
     const at0 = T.TURN.at;
     try {
-      const el = card({ ...only("martisor", "opt-martie"), preview: { date: "2027-03-08" } });
+      const el = card({ ...only("martisor-ro", "opt-martie-ro"), preview: { date: "2027-03-08" } });
       el._sc = { condition: "cloudy", band: "cool", phase: "afternoon" };
       const start = (r, c = el) => { T.TURN.at = null; return withRng(r, () => T.seasonFor(c).id); };
-      assert.deepEqual([0, 0.49, 0.5, 0.99].map((r) => start(r)), ["martisor", "martisor", "opt-martie", "opt-martie"]);
-      const three = card({ ...only("armindeni", "caloianul", "paparuda"), preview: { date: "2031-05-01" } });
+      assert.deepEqual([0, 0.49, 0.5, 0.99].map((r) => start(r)), ["martisor-ro", "martisor-ro", "opt-martie-ro", "opt-martie-ro"]);
+      const three = card({ ...only("armindeni-ro", "caloianul-ro", "paparuda-ro"), preview: { date: "2031-05-01" } });
       three._sc = el._sc;
-      assert.deepEqual([0, 0.4, 0.7, 1, -1, NaN].map((r) => start(r, three)), ["armindeni", "caloianul", "paparuda", "paparuda", "armindeni", "armindeni"], "any value of the source gives one of them");
+      assert.deepEqual([0, 0.4, 0.7, 1, -1, NaN].map((r) => start(r, three)), ["armindeni-ro", "caloianul-ro", "paparuda-ro", "paparuda-ro", "armindeni-ro", "armindeni-ro"], "any value of the source gives one of them");
       T.TURN.at = null;
       withRng(0.7, () => T.seasonFor(three));
-      assert.equal(T.TURN.at, "paparuda", "the start is kept in memory");
-      assert.equal(withRng(0, () => T.seasonFor(three).id), "paparuda", "the source is asked once per page, not at every look");
-      T.TURN.at = T.CALENDAR.nextTurn(["armindeni", "caloianul", "paparuda"], "paparuda");
-      assert.equal(T.seasonFor(three).id, "armindeni", "once a window played, the turn goes on in a fixed order");
+      assert.equal(T.TURN.at, "paparuda-ro", "the start is kept in memory");
+      assert.equal(withRng(0, () => T.seasonFor(three).id), "paparuda-ro", "the source is asked once per page, not at every look");
+      T.TURN.at = T.CALENDAR.nextTurn(["armindeni-ro", "caloianul-ro", "paparuda-ro"], "paparuda-ro");
+      assert.equal(T.seasonFor(three).id, "armindeni-ro", "once a window played, the turn goes on in a fixed order");
       T.TURN.at = null;
-      const one = card({ ...only("christmas"), preview: { date: "2026-12-25" } });
+      const one = card({ ...only("craciun-ro"), preview: { date: "2026-12-25" } });
       one._sc = el._sc;
-      assert.equal(withRng(0.9, () => T.seasonFor(one).id), "christmas");
+      assert.equal(withRng(0.9, () => T.seasonFor(one).id), "craciun-ro");
       assert.equal(T.TURN.at, null, "a show alone takes no turn");
       assert.equal(typeof T.TURN.rng, "function");
     } finally {
@@ -372,27 +372,27 @@ describe("beats and the resolver", () => {
     const at0 = T.TURN.at;
     try {
       // 8 March: Mărțișor's file is missing, so 8 Martie plays although the turn is Mărțișor's
-      const el = card({ ...only("martisor", "opt-martie"), preview: { date: "2027-03-08" } });
+      const el = card({ ...only("martisor-ro", "opt-martie-ro"), preview: { date: "2027-03-08" } });
       el._sc = { condition: "cloudy", band: "cool", phase: "afternoon" };
-      T.TURN.at = "martisor";
-      const pick = T.seasonFor(el, undefined, (s) => s.id !== "martisor");
-      assert.equal(pick.id, "opt-martie");
+      T.TURN.at = "martisor-ro";
+      const pick = T.seasonFor(el, undefined, (s) => s.id !== "martisor-ro");
+      assert.equal(pick.id, "opt-martie-ro");
       const run = { owner: el, pick, day: DAY.of(el._date()) };
       assert.equal(T.SHOW.still(run), true, "the window goes on (it used to end after one sequence)");
-      assert.deepEqual(run.pick.turns, ["martisor", "opt-martie"], "the turn still passes on after it");
+      assert.deepEqual(run.pick.turns, ["martisor-ro", "opt-martie-ro"], "the turn still passes on after it");
       const r = new T.ShowRun(el, pick);
       r.day = -1; // as after solar midnight: due() asks the calendar again
       assert.equal(r.due(), true);
       // a turn left from 8 March on a page open for weeks: Caloianul's window crosses into Thursday, shared with Paparuda
-      T.TURN.at = "opt-martie";
-      const cal = card({ ...only("caloianul", "paparuda"), preview: { date: "2031-04-30" } });
+      T.TURN.at = "opt-martie-ro";
+      const cal = card({ ...only("caloianul-ro", "paparuda-ro"), preview: { date: "2031-04-30" } });
       cal._sc = el._sc;
       const b = T.seasonFor(cal);
-      assert.equal(b.id, "caloianul", "Wednesday: Caloianul alone");
+      assert.equal(b.id, "caloianul-ro", "Wednesday: Caloianul alone");
       const w = new T.ShowRun(cal, b);
       w.day = DAY.of(cal._date());
       cal._config = { ...cal._config, preview: { ...cal._config.preview, date: "2031-05-01" } };
-      assert.equal(T.seasonFor(cal).id, "paparuda", "the stale turn points at Paparuda");
+      assert.equal(T.seasonFor(cal).id, "paparuda-ro", "the stale turn points at Paparuda");
       assert.equal(w.due(), true, "Caloianul is still due on Thursday: its window and decorations stay");
       assert.equal(T.SHOW.still({ owner: cal, pick: b, day: w.day }), true);
       // not due any more: the window ends
@@ -406,16 +406,16 @@ describe("beats and the resolver", () => {
     }
   });
   test("any holiday beats every everyday show (weather moment), even in its afterglow", () => {
-    const on = (date) => { const el = card({ ...only("ignat", "snowman"), preview: { date } }); el._sc = { condition: "snowy", band: "cool", phase: "afternoon" }; const b = T.seasonFor(el); return b && `${b.id}:${b.part}`; };
-    assert.equal(on("2026-12-18"), "ignat:lead");
-    assert.equal(on("2026-12-22"), "ignat:after", "snowing, but Ignat's afterglow is on");
+    const on = (date) => { const el = card({ ...only("ignat-ro", "snowman"), preview: { date } }); el._sc = { condition: "snowy", band: "cool", phase: "afternoon" }; const b = T.seasonFor(el); return b && `${b.id}:${b.part}`; };
+    assert.equal(on("2026-12-18"), "ignat-ro:lead");
+    assert.equal(on("2026-12-22"), "ignat-ro:after", "snowing, but Ignat's afterglow is on");
     assert.equal(on("2026-12-23"), "snowman:day", "no holiday: the snowman");
     assert.equal(at([fake("a-moment", undefined, undefined, { weather: () => true }), fake("z-holiday", DATE.fixed(8, 10))], 2026, 8, 12), "z-holiday:after", "the resolver sees only dated shows");
   });
   test("the Dec–Jan sequence of the Romanian holiday calendar (hypothetical seasons)", () => {
     const list = [
       fake("st-andrew", DATE.fixed(11, 30)), fake("national-day", DATE.fixed(12, 1)), fake("st-nicholas", DATE.fixed(12, 6)),
-      fake("ignat", DATE.fixed(12, 20)), fake("christmas", DATE.fixed(12, 25), { lead: 4, after: 3 }),
+      fake("ignat-ro", DATE.fixed(12, 20)), fake("craciun-ro", DATE.fixed(12, 25), { lead: 4, after: 3 }),
       fake("new-year", DATE.fixed(12, 31, 1, 1)), fake("epiphany", DATE.fixed(1, 6, 1, 7)),
     ];
     const got = [];
@@ -424,9 +424,9 @@ describe("beats and the resolver", () => {
       "11-28 st-andrew:lead:0", "11-29 st-andrew:lead:1", "11-30 st-andrew:day:0", "12-01 national-day:day:0", "12-02 national-day:after:0", "12-03 national-day:after:1",
       "12-04 st-nicholas:lead:0", "12-05 st-nicholas:lead:1", "12-06 st-nicholas:day:0", "12-07 st-nicholas:after:0", "12-08 st-nicholas:after:1",
       "12-09 -", "12-10 -", "12-11 -", "12-12 -", "12-13 -", "12-14 -", "12-15 -", "12-16 -", "12-17 -",
-      "12-18 ignat:lead:0", "12-19 ignat:lead:1", "12-20 ignat:day:0",
-      "12-21 christmas:lead:0", "12-22 christmas:lead:1", "12-23 christmas:lead:2", "12-24 christmas:lead:3", "12-25 christmas:day:0",
-      "12-26 christmas:after:0", "12-27 christmas:after:1", "12-28 christmas:after:2",
+      "12-18 ignat-ro:lead:0", "12-19 ignat-ro:lead:1", "12-20 ignat-ro:day:0",
+      "12-21 craciun-ro:lead:0", "12-22 craciun-ro:lead:1", "12-23 craciun-ro:lead:2", "12-24 craciun-ro:lead:3", "12-25 craciun-ro:day:0",
+      "12-26 craciun-ro:after:0", "12-27 craciun-ro:after:1", "12-28 craciun-ro:after:2",
       "12-29 new-year:lead:0", "12-30 new-year:lead:1", "12-31 new-year:day:0", "01-01 new-year:day:1", "01-02 new-year:after:0", "01-03 new-year:after:1",
       "01-04 epiphany:lead:0", "01-05 epiphany:lead:1", "01-06 epiphany:day:0", "01-07 epiphany:day:1", "01-08 epiphany:after:0", "01-09 epiphany:after:1",
     ]);
@@ -443,10 +443,10 @@ describe("beats and the resolver", () => {
     assert.equal(f(DAY.num(2027, 2, 1), "day"), "day:0:2026-12-25", "the nearest occurrence");
   });
   test("parsePick: id[:part[:index]]", () => {
-    assert.deepEqual(parsePick("christmas"), { id: "christmas", part: null, index: 0 });
-    assert.deepEqual(parsePick(" christmas:lead:1 "), { id: "christmas", part: "lead", index: 1 });
-    assert.deepEqual(parsePick("christmas:after"), { id: "christmas", part: "after", index: 0 });
-    assert.equal(parsePick("christmas:feast").part, "?");
+    assert.deepEqual(parsePick("craciun-ro"), { id: "craciun-ro", part: null, index: 0 });
+    assert.deepEqual(parsePick(" craciun-ro:lead:1 "), { id: "craciun-ro", part: "lead", index: 1 });
+    assert.deepEqual(parsePick("craciun-ro:after"), { id: "craciun-ro", part: "after", index: 0 });
+    assert.equal(parsePick("craciun-ro:feast").part, "?");
   });
   test("phases: a part may only play in some phases of the day", () => {
     const s = fake("dusk-only", DATE.fixed(6, 1), { day: { phases: ["dusk", "night"] } });

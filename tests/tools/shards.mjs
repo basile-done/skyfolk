@@ -35,12 +35,12 @@
 // The counts (chosen by the maintainer, 6 December 2026): CI_COUNT (20)
 // is the workflow's matrix: GitHub Actions starts 20 jobs at once on the
 // Free plan, and the shards start after the unit job, so all 20 run in one
-// round. LOCAL_COUNT (200) is the local full run's (full-run.mjs), 20 at a
+// round. LOCAL_COUNT (300) is the local full run's (full-run.mjs), 20 at a
 // time (LOCAL_JOBS): more shards than units, so each shard holds one file or
 // one show and a failure is rerun alone in minutes; the empty shards are
 // skipped (full-run.mjs) or exit at once (--run). The plan works for any
 // count: new files and shows are placed by it, nothing is planned by hand.
-// The limit is the shard's timeout, SHARD_MINUTES (35, timeout-minutes in
+// The limit is the shard's timeout, SHARD_MINUTES (55, timeout-minutes in
 // the workflow): tests/unit/shards.test.mjs fails when the CI plan's longest
 // estimate, raised by MARGIN (the model's worst error), passes it, with the
 // shows here and with the ones the tables name (--add-shows tables), and
@@ -63,7 +63,7 @@ export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
 export const CONFORMANCE = ["conformance-parts.test.mjs", "conformance-rules.test.mjs"];
 // CI_COUNT and SHARD_MINUTES are set in tests/ci-config.json (browser.shards,
 // browser.shardMinutes), like the unit job's
-export const CI_COUNT = CI.browser.shards, LOCAL_COUNT = 200;
+export const CI_COUNT = CI.browser.shards, LOCAL_COUNT = 300;
 // a shard's timeout (the workflow's timeout-minutes), the model's worst
 // error, and the CI plan's longest estimate past which the unit test reports
 export const SHARD_MINUTES = CI.browser.shardMinutes, MARGIN = 1.12, WARN_MINUTES = 25;
@@ -73,75 +73,90 @@ export const START = 30, SHARD_START = 60;
 // Seconds per file: its tests' own time, from a full local run (Node 24,
 // --test-concurrency=2; 5 December 2026, 76 shows, the 16 Portuguese ones
 // included: their entries apply once they are merged). Rough is fine: they
-// only balance the shards. Not here: whats-on.test.mjs and
+// only balance the shards. tv.test.mjs: a first measurement of the whole
+// file alone, 7 December 2026 (440 s with its 6× CPU throttling: 410 s
+// here plus START), until a full run measures it. Not here: whats-on.test.mjs and
 // open-page.test.mjs (measured at 2 s, which cannot be their real time: the
 // default DEFAULT_FILE applies), and the files split by show (SPLIT).
+// demo.test.mjs and demo-screens.test.mjs: timed alone (7 December 2026),
+// after the demo's screen sizes, dark theme and headings were added.
 export const FILE_SECONDS = {
-  "caps.test.mjs": 23, "demo.test.mjs": 15, "dev-build.test.mjs": 49, "dialogs.test.mjs": 29,
-  "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
+  "caps.test.mjs": 23, "demo.test.mjs": 135, "demo-screens.test.mjs": 155, "dev-build.test.mjs": 49, "dialogs.test.mjs": 29,
+  "dialog-preview.test.mjs": 165, "editor.test.mjs": 46, "eggs.test.mjs": 104, "embers.test.mjs": 15, "fallback.test.mjs": 30,
   "fireworks.test.mjs": 85, "keep-clear.test.mjs": 88, "looks.test.mjs": 76, "midnight.test.mjs": 33,
+  "no-sky.test.mjs": 5, // timed alone (8 December 2026)
   "phases-sequences.test.mjs": 159, "puddles.test.mjs": 123, "render.test.mjs": 6, "santa.test.mjs": 77,
   "schedule.test.mjs": 237, "screens.test.mjs": 287, "scroll.test.mjs": 115, "seasons/a-festa-pt.test.mjs": 349,
-  "seasons/anul-nou.test.mjs": 77, "seasons/armindeni.test.mjs": 175, "seasons/boboteaza.test.mjs": 97,
-  "seasons/bozic-rs.test.mjs": 171, "seasons/caloianul.test.mjs": 194, "seasons/caretos-pt.test.mjs": 254,
-  "seasons/chandeleur-fr.test.mjs": 197, "seasons/christmas-us.test.mjs": 44, "seasons/christmas.test.mjs": 119,
-  "seasons/cucii.test.mjs": 151, "seasons/dauwtrappen-nl.test.mjs": 150, "seasons/dia-da-espiga-pt.test.mjs": 281,
-  "seasons/dierendag-nl.test.mjs": 91, "seasons/dragobete.test.mjs": 73, "seasons/easter-us.test.mjs": 154,
+  "seasons/anul-nou-ro.test.mjs": 77, "seasons/armindeni-ro.test.mjs": 175, "seasons/boboteaza-ro.test.mjs": 97,
+  "seasons/bozic-rs.test.mjs": 171, "seasons/caloianul-ro.test.mjs": 194, "seasons/caretos-pt.test.mjs": 254,
+  "seasons/chandeleur-fr.test.mjs": 197, "seasons/christmas-us.test.mjs": 44, "seasons/craciun-ro.test.mjs": 119,
+  "seasons/cucii-ro.test.mjs": 151, "seasons/dauwtrappen-nl.test.mjs": 150, "seasons/dia-da-espiga-pt.test.mjs": 281,
+  "seasons/dierendag-nl.test.mjs": 91, "seasons/dragobete-ro.test.mjs": 73, "seasons/driekoningen-nl.test.mjs": 105, "seasons/easter-us.test.mjs": 154,
   "seasons/festa-da-coca-pt.test.mjs": 346, "seasons/fete-de-la-musique-fr.test.mjs": 84,
-  "seasons/fireflies.test.mjs": 262, "seasons/florii.test.mjs": 119, "seasons/fogaceiras-pt.test.mjs": 210,
-  "seasons/groundhog-day-us.test.mjs": 110, "seasons/halloween-us.test.mjs": 30, "seasons/ignat.test.mjs": 77,
+  "seasons/fireflies.test.mjs": 262, "seasons/florii-ro.test.mjs": 119, "seasons/fogaceiras-pt.test.mjs": 210,
+  "seasons/groundhog-day-us.test.mjs": 110, "seasons/halloween-us.test.mjs": 30, "seasons/ignat-ro.test.mjs": 77,
   "seasons/independence-day-us.test.mjs": 78, "seasons/jour-de-l-an-fr.test.mjs": 84,
-  "seasons/junii-brasovului.test.mjs": 232, "seasons/karneval-de.test.mjs": 346, "seasons/kerst-nl.test.mjs": 34,
-  "seasons/koningsdag-nl.test.mjs": 97, "seasons/lazarelul.test.mjs": 115, "seasons/madeiro-pt.test.mjs": 249,
+  "seasons/junii-brasovului-ro.test.mjs": 232, "seasons/karneval-de.test.mjs": 346, "seasons/kerst-nl.test.mjs": 34,
+  "seasons/koningsdag-nl.test.mjs": 97, "seasons/lazarelul-ro.test.mjs": 115, "seasons/leidens-ontzet-nl.test.mjs": 180, "seasons/madeiro-pt.test.mjs": 249, "seasons/midwinterhoorn-nl.test.mjs": 235,
   "seasons/maias-pt.test.mjs": 194, "seasons/maios-pt.test.mjs": 314, "seasons/martinstag-de.test.mjs": 171,
-  "seasons/martisor.test.mjs": 152, "seasons/maslenita.test.mjs": 146, "seasons/mos-nicolae.test.mjs": 37,
-  "seasons/new-year-us.test.mjs": 128, "seasons/nicolinas-pt.test.mjs": 182, "seasons/noel-fr.test.mjs": 53,
-  "seasons/nova-godina-rs.test.mjs": 84, "seasons/opt-martie.test.mjs": 99, "seasons/ostern-de.test.mjs": 140,
+  "seasons/martisor-ro.test.mjs": 152, "seasons/maslenita-ro.test.mjs": 146, "seasons/mos-nicolae-ro.test.mjs": 37,
+  "seasons/natal-pt.test.mjs": 150, "seasons/new-year-us.test.mjs": 128, "seasons/nicolinas-pt.test.mjs": 182, "seasons/noel-fr.test.mjs": 53,
+  "seasons/nova-godina-rs.test.mjs": 84, "seasons/opt-martie-ro.test.mjs": 99, "seasons/ostern-de.test.mjs": 140,
   "seasons/oud-en-nieuw-nl.test.mjs": 65, "seasons/pao-por-deus-pt.test.mjs": 253,
-  "seasons/paparuda.test.mjs": 180, "seasons/paques-fr.test.mjs": 154, "seasons/pasen-nl.test.mjs": 212,
-  "seasons/paste.test.mjs": 97, "seasons/poisson-d-avril-fr.test.mjs": 236, "seasons/premier-mai-fr.test.mjs": 131,
+  "seasons/paparuda-ro.test.mjs": 180, "seasons/paques-fr.test.mjs": 154, "seasons/pascoa-pt.test.mjs": 200, "seasons/pasen-nl.test.mjs": 212, "seasons/passagem-de-ano-pt.test.mjs": 150,
+  "seasons/paste-ro.test.mjs": 97, "seasons/poisson-d-avril-fr.test.mjs": 236, "seasons/premier-mai-fr.test.mjs": 131,
   "seasons/prvi-maj-rs.test.mjs": 167, "seasons/quatorze-juillet-fr.test.mjs": 157,
-  "seasons/reis-pt.test.mjs": 508, "seasons/rusalii.test.mjs": 75, "seasons/sambra-oilor.test.mjs": 189,
-  "seasons/santo-antonio-pt.test.mjs": 233, "seasons/sanziene.test.mjs": 94, "seasons/sao-joao-pt.test.mjs": 654,
+  "seasons/reis-pt.test.mjs": 508, "seasons/rusalii-ro.test.mjs": 75, "seasons/sambra-oilor-ro.test.mjs": 189,
+  "seasons/santo-amaro-pt.test.mjs": 200, "seasons/santo-antonio-pt.test.mjs": 233, "seasons/sanziene-ro.test.mjs": 94, "seasons/sao-joao-pt.test.mjs": 654,
   "seasons/sao-martinho-pt.test.mjs": 282, "seasons/senhora-da-agonia-pt.test.mjs": 303,
-  "seasons/sf-andrei.test.mjs": 98, "seasons/sf-ilie.test.mjs": 137, "seasons/sf-maria.test.mjs": 103,
+  "seasons/sf-andrei-ro.test.mjs": 98, "seasons/sf-ilie-ro.test.mjs": 137, "seasons/sf-maria-ro.test.mjs": 103,
   "seasons/siebenschlaefer-de.test.mjs": 274, "seasons/silvester-de.test.mjs": 92, "seasons/snowman.test.mjs": 52,
-  "seasons/sretenje-rs.test.mjs": 203, "seasons/tanjaua.test.mjs": 140, "seasons/thanksgiving-us.test.mjs": 172,
-  "seasons/unu-iunie.test.mjs": 77, "seasons/vaskrs-rs.test.mjs": 173,
+  "seasons/sretenje-rs.test.mjs": 203, "seasons/tanjaua-ro.test.mjs": 140, "seasons/thanksgiving-us.test.mjs": 172,
+  "seasons/unu-iunie-ro.test.mjs": 77, "seasons/vaskrs-rs.test.mjs": 173,
   "seasons/vinte-e-cinco-de-abril-pt.test.mjs": 172, "seasons/weihnachten-de.test.mjs": 47,
-  "seasons/ziua-nationala.test.mjs": 69, "selftest-real-ha.test.mjs": 101, "selftest.test.mjs": 126,
+  "seasons/ziua-nationala-ro.test.mjs": 69, "selftest-real-ha.test.mjs": 101, "selftest.test.mjs": 126,
   "show-files.test.mjs": 88, "sleigh-gifts.test.mjs": 78, "sleigh.test.mjs": 82, "teardown.test.mjs": 70,
-  "tree.test.mjs": 22, "url-preview.test.mjs": 39,
+  "tree.test.mjs": 22, "tv.test.mjs": 410, "url-preview.test.mjs": 39,
+  "seasons/nikoljdan-rs.test.mjs": 200, "seasons/djurdjevdan-rs.test.mjs": 200, "seasons/vrbica-rs.test.mjs": 200,
+  "seasons/sveti-sava-rs.test.mjs": 150, "seasons/espirito-santo-pt.test.mjs": 200,
+  "seasons/hanukkah-us.test.mjs": 200, "seasons/lunar-new-year-us.test.mjs": 200, "seasons/ramazanski-bajram-novi-pazar-rs.test.mjs": 200,
+  "seasons/three-kings-day-us.test.mjs": 200, "seasons/farolitos-us.test.mjs": 130,
+  "seasons/lei-day-us.test.mjs": 200,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
 // shipped shows), from the same run. Every part plays in every condition
 // family and temperature band (8 runs a part, lib/matrix.mjs).
 export const SEASON_SECONDS = {
-  "a-festa-pt": [435, 17, 25], "anul-nou": [365, 13, 21], armindeni: [450, 13, 20], boboteaza: [370, 16, 18],
-  "bozic-rs": [356, 14, 34], caloianul: [547, 13, 24], "caretos-pt": [130, 17, 21], "chandeleur-fr": [210, 6, 26],
-  christmas: [527, 13, 20], "christmas-us": [249, 6, 12], cucii: [405, 18, 21], "dauwtrappen-nl": [151, 7, 21],
-  "dia-da-espiga-pt": [115, 8, 19], "dierendag-nl": [198, 10, 26], dragobete: [441, 13, 21],
+  "a-festa-pt": [435, 17, 25], "anul-nou-ro": [365, 13, 21], "armindeni-ro": [450, 13, 20], "boboteaza-ro": [370, 16, 18],
+  "bozic-rs": [356, 14, 34], "caloianul-ro": [547, 13, 24], "caretos-pt": [130, 17, 21], "chandeleur-fr": [210, 6, 26],
+  "craciun-ro": [527, 13, 20], "christmas-us": [249, 6, 12], "cucii-ro": [405, 18, 21], "dauwtrappen-nl": [151, 7, 21],
+  "dia-da-espiga-pt": [115, 8, 19], "dierendag-nl": [198, 10, 26], "dragobete-ro": [441, 13, 21], "driekoningen-nl": [205, 12, 25],
   "easter-us": [199, 6, 11], "festa-da-coca-pt": [178, 10, 27], "fete-de-la-musique-fr": [167, 19, 22],
-  fireflies: [54, 9, 14], florii: [449, 13, 26], "fogaceiras-pt": [167, 10, 25], "groundhog-day-us": [183, 6, 16],
-  "halloween-us": [374, 10, 14], ignat: [494, 16, 21], "independence-day-us": [262, 12, 23],
-  "jour-de-l-an-fr": [241, 7, 14], "junii-brasovului": [346, 12, 27], "karneval-de": [327, 12, 27],
-  "kerst-nl": [441, 10, 16], "koningsdag-nl": [252, 6, 21], lazarelul: [448, 17, 26], "madeiro-pt": [438, 10, 18],
-  "maias-pt": [236, 8, 21], "maios-pt": [352, 6, 20], "martinstag-de": [355, 18, 37], martisor: [381, 13, 24],
-  maslenita: [703, 12, 44], "mos-nicolae": [428, 13, 20], "new-year-us": [179, 10, 17],
+  fireflies: [54, 9, 14], "florii-ro": [449, 13, 26], "fogaceiras-pt": [167, 10, 25], "groundhog-day-us": [183, 6, 16],
+  "halloween-us": [374, 10, 14], "ignat-ro": [494, 16, 21], "independence-day-us": [262, 12, 23],
+  "jour-de-l-an-fr": [241, 7, 14], "junii-brasovului-ro": [346, 12, 27], "karneval-de": [327, 12, 27],
+  "kerst-nl": [441, 10, 16], "koningsdag-nl": [252, 6, 21], "lazarelul-ro": [448, 17, 26], "leidens-ontzet-nl": [370, 12, 25], "madeiro-pt": [438, 10, 18], "midwinterhoorn-nl": [270, 12, 25],
+  "maias-pt": [236, 8, 21], "maios-pt": [352, 6, 20], "martinstag-de": [355, 18, 37], "martisor-ro": [381, 13, 24],
+  "maslenita-ro": [703, 12, 44], "mos-nicolae-ro": [428, 13, 20], "natal-pt": [300, 10, 22], "new-year-us": [179, 10, 17],
   "nicolinas-pt": [176, 33, 28], "noel-fr": [432, 6, 16], "nova-godina-rs": [171, 6, 20],
-  "opt-martie": [482, 6, 25], "ostern-de": [196, 7, 11], "oud-en-nieuw-nl": [250, 11, 18],
-  "pao-por-deus-pt": [314, 11, 29], paparuda: [411, 6, 18], "paques-fr": [220, 7, 11], "pasen-nl": [192, 6, 11],
-  paste: [434, 13, 22], "poisson-d-avril-fr": [162, 11, 22], "premier-mai-fr": [156, 6, 19],
+  "opt-martie-ro": [482, 6, 25], "ostern-de": [196, 7, 11], "oud-en-nieuw-nl": [250, 11, 18],
+  "pao-por-deus-pt": [314, 11, 29], "paparuda-ro": [411, 6, 18], "paques-fr": [220, 7, 11], "pascoa-pt": [300, 10, 22], "pasen-nl": [192, 6, 11], "passagem-de-ano-pt": [300, 10, 22],
+  "paste-ro": [434, 13, 22], "poisson-d-avril-fr": [162, 11, 22], "premier-mai-fr": [156, 6, 19],
   "prvi-maj-rs": [310, 14, 22], "quatorze-juillet-fr": [292, 17, 22], "reis-pt": [399, 10, 26],
-  rusalii: [454, 12, 24], "sambra-oilor": [578, 12, 36], "santo-antonio-pt": [277, 10, 24], sanziene: [396, 6, 22],
+  "rusalii-ro": [454, 12, 24], "sambra-oilor-ro": [578, 12, 36], "santo-amaro-pt": [300, 10, 22], "santo-antonio-pt": [277, 10, 24], "sanziene-ro": [396, 6, 22],
   "sao-joao-pt": [277, 30, 27], "sao-martinho-pt": [429, 10, 27], "senhora-da-agonia-pt": [334, 10, 18],
-  "sf-andrei": [456, 12, 21], "sf-ilie": [550, 13, 32], "sf-maria": [423, 13, 24],
+  "sf-andrei-ro": [456, 12, 21], "sf-ilie-ro": [550, 13, 32], "sf-maria-ro": [423, 13, 24],
   "siebenschlaefer-de": [150, 13, 21], "silvester-de": [166, 10, 14], snowman: [100, 13, 21],
-  "sretenje-rs": [152, 6, 13], tanjaua: [562, 13, 29], "test-eggs": [319, 6], "test-hello": [177, 12],
+  "sretenje-rs": [152, 6, 13], "tanjaua-ro": [562, 13, 29], "test-eggs": [319, 6], "test-hello": [177, 12],
   "test-midnight-fireworks": [315, 7], "test-tree-sleigh": [440, 13], "thanksgiving-us": [451, 20, 20],
-  "unu-iunie": [298, 7, 13], "vaskrs-rs": [208, 10, 14], "vinte-e-cinco-de-abril-pt": [148, 6, 18],
-  "weihnachten-de": [278, 6, 17], "ziua-nationala": [416, 12, 24],
+  "unu-iunie-ro": [298, 7, 13], "vaskrs-rs": [208, 10, 14], "vinte-e-cinco-de-abril-pt": [148, 6, 18],
+  "weihnachten-de": [278, 6, 17], "ziua-nationala-ro": [416, 12, 24],
+  "nikoljdan-rs": [372, 59, 70], "djurdjevdan-rs": [350, 15, 30], "vrbica-rs": [300, 15, 30],
+  "sveti-sava-rs": [300, 12, 25], "espirito-santo-pt": [350, 15, 30],
+  "hanukkah-us": [400, 15, 30], "lunar-new-year-us": [400, 15, 30], "ramazanski-bajram-novi-pazar-rs": [400, 15, 30],
+  "three-kings-day-us": [392, 14, 22], "farolitos-us": [172, 14, 22],
+  "lei-day-us": [345, 18, 22],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one
@@ -155,6 +170,10 @@ export const SHOW_SECONDS = {
 export const SHARED_SECONDS = { "phases.test.mjs": 70 };
 export const DEFAULT_FILE = 60, DEFAULT_SEASON = [400, 15, 30], DEFAULT_SHOW = { "phases.test.mjs": 11 };
 
+// decor-reach.test.mjs (#81), split by show: its main part at 1280 and at
+// 390 px side by side, up to 45 s; measured locally for the six shows of
+// the tall decorations (0.3.0) at 40 to 55 s with two files at once.
+const DECOR_REACH_SECONDS = 55;
 // The files split by show: which shows each checks ("fixtures": every season
 // of the fixtures build, test seasons included; "shipped": the shows of the
 // card), and its seconds for one show. A shard that gets shows runs every
@@ -167,6 +186,7 @@ export const SPLIT = {
   "conformance-rules.test.mjs": { shows: "fixtures", sec: seasonSec(1) },
   "keep-clear-shows.test.mjs": { shows: "shipped", sec: seasonSec(2) },
   "phases.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["phases.test.mjs"]?.[id] ?? DEFAULT_SHOW["phases.test.mjs"] },
+  "decor-reach.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["decor-reach.test.mjs"]?.[id] ?? DECOR_REACH_SECONDS },
 };
 // SF_SHARED's name of a split file
 export const sharedName = (f) => f.replace(/\.test\.mjs$/, "");

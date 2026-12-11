@@ -1,11 +1,11 @@
-// Skyfolk 0.2.9, show file "oud-en-nieuw-nl": built from src/seasons/oud-en-nieuw-nl.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "oud-en-nieuw-nl": built from src/seasons/oud-en-nieuw-nl.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "oud-en-nieuw-nl";
-export const helpers = ["midnight","route"];
+export const helpers = ["diary","midnight","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, breath, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, dots, evening, firstBox, follow, fr, frameHtml, groupPass, lampsLit, lazyArt, legDir, legOnCard, midnightBeat, mirror, onLeg, out, puff, px, rise, route, routeVia, smallHours, snowTop, stamp, stretchLeg, sweat, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, blank, breath, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, diaryOf, dots, evening, firstBox, fr, frameHtml, groupPass, lampsLit, lazyArt, legDir, legOnCard, midnightBeat, mirror, onLeg, out, propDrop, propLive, propSet, puff, px, rise, route, routeVia, smallHours, snowTop, stamp, stretchLeg, sweat, tint, upperCards } = K;
 { // the show's own code
 // oud-en-nieuw-nl: Oud en Nieuw, New Year in the Netherlands, 31 Dec–1 Jan with an afterglow on 2 Jan (31 Dec: the queue at the oliebollen stall in the morning and the paper bag, the plate on the table in the afternoon, in the evening an oliebol taken and the clock striking twelve with glasses raised; 1 Jan: the guest walks home in the small hours, the New Year's dive by day, a walk home in the evening; 2 Jan: the bare Christmas tree dragged on a rope to the collecting place)
 //
@@ -54,8 +54,6 @@ const ON_PAL = {
   ...PAL, j: "#2f3e5c", m: "#d7a637", f: "#3f7d4e", t: "#3a3a44", h: "#e0c27a", c: "#b5793a", q: "#f3e3a0", p: "#c9a46b", x: "#9a7447", i: "#b9bcc2", z: "#ffdc94",
   7: "#2b6b37",
 }; // j navy coat, m mustard knit, f green coat, t trousers, h fair hair, c oliebol, q glass, p x kraft paper, i grey, z lamp; 7 fir shade
-// Template capitals → palette letters; unknown capitals clear.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // The child, 10 × 14, facing right: P bobble, H cap, C coat, L trousers, B
 // boots. Frames: walk 0–3, jump 4, slip 5, stand 6, reach 7, cheer 8 (both arms up, empty hands).
@@ -247,17 +245,10 @@ function prop(run, id) {
     grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
   }));
 }
-// Change a thing's frame and redraw it, with a soft dip when it was on view.
-function setProp(run, d, f) {
-  if (!d || d.dead || d.data.f === f) return;
-  d.data.f = f;
-  DECOR.redraw(d);
-  if (d.g && d.boxes.size) run.fx(d.g, [{ opacity: 0.3, offset: 0 }], { duration: 300, easing: "ease-out" });
-}
 function scenery(run, ctx, p) {
   const W = run.oen;
   if (!W.at) W.at = corners(upperCards(DECOR.forDecor(run.owner), 100, 0.8), wantOf(ctx));
-  for (const id of ["stall", "plate", "sea", "heap"]) if (p[id] != null) setProp(run, prop(run, id), p[id]);
+  for (const id of ["stall", "plate", "sea", "heap"]) if (p[id] != null) propSet(run, prop(run, id), p[id]);
   const at = W.at.clock;
   if (p.clock && at) {
     W.clock = clockOn(run, { ...CLOCK, card: at.el, zone: at.zone, frame: p.clock });
@@ -276,7 +267,6 @@ function dress(run, el, look, who, carry) {
   LOOKS.dress(run, el, look, { umbrella: swim ? null : f.umbrella, strips: { snow: S[`${who}Snow`] }, glow: f.glow, mouth: f.mouth });
   if (carry) run.wear(el, S[carry], HOLD[carry][0], HOLD[carry][1], carry);
 }
-const putDown = (a, carry) => { const img = a.el.querySelector(`img[data-look="${carry}"]`); if (img) img.remove(); };
 // The cast (names, the first leads) walks over a route that passes o.decor's
 // card; at it, o.stop(L, j, box, C, M) → a groupPass stop. o.carry: what
 // each carries. Without two cards they stroll along the bottom of the
@@ -333,12 +323,12 @@ async function stall(run, ctx) {
 }
 // The afternoon: the bag tipped onto the plate, a shake of sugar. Served already: they stop and look.
 async function plate(run, ctx, p, D) {
-  const d = run.oen.plate, fill = () => { setProp(run, d, 1); see(D, "plate"); };
+  const d = run.oen.plate, fill = () => { propSet(run, d, 1); see(D, "plate"); };
   if (p.again) return visit(run, ctx, ["parent", "kid"], d, (C, M) => C.hold(M.map((m) => [m.a, STAND]), 1600), { back: 30 });
   return visit(run, ctx, ["parent", "kid"], d, async (C, M) => {
     const a = M[0].a;
     if (!(await C.hold([[a, REACH]], 700))) return false;
-    putDown(a, "bag");
+    propDrop(a, "bag");
     fill();
     dust(run, d, 0.5);
     return C.hold([[a, STAND]], 1300);
@@ -346,7 +336,7 @@ async function plate(run, ctx, p, D) {
 }
 // The evening: the child takes an oliebol (four left). Taken already: the parent shakes more sugar over them.
 async function oliebollen(run, ctx, p, D) {
-  const d = run.oen.plate, take = () => { setProp(run, d, 2); see(D, "oliebollen"); };
+  const d = run.oen.plate, take = () => { propSet(run, d, 2); see(D, "oliebollen"); };
   if (p.again) return visit(run, ctx, ["parent", "kid"], d, async (C, M) => { if (!(await C.hold([[M[0].a, REACH]], 900))) return false; dust(run, d, 0.5, "#ffffff", 7); return C.hold([[M[0].a, STAND]], 900); }, { back: 30 });
   return visit(run, ctx, ["kid", "parent"], d, async (C, M) => {
     const a = M[0].a;
@@ -362,7 +352,7 @@ async function oliebollen(run, ctx, p, D) {
 // rung (at once without a clock: the toast is the midnight).
 async function midnight(run, ctx, p, D) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), look = LOOKS.of(ctx), live = (k) => (k && !k.dead ? k : null), clock = live(run.oen.clock);
+  const S = sprites(), look = LOOKS.of(ctx), clock = propLive(run.oen.clock);
   const strike = async () => {
     if (p.again) return true;
     const rang = clock ? await clockStrike(run, clock, { sparks: false }) : true;
@@ -377,7 +367,7 @@ async function midnight(run, ctx, p, D) {
     const toast = (ms) => C.hold([[h, TOAST], [g, TOAST], [k, [CHEER, JUMP]]], ms, 450);
     if (!L) {
       did = true;
-      await Promise.all([strike().then(() => clockHands(run, live(clock), "past")), C.stroll(h, run.oenSide, 8000), C.wait(700).then((ok) => ok && C.stroll(g, run.oenSide, 8000)), C.wait(1400).then((ok) => ok && C.stroll(k, run.oenSide, 8000))]);
+      await Promise.all([strike().then(() => clockHands(run, propLive(clock), "past")), C.stroll(h, run.oenSide, 8000), C.wait(700).then((ok) => ok && C.stroll(g, run.oenSide, 8000)), C.wait(1400).then((ok) => ok && C.stroll(k, run.oenSide, 8000))]);
       return;
     }
     const lg = L[0], d = Math.sign(lg.x1 - lg.x0) || 1, mid = (lg.x0 + lg.x1) / 2;
@@ -392,7 +382,7 @@ async function midnight(run, ctx, p, D) {
     if (!rang || C.halted) return;
     did = true;
     if (!(await toast(p.again ? 1800 : 3600))) return;
-    clockHands(run, live(clock), "past");
+    clockHands(run, propLive(clock), "past");
     if (!(await C.hold([[h, STAND], [g, STAND], [k, STAND]], 600))) return;
     await Promise.all([h, g, k].map((a, i) => C.wait(i * 400).then((ok) => ok && C.walk(a, lg, lg.x1)).then((ok) => ok && C.exit(a, d))));
   });
@@ -437,7 +427,7 @@ async function dive(run, ctx) {
     };
     const [, ...back] = await Promise.all([C.walk(kid, g, wait), runIn(sw[0], 0), runIn(sw[1], 1)]);
     if (back.includes(false)) return;
-    putDown(kid, "towels");
+    propDrop(kid, "towels");
     if (!(await C.hold([[kid, STAND, d], [sw[0], TOWEL, -d], [sw[1], TOWEL, -d]], 1400))) return;
     await Promise.all([kid, ...sw].map((a, i) => C.wait(i * 300).then((ok) => ok && C.walk(a, g, g.x0)).then((ok) => ok && (C.pose(a, a === kid ? STAND : TOWEL, -d), C.exit(a, -d)))));
   });
@@ -446,12 +436,12 @@ async function dive(run, ctx) {
 }
 // 2 Jan: the child drags the bare tree to the heap; one more on it. Three already: a look.
 async function trees(run, ctx, p, D) {
-  const d = run.oen.heap, n = Math.min(3, (p.heap || 0) + 1), add = () => { setProp(run, d, n); see(D, "trees"); };
+  const d = run.oen.heap, n = Math.min(3, (p.heap || 0) + 1), add = () => { propSet(run, d, n); see(D, "trees"); };
   if (p.again) return visit(run, ctx, ["kid"], d, (C, M) => C.hold([[M[0].a, STAND]], 1600), { back: 40 });
   return visit(run, ctx, ["kid"], d, async (C, M) => {
     const a = M[0].a;
     if (!(await C.hold([[a, STAND]], 500))) return false;
-    putDown(a, "drag");
+    propDrop(a, "drag");
     add();
     dust(run, d, 0.45, "#2b6b37", 6);
     return C.hold([[a, STAND]], 1200);
@@ -463,18 +453,13 @@ const SCENES = {
 };
 
 // ---- one sequence
-// What this date has seen, kept on the card for the windows that follow (a new date starts afresh).
-function dateState(run) {
-  const o = run.owner, had = o.oenDate;
-  return had && had.day === run.day ? had : (o.oenDate = { day: run.day, st: {} });
-}
 // A scene's change seen: its mark at once (see marks()).
 const see = (D, scene) => { D.st = marks(D.st, scene); };
 async function oudEnNieuw(run, ctx) {
   if (!run.oen) run.oen = {};
   run.oenSide = -(run.oenSide || -1); // alternate the side
   if (!(await run.settle(1500))) return;
-  const D = dateState(run), p = plan(ctx, D.st);
+  const D = diaryOf(run, "oenDate"), p = plan(ctx, D.st);
   scenery(run, ctx, p);
   const did = await SCENES[p.scene](run, ctx, p, D);
   if (did && !run.dead) D.st = marked(D.st, p.scene);

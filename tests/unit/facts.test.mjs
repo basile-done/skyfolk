@@ -4,18 +4,20 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T } from "./env.mjs";
-import { build, seasonFiles, seasonFacts, regionOf, akaOf } from "../../dev/build.mjs";
+import { build, seasonFiles, seasonFacts, entryFiles, entryFacts, regionOf, akaOf } from "../../dev/build.mjs";
 
 const { DATE, DAY } = T;
+// the shows' facts, then the entries' (src/entries/), after them
+const SHOWN = seasonFacts(seasonFiles()), LISTED = entryFacts(entryFiles(), SHOWN);
 const FACTS = JSON.parse(`[${(/\nconst SHOW_FACTS = \[\n([\s\S]*?)\];\n/.exec(build()) || [])[1].trim().replace(/,$/, "")}]`);
 
 describe("calendar facts", () => {
-  test("the core carries one entry per show file, in file order", () => {
-    assert.deepEqual(FACTS.map((f) => f.id), seasonFiles().map((s) => s.id));
+  test("the core carries one entry per show file, in file order, then one per calendar entry (src/entries/)", () => {
+    assert.deepEqual(FACTS.map((f) => f.id), [...seasonFiles().map((s) => s.id), ...entryFiles().map((e) => e.id)]);
   });
-  test("each entry equals the facts of the show's own defineSeason", () => {
+  test("each entry equals the facts of the show's own defineSeason (a calendar entry's: of its file)", () => {
     for (const f of FACTS) assert.deepEqual(T.factsOf(T.season(f.id)), f, f.id);
-    assert.deepEqual(seasonFacts(seasonFiles()), FACTS);
+    assert.deepEqual([...SHOWN, ...LISTED], FACTS);
   });
   test("a date rule records how it was made, and the core makes the same rule again", () => {
     const rules = [DATE.fixed(12, 25), DATE.fixed(12, 31, 1, 1), DATE.orthodoxEaster(-7), DATE.orthodoxEaster(49, 2), DATE.westernEaster(1), DATE.nthWeekday(5, 0, 2), DATE.nthWeekday(11, 4, -1, 2)];
@@ -36,7 +38,7 @@ describe("calendar facts", () => {
   });
   test("a region for every holiday, as a list of names; the nationwide holidays say so, the regional ones name their regions, everyday shows have none", () => {
     // Armindeni is kept across the countryside, so it is "nationwide" too.
-    const REGIONAL = new Set(["maslenita", "cucii", "lazarelul", "junii-brasovului", "caloianul", "paparuda", "sambra-oilor", "tanjaua"]);
+    const REGIONAL = new Set(["maslenita-ro", "cucii-ro", "lazarelul-ro", "junii-brasovului-ro", "caloianul-ro", "paparuda-ro", "sambra-oilor-ro", "tanjaua-ro"]);
     for (const f of FACTS) {
       if (f.weather) assert.equal(f.region, undefined, `${f.id}: an everyday show`);
       else if (REGIONAL.has(f.id)) assert.ok(Array.isArray(f.region) && f.region.length > 0 && !f.region.includes("nationwide"), f.id);
@@ -80,14 +82,15 @@ describe("calendar facts", () => {
     assert.ok(size < 30 * 1024, `calendar facts ${(size / 1024).toFixed(1)} KB: above 30 KB they move to a file per calendar (docs/DECISIONS.md, "Show files")`);
   });
   test("other names in the holiday's own language (aka): in the show file, checked by the build, written into the editor file, not into the core's facts", async () => {
-    const aka = seasonFacts(seasonFiles()).aka;
+    const aka = SHOWN.aka;
     assert.ok(Object.keys(aka).length > 0);
     for (const [id, names] of Object.entries(aka)) assert.deepEqual(T.season(id).aka, names, `${id}: the season carries it too`);
-    assert.deepEqual(aka.christmas, ["Crăciun"]);
+    assert.deepEqual(aka["paste-ro"], ["Paști"]);
+    assert.equal(aka["craciun-ro"], undefined, "Crăciun is the show's own name, so it has no other");
     assert.deepEqual(aka["bozic-rs"], ["Божић"], "Serbian names in Cyrillic too");
     assert.ok(FACTS.every((f) => !("aka" in f)), "not a calendar fact of the core");
     const ed = await T.EDITOR.load();
-    assert.deepEqual(ed.pure.SHOW_AKA, aka, "the editor file holds them");
+    assert.deepEqual(ed.pure.SHOW_AKA, { ...aka, ...LISTED.aka }, "the editor file holds them, and the calendar entries' (src/entries/)");
     assert.equal(akaOf({ id: "x", name: "X" }), undefined);
     assert.deepEqual(akaOf({ id: "x", name: "X", aka: "Yy" }), ["Yy"]);
     for (const bad of [[], ["Yy", "Yy"], ["X"], [""], [" Yy"], ["a<b"], ["n1", "n2", "n3", "n4", "n5", "n6", "n7"]]) assert.throws(() => akaOf({ id: "x", name: "X", aka: bad }), /aka/, JSON.stringify(bad));

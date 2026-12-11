@@ -26,12 +26,31 @@ const DECOR_CSS = `#${DECOR_ID}{position:fixed;inset:0;z-index:5;pointer-events:
 // the line y, or reaching under the edge `under` by more than KEEP_GAP when
 // the shows play above a lower strip). lower: a box reaching above the
 // line is lowered to it (into the card) instead (stand-ins, platforms()).
-function zoneBox(spec, c, y, under, lower = false) {
-  let z = zoneBox0(spec, c);
-  if (z && lower && y != null && z.y < y) z = { ...z, y };
-  return z && ((y != null && z.y < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
+// What turns past the box (spec.reach, decorReach) counts for the line.
+// o: held, lead (zoneBox0).
+function zoneBox(spec, c, y, under, lower = false, o = {}) {
+  let z = zoneBox0(spec, c, o);
+  const up = decorReach(spec).t;
+  if (z && lower && y != null && z.y - up < y) z = Object.defineProperties({ ...z, y: y + up }, { slid: { value: z.slid }, held: { value: z.held } });
+  return z && ((y != null && z.y - up < y) || (under != null && z.y + z.h > under + KEEP_GAP)) ? null : z;
 }
-function zoneBox0(spec, c) {
+// The place a show asks for (zone, at) is a wish: a decoration with a width
+// slides along the card's top edge from there to the nearest place that
+// covers least of what is drawn above the card, text, icons and controls
+// most, pictures and graphs less, and of what the decorations drawn before
+// it hold on the card (o.held, DECOR.held), more than anything (quietX);
+// covering nothing, it stays; with no blank spot it takes the least bad
+// place, and it is always drawn (#81). spec.slide false keeps it where it
+// was asked for. A follower (spec.follow: the decoration it belongs to,
+// whose box on this card is o.lead) does not slide on its own: it keeps the
+// place the two asked for to each other beside its leader's box, or takes
+// the leader's other side if that fits better (or only that fits). The
+// leader slides for both (o.followers: its followers on this card), so the
+// group stands where the card above is empty when such a place exists;
+// without one, the leader slides alone, as if it had none.
+// The box notes how it was placed (z.slid: { x, w, up, lo, hi, cost }, for
+// DECOR.check) and what it holds on its card (z.held).
+function zoneBox0(spec, c, o = {}) {
   const inset = spec.inset != null ? spec.inset : 3, sink = spec.sink != null ? spec.sink : 3, h = spec.h;
   const top = Math.round(c.top) + sink - h;
   switch (spec.zone || "top") {
@@ -40,10 +59,81 @@ function zoneBox0(spec, c) {
   }
   const w = spec.w;
   if (c.width < w + 2 * inset) return null;
-  const x = spec.zone === "top-left" ? c.left + inset : spec.zone === "top-right" ? c.left + c.width - inset - w
-    : Math.min(c.left + c.width - inset - w, Math.max(c.left + inset, c.left + c.width * (spec.at != null ? spec.at : 0.5) - w / 2));
-  return { x: Math.round(x), y: top, w, h };
+  const lo = c.left + inset, hi = c.left + c.width - inset - w;
+  let x = spec.zone === "top-left" ? lo : spec.zone === "top-right" ? hi
+    : Math.min(hi, Math.max(lo, c.left + c.width * (spec.at != null ? spec.at : 0.5) - w / 2));
+  const R = decorReach(spec), up = h - sink + R.t, held = o.held || [];
+  const cost = (v) => inkCost(c, v - R.l, w + R.l + R.r, up, held);
+  let slid = null;
+  const L = o.lead, L0 = L && spec.follow ? zoneBox0(spec.follow, c, { asked: true }) : null;
+  if (L && L0) {
+    // beside the leader as asked, else on its other side
+    const gap = x < L0.x ? L0.x - (x + w) : x - (L0.x + L0.w);
+    const near = x < L0.x ? L.x - gap - w : L.x + L.w + gap, far = x < L0.x ? L.x + L.w + gap : L.x - gap - w;
+    const fits = (v) => v >= lo - 0.5 && v <= hi + 0.5;
+    x = fits(near) && (!fits(far) || cost(near) <= cost(far) + 0.5) ? near : fits(far) ? far : Math.min(hi, Math.max(lo, near));
+  } else if (o.stay != null && o.stay >= lo - 0.5 && o.stay <= hi + 0.5) {
+    // a leader redrawn in place (DECOR.redraw): it stays where it stood
+    x = o.stay;
+    slid = { x: x - R.l, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, x - R.l, w + R.l + R.r, up), held };
+  } else if (spec.slide !== false && !o.asked) {
+    // its followers on this card (o.followers) slide with it, beside it as
+    // asked, so the group looks for a blank spot together; one that would
+    // leave the card that way is left out (it takes the leader's other side).
+    let a = lo, b = hi;
+    const parts = [{ dx: 0, w: w + R.l + R.r, up }];
+    for (const f of o.followers || []) {
+      const F = zoneBox0(f, c, { asked: true }), Rf = decorReach(f), fi = f.inset != null ? f.inset : 3, fw = f.w;
+      if (!F) continue;
+      const off = F.x - x, fa = Math.max(a, c.left + fi - off), fb = Math.min(b, c.left + c.width - fi - fw - off);
+      if (fb < fa) continue;
+      a = fa; b = fb;
+      parts.push({ dx: off - Rf.l + R.l, w: fw + Rf.l + Rf.r, up: f.h - (f.sink != null ? f.sink : 3) + Rf.t });
+    }
+    // with no blank place for them all, the leader slides alone (its own
+    // place is never made worse for a follower's)
+    const g = parts.length > 1 ? quietGroup(c, Math.min(b, Math.max(a, x)) - R.l, parts, a - R.l, b - R.l, held) : null;
+    const q = g && g.cost <= 0.5 ? g : quietX(c, x - R.l, w + R.l + R.r, up, lo - R.l, hi - R.l, held);
+    x = q.x + R.l;
+    slid = { x: q.x, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, q.x, w + R.l + R.r, up), held };
+  }
+  x = Math.round(x);
+  const z = { x, y: top, w, h };
+  if (o.asked) return z;
+  return Object.defineProperties(z, { // not enumerable: the box is { x, y, w, h }
+    slid: { value: slid },
+    held: { value: up > 0 ? [{ l: x - R.l, r: x + w + R.r, t: c.top - up, b: c.top, k: HELD_K }] : [] },
+  });
 }
+// What a decoration's box holds on its card weighs, against what is drawn
+// (INK_HEAVY): more than anything, so decorations keep off each other.
+const HELD_K = 8;
+// How far what turns in a decoration reaches past its box, px: spec.reach,
+// a number (above it) or { t, l, r } (above, left, right; turnReach() works
+// it out from the angles). Turning rigs declare their reach; so do turning
+// decorations (#81: Armindeni's pole lying and swaying).
+function decorReach(spec) {
+  const r = spec && spec.reach;
+  if (!r) return { t: 0, l: 0, r: 0 };
+  if (typeof r === "number") return { t: Math.max(0, r), l: 0, r: 0 };
+  return { t: Math.max(0, r.t || 0), l: Math.max(0, r.l || 0), r: Math.max(0, r.r || 0) };
+}
+// The blank spot a decoration (or { w, up }) needs above its card for the
+// card choice (pickCard, keepChoice: cards with one come first): its width,
+// how far it reaches above the card's top, and how far what turns in it
+// reaches past its sides (l, r: the slide lets that overhang the card, so
+// the choice does too); null for strips along a whole edge (zone top or
+// bottom) and for things that do not reach above the card.
+function spotNeed(s) {
+  if (!s) return null;
+  if (s.up != null) return s.up > 0 && s.w > 0 ? { w: s.w, up: s.up, l: 0, r: 0 } : null;
+  const z = s.zone || "top";
+  if (z === "top" || z === "bottom" || !(s.w > 0)) return null;
+  const R = decorReach(s), up = s.h - (s.sink != null ? s.sink : 3) + R.t;
+  return up > 0 ? { w: s.w, up, l: R.l, r: R.r, inset: s.inset != null ? s.inset : 3 } : null;
+}
+// Is there a blank spot for need on card c (spotNeed's), and how bad is the least bad one: 0 = blank.
+const blankCost = (c, need) => (need ? spotCost(c, need.w, need.up, need.inset != null ? need.inset : 4, need.l || 0, need.r || 0) : 0);
 
 const DECOR = {
   on: false,
@@ -56,6 +146,7 @@ const DECOR = {
   state: "off", // shown | faded (scrolling, a dialog, re-measuring)
   dialog: false,
   list: [], // registered decorations, drawing order
+  picking: null, // the decoration whose pick() runs now
   _off: [],
   // The card instance decorations belong to now, or null.
   wantedOwner() {
@@ -97,6 +188,15 @@ const DECOR = {
     if (!this.on) this.start(owner, grow);
     else {
       this.el.insertBefore(d.g, spec.under ? this.el.querySelector(".dg") : null);
+      // a follower of a decoration drawn in this same step: the leader slides
+      // again for both before either is seen (it stays where it is once seen)
+      const lead = spec.follow && !spec.follow.dead && spec.follow.unpainted ? spec.follow : null;
+      if (lead && this.state === "shown") {
+        const at = () => [...lead.boxes.values()].map((b) => b.x).join(";"), was = at();
+        this.draw(lead, grow);
+        // it moved: the ones drawn after it in this step slide again off its new place
+        if (at() !== was) for (const e of this.list.slice(this.list.indexOf(lead) + 1)) if (e !== d && e.unpainted && !e.under && !e.dead) this.draw(e, grow);
+      }
       if (this.state === "shown") this.draw(d, grow);
       if (!spec.under) this.reflow(); // the spots under it are taken
     }
@@ -151,7 +251,7 @@ const DECOR = {
     add(window, "resize");
     this._ro = new ResizeObserver(() => {
       if (this._roSkip) this._roSkip = false; // the first call just reports the observed sizes
-      else { clearTimeout(this._c); this._c = setTimeout(() => this.check(), 200); }
+      else { clearTimeout(this._c); this._c = setTimeout(() => this.check(true), 200); }
     });
     // cards that move without resizing (only weather decor: every 12 s, 32 s while it draws nothing); a date that changes
     let tick = 0;
@@ -169,7 +269,7 @@ const DECOR = {
     this._off.forEach((f) => f());
     this._off = [];
     const el = this.el, list = this.list;
-    Object.assign(this, { on: false, owner: null, el: null, cards: [], all: [], clear: null, key: "", state: "off", list: [] });
+    Object.assign(this, { on: false, owner: null, el: null, cards: [], all: [], clear: null, key: "", state: "off", list: [], _out: null });
     CAPS.deco = null;
     PUDDLES.deco = null;
     for (const d of list) { d.dead = true; if (d.gone) safely(() => d.gone(d)); }
@@ -177,30 +277,62 @@ const DECOR = {
     else el.remove();
   },
   fade(to, ms) {
-    this.el.animate([{ opacity: to }], { duration: ms, fill: "forwards" });
+    const a = this.el.animate([{ opacity: to }], { duration: ms, fill: "forwards" });
     if (!to) for (const i of this.el.querySelectorAll(".rp img")) i.getAnimations().forEach((a) => a.pause()); // the next build redraws them
+    return a;
+  },
+  // Fade out (scroll, resize, a dialog), kept so settle() can wait for its end.
+  fadeOut() {
+    this._out = this.fade(0, 150);
+    this._outAt = performance.now();
+    this.state = "faded";
   },
   // Scroll or resize: fade out at once, re-measure when quiet. No layout reads here.
   moved() {
-    if (this.state === "shown") { this.fade(0, 150); this.state = "faded"; }
+    if (this.state === "shown") this.fadeOut();
     clearTimeout(this._q);
     this._q = setTimeout(() => this.settle(), 280);
   },
+  // Re-measure and fade back in, once the fade out has ended: drawing with
+  // a GPU, a fade's start can wait on the compositor for 100 ms or more, and
+  // fading back on the 280 ms clock alone would cut it short, the old boxes
+  // still faintly there (#77). Waits at most 1 s past the fade's start.
   settle() {
     if (!this.on || this.dialog) return;
+    const out = this._out;
+    if (out && !["finished", "idle"].includes(out.playState) && performance.now() - this._outAt < 1000) {
+      clearTimeout(this._q);
+      this._q = setTimeout(() => this.settle(), 30);
+      return;
+    }
+    this._out = null;
     this.build(false);
     this.fade(1, 200);
   },
   // Card geometry may have changed without a scroll: fade out/in if it did.
-  check() {
+  // Or what is drawn on the cards did (content that renders after the first
+  // draw): for INK_CHECKS checks after a draw, and on every resize of a card
+  // (the ResizeObserver's check: ink true), what is drawn is measured again
+  // in the same walk, and a decoration that slid to a blank place now covered,
+  // with a better place along its card, redraws them all (once, faded). On
+  // the timer and the observer that are already there: never on a scroll frame.
+  check(ink = false) {
     if (!this.on || this.state !== "shown") return;
-    if (cardsKey(perches(this.owner)) !== this.key) this.moved();
+    const slid = [];
+    for (const d of this.list) for (const b of d.boxes.values()) for (const s of b.slides || []) slid.push([b.card.el, s]);
+    const look = slid.length > 0 && (ink || this._inkChecks > 0);
+    if (look) this._inkChecks--;
+    const cards = perches(this.owner, look);
+    if (cardsKey(cards) !== this.key) return this.moved();
+    if (!look) return;
+    const by = new Map(cards.map((c) => [c.el, c]));
+    if (slid.some(([el, s]) => coveredNow(by.get(el), s))) this.moved();
   },
   onDialog(open) {
     this.dialog = open;
     if (!this.on) return;
     clearTimeout(this._q);
-    if (open) { if (this.state === "shown") this.fade(0, 150); this.state = "faded"; }
+    if (open) { if (this.state === "shown") this.fadeOut(); this.state = "faded"; }
     else this._q = setTimeout(() => this.settle(), 200);
   },
   // A show pass shares the measurement (rebuilt if something moved, so
@@ -213,18 +345,24 @@ const DECOR = {
   // The same for a show's decorations: the platforms, else their stand-ins
   // (.standIn; DECOR lowers a box onto the card where it would reach above
   // the line), as DECOR.cards and a decoration's pick have them.
+  // What is drawn on the cards is measured (perches(owner, true)) only when
+  // a decoration's slide or a card choice reads it (lazyInk), and only when
+  // nothing scrolls: never while the decorations are faded out.
   forDecor(owner) {
-    if (!this.on || this.state !== "shown" || owner !== this.owner) return platforms(perches(owner));
+    if (!this.on || owner !== this.owner) return platforms(lazyInk(perches(owner), owner));
+    if (this.state !== "shown") return platforms(perches(owner));
     const cards = perches(owner);
     if (cardsKey(cards) !== this.key) {
-      this.build(false, cards);
+      this.build(false);
       this.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "forwards" });
     }
     return this.cards;
   },
-  // Redraw all from a fresh measurement (grow: first-draw build-up).
-  build(grow, cards = perches(this.owner)) {
+  // Redraw all from a fresh measurement, what is drawn on the cards included
+  // when a decoration needs it (lazyInk; grow: first-draw build-up).
+  build(grow, cards = lazyInk(perches(this.owner), this.owner)) {
     this.key = cardsKey(cards);
+    this._inkChecks = INK_CHECKS;
     this.all = cards.length >= 2 ? cards : [];
     this.cards = platforms(cards);
     this.clear = cards.clear || null;
@@ -238,36 +376,66 @@ const DECOR = {
     for (const d of this.list) if (d.under) this.draw(d, grow);
   },
   // Draw one decoration on the current measurement (its old boxes go).
-  draw(d, grow) {
+  // o.stay: Map card element → x, a leader's places to keep (redraw).
+  draw(d, grow, o = {}) {
     d.g.replaceChildren();
     d.boxes = new Map();
-    const first = !d.drawn;
+    const first = !d.drawn || !!d.unpainted;
     d.drawn = true;
+    // just drawn, in the step that is running (no await since): a follower
+    // added in it may still move it, first build-up and all (add); a
+    // microtask, not a timer: it ends with the step, before any paint
+    if (first && !d.unpainted) { d.unpainted = true; queueMicrotask(() => { d.unpainted = false; }); }
     // A season's: the platforms, else their stand-ins (boxes lowered under
     // the line), else every card (only what fits in the room the zone leaves).
     const pool = d.all || !this.cards.length ? this.all : this.cards;
+    this.picking = d; // keepChoice's spot (the cards with a blank spot for it first)
     const cards = d.pick ? safely(() => d.pick(pool, d)) || [] : pool;
+    this.picking = null;
     const ctx = d.run && !d.run.dead ? d.run.ctx() : null, z0 = this.clear && !d.all ? this.clear : null;
     const y = z0 ? z0.y : null, under = z0 && z0.under < Infinity ? z0.under : null, lower = !d.all && !!this.cards.standIn;
+    const lead = d.follow && !d.follow.dead ? d.follow : null, fol = this.list.filter((f) => f.follow === d && !f.dead);
     cards.forEach((c, i) => {
-      const z = zoneBox(d, c, y, under, lower);
+      const followers = fol.filter((f) => { this.picking = f; const on = (safely(() => (f.pick ? f.pick([c], f) : [c])) || []).includes(c); this.picking = null; return on; });
+      const held = this.held(d, c), z = zoneBox(d, c, y, under, lower, { held, lead: lead && lead.boxes.get(c.el), followers, stay: o.stay && o.stay.get(c.el) });
       if (!z) return;
       const el = document.createElement("div");
       el.className = "db";
       el.style.cssText = `left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px`;
       d.g.appendChild(el);
-      const box = { el, card: c, ...z, i, first, ctx, data: d.data };
+      const { slid, held: own, ...at } = z;
+      const box = { el, card: c, ...at, i, first, ctx, data: d.data, others: held, held: own || [], slides: slid ? [slid] : [] };
       d.draw(box);
       d.boxes.set(c.el, box);
       if (grow && first && d.grow) d.grow(box);
     });
   },
-  // Redraw one decoration in place (e.g. after its data changed).
+  // What the decorations drawn before d (in drawing order; not the weather's,
+  // not the lowest) hold on card c: [{ l, t, r, b, k }] for the slide
+  // (zoneBox0) and the props (cardSpots). A box's own (box.held) is its
+  // sweep above the card; a strip along the edge holds what it draws there.
+  held(d, c) {
+    const out = [];
+    for (const e of this.list) {
+      if (e === d) break;
+      if (e.under || e.all || e.weather || e.dead) continue;
+      const b = e.boxes.get(c.el);
+      if (b && b.held) out.push(...b.held);
+    }
+    return out;
+  },
+  // Redraw one decoration in place (e.g. after its data changed); the
+  // decorations that follow it (spec.follow) come along.
   redraw(d) {
     if (d.dead || !this.on || this.state !== "shown") return;
     const at = (x) => [...x.boxes.values()].map((b) => [b.x, b.y, b.w, b.h]).join(";"), was = at(d);
-    this.draw(d, false);
-    if (!d.under && was !== at(d)) this.reflow(); // its boxes moved: the puddles under them too
+    // a leader with followers keeps its places (a new dress for the tree
+    // must not carry it off along the card); a build may move it, faded
+    const leads = this.list.some((f) => f.follow === d && !f.dead);
+    this.draw(d, false, leads ? { stay: new Map([...d.boxes].map(([el, b]) => [el, b.x])) } : {});
+    const moved = was !== at(d);
+    if (moved) for (const f of this.list) if (f.follow === d && !f.dead) this.draw(f, false);
+    if (!d.under && moved) this.reflow(); // its boxes moved: the puddles under them too
   },
   // Redraw the puddles under a change of what covers them: out and back in softly, no pop.
   reflow() {
@@ -284,6 +452,15 @@ const DECOR = {
     P.g.animate([{ opacity: 0 }], { duration: 300, fill: "forwards" }).finished.then(done, done);
   },
 };
+// After a draw, how many of the timer's checks measure what is drawn again.
+const INK_CHECKS = 4;
+// Is a place a decoration slid to (zoneBox0's z.slid) covered now on card c,
+// with a better place along the card? (DECOR.check; c gone: no.)
+function coveredNow(c, s) {
+  if (!c || !Array.isArray(c.ink)) return false;
+  const now = inkCost(c, s.x, s.w, s.up);
+  return now > s.cost + 0.5 && quietX(c, s.x, s.w, s.up, s.lo, s.hi, s.held).cost < inkCost(c, s.x, s.w, s.up, s.held) - 0.5;
+}
 function safely(fn) {
   try { return fn(); } catch (e) { return undefined; }
 }
@@ -347,25 +524,71 @@ const CAPS = {
   },
 };
 
-// HA dialogs: hass-more-info (with an entity) and show-dialog open one;
-// dialog-closed, more-info without entity or popstate close it (HA 2026.11
-// closes more-info through history.back()).
+// HA dialogs, kept as a stack of the open ones' tags (`tags`, each once,
+// the top last): show-dialog opens one (its dialogTag, "?" without one),
+// hass-more-info with an entity opens the more-info dialog, without one it
+// closes it. dialog-closed closes the dialog it names (detail.dialog, else
+// the element that fired it); one that names none we know of closes the top
+// one. popstate (HA closes its top dialog on Back; HA 2026.11 closes
+// more-info through history.back()) closes every one but the card dialog.
 // The card's own dialog (the "what's on today" card's explanation) counts
 // too, while it is open (ownDialog): `ha` is Home Assistant's, `own` ours.
 // `edit`: Home Assistant's card dialog (hui-dialog-edit-card) is open, from
-// its show-dialog until its own dialog-closed (a dialog it opens on top,
-// such as "unsaved changes", does not end it); the today card's second save
-// waits for it (core/77-dashboard.js, dashBusy).
-const DIALOG = { open: false, ha: false, own: false, edit: false, EDIT_TAG: "hui-dialog-edit-card", EVENT: `${NAMES.keyframes}dialog` };
-const dialogSet = () => { DIALOG.open = DIALOG.ha || DIALOG.own; DECOR.onDialog(DIALOG.open); };
-function dialogEvent(type, detail) {
-  const d = detail || {};
-  DIALOG.ha = type === "show-dialog" || (type === "hass-more-info" && !!d.entityId);
-  if (type === "show-dialog" && d.dialogTag === DIALOG.EDIT_TAG) DIALOG.edit = true;
-  if (type === "dialog-closed" && (!d.dialog || d.dialog === DIALOG.EDIT_TAG)) DIALOG.edit = false;
+// its show-dialog until its own dialog-closed: a dialog it opens on top,
+// such as "unsaved changes", closing does not end it, and `open` stays true
+// under it. After a popstate it is looked at once HA has handled the Back
+// (EDIT_WAIT): disconnected or closed without its dialog-closed, it ends
+// there (editDialogOpen). The today card's second save waits for it
+// (core/77-dashboard.js, dashBusy); so does the editor's pick.
+const DIALOG = {
+  open: false, ha: false, own: false, edit: false, tags: [], _wait: 0,
+  EDIT_TAG: "hui-dialog-edit-card", MORE_TAG: "ha-more-info-dialog", EDIT_WAIT: 700, EVENT: `${NAMES.keyframes}dialog`,
+};
+const dialogSet = () => {
+  DIALOG.ha = DIALOG.tags.length > 0;
+  DIALOG.edit = DIALOG.tags.includes(DIALOG.EDIT_TAG);
+  DIALOG.open = DIALOG.ha || DIALOG.own;
+  DECOR.onDialog(DIALOG.open);
+};
+// Is Home Assistant's card dialog still open? Its element (in Home
+// Assistant's shadow root, or in the page) disconnected, or saying it is
+// closed (`_open` false): no. Not found where it is looked for (Home
+// Assistant may place it elsewhere): taken as still open, so a Back that
+// only dismissed a dialog on top never ends it; its own dialog-closed does.
+function editDialogOpen() {
+  const ha = document.querySelector("home-assistant"), T = DIALOG.EDIT_TAG;
+  const el = (ha && ha.shadowRoot && ha.shadowRoot.querySelector(T)) || document.querySelector(T);
+  if (!el) return true;
+  return el.isConnected && el._open !== false;
+}
+// origin: the tag of the element that fired the event, if any.
+function dialogEvent(type, detail, origin) {
+  const d = detail || {}, T = DIALOG.tags, E = DIALOG.EDIT_TAG;
+  const drop = (tag) => { const i = T.indexOf(tag); if (i >= 0) T.splice(i, 1); return i >= 0; };
+  const open = (tag) => { drop(tag); T.push(tag); };
+  const top = () => { for (let i = T.length - 1; i >= 0; i--) if (T[i] !== E) return T.splice(i, 1); };
+  if (type === "show-dialog") open(d.dialogTag || "?");
+  else if (type === "hass-more-info") { if (d.entityId) open(DIALOG.MORE_TAG); else if (!drop(DIALOG.MORE_TAG)) top(); }
+  else if (type === "dialog-closed") { const tag = d.dialog || origin; if (!drop(tag) && tag !== E) top(); }
+  else if (type === "popstate") {
+    T.splice(0, T.length, ...T.filter((t) => t === E));
+    clearTimeout(DIALOG._wait);
+    if (T.length) DIALOG._wait = setTimeout(() => { if (DIALOG.edit && !editDialogOpen()) { drop(E); dialogSet(); } }, DIALOG.EDIT_WAIT);
+  }
   dialogSet();
 }
-for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) window.addEventListener(type, (e) => dialogEvent(type, e.detail));
+// Back to no dialog (the self-test and the tests).
+function dialogReset() {
+  clearTimeout(DIALOG._wait);
+  DIALOG.tags.length = 0;
+  dialogSet();
+}
+for (const type of ["hass-more-info", "show-dialog", "dialog-closed", "popstate"]) {
+  window.addEventListener(type, (e) => {
+    const from = type === "dialog-closed" && e.composedPath ? e.composedPath()[0] : null;
+    dialogEvent(type, e.detail, from && from.localName ? from.localName : undefined);
+  });
+}
 // The card's own dialog opened (true) or closed (false); a running show
 // halts as for Home Assistant's (ShowRun listens for DIALOG.EVENT).
 function ownDialog(open) {

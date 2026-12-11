@@ -1,0 +1,11 @@
+Two days before: twisting the cord | martisor-ro:lead:0,cloudy,morning
+The day before: cord finished, snowdrops | martisor-ro:lead:1,snowy,morning,freezing,-8
+1 Mar, sunny: the swallow, charms, eight coats | martisor-ro:day:0,sunny,morning,mild,12
+3 Mar, snow: she shivers and grumbles | martisor-ro:day:2,snowy,morning,freezing,-8
+4 Mar, rain: coat over her head | martisor-ro:day:3,rainy,afternoon
+5 Mar, wind: the coat blows off | martisor-ro:day:4,windy,afternoon
+6 Mar, fog: lantern on her staff | martisor-ro:day:5,fog,morning
+7 Mar, night | martisor-ro:day:6,clear-night,night
+9 Mar, sunny: in her blouse, mucenici | martisor-ro:day:8,sunny,afternoon,mild,12
+10 Mar: stork arrives | martisor-ro:after:0,sunny,morning
+11 Mar: nest complete | martisor-ro:after:1,sunny,morning

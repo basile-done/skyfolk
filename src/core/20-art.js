@@ -83,6 +83,38 @@ function line(g, x0, y0, x1, y1, ch) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
   for (let i = 0; i <= n; i++) px(g, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), ch);
 }
+// Frames recoloured for one figure of a cast (the same body in other
+// clothes): each capital letter becomes map[letter], or "." (left out)
+// where the map has none. keep: a string of small letters recoloured the
+// same way but kept as they are where the map has none ("s": a skin the
+// map may change), or true: every capital the map does not name is kept.
+// Used at a show's top level too (its art), so it is the core's, not a family's.
+function tint(frames, map, keep = "") {
+  const re = keep === true || !keep ? /[A-Z]/g : new RegExp(`[A-Z${keep}]`, "g");
+  return frames.map((f) => f.map((row) => row.replace(re, (ch) => map[ch] || (keep === true || (keep && keep.includes(ch)) ? ch : "."))));
+}
+// Snowdrops for a flower bed on a card (Dragobete, Mărțișor): the cells of
+// a cluster 11 × 12, each 6 × 12 with its foot on the bottom row, in the
+// show's palette: stem, the letter of the stems and leaves; e (the dark
+// leaf) and n (the white petals) as they are. A snowdrop hangs from its
+// arched stem: a green cap, a white bell three pixels wide and four tall
+// against the stem (no gap for the outline to fill), a green tip between
+// the outer petals. → { SHOOT, LEAF, BUD, DROP (open), cell (rows, 12 or
+// fewer → a cell, the rows at its foot: another flower), pair (a, b → the
+// cluster, b 5 px right of a), snowy (a cluster → it with a mound of snow
+// round the stems, the bottom two rows) }. Rows for a show's art, at its top level.
+function snowdrops(stem) {
+  const k = (rows) => rows.map((r) => r.replace(/x/g, stem)), cell = (rows) => [...blank(6, 12 - rows.length), ...padTo(rows, 6)];
+  return {
+    SHOOT: cell(k([".....", ".....", ".....", ".....", ".....", ".....", "..x..", ".xx..", ".ex.."])),
+    LEAF: cell(k([".....", ".....", ".....", "..x..", "..x..", ".xx..", ".xex.", "..x..", ".exe."])),
+    BUD: padTo(k([".xxx.", ".e.x.", ".n.x.", ".nnx.", ".n.x.", "...x.", "...x.", "...x.", "..ex.", "...xx", "..xxe", "..exe"]), 6),
+    DROP: padTo(k([".xxx.", ".e.x.", "nnnx.", "nnnx.", "nnnx.", "nxnx.", "...x.", "...x.", "..ex.", ".x.xx", ".xxxe", ".exe."]), 6),
+    cell,
+    pair: (a, b) => stamp(stamp(blank(11, 12), a, 0, 0), b, 5, 0),
+    snowy: (f) => fr(f, { 10: f[10].replace(/^(.)(.*)(.)$/, (m, a, mid, b) => a + mid.replace(/\./g, "n") + b), 11: f[11].replace(/\./g, "n") }),
+  };
+}
 // A face's eyes on a frame: the lowest row holding skin, eye, skin, eye,
 // skin ("sksks") → [y, first eye x, last eye x]; one: a row holding "sks"
 // (a face in profile, one eye) counts too, [y, x, x]. None: null.

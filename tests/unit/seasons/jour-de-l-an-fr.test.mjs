@@ -151,7 +151,7 @@ describe("jour-de-l-an-fr: the scene per day and phase", () => {
     assert.deepEqual(corners([{ el: "a", width: 150 }, { el: "b", width: 150 }, { el: "c", width: 150 }]), { door: { el: "a", zone: "top-right" }, table: { el: "b", zone: "top-left" }, clock: { el: "c", zone: "top-right" } });
   });
   test("each place has its own stops (the door's, the table's): a window going from one scene to the next never plays a beat at the other's place; no n: the family puts up none of its own", () => {
-    assert.match(SRC, /id: `visit-\$\{place\}`, ms: 500 \}/);
+    assert.match(SRC, /id: `visit-\$\{place\}`, ms: 500, indoor: who !== "caller" \}/, "no n; the household steps in at its stop, the caller stays out of doors");
     assert.doesNotMatch(SRC.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n"), /n: 0/);
     assert.equal((SRC.match(/, "door"\);/g) || []).length, 2, "the sprig and the étrennes at the door");
     assert.match(SRC, /\}, null, "table"\);/);
@@ -210,7 +210,7 @@ describe("jour-de-l-an-fr: sprites and content", () => {
     const src = fs.readFileSync(new URL("../../../src/seasons/jour-de-l-an-fr.js", import.meta.url), "utf8").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
     assert.ok(!/\bfw[A-Z]\w*|\bconfetti\w*|\bpopperBurst\b/.test(src));
     assert.ok(/\bclockStrike\(run, [^;]*\{ sparks: false \}/.test(src), "the strike without sparks");
-    assert.ok(/stops = at \? \{ id: `visit-\$\{place\}`, ms: \d+ \}/.test(src), "a walk stops only where the show places its stop (stops without a picture: none of the family's)");
+    assert.ok(/stops = at \? \{ id: `visit-\$\{place\}`, ms: \d+(, indoor: [^}]*)? \}/.test(src), "a walk stops only where the show places its stop (stops without a picture: none of the family's)");
   });
   test("every palette letter used is defined", () => {
     for (const [k, v] of Object.entries(ART)) for (const f of v.frames) for (const r of f) for (const ch of r) if (ch !== ".") assert.ok(ch in I.JL_PAL, `${k}: ${ch}`);

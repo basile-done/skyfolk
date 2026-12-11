@@ -27,6 +27,9 @@
                         var(--ha-panel-background, …) like HA 2026.11 (the card
                         neutralises it); opaque: a backdrop with a variable the card
                         does not know (the sky is hidden); none: no backdrop
+    viewbg=<css>        the view's own background, as Home Assistant draws it: an
+                        inline --view-background on hui-view-background, which
+                        paints it (it covers the sky; the card leaves it alone)
     cfg={...}           card config (JSON), merged over {entity: weather.home}
     entity=auto         leave `entity` out of the config (the card picks the first
                         weather.* entity itself)
@@ -73,6 +76,11 @@
     demo=home|outside|gallery   the demo look: a realistic dashboard built from data
                         (tests/browser/mock/demo/); sections, tiles, cols and stack are
                         then ignored. Absent: the plain look of empty tiles
+    theme=dark          with demo: Home Assistant's dark theme (hass.themes.darkMode, dark
+                        page, cards and top bar; tests/browser/mock/demo/theme.mjs, DARK)
+    heading=demo|ha|big with demo: the headings' metrics. demo (default): a fixed 26 px row;
+                        ha: Home Assistant's heading card (auto height, at least 24 px:
+                        25.6 px); big: the same with a 24 px title (a 38.4 px row)
     amb=auto|day|night|snow|night-snow   with demo: the ambience of the camera pictures
                         (auto: from the sf_preview tokens, else the sun and the weather)
     hist=<answer>       what hass.callWS answers to history/history_during_period (the
@@ -126,6 +134,7 @@ const VIEW2 = Q.get("view2");
 const DIALOG_MODE = Q.get("dialog") || "ha";
 const SCROLLDELAY = Q.get("scrolldelay");
 const DEMO = Q.get("demo");
+const DARK = !!DEMO && Q.get("theme") === "dark";
 if (Q.get("scrollbar") === "classic") {
   const st = document.createElement("style");
   st.textContent = "html{overflow-y:scroll}::-webkit-scrollbar{width:10px;height:10px;background:#ddd}::-webkit-scrollbar-thumb{background:#999}";
@@ -137,7 +146,7 @@ const hass = {
     "weather.home": { entity_id: "weather.home", state: "snowy", attributes: { temperature: -2, humidity: 85, wind_speed: 10, temperature_unit: "°C", wind_speed_unit: "km/h", friendly_name: "Home" } },
     "sun.sun": { entity_id: "sun.sun", state: "below_horizon", attributes: { elevation: -20, rising: false } },
   },
-  themes: { darkMode: false }, locale: { language: "en" }, config: { unit_system: { temperature: "°C" } },
+  themes: { darkMode: DARK }, locale: { language: "en" }, config: { unit_system: { temperature: "°C" } },
 };
 const wx = JSON.parse(Q.get("wx") || "{}");
 if (wx.state) hass.states["weather.home"].state = wx.state;
@@ -209,6 +218,12 @@ if (Q.get("lazy") !== "1") for (const t of [window.sfTest, window.sfDevTest].fil
 }
 const demo = DEMO ? await import("./demo/index.mjs") : null;
 if (demo) document.body.style.fontFamily = demo.FONT;
+if (demo && DARK) {
+  // the page ground and the top bar's own colours (the card's night colours still win over them)
+  const r = document.documentElement.style;
+  r.background = demo.DARK.page;
+  for (const [k, v] of [["--d-header", demo.DARK.header], ["--d-header-text", demo.DARK.headerText], ["--d-header-line", demo.DARK.headerLine], ["--primary-text-color", demo.DARK.text], ["--secondary-text-color", demo.DARK.text2]]) r.setProperty(k, v);
+}
 
 const ha = shadow("home-assistant", ":host{display:block}");
 const main = shadow("home-assistant-main", `:host{display:block}
@@ -226,10 +241,11 @@ panel.style.display = "block";
 ppr.appendChild(panel);
 const root = shadow("hui-root", `:host{display:block}
   ${demo ? demo.HEADER_CSS : ".header{position:fixed;top:0;left:0;right:0;height:56px;z-index:4;background:var(--app-header-background-color,#03a9f4);color:var(--app-header-text-color,#fff);font:20px system-ui;line-height:56px;padding-left:16px}"}
-  hui-view-background{position:fixed;inset:0;z-index:-1;background:var(--lovelace-background,#fafafa)}
+  hui-view-background{position:fixed;inset:0;z-index:-1;background:var(--view-background,var(--lovelace-background,#fafafa))}
   #view{display:block;padding-top:56px;box-sizing:border-box${MODE === "inner" ? ";height:100vh;overflow:auto" : ""}}`,
   `<hui-view-background></hui-view-background><div class="header">${demo ? demo.headerHtml(DEMO) : "Home"}</div><div id="view"></div>`);
 panel.appendChild(root);
+if (Q.get("viewbg")) root.shadowRoot.querySelector("hui-view-background").style.setProperty("--view-background", Q.get("viewbg"));
 const makeCard = (cfg, tag = TAG) => {
   const c = document.createElement(tag);
   // test_minute (ms): a shorter minute for play_minutes and break_minutes
@@ -269,7 +285,7 @@ const buildView = (tag) => {
   const wb = makeCard(CFG, tag);
   first.appendChild(hcard(wb, true));
   const tiles = [];
-  if (demo) demo.build({ name: DEMO, section, hcard, tiles, amb: demo.ambience(location.search, location.hash, hass) });
+  if (demo) demo.build({ name: DEMO, section, hcard, tiles, amb: demo.ambience(location.search, location.hash, hass), dark: DARK, heading: Q.get("heading") });
   else for (let s = 0; s < SECTIONS && TILES > 0; s++) {
     const g = section(false);
     for (let i = 0; i < TILES; i++) {

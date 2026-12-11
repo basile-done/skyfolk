@@ -39,7 +39,7 @@ const CARDS = [card("a", 120, 0, 300), card("b", 120, 320, 300), card("c", 300, 
 // A box as DECOR gives one to draw (its element records the HTML).
 const boxOf = (d, c, ctx) => {
   const img = {};
-  const box = { el: { set innerHTML(v) { this.html = v; }, get innerHTML() { return this.html; }, querySelector: () => img }, card: c, x: 100, y: 80, w: d.w || 200, h: d.h, i: 0, ctx, data: d.data };
+  const box = { el: { style: {}, set innerHTML(v) { this.html = v; }, get innerHTML() { return this.html; }, querySelector: () => img }, card: c, x: 100, y: 80, w: d.w || 200, h: d.h, i: 0, ctx, data: d.data };
   d.boxes.set(c.el, box);
   return box;
 };
@@ -209,6 +209,42 @@ describe("tree: on the cards", () => {
       assert.equal(bare.fxs.length, 0, "no twinkle");
     }
   });
+  test("keep-clear (issue #108): the glow, seen at its fullest, and every drop-in stay inside their boxes, so a box lowered to the line never reaches over it", () => {
+    // the core's lantern glow: a round element, its gradient (a bare `circle`, to the
+    // farthest corner) fading out at 0.495 of its size, so seen to its edge
+    // (0.5 of its size from its middle), pulsing up to 1.06 times
+    const seenTop = (html) => {
+      const m = html.match(/class="glow" style="width:(\d+)px;height:(\d+)px;left:(-?\d+)px;top:(-?\d+)px/);
+      return m && +m[4] + +m[2] / 2 - +m[2] * 0.5 * 1.06;
+    };
+    for (const opts of [{}, { lights: "candles" }, T.season("christmas-us").internals.XU_TREE]) {
+      const run = fakeRun(CARDS), d = K.treeOn(run, { ...opts, stage: 3 }), box = boxOf(d, CARDS[1], { phase: "night", family: "clear" });
+      d.draw(box);
+      const top = seenTop(box.el.html);
+      assert.ok(top != null && top >= 0, `the glow seen from ${top} px of the box's top`);
+      const g = box.el.html.match(/height:(\d+)px;left:(-?\d+)px;top:(-?\d+)px/);
+      assert.ok(+g[3] + +g[1] / 2 <= d.h, "its middle within the tree");
+    }
+    // a scale from the foot (transform-origin at the bottom) never rises above the box; no upward offset
+    const scaleY = (t) => { const m = t.match(/scaleY\(([\d.]+)\)|scale\(([\d.]+)(?:,\s*([\d.]+))?\)/); return !m ? 1 : +(m[1] || m[3] || m[2]); };
+    const rises = (kf) => kf.some((k) => /translateY\(-/.test(k.transform || "") || scaleY(k.transform || "") > 1);
+    const run = fakeRun(CARDS), d = K.treeOn(run, { stage: 2 }), g = K.giftArt("r", "y");
+    const u = K.giftsUnder(run, d, [g]), w = K.wrapsOn(run, { tree: d });
+    for (const [name, deco] of [["the tree", d], ["what stands under it", u], ["the wrappings", w]]) {
+      const box = boxOf(deco, CARDS[1], {});
+      const n = run.fxs.length;
+      deco.grow(box);
+      const { el, kf } = run.fxs[n];
+      assert.equal(el.style.transformOrigin, "50% 100%", `${name}: grows from its foot`);
+      assert.ok(!rises(kf), `${name}: never taller than its box, never lifted (${JSON.stringify(kf)})`);
+    }
+    boxOf(d, CARDS[1], {});
+    const n = run.fxs.length;
+    DECOR.redraw = () => {};
+    K.treeDress(run, d, 3);
+    assert.equal(run.fxs[n].el.style.transformOrigin, "50% 100%", "the dressing bounce from the foot");
+    assert.ok(!rises(run.fxs[n].kf), "and never taller than the box");
+  });
   test("in snow the tree is drawn with snow on its branches", () => {
     const run = fakeRun(CARDS), d = K.treeOn(run, { stage: 3 }), box = boxOf(d, CARDS[1], { phase: "afternoon", family: "snow" });
     d.draw(box);
@@ -233,6 +269,7 @@ describe("tree: on the cards", () => {
     DECOR.redraw = (x) => redraws.push(x);
     const u = K.giftsUnder(run, d, [g, g, { sprite: g, frame: 0 }]);
     assert.deepEqual([u.id, u.zone, u.w, u.h, u.inset, u.data.el], ["tree-under", "top-right", 3 * 18 + 4, 18, 10 + 34 + 2, "b"]);
+    assert.equal(u.follow, d, "on the tree's card it follows the tree (placed beside the tree's box, wherever the tree slid)");
     const box = boxOf(u, CARDS[1], {});
     u.draw(box);
     assert.equal((box.el.html.match(/data-under=/g) || []).length, 3);
@@ -243,6 +280,7 @@ describe("tree: on the cards", () => {
     const narrow = [card("a", 120, 0, 300), card("b", 120, 320, 150)], r2 = fakeRun(narrow), d2 = K.treeOn(r2, {});
     const u2 = K.giftsUnder(r2, d2, Array(5).fill(g));
     assert.deepEqual([u2.zone, u2.inset, u2.data.el], ["top-left", 14, "a"], "no room by the tree: another card");
+    assert.equal(u2.follow, null, "on a card of its own: no leader");
     const tight = [card("a", 120, 0, 110), card("b", 120, 320, 150), card("w", 120, 640, 300)], r5 = fakeRun(tight), d5 = K.treeOn(r5, { card: "b" });
     assert.equal(K.giftsUnder(r5, d5, Array(5).fill(g)).data.el, "w", "only a card the list fits on (5 × 18 + 8 + 2 × 14)");
     const r6 = fakeRun(tight.slice(0, 2));

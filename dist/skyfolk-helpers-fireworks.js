@@ -1,6 +1,6 @@
-// Skyfolk 0.2.9, helper file "fireworks": built from src/helpers/fireworks.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, helper file "fireworks": built from src/helpers/fireworks.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder, once, before the first show that names it (docs/DECISIONS.md, "Helper files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const family = "fireworks";
 export default function (K) {
 "use strict";
@@ -71,6 +71,19 @@ function fwColours(cs) {
   fwRgb(b);
   return [a.toLowerCase(), b.toLowerCase()];
 }
+// A burst's palette from the show's colours: 1–3 "#rrggbb" (more are cut
+// to 3). Two, or one (unless asGiven): the pair (fwColours: the first never
+// near white, one colour for both). Three, or one with asGiven (a burst
+// without a bloom): the sparks take them as given, in turn (white sparks
+// allowed: an all-white burst), and the bloom and a fog glow's core the
+// first that is not near white, or gold. → { bloom, sparks, pair }
+function fwPalette(cs, asGiven) {
+  const list = (Array.isArray(cs) && cs.length ? cs : FW_GOLD).slice(0, 3).map(String);
+  if (list.length === 2 || (list.length === 1 && !asGiven)) { const [a, b] = fwColours(list); return { bloom: a, sparks: [a, b], pair: true }; }
+  list.forEach(fwRgb);
+  const lc = list.map((c) => c.toLowerCase());
+  return { bloom: lc.find((c) => !fwWhite(c)) || FW_GOLD[0], sparks: lc, pair: false };
+}
 // The i-th of the show's choices: a function (i) → value, a list (cycled),
 // or one value.
 const fwNth = (v, i, isList) => (typeof v === "function" ? v(i) : isList(v) ? v[i % v.length] : v);
@@ -78,18 +91,22 @@ const fwNth = (v, i, isList) => (typeof v === "function" ? v(i) : isList(v) ? v[
 // ---- the plans (pure): elements as { kind, w, h, css, kf, ms }
 // Top-left for an element w × h centred at (x, y).
 const fwAt = (w, h, x, y) => `translate(${Math.round(x - w / 2)}px,${Math.round(y - h / 2)}px)`;
-// One burst at (x, y) → its elements: a faint bloom, then one ring of sparks
-// (a double ring, or a hanging willow) opening over 900 ms with two tail
-// dots behind each spark, drooping and fading over o.ms. o: colours ([first,
-// second]), shape ("ring", "double", "willow"), r (px, at most FW_R_MAX),
-// sparks (8–24 in the outer ring), droop (px, 0–48), drift (px sideways: the
-// wind), ms (the fade, 1200–2400). Every value is clamped to the house rule.
+// One burst at (x, y) → its elements: a faint bloom (none when o.bloom is
+// false), then one ring of sparks (a double ring, or a hanging willow)
+// opening over 900 ms with two tail dots behind each spark (o.tails
+// "streak": one short streak pointing back to the centre instead),
+// drooping and fading over o.ms. o: colours (1–3, fwPalette: a pair, one
+// colour (as given without a bloom: it may be white), or three taken in
+// turn), shape ("ring", "double", "willow"), r
+// (px, at most FW_R_MAX), sparks (8–24 in the outer ring), droop (px,
+// 0–48), drift (px sideways: the wind), ms (the fade, 1200–2400). Every
+// value is clamped to the house rule.
 function fwBurstPlan(x, y, o = {}, rnd = Math.random) {
-  const [c1, c2] = fwColours(o.colours), shape = FW_SHAPES.includes(o.shape) ? o.shape : "ring", willow = shape === "willow";
+  const pal = fwPalette(o.colours, o.bloom === false), c1 = pal.bloom, cs = pal.sparks, shape = FW_SHAPES.includes(o.shape) ? o.shape : "ring", willow = shape === "willow";
   const R = Math.max(16, Math.min(FW_R_MAX, +o.r || 50)), wd = Math.max(-40, Math.min(40, +o.drift || 0));
   const dr = Math.max(0, Math.min(48, o.droop != null ? +o.droop : willow ? 42 : 20)), fade = Math.max(1200, Math.min(2400, +o.ms || (willow ? 1700 : 1300)));
   const n = Math.max(8, Math.min(24, Math.round(+o.sparks || 18))), t = 900 + fade, k1 = FW_RAMP / t, k2 = 900 / t;
-  const out = [{
+  const out = o.bloom === false ? [] : [{
     kind: "bloom", w: 48, h: 48, ms: 1300, css: `border-radius:50%;background:radial-gradient(circle,${c1} 0%,${c1}00 70%)`,
     kf: [{ transform: fwAt(48, 48, x, y), opacity: 0 }, { transform: fwAt(48, 48, x, y), opacity: FW_BLOOM_MAX, offset: 0.31 }, { transform: fwAt(48, 48, x, y), opacity: 0 }],
   }];
@@ -103,23 +120,55 @@ function fwBurstPlan(x, y, o = {}, rnd = Math.random) {
       { transform: fwAt(s, s, x + (dx + wd) * f, y + dy * f + droop * f), opacity: 0 },
     ],
   });
+  // A streak (12 × 2) behind a spark at f of the way out, pointing back to the centre.
+  const L = 12, streak = (col, a, f, dx, dy, droop) => {
+    const deg = Math.round((a * 180) / Math.PI), at = (px, py, sc) => `translate(${Math.round(x + px - L)}px,${Math.round(y + py - 1)}px) rotate(${deg}deg) scaleX(${sc})`;
+    return {
+      kind: "tail", w: L, h: 2, ms: t, css: `transform-origin:100% 50%;background:linear-gradient(to right,${col}00,${col}dd)`,
+      kf: [
+        { transform: at(0, 0, 0.2), opacity: 0, easing: "ease-out" },
+        { transform: at(dx * f * 0.7, dy * f * 0.7, 0.8), opacity: 0.9, offset: k1, easing: "ease-out" },
+        { transform: at(dx * f, dy * f, 1), opacity: 0.9, offset: k2, easing: "ease-in" },
+        { transform: at((dx + wd) * f, dy * f + droop * f, 0.4), opacity: 0 },
+      ],
+    };
+  };
+  const streaks = o.tails === "streak";
   const ring = (k, r, col, tails) => {
     const turn = rnd() * 6.283;
     for (let i = 0; i < k; i++) {
       const a = turn + (i / k) * 6.283, dx = Math.cos(a) * r, dy = Math.sin(a) * r, c = col(i);
       out.push(dot("spark", 4, c, true, 1, 1, dx, dy, dr));
+      if (streaks) { out.push(streak(c, a, 0.97, dx, dy, dr)); continue; }
       out.push(dot("tail", 3, c, false, 0.8, 0.84, dx, dy, dr));
       if (tails > 1) out.push(dot("tail", 2, c, false, 0.55, 0.68, dx, dy, dr));
     }
   };
-  if (shape === "double") { ring(n, R, () => c1, 2); ring(Math.max(6, Math.round(n * 0.6)), R * 0.55, () => c2, 1); }
-  else ring(n, R, (i) => (i % 2 ? c2 : c1), 2);
+  const nth = (k) => (i) => cs[(i + k) % cs.length];
+  if (shape === "double") {
+    ring(n, R, pal.pair ? () => cs[0] : nth(0), 2);
+    ring(Math.max(6, Math.round(n * 0.6)), R * 0.55, pal.pair ? () => cs[1] : nth(1), 1);
+  } else ring(n, R, nth(0), 2);
   return out;
 }
 // In fog: one soft coloured disc (FW_SIZE_MAX px) that comes up slowly and
-// fades, instead of sparks. o: colours.
+// fades, instead of sparks. o: colours (fwPalette), glows (1–3: as many
+// discs, one in each colour that is not near white, a little apart and one
+// after another, each fainter so that together they stay at FW_GLOW_MAX).
 function fwGlowPlan(x, y, o = {}) {
-  const [c1, b] = fwColours(o.colours), c2 = fwWhite(b) ? c1 : b, s = FW_SIZE_MAX; // the ring never near white either
+  const s = FW_SIZE_MAX, n = Math.max(1, Math.min(3, Math.round(+o.glows || 1)));
+  if (n > 1) {
+    const pal = fwPalette(o.colours), cs = [...new Set(pal.sparks.filter((c) => !fwWhite(c)))], list = cs.length ? cs : [pal.bloom];
+    const top = Math.floor((1 - Math.pow(1 - FW_GLOW_MAX, 1 / n)) * 1000) / 1000;
+    return Array.from({ length: n }, (_, i) => {
+      const c = list[i % list.length], cx = x + i * 8 - (n - 1) * 4;
+      return {
+        kind: "glow", w: s, h: s, ms: 2600, delay: i * 160, css: `border-radius:50%;background:radial-gradient(circle,${c}cc 0%,${c}66 40%,${c}00 70%)`,
+        kf: [{ transform: fwAt(s, s, cx, y), opacity: 0 }, { transform: fwAt(s, s, cx, y), opacity: top, offset: 0.35 }, { transform: fwAt(s, s, cx, y + 6), opacity: 0 }],
+      };
+    });
+  }
+  const pal = fwPalette(o.colours), c1 = pal.bloom, b = pal.pair ? pal.sparks[1] : pal.sparks.find((c) => c !== c1 && !fwWhite(c)) || c1, c2 = fwWhite(b) ? c1 : b; // the ring never near white either
   return [{
     kind: "glow", w: s, h: s, ms: 2600, css: `border-radius:50%;background:radial-gradient(circle,${c1}cc 0%,${c2}66 40%,${c2}00 70%)`,
     kf: [{ transform: fwAt(s, s, x, y), opacity: 0 }, { transform: fwAt(s, s, x, y), opacity: FW_GLOW_MAX, offset: 0.35 }, { transform: fwAt(s, s, x, y + 6), opacity: 0 }],
@@ -260,7 +309,7 @@ function fwPut(run, s, id) {
   p.style.cssText = `width:${s.w}px;height:${s.h}px;${s.css}`;
   if (s.html) p.innerHTML = s.html;
   run.stage.appendChild(p);
-  return run.fx(p, s.kf, { duration: s.ms, easing: "linear", fill: "both" }).finished.then(() => { p.remove(); return true; }, () => { p.remove(); return false; });
+  return run.fx(p, s.kf, { duration: s.ms, delay: s.delay || 0, easing: "linear", fill: "both" }).finished.then(() => { p.remove(); return true; }, () => { p.remove(); return false; });
 }
 const fwPutAll = (run, list, id) => Promise.all(list.map((s) => fwPut(run, s, id))).then((r) => r.every(Boolean));
 // A slot for one rocket or burst (at most FW_ALIVE alive): waits for one to
@@ -297,7 +346,7 @@ async function fwRise(run, x, y0, yTop, o = {}) {
   const fly = fwPut(run, el, id).then((ok) => { up = false; return ok; });
   for (let t = 0; up && t < plan.ms - 300; t += 90) {
     const k = Math.min(1, t / plan.ms), s = 1 - (1 - k) * (1 - k), y = y0 - (y0 - plan.top) * s;
-    if (t >= FW_RAMP / 2) fwPut(run, fwTrailPlan(plan.from + (plan.x - plan.from) * s, y + el.h, o.trail), id);
+    if (t >= FW_RAMP / 2 && o.trail !== false) fwPut(run, fwTrailPlan(plan.from + (plan.x - plan.from) * s, y + el.h, o.trail), id);
     if (!(await run.sleep(90))) break;
   }
   const ok = (await fly) && !run.dead;
@@ -308,14 +357,14 @@ async function fwRise(run, x, y0, yTop, o = {}) {
 // A rocket from (x, y0) up to yTop, in a slot of its own; the family holds
 // its start above a lower strip and its top under the strip's line (no
 // rocket when that leaves under FW_CLIMB_MIN px): a streak (o.colour), or
-// the show's painted o.sprite, with a fading trail (o.trail, a colour);
+// the show's painted o.sprite, with a fading trail (o.trail, a colour; false: none);
 // o.from: the launch x (default x; aslant from there); o.fizzle: it stops
 // short, puffs grey and falls back. o.ms: how long it rises. → true if it
 // reached the top (a burst may open there), false for a fizzle, no room,
 // or when the window ended.
 function fwRocket(run, x, y0, yTop, o = {}) {
   if (o.colour != null) fwRgb(o.colour);
-  if (o.trail != null) fwRgb(o.trail);
+  if (o.trail != null && o.trail !== false) fwRgb(o.trail);
   return fwInSlot(run, () => fwRise(run, x, y0, yTop, o));
 }
 // A burst at (x, y), its centre held so that it opens under the strip (and
@@ -327,15 +376,18 @@ function fwOpen(run, x, y, o = {}) {
   return fwPutAll(run, plan, o.id != null ? o.id : fwBurstId(run));
 }
 function fwBurst(run, x, y, o = {}) {
-  fwColours(o.colours); // a bad colour throws now, not in a slot
+  fwPalette(o.colours); // a bad colour throws now, not in a slot
   return fwInSlot(run, () => fwOpen(run, x, y, o));
 }
-// In fog: the soft disc at (x, y) instead of a burst (held under the strip), in a slot of its own. o: colours.
+// In fog: the soft disc (or discs, o.glows) at (x, y) instead of a burst (held under the strip), in a slot of its own. o: colours, glows.
 const fwFog = (run, x, y, o = {}) => fwPutAll(run, fwGlowPlan(x, fwHold(run, y, FW_SIZE_MAX / 2, FW_SIZE_MAX / 2 + 6), o), o.id != null ? o.id : fwBurstId(run));
 function fwGlow(run, x, y, o = {}) {
-  fwColours(o.colours);
+  fwPalette(o.colours);
   return fwInSlot(run, () => fwFog(run, x, y, o));
 }
+
+// A burst's colours checked now (a bad one throws): a pair as fwColours makes it, three as given.
+const fwChecked = (cs, asGiven) => { const p = fwPalette(cs, asGiven); return p.pair ? p.sparks : cs.slice(0, 3); };
 
 // ---- the sequencer
 // Rockets one after another from the bottom of the screen (or just above a
@@ -345,12 +397,14 @@ function fwGlow(run, x, y, o = {}) {
 // (fwSky). Nothing when there is no room under the strip. The watchers are
 // asked for at each launch and again as the rocket arrives: a burst that
 // would now cover one who walked under it does not open. o: colours (a
-// pair, a list of pairs taken in turn, or (i) → a pair), shape (a shape, a
+// pair, three colours, a list of those taken in turn, or (i) → one), shape (a shape, a
 // list or (i) → one; "ring"), n (rockets before the finale, 1–8; 4 or 5),
 // finale ({ n (3), colours (gold), shape ("willow") }; none by default),
 // avoid (() → rects { l, t, r, b } in viewport px: the watchers; fwRects
 // makes them), sprite (the show's rocket picture), colour (the streak's,
-// without a sprite), trail (its trail's colour), onBurst(x, y, i) (as a
+// without a sprite), trail (its trail's colour; false: none), tails
+// ("streak": streaks instead of tail dots), bloom (false: none), glows (fog
+// discs, 1–3), onBurst(x, y, i) (as a
 // rocket opens: a cheer), wait (ms before the first, 1200), sky (fwSky's
 // answer, for the whole volley; default from ctx). Every colour is checked
 // before the first launch (a bad one throws there).
@@ -362,10 +416,10 @@ async function fwVolley(run, ctx, o = {}) {
   const pair = (v) => typeof v[0] === "string";
   // every rocket's colours and shape, checked now
   const plans = Array.from({ length: n + fin }, (_, i) => i >= n
-    ? { colours: fwColours(o.finale.colours || FW_GOLD), shape: o.finale.shape || "willow" }
-    : { colours: fwColours(o.colours ? fwNth(o.colours, i, (v) => !pair(v)) : FW_GOLD), shape: fwNth(o.shape || "ring", i, Array.isArray) });
+    ? { colours: fwChecked(o.finale.colours || FW_GOLD, o.bloom === false), shape: o.finale.shape || "willow" }
+    : { colours: fwChecked(o.colours ? fwNth(o.colours, i, (v) => !pair(v)) : FW_GOLD, o.bloom === false), shape: fwNth(o.shape || "ring", i, Array.isArray) });
   if (o.colour != null) fwRgb(o.colour);
-  if (o.trail != null) fwRgb(o.trail);
+  if (o.trail != null && o.trail !== false) fwRgb(o.trail);
   const W = innerWidth, H = innerHeight, h = o.sprite ? o.sprite.h : 6;
   const room = sky === "none" ? null : fwRoom(keepClear(run.owner), W, H, ctx && ctx.family === "cloudy" ? H * 0.1 : 0, h);
   if (!room) return { ...out, done: !run.dead };
@@ -390,8 +444,8 @@ async function fwVolley(run, ctx, o = {}) {
         if (!fwAhead(seen, watchers(), performance.now() - t0).every((q) => fwApart(at.x, at.y, q))) { out.dropped++; return; }
         out.burst++;
         if (o.onBurst) o.onBurst(at.x, at.y, i);
-        if (fate === "glow") await fwFog(run, at.x, at.y, { colours, id });
-        else await fwOpen(run, at.x, at.y, { colours, shape, id, r: (44 + Math.random() * 12) * (sky === "fizzle" ? 0.8 : 1), sparks: W >= 1100 ? 20 : 16, droop: shape === "willow" ? 40 : 18 + Math.random() * 6, drift });
+        if (fate === "glow") await fwFog(run, at.x, at.y, { colours, id, glows: o.glows });
+        else await fwOpen(run, at.x, at.y, { colours, shape, id, tails: o.tails, bloom: o.bloom, r: (44 + Math.random() * 12) * (sky === "fizzle" ? 0.8 : 1), sparks: W >= 1100 ? 20 : 16, droop: shape === "willow" ? 40 : 18 + Math.random() * 6, drift });
       } finally { fwFree(run); }
     })());
     if (!(await run.sleep(isFin ? 1200 : 2400 + Math.random() * 800))) break;
@@ -400,6 +454,6 @@ async function fwVolley(run, ctx, o = {}) {
   out.done = !run.dead;
   return out;
 }
-return { FW_ALIVE, FW_BLOOM_MAX, FW_CLIMB_MIN, FW_EDGE, FW_FIZZLE, FW_GLOW_MAX, FW_GOLD, FW_LIFE, FW_RAMP, FW_RIM, FW_R_MAX, FW_SHAPES, FW_SIZE_MAX, FW_SKIES, FW_SLANT, fwAhead, fwApart, fwAt, fwBurst, fwBurstId, fwBurstPlan, fwClimbClear, fwColours, fwFallPlan, fwFate, fwFog, fwFree, fwGlow, fwGlowPlan, fwHold, fwInSlot, fwNth, fwOpen, fwPlace, fwPut, fwPutAll, fwRects, fwRgb, fwRise, fwRisePlan, fwRocket, fwRoom, fwSky, fwSlot, fwTrailPlan, fwVolley, fwWhite };
+return { FW_ALIVE, FW_BLOOM_MAX, FW_CLIMB_MIN, FW_EDGE, FW_FIZZLE, FW_GLOW_MAX, FW_GOLD, FW_LIFE, FW_RAMP, FW_RIM, FW_R_MAX, FW_SHAPES, FW_SIZE_MAX, FW_SKIES, FW_SLANT, fwAhead, fwApart, fwAt, fwBurst, fwBurstId, fwBurstPlan, fwChecked, fwClimbClear, fwColours, fwFallPlan, fwFate, fwFog, fwFree, fwGlow, fwGlowPlan, fwHold, fwInSlot, fwNth, fwOpen, fwPalette, fwPlace, fwPut, fwPutAll, fwRects, fwRgb, fwRise, fwRisePlan, fwRocket, fwRoom, fwSky, fwSlot, fwTrailPlan, fwVolley, fwWhite };
 } // end of the helpers' own code
 }

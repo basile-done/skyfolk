@@ -46,7 +46,7 @@ function breather(run, mouths, o = {}) {
   let next = 0, i = 0;
   return (pos, el) => {
     const now = performance.now();
-    if (now < next || (el && !shown(el))) return;
+    if (now < next || (el && (!shown(el) || (fx === breath && "sfIndoor" in el.dataset)))) return; // no breath indoors (LOOKS.inside)
     next = now + (o.every || 1100) + Math.random() * 600;
     const m = list[i++ % list.length];
     fx(run, pos.x + pos.d * m[0], pos.top + m[1], el && "sfFixed" in el.dataset ? { ...o.puff, fixed: true } : o.puff);
@@ -75,9 +75,15 @@ function sweat(run, x, y, o = {}) {
 // (freezing without snow); trail: snow and night; sweat: the hot band when
 // it is dry (no shades on: a drop from the brow now and then); breath: the
 // freezing band (a puff from the mouth, for a character that says where).
+// Indoors (docs/DECISIONS.md, "Indoors"): o.indoor gives the look of a scene
+// played only at things indoors (a table, a shelf, the hats by the door):
+// nothing for the weather (no umbrella, no snow on the head, no shades, no
+// hurry, no slip, no breath), the glow at night only (the room's lamp, not
+// the fog's), sweat in the hot band whatever falls outside.
 const LOOKS = {
-  of(ctx) {
+  of(ctx, o = {}) {
     const f = ctx.family, wet = f === "rain" || f === "storm";
+    if (o.indoor) return { acc: null, hurry: false, glow: ctx.phase === "night", slip: false, trail: false, sweat: ctx.band === "hot", breath: false, indoor: true };
     return {
       acc: wet ? "umbrella" : f === "snow" ? "snow" : ctx.band === "hot" ? "shades" : null,
       hurry: f === "storm" || f === "exceptional",
@@ -104,6 +110,28 @@ const LOOKS = {
     if (look.glow && o.glow) run.glow(el, o.glow, w / 2, h / 2);
     if (look.sweat && acc !== "shades" && o.sweat !== false) follow(run, el, breather(run, o.brow || [Math.round(w / 6), Math.round(h / 5)], { every: 1400, fx: sweat }), 150);
     if (look.breath && o.mouth) follow(run, el, breather(run, o.mouth, { every: 1300 }), 150);
+  },
+  // A figure on a walk over the cards that stops at a thing indoors (sits
+  // at the table, sets an egg on the shelf) steps in for the stop: inside(el)
+  // puts what it wears for the weather away (the umbrella, snow on the head,
+  // the shades) and stops its breath; inside(el, false) as it walks on takes
+  // them out again. Its glow and sweat stay as they were outside.
+  WEATHER_WEAR: ["umbrella", "snow", "shades"],
+  inside(el, on = true) {
+    if (!el || !el.dataset) return;
+    if (on) el.dataset.sfIndoor = ""; else delete el.dataset.sfIndoor;
+    for (const k of LOOKS.WEATHER_WEAR) for (const w of el.querySelectorAll(`[data-look="${k}"]`)) w.style.visibility = on ? "hidden" : "";
+  },
+  // beat() played with els stepped in (each inside, and out again after it;
+  // not after a halt, false: they hop out as they were). The stops of
+  // groupPass and bringerPass take indoor: true for the same. → its result
+  async within(els, beat) {
+    const list = els.filter(Boolean), out = () => list.forEach((el) => LOOKS.inside(el, false));
+    list.forEach((el) => LOOKS.inside(el));
+    let r;
+    try { r = await beat(); } catch (e) { out(); throw e; }
+    if (r !== false) out();
+    return r;
   },
 };
 
@@ -149,10 +177,23 @@ const lampsLit = (ctx) => !!ctx && (ctx.phase === "dusk" || ctx.phase === "night
 const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.round((a.top - b.top) / 8) || a.left - b.left);
 // At least minW wide, top in the upper `below` of the screen.
 const upperCards = (cards, minW = 90, below = 0.85) => byTop(cards, (c) => c.width >= minW && c.top < innerHeight * below);
-// The chosen cards (a Set of elements) still measured, topped up to max.
-function keepChoice(cards, chosen, max, ok = () => true) {
+// The cards with a blank spot for `spot` above them first (#81), the rest
+// after them, each part in the order given. spot: a decoration (its width
+// and how far it reaches above its card, spotNeed) or { w, up }; none, or a
+// strip along a whole edge: the list as given.
+function blankFirst(cards, spot) {
+  const need = spotNeed(spot);
+  if (!need) return cards.slice();
+  const blank = [], rest = [];
+  for (const c of cards) (blankCost(c, need) ? rest : blank).push(c);
+  return [...blank, ...rest];
+}
+// The chosen cards (a Set of elements) still measured, topped up to max:
+// byTop, the cards with a blank spot above them for spot first (default:
+// the decoration whose pick this is, DECOR.picking).
+function keepChoice(cards, chosen, max, ok = () => true, spot = DECOR.picking) {
   const vis = cards.filter((c) => chosen.has(c.el));
-  for (const c of byTop(cards)) {
+  for (const c of blankFirst(byTop(cards), spot)) {
     if (vis.length >= max) break;
     if (!chosen.has(c.el) && ok(c)) { chosen.add(c.el); vis.push(c); }
   }
@@ -162,8 +203,12 @@ function keepChoice(cards, chosen, max, ok = () => true) {
 const onCardEl = (el) => (cards) => cards.filter((c) => c.el === el);
 // The show's own (weather) card element, or null.
 const ownCard = (run) => (run.owner && run.owner.shadowRoot && run.owner.shadowRoot.querySelector("ha-card")) || null;
-// A card for a scene need px wide; o: avoid, own, room (px free above it,
-// under the keep-clear line: card.room as measured), tall, rnd.
+// A card for a scene need px wide; o: avoid, own, room (px it stands above
+// the card: cards with that much under the keep-clear line, card.room,
+// first), tall, rnd, spot (the blank spot it needs above the card: a
+// decoration or { w, up }; default need × room). Among those, the cards with
+// a blank spot above them come first (#81): nothing drawn there, or, where
+// what is drawn is not known, no card closer above than that (card.free).
 function pickCard(cards, need, o = {}) {
   const avoid = o.avoid || [], own = o.own || null, rnd = o.rnd || Math.random;
   let ob = own && o.tall && cards.find((c) => c.el === own);
@@ -172,8 +217,26 @@ function pickCard(cards, need, o = {}) {
   const fit = byTop(cards, (c) => c.width >= need && !avoid.includes(c.el) && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75);
   const roomOf = (c) => (c.room != null ? c.room : c.top - KEEP.y);
   const best = fit.filter((c) => !under(c) && (!o.room || roomOf(c) >= o.room));
-  const list = best.length ? best : fit;
+  let list = best.length ? best : fit;
+  const spot = spotNeed(o.spot !== undefined ? o.spot : o.room ? { w: need, up: o.room } : null);
+  if (spot) { const blank = list.filter((c) => !blankCost(c, spot)); if (blank.length) list = blank; }
   return list.length ? list[Math.floor(rnd() * Math.min(4, list.length))] : null;
+}
+// How far a picture w × h turned about its origin (o.origin [x, y], px;
+// default its bottom centre) through the angles degs (degrees) reaches past
+// its box, then moved o.dy px down: { t, l, r } for a decoration's reach
+// (spec.reach) or an actor's (data-sf-reach: t).
+function turnReach(w, h, degs, o = {}) {
+  const [ox, oy] = o.origin || [w / 2, h], dy = o.dy || 0;
+  let x0 = 0, x1 = w, y0 = 0;
+  for (const deg of degs) {
+    const r = (deg * Math.PI) / 180, cs = Math.cos(r), sn = Math.sin(r);
+    for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) {
+      const X = ox + (x - ox) * cs - (y - oy) * sn, Y = oy + (x - ox) * sn + (y - oy) * cs + dy;
+      x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y);
+    }
+  }
+  return { t: Math.max(0, Math.ceil(-y0 - 1e-9)), l: Math.max(0, Math.ceil(-x0 - 1e-9)), r: Math.max(0, Math.ceil(x1 - w - 1e-9)) };
 }
 // A decoration's boxes (none once gone), its first box.
 const boxesOf = (d) => (d && !d.dead ? [...d.boxes.values()] : []);
@@ -220,9 +283,12 @@ function footsteps(run, c, x0, x1, ms, step, d, halted, dent = true) {
 
 // ---- pictures: whole pixels, pixelated (never soft)
 const PIXEL_IMG = "position:absolute;left:0;top:0;display:block;max-width:none;image-rendering:crisp-edges;image-rendering:pixelated";
-// Frame f as a box at (x, y) holding its window; o: cls, attrs, flip, foot, style.
+// Frame f as a box at (x, y) holding its window; o: cls, attrs, flip, foot,
+// style, filter (a CSS filter on the frame as it is shown, after the window
+// has cut it from the sheet: a halo or a shadow goes round the figure's
+// outline and past the frame's edges instead of being cut at them).
 function frameHtml(sp, f = 0, x = 0, y = 0, o = {}) {
-  return `<div${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px;${o.foot ? "transform-origin:50% 100%;" : ""}${o.style || ""}">`
+  return `<div${o.cls ? ` class="${o.cls}"` : ""}${o.attrs ? ` ${o.attrs}` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px;${o.foot ? "transform-origin:50% 100%;" : ""}${o.filter ? `filter:${o.filter};` : ""}${o.style || ""}">`
     + `<div style="position:absolute;inset:0;overflow:hidden;transform-origin:50% 100%${o.flip ? ";transform:scaleX(-1)" : ""}"><img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="${PIXEL_IMG};transform:translateX(${-f * sp.w}px)"></div></div>`;
 }
 function frameEl(sp, f, x, y, o) {
@@ -621,7 +687,8 @@ async function castPass(run, o, script) {
 
 // The path lowered as a whole just enough that a sprite h px tall (tilted,
 // with o.w) passes FLY_GAP px under the strip, the visible part of its glow
-// too (o.glow: { size, y }, as flyby takes it); high: the path as given. When
+// too (o.glow: { size, x, y }, as flyby takes it, its round box tilted with
+// the sprite); high: the path as given. When
 // the shows play above a lower strip, the path also keeps FLY_GAP +
 // FLY_TRAIL px (room for a trail) above the strip, raised if needed. Where
 // the path climbs or falls more than the band between the top bar and the
@@ -634,16 +701,20 @@ function clearPath(run, path, h, high = false, o = {}) {
   if (high || path.cleared != null) return path;
   const z = keepClear(run.owner), vh = innerHeight || 1, vw = innerWidth || 1, e = 0.01;
   const under = z.under != null && z.under < Infinity ? z.under : null;
-  if (o.glow) h = Math.max(h, 2 * (Math.abs((o.glow.y != null ? o.glow.y : h / 2) - h / 2) + o.glow.size * GLOW_R * GLOW_PULSE));
+  // the glow's round box tilts with the sprite: its bounding box is G (cos r
+  // + |sin r|) tall, and its centre (o.glow.x, o.glow.y in the sprite's box)
+  // swings round the sprite's centre
+  const g = o.glow, G = g ? 2 * g.size * GLOW_R * GLOW_PULSE : 0, gy = g ? Math.abs((g.y != null ? g.y : h / 2) - h / 2) : 0, gx = g && g.x != null && o.w ? Math.abs(g.x - o.w / 2) : 0;
   const tilt = (t) => {
     if (!o.w) return 0;
     if (o.slope) return Math.atan(o.slope(t));
     const a = path(Math.max(0, t - e)), b = path(Math.min(1, t + e));
-    return Math.atan(((b.yv - a.yv) * vh) / (((b.u - a.u) * vw) || 1e-6));
+    return Math.atan(((b.yv - a.yv) * vh) / (((b.u - a.u) * vw * 100) || 1e-6)); // yv in vh (%), u a fraction of vw
   };
   let s = -Infinity, up = Infinity, hmax = 0, lo = Infinity, hi = -Infinity;
   for (let i = 0; i <= 48; i++) {
-    const t = i / 48, r = tilt(t), half = (h * Math.cos(r) + (o.w || 0) * Math.abs(Math.sin(r))) / 2, yv = path(t).yv;
+    const t = i / 48, r = tilt(t), cr = Math.abs(Math.cos(r)), sr = Math.abs(Math.sin(r)), yv = path(t).yv;
+    const half = Math.max((h * cr + (o.w || 0) * sr) / 2, g ? gy * cr + gx * sr + (G * (cr + sr)) / 2 : 0);
     s = Math.max(s, ((z.y + FLY_GAP + half) / vh) * 100 - yv);
     if (under != null) up = Math.min(up, ((under - FLY_GAP - FLY_TRAIL - half) / vh) * 100 - yv);
     hmax = Math.max(hmax, half); lo = Math.min(lo, yv); hi = Math.max(hi, yv);
@@ -742,4 +813,4 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };

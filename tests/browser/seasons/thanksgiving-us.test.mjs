@@ -6,7 +6,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, umbrellas } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "thanksgiving-us";
@@ -111,6 +111,12 @@ describe("thanksgiving-us", () => {
     assert.ok(await p.evaluate(([a, b]) => !!document.querySelector(a) && !!document.querySelector(b), [actor("parent"), actor("kid")]));
     assert.equal((await spots(p, "table"))[0].frame, 8, "two empty chairs during the catch");
   }, { mode: "window", cfg: cfg("day", "sunny", "afternoon"), timeout: 60000 });
+
+  h.test("the day, a rainy afternoon: the kid puts the umbrella away at the table before sitting down", async (p) => {
+    await seen(p, actor("kid"), 30000);
+    const r = await umbrellas(p);
+    assert.ok(r.shown > 0 && r.hidden > 0, `under it on the way, put away at the table: ${JSON.stringify(r)}`);
+  }, { mode: "window", cfg: cfg("day", "rainy", "afternoon"), timeout: 90000 });
 
   h.test("the day, a rainy afternoon: no catch; the kid walks to the table with the dish under an umbrella and sits down", async (p) => {
     await until(p, () => T.decor("table").length === 1, null, 12000);

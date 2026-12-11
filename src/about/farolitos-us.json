@@ -1,0 +1,50 @@
+{
+  "id": "farolitos-us",
+  "summary": "On Christmas Eve, 24 December, New Mexico's walls, flat roofs and garden paths are lined with small lanterns: a brown paper bag with a few inches of sand in the bottom to hold it down and a candle burning inside. North of Santa Fe the bag is a farolito, a little lantern, and a luminaria is one of the small fires of stacked wood that are the older form of the custom; further south both words mean the bag, and New Mexicans argue about it every year. Neighbours set them out together, and Pueblo communities line their roads with them too.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "24 December, Christmas Eve: farolitos, or luminarias",
+      "phases": {
+        "small": "setout",
+        "dawn": "setout",
+        "morning": "setout",
+        "afternoon": "candles",
+        "dusk": "lighting",
+        "night": "night"
+      }
+    }
+  ],
+  "scenes": {
+    "setout": "A neighbour walks along a card top with a bucket of sand, sets a brown paper bag down at each place and pours a scoop of sand into it, while finished rows stand on other cards. By day neighbours set the bags in rows along walls, roofs and paths, and the sand is there to hold each bag down: in wind an empty bag rocks as it is set down and stands still once its sand is in. Before dawn the show starts the work early, in the dark.",
+    "candles": "Every row has its sand. A child walks along one row and lowers a small candle into each bag, still unlit, ready for the evening. Children standing the candles in the sand is part of the custom.",
+    "lighting": "At dusk someone walks the row with a long taper and dips it into each bag in turn, and each bag starts to glow, warm gold, while the other rows are already lit; at the end the lighter looks back along the row. The lights are lit from dusk on Christmas Eve, by custom on that night only, though today displays appear all through December.",
+    "night": "Every row glows steadily. On another card a small fire of wood stacked in a square burns low in its embers and a neighbour stands by it, hands held out when the night is cold, while walkers with bowls of hot stew stroll past the lights and stop to sing. Such roadside fires of stacked wood are the older form of the custom, and carols and bowls of posole go with the evening. When the rain has just stopped, the row is first relit with the taper."
+  },
+  "weather": {
+    "rain": "Paper does not last in the rain, so the rows are electric lanterns, which exist too: set out without sand and switched on at dusk. Umbrellas come out, and at night the fire burns low.",
+    "storm": "In a storm the rows are electric lanterns, everyone hurries, only one walker comes past at night, and the fire is laid but left unlit, with nobody by it.",
+    "exceptional": "In exceptional weather the rows are electric lanterns, everyone hurries, and the fire is laid but left unlit, with nobody by it.",
+    "snow": "In snow the bags stand in it with snow on their cuffs, and each lit bag throws a pale gold pool of light on the snow; snow settles on hats and caps.",
+    "fog": "In fog everyone out of doors carries a soft glow; the bags still wait for dusk to be lit.",
+    "freezing": "When it is freezing the walkers wear scarves, hands are held out to the fire, breath shows in the air, and someone slips once on the ice.",
+    "cold": "When it is cold the walkers wear scarves and the neighbour by the fire holds out their hands to it.",
+    "cool": "On a cool night the walkers wear scarves and the neighbour by the fire holds out their hands to it.",
+    "warm": "On a warm night nobody needs the fire: the neighbour just stands by it, and the walkers go without scarves.",
+    "hot": "In the heat nobody needs the fire, the walkers go without scarves, and everyone out of doors sweats, by day and by night."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Luminaria",
+      "url": "https://en.wikipedia.org/wiki/Luminaria"
+    },
+    {
+      "publisher": "U.S. National Park Service",
+      "title": "Luminaria Traditions (2021)",
+      "url": "https://www.nps.gov/articles/000/luminaria-traditions.htm"
+    }
+  ]
+}

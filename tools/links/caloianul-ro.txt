@@ -1,0 +1,14 @@
+Monday: the clay doll is shaped and gets its eggshell cap | caloianul-ro:lead:0,sunny,morning,mild,18
+Tuesday: carried behind the reed banner, tucked in under flowers | caloianul-ro:day:0,sunny,morning,mild,18
+Tuesday, night: one girl by a soft light | caloianul-ro:day:0,clear-night,night
+Wednesday: the flowers wait, the girls look up, a dry cloud | caloianul-ro:day:1,partlycloudy,afternoon
+Wednesday, dry heat: drooping flowers, a white kerchief | caloianul-ro:day:1,sunny,afternoon,hot,33
+Thursday: the doll drifts on the water, a cloud brings drops | caloianul-ro:day:2,sunny,morning,mild,18
+Thursday, dawn: the doll is lifted out of the flowers | caloianul-ro:day:2,sunny,dawn,cool,10
+Thursday, rain: no umbrellas, arms up, the water runs full | caloianul-ro:day:2,rainy,afternoon
+Thursday, storm: umbrellas, the banner blown, a fast board | caloianul-ro:day:2,lightning,afternoon
+Thursday, frost: iced water, shawls, the board slides slowly | caloianul-ro:day:2,sunny,morning,freezing,-3
+Wednesday, snow: caps, snow on the blanket, catching flakes | caloianul-ro:day:1,snowy,afternoon,freezing,-2
+Thursday, fog: a glow on the reed and on the board | caloianul-ro:day:2,fog,morning
+Friday: the feast pie, the board drifting on | caloianul-ro:after:0,sunny,afternoon
+Saturday: the board without the doll, flowers on the water | caloianul-ro:after:1,sunny,afternoon

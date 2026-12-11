@@ -1,0 +1,10 @@
+18 Dec: the pig dreams | ignat-ro:lead:0,clear-night,night
+19 Dec: he wakes and packs | ignat-ro:lead:1,cloudy,morning
+The chase, snow: sled victory lap | ignat-ro:day,snowy,morning,freezing,-8
+The chase, freezing and clear: skates, farmer slips | ignat-ro:day,sunny,morning,freezing,-8
+The chase, fog: tiptoe behind the lantern | ignat-ro:day,fog,morning
+The chase, rain: leaf umbrella | ignat-ro:day,rainy,afternoon,mild,12
+The chase, night: lantern | ignat-ro:day,clear-night,night,mild,12
+The chase, heat: sunglasses | ignat-ro:day,sunny,afternoon,hot,33
+Afterglow day 1: free pig with an apple | ignat-ro:after:0,cloudy,afternoon
+Afterglow day 2: friends | ignat-ro:after:1,cloudy,afternoon

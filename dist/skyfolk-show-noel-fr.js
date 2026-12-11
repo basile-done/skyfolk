@@ -1,11 +1,11 @@
-// Skyfolk 0.2.9, show file "noel-fr": built from src/seasons/noel-fr.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "noel-fr": built from src/seasons/noel-fr.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "noel-fr";
-export const helpers = ["sleigh","tree"];
+export const helpers = ["props","sleigh","tree"];
 export default function (K) {
 "use strict";
-const { $, CALENDAR, DATE, LOOKS, PAL, blank, breath, bringerPass, bringerStops, defineSeason, dots, evening, fr, giftArt, giftsUnder, lazyArt, out, shown, smallHours, snowTop, stamp, sweat, treeOn, wrapsOn } = K;
+const { $, CALENDAR, DATE, LOOKS, PAL, blank, breath, bringerPass, bringerStops, defineSeason, dots, evening, fr, giftArt, giftsUnder, lazyArt, out, propDrop, shown, smallHours, snowTop, stamp, sweat, tint, treeOn, wrapsOn } = K;
 { // the show's own code
 // noel-fr: Noël in France, 24–25 Dec (lead-up 22–23 Dec: a child opens the day's window of the Advent calendar under the tree; the 24th by day the last window and the long table laid; from dusk on the 24th the réveillon: a parent carries the bûche to the table, a child lines up the family's shoes at the foot of the tree, and Père Noël walks over the cards with the hotte on his back and fills the shoes, no sleigh; the 25th the presents found in and around the shoes, a child takes one, the wrappings on the cards; afterglow 26 Dec: a grandmother brings a present for the wider family)
 //
@@ -53,8 +53,6 @@ const NF_PAL = {
   ...PAL,
   x: "#8e1f3a", z: "#5e1428", m: "#2b3a67", c: "#f1e6c8", q: "#c09050", h: "#7d5a2c", j: "#3a3446", f: "#3f6b4a", G: "#c9c9cf", t: "#ffd65a",
 }; // x wine robe, z its shadow, m navy, c cream, q h wicker, j dark coat, f green coat, G grey hair, t flame
-// Template capitals → palette letters ({ H: "a", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // The child, 10 × 14, facing right: H cap, A hair, S scarf, C coat, L
 // trousers, B boots. Front hand (8, 7). Frames: walk 0–3, jump 4, slip 5,
@@ -249,7 +247,6 @@ function walker(run, ctx, who, o) {
     },
   });
 }
-const drop = (a) => { const img = a.el.querySelector('img[data-look="prop"]'); if (img) img.remove(); };
 
 // ---- the scenes
 async function calendar(run, ctx, p) {
@@ -266,12 +263,12 @@ async function supper(run, ctx, p, tree) {
   const S = sprites(), cover = weatherOf(ctx).covered;
   const r = await walker(run, ctx, "parent", {
     name: "parent", speed: 54, frames: FRAMES(GIVE), prop: cover ? S.bucheCovered : S.buche,
-    stops: { sprite: S.table, id: "table", from: p.table, n: 0, ms: 1200 }, onStop: (spot, a) => drop(a),
+    stops: { sprite: S.table, id: "table", from: p.table, n: 0, ms: 1200 }, onStop: (spot, a) => propDrop(a),
   });
   if (run.dead || !r.done || !(await run.sleep(900)) || !tree) return;
   await walker(run, ctx, "kid", {
     name: "kid", speed: 56, frames: FRAMES(KNEEL), prop: S.shoesCarry, stops: rowStop(run),
-    onStop: (spot, a) => { drop(a); giftsUnder(run, tree, row(S, p, EMPTY, 0)); },
+    onStop: (spot, a) => { propDrop(a); giftsUnder(run, tree, row(S, p, EMPTY, 0)); },
   });
   await run.sleep(1400);
 }
@@ -295,7 +292,7 @@ async function visit(run, ctx, p, tree) {
   const S = sprites();
   await walker(run, ctx, "granny", {
     name: "granny", speed: 46, frames: FRAMES(GIVE), prop: giftArt(...GIFTS[2]), stops: rowStop(run),
-    onStop: (spot, a) => { drop(a); if (tree) giftsUnder(run, tree, row(S, p, null, 3)); },
+    onStop: (spot, a) => { propDrop(a); if (tree) giftsUnder(run, tree, row(S, p, null, 3)); },
   });
   await run.sleep(1500);
 }

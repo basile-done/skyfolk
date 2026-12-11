@@ -1,4 +1,4 @@
-// route: a group on a route with its stops and cues (groupPass), the legs it walks (legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard), one member walking it (walkRoute, walkOff, legHop) and routes through given cards (routeVia, routeStops)
+// route: a group on a route with its stops and cues (groupPass), the legs it walks (legDir, onLeg, trailSpot, stretchLeg, cardLeg, edgeLeg, legOnCard), one member walking it (walkRoute, walkOff, legHop), routes through given cards (routeVia, routeStops) and a visit to a card (routeToCard, routeStepIn, routeStepOut)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "A group on a route".
 
 const legDir = (L) => Math.sign(L.x1 - L.x0) || 1;
@@ -44,6 +44,35 @@ function routeVia(run, o = {}) {
     if (n > top) { best = legs; top = n; }
   }
   return best;
+}
+// A route to the card of element el for a visit to something on it: from
+// side, up to 3 legs (o.whole: 4, and the legs after it kept too), over
+// cards with o.room px above them (56), from o.cards (the platforms). The
+// legs end on el's card; when no route reaches it, one leg along that card
+// (12 px in). → { legs, k (the leg on el's card), card } or null (el is no
+// card of o.cards).
+function routeToCard(run, el, side, o = {}) {
+  const cards = o.cards || DECOR.forPass(run.owner), card = cards.find((c) => c.el === el);
+  if (!card) return null;
+  const legs = routeVia(run, { cards, side, want: new Set([el]), max: o.whole ? 4 : 3, room: o.room || 56 }), k = legOnCard(legs, el);
+  if (k < 0) return { legs: [cardLeg(card, side, 12)], k: 0, card };
+  return { legs: o.whole ? legs : legs.slice(0, k + 1), k, card };
+}
+// A visit's figure a fades in where it stands, at x on leg X.L facing d,
+// over ms (800), at y (the leg's), in frame f (6: standing): someone at
+// home, or out of the fog. X: { C, L }. → true (once halted it throws
+// STOP, as $ does).
+async function routeStepIn(X, a, x, d, ms = 800, y = X.L.y, f = 6) {
+  const { C } = X;
+  C.place(a, x, y, d); C.pose(a, f, d);
+  return $(C.move(a.el, [{ ...C.at(a, x, y), opacity: 0 }, { ...C.at(a, x, y), opacity: 1 }], ms));
+}
+// A visit's figure a leaves: step px (26) back along leg X.L towards dir,
+// then a hop down, faded out. → false once halted.
+async function routeStepOut(X, a, dir, step = 26) {
+  const { C, L } = X, x = onLeg(L, a.x + dir * step);
+  if (Math.abs(x - a.x) > 4 && !(await C.walk(a, L, x))) return false;
+  return C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + dir * 22, a.y + 30), opacity: 0 }], 520, "ease-in");
 }
 // the stops in route order, none on a leg after the one that ends it
 function routeStops(legs, stops) {
@@ -94,14 +123,23 @@ async function walkOff(C, legs, m, o) {
   const L = legs[legs.length - 1];
   return (await walkRoute(C, legs, m, legs.length - 1, L.x1, o)) && C.exit(m.a, legDir(L));
 }
-// list[0] leads, the others ({ a }) follow on the route, stopping at its stops → true if all walked it
+// list[0] leads, the others ({ a }) follow on the route, stopping at its stops → true if all walked it.
+// A stop with indoor: true is at a thing indoors (docs/DECISIONS.md, "Indoors"): each steps in as it
+// arrives (LOOKS.inside) and out again once the stop's beat is over, unless the walk was halted.
 async function groupPass(C, legs, list, o = {}) {
   const run = C.run, fixed = !C.tied, line = o.formation === "line", beat = o.beat || (line ? "lead" : "all");
   if (!legs) legs = [edgeLeg(o.side, o.edge)];
   const gap = o.gap || 26, lead = list[0], stops = routeStops(legs, o.stops || []), SL = o.slip, slipped = new Set();
   const val = (v, m) => (typeof v === "function" ? v(m) : v), ok = () => !C.halted && !run.dead;
   const stand = (m, d) => { const f = val(o.stand, m); if (f != null) C.pose(m.a, f, d); };
-  const act = async (s, m) => (await (o.act ? o.act(s, m) : s.action(m, s))) !== false && ok();
+  const act = async (s, m) => {
+    const r = (await (o.act ? o.act(s, m) : s.action(m, s))) !== false && ok();
+    if (s.indoor && r) {
+      if (s.beat === "each") LOOKS.inside(m.a.el, false);
+      else { s.over = true; list.forEach((q) => LOOKS.inside(q.a.el, false)); }
+    }
+    return r;
+  };
   const spotOf = (s, m, i) => {
     if (s.spots) return s.spots[i];
     if (o.spot) return o.spot(s, m, i);
@@ -150,6 +188,7 @@ async function groupPass(C, legs, list, o = {}) {
         if (sp.leg !== g) continue;
         for (const w of sp.path || [sp]) { if (o.via) o.via(m, w); if (!(await stepTo(m, L, g, w.x))) return false; }
         m.moving = false;
+        if (s.indoor && !s.over) LOOKS.inside(a.el);
         if (o.arrive) o.arrive(m, s, legs[sp.leg]); else stand(m, d);
         if (s.beat === "each") { if (!(await act(s, m))) return false; } else {
           s.n++;
@@ -172,6 +211,6 @@ async function groupPass(C, legs, list, o = {}) {
     return fixed || C.exit(a, legDir(legs[legs.length - 1]));
   };
   // a stop the leader sits out is played by each member; the leader waits only for the members a stop admits
-  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; s.beat = s.who && !s.who(lead, 0) ? "each" : beat; s.need = list.filter((q, i) => !s.who || s.who(q, i)).length; });
+  stops.forEach((s) => { s.n = 0; s.done = false; s.ok = true; s.over = false; s.beat = s.who && !s.who(lead, 0) ? "each" : beat; s.need = list.filter((q, i) => !s.who || s.who(q, i)).length; });
   return (await Promise.all(list.map((m, i) => walker(m, i).then((r) => { if (m === lead) gone = true; return r; })))).every(Boolean);
 }

@@ -17,30 +17,30 @@ describe("parseUrlPreview", () => {
   });
 
   test("tokens in any order are classified", () => {
-    const want = { season: "paste:day:1", overrides: { condition: "snowy", phase: "night", temperature: -5 }, force: false };
-    for (const v of ["paste:day:1,snowy,night,-5", "-5,night,snowy,paste:day:1", " Night , SNOWY,,-5 ,paste:day:1 "]) {
+    const want = { season: "paste-ro:day:1", overrides: { condition: "snowy", phase: "night", temperature: -5 }, force: false };
+    for (const v of ["paste-ro:day:1,snowy,night,-5", "-5,night,snowy,paste-ro:day:1", " Night , SNOWY,,-5 ,paste-ro:day:1 "]) {
       const r = P(`?sf_preview=${encodeURIComponent(v)}`);
       assert.deepEqual({ season: r.season, overrides: r.overrides, force: r.force }, want, v);
       assert.deepEqual(r.unknown, []);
     }
-    assert.equal(P("?sf_preview=paste:day:1,snowy,night,-5").label, "paste:day:1 · snowy · night · -5°");
+    assert.equal(P("?sf_preview=paste-ro:day:1,snowy,night,-5").label, "paste-ro:day:1 · snowy · night · -5°");
   });
 
   test("every kind: conditions with hyphens, bands, phases, dates, force", () => {
-    const r = P("?sf_preview=clear-night,freezing,dusk,2026-12-24,force,christmas");
+    const r = P("?sf_preview=clear-night,freezing,dusk,2026-12-24,force,craciun-ro");
     assert.deepEqual(r.overrides, { condition: "clear-night", band: "freezing", phase: "dusk", date: "2026-12-24" });
-    assert.equal(r.season, "christmas");
+    assert.equal(r.season, "craciun-ro");
     assert.equal(r.force, true);
-    assert.equal(r.label, "christmas · clear-night · dusk · freezing · 2026-12-24 · force");
+    assert.equal(r.label, "craciun-ro · clear-night · dusk · freezing · 2026-12-24 · force");
     for (const c of Object.keys(T.SF.FAMILY)) assert.equal(P(`?sf_preview=${c}`).overrides.condition, c);
     for (const ph of ["night", "dawn", "morning", "afternoon", "dusk"]) assert.equal(P(`?sf_preview=${ph}`).overrides.phase, ph);
     for (const b of T.SF.ORDER) assert.equal(P(`?sf_preview=${b}`).overrides.band, b);
   });
 
   test("season specs: id, id:part, id:part:index; bad ones are unknown", () => {
-    assert.equal(P("?sf_preview=christmas:lead").season, "christmas:lead");
-    assert.equal(P("?sf_preview=christmas:after:1").season, "christmas:after:1");
-    for (const bad of ["easter", "christmas:soon", "christmas:day:x", "christmas:day:-1", "christmas:day:", "christmas:day:1:2"]) {
+    assert.equal(P("?sf_preview=craciun-ro:lead").season, "craciun-ro:lead");
+    assert.equal(P("?sf_preview=craciun-ro:after:1").season, "craciun-ro:after:1");
+    for (const bad of ["easter", "craciun-ro:soon", "craciun-ro:day:x", "craciun-ro:day:-1", "craciun-ro:day:", "craciun-ro:day:1:2"]) {
       const r = P(`?sf_preview=${bad}`);
       assert.equal(r.season, null, bad);
       assert.deepEqual(r.unknown, [bad]);
@@ -48,10 +48,10 @@ describe("parseUrlPreview", () => {
   });
 
   test("at most one season (and one of each kind): later ones are listed as unknown", () => {
-    const r = P("?sf_preview=christmas,paste,snowy,rainy");
-    assert.equal(r.season, "christmas");
+    const r = P("?sf_preview=craciun-ro,paste-ro,snowy,rainy");
+    assert.equal(r.season, "craciun-ro");
     assert.equal(r.overrides.condition, "snowy");
-    assert.deepEqual(r.unknown, ["paste", "rainy"]);
+    assert.deepEqual(r.unknown, ["paste-ro", "rainy"]);
   });
 
   test("numbers: negatives, decimals, a plus sign, a trailing degree sign", () => {
@@ -65,8 +65,8 @@ describe("parseUrlPreview", () => {
   });
 
   test("separate parameters, also mixed with sf_preview (sf_preview wins)", () => {
-    const r = P("?sf_season=paste:day&sf_weather=snowy&sf_phase=night&sf_band=cold&sf_temp=-2.5&sf_date=2027-05-02&sf_motion=force");
-    assert.equal(r.season, "paste:day");
+    const r = P("?sf_season=paste-ro:day&sf_weather=snowy&sf_phase=night&sf_band=cold&sf_temp=-2.5&sf_date=2027-05-02&sf_motion=force");
+    assert.equal(r.season, "paste-ro:day");
     assert.deepEqual(r.overrides, { condition: "snowy", phase: "night", band: "cold", temperature: -2.5, date: "2027-05-02" });
     assert.equal(r.force, true);
     const m = P("?sf_preview=rainy&sf_weather=snowy&sf_phase=snowy");
@@ -142,7 +142,7 @@ describe("parseUrlPreview", () => {
   });
 
   test("sf_selftest present: the self-test owns the page", () => {
-    const r = P("?sf_selftest=1&sf_season=christmas&sf_preview=snowy");
+    const r = P("?sf_selftest=1&sf_season=craciun-ro&sf_preview=snowy");
     assert.equal(r.selftest, true);
     assert.equal(r.season, null);
     assert.deepEqual(r.overrides, {});
@@ -175,7 +175,7 @@ describe("remembered for the page (module variable, nothing stored)", () => {
     at("?sf_preview=nonsense");
     assert.equal(T.urlPreview(), null);
     at("?sf_preview=snowy");
-    at("?sf_selftest=1&sf_season=christmas");
+    at("?sf_selftest=1&sf_season=craciun-ro");
     assert.equal(T.urlPreview(), null);
   });
 
@@ -211,28 +211,28 @@ describe("precedence: URL > setPreview() > YAML", () => {
   });
 
   test("the URL season wins over seasonal_preview; an explicit playSeasonal id over both", () => {
-    const el = card({ seasonal_preview: "christmas:day" }, hass("sunny", { temperature: 10 }));
-    assert.equal(T.seasonFor(el).id, "christmas");
-    at("?sf_preview=paste:day:0");
-    assert.deepEqual([T.seasonFor(el).id, T.seasonFor(el).part], ["paste", "day"]);
+    const el = card({ seasonal_preview: "craciun-ro:day" }, hass("sunny", { temperature: 10 }));
+    assert.equal(T.seasonFor(el).id, "craciun-ro");
+    at("?sf_preview=paste-ro:day:0");
+    assert.deepEqual([T.seasonFor(el).id, T.seasonFor(el).part], ["paste-ro", "day"]);
     assert.equal(T.seasonFor(el, "snowman").id, "snowman");
   });
 
   test("a URL date picks the season by the calendar; with a season spec the spec wins", () => {
     const el = card({}, hass("sunny", { temperature: 10 }));
     at("?sf_preview=2026-12-25");
-    assert.equal(T.seasonFor(el).id, "christmas");
-    at("?sf_preview=2026-12-25,paste");
-    assert.equal(T.seasonFor(el).id, "paste");
+    assert.equal(T.seasonFor(el).id, "craciun-ro");
+    at("?sf_preview=2026-12-25,paste-ro");
+    assert.equal(T.seasonFor(el).id, "paste-ro");
   });
 
   test("the strip tag names the URL spec; force overrides reduced motion only while set", () => {
     const el = card({}, hass("sunny", { temperature: 10 }));
     const tag = el.shadowRoot.querySelector(".p");
     assert.equal(tag.hidden, true);
-    at("?sf_preview=paste:day:1,snowy,night,-5");
+    at("?sf_preview=paste-ro:day:1,snowy,night,-5");
     el.hass = el._hass;
-    assert.deepEqual([tag.hidden, tag.textContent], [false, "PREVIEW paste:day:1 · snowy · night · -5°"]);
+    assert.deepEqual([tag.hidden, tag.textContent], [false, "PREVIEW paste-ro:day:1 · snowy · night · -5°"]);
     at("?sf_preview=off");
     el.setPreview({ condition: "fog" });
     assert.deepEqual([tag.hidden, tag.textContent], [false, "preview"]);
@@ -245,5 +245,34 @@ describe("precedence: URL > setPreview() > YAML", () => {
       at("?sf_preview=off");
       assert.equal(T.SHOW.reduced(), true);
     } finally { globalThis.window.matchMedia = mm; }
+  });
+});
+
+describe("the sky token (sky:0, sky:1, sf_sky)", () => {
+  afterEach(reset);
+  test("parsed like rising and noon, labelled sky 0 or sky 1", () => {
+    assert.deepEqual(P("?sf_preview=sky:0").overrides, { sky: false });
+    assert.deepEqual(P("#sf_preview=snowy,sky:1").overrides, { condition: "snowy", sky: true });
+    assert.equal(P("?sf_preview=sky").overrides.sky, true);
+    assert.equal(P("?sf_preview=sky:0").label, "sky 0");
+    assert.equal(P("?sf_preview=snowy,sky:1").label, "snowy · sky 1");
+    assert.equal(P("?sf_sky=0").overrides.sky, false);
+    assert.equal(P("", "#sf_sky=1").overrides.sky, true);
+    assert.equal(P("?sf_preview=sky:1&sf_sky=0").overrides.sky, true, "sf_preview wins");
+    for (const bad of ["sky:2", "sky:", "sky:true", "skies"]) assert.deepEqual(P(`?sf_preview=${bad}`).unknown, [bad], bad);
+    assert.deepEqual(P("?sf_sky=off").unknown, ["sf_sky=off"]);
+  });
+  test("the address wins over the option, both ways; the strip shows the PREVIEW tag", () => {
+    const off = card({ sky: false }, hass("sunny", { temperature: 10 })), on = card({}, hass("sunny", { temperature: 10 }));
+    at("?sf_preview=sky:1");
+    assert.equal(T.skyOn(off), true);
+    off.hass = off._hass;
+    const tag = off.shadowRoot.querySelector(".p");
+    assert.deepEqual([tag.hidden, tag.textContent], [false, "PREVIEW sky 1"]);
+    at("?sf_preview=sky:0");
+    assert.equal(T.skyOn(on), false);
+    assert.equal(T.puddlesOn(on), false, "the puddles follow the forced sky");
+    at("?sf_preview=off");
+    assert.deepEqual([T.skyOn(on), T.skyOn(off)], [true, false]);
   });
 });

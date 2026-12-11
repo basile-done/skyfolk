@@ -246,7 +246,7 @@
       intensity: Number($("int").value), band_strength: Number($("bs").value), phase_strength: Number($("ps").value),
       versions: { intensity: 2, band_strength: 2, phase_strength: 2 },
       feels_like: $("feels").checked,
-      ...($("xmas").checked ? { seasonal_preview: "christmas" } : {}),
+      ...($("xmas").checked ? { seasonal_preview: "craciun-ro" } : {}),
     });
     const [elevation, rising] = SUN[phase];
     card.hass = {
@@ -273,7 +273,7 @@
     const s = $("sheet"); const c = s.dataset.collapsed !== "true";
     s.dataset.collapsed = String(c); $("toggle").textContent = c ? "Show" : "Hide"; $("toggle").setAttribute("aria-expanded", String(!c));
   });
-  $("play").addEventListener("click", () => card.playSeasonal("christmas"));
+  $("play").addEventListener("click", () => card.playSeasonal("craciun-ro"));
   let tourTimer = null, tourIdx = 0;
   $("tour").addEventListener("change", () => {
     clearInterval(tourTimer); tourTimer = null;

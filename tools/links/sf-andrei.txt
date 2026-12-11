@@ -1,9 +1,0 @@
-Lead-up day 1: the girl hangs garlic | sf-andrei:lead:0,cloudy,morning
-Eve, clear night: wolf howls, first ghost | sf-andrei:lead:1,clear-night,night
-The day, morning: sowing wheat | sf-andrei:day,cloudy,morning
-The day, clear night: wolves and ghosts | sf-andrei:day,clear-night,night
-The day, fog at night: more, fainter ghosts | sf-andrei:day,fog,night
-The day, rain at night: ghosts shelter under cards | sf-andrei:day,rainy,night
-The day, snow at night: wolf tracks | sf-andrei:day,snowy,night,freezing,-8
-Afterglow day 1: short sprouts | sf-andrei:after:0,cloudy,morning
-Afterglow day 2: tall wheat, ghost waves goodbye | sf-andrei:after:1,cloudy,dusk

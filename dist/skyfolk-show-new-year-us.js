@@ -1,11 +1,11 @@
-// Skyfolk 0.2.9, show file "new-year-us": built from src/seasons/new-year-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "new-year-us": built from src/seasons/new-year-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "new-year-us";
-export const helpers = ["fireworks","midnight","trail"];
+export const helpers = ["diary","fireworks","midnight","trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, boxesOf, breath, byTop, cardPass, castPass, confettiFall, confettiOn, defineSeason, evening, firstBox, follow, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, grid, lazyArt, midnightBeat, out, perches, px, rule, smallHours, snowTop, sweat } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, boxesOf, breath, byTop, cardPass, castPass, confettiFall, confettiOn, defineSeason, diaryOf, evening, firstBox, follow, followTrail, fr, frameHtml, fwRects, fwVolley, glowHtml, grid, lazyArt, midnightBeat, out, perches, px, rule, smallHours, snowTop, sweat, tint, trailPose } = K;
 { // the show's own code
 // new-year-us: New Year in the United States, 31 Dec–1 Jan (31 Dec: a plain ball at the top of its pole on a card; a passer-by looks up at it in the morning and a crowd in winter coats gathers by it in the afternoon; in the evening the ball is lit and the crowd puts on paper hats, then the lit ball slides down the pole, confetti falls, horns and rattles sound and fireworks go up above the cards; 1 Jan: confetti lies on the cards, two of the crowd walk home in their hats in the small hours, a quiet walk by day and in the evening)
 //
@@ -58,8 +58,6 @@ const NY_PAL = {
   ...PAL,
   c: "#b8323a", m: "#2c3e66", f: "#2f6b4f", j: "#a8714a", h: "#7d838c", i: "#c3c8d0", q: "#f2c443", t: "#fff1c4", p: "#f49ac1", z: "#8e5bc4",
 }; // c red coat, m navy coat, f green coat, j a darker skin, h i steel dark and light, q gold, t warm white, p pink, z purple paper
-// Template capitals (and s, the skin) → palette letters; unknown capitals clear.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Zs]/g, (ch) => map[ch] || (ch === "s" ? "s" : "."))));
 
 // A grown-up, 12 × 18, facing right, two clear rows on top for the paper
 // hat: H hair, W scarf, C a long winter coat, L trousers, B boots. Frames:
@@ -109,7 +107,7 @@ const PEOPLE = {
   friend: { name: "friend", frames: ADULT, tint: { H: "k", W: "v", C: "f", L: "a", B: "k" } },
 };
 const CROWD = Object.keys(PEOPLE);
-const people = (who) => tint(PEOPLE[who].frames, PEOPLE[who].tint);
+const people = (who) => tint(PEOPLE[who].frames, PEOPLE[who].tint, "s");
 
 // A paper hat, 5 × 3: a striped cone with a bobble, pinned on the head
 // (HAT_AT: px from the figure's frame) in its wearer's colours.
@@ -129,7 +127,7 @@ const BALL_END = 19, STEP = 300;
 
 const NY = (frames, o = {}) => ({ frames, pal: NY_PAL, ...o });
 const ART = {
-  ...Object.fromEntries(CROWD.flatMap((who) => [[who, NY(people(who))], [`${who}Snow`, NY(snowTop(people(who), { rel: true }), { ring: false })], [`${who}Hat`, NY(tint([HAT], HATS[who]))]])),
+  ...Object.fromEntries(CROWD.flatMap((who) => [[who, NY(people(who))], [`${who}Snow`, NY(snowTop(people(who), { rel: true }), { ring: false })], [`${who}Hat`, NY(tint([HAT], HATS[who], "s"))]])),
   pole: NY([POLE]), ball: NY(BALL),
 };
 const sprites = lazyArt(ART);
@@ -240,17 +238,6 @@ const NOISE = [[HORN, STAND], [RATTLE, RATTLE2], [CHEER, JUMP], [CHEER, HORN]];
 const noise = (A) => A.map((a, i) => [a, a.who === "kid" ? NOISE[2] : NOISE[i % 4 === 2 ? 3 : i % 4]]);
 // Hold poses on the card; strolling along the bottom (no cards), only wait.
 const pose = (C, g, poses, ms) => (g ? C.hold(poses, ms, 300) : C.wait(ms));
-// A follower's frame from its movement on the trail: walking, jumping or standing.
-function trailPose(run, s, m) {
-  const f = Math.abs(m.dy) > 1.5 ? JUMP : Math.abs(m.dx) > 0.3 ? -1 : STAND;
-  if (s.frame === f) return;
-  s.frame = f;
-  if (s.loops) s.loops.forEach((a) => a.cancel());
-  s.loops = null;
-  const imgs = [...s.el.querySelectorAll("img.st")];
-  if (f < 0) s.loops = imgs.map((img) => run.loop(img, s.w, s.cycle, 4));
-  else imgs.forEach((img) => { img.style.transform = `translateX(${-f * s.w}px)`; });
-}
 // Two walk over the cards, one on the other's trail.
 async function together(run, ctx, lead, follow, o = {}) {
   if (!(await run.settle(1500))) return false;
@@ -347,16 +334,10 @@ const SCENES = {
 };
 
 // ---- one sequence
-// What this date has seen, kept on the card for the windows that follow
-// (a new date starts afresh).
-function dateState(run) {
-  const o = run.owner, had = o.nyDate;
-  return had && had.day === run.day ? had : (o.nyDate = { day: run.day, st: {} });
-}
 async function newYearUs(run, ctx) {
   run.ny = run.ny || {};
   if (!(await run.settle(1500))) return;
-  const D = dateState(run), p = plan(ctx, D.st);
+  const D = diaryOf(run, "nyDate"), p = plan(ctx, D.st);
   scenery(run, ctx, p);
   await SCENES[p.scene](run, ctx, p, D.st);
 }

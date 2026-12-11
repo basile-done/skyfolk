@@ -3,7 +3,7 @@
 // plain script. It is the run to do before a merge to main or a release;
 // GitHub Actions then runs it once more on the pull request to main.
 //
-//   npm run test:full                     # everything: 200 shards, 40 at a time (the first 40 10 s apart)
+//   npm run test:full                     # everything: 300 shards, 40 at a time (the first 40 20 s apart)
 //   npm run test:full -- --count 20       # another count (20: the workflow's)
 //   npm run test:full -- --jobs 8         # at most 8 shards at once (default: LOCAL_JOBS, 40)
 //   npm run test:full -- --shards 3,7     # only these shards (after the unit step)
@@ -27,9 +27,9 @@
 //      GitHub Actions each shard builds its own);
 //   4. npm run test:shard -- <n>/<count> for every shard of
 //      tests/tools/shards.mjs, --jobs of them at a time, each with its two
-//      browsers (--test-concurrency=2) and a 35-minute limit. Every shard
+//      browsers (--test-concurrency=2) and a 55-minute limit. Every shard
 //      runs even when another fails (fail-fast off). The plan is the
-//      workflow's, cut into LOCAL_COUNT (200) shards where the workflow has
+//      workflow's, cut into LOCAL_COUNT (300) shards where the workflow has
 //      CI_COUNT (20) (tests/tools/shards.mjs); --count gives another. With
 //      more shards than the plan has units (a file, a show), some shards are
 //      empty: they are skipped, not started and not counted. Shards
@@ -50,7 +50,7 @@
 // compare.md, and artifacts/, the failure screenshots this run left in
 // tests/artifacts/. The exit code is 0 only when every step passed.
 //
-// Flat reporting: with 200 shards, a line per shard is noise. The console
+// Flat reporting: with 300 shards, a line per shard is noise. The console
 // shows a header, one line per step before the shards, a progress line every
 // PROGRESS_MINUTES (5), a line only for a shard that failed or timed out, and
 // one totals line. summary.md gives the totals and a row only for the steps
@@ -123,7 +123,7 @@ export function readUnitMarker(file = UNIT_MARKER) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; }
 }
 export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_SHARD, `${n}/${count}`);
-// LOCAL_COUNT shards (200, one file or show each, about 170 not empty), by default LOCAL_JOBS (40) at a
+// LOCAL_COUNT shards (300, one file or show each, about 200 not empty), by default LOCAL_JOBS (40) at a
 // time with the GPU, one per three CPU threads without it; the first wave
 // starts STAGGER_SECONDS apart, and after it a shard that ends makes room
 // for the next at once. A shard of one file uses one browser (its second
@@ -135,7 +135,7 @@ export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_S
 // ~100% and failed 7 timing checks, while 6 at once used ~17% and passed
 // (6 December 2026). A shard's time is mostly the shows' own playing time,
 // so fewer at once barely slows each shard (about 13 minutes either way).
-export const STAGGER_SECONDS = 10;
+export const STAGGER_SECONDS = 20;
 export const LOCAL_JOBS = 40;
 export const defaultJobs = (count = LOCAL_COUNT, cpus = os.availableParallelism?.() ?? os.cpus().length, gpu = true) => Math.max(1, Math.min(count, gpu ? LOCAL_JOBS : Math.floor(cpus / 3)));
 // Run every item with at most jobs at once, longest-first as given: each

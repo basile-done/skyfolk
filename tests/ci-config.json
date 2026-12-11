@@ -1,4 +1,4 @@
 {
   "unit": { "shards": 20, "shardMinutes": 15, "wholeMinutes": 60 },
-  "browser": { "shards": 20, "shardMinutes": 35 }
+  "browser": { "shards": 20, "shardMinutes": 55 }
 }

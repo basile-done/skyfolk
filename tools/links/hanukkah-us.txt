@@ -1,0 +1,16 @@
+The eve, morning: the lamp set on the sill, one candle on the right and the helper candle | hanukkah-us:lead,sunny,morning,rising,8
+The eve, dusk: the helper candle lit, then the first light on the right; a passer-by stops to look | hanukkah-us:lead,partlycloudy,dusk,rising:0,5
+The eve, small hours: the window, the sill still bare; the parent looks out | hanukkah-us:lead,clear-night,night,rising,2
+Third day, afternoon: four candles set from the right, then the dreidel | hanukkah-us:day:2,sunny,afternoon,10
+Third day, evening: the helper lit, four lights newest first, the family sings | hanukkah-us:day:2,clear-night,night,rising:0,3
+Third day, small hours: last night's three burned down | hanukkah-us:day:2,clear-night,night,rising,1
+Seventh day, evening: all eight lights and the helper, steady | hanukkah-us:day:6,clear-night,night,rising:0,0
+Eighth day, afternoon: nothing set, the dreidel by the empty lamp | hanukkah-us:day:7,cloudy,afternoon,6
+Eighth day, evening: the window stays dark; the family looks and goes in | hanukkah-us:day:7,clear-night,night,rising:0,2
+Evening, rain: the passer-by under an umbrella, the lights unchanged | hanukkah-us:day:1,rainy,night,rising:0,8
+Evening, snow: snow on the cards and hats, the lamp lit | hanukkah-us:day:3,snowy,night,rising:0,freezing,-4
+Evening, storm: the passer-by hurries | hanukkah-us:day:4,lightning-rainy,dusk,rising:0,12
+Afternoon, fog: the lamp unlit, a soft glow on the figures | hanukkah-us:day:3,fog,afternoon,6
+Afternoon, hot: the figures sweat; the lamp unlit | hanukkah-us:day:3,sunny,afternoon,hot,32
+The eve, morning, ice: once the lamp is set, a passer-by comes to look and slips on the way | hanukkah-us:lead,sunny,morning,freezing,-3
+Phone: the window and the family on one card | hanukkah-us:day:5,clear-night,night,rising:0,4

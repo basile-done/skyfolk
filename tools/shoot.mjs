@@ -7,8 +7,8 @@
 //   --demo=home|outside|gallery (default home), --amb=auto|day|night|snow|night-snow,
 //   --height=800, --scale=1
 // Example:
-//   node tools/shoot.mjs "paste:day:1,sunny,morning" /tmp/shots/paste-hunt 1280 3,7,12,18,26
-//   node tools/shoot.mjs "unu-iunie:day,sunny,afternoon,22" /tmp/shots/kite --demo=outside
+//   node tools/shoot.mjs "paste-ro:day:1,sunny,morning" /tmp/shots/paste-hunt 1280 3,7,12,18,26
+//   node tools/shoot.mjs "unu-iunie-ro:day,sunny,afternoon,22" /tmp/shots/kite --demo=outside
 //
 // It builds the card from src/ (tests/.build/), serves this repository on
 // 127.0.0.1, opens tests/browser/mock/index.html?sf_preview=<tokens> in

@@ -24,7 +24,7 @@
 // (versionsFor).
 
 // The README's order of the options.
-const KEY_ORDER = ["type", "entity", "sun", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "breaks", "play_minutes", "break_minutes", "puddles", "seasonal_preview", "preview", "versions"];
+const KEY_ORDER = ["type", "entity", "sun", "sky", "intensity", "feels_like", "band_strength", "phase_strength", "bands", "seasonal", "shows", "seasons", "breaks", "play_minutes", "break_minutes", "puddles", "seasonal_preview", "preview", "versions"];
 // Skyfolk's own options without a control ("Also set in YAML"); other keys
 // (Home Assistant's, other tools' such as card_mod) are kept silently.
 const UNCONTROLLED = ["preview", "seasonal_preview"];
@@ -42,7 +42,8 @@ const SEARCH_MAX = 64;
 
 const holidaysOf = () => SEASONS.filter((s) => !isEveryday(s));
 const everydayOf = () => SEASONS.filter(isEveryday);
-const byId = (id) => SEASONS.find((s) => s.id === id) || null;
+// A show by id; an old id (SHOW_ALIASES) gives its new show, so a config that names one shows it ticked.
+const byId = (id) => showById(id);
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x)) && b.every((x) => a.includes(x));
 // Calendars in a fixed order: the core's list first, then any other id (a
 // calendar of a newer release, kept), alphabetically; each once.
@@ -210,7 +211,7 @@ const CHANGE = {
     if (!Object.keys(b).length) delete c.bands;
     return canonical(c, Object.keys(cfg));
   },
-  // Switches by id: { rusalii: false, snowman: true }. Unknown ids are ignored.
+  // Switches by id: { "rusalii-ro": false, snowman: true }. Unknown ids are ignored.
   shows(cfg, set) {
     if (!readable(cfg)) return cfg;
     return canonical(showsSet(gated(cfg), set), Object.keys(cfg));
@@ -267,6 +268,9 @@ function effective(cfg) {
   const d = cardSettings(isPlainMap(cfg) ? cfg : {});
   return { ...d, entity: typeof d.entity === "string" ? d.entity : "", bands: { ...SF.BANDS_DEFAULT, ...(isPlainMap(d.bands) ? d.bands : {}) } };
 }
+// Is the sky off (sky: false)? The texts that speak of the sky then say
+// the same without it (skyTr).
+const noSky = (cfg) => effective(cfg).sky === false;
 
 // The number of holidays of a calendar's half ("national", "regional").
 const halfCount = (calendar, half) => holidaysOf().filter((s) => (s.cultures || []).includes(calendar) && holidayKind(s) === half).length;
@@ -343,13 +347,61 @@ function weatherNotes(raw, h) {
   const id = st ? weatherEntity(e.entity || undefined, st) : null, w = id ? st[id] : null;
   if (!w || w.state === "unavailable" || w.state === "unknown") return [];
   const a = w.attributes || {};
-  if (!hasNumber(a.temperature)) return [{ key: "capTemp", text: tr("capTemp", { id }), short: tr("warn.capTemp", { id }) }];
+  if (!hasNumber(a.temperature)) return [{ key: "capTemp", text: skyTr("capTemp", { id }, !e.sky), short: tr("warn.capTemp", { id }) }];
   if (!e.feels_like) return [];
   const gone = ["humidity", "wind"].filter((k) => !hasNumber(a[k === "wind" ? "wind_speed" : k]));
   if (!gone.length) return [];
   const no = (k) => tr(`cap.${k}`);
   return [{ key: "capFeels", text: tr("capFeels", { id, what: gone.map(no).join(` ${tr("andNo")} `), guess: andList(gone.map((k) => tr(`guess.${k}`))) }), short: tr("warn.capFeels") }];
 }
+// A background of the view's own (docs/DECISIONS.md, "The sky"): Home
+// Assistant draws it in hui-view-background, over the sky, and the card
+// never overrides it. The editor only reads it, to say so: from the view's
+// configuration (`background`: a CSS value, or the map Home Assistant's
+// view settings write, { image: { media_content_id }, opacity, ... }, an
+// image given as text too; opacity 0 is none), or from the page (a
+// hui-view-background whose inline --view-background paints something:
+// Home Assistant sets it there when the view has a background and removes
+// it otherwise). Nothing is written to the page.
+const NO_PAINT = ["", "none", "transparent", "initial", "unset", "inherit", "revert", "revert-layer"];
+const paints = (v) => typeof v === "string" && !NO_PAINT.includes(v.trim().toLowerCase());
+function viewHasBackground(view) {
+  const b = isPlainMap(view) ? view.background : null;
+  if (paints(b)) return true;
+  if (!isPlainMap(b) || (b.opacity != null && Number(b.opacity) === 0)) return false;
+  return paints(b.image) || (isPlainMap(b.image) && paints(b.image.media_content_id));
+}
+// Where the page's view background is: the shadow root of hui-root above a
+// Skyfolk or today card on the dashboard (cards: those on the page), else
+// home-assistant-main's (never the edit dialog's), else null.
+function viewBgRoot(cards = []) {
+  for (const c of cards) {
+    if (!lovelaceOf(c)) continue; // the dialog's preview has no dashboard above it
+    const root = ancestors(c).find((n) => n.localName === "hui-root" && n.shadowRoot);
+    if (root) return root.shadowRoot;
+  }
+  const ha = typeof document !== "undefined" && document.querySelector("home-assistant");
+  const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector("home-assistant-main");
+  return (main && main.shadowRoot) || null;
+}
+// The view backgrounds under root, through the shadow roots (at most
+// VIEW_BG.nodes elements looked at): true when one paints.
+const VIEW_BG = { tag: "hui-view-background", prop: "--view-background", nodes: 5000 };
+function pageViewBackground(root) {
+  const roots = root ? [root] : [];
+  let n = 0;
+  while (roots.length) {
+    const r = roots.pop();
+    if (!r || typeof r.querySelectorAll !== "function") continue;
+    for (const el of r.querySelectorAll("*")) {
+      if (++n > VIEW_BG.nodes) return false;
+      if (el.shadowRoot) roots.push(el.shadowRoot);
+      if (el.localName === VIEW_BG.tag && el.style && typeof el.style.getPropertyValue === "function" && paints(el.style.getPropertyValue(VIEW_BG.prop))) return true;
+    }
+  }
+  return false;
+}
+
 // What the closed header of each fold-away section says is set.
 function rhythmValue(cfg) {
   const e = effective(cfg);
@@ -359,10 +411,12 @@ function weatherValue(cfg, h) {
   const e = effective(cfg), st = (h && h.states) || {}, id = e.entity || weatherEntity(undefined, st);
   const name = id && st[id] && st[id].attributes && st[id].attributes.friendly_name;
   const who = !id ? tr("val.noEntity") : name ? `${name} (${id})` : id;
-  return `${!e.entity && id ? tr("val.auto", { who }) : who} · ${tr(e.feels_like ? "val.feelsOn" : "val.feelsOff")}`;
+  return `${!e.entity && id ? tr("val.auto", { who }) : who} · ${skyTr(e.feels_like ? "val.feelsOn" : "val.feelsOff", {}, !e.sky)}`;
 }
 function skyValue(cfg) {
-  const e = effective(cfg), changed = Object.keys(SKY_PERCENT).filter((k) => e[k] !== CONFIG_DEFAULTS[k]);
+  const e = effective(cfg);
+  if (!e.sky) return tr("val.skyOff");
+  const changed = Object.keys(SKY_PERCENT).filter((k) => e[k] !== CONFIG_DEFAULTS[k]);
   return changed.length ? changed.map((k) => `${tr(`short.${k}`)} ${e[k]}%`).join(" · ") : tr("val.skyDefault");
 }
 function advancedValue(cfg) {
@@ -372,7 +426,7 @@ function advancedValue(cfg) {
 
 // ---- rows of the lists
 // The other names of each show in the language of its own country
-// ({ christmas: ["Crăciun", "Crăciunul"] }), which the search finds: each
+// ({ "paste-ro": ["Paști"] }), which the search finds: each
 // show file's `aka` (dev/SEASONS.md), written here by the build.
 const SHOW_AKA = {};
 // Text folded for the search: lower case, accents dropped, a hyphen read as
@@ -477,7 +531,8 @@ function datesOf(s, o, locale, fmt = dateFormat(locale)) {
 // opened: the full dates, the "take turns" note and
 // the preview's parts (what it is comes from its about file, loaded by the
 // list when the row opens: SfShowList._opened); hay: what the search looks in (the name, the id,
-// the countries, the region names, its other names in its own language),
+// the countries, the region names, its other names in its own language,
+// its ids from before 0.3.0 (christmas for craciun-ro: SHOW_ALIASES)),
 // folded.
 function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg), sfmt = shortFormat(locale)) {
   const state = rowState(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id).filter((r) => r !== NATIONWIDE), turns = turnMates(s, o, onList);
@@ -492,7 +547,7 @@ function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playi
     turnsText: turns.length ? tr(on ? "turns" : "turnsIf", { names: andList(turns.map(nameOf)) }) : "",
     parts: partsOf(s),
     off: Object.fromEntries(partsOf(s).map((p) => [p, partOff(s, p, phase)]).filter((x) => x[1])),
-    hay: fold([s.name, s.id, ...tags, ...regions, ...(SHOW_AKA[s.id] || [])].join(" ")),
+    hay: fold([s.name, s.id, ...tags, ...regions, ...(SHOW_AKA[s.id] || []), ...showIds(s.id).slice(1)].join(" ")),
   };
 }
 function holidayRows(cfg, n, locale, phase = null) {
@@ -528,7 +583,8 @@ function filterGroup(cfg, f = {}) {
 // lead-up or afterglow; "turns": it takes turns that day; "hidden": behind
 // another show that day); text: the same in words, runs of days ("Fri 4 –
 // Sat 5 Dec lead-up · Sun 6 Dec the day"). → { days: [day numbers], rows,
-// free (days without a holiday), everyday (the everyday shows on), off }.
+// free (days without a holiday), everyday (the everyday shows on), off,
+// sky (false with the sky off) }.
 const UPCOMING = 30;
 function strip(raw, n, locale, days = UPCOMING) {
   const cfg = gated(raw), off = cfg.seasonal === false, ag = agenda(n, days, onHolidays(raw)), rows = new Map();
@@ -552,13 +608,14 @@ function strip(raw, n, locale, days = UPCOMING) {
   const first = (r) => r.cells.findIndex(Boolean);
   return {
     days: ag.map((d) => d.day), rows: [...rows.values()].sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name)),
-    free: ag.filter((d) => !d.shows.length).length, everyday: off ? [] : everydayOf().filter((s) => seasonOn(s, cfg)).map((s) => s.name || s.id), off,
+    free: ag.filter((d) => !d.shows.length).length, everyday: off ? [] : everydayOf().filter((s) => seasonOn(s, cfg)).map((s) => s.name || s.id), off, sky: !noSky(raw),
   };
 }
 // The panel's line on the everyday shows and the free days.
 function everydayLine(st) {
-  if (st.off) return tr("upOff");
-  if (!st.everyday.length) return tr("upNoEveryday", { n: st.free });
+  const ns = st.sky === false;
+  if (st.off) return skyTr("upOff", {}, ns);
+  if (!st.everyday.length) return skyTr("upNoEveryday", { n: st.free }, ns);
   if (!st.free) return tr("upEverydayNone");
   return tr(st.free === 1 ? "upEveryday1" : "upEveryday", { list: andList(st.everyday), n: st.free });
 }

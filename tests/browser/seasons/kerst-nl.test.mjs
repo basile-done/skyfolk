@@ -8,7 +8,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, umbrellas } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "kerst-nl";
@@ -59,6 +59,18 @@ describe("kerst-nl", () => {
     }, [actor("parent"), actor("kid")], 90000);
     assert.ok(seated);
   }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 120000 });
+
+  h.test("25 Dec in the evening rain: under umbrellas on the way, put away while they sit at the table", async (p) => {
+    await until(p, () => T.decor("table").length === 1, null, 15000);
+    const seated = await until(p, ([a, b]) => {
+      const pose = (s) => { const e = document.querySelector(s), img = e && e.querySelector("img.st"); return img ? img.style.transform : ""; };
+      return pose(a).includes("-196px") && pose(b).includes("-168px");
+    }, [actor("parent"), actor("kid")], 90000);
+    assert.ok(seated);
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')].map((e) => e.style.visibility)), ["hidden", "hidden"], "both put away, seated");
+    const r = await umbrellas(p);
+    assert.ok(r.shown > 0, `out again as they walk on: ${JSON.stringify(r)}`);
+  }, { mode: "window", cfg: cfg("day", "rainy", "night", { rising: false }), timeout: 150000 });
 
   h.test("26 Dec by day: the front door opens, the pair goes in, the door closes", async (p) => {
     await until(p, () => T.decor("door").length === 1, null, 15000);

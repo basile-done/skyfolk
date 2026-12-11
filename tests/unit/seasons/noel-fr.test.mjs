@@ -40,7 +40,7 @@ describe("noel-fr on the calendar", () => {
     assert.deepEqual(S.region, ["nationwide"]);
     assert.equal(S.snowCaps, true);
     assert.equal(S.name, "Noël");
-    for (const id of ["christmas", "christmas-us"]) assert.notEqual(T.season(id).name, S.name);
+    for (const id of ["craciun-ro", "christmas-us"]) assert.notEqual(T.season(id).name, S.name);
     const at = (date, cfg = only("noel-fr")) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part]; };
     assert.deepEqual(at("2026-12-24"), ["noel-fr", "day"]);
     assert.deepEqual(at("2026-12-23"), ["noel-fr", "lead"]);

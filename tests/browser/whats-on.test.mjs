@@ -14,7 +14,7 @@
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "./lib/browser.mjs";
-import { until } from "./lib/helpers.mjs";
+import { until, placeToday as place } from "./lib/helpers.mjs";
 
 const h = harness();
 // 6 December 2026, Moș Nicolae's day, in the afternoon.
@@ -24,30 +24,6 @@ const NICOLINAS = { ...DAY6, cfg: { shows: { cultures: ["portugal"] } } };
 const ABOUT_FILE = /skyfolk-about-([a-z0-9-]+)\.js/;
 const NOT_FOUND = /Failed to load resource: the server responded with a status of 404/;
 
-// Place the today card on the view, as Home Assistant would; → the requests
-// made from then on (p.reqs). mode: the card sits under a dashboard object
-// of that mode (Home Assistant's Lovelace: { config, mode, saveConfig }).
-async function place(p, mode = null) {
-  p.reqs = [];
-  p.on("request", (r) => p.reqs.push(r.url()));
-  await p.evaluate((mode) => {
-    const tag = window.sfTest.names.todayTag, c = document.createElement(tag);
-    c.setConfig({ type: `custom:${tag}` });
-    c.hass = window.mock.hass;
-    const hc = document.createElement("hui-card");
-    hc.appendChild(c);
-    let at = hc;
-    if (mode) {
-      at = document.createElement("div");
-      at.lovelace = { mode, config: { views: [{ cards: [{ type: `custom:${tag}` }] }] }, saveConfig: async () => { window.savedHere = true; } };
-      at.appendChild(hc);
-    }
-    window.mock.wb.parentElement.after(at);
-    window.today = c;
-  }, mode);
-  await until(p, () => !!(window.today.shadowRoot && window.today.shadowRoot.querySelector("ha-card .s") && window.today.shadowRoot.querySelector("ha-card .s").textContent));
-}
-
 describe("the \"what's on today\" card", () => {
   h.test("renders its one line, fetches only its own file, opens on a tap with the day's about file, hides card-tied things while open, stores nothing", async (p) => {
     await place(p);
@@ -55,7 +31,7 @@ describe("the \"what's on today\" card", () => {
     assert.deepEqual(face, ["What's on today", "Moș Nicolae · the day"]);
     assert.deepEqual(p.reqs.map((u) => new URL(u).pathname + new URL(u).search), ["/tests/.build/skyfolk-today.js?v=test"], "its own file, from the card's folder, once");
     await p.evaluate((s) => window.today.shadowRoot.querySelector(s).click(), "ha-card");
-    await until(p, () => window.today.shadowRoot.querySelector("dialog").open && !!window.today.shadowRoot.querySelector('.show[data-show="mos-nicolae"]'));
+    await until(p, () => window.today.shadowRoot.querySelector("dialog").open && !!window.today.shadowRoot.querySelector('.show[data-show="mos-nicolae-ro"]'));
     const got = await p.evaluate(() => {
       const r = window.today.shadowRoot;
       return {
@@ -74,7 +50,7 @@ describe("the \"what's on today\" card", () => {
     assert.equal(got.modal, true);
     await p.evaluate(() => window.today.shadowRoot.querySelector(".foot button").click());
     await until(p, () => !window.today.shadowRoot.querySelector("dialog").open && !window.sfTest.DIALOG.open);
-    assert.deepEqual(p.reqs.filter((u) => !/skyfolk-today\.js\?v=test$/.test(u)).map((u) => new URL(u).pathname), ["/tests/.build/skyfolk-about-mos-nicolae.js"], "no other request but the day's about file");
+    assert.deepEqual(p.reqs.filter((u) => !/skyfolk-today\.js\?v=test$/.test(u)).map((u) => new URL(u).pathname), ["/tests/.build/skyfolk-about-mos-nicolae-ro.js"], "no other request but the day's about file");
     assert.equal(await p.evaluate(() => window.today.shadowRoot.querySelector(".note").textContent), "To choose which holidays and everyday shows you see, edit this card.");
     assert.deepEqual(await p.evaluate(() => window.__S), [], "no storage");
   }, DAY6);
@@ -90,6 +66,15 @@ describe("the \"what's on today\" card", () => {
     await until(p, () => !window.today.shadowRoot.querySelector("dialog").open && !window.sfTest.DIALOG.open);
     assert.deepEqual(await p.evaluate(() => window.__S), [], "no storage");
   }, { ...DAY6, reduced: true });
+
+  h.test("shows off and the preview token sky:0: the dialog says the sky is off too (the sky as the card plays it)", async (p) => {
+    await place(p);
+    await p.evaluate(() => window.today.shadowRoot.querySelector("ha-card").click());
+    await until(p, () => window.today.shadowRoot.querySelector("dialog").open);
+    assert.match(await p.evaluate(() => window.today.shadowRoot.querySelector(".body").textContent), /Shows are switched off on this card, and the sky too: only the weather strip shows\./);
+    await p.keyboard.press("Escape");
+    await until(p, () => !window.today.shadowRoot.querySelector("dialog").open);
+  }, { ...DAY6, cfg: { seasonal: false }, hash: "sf_preview=sky:0" });
 
   h.test("no country chosen: the line and the dialog invite the user to pick one in the editor", async (p) => {
     await place(p);

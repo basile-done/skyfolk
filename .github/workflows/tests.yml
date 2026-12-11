@@ -38,18 +38,18 @@
 # (SF_SEASON=<list>); new files and shows are placed by it with no change
 # here. Every shard reports (fail-fast off); a failing shard uploads its
 # screenshots (tests/artifacts/) as skyfolk-test-artifacts-shard-<n>. npm
-# run test:full runs the same plan locally, cut into 200 shards; to repeat
+# run test:full runs the same plan locally, cut into 300 shards; to repeat
 # one of these shards: npm run test:shard -- 3/20
 #
 # EXPECTED TIME: unit ~5-10 min (its longest shard, tests/unit/build.test.mjs
 # alone, ~4 min locally), then each shard ~2 min of setup and up to
 # ~21 min of tests as the plan estimates them on a local machine with 60
 # shows (~23 min with the 16 Portuguese ones; every part of every show plays
-# in every weather), in one round: ~35-40 min from push to result; ~710
+# in every weather), in one round: ~35-60 min from push to result; ~710
 # runner minutes per run (~670 of tests, ~40 of setup). The plan's model
 # (30 s a file, 60 s a shard on top of the tests) erred by at most +12% on
 # a measured run; tests/unit/shards.test.mjs fails when the longest shard's
-# estimate plus that 12% passes timeout-minutes (35) below (shards.mjs,
+# estimate plus that 12% passes timeout-minutes (55) below (shards.mjs,
 # SHARD_MINUTES), and reports when the estimate passes 25 minutes: then add
 # shards here and in CI_COUNT.
 name: Skyfolk tests
@@ -77,7 +77,7 @@ jobs:
     needs: unit
     runs-on: ubuntu-latest
     # tests/ci-config.json, browser.shardMinutes
-    timeout-minutes: 35
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:

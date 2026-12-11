@@ -1,11 +1,11 @@
-// Skyfolk 0.2.9, show file "easter-us": built from src/seasons/easter-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "easter-us": built from src/seasons/easter-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "easter-us";
-export const helpers = ["eggs"];
+export const helpers = ["diary","eggs","props"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, breath, cardPass, castPass, defineSeason, eggArt, eggFrame, eggHunt, eggSet, eggSpotsKept, eggVisit, eggsOn, evening, firstBox, follow, fr, frameHtml, grid, harePass, lazyArt, line, mirror, out, px, smallHours, snowTop, sweat, upperCards, wearFrame, westernEaster } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, breath, cardPass, castPass, defineSeason, diaryOf, eggArt, eggFrame, eggHunt, eggSet, eggSpotsKept, eggVisit, eggsOn, evening, firstBox, fr, frameHtml, grid, harePass, lazyArt, line, mirror, out, propLive, px, smallHours, snowTop, sweat, tint, upperCards, wearFrame, westernEaster } = K;
 { // the show's own code
 // easter-us: Easter in the United States, Holy Saturday to Easter Monday (Saturday: a child turns a straw hat and a bonnet into nests of grass for the hare; Easter Sunday: before it is light the brown hare hides pastel eggs half behind the cards, leaves small eggs in each nest and sets its basket down full, then a child with a basket hunts the eggs; Easter Monday: two children race eggs along a strip of lawn, each pushing one with a long-handled spoon to the finish stake)
 //
@@ -45,18 +45,17 @@ const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, breath, ca
 // set down, each egg hidden or found), marked the moment it happens.
 // Weather: LOOKS on the children (umbrellas in rain and storm, snow on
 // heads, lantern glow at night and in fog, a hurry in storms, breath in a
-// frost, sweat in the heat; one slip on ice on the walks to the nests and
-// in the hunt, none in the slow race); the hare, the eggs and the baskets
+// frost, sweat in the heat; one slip on ice in the hunt, none in the slow
+// race or at the hats); the hare, the eggs and the baskets
 // as the eggs family has them; the lawn white-topped in snow. The hats are
-// indoors or at the door and do not change.
+// indoors or at the door and do not change, and the child at them is
+// indoors (no umbrella, no snow on the head; the glow at night only).
 
 // ---- art
 const EU_PAL = {
   ...PAL,
   h: "#e6c77a", j: "#b8924a", p: "#f2a5c0", c: "#9cc8e8", q: "#6f9cc0", m: "#8fcf5a", i: "#c9d0d6", x: "#8a939b", t: "#e88aa8", z: "#7fb3df", f: "#d0849f",
 }; // h straw, j its shade, p pink ribbon, c bonnet blue, q its shade, m young grass, i steel, x its shade, t pink jumper, z blue jumper, f pink egg's shade
-// Template capitals → palette letters ({ J: "t", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // The child, 10 × 13, facing right: H hair, W collar, J jumper. Frames:
 // walk 0–3, jump 4, slip 5, stand 6, stoop 7 (reaching down to an egg, a hat).
@@ -148,13 +147,12 @@ function layout(cards) {
 }
 
 // ---- the scenery
-const live = (d) => (d && !d.dead ? d : null);
 const squash = (run, el) => el && run.fx(el, [{ transform: "scale(1,1)" }, { transform: "scale(1.15,.85)", offset: 0.4 }, { transform: "scale(1,1)" }], { duration: 380, easing: "ease-out" });
 // A hat (i: 0 the straw hat, 1 the bonnet) in its corner, as the date has
 // it: as it sits, a nest of grass, the nest with two small pastel eggs.
 function nestOn(run, i, D) {
   const W = run.eu, key = `nest${i}`, at = W.at.nests[i], S = sprites(), sp = S.hats;
-  if (W[key]) return live(W[key]);
+  if (W[key]) return propLive(W[key]);
   if (!at) return null;
   return (W[key] = run.decorate({
     id: NEST_IDS[i], zone: at.zone, w: sp.w, h: sp.h + NEST_TOP, inset: 14, sink: 2, data: { el: at.el },
@@ -164,14 +162,14 @@ function nestOn(run, i, D) {
       box.el.innerHTML = (filled ? [3, 15].map((x, k) => frameHtml(E, eggFrame(E, 2 * i + k), x, 0, { attrs: "data-nest-egg" })).join("") : "")
         + frameHtml(sp, 2 * i + (made ? 1 : 0), 0, NEST_TOP, { foot: true, attrs: `data-eu="nest" data-made="${+made}" data-filled="${+filled}"` });
     },
-    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; run.fx(box.el, [{ transform: "scale(.85)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 500, easing: "ease-out" }); },
   }));
 }
 // A nest changed (made, or filled): marked first, then drawn with a squash on view.
 function nestMark(run, D, i, what) {
   if (D.st[what][i]) return;
   D.st = { ...D.st, [what]: D.st[what].map((v, k) => v || k === i) };
-  const d = live(run.eu[`nest${i}`]);
+  const d = propLive(run.eu[`nest${i}`]);
   if (!d) return;
   DECOR.redraw(d);
   const box = firstBox(d);
@@ -182,7 +180,7 @@ const basketHere = (run) => run.eu.at.basket && (run.eu.basket = basketOn(run, {
 // The lawn along the top of its card: tufts of grass and the finish stake at its right end.
 function lawnOn(run) {
   const W = run.eu, at = W.at.lawn, S = sprites();
-  if (W.lawn) return live(W.lawn);
+  if (W.lawn) return propLive(W.lawn);
   if (!at) return null;
   return (W.lawn = run.decorate({
     id: "lawn", zone: "top", inset: 10, sink: 2, h: S.stake.h, data: { el: at.el },
@@ -201,7 +199,7 @@ function lawnOn(run) {
 function eggsFor(run, D, there) {
   const W = run.eu;
   if (W.eggs) {
-    const d = live(W.eggs);
+    const d = propLive(W.eggs);
     if (d && there) d.data.spots.forEach((s) => { if (s.frame < 0 && !s.found) eggSet(run, d, s, s.egg); });
     return d;
   }
@@ -234,7 +232,7 @@ const dress = (run, el, look, who) => LOOKS.dress(run, el, look, { ...FIT, strip
 const kidOf = (side) => (side > 0 ? "kidPink" : "kidBlue");
 // Where a nest is, for a walker's stop: its card and the middle of its box.
 function nestStop(run, i) {
-  const d = live(run.eu[`nest${i}`]), box = d && firstBox(d);
+  const d = propLive(run.eu[`nest${i}`]), box = d && firstBox(d);
   return box ? { el: box.card.el, x: box.x + box.w / 2, nest: i } : null;
 }
 
@@ -243,12 +241,15 @@ function nestStop(run, i) {
 async function calm(run) {
   await run.sleep(9000);
 }
-// Easter Eve: a child turns each hat still a hat into a nest of grass; both made: a child looks at them and goes.
+// Easter Eve: a child turns each hat still a hat into a nest of grass; both
+// made: a child looks at them and goes. The hats are indoors or at the
+// door: the child going from hat to hat is indoors (LOOKS.of's indoor);
+// the walk by, where no hat can be reached, is out of doors.
 async function nests(run, ctx, p, D) {
   if (!(await run.settle(1500))) return;
-  const S = sprites(), who = kidOf(run.euSide), look = LOOKS.of(ctx), make = p.scene === "nests";
+  const S = sprites(), who = kidOf(run.euSide), look = LOOKS.of(ctx), inside = LOOKS.of(ctx, { indoor: true }), make = p.scene === "nests";
   const targets = [0, 1].filter((i) => !make || !D.st.made[i]).map((i) => nestStop(run, i)).filter(Boolean);
-  const r = targets.length ? await eggVisit(run, { sprite: S[who], name: "child", side: run.euSide, look, frames: KID_FRAMES, dress: (el) => dress(run, el, look, who), reach: 18 }, targets, async (t, a, C) => {
+  const r = targets.length ? await eggVisit(run, { sprite: S[who], name: "child", side: run.euSide, look: inside, frames: KID_FRAMES, dress: (el) => dress(run, el, inside, who), reach: 18 }, targets, async (t, a, C) => {
     if (!make) return C.wait(1500);
     C.pose(a, STOOP);
     if (!(await C.wait(700))) return false;
@@ -289,7 +290,7 @@ async function leave(run, ctx, p, D) {
 // The hare hops past and rests by the basket (all left; the evening; Monday night).
 async function hare(run, ctx) {
   if (!(await run.settle(1500))) return;
-  const b = live(run.eu.basket), box = b && firstBox(b);
+  const b = propLive(run.eu.basket), box = b && firstBox(b);
   await harePass(run, ctx, { side: run.euSide, stops: box ? [{ el: b.data.el, x: box.x + box.w / 2 }] : null, onStop: (st, a, C) => C.wait(1200) });
   await run.sleep(1400);
 }
@@ -307,7 +308,7 @@ async function hunt(run, ctx, p, D) {
 // Easter Monday: two children push rolling eggs along the lawn with long-handled spoons; the first at the stake hops.
 async function roll(run, ctx) {
   if (!(await run.settle(1500))) return;
-  const S = sprites(), look = LOOKS.of(ctx), d = live(run.eu.lawn), box = d && firstBox(d), k = look.hurry ? LOOKS.HURRY : 1;
+  const S = sprites(), look = LOOKS.of(ctx), d = propLive(run.eu.lawn), box = d && firstBox(d), k = look.hurry ? LOOKS.HURRY : 1;
   const room = S.kidPinkPush.h + (look.acc === "umbrella" ? 18 : 4), c = box && DECOR.forPass(run.owner).find((q) => q.el === box.card.el && q.room >= room);
   const leg = c ? { c, x0: c.l + 20, x1: c.r - 20, y: c.top - (c.cap ? 2 : 0) } : null;
   const fast = Math.random() < 0.5 ? 0 : 1, loops = new Map();
@@ -340,12 +341,9 @@ async function roll(run, ctx) {
 const SCENES = { calm, nests, look: nests, leave, watch: hare, evening: hare, night: hare, hunt, basket: hunt, roll };
 
 // ---- one sequence
-// What this date has seen, kept on the card for the windows that follow
-// (a new date starts afresh); each mark is set the moment it happens.
-function dateState(run) {
-  const o = run.owner, had = o.euDate;
-  return had && had.day === run.day ? had : (o.euDate = { day: run.day, st: { made: [false, false], filled: [false, false], basket: false }, spots: null });
-}
+// What this date has seen, kept on the card (diaryOf); each mark is set the
+// moment it happens.
+const dateState = (run) => diaryOf(run, "euDate", { st: { made: [false, false], filled: [false, false], basket: false }, spots: null });
 async function easter(run, ctx) {
   run.eu = run.eu || {};
   run.euSide = -(run.euSide || -1); // alternate the side

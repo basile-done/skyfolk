@@ -31,7 +31,7 @@ describe("weather looks", { concurrency: 4 }, () => {
   for (const [name, pv, want] of CASES) h.test(`look: ${name}`, async (p) => {
     const r = await p.evaluate(async (pv) => {
       wb.setPreview(pv);
-      wb.playSeasonal("christmas");
+      wb.playSeasonal("craciun-ro");
       await T.until(() => T.santa(), 10000, 10);
       const s = T.santa(), looks = [...s.querySelectorAll("img")].map((i) => i.dataset.look).filter(Boolean), glow = !!s.querySelector(".glow");
       const st = s.querySelector("img.st"), pos = [];
@@ -63,14 +63,14 @@ describe("weather looks", { concurrency: 4 }, () => {
     if (want.slip) assert.ok(r.rot >= 4, `wobble ${r.rot}°`);
     if (want.sleighGlow !== undefined) assert.equal(r.sleighGlow, want.sleighGlow, "sleigh glow");
     if (want.trail !== undefined) assert.equal(r.trail, want.trail, "sleigh trail");
-  }, { mode: "window", cfg: { ...rhythm(0.25), ...only("christmas") }, query: { cols: "1" }, timeout: 90000 }); // full-width tiles: long enough legs to slip on
+  }, { mode: "window", cfg: { ...rhythm(0.25), ...only("craciun-ro") }, query: { cols: "1" }, timeout: 90000 }); // full-width tiles: long enough legs to slip on
 
   // a character with no sunglasses of its own (LOOKS.dress) sweats in the hot
   // band: small blue drops from the brow while it is shown; none when cool
   for (const [band, want] of [["hot", true], ["cool", false]]) h.test(`look: the carollers ${want ? "sweat" : "do not sweat"} (${band})`, async (p) => {
     const r = await p.evaluate(async (band) => {
       wb.setPreview({ condition: "sunny", phase: "afternoon", band });
-      wb.playSeasonal("christmas:lead");
+      wb.playSeasonal("craciun-ro:lead");
       const shown = () => [...T.stage().querySelectorAll('[data-sf-actor="caroller"],[data-sf-actor="steaua"]')].some((a) => +getComputedStyle(a).opacity > 0.5);
       if (!(await T.until(shown, 20000, 50))) return { shown: false };
       const drop = () => [...T.stage().querySelectorAll(":scope > .pt")].some((e) => getComputedStyle(e).backgroundColor === "rgb(154, 208, 255)");
@@ -78,5 +78,5 @@ describe("weather looks", { concurrency: 4 }, () => {
     }, band);
     assert.ok(r.shown, "the carollers came");
     assert.equal(!!r.drops, want, "drops of sweat");
-  }, { mode: "window", cfg: { ...rhythm(0.5), ...only("christmas") }, timeout: 90000 });
+  }, { mode: "window", cfg: { ...rhythm(0.5), ...only("craciun-ro") }, timeout: 90000 });
 });

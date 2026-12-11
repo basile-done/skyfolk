@@ -1,5 +1,337 @@
 # Changelog
 
+## 0.3.0
+
+New shows:
+
+- **Sveti Sava** (Serbia, 27 January), St Sava's Day, the feast of every
+  Serbian school: the slava bread and the boiled wheat on the table while
+  the pupils recite, sing and dance; and in the village the flock is kept
+  home, the razor stays shut, and a wolf watches from the edge of the
+  trees.
+- Portugal's own Christmas, New Year and Easter, three new national
+  shows: **Natal** (the consoada, the fried sweets, the wheat sprouting in
+  saucers), **Passagem de Ano** (the twelve raisins at the twelve strokes,
+  the step into the year with the right foot, a few soft rockets) and
+  **Páscoa** (on the Western date: the godparent's folar, the flowers
+  strewn before the door). Following Portugal plays them with its other
+  national shows.
+- **Espírito Santo** (`espirito-santo-pt`, Portugal, regional: the
+  Azores), the Azorean feasts of the Holy Spirit, on Pentecost Sunday and
+  Monday with the Friday and Saturday before. Three foliões in red play
+  over the cards, young cattle in paper flowers walk behind them, the
+  império stands open with the red flag and its white dove, and a long
+  table of bread and soup with mint is laid for anyone who comes. Off
+  until you enable it, like every regional show.
+
+Three more Serbian shows (#85):
+
+- **Nikoljdan** (19 December, the most common family slava): on the eve
+  the woman of the house bakes the slava bread and lays on its braids, dove
+  and wheat ears; on the day the host lights the candle and breaks the bread
+  with the eldest guest, guests arrive through the real weather, and are
+  seen off at the door at night. No saint, icon or priest is drawn.
+- **Đurđevdan** (6 May, the great spring feast): herbs gathered and wreaths
+  woven on the eve; on the day a wreath on the gate and on the cow, water
+  taken at the mill wheel at dawn, the swing under the tree by day, and the
+  wreaths taken down in the evening. No St George and no dragon.
+- **Vrbica** (Lazarus Saturday, the day before Palm Sunday): a mother hangs
+  small bells on ribbons round her children's necks; the family walks to a
+  small church and comes out with pussy-willow twigs, and the children run
+  ahead ringing; the twigs go into a jar by the lamp at dusk.
+
+Three regional shows for the Netherlands calendar (#103):
+
+- **Leidens Ontzet** (Zuid-Holland, 3 October, with its eve): hutspot
+  ladled at a long table as a boat comes up the canal, a child lifting the
+  lid of the pot left in the empty camp, the herring and white loaf at the
+  weigh-house at dawn, and the fair's carousel. Rain and storm raise the
+  water, as the storm of 1574 did.
+- **Midwinterhoornblazen** (Overijssel and Gelderland, the first Sunday of
+  Advent): a long wooden horn wetted and blown over a well at dusk, and a
+  second blower answering from a far farm; a maker hollows a horn by day.
+- **Driekoningen zingen** (Noord-Brabant, 6 January): three children in
+  paper crowns behind a star go from door to door with a rommelpot and a
+  tin, then sing for a jury and its egg cakes, one with the bean.
+- Manual install: three new show files and their about files
+  (`skyfolk-show-leidens-ontzet-nl.js`, `-midwinterhoorn-nl.js`,
+  `-driekoningen-nl.js`, and `skyfolk-about-…` for each).
+
+New holidays:
+
+- **Hanukkah** (United States, regional: Jewish communities), eight days
+  from 25 Kislev, with the eve before: a lamp in a window gains one light
+  each evening, lit from its helper candle, with the dreidel, latkes and a
+  small gift.
+- **Lunar New Year** (United States, regional: Chinese, Vietnamese and
+  Korean Americans), on the first day of the lunar year: the cleaning and
+  the red paper by the door, the reunion dinner on the eve, red envelopes
+  and a lion and a dragon dance on the day, then the visits and lanterns.
+- **Ramazanski bajram** (Serbia, regional: Muslim communities), listed
+  twice, once by each Islamic community's calendar: "Novi Pazar calendar"
+  and "Belgrade calendar". Three days, with two days before: airing the
+  rugs, the baklava, children coming for bajramluk, guests at the table.
+- **Three Kings Day** (`three-kings-day-us`, United States, regional:
+  Puerto Rico, 6 January): on the eve a child cuts fresh grass into a
+  shoebox and sets it by the bed with a cup, and three saddled horses
+  come in the night to eat it; in the morning presents stand where the
+  grass was, and later the ring cake is cut and its tiny figure found.
+- **Farolitos** (`farolitos-us`, United States, regional: New Mexico,
+  24 December): by day neighbours set paper bags along the card tops
+  with sand and a candle in each; at dusk the rows are lit one by one,
+  and at night they glow beside a small wood fire while walkers with
+  bowls of stew stroll past. In rain the lanterns are electric.
+- **Lei Day** (`lei-day-us`, United States, regional: Hawaiʻi, 1 May,
+  with the morning after): a lei is strung from a basket and laid over a
+  friend's shoulders, a court of eight walks in in the islands' colours,
+  contest lei hang on a rail and the hula is danced to ukulele and steel
+  guitar; on 2 May lei are laid one by one on a plain stone tomb.
+
+**Shows without the sky** (#89): switch off "Sky and weather" in the
+editor (`sky: false`) and the dashboard keeps its own background and theme,
+while the shows still play on the cards and follow the real weather.
+
+- No sky, clouds, rain, snow, stars or lightning behind the dashboard, and
+  no change to the top bar or the headings' colours. The weather strip
+  stays as it is, and its tap still opens the weather.
+- No puddles either, and no history request for them, unless you write
+  `puddles: true`.
+- Switching it off or on and saving takes effect at once, without a reload.
+  With several Skyfolk cards on one view, the sky stays while one of them
+  has it on.
+- When the sky goes (switched off, or the card leaving the page), a
+  custom theme's own background, top bar and heading colours come back.
+- For trying it out: `#sf_preview=sky:0` (or `sky:1`), `sf_sky=0|1`, and
+  `sky` in `preview:`. The live self-test checks that nothing is painted
+  when the sky is off.
+- With the sky off, night scenes drawn for a dark sky are fainter on a
+  light theme, and a figure may carry an umbrella with no rain on screen:
+  it is the real weather.
+
+**A view's own background wins over the sky:** a background image set in
+the view's settings covers the sky, and Skyfolk leaves it as it is. The
+editor now says so in its Sky section ("This view has its own background
+image, which covers the sky. Remove it in the view's settings to see the
+sky."); it only reads the view, and changes nothing on it.
+
+**The preview plays inside the editor:** where the edit dialog shows the
+editor and its preview side by side, ▶ and a part now play the show
+right there, under the card, on a small model dashboard: the sky for the
+weather now, a strip, five plain cards and the show playing on them,
+for one window. The row and the panel say "Playing in the preview", with
+Stop. On a phone (one column), or if the preview cannot start, the show
+plays on the dashboard when you close the dialog, as before (#90). The
+preview loads the card's own files once more, normally from the
+browser's cache; nothing else is fetched and nothing is stored.
+
+Groundwork for the next holidays:
+
+- **New date rules:** holidays dated by the Hebrew calendar (Hanukkah), the
+  Chinese New Year, the Islamic calendar (Ramazanski bajram: the published
+  days of 2027–2035, then the Umm al-Qura calendar your browser carries)
+  and several Sundays before a date (Materice). Worked out on your device,
+  nothing is fetched.
+- **One show, several holidays:** a show can now be listed again under
+  another country's name and date (an "entry"), with its own row and
+  switch in the editor, so later releases can bring, for example, Ivanjdan
+  on 7 July with the Sânziene show.
+
+The Romanian holidays have new ids: each one's name plus `-ro`, like every
+other country's (`koningsdag-nl`, `halloween-us`). Nothing to do: the old
+ids keep working.
+
+- **New ids:** `anul-nou-ro`, `armindeni-ro`, `boboteaza-ro`,
+  `caloianul-ro`, `craciun-ro` (was `christmas`), `cucii-ro`,
+  `dragobete-ro`, `florii-ro`, `ignat-ro`, `junii-brasovului-ro`,
+  `lazarelul-ro`, `martisor-ro`, `maslenita-ro`, `mos-nicolae-ro`,
+  `opt-martie-ro`, `paparuda-ro`, `paste-ro`, `rusalii-ro`,
+  `sambra-oilor-ro`, `sanziene-ro`, `sf-andrei-ro`, `sf-ilie-ro`,
+  `sf-maria-ro`, `tanjaua-ro`, `unu-iunie-ro` and `ziua-nationala-ro`.
+  `snowman` and `fireflies` are unchanged.
+- **The old ids still work** wherever you give one: `shows: holidays:`,
+  the older `seasons:`, `seasonal_preview`, and preview links
+  (`#sf_preview=christmas:day` plays Crăciun). The visual editor shows
+  them as they are set and writes the new ids when you save.
+- **Crăciun is called Crăciun** in the editor and the "what's on today"
+  card, and the American show is plain "Christmas".
+- Manual install: the show and about files are named by the new ids
+  (`skyfolk-show-craciun-ro.js`, `skyfolk-about-craciun-ro.js`, …). Copy
+  every file of the release and remove the old `skyfolk-show-christmas.js`,
+  `skyfolk-about-christmas.js` and the other files named by the old ids.
+- Under the hood, small functions that many shows carried a copy of are
+  shared now (#99), with no visible change. Manual install: two new helper
+  files come with the release, `skyfolk-helpers-props.js` and
+  `skyfolk-helpers-diary.js`; copy them with the others.
+
+The release also carries `skyfolk.zip`, every file of the card in one
+download.
+
+- Home Assistant 2026.12 and later install Skyfolk from that ZIP in one
+  download; 2026.11 takes the separate files as before. Nothing to do on
+  your side.
+- Manual install: you can download `skyfolk.zip` and unpack it into the
+  card's folder instead of downloading every `.js` file.
+
+Changed:
+
+- **Paște** now draws its eggs, hare, basket and egg hunt with the same
+  shared code as the other Easter shows. It looks as before, with a few
+  small differences: at night the hidden eggs glint softly instead of
+  glowing, the basket fills one egg at a time, and on ice the hare may
+  slip. In fog a clearer red "!" shows when the hare finds an egg (rising
+  less, or not at all, on a card just under the weather strip), and he
+  no longer stands half off the end of a card. When rain starts or stops
+  during the hunt the hidden eggs move under or back over the cards
+  without losing their glint or a found egg staying behind, as often as
+  the weather changes; the hen lays two eggs at most, never beside
+  another egg.
+- The Easter shows' baskets, props and eggs and As Maias's sprigs now
+  grow in on the graphics chip alone, as everything else does; they kept
+  a television's slower main processor busy while they grew (#109).
+- Tests: the emulated television tests now hold each show and weather to
+  a cost ceiling (the animated area, the running animations and the
+  elements drawn), and check that every animation moves or fades only,
+  the cheap kind for a television's graphics chip.
+
+Fixed:
+
+- **Above the weather strip:** Fête de la musique's street lamp no longer
+  lets its glow reach over the strip on a single row of cards, and Sf.
+  Ilie's chariot keeps its whole glow under the strip on a sloping pass at
+  night (a flight path now measures a glow as it tilts with its sprite).
+- **Decorations over text:** the gifts under a Christmas tree (Noël,
+  Christmas in the USA, Natal, Weihnachten, Crăciun) now look for an empty
+  place together with the tree, so they no longer stand over the text of
+  the card above when there is room for both; 1 Iunie's bubble boy steps
+  up onto his card instead of dropping in over the card above.
+- **Figures indoors** no longer carry the weather in with them: at a
+  table, a door or a tree inside, they put away the umbrella, the snow on
+  their heads and the sunglasses, and take them up again when they walk
+  back out (Easter in the USA, the Netherlands and Serbia, Jour de l'An,
+  Kerst and Thanksgiving). Sf. Andrei's ghosts keep their whole halo
+  instead of one cut at its edges.
+- In Home Assistant's dark mode the weather strip now has its dark,
+  see-through background, as it was meant to; it stayed light, under the
+  dark mode's light text.
+- **Decorations on a scroll:** with a GPU, their fade out could start late and
+  be cut short by the return, leaving them faintly in place; they now fade
+  out fully before coming back (#77).
+- **Visual editor:** with a preview picked and a search that leaves out
+  its row, the line above the list no longer says "No holiday" over that
+  row: it says "Only the preview you picked" (or "16 holidays, and the
+  preview you picked"), and "No other holiday matches." stands as a note
+  under it (#78).
+- **Visual editor:** a picked preview no longer plays under Home
+  Assistant's still-open card dialog after a dialog on top of it closed
+  and you switched to the code editor; it plays once the card dialog
+  closes (#58).
+- **Dialogs:** with Home Assistant's card dialog open, a dialog on top of
+  it closing (such as "unsaved changes") no longer brings the decorations
+  back on the dashboard behind it, and closing the card dialog with the
+  browser's Back is now noticed even when Home Assistant does not say so.
+- **Visual editor:** a holiday opened at the bottom of the dialog stays
+  wholly in sight when its description arrives a moment later.
+- **Visual editor:** Tab from "Shows on" now goes on to the first
+  country's button (or the next button); the focus no longer drops to
+  the page there (#107).
+- **Boboteaza's dive reads at a glance:** the river is twice as tall, the
+  swimmers are in it waist-deep, the wooden cross they race for is bigger,
+  and the water splashes up where each one dives in.
+- **Boboteaza's afterglow:** the swimmer warming up in his blanket holds a
+  mug you can recognise (white enamel, a blue rim, a handle) and raises it
+  to sip.
+- **Sf. Maria:** the lighthouse in fog now sweeps a long, wide, warm beam
+  with a steady glow round its lamp, easy to see on white cards; it turns
+  slowly, never flashes and stays clear of the weather strip.
+- **Sf. Andrei:** the wolves leave pairs of paw prints in the snow on the
+  cards; breath in the frost is a small outlined cloud that shows on a white
+  card too; on 2 December the last ghost really waves goodbye.
+- **Moș Nicolae:** on 4 December the child drops in at the end of a card
+  nearer a pair of boots still to polish, so a walk reaches one whenever a
+  pair stands within its first stretch, and polishes it with gold sparkles.
+- **Boboteaza under a weather card low on the screen:** the swim across the
+  river comes only where the swimmers fit under the card (else no river at
+  all), and the bank lanterns only where they and their glow fit too.
+- With only one row of cards under the weather strip, the Christmas trees
+  (Crăciun, Christmas, Kerst, Noël, Nova godina, Weihnachten) no longer
+  reach over it: the lights' glow stays round the tree, and the presents
+  and wrappings settle in place instead of dropping in from above (#108).
+- Crăciun: the Capra's head reads as a goat's (short horns swept back, a
+  beard, a shorter muzzle); the tree, the presents, the wrappings, Santa's
+  walk and the sleigh are now the ones the other Christmas shows share; the
+  wrappings lie on two cards.
+- 1 Decembrie: the fly-past's planes are larger, with thicker, longer blue,
+  yellow and red smoke trails; the night fireworks are the shared fireworks
+  (soft glows in fog, some rockets fizzle in rain, none in a storm), each
+  burst in two of the flag's colours, so all three are seen.
+- Ignat: the pig's victory lap is a real lap, there and back across the
+  screen in about 10 s, with a few sparkles behind him.
+- Anul Nou: the fireworks are the shared fireworks, readable and frequent on
+  New Year's Eve (the bottles' rockets, then the town's, a burst every few
+  seconds; soft glows in fog, some fizzle in rain, none in a storm); the
+  clock, the confetti and the sweeping are the shared midnight ones. The
+  clock strikes twelve once a window; the small hours of 31 Dec play
+  Plugușorul, and those of 1 Jan the fireworks with the clock past twelve.
+- **Caloianul:** the girls no longer walk or land inside a card (most
+  visible in snow and storms); their walks stop where the next hop would
+  cross a card's face. The cloud that follows the doll rides along
+  the water's row instead of over the "What's on today" title, and the dry
+  cloud keeps clear of the weather strip.
+- **Maslenița:** at phone width the villagers stand on the short cards'
+  tops instead of over their title and value; the pelicans stay away in
+  the rain; the boat at the foot of the page stays whole on screen.
+- **1 Iunie:** the hopscotch's numbers can be read: whole digits 1 to 6,
+  one in each box (they were 3 × 4 blobs touching the box lines).
+- **1 Iunie:** on 2 and 3 June the kite stuck on a card keeps its tail: the
+  tail hangs from the kite's bottom tip over the card's edge (it hung
+  apart from the kite).
+- **Sânziene:** the night fairies can be seen on white cards: a darker
+  violet outline, a stronger lavender shade on the dress and a lavender
+  ring round their moonlight glow (it was white on white).
+- **Rusalii:** in the heat the dancers' mopped brows can be seen: the
+  sleeve wiped across the brow, drops of sweat on the face and flicked off
+  the hat, the pose held 1.5 s (it was 0.9 s and a few pixels).
+- **Rusalii:** in fog the dancers no longer fall as faint ghosts through
+  the cards: each is unseen as he drops in, his bells sparkle alone for a
+  moment, then he comes out of the mist (on the lead-up days the bells
+  sparkle as he stretches).
+- **Mărțișor and Dragobete:** the snowdrops read as snowdrops, not green
+  tufts: each is a white bell hanging from an arched stem under a green
+  cap, a green tip between its petals.
+- **Dragobete:** the eggs in the nest are bigger, white with red-brown
+  speckles, and stay in view longer while the hen stands aside; in the
+  wind the twig blown off the nest is bigger and stays in sight as it
+  flies off (it used to vanish as the bird took off after it).
+- **8 Martie:** the petals in the wind are bigger and more of them blow
+  across; a tulip closed for the night is a slim pointed bud, no longer
+  like an open one; in snow every flower wears a snow hat you can see.
+- **Florii:** the swallows are bigger, with long swept wings and forked
+  tails, and cross more slowly; the bee and the name-day violet are
+  bigger too.
+- **Weihnachten's things in the corners and the New Year clock** settle in
+  place from their foot instead of dropping in from a little above the
+  card, so Weihnachten's no longer touch the weather strip as they appear
+  when one row of cards stands right under it.
+- **Tall things on the cards keep off the card above** (#81): a nest, a
+  pole, a church, a cascata or a table now stands where the space above
+  its card is empty, so it covers no title or value of the card above
+  when there is room elsewhere; with no empty spot it stands where it
+  covers least. Dragobete, Armindeni, Santo António, A Festa, Junii
+  Brașovului and São João choose their cards this way, and São João's
+  cascata no longer covers the text of a short card above it (#80).
+- Decorations standing on the same card no longer land on each other
+  (a grill and a table, a tree and its gifts), and little props along a
+  card's top edge move off the text of the card above too.
+- **Big screens:** every card in view now gets its snow cap and can carry
+  a show, not only the first 80 (#57); a 4K or 6K dashboard full of small
+  cards is covered to the last column.
+- Figures dropping onto a card lower down fade in just above it, no
+  longer as faint ghosts over the cards in between.
+- Glows are measured as far as they are drawn (they were measured smaller
+  than they are), for the keep-clear zone and for the room a show leaves
+  above a glow; Ostern's fire on one row of cards right under the strip
+  still reaches a little over the line.
+
 ## 0.2.9
 
 **Manual install: copy the new `skyfolk-about-<id>.js` files with the

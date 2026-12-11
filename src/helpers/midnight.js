@@ -1,4 +1,4 @@
-// midnight: the clock near twelve and its strike, confetti or paper lying on the cards and the part swept away, confetti falling, the paper popper, the beat around midnight (clockOn, clockHands, clockStrike, confettiOn, confettiSweep, confettiFall, popperBurst, midnightBeat)
+// midnight: the clock near twelve and its strike, confetti or paper lying on the cards, the part swept away and pieces blown off in the wind, confetti falling, the paper popper, the beat around midnight (clockOn, clockHands, clockStrike, confettiOn, confettiSweep, confettiBlow, confettiFall, popperBurst, midnightBeat)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Midnight".
 //
 // How midnight works on this card: no show reads the clock's hour, and the
@@ -72,6 +72,9 @@ const clockFrame = (f) => (f === "midnight" ? MIDNIGHT_TWELVE : f === "past" ? M
 // frames: the last stands for the rest), keep (as a decoration's). → the
 // decoration (data: { el, frame }), or null without a card (asked again, it
 // tries again).
+// Coming in, the clock settles in place from its foot, never above its box:
+// a box lowered onto a stand-in card has its top on the keep-clear line.
+const MIDNIGHT_SETTLE = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.08,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
 function clockOn(run, o = {}) {
   const key = `sfClock:${o.id || "clock"}`;
   if (run[key]) return midnightLive(run[key]);
@@ -83,7 +86,13 @@ function clockOn(run, o = {}) {
     data: { el: c.el, frame: clockFrame(o.frame) },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { box.el.innerHTML = frameHtml(sp, Math.min(box.data.frame, (sp.n || 3) - 1), 0, 0, { foot: true, attrs: `data-clock="${box.data.frame}"` }); },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-12px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // from its foot; the origin is put back after, as the strike's wobble turns the clock round its middle
+    grow: (box) => {
+      box.el.style.transformOrigin = "50% 100%";
+      const a = run.fx(box.el, MIDNIGHT_SETTLE, { duration: 500, easing: "ease-out" }), back = () => { box.el.style.transformOrigin = ""; };
+      a.finished.then(back, back);
+      return a;
+    },
   }));
 }
 // Set the clock's hands (a frame as clockOn's o.frame), with a soft dip
@@ -165,6 +174,25 @@ function confettiOn(run, density, colours, o = {}) {
     },
     grow: (box) => run.fx(box.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: box.i * 60, fill: "backwards" }),
   }));
+}
+// In the wind: now and then a few pieces of confetti decoration d
+// (confettiOn's, in its colours) blow off a card sideways towards dir (±1),
+// lifting no higher than the keep-clear line, for as long as on.go (the
+// show's switch: set it false when the gusts are to stop) and d stands.
+async function confettiBlow(run, d, dir, on) {
+  while (on.go && !run.dead && d && !d.dead) {
+    const boxes = [...d.boxes.values()], box = boxes[Math.floor(Math.random() * boxes.length)], cs = d.data.colours;
+    if (box && DECOR.state === "shown") for (let i = 0; i < 3; i++) {
+      const p = document.createElement("div"), x = box.x + Math.random() * box.w, y = box.y + box.h - 4;
+      p.className = "pt";
+      p.style.cssText = `width:${Math.random() < 0.4 ? 4 : 2}px;height:2px;background:${cs[Math.floor(Math.random() * cs.length)]}`;
+      d.g.appendChild(p);
+      const dx = dir * (50 + Math.random() * 60), lift = Math.max(0, Math.min(6 + Math.random() * 14, y - KEEP.y - 2)), a = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+      run.fx(p, [{ transform: `${a} translate(0,0) rotate(0)`, opacity: 1 }, { transform: `${a} translate(${dx * 0.5}px,${-lift}px) rotate(${dir * 180}deg)`, opacity: 1, offset: 0.5 }, { transform: `${a} translate(${dx}px,${lift * 0.4}px) rotate(${dir * 360}deg)`, opacity: 0 }],
+        { duration: 1300 + Math.random() * 500, easing: "ease-out", fill: "forwards" }).finished.then(() => p.remove(), () => p.remove());
+    }
+    if (!(await run.sleep(650 + Math.random() * 400))) return;
+  }
 }
 // Sweep the part of card el's confetti between x0 and x1 (viewport px; a
 // broom's reach as a sweeper passes): those pieces go and stay gone through

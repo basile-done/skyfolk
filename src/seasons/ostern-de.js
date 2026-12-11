@@ -59,8 +59,6 @@ const OS_PAL = {
   ...PAL,
   c: "#d9a55b", q: "#f0d58e", i: "#cfd6dc", h: "#3f6f8f", j: "#86b6d0", m: "#9ccc5a", p: "#e8799f", x: "#f08a2c", z: "#f9d25a", f: "#d8452a", t: "#5b6b4c",
 }; // c sponge, q crumb and dough, i plate, h glaze and cap, j its highlight, m buds, p pink, x flame, z its core, f its edge, t work jacket
-// Template capitals → palette letters ({ J: "r", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // The child, 10 × 13, facing right: H hair, W collar, J jumper. Frames:
 // walk 0–3, jump 4, slip 5, stand 6, stoop 7 (reaching down to an egg),
@@ -187,7 +185,6 @@ function layout(cards) {
 }
 
 // ---- the scenery
-const live = (d) => (d && !d.dead ? d : null);
 // The flames' pair for the weather (wind, rain or neither).
 const flamePair = (ctx) => (ctx && (ctx.family === "rain" || ctx.family === "storm") ? FLAME_PAIR.low : ctx && /windy/.test(ctx.condition || "") ? FLAME_PAIR.wind : FLAME_PAIR.up);
 // One of the show's things in its place (made once per window): twigs, cake, pile.
@@ -198,7 +195,7 @@ const flamePair = (ctx) => (ctx && (ctx.family === "rain" || ctx.family === "sto
 const GLOW = 70, GLOW_PAD = 12;
 function prop(run, id, f, lit = false) {
   const W = run.os, S = sprites(), sp = S[id], at = W.at && W.at[id], loops = new Map(), pad = id === "pile" ? GLOW_PAD : 0;
-  if (W[id]) return live(W[id]);
+  if (W[id]) return propLive(W[id]);
   if (!at) return null;
   return (W[id] = run.decorate({
     id, zone: at.zone, at: 0.45, w: sp.w, h: sp.h + pad, inset: 14, sink: 2, data: { el: at.el, f, lit, pad },
@@ -212,19 +209,12 @@ function prop(run, id, f, lit = false) {
       if (fire) loops.set(box.card.el, run.loop(box.el.querySelector("[data-flames] img"), F.w, 1100, 2, flamePair(box.ctx)));
     },
     // it grows in from its foot, never above its box (a box lowered onto a stand-in card has its top on the keep-clear line)
-    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; run.fx(box.el, [{ transform: "scale(.85)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 500, easing: "ease-out" }); },
   }));
-}
-// A thing's frame changed and redrawn, with a soft dip when it was on view.
-function setProp(run, d, f) {
-  if (!live(d) || d.data.f === f) return;
-  d.data.f = f;
-  DECOR.redraw(d);
-  if (d.g && d.boxes.size) run.fx(d.g, [{ opacity: 0.3, offset: 0 }], { duration: 300, easing: "ease-out" });
 }
 // The fire lit: the flames and their glow grow in over two seconds and stay.
 function lightUp(run, d) {
-  if (!live(d) || d.data.lit) return;
+  if (!propLive(d) || d.data.lit) return;
   d.data.lit = true;
   DECOR.redraw(d);
   const box = firstBox(d);
@@ -238,7 +228,7 @@ function lightUp(run, d) {
 function eggsFor(run, D, there) {
   const W = run.os;
   if (W.eggs) {
-    const d = live(W.eggs);
+    const d = propLive(W.eggs);
     if (d && there) d.data.spots.forEach((s) => { if (s.frame < 0 && !s.found) eggSet(run, d, s, s.egg); });
     return d;
   }
@@ -253,10 +243,10 @@ function scenery(run, ctx, p, D) {
   prop(run, "twigs", 0);
   if (p.pile != null) {
     const d = prop(run, "pile", p.pile, p.lit);
-    if (live(d) && d.data.f < p.pile) setProp(run, d, p.pile);
+    if (propLive(d) && d.data.f < p.pile) propSet(run, d, p.pile);
     if (p.lit) lightUp(run, d);
   }
-  if (p.cake != null) setProp(run, prop(run, "cake", p.cake), p.cake);
+  if (p.cake != null) propSet(run, prop(run, "cake", p.cake), p.cake);
   if (p.eggs) eggsFor(run, D, p.there);
   if (p.basket) W.basket = basketOn(run, { ...OS_BASKET, fill: BASKET_FULL, avoid: [W.at.twigs, W.at.cake].filter(Boolean).map((s) => s.el) }) || basketOn(run, { ...OS_BASKET, fill: BASKET_FULL, at: 0.25, card: W.at.cake && W.at.cake.el });
 }
@@ -272,14 +262,13 @@ const dress = (run, el, look, who) => { const f = fitOf(who); LOOKS.dress(run, e
 const HOLD = { neighbour: { bundle: [14, 14], stick: [22, 9] }, kid: { bundle: [10, 12], stick: [18, 9] } };
 const carry = (run, a, who, what) => run.wear(a.el, sprites()[what], ...HOLD[who === "neighbour" ? "neighbour" : "kid"][what], what);
 const kidOf = (side) => (side > 0 ? "kidRed" : "kidGreen");
-const see = (D, mark, v = true) => { D.st = { ...D.st, [mark]: v }; };
 // A scene at the pile: the cast drops onto its card from either end, walks
 // to its place beside the pile (the neighbour on the left, the child on the
 // right, facing it), plays beat(C, [actors], at), and walks off the way it
 // came. Without the pile's card: beat(C, null) and a stroll along the bottom.
 async function atPile(run, ctx, who, beat) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), look = LOOKS.of(ctx), box = live(run.os.pile) && firstBox(run.os.pile);
+  const S = sprites(), look = LOOKS.of(ctx), box = propLive(run.os.pile) && firstBox(run.os.pile);
   const c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= S.neighbour.h);
   const leg = c ? { c, x0: c.l + 20, x1: c.r - 20, y: c.top - (c.cap ? 2 : 0) } : null;
   return castPass(run, { side: run.osSide, legs: leg ? [leg] : null, speed: 54, stand: STAND }, async (C, L) => {
@@ -301,7 +290,7 @@ async function atPile(run, ctx, who, beat) {
 }
 // Sparks drifting up from the fire, slowly; grey smoke in the rain.
 function embers(run, d, ctx, n) {
-  const box = live(d) && firstBox(d), S = sprites(), wet = ctx.family === "rain" || ctx.family === "storm";
+  const box = propLive(d) && firstBox(d), S = sprites(), wet = ctx.family === "rain" || ctx.family === "storm";
   if (!box) return;
   for (let k = 0; k < n; k++) rise(run, box.el, wet ? S.smoke : S.spark, box.w * (0.3 + 0.4 * Math.random()), box.data.pad + (box.h - box.data.pad) * 0.3, { up: wet ? 26 : 34, ms: 2400, delay: k * 700 });
 }
@@ -314,9 +303,9 @@ async function calm(run) {
 // Holy Saturday by day: the neighbour and the child each bring a bundle; the pile grows with each.
 async function pile(run, ctx, p, D) {
   const d = run.os.pile, put = () => {
-    see(D, "pile", (D.st.pile || 0) + 1);
-    setProp(run, d, Math.min(PILE_FULL, D.st.pile));
-    const box = live(d) && firstBox(d);
+    diaryMark(D, "pile", (D.st.pile || 0) + 1);
+    propSet(run, d, Math.min(PILE_FULL, D.st.pile));
+    const box = propLive(d) && firstBox(d);
     if (box) puff(run, box.x + box.w / 2, box.y + box.data.pad + (box.h - box.data.pad) / 2, { parent: d.g, n: 5, spread: 18, colour: "#c99a63" });
   };
   await atPile(run, ctx, ["neighbour", kidOf(run.osSide)], async (C, at) => {
@@ -334,7 +323,7 @@ async function pile(run, ctx, p, D) {
 }
 // Dusk: the neighbour lights the full pile, steps back and watches it burn.
 async function light(run, ctx, p, D) {
-  const d = run.os.pile, lit = () => { see(D, "lit"); lightUp(run, d); };
+  const d = run.os.pile, lit = () => { diaryMark(D, "lit"); lightUp(run, d); };
   await atPile(run, ctx, ["neighbour"], async (C, at) => {
     if (!at) { lit(); return true; }
     const [q] = at;
@@ -374,7 +363,7 @@ async function hide(run, ctx, p, D) {
 // The hare hops past, sniffs and rests (all hidden; the evening; Monday night); with a basket: it sniffs at it.
 async function hare(run, ctx) {
   if (!(await run.settle(1500))) return;
-  const b = live(run.os.basket), box = b && firstBox(b);
+  const b = propLive(run.os.basket), box = b && firstBox(b);
   await harePass(run, ctx, { side: run.osSide, stops: box ? [{ el: b.data.el, x: box.x + box.w / 2 }] : null, onStop: (st, a, C) => C.wait(1200) });
   await run.sleep(1400);
 }
@@ -397,12 +386,8 @@ async function monday(run, ctx, p, D) {
 const SCENES = { calm, pile, light, bread, wait, hide, watch: hare, evening: hare, night: hare, hunt, basket: hunt, monday };
 
 // ---- one sequence
-// What this date has seen, kept on the card for the windows that follow
-// (a new date starts afresh); each mark is set the moment it happens.
-function dateState(run) {
-  const o = run.owner, had = o.osDate;
-  return had && had.day === run.day ? had : (o.osDate = { day: run.day, st: {}, spots: null });
-}
+// What this date has seen, kept on the card (diaryOf).
+const dateState = (run) => diaryOf(run, "osDate", { spots: null });
 async function ostern(run, ctx) {
   run.os = run.os || {};
   run.osSide = -(run.osSide || -1); // alternate the side

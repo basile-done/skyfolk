@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------- season registry
 // Every season file calls defineSeason({...}) once (dev/SEASONS.md has the
 // full contract). Fields:
-//   id          "christmas" (= the file name; lowercase, digits, hyphens)
-//   name        "Christmas" (for people: self-test, docs)
+//   id          "craciun-ro" (= the file name; lowercase, digits, hyphens; never an old id of SHOW_ALIASES)
+//   name        "Crăciun" (for people: self-test, docs)
 //   date        a DATE rule for the day(s) of a dated season, or
 //   weather     the condition of a weather moment (no date; plays only when
 //               no dated season is active on the date), as data:
@@ -44,9 +44,40 @@
 //   art         { name: { frames, scale, ring, pal } } (sprite data, checked by the tests)
 //   selftest    what the live self-test looks for (see the self-test file)
 //   internals   anything the season's own unit tests need (not an API)
+// An entry (docs/DECISIONS.md, "Entries"; src/entries/<id>.json) is a
+// holiday of its own that plays another show's code: a dated season with
+//   show        the id of the show whose code it plays
+//   variant     a short text that show reads (ctx.variant), or none
+// and the facts of its own (id, name, date, parts, cultures, region, since).
+// It is known from its facts only; when its show's file defines the show,
+// the entry is filled in with the show's code (fillEntries).
 // There is no priority field (makeSeason rejects one): overlaps follow the
 // overlap rule in 30-calendar.js (better).
 const SEASONS = [];
+// ---- old ids (docs/DECISIONS.md, "A holiday's id is its own name plus its
+// country's code"): the 26 Romanian holidays shipped before 0.3.0 under ids
+// without the country's code; 0.3.0 gave them the -ro form. An old id is read
+// as its new one wherever an id comes from outside: the card's seasons: and
+// shows.holidays / shows.everyday (seasonOn; the editor shows it ticked and
+// writes the new id on Save, showsCanonical), sf_preview and sf_season
+// (parseUrlPreview), seasonal_preview and playSeasonal (seasonFor), the
+// loader (it loads the new id's file), the self-test (sf_season) and the
+// test hook. One table, here only; an id in it is never a show's own.
+const SHOW_ALIASES = Object.freeze({
+  "anul-nou": "anul-nou-ro", armindeni: "armindeni-ro", boboteaza: "boboteaza-ro", caloianul: "caloianul-ro",
+  christmas: "craciun-ro", cucii: "cucii-ro", dragobete: "dragobete-ro", florii: "florii-ro", ignat: "ignat-ro",
+  "junii-brasovului": "junii-brasovului-ro", lazarelul: "lazarelul-ro", martisor: "martisor-ro", maslenita: "maslenita-ro",
+  "mos-nicolae": "mos-nicolae-ro", "opt-martie": "opt-martie-ro", paparuda: "paparuda-ro", paste: "paste-ro",
+  rusalii: "rusalii-ro", "sambra-oilor": "sambra-oilor-ro", sanziene: "sanziene-ro", "sf-andrei": "sf-andrei-ro",
+  "sf-ilie": "sf-ilie-ro", "sf-maria": "sf-maria-ro", tanjaua: "tanjaua-ro", "unu-iunie": "unu-iunie-ro",
+  "ziua-nationala": "ziua-nationala-ro",
+});
+// A show id as given (any value) → the id it names now: the new id for an
+// old one, anything else as it is.
+const showId = (id) => (typeof id === "string" && Object.prototype.hasOwnProperty.call(SHOW_ALIASES, id) ? SHOW_ALIASES[id] : id);
+// The ids a show may be named by in a config, its own first: ["craciun-ro",
+// "christmas"].
+const showIds = (id) => [id, ...Object.keys(SHOW_ALIASES).filter((k) => SHOW_ALIASES[k] === id)];
 const PARTS = ["lead", "day", "after"];
 const WHEN_KEYS = ["family", "condition", "band", "phase", "phaseBy"];
 // A key a context may leave out, and what that means (a test's context).
@@ -65,6 +96,7 @@ const newIn = (s, version = VERSION) => (s && s.since && s.since === releaseOf(v
 function makeSeason(spec) {
   const s = { defaultOn: true, ...spec };
   if (!/^[a-z][a-z0-9-]*$/.test(String(s.id))) throw new Error(`${NAMES.log}: bad season id ${s.id}`);
+  if (showId(s.id) !== s.id) throw new Error(`${NAMES.log}: season id ${s.id} is the old id of ${showId(s.id)} (SHOW_ALIASES): pick another`);
   if ("priority" in s) throw new Error(`${NAMES.log}: season ${s.id} sets priority, which no longer exists: overlaps follow the overlap rule (dev/SEASONS.md); remove the field`);
   if (!s.weather && !(s.date && typeof s.date.occ === "function")) throw new Error(`${NAMES.log}: season ${s.id} needs a date rule (DATE.…) or a weather condition`);
   s.kind = s.weather ? "weather" : "date";
@@ -94,6 +126,8 @@ function makeSeason(spec) {
   if (s.region !== undefined) s.region = [].concat(s.region); // checked by the build (dev/build.mjs, regionOf)
   if (s.since !== undefined && !(typeof s.since === "string" && RELEASE_RE.test(s.since))) throw new Error(`${NAMES.log}: season ${s.id}: since: the release it first shipped in, as "0.2.6"`);
   if (s.aka !== undefined) s.aka = [].concat(s.aka); // checked by the build (dev/build.mjs, akaOf); the editor's search reads them (SHOW_AKA)
+  if (s.show !== undefined && (s.kind !== "date" || typeof s.show !== "string" || s.show === s.id)) throw new Error(`${NAMES.log}: season ${s.id}: show: an entry is a dated holiday that names another show`);
+  if (s.variant !== undefined && (!s.show || typeof s.variant !== "string")) throw new Error(`${NAMES.log}: season ${s.id}: variant: a text, on an entry only`);
   if (s.snowCaps === undefined) s.snowCaps = true;
   s.caps = (ctx) => !!s.snowCaps && ctx.family === "snow";
   return s;
@@ -106,7 +140,7 @@ function makeSeason(spec) {
 // Plain JSON.
 function factsOf(s) {
   const part = (p, days) => ({ ...(days ? { days: p.days } : {}), ...(p.phases ? { phases: [...p.phases] } : {}) });
-  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, fixedMoved, orthodoxEaster, westernEaster, nthWeekday or weekdayOnOrAfter (the core keeps it as data)`);
+  if (s.kind === "date" && !s.date.how) throw new Error(`${NAMES.log}: show ${s.id}: a show's date rule must be DATE.fixed, fixedMoved, orthodoxEaster, westernEaster, nthWeekday, weekdayOnOrAfter, weekdaysBefore, hebrew, lunarNewYear or islamic (the core keeps it as data)`);
   if (s.kind === "weather" && !s.when) throw new Error(`${NAMES.log}: show ${s.id}: a show's weather condition must be data, e.g. weather: { family: "snow" } (the core keeps it)`);
   if (typeof s.defaultOn !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: defaultOn must be true or false`);
   if (typeof s.snowCaps !== "boolean") throw new Error(`${NAMES.log}: show ${s.id}: snowCaps must be true or false`);
@@ -116,6 +150,7 @@ function factsOf(s) {
     ...(s.cultures ? { cultures: [...s.cultures] } : {}),
     parts: { lead: part(s.parts.lead, true), day: part(s.parts.day), after: part(s.parts.after, true) },
     defaultOn: s.defaultOn, snowCaps: s.snowCaps, ...(s.region ? { region: [...s.region] } : {}), ...(s.since ? { since: s.since } : {}),
+    ...(s.show ? { show: s.show } : {}), ...(s.show && s.variant !== undefined ? { variant: s.variant } : {}),
   };
 }
 // A season known only from its facts: dated or a weather moment (its
@@ -136,11 +171,24 @@ function defineSeason(spec) {
   if (known && JSON.stringify(factsOf(s)) !== JSON.stringify(factsOf(known))) throw new Error(`${NAMES.log}: show ${s.id}: its calendar facts differ from the core's: rebuild`);
   const out = known ? Object.assign(known, s) : (SEASONS.push(s), s);
   Object.defineProperty(out, "arts", { value: arts, configurable: true }); // the art its file made (not a field)
+  fillEntries(out);
   return out;
+}
+// The fields of a season that are its facts (an entry keeps its own).
+const FACT_FIELDS = ["id", "name", "date", "weather", "when", "kind", "cultures", "parts", "defaultOn", "snowCaps", "caps", "region", "since", "aka", "show", "variant", "loaded"];
+// Every entry of show s takes the show's code (play, art, selftest,
+// internals and anything else that is not a fact) and is loaded. Its
+// painted art stays the show's (LOADER.release).
+function fillEntries(s) {
+  for (const e of SEASONS) if (e.show === s.id && e !== s) {
+    for (const [k, v] of Object.entries(s)) if (!FACT_FIELDS.includes(k)) e[k] = v;
+    e.loaded = true;
+  }
 }
 // The calendar facts of every show of this build, in file order. The build
 // (dev/build.mjs) writes them here from each show's own defineSeason, so the
-// core knows when every show is due without loading it.
+// core knows when every show is due without loading it; then those of every
+// entry (src/entries/, by id).
 const SHOW_FACTS = [];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
@@ -215,14 +263,17 @@ const groupHas = (groups, s) => !isEveryday(s) && !!s.cultures && s.cultures.som
 const preselected = (s, cultures) => (!isEveryday(s) && s.cultures ? groupHas(groupsOf(cultures), s) : s.defaultOn !== false);
 // Is a show switched on for this card? The one rule, in this order:
 // shows.holidays (shows.everyday for an everyday show) names it: that
-// value; the old seasons: names it: anything but false is on; a followed
+// value; the old seasons: names it: anything but false is on (an old id,
+// SHOW_ALIASES, counts as its show's, the show's own id first); a followed
 // group contains it (an everyday show: its default): on; else off.
 // (seasonal: false is the scheduler's.) cfg: the configuration as the card
 // plays it, gated by settings version (settingsGate: card._config is).
 function seasonOn(s, cfg) {
   const sh = cfg && isPlainMap(cfg.shows) ? cfg.shows : null, m = sh && sh[isEveryday(s) ? "everyday" : "holidays"];
-  if (hasOwn(m, s.id) && typeof m[s.id] === "boolean") return m[s.id];
-  if (hasOwn(cfg && cfg.seasons, s.id)) return cfg.seasons[s.id] !== false;
+  const ids = showIds(s.id), on = ids.find((id) => hasOwn(m, id) && typeof m[id] === "boolean"); // its own id first, then an old one
+  if (on) return m[on];
+  const old = ids.find((id) => hasOwn(cfg && cfg.seasons, id));
+  if (old) return cfg.seasons[old] !== false;
   return preselected(s, culturesOf(cfg));
 }
 // What is wrong with a card's shows: (a message), or null.
@@ -262,7 +313,8 @@ function groupsText(list) {
 }
 const sortedMap = (m) => Object.fromEntries(Object.keys(m).sort().map((k) => [k, m[k]]));
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-const showById = (id) => SEASONS.find((s) => s.id === id) || null;
+// The show an id names (an old id: its new show, showId), or null.
+const showById = (id) => { const k = showId(id); return SEASONS.find((s) => s.id === k) || null; };
 // The shows part in its smallest stable form → { shows, seasons } (null: no
 // key). cfg: as the card plays it (gated by version). Rules:
 //   - cultures in groupsText's form, left out when it is the default;
@@ -334,14 +386,14 @@ function showsFollow(cfg, calendar, half, on) {
   const cultures = groupsText([...Object.entries(g).flatMap(([c, v]) => HALVES.filter((h) => v[h]).map((h) => `${c}/${h}`)), ...kept]);
   return rebuilt(cfg, cultures, handChanges(cfg));
 }
-// Switch shows by id, { rusalii: false, snowman: true } (ids this build
+// Switch shows by id, { "rusalii-ro": false, snowman: true } (ids this build
 // does not know are ignored): a holiday unticked or ticked by hand, an
 // everyday show switched. A switch back to what the groups say leaves no
 // entry. → the new config in canonical form.
 function showsSet(cfg, set) {
   if (!showsReadable(cfg) || !isPlainMap(set)) return cfg;
   const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) }, holidays = { ...(isPlainMap(sh.holidays) ? sh.holidays : {}) }, everyday = { ...(isPlainMap(sh.everyday) ? sh.everyday : {}) };
-  for (const [id, on] of Object.entries(set)) { const s = showById(id); if (s) (isEveryday(s) ? everyday : holidays)[id] = !!on; }
+  for (const [id, on] of Object.entries(set)) { const s = showById(id); if (s) (isEveryday(s) ? everyday : holidays)[s.id] = !!on; }
   return withShows({ ...cfg, shows: { ...sh, holidays, everyday } });
 }
 // "Clear my changes": every holiday as its followed groups say (the
@@ -389,11 +441,11 @@ function takeTurn(list, o, ok = () => true) {
 // from the page address (sf_preview), else its seasonal_preview, else what
 // is due on its effective date (dueBeats), the one whose turn it is when
 // several take turns (takeTurn; ok as there).
-// id / seasonal_preview: "christmas", "christmas:lead", "christmas:lead:1".
+// id / seasonal_preview: "craciun-ro", "craciun-ro:lead", "craciun-ro:lead:1" (an old id, SHOW_ALIASES, names its new show).
 function seasonFor(o, id, ok) {
   const cfg = o._config || {}, want = id || (URLP && URLP.season) || cfg.seasonal_preview;
   if (want) {
-    const p = parsePick(want), s = SEASONS.find((x) => x.id === p.id);
+    const p = parsePick(want), s = showById(p.id);
     return s && p.part !== "?" ? forcedBeat(s, DAY.of(o._date()), p.part, p.index) : null;
   }
   return takeTurn(dueBeats(o), o, ok);
@@ -428,11 +480,12 @@ function seasonCtx(o) {
   };
 }
 // How wet the cards are: the puddles' level (PUDDLES.state: 0 dry … 4 full,
-// forced by a preview's puddles); 0 with puddles: false, before any state,
+// forced by a preview's puddles); 0 while the puddles are off (puddlesOn:
+// puddles: false, or the sky off without puddles: true), before any state,
 // or on any error.
 function wetOf(o) {
   try {
-    return (o._config && o._config.puddles === false) || typeof o._overrides !== "function" ? 0 : PUDDLES.state(o).level || 0;
+    return typeof o._overrides !== "function" || !puddlesOn(o) ? 0 : PUDDLES.state(o).level || 0;
   } catch (e) {
     return 0;
   }
@@ -441,5 +494,5 @@ function wetOf(o) {
 function beatCtx(o, b) {
   const c = seasonCtx(o);
   if (!b) return c;
-  return { ...c, season: b.id, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay };
+  return { ...c, season: b.id, show: b.show || b.id, entry: b.entry || null, variant: b.variant == null ? null : b.variant, which: b.which == null ? null : b.which, kind: b.kind, part: b.part, dayIndex: b.dayIndex, partDays: b.partDays, daysToDay: b.daysToDay, daysFromDay: b.daysFromDay };
 }

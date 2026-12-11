@@ -12,6 +12,9 @@
 //     card appears, if switched on;
 //   - sf_preview, seasonal_preview, playSeasonal(id) and the self-test: the
 //     show they name, first.
+// An entry (docs/DECISIONS.md, "Entries") has no file: asking for it loads
+// its show's file, once for both (its state is the show's), and the show's
+// defineSeason fills in the entry too (fillEntries).
 // Nothing is requested with reduced motion or seasonal: false. A file that
 // cannot be fetched is skipped silently (one console line names it) and
 // tried again at later looks, with growing gaps and a slightly different
@@ -78,8 +81,8 @@ const LOADER = {
   // May show files be requested for this card? Not with seasonal: false,
   // reduced motion (unless forced) or a hidden tab.
   wanted: (o) => !!(o && o._config && o._config.seasonal !== false && !SHOW.reduced() && !document.hidden),
-  // Is this season's code here and usable?
-  ready(s) { return !!(s && s.loaded && !this.st(s.id).off); },
+  // Is this season's code here and usable? (An entry: its show's.)
+  ready(s) { return !!(s && s.loaded && !this.st(s.show || s.id).off); },
   once(key, text) {
     if (this.told.has(key)) return;
     this.told.add(key);
@@ -118,11 +121,12 @@ const LOADER = {
   },
   // Load one show's file, and the helper files it names → Promise<true> once
   // its code is here, false when it is not (failed, refused, waiting for a
-  // retry, or not a known show).
-  load(id, now = Date.now()) {
-    const s = SEASONS.find((x) => x.id === id);
+  // retry, or not a known show). An old id is its new show's.
+  load(given, now = Date.now()) {
+    const s = showById(given); // an old id (SHOW_ALIASES) loads its new show's file
     if (!s) return Promise.resolve(false);
-    const st = this.st(id);
+    if (s.show) return this.load(s.show, now).then((ok) => ok && !!s.loaded); // an entry: its show's file
+    const id = s.id, st = this.st(id);
     if (st.off) return Promise.resolve(false);
     if (s.loaded) return Promise.resolve(true);
     if (st.p) return st.p;
@@ -202,8 +206,10 @@ const LOADER = {
     this.release(new Set([...due, ...(cur ? [cur.id, ...(cur.turns || [])] : [])]));
     return Promise.all(due.map((id) => this.load(id)));
   },
-  // Release the painted sprites of every show not in keep.
+  // Release the painted sprites of every show not in keep (ids; an entry
+  // keeps its show's: the art is the show's own).
   release(keep) {
-    for (const s of SEASONS) if (!keep.has(s.id) && s.arts) for (const a of s.arts) a.release();
+    const shows = new Set([...keep].map((id) => { const s = showById(id); return s ? s.show || s.id : id; }));
+    for (const s of SEASONS) if (!s.show && !shows.has(s.id) && s.arts) for (const a of s.arts) a.release();
   },
 };

@@ -42,8 +42,6 @@ const XU_PAL = {
   x: "#b8262f", z: "#6e1a22", f: "#2f6b4f", m: "#f4ead0", c: "#e98a2b", p: "#d9a25a", q: "#8a3f2a", h: "#b8613f", i: "#b9bcc2", j: "#3c4a6b",
   1: "#ff6a5c", 2: "#7dff8a", 3: "#ffe680", 4: "#8cc4ff", 5: "#fff4c8", 6: "#7a6a2e", 7: "#2a5a33",
 }; // x coat red, z its shadow, f sweater, m cream, c orange, p crust, q h bricks, i tin grey, j jeans; 1–4 lit bulbs, 5 their halo, 6 7 unlit yellow and green
-// Template capitals → palette letters ({ H: "a", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // The child, 10 × 14, facing right: P bobble, H cap, C coat, L trousers, B
 // boots. Front hand (8, 7), back hand (2, 8). Frames: walk 0–3, jump 4, slip 5, stand 6.
@@ -231,17 +229,6 @@ function dress(run, el, look, who, fit, prop) {
   LOOKS.dress(run, el, look, { umbrella: fit.umbrella, strips: { snow: S[`${who}Snow`] }, glow: fit.glow, mouth: fit.mouth });
   if (prop) run.wear(el, S[prop], HOLD[prop][0], HOLD[prop][1], prop);
 }
-// A follower's frame from its movement on the trail: walking, jumping or standing.
-function trailPose(run, s, m) {
-  const f = Math.abs(m.dy) > 1.5 ? 4 : Math.abs(m.dx) > 0.3 ? -1 : STAND;
-  if (s.frame === f) return;
-  s.frame = f;
-  if (s.loops) s.loops.forEach((a) => a.cancel());
-  s.loops = null;
-  const imgs = [...s.el.querySelectorAll("img.st")];
-  if (f < 0) s.loops = imgs.map((img) => run.loop(img, s.w, s.cycle, 4));
-  else imgs.forEach((img) => { img.style.transform = `translateX(${-f * s.w}px)`; });
-}
 // The parent over the cards, the child on the trail behind (o.props: what each carries).
 // Every card-tied pass starts once scrolling has settled and no dialog is open.
 async function pair(run, ctx, who, o = {}) {
@@ -323,7 +310,7 @@ async function christmasUs(run, ctx) {
 
 defineSeason({
   id: "christmas-us",
-  name: "Christmas (United States)",
+  name: "Christmas",
   since: "0.2.8",
   cultures: ["usa"],
   date: DATE.fixed(12, 25),

@@ -44,19 +44,19 @@ const FAM = "zz-fam";
 describe("show file address", () => {
   test("same folder and query string as the card, for every kind of install; the hash is dropped", () => {
     const cases = [
-      ["http://ha:8123/local/community/skyfolk/skyfolk.js?hacstag=1234567", "http://ha:8123/local/community/skyfolk/skyfolk-show-christmas.js?hacstag=1234567"],
-      ["http://ha:8123/hacsfiles/skyfolk/skyfolk.js?hacstag=99", "http://ha:8123/hacsfiles/skyfolk/skyfolk-show-christmas.js?hacstag=99"],
-      ["http://ha:8123/local/skyfolk/skyfolk.js?v=3", "http://ha:8123/local/skyfolk/skyfolk-show-christmas.js?v=3"],
-      ["http://ha:8123/local/skyfolk.js?v=2", "http://ha:8123/local/skyfolk-show-christmas.js?v=2"],
-      ["http://127.0.0.1:4000/tests/.build/skyfolk.js", "http://127.0.0.1:4000/tests/.build/skyfolk-show-christmas.js"],
-      ["https://x.example/a/b/skyfolk.js?v=1&x=y#frag", "https://x.example/a/b/skyfolk-show-christmas.js?v=1&x=y"],
-      ["file:///c:/w/tests/.build/skyfolk.js", "file:///c:/w/tests/.build/skyfolk-show-christmas.js"],
+      ["http://ha:8123/local/community/skyfolk/skyfolk.js?hacstag=1234567", "http://ha:8123/local/community/skyfolk/skyfolk-show-craciun-ro.js?hacstag=1234567"],
+      ["http://ha:8123/hacsfiles/skyfolk/skyfolk.js?hacstag=99", "http://ha:8123/hacsfiles/skyfolk/skyfolk-show-craciun-ro.js?hacstag=99"],
+      ["http://ha:8123/local/skyfolk/skyfolk.js?v=3", "http://ha:8123/local/skyfolk/skyfolk-show-craciun-ro.js?v=3"],
+      ["http://ha:8123/local/skyfolk.js?v=2", "http://ha:8123/local/skyfolk-show-craciun-ro.js?v=2"],
+      ["http://127.0.0.1:4000/tests/.build/skyfolk.js", "http://127.0.0.1:4000/tests/.build/skyfolk-show-craciun-ro.js"],
+      ["https://x.example/a/b/skyfolk.js?v=1&x=y#frag", "https://x.example/a/b/skyfolk-show-craciun-ro.js?v=1&x=y"],
+      ["file:///c:/w/tests/.build/skyfolk.js", "file:///c:/w/tests/.build/skyfolk-show-craciun-ro.js"],
     ];
-    for (const [card, want] of cases) assert.equal(showUrl(card, "christmas"), want, card);
+    for (const [card, want] of cases) assert.equal(showUrl(card, "craciun-ro"), want, card);
   });
   test("a retry adds sf_retry=<n>, keeping the cache tag", () => {
-    assert.equal(showUrl("http://ha/local/skyfolk/skyfolk.js?v=3", "paste", 2), "http://ha/local/skyfolk/skyfolk-show-paste.js?v=3&sf_retry=2");
-    assert.equal(showUrl("http://ha/local/skyfolk/skyfolk.js", "paste", 1), "http://ha/local/skyfolk/skyfolk-show-paste.js?sf_retry=1");
+    assert.equal(showUrl("http://ha/local/skyfolk/skyfolk.js?v=3", "paste-ro", 2), "http://ha/local/skyfolk/skyfolk-show-paste-ro.js?v=3&sf_retry=2");
+    assert.equal(showUrl("http://ha/local/skyfolk/skyfolk.js", "paste-ro", 1), "http://ha/local/skyfolk/skyfolk-show-paste-ro.js?sf_retry=1");
   });
   test("the loader looks next to the module it is part of", () => {
     assert.equal(LOADER.base, T.url);
@@ -340,12 +340,12 @@ describe("when show files are asked for", () => {
 
 describe("shows of this build", () => {
   test("each knows the art its file made (released when the show is not current)", () => {
-    for (const s of SEASONS.filter((x) => x.loaded)) assert.ok(Array.isArray(s.arts) && s.arts.length >= 1 && s.arts.every((a) => typeof a.release === "function"), s.id);
-    assert.ok(!T.season("christmas").arts.includes(T.TOOLKIT.sharedArt), "the core's own art is never released");
+    for (const s of SEASONS.filter((x) => x.loaded && !x.show)) assert.ok(Array.isArray(s.arts) && s.arts.length >= 1 && s.arts.every((a) => typeof a.release === "function"), s.id);
+    assert.ok(!T.season("craciun-ro").arts.includes(T.TOOLKIT.sharedArt), "the core's own art is never released");
   });
   test("the scheduler counts a show as ready only once its code is here and not off", () => {
     assert.equal(LOADER.ready(zz()), false);
-    assert.equal(LOADER.ready(T.season("christmas")), true);
+    assert.equal(LOADER.ready(T.season("craciun-ro")), true);
   });
 });
 describe("the scheduler while a show file loads", () => {

@@ -282,7 +282,6 @@ function plan(ctx, litter = SW.litter) {
 const looksFor = (name, look) => (name === "litter" ? {} : look);
 
 // ---- small helpers
-const live = (d) => d && !d.dead;
 const fade = (a, b) => [{ opacity: a }, { opacity: b }];
 const TW = 32; // a carpet tile, px
 // self-test: { name: "maker" }
@@ -316,7 +315,7 @@ function chooseCards(X) {
   const { run, st } = X, own = ownCard(run);
   keepChoice(DECOR.forDecor(run.owner), st.cset || (st.cset = new Set()), MAXC(), (c) => c.el !== own && c.width >= 160);
 }
-const others = (X) => DECOR.forPass(X.run.owner).filter((c) => !(live(X.st.carpet) && X.st.cset.has(c.el)) && c.el !== ownCard(X.run));
+const others = (X) => DECOR.forPass(X.run.owner).filter((c) => !(propLive(X.st.carpet) && X.st.cset.has(c.el)) && c.el !== ownCard(X.run));
 const carpetCards = (X) => byTop(DECOR.forPass(X.run.owner), (c) => X.st.cset.has(c.el));
 const tilesOn = (c) => Math.max(1, Math.ceil((c.width - 16) / TW));
 // Each carpet card's first tile (.n: all the tiles), as measured now.
@@ -334,7 +333,7 @@ function rescale(T, n) {
 }
 function carpetOn(X) {
   const { run, S, st, P } = X;
-  if (live(st.carpet)) return st.carpet;
+  if (propLive(st.carpet)) return st.carpet;
   const total = offsets(X).n;
   if (!total) return null;
   st.carpet = edgeStrip(run, "carpet", {
@@ -363,7 +362,7 @@ function paintTile(X, t, g, T = X.st.carpet.data, fresh) {
 // fn(tile, index, box, its centre x) for every tile shown.
 function eachTile(X, fn) {
   const d = X.st.carpet;
-  if (!live(d)) return;
+  if (!propLive(d)) return;
   const o = offsets(X);
   rescale(d.data, o.n);
   for (const box of d.boxes.values()) { const off = o.get(box.card.el), strip = box.el.firstChild; if (strip && off != null) [...strip.children].forEach((t, i) => fn(t, off + i, box, box.x + (i + 0.5) * TW)); }
@@ -381,7 +380,7 @@ const colourOf = (g) => COL[MOTIF[g % 4]];
 // ---- decorations: lamps, the sacks, the giants at rest
 function lampsOn(X) {
   const { run, S, st } = X, c = carpetCards(X)[0] || byTop(others(X))[0];
-  if (live(st.lamps) || !c) return;
+  if (propLive(st.lamps) || !c) return;
   st.lamps = run.decorate({
     id: "lamps", zone: "top", h: S.lamp.h + 6, inset: 2, sink: 2, pick: (cards) => cards.filter((k) => k.el === c.el),
     draw: (box) => { box.el.innerHTML = [0, box.w - S.lamp.w].map((x) => glowHtml(70, x + S.lamp.w / 2, 13) + frameHtml(S.lamp, 1, x, 6)).join(""); },
@@ -389,10 +388,10 @@ function lampsOn(X) {
 }
 function spotOn(X, key, id, frac, frame) {
   const { run, S, st } = X, c = byTop(others(X)).find((k) => k.width >= 140 && !st.cset.has(k.el)), sp = S[id === "sacks" ? "stack" : "rest"];
-  if (live(st[key]) || !c) return;
+  if (propLive(st[key]) || !c) return;
   st[key] = cardSpots(run, id, [{ el: c.el, frac, frame }], { h: sp.h, sprite: () => sp });
 }
-const spotOf = (d) => (live(d) ? d.data.spots[0] : null);
+const spotOf = (d) => (propLive(d) ? d.data.spots[0] : null);
 
 // ---- scenes
 // The troupe beside the carpet (to dance, the giants lead). The stop near the end of a long
@@ -618,7 +617,7 @@ async function sacks(X, dir) {
 // The street waits, the women at the carpet's ends, nobody on it; the big-head looks from the
 // end of the next card and is waved back.
 async function watch(X) {
-  const { run, st, P, side } = X, c = carpetCards(X)[0], box = c && live(st.carpet) && st.carpet.boxes.get(c.el);
+  const { run, st, P, side } = X, c = carpetCards(X)[0], box = c && propLive(st.carpet) && st.carpet.boxes.get(c.el);
   if (!box) return strollers(X, ["mordoma", "maker"]);
   const L = cardLeg(c, 1, 2), mid = (k) => (k.l + k.r) / 2, nb = byTop(others(X)).find((k) => k.width >= 100);
   return castPass(run, { side, legs: [L] }, async (C) => {
@@ -759,7 +758,7 @@ async function play(run, ctx) {
     if (P.scene === "quiet") setDecor(st.carpet, "op", 0.7);
   }
   if (P.lamps) lampsOn(X);
-  else if (live(st.lamps)) { DECOR.retire(st.lamps); st.lamps = null; }
+  else if (propLive(st.lamps)) { DECOR.retire(st.lamps); st.lamps = null; }
   if (P.sacks != null) spotOn(X, "sacks", "sacks", 0.85, P.sacks);
   if (P.rest) spotOn(X, "rest", "rest", 0.1, 0);
   await SCENES[P.scene](X);

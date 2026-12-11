@@ -1,11 +1,11 @@
-// Skyfolk 0.2.9, show file "vaskrs-rs": built from src/seasons/vaskrs-rs.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "vaskrs-rs": built from src/seasons/vaskrs-rs.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "vaskrs-rs";
-export const helpers = ["eggs"];
+export const helpers = ["diary","eggs","props"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, SEASONS, basketFill, basketOn, breath, cardPass, castPass, defineSeason, eggArt, eggFrame, eggVisit, evening, firstBox, follow, fr, frameHtml, grid, lazyArt, orthodoxEaster, out, puff, px, rise, setFrame, smallHours, snowTop, sweat, upperCards, wearFrame } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, SEASONS, basketFill, basketOn, breath, cardPass, castPass, defineSeason, diaryMark, diaryOf, eggArt, eggFrame, eggVisit, evening, firstBox, fr, frameHtml, grid, lazyArt, orthodoxEaster, out, propLive, puff, px, rise, setFrame, smallHours, snowTop, sweat, tint, upperCards, wearFrame } = K;
 { // the show's own code
 // vaskrs-rs: Vaskrs, Easter in Serbia, Good Friday to Easter Tuesday (Good Friday: the woman of the house lifts the first egg, red, out of the dye pot and sets it on its shelf as the guardian of the house, quietly, and nothing else moves; Holy Saturday: the rest of the eggs dyed in the pot and carried to the basket one by one, a child helping, then the covered dish of the Easter food set on the table; Easter Sunday: the red egg and green sprigs laid in a bowl of water at dawn and the child washes in it, then egg tapping at the basket until one egg cracks, in the evening the child walks past with the egg that held; Easter Monday: the round Easter bread with red eggs set in it, a guest given a dyed egg; Easter Tuesday: a guest and the woman of the house meet and greet; the guardian egg stays on its shelf to the end)
 //
@@ -56,7 +56,9 @@ const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, SEASONS, basketFill, basketOn, 
 // at night and in fog, a hurry in storms, breath in a frost, sweat in the
 // heat, one slip on ice on a long walk). The shelf, the pot, the bowl, the
 // bread and the dish are indoors and do not change; the pot steams only
-// while its day's work is not done.
+// while its day's work is not done. Whoever works at them is indoors too
+// (LOOKS.of's indoor: no umbrella, no snow on the head, no hurry, slip or
+// breath, the glow at night only); only the walks past are out of doors.
 
 // ---- art
 const VK_PAL = {
@@ -65,8 +67,6 @@ const VK_PAL = {
 }; // m headscarf, q dress, t the guest's coat, i iron, j its sheen, x the dye, z crumb and onion skin, h crust, c enamel and plate, p water, f sprig
 // The natural dyes: madder red, onion-skin red-brown, walnut brown, nettle green, red.
 const DYE = ["#b3261e", "#8c3a1c", "#6b4423", "#5d7a2e", "#c4302b"];
-// Template capitals → palette letters ({ J: "q", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // A grown-up, 12 × 16, facing right: C headscarf or cap, H its sides or
 // hair, J dress or coat, W apron. Frames: walk 0–3, jump 4, slip 5, stand
@@ -171,7 +171,6 @@ function layout(cards) {
 }
 
 // ---- the things on the cards
-const live = (d) => (d && !d.dead ? d : null);
 // A thing's picture in its box (f: the shelf with its egg, the bowl with sprigs and the egg).
 function propHtml(id, f) {
   const S = sprites(), sp = S[id], pad = PAD[id], R = redEgg(), egg = (y) => frameHtml(R, eggFrame(R, 0), (sp.w - R.w) / 2, y, { attrs: "data-guard" });
@@ -183,7 +182,7 @@ function propHtml(id, f) {
 // One of the show's things in its place (made once per window): shelf, pot, basin, bread, dish.
 function prop(run, id, f) {
   const W = run.vk, T = W.at.table;
-  if (W[id]) return live(W[id]);
+  if (W[id]) return propLive(W[id]);
   const at = id === "shelf" ? W.at.shelf : T && { el: T.el, zone: "centre-top", at: id === "dish" ? T.side : T.main };
   if (!at) return null;
   const sp = sprites()[id];
@@ -192,23 +191,23 @@ function prop(run, id, f) {
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw: (box) => { box.el.innerHTML = propHtml(id, box.data.f); },
     // it grows in from its foot, never above its box
-    grow: (box) => run.fx(box.el, [{ transform: "scale(.85)", transformOrigin: "50% 100%", opacity: 0 }, { transform: "scale(1)", transformOrigin: "50% 100%", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; run.fx(box.el, [{ transform: "scale(.85)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 500, easing: "ease-out" }); },
   }));
 }
 // A thing's frame changed: redrawn, the new egg popping in when on view.
 function setProp(run, d, f) {
-  if (!live(d) || d.data.f === f) return;
+  if (!propLive(d) || d.data.f === f) return;
   d.data.f = f;
   DECOR.redraw(d);
   const e = firstBox(d) && firstBox(d).el.querySelector("[data-guard]");
-  if (e) run.fx(e, [{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1.1)", opacity: 1, offset: 0.7 }, { transform: "scale(1)", opacity: 1 }], { duration: 600, easing: "ease-out", transformOrigin: "50% 100%" });
+  if (e) { e.style.transformOrigin = "50% 100%"; run.fx(e, [{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1.1)", opacity: 1, offset: 0.7 }, { transform: "scale(1)", opacity: 1 }], { duration: 600, easing: "ease-out" }); }
 }
 // Whether the pot is still at work (pure): Good Friday until the red egg
 // is on its shelf, Holy Saturday until the basket is full.
 const potBusy = (day, st) => (day === "fri" ? !st.guard : day === "sat" && (st.dyed || 0) < BASKET_FULL);
 // Slow steam over the dye pot, inside its box, while it is at work.
 function steam(run, day, D) {
-  const d = live(run.vk.pot), box = d && firstBox(d);
+  const d = propLive(run.vk.pot), box = d && firstBox(d);
   if (!d || !potBusy(day, D.st)) { run.vk.steam = false; return; }
   if (box) rise(run, box.el, sprites().steam, box.w * (0.35 + 0.3 * Math.random()), PAD.pot + 4, { up: PAD.pot - 4, ms: 2600 });
   run.later(1500, () => steam(run, day, D));
@@ -224,7 +223,7 @@ function scenery(run, p, D) {
   if (p.bread) prop(run, "bread", 0);
 }
 // A thing's place for a walker: its card and the middle of its box (viewport px), or null.
-const spot = (d) => { const b = live(d) && firstBox(d); return b ? { el: b.card.el, x: b.x + b.w / 2 } : null; };
+const spot = (d) => { const b = propLive(d) && firstBox(d); return b ? { el: b.card.el, x: b.x + b.w / 2 } : null; };
 // A place along the table's card not drawn yet (the dish's).
 function slot(run, frac) {
   const T = run.vk.at.table, c = T && DECOR.forDecor(run.owner).find((k) => k.el === T.el);
@@ -239,26 +238,26 @@ const dress = (run, el, look, who) => { const f = FIT[isKid(who) ? "kid" : "adul
 function carry(el, who, sp, f, reach) { const [x, y] = HAND[isKid(who) ? "kid" : "adult"][reach ? 1 : 0]; return wearFrame(el, sp, x - (sp.w - 12) / 2, y, "egg", f); }
 const holdOut = (box, who, reach) => { const [x, y] = HAND[isKid(who) ? "kid" : "adult"][reach ? 1 : 0]; box.style.left = `${x}px`; box.style.top = `${y}px`; };
 const kidOf = (run) => (run.vkSide > 0 ? "kidRed" : "kidBlue");
-const see = (D, mark, v = true) => { D.st = { ...D.st, [mark]: v }; };
-// One walker to things on the cards (the family's eggVisit). → its result, or null (no target it can walk).
+// One walker to things on the cards (the family's eggVisit), indoors. → its result, or null (no target it can walk).
 async function visit(run, ctx, who, targets, at, extra) {
   if (!(await run.settle(1500))) return { done: false };
-  const S = sprites(), look = LOOKS.of(ctx), T = targets.filter(Boolean);
+  const S = sprites(), look = LOOKS.of(ctx, { indoor: true }), T = targets.filter(Boolean);
   if (!T.length) return null;
   return eggVisit(run, { sprite: S[who], name: NAME[who], side: run.vkSide, speed: 56, frames: isKid(who) ? KID_FRAMES : A_FRAMES, look, dress: (el) => { dress(run, el, look, who); if (extra) extra(el); } }, T, at);
 }
 // Two at the table, facing each other either side of x (the basket, the
 // bread): they drop onto its card from either end, walk up, play beat(C,
-// [{ a, who, d }]), and walk off the way they came. Without the card, or
-// without room over it for them (an umbrella's too): beat(C, null) and a
-// stroll along the bottom.
+// [{ a, who, d }]), and walk off the way they came; indoors. Without the
+// card, or without room over it for them: beat(C, null) and a stroll along
+// the bottom.
 async function pair(run, ctx, who, x, beat) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), look = LOOKS.of(ctx), T = run.vk.at.table, room = S.mother.h + (look.acc === "umbrella" ? 18 : 4);
+  const S = sprites(), look = LOOKS.of(ctx, { indoor: true }), T = run.vk.at.table, room = S.mother.h + 4;
   const c = T && DECOR.forPass(run.owner).find((k) => k.el === T.el && k.room >= room);
   const leg = c ? { c, x0: c.l + 16, x1: c.r - 16, y: c.top - (c.cap ? 2 : 0) } : null, mid = Number.isFinite(x) ? x : c && (c.l + c.r) / 2;
   return castPass(run, { side: run.vkSide, legs: leg ? [leg] : null, speed: 54, stand: STAND }, async (C, L) => {
-    const A = who.map((w) => C.actor(S[w], NAME[w], { dress: (el) => dress(run, el, look, w) }));
+    const lk = L ? look : LOOKS.of(ctx); // the stroll along the bottom is out of doors
+    const A = who.map((w) => C.actor(S[w], NAME[w], { dress: (el) => dress(run, el, lk, w) }));
     if (!L) {
       if (!(await beat(C, null))) return;
       await Promise.all(A.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, i ? -run.vkSide : run.vkSide, 7000))));
@@ -284,7 +283,7 @@ async function calm(run) {
 }
 // Good Friday: the first egg, red, from the pot to its shelf.
 async function first(run, ctx, p, D) {
-  const W = run.vk, pot = spot(W.pot), shelf = spot(W.shelf), set = () => { if (!D.st.guard) { see(D, "guard"); setProp(run, W.shelf, 1); } };
+  const W = run.vk, pot = spot(W.pot), shelf = spot(W.shelf), set = () => { if (!D.st.guard) { diaryMark(D, "guard"); setProp(run, W.shelf, 1); } };
   let egg = null;
   const r = await visit(run, ctx, "mother", [pot, shelf], async (t, a, C) => {
     C.pose(a, A_REACH);
@@ -299,7 +298,7 @@ async function first(run, ctx, p, D) {
 }
 // Holy Saturday: dyed eggs from the pot to the basket, the woman two a pass, then the child one.
 async function dye(run, ctx, p, D) {
-  const W = run.vk, put = () => { see(D, "dyed", Math.min(BASKET_FULL, (D.st.dyed || 0) + 1)); basketFill(run, W.basket, D.st.dyed); };
+  const W = run.vk, put = () => { diaryMark(D, "dyed", Math.min(BASKET_FULL, (D.st.dyed || 0) + 1)); basketFill(run, W.basket, D.st.dyed); };
   for (const who of ["mother", kidOf(run)]) {
     const n = Math.min(who === "mother" ? 2 : 1, BASKET_FULL - (D.st.dyed || 0)), want = (D.st.dyed || 0) + n, pot = spot(W.pot), bk = spot(W.basket);
     if (n <= 0) break;
@@ -321,7 +320,7 @@ async function dye(run, ctx, p, D) {
 }
 // Holy Saturday, the basket full: the covered dish of the Easter food set on the table.
 async function food(run, ctx, p, D) {
-  const set = () => { if (!D.st.food) { see(D, "food"); prop(run, "dish", 0); } };
+  const set = () => { if (!D.st.food) { diaryMark(D, "food"); prop(run, "dish", 0); } };
   let dish = null;
   const r = await visit(run, ctx, "mother", [slot(run, run.vk.at.table && run.vk.at.table.side)], async (t, a, C) => {
     C.pose(a, A_REACH);
@@ -336,7 +335,7 @@ async function food(run, ctx, p, D) {
 }
 // Easter Sunday at dawn: the red egg laid in the water with sprigs, then the child washes.
 async function wash(run, ctx, p, D) {
-  const W = run.vk, bowl = spot(W.basin), lay = () => { if (!D.st.laid) { see(D, "laid"); setProp(run, W.basin, 1); } };
+  const W = run.vk, bowl = spot(W.basin), lay = () => { if (!D.st.laid) { diaryMark(D, "laid"); setProp(run, W.basin, 1); } };
   if (!D.st.laid) {
     let egg = null;
     const r = await visit(run, ctx, "mother", [bowl], async (t, a, C) => {
@@ -356,11 +355,11 @@ async function wash(run, ctx, p, D) {
       if (!(await C.wait(500))) return false;
       puff(run, t.x, a.y - 8, { n: 4, spread: 12, colour: "#bfe0f2", dy: -6 });
     }
-    see(D, "washed");
+    diaryMark(D, "washed");
     C.pose(a, STAND);
     return C.wait(900);
   });
-  if (!r || r.done) see(D, "washed");
+  if (!r || r.done) diaryMark(D, "washed");
   await run.sleep(1400);
 }
 // Easter Sunday: the woman and the child tap eggs end to end at the basket; one cracks.
@@ -385,7 +384,7 @@ async function tap(run, ctx, p, D) {
 }
 // Easter Monday: a guest at the bread is given a dyed egg and walks on with it.
 async function guest(run, ctx, p, D) {
-  const give = () => see(D, "visit");
+  const give = () => diaryMark(D, "visit");
   await pair(run, ctx, ["guest", "mother"], spot(run.vk.bread) && spot(run.vk.bread).x, async (C, at) => {
     if (!at) { give(); return C.wait(1500); }
     const [g, m] = at, egg = carry(m.a.el, "mother", dyedEgg(), 2, true);
@@ -426,12 +425,8 @@ async function home(run, ctx) {
 const SCENES = { calm, quiet: calm, first, dye, food, wash, tap, evening: eveningWalk, visit: guest, greet, home };
 
 // ---- one sequence
-// What this date has seen, kept on the card for the windows that follow
-// (a new date starts afresh); each mark is set the moment it happens.
-function dateState(run) {
-  const o = run.owner, had = o.vkDate;
-  return had && had.day === run.day ? had : (o.vkDate = { day: run.day, st: {} });
-}
+// What this date has seen, kept on the card (diaryOf).
+const dateState = (run) => diaryOf(run, "vkDate");
 async function vaskrs(run, ctx) {
   run.vk = run.vk || {};
   run.vkSide = -(run.vkSide || -1); // alternate the side

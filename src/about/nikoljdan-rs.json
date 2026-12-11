@@ -1,0 +1,37 @@
+{
+  "id": "nikoljdan-rs",
+  "summary": "Every Serbian Orthodox family keeps a patron saint, and the saint's day, the slava, is the family's main feast of the year; the custom is on UNESCO's heritage list. St Nicholas's Day, 19 December, is the commonest slava of all, kept by close to a third of households. Nobody is invited: anyone who knows the date may come. It falls in the Christmas fast, so its table is meatless.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "18 December: the slava bread",
+      "phases": { "all": "bake" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "19 December, Nikoljdan",
+      "phases": { "small": "lay", "dawn": "lay", "morning": "bread", "afternoon": "guests", "dusk": "guests", "night": "farewell" }
+    }
+  ],
+  "scenes": {
+    "bake": "The woman of the house puts a braided rim, a dove and a wheat ear of dough on a round loaf, carries it to the stove, bakes it and sets it back on the board, golden. The custom bakes it the day before the slava, for the next day's table. The stove is the show's own picture; the stamp, the cross and the lettering the real bread carries are left out.",
+    "lay": "The woman of the house and the host carry the bread and a bowl of boiled wheat to a table laid with a white cloth, a tall candle and a plain jug. The slava table holds the bread, the sweetened boiled wheat, a beeswax candle and wine. Laying it before dawn is the show's own.",
+    "bread": "The host lights the candle, and he and the eldest guest turn the bread on the table and break it, then nod to each other. The custom does this on the morning of the slava, and the bread is broken into four. The show leaves out the priest, the blessing and the wine poured over the bread.",
+    "guests": "Two guests come over the cards to the house, the real weather on their coats. The host opens the door with the bowl of wheat and gives each a spoonful; they nod and go in, while the candle burns and the bread lies broken on the table. Guests come through the day unannounced, and each is offered a spoonful of the boiled wheat at the door.",
+    "farewell": "In the evening the guests step out of the door, nod, and walk away over the cards while the host waves; the candle still burns on the table. The show's own ending to the day."
+  },
+  "weather": {
+    "rain": "In rain the guests come under umbrellas and fold them at the door.",
+    "storm": "In a storm the guests hurry under umbrellas and fold them quickly at the door.",
+    "snow": "In snow the guests arrive with snow on their heads and shoulders and brush it off at the door.",
+    "fog": "In fog the guests carry a lantern glow, and the candle and the stove glow larger.",
+    "freezing": "When it is freezing the guests' breath shows and they stamp their feet at the door.",
+    "hot": "When it is hot the door stands ajar and the people sweat."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Slava (tradition)", "url": "https://en.wikipedia.org/wiki/Slava_(tradition)" },
+    { "publisher": "Ethnographic Museum in Belgrade, National Register of Intangible Cultural Heritage of Serbia", "title": "Saint Patron's Day (Slava), register no. 1", "url": "https://nkns.etnografskimuzej.rs/en/popis-nkns/saint-patrons-day" },
+    { "publisher": "N1 Srbija", "title": "Danas je Nikoljdan, najveća slava u Srbiji (19 Dec 2023)", "url": "https://n1info.rs/magazin/lifestyle/danas-je-nikoljdan-najveca-slava-u-srbiji-ko-je-bio-sveti-nikola/" },
+    { "publisher": "Večernje novosti", "title": "Zašto je Sveti Nikola posna slava (15 Dec 2024)", "url": "https://www.novosti.rs/drustvo/vesti/1440360/zasto-sveti-nikola-posna-slava-evo-zbog-cega-ovaj-dan-odricemo-hrane-foto" }
+  ]
+}

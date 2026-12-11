@@ -1,0 +1,11 @@
+18 Jul: hives, bees, beekeeper | sf-ilie-ro:lead:0,sunny,afternoon,warm,24
+19 Jul: the dark cloud | sf-ilie-ro:lead:1,partlycloudy,afternoon,warm,24
+The day, fair: small chariot, honey shared | sf-ilie-ro:day,sunny,afternoon,warm,24
+The day, thunderstorm: big chariot, spark shower | sf-ilie-ro:day,lightning,afternoon
+The day, night: ember trail, fireflies | sf-ilie-ro:day,clear-night,night
+The day, fog: only the glow | sf-ilie-ro:day,fog,morning
+The day, heat: bees fan the hive | sf-ilie-ro:day,sunny,afternoon,hot,33
+The day, rain: covered hives | sf-ilie-ro:day,rainy,afternoon
+The day, snow: hives wrapped in straw | sf-ilie-ro:day,snowy,afternoon,freezing,-8
+21 Jul: scorched trail, hive carried off | sf-ilie-ro:after:0,sunny,afternoon
+22 Jul: last hive | sf-ilie-ro:after:1,sunny,afternoon

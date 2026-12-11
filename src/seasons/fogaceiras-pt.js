@@ -283,7 +283,6 @@ const BW = 92; // the bakery's box: the oven's mouth at 17, the baker at 42, the
 const BAKER_AT = 42, GLOW_AT = [17, 30], SLOT = (i) => 52 + 10 * i, SLOT_Y = 14;
 const GIRL_UMB = [2, -20], BAKER_UMB = [6, -14], FLAGS_AT = [2, -4], GLINT_AT = [2, -3], GIRL_TRAY = [19, 24];
 const PEEL_UP = [22, 8], PEEL_IN = 26, PEEL_BACK = 18, PEEL_LOAF = [44, 8], HANDS = [28, 22], HANDS_PIN = [20, 10];
-const live = (d) => !!d && !d.dead && !d.leaving;
 const bx = (flip, x, w = 0) => (flip ? BW - x - w : x);
 // Viewport points on the bakery's box: a shelf slot (bottom centre).
 const slotPt = (b, i) => ({ x: b.x + bx(b.data.flip, SLOT(i) + 10), y: b.y + SLOT_Y + 12 });
@@ -294,11 +293,11 @@ const slotPt = (b, i) => ({ x: b.x + bx(b.data.flip, SLOT(i) + 10), y: b.y + SLO
 const roomOf = (c) => (c.room != null ? c.room : c.top - KEEP.y);
 function dressCards(run, S, P, st) {
   const D = st.d;
-  for (const id of ["church", "bakery"]) if (live(D[id]) && !P.set.includes(id)) { DECOR.retire(D[id]); D[id] = null; }
+  for (const id of ["church", "bakery"]) if (propLive(D[id], true) && !P.set.includes(id)) { DECOR.retire(D[id]); D[id] = null; }
   const own = ownCard(run), cards = upperCards(DECOR.forDecor(run.owner).filter((c) => c.el !== own), 140);
   if (!cards.length) return null;
   const cc = keepChoice(cards, st.castleEls, 1, (c) => roomOf(c) >= P.room)[0] || keepChoice(cards, st.castleEls, 1)[0], second = keepChoice(cards, st.otherEls, 1, (c) => !st.castleEls.has(c.el))[0] || null;
-  if (!live(D.castle)) {
+  if (!propLive(D.castle, true)) {
     D.castle = run.decorate({
       id: "castle", zone: "centre-top", at: second && Math.random() < 0.5 ? 0.1 : 0.9, w: S.castle.w, h: S.castle.h, inset: 6, sink: 2, data: { f: P.lit ? 1 : 0 },
       pick: (cs) => cs.filter((c) => c.el === cc.el), grow: fadeIn, leave: (g) => fadeOut(g, 1800),
@@ -307,7 +306,7 @@ function dressCards(run, S, P, st) {
   } else setDecor(D.castle, "f", P.lit ? 1 : 0);
   const oc = second || (cc.width >= 240 ? cc : null), at = second ? 0.5 : 0.26;
   if (!oc) return null;
-  if (P.set.includes("church") && !live(D.church)) {
+  if (P.set.includes("church") && !propLive(D.church, true)) {
     D.church = run.decorate({
       id: "church", zone: "centre-top", at, w: S.church.w, h: S.church.h, inset: 6, sink: 2, data: { f: 0 },
       pick: (cs) => cs.filter((c) => c.el === oc.el), grow: fadeIn, leave: (g) => fadeOut(g, 1800),
@@ -315,7 +314,7 @@ function dressCards(run, S, P, st) {
     });
   }
   if (!P.set.includes("bakery")) return null;
-  if (!live(D.bakery)) {
+  if (!propLive(D.bakery, true)) {
     const flip = Math.random() < 0.5;
     D.bakery = emberFire(run, oc, {
       id: "bakery", sprite: flip ? S.bakeryL : S.bakery, frames: OVEN, lit: flip ? BAKERY_L : BAKERY, state: P.oven, glow: P.glow,
@@ -396,7 +395,7 @@ function routeFor(X, ids, side = X.side) {
 // file never walks through it. A leg with no room either side is left.
 const CLEAR = 34, MIN_LEG = 40;
 function clearCastle(X, legs, keep) {
-  const b = live(X.st.d.castle) && firstBox(X.st.d.castle);
+  const b = propLive(X.st.d.castle, true) && firstBox(X.st.d.castle);
   if (!legs || !b) return legs;
   const l = b.x - CLEAR, r = b.x + b.w + CLEAR;
   for (const L of legs) {
@@ -447,9 +446,9 @@ function fileOpts(X, C, legs, M) {
 // Morning: the file walks to the church door and goes in; the bell.
 async function parade(X) {
   const { P, st } = X, legs0 = routeFor(X, ["castle", "church"]);
-  if (live(st.d.church)) setDecor(st.d.church, "f", 0); // shut, the bell still, whatever a halt left
+  if (propLive(st.d.church, true)) setDecor(st.d.church, "f", 0); // shut, the bell still, whatever a halt left
   return pass(X, legs0, X.side, async (C, legs) => {
-    const M = kindsFor(P.file).map((k) => girlM(X, C, k)), o = fileOpts(X, C, legs, M), ch = st.d.church, cb = live(ch) && firstBox(ch);
+    const M = kindsFor(P.file).map((k) => girlM(X, C, k)), o = fileOpts(X, C, legs, M), ch = st.d.church, cb = propLive(ch, true) && firstBox(ch);
     const k = cb ? legOnCard(legs, cb.card.el) : -1;
     if (k >= 0) {
       legs = legs.slice(0, k + 1);
@@ -465,7 +464,7 @@ async function parade(X) {
       };
     }
     await groupPass(C, legs, M, o);
-    if (!live(ch)) return;
+    if (!propLive(ch, true)) return;
     await $(C.wait(600));
     setDecor(ch, "f", 0);
     await $(C.wait(500));
@@ -476,13 +475,13 @@ async function parade(X) {
 // Afternoon (and evening): the file with the model castle; the halt under
 // the castle on its hill.
 async function procession(X) {
-  const { run, P, st, S } = X, quiet = P.scene === "quiet", c0 = live(st.d.castle) && firstBox(st.d.castle);
+  const { run, P, st, S } = X, quiet = P.scene === "quiet", c0 = propLive(st.d.castle, true) && firstBox(st.d.castle);
   // to a halt, the file walks towards the castle's end of its card
   const side = P.halt && !quiet && c0 ? (c0.x + c0.w / 2 > (c0.card.l + c0.card.r) / 2 ? 1 : -1) : X.side;
   return pass(X, routeFor(X, ["castle"], side), side, async (C, legs) => {
     const girls = kindsFor(P.file).map((k) => girlM(X, C, k)), A = andorM(X, C);
     const M = quiet ? [A, ...girls] : [...girls.slice(0, Math.ceil(girls.length / 2)), A, ...girls.slice(Math.ceil(girls.length / 2))];
-    const o = { ...fileOpts(X, C, legs, M), side }, cb = live(st.d.castle) && firstBox(st.d.castle);
+    const o = { ...fileOpts(X, C, legs, M), side }, cb = propLive(st.d.castle, true) && firstBox(st.d.castle);
     // The halt: the litter set down beside the castle (the leg on its card
     // ends short of it, so the end nearest is the place), the girls ahead
     // and behind on the route, never piled on one spot.
@@ -563,7 +562,7 @@ async function handOver(X, C, bk, B, m, ovenDir) {
 // Night (the small hours) and dawn: the loaves come out of the oven; one
 // girl (two at dawn) takes hers.
 async function bake(X) {
-  const { P, st } = X, bk = st.d.bakery, b = live(bk) && firstBox(bk);
+  const { P, st } = X, bk = st.d.bakery, b = propLive(bk, true) && firstBox(bk);
   if (!b) return walkAcross(X);
   const flip = bk.data.flip, ovenDir = flip ? 1 : -1, side = ovenDir, r = bakeryLeg(X, side); // in from the table's side
   if (!r) return walkAcross(X);
@@ -607,7 +606,7 @@ async function bake(X) {
 // loaf goes home with him and the oven goes dark. Once in a window: after
 // that (st.dark) the girls pass a dark oven and the baker only waves.
 async function home(X) {
-  const { run, P, st, S } = X, bk = st.d.bakery, b = live(bk) && firstBox(bk), dark = !!st.dark;
+  const { run, P, st, S } = X, bk = st.d.bakery, b = propLive(bk, true) && firstBox(bk), dark = !!st.dark;
   const flip = b ? bk.data.flip : false, ovenDir = flip ? 1 : -1, side = b ? -ovenDir : X.side;
   if (b) {
     setDecor(bk, "stock", dark ? 0 : Math.max(1, bk.data.stock));

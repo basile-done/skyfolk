@@ -1,11 +1,11 @@
-// Skyfolk 0.2.9, show file "nova-godina-rs": built from src/seasons/nova-godina-rs.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "nova-godina-rs": built from src/seasons/nova-godina-rs.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "nova-godina-rs";
-export const helpers = ["fireworks","midnight","sleigh","trail","tree"];
+export const helpers = ["diary","fireworks","midnight","props","sleigh","trail","tree"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, breath, bringerPass, bringerStops, cardPass, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, evening, firstBox, follow, followTrail, fr, fwRects, fwVolley, lazyArt, midnightBeat, out, puff, px, smallHours, snowTop, sweat, treeDress, treeOn } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, breath, bringerPass, bringerStops, cardPass, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, diaryMark, diaryOf, evening, firstBox, followTrail, fr, fwRects, fwVolley, lazyArt, midnightBeat, out, propLeg, propLive, puff, px, smallHours, snowTop, sweat, tint, trailPose, treeDress, treeOn } = K;
 { // the show's own code
 // nova-godina-rs: Nova godina, New Year in Serbia, 31 Dec–2 Jan (31 Dec: the decorated tree stands on a card and a parent puts the star on its top in the morning; in the afternoon Deda Mraz, in the older long coat of hide and wool with a fur cap, a bag and a staff, walks over the cards and hands a child a paketić in person by the tree; in the evening he comes by the lit tree if he has not been, then the clock strikes twelve, the family cheers and fireworks go up above the cards; 1 Jan: the grandmother walks home in the small hours, a parent and the child take a slow walk on the day off; 2 Jan: the grandmother and the child take the walk)
 //
@@ -62,8 +62,6 @@ const RS_PAL = {
   ...PAL,
   f: "#5b4a3e", q: "#ece3cc", h: "#9a6b3f", c: "#74502f", j: "#6f7a5a", z: "#5a6270", x: "#a8453a", m: "#2c3e66", P: "#6b4f6e", p: "#2f7f7a", t: "#e4ecf2", O: "#f08a24",
 }; // f fur, q wool, h hide, c its shade, j the bag's cloth, z grey coat, x jumper, m headscarf, P plum coat, p teal coat, t the packet's paper, O orange
-// Template capitals → palette letters ({ C: "p", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((g) => g.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // Deda Mraz, 16 × 22, facing right: a round fur cap with a wool rim, a long
 // white beard, a long coat of hide (c its shade) to the ankles with cream
@@ -171,10 +169,9 @@ function plan(ctx, st = {}) {
 }
 
 // ---- the scenery: the tree and, in the evening, the clock
-const live = (d) => (d && !d.dead ? d : null);
 function scenery(run, p) {
   const W = run.ng, tree = (W.tree = treeOn(run, { ...RS_TREE, stage: p.stage }));
-  if (live(tree) && tree.data.stage < p.stage) treeDress(run, tree, p.stage);
+  if (propLive(tree) && tree.data.stage < p.stage) treeDress(run, tree, p.stage);
   if (p.clock) {
     W.clock = clockOn(run, { avoid: tree ? [tree.data.el] : [], zone: "top-left", frame: p.clock, face: RS_FACE });
     clockHands(run, W.clock, p.clock);
@@ -182,19 +179,12 @@ function scenery(run, p) {
 }
 // The stop beside the tree, towards the card's middle (null: no tree).
 function besideTree(run) {
-  const box = live(run.ng.tree) && firstBox(run.ng.tree), c = box && box.card;
+  const box = propLive(run.ng.tree) && firstBox(run.ng.tree), c = box && box.card;
   if (!c) return null;
   const right = box.x + box.w / 2 > c.left + c.width / 2, x = right ? box.x - 34 : box.x + box.w + 34;
   return { el: c.el, frac: Math.max(0.05, Math.min(0.95, (x - c.left) / c.width)) };
 }
-const sparkle = (run, d, k, y, colour = "#fff3b0") => { const box = live(d) && firstBox(d); if (box) puff(run, box.x + box.w * k, box.y + y, { parent: d.g, n: 5, spread: 16, colour }); };
-// The leg a scene plays on: the card of one of the show's things, or the
-// widest card when it has none. → { leg, box } or null (no cards).
-function spotOf(run, d, h) {
-  const box = live(d) && firstBox(d), all = DECOR.forPass(run.owner).filter((k) => k.room >= h);
-  const c = (box && all.find((k) => k.el === box.card.el)) || all.filter((k) => k.r - k.l >= 120).sort((m, n) => n.r - n.l - (m.r - m.l))[0];
-  return c ? { leg: { c, x0: c.l + 26, x1: c.r - 26, y: c.top - (c.cap ? 2 : 0) }, box: box && box.card.el === c.el ? box : null } : null;
-}
+const sparkle = (run, d, k, y, colour = "#fff3b0") => { const box = propLive(d) && firstBox(d); if (box) puff(run, box.x + box.w * k, box.y + y, { parent: d.g, n: 5, spread: 16, colour }); };
 
 // ---- the people
 const FIT = { kid: { umbrella: [2, -18], mouth: [4, 10], glow: 70 }, adult: { umbrella: [4, -16], mouth: [6, 10], glow: 80 }, mraz: { umbrella: [6, -14], mouth: [10, 12], glow: 96 } };
@@ -205,17 +195,6 @@ const carry = (run, el, who) => run.wear(el, sprites().packet, HOLD[who][0], HOL
 function dress(run, el, look, who, packet) {
   LOOKS.dress(run, el, look, wearOf(who));
   if (packet) carry(run, el, who);
-}
-// A follower's frame from its movement on the trail: walking, jumping or standing.
-function trailPose(run, s, m) {
-  const f = Math.abs(m.dy) > 1.5 ? JUMP : Math.abs(m.dx) > 0.3 ? -1 : STAND;
-  if (s.frame === f) return;
-  s.frame = f;
-  if (s.loops) s.loops.forEach((a) => a.cancel());
-  s.loops = null;
-  const imgs = [...s.el.querySelectorAll("img.st")];
-  if (f < 0) s.loops = imgs.map((img) => run.loop(img, s.w, s.cycle, 4));
-  else imgs.forEach((img) => { img.style.transform = `translateX(${-f * s.w}px)`; });
 }
 // A grown-up over the cards, the child on its trail behind (o.packet: the child carries its paketić).
 async function together(run, ctx, lead, o = {}) {
@@ -244,7 +223,7 @@ async function visit(run, ctx, who, at, beat, onSeen) {
   });
 }
 // The way to the tree from where a walker stands (1: right).
-const towardTree = (run, a) => { const box = live(run.ng.tree) && firstBox(run.ng.tree); return box ? Math.sign(box.x + box.w / 2 - a.x) || 1 : a.d; };
+const towardTree = (run, a) => { const box = propLive(run.ng.tree) && firstBox(run.ng.tree); return box ? Math.sign(box.x + box.w / 2 - a.x) || 1 : a.d; };
 // A volley that keeps off the people (a little taller: arms up), the tree and the clock.
 const volley = (run, ctx, list, o) => fwVolley(run, ctx, { colours: RS_SKY, shape: ["ring", "double", "ring", "willow"], avoid: () => fwRects([...list, run.ng.tree, run.ng.clock], { pad: 12, up: 24 }), ...o });
 // Hold the poses round after round: rounds at least, and on until the volley v is over.
@@ -255,7 +234,6 @@ async function cheer(C, poses, v, rounds) {
   await v;
   return true;
 }
-const see = (D, mark) => { D.st = { ...D.st, [mark]: true }; };
 
 // ---- the scenes
 // A grown-up walks quietly past the tree.
@@ -271,7 +249,7 @@ async function home(run, ctx) {
 // The parent puts the star on the tree; on already: looks at it.
 async function star(run, ctx, p, D) {
   await visit(run, ctx, "parent", besideTree(run), async (a, C) => {
-    const d = towardTree(run, a), tree = live(run.ng.tree);
+    const d = towardTree(run, a), tree = propLive(run.ng.tree);
     if (p.again || !tree) {
       if (!(await C.hold([[a, STAND, d]], 1200))) return false;
       sparkle(run, tree, 0.5, 4);
@@ -279,7 +257,7 @@ async function star(run, ctx, p, D) {
     }
     if (!(await C.hold([[a, REACH, d]], 1000))) return false;
     treeDress(run, tree, TOPPED);
-    see(D, "star");
+    diaryMark(D, "star");
     return C.hold([[a, STAND, d]], 900);
   });
   await run.sleep(1400);
@@ -307,7 +285,7 @@ async function handover(run, look, a, C, D, spot, again) {
     if (!(await C.hold([[a, MR_GIVE, s], [k, REACH, -s]], 1100))) return false;
     pk.remove();
     carry(run, k.el, "kid");
-    see(D, "gave");
+    diaryMark(D, "gave");
     puff(run, a.x + s * (a.w / 2), a.y - 22, { n: 5, spread: 16, colour: "#fff3b0" });
     if (!(await C.hold([[a, MR_STAND, s], [k, [CHEER, JUMP], -s]], 1400, 350))) return false;
   }
@@ -320,7 +298,7 @@ async function handover(run, look, a, C, D, spot, again) {
 // came as soon as he is on view, stop or no stop: the midnight comes next.
 async function mraz(run, ctx, p, D) {
   const look = LOOKS.of(ctx);
-  await visit(run, ctx, "mraz", besideTree(run), (a, C, spot) => handover(run, look, a, C, D, spot, p.again), p.clock ? () => see(D, "came") : null);
+  await visit(run, ctx, "mraz", besideTree(run), (a, C, spot) => handover(run, look, a, C, D, spot, p.again), p.clock ? () => diaryMark(D, "came") : null);
   await run.sleep(1500);
 }
 // Midnight: the parent, the grandmother and the child stand on the clock's
@@ -328,12 +306,12 @@ async function mraz(run, ctx, p, D) {
 // they walk off. Without cards: the strike, the volley, a stroll along the bottom.
 async function midnight(run, ctx, p, D) {
   if (!(await run.settle(1500))) return;
-  const S = sprites(), look = LOOKS.of(ctx), W = run.ng, on = spotOf(run, W.clock, S.parent.h), list = [];
+  const S = sprites(), look = LOOKS.of(ctx), W = run.ng, on = propLeg(run, W.clock, S.parent.h), list = [];
   const strike = async () => {
-    const ok = live(W.clock) ? await clockStrike(run, W.clock) : await run.sleep(1950);
+    const ok = propLive(W.clock) ? await clockStrike(run, W.clock) : await run.sleep(1950);
     if (ok === false || run.dead) return false;
-    clockHands(run, live(W.clock), "past");
-    see(D, "struck");
+    clockHands(run, propLive(W.clock), "past");
+    diaryMark(D, "struck");
     return true;
   };
   await castPass(run, { side: run.ngSide, legs: on ? [on.leg] : null, speed: 54, stand: STAND }, async (C, L) => {
@@ -380,17 +358,11 @@ const SCENES = {
 };
 
 // ---- one sequence
-// What this date has seen, kept on the card for the windows that follow
-// (a new date starts afresh); a mark is set the moment it is seen.
-function dateState(run) {
-  const o = run.owner, had = o.ngDate;
-  return had && had.day === run.day ? had : (o.ngDate = { day: run.day, st: {} });
-}
 async function novaGodina(run, ctx) {
   run.ng = run.ng || {};
   run.ngSide = -(run.ngSide || -1); // alternate the side
   if (!(await run.settle(1500))) return;
-  const D = dateState(run), p = plan(ctx, D.st);
+  const D = diaryOf(run, "ngDate"), p = plan(ctx, D.st);
   scenery(run, p);
   await SCENES[p.scene](run, ctx, p, D);
 }

@@ -1,0 +1,18 @@
+Monday: the house, one blin on the plate, the cook's toss, the lotca rows by | maslenita-ro:lead:0,sunny,morning,cool,8
+Tuesday: two dancers sing across the cards | maslenita-ro:lead:1,partlycloudy,afternoon,mild,12
+Wednesday: three tosses, the last onto the stack; the elder takes one | maslenita-ro:lead:2,sunny,morning,cold,2
+Thursday: the chain hand in hand, the arrow crosses the sky | maslenita-ro:lead:3,sunny,afternoon,cool,8
+Thursday at dusk: the arrow glows, the windows lit | maslenita-ro:lead:3,clear-night,dusk,cold,2
+Friday: a lad with his plate bows, she tosses him one | maslenita-ro:lead:4,cloudy,afternoon,cool,6
+Saturday: three dancers wave at the plate, pelicans | maslenita-ro:lead:5,sunny,afternoon,mild,14
+Sunday morning: the last blini, forgiveness, the haravod | maslenita-ro:day,sunny,morning,cool,6
+Sunday at dusk: the meeting first, a longer glow | maslenita-ro:day,partlycloudy,dusk,cold,3
+Sunday night: the meeting by the lit window | maslenita-ro:day,clear-night,night,freezing,-4
+Sunday, frost: steam, breath, the lotca pushed over the ice | maslenita-ro:day,sunny,dawn,freezing,-8
+Sunday, snow: the plate under a snowy cloth, caps on the cards | maslenita-ro:day,snowy,afternoon,freezing,-3
+Sunday, rain: umbrellas, the cloth lifted for a low toss | maslenita-ro:day,rainy,morning,cool,6
+Sunday, storm: no toss, the sky left to the storm | maslenita-ro:day,lightning-rainy,afternoon
+Sunday, wind: the pancake blows downwind, the sail is set | maslenita-ro:day,windy,morning,cool,8
+Sunday, fog: lit windows, glowing walkers | maslenita-ro:day,fog,morning,cool,4
+Sunday, heat: the butter runs, the cook fans herself | maslenita-ro:day,sunny,afternoon,hot,33
+Monday after: the pan by the door, the plate swept clean | maslenita-ro:after:0,cloudy,morning,cool,6

@@ -372,3 +372,43 @@ describe("the host stays idle", () => {
     assert.deepEqual(hits, ["core/55-puddles.js: callWS"]);
   });
 });
+
+// With the sky off the puddles go with it, unless puddles: true is written
+// (docs/DECISIONS.md, "Shows without the sky"): one check for the draw, the
+// request and ctx.wet.
+describe("the puddles with the sky off", () => {
+  test("puddlesOn: puddles: true, or not false and the sky on (a preview's sky counts)", () => {
+    const on = (cfg) => T.puddlesOn(card(cfg));
+    assert.equal(on({}), true);
+    assert.equal(on({ puddles: false }), false);
+    assert.equal(on({ sky: false }), false);
+    assert.equal(on({ sky: false, puddles: true }), true);
+    assert.equal(on({ sky: false, puddles: false }), false);
+    assert.equal(on({ preview: { sky: 0 } }), false);
+    assert.equal(on({ sky: false, preview: { sky: 1 } }), true);
+    assert.equal(T.puddlesOn(null), true, "no card: as the default");
+  });
+  test("sky: false and puddles unset: no history request, nothing drawn, wet 0; puddles: true brings all three back", async () => {
+    const h = hass("rainy", { temperature: 12 });
+    h.calls = [];
+    h.callWS = (m) => { h.calls.push(m); return Promise.resolve({}); };
+    const c = owner({ sky: false, preview: { puddles: 3 } }, h);
+    T.DECOR.sync();
+    assert.equal(h.calls.length, 0, "no history request");
+    assert.equal(PUDDLES.asked, 0);
+    assert.equal(PUDDLES.wanted(c), false);
+    assert.equal(T.seasonCtx(c).wet, 0);
+    live.clear();
+    const d = owner({ sky: false, puddles: true, preview: { puddles: 3 } }, h);
+    assert.equal(PUDDLES.wanted(d), true);
+    assert.equal(T.seasonCtx(d).wet, 3);
+    d._config.puddles = false; // keep DECOR from drawing (no layout here) once asked
+    PUDDLES.ask(d);
+    assert.equal(h.calls.length, 0, "puddles: false again asks nothing");
+    d._config.puddles = true;
+    PUDDLES.ask(d);
+    assert.equal(h.calls.length, 1, "puddles: true asks the one request");
+    d._config.puddles = false; // keep DECOR from drawing when the answer comes (no layout here)
+    await new Promise((r) => setImmediate(r));
+  });
+});

@@ -50,7 +50,9 @@ src/
                             the sleigh), midnight (the beat around midnight, the clock,
                             confetti and the sweep, the popper), fireworks (rockets,
                             bursts, fog glows, the volley), eggs (the eggs, the hunt,
-                            the hare), church (churchRows)
+                            the hare), church (churchRows), props (a show's own
+                            decorations by name: propLive, propSet, propLeg, propDrop),
+                            diary (what the date has seen: diaryOf, diaryMark)
   card/…                    the self-test loader, the card element, the today card's shell and
                             its loader of about files (ABOUT), the __test export
 tests/fixtures/seasons/     test-only seasons (built only into the test build)
@@ -92,8 +94,11 @@ Nothing else. In particular:
   is block-scoped there), use it, and list it under "Promote" in your report.
   The reviewer moves it to `core/70-toolkit.js` or, when only some shows
   use it, to a helper family in `src/helpers/` later.
-- The id is the file name: lowercase letters, digits and hyphens
-  (`st-andrew`, `martisor`, `orthodox-easter`). The **first line** of the file
+- The id is the file name: lowercase letters, digits and hyphens; a
+  holiday's is its own name plus its country's code (`martisor-ro`,
+  `koningsdag-nl`), an everyday show's a plain English noun (`fireflies`),
+  never an old id the core still reads (`SHOW_ALIASES` in
+  `core/80-seasons.js`; the build refuses one). The **first line** of the file
   must be `// <id>: <one-line summary>` (the build checks it). The core's
   header lists the show ids only; the summary line stays at the top of your
   show's code in its show file.
@@ -303,12 +308,12 @@ condition holds; nothing is remembered.
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `id` | yes | the file name |
-| `name` | yes | for people ("Christmas") |
+| `name` | yes | for people ("Crăciun") |
 | `date` | dated | a date rule for the **day** part (below) |
 | `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`; the fireflies name weather states, `condition: ["clear-night", "sunny", "partlycloudy"]`, where a family is too wide; `phaseBy: "sun"`: only when the phase comes from the sun entity or is forced, not guessed from the weather state without one); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
 | `since` | yes (the build asks for it) | the release the show first ships in, `"0.2.8"`: three numbers, no pre-release part. Write the release the show is built for (the next release, not the version in `core/00-version.js`) and never change it afterwards. A build fact, kept in the calendar facts: the visual editor tags the show "New in 0.2.8" while that release is installed (`newIn` in `core/80-seasons.js`; a pre-release such as 0.2.8-beta.1 counts as its release). The shows that existed when the field came (0.2.8) took theirs from the release tags: the first tag whose tree holds the show's file (`v0.1.0`; `v0.2.1-beta.1` → `"0.2.1"`; `v0.2.2-beta.1` → `"0.2.2"`; `v0.2.6`), and `"0.2.8"` for the fourteen Christmas, New Year and Easter shows not yet in a release (0.2.7 was never published: no tag, no release; a unit test refuses a `since` of a version never published, or after the next release) |
 | `about` | no: refused | a season has no `about` any more; what the holiday is goes in the about file's `summary` (below, "The about file"). A season that sets it fails the build |
-| `aka` | no | other names the holiday is known by **in the language of its own country** (the countries in `cultures`), for the visual editor's search: `["Crăciun"]` for Christmas in Romania, `["Fasching", "Fastnacht"]` for Karneval. Only a standard name of that holiday in that country, never a translation into another language or a nickname; leave it out when the show's `name` is the only usual name, and leave out a name the search already finds through a shorter one (not "Crăciunul" beside "Crăciun"). In a country that writes in two scripts, the standard names in both (Serbia: "Божић" for Božić). 1 to 6 names of 2 to 40 characters, plain text, none twice and not the `name` itself; none for an everyday show (the build checks it, `akaOf`). Not a calendar fact of the core: the build writes the names into the editor file (`SHOW_AKA`). The search ignores case and accents and reads a hyphen as a space ("craciun" finds Christmas) |
+| `aka` | no | other names the holiday is known by **in the language of its own country** (the countries in `cultures`), for the visual editor's search: `["Revelion"]` for Anul Nou in Romania, `["Fasching", "Fastnacht"]` for Karneval. Only a standard name of that holiday in that country, never a translation into another language or a nickname; leave it out when the show's `name` is the only usual name, and leave out a name the search already finds through a shorter one (not "Crăciunul" beside "Crăciun"). In a country that writes in two scripts, the standard names in both (Serbia: "Божић" for Božić). 1 to 6 names of 2 to 40 characters, plain text, none twice and not the `name` itself; none for an everyday show (the build checks it, `akaOf`). Not a calendar fact of the core: the build writes the names into the editor file (`SHOW_AKA`). The search ignores case and accents and reads a hyphen as a space ("revelion" finds Anul Nou) |
 | `region` | dated (the conformance suite asks for it) | where the holiday is kept. It gives the holiday's kind: `"nationwide"` is a national holiday, any region a regional one; a card follows a calendar's national and regional holidays as two halves (`shows.cultures`: `romania`, `romania/national`, `romania/regional`; docs/DECISIONS.md, "Choosing shows"). The region's name is for people only, plain text on the editor's row: it is never selected, stored or filtered by for the choice, and it plays no part in the overlap rule. `"nationwide"` for the whole country of its culture (18 Romanian holidays, Armindeni among them), or the regions where it is kept by their usual names, broadest first: `"Maramureș"`, `["Muntenia", "Dobrogea"]`; a smaller area by its own name (`"Țara Oașului"`). One name or a list of up to 6, each 1–40 characters; `"nationwide"` stands alone. Kept as a list (`season.region`) and in the calendar facts. An everyday show has none (it plays wherever its weather holds); `defineSeason` refuses one there |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
 | `cultures` | holidays | the calendars the holiday belongs to, `["romania"]` (keys of `CULTURES` in `core/80-seasons.js`). A card that follows the holiday's half (national or regional, from `region`) of one of them switches it on unless it says otherwise (`shows:` in the card's YAML, docs/DECISIONS.md, "Choosing shows"). A calendar fact: the core keeps it. Everyday shows have none |
@@ -346,6 +351,15 @@ DATE.nthWeekday(5, 0, 1, 1, 7)   // the same, a week later when it is Orthodox E
 DATE.weekdayOnOrAfter(11, 27, 0) // the first Sunday on or after 27 Nov: the first Sunday of Advent
 DATE.weekdayOnOrAfter(11, 27, 0, 1, -1) // … with an offset in days (here the Saturday before it)
 DATE.fixedMoved(4, 27, 0, -1)    // 27 Apr, moved a day earlier when it is a Sunday (King's Day)
+DATE.weekdaysBefore(1, 7, 0, [3, 2, 1])  // the 3rd, 2nd and 1st Sunday strictly before 7 Jan (Materice: Detinjci,
+                                 //   Materice, Oci), each with ctx.which = 3, 2, 1; [..., days] as everywhere
+DATE.hebrew(9, 25, 8)            // 25 Kislev, 8 days (Hanukkah): months from Nisan = 1, Tishri 7, Kislev 9,
+                                 //   Adar 12 (Adar I in a leap year), Adar II 13 (Adar in a common year)
+DATE.lunarNewYear()              // the Chinese New Year (a table for 1990–2100, then the browser's calendar);
+                                 //   DATE.lunarNewYear(-1, 2): its eve and the day
+DATE.islamic(10, 1, 3, { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"] })
+                                 // 1 Shawwal, 3 days: the table's years as published (a year it leaves out
+                                 //   inside its span has none), any other year the browser's Umm al-Qura calendar
 DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 ```
 
@@ -362,6 +376,9 @@ So they must be plain values: a date rule from `DATE.fixed`,
 as data (`{ family: "snow" }`, not a function), and a boolean `defaultOn`. The top level of a season file runs
 in that sandbox too: it may build art and call `fr`, `lazyArt`, `DATE`, but
 must not touch the page (do that inside `play`).
+The rules of other calendars and of several days a year are data too:
+`weekdaysBefore`, `hebrew`, `lunarNewYear` and `islamic` (docs/DECISIONS.md,
+"Calendar", says how each is computed and where its dates come from).
 
 ## The about file
 
@@ -451,6 +468,7 @@ How the dialog lays out a day:
 | `scenes` | yes | each scene written once, 80 to 500 characters each, under a name of the text's own: a letter, then letters, digits or hyphens. Text scenes are mapped to the code's scenes in the unit test (below); where they are the same, nothing needs mapping. Every scene named in `days` must exist here and every scene here must be used |
 | `days` | yes | which scene plays when: a list of `{ match, title, phases, noon, weather }`; for today, the first entry whose `match` fits wins |
 | `days[].match` | yes | `part`: `lead`, `day` or `after`. `day`: the day within the main days, from 0 (with `part: "day"`). `toDay`: days before the day (with `part: "lead"`). `fromDay`: days after it (with `part: "after"`). Each a number or a `[from, to]` range. `year`: `even` or `odd` (for a story that changes with the year, as Nicolinas's secret night). A field left out matches anything: `{ "part": "lead" }` covers the whole lead-up, `{}` every day. An everyday show's first entry is used whatever it says |
+| `days[].match.which` | no | for a date rule with several days a year (`DATE.weekdaysBefore`): which of them, a number or `[from, to]` (Materice: `{ "part": "day", "which": 3 }` is Detinjci); the beat's and `ctx.which`. A beat of another rule has none, so a `days` entry with `which` never matches it |
 | `days[].title` | no | a day with a name of its own ("29 November: the Pinheiro (the pine)"), up to 200 characters; shown after "Today, day 1 of 9" |
 | `days[].phases` | yes | `small` (the night before dawn: the phase `night` while the sun is rising, your code's `rising`), `dawn`, `morning`, `afternoon`, `dusk`, `night` (the evening), and `all` (every phase at once; a phase named beside it wins). A value is a scene name, a list of names (the first opens, the others follow or take turns: an opener such as Nicolinas's `raise`, then the scene), or `null` (nothing plays then). `small` left out is the same as `night` |
 | `days[].noon` | no | the scene of that entry played in the hour after solar noon (your code's `ctx.noon`), a scene its `phases` play; the dialog marks that scene's heading "(now)" in that hour (above) |
@@ -495,6 +513,59 @@ How to write it:
 Size: 2 to 7 KB for most shows; the build and the unit tests warn above
 10 KB.
 
+## An entry: your show on another holiday
+
+An **entry** lists an existing show again in a calendar under its own name,
+date and parts: a holiday of its own that plays the show's code
+(docs/DECISIONS.md, "Entries"). Ivanjdan over Sânziene, Bogojavljenje over
+Boboteaza. It is two new files and nothing else, never an edit of the
+show's file:
+
+| File | What |
+| --- | --- |
+| `src/entries/<id>.json` | the entry: its facts and the show it plays |
+| `src/about/<id>.json` | its about file, as for a show (above); its scenes are its show's, mapped as the show's are in `tests/unit/about.test.mjs` |
+
+```json
+{
+  "id": "ivanjdan-rs",
+  "show": "sanziene-ro",
+  "name": "Ivanjdan",
+  "aka": ["Ивањдан"],
+  "cultures": ["serbia"],
+  "region": "nationwide",
+  "date": ["fixed", 7, 7],
+  "parts": { "lead": 1, "after": 0 },
+  "since": "0.3.0",
+  "variant": "ivanjdan"
+}
+```
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | the file's name; its own name plus its country's code, as a show's (`ivanjdan-rs`); never a show's id or an old id of `SHOW_ALIASES` |
+| `show` | yes | the show whose code it plays: a holiday of `src/seasons/` (not an everyday show, not another entry) |
+| `name`, `aka`, `cultures`, `region`, `since` | `aka` no, the others yes | as a show's (above, "The season object"); the entry is chosen, tagged and found by these, not by its show's |
+| `date` | yes | its date rule as data, `[rule, ...arguments]`, the arguments of `DATE.<rule>`: `["fixed", 7, 7]`, `["orthodoxEaster", -7]`, `["islamic", 10, 1, 3, { … }]` |
+| `parts` | no | as a show's; without it, its show's parts (lengths and phases) |
+| `variant` | no | a short word (lower-case letters, digits, hyphens) your show may read as `ctx.variant` to draw this holiday its way |
+
+`since` follows the show rule above: the release it is built for, at most
+the next one after the version in `core/00-version.js` (a unit test,
+`tests/unit/shows.test.mjs`, checks it). On a release branch the version
+is already the coming release's, so write that one (`"0.3.0"` while
+`core/00-version.js` says 0.3.0).
+
+The build checks it as it checks a show's facts and fails on a bad one.
+Its snow caps are its show's. In the core the entry is a season of its own
+(`SEASONS`, `shows.holidays`, the overlap rule, the agenda, the editor's
+row, the "what's on today" card, `seasonal_preview` and `#sf_preview=<id>`)
+that the show's file fills in when it loads; `ctx.season` is the entry's
+id, `ctx.show` your show's, `ctx.entry` the entry's and `ctx.variant` its
+variant. So a show that has entries compares `ctx.show`, never
+`ctx.season`, with its own id. The entry and its show due on one day take
+turns like any two holidays.
+
 ## The context (`ctx`) and the run
 
 `play(run, ctx)` gets a fresh `ctx` per sequence (`run.ctx()` gives one at
@@ -507,6 +578,8 @@ any moment, e.g. between steps):
 | `daysToDay` | lead-up: days until the day (1 = tomorrow); else 0 |
 | `daysFromDay` | afterglow: days since the (last) day (1 = yesterday); else 0 |
 | `season`, `kind` | your id; `"date"` or `"weather"` |
+| `show`, `entry`, `variant` | the show whose code runs (your id), the entry being played (its id, else `null`) and that entry's `variant` (else `null`); for an entry, `season` is the entry's id (below, "An entry") |
+| `which` | for a date rule with several days a year (`DATE.weekdaysBefore`): which one this is (Materice: 3 Detinjci, 2 Materice, 1 Oci); else `null` |
 | `family` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `snow`, `fog`, `exceptional` |
 | `condition` | the HA weather state (`sunny`, `snowy`, `lightning-rainy`, …) |
 | `band` | `freezing`, `cold`, `cool`, `mild`, `warm`, `hot` (feels-like) |
@@ -565,23 +638,25 @@ Everything a season needs is in scope in its file. The Promises resolve
 Most of it is in the core. The helpers only some shows use are in helper
 families (`src/helpers/`), each its own file: **route** (`groupPass`,
 `legDir`, `onLeg`, `trailSpot`, `stretchLeg`, `cardLeg`, `edgeLeg`,
-`legOnCard`, `routeVia`, `routeStops`, `walkRoute`, `walkOff`, `legHop`), **fireflies** (`firefly`,
+`legOnCard`, `routeVia`, `routeStops`, `walkRoute`, `walkOff`, `legHop`, `routeToCard`, `routeStepIn`, `routeStepOut`), **fireflies** (`firefly`,
 `lampGlow`, `fireflySwarm`, `fireflySwarmOut` and the rest of "Fireflies"),
 **tiles** (`tilesHtml`, `setTiles`, `setTile`, `cycleTiles`, `edgeStrip`), **wind**
 (`WIND_SWAY`, `sway`), **spots** (`cardSpots`, `spotFrame`),
-**trail** (`followTrail`), **embers** (`EMBER`, `LIT`, `EMBER_LEAN`,
+**trail** (`followTrail`, `trailPose`), **embers** (`EMBER`, `LIT`, `EMBER_LEAN`,
 `emberLit`, `emberFrame`, `emberSteps`, `emberHeight`, `emberFire`, `emberSet`, `emberSmoke`), **doors** (`DOOR_PAL`, `houseFront`, `doorStop`, `lineAt`,
 `throughDoor`, `doorWaves`), **sea** (`seaOn`, `cruise`), **church** (`churchRows`, `plainCross`,
 `roofSnow`), **tree** (`treeArt`, `treeOn`, `treeDress`,
 `giftArt`, `giftsUnder`, `wrapsOn`: "Trees and gifts") and **sleigh**
 (`bringerPass`, `bringerStops`, `sleighArt`, `sleighPass`, `sleighAway`: "Gift-bringers and
 the sleigh"), **midnight** (`midnightBeat`, `clockOn`, `clockHands`,
-`clockStrike`, `confettiOn`, `confettiSweep`, `confettiFall`,
+`clockStrike`, `confettiOn`, `confettiSweep`, `confettiBlow`, `confettiFall`,
 `popperBurst`: "Midnight"), **fireworks** (`fwVolley`, `fwRocket`,
-`fwBurst`, `fwGlow`, `fwSky`, `fwRects`: "Fireworks") and **eggs**
+`fwBurst`, `fwGlow`, `fwSky`, `fwRects`, `fwApart`: "Fireworks") and **eggs**
 (`eggArt`, `eggSpots`, `eggsOn`, `eggSet`, `eggHunt`, `eggSense`,
 `basketArt`, `basketOn`, `basketFill`, `hareArt`, `harePass`: "Eggs and
-the hare"). You use them the same way: the build sees the names and your
+the hare"), **props** (`propLive`, `propSet`, `propLeg`, `propDrop`:
+"Props") and **diary** (`diaryOf`, `diaryMark`: "What the date has
+seen"). You use them the same way: the build sees the names and your
 show file names the family. Call a helper inside your `play` (or a function
 it calls), never at your file's top level: there the build's facts sandbox
 has only stand-ins for helper names.
@@ -627,6 +702,8 @@ of a season file, where the build reads its art):
 | `stamp(dst, src, dx, dy)` | `src` drawn on `dst` at (dx, dy); `.` in `src` is clear, what falls outside is cut |
 | `dots(rows, [[x, y, ch], …], ox, oy)` | single pixels on `rows` (at an offset); outside the grid ignored |
 | `mirror(rows)`, `padTo(rows, w)` | flipped left to right; every row padded with `.` to `w` |
+| `tint(frames, map, keep)` | the same figure in other clothes: every capital letter becomes `map[letter]`, or `.` (left out) where the map names none; `keep`: a string of small letters recoloured too but kept where the map names none (`"s"`: a skin the map may change), or `true`: a capital the map does not name stays. Draw a cast once with capitals for what changes (`H` hair, `J` jacket, …) and `tint` it per figure: `const people = (who) => tint(ADULT, PEOPLE[who])` |
+| `snowdrops(stem)` | the snowdrops of a flower bed on a card, in your palette (`stem`: the letter of stems and leaves; `e` the dark leaf, `n` the petals): `{ SHOOT, LEAF, BUD, DROP }`, cells 6 × 12 with their foot on the bottom row; `cell(rows)` another flower as a cell (a crocus); `pair(a, b)` a cluster 11 × 12, `b` 5 px right of `a`; `snowy(cluster)` the cluster with a mound of snow round the stems. Dragobete and Mărțișor draw theirs from it |
 | `grid(w, h)`, `px(g, x, y, ch)`, `hl(g, x0, x1, y, ch)`, `out(g)` | drawing on a grid changed in place (for a figure built up part by part): `w × h` clear cells; one pixel; a row from `x0` to `x1`; what falls outside is ignored; `out` gives the rows |
 | `pen(g)` | the three pens of grid `g`: `const [P, H, V] = pen(g)`, `P(x, y, ch)` one pixel, `H(x0, x1, y, ch)` a row, `V(x, y0, y1, ch)` a column |
 | `line(g, x0, y0, x1, y1, ch)` | a straight line of pixels on grid `g`, both ends included (a stick, a pole, a rope) |
@@ -787,6 +864,9 @@ Route helpers (pure; a leg is `{ c, x0, x1, y }`):
 | `walkRoute(C, legs, m, k, x, o)` | (not pure) one member `m` (`{ a, g }`) on along the route on its own, outside a `groupPass`: from leg `m.g` (none: dropped in at the first leg's start, facing its way) to the end of each leg and `legHop` the next, to `x` (kept on the leg) on leg `k` (already past `k`: to `x` on its own leg). `m.g` follows it; `m.moving` is true while it walks a leg. `o`: `speed`; `walk(m, L, x)` (a step of your own: a carry pose, a prop); `leg(m, L, g, end)` before each leg's walk (things to do on the way; `false` stops); `slip(m, g)` asked before a walk of more than 90 px (`true`: the slip: 40 px on, frame 5, a 30 px slide in 650 ms, a 200 ms rest; keep your own "once"); `frame` (the jump's, or `(m) → frame`). → `true`, `false` once halted |
 | `walkOff(C, legs, m, o)` | (not pure) on to the end of the last leg (`walkRoute`, `o` as there), then `C.exit` the way it goes |
 | `routeVia(run, o)` | a route through given cards (not pure: it reads the platforms): over `DECOR.forPass` with `o.room` px above each (or `o.cards`), from `o.side`, `o.pad` px in (26), at most `o.max` legs (never under 2); `o.start` the first card's element or a test `(c) → bool`; with `o.want` (a Set of card elements) the route with the most legs on them, or `o.score(legs)` yours: the best of `o.tries` routes (8; `o.start`, else `o.want`, for the first `o.startTries`, 5), stopping at `o.enough` (all of `o.want`). → legs, or `null` without two cards |
+| `routeToCard(run, el, side, o)` | (route; not pure) a visit to something on card element `el`: a `routeVia` from `side` to that card, up to 3 legs ending on it (`o.whole`: 4, and the legs after it kept), over cards with `o.room` px above them (56), from `o.cards` (the platforms); when no route reaches it, one leg along the card 12 px in. → `{ legs, k (the leg on the card), card }`, or `null` when `el` is not one of the cards |
+| `routeStepIn(X, a, x, d, ms, y, f)` | (route) a visit's figure fades in where it stands (someone at home, or out of the fog): placed at `x` on leg `X.L` (or at `y`) facing `d`, in frame `f` (6), over `ms` (800). `X`: `{ C, L }`. → `true`; halted, it throws `STOP` (as `$` does) |
+| `routeStepOut(X, a, dir, step)` | (route) a visit's figure leaves: `step` px (26) along `X.L` towards `dir`, then a hop down, faded out over 520 ms. → `false` once halted |
 | `arcFrames(from, to, lift, at, n)` | the keyframes of a low arc from `from` to `to` (`{ x, y }`), `lift` px above the line at its middle, in `n` steps (8); `at(x, y)` → one keyframe (`C.at` bound to an actor, or a transform of your own for a thing on `run.stage`) |
 
 ### Following an actor
@@ -803,7 +883,8 @@ flower pinned where it stops, a prop that sparkles):
 | `follow(run, el, tick, every = 100)` | `tick(actorAt(el), el)` every `every` ms while `el` is on the stage and the window lives; it stops when the pass is halted (hopping out; an actor fixed to the screen goes on); resolves when it stops |
 | `breath(run, x, y, o)` | one breath in the cold: a small white puff at viewport px (`o`: `puff`'s options, e.g. `parent: d.g` for a decoration) |
 | `breather(run, mouths, o)` | a `follow` tick that breathes now and then (every `o.every` ms, 1100, plus up to 600) from the actor's mouth: `[dx, dy]` px from its centre towards the way it faces and from its top; several mouths take turns; only while the actor is shown (opacity 0.5 or more); `o.fx` puts out something else (`sweat`) |
-| `followTrail(run, lead, list, o)` | (helper family `trail`) followers that walk exactly where a leader walked, each `lag` ms later (`list`: `[{ el, lag }]`, actors made with `run.actor` right after starting the leader's pass). Each replays the leader's position, facing and opacity at that point, so it comes in faded under the strip just as the leader did and is never more opaque than the leader was there. They are card-tied (or fixed) as the leader is, and the run stays card-tied (`run.holds`) from the start until the last one is done, after the leader has left too: a scroll fades them out. `o.pose(f, m)` on each new point (`m`: `{ x, y, d, op, dx, dy, first }`, `dx`/`dy` since its last point: set its frames here), `o.tick(f, pos)` about every 100 ms. → `true` once they walked the whole trail, `false` when halted, the window ended or there is no leader (`lead` null); they are removed either way |
+| `trailPose(run, f, m)` | (helper family `trail`) the usual `o.pose` for `followTrail`: the walk loop while the follower moves along, frame `f.jump` (4) while it rises or drops (a hop on or off a card), frame `f.stand` (6) when it stops. Give each follower `cycle` (its walk's ms): `followTrail(run, lead, [{ el, lag, cycle }], { pose: (f, m) => trailPose(run, f, m) })` |
+| `followTrail(run, lead, list, o)` | (helper family `trail`) followers that walk exactly where a leader walked, each `lag` ms later (`list`: `[{ el, lag }]`, actors made with `run.actor` right after starting the leader's pass). Each replays the leader's position, facing and opacity at that point, so it comes in faded where the leader did (just above its first row) and is never more opaque than the leader was there. They are card-tied (or fixed) as the leader is, and the run stays card-tied (`run.holds`) from the start until the last one is done, after the leader has left too: a scroll fades them out. `o.pose(f, m)` on each new point (`m`: `{ x, y, d, op, dx, dy, first }`, `dx`/`dy` since its last point: set its frames here), `o.tick(f, pos)` about every 100 ms. → `true` once they walked the whole trail, `false` when halted, the window ended or there is no leader (`lead` null); they are removed either way |
 
 ```js
 const p = cardPass(run, { sprite: S.kid, name: "kid", side, look });
@@ -889,6 +970,67 @@ box): draw at whole pixels (the toolkit's `frameHtml` rounds).
 | `fadeFrame(run, d, v, ms = 2000, k = "f")` | `d.data[k]` to `v` by a cross-fade, never a cut: the boxes as they are fade out over the boxes drawn anew (`data[k]` is `v` from the start, so a redraw meanwhile shows it); at once while the decorations are not shown; a call while a fade runs waits for it. → Promise (`false` once the decoration or the run went in it). A fire of embers has `emberSet` |
 | `onCardEl(el)` | a `pick` for one card: `pick: onCardEl(card.el)` |
 | `fadeIn(box, ms = 900)`, `fadeOut(group, ms = 2000)` | a `grow` (the box fades in, easing out) and a `leave` (the group fades out; its promise): `grow: fadeIn, leave: fadeOut`, or `grow: (b) => fadeIn(b, 1500)` |
+
+**The place you ask for is a wish the core may move** (#81, `DECISIONS.md`,
+"A tall decoration stands where the card above is empty"). A zone decoration
+with a width slides along its card to where the band above the card is
+emptiest (text, icons and controls of the card above count fully, pictures
+lightly), so it covers no text where its card has room for it. Place a scene
+around a decoration from where the decoration ends up (`zoneBox(spec, card)`
+gives its box, or the box's own `x`), never from the card's left edge and a
+fraction. Give `slide: false` for a thing tied to its place (a sunrise at the
+card's edge). A decoration that turns or swings past its box declares how far
+it then reaches: `reach: px` above the box, or `{ t, l, r }`, which the
+toolkit's `turnReach(w, h, degs, { origin, dy })` works out for a picture
+turned through the given angles (Armindeni's pole while it is raised). The
+reach is measured for the keep-clear zone and for the empty spot alike.
+Decorations on one card keep off each other: each slides off what the ones
+drawn before it hold there (in the order they were added). A decoration that
+belongs beside another (gifts under a tree) gives `follow: <that decoration>`:
+on the leader's card it does not slide on its own but keeps the place the two
+asked for to each other beside the leader's box, or takes the leader's other
+side when that fits better. The leader slides for both: it looks for a place
+where neither covers what is drawn above the card (a follower that would
+leave the card that way is left out of the search); when there is none, it
+slides alone. Add the follower in the
+same step as its leader (no `await` between the two), and the leader may
+still move for it before either is seen; added later, it takes the leader
+where it stands, and a redraw of the leader (a new frame or stage) keeps it
+there. A follower's `pick` must be a plain filter of the cards it is given
+(the core asks it about one card at a time). The pictures of `cardSpots` slide the same way on
+every draw (their `frac` is the wish), so a show places nothing along a strip
+itself to dodge the card above; read where a picture ended up from its spot
+(`cx`, `x0`).
+
+### Props
+
+Helper family `props`: a show's own decorations kept by name for the
+window (`run.xx.table = run.decorate(…)`, made once, set to other frames as
+the story goes), and what a figure carries.
+
+| Helper | Does |
+| --- | --- |
+| `propLive(d, leaving)` | `d` while it stands (made and not retired), else `null`; `leaving`: one with your own `d.leaving` mark counts as gone |
+| `propSet(run, d, f, dip)` | frame `f` (or an object of data fields, `{ open: 2, lit: 1 }`, set at once) and a redraw, with a 300 ms dip of its opacity so the change reads; `dip: false` for none (something counted down many times a minute). Nothing when `d` is gone or shows it already |
+| `propLeg(run, d, h)` | a leg along the card `d` stands on (26 px in), when it has `h` px of room over it; else along the widest card with that room, 120 px wide at least. → `{ leg, box (d's box there, or null) }` or `null` |
+| `propDrop(a, look)` | actor `a` puts down what it carries: the picture pinned with `run.wear(…, look)` (`look` "prop" by default) is taken off |
+
+### What the date has seen
+
+Helper family `diary`. A show whose day is a story told in several windows
+(the eggs hidden at dawn, found from the morning) keeps what the date has
+seen on the card, so the next window carries on from there:
+
+```js
+const D = diaryOf(run, "myDate", { spots: null }); // { day, st: {}, spots: null }, today's
+const p = plan(ctx, D.st);                        // the plan reads the marks
+diaryMark(D, "hidden");                           // the moment it happens: D.st.hidden = true
+```
+
+| Helper | Does |
+| --- | --- |
+| `diaryOf(run, key, init)` | the show's record for today, kept on the card under `key` (your own, e.g. `"osDate"`) from one window to the next and started afresh on another day: `{ day, st: {}, ...init }` (`init` may give `st`, the first marks, and fields of your own) |
+| `diaryMark(D, mark, v)` | `D.st[mark] = v` (`true`), as a new `st` (a plan handed the old marks keeps them) |
 
 ### The keep-clear zone
 
@@ -1029,8 +1171,10 @@ is called on every redraw.
 | --- | --- |
 | `byTop(cards, ok)` | the cards that pass `ok`, top rows first (tops within 8 px are one row), then left to right |
 | `upperCards(cards, minW, below)` | `byTop` of the cards at least `minW` (90) px wide whose top is in the upper `below` (0.85) of the screen |
-| `keepChoice(cards, chosen, max, ok)` | the cards in `chosen` (a Set of card elements) still measured, topped up `byTop` with cards that pass `ok` (default all; `() => false` never tops up) to `max`; new ones are added to `chosen` |
-| `pickCard(cards, need, o)` | a card for a scene `need` px wide: its top on the screen in the upper three quarters, one of the first four `byTop` at random (`o.rnd`), never `o.own` or one in `o.avoid`. Preferred when there are any: `o.room` px free above it under the keep-clear line (`card.room`, else from `KEEP.y`) and, with `o.tall`, not right under `o.own` (the scene stands up to `o.tall` px over the card). `null` if none fits |
+| `keepChoice(cards, chosen, max, ok, spot)` | the cards in `chosen` (a Set of card elements) still measured, topped up `byTop` with cards that pass `ok` (default all; `() => false` never tops up) to `max`; new ones are added to `chosen`. Cards with an empty spot for `spot` above them come first (default: the decoration whose `pick` is running) |
+| `pickCard(cards, need, o)` | a card for a scene `need` px wide: its top on the screen in the upper three quarters, one of the first four `byTop` at random (`o.rnd`), never `o.own` or one in `o.avoid`. Preferred when there are any: `o.room` px free above it under the keep-clear line (`card.room`, else from `KEEP.y`) and, with `o.tall`, not right under `o.own` (the scene stands up to `o.tall` px over the card). `null` if none fits. Among those, cards with an empty spot above them come first: `o.spot` (a decoration spec, or `{ w, up }`), by default `need` wide and `o.room` high |
+| `blankFirst(cards, spot)` | the cards with an empty spot for `spot` (a decoration spec, or `{ w, up }`: px wide, px reaching above the card) above them first, then the rest, each part in the order given: wrap your own sort in it when a show orders cards itself |
+| `turnReach(w, h, degs, o)` | how far a picture turned about `o.origin` (default its bottom centre) through `degs` reaches past its box: `{ t, l, r }` for a decoration's `reach` |
 | `ownCard(run)` | the show's own weather card element (to keep its text readable), or `null` |
 | `boxesOf(d)`, `firstBox(d)` | a decoration's boxes (none once it is gone), and its first box or `null` |
 
@@ -1090,7 +1234,8 @@ page, each thing out of step with the others; `o`: `k` (the angle times
 before the turn, `"scaleX(-1)"` for a mirrored one). → the Animation.
 Rusalii's branches sway this way; Rusalii, Sf. Maria and 1 Decembrie read their cloth from `windOf`. A decoration has no declared reach: keep
 what sways inside its box, or small enough that its tip stays under the
-keep-clear line at the widest angle.
+keep-clear line at the widest angle. Since 0.3.0 a decoration can declare one
+(`reach`, from `turnReach`; "Decorations on the cards").
 
 ### Fireflies
 
@@ -1288,6 +1433,7 @@ names for your own helpers.
 | `clockStrike(run, d, o)` | the hands up, then `o.rings` (3) wobbles with sparks, `o.ms` (650) apart. `o.sparks`: their colour (`"#rrggbb"`, warm yellow), or `false` for none (a strike with nothing like fire). → `false` once the window has ended |
 | `confettiOn(run, density, colours, o)` | pieces along the top of every card (once per window and `o.id`, `"confetti"`), the same on every redraw, raised onto the snow while it snows. `density` 0–1.5 (1: a piece every 7 px, a streamer every 140); `colours` the show's `"#rrggbb"`; `o`: `id`, `streamers` (`false`: paper scraps only), `max` (cards), `avoid` (card elements), `keep`. Asked again in the window with another density (a window that crosses into the evening), it is redrawn with that density, the swept part still swept. → the decoration (`data: { density, colours, swept }`). `confettiBits` is the pure part |
 | `confettiSweep(d, el, x0, x1)` | the pieces on card `el` between `x0` and `x1` (viewport px: a broom's reach as a walker passes) go, and stay gone through redraws and scrolls for the window. → how many went now |
+| `confettiBlow(run, d, dir, on)` | in the wind: now and then three pieces of confetti decoration `d` (in its colours) blow off a card sideways towards `dir` (±1), lifting no higher than the keep-clear line, while `on.go` and `d` stand: start it with `const on = { go: true }` and set `on.go = false` when the gusts stop (the sequence ends) |
 | `confettiFall(run, colours, o)` | confetti falling slowly for about `o.ms` (6000, at most 20000): `o.n` pieces (24, at most 60), 22–48 px a second, swinging and turning, each fading in and out over 400 ms or more, through `o.band` (`{ l, r, top, bottom }`, viewport px; the whole width from the line to the bottom), held under the line and above a lower strip. `o.fixed`: fixed to the screen; otherwise card-tied particles (they fade with a scroll); decided once per shower. → a Promise, when the last piece is down. `confettiFallPlan` is the pure part |
 | `popperBurst(run, x, y, colours, o)` | a paper popper at (x, y): pieces fly up `o.up` px (34), tumble and fall, fading. `o`: `n` (14), `dir` (-1, 0, 1), `parent` (a decoration's group). → a Promise, when the paper is down |
 
@@ -1343,12 +1489,13 @@ nothing has flown and no slot is kept.
 
 | Helper | Contract |
 | --- | --- |
-| `fwVolley(run, ctx, o)` | rockets one after another from the bottom of the screen, each opening where there is room under the strip, then a finale. `o`: `colours` (a pair `["#rrggbb", "#rrggbb"]`, a list of pairs taken in turn, or `(i) → pair`; gold), `shape` (`"ring"`, `"double"`, `"willow"`, a list or `(i) → shape`), `n` (1–8; 4 or 5), `finale` (`{ n, colours, shape }`: gold willows; none by default), `avoid` (`() → [{ l, t, r, b }]` in viewport px: the watchers, asked at each launch and as each rocket arrives; `fwRects` makes them), `sprite` (the show's painted rocket), `colour` (the streak's, without a sprite), `trail` (its trail's colour), `onBurst(x, y, i)`, `wait` (1200 ms before the first), `sky` (force `fwSky`'s answer for the whole volley: `"burst"`, `"glow"`, `"fizzle"` (every third), `"none"`). → `{ sky, fired, burst, fizzled, dropped, done }` (`dropped`: rockets with no free place, or held back over a watcher; `done` false: the window ended) |
-| `fwRocket(run, x, y0, yTop, o)` | one rocket in a slot of its own, its start held above a lower strip (wholly, a painted rocket's height included) and its top under the strip's line; no rocket when that leaves a climb under 60 px. `o.colour` or `o.sprite`, `o.trail`, `o.from` (the launch x; aslant from there), `o.fizzle`, `o.ms` (1200–2600). → `true` if it reached the top |
-| `fwBurst(run, x, y, o)` | one burst in a slot of its own: `o.colours`, `o.shape`, `o.r`, `o.sparks` (8–24), `o.droop`, `o.drift`, `o.ms` (1200–2400). → `true` when it played out |
-| `fwGlow(run, x, y, o)` | the fog's soft disc in `o.colours`. → `true` when it played out |
+| `fwVolley(run, ctx, o)` | rockets one after another from the bottom of the screen, each opening where there is room under the strip, then a finale. `o`: `colours` (a pair `["#rrggbb", "#rrggbb"]`, three colours, a list of those taken in turn, or `(i) → one`; gold), `shape` (`"ring"`, `"double"`, `"willow"`, a list or `(i) → shape`), `n` (1–8; 4 or 5), `finale` (`{ n, colours, shape }`: gold willows; none by default), `avoid` (`() → [{ l, t, r, b }]` in viewport px: the watchers, asked at each launch and as each rocket arrives; `fwRects` makes them), `sprite` (the show's painted rocket), `colour` (the streak's, without a sprite), `trail` (its trail's colour; `false`: none), `tails`, `bloom`, `glows` (as `fwBurst` and `fwGlow`), `onBurst(x, y, i)`, `wait` (1200 ms before the first), `sky` (force `fwSky`'s answer for the whole volley: `"burst"`, `"glow"`, `"fizzle"` (every third), `"none"`). → `{ sky, fired, burst, fizzled, dropped, done }` (`dropped`: rockets with no free place, or held back over a watcher; `done` false: the window ended) |
+| `fwRocket(run, x, y0, yTop, o)` | one rocket in a slot of its own, its start held above a lower strip (wholly, a painted rocket's height included) and its top under the strip's line; no rocket when that leaves a climb under 60 px. `o.colour` or `o.sprite`, `o.trail` (`false`: no trail), `o.from` (the launch x; aslant from there), `o.fizzle`, `o.ms` (1200–2600). → `true` if it reached the top |
+| `fwBurst(run, x, y, o)` | one burst in a slot of its own: `o.colours` (a pair; one colour; or three, the sparks taking them in turn and a double ring's inner ring starting one later), `o.shape`, `o.tails` (`"streak"`: one short streak behind each spark, pointing back to the centre, instead of two dots), `o.bloom` (`false`: no bloom; then one colour is used as given, white included: an all-white burst), `o.r`, `o.sparks` (8–24), `o.droop`, `o.drift`, `o.ms` (1200–2400). → `true` when it played out |
+| `fwGlow(run, x, y, o)` | the fog's soft disc in `o.colours`; `o.glows` (1–3): as many discs, one in each colour that is not near white (gold when none is), a little apart and 160 ms after each other, each fainter so that together they stay at 0.5. → `true` when it played out |
 | `fwSky(ctx, i)` | `"burst"`, `"glow"`, `"fizzle"` or `"none"`; with `i`, the i-th rocket's fate. Pure |
 | `fwRects(things, o)` | the rects for `avoid` from actors (an element, or an object with `.el`), decorations (each box on view) and rects; gone ones left out. `o.pad` (px each side and under), `o.up` (px above: a raised glass, a hat). Pure but for measuring |
+| `fwApart(x, y, q)` | pure: is a burst at (x, y), its whole spread, droop and fall included, clear of rect `q` (`{ l, t, r, b }`)? For a show's own rockets that hold back over a watcher (Anul Nou's bottles) |
 
 The plans are pure and unit-tested (`fwBurstPlan`, `fwGlowPlan`,
 `fwRisePlan`, `fwRoom`, `fwPlace`, `fwAhead`). A one-line volley:
@@ -1394,10 +1541,9 @@ whatever you pass:
   `eggSpotsKept`.
 
 The family's names are prefixed `egg…`, `EGG_…`, `basket…`, `BASKET_…` and
-`hare…`, `HARE_…` (Paște keeps its own `EGG`, `HARE`, `hareFrames` and the
-rest: a show's own top-level name shadows the family's, and Paște does
-not load the family). As with `midnight`, any of these words on a code line of a show
-loads the family.
+`hare…`, `HARE_…` (a show's own top-level name shadows the family's). As
+with `midnight`, any of these words on a code line of a show loads the
+family.
 
 **How an egg is found** (`eggSense(ctx)`): `"sight"` by daylight (the
 seeker goes straight to it), `"glint"` at dawn, at dusk and at night (the
@@ -1416,11 +1562,11 @@ pass each.
 | `eggFrame(sp, i, state)` | the frame of colourway `i` (taken round) in `"whole"`, `"cracked"` or `"shells"` |
 | `eggSpots(cards, n, avoid)` | up to `n` spots on these cards (`{ el, width }`), the same every time: one per card, every other card first, then a second on cards 200 px wide or more. `avoid`: card elements (none on them while another card is free) or `{ el, from, to }` (none on that stretch of that card, 0–1 along it: a thing in its corner; a spot there moves just past it). → `[{ el, frac, i }]`. Pure |
 | `eggSpotsKept(old, cards, n, o)` | the date's spots for this window's cards (`eggSpots` with `o.avoid`), each keeping what happened to the spot of the same number in `old` (its `egg`, `frame`, `found`). `o.there`: an egg not there yet is there now (a window that opens after they were brought); `o.egg(i)`: the frame of spot `i`'s egg (default `i`). → `[{ el, frac, i, egg, frame, found }]`. Pure |
-| `eggsOn(run, spots, o)` | the window's eggs (once per window and `o.id`, `"eggs"`) at your spots (`{ el, frac, frame, found }`; `frame` -1: not there yet; `found`: taken, not drawn). `o.hidden`: half behind the card, a sliver over its edge (8 px, 11 in snow), glinting by `eggSense`; else standing on it. `o.sprite` (default `eggArt()`), `o.keep`. → the decoration (`data: { spots, hidden, sprite }`); each spot drawn gets `cx`, `cy` (viewport px) and `top` |
+| `eggsOn(run, spots, o)` | the window's eggs (once per window and `o.id`, `"eggs"`; made again by the next call once that one is gone, e.g. retired for another id on the same spots, which it then leaves alone) at your spots (`{ el, frac, frame, found }`; `frame` -1: not there yet; `found`: taken, not drawn). `o.hidden`: half behind the card, a sliver over its edge (8 px, 11 in snow), glinting by `eggSense`; with `o.below` too, tucked under the card's bottom edge instead (a sliver under it, the glint under the sliver: out of the rain); else standing on it. `o.sprite` (default `eggArt()`), `o.keep`. → the decoration (`data: { spots, hidden, below, sprite }`); each spot drawn gets `cx`, `cy` (viewport px) and `top` |
 | `eggSet(run, d, s, frame, o)` | the egg at spot `s` to `frame` (-1: gone): it appears with a soft pop, changes with a squash (a crack, a dye), goes with a fade, its glint with it; only that egg is drawn. `o.fall`: it falls in from that many px above (a bell let it go), never from above the line; `o.glint`: one glint as it changes. → the spot |
 | `eggsFall(run, d, o)` | eggs let go by a flyer: call it beside the core's `flyby` with the same `dir`, `ms` and `path` (and the flyer's `w` and `h`; `high` as flyby has it); each spot of `d` still to be filled that the flyer passes well inside the screen and at least 30 px over gets its egg the moment the flyer is over it, falling from under it (`eggSet` with `fall`). `o`: `n` (at most), `frame` (a frame or `(s) → frame`; default `s.egg`), `glint`, `onFall(s)`. Nothing while the page is not calm; a scroll before an egg's moment leaves it for the next flyby. → the plan (`eggFallPlan` is it, pure) |
-| `eggVisit(run, o, targets, at)` | a walker visits things on the cards (`targets` `[{ el, x }]`, a card and viewport px, in that order): it drops onto the first one's card, goes to each (a jump to another card, a walk or little hops along one), faces it, awaits `at(t, a, C, leg)` (false stops), then jumps off. `o`: `sprite`, `name`, `side`, `speed`, `cycle`, `frames` (`{ walk, jump, stand, slip }`), `hop` (px: a hopping gait), `look` (`LOOKS.of(ctx)`: on ice one slip a pass, on a walk of 120 px or more, if `frames.slip` is given), `dress(el, a)`, `halt(C)`, `reach` (px it stands from the target). Only cards with room for the walker. → `{ dir, done, visited }`, or `null` (no target on a card it can walk; nothing played) |
-| `eggHunt(run, ctx, o)` | a seeker walks to the eggs of `o.eggs` (`eggsOn`'s decoration) still to be found, nearest first, at most `o.finds` a pass (3 by sight, else 2); each one it reaches pops out and flies into its basket; `s.found` and `o.onFind(s, n)` the moment it is taken, before it flies. `o`: `sprite`, `name` (`"seeker"`), `side`, `look`, `dress(el)` (default `LOOKS.dress` with `o.wear`), `speed` (60), `cycle`, `frames` (`{ walk, jump, stand, stoop, slip }`; `HARE_WALK` for the hare), `hop`, `basket` (a sprite from `basketArt`, worn at `o.basketAt` `[x, y]` px from frame `o.fill`, one fuller for each egg). With nothing to find, no cards or a decoration gone it walks past with its basket. → `{ dir, done, found }` |
+| `eggVisit(run, o, targets, at)` | a walker visits things on the cards (`targets` `[{ el, x }]`, a card and viewport px, in that order): it drops onto the first one's card, goes to each (a jump to another card, a walk or little hops along one), faces it, awaits `at(t, a, C, leg)` (false stops), then jumps off. `o`: `sprite`, `name`, `side`, `speed`, `cycle`, `frames` (`{ walk, jump, stand, slip }`), `hop` (px: a hopping gait), `look` (`LOOKS.of(ctx)`: on ice one slip a pass, on a walk of 120 px or more, if `frames.slip` is given), `dress(el, a)`, `halt(C)`, `reach` (px it stands from the target), `inside` (it stands with all of its width on the card by a target near an end; by default its middle keeps 4 px in); `eggHunt` passes `inside` on. Only cards with room for the walker. → `{ dir, done, visited }`, or `null` (no target on a card it can walk; nothing played) |
+| `eggHunt(run, ctx, o)` | a seeker walks to the eggs of `o.eggs` (`eggsOn`'s decoration) still to be found, nearest first, at most `o.finds` a pass (3 by sight, else 2); each one it reaches pops out and flies into its basket; `s.found` and `o.onFind(s, n)` the moment it is taken, before it flies; `o.after(s, a, C)`, if given, is awaited once the egg is in the basket, before the seeker stands again (a rest of the show's own; false stops). `o`: `sprite`, `name` (`"seeker"`), `side`, `look`, `dress(el)` (default `LOOKS.dress` with `o.wear`), `speed` (60), `cycle`, `frames` (`{ walk, jump, stand, stoop, slip }`; `HARE_WALK` for the hare), `hop`, `basket` (a sprite from `basketArt`, worn at `o.basketAt` `[x, y]` px from frame `o.fill`, one fuller for each egg). With nothing to find, no cards or a decoration gone it walks past with its basket. → `{ dir, done, found }` |
 | `basketArt(o)` | the basket painted → `{ basket, basketWind }` (11 × 8 art, frames 0 empty to `BASKET_FULL`, 5, heaped; in the wind the ribbon streams). `o`: `wicker` (`[light, dark]`), `ribbon` (a colour, or `null`: none), `eggs` (the colours heaped in it). `basketFrames(o)` is the same unpainted |
 | `basketOn(run, o)` | a basket standing on a card (once per window and `o.id`, `"basket"`): `o.card` (default the first upper card 90 px wide not in `o.avoid`), `o.at` (0–1 along its top), `o.fill`, the art options, `o.keep`. → the decoration (`data: { el, fill }`) or `null` |
 | `basketFill(run, d, n)` | the standing basket's fill to `n`, with a squash on view |
@@ -1440,6 +1586,10 @@ draw: (box) => { box.el.innerHTML = frameHtml(S.shelf, 0, 0, 6) + frameHtml(RED,
 // and in a hand, on a person: wearFrame(a.el, SMALL, 14, 12, "egg")
 ```
 
+`paste-ro` uses the eggs standing on the cards (dyed, painted, cracked,
+shells) with `eggSet`, the hidden eggs (under the card bottoms in the rain,
+`below`) and the hunt with the hare as the seeker (`hareDress`, `HARE_WALK`,
+the basket at `HARE_PANNIER`, a rest under a leaf in the heat with `after`);
 `ostern-de` uses the hidden eggs with `eggSpotsKept` and `harePass`
 (`hide`, a pannier), the hunt with a basket, a basket left standing and
 the hare's pass with a stop at it by `x`; the test-only show
@@ -1489,17 +1639,28 @@ puddles.
 ### seasonal_preview and the preview date
 
 ```yaml
-seasonal_preview: martisor            # the real beat if the date is in its window, else its day
-seasonal_preview: martisor:lead       # the first lead-up day
-seasonal_preview: martisor:lead:1     # the second lead-up day (index clamped)
-seasonal_preview: martisor:after
+seasonal_preview: martisor-ro            # the real beat if the date is in its window, else its day
+seasonal_preview: martisor-ro:lead       # the first lead-up day
+seasonal_preview: martisor-ro:lead:1     # the second lead-up day (index clamped)
+seasonal_preview: martisor-ro:after
 preview: { date: 2027-03-01, condition: rainy, phase: dusk }   # through the real resolver
-seasons: { martisor: false }          # switch one season off
+seasons: { martisor-ro: false }          # switch one season off
 ```
 
-`card.playSeasonal("martisor:after:1")` starts a window now with the same
+`card.playSeasonal("martisor-ro:after:1")` starts a window now with the same
 syntax. Forced (`seasonal_preview`, `playSeasonal(id)`) beats ignore the
 `seasons:` switches.
+
+A rule with several days a year (`DATE.weekdaysBefore`, `ctx.which`): a
+forced part plays the occurrence nearest the effective date, so to preview
+each one give its date as well, and the id without a part plays the real
+beat there (Materice 2027: Detinjci, Materice and Oci are the three Sundays
+before 7 January 2028):
+
+```yaml
+seasonal_preview: materice-rs
+preview: { date: 2027-12-19 }            # which 3 (Detinjci); 2027-12-26: 2 (Materice); 2028-01-02: 1 (Oci)
+```
 
 ### The conformance suites (automatic)
 
@@ -1550,16 +1711,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
-const S = T.season("martisor");
+const S = T.season("martisor-ro");
 // your season alone: other holidays (also future ones) must not change your test
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
-// through the card: card({ ...only("martisor"), preview: { date: "2027-03-01" } })
+// through the card: card({ ...only("martisor-ro"), preview: { date: "2027-03-01" } })
 
 test("lead-up 27–28 Feb, the day 1 Mar, afterglow 2–3 Mar", () => {
   assert.equal(beat(2027, 2, 26), null);
-  assert.deepEqual(beat(2027, 2, 27), ["martisor", "lead", 0]);
-  assert.deepEqual(beat(2027, 3, 1), ["martisor", "day", 0]);
-  assert.deepEqual(beat(2027, 3, 3), ["martisor", "after", 1]);
+  assert.deepEqual(beat(2027, 2, 27), ["martisor-ro", "lead", 0]);
+  assert.deepEqual(beat(2027, 3, 1), ["martisor-ro", "day", 0]);
+  assert.deepEqual(beat(2027, 3, 3), ["martisor-ro", "after", 1]);
 });
 test("the story picks the right beat per part", () => { /* S.internals.… */ });
 ```
@@ -1573,12 +1734,12 @@ import { harness } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
-describe("martisor", () => {
+describe("martisor-ro", () => {
   h.test("lead-up: the vendor sets up on a card", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="vendor"]'), null, 10000);
     assert.equal(await p.evaluate(() => sfTest.SHOW.run.ctx().part), "lead");
-  }, { mode: "window", cfg: { seasonal_preview: "martisor:lead" } });
-  h.test("on its real dates", async (p) => { /* … */ }, { mode: "window", cfg: { ...only("martisor"), preview: { date: "2027-02-28" } } });
+  }, { mode: "window", cfg: { seasonal_preview: "martisor-ro:lead" } });
+  h.test("on its real dates", async (p) => { /* … */ }, { mode: "window", cfg: { ...only("martisor-ro"), preview: { date: "2027-02-28" } } });
 });
 ```
 

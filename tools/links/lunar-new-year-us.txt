@@ -1,0 +1,21 @@
+Two days before, morning: the bare door, the parent sweeps, the child with the bucket | lunar-new-year-us:lead,sunny,morning,8
+Two days before, snow: the broom throws up snow, snow on heads | lunar-new-year-us:lead,snowy,afternoon,freezing,-4
+Two days before, rain: umbrellas, no dust | lunar-new-year-us:lead,rainy,afternoon,9
+The eve, small hours: still the cleaning, by lantern glow | lunar-new-year-us:lead:1,clear-night,night,rising,2
+The eve, morning: the strips, the banner and the paper-cut go up | lunar-new-year-us:lead:1,cloudy,morning,6
+The eve, frost: one slip on the way to the door, breath | lunar-new-year-us:lead:1,sunny,afternoon,freezing,-6
+The eve, dusk: the round table, the parent brings the fish | lunar-new-year-us:lead:1,clear-night,dusk,4
+The eve, night, heat: no steam from the dishes, sweat | lunar-new-year-us:lead:1,clear-night,night,rising:0,hot,31
+The day, small hours: the dinner runs on | lunar-new-year-us:day,clear-night,night,rising,3
+The day, morning: the bow and the red envelope | lunar-new-year-us:day,sunny,morning,10
+The day, afternoon: the lion and the drummer at the door, then the dragon | lunar-new-year-us:day,partlycloudy,afternoon,12
+The day, snow: snow on the lion and the dragon | lunar-new-year-us:day,snowy,afternoon,freezing,-3
+The day, storm: the lion and the drummer hurry, no dragon | lunar-new-year-us:day,lightning-rainy,afternoon,11
+The day, night: the dance by night | lunar-new-year-us:day,clear-night,night,rising:0,5
+The day, heat: the dance in summer heat (southern hemisphere) | lunar-new-year-us:day,sunny,afternoon,hot,33
+The second day, morning: the daughter and her husband visit | lunar-new-year-us:after,sunny,morning,9
+The second day, fog: the door's light, glows by day | lunar-new-year-us:after,fog,afternoon,7
+The second day, dusk: the lanterns lit | lunar-new-year-us:after,clear-night,dusk,6
+The third day, afternoon: the lanterns unlit, a child with a small one | lunar-new-year-us:after:1,partlycloudy,afternoon,10
+The third day, wind: the lanterns sway | lunar-new-year-us:after:1,windy,afternoon,10
+The third day, night: the lanterns lit | lunar-new-year-us:after:1,clear-night,night,rising:0,4

@@ -1,0 +1,20 @@
+Friday: the plough team cuts the first furrow, the ploughman walks his cards | tanjaua-ro:lead:0,sunny,morning,mild,16
+Friday, dawn: the team sets out and comes back the other way | tanjaua-ro:lead:0,sunny,dawn,cool,9
+Friday, night: no team, the furrow, the ploughman by a soft light | tanjaua-ro:lead:0,clear-night,night
+Friday, clouds: he holds out a palm for rain | tanjaua-ro:lead:0,cloudy,afternoon
+Saturday: the gate, the poles dressed with birch, ribbons, towel and bell | tanjaua-ro:lead:1,sunny,afternoon,mild,18
+Saturday, dusk: the gate lantern lit, the fiddler tunes | tanjaua-ro:lead:1,partlycloudy,dusk
+Sunday: the pairs pull the cart to the stream, the splash, the dance | tanjaua-ro:day:0,sunny,afternoon,mild,18
+Sunday, morning: he runs off and is caught | tanjaua-ro:day:0,sunny,morning,mild,16
+Sunday, dawn: the pairs gather by the gate | tanjaua-ro:day:0,sunny,dawn,cool,9
+Sunday, rain: the pail stays empty, the sky does the splashing | tanjaua-ro:day:0,rainy,afternoon
+Sunday, storm: the axe by the gate, a short line, a huddle | tanjaua-ro:day:0,lightning,afternoon
+Sunday, wind: ribbons and towels fly level | tanjaua-ro:day:0,windy,afternoon
+Sunday, snow: snow on hats and plumes, a shiver after the splash | tanjaua-ro:day:0,snowy,afternoon,freezing,-2
+Sunday, frost: the stream iced, a dab from a hole | tanjaua-ro:day:0,sunny,morning,freezing,-4
+Sunday, heat: every pair down the line gets a pail | tanjaua-ro:day:0,sunny,afternoon,hot,33
+Sunday, night: lanterns, the lit gate, a long dance | tanjaua-ro:day:0,clear-night,night
+Sunday, fog: the pogonici's lantern in the mist | tanjaua-ro:day:0,fog,morning
+Sunday, exceptional: the quiet version by the gate | tanjaua-ro:day:0,exceptional,afternoon
+Monday: shoots in the furrow, the poles carried home | tanjaua-ro:after:0,sunny,afternoon,mild,18
+Monday, rain: taller shoots | tanjaua-ro:after:0,rainy,afternoon

@@ -13,7 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { build, buildFiles, writeFiles, staleFiles, seasonFiles, OUT, ROOT, FIXTURE_SEASONS } from "../../dev/build.mjs";
+import { build, buildFiles, writeFiles, staleFiles, seasonFiles, entryFiles, OUT, ROOT, FIXTURE_SEASONS } from "../../dev/build.mjs";
 import { T } from "./env.mjs";
 
 const SKIP_BUILT = process.env.SF_SKIP_BUILT_CHECK === "1";
@@ -41,7 +41,7 @@ describe("build", () => {
   });
   test("seasons are discovered from seasons/*.js, sorted; _template.js and the fixtures are not shipped", () => {
     const ids = seasonFiles().map((s) => s.id);
-    assert.ok(ids.includes("christmas") && ids.includes("snowman"), ids.join());
+    assert.ok(ids.includes("craciun-ro") && ids.includes("snowman"), ids.join());
     assert.deepEqual(ids, ids.slice().sort(), "sorted");
     const s = build();
     assert.doesNotMatch(s, /season _template|test-eggs|test-hello|test-midnight-fireworks|test-tree-sleigh/);
@@ -54,7 +54,7 @@ describe("build", () => {
     assert.deepEqual(list.split("\n").slice(3).join(" ").replace(/[ *,]+/g, " ").trim().split(" "), seasonFiles([FIXTURE_SEASONS]).map((s) => s.id));
     assert.doesNotMatch(build().split("*/")[0], /test-hello/);
     assert.match(head, /seasons: +# optional; turn single seasons on or off by id/);
-    assert.match(head, /christmas:lead:1/);
+    assert.match(head, /craciun-ro:lead:1/);
     assert.match(head, /sf_season=<id>/);
     for (const line of list.split("\n")) assert.ok(line.length <= 79, `show list line too long: ${line}`);
   });
@@ -73,20 +73,20 @@ describe("build", () => {
       assert.ok(f.text.endsWith("} // end of the show's own code\n}\n"), f.name);
     }
     const sprites = shows.filter((f) => /^const sprites = lazyArt\(ART\);$/m.test(f.text)).map((f) => f.id);
-    assert.ok(sprites.includes("christmas") && sprites.includes("snowman"), "christmas and snowman both declare ART and sprites");
+    assert.ok(sprites.includes("craciun-ro") && sprites.includes("snowman"), "craciun-ro and snowman both declare ART and sprites");
   });
   test("--single (for dev/preview.html only): one file with every season inside, each a block", () => {
     const [one, ...more] = buildFiles({ single: true });
     assert.equal(more.length, 0);
-    assert.match(one.text, /\{ \/\/ a block: names declared in this season stay local to it\n\/\/ christmas:/);
-    assert.ok((one.text.match(/^const sprites = lazyArt\(ART\);$/gm) || []).length >= 2, "christmas and snowman both declare ART and sprites");
+    assert.match(one.text, /\{ \/\/ a block: names declared in this season stay local to it\n\/\/ craciun-ro:/);
+    assert.ok((one.text.match(/^const sprites = lazyArt\(ART\);$/gm) || []).length >= 2, "craciun-ro and snowman both declare ART and sprites");
   });
   test("adding a season = adding one file: a new folder of seasons is built and registered with no other edit", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-seasons-"));
     try {
       fs.writeFileSync(path.join(dir, "zz-extra.js"), '// zz-extra: a throwaway season for this test\ndefineSeason({ id: "zz-extra", since: "0.2.8", date: DATE.fixed(9, 9), play: async (run) => { await run.sleep(10); } });\n');
       const [file] = writeFiles(path.join(dir, "out"), buildFiles({ extra: [dir] }));
-      assert.deepEqual(seasonsOf(file), [...seasonFiles().map((s) => s.id), "zz-extra"]);
+      assert.deepEqual(seasonsOf(file), [...seasonFiles().map((s) => s.id), "zz-extra", ...entryFiles().map((e) => e.id)], "the calendar entries (src/entries/) after every show");
       // every show names the release it first ships in (since)
       for (const since of [null, '"0.2"', '"0.2.8-beta.1"', "28"]) {
         fs.writeFileSync(path.join(dir, "zz-extra.js"), `// zz-extra: a throwaway season for this test\ndefineSeason({ id: "zz-extra", ${since ? `since: ${since}, ` : ""}date: DATE.fixed(9, 9), play: async (run) => { await run.sleep(10); } });\n`);
@@ -104,7 +104,7 @@ describe("build", () => {
     try {
       fs.copyFileSync(path.join(ROOT, "src/seasons/_template.js"), path.join(dir, "my-holiday.js"));
       const [file] = writeFiles(path.join(dir, "out"), buildFiles({ extra: [dir] }));
-      assert.deepEqual(seasonsOf(file), [...seasonFiles().map((s) => s.id), "my-holiday"], "extra folders come after seasons/");
+      assert.deepEqual(seasonsOf(file), [...seasonFiles().map((s) => s.id), "my-holiday", ...entryFiles().map((e) => e.id)], "extra folders come after seasons/, the calendar entries after every show");
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

@@ -6,9 +6,9 @@ import { CARDS, resolve, rowsOf, heightOf } from "./cards.mjs";
 import { ICONS, icon } from "./icons.mjs";
 import { SCENES } from "./scenes.mjs";
 import { VIEWS } from "./views.mjs";
-import { CSS, SECTION_CSS } from "./theme.mjs";
+import { CSS, SECTION_CSS, DARK, HEADINGS } from "./theme.mjs";
 
-export { FONT, VIEW_CSS, SECTION_CSS, HEADER_CSS } from "./theme.mjs";
+export { FONT, VIEW_CSS, SECTION_CSS, HEADER_CSS, DARK, HEADINGS } from "./theme.mjs";
 export { VIEWS };
 
 // The ambience of the camera pictures and the outdoor temperature:
@@ -76,13 +76,18 @@ export function gallery() {
   return { tab: "Gallery", sections };
 }
 
-// Build the view into the mock. api: { name, section(span, css), hcard(el), tiles, amb }.
+// The heading variant for a `heading` value: demo (default), ha or big.
+export const headingName = (name) => (Object.hasOwn(HEADINGS, name || "") ? name : "demo");
+
+// Build the view into the mock. api: { name, section(span, css), hcard(el), tiles, amb, dark, heading }.
 export function build(api) {
   const name = viewName(api.name);
   if (name !== api.name) console.warn(`demo: unknown view "${api.name}", showing "home"`);
   const view = name === "gallery" ? gallery() : VIEWS[name];
+  if (api.heading && headingName(api.heading) !== api.heading) console.warn(`demo: unknown heading "${api.heading}", using "demo"`);
+  const head = HEADINGS[headingName(api.heading)];
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(CSS);
+  sheet.replaceSync(CSS + (api.dark ? DARK.css : "") + head.css);
   const ctx = { amb: api.amb };
   const element = (card) => {
     const { tag, html } = CARDS[card.type](card, ctx);
@@ -95,7 +100,7 @@ export function build(api) {
   const wrap = (el, css) => { const h = api.hcard(el); h.style.cssText = css; return h; };
   for (const s of view.sections) {
     const g = api.section(false, SECTION_CSS);
-    g.appendChild(wrap(element({ type: "heading", title: s.title, icon: s.icon, badges: s.badges }), "display:block;grid-column:1/-1;height:26px"));
+    g.appendChild(wrap(element({ type: "heading", title: s.title, icon: s.icon, badges: s.badges }), `display:block;grid-column:1/-1;${head.wrap}`));
     for (const raw of s.cards) {
       const card = resolve(raw, api.amb), rows = rowsOf(card);
       const el = element(card);

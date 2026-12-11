@@ -228,8 +228,10 @@ warning opens it again. The controls inside are as before.
   alone.
   - **Search** filters by name, id, country, region and **the holiday's
     other names in its own country's language** (`aka` in each show file,
-    written into the editor file by the build as `SHOW_AKA`: "craciun"
-    finds Christmas, "pasti" Paște, "fasching" Karneval) as the user
+    written into the editor file by the build as `SHOW_AKA`: "revelion"
+    finds Anul Nou, "pasti" Paște, "fasching" Karneval) and a Romanian
+    holiday's id from before 0.3.0 (`SHOW_ALIASES`: "christmas" finds
+    Crăciun, beside the US's Christmas) as the user
     types, ignoring case and accents and reading a hyphen as a space
     ("sanziene" finds Sânziene, "maramures" finds the holidays of
     Maramureș, "sao martinho" finds sao-martinho-pt); 64 characters at most;
@@ -249,9 +251,16 @@ warning opens it again. The controls inside are as before.
     The row of the preview picked is always among those shown (after the
     first 8, or outside the filters), so its line and "Cancel preview"
     stay in reach. A row, its opened part or its line scrolled into sight
-    stops below the sticky block (`scroll-margin-top`, its height).
+    stops below the sticky block (`scroll-margin-top`, its height). An
+    opened row that was wholly in sight when its about file's summary
+    arrives is scrolled into sight again (the summary makes it taller); one
+    the user has scrolled away from is left where it is.
   - **The count line:** "The next 8 of 16 holidays" ("The first 8 …" by
-    name), or "16 holidays" when all show; "Clear my 2 changes" only when
+    name), or "16 holidays" when all show; with the picked row shown
+    beside them (after the first 8, or outside the filters) ", and the
+    preview you picked" is added ("16 holidays, and the preview you
+    picked"), and "Only the preview you picked" when it is the only row
+    (#78); "Clear my 2 changes" only when
     there are any; the sort, "By next date" (default) or "By name".
   - **The short list:** when more than 10 rows match (`OVER`), the first 8
     show (`CAP`; by next date, the next 8 holidays) and a full-width button
@@ -262,7 +271,10 @@ warning opens it again. The controls inside are as before.
     matches."; under Followed "No holiday you follow matches. Choose All
     countries to look in every country.", or, with nothing followed and
     nothing ticked, "No holiday followed yet. Add a country above, or
-    choose All countries."
+    choose All countries." When only the picked row is shown, the line is
+    a small note under it, about the other holidays: "No other holiday
+    matches." or "No other holiday you follow matches. Choose All
+    countries to look in every country."
   - **The group line:** when the filters name exactly one group (a country
     and a kind), a switch over the list follows or stops following it
     ("Follow every national holiday of Serbia (6), also those added
@@ -365,6 +377,30 @@ editor writes always comes with its entry, e.g. `intensity: 80` and
 `versions: { intensity: 2 }`, and a decimal stored before is "reset by an
 update".
 
+**A view with its own background** (decided by the maintainer on 10
+December 2026, docs/DECISIONS.md "The sky"): Home Assistant draws a view's
+`background` in `hui-view-background`, over the sky, and the card never
+overrides it. With the sky on, one line under the switch says so ("This
+view has its own background image, which covers the sky. Remove it in the
+view's settings to see the sky."), in the neutral info style of the
+today editor's lines: a state the user chose, not an error. The closed
+header says "Covered by the view's background image" in its plain look,
+no ⚠ (`Editor.fold`'s note), and the section opens by itself once, as for
+a warning. Read only, never written: the view of the card edited from the
+dashboard's configuration (`viewHasBackground`: a CSS value, a colour or
+gradient too, or the map Home Assistant's view settings write, `{ image:
+{ media_content_id }, opacity, … }`, an image given as text too; `none`,
+`transparent` and `opacity: 0` are none), and, for the view shown now, a
+`hui-view-background` whose inline `--view-background` paints (Home
+Assistant sets it only while the view has a background). It is looked for
+under the `hui-root` above a Skyfolk or today card on the dashboard, else
+under `home-assistant-main` (never in the edit dialog), through the shadow
+roots, at most 5000 elements (`viewBgRoot`, `pageViewBackground`). The
+editor looks when the configuration or the dashboard arrives (`setConfig`,
+the today card's `setToday`, `lovelace`, `start`), keeps the answer and
+draws from it. With `sky: false` the switch's own text already says the
+dashboard keeps its background.
+
 ### Advanced (fold-away)
 
 - **Sun entity** (`sun`): an entity picker limited to the `sun` domain;
@@ -422,7 +458,7 @@ calls the core:
 type: custom:skyfolk-card
 shows:
   cultures: [romania, serbia/national]          # groups followed: <calendar>, <calendar>/national, <calendar>/regional
-  holidays: { paste: false, paques-fr: true }   # single holidays, off or on by hand
+  holidays: { paste-ro: false, paques-fr: true }   # single holidays, off or on by hand
   everyday: { snowman: false }                  # only the changes to the defaults
 breaks: true
 versions: { breaks: 2 }                         # only for a setting above version 1
@@ -705,23 +741,63 @@ not live regions). When the dialog closes (saved or not), the show plays
 often outside the dialog's visible area, so a pick looked like it did
 nothing.)
 
-**Why not inside the dialog:** a show plays on the dashboard's own cards,
-and card-tied things hide while a Home Assistant dialog is open
-(`docs/DECISIONS.md`, "Rules for every show"). A stage inside the editor
-would need a second, miniature dashboard and a show engine that can play
-on it; that is a large change to the core for a small gain. Home
-Assistant's own preview of the card (next to the editor) keeps showing the
-weather strip.
+**Inside the dialog, where it has two columns (#90, 0.3.0):** when the
+panel "With these settings" is drawn beside the editor (measured: the
+panel's box beside the editor's, not under it; no Home Assistant
+breakpoint is read), ▶ plays the pick right there instead, in **the
+preview frame** (`src/editor/45-frame.js`, `PreviewFrame`):
+
+- An `iframe` made from text (`srcdoc`, `framePage`) in the panel, under
+  its pick line and above "Coming up": a top bar, a place for the strip
+  and five plain cards (`data-sf-perch`) in two columns (one under
+  440 px), with the theme's card colour, radius, font and text colours
+  copied in as values. As wide as the panel (500 px at most), 400 to
+  560 px high as the window allows. `aria-hidden`, `tabindex=-1`, `inert`,
+  `pointer-events: none`.
+- Its `<html>` carries the frame's mark (`NAMES.frame`). The editor loads
+  the core into it with a `<script type="module">` whose `src` is the
+  core's own address (`CORE_URL`, `card/30-editor.js`); no inline script.
+  On a marked page (`framedPage`) the core starts no window by itself,
+  preloads no show file, adds no picker entry and no console line. The
+  editor makes one Skyfolk card there with its unsaved settings (as they
+are at the click) and a
+  cut-down hass (`frameHass`: the weather entity's and the sun's states,
+  the home's location and time zone, dark mode, the language; no
+  `callWS`, no connection), and calls `framePlay(pick)`: one window with
+  motion forced, as on the dashboard. New weather and sun states are
+  handed on as they come.
+- The row says "Playing in the preview." with "Stop", the panel "Moș
+  Nicolae, the day, is playing in the preview." with "Stop", and the one
+  announcement says the same. "Stop" says "Preview stopped.".
+- The frame goes when its window ends, on Stop, when the editor or the
+  panel leaves the page (looked at every 0.5 s), or when the tab is hidden.
+  A pick played there is spent: nothing waits for the dialog to close.
+- When the frame has not come up within 4 seconds (`FRAME.WAIT`: the core
+  file refused or slow, the card refusing the settings), or its window
+  could not play (`framePlay` answered false: the show's file not loaded
+  into it, a part not playable at this time), it goes and the pick waits
+  for the dialog to close as below; the row's line changes to say so. The
+  same where the dialog has one column, or where no panel is drawn. Theme
+  values that would fetch something (`url(…)`) are not copied in.
+- Inside the frame the sky and the stage are full-screen layers, as they
+  are built to be: the frame is the screen, so no show and no part of the
+  core's drawing code knows about it. The frame's sizes are tested with
+  the fixture shows (`tests/browser/dialog-preview.test.mjs`).
 
 **How:** the existing developer path, without touching the page address.
 The editor hands the core a pick in the grammar `seasonal_preview` and
-`sf_preview` already use (`mos-nicolae:day`); the core keeps it in memory
+`sf_preview` already use (`mos-nicolae-ro:day`); the core keeps it in memory
 only and, when the dialogs have closed, plays it exactly as
 `playSeasonal(id)` does: whatever the date and the switches, so a holiday
 can be previewed before it is ticked or saved. It is forgotten after it
 played, on Cancel, or two minutes **after the last dialog and editor
 closed**: while one is open the pick waits without expiring (a user who
-picks and goes on configuring still gets it). `editorPreview(pick, onEnd)`
+picks and goes on configuring still gets it). Home Assistant's card dialog
+counts until it has closed (`DIALOG.open` stays true while it is open, also
+when a dialog it opened on top has closed and its code editor has taken our
+editor out of the page, #58): its own `dialog-closed` ends it, or a Back
+after which its element is seen closed or disconnected (core/50-decor.js, DIALOG).
+`editorPreview(pick, onEnd)`
 calls `onEnd` once when the pick ends (played, expired, cancelled or
 replaced), and the editor clears its line then (an editor no longer on
 the page clears only its lists' line, without a full draw). Each call
@@ -1055,7 +1131,9 @@ Marketplace install and from a manual one; the entity picker lists only
 weather entities; whether `ha-form` or the fallback drew (the editor writes
 one console line saying which); Save writes the YAML shown in the code
 editor; a preview plays after closing; the code editor and the visual one
-agree after switching back and forth.
+agree after switching back and forth; ▶ in the two-column dialog plays in
+the preview frame (and the network panel shows the core's second load
+answered from the cache).
 
 ## Language
 

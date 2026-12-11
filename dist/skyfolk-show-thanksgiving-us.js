@@ -1,11 +1,11 @@
-// Skyfolk 0.2.9, show file "thanksgiving-us": built from src/seasons/thanksgiving-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.0, show file "thanksgiving-us": built from src/seasons/thanksgiving-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.2.9";
+export const version = "0.3.0";
 export const id = "thanksgiving-us";
 export const helpers = ["route","spots","trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, cardSpots, castPass, defineSeason, dots, flyby, follow, followTrail, fr, glowHtml, groupPass, lazyArt, legOnCard, line, onLeg, out, padTo, puff, px, rise, route, routeVia, snowTop, spotFrame, stamp, sweat, upperCards, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, cardSpots, castPass, defineSeason, dots, flyby, follow, followTrail, fr, glowHtml, groupPass, lazyArt, legOnCard, line, onLeg, out, padTo, puff, px, rise, route, routeVia, snowTop, spotFrame, stamp, sweat, tint, trailPose, upperCards, windOf } = K;
 { // the show's own code
 // thanksgiving-us: Thanksgiving, the fourth Thursday of November (lead-up Tue: the family comes home, the car parked with bags on its roof, a plane overhead; Wed: pies cool on the cards while Grandma carries one more; the day: a turkey trot with a live turkey joining in and a plain-shaped parade balloon in the morning, the family table and a game of catch in the afternoon, thanks at dusk, pie at night, the roasting pan carried out in the small hours; after Fri: leftovers and a slow walk, a sandwich raid in the small hours)
 //
@@ -48,7 +48,8 @@ const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, breath, cardPass, cardSpo
 // table under an umbrella instead); the balloon takes the shared wind
 // (windOf): limp and low in rain, lower and rocking more in the wind,
 // grounded in a storm. The table is indoors: only its
-// candles react (lit at dusk, at night and in fog).
+// candles react (lit at dusk, at night and in fog), and whoever walks to it
+// puts the umbrella away there before sitting down.
 
 // ---- art
 const TG_PAL = {
@@ -56,8 +57,6 @@ const TG_PAL = {
   c: "#e07a26", p: "#d9a25a", q: "#6e3d1c", t: "#9a5a2c", x: "#a3213f", m: "#f4ead0", i: "#b9bcc2",
   h: "#3f5f8f", f: "#2f6b4f", j: "#e3b23c", z: "#6b3f25", 1: "#8a4f26", 2: "#c98b4a", 3: "#ead2a2", 4: "#e8913a",
 }; // c pumpkin, p crust, q pecan, t roast, x cranberry, m potato, i grey hair, h denim, f sweater, j mustard, z turkey, 1–3 tail bands, 4 balloon orange
-// Template capitals → palette letters ({ H: "a", … }); unknown capitals clear.
-const tint = (frames, map) => frames.map((f) => f.map((row) => row.replace(/[A-Z]/g, (ch) => map[ch] || ".")));
 
 // Adults, 12 × 17 (the turkey hat's runner 12 × 20), facing right. H hair, R cap, C top, A sleeve, L hips,
 // K legs, B shoes. Front hand at (10, 8), back hand at (2, 9), mouth (9, 4).
@@ -403,17 +402,6 @@ function walk(run, ctx, who, o = {}) {
   });
   return Promise.all([p, followTrail(run, el, list, { pose: (s, m) => trailPose(run, s, m) })]);
 }
-// A follower's frame from its movement on the trail: walking, jumping or standing.
-function trailPose(run, s, m) {
-  const f = Math.abs(m.dy) > 1.5 ? JUMP : Math.abs(m.dx) > 0.3 ? -1 : s.stand;
-  if (s.frame === f) return;
-  s.frame = f;
-  if (s.loops) s.loops.forEach((a) => a.cancel());
-  s.loops = null;
-  const imgs = [...s.el.querySelectorAll("img.st")];
-  if (f < 0) s.loops = imgs.map((img) => run.loop(img, s.w, s.cycle, 4));
-  else imgs.forEach((img) => { img.style.transform = `translateX(${-f * s.w}px)`; });
-}
 // A group on a route through one card of a decoration (castPass, groupPass):
 // list [{ who, lag, prop, umbrella }] (the first leads), at speed and cycle;
 // card: the element the route should take in (or null); stops(legs, j) the
@@ -438,7 +426,9 @@ function troupe(run, ctx, list, o = {}) {
 const seatX = (d, k) => { const s = d && !d.dead && d.data.spots[0]; return s && s.x0 != null ? s.x0 + (TABLE_AT[k] + 4.5) * 2 : null; };
 // One member walks over the cards to the table and sits down: the empty
 // chair stays until they get there (frame `away` meanwhile, `after` once
-// seated, also when the walk is cut short or never reaches the table).
+// seated, also when the walk is cut short or never reaches the table). The
+// table is indoors: at it they step in (the stop's indoor: the umbrella and
+// snow on the head put away) before sitting down.
 async function toTable(run, ctx, d, who, prop, away, after, o = {}) {
   const card = d && !d.dead ? d.data.spots[0].el : null;
   if (card) setAll(d, away);
@@ -447,7 +437,7 @@ async function toTable(run, ctx, d, who, prop, away, after, o = {}) {
     stops: (C, legs, j) => {
       const x = j >= 0 && seatX(d, SEAT[who]);
       if (!x) return [];
-      return [{ leg: j, x: onLeg(legs[j], x), end: true, action: async (m) => {
+      return [{ leg: j, x: onLeg(legs[j], x), end: true, indoor: true, action: async (m) => {
         C.pose(m.a, STAND, m.a.d);
         if (!(await C.wait(500))) return false;
         m.a.el.style.opacity = "0"; // sits down: the chair is taken

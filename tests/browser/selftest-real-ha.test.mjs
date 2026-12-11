@@ -22,7 +22,7 @@ describe("self-test on real-HA conditions", () => {
     const vp = await p.evaluate(() => [innerWidth, document.documentElement.clientWidth, Math.round(T.layer().getBoundingClientRect().width)]);
     assert.equal(vp[0] - vp[1], 10, `innerWidth ${vp[0]}, clientWidth ${vp[1]}: the mock has a 10 px scrollbar`);
     assert.equal(vp[2], vp[1], "the fixed layer is as wide as clientWidth");
-    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "christmas" }));
+    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
     const st = statuses(rep);
     for (const id of ["layer", "sky", "vars"]) assert.equal(st[id], "PASS", `${id}: ${detail(rep, id)}`);
     assert.match(detail(rep, "layer"), new RegExp(`${vp[1]}×`));
@@ -30,7 +30,7 @@ describe("self-test on real-HA conditions", () => {
   }, { mode: "window", reduced: true, query: { scrollbar: "classic" }, timeout: 90000 });
 
   h.test("scroll events arrive 1 s late: the self-test waits for them; every check PASSES", async (p) => {
-    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "christmas" }));
+    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
     assert.deepEqual(failures(rep), []);
     assert.match(detail(rep, "scroll"), /hidden, back with \d+ caps aligned; position restored/);
     assert.match(detail(rep, "hop"), /gone after a 40 px scroll/);
@@ -38,7 +38,7 @@ describe("self-test on real-HA conditions", () => {
   }, { mode: "inner", query: { scrolldelay: "1000" }, timeout: 180000 });
 
   h.test("no scroll events at all (background tab): the scroll-based checks SKIP with a note, nothing FAILS", async (p) => {
-    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "christmas" }));
+    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
     const st = statuses(rep);
     assert.equal(st.scroll, "SKIP");
     assert.equal(detail(rep, "scroll"), "page did not deliver scroll events (background tab?)");
@@ -66,7 +66,7 @@ describe("self-test on real-HA conditions", () => {
   }, { mode: "window", cfg: { seasonal: false } });
 
   h.test("a dialog nothing can close: the dialog check FAILS clearly, the listener check counts only the card's (HA's popstate listener is not one)", async (p) => {
-    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "christmas" }));
+    const rep = await p.evaluate(() => wb.runSelfTest({ panel: false, season: "craciun-ro" }));
     const st = statuses(rep);
     assert.equal(st.dialog, "FAIL");
     assert.match(detail(rep, "dialog"), /did not close: close it by hand/);
