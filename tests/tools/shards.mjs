@@ -174,6 +174,11 @@ export const DEFAULT_FILE = 60, DEFAULT_SEASON = [400, 15, 30], DEFAULT_SHOW = {
 // 390 px side by side, up to 45 s; measured locally for the six shows of
 // the tall decorations (0.3.0) at 40 to 55 s with two files at once.
 const DECOR_REACH_SECONDS = 55;
+// keep-clear-shows.test.mjs's second case for a show: one row of cards
+// under the strip, its self-test part played to the end and every frame
+// sampled (#123), on top of SEASON_SECONDS' third entry (measured before
+// it was added); measured locally at 25 to 40 s a show.
+export const ONE_ROW_SECONDS = 35;
 // The files split by show: which shows each checks ("fixtures": every season
 // of the fixtures build, test seasons included; "shipped": the shows of the
 // card), and its seconds for one show. A shard that gets shows runs every
@@ -184,7 +189,7 @@ const seasonSec = (i) => (t, id) => (t.seasonSec[id] ?? DEFAULT_SEASON)[i] ?? DE
 export const SPLIT = {
   "conformance-parts.test.mjs": { shows: "fixtures", sec: seasonSec(0) },
   "conformance-rules.test.mjs": { shows: "fixtures", sec: seasonSec(1) },
-  "keep-clear-shows.test.mjs": { shows: "shipped", sec: seasonSec(2) },
+  "keep-clear-shows.test.mjs": { shows: "shipped", sec: (t, id) => seasonSec(2)(t, id) + ONE_ROW_SECONDS },
   "phases.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["phases.test.mjs"]?.[id] ?? DEFAULT_SHOW["phases.test.mjs"] },
   "decor-reach.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["decor-reach.test.mjs"]?.[id] ?? DECOR_REACH_SECONDS },
 };

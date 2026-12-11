@@ -770,6 +770,15 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     const pc = [{ transform: "translate(-50%,0px) translate(4px,5px)" }];
     assert.equal(foldTranslates(pc), pc, "a percentage is not read");
   });
+  test("keepBelow(): a number written with an exponent is read (an arc's last keyframe; Dragobete's mate flew over the strip, #123)", () => {
+    // a fly-in's arc ends at 30 · sin(π) = 3.67e-15 px: the keyframe was not read, so nothing of it was held
+    const arc = Array.from({ length: 9 }, (_, n) => { const t = n / 8; return { transform: `translate(${-320 + 320 * t}px,${-110 + 110 * t - 30 * Math.sin(Math.PI * t)}px)`, opacity: t < 0.15 ? t / 0.15 : 1 }; });
+    assert.match(arc[8].transform, /e-\d+px\)$/, "the case: an exponent");
+    const out = keepBelow(arc, -1, 22);
+    assert.notEqual(out, arc, "read and held");
+    assert.ok(out.every((k) => +/translate\([^,]+,\s*(-?[\d.e+-]+)px/.exec(k.transform)[1] >= -1 - 0.5), out.map((k) => k.transform).join(" | "));
+    assert.deepEqual(T.foldTranslates([{ transform: "translate(1e1px,2px) translate(0px,-1e0px)" }]).map((k) => k.transform), ["translate(10px,1px)"], "foldTranslates reads it too");
+  });
   test("keepBelow(): what it reads and what it leaves alone", () => {
     const lim = 109;
     // the hop-out after a halt: a committed matrix plus translateY

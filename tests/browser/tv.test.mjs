@@ -456,7 +456,9 @@ describe("the television profile", () => {
   // are held under the line like the show's own (#123). Each show's
   // self-test part and weather, one row of cards under the strip, every
   // frame sampled from before its decorations appear until the show ends
-  // (or 90 s).
+  // (or 90 s). Every show is checked so on one row of cards in
+  // keep-clear-shows.test.mjs (split over the shards by show; here each
+  // page runs six times slower), these on the television profile.
   for (const id of ["anul-nou-ro", "weihnachten-de", "jour-de-l-an-fr", "new-year-us", "oud-en-nieuw-nl", "passagem-de-ano-pt", "silvester-de"]) h.test(`tv 1080p, one row of cards in view: nothing of ${id}'s decorations in the keep-clear zone, on any frame`, async (p) => {
     const part = await p.evaluate((id) => (sfTest.season(id).selftest || {}).part || "day", id);
     await prepareShow(p, id, part, { timeout: 60000 });

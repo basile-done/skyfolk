@@ -309,7 +309,8 @@ function birdsFor(run, p) {
   return (st.birds = run.decorate({
     id: "tits", zone: under ? "bottom" : "top", h: sp.h + (under ? P.h : 0), inset: 8, sink: under ? -2 : 2,
     data: { birds: list, key, fluff: w.fluff || w.shelter, sleep: w.sleep, under },
-    pick: (cards, d) => cards.filter((c) => d.data.birds.some((b) => b.el === c.el)),
+    // the notes rise over the birds' boxes: their reach, as far as the cards have room under the line
+    pick: (cards, d) => { const on = cards.filter((c) => d.data.birds.some((b) => b.el === c.el)); d.reach = noteReach(d, on); return on; },
     draw(box) {
       for (const b of box.data.birds) {
         if (b.el !== box.card.el) continue;
@@ -325,14 +326,30 @@ function birdsFor(run, p) {
     grow: (box) => box.el.querySelectorAll(".bird").forEach((el) => run.fx(el, [{ transform: "translate(-30px,-40px)", opacity: 0 }, { transform: "translate(0,0)", opacity: 1 }], { duration: 900, easing: "ease-out", fill: "backwards" })),
   }));
 }
+// How far the notes rise over the birds' boxes on cards on (their reach):
+// NOTE_UP px for the first and the second, less where a card has less
+// room under the keep-clear line, so the birds are never lowered into
+// their card for them (no rise under 8 px: no notes, only the head up). A
+// note starts with its foot NOTE_Y px under the box's top. Under a card
+// (zone bottom) the box is far from the line: the whole rise.
+// → { t, up (the longer rise) }
+const NOTE_UP = [26, 34], NOTE_Y = 4;
+function noteReach(d, on) {
+  const z = sprites().note, over = z.h - NOTE_Y, h = d.h - (d.sink != null ? d.sink : 3);
+  const room = d.zone === "bottom" ? Infinity : Math.min(Infinity, ...on.map((c) => (c.room != null ? c.room : Infinity)));
+  const up = Math.max(0, Math.min(NOTE_UP[1], room - h - over - 2)); // 2: a margin
+  return up < 8 ? { t: 0, up: 0 } : { t: up + over, up };
+}
 // One bird sings: head up, a note or two from its beak.
 async function sing(run, d, b) {
   if (!d || d.dead || !b.node || !b.node.isConnected) return run.sleep(900);
-  const k = birdSp(b.who), box = b.node.parentNode;
+  const k = birdSp(b.who), box = b.node.parentNode, up = d.reach ? d.reach.up : 0;
   setFrame(b.node, k, SING);
   const bx = parseFloat(b.node.style.left) + (b.face > 0 ? k.w - 4 : 4);
-  rise(run, box, sprites().note, bx, 4, { dx: b.face * 12, up: 26 });
-  rise(run, box, sprites().note, bx, 4, { dx: b.face * 20, up: 34, delay: 380 });
+  if (up) {
+    rise(run, box, sprites().note, bx, NOTE_Y, { dx: b.face * 12, up: Math.min(NOTE_UP[0], up) });
+    rise(run, box, sprites().note, bx, NOTE_Y, { dx: b.face * 20, up: Math.min(NOTE_UP[1], up), delay: 380 });
+  }
   const ok = await run.sleep(900);
   if (b.node && b.node.isConnected) setFrame(b.node, k, birdFrame(d.data));
   return ok;

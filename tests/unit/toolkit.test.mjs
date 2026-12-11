@@ -1075,15 +1075,51 @@ describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and 
       assert.match(made[2].html, /translateX\(-0px\)|translateX\(0px\)/, "frame 0 by default");
       // in a decoration's box whose top is 2 px under the line (lowered onto a stand-in card): steam
       // whose top starts at the box's top rises 2 px, not 14, so its top never passes the line (#123)
-      const box = { classList: { contains: (c) => c === "db" }, parentNode: { dataset: { sfDecor: "stall" } }, style: { top: `${T.KEEP.y + 2}px` }, appendChild: (e) => made.push(e) };
+      const group = { dataset: { sfDecor: "stall" }, style: {} };
+      const box = { classList: { contains: (c) => c === "db" }, dataset: {}, parentNode: group, style: { top: `${T.KEEP.y + 2}px` }, appendChild: (e) => made.push(e) };
       K.rise(run, box, sp, 20, 6, { up: 14, dx: 0 });
-      assert.deepEqual(fx[3].kf.map((k) => k.transform), ["translate(0,0) scale(.6)", "translate(0px,-2px) scale(1)", "translate(0px,-2px) scale(1)"], "held under the line");
+      assert.deepEqual(fx[3].kf.map((k) => k.transform), ["translate(0px,0px) scale(.6)", "translate(0px,-2px) scale(1)", "translate(0px,-2px) scale(1)"], "held under the line; the first keyframe in px, so run.clear reads it");
       K.rise(run, box, sp, 20, 40, { up: 14, dx: 0 });
       assert.equal(fx[4].kf[2].transform, "translate(0px,-14px) scale(1)", "room enough: as asked");
-      const weather = { ...box, parentNode: { dataset: { sfDecor: "caps", sfWeather: "" } } };
+      const weather = { ...box, parentNode: { dataset: { sfDecor: "caps", sfWeather: "" }, style: {} } };
       K.rise(run, weather, sp, 20, 6, { up: 14, dx: 0 });
       assert.equal(fx[5].kf[2].transform, "translate(0px,-14px) scale(1)", "not the weather's");
+      // its foot less than its height under a lowered box's top (Dragobete's notes, Christmas's
+      // steam): it starts lower, its top on the line, and only fades in and out there
+      const lowered = { ...box, style: { top: `${T.KEEP.y}px` } };
+      K.rise(run, lowered, sp, 20, 0, { up: 14, dx: 0 });
+      assert.match(made[6].html, /left:16px;top:0px;/, "its top on the box's top, the line");
+      assert.equal(fx[6].kf[2].transform, "translate(0px,0px) scale(1)", "no rise over the line");
+      // in the group itself (at the overlay's origin), and nested in a box: the inline tops up to the group count
+      const inGroup = { ...group, appendChild: (e) => made.push(e) };
+      K.rise(run, inGroup, sp, 20, T.KEEP.y + 2, { up: 14, dx: 0 });
+      assert.match(made[7].html, new RegExp(`top:${Math.ceil(T.KEEP.y)}px;`), "the group's particle starts under the line");
+      assert.equal(fx[7].kf[2].transform, "translate(0px,0px) scale(1)", "the group's: held");
+      const nested = { classList: { contains: () => false }, dataset: {}, parentNode: { ...box, style: { top: `${T.KEEP.y - 10}px` } }, style: { top: "16px" }, appendChild: (e) => made.push(e) };
+      K.rise(run, nested, sp, 20, 6, { up: 14, dx: 0 });
+      assert.equal(fx[8].kf[2].transform, "translate(0px,-6px) scale(1)", "nested 16 px down a box whose top is 10 px over the line: 6 px of rise");
     } finally { document.createElement = keep; }
+  });
+  test("run.clear: a particle anywhere in a decoration is held under the line from where the tops up to its group put it; two translations read as one on the stage too (#123)", () => {
+    const stage = { dataset: {} }, run = { stage };
+    const clear = (el, kf) => T.ShowRun.prototype.clear.call(run, el, kf);
+    const part = (parentNode, top = 0) => ({ classList: { contains: () => false }, closest: () => null, dataset: {}, parentNode, style: { top: `${top}px`, height: "6px" } });
+    const group = { dataset: { sfDecor: "x" }, style: {} }, box = { classList: { contains: (c) => c === "db" }, dataset: {}, parentNode: group, style: { top: `${T.KEEP.y + 4}px` } };
+    const inner = { dataset: {}, parentNode: box, style: { top: "6px" } };
+    const up = [{ transform: "translate(0px,0px)" }, { transform: "translate(0px,-30px)" }];
+    const ys = (kf) => kf.map((k) => k.transform);
+    assert.deepEqual(ys(clear(part(box, 2), up)), ["translate(0px,0px)", "translate(0px,-6px)"], "in a box 4 px under the line, 2 px down it: 6 px of rise");
+    assert.deepEqual(ys(clear(part(inner, 0), up)), ["translate(0px,0px)", "translate(0px,-10px)"], "nested 6 px down in that box: 10 px");
+    assert.deepEqual(ys(clear(part(group, T.KEEP.y + 1), up)), ["translate(0px,0px)", "translate(0px,-1px)"], "in the group itself");
+    const weather = { dataset: { sfDecor: "caps", sfWeather: "" }, style: {} };
+    assert.equal(clear(part(weather, 0), up), up, "not the weather's");
+    assert.equal(clear(part({ dataset: {}, style: {} }, 0), up), up, "not in a decoration");
+    const boxEl = { ...part(group, 0), classList: { contains: (c) => c === "db" } };
+    assert.equal(clear(boxEl, up), up, "a box itself: DECOR placed it");
+    const y = T.KEEP.y + 10, spark = [{ transform: `translate(5px,${y}px) translate(0px,0px)` }, { transform: `translate(5px,${y}px) translate(3px,-40px)` }];
+    assert.deepEqual(ys(clear(part(stage), spark)), [`translate(5px,${y}px)`, `translate(8px,${Math.round(T.KEEP.y)}px)`], "on the stage: folded and held at the line");
+    const still = [{ transform: `translate(5px,${y}px) translate(0px,0px)` }, { transform: `translate(5px,${y}px) translate(0px,-4px)` }];
+    assert.equal(clear(part(stage), still), still, "nothing to hold: the keyframes as given");
   });
   test("fadeFrame: data[k] at once, the old boxes fade out over the new ones, removed at the end; waits for a running fade; at once when not shown", async () => {
     const keep = [T.DECOR.redraw, T.DECOR.state];

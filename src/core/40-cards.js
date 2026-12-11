@@ -159,6 +159,11 @@ function turningRig(a) {
     return false;
   }
 }
+// A number in a keyframe as a script writes it: 12, -3.5, .5, or with an
+// exponent (-3.67394e-15: a sine's zero worked out in floats; an arc's
+// last keyframe), which an unread keyframe would let past the safety net.
+const KF_NUMBER = "-?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?";
+const KF_TRANSLATE = new RegExp(`^\\s*translate\\(\\s*(${KF_NUMBER})px\\s*,\\s*(${KF_NUMBER})px\\s*\\)`), KF_TRANSLATE_Y = new RegExp(`^\\s*translateY\\(\\s*(${KF_NUMBER})px\\s*\\)`);
 // Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
 // is flattened, anything else held at lim. A drop-in from above the line
 // with no opacity of its own fades in, within DROP_IN px of where it
@@ -192,7 +197,7 @@ function keepBelow(kf, lim, h = 0, vh = typeof innerHeight === "number" ? innerH
 // sparks, a popper's paper), as the one it is, translate(a + c, b + d), so
 // the safety net reads it (keepBelow, keepAbove); keyframes without such a
 // pair are left as they are. → the keyframes (the same array if none changed)
-const TWO_MOVES = /^\s*translate\(\s*(-?[\d.]+)(?:px)?\s*,\s*(-?[\d.]+)(?:px)?\s*\)\s*translate\(\s*(-?[\d.]+)(?:px)?\s*,\s*(-?[\d.]+)(?:px)?\s*\)/;
+const TWO_MOVES = new RegExp(`^\\s*translate\\(\\s*(${KF_NUMBER})(?:px)?\\s*,\\s*(${KF_NUMBER})(?:px)?\\s*\\)\\s*translate\\(\\s*(${KF_NUMBER})(?:px)?\\s*,\\s*(${KF_NUMBER})(?:px)?\\s*\\)`);
 function foldTranslates(kf) {
   if (!Array.isArray(kf)) return kf;
   let any = false;
@@ -206,7 +211,7 @@ function foldTranslates(kf) {
 }
 // translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.
 function xyOf(tr) {
-  let m = /^\s*translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/.exec(tr), x, y;
+  let m = KF_TRANSLATE.exec(tr), x, y;
   if (m) { x = +m[1]; y = +m[2]; }
   else {
     m = /^\s*matrix\(\s*1\s*,\s*0\s*,\s*0\s*,\s*1\s*,\s*(-?[\d.e+-]+)\s*,\s*(-?[\d.e+-]+)\s*\)/.exec(tr);
@@ -214,7 +219,7 @@ function xyOf(tr) {
     x = +m[1]; y = +m[2];
   }
   let rest = tr.slice(m[0].length), t;
-  while ((t = /^\s*translateY\(\s*(-?[\d.]+)px\s*\)/.exec(rest))) { y += +t[1]; rest = rest.slice(t[0].length); }
+  while ((t = KF_TRANSLATE_Y.exec(rest))) { y += +t[1]; rest = rest.slice(t[0].length); }
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y, rest: rest.trim() ? " " + rest.trim() : "" } : null;
 }
 // Keyframe offsets as WAAPI spaces them (missing ones evenly between known ones).

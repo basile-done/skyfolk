@@ -236,7 +236,7 @@ function scenery(run, ctx, p) {
 }
 function steam(run, d, n = 4) {
   const box = d && !d.dead && firstBox(d), S = sprites();
-  if (box && box.card.room >= 40 && DECOR.state === "shown") for (let k = 0; k < n; k++) rise(run, box.el, S.steam, box.w * (0.25 + 0.5 * (k / n)), 2, { up: 12, ms: 1600, delay: k * 300, dx: 3 });
+  if (box && DECOR.state === "shown") for (let k = 0; k < n; k++) rise(run, box.el, S.steam, box.w * (0.25 + 0.5 * (k / n)), 2, { up: 12, ms: 1600, delay: k * 300, dx: 3 });
 }
 
 // ---- the people

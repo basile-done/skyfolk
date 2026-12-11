@@ -1150,7 +1150,7 @@ All of them draw at whole pixels, pixelated.
 | `churchRows(w, h, o)` | (helper family `church`) rows of a small village church seen from the side, facing right (`h` at least 20): the bell tower at the west end with its pointed roof and the plain cross on top, the nave, the lower apse. `U` wall, `V` roof, `K` an opening, `L` a lit window, `C` the cross (give them in the palette). `o`: `nave` (the nave wall's height, 6), `bell` (an open belfry), `lit` (the index of the nave window that is lit), `slit` (a slit window lower down a tall tower) |
 | `plainCross(g, cx, y, ch)` | (helper family `church`) the plain cross every church carries (docs/DECISIONS.md, "Content rules"), on a `grid` changed in place: a stem of three pixels from (cx, y) down, the bar across the middle one, in `ch` (`C`). A church drawn by hand puts it on top with this |
 | `roofSnow(rows, roof, from)` | (helper family `church`) snow on a building's roofs: in every column the top pixel at row `from` (0) or below turns white (`n`) when it is one of the characters in `roof`; `from` under a cross leaves the cross bare |
-| `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls`, `frame` (the sprite's frame, 0), `op` (its opacity at the fullest, 1), `clear` (held low enough that it never rises into the keep-clear zone: for a picture on the stage). Rising from a decoration's box, it reaches above the box: declare that as the decoration's `reach` (Siebenschläfer's Zs over the nest). In a decoration's box it never rises past the keep-clear line: on a box lowered onto a stand-in card (its top on the line) it rises only as far as the box's top allows, or only fades in and out where it is (#123) |
+| `rise(run, parent, sp, x, y, o)` | a small picture that floats up from (x, y) (its bottom centre) and fades: a note, a heart, a Z. `o`: `dx` (drift; random), `up` (30 px), `ms` (1800), `delay`, `cls`, `frame` (the sprite's frame, 0), `op` (its opacity at the fullest, 1), `clear` (held low enough that it never rises into the keep-clear zone: for a picture on the stage). Rising from a decoration's box, it reaches above the box: declare that as the decoration's `reach`, as far as the card has room under the line (Siebenschläfer's Zs over the nest, Dragobete's notes over the birds). In a decoration (its group `d.g`, a box, or anything nested in a box) it never shows over the keep-clear line: it starts with its top under the line and rises no higher, so on a box lowered onto a stand-in card (its top on the line) it rises only as far as the box's top allows, or only fades in and out where it is (#123); a show needs no room check of its own for it |
 | `bob(run, a, ys, o, ax)`, `nod(run, a, o)` | a little up-and-down of a cast actor's body (its `.sq` layer) or of an element: `translateY` (`ax` `"X"`: sideways) through `ys` px, e.g. `[0, -3, 0]`; `o` the ms (450) or the animation's options; → the Animation. `nod`: 2 px down and back |
 | `cardSpots(run, id, list, o)` | (helper family `spots`) one decoration of little pictures standing on chosen cards: `list` = `[{ el (the card), frac (along its top), frame, flip (mirrored) }]`; `o`: `h`, `sprite(box)`, `sink` (2), `drawn(box, spot)`. Each draw notes on its spot where the picture is (`cx`, `top`, `x0`, `y0`); the picture's box carries `data-spot`, so a `drawn` may add a glow or a lamp before or after it (find the picture by `[data-spot]`, not as the first child) |
 | `spotFrame(d, spot, f, flip)` | (helper family `spots`) show frame `f` of one spot of a `cardSpots` decoration (kept for redraws), mirrored or not when `flip` is given; → its box or `null` |
@@ -1614,12 +1614,14 @@ decoration's group; `fixed`: from something fixed to the screen; `dx`, `dy`:
 a drift every particle adds to its own (px), for a splash thrown to one
 side or drops flung up (the start is held further from the strip by a drift
 up, and from a lower strip's floor by a drift down).
-A particle a show makes itself and puts in a decoration's group (`d.g`),
-moved by `translate(px, px)` keyframes (two in a row, where it starts and
-how far it goes, read as one), is held out of the keep-clear zone by
-`run.fx` as the show's own particles on the stage are: its rise flattened
-under the line, measured from its own `top` (Anul Nou's fountains' sparks
-on one row of cards right under the strip, #123).
+A particle a show makes itself and puts in a decoration (its group `d.g`,
+a box, or anything nested in a box), moved by `translate(px, px)` keyframes
+(two in a row, where it starts and how far it goes, read as one, here and
+on the stage alike), is held out of the keep-clear zone by `run.fx` as the
+show's own particles on the stage are: its rise flattened under the line,
+measured from where its own `top` and the inline tops up to the group put
+it (Anul Nou's fountains' sparks on one row of cards right under the
+strip, #123).
 `sweat(run, x, y, { n, parent, fixed })`: two small drops that
 fall from a brow and fade (`breather(run, brows, { fx: sweat })` makes a
 `follow` tick of it).

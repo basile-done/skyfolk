@@ -1491,6 +1491,11 @@ function turningRig(a) {
     return false;
   }
 }
+// A number in a keyframe as a script writes it: 12, -3.5, .5, or with an
+// exponent (-3.67394e-15: a sine's zero worked out in floats; an arc's
+// last keyframe), which an unread keyframe would let past the safety net.
+const KF_NUMBER = "-?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?";
+const KF_TRANSLATE = new RegExp(`^\\s*translate\\(\\s*(${KF_NUMBER})px\\s*,\\s*(${KF_NUMBER})px\\s*\\)`), KF_TRANSLATE_Y = new RegExp(`^\\s*translateY\\(\\s*(${KF_NUMBER})px\\s*\\)`);
 // Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
 // is flattened, anything else held at lim. A drop-in from above the line
 // with no opacity of its own fades in, within DROP_IN px of where it
@@ -1524,7 +1529,7 @@ function keepBelow(kf, lim, h = 0, vh = typeof innerHeight === "number" ? innerH
 // sparks, a popper's paper), as the one it is, translate(a + c, b + d), so
 // the safety net reads it (keepBelow, keepAbove); keyframes without such a
 // pair are left as they are. → the keyframes (the same array if none changed)
-const TWO_MOVES = /^\s*translate\(\s*(-?[\d.]+)(?:px)?\s*,\s*(-?[\d.]+)(?:px)?\s*\)\s*translate\(\s*(-?[\d.]+)(?:px)?\s*,\s*(-?[\d.]+)(?:px)?\s*\)/;
+const TWO_MOVES = new RegExp(`^\\s*translate\\(\\s*(${KF_NUMBER})(?:px)?\\s*,\\s*(${KF_NUMBER})(?:px)?\\s*\\)\\s*translate\\(\\s*(${KF_NUMBER})(?:px)?\\s*,\\s*(${KF_NUMBER})(?:px)?\\s*\\)`);
 function foldTranslates(kf) {
   if (!Array.isArray(kf)) return kf;
   let any = false;
@@ -1538,7 +1543,7 @@ function foldTranslates(kf) {
 }
 // translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.
 function xyOf(tr) {
-  let m = /^\s*translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/.exec(tr), x, y;
+  let m = KF_TRANSLATE.exec(tr), x, y;
   if (m) { x = +m[1]; y = +m[2]; }
   else {
     m = /^\s*matrix\(\s*1\s*,\s*0\s*,\s*0\s*,\s*1\s*,\s*(-?[\d.e+-]+)\s*,\s*(-?[\d.e+-]+)\s*\)/.exec(tr);
@@ -1546,7 +1551,7 @@ function xyOf(tr) {
     x = +m[1]; y = +m[2];
   }
   let rest = tr.slice(m[0].length), t;
-  while ((t = /^\s*translateY\(\s*(-?[\d.]+)px\s*\)/.exec(rest))) { y += +t[1]; rest = rest.slice(t[0].length); }
+  while ((t = KF_TRANSLATE_Y.exec(rest))) { y += +t[1]; rest = rest.slice(t[0].length); }
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y, rest: rest.trim() ? " " + rest.trim() : "" } : null;
 }
 // Keyframe offsets as WAAPI spaces them (missing ones evenly between known ones).
@@ -2133,6 +2138,21 @@ function zoneBox0(spec, c, o = {}) {
 // What a decoration's box holds on its card weighs, against what is drawn
 // (INK_HEAVY): more than anything, so decorations keep off each other.
 const HELD_K = 8;
+// Where el's own top (its inline top 0) is on the screen, px, for an
+// element in a decoration's group: the group (at the overlay's origin), a
+// box in it (at its card, by its inline top) or anything nested in a box
+// (by theirs): the inline tops from el up to the group, summed. null for
+// an element outside the decorations, or in the weather's (caps, puddles).
+// rise() and run.clear() hold what moves in a decoration under the
+// keep-clear line from it (#123).
+function decorTop(el) {
+  let y = 0;
+  for (let e = el; e && e.dataset; e = e.parentNode) {
+    if ("sfDecor" in e.dataset) return "sfWeather" in e.dataset ? null : y;
+    y += parseFloat(e.style && e.style.top) || 0;
+  }
+  return null;
+}
 // How far what turns in a decoration reaches past its box, px: spec.reach,
 // a number (above it) or { t, l, r } (above, left, right; turnReach() works
 // it out from the angles). Turning rigs declare their reach; so do turning
@@ -2919,20 +2939,26 @@ class ShowRun {
       if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
       const p = el.parentNode;
       if (p !== this.stage) {
-        // A decoration's box (and what is in it) DECOR placed, under the
-        // line. A particle the show put in a decoration's group itself (the
-        // fountains' sparks, a popper's paper; puff(…, { parent: d.g }))
-        // moves in the screen's px as the show's own do, and is held out of
-        // the zone the same way, from where its own top puts it (#123: the
-        // sparks rose 60 px over the strip on one row of cards). Not the
-        // weather's groups (caps, puddles).
-        if (el.classList.contains("db") || !p || !p.dataset || !("sfDecor" in p.dataset) || "sfWeather" in p.dataset) return kf;
-        const f = foldTranslates(kf), h = parseFloat(el.style.height) || 0, y0 = parseFloat(el.style.top) || 0, g = scaleGrow(f, h, el.style.transformOrigin);
+        // A decoration's box DECOR placed, under the line. A particle the
+        // show put in a decoration, in its group (the fountains' sparks, a
+        // popper's paper; puff(…, { parent: d.g })) or in a box or anything
+        // nested in one (rise's notes, steam, embers), moves in the
+        // screen's px as the show's own do, and is held out of the zone the
+        // same way, from where its own top puts it: its inline top and
+        // those up to the group (decorTop; #123: the sparks rose 60 px over
+        // the strip on one row of cards). Not the weather's groups (caps,
+        // puddles), nor what is not in a decoration.
+        const top0 = el.classList.contains("db") ? null : decorTop(p);
+        if (top0 == null) return kf;
+        const f = foldTranslates(kf), h = parseFloat(el.style.height) || 0, y0 = top0 + (parseFloat(el.style.top) || 0), g = scaleGrow(f, h, el.style.transformOrigin);
         const out = keepAbove(keepBelow(f, KEEP.y + g - y0, h), KEEP.floor - h - g - y0);
         return out === f ? kf : out;
       }
-      const h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(kf, h, el.style.transformOrigin);
-      return keepAbove(keepBelow(kf, KEEP.y + g, h), KEEP.floor - h - g);
+      // the show's own on its stage (puff, popperBurst), a move written as
+      // two translations read as one, as in a decoration
+      const f = foldTranslates(kf), h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(f, h, el.style.transformOrigin);
+      const out = keepAbove(keepBelow(f, KEEP.y + g, h), KEEP.floor - h - g);
+      return out === f ? kf : out;
     }
     if ("sfFixed" in el.dataset) return kf;
     const h = parseFloat(el.style.height) || 0;
@@ -3440,20 +3466,25 @@ const steadyGlowHtml = (size, x, y, o = {}) => `<div class="glow"${o.attrs ? ` $
 // A picture floating up from (x, y) (its bottom centre) and fading; o: dx,
 // up (30), ms (1800), delay, cls, frame (0), op (1: its opacity at the
 // fullest), clear (held low enough that it never rises into the keep-clear
-// zone: for a parent fixed at the stage's origin). In a decoration's box
-// (steam over a stall, Zs over a nest) it rises no higher than the line: a
-// box lowered onto a stand-in card has its top on it, so there it rises
-// less, or only fades in and out where it is (#123).
-// A decoration's box (not the weather's), whose top is on the screen at its style.top.
-const inDecorBox = (e) => !!(e && e.classList && e.classList.contains("db") && e.parentNode && e.parentNode.dataset && "sfDecor" in e.parentNode.dataset && !("sfWeather" in e.parentNode.dataset));
+// zone: for a parent fixed at the stage's origin). In a decoration (its
+// group, a box, or something nested in a box) it never shows over the
+// keep-clear line: it starts with its top under the line and rises no
+// higher than the line, so on a box lowered onto a stand-in card (its top
+// on the line) it rises as far as the box's top allows, or only fades in
+// and out where it is (#123). Where the parent's top is comes from the
+// inline tops up to the decoration's group (decorTop).
 function rise(run, parent, sp, x, y, o = {}) {
   let up = o.up || 30;
+  const top0 = o.clear ? null : decorTop(parent);
   if (o.clear) y = Math.max(KEEP.y + sp.h + up + 4, y);
-  else if (inDecorBox(parent)) up = Math.max(0, Math.min(up, Math.floor((parseFloat(parent.style.top) || 0) + y - sp.h - KEEP.y)));
+  else if (top0 != null) {
+    y = Math.max(y, Math.ceil(KEEP.y - top0 + sp.h));
+    up = Math.max(0, Math.min(up, Math.floor(top0 + y - sp.h - KEEP.y)));
+  }
   const el = frameEl(sp, o.frame || 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-${Math.min(8, up)}px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,-${up}px) scale(1)`, opacity: 0 }],
+  run.fx(el, [{ transform: "translate(0px,0px) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,${-Math.min(8, up)}px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,${-up}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 

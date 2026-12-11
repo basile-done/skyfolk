@@ -697,8 +697,12 @@ start of each window and flyby; moves read `KEEP` without layout reads.
   and fades in, anything else is held at the line. Fixed actors and
   keyframes in `vw`/`vh` are left alone. The show's own things on its
   overlay moved by `translate(px, px)` keyframes (particles, notes,
-  bubbles) are held the same way, their top at the line at most; `puff()`
-  holds its burst where its rise stays under the line.
+  bubbles) are held the same way, their top at the line at most, and so
+  are particles a show puts anywhere in a decoration (measured from the
+  inline tops up to its group, `decorTop()`); a move written as two
+  translations is read as one (`foldTranslates()`). `puff()` holds its
+  burst where its rise stays under the line; `rise()` in a decoration
+  starts under the line and rises no higher.
 - Flybys: `flyby()` lowers its path as a whole to pass under the strip
   (`clearPath()`), its glow's visible part included, unless the season
   passes `high: true`.
