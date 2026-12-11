@@ -474,7 +474,7 @@ How the dialog lays out a day:
 | `days[].noon` | no | the scene of that entry played in the hour after solar noon (your code's `ctx.noon`), a scene its `phases` play; the dialog marks that scene's heading "(now)" in that hour (above) |
 | `days[].weather` | no | that entry's own weather sentences, with the same keys and limits as `weather`: for that entry, a key given here wins over the file's, and a key left out is the file's (São Martinho's rider shows on the 11th only) |
 | `weather` | no | one sentence each on what this weather changes in your show, at most 200 characters; keys are the weather families (`clear`, `partly`, `cloudy`, `rain`, `storm`, `snow`, `fog`, `exceptional`) and the feel bands (`freezing`, `cold`, `cool`, `mild`, `warm`, `hot`). Only the one for the weather now is shown (the family's first, else the band's) |
-| `sources` | no | where the facts in the text were read: a list of `{ publisher, title, url }`; `publisher` plain text (required), `title` plain text, `url` an `https://` address; nothing else. The dialog shows one small line above its closing note, "Sources:" and the publishers of the day's shows, each once, a link (opened in a new tab) when it has a url. The text stays your own wording: the list credits the facts, it quotes nothing. An everyday show, the show's own idea, has none |
+| `sources` | no | where the facts in the text were read: a list of `{ publisher, title, url }`; `publisher` plain text (required), `title` plain text, `url` an `https://` address; nothing else. The dialog shows one small line at its end, "Sources:" and the publishers of the day's shows, each once, a link (opened in a new tab) when it has a url. The text stays your own wording: the list credits the facts, it quotes nothing. An everyday show, the show's own idea, has none |
 
 How to write it:
 
@@ -984,6 +984,9 @@ it then reaches: `reach: px` above the box, or `{ t, l, r }`, which the
 toolkit's `turnReach(w, h, degs, { origin, dy })` works out for a picture
 turned through the given angles (Armindeni's pole while it is raised). The
 reach is measured for the keep-clear zone and for the empty spot alike.
+So does one drawn wider than its box for a moment (a nudge, a pop, a settle
+or a melt that scales it from its foot): the slide can put a box flush
+against text, so 1 px past it already covers that text (#114).
 Decorations on one card keep off each other: each slides off what the ones
 drawn before it hold there (in the order they were added). A decoration that
 belongs beside another (gifts under a tree) gives `follow: <that decoration>`:

@@ -35,7 +35,7 @@
  *     warm: 30                        # above = hot
  *   seasonal: true                    # optional; false = no seasonal shows at all (master switch)
  *   shows:                            # optional; which shows play (the visual editor writes it)
- *     cultures: [romania]             #   groups followed: romania, romania/national, romania/regional (default: romania)
+ *     cultures: [romania]             #   groups followed: romania, romania/national, romania/regional (default: the home country's calendar, or none)
  *     holidays: { rusalii-ro: false } #   single holidays off or on by hand
  *     everyday: { snowman: false }    #   changes to the everyday shows (on by default)
  *   seasons:                          # optional; turn single seasons on or off by id
@@ -121,8 +121,8 @@
 // ---------------------------------------------------------------- version
 // The card's version, written only here. package.json carries the same
 // number (a unit test checks it); the card prints it once in the console
-// ("Skyfolk 0.3.0") and exposes it as SkyfolkCard.version.
-const VERSION = "0.3.0";
+// ("Skyfolk 0.3.1") and exposes it as SkyfolkCard.version.
+const VERSION = "0.3.1";
 
 // ==== core/01-names.js ====
 // ---------------------------------------------------------------- page names
@@ -329,6 +329,30 @@ const SF = {
     if (dt <= 0) dt += 864e5;
     return { elevation, rising: p.h < 0, next_midnight: new Date(at + dt).toISOString() };
   },
+  // The home's location from Home Assistant's hass.config → { lat, lon }
+  // (degrees), or null when it is not usable: latitude or longitude missing
+  // or not a number, or both exactly 0 (a location never set).
+  homePlace(config) {
+    const num = (v) => (v == null || v === "" ? NaN : Number(v));
+    const lat = num(config && config.latitude), lon = num(config && config.longitude);
+    return Number.isFinite(lat) && Number.isFinite(lon) && !(lat === 0 && lon === 0) ? { lat, lon } : null;
+  },
+  // The clock sun, for a card with neither a usable sun entity nor a home
+  // location (docs/DECISIONS.md, "The Sun integration and a weather entity
+  // are requirements"): a fixed day, the same everywhere, from the browser's
+  // local clock at time `at` (ms): sunrise 07:00, solar noon 13:00 (+45°),
+  // sunset 19:00, solar midnight 01:00 (-45°), the elevation 45° ·
+  // sin(π (t - 7) / 12), so civil twilight (-6°) falls at about 06:30 and
+  // 19:30. → the attributes SF.sunAt gives ({ elevation, rising (01:00 to
+  // 13:00), next_midnight (the next 01:00, ISO) }), read by SF.phase,
+  // SF.rising and the solar date exactly as the entity's. The one place the
+  // clock's hour is read, and only to place this sun.
+  clockSunAt(at) {
+    const d = new Date(at), t = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+    let mid = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 1);
+    if (mid.getTime() <= at) mid = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 1);
+    return { elevation: 45 * Math.sin((Math.PI * (t - 7)) / 12), rising: t >= 1 && t < 13, next_midnight: mid.toISOString() };
+  },
   // Is the sun on its way up (solar midnight to solar noon)? From the phase
   // when it says so, else from sun.sun's `rising`; null when unknown. A night
   // with rising false is the evening's, with rising true the small hours'.
@@ -412,6 +436,7 @@ const SF = {
 const FLASH_MS = 11000, FLASH_AT = 0.94;
 const CSS = `
 #${LAYER_ID}{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
+#${LAYER_ID}[hidden]{display:none}
 #${LAYER_ID} .l{position:absolute;inset:-20%;will-change:transform}
 #${LAYER_ID} .sun{inset:auto;width:60vmax;height:60vmax;right:-20vmax;top:-25vmax;border-radius:50%;
   background:radial-gradient(circle,rgba(255,236,170,.75) 0%,rgba(255,220,120,.35) 30%,rgba(255,200,80,0) 70%);
@@ -1931,7 +1956,10 @@ function zoneBox0(spec, c, o = {}) {
     x = q.x + R.l;
     slid = { x: q.x, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, q.x, w + R.l + R.r, up), held };
   }
-  x = Math.round(x);
+  // to whole px: a slid box takes the side that covers less (#114: slid
+  // flush against text, rounding toward it covered its edge)
+  const xl = Math.floor(x), xr = Math.ceil(x), kl = slid && xl !== xr ? cost(xl) : 0, kr = slid && xl !== xr ? cost(xr) : 0;
+  x = kl !== kr ? (kl < kr ? xl : xr) : Math.round(x);
   const z = { x, y: top, w, h };
   if (o.asked) return z;
   return Object.defineProperties(z, { // not enumerable: the box is { x, y, w, h }
@@ -2372,8 +2400,8 @@ const CAPS = {
 // such as "unsaved changes", closing does not end it, and `open` stays true
 // under it. After a popstate it is looked at once HA has handled the Back
 // (EDIT_WAIT): disconnected or closed without its dialog-closed, it ends
-// there (editDialogOpen). The today card's second save waits for it
-// (core/77-dashboard.js, dashBusy); so does the editor's pick.
+// there (editDialogOpen). The editor's pick waits for it (DIALOG.open
+// stays true under it).
 const DIALOG = {
   open: false, ha: false, own: false, edit: false, tags: [], _wait: 0,
   EDIT_TAG: "hui-dialog-edit-card", MORE_TAG: "ha-more-info-dialog", EDIT_WAIT: 700, EVENT: `${NAMES.keyframes}dialog`,
@@ -3840,22 +3868,16 @@ function skyOn(o) {
 
 // ==== core/77-dashboard.js ====
 // ---------------------------------------------------------------- the dashboard's configuration
-// The "what's on today" card's editor sets up the whole of Skyfolk: it edits
-// the options of the background card (the Skyfolk card of the view) and, on
-// Save, they are written into that card's entry in the dashboard's own
-// configuration (docs/DECISIONS.md, "The 'what's on today' card", "How a
-// Save reaches the Skyfolk card"). Home Assistant's edit dialog saves only
-// the card it edits, and only when that card's config changed, so the
-// editor hands the dialog the today card's config with one transient key
-// (PENDING_KEY: { id, path, config }); once the dialog has saved it, this
-// page moves the config into the Skyfolk card's entry and takes the key
-// away again, in one more save of the dashboard (the ordinary save Home
-// Assistant's own editors make, started by a click on Save). Nothing else
-// is ever written, and nothing is requested.
+// Read only. The cards and their editors never save the dashboard: an
+// editor reports only its own card's config to Home Assistant's dialog
+// (config-changed), and Home Assistant saves it when the user presses Save
+// (docs/DECISIONS.md, "Why no extra requests"). What is read here: where the
+// Skyfolk card sits (the "what's on today" card's editor points to it) and
+// how the dashboard is kept (its mode). Nothing is requested.
 //
 // A path is a list of keys from the dashboard's config down to a card:
 // ["views", 0, "sections", 1, "cards", 2] (in a stack: ..., "cards", 0).
-const PENDING_KEY = "save_to_skyfolk_card";
+
 // The card types of the background card of this build, and of the today card.
 const BACKGROUND_TYPES = Object.freeze([`custom:${NAMES.tag}`, ...(NAMES.alias ? [`custom:${NAMES.alias}`] : [])]);
 const TODAY_TYPE = `custom:${NAMES.todayTag}`;
@@ -3865,34 +3887,14 @@ const isTodayCard = (c) => isPlainMap(c) && c.type === TODAY_TYPE;
 // ("Reset all" keeps them: where the card sits and when it shows).
 const HA_CARD_KEYS = Object.freeze(["type", "grid_options", "layout_options", "view_layout", "visibility"]);
 
-// The value at a path, or undefined.
-function atPath(root, path) {
-  let n = root;
-  for (const k of path) {
-    if (n == null || typeof n !== "object") return undefined;
-    n = n[k];
-  }
-  return n;
-}
-// A copy of root with the value at path replaced (each map and list on the
-// way copied; nothing else). undefined as value removes a map's key.
-function setAtPath(root, path, value) {
-  if (!path.length) return value;
-  const [k, ...rest] = path, copy = Array.isArray(root) ? [...root] : { ...(root || {}) };
-  const v = setAtPath(copy[k], rest, value);
-  if (v === undefined && !Array.isArray(copy)) delete copy[k];
-  else copy[k] = v;
-  return copy;
-}
 // Every card of a view with its path, in page order: any map with a `type`
 // below the view, found by walking every map and list under it (the view's
 // cards, each section's cards, stacks and grids, a conditional card's card,
 // and the containers other cards bring: tabs, pop-ups, expanders), at most
 // VIEW_WALK.depth levels down and VIEW_WALK.nodes maps and lists per view.
 // The walk does not go into a Skyfolk or today card (their settings hold no
-// cards; the today card's transient key holds a copy of the Skyfolk card's),
-// nor into a view or section made by a strategy (no cards of its own in the
-// configuration).
+// cards), nor into a view or section made by a strategy (no cards of its
+// own in the configuration).
 const VIEW_WALK = { depth: 32, nodes: 5000 };
 function viewCards(view, base) {
   const out = [];
@@ -3912,7 +3914,7 @@ function viewCards(view, base) {
 }
 // The views of a dashboard's config (none for a strategy dashboard).
 const viewsOf = (dash) => (isPlainMap(dash) && !dash.strategy && Array.isArray(dash.views) ? dash.views : []);
-// The Skyfolk card the today card's editor edits → { state, path, config,
+// The Skyfolk card the today card's editor points to → { state, path, config,
 // count, view: { index, title }, here }:
 //   state "ok": path and config of the card; count: how many background
 //     cards its view has; here: in the view shown now (else in another view,
@@ -3943,44 +3945,20 @@ function viewFromUrl(dash, pathname = (typeof location !== "undefined" && locati
   if (byPath >= 0) return byPath;
   return /^\d+$/.test(last) && Number(last) < views.length ? Number(last) : 0;
 }
-// A today card's transient key, when it is well formed → { id, path, config }, else null.
-function pendingOf(cfg) {
-  const p = isPlainMap(cfg) ? cfg[PENDING_KEY] : null;
-  return isPlainMap(p) && typeof p.id === "string" && p.id && Array.isArray(p.path) && isPlainMap(p.config) ? p : null;
-}
-// The dashboard with a today card's transient key moved into the Skyfolk
-// card's entry (id: the key's id) → { config, from, to } or { error }:
-// "missing" (no today card holds it: not saved yet), "none" (no Skyfolk card
-// to move it to). The Skyfolk card is the one at the key's path when it is
-// still one there, else the first of the today card's view (dashTarget);
-// its type is kept as it is (the alias stays the alias).
-function pendingMove(dash, id) {
-  const views = viewsOf(dash);
-  let from = null;
-  views.forEach((v, i) => { for (const x of viewCards(v, ["views", i])) if (!from && isTodayCard(x.card) && pendingOf(x.card) && pendingOf(x.card).id === id) from = x; });
-  if (!from) return { error: "missing" };
-  const p = pendingOf(from.card), at = atPath(dash, p.path);
-  const to = isBackgroundCard(at) ? p.path : (dashTarget(dash, from.path[1]).path || null);
-  if (!to) return { error: "none" };
-  const { [PENDING_KEY]: gone, ...today } = from.card;
-  let out = setAtPath(dash, from.path, today);
-  out = setAtPath(out, to, { ...p.config, type: atPath(dash, to).type });
-  return { config: out, from: from.path, to };
-}
 // The settings of a Skyfolk card back to their defaults: only `type` and
 // Home Assistant's own keys stay (HA_CARD_KEYS).
 const resetSettings = (cfg) => Object.fromEntries(Object.entries(isPlainMap(cfg) ? cfg : {}).filter(([k]) => HA_CARD_KEYS.includes(k)));
 
 // ---- where the page keeps the dashboard
-// Home Assistant's dashboard object (Lovelace: { config, mode, saveConfig })
+// Home Assistant's dashboard object (Lovelace: its config and its mode)
 // above an element on the page, and the view it is in → { lovelace, view }
-// or null. The outermost one wins (the dashboard panel's own, which a save
-// updates at once); a card in the edit dialog's preview has none.
+// or null. The outermost one wins (the dashboard panel's own, which Home
+// Assistant replaces on every save); a card in the edit dialog's preview has none.
 function lovelaceOf(el) {
   let best = null, view = null;
   for (const n of ancestors(el)) {
     const l = n && n.lovelace;
-    if (l && typeof l === "object" && typeof l.saveConfig === "function" && isPlainMap(l.config)) best = l;
+    if (l && typeof l === "object" && isPlainMap(l.config) && typeof l.mode === "string") best = l;
     if (view == null && n.localName === "hui-view" && Number.isInteger(n.index)) view = n.index;
   }
   return best ? { lovelace: best, view } : null;
@@ -3993,9 +3971,9 @@ function pageLovelace() {
   }
   return null;
 }
-// Can this dashboard be written? → null, or why not: "yaml" (a YAML-mode
-// dashboard), "generated" (made by Home Assistant until somebody takes
-// control), "strategy" (made by a strategy).
+// Can this dashboard's cards be edited in Home Assistant's dialog? → null,
+// or why not: "yaml" (a YAML-mode dashboard), "generated" (made by Home
+// Assistant until somebody takes control), "strategy" (made by a strategy).
 function dashReadOnly(lovelace) {
   if (!lovelace) return null;
   if (lovelace.mode === "yaml") return "yaml";
@@ -4003,68 +3981,250 @@ function dashReadOnly(lovelace) {
   if ((isPlainMap(lovelace.rawConfig) && lovelace.rawConfig.strategy) || (isPlainMap(lovelace.config) && lovelace.config.strategy)) return "strategy";
   return null;
 }
-// The transient keys this page's editors handed out (in memory, never
-// stored): only those are moved, and only by this page, so a viewer on
-// another device never writes. status: id → { state: "saving" | "failed",
-// message }, for the today card's line. WAIT: the first look after the
-// today card was handed a key; STABLE: how long the dashboard's config must
-// have stayed the same object before the second save starts (a save
-// replaces it); seen: the config last looked at and since when.
-const DASH = { ids: new Set(), moving: new Set(), status: new Map(), WAIT: 1500, STABLE: 1000, seen: { config: null, at: 0 }, again: 0 };
-const dashId = () => `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
-// Could a save of the dashboard be under way, so that the second save must
-// wait? While Home Assistant's card dialog is open (DIALOG.edit: also when
-// the user saves from its code editor, where no editor of ours is open), or
-// a today card's editor is open, or the dashboard's config (found: the
-// page's, lovelaceOf) changed less than DASH.STABLE ago.
-function dashBusy(found) {
-  if (DIALOG.edit || [...EDITOR.shells].some((s) => s._today)) return true;
-  const config = found && found.lovelace ? found.lovelace.config : null, now = Date.now();
-  if (config !== DASH.seen.config) DASH.seen = { config, at: now };
-  return now - DASH.seen.at < DASH.STABLE;
-}
-// Move one transient key into the Skyfolk card (one save of the dashboard).
-// → "moved", "waiting" (the dashboard does not hold it yet: the dialog was
-// not saved), "failed" (DASH.status says why) or "none" (no dashboard here).
-// final: the dialog has closed and the today card holding the key is on
-// the dashboard, so a dashboard that does not hold the key now will not
-// ("missing": a failure the card names, instead of waiting for ever).
-async function dashMove(id, found = pageLovelace(), final = false) {
-  if (!DASH.ids.has(id) || DASH.moving.has(id)) return "waiting";
-  if (!found) return "none";
-  const ro = dashReadOnly(found.lovelace);
-  const fail = (message) => { DASH.ids.delete(id); DASH.status.set(id, { state: "failed", message }); return "failed"; };
-  if (ro) return fail(ro);
-  const m = pendingMove(found.lovelace.config, id);
-  if (m.error === "missing") return final ? fail("missing") : "waiting";
-  if (m.error) return fail(m.error);
-  DASH.moving.add(id);
-  DASH.status.set(id, { state: "saving" });
-  try {
-    await found.lovelace.saveConfig(m.config);
-    DASH.ids.delete(id);
-    DASH.status.delete(id);
-    return "moved";
-  } catch (e) {
-    return fail((e && e.message) || String(e));
-  } finally {
-    DASH.moving.delete(id);
+
+// ==== core/78-view-background.js ====
+// ---------------------------------------------------------------- the view's own background
+// A background of the view's own (docs/DECISIONS.md, "The sky"): Home
+// Assistant draws it in hui-view-background, over the sky, and the card
+// never overrides it. The card and the editor only read it: the card
+// pauses the sky while it covers it (VIEW_COVER), the editor says so. Nothing
+// is written to the page or to the view.
+//
+// How Home Assistant paints it (hui-view-background.ts, 2026.12): the
+// view's `background` (else the dashboard's) becomes the element's inline
+// --view-background: a CSS value as written, or, for the map its view
+// settings write ({ image, opacity, size, … }), the image (a text, or
+// { media_content_id }, painted once resolved); none otherwise. Its inline
+// --view-background-opacity is `${opacity}%` only for a map with an image
+// and an opacity that is not 0 or empty; unset, the image is painted at
+// full opacity (an opacity of 0 included). A theme's background is not
+// the view's: the card makes --lovelace-background and
+// --ha-panel-background transparent.
+//
+// It covers the sky only when it paints the whole view, opaque, at full
+// opacity; anything else leaves the sky showing (or may), and nothing is
+// paused. Read without layout: only the configuration and the inline
+// variables Home Assistant writes.
+//  - The map of the view's settings: an image with size cover (Home
+//    Assistant's default when unset), or repeated (repeat: repeat). Fit
+//    view (contain) or Original (auto) not repeated (no-repeat, the
+//    default) leave the rest of the view empty.
+//  - A CSS value written as the view's background, and the page's
+//    --view-background (where Home Assistant writes the map as
+//    `${alignment} / ${size} ${repeat} url('…')`): read as the background
+//    shorthand. A layer covers with an image (url(), image-set() or an
+//    opaque gradient) sized cover or repeated (the shorthand's own
+//    default, repeat, included), or a gradient at its default size, or an
+//    opaque colour. Not: a CSS variable anywhere (var(…): not resolved
+//    here), a colour or gradient stop with alpha below 1 (rgba, hsla,
+//    `/ a`, #RGBA, #RRGGBBAA, transparent), currentcolor, color-mix() and
+//    other functions, words that are not CSS (an address: Home Assistant's
+//    media text, which paints nothing).
+//  - The opacity: unset, 0 or at least 100.
+const NO_PAINT = ["", "none", "transparent", "currentcolor", "initial", "unset", "inherit", "revert", "revert-layer"];
+const BG_WORDS = {
+  pos: ["top", "bottom", "left", "right", "center"],
+  size: ["cover", "contain", "auto"],
+  repeat: ["repeat", "no-repeat", "repeat-x", "repeat-y", "space", "round"],
+  other: ["scroll", "fixed", "local", "border-box", "padding-box", "content-box", "text"],
+};
+const BG_IMAGE = /^(url|image-set|-webkit-image-set)\(/;
+const BG_GRADIENT = /^(repeating-)?(linear|radial|conic)-gradient\(/;
+const BG_COLOUR_FN = /^(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/;
+// A CSS value split at the top level: by commas into layers, each into
+// words (a function call, a quoted text and "/" each one word).
+function bgSplit(s, comma) {
+  const out = [[]];
+  let w = "", depth = 0, q = "";
+  const end = () => { if (w) out[out.length - 1].push(w); w = ""; };
+  for (const c of s) {
+    if (q) { w += c; if (c === q) q = ""; continue; }
+    if (c === "\"" || c === "'") { q = c; w += c; continue; }
+    if (c === "(") depth++;
+    if (c === ")") depth--;
+    if (depth > 0 || c === "(" || c === ")") { w += c; continue; }
+    if (c === "," && comma) { end(); out.push([]); continue; }
+    if (/\s/.test(c)) { end(); continue; }
+    if (c === "/") { end(); out[out.length - 1].push("/"); continue; }
+    w += c;
   }
+  end();
+  return out;
 }
-// After an editor closed (Save or Cancel): every key of this page that the
-// dashboard now holds is moved, once no save can be under way (dashBusy;
-// looked at again every half second, for two minutes at most). The page's
-// dashboard is found again for each key: Home Assistant replaces its
-// dashboard object on every save.
-async function dashMoveAll(tries = 0) {
-  clearTimeout(DASH.again);
-  if (!DASH.ids.size) return;
-  if (dashBusy(pageLovelace())) {
-    if (tries < 240) DASH.again = setTimeout(() => dashMoveAll(tries + 1), 500);
-    return;
+const fnBody = (w) => w.slice(w.indexOf("(") + 1, w.lastIndexOf(")"));
+// An alpha as written ("0.5", "50%", "none"): at least 1? No alpha: yes.
+function alphaFull(a) {
+  if (a == null) return true;
+  const n = parseFloat(a);
+  return Number.isFinite(n) && (a.endsWith("%") ? n / 100 : n) >= 1;
+}
+// A colour that paints opaque: true; one with alpha below 1, or not a
+// colour: false. Named colours are taken as opaque.
+function bgColourOpaque(w) {
+  if (/^#[0-9a-f]+$/.test(w)) {
+    const h = w.slice(1);
+    return h.length === 3 || h.length === 6 || (h.length === 4 && h[3] === "f") || (h.length === 8 && h.slice(6) === "ff");
   }
-  for (const id of [...DASH.ids]) await dashMove(id, pageLovelace());
+  if (BG_COLOUR_FN.test(w)) {
+    const [layer] = bgSplit(fnBody(w), false), slash = layer.indexOf("/");
+    if (slash >= 0) return alphaFull(layer[slash + 1]);
+    const parts = fnBody(w).split(",");
+    return alphaFull(parts.length === 4 ? parts[3].trim() : null);
+  }
+  return /^[a-z]+$/.test(w) && !NO_PAINT.includes(w) && !Object.values(BG_WORDS).some((l) => l.includes(w));
 }
+// A gradient with no stop below full alpha.
+function bgGradientOpaque(w) {
+  return bgSplit(fnBody(w), true).every((stop) => stop.every((x) => !(BG_COLOUR_FN.test(x) || x.startsWith("#") || NO_PAINT.includes(x)) || bgColourOpaque(x)));
+}
+// One layer of the shorthand: does it cover the view?
+function bgLayerCovers(words) {
+  let image = null, colour = false, size = [], repeat = [], afterSlash = false;
+  for (const w of words) {
+    if (w === "/") { afterSlash = true; continue; }
+    const sized = afterSlash && (BG_WORDS.size.includes(w) || /^-?[\d.]+(%|[a-z]+)?$/.test(w));
+    if (sized) { size.push(w); continue; }
+    afterSlash = false;
+    if (BG_IMAGE.test(w)) image = "image";
+    else if (BG_GRADIENT.test(w)) { if (!bgGradientOpaque(w)) return false; image = "gradient"; }
+    else if (BG_WORDS.repeat.includes(w)) repeat.push(w);
+    else if (BG_WORDS.pos.includes(w) || BG_WORDS.other.includes(w) || /^-?[\d.]+(%|[a-z]+)?$/.test(w) || w === "none") continue;
+    else if (bgColourOpaque(w)) colour = true;
+    else return false; // not a word of the background shorthand, or a colour that is not opaque
+  }
+  if (colour) return true;
+  if (!image) return false;
+  const sz = size.join(" ");
+  const full = sz === "cover" || (image === "gradient" && ["", "auto", "auto auto", "100%", "100% 100%"].includes(sz));
+  const tiled = !repeat.length || repeat.every((r) => r === "repeat" || r === "round");
+  return full || tiled;
+}
+// A CSS background value: does it cover the view?
+function bgTextCovers(v) {
+  if (typeof v !== "string") return false;
+  const s = v.trim().toLowerCase();
+  if (NO_PAINT.includes(s) || s.includes("var(") || s.startsWith("/") || /:\/\//.test(s.replace(/url\([^)]*\)|"[^"]*"|'[^']*'/g, ""))) return false;
+  return bgSplit(s, true).some((layer) => layer.length > 0 && bgLayerCovers(layer));
+}
+const bgPaints = (v) => typeof v === "string" && !NO_PAINT.includes(v.trim().toLowerCase());
+// An opacity as the page gives it ("50%", or a number from 0 to 1): at
+// least 100%? Unset or unreadable (Home Assistant's CSS then falls back to
+// full opacity): yes.
+function fullOpacity(v) {
+  const s = String(v == null ? "" : v).trim(), n = parseFloat(s);
+  return !Number.isFinite(n) || (s.endsWith("%") ? n : n * 100) >= 100;
+}
+// From the view's configuration: does its background cover the sky?
+function viewHasBackground(view) {
+  const b = isPlainMap(view) ? view.background : null;
+  if (typeof b === "string") return bgTextCovers(b);
+  if (!isPlainMap(b)) return false;
+  if (!(bgPaints(b.image) || (isPlainMap(b.image) && bgPaints(b.image.media_content_id)))) return false;
+  const size = String(b.size || "cover").trim().toLowerCase(), repeat = String(b.repeat || "no-repeat").trim().toLowerCase();
+  if (size !== "cover" && repeat !== "repeat") return false;
+  return !b.opacity || fullOpacity(`${b.opacity}%`);
+}
+// From the page: does this hui-view-background cover the sky (its inline
+// --view-background covers, at full opacity)?
+function bgCovers(el) {
+  const st = el && el.style;
+  if (!st || typeof st.getPropertyValue !== "function") return false;
+  return bgTextCovers(st.getPropertyValue(VIEW_BG.prop)) && fullOpacity(st.getPropertyValue(VIEW_BG.opacity));
+}
+// Where the page's view background is: the shadow root of hui-root above a
+// Skyfolk or today card on the dashboard (cards: those on the page), else
+// home-assistant-main's (never the edit dialog's), else null.
+function viewBgRoot(cards = []) {
+  for (const c of cards) {
+    if (!lovelaceOf(c)) continue; // the dialog's preview has no dashboard above it
+    const root = ancestors(c).find((n) => n.localName === "hui-root" && n.shadowRoot);
+    if (root) return root.shadowRoot;
+  }
+  const ha = typeof document !== "undefined" && typeof document.querySelector === "function" && document.querySelector("home-assistant");
+  const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector("home-assistant-main");
+  return (main && main.shadowRoot) || null;
+}
+// The first view background under root, through the shadow roots (at most
+// VIEW_BG.nodes elements looked at; hui-root holds it in its own shadow
+// root, so it is found among the first), or null.
+const VIEW_BG = { tag: "hui-view-background", prop: "--view-background", opacity: "--view-background-opacity", nodes: 5000 };
+function viewBgEl(root) {
+  const roots = root ? [root] : [];
+  let n = 0;
+  while (roots.length) {
+    const r = roots.pop();
+    if (!r || typeof r.querySelectorAll !== "function") continue;
+    for (const el of r.querySelectorAll("*")) {
+      if (++n > VIEW_BG.nodes) return null;
+      if (el.shadowRoot) roots.push(el.shadowRoot);
+      if (el.localName === VIEW_BG.tag) return el;
+    }
+  }
+  return null;
+}
+// Does the view background under root cover the sky?
+const pageViewBackground = (root) => bgCovers(viewBgEl(root));
+
+// The sky paused while the view's background covers it (docs/DECISIONS.md,
+// "The sky"), as a hidden tab pauses it: the layer is not drawn (display:
+// none, so its animations and the storm's lightning stop), and the top
+// bar's and the headings' colours are the theme's own; the shows, the
+// decorations and the weather strip carry on. The card looks for the
+// hui-view-background once, when a card starts drawing and when the
+// address changes (another view), then watches its inline style (a
+// MutationObserver on that one attribute: a view switch, the view's
+// settings saved, an image resolved, each reach it); the hass updates only
+// check, at no cost, that the watched element is still on the page, and
+// look again (at most every REFIND_MS) when it is not. Read only. (The
+// address changing: urlPreviewChanged, card/20-card.js.)
+const VIEW_COVER = {
+  on: false, // the sky is paused
+  el: null, // the hui-view-background watched
+  mo: null,
+  t: 0, // when it was last looked for
+  timer: 0,
+  REFIND_MS: 2000,
+  // Look again soon (several cards starting together look once).
+  soon() {
+    if (this.timer) return;
+    this.timer = setTimeout(() => { this.timer = 0; this.find(); }, 0);
+  },
+  find() {
+    this.t = Date.now();
+    const live = [...SkyfolkCard._live];
+    const el = live.length ? viewBgEl(viewBgRoot(live)) : null;
+    if (el !== this.el) {
+      if (this.mo) this.mo.disconnect();
+      this.el = el;
+      if (el && typeof MutationObserver === "function") {
+        this.mo = this.mo || new MutationObserver(() => this.check());
+        this.mo.observe(el, { attributes: true, attributeFilter: ["style"] });
+      }
+    }
+    this.check();
+  },
+  check() {
+    this.set(!!(this.el && this.el.isConnected && SkyfolkCard._live.size && bgCovers(this.el)));
+  },
+  // On every hass update: the watched element gone from the page (the
+  // dashboard drawn again) → look again.
+  touch() {
+    if (this.el && !this.el.isConnected && Date.now() - this.t >= this.REFIND_MS) this.find();
+  },
+  set(on) {
+    if (on === this.on) return;
+    this.on = on;
+    SkyfolkCard._cover();
+  },
+  // No card left drawing: nothing watched, nothing paused.
+  stop() {
+    clearTimeout(this.timer);
+    this.timer = 0;
+    if (this.mo) this.mo.disconnect();
+    this.el = null;
+    this.set(false);
+  },
+};
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -4087,8 +4247,9 @@ async function dashMoveAll(tries = 0) {
 //               that does not come that day (polar day or night) means the
 //               part does not play: nothing waits for it (phaseOk)
 //   cultures    a holiday's calendars, ["romania"]: a card that follows its
-//               group in one of them (shows.cultures, else DEFAULT_CULTURES:
-//               the whole calendar, or its national or regional half)
+//               group in one of them (shows.cultures, else the home's
+//               calendar, defaultCultures: the whole calendar, or its
+//               national or regional half)
 //               switches it on unless it says otherwise; a key of CULTURES.
 //               Everyday shows have none
 //   defaultOn   true or false: whether an everyday show (or a holiday that
@@ -4362,24 +4523,55 @@ for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // "<calendar>" (the whole country: its national and its regional holidays,
 // now and later), "<calendar>/national" and "<calendar>/regional". Regions
 // are not selected, stored or filtered by: `region` is a fact for people.
-// The calendars a show can name, with their names for people.
+// The calendars a show can name, with their names for people. Their order
+// here is the order the stored shows.cultures is written in (groupsText).
 const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States" });
-// Followed without shows.cultures: the whole first calendar, for good, so no
-// dashboard changes when a second one ships (dev/EDITOR.md, question 2).
-const DEFAULT_CULTURES = Object.freeze(["romania"]);
+// The order people are offered the calendars in (the editor's "Add a
+// calendar"; the README's calendar table follows it): every key of
+// CULTURES, once.
+const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia"]);
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
-// calendar belongs to: a new card starts with its home's calendar (stubShows).
+// calendar belongs to.
 const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US" });
-// The shows part a new card starts with, from hass.config.country: {} for a
-// home in Romania (no shows.cultures means Romania) or when the country is
-// not known; the home's calendar; or no calendar (cultures: [], the
-// everyday shows still play) for a country without one yet.
-function stubShows(hass) {
-  const code = hass && hass.config && typeof hass.config.country === "string" ? hass.config.country.trim().toUpperCase() : "";
-  if (!code) return {};
-  const c = Object.keys(CULTURE_COUNTRY).find((k) => CULTURE_COUNTRY[k] === code);
-  if (c && DEFAULT_CULTURES.length === 1 && DEFAULT_CULTURES[0] === c) return {};
-  return { shows: { cultures: c ? [c] : [] } };
+// ---- the home's calendar (docs/DECISIONS.md, "Choosing shows")
+// A card without shows.cultures follows the calendar of its home's country
+// when Skyfolk has one, else no calendar (the everyday shows still play);
+// one written under 0.3.0 follows Romania (culturesOf). The home's country
+// is Home Assistant's hass.config.country; when that is not set (or not a
+// country code), none. Every card, today card and editor hands each hass it
+// gets to homeFrom, so the card, the today card, the editor and the
+// self-test read the same default. One page has one home. Nothing is stored.
+const HOME_COUNTRY = { code: "", known: false };
+// An ISO 3166 code as Home Assistant gives it ("ro", " RO") → "RO", or "".
+const countryCode = (v) => (typeof v === "string" && /^[A-Za-z]{2}$/.test(v.trim()) ? v.trim().toUpperCase() : "");
+// Take the home's country from a hass (one without config changes nothing):
+// its country, else none (and the home is known to have none).
+function homeFrom(hass) {
+  if (hass && hass.config && typeof hass.config === "object") {
+    HOME_COUNTRY.code = countryCode(hass.config.country);
+    HOME_COUNTRY.known = true;
+  }
+  return HOME_COUNTRY.code;
+}
+// The calendar of a country (code), or null.
+const calendarOf = (code) => Object.keys(CULTURE_COUNTRY).find((k) => CULTURE_COUNTRY[k] === countryCode(code)) || null;
+// The followed entries of a card without shows.cultures: the home's calendar, or none.
+const defaultCultures = () => { const c = calendarOf(HOME_COUNTRY.code); return c ? [c] : []; };
+// The home's country when Skyfolk has no calendar for it ("CD"); "ZZ" (no
+// name: "this home") when a hass told the home has no country; else "" (a covered country, or no hass yet).
+const uncoveredHome = () => (HOME_COUNTRY.code ? (calendarOf(HOME_COUNTRY.code) ? "" : HOME_COUNTRY.code) : HOME_COUNTRY.known ? "ZZ" : "");
+// A country's name in a language (Intl.DisplayNames), or null when the
+// browser cannot name it (ZZ is the code of an unknown region).
+// A language tag the browser rejects counts as English.
+function countryName(code, lang) {
+  if (code === "ZZ") return null;
+  for (const l of [lang || "en", "en"]) {
+    try {
+      const n = new Intl.DisplayNames([l, "en"], { type: "region", fallback: "none" }).of(code);
+      return n && n !== code ? n : null;
+    } catch (e) { /* a bad tag: try English; a bad code: none */ }
+  }
+  return null;
 }
 const isPlainMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const hasOwn = (m, k) => isPlainMap(m) && Object.prototype.hasOwnProperty.call(m, k);
@@ -4398,11 +4590,17 @@ function parseGroup(g) {
   return m ? { calendar: m[1], halves: m[2] ? [m[2]] : [...HALVES] } : null;
 }
 // The followed entries as they are stored: shows.cultures when it is a list
-// (an empty list: none), else the default.
+// (an empty list: none); else, for a card with hand entries (shows.holidays,
+// shows.everyday or the old seasons:), Romania, which 0.3.0 followed then
+// (legacyCard); else the home's calendar (defaultCultures).
 function culturesOf(cfg) {
   const c = cfg && isPlainMap(cfg.shows) ? cfg.shows.cultures : null;
-  return Array.isArray(c) ? c : DEFAULT_CULTURES;
+  return Array.isArray(c) ? c : legacyCard(cfg) ? ["romania"] : defaultCultures();
 }
+// A card without shows.cultures that names shows by hand (shows.holidays,
+// shows.everyday or seasons: entries): written under 0.3.0, whose default
+// was Romania (0.3.1's editor writes shows.cultures down on every change).
+const legacyCard = (cfg) => !!cfg && [isPlainMap(cfg.shows) ? cfg.shows.holidays : null, isPlainMap(cfg.shows) ? cfg.shows.everyday : null, cfg.seasons].some((m) => isPlainMap(m) && Object.keys(m).length > 0);
 // The groups followed by a list of entries, per calendar: { romania: {
 // national: true, regional: true } } (a calendar this build does not know
 // is kept; it contains no holiday).
@@ -4477,12 +4675,20 @@ function groupsText(list) {
   return [...out, ...other];
 }
 const sortedMap = (m) => Object.fromEntries(Object.keys(m).sort().map((k) => [k, m[k]]));
-const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 // The show an id names (an old id: its new show, showId), or null.
 const showById = (id) => { const k = showId(id); return SEASONS.find((s) => s.id === k) || null; };
 // The shows part in its smallest stable form → { shows, seasons } (null: no
-// key). cfg: as the card plays it (gated by version). Rules:
-//   - cultures in groupsText's form, left out when it is the default;
+// key). cfg: as the card plays it (gated by version); pin: write the
+// calendars down in any case (the editor's every change) once a hass has
+// told the home's country (before that, a bare card's are not known yet).
+// Rules:
+//   - cultures in groupsText's form (culturesOf: a stored list, [] too, a
+//     0.3.0 card's Romania, else the home's calendar or [] where Skyfolk has
+//     none), written with pin, whenever the card has a calendar choice (a
+//     stored list or a 0.3.0 card's Romania), or once it names shows by
+//     hand or keeps old seasons: entries (so that it is not read as a 0.3.0
+//     card); left out only, without pin, for a card that names no calendar
+//     and nothing by hand (it follows its home's);
 //   - holidays: false only for a holiday a followed group contains, true
 //     only for one no followed group contains; everyday: only what differs
 //     from the default; both sorted, left out when empty;
@@ -4490,7 +4696,7 @@ const showById = (id) => { const k = showId(id); return SEASONS.find((s) => s.id
 //   - ids the build does not know, or a known id in the other map, stay
 //     where they were, and so does any other key of shows (a newer release's).
 // A cfg whose shows part cannot be read gives its parts back as they are.
-function showsCanonical(cfg) {
+function showsCanonical(cfg, pin = false) {
   if (!showsReadable(cfg)) return { shows: cfg && cfg.shows != null ? cfg.shows : null, seasons: cfg && cfg.seasons != null ? cfg.seasons : null };
   const sh = isPlainMap(cfg.shows) ? cfg.shows : {}, old = isPlainMap(cfg.seasons) ? cfg.seasons : {};
   const cultures = groupsText(culturesOf(cfg)), holidays = {}, everyday = {};
@@ -4505,7 +4711,8 @@ function showsCanonical(cfg) {
   const rest = {};
   for (const id of Object.keys(old)) if (!showById(id)) rest[id] = old[id];
   const shows = {};
-  if (!sameList(cultures, DEFAULT_CULTURES)) shows.cultures = cultures;
+  const chosen = (pin && HOME_COUNTRY.known) || Array.isArray(sh.cultures) || legacyCard(cfg) || Object.keys(holidays).length > 0 || Object.keys(everyday).length > 0 || Object.keys(rest).length > 0;
+  if (chosen) shows.cultures = cultures;
   if (Object.keys(holidays).length) shows.holidays = sortedMap(holidays);
   if (Object.keys(everyday).length) shows.everyday = sortedMap(everyday);
   for (const k of Object.keys(sh)) if (!SHOWS_PARTS.includes(k)) shows[k] = sh[k];
@@ -4554,12 +4761,15 @@ function showsFollow(cfg, calendar, half, on) {
 // Switch shows by id, { "rusalii-ro": false, snowman: true } (ids this build
 // does not know are ignored): a holiday unticked or ticked by hand, an
 // everyday show switched. A switch back to what the groups say leaves no
-// entry. → the new config in canonical form.
+// entry; the followed entries are written down in any case. → the new
+// config in canonical form.
 function showsSet(cfg, set) {
   if (!showsReadable(cfg) || !isPlainMap(set)) return cfg;
   const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) }, holidays = { ...(isPlainMap(sh.holidays) ? sh.holidays : {}) }, everyday = { ...(isPlainMap(sh.everyday) ? sh.everyday : {}) };
   for (const [id, on] of Object.entries(set)) { const s = showById(id); if (s) (isEveryday(s) ? everyday : holidays)[s.id] = !!on; }
-  return withShows({ ...cfg, shows: { ...sh, holidays, everyday } });
+  // A switch writes the followed entries down with it, so that the card is
+  // not read as a 0.3.0 one (culturesOf).
+  return withShows({ ...cfg, shows: { ...sh, cultures: [...culturesOf(cfg)], holidays, everyday } });
 }
 // "Clear my changes": every holiday as its followed groups say (the
 // everyday switches stay). → the new config in canonical form.
@@ -5195,10 +5405,11 @@ function weatherEntity(configured, states) {
 // A new card's config, for the card picker (getStubConfig) and the editor's
 // Reset all: a weather entity, written down so that the card keeps it when
 // others are added (stubWeather; none: no entity, the card works without
-// one), and the calendar of the home's country (stubShows).
+// one). Nothing about the shows: a card without shows.cultures follows its
+// home's calendar, or none where Skyfolk has none (defaultCultures).
 function stubConfig(hass) {
   const entity = stubWeather(hass && hass.states);
-  return { ...(entity ? { entity } : {}), ...stubShows(hass) };
+  return entity ? { entity } : {};
 }
 // The weather entity a new card starts with: the first weather.* by id that
 // is available (not "unavailable" or "unknown") and gives a temperature (a
@@ -5212,20 +5423,24 @@ function stubWeather(states) {
   return good || ids[0] || null;
 }
 
-// The sun the card follows: its sun entity (`id`, default sun.sun) while
-// that is there and available; else, when Home Assistant knows the home's
-// location (hass.config.latitude and longitude), the sun computed in the
-// browser for time `at` (SF.sunAt: elevation, rising, next_midnight; no
-// request); else the entity as it is (missing or unavailable: the afternoon,
-// as before). → { sun, computed }.
+// The sun the card follows. With Home Assistant's config there but no
+// usable location (SF.homePlace: latitude or longitude missing or not a
+// number, or both exactly 0), the clock sun (SF.clockSunAt: a fixed day of
+// 07:00 to 19:00), even when a sun entity is there: that entity would
+// place the sun at 0° N 0° E, not at the home. With a location: its sun
+// entity (`id`, default sun.sun) while that is there and available, else
+// the sun computed in the browser for time `at` (SF.sunAt: elevation,
+// rising, next_midnight; no request). With no config at all (not Home
+// Assistant's hass): the entity as it is (unavailable or absent: the
+// afternoon). → { sun, computed, clock }.
 const finiteOf = (v) => (v == null || v === "" ? NaN : Number(v));
 function sunOf(hass, id, at = Date.now()) {
   const s = hass && hass.states && id ? hass.states[id] : undefined;
-  if (s && s.state !== "unavailable" && s.state !== "unknown") return { sun: s, computed: false };
-  const c = (hass && hass.config) || {}, lat = finiteOf(c.latitude), lon = finiteOf(c.longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(at)) return { sun: s, computed: false };
-  const a = SF.sunAt(lat, lon, at);
-  return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true };
+  const c = hass && hass.config && typeof hass.config === "object" ? hass.config : null, place = SF.homePlace(c);
+  if (s && s.state !== "unavailable" && s.state !== "unknown" && (!c || place)) return { sun: s, computed: false, clock: false };
+  if (!c || !Number.isFinite(at)) return { sun: s, computed: false, clock: false };
+  const a = place ? SF.sunAt(place.lat, place.lon, at) : SF.clockSunAt(at);
+  return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true, clock: !place };
 }
 
 // Dev build: is a release card (`names`) in this card's view?
@@ -5378,11 +5593,12 @@ class SkyfolkCard extends HTMLElement {
     const noWeather = !entity && !w;
     if (noWeather) condition = phase === "night" ? "clear-night" : "sunny";
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, sunComputed: found.computed, noWeather, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, sunComputed: found.computed, sunClock: !!found.clock, noWeather, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass); // the home's calendar: what a card without shows.cultures follows
     if (this._off === true) return this._notice();
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;
@@ -5429,6 +5645,7 @@ class SkyfolkCard extends HTMLElement {
     tag.classList.toggle("u", !!URLP);
     PUDDLES.note(this); // the rain the puddles remember (the owner card's real weather)
     DECOR.sync(); // snow caps and puddles follow the weather (cheap when nothing changes)
+    VIEW_COVER.touch(); // the view background watched still on the page (core/78-view-background.js)
     if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
     this._sunWatch();
     editorPanel(this); // in the edit dialog's preview: the editor's panel under the strip (card/30-editor.js)
@@ -5493,6 +5710,7 @@ class SkyfolkCard extends HTMLElement {
     PUDDLES.note(this);
     DECOR.sync();
     this._sunWatch();
+    VIEW_COVER.soon(); // does the view's own background cover the sky?
     if (!selfTestAuto && /[?&#]sf_selftest=/.test(location.search + location.hash)) { selfTestAuto = true; this.runSelfTest(); }
   }
 
@@ -5566,8 +5784,22 @@ class SkyfolkCard extends HTMLElement {
     // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
     const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
     layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies: light headings and top bar text; dusk: light or dark by the sky's top.
-    SkyfolkCard._textVars(sky.night, SF.headingText(sky));
+    // Night skies: light headings and top bar text; dusk: light or dark by
+    // the sky's top. While the sky is paused (VIEW_COVER), the theme's own.
+    SkyfolkCard._text = [sky.night, SF.headingText(sky)];
+    SkyfolkCard._cover();
+  }
+
+  // The sky paused or going on (VIEW_COVER, core/78-view-background.js): the
+  // layer not drawn while the view's own background covers it, and the
+  // text colours the sky chose (_text) only while it is drawn. Nothing
+  // when no layer is up (every card has the sky off).
+  static _cover() {
+    const el = document.getElementById(LAYER_ID);
+    if (!el) return;
+    el.hidden = VIEW_COVER.on;
+    const [light, head] = (!VIEW_COVER.on && SkyfolkCard._text) || [false, null];
+    SkyfolkCard._textVars(light, head);
   }
 
   // The text colours over the sky; one the sky leaves unset is the theme's
@@ -5612,6 +5844,7 @@ class SkyfolkCard extends HTMLElement {
       document.body.appendChild(el);
       SkyfolkCard._record();
     }
+    el.hidden = VIEW_COVER.on;
     // HA's opaque view background (hui-view-background) would hide the layer
     // depending on stacking order: make it transparent (inherits from <html>).
     document.documentElement.style.setProperty("--lovelace-background", "transparent");
@@ -5645,6 +5878,7 @@ class SkyfolkCard extends HTMLElement {
   static _remove() {
     SHOW.stop();
     DECOR.stop();
+    VIEW_COVER.stop();
     SkyfolkCard._unsky();
   }
 
@@ -5659,6 +5893,7 @@ class SkyfolkCard extends HTMLElement {
     if (st) st.remove();
     const prior = SkyfolkCard._prior || {};
     SkyfolkCard._prior = null;
+    SkyfolkCard._text = null;
     // The other build's sky is on the page: the <html> variables are its own.
     if (OTHER_LAYERS.some((id) => document.getElementById(id))) return;
     const s = document.documentElement.style;
@@ -5696,6 +5931,8 @@ class SkyfolkCard extends HTMLElement {
 SkyfolkCard._live = new Set();
 // The theme's own values of the sky's <html> variables while the layer is up (_record).
 SkyfolkCard._prior = null;
+// The text colours of the sky painted last ([light, head], _paint), set while it is not paused.
+SkyfolkCard._text = null;
 // Dev build: the cards running _check; the tab coming back checks them.
 SkyfolkCard._watched = new Set();
 document.addEventListener("visibilitychange", () => {
@@ -5706,8 +5943,10 @@ SkyfolkCard.version = VERSION;
 SkyfolkCard.SF = SF;
 SkyfolkCard.SEASONS = SEASONS;
 
-// The address changed: apply a new or cleared URL preview to every card.
+// The address changed: apply a new or cleared URL preview to every card,
+// and look again at the view's own background (another view: VIEW_COVER).
 function urlPreviewChanged() {
+  if (SkyfolkCard._live.size) VIEW_COVER.soon();
   if (!urlPreviewRead()) return;
   SHOW.stop();
   for (const c of SkyfolkCard._live) c._rerender();
@@ -5742,7 +5981,7 @@ const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, 
 // the frame (editor/45-frame.js).
 const CORE_URL = import.meta.url;
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CSS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, ancestors, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, lovelaceOf, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, versionsFor, viewFromUrl, viewsOf, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -5784,6 +6023,7 @@ class SkyfolkEditorShell extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass);
     if (this._ed) this._ed.hass = hass;
   }
 
@@ -5826,24 +6066,13 @@ class SkyfolkEditorShell extends HTMLElement {
   disconnectedCallback() {
     EDITOR.shells.delete(this);
     setTimeout(() => editorPanels(), 0); // the panel under the card in the dialog's preview goes with its editor
-    // The today card's editor closed (Save or Cancel): a transient key the
-    // dialog saved is moved into the Skyfolk card now (core/77-dashboard.js).
-    if (this._today && DASH.ids.size) setTimeout(() => dashMoveAll(), 0);
   }
 }
 if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag, SkyfolkEditorShell);
-// The "what's on today" card's editor: the same editor, editing the Skyfolk
-// card's settings (docs/DECISIONS.md, "The 'what's on today' card").
-class SkyfolkTodayEditorShell extends SkyfolkEditorShell {
-  get _today() {
-    return true;
-  }
-}
-if (!customElements.get(NAMES.todayEditorTag)) customElements.define(NAMES.todayEditorTag, SkyfolkTodayEditorShell);
 
 // "With these settings" (docs/DECISIONS.md, "Visual editor"): a Skyfolk
-// card or a today card draws the editor's panel under itself only in the
-// edit dialog's preview, and fails closed: a Skyfolk editor is open on the
+// card (only it) draws the editor's panel under itself only in the edit
+// dialog's preview, and fails closed: a Skyfolk editor is open on the
 // page, the card sits inside Home Assistant's edit dialog (an ancestor,
 // through the shadow roots, named DIALOG.EDIT_TAG) and has no dashboard
 // above it (lovelaceOf; Home Assistant sets `preview` on every card in edit
@@ -5879,7 +6108,7 @@ function editorPanel(host) {
 }
 // Every card that may draw it: when the editor changed, or closed.
 function editorPanels() {
-  for (const set of [SkyfolkCard._live, SkyfolkTodayCard._live]) for (const c of set) editorPanel(c);
+  for (const c of SkyfolkCard._live) editorPanel(c);
 }
 
 // A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as
@@ -5947,9 +6176,9 @@ function editorPicked(onEnd) {
 // picker entry; the card's code is skyfolk-today.js next to the card,
 // fetched once per page when the card is first placed (as the editor's).
 // The core names the today file uses (written by the build, as kit).
-const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, dashReadOnly, evening, follow, followedGroups, isEveryday, line, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, shown, skyOn, todaySource });
+const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, countryName, dashReadOnly, dashTarget, defaultCultures, evening, follow, followedGroups, isEveryday, isPlainMap, line, out, ownDialog, pageLovelace, px, rule, seasonCtx, seasonOn, shown, skyOn, todaySource, uncoveredHome, viewFromUrl });
 const TODAY = {
-  ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
+  ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pointer, pure }
   failed: (e) => (e && e.sfVersion
     ? "This card is from another version: reload the page."
     : `This card could not be loaded (${NAMES.todayFile} should sit next to the Skyfolk card). Tap to try again.`),
@@ -5973,8 +6202,8 @@ class SkyfolkTodayCard extends HTMLElement {
     return {};
   }
 
-  // Its editor sets up the whole of Skyfolk: the Skyfolk card's settings,
-  // written into that card's entry on Save (core/77-dashboard.js).
+  // Its editor has no settings: it points to the Skyfolk card's editor
+  // (SkyfolkTodayPointer, below).
   static getConfigElement() {
     return document.createElement(NAMES.todayEditorTag);
   }
@@ -5985,33 +6214,12 @@ class SkyfolkTodayCard extends HTMLElement {
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
     this._config = config;
     if (this._ui) this._ui.update();
-    this._tryMove();
-  }
-
-  // Settings this page's editor handed the dialog, now saved in this card's
-  // entry: moved into the Skyfolk card once no save can be under way
-  // (dashBusy: Home Assistant's card dialog closed, no today editor open,
-  // the dashboard's config unchanged for a moment), so the two saves do not
-  // cross; the first look after DASH.WAIT, then every half second. Only the
-  // page whose editor made the key moves it (DASH.ids). A card on the
-  // dashboard whose key the dashboard does not hold once all is quiet says
-  // so (dashMove's final) instead of waiting for ever.
-  _tryMove(tries = 0) {
-    clearTimeout(this._mv);
-    const p = pendingOf(this._config);
-    if (!p || !DASH.ids.has(p.id) || tries > 240) return;
-    this._mv = setTimeout(() => {
-      if (!this.isConnected) return;
-      const found = lovelaceOf(this);
-      if (found && dashBusy(found)) return this._tryMove(tries + 1);
-      dashMove(p.id, found, !!found).then(() => { if (this._ui) this._ui.update(); });
-    }, tries ? 500 : DASH.WAIT);
   }
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass);
     if (this._ui) this._ui.update();
-    editorPanel(this); // in the edit dialog's preview: the editor's panel (card/30-editor.js)
   }
 
   get hass() {
@@ -6024,7 +6232,6 @@ class SkyfolkTodayCard extends HTMLElement {
 
   connectedCallback() {
     SkyfolkTodayCard._live.add(this);
-    this._tryMove();
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._ui || this._loading) return;
     this._loading = true;
@@ -6032,7 +6239,6 @@ class SkyfolkTodayCard extends HTMLElement {
     TODAY.load().then((api) => {
       this._loading = false;
       if (!this._ui) this._ui = api.mount(this);
-      editorPanel(this);
     }).catch((e) => {
       this._loading = false;
       console.warn(`${NAMES.log}: ${e && e.message}`);
@@ -6043,12 +6249,58 @@ class SkyfolkTodayCard extends HTMLElement {
 
   disconnectedCallback() {
     SkyfolkTodayCard._live.delete(this);
-    clearTimeout(this._mv);
     if (this._ui) this._ui.close();
   }
 }
 SkyfolkTodayCard._live = new Set(); // the today cards on the page
 if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
+// Its editor (docs/DECISIONS.md, "Its editor is a pointer"): a few lines in
+// Home Assistant's dialog saying where Skyfolk's settings are, the Skyfolk
+// card on this view or another one (read from the page's dashboard, read
+// only). No controls: it never fires config-changed, so the dialog's Save
+// stays off and Cancel asks nothing. Its words and code are in the today
+// file (the dialog's preview card loads it anyway); the editor file is
+// never fetched for it.
+class SkyfolkTodayPointer extends HTMLElement {
+  setConfig(config) {
+    this._config = config;
+    this._draw();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  // The dashboard's configuration, as Home Assistant hands it to a card
+  // editor: where the Skyfolk card is when the page's own is not found.
+  set lovelace(lovelace) {
+    this._lovelace = lovelace;
+    this._draw();
+  }
+
+  get lovelace() {
+    return this._lovelace;
+  }
+
+  connectedCallback() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._draw();
+  }
+
+  _draw() {
+    if (!this.isConnected || !this.shadowRoot) return;
+    TODAY.load().then((api) => { if (this.isConnected) api.pointer(this); }).catch((e) => {
+      console.warn(`${NAMES.log}: ${e && e.message}`);
+      this.shadowRoot.innerHTML = `<p style="margin:8px 0;cursor:pointer;color:var(--primary-text-color)">${TODAY.failed(e)}</p>`;
+      this.shadowRoot.firstChild.addEventListener("click", () => this._draw(), { once: true });
+    });
+  }
+}
+if (!customElements.get(NAMES.todayEditorTag)) customElements.define(NAMES.todayEditorTag, SkyfolkTodayPointer);
 window.customCards = window.customCards || [];
 if (!framedPage() && !window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
   window.customCards.push({ type: NAMES.todayTag, name: NAMES.todayTitle, description: NAMES.todayDescription, preview: false });
@@ -6122,11 +6374,12 @@ export const __test = Object.freeze({
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps, puddlesOn, skyOn,
   SHOW, DECOR, CAPS, DIALOG, dialogEvent, dialogReset, editDialogOpen, framedPage, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
-  CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, CULTURE_COUNTRY, stubShows, stubConfig, sunOf, culturesOf, preselected, showsProblem, isEveryday,
+  CONFIG_DEFAULTS, CULTURES, CALENDAR_ORDER, CULTURE_COUNTRY, HOME_COUNTRY, homeFrom, calendarOf, defaultCultures, uncoveredHome, countryName, stubConfig, sunOf, culturesOf, preselected, showsProblem, isEveryday,
   SETTINGS, SHOWS_PARTS, settingsGate, versionsFor, storedVersion, wholeIn, bandsOf, BAND_KEYS, BAND_RANGE, cardSettings, SKY_PERCENT,
   HALVES, holidayKind, parseGroup, groupsOf, followedGroups, groupHas, showsReadable, groupsText, showsCanonical, withShows, showsFollow, showsSet, showsClear, newIn, releaseOf, RELEASE_RE,
   EDITOR, editorUrl, editorKit, editorPreview, editorPicked, EDITOR_PICK, SkyfolkEditorShell,
-  lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayEditorShell, ownDialog,
+  lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayPointer, ownDialog,
   ABOUT, aboutUrl,
-  PENDING_KEY, BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, atPath, setAtPath, viewCards, dashTarget, viewFromUrl, pendingOf, pendingMove, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, DASH, dashId, dashMove, dashMoveAll, dashBusy, VIEW_WALK,
+  BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, viewCards, dashTarget, viewFromUrl, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, VIEW_WALK,
+  NO_PAINT, bgPaints, bgTextCovers, fullOpacity, viewHasBackground, bgCovers, viewBgRoot, viewBgEl, pageViewBackground, VIEW_BG, VIEW_COVER,
 });

@@ -31,6 +31,11 @@
                         inline --view-background on hui-view-background, which
                         paints it (it covers the sky; the card leaves it alone)
     cfg={...}           card config (JSON), merged over {entity: weather.home}
+    country=<code>      hass.config.country (Home Assistant's home country, ISO 3166;
+                        a card without shows.cultures follows its calendar);
+                        default RO; country=none: none set
+    loc=none            no hass.config.latitude and longitude (default 52, 5): the
+                        card follows the clock sun, sun.sun or not
     entity=auto         leave `entity` out of the config (the card picks the first
                         weather.* entity itself)
     weather=none        no weather.* entity in hass.states
@@ -148,6 +153,9 @@ const hass = {
   },
   themes: { darkMode: DARK }, locale: { language: "en" }, config: { unit_system: { temperature: "°C" } },
 };
+if (Q.get("country") !== "none") hass.config.country = Q.get("country") || "RO";
+// the home's location (loc=none: none set, so the card follows the clock sun)
+if (Q.get("loc") !== "none") Object.assign(hass.config, { latitude: 52, longitude: 5 });
 const wx = JSON.parse(Q.get("wx") || "{}");
 if (wx.state) hass.states["weather.home"].state = wx.state;
 Object.assign(hass.states["weather.home"].attributes, wx.attributes || {});

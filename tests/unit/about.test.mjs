@@ -7,7 +7,7 @@
 // scene once under all the phases it plays in, before dawn and night, the
 // noon hour's scene, shows
 // taking turns, shows hidden behind, everyday shows, the weather sentence
-// and an entry's own, the sources line, the closing note, the short view
+// and an entry's own, the sources line, the short view
 // when a file is missing or of another version).
 import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -732,11 +732,6 @@ describe("what the dialog makes of an about file", () => {
       ABOUT.state.clear();
       console.warn = warn;
     }
-  });
-  test("the closing note: three wordings, by the dashboard's mode (todayMode)", () => {
-    assert.equal(P.footText(null), "To choose which holidays and everyday shows you see, edit this card.");
-    assert.equal(P.footText("yaml"), "To choose which holidays and everyday shows you see, set them in the Skyfolk card's YAML.");
-    for (const m of ["generated", "strategy"]) assert.equal(P.footText(m), "To choose which holidays and everyday shows you see, take control of this dashboard, then edit this card.");
   });
   test("the hour after solar noon reaches the dialog's data (now.noon), unknown as null", () => {
     assert.equal(P.whatsOn(DAY.num(2027, 5, 1), {}, { phase: "afternoon", noon: true }).now.noon, true);

@@ -1,9 +1,9 @@
-// Skyfolk 0.3.0, the visual editor: built from src/editor/ by dev/build.mjs; do not edit.
+// Skyfolk 0.3.1, the visual editor: built from src/editor/ by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when somebody opens the card's editor, never for a dashboard (dev/EDITOR.md).
-export const version = "0.3.0";
+export const version = "0.3.1";
 export default function (K) {
 "use strict";
-const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CSS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, ancestors, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, lovelaceOf, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, versionsFor, viewFromUrl, viewsOf, weatherEntity, wholeIn } = K;
+const { $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -19,7 +19,7 @@ const { $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CSS, CULTURE
 const TEXT = {
   weather: "Weather",
   shows: "Shows",
-  countries: "Countries",
+  countries: "Calendars",
   holidays: "Holidays",
   everydayShows: "Everyday shows",
   rhythm: "Rhythm",
@@ -55,7 +55,18 @@ const TEXT = {
   skyBothOff: "The sky and the shows are both off: only the weather strip shows.",
   weatherNoSky: "The strip and the shows follow this weather.",
   // the view has a background of its own, which wins over the sky (docs/DECISIONS.md, "The sky")
-  viewBackground: "This view has its own background image, which covers the sky. Remove it in the view's settings to see the sky.",
+  viewBackground: "This view has its own background image, which covers the sky.",
+  // its tooltip: the two ways out (the steps use Home Assistant's own words)
+  "vbTip.open": "What can I do?",
+  "vbTip.sky": "Keep the image and turn the sky off. The shows and the weather strip stay.",
+  "vbTip.off": "Turn off the sky",
+  "vbTip.done": "The sky is off. Press Save to keep it.",
+  "vbTip.remove": "Or remove the view's background image to see the sky:",
+  "vbTip.step1": "Close this dialog (Save keeps your changes here). If the dashboard is no longer in edit mode, select Edit dashboard at the top right.",
+  "vbTip.step2": "Next to the view's name, select Edit view (the pencil).",
+  "vbTip.step3": "Open the Background tab.",
+  "vbTip.step4": "Under Background image, select Clear picture, or lower Background opacity to let the sky show through (not to 0: Home Assistant then shows the picture in full).",
+  "vbTip.step5": "Select Save, then Done.",
   "label.bands": "Temperature bands (°C, the upper bound of each)",
   "band.freezing": "Freezing up to",
   "band.cold": "Cold up to",
@@ -68,39 +79,45 @@ const TEXT = {
   // the summary line under "Shows"
   calNational: "{name} national",
   calRegional: "{name} regional",
-  noCountry: "No country chosen",
-  noCountryHint: "Add a country below to play its holidays; the everyday shows play meanwhile.",
+  noCountry: "No calendar chosen",
+  noCountryHint: "Add a calendar below to play its holidays; the everyday shows play meanwhile.",
+  // the same when the home's country has no calendar yet; "0": when the
+  // browser cannot name the country
+  noHome: "No calendar for {name} yet",
+  noHome0: "No calendar for this home yet",
+  noHomeHint: "Skyfolk has no calendar for {name} yet. You can follow other calendars: add one below to play its holidays; the everyday shows play meanwhile.",
+  noHome0Hint: "Skyfolk has no calendar for this home yet. You can follow other calendars: add one below to play its holidays; the everyday shows play meanwhile.",
   added: "{n} added",
   offByYou: "{n} off",
   holidaysOn: "{n} holidays on",
   holidaysOn1: "1 holiday on",
-  // the countries
-  addCountryLabel: "Add a country",
+  // the calendars
+  addCountryLabel: "Add a calendar",
   "half.national": "National {n}",
   "half.regional": "Regional {n}",
-  // a country's toggle button, said: its own words first, then the country's name
+  // a calendar's toggle button, said: its own words first, then the calendar's name
   "halfLabel.national": "National {n}, {name}",
   "halfLabel.regional": "Regional {n}, {name}",
   removeCountry: "Remove {name}",
   notHere: "Not in this version",
   notHereHint: "Written by a newer release, or by hand: the card ignores it. Kept until you remove it.",
   remove: "Remove",
-  "unknown.cultures": "country {key}",
+  "unknown.cultures": "calendar {key}",
   "unknown.holidays": "holiday {key}",
   "unknown.everyday": "everyday show {key}",
   "unknown.seasons": "show {key} (old seasons:)",
   // the holiday list
-  search: "Search holidays, countries, regions…",
+  search: "Search holidays, calendars, regions…",
   searchLabel: "Search holidays",
   sort: "Sort",
   sortDate: "By next date",
   sortName: "By name",
-  country: "Country",
+  country: "Calendar",
   kind: "Kind",
   state: "State",
   all: "All",
-  followed: "Followed countries",
-  allCountries: "All countries",
+  followed: "Followed calendars",
+  allCountries: "All calendars",
   anyKind: "Any kind",
   onAndOff: "On and off",
   kindNational: "National",
@@ -121,10 +138,10 @@ const TEXT = {
   showAll: "Show all {n}",
   showFewer: "Show fewer",
   noMatch: "No holiday matches.",
-  noMatchFollowed: "No holiday you follow matches. Choose All countries to look in every country.",
+  noMatchFollowed: "No holiday you follow matches. Choose All calendars to look in every calendar.",
   noOtherMatch: "No other holiday matches.",
-  noOtherMatchFollowed: "No other holiday you follow matches. Choose All countries to look in every country.",
-  noneFollowed: "No holiday followed yet. Add a country above, or choose All countries.",
+  noOtherMatchFollowed: "No other holiday you follow matches. Choose All calendars to look in every calendar.",
+  noneFollowed: "No holiday followed yet. Add a calendar above, or choose All calendars.",
   offTag: "switched off by you",
   addedTag: "added by you",
   newIn: "New in {release}",
@@ -220,10 +237,21 @@ const TEXT = {
   reducedNote: "Animations are turned off on this device (reduced motion), so the card plays no shows here and the sky stays still. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
   reducedNoteNoSky: "Animations are turned off on this device (reduced motion), so the card plays no shows here. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
   // what the card needs and does not find (Home Assistant's own menu names)
-  noSun: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the sky stays in the afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
+  noSun: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General). To add it: Settings, Devices & services, Add integration, Sun.",
   sunOff: "The sun entity ({id}) is unavailable right now. Until it is back, the card works out the time of day from the home's location (Settings, System, General).",
   noSunId: "The sun entity ({id}) was not found. Check the sun option (Advanced). Until it is right, the card works out the time of day from the home's location (Settings, System, General).",
-  noSunNoSky: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the shows take it to be afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
+  noSunNoSky: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General). To add it: Settings, Devices & services, Add integration, Sun.",
+  // ...and no location set in Home Assistant either: the clock sun (SF.clockSunAt)
+  noSunClock: "No sun entity ({id}) found: the Sun integration is missing, and no location is set in Home Assistant, so the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General. To add the Sun integration: Settings, Devices & services, Add integration, Sun.",
+  noSunClockNoSky: "No sun entity ({id}) found: the Sun integration is missing, and no location is set in Home Assistant, so the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General. To add the Sun integration: Settings, Devices & services, Add integration, Sun.",
+  sunOffClock: "The sun entity ({id}) is unavailable right now, and no location is set in Home Assistant, so until it is back the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  sunOffClockNoSky: "The sun entity ({id}) is unavailable right now, and no location is set in Home Assistant, so until it is back the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  noSunIdClock: "The sun entity ({id}) was not found. Check the sun option (Advanced). No location is set in Home Assistant either, so until it is right the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  noSunIdClockNoSky: "The sun entity ({id}) was not found. Check the sun option (Advanced). No location is set in Home Assistant either, so until it is right the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  // a sun entity there, but no location set in Home Assistant: the clock sun
+  // too (the entity would place the sun at 0° N 0° E)
+  noPlaceClock: "No location is set in Home Assistant, so the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  noPlaceClockNoSky: "No location is set in Home Assistant, so the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
   noWeatherId: "The weather entity {id} was not found, so the card shows \"Weather unavailable\" and the sky stays neutral. Pick another weather entity or remove the option.",
   noWeatherIdNoSky: "The weather entity {id} was not found, so the strip shows \"Weather unavailable\" and the shows play in a neutral weather (cloudy, cool). Pick another weather entity or remove the option.",
   // what a weather entity does not give (the card's fallbacks, card/20-card.js _scene, SF.feelsLike)
@@ -258,26 +286,17 @@ const TEXT = {
   "warn.capFeels": "\"Feels like\" estimated",
   "warn.noSun": "No sun entity found",
   "warn.sunOff": "{id} unavailable",
+  "warn.noPlace": "No location set",
   noWeather: "No weather entity found. The card plays a clear sky and its strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   noWeatherNoSky: "No weather entity found. The shows play as under a clear sky and the strip says \"No weather entity\". To add one: Settings, Devices & services, Add integration, then a weather integration (for example Met.no or Open-Meteo).",
   // reset by an update, Reset all
   resetByUpdate: "Reset by an update: {list}. The value stored before has no effect now; it is dropped when you change any setting and save.",
-  "setting.shows.cultures": "the countries followed",
+  "setting.shows.cultures": "the calendars followed",
   "setting.shows.holidays": "the holidays ticked by hand",
   "setting.shows.everyday": "the everyday shows",
   resetAll: "Reset all",
   resetAsk: "Every setting of the card goes back to its default. Nothing is stored until you press Save.",
   resetYes: "Reset all settings",
-  // the "what's on today" card's editor: where the settings go
-  "target.ok": "Editing the Skyfolk card on this view. Save writes these settings into it.",
-  "target.many": "This view has {n} Skyfolk cards: you are editing the first one. Remove the others, or edit them with their own editor.",
-  "target.other": "This view has no Skyfolk card; you are editing the one on the view \"{view}\". Skyfolk plays only on views that have one.",
-  "target.none": "There is no Skyfolk card on this dashboard yet, so there is nothing to set up. Add one first: Edit dashboard, Add card, search for \"Skyfolk\". It draws the sky behind the whole view and shows no box of its own. Then open this editor again.",
-  "target.strategy": "This dashboard is made by a strategy, so its cards cannot be changed here. Take control of it first (Edit dashboard, then Take control), or set Skyfolk up in YAML.",
-  "target.generated": "This dashboard is made by Home Assistant until you take control of it (Edit dashboard, then Take control). Nothing can be saved here until then.",
-  "target.yaml": "This dashboard is kept in YAML, so the editor cannot save it. Change the settings here and copy the YAML below into the Skyfolk card's entry.",
-  "target.pending": "Settings from an earlier Save are waiting in this card; they are shown here. Change any setting (changing it back is fine) and press Save to write them into the Skyfolk card.",
-  yamlFor: "YAML of the Skyfolk card",
   // what the editor cannot show
   unreadable: "This part was written by hand in a form the editor does not know; edit it in YAML.",
   alsoYaml: "Also set in YAML: {keys}",
@@ -298,8 +317,10 @@ const skyTr = (key, vars = {}, noSky = false) => tr(noSky && TEXT[`${key}NoSky`]
 //     is left out, and so is an empty entity;
 //   - shows.holidays holds only the holidays whose switch differs from what
 //     the calendars in force preselect, shows.everyday only the everyday
-//     shows that differ from their default; shows.cultures is left out when
-//     it is the default calendars (an empty list is written: none);
+//     shows that differ from their default; shows.cultures is left out
+//     when the card names no calendar and nothing by hand (an empty list is
+//     written: none); pinned() writes it down in any case, and the editor
+//     hands every change but "Reset all" to Home Assistant pinned;
 //   - the old seasons: is moved into shows on the first write, where both
 //     name a show shows wins; ids the build does not know stay where they are;
 //   - keys the configuration had keep their place, a new key goes where the
@@ -336,10 +357,12 @@ const everydayOf = () => SEASONS.filter(isEveryday);
 // A show by id; an old id (SHOW_ALIASES) gives its new show, so a config that names one shows it ticked.
 const byId = (id) => showById(id);
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x)) && b.every((x) => a.includes(x));
-// Calendars in a fixed order: the core's list first, then any other id (a
-// calendar of a newer release, kept), alphabetically; each once.
+// Calendars in the order the editor shows them: the order people are
+// offered them in (CALENDAR_ORDER), then any other id (a calendar of a newer
+// release, kept), alphabetically; each once. (The stored list keeps its own
+// order: core's groupsText.)
 function sortCultures(list) {
-  const ids = Object.keys(CULTURES), rank = (c) => (ids.includes(c) ? ids.indexOf(c) : ids.length);
+  const ids = CALENDAR_ORDER, rank = (c) => (ids.includes(c) ? ids.indexOf(c) : ids.length);
   return [...new Set(list)].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 // The configuration as the card plays it (a value stored under another
@@ -366,9 +389,10 @@ function ordered(out, had) {
 }
 
 // The canonical form of a configuration. had: the keys of the configuration
-// before the change (their order is kept). A value stored under another
+// before the change (their order is kept); pin: write shows.cultures down
+// even when the card names no calendar (pinned). A value stored under another
 // version of its setting, and the options no longer read, are dropped.
-function canonical(cfg, had) {
+function canonical(cfg, had, pin = false) {
   const src = gated(cfg);
   const out = {};
   for (const [k, raw] of Object.entries(src)) {
@@ -380,7 +404,7 @@ function canonical(cfg, had) {
     out[k] = v;
   }
   if (showsReadable(src)) {
-    const w = showsCanonical(src);
+    const w = showsCanonical(src, pin);
     delete out.shows;
     delete out.seasons;
     if (w.shows) out.shows = w.shows;
@@ -391,6 +415,12 @@ function canonical(cfg, had) {
   else delete out.versions;
   return ordered(out, had || Object.keys(src));
 }
+// The configuration the editor hands Home Assistant on a change: canonical,
+// with shows.cultures written down, the calendars in force (on a card
+// without them its home's calendar, or [] when Skyfolk has none or no
+// country is set), so that a saved card no longer depends on the home.
+// Only "Reset all" (and the card picker's stub) leave a card bare.
+const pinned = (cfg) => (isPlainMap(cfg) ? canonical(cfg, Object.keys(cfg), true) : cfg);
 // A stored number as the card reads it, so the text says what plays: the
 // rhythm's minutes whole from 1 to 99 and the sky's strengths whole percents
 // in their ranges (wholeIn; what is not a number gives the default, which is
@@ -529,9 +559,9 @@ const CHANGE = {
   // "Reset all": every setting back to what a new card gets: `type` and
   // Home Assistant's own keys (where the card sits, when it shows) stay; the
   // rest is the card picker's stub (stubConfig): the first weather entity by
-  // id that is available and gives a temperature, else the first by id, and
-  // the calendar of the home's country (nothing written for Romania, which
-  // no shows.cultures means).
+  // id that is available and gives a temperature, else the first by id; no
+  // shows.cultures, so the card follows its home's calendar (or none where
+  // Skyfolk has none: defaultCultures).
   reset(cfg, hass) {
     return canonical({ ...resetSettings(cfg), ...stubConfig(hass) }, Object.keys(isPlainMap(cfg) ? cfg : {}));
   },
@@ -575,8 +605,9 @@ function calendarBlocks(cfg) {
     regional: { on: !!g[c].regional, n: halfCount(c, "regional") },
   }));
 }
-// The countries that can be added: this version's calendars not followed.
-const addable = (cfg) => Object.keys(CULTURES).filter((c) => !followedCalendars(cfg).includes(c)).map((value) => ({ value, label: CULTURES[value] }));
+// The calendars that can be added: this version's calendars not followed,
+// in the order people are offered them (CALENDAR_ORDER).
+const addable = (cfg) => CALENDAR_ORDER.filter((c) => !followedCalendars(cfg).includes(c)).map((value) => ({ value, label: CULTURES[value] }));
 // The entries this version does not know, kept and listed "not in this
 // version" with a remove button: [{ kind, key }].
 function unknowns(cfg) {
@@ -587,10 +618,22 @@ function unknowns(cfg) {
   return out;
 }
 
+// With no calendar followed, which words (the summary's first part and the
+// hint under it): "No calendar chosen", or, when Skyfolk has no calendar
+// for the home's country (uncoveredHome), "No calendar for Czechia yet"
+// (named in the language of locale), or "No calendar for this home yet" when
+// the country cannot be named or the home has none → { label, hint }.
+function noneText(locale) {
+  const c = uncoveredHome();
+  if (!c) return { label: tr("noCountry"), hint: tr("noCountryHint") };
+  const country = countryName(c, locale);
+  return country ? { label: tr("noHome", { name: country }), hint: tr("noHomeHint", { name: country }) } : { label: tr("noHome0"), hint: tr("noHome0Hint") };
+}
 // The summary line: "Romania · Serbia regional · 2 added · 1 off · 27
-// holidays on"; with no country followed it invites the user to add one.
+// holidays on"; with no calendar followed it says so (noneText), and the
+// hint under it invites the user to add one.
 // null when the shows part cannot be read.
-function summary(cfg) {
+function summary(cfg, locale) {
   if (!readable(cfg)) return null;
   const g = gated(cfg), groups = followedGroups(g), hol = holidaysOf();
   const cals = sortCultures(Object.keys(groups)).filter((c) => CULTURES[c] && (groups[c].national || groups[c].regional)).map((c) => {
@@ -600,7 +643,7 @@ function summary(cfg) {
   const states = hol.map((s) => rowState(s, g));
   const added = states.filter((x) => x === "added").length, off = states.filter((x) => x === "excluded").length;
   const on = g.seasonal === false ? 0 : states.filter((x) => x === "inherited" || x === "added").length;
-  const parts = cals.length ? [...cals] : [tr("noCountry")];
+  const parts = cals.length ? [...cals] : [noneText(locale).label];
   if (added) parts.push(tr("added", { n: added }));
   if (off) parts.push(tr("offByYou", { n: off }));
   parts.push(on === 1 ? tr("holidaysOn1") : tr("holidaysOn", { n: on }));
@@ -614,15 +657,20 @@ const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k
 // clear sky), "entity" when the set `entity` is not there (the card shows
 // "Weather unavailable"; weatherId names it), else null; sun: the sun
 // entity's id when that is absent or unavailable (sunWhy: "absent" or
-// "unavailable"), else null }. Nothing before hass arrives.
+// "unavailable"), else null; clock: true when Home Assistant's config is
+// there without a usable location (SF.homePlace), so the card follows the
+// clock sun, a sun entity or not }. Nothing before hass arrives.
 function missing(raw, h) {
   const st = h && h.states, cfg = gated(raw);
-  if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null };
+  if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null, clock: false };
   const id = typeof cfg.sun === "string" && cfg.sun ? cfg.sun : CONFIG_DEFAULTS.sun, s = st[id];
   const wid = typeof cfg.entity === "string" && cfg.entity ? cfg.entity : null;
   const weather = wid ? (st[wid] ? null : "entity") : Object.keys(st).some((k) => k.startsWith("weather.")) ? null : "none";
   const off = !s ? "absent" : s.state === "unavailable" || s.state === "unknown" ? "unavailable" : null;
-  return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off };
+  // without a location, the card follows the clock sun (card/20-card.js
+  // sunOf, SF.clockSunAt): a fixed day, even with a sun entity
+  const clock = !!h.config && typeof h.config === "object" && !SF.homePlace(h.config);
+  return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off, clock };
 }
 
 // What the weather entity the card follows does not give, and how the
@@ -645,53 +693,8 @@ function weatherNotes(raw, h) {
   const no = (k) => tr(`cap.${k}`);
   return [{ key: "capFeels", text: tr("capFeels", { id, what: gone.map(no).join(` ${tr("andNo")} `), guess: andList(gone.map((k) => tr(`guess.${k}`))) }), short: tr("warn.capFeels") }];
 }
-// A background of the view's own (docs/DECISIONS.md, "The sky"): Home
-// Assistant draws it in hui-view-background, over the sky, and the card
-// never overrides it. The editor only reads it, to say so: from the view's
-// configuration (`background`: a CSS value, or the map Home Assistant's
-// view settings write, { image: { media_content_id }, opacity, ... }, an
-// image given as text too; opacity 0 is none), or from the page (a
-// hui-view-background whose inline --view-background paints something:
-// Home Assistant sets it there when the view has a background and removes
-// it otherwise). Nothing is written to the page.
-const NO_PAINT = ["", "none", "transparent", "initial", "unset", "inherit", "revert", "revert-layer"];
-const paints = (v) => typeof v === "string" && !NO_PAINT.includes(v.trim().toLowerCase());
-function viewHasBackground(view) {
-  const b = isPlainMap(view) ? view.background : null;
-  if (paints(b)) return true;
-  if (!isPlainMap(b) || (b.opacity != null && Number(b.opacity) === 0)) return false;
-  return paints(b.image) || (isPlainMap(b.image) && paints(b.image.media_content_id));
-}
-// Where the page's view background is: the shadow root of hui-root above a
-// Skyfolk or today card on the dashboard (cards: those on the page), else
-// home-assistant-main's (never the edit dialog's), else null.
-function viewBgRoot(cards = []) {
-  for (const c of cards) {
-    if (!lovelaceOf(c)) continue; // the dialog's preview has no dashboard above it
-    const root = ancestors(c).find((n) => n.localName === "hui-root" && n.shadowRoot);
-    if (root) return root.shadowRoot;
-  }
-  const ha = typeof document !== "undefined" && document.querySelector("home-assistant");
-  const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector("home-assistant-main");
-  return (main && main.shadowRoot) || null;
-}
-// The view backgrounds under root, through the shadow roots (at most
-// VIEW_BG.nodes elements looked at): true when one paints.
-const VIEW_BG = { tag: "hui-view-background", prop: "--view-background", nodes: 5000 };
-function pageViewBackground(root) {
-  const roots = root ? [root] : [];
-  let n = 0;
-  while (roots.length) {
-    const r = roots.pop();
-    if (!r || typeof r.querySelectorAll !== "function") continue;
-    for (const el of r.querySelectorAll("*")) {
-      if (++n > VIEW_BG.nodes) return false;
-      if (el.shadowRoot) roots.push(el.shadowRoot);
-      if (el.localName === VIEW_BG.tag && el.style && typeof el.style.getPropertyValue === "function" && paints(el.style.getPropertyValue(VIEW_BG.prop))) return true;
-    }
-  }
-  return false;
-}
+// The view's own background (viewHasBackground, bgCovers, viewBgEl,
+// viewBgRoot): core/78-view-background.js, shared with the card.
 
 // What the closed header of each fold-away section says is set.
 function rhythmValue(cfg) {
@@ -827,7 +830,7 @@ function datesOf(s, o, locale, fmt = dateFormat(locale)) {
 // folded.
 function holidayRow(s, cfg, n, locale, fmt = dateFormat(locale), playing = playingOn(cfg, n), phase = null, onList = onHolidays(cfg), sfmt = shortFormat(locale)) {
   const state = rowState(s, cfg), o = nextOcc(s, n), regions = regionOf(s.id).filter((r) => r !== NATIONWIDE), turns = turnMates(s, o, onList);
-  const countries = (s.cultures || []).filter((c) => CULTURES[c]);
+  const countries = sortCultures((s.cultures || []).filter((c) => CULTURES[c]));
   const tags = countries.map((c) => CULTURES[c]), on = state === "inherited" || state === "added";
   const sub = [tags.join(", "), kindText(s), state === "excluded" ? tr("offTag") : state === "added" ? tr("addedTag") : ""].filter(Boolean).join(" · ");
   return {
@@ -930,40 +933,6 @@ const everydayRows = (cfg) => everydayOf().map((s) => {
   const on = seasonOn(s, gated(cfg));
   return { id: s.id, name: s.name || s.id, state: on ? "inherited" : "off", on, countries: [], tags: [], kind: null, kindText: "", sub: conditionWords(s.when), now: false, fresh: newIn(s), next: null, short: "", dates: [], turnsText: "", parts: [], off: {}, hay: fold(`${s.name} ${s.id}`) };
 });
-
-// ---- the "what's on today" card's editor
-// The today card's config the editor hands Home Assistant's dialog: the
-// today card's own keys (without any transient key) and, while the options
-// differ from what the Skyfolk card has (target, dashTarget), the transient
-// key carrying them (core/77-dashboard.js). The dialog's Save is enabled
-// only while it differs from what was stored, so that is exactly when the
-// key is there; Cancel discards it with the rest.
-function todayConfig(today, id, target, cfg) {
-  const { [PENDING_KEY]: gone, ...own } = isPlainMap(today) ? today : {};
-  if (!target || target.state !== "ok" || JSON.stringify(cfg) === JSON.stringify(target.config)) return own;
-  return { ...own, [PENDING_KEY]: { id, path: target.path, config: cfg } };
-}
-// A configuration as YAML, to copy by hand where the editor cannot save
-// (a YAML-mode dashboard): maps in block style, lists in flow style.
-// A text is written plain only when YAML cannot read it as anything else:
-// it starts with a letter or "_" (not a number, not an indicator such as
-// "-", "?", "&", "*", "!", "|", ">", "%", "@", "`", "#", quotes or
-// brackets), holds only letters, digits and . - / : _, does not end with ":"
-// (nor hold ": ", which the characters already rule out), and is not a word
-// YAML reads as a boolean or null (true, no, on, ~ ...). Anything else is
-// quoted, keys included.
-const Y_PLAIN = /^[A-Za-z_][\w.\-/:]*$/, Y_WORD = /^(true|false|null|yes|no|on|off|y|n|~)$/i;
-const yPlain = (v) => Y_PLAIN.test(v) && !/:$/.test(v) && !/: /.test(v) && !Y_WORD.test(v);
-const yScalar = (v) => (typeof v === "string" ? (yPlain(v) ? v : JSON.stringify(v)) : v === null || v === undefined ? "null" : String(v));
-const yFlow = (v) => (isPlainMap(v) || Array.isArray(v) ? JSON.stringify(v) : yScalar(v));
-function yamlText(m, ind = "") {
-  return Object.entries(isPlainMap(m) ? m : {}).map(([k, v]) => {
-    const key = `${ind}${yPlain(k) ? k : JSON.stringify(k)}:`;
-    if (isPlainMap(v)) return Object.keys(v).length ? `${key}\n${yamlText(v, `${ind}  `)}` : `${key} {}`;
-    if (Array.isArray(v)) return `${key} [${v.map(yFlow).join(", ")}]`;
-    return `${key} ${yScalar(v)}`;
-  }).join("\n");
-}
 
 // Today's day number: the effective date of a Skyfolk card on the page
 // (solar midnight, a preview date), else the clock's date.
@@ -1643,15 +1612,17 @@ body{font-family:${css(font) || "Roboto,Noto,sans-serif"};font-size:14px;color:v
 
 // Pure: the cut-down hass the frame's card gets: the weather entity's and
 // the sun's states (as the card would pick them), the home's location and
-// time zone, dark mode, the language. Nothing to call or subscribe with.
+// time zone, dark mode, the language. Nothing to call or subscribe with. A
+// config only when the hass has one, so that the frame's card picks the
+// same sun as the cards on the page (card/20-card.js sunOf).
 function frameHass(h, cfg) {
-  const states = (h && h.states) || {}, c = (h && h.config) || {}, out = {};
+  const states = (h && h.states) || {}, c = h && h.config && typeof h.config === "object" ? h.config : null, out = {};
   for (const id of [weatherEntity(cfg && cfg.entity, states), (cfg && typeof cfg.sun === "string" && cfg.sun) || CONFIG_DEFAULTS.sun]) {
     if (id && states[id]) out[id] = states[id];
   }
-  const config = {};
-  for (const k of ["latitude", "longitude", "elevation", "time_zone", "country", "unit_system"]) if (c[k] !== undefined) config[k] = c[k];
-  return { states: out, config, themes: { darkMode: !!(h && h.themes && h.themes.darkMode) }, language: (h && h.language) || "en", locale: (h && h.locale) || undefined };
+  const config = c ? {} : undefined;
+  if (c) for (const k of ["latitude", "longitude", "elevation", "time_zone", "country", "unit_system"]) if (c[k] !== undefined) config[k] = c[k];
+  return { states: out, ...(config ? { config } : {}), themes: { darkMode: !!(h && h.themes && h.themes.darkMode) }, language: (h && h.language) || "en", locale: (h && h.locale) || undefined };
 }
 
 class PreviewFrame {
@@ -1852,7 +1823,11 @@ h3{margin:0 0 4px;font-size:var(--ha-font-size-l,16px);font-weight:500}
 h4{margin:14px 0 6px;font-size:inherit;font-weight:500}
 .warn{margin:0 0 8px;padding:8px 12px;border-left:4px solid var(--warning-color,GrayText);border-radius:var(--ha-border-radius-sm,4px);background:var(--secondary-background-color,Canvas)}
 .info{border-left-color:var(--primary-color,Highlight)}
-.tl{margin:0;padding:0;border:0;background:none;color:var(--secondary-text-color,GrayText);font-size:var(--ha-font-size-s,12px)}
+.vb p{margin:0}
+.vb .vq{margin:6px 0 0;padding:0 10px}
+.tip{margin:8px 0 0;padding:8px 12px;border:1px solid var(--divider-color,GrayText);border-radius:var(--ha-border-radius-sm,4px);background:var(--card-background-color,Canvas)}
+.tip ol{margin:4px 0 0;padding-left:22px}
+.tip .skyoff{margin:6px 0 10px}
 .lbl,.also,.note,.bad,.hint,.h{color:var(--secondary-text-color,GrayText);margin:0 0 8px}
 .h{font-size:var(--ha-font-size-s,12px);margin:2px 0 8px}
 .say{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -1951,10 +1926,6 @@ const COPIED_FOR = 4000;
 class Editor {
   constructor(shell) {
     this.shell = shell;
-    this.today = shell._today ? {} : null; // the "what's on today" card's own config (its editor), else null
-    this.token = this.today ? dashId() : null; // this editor's transient key (core/77-dashboard.js)
-    this.target = null; // the Skyfolk card it edits (the today card's editor)
-    this.ro = null; // why it cannot save: "yaml", "generated", "strategy", "none"
     this.covered = false; // the view's own background covers the sky (look)
     this.cfg = {};
     this.h = null;
@@ -1979,7 +1950,6 @@ class Editor {
     this.started = false;
     const r = (this.root = shell.shadowRoot);
     r.innerHTML = `<style>${EDITOR_CSS}</style><div class="ed">
-      <section class="target" hidden><p class="warn info tg" role="status"></p><p class="warn tp" role="status" hidden></p><p class="yl" hidden></p><pre class="yaml" hidden></pre></section>
       <p class="warn rs" role="status" hidden></p>
       <section class="shows"><div class="hd"><h3 class="t"></h3><div data-slot="seasonal"></div></div>
         <p class="lbl" aria-live="polite"></p><p class="hint" hidden></p><p class="bad" hidden></p>
@@ -1990,7 +1960,7 @@ class Editor {
       </section>
       <details class="rh"><summary><span class="st"></span><span class="sv"></span></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
       <details class="weather"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn nw" role="status" hidden></p><div class="caps"></div><div data-slot="weather"></div><p class="h wl" hidden></p></details>
-      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="skyon"></div><p class="warn info vb" role="status" hidden></p><p class="h sb" role="status" hidden></p><div data-slot="sky"></div></details>
+      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="skyon"></div><div class="warn info vb" hidden><p class="vt" role="status"></p><div class="tipw"><button type="button" class="vq" aria-expanded="false" aria-controls="sf-vbtip"></button><div class="tip" id="sf-vbtip" hidden><p class="t1"></p><button type="button" class="skyoff"></button><p class="t2"></p><ol></ol></div></div></div><p class="h sb" role="status" hidden></p><div data-slot="sky"></div></details>
       <details class="adv"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn ns" role="status" hidden></p><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p><p class="warn bo" role="status" hidden></p></fieldset><p class="also" hidden></p>
         <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div></details>
       <p class="note" hidden></p></div>`;
@@ -2012,11 +1982,15 @@ class Editor {
     $(".bands .h").textContent = tr("help.bands");
     $(".bo").textContent = tr("bandsOrder");
     $(".bad").textContent = tr("unreadable");
-    $(".hint").textContent = tr("noCountryHint");
     $(".sb").textContent = tr("skyBothOff");
     $(".wl").textContent = tr("weatherNoSky");
-    $(".vb").textContent = tr("viewBackground");
-    $(".yl").textContent = tr("yamlFor");
+    $(".vt").textContent = tr("viewBackground");
+    $(".vq").textContent = tr("vbTip.open");
+    $(".tip .t1").textContent = tr("vbTip.sky");
+    $(".tip .skyoff").textContent = tr("vbTip.off");
+    $(".tip .t2").textContent = tr("vbTip.remove");
+    $(".tip ol").replaceChildren(...[1, 2, 3, 4, 5].map((i) => Object.assign(document.createElement("li"), { textContent: tr(`vbTip.step${i}`) })));
+    this.viewTip($);
     $(".ra").textContent = tr("resetAll");
     $(".rst .ask > span").textContent = tr("resetAsk");
     $(".rst .yes").textContent = tr("resetYes");
@@ -2032,7 +2006,7 @@ class Editor {
     // Reset all, with an inline confirm; stored only on Save
     $(".ra").addEventListener("click", () => { this.asking = true; this.render(); $(".rst .no").focus(); });
     $(".rst .no").addEventListener("click", () => { this.asking = false; this.render(); $(".ra").focus(); });
-    $(".rst .yes").addEventListener("click", () => { this.asking = false; this.wasReset = []; this.commit(CHANGE.reset(this.cfg, this.h)); $(".ra").focus(); });
+    $(".rst .yes").addEventListener("click", () => { this.asking = false; this.wasReset = []; this.commit(CHANGE.reset(this.cfg, this.h), false, true); $(".ra").focus(); });
     this.hol = document.createElement(NAMES.editorList);
     this.hol.dated = true;
     this.evd = document.createElement(NAMES.editorList);
@@ -2057,42 +2031,62 @@ class Editor {
     formTag().then((tag) => this.makeForms(tag));
   }
 
+  // The view background's tooltip (docs/DECISIONS.md, "The sky"): the two
+  // ways out, in a disclosure (a button with aria-expanded and
+  // aria-controls; the panel it opens holds a button, so it is no
+  // role="tooltip"). Hover opens it and leaving closes it; a click or a
+  // tap pins it open or closes it; by the keyboard, Enter or Space on the
+  // button opens it at the first press (the focus alone opens nothing) and
+  // closes it at the next; Escape closes it and puts the focus back on the
+  // button; the focus leaving it closes it. "Turn off the sky" is the only
+  // thing in it that changes anything, and only when it is clicked:
+  // sky: false, as the switch writes it.
+  viewTip($) {
+    const w = $(".tipw"), q = $(".vq");
+    this.tip = false;
+    this.tipPinned = false;
+    const set = (on, pin = false) => {
+      this.tip = on;
+      this.tipPinned = on && pin;
+      q.setAttribute("aria-expanded", String(on));
+      $(".tip").hidden = !on;
+    };
+    this.setTip = set;
+    const inside = () => w.contains(this.root.activeElement);
+    w.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !this.tip) set(true); });
+    w.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !this.tipPinned && !inside()) set(false); });
+    w.addEventListener("focusout", (e) => { if (!e.relatedTarget || !w.contains(e.relatedTarget)) set(false); });
+    // a click by mouse pins it (hover had opened it) or closes it; a tap,
+    // Enter or Space (no pointer: detail 0) toggles it
+    let pinned = null;
+    q.addEventListener("pointerdown", (e) => { pinned = e.pointerType === "mouse" ? this.tipPinned : null; });
+    q.addEventListener("click", (e) => {
+      const on = e.detail !== 0 && pinned !== null ? !pinned : !this.tip;
+      pinned = null;
+      set(on, on);
+    });
+    w.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !this.tip) return;
+      e.preventDefault(); // a native <dialog> would close on it
+      e.stopPropagation(); // the tooltip closes, not the dialog
+      set(false);
+      q.focus();
+    });
+    $(".tip .skyoff").addEventListener("click", () => {
+      set(false);
+      this.commit(CHANGE.option(this.cfg, "sky", false));
+      const sum = $(".sky summary");
+      if (sum) sum.focus();
+      this.say(tr("vbTip.done"));
+    });
+  }
+
   setConfig(cfg) {
     cfg = isPlainMap(cfg) ? cfg : {};
-    if (this.today) return this.setToday(cfg);
     this.cfg = cfg;
     this.look();
     this.render();
     this.start();
-  }
-
-  // The "what's on today" card's editor: its own config is the today card's;
-  // the settings it edits are the Skyfolk card's (dashTarget), or those
-  // waiting in the today card's transient key from an earlier Save.
-  setToday(cfg) {
-    this.today = cfg;
-    const p = pendingOf(cfg);
-    if (p && p.id === this.token) { this.cfg = p.config; return this.render(); } // its own config handed back
-    this.locate();
-    this.look();
-    this.carried = !!p && !this.ro;
-    this.cfg = p ? p.config : this.target && this.target.state === "ok" ? this.target.config : {};
-    this.render();
-    // Settings waiting from an earlier Save are shown (with a note), not
-    // handed to the dialog yet: the first change hands them on with this
-    // editor's key, so that Cancel right away asks nothing.
-    this.start();
-  }
-
-  // Where the settings are: the dashboard of the page (Home Assistant's
-  // Lovelace object, found from a card on it) or the configuration the
-  // dialog hands the editor; the view shown now; the Skyfolk card drawing.
-  locate() {
-    const found = pageLovelace(), dash = found ? found.lovelace.config : this.ll;
-    const view = found && found.view != null ? found.view : viewFromUrl(dash);
-    const drawing = [...SkyfolkCard._live].find((c) => c._sc && c._raw);
-    this.target = dashTarget(dash, view, drawing ? drawing._raw : null);
-    this.ro = dashReadOnly(found && found.lovelace) || (this.target.state === "ok" ? null : this.target.state);
   }
 
   // Settings an update reset: shown at their new default with a note, and
@@ -2104,23 +2098,26 @@ class Editor {
     this.started = true;
     this.look();
     this.wasReset = resetBy(this.cfg);
-    if (this.wasReset.length && !this.ro) { this.cfg = canonical(this.cfg, Object.keys(this.cfg)); this.render(); }
+    if (this.wasReset.length) { this.cfg = canonical(this.cfg, Object.keys(this.cfg)); this.render(); }
   }
 
   set hass(h) {
     this.h = h;
+    homeFrom(h);
     this.frame.hass(h);
     for (const f of Object.values(this.forms)) f.hass = h;
     if (this.keyOf(h) !== this.key) this.render();
   }
 
-  // What a new hass redraws for: the locale, the date and the entities (the
-  // lists), and what the weather entity gives (the Weather section's notes
-  // and header). Other state changes redraw nothing.
+  // What a new hass redraws for: the locale, the date, the home (its country,
+  // and whether Skyfolk has its calendar), the entities (the lists), what
+  // the weather entity gives (the Weather section's notes and header), and
+  // the sun warning (the sun entity missing or unavailable, with or without
+  // a location: missing). Other state changes redraw nothing.
   keyOf(h) {
     const ids = Object.keys((h && h.states) || {}).filter((id) => /^(weather|sun)\./.test(id)).sort().join();
     const cfg = this.cfg || {};
-    return [localeOf(h), today(), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
+    return [localeOf(h), today(), homeFrom(h), uncoveredHome(), ids, (({ sunWhy, clock }) => `${sunWhy}${clock}`)(missing(cfg, h)), weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
   }
 
   set lovelace(l) {
@@ -2130,16 +2127,20 @@ class Editor {
   }
 
   // Does the view's own background cover the sky? (docs/DECISIONS.md, "The
-  // sky": it wins, and the card never overrides it.) The view of the card
-  // edited, from the dashboard's configuration; for the view shown now,
-  // also from the page. Read only; looked at when the configuration or the
-  // dashboard arrives (setConfig, setToday, lovelace, start), not on every
-  // draw: render reads this.covered.
+  // sky": it wins, the card never overrides it and pauses the sky under it;
+  // the same rule as the card's, core/78-view-background.js.) As the card
+  // decides it: from the page's hui-view-background when there is one (the
+  // view shown now), and only from the dashboard's configuration of the
+  // card's view when the page has none (the dialog's preview without a
+  // dashboard behind it). Read only; looked at when the configuration or
+  // the dashboard arrives (setConfig, lovelace, start), not on every draw:
+  // render reads this.covered.
   look() {
-    const found = pageLovelace(), dash = found ? found.lovelace.config : this.ll, t = this.target;
-    let view = found && found.view != null ? found.view : viewFromUrl(dash), here = true;
-    if (this.today && t && t.state === "ok") { view = t.view.index; here = t.here; }
-    this.covered = viewHasBackground(viewsOf(dash)[view]) || (here && pageViewBackground(viewBgRoot([...SkyfolkCard._live, ...SkyfolkTodayCard._live])));
+    const el = viewBgEl(viewBgRoot([...SkyfolkCard._live, ...SkyfolkTodayCard._live]));
+    if (el) { this.covered = bgCovers(el); return; }
+    const found = pageLovelace(), dash = found ? found.lovelace.config : this.ll;
+    const view = found && found.view != null ? found.view : viewFromUrl(dash);
+    this.covered = viewHasBackground(viewsOf(dash)[view]);
   }
 
   // One form per slot, of the chosen kind.
@@ -2197,26 +2198,24 @@ class Editor {
   // typed into is not redrawn (render leaves the focused field alone). Any
   // change but a row's own tick (toggle) lets the holiday list forget the
   // rows it kept in view after a tick: they belonged to the settings before.
-  commit(next, toggle = false) {
+  // Every change writes the calendars down (pinned), except "Reset all"
+  // (bare), which leaves the card following its home's calendar; what
+  // changes nothing writes nothing.
+  commit(next, toggle = false, bare = false) {
     if (!toggle) this.hol.forget();
+    if (JSON.stringify(next) === JSON.stringify(this.cfg)) return this.render();
+    if (!bare) next = pinned(next);
     if (JSON.stringify(next) === JSON.stringify(this.cfg)) return this.render();
     this.cfg = next;
     this.send();
     this.render();
   }
 
-  // One config-changed: the Skyfolk card's config, or, from the today
-  // card's editor, the today card's config with the transient key. Nothing
-  // where the dashboard cannot be saved.
+  // One config-changed with the Skyfolk card's own config: Home Assistant's
+  // dialog keeps it and saves it when the user presses Save. The editor
+  // writes nothing itself.
   send() {
-    let out = this.cfg;
-    if (this.today) {
-      if (this.ro) return;
-      out = todayConfig(this.today, this.token, this.target, this.cfg);
-      if (pendingOf(out)) DASH.ids.add(this.token);
-      this.today = out;
-    }
-    this.shell.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config: out } }));
+    this.shell.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config: this.cfg } }));
   }
 
   // Why previews are off on this device or card, or null.
@@ -2338,27 +2337,12 @@ class Editor {
   render() {
     const r = this.root, $ = (s) => r.querySelector(s), cfg = this.cfg, h = this.h, g = gated(cfg);
     this.key = this.keyOf(h);
-    // the today card's editor: where the settings go (one small grey line
-    // when all is well; the box for the cases that need attention)
-    const tgt = $(".target"), ro = this.ro, none = this.today && (!this.target || ro === "none" || ro === "strategy" || ro === "generated");
-    tgt.hidden = !this.today;
-    if (this.today) {
-      const t = this.target || { state: "none" }, plain = !ro && t.state === "ok" && t.count <= 1 && t.here;
-      $(".tg").textContent = ro ? tr(`target.${ro}`) : t.state !== "ok" ? tr("target.none") : t.count > 1 ? tr("target.many", { n: t.count }) : !t.here ? tr("target.other", { view: t.view.title }) : tr("target.ok");
-      $(".tg").className = plain ? "tg tl" : "warn info tg";
-      $(".tp").hidden = !this.carried;
-      $(".tp").textContent = tr("target.pending");
-      $(".yaml").hidden = $(".yl").hidden = ro !== "yaml";
-      if (ro === "yaml") $(".yaml").textContent = yamlText(canonical(cfg, Object.keys(cfg)));
-    }
-    for (const s of [".shows", ".rh", ".weather", ".sky", ".adv"]) $(s).hidden = !!none;
-    if (none) return editorPanels();
     // settings an update reset
     // (named from the first configuration: the note stays after they are dropped)
     const reset = [...new Set([...(this.wasReset || []), ...resetBy(cfg)])].sort();
     $(".rs").hidden = !reset.length;
     $(".rs").textContent = reset.length ? tr("resetByUpdate", { list: andList(reset.map((n) => (TEXT[`setting.${n}`] ? tr(`setting.${n}`) : TEXT[`label.${n}`] ? tr(`label.${n}`) : n))) }) : "";
-    const sum = summary(cfg), off = g.seasonal === false, ns = noSky(cfg);
+    const sum = summary(cfg, localeOf(h)), off = g.seasonal === false, ns = noSky(cfg);
     // the sky off: the sliders hidden (their values kept), the texts without the sky
     if (this.skyWas !== ns) { this.skyWas = ns; this.labels(); }
     $('[data-slot="sky"]').hidden = ns;
@@ -2369,6 +2353,7 @@ class Editor {
     // a warning); it opens the section once
     const covered = !ns && !!this.covered;
     $(".vb").hidden = !covered;
+    if (!covered && this.tip) this.setTip(false);
     for (const [slot, el] of Object.entries(this.forms)) {
       if (!el.schema || el.schema !== SCHEMA[slot]) el.schema = SCHEMA[slot];
       if (!this.editing.has(slot)) el.data = this.data(slot);
@@ -2376,6 +2361,7 @@ class Editor {
     $(".shows").classList.toggle("off", off);
     $(".lbl").textContent = sum ? sum.text : "";
     $(".hint").hidden = !(sum && sum.none);
+    $(".hint").textContent = noneText(localeOf(h)).hint;
     $(".bad").hidden = !!sum;
     $(".lists").hidden = !sum;
     if (sum) {
@@ -2413,7 +2399,7 @@ class Editor {
       }));
       // the lists
       const rows = holidayRows(cfg, n, localeOf(h), phaseNow());
-      this.hol.countries = Object.keys(CULTURES).map((value) => ({ value, label: CULTURES[value] }));
+      this.hol.countries = CALENDAR_ORDER.map((value) => ({ value, label: CULTURES[value] }));
       this.hol.rows = rows;
       this.hol.group = filterGroup(cfg, this.f);
       this.hol.changes = sum.changed;
@@ -2447,13 +2433,15 @@ class Editor {
       caps.dataset.t = capText;
       caps.replaceChildren(...notes.map((x) => Object.assign(document.createElement("p"), { className: "warn cap", textContent: x.text })));
     }
-    $(".ns").hidden = !miss.sun;
-    const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
-    $(".ns").textContent = miss.sun ? skyTr(sunKey, { id: miss.sun }, ns) : "";
+    // the sun: a missing or unavailable entity, and (a location never set)
+    // the clock sun, which the card follows then even with a sun entity
+    $(".ns").hidden = !miss.sun && !miss.clock;
+    const sunKey = !miss.sun ? "noPlace" : miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
+    $(".ns").textContent = miss.sun || miss.clock ? skyTr(miss.clock ? `${sunKey}Clock` : sunKey, { id: miss.sun }, ns) : "";
     // the fold-away sections: what is set, in the closed header; a warning
     // there instead, and the section opens by itself (once per warning)
     const weatherWarn = miss.weather === "entity" ? tr("warn.noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("warn.noWeather") : notes.length ? notes[0].short : "";
-    const sunWarn = miss.sun ? (miss.sunWhy === "unavailable" ? tr("warn.sunOff", { id: miss.sun }) : tr("warn.noSun")) : "";
+    const sunWarn = miss.sun ? (miss.sunWhy === "unavailable" ? tr("warn.sunOff", { id: miss.sun }) : tr("warn.noSun")) : miss.clock ? tr("warn.noPlace") : "";
     this.fold(".rh", rhythmValue(cfg), "");
     this.fold(".weather", weatherValue(cfg, h), weatherWarn);
     this.fold(".sky", skyValue(cfg), "", covered ? tr("val.viewBackground") : "");
@@ -2579,8 +2567,8 @@ const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
-    readable, gated, resetBy, canonical, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, todayConfig, yamlText,
-    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, viewHasBackground, viewBgRoot, pageViewBackground, VIEW_BG, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
+    readable, gated, resetBy, canonical, pinned, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, noneText, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
+    framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };
 return EDITOR_API;

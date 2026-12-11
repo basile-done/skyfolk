@@ -14,8 +14,8 @@ const EVERYDAY = SEASONS.filter((s) => T.isEveryday(s)).map((s) => s.id);
 const showsOn = (cfg) => (cfg.seasonal === false ? [] : SEASONS.filter((s) => T.seasonOn(s, cfg)).map((s) => s.id));
 
 describe("which shows are on (seasonOn)", () => {
-  test("nothing said: the holidays of the default calendar (Romania, for good) and the everyday shows by their default", () => {
-    assert.deepEqual([...T.DEFAULT_CULTURES], ["romania"]);
+  test("nothing said: the holidays of the home's calendar (the test home is in Romania) and the everyday shows by their default", () => {
+    assert.deepEqual(T.defaultCultures(), ["romania"]);
     const romania = SEASONS.filter((s) => (s.cultures || []).includes("romania")).map((s) => s.id);
     assert.ok(romania.length && romania.length <= HOLIDAYS.length);
     assert.deepEqual(showsOn({}).sort(), [...romania, ...EVERYDAY.filter((id) => T.season(id).defaultOn)].sort(), "only the default calendar's holidays");
@@ -222,18 +222,18 @@ describe("writing the choices", () => {
   const W = (cfg) => T.withShows(cfg);
   test("defaults are left out; the #35 use case", () => {
     assert.deepEqual(W({}), {});
-    assert.deepEqual(W({ shows: { cultures: ["romania"] } }), {}, "cultures left out when it is [romania]");
-    assert.deepEqual(W({ shows: { cultures: ["romania/regional", "romania/national"] } }), {}, "both halves are the whole country");
+    assert.deepEqual(W({ shows: { cultures: ["romania"] } }), { shows: { cultures: ["romania"] } }, "a calendar choice is written, the home's own too");
+    assert.deepEqual(W({ shows: { cultures: ["romania/regional", "romania/national"] } }), { shows: { cultures: ["romania"] } }, "both halves are the whole country");
     assert.deepEqual(W({ shows: { cultures: [] } }), { shows: { cultures: [] } }, "none is written");
     let c = T.showsSet({ type: "custom:skyfolk-card" }, { "paste-ro": false });
     c = T.showsSet(c, { "paques-fr": true });
     c = T.showsSet(c, { "bozic-rs": true });
-    assert.deepEqual(c, { type: "custom:skyfolk-card", shows: { holidays: { "bozic-rs": true, "paques-fr": true, "paste-ro": false } } });
+    assert.deepEqual(c, { type: "custom:skyfolk-card", shows: { cultures: ["romania"], holidays: { "bozic-rs": true, "paques-fr": true, "paste-ro": false } } }, "a hand switch writes the home's calendar down with it");
     assert.deepEqual(Object.keys(c.shows.holidays), ["bozic-rs", "paques-fr", "paste-ro"], "sorted");
   });
   test("holidays holds false only inside a followed group and true only outside; equal values go", () => {
-    assert.deepEqual(W({ shows: { holidays: { "paste-ro": true, "cucii-ro": false, "bozic-rs": false, "paques-fr": true } } }), { shows: { holidays: { "cucii-ro": false, "paques-fr": true } } });
-    assert.deepEqual(W({ shows: { everyday: { snowman: true, fireflies: false } } }), { shows: { everyday: { fireflies: false } } });
+    assert.deepEqual(W({ shows: { holidays: { "paste-ro": true, "cucii-ro": false, "bozic-rs": false, "paques-fr": true } } }), { shows: { cultures: ["romania"], holidays: { "cucii-ro": false, "paques-fr": true } } }, "holiday entries without cultures: a 0.3.0 card, Romania");
+    assert.deepEqual(W({ shows: { everyday: { snowman: true, fireflies: false } } }), { shows: { cultures: ["romania"], everyday: { fireflies: false } } }, "everyday entries without cultures: a 0.3.0 card too, Romania");
     assert.deepEqual(W({ shows: { holidays: {}, everyday: {} } }), {}, "empty maps removed");
   });
   test("cultures in a fixed order, each calendar once, groups first, other entries kept after them", () => {
@@ -241,10 +241,10 @@ describe("writing the choices", () => {
   });
   test("ids and keys this version does not know are kept", () => {
     const w = W({ shows: { holidays: { "zz-later": true, snowman: false }, everyday: { "zz-moment": true, "paste-ro": false }, later: 1 }, seasons: { "zz-old": false, "rusalii-ro": false } });
-    assert.deepEqual(w, { shows: { holidays: { "rusalii-ro": false, snowman: false, "zz-later": true }, everyday: { "paste-ro": false, "zz-moment": true }, later: 1 }, seasons: { "zz-old": false } });
+    assert.deepEqual(w, { shows: { cultures: ["romania"], holidays: { "rusalii-ro": false, snowman: false, "zz-later": true }, everyday: { "paste-ro": false, "zz-moment": true }, later: 1 }, seasons: { "zz-old": false } });
   });
   test("the old seasons: moves into shows; a malformed shows part is left as it is", () => {
-    assert.deepEqual(W({ seasons: { snowman: false, "rusalii-ro": false, "bozic-rs": true } }), { shows: { holidays: { "bozic-rs": true, "rusalii-ro": false }, everyday: { snowman: false } } });
+    assert.deepEqual(W({ seasons: { snowman: false, "rusalii-ro": false, "bozic-rs": true } }), { shows: { cultures: ["romania"], holidays: { "bozic-rs": true, "rusalii-ro": false }, everyday: { snowman: false } } });
     for (const bad of [{ shows: "x" }, { shows: { cultures: "romania" } }, { seasons: ["x"] }]) assert.deepEqual(W(bad), bad);
     assert.deepEqual(T.showsFollow({ shows: "x" }, "serbia", null, true), { shows: "x" });
   });
@@ -254,7 +254,7 @@ describe("writing the choices", () => {
     c = T.showsFollow(c, "serbia", "regional", false);
     assert.deepEqual(c.shows.cultures, ["romania", "serbia/national"]);
     c = T.showsFollow(c, "serbia", "national", false);
-    assert.deepEqual(c, {}, "back to the default");
+    assert.deepEqual(c, { shows: { cultures: ["romania"] } }, "Serbia gone, the calendars still written down");
     c = T.showsFollow({}, "romania", "regional", false);
     assert.deepEqual(c, { shows: { cultures: ["romania/national"] } });
     c = T.showsFollow(c, "romania", "national", false);
@@ -268,16 +268,16 @@ describe("writing the choices", () => {
     c = T.showsFollow(c, "romania", null, false);
     assert.deepEqual(c.shows, { cultures: [] });
     c = T.showsFollow(c, "romania", null, true);
-    assert.deepEqual(c, {});
+    assert.deepEqual(c, { shows: { cultures: ["romania"] } });
     assert.equal(T.seasonOn(T.season("paste-ro"), c), true);
   });
   test("a hand tick is absorbed when its group is switched on, and goes off with the group", () => {
     let c = T.showsSet({}, { "bozic-rs": true });
-    assert.deepEqual(c.shows, { holidays: { "bozic-rs": true } });
+    assert.deepEqual(c.shows, { cultures: ["romania"], holidays: { "bozic-rs": true } });
     c = T.showsFollow(c, "serbia", null, true);
     assert.deepEqual(c.shows, { cultures: ["romania", "serbia"] }, "a grey tick like the rest");
     c = T.showsFollow(c, "serbia", null, false);
-    assert.deepEqual(c, {});
+    assert.deepEqual(c, { shows: { cultures: ["romania"] } });
     assert.equal(T.seasonOn(T.season("bozic-rs"), c), false);
   });
   test("a holiday in two followed calendars, unticked: one entry, off", () => {

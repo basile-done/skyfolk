@@ -1,6 +1,6 @@
-// Skyfolk 0.3.0, show file "senhora-da-agonia-pt": built from src/seasons/senhora-da-agonia-pt.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.1, show file "senhora-da-agonia-pt": built from src/seasons/senhora-da-agonia-pt.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.0";
+export const version = "0.3.1";
 export const id = "senhora-da-agonia-pt";
 export const helpers = ["props","route","sea","spots","tiles"];
 export default function (K) {
