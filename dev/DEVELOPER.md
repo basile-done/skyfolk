@@ -1053,13 +1053,17 @@ it, bump `?v=` again and reload.
 - A view's own background image (its `background` setting, which Home
   Assistant draws in `hui-view-background` with an inline
   `--view-background`) covers the sky, and the card never overrides it
-  (docs/DECISIONS.md, "The sky"). While it covers the sky at full
-  opacity (an opacity of 0 included, which Home Assistant paints in full)
-  the sky pauses like a hidden tab: the layer is not drawn, so it runs no
+  (docs/DECISIONS.md, "The sky"). While it covers the sky (it fills the
+  whole view, opaque, at full opacity, an opacity of 0 included, which
+  Home Assistant paints in full; not a picture at Fit view or Original
+  without repeat, a `var(...)`, or a colour below full alpha) the sky
+  pauses like a hidden tab: the layer is not drawn, so it runs no
   animation and no lightning, and the top bar and headings keep the
   theme's colours; the shows, decorations, puddles and the strip go on.
-  `core/78-view-background.js` holds the rule (`viewHasBackground`,
-  `bgCovers`, `pageViewBackground`, shared with the editor) and the
+  `core/78-view-background.js` holds the rule (`viewHasBackground` for
+  the configuration, `bgTextCovers` reading a CSS background value as the
+  shorthand without layout, `bgCovers` for the page's inline
+  `--view-background`, `pageViewBackground`, shared with the editor) and the
   watcher `VIEW_COVER`: one bounded search from the `hui-root` shadow root
   (at most 5000 elements) when a card starts and when the address changes
   (`popstate`, `hashchange`, `location-changed`), then a

@@ -1101,11 +1101,13 @@ describe("the view's own background", () => {
   });
   // The steps name Home Assistant's own controls, as its frontend words them
   // (en: menu.configure_ui, edit_view.edit, edit_view.tab_background,
-  // picture-upload.clear_picture, edit_view.background.opacity).
+  // edit_view.background.image, picture-upload.clear_picture: the button
+  // under the Background image picker once a picture is set,
+  // ha-media-item-picker.ts; edit_view.background.opacity).
   test("its tooltip: the two ways out, the steps in Home Assistant's words", () => {
     assert.equal(P.tr("vbTip.off"), "Turn off the sky");
     const steps = [1, 2, 3, 4, 5].map((i) => P.tr(`vbTip.step${i}`)).join(" ");
-    for (const w of ["Edit dashboard", "Edit view", "Background tab", "Clear picture", "Background opacity", "Save", "Done"]) assert.ok(steps.includes(w), w);
+    for (const w of ["Edit dashboard", "Edit view", "Background tab", "Background image", "Clear picture", "Background opacity", "Save", "Done"]) assert.ok(steps.includes(w), w);
     assert.equal(P.TEXT["vbTip.step6"], undefined, "five steps");
     // Home Assistant paints the image in full at an opacity of 0
     // (hui-view-background.ts sets no opacity then): never offered as a way out

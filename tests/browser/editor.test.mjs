@@ -532,9 +532,25 @@ describe("the editor, other cases", () => {
     await helpers(p);
     assert.deepEqual(await viewLook(p), { line: null, after: "skyon", head: "Default strengths", open: false });
   }, { query: { viewbg: "", dash: JSON.stringify({ views: [{ title: "Home", background: { opacity: 40 }, cards: [] }, { background: "url(x)", cards: [] }] }) } });
+  // The card's rule (core/78-view-background.js): the page wins whenever it
+  // has a hui-view-background; the configuration only without one.
+  edTest("the page's view background decides when there is one: an image in the configuration but none painted, no line; one that does not fill the view (Fit view, no repeat), no line; the configuration only without one on the page", async (p) => {
+    await ready(p);
+    await helpers(p);
+    assert.equal((await viewLook(p)).line, null, "the page paints nothing: the configuration's image is not counted");
+    await p.evaluate(() => { window.viewBg.style.setProperty("--view-background", "center / contain no-repeat url('/local/bg.png')"); window.ed.setConfig({ type: "custom:skyfolk-card" }); });
+    assert.equal((await viewLook(p)).line, null, "Fit view, not repeated: the sky shows around it");
+    await p.evaluate(() => { window.viewBg.style.setProperty("--view-background", "center / contain repeat url('/local/bg.png')"); window.ed.setConfig({ type: "custom:skyfolk-card" }); });
+    assert.equal((await viewLook(p)).line, VIEW_LINE, "repeated, it fills the view");
+    await p.evaluate(() => { window.viewBg.style.setProperty("--view-background-opacity", "50%"); window.ed.setConfig({ type: "custom:skyfolk-card" }); });
+    assert.equal((await viewLook(p)).line, null, "at 50% the sky shows through");
+    await p.evaluate(() => { window.viewBg.remove(); window.ed.setConfig({ type: "custom:skyfolk-card" }); });
+    assert.equal((await viewLook(p)).line, VIEW_LINE, "no view background on the page: the configuration's image counts");
+    assert.equal(await p.evaluate(() => window.changes.length), 0);
+  }, { query: { viewbg: "", dash: JSON.stringify({ views: [{ title: "Home", background: { image: "/local/bg.png" }, cards: [{ type: "custom:skyfolk-card" }] }] }) } });
 
-  // The tooltip: opened by hover, a tap and the keyboard's focus; the two
-  // ways out; "Turn off the sky" writes sky: false only when clicked.
+  // The tooltip, a disclosure: opened by hover, a tap, Enter or Space (not
+  // by the focus alone); the two ways out; "Turn off the sky" writes sky: false only when clicked.
   const BG_DASH = { query: { dash: JSON.stringify({ views: [{ title: "Home", background: { image: { media_content_id: "media-source://media_source/local/bg.png" } }, cards: [{ type: "custom:skyfolk-card" }] }] }) } };
   const tipLook = (p) => p.evaluate(() => {
     const q = $ed(".vq"), t = $ed(".tip");
@@ -547,17 +563,17 @@ describe("the editor, other cases", () => {
     "Close this dialog (Save keeps your changes here). If the dashboard is no longer in edit mode, select Edit dashboard at the top right.",
     "Next to the view's name, select Edit view (the pencil).",
     "Open the Background tab.",
-    "Select Clear picture, or lower Background opacity to let the sky show through (not to 0: Home Assistant then shows the picture in full).",
+    "Under Background image, select Clear picture, or lower Background opacity to let the sky show through (not to 0: Home Assistant then shows the picture in full).",
     "Select Save, then Done.",
   ];
-  edTest("the view background's tooltip: closed at first, described by role and aria; hover opens it and leaving closes it; a click pins it; nothing written", async (p) => {
+  edTest("the view background's tooltip: closed at first, a disclosure (aria-expanded, aria-controls; no tooltip role, nothing describedby); hover opens it and leaving closes it; a click pins it; nothing written", async (p) => {
     await ready(p);
     await helpers(p);
     const a = await p.evaluate(() => {
       const q = $ed(".vq"), t = $ed(".tip");
       return { button: q.textContent, controls: q.getAttribute("aria-controls"), described: q.getAttribute("aria-describedby"), id: t.id, role: t.getAttribute("role"), text: [...t.querySelectorAll("p,button,li")].map((x) => x.textContent) };
     });
-    assert.deepEqual(a, { button: "What can I do?", controls: "sf-vbtip", described: "sf-vbtip", id: "sf-vbtip", role: "tooltip", text: TIP_TEXT });
+    assert.deepEqual(a, { button: "What can I do?", controls: "sf-vbtip", described: null, id: "sf-vbtip", role: null, text: TIP_TEXT });
     assert.deepEqual(await tipLook(p), { open: false, expanded: "false", seen: false });
     await p.locator(".vq").hover();
     assert.deepEqual(await tipLook(p), { open: true, expanded: "true", seen: true }, "hover opens it");
@@ -572,15 +588,30 @@ describe("the editor, other cases", () => {
     assert.equal((await tipLook(p)).open, false, "a second click closes it");
     assert.equal(await p.evaluate(() => window.changes.length), 0, "it writes nothing");
   }, { haform: true, ...BG_DASH });
-  edTest("the view background's tooltip by keyboard: focus opens it, Tab reaches Turn off the sky, Escape closes it without closing the dialog; Turn off the sky writes sky: false once", async (p) => {
+  edTest("the view background's tooltip by keyboard: focus alone opens nothing, Enter and Space open it at the first press and close it at the next, Tab reaches Turn off the sky, Escape closes it (default prevented, not reaching the dialog) with the focus back on its button; Turn off the sky writes sky: false once", async (p) => {
     await ready(p);
     await helpers(p);
-    await p.evaluate(() => { window.escaped = 0; window.host.addEventListener("keydown", (e) => { if (e.key === "Escape") window.escaped++; }); });
+    await p.evaluate(() => {
+      window.escaped = 0;
+      window.host.addEventListener("keydown", (e) => { if (e.key === "Escape") window.escaped++; });
+      window.addEventListener("keydown", (e) => { if (e.key === "Escape") window.esc = e; }, true);
+    });
     await p.locator(".vq").focus();
-    assert.deepEqual(await tipLook(p), { open: true, expanded: "true", seen: true }, "focus opens it");
+    assert.deepEqual(await tipLook(p), { open: false, expanded: "false", seen: false }, "the focus alone opens nothing");
+    await p.keyboard.press("Enter");
+    assert.deepEqual(await tipLook(p), { open: true, expanded: "true", seen: true }, "Enter opens it at the first press");
+    await p.keyboard.press("Enter");
+    assert.equal((await tipLook(p)).open, false, "the next Enter closes it");
+    await p.keyboard.press("Space");
+    assert.equal((await tipLook(p)).open, true, "Space opens it at the first press");
+    await p.keyboard.press("Space");
+    assert.equal((await tipLook(p)).open, false, "the next Space closes it");
+    await p.keyboard.press("Enter");
+    await p.keyboard.press("Tab");
+    assert.equal(await p.evaluate(() => $focus().className), "skyoff");
     await p.keyboard.press("Escape");
     assert.equal((await tipLook(p)).open, false);
-    assert.equal(await p.evaluate(() => [window.escaped, $focus().className]).then((x) => x.join()), "0,vq", "the Escape stays with the tooltip; the focus on its button");
+    assert.equal(await p.evaluate(() => [window.escaped, window.esc.defaultPrevented, $focus().className]).then((x) => x.join()), "0,true,vq", "the Escape stays with the tooltip, its default prevented (a native dialog would close); the focus back on its button");
     await p.keyboard.press("Enter");
     assert.equal((await tipLook(p)).open, true, "Enter opens it again");
     await p.keyboard.press("Tab");

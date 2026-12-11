@@ -34,17 +34,22 @@ background image set in the view's own settings covers the sky; the card
 now stops drawing the sky under it, as it does in a hidden tab: no sky
 animation and no lightning, and the top bar and headings keep your
 theme's colours. The shows, the puddles and the weather strip keep
-playing, and the sky comes back as soon as the image is gone. An image at
-a background opacity below 100% lets the sky through and pauses nothing.
+playing, and the sky comes back as soon as the image is gone. Only a
+background that fills the whole view, opaque, pauses the sky: an image at
+a background opacity below 100%, a picture set to Fit view or Original
+with No repeat, a colour below full alpha and a theme variable
+(`var(...)`) pause nothing. The editor's line follows the same rule, read
+from the page whenever the page has the view's background.
 Corrected: an opacity of 0 does not let the sky through; Home Assistant
 then shows the picture in full, so it counts as covering.
 
 **What can I do?** next to the editor's line "This view has its own
-background image, which covers the sky." opens a tooltip (by mouse, tap or
-keyboard) with the two ways out: **Turn off the sky** (it changes the
-setting only when you select it; Save keeps it), or the steps to remove
-the image in the view's settings (Edit view, the Background tab, Clear
-picture). The README has the same steps.
+background image, which covers the sky." opens a panel (by mouse, tap,
+or Enter or Space; Escape closes it) with the two ways out: **Turn off
+the sky** (it changes the setting only when you select it; Save keeps
+it), or the steps to remove the image in the view's settings (Edit view,
+the Background tab, Clear picture under Background image). The README has
+the same steps.
 
 **Calendars, not countries:** the card, the today card, the editor and
 the README say "calendar" where they said "country" ("Add a calendar",

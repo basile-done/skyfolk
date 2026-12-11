@@ -384,16 +384,21 @@ line under the switch says so ("This view has its own background image,
 which covers the sky."), in the editor's neutral info style: a state the
 user chose, not an error. The closed header says "Covered by the view's
 background image" in its plain look, no ⚠ (`Editor.fold`'s note), and the
-section opens by itself once, as for a warning. Read only, never written:
-the view of the card edited from the dashboard's configuration
-(`viewHasBackground`: a CSS value that paints, a colour or gradient too,
-or the map Home Assistant's view settings write, `{ image: {
-media_content_id }, opacity, … }`, an image given as text too, with an
-opacity that is empty, 0 or 100; `none` and `transparent` are none, and
-an opacity from 1 to 99 lets the sky through), and, for the view shown
-now, the page's `hui-view-background` (`pageViewBackground`: its inline
-`--view-background` paints and its `--view-background-opacity` is unset
-or at least 100%). It is looked for under the `hui-root` above a Skyfolk
+section opens by itself once, as for a warning. Read only, never written,
+and decided as the card decides: from the page's `hui-view-background`
+whenever there is one (the view shown now: `bgCovers`, its inline
+`--view-background` covers, read as the CSS background shorthand by
+`bgTextCovers`, and its `--view-background-opacity` is unset or at least
+100%), and only when the page has none (the dialog's preview without a
+dashboard behind it) from the dashboard's configuration of the card's view
+(`viewHasBackground`: the map Home Assistant's view settings write,
+`{ image: { media_content_id }, opacity, size, repeat, … }`, an image
+given as text too, sized `cover` (the default) or repeated (`repeat`),
+with an opacity that is empty, 0 or 100; or a CSS value read by
+`bgTextCovers`). Covering means filling the whole view, opaque: Fit view
+(`contain`) or Original (`auto`) with No repeat, an opacity from 1 to 99,
+a `var(...)`, a colour or gradient stop below full alpha, `none`,
+`transparent` and `currentcolor` do not cover. It is looked for under the `hui-root` above a Skyfolk
 or today card on the dashboard, else under `home-assistant-main` (never in
 the edit dialog), through the shadow roots, at most 5000 elements
 (`viewBgRoot`). The editor looks when the configuration or the dashboard
@@ -401,13 +406,18 @@ arrives (`setConfig`, `lovelace`, `start`), keeps the answer and draws from
 it. With `sky: false` the line is not shown: the switch's own text already
 says the dashboard keeps its background.
 
-**What can I do?** (0.3.1): a button after the line opens a tooltip
-(`role="tooltip"`, the button's `aria-describedby` and `aria-expanded`)
-by hover (a mouse), by a tap and by the keyboard's focus; it stays open
-while the pointer or the focus is inside it, a mouse click pins it, a
-second click or Escape closes it (Escape stops there and does not close
-the dialog; the focus goes back to the button). It offers the two ways
-out (`vbTip.*` in the text table):
+**What can I do?** (0.3.1): a button after the line opens a panel, a
+disclosure: the button carries `aria-expanded` and `aria-controls`; the
+panel holds a button, so it has no `role="tooltip"` and nothing points
+`aria-describedby` at it. Hover (a mouse) opens it and leaving closes it
+unless the pointer or the focus is inside it; a mouse click pins it and a
+second one closes it; a tap opens or closes it; by the keyboard the focus
+alone opens nothing, Enter or Space on the button opens it at the first
+press and closes it at the next. Escape closes it and puts the focus back
+on the button; it calls `preventDefault()` (a native `<dialog>` would
+close) and `stopPropagation()` (Home Assistant's dialog would close), as
+the list's Escape does. The focus leaving it closes it. It offers the two
+ways out (`vbTip.*` in the text table):
 
 1. Keep the image and turn the sky off: "Turn off the sky", the only
    thing in it that changes anything, and only when clicked: it writes
@@ -416,11 +426,13 @@ out (`vbTip.*` in the text table):
    to keep it." Nothing is unticked or greyed out by itself.
 2. Remove the view's background image, five steps in Home Assistant's own
    words (its English frontend: `menu.configure_ui`, `edit_view.edit`,
-   `edit_view.tab_background`, `picture-upload.clear_picture`,
+   `edit_view.tab_background`, `edit_view.background.image`,
+   `picture-upload.clear_picture`, the button under the Background image
+   picker once a picture is set, `ha-media-item-picker.ts`,
    `edit_view.background.opacity`): close this dialog (and select Edit
    dashboard if the dashboard left edit mode); next to the view's name
-   select Edit view (the pencil); open the Background tab; select Clear
-   picture, or lower Background opacity to let the sky show through (not
+   select Edit view (the pencil); open the Background tab; under
+   Background image select Clear picture, or lower Background opacity to let the sky show through (not
    to 0: Home Assistant then shows the picture in full); select Save, then
    Done.
 

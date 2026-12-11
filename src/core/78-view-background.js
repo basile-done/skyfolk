@@ -16,9 +16,111 @@
 // the view's: the card makes --lovelace-background and
 // --ha-panel-background transparent.
 //
-// It covers the sky when it paints at full opacity; below 100% the sky
-// shows through, and nothing is paused.
-const NO_PAINT = ["", "none", "transparent", "initial", "unset", "inherit", "revert", "revert-layer"];
+// It covers the sky only when it paints the whole view, opaque, at full
+// opacity; anything else leaves the sky showing (or may), and nothing is
+// paused. Read without layout: only the configuration and the inline
+// variables Home Assistant writes.
+//  - The map of the view's settings: an image with size cover (Home
+//    Assistant's default when unset), or repeated (repeat: repeat). Fit
+//    view (contain) or Original (auto) not repeated (no-repeat, the
+//    default) leave the rest of the view empty.
+//  - A CSS value written as the view's background, and the page's
+//    --view-background (where Home Assistant writes the map as
+//    `${alignment} / ${size} ${repeat} url('…')`): read as the background
+//    shorthand. A layer covers with an image (url(), image-set() or an
+//    opaque gradient) sized cover or repeated (the shorthand's own
+//    default, repeat, included), or a gradient at its default size, or an
+//    opaque colour. Not: a CSS variable anywhere (var(…): not resolved
+//    here), a colour or gradient stop with alpha below 1 (rgba, hsla,
+//    `/ a`, #RGBA, #RRGGBBAA, transparent), currentcolor, color-mix() and
+//    other functions, words that are not CSS (an address: Home Assistant's
+//    media text, which paints nothing).
+//  - The opacity: unset, 0 or at least 100.
+const NO_PAINT = ["", "none", "transparent", "currentcolor", "initial", "unset", "inherit", "revert", "revert-layer"];
+const BG_WORDS = {
+  pos: ["top", "bottom", "left", "right", "center"],
+  size: ["cover", "contain", "auto"],
+  repeat: ["repeat", "no-repeat", "repeat-x", "repeat-y", "space", "round"],
+  other: ["scroll", "fixed", "local", "border-box", "padding-box", "content-box", "text"],
+};
+const BG_IMAGE = /^(url|image-set|-webkit-image-set)\(/;
+const BG_GRADIENT = /^(repeating-)?(linear|radial|conic)-gradient\(/;
+const BG_COLOUR_FN = /^(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/;
+// A CSS value split at the top level: by commas into layers, each into
+// words (a function call, a quoted text and "/" each one word).
+function bgSplit(s, comma) {
+  const out = [[]];
+  let w = "", depth = 0, q = "";
+  const end = () => { if (w) out[out.length - 1].push(w); w = ""; };
+  for (const c of s) {
+    if (q) { w += c; if (c === q) q = ""; continue; }
+    if (c === "\"" || c === "'") { q = c; w += c; continue; }
+    if (c === "(") depth++;
+    if (c === ")") depth--;
+    if (depth > 0 || c === "(" || c === ")") { w += c; continue; }
+    if (c === "," && comma) { end(); out.push([]); continue; }
+    if (/\s/.test(c)) { end(); continue; }
+    if (c === "/") { end(); out[out.length - 1].push("/"); continue; }
+    w += c;
+  }
+  end();
+  return out;
+}
+const fnBody = (w) => w.slice(w.indexOf("(") + 1, w.lastIndexOf(")"));
+// An alpha as written ("0.5", "50%", "none"): at least 1? No alpha: yes.
+function alphaFull(a) {
+  if (a == null) return true;
+  const n = parseFloat(a);
+  return Number.isFinite(n) && (a.endsWith("%") ? n / 100 : n) >= 1;
+}
+// A colour that paints opaque: true; one with alpha below 1, or not a
+// colour: false. Named colours are taken as opaque.
+function bgColourOpaque(w) {
+  if (/^#[0-9a-f]+$/.test(w)) {
+    const h = w.slice(1);
+    return h.length === 3 || h.length === 6 || (h.length === 4 && h[3] === "f") || (h.length === 8 && h.slice(6) === "ff");
+  }
+  if (BG_COLOUR_FN.test(w)) {
+    const [layer] = bgSplit(fnBody(w), false), slash = layer.indexOf("/");
+    if (slash >= 0) return alphaFull(layer[slash + 1]);
+    const parts = fnBody(w).split(",");
+    return alphaFull(parts.length === 4 ? parts[3].trim() : null);
+  }
+  return /^[a-z]+$/.test(w) && !NO_PAINT.includes(w) && !Object.values(BG_WORDS).some((l) => l.includes(w));
+}
+// A gradient with no stop below full alpha.
+function bgGradientOpaque(w) {
+  return bgSplit(fnBody(w), true).every((stop) => stop.every((x) => !(BG_COLOUR_FN.test(x) || x.startsWith("#") || NO_PAINT.includes(x)) || bgColourOpaque(x)));
+}
+// One layer of the shorthand: does it cover the view?
+function bgLayerCovers(words) {
+  let image = null, colour = false, size = [], repeat = [], afterSlash = false;
+  for (const w of words) {
+    if (w === "/") { afterSlash = true; continue; }
+    const sized = afterSlash && (BG_WORDS.size.includes(w) || /^-?[\d.]+(%|[a-z]+)?$/.test(w));
+    if (sized) { size.push(w); continue; }
+    afterSlash = false;
+    if (BG_IMAGE.test(w)) image = "image";
+    else if (BG_GRADIENT.test(w)) { if (!bgGradientOpaque(w)) return false; image = "gradient"; }
+    else if (BG_WORDS.repeat.includes(w)) repeat.push(w);
+    else if (BG_WORDS.pos.includes(w) || BG_WORDS.other.includes(w) || /^-?[\d.]+(%|[a-z]+)?$/.test(w) || w === "none") continue;
+    else if (bgColourOpaque(w)) colour = true;
+    else return false; // not a word of the background shorthand, or a colour that is not opaque
+  }
+  if (colour) return true;
+  if (!image) return false;
+  const sz = size.join(" ");
+  const full = sz === "cover" || (image === "gradient" && ["", "auto", "auto auto", "100%", "100% 100%"].includes(sz));
+  const tiled = !repeat.length || repeat.every((r) => r === "repeat" || r === "round");
+  return full || tiled;
+}
+// A CSS background value: does it cover the view?
+function bgTextCovers(v) {
+  if (typeof v !== "string") return false;
+  const s = v.trim().toLowerCase();
+  if (NO_PAINT.includes(s) || s.includes("var(") || s.startsWith("/") || /:\/\//.test(s.replace(/url\([^)]*\)|"[^"]*"|'[^']*'/g, ""))) return false;
+  return bgSplit(s, true).some((layer) => layer.length > 0 && bgLayerCovers(layer));
+}
 const bgPaints = (v) => typeof v === "string" && !NO_PAINT.includes(v.trim().toLowerCase());
 // An opacity as the page gives it ("50%", or a number from 0 to 1): at
 // least 100%? Unset or unreadable (Home Assistant's CSS then falls back to
@@ -30,17 +132,19 @@ function fullOpacity(v) {
 // From the view's configuration: does its background cover the sky?
 function viewHasBackground(view) {
   const b = isPlainMap(view) ? view.background : null;
-  if (bgPaints(b)) return true;
+  if (typeof b === "string") return bgTextCovers(b);
   if (!isPlainMap(b)) return false;
   if (!(bgPaints(b.image) || (isPlainMap(b.image) && bgPaints(b.image.media_content_id)))) return false;
+  const size = String(b.size || "cover").trim().toLowerCase(), repeat = String(b.repeat || "no-repeat").trim().toLowerCase();
+  if (size !== "cover" && repeat !== "repeat") return false;
   return !b.opacity || fullOpacity(`${b.opacity}%`);
 }
 // From the page: does this hui-view-background cover the sky (its inline
-// --view-background paints, at full opacity)?
+// --view-background covers, at full opacity)?
 function bgCovers(el) {
   const st = el && el.style;
   if (!st || typeof st.getPropertyValue !== "function") return false;
-  return bgPaints(st.getPropertyValue(VIEW_BG.prop)) && fullOpacity(st.getPropertyValue(VIEW_BG.opacity));
+  return bgTextCovers(st.getPropertyValue(VIEW_BG.prop)) && fullOpacity(st.getPropertyValue(VIEW_BG.opacity));
 }
 // Where the page's view background is: the shadow root of hui-root above a
 // Skyfolk or today card on the dashboard (cards: those on the page), else

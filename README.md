@@ -125,9 +125,14 @@ image covers the sky, the card pauses the sky, as it does in a hidden
 tab: nothing of the sky is drawn or animated, the storm's lightning
 included, and the top bar and headings keep your theme's colours. The
 shows, the puddles and the weather strip keep playing over the image. The
-sky comes back by itself as soon as the image is gone. An image at a
-background opacity below 100% lets the sky show through, so nothing is
-paused then.
+sky comes back by itself as soon as the image is gone. Only a background
+that fills the whole view counts: an image at a background opacity below
+100% lets the sky show through, and a picture set to **Fit view** or
+**Original** with **No repeat** leaves the sky showing around it, so
+nothing is paused then; with **Fill view** (the default) or **Repeat
+(tile)** it is. A colour or gradient written as the view's background
+pauses the sky only when it is opaque, and one given through a theme
+variable (`var(...)`) never does.
 
 The Skyfolk card's editor says so in its Sky section ("This view has its
 own background image, which covers the sky."), and **What can I do?** next
@@ -142,9 +147,9 @@ to that line offers the two ways out:
      top right.
   2. Next to the view's name, select **Edit view** (the pencil).
   3. Open the **Background** tab.
-  4. Select **Clear picture**, or lower **Background opacity** to let the
-     sky show through (not to 0: Home Assistant then shows the picture in
-     full).
+  4. Under **Background image**, select **Clear picture**, or lower
+     **Background opacity** to let the sky show through (not to 0: Home
+     Assistant then shows the picture in full).
   5. Select **Save**, then **Done**.
 
 <p align="center"><img src="docs/images/sf-ilie-storm.webp" width="100%" alt="A summer thunderstorm on the Outside view: rain over the sky and the cards while Sf. Ilie's chariot of fire crosses the dashboard"></p>

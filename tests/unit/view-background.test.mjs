@@ -14,13 +14,31 @@ const MEDIA = { media_content_id: "media-source://media_source/local/bg.png", me
 // A hui-view-background as the page has it: its inline --view-background and --view-background-opacity.
 const vb = (bg = "", opacity = "") => ({ localName: "hui-view-background", isConnected: true, style: { getPropertyValue: (k) => (k === "--view-background" ? bg : k === "--view-background-opacity" ? opacity : "") } });
 
-describe("the rule: the view's own background covers the sky at full opacity", () => {
-  test("from the view's configuration: a CSS value (a colour or a gradient too), or the map of the view's settings with an image", () => {
+describe("the rule: the view's own background covers the sky when it fills the view, opaque, at full opacity", () => {
+  test("from the view's configuration: a CSS value that fills the view opaque (an image, a colour or a gradient), or the map of the view's settings with an image that fills it", () => {
     for (const v of [
-      { background: "center / cover no-repeat url('/local/bg.png') fixed" }, { background: "var(--primary-color)" }, { background: "linear-gradient(#123, #456)" },
-      { background: { image: MEDIA } }, { background: { image: "/local/bg.png", size: "cover" } },
+      { background: "center / cover no-repeat url('/local/bg.png') fixed" }, { background: "linear-gradient(#123, #456)" }, { background: "url(/local/bg.png)" },
+      { background: "#123456" }, { background: "Navy" }, { background: "rgb(1, 2, 3)" }, { background: "rgba(1, 2, 3, 1)" }, { background: "hsl(120 50% 50% / 100%)" }, { background: "#123f" },
+      { background: "center / contain repeat url(a.png)" }, { background: "url(a.png) no-repeat, #000" },
+      { background: { image: MEDIA } }, { background: { image: "/local/bg.png", size: "cover" } }, { background: { image: MEDIA, size: "cover", repeat: "no-repeat" } },
+      { background: { image: MEDIA, size: "contain", repeat: "repeat" } }, { background: { image: MEDIA, size: "auto", repeat: "repeat" } }, { background: { image: MEDIA, repeat: "no-repeat" } },
       { background: { image: MEDIA, opacity: 100 } }, { background: { image: "/local/bg.png", opacity: "100" } }, { background: { image: MEDIA, opacity: 150 } },
     ]) assert.equal(T.viewHasBackground(v), true, JSON.stringify(v));
+  });
+  // Home Assistant's view settings (hui-view-background-editor.ts): size
+  // Original (auto), Fill view (cover, the default), Fit view (contain);
+  // repeat No repeat (the default) or Repeat (tile).
+  test("from the view's configuration, not filling the view: Fit view or Original not repeated", () => {
+    for (const v of [
+      { background: { image: MEDIA, size: "contain" } }, { background: { image: MEDIA, size: "auto" } }, { background: { image: MEDIA, size: "contain", repeat: "no-repeat" } }, { background: { image: MEDIA, size: "Auto", repeat: "no-repeat" } },
+    ]) assert.equal(T.viewHasBackground(v), false, JSON.stringify(v));
+  });
+  test("from the view's configuration, a CSS value that may let the sky through: a variable, a colour or gradient below full alpha, an image not filling the view, words that are not CSS", () => {
+    for (const bg of [
+      "var(--primary-color)", "url(a.png), var(--x)", "rgba(0, 0, 0, 0.5)", "rgb(0 0 0 / 50%)", "hsla(10, 20%, 30%, .9)", "hsl(10 20% 30% / 0.2)", "#12345680", "#1238", "transparent", "currentColor",
+      "linear-gradient(transparent, #000)", "linear-gradient(to right, rgba(0,0,0,0.4), #000)", "url(a.png) no-repeat", "center / contain no-repeat url(a.png)", "center / 50% 50% no-repeat linear-gradient(#000, #111)",
+      "color-mix(in srgb, red, blue)", "media-source://media_source/local/bg.png", "/media/local/bg.png?authSig=x",
+    ]) assert.equal(T.viewHasBackground({ background: bg }), false, bg);
   });
   // Home Assistant sets --view-background-opacity only for an opacity that
   // is not 0 or empty: at 0 (the number) it paints the image in full.
@@ -34,6 +52,8 @@ describe("the rule: the view's own background covers the sky at full opacity", (
   test("from the page: the inline --view-background paints, and the inline --view-background-opacity is unset or at least 100%", () => {
     assert.equal(T.bgCovers(vb("center / cover no-repeat url('/local/bg.png')")), true);
     assert.equal(T.bgCovers(vb("rgb(20, 40, 60)")), true, "a colour written as the view's background too");
+    assert.equal(T.bgCovers(vb("center / auto repeat url('/local/bg.png')")), true, "Original, repeated: it fills the view");
+    for (const bg of ["center / contain no-repeat url('/local/bg.png')", "top left / auto no-repeat url('/local/bg.png')", "var(--primary-color)", "rgba(20, 40, 60, 0.5)", "#00000080", "/media/local/bg.png?authSig=x"]) assert.equal(T.bgCovers(vb(bg)), false, `not filling the view, or not opaque: ${bg}`);
     for (const o of ["", "100%", " 100% ", "1", "abc"]) assert.equal(T.bgCovers(vb("url(x)", o)), true, `opacity ${o}`);
     for (const o of ["99%", "50%", "0%", "0.5", "0"]) assert.equal(T.bgCovers(vb("url(x)", o)), false, `opacity ${o}`);
     for (const bg of ["", "none", " transparent ", "initial", "unset", "inherit"]) assert.equal(T.bgCovers(vb(bg)), false, `not painted: ${JSON.stringify(bg)}`);
@@ -59,7 +79,7 @@ describe("the rule: the view's own background covers the sky at full opacity", (
   test("one copy: the editor uses the core's, and neither writes to the view background", () => {
     const read = (dir) => fs.readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
     const ed = read(EDITOR_SRC), core = read(path.join(SRC, "core")), card = read(path.join(SRC, "card"));
-    for (const name of ["function viewHasBackground", "function viewBgRoot", "pageViewBackground =", "const VIEW_BG", "const NO_PAINT"]) {
+    for (const name of ["function viewHasBackground", "function viewBgRoot", "pageViewBackground =", "const VIEW_BG", "const NO_PAINT", "function bgTextCovers"]) {
       assert.ok(core.includes(name), `${name} in the core`);
       assert.ok(!ed.includes(name), `${name} not in the editor`);
     }

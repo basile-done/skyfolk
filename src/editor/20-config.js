@@ -354,7 +354,7 @@ function weatherNotes(raw, h) {
   const no = (k) => tr(`cap.${k}`);
   return [{ key: "capFeels", text: tr("capFeels", { id, what: gone.map(no).join(` ${tr("andNo")} `), guess: andList(gone.map((k) => tr(`guess.${k}`))) }), short: tr("warn.capFeels") }];
 }
-// The view's own background (viewHasBackground, pageViewBackground,
+// The view's own background (viewHasBackground, bgCovers, viewBgEl,
 // viewBgRoot): core/78-view-background.js, shared with the card.
 
 // What the closed header of each fold-away section says is set.

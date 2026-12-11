@@ -198,7 +198,7 @@ class Editor {
       </section>
       <details class="rh"><summary><span class="st"></span><span class="sv"></span></summary><label class="sw"><input type="checkbox" role="switch" class="brk"><span></span></label><p class="h hb"></p><div class="flds mins"></div><p class="h hm"></p></details>
       <details class="weather"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn nw" role="status" hidden></p><div class="caps"></div><div data-slot="weather"></div><p class="h wl" hidden></p></details>
-      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="skyon"></div><div class="warn info vb" hidden><p class="vt" role="status"></p><div class="tipw"><button type="button" class="vq" aria-expanded="false" aria-controls="sf-vbtip" aria-describedby="sf-vbtip"></button><div class="tip" id="sf-vbtip" role="tooltip" hidden><p class="t1"></p><button type="button" class="skyoff"></button><p class="t2"></p><ol></ol></div></div></div><p class="h sb" role="status" hidden></p><div data-slot="sky"></div></details>
+      <details class="sky"><summary><span class="st"></span><span class="sv"></span></summary><div data-slot="skyon"></div><div class="warn info vb" hidden><p class="vt" role="status"></p><div class="tipw"><button type="button" class="vq" aria-expanded="false" aria-controls="sf-vbtip"></button><div class="tip" id="sf-vbtip" hidden><p class="t1"></p><button type="button" class="skyoff"></button><p class="t2"></p><ol></ol></div></div></div><p class="h sb" role="status" hidden></p><div data-slot="sky"></div></details>
       <details class="adv"><summary><span class="st"></span><span class="sv"></span></summary><p class="warn ns" role="status" hidden></p><div data-slot="advanced"></div><fieldset class="bands"><legend></legend><div class="flds"></div><p class="h"></p><p class="warn bo" role="status" hidden></p></fieldset><p class="also" hidden></p>
         <div class="rst"><button type="button" class="ra"></button><span class="ask" role="group" hidden><span></span><button type="button" class="yes"></button><button type="button" class="no"></button></span></div></details>
       <p class="note" hidden></p></div>`;
@@ -271,11 +271,15 @@ class Editor {
   }
 
   // The view background's tooltip (docs/DECISIONS.md, "The sky"): the two
-  // ways out, opened by hover, by a tap and by the keyboard's focus; it
-  // stays open while the pointer or the focus is inside it, or once
-  // clicked (pinned); Escape or a second click closes it. "Turn off the
-  // sky" is the only thing in it that changes anything, and only when it
-  // is clicked: sky: false, as the switch writes it.
+  // ways out, in a disclosure (a button with aria-expanded and
+  // aria-controls; the panel it opens holds a button, so it is no
+  // role="tooltip"). Hover opens it and leaving closes it; a click or a
+  // tap pins it open or closes it; by the keyboard, Enter or Space on the
+  // button opens it at the first press (the focus alone opens nothing) and
+  // closes it at the next; Escape closes it and puts the focus back on the
+  // button; the focus leaving it closes it. "Turn off the sky" is the only
+  // thing in it that changes anything, and only when it is clicked:
+  // sky: false, as the switch writes it.
   viewTip($) {
     const w = $(".tipw"), q = $(".vq");
     this.tip = false;
@@ -290,20 +294,19 @@ class Editor {
     const inside = () => w.contains(this.root.activeElement);
     w.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !this.tip) set(true); });
     w.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !this.tipPinned && !inside()) set(false); });
-    w.addEventListener("focusin", () => { if (!this.tip) set(true); });
     w.addEventListener("focusout", (e) => { if (!e.relatedTarget || !w.contains(e.relatedTarget)) set(false); });
-    // a click by touch or pen toggles from the state before its focus
-    // opened it; by mouse it pins (hover had opened it) or unpins; by the
-    // keyboard (no pointer: detail 0) it toggles
-    let was = null;
-    q.addEventListener("pointerdown", (e) => { was = e.pointerType === "mouse" ? this.tipPinned : this.tip; });
+    // a click by mouse pins it (hover had opened it) or closes it; a tap,
+    // Enter or Space (no pointer: detail 0) toggles it
+    let pinned = null;
+    q.addEventListener("pointerdown", (e) => { pinned = e.pointerType === "mouse" ? this.tipPinned : null; });
     q.addEventListener("click", (e) => {
-      const on = e.detail === 0 || was === null ? !this.tip : !was;
-      was = null;
+      const on = e.detail !== 0 && pinned !== null ? !pinned : !this.tip;
+      pinned = null;
       set(on, on);
     });
     w.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || !this.tip) return;
+      e.preventDefault(); // a native <dialog> would close on it
       e.stopPropagation(); // the tooltip closes, not the dialog
       set(false);
       q.focus();
@@ -361,15 +364,19 @@ class Editor {
 
   // Does the view's own background cover the sky? (docs/DECISIONS.md, "The
   // sky": it wins, the card never overrides it and pauses the sky under it;
-  // the same rule as the card's, core/78-view-background.js.) The view of
-  // the card edited, from the dashboard's configuration; for the view shown
-  // now, also from the page. Read only; looked at when the configuration or the
-  // dashboard arrives (setConfig, lovelace, start), not on every
-  // draw: render reads this.covered.
+  // the same rule as the card's, core/78-view-background.js.) As the card
+  // decides it: from the page's hui-view-background when there is one (the
+  // view shown now), and only from the dashboard's configuration of the
+  // card's view when the page has none (the dialog's preview without a
+  // dashboard behind it). Read only; looked at when the configuration or
+  // the dashboard arrives (setConfig, lovelace, start), not on every draw:
+  // render reads this.covered.
   look() {
+    const el = viewBgEl(viewBgRoot([...SkyfolkCard._live, ...SkyfolkTodayCard._live]));
+    if (el) { this.covered = bgCovers(el); return; }
     const found = pageLovelace(), dash = found ? found.lovelace.config : this.ll;
     const view = found && found.view != null ? found.view : viewFromUrl(dash);
-    this.covered = viewHasBackground(viewsOf(dash)[view]) || pageViewBackground(viewBgRoot([...SkyfolkCard._live, ...SkyfolkTodayCard._live]));
+    this.covered = viewHasBackground(viewsOf(dash)[view]);
   }
 
   // One form per slot, of the chosen kind.

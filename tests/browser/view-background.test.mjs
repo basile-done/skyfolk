@@ -4,7 +4,8 @@
 // as Home Assistant's does: the image put on while the page is open pauses
 // the sky (the layer not drawn, none of its animations running, the
 // storm's lightning stopped, the theme's own top bar colours), and taken
-// off it goes on again; below full opacity nothing pauses; a view
+// off it goes on again; below full opacity, or not filling the view (Fit
+// view or Original not repeated), or not opaque, nothing pauses; a view
 // background drawn anew (another element) is found again; the shows on
 // the cards keep playing while the sky is paused; nothing is written to
 // the view background.
@@ -73,6 +74,27 @@ describe("the view's own background over the sky", () => {
     await setBg(p, IMAGE, "100%");
     await paused(p);
     await setBg(p, IMAGE, "90%");
+    await drawn(p);
+  }, { mode: "window", wx: STORM });
+
+  // Only a background that fills the view, opaque: Fit view or Original
+  // not repeated, a theme colour through a variable, a colour below full
+  // alpha leave the sky showing (around it, or through it).
+  h.test("a background that does not fill the view, or not opaque, pauses nothing; one that does, does", async (p) => {
+    await drawn(p);
+    const FIT = IMAGE.replace("cover no-repeat", "contain no-repeat");
+    for (const bg of [FIT, IMAGE.replace("cover no-repeat", "auto no-repeat"), "var(--primary-color)", "rgba(0, 0, 0, 0.5)", "#00000080"]) {
+      await setBg(p, bg);
+      await p.evaluate(() => T.sleep(300));
+      assert.equal((await sky(p)).hidden, false, `drawn under ${bg}`);
+    }
+    await setBg(p, IMAGE.replace("cover no-repeat", "contain repeat"));
+    await paused(p);
+    await setBg(p, FIT);
+    await drawn(p);
+    await setBg(p, "rgb(0, 0, 0)");
+    await paused(p);
+    await setBg(p, "");
     await drawn(p);
   }, { mode: "window", wx: STORM });
 

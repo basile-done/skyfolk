@@ -57,7 +57,7 @@ const TEXT = {
   "vbTip.step1": "Close this dialog (Save keeps your changes here). If the dashboard is no longer in edit mode, select Edit dashboard at the top right.",
   "vbTip.step2": "Next to the view's name, select Edit view (the pencil).",
   "vbTip.step3": "Open the Background tab.",
-  "vbTip.step4": "Select Clear picture, or lower Background opacity to let the sky show through (not to 0: Home Assistant then shows the picture in full).",
+  "vbTip.step4": "Under Background image, select Clear picture, or lower Background opacity to let the sky show through (not to 0: Home Assistant then shows the picture in full).",
   "vbTip.step5": "Select Save, then Done.",
   "label.bands": "Temperature bands (°C, the upper bound of each)",
   "band.freezing": "Freezing up to",
