@@ -26,14 +26,14 @@
     "watch": "In the small hours before the eve the booth stands on a card with half its roof laid and nothing hung yet; the parent steps out, looks it over and goes back in. A beat of the show's own. The booth has three walls and a roof of loose branches with gaps, as the sukkah must.",
     "building": "On the eve, by day, the parent lays the last branches on the roof while the child watches, then the two hang apples, an orange, a gourd and dried corn on strings, two at a time, and the child adds a paper chain, a paper lantern and a drawing of its own. The booth is built after Yom Kippur and decorated by the eve; the hour of the work is the show's own.",
     "candles": "At dusk the table in the booth is laid with a braided loaf and a dish of honey, and two candles stand on it. The parent reaches out and the two flames come up and burn steadily; the family sits down. Holiday candles are lit in the booth before the evening meal on the first evenings; the blessings that go with them are not shown.",
-    "meal": "The family eats in the booth: breakfast in the morning, with the palm frond, myrtle and willow bound together and the citron in its box lying on the table (not on a Saturday, when they are not taken); in the afternoon a guest brings a covered dish; supper at dusk and in the evening, with talk and singing, and in turn the child points up at the stars between the branches. The four kinds are waved with a blessing, which the show does not act. The hours of the day meals are the show's own.",
+    "meal": "The family eats in the booth: breakfast in the morning; in the afternoon a guest brings a covered dish; supper at dusk and in the evening, with talk and singing, and in turn the child points up at the stars between the branches. The hours of the day meals are the show's own.",
     "sleep": "In the small hours someone is asleep in a sleeping bag on the booth's floor, and small zigzags rise. The parent comes out, tucks the bag in and looks up through the roof at the stars before going back in. Some people sleep in the sukkah for the week; how the bedding looks is the show's own.",
     "last": "On the seventh evening the family and the guest eat their last supper in the booth, then all look up through the branches, nod and go in; the booth stays as it is. The days that follow, Shemini Atzeret and Simchat Torah, are holidays of their own. This farewell is the show's own."
   },
   "weather": {
-    "rain": "When rain would spoil the food the family carries the plates indoors and the booth stands empty; once the rain stops and the cards are still wet, they carry them back out, as some do.",
-    "storm": "In a storm, as in rain, the meal moves indoors (the show's own); the walls and the roof do not move, only the hangings swing.",
-    "snow": "Snow settles on the branches of the roof and on heads; the meal stays out but is short, and the dish steams. The show's own.",
+    "rain": "When rain would spoil the food the family carries the plates indoors; the booth stands empty while the cards are wet, and nobody sleeps out. Once dry, the meal is back in the booth.",
+    "storm": "In a storm, as in rain, the meal moves indoors and nobody sleeps out (the show's own); the walls and the roof do not move, only the hangings swing.",
+    "snow": "Snow settles on the branches of the roof and on heads; the meal stays out but is short, and the dish steams; nobody sleeps out in the booth. The show's own.",
     "fog": "In fog the figures carry a soft glow and no stars show through the roof.",
     "cloudy": "Under a cloudy night sky no stars show through the roof; the child looks up and shrugs.",
     "exceptional": "In exceptional weather, as in rain, the meal moves indoors (the show's own).",

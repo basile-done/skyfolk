@@ -1,4 +1,4 @@
-// sukkot-us: Sukkot in the United States, 15 Tishrei for seven days (the eve: the booth's roof of branches finished and the booth hung with fruit, gourds, corn and paper chains by day, two candles lit at dusk and the first meal eaten in it; the seven days: meals in the booth with a guest, the four kinds lying on the table by day, the stars between the branches at night, someone asleep in the booth in the small hours; in rain the plates go indoors and come back out when it stops)
+// sukkot-us: Sukkot in the United States, 15 Tishrei for seven days (the eve: the booth's roof of branches finished and the booth hung with fruit, gourds, corn and paper chains by day, two candles lit at dusk and the first meal eaten in it; the seven days: meals in the booth with a guest, the stars between the branches at night, someone asleep in the booth in the small hours; in rain the plates go indoors)
 //
 // One booth (a sukkah) on one card: three walls of canvas on poles (left,
 // back and right, the front open to the viewer) and a roof of loose cut
@@ -12,8 +12,9 @@
 //     candles lit on the table laid with a braided loaf and honey; in the
 //     evening the first meal in the booth, with a guest.
 //   days 0 to 5: in the small hours someone asleep in the booth (the parent
-//     looks in); dawn and morning breakfast, the four kinds lying on the table
-//     (not on a Saturday); afternoon a guest brings a covered dish; dusk and
+//     looks in); dawn and morning breakfast (with FOUR_KINDS, the four kinds
+//     lying on the table, not on a Saturday); afternoon a guest brings a
+//     covered dish; dusk and
 //     evening supper, the candles on the first day's evening too, and the
 //     stars shown between the branches in turn with talk and singing.
 //   day 6: as the others, and the last supper ends with everyone looking up
@@ -21,8 +22,9 @@
 // The date remembers what it has seen (the roof, the pieces hung, the trim,
 // the candles lit, the plates carried in and back out, the evening's
 // sequences), so a later window carries on. Weather: rain, storms and the
-// exceptional move the meal indoors (and back out once dry with wet cards);
-// snow on the roof's branches and a short meal; the stars only on a clear
+// exceptional move the meal indoors (with COMES_BACK, back out once dry with
+// wet cards); snow on the roof's branches, a short meal and nobody asleep
+// in the booth; the stars only on a clear
 // or partly cloudy night; the hangings sway in the wind, the walls never.
 
 // ---- art
@@ -37,7 +39,7 @@ const SK_PAL = {
   T: "#f6f2d8", U: "#1d2440", "+": "#7d8aa0", // a star on the night; the edge of snow
   Z: "#f1ece0", V: "#d4cab4", D: "#c98a3e", I: "#9a5f24", X: "#e0a030", W: "#b07a4a", // cloth and its shade, the loaf, honey, the dish
   C: "#8fa27a", L: "#6f8560", // the sleeping bag
-  4: "#3a2a20", 5: "#7a4a28", 6: "#b9b6b0", 7: "#2f7f7a", 8: "#6b4a30", 9: "#d1a536", 0: "#a5502c", j: "#6e3b5e", t: "#3a3a42", // hair, clothes
+  4: "#3a2a20", 6: "#b9b6b0", 7: "#7b3f6e", 8: "#4a4a52", 9: "#d9762b", j: "#2f7f7a", t: "#3a3a42", // hair; plum, charcoal, orange (the household of the Hanukkah show), the guest's teal and grey
 };
 
 // The people, facing right, drawn once and tinted: H hair, s skin, k the eye,
@@ -85,8 +87,8 @@ const F = { stand: 6, reach: 7, hold: 8, sit: 9, look: 10, point: 10 };
 // The guest: the grown-up in a skirt (every frame but the seated one).
 const GUEST = ADULT.map((f, i) => (i === F.sit ? f : fr(f, { 12: "..LLLLLLLL.." })));
 const PEOPLE = {
-  parent: tint(ADULT, { H: "4", C: "7", L: "8", B: "k" }),
-  kid: tint(KID, { H: "5", C: "9", L: "0", B: "k" }),
+  parent: tint(ADULT, { H: "a", C: "7", L: "8", B: "k" }),
+  kid: tint(KID, { H: "4", C: "9", L: "b", B: "k" }),
   guest: tint(GUEST, { H: "6", C: "j", L: "t", B: "k" }),
 };
 
@@ -176,8 +178,11 @@ const DRAWING_ART = ["nnnnnYY", "nnAAnYY", "nAAAAnn", "nOOOOnn", "nOOOOnn", "222
 const drawing = () => outline(stamp(blank(BW, BH), DRAWING_ART, 47, 13));
 // The table, 44 wide (art x 12-55, its top at row 24, things on it on row 23
 // and above): 0 bare, 1 the cloth, 2 laid (three plates), 3 the braided loaf
-// and the honey dish too, 4 the covered dish too.
-const TABLE = { x0: 12, x1: 55, top: 24 }, PLATES = [14, 29, 46];
+// and the honey dish too (the candle evenings), 4 laid with the guest's
+// covered dish, 5 laid for two at the right end (the left part kept clear
+// for the four kinds at breakfast).
+const TABLE = { x0: 12, x1: 55, top: 24 }, PLATES = [14, 29, 46], PLATES_RIGHT = [45, 51];
+const LAID = { 2: { plates: PLATES }, 3: { plates: PLATES, loaf: true }, 4: { plates: PLATES, dish: true }, 5: { plates: PLATES_RIGHT } };
 const LOAF = ["..DD.D.", ".DIDDID", "DDDDDDD"], HONEY = [".X.", "nXn"], DISH = [".ZZZZZZZ.", "ZZZZZVZZZ", "ZZZZZZZZZ", "WWWWWWWWW", ".WWWWWWW."];
 function table(f) {
   const g = grid(BW, BH), [P, H, V] = pen(g), { x0, x1, top } = TABLE;
@@ -186,9 +191,10 @@ function table(f) {
   if (f) H(x0, x1, top + 2, "V");
   for (const x of [x0 + 1, x1 - 1]) V(x, top + (f ? 3 : 2), 31, "q");
   let rows = out(g);
-  if (f >= 2) for (const x of PLATES) rows = stamp(rows, [".OO2.", "nnnnn"], x, 22);
-  if (f >= 3) { rows = stamp(rows, LOAF, 20, 21); rows = stamp(rows, HONEY, 34, 22); }
-  if (f >= 4) rows = stamp(rows, DISH, 45, 19);
+  const laid = LAID[f] || { plates: [] };
+  for (const x of laid.plates) rows = stamp(rows, [".OO2.", "nnnnn"], x, 22);
+  if (laid.loaf) { rows = stamp(rows, LOAF, 20, 21); rows = stamp(rows, HONEY, 34, 22); }
+  if (laid.dish) rows = stamp(rows, DISH, 45, 19);
   return outline(rows);
 }
 // Two candles on the table's far edge: 0 none, 1 unlit, 2 lit (each flame a
@@ -200,8 +206,10 @@ const candles = (f) => outline(f ? CANDLE_X.reduce((rows, x) => stamp(rows, CAND
 // the right: three myrtle twigs on one long side of the closed frond, two
 // willow twigs on the other, the bind across them near the base; the citron
 // apart in its open box (7 × 5), 2 px to the right. MYRTLE_UP: which long
-// side carries the myrtle as it lies.
-const FOUR_KINDS = true, MYRTLE_UP = true;
+// side carries the myrtle as it lies. FOUR_KINDS: whether they are shown at
+// all (off: the booth's table never holds them; turning it on needs no other
+// change).
+const FOUR_KINDS = false, MYRTLE_UP = true;
 function bundle(up = MYRTLE_UP) {
   const g = grid(22, 6), [P, H] = pen(g);
   const myrtle = [[9, "M"], [7, "m"], [5, "M"]], willow = [[6, "x"], [8, "z"]];
@@ -217,7 +225,7 @@ const KINDS_AT = [13, 17];
 const kinds = () => outline(stamp(stamp(blank(BW, BH), bundle(), KINDS_AT[0], KINDS_AT[1]), CITRON, KINDS_AT[0] + 24, KINDS_AT[1] + 1));
 // A sleeping bag on the floor at the left, the child's head at its end.
 const BAG = [
-  ".55...................", "5ss5CCCCCCCCCCCCCCCCC.", "5sk5CCCCCCCCLCCCCCCCCC", ".ssCCCCCCCCCLCCCCCCCCC", "..CCCCCCCCCCLCCCCCCCCC", "...CCCCCCCCCCCCCCCCCC.",
+  ".44...................", "4ss4CCCCCCCCCCCCCCCCC.", "4sk4CCCCCCCCLCCCCCCCCC", ".ssCCCCCCCCCLCCCCCCCCC", "..CCCCCCCCCCLCCCCCCCCC", "...CCCCCCCCCCCCCCCCCC.",
 ];
 const bag = () => outline(stamp(blank(BW, BH), BAG, 5, 26));
 // Small pictures: a note and a zigzag (talk, singing, sleep) that rise;
@@ -241,7 +249,7 @@ const ART = {
   walls: flat([walls()]), roof: flat([roof(0), roof(1)]), snow: flat([roofSnow(roof(0)), roofSnow(roof(1))]), stars: flat([stars()]),
   hang: flat(HANG_AT.map(([x, len], i) => cut(hanging(HANGINGS[i % HANGINGS.length] || "apple", x, len), SWAY_BOX[`h${i}`]))),
   chain: flat([cut(chain(), SWAY_BOX.chain)]), lantern: flat([cut(lantern(), SWAY_BOX.lantern)]), drawing: flat([drawing()]),
-  table: flat([0, 1, 2, 3, 4].map(table)), candles: flat([1, 2].map(candles)), kinds: flat([kinds()]), bag: flat([bag()]),
+  table: flat([0, 1, 2, 3, 4, 5].map(table)), candles: flat([1, 2].map(candles)), kinds: flat([kinds()]), bag: flat([bag()]),
   note: art([NOTE]), zig: art([ZIG]), branches: art([BRANCHES]), plate: art([PLATE]), dish: art([DISH]), apple: art([CARRY_APPLE]),
 };
 const sprites = lazyArt(ART);
@@ -249,8 +257,10 @@ const sprites = lazyArt(ART);
 // ---- the story's choices (pure; unit-tested)
 // The evenings with the two candles, as offsets from the first day (-1 the eve).
 const CANDLE_EVES = [-1, 0];
-// The family carries the plates back out once the rain has stopped.
-const COMES_BACK = true;
+// The family carries the plates back out once the rain has stopped (off:
+// the booth stays empty while the cards are wet, and the meal is laid as
+// usual once they are dry).
+const COMES_BACK = false;
 // Someone sleeps in the booth in the small hours.
 const SLEEPS_OUT = true;
 const WET = new Set(["rain", "storm", "exceptional"]);
@@ -281,10 +291,10 @@ function plan(ctx, st = {}) {
       return { ...base, scene: "building", beat: b, roof: st.roof ? 1 : 0, hung: st.roof ? hung : 0, trim: !!st.trim };
     }
   } else if (c === 0) {
-    const out = SLEEPS_OUT && !wet(ctx) && ctx.family !== "storm" && ctx.band !== "freezing";
+    const out = SLEEPS_OUT && !wet(ctx) && ctx.family !== "snow" && ctx.band !== "freezing";
     p = out ? { ...base, scene: "sleep", beat: "sleep", bag: true } : { ...base, scene: "watch", beat: "watch" };
   } else if (c <= 3) {
-    const kinds = FOUR_KINDS && !lead && !sabbath(ctx) && !wet(ctx);
+    const kinds = FOUR_KINDS && !lead && c < 3 && !sabbath(ctx) && !wet(ctx);
     p = { ...base, scene: "meal", beat: c === 3 ? "guests" : "breakfast", table: c === 3 ? 2 : 1, kinds };
   } else if (candleEve(ctx) && !(c === 5 || st.lit)) {
     p = { ...base, scene: "candles", beat: "candles", table: 3, candles: 1 };
@@ -315,9 +325,10 @@ function marked(st, beat) {
     case "roof": return { ...st, roof: true };
     case "hang": { const hung = Math.min(6, (st.hung | 0) + 2); return { ...st, hung, trim: st.trim || hung >= 6 }; }
     case "candles": return { ...st, lit: true };
-    case "indoors": return { ...st, in: true };
-    case "back": return { ...st, back: true };
+    case "indoors": return { ...st, in: true, back: false };
+    case "back": return { ...st, back: true, in: false };
     case "first": case "supper": case "stars": return { ...st, n: n + 1, stars: st.stars || beat === "stars" };
+    case "sky": return { ...st, stars: true }; // the stars seen outside the evening's sequences
     default: return st;
   }
 }
@@ -378,71 +389,22 @@ async function swap(run, d, key, v, ms = 500) {
   await Promise.all(fades);
   return !d.dead && !run.dead;
 }
-// Text and icons on the view (viewport rects): what the booth standing on a
-// card must leave readable on the card above it.
-const INK_TAGS = new Set(["svg", "img", "canvas", "video", "input", "ha-icon", "ha-state-icon", "ha-svg-icon", "ha-slider", "ha-control-slider"]);
-function inkRects(run, root) {
-  const out = [], stack = [root || document.body], r = document.createRange();
-  for (let seen = 0; stack.length && seen < 8000; seen++) {
-    const n = stack.pop();
-    if (n.nodeType === 3) {
-      if (!n.data.trim()) continue;
-      r.selectNodeContents(n);
-      for (const b of r.getClientRects()) if (b.width && b.height) out.push(b);
-      continue;
-    }
-    if (n.nodeType !== 1 && n.nodeType !== 11) continue;
-    const tag = n.localName;
-    if (n === run.owner || tag === "style" || tag === "script" || tag === "template" || (n.id && [NAMES.decor, NAMES.show, NAMES.layer].includes(n.id))) continue;
-    if (INK_TAGS.has(tag)) { const b = n.getBoundingClientRect(); if (b.width && b.height) out.push(b); continue; }
-    if (n.shadowRoot) stack.push(n.shadowRoot);
-    for (let c = n.lastChild; c; c = c.previousSibling) stack.push(c);
-  }
-  return out;
-}
-// The first place, on the cards in list (from the middle of each out), where
-// a w × h box standing on a card (sunk o.sink px, o.inset px in from its
-// sides) covers no text or icon; else the least covered one.
-function clearSpot(run, list, w, h, o = {}) {
-  const inset = o.inset || 0, sink = o.sink || 0, pad = 3, ink = list.length ? inkRects(run, DECOR.forDecor(run.owner).root) : [];
-  let best = null;
-  for (const c of list) {
-    const span = c.width - 2 * inset - w, y0 = c.top + sink - h - pad, y1 = c.top + sink;
-    if (span < 0) continue;
-    const n = Math.max(2, Math.round(span / 8)), ts = [...Array(n + 1).keys()].map((i) => i / n).sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5));
-    for (const t of ts) {
-      const x0 = c.left + inset + span * t, x1 = x0 + w;
-      let cover = 0;
-      for (const b of ink) {
-        const dx = Math.min(x1 + pad, b.right) - Math.max(x0 - pad, b.left), dy = Math.min(y1, b.bottom) - Math.max(y0, b.top);
-        if (dx > 0 && dy > 0) cover += dx * dy;
-      }
-      if (!best || cover < best.cover) best = { el: c.el, at: (x0 + w / 2 - c.left) / c.width, cover, width: c.width };
-      if (!cover) return best;
-    }
-  }
-  return best;
-}
-// The booth's card, kept for the window: one of the first cards wide enough
-// with 80 px of room above it, where the booth leaves the card above
-// readable; a card from 150 px when none is that wide (the guest stays away
+// The booth's card, kept for the window: a card wide enough with 80 px of
+// room above it, one with a blank spot above it first (pickCard; the booth
+// then slides along the card's top to where it covers least of the card
+// above); a card from 150 px when none is that wide (the guest stays away
 // under 230 px). None: no booth.
 const NEED = 190, SMALL = 150, GUESTS = 230, ROOM = 80;
 function boothOn(run, S, P) {
   const H = run.sk, state = stateOf(P), wind = P.wind;
   if (H.booth && !H.booth.dead && firstBox(H.booth)) return H.booth;
   if (H.booth && !H.booth.dead) DECOR.retire(H.booth);
-  const cards = DECOR.forDecor(run.owner), own = ownCard(run);
-  const fit = (need) => byTop(cards, (c) => c.width >= need && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75);
-  const roomy = (c) => (c.room != null ? c.room : c.top - KEEP.y) >= ROOM, wide = fit(NEED), first = [...wide.filter(roomy), ...wide.filter((c) => !roomy(c))];
-  const mix = [...first.slice(0, 4).sort(() => Math.random() - 0.5), ...first.slice(4)], o = { sink: 2 };
-  const a = clearSpot(run, mix, S.walls.w, S.walls.h, { ...o, inset: 30 });
-  const b = (!a || a.cover) && clearSpot(run, fit(SMALL).filter((c) => c.width < NEED), S.walls.w, S.walls.h, { ...o, inset: 4 });
-  const at = b && (!a || b.cover < a.cover) ? b : a;
-  if (!at) return (H.booth = null);
+  const cards = DECOR.forDecor(run.owner), own = ownCard(run), spot = { w: S.walls.w, up: S.walls.h };
+  const c = pickCard(cards, NEED, { room: ROOM, own, spot }) || pickCard(cards, SMALL, { room: ROOM, own, spot });
+  if (!c) return (H.booth = null);
   H.booth = run.decorate({
-    id: "booth", zone: "centre-top", at: at.at, inset: 4, sink: 2, w: S.walls.w, h: S.walls.h, pick: onCardEl(at.el), grow: fadeIn, leave: fadeOut,
-    data: { ...state, wind, el: at.el, guest: at.width >= GUESTS },
+    id: "booth", zone: "centre-top", at: 0.5, inset: 4, sink: 2, w: S.walls.w, h: S.walls.h, pick: onCardEl(c.el), grow: fadeIn, leave: fadeOut,
+    data: { ...state, wind, el: c.el, guest: c.width >= GUESTS },
     draw: (box) => { box.el.innerHTML = SLOTS.map((k) => slotHtml(S, k, box.data)).join(""); swayIn(box); },
   });
   return H.booth;
@@ -475,7 +437,8 @@ function spots(X) {
   const at = (ax) => onLeg(L, b.x + ax * 2);
   return { b, seat: (who) => at(SEATS[who][0]), face: (who) => SEATS[who][1], left: onLeg(L, b.x - 14), right: onLeg(L, b.x + b.w + 14), mid: at(34), pt: (ax, ay) => ({ x: b.x + ax * 2, y: b.y + ay * 2 }) };
 }
-const carry = (a, sp, look, dx = 4, dy = 0.42) => wearFrame(a.el, sp, Math.round(a.w / 2) + dx, Math.round(a.h * dy), look, 0);
+// What a figure carries, pinned at its hands (look "carried", so propDrop takes it off).
+const carry = (X, a, sp, dx = 4, dy = 0.42) => X.run.wear(a.el, sp, Math.round(a.w / 2) + dx, Math.round(a.h * dy), "carried");
 // The family comes out to the booth: each steps in at its side and walks in
 // (to its seat, or to x); `with`: what each carries in.
 async function family(X, o = {}) {
@@ -483,7 +446,7 @@ async function family(X, o = {}) {
   const pa = actor(X, "parent", !!o.lone), k = kid ? actor(X, "kid", false) : null;
   const go = async (a, who, from, to, d0, sp) => {
     await routeStepIn(X, a, from, d0);
-    const held = sp && carry(a, sp, "carried");
+    const held = sp && carry(X, a, sp);
     if (sp) a.still = F.hold;
     await $(X.C.walk(a, X.L, to));
     return held;
@@ -497,7 +460,8 @@ async function family(X, o = {}) {
   if (k) X.C.pose(k, F.stand, kx <= at.mid ? 1 : -1);
   return { pa, k, at, ph, kh };
 }
-const drop = (a, el) => { if (el) el.remove(); if (a) a.still = undefined; };
+// What a figure carries put down: the shared propDrop, and its arms free.
+const handsFree = (a) => { if (a) { propDrop(a, "carried"); a.still = undefined; } };
 const sitDown = (X, list) => list.filter(Boolean).forEach(([a, who]) => X.C.pose(a, F.sit, SEATS[who][1]));
 // Talk and singing: a few notes rise from the table.
 function sing(X, list) {
@@ -527,15 +491,14 @@ async function eat(X, list, ms) {
 async function guestIn(X, f, dish) {
   if (!X.booth.data.guest) return null;
   const { C, legs, k } = X, at = f.at, m = { a: actor(X, "guest", true) }, slip = { on: X.slip }, near = legDir(X.L) > 0 ? at.left : at.right;
-  const held = dish && carry(m.a, X.S.dish, "carried", 3, 0.36);
-  if (dish) m.a.still = F.hold;
+  if (dish) { carry(X, m.a, X.S.dish, 3, 0.36); m.a.still = F.hold; }
   if (legs.length > 1 && k > 0) await $(walkRoute(C, legs, m, k, near, { slip: () => slip.on && !(slip.on = false) }));
   else await routeStepIn(X, m.a, near, near < at.mid ? 1 : -1);
   C.pose(m.a, F.stand, at.seat("guest") > m.a.x ? 1 : -1);
   await hold(X, f.pa, F.reach, 900, 1);
   C.pose(f.pa, F.sit, 1);
   await $(C.walk(m.a, X.L, at.seat("guest")));
-  if (dish) { drop(m.a, held); await swap(X.run, X.booth, "table", 4, 600); }
+  if (dish) { handsFree(m.a); await swap(X.run, X.booth, "table", 4, 600); }
   return m.a;
 }
 
@@ -558,7 +521,7 @@ const BEATS = {
     const f = await family(X, { kid: false, px: at.pt(22, 0).x });
     await hold(X, f.pa, F.reach, 1200, -1);
     await hold(X, f.pa, F.look, 1500, 1);
-    if (starsOut(X.ctx)) { mark(X, "stars"); await swap(run, X.booth, "stars", 1, 2000); } else await $(C.wait(1000));
+    if (starsOut(X.ctx)) { mark(X, "sky"); await swap(run, X.booth, "stars", 1, 2000); } else await $(C.wait(1000));
     nod(run, f.pa);
     await $(C.wait(800));
     await goIn(X, f.pa);
@@ -569,7 +532,7 @@ const BEATS = {
     const at = spots(X), f = await family(X, { px: at.mid, kx: at.pt(54, 0).x, pc: X.S.branches });
     await hold(X, f.pa, F.reach, 700, 1);
     mark(X, "roof");
-    drop(f.pa, f.ph);
+    handsFree(f.pa);
     await swap(X.run, X.booth, "roof", 1, 1200);
     X.C.pose(f.pa, F.stand, 1);
     nod(X.run, f.k);
@@ -582,7 +545,7 @@ const BEATS = {
   hang: async (X) => {
     const { run, booth } = X, at = spots(X), f = await family(X, { px: at.pt(16, 0).x, kx: at.pt(36, 0).x, kc: X.S.apple });
     const st = X.D.st, from = Math.min(6, st.hung | 0), to = Math.min(6, from + 2);
-    drop(f.k, f.kh);
+    handsFree(f.k);
     for (let i = from; i < to; i++) {
       await $(X.C.walk(f.pa, X.L, onLeg(X.L, at.pt(HANG_AT[i][0] - 5, 0).x)));
       await hold(X, f.k, F.hold, 700, f.k.x > f.pa.x ? -1 : 1);
@@ -627,11 +590,12 @@ const BEATS = {
     await $(X.C.wait(3500));
     return goIn(X, f.k, f.pa);
   },
-  // breakfast in the booth (the four kinds lying on the table, as planned)
+  // breakfast in the booth (the four kinds lying on the table, as planned;
+  // the plates then at its right end)
   breakfast: async (X) => {
     const f = await family(X, { pc: X.S.plate });
-    drop(f.pa, f.ph);
-    await swap(X.run, X.booth, "table", 2, 600);
+    handsFree(f.pa);
+    await swap(X.run, X.booth, "table", X.P.kinds ? 5 : 2, 600);
     await eat(X, [[f.pa, "parent"], [f.k, "kid"]], 6000);
     return goIn(X, f.k, f.pa);
   },
@@ -650,7 +614,7 @@ const BEATS = {
   first: (X) => BEATS.supper(X, true),
   supper: async (X, first) => {
     const f = await family(X, X.booth.data.table < 2 ? { pc: X.S.plate } : {});
-    if (f.ph) { drop(f.pa, f.ph); await swap(X.run, X.booth, "table", 2, 600); }
+    if (f.ph) { handsFree(f.pa); await swap(X.run, X.booth, "table", 2, 600); }
     const g = await guestIn(X, f, false);
     const list = [[f.pa, "parent"], [f.k, "kid"], g && [g, "guest"]].filter(Boolean);
     sitDown(X, list);
@@ -687,7 +651,7 @@ const BEATS = {
     const f = await family(X), g = await guestIn(X, f, false), list = [[f.pa, "parent"], [f.k, "kid"], g && [g, "guest"]].filter(Boolean);
     await eat(X, list, 4000);
     list.forEach(([a, who]) => X.C.pose(a, a === f.k ? F.point : F.look, SEATS[who][1]));
-    if (starsOut(X.ctx)) { mark(X, "stars"); await swap(X.run, X.booth, "stars", 1, 2000); }
+    if (starsOut(X.ctx)) { mark(X, "sky"); await swap(X.run, X.booth, "stars", 1, 2000); }
     await $(X.C.wait(1800));
     list.forEach(([a]) => nod(X.run, a));
     await $(X.C.wait(900));
@@ -699,14 +663,14 @@ const BEATS = {
     sitDown(X, list);
     await $(C.wait(1200));
     await hold(X, f.pa, F.hold, 900, 1);
-    const held = [carry(f.pa, S.plate, "carried"), carry(f.k, S.plate, "carried", 3, 0.45)];
+    carry(X, f.pa, S.plate); carry(X, f.k, S.plate, 3, 0.45);
     f.pa.still = F.hold; f.k.still = F.hold;
     C.pose(f.pa, F.hold, 1); C.pose(f.k, F.hold, -1);
     mark(X, "indoors");
     await Promise.all([swap(run, booth, "table", 0, 900), swap(run, booth, "candles", 0, 900), swap(run, booth, "kinds", 0, 900)]);
     const at = spots(X);
     await Promise.all([C.walk(f.pa, X.L, at.left), C.walk(f.k, X.L, at.right)]);
-    held.forEach((h) => h.remove());
+    handsFree(f.pa); handsFree(f.k);
     return goIn(X, f.k, f.pa);
   },
   // the rain goes on: the booth empty, the parent looks at the roof under an umbrella
@@ -720,7 +684,7 @@ const BEATS = {
   // dry again: the plates carried back out, the bench wiped, the family sits
   back: async (X) => {
     const f = await family(X, { pc: X.S.plate, kc: X.S.plate });
-    drop(f.pa, f.ph); drop(f.k, f.kh);
+    handsFree(f.pa); handsFree(f.k);
     mark(X, "back");
     await swap(X.run, X.booth, "table", 2, 700);
     await hold(X, f.pa, [F.hold, F.stand, F.hold], 1300, 1);
@@ -743,16 +707,16 @@ async function boothOnly(X) {
   if (b === "candles") { mark(X, "candles"); return swap(run, d, "candles", 2, 500); }
   if (b === "indoors") { mark(X, "indoors"); return Promise.all([swap(run, d, "table", 0, 900), swap(run, d, "candles", 0, 900)]); }
   if (b === "back") { mark(X, "back"); return swap(run, d, "table", 2, 700); }
-  if (b === "breakfast" || b === "supper") return swap(run, d, "table", 2, 700);
+  if (b === "breakfast" || b === "supper") return swap(run, d, "table", P.kinds ? 5 : 2, 700);
   if (b === "guests") return swap(run, d, "table", 4, 700);
-  if ((b === "stars" || b === "sleep") && starsOut(X.ctx)) { mark(X, "stars"); return swap(run, d, "stars", 1, 2000); }
+  if ((b === "stars" || b === "sleep") && starsOut(X.ctx)) { mark(X, b === "sleep" ? "sky" : "stars"); return swap(run, d, "stars", 1, 2000); }
   return true;
 }
 function stroll(X0) {
   const { run, side } = X0, eve = X0.ctx.part === "lead";
   return castPass(run, { side, legs: null }, async (C) => {
     const X = { ...X0, C }, a = actor(X, eve ? "parent" : "guest", true);
-    carry(a, eve ? X.S.branches : X.S.dish, "carried", 3, 0.36);
+    carry(X, a, eve ? X.S.branches : X.S.dish, 3, 0.36);
     a.still = F.hold;
     return C.stroll(a, side, 11000);
   });

@@ -1,9 +1,10 @@
 // Sukkot on the mock dashboard: the booth on a card; on the eve by day the
 // roof finished (half, then full) and the pieces hung; at dusk on the eve
-// the two candles lit, steady; the third day's morning breakfast with the
-// four kinds on the table, and none on a Saturday; the small hours with
-// someone asleep in the booth; the evening's stars on a clear night; rain
-// moving the plates indoors; the real date with the show switched on.
+// the two candles lit, steady; the third day's morning breakfast (the four
+// kinds on the table as FOUR_KINDS says), and none on a Saturday; the small
+// hours with someone asleep in the booth, and nobody in falling snow; snow
+// on the roof and on heads at a meal; the evening's stars on a clear night;
+// rain moving the plates indoors; the real date with the show switched on.
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -45,10 +46,11 @@ describe("Sukkot", () => {
     assert.equal(await p.evaluate(() => { const g = T.decor("booth").pop().querySelectorAll('[data-slot="candles"] .glow'); return [...g].map((x) => getComputedStyle(x).animationName).join(); }), "none,none");
   }, { mode: "window", cfg: cfg("lead", { condition: "partlycloudy", phase: "dusk", rising: false }), timeout: 90000 });
 
-  h.test("the third day's morning: breakfast, the four kinds lying on the table, no candles", async (p) => {
+  h.test("the third day's morning: breakfast (the four kinds on the table only with FOUR_KINDS), no candles", async (p) => {
     await install(p);
-    await until(p, () => __booth() && __booth().kinds === 1, null, 15000);
-    await until(p, () => __booth().table === 2, null, 25000);
+    const kinds = await p.evaluate(() => sfTest.season("sukkot-us").internals.FOUR_KINDS ? 1 : 0);
+    await until(p, (k) => __booth() && __booth().kinds === k, kinds, 15000);
+    await until(p, (k) => __booth().table === (k ? 5 : 2), kinds, 25000);
     assert.equal(await p.evaluate(() => __ever(6000, () => __booth().candles > 0)), false);
   }, { mode: "window", cfg: cfg("day:2", { condition: "sunny", phase: "morning", rising: true }, "2027-10-18"), timeout: 90000 });
 
@@ -63,6 +65,18 @@ describe("Sukkot", () => {
     await until(p, () => __booth() && __booth().bag === 1, null, 15000);
     await until(p, () => __seen("parent").length === 1, null, 20000);
   }, { mode: "window", cfg: cfg("day:2", { condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
+
+  h.test("snow, the afternoon: snow on the roof's branches and on the heads at the meal", async (p) => {
+    await install(p);
+    await until(p, () => __booth() && __booth().snow === 1, null, 15000);
+    await until(p, () => __seen("parent").some((a) => a.querySelector('[data-look="snow"]')), null, 20000);
+  }, { mode: "window", cfg: cfg("day:3", { condition: "snowy", phase: "afternoon", temperature: -1 }), timeout: 90000 });
+
+  h.test("snow in the small hours: nobody asleep in the booth; the parent looks it over", async (p) => {
+    await install(p);
+    await until(p, () => __booth() && __booth().snow === 1 && __seen("parent").length === 1, null, 20000);
+    assert.equal(await p.evaluate(() => __ever(4000, () => __booth().bag > 0)), false);
+  }, { mode: "window", cfg: cfg("day:2", { condition: "snowy", phase: "night", rising: true, temperature: 1 }), timeout: 90000 });
 
   h.test("rain over the evening meal: the plates carried in, the table bare, the parent under no umbrella at the booth", async (p) => {
     await install(p);

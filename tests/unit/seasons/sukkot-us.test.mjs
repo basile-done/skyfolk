@@ -1,7 +1,8 @@
 // Sukkot (United States): 15 Tishrei for seven days with the eve before it;
 // the booth's form (three walls, a roof of loose branches with real gaps,
 // more shade than sun), what hangs in it, the four kinds lying on the table
-// by day (the counts fixed, never on a Saturday or in rain), the two
+// at breakfast when FOUR_KINDS is on (the counts fixed, never on a Saturday
+// or in rain), the two
 // candles on the candle evenings only, one scene per part, day and time of
 // day, the date's memory, rain moving the meal indoors and back, and every
 // weather.
@@ -133,13 +134,13 @@ describe("the story", () => {
     }
     assert.equal(I.plan(ctx({ dayIndex: 1, phase: "dusk" })).table, 1, "other evenings: the table laid as the supper opens");
   });
-  test("the four kinds: on the table by day on the main days only, never on a Saturday, never in rain, never at night", () => {
-    assert.equal(I.FOUR_KINDS, true);
+  test("the four kinds (FOUR_KINDS): on the table at breakfast on the main days only, never on a Saturday, never in rain, never later in the day", () => {
+    assert.equal(typeof I.FOUR_KINDS, "boolean");
     for (const [label, e] of DAYS) for (const c of cells(e)) {
-      const day = c.phase === "dawn" || c.phase === "morning" || c.phase === "afternoon";
-      assert.equal(I.plan({ ...c, date: date(2027, 10, 18) }).kinds, day && label !== "eve", `${label} ${c.phase}`);
+      const day = c.phase === "dawn" || c.phase === "morning", p = I.plan({ ...c, date: date(2027, 10, 18) });
+      assert.equal(p.kinds, I.FOUR_KINDS && day && label !== "eve", `${label} ${c.phase}`);
     }
-    assert.equal(I.plan(ctx({ date: date(2027, 10, 16) })).kinds, false, "16 October 2027 is a Saturday");
+    assert.equal(I.plan(ctx({ phase: "morning", rising: true, date: date(2027, 10, 16) })).kinds, false, "16 October 2027 is a Saturday");
     for (const d of [[2028, 10, 7], [2029, 9, 29], [2030, 10, 12], [2031, 10, 4]]) assert.equal(I.sabbath({ phase: "morning", date: date(...d) }), true, d.join("-"));
     assert.equal(I.sabbath({ phase: "dusk", rising: false, date: date(2027, 10, 22) }), true, "a Friday from dusk");
     assert.equal(I.sabbath({ phase: "morning", date: date(2027, 10, 22) }), false);
@@ -150,6 +151,7 @@ describe("the story", () => {
     assert.deepEqual([I.plan(c).beat, I.plan(c).bag], ["sleep", true]);
     for (const f of ["rain", "storm", "exceptional"]) assert.deepEqual([I.plan({ ...c, family: f }).beat, I.plan({ ...c, family: f }).bag], ["watch", false], f);
     assert.equal(I.plan({ ...c, band: "freezing" }).beat, "watch");
+    assert.deepEqual([I.plan({ ...c, family: "snow" }).beat, I.plan({ ...c, family: "snow" }).bag], ["watch", false], "nobody sleeps out in falling snow");
     assert.equal(I.SLEEPS_OUT, true);
   });
   test("the evening: supper, then the stars in turn; the stars only on a clear or partly cloudy night; the seventh day's last", () => {
@@ -160,10 +162,12 @@ describe("the story", () => {
     for (const [f, cond] of Object.entries(FAMILIES)) assert.equal(I.starsOut({ phase: "night", family: f, condition: cond }), f === "clear" || f === "partly", f);
     assert.equal(I.starsOut({ phase: "afternoon", family: "clear" }), false);
     assert.equal(I.plan(c, { stars: true }).stars, true, "once seen, the stars stay for the date");
+    const slept = I.marked({}, "sky");
+    assert.deepEqual([slept.stars, slept.n | 0, I.plan(c, slept).beat], [true, 0, "supper"], "the stars seen in the small hours: the evening still opens with supper");
     assert.equal(I.plan({ ...c, family: "cloudy" }, { stars: true }).stars, false);
   });
-  test("rain over a meal: indoors until carried in, then the empty booth; dry with wet cards: back out (COMES_BACK), then the meal", () => {
-    assert.equal(I.COMES_BACK, true);
+  test("rain over a meal: indoors until carried in, then the empty booth; dry with wet cards: back out (COMES_BACK) or still empty, then the meal", () => {
+    assert.equal(typeof I.COMES_BACK, "boolean");
     for (const f of ["rain", "storm", "exceptional"]) for (const c of cells({ family: f })) {
       const p = I.plan(c);
       if (c.phase === "night" && c.rising) continue;
@@ -172,9 +176,15 @@ describe("the story", () => {
       const q = I.plan(c, { in: true });
       assert.deepEqual([q.beat, q.table, q.candles], ["empty", 0, 0]);
     }
-    const dry = ctx({ family: "cloudy", wet: 2 });
-    assert.deepEqual([I.plan(dry).beat, I.plan(dry).table], ["back", 0]);
+    const dry = ctx({ family: "cloudy", wet: 2 }), st = I.marked({}, "indoors");
+    assert.deepEqual([I.plan(dry, st).beat, I.plan(dry, st).table], I.COMES_BACK ? ["back", 0] : ["empty", 0]);
     assert.equal(I.plan(dry, { back: true }).beat, "guests");
+    assert.equal(I.plan(ctx({ family: "cloudy" }), st).beat, "guests", "dry cards: the meal as usual");
+    // a second shower in the same date plays again: carried in, then (COMES_BACK) back out
+    const back = I.marked(st, "back"), again = I.marked(back, "indoors");
+    assert.deepEqual([back.in, back.back, again.in, again.back], [false, true, true, false]);
+    assert.equal(I.plan(ctx({ family: "rain" }), back).beat, "indoors", "rain after the plates came back: carried in again");
+    if (I.COMES_BACK) assert.equal(I.plan(dry, again).beat, "back", "and out again once it stops");
     assert.equal(I.plan(ctx({ ...EVE, family: "rain", phase: "morning", rising: true })).beat, "roof", "on the eve by day the work goes on in rain");
   });
   test("the four kinds of day all tell the story without waiting for a phase", () => {
@@ -197,6 +207,14 @@ describe("the story", () => {
 });
 
 describe("the art", () => {
+  test("the table: the loaf and honey only on the candle evenings' frame; the four kinds cover none of what stands on the table at breakfast", () => {
+    const f = I.ART.table.frames, has = (rows, re) => re.test(rows.join(""));
+    assert.deepEqual(f.map((rows) => has(rows, /D/)), [false, false, false, true, false, false], "the loaf");
+    assert.deepEqual(f.map((rows) => has(rows, /W/)), [false, false, false, false, true, false], "the guest's dish, on its own frame");
+    const k = I.kinds(), laid = f[5];
+    for (let y = 0; y < 34; y++) for (let x = 0; x < 68; x++) if (/[^.o]/.test(k[y][x])) assert.match(laid[y][x], /[.oZV]/, `the kinds over the table's things at ${x},${y}`);
+    for (const p of I.ART.table.frames.slice(2)) assert.ok(/[O]/.test(p.join("")), "plates laid");
+  });
   test("people: every frame of a sheet the same size; the parent and the guest 12 × 18, the child 10 × 14; eleven frames each", () => {
     for (const [k, w, h] of [["parent", 12, 18], ["guest", 12, 18], ["kid", 10, 14]]) {
       assert.equal(I.PEOPLE[k].length, 11, k);
@@ -219,6 +237,6 @@ describe("the art", () => {
   });
   test("nothing drawn above the booth: the roof's top row is the picture's top; no cup on the table", () => {
     for (const f of I.ART.table.frames) assert.ok(!f.join("").includes("R"), "no flame or cup in the table");
-    assert.equal(I.ART.table.frames.length, 5);
+    assert.equal(I.ART.table.frames.length, 6);
   });
 });
