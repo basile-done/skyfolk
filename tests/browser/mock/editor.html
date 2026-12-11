@@ -17,6 +17,7 @@
                         form of a slot, .fire(value) fires value-changed
     later=1             do not open the editor; window.openEditor() does
     country=<code>      hass.config.country (default RO; country=none: none set)
+    loc=none            no hass.config.latitude and longitude (default 52, 5)
     dialog=1            the editor inside a scrolling box of 560 x 620 px
                         (window.box), standing in for Home Assistant's
                         dialog; window.inView(el) says whether an element
@@ -167,7 +168,7 @@ window.hass = {
     "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } },
     "sensor.temperature": { entity_id: "sensor.temperature", state: "12", attributes: {} },
   },
-  locale: { language: "en-GB" }, language: "en", config: { ...(Q.get("country") === "none" ? {} : { country: Q.get("country") || "RO" }) }, themes: { darkMode: false },
+  locale: { language: "en-GB" }, language: "en", config: { ...(Q.get("country") === "none" ? {} : { country: Q.get("country") || "RO" }), ...(Q.get("loc") === "none" ? {} : { latitude: 52, longitude: 5 }) }, themes: { darkMode: false },
 };
 window.changes = [];
 window.leaks = [];

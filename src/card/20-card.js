@@ -29,18 +29,21 @@ function stubWeather(states) {
 
 // The sun the card follows: its sun entity (`id`, default sun.sun) while
 // that is there and available; else, when Home Assistant knows the home's
-// location (hass.config.latitude and longitude), the sun computed in the
-// browser for time `at` (SF.sunAt: elevation, rising, next_midnight; no
-// request); else the entity as it is (missing or unavailable: the afternoon,
-// as before). → { sun, computed }.
+// location (hass.config.latitude and longitude, SF.homePlace), the sun
+// computed in the browser for time `at` (SF.sunAt: elevation, rising,
+// next_midnight; no request); else, when Home Assistant's config is there
+// but has no usable location, the clock sun (SF.clockSunAt: a fixed day of
+// 07:00 to 19:00, the same attributes); else (no config at all: not Home
+// Assistant's hass) the entity as it is (the afternoon). → { sun, computed,
+// clock }.
 const finiteOf = (v) => (v == null || v === "" ? NaN : Number(v));
 function sunOf(hass, id, at = Date.now()) {
   const s = hass && hass.states && id ? hass.states[id] : undefined;
-  if (s && s.state !== "unavailable" && s.state !== "unknown") return { sun: s, computed: false };
-  const c = (hass && hass.config) || {}, lat = finiteOf(c.latitude), lon = finiteOf(c.longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(at)) return { sun: s, computed: false };
-  const a = SF.sunAt(lat, lon, at);
-  return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true };
+  if (s && s.state !== "unavailable" && s.state !== "unknown") return { sun: s, computed: false, clock: false };
+  const c = hass && hass.config && typeof hass.config === "object" ? hass.config : null, place = SF.homePlace(c);
+  if (!c || !Number.isFinite(at)) return { sun: s, computed: false, clock: false };
+  const a = place ? SF.sunAt(place.lat, place.lon, at) : SF.clockSunAt(at);
+  return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true, clock: !place };
 }
 
 // Dev build: is a release card (`names`) in this card's view?
@@ -193,7 +196,7 @@ class SkyfolkCard extends HTMLElement {
     const noWeather = !entity && !w;
     if (noWeather) condition = phase === "night" ? "clear-night" : "sunny";
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, sunComputed: found.computed, noWeather, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, sunComputed: found.computed, sunClock: !!found.clock, noWeather, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {

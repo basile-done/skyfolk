@@ -341,12 +341,15 @@ const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k
 // "unavailable"), else null }. Nothing before hass arrives.
 function missing(raw, h) {
   const st = h && h.states, cfg = gated(raw);
-  if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null };
+  if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null, clock: false };
   const id = typeof cfg.sun === "string" && cfg.sun ? cfg.sun : CONFIG_DEFAULTS.sun, s = st[id];
   const wid = typeof cfg.entity === "string" && cfg.entity ? cfg.entity : null;
   const weather = wid ? (st[wid] ? null : "entity") : Object.keys(st).some((k) => k.startsWith("weather.")) ? null : "none";
   const off = !s ? "absent" : s.state === "unavailable" || s.state === "unknown" ? "unavailable" : null;
-  return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off };
+  // without the sun entity and without a location, the card follows the
+  // clock sun (card/20-card.js sunOf, SF.clockSunAt): a fixed day
+  const clock = !!off && !!h.config && typeof h.config === "object" && !SF.homePlace(h.config);
+  return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off, clock };
 }
 
 // What the weather entity the card follows does not give, and how the

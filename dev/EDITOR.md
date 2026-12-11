@@ -447,7 +447,11 @@ ways out (`vbTip.*` in the text table):
   texts: the Sun integration is missing (the default `sun.sun` is absent;
   how to add it), the configured sun entity is not found (check the `sun`
   option), or it is unavailable or unknown (the card works out the time of
-  day from the home's location meanwhile).
+  day from the home's location meanwhile). When Home Assistant has no
+  usable location either (`missing().clock`, `SF.homePlace`), each has a
+  `…Clock` text instead (`noSunClock`, `sunOffClock`, `noSunIdClock`, with
+  their `NoSky` forms): the sky follows a fixed day of 07:00 to 19:00, and
+  the location is set under Settings, System, General.
 - **Bands:** five whole-number fields, cold, cool, mild, warm and hot
   (`bands`), each empty until set; a value is written only when it differs
   from the default (`BANDS_DEFAULT`), within `BAND_RANGE`. Bounds out of

@@ -3,7 +3,7 @@
 export const version = "0.3.1";
 export default function (K) {
 "use strict";
-const { $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn } = K;
+const { $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -237,10 +237,17 @@ const TEXT = {
   reducedNote: "Animations are turned off on this device (reduced motion), so the card plays no shows here and the sky stays still. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
   reducedNoteNoSky: "Animations are turned off on this device (reduced motion), so the card plays no shows here. The ▶ preview still plays, with motion forced, for one window. Other devices are not affected.",
   // what the card needs and does not find (Home Assistant's own menu names)
-  noSun: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the sky stays in the afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
+  noSun: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General). To add it: Settings, Devices & services, Add integration, Sun.",
   sunOff: "The sun entity ({id}) is unavailable right now. Until it is back, the card works out the time of day from the home's location (Settings, System, General).",
   noSunId: "The sun entity ({id}) was not found. Check the sun option (Advanced). Until it is right, the card works out the time of day from the home's location (Settings, System, General).",
-  noSunNoSky: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General); without a location the shows take it to be afternoon. To add it: Settings, Devices & services, Add integration, Sun.",
+  noSunNoSky: "No sun entity ({id}) found: the Sun integration is missing. The card works out the time of day from the home's location instead (Settings, System, General). To add it: Settings, Devices & services, Add integration, Sun.",
+  // ...and no location set in Home Assistant either: the clock sun (SF.clockSunAt)
+  noSunClock: "No sun entity ({id}) found: the Sun integration is missing, and no location is set in Home Assistant, so the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General. To add the Sun integration: Settings, Devices & services, Add integration, Sun.",
+  noSunClockNoSky: "No sun entity ({id}) found: the Sun integration is missing, and no location is set in Home Assistant, so the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General. To add the Sun integration: Settings, Devices & services, Add integration, Sun.",
+  sunOffClock: "The sun entity ({id}) is unavailable right now, and no location is set in Home Assistant, so until it is back the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  sunOffClockNoSky: "The sun entity ({id}) is unavailable right now, and no location is set in Home Assistant, so until it is back the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  noSunIdClock: "The sun entity ({id}) was not found. Check the sun option (Advanced). No location is set in Home Assistant either, so until it is right the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
+  noSunIdClockNoSky: "The sun entity ({id}) was not found. Check the sun option (Advanced). No location is set in Home Assistant either, so until it is right the shows follow a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.",
   noWeatherId: "The weather entity {id} was not found, so the card shows \"Weather unavailable\" and the sky stays neutral. Pick another weather entity or remove the option.",
   noWeatherIdNoSky: "The weather entity {id} was not found, so the strip shows \"Weather unavailable\" and the shows play in a neutral weather (cloudy, cool). Pick another weather entity or remove the option.",
   // what a weather entity does not give (the card's fallbacks, card/20-card.js _scene, SF.feelsLike)
@@ -639,12 +646,15 @@ const alsoYaml = (cfg) => Object.keys(cfg).filter((k) => UNCONTROLLED.includes(k
 // "unavailable"), else null }. Nothing before hass arrives.
 function missing(raw, h) {
   const st = h && h.states, cfg = gated(raw);
-  if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null };
+  if (!st) return { weather: null, weatherId: null, sun: null, sunWhy: null, clock: false };
   const id = typeof cfg.sun === "string" && cfg.sun ? cfg.sun : CONFIG_DEFAULTS.sun, s = st[id];
   const wid = typeof cfg.entity === "string" && cfg.entity ? cfg.entity : null;
   const weather = wid ? (st[wid] ? null : "entity") : Object.keys(st).some((k) => k.startsWith("weather.")) ? null : "none";
   const off = !s ? "absent" : s.state === "unavailable" || s.state === "unknown" ? "unavailable" : null;
-  return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off };
+  // without the sun entity and without a location, the card follows the
+  // clock sun (card/20-card.js sunOf, SF.clockSunAt): a fixed day
+  const clock = !!off && !!h.config && typeof h.config === "object" && !SF.homePlace(h.config);
+  return { weather, weatherId: weather === "entity" ? wid : null, sun: off ? id : null, sunWhy: off, clock };
 }
 
 // What the weather entity the card follows does not give, and how the
@@ -2082,13 +2092,14 @@ class Editor {
   }
 
   // What a new hass redraws for: the locale, the date, the home (its country,
-  // and whether Skyfolk has its calendar), the entities (the lists), and what
-  // the weather entity gives (the Weather section's notes and header). Other
-  // state changes redraw nothing.
+  // and whether Skyfolk has its calendar), the entities (the lists), what
+  // the weather entity gives (the Weather section's notes and header), and
+  // the sun warning (the sun entity missing or unavailable, with or without
+  // a location: missing). Other state changes redraw nothing.
   keyOf(h) {
     const ids = Object.keys((h && h.states) || {}).filter((id) => /^(weather|sun)\./.test(id)).sort().join();
     const cfg = this.cfg || {};
-    return [localeOf(h), today(), homeFrom(h), uncoveredHome(), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
+    return [localeOf(h), today(), homeFrom(h), uncoveredHome(), ids, (({ sunWhy, clock }) => `${sunWhy}${clock}`)(missing(cfg, h)), weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
   }
 
   set lovelace(l) {
@@ -2401,7 +2412,7 @@ class Editor {
     }
     $(".ns").hidden = !miss.sun;
     const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
-    $(".ns").textContent = miss.sun ? skyTr(sunKey, { id: miss.sun }, ns) : "";
+    $(".ns").textContent = miss.sun ? skyTr(miss.clock ? `${sunKey}Clock` : sunKey, { id: miss.sun }, ns) : "";
     // the fold-away sections: what is set, in the closed header; a warning
     // there instead, and the section opens by itself (once per warning)
     const weatherWarn = miss.weather === "entity" ? tr("warn.noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("warn.noWeather") : notes.length ? notes[0].short : "";

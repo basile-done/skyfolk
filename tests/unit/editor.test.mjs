@@ -970,7 +970,7 @@ describe("the editor file", () => {
 
 describe("what the card needs and does not find", () => {
   const W = { state: "sunny", attributes: {} }, S = { state: "above_horizon", attributes: { elevation: 20, rising: true } };
-  const N = { weather: null, weatherId: null, sun: null, sunWhy: null };
+  const N = { weather: null, weatherId: null, sun: null, sunWhy: null, clock: false };
   test("a warning for no weather.* entity and for a missing or unavailable sun entity; none before hass", () => {
     assert.deepEqual(P.missing({}, null), N, "nothing known yet: no warning");
     assert.deepEqual(P.missing({}, { states: { "weather.home": W, "sun.sun": S } }), N);
@@ -985,6 +985,25 @@ describe("what the card needs and does not find", () => {
     assert.deepEqual(P.missing({ entity: "weather.x" }, { states: { "weather.home": W, "sun.sun": S } }), { ...N, weather: "entity", weatherId: "weather.x" }, "another weather entity does not hide it");
     assert.deepEqual(P.missing({ entity: "weather.home" }, { states: { "weather.home": W, "sun.sun": S } }), N, "present: no warning");
     assert.deepEqual(P.missing({ entity: "weather.home" }, { states: { "weather.home": { state: "unavailable", attributes: {} }, "sun.sun": S } }), N, "unavailable is not missing");
+  });
+  test("without the sun entity and without a location in Home Assistant: the clock sun, and the warning says so", () => {
+    const st = { "weather.home": W }, off = { "weather.home": W, "sun.sun": { state: "unavailable", attributes: {} } };
+    for (const config of [{}, { latitude: 0, longitude: 0 }, { latitude: null, longitude: 5 }, { latitude: "", longitude: "" }, { latitude: "x", longitude: 3 }])
+      assert.deepEqual(P.missing({}, { states: st, config }), { ...N, sun: "sun.sun", sunWhy: "absent", clock: true }, JSON.stringify(config));
+    assert.deepEqual(P.missing({}, { states: off, config: {} }), { ...N, sun: "sun.sun", sunWhy: "unavailable", clock: true });
+    for (const config of [{ latitude: 48.85, longitude: 2.35 }, { latitude: 0, longitude: 7 }, { latitude: "52", longitude: "5" }])
+      assert.equal(P.missing({}, { states: st, config }).clock, false, `a location: the computed sun (${JSON.stringify(config)})`);
+    assert.equal(P.missing({}, { states: st }).clock, false, "no config at all: as before");
+    assert.equal(P.missing({}, { states: { ...st, "sun.sun": S }, config: {} }).clock, false, "a sun entity: no clock sun");
+    for (const k of ["noSunClock", "sunOffClock", "noSunIdClock"]) {
+      const t = P.tr(k, { id: "sun.sun" });
+      assert.match(t, /no location is set in Home Assistant/i, k);
+      assert.match(t, /fixed day: sunrise at 07:00, sunset at 19:00/, k);
+      assert.match(t, /To set the location: Settings, System, General\./, k);
+      assert.match(P.skyTr(k, { id: "sun.sun" }, true), /the shows follow a fixed day/, `${k} without the sky`);
+    }
+    assert.match(P.tr("noSunClock", { id: "sun.sun" }), /Settings, Devices & services, Add integration, Sun/);
+    for (const k of ["noSun", "noSunNoSky"]) assert.doesNotMatch(P.TEXT[k], /afternoon/, `${k}: the afternoon is gone`);
   });
   test("what the weather entity does not give: no temperature (the sky stays \"cool\", the strip shows none); with feels like on, no humidity or no wind speed (an estimate: 50% humidity, a calm wind)", () => {
     const hass = (attributes, state = "sunny") => ({ states: { "weather.home": { state, attributes }, "sun.sun": S } });

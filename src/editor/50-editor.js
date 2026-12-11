@@ -348,13 +348,14 @@ class Editor {
   }
 
   // What a new hass redraws for: the locale, the date, the home (its country,
-  // and whether Skyfolk has its calendar), the entities (the lists), and what
-  // the weather entity gives (the Weather section's notes and header). Other
-  // state changes redraw nothing.
+  // and whether Skyfolk has its calendar), the entities (the lists), what
+  // the weather entity gives (the Weather section's notes and header), and
+  // the sun warning (the sun entity missing or unavailable, with or without
+  // a location: missing). Other state changes redraw nothing.
   keyOf(h) {
     const ids = Object.keys((h && h.states) || {}).filter((id) => /^(weather|sun)\./.test(id)).sort().join();
     const cfg = this.cfg || {};
-    return [localeOf(h), today(), homeFrom(h), uncoveredHome(), ids, weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
+    return [localeOf(h), today(), homeFrom(h), uncoveredHome(), ids, (({ sunWhy, clock }) => `${sunWhy}${clock}`)(missing(cfg, h)), weatherNotes(cfg, h).map((n) => n.text).join(), weatherValue(cfg, h)].join("|");
   }
 
   set lovelace(l) {
@@ -667,7 +668,7 @@ class Editor {
     }
     $(".ns").hidden = !miss.sun;
     const sunKey = miss.sunWhy === "unavailable" ? "sunOff" : miss.sun === CONFIG_DEFAULTS.sun ? "noSun" : "noSunId";
-    $(".ns").textContent = miss.sun ? skyTr(sunKey, { id: miss.sun }, ns) : "";
+    $(".ns").textContent = miss.sun ? skyTr(miss.clock ? `${sunKey}Clock` : sunKey, { id: miss.sun }, ns) : "";
     // the fold-away sections: what is set, in the closed header; a warning
     // there instead, and the section opens by itself (once per warning)
     const weatherWarn = miss.weather === "entity" ? tr("warn.noWeatherId", { id: miss.weatherId }) : miss.weather ? tr("warn.noWeather") : notes.length ? notes[0].short : "";

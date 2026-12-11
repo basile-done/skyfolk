@@ -93,6 +93,15 @@ says "No calendar for <your country> yet" (the name in your language;
 Skyfolk card's editor says the same and that you can follow other
 calendars from "Add a calendar".
 
+**A home with no location gets a fixed day.** Without the sun entity the
+card already worked out the sun from the home's location; with no
+location set in Home Assistant either (none, or 0, 0), the sky stayed in
+the afternoon. It now follows a fixed day, the same everywhere: sunrise
+at 07:00, noon at 13:00, sunset at 19:00 on the browser's clock, with
+dawn from about 06:30 and dusk until about 19:30. The shows read it as
+they read the Sun integration. The editor's warning says so, and that the
+location is set under **Settings → System → General**.
+
 **The editor shows the calendars in one fixed order:** the Netherlands,
 Germany, the United States, Romania, France, Portugal, Serbia, in "Add a
 calendar", the followed rows and the summary line. The YAML keeps its own

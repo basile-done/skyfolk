@@ -231,8 +231,17 @@ preview:                      # force any subset of the inputs
   and `longitude` (`SF.sunAt` in core/10-sky.js: `elevation`, `rising`,
   `next_midnight`), which the phase, `rising` and the date read like the
   entity's; `_sc.sunComputed` says so, and such a card re-reads it once a
-  minute (`_sunWatch`). Without a location the old behaviour stays (the
-  afternoon, or night for `clear-night`). Without any weather entity the
+  minute (`_sunWatch`). Without a usable location (`SF.homePlace`:
+  latitude or longitude not a finite number, or both exactly 0) the clock
+  sun stands in (`SF.clockSunAt`: a fixed day, elevation 45° · sin(π (t −
+  7) / 12) for the local clock time t in hours: sunrise 07:00, noon 13:00,
+  sunset 19:00, solar midnight 01:00, `rising` from 01:00 to 13:00,
+  `next_midnight` the next 01:00), through the same path (`computed` and
+  `_sc.sunComputed` true, `_sc.sunClock` true, the same minute watch); its
+  clock reads are the only entries of the clock scan's allow-list
+  (tests/unit/clock.test.mjs). A hass without any `config` (not Home
+  Assistant's) keeps the old behaviour (the afternoon, or night for
+  `clear-night`). Without any weather entity the
   scene's condition is `sunny` or `clear-night` (`_sc.noWeather`) and the
   strip says "No weather entity".
 - **Shows that take turns.** When several shows are due on a date (main

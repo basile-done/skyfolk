@@ -451,6 +451,18 @@ describe("the editor, other cases", () => {
     assert.deepEqual(await p.evaluate(() => window.changes.length), 0, "a warning writes nothing");
   }, { haform: true, query: { later: "1" } });
 
+  edTest("no sun entity and no location in Home Assistant: the warning says the sky follows a fixed day of 07:00 to 19:00 and where the location is set; a location brings the usual words back", async (p) => {
+    const ns = () => p.evaluate(() => { const w = window.ed.shadowRoot.querySelector(".adv .ns"); return w.hidden ? null : w.textContent; });
+    await p.evaluate(() => { const { "sun.sun": _, ...states } = window.hass.states; window.hass = { ...window.hass, states }; window.openEditor(); });
+    await ready(p);
+    assert.match(await ns(), /^No sun entity \(sun\.sun\) found: the Sun integration is missing, and no location is set in Home Assistant, so the sky follows a fixed day: sunrise at 07:00, sunset at 19:00\. To set the location: Settings, System, General\./);
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "sun.sun": { entity_id: "sun.sun", state: "unavailable", attributes: {} } } }; window.ed.hass = window.hass; });
+    assert.match(await ns(), /^The sun entity \(sun\.sun\) is unavailable right now, and no location is set in Home Assistant.*fixed day: sunrise at 07:00, sunset at 19:00/);
+    await p.evaluate(() => { window.hass = { ...window.hass, config: { ...window.hass.config, latitude: 52, longitude: 5 } }; window.ed.hass = window.hass; });
+    assert.match(await ns(), /^The sun entity \(sun\.sun\) is unavailable right now\. Until it is back, the card works out the time of day from the home's location/);
+    assert.deepEqual(await p.evaluate(() => window.changes.length), 0, "a warning writes nothing");
+  }, { haform: true, query: { later: "1", loc: "none" } });
+
 
   // Shows without the sky (docs/DECISIONS.md, "Shows without the sky").
   edTest("\"Sky and weather\" leads the Sky section: off hides the sliders (their values kept) and writes only sky: false; the texts follow; on again leaves it out", async (p) => {

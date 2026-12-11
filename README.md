@@ -93,8 +93,10 @@ is under [Configuration](#configuration).
   not, add it under **Settings → Devices & services → Add integration →
   Sun**. Without it (or while it is unavailable) the card works out the
   sun's position in the browser from the home's location (**Settings →
-  System → General**); without a location either, the sky stays in the
-  afternoon.
+  System → General**). Without a location either, the sky follows a fixed
+  day, the same everywhere: sunrise at 07:00, sunset at 19:00 on the
+  browser's clock (dawn from about 06:30, dusk until about 19:30); set the
+  location under **Settings → System → General** for the real one.
 - **A weather entity** (any `weather.*`, for example from the Met.no or
   Open-Meteo integration: **Settings → Devices & services → Add
   integration**). Without one the card plays a clear sky and its strip says
@@ -319,7 +321,7 @@ All options:
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `entity` | first `weather.*` entity | The weather entity the sky and the shows follow. |
-| `sun` | `sun.sun` | The sun entity; its elevation sets the time of day (night, dawn, morning, afternoon, dusk). Missing or unavailable: the sun computed in the browser from the home's location. |
+| `sun` | `sun.sun` | The sun entity; its elevation sets the time of day (night, dawn, morning, afternoon, dusk). Missing or unavailable: the sun computed in the browser from the home's location; without a location, a fixed day of 07:00 to 19:00. |
 | `sky` | `true` | `false`: no sky behind the dashboard and no puddles; the dashboard keeps its own background and theme. The weather strip stays, and the shows still play and follow the real weather. The editor's "Sky and weather" switch. Since 0.3.0. |
 | `intensity` | `100` | Speed and strength of the sky's animation, in percent: a whole number from 30 to 150. Set by hand, it needs `versions: { intensity: 2 }` (below). |
 | `feels_like` | `true` | Colour the sky by the "feels like" temperature (from temperature, humidity and wind); `false` uses the plain temperature. |
