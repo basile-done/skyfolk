@@ -1,0 +1,42 @@
+{
+  "id": "noche-de-san-juan-us",
+  "summary": "Noche de San Juan is the night of 23 June in Puerto Rico, the eve of Saint John the Baptist's day. Families and friends fill the beaches from the afternoon with folding chairs, coolers, food and music, and small fires burn on the sand. At midnight they go into the sea and fall backwards into it an odd number of times, often seven, to leave bad luck behind and start a good year; inland the same is done in rivers and pools.",
+  "days": [
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "23 June, the Noche de San Juan",
+      "phases": { "small": "shore", "dawn": "shore", "morning": "shore", "afternoon": "arrive", "dusk": "fogata", "night": ["fogata", "plunge"] }
+    },
+    {
+      "match": { "part": "day", "day": 1 },
+      "title": "24 June, Saint John's day, from midnight",
+      "phases": { "small": "late", "dawn": "last", "morning": ["home", "shore"], "afternoon": "shore", "dusk": "shore", "night": "shore" }
+    }
+  ],
+  "scenes": {
+    "shore": "The sea rolls along the bottom of the screen and a lone walker crosses the cards, stopping on the widest one to look out to sea; on the morning of the 23rd the walker carries a folded chair, and on the 24th a patch of ash is left on the sand. These quiet hours are the show's own: no custom is recorded for them.",
+    "arrive": "In the afternoon of the 23rd a family carries folding chairs and a cooler over the cards to the widest one, sets them out round a mound of sand and turns on a radio, and notes rise. Later they sit, the child runs to the card's end to point at the sea, and a friend lays the wood for a fire. Three sources tell of the beaches filling from the afternoon with chairs, coolers, food and music.",
+    "fogata": "At dusk a friend crouches at the laid wood and a small fire comes up, steady and orange, a fogata on the sand; after rain the damp wood takes two tries. The family sits round it waiting, the radio plays and the father stands to look at the sea. Bonfires on the sand belong to the eve in three sources; in the show nobody jumps over it and someone always stays beside it.",
+    "plunge": "All but the grandmother get up from the fire and go down to the sea, wade in from both sides, the child hand in hand with its mother, turn and fall backwards into the water together, three or seven times, always an odd number, coming up with their arms in the air. The sources say it shakes off bad luck and brings a good year, the water cleansing. They do it at the clock's midnight; the show plays it in the evening of the 23rd.",
+    "late": "In the small hours of the 24th the fire has sunk to embers and the grandmother and a friend sit beside it, while the parents are still in the sea and fall backwards three more times before wading out. The sources place the plunge at midnight, which by the sun falls at the very end of the 23rd's evening, so the show plays it on both sides of that line.",
+    "last": "At first light the fire is ash and the chairs are still out. A mother and her child, hand in hand, and a friend fall backwards into the sea three times and come up with their arms raised, while the father waits by the camp. A plunge at dawn is the show's own; it is also where the plunge is seen where the night never darkens.",
+    "home": "In the morning of the 24th the family folds the chairs one by one, the radio is put away and the father lifts the cooler, and they walk off over the cards, leaving the ash on the sand. Packing up is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the wood will not catch and gives only a wisp, the radio is put away and everyone on the cards has an umbrella, but the bathers still go into the sea, bare-headed.",
+    "storm": "In a storm nobody goes into the sea: the chairs lie folded, there is no fire, and the family looks at the rough water, picks up its things and hurries off.",
+    "exceptional": "In exceptional weather nobody goes into the sea: the family looks at the water, picks up its chairs and cooler and hurries off.",
+    "snow": "In snow the chairs and heads carry snow, the fire still burns and steams, and the bathers fall back only three times, hugging themselves after each.",
+    "fog": "In fog the fire's glow is wider, the figures on the cards carry a soft light and the bathers keep close together in the middle of the sea.",
+    "freezing": "When it freezes the bathers fall back only three times and hug themselves after each, wade out quickly, and the chairs are drawn in close to the fire.",
+    "cold": "In the cold the bathers fall back only three times and hug themselves after the last.",
+    "hot": "In the heat the bathers fall back seven times every time, the people on the cards wear dark glasses, and the fire is smaller with the chairs set further from it."
+  },
+  "sources": [
+    { "publisher": "Primera Hora", "title": "Rituales y raíces de la Noche de San Juan", "url": "https://www.primerahora.com/noticias/puerto-rico/notas/rituales-y-raices-de-la-noche-de-san-juan/" },
+    { "publisher": "USC Digital Folklore Archives", "title": "Celebration of San Juan Bautista", "url": "https://folklore.usc.edu/?p=27429" },
+    { "publisher": "El Nuevo Día", "title": "Noche de San Juan: cuál es su origen y cómo se celebra cada 23 de junio", "url": "https://www.elnuevodia.com/entretenimiento/cultura/notas/noche-de-san-juan-cual-es-su-origen-y-como-se-celebra-cada-23-de-junio/" },
+    { "publisher": "Noticel", "title": "Siete chapuzones esta noche por la buena suerte", "url": "https://www.noticel.com/ahora/20120624/siete-chapuzones-esta-noche-por-la-buena-suerte" },
+    { "publisher": "El Nuevo Día", "title": "Noche de San Juan: ¿misticismo religioso, paganismo o tradición?", "url": "https://www.elnuevodia.com/entretenimiento/cultura/notas/noche-de-san-juan-misticismo-religioso-paganismo-o-tradicion/" }
+  ]
+}
