@@ -3,7 +3,8 @@
 // dawn (musicians and singers facing it, the walkers of the
 // night arriving), the morning's roses with a guitar and a trumpet by the
 // steps (a bunch laid on the ledge), the evening's roses with people coming
-// out, the singers' umbrellas in the rain, and its real date. Scrolling,
+// out, the singers' umbrellas in the rain, snow on the roof and on the
+// singers in the small hours, and its real date. Scrolling,
 // dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -64,6 +65,18 @@ describe("Our Lady of Guadalupe", () => {
     await until(p, () => __seen("singer").some((a) => a.querySelector('[data-look="umbrella"]')), null, 40000);
     assert.equal(await p.evaluate(() => [...__seen("guitar"), ...__seen("trumpet"), ...__seen("violin")].some((a) => a.querySelector('[data-look="umbrella"]'))), false);
   }, { mode: "window", cfg: cfg("day", { condition: "rainy", phase: "dawn", rising: true, temperature: 5 }), timeout: 90000 });
+
+  h.test("the small hours in snow: the lit church with snow on its roof, snow on a singer; the image's niche as in the lit frame", async (p) => {
+    await install(p);
+    await until(p, () => { const c = __church(); return c && c.f === 3; }, null, 20000);
+    await until(p, () => __seen("singer").some((a) => a.querySelector('[data-look="snow"]')), null, 30000);
+    const same = await p.evaluate(() => {
+      const I = sfTest.season("guadalupe-us").internals, [f1, f3] = [I.CHURCH[1], I.CHURCH[3]], n = I.IMAGE_ROWS.length, w = I.IMAGE_ROWS[0].length + 2;
+      const x0 = I.CH.niche[0], rows = (f) => f.slice(14, 15 + n + 1).map((r) => r.slice(x0, x0 + w)).join("|");
+      return rows(f1) === rows(f3);
+    });
+    assert.ok(same, "no snow on the image or its frame");
+  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "night", rising: true, temperature: -3 }), timeout: 90000 });
 
   h.test("on its real date, switched on: 12 December 2027 in the evening plays the day's roses at the lit church", async (p) => {
     await install(p);

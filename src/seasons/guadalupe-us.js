@@ -185,7 +185,8 @@ const pxOf = (x) => (x + 1) * 2;
 const FIT = {
   walker: { umbrella: [5, -16], mouth: [7, 12] }, carrier: { umbrella: [5, -16], mouth: [7, 12] }, singer: { umbrella: [5, -16], mouth: [7, 12] },
   child: { umbrella: [1, -15], mouth: [6, 12] },
-  guitar: { mouth: [5, 12], note: [13, 8] }, trumpet: { mouth: [5, 12], note: [15, 3] }, violin: { mouth: [5, 12], note: [13, 5] },
+  // the guitar's umbrella only while it is carried, held low (the players are bare-handed for the weather)
+  guitar: { umbrella: [5, -16], mouth: [5, 12], note: [13, 8] }, trumpet: { mouth: [5, 12], note: [15, 3] }, violin: { mouth: [5, 12], note: [13, 5] },
 };
 
 // ---- the plan (pure; the unit tests pin it down)
@@ -233,7 +234,7 @@ function churchOn(run, card, p) {
   if (propLive(X.church) && X.church.data.el === card.el) { if (X.church.data.f !== f) fadeFrame(run, X.church, f, 2000); return X.church; }
   if (X.church) X.church.data.gone = true;
   const sp = sprites().church, bs = sprites().bunch;
-  const data = { el: card.el, f, roses: X.roses, flip: false };
+  const data = { el: card.el, f, roses: diaryOf(run, "guDate").st.roses || 0, flip: false };
   const d = run.decorate({
     id: "guadalupe-church", zone: "centre-top", at: 0.84, w: sp.w, h: sp.h, inset: 8, sink: 2, data,
     pick: (cards) => onCardEl(data.el)(cards),
@@ -303,9 +304,12 @@ async function ready(run, X) {
   const { P, look } = X, S = sprites();
   if (P.cross < 2) {
     const kind = P.cross ? "guitar" : "carrierA", shape = shapeOf(kind), fit = FIT[shape];
+    // the guitar is only carried (held low): an umbrella in rain as for the roses; an armful of
+    // roses or a guitar is never dropped, so no slip on ice
+    const steady = { ...look, slip: false };
     return cardPass(run, {
-      sprite: S[kind], name: shape, side: P.side, look, speed: 56,
-      dress: (el) => LOOKS.dress(run, el, look, { umbrella: kind === "guitar" ? undefined : fit.umbrella, strips: { snow: S[shape + "Snow"] }, glow: 90, mouth: fit.mouth }),
+      sprite: S[kind], name: shape, side: P.side, look: steady, speed: 56,
+      dress: (el) => LOOKS.dress(run, el, steady, { umbrella: fit.umbrella, strips: { snow: S[shape + "Snow"] }, glow: 90, mouth: fit.mouth }),
     });
   }
   // a walker and the child; half-way the grown-up reads the sky for tonight
@@ -379,10 +383,12 @@ function standIn(run, X) {
   return castPass(run, { side: P.side, legs: null }, async (C) => {
     const Y = { ...X, C };
     if (P.base === "serenade") {
-      const kinds = P.narrow ? ["guitar", "trumpet"] : ["guitar", "trumpet", "violin"];
+      // never below one musician and one singer: the song has somebody singing
+      const kinds = P.narrow ? ["guitar", "singerA", "trumpet"] : ["guitar", "singerA", "trumpet", "violin", "child"];
       return Promise.all(kinds.map((kind, i) => C.wait(i * 1500).then((go) => {
         if (!go) return false;
-        const a = actor(Y, kind);
+        const a = actor(Y, kind, { name: kind === "child" ? "child" : shapeOf(kind) });
+        if (!MUSICIANS.includes(kind)) return C.stroll(a, P.side, 12000);
         let n = 0;
         follow(run, a.el, (pos) => { if (pos && ++n % 11 === 0) { const fit = FIT[kind]; rise(run, run.stage, sprites().note, pos.x + pos.d * (pxOf(fit.note[0]) - pos.w / 2), pos.top + pxOf(fit.note[1]), { frame: n % 2, dx: P.lean, up: 26, clear: true }); } }, 100);
         return C.stroll(a, P.side, 12000);
@@ -412,7 +418,8 @@ async function serenade(run, X, card, site) {
   const fits = (x) => (x - L.x0) * dIn >= 0;
   return castPass(run, { side: dIn, legs: [L], stand: F.STAND }, async (C) => {
     const Y = { ...X, C };
-    const M = kinds.map((kind, i) => ({ kind, a: actor(Y, kind, { name: kind === "child" ? "child" : shapeOf(kind) }), x: onLeg(L, spotX(i)) }));
+    // a lantern glow on the first and the last of the crowd
+    const M = kinds.map((kind, i) => ({ kind, a: actor(Y, kind, { name: kind === "child" ? "child" : shapeOf(kind), glow: i === 0 || i === kinds.length - 1 }), x: onLeg(L, spotX(i)) }));
     // the furthest in walks first
     const comeIn = (m, i) => C.wait(i * 700).then((go) => go && C.drop(m.a, L, L.x0, dIn)).then((go) => go && C.walk(m.a, L, m.x)).then((go) => go && (C.pose(m.a, F.STAND, dIn), true));
     if (!(await Promise.all(M.map(comeIn))).every(Boolean)) return;
@@ -470,12 +477,13 @@ async function roses(run, X, card, site) {
       const layer = (async () => {
         if (!(await walkRoute(C, legs, m, k, onLeg(L, site.lay), { speed: lay.speed, frame: F.JUMP }))) return false;
         C.pose(lay, F.STAND, dIn);
-        if (run.xx.roses < 3) {
+        const D = diaryOf(run, "guDate"), laid = D.st.roses || 0;
+        if (laid < 3) {
           if (!(await C.wait(400))) return false;
           C.pose(lay, F.A, dIn);
           if (!(await C.wait(700))) return false;
-          run.xx.roses++;
-          if (propLive(run.xx.church)) setDecor(run.xx.church, "roses", run.xx.roses);
+          diaryMark(D, "roses", laid + 1);
+          if (propLive(run.xx.church)) setDecor(run.xx.church, "roses", laid + 1);
           if (!(await C.wait(500))) return false;
           C.swap(lay, sprites()[LAID[who.lay]]);
           C.pose(lay, F.STAND, dIn);
@@ -487,7 +495,7 @@ async function roses(run, X, card, site) {
       ok = (await Promise.all([layer, ...rest])).every(Boolean);
     } else {
       // two come out at the door, stand a moment facing away from the wall, and walk off; one goes in past them
-      const outs = who.out.map((kind) => actor(Y, kind, { name: "walker" }));
+      const outs = who.out.map((kind, i) => actor(Y, kind, { name: "walker", glow: i === 0 }));
       const leave = outs.map((a, i) => C.wait(i * 900).then(async (go) => {
         if (!go) return false;
         C.place(a, door, L.y, -dIn); a.el.style.opacity = "0";
@@ -525,7 +533,7 @@ async function playBand(run, Y, L, site, kinds, on) {
 
 // ---- one sequence
 async function show(run, ctx) {
-  run.xx = run.xx || { seq: 0, roses: 0, church: null };
+  run.xx = run.xx || { seq: 0, church: null };
   const seq = run.xx.seq++, narrow = innerWidth < 600, P = plan(ctx, seq, narrow), look = LOOKS.of(ctx);
   if (!(await run.settle(1500))) return;
   const X = { run, ctx, P, look };
