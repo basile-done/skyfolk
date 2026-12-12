@@ -118,6 +118,12 @@ describe("the story", () => {
     assert.deepEqual(I.fits(aft.vehicles, 358), ["theepot", "bloemenauto"]);
     assert.deepEqual(I.fits(aft.vehicles, 90), ["theepot"]);
     assert.equal(I.fits(aft.vehicles, 1200).length, 4);
+    // the busiest stretch rolls on two road cards at once, the list cut in two (a car on each): four under way on two cards of 188 px
+    assert.equal(aft.roads, 2);
+    assert.ok(sat.filter((p) => p !== aft && p.vehicles !== aft.vehicles).every((p) => p.roads === 1));
+    assert.deepEqual(I.shares(aft.vehicles, [188, 188]), [["theepot", "bloemenauto"], ["zwaan", "bloemenauto"]]);
+    assert.deepEqual(I.shares(aft.vehicles, [358]), [["theepot", "bloemenauto"]]);
+    assert.ok(I.shares(I.plan(cells()[2]).vehicles, [188, 188]).flat().length < 4, "the morning stays quieter");
   });
   test("the weather: storm and exceptional weather are faster, bring one vehicle fewer and no chairs; fog a slower fade; petals only in wind", () => {
     for (const f of ["storm", "exceptional"]) {
@@ -180,6 +186,11 @@ describe("the pictures", () => {
       for (let i = 0; i < 6; i++) assert.equal(chars(f).includes(I.ORDER[i]), i < k, `step ${k}: ${I.ORDER[i]}`);
       assert.equal(/F/.test(chars(f)), k < 6, `step ${k}: bare frame`);
     });
+  });
+  test("the wind's petals: a loose petal in each flower colour, several pixels, big enough to read", () => {
+    assert.equal(I.BLAD.length, 4);
+    I.BLAD.forEach((f, i) => { assert.equal(new Set(chars(f).replace(/\./g, "")).size, 1); assert.ok(chars(f).replace(/\./g, "").length >= 5, `petal ${i}`); });
+    assert.ok(I.ART.blad);
   });
   test("the hall's lamp is lit only in its second frame", () => {
     assert.deepEqual(I.HAL.map((f) => /L/.test(chars(f))), [false, true]);

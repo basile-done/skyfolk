@@ -76,19 +76,21 @@ describe("Bloemencorso Bollenstreek", () => {
     assert.ok(after.every(([op, n]) => op === 1 && n === 0), JSON.stringify(after));
   }, { mode: "window", cfg: cfg("lead:1", { condition: "clear-night", phase: "dusk" }), timeout: 90000 });
 
-  h.test("Saturday afternoon: the convoy stays inside the road card, a car among the floats, watchers on other cards", async (p) => {
+  h.test("Saturday afternoon: the busiest stretch on two road cards, the convoy inside them, three vehicles under way at once, a car among the floats, watchers on other cards", async (p) => {
     await install(p);
     assert.deepEqual(await ctxOf(p), [ID, "day", 0]);
     await until(p, () => __seen("praalwagen").length >= 1 && !!T.decor("kijkers")[0], null, 20000);
     const r = await p.evaluate(async () => {
       const o = { out: [], car: false, n: 0 };
       for (let t = 0; t < 16000; t += 100) {
-        const road = sfTest.SHOW.run.bcb.road, c = road && __rect(road);
-        for (const a of __seen("praalwagen").concat(__seen("bloemenauto"))) {
+        const st = sfTest.SHOW.run.bcb, roads = [st.road, st.road2].filter(Boolean).map((el) => __rect(el));
+        const all = __seen("praalwagen").concat(__seen("bloemenauto"));
+        for (const a of all) {
           const q = __rect(a);
           o.n++;
-          if (c && (q.left < c.left - 2 || q.right > c.right + 2)) o.out.push([q.left, q.right, c.left, c.right]);
+          if (roads.length && !roads.some((c) => q.left >= c.left - 2 && q.right <= c.right + 2 && Math.abs(q.bottom - c.top) < 40)) o.out.push([q.left, q.right, q.bottom, roads.map((c) => [c.left, c.right, c.top])]);
         }
+        o.most = Math.max(o.most || 0, all.length);
         if (__seen("bloemenauto").length) o.car = true;
         await __sleep(100);
       }
@@ -97,6 +99,7 @@ describe("Bloemencorso Bollenstreek", () => {
     assert.ok(r.n > 0);
     assert.deepEqual(r.out, []);
     assert.ok(r.car, "a flower car between the floats");
+    assert.ok(r.most >= 3, `the busiest stretch: ${r.most} vehicles under way at once`);
   }, { mode: "window", cfg: cfg("day", { condition: "partlycloudy", phase: "afternoon", rising: false }), timeout: 90000 });
 
   h.test("Saturday evening: a float rolls in and stays parked, its driver steps out", async (p) => {

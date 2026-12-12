@@ -222,6 +222,8 @@ const HAL = [0, 1].map((on) => {
 const KLINKERS = [["SSSzSSSSSSSzSSSS", "zzzzzzzzzzzzzzzz", "SSSSSSSzSSSSSSSz"]];
 const STOEL = [["M......M", ".uWuWuW.", ".uWuWuW.", "..M..M..", "..M..M..", "...MM...", "..M..M..", ".M....M.", "M......M"]];
 const BLOEM = [[".P.", "PYP", ".P.", ".G.", ".G."]];
+// a loose petal blowing off in the wind, one frame per flower colour
+const BLAD = [..."HPWY"].map((c) => [`.${c}${c}`, `${c}${c}${c}`]);
 
 const art = (frames, o) => ({ frames, pal: BC_PAL, ...o }), over = (frames) => art(frames, { ring: false });
 const ART = {
@@ -232,7 +234,7 @@ const ART = {
   kind: art(KIND, { pal: palOf("kind") }), kindSnow: over(snowTop(KIND, { rel: true })), kindShades: over(shadesOn(KIND, shadesAt())),
   ...Object.fromEntries(FLOAT_KINDS.flatMap((k) => [[k, art(FLOATS[k], { pal: palOf("stekerA") })], [k + "Snow", over(snowTop(FLOATS[k], { maxRow: 13 }))], [k + "Lamps", over(LAMPS[k])]])),
   slakFill: art(FILL), bloemenauto: art(CAR), bloemenautoSnow: over(snowTop(CAR, { maxRow: 3 })),
-  hal: art(HAL), klinkers: art(KLINKERS, { ring: false }), stoel: art(STOEL), bloem: art(BLOEM),
+  hal: art(HAL), klinkers: art(KLINKERS, { ring: false }), stoel: art(STOEL), bloem: art(BLOEM), blad: art(BLAD),
 };
 const sprites = lazyArt(ART);
 
@@ -240,16 +242,19 @@ const sprites = lazyArt(ART);
 // The vehicles of each rolling scene, in the order they come; the floats that stand.
 const PARADE = { morning: ["slak", "bloemenauto", "theepot"], afternoon: ["theepot", "bloemenauto", "zwaan", "bloemenauto"], dusk: ["zwaan", "bloemenauto"] };
 const CROWD = { morning: 3, afternoon: 5, dusk: 2 };
+// The road cards of a parade: in the busiest stretch the convoy rolls on two
+// cards at once (the list cut in two), so up to four are under way.
+const ROADS = { afternoon: 2 };
 const LIT = ["slak", "zwaan"], PARK = ["theepot", "zwaan"], WAIT = ["slak", "theepot"];
 const STEP0 = [0, 0, 1, 2, 3, 3]; // Thursday's fill step at the start of each cell (small hours … evening)
 const SAT = ["wait", "chairs", "parade", "parade", "parade", "arrive"];
 const SUN = ["parked", "parked", "show", "show", "leave", "leave"];
-// One sequence's plan: { scene, step0, cap, vehicles, floats, crowd, lamps,
+// One sequence's plan: { scene, step0, cap, vehicles, floats, crowd, roads, lamps,
 // speed, chairs, fade, petals, stop, side }. Only the date's marks (how far
 // the pinning got, the floats parked and gone) are read in play.
 function plan(ctx) {
   const c = cell(ctx), wild = WILD(ctx.family), wind = windOf(ctx);
-  let scene, step0 = 0, cap = 0, vehicles = [], floats = [], crowd = 0;
+  let scene, step0 = 0, cap = 0, vehicles = [], floats = [], crowd = 0, roads = 1;
   if (ctx.part === "lead") {
     if (!(ctx.daysToDay <= 1)) { scene = "pin"; step0 = STEP0[c]; cap = step0 + 1; }
     else if (c === 0) { scene = "pin"; step0 = 4; cap = 5; }
@@ -260,20 +265,27 @@ function plan(ctx) {
     if (scene === "leave") vehicles = PARK;
   } else {
     scene = SAT[c];
-    if (scene === "parade") { const ph = ctx.phase; vehicles = PARADE[ph] || PARADE.morning; crowd = CROWD[ph] || 3; }
+    if (scene === "parade") { const ph = ctx.phase; vehicles = PARADE[ph] || PARADE.morning; crowd = CROWD[ph] || 3; roads = ROADS[ph] || 1; }
     if (scene === "wait") floats = WAIT;
     if (scene === "arrive") { vehicles = PARK; crowd = 2; }
     if (scene === "chairs") crowd = 2;
   }
   if (wild && scene === "parade" && vehicles.length > 1) vehicles = vehicles.slice(0, -1);
   return {
-    scene, step0, cap, vehicles, floats, crowd, lamps: scene === "lit",
+    scene, step0, cap, vehicles, floats, crowd, roads, lamps: scene === "lit",
     speed: wild ? 50 : 35, chairs: !wild, fade: ctx.family === "fog" ? 1200 : 500,
     petals: wind >= 2 ? (wind === 3 ? 4 : 2) : 0, stop: !wild, side: 1,
   };
 }
 // How many vehicles a road card of width w carries (never under 1).
 const fits = (list, w) => list.slice(0, Math.max(1, Math.min(list.length, Math.floor(w / 130))));
+// The vehicles of each road card when the convoy rolls on n of them: the
+// list cut in n runs in its order (a car among the floats on each), each
+// card's share closer together (one per 90 px).
+const shares = (list, widths) => widths.length < 2 ? [fits(list, widths[0])] : widths.map((w, j) => {
+  const k = Math.ceil(list.length / widths.length), mine = list.slice(j * k, (j + 1) * k);
+  return mine.slice(0, Math.max(1, Math.min(mine.length, Math.floor(w / 90))));
+});
 // The fill step shown at the start and whether this sequence adds one: the date's step never goes down.
 const fillOf = (P, had = 0) => { const at = Math.max(had, P.step0); return { at, next: at < P.cap ? at + 1 : at }; };
 
@@ -287,6 +299,14 @@ function roadCard(run, st, cards) {
   if (kept) return kept;
   const c = ok.sort((a, b) => b.width - a.width)[0] || null;
   st.road = c && c.el;
+  return c;
+}
+// a second road for the busiest stretch: the widest other card with room, kept for the window
+function secondRoad(run, st, cards, road) {
+  const ok = cards.filter((c) => c.el !== road.el && c.room >= 64 && c.width >= 180 && upper(c));
+  const kept = st.road2 && ok.find((c) => c.el === st.road2);
+  const c = kept || ok.sort((a, b) => b.width - a.width)[0] || null;
+  st.road2 = c && c.el;
   return c;
 }
 // where floats stand: the road first, then the widest other card with room (n of them), kept for the window
@@ -355,12 +375,19 @@ function followers(run, d, on) {
   tick();
 }
 // in the wind, petals blow off what rolls or stands, downwind, every 2 s
+// (sprites big enough to read at card size, each drifting for about 2 s)
 function petals(run, P, on, boxes = () => []) {
   if (!P.petals) return;
   const tick = () => {
     if (!on.go || run.dead) return;
     const pts = [...on.list.map((a) => a.el.isConnected && a.sp.h > 30 && actorAt(a.el)).filter(Boolean).map((p) => ({ x: p.x, y: p.top + 8 })), ...boxes()];
-    for (const p of pts) puff(run, p.x, p.y, { n: P.petals, spread: 10, colour: BC_PAL["HPWY"[Math.floor(Math.random() * 4)]], dx: 46, dy: -4 });
+    const sp = sprites().blad, tr = (u, v) => ({ transform: `translate(${Math.round(u)}px,${Math.round(v)}px)` });
+    if (run.calm()) for (const p of pts) for (let i = 0, n = P.petals + 1; i < n; i++) {
+      const el = frameEl(sp, Math.floor(Math.random() * BLAD.length), 0, 0), x = p.x + (Math.random() - 0.5) * 40, y = p.y + Math.random() * 16, dx = 60 + Math.random() * 50;
+      run.stage.appendChild(el);
+      run.fx(el, [{ ...tr(x, y), opacity: 0 }, { ...tr(x + 10, y + 2), opacity: 1, offset: 0.12 }, { ...tr(x + dx * 0.7, y + 8), opacity: 1, offset: 0.7 }, { ...tr(x + dx, y + 14 + Math.random() * 12), opacity: 0 }], { duration: 2200, delay: i * 200, easing: "ease-out", fill: "both" });
+      run.later(2700 + i * 200, () => el.remove());
+    }
     run.later(2000, tick);
   };
   run.later(800, tick);
@@ -488,19 +515,25 @@ async function visitor(C, run, S, look, P, route, x) {
 async function rolling(run, S, ctx, P, st, D, cards) {
   const road = roadCard(run, st, cards);
   if (!road) return stroll(run, S, ctx, P);
-  const list = P.lamps && phone() ? P.vehicles.slice(0, 1) : fits(P.vehicles, road.width);
-  const n = phone() ? Math.min(P.crowd, 3) : P.crowd, d = watchers(run, S, ctx, [road.el], n, P.scene === "parade" && P.chairs ? (phone() ? 1 : 2) : 0);
+  const two = P.roads > 1 && !phone() ? secondRoad(run, st, cards, road) : null, roads = two ? [road, two] : [road];
+  if (!two) st.road2 = null;
+  const lists = P.lamps && phone() ? [P.vehicles.slice(0, 1)] : shares(P.vehicles, roads.map((c) => c.width));
+  const n = phone() ? Math.min(P.crowd, 3) : P.crowd, d = watchers(run, S, ctx, roads.map((c) => c.el), n, P.scene === "parade" && P.chairs ? (phone() ? 1 : 2) : 0);
   const on = { go: true, list: [] };
-  const ok = await castPass(run, { side: 1, legs: [legOn(road)] }, async (C) => {
+  const ok = await castPass(run, { side: 1, legs: roads.map(legOn) }, async (C) => {
     if (d) followers(run, d, on);
     petals(run, P, on);
     const rolls = [];
-    for (let i = 0; i < list.length; i++) {
-      if (i && !(await C.wait(P.fade + ((S[list[i]].w + 28) / P.speed) * 1000))) break;
-      const a = vehicle(C, run, S, ctx, list[i], P.lamps);
-      on.list.push(a);
-      rolls.push(roll(C, a, rollLeg(road, a), P));
-    }
+    await Promise.all(roads.map(async (rd, j) => {
+      const list = lists[j];
+      if (j && !(await C.wait(1200))) return;
+      for (let i = 0; i < list.length; i++) {
+        if (i && !(await C.wait(P.fade + ((S[list[i]].w + 28) / P.speed) * 1000))) return;
+        const a = vehicle(C, run, S, ctx, list[i], P.lamps);
+        on.list.push(a);
+        rolls.push(roll(C, a, rollLeg(rd, a), P));
+      }
+    }));
     await Promise.all(rolls);
     await C.wait(600);
   });
@@ -692,7 +725,7 @@ defineSeason({
     decor: { name: "the watchers", id: "kijkers", min: 1 },
   },
   internals: {
-    BC_PAL, ART, sprites, STEKER, SF, KIJKER, WF, KIND, KF, FLOATS, PARKED, FLOAT_KINDS, FILL, LAMPS, CAR, HAL, STEPS, KLINKERS, STOEL, BLOEM, ORDER,
-    PARADE, CROWD, LIT, PARK, WAIT, SCENES, plan, fits, fillOf,
+    BC_PAL, ART, BLAD, sprites, STEKER, SF, KIJKER, WF, KIND, KF, FLOATS, PARKED, FLOAT_KINDS, FILL, LAMPS, CAR, HAL, STEPS, KLINKERS, STOEL, BLOEM, ORDER,
+    PARADE, CROWD, ROADS, LIT, PARK, WAIT, SCENES, plan, fits, shares, fillOf,
   },
 });
