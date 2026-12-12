@@ -30,7 +30,7 @@
 const IJ_PAL = {
   ...PAL,
   B: "#a5523c", C: "#7f3d2e", M: "#c9c1b4", D: "#2e5e4a", F: "#f2efe6", P: "#9fc4dc", L: "#ffd98a", Q: "#3a2e28", // wall, mortar, sill, door, frame, pane, lit pane, dark inside
-  T: "#c8703f", t: "#9c5330", E: "#4c9a4a", G: "#7cc46a", Z: "#eef1ea", z: "#c3ccc6", R: "#a9d4ff", // pots, leaves, the cover, rime
+  T: "#c8703f", t: "#9c5330", E: "#4c9a4a", G: "#7cc46a", Z: "#eef1ea", z: "#c3ccc6", R: "#a9d4ff", Y: "#b5a447", // pots, leaves, the cover, rime, wilted leaves
   S: "#5a3d2a", q: "#7a5638", H: "#f7f7f2", m: "#d23b2e", I: "#3b6fd0", W: "#9aa7ad", x: "#6f7d84", // soil, thermometer, zinc
   J: "#3f6aa0", j: "#335a8a", N: "#3d6b4f", K: "#4a4038", // smock, sleeve, boots, tray
 };
@@ -148,7 +148,7 @@ function pots(f) {
     H(x0, x0 + 4, 6, "T");
     for (let y = 7; y <= 9; y++) { H(x0 + 1, x0 + 2, y, "T"); P(x0 + 3, y, "t"); }
     H(x0 + 1, x0 + 3, 10, "t");
-    if (f === PT.HANG) { P(c, 3, "E"); P(c, 4, "E"); P(c - 1, 4, "E"); P(c + 1, 4, "E"); P(c - 2, 5, "G"); P(c, 5, "E"); P(c + 2, 5, "G"); }
+    if (f === PT.HANG) { P(c, 4, "E"); P(c - 1, 4, "Y"); P(c + 1, 4, "Y"); P(c - 2, 5, "Y"); P(c, 5, "E"); P(c + 2, 5, "Y"); P(c - 3, 6, "Y"); P(c + 3, 6, "Y"); }
     else { P(c, 2, "G"); P(c - 1, 3, "G"); P(c, 3, "E"); P(c + 1, 3, "G"); P(c - 2, 4, "G"); P(c, 4, "E"); P(c + 2, 4, "G"); P(c, 5, "E"); }
     if (f === PT.SNOWY) { P(c, 1, "n"); H(x0, x0 + 4, 5, "n"); P(c, 5, "E"); }
   }
@@ -192,9 +192,26 @@ function bed(f) {
 }
 const BED = Array.from({ length: 9 }, (_, f) => bed(f));
 
+// Dark glasses that read at card size (the hot look): an overlay on the
+// outlined grid, per frame the eye row dark across the face (the lens and
+// the arm back to the hair) and a lens row under it on the front half; none
+// on the frames in skip.
+const bigShades = (frames, skip = []) => frames.map((f, i) => {
+  const g = grid(f[0].length + 2, f.length + 2), e = skip.includes(i) ? null : eyesOf(f, true);
+  if (e) {
+    const [y, x] = e, row = f[y], face = (c) => c === "s" || c === "k";
+    let l = x, r = x;
+    while (l > 0 && face(row[l - 1])) l--;
+    while (r < row.length - 1 && face(row[r + 1])) r++;
+    hl(g, l + 1, r + 1, y + 1, "k");
+    const [a, b] = r - x <= x - l ? [x - 1, r] : [l, x + 1];
+    for (let k = a; k <= b; k++) if (f[y + 1] && face(f[y + 1][k])) px(g, k + 1, y + 2, "k");
+  }
+  return out(g);
+});
 const art = (frames, o) => ({ frames, pal: IJ_PAL, ...o }), over = (frames) => art(frames, { ring: false });
 const ART = {
-  tuinier: art(TUINIER), tuinierSnow: over(snowTop(TUINIER, { rel: true })), tuinierShades: over(shadesOn(TUINIER, shadesAt([F.STOOP, F.KNEEL], true))),
+  tuinier: art(TUINIER), tuinierSnow: over(snowTop(TUINIER, { rel: true })), tuinierShades: over(bigShades(TUINIER, [F.STOOP, F.KNEEL])),
   last: art(LAST), gevel: art(GEVEL), meter: art(METER), potten: art(POTS), bed: art(BED),
 };
 const sprites = lazyArt(ART);
@@ -328,7 +345,8 @@ function scenery(run, W, P, S, after) {
 const kind = (f) => (covered(f) ? 2 : f === PT.READY ? 1 : 0);
 function carryOn(W, P) {
   if (!W.started) { W.started = true; W.pots = P.pots[0]; W.sill = P.sill[0]; W.beds = P.bed ? P.bed[0] : 0; return; }
-  if (kind(W.pots) !== kind(P.pots[0]) && kind(W.pots) !== kind(P.pots[1])) W.pots = P.pots[0];
+  if (P.pots[0] === PT.HANG && W.pots === PT.BARE) W.pots = PT.HANG; // the heat wilts them again between windows
+  else if (kind(W.pots) !== kind(P.pots[0]) && kind(W.pots) !== kind(P.pots[1])) W.pots = P.pots[0];
   else if (kind(W.pots) === 2 && kind(P.pots[0]) === 2) W.pots = P.pots[0];
   if (P.bed && P.action === "plant") W.beds = W.beds > 6 ? P.bed[0] : Math.max(W.beds, P.bed[0]);
   if (P.bed && P.action === "back") W.beds = P.bed[0];

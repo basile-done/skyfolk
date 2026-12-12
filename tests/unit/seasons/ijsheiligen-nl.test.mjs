@@ -176,6 +176,12 @@ describe("the pictures", () => {
     assert.equal(I.IJ_PAL.s, T.PAL.s, "the shared skin colour");
     assert.ok(I.TUINIER.every((f) => /s/.test(chars(f))));
   });
+  test("the heat: dark glasses that read at card size (the eye row dark across the face, a lens row under it), none when stooped or kneeling; wilted leaves hang over the rims", () => {
+    const dark = (f) => (chars(f).match(/k/g) || []).length;
+    I.ART.tuinierShades.frames.forEach((f, i) => assert.ok([I.F.STOOP, I.F.KNEEL].includes(i) ? dark(f) === 0 : dark(f) >= 7, `frame ${i}`));
+    assert.match(chars(I.POTS[I.PT.HANG]), /Y/);
+    assert.doesNotMatch(chars(I.POTS[I.PT.BARE]), /Y/);
+  });
   test("the thermometer: a strictly rising red column across the bands, frame 0 ending under the blue freezing tick, plain ticks", () => {
     const top = (f) => f.findIndex((r) => r[1] === "m");
     const tops = I.METER.map(top);
