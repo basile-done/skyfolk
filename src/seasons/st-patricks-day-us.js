@@ -222,7 +222,7 @@ const sprites = lazyArt(ART);
 // ---- the story's choices (pure; unit-tested)
 // The scenes of each cell (small hours, dawn, morning, afternoon, dusk,
 // evening), taking turns one a sequence from the first, in each window.
-const TURNS = [[WEE ? "wee" : "hang"], ["hang", "pinch"], ["dye", "parade", "pinch"], ["parade", "green", "pinch"], ["supper", "parade", "green"], ["supper", "parade", "green"]];
+const TURNS = [[WEE ? "wee" : "hang"], ["hang", "pinch"], ["dye", "parade", "pinch"], ["parade", "pinch", "green"], ["supper", "parade", "green"], ["parade", "green", "supper"]];
 // Every scene a cell can play, in the order they first come (the morning's
 // dye turns into the green river once the date has seen it dyed).
 function sceneOf(ctx) {

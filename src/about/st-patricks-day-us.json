@@ -8,9 +8,9 @@
         "small": "wee",
         "dawn": ["hang", "pinch"],
         "morning": ["dye", "parade", "pinch", "green"],
-        "afternoon": ["parade", "green", "pinch"],
+        "afternoon": ["parade", "pinch", "green"],
         "dusk": ["supper", "parade", "green"],
-        "night": ["supper", "parade", "green"]
+        "night": ["parade", "green", "supper"]
       }
     }
   ],

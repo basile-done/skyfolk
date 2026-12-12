@@ -50,15 +50,15 @@ describe("the story", () => {
   const round = (c, st = {}) => Array.from({ length: 6 }, (_, k) => I.choose(c, st, k).scene);
   test("each time of day opens on its first scene, then the scenes take turns", () => {
     assert.equal(I.WEE, true);
-    assert.deepEqual(cells().map((c) => first(c)), ["wee", "hang", "dye", "parade", "supper", "supper"]);
+    assert.deepEqual(cells().map((c) => first(c)), ["wee", "hang", "dye", "parade", "supper", "parade"]);
     const [small, dawn, morning, afternoon, dusk, night] = cells();
     assert.deepEqual(round(small), Array(6).fill("wee"));
     assert.deepEqual(round(dawn), ["hang", "pinch", "hang", "pinch", "hang", "pinch"]);
     assert.deepEqual(round(morning), ["dye", "parade", "pinch", "dye", "parade", "pinch"]);
-    assert.deepEqual(round(afternoon), ["parade", "green", "pinch", "parade", "green", "pinch"]);
+    assert.deepEqual(round(afternoon), ["parade", "pinch", "green", "parade", "pinch", "green"]);
     assert.deepEqual(round(dusk), ["supper", "parade", "green", "supper", "parade", "green"]);
-    assert.deepEqual(round(night), round(dusk));
-    assert.equal(first(ctx({ phase: "night", rising: null })), "supper", "an unknown rising at night is the evening");
+    assert.deepEqual(round(night), ["parade", "green", "supper", "parade", "green", "supper"]);
+    assert.equal(first(ctx({ phase: "night", rising: null })), "parade", "an unknown rising at night is the evening");
   });
   test("once the date has seen the river dyed, the morning's turn plays the green river; nothing waits for the dyeing", () => {
     const morning = ctx({ phase: "morning", rising: true });
