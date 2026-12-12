@@ -302,7 +302,7 @@ function farStack(X) {
   if (W.verte || phoneOf()) return;
   const up = upperCards(DECOR.forDecor(run.owner), 120), home = up.find((c) => c.el === W.el);
   if (!home || up.length < 3) return;
-  const c = up.filter((q) => q.el !== W.el && q.el !== ownCard(run)).sort((a, b) => Math.abs(b.l + b.width / 2 - home.l - home.width / 2) - Math.abs(a.l + a.width / 2 - home.l - home.width / 2))[0];
+  const c = blankFirst(up.filter((q) => q.el !== W.el && q.el !== ownCard(run)).sort((a, b) => Math.abs(b.l + b.width / 2 - home.l - home.width / 2) - Math.abs(a.l + a.width / 2 - home.l - home.width / 2)), { w: S.verte.w, up: S.verte.h })[0];
   if (!c) return;
   const fog = ctx.family === "fog";
   W.verte = emberFire(run, c, {

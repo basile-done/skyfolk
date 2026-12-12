@@ -292,12 +292,14 @@ const fillOf = (P, had = 0) => { const at = Math.max(had, P.step0); return { at,
 // ---- cards
 const phone = () => innerWidth < 600;
 const upper = (c) => c.top >= 0 && c.top < innerHeight * 0.75;
+// what a float needs above its card, for the empty-spot rule (blankFirst)
+const FLOAT_SPOT = { w: 96, up: 58 };
 // the road: the widest card with room in the upper three quarters, kept for the window
 function roadCard(run, st, cards) {
   const ok = cards.filter((c) => c.room >= 64 && c.width >= 200 && upper(c));
   const kept = st.road && ok.find((c) => c.el === st.road);
   if (kept) return kept;
-  const c = ok.sort((a, b) => b.width - a.width)[0] || null;
+  const c = blankFirst(ok.sort((a, b) => b.width - a.width), FLOAT_SPOT)[0] || null;
   st.road = c && c.el;
   return c;
 }
@@ -305,7 +307,7 @@ function roadCard(run, st, cards) {
 function secondRoad(run, st, cards, road) {
   const ok = cards.filter((c) => c.el !== road.el && c.room >= 64 && c.width >= 180 && upper(c));
   const kept = st.road2 && ok.find((c) => c.el === st.road2);
-  const c = kept || ok.sort((a, b) => b.width - a.width)[0] || null;
+  const c = kept || blankFirst(ok.sort((a, b) => b.width - a.width), FLOAT_SPOT)[0] || null;
   st.road2 = c && c.el;
   return c;
 }
@@ -315,7 +317,7 @@ function parkCards(run, st, cards, n) {
   if (!road) return [];
   const rest = cards.filter((c) => c.el !== road.el && c.room >= 64 && c.width >= 130 && upper(c));
   const kept = st.park && rest.find((c) => c.el === st.park);
-  const two = kept || blankFirst(rest.sort((a, b) => b.width - a.width), { w: 96, up: 58 })[0];
+  const two = kept || blankFirst(rest.sort((a, b) => b.width - a.width), FLOAT_SPOT)[0];
   if (two) st.park = two.el;
   return [road, two].filter(Boolean).slice(0, n);
 }

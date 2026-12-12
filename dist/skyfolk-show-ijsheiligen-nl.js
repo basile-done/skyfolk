@@ -5,7 +5,7 @@ export const id = "ijsheiligen-nl";
 export const helpers = ["doors","props","route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SF, STOP, WILD, blank, breath, cardLeg, cast, castPass, cell, defineSeason, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, follow, frameHtml, grid, hl, lampsLit, lazyArt, legHop, line, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, propLeg, propLive, propSet, puff, px, rule, setFrame, skyLook, snowTop, steadyGlowHtml, throughDoor, walkRoute, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SF, STOP, WILD, blank, blankFirst, breath, cardLeg, cast, castPass, cell, defineSeason, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, follow, frameHtml, grid, hl, lampsLit, lazyArt, legHop, line, nod, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, propLeg, propLive, propSet, puff, px, rule, setFrame, skyLook, snowTop, steadyGlowHtml, throughDoor, walkRoute, wearFrame, windOf } = K;
 { // the show's own code
 // ijsheiligen-nl: IJsheiligen, the Ice Saints, 11–14 May (every main day the same: a gardener steps out of the back door, reads the thermometer and answers the real temperature: a white cover over three flower pots when it freezes or snows, the cover laid ready when it is cold, watering otherwise; rime on the cover at dawn after frost; a tray of seedlings waits on the windowsill indoors all the while. The day after: the seedlings planted out in a bed with a trowel, or, when it freezes that day too, the tray carried back in)
 //
@@ -309,7 +309,7 @@ function scenery(run, W, P, S, after) {
   if (!W.made) {
     W.made = true;
     const all = DECOR.forDecor(run.owner), own = ownCard(run);
-    const card = pickCard(all, 190, { room: 60, tall: 56, own }) || all.filter((c) => c.width >= 150 && c.el !== own).sort((a, b) => b.width - a.width)[0];
+    const card = pickCard(all, 190, { room: 60, tall: 56, own }) || blankFirst(all.filter((c) => c.width >= 150 && c.el !== own).sort((a, b) => b.width - a.width), { w: 190, up: 56 })[0];
     if (!card) return;
     W.card = card.el; W.cardInfo = card;
     if (after) W.bedPlace = bedPlace(run, W, S, true);

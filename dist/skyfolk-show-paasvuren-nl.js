@@ -5,7 +5,7 @@ export const id = "paasvuren-nl";
 export const helpers = ["diary","doors","embers","props","route","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, EMBER, LOOKS, PAL, WILD, bob, breath, cast, castPass, defineSeason, diaryMark, diaryOf, dots, emberFire, emberSet, emberSmoke, evening, fadeFrame, fadeIn, fadeOut, firstBox, fr, frameHtml, grid, groupPass, hl, lampsLit, lazyArt, legDir, line, lineAt, mirror, nod, onActor, onLeg, out, ownCard, pickCard, propDrop, propLive, px, route, routeToCard, setFrame, shadesAt, shadesOn, skyLook, smallHours, snowTop, steadyGlowHtml, stretchLeg, sway, sweat, tint, upperCards, walkRoute, wearFrame, westernEaster, windOf } = K;
+const { $, DATE, DECOR, EMBER, LOOKS, PAL, WILD, blankFirst, bob, breath, cast, castPass, defineSeason, diaryMark, diaryOf, dots, emberFire, emberSet, emberSmoke, evening, fadeFrame, fadeIn, fadeOut, firstBox, fr, frameHtml, grid, groupPass, hl, lampsLit, lazyArt, legDir, line, lineAt, mirror, nod, onActor, onLeg, out, ownCard, pickCard, propDrop, propLive, px, route, routeToCard, setFrame, shadesAt, shadesOn, skyLook, smallHours, snowTop, steadyGlowHtml, stretchLeg, sway, sweat, tint, upperCards, walkRoute, wearFrame, westernEaster, windOf } = K;
 { // the show's own code
 // paasvuren-nl: Paasvuren, the Easter fires of Overijssel, Gelderland and Drenthe (Good Friday: two young builders fork branches up onto the stack and it grows; Holy Saturday: the stack is finished smooth and round, a string of paper roses is hung in it and two of the committee measure it with a pole; Easter Sunday: the village comes to look, from dusk a lantern is carried to it behind a small band, the stack is lit from the lantern and the village stands round a steady fire that sinks to embers)
 //
@@ -311,7 +311,7 @@ function farStack(X) {
   if (W.verte || phoneOf()) return;
   const up = upperCards(DECOR.forDecor(run.owner), 120), home = up.find((c) => c.el === W.el);
   if (!home || up.length < 3) return;
-  const c = up.filter((q) => q.el !== W.el && q.el !== ownCard(run)).sort((a, b) => Math.abs(b.l + b.width / 2 - home.l - home.width / 2) - Math.abs(a.l + a.width / 2 - home.l - home.width / 2))[0];
+  const c = blankFirst(up.filter((q) => q.el !== W.el && q.el !== ownCard(run)).sort((a, b) => Math.abs(b.l + b.width / 2 - home.l - home.width / 2) - Math.abs(a.l + a.width / 2 - home.l - home.width / 2)), { w: S.verte.w, up: S.verte.h })[0];
   if (!c) return;
   const fog = ctx.family === "fog";
   W.verte = emberFire(run, c, {
