@@ -163,7 +163,7 @@ export const SEASON_SECONDS = {
   "sukkot-us": [400, 15, 30], "maine-maple-sunday-us": [400, 15, 30], "purim-us": [400, 15, 30],
   "passover-us": [400, 15, 30], "noche-de-san-juan-us": [400, 15, 30], "st-josephs-day-us": [400, 15, 30],
   "st-nicholas-day-us": [400, 15, 30], "pascha-us": [400, 15, 30], "rosh-hashanah-us": [400, 15, 30],
-  "guadalupe-us": [400, 15, 30], "bonfires-on-the-levee-us": [400, 15, 30],
+  "guadalupe-us": [400, 15, 30], "bonfires-on-the-levee-us": [400, 15, 30], "labor-day-carnival-us": [400, 15, 30],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one
