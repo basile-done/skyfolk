@@ -392,7 +392,8 @@ function visit(X, o) {
     }
     else if (L) { const j = L.reduce((b, g, i) => (Math.abs(g.x1 - g.x0) > Math.abs(L[b].x1 - L[b].x0) ? i : b), 0); s = { leg: j, x: (L[j].x0 + L[j].x1) / 2 }; }
     else s = { leg: 0, x: innerWidth / 2 };
-    s.action = () => { if (cx) s.cx = cx(); return safe(() => o.action(C, M, s, L)); };
+    // once the stop's beat is over the window shuts while they walk off (X.shut, set by play), not after
+    s.action = () => { if (cx) s.cx = cx(); return safe(() => o.action(C, M, s, L)).then((r) => { if (X.shut) X.shut(); return r; }); };
     const slip = P.slip && { frame: FR.slip, min: 100, who: (m) => m === M[0], fx: (m) => strikeMarks(X, m.a, m.kind, 3, 140) };
     return groupPass(C, L, M, { side, formation: "line", beat: "all", gap: 20, stops: [s], stand, slip, edge: 20, wait: 9000 });
   });
@@ -604,11 +605,15 @@ async function play(run, ctx) {
     }
   } else if (P.scene === "quiet") X.house = list[st.turn++ % Math.max(1, list.length)] || null;
   curls(X);
+  // the window shuts and the lamp fades as the children walk off (one that stays at the sill, warm, waits until they have gone),
+  // so the next sequence follows without an empty pause
+  const shut = () => X.closing || (X.closing = closeUp(X, X.house, !P.shutNow));
+  if (P.scene !== "quiet" && P.scene !== "ride" && !P.lean) X.shut = shut;
   try {
     await PLAY[P.scene](X);
-    if (P.scene !== "quiet" && P.scene !== "ride") await closeUp(X, X.house, !P.shutNow);
+    if (P.scene !== "quiet" && P.scene !== "ride") await shut();
   } finally { X.over = true; }
-  await run.sleep(1200);
+  await run.sleep(300);
 }
 
 defineSeason({

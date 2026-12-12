@@ -18,7 +18,7 @@ const { $, DATE, DECOR, LOOKS, PAL, WILD, blank, bob, byTop, cardLeg, cardSpots,
 // ---- art
 const EAB_PAL = {
   ...PAL, K: "#9a4a32", j: "#5b2c1e", T: "#5d6570", t: "#b4bcc6", h: "#e9e1cf", H: "#cfc4ad", // brick, its shade; stone, its light; plaster, its shade
-  N: "#26384a", L: "#e3a93f", c: "#f4f2ea", C: "#cfd3d6", G: "#2f5d46", A: "#dfe7ea", // dark pane, lit pane; chalk, chalk run thin; door green; apron
+  N: "#26384a", L: "#e3a93f", c: "#f4f2ea", C: "#cfd3d6", O: "#5e3d22", G: "#2f5d46", A: "#dfe7ea", // dark pane, lit pane; chalk, chalk run thin, the shadow round a mark; door green; apron
   E: "#5d7a3a", F: "#3b3340", m: "#efe2bd", M: "#c98b2b", q: "#79aae6", Y: "#e6c04a", i: "#d5ecf7", // moss; felt; awning cream, ochre; water; sponge; ice, lens
 };
 // the people: H hair, c cap, J jacket, L legs (the apron is A)
@@ -97,8 +97,11 @@ const GLYPHS = {
 const ORDER = ["zon", "hart", "ster", "golf", "spiraal", "bril"];
 const SLOTS = [[1, 1], [1, 7], [8, 1], [8, 7], [14, 2], [14, 8]];
 const PANE = { x: 15, y: 8, w: 22, h: 13 }, MAX = 6;
-// a layer of marks: the first n of list at their slots; run: smeared down
-// and thinned (the rain); streaks: what is left after rain
+// a layer of marks: the first n of list at their slots, each chalk line
+// edged in dark (O) so it still reads on a lit yellow pane; run: smeared
+// down and thinned (the rain); streaks: what is left after rain
+const shadowed = (rows) => rows.map((r, y) => [...r].map((ch, x) => (ch !== "." ? ch
+  : [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => (rows[y + dy] || "")[x + dx] === "c") ? "O" : ".")).join(""));
 function marks(w, h, list, slots, n, mode) {
   let rows = blank(w, h);
   if (mode === "streaks") {
@@ -107,7 +110,7 @@ function marks(w, h, list, slots, n, mode) {
     return out(g);
   }
   for (let k = 0; k < n; k++) rows = stamp(rows, GLYPHS[list[k]], slots[k][0], slots[k][1]);
-  if (mode !== "run") return rows;
+  if (mode !== "run") return shadowed(rows);
   const g = blank(w, h).map((r) => [...r]);
   rows.forEach((r, y) => [...r].forEach((ch, x) => {
     if (ch === ".") return;
@@ -339,7 +342,8 @@ async function chalkRun(X) {
 
 // ---- the people
 const dressOf = (X, kind) => (el) => LOOKS.dress(X.run, el, X.look, {
-  umbrella: kind === "winkelier" ? null : kind.startsWith("jong") ? [-4, -8] : [-4, -12], // the shopkeeper's hands hold the bucket and sponge strips: { snow: X.S[kind + "Snow"], shades: X.S[kind + "Shades"] },
+  umbrella: kind === "winkelier" ? null : kind.startsWith("jong") ? [-4, -8] : [-4, -12], // the shopkeeper's hands hold the bucket and sponge
+  strips: { snow: X.S[kind + "Snow"], shades: X.S[kind + "Shades"] },
   glow: 60, mouth: [8, kind.startsWith("jong") ? 14 : 8],
 });
 const ACTOR = { jong: { name: "jong" }, winkelier: { name: "winkelier" }, passant: { name: "passant" } }; // data-sf-actor

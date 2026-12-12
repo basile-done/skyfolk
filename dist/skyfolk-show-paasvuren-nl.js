@@ -88,8 +88,11 @@ const people = (who) => { const [g, H, J, L] = PEOPLE[who]; return tint(GRIDS[g]
 
 // Carried things. The pitchfork, 7 × 14 (1: a branch on its tines); a
 // bundle of branches 10 × 5; the measuring pole carried level, 24 × 1, and
-// the notebook; the string of paper roses, 14 × 4 (six roses, red and
-// white in turn, a leaf each, the string sagging by a pixel); the tuba, its
+// the notebook; the string of paper roses, 18 × 10 (a twine swagged
+// aslant, high on the left and low on the right, sagging a little between,
+// four round roses hung from it, red and white in turn, their corners
+// shaded so they read round, a leaf each; on the stack drawn with no
+// outline and aslant, so it reads as a garland and not as a mouth); the tuba, its
 // bell above the head; the drum and its stick (1: the stick down); the
 // lantern on a short stick.
 const VORK0 = [".A.A.A.", ".A.A.A.", ".A.A.A.", ".AAAAA.", ...Array(10).fill("...l...")];
@@ -97,7 +100,7 @@ const VORK = [VORK0, dots(VORK0, [[0, 0, "t"], [1, 0, "m"], [2, 1, "t"], [3, 0, 
 const BUNDEL = ["t..q..m.t.", "tqqtmmtqqt", "qtmmqtqtmq", "tqqtmmtqqt", ".t..q..m.t"];
 const LAT = ["l".repeat(24), "...a....a....a....a....."];
 const BOEKJE = ["www", "www", "www"];
-const SLINGER = ["lrrww....rrwwl", ".rrwwrrwwrrww.", ".p..prrww.p.p.", ".....p..p....."];
+const SLINGER = ["l.................", ".ll...............", "...ll.............", "..drdll...........", "..rrr..lll........", ".pdrd.jwj.llll....", "......www.drd.llll", ".....pjwj.rrr.jwj.", ".........pdrd.www.", ".............pjwj."];
 const TUBA = ["..ZZZZ..", ".ZDDDDZ.", "..ZDDZ..", "...ZZ...", "...ZZ...", "..ZZZZ..", ".ZZDDZZ.", ".ZZZZZZ.", "..ZZZZ.."];
 const TROMMEL = [["........a", ".......a.", "wwwwwwa..", "rrrrrrr..", "rarrrar..", "wwwwwww.."], [".........", ".........", "wwwwwwwaa", "rrrrrrr..", "rarrrar..", "wwwwwww.."]];
 const LANTAARN = ["aaaa..", "...k..", "..kkk.", "..kFk.", "..kFk.", "..kkk."];
@@ -195,7 +198,7 @@ const ART = {
   ...Object.fromEntries(Object.keys(PEOPLE).map((who) => [who, PV(people(who))])),
   ...Object.fromEntries(Object.entries(GRIDS).flatMap(([g, f]) => [[`${g}Snow`, over(snowTop(f, { rel: true }))], [`${g}Shades`, over(shadesOn(f, shadesAt([], true)))]])),
   bult: PV(BULT), bultSnow: over(snowTop(BULT.slice(0, 4), { rel: true, maxRow: BH })), verte: PV(VERTE), ladder: PV(LADDER), latOp: PV([LAT_OP]),
-  vork: PV(VORK), bundel: PV([BUNDEL]), lat: PV([LAT]), boekje: PV([BOEKJE]), slinger: PV([SLINGER]), tuba: PV([TUBA]), trommel: PV(TROMMEL), lantaarn: PV([LANTAARN]),
+  vork: PV(VORK), bundel: PV([BUNDEL]), lat: PV([LAT]), boekje: PV([BOEKJE]), slinger: PV([SLINGER]), slingerOp: over([SLINGER]), tuba: PV([TUBA]), trommel: PV(TROMMEL), lantaarn: PV([LANTAARN]),
 };
 const sprites = lazyArt(ART);
 
@@ -263,7 +266,7 @@ function extras(box) {
   const S = sprites(), sp = S.bult, b = box.data;
   let h = "";
   if (b.ladder) h += frameHtml(S.ladder, b.f === 0 ? 1 : 0, -2, 12, { cls: "pv-ladder" });
-  if (b.roses && (b.f === 3 || b.f === 7)) h += frameHtml(S.slinger, 0, 12, 28, { cls: "pv-roses" });
+  if (b.roses && (b.f === 3 || b.f === 7)) h += frameHtml(S.slingerOp, 0, 12, 26, { cls: "pv-roses" });
   if (b.pole) h += frameHtml(S.latOp, 0, 48, 4, { cls: "pv-pole" });
   if (b.snow && b.f <= 3) h += frameHtml(S.bultSnow, b.f, 0, 0, { cls: "pv-snow" });
   return `<div class="pv-x" style="position:absolute;left:${Math.round((BOX_W - sp.w) / 2)}px;top:${box.h - sp.h}px;width:${sp.w}px;height:${sp.h}px;transform-origin:50% 100%;transform:scale(${b.scale})">${h}</div>`;

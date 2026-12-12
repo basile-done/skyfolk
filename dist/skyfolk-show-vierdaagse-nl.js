@@ -602,6 +602,8 @@ async function until(C, test, ms = 6000) {
   while (!test() && performance.now() < t) if (!(await C.wait(100))) return false;
   return true;
 }
+// The spacing of the resting group: sitters a body apart, in warm sun closer.
+const SIT_STEP = 30, STAND_STEP = 22, EDGE = 16; // EDGE: the outer ones' middles this far inside the card
 // schaduw: the route ends at the tree; in warm sun two sit in its shade and
 // all walk on; in the heat all sit, the straw hats fan, and they get up one
 // by one and leave the nearest way.
@@ -611,10 +613,15 @@ async function schaduw(X) {
   if (!legs) return stroll(X);
   return scene(X, legs, async (Y) => {
     const { C } = Y, M = members(Y, castOf(P, PHONE())), k = r ? r.k : longest(legs), L = legs[k], d = legDir(L);
-    const cx = box && r ? box.x + box.w / 2 : (L.x0 + L.x1) / 2, n = M.length, off = (i) => 14 * ((n - 1) / 2 - i);
-    stretchLeg(L, cx - d * 50, cx + d * 50);
+    const short = P.rest === "short", n = M.length;
+    // apart enough that each figure reads (a sitter is a body wide), closer on a narrow card
+    const room = L.c ? L.c.r - L.c.l - 2 * EDGE : Infinity;
+    const step = n > 1 ? Math.max(14, Math.min(short ? SIT_STEP : STAND_STEP, room / (n - 1))) : 0, half = (step * (n - 1)) / 2;
+    let cx = box && r ? box.x + box.w / 2 : (L.x0 + L.x1) / 2;
+    if (L.c && room >= 2 * half) cx = Math.min(L.c.r - EDGE - half, Math.max(L.c.l + EDGE + half, cx));
+    const off = (i) => step * ((n - 1) / 2 - i);
+    stretchLeg(L, cx - d * half, cx + d * half, EDGE);
     const spots = M.map((m, i) => ({ leg: k, x: onLeg(L, cx + d * off(i)) }));
-    const short = P.rest === "short";
     const action = async () => {
       M.forEach((m) => C.pose(m.a, short || m.i === 1 || m.i === 2 ? FR.sit : FR.stand, d));
       if (!short) return C.hold(M.map((m) => [m.a, m.i === 1 || m.i === 2 ? FR.sit : FR.stand]), 3000);
@@ -781,7 +788,7 @@ defineSeason({
   },
   internals: {
     VD_PAL, WALKER, YOUTH, PUBLIEK, KIND, GLAD, KRUIS, MEDAL, PIN, HOED, GLADS, BOOM, TINTS, ONLOOKERS, STRAW, ART, FR, HAND, SCENES, SPEED, CYCLE, FORCE,
-    sprites, bare, shade, plan, castOf, stopAt,
+    sprites, bare, shade, plan, castOf, stopAt, SIT_STEP, STAND_STEP,
   },
 });
 } // end of the show's own code

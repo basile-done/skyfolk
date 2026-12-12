@@ -5,7 +5,7 @@ export const id = "bevrijdingsdag-nl";
 export const helpers = ["diary","doors","embers","props","route","sea","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, EMBER, LOOKS, PAL, WILD, actorAt, bob, breath, byTop, cardLeg, cast, castPass, cell, cruise, defineSeason, diaryMark, diaryOf, emberFire, emberSet, evening, eyesOf, fadeIn, fadeOut, firstBox, follow, frameHtml, grid, lampsLit, lazyArt, legDir, legOnCard, line, onCardEl, onLeg, out, ownCard, pen, pickCard, propLive, propSet, px, rise, route, routeStepIn, routeStepOut, routeToCard, routeVia, safe, seaOn, setDecor, shadesOn, skyLook, snowTop, stamp, steadyGlowHtml, stretchLeg, sway, throughDoor, tint, walkOff, walkRoute, wearFrame, windOf } = K;
+const { $, DATE, DECOR, EMBER, LOOKS, PAL, WILD, actorAt, bob, breath, byTop, cardLeg, cast, castPass, cell, cruise, defineSeason, diaryMark, diaryOf, emberFire, emberSet, evening, eyesOf, fadeIn, fadeOut, firstBox, follow, frameHtml, grid, hl, lampsLit, lazyArt, legDir, legOnCard, line, onCardEl, onLeg, out, ownCard, pen, pickCard, propLive, propSet, px, rise, route, routeStepIn, routeStepOut, routeToCard, routeVia, safe, seaOn, setDecor, skyLook, snowTop, stamp, steadyGlowHtml, stretchLeg, sway, throughDoor, tint, walkOff, walkRoute, wearFrame, windOf } = K;
 { // the show's own code
 // bevrijdingsdag-nl: Bevrijdingsdag, 5 May: runners carry a steady flame over the cards before dawn, a flag is put out on a house at sunrise, the flame lights a fire bowl on the square, a band plays to a picnic blanket, the flag comes in at dusk and a band plays on the water in the evening
 //
@@ -202,8 +202,24 @@ const NOOT = [["...L.", "...LL", "...L.", "...L.", ".LLL.", ".LL.."], [".LLLL", 
 const GOLF = ["..n.......nn....", ".nqn.....nqqn...", "nqqqn...nqqqqn.n", "qqqqqnnnqqqqqqnq", "qqQqqqqqqqqQqqqq", "qqqqqqqQqqqqqqqq", "QqqqqQqqqqQqqqqQ", "QQQQQQQQQQQQQQQQ"];
 
 const art = (frames, o) => ({ frames, pal: BV_PAL, ...o }), over = (frames) => art(frames, { ring: false });
-const eyes = (f) => { const e = eyesOf(f.slice(0, 13), true); return e && [e[0], e[1] - 1, e[2] + 1]; };
-const body = (name, frames, shades = true) => ({ [name]: art(frames), [name + "Snow"]: over(snowTop(frames, { rel: true })), ...(shades ? { [name + "Shades"]: over(shadesOn(frames, eyes)) } : {}) });
+// Dark glasses that read at card size (the hot look): an overlay on the
+// outlined grid, per frame the eye row (found in the top 13 rows) dark
+// across the face (the lens and the arm back to the hair) and a lens row
+// under it on the front half.
+const bigShades = (frames) => frames.map((f) => {
+  const g = grid(f[0].length + 2, f.length + 2), e = eyesOf(f.slice(0, 13), true);
+  if (e) {
+    const [y, x] = e, row = f[y], face = (c) => c === "s" || c === "k";
+    let l = x, r = x;
+    while (l > 0 && face(row[l - 1])) l--;
+    while (r < row.length - 1 && face(row[r + 1])) r++;
+    hl(g, l + 1, r + 1, y + 1, "k");
+    const [a, b] = r - x <= x - l ? [x - 1, r] : [l, x + 1];
+    for (let k = a; k <= b; k++) if (f[y + 1] && face(f[y + 1][k])) px(g, k + 1, y + 2, "k");
+  }
+  return out(g);
+});
+const body = (name, frames, shades = true) => ({ [name]: art(frames), [name + "Snow"]: over(snowTop(frames, { rel: true })), ...(shades ? { [name + "Shades"]: over(bigShades(frames)) } : {}) });
 const ART = {
   ...body("loper", LOPER, false), ...body("loperB", tint(LOPER, { V: "M", N: "W" }, true), false),
   ...body("buur", BUUR), ...body("buurvrouw", tint(BUUR, { T: "C" }, true)), ...body("bewoner", tint(BUUR, { T: "c" }, true)), ...body("kind", KIND),
