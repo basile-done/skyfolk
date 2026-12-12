@@ -1,7 +1,7 @@
 // Greek Easter in the United States: the window on the calendar (Holy
 // Thursday to Easter Sunday, 2027–2031, as the research's dates give them),
 // the scene each day and phase plays (the kitchen on Thursday, the quiet
-// Friday and its evening bier, Saturday's candles and the lit church in
+// Friday (its evening bier only with BIER), Saturday's candles and the lit church in
 // the evening with no flame passed, the light and the walk home in
 // Sunday's small hours only, the table, the knocking and the meal),
 // decided by what the date has seen; the four day shapes; the table, the
@@ -67,13 +67,15 @@ describe("pascha-us: the scene per day and phase", () => {
       assert.equal(thu(ph, o, { dyed: DYE_N, plait: true, baked: true, egged: true }).step, "ready");
     }
   });
-  test("Good Friday: quiet all day, the bier from dusk (also when the card cannot tell the evening), never in a storm or exceptional weather, and only behind BIER", () => {
-    assert.equal(BIER, true);
+  test("Good Friday: quiet all day while BIER is off; with it, the bier from dusk (also when the card cannot tell the evening), never in a storm or exceptional weather", () => {
+    assert.equal(BIER, false, "no reader has answered: Good Friday stays quiet");
+    const friB = (ph, o = {}) => plan({ ...base, part: "lead", dayIndex: 1, daysToDay: 2, phase: ph, rising: null, ...o }, {}, true);
     for (const ph of ["night", ...DAYTIME]) assert.equal(fri(ph, ph === "night" ? SMALL : {}).scene, "quiet", ph);
     for (const [ph, o] of [["dusk", {}], ["night", EVE], ["night", { rising: null }]]) {
-      assert.equal(fri(ph, o).scene, "bier", `${ph} ${o.rising}`);
-      for (const family of ["clear", "rain", "snow", "fog"]) assert.equal(fri(ph, { ...o, family }).scene, "bier", family);
-      for (const family of ["storm", "exceptional"]) assert.equal(fri(ph, { ...o, family }).scene, "quiet", family);
+      assert.equal(fri(ph, o).scene, "quiet", `${ph} ${o.rising}`);
+      assert.equal(friB(ph, o).scene, "bier", `with BIER: ${ph} ${o.rising}`);
+      for (const family of ["clear", "rain", "snow", "fog"]) assert.equal(friB(ph, { ...o, family }).scene, "bier", family);
+      for (const family of ["storm", "exceptional"]) assert.equal(friB(ph, { ...o, family }).scene, "quiet", family);
     }
   });
   test("Holy Saturday: quiet in the small hours, candles taken by day, and the evening the lit church with people gathering: no flame passed, no walk home", () => {
@@ -127,6 +129,9 @@ describe("pascha-us: the things on the cards", () => {
     assert.deepEqual([a.cover, a.plates, a.pan, a.egg], [false, 3, 0, false], "nothing waits: laid in the afternoon");
     const e = tableOf(ctx("day", 0, "night", EVE), { served: true });
     assert.deepEqual([e.pan, e.plates, e.egg, e.candle], [1, 2, true, 1]);
+    assert.equal(tableOf(ctx("day", 0, "night", EVE), { served: true, cleared: 1 }).plates, 1, "the evening's cleared plates stay off");
+    assert.equal(tableOf(ctx("day", 0, "night", EVE), { served: true, cleared: 5 }).plates, 0);
+    assert.equal(tableOf(ctx("day", 0, "afternoon"), { cleared: 2 }).plates, 3, "cleared counts only in the evening");
   });
   test("the church: Friday dark with flowers at the door; Sunday's small hours dark by the windows that went dark, the door candle once shown; it stands Friday, Saturday and in Sunday's small hours only", () => {
     assert.deepEqual(churchOf(ctx("lead", 2, "afternoon"), {}), { f: 3, flowers: true, door: 0, snow: false });

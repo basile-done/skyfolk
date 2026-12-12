@@ -59,8 +59,9 @@
 // an unlit-candle walker's. Nobody with a candle has a lantern glow.
 
 // One switch for the Good Friday procession: false plays Good Friday quiet
-// all day.
-const BIER = true;
+// all day; true plays the procession in its evening (the about file then
+// gives Friday's dusk and evening as "bier", with a bier scene).
+const BIER = false;
 
 // ---- art
 const PA_PAL = {
@@ -238,13 +239,13 @@ const dayOf = (ctx) => (ctx.part === "day" ? "sun" : ["sat", "fri", "thu"][Math.
 // won: the knocking; open: the pan; served: a plate handed).
 // → { day, scene (and opener: played first; the about file's names), now
 // (the scene this sequence plays), step }
-function plan(ctx, st = {}) {
+function plan(ctx, st = {}, bier = BIER) {
   const day = dayOf(ctx), c = cell(ctx);
   if (day === "thu") {
     if (c === 0) return { day, scene: "dough", now: "dough" };
     return { day, scene: "kitchen", now: "kitchen", step: (st.dyed || 0) < DYE_N ? "dye" : !st.egged ? "braid" : "ready" };
   }
-  if (day === "fri") { const s = BIER && evening(ctx) && !WILD(ctx.family) ? "bier" : "quiet"; return { day, scene: s, now: s }; }
+  if (day === "fri") { const s = bier && evening(ctx) && !WILD(ctx.family) ? "bier" : "quiet"; return { day, scene: s, now: s }; }
   if (day === "sat") { const s = c === 0 ? "quiet" : evening(ctx) ? "gather" : "candles"; return { day, scene: s, now: s }; }
   if (c === 0) return { day, opener: "light", scene: "tap", now: st.home ? "tap" : "light", step: st.lit ? "home" : "pass" };
   if (c === 1 || c === 2) return { day, opener: "lay", scene: "tap", now: (st.laid || 0) < 3 ? "lay" : "tap" };
@@ -268,7 +269,7 @@ function tableOf(ctx, st = {}) {
   if (c === 0) return { set: "small", bowl: DYE_N, cracked, candle: st.home ? 1 : 0 };
   const laid = c === 1 || c === 2 ? st.laid || 0 : 3, eve = c === 5;
   return {
-    set: "sun", bowl: DYE_N, cracked, cover: laid < 1, plates: laid < 2 ? 0 : eve ? Math.max(0, 3 - (st.served ? 1 : 0)) : 3 - (st.served ? 1 : 0),
+    set: "sun", bowl: DYE_N, cracked, cover: laid < 1, plates: laid < 2 ? 0 : Math.max(0, 3 - (st.served ? 1 : 0) - (eve ? st.cleared || 0 : 0)),
     pan: laid < 3 ? -1 : st.open || eve ? 1 : 0, candle: 1, egg: eve,
   };
 }
@@ -360,13 +361,13 @@ function scenery(run, ctx, D) {
     if (!where) return null;
     return (W[key] = run.decorate({
       ...spec, zone: where.zone, at: 0.5, inset: 10, sink: 2, data: { el: where.el, ...data },
-      pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el), grow: (box) => fadeIn(box, 900),
+      pick: (cards, dd) => cards.filter((k) => k.el === dd.data.el), grow: (box) => fadeIn(box, 900), leave: fadeOut,
     }));
   };
   put("table", { id: "table", w: TB.w, h: TB.h, draw: (box) => { box.el.innerHTML = tableHtml(box.data); } }, tableOf(ctx, D.st));
   if (need.church) put("church", { id: "church", w: CH.w, h: CH.h, keep: () => needs(run.ctx()).church, draw: (box) => { box.el.innerHTML = churchHtml(box.data); } }, churchOf(ctx, D.st));
 }
-const tableSet = (run, data) => { const d = propLive(run.pa.table); if (d && Object.keys(data).some((k) => d.data[k] !== data[k])) { Object.assign(d.data, data); DECOR.redraw(d); } };
+const tableSet = (run, data) => propSet(run, run.pa.table, data, false);
 // Slow steam over the soup or the pot, inside the table's box.
 function steamUp(run, axs) {
   const d = propLive(run.pa.table), box = d && firstBox(d), S = sprites();
@@ -429,10 +430,9 @@ function member(C, run, look, who, o = {}) {
 }
 const boxOf = (d) => (propLive(d) ? firstBox(d) : null);
 const sideOf = (run) => (run.paSeq % 2 ? 1 : -1);
-const fadeOut = (C, a, ms = 700) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], ms);
+const fadeAway = (C, a, ms = 700) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], ms);
 const fadeInAt = (C, a, x, y, d, ms = 700) => { C.place(a, x, y, d); C.pose(a, STAND, d); return C.move(a.el, [{ ...C.at(a, x, y), opacity: 0 }, { ...C.at(a, x, y), opacity: 1 }], ms); };
 const cardOf = (run, el, h) => DECOR.forPass(run.owner).find((k) => k.el === el && k.room >= h);
-const legOf = (c, pad = 10) => ({ c, x0: c.l + pad, x1: c.r - pad, y: c.top - (c.cap ? 2 : 0) });
 
 // A scene at the table, indoors: cast [{ who, from (the side it comes
 // from), x(T) (where it stands), d (its facing there) }] come onto the
@@ -443,7 +443,7 @@ const legOf = (c, pad = 10) => ({ c, x0: c.l + pad, x1: c.r - pad, y: c.top - (c
 async function atTable(run, ctx, cast, beat) {
   if (!(await run.settle(1500))) return false;
   const S = sprites(), d = propLive(run.pa.table), box = d && firstBox(d), card = box && cardOf(run, box.card.el, S.elder.h + 6);
-  const leg = card ? legOf(card) : null;
+  const leg = card ? cardLeg(card, 1, 10) : null;
   return castPass(run, { side: 1, legs: leg ? [leg] : null, speed: 54, stand: STAND }, async (C, legs) => {
     const L = legs ? leg : edgeLeg(1), look = legs ? LOOKS.of(ctx, { indoor: true }) : LOOKS.of(ctx);
     const T = { L: legs ? leg : null, pos: (ax) => (legs ? box.x + (ax + 1) * 2 : innerWidth / 2 + (ax - 32) * 2) };
@@ -461,7 +461,7 @@ async function atTable(run, ctx, cast, beat) {
     if (!ins.every(Boolean) || !(await beat(C, M, T))) return;
     await Promise.all(M.map(async (m, i) => {
       if (!(await C.wait(i * 400)) || !(await C.walk(m.a, T.L, m.home))) return false;
-      return legs ? C.exit(m.a, m.from < 0 ? -1 : 1) : fadeOut(C, m.a, 400);
+      return legs ? C.exit(m.a, m.from < 0 ? -1 : 1) : fadeAway(C, m.a, 400);
     }));
   });
 }
@@ -592,7 +592,7 @@ async function kitchen(run, ctx, p, D) {
         const loaf = pin(mn, sprites().bread, 2, "bread", [6, 5]);
         stand(C, mn, 1);
         const back = mn.a.x, end = Math.max(T.L ? T.L.x0 : -24, T.L ? T.L.x1 : innerWidth + 24);
-        if (!(await C.walk(mn.a, T.L, Math.min(end, back + 60))) || !(await fadeOut(C, mn.a, 600))) return false;
+        if (!(await C.walk(mn.a, T.L, Math.min(end, back + 60))) || !(await fadeAway(C, mn.a, 600))) return false;
         if (!(await C.wait(2200))) return false;
         setFrame(loaf.box, sprites().bread, 3);
         if (!(await C.move(mn.a.el, [{ ...C.at(mn.a, mn.a.x, mn.a.y), opacity: 0 }, { ...C.at(mn.a, mn.a.x, mn.a.y), opacity: 1 }], 600))) return false;
@@ -642,7 +642,7 @@ async function bier(run, ctx) {
   const cards = DECOR.forPass(run.owner).filter((k) => k.room >= S.bier.h + 4);
   const own = cb && cards.find((k) => k.el === cb.card.el && k.width >= 200), card = own || cards.slice().sort((a, b) => b.width - a.width)[0];
   const side = own ? (cb.x + cb.w / 2 > (own.l + own.r) / 2 ? -1 : 1) : sideOf(run), L = card ? cardLeg(card, side, 12) : null;
-  const n = innerWidth < 600 ? 2 : 3, hide = (C) => { if (C.actors[0]) C.actors[0].el.style.opacity = "0"; };
+  const n = innerWidth < 600 ? 2 : 3, hide = (C) => C.actors.forEach((a) => { a.el.style.opacity = "0"; });
   await castPass(run, { side, legs: L ? [L] : null, speed: 22, cycle: 1100, stand: STAND, halt: hide }, async (C, legs) => {
     const b = C.actor(S.bier, "bier", { cycle: 1200, dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.bierSnow } }) });
     const F = ["c3", "c1", "elder"].slice(0, n).map((who) => member(C, run, look, who, { candle: { lit: true, cup: cl.cup, lean: cl.lean }, bow: true, cycle: 1100 }));
@@ -652,7 +652,7 @@ async function bier(run, ctx) {
       if (!(await C.wait(wait)) || !(await fadeInAt(C, a, G.x0, G.y, dir, 1000))) return false;
       C.pose(a, -1, dir);
       if (!(await C.walk(a, G, G.x1 - dir * back))) return false;
-      return fadeOut(C, a, 1200);
+      return fadeAway(C, a, 1200);
     };
     const lead = S.bier.w / 2 + 18;
     return Promise.all([walkIt(b, 0, 0), ...F.map((m, i) => walkIt(m.a, ((lead + i * 26) / 22) * 1000, lead + i * 26))]).then((r) => r.every(Boolean) && ms > 0);
@@ -693,7 +693,7 @@ async function candles(run, ctx, p, D) {
 const crowdOf = (n) => ["elder", "c1", "girl", "c2", "man"].slice(0, n);
 function churchLeg(run) {
   const d = propLive(run.pa.church), box = d && firstBox(d), card = box && cardOf(run, box.card.el, sprites().elder.h + 8);
-  return card ? { box, card, L: legOf(card, 12) } : null;
+  return card ? { box, card, L: cardLeg(card, 1, 12) } : null;
 }
 // Holy Saturday evening: the church lit; people come to its door with their candles unlit and go in.
 async function gather(run, ctx) {
@@ -707,7 +707,7 @@ async function gather(run, ctx) {
     const r = await Promise.all(M.map(async (m, i) => (await C.wait(i * 900)) && (await walkRoute(C, legs, m, R.k, onLeg(G, door - 16 - i * 24), {})) && stand(C, m, 1)));
     if (!r.every(Boolean) || !(await C.wait(3000))) return;
     for (const m of M) {
-      if (!(await C.walk(m.a, G, onLeg(G, door))) || !(await fadeOut(C, m.a, 800))) return;
+      if (!(await C.walk(m.a, G, onLeg(G, door))) || !(await fadeAway(C, m.a, 800))) return;
     }
   });
   await run.sleep(1500);
@@ -758,7 +758,7 @@ async function light(run, ctx, p, D) {
       if (box && legs) rise(run, box.el, S.note, m.a.x - box.x, CH.h - 30, { up: 14, ms: 2000, delay: k * 700 });
     }
     if (!(await C.wait(4000))) return;
-    await Promise.all(M.map(async (m, i) => (await C.wait(i * 300)) && (await C.walk(m.a, legs ? L : null, onLeg(L, m.a.x - 36))) && fadeOut(C, m.a, 800)));
+    await Promise.all(M.map(async (m, i) => (await C.wait(i * 300)) && (await C.walk(m.a, legs ? L : null, onLeg(L, m.a.x - 36))) && fadeAway(C, m.a, 800)));
   });
   await run.sleep(1500);
 }
@@ -921,16 +921,27 @@ async function meal(run, ctx, p, D) {
   });
   await run.sleep(1200);
 }
-// Easter Sunday evening: the man and the girl carry the plates off; the candle and the one whole egg stay on the table.
-async function tidy(run, ctx) {
-  const A = AX.sun;
-  await atTable(run, ctx, [{ who: "man", from: 1, x: (T) => T.pos(A.plates + 3) + 10, d: -1 }, { who: "girl", from: -1, x: (T) => T.pos(A.plates + 3) - 10, d: 1 }], async (C, M, T) => {
+// Easter Sunday evening: the man and the girl carry the plates off (the
+// date keeps how many: cleared); once none is left they stand and look at
+// the candle and the one whole egg that stay on the table.
+async function tidy(run, ctx, p, D) {
+  const A = AX.sun, left = () => { const d = propLive(run.pa.table); return d ? d.data.plates : 0; };
+  if (left() <= 0) {
+    await atTable(run, ctx, [{ who: "man", from: 1, x: (T) => T.pos(A.candle) + 14, d: -1 }, { who: "girl", from: -1, x: (T) => T.pos(A.egg) - 12, d: 1 }], async (C, M) => {
+      if (!(await C.wait(2600))) return false;
+      nod(run, M[1].a);
+      return C.wait(1800);
+    });
+    return run.sleep(1500);
+  }
+  await atTable(run, ctx, [{ who: "man", from: 1, x: (T) => T.pos(A.plates + 3) + 10, d: -1 }, { who: "girl", from: -1, x: (T) => T.pos(A.plates + 3) - 10, d: 1 }], async (C, M) => {
     for (const m of M) {
-      const d = propLive(run.pa.table), n = d ? d.data.plates : 0;
+      const n = left();
       if (n <= 0) break;
       C.pose(m.a, REACH);
       if (!(await C.wait(700))) return false;
       tableSet(run, { plates: n - 1 });
+      diaryMark(D, "cleared", (D.st.cleared || 0) + 1);
       pin(m, sprites().plates, 1, "plate", [3, 2]);
       stand(C, m);
       if (!(await C.wait(500))) return false;
@@ -961,7 +972,6 @@ defineSeason({
   date: DATE.orthodoxEaster(0),
   region: "Greek American communities",
   parts: { lead: { days: 3 }, after: { days: 0 } },
-  snowCaps: true,
   play: pascha,
   art: ART,
   selftest: {

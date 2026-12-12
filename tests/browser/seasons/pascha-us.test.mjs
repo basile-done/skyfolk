@@ -1,8 +1,8 @@
 // Greek Easter on the mock dashboard: on Holy Thursday white eggs go into
-// the pot and come out red into the bowl; on Good Friday evening the
-// flower-covered bier walks one card with lit candles behind it, and in a
-// storm it stays in; on Holy Saturday evening the church is lit and people
-// gather with their candles unlit (no flame passed); in Easter Sunday's
+// the pot and come out red into the bowl; Good Friday evening stays quiet
+// (no bier while the procession is switched off), in a storm too; on Holy
+// Saturday evening the church is lit and people gather with their candles
+// unlit (no flame passed), and at dusk in snow the roof is white; in Easter Sunday's
 // small hours the windows go dark, the candle shows at the door, the light
 // goes down the crowd and the family carries it home to the table; in the
 // afternoon the red eggs are knocked and one is lifted whole; in the
@@ -26,6 +26,8 @@ const install = (p) => p.evaluate(() => {
   window.__st = () => (wb.paDate ? wb.paDate.st : {});
   window.__sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   window.__ever = async (ms, f) => { for (let t = 0; t < ms; t += 100) { if (f()) return true; await __sleep(100); } return false; };
+  // the frame a frame box shows (its strip's offset over the box's width)
+  window.__frame = (el) => { const img = el && el.querySelector("img"); return img ? Math.round(-new DOMMatrix(getComputedStyle(img).transform).m41 / parseFloat(el.style.width)) : -1; };
   window.__never = async (ms, f) => { for (let t = 0; t < ms; t += 100) { if (f()) return false; await __sleep(100); } return true; };
 });
 
@@ -39,12 +41,11 @@ describe("pascha-us", () => {
     assert.ok(n >= 2, `the bowl holds ${n}`);
   }, { mode: "window", cfg: cfg("lead:0", "sunny", "morning"), timeout: 120000 });
 
-  h.test("Good Friday evening: the bier walks one card with lit candles behind it; it never hops", async (p) => {
+  h.test("Good Friday evening: quiet, flowers at the church door, one walker; no bier and no flame", async (p) => {
     await install(p);
     await until(p, () => document.querySelector('[data-sf-decor="church"] [data-pa="door-flowers"]'), null, 20000);
-    await until(p, () => __seen("bier").length === 1, null, 30000);
-    await until(p, () => __flames() >= 2, null, 30000);
-    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="bier"] [data-look="umbrella"]').length), 0);
+    await until(p, () => __seen("neighbour").length || __seen("elder").length, null, 30000);
+    assert.equal(await p.evaluate(() => __never(15000, () => document.querySelector('#skyfolk-show [data-sf-actor="bier"]') || __flames() > 0)), true);
   }, { mode: "window", cfg: cfg("lead:1", "clear-night", "night", { rising: false }), timeout: 90000 });
 
   h.test("Good Friday evening in a storm: no bier, one quiet walker", async (p) => {
@@ -59,6 +60,14 @@ describe("pascha-us", () => {
     await until(p, () => document.querySelectorAll('#skyfolk-show [data-sf-actor] [data-look="candle"]').length >= 2, null, 30000);
     assert.equal(await p.evaluate(() => __never(20000, () => __flames() > 0 || document.querySelector('[data-pa="door-candle"]'))), true, "no flame");
   }, { mode: "window", cfg: cfg("lead:2", "clear-night", "night", { rising: false }), timeout: 90000 });
+
+  h.test("Holy Saturday at dusk in snow: the lit church with its snowy roof, snow on a walker, candles unlit", async (p) => {
+    await install(p);
+    await until(p, () => document.querySelector('[data-sf-decor="church"] [data-pa="church"][data-dark="0"]'), null, 20000);
+    assert.equal(await p.evaluate(() => __frame(document.querySelector('[data-sf-decor="church"] [data-pa="church"]'))), 4, "the lit, snowy frame");
+    await until(p, () => [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].some((a) => __op(a) > 0.5 && a.querySelector('[data-look="snow"]')), null, 30000);
+    assert.equal(await p.evaluate(() => __never(10000, () => __flames() > 0)), true, "no flame");
+  }, { mode: "window", cfg: cfg("lead:2", "snowy", "dusk", { rising: false, temperature: -3 }), timeout: 90000 });
 
   h.test("Easter Sunday's small hours: the windows go dark, the door candle, the light passed down the crowd, then carried home to the table", async (p) => {
     await install(p);
