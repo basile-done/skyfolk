@@ -5,7 +5,7 @@
     {
       "match": { "part": "day" },
       "title": "19 March, the feast of Saint Joseph",
-      "phases": { "small": "bags", "dawn": "visit", "morning": "visit", "afternoon": ["visit", "meal"], "dusk": ["share", "visit"], "night": "last" }
+      "phases": { "small": "bags", "dawn": "visit", "morning": "visit", "afternoon": ["meal", "visit"], "dusk": ["share", "visit"], "night": "last" }
     }
   ],
   "scenes": {

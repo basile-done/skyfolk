@@ -348,7 +348,7 @@ function plan(ctx, st = {}, seq = 0, pageant = PAGEANT) {
   let s;
   if (c === 0) s = { scene: "bags" };
   else if (c === 1 || c === 2) s = pageant ? { opener: "knock", scene: "visit", now: st.knocked ? "visit" : "knock" } : { scene: "visit" };
-  else if (c === 3) s = { opener: "visit", scene: "meal", now: seq % 2 ? "meal" : "visit" };
+  else if (c === 3) s = { opener: "meal", scene: "visit", now: seq % 2 ? "visit" : "meal" };
   else if (c === 4) s = { opener: "share", scene: "visit", now: st.shared ? "visit" : "share", visitors: 2 };
   else s = { scene: "last", pair: seq > 0 };
   return { ...base, ...s, now: s.now || s.scene };
@@ -640,7 +640,9 @@ async function visit(X, o = {}) {
     const inLook = LOOKS.of(X.ctx, { indoor: true }), Y = { C, L: g.L }, n = kinds.length;
     const M = kinds.map((kind, i) => ({ i, kind, a: person(X, C, kind, { speed: kind === "visitorKid" ? 58 : 54 }) }));
     const h = person(X, C, "host", { look: inLook }), kid = o.kid ? person(X, C, "kid", { look: inLook }) : null;
-    const hostX = onLeg(g.L, g.far + g.d * 14), giveX = onLeg(g.L, hostX - g.d * 20);
+    // the host stands past the altar, or before it where the card ends at the altar's side
+    const cd = g.b.card, roomy = cd ? (g.d > 0 ? cd.left + cd.width - g.far : g.far - cd.left) >= 24 : true;
+    const hostX = onLeg(g.L, roomy ? g.far + g.d * 14 : g.near - g.d * 14), giveX = onLeg(g.L, hostX - g.d * 20);
     routeStepIn(Y, h, hostX, -g.d, 800, g.L.y, HF.stand).catch(() => {});
     if (kid) routeStepIn(Y, kid, onLeg(g.L, hostX + g.d * 20), -g.d, 900, g.L.y, VF.stand).catch(() => {});
     const stops = [
@@ -650,7 +652,7 @@ async function visit(X, o = {}) {
     const ok = await groupPass(C, legs, M, {
       side: X.side, gap: 22, stops, formation: "line", beat: "all",
       arrive: (m, s) => { if (s.inn) LOOKS.inside(m.a.el); C.pose(m.a, VF.stand, g.d); },
-      slip: X.look.slip && { who: (m, leg) => m.i === 1 && leg < g.k, min: 60, frame: 5 },
+      slip: X.look.slip && { who: (m, leg) => m.i === 1 && leg <= g.k, min: 60, frame: 5 },
     });
     if (!ok) return false;
     const walking = [];
@@ -715,7 +717,7 @@ async function meal(X) {
     const go = groupPass(C, legs, M, {
       side: X.side, gap: 20, formation: "line", beat: "all", stops: [{ ...seat, end: true, action: () => C.wait(200) }],
       arrive: (m) => { LOOKS.inside(m.a.el); C.pose(m.a, VF.stand, d); },
-      slip: X.look.slip && { who: (m, leg) => m.i === 1 && leg < k, min: 60, frame: 5 },
+      slip: X.look.slip && { who: (m, leg) => m.i === 1 && leg <= k, min: 60, frame: 5 },
     });
     const hx = onLeg(L, end - d * (n * 20 + 16)), kx = onLeg(L, hx - d * 20);
     const [ok, hOk, kOk] = await Promise.all([go, bring(host, 1800, hx), bring(kid, 3000, kx)]);

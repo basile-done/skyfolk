@@ -57,11 +57,11 @@ describe("St. Joseph's Day on the calendar", () => {
 describe("the story", () => {
   test("one scene per time of day, with its opener", () => {
     const p = [0, 1, 2, 3, 4, 5].map((k) => I.plan(at(k)));
-    assert.deepEqual(p.map((x) => x.scene), ["bags", "visit", "visit", "meal", "visit", "last"]);
-    assert.deepEqual(p.map((x) => x.opener), [undefined, undefined, undefined, "visit", "share", undefined]);
-    assert.deepEqual(p.map((x) => x.now), ["bags", "visit", "visit", "visit", "share", "last"]);
+    assert.deepEqual(p.map((x) => x.scene), ["bags", "visit", "visit", "visit", "visit", "last"]);
+    assert.deepEqual(p.map((x) => x.opener), [undefined, undefined, undefined, "meal", "share", undefined]);
+    assert.deepEqual(p.map((x) => x.now), ["bags", "visit", "visit", "meal", "share", "last"]);
     const q = [0, 1, 2, 3, 4, 5].map((k) => I.plan(at(k), {}, 0, true));
-    assert.deepEqual(q.map((x) => x.opener), [undefined, "knock", "knock", "visit", "share", undefined], "with the pageant");
+    assert.deepEqual(q.map((x) => x.opener), [undefined, "knock", "knock", "meal", "share", undefined], "with the pageant");
   });
   test("with the pageant, the knocking until the date has seen it, then the visit; the share until the bread has gone", () => {
     for (const k of [1, 2]) {
@@ -73,8 +73,8 @@ describe("the story", () => {
     assert.equal(I.plan(at(4), { shared: true }, 0).now, "visit");
     assert.equal(I.plan(at(4), { shared: true }).visitors, 2, "two visitors at dusk");
   });
-  test("the afternoon: the visit and the meal in turn", () => {
-    assert.deepEqual([0, 1, 2, 3].map((seq) => I.plan(at(3), {}, seq).now), ["visit", "meal", "visit", "meal"]);
+  test("the afternoon: the meal and the visit in turn", () => {
+    assert.deepEqual([0, 1, 2, 3].map((seq) => I.plan(at(3), {}, seq).now), ["meal", "visit", "meal", "visit"]);
   });
   test("the candles: lit once a date; the evening's last visitor, later a parent and child", () => {
     assert.equal(I.plan(at(0)).light, true);

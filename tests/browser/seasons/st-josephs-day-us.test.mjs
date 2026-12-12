@@ -37,12 +37,12 @@ describe("St. Joseph's Day", () => {
     assert.ok(await p.evaluate(() => !T.decor("sj-door0").length && !__seen("joseph").length && !__seen("mary").length));
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", rising: true }), timeout: 120000 });
 
-  h.test("the afternoon's visit: visitors at the altar, a bean handed over; then the long table fills", async (p) => {
+  h.test("the afternoon: the long table fills first; then the visit, a bean handed over", async (p) => {
     await install(p);
+    await until(p, () => T.decor("sj-table").length > 0, null, 30000);
     await until(p, () => __seen("visitor").length >= 2, null, 30000);
-    await until(p, () => document.querySelector('#skyfolk-show [data-sj="hand"]') || __wears("visitor", "bean"), null, 60000);
-    await until(p, () => T.decor("sj-table").length > 0, null, 90000);
-    await until(p, () => __f("sj-table") >= 2, null, 90000);
+    await until(p, () => __f("sj-table") >= 2, null, 60000);
+    await until(p, () => document.querySelector('#skyfolk-show [data-sj="hand"]') || __wears("visitor", "bean"), null, 120000);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon", rising: false, temperature: 22 }), timeout: 200000 });
 
   h.test("dusk: the bread goes into the box (the altar thins), the box is carried", async (p) => {
@@ -72,7 +72,7 @@ describe("St. Joseph's Day", () => {
     await until(p, () => __seen("host").length === 1, null, 90000);
     assert.equal(await p.evaluate(() => __wears("host", "snow")), false);
     assert.equal(await p.evaluate(() => __f("sj-altar")), 1);
-  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "afternoon", rising: false, temperature: -4 }), timeout: 150000 });
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "morning", rising: true, temperature: -4 }), timeout: 150000 });
 
   h.test("on its real date, switched on: 19 March 2027 plays the day", async (p) => {
     await install(p);
