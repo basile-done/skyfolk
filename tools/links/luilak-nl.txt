@@ -1,8 +1,8 @@
 Small hours: the house dark, a curl of sleep; pan and lids under the window, the lamp comes on, the shutters open, a yawn and a wave | luilak-nl:day,clear-night,night,rising,9
-Small hours, second sequence: the cyclist with the string of cans along the bottom, lamp lit; marks off the cans | luilak-nl:day,clear-night,night,rising,10
+Small hours, second sequence (about 24 s in: shoot at 26,30): the cyclist with the string of cans along the bottom, lamp lit; marks off the cans | luilak-nl:day,clear-night,night,rising,10
 Dawn: three children (the horn too), three bursts, the house shakes, the neighbour in the nightcap | luilak-nl:day,sunny,dawn,rising,11
-Dawn, third sequence: the sound sleeper, a knock on the shutter, hair on end | luilak-nl:day,partlycloudy,dawn,rising,12
-Morning: the knock first, then the ride without a lamp | luilak-nl:day,sunny,morning,rising,15
+Dawn, third sequence (about 42 s in: shoot at 44,48,52): the sound sleeper, a knock on the shutter, hair on end | luilak-nl:day,partlycloudy,dawn,rising,12
+Morning (the ride about 26 s in: shoot at 7,12,28,32): the knock first, then the ride without a lamp | luilak-nl:day,sunny,morning,rising,15
 Afternoon (the show's own): the street quiet, pan and lids under the arm, the neighbour leaning on the sill; no marks | luilak-nl:day,sunny,afternoon,19
 Dusk: the pane lit, a wave, the shutters pulled to | luilak-nl:day,partlycloudy,dusk,16
 Evening: shut and lit, a yawn below, the lamp fades out | luilak-nl:day,clear-night,night,rising:0,12
@@ -14,6 +14,6 @@ Windy: the marks drift, the cans bounce higher, the leaf wobbles | luilak-nl:day
 Storm: one hurried clash, a leaf opens and shuts, no cyclist | luilak-nl:day,lightning-rainy,dawn,rising,mild,13
 Warm morning: the window found ajar, two bursts, the neighbour stays at the sill | luilak-nl:day,sunny,morning,rising,warm,24
 Heat in the afternoon: sunglasses, shutters half closed, a wave from the gap | luilak-nl:day,sunny,afternoon,hot,32
-Phone, dawn (shoot at width 390): one house, two children, the cyclist | luilak-nl:day,sunny,dawn,rising,mild,12
+Phone, dawn (shoot at width 390, at 5,14,26,30; the cyclist about 24 s in): one house, two children, the cyclist | luilak-nl:day,sunny,dawn,rising,mild,12
 Phone, evening (shoot at width 390): the quiet walk home | luilak-nl:day,clear-night,night,rising:0,mild,13
 The real date at dawn (15 May 2027) | luilak-nl,2027-05-15,sunny,dawn,rising
