@@ -4,7 +4,7 @@ export const version = "0.3.1";
 export const family = "embers";
 export default function (K) {
 "use strict";
-const { $, DECOR, GLOW_PULSE, GLOW_R, NAMES, SEASONS, firstBox, frameHtml, glowHtml, onCardEl, out, puff, px, shown, windOf } = K;
+const { $, DECOR, NAMES, SEASONS, firstBox, frameHtml, glowHtml, glowOver, onCardEl, out, puff, px, shown, windOf } = K;
 { // the helpers' own code
 // embers: an ember fire on a card (emberFire) whose named states change by cross-fades (emberSet), its steady glow and slow smoke, and the ember colours (EMBER, LIT)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "An ember fire".
@@ -32,10 +32,10 @@ function emberSteps(frames, f) {
   for (const v of Object.values(frames || {})) if (Array.isArray(v) && v[1] > 1 && f >= v[0] && f < v[0] + v[1]) return v;
   return null;
 }
-// The box height a fire needs: h, raised so that the glow's visible part
-// (GLOW_R of its size round its centre, pulse included), its centre gy
-// sprite px down, the sprite scaled by `scale` about its foot, stays inside.
-const emberHeight = (sp, h, glow, gy, scale = 1) => Math.max(h, Math.ceil((sp.h - gy) * scale + glow * GLOW_R * GLOW_PULSE));
+// The box height a fire needs: h, raised to how far the glow reaches over
+// the sprite's foot (glowOver), its centre gy sprite px down the sprite,
+// the sprite scaled by `scale` about its foot, so the glow stays inside.
+const emberHeight = (sp, h, glow, gy, scale = 1) => Math.max(h, Math.ceil(glowOver(glow, -(sp.h - gy) * scale)));
 // One fire on one card: a run.decorate box o.w × o.h (the sprite's size by
 // default, raised to hold the glow: emberHeight with o.glowMax or o.glow)
 // with the sprite at its bottom centre, scaled about its foot by

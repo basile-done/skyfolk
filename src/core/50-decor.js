@@ -111,6 +111,21 @@ function zoneBox0(spec, c, o = {}) {
 // What a decoration's box holds on its card weighs, against what is drawn
 // (INK_HEAVY): more than anything, so decorations keep off each other.
 const HELD_K = 8;
+// Where el's own top (its inline top 0) is on the screen, px, for an
+// element in a decoration's group: the group (at the overlay's origin), a
+// box in it (at its card, by its inline top) or anything nested in a box
+// (by theirs): the inline tops from el up to the group, summed. null for
+// an element outside the decorations, or in the weather's (caps, puddles).
+// rise() and run.clear() hold what moves in a decoration under the
+// keep-clear line from it (#123).
+function decorTop(el) {
+  let y = 0;
+  for (let e = el; e && e.dataset; e = e.parentNode) {
+    if ("sfDecor" in e.dataset) return "sfWeather" in e.dataset ? null : y;
+    y += parseFloat(e.style && e.style.top) || 0;
+  }
+  return null;
+}
 // How far what turns in a decoration reaches past its box, px: spec.reach,
 // a number (above it) or { t, l, r } (above, left, right; turnReach() works
 // it out from the angles). Turning rigs declare their reach; so do turning

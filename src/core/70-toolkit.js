@@ -179,9 +179,13 @@ const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.r
 const upperCards = (cards, minW = 90, below = 0.85) => byTop(cards, (c) => c.width >= minW && c.top < innerHeight * below);
 // The cards with a blank spot for `spot` above them first (#81), the rest
 // after them, each part in the order given. spot: a decoration (its width
-// and how far it reaches above its card, spotNeed) or { w, up }; none, or a
-// strip along a whole edge: the list as given.
+// and how far it reaches above its card, spotNeed) or { w, up }, or a
+// function giving one (called only when a card is measured, so a pure
+// layout may name its painted sprites' sizes); none, or a strip along a
+// whole edge: the list as given. A card not measured (no ink, free or room)
+// is blank.
 function blankFirst(cards, spot) {
+  if (typeof spot === "function") spot = cards.some((c) => Array.isArray(c.ink) || c.free != null || c.room != null) ? spot() : null;
   const need = spotNeed(spot);
   if (!need) return cards.slice();
   const blank = [], rest = [];
@@ -266,6 +270,27 @@ function fadeFrame(run, d, v, ms = 2000, k = "f") {
 // A decoration's grow (its box fades in over ms) and leave (it fades out over ms).
 const fadeIn = (box, ms = 900) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-out" });
 const fadeOut = (g, ms = 2000) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished;
+// A decoration's grow that settles in place from its foot: it swells up
+// from a smaller self at its bottom centre, squats a little and stands,
+// never reaching above its box (a box lowered onto a stand-in card has its
+// top on the keep-clear line, and a box in a blank spot reaches no higher
+// than that spot). Use it instead of a drop from above (translateY(-n px)).
+// o: el (one part of the box to settle instead of the whole box, from that
+// part's own foot: a figure among others, the picture of a spot), hang
+// (true: a thing hanging from its top, a coat on a line or a shelter under a
+// card, unfolds from its top centre instead, never reaching above its box
+// either), ms (500), delay (0), easing ("ease-out"). It squats without
+// widening: a box slid flush against the text beside it never covers it
+// (#114), not even for the squat (#124). The settling thing's own
+// transform origin is put back once it has stood up. → the Animation.
+const SETTLE_IN = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
+function settleIn(run, box, o = {}) {
+  const el = o.el || box.el, was = el.style.transformOrigin || "";
+  el.style.transformOrigin = o.hang ? "50% 0" : "50% 100%";
+  const a = run.fx(el, SETTLE_IN, { duration: o.ms || 500, delay: o.delay || 0, easing: o.easing || "ease-out", fill: "backwards" }), back = () => { el.style.transformOrigin = was; };
+  a.finished.then(back, back);
+  return a;
+}
 const firstBox = (d) => boxesOf(d)[0] || null;
 
 // Each footstep of a walk on card c (x0 → x1 in ms, one every step ms,
@@ -317,14 +342,25 @@ const steadyGlowHtml = (size, x, y, o = {}) => `<div class="glow"${o.attrs ? ` $
 // A picture floating up from (x, y) (its bottom centre) and fading; o: dx,
 // up (30), ms (1800), delay, cls, frame (0), op (1: its opacity at the
 // fullest), clear (held low enough that it never rises into the keep-clear
-// zone: for a parent fixed at the stage's origin).
+// zone: for a parent fixed at the stage's origin). In a decoration (its
+// group, a box, or something nested in a box) it never shows over the
+// keep-clear line: it starts with its top under the line and rises no
+// higher than the line, so on a box lowered onto a stand-in card (its top
+// on the line) it rises as far as the box's top allows, or only fades in
+// and out where it is (#123). Where the parent's top is comes from the
+// inline tops up to the decoration's group (decorTop).
 function rise(run, parent, sp, x, y, o = {}) {
-  const up = o.up || 30;
+  let up = o.up || 30;
+  const top0 = o.clear ? null : decorTop(parent);
   if (o.clear) y = Math.max(KEEP.y + sp.h + up + 4, y);
+  else if (top0 != null) {
+    y = Math.max(y, Math.ceil(KEEP.y - top0 + sp.h));
+    up = Math.max(0, Math.min(up, Math.floor(top0 + y - sp.h - KEEP.y)));
+  }
   const el = frameEl(sp, o.frame || 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,-${up}px) scale(1)`, opacity: 0 }],
+  run.fx(el, [{ transform: "translate(0px,0px) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,${-Math.min(8, up)}px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,${-up}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
@@ -649,12 +685,14 @@ function cast(run, tied, o = {}) {
     if (o.halt) safely(() => o.halt(C));
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
   };
-  // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms.
-  C.watch = async () => {
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
+  // A halt of the run (scroll, resize, dialog) halts the scene in the same
+  // event (run.onHalt): the actors start hopping out at once, however busy
+  // the page is. → a function that stops watching.
+  C.watch = () => {
+    const f = () => C.halt();
+    if (run.halted) f();
+    run.onHalt.add(f);
+    return () => run.onHalt.delete(f);
   };
   return C;
 }
@@ -673,10 +711,11 @@ async function castPass(run, o, script) {
   const C = cast(run, !!legs, o);
   run.halted = false;
   run.tied = !!legs;
-  if (legs) C.watch();
+  const unwatch = legs ? C.watch() : null;
   try {
     await safe(() => script(C, legs, cards));
   } finally {
+    if (unwatch) unwatch();
     C.done = true;
     if (C.hops) await C.hops;
     for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
@@ -813,4 +852,4 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, settleIn, SETTLE_IN, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };

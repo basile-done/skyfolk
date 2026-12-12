@@ -5,7 +5,7 @@ export const id = "senhora-da-agonia-pt";
 export const helpers = ["props","route","sea","spots","tiles"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, WILD, actorAt, blank, breath, byTop, cardLeg, cardSpots, castPass, cell, cruise, defineSeason, dots, edgeLeg, edgeStrip, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, legDir, legOnCard, mirror, onLeg, out, ownCard, pen, propLive, puff, px, route, routeVia, seaOn, setDecor, setTile, shadesAt, shadesOn, shown, snowTop, spotFrame, stamp, sweat, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, WILD, actorAt, blank, blankFirst, breath, byTop, cardLeg, cardSpots, castPass, cell, cruise, defineSeason, dots, edgeLeg, edgeStrip, follow, fr, frameEl, frameHtml, glowHtml, grid, groupPass, keepChoice, lazyArt, legDir, legOnCard, mirror, onLeg, out, ownCard, pen, propLive, puff, px, route, routeVia, seaOn, setDecor, setTile, shadesAt, shadesOn, shown, snowTop, spotFrame, stamp, sweat, wearFrame, windOf } = K;
 { // the show's own code
 // senhora-da-agonia-pt: Romaria da Senhora d'Agonia, Viana do Castelo (20 Aug, Portugal, regional; lead-up 18 Aug: giants and big-heads dance to bass drums; 19 Aug, the eve: sacks of coloured salt carried in, the carpet laid along the card tops from the afternoon through the night, wind blowing it and rain running it; the day: the carpet finished before dawn, watched and mended all morning, the flower litter carried across it once in the afternoon and the carpet left scuffed, the decorated boats out to sea one after another, home by lamplight at dusk)
 //
@@ -652,7 +652,7 @@ async function watch(X) {
 }
 // The afternoon of the 20th, once a window: the flower litter carried slowly across the carpet.
 async function cross(X) {
-  const { run, st, S, side } = X, c = carpetCards(X).sort((a, b) => b.width - a.width)[0];
+  const { run, st, S, side } = X, c = blankFirst(carpetCards(X).sort((a, b) => b.width - a.width), { w: S.litter.w, up: S.litter.h - 2 })[0];
   st.crossed = true;
   const nb = c && byTop(others(X)).find((k) => k.width >= 120);
   return castPass(run, { side, legs: c ? [cardLeg(c, side, 14)] : null }, async (C, legs) => {

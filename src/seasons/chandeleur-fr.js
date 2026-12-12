@@ -395,7 +395,7 @@ function decorate(run, S, P, st) {
         return c ? [c] : [];
       },
       draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.stack, 0, box.h - sp.h); },
-      grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-10px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, easing: "ease-out", fill: "backwards" }),
+      grow: (box) => settleIn(run, box, { el: box.el.firstChild, ms: 520 }),
     });
   }
   if (!st.w || st.w.dead) {

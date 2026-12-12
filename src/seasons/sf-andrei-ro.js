@@ -486,7 +486,7 @@ function ghosts(run, ctx) {
   return Promise.all(out);
 }
 
-// ---- a wolf sits on a card and howls at the moon (a decoration: it hops in,
+// ---- a wolf sits on a card and howls at the moon (a decoration: it settles in,
 // howls two or three times with little rings of sound rising, hops off).
 async function howl(run) {
   const S = sprites(), sp = S.howl, cards = DECOR.forDecor(run.owner);
@@ -496,7 +496,7 @@ async function howl(run) {
     id: "howl", zone: "centre-top", at: rnd(0.3, 0.7), w: sp.w, h: sp.h, inset: 8, sink: 2, data: { card: c.el, frame: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
     draw(box) { box.el.style.overflow = "hidden"; box.el.innerHTML = `<img alt="" src="${sp.url}" width="${sp.w * sp.n}" height="${sp.h}" style="transform:translateX(${-box.data.frame * sp.w}px)">`; },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-36px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 450 }),
     leave: (g) => run.fx(g, [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-24px)", opacity: 0 }], { duration: 400, fill: "forwards" }).finished,
   });
   const set = (f) => { d.data.frame = f; for (const b of d.boxes.values()) if (b.el.firstChild) b.el.firstChild.style.transform = `translateX(${-f * sp.w}px)`; };

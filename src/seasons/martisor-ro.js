@@ -359,13 +359,14 @@ function dayStep(p, seq) {
 // ---- helpers
 // A card for a tall scene: preferably in a row below the top one (on the top
 // row it would cover what is above the cards), in the upper part of the
-// screen, the widest of the first few; else the widest top card.
-function stageCard(cards, minW, avoid = []) {
+// screen, the widest of the first few; else the widest top card. Cards with
+// a blank spot minW wide and up px high above them first (blankFirst).
+function stageCard(cards, minW, avoid = [], up = 0) {
   const U = upperCards(cards, minW).filter((c) => !avoid.includes(c.el));
   if (!U.length) return null;
   const low = U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.62);
   const pool = (low.length ? low : U).slice(0, 4);
-  return pool.slice().sort((a, b) => b.width - a.width)[0];
+  return blankFirst(pool.slice().sort((a, b) => b.width - a.width), { w: minW - 12, up })[0];
 }
 // Drops falling from (x, y) in parent (rain off the coat).
 function drips(run, parent, x0, x1, y, n = 4) {
@@ -490,7 +491,7 @@ function coatsFor(run, p, sceneEl) {
         run.fx(img, [{ transform: "rotate(-3deg)" }, { transform: "rotate(3deg)" }], { duration: 2200 + Math.random() * 600, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
       }
     },
-    grow: (box) => [...box.el.children].forEach((el, i) => run.fx(el, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 600, delay: 300 + box.i * 200 + i * 120, easing: "ease-out", fill: "backwards" })),
+    grow: (box) => [...box.el.children].forEach((el, i) => settleIn(run, box, { el, hang: true, ms: 600, delay: 300 + box.i * 200 + i * 120 })),
   }));
 }
 // Where today's coat lands, in viewport px (the top-left of its picture).
@@ -505,7 +506,7 @@ function todaySlotAt(d) {
 function sceneFor(run, p) {
   const st = run.ma;
   if (st.scene && !st.scene.dead) return st.scene;
-  const c = stageCard(DECOR.forDecor(run.owner), 150);
+  const c = stageCard(DECOR.forDecor(run.owner), 150, [], sprites().baba0.h - 2);
   if (!c) return null;
   const S = sprites();
   return (st.scene = run.decorate({
@@ -513,7 +514,7 @@ function sceneFor(run, p) {
     data: { el: c.el, coats: p.coatsStart, frame: F.stand, flip: false, roof: false, lantern: p.lantern, plate: false, sheep: SH.graze, gone: false, x: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawScene(run, box); },
-    grow: (box) => [...box.el.children].forEach((el) => run.fx(el, [{ transform: "translateY(-50px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 650, easing: "cubic-bezier(.5,0,1,1)", fill: "backwards" })),
+    grow: (box) => [...box.el.children].forEach((el) => settleIn(run, box, { el, ms: 650 })),
   }));
 }
 // Positions in the scene box (px): Baba and her two sheep behind her.
@@ -755,7 +756,7 @@ const CORD_MAX = 60; // art px of cord when it is done
 function cordFor(run, p) {
   const st = run.ma;
   if (st.cord && !st.cord.dead) return st.cord;
-  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 160) || stageCard(DECOR.cards, 120);
+  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 160, [], S.childSit.h + 12) || stageCard(DECOR.cards, 120, [], S.childSit.h + 12);
   if (!c) return null;
   return (st.cord = run.decorate({
     id: "snur", zone: "top", h: S.childSit.h + 14, inset: 8, sink: 2,
@@ -829,7 +830,7 @@ async function clatter(run, d) {
 function grazeFor(run, p, avoid) {
   const st = run.ma;
   if (st.graze && !st.graze.dead) return st.graze;
-  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 150, avoid);
+  const S = sprites(), c = stageCard(DECOR.forDecor(run.owner), 150, avoid, S.sheep.h - 2);
   if (!c) return null;
   return (st.graze = run.decorate({
     id: "oi", zone: "top", h: S.sheep.h, inset: 6, sink: 2, data: { el: c.el, off: 0, sleep: p.sleep },

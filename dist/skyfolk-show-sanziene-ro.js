@@ -5,7 +5,7 @@ export const id = "sanziene-ro";
 export const helpers = ["fireflies","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, FIREFLY, LOOKS, PAL, SEASONS, SHOW, actorNamed, cardPass, castPass, defineSeason, firefly, fireflySwarm, flyby, follow, fr, frameHtml, glowHtml, imgHtml, lazyArt, out, ownCard, pickCard, puff, px, rise, route, sharedArt, snowTop, sway, sweat, upperCards } = K;
+const { $, DATE, DECOR, FIREFLY, LOOKS, PAL, SEASONS, SHOW, actorNamed, cardPass, castPass, defineSeason, firefly, fireflySwarm, flyby, follow, fr, frameHtml, glowHtml, imgHtml, lazyArt, out, ownCard, pickCard, puff, px, rise, route, settleIn, sharedArt, snowTop, sway, sweat, upperCards } = K;
 { // the show's own code
 // sanziene-ro: Sânziene (Drăgaica), 22–26 Jun (lead-up 22–23: yellow sânziene flowers spring up on the cards, a girl in an ia gathers them, on the 23rd she sits on a card weaving a wreath; 24 Jun: by day she tosses flower wreaths onto the card "roofs" (most stay, now and then one slides off and she tries again), at dusk and night the Sânziene fairies dance in a ring from card to card among fireflies, the flowers glow and on a clear night the heavens open with shooting stars; afterglow 25–26: the wreaths that stayed dry on the roofs, fewer fireflies, a bundle of healing herbs drying on a card corner)
 //
@@ -405,7 +405,7 @@ function weaverOn(run, c) {
       const seq = box.data.fan ? [WEAVE_A, WEAVE_B, WEAVE_A, WEAVE_B, SFAN_A, SFAN_B, SFAN_A, SFAN_B] : [WEAVE_A, WEAVE_B, WEAVE_A, WEAVE_A, WEAVE_B, WEAVE_B];
       run.fx(box.el.querySelector("img"), [...seq, seq[0]].map((n, i, a) => ({ transform: `translateX(${-n * sp.w}px)`, easing: "steps(1,end)", offset: i / (a.length - 1) })), { duration: seq.length * 420, iterations: Infinity });
     },
-    grow: (box) => run.fx(box.el, [{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 600, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 600 }),
   });
 }
 async function weave(run, ctx, p) {
@@ -456,7 +456,7 @@ function standOn(run, c, at, p) {
       if (box.ctx && LOOKS.of(box.ctx).glow) html = glowHtml(72, sp.w / 2, sp.h / 2, GLOWS.gold) + html;
       box.el.innerHTML = `<div style="position:absolute;inset:0;transform:scaleX(${b.dir});transform-origin:50% 100%">${html}</div>`;
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-36px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.3,1.4,.6,1)" }),
+    grow: (box) => settleIn(run, box, { ms: 520 }),
   });
 }
 const setGirl = (d, o) => { Object.assign(d.data, o); DECOR.redraw(d); return [...d.boxes.values()][0] || null; };
@@ -666,7 +666,7 @@ function herbsFor(run) {
     id: "herbs", zone: "top-right", w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el },
     pick: (cs, d) => cs.filter((k) => k.el === d.data.el),
     draw: (box) => { box.el.innerHTML = frameHtml(sp, 0, 0, 0, { style: "transform-origin:30% 10%" }); },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-12px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 700, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 700 }),
   }));
 }
 async function herbs(run, ctx, p) {

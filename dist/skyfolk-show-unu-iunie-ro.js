@@ -5,7 +5,7 @@ export const id = "unu-iunie-ro";
 export const helpers = ["fireflies"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, PAL, SEASONS, blank, bob, breath, cardPass, cast, castPass, defineSeason, dots, firefly, fr, frameEl, frameHtml, grid, lazyArt, line, out, padTo, puff, px, rise, rule, setFrame, shown, stamp, tint, upperCards } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, SEASONS, blank, blankFirst, bob, breath, cardPass, cast, castPass, defineSeason, dots, firefly, fr, frameEl, frameHtml, grid, lazyArt, line, out, padTo, puff, px, rise, rule, setFrame, settleIn, shown, stamp, tint, upperCards } = K;
 { // the show's own code
 // unu-iunie-ro: 1 Iunie, Ziua Copilului (Children's Day): 30–31 May a girl runs the cards with a kite that will not lift (on the 31st it hops up for a moment) while chalk drawings appear on the cards; 1 June the kite flies high on its string, a boy blows soap bubbles (or eats an ice cream in the heat), balloons are tied to card corners and a girl hops a hopscotch; 2–3 June a caught balloon slowly deflates, the kite lies stuck on a card with its tail hanging, the chalk fades, a boy rides a scooter and on the 3rd the girl fetches her kite
 //
@@ -371,7 +371,7 @@ function cast(cards) {
   if (hop) chalk.push({ el: hop.el, kind: "hopscotch", frac: 0.5 });
   const balloons = [U[0], U[Math.min(U.length - 1, 2)]].filter((c, k, a) => a.indexOf(c) === k).map((c) => c.el);
   const caught = U[1].el;
-  const stuck = (U.slice(0, 4).filter((c) => c.el !== caught && c.width >= 140).sort((a, b) => b.width - a.width)[0] || U[0]).el;
+  const stuck = (blankFirst(U.slice(0, 4).filter((c) => c.el !== caught && c.width >= 140).sort((a, b) => b.width - a.width), () => { const L = stuckLayout(sprites().kite, sprites().tail); return { w: L.w, up: L.h - 3 }; })[0] || U[0]).el;
   return { hop: hop && hop.el, boy: boy.el, chalk, balloons, caught, stuck };
 }
 const cardOf = (run, el) => DECOR.forPass(run.owner).find((c) => c.el === el) || null;
@@ -647,7 +647,7 @@ function shelterFor(run, w) {
       const left = Math.round(Math.max(8, box.w * 0.3 - sp.w / 2));
       box.el.innerHTML = frameHtml(sp, 0, left, 0, { cls: "hd", style: "transform-origin:50% 0" });
     },
-    grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-12px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { el: box.el.firstChild, hang: true, ms: 450 }),
   });
 }
 

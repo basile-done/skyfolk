@@ -5,7 +5,7 @@ export const id = "dragobete-ro";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, blankFirst, breath, breather, cardPass, cell, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, mirror, out, padTo, perches, platforms, puff, px, rise, setFrame, sharedArt, shown, snowTop, snowdrops, stamp, sweat, upperCards, zoneBox } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, blank, blankFirst, breath, breather, cardPass, cell, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, lazyArt, line, mirror, out, padTo, perches, platforms, puff, px, rise, setFrame, settleIn, sharedArt, shown, snowTop, snowdrops, stamp, sweat, upperCards, zoneBox } = K;
 { // the show's own code
 // dragobete-ro: Dragobete, 24 Feb (lead-up 22–23: two great tits call from card to card and hop closer while snowdrops sprout and a lad picks them; the day: the birds build a nest twig by twig, the lad gives the snowdrops to a girl and they walk the cards hand in hand, pairs of birds fly over; afterglow 25–26: the pair keeps the nest, food then eggs, among snowdrops and crocuses in bloom)
 //
@@ -318,7 +318,8 @@ function birdsFor(run, p) {
   return (st.birds = run.decorate({
     id: "tits", zone: under ? "bottom" : "top", h: sp.h + (under ? P.h : 0), inset: 8, sink: under ? -2 : 2,
     data: { birds: list, key, fluff: w.fluff || w.shelter, sleep: w.sleep, under },
-    pick: (cards, d) => cards.filter((c) => d.data.birds.some((b) => b.el === c.el)),
+    // the notes rise over the birds' boxes: their reach, as far as the cards have room under the line
+    pick: (cards, d) => { const on = cards.filter((c) => d.data.birds.some((b) => b.el === c.el)); d.reach = noteReach(d, on); return on; },
     draw(box) {
       for (const b of box.data.birds) {
         if (b.el !== box.card.el) continue;
@@ -334,14 +335,30 @@ function birdsFor(run, p) {
     grow: (box) => box.el.querySelectorAll(".bird").forEach((el) => run.fx(el, [{ transform: "translate(-30px,-40px)", opacity: 0 }, { transform: "translate(0,0)", opacity: 1 }], { duration: 900, easing: "ease-out", fill: "backwards" })),
   }));
 }
+// How far the notes rise over the birds' boxes on cards on (their reach):
+// NOTE_UP px for the first and the second, less where a card has less
+// room under the keep-clear line, so the birds are never lowered into
+// their card for them (no rise under 8 px: no notes, only the head up). A
+// note starts with its foot NOTE_Y px under the box's top. Under a card
+// (zone bottom) the box is far from the line: the whole rise.
+// → { t, up (the longer rise) }
+const NOTE_UP = [26, 34], NOTE_Y = 4;
+function noteReach(d, on) {
+  const z = sprites().note, over = z.h - NOTE_Y, h = d.h - (d.sink != null ? d.sink : 3);
+  const room = d.zone === "bottom" ? Infinity : Math.min(Infinity, ...on.map((c) => (c.room != null ? c.room : Infinity)));
+  const up = Math.max(0, Math.min(NOTE_UP[1], room - h - over - 2)); // 2: a margin
+  return up < 8 ? { t: 0, up: 0 } : { t: up + over, up };
+}
 // One bird sings: head up, a note or two from its beak.
 async function sing(run, d, b) {
   if (!d || d.dead || !b.node || !b.node.isConnected) return run.sleep(900);
-  const k = birdSp(b.who), box = b.node.parentNode;
+  const k = birdSp(b.who), box = b.node.parentNode, up = d.reach ? d.reach.up : 0;
   setFrame(b.node, k, SING);
   const bx = parseFloat(b.node.style.left) + (b.face > 0 ? k.w - 4 : 4);
-  rise(run, box, sprites().note, bx, 4, { dx: b.face * 12, up: 26 });
-  rise(run, box, sprites().note, bx, 4, { dx: b.face * 20, up: 34, delay: 380 });
+  if (up) {
+    rise(run, box, sprites().note, bx, NOTE_Y, { dx: b.face * 12, up: Math.min(NOTE_UP[0], up) });
+    rise(run, box, sprites().note, bx, NOTE_Y, { dx: b.face * 20, up: Math.min(NOTE_UP[1], up), delay: 380 });
+  }
   const ok = await run.sleep(900);
   if (b.node && b.node.isConnected) setFrame(b.node, k, birdFrame(d.data));
   return ok;
@@ -395,15 +412,21 @@ function nestFor(run, p) {
   Object.assign(data, { sleep: w.sleep, fluff: w.fluff || (w.shelter && !under), under, huddle: w.huddle });
   if (w.sleep || w.shelter) data.mate = "in"; // asleep, or sitting out the rain together
   return (st.nest = run.decorate({
-    id: "nest", zone: under ? "bottom" : "centre-top", at: 0.72, w: NBOX_W, h: bird.h + sp.h - 2 + (under ? S.perch.h : 0), inset: 10, sink: under ? -2 : 3, data,
+    id: "nest", zone: under ? "bottom" : "centre-top", at: 0.72, w: NBOX_W, h: bird.h + sp.h - 2 + (under ? S.perch.h - UNDER_LIFT : 0), inset: 10, sink: under ? UNDER_SINK : 3, data,
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawNest(run, box); },
     grow: (box) => run.fx(box.el, [{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 700, easing: "cubic-bezier(.3,1.4,.6,1)", fill: "backwards" }),
   }));
 }
 // Positions inside the nest box (px): the nest, the sitter in it, the mate on the rim.
+// Under a card (data.under) the pair is tucked against the card's bottom
+// edge, the nest and its branch under them: the box starts UNDER_SINK px
+// over the edge (the birds' empty top rows), and the room kept over the
+// pair for the mate on the rim (who stays in the nest in rain) is left
+// out. Without both, the nest floated in the gap below the card (#6).
+const UNDER_LIFT = 6, UNDER_SINK = 2;
 function nestSpots(box) {
-  const S = sprites(), sp = S.nest, b = S.cock, nx = Math.round((box.w - sp.w) / 2), ny = b.h - 6;
+  const S = sprites(), sp = S.nest, b = S.cock, nx = Math.round((box.w - sp.w) / 2), ny = b.h - 6 - (box.data && box.data.under ? UNDER_LIFT : 0);
   return { nx, ny, sit: [nx + 1, ny - b.h + 12], pair: [nx - 6, ny - b.h + 12], pair2: [nx + sp.w - b.w + 6, ny - b.h + 12], rim: [nx + sp.w - 8, ny - b.h + 7] };
 }
 function drawNest(run, box) {
@@ -549,7 +572,7 @@ function meetingFor(run, avoid) {
     id: "meeting", zone: "top", h: S.suitor.h, inset: 10, sink: 2, data: { el: c.el, stage: "wait", t0: 0, ms: 1 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawMeeting(run, box); },
-    grow: (box) => { const g = box.el.querySelector(".maiden"); if (g) run.fx(g, [{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 700, easing: "ease-out", fill: "backwards" }); },
+    grow: (box) => { const g = box.el.querySelector(".maiden"); if (g) settleIn(run, box, { el: g, ms: 700 }); },
   });
 }
 // Where they stand in the meeting box (px): her, and him at the meeting point.

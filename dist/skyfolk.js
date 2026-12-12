@@ -230,6 +230,23 @@ const LABELS = {
   "windy-variant": "Windy",
 };
 
+// The clouds' ellipses, for the CSS below and the model of the drawn sky
+// (SF.drawn), so the two cannot drift apart: [rx, ry (vmax), x, y (% of the
+// layer, 20 % larger than the screen on each side), alpha at the centre];
+// each fades out at SKY_CLOUD_FADE of its radii. a: the first cloud layer
+// (every cloudy sky), b: the second (partly cloudy and cloudy).
+const SKY_CLOUDS = {
+  a: [[28, 10, 20, 22, 0.55], [34, 12, 62, 15, 0.5], [24, 9, 85, 40, 0.45]],
+  b: [[30, 11, 40, 55, 0.35], [22, 8, 75, 70, 0.3]],
+};
+const SKY_CLOUD_FADE = 0.7;
+// The clouds' colour [r, g, b]: warm in a hazy day sky, else white; every
+// cloud layer carries it as --sf-cloud, and SF.drawn uses the same.
+const skyCloudRgb = (sky) => (sky.haze && !sky.night ? [255, 246, 230] : [255, 255, 255]);
+// The sun's opacity in a partly cloudy sky (1 in a clear one), inline on
+// its layer; the pulse animates only its size, so this holds as drawn.
+const SKY_SUN_PARTLY = 0.6;
+
 // ---------------------------------------------------------------- palette
 // Shared verbatim with dev/preview.html (built from this file) and the mood
 // boards. Colours are mixed in RGB: base → band target → phase target.
@@ -385,24 +402,143 @@ const SF = {
       default: return v / 3.6; // km/h
     }
   },
-  // Contrast ratio (WCAG) of two #rrggbb colours.
+  // Contrast ratio (WCAG) of two #rrggbb colours (SF.ratio's, one formula).
   contrast(a, b) {
-    const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    return SF.ratio(SF.hex2rgb(a), SF.hex2rgb(b));
+  },
+  // Heading colours (title, subtitle) the card sets over the sky (#118). The
+  // sky is fixed to the screen and headings scroll over all of it, so the
+  // colour is judged on the sky as drawn (SF.drawn: the gradient and the
+  // layers over it, the theme's tint included) at points all over the screen
+  // under the top bar: light (white) or dark (black). A colour that reads
+  // everywhere (contrast HEAD_FLOOR or more at every point) is taken; where
+  // both do, the one chosen before (prev) stays, else the one that reads
+  // better on average (each point's contrast counted up to HEAD_EASY, so a
+  // colour gains nothing from being very far from part of the sky). Where
+  // neither reads everywhere (a few light-theme night skies: the moon's
+  // glow, fog's bands or the warm haze against the dark top), the one that
+  // reads better on average; prev stays unless the other is better by more
+  // than HEAD_MARGIN. So a sky that moves across the middle never makes the
+  // headings flip back and forth. view: { condition, dark (the theme's dark
+  // mode), vw, vh }.
+  HEAD_LIGHT: { title: "#ffffff", subtitle: "#ffffff" },
+  HEAD_DARK: { title: "#000000", subtitle: "#000000" },
+  HEAD_FLOOR: 3,
+  HEAD_EASY: 4.5,
+  HEAD_MARGIN: 0.25,
+  headingText(sky, view = {}, prev = null) {
+    const vw = view.vw > 0 ? view.vw : 1280, vh = view.vh > 0 ? view.vh : 800;
+    const at = SF.drawn(sky, { ...view, vw, vh });
+    const ink = { light: [255, 255, 255], dark: [0, 0, 0] }, worst = { light: Infinity, dark: Infinity }, mean = { light: 0, dark: 0 };
+    let n = 0;
+    for (let y = 60, step = Math.max(12, vh / 64); y < vh; y += step) for (let i = 0; i < 16; i++) {
+      const c = at(((i + 0.5) * vw) / 16, y);
+      n++;
+      for (const k of ["light", "dark"]) {
+        const r = SF.ratio(ink[k], c);
+        worst[k] = Math.min(worst[k], r);
+        mean[k] += Math.min(r, SF.HEAD_EASY);
+      }
+    }
+    for (const k of ["light", "dark"]) mean[k] /= n || 1;
+    const was = prev && prev.title === SF.HEAD_DARK.title ? "dark" : prev && prev.title === SF.HEAD_LIGHT.title ? "light" : null;
+    const reads = (k) => worst[k] >= SF.HEAD_FLOOR, other = (k) => (k === "dark" ? "light" : "dark");
+    const better = mean.dark > mean.light ? "dark" : "light";
+    let pick;
+    if (was && reads(was)) pick = was;
+    else if (reads("dark") !== reads("light")) pick = reads("dark") ? "dark" : "light";
+    else if (was && !reads(other(was)) && mean[was] >= mean[other(was)] - SF.HEAD_MARGIN) pick = was;
+    else pick = better;
+    return pick === "dark" ? SF.HEAD_DARK : SF.HEAD_LIGHT;
+  },
+  // Contrast ratio (WCAG) of two [r, g, b] colours.
+  ratio(a, b) {
+    const lum = (c) => { const l = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
     const x = lum(a), y = lum(b);
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   },
-  // Heading colours (title, subtitle) the card sets over the sky, or null to leave
-  // the theme's own. Night: light. Dusk: headings sit all down the page, so light or
-  // dark is judged by its worst contrast over every stop of the sky; the better of
-  // the two when it reaches 4.5 everywhere, else the theme's own colours.
-  headingText(sky) {
-    const LIGHT = { title: "#ffffff", subtitle: "#ffffff" }, DARK = { title: "#000000", subtitle: "#000000" };
-    if (sky.night) return { title: "#f2f5f8", subtitle: "#e3e8ee" };
-    if (sky.phase !== "dusk") return null;
-    const worst = (c) => Math.min(...sky.stops.map((s) => SF.contrast(c, s)));
-    const light = worst(LIGHT.subtitle), dark = worst(DARK.subtitle);
-    if (Math.max(light, dark) < 4.5) return null;
-    return light >= dark ? LIGHT : DARK;
+  // The sky as drawn on a vw × vh screen → at(x, y) → [r, g, b]: the colour
+  // of the gradient there with what layersFor() and the tint put over it,
+  // in their order: the sun, moon or low sun's glow, the clouds, the fog's
+  // bands, the frost, the haze, then the tint (dark mode's dimming, or the
+  // light one's veil). It mirrors the CSS below at rest (the animations at
+  // their start); the drops, flakes, stars and the shimmer are left out:
+  // they cover too little of the screen to change the colour behind a line
+  // of text. The colours of the layers' gradients are mixed with
+  // premultiplied alpha, as the browser does. The CSS's `.night …` and
+  // `.frozen …` rules (dimmer clouds, frost and haze at night) name a
+  // descendant of the layer, while the layer itself carries those classes,
+  // so they do not apply today; this model follows what is drawn.
+  drawn(sky, { condition, dark, vw = 1280, vh = 800 } = {}) {
+    const family = sky.family || SF.FAMILY[condition] || "cloudy", night = sky.night, vmax = Math.max(vw, vh);
+    const stops = sky.stops.map(SF.hex2rgb);
+    const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+    // a gradient's colour stops [[pos, r, g, b, a]] at d → [r, g, b, a]
+    const ramp = (st, d) => {
+      if (d <= st[0][0]) return st[0].slice(1);
+      for (let i = 1; i < st.length; i++) if (d <= st[i][0]) {
+        const p = st[i - 1], q = st[i], t = (d - p[0]) / (q[0] - p[0]), a = p[4] + (q[4] - p[4]) * t;
+        return a > 0 ? [...[1, 2, 3].map((k) => (p[k] * p[4] + (q[k] * q[4] - p[k] * p[4]) * t) / a), a] : [0, 0, 0, 0];
+      }
+      return st[st.length - 1].slice(1);
+    };
+    const over = (base, c, op = 1) => { const a = c[3] * op; return a > 0 ? lerp(base, c, a) : base; };
+    const layers = [];
+    // a round light (sun, moon): a box `size` wide at (left, top), clipped
+    // to its circle, its radial gradient sized to the box's corner
+    const disc = (left, top, size, st, op) => {
+      const cx = left + size / 2, cy = top + size / 2, R = (size / 2) * Math.SQRT2;
+      layers.push((x, y, c) => { const r = Math.hypot(x - cx, y - cy); return r > size / 2 ? c : over(c, ramp(st, r / R), op); });
+    };
+    if (night) {
+      if (family === "clear" || family === "partly") disc(vw + 8 * vmax / 100 - 34 * vmax / 100, -10 * vmax / 100, 34 * vmax / 100, [[0, 230, 236, 255, 0.55], [0.35, 200, 215, 255, 0.2], [0.7, 200, 215, 255, 0]], 1);
+    } else if (sky.lowSun) {
+      const g = 0.55 * (SF.TINT[family] || 0.5), cx = vw / 2, cy = 1.2 * vh, rx = 0.72 * vw, ry = 0.385 * vh;
+      const st = [[0, 255, 165, 80, g], [0.4, 255, 140, 90, g * 0.5], [0.72, 255, 140, 90, 0]];
+      layers.push((x, y, c) => (y < 0.5 * vh ? c : over(c, ramp(st, Math.hypot((x - cx) / rx, (y - cy) / ry)))));
+    } else if (family === "clear" || family === "partly") {
+      const hot = sky.band === "hot", op = family === "clear" ? 1 : SKY_SUN_PARTLY, u = vmax / 100;
+      const st = hot ? [[0, 255, 250, 225, 0.9], [0.28, 255, 236, 170, 0.45], [0.7, 255, 220, 120, 0]] : [[0, 255, 236, 170, 0.75], [0.3, 255, 220, 120, 0.35], [0.7, 255, 200, 80, 0]];
+      if (sky.phase === "morning") disc(-22 * u, -18 * u, 52 * u, st, op);
+      else disc(vw + 20 * u - 60 * u, -25 * u, 60 * u, st, op);
+    }
+    // clouds: ellipses in a layer 20 % larger than the screen on each side
+    const cloudRgb = skyCloudRgb(sky);
+    const cloud = (ells, op) => {
+      const u = vmax / 100;
+      layers.push((x, y, c) => {
+        let clear = 1;
+        for (const [rx, ry, px, py, a] of ells) {
+          const d = Math.hypot((x - (-0.2 * vw + (px / 100) * 1.4 * vw)) / (rx * u), (y - (-0.2 * vh + (py / 100) * 1.4 * vh)) / (ry * u));
+          if (d < SKY_CLOUD_FADE) clear *= 1 - a * (1 - d / SKY_CLOUD_FADE);
+        }
+        return over(c, [...cloudRgb, 1 - clear], op);
+      });
+    };
+    const A = SKY_CLOUDS.a, B = SKY_CLOUDS.b;
+    if (family === "partly" || family === "cloudy") { cloud(A, 1); cloud(B, 1); }
+    if (family === "rain" || family === "storm") cloud(A, 0.5);
+    if (family === "snow") cloud(A, 0.6);
+    if (family === "fog") layers.push((x, y, c) => ((((y + 0.2 * vh) % 120) + 120) % 120 >= 60 ? over(c, [255, 255, 255, 0.25], 0.8) : c));
+    if (sky.frost) {
+      const D = Math.hypot(vw, vh);
+      const corners = [[0, 0, [0, 255, 255, 255, 0.55], 0.38], [vw, vh, [0, 255, 255, 255, 0.45], 0.38], [vw, 0, [0, 235, 248, 255, 0.3], 0.3]];
+      layers.push((x, y, c) => {
+        for (const [cx, cy, s0, end] of corners) c = over(c, ramp([s0, [end, s0[1], s0[2], s0[3], 0]], Math.hypot(x - cx, y - cy) / D));
+        return c;
+      });
+    }
+    if (sky.haze) {
+      const h = 0.35 * sky.haze;
+      layers.push((x, y, c) => over(c, ramp([[0, 255, 238, 200, h], [0.55, 255, 238, 200, 0]], (vh - y) / vh)));
+    }
+    const tint = dark ? [0, 0, 0, 0.35] : [255, 255, 255, 0.08];
+    return (x, y) => {
+      const f = Math.min(1, Math.max(0, y / vh));
+      let c = f <= 0.6 ? lerp(stops[0], stops[1], f / 0.6) : lerp(stops[1], stops[2], (f - 0.6) / 0.4);
+      for (const l of layers) c = l(x, y, c);
+      return over(c, tint).map((v) => Math.round(v));
+    };
   },
   // -> { stops, css, layer params }
   sky(family, bandName, phaseName, opts) {
@@ -429,6 +565,8 @@ const SF = {
       night: phaseName === "night",
       lowSun: phaseName === "dawn" || phaseName === "dusk",
       phase: phaseName,
+      family,
+      band: bandName,
     };
   },
 };
@@ -437,6 +575,8 @@ const SF = {
 // The storm sky's lightning: one cycle of FLASH_MS, its first flash at
 // FLASH_AT of it (the keyframes below are built from both).
 const FLASH_MS = 11000, FLASH_AT = 0.94;
+// SKY_CLOUDS as the layer's radial gradients, tinted by --sf-cloud.
+const cloudCss = (ells) => ells.map(([rx, ry, x, y, a]) => `radial-gradient(ellipse ${rx}vmax ${ry}vmax at ${x}% ${y}%,rgba(var(--sf-cloud,255,255,255),${String(a).replace(/^0\./, ".")}) 0%,rgba(var(--sf-cloud,255,255,255),0) ${SKY_CLOUD_FADE * 100}%)`).join(",\n  ");
 const CSS = `
 #${LAYER_ID}{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
 #${LAYER_ID}[hidden]{display:none}
@@ -463,13 +603,10 @@ const CSS = `
   radial-gradient(1px 1px at 65% 55%,#fff 60%,transparent 61%);
   animation:${KF}twinkle 6s ease-in-out infinite}
 #${LAYER_ID} .cloud{background-image:
-  radial-gradient(ellipse 28vmax 10vmax at 20% 22%,rgba(var(--sf-cloud,255,255,255),.55) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
-  radial-gradient(ellipse 34vmax 12vmax at 62% 15%,rgba(var(--sf-cloud,255,255,255),.5) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
-  radial-gradient(ellipse 24vmax 9vmax at 85% 40%,rgba(var(--sf-cloud,255,255,255),.45) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%);
+  ${cloudCss(SKY_CLOUDS.a)};
   animation:${KF}drift var(--sf-drift,90s) linear infinite}
 #${LAYER_ID} .cloud.b{background-image:
-  radial-gradient(ellipse 30vmax 11vmax at 40% 55%,rgba(var(--sf-cloud,255,255,255),.35) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
-  radial-gradient(ellipse 22vmax 8vmax at 75% 70%,rgba(var(--sf-cloud,255,255,255),.3) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%);
+  ${cloudCss(SKY_CLOUDS.b)};
   animation-duration:calc(var(--sf-drift,90s) * 1.6);animation-direction:reverse}
 #${LAYER_ID} .night .cloud{filter:brightness(.45)}
 #${LAYER_ID} .frozen .cloud{filter:brightness(1.08) contrast(1.05)}
@@ -501,7 +638,7 @@ const CSS = `
 @keyframes ${KF}drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
 @keyframes ${KF}fall{from{transform:translateY(-30px)}to{transform:translateY(0)}}
 @keyframes ${KF}snow{from{transform:translate(0,-220px)}to{transform:translate(40px,0)}}
-@keyframes ${KF}pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
+@keyframes ${KF}pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @keyframes ${KF}twinkle{0%,100%{opacity:.5}50%{opacity:1}}
 @keyframes ${KF}shimmer{from{transform:translateX(-4%) skewX(-2deg)}to{transform:translateX(4%) skewX(2deg)}}
 @keyframes ${KF}flash{0%,${FLASH_AT * 100 - 1}%,100%{opacity:0}${FLASH_AT * 100}%{opacity:.5}${FLASH_AT * 100 + 1}%{opacity:0}${FLASH_AT * 100 + 3}%{opacity:.3}${FLASH_AT * 100 + 4}%{opacity:0}}
@@ -536,11 +673,11 @@ function layersFor(condition, family, sky, bandName, intensity) {
     out.push(`<div class="l glow" style="--sf-glow:${g}"></div>`);
   } else if (family === "clear" || family === "partly") {
     const cls = `l sun${sky.phase === "morning" ? " am" : ""}${hot ? " hot" : ""}`;
-    out.push(`<div class="${cls}" style="opacity:${family === "clear" ? 1 : 0.6}"></div>`);
+    out.push(`<div class="${cls}" style="opacity:${family === "clear" ? 1 : SKY_SUN_PARTLY}"></div>`);
   }
   // clouds
   const windy = condition === "windy" || condition === "windy-variant";
-  const cloudRgb = sky.haze && !night ? "255,246,230" : "255,255,255";
+  const cloudRgb = skyCloudRgb(sky).join(",");
   if (family === "partly" || family === "cloudy") {
     const drift = windy ? fast(35) : fast(90);
     out.push(`<div class="l cloud" style="--sf-drift:${drift};--sf-cloud:${cloudRgb}"></div>`, `<div class="l cloud b" style="--sf-drift:${drift};--sf-cloud:${cloudRgb}"></div>`);
@@ -558,7 +695,7 @@ function layersFor(condition, family, sky, bandName, intensity) {
     if (condition === "snowy-rainy" || condition === "hail") out.push('<div class="l snow b"></div>');
     else if (sky.sleet) out.push('<div class="l snow sleet"></div>');
   }
-  if (family === "snow") out.push('<div class="l cloud" style="--sf-drift:80s;opacity:.6"></div>', '<div class="l snow"></div>', '<div class="l snow b"></div>');
+  if (family === "snow") out.push(`<div class="l cloud" style="--sf-drift:80s;opacity:.6;--sf-cloud:${cloudRgb}"></div>`, '<div class="l snow"></div>', '<div class="l snow b"></div>');
   if (family === "fog") out.push('<div class="l fog"></div>');
   // temperature layers
   if (sky.frost) out.push('<div class="l frost"></div>');
@@ -1290,6 +1427,10 @@ function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
 // the box (a few at 72 %, past the round box, which clips them at 0.5). So
 // the visible part is the whole round box, measured as it is drawn.
 const GLOW_R = 0.5, GLOW_PULSE = 1.06;
+// How far a glow `size` px wide reaches over a line, px, pulse included,
+// its centre `depth` px under that line (negative: it ends under the line).
+// The one measure of a glow's room: a box that holds a glow is raised by it.
+const glowOver = (size, depth) => size * GLOW_R * GLOW_PULSE - depth;
 // What a show has on screen now, for that check: visible actors (frame plus
 // pinned pictures), their glows, particles and other things of the show
 // overlay, decoration boxes and the glows and particles in decorations. An
@@ -1301,9 +1442,22 @@ const GLOW_R = 0.5, GLOW_PULSE = 1.06;
 function showRects(rect = (e) => e.getBoundingClientRect()) {
   const out = [];
   const shown = (e, stop) => { for (let n = e; n && n !== stop && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (+cs.opacity < 0.05 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
-  const box = (els) => {
+  // stop: measure each element as clipped by its ancestors up to stop that
+  // clip (a frame window shows one frame of a whole sheet: the sheet's other
+  // frames are not drawn, and a box that turns would lift them past the box)
+  const box = (els, stop) => {
     let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
-    for (const e of els) { const q = rect(e); if (!q.width || !q.height) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
+    for (const e of els) {
+      let q = rect(e);
+      if (!q.width || !q.height) continue;
+      if (stop) for (let n = e.parentElement; n && n !== stop; n = n.parentElement) {
+        if (getComputedStyle(n).overflow === "visible") continue;
+        const k = rect(n);
+        q = { left: Math.max(q.left, k.left), top: Math.max(q.top, k.top), right: Math.min(q.right, k.right), bottom: Math.min(q.bottom, k.bottom) };
+      }
+      if (!(q.right > q.left && q.bottom > q.top)) continue;
+      l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+    }
     return r > l ? { l, t, r, b } : null;
   };
   const kindOf = (e, top, own) => { for (let n = e; n && n !== top; n = n.parentElement) { if ("sfFixed" in n.dataset) return "fixed"; if ("sfTied" in n.dataset) return "tied"; } return own; };
@@ -1343,7 +1497,7 @@ function showRects(rect = (e) => e.getBoundingClientRect()) {
     for (const d of g.querySelectorAll(".db")) {
       if (!shown(d, g)) continue;
       const media = [...d.querySelectorAll("img,svg,canvas,.pt")].filter((i) => shown(i, d));
-      const q = box(media.length ? media : [d]);
+      const q = media.length ? box(media, d) : box([d]);
       if (q) out.push({ kind: weather ? "weather" : "decor", name, ...q });
       const gl = box(glows(d, d));
       if (gl) out.push({ kind: "decor", name: `${name} glow`, ...gl });
@@ -1366,6 +1520,11 @@ function turningRig(a) {
     return false;
   }
 }
+// A number in a keyframe as a script writes it: 12, -3.5, .5, or with an
+// exponent (-3.67394e-15: a sine's zero worked out in floats; an arc's
+// last keyframe), which an unread keyframe would let past the safety net.
+const KF_NUMBER = "-?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?";
+const KF_TRANSLATE = new RegExp(`^\\s*translate\\(\\s*(${KF_NUMBER})px\\s*,\\s*(${KF_NUMBER})px\\s*\\)`), KF_TRANSLATE_Y = new RegExp(`^\\s*translateY\\(\\s*(${KF_NUMBER})px\\s*\\)`);
 // Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
 // is flattened, anything else held at lim. A drop-in from above the line
 // with no opacity of its own fades in, within DROP_IN px of where it
@@ -1394,9 +1553,48 @@ function keepBelow(kf, lim, h = 0, vh = typeof innerHeight === "number" ? innerH
   if (drop) out.forEach((f, i) => { f.opacity = i ? 1 : 0; });
   return out;
 }
+// A particle's move written as two translations, translate(a, b)
+// translate(c, d) (where it starts, then how far it goes: the fountains'
+// sparks, a popper's paper), as the one it is, translate(a + c, b + d), so
+// the safety net reads it (keepBelow, keepAbove); keyframes without such a
+// pair are left as they are. → the keyframes (the same array if none changed)
+const TWO_MOVES = new RegExp(`^\\s*translate\\(\\s*(${KF_NUMBER})(?:px)?\\s*,\\s*(${KF_NUMBER})(?:px)?\\s*\\)\\s*translate\\(\\s*(${KF_NUMBER})(?:px)?\\s*,\\s*(${KF_NUMBER})(?:px)?\\s*\\)`);
+function foldTranslates(kf) {
+  if (!Array.isArray(kf)) return kf;
+  let any = false;
+  const out = kf.map((k) => {
+    const m = k && typeof k.transform === "string" && TWO_MOVES.exec(k.transform);
+    if (!m) return k;
+    any = true;
+    return { ...k, transform: `translate(${+m[1] + +m[3]}px,${+m[2] + +m[4]}px)${k.transform.slice(m[0].length)}` };
+  });
+  return any ? out : kf;
+}
+// A move along one axis, translateY(n) or translateX(n) (px or unitless),
+// or none, at the start of a keyframe's transform, as the translate(x, y)
+// it is, so the safety net reads it (keepBelow, keepAbove): a hop, a tap or
+// a leave in a decoration (a child's hop on a lowered box, a group rising
+// as it fades out). Every keyframe must read so, or none is changed.
+// → the keyframes (the same array if any is not such a move, or none changed)
+const AXIS_MOVE = new RegExp(`^\\s*translate([XY])\\(\\s*(${KF_NUMBER})(?:px)?\\s*\\)`);
+function axisMoves(kf) {
+  if (!Array.isArray(kf) || !kf.length) return kf;
+  let any = false;
+  const out = kf.map((k) => {
+    const t = k && typeof k.transform === "string" ? k.transform : null;
+    if (t == null) return null;
+    if (xyOf(t)) return k; // already read as it is
+    if (/^\s*none\s*$/.test(t)) { any = true; return { ...k, transform: "translate(0px,0px)" }; }
+    const m = AXIS_MOVE.exec(t);
+    if (!m) return null;
+    any = true;
+    return { ...k, transform: `translate(${m[1] === "X" ? +m[2] : 0}px,${m[1] === "Y" ? +m[2] : 0}px)${t.slice(m[0].length)}` };
+  });
+  return any && out.every(Boolean) ? out : kf;
+}
 // translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.
 function xyOf(tr) {
-  let m = /^\s*translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/.exec(tr), x, y;
+  let m = KF_TRANSLATE.exec(tr), x, y;
   if (m) { x = +m[1]; y = +m[2]; }
   else {
     m = /^\s*matrix\(\s*1\s*,\s*0\s*,\s*0\s*,\s*1\s*,\s*(-?[\d.e+-]+)\s*,\s*(-?[\d.e+-]+)\s*\)/.exec(tr);
@@ -1404,7 +1602,7 @@ function xyOf(tr) {
     x = +m[1]; y = +m[2];
   }
   let rest = tr.slice(m[0].length), t;
-  while ((t = /^\s*translateY\(\s*(-?[\d.]+)px\s*\)/.exec(rest))) { y += +t[1]; rest = rest.slice(t[0].length); }
+  while ((t = KF_TRANSLATE_Y.exec(rest))) { y += +t[1]; rest = rest.slice(t[0].length); }
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y, rest: rest.trim() ? " " + rest.trim() : "" } : null;
 }
 // Keyframe offsets as WAAPI spaces them (missing ones evenly between known ones).
@@ -1460,7 +1658,7 @@ function headroom(el) {
 // The top of a glow's visible part, pulse included, from its inline box (top at y).
 function glowTop(g, y) {
   const size = parseFloat(g.style && g.style.height) || 0;
-  return y + size / 2 - size * GLOW_R * GLOW_PULSE;
+  return -glowOver(size, y + size / 2);
 }
 // How far a turning rig reaches above its actor's frame, px: every picture
 // under the actor's .sq layer, turned through the angles of each element
@@ -1582,6 +1780,16 @@ function viewRoot(owner) {
   }
   return root || document.body;
 }
+// A section heading (Home Assistant's heading card) draws its ha-card with no
+// background, border or shadow: it is text on the sky, never a card, whatever
+// its height (a theme may enlarge its title past the 28 px line, #117). Its
+// text and icons still count as what is drawn above the card under it. Only
+// the heading card is left out by name: a card a theme or a stack makes
+// transparent is still a card.
+function headingCard(n) {
+  const root = n.getRootNode ? n.getRootNode() : null;
+  return !!(root && root.host && root.host.localName === "hui-heading-card");
+}
 function perches(owner, ink = false) {
   try {
     const root = viewRoot(owner);
@@ -1592,7 +1800,7 @@ function perches(owner, ink = false) {
       if (n === owner || SKY_TAGS.has(n.localName)) continue; // a strip: never a platform or a path
       if (marks && n.nodeType === 11) inkText(n, marks); // text right in a shadow root
       const card = n.localName === "ha-card" || (n.hasAttribute && n.hasAttribute("data-sf-perch"));
-      if (card) found.push(n);
+      if (card && !headingCard(n)) found.push(n);
       if (marks && n.nodeType === 1 && (skip.has(n.id) || inkMark(n, within || card, marks))) continue; // ours, or drawn as a whole
       if (n.shadowRoot) { stack.push(n.shadowRoot); if (inCard) inCard.push(within || card); }
       for (let c = n.lastElementChild; c; c = c.previousElementSibling) { stack.push(c); if (inCard) inCard.push(within || card); }
@@ -1981,6 +2189,21 @@ function zoneBox0(spec, c, o = {}) {
 // What a decoration's box holds on its card weighs, against what is drawn
 // (INK_HEAVY): more than anything, so decorations keep off each other.
 const HELD_K = 8;
+// Where el's own top (its inline top 0) is on the screen, px, for an
+// element in a decoration's group: the group (at the overlay's origin), a
+// box in it (at its card, by its inline top) or anything nested in a box
+// (by theirs): the inline tops from el up to the group, summed. null for
+// an element outside the decorations, or in the weather's (caps, puddles).
+// rise() and run.clear() hold what moves in a decoration under the
+// keep-clear line from it (#123).
+function decorTop(el) {
+  let y = 0;
+  for (let e = el; e && e.dataset; e = e.parentNode) {
+    if ("sfDecor" in e.dataset) return "sfWeather" in e.dataset ? null : y;
+    y += parseFloat(e.style && e.style.top) || 0;
+  }
+  return null;
+}
 // How far what turns in a decoration reaches past its box, px: spec.reach,
 // a number (above it) or { t, l, r } (above, left, right; turnReach() works
 // it out from the angles). Turning rigs declare their reach; so do turning
@@ -2698,6 +2921,7 @@ class ShowRun {
     this.cur = null;
     this._a = new Set();
     this._w = new Set();
+    this.onHalt = new Set(); // what a halt stops at once (castPass's scenes)
     this.stage = document.createElement("div");
     this.stage.id = SHOW_ID;
     this.stage.innerHTML = `<style>${SHOW_CSS}</style>`;
@@ -2765,9 +2989,43 @@ class ShowRun {
       }
       if ("sfFixed" in el.dataset) return kf;
       if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
-      if (el.parentNode !== this.stage) return kf; // a decoration's own: DECOR placed it
-      const h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(kf, h, el.style.transformOrigin);
-      return keepAbove(keepBelow(kf, KEEP.y + g, h), KEEP.floor - h - g);
+      const p = el.parentNode;
+      if (p !== this.stage) {
+        // A particle the show put in a decoration, in its group (the fountains' sparks, a
+        // popper's paper; puff(…, { parent: d.g })) or in a box or anything
+        // nested in one (rise's notes, steam, embers), moves in the
+        // screen's px as the show's own do, and is held out of the zone the
+        // same way, from where its own top puts it: its inline top and
+        // those up to the group (decorTop; #123: the sparks rose 60 px over
+        // the strip on one row of cards). Not the weather's groups (caps,
+        // puddles), nor what is not in a decoration.
+        // A box, or a decoration's whole group (its leave), is held the
+        // same way: a box from its own top, a group from the top of its
+        // boxes (Sf. Ilie's honey scene rose 26 px out of its lowered box as
+        // it left, 22 px over the strip). A move along one axis (a hop, a
+        // tap: translateY(n)) is read as the translate(x, y) it is.
+        let y0, h;
+        if ("sfDecor" in el.dataset) {
+          if ("sfWeather" in el.dataset) return kf;
+          const boxes = [...el.children].filter((b) => b.classList.contains("db"));
+          if (!boxes.length) return kf;
+          y0 = Math.min(...boxes.map((b) => parseFloat(b.style.top) || 0));
+          h = Math.max(...boxes.map((b) => (parseFloat(b.style.top) || 0) + (parseFloat(b.style.height) || 0))) - y0;
+        } else {
+          const top0 = decorTop(p);
+          if (top0 == null) return kf;
+          h = parseFloat(el.style.height) || 0;
+          y0 = top0 + (parseFloat(el.style.top) || 0);
+        }
+        const f = axisMoves(foldTranslates(kf)), g = scaleGrow(f, h, el.style.transformOrigin);
+        const out = keepAbove(keepBelow(f, KEEP.y + g - y0, h), KEEP.floor - h - g - y0);
+        return out === f ? kf : out;
+      }
+      // the show's own on its stage (puff, popperBurst), a move written as
+      // two translations read as one, as in a decoration
+      const f = foldTranslates(kf), h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(f, h, el.style.transformOrigin);
+      const out = keepAbove(keepBelow(f, KEEP.y + g, h), KEEP.floor - h - g);
+      return out === f ? kf : out;
     }
     if ("sfFixed" in el.dataset) return kf;
     const h = parseFloat(el.style.height) || 0;
@@ -2860,12 +3118,16 @@ class ShowRun {
     this.fx(g.el, [{ opacity: 0 }], { duration: ms, fill: "forwards" }).finished.then(() => g.el.remove(), () => g.el.remove());
   }
   // End the card pass now (only while one is running, or followers hold the
-  // run card-tied (.holds, followTrail): never a flyby).
+  // run card-tied (.holds, followTrail): never a flyby). In the scroll,
+  // resize or dialog event itself: the pass's move is cancelled and the
+  // scenes of several actors (run.onHalt: castPass) hop out at once, never
+  // on a timer, which a busy page runs late.
   halt() {
     if (!(this.tied || this.holds > 0) || this.halted || this.dead) return;
     this.halted = true;
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
+    for (const f of [...this.onHalt]) safely(f);
   }
   // Is this window's show still due on the effective date (one of the shows
   // due, whoever's turn it is)? Only a move of
@@ -3114,9 +3376,13 @@ const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.r
 const upperCards = (cards, minW = 90, below = 0.85) => byTop(cards, (c) => c.width >= minW && c.top < innerHeight * below);
 // The cards with a blank spot for `spot` above them first (#81), the rest
 // after them, each part in the order given. spot: a decoration (its width
-// and how far it reaches above its card, spotNeed) or { w, up }; none, or a
-// strip along a whole edge: the list as given.
+// and how far it reaches above its card, spotNeed) or { w, up }, or a
+// function giving one (called only when a card is measured, so a pure
+// layout may name its painted sprites' sizes); none, or a strip along a
+// whole edge: the list as given. A card not measured (no ink, free or room)
+// is blank.
 function blankFirst(cards, spot) {
+  if (typeof spot === "function") spot = cards.some((c) => Array.isArray(c.ink) || c.free != null || c.room != null) ? spot() : null;
   const need = spotNeed(spot);
   if (!need) return cards.slice();
   const blank = [], rest = [];
@@ -3201,6 +3467,27 @@ function fadeFrame(run, d, v, ms = 2000, k = "f") {
 // A decoration's grow (its box fades in over ms) and leave (it fades out over ms).
 const fadeIn = (box, ms = 900) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-out" });
 const fadeOut = (g, ms = 2000) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished;
+// A decoration's grow that settles in place from its foot: it swells up
+// from a smaller self at its bottom centre, squats a little and stands,
+// never reaching above its box (a box lowered onto a stand-in card has its
+// top on the keep-clear line, and a box in a blank spot reaches no higher
+// than that spot). Use it instead of a drop from above (translateY(-n px)).
+// o: el (one part of the box to settle instead of the whole box, from that
+// part's own foot: a figure among others, the picture of a spot), hang
+// (true: a thing hanging from its top, a coat on a line or a shelter under a
+// card, unfolds from its top centre instead, never reaching above its box
+// either), ms (500), delay (0), easing ("ease-out"). It squats without
+// widening: a box slid flush against the text beside it never covers it
+// (#114), not even for the squat (#124). The settling thing's own
+// transform origin is put back once it has stood up. → the Animation.
+const SETTLE_IN = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
+function settleIn(run, box, o = {}) {
+  const el = o.el || box.el, was = el.style.transformOrigin || "";
+  el.style.transformOrigin = o.hang ? "50% 0" : "50% 100%";
+  const a = run.fx(el, SETTLE_IN, { duration: o.ms || 500, delay: o.delay || 0, easing: o.easing || "ease-out", fill: "backwards" }), back = () => { el.style.transformOrigin = was; };
+  a.finished.then(back, back);
+  return a;
+}
 const firstBox = (d) => boxesOf(d)[0] || null;
 
 // Each footstep of a walk on card c (x0 → x1 in ms, one every step ms,
@@ -3252,14 +3539,25 @@ const steadyGlowHtml = (size, x, y, o = {}) => `<div class="glow"${o.attrs ? ` $
 // A picture floating up from (x, y) (its bottom centre) and fading; o: dx,
 // up (30), ms (1800), delay, cls, frame (0), op (1: its opacity at the
 // fullest), clear (held low enough that it never rises into the keep-clear
-// zone: for a parent fixed at the stage's origin).
+// zone: for a parent fixed at the stage's origin). In a decoration (its
+// group, a box, or something nested in a box) it never shows over the
+// keep-clear line: it starts with its top under the line and rises no
+// higher than the line, so on a box lowered onto a stand-in card (its top
+// on the line) it rises as far as the box's top allows, or only fades in
+// and out where it is (#123). Where the parent's top is comes from the
+// inline tops up to the decoration's group (decorTop).
 function rise(run, parent, sp, x, y, o = {}) {
-  const up = o.up || 30;
+  let up = o.up || 30;
+  const top0 = o.clear ? null : decorTop(parent);
   if (o.clear) y = Math.max(KEEP.y + sp.h + up + 4, y);
+  else if (top0 != null) {
+    y = Math.max(y, Math.ceil(KEEP.y - top0 + sp.h));
+    up = Math.max(0, Math.min(up, Math.floor(top0 + y - sp.h - KEEP.y)));
+  }
   const el = frameEl(sp, o.frame || 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,-${up}px) scale(1)`, opacity: 0 }],
+  run.fx(el, [{ transform: "translate(0px,0px) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,${-Math.min(8, up)}px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,${-up}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
@@ -3584,12 +3882,14 @@ function cast(run, tied, o = {}) {
     if (o.halt) safely(() => o.halt(C));
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
   };
-  // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms.
-  C.watch = async () => {
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
+  // A halt of the run (scroll, resize, dialog) halts the scene in the same
+  // event (run.onHalt): the actors start hopping out at once, however busy
+  // the page is. → a function that stops watching.
+  C.watch = () => {
+    const f = () => C.halt();
+    if (run.halted) f();
+    run.onHalt.add(f);
+    return () => run.onHalt.delete(f);
   };
   return C;
 }
@@ -3608,10 +3908,11 @@ async function castPass(run, o, script) {
   const C = cast(run, !!legs, o);
   run.halted = false;
   run.tied = !!legs;
-  if (legs) C.watch();
+  const unwatch = legs ? C.watch() : null;
   try {
     await safe(() => script(C, legs, cards));
   } finally {
+    if (unwatch) unwatch();
     C.done = true;
     if (C.hops) await C.hops;
     for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
@@ -3748,7 +4049,7 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, settleIn, SETTLE_IN, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
 
 // ==== core/75-settings.js ====
 // ---------------------------------------------------------------- settings
@@ -4958,7 +5259,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HELD_K, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, inkCost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotNeed, stamp, steadyGlowHtml, sweat, tint, turnReach, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
+const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HELD_K, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, glowOver, grid, headroom, hl, hopOut, imgHtml, inkCost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotNeed, stamp, steadyGlowHtml, sweat, tint, turnReach, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
@@ -5805,10 +6106,31 @@ class SkyfolkCard extends HTMLElement {
     // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
     const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
     layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies: light headings and top bar text; dusk: light or dark by
-    // the sky's top. While the sky is paused (VIEW_COVER), the theme's own.
-    SkyfolkCard._text = [sky.night, SF.headingText(sky)];
+    // Night skies: light top bar text. Headings: light or dark, whichever
+    // reads over this sky as drawn on this screen (SF.headingText), the
+    // previous choice kept while it still reads. While the sky is paused
+    // (VIEW_COVER), the theme's own.
+    const prev = SkyfolkCard._text && SkyfolkCard._text[1];
+    SkyfolkCard._sky = { sky, view: { condition, dark } };
+    SkyfolkCard._text = [sky.night, SF.headingText(sky, { condition, dark, vw: innerWidth, vh: innerHeight }, prev)];
     SkyfolkCard._cover();
+  }
+
+  // The screen changed size (a phone turned, a window resized): the
+  // headings judged again over the sky painted last, on the new size, once
+  // the resizing has stopped for RESIZE_MS. The previous choice is kept
+  // while it still reads (SF.headingText), so a small resize changes
+  // nothing. Listened to only while the layer is up (_layer, _unsky).
+  static _resized() {
+    clearTimeout(SkyfolkCard._resizeT);
+    SkyfolkCard._resizeT = setTimeout(() => {
+      const s = SkyfolkCard._sky, t = SkyfolkCard._text;
+      if (!s || !t || !document.getElementById(LAYER_ID)) return;
+      const head = SF.headingText(s.sky, { ...s.view, vw: innerWidth, vh: innerHeight }, t[1]);
+      if (head === t[1]) return;
+      SkyfolkCard._text = [t[0], head];
+      SkyfolkCard._cover();
+    }, SkyfolkCard.RESIZE_MS);
   }
 
   // The sky paused or going on (VIEW_COVER, core/78-view-background.js): the
@@ -5864,6 +6186,7 @@ class SkyfolkCard extends HTMLElement {
       el.id = LAYER_ID;
       document.body.appendChild(el);
       SkyfolkCard._record();
+      window.addEventListener("resize", SkyfolkCard._resized);
     }
     el.hidden = VIEW_COVER.on;
     // HA's opaque view background (hui-view-background) would hide the layer
@@ -5912,9 +6235,12 @@ class SkyfolkCard extends HTMLElement {
     if (!el && !st) return;
     if (el) el.remove();
     if (st) st.remove();
+    window.removeEventListener("resize", SkyfolkCard._resized);
+    clearTimeout(SkyfolkCard._resizeT);
     const prior = SkyfolkCard._prior || {};
     SkyfolkCard._prior = null;
     SkyfolkCard._text = null;
+    SkyfolkCard._sky = null;
     // The other build's sky is on the page: the <html> variables are its own.
     if (OTHER_LAYERS.some((id) => document.getElementById(id))) return;
     const s = document.documentElement.style;
@@ -5954,6 +6280,10 @@ SkyfolkCard._live = new Set();
 SkyfolkCard._prior = null;
 // The text colours of the sky painted last ([light, head], _paint), set while it is not paused.
 SkyfolkCard._text = null;
+// The sky painted last and what its headings were judged with ({ sky, view }), for a resize (_resized).
+SkyfolkCard._sky = null;
+SkyfolkCard._resizeT = 0;
+SkyfolkCard.RESIZE_MS = 300;
 // Dev build: the cards running _check; the tab coming back checks them.
 SkyfolkCard._watched = new Set();
 document.addEventListener("visibilitychange", () => {
@@ -6386,10 +6716,10 @@ const ABOUT = {
 // For the tests and the self-test only (HA never imports it). Not an API.
 export const __test = Object.freeze({
   VERSION, SELFTEST_API, selfTestUrl, showUrl, helperUrl, LOADER, kit, loadShow: (id) => LOADER.load(id), url: import.meta.url, ids: Object.freeze({ LAYER_ID, SHOW_ID, DECOR_ID }), names: NAMES,
-  SF, ICONS, LABELS, layersFor,
+  SF, ICONS, LABELS, layersFor, CSS, SKY_CLOUDS, SKY_CLOUD_FADE,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
-  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
+  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, foldTranslates, axisMoves, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, solarDate, afterNoon, resolveAll, forcedBeat, parsePick,
   SEASONS, season: (id) => showById(id), SHOW_ALIASES, showId, showIds, showById, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,

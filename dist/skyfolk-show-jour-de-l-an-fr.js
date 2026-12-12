@@ -5,7 +5,7 @@ export const id = "jour-de-l-an-fr";
 export const helpers = ["diary","midnight","props","sleigh","trail"];
 export default function (K) {
 "use strict";
-const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, diaryMark, diaryOf, dots, evening, firstBox, followTrail, fr, frameHtml, grid, lazyArt, midnightBeat, out, propDrop, propLeg, propLive, propSet, puff, px, smallHours, snowTop, stamp, sweat, tint, trailPose, upperCards } = K;
+const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, cast, castPass, clockHands, clockOn, clockStrike, defineSeason, diaryMark, diaryOf, dots, evening, firstBox, followTrail, fr, frameHtml, grid, lazyArt, line, midnightBeat, out, propDrop, propLeg, propLive, propSet, puff, px, settleIn, smallHours, snowTop, stamp, sweat, tint, trailPose, upperCards } = K;
 { // the show's own code
 // jour-de-l-an-fr: Jour de l'An, New Year in France, 31 Dec–1 Jan, afterglow 2 Jan (31 Dec: a sprig of mistletoe hung over the door in the morning, the table laid in the afternoon; in the evening the long supper at the table, then the clock strikes twelve and the two grown-ups kiss under the mistletoe while the child cheers; 1 Jan: the postal worker brings a calendar and is handed the envelope of étrennes at the door, then neighbours wish each other a good year, a quiet walk in the evening; 2 Jan: the good wishes go on, a greeting card handed over)
 //
@@ -213,7 +213,8 @@ function prop(run, id) {
     id, zone: at.zone, w: sp.w, h: sp.h, inset: 14, sink: 2, data: { el: at.el, f: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { foot: true, attrs: `data-jl="${id}" data-frame="${box.data.f}"` }); },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // set down in place, from its foot (never dropped in from above its box, over the line or the card above)
+    grow: (box) => settleIn(run, box),
   }));
 }
 function scenery(run, p) {

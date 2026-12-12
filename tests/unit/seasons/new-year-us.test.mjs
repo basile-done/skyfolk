@@ -183,6 +183,10 @@ describe("new-year-us: sprites and content", () => {
       assert.equal(poleCard([b, a], [a, b, above], 70, 22).el, "a", "the clear one, though both are as wide");
       assert.equal(poleCard([b, a], [a, b, above, card("z", 0, 230, 400)], 70, 22).el, "a", "dense: the first widest as before");
       assert.equal(poleCard([card("n", 0, 300, 150)], [], 70, 22), undefined, "too narrow");
+      // #119: a card with a blank spot above it for the pole and its crowd first (blankFirst)
+      const wide = { ...card("w", 0, 300, 600), free: 0 }, blank = { ...card("k", 620, 300, 400), free: 900 };
+      assert.equal(poleCard([wide, blank], [wide, blank], 70, 22).el, "k", "the blank one, though the other is wider");
+      assert.equal(poleCard([wide], [wide], 70, 22).el, "w", "none blank: the widest as before");
     } finally { globalThis.innerHeight = prev; }
   });
   test("the noise: a horn, a rattle, the child cheering, a cheer", () => {

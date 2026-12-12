@@ -70,6 +70,10 @@ function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
 // the box (a few at 72 %, past the round box, which clips them at 0.5). So
 // the visible part is the whole round box, measured as it is drawn.
 const GLOW_R = 0.5, GLOW_PULSE = 1.06;
+// How far a glow `size` px wide reaches over a line, px, pulse included,
+// its centre `depth` px under that line (negative: it ends under the line).
+// The one measure of a glow's room: a box that holds a glow is raised by it.
+const glowOver = (size, depth) => size * GLOW_R * GLOW_PULSE - depth;
 // What a show has on screen now, for that check: visible actors (frame plus
 // pinned pictures), their glows, particles and other things of the show
 // overlay, decoration boxes and the glows and particles in decorations. An
@@ -81,9 +85,22 @@ const GLOW_R = 0.5, GLOW_PULSE = 1.06;
 function showRects(rect = (e) => e.getBoundingClientRect()) {
   const out = [];
   const shown = (e, stop) => { for (let n = e; n && n !== stop && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (+cs.opacity < 0.05 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
-  const box = (els) => {
+  // stop: measure each element as clipped by its ancestors up to stop that
+  // clip (a frame window shows one frame of a whole sheet: the sheet's other
+  // frames are not drawn, and a box that turns would lift them past the box)
+  const box = (els, stop) => {
     let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
-    for (const e of els) { const q = rect(e); if (!q.width || !q.height) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
+    for (const e of els) {
+      let q = rect(e);
+      if (!q.width || !q.height) continue;
+      if (stop) for (let n = e.parentElement; n && n !== stop; n = n.parentElement) {
+        if (getComputedStyle(n).overflow === "visible") continue;
+        const k = rect(n);
+        q = { left: Math.max(q.left, k.left), top: Math.max(q.top, k.top), right: Math.min(q.right, k.right), bottom: Math.min(q.bottom, k.bottom) };
+      }
+      if (!(q.right > q.left && q.bottom > q.top)) continue;
+      l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+    }
     return r > l ? { l, t, r, b } : null;
   };
   const kindOf = (e, top, own) => { for (let n = e; n && n !== top; n = n.parentElement) { if ("sfFixed" in n.dataset) return "fixed"; if ("sfTied" in n.dataset) return "tied"; } return own; };
@@ -123,7 +140,7 @@ function showRects(rect = (e) => e.getBoundingClientRect()) {
     for (const d of g.querySelectorAll(".db")) {
       if (!shown(d, g)) continue;
       const media = [...d.querySelectorAll("img,svg,canvas,.pt")].filter((i) => shown(i, d));
-      const q = box(media.length ? media : [d]);
+      const q = media.length ? box(media, d) : box([d]);
       if (q) out.push({ kind: weather ? "weather" : "decor", name, ...q });
       const gl = box(glows(d, d));
       if (gl) out.push({ kind: "decor", name: `${name} glow`, ...gl });
@@ -146,6 +163,11 @@ function turningRig(a) {
     return false;
   }
 }
+// A number in a keyframe as a script writes it: 12, -3.5, .5, or with an
+// exponent (-3.67394e-15: a sine's zero worked out in floats; an arc's
+// last keyframe), which an unread keyframe would let past the safety net.
+const KF_NUMBER = "-?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?";
+const KF_TRANSLATE = new RegExp(`^\\s*translate\\(\\s*(${KF_NUMBER})px\\s*,\\s*(${KF_NUMBER})px\\s*\\)`), KF_TRANSLATE_Y = new RegExp(`^\\s*translateY\\(\\s*(${KF_NUMBER})px\\s*\\)`);
 // Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
 // is flattened, anything else held at lim. A drop-in from above the line
 // with no opacity of its own fades in, within DROP_IN px of where it
@@ -174,9 +196,48 @@ function keepBelow(kf, lim, h = 0, vh = typeof innerHeight === "number" ? innerH
   if (drop) out.forEach((f, i) => { f.opacity = i ? 1 : 0; });
   return out;
 }
+// A particle's move written as two translations, translate(a, b)
+// translate(c, d) (where it starts, then how far it goes: the fountains'
+// sparks, a popper's paper), as the one it is, translate(a + c, b + d), so
+// the safety net reads it (keepBelow, keepAbove); keyframes without such a
+// pair are left as they are. → the keyframes (the same array if none changed)
+const TWO_MOVES = new RegExp(`^\\s*translate\\(\\s*(${KF_NUMBER})(?:px)?\\s*,\\s*(${KF_NUMBER})(?:px)?\\s*\\)\\s*translate\\(\\s*(${KF_NUMBER})(?:px)?\\s*,\\s*(${KF_NUMBER})(?:px)?\\s*\\)`);
+function foldTranslates(kf) {
+  if (!Array.isArray(kf)) return kf;
+  let any = false;
+  const out = kf.map((k) => {
+    const m = k && typeof k.transform === "string" && TWO_MOVES.exec(k.transform);
+    if (!m) return k;
+    any = true;
+    return { ...k, transform: `translate(${+m[1] + +m[3]}px,${+m[2] + +m[4]}px)${k.transform.slice(m[0].length)}` };
+  });
+  return any ? out : kf;
+}
+// A move along one axis, translateY(n) or translateX(n) (px or unitless),
+// or none, at the start of a keyframe's transform, as the translate(x, y)
+// it is, so the safety net reads it (keepBelow, keepAbove): a hop, a tap or
+// a leave in a decoration (a child's hop on a lowered box, a group rising
+// as it fades out). Every keyframe must read so, or none is changed.
+// → the keyframes (the same array if any is not such a move, or none changed)
+const AXIS_MOVE = new RegExp(`^\\s*translate([XY])\\(\\s*(${KF_NUMBER})(?:px)?\\s*\\)`);
+function axisMoves(kf) {
+  if (!Array.isArray(kf) || !kf.length) return kf;
+  let any = false;
+  const out = kf.map((k) => {
+    const t = k && typeof k.transform === "string" ? k.transform : null;
+    if (t == null) return null;
+    if (xyOf(t)) return k; // already read as it is
+    if (/^\s*none\s*$/.test(t)) { any = true; return { ...k, transform: "translate(0px,0px)" }; }
+    const m = AXIS_MOVE.exec(t);
+    if (!m) return null;
+    any = true;
+    return { ...k, transform: `translate(${m[1] === "X" ? +m[2] : 0}px,${m[1] === "Y" ? +m[2] : 0}px)${t.slice(m[0].length)}` };
+  });
+  return any && out.every(Boolean) ? out : kf;
+}
 // translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.
 function xyOf(tr) {
-  let m = /^\s*translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/.exec(tr), x, y;
+  let m = KF_TRANSLATE.exec(tr), x, y;
   if (m) { x = +m[1]; y = +m[2]; }
   else {
     m = /^\s*matrix\(\s*1\s*,\s*0\s*,\s*0\s*,\s*1\s*,\s*(-?[\d.e+-]+)\s*,\s*(-?[\d.e+-]+)\s*\)/.exec(tr);
@@ -184,7 +245,7 @@ function xyOf(tr) {
     x = +m[1]; y = +m[2];
   }
   let rest = tr.slice(m[0].length), t;
-  while ((t = /^\s*translateY\(\s*(-?[\d.]+)px\s*\)/.exec(rest))) { y += +t[1]; rest = rest.slice(t[0].length); }
+  while ((t = KF_TRANSLATE_Y.exec(rest))) { y += +t[1]; rest = rest.slice(t[0].length); }
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y, rest: rest.trim() ? " " + rest.trim() : "" } : null;
 }
 // Keyframe offsets as WAAPI spaces them (missing ones evenly between known ones).
@@ -240,7 +301,7 @@ function headroom(el) {
 // The top of a glow's visible part, pulse included, from its inline box (top at y).
 function glowTop(g, y) {
   const size = parseFloat(g.style && g.style.height) || 0;
-  return y + size / 2 - size * GLOW_R * GLOW_PULSE;
+  return -glowOver(size, y + size / 2);
 }
 // How far a turning rig reaches above its actor's frame, px: every picture
 // under the actor's .sq layer, turned through the angles of each element
@@ -362,6 +423,16 @@ function viewRoot(owner) {
   }
   return root || document.body;
 }
+// A section heading (Home Assistant's heading card) draws its ha-card with no
+// background, border or shadow: it is text on the sky, never a card, whatever
+// its height (a theme may enlarge its title past the 28 px line, #117). Its
+// text and icons still count as what is drawn above the card under it. Only
+// the heading card is left out by name: a card a theme or a stack makes
+// transparent is still a card.
+function headingCard(n) {
+  const root = n.getRootNode ? n.getRootNode() : null;
+  return !!(root && root.host && root.host.localName === "hui-heading-card");
+}
 function perches(owner, ink = false) {
   try {
     const root = viewRoot(owner);
@@ -372,7 +443,7 @@ function perches(owner, ink = false) {
       if (n === owner || SKY_TAGS.has(n.localName)) continue; // a strip: never a platform or a path
       if (marks && n.nodeType === 11) inkText(n, marks); // text right in a shadow root
       const card = n.localName === "ha-card" || (n.hasAttribute && n.hasAttribute("data-sf-perch"));
-      if (card) found.push(n);
+      if (card && !headingCard(n)) found.push(n);
       if (marks && n.nodeType === 1 && (skip.has(n.id) || inkMark(n, within || card, marks))) continue; // ours, or drawn as a whole
       if (n.shadowRoot) { stack.push(n.shadowRoot); if (inCard) inCard.push(within || card); }
       for (let c = n.lastElementChild; c; c = c.previousElementSibling) { stack.push(c); if (inCard) inCard.push(within || card); }

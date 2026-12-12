@@ -5,7 +5,7 @@ export const id = "lazarelul-ro";
 export const helpers = ["route","spots"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, NAMES, PAL, arcFrames, blank, bob, boxesOf, breath, cardLeg, cardSpots, castPass, defineSeason, dots, edgeLeg, frameEl, grid, groupPass, lazyArt, legDir, line, onLeg, orthodoxEaster, out, puff, px, rise, route, routeVia, rule, setFrame, snowTop, spotFrame, stamp, stretchLeg, sweat, trailSpot, upperCards, wearFrame } = K;
+const { $, DATE, DECOR, LOOKS, NAMES, PAL, arcFrames, blank, blankFirst, bob, boxesOf, breath, cardLeg, cardSpots, castPass, defineSeason, dots, edgeLeg, frameEl, grid, groupPass, lazyArt, legDir, line, onLeg, orthodoxEaster, out, puff, px, rise, route, routeVia, rule, setFrame, snowTop, spotFrame, stamp, stretchLeg, sweat, trailSpot, upperCards, wearFrame } = K;
 { // the show's own code
 // lazarelul-ro: Lăzărelul (the Saturday before Florii, Orthodox Easter − 8; Dobrogea, Tulcea) with the girls' chain dance (lead-up Friday, the rehearsal in everyday dress: the girls sort themselves by height, try the coil and tangle, then the chain has its beads and the leader her kerchief while the festive dress airs on a clothes line; the day: in bright dress and beads the line of girls, the tallest in front with a basket, winds along the card tops to a yard gate, coils in front of the host, sings and leaves with an egg, flour or a coin; they gather and sort themselves at dawn, walk home at dusk and share the gifts out evenly by one lantern at night; afterglow Sunday, Florii itself: the dress drying on the line and the basket empty on the home cloth, two girls walk by quietly)
 //
@@ -630,7 +630,7 @@ function ensureHome(run, S, st, f = 0) {
   const g = gated(st), cards = DECOR.forPass(run.owner).filter((c) => c.width >= S.home.w + 52 && !g.has(c.el) && c.top > 0 && c.top < innerHeight * 0.85);
   if (!cards.length) return null;
   const wide = cards.filter((c) => c.width >= 170);
-  const c = wide.length ? wide.sort((a, b) => b.top - a.top || a.left - b.left)[0] : cards.sort((a, b) => b.width - a.width)[0];
+  const c = blankFirst(wide.length ? wide.sort((a, b) => b.top - a.top || a.left - b.left) : cards.sort((a, b) => b.width - a.width), { w: S.home.w, up: S.home.h })[0];
   st.home = cardSpots(run, DECORS.home.id, [{ el: c.el, card: c, frac: 0.5, frame: f }], { h: S.home.h + 2, sprite: () => S.home });
   return c.el;
 }

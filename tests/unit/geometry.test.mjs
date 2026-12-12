@@ -15,6 +15,7 @@ const { route, perches, cardsKey, ancestors, capShape, CAP_H, PERCH_TOP } = T;
 const R = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
 function el(tag, rect, { attrs = {}, kids = [], shadow } = {}) {
   const n = { localName: tag, nodeType: 1, _attrs: attrs, hasAttribute: (k) => k in attrs, getBoundingClientRect: () => rect || R(0, 0, 0, 0) };
+  n.getRootNode = () => { let r = n; while (r.parentNode) r = r.parentNode; return r; };
   link(n, kids);
   if (shadow) { const s = { nodeType: 11, host: n }; link(s, shadow); n.shadowRoot = s; }
   return n;
@@ -76,6 +77,14 @@ describe("perches(): the cards Santa and the caps use", () => {
     const outer = el("ha-card", R(16, 140, 600, 220), { kids: [wrap(R(22, 146, 588, 100)), wrap(R(22, 252, 588, 100))] });
     const { owner } = build([el("hui-vertical-stack-card", null, { shadow: [outer] }), wrap(R(644, 140, 300, 100))]);
     assert.deepEqual(perches(owner).map((c) => [c.left, c.top]), [[22, 146], [22, 252], [644, 140]]);
+  });
+  test("a heading card's ha-card is never a card, whatever its height (#117)", () => {
+    setVP();
+    const heading = (rect) => el("hui-card", null, { shadow: [el("hui-heading-card", null, { shadow: [el("ha-card", rect)] })] });
+    const { owner } = build([heading(R(16, 140, 600, 38.4)), heading(R(16, 300, 600, 80)), wrap(R(16, 190, 300, 100))]);
+    const p = perches(owner);
+    assert.deepEqual(p.map((c) => [c.left, c.top]), [[16, 190]]);
+    assert.equal(p[0].free, Math.floor(190 - p.clear.y), "a heading is no card above: its text is what counts (c.ink)");
   });
   test("duplicate rects (same rounded box) count once", () => {
     setVP();
@@ -746,6 +755,43 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     assert.ok(past.every((k) => !("opacity" in k)), "no fade");
   });
 
+  test("foldTranslates(): a particle's two translations read as one, so its rise is held under the line (#123)", () => {
+    const { foldTranslates } = T;
+    // the fountains' spark: where it starts, then how far it goes
+    const spark = [{ transform: "translate(616px,116px) translate(0,0)", opacity: 1 }, { transform: "translate(616px,116px) translate(-6.5px,-60px)", opacity: 1, offset: 0.5 }, { transform: "translate(616px,116px) translate(-11px,-14px) scale(.5)", opacity: 0 }];
+    const f = foldTranslates(spark);
+    assert.deepEqual(f.map((k) => k.transform), ["translate(616px,116px)", "translate(609.5px,56px)", "translate(605px,102px) scale(.5)"]);
+    assert.deepEqual(f.map((k) => [k.opacity, k.offset]), spark.map((k) => [k.opacity, k.offset]), "the rest of each keyframe kept");
+    const held = keepBelow(f, 109, 3);
+    assert.ok(held.every((k) => +/translate\([^,]+,\s*(-?[\d.]+)px/.exec(k.transform)[1] >= 109 - 0.5), `the rise flattened under the line: ${held.map((k) => k.transform).join(" | ")}`);
+    assert.equal(keepBelow(spark, 109, 3), spark, "unfolded, the safety net cannot read it");
+    const one = [{ transform: "translate(1px,2px)" }, { transform: "rotate(3deg)" }];
+    assert.equal(foldTranslates(one), one, "nothing to fold: the same keyframes");
+    const pc = [{ transform: "translate(-50%,0px) translate(4px,5px)" }];
+    assert.equal(foldTranslates(pc), pc, "a percentage is not read");
+  });
+  test("axisMoves(): a move along one axis in a decoration reads as translate(x, y), so a hop or a leave is held under the line", () => {
+    const { axisMoves } = T;
+    // Paște's winner hops on a box lowered onto a stand-in card; Sf. Ilie's honey scene rises as it leaves
+    const hop = [{ transform: "translateY(0)" }, { transform: "translateY(-10px)", offset: 0.25 }, { transform: "translateY(0)" }];
+    assert.deepEqual(axisMoves(hop).map((k) => k.transform), ["translate(0px,0px)", "translate(0px,-10px)", "translate(0px,0px)"]);
+    assert.equal(axisMoves(hop)[1].offset, 0.25, "the rest of each keyframe kept");
+    assert.deepEqual(keepBelow(axisMoves(hop), -4).map((k) => k.transform), ["translate(0px,0px)", "translate(0px,-4px)", "translate(0px,0px)"], "held: 4 px of room over it");
+    const leave = [{ transform: "none", opacity: 1 }, { transform: "translateY(-26px) scale(.9)", opacity: 0 }];
+    assert.deepEqual(axisMoves(leave).map((k) => k.transform), ["translate(0px,0px)", "translate(0px,-26px) scale(.9)"]);
+    assert.deepEqual(axisMoves([{ transform: "translateX(4px)" }, { transform: "translate(1px,2px)" }]).map((k) => k.transform), ["translate(4px,0px)", "translate(1px,2px)"]);
+    for (const kf of [[{ transform: "scale(.6)" }, { transform: "translateY(-3px)" }], [{ opacity: 0 }, { transform: "translateY(-3px)" }], [{ transform: "translate(1px,2px)" }], [{ transform: "translateY(10%)" }]])
+      assert.equal(axisMoves(kf), kf, `left as it is: ${JSON.stringify(kf)}`);
+  });
+  test("keepBelow(): a number written with an exponent is read (an arc's last keyframe; Dragobete's mate flew over the strip, #123)", () => {
+    // a fly-in's arc ends at 30 · sin(π) = 3.67e-15 px: the keyframe was not read, so nothing of it was held
+    const arc = Array.from({ length: 9 }, (_, n) => { const t = n / 8; return { transform: `translate(${-320 + 320 * t}px,${-110 + 110 * t - 30 * Math.sin(Math.PI * t)}px)`, opacity: t < 0.15 ? t / 0.15 : 1 }; });
+    assert.match(arc[8].transform, /e-\d+px\)$/, "the case: an exponent");
+    const out = keepBelow(arc, -1, 22);
+    assert.notEqual(out, arc, "read and held");
+    assert.ok(out.every((k) => +/translate\([^,]+,\s*(-?[\d.e+-]+)px/.exec(k.transform)[1] >= -1 - 0.5), out.map((k) => k.transform).join(" | "));
+    assert.deepEqual(T.foldTranslates([{ transform: "translate(1e1px,2px) translate(0px,-1e0px)" }]).map((k) => k.transform), ["translate(10px,1px)"], "foldTranslates reads it too");
+  });
   test("keepBelow(): what it reads and what it leaves alone", () => {
     const lim = 109;
     // the hop-out after a halt: a committed matrix plus translateY
@@ -818,10 +864,39 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     const r = sinkOf(h, 110, h / 2, 64);
     assert.ok(r.need > 64 && r.need < 80, `rows with 64 to ${Math.ceil(r.need) - 1} px of room are not his platforms any more (needs ${r.need.toFixed(1)}; ${(r.need - (110 * 0.35 * 1.06 - 110 * 0.5 * 1.06)).toFixed(1)} with the glow measured at 0.35)`);
   });
-  test("a lantern walker on a row with 64–90 px of room: Martinstag's children are not pushed into their card", { todo: "their routes take every platform (64 px of room); measured as drawn, the glow needs about 72 px at night and 85 in fog (docs/BACKLOG.md)" }, () => {
-    const h = tall("martinstag-de", "kid0"), worst = {};
-    for (const [when, size] of [["night", 80], ["fog", 104]]) for (let room = 64; room <= 90; room++) worst[when] = Math.max(worst[when] || 0, sinkOf(h, size, 7, room).sink);
+  test("a lantern walker on a row with 64–90 px of room: Martinstag's children are not pushed into their card", () => {
+    // their routes (routeVia's room: kidRoom) take only cards with room for the frame and the glow as drawn
+    const I = T.season("martinstag-de").internals, h = tall("martinstag-de", "kid0"), worst = {}, rooms = {};
+    const cy = I.LAN_AT[1] + I.LAN_C[1];
+    assert.deepEqual([I.KID_H, cy], [h, 7], "the frame's height; the stick lantern's glow centred 7 px under the frame's top");
+    for (const [when, family] of [["night", "clear"], ["fog", "fog"]]) {
+      const size = I.glowOf({ phase: "night", family }), room = I.kidRoom({ lit: true, glow: size, lanterns: "stick" }), r = sinkOf(h, size, cy, room);
+      rooms[when] = room;
+      assert.ok(room >= r.need && room < r.need + 1, `${when}: the room asked (${room}) is the need as drawn (${r.need.toFixed(1)})`);
+      for (let k = room; k <= 90; k++) worst[when] = Math.max(worst[when] || 0, sinkOf(h, size, cy, k).sink);
+    }
+    assert.deepEqual(rooms, { night: 72, fog: 85 }, "rows with less room than these are not theirs");
     assert.deepEqual(worst, { night: 0, fog: 0 }, "pushed down into the card by at most (px)");
+    // by day, unlit, or with a faint glow: every platform
+    assert.equal(I.kidRoom({ lit: false, glow: 0, lanterns: "stick" }), 64);
+    assert.equal(I.kidRoom({ lit: true, glow: 34, lanterns: "stick" }), 64);
+    // in the rain (a lantern hung under the umbrella, its glow centred 3 px under the frame's top): more room still
+    const rain = I.kidRoom({ lit: true, glow: 80, lanterns: "hang" });
+    assert.equal(sinkOf(h, 80, 3, rain).sink, 0, `rain at night: ${rain} px, not pushed down`);
+  });
+  test("a glow's room is worked out once (glowOver): Ostern's pile, Martinstag's children and the toolkit's fires (#121, #122)", () => {
+    const { glowOver } = T.kit();
+    assert.equal(glowOver(100, 0), 53, "half its size, pulse included, over its centre");
+    assert.equal(glowOver(100, 60), -7, "a centre deep enough: under the line");
+    const O = T.season("ostern-de").internals, pile = { h: (O.ART.pile.frames[0].length + 2) * 2 }; // as painted: scale 2, outlined
+    assert.equal(O.glowPad(pile), Math.ceil(glowOver(O.GLOW, Math.round(pile.h * O.GLOW_AT))));
+    assert.equal(O.glowPad(pile), 22, "Ostern's pile: 22 px over it");
+    const M = T.season("martinstag-de").internals;
+    const rooms = ["clear", "fog"].map((family) => M.kidRoom({ lit: true, glow: M.glowOf({ phase: "night", family }), lanterns: "stick" }));
+    assert.deepEqual([...rooms, M.kidRoom({ lit: false, glow: 0, lanterns: "stick" })], [72, 85, 64], "Martinstag's children: night, fog, unlit");
+    const SP = { w: 48, h: 28 };
+    assert.equal(T.TOOLKIT.emberHeight(SP, 10, 60, 18), Math.ceil(10 + 60 * 0.5 * 1.06));
+    assert.equal(T.TOOLKIT.emberHeight(SP, 30, 80, 18, 2), Math.ceil(20 + 80 * 0.5 * 1.06));
   });
   test("headroom(): pinned pictures above the frame, nested tops added up; a declared reach wins when larger", () => {
     const node = (tag, top, kids = [], cls = "", height) => ({ localName: tag, style: { top: top == null ? "" : `${top}px`, height: height == null ? "" : `${height}px` }, classList: { contains: (c) => cls === c }, children: kids });

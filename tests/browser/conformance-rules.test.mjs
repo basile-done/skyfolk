@@ -36,13 +36,36 @@ describe("conformance: scrolling, dialogs, teardown", { concurrency: CONCURRENCY
         const fixed = T.fixed().filter((e) => e.isConnected), fx0 = fixed.map((e) => __rect(e).left);
         const was = T.tied(); // the card-tied things at the moment of the scroll (a NEW pass may start 280 ms after it)
         const shown = () => was.filter((e) => e.isConnected && +getComputedStyle(e).opacity > 0.05);
+        // When a thing's fade to transparent ends, on the page's animation
+        // clock (the hop-out's end: its start, delay and duration), or null if
+        // none runs. The page itself is busy when the decorations come back
+        // (280 ms of quiet: re-measured, redrawn), more so on a loaded
+        // machine, and this loop gets no turn meanwhile; the fade runs on
+        // regardless, so its end is when the thing was hidden, not when this
+        // loop next looked.
+        const fadeEnd = (e) => {
+          let end = null;
+          for (const a of e.getAnimations()) {
+            const kf = a.effect && a.effect.getKeyframes(), last = kf && kf[kf.length - 1], t = a.effect && a.effect.getComputedTiming();
+            if (!last || last.opacity == null || +last.opacity > 0.05 || a.startTime == null || !t || !Number.isFinite(t.activeDuration) || a.playbackRate !== 1) continue;
+            end = Math.max(end == null ? -Infinity : end, a.startTime + (t.delay || 0) + t.activeDuration);
+          }
+          return end;
+        };
+        const hiddenAt = new Map(); // each card-tied thing → when it was hidden (fade end, else when seen hidden)
         const t0 = await T.scrollBy(120);
         // the decorations fade (150 ms) and come back after 280 ms of quiet; a
         // character hops out (350 ms): watch both, each on its own clock
         let minDecor = T.capsEl() ? T.capOpacity() : 0, goneAt = null;
         while (performance.now() - t0 < 1000) {
           if (T.capsEl()) minDecor = Math.min(minDecor, T.capOpacity());
-          if (goneAt === null && !shown().length) goneAt = performance.now();
+          const now = performance.now(), on = shown();
+          for (const e of was) {
+            if (!on.includes(e)) { if (!hiddenAt.has(e)) hiddenAt.set(e, now); continue; }
+            const end = fadeEnd(e);
+            if (end != null) hiddenAt.set(e, end); else hiddenAt.delete(e);
+          }
+          if (goneAt === null && !on.length) goneAt = was.length ? Math.max(...was.map((e) => hiddenAt.get(e))) : now;
           if (goneAt !== null && minDecor < 0.05) break;
           await T.sleep(5);
         }

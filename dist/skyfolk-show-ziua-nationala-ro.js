@@ -5,7 +5,7 @@ export const id = "ziua-nationala-ro";
 export const helpers = ["fireworks"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass, cell, clearPath, defineSeason, flyby, follow, fr, fwRects, fwVolley, imgHtml, keepChoice, keepClear, lazyArt, out, puff, px, rise, rule, sharedArt, shown, snowTop, sweat, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass, cell, clearPath, defineSeason, flyby, follow, fr, fwRects, fwVolley, imgHtml, keepChoice, keepClear, lazyArt, out, puff, px, rise, rule, settleIn, sharedArt, shown, snowTop, sweat, windOf } = K;
 { // the show's own code
 // ziua-nationala-ro: 1 Decembrie, Romania's National Day, 29 Nov–3 Dec (lead-up 29–30: a child strings tricolour bunting from card to card; the day 1 Dec: hora dancers in folk costume on the cards, a tricolour smoke fly-past (fireworks at night), a child waving the flag, a steaming pot of beans; afterglow 2–3 Dec: the bunting sags, a dancer walks home humming, the last pennant flutters away)
 //
@@ -269,7 +269,7 @@ function standOn(run, id, sp, zone, at, avoid, draw) {
     id, zone, at, w: sp.w, h: sp.h, inset: 12, sink: 2,
     data: { cards: new Set() },
     pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 60 && !avoid().has(c.el)),
-    draw, grow: (box) => box.el.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    draw, grow: (box) => settleIn(run, box, { ms: 450 }),
   });
 }
 

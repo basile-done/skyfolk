@@ -697,8 +697,12 @@ start of each window and flyby; moves read `KEEP` without layout reads.
   and fades in, anything else is held at the line. Fixed actors and
   keyframes in `vw`/`vh` are left alone. The show's own things on its
   overlay moved by `translate(px, px)` keyframes (particles, notes,
-  bubbles) are held the same way, their top at the line at most; `puff()`
-  holds its burst where its rise stays under the line.
+  bubbles) are held the same way, their top at the line at most, and so
+  are particles a show puts anywhere in a decoration (measured from the
+  inline tops up to its group, `decorTop()`); a move written as two
+  translations is read as one (`foldTranslates()`). `puff()` holds its
+  burst where its rise stays under the line; `rise()` in a decoration
+  starts under the line and rises no higher.
 - Flybys: `flyby()` lowers its path as a whole to pass under the strip
   (`clearPath()`), its glow's visible part included, unless the season
   passes `high: true`.
@@ -921,8 +925,8 @@ and use it in `views.mjs`; the gallery picks it up by itself. The rules:
 
 - each card is one `ha-card` in the open shadow root of its element inside a `hui-card`; no `ha-card` inside another except the vertical stack;
 - `ha-card` clips its content (`overflow: hidden`), has no shadow, and nothing sits outside it: card tops are the stage;
-- cards are 6 or 12 grid columns wide (a 3-column card is under the card's 80 px minimum); a heading stays under 28 px so it is never a card;
-- read the card's night and dusk variables (`--ha-heading-card-title-color`, `--app-header-*`) with fallbacks and never set them;
+- cards are 6 or 12 grid columns wide (a 3-column card is under the card's 80 px minimum); a heading is never a card, whatever its height (the core leaves out the `ha-card` of a `hui-heading-card`);
+- read the card's heading and top bar variables (`--ha-heading-card-title-color`, `--app-header-*`) with fallbacks and never set them;
 - invented names only, no brands, places or clock times; no network, no binary files, no animation.
 
 ## Releasing

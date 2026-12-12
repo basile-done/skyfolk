@@ -129,6 +129,10 @@ describe("toolkit: picking cards", () => {
     try { assert.deepEqual(K.keepChoice([P, Q], new Set(), 1).map((c) => c.el), ["q"], "inside a decoration's pick: its own spot"); } finally { T.DECOR.picking = null; }
     assert.deepEqual(K.blankFirst([P, Q], spot).map((c) => c.el), ["q", "p"]);
     assert.deepEqual(K.blankFirst([P, Q], null).map((c) => c.el), ["p", "q"]);
+    let asked = 0;
+    assert.deepEqual(K.blankFirst([P, Q], () => (asked++, spot)).map((c) => c.el), ["q", "p"], "a spot given by a function (#119)");
+    assert.deepEqual(K.blankFirst([card("a", 0, 300, 300), card("b", 330, 300, 300)], () => (asked++, spot)).map((c) => c.el), ["a", "b"], "no card measured: the list as given");
+    assert.equal(asked, 1, "the function is called only when a card is measured (a pure layout's painted sizes)");
   });
   test("turnReach: how far a turned picture reaches past its box", () => {
     assert.deepEqual(K.turnReach(20, 100, [0]), { t: 0, l: 0, r: 0 });
@@ -566,6 +570,46 @@ describe("toolkit: a point on an actor, a decoration's data and fades", () => {
     K.fadeOut(el, 1500);
     assert.deepEqual(got, [[[0, 1], 900, "ease-out"], [[0, 1], 800, "ease-out"], [[1, 0], 2000, "forwards"], [[1, 0], 1500, "forwards"]]);
   });
+  test("settleIn: a grow from the box's foot that never reaches above the box (no lift, height never over 1), its origin put back after", async () => {
+    let end;
+    const got = [], run = { fx: (el, kf, o) => { got.push([kf, o, el.style.transformOrigin]); return { finished: new Promise((r) => { end = r; }) }; } };
+    const el = { style: { transformOrigin: "10% 20%" } };
+    K.settleIn(run, { el }, { delay: 460 });
+    const [kf, o, origin] = got[0];
+    assert.equal(origin, "50% 100%", "from its foot");
+    assert.deepEqual([o.duration, o.delay, o.easing, o.fill], [500, 460, "ease-out", "backwards"]);
+    assert.deepEqual([kf[0].opacity, kf[kf.length - 1].opacity, kf[kf.length - 1].transform], [0, 1, "scale(1,1)"]);
+    for (const k of kf) {
+      assert.ok(!/translate/.test(k.transform), `no lift: ${k.transform}`);
+      const [sx, sy = sx] = k.transform.match(/scale\(([^)]*)\)/)[1].split(",").map(Number);
+      assert.ok(sy <= 1 && sx <= 1, `stays in its box, never wider (#124): ${k.transform}`);
+    }
+    end();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(el.style.transformOrigin, "10% 20%", "its own origin back");
+    assert.equal(K.SETTLE_IN, kf);
+  });
+  test("settleIn with o.el: one part of the box settles from its own foot, the box itself untouched", () => {
+    const got = [], run = { fx: (el, kf, o) => { got.push([el, kf, o, el.style.transformOrigin]); return { finished: new Promise(() => {}) }; } };
+    const box = { el: { style: { transformOrigin: "" } } }, part = { style: { transformOrigin: "" } };
+    K.settleIn(run, box, { el: part, ms: 700, delay: 120 });
+    assert.equal(got.length, 1);
+    const [el, kf, o, origin] = got[0];
+    assert.equal(el, part, "the part settles");
+    assert.equal(origin, "50% 100%", "from the part's foot");
+    assert.equal(box.el.style.transformOrigin, "", "the box is left as it is");
+    assert.deepEqual([kf, o.duration, o.delay, o.fill], [K.SETTLE_IN, 700, 120, "backwards"]);
+  });
+  test("settleIn with o.hang: a hanging thing unfolds from its top centre, its origin put back after", async () => {
+    let end;
+    const got = [], run = { fx: (el, kf) => { got.push([kf, el.style.transformOrigin]); return { finished: new Promise((r) => { end = r; }) }; } };
+    const el = { style: { transformOrigin: "50% 2px" } };
+    K.settleIn(run, { el }, { hang: true });
+    assert.deepEqual(got[0], [K.SETTLE_IN, "50% 0"], "from its top");
+    end();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(el.style.transformOrigin, "50% 2px", "its own origin back");
+  });
 });
 
 describe("toolkit: a scene's stop (STOP, $, safe)", () => {
@@ -586,6 +630,23 @@ describe("toolkit: a scene's stop (STOP, $, safe)", () => {
     const run = () => ({ dead: false, halted: false, sleep: async () => true });
     assert.equal(await K.castPass(run(), { cards: [], legs: null }, async () => { await K.$(false); }), true);
     await assert.rejects(K.castPass(run(), { cards: [], legs: null }, async () => { throw new Error("broken"); }), /broken/);
+  });
+  test("castPass: a halt of the run (a scroll) halts a card-tied scene in the same call, not on a timer that a busy page runs late", async () => {
+    const run = { dead: false, halted: false, onHalt: new Set(), sleep: (ms) => new Promise((r) => setTimeout(() => r(true), ms)) };
+    let during = null, halts = 0;
+    const ok = await K.castPass(run, { cards: [], legs: [{}], halt: () => halts++ }, async (C) => {
+      during = { watching: run.onHalt.size };
+      run.halted = true;
+      for (const f of run.onHalt) f(); // what run.halt() does in the scroll event
+      during.halted = C.halted;
+      during.halts = halts;
+      await K.$(C.wait(5000)); // the scene's pause ends at once
+    });
+    assert.deepEqual(during, { watching: 1, halted: true, halts: 1 }, "halted at once, its own halt hook run");
+    assert.equal(ok, false, "the scene reports the halt");
+    assert.equal(run.onHalt.size, 0, "no longer watched once it ended");
+    const free = { dead: false, halted: false, onHalt: new Set(), sleep: async () => true };
+    await K.castPass(free, { cards: [], legs: null }, async () => { assert.equal(free.onHalt.size, 0, "a scene off the cards (no legs) ignores a halt"); });
   });
 });
 
@@ -1029,7 +1090,65 @@ describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and 
       K.rise(run, parent, sp, 100, T.KEEP.y);
       assert.match(made[2].html, new RegExp(`top:${Math.round(T.KEEP.y - 6)}px;`), "without clear: where asked");
       assert.match(made[2].html, /translateX\(-0px\)|translateX\(0px\)/, "frame 0 by default");
+      // in a decoration's box whose top is 2 px under the line (lowered onto a stand-in card): steam
+      // whose top starts at the box's top rises 2 px, not 14, so its top never passes the line (#123)
+      const group = { dataset: { sfDecor: "stall" }, style: {} };
+      const box = { classList: { contains: (c) => c === "db" }, dataset: {}, parentNode: group, style: { top: `${T.KEEP.y + 2}px` }, appendChild: (e) => made.push(e) };
+      K.rise(run, box, sp, 20, 6, { up: 14, dx: 0 });
+      assert.deepEqual(fx[3].kf.map((k) => k.transform), ["translate(0px,0px) scale(.6)", "translate(0px,-2px) scale(1)", "translate(0px,-2px) scale(1)"], "held under the line; the first keyframe in px, so run.clear reads it");
+      K.rise(run, box, sp, 20, 40, { up: 14, dx: 0 });
+      assert.equal(fx[4].kf[2].transform, "translate(0px,-14px) scale(1)", "room enough: as asked");
+      const weather = { ...box, parentNode: { dataset: { sfDecor: "caps", sfWeather: "" }, style: {} } };
+      K.rise(run, weather, sp, 20, 6, { up: 14, dx: 0 });
+      assert.equal(fx[5].kf[2].transform, "translate(0px,-14px) scale(1)", "not the weather's");
+      // its foot less than its height under a lowered box's top (Dragobete's notes, Christmas's
+      // steam): it starts lower, its top on the line, and only fades in and out there
+      const lowered = { ...box, style: { top: `${T.KEEP.y}px` } };
+      K.rise(run, lowered, sp, 20, 0, { up: 14, dx: 0 });
+      assert.match(made[6].html, /left:16px;top:0px;/, "its top on the box's top, the line");
+      assert.equal(fx[6].kf[2].transform, "translate(0px,0px) scale(1)", "no rise over the line");
+      // in the group itself (at the overlay's origin), and nested in a box: the inline tops up to the group count
+      const inGroup = { ...group, appendChild: (e) => made.push(e) };
+      K.rise(run, inGroup, sp, 20, T.KEEP.y + 2, { up: 14, dx: 0 });
+      assert.match(made[7].html, new RegExp(`top:${Math.ceil(T.KEEP.y)}px;`), "the group's particle starts under the line");
+      assert.equal(fx[7].kf[2].transform, "translate(0px,0px) scale(1)", "the group's: held");
+      const nested = { classList: { contains: () => false }, dataset: {}, parentNode: { ...box, style: { top: `${T.KEEP.y - 10}px` } }, style: { top: "16px" }, appendChild: (e) => made.push(e) };
+      K.rise(run, nested, sp, 20, 6, { up: 14, dx: 0 });
+      assert.equal(fx[8].kf[2].transform, "translate(0px,-6px) scale(1)", "nested 16 px down a box whose top is 10 px over the line: 6 px of rise");
     } finally { document.createElement = keep; }
+  });
+  test("run.clear: a particle anywhere in a decoration, a box and a whole group are held under the line from where the tops up to its group put them; two translations, or a move along one axis, read as one (#123)", () => {
+    const stage = { dataset: {} }, run = { stage };
+    const clear = (el, kf) => T.ShowRun.prototype.clear.call(run, el, kf);
+    const part = (parentNode, top = 0) => ({ classList: { contains: () => false }, closest: () => null, dataset: {}, parentNode, style: { top: `${top}px`, height: "6px" } });
+    const group = { dataset: { sfDecor: "x" }, style: {} }, box = { classList: { contains: (c) => c === "db" }, dataset: {}, parentNode: group, style: { top: `${T.KEEP.y + 4}px` } };
+    const inner = { dataset: {}, parentNode: box, style: { top: "6px" } };
+    const up = [{ transform: "translate(0px,0px)" }, { transform: "translate(0px,-30px)" }];
+    const ys = (kf) => kf.map((k) => k.transform);
+    assert.deepEqual(ys(clear(part(box, 2), up)), ["translate(0px,0px)", "translate(0px,-6px)"], "in a box 4 px under the line, 2 px down it: 6 px of rise");
+    assert.deepEqual(ys(clear(part(inner, 0), up)), ["translate(0px,0px)", "translate(0px,-10px)"], "nested 6 px down in that box: 10 px");
+    assert.deepEqual(ys(clear(part(group, T.KEEP.y + 1), up)), ["translate(0px,0px)", "translate(0px,-1px)"], "in the group itself");
+    const weather = { dataset: { sfDecor: "caps", sfWeather: "" }, style: {} };
+    assert.equal(clear(part(weather, 0), up), up, "not the weather's");
+    assert.equal(clear(part({ dataset: {}, style: {} }, 0), up), up, "not in a decoration");
+    // a box itself and a decoration's whole group (a hop, a leave) are held the same way
+    const boxEl = { ...part(group, T.KEEP.y + 4), classList: { contains: (c) => c === "db" } };
+    assert.deepEqual(ys(clear(boxEl, up)), ["translate(0px,0px)", "translate(0px,-4px)"], "a box 4 px under the line: 4 px of rise");
+    const low = { ...part(group, T.KEEP.y + 200), classList: { contains: (c) => c === "db" } };
+    assert.equal(clear(low, up), up, "a box far under the line: as given");
+    const leave = [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-26px)", opacity: 0 }];
+    const g2 = { classList: { contains: () => false }, closest: () => null, dataset: { sfDecor: "share" }, parentNode: {}, style: {},
+      children: [{ classList: { contains: (c) => c === "db" }, style: { top: `${T.KEEP.y + 1}px`, height: "40px" } }, { classList: { contains: () => false }, style: { top: "0px" } }] };
+    assert.deepEqual(clear(g2, leave).map((k) => [k.transform, k.opacity]), [["translate(0px,0px)", 1], ["translate(0px,-1px)", 0]], "a group leaving: held from the top of its boxes (a particle in it at 0 is not one)");
+    const capsGroup = { ...g2, dataset: { sfDecor: "caps", sfWeather: "" } };
+    assert.equal(clear(capsGroup, leave), leave, "not the weather's group");
+    assert.equal(clear({ ...g2, children: [] }, leave), leave, "a group with no box: as given");
+    const hop = [{ transform: "translateY(0)" }, { transform: "translateY(-10px)", offset: 0.25 }, { transform: "translateY(0)" }];
+    assert.deepEqual(ys(clear(part(box, 0), hop)), ["translate(0px,0px)", "translate(0px,-4px)", "translate(0px,0px)"], "a hop along one axis in a box 4 px under the line");
+    const y = T.KEEP.y + 10, spark = [{ transform: `translate(5px,${y}px) translate(0px,0px)` }, { transform: `translate(5px,${y}px) translate(3px,-40px)` }];
+    assert.deepEqual(ys(clear(part(stage), spark)), [`translate(5px,${y}px)`, `translate(8px,${Math.round(T.KEEP.y)}px)`], "on the stage: folded and held at the line");
+    const still = [{ transform: `translate(5px,${y}px) translate(0px,0px)` }, { transform: `translate(5px,${y}px) translate(0px,-4px)` }];
+    assert.equal(clear(part(stage), still), still, "nothing to hold: the keyframes as given");
   });
   test("fadeFrame: data[k] at once, the old boxes fade out over the new ones, removed at the end; waits for a running fade; at once when not shown", async () => {
     const keep = [T.DECOR.redraw, T.DECOR.state];
@@ -1361,7 +1480,7 @@ describe("a halt (a scroll) ends card-tied moves, never a flyby's flight", () =>
     const a = { cancelled: false, commitStyles() {}, cancel() { if (!this.cancelled) { this.cancelled = true; if (this.oncancel) this.oncancel(); } } };
     return a;
   } });
-  const bare = () => Object.assign(Object.create(T.ShowRun.prototype), { dead: false, halted: false, tied: true, holds: 0, cur: null, _a: new Set(), clear: (e, kf) => kf });
+  const bare = () => Object.assign(Object.create(T.ShowRun.prototype), { dead: false, halted: false, tied: true, holds: 0, cur: null, _a: new Set(), onHalt: new Set(), clear: (e, kf) => kf });
   test("a flyby started after the cast's move: the halt cancels the cast's move and leaves the flight", async () => {
     const run = bare(), walker = el(false), flyer = el(true);
     const walk = run.move(walker, [{}, {}], 5000), wa = run.cur;

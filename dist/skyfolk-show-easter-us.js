@@ -5,7 +5,7 @@ export const id = "easter-us";
 export const helpers = ["diary","eggs","props"];
 export default function (K) {
 "use strict";
-const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, breath, cardPass, castPass, defineSeason, diaryOf, eggArt, eggFrame, eggHunt, eggSet, eggSpotsKept, eggVisit, eggsOn, evening, firstBox, fr, frameHtml, grid, harePass, lazyArt, line, mirror, out, propLive, px, smallHours, snowTop, sweat, tint, upperCards, wearFrame, westernEaster } = K;
+const { $, BASKET_FULL, DATE, DECOR, LOOKS, PAL, basketArt, basketOn, blankFirst, breath, cardPass, castPass, defineSeason, diaryOf, eggArt, eggFrame, eggHunt, eggSet, eggSpotsKept, eggVisit, eggsOn, evening, firstBox, fr, frameHtml, grid, harePass, lazyArt, line, mirror, out, propLive, px, smallHours, snowTop, sweat, tint, upperCards, wearFrame, westernEaster } = K;
 { // the show's own code
 // easter-us: Easter in the United States, Holy Saturday to Easter Monday (Saturday: a child turns a straw hat and a bonnet into nests of grass for the hare; Easter Sunday: before it is light the brown hare hides pastel eggs half behind the cards, leaves small eggs in each nest and sets its basket down full, then a child with a basket hunts the eggs; Easter Monday: two children race eggs along a strip of lawn, each pushing one with a long-handled spoon to the finish stake)
 //
@@ -139,10 +139,10 @@ function plan(ctx, st = {}) {
 // nest's if it can), the lawn on the widest card 220 px or more (another
 // than the basket's if it can).
 function layout(cards) {
-  const slots = [...cards.map((c) => ({ el: c.el, zone: "top-right" })), ...cards.filter((c) => c.width >= 200).map((c) => ({ el: c.el, zone: "top-left" }))];
-  const nests = [slots[0] || null, slots[1] || null], mid = cards.filter((c) => c.width >= 160);
+  const slots = [...blankFirst(cards, () => ({ w: sprites().hats.w, up: sprites().hats.h + NEST_TOP - 2 })).map((c) => ({ el: c.el, zone: "top-right" })), ...cards.filter((c) => c.width >= 200).map((c) => ({ el: c.el, zone: "top-left" }))];
+  const nests = [slots[0] || null, slots[1] || null], mid = blankFirst(cards.filter((c) => c.width >= 160), () => ({ w: basketArt(EU_BASKET).basket.w, up: basketArt(EU_BASKET).basket.h - 3 }));
   const b = mid.find((c) => !nests[0] || c.el !== nests[0].el) || mid[0];
-  const wide = cards.filter((c) => c.width >= 220).sort((x, y) => y.width - x.width), lawn = wide.find((c) => !b || c.el !== b.el) || wide[0];
+  const wide = blankFirst(cards.filter((c) => c.width >= 220).sort((x, y) => y.width - x.width), () => ({ w: sprites().stake.w, up: sprites().stake.h - 2 })), lawn = wide.find((c) => !b || c.el !== b.el) || wide[0];
   return { nests, basket: b ? { el: b.el, at: 0.42 } : null, lawn: lawn ? { el: lawn.el } : null };
 }
 

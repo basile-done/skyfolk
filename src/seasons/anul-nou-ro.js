@@ -375,7 +375,7 @@ const firstRow = (ok) => ok.filter((c) => c.top <= ok[0].top + 40).sort((a, b) =
 function fountainCards(cards, n) {
   const ok = upperCards(cards, 100, 0.8);
   if (!ok.length) return [];
-  const row = firstRow(ok), out = [row[Math.min(2, row.length - 1)]], far = row[Math.max(0, row.length - 3)];
+  const row = firstRow(ok), blank = (k) => blankFirst(k.filter(Boolean), () => ({ w: sprites().fountain.w, up: sprites().fountain.h - 1 }))[0], out = [blank([row[2], row[1], row[0]])], far = blank([row[row.length - 3], row[row.length - 2], row[row.length - 1]].filter((c) => c !== out[0])) || out[0];
   if (n > 1 && !out.includes(far)) out.push(far);
   return out.slice(0, n);
 }
@@ -388,7 +388,7 @@ function fountainCards(cards, n) {
 function padCards(cards, n, avoid = [], minTop = -Infinity) {
   const free = upperCards(cards, 100, 0.8).filter((c) => !avoid.includes(c.el)), climb = free.filter((c) => c.top >= minTop);
   const ok = climb.length ? climb : free;
-  const roomy = ok.filter((c) => c.top >= Math.min(260, innerHeight * 0.34)), pool = (roomy.length >= n ? roomy : ok).slice(0, 2 * n).sort((a, b) => a.left - b.left);
+  const roomy = ok.filter((c) => c.top >= Math.min(260, innerHeight * 0.34)), pool = blankFirst(roomy.length >= n ? roomy : ok, () => ({ w: sprites().pad.w, up: sprites().pad.h - 2 })).slice(0, 2 * n).sort((a, b) => a.left - b.left);
   const out = [];
   for (let j = 0; j < n && pool.length; j++) { const c = pool[Math.floor(((j + 0.5) * pool.length) / n)]; if (!out.includes(c)) out.push(c); }
   return out;

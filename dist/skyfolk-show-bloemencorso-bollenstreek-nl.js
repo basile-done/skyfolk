@@ -5,7 +5,7 @@ export const id = "bloemencorso-bollenstreek-nl";
 export const helpers = ["diary","props","route","spots","tiles"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KF, LOOKS, PAL, SF, WILD, actorAt, blankFirst, byTop, cardLeg, cardSpots, castPass, cell, defineSeason, diaryMark, diaryOf, dots, edgeStrip, evening, fadeFrame, fadeIn, fadeOut, firstBox, follow, frameEl, frameHtml, glowHtml, grid, groupPass, imgHtml, lampsLit, lazyArt, legOnCard, line, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, propLive, px, route, routeStepIn, routeStepOut, routeToCard, routeVia, setDecor, shadesAt, shadesOn, sharedArt, shown, snowTop, spotFrame, steadyGlowHtml, sweat, walkOff, walkRoute, wearFrame, windOf, zoneBox } = K;
+const { $, DATE, DECOR, KF, LOOKS, PAL, SF, WILD, actorAt, blankFirst, byTop, cardLeg, cardSpots, castPass, cell, defineSeason, diaryMark, diaryOf, dots, edgeStrip, evening, fadeFrame, fadeIn, fadeOut, firstBox, follow, frameEl, frameHtml, glowHtml, grid, groupPass, imgHtml, lampsLit, lazyArt, legOnCard, line, onActor, onCardEl, onLeg, out, ownCard, pen, pickCard, propLive, px, route, routeStepIn, routeStepOut, routeToCard, routeVia, rule, setDecor, shadesAt, shadesOn, sharedArt, shown, snowTop, spotFrame, steadyGlowHtml, sweat, walkOff, walkRoute, wearFrame, windOf, zoneBox } = K;
 { // the show's own code
 // bloemencorso-bollenstreek-nl: Bloemencorso Bollenstreek (Zuid-Holland, Noord-Holland; the first Saturday on or after 17 April, a week earlier when that is Holy Saturday: on Thursday and Friday volunteers pin spring flowers onto a float in a hall, from Friday's dusk the finished floats roll past under small steady lamps, on Saturday floats and flower cars crawl along one card past watchers and park at night, on Sunday the floats stand on show and roll away from dusk)
 //
@@ -301,12 +301,14 @@ const fillOf = (P, had = 0) => { const at = Math.max(had, P.step0); return { at,
 // ---- cards
 const phone = () => innerWidth < 600;
 const upper = (c) => c.top >= 0 && c.top < innerHeight * 0.75;
+// what a float needs above its card, for the empty-spot rule (blankFirst)
+const FLOAT_SPOT = { w: 96, up: 58 };
 // the road: the widest card with room in the upper three quarters, kept for the window
 function roadCard(run, st, cards) {
   const ok = cards.filter((c) => c.room >= 64 && c.width >= 200 && upper(c));
   const kept = st.road && ok.find((c) => c.el === st.road);
   if (kept) return kept;
-  const c = ok.sort((a, b) => b.width - a.width)[0] || null;
+  const c = blankFirst(ok.sort((a, b) => b.width - a.width), FLOAT_SPOT)[0] || null;
   st.road = c && c.el;
   return c;
 }
@@ -314,7 +316,7 @@ function roadCard(run, st, cards) {
 function secondRoad(run, st, cards, road) {
   const ok = cards.filter((c) => c.el !== road.el && c.room >= 64 && c.width >= 180 && upper(c));
   const kept = st.road2 && ok.find((c) => c.el === st.road2);
-  const c = kept || ok.sort((a, b) => b.width - a.width)[0] || null;
+  const c = kept || blankFirst(ok.sort((a, b) => b.width - a.width), FLOAT_SPOT)[0] || null;
   st.road2 = c && c.el;
   return c;
 }
@@ -324,7 +326,7 @@ function parkCards(run, st, cards, n) {
   if (!road) return [];
   const rest = cards.filter((c) => c.el !== road.el && c.room >= 64 && c.width >= 130 && upper(c));
   const kept = st.park && rest.find((c) => c.el === st.park);
-  const two = kept || blankFirst(rest.sort((a, b) => b.width - a.width), { w: 96, up: 58 })[0];
+  const two = kept || blankFirst(rest.sort((a, b) => b.width - a.width), FLOAT_SPOT)[0];
   if (two) st.park = two.el;
   return [road, two].filter(Boolean).slice(0, n);
 }

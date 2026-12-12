@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { laneCount } from "../tools/shards.mjs";
-import { plan, browserFiles, seasonIds, showIds, parseShard, laneTime, shardTime, shardsFor, withExtraShows, withShows, tableOnlyShows, shardEnv, CONFORMANCE, SPLIT, FILE_SECONDS, SEASON_SECONDS, SHOW_SECONDS, SHARED_SECONDS, CI_COUNT, LOCAL_COUNT as PLAN_LOCAL_COUNT, DEFAULT_FILE, SHARD_MINUTES as PLAN_SHARD_MINUTES, WARN_MINUTES, MARGIN, START, SHARD_START, ROOT } from "../tools/shards.mjs";
+import { plan, browserFiles, seasonIds, showIds, parseShard, laneTime, shardTime, shardsFor, withExtraShows, withShows, tableOnlyShows, shardEnv, CONFORMANCE, SPLIT, FILE_SECONDS, SEASON_SECONDS, ONE_ROW_SECONDS, SHOW_SECONDS, SHARED_SECONDS, CI_COUNT, LOCAL_COUNT as PLAN_LOCAL_COUNT, DEFAULT_FILE, SHARD_MINUTES as PLAN_SHARD_MINUTES, WARN_MINUTES, MARGIN, START, SHARD_START, ROOT } from "../tools/shards.mjs";
 import { pickSeasons, ALL_IDS } from "../browser/lib/conformance.mjs";
 import { splitByShow } from "../browser/lib/split.mjs";
 import fs from "node:fs";
@@ -110,9 +110,9 @@ test("keep-clear-shows and phases are split by show, keep-clear's other tests ru
   assert.ok(!SPLIT["keep-clear.test.mjs"] && FILE_SECONDS["keep-clear.test.mjs"] > 0, "keep-clear.test.mjs is an ordinary file");
   assert.equal(plan().filter((s) => s.files.includes("keep-clear.test.mjs")).length, 1);
   assert.deepEqual(Object.keys(SHARED_SECONDS), ["phases.test.mjs"], "only phases has tests not about one show (SF_SHARED)");
-  // keep-clear-shows takes its seconds from SEASON_SECONDS' third entry
+  // keep-clear-shows takes its seconds from SEASON_SECONDS' third entry, and its one-row case's
   const one = plan({ files: ["keep-clear-shows.test.mjs"], seasons: ["craciun-ro"], shows: ["craciun-ro"], count: 1 })[0];
-  assert.equal(one.jobs["keep-clear-shows.test.mjs"], START + SEASON_SECONDS["craciun-ro"][2]);
+  assert.equal(one.jobs["keep-clear-shows.test.mjs"], START + SEASON_SECONDS["craciun-ro"][2] + ONE_ROW_SECONDS);
 });
 
 test("the model: each file START seconds over its tests, each shard SHARD_START once", () => {

@@ -300,7 +300,7 @@ function scenery(run, W, P, S, after) {
   if (!W.made) {
     W.made = true;
     const all = DECOR.forDecor(run.owner), own = ownCard(run);
-    const card = pickCard(all, 190, { room: 60, tall: 56, own }) || all.filter((c) => c.width >= 150 && c.el !== own).sort((a, b) => b.width - a.width)[0];
+    const card = pickCard(all, 190, { room: 60, tall: 56, own }) || blankFirst(all.filter((c) => c.width >= 150 && c.el !== own).sort((a, b) => b.width - a.width), { w: 190, up: 56 })[0];
     if (!card) return;
     W.card = card.el; W.cardInfo = card;
     if (after) W.bedPlace = bedPlace(run, W, S, true);

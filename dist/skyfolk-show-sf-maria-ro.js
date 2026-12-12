@@ -5,7 +5,7 @@ export const id = "sf-maria-ro";
 export const helpers = ["church","route","sea"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, KEEP, LOOKS, PAL, SEASONS, SF, actorNamed, blank, bob, cardPass, cast, castPass, cruise, defineSeason, evening, flyby, follow, fr, grid, imgHtml, keepChoice, keepClear, lazyArt, line, onLeg, out, plainCross, px, roofSnow, route, routeVia, seaOn, sharedArt, shown, snowTop, steadyGlowHtml, stretchLeg, sweat, windOf } = K;
+const { $, DATE, DECOR, KEEP, LOOKS, PAL, SEASONS, SF, actorNamed, blank, blankFirst, bob, cardPass, cast, castPass, cruise, defineSeason, evening, flyby, follow, fr, grid, imgHtml, keepChoice, keepClear, lazyArt, line, onLeg, out, plainCross, px, roofSnow, route, routeVia, seaOn, settleIn, sharedArt, shown, snowTop, steadyGlowHtml, stretchLeg, sweat, windOf } = K;
 { // the show's own code
 // sf-maria-ro: Sfânta Maria and Ziua Marinei, 13–17 Aug (lead-up 13–14: pilgrims walk over the cards to a small white monastery and go in at its gate, lanterns from dusk, and on the eve they set candles in a sand tray by the gate; signal-flag bunting goes up, a paper boat on a card; the day 15 Aug: a brig dressed in signal flags sails along the bottom of the screen with gulls, sailors wave, climb a card edge and play tug-of-war, flowers and grapes on a card; at dusk the walkers lay flowers, set their candles by the monastery gate and the ship passes far off with lit portholes; afterglow 16–17: the bunting comes down, a straw hat is hung up, swallows gather on a wire, the walkers come out of the monastery and go home)
 //
@@ -437,7 +437,7 @@ function lastCard(cards, need) {
   const ok = cards.filter((c) => c.width >= need);
   if (!ok.length) return null;
   const top = Math.min(...ok.map((c) => c.top));
-  return ok.filter((c) => c.top <= top + 24).sort((a, b) => b.left + b.width - (a.left + a.width) || a.top - b.top)[0];
+  return blankFirst(ok.filter((c) => c.top <= top + 24).sort((a, b) => b.left + b.width - (a.left + a.width) || a.top - b.top), DECOR.picking)[0];
 }
 // A route to the monastery: the walkers' legs (never turning round) up to the
 // leg on its card, cut there (they go in at the gate); null if it is not on
@@ -545,7 +545,7 @@ function standOn(run, st, id, w, h, zone, at, fits, draw, o = {}) {
     data: { cards: new Set() },
     pick: claimPick(st, id, 1, (c, cards) => c.width >= w + 40 && fits(c, cards)),
     draw, keep: o.keep,
-    grow: (box) => box.el.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 450 }),
   });
 }
 // The paper boat rocks (more in the wind; in the rain as if in a puddle).
@@ -571,7 +571,7 @@ function laidFlowers(run, S, cardEl, at) {
     id: "laid-flowers", zone: "centre-top", at, w: sp.w, h: sp.h, inset: 6, sink: 2, data: { card: cardEl },
     pick: (cards, d) => cards.filter((c) => c.el === d.data.card),
     draw: (box) => { box.el.innerHTML = imgHtml(sp); },
-    grow: (box) => box.el.animate([{ transform: "translateY(-6px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 600 }),
   });
 }
 // A straw hat hung on a card corner: summer is over.

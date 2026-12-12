@@ -5,7 +5,7 @@ export const id = "opt-martie-ro";
 export const helpers = [];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, bob, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, mirror, out, puff, px, rise, rule, setFrame, sharedArt, shown, snowTop, stamp, upperCards } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, bob, breath, breather, cardPass, defineSeason, firstBox, flyby, follow, fr, frameEl, frameHtml, grid, imgHtml, lazyArt, mirror, out, puff, px, rise, rule, setFrame, settleIn, sharedArt, shown, snowTop, stamp, upperCards } = K;
 { // the show's own code
 // opt-martie-ro: 8 Martie, 8 Mar (lead-up 6–7: a child draws a card for mum, an "8" and a tulip, and hides a bouquet behind a card; the day: a flower grows on every card and opens through the day, the child brings a flower and the card to a grandmother, a mother and a teacher waiting on the cards, one hug and one heart each, bees in mild sun; afterglow 9–10: the bouquet in a vase on a card beside the card, petals falling on the second day)
 //
@@ -332,7 +332,7 @@ function drawingFor(run, p) {
       if (D.child && w.wet) box.el.querySelector(".sitter").insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, 4, -24, { attrs: 'data-look="umbrella"' }));
       if (w.night || ctx.family === "fog") run.glow(box.el, 110, box.w / 2, box.h / 2);
     },
-    grow: (box) => run.fx(box.el, [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 700, easing: "ease-out", fill: "backwards" }),
+    grow: (box) => settleIn(run, box, { ms: 700 }),
   }));
 }
 // The child draws a while (the crayon hand moves), one stage of the card at a time.
@@ -382,7 +382,7 @@ function meetingFor(run, who, avoid) {
     id: "meeting", zone: "top", h: S[who].h, inset: 10, sink: 2, data: { el: c.el, who, stage: "wait", t0: 0, ms: 1 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawMeeting(run, box); },
-    grow: (box) => { const g = box.el.querySelector(".woman"); if (g) run.fx(g, [{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 700, easing: "ease-out", fill: "backwards" }); },
+    grow: (box) => { const g = box.el.querySelector(".woman"); if (g) settleIn(run, box, { el: g, ms: 700 }); },
   });
 }
 function meetSpots(box, who) {

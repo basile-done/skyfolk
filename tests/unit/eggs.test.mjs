@@ -436,7 +436,9 @@ describe("eggs: one egg at a time (no redraw), its glint and its frame", () => {
 const realNow = performance.now.bind(performance), clock = { now: 1000 };
 function passRun(cards, o = {}) {
   Object.defineProperty(performance, "now", { value: () => clock.now, configurable: true, writable: true });
-  const run = { owner: {}, dead: false, halted: false, tied: false, fxs: [], actors: [], moves: [], giftGen: 0, gifts: new Set(), calm: () => !o.busy };
+  const run = { owner: {}, dead: false, halted: false, tied: false, fxs: [], actors: [], moves: [], giftGen: 0, gifts: new Set(), onHalt: new Set(), calm: () => !o.busy };
+  // a scroll: as ShowRun.halt(), the flag and what a halt stops at once (a cast's scene)
+  run.halt = () => { if (run.halted || run.dead) return; run.halted = true; for (const f of [...run.onHalt]) f(); };
   run.stage = { appendChild: (el) => el };
   run.sleep = (ms) => new Promise((res) => { clock.now += ms; setImmediate(() => res(!run.dead)); });
   run.fx = (el, kf, opt) => {
@@ -513,7 +515,7 @@ describe("eggs: eggVisit (public)", () => {
     assert.deepEqual([n, r.done, r.visited], [1, false, 0]);
     const run2 = passRun(PCARDS);
     let halted = 0;
-    const r2 = await K.eggVisit(run2, { sprite: SEEKER, halt: () => halted++ }, [{ el: "a", x: 100 }, { el: "b", x: 600 }], async (t, a, C) => { run2.halted = true; return C.wait(500); });
+    const r2 = await K.eggVisit(run2, { sprite: SEEKER, halt: () => halted++ }, [{ el: "a", x: 100 }, { el: "b", x: 600 }], async (t, a, C) => { run2.halt(); return C.wait(500); });
     assert.deepEqual([r2.done, halted], [false, 1]);
   });
   test("inside: it stands with all of its width on the card by a target near an end; by default its middle keeps 4 px in", async () => {
@@ -584,7 +586,7 @@ describe("eggs: eggHunt on a recording run", () => {
   });
   test("a halt while an egg is in the air removes it; the egg stays found", async () => {
     const run = passRun(PCARDS), { d, spots } = hiddenOn(run, 3);
-    const r = await K.eggHunt(run, CTX("morning"), { eggs: d, sprite: SEEKER, dress: () => {}, onFind: () => setImmediate(() => { run.halted = true; }) });
+    const r = await K.eggHunt(run, CTX("morning"), { eggs: d, sprite: SEEKER, dress: () => {}, onFind: () => setImmediate(() => run.halt()) });
     const eggs = run.actors.filter((a) => a.name === "egg");
     assert.equal(r.done, false);
     assert.equal(eggs.length, 1);

@@ -5,7 +5,7 @@ export const id = "caloianul-ro";
 export const helpers = ["route","tiles","wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, actorNamed, arcFrames, blank, bob, boxesOf, byTop, cast, castPass, cycleTiles, defineSeason, dots, edgeLeg, edgeStrip, firstBox, flyby, fr, frameEl, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, keepClear, lazyArt, legDir, line, nod, onLeg, orthodoxEaster, out, puff, px, route, routeVia, setFrame, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, actorNamed, arcFrames, blank, blankFirst, bob, boxesOf, byTop, cast, castPass, cycleTiles, defineSeason, dots, edgeLeg, edgeStrip, firstBox, flyby, fr, frameEl, frameHtml, glowHtml, grid, groupPass, imgHtml, keepChoice, keepClear, lazyArt, legDir, line, nod, onLeg, orthodoxEaster, out, puff, px, route, routeVia, setFrame, shown, snowTop, stamp, sway, wearFrame, windOf } = K;
 { // the show's own code
 // caloianul-ro: Caloianul, the clay rain-doll (Muntenia and Dobrogea; the third Tuesday after Orthodox Easter to the Thursday; lead-up the Monday: three girls bring flowers and a lump of clay, the doll is shaped on a card and gets its red eggshell cap; Tuesday: they carry it on a board behind a reed banner and tuck it into a bed of green shoots under a blanket of flowers; Wednesday: the flowers wait, the girls look at the sky; Thursday: the doll drifts along the card tops on a board of flowers and a small cloud follows with the first fat drops; afterglow Friday and Saturday: the feast pie, flowers still drifting on the water; in real rain no umbrellas, arms up)
 //
@@ -381,7 +381,7 @@ function makingDecor(run, st, S, ctx, P, done) {
     pick: (cards, d) => {
       const kept = cards.filter((c) => d.data.cards.has(c.el));
       if (kept.length) return kept.slice(0, 1);
-      const best = cards.filter((c) => c.width >= MAKE_W + 20 && !taken(st, d).has(c.el)).sort((a, b) => b.width - a.width || a.top - b.top)[0];
+      const best = blankFirst(cards.filter((c) => c.width >= MAKE_W + 20 && !taken(st, d).has(c.el)).sort((a, b) => b.width - a.width || a.top - b.top), d)[0];
       if (best) d.data.cards.add(best.el);
       return best ? [best] : [];
     },

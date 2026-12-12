@@ -429,7 +429,7 @@ function gateDecor(run, st, S, P) {
     pick: (cards, d) => {
       const kept = cards.filter((c) => d.data.cards.has(c.el));
       if (kept.length) return kept.slice(0, 1);
-      const best = cards.filter((c) => platform(c) && c.width >= 150 && !heldBy(st, d).has(c.el)).sort((a, b) => b.width - a.width || a.top - b.top)[0];
+      const best = blankFirst(cards.filter((c) => platform(c) && c.width >= 150 && !heldBy(st, d).has(c.el)).sort((a, b) => b.width - a.width || a.top - b.top), { w: S.gate.w, up: S.gate.h - 2 })[0];
       if (best) d.data.cards.add(best.el);
       return best ? [best] : [];
     },
@@ -465,7 +465,7 @@ function axeDecor(run, st, S) {
     id: "axe", zone: "top-right", w: S.axe.w, h: S.axe.h, inset: 8, sink: 6,
     pick: (cards) => cards.filter((c) => st.gate && st.gate.data.cards.has(c.el)),
     draw: (box) => { box.el.innerHTML = imgHtml(S.axe, 0, 0); },
-    grow: (box) => box.el.animate([{ transform: "translateY(-10px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 300, easing: "ease-in" }),
+    grow: (box) => settleIn(run, box, { ms: 300 }),
   });
 }
 // The stream along one card (not the top-most one, where processions start,
@@ -515,7 +515,7 @@ function polesDecor(run, st, S, P) {
       box.el.innerHTML = frameHtml(S.pole, t.stage.get(box.card.el), 0, 0, { foot: true });
       sway(box.el.firstChild, windOf(box.ctx), { k: 0.4 });
     },
-    grow: (box) => box.el.animate([{ transform: "translateY(-12px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, delay: box.i * 200, easing: "ease-out", fill: "backwards" }),
+    grow: (box) => settleIn(run, box, { delay: box.i * 200 }),
   });
 }
 // A glint (a bell) or a note at viewport px, on the show's overlay.

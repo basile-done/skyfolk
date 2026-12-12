@@ -247,7 +247,7 @@ async function baking(run, ctx) {
   if (d && !d.dead && d.data.frame !== (w.covered ? 1 : 0)) { d.data.frame = w.covered ? 1 : 0; DECOR.redraw(d); }
   const steam = () => {
     const box = d && !d.dead && firstBox(d);
-    if (box && !w.covered && w.steam && box.card.room >= 40) for (let k = 0; k < 4; k++) rise(run, box.el, S.steam, 6 + k * 12, 0, { up: 14, ms: 1600, delay: k * 300 });
+    if (box && !w.covered && w.steam) for (let k = 0; k < 4; k++) rise(run, box.el, S.steam, 6 + k * 12, 0, { up: 14, ms: 1600, delay: k * 300 });
   };
   steam();
   await pair(run, ctx, "parent", { props: ["tin", "bowl"], speed: 60 });

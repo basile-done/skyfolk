@@ -23,6 +23,7 @@ class ShowRun {
     this.cur = null;
     this._a = new Set();
     this._w = new Set();
+    this.onHalt = new Set(); // what a halt stops at once (castPass's scenes)
     this.stage = document.createElement("div");
     this.stage.id = SHOW_ID;
     this.stage.innerHTML = `<style>${SHOW_CSS}</style>`;
@@ -90,9 +91,43 @@ class ShowRun {
       }
       if ("sfFixed" in el.dataset) return kf;
       if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
-      if (el.parentNode !== this.stage) return kf; // a decoration's own: DECOR placed it
-      const h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(kf, h, el.style.transformOrigin);
-      return keepAbove(keepBelow(kf, KEEP.y + g, h), KEEP.floor - h - g);
+      const p = el.parentNode;
+      if (p !== this.stage) {
+        // A particle the show put in a decoration, in its group (the fountains' sparks, a
+        // popper's paper; puff(…, { parent: d.g })) or in a box or anything
+        // nested in one (rise's notes, steam, embers), moves in the
+        // screen's px as the show's own do, and is held out of the zone the
+        // same way, from where its own top puts it: its inline top and
+        // those up to the group (decorTop; #123: the sparks rose 60 px over
+        // the strip on one row of cards). Not the weather's groups (caps,
+        // puddles), nor what is not in a decoration.
+        // A box, or a decoration's whole group (its leave), is held the
+        // same way: a box from its own top, a group from the top of its
+        // boxes (Sf. Ilie's honey scene rose 26 px out of its lowered box as
+        // it left, 22 px over the strip). A move along one axis (a hop, a
+        // tap: translateY(n)) is read as the translate(x, y) it is.
+        let y0, h;
+        if ("sfDecor" in el.dataset) {
+          if ("sfWeather" in el.dataset) return kf;
+          const boxes = [...el.children].filter((b) => b.classList.contains("db"));
+          if (!boxes.length) return kf;
+          y0 = Math.min(...boxes.map((b) => parseFloat(b.style.top) || 0));
+          h = Math.max(...boxes.map((b) => (parseFloat(b.style.top) || 0) + (parseFloat(b.style.height) || 0))) - y0;
+        } else {
+          const top0 = decorTop(p);
+          if (top0 == null) return kf;
+          h = parseFloat(el.style.height) || 0;
+          y0 = top0 + (parseFloat(el.style.top) || 0);
+        }
+        const f = axisMoves(foldTranslates(kf)), g = scaleGrow(f, h, el.style.transformOrigin);
+        const out = keepAbove(keepBelow(f, KEEP.y + g - y0, h), KEEP.floor - h - g - y0);
+        return out === f ? kf : out;
+      }
+      // the show's own on its stage (puff, popperBurst), a move written as
+      // two translations read as one, as in a decoration
+      const f = foldTranslates(kf), h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(f, h, el.style.transformOrigin);
+      const out = keepAbove(keepBelow(f, KEEP.y + g, h), KEEP.floor - h - g);
+      return out === f ? kf : out;
     }
     if ("sfFixed" in el.dataset) return kf;
     const h = parseFloat(el.style.height) || 0;
@@ -185,12 +220,16 @@ class ShowRun {
     this.fx(g.el, [{ opacity: 0 }], { duration: ms, fill: "forwards" }).finished.then(() => g.el.remove(), () => g.el.remove());
   }
   // End the card pass now (only while one is running, or followers hold the
-  // run card-tied (.holds, followTrail): never a flyby).
+  // run card-tied (.holds, followTrail): never a flyby). In the scroll,
+  // resize or dialog event itself: the pass's move is cancelled and the
+  // scenes of several actors (run.onHalt: castPass) hop out at once, never
+  // on a timer, which a busy page runs late.
   halt() {
     if (!(this.tied || this.holds > 0) || this.halted || this.dead) return;
     this.halted = true;
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
+    for (const f of [...this.onHalt]) safely(f);
   }
   // Is this window's show still due on the effective date (one of the shows
   // due, whoever's turn it is)? Only a move of

@@ -73,8 +73,8 @@ export const START = 30, SHARD_START = 60;
 // Seconds per file: its tests' own time, from a full local run (Node 24,
 // --test-concurrency=2; 5 December 2026, 76 shows, the 16 Portuguese ones
 // included: their entries apply once they are merged). Rough is fine: they
-// only balance the shards. tv.test.mjs: a first measurement of the whole
-// file alone, 7 December 2026 (440 s with its 6× CPU throttling: 410 s
+// only balance the shards. tv.test.mjs: the whole file alone, 12 December
+// 2026, its shows two at a time (352 s with its 6× CPU throttling: 322 s
 // here plus START), until a full run measures it. Not here: whats-on.test.mjs and
 // open-page.test.mjs (measured at 2 s, which cannot be their real time: the
 // default DEFAULT_FILE applies), and the files split by show (SPLIT).
@@ -117,7 +117,7 @@ export const FILE_SECONDS = {
   "seasons/vinte-e-cinco-de-abril-pt.test.mjs": 172, "seasons/weihnachten-de.test.mjs": 47,
   "seasons/ziua-nationala-ro.test.mjs": 69, "selftest-real-ha.test.mjs": 101, "selftest.test.mjs": 126,
   "show-files.test.mjs": 88, "sleigh-gifts.test.mjs": 78, "sleigh.test.mjs": 82, "teardown.test.mjs": 70,
-  "tree.test.mjs": 22, "tv.test.mjs": 410, "url-preview.test.mjs": 39,
+  "tree.test.mjs": 22, "tv.test.mjs": 322, "url-preview.test.mjs": 39,
   "seasons/nikoljdan-rs.test.mjs": 200, "seasons/djurdjevdan-rs.test.mjs": 200, "seasons/vrbica-rs.test.mjs": 200,
   "seasons/sveti-sava-rs.test.mjs": 150, "seasons/espirito-santo-pt.test.mjs": 200,
   "seasons/hanukkah-us.test.mjs": 200, "seasons/lunar-new-year-us.test.mjs": 200, "seasons/ramazanski-bajram-novi-pazar-rs.test.mjs": 200,
@@ -178,6 +178,11 @@ export const DEFAULT_FILE = 60, DEFAULT_SEASON = [400, 15, 30], DEFAULT_SHOW = {
 // 390 px side by side, up to 45 s; measured locally for the six shows of
 // the tall decorations (0.3.0) at 40 to 55 s with two files at once.
 const DECOR_REACH_SECONDS = 55;
+// keep-clear-shows.test.mjs's second case for a show: one row of cards
+// under the strip, its self-test part played to the end and every frame
+// sampled (#123), on top of SEASON_SECONDS' third entry (measured before
+// it was added); measured locally at 25 to 40 s a show.
+export const ONE_ROW_SECONDS = 35;
 // The files split by show: which shows each checks ("fixtures": every season
 // of the fixtures build, test seasons included; "shipped": the shows of the
 // card), and its seconds for one show. A shard that gets shows runs every
@@ -188,7 +193,7 @@ const seasonSec = (i) => (t, id) => (t.seasonSec[id] ?? DEFAULT_SEASON)[i] ?? DE
 export const SPLIT = {
   "conformance-parts.test.mjs": { shows: "fixtures", sec: seasonSec(0) },
   "conformance-rules.test.mjs": { shows: "fixtures", sec: seasonSec(1) },
-  "keep-clear-shows.test.mjs": { shows: "shipped", sec: seasonSec(2) },
+  "keep-clear-shows.test.mjs": { shows: "shipped", sec: (t, id) => seasonSec(2)(t, id) + ONE_ROW_SECONDS },
   "phases.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["phases.test.mjs"]?.[id] ?? DEFAULT_SHOW["phases.test.mjs"] },
   "decor-reach.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["decor-reach.test.mjs"]?.[id] ?? DECOR_REACH_SECONDS },
 };

@@ -5,7 +5,7 @@ export const id = "independence-day-us";
 export const helpers = ["fireworks","trail"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass, defineSeason, dots, evening, follow, followTrail, fr, frameHtml, fwBurst, fwGlow, fwRocket, grid, imgHtml, keepChoice, keepClear, lazyArt, line, out, padTo, puff, px, shadesOn, sharedArt, shown, snowTop, stamp, sweat, trailPose, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, cardPass, defineSeason, dots, evening, follow, followTrail, fr, frameHtml, fwBurst, fwGlow, fwRocket, grid, imgHtml, keepChoice, keepClear, lazyArt, line, out, padTo, puff, px, settleIn, shadesOn, sharedArt, shown, snowTop, stamp, sweat, trailPose, windOf } = K;
 { // the show's own code
 // independence-day-us: Independence Day (United States), 3–4 July (lead-up 3 Jul: a child strings red-white-blue bunting from card to card; 4 Jul: bunting everywhere, a small hometown parade in the morning (a drummer, a horn, children on decorated bikes, a small hand flag), a backyard cookout in the afternoon, the family waiting on a blanket at dusk and small fireworks at night; in rain or a storm the fireworks are put off and the family waits under a porch)
 //
@@ -327,7 +327,7 @@ function sceneDecor(run, id, sp, o = {}) {
       box.el.innerHTML = html;
       if (o.lamp && box.ctx && (box.ctx.phase === "dusk" || box.ctx.phase === "night" || box.ctx.family === "fog")) run.glow(box.el, 70, (19 + 1) * 2 + 1, lift + (5 + 1) * 2 + 1);
     },
-    grow: (box) => box.el.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 450 }),
   });
 }
 function scene(run, S, id, p) {

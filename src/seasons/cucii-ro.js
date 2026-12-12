@@ -666,7 +666,7 @@ function beltsDecor(run, S, ctx, els) {
     data: { els },
     pick: (cards, dd) => cards.filter((c) => dd.data.els.includes(c.el)),
     draw: (box) => { box.el.innerHTML = frameHtml(sp, 0, 0, 0); },
-    grow: (box) => box.el.animate([{ transform: "translateY(-10px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 500, delay: box.i * 200, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { hang: true, delay: box.i * 200 }),
   });
   d.swing = (box) => {
     if (!box || box.swung || d.dead) return;
@@ -831,7 +831,7 @@ async function rehearsal(run, S, ctx, P, st) {
   if (P.extra === "fire") {
     if (!st.fire || st.fire.dead) {
       const cards = DECOR.forPass(run.owner).filter((c) => c.width >= 130 && c.room >= 64 && c.el !== st.chipCard);
-      const c = cards.sort((a, b) => b.width - a.width)[0];
+      const c = blankFirst(cards.sort((a, b) => b.width - a.width), { w: 104, up: 60 })[0]; // the fire's box (fireDecor)
       if (c) st.fire = fireDecor(run, S, ctx, P, c);
     }
     await run.sleep(10000);

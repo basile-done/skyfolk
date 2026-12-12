@@ -428,7 +428,7 @@ function lastCard(cards, need) {
   const ok = cards.filter((c) => c.width >= need);
   if (!ok.length) return null;
   const top = Math.min(...ok.map((c) => c.top));
-  return ok.filter((c) => c.top <= top + 24).sort((a, b) => b.left + b.width - (a.left + a.width) || a.top - b.top)[0];
+  return blankFirst(ok.filter((c) => c.top <= top + 24).sort((a, b) => b.left + b.width - (a.left + a.width) || a.top - b.top), DECOR.picking)[0];
 }
 // A route to the monastery: the walkers' legs (never turning round) up to the
 // leg on its card, cut there (they go in at the gate); null if it is not on
@@ -536,7 +536,7 @@ function standOn(run, st, id, w, h, zone, at, fits, draw, o = {}) {
     data: { cards: new Set() },
     pick: claimPick(st, id, 1, (c, cards) => c.width >= w + 40 && fits(c, cards)),
     draw, keep: o.keep,
-    grow: (box) => box.el.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 450 }),
   });
 }
 // The paper boat rocks (more in the wind; in the rain as if in a puddle).
@@ -562,7 +562,7 @@ function laidFlowers(run, S, cardEl, at) {
     id: "laid-flowers", zone: "centre-top", at, w: sp.w, h: sp.h, inset: 6, sink: 2, data: { card: cardEl },
     pick: (cards, d) => cards.filter((c) => c.el === d.data.card),
     draw: (box) => { box.el.innerHTML = imgHtml(sp); },
-    grow: (box) => box.el.animate([{ transform: "translateY(-6px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 600 }),
   });
 }
 // A straw hat hung on a card corner: summer is over.

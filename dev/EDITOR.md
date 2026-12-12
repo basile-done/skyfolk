@@ -234,9 +234,10 @@ warning opens it again. The controls inside are as before.
     finds Anul Nou, "pasti" Paște, "fasching" Karneval) and a Romanian
     holiday's id from before 0.3.0 (`SHOW_ALIASES`: "christmas" finds
     Crăciun, beside the US's Christmas) as the user
-    types, ignoring case and accents and reading a hyphen as a space
-    ("sanziene" finds Sânziene, "maramures" finds the holidays of
-    Maramureș, "sao martinho" finds sao-martinho-pt); 64 characters at most;
+    types, ignoring case and accents, reading a hyphen as a space and
+    dropping the ʻokina and apostrophes ("sanziene" finds Sânziene,
+    "maramures" finds the holidays of Maramureș, "sao martinho" finds
+    sao-martinho-pt, "hawaii" finds Lei Day in Hawaiʻi); 64 characters at most;
     never stored.
   - **Calendar, Kind, State:** three native dropdowns on one line that name
     themselves by their first choice, "Followed calendars", "Any kind", "On

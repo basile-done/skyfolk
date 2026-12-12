@@ -24,8 +24,8 @@
 //      the viewport, nothing in the keep-clear zone (Christmas's day: Santa's
 //      feet on real cards; the snowman on a card); and one row of cards in
 //      view (Santa along the bottom edge; at night, Christmas's day against
-//      the keep-clear line, sampled every frame; the same for the New Year
-//      shows and Weihnachten);
+//      the keep-clear line, sampled every frame; the same for Anul Nou, New
+//      Year and Weihnachten: every show on one row is keep-clear-shows.test.mjs);
 //   3. no pointer needed: the "what's on today" card opens with Enter and
 //      its dialog closes with Escape; nothing Skyfolk draws takes the focus
 //      or a pointer event; no stylesheet of Skyfolk changes more than colour
@@ -399,159 +399,170 @@ describe("the television profile", () => {
     }, open(s, { cfg: XMAS, query: { ...dashboard(s), lazy: "1" }, timeout: 300000 }));
   }
 
-  // 2: one row of cards in view (the cards stand in; characters along the bottom edge)
-  const ROW = open(PROFILES[0], { cfg: XMAS, query: { sections: "2", tiles: "2", stack: "0" }, timeout: 120000 });
-  h.test("tv 1080p, one row of cards in view: Santa strolls along the bottom edge", async (p) => {
-    // Santa shown and on the bottom edge (he drops in from above first)
-    await until(p, () => { const s = T.santa(); return !!s && +getComputedStyle(s).opacity > 0.5 && Math.round(T.rect(s).b) === innerHeight; }, null, 60000);
-    const r = await p.evaluate(() => {
-      const cards = T.cards(), s = T.santa();
-      return { rows: new Set(cards.map((c) => Math.round(c.t))).size, n: cards.length, fixed: "sfFixed" in s.dataset, standIn: sfTest.DECOR.cards.standIn };
-    });
-    assert.equal(r.rows, 1, `one row of ${r.n} cards`);
-    assert.equal(r.standIn, true, "the cards stand in for platforms");
-    assert.equal(r.fixed, true, "Santa fixed to the screen");
-  }, ROW);
-  // With one row of cards under the strip, Christmas's day keeps clear of
-  // the line on every frame (#108): what stands under the tree settles in
-  // place (no drop-in from above), and the tree's glow, lit at dusk and at
-  // night, stays inside the tree's lowered box. Sampled every frame from
-  // before the presents appear, as the drop-in was a transient hit.
-  // The page is set to night so the glow is lit; the two are reported apart.
-  h.test("tv 1080p, one row of cards in view, at night: nothing of Christmas's day in the keep-clear zone", async (p) => {
-    const r = await p.evaluate(async () => {
-      const out = { gifts: new Map(), glow: new Map(), other: new Map() }, over = { gifts: 0, glow: 0, other: 0 }, seen = { gifts: 0, glow: 0 }, shown = { gifts: 0, glow: 0 }, hit = { gifts: 0, glow: 0, other: 0 };
-      const giftsBefore = !!T.decor("xmas-tree-under").length, t0 = performance.now();
-      let frames = 0;
-      // every frame until the gifts and the tree's glow have both been seen
-      // for 1.5 s (past the drop-in), or a minute and a half
-      await new Promise((done) => (function f() {
-        const now = performance.now(), zone = sfTest.keepClear(wb), rects = sfTest.showRects(__rect);
-        frames++;
-        if (rects.some((x) => x.name === "xmas-tree-under")) { seen.gifts = seen.gifts || now; shown.gifts++; }
-        if (rects.some((x) => x.name === "xmas-tree glow")) { seen.glow = seen.glow || now; shown.glow++; }
-        const kinds = new Set();
-        for (const x of sfTest.zoneHits(rects, zone, innerWidth)) {
-          const k = x.name === "xmas-tree-under" ? "gifts" : /glow$/.test(x.name) ? "glow" : "other";
-          kinds.add(k);
-          over[k] = Math.max(over[k], Math.round(zone.bottom - x.t));
-          out[k].set(`${x.why}:${x.kind}:${x.name}`, `${x.why}:${x.kind}:${x.name} at ${Math.round(x.l)},${Math.round(x.t)}–${Math.round(x.r)},${Math.round(x.b)}`);
-        }
-        for (const k of kinds) hit[k]++;
-        if ((seen.gifts && seen.glow && now - Math.max(seen.gifts, seen.glow) > 1500) || now - t0 > 90000) return done();
-        requestAnimationFrame(f);
-      })());
-      return { giftsBefore, frames, seen: { gifts: !!seen.gifts, glow: !!seen.glow }, shown, hit, over, gifts: [...out.gifts.values()], glow: [...out.glow.values()], other: [...out.other.values()] };
-    });
-    console.log(`# one row of cards at night: ${r.frames} frames sampled; over the keep-clear line: the gifts in ${r.hit.gifts} of the ${r.shown.gifts} frames they were shown (at most ${r.over.gifts} px), the tree's glow in ${r.hit.glow} of ${r.shown.glow} (at most ${r.over.glow} px), anything else in ${r.hit.other} (at most ${r.over.other} px)`);
-    assert.equal(r.giftsBefore, false, "sampled from before the gifts appear");
-    assert.deepEqual(r.seen, { gifts: true, glow: true }, "the gifts and the tree's glow were seen");
-    assert.deepEqual({ gifts: r.gifts, glow: r.glow, other: r.other }, { gifts: [], glow: [], other: [] }, "nothing in the zone: the gifts (while they drop in), the tree's glow, anything else");
-  }, { ...ROW, cfg: { ...XMAS, preview: { phase: "night" } } });
-  // The same for the shows whose things on the cards came in from above:
-  // the New Year clock (the midnight family's) and Weihnachten's corner
-  // things settle in place from their foot. Each show's self-test part and
-  // weather, one row of cards under the strip, every frame sampled from
-  // before its decorations appear until the show ends (or 90 s).
-  // LEFT: what this finds that is not fixed yet (a todo until its owner
-  // fixes it): the shows' own things that still come in from above, and
-  // Anul Nou's clock and fountains drawn over the weather strip itself in
-  // this layout (found here, there before the clock's change).
-  const LEFT = {
-    "anul-nou-ro": "the clock and the fountains are drawn over the weather strip with one row of cards",
-    "new-year-us": "the ball's pole still comes in from above", "silvester-de": "its things in the corners still come in from above",
-    "jour-de-l-an-fr": "its things in the corners still come in from above", "oud-en-nieuw-nl": "its things in the corners still come in from above",
-    "passagem-de-ano-pt": "its things in the corners still come in from above",
-  };
-  for (const id of ["anul-nou-ro", "weihnachten-de", "jour-de-l-an-fr", "new-year-us", "oud-en-nieuw-nl", "passagem-de-ano-pt", "silvester-de"]) h.test(`tv 1080p, one row of cards in view: nothing of ${id}'s decorations in the keep-clear zone, on any frame`, async (p) => {
-    const part = await p.evaluate((id) => (sfTest.season(id).selftest || {}).part || "day", id);
-    await prepareShow(p, id, part, { timeout: 60000 });
-    const r = await p.evaluate(async ({ id, part }) => {
-      sfTest.SHOW.stop();
-      const hits = new Map(), seen = new Set();
-      let frames = 0, done = false, over = 0;
-      const pr = wb.playSeasonal(`${id}:${part}`).then(() => { done = true; });
-      const t0 = performance.now();
-      await new Promise((end) => (function f() {
-        const rects = sfTest.showRects(__rect), zone = sfTest.keepClear(wb);
-        frames++;
-        for (const x of rects) seen.add(x.name);
-        for (const x of sfTest.zoneHits(rects, zone, innerWidth)) {
-          over = Math.max(over, Math.round(zone.bottom - x.t));
-          hits.set(`${x.why}:${x.kind}:${x.name}`, `${x.why}:${x.kind}:${x.name} at ${Math.round(x.l)},${Math.round(x.t)}–${Math.round(x.r)},${Math.round(x.b)}`);
-        }
-        if (done || performance.now() - t0 > 90000) return end();
-        requestAnimationFrame(f);
-      })());
-      await pr;
-      return { frames, rows: new Set(T.cards().map((c) => Math.round(c.t))).size, seen: [...seen].sort(), hits: [...hits.values()], over };
-    }, { id, part });
-    console.log(`# ${id} (${part}), one row of cards: ${r.frames} frames; seen: ${r.seen.join(", ") || "nothing"}; over the line: ${r.over} px at most`);
-    assert.equal(r.rows, 1, "one row of cards");
-    assert.ok(r.seen.length, "something of the show was drawn");
-    assert.deepEqual(r.hits, [], "nothing in the zone, on any frame");
-  }, { ...ROW, todo: LEFT[id], timeout: 240000 });
+  // The shows on the short page, two at a time: a page held back six
+  // times spends most of its time waiting, so two at once take about half
+  // the time, and the file stays well inside its shard's limit (55
+  // minutes) on a machine running many shards at once. What they measure
+  // (cost, elements, the keep-clear zone) is per page; the frame cadence
+  // is measured above, one page at a time, and the keys below.
+  describe("shows on the short page", { concurrency: 2 }, () => {
+    // 2: one row of cards in view (the cards stand in; characters along the bottom edge)
+    const ROW = open(PROFILES[0], { cfg: XMAS, query: { sections: "2", tiles: "2", stack: "0" }, timeout: 120000 });
+    h.test("tv 1080p, one row of cards in view: Santa strolls along the bottom edge", async (p) => {
+      // Santa shown and on the bottom edge (he drops in from above first)
+      await until(p, () => { const s = T.santa(); return !!s && +getComputedStyle(s).opacity > 0.5 && Math.round(T.rect(s).b) === innerHeight; }, null, 60000);
+      const r = await p.evaluate(() => {
+        const cards = T.cards(), s = T.santa();
+        return { rows: new Set(cards.map((c) => Math.round(c.t))).size, n: cards.length, fixed: "sfFixed" in s.dataset, standIn: sfTest.DECOR.cards.standIn };
+      });
+      assert.equal(r.rows, 1, `one row of ${r.n} cards`);
+      assert.equal(r.standIn, true, "the cards stand in for platforms");
+      assert.equal(r.fixed, true, "Santa fixed to the screen");
+    }, ROW);
+    // With one row of cards under the strip, Christmas's day keeps clear of
+    // the line on every frame (#108): what stands under the tree settles in
+    // place (no drop-in from above), and the tree's glow, lit at dusk and at
+    // night, stays inside the tree's lowered box. Sampled every frame from
+    // before the presents appear, as the drop-in was a transient hit.
+    // The page is set to night so the glow is lit; the two are reported apart.
+    h.test("tv 1080p, one row of cards in view, at night: nothing of Christmas's day in the keep-clear zone", async (p) => {
+      const r = await p.evaluate(async () => {
+        const out = { gifts: new Map(), glow: new Map(), other: new Map() }, over = { gifts: 0, glow: 0, other: 0 }, seen = { gifts: 0, glow: 0 }, shown = { gifts: 0, glow: 0 }, hit = { gifts: 0, glow: 0, other: 0 };
+        const giftsBefore = !!T.decor("xmas-tree-under").length, t0 = performance.now();
+        let frames = 0;
+        // every frame until the gifts and the tree's glow have both been seen
+        // for 1.5 s (past the drop-in), or a minute and a half
+        await new Promise((done) => (function f() {
+          const now = performance.now(), zone = sfTest.keepClear(wb), rects = sfTest.showRects(__rect);
+          frames++;
+          if (rects.some((x) => x.name === "xmas-tree-under")) { seen.gifts = seen.gifts || now; shown.gifts++; }
+          if (rects.some((x) => x.name === "xmas-tree glow")) { seen.glow = seen.glow || now; shown.glow++; }
+          const kinds = new Set();
+          for (const x of sfTest.zoneHits(rects, zone, innerWidth)) {
+            const k = x.name === "xmas-tree-under" ? "gifts" : /glow$/.test(x.name) ? "glow" : "other";
+            kinds.add(k);
+            over[k] = Math.max(over[k], Math.round(zone.bottom - x.t));
+            out[k].set(`${x.why}:${x.kind}:${x.name}`, `${x.why}:${x.kind}:${x.name} at ${Math.round(x.l)},${Math.round(x.t)}–${Math.round(x.r)},${Math.round(x.b)}`);
+          }
+          for (const k of kinds) hit[k]++;
+          if ((seen.gifts && seen.glow && now - Math.max(seen.gifts, seen.glow) > 1500) || now - t0 > 90000) return done();
+          requestAnimationFrame(f);
+        })());
+        return { giftsBefore, frames, seen: { gifts: !!seen.gifts, glow: !!seen.glow }, shown, hit, over, gifts: [...out.gifts.values()], glow: [...out.glow.values()], other: [...out.other.values()] };
+      });
+      console.log(`# one row of cards at night: ${r.frames} frames sampled; over the keep-clear line: the gifts in ${r.hit.gifts} of the ${r.shown.gifts} frames they were shown (at most ${r.over.gifts} px), the tree's glow in ${r.hit.glow} of ${r.shown.glow} (at most ${r.over.glow} px), anything else in ${r.hit.other} (at most ${r.over.other} px)`);
+      assert.equal(r.giftsBefore, false, "sampled from before the gifts appear");
+      assert.deepEqual(r.seen, { gifts: true, glow: true }, "the gifts and the tree's glow were seen");
+      assert.deepEqual({ gifts: r.gifts, glow: r.glow, other: r.other }, { gifts: [], glow: [], other: [] }, "nothing in the zone: the gifts (while they drop in), the tree's glow, anything else");
+    }, { ...ROW, cfg: { ...XMAS, preview: { phase: "night" } } });
+    // The same for the shows whose things on the cards came in from above:
+    // the New Year clock (the midnight family's), Weihnachten's corner things,
+    // and the corner things and the ball's pole of the other New Year shows
+    // settle in place from their foot (settleIn, #124). Anul Nou's fountains'
+    // sparks and the clock's strike, particles in the decorations' own group,
+    // are held under the line like the show's own (#123). Each show's
+    // self-test part and weather, one row of cards under the strip, every
+    // frame sampled from before its decorations appear until the show ends
+    // (or 180 s), and it must have ended by then. Every show is checked so on
+    // one row of cards in keep-clear-shows.test.mjs (split over the shards by
+    // show, at full speed); here each page runs six times slower and the file
+    // runs whole in one shard, so only these: Anul Nou (the midnight family's
+    // clock and the fountains, found here), Weihnachten's corner things and
+    // New Year's ball and pole (the fireworks family). Jour de l'An, Oud en
+    // Nieuw, Passagem de Ano and Silvester (the same corner things) are left
+    // to keep-clear-shows.test.mjs.
+    for (const id of ["anul-nou-ro", "weihnachten-de", "new-year-us"]) h.test(`tv 1080p, one row of cards in view: nothing of ${id}'s decorations in the keep-clear zone, on any frame`, async (p) => {
+      const part = await p.evaluate((id) => (sfTest.season(id).selftest || {}).part || "day", id);
+      await prepareShow(p, id, part, { timeout: 60000 });
+      const r = await p.evaluate(async ({ id, part }) => {
+        sfTest.SHOW.stop();
+        const hits = new Map(), seen = new Set();
+        let frames = 0, done = false, over = 0;
+        const pr = wb.playSeasonal(`${id}:${part}`).then((v) => { done = true; return v; });
+        const t0 = performance.now();
+        await new Promise((end) => (function f() {
+          const rects = sfTest.showRects(__rect), zone = sfTest.keepClear(wb);
+          frames++;
+          for (const x of rects) seen.add(x.name);
+          for (const x of sfTest.zoneHits(rects, zone, innerWidth)) {
+            over = Math.max(over, Math.round(zone.bottom - x.t));
+            hits.set(`${x.why}:${x.kind}:${x.name}`, `${x.why}:${x.kind}:${x.name} at ${Math.round(x.l)},${Math.round(x.t)}–${Math.round(x.r)},${Math.round(x.b)}`);
+          }
+          if (done || performance.now() - t0 > 180000) return end();
+          requestAnimationFrame(f);
+        })());
+        // ended within the 180 s sampled, or not: never waited for past them
+        const v = done ? await pr : "timeout";
+        return { v, ms: Math.round(performance.now() - t0), frames, rows: new Set(T.cards().map((c) => Math.round(c.t))).size, seen: [...seen].sort(), hits: [...hits.values()], over };
+      }, { id, part });
+      console.log(`# ${id} (${part}), one row of cards: ${r.frames} frames over ${(r.ms / 1000).toFixed(0)} s; seen: ${r.seen.join(", ") || "nothing"}; over the line: ${r.over} px at most`);
+      assert.equal(r.rows, 1, "one row of cards");
+      assert.equal(r.v, true, `played to the end (${r.ms} ms)`);
+      assert.ok(r.seen.length, "something of the show was drawn");
+      assert.deepEqual(r.hits, [], "nothing in the zone, on any frame");
+    }, { ...ROW, timeout: 300000 });
 
-  test("the ceilings keep to their rules", () => {
-    assert.ok(COUNTS.running <= 150, `running animations: ceiling ${COUNTS.running}, never above 150`);
-    assert.ok(CEILINGS["tv 1080p"].area <= 16e6, "the area at ratio 2: 16 M device px at most");
-    for (const c of Object.values(CEILINGS)) for (const k of ["area", "running", "layer", "decor", "show"]) assert.ok(c[k] > 0, `a ceiling for ${k}`);
-  });
+    test("the ceilings keep to their rules", () => {
+      assert.ok(COUNTS.running <= 150, `running animations: ceiling ${COUNTS.running}, never above 150`);
+      assert.ok(CEILINGS["tv 1080p"].area <= 16e6, "the area at ratio 2: 16 M device px at most");
+      for (const c of Object.values(CEILINGS)) for (const k of ["area", "running", "layer", "decor", "show"]) assert.ok(c[k] > 0, `a ceiling for ${k}`);
+    });
 
-  // 2, 7, 8, 9: each show at both TV ratios at once (the same CSS page)
-  test("every show measured here uses what it stands for", () => {
-    const H = helperNames(), file = (id) => seasonFiles().find((s) => s.id === id);
-    for (const [family, id] of FAMILY_SHOWS) assert.ok(file(id) && familiesUsed(fs.readFileSync(file(id).file, "utf8"), H).includes(family), `${id} uses the ${family} family`);
-  });
-  for (const id of SHOW_IDS) {
-    const family = (FAMILY_SHOWS.find((x) => x[1] === id) || [])[0];
-    h.test(`${id}${family ? ` (the ${family} family)` : ""} at 960 × 540, ratio 2 and 4: played to the end on the short page; animated area, animations, elements, heap`, async (p, env) => {
-      const p4 = await openMock(env, open(TV[1]));
+    // 2, 7, 8, 9: each show at both TV ratios at once (the same CSS page)
+    test("every show measured here uses what it stands for", () => {
+      const H = helperNames(), file = (id) => seasonFiles().find((s) => s.id === id);
+      for (const [family, id] of FAMILY_SHOWS) assert.ok(file(id) && familiesUsed(fs.readFileSync(file(id).file, "utf8"), H).includes(family), `${id} uses the ${family} family`);
+    });
+    for (const id of SHOW_IDS) {
+      const family = (FAMILY_SHOWS.find((x) => x[1] === id) || [])[0];
+      h.test(`${id}${family ? ` (the ${family} family)` : ""} at 960 × 540, ratio 2 and 4: played to the end on the short page; animated area, animations, elements, heap`, async (p, env) => {
+        const p4 = await openMock(env, open(TV[1]));
+        try {
+          const [a, b] = await Promise.all([playShow(p, id), playShow(p4, id)]);
+          for (const [s, r] of [[TV[0], a], [TV[1], b]]) {
+            const what = `${id} at ${s.name}`;
+            console.log(`# cost ${what} (${r.part}, ${r.weather.condition}, ${r.weather.phase || "the page's phase"}): ${costLine(r.cost)}; ${r.frames} frames measured, ${r.samples} samples checked over ${(r.ms / 1000).toFixed(0)} s; card-tied characters on a card top in ${r.tied ? Math.round((100 * r.onCard) / r.tied) : "-"} % of their samples`);
+            assert.equal(r.v, true, `${what}: played to the end (${r.ms} ms)`);
+            assert.ok(r.samples >= 5, `${what}: ${r.samples} samples checked (5 at least)`);
+            assert.deepEqual(r.hits, [], `${what}: nothing in the keep-clear zone`);
+            assert.deepEqual(r.outside, [], `${what}: card-tied things inside the viewport's height`);
+            assert.deepEqual(r.decorBad, [], `${what}: its decorations inside the viewport`);
+            assertScales(r.scales, what);
+            costCheck(r.cost, what, s);
+          }
+          if (p4.errs.length) throw new Error(`page errors at ratio 4:\n  ${p4.errs.join("\n  ")}`);
+        } finally {
+          await p4.context().close();
+        }
+      }, open(TV[0], { timeout: 420000 }));
+    }
+
+    // 7, 8, 9: the sky and the weather's decorations in each weather, and Christmas's day in the heaviest skies
+    h.test("the sky and the weather's decorations in each weather, and Christmas's day in a storm and in snow, at ratio 2 and 4: animated area, animations, elements, heap", async (p, env) => {
+      const p4 = await openMock(env, open(TV[1], { cfg: XMAS }));
       try {
-        const [a, b] = await Promise.all([playShow(p, id), playShow(p4, id)]);
-        for (const [s, r] of [[TV[0], a], [TV[1], b]]) {
-          const what = `${id} at ${s.name}`;
-          console.log(`# cost ${what} (${r.part}, ${r.weather.condition}, ${r.weather.phase || "the page's phase"}): ${costLine(r.cost)}; ${r.frames} frames measured, ${r.samples} samples checked over ${(r.ms / 1000).toFixed(0)} s; card-tied characters on a card top in ${r.tied ? Math.round((100 * r.onCard) / r.tied) : "-"} % of their samples`);
-          assert.equal(r.v, true, `${what}: played to the end (${r.ms} ms)`);
-          assert.ok(r.samples >= 5, `${what}: ${r.samples} samples checked (5 at least)`);
-          assert.deepEqual(r.hits, [], `${what}: nothing in the keep-clear zone`);
-          assert.deepEqual(r.outside, [], `${what}: card-tied things inside the viewport's height`);
-          assert.deepEqual(r.decorBad, [], `${what}: its decorations inside the viewport`);
-          assertScales(r.scales, what);
-          costCheck(r.cost, what, s);
+        for (const [name, w] of Object.entries(SKIES)) {
+          const [a, b] = await Promise.all([skyCost(p, w), skyCost(p4, w)]);
+          for (const [s, c] of [[TV[0], a], [TV[1], b]]) {
+            console.log(`# cost the ${name} sky and the weather's decorations at ${s.name}: ${costLine(c)}; ${c.frames} frames measured`);
+            costCheck(c, `the ${name} sky and the weather's decorations at ${s.name}`, s);
+          }
+        }
+        for (const name of ["storm", "snow"]) {
+          const [a, b] = await Promise.all([playShow(p, "craciun-ro", SKIES[name]), playShow(p4, "craciun-ro", SKIES[name])]);
+          for (const [s, r] of [[TV[0], a], [TV[1], b]]) {
+            console.log(`# cost christmas in the ${name} at ${s.name}: ${costLine(r.cost)}; ${r.frames} frames measured; played: ${r.v}`);
+            assert.equal(r.v, true, `Christmas's day in the ${name} at ${s.name}: played to the end`);
+            assert.deepEqual(r.hits, [], `Christmas's day in the ${name} at ${s.name}: nothing in the zone`);
+            costCheck(r.cost, `Christmas's day in the ${name} at ${s.name}`, s);
+          }
         }
         if (p4.errs.length) throw new Error(`page errors at ratio 4:\n  ${p4.errs.join("\n  ")}`);
       } finally {
         await p4.context().close();
       }
-    }, open(TV[0], { timeout: 420000 }));
-  }
-
-  // 7, 8, 9: the sky and the weather's decorations in each weather, and Christmas's day in the heaviest skies
-  h.test("the sky and the weather's decorations in each weather, and Christmas's day in a storm and in snow, at ratio 2 and 4: animated area, animations, elements, heap", async (p, env) => {
-    const p4 = await openMock(env, open(TV[1], { cfg: XMAS }));
-    try {
-      for (const [name, w] of Object.entries(SKIES)) {
-        const [a, b] = await Promise.all([skyCost(p, w), skyCost(p4, w)]);
-        for (const [s, c] of [[TV[0], a], [TV[1], b]]) {
-          console.log(`# cost the ${name} sky and the weather's decorations at ${s.name}: ${costLine(c)}; ${c.frames} frames measured`);
-          costCheck(c, `the ${name} sky and the weather's decorations at ${s.name}`, s);
-        }
-      }
-      for (const name of ["storm", "snow"]) {
-        const [a, b] = await Promise.all([playShow(p, "craciun-ro", SKIES[name]), playShow(p4, "craciun-ro", SKIES[name])]);
-        for (const [s, r] of [[TV[0], a], [TV[1], b]]) {
-          console.log(`# cost christmas in the ${name} at ${s.name}: ${costLine(r.cost)}; ${r.frames} frames measured; played: ${r.v}`);
-          assert.equal(r.v, true, `Christmas's day in the ${name} at ${s.name}: played to the end`);
-          assert.deepEqual(r.hits, [], `Christmas's day in the ${name} at ${s.name}: nothing in the zone`);
-          costCheck(r.cost, `Christmas's day in the ${name} at ${s.name}`, s);
-        }
-      }
-      if (p4.errs.length) throw new Error(`page errors at ratio 4:\n  ${p4.errs.join("\n  ")}`);
-    } finally {
-      await p4.context().close();
-    }
-  }, open(TV[0], { cfg: XMAS, timeout: 420000 }));
+    }, open(TV[0], { cfg: XMAS, timeout: 420000 }));
+  });
 
   test("every running animation measured above changes only transform and opacity", (t) => {
     if (!costsChecked) return t.skip("no cost test ran");
