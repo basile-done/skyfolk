@@ -23,6 +23,7 @@ class ShowRun {
     this.cur = null;
     this._a = new Set();
     this._w = new Set();
+    this.onHalt = new Set(); // what a halt stops at once (castPass's scenes)
     this.stage = document.createElement("div");
     this.stage.id = SHOW_ID;
     this.stage.innerHTML = `<style>${SHOW_CSS}</style>`;
@@ -219,12 +220,16 @@ class ShowRun {
     this.fx(g.el, [{ opacity: 0 }], { duration: ms, fill: "forwards" }).finished.then(() => g.el.remove(), () => g.el.remove());
   }
   // End the card pass now (only while one is running, or followers hold the
-  // run card-tied (.holds, followTrail): never a flyby).
+  // run card-tied (.holds, followTrail): never a flyby). In the scroll,
+  // resize or dialog event itself: the pass's move is cancelled and the
+  // scenes of several actors (run.onHalt: castPass) hop out at once, never
+  // on a timer, which a busy page runs late.
   halt() {
     if (!(this.tied || this.holds > 0) || this.halted || this.dead) return;
     this.halted = true;
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
+    for (const f of [...this.onHalt]) safely(f);
   }
   // Is this window's show still due on the effective date (one of the shows
   // due, whoever's turn it is)? Only a move of

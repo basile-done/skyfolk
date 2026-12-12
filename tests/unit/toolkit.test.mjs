@@ -631,6 +631,23 @@ describe("toolkit: a scene's stop (STOP, $, safe)", () => {
     assert.equal(await K.castPass(run(), { cards: [], legs: null }, async () => { await K.$(false); }), true);
     await assert.rejects(K.castPass(run(), { cards: [], legs: null }, async () => { throw new Error("broken"); }), /broken/);
   });
+  test("castPass: a halt of the run (a scroll) halts a card-tied scene in the same call, not on a timer that a busy page runs late", async () => {
+    const run = { dead: false, halted: false, onHalt: new Set(), sleep: (ms) => new Promise((r) => setTimeout(() => r(true), ms)) };
+    let during = null, halts = 0;
+    const ok = await K.castPass(run, { cards: [], legs: [{}], halt: () => halts++ }, async (C) => {
+      during = { watching: run.onHalt.size };
+      run.halted = true;
+      for (const f of run.onHalt) f(); // what run.halt() does in the scroll event
+      during.halted = C.halted;
+      during.halts = halts;
+      await K.$(C.wait(5000)); // the scene's pause ends at once
+    });
+    assert.deepEqual(during, { watching: 1, halted: true, halts: 1 }, "halted at once, its own halt hook run");
+    assert.equal(ok, false, "the scene reports the halt");
+    assert.equal(run.onHalt.size, 0, "no longer watched once it ended");
+    const free = { dead: false, halted: false, onHalt: new Set(), sleep: async () => true };
+    await K.castPass(free, { cards: [], legs: null }, async () => { assert.equal(free.onHalt.size, 0, "a scene off the cards (no legs) ignores a halt"); });
+  });
 });
 
 describe("toolkit: a route through given cards", () => {

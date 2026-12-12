@@ -2910,6 +2910,7 @@ class ShowRun {
     this.cur = null;
     this._a = new Set();
     this._w = new Set();
+    this.onHalt = new Set(); // what a halt stops at once (castPass's scenes)
     this.stage = document.createElement("div");
     this.stage.id = SHOW_ID;
     this.stage.innerHTML = `<style>${SHOW_CSS}</style>`;
@@ -3106,12 +3107,16 @@ class ShowRun {
     this.fx(g.el, [{ opacity: 0 }], { duration: ms, fill: "forwards" }).finished.then(() => g.el.remove(), () => g.el.remove());
   }
   // End the card pass now (only while one is running, or followers hold the
-  // run card-tied (.holds, followTrail): never a flyby).
+  // run card-tied (.holds, followTrail): never a flyby). In the scroll,
+  // resize or dialog event itself: the pass's move is cancelled and the
+  // scenes of several actors (run.onHalt: castPass) hop out at once, never
+  // on a timer, which a busy page runs late.
   halt() {
     if (!(this.tied || this.holds > 0) || this.halted || this.dead) return;
     this.halted = true;
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
+    for (const f of [...this.onHalt]) safely(f);
   }
   // Is this window's show still due on the effective date (one of the shows
   // due, whoever's turn it is)? Only a move of
@@ -3866,12 +3871,14 @@ function cast(run, tied, o = {}) {
     if (o.halt) safely(() => o.halt(C));
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
   };
-  // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms.
-  C.watch = async () => {
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
+  // A halt of the run (scroll, resize, dialog) halts the scene in the same
+  // event (run.onHalt): the actors start hopping out at once, however busy
+  // the page is. → a function that stops watching.
+  C.watch = () => {
+    const f = () => C.halt();
+    if (run.halted) f();
+    run.onHalt.add(f);
+    return () => run.onHalt.delete(f);
   };
   return C;
 }
@@ -3890,10 +3897,11 @@ async function castPass(run, o, script) {
   const C = cast(run, !!legs, o);
   run.halted = false;
   run.tied = !!legs;
-  if (legs) C.watch();
+  const unwatch = legs ? C.watch() : null;
   try {
     await safe(() => script(C, legs, cards));
   } finally {
+    if (unwatch) unwatch();
     C.done = true;
     if (C.hops) await C.hops;
     for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
