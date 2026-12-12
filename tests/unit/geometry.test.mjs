@@ -770,6 +770,19 @@ describe("the keep-clear zone: the weather strip and everything above it", () =>
     const pc = [{ transform: "translate(-50%,0px) translate(4px,5px)" }];
     assert.equal(foldTranslates(pc), pc, "a percentage is not read");
   });
+  test("axisMoves(): a move along one axis in a decoration reads as translate(x, y), so a hop or a leave is held under the line", () => {
+    const { axisMoves } = T;
+    // Paște's winner hops on a box lowered onto a stand-in card; Sf. Ilie's honey scene rises as it leaves
+    const hop = [{ transform: "translateY(0)" }, { transform: "translateY(-10px)", offset: 0.25 }, { transform: "translateY(0)" }];
+    assert.deepEqual(axisMoves(hop).map((k) => k.transform), ["translate(0px,0px)", "translate(0px,-10px)", "translate(0px,0px)"]);
+    assert.equal(axisMoves(hop)[1].offset, 0.25, "the rest of each keyframe kept");
+    assert.deepEqual(keepBelow(axisMoves(hop), -4).map((k) => k.transform), ["translate(0px,0px)", "translate(0px,-4px)", "translate(0px,0px)"], "held: 4 px of room over it");
+    const leave = [{ transform: "none", opacity: 1 }, { transform: "translateY(-26px) scale(.9)", opacity: 0 }];
+    assert.deepEqual(axisMoves(leave).map((k) => k.transform), ["translate(0px,0px)", "translate(0px,-26px) scale(.9)"]);
+    assert.deepEqual(axisMoves([{ transform: "translateX(4px)" }, { transform: "translate(1px,2px)" }]).map((k) => k.transform), ["translate(4px,0px)", "translate(1px,2px)"]);
+    for (const kf of [[{ transform: "scale(.6)" }, { transform: "translateY(-3px)" }], [{ opacity: 0 }, { transform: "translateY(-3px)" }], [{ transform: "translate(1px,2px)" }], [{ transform: "translateY(10%)" }]])
+      assert.equal(axisMoves(kf), kf, `left as it is: ${JSON.stringify(kf)}`);
+  });
   test("keepBelow(): a number written with an exponent is read (an arc's last keyframe; Dragobete's mate flew over the strip, #123)", () => {
     // a fly-in's arc ends at 30 · sin(π) = 3.67e-15 px: the keyframe was not read, so nothing of it was held
     const arc = Array.from({ length: 9 }, (_, n) => { const t = n / 8; return { transform: `translate(${-320 + 320 * t}px,${-110 + 110 * t - 30 * Math.sin(Math.PI * t)}px)`, opacity: t < 0.15 ? t / 0.15 : 1 }; });

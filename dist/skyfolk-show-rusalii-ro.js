@@ -408,8 +408,9 @@ function flagDecor(run, S, avoid) {
       box.el.insertAdjacentHTML("beforeend", imgHtml(L, 26 - L.w / 2, 30));
     }
   }, {
-    // pulled up by the bearer: it rises and fades
-    leave: (g) => g.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-30px)", opacity: 0 }], { duration: 700, easing: "ease-in", fill: "forwards" }).finished,
+    // pulled up by the bearer: it rises and fades (run.fx: no higher than the
+    // keep-clear line, on a box lowered onto a stand-in card)
+    leave: (g) => run.fx(g, [{ transform: "none", opacity: 1 }, { transform: "translateY(-30px)", opacity: 0 }], { duration: 700, easing: "ease-in", fill: "forwards" }).finished,
   });
 }
 

@@ -5,7 +5,7 @@ export const __test = Object.freeze({
   SF, ICONS, LABELS, layersFor, CSS, SKY_CLOUDS, SKY_CLOUD_FADE,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
-  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, foldTranslates, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
+  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, foldTranslates, axisMoves, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, solarDate, afterNoon, resolveAll, forcedBeat, parsePick,
   SEASONS, season: (id) => showById(id), SHOW_ALIASES, showId, showIds, showById, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,

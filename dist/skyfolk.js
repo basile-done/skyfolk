@@ -1559,6 +1559,28 @@ function foldTranslates(kf) {
   });
   return any ? out : kf;
 }
+// A move along one axis, translateY(n) or translateX(n) (px or unitless),
+// or none, at the start of a keyframe's transform, as the translate(x, y)
+// it is, so the safety net reads it (keepBelow, keepAbove): a hop, a tap or
+// a leave in a decoration (a child's hop on a lowered box, a group rising
+// as it fades out). Every keyframe must read so, or none is changed.
+// → the keyframes (the same array if any is not such a move, or none changed)
+const AXIS_MOVE = new RegExp(`^\\s*translate([XY])\\(\\s*(${KF_NUMBER})(?:px)?\\s*\\)`);
+function axisMoves(kf) {
+  if (!Array.isArray(kf) || !kf.length) return kf;
+  let any = false;
+  const out = kf.map((k) => {
+    const t = k && typeof k.transform === "string" ? k.transform : null;
+    if (t == null) return null;
+    if (xyOf(t)) return k; // already read as it is
+    if (/^\s*none\s*$/.test(t)) { any = true; return { ...k, transform: "translate(0px,0px)" }; }
+    const m = AXIS_MOVE.exec(t);
+    if (!m) return null;
+    any = true;
+    return { ...k, transform: `translate(${m[1] === "X" ? +m[2] : 0}px,${m[1] === "Y" ? +m[2] : 0}px)${t.slice(m[0].length)}` };
+  });
+  return any && out.every(Boolean) ? out : kf;
+}
 // translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.
 function xyOf(tr) {
   let m = KF_TRANSLATE.exec(tr), x, y;
@@ -2957,8 +2979,7 @@ class ShowRun {
       if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
       const p = el.parentNode;
       if (p !== this.stage) {
-        // A decoration's box DECOR placed, under the line. A particle the
-        // show put in a decoration, in its group (the fountains' sparks, a
+        // A particle the show put in a decoration, in its group (the fountains' sparks, a
         // popper's paper; puff(…, { parent: d.g })) or in a box or anything
         // nested in one (rise's notes, steam, embers), moves in the
         // screen's px as the show's own do, and is held out of the zone the
@@ -2966,9 +2987,25 @@ class ShowRun {
         // those up to the group (decorTop; #123: the sparks rose 60 px over
         // the strip on one row of cards). Not the weather's groups (caps,
         // puddles), nor what is not in a decoration.
-        const top0 = el.classList.contains("db") ? null : decorTop(p);
-        if (top0 == null) return kf;
-        const f = foldTranslates(kf), h = parseFloat(el.style.height) || 0, y0 = top0 + (parseFloat(el.style.top) || 0), g = scaleGrow(f, h, el.style.transformOrigin);
+        // A box, or a decoration's whole group (its leave), is held the
+        // same way: a box from its own top, a group from the top of its
+        // boxes (Sf. Ilie's honey scene rose 26 px out of its lowered box as
+        // it left, 22 px over the strip). A move along one axis (a hop, a
+        // tap: translateY(n)) is read as the translate(x, y) it is.
+        let y0, h;
+        if ("sfDecor" in el.dataset) {
+          if ("sfWeather" in el.dataset) return kf;
+          const boxes = [...el.children].filter((b) => b.classList.contains("db"));
+          if (!boxes.length) return kf;
+          y0 = Math.min(...boxes.map((b) => parseFloat(b.style.top) || 0));
+          h = Math.max(...boxes.map((b) => (parseFloat(b.style.top) || 0) + (parseFloat(b.style.height) || 0))) - y0;
+        } else {
+          const top0 = decorTop(p);
+          if (top0 == null) return kf;
+          h = parseFloat(el.style.height) || 0;
+          y0 = top0 + (parseFloat(el.style.top) || 0);
+        }
+        const f = axisMoves(foldTranslates(kf)), g = scaleGrow(f, h, el.style.transformOrigin);
         const out = keepAbove(keepBelow(f, KEEP.y + g - y0, h), KEEP.floor - h - g - y0);
         return out === f ? kf : out;
       }
@@ -6653,7 +6690,7 @@ export const __test = Object.freeze({
   SF, ICONS, LABELS, layersFor, CSS, SKY_CLOUDS, SKY_CLOUD_FADE,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
-  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, foldTranslates, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
+  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, foldTranslates, axisMoves, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, solarDate, afterNoon, resolveAll, forcedBeat, parsePick,
   SEASONS, season: (id) => showById(id), SHOW_ALIASES, showId, showIds, showById, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,

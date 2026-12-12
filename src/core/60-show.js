@@ -92,8 +92,7 @@ class ShowRun {
       if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
       const p = el.parentNode;
       if (p !== this.stage) {
-        // A decoration's box DECOR placed, under the line. A particle the
-        // show put in a decoration, in its group (the fountains' sparks, a
+        // A particle the show put in a decoration, in its group (the fountains' sparks, a
         // popper's paper; puff(…, { parent: d.g })) or in a box or anything
         // nested in one (rise's notes, steam, embers), moves in the
         // screen's px as the show's own do, and is held out of the zone the
@@ -101,9 +100,25 @@ class ShowRun {
         // those up to the group (decorTop; #123: the sparks rose 60 px over
         // the strip on one row of cards). Not the weather's groups (caps,
         // puddles), nor what is not in a decoration.
-        const top0 = el.classList.contains("db") ? null : decorTop(p);
-        if (top0 == null) return kf;
-        const f = foldTranslates(kf), h = parseFloat(el.style.height) || 0, y0 = top0 + (parseFloat(el.style.top) || 0), g = scaleGrow(f, h, el.style.transformOrigin);
+        // A box, or a decoration's whole group (its leave), is held the
+        // same way: a box from its own top, a group from the top of its
+        // boxes (Sf. Ilie's honey scene rose 26 px out of its lowered box as
+        // it left, 22 px over the strip). A move along one axis (a hop, a
+        // tap: translateY(n)) is read as the translate(x, y) it is.
+        let y0, h;
+        if ("sfDecor" in el.dataset) {
+          if ("sfWeather" in el.dataset) return kf;
+          const boxes = [...el.children].filter((b) => b.classList.contains("db"));
+          if (!boxes.length) return kf;
+          y0 = Math.min(...boxes.map((b) => parseFloat(b.style.top) || 0));
+          h = Math.max(...boxes.map((b) => (parseFloat(b.style.top) || 0) + (parseFloat(b.style.height) || 0))) - y0;
+        } else {
+          const top0 = decorTop(p);
+          if (top0 == null) return kf;
+          h = parseFloat(el.style.height) || 0;
+          y0 = top0 + (parseFloat(el.style.top) || 0);
+        }
+        const f = axisMoves(foldTranslates(kf)), g = scaleGrow(f, h, el.style.transformOrigin);
         const out = keepAbove(keepBelow(f, KEEP.y + g - y0, h), KEEP.floor - h - g - y0);
         return out === f ? kf : out;
       }

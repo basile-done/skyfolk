@@ -213,6 +213,28 @@ function foldTranslates(kf) {
   });
   return any ? out : kf;
 }
+// A move along one axis, translateY(n) or translateX(n) (px or unitless),
+// or none, at the start of a keyframe's transform, as the translate(x, y)
+// it is, so the safety net reads it (keepBelow, keepAbove): a hop, a tap or
+// a leave in a decoration (a child's hop on a lowered box, a group rising
+// as it fades out). Every keyframe must read so, or none is changed.
+// → the keyframes (the same array if any is not such a move, or none changed)
+const AXIS_MOVE = new RegExp(`^\\s*translate([XY])\\(\\s*(${KF_NUMBER})(?:px)?\\s*\\)`);
+function axisMoves(kf) {
+  if (!Array.isArray(kf) || !kf.length) return kf;
+  let any = false;
+  const out = kf.map((k) => {
+    const t = k && typeof k.transform === "string" ? k.transform : null;
+    if (t == null) return null;
+    if (xyOf(t)) return k; // already read as it is
+    if (/^\s*none\s*$/.test(t)) { any = true; return { ...k, transform: "translate(0px,0px)" }; }
+    const m = AXIS_MOVE.exec(t);
+    if (!m) return null;
+    any = true;
+    return { ...k, transform: `translate(${m[1] === "X" ? +m[2] : 0}px,${m[1] === "Y" ? +m[2] : 0}px)${t.slice(m[0].length)}` };
+  });
+  return any && out.every(Boolean) ? out : kf;
+}
 // translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.
 function xyOf(tr) {
   let m = KF_TRANSLATE.exec(tr), x, y;
