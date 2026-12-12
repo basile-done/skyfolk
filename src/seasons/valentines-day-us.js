@@ -257,7 +257,7 @@ function boxOn(run, S, ctx, f, cards) {
   if (!c) return (V.box = null);
   V.boxEl = c.el;
   return (V.box = run.decorate({
-    id: "letterbox", zone: "top-left", w: S.letterbox.w, h: S.letterbox.h, inset: 14, sink: 2, pick: onCardEl(c.el), grow: fadeIn, leave: fadeOut,
+    id: "letterbox", zone: "top-right", w: S.letterbox.w, h: S.letterbox.h, inset: 14, sink: 2, pick: onCardEl(c.el), grow: fadeIn, leave: fadeOut,
     data: { f, snow },
     draw: (box) => { box.el.innerHTML = frameHtml(S.letterbox, box.data.f + (box.data.snow ? 3 : 0), 0, 0, { attrs: `data-f="${box.data.f}"` }); },
   }));
@@ -265,11 +265,12 @@ function boxOn(run, S, ctx, f, cards) {
 function dovesOn(run, S, ctx, f, cards) {
   const V = run.vd, d = propLive(V.doves);
   if (d) { setDoves(run, f); return d; }
-  const own = ownCard(run), c = (V.boxEl && cards.find((k) => k.el === V.boxEl && k.width >= 150)) || pickCard(cards, 70, { own, avoid: [V.tableEl] }) || pickCard(cards, 40, { own });
+  const own = ownCard(run), onBox = V.boxEl && cards.find((k) => k.el === V.boxEl && k.width >= 150);
+  const c = onBox || pickCard(cards, 70, { own, avoid: [V.tableEl] }) || pickCard(cards, 40, { own });
   if (!c) return (V.doves = null);
   V.doveEl = c.el;
   const snow = ctx.family === "snow";
-  return (V.doves = cardSpots(run, "doves", [{ el: c.el, frac: 0.75, frame: f }], {
+  return (V.doves = cardSpots(run, "doves", [{ el: c.el, frac: onBox ? 0.45 : 0.75, frame: f }], {
     h: S.doves.h, sprite: () => S.doves,
     drawn: (box, s) => { if (snow) box.el.insertAdjacentHTML("beforeend", frameHtml(S.doveSnow, s.frame || 0, s.x0 - box.x, s.y0 - box.y, { attrs: "data-snow" })); },
   }));
@@ -495,7 +496,7 @@ async function klass(X) {
   return castPass(run, { side: X.side, legs, stand: 6 }, async (C, lg) => {
     const L = lg && lg[r.k], d = L ? legDir(L) : X.side;
     if (L) stretchLeg(L, L.x0 - d * 300, L.x1 + d * 300, 14);
-    const room = L ? Math.abs(L.x1 - L.x0) : innerWidth, three = room >= 200 && !(X.narrow && !L);
+    const room = L ? Math.abs(L.x1 - L.x0) : innerWidth, three = room >= 200 && !X.narrow;
     const M = (three ? ["kidA", "kidB", "kidC"] : ["kidD", "kidB"]).map((k) => ({ a: person(X, C, k) }));
     let teacher = null;
     const tx = b && L ? onLeg(L, d > 0 ? b.x + b.w + 8 : b.x - 8) : null, sx = b && L ? (d > 0 ? b.x - 6 : b.x + b.w + 6) : innerWidth / 2;
@@ -535,7 +536,9 @@ async function klass(X) {
 // Two figures come onto one wide card from both ends, meet in the middle,
 // a card, the roses or the box changes hands, and both walk off one way.
 async function meet(X, kind) {
-  const { run, S, V } = X, list = kind === "sweet" ? COUPLES : PAIRS, n = (V[kind] = (V[kind] || 0) + 1) - 1, [gk, tk, thing] = list[n % list.length];
+  // the evening opens with the box of chocolates, dusk with the roses
+  const { run, S, V } = X, list = kind === "sweet" ? COUPLES : PAIRS, first = kind === "sweet" && cell(X.ctx) === 5 ? 1 : 0;
+  const n = (V[kind] = (V[kind] || 0) + 1) - 1 + first, [gk, tk, thing] = list[n % list.length];
   const cards = DECOR.forPass(run.owner), c = cards.length >= 2 ? pickCard(cards, 110, { room: 48, own: ownCard(run) }) : null;
   const side = X.side;
   return castPass(run, { side, legs: c ? [cardLeg(c, side, 16)] : null, stand: 6 }, async (C, legs) => {
@@ -618,7 +621,7 @@ async function play(run, ctx) {
   setUp(run, S, ctx, P);
   const X = { run, S, ctx, P, D, V, seq, side, look, narrow, slip: !!look.slip, over: false };
   const every = narrow ? 4 : 3;
-  if (P.cupid && seq % every === 1) cupidOver(X);
+  if (P.cupid && seq % every === 0) cupidOver(X);
   const doves = doveLoop(X);
   await safe(() => SCENES[scene](X));
   X.over = true;

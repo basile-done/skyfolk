@@ -62,15 +62,15 @@ describe("Valentine's Day", () => {
   h.test("the 14th, dawn: the card taken from the letterbox; Cupid flies over", async (p) => {
     await install(p);
     await until(p, () => __f("letterbox") === 1 && T.decor("doves").length === 1, null, 20000);
+    await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="cupid"]'), null, 20000);
     await until(p, () => __seen("friend").length === 1, null, 30000);
     await until(p, () => __f("letterbox") === 2, null, 40000);
-    await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="cupid"]'), null, 90000);
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "dawn", rising: true }), timeout: 180000 });
 
-  h.test("the 14th, the evening: the doves asleep; a sweetheart walks onto the cards", async (p) => {
+  h.test("the 14th, the evening: the doves asleep; the elderly couple open the heart box first", async (p) => {
     await install(p);
     await until(p, () => T.decor("doves").length === 1, null, 20000);
-    await until(p, () => __seen("sweetA").length === 1 || __seen("elder").length === 1, null, 40000);
+    await until(p, () => __seen("elder").length === 1 && __seen("elderB").length === 1, null, 40000);
   }, { mode: "window", cfg: cfg("day", { condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
 
   h.test("on its real dates: 13 February 2027 is the lead-up", async (p) => {
