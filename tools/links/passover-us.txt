@@ -11,7 +11,7 @@ Day 0, evening: the seder (reading round, then questions, hunt, door in turn; wa
 Day 1, small hours: the table after the meal, the goblet still full | passover-us:day:1,clear-night,night,rising,cool,7
 Day 1, morning: matzah at the table, then the walk | passover-us:day:1,sunny,morning,mild,13
 Day 1, evening: the second seder, the plate set down first | passover-us:day:1,clear-night,night,rising:0,mild,12
-Rain: the pan steams, the guest under an umbrella | passover-us:day:0,rainy,morning,cool,8
+Rain: the guest arrives at dusk under an umbrella, nobody has one at the table | passover-us:day:0,rainy,dusk,cool,8
 Snow and frost: snow on walkers, none at the table | passover-us:day:0,snowy,dusk,freezing,-3
 Storm and wind: the search indoors, the candle shielded, nobody hurries | passover-us:lead,lightning-rainy,night,rising:0,cool,9
 Phone: table, napkin and door on a narrow column | passover-us:day:0,clear-night,night,rising:0,cool,9
