@@ -350,6 +350,8 @@ DATE.nthWeekday(5, 0, 1)         // the 1st Sunday (0) of May; n = -1: the last 
 DATE.nthWeekday(5, 0, 1, 1, 7)   // the same, a week later when it is Orthodox Easter Sunday
 DATE.weekdayOnOrAfter(11, 27, 0) // the first Sunday on or after 27 Nov: the first Sunday of Advent
 DATE.weekdayOnOrAfter(11, 27, 0, 1, -1) // … with an offset in days (here the Saturday before it)
+DATE.weekdayOnOrAfter(4, 17, 6, 1, 0, [-1, -7]) // the first Saturday on or after 17 Apr, 7 days earlier when
+                                 //   it is Western Easter −1 (Holy Saturday): the Bollenstreek flower parade
 DATE.fixedMoved(4, 27, 0, -1)    // 27 Apr, moved a day earlier when it is a Sunday (King's Day)
 DATE.weekdaysBefore(1, 7, 0, [3, 2, 1])  // the 3rd, 2nd and 1st Sunday strictly before 7 Jan (Materice: Detinjci,
                                  //   Materice, Oci), each with ctx.which = 3, 2, 1; [..., days] as everywhere

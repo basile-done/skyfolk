@@ -1,0 +1,60 @@
+{
+  "id": "bloemencorso-bollenstreek-nl",
+  "summary": "The Bloemencorso Bollenstreek is the spring flower parade of the Dutch bulb district. On a Saturday in mid-April, floats covered in hyacinths, tulips and daffodils, with smaller flower-decked cars between them, travel at walking pace from Noordwijk to Haarlem, passing the Keukenhof gardens at Lisse. Volunteers pin the flowers on in the days before; on Friday evening the floats are lit up in Noordwijkerhout, and on Sunday they stand on show in Haarlem.",
+  "days": [
+    {
+      "match": { "part": "lead", "toDay": 2 },
+      "title": "Thursday: steken, the flowers are pinned on",
+      "phases": { "small": "pin", "dawn": "pin", "morning": "pin", "afternoon": "pin", "dusk": "pin", "night": "pin" }
+    },
+    {
+      "match": { "part": "lead", "toDay": 1 },
+      "title": "Friday: the last flowers and the verlichte optocht (the illuminated parade)",
+      "phases": { "small": "pin", "dawn": "finish", "morning": "finish", "afternoon": "finish", "dusk": "lit", "night": "lit" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "Saturday: the parade from Noordwijk to Haarlem",
+      "phases": { "small": "wait", "dawn": "chairs", "morning": "parade", "afternoon": "parade", "dusk": "parade", "night": "arrive" }
+    },
+    {
+      "match": { "part": "after" },
+      "title": "Sunday: the floats on show in Haarlem",
+      "phases": { "small": "parked", "dawn": "parked", "morning": "show", "afternoon": "show", "dusk": "leave", "night": "leave" }
+    }
+  ],
+  "scenes": {
+    "pin": "In a hall on one card a float in the shape of a snail stands bare. A volunteer climbs a step platform with an armful of flowers and pins high, a child pins low, and the next colour fades in; the float stays as full as they left it. A visitor walks in over the cards and looks up. In the days before the parade volunteers of all ages pin the flowers on one by one in the halls, and anyone may come and watch. At night the hall's lamp is on.",
+    "finish": "On Friday the last colours go on the same snail: the yellow, then in the afternoon the red, after which the volunteer steps back to look, the child claps and the visitor waves.",
+    "lit": "From dusk on Friday the finished floats, the snail and a swan, roll along the widest card at walking pace, dotted with small lamps that fade in once and then stay on. Watchers on the other cards turn to follow them and wave as they pass. On the Friday evening the finished floats drive through Noordwijkerhout lit with small lamps.",
+    "wait": "Before dawn on Saturday two finished floats wait unlit on two cards, and a volunteer with a lantern goes to each and tucks a flower back in. This quiet beat before the parade is the show's own.",
+    "chairs": "At dawn two watchers carry folding chairs over the cards, set them down beside the empty road and sit. People line the route, some of them on folding chairs; their coming at dawn is the show's own.",
+    "parade": "The convoy crawls along the widest card from left to right: floats covered in flowers, a snail, a teapot and a swan, with small cars dressed in flowers between them. Watchers on the other cards, some seated, turn to follow and wave when a float comes near; the crowd is biggest in the afternoon. The floats show off the district's flowers, hyacinths as the base with tulips and daffodils: a calling card for the bulb growers. The three shapes and the look of the cars are the show's own.",
+    "arrive": "In the evening a float rolls in from the left end of a card and parks; its driver steps out, stretches and waves. Later a second float parks on another card, and once both stand, a watcher strolls past and looks up at them. The parade reaches Haarlem late in the evening.",
+    "parked": "Before dawn and at dawn on Sunday the floats stand parked on paving on two cards. In the small hours a passer-by with a lantern walks past and looks up; at dawn the first visitor arrives and stays a while. This quiet start of the day is the show's own.",
+    "show": "A grown-up and a child, on a wide screen with a second grown-up, walk over the cards, stop in front of each float and look up, and the child points. On the Sunday the floats stand on show in the centre of Haarlem until late in the afternoon.",
+    "leave": "From dusk the floats leave: each time one rolls to the end of its card and fades away while the last visitor waves. When none is left, a visitor crosses the empty paving and picks up a fallen flower, which is the show's own. The floats leave Haarlem late on the Sunday afternoon."
+  },
+  "weather": {
+    "partly": "When it is windy, petals blow off the floats.",
+    "rain": "The parade goes on in rain; the people watching put up umbrellas.",
+    "storm": "In a storm everything hurries: the floats roll faster, one vehicle fewer comes, nobody brings a chair and visitors pass the floats without stopping.",
+    "snow": "Snow settles on the floats, the cars and the people's heads.",
+    "fog": "In fog the hall's lamp stays on and the floats come slowly out of the mist.",
+    "hot": "In the heat the watchers wear sunglasses, and the volunteers in the hall sweat.",
+    "freezing": "In a frost breath shows, and someone slips once on the way in.",
+    "exceptional": "In exceptional weather everything hurries as in a storm: one vehicle fewer, no chairs, and nobody stops at the floats."
+  },
+  "sources": [
+    { "publisher": "Bloemencorso Bollenstreek", "title": "2025 parade, 9th to 13th April: programme", "url": "https://bloemencorso-bollenstreek.nl/en/programma/praalwagen-expo" },
+    { "publisher": "Bloemencorso Bollenstreek", "title": "Bloemencorso Bollenstreek immaterieel erfgoed Nederland", "url": "https://bloemencorso-bollenstreek.nl/en/blog/bloemencorso-bollenstreek-immaterieel-erfgoed-nederland/" },
+    { "publisher": "Wikipedia", "title": "Bloemencorso Bollenstreek", "url": "https://en.wikipedia.org/wiki/Bloemencorso_Bollenstreek" },
+    { "publisher": "NOS", "title": "Tulpen toch op tijd voor corsozaterdag", "url": "https://nos.nl/artikel/2563311-tulpen-toch-op-tijd-voor-corsozaterdag" },
+    { "publisher": "NOS", "title": "De poncho's zijn gewild bij bloemencorso in de Bollenstreek", "url": "https://nos.nl/l/2472393" },
+    { "publisher": "NOS", "title": "Rijen dik voor de comeback van het Bloemencorso", "url": "https://nos.nl/l/2426192" },
+    { "publisher": "NH Nieuws", "title": "Opnieuw miljoen mensen op de been voor Bloemencorso", "url": "https://www.nhnieuws.nl/nieuws/204728/Opnieuw-miljoen-mensen-op-de-been-voor-Bloemencorso" },
+    { "publisher": "NH Nieuws", "title": "Bloemencorso onderweg naar Haarlem", "url": "https://www.nhnieuws.nl/nieuws/243947/bloemencorso-onderweg-naar-haarlem" },
+    { "publisher": "Keukenhof", "title": "Flower parade", "url": "https://keukenhof.nl/?p=1716" },
+    { "publisher": "UNESCO", "title": "Corso culture, flower and fruit parades in the Netherlands", "url": "https://ich.unesco.org/en/decisions/16.COM/8.B.28" }
+  ]
+}

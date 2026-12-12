@@ -73,27 +73,30 @@
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
  * on the first line of its code, "// <id>: …"):
- *   a-festa-pt, anul-nou-ro, armindeni-ro, boboteaza-ro, bozic-rs,
- *   caloianul-ro, caretos-pt, chandeleur-fr, christmas-us, craciun-ro,
- *   cucii-ro, dauwtrappen-nl, dia-da-espiga-pt, dierendag-nl, djurdjevdan-rs,
- *   dragobete-ro, driekoningen-nl, easter-us, espirito-santo-pt, farolitos-us,
- *   festa-da-coca-pt, fete-de-la-musique-fr, fireflies, florii-ro,
- *   fogaceiras-pt, groundhog-day-us, halloween-us, hanukkah-us, ignat-ro,
+ *   a-festa-pt, anul-nou-ro, armindeni-ro, bevrijdingsdag-nl,
+ *   bloemencorso-bollenstreek-nl, bloemencorso-zundert-nl, boboteaza-ro,
+ *   bozic-rs, caloianul-ro, caretos-pt, carnaval-nl, chandeleur-fr,
+ *   christmas-us, craciun-ro, cucii-ro, dauwtrappen-nl, dia-da-espiga-pt,
+ *   dierendag-nl, djurdjevdan-rs, dragobete-ro, driekoningen-nl, easter-us,
+ *   een-april-brielle-nl, espirito-santo-pt, farolitos-us, festa-da-coca-pt,
+ *   fete-de-la-musique-fr, fireflies, florii-ro, fogaceiras-pt,
+ *   groundhog-day-us, halloween-us, hanukkah-us, ignat-ro, ijsheiligen-nl,
  *   independence-day-us, jour-de-l-an-fr, junii-brasovului-ro, karneval-de,
  *   kerst-nl, koningsdag-nl, lazarelul-ro, lei-day-us, leidens-ontzet-nl,
- *   lunar-new-year-us, madeiro-pt, maias-pt, maios-pt, martinstag-de,
- *   martisor-ro, maslenita-ro, midwinterhoorn-nl, mos-nicolae-ro, natal-pt,
- *   new-year-us, nicolinas-pt, nikoljdan-rs, noel-fr, nova-godina-rs,
- *   opt-martie-ro, ostern-de, oud-en-nieuw-nl, pao-por-deus-pt, paparuda-ro,
- *   paques-fr, pascoa-pt, pasen-nl, passagem-de-ano-pt, paste-ro,
- *   poisson-d-avril-fr, premier-mai-fr, prvi-maj-rs, quatorze-juillet-fr,
+ *   luilak-nl, lunar-new-year-us, madeiro-pt, maias-pt, maios-pt,
+ *   martinstag-de, martisor-ro, maslenita-ro, midwinterhoorn-nl,
+ *   mos-nicolae-ro, natal-pt, new-year-us, nicolinas-pt, nikoljdan-rs,
+ *   noel-fr, nova-godina-rs, opt-martie-ro, ostern-de, oud-en-nieuw-nl,
+ *   paasvuren-nl, pao-por-deus-pt, paparuda-ro, paques-fr, pascoa-pt,
+ *   pasen-nl, passagem-de-ano-pt, paste-ro, poisson-d-avril-fr,
+ *   premier-mai-fr, prvi-maj-rs, quatorze-juillet-fr,
  *   ramazanski-bajram-novi-pazar-rs, reis-pt, rusalii-ro, sambra-oilor-ro,
  *   santo-amaro-pt, santo-antonio-pt, sanziene-ro, sao-joao-pt,
  *   sao-martinho-pt, senhora-da-agonia-pt, sf-andrei-ro, sf-ilie-ro,
- *   sf-maria-ro, siebenschlaefer-de, silvester-de, snowman, sretenje-rs,
- *   sveti-sava-rs, tanjaua-ro, thanksgiving-us, three-kings-day-us,
- *   unu-iunie-ro, vaskrs-rs, vinte-e-cinco-de-abril-pt, vrbica-rs,
- *   weihnachten-de, ziua-nationala-ro
+ *   sf-maria-ro, siebenschlaefer-de, silvester-de, sinterklaas-nl, snowman,
+ *   sretenje-rs, sveti-sava-rs, tanjaua-ro, thanksgiving-us,
+ *   three-kings-day-us, unu-iunie-ro, vaskrs-rs, vierdaagse-nl,
+ *   vinte-e-cinco-de-abril-pt, vrbica-rs, weihnachten-de, ziua-nationala-ro
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
  * come back re-measured once scrolling stops; a character on the cards hops
@@ -1169,11 +1172,19 @@ const DATE = {
   },
   // The first weekday (0 = Sunday) on or after m/d, then `offset` days,
   // `days` long: the first Sunday of Advent is weekdayOnOrAfter(11, 27, 0).
-  weekdayOnOrAfter(m, d, weekday, days = 1, offset = 0) {
-    return rule(`weekday ${weekday} from ${d}.${m}${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
-      const n = DAY.num(y, m, d), s = n + ((weekday - DAY.weekday(n) + 7) % 7) + offset;
+  // onWesternEaster [at, by]: in a year when the day falls on Western Easter
+  // + at, it moves `by` days (the twin of nthWeekday's Orthodox move): the
+  // Bollenstreek flower parade, the first Saturday on or after 17 April, a
+  // week earlier when that is Holy Saturday, is
+  // weekdayOnOrAfter(4, 17, 6, 1, 0, [-1, -7]).
+  weekdayOnOrAfter(m, d, weekday, days = 1, offset = 0, onWesternEaster = null) {
+    const [at, by] = onWesternEaster || [0, 0];
+    return rule(`weekday ${weekday} from ${d}.${m}${offset ? (offset > 0 ? "+" : "") + offset : ""}${by ? `, ${by > 0 ? "+" : ""}${by} on Western Easter${at ? (at > 0 ? "+" : "") + at : ""}` : ""}`, (y) => {
+      const n = DAY.num(y, m, d);
+      let s = n + ((weekday - DAY.weekday(n) + 7) % 7) + offset;
+      if (by && s === westernEaster(y) + at) s += by;
       return [{ start: s, end: s + days - 1 }];
-    }, ["weekdayOnOrAfter", m, d, weekday, days, offset]);
+    }, ["weekdayOnOrAfter", m, d, weekday, days, offset, ...(by ? [[at, by]] : [])]);
   },
   // A fixed month/day, moved `by` days in a year when it falls on `weekday`
   // (King's Day: 27 April, the 26th when the 27th is a Sunday:
@@ -4724,10 +4735,14 @@ const SHOW_FACTS = [
   {"id":"a-festa-pt","name":"A Festa","date":["fixed",12,24,12,26],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.2.8"},
   {"id":"anul-nou-ro","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"armindeni-ro","name":"Armindeni","date":["fixed",5,1,5,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.2"},
+  {"id":"bevrijdingsdag-nl","name":"Bevrijdingsdag","date":["fixed",5,5,5,5],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
+  {"id":"bloemencorso-bollenstreek-nl","name":"Bloemencorso Bollenstreek","date":["weekdayOnOrAfter",4,17,6,1,0,[-1,-7]],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland","Noord-Holland"],"since":"0.3.1"},
+  {"id":"bloemencorso-zundert-nl","name":"Bloemencorso Zundert","date":["nthWeekday",9,0,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Noord-Brabant"],"since":"0.3.1"},
   {"id":"boboteaza-ro","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"bozic-rs","name":"Božić","date":["fixed",1,7,1,9],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"caloianul-ro","name":"Caloianul","date":["orthodoxEaster",16,3],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"],"since":"0.2.2"},
   {"id":"caretos-pt","name":"Caretos de Podence","date":["westernEaster",-49,3],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Trás-os-Montes"],"since":"0.2.8"},
+  {"id":"carnaval-nl","name":"Carnaval","date":["westernEaster",-49,3],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Limburg","Noord-Brabant"],"since":"0.3.1"},
   {"id":"chandeleur-fr","name":"La Chandeleur","date":["fixed",2,2,2,2],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"christmas-us","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"craciun-ro","name":"Crăciun","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
@@ -4739,6 +4754,7 @@ const SHOW_FACTS = [
   {"id":"dragobete-ro","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"driekoningen-nl","name":"Driekoningen zingen","date":["fixed",1,6,1,6],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Noord-Brabant"],"since":"0.3.0"},
   {"id":"easter-us","name":"Easter","date":["westernEaster",0,2],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"een-april-brielle-nl","name":"1 april in Brielle","date":["fixed",4,1,4,1],"cultures":["netherlands"],"parts":{"lead":{"days":1,"phases":["dusk","night"]},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland"],"since":"0.3.1"},
   {"id":"espirito-santo-pt","name":"Espírito Santo","date":["westernEaster",49,2],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Açores"],"since":"0.3.0"},
   {"id":"farolitos-us","name":"Farolitos","date":["fixed",12,24,12,24],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["New Mexico"],"since":"0.3.0"},
   {"id":"festa-da-coca-pt","name":"Festa da Coca","date":["westernEaster",60,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Alto Minho"],"since":"0.2.8"},
@@ -4750,6 +4766,7 @@ const SHOW_FACTS = [
   {"id":"halloween-us","name":"Halloween","date":["fixed",10,31,10,31],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"hanukkah-us","name":"Hanukkah","date":["hebrew",9,25,8],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Jewish communities"],"since":"0.3.0"},
   {"id":"ignat-ro","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"ijsheiligen-nl","name":"IJsheiligen","date":["fixed",5,11,5,14],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
   {"id":"independence-day-us","name":"Independence Day","date":["fixed",7,4,7,4],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"jour-de-l-an-fr","name":"Jour de l'An","date":["fixed",12,31,1,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"junii-brasovului-ro","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transilvania"],"since":"0.2.2"},
@@ -4759,6 +4776,7 @@ const SHOW_FACTS = [
   {"id":"lazarelul-ro","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
   {"id":"lei-day-us","name":"Lei Day","date":["fixed",5,1,5,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Hawaiʻi"],"since":"0.3.0"},
   {"id":"leidens-ontzet-nl","name":"Leidens Ontzet","date":["fixed",10,3,10,3],"cultures":["netherlands"],"parts":{"lead":{"days":1,"phases":["dusk","night"]},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland"],"since":"0.3.0"},
+  {"id":"luilak-nl","name":"Luilak","date":["westernEaster",48,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Noord-Holland"],"since":"0.3.1"},
   {"id":"lunar-new-year-us","name":"Lunar New Year","date":["lunarNewYear",0,1],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Chinese, Vietnamese, Korean Americans"],"since":"0.3.0"},
   {"id":"madeiro-pt","name":"Madeiro de Natal","date":["fixed",12,24,12,25],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Beira Interior"],"since":"0.2.8"},
   {"id":"maias-pt","name":"As Maias","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
@@ -4777,6 +4795,7 @@ const SHOW_FACTS = [
   {"id":"opt-martie-ro","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"ostern-de","name":"Ostern","date":["westernEaster",0,2],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"paasvuren-nl","name":"Paasvuren","date":["westernEaster",0,1],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Overijssel","Gelderland","Drenthe"],"since":"0.3.1"},
   {"id":"pao-por-deus-pt","name":"Pão-por-Deus","date":["fixed",11,1,11,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{"phases":["dawn","morning","afternoon"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"paparuda-ro","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"],"since":"0.2.2"},
   {"id":"paques-fr","name":"Pâques","date":["westernEaster",0,2],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
@@ -4803,6 +4822,7 @@ const SHOW_FACTS = [
   {"id":"sf-maria-ro","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"siebenschlaefer-de","name":"Siebenschläfertag","date":["fixed",6,27,6,27],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"silvester-de","name":"Silvester","date":["fixed",12,31,1,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"sinterklaas-nl","name":"Sinterklaas","date":["fixed",12,5,12,5],"cultures":["netherlands"],"parts":{"lead":{"days":7},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.1.0"},
   {"id":"sretenje-rs","name":"Sretenje","date":["fixed",2,15,2,16],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"sveti-sava-rs","name":"Sveti Sava","date":["fixed",1,27,1,27],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
@@ -4811,6 +4831,7 @@ const SHOW_FACTS = [
   {"id":"three-kings-day-us","name":"Three Kings Day","date":["fixed",1,6,1,6],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Puerto Rico"],"since":"0.3.0"},
   {"id":"unu-iunie-ro","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"vaskrs-rs","name":"Vaskrs","date":["orthodoxEaster",0,3],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"vierdaagse-nl","name":"De Vierdaagse","date":["nthWeekday",7,2,3,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Gelderland"],"since":"0.3.1"},
   {"id":"vinte-e-cinco-de-abril-pt","name":"25 de Abril","date":["fixed",4,25,4,25],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"vrbica-rs","name":"Vrbica","date":["orthodoxEaster",-8,1],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
   {"id":"weihnachten-de","name":"Weihnachten","date":["fixed",12,24,12,26],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},

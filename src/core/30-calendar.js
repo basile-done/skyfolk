@@ -216,11 +216,19 @@ const DATE = {
   },
   // The first weekday (0 = Sunday) on or after m/d, then `offset` days,
   // `days` long: the first Sunday of Advent is weekdayOnOrAfter(11, 27, 0).
-  weekdayOnOrAfter(m, d, weekday, days = 1, offset = 0) {
-    return rule(`weekday ${weekday} from ${d}.${m}${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
-      const n = DAY.num(y, m, d), s = n + ((weekday - DAY.weekday(n) + 7) % 7) + offset;
+  // onWesternEaster [at, by]: in a year when the day falls on Western Easter
+  // + at, it moves `by` days (the twin of nthWeekday's Orthodox move): the
+  // Bollenstreek flower parade, the first Saturday on or after 17 April, a
+  // week earlier when that is Holy Saturday, is
+  // weekdayOnOrAfter(4, 17, 6, 1, 0, [-1, -7]).
+  weekdayOnOrAfter(m, d, weekday, days = 1, offset = 0, onWesternEaster = null) {
+    const [at, by] = onWesternEaster || [0, 0];
+    return rule(`weekday ${weekday} from ${d}.${m}${offset ? (offset > 0 ? "+" : "") + offset : ""}${by ? `, ${by > 0 ? "+" : ""}${by} on Western Easter${at ? (at > 0 ? "+" : "") + at : ""}` : ""}`, (y) => {
+      const n = DAY.num(y, m, d);
+      let s = n + ((weekday - DAY.weekday(n) + 7) % 7) + offset;
+      if (by && s === westernEaster(y) + at) s += by;
       return [{ start: s, end: s + days - 1 }];
-    }, ["weekdayOnOrAfter", m, d, weekday, days, offset]);
+    }, ["weekdayOnOrAfter", m, d, weekday, days, offset, ...(by ? [[at, by]] : [])]);
   },
   // A fixed month/day, moved `by` days in a year when it falls on `weekday`
   // (King's Day: 27 April, the 26th when the 27th is a Sunday:

@@ -1,0 +1,16 @@
+Small hours: two runners carry the flame over the dark cards, one lights the other's torch | bevrijdingsdag-nl:day,clear-night,night,rising,9
+Small hours, rain: the small flame, a hand cupped by it when they stop | bevrijdingsdag-nl:day,rainy,night,rising,8
+Dawn: the householder puts the flag out at the pole's tip, a child looks up; then a runner arrives and lights the fire bowl | bevrijdingsdag-nl:day,sunny,dawn,rising,8
+Morning: a runner brings the flame to the bowl (lit on the first pass), three clap; the flag in a breeze | bevrijdingsdag-nl:day,partlycloudy,morning,rising,13
+Morning, rain: umbrellas, one held over the bowl as it is lit; the runner's flame small; the flag limp | bevrijdingsdag-nl:day,rainy,morning,rising,11
+Morning, freezing: a slip with the torch held up, breath; later passes warm their hands at the bowl | bevrijdingsdag-nl:day,sunny,morning,rising,freezing,-2
+Afternoon: the band on the stage, two on the picnic blanket, notes rise; bowl burning, flag flying | bevrijdingsdag-nl:day,sunny,afternoon,rising:0,17
+Afternoon, windy: the flag flutters and sways, notes and smoke drift | bevrijdingsdag-nl:day,windy,afternoon,rising:0,14
+Afternoon, storm: the stage under its tarpaulin, no music, hurried walkers who stand and look; the flag streams, the bowl low | bevrijdingsdag-nl:day,lightning-rainy,afternoon,rising:0,12
+Afternoon, snow: snow on heads and caps, the blanket stays rolled, the two stand by the stage | bevrijdingsdag-nl:day,snowy,afternoon,rising:0,freezing,-1
+Afternoon, heat: sunglasses | bevrijdingsdag-nl:day,sunny,afternoon,rising:0,hot,31
+Dusk: the flag is furled and taken in, panes lit; then two at the burning bowl | bevrijdingsdag-nl:day,clear-night,dusk,rising:0,12
+Evening: the band on the raft on the water along the bottom, two listeners sit on a card, no flag | bevrijdingsdag-nl:day,clear-night,night,rising:0,11
+Evening, fog: the water in its fog paint, the bulbs lit | bevrijdingsdag-nl:day,fog,night,rising:0,9
+Phone (shoot at 390): dawn on one column, the flag and the bowl on two cards | bevrijdingsdag-nl:day,sunny,dawn,rising,8
+Phone (shoot at 390): the evening's raft and one listener | bevrijdingsdag-nl:day,clear-night,night,rising:0,11

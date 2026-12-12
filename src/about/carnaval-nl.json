@@ -1,0 +1,55 @@
+{
+  "id": "carnaval-nl",
+  "summary": "Carnaval, called Vastelaovend in Limburg, is the three days before Lent, kept above all in Limburg and Noord-Brabant; most revellers now start on the Friday. A mock prince rules the town, which takes a joke name for the feast, and there are parades of floats, brass bands and everyone in costume. In Brabant the old dress is a blue farmer's smock with a red kerchief. On Ash Wednesday it is over.",
+  "days": [
+    { "match": { "part": "lead", "toDay": 2 },
+      "title": "Friday: the smocks come out",
+      "phases": { "small": "line", "dawn": "line", "morning": "dress", "afternoon": "dress", "dusk": "out", "night": "out" } },
+    { "match": { "part": "lead", "toDay": 1 },
+      "title": "Saturday: the float is finished",
+      "phases": { "small": "homeward", "dawn": "build", "morning": "build", "afternoon": "build", "dusk": "build", "night": "out" } },
+    { "match": { "part": "day", "day": 0 },
+      "title": "Sunday: the key of the town",
+      "phases": { "small": "hall", "dawn": "hall", "morning": "key", "afternoon": "float", "dusk": "float", "night": ["key", "float"] } },
+    { "match": { "part": "day", "day": 1 },
+      "title": "Monday: the bands and the polonaise",
+      "phases": { "small": "homeward", "dawn": "homeward", "morning": "band", "afternoon": ["band", "polonaise"], "dusk": ["polonaise", "band"], "night": ["polonaise", "band"] } },
+    { "match": { "part": "day", "day": 2 },
+      "title": "Tuesday: the last day",
+      "phases": { "small": "homeward", "dawn": "homeward", "morning": "band", "afternoon": ["float", "carry"], "dusk": "carry", "night": ["burial", "farewell"] } },
+    { "match": { "part": "after" },
+      "title": "Ash Wednesday",
+      "phases": { "small": "lantern", "dawn": "herring", "morning": "herring", "afternoon": "herring", "dusk": "herring", "night": "herring" } }
+  ],
+  "scenes": {
+    "line": "Three blue smocks and three red kerchiefs hang on a washing line on a card; someone in a plain coat straightens one and looks at the sky. In Brabant the carnival dress is a blue farmer's smock with a red kerchief round the neck: poverty made it the usual dress, and in it everyone is equal.",
+    "dress": "Two in plain coats come to the washing line, pull a smock over the head each, knot the red kerchief and raise their arms; the line is emptier each time. Most revellers start on the Friday, two days before the feast's own Sunday.",
+    "out": "Revellers in smocks, with a cook and a duck beside them, walk over the cards in the evening and dance a hop at one stop. Animals, trades and objects are usual costumes. On Saturday evening they stop to look up at the finished float, lit.",
+    "homeward": "In the small hours two revellers in smocks walk home over the cards, and the second stops to stretch and yawn.",
+    "build": "Two builders finish the float, a wagon in red, yellow and green carrying a giant two-cornered hat: one brings a pheasant feather, the other sets it, one more at each time of day. At dusk it is done and a tractor comes for it. Floats are built by clubs, friends and neighbourhoods; the Saturday's finishing touches are the show's own.",
+    "hall": "The town hall stands on a card with a giant key hanging on a hook by its door; a reveller walks up, looks at the key and walks on.",
+    "key": "The adjutant lifts the giant key off its hook and hands it to Prince Carnaval, who holds it high, turns it in the lock and opens the town hall while the revellers cheer. On the first day the key of the town is handed to the prince, a stand-in ruler named as a joke, who rules for three days; the pheasant feathers on the two-cornered hat show the rank, three for the prince and two for the adjutant (one source).",
+    "float": "A tractor pulls a float with a giant feathered hat along a card; it stops by the onlookers, who dance, and rolls on. On Sunday the prince walks ahead of it with the key. Floats roll through the streets and the people along the road dance with them. On Tuesday afternoon it is the last float.",
+    "band": "A small brass band, a trumpet, a bass drum and a tuba, plays in front of a café; the door opens, the host claps and waves, and the band goes on to the next café. Such a band is a dweilorkest, one that ambles from café to café (one source).",
+    "polonaise": "Five revellers in smocks shuffle over the cards in a line, each with the hands on the shoulders of the one ahead, and bob in step at one stop.",
+    "carry": "Two revellers carry a plain straw figure shoulder-high to a marked plot, a third brings a spade and digs and lays it by the plot; at dusk a lantern is set down by the plot and lit first. In places a figure or an object is buried at the end of carnival; in Den Bosch it is a figure called Knillis (one source).",
+    "burial": "By lantern light the straw figure is lowered into the plot, one picks up the spade and covers it, and the spade is stood in the mound; the prince takes off his hat and everyone bows their head for a moment, then they go. At midnight on Tuesday carnival is over (one source). Who buries it differs from town to town; here revellers do it while the prince and his adjutant stand by.",
+    "farewell": "The brass band comes to the mound with the lantern beside it, plays one slow tune, lowers the instruments and goes home.",
+    "lantern": "In the small hours of Ash Wednesday a last reveller takes the lantern from the mound and carries it home.",
+    "herring": "Two people, one still in the red kerchief, each take a herring from a plate by the tail, tip the head back and lower it into the mouth. From dusk one takes the smock off the washing line and carries it home; the smock drying on the line is the show's own. Herring is eaten on Ash Wednesday, the day Lent begins (one source)."
+  },
+  "weather": {
+    "partly": "On a windy day a kerchief blows off the washing line and is caught, and the smocks on the line swing.",
+    "rain": "In rain everyone with a free hand has an umbrella (in the polonaise the leader alone, the line shuffling faster); a sheet goes over the unfinished float and the open plot holds water.",
+    "storm": "In a storm everyone hurries: the float rolls through with its feathers flat, the band steps inside the first café, and the bow at the burial is short.",
+    "snow": "In snow the hats, the town hall's gable, the cafés and the float's hat are white, and the tuba's first note blows a puff of snow.",
+    "fog": "In fog the windows of the town hall and the cafés are lit by day and the float rolls at half speed.",
+    "freezing": "In a frost the polonaise's leader slips once and the digger stamps on the spade before the ground gives.",
+    "hot": "In the heat everyone wears sunglasses, and the band plays at one café and then rests."
+  },
+  "sources": [
+    { "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland", "title": "Carnavalcultuur", "url": "https://www.immaterieelerfgoed.nl/nl/carnavalcultuur" },
+    { "publisher": "Wikipedia", "title": "Carnival in the Netherlands", "url": "https://en.wikipedia.org/wiki/Carnival_in_the_Netherlands" },
+    { "publisher": "GCatholic.org", "title": "Liturgische kalender Nederland 2029", "url": "https://gcatholic.org/calendar/2029/NL-nl" }
+  ]
+}

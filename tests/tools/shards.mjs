@@ -87,6 +87,7 @@ export const FILE_SECONDS = {
   "no-sky.test.mjs": 5, // timed alone (8 December 2026)
   "phases-sequences.test.mjs": 159, "puddles.test.mjs": 123, "render.test.mjs": 6, "santa.test.mjs": 77,
   "schedule.test.mjs": 237, "screens.test.mjs": 287, "scroll.test.mjs": 115, "seasons/a-festa-pt.test.mjs": 349,
+  "seasons/sinterklaas-nl.test.mjs": 250, "seasons/ijsheiligen-nl.test.mjs": 250, "seasons/bevrijdingsdag-nl.test.mjs": 199, "seasons/carnaval-nl.test.mjs": 250, "seasons/vierdaagse-nl.test.mjs": 213, "seasons/paasvuren-nl.test.mjs": 226, "seasons/een-april-brielle-nl.test.mjs": 209, "seasons/luilak-nl.test.mjs": 295, "seasons/bloemencorso-zundert-nl.test.mjs": 210, "seasons/bloemencorso-bollenstreek-nl.test.mjs": 250,
   "seasons/anul-nou-ro.test.mjs": 77, "seasons/armindeni-ro.test.mjs": 175, "seasons/boboteaza-ro.test.mjs": 97,
   "seasons/bozic-rs.test.mjs": 171, "seasons/caloianul-ro.test.mjs": 194, "seasons/caretos-pt.test.mjs": 254,
   "seasons/chandeleur-fr.test.mjs": 197, "seasons/christmas-us.test.mjs": 44, "seasons/craciun-ro.test.mjs": 119,
@@ -157,6 +158,9 @@ export const SEASON_SECONDS = {
   "hanukkah-us": [400, 15, 30], "lunar-new-year-us": [400, 15, 30], "ramazanski-bajram-novi-pazar-rs": [400, 15, 30],
   "three-kings-day-us": [392, 14, 22], "farolitos-us": [172, 14, 22],
   "lei-day-us": [345, 18, 22],
+  // The Dutch shows of 0.3.1: estimates until a full run measures them.
+  "sinterklaas-nl": [400, 15, 30], "ijsheiligen-nl": [400, 15, 30], "bevrijdingsdag-nl": [400, 15, 30], "carnaval-nl": [400, 15, 30], "vierdaagse-nl": [400, 15, 30],
+  "paasvuren-nl": [400, 15, 30], "een-april-brielle-nl": [400, 15, 30], "luilak-nl": [400, 15, 30], "bloemencorso-zundert-nl": [400, 15, 30], "bloemencorso-bollenstreek-nl": [400, 15, 30],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one
