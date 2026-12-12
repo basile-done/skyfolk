@@ -226,13 +226,27 @@ preview:                      # force any subset of the inputs
   so the date does not jump back to the clock's for a moment; the clock's
   date applies only when the card never had one. Nothing reads the clock's
   hour.
+- **Without a usable location** (`SF.homePlace` null) in a hass that has
+  a `config`, `sunOf()` in card/20-card.js gives the clock sun (below)
+  even when the sun entity is there: Home Assistant computes that entity
+  for the location it is given, 0° N 0° E when none is set. With a
+  location nothing changes: the entity first, else the computed sun.
 - **Without a sun entity** (missing, or `unavailable`/`unknown`), `sunOf()`
   in card/20-card.js stands in a sun computed from `hass.config.latitude`
   and `longitude` (`SF.sunAt` in core/10-sky.js: `elevation`, `rising`,
   `next_midnight`), which the phase, `rising` and the date read like the
   entity's; `_sc.sunComputed` says so, and such a card re-reads it once a
-  minute (`_sunWatch`). Without a location the old behaviour stays (the
-  afternoon, or night for `clear-night`). Without any weather entity the
+  minute (`_sunWatch`). Without a usable location (`SF.homePlace`:
+  latitude or longitude not a finite number, or both exactly 0) the clock
+  sun stands in (`SF.clockSunAt`: a fixed day, elevation 45° · sin(π (t −
+  7) / 12) for the local clock time t in hours: sunrise 07:00, noon 13:00,
+  sunset 19:00, solar midnight 01:00, `rising` from 01:00 to 13:00,
+  `next_midnight` the next 01:00), through the same path (`computed` and
+  `_sc.sunComputed` true, `_sc.sunClock` true, the same minute watch); its
+  clock reads are the only entries of the clock scan's allow-list
+  (tests/unit/clock.test.mjs). A hass without any `config` (not Home
+  Assistant's) keeps the old behaviour (the afternoon, or night for
+  `clear-night`). Without any weather entity the
   scene's condition is `sunny` or `clear-night` (`_sc.noWeather`) and the
   strip says "No weather entity".
 - **Shows that take turns.** When several shows are due on a date (main
@@ -1053,8 +1067,25 @@ it, bump `?v=` again and reload.
 - A view's own background image (its `background` setting, which Home
   Assistant draws in `hui-view-background` with an inline
   `--view-background`) covers the sky, and the card never overrides it
-  (docs/DECISIONS.md, "The sky"). The visual editor says so in its Sky
-  section (dev/EDITOR.md, "Sky (fold-away)").
+  (docs/DECISIONS.md, "The sky"). While it covers the sky (it fills the
+  whole view, opaque, at full opacity, an opacity of 0 included, which
+  Home Assistant paints in full; not a picture at Fit view or Original
+  without repeat, a `var(...)`, or a colour below full alpha) the sky
+  pauses like a hidden tab: the layer is not drawn, so it runs no
+  animation and no lightning, and the top bar and headings keep the
+  theme's colours; the shows, decorations, puddles and the strip go on.
+  `core/78-view-background.js` holds the rule (`viewHasBackground` for
+  the configuration, `bgTextCovers` reading a CSS background value as the
+  shorthand without layout, `bgCovers` for the page's inline
+  `--view-background`, `pageViewBackground`, shared with the editor) and the
+  watcher `VIEW_COVER`: one bounded search from the `hui-root` shadow root
+  (at most 5000 elements) when a card starts and when the address changes
+  (`popstate`, `hashchange`, `location-changed`), then a
+  `MutationObserver` on that one element's `style`; a `hass` update only
+  checks that the element is still on the page (a new search at most
+  every 2 s if it was replaced); the observer goes with the last card.
+  Nothing is written. The visual editor says so in its Sky section, with
+  a "What can I do?" tooltip (dev/EDITOR.md, "Sky (fold-away)").
 - Caps sit above the card tops and straight across; on strongly rounded
   corners the tapered ends overhang a little.
 - Looks are fixed per sequence (from the context at its start); a weather

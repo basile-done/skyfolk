@@ -97,7 +97,10 @@ function zoneBox0(spec, c, o = {}) {
     x = q.x + R.l;
     slid = { x: q.x, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, q.x, w + R.l + R.r, up), held };
   }
-  x = Math.round(x);
+  // to whole px: a slid box takes the side that covers less (#114: slid
+  // flush against text, rounding toward it covered its edge)
+  const xl = Math.floor(x), xr = Math.ceil(x), kl = slid && xl !== xr ? cost(xl) : 0, kr = slid && xl !== xr ? cost(xr) : 0;
+  x = kl !== kr ? (kl < kr ? xl : xr) : Math.round(x);
   const z = { x, y: top, w, h };
   if (o.asked) return z;
   return Object.defineProperties(z, { // not enumerable: the box is { x, y, w, h }
@@ -538,8 +541,8 @@ const CAPS = {
 // such as "unsaved changes", closing does not end it, and `open` stays true
 // under it. After a popstate it is looked at once HA has handled the Back
 // (EDIT_WAIT): disconnected or closed without its dialog-closed, it ends
-// there (editDialogOpen). The today card's second save waits for it
-// (core/77-dashboard.js, dashBusy); so does the editor's pick.
+// there (editDialogOpen). The editor's pick waits for it (DIALOG.open
+// stays true under it).
 const DIALOG = {
   open: false, ha: false, own: false, edit: false, tags: [], _wait: 0,
   EDIT_TAG: "hui-dialog-edit-card", MORE_TAG: "ha-more-info-dialog", EDIT_WAIT: 700, EVENT: `${NAMES.keyframes}dialog`,

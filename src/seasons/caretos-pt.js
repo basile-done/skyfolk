@@ -345,7 +345,7 @@ function doorDecor(X) {
     if (!c) return null;
     st.doorEl = c.el;
     st.door = run.decorate({
-      id: "door", zone: "centre-top", at: 0.7, w: S.casa.w, h: S.casa.h, inset: 6, sink: 2,
+      id: "door", zone: "centre-top", at: 0.7, w: S.casa.w, h: S.casa.h, inset: 6, sink: 2, reach: { l: 1, r: 1 }, // nudge()
       pick: (cards) => cards.filter((k) => k.el === st.doorEl), data: { f: base, lit },
       draw: (box) => {
         box.el.innerHTML = frameHtml(S.casa, box.data.f, 0, 0, { attrs: "data-casa" })

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 Ten more shows for the Netherlands calendar (#83, #84):
 
@@ -32,6 +32,117 @@ Ten more shows for the Netherlands calendar (#83, #84):
   parade moves a week earlier when its Saturday is Holy Saturday).
 - Manual install: ten new show files and their about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each).
+
+**The "what's on today" card no longer saves the dashboard.** Until now
+its editor held Skyfolk's settings and, after Home Assistant's own Save,
+moved them into the Skyfolk card's entry with a second save of the
+dashboard. The catalog review asked for that to go: a card may save only
+its own settings, through its own editor. It was also a real bug: the
+second save was built from the dashboard as your browser last saw it, so
+a change saved from another device in between could be silently
+overwritten. The whole second save is removed.
+
+- **Set Skyfolk up in the Skyfolk card's own editor:** in edit mode,
+  select **Edit** on the Skyfolk card (the weather strip at the top of the
+  view). Save there is one save, and one undo takes it back.
+- **The today card's editor has no settings now.** It says where the
+  Skyfolk card is (on this view, on which other view, or that there is
+  none yet and how to add one), and never changes anything, so its Save
+  stays off.
+- **The today card itself no longer tells you how to edit anything.** Its
+  line and its dialog explain the day; with no calendar chosen they say
+  "No calendar chosen", and that the everyday shows still come with their
+  weather.
+- If the today card's YAML holds a save_to_skyfolk_card block, delete it;
+  to keep those settings, copy its config part into the Skyfolk card
+  first. Such a block is left from a Save that failed or was undone
+  halfway; it is ignored, as its settings were before.
+- Nothing else needs doing: settings saved through the today card's editor
+  are already in the Skyfolk card.
+
+**The sky pauses while the view's background image covers it.** A
+background image set in the view's own settings covers the sky; the card
+now stops drawing the sky under it, as it does in a hidden tab: no sky
+animation and no lightning, and the top bar and headings keep your
+theme's colours. The shows, the puddles and the weather strip keep
+playing, and the sky comes back as soon as the image is gone. Only a
+background that fills the whole view, opaque, pauses the sky: an image at
+a background opacity below 100%, a picture set to Fit view or Original
+with No repeat, a colour below full alpha and a theme variable
+(`var(...)`) pause nothing. The editor's line follows the same rule, read
+from the page whenever the page has the view's background.
+Corrected: an opacity of 0 does not let the sky through; Home Assistant
+then shows the picture in full, so it counts as covering.
+
+**What can I do?** next to the editor's line "This view has its own
+background image, which covers the sky." opens a panel (by mouse, tap,
+or Enter or Space; Escape closes it) with the two ways out: **Turn off
+the sky** (it changes the setting only when you select it; Save keeps
+it), or the steps to remove the image in the view's settings (Edit view,
+the Background tab, Clear picture under Background image). The README has
+the same steps.
+
+**Calendars, not countries:** the card, the today card, the editor and
+the README say "calendar" where they said "country" ("Add a calendar",
+"No calendar chosen"). Your YAML is unchanged: the key is still
+`cultures`.
+
+The README lists every show again: 18 shows of 0.3.0 were missing from
+its tables (five American, five Portuguese, five Serbian and the
+Belgrade listing of Ramazanski bajram, three Dutch), and the Dutch table
+now lists Martinstag too. It
+opens with a table of the calendars and how many holiday and regional
+shows each has, and says how to set Skyfolk up through the Skyfolk card's
+own editor only. The calendar table and the show lists are in the order
+the editor now offers the calendars: the Netherlands, Germany, the United
+States, Romania, France, Portugal, Serbia.
+
+**A card that names no calendars follows your home's.** A Skyfolk card
+without `shows: cultures:` used to follow the Romanian calendar on every
+home. Who sees what now:
+
+- A home whose Home Assistant country is Romania sees no change.
+- A card whose YAML has holiday or show entries (`shows: holidays:`,
+  `shows: everyday:` or the old `seasons:`) but no calendar list keeps
+  Romania: it was set up under
+  that default. Its next Save writes `cultures: [romania]` down, with your
+  ticks and unticks as they were.
+- A bare card (no calendar list, no holiday or show entries) in another home
+  Skyfolk has a calendar for now follows that home's calendar: the country
+  set in Home Assistant (**Settings → System → General**). To keep
+  Romania's, add Romania in the editor.
+- With no country set in Home Assistant, the card follows no calendar
+  (the everyday shows still play) until you add one in the editor or set
+  the country.
+- The Skyfolk card's editor writes the calendars down on every change
+  it makes, whatever the setting: the calendars the card follows at that
+  moment, on a card without a list its home's calendar, or an empty list
+  when there is none. A new card from the picker, and "Reset all", write
+  nothing about the calendars, so the card follows its home.
+
+**A home whose country has no calendar yet** is told so: the today card
+says "No calendar for <your country> yet" (the name in your language;
+"No calendar for this home yet" when no country is set), and the
+Skyfolk card's editor says the same and that you can follow other
+calendars from "Add a calendar".
+
+**A home with no location gets a fixed day.** Without the sun entity the
+card already worked out the sun from the home's location; with no
+location set in Home Assistant either (none, or 0, 0), the sky stayed in
+the afternoon. It now follows a fixed day, the same everywhere: sunrise
+at 07:00, noon at 13:00, sunset at 19:00 on the browser's clock, with
+dawn from about 06:30 and dusk until about 19:30, and the day of the
+shows changing at 01:00. It does so with the Sun integration too: Home
+Assistant works its sun out for the location it is given, 0° N 0° E
+when none is set, which is not where the home is. The shows read the
+fixed day as they read the Sun integration. The editor's warning says
+so, and that the location is set under **Settings → System → General**.
+With a location set nothing changes.
+
+**The editor shows the calendars in one fixed order:** the Netherlands,
+Germany, the United States, Romania, France, Portugal, Serbia, in "Add a
+calendar", the followed rows and the summary line. The YAML keeps its own
+order.
 
 ## 0.3.0
 

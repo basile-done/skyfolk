@@ -1,6 +1,6 @@
-// Skyfolk 0.3.0, show file "weihnachten-de": built from src/seasons/weihnachten-de.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.1, show file "weihnachten-de": built from src/seasons/weihnachten-de.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.0";
+export const version = "0.3.1";
 export const id = "weihnachten-de";
 export const helpers = ["props","sleigh","trail","tree"];
 export default function (K) {
@@ -211,8 +211,10 @@ function prop(run, id, o = {}) {
   const W = run.wd, sp = sprites()[id], at = id === "door" ? W.at.door && { el: W.at.door, zone: "centre-top" } : W.at[id];
   if (W[id]) return W[id].dead ? null : W[id];
   if (!at) return null;
+  const side = Math.ceil((sp.w * (SETTLE_W - 1)) / 2);
   return (W[id] = run.decorate({
-    id, zone: at.zone, at: 0.42, w: sp.w, h: sp.h, inset: 14, sink: 2, data: { el: at.el, f: 0, ...o.data },
+    // its settle (SETTLE_W) draws it wider from its foot: past its box on both sides
+    id, zone: at.zone, at: 0.42, w: sp.w, h: sp.h, inset: 14, sink: 2, reach: { l: side, r: side }, data: { el: at.el, f: 0, ...o.data },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) {
       const f = o.frame ? o.frame(box) : box.data.f, g = o.glow ? o.glow(box, f) : 0;
@@ -223,7 +225,7 @@ function prop(run, id, o = {}) {
     grow: (box) => { box.el.style.transformOrigin = "50% 100%"; return run.fx(box.el, SETTLE, { duration: 500, easing: "ease-out" }); },
   }));
 }
-const SETTLE = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.08,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
+const SETTLE_W = 1.08, SETTLE = [{ transform: "scale(.6)", opacity: 0 }, { transform: `scale(${SETTLE_W},.92)`, opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
 const candlesLit = (box) => (box.data.lit != null ? box.data.lit : lampsLit(box.ctx) ? 4 : 0);
 function scenery(run, ctx, p) {
   const W = run.wd;

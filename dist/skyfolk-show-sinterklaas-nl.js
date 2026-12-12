@@ -1,6 +1,6 @@
-// Skyfolk 0.3.0, show file "sinterklaas-nl": built from src/seasons/sinterklaas-nl.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.1, show file "sinterklaas-nl": built from src/seasons/sinterklaas-nl.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.0";
+export const version = "0.3.1";
 export const id = "sinterklaas-nl";
 export const helpers = ["diary","doors","props","sleigh","tree"];
 export default function (K) {

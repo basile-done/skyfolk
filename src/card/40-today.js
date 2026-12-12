@@ -7,7 +7,7 @@
 // The core names the today file uses (written by the build, as kit).
 const todayKit = () => ({});
 const TODAY = {
-  ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
+  ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pointer, pure }
   failed: (e) => (e && e.sfVersion
     ? "This card is from another version: reload the page."
     : `This card could not be loaded (${NAMES.todayFile} should sit next to the Skyfolk card). Tap to try again.`),
@@ -31,8 +31,8 @@ class SkyfolkTodayCard extends HTMLElement {
     return {};
   }
 
-  // Its editor sets up the whole of Skyfolk: the Skyfolk card's settings,
-  // written into that card's entry on Save (core/77-dashboard.js).
+  // Its editor has no settings: it points to the Skyfolk card's editor
+  // (SkyfolkTodayPointer, below).
   static getConfigElement() {
     return document.createElement(NAMES.todayEditorTag);
   }
@@ -43,33 +43,12 @@ class SkyfolkTodayCard extends HTMLElement {
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
     this._config = config;
     if (this._ui) this._ui.update();
-    this._tryMove();
-  }
-
-  // Settings this page's editor handed the dialog, now saved in this card's
-  // entry: moved into the Skyfolk card once no save can be under way
-  // (dashBusy: Home Assistant's card dialog closed, no today editor open,
-  // the dashboard's config unchanged for a moment), so the two saves do not
-  // cross; the first look after DASH.WAIT, then every half second. Only the
-  // page whose editor made the key moves it (DASH.ids). A card on the
-  // dashboard whose key the dashboard does not hold once all is quiet says
-  // so (dashMove's final) instead of waiting for ever.
-  _tryMove(tries = 0) {
-    clearTimeout(this._mv);
-    const p = pendingOf(this._config);
-    if (!p || !DASH.ids.has(p.id) || tries > 240) return;
-    this._mv = setTimeout(() => {
-      if (!this.isConnected) return;
-      const found = lovelaceOf(this);
-      if (found && dashBusy(found)) return this._tryMove(tries + 1);
-      dashMove(p.id, found, !!found).then(() => { if (this._ui) this._ui.update(); });
-    }, tries ? 500 : DASH.WAIT);
   }
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass);
     if (this._ui) this._ui.update();
-    editorPanel(this); // in the edit dialog's preview: the editor's panel (card/30-editor.js)
   }
 
   get hass() {
@@ -82,7 +61,6 @@ class SkyfolkTodayCard extends HTMLElement {
 
   connectedCallback() {
     SkyfolkTodayCard._live.add(this);
-    this._tryMove();
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._ui || this._loading) return;
     this._loading = true;
@@ -90,7 +68,6 @@ class SkyfolkTodayCard extends HTMLElement {
     TODAY.load().then((api) => {
       this._loading = false;
       if (!this._ui) this._ui = api.mount(this);
-      editorPanel(this);
     }).catch((e) => {
       this._loading = false;
       console.warn(`${NAMES.log}: ${e && e.message}`);
@@ -101,12 +78,58 @@ class SkyfolkTodayCard extends HTMLElement {
 
   disconnectedCallback() {
     SkyfolkTodayCard._live.delete(this);
-    clearTimeout(this._mv);
     if (this._ui) this._ui.close();
   }
 }
 SkyfolkTodayCard._live = new Set(); // the today cards on the page
 if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
+// Its editor (docs/DECISIONS.md, "Its editor is a pointer"): a few lines in
+// Home Assistant's dialog saying where Skyfolk's settings are, the Skyfolk
+// card on this view or another one (read from the page's dashboard, read
+// only). No controls: it never fires config-changed, so the dialog's Save
+// stays off and Cancel asks nothing. Its words and code are in the today
+// file (the dialog's preview card loads it anyway); the editor file is
+// never fetched for it.
+class SkyfolkTodayPointer extends HTMLElement {
+  setConfig(config) {
+    this._config = config;
+    this._draw();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  // The dashboard's configuration, as Home Assistant hands it to a card
+  // editor: where the Skyfolk card is when the page's own is not found.
+  set lovelace(lovelace) {
+    this._lovelace = lovelace;
+    this._draw();
+  }
+
+  get lovelace() {
+    return this._lovelace;
+  }
+
+  connectedCallback() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._draw();
+  }
+
+  _draw() {
+    if (!this.isConnected || !this.shadowRoot) return;
+    TODAY.load().then((api) => { if (this.isConnected) api.pointer(this); }).catch((e) => {
+      console.warn(`${NAMES.log}: ${e && e.message}`);
+      this.shadowRoot.innerHTML = `<p style="margin:8px 0;cursor:pointer;color:var(--primary-text-color)">${TODAY.failed(e)}</p>`;
+      this.shadowRoot.firstChild.addEventListener("click", () => this._draw(), { once: true });
+    });
+  }
+}
+if (!customElements.get(NAMES.todayEditorTag)) customElements.define(NAMES.todayEditorTag, SkyfolkTodayPointer);
 window.customCards = window.customCards || [];
 if (!framedPage() && !window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
   window.customCards.push({ type: NAMES.todayTag, name: NAMES.todayTitle, description: NAMES.todayDescription, preview: false });

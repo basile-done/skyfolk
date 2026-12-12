@@ -35,8 +35,8 @@ describe("dev build", () => {
     assert.equal(fake.registry.get("skyfolk-card-dev-editor"), D.SkyfolkEditorShell);
     assert.equal(fake.registry.get("skyfolk-today-card"), T.SkyfolkTodayCard);
     assert.equal(fake.registry.get("skyfolk-today-card-dev"), D.SkyfolkTodayCard);
-    assert.equal(fake.registry.get("skyfolk-today-card-editor"), T.SkyfolkTodayEditorShell);
-    assert.equal(fake.registry.get("skyfolk-today-card-dev-editor"), D.SkyfolkTodayEditorShell);
+    assert.equal(fake.registry.get("skyfolk-today-card-editor"), T.SkyfolkTodayPointer);
+    assert.equal(fake.registry.get("skyfolk-today-card-dev-editor"), D.SkyfolkTodayPointer);
     assert.equal(fake.registry.size, 9, "the dev build registers no alias");
     assert.deepEqual(window.customCards.map((c) => [c.type, c.name, c.preview]), [["skyfolk-card", "Skyfolk", false], ["skyfolk-today-card", "Skyfolk: what's on today", false], ["skyfolk-card-dev", "Skyfolk (dev)", false], ["skyfolk-today-card-dev", "Skyfolk (dev): what's on today", false]]);
     for (const c of window.customCards) assert.ok(c.description.length > 20 && !/\n/.test(c.description), c.type);

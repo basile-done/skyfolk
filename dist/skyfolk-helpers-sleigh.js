@@ -1,10 +1,10 @@
-// Skyfolk 0.3.0, helper file "sleigh": built from src/helpers/sleigh.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.1, helper file "sleigh": built from src/helpers/sleigh.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder, once, before the first show that names it (docs/DECISIONS.md, "Helper files").
-export const version = "0.3.0";
+export const version = "0.3.1";
 export const family = "sleigh";
 export default function (K) {
 "use strict";
-const { $, DECOR, LOOKS, PAL, SEASONS, blank, byTop, cardPass, cast, castPass, dropOnCards, firstBox, flyby, frameHtml, out, paint, puff, px, route, stamp } = K;
+const { $, DECOR, LOOKS, PAL, SEASONS, blank, byTop, cardPass, cast, castPass, dropOnCards, firstBox, flyby, frameHtml, headroom, line, out, paint, puff, px, route, stamp } = K;
 { // the helpers' own code
 // sleigh: a walk with stops (a gift-bringer's or anyone's), and the sleigh's fly-past (bringerPass, bringerStops, sleighArt, sleighPass, sleighAway)
 // Loaded by the shows that use one of its names (docs/DECISIONS.md, "Helper files"); dev/SEASONS.md, "Gift-bringers and the sleigh".
@@ -277,10 +277,19 @@ async function bringerPass(run, o) {
   const cards = DECOR.forPass(run.owner).filter((c) => c.room >= sp.h), pad = Math.ceil(sp.w / 2) + 6;
   const st = o.stops || null, d0 = st ? sleighStopsOf(run, st) : null, d = d0 && !d0.dead ? d0 : null;
   const out = { dir: side, done: false, filled: [] };
-  const legs0 = sleighLegs(cards, d ? d.data.spots : [], { from: (st && st.from) || 0, pad, side, w: sp.w });
-  out.done = await castPass(run, { cards, legs: legs0, pad, side, speed: (o.speed || 62) * k, cycle: (o.cycle || 480) / k, jump: F.jump, stand: F.stand != null ? F.stand : undefined },
+  const legsOn = (cs) => sleighLegs(cs, d ? d.data.spots : [], { from: (st && st.from) || 0, pad, side, w: sp.w });
+  out.done = await castPass(run, { cards, legs: legsOn(cards), pad, side, speed: (o.speed || 62) * k, cycle: (o.cycle || 480) / k, jump: F.jump, stand: F.stand != null ? F.stand : undefined },
     async (C, legs) => {
       const a = C.actor(sp, o.name || "bringer", { n: F.walk, dress: (el) => (o.dress ? o.dress(el) : LOOKS.dress(run, el, look, o.wear || {})) });
+      // Dressed, it reaches higher than its sprite (a glow, an umbrella, a
+      // prop): it walks only cards with room for all of it under the line,
+      // as cardPass does; on a card with less, the safety net (run.clear)
+      // would hold it down and sink its feet into the card's top.
+      const need = a.h - 2 + headroom(a.el);
+      if (legs && legs.some((g) => g.c.room < need)) {
+        legs = legsOn(cards.filter((c) => c.room >= need));
+        if (!legs) { delete a.el.dataset.sfTied; a.el.dataset.sfFixed = ""; run.tied = false; } // the stroll below: fixed to the screen
+      }
       if (!legs) {
         await C.stroll(a, side, Math.min(16000, ((C.vw + 2 * a.w) / a.speed) * 1000));
         return;

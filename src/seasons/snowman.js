@@ -29,14 +29,16 @@ const ART = { snowman: { frames: STAGES, pal: SNOW_PAL } };
 const sprites = lazyArt(ART);
 
 const STEP_MS = 1600;
+const POP_W = 1.1, MELT_W = 1.25; // how much wider a piece's pop and the melt draw it
 const snowing = (run) => run.ctx().family === "snow";
 
 // One snowman: a decoration on card c (by its element, so it follows the card
 // through re-measuring), at a fraction `at` along its top edge.
 function snowmanOn(run, c, at) {
-  const sp = sprites().snowman;
+  const sp = sprites().snowman, side = Math.ceil((sp.w * (MELT_W - 1)) / 2);
   return run.decorate({
-    id: "snowman", zone: "centre-top", at, w: sp.w, h: sp.h, inset: 8, sink: 2,
+    // the pop (POP_W) and the melt (MELT_W) widen it from its foot: past its box on both sides
+    id: "snowman", zone: "centre-top", at, w: sp.w, h: sp.h, inset: 8, sink: 2, reach: { l: side, r: side },
     data: { stage: 0, card: c.el },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.card),
     draw(box) {
@@ -45,7 +47,7 @@ function snowmanOn(run, c, at) {
       box.el.innerHTML = frameHtml(sp, box.data.stage);
     },
     // Melting: it sinks and spreads into the snow, then is gone.
-    leave: (g) => Promise.all([...g.querySelectorAll(".db")].map((el) => run.fx(el, [{ transform: "scale(1,1)", opacity: 1 }, { transform: "scale(1.25,.2)", opacity: 0 }], { duration: 1400, easing: "ease-in", fill: "forwards" }).finished)),
+    leave: (g) => Promise.all([...g.querySelectorAll(".db")].map((el) => run.fx(el, [{ transform: "scale(1,1)", opacity: 1 }, { transform: `scale(${MELT_W},.2)`, opacity: 0 }], { duration: 1400, easing: "ease-in", fill: "forwards" }).finished)),
     keep: () => snowing(run),
   });
 }
@@ -58,7 +60,7 @@ async function build(run, d) {
     d.data.stage = s;
     for (const box of d.boxes.values()) {
       setFrame(box.el.firstChild, sp, s);
-      run.fx(box.el, [{ transform: "scale(1.1,.9)" }, { transform: "scale(1,1)" }], { duration: 280, easing: "ease-out" });
+      run.fx(box.el, [{ transform: `scale(${POP_W},.9)` }, { transform: "scale(1,1)" }], { duration: 280, easing: "ease-out" });
       puff(run, box.x + box.w / 2, box.y + box.h - 4, { parent: d.g, n: 5, spread: 22 });
     }
     if (!(await run.sleep(STEP_MS))) return false;
