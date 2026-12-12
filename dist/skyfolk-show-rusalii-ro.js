@@ -5,7 +5,7 @@ export const id = "rusalii-ro";
 export const helpers = ["wind"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, PAL, SEASONS, breath, breather, castPass, defineSeason, follow, fr, frameHtml, imgHtml, keepChoice, lazyArt, line, orthodoxEaster, out, puff, px, rise, route, rule, settleIn, shown, snowTop, sway, sweat, windOf } = K;
+const { $, DATE, DECOR, PAL, SEASONS, breath, breather, castPass, defineSeason, follow, fr, frameHtml, glowOver, imgHtml, keepChoice, lazyArt, line, orthodoxEaster, out, puff, px, rise, route, rule, settleIn, shown, snowTop, sway, sweat, windOf } = K;
 { // the show's own code
 // rusalii-ro: Rusalii (Orthodox Pentecost, Easter +49, Sunday and Monday) with the Călușari (lead-up Fri–Sat: green walnut and lime branches on the cards, the dancers arrive one at a time to stretch and practise the leap, the flag is planted; the days: the troupe dances the Căluș along the card tops behind the flag, stick taps, bells and the high leap passing down the line like a wave, a fiddler keeps time, on Monday the masked Mut tags along; afterglow Tue–Wed: the branches wilt, the dancers walk home, the flag bearer leaves last with the pole, one dancer rests on a card fanning himself with his hat)
 //
@@ -385,15 +385,28 @@ function leavesDecor(run, S, plan) {
 }
 
 // One thing standing on one card (the flag, the fiddler, the rester).
+// extra.room: px kept in the box over the picture, for the visible part of
+// a lantern's glow (glowRoom), so it stays in the box and, where the box is
+// lowered onto a stand-in card on one row of cards, under the keep-clear
+// line; draw places things from the picture's top, moved down by it.
 function standOn(run, id, sp, at, sink, avoid, draw, extra = {}) {
+  const { room = 0, ...rest } = extra;
   return run.decorate({
-    id, zone: "centre-top", at, w: sp.w, h: sp.h, inset: 10, sink,
+    id, zone: "centre-top", at, w: sp.w, h: sp.h + room, inset: 10, sink,
     data: { cards: new Set() },
     pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 80 && !avoid().has(c.el)),
-    draw, grow: (box) => settleIn(run, box),
-    ...extra,
+    draw: (box) => {
+      draw(box);
+      if (room) for (const c of box.el.children) c.style.top = `${(parseFloat(c.style.top) || 0) + room}px`;
+    },
+    grow: (box) => settleIn(run, box),
+    ...rest,
   });
 }
+// How far a glow of size px centred y px down a picture reaches over it,
+// pulse included (glowOver), in whole px.
+const glowRoom = (size, y) => Math.max(0, Math.ceil(glowOver(size, y)));
+const FLAG_GLOW = { size: 90, x: 26, y: 34 }, FIDDLER_GLOW = 80;
 
 function flagDecor(run, S, avoid) {
   const sp = S.flag;
@@ -403,11 +416,13 @@ function flagDecor(run, S, avoid) {
     if (lanterns(ctx)) {
       const L = S.lantern, g = document.createElement("div");
       g.className = "glow";
-      g.style.cssText = `width:90px;height:90px;left:${26 - 45}px;top:${34 - 45}px`;
+      const G = FLAG_GLOW;
+      g.style.cssText = `width:${G.size}px;height:${G.size}px;left:${G.x - G.size / 2}px;top:${G.y - G.size / 2}px`;
       box.el.insertBefore(g, box.el.firstChild);
       box.el.insertAdjacentHTML("beforeend", imgHtml(L, 26 - L.w / 2, 30));
     }
   }, {
+    room: glowRoom(FLAG_GLOW.size, FLAG_GLOW.y),
     // pulled up by the bearer: it rises and fades (run.fx: no higher than the
     // keep-clear line, on a box lowered onto a stand-in card)
     leave: (g) => run.fx(g, [{ transform: "none", opacity: 1 }, { transform: "translateY(-30px)", opacity: 0 }], { duration: 700, easing: "ease-in", fill: "forwards" }).finished,
@@ -421,15 +436,15 @@ function fiddlerDecor(run, S, avoid, cycle) {
     if (lanterns(box.ctx || {})) {
       const g = document.createElement("div");
       g.className = "glow";
-      g.style.cssText = `width:80px;height:80px;left:${sp.w / 2 - 40}px;top:${sp.h / 2 - 40}px`;
+      g.style.cssText = `width:${FIDDLER_GLOW}px;height:${FIDDLER_GLOW}px;left:${sp.w / 2 - FIDDLER_GLOW / 2}px;top:${sp.h / 2 - FIDDLER_GLOW / 2}px`;
       box.el.insertBefore(g, box.el.firstChild);
     }
-  });
+  }, { room: glowRoom(FIDDLER_GLOW, sp.h / 2) });
   // notes rise in time with the dance
   let k = 0;
   const tick = () => {
     if (d.dead || d.leaving || run.dead) return;
-    if (DECOR.state === "shown") for (const box of d.boxes.values()) floatUp(run, d.g, k++ % 2 ? S.noteW : S.noteY, box.x + 6 + Math.random() * 6, box.y + 6);
+    if (DECOR.state === "shown") for (const box of d.boxes.values()) floatUp(run, d.g, k++ % 2 ? S.noteW : S.noteY, box.x + 6 + Math.random() * 6, box.y + box.h - sp.h + 6);
     run.later(cycle * 2, tick);
   };
   run.later(600, tick);
