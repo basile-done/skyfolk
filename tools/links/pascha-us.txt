@@ -8,7 +8,7 @@ Holy Saturday, afternoon: candles taken from the jar on the covered table, unlit
 Holy Saturday, evening: the church lit, people gathering at its door, no flame passed | pascha-us:lead:2,clear-night,night,rising:0,11
 Holy Saturday, dusk, snow: snow on the church roof and on heads, candles unlit | pascha-us:lead:2,snowy,dusk,freezing,-3
 Easter Sunday, small hours: windows dark one by one, the door candle, the flame passed down the crowd | pascha-us:day,clear-night,night,rising,8
-Easter Sunday, small hours, wind: the walk home leftwards, flames leaning, backs turned once | pascha-us:day,windy,night,rising,9
+Easter Sunday, small hours, wind: the flame passed down the crowd, the flames leaning (the walk home into the wind comes on the next sequence) | pascha-us:day,windy,night,rising,9
 Easter Sunday, small hours, rain: umbrellas and paper cups, the crowd still there | pascha-us:day,rainy,night,rising,10
 Easter Sunday, morning: the table laid, the pan brought | pascha-us:day,sunny,morning,rising,15
 Easter Sunday, afternoon: eggs knocked end to end, the whole one lifted | pascha-us:day,sunny,afternoon,19

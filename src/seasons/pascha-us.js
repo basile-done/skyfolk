@@ -175,8 +175,9 @@ const DOOR_FLOWERS = ["..e.e.e..", ".nrPnrPn.", "PnrnPnrnP", "rnPnrnPnr", ".eeee
 const STANDING = ["..b..", "..b..", "..b..", "..b..", "..b..", ".bbb."];
 // The thin candle, 5 × 10: 0 unlit, 1 lit, 2 lit and leaning, 3–5 the same in a paper cup.
 const STICK = Array(8).fill("..W..");
-const CANDLE_0 = [".....", "..k..", ...STICK], CANDLE_1 = ["..t..", "..f..", ...STICK], CANDLE_2 = ["...t.", "..f..", ...STICK];
-const cupped = (rows) => fr(rows, { 4: "j.W.j", 5: "jjjjj" });
+const CANDLE_0 = [".....", "..k..", ...STICK], CANDLE_1 = ["..t..", "..f..", ...STICK], CANDLE_2 = ["....t", "...f.", ...STICK];
+// the paper cup: a solid red cup round the candle (no bar across the stick)
+const cupped = (rows) => fr(rows, { 4: "RRRRR", 5: "RRRRR", 6: ".RRR." });
 const CANDLE = [CANDLE_0, CANDLE_1, CANDLE_2, cupped(CANDLE_0), cupped(CANDLE_1), cupped(CANDLE_2)];
 const TABLE_CANDLE = [CANDLE_0, CANDLE_1].map((r) => [...r, ".jjj.", "jjjjj"]);
 // The table, 64 × 10: plain wood, a white runner. The things on it.
@@ -298,7 +299,7 @@ function layout(cards, need) {
 }
 
 // ---- the things on the cards
-const TB = { w: 132, h: 66 }, CH = { w: 92, h: 60 };
+const TB = { w: 132, h: 66 }, CH = { w: 92, h: 60 }, DOOR_X = 26;
 // Where the things go on the table (art columns), per set.
 const AX = {
   thu: { pot: 1, tray: 12, bread: 27, bowl: 47 }, cover: { bread: 3, bowl: 28, cloths: [1, 23], bundle: 52 },
@@ -344,7 +345,8 @@ function candleHtml(TY, ax) {
 function churchHtml(d) {
   const S = sprites(), H = CH.h;
   let h = "";
-  if (d.door) h += steadyGlowHtml(26, 15, H - 32, { opacity: 0.6 }) + frameHtml(S.stand, 0, 8, H - S.stand.h) + frameHtml(S.candle, d.cup ? 4 : 1, 8, H - 36, { attrs: 'data-pa="door-candle"' });
+  // the door candle stands right at the church's door side
+  if (d.door) h += steadyGlowHtml(26, DOOR_X + 7, H - 32, { opacity: 0.6 }) + frameHtml(S.stand, 0, DOOR_X, H - S.stand.h) + frameHtml(S.candle, d.cup ? 4 : 1, DOOR_X, H - 36, { attrs: 'data-pa="door-candle"' });
   if (d.flowers) h += frameHtml(S.flowers, 0, 24, H - S.flowers.h, { attrs: 'data-pa="door-flowers"' });
   return h + frameHtml(S.church, d.f + (d.snow ? 4 : 0), 40, H - S.church.h, { attrs: `data-pa="church" data-dark="${d.f}"` });
 }
@@ -450,7 +452,9 @@ async function atTable(run, ctx, cast, beat) {
     const M = cast.map((q) => Object.assign(member(C, run, look, q.who, q), { q }));
     const lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1);
     const ins = await Promise.all(M.map(async (m, i) => {
-      const from = m.from < 0 ? lo : hi, dir = m.from < 0 ? 1 : -1, x = Math.min(hi, Math.max(lo, m.q.x(T)));
+      // dropped in close beside the table, not at the far ends of a wide card
+      const near = legs ? (m.from < 0 ? Math.max(lo, box.x - 30) : Math.min(hi, box.x + box.w + 30)) : null;
+      const from = near != null ? near : m.from < 0 ? lo : hi, dir = m.from < 0 ? 1 : -1, x = Math.min(hi, Math.max(lo, m.q.x(T)));
       m.home = from;
       if (!(await C.wait(i * 700))) return false;
       if (legs) { if (!(await C.drop(m.a, L, from, dir))) return false; } else if (!(await fadeInAt(C, m.a, from, L.y, dir, 400))) return false;
@@ -723,7 +727,7 @@ async function light(run, ctx, p, D) {
   const S = sprites(), look = LOOKS.of(ctx), cl = candleLook(ctx), K = churchLeg(run), ch = propLive(run.pa.church);
   const who = crowdOf(innerWidth < 600 ? 3 : 5);
   await castPass(run, { side: 1, legs: K ? [K.L] : null, speed: 40, stand: STAND }, async (C, legs) => {
-    const L = legs ? K.L : edgeLeg(1), door = legs ? K.box.x + 15 : innerWidth / 2 + 60, lo = Math.min(L.x0, L.x1);
+    const L = legs ? K.L : edgeLeg(1), door = legs ? K.box.x + DOOR_X + 7 : innerWidth / 2 + 60, lo = Math.min(L.x0, L.x1);
     const xs = who.map((_, i) => door - 14 - i * 26).filter((x, i) => i < 2 || x >= lo);
     const M = xs.map((x, i) => member(C, run, look, who[i], { candle: { lit: !legs && i === 0, cup: cl.cup, lean: cl.lean } }));
     const X = { C, L };
