@@ -153,13 +153,18 @@ describe("the art", () => {
     for (const [k, g] of Object.entries(I.GLYPHS)) for (const r of g) assert.match(r, /^[c.]+$/, k);
     assert.equal(I.SLOTS.length, I.MAX);
   });
-  test("the chalk layer and the house windows' marks hold only chalk colours", () => {
-    for (const f of I.KRIJT) for (const r of f) assert.match(r, /^[.cC]*$/);
+  test("the chalk layer and the house windows' marks hold only chalk colours (and the dark edge that keeps them readable on a lit pane)", () => {
+    for (const f of I.KRIJT) for (const r of f) assert.match(r, /^[.cCO]*$/);
     assert.equal(I.KRIJT.length, 14);
     for (let k = 1; k <= 6; k++) assert.equal(used([I.KRIJT[k]]).has("c"), true, `${k} marks`);
+    for (let k = 1; k <= 6; k++) {
+      // every drawn mark is edged: each chalk pixel with a clear neighbour has the dark edge there instead
+      const f = I.KRIJT[k];
+      f.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "c") for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) assert.notEqual((f[y + dy] || "")[x + dx], ".", `krijt ${k} (${x}, ${y})`); }));
+    }
     for (const lit of [0, 1]) for (let k = 1; k < 6; k++) {
       const a = I.RAAM[lit * 6], b = I.RAAM[lit * 6 + k];
-      b.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== a[y][x]) assert.ok("cC".includes(ch), `raam ${lit * 6 + k} (${x}, ${y}) ${ch}`); }));
+      b.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== a[y][x]) assert.ok("cCO".includes(ch), `raam ${lit * 6 + k} (${x}, ${y}) ${ch}`); }));
     }
   });
   test("colours: the set's colour pairs; every face is the core's skin", () => {
