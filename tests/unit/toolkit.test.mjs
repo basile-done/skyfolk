@@ -1117,7 +1117,7 @@ describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and 
       assert.equal(fx[8].kf[2].transform, "translate(0px,-6px) scale(1)", "nested 16 px down a box whose top is 10 px over the line: 6 px of rise");
     } finally { document.createElement = keep; }
   });
-  test("run.clear: a particle anywhere in a decoration is held under the line from where the tops up to its group put it; two translations read as one on the stage too (#123)", () => {
+  test("run.clear: a particle anywhere in a decoration, a box and a whole group are held under the line from where the tops up to its group put them; two translations, or a move along one axis, read as one (#123)", () => {
     const stage = { dataset: {} }, run = { stage };
     const clear = (el, kf) => T.ShowRun.prototype.clear.call(run, el, kf);
     const part = (parentNode, top = 0) => ({ classList: { contains: () => false }, closest: () => null, dataset: {}, parentNode, style: { top: `${top}px`, height: "6px" } });
@@ -1131,8 +1131,20 @@ describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and 
     const weather = { dataset: { sfDecor: "caps", sfWeather: "" }, style: {} };
     assert.equal(clear(part(weather, 0), up), up, "not the weather's");
     assert.equal(clear(part({ dataset: {}, style: {} }, 0), up), up, "not in a decoration");
-    const boxEl = { ...part(group, 0), classList: { contains: (c) => c === "db" } };
-    assert.equal(clear(boxEl, up), up, "a box itself: DECOR placed it");
+    // a box itself and a decoration's whole group (a hop, a leave) are held the same way
+    const boxEl = { ...part(group, T.KEEP.y + 4), classList: { contains: (c) => c === "db" } };
+    assert.deepEqual(ys(clear(boxEl, up)), ["translate(0px,0px)", "translate(0px,-4px)"], "a box 4 px under the line: 4 px of rise");
+    const low = { ...part(group, T.KEEP.y + 200), classList: { contains: (c) => c === "db" } };
+    assert.equal(clear(low, up), up, "a box far under the line: as given");
+    const leave = [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-26px)", opacity: 0 }];
+    const g2 = { classList: { contains: () => false }, closest: () => null, dataset: { sfDecor: "share" }, parentNode: {}, style: {},
+      children: [{ classList: { contains: (c) => c === "db" }, style: { top: `${T.KEEP.y + 1}px`, height: "40px" } }, { classList: { contains: () => false }, style: { top: "0px" } }] };
+    assert.deepEqual(clear(g2, leave).map((k) => [k.transform, k.opacity]), [["translate(0px,0px)", 1], ["translate(0px,-1px)", 0]], "a group leaving: held from the top of its boxes (a particle in it at 0 is not one)");
+    const capsGroup = { ...g2, dataset: { sfDecor: "caps", sfWeather: "" } };
+    assert.equal(clear(capsGroup, leave), leave, "not the weather's group");
+    assert.equal(clear({ ...g2, children: [] }, leave), leave, "a group with no box: as given");
+    const hop = [{ transform: "translateY(0)" }, { transform: "translateY(-10px)", offset: 0.25 }, { transform: "translateY(0)" }];
+    assert.deepEqual(ys(clear(part(box, 0), hop)), ["translate(0px,0px)", "translate(0px,-4px)", "translate(0px,0px)"], "a hop along one axis in a box 4 px under the line");
     const y = T.KEEP.y + 10, spark = [{ transform: `translate(5px,${y}px) translate(0px,0px)` }, { transform: `translate(5px,${y}px) translate(3px,-40px)` }];
     assert.deepEqual(ys(clear(part(stage), spark)), [`translate(5px,${y}px)`, `translate(8px,${Math.round(T.KEEP.y)}px)`], "on the stage: folded and held at the line");
     const still = [{ transform: `translate(5px,${y}px) translate(0px,0px)` }, { transform: `translate(5px,${y}px) translate(0px,-4px)` }];
@@ -1468,7 +1480,7 @@ describe("a halt (a scroll) ends card-tied moves, never a flyby's flight", () =>
     const a = { cancelled: false, commitStyles() {}, cancel() { if (!this.cancelled) { this.cancelled = true; if (this.oncancel) this.oncancel(); } } };
     return a;
   } });
-  const bare = () => Object.assign(Object.create(T.ShowRun.prototype), { dead: false, halted: false, tied: true, holds: 0, cur: null, _a: new Set(), clear: (e, kf) => kf });
+  const bare = () => Object.assign(Object.create(T.ShowRun.prototype), { dead: false, halted: false, tied: true, holds: 0, cur: null, _a: new Set(), onHalt: new Set(), clear: (e, kf) => kf });
   test("a flyby started after the cast's move: the halt cancels the cast's move and leaves the flight", async () => {
     const run = bare(), walker = el(false), flyer = el(true);
     const walk = run.move(walker, [{}, {}], 5000), wa = run.cur;
