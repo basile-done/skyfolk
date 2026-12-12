@@ -129,13 +129,14 @@ const RIDER_WIND = RIDER.map((f) => dots(f, [[1, 6, "R"], [2, 6, "R"], [0, 7, "R
 const RIDER_FRAMES = { walk: 4, jump: 4, stand: 5, give: 6 };
 
 // The doormat with the shoe and the bowl, 16 × 10: 0 the bare mat; 1 the
-// shoe with a carrot, the bowl full (iced in a frost, snow on the toe in
+// shoe with a carrot, the bowl full (iced, and rime on the mat and the toe,
+// in a frost all night; snow on the toe in
 // snow); 2 the treat in the shoe, the carrot gone, the bowl half (full in
 // rain, drunk dry in the heat); 3 the shoe empty. v: treat (mandarijn,
 // pakje, letter), ice, snow, bowl2 (half, full, empty).
 const SHOE = ["SS.......", "SaaSS....", "SSSSSSSS.", "aaaaaaaaa"];
 const CARROT = ["L..L", ".LL.", ".CC.", ".CC.", ".C.."];
-const BOWL = { full: ["gWWWg", "gWWWg", ".ggg."], half: ["g...g", "gWWWg", ".ggg."], empty: ["g...g", "g...g", ".ggg."], iced: ["gZZZg", "gZZZg", ".ggg."] };
+const BOWL = { full: ["gWWWg", "gWWWg", ".ggg."], half: ["g...g", "gWWWg", ".ggg."], empty: ["g...g", "g...g", ".ggg."], iced: ["nZnZn", "gZZZg", ".ggg."] };
 const TREAT_IN = { mandarijn: [".L.", "OOO", "OOO", ".O."], pakje: ["rGr", "GGG", "rGr", "rGr"], letter: ["FFKK", "FFFK", "FFFF", "FFFF", "FFFF"] };
 const MAT = ["MMMMMMMMMMMMMMMM", "MaMaMaMaMaMaMaMa"];
 function shoeFrames(v = {}) {
@@ -143,8 +144,15 @@ function shoeFrames(v = {}) {
   const t = TREAT_IN[v.treat] || TREAT_IN.mandarijn, tx = v.treat === "letter" ? 2 : 3, ty = 5 - t.length;
   const one = stamp(stamp(shoe(base), CARROT, 2, 1), BOWL[v.ice ? "iced" : "full"], 11, 5);
   const b2 = BOWL[v.bowl2] || BOWL.half;
-  return [base, v.snow ? dots(one, [[2, 3, "n"], [3, 3, "n"], [7, 5, "n"], [8, 5, "n"], [9, 5, "n"], [11, 4, "n"], [15, 4, "n"]]) : one, stamp(stamp(shoe(base), t, tx, ty), b2, 11, 5), stamp(shoe(base), b2, 11, 5)];
+  const fr4 = [base, v.snow ? dots(one, [[2, 3, "n"], [3, 3, "n"], [7, 5, "n"], [8, 5, "n"], [9, 5, "n"], [11, 4, "n"], [15, 4, "n"]]) : one, stamp(stamp(shoe(base), t, tx, ty), b2, 11, 5), stamp(shoe(base), b2, 11, 5)];
+  return v.ice ? fr4.map((f, i) => rime(i ? stamp(f, BOWL.iced, 11, 5) : f)) : fr4;
 }
+// Rime in a frost: the mat white with hoar, the shoe's toe and the
+// bowl's rim frosted (the water in the bowl stays ice all night).
+const rime = (rows) => dots(rows, [
+  ...Array.from({ length: 16 }, (_, x) => [x, 8, x % 2 ? "n" : "Z"]), ...Array.from({ length: 8 }, (_, k) => [2 * k + 1, 9, "Z"]),
+  ...(rows[6][2] === "S" ? [[5, 5, "n"], [6, 5, "Z"], [7, 6, "n"], [8, 6, "Z"], [9, 6, "n"]] : []),
+]);
 const SHOE_EMPTY = 0, SHOE_SET = 1, SHOE_FILLED = 2, SHOE_TAKEN = 3;
 // The treat by days to go: a mandarin on 7, 5 and 3, a parcel on 6, 4 and 2, the wrapped letter on 1 and on the day.
 const treatOf = (togo) => (togo <= 1 ? "letter" : togo % 2 ? "mandarijn" : "pakje");

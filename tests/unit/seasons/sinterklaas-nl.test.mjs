@@ -188,6 +188,9 @@ describe("sinterklaas-nl: sprites and content", () => {
       assert.doesNotMatch(f[0].join(""), /S/, "frame 0 the bare mat");
     }
     assert.match(shoeFrames({ ice: true })[1].join(""), /Z/);
+    for (const f of shoeFrames({ ice: true, treat: "letter" })) assert.match(f[8], /^(Zn){8}$/, "rime on the mat in a frost, every frame");
+    for (const f of shoeFrames({ ice: true, bowl2: "half" }).slice(1)) assert.equal(f[5].slice(11), "nZnZn", "the bowl stays iced all night");
+    for (const f of shoeFrames({})) assert.doesNotMatch(f.join(""), /Z/, "no rime without a frost");
     assert.doesNotMatch(shoeFrames({ bowl2: "empty" })[2].join(""), /W/);
     assert.match(shoeFrames({ snow: true })[1].join(""), /n/);
   });
