@@ -94,7 +94,10 @@ describe("De Vierdaagse", () => {
   h.test("Thursday afternoon in the heat: the walkers sit in the tree's shade", async (p) => {
     await install(p);
     await until(p, () => T.decor("vd-boom").length === 1 && T.decor("vd-boom")[0].querySelector("[data-shade]"), null, 15000);
-    await until(p, () => __seen("walker").filter((a) => [12, 13, 14].includes(__frame(a))).length >= 2, null, 40000);
+    await until(p, () => __seen("walker").filter((a) => [12, 13, 14].includes(__frame(a))).length >= 3, null, 40000);
+    // spread out, not one clump: the sitters' middles a body apart
+    const xs = await p.evaluate(() => __seen("walker").filter((a) => [12, 13, 14].includes(__frame(a))).map((a) => { const r = __rect(a); return (r.left + r.right) / 2; }).sort((a, b) => a - b));
+    for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] >= 24, `sitters ${Math.round(xs[i] - xs[i - 1])} px apart: ${xs.map(Math.round)}`);
   }, { mode: "window", cfg: cfg(2, { ...SUN, temperature: 33 }), timeout: 90000 });
 
   h.test("Thursday afternoon in rain: umbrellas, and nobody sits", async (p) => {
