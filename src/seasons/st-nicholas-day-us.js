@@ -197,6 +197,7 @@ const ZED = [["ggg", ".g.", "ggg"]];
 const art = (frames, o) => ({ frames, pal: SN_PAL, ...o });
 const ART = {
   kid: art(KIDS.kid), tot: art(KIDS.tot),
+  kidSnow: art(snowTop(KIDS.kid, { rel: true }), { ring: false }), totSnow: art(snowTop(KIDS.tot, { rel: true }), { ring: false }),
   house: art([0, 1, 2].map(house)), door: art([0, 1, 2, 3, 4].map(door), { ring: false }),
   shoes: art([DULL, SHINY, FULL, REST].map(shoes)), pair: art(PAIR), treat: art(TREAT), carrot: art(CARROT),
   hoodSnow: art(HOOD_SNOW, { ring: false }), zed: art(ZED),
@@ -268,70 +269,19 @@ async function swap(run, d, key, v, ms = 500) {
   await Promise.all(fades);
   return !d.dead && !run.dead;
 }
-// Text and icons on the view (viewport rects): what a thing standing on a
-// card must leave readable on the card above it.
-const INK_TAGS = new Set(["svg", "img", "canvas", "video", "input", "ha-icon", "ha-state-icon", "ha-svg-icon", "ha-slider", "ha-control-slider"]);
-function inkRects(run, root) {
-  const res = [], stack = [root || document.body], r = document.createRange();
-  for (let seen = 0; stack.length && seen < 8000; seen++) {
-    const n = stack.pop();
-    if (n.nodeType === 3) {
-      if (!n.data.trim()) continue;
-      r.selectNodeContents(n);
-      for (const b of r.getClientRects()) if (b.width && b.height) res.push(b);
-      continue;
-    }
-    if (n.nodeType !== 1 && n.nodeType !== 11) continue;
-    const tag = n.localName;
-    if (n === run.owner || tag === "style" || tag === "script" || tag === "template" || (n.id && [NAMES.decor, NAMES.show, NAMES.layer].includes(n.id))) continue;
-    if (INK_TAGS.has(tag)) { const b = n.getBoundingClientRect(); if (b.width && b.height) res.push(b); continue; }
-    if (n.shadowRoot) stack.push(n.shadowRoot);
-    for (let c = n.lastChild; c; c = c.previousSibling) stack.push(c);
-  }
-  return res;
-}
-// The first place, in the order of the cards in list (on each from the
-// middle out), where a w × h box standing on a card covers no text or icon;
-// else the least covered one. → { el, at (its middle as a share of the
-// card's width), cover }, or null.
-function clearSpot(run, list, w, h, o = {}) {
-  const inset = o.inset || 0, sink = o.sink || 0, pad = 3, ink = list.length ? inkRects(run, DECOR.forDecor(run.owner).root) : [];
-  let best = null;
-  for (const c of list) {
-    const span = c.width - 2 * inset - w, y0 = c.top + sink - h - pad, y1 = c.top + sink;
-    if (span < 0) continue;
-    const n = Math.max(2, Math.round(span / 8)), ts = [...Array(n + 1).keys()].map((k) => k / n).sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5));
-    for (const t of ts) {
-      const x0 = c.left + inset + span * t, x1 = x0 + w;
-      let cover = 0;
-      for (const b of ink) {
-        const dx = Math.min(x1 + pad, b.right) - Math.max(x0 - pad, b.left), dy = Math.min(y1, b.bottom) - Math.max(y0, b.top);
-        if (dx > 0 && dy > 0) cover += dx * dy;
-      }
-      if (!best || cover < best.cover) best = { el: c.el, at: (x0 + w / 2 - c.left) / c.width, cover };
-      if (!cover) return best;
-    }
-  }
-  return best;
-}
-// The house's card, kept for the window: one of the first four wide cards
-// by top with room above it (where the card above is empty), at a place
-// that leaves the text of the card above readable; else a narrower card.
+// The house's card, kept for the window: a wide card with room above it,
+// the cards with an empty spot of the house's size above them first; else
+// a narrower one. The core slides the house to the emptiest stretch of it.
 const NEED = 170, SMALL = 110;
 function houseOn(run, S, P, ctx) {
   const H = run.sn;
   if (H.house && !H.house.dead && firstBox(H.house)) return H.house;
   if (H.house && !H.house.dead) DECOR.retire(H.house);
   const cards = DECOR.forDecor(run.owner), own = ownCard(run);
-  const fit = (need) => byTop(cards, (c) => c.width >= need && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75);
-  const roomy = (c) => (c.room != null ? c.room : c.top - KEEP.y) >= 70, wide = fit(NEED), first = [...wide.filter(roomy), ...wide.filter((c) => !roomy(c))];
-  const mix = [...first.slice(0, 4).sort(() => Math.random() - 0.5), ...first.slice(4)], o = { sink: 2 };
-  const a = clearSpot(run, mix, S.house.w, S.house.h, { ...o, inset: 30 });
-  const b = (!a || a.cover) && clearSpot(run, fit(SMALL).filter((c) => c.width < NEED), S.house.w, S.house.h, { ...o, inset: 4 });
-  const at = b && (!a || b.cover < a.cover) ? b : a;
+  const spot = { w: S.house.w, up: S.house.h }, at = pickCard(cards, NEED, { own, room: 70, spot }) || pickCard(cards, SMALL, { own, spot });
   if (!at) return (H.house = null);
   H.house = run.decorate({
-    id: "stoop", zone: "centre-top", at: at.at, inset: 4, sink: 2, w: S.house.w, h: S.house.h, pick: onCardEl(at.el), grow: fadeIn, leave: fadeOut,
+    id: "stoop", zone: "centre-top", at: 0.5, inset: 4, sink: 2, w: S.house.w, h: S.house.h, pick: onCardEl(at.el), grow: fadeIn, leave: fadeOut,
     data: { ...stateOf(P, ctx), el: at.el },
     draw: (box) => { box.el.innerHTML = SLOTS.map((k) => slotHtml(S, k, box.data)).join(""); },
   });
@@ -345,9 +295,12 @@ const WHO = { kid: { name: "kid" }, tot: { name: "tot" }, ball: { name: "ball" }
 const pose = (X, a, f, d) => X.C.pose(a, f, d);
 const wait = (X, ms) => $(X.C.wait(ms));
 const hold = (X, a, f, ms, d) => $(X.C.hold([[a, f, d]], ms, 420));
-function actor(X, kind) {
+// out: out of doors, away from the hood (an umbrella in rain, snow on the head)
+const UMB_AT = { kid: [4, -12], tot: [2, -12] };
+function actor(X, kind, out = false) {
   const { C, S, run, look } = X, k = look.hurry ? LOOKS.HURRY : 1;
-  const dress = (el) => LOOKS.dress(run, el, look, { glow: 60, mouth: kind === "kid" ? [6, 9] : [5, 8] });
+  const wear = out ? { umbrella: UMB_AT[kind], strips: { snow: S[`${kind}Snow`] } } : {};
+  const dress = (el) => LOOKS.dress(run, el, look, { glow: 60, mouth: kind === "kid" ? [6, 9] : [5, 8], ...wear });
   const a = C.actor(S[kind], WHO[kind].name, { speed: 48 * k, cycle: 480 / k, dress });
   a.kind = kind;
   return a;
@@ -361,13 +314,15 @@ function holdThing(a, sp, f, at, mid) {
 const letGo = (a) => a.el.querySelectorAll('[data-look="held"]').forEach((e) => e.remove());
 const pairOf = (a, shiny) => (a.kind === "kid" ? 0 : 2) + (shiny ? 1 : 0);
 // Places on the house's card: x of the door, the shoes and the sill, the
-// two seats on the step, and the stretch beside the house.
+// two seats on the step (both under the hood, which spans x 1 to 31: the
+// younger child by its own small shoes), and the stretch beside the house.
+const TOT_AT = [26, 24]; // the younger child's places: by its shoes, seated
 function spots(X) {
   const b = firstBox(X.house), L = X.L;
   if (!b) throw STOP;
   const at = (px) => onLeg(L, b.x + px);
   return {
-    door: at(bx(9.5)), kidShoes: at(bx(14)), totShoes: at(bx(34.5)), sill: at(bx(37)), kidSeat: at(bx(8)), totSeat: at(bx(40)),
+    door: at(bx(9.5)), kidShoes: at(bx(14)), totShoes: at(bx(TOT_AT[0])), sill: at(bx(37)), kidSeat: at(bx(8)), totSeat: at(bx(TOT_AT[1])),
     left: b.x, right: b.x + b.w, b,
   };
 }
@@ -648,7 +603,9 @@ const SCENES = {
   },
 };
 // Without a route to the house's card: its change plays by itself on the
-// scene's timing while one child walks along the bottom of the screen.
+// scene's timing; one child walks along the bottom of the screen, out of
+// doors, after it (in the small hours, once the shoes are full: nobody is
+// in view while they fill).
 async function houseOnly(X) {
   const { run, house: d, P, D } = X;
   if (!(await run.sleep(4000))) return false;
@@ -660,10 +617,11 @@ async function houseOnly(X) {
   return true;
 }
 function stroll(X0) {
-  const { run, side, ctx } = X0, eve = ctx.part === "lead";
+  const { run, side, ctx, D } = X0, eve = ctx.part === "lead";
   return castPass(run, { side, legs: null }, async (C) => {
-    const X = { ...X0, C }, a = actor(X, eve ? "kid" : "tot");
-    if (eve) holdThing(a, X.S.pair, pairOf(a, true), "carry", true); else holdThing(a, X.S.treat, 0, "carry");
+    const X = { ...X0, C }, a = actor(X, eve ? "kid" : "tot", true);
+    // the orange only once the shoes have been filled
+    if (eve) holdThing(a, X.S.pair, pairOf(a, true), "carry", true); else if (D.st.filled || D.st.found) holdThing(a, X.S.treat, 0, "carry");
     return C.stroll(a, side, 11000);
   });
 }
@@ -686,7 +644,10 @@ async function show(run, ctx) {
   if (house) await prime(run, house, P, ctx);
   if (house && (ctx.family === "rain" || ctx.family === "storm")) drips(run, house);
   const el = house && house.data.el, r = el && routeToCard(run, el, side, { room: 48 });
-  if (!r) { await Promise.all([stroll(X0), house ? houseOnly(X0) : true]); return run.sleep(1200); }
+  if (!r) {
+    if (P.now === "fill") { if (house && !(await houseOnly(X0))) return; await stroll(X0); } else await Promise.all([stroll(X0), house ? houseOnly(X0) : true]);
+    return run.sleep(1200);
+  }
   await castPass(run, { side, legs: r.legs, stand: F.stand, speed: 48, cycle: 480 }, async (C, legs) => {
     const L = legs[r.k];
     stretchLeg(L, L.x0 - legDir(L) * 220, L.x1 + legDir(L) * 220, 8);
@@ -701,7 +662,7 @@ defineSeason({
   aka: ["St. Nicholas Day"],
   since: "0.3.1",
   cultures: ["usa"],
-  region: "Wisconsin and Ohio",
+  region: ["Wisconsin", "Ohio"],
   date: DATE.fixed(12, 6),
   parts: { lead: { days: 1 }, after: { days: 0 } },
   play: show,
@@ -713,7 +674,7 @@ defineSeason({
     decor: { name: "the house front", id: "stoop", min: 1 },
   },
   internals: {
-    ART, sprites, KIDS, F, HANDS, SCENES, SLOTS, MARKS, OPENED, KEEPS_IN, DULL, SHINY, FULL, REST, DOOR_AT, SHOES_AT, CARROT_AT, PANE, TREAT, PAIR,
+    ART, sprites, KIDS, F, HANDS, SCENES, SLOTS, MARKS, OPENED, KEEPS_IN, DULL, SHINY, FULL, REST, DOOR_AT, SHOES_AT, CARROT_AT, PANE, TREAT, PAIR, TOT_AT,
     plan, marked, wallOf, stateOf, house, door, shoes,
   },
 });

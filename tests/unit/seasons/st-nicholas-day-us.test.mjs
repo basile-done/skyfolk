@@ -50,7 +50,7 @@ describe("St. Nick's Day on the calendar", () => {
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
     assert.deepEqual(S.cultures, ["usa"]);
-    assert.deepEqual(S.region, ["Wisconsin and Ohio"]);
+    assert.deepEqual(S.region, ["Wisconsin", "Ohio"]);
     assert.equal(S.since, "0.3.1");
     assert.equal(S.name, "St. Nick's Day");
     assert.deepEqual(S.aka, ["St. Nicholas Day"]);
@@ -149,7 +149,13 @@ describe("the art", () => {
       assert.equal(I.KIDS[k].length, 17);
       for (const f of I.KIDS[k]) { assert.equal(f.length, h, k); for (const r of f) assert.equal(r.length, w, k); }
     }
-    assert.deepEqual(Object.keys(I.ART).sort(), ["carrot", "door", "hoodSnow", "house", "kid", "pair", "shoes", "tot", "treat", "zed"]);
+    assert.deepEqual(Object.keys(I.ART).sort(), ["carrot", "door", "hoodSnow", "house", "kid", "kidSnow", "pair", "shoes", "tot", "totSnow", "treat", "zed"]);
+    for (const k of ["kidSnow", "totSnow"]) assert.equal(I.ART[k].ring, false, `${k}: a strip worn over the child out of doors`);
+  });
+  test("the younger child's places on the step are under the hood (art x 1 to 31), beside its own small shoes", () => {
+    const f = I.house(0), hood = [...f[4]].map((c, x) => (c === "." ? -1 : x)).filter((x) => x >= 0);
+    assert.ok(hood[0] <= 1 && hood[hood.length - 1] >= 31);
+    for (const x of I.TOT_AT) assert.ok(x - 4.5 >= 1 && x + 4.5 <= 31, `${x}`);
   });
   test("the house front: 46 × 30, the step under the hood, the window clear of the hood, the shoes on the step", () => {
     const f = I.house(0);

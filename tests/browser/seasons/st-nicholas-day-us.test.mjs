@@ -3,8 +3,9 @@
 // then turn full and the carrot goes while no child is in view; on the eve
 // at dusk both pairs are set out and the carrot laid on the sill; on the
 // day's morning the children find the treats and the shoes keep what is
-// left; rain keeps the ball game in and nobody carries an umbrella; the
-// real date with the show switched on. Scrolling, dialogs and teardown: the
+// left; rain keeps the ball game in and nobody carries an umbrella; snow
+// on the hood on the eve, none on the children under it; the real date
+// with the show switched on. Scrolling, dialogs and teardown: the
 // conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -65,6 +66,17 @@ describe("St. Nick's Day", () => {
     await until(p, () => __kids() === 2, null, 20000);
     assert.equal(await p.evaluate(() => __ever(30000, () => __seen("ball").length > 0 || !!document.querySelector('#skyfolk-show [data-look="umbrella"]'))), false);
   }, { mode: "window", cfg: cfg("day", { condition: "rainy", phase: "afternoon", rising: false, temperature: 6 }), timeout: 120000 });
+
+  h.test("the eve's evening in snow: snow on the hood, the pairs set out shiny, no snow on the shoes or on the children under the hood", async (p) => {
+    await install(p);
+    await until(p, () => __stoop() && __stoop().snow === 1, null, 15000);
+    await until(p, () => __stoop().shoes === 1, null, 40000);
+    const r = await p.evaluate(() => ({
+      stoop: !!T.decor("stoop").some((b) => b.querySelector('[data-look="snow"]')),
+      kids: [...__seen("kid"), ...__seen("tot")].some((a) => a.querySelector('[data-look="snow"]')),
+    }));
+    assert.deepEqual(r, { stoop: false, kids: false });
+  }, { mode: "window", cfg: cfg("lead", { condition: "snowy", phase: "night", rising: false, temperature: -3 }), timeout: 120000 });
 
   h.test("on its real dates: 5 December 2027 is the eve", async (p) => {
     await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);
