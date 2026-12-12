@@ -101,6 +101,10 @@ describe("the story", () => {
     assert.equal(I.plan(ctx({ family: "rain", condition: "rainy" })).fan, false);
     assert.equal(I.plan(ctx({ family: "snow", condition: "snowy" })).fan, true);
     assert.equal(I.castOf(st, false, "storm").crowd, 2, "two in the crowd in a storm");
+    const fl = I.plan(ctx({ phase: "afternoon", rising: false, family: "storm", condition: "lightning-rainy" }), { n: 1 });
+    assert.equal(fl.now, "flags");
+    assert.equal(I.castOf(fl, false, "storm").crowd, 2, "two in the flags' crowd in a storm");
+    assert.equal(I.castOf(I.plan(ctx({ phase: "afternoon", rising: false }), { n: 1 }), false, "clear").crowd, 5);
     assert.equal(I.castOf(I.plan(m), false, "clear").crowd, 4);
     assert.equal(I.castOf(I.plan(m), true, "clear").crowd, 2, "two on a phone");
     assert.deepEqual(I.castOf(I.plan(m), true, "clear").walkers, ["bearer", "mas", "mas"], "on a phone the bearer and two masqueraders");
@@ -108,10 +112,9 @@ describe("the story", () => {
 });
 
 describe("the flags", () => {
-  // the design's table, rows top to bottom, hoist on the left (Barbados:
-  // the trident's prongs drawn two rows tall)
+  // the design's table, rows top to bottom, hoist on the left
   const DESIGN = [
-    ["UUUKYKYKUUU", "UUUKYKYKUUU", "UUUYKKKYUUU", "UUUYYKYYUUU", "UUUYYKYYUUU", "UUUYYYYYUUU"],
+    ["UUUYYYYYUUU", "UUUKYKYKUUU", "UUUYKKKYUUU", "UUUYYKYYUUU", "UUUYYKYYUUU", "UUUYYYYYUUU"],
     ["RRYRRYRRYRR", "REYYYYYYYER", "REYERYREEER", "REEERRREEER", "REYYYYYYYER", "RRYRRYRRYRR"],
     ["UUUUUUUUUUU", "UUUUUUUUUUU", "UUUUWEWUUUU", "RRRRWWWRRRR", "RRRRRRRRRRR", "RRRRRRRRRRR"],
     ["YYEEEEEEEYY", "KKYYEEEYYKK", "KKKKYYYKKKK", "KKKKYYYKKKK", "KKYYEEEYYKK", "YYEEEEEEEYY"],
@@ -133,8 +136,12 @@ describe("the flags", () => {
     assert.equal(hex(4, "R"), "#da121a"); assert.equal(hex(4, "U"), "#072357");
     assert.equal(hex(6, "R"), "#da1a35");
   });
+  test("waved and pole flags only: the stub at a costume's shoulder is off, and no band plans one", () => {
+    assert.equal(I.STUB_FLAG, false);
+    for (const phone of [false, true]) assert.ok(!I.castOf(I.plan(ctx()), phone, "clear").stub);
+  });
   test("one size everywhere: the hand flag, the pole and the stub carry the same 6-row picture at the top of the stick, hoist at the stick", () => {
-    for (const [sheet, len] of [[I.HAND_FLAG, 12], [I.POLE_FLAG, 18], [I.STUB_FLAG, 10]]) {
+    for (const [sheet, len] of [[I.HAND_FLAG, 12], [I.POLE_FLAG, 18], [I.STUB_SHEET, 10]]) {
       assert.equal(sheet.length, 7);
       sheet.forEach((f, i) => {
         assert.equal(f.length, len);
@@ -152,8 +159,10 @@ describe("the flags", () => {
     for (let n = 0; n < 7; n++) assert.equal(new Set(I.plan(ctx(), { n }).flags).size, 7, "the seven places hold the seven flags");
     assert.notEqual(I.plan(ctx({ date: new Date(2028, 8, 4) })).flags[0], I.plan(ctx()).flags[0], "another year, another leader");
   });
-  test("everyone who stands still faces right (the flag's front)", () => {
+  test("everyone who stands still with a flag faces right (the flag's front); the pan player faces his pan", () => {
     assert.equal(I.FACE_STILL, 1);
+    for (const k of ["crowd", "judging", "together", "homeward", "listener"]) assert.equal(I.STILL[k], 1, k);
+    assert.equal(I.STILL.player, -1);
   });
 });
 

@@ -2,7 +2,7 @@
 // (the rack and its players, painted revellers; no truck, masquerader or
 // bearer); the morning's parade (the truck, the bearer's pole flag, the
 // fan, the crowd's hand flags); the afternoon's flags in turn; rain
-// (umbrellas in the crowd, none for the band, no fan); snow on the truck;
+// (no umbrella over a flag, none for the band, no fan); snow on the truck;
 // the walk home with feathers at dusk; the pan and its listener in the
 // evening; the real date. Scrolling, dialogs, keep-clear and teardown: the
 // conformance suites.
@@ -26,7 +26,7 @@ describe("labor-day-carnival-us", () => {
     await install(p);
     await until(p, () => __seen("reveller").length >= 1, null, 30000);
     assert.ok(await p.evaluate(() => __seen("reveller").every((a) => a.querySelector('[data-look="paint"]'))), "paint on every reveller");
-    await until(p, () => __seen("rack").length === 1 || __seen("player").length >= 1, null, 30000);
+    await until(p, () => __seen("rack").length === 1, null, 30000);
     const banned = await p.evaluate(async () => { let n = 0; for (let t = 0; t < 8000; t += 200) { n += __any("truck") + __any("masquerader") + __any("bearer"); await __sleep(200); } return n; });
     assert.equal(banned, 0);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true, temperature: 22 }), timeout: 120000 });
@@ -51,9 +51,10 @@ describe("labor-day-carnival-us", () => {
     assert.ok(await p.evaluate(() => __seen("walker").every((a) => a.querySelector('[data-look="flag"]'))));
   }, { mode: "window", cfg: cfg({ condition: "partlycloudy", phase: "afternoon", rising: false, temperature: 28 }), timeout: 150000 });
 
-  h.test("rain in the morning: umbrellas in the crowd; the bearer and the masqueraders bare-headed; no fan", async (p) => {
+  h.test("rain in the morning: the crowd holds its flags with no umbrella over them; the bearer and the masqueraders bare-headed; no fan", async (p) => {
     await install(p);
-    await until(p, () => T.decor("lc-crowd").some((b) => b.querySelectorAll(":scope > img").length > 0), null, 20000);
+    await until(p, () => T.decor("lc-crowd").some((b) => b.querySelector("[data-crowd-flag]")), null, 20000);
+    assert.ok(await p.evaluate(() => T.decor("lc-crowd").every((b) => !b.querySelector(":scope > img"))), "no umbrella in a flag holder's hand");
     await until(p, () => __seen("masquerader").length >= 1, null, 40000);
     const r = await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="bearer"], #skyfolk-show [data-sf-actor="masquerader"]')].map((a) => !!a.querySelector('[data-look="umbrella"], [data-look="fan"]')));
     assert.ok(r.length >= 1);

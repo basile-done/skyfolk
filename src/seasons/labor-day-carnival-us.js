@@ -45,13 +45,27 @@ const SKINS = ["s", "x", "z"]; // one small set shared by every role
 
 // The flags, 11 × 6, hoist on the left (the front of the flag), as the
 // letters below; each is then given its own colours (FLAG_INK).
+// Each layout was checked against its nation's own reference:
+//   Barbados: the National Emblems and National Anthem of Barbados
+//     (Regulation) Act, 1969 (its colours too: ultramarine, gold, black);
+//   Grenada: the Government of Grenada's national symbols;
+//   Haiti: the Constitution of Haiti, 1987, article 3;
+//   Jamaica: the Jamaica Information Service, the National Flag;
+//   Panama: Law 34 of 1949 on the national symbols, and Executive Decree
+//     337 of 2017 (its colours);
+//   St. Vincent and the Grenadines: the Government of St. Vincent and the
+//     Grenadines, the National Flag (1985);
+//   Trinidad and Tobago: the Government of Trinidad and Tobago, the
+//     National Flag.
+// Where a reference names no colour values, the hexes are the ones
+// commonly published for that flag.
 // Order: 0 Barbados, 1 Grenada, 2 Haiti, 3 Jamaica, 4 Panama, 5 St. Vincent
 // and the Grenadines, 6 Trinidad and Tobago.
 const FLAG_NAMES = ["Barbados", "Grenada", "Haiti", "Jamaica", "Panama", "St. Vincent and the Grenadines", "Trinidad and Tobago"];
 const FLAGS = Object.freeze([
-  // three upright bands, blue, gold, blue; the black trident head on the gold
-  // (its prongs two rows tall, the broken shaft below)
-  ["UUUKYKYKUUU", "UUUKYKYKUUU", "UUUYKKKYUUU", "UUUYYKYYUUU", "UUUYYKYYUUU", "UUUYYYYYUUU"],
+  // three upright bands, blue, gold, blue; the black trident head on the gold,
+  // clear of the edges (three prongs, the broken shaft below)
+  ["UUUYYYYYUUU", "UUUKYKYKUUU", "UUUYKKKYUUU", "UUUYYKYYUUU", "UUUYYKYYUUU", "UUUYYYYYUUU"],
   // a red border with three gold stars above and three below; gold triangles
   // top and bottom, green at hoist and fly; the red disc with its star; the nutmeg
   ["RRYRRYRRYRR", "REYYYYYYYER", "REYERYREEER", "REEERRREEER", "REYYYYYYYER", "RRYRRYRRYRR"],
@@ -66,7 +80,7 @@ const FLAGS = Object.freeze([
   // red; a black band from the upper hoist to the lower fly, edged white
   ["KKWRRRRRRRR", "RWKKWRRRRRR", "RRRWKKWRRRR", "RRRRWKKWRRR", "RRRRRRWKKWR", "RRRRRRRRWKK"],
 ]);
-// Each flag's colours, from its national specification (FLAG_PAL's letters).
+// Each flag's colours (FLAG_PAL's letters), as the references above give them.
 const FLAG_INK = [
   { U: "1", Y: "2", K: "0" }, { R: "3", Y: "4", E: "5" }, { U: "6", R: "7", W: "W", E: "8" }, { Y: "9", E: "A", K: "0" },
   { W: "W", R: "B", U: "C" }, { V: "D", Y: "4", E: "E" }, { R: "F", W: "W", K: "0" },
@@ -85,7 +99,10 @@ const flagRows = (i) => tint([FLAGS[i]], FLAG_INK[i])[0];
 // A flag on its stick, hoist at the stick: the stick in column 0, `len`
 // rows, the flag on its top six rows (`ch` the stick's colour).
 const onStick = (len, ch) => FLAGS.map((f, i) => stamp(Array.from({ length: len }, () => ch + ".".repeat(11)), flagRows(i), 1, 0));
-const HAND_FLAG = onStick(12, "b"), POLE_FLAG = onStick(18, "I"), STUB_FLAG = onStick(10, "a");
+const HAND_FLAG = onStick(12, "b"), POLE_FLAG = onStick(18, "I"), STUB_SHEET = onStick(10, "a");
+// A flag on a short stub at one masquerader's shoulder: off, so flags are
+// waved by hand and carried on the bearer's pole only; true pins it there.
+const STUB_FLAG = false;
 
 // The adult, 12 × 18, drawn once with capitals: H hair, J shirt, T
 // trousers, S shoes; s skin (swapped per figure). Frames: 0–3 walk, 4 jump,
@@ -218,7 +235,7 @@ const TRUCK = [0, 1, 2, 3].map(truck);
 // The pan rack, 24 × 13: a low steel frame on four small wheels carrying
 // three pans (shallow bowls tilted to the viewer: a light rim, two note
 // dents). 0–1 the wheels.
-const PAN = [".BBBBBB.", "BIIiIiIB", ".IIIIII.", "..IIII.."];
+const PAN = [".BBBBBB.", "BIITITIB", ".IIIIII.", "..IIII.."];
 function rack(f) {
   const g = grid(24, 13);
   for (const x0 of [0, 8, 16]) { PAN.forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, x0 + x, 1 + y, ch))); }
@@ -229,18 +246,18 @@ function rack(f) {
 }
 const RACK = [0, 1].map(rack);
 // One pan on its stand (9 × 12) for the evening; one pan hung at the waist (8 × 4).
-const PAN_STAND = [".BBBBBBB.", "BIIiIIiIB", ".IIIIIII.", "..IIIII..", "....T....", "....T....", "....T....", "...T.T...", "...T.T...", "..T...T..", "..T...T..", ".TT...TT."];
+const PAN_STAND = [".BBBBBBB.", "BIITIITIB", ".IIIIIII.", "..IIIII..", "....T....", "....T....", "....T....", "...T.T...", "...T.T...", "..T...T..", "..T...T..", ".TT...TT."];
 const PAN_WAIST = [PAN];
 // The iron: a plain steel disc (5 × 5), held at the waist and tapped.
 const IRON = [[".III.", "IIBII", "IBTBI", "IIBII", ".III."]];
 // A note, and a feather on a card top (gold, turquoise, pink, orange; 4 blank).
 const NOTE = ["...Y.", "...YY", "...Y.", ".YYY.", "YYYY.", ".YY.."];
-const FEATHER = ["f", "t", "p", "h", "."].map((ch) => ["...XX", ".XXXX", "aXXX."].map((r) => (ch === "." ? "....." : r.replace(/X/g, ch).replace(/a/g, "a"))));
+const FEATHER = ["f", "t", "p", "h", "."].map((ch) => ["...XX", ".XXXX", "aXXX."].map((r) => (ch === "." ? "....." : r.replace(/X/g, ch))));
 
 const A = (frames, o = {}) => ({ frames, pal: LC_PAL, ...o });
 const strip = (frames) => A(frames, { ring: false });
 const ART = {
-  handFlag: { frames: HAND_FLAG, pal: FLAG_PAL }, poleFlag: { frames: POLE_FLAG, pal: FLAG_PAL }, stubFlag: { frames: STUB_FLAG, pal: FLAG_PAL },
+  handFlag: { frames: HAND_FLAG, pal: FLAG_PAL }, poleFlag: { frames: POLE_FLAG, pal: FLAG_PAL }, stubFlag: { frames: STUB_SHEET, pal: FLAG_PAL },
   adultSnow: strip(snowTop(ADULT, { rel: true })), adultShades: strip(shadesOn(ADULT, shadesAt([]))), masSnow: strip(snowTop(MAS, { rel: true })),
   truck: A(TRUCK), truckSnow: strip(snowTop(TRUCK, { maxRow: 12 })), rack: A(RACK), rackSnow: strip(snowTop(RACK, { maxRow: 3 })),
   panStand: A([PAN_STAND]), panWaist: A(PAN_WAIST), iron: A(IRON), note: A([NOTE]), feather: A(FEATHER),
@@ -256,7 +273,8 @@ const sprites = lazyArt(ART);
 // evening); a list takes turns by the sequences the date has seen.
 const SCENES = Object.freeze(["jouvert", "jouvert", "parade", Object.freeze(["parade", "flags"]), "homeward", "pan"]);
 // Which flag stands where: n the sequences the date has seen, k the place
-// (0 the bearer, 1–5 the crowd from the left, 6 the costume's stub). Over
+// (0 the bearer, 1–5 the crowd from the left, 6 a walker's hand flag in
+// the flags, or the costume's stub when STUB_FLAG is on). Over
 // seven sequences each flag takes every place once.
 const flagAt = (year, n, k) => (((year | 0) + (n | 0) + (k | 0)) % 7 + 7) % 7;
 // The paint a reveller starts with: 1 in the small hours, 2 from dawn.
@@ -265,6 +283,9 @@ const paintStart = (ctx) => (cell(ctx) === 0 ? 1 : 2);
 const crowdSize = (width, family) => (width < 600 || family === "storm" ? 2 : 4);
 // Everyone who stands still faces right, so the flag shows its front.
 const FACE_STILL = 1;
+// The facing at each stand-still: every flag holder faces right (the crowd
+// is drawn facing right); the pan player, who holds no flag, faces his pan.
+const STILL = Object.freeze({ crowd: FACE_STILL, judging: FACE_STILL, together: FACE_STILL, homeward: FACE_STILL, listener: FACE_STILL, player: -1 });
 const yearOf = (ctx) => (ctx && ctx.date && ctx.date.getFullYear ? ctx.date.getFullYear() : 0);
 // One sequence's plan; st: what the date has seen ({ n: sequences begun }).
 function plan(ctx, st) {
@@ -283,8 +304,8 @@ const sceneOf = (ctx, st) => plan(ctx, st).now;
 function castOf(p, phone, family) {
   const crowd = crowdSize(phone ? 390 : 1280, family);
   if (p.now === "jouvert") return { walkers: ["revA", "revB", "revC"].slice(0, phone ? 2 : 3), players: ["panA", "panB"], vehicle: p.vehicle, crowd: 0, feathers: 0 };
-  if (p.now === "parade") return { walkers: ["bearer", "mas", "mas", "mas"].slice(0, phone ? 3 : 4), players: [], vehicle: p.vehicle, crowd, feathers: 0 };
-  if (p.now === "flags") return { walkers: phone ? ["crowdA"] : ["crowdA", "crowdB"], players: [], vehicle: null, crowd: phone ? 2 : 5, feathers: 0, mas: true };
+  if (p.now === "parade") return { walkers: ["bearer", "mas", "mas", "mas"].slice(0, phone ? 3 : 4), players: [], vehicle: p.vehicle, crowd, feathers: 0, stub: STUB_FLAG && !phone };
+  if (p.now === "flags") return { walkers: phone ? ["crowdA"] : ["crowdA", "crowdB"], players: [], vehicle: null, crowd: family === "storm" || phone ? 2 : 5, feathers: 0 };
   if (p.now === "homeward") return { walkers: ["mas", "bearer", "crowdC"], players: [], vehicle: null, crowd: 0, feathers: phone ? 3 : 5 };
   return { walkers: ["listener"], players: ["panA"], vehicle: null, crowd: 0, feathers: phone ? 3 : 5 };
 }
@@ -303,7 +324,7 @@ function swayRun(run, el, wind, k, origin) {
 // Where things are held, in screen px on the adult's box (art px + 1 for the outline, × 2).
 // [x, y] of the flag's sprite, [x, y] of the hand on it (the pivot); the stub at the masquerader's front shoulder.
 const HELD = { hand: [2, -16, 3, 20], pole: [2, -22, 3, 26], stub: [22, 0, 3, 20] };
-const UMB = [2, -14]; // the umbrella in the free (front) hand
+const UMB = [2, -14]; // the umbrella in the free (front) hand; a flag holder has none (hands full)
 // One figure: { kind, a }. o: name, flag (the flag's index), pole, paint
 // (level), iron, fan, stub (a flag's index), look, umbrella (false: none).
 function person(X, C, kind, o = {}) {
@@ -311,7 +332,7 @@ function person(X, C, kind, o = {}) {
   const sp = mas ? S[`mas${P.theme}${skin}`] : S[kind + skin];
   const a = C.actor(sp, o.name || kind, {
     dress: (el) => {
-      const umb = o.umbrella === false || mas || kind === "bearer" || kind.startsWith("pan") || kind.startsWith("rev") ? null : UMB;
+      const umb = o.umbrella === false || o.flag != null || mas || kind === "bearer" || kind.startsWith("pan") || kind.startsWith("rev") ? null : UMB;
       LOOKS.dress(run, el, look, { umbrella: umb, strips: { snow: mas ? S.masSnow : S.adultSnow, shades: mas ? null : S.adultShades }, glow: 60, mouth: mas ? [4, 16] : [4, 10] });
       if (o.paint) run.wear(el, S[`paint${kind}${o.paint}`], null, null, "paint");
       if (o.flag != null) heldFlag(run, el, o.pole ? S.poleFlag : S.handFlag, o.pole ? HELD.pole : HELD.hand, o.flag, P.wind, o.pole ? 0.5 : 0.8);
@@ -353,7 +374,6 @@ function crowdOn(X, legs, n, k0, id) {
         const win = box.el.querySelector("[data-spot] > div"), pic = box.el.querySelector("[data-spot]"), sp = S[s.kind + s.skin];
         if (acc) win.insertAdjacentHTML("beforeend", imgHtml(acc, 0, 0, { style: `transform:translateX(${-HOLD * sp.w}px)` }));
         const x = s.x0 - box.x, y = s.y0 - box.y;
-        if (look.acc === "umbrella") box.el.insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, x + UMB[0], y + UMB[1]));
         if (look.glow) box.el.insertAdjacentHTML("afterbegin", glowHtml(40, s.cx - box.x, y + 20));
         box.el.insertAdjacentHTML("beforeend", frameHtml(S.handFlag, P.flags[s.k], x + HELD.hand[0], y + HELD.hand[1], { attrs: `data-flag="${P.flags[s.k]}" data-crowd-flag` }));
         const flag = box.el.lastElementChild;
@@ -378,10 +398,11 @@ function raiseFlags(run, crowds, el) {
 }
 
 // ---- notes rising from a thing that plays
-function notesFrom(X, C, el, at, every, op) {
+// (while(): false ends them, as when the player lowers the sticks)
+function notesFrom(X, C, el, at, every, op, on = () => true) {
   const { run, S } = X;
   (async () => {
-    while (!C.done && !C.halted && !run.dead && el.isConnected) {
+    while (!C.done && !C.halted && !run.dead && el.isConnected && on()) {
       if (shown(el)) rise(run, el, S.note, at[0], at[1], { up: 14, ms: 1300, op });
       if (!(await run.sleep(every))) return;
     }
@@ -397,7 +418,7 @@ async function rollOn(X, C, v, fc, speed, ms) {
   C.pose(v, -1, d);
   if (!(await C.move(v.el, [{ ...C.at(v, L.x0, L.y), opacity: 0 }, { ...C.at(v, L.x0, L.y), opacity: 1 }], 500))) return false;
   v.x = L.x0;
-  if (!(await C.walk(v, L, L.x1, speed))) return false;
+  if (!(await C.walk(v, null, L.x1, speed))) return false; // no footprints for wheels
   return C.move(v.el, [{ ...C.at(v, v.x, v.y), opacity: 1 }, { ...C.at(v, v.x, v.y), opacity: 0 }], 600);
 }
 const wideCard = (run, w) => DECOR.forPass(run.owner).filter((c) => c.room >= ROOM && c.width >= w && c.top >= 0 && c.top < innerHeight * 0.8).sort((p, q) => q.width - p.width)[0] || null;
@@ -416,12 +437,13 @@ async function jouvert(X) {
   return castPass(run, { side, legs, ...speeds(X.look, 55) }, async (C) => {
     const M = K.walkers.map((kd) => ({ ...person(X, C, kd, { name: "reveller", paint: level }), lv: level }));
     M.forEach((m) => { m.stand = STAND; });
-    let band = null, arrived = !fc, revelled = false;
+    let band = null, arrived = !fc, revelled = false, parkAt = null;
     if (fc) { // the rack rolls to the middle of its card, the players behind it, and plays there
       const L = legs[k], d = legDir(L), rk = C.actor(S.rack, "rack", { n: 2, cycle: 500, dress: (el) => LOOKS.dress(run, el, X.look, { strips: { snow: S.rackSnow }, sweat: false }) });
       const pl = K.players.map((kd) => person(X, C, kd, { name: "player" }).a);
       pl.forEach((a) => { a.carry = PLAY_WALK; a.cycle = 900; });
       const x0 = onLeg(L, L.x0 + d * 10), x1 = onLeg(L, Math.max((L.x0 + L.x1) / 2 * d, (x0 + d * 50) * d) * d), speed = 25 * (X.look.hurry ? LOOKS.HURRY : 1);
+      parkAt = onLeg(L, x1 + d * (44 + 28 * (K.walkers.length - 1))); // the revellers' stop: the last of them just ahead of the parked rack
       band = (async () => {
         C.place(rk, x0 + d * 40, L.y, d); C.pose(rk, -1, d);
         pl.forEach((a, i) => { C.place(a, x0 + d * (12 - i * 22), L.y, d); C.pose(a, -1, d); a.el.style.opacity = "0"; });
@@ -431,9 +453,10 @@ async function jouvert(X) {
         pl.forEach((a, i) => { a.x = x0 + d * (12 - i * 22); Object.assign(a.el.style, C.at(a, a.x, L.y)); });
         notesFrom(X, C, rk.el, [rk.w / 2, 6], 900, 1);
         const span = Math.abs(x1 - (x0 + d * 40));
-        const go = await Promise.all([C.walk(rk, L, x1, speed), ...pl.map((a, i) => C.walk(a, L, a.x + d * span, speed).then((ok) => { if (ok) C.pose(a, PLAY, d); return ok; }))]);
+        const go = await Promise.all([C.walk(rk, null, x1, speed), ...pl.map((a, i) => C.walk(a, L, a.x + d * span, speed).then((ok) => { if (ok) C.pose(a, PLAY, d); return ok; }))]);
         if (!go.every(Boolean)) return false;
         pl.forEach((a) => C.cycle(a, PLAY, 2, 600, d));
+        C.pose(rk, 0, d); // parked: the wheels stand still
         arrived = true;
         for (let t = 0; t < 9000 && !revelled; t += 200) if (!(await C.wait(200))) return false; // the revellers come and dance by it
         if (!(await C.wait(1200))) return false;
@@ -448,7 +471,7 @@ async function jouvert(X) {
     const stops = [];
     if (P.stop) {
       const g = fc ? k : legs ? Math.min(1, legs.length - 1) : 0, L = legs ? legs[g] : edgeLeg(side);
-      const x = legs ? onLeg(L, L.x0 + legDir(L) * Math.abs(L.x1 - L.x0) * (fc ? 0.9 : 0.5)) : innerWidth / 2;
+      const x = parkAt != null ? parkAt : legs ? onLeg(L, L.x0 + legDir(L) * Math.abs(L.x1 - L.x0) * 0.5) : innerWidth / 2;
       // by the rack they turn to face the band (they hold no flag)
       stops.push({ leg: g, x, who: (m) => m.kind.startsWith("rev"), action: async () => {
         for (let t = 0; t < 8000 && !arrived; t += 200) if (!(await C.wait(200))) return false;
@@ -457,7 +480,7 @@ async function jouvert(X) {
         return ok;
       } });
     }
-    const walk = groupPass(C, legs, M, { ...walkOpts(X, legs, stops, ["revA", "revC"]), lag: (i) => (fc ? 2200 : 0) + i * 500 });
+    const walk = groupPass(C, legs, M, { ...walkOpts(X, legs, stops, ["revA"]), lag: (i) => (fc ? 2200 : 0) + i * 500 });
     await Promise.all([walk, band]);
   });
 }
@@ -500,26 +523,23 @@ async function parade(X) {
     let i = 0;
     const M = K.walkers.map((kd) => {
       const mas = kd === "mas", j = mas ? i++ : -1;
-      const m = person(X, C, kd, mas ? { name: "masquerader", fan: j === 0 && P.fan, stub: j === 1 && !phone ? P.flags[6] : null } : { name: "bearer", flag: P.flags[0], pole: true });
+      const m = person(X, C, kd, mas ? { name: "masquerader", fan: j === 0 && P.fan, stub: j === 1 && K.stub ? P.flags[6] : null } : { name: "bearer", flag: P.flags[0], pole: true });
       if (!mas) { m.a.still = HOLD; m.stand = HOLD; }
       return m;
     });
     let truck = null;
     if (P.vehicle && (fc || !legs)) { // no card wide enough for it: the truck stays out
+      // the walk cycle turns the wheels every 200 ms and pushes the cones out every 400 ms
       const v = C.actor(S.truck, "truck", {
-        n: 2, cycle: 500,
+        n: 4, cycle: 800,
         dress: (el) => {
           LOOKS.dress(run, el, X.look, { strips: { snow: S.truckSnow }, sweat: false });
           if (P.lamps) [15, 16].forEach((y) => el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(18, 97, (y + 1) * 2 + 1, { opacity: 0.3, attrs: "data-lamp" })));
         },
       });
       truck = (async () => {
-        let rolling = true; // the cones push out every 400 ms while it rolls and plays
-        (async () => { while (rolling) { C.cycle(v, 2, 2, 800); if (!(await C.wait(400)) || !rolling) return; C.cycle(v, 0, 2, 800); if (!(await C.wait(400))) return; } })();
         notesFrom(X, C, v.el, [30, 4], 1000, 1);
-        const r = await rollOn(X, C, v, fc, P.speed * (X.look.hurry ? LOOKS.HURRY : 1), 12000);
-        rolling = false;
-        return r;
+        return rollOn(X, C, v, fc, P.speed * (X.look.hurry ? LOOKS.HURRY : 1), 12000);
       })();
     }
     const stops = [];
@@ -539,7 +559,7 @@ async function parade(X) {
 // A, B and open their arms wide; the crowd on that card raises its flags.
 async function judging(X, C, M, crowds, el) {
   const { run } = X, mas = M.filter((m) => m.kind === "mas").map((m) => m.a), bearer = M.find((m) => m.kind === "bearer");
-  if (bearer) C.pose(bearer.a, HOLD, FACE_STILL);
+  if (bearer) C.pose(bearer.a, HOLD, STILL.judging);
   raiseFlags(run, crowds, el);
   if (!(await C.hold(mas.map((a) => [a, [M_DANCE_A, M_DANCE_B]]), 2000, 500))) return false;
   if (!(await C.hold(mas.map((a) => [a, M_WIDE]), 3000))) return false;
@@ -566,17 +586,17 @@ async function flagsScene(X) {
     for (const s of spots) {
       if (!P.stop || stops.some((t) => t.leg === s.g)) continue;
       const L = legs[s.g];
-      stops.push({ leg: s.g, x: onLeg(L, s.x - legDir(L) * 26), who: (m) => m.kind !== "mas", action: () => together(X, C, M, crowds, s.el) });
+      stops.push({ leg: s.g, x: onLeg(L, (s.cx != null ? s.cx : s.x) - legDir(L) * 26), who: (m) => m.kind !== "mas", action: () => together(X, C, M, crowds, s.el) });
     }
     if (!legs && P.stop) stops.push({ leg: 0, x: innerWidth / 2, who: (m) => m.kind !== "mas", action: () => together(X, C, M, [], null) });
-    await groupPass(C, legs, [...M, mas], { ...walkOpts(X, legs, stops, ["crowdA", "crowdB"]), lag: (q) => (q < M.length ? q * 700 : 3200) });
+    await groupPass(C, legs, [...M, mas], { ...walkOpts(X, legs, stops, ["crowdA"]), lag: (q) => (q < M.length ? q * 700 : 3200) });
   });
   for (const d of crowds) await DECOR.retire(d);
   return ok;
 }
 async function together(X, C, M, crowds, el) {
   const { run } = X;
-  M.forEach((m) => C.pose(m.a, HOLD, FACE_STILL));
+  M.forEach((m) => C.pose(m.a, HOLD, STILL.together));
   if (!(await C.wait(400))) return false;
   raiseFlags(run, crowds, el);
   M.forEach((m) => bob(run, m.a, [0, -6, 0], 520));
@@ -624,7 +644,7 @@ async function homeward(X) {
     const k = legs ? Math.min(1, legs.length - 1) : 0, L = legs ? legs[k] : edgeLeg(side);
     const stops = P.stop ? [{ leg: k, x: legs ? onLeg(L, (L.x0 + L.x1) / 2) : innerWidth / 2, action: async () => {
       const [m, ...rest] = M;
-      rest.forEach((q) => bob(run, q.a, [0, -4, 0], 520));
+      rest.forEach((q) => { C.pose(q.a, HOLD, STILL.homeward); bob(run, q.a, [0, -4, 0], 520); });
       return C.hold([[m.a, [M_DANCE_A, M_DANCE_B, STAND]]], 1500, 500);
     } }] : [];
     await groupPass(C, legs, M, walkOpts(X, legs, stops, ["crowdC"]));
@@ -659,25 +679,27 @@ async function panScene(X) {
     const L = legs[r.k], b = firstBox(d);
     if (!b) return;
     stretchLeg(L, b.x - 70, b.x + b.w + 70, 8);
-    const V = { C, L }, dirPan = 1, px0 = b.x - 4;
+    // the player stands on the pan's right facing it (no flag); the listener
+    // stops on its left facing right, so the flag shows its front
+    const V = { C, L }, dirPan = STILL.player, px0 = b.x + b.w + 4;
     const player = person(X, C, "panA", { name: "player", umbrella: false }).a;
+    let playing = true;
     await routeStepIn(V, player, onLeg(L, px0), dirPan, 900);
     C.cycle(player, PLAY, 2, 600, dirPan);
-    notesFrom(X, C, b.el, [b.w / 2, 4], 1600, 0.8);
+    notesFrom(X, C, b.el, [b.w / 2, 4], 1600, 0.8, () => playing);
     const lis = { ...person(X, C, "listener", { name: "listener", flag: P.flags[1] }) };
     lis.a.still = HOLD;
     if (P.listen) {
-      const ahead = legDir(L) > 0 ? b.x + b.w + 40 : b.x - 40;
       await $(C.wait(1200));
-      await $(walkRoute(C, legs, lis, r.k, onLeg(L, ahead), {}));
-      C.pose(lis.a, HOLD, legDir(L) > 0 ? -1 : 1);
+      await $(walkRoute(C, legs, lis, r.k, onLeg(L, b.x - 40), {}));
+      C.pose(lis.a, HOLD, STILL.listener);
       await $(C.wait(500));
       nod(run, lis.a); await $(C.wait(600)); nod(run, lis.a); await $(C.wait(600));
       bob(run, lis.a, [0, -6, 0], 520);
       await $(C.wait(1200));
     } else await $(C.wait(800));
-    await Promise.all([walkOff(C, legs, lis, {}), C.wait(1500).then((go) => { if (go) C.pose(player, STAND, dirPan); return go && C.wait(2500); })]);
-    await routeStepOut(V, player, -1);
+    await Promise.all([walkOff(C, legs, lis, {}), C.wait(1500).then((go) => { playing = false; if (go) C.pose(player, STAND, dirPan); return go && C.wait(2500); })]);
+    await routeStepOut(V, player, 1);
   });
 }
 
@@ -713,7 +735,7 @@ defineSeason({
     decor: { name: "the crowd", id: "lc-crowd", min: 1 },
   },
   internals: {
-    ART, LC_PAL, FLAG_PAL, FLAGS, FLAG_INK, FLAG_NAMES, HAND_FLAG, POLE_FLAG, STUB_FLAG, ADULT, MAS, TRUCK, RACK, PEOPLE, THEMES, SCENES, FACE_STILL, HELD,
+    ART, LC_PAL, FLAG_PAL, FLAGS, FLAG_INK, FLAG_NAMES, HAND_FLAG, POLE_FLAG, ADULT, MAS, TRUCK, RACK, PEOPLE, THEMES, SCENES, FACE_STILL, STILL, STUB_FLAG, STUB_SHEET, HELD,
     WALK, JUMP, SLIP, STAND, UP, HOLD, DANCE_A, DANCE_B, TOSS, PLAY_WALK, PLAY,
     sprites, flagAt, plan, sceneOf, castOf, splashOn, splashSpots, paintStart, crowdSize, flagRows,
   },
