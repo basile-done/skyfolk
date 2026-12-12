@@ -1,0 +1,20 @@
+Tuesday, small hours: three walkers get ready on one card, a shoe tied, a look at the sky, an arm stretched, then off | vierdaagse-nl:day:0,clear-night,night,rising,14
+Tuesday, dawn: the first start, five in a line, an arm raised, the column sets off over the cards | vierdaagse-nl:day:0,sunny,dawn,rising,15
+Tuesday, morning: the march past the tree; one stoops to a shoe and trots after the others | vierdaagse-nl:day:0,partlycloudy,morning,mild,19
+Wednesday, morning: the same column, the green-shirted walker stoops this time | vierdaagse-nl:day:1,sunny,morning,mild,20
+Wednesday, rain: the plod under umbrellas, splashes, a palm held out, nobody sits | vierdaagse-nl:day:1,rainy,afternoon,cool,15
+Thursday, afternoon, warm: slower; every second pass two sit in the tree's shade | vierdaagse-nl:day:2,sunny,afternoon,warm,26
+Thursday, afternoon, hot: the short route, all sit under the tree and fan with their hats, sunglasses | vierdaagse-nl:day:2,sunny,afternoon,hot,33
+Thursday, morning: the youth falls behind, the lead turns and calls, the column waits | vierdaagse-nl:day:2,sunny,morning,mild,18
+Thursday, small hours, hot: the early start, the whole column already walking with glows | vierdaagse-nl:day:2,clear-night,night,rising,hot,31
+Thursday, storm: the column bunches up, ducks at the sky's flash and hurries off; the tree sways | vierdaagse-nl:day:2,lightning-rainy,afternoon,mild,18
+Tuesday, wind: a straw hat blows off and is fetched | vierdaagse-nl:day:0,windy,afternoon,mild,18
+Thursday, dusk: the last three of the day, one waved on, the last one stoops halfway | vierdaagse-nl:day:2,partlycloudy,dusk,rising:0,17
+Friday, morning: an onlooker sets down a bucket of gladioli (the window's first pass), then the column passes | vierdaagse-nl:day:3,sunny,morning,mild,18
+Friday, afternoon: the Via Gladiola, a gladiolus for each walker, the medal held up and pinned | vierdaagse-nl:day:3,sunny,afternoon,mild,22
+Friday, evening: two finishers with flowers, the last gladiolus for the late one, the medal pinned | vierdaagse-nl:day:3,clear-night,night,rising:0,16
+Friday, fog: glows by day, the handover from close by | vierdaagse-nl:day:3,fog,afternoon,cool,13
+Friday, snow: snow on hats and caps on the cards, the flowers handed all the same | vierdaagse-nl:day:3,snowy,afternoon,freezing,-2
+Friday, phone (shoot at width 390): two walkers, one bucket, one onlooker, the pin | vierdaagse-nl:day:3,partlycloudy,afternoon,mild,21
+Thursday, phone (shoot at width 390): three walkers, the rest at the tree | vierdaagse-nl:day:2,sunny,afternoon,hot,32
+The real date, Friday 23 July 2027, afternoon | vierdaagse-nl,2027-07-23,sunny,afternoon

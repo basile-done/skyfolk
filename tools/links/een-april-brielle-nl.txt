@@ -1,0 +1,19 @@
+31 March, small hours: clean windows, a youngster walks by tossing the chalk, no mark drawn | een-april-brielle-nl:lead,clear-night,night,rising,8
+31 March, dusk: the two start on the clean shop window, first marks, then a house window | een-april-brielle-nl:lead,partlycloudy,dusk,11
+31 March, evening: more marks (a sun, a heart, a star, a wave, a spiral, spectacles), they step back and laugh | een-april-brielle-nl:lead,clear-night,night,rising:0,9
+31 March, evening, rain: one mark drawn under umbrellas runs off the glass, palms out, a shrug | een-april-brielle-nl:lead,rainy,night,rising:0,8
+31 March, evening, just after rain: streaked panes, then fresh chalk | een-april-brielle-nl:lead,cloudy,night,rising:0,puddles:2,9
+31 March, evening, cold: they rub their hands before they draw | een-april-brielle-nl:lead,clear-night,night,rising:0,3
+1 April, small hours: the last marks, the full window; then a youngster finds the spectacles on the way home | een-april-brielle-nl:day,clear-night,night,rising,8
+1 April, morning: the shopkeeper comes out with bucket and sponge, reads, chuckles, wipes one mark; then a passer-by peers through the lost spectacles and lays them back | een-april-brielle-nl:day,partlycloudy,morning,rising,12
+1 April, morning, rain: streaks or a clean pane, the bucket tipped out, a drop on the spectacles | een-april-brielle-nl:day,rainy,morning,rising,10
+1 April, afternoon: the craft stall, two townspeople at it, the stallholder holds up a pot; chalk still on the windows | een-april-brielle-nl:day,sunny,afternoon,15
+1 April, afternoon, storm: the stall's wares covered, everyone hurries, a quick look at the spectacles | een-april-brielle-nl:day,lightning-rainy,afternoon,13
+1 April, afternoon, wind: the awning sways | een-april-brielle-nl:day,windy,afternoon,14
+1 April, dusk: the window washed clean, drips, the bucket carried in | een-april-brielle-nl:day,partlycloudy,dusk,12
+1 April, evening: the clean lit shop, the shopkeeper in his door a moment, the spectacles still lying there | een-april-brielle-nl:day,clear-night,night,rising:0,10
+1 April, dusk, freezing: the bucket iced over, the chalk stays; breath, frosted spectacles | een-april-brielle-nl:day,sunny,dusk,freezing,-3
+1 April, morning, snow: snow on sill and heads, the chalk stays | een-april-brielle-nl:day,snowy,morning,rising,freezing,-2
+1 April, afternoon, hot: sunglasses on foot, the lost spectacles stay clear | een-april-brielle-nl:day,sunny,afternoon,hot,32
+Phone (shoot at width 390): 31 March evening, shop and one house window | een-april-brielle-nl:lead,clear-night,night,rising:0,10
+Phone (shoot at width 390): 1 April afternoon in fog, the stall and the spectacles, lit windows | een-april-brielle-nl:day,fog,afternoon,11

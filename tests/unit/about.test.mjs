@@ -116,6 +116,7 @@ const CALLS = Object.freeze({
   "ostern-de": chain("ostern-de", { pile: { pile: 99 }, light: { lit: true }, hide: { hidden: true }, hunt: { found: true } }),
   "oud-en-nieuw-nl": marking("oud-en-nieuw-nl", 2),
   "paques-fr": chain("paques-fr", { leave: { gone: true }, return: { back: true }, hunt: { found: true } }),
+  "paasvuren-nl": chain("paasvuren-nl", { afwerken: { vol: true }, rozen: { rozen: true }, meten: { gemeten: true }, stoet: { lit: true }, branden: { gloed: true } }),
   "pasen-nl": chain("pasen-nl", { paint: { painted: 99 }, hide: { hidden: true }, breakfast: { sliced: true }, hunt: { found: true } }),
   "poisson-d-avril-fr": seqs(2),
   "sambra-oilor-ro": steps(2),
