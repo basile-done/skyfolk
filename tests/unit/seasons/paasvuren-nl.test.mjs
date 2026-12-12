@@ -227,9 +227,19 @@ describe("paasvuren-nl: the art", () => {
       assert.notDeepEqual(grid[CARRY + 1].slice(12), grid[CARRY].slice(12));
     }
   });
-  test("the roses lie on one sagging line, red and white in turn, a leaf each; the lantern's pane is the only flame colour outside the fire", () => {
-    for (let x = 0; x < SLINGER[0].length; x++) assert.ok(SLINGER.filter((r) => "rw".includes(r[x])).length <= 2, `column ${x}`);
-    assert.equal(SLINGER.join("").split("p").length - 1, 6, "a leaf each");
+  test("the roses hang as round blobs along a drooping twine, red and white in turn, a leaf each; the lantern's pane is the only flame colour outside the fire", () => {
+    for (let x = 0; x < SLINGER[0].length; x++) assert.ok(SLINGER.filter((r) => "rw".includes(r[x])).length <= 3, `column ${x}`);
+    // the twine runs edge to edge, aslant (its right end well below its left), sagging below the straight line between them;
+    // the roses step down along it, so no two lie side by side at one height
+    const tw = [...SLINGER[0]].map((_, x) => SLINGER.findIndex((r) => r[x] === "l")), n = tw.length - 1;
+    assert.equal(tw[0], 0); assert.ok(tw[n] >= 4, "aslant");
+    assert.ok(tw.some((y, x) => y > (tw[n] * x) / n + 0.5), "it sags");
+    const tops = [...SLINGER[0]].map((_, x) => SLINGER.findIndex((r) => "rw".includes(r[x]))).filter((y, x, a) => y >= 0 && (x === 0 || a[x - 1] < 0));
+    for (let i = 1; i < tops.length; i++) assert.ok(tops[i] > tops[i - 1], `rose ${i} lower than the one before`);
+    // no row of the string is a solid band of roses: at most three rose pixels side by side
+    for (const r of SLINGER) assert.doesNotMatch(r, /[rw]{4}/);
+    assert.equal(SLINGER.join("").split("p").length - 1, 4, "a leaf each");
+    assert.equal(ART.slingerOp.ring, false, "no outline on the stack");
     assert.match(LANTAARN.join(""), /F/);
     for (const [k, a] of Object.entries(ART)) if (!["bult", "verte", "lantaarn"].includes(k)) for (const f of a.frames) assert.doesNotMatch(f.join(""), /[EF]/, k);
   });
