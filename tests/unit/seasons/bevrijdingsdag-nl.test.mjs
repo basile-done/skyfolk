@@ -187,4 +187,7 @@ describe("the pictures and the content rules", () => {
     assert.equal(I.KIND.length, 12);
     assert.equal(I.LOPER.length, 10);
   });
+  test("the heat: the townspeople's dark glasses read at card size (the eye row dark across the face, a lens row under it) in every frame", () => {
+    for (const k of ["buur", "buurvrouw", "bewoner", "kind"]) I.ART[k + "Shades"].frames.forEach((f, i) => assert.ok((chars(f).match(/k/g) || []).length >= 6, `${k} frame ${i}`));
+  });
 });
