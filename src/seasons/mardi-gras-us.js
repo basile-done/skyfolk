@@ -299,7 +299,7 @@ function crowdOn(X, legs, kinds) {
       const add = (sp) => sp && win.insertAdjacentHTML("beforeend", imgHtml(sp, 0, 0, { style: `transform:translateX(${-f * sp.w}px)` }));
       if (acc) add(S[(kid ? "kid" : "adult") + acc]);
       if (s.beads) add(S[(kid ? "kbeads" : "beads") + Math.min(3, s.beads)]);
-      if (look.acc === "umbrella") box.el.insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, s.x0 - box.x + (kid ? -13 : -11), s.y0 - box.y + (kid ? -16 : -14))); // the shaft in the free hand, as the walkers hold it
+      if (look.acc === "umbrella") box.el.insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, s.x0 - box.x + (kid ? -13 : -11), s.y0 - box.y + (kid ? -16 : -14), { attrs: `data-umb="${s.k}"` })); // the shaft in the free hand, as the walkers hold it
       if (look.glow) box.el.insertAdjacentHTML("afterbegin", glowHtml(40, s.cx - box.x, s.y0 - box.y + 16));
     },
   });
@@ -309,6 +309,23 @@ function crowdOn(X, legs, kinds) {
     run.later(520, tick);
   }
   return d;
+}
+// In the wet a goer tips the umbrella aside while a torch passes, so no
+// flame is ever seen under an umbrella.
+function tipAside(X, M, crowd) {
+  const { run } = X, torches = M.filter((m) => m.K.torch);
+  if (!torches.length) return;
+  const tick = () => {
+    if (crowd.dead || run.dead) return;
+    for (const s of crowd.data.spots) {
+      const box = crowd.boxes && crowd.boxes.get(s.el), u = box && box.el.querySelector(`[data-umb="${s.k}"]`);
+      if (!u) continue;
+      const near = torches.some((m) => { const at = actorAt(m.a.el); return at && Math.abs(at.x - s.cx) < 40 && Math.abs(at.y - s.top) < 30; });
+      u.style.visibility = near ? "hidden" : "";
+    }
+    run.later(100, tick);
+  };
+  tick();
 }
 // A goer's frame, the overlays stepping with the body.
 const spotSet = (d, s, f) => { const el = spotFrame(d, s, f); if (el) el.querySelectorAll("img").forEach((i) => { i.style.transform = `translateX(${-f * parseFloat(el.style.width)}px)`; }); };
@@ -464,6 +481,7 @@ async function paradePass(X) {
       stops.push({ leg: first.k, x: onLeg(L, (first.cx ?? first.x) - legDir(L) * 30), action: () => coinToCarrier(X, C, M[0], crowd, first) });
     }
     notes(X, C, M);
+    if (crowd && X.look.acc === "umbrella") tipAside(X, M, crowd);
     cheer(X, C, M[0].a, crowd, !P.vehicle || !fc); // no float on the cards: they clap for the band
     const band = groupPass(C, legs, M, walkOpts(X, C, legs, M, stops));
     const veh = P.vehicle ? (legs ? (fc ? C.wait(7000).then((go) => go && rollOn(X, C, fc, side, crowd, T)) : null) : band.then((go) => go && rollOn(X, C, null, side, null, T))) : null;
@@ -648,28 +666,29 @@ async function closeScene(X) {
   if (d) propSet(run, d, { f: 2, lamp: true }, false);
   const n = P.caught;
   return visit(X, d, async (V) => {
-    const { C, L, box } = V, x = box.x + box.w / 2 - S.stand.w / 2 - 12, skin = X.skin();
+    // the masker stops on the near side of the stand, never walking past it
+    const { C, L, box } = V, dir = legDir(L), x = box.x + box.w / 2 - dir * (S.stand.w / 2 + 14), skin = X.skin();
     const m = person(X, C, "maskP", { name: "masker", skin, beads: n });
     await $(walkRoute(C, V.legs, m, V.k, onLeg(L, x), {}));
     LOOKS.inside(m.a.el); // home: in at the stand
-    C.pose(m.a, STAND, 1);
+    C.pose(m.a, STAND, dir);
     await $(C.wait(500));
     C.swap(m.a, S["maskPbare" + skin]); // the mask comes off
     const held = wearFrame(m.a.el, S.maskHeld, 18, 14, "mask");
-    C.pose(m.a, FWD, 1);
+    C.pose(m.a, FWD, dir);
     await $(C.wait(700));
     held.remove();
     propSet(run, d, { f: 6 });
     await $(C.wait(600));
-    C.pose(m.a, UP, 1); // the beads lifted over the head
+    C.pose(m.a, UP, dir); // the beads lifted over the head
     await $(C.wait(600));
     propDrop(m.a, "beads");
-    C.pose(m.a, FWD, 1);
+    C.pose(m.a, FWD, dir);
     await $(C.wait(500));
     propSet(run, d, { f: 2 + n });
-    C.pose(m.a, STAND, 1);
+    C.pose(m.a, STAND, dir);
     await $(C.wait(1600));
-    await routeStepOut(V.X, m.a, -1);
+    await routeStepOut(V.X, m.a, -dir);
   }, (C) => {
     const m = person(X, C, "maskP", { name: "masker", beads: n }).a;
     wearFrame(m.el, S.maskHeld, 18, 14, "mask");
