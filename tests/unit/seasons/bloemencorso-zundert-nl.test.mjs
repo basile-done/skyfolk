@@ -156,6 +156,19 @@ describe("the art", () => {
     assert.equal(I.WAGEN.length, I.ZONES + 1);
     for (let l = 1; l <= I.ZONES; l++) assert.notDeepEqual(I.WAGEN[l], I.WAGEN[l - 1], `level ${l} adds colour`);
   });
+  test("the finished owl is warm: every coloured dahlia is red, orange or yellow (no pink, no purple), some of it deep red", () => {
+    const hsl = (hex) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      if (!d) return { h: 0, s: 0, l: mx };
+      const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return { h: (h * 60 + 360) % 360, s: d, l: (mx + mn) / 2 };
+    };
+    const warm = (hex) => { const { h } = hsl(hex); return h <= 55 || h >= 345; };
+    const used = new Set([...chars([I.WAGEN[I.ZONES]])].filter((ch) => !".wkt".includes(ch)));
+    for (const ch of used) assert.ok(warm(I.BZ_PAL[ch]), `${ch} ${I.BZ_PAL[ch]}`);
+    assert.ok([...used].some((ch) => { const c = hsl(I.BZ_PAL[ch]); return (c.h < 10 || c.h > 350) && c.l < 0.4; }), "a deep red");
+    for (const ch of chars(I.ART.dahlia.frames)) if (!".wj".includes(ch)) assert.ok(warm(I.BZ_PAL[ch]), `dahlia ${ch}`);
+  });
   test("the float's sprites are its dahlias and papier-mache in the show's palette, dressed with a glow of 0", () => {
     for (const k of ["wagen", "wagenRijdt"]) {
       assert.equal(I.ART[k].pal, I.BZ_PAL);

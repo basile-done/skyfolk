@@ -2,7 +2,7 @@
 //
 // One hamlet, one float, followed for four days. The float is the show's own
 // figure, a giant owl on a low skirt, covered in dahlias only, in their warm
-// colours: red, orange, yellow, pink, purple and white. At night the light
+// colours: red, deep red, orange, apricot, yellow and white. At night the light
 // is the tent's one work lamp, glowing steadily, and the shared glow the
 // walkers carry. It rolls with the builders walking beside it, a hand on it.
 //
@@ -30,7 +30,7 @@
 
 // ---- art
 const BZ_PAL = {
-  ...PAL, h: "#f08a24", j: "#c2641a", p: "#f3a3b8", c: "#d9578a", z: "#8e5bb5", x: "#5e3a80", m: "#cdbfa6", q: "#a8977b", t: "#7d8791", i: "#e9e4d6", f: "#cfc8b4", "*": "#8b8271", "^": "#77705f",
+  ...PAL, h: "#f08a24", j: "#c2641a", p: "#f6a85a", c: "#9e1f2e", z: "#e0582a", x: "#7a1a22", m: "#cdbfa6", q: "#a8977b", t: "#7d8791", i: "#e9e4d6", f: "#cfc8b4", "*": "#8b8271", "^": "#77705f",
   // the people's clothes and hair (tinted from the capitals of one figure)
   1: "#3f6fae", 2: "#2f5585", 3: "#4f8a3c", 4: "#3b6b2c", 5: "#4a4a52", 6: "#b5b5b0", 7: "#6b4a2e", 8: "#2e2522",
   9: "#7b8088", 0: "#5e636b", "+": "#8a5a34", "=": "#6e4628", "&": "#5b4a3a", "#": "#3f8f8a", "@": "#2f6e6a", "%": "#b8a24a", $: "#93813a", "!": "#d9534f", "?": "#b03e3b",
@@ -179,8 +179,9 @@ function kar(n) {
   return out(g);
 }
 const KAR = [3, 2, 1, 0].map(kar);
-// one dahlia head in each colour (0-5), and a loose petal (6-8)
-const DAHLIA = [..."rhypzw".split("").map((c) => [`.${c}.`, `${c}j${c}`, `.${c}.`]), ...["r", "h", "p"].map((c) => ["...", `.${c}${c}`, "..."])];
+// one dahlia head in each colour (0-5), and a loose petal (6-8), big enough to
+// read at card size as it blows off
+const DAHLIA = [..."rhypzw".split("").map((c) => [`.${c}.`, `${c}j${c}`, `.${c}.`]), ...["r", "h", "y"].map((c) => [`.${c}${c}`, `${c}${c}${c}`, "..."])];
 const COLS = 6;
 
 const art = (frames, o) => ({ frames, pal: BZ_PAL, ...o }), over = (frames) => art(frames, { ring: false });
@@ -321,13 +322,13 @@ function petals(run, S, at, on) {
   const tick = () => {
     if (!on.go || run.dead) return;
     const p = at();
-    if (p && run.calm()) for (let i = 0, n = 3 + Math.floor(Math.random() * 3); i < n; i++) {
-      const el = frameEl(S.dahlia, COLS + (i % 3), 0, 0), x = p.x + (Math.random() - 0.5) * 50, y = p.y + Math.random() * 24, dx = 50 + Math.random() * 40;
+    if (p && run.calm()) for (let i = 0, n = 5 + Math.floor(Math.random() * 3); i < n; i++) {
+      const el = frameEl(S.dahlia, COLS + (i % 3), 0, 0), x = p.x + (Math.random() - 0.5) * 70, y = p.y + Math.random() * 30, dx = 60 + Math.random() * 50;
       run.stage.appendChild(el);
-      run.fx(el, [{ ...tr(x, y), opacity: 0 }, { ...tr(x + 10, y + 3), opacity: 1, offset: 0.15 }, { ...tr(x + dx, y + 16 + Math.random() * 14), opacity: 0 }], { duration: 1700, delay: i * 150, easing: "ease-out", fill: "both" });
-      run.later(2200 + i * 150, () => el.remove());
+      run.fx(el, [{ ...tr(x, y), opacity: 0 }, { ...tr(x + 10, y + 3), opacity: 1, offset: 0.12 }, { ...tr(x + dx * 0.7, y + 10), opacity: 1, offset: 0.7 }, { ...tr(x + dx, y + 16 + Math.random() * 14), opacity: 0 }], { duration: 2200, delay: i * 180, easing: "ease-out", fill: "both" });
+      run.later(2700 + i * 180, () => el.remove());
     }
-    run.later(2600 + Math.random() * 1400, tick);
+    run.later(1600 + Math.random() * 1000, tick);
   };
   run.later(800, tick);
 }
