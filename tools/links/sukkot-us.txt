@@ -10,7 +10,7 @@ Fifth day, evening: stars in the roof gaps, the child points up | sukkot-us:day:
 Fifth day, evening, cloudy: no stars, a shrug | sukkot-us:day:4,cloudy,night,rising:0,10
 Third day, small hours: someone asleep in the booth | sukkot-us:day:2,clear-night,night,rising,9
 Evening, rain: the plates carried indoors, then the empty booth | sukkot-us:day:1,rainy,night,rising:0,12
-Afternoon, rain just over: the booth still empty while the cards are wet | sukkot-us:day:3,cloudy,afternoon,puddles:2,14
+Afternoon, rain just over: puddles on the cards, the meal in the booth as usual (it stays empty only once the date has seen the plates carried in) | sukkot-us:day:3,cloudy,afternoon,puddles:2,14
 Afternoon, wind: the hangings sway, the walls stand still | sukkot-us:day:3,windy,afternoon,15
 Evening, snow, freezing: snow on the roof, breath, a short meal | sukkot-us:day:5,snowy,night,rising:0,freezing,-3
 Seventh day, evening, phone (shoot at 390): the last supper in the booth | sukkot-us:day:6,clear-night,night,rising:0,10
