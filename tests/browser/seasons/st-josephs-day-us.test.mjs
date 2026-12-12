@@ -1,9 +1,9 @@
 // St. Joseph's Day on the mock dashboard: the altar on its card in every
 // scene; the small hours (the candles lit, the basket filled), the dawn's
-// knocking (the doors, Joseph and Mary, then the host with bread), the
-// visit (a bean handed over), the afternoon's long table, the dusk's box
-// (the altar thinned), the evening's last visitor, umbrellas outdoors only,
-// the real date. Scrolling, dialogs and teardown: the conformance suites.
+// visit (no knocking while the pageant is off), the visit (a bean handed
+// over), the afternoon's long table, the dusk's box (the altar thinned),
+// the evening's last visitor, umbrellas and snow outdoors only, the real
+// date. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -29,13 +29,13 @@ describe("St. Joseph's Day", () => {
     assert.ok(await p.evaluate(() => __seen("child").length === 1));
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 120000 });
 
-  h.test("dawn: two doors, Joseph and Mary knock; then the host hands them bread at the altar", async (p) => {
+  h.test("dawn: the visit at the lit altar; no doors and no players while the pageant is off", async (p) => {
     await install(p);
-    await until(p, () => T.decor("sj-door0").length && T.decor("sj-door1").length, null, 30000);
-    await until(p, () => __seen("joseph").length === 1 && __seen("mary").length === 1, null, 30000);
-    await until(p, () => __seen("host").length === 1, null, 90000);
+    await until(p, () => __seen("visitor").length >= 1, null, 30000);
+    await until(p, () => __seen("host").length === 1, null, 60000);
     assert.equal(await p.evaluate(() => __f("sj-altar")), 1);
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", rising: true }), timeout: 150000 });
+    assert.ok(await p.evaluate(() => !T.decor("sj-door0").length && !__seen("joseph").length && !__seen("mary").length));
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", rising: true }), timeout: 120000 });
 
   h.test("the afternoon's visit: visitors at the altar, a bean handed over; then the long table fills", async (p) => {
     await install(p);
@@ -64,6 +64,15 @@ describe("St. Joseph's Day", () => {
     await until(p, () => __seen("host").length === 1, null, 90000);
     assert.equal(await p.evaluate(() => __wears("host", "umbrella")), false);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "morning", rising: true, temperature: 12 }), timeout: 150000 });
+
+  h.test("snow, freezing: a visitor with snow on the way; the host at the altar has none; the altar unchanged", async (p) => {
+    await install(p);
+    await until(p, () => __f("sj-altar") === 1, null, 20000);
+    await until(p, () => __wears("visitor", "snow"), null, 40000);
+    await until(p, () => __seen("host").length === 1, null, 90000);
+    assert.equal(await p.evaluate(() => __wears("host", "snow")), false);
+    assert.equal(await p.evaluate(() => __f("sj-altar")), 1);
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "afternoon", rising: false, temperature: -4 }), timeout: 150000 });
 
   h.test("on its real date, switched on: 19 March 2027 plays the day", async (p) => {
     await install(p);

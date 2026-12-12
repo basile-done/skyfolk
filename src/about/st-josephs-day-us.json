@@ -5,20 +5,19 @@
     {
       "match": { "part": "day" },
       "title": "19 March, the feast of Saint Joseph",
-      "phases": { "small": "bags", "dawn": ["knock", "visit"], "morning": ["knock", "visit"], "afternoon": ["visit", "meal"], "dusk": ["share", "visit"], "night": "last" }
+      "phases": { "small": "bags", "dawn": "visit", "morning": "visit", "afternoon": ["visit", "meal"], "dusk": ["share", "visit"], "night": "last" }
     }
   ],
   "scenes": {
     "bags": "Before dawn the St. Joseph altar stands on a card: three tiers in white cloth, palms round a small statue of Saint Joseph, shaped breads, a lamb cake, lemons and candles. The host lights the candles, then drops a dried fava bean into each little bag the child hands her. Altars are built in the days before the 19th; filling the bags in the small hours is the show's own.",
-    "knock": "Four children in home-made costume, Joseph with a stick, Mary and two angels, knock at a door and are turned away with a shake of the head; the same at a second door. At the third, beside the altar, they are waved in and fed first. This is the tupa-tupa, knock-knock: players as the Holy Family seek shelter, are refused twice and welcomed at the third door, before the meal. The costumes are the show's own.",
     "visit": "Visitors file past the altar and look up at it, and on the way out the host gives each a small bag with a lucky fava bean; one tucks it into a wallet. Anyone may come in to see an altar. Kept in the wallet, the bean is said to mean one is never without money; fava beans are told to be the crop that saved Sicily from a famine.",
     "meal": "On another card a long table is laid in white with pasta, bread and lemons. The visitors sit down, the host brings a bowl of pasta and the child a loaf, and they eat. Visitors at an altar are given a meal with no meat, as the day falls in Lent; by one account they eat all afternoon.",
     "share": "At dusk the host lifts loaves off the altar into a box, the child takes the last bags, and they carry them over the cards to a neighbour's door and set them on the step. What is left of the altar goes to people in need, with canned goods and money; the sources name no hour for it, and the dusk is the show's own.",
     "last": "In the evening the candles still burn over a thinner altar. One last visitor, later a parent and child, looks up, gets a bean and goes home, and the host and the child nod at the door. This quiet close of the day is the show's own."
   },
   "weather": {
-    "rain": "The altar is indoors and does not change; visitors and players come under umbrellas and put them away inside.",
-    "storm": "Everyone hurries, two visitors come instead of three, one angel walks with Joseph and Mary, and the box goes only one card.",
+    "rain": "The altar is indoors and does not change; visitors come under umbrellas and put them away inside.",
+    "storm": "Everyone hurries, two visitors come instead of three, and the box goes only one card.",
     "snow": "Snow settles on heads and the cards keep footprints outside; the altar and the table indoors stay as they are.",
     "freezing": "Breath shows outdoors and the second visitor slips on the way in; nobody carrying bread or a box slips, and the altar is unchanged.",
     "hot": "Visitors wear dark glasses outdoors, the others sweat, and nobody changes clothes; the candles burn as on any day."

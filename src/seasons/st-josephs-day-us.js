@@ -1,4 +1,4 @@
-// st-josephs-day-us: St. Joseph's Day in Louisiana, 19 March (a three-tier St. Joseph altar on one card all day; before dawn its candles are lit and lucky fava beans go into little bags; at dawn and in the morning children playing the Holy Family knock at three doors, are turned away twice and welcomed at the third, fed first; visitors file past the altar, each leaves with a bean, one tucks it into a wallet; in the afternoon a meatless meal at a long table; at dusk bread from the altar is boxed and carried to a neighbour's door; in the evening the last visitor before the thinner altar)
+// st-josephs-day-us: St. Joseph's Day in Louisiana, 19 March (a three-tier St. Joseph altar on one card all day; before dawn its candles are lit and lucky fava beans go into little bags; from dawn visitors file past the altar, each leaves with a bean, one tucks it into a wallet; in the afternoon a meatless meal at a long table; at dusk bread from the altar is boxed and carried to a neighbour's door; in the evening the last visitor before the thinner altar)
 //
 // The altar stands still on its card in every scene: three tiers in white
 // cloth, palms and white flowers round a small statue of Saint Joseph on
@@ -12,7 +12,7 @@
 // seen; the unit tests pin it):
 //   the small hours "bags": the host lights the four candles (once a date),
 //     then drops beans into the bags the child hands her; both look.
-//   dawn and morning "knock", then "visit": four children (Joseph with his
+//   dawn and morning "visit" (with PAGEANT, "knock" first): four children (Joseph with his
 //     stick, Mary, two angels) knock at a door, the neighbour shakes their
 //     head; the same at a second door; at the third, on the altar's card,
 //     they are waved in and handed bread first. Once the date has seen it,
@@ -27,11 +27,11 @@
 //     and child) gets a bean; the host and the child nod at the door.
 // Weather: the shared looks outdoors (umbrellas, snow, shades, breath, the
 // hurry, one slip on ice for the second visitor on the way in); at the
-// altar and the table the indoor look. Storms: two visitors, one angel, the
+// altar and the table the indoor look. Storms: two visitors (one angel), the
 // box carried one card; the exceptional: no walk with the box.
 
 // ---- the reader's choices (one constant each)
-const PAGEANT = true; // false: no knocking; dawn and morning play the visit
+const PAGEANT = false; // true: the knocking at dawn and in the morning (the about file then gives dawn and morning as ["knock", "visit"], with a knock scene)
 const STAFF = true; // false: Joseph's player carries no stick
 const TOP = "statue"; // the altar's top tier: "statue", "picture" (a small framed picture) or "palms" (greenery only)
 
@@ -187,7 +187,9 @@ const LAYOUT = [
   ["fish", 4, 25, true], ["hammer", 12, 25, false], ["sandal", 15, 25, false], ["book", 20, 25, true], ["cookies", 28, 25, true], ["pignolati", 34, 25, false],
 ];
 const FRUIT = [["Z", 6, true], ["O", 9, false], ["V", 13, true], ["A", 17, false], ["Z", 25, false], ["O", 29, true], ["M", 33, false], ["V", 37, false], ["A", 40, true]];
-// rows drawn onto grid g at (x, y), "." clear
+// rows drawn onto grid g at (x, y), "." clear: drawn in turn with the
+// pen's lines, so later strokes go over (the palms under the tiers, the
+// candles over the items), which the core's stamp on finished rows cannot
 const put = (g, rows, x, y) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") px(g, x + i, y + j, ch); }));
 function altar(f) {
   const g = grid(46, 38), [P, H, V] = pen(g);
@@ -277,19 +279,25 @@ function door(f) {
 }
 const DOOR_PAINT = [{ D: "h", Y: "i", N: "0" }, { D: "j", Y: "m", N: "8" }, { D: "x", Y: "z", N: "L" }];
 const DOORS = DOOR_PAINT.map((map) => tint([0, 1, 2, 3, 4, 5, 6].map(door), map, true));
-// The long table, 64 × 16: 0 laid (white cloth, pasta bowls, bread, lemons),
-// 1 two seated, 2 four seated, 3 four seated, forks up. The diners sit
-// behind it (head and shoulders).
+// The long table, 64 × 16: the white cloth, pasta bowls, bread, lemons,
+// and the diners behind it (head and shoulders), each in a seat of their
+// own: the three visitors in seats 0 to 2, the child in seat 3. A frame is
+// who sits (a mask of seats, TABLE_SEATED) and, in the last two, forks up.
 const SEATS = [4, 19, 34, 49], DINERS = [["k", "8"], ["1", "0"], ["l", "L"], ["a", "y"]];
+const KID_SEAT = 8, FORKS = 16;
+const TABLE_SEATED = [0, 1, 3, 7, 3 | KID_SEAT, 15, 3 | KID_SEAT | FORKS, 15 | FORKS];
+// the frame for the visitors seated (0 to 3), the child, forks up
+const tableFrame = (v, kid = false, forks = false) => Math.max(0, TABLE_SEATED.indexOf(((1 << Math.min(v, 3)) - 1) | (kid ? KID_SEAT : 0) | (forks ? FORKS : 0)));
 function table(f) {
-  const g = grid(64, 16), [P, H, V] = pen(g);
-  for (let i = 0; i < [0, 2, 4, 4][f]; i++) {
+  const g = grid(64, 16), [P, H, V] = pen(g), m = TABLE_SEATED[f];
+  for (let i = 0; i < 4; i++) {
+    if (!(m & (1 << i))) continue;
     const x = SEATS[i], [hc, jc] = DINERS[i];
     H(x + 1, x + 4, 0, hc); P(x, 1, hc); H(x + 1, x + 4, 1, "s"); P(x + 5, 1, hc);
     H(x + 1, x + 4, 2, "s"); P(x + 1, 2, "k"); P(x + 4, 2, "k");
     H(x + 2, x + 3, 3, "s");
     for (let y = 4; y <= 7; y++) H(x, x + 5, y, jc);
-    if (f === 3) { P(x + 6, 4, "s"); V(x + 6, 1, 3, "9"); }
+    if (m & FORKS) { P(x + 6, 4, "s"); V(x + 6, 1, 3, "9"); }
   }
   for (const x of SEATS) put(g, BOWL, x, 5);
   for (const x of [11, 26, 41]) { H(x + 1, x + 3, 6, "Q"); H(x, x + 4, 7, "Q"); P(x + 1, 7, "q"); }
@@ -313,7 +321,7 @@ const ART = {
   mary: A(MARY), marySnow: over(snowTop(MARY, { rel: true })),
   angel: A(ANGEL), angelSnow: over(snowTop(ANGEL, { rel: true })),
   altar: A([0, 1, 2].map(altar)), basket: A([0, 1, 2].map(basket)), bean: A(BEAN), bread: A(BREAD), bowl: A([BOWL]), box: A(BOX), tick: A(TICK),
-  door0: A(DOORS[0]), door1: A(DOORS[1]), door2: A(DOORS[2]), table: A([0, 1, 2, 3].map(table)),
+  door0: A(DOORS[0]), door1: A(DOORS[1]), door2: A(DOORS[2]), table: A(TABLE_SEATED.map((m, f) => table(f))),
 };
 const sprites = lazyArt(ART);
 
@@ -328,8 +336,9 @@ function altarFrame(ctx, st = {}) {
 }
 // The scene of a sequence from the time of day, what the date has seen
 // (st: lit, knocked, shared) and the window's sequence count (seq, 0
-// first). → { scene, opener (played first), now (this sequence), ... }
-function plan(ctx, st = {}, seq = 0) {
+// first); pageant: the knocking plays (PAGEANT). → { scene, opener (played
+// first), now (this sequence), ... }
+function plan(ctx, st = {}, seq = 0, pageant = PAGEANT) {
   st = st || {};
   const c = cell(ctx), f = ctx.family, wild = WILD(f);
   const base = {
@@ -338,7 +347,7 @@ function plan(ctx, st = {}, seq = 0) {
   };
   let s;
   if (c === 0) s = { scene: "bags" };
-  else if (c === 1 || c === 2) s = PAGEANT ? { opener: "knock", scene: "visit", now: st.knocked ? "visit" : "knock" } : { scene: "visit" };
+  else if (c === 1 || c === 2) s = pageant ? { opener: "knock", scene: "visit", now: st.knocked ? "visit" : "knock" } : { scene: "visit" };
   else if (c === 3) s = { opener: "visit", scene: "meal", now: seq % 2 ? "meal" : "visit" };
   else if (c === 4) s = { opener: "share", scene: "visit", now: st.shared ? "visit" : "share", visitors: 2 };
   else s = { scene: "last", pair: seq > 0 };
@@ -379,25 +388,13 @@ function person(X, C, kind, o = {}) {
 }
 const hand = (a, p = a.fit.hand) => onActor(a, p);
 // A small picture passed from one hand to another (a bean, a piece of
-// bread, the box to the step): frame f of sp on the stage, slid from `from`
-// to `to` (its bottom centre). Removed when it arrives, or kept there
-// (keep: → the element, also in X.loose until taken away); removed on a halt.
-async function handOver(X, C, sp, f, from, to, ms = 420, keep = false) {
-  const at = (p) => ({ transform: `translate(${Math.round(p.x - sp.w / 2)}px,${Math.round(p.y - sp.h)}px)` });
-  const el = frameEl(sp, f, 0, 0, { attrs: 'data-sj="hand"' });
-  Object.assign(el.style, at(from));
-  X.run.stage.appendChild(el);
-  X.loose.add(el);
-  let ok = false;
-  try {
-    ok = await C.move(el, [at(from), at(to)], ms, "ease-in-out");
-    return ok && (keep ? el : true);
-  } finally { if (!ok || !keep) { el.remove(); X.loose.delete(el); } }
-}
-const drop = (X, el) => { if (el) { el.remove(); X.loose.delete(el); } };
+// bread, the box to the step): frame f of sp slid from `from` to `to` (its
+// bottom centre), a toss with no lift. Removed when it arrives, or kept
+// there (keep: → the element, taken away by the scene); removed on a halt.
+const handOver = (C, sp, f, from, to, ms = 420, keep = false) => C.toss(sp, f, from, to, 0, ms, { keep, attrs: 'data-sj="hand"' });
 // A pass starts only while the page is calm (a scene's own waits before it
 // do not see a scroll or a dialog: no pass begins under one).
-const onCards = (X, legs, script, o = {}) => !X.run.calm() ? Promise.resolve(false) : castPass(X.run, { side: X.side, legs, stand: VF.stand, halt: () => { X.loose.forEach((el) => el.remove()); X.loose.clear(); }, ...o }, script);
+const onCards = (X, legs, script, o = {}) => !X.run.calm() ? Promise.resolve(false) : castPass(X.run, { side: X.side, legs, stand: VF.stand, ...o }, script);
 // a leg made long enough to reach lo … hi (viewport px), its way kept
 const reach = (L, lo, hi) => (legDir(L) > 0 ? stretchLeg(L, lo, hi, 14) : stretchLeg(L, hi, lo, 14));
 // Where the altar stands on leg k of legs: its box, the side a walker comes
@@ -469,7 +466,7 @@ function doorsOn(X, list) {
   U.doors = list.map((p, i) => cardSpots(run, `sj-door${i}`, [{ el: p.el, frac: p.frac, frame: 0 }], { h: S.door0.h, sprite: () => S[`door${p.paint}`] }));
   return U.doors;
 }
-const spotOf = (d) => { const s = propLive(d) && d.data.spots[0]; return s && s.cx != null ? s : null; };
+const doorSpot = (d) => { const s = propLive(d) && d.data.spots[0]; return s && s.cx != null ? s : null; };
 
 // ---- the scenes
 // The small hours: the host lights the candles (once a date), then drops
@@ -498,7 +495,7 @@ async function bags(X) {
       C.pose(k, VF.stand);
       await hold(C, h, HF.give, 300, -1);
       if (bk) {
-        await $(handOver(X, C, X.S.bean, 0, hand(h), { x: bk.x + bk.w / 2, y: bk.y + 6 }, 380));
+        await $(handOver(C, X.S.bean, 0, hand(h), { x: bk.x + bk.w / 2, y: bk.y + 6 }, 380));
         propSet(run, U.basket, n);
       }
       nod(run, h);
@@ -541,7 +538,7 @@ async function knock(X) {
   if (r.card.width >= 170) places.push({ el: U.altarEl, frac: d > 0 ? 0.06 : 0.94, paint: 2 });
   const ds = doorsOn(X, places);
   if (!(await run.sleep(900))) return;
-  const sp = ds.map(spotOf);
+  const sp = ds.map(doorSpot);
   if (!sp[0] || !sp[1]) { diaryMark(D, "knocked"); return visit(X); }
   const third = sp[2] || null;
   return onCards(X, legs, async (C) => {
@@ -565,7 +562,7 @@ async function knock(X) {
     }
     for (const m of M) {
       await hold(C, host, HF.give, 350, side3);
-      await $(handOver(X, C, S.bread, PIECE, hand(host), hand(m.a), 380));
+      await $(handOver(C, S.bread, PIECE, hand(host), hand(m.a), 380));
       C.pose(host, HF.stand, side3);
     }
     await $(C.hold(M.map((m) => [m.a, [EAT[m.kind], PF.stand], -side3]), 2400, 500));
@@ -662,7 +659,7 @@ async function visit(X, o = {}) {
       C.pose(m.a, VF.stand, g.d);
       await $(C.hold([[h, HF.give, -g.d], [m.a, VF.take, g.d]], 300));
       const bread = o.gift === "bread";
-      await $(handOver(X, C, bread ? X.S.bread : X.S.bean, bread ? PIECE : 1, hand(h), hand(m.a), 420));
+      await $(handOver(C, bread ? X.S.bread : X.S.bean, bread ? PIECE : 1, hand(h), hand(m.a), 420));
       C.pose(h, HF.stand, -g.d);
       if (bread) await hold(C, m.a, VF.eat, 900);
       else if (m === M[n - 1]) await hold(C, m.a, VF.tuck, 1200);
@@ -725,7 +722,7 @@ async function meal(X) {
     if (!ok) return false;
     for (const m of M) {
       if (!(await routeStepOut(Y, m.a, d, Math.max(0, Math.abs(end - m.a.x) - 4)))) return false;
-      if (m.i === 1) propSet(run, t, 1);
+      propSet(run, t, tableFrame(m.i + 1));
     }
     if (!hOk || !kOk) return false;
     await hold(C, host, HF.give, 500, d);
@@ -735,11 +732,16 @@ async function meal(X) {
     loaf.remove(); kid.still = null;
     await $(C.wait(400));
     await routeStepOut(Y, kid, d, Math.abs(end - kid.x) - 4);
-    await routeStepOut(Y, host, d, Math.abs(end - host.x) - 4);
-    propSet(run, t, 2);
-    for (let i = 0; i < 5; i++) { if (!(await C.wait(900))) return false; propSet(run, t, i % 2 ? 2 : 3, false); }
-    propSet(run, t, 2, false);
-    return C.wait(800);
+    const sat = tableFrame(n, true), forks = tableFrame(n, true, true);
+    propSet(run, t, sat);
+    // the host stays standing at the table's end while they eat, then goes
+    if (!(await C.walk(host, L, onLeg(L, end - d * 8)))) return false;
+    C.pose(host, HF.stand, d);
+    for (let i = 0; i < 5; i++) { if (!(await C.wait(900))) return false; propSet(run, t, i % 2 ? sat : forks, false); }
+    propSet(run, t, sat, false);
+    nod(run, host);
+    await C.wait(600);
+    return routeStepOut(Y, host, -d, 20);
   });
 }
 
@@ -757,7 +759,7 @@ async function share(X) {
     const last = legs[legs.length - 1];
     [dd] = doorsOn(X, [{ el: last.c.el, frac: legDir(last) > 0 ? 0.6 : 0.4, paint: 2 }]);
     if (!(await run.sleep(800))) return;
-    s = spotOf(dd);
+    s = doorSpot(dd);
     if (!s) legs = null;
   }
   if (!legs) legs = [pl.leg];
@@ -777,7 +779,7 @@ async function share(X) {
       if (i === 0) { propSet(run, U.altar, 2); diaryMark(D, "shared"); }
       const from = { x: g.far - d * (10 + 8 * i), y: g.b.y + 52 };
       await hold(C, h, HF.give, 200, d);
-      await $(handOver(X, C, S.bread, [0, 3, 2][i], from, hand(kid), 520));
+      await $(handOver(C, S.bread, [0, 3, 2][i], from, hand(kid), 520));
       if (i === 2) setFrame(box, S.box, 1);
       await hold(C, h, HF.stand, 250, d);
     }
@@ -798,18 +800,17 @@ async function share(X) {
     if (!s) { // no walk: the box is set down inside the house door
       await hold(C, h, HF.give, 400, d);
       box.remove();
-      const el = await $(handOver(X, C, S.box, 1, hand(h), { x: hx + d * 22, y: L.y }, 400, true));
+      const el = await $(handOver(C, S.box, 1, hand(h), { x: hx + d * 22, y: L.y }, 400, true));
       nod(run, h);
       await $(C.wait(1400));
       await $(C.move(el, [{ opacity: 1 }, { opacity: 0 }], 700));
-      drop(X, el);
+      if (el) el.remove();
       routeStepOut(Y, kid, d, 10);
       return routeStepOut(Y, h, d, 10);
     }
     const last = legs.length - 1, Ld = legs[last], dl = legDir(Ld), kidAt = onLeg(Ld, s.cx - dl * 18), hostAt = onLeg(Ld, kidAt - dl * 22);
     const mk = { a: kid, g: 0 }, mh = { a: h, g: 0 };
-    const slipOK = () => false;
-    const walked = await Promise.all([walkRoute(C, legs, mk, last, kidAt, { slip: slipOK }), C.wait(500).then((go) => go && walkRoute(C, legs, mh, last, hostAt, { slip: slipOK }))]);
+    const walked = await Promise.all([walkRoute(C, legs, mk, last, kidAt), C.wait(500).then((go) => go && walkRoute(C, legs, mh, last, hostAt))]);
     if (!walked.every(Boolean)) return false;
     const face = Math.sign(s.cx - kid.x) || 1, frame = (f) => spotFrame(dd, s, f, face > 0);
     C.pose(h, HF.hold, face);
@@ -821,8 +822,8 @@ async function share(X) {
         const step = { x: s.cx - face * 8, y: s.y0 + S.door0.h };
         await hold(C, h, HF.give, 300, face);
         box.remove(); h.still = null;
-        left.push(await $(handOver(X, C, S.box, 1, hand(h), step, 460, true)));
-        if (bag) { bag.remove(); kid.still = null; left.push(await $(handOver(X, C, S.bean, 1, hand(kid), { x: step.x - face * 12, y: step.y }, 360, true))); }
+        left.push(await $(handOver(C, S.box, 1, hand(h), step, 460, true)));
+        if (bag) { bag.remove(); kid.still = null; left.push(await $(handOver(C, S.bean, 1, hand(kid), { x: step.x - face * 12, y: step.y }, 360, true))); }
         C.pose(h, HF.stand, face); C.pose(kid, VF.stand, face);
         return C.wait(400);
       },
@@ -832,7 +833,7 @@ async function share(X) {
     if (!done) return false;
     await $(C.wait(1300));
     await Promise.all(left.map((el) => C.move(el, [{ opacity: 1 }, { opacity: 0 }], 500)));
-    left.forEach((el) => drop(X, el));
+    left.forEach((el) => el && el.remove());
     left = [];
     await Promise.all([walkOff(C, legs, mk), C.wait(400).then((go) => go && walkOff(C, legs, mh))]);
     return true;
@@ -863,10 +864,9 @@ async function show(run, ctx) {
   if (!(await run.settle(1500))) return;
   const narrow = innerWidth < 600, P0 = plan(ctx, D.st, seq);
   const P = narrow ? { ...P0, angels: 1, visitors: Math.min(2, P0.visitors) } : P0;
-  const X = { run, ctx, P, U, D, S: sprites(), side: U.side, narrow, look: LOOKS.of(ctx), loose: new Set() };
+  const X = { run, ctx, P, U, D, S: sprites(), side: U.side, narrow, look: LOOKS.of(ctx) };
   if (altarOn(X) && !(await run.sleep(900))) return;
   await SCENES[P.now](X);
-  X.loose.forEach((el) => el.remove());
   await run.sleep(1200);
 }
 
@@ -888,6 +888,6 @@ defineSeason({
   },
   internals: {
     ART, SJ_PAL, HOST, VISITOR, KID, JOSEPH, MARY, ANGEL, DOORS, BEAN, BREAD, BOX, CANDLES, LAYOUT, FRUIT, HF, VF, PF, AF, SCENES, ACTORS,
-    PAGEANT, STAFF, TOP, sprites, plan, altarFrame, altar, basket, door, table,
+    PAGEANT, STAFF, TOP, sprites, plan, altarFrame, altar, basket, door, table, tableFrame, TABLE_SEATED,
   },
 });

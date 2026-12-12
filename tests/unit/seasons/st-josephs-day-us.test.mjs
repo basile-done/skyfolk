@@ -1,6 +1,7 @@
 // St. Joseph's Day (United States, Louisiana): 19 March only, no lead-up
 // and no afterglow (the research's sample dates for 2027 to 2031); one
-// scene per time of day, the knocking until the date has seen it, the visit
+// scene per time of day, the knocking (when switched on) until the date
+// has seen it, the visit
 // and the meal in turn, the share until the bread has gone; the altar lit,
 // full and thinned; the reader's constants; the art (the statue small and
 // still, nothing of meat, no child carried); every weather.
@@ -43,7 +44,7 @@ describe("St. Joseph's Day on the calendar", () => {
     assert.equal(S.snowCaps, true);
   });
   test("the reader's choices, one constant each, as made", () => {
-    assert.equal(I.PAGEANT, true);
+    assert.equal(I.PAGEANT, false, "no reader has answered: the pageant stays out");
     assert.equal(I.STAFF, true);
     assert.equal(I.TOP, "statue");
   });
@@ -57,13 +58,16 @@ describe("the story", () => {
   test("one scene per time of day, with its opener", () => {
     const p = [0, 1, 2, 3, 4, 5].map((k) => I.plan(at(k)));
     assert.deepEqual(p.map((x) => x.scene), ["bags", "visit", "visit", "meal", "visit", "last"]);
-    assert.deepEqual(p.map((x) => x.opener), [undefined, "knock", "knock", "visit", "share", undefined]);
-    assert.deepEqual(p.map((x) => x.now), ["bags", "knock", "knock", "visit", "share", "last"]);
+    assert.deepEqual(p.map((x) => x.opener), [undefined, undefined, undefined, "visit", "share", undefined]);
+    assert.deepEqual(p.map((x) => x.now), ["bags", "visit", "visit", "visit", "share", "last"]);
+    const q = [0, 1, 2, 3, 4, 5].map((k) => I.plan(at(k), {}, 0, true));
+    assert.deepEqual(q.map((x) => x.opener), [undefined, "knock", "knock", "visit", "share", undefined], "with the pageant");
   });
-  test("the knocking until the date has seen it, then the visit; the share until the bread has gone", () => {
+  test("with the pageant, the knocking until the date has seen it, then the visit; the share until the bread has gone", () => {
     for (const k of [1, 2]) {
-      assert.equal(I.plan(at(k), {}, 3).now, "knock");
-      assert.equal(I.plan(at(k), { knocked: true }, 0).now, "visit");
+      assert.equal(I.plan(at(k), {}, 3, true).now, "knock");
+      assert.equal(I.plan(at(k), { knocked: true }, 0, true).now, "visit");
+      assert.equal(I.plan(at(k), {}, 3).now, "visit", "without it");
     }
     assert.equal(I.plan(at(4), {}, 2).now, "share");
     assert.equal(I.plan(at(4), { shared: true }, 0).now, "visit");
@@ -84,8 +88,8 @@ describe("the story", () => {
   });
   test("the four phase patterns: every phase of each has a scene the show can play", () => {
     const patterns = { a: [0, 5], b: [2, 3], c: [0, 1, 4, 5], d: [1, 2, 3, 4] };
-    for (const [k, cells] of Object.entries(patterns)) for (const st of [{}, { lit: true, knocked: true, shared: true }]) {
-      const got = cells.map((c) => I.plan(at(c), st).now);
+    for (const [k, cells] of Object.entries(patterns)) for (const st of [{}, { lit: true, knocked: true, shared: true }]) for (const pageant of [false, true]) {
+      const got = cells.map((c) => I.plan(at(c), st, 0, pageant).now);
       assert.ok(got.every((s) => typeof I.SCENES[s] === "function"), `${k}: ${got}`);
     }
     // (a) a night-only day still lights the candles, bags the beans and gives one away
@@ -128,7 +132,7 @@ describe("the art", () => {
     assert.deepEqual(size("altar"), [46, 38, 3]);
     assert.deepEqual(size("basket"), [12, 8, 3]);
     assert.deepEqual(size("door0"), [14, 21, 7]);
-    assert.deepEqual(size("table"), [64, 16, 4]);
+    assert.deepEqual(size("table"), [64, 16, 8]);
     assert.deepEqual(size("box"), [9, 7, 2]);
     assert.deepEqual(size("bean"), [5, 6, 2]);
   });
@@ -151,6 +155,14 @@ describe("the art", () => {
   test("Joseph's stick (STAFF) is the only brown in his sprite, rows 0 and 1 its top; Mary's arms hang free, nothing in them", () => {
     for (const f of ART.joseph.frames) { assert.equal(f[0][9], "b"); assert.equal(f[1][9], "b"); }
     for (const f of ART.mary.frames.slice(0, 9)) assert.ok(!/[bBQ]/.test(f.join("")));
+  });
+  test("the long table seats who sat down: the visitors in turn, the child in its own seat, never the host", () => {
+    const heads = (f) => [4, 19, 34, 49].map((x) => ART.table.frames[f][2][x + 2] === "s");
+    assert.deepEqual([0, 1, 2, 3].map((v) => I.tableFrame(v)), [0, 1, 2, 3]);
+    assert.deepEqual(heads(I.tableFrame(2, true)), [true, true, false, true], "two visitors and the child");
+    assert.deepEqual(heads(I.tableFrame(3, true)), [true, true, true, true]);
+    assert.deepEqual(heads(I.tableFrame(2, true, true)), heads(I.tableFrame(2, true)), "forks up: the same people");
+    assert.notDeepEqual(ART.table.frames[I.tableFrame(2, true, true)], ART.table.frames[I.tableFrame(2, true)]);
   });
   test("the door: seven frames, shut first, the neighbour only when open", () => {
     const f = ART.door0.frames;
