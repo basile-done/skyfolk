@@ -3,7 +3,8 @@
 This is the guide for adding one holiday to the card. It is written so that
 many contributors can each add one holiday in their own branch or git
 worktree, and the branches merge without conflicts. Read it all once; then
-follow **Step by step**.
+follow **Step by step**. `dev/BUILDER.md` is the short page of the rules a
+show build must follow; keep it in step when a rule or step here changes.
 
 The card is a core, `dist/skyfolk.js`, an ES module that Home Assistant
 serves as a dashboard resource, and one **show file** per holiday,
@@ -41,18 +42,8 @@ src/
                             says about the show (below, "The about file"), built into
                             dist/skyfolk-about-<id>.js
   helpers/<family>.js       ONE FILE PER HELPER FAMILY that only some shows use, built
-                            into dist/skyfolk-helpers-<family>.js: route (groupPass and its
-                            legs), fireflies, tiles (edgeStrip), wind (sway),
-                            spots (cardSpots), trail (followTrail), embers (emberFire,
-                            emberSet, emberSmoke, EMBER, LIT), doors (houseFront,
-                            doorStop), sea (seaOn, cruise), tree (the fir, the
-                            gifts, the wrappings), sleigh (bringerPass, bringerStops,
-                            the sleigh), midnight (the beat around midnight, the clock,
-                            confetti and the sweep, the popper), fireworks (rockets,
-                            bursts, fog glows, the volley), eggs (the eggs, the hunt,
-                            the hare), church (churchRows), props (a show's own
-                            decorations by name: propLive, propSet, propLeg, propDrop),
-                            diary (what the date has seen: diaryOf, diaryMark)
+                            into dist/skyfolk-helpers-<family>.js (the families and
+                            their names: below, "The toolkit")
   card/…                    the self-test loader, the card element, the today card's shell and
                             its loader of about files (ABOUT), the __test export
 tests/fixtures/seasons/     test-only seasons (built only into the test build)
@@ -67,10 +58,7 @@ tests/fixtures/seasons/     test-only seasons (built only into the test build)
 | `src/seasons/<id>.js` | the season: art, story, `defineSeason({...})` |
 | `tests/unit/seasons/<id>.test.mjs` | the story's pure logic (dates, which beat on which day, looks, sprite rules) |
 | `tests/browser/seasons/<id>.test.mjs` | the story on the mock dashboard (what each part shows) |
-| `src/about/<id>.json` | the text the "what's on today" card's dialog shows about it (below, "The about file") |
-
-(It was three until the about files came, in December 2026. The build fails
-on a show without its about file.)
+| `src/about/<id>.json` | the text the "what's on today" card's dialog shows about it (below, "The about file"); the build fails on a show without one |
 
 Nothing else. In particular:
 
@@ -226,7 +214,7 @@ the thing is seen (beside the change on view, or as a beat starts), never
 when the beat ends and never by counting sequences: a scroll or the
 window's end just after a change must not undo it, and a step that cannot
 happen on this dashboard (no stop, too few cards) must not hold the story
-back.
+back. The helpers for it: "What the date has seen", below.
 
 **Weather moments** are a second kind of season: no date, active while a
 weather condition holds and only on dates where no dated season is on. The
@@ -312,15 +300,15 @@ condition holds; nothing is remembered.
 | `id` | yes | the file name |
 | `name` | yes | for people ("Crăciun") |
 | `date` | dated | a date rule for the **day** part (below) |
-| `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`; the fireflies name weather states, `condition: ["clear-night", "sunny", "partlycloudy"]`, where a family is too wide; `phaseBy: "sun"`: only when the phase comes from the sun entity or is forced, not guessed from the weather state without one); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
-| `since` | yes (the build asks for it) | the release the show first ships in, `"0.2.8"`: three numbers, no pre-release part. Write the release the show is built for (the next release, not the version in `core/00-version.js`) and never change it afterwards. A build fact, kept in the calendar facts: the visual editor tags the show "New in 0.2.8" while that release is installed (`newIn` in `core/80-seasons.js`; a pre-release such as 0.2.8-beta.1 counts as its release). The shows that existed when the field came (0.2.8) took theirs from the release tags: the first tag whose tree holds the show's file (`v0.1.0`; `v0.2.1-beta.1` → `"0.2.1"`; `v0.2.2-beta.1` → `"0.2.2"`; `v0.2.6`), and `"0.2.8"` for the fourteen Christmas, New Year and Easter shows not yet in a release (0.2.7 was never published: no tag, no release; a unit test refuses a `since` of a version never published, or after the next release) |
-| `about` | no: refused | a season has no `about` any more; what the holiday is goes in the about file's `summary` (below, "The about file"). A season that sets it fails the build |
+| `weather` | moments | the condition as data, `{ family, condition, band, phase }`, each a value or a list, all given must hold (the snowman: `{ family: "snow" }`; the fireflies: `condition: ["clear-night", "sunny", "partlycloudy"]`, above, "Weather moments"; `phaseBy: "sun"`: only when the phase comes from the sun entity or is forced, not guessed from the weather state without one); makes it a weather moment (no `date`). The core keeps it with the calendar facts, so it knows when the show is due (and puts the snow caps up) without its file; a function is refused for a show file |
+| `since` | yes (the build asks for it) | the release the show first ships in, `"0.2.8"`: three numbers, no pre-release part. Write the release the show is built for (the next release, not the version in `core/00-version.js`; on a release branch that version is already the coming release's, so write that one: `"0.3.0"` while `core/00-version.js` says 0.3.0) and never change it afterwards. A unit test (`tests/unit/shows.test.mjs`) refuses a `since` of a version never published (0.2.7: no tag, no release), or after the next release. A build fact, kept in the calendar facts: the visual editor tags the show "New in 0.2.8" while that release is installed (`newIn` in `core/80-seasons.js`; a pre-release such as 0.2.8-beta.1 counts as its release) |
+| `about` | no: refused | what the holiday is goes in the about file's `summary` (below, "The about file"). A season that sets `about` fails the build |
 | `aka` | no | other names the holiday is known by **in the language of its own country** (the countries in `cultures`), for the visual editor's search: `["Revelion"]` for Anul Nou in Romania, `["Fasching", "Fastnacht"]` for Karneval. Only a standard name of that holiday in that country, never a translation into another language or a nickname; leave it out when the show's `name` is the only usual name, and leave out a name the search already finds through a shorter one (not "Crăciunul" beside "Crăciun"). In a country that writes in two scripts, the standard names in both (Serbia: "Божић" for Božić). 1 to 6 names of 2 to 40 characters, plain text, none twice and not the `name` itself; none for an everyday show (the build checks it, `akaOf`). Not a calendar fact of the core: the build writes the names into the editor file (`SHOW_AKA`). The search ignores case and accents and reads a hyphen as a space ("revelion" finds Anul Nou) |
 | `region` | dated (the conformance suite asks for it) | where the holiday is kept. It gives the holiday's kind: `"nationwide"` is a national holiday, any region a regional one; a card follows a calendar's national and regional holidays as two halves (`shows.cultures`: `romania`, `romania/national`, `romania/regional`; docs/DECISIONS.md, "Choosing shows"). The region's name is for people only, plain text on the editor's row: it is never selected, stored or filtered by for the choice, and it plays no part in the overlap rule. `"nationwide"` for the whole country of its culture (18 Romanian holidays, Armindeni among them), or the regions where it is kept by their usual names, broadest first: `"Maramureș"`, `["Muntenia", "Dobrogea"]`; a smaller area by its own name (`"Țara Oașului"`). One name or a list of up to 6, each 1–40 characters; `"nationwide"` stands alone. Kept as a list (`season.region`) and in the calendar facts. An everyday show has none (it plays wherever its weather holds); `defineSeason` refuses one there |
 | `parts` | no | `{ lead: { days: 2, phases }, day: { phases }, after: { days: 2, phases } }`; a number is `{ days }`; `days: 0` turns a part off; `phases: ["dusk", "night"]` = this part only plays in those phases of the day (the card's five: `dawn`, `morning`, `afternoon`, `dusk`, `night`). Outside them it does not play; nothing waits for them, and a phase that never comes that day (polar day or night, a day without a dawn or a dusk) means the part does not play that day (see "Phases that may not come") |
 | `cultures` | holidays | the calendars the holiday belongs to, `["romania"]` (keys of `CULTURES` in `core/80-seasons.js`). A card that follows the holiday's half (national or regional, from `region`) of one of them switches it on unless it says otherwise (`shows:` in the card's YAML, docs/DECISIONS.md, "Choosing shows"). A calendar fact: the core keeps it. Everyday shows have none |
 | `defaultOn` | no | default `true`, or `false`: whether an everyday show (or a holiday that names no culture) is on when the card says nothing of it. A holiday with `cultures` follows its calendars instead, and may not set it `false` (it would be ignored: the build fails) |
-| `snowCaps` | no | snow caps on every card while it snows; default `true` for every show, whatever its date. `false` only when the show's own scene covers the card tops, never because of the calendar (docs/DECISIONS.md) |
+| `snowCaps` | no | snow caps on every card while it snows; default `true`; `false` only on the terms of "Snow caps" (below) |
 | `play` | yes | `async (run, ctx) => {...}`: one sequence |
 | `art` | yes | `{ name: { frames, scale = 2, ring = true, pal = PAL } }`: all sprite data (the tests check it) |
 | `selftest` | yes | what the live self-test and conformance look for (below) |
@@ -374,15 +362,14 @@ each season file's `defineSeason` in Node and writes those fields into the
 core as data (`SHOW_FACTS` in `core/80-seasons.js`). That is how the core
 knows when your show is due, and loads your show file only then; when the
 file runs, its facts must equal the core's (both come from the same build).
-So they must be plain values: a date rule from `DATE.fixed`,
-`fixedMoved`, `orthodoxEaster`, `westernEaster`, `nthWeekday` or
-`weekdayOnOrAfter` (it records how it was made; `DATE.custom` is code and fails the build), a `weather` condition
-as data (`{ family: "snow" }`, not a function), and a boolean `defaultOn`. The top level of a season file runs
+So they must be plain values: a date rule from any `DATE` rule above but
+`DATE.custom` (each records how it was made; `DATE.custom` is code and
+fails the build; docs/DECISIONS.md, "Calendar", says how `weekdaysBefore`,
+`hebrew`, `lunarNewYear` and `islamic` are computed and where their dates
+come from), a `weather` condition as data (`{ family: "snow" }`, not a
+function), and a boolean `defaultOn`. The top level of a season file runs
 in that sandbox too: it may build art and call `fr`, `lazyArt`, `DATE`, but
 must not touch the page (do that inside `play`).
-The rules of other calendars and of several days a year are data too:
-`weekdaysBefore`, `hebrew`, `lunarNewYear` and `islamic` (docs/DECISIONS.md,
-"Calendar", says how each is computed and where its dates come from).
 
 ## The about file
 
@@ -554,21 +541,15 @@ show's file:
 | `parts` | no | as a show's; without it, its show's parts (lengths and phases) |
 | `variant` | no | a short word (lower-case letters, digits, hyphens) your show may read as `ctx.variant` to draw this holiday its way |
 
-`since` follows the show rule above: the release it is built for, at most
-the next one after the version in `core/00-version.js` (a unit test,
-`tests/unit/shows.test.mjs`, checks it). On a release branch the version
-is already the coming release's, so write that one (`"0.3.0"` while
-`core/00-version.js` says 0.3.0).
-
-The build checks it as it checks a show's facts and fails on a bad one.
-Its snow caps are its show's. In the core the entry is a season of its own
+The build checks an entry as it checks a show's facts and fails on a bad
+one. Its snow caps are its show's. In the core the entry is a season of its own
 (`SEASONS`, `shows.holidays`, the overlap rule, the agenda, the editor's
 row, the "what's on today" card, `seasonal_preview` and `#sf_preview=<id>`)
 that the show's file fills in when it loads; `ctx.season` is the entry's
-id, `ctx.show` your show's, `ctx.entry` the entry's and `ctx.variant` its
-variant. So a show that has entries compares `ctx.show`, never
-`ctx.season`, with its own id. The entry and its show due on one day take
-turns like any two holidays.
+id (`ctx.show`, `ctx.entry`, `ctx.variant`: "The context", below). So a
+show that has entries compares `ctx.show`, never `ctx.season`, with its
+own id. The entry and its show due on one day take turns like any two
+holidays.
 
 ## The context (`ctx`) and the run
 
@@ -765,10 +746,7 @@ direction it left in (alternate `side` per pass).
 
 A card-tied pass of your own goes on `castPass` (below), with `o.legs` for a
 route of your own (one leg on one card, a leg per stop): it owns
-`run.halted` / `run.tied`, stops every move where it is on a halt and hops
-every actor out (`hopOut(el)`: a hop up while fading out, from the opacity
-the actor has now, so one not shown yet stays hidden and one still fading
-in on its drop-in fades out from where it is), and removes them.
+`run.halted` / `run.tied` and does the halting and the hop-out for you.
 
 ### Several characters at once: `castPass(run, o, script)`
 
@@ -785,17 +763,18 @@ const ok = await castPass(run, { side, pad: 26 }, async (C, legs, cards) => {
 The route from `o.side` over the platforms (`o.cards`, `o.pad` px in from
 the card ends, 26), or `o.legs` as given; `legs` is `null` without two
 usable cards, and the actors are then fixed to the screen. A scroll,
-resize or dialog ends it at once: every move stops where it is and every
-actor hops out (`hopOut`); the actors are removed when it ends. Resolves
-`true` if it played to the end. The other options set the defaults of
-`cast(run, tied, o)`, the stage manager `C` it hands to the script:
-`speed` (px/s, 70), `cycle` (ms per walk cycle, 480), `jump` (the jump
-frame, 4), `stand` (a frame to stand in after a walk or landing), `jumpMax`
-(ms, 1400). Every call of `C` resolves `false` once the scene is halted or
-the window has ended: then return. On a halt every animation of an
-actor's own element stops where it is (also a path you gave it with
+resize or dialog ends it at once. On a halt every move and every animation
+of an actor's own element stops where it is (also a path you gave it with
 `run.fx`), `o.halt(C)` runs (pose them for the hop-out, remove what is in
-the air), then each one hops out.
+the air), then every actor hops out (`hopOut(el)`: a hop up while fading
+out, from the opacity the actor has now, so one not shown yet stays hidden
+and one still fading in on its drop-in fades out from where it is); the
+actors are removed when it ends. Resolves `true` if it played to the end.
+The other options set the defaults of `cast(run, tied, o)`, the stage
+manager `C` it hands to the script: `speed` (px/s, 70), `cycle` (ms per
+walk cycle, 480), `jump` (the jump frame, 4), `stand` (a frame to stand in
+after a walk or landing), `jumpMax` (ms, 1400). Every call of `C` resolves
+`false` once the scene is halted or the window has ended: then return.
 
 | Call | Does |
 | --- | --- |
@@ -974,7 +953,7 @@ box): draw at whole pixels (the toolkit's `frameHtml` rounds).
 | `fadeFrame(run, d, v, ms = 2000, k = "f")` | `d.data[k]` to `v` by a cross-fade, never a cut: the boxes as they are fade out over the boxes drawn anew (`data[k]` is `v` from the start, so a redraw meanwhile shows it); at once while the decorations are not shown; a call while a fade runs waits for it. → Promise (`false` once the decoration or the run went in it). A fire of embers has `emberSet` |
 | `onCardEl(el)` | a `pick` for one card: `pick: onCardEl(card.el)` |
 | `fadeIn(box, ms = 900)`, `fadeOut(group, ms = 2000)` | a `grow` (the box fades in, easing out) and a `leave` (the group fades out; its promise): `grow: fadeIn, leave: fadeOut`, or `grow: (b) => fadeIn(b, 1500)` |
-| `settleIn(run, box, o)` | a `grow` that sets the thing down in place from its foot: it swells up from a smaller self at its bottom centre (`SETTLE_IN`), squats a little (lower, never wider: a box slid flush against the text beside it never covers it, #114, #124) and stands, never reaching above its box (a drop from above, `translateY(-n px)`, reaches over the card above, or over the keep-clear line on a box lowered onto a stand-in card). `o`: `el` (one part of the box instead of the whole box, settling from its own foot: a figure among others, a spot's picture: `grow: (b) => b.el.querySelectorAll(".kid").forEach((el, i) => settleIn(run, b, { el, delay: i * 350 }))`), `hang` (a thing hanging from its top, a coat on a line, a shelter under a card: it unfolds from its top centre instead), `ms` (500), `delay`, `easing` (`"ease-out"`); the settling thing's own transform origin comes back once it stands: `grow: (b) => settleIn(run, b, { delay: b.i * 160 })`. Every grow of the shows and helpers that dropped a thing in from above its box uses it. → the Animation |
+| `settleIn(run, box, o)` | a `grow` that sets the thing down in place from its foot: it swells up from a smaller self at its bottom centre (`SETTLE_IN`), squats a little (lower, never wider: a box slid flush against the text beside it never covers it, #114, #124) and stands, never reaching above its box (a drop from above, `translateY(-n px)`, reaches over the card above, or over the keep-clear line on a box lowered onto a stand-in card). `o`: `el` (one part of the box instead of the whole box, settling from its own foot: a figure among others, a spot's picture: `grow: (b) => b.el.querySelectorAll(".kid").forEach((el, i) => settleIn(run, b, { el, delay: i * 350 }))`), `hang` (a thing hanging from its top, a coat on a line, a shelter under a card: it unfolds from its top centre instead), `ms` (500), `delay`, `easing` (`"ease-out"`); the settling thing's own transform origin comes back once it stands: `grow: (b) => settleIn(run, b, { delay: b.i * 160 })`. → the Animation |
 
 **The place you ask for is a wish the core may move** (#81, `DECISIONS.md`,
 "A tall decoration stands where the card above is empty"). A zone decoration
@@ -1240,10 +1219,11 @@ page, each thing out of step with the others; `o`: `k` (the angle times
 `k`: a stiff pole sways less), `origin` (sets the transform origin, e.g.
 `"50% 100%"` for a pole standing on the card), `base` (a transform kept
 before the turn, `"scaleX(-1)"` for a mirrored one). → the Animation.
-Rusalii's branches sway this way; Rusalii, Sf. Maria and 1 Decembrie read their cloth from `windOf`. A decoration has no declared reach: keep
-what sways inside its box, or small enough that its tip stays under the
-keep-clear line at the widest angle. Since 0.3.0 a decoration can declare one
-(`reach`, from `turnReach`; "Decorations on the cards").
+Rusalii's branches sway this way; Rusalii, Sf. Maria and 1 Decembrie read
+their cloth from `windOf`. In a decoration, keep what sways inside its box,
+or small enough that its tip stays under the keep-clear line at the widest
+angle, or declare how far it reaches (`reach`, from `turnReach`;
+"Decorations on the cards").
 
 ### Fireflies
 
@@ -1636,8 +1616,8 @@ Every show gets caps on every card while it snows (they are a weather
 decoration, shown also during the pause), whatever its date: snow on a
 June holiday is a normal input. `snowCaps: false` switches them off only
 for a show whose own scene covers the card tops; never because of the
-calendar. Characters walking on caps
-stand in the snow and leave footprints automatically.
+calendar (docs/DECISIONS.md, "Content rules"). Characters
+walking on caps stand in the snow and leave footprints automatically.
 
 ### Puddles
 
@@ -1687,8 +1667,8 @@ They run against every season of the fixtures build (shipped seasons plus
   date rule for 1950–2100; the resolver returns it on every main day in
   2026–2035, alone or taking turns, and its window resolves to it, to a show
   it takes turns with, or to a higher-ranked beat; shows that take turns are
-  never starved, in any phase of the day (`priority` no longer exists and
-  `defineSeason` rejects it); each
+  never starved, in any phase of the day (`defineSeason` rejects a
+  `priority` field); each
   `seasonal_preview` part; `seasons:` switches it off; sprite data (sizes,
   palette); the self-test descriptor; every function in your `internals`
   whose first parameter is `ctx` (`plan`, `weatherOf`, …) called for every
