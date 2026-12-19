@@ -663,15 +663,19 @@ export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
 //                                      test builds do not depend on git
 export const TEST_BUILD = path.join(ROOT, "tests", ".build");
 export const TEST_STAMP = "+test";
+const putTestBuild = (dir, opts) => {
+  const [main] = writeFiles(dir, buildFiles(opts));
+  keep(path.join(dir, "skyfolk-selftest.js"), read(SELFTEST));
+  return main;
+};
+// Only tests/.build/skyfolk.js and its files: all that the review tools
+// (tools/shoot.mjs, tools/readme-shots.mjs) load, a third of the time of
+// writeTestBuilds().
+export const writeMainTestBuild = () => putTestBuild(TEST_BUILD, {});
 export function writeTestBuilds() {
-  const self = read(SELFTEST);
-  const put = (dir, opts) => {
-    const [main] = writeFiles(dir, buildFiles(opts));
-    keep(path.join(dir, "skyfolk-selftest.js"), self);
-    return main;
-  };
+  const put = putTestBuild;
   return {
-    main: put(TEST_BUILD, {}),
+    main: writeMainTestBuild(),
     fixtures: put(path.join(TEST_BUILD, "fixtures"), { extra: [FIXTURE_SEASONS], entries: [FIXTURE_ENTRIES] }),
     dev: writeDev(path.join(TEST_BUILD, "dev"), TEST_STAMP).main,
   };
