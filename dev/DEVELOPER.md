@@ -781,8 +781,8 @@ GitHub). `main` changes only through a pull request whose "Skyfolk tests"
 check passed, and a release tag is refused unless a successful run tested its
 files.
 
-**Automated runs test quietly.** A run whose whole output a tool or a script
-reads (rather than a person skimming it) uses `npm run test:unit:quiet` for the unit
+**Agents run the tests quietly.** A run whose output an agent reads (a
+coding agent, a builder, a script) uses `npm run test:unit:quiet` for the unit
 tests and `npm run test:quiet -- <test files>` for the browser suites a
 change touches (`SF_SEASON=<id>` and the other options work as usual; in a
 holiday branch `SF_SKIP_BUILT_CHECK=1 npm run test:unit:quiet`). They run

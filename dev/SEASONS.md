@@ -300,7 +300,7 @@ condition holds; nothing is remembered.
    `tests/browser/seasons/<id>.test.mjs` (skeletons below).
 6. `SF_SKIP_BUILT_CHECK=1 npm run test:unit` (must pass) and your own browser suites:
    `SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs`.
-   An automated run uses the quiet forms, which print only the totals and each
+   An agent uses the quiet forms, which print only the totals and each
    failure in full: `SF_SKIP_BUILT_CHECK=1 npm run test:unit:quiet` and
    `SF_SEASON=<id> npm run test:quiet -- tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs`
    (`tests/README.md`, "Quiet runs").

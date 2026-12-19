@@ -3,7 +3,7 @@
 //   node --test --test-reporter=./tests/tools/quiet-reporter.mjs <files>
 //   npm run test:unit:quiet, npm run test:quiet -- <files>  (tests/tools/quiet.mjs)
 //
-// Meant for runs whose whole output is read by a tool or a script: a passing
+// Meant for runs whose whole output is read by an agent or a tool: a passing
 // unit run is a few lines instead of one line per test. The plain commands
 // keep Node's own spec reporter.
 //

@@ -257,16 +257,16 @@ npm test                # everything, unit then browser, one file pair at a time
 npm run test:browser    # the whole browser suite
 ```
 
-An automated run (one whose whole output a tool or a script reads) uses the quiet forms
+An agent (a coding agent, a builder, a script reading the output) uses the quiet forms
 of the unit and targeted browser commands (next section); `npm test`,
 `npm run test:browser` and `npm run test:full` have none (the full run's
 console is short already).
 
-### Quiet runs (for automated runs)
+### Quiet runs (agents use these)
 
 The commands above print a line per test (Node's spec reporter): a whole
-unit run is over 5,000 lines. An automated run (its whole output read by a
-tool or a script) uses the quiet form instead. It prints the totals and each failure in full and
+unit run is over 5,000 lines. A run whose output an agent reads uses the
+quiet form instead. It prints the totals and each failure in full and
 nothing for a passing test:
 
 ```sh
