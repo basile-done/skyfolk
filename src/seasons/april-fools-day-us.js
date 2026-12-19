@@ -257,7 +257,8 @@ function benchOn(run, S) {
 function person(X, C, who, o = {}) {
   const { S, run } = X, kid = isKid(who), look = o.indoor ? LOOKS.of(X.ctx, { indoor: true }) : X.look, k = look.hurry ? LOOKS.HURRY : 1;
   const dress = (el) => LOOKS.dress(run, el, look, {
-    umbrella: kid ? [-4, -14] : [-3, -12], strips: { snow: S[who + "Snow"], shades: kid ? S.kidShades : S.grownShades },
+    // the umbrella's shaft in the front hand, clear of the face
+    umbrella: kid ? [2, -18] : [6, -14], strips: { snow: S[who + "Snow"], shades: kid ? S.kidShades : S.grownShades },
     glow: kid ? 48 : 60, mouth: kid ? [6, 9] : [8, 10],
   });
   const a = C.actor(S[who], WHO[who].name, { speed: (o.speed || 56) * k, cycle: 480 / k, dress });
