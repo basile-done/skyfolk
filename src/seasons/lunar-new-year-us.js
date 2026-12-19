@@ -539,7 +539,7 @@ async function reunion(run, ctx) {
   const S = sprites(), w = weatherOf(ctx), t = D(run).table;
   const steam = () => {
     const box = t && !t.dead && firstBox(t);
-    if (box && w.steam && box.card.room >= 40) for (let k = 0; k < 3; k++) rise(run, box.el, S.steam, 28 + k * 22, 12, { up: 14, ms: 1600, delay: k * 300 });
+    if (box && w.steam) for (let k = 0; k < 3; k++) rise(run, box.el, S.steam, 28 + k * 22, 12, { up: 14, ms: 1600, delay: k * 300 });
   };
   steam();
   setThing(run, "table", AWAY);

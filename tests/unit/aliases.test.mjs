@@ -86,17 +86,17 @@ describe("seasons: and shows.holidays", () => {
 
 describe("writing the choices (Save)", () => {
   test("canonical form: old ids become new ones, from seasons: and from shows.holidays", () => {
-    assert.deepEqual(T.showsCanonical({ seasons: { christmas: false, snowman: false } }), { shows: { holidays: { "craciun-ro": false }, everyday: { snowman: false } }, seasons: null });
-    assert.deepEqual(T.showsCanonical({ shows: { holidays: { paste: false, rusalii: false } } }), { shows: { holidays: { "paste-ro": false, "rusalii-ro": false } }, seasons: null });
+    assert.deepEqual(T.showsCanonical({ seasons: { christmas: false, snowman: false } }), { shows: { cultures: ["romania"], holidays: { "craciun-ro": false }, everyday: { snowman: false } }, seasons: null });
+    assert.deepEqual(T.showsCanonical({ shows: { holidays: { paste: false, rusalii: false } } }), { shows: { cultures: ["romania"], holidays: { "paste-ro": false, "rusalii-ro": false } }, seasons: null });
     assert.deepEqual(T.showsCanonical({ shows: { cultures: [], holidays: { christmas: true, "craciun-ro": true } } }), { shows: { cultures: [], holidays: { "craciun-ro": true } }, seasons: null }, "both: one entry");
-    assert.deepEqual(T.showsCanonical({ shows: { holidays: { christmas: false } } }).shows, { holidays: { "craciun-ro": false } });
-    assert.deepEqual(T.showsCanonical({ shows: { holidays: { christmas: true } } }).shows, null, "on as its group says: nothing to write");
-    for (const old of OLD) assert.deepEqual(T.showsCanonical({ shows: { holidays: { [old]: false } } }).shows, { holidays: { [NEW(old)]: false } }, old);
+    assert.deepEqual(T.showsCanonical({ shows: { holidays: { christmas: false } } }).shows, { cultures: ["romania"], holidays: { "craciun-ro": false } });
+    assert.deepEqual(T.showsCanonical({ shows: { holidays: { christmas: true } } }).shows, { cultures: ["romania"] }, "on as its group says: only the calendar (a 0.3.0 card's Romania)");
+    for (const old of OLD) assert.deepEqual(T.showsCanonical({ shows: { holidays: { [old]: false } } }).shows, { cultures: ["romania"], holidays: { [NEW(old)]: false } }, old);
   });
   test("switching a show by its old id writes the new one", () => {
-    assert.deepEqual(T.showsSet({ shows: { holidays: { paste: false } } }, { paste: true }), {});
-    assert.deepEqual(T.showsSet({}, { ignat: false }).shows, { holidays: { "ignat-ro": false } });
-    assert.deepEqual(T.showsClear({ shows: { holidays: { ignat: false } } }), {});
+    assert.deepEqual(T.showsSet({ shows: { holidays: { paste: false } } }, { paste: true }), { shows: { cultures: ["romania"] } });
+    assert.deepEqual(T.showsSet({}, { ignat: false }).shows, { cultures: ["romania"], holidays: { "ignat-ro": false } });
+    assert.deepEqual(T.showsClear({ shows: { holidays: { ignat: false } } }), { shows: { cultures: ["romania"] } }, "a 0.3.0 card: its Romania written down");
     assert.deepEqual(T.showsFollow({ shows: { holidays: { ignat: false } } }, "serbia", null, true).shows, { cultures: ["romania", "serbia"], holidays: { "ignat-ro": false } });
   });
   test("the visual editor: an old id shows its holiday as switched, is not \"not in this version\", and Save writes the new id", async () => {
@@ -111,8 +111,8 @@ describe("writing the choices (Save)", () => {
     }
     assert.equal(rows.filter((x) => x.id === "craciun-ro").length, 1);
     assert.equal(E.summary(cfg).text.includes("2 off"), true, E.summary(cfg).text);
-    assert.deepEqual(E.canonical(cfg), { type: "custom:skyfolk-card", shows: { holidays: { "craciun-ro": false, "rusalii-ro": false } } });
-    assert.deepEqual(E.CHANGE.toggle(cfg, "rusalii").shows, { holidays: { "craciun-ro": false } }, "a click on the row by its old id");
+    assert.deepEqual(E.canonical(cfg), { type: "custom:skyfolk-card", shows: { cultures: ["romania"], holidays: { "craciun-ro": false, "rusalii-ro": false } } });
+    assert.deepEqual(E.CHANGE.toggle(cfg, "rusalii").shows, { cultures: ["romania"], holidays: { "craciun-ro": false } }, "a click on the row by its old id");
   });
 });
 

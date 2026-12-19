@@ -43,7 +43,7 @@ describe("the preview frame at its sizes, the fixture shows", () => {
         F.SHOW.MINUTE = 6000; // one short window
         const card = doc.createElement("skyfolk-card");
         card.setConfig(win.JSON.parse(JSON.stringify({ type: "custom:skyfolk-card", preview: wx })));
-        card.hass = win.JSON.parse(JSON.stringify({ states: window.hass.states, config: {}, themes: { darkMode: false }, language: "en" }));
+        card.hass = win.JSON.parse(JSON.stringify({ states: window.hass.states, config: { latitude: 52, longitude: 5 }, themes: { darkMode: false }, language: "en" }));
         doc.querySelector(".s").append(card);
         const out = { hits: new Map(), samples: 0, edge: 0, inner: [win.innerWidth, win.innerHeight], cards: F.perches(card).length };
         let done = false;

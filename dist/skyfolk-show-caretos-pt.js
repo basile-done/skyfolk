@@ -1,6 +1,6 @@
-// Skyfolk 0.3.0, show file "caretos-pt": built from src/seasons/caretos-pt.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.1, show file "caretos-pt": built from src/seasons/caretos-pt.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.0";
+export const version = "0.3.1";
 export const id = "caretos-pt";
 export const helpers = ["doors","route","wind"];
 export default function (K) {
@@ -354,7 +354,7 @@ function doorDecor(X) {
     if (!c) return null;
     st.doorEl = c.el;
     st.door = run.decorate({
-      id: "door", zone: "centre-top", at: 0.7, w: S.casa.w, h: S.casa.h, inset: 6, sink: 2,
+      id: "door", zone: "centre-top", at: 0.7, w: S.casa.w, h: S.casa.h, inset: 6, sink: 2, reach: { l: 1, r: 1 }, // nudge()
       pick: (cards) => cards.filter((k) => k.el === st.doorEl), data: { f: base, lit },
       draw: (box) => {
         box.el.innerHTML = frameHtml(S.casa, box.data.f, 0, 0, { attrs: "data-casa" })

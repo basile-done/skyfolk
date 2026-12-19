@@ -31,7 +31,16 @@ describe("martisor-ro", () => {
     await until(p, (l) => T.decor("snur")[0] && __rect(T.decor("snur")[0].querySelector(".cord")).width >= l + 8, l0, 20000);
     assert.ok(await p.evaluate(() => !!T.decor("snur")[0].querySelector(".kid")), "the child");
     // The snowdrops' cluster is 11 × 12 art pixels (was 9 × 9, read as green tufts).
-    assert.ok(await p.evaluate(() => T.decor("ghiocei").every((b) => { const r = __rect(b.querySelector(".fl")); return r.width >= 26 && r.height >= 28; })), "snowdrops big enough to read");
+    // Measured as drawn, at rest: a cluster coming on by a stage pops (a squash
+    // to 0.8 of its height for 520 ms, at the start of every sequence after
+    // the first) and the clusters push up as they first come; neither is its size.
+    const rest = await until(p, () => {
+      const B = T.decor("ghiocei");
+      if (B.some((b) => b.getAnimations().length || [...b.querySelectorAll(".fl")].some((f) => f.getAnimations().length))) return false;
+      return B.map((b) => { const r = __rect(b.querySelector(".fl")); return [r.width, r.height]; });
+    }, null, 10000);
+    const sizes = await rest.jsonValue();
+    assert.ok(sizes.length >= 2 && sizes.every(([w, h]) => w >= 26 && h >= 28), `snowdrops big enough to read: ${JSON.stringify(sizes)}`);
     assert.equal(await p.evaluate(() => !!T.decor("snur")[0].querySelector(".made")), false, "not finished on the first day");
   }, { mode: "window", cfg: cfg("lead", "sunny", "afternoon"), timeout: 60000 });
 

@@ -10,11 +10,11 @@ const INSTRUMENT = path.join(path.dirname(fileURLToPath(import.meta.url)), "inst
 // A page of the mock editor. o: { haform, cfg, query, reduced, src, tag,
 // route(context) (to answer the editor file's requests), missing (a 404 in
 // the console is expected), viewport (default 700 × 900), scale (device
-// pixel ratio, default 1), throttle (this page's CPU throttling rate; the
+// pixel ratio, default 1), touch (the page has a touch screen, for tap()), throttle (this page's CPU throttling rate; the
 // larger of it and SF_CPU_THROTTLE applies, as in openMock; without it the
 // page is not throttled, SF_CPU_THROTTLE or not) }.
 export async function openEditorPage(env, o = {}) {
-  const ctx = await env.browser.newContext({ viewport: o.viewport || { width: 700, height: 900 }, deviceScaleFactor: o.scale || 1, reducedMotion: o.reduced ? "reduce" : "no-preference" });
+  const ctx = await env.browser.newContext({ viewport: o.viewport || { width: 700, height: 900 }, deviceScaleFactor: o.scale || 1, hasTouch: !!o.touch, reducedMotion: o.reduced ? "reduce" : "no-preference" });
   if (o.route) await o.route(ctx);
   const p = await ctx.newPage();
   if (o.throttle) await throttle(p, Math.max(CPU_THROTTLE, o.throttle));

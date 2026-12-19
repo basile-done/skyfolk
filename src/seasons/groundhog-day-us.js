@@ -393,8 +393,7 @@ function crowdFor(run, burrow) {
     keep: () => plan(run.ctx()).crowd,
     pick: (list, d) => list.filter((c) => d.data.groups.some((x) => x.el === c.el)),
     draw: drawCrowd,
-    grow: (box) => box.el.querySelectorAll("[data-p]").forEach((el, j) => run.fx(el, [{ transform: "translateY(-10px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }],
-      { duration: 520, delay: (box.i * 3 + j) * 140, easing: "ease-out", fill: "backwards" })),
+    grow: (box) => box.el.querySelectorAll("[data-p]").forEach((el, j) => settleIn(run, box, { el, ms: 520, delay: (box.i * 3 + j) * 140 })),
   }));
 }
 // Hops in the crowd (a cheer, or stamping in the cold before dawn).

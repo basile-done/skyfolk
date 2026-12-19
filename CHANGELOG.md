@@ -1,5 +1,182 @@
 # Changelog
 
+## 0.3.1
+
+Ten more shows for the Netherlands calendar (#83, #84):
+
+- **Sinterklaas** (5 December, with the week before and the 6th): a
+  shoe by the door with a carrot and water for the horse, the saint in his
+  red robes on the white horse riding the card tops at night and stopping
+  at each shoe, the treat found in the morning, and on pakjesavond the
+  sack on the step, the poem and the surprise.
+- **IJsheiligen** (11 to 14 May, and the 15th): each morning a gardener
+  reads the thermometer by the back door; on a frosty night the pots are
+  covered, and when the Ice Saints are over the seedlings are planted out.
+  The real temperature decides.
+- **Bevrijdingsdag** (5 May): runners carry the liberation flame through
+  the small hours, the flag goes out, the fire bowl on the square is lit,
+  a band plays by day and on the water in the evening. Nothing plays on
+  the evening of 4 May.
+- Regional: **Carnaval** (Limburg, Noord-Brabant; the Friday to Ash
+  Wednesday), **De Vierdaagse** (Gelderland; four days of walkers from the
+  third Tuesday of July), **Paasvuren** (Overijssel, Gelderland, Drenthe;
+  the Easter fire stack built, measured and lit on Easter Sunday evening),
+  **1 april in Brielle** (Zuid-Holland; the chalk night and the lost
+  glasses), **Luilak** (Noord-Holland; children wake the street before
+  dawn), **Bloemencorso Zundert** (Noord-Brabant; a giant float filled
+  with dahlias, the parade and the jury) and **Bloemencorso Bollenstreek**
+  (Zuid-Holland, Noord-Holland; the April flower parade of the bulb
+  district). Off until you enable them, like every regional show.
+- A date rule for the Bollenstreek parade: `DATE.weekdayOnOrAfter` can move
+  its day in a year when it falls on a day relative to Western Easter (the
+  parade moves a week earlier when its Saturday is Holy Saturday).
+- Manual install: ten new show files and their about files
+  (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each).
+
+**The "what's on today" card no longer saves the dashboard.** Until now
+its editor held Skyfolk's settings and, after Home Assistant's own Save,
+moved them into the Skyfolk card's entry with a second save of the
+dashboard. The catalog review asked for that to go: a card may save only
+its own settings, through its own editor. It was also a real bug: the
+second save was built from the dashboard as your browser last saw it, so
+a change saved from another device in between could be silently
+overwritten. The whole second save is removed.
+
+- **Set Skyfolk up in the Skyfolk card's own editor:** in edit mode,
+  select **Edit** on the Skyfolk card (the weather strip at the top of the
+  view). Save there is one save, and one undo takes it back.
+- **The today card's editor has no settings now.** It says where the
+  Skyfolk card is (on this view, on which other view, or that there is
+  none yet and how to add one), and never changes anything, so its Save
+  stays off.
+- **The today card itself no longer tells you how to edit anything.** Its
+  line and its dialog explain the day; with no calendar chosen they say
+  "No calendar chosen", and that the everyday shows still come with their
+  weather.
+- If the today card's YAML holds a save_to_skyfolk_card block, delete it;
+  to keep those settings, copy its config part into the Skyfolk card
+  first. Such a block is left from a Save that failed or was undone
+  halfway; it is ignored, as its settings were before.
+- Nothing else needs doing: settings saved through the today card's editor
+  are already in the Skyfolk card.
+
+**The sky pauses while the view's background image covers it.** A
+background image set in the view's own settings covers the sky; the card
+now stops drawing the sky under it, as it does in a hidden tab: no sky
+animation and no lightning, and the top bar and headings keep your
+theme's colours. The shows, the puddles and the weather strip keep
+playing, and the sky comes back as soon as the image is gone. Only a
+background that fills the whole view, opaque, pauses the sky: an image at
+a background opacity below 100%, a picture set to Fit view or Original
+with No repeat, a colour below full alpha and a theme variable
+(`var(...)`) pause nothing. The editor's line follows the same rule, read
+from the page whenever the page has the view's background.
+Corrected: an opacity of 0 does not let the sky through; Home Assistant
+then shows the picture in full, so it counts as covering.
+
+**What can I do?** next to the editor's line "This view has its own
+background image, which covers the sky." opens a panel (by mouse, tap,
+or Enter or Space; Escape closes it) with the two ways out: **Turn off
+the sky** (it changes the setting only when you select it; Save keeps
+it), or the steps to remove the image in the view's settings (Edit view,
+the Background tab, Clear picture under Background image). The README has
+the same steps.
+
+**Calendars, not countries:** the card, the today card, the editor and
+the README say "calendar" where they said "country" ("Add a calendar",
+"No calendar chosen"). Your YAML is unchanged: the key is still
+`cultures`.
+
+The README lists every show again: 18 shows of 0.3.0 were missing from
+its tables (five American, five Portuguese, five Serbian and the
+Belgrade listing of Ramazanski bajram, three Dutch), and the Dutch table
+now lists Martinstag too. It
+opens with a table of the calendars and how many holiday and regional
+shows each has, and says how to set Skyfolk up through the Skyfolk card's
+own editor only. The calendar table and the show lists are in the order
+the editor now offers the calendars: the Netherlands, Germany, the United
+States, Romania, France, Portugal, Serbia.
+
+**A card that names no calendars follows your home's.** A Skyfolk card
+without `shows: cultures:` used to follow the Romanian calendar on every
+home. Who sees what now:
+
+- A home whose Home Assistant country is Romania sees no change.
+- A card whose YAML has holiday or show entries (`shows: holidays:`,
+  `shows: everyday:` or the old `seasons:`) but no calendar list keeps
+  Romania: it was set up under
+  that default. Its next Save writes `cultures: [romania]` down, with your
+  ticks and unticks as they were.
+- A bare card (no calendar list, no holiday or show entries) in another home
+  Skyfolk has a calendar for now follows that home's calendar: the country
+  set in Home Assistant (**Settings → System → General**). To keep
+  Romania's, add Romania in the editor.
+- With no country set in Home Assistant, the card follows no calendar
+  (the everyday shows still play) until you add one in the editor or set
+  the country.
+- The Skyfolk card's editor writes the calendars down on every change
+  it makes, whatever the setting: the calendars the card follows at that
+  moment, on a card without a list its home's calendar, or an empty list
+  when there is none. A new card from the picker, and "Reset all", write
+  nothing about the calendars, so the card follows its home.
+
+**A home whose country has no calendar yet** is told so: the today card
+says "No calendar for <your country> yet" (the name in your language;
+"No calendar for this home yet" when no country is set), and the
+Skyfolk card's editor says the same and that you can follow other
+calendars from "Add a calendar".
+
+**A home with no location gets a fixed day.** Without the sun entity the
+card already worked out the sun from the home's location; with no
+location set in Home Assistant either (none, or 0, 0), the sky stayed in
+the afternoon. It now follows a fixed day, the same everywhere: sunrise
+at 07:00, noon at 13:00, sunset at 19:00 on the browser's clock, with
+dawn from about 06:30 and dusk until about 19:30, and the day of the
+shows changing at 01:00. It does so with the Sun integration too: Home
+Assistant works its sun out for the location it is given, 0° N 0° E
+when none is set, which is not where the home is. The shows read the
+fixed day as they read the Sun integration. The editor's warning says
+so, and that the location is set under **Settings → System → General**.
+With a location set nothing changes.
+
+**The editor shows the calendars in one fixed order:** the Netherlands,
+Germany, the United States, Romania, France, Portugal, Serbia, in "Add a
+calendar", the followed rows and the summary line. The YAML keeps its own
+order.
+
+**Headings read over the sky.** With the sky on, the headings of a
+view (the heading card's title and badges) are now pure white or pure
+black, whichever reads over the sky as it is drawn at that moment, in
+every weather, time of day and theme; before, a dark theme kept light
+headings over a light day sky, and a storm kept dark ones over a dark
+sky. The choice changes only when the sky changes, or once after the
+screen is turned, never back and forth. Your theme's own heading colours
+show again when the sky is off or covered.
+
+**A heading is never a card.** A theme that makes the heading card's
+title larger no longer gets a snow cap or characters on its heading.
+
+**Shows stay in their own place more often:**
+
+- Shows that choose a card themselves (24 of them, among them Ostern,
+  Paște, Božić and Easter in the USA) now prefer, like the rest, a card
+  with nothing drawn just above it.
+- Things that appear on a card settle in place from their foot, instead
+  of dropping in from above it over the card above: the New Year shows'
+  things in the corners and the ball's pole, Sf. Ilie's honey, and the
+  grows of about twenty other shows.
+- With one row of cards right under the weather strip (a television,
+  for example), Anul Nou's clock and fountains and anything that rises
+  out of a decoration (steam, notes, sparks) stay under the strip.
+- Siebenschläfer's sleeping Zs, Ostern's fire glow and Martinstag's
+  lantern children keep off the card above; Dragobete's pair sitting out
+  the rain under a card is tucked against its edge instead of floating
+  below it.
+- The partly cloudy sun is drawn at its own, softer brightness again.
+
+**The editor's search finds Lei Day for "hawaii":** the ʻokina and
+apostrophes are ignored.
+
 ## 0.3.0
 
 New shows:

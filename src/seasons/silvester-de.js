@@ -188,7 +188,8 @@ function prop(run, id) {
       const f = box.data.f, lit = id === "pour" && f >= POUR_LIT; // the candle's steady glow
       box.el.innerHTML = (lit ? glowHtml(22, 4, 6) : "") + frameHtml(sp, f, 0, 0, { foot: true, style: "z-index:1", attrs: `data-sv="${id}" data-frame="${f}"` });
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // set down in place, from its foot (never dropped in from above its box, over the line or the card above)
+    grow: (box) => settleIn(run, box),
   }));
 }
 function scenery(run, ctx, p) {

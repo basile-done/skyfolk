@@ -202,7 +202,7 @@ describe("which season plays (seasonFor)", () => {
   });
   test("defaultOn: every shipped season is on by default in its own calendar; false is off unless switched on", () => {
     for (const s of T.SEASONS) assert.equal(T.seasonOn(s, s.cultures ? { shows: { cultures: s.cultures } } : {}), true, s.id);
-    for (const s of T.SEASONS) if (s.cultures) assert.equal(T.seasonOn(s, {}), s.cultures.some((c) => T.DEFAULT_CULTURES.includes(c)), `${s.id}: on without settings only in the default calendar`);
+    for (const s of T.SEASONS) if (s.cultures) assert.equal(T.seasonOn(s, {}), s.cultures.some((c) => T.defaultCultures().includes(c)), `${s.id}: on without settings only in the home's calendar`);
     assert.equal(T.seasonOn({ id: "x", defaultOn: false }, {}), false);
     assert.equal(T.seasonOn({ id: "x", defaultOn: false }, { seasons: { x: true } }), true);
   });

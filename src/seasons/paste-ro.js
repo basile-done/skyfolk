@@ -387,7 +387,7 @@ function paintingFor(run) {
   const S = sprites();
   const W = S.gran.w + S.table.w + S["girl-pink"].w - 6;
   return oneOn(run, "painting", {
-    minW: W + 16, choose: (cards) => cards.slice().sort((a, b) => b.width - a.width)[0],
+    minW: W + 16, choose: (cards) => blankFirst(cards.slice().sort((a, b) => b.width - a.width), { w: W, up: S.gran.h - 3 })[0],
     spec: {
       id: "painting", at: 0.5, w: W, h: S.gran.h, data: { egg: RED, brush: 0 },
       draw(box) {
@@ -395,7 +395,7 @@ function paintingFor(run) {
         box.el.innerHTML = frameHtml(S.gran, D.brush, 0, h - S.gran.h, { cls: "gran", foot: true }) + frameHtml(S.table, 0, tx, h - S.table.h, { cls: "table", foot: true })
           + frameHtml(E, D.egg, tx + (S.table.w - E.w) / 2, h - S.table.h - E.h + 4, { cls: "tegg", foot: true }) + frameHtml(S["girl-pink"], HOLD, kx, h - S["girl-pink"].h, { cls: "kid", flip: true, foot: true });
       },
-      grow: (box) => [...box.el.children].forEach((el, i) => run.fx(el, [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 700, delay: i * 150, easing: "ease-out", fill: "backwards" })),
+      grow: (box) => [...box.el.children].forEach((el, i) => settleIn(run, box, { el, ms: 700, delay: i * 150 })),
     },
   });
 }
@@ -456,7 +456,7 @@ function knockFor(run, pair, loser, avoid) {
     id: "knock", zone: "top", h: a.h + 4, inset: 8, sink: 2, data: { el: c.el, pair, loser, stage: "meet" },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawKnock(run, box); },
-    grow: (box) => box.el.querySelectorAll(".kid").forEach((el, i) => run.fx(el, [{ opacity: 0, transform: "translateY(-50px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 500, delay: i * 350, easing: "cubic-bezier(.5,0,1,1)", fill: "backwards" })),
+    grow: (box) => box.el.querySelectorAll(".kid").forEach((el, i) => settleIn(run, box, { el, delay: i * 350 })),
   });
 }
 const KNOCK_GAP = 6;
@@ -678,7 +678,7 @@ const nightKeep = (run) => () => easterNight(run.ctx());
 function churchFor(run) {
   const sp = sprites().church;
   return oneOn(run, "church", {
-    choose: (cards) => cards.slice().sort((a, b) => a.top - b.top || b.left - a.left)[0],
+    choose: (cards) => blankFirst(cards.slice().sort((a, b) => a.top - b.top || b.left - a.left), { w: sp.w, up: sp.h - 3 })[0],
     spec: { id: "church", at: 0.82, w: sp.w, h: sp.h, keep: nightKeep(run), draw(box) { box.el.innerHTML = frameHtml(sp, 0, 0, 0, { cls: "church", foot: true }); } },
   });
 }

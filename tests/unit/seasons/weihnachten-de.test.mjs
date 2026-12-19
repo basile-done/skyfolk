@@ -169,10 +169,11 @@ describe("weihnachten-de: the corner things stay clear of the line", () => {
   test("they settle in place from their foot (a scale, origin at the bottom), never above their box: no lift, never taller than the box", async () => {
     const fs = await import("node:fs");
     const src = fs.readFileSync(new URL("../../../src/seasons/weihnachten-de.js", import.meta.url), "utf8");
-    assert.match(src, /grow: \(box\) => \{ box\.el\.style\.transformOrigin = "50% 100%"; return run\.fx\(box\.el, SETTLE,/);
+    assert.match(src, /grow: \(box\) => settleIn\(run, box\)/, "the toolkit's settleIn");
     assert.doesNotMatch(src, /grow:[^\n]*translateY\(-/, "no grow comes in from above");
     const scaleY = (t) => { const m = t.match(/scale\(([\d.]+)(?:,\s*([\d.]+))?\)/); return !m ? 1 : +(m[2] || m[1]); };
-    assert.ok(I.SETTLE.every((k) => !/translate/.test(k.transform) && scaleY(k.transform) <= 1), JSON.stringify(I.SETTLE));
-    assert.deepEqual([I.SETTLE[0].opacity, I.SETTLE.at(-1).transform], [0, "scale(1,1)"], "fades in, ends at its size");
+    const SETTLE = T.TOOLKIT.SETTLE_IN;
+    assert.ok(SETTLE.every((k) => !/translate/.test(k.transform) && scaleY(k.transform) <= 1), JSON.stringify(SETTLE));
+    assert.deepEqual([SETTLE[0].opacity, SETTLE.at(-1).transform], [0, "scale(1,1)"], "fades in, ends at its size");
   });
 });

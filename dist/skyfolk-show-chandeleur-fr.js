@@ -1,11 +1,11 @@
-// Skyfolk 0.3.0, show file "chandeleur-fr": built from src/seasons/chandeleur-fr.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.1, show file "chandeleur-fr": built from src/seasons/chandeleur-fr.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.0";
+export const version = "0.3.1";
 export const id = "chandeleur-fr";
 export const helpers = ["route"];
 export default function (K) {
 "use strict";
-const { $, DATE, DECOR, LOOKS, PAL, boxesOf, breath, byTop, castPass, defineSeason, dots, edgeLeg, evening, firstBox, fr, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, onLeg, out, pickCard, puff, px, rise, route, routeVia, shadesOn, shown, snowTop, stretchLeg, wearFrame, windOf } = K;
+const { $, DATE, DECOR, LOOKS, PAL, boxesOf, breath, byTop, castPass, defineSeason, dots, edgeLeg, evening, firstBox, fr, frameHtml, glowHtml, grid, groupPass, hl, lazyArt, legDir, legOnCard, onLeg, out, pickCard, puff, px, rise, route, routeVia, settleIn, shadesOn, shown, snowTop, stretchLeg, wearFrame, windOf } = K;
 { // the show's own code
 // chandeleur-fr: La Chandeleur (France, 2 February, the day only): Mamie tosses the first crêpe with a gold coin raised in her other hand while her grandchild holds their breath, the first one goes on top of the wardrobe, candles burn on the cards, and the two of them read the real sky: a sign spins up and settles on a snowflake (winter stays) or a bud (winter is ending)
 //
@@ -404,7 +404,7 @@ function decorate(run, S, P, st) {
         return c ? [c] : [];
       },
       draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.stack, 0, box.h - sp.h); },
-      grow: (box) => run.fx(box.el.firstChild, [{ transform: "translateY(-10px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, easing: "ease-out", fill: "backwards" }),
+      grow: (box) => settleIn(run, box, { el: box.el.firstChild, ms: 520 }),
     });
   }
   if (!st.w || st.w.dead) {
@@ -800,7 +800,15 @@ async function visit(run, S, ctx, P, st) {
   };
   const best = (kb ? 8 : 0) + (wb ? 6 : 0) + Math.max(0, 2 * cbs.length - 1);
   const start = P.box && wb ? wb.card.el : P.light ? null : kb && kb.card.el;
-  const legs = want.size ? routeVia(run, { side, room: ROOM, want, start, max: 4, score, tries: 12, enough: best }) : routeVia(run, { side, room: ROOM, max: 3 });
+  let legs = want.size ? routeVia(run, { side, room: ROOM, want, start, max: 4, score, tries: 12, enough: best }) : routeVia(run, { side, room: ROOM, max: 3 });
+  // A route walks on to the nearest card ahead, so with the wardrobe right
+  // under the kitchen (one column) it can take the card below instead, on
+  // every try: then the visit goes over the two cards alone, in the beat's
+  // order (the box first, the crêpe after the toss).
+  if (kb && wb && !small && (kI(legs) < 0 || wI(legs) < 0)) {
+    const two = DECOR.forPass(run.owner).filter((c) => c.el === kb.card.el || c.el === wb.card.el);
+    legs = routeVia(run, { side, room: ROOM, cards: two, start: P.box ? wb.card.el : kb.card.el, max: 2 }) || legs;
+  }
   return castPass(run, { side, legs, speed, cycle }, async (C) => {
     const dressCook = (el) => LOOKS.dress(run, el, look, { strips: { snow: S.cookSnow, shades: S.cookShades }, glow: 90, mouth: [6, 12] });
     const dressKid = (el) => LOOKS.dress(run, el, look, { umbrella: P.umbrella, strips: { snow: S.childSnow, shades: S.childShades }, glow: 70, mouth: [5, 13] });

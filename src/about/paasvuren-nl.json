@@ -1,0 +1,53 @@
+{
+  "id": "paasvuren-nl",
+  "summary": "In the east of the Netherlands, in Overijssel, Gelderland and Drenthe, hundreds of Easter fires are lit on the evening of Easter Sunday. The young people of a village or hamlet build the stack, called a boake, over about two weeks from prunings and young conifers cleared off the heath, and neighbouring hamlets compete. Around Holten the stacks are measured on the Saturday, and a jury now looks for a smooth, round, even shape more than for size.",
+  "days": [
+    {
+      "match": { "part": "lead", "toDay": 2 },
+      "title": "Good Friday: the stack grows",
+      "phases": { "small": "stil", "dawn": "stapelen", "morning": "stapelen", "afternoon": "stapelen", "dusk": "stapelen", "night": "stapelen" }
+    },
+    {
+      "match": { "part": "lead", "toDay": 1 },
+      "title": "Holy Saturday: the roses and the measuring",
+      "phases": {
+        "small": "stil",
+        "dawn": ["afwerken", "kijken"],
+        "morning": ["afwerken", "rozen", "kijken"],
+        "afternoon": ["afwerken", "rozen", "meten", "kijken"],
+        "dusk": ["afwerken", "rozen", "meten", "kijken"],
+        "night": ["afwerken", "rozen", "meten", "kijken"]
+      }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "Easter Sunday: the fire",
+      "phases": { "small": "stil", "dawn": "kijken", "morning": "kijken", "afternoon": "verzamelen", "dusk": ["stoet", "branden", "nagloed"], "night": ["stoet", "branden", "nagloed"] }
+    }
+  ],
+  "scenes": {
+    "stil": "The tall stack of branches stands on a card with its ladder against it. A young builder walks up, looks at it a while and goes again. The show's own quiet start to the day.",
+    "stapelen": "One young builder carries bundles of prunings and young conifers to the foot of the stack, the other forks them up onto the crown, slowly, two loads a time, and the stack grows a step higher through the day. On a wide screen an older builder stands by and points. Young people fork the branches up onto a stack already taller than a house; the stacking is a skill the older builders teach the younger.",
+    "afwerken": "The two builders fork up one last load, then rake the flanks with their forks until the stack stands smooth and round. A jury judges the most beautiful stack, not the biggest: smooth, round and even.",
+    "rozen": "A woman brings a string of paper roses, red and white; at the ladder a builder takes one end and it is hung across the stack. In Espelo, by one source, the women fold paper roses into letters that spell the hamlet's name; the show hangs a plain string of roses.",
+    "meten": "Two people of the committee come with a long pole and a notebook. One stands the pole against the stack, the other steps back, looks up and notes it down; the pole comes down and they go on. Neighbouring hamlets compete, and the stacks are measured on the Saturday.",
+    "kijken": "Builders and villagers come to look at the stack; on Saturday a builder tucks a loose twig back in with a fork, and on Easter Sunday the village comes by to see the finished, measured stack. The show's own.",
+    "verzamelen": "On Easter Sunday afternoon villagers and a child gather by the finished stack, and the band crosses the card carrying its tuba and drum, not yet playing. The stack is not lit by day. The show's own.",
+    "stoet": "From dusk a small band leads a villager carrying a lantern over the cards, the village behind. At the stack the band steps aside, the lantern is held to its foot and the stack is lit from it; everyone stands round it, and the next hamlet's fire is lit far off. The fire is lit from a lantern carried in procession behind a band.",
+    "branden": "The stack burns with a steady fire and the village stands round it, palms out when it is cold, the band playing beside it every other time; after a while the fire sinks to a low bed of embers.",
+    "nagloed": "Two stay by the embers of the fire; one pokes them once with a fork and a little smoke rises. The show's own end of the evening."
+  },
+  "weather": {
+    "rain": "Rain: umbrellas for free hands, two tries with the lantern, and the wet stack only smoulders under a little steam.",
+    "storm": "Storm: a hurry, one load at a time, a quick measuring, the band walks without playing, and the fire only smoulders with two by it.",
+    "exceptional": "Wild weather: a hurry, one load at a time, a quick measuring, and the fire only smoulders with two by it.",
+    "snow": "Snow: snow lies on the unlit stack and on heads, and the lighting takes two tries.",
+    "fog": "Fog: people carry a glow, the fire's glow is fuller and the far fire is faint.",
+    "freezing": "A frost: breath in the cold, a slip on the ice, palms out to the fire and one more in the ring, standing close.",
+    "hot": "Heat: sunglasses or a drop of sweat, a smaller fire and a ring that stands well back."
+  },
+  "sources": [
+    { "publisher": "NOS", "title": "Paasvuur van nu liever 'de mooiste' dan 'de grootste' (2024)", "url": "https://nos.nl/l/2514880" },
+    { "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland", "title": "Espelo Easter fire", "url": "https://www.immaterieelerfgoed.nl/en/paasvuurespelo" }
+  ]
+}

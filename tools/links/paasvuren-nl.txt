@@ -1,0 +1,15 @@
+Good Friday, morning: two builders fork branches up, the stack one step higher | paasvuren-nl:lead,partlycloudy,morning,rising,9
+Good Friday, afternoon: the stack near its full height, the ladder against it | paasvuren-nl:lead,sunny,afternoon,13
+Holy Saturday, dawn: the last load, the flanks raked, the stack smooth and round | paasvuren-nl:lead:1,cloudy,dawn,rising,6
+Holy Saturday, morning: the string of paper roses hung in the stack | paasvuren-nl:lead:1,sunny,morning,rising,11
+Holy Saturday, afternoon: the committee, the pole against the stack, the notebook | paasvuren-nl:lead:1,partlycloudy,afternoon,14
+Holy Saturday, evening from a fresh page: finish, roses and measuring one after the other | paasvuren-nl:lead:1,clear-night,night,rising:0,7
+Holy Saturday, snow: snow on the stack and on heads | paasvuren-nl:lead:1,snowy,afternoon,freezing,-2
+Easter Sunday, afternoon: the village gathers, the band carries its instruments, no fire | paasvuren-nl:day,partlycloudy,afternoon,15
+Easter Sunday, dusk: the lantern behind the band, the stack lit from it, the ring | paasvuren-nl:day,clear-night,dusk,9
+Easter Sunday, evening: the fire steady, the village round it; the third pass sinks to embers | paasvuren-nl:day,clear-night,night,rising:0,6
+Easter Sunday, evening, rain: two tries, the stack only smoulders, umbrellas, steam | paasvuren-nl:day,rainy,night,rising:0,7
+Easter Sunday, evening, wind: the smoke leans, the ring on one side | paasvuren-nl:day,windy,night,rising:0,8
+Easter Sunday, evening, frost: breath, a slip, the ring close | paasvuren-nl:day,clear-night,night,rising:0,freezing,-4
+Easter Sunday, dusk, phone (shoot at 390): tuba, lantern and child; one small fire | paasvuren-nl:day,clear-night,dusk,9
+Good Friday, afternoon, phone (shoot at 390): two builders, the stack at three quarters | paasvuren-nl:lead,sunny,afternoon,13

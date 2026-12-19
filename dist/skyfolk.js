@@ -35,7 +35,7 @@
  *     warm: 30                        # above = hot
  *   seasonal: true                    # optional; false = no seasonal shows at all (master switch)
  *   shows:                            # optional; which shows play (the visual editor writes it)
- *     cultures: [romania]             #   groups followed: romania, romania/national, romania/regional (default: romania)
+ *     cultures: [romania]             #   groups followed: romania, romania/national, romania/regional (default: the home country's calendar, or none)
  *     holidays: { rusalii-ro: false } #   single holidays off or on by hand
  *     everyday: { snowman: false }    #   changes to the everyday shows (on by default)
  *   seasons:                          # optional; turn single seasons on or off by id
@@ -73,27 +73,30 @@
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
  * on the first line of its code, "// <id>: …"):
- *   a-festa-pt, anul-nou-ro, armindeni-ro, boboteaza-ro, bozic-rs,
- *   caloianul-ro, caretos-pt, chandeleur-fr, christmas-us, craciun-ro,
- *   cucii-ro, dauwtrappen-nl, dia-da-espiga-pt, dierendag-nl, djurdjevdan-rs,
- *   dragobete-ro, driekoningen-nl, easter-us, espirito-santo-pt, farolitos-us,
- *   festa-da-coca-pt, fete-de-la-musique-fr, fireflies, florii-ro,
- *   fogaceiras-pt, groundhog-day-us, halloween-us, hanukkah-us, ignat-ro,
+ *   a-festa-pt, anul-nou-ro, armindeni-ro, bevrijdingsdag-nl,
+ *   bloemencorso-bollenstreek-nl, bloemencorso-zundert-nl, boboteaza-ro,
+ *   bozic-rs, caloianul-ro, caretos-pt, carnaval-nl, chandeleur-fr,
+ *   christmas-us, craciun-ro, cucii-ro, dauwtrappen-nl, dia-da-espiga-pt,
+ *   dierendag-nl, djurdjevdan-rs, dragobete-ro, driekoningen-nl, easter-us,
+ *   een-april-brielle-nl, espirito-santo-pt, farolitos-us, festa-da-coca-pt,
+ *   fete-de-la-musique-fr, fireflies, florii-ro, fogaceiras-pt,
+ *   groundhog-day-us, halloween-us, hanukkah-us, ignat-ro, ijsheiligen-nl,
  *   independence-day-us, jour-de-l-an-fr, junii-brasovului-ro, karneval-de,
  *   kerst-nl, koningsdag-nl, lazarelul-ro, lei-day-us, leidens-ontzet-nl,
- *   lunar-new-year-us, madeiro-pt, maias-pt, maios-pt, martinstag-de,
- *   martisor-ro, maslenita-ro, midwinterhoorn-nl, mos-nicolae-ro, natal-pt,
- *   new-year-us, nicolinas-pt, nikoljdan-rs, noel-fr, nova-godina-rs,
- *   opt-martie-ro, ostern-de, oud-en-nieuw-nl, pao-por-deus-pt, paparuda-ro,
- *   paques-fr, pascoa-pt, pasen-nl, passagem-de-ano-pt, paste-ro,
- *   poisson-d-avril-fr, premier-mai-fr, prvi-maj-rs, quatorze-juillet-fr,
+ *   luilak-nl, lunar-new-year-us, madeiro-pt, maias-pt, maios-pt,
+ *   martinstag-de, martisor-ro, maslenita-ro, midwinterhoorn-nl,
+ *   mos-nicolae-ro, natal-pt, new-year-us, nicolinas-pt, nikoljdan-rs,
+ *   noel-fr, nova-godina-rs, opt-martie-ro, ostern-de, oud-en-nieuw-nl,
+ *   paasvuren-nl, pao-por-deus-pt, paparuda-ro, paques-fr, pascoa-pt,
+ *   pasen-nl, passagem-de-ano-pt, paste-ro, poisson-d-avril-fr,
+ *   premier-mai-fr, prvi-maj-rs, quatorze-juillet-fr,
  *   ramazanski-bajram-novi-pazar-rs, reis-pt, rusalii-ro, sambra-oilor-ro,
  *   santo-amaro-pt, santo-antonio-pt, sanziene-ro, sao-joao-pt,
  *   sao-martinho-pt, senhora-da-agonia-pt, sf-andrei-ro, sf-ilie-ro,
- *   sf-maria-ro, siebenschlaefer-de, silvester-de, snowman, sretenje-rs,
- *   sveti-sava-rs, tanjaua-ro, thanksgiving-us, three-kings-day-us,
- *   unu-iunie-ro, vaskrs-rs, vinte-e-cinco-de-abril-pt, vrbica-rs,
- *   weihnachten-de, ziua-nationala-ro
+ *   sf-maria-ro, siebenschlaefer-de, silvester-de, sinterklaas-nl, snowman,
+ *   sretenje-rs, sveti-sava-rs, tanjaua-ro, thanksgiving-us,
+ *   three-kings-day-us, unu-iunie-ro, vaskrs-rs, vierdaagse-nl,
+ *   vinte-e-cinco-de-abril-pt, vrbica-rs, weihnachten-de, ziua-nationala-ro
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
  * come back re-measured once scrolling stops; a character on the cards hops
@@ -121,8 +124,8 @@
 // ---------------------------------------------------------------- version
 // The card's version, written only here. package.json carries the same
 // number (a unit test checks it); the card prints it once in the console
-// ("Skyfolk 0.3.0") and exposes it as SkyfolkCard.version.
-const VERSION = "0.3.0";
+// ("Skyfolk 0.3.1") and exposes it as SkyfolkCard.version.
+const VERSION = "0.3.1";
 
 // ==== core/01-names.js ====
 // ---------------------------------------------------------------- page names
@@ -227,6 +230,23 @@ const LABELS = {
   "windy-variant": "Windy",
 };
 
+// The clouds' ellipses, for the CSS below and the model of the drawn sky
+// (SF.drawn), so the two cannot drift apart: [rx, ry (vmax), x, y (% of the
+// layer, 20 % larger than the screen on each side), alpha at the centre];
+// each fades out at SKY_CLOUD_FADE of its radii. a: the first cloud layer
+// (every cloudy sky), b: the second (partly cloudy and cloudy).
+const SKY_CLOUDS = {
+  a: [[28, 10, 20, 22, 0.55], [34, 12, 62, 15, 0.5], [24, 9, 85, 40, 0.45]],
+  b: [[30, 11, 40, 55, 0.35], [22, 8, 75, 70, 0.3]],
+};
+const SKY_CLOUD_FADE = 0.7;
+// The clouds' colour [r, g, b]: warm in a hazy day sky, else white; every
+// cloud layer carries it as --sf-cloud, and SF.drawn uses the same.
+const skyCloudRgb = (sky) => (sky.haze && !sky.night ? [255, 246, 230] : [255, 255, 255]);
+// The sun's opacity in a partly cloudy sky (1 in a clear one), inline on
+// its layer; the pulse animates only its size, so this holds as drawn.
+const SKY_SUN_PARTLY = 0.6;
+
 // ---------------------------------------------------------------- palette
 // Shared verbatim with dev/preview.html (built from this file) and the mood
 // boards. Colours are mixed in RGB: base → band target → phase target.
@@ -329,6 +349,30 @@ const SF = {
     if (dt <= 0) dt += 864e5;
     return { elevation, rising: p.h < 0, next_midnight: new Date(at + dt).toISOString() };
   },
+  // The home's location from Home Assistant's hass.config → { lat, lon }
+  // (degrees), or null when it is not usable: latitude or longitude missing
+  // or not a number, or both exactly 0 (a location never set).
+  homePlace(config) {
+    const num = (v) => (v == null || v === "" ? NaN : Number(v));
+    const lat = num(config && config.latitude), lon = num(config && config.longitude);
+    return Number.isFinite(lat) && Number.isFinite(lon) && !(lat === 0 && lon === 0) ? { lat, lon } : null;
+  },
+  // The clock sun, for a card with neither a usable sun entity nor a home
+  // location (docs/DECISIONS.md, "The Sun integration and a weather entity
+  // are requirements"): a fixed day, the same everywhere, from the browser's
+  // local clock at time `at` (ms): sunrise 07:00, solar noon 13:00 (+45°),
+  // sunset 19:00, solar midnight 01:00 (-45°), the elevation 45° ·
+  // sin(π (t - 7) / 12), so civil twilight (-6°) falls at about 06:30 and
+  // 19:30. → the attributes SF.sunAt gives ({ elevation, rising (01:00 to
+  // 13:00), next_midnight (the next 01:00, ISO) }), read by SF.phase,
+  // SF.rising and the solar date exactly as the entity's. The one place the
+  // clock's hour is read, and only to place this sun.
+  clockSunAt(at) {
+    const d = new Date(at), t = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+    let mid = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 1);
+    if (mid.getTime() <= at) mid = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 1);
+    return { elevation: 45 * Math.sin((Math.PI * (t - 7)) / 12), rising: t >= 1 && t < 13, next_midnight: mid.toISOString() };
+  },
   // Is the sun on its way up (solar midnight to solar noon)? From the phase
   // when it says so, else from sun.sun's `rising`; null when unknown. A night
   // with rising false is the evening's, with rising true the small hours'.
@@ -358,24 +402,143 @@ const SF = {
       default: return v / 3.6; // km/h
     }
   },
-  // Contrast ratio (WCAG) of two #rrggbb colours.
+  // Contrast ratio (WCAG) of two #rrggbb colours (SF.ratio's, one formula).
   contrast(a, b) {
-    const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    return SF.ratio(SF.hex2rgb(a), SF.hex2rgb(b));
+  },
+  // Heading colours (title, subtitle) the card sets over the sky (#118). The
+  // sky is fixed to the screen and headings scroll over all of it, so the
+  // colour is judged on the sky as drawn (SF.drawn: the gradient and the
+  // layers over it, the theme's tint included) at points all over the screen
+  // under the top bar: light (white) or dark (black). A colour that reads
+  // everywhere (contrast HEAD_FLOOR or more at every point) is taken; where
+  // both do, the one chosen before (prev) stays, else the one that reads
+  // better on average (each point's contrast counted up to HEAD_EASY, so a
+  // colour gains nothing from being very far from part of the sky). Where
+  // neither reads everywhere (a few light-theme night skies: the moon's
+  // glow, fog's bands or the warm haze against the dark top), the one that
+  // reads better on average; prev stays unless the other is better by more
+  // than HEAD_MARGIN. So a sky that moves across the middle never makes the
+  // headings flip back and forth. view: { condition, dark (the theme's dark
+  // mode), vw, vh }.
+  HEAD_LIGHT: { title: "#ffffff", subtitle: "#ffffff" },
+  HEAD_DARK: { title: "#000000", subtitle: "#000000" },
+  HEAD_FLOOR: 3,
+  HEAD_EASY: 4.5,
+  HEAD_MARGIN: 0.25,
+  headingText(sky, view = {}, prev = null) {
+    const vw = view.vw > 0 ? view.vw : 1280, vh = view.vh > 0 ? view.vh : 800;
+    const at = SF.drawn(sky, { ...view, vw, vh });
+    const ink = { light: [255, 255, 255], dark: [0, 0, 0] }, worst = { light: Infinity, dark: Infinity }, mean = { light: 0, dark: 0 };
+    let n = 0;
+    for (let y = 60, step = Math.max(12, vh / 64); y < vh; y += step) for (let i = 0; i < 16; i++) {
+      const c = at(((i + 0.5) * vw) / 16, y);
+      n++;
+      for (const k of ["light", "dark"]) {
+        const r = SF.ratio(ink[k], c);
+        worst[k] = Math.min(worst[k], r);
+        mean[k] += Math.min(r, SF.HEAD_EASY);
+      }
+    }
+    for (const k of ["light", "dark"]) mean[k] /= n || 1;
+    const was = prev && prev.title === SF.HEAD_DARK.title ? "dark" : prev && prev.title === SF.HEAD_LIGHT.title ? "light" : null;
+    const reads = (k) => worst[k] >= SF.HEAD_FLOOR, other = (k) => (k === "dark" ? "light" : "dark");
+    const better = mean.dark > mean.light ? "dark" : "light";
+    let pick;
+    if (was && reads(was)) pick = was;
+    else if (reads("dark") !== reads("light")) pick = reads("dark") ? "dark" : "light";
+    else if (was && !reads(other(was)) && mean[was] >= mean[other(was)] - SF.HEAD_MARGIN) pick = was;
+    else pick = better;
+    return pick === "dark" ? SF.HEAD_DARK : SF.HEAD_LIGHT;
+  },
+  // Contrast ratio (WCAG) of two [r, g, b] colours.
+  ratio(a, b) {
+    const lum = (c) => { const l = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
     const x = lum(a), y = lum(b);
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   },
-  // Heading colours (title, subtitle) the card sets over the sky, or null to leave
-  // the theme's own. Night: light. Dusk: headings sit all down the page, so light or
-  // dark is judged by its worst contrast over every stop of the sky; the better of
-  // the two when it reaches 4.5 everywhere, else the theme's own colours.
-  headingText(sky) {
-    const LIGHT = { title: "#ffffff", subtitle: "#ffffff" }, DARK = { title: "#000000", subtitle: "#000000" };
-    if (sky.night) return { title: "#f2f5f8", subtitle: "#e3e8ee" };
-    if (sky.phase !== "dusk") return null;
-    const worst = (c) => Math.min(...sky.stops.map((s) => SF.contrast(c, s)));
-    const light = worst(LIGHT.subtitle), dark = worst(DARK.subtitle);
-    if (Math.max(light, dark) < 4.5) return null;
-    return light >= dark ? LIGHT : DARK;
+  // The sky as drawn on a vw × vh screen → at(x, y) → [r, g, b]: the colour
+  // of the gradient there with what layersFor() and the tint put over it,
+  // in their order: the sun, moon or low sun's glow, the clouds, the fog's
+  // bands, the frost, the haze, then the tint (dark mode's dimming, or the
+  // light one's veil). It mirrors the CSS below at rest (the animations at
+  // their start); the drops, flakes, stars and the shimmer are left out:
+  // they cover too little of the screen to change the colour behind a line
+  // of text. The colours of the layers' gradients are mixed with
+  // premultiplied alpha, as the browser does. The CSS's `.night …` and
+  // `.frozen …` rules (dimmer clouds, frost and haze at night) name a
+  // descendant of the layer, while the layer itself carries those classes,
+  // so they do not apply today; this model follows what is drawn.
+  drawn(sky, { condition, dark, vw = 1280, vh = 800 } = {}) {
+    const family = sky.family || SF.FAMILY[condition] || "cloudy", night = sky.night, vmax = Math.max(vw, vh);
+    const stops = sky.stops.map(SF.hex2rgb);
+    const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+    // a gradient's colour stops [[pos, r, g, b, a]] at d → [r, g, b, a]
+    const ramp = (st, d) => {
+      if (d <= st[0][0]) return st[0].slice(1);
+      for (let i = 1; i < st.length; i++) if (d <= st[i][0]) {
+        const p = st[i - 1], q = st[i], t = (d - p[0]) / (q[0] - p[0]), a = p[4] + (q[4] - p[4]) * t;
+        return a > 0 ? [...[1, 2, 3].map((k) => (p[k] * p[4] + (q[k] * q[4] - p[k] * p[4]) * t) / a), a] : [0, 0, 0, 0];
+      }
+      return st[st.length - 1].slice(1);
+    };
+    const over = (base, c, op = 1) => { const a = c[3] * op; return a > 0 ? lerp(base, c, a) : base; };
+    const layers = [];
+    // a round light (sun, moon): a box `size` wide at (left, top), clipped
+    // to its circle, its radial gradient sized to the box's corner
+    const disc = (left, top, size, st, op) => {
+      const cx = left + size / 2, cy = top + size / 2, R = (size / 2) * Math.SQRT2;
+      layers.push((x, y, c) => { const r = Math.hypot(x - cx, y - cy); return r > size / 2 ? c : over(c, ramp(st, r / R), op); });
+    };
+    if (night) {
+      if (family === "clear" || family === "partly") disc(vw + 8 * vmax / 100 - 34 * vmax / 100, -10 * vmax / 100, 34 * vmax / 100, [[0, 230, 236, 255, 0.55], [0.35, 200, 215, 255, 0.2], [0.7, 200, 215, 255, 0]], 1);
+    } else if (sky.lowSun) {
+      const g = 0.55 * (SF.TINT[family] || 0.5), cx = vw / 2, cy = 1.2 * vh, rx = 0.72 * vw, ry = 0.385 * vh;
+      const st = [[0, 255, 165, 80, g], [0.4, 255, 140, 90, g * 0.5], [0.72, 255, 140, 90, 0]];
+      layers.push((x, y, c) => (y < 0.5 * vh ? c : over(c, ramp(st, Math.hypot((x - cx) / rx, (y - cy) / ry)))));
+    } else if (family === "clear" || family === "partly") {
+      const hot = sky.band === "hot", op = family === "clear" ? 1 : SKY_SUN_PARTLY, u = vmax / 100;
+      const st = hot ? [[0, 255, 250, 225, 0.9], [0.28, 255, 236, 170, 0.45], [0.7, 255, 220, 120, 0]] : [[0, 255, 236, 170, 0.75], [0.3, 255, 220, 120, 0.35], [0.7, 255, 200, 80, 0]];
+      if (sky.phase === "morning") disc(-22 * u, -18 * u, 52 * u, st, op);
+      else disc(vw + 20 * u - 60 * u, -25 * u, 60 * u, st, op);
+    }
+    // clouds: ellipses in a layer 20 % larger than the screen on each side
+    const cloudRgb = skyCloudRgb(sky);
+    const cloud = (ells, op) => {
+      const u = vmax / 100;
+      layers.push((x, y, c) => {
+        let clear = 1;
+        for (const [rx, ry, px, py, a] of ells) {
+          const d = Math.hypot((x - (-0.2 * vw + (px / 100) * 1.4 * vw)) / (rx * u), (y - (-0.2 * vh + (py / 100) * 1.4 * vh)) / (ry * u));
+          if (d < SKY_CLOUD_FADE) clear *= 1 - a * (1 - d / SKY_CLOUD_FADE);
+        }
+        return over(c, [...cloudRgb, 1 - clear], op);
+      });
+    };
+    const A = SKY_CLOUDS.a, B = SKY_CLOUDS.b;
+    if (family === "partly" || family === "cloudy") { cloud(A, 1); cloud(B, 1); }
+    if (family === "rain" || family === "storm") cloud(A, 0.5);
+    if (family === "snow") cloud(A, 0.6);
+    if (family === "fog") layers.push((x, y, c) => ((((y + 0.2 * vh) % 120) + 120) % 120 >= 60 ? over(c, [255, 255, 255, 0.25], 0.8) : c));
+    if (sky.frost) {
+      const D = Math.hypot(vw, vh);
+      const corners = [[0, 0, [0, 255, 255, 255, 0.55], 0.38], [vw, vh, [0, 255, 255, 255, 0.45], 0.38], [vw, 0, [0, 235, 248, 255, 0.3], 0.3]];
+      layers.push((x, y, c) => {
+        for (const [cx, cy, s0, end] of corners) c = over(c, ramp([s0, [end, s0[1], s0[2], s0[3], 0]], Math.hypot(x - cx, y - cy) / D));
+        return c;
+      });
+    }
+    if (sky.haze) {
+      const h = 0.35 * sky.haze;
+      layers.push((x, y, c) => over(c, ramp([[0, 255, 238, 200, h], [0.55, 255, 238, 200, 0]], (vh - y) / vh)));
+    }
+    const tint = dark ? [0, 0, 0, 0.35] : [255, 255, 255, 0.08];
+    return (x, y) => {
+      const f = Math.min(1, Math.max(0, y / vh));
+      let c = f <= 0.6 ? lerp(stops[0], stops[1], f / 0.6) : lerp(stops[1], stops[2], (f - 0.6) / 0.4);
+      for (const l of layers) c = l(x, y, c);
+      return over(c, tint).map((v) => Math.round(v));
+    };
   },
   // -> { stops, css, layer params }
   sky(family, bandName, phaseName, opts) {
@@ -402,6 +565,8 @@ const SF = {
       night: phaseName === "night",
       lowSun: phaseName === "dawn" || phaseName === "dusk",
       phase: phaseName,
+      family,
+      band: bandName,
     };
   },
 };
@@ -410,8 +575,11 @@ const SF = {
 // The storm sky's lightning: one cycle of FLASH_MS, its first flash at
 // FLASH_AT of it (the keyframes below are built from both).
 const FLASH_MS = 11000, FLASH_AT = 0.94;
+// SKY_CLOUDS as the layer's radial gradients, tinted by --sf-cloud.
+const cloudCss = (ells) => ells.map(([rx, ry, x, y, a]) => `radial-gradient(ellipse ${rx}vmax ${ry}vmax at ${x}% ${y}%,rgba(var(--sf-cloud,255,255,255),${String(a).replace(/^0\./, ".")}) 0%,rgba(var(--sf-cloud,255,255,255),0) ${SKY_CLOUD_FADE * 100}%)`).join(",\n  ");
 const CSS = `
 #${LAYER_ID}{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
+#${LAYER_ID}[hidden]{display:none}
 #${LAYER_ID} .l{position:absolute;inset:-20%;will-change:transform}
 #${LAYER_ID} .sun{inset:auto;width:60vmax;height:60vmax;right:-20vmax;top:-25vmax;border-radius:50%;
   background:radial-gradient(circle,rgba(255,236,170,.75) 0%,rgba(255,220,120,.35) 30%,rgba(255,200,80,0) 70%);
@@ -435,13 +603,10 @@ const CSS = `
   radial-gradient(1px 1px at 65% 55%,#fff 60%,transparent 61%);
   animation:${KF}twinkle 6s ease-in-out infinite}
 #${LAYER_ID} .cloud{background-image:
-  radial-gradient(ellipse 28vmax 10vmax at 20% 22%,rgba(var(--sf-cloud,255,255,255),.55) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
-  radial-gradient(ellipse 34vmax 12vmax at 62% 15%,rgba(var(--sf-cloud,255,255,255),.5) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
-  radial-gradient(ellipse 24vmax 9vmax at 85% 40%,rgba(var(--sf-cloud,255,255,255),.45) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%);
+  ${cloudCss(SKY_CLOUDS.a)};
   animation:${KF}drift var(--sf-drift,90s) linear infinite}
 #${LAYER_ID} .cloud.b{background-image:
-  radial-gradient(ellipse 30vmax 11vmax at 40% 55%,rgba(var(--sf-cloud,255,255,255),.35) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%),
-  radial-gradient(ellipse 22vmax 8vmax at 75% 70%,rgba(var(--sf-cloud,255,255,255),.3) 0%,rgba(var(--sf-cloud,255,255,255),0) 70%);
+  ${cloudCss(SKY_CLOUDS.b)};
   animation-duration:calc(var(--sf-drift,90s) * 1.6);animation-direction:reverse}
 #${LAYER_ID} .night .cloud{filter:brightness(.45)}
 #${LAYER_ID} .frozen .cloud{filter:brightness(1.08) contrast(1.05)}
@@ -473,7 +638,7 @@ const CSS = `
 @keyframes ${KF}drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
 @keyframes ${KF}fall{from{transform:translateY(-30px)}to{transform:translateY(0)}}
 @keyframes ${KF}snow{from{transform:translate(0,-220px)}to{transform:translate(40px,0)}}
-@keyframes ${KF}pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
+@keyframes ${KF}pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @keyframes ${KF}twinkle{0%,100%{opacity:.5}50%{opacity:1}}
 @keyframes ${KF}shimmer{from{transform:translateX(-4%) skewX(-2deg)}to{transform:translateX(4%) skewX(2deg)}}
 @keyframes ${KF}flash{0%,${FLASH_AT * 100 - 1}%,100%{opacity:0}${FLASH_AT * 100}%{opacity:.5}${FLASH_AT * 100 + 1}%{opacity:0}${FLASH_AT * 100 + 3}%{opacity:.3}${FLASH_AT * 100 + 4}%{opacity:0}}
@@ -508,11 +673,11 @@ function layersFor(condition, family, sky, bandName, intensity) {
     out.push(`<div class="l glow" style="--sf-glow:${g}"></div>`);
   } else if (family === "clear" || family === "partly") {
     const cls = `l sun${sky.phase === "morning" ? " am" : ""}${hot ? " hot" : ""}`;
-    out.push(`<div class="${cls}" style="opacity:${family === "clear" ? 1 : 0.6}"></div>`);
+    out.push(`<div class="${cls}" style="opacity:${family === "clear" ? 1 : SKY_SUN_PARTLY}"></div>`);
   }
   // clouds
   const windy = condition === "windy" || condition === "windy-variant";
-  const cloudRgb = sky.haze && !night ? "255,246,230" : "255,255,255";
+  const cloudRgb = skyCloudRgb(sky).join(",");
   if (family === "partly" || family === "cloudy") {
     const drift = windy ? fast(35) : fast(90);
     out.push(`<div class="l cloud" style="--sf-drift:${drift};--sf-cloud:${cloudRgb}"></div>`, `<div class="l cloud b" style="--sf-drift:${drift};--sf-cloud:${cloudRgb}"></div>`);
@@ -530,7 +695,7 @@ function layersFor(condition, family, sky, bandName, intensity) {
     if (condition === "snowy-rainy" || condition === "hail") out.push('<div class="l snow b"></div>');
     else if (sky.sleet) out.push('<div class="l snow sleet"></div>');
   }
-  if (family === "snow") out.push('<div class="l cloud" style="--sf-drift:80s;opacity:.6"></div>', '<div class="l snow"></div>', '<div class="l snow b"></div>');
+  if (family === "snow") out.push(`<div class="l cloud" style="--sf-drift:80s;opacity:.6;--sf-cloud:${cloudRgb}"></div>`, '<div class="l snow"></div>', '<div class="l snow b"></div>');
   if (family === "fog") out.push('<div class="l fog"></div>');
   // temperature layers
   if (sky.frost) out.push('<div class="l frost"></div>');
@@ -1007,11 +1172,19 @@ const DATE = {
   },
   // The first weekday (0 = Sunday) on or after m/d, then `offset` days,
   // `days` long: the first Sunday of Advent is weekdayOnOrAfter(11, 27, 0).
-  weekdayOnOrAfter(m, d, weekday, days = 1, offset = 0) {
-    return rule(`weekday ${weekday} from ${d}.${m}${offset ? (offset > 0 ? "+" : "") + offset : ""}`, (y) => {
-      const n = DAY.num(y, m, d), s = n + ((weekday - DAY.weekday(n) + 7) % 7) + offset;
+  // onWesternEaster [at, by]: in a year when the day falls on Western Easter
+  // + at, it moves `by` days (the twin of nthWeekday's Orthodox move): the
+  // Bollenstreek flower parade, the first Saturday on or after 17 April, a
+  // week earlier when that is Holy Saturday, is
+  // weekdayOnOrAfter(4, 17, 6, 1, 0, [-1, -7]).
+  weekdayOnOrAfter(m, d, weekday, days = 1, offset = 0, onWesternEaster = null) {
+    const [at, by] = onWesternEaster || [0, 0];
+    return rule(`weekday ${weekday} from ${d}.${m}${offset ? (offset > 0 ? "+" : "") + offset : ""}${by ? `, ${by > 0 ? "+" : ""}${by} on Western Easter${at ? (at > 0 ? "+" : "") + at : ""}` : ""}`, (y) => {
+      const n = DAY.num(y, m, d);
+      let s = n + ((weekday - DAY.weekday(n) + 7) % 7) + offset;
+      if (by && s === westernEaster(y) + at) s += by;
       return [{ start: s, end: s + days - 1 }];
-    }, ["weekdayOnOrAfter", m, d, weekday, days, offset]);
+    }, ["weekdayOnOrAfter", m, d, weekday, days, offset, ...(by ? [[at, by]] : [])]);
   },
   // A fixed month/day, moved `by` days in a year when it falls on `weekday`
   // (King's Day: 27 April, the 26th when the 27th is a Sunday:
@@ -1254,6 +1427,10 @@ function zoneHits(items, zone, vw = Infinity, tol = KEEP_TOL) {
 // the box (a few at 72 %, past the round box, which clips them at 0.5). So
 // the visible part is the whole round box, measured as it is drawn.
 const GLOW_R = 0.5, GLOW_PULSE = 1.06;
+// How far a glow `size` px wide reaches over a line, px, pulse included,
+// its centre `depth` px under that line (negative: it ends under the line).
+// The one measure of a glow's room: a box that holds a glow is raised by it.
+const glowOver = (size, depth) => size * GLOW_R * GLOW_PULSE - depth;
 // What a show has on screen now, for that check: visible actors (frame plus
 // pinned pictures), their glows, particles and other things of the show
 // overlay, decoration boxes and the glows and particles in decorations. An
@@ -1265,9 +1442,22 @@ const GLOW_R = 0.5, GLOW_PULSE = 1.06;
 function showRects(rect = (e) => e.getBoundingClientRect()) {
   const out = [];
   const shown = (e, stop) => { for (let n = e; n && n !== stop && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (+cs.opacity < 0.05 || cs.visibility === "hidden" || cs.display === "none") return false; } return true; };
-  const box = (els) => {
+  // stop: measure each element as clipped by its ancestors up to stop that
+  // clip (a frame window shows one frame of a whole sheet: the sheet's other
+  // frames are not drawn, and a box that turns would lift them past the box)
+  const box = (els, stop) => {
     let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
-    for (const e of els) { const q = rect(e); if (!q.width || !q.height) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
+    for (const e of els) {
+      let q = rect(e);
+      if (!q.width || !q.height) continue;
+      if (stop) for (let n = e.parentElement; n && n !== stop; n = n.parentElement) {
+        if (getComputedStyle(n).overflow === "visible") continue;
+        const k = rect(n);
+        q = { left: Math.max(q.left, k.left), top: Math.max(q.top, k.top), right: Math.min(q.right, k.right), bottom: Math.min(q.bottom, k.bottom) };
+      }
+      if (!(q.right > q.left && q.bottom > q.top)) continue;
+      l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+    }
     return r > l ? { l, t, r, b } : null;
   };
   const kindOf = (e, top, own) => { for (let n = e; n && n !== top; n = n.parentElement) { if ("sfFixed" in n.dataset) return "fixed"; if ("sfTied" in n.dataset) return "tied"; } return own; };
@@ -1307,7 +1497,7 @@ function showRects(rect = (e) => e.getBoundingClientRect()) {
     for (const d of g.querySelectorAll(".db")) {
       if (!shown(d, g)) continue;
       const media = [...d.querySelectorAll("img,svg,canvas,.pt")].filter((i) => shown(i, d));
-      const q = box(media.length ? media : [d]);
+      const q = media.length ? box(media, d) : box([d]);
       if (q) out.push({ kind: weather ? "weather" : "decor", name, ...q });
       const gl = box(glows(d, d));
       if (gl) out.push({ kind: "decor", name: `${name} glow`, ...gl });
@@ -1330,6 +1520,11 @@ function turningRig(a) {
     return false;
   }
 }
+// A number in a keyframe as a script writes it: 12, -3.5, .5, or with an
+// exponent (-3.67394e-15: a sine's zero worked out in floats; an arc's
+// last keyframe), which an unread keyframe would let past the safety net.
+const KF_NUMBER = "-?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?";
+const KF_TRANSLATE = new RegExp(`^\\s*translate\\(\\s*(${KF_NUMBER})px\\s*,\\s*(${KF_NUMBER})px\\s*\\)`), KF_TRANSLATE_Y = new RegExp(`^\\s*translateY\\(\\s*(${KF_NUMBER})px\\s*\\)`);
 // Safety net: keeps translate(x, y) keyframes at or under lim. A jump's rise
 // is flattened, anything else held at lim. A drop-in from above the line
 // with no opacity of its own fades in, within DROP_IN px of where it
@@ -1358,9 +1553,48 @@ function keepBelow(kf, lim, h = 0, vh = typeof innerHeight === "number" ? innerH
   if (drop) out.forEach((f, i) => { f.opacity = i ? 1 : 0; });
   return out;
 }
+// A particle's move written as two translations, translate(a, b)
+// translate(c, d) (where it starts, then how far it goes: the fountains'
+// sparks, a popper's paper), as the one it is, translate(a + c, b + d), so
+// the safety net reads it (keepBelow, keepAbove); keyframes without such a
+// pair are left as they are. → the keyframes (the same array if none changed)
+const TWO_MOVES = new RegExp(`^\\s*translate\\(\\s*(${KF_NUMBER})(?:px)?\\s*,\\s*(${KF_NUMBER})(?:px)?\\s*\\)\\s*translate\\(\\s*(${KF_NUMBER})(?:px)?\\s*,\\s*(${KF_NUMBER})(?:px)?\\s*\\)`);
+function foldTranslates(kf) {
+  if (!Array.isArray(kf)) return kf;
+  let any = false;
+  const out = kf.map((k) => {
+    const m = k && typeof k.transform === "string" && TWO_MOVES.exec(k.transform);
+    if (!m) return k;
+    any = true;
+    return { ...k, transform: `translate(${+m[1] + +m[3]}px,${+m[2] + +m[4]}px)${k.transform.slice(m[0].length)}` };
+  });
+  return any ? out : kf;
+}
+// A move along one axis, translateY(n) or translateX(n) (px or unitless),
+// or none, at the start of a keyframe's transform, as the translate(x, y)
+// it is, so the safety net reads it (keepBelow, keepAbove): a hop, a tap or
+// a leave in a decoration (a child's hop on a lowered box, a group rising
+// as it fades out). Every keyframe must read so, or none is changed.
+// → the keyframes (the same array if any is not such a move, or none changed)
+const AXIS_MOVE = new RegExp(`^\\s*translate([XY])\\(\\s*(${KF_NUMBER})(?:px)?\\s*\\)`);
+function axisMoves(kf) {
+  if (!Array.isArray(kf) || !kf.length) return kf;
+  let any = false;
+  const out = kf.map((k) => {
+    const t = k && typeof k.transform === "string" ? k.transform : null;
+    if (t == null) return null;
+    if (xyOf(t)) return k; // already read as it is
+    if (/^\s*none\s*$/.test(t)) { any = true; return { ...k, transform: "translate(0px,0px)" }; }
+    const m = AXIS_MOVE.exec(t);
+    if (!m) return null;
+    any = true;
+    return { ...k, transform: `translate(${m[1] === "X" ? +m[2] : 0}px,${m[1] === "Y" ? +m[2] : 0}px)${t.slice(m[0].length)}` };
+  });
+  return any && out.every(Boolean) ? out : kf;
+}
 // translate(px, px) or a translation matrix (+ translateY) → { x, y, rest }.
 function xyOf(tr) {
-  let m = /^\s*translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/.exec(tr), x, y;
+  let m = KF_TRANSLATE.exec(tr), x, y;
   if (m) { x = +m[1]; y = +m[2]; }
   else {
     m = /^\s*matrix\(\s*1\s*,\s*0\s*,\s*0\s*,\s*1\s*,\s*(-?[\d.e+-]+)\s*,\s*(-?[\d.e+-]+)\s*\)/.exec(tr);
@@ -1368,7 +1602,7 @@ function xyOf(tr) {
     x = +m[1]; y = +m[2];
   }
   let rest = tr.slice(m[0].length), t;
-  while ((t = /^\s*translateY\(\s*(-?[\d.]+)px\s*\)/.exec(rest))) { y += +t[1]; rest = rest.slice(t[0].length); }
+  while ((t = KF_TRANSLATE_Y.exec(rest))) { y += +t[1]; rest = rest.slice(t[0].length); }
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y, rest: rest.trim() ? " " + rest.trim() : "" } : null;
 }
 // Keyframe offsets as WAAPI spaces them (missing ones evenly between known ones).
@@ -1424,7 +1658,7 @@ function headroom(el) {
 // The top of a glow's visible part, pulse included, from its inline box (top at y).
 function glowTop(g, y) {
   const size = parseFloat(g.style && g.style.height) || 0;
-  return y + size / 2 - size * GLOW_R * GLOW_PULSE;
+  return -glowOver(size, y + size / 2);
 }
 // How far a turning rig reaches above its actor's frame, px: every picture
 // under the actor's .sq layer, turned through the angles of each element
@@ -1546,6 +1780,16 @@ function viewRoot(owner) {
   }
   return root || document.body;
 }
+// A section heading (Home Assistant's heading card) draws its ha-card with no
+// background, border or shadow: it is text on the sky, never a card, whatever
+// its height (a theme may enlarge its title past the 28 px line, #117). Its
+// text and icons still count as what is drawn above the card under it. Only
+// the heading card is left out by name: a card a theme or a stack makes
+// transparent is still a card.
+function headingCard(n) {
+  const root = n.getRootNode ? n.getRootNode() : null;
+  return !!(root && root.host && root.host.localName === "hui-heading-card");
+}
 function perches(owner, ink = false) {
   try {
     const root = viewRoot(owner);
@@ -1556,7 +1800,7 @@ function perches(owner, ink = false) {
       if (n === owner || SKY_TAGS.has(n.localName)) continue; // a strip: never a platform or a path
       if (marks && n.nodeType === 11) inkText(n, marks); // text right in a shadow root
       const card = n.localName === "ha-card" || (n.hasAttribute && n.hasAttribute("data-sf-perch"));
-      if (card) found.push(n);
+      if (card && !headingCard(n)) found.push(n);
       if (marks && n.nodeType === 1 && (skip.has(n.id) || inkMark(n, within || card, marks))) continue; // ours, or drawn as a whole
       if (n.shadowRoot) { stack.push(n.shadowRoot); if (inCard) inCard.push(within || card); }
       for (let c = n.lastElementChild; c; c = c.previousElementSibling) { stack.push(c); if (inCard) inCard.push(within || card); }
@@ -1931,7 +2175,10 @@ function zoneBox0(spec, c, o = {}) {
     x = q.x + R.l;
     slid = { x: q.x, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, q.x, w + R.l + R.r, up), held };
   }
-  x = Math.round(x);
+  // to whole px: a slid box takes the side that covers less (#114: slid
+  // flush against text, rounding toward it covered its edge)
+  const xl = Math.floor(x), xr = Math.ceil(x), kl = slid && xl !== xr ? cost(xl) : 0, kr = slid && xl !== xr ? cost(xr) : 0;
+  x = kl !== kr ? (kl < kr ? xl : xr) : Math.round(x);
   const z = { x, y: top, w, h };
   if (o.asked) return z;
   return Object.defineProperties(z, { // not enumerable: the box is { x, y, w, h }
@@ -1942,6 +2189,21 @@ function zoneBox0(spec, c, o = {}) {
 // What a decoration's box holds on its card weighs, against what is drawn
 // (INK_HEAVY): more than anything, so decorations keep off each other.
 const HELD_K = 8;
+// Where el's own top (its inline top 0) is on the screen, px, for an
+// element in a decoration's group: the group (at the overlay's origin), a
+// box in it (at its card, by its inline top) or anything nested in a box
+// (by theirs): the inline tops from el up to the group, summed. null for
+// an element outside the decorations, or in the weather's (caps, puddles).
+// rise() and run.clear() hold what moves in a decoration under the
+// keep-clear line from it (#123).
+function decorTop(el) {
+  let y = 0;
+  for (let e = el; e && e.dataset; e = e.parentNode) {
+    if ("sfDecor" in e.dataset) return "sfWeather" in e.dataset ? null : y;
+    y += parseFloat(e.style && e.style.top) || 0;
+  }
+  return null;
+}
 // How far what turns in a decoration reaches past its box, px: spec.reach,
 // a number (above it) or { t, l, r } (above, left, right; turnReach() works
 // it out from the angles). Turning rigs declare their reach; so do turning
@@ -2372,8 +2634,8 @@ const CAPS = {
 // such as "unsaved changes", closing does not end it, and `open` stays true
 // under it. After a popstate it is looked at once HA has handled the Back
 // (EDIT_WAIT): disconnected or closed without its dialog-closed, it ends
-// there (editDialogOpen). The today card's second save waits for it
-// (core/77-dashboard.js, dashBusy); so does the editor's pick.
+// there (editDialogOpen). The editor's pick waits for it (DIALOG.open
+// stays true under it).
 const DIALOG = {
   open: false, ha: false, own: false, edit: false, tags: [], _wait: 0,
   EDIT_TAG: "hui-dialog-edit-card", MORE_TAG: "ha-more-info-dialog", EDIT_WAIT: 700, EVENT: `${NAMES.keyframes}dialog`,
@@ -2659,6 +2921,7 @@ class ShowRun {
     this.cur = null;
     this._a = new Set();
     this._w = new Set();
+    this.onHalt = new Set(); // what a halt stops at once (castPass's scenes)
     this.stage = document.createElement("div");
     this.stage.id = SHOW_ID;
     this.stage.innerHTML = `<style>${SHOW_CSS}</style>`;
@@ -2726,9 +2989,43 @@ class ShowRun {
       }
       if ("sfFixed" in el.dataset) return kf;
       if (kf.some((k) => k && /v[wh]\b/.test(k.transform || ""))) { if (!("sfTied" in el.dataset)) el.dataset.sfFixed = ""; return kf; }
-      if (el.parentNode !== this.stage) return kf; // a decoration's own: DECOR placed it
-      const h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(kf, h, el.style.transformOrigin);
-      return keepAbove(keepBelow(kf, KEEP.y + g, h), KEEP.floor - h - g);
+      const p = el.parentNode;
+      if (p !== this.stage) {
+        // A particle the show put in a decoration, in its group (the fountains' sparks, a
+        // popper's paper; puff(…, { parent: d.g })) or in a box or anything
+        // nested in one (rise's notes, steam, embers), moves in the
+        // screen's px as the show's own do, and is held out of the zone the
+        // same way, from where its own top puts it: its inline top and
+        // those up to the group (decorTop; #123: the sparks rose 60 px over
+        // the strip on one row of cards). Not the weather's groups (caps,
+        // puddles), nor what is not in a decoration.
+        // A box, or a decoration's whole group (its leave), is held the
+        // same way: a box from its own top, a group from the top of its
+        // boxes (Sf. Ilie's honey scene rose 26 px out of its lowered box as
+        // it left, 22 px over the strip). A move along one axis (a hop, a
+        // tap: translateY(n)) is read as the translate(x, y) it is.
+        let y0, h;
+        if ("sfDecor" in el.dataset) {
+          if ("sfWeather" in el.dataset) return kf;
+          const boxes = [...el.children].filter((b) => b.classList.contains("db"));
+          if (!boxes.length) return kf;
+          y0 = Math.min(...boxes.map((b) => parseFloat(b.style.top) || 0));
+          h = Math.max(...boxes.map((b) => (parseFloat(b.style.top) || 0) + (parseFloat(b.style.height) || 0))) - y0;
+        } else {
+          const top0 = decorTop(p);
+          if (top0 == null) return kf;
+          h = parseFloat(el.style.height) || 0;
+          y0 = top0 + (parseFloat(el.style.top) || 0);
+        }
+        const f = axisMoves(foldTranslates(kf)), g = scaleGrow(f, h, el.style.transformOrigin);
+        const out = keepAbove(keepBelow(f, KEEP.y + g - y0, h), KEEP.floor - h - g - y0);
+        return out === f ? kf : out;
+      }
+      // the show's own on its stage (puff, popperBurst), a move written as
+      // two translations read as one, as in a decoration
+      const f = foldTranslates(kf), h = parseFloat(el.style.height) || +el.height || 0, g = scaleGrow(f, h, el.style.transformOrigin);
+      const out = keepAbove(keepBelow(f, KEEP.y + g, h), KEEP.floor - h - g);
+      return out === f ? kf : out;
     }
     if ("sfFixed" in el.dataset) return kf;
     const h = parseFloat(el.style.height) || 0;
@@ -2821,12 +3118,16 @@ class ShowRun {
     this.fx(g.el, [{ opacity: 0 }], { duration: ms, fill: "forwards" }).finished.then(() => g.el.remove(), () => g.el.remove());
   }
   // End the card pass now (only while one is running, or followers hold the
-  // run card-tied (.holds, followTrail): never a flyby).
+  // run card-tied (.holds, followTrail): never a flyby). In the scroll,
+  // resize or dialog event itself: the pass's move is cancelled and the
+  // scenes of several actors (run.onHalt: castPass) hop out at once, never
+  // on a timer, which a busy page runs late.
   halt() {
     if (!(this.tied || this.holds > 0) || this.halted || this.dead) return;
     this.halted = true;
     const a = this.cur;
     if (a) { try { a.commitStyles(); } catch (e) { /* not rendered */ } a.cancel(); }
+    for (const f of [...this.onHalt]) safely(f);
   }
   // Is this window's show still due on the effective date (one of the shows
   // due, whoever's turn it is)? Only a move of
@@ -3075,9 +3376,13 @@ const byTop = (cards, ok = () => true) => cards.filter(ok).sort((a, b) => Math.r
 const upperCards = (cards, minW = 90, below = 0.85) => byTop(cards, (c) => c.width >= minW && c.top < innerHeight * below);
 // The cards with a blank spot for `spot` above them first (#81), the rest
 // after them, each part in the order given. spot: a decoration (its width
-// and how far it reaches above its card, spotNeed) or { w, up }; none, or a
-// strip along a whole edge: the list as given.
+// and how far it reaches above its card, spotNeed) or { w, up }, or a
+// function giving one (called only when a card is measured, so a pure
+// layout may name its painted sprites' sizes); none, or a strip along a
+// whole edge: the list as given. A card not measured (no ink, free or room)
+// is blank.
 function blankFirst(cards, spot) {
+  if (typeof spot === "function") spot = cards.some((c) => Array.isArray(c.ink) || c.free != null || c.room != null) ? spot() : null;
   const need = spotNeed(spot);
   if (!need) return cards.slice();
   const blank = [], rest = [];
@@ -3162,6 +3467,27 @@ function fadeFrame(run, d, v, ms = 2000, k = "f") {
 // A decoration's grow (its box fades in over ms) and leave (it fades out over ms).
 const fadeIn = (box, ms = 900) => box.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-out" });
 const fadeOut = (g, ms = 2000) => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished;
+// A decoration's grow that settles in place from its foot: it swells up
+// from a smaller self at its bottom centre, squats a little and stands,
+// never reaching above its box (a box lowered onto a stand-in card has its
+// top on the keep-clear line, and a box in a blank spot reaches no higher
+// than that spot). Use it instead of a drop from above (translateY(-n px)).
+// o: el (one part of the box to settle instead of the whole box, from that
+// part's own foot: a figure among others, the picture of a spot), hang
+// (true: a thing hanging from its top, a coat on a line or a shelter under a
+// card, unfolds from its top centre instead, never reaching above its box
+// either), ms (500), delay (0), easing ("ease-out"). It squats without
+// widening: a box slid flush against the text beside it never covers it
+// (#114), not even for the squat (#124). The settling thing's own
+// transform origin is put back once it has stood up. → the Animation.
+const SETTLE_IN = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
+function settleIn(run, box, o = {}) {
+  const el = o.el || box.el, was = el.style.transformOrigin || "";
+  el.style.transformOrigin = o.hang ? "50% 0" : "50% 100%";
+  const a = run.fx(el, SETTLE_IN, { duration: o.ms || 500, delay: o.delay || 0, easing: o.easing || "ease-out", fill: "backwards" }), back = () => { el.style.transformOrigin = was; };
+  a.finished.then(back, back);
+  return a;
+}
 const firstBox = (d) => boxesOf(d)[0] || null;
 
 // Each footstep of a walk on card c (x0 → x1 in ms, one every step ms,
@@ -3213,14 +3539,25 @@ const steadyGlowHtml = (size, x, y, o = {}) => `<div class="glow"${o.attrs ? ` $
 // A picture floating up from (x, y) (its bottom centre) and fading; o: dx,
 // up (30), ms (1800), delay, cls, frame (0), op (1: its opacity at the
 // fullest), clear (held low enough that it never rises into the keep-clear
-// zone: for a parent fixed at the stage's origin).
+// zone: for a parent fixed at the stage's origin). In a decoration (its
+// group, a box, or something nested in a box) it never shows over the
+// keep-clear line: it starts with its top under the line and rises no
+// higher than the line, so on a box lowered onto a stand-in card (its top
+// on the line) it rises as far as the box's top allows, or only fades in
+// and out where it is (#123). Where the parent's top is comes from the
+// inline tops up to the decoration's group (decorTop).
 function rise(run, parent, sp, x, y, o = {}) {
-  const up = o.up || 30;
+  let up = o.up || 30;
+  const top0 = o.clear ? null : decorTop(parent);
   if (o.clear) y = Math.max(KEEP.y + sp.h + up + 4, y);
+  else if (top0 != null) {
+    y = Math.max(y, Math.ceil(KEEP.y - top0 + sp.h));
+    up = Math.max(0, Math.min(up, Math.floor(top0 + y - sp.h - KEEP.y)));
+  }
   const el = frameEl(sp, o.frame || 0, x - sp.w / 2, y - sp.h, { cls: o.cls });
   parent.appendChild(el);
   const dx = o.dx != null ? o.dx : (Math.random() - 0.5) * 14;
-  run.fx(el, [{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,-8px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,-${up}px) scale(1)`, opacity: 0 }],
+  run.fx(el, [{ transform: "translate(0px,0px) scale(.6)", opacity: 0 }, { transform: `translate(${dx * 0.3}px,${-Math.min(8, up)}px) scale(1)`, opacity: o.op != null ? o.op : 1, offset: 0.25 }, { transform: `translate(${dx}px,${-up}px) scale(1)`, opacity: 0 }],
     { duration: o.ms || 1800, delay: o.delay || 0, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
 }
 
@@ -3545,12 +3882,14 @@ function cast(run, tied, o = {}) {
     if (o.halt) safely(() => o.halt(C));
     C.hops = Promise.all(C.actors.filter((a) => a.el.isConnected).map((a) => run.fx(a.el, hopOut(a.el), { duration: 350, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
   };
-  // run.halt() (scroll, resize, dialog) only flags run.halted: look every 40 ms.
-  C.watch = async () => {
-    while (!C.done && !run.dead) {
-      if (run.halted) return C.halt();
-      if (!(await run.sleep(40))) return;
-    }
+  // A halt of the run (scroll, resize, dialog) halts the scene in the same
+  // event (run.onHalt): the actors start hopping out at once, however busy
+  // the page is. → a function that stops watching.
+  C.watch = () => {
+    const f = () => C.halt();
+    if (run.halted) f();
+    run.onHalt.add(f);
+    return () => run.onHalt.delete(f);
   };
   return C;
 }
@@ -3569,10 +3908,11 @@ async function castPass(run, o, script) {
   const C = cast(run, !!legs, o);
   run.halted = false;
   run.tied = !!legs;
-  if (legs) C.watch();
+  const unwatch = legs ? C.watch() : null;
   try {
     await safe(() => script(C, legs, cards));
   } finally {
+    if (unwatch) unwatch();
     C.done = true;
     if (C.hops) await C.hops;
     for (const a of C.actors) { a.walk.forEach((w) => w.cancel()); a.el.remove(); }
@@ -3709,7 +4049,7 @@ function dropOnCards(run, o) {
 // The toolkit as the tests and the self-test see it: the core's names here,
 // and each helper family's names once its file is loaded (core/85-loader.js
 // adds them). Show files get theirs from kit() and the helper files.
-const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
+const TOOLKIT = { evening, smallHours, lampsLit, windOf, WILD, cell, skyLook, onCardEl, fadeFrame, bob, nod, line, eyesOf, shadesAt, pinOn, basilPot, CLAY_JUG, STOP, $, safe, byTop, upperCards, keepChoice, ownCard, pickCard, blankFirst, turnReach, spotNeed, blankCost, inkCost, quietX, boxesOf, firstBox, setDecor, fadeIn, fadeOut, settleIn, SETTLE_IN, frameHtml, frameEl, setFrame, imgHtml, wearFrame, glowHtml, steadyGlowHtml, rise, puff, breath, breather, LOOKS, actorAt, onActor, shown, arcFrames, actorNamed, follow, cardPass, hopOut, cast, castPass, flyby, ARC, clearPath, dropOnCards, paint, lazyArt, fr, tint, snowdrops, blank, stamp, dots, mirror, padTo, grid, out, px, hl, pen, shadesOn, snowTop, PAL, UMBRELLA, sharedArt, FIREFLY, FIREFLY_LAMP, FIREFLY_PAL };
 
 // ==== core/75-settings.js ====
 // ---------------------------------------------------------------- settings
@@ -3840,22 +4180,16 @@ function skyOn(o) {
 
 // ==== core/77-dashboard.js ====
 // ---------------------------------------------------------------- the dashboard's configuration
-// The "what's on today" card's editor sets up the whole of Skyfolk: it edits
-// the options of the background card (the Skyfolk card of the view) and, on
-// Save, they are written into that card's entry in the dashboard's own
-// configuration (docs/DECISIONS.md, "The 'what's on today' card", "How a
-// Save reaches the Skyfolk card"). Home Assistant's edit dialog saves only
-// the card it edits, and only when that card's config changed, so the
-// editor hands the dialog the today card's config with one transient key
-// (PENDING_KEY: { id, path, config }); once the dialog has saved it, this
-// page moves the config into the Skyfolk card's entry and takes the key
-// away again, in one more save of the dashboard (the ordinary save Home
-// Assistant's own editors make, started by a click on Save). Nothing else
-// is ever written, and nothing is requested.
+// Read only. The cards and their editors never save the dashboard: an
+// editor reports only its own card's config to Home Assistant's dialog
+// (config-changed), and Home Assistant saves it when the user presses Save
+// (docs/DECISIONS.md, "Why no extra requests"). What is read here: where the
+// Skyfolk card sits (the "what's on today" card's editor points to it) and
+// how the dashboard is kept (its mode). Nothing is requested.
 //
 // A path is a list of keys from the dashboard's config down to a card:
 // ["views", 0, "sections", 1, "cards", 2] (in a stack: ..., "cards", 0).
-const PENDING_KEY = "save_to_skyfolk_card";
+
 // The card types of the background card of this build, and of the today card.
 const BACKGROUND_TYPES = Object.freeze([`custom:${NAMES.tag}`, ...(NAMES.alias ? [`custom:${NAMES.alias}`] : [])]);
 const TODAY_TYPE = `custom:${NAMES.todayTag}`;
@@ -3865,34 +4199,14 @@ const isTodayCard = (c) => isPlainMap(c) && c.type === TODAY_TYPE;
 // ("Reset all" keeps them: where the card sits and when it shows).
 const HA_CARD_KEYS = Object.freeze(["type", "grid_options", "layout_options", "view_layout", "visibility"]);
 
-// The value at a path, or undefined.
-function atPath(root, path) {
-  let n = root;
-  for (const k of path) {
-    if (n == null || typeof n !== "object") return undefined;
-    n = n[k];
-  }
-  return n;
-}
-// A copy of root with the value at path replaced (each map and list on the
-// way copied; nothing else). undefined as value removes a map's key.
-function setAtPath(root, path, value) {
-  if (!path.length) return value;
-  const [k, ...rest] = path, copy = Array.isArray(root) ? [...root] : { ...(root || {}) };
-  const v = setAtPath(copy[k], rest, value);
-  if (v === undefined && !Array.isArray(copy)) delete copy[k];
-  else copy[k] = v;
-  return copy;
-}
 // Every card of a view with its path, in page order: any map with a `type`
 // below the view, found by walking every map and list under it (the view's
 // cards, each section's cards, stacks and grids, a conditional card's card,
 // and the containers other cards bring: tabs, pop-ups, expanders), at most
 // VIEW_WALK.depth levels down and VIEW_WALK.nodes maps and lists per view.
 // The walk does not go into a Skyfolk or today card (their settings hold no
-// cards; the today card's transient key holds a copy of the Skyfolk card's),
-// nor into a view or section made by a strategy (no cards of its own in the
-// configuration).
+// cards), nor into a view or section made by a strategy (no cards of its
+// own in the configuration).
 const VIEW_WALK = { depth: 32, nodes: 5000 };
 function viewCards(view, base) {
   const out = [];
@@ -3912,7 +4226,7 @@ function viewCards(view, base) {
 }
 // The views of a dashboard's config (none for a strategy dashboard).
 const viewsOf = (dash) => (isPlainMap(dash) && !dash.strategy && Array.isArray(dash.views) ? dash.views : []);
-// The Skyfolk card the today card's editor edits → { state, path, config,
+// The Skyfolk card the today card's editor points to → { state, path, config,
 // count, view: { index, title }, here }:
 //   state "ok": path and config of the card; count: how many background
 //     cards its view has; here: in the view shown now (else in another view,
@@ -3943,44 +4257,20 @@ function viewFromUrl(dash, pathname = (typeof location !== "undefined" && locati
   if (byPath >= 0) return byPath;
   return /^\d+$/.test(last) && Number(last) < views.length ? Number(last) : 0;
 }
-// A today card's transient key, when it is well formed → { id, path, config }, else null.
-function pendingOf(cfg) {
-  const p = isPlainMap(cfg) ? cfg[PENDING_KEY] : null;
-  return isPlainMap(p) && typeof p.id === "string" && p.id && Array.isArray(p.path) && isPlainMap(p.config) ? p : null;
-}
-// The dashboard with a today card's transient key moved into the Skyfolk
-// card's entry (id: the key's id) → { config, from, to } or { error }:
-// "missing" (no today card holds it: not saved yet), "none" (no Skyfolk card
-// to move it to). The Skyfolk card is the one at the key's path when it is
-// still one there, else the first of the today card's view (dashTarget);
-// its type is kept as it is (the alias stays the alias).
-function pendingMove(dash, id) {
-  const views = viewsOf(dash);
-  let from = null;
-  views.forEach((v, i) => { for (const x of viewCards(v, ["views", i])) if (!from && isTodayCard(x.card) && pendingOf(x.card) && pendingOf(x.card).id === id) from = x; });
-  if (!from) return { error: "missing" };
-  const p = pendingOf(from.card), at = atPath(dash, p.path);
-  const to = isBackgroundCard(at) ? p.path : (dashTarget(dash, from.path[1]).path || null);
-  if (!to) return { error: "none" };
-  const { [PENDING_KEY]: gone, ...today } = from.card;
-  let out = setAtPath(dash, from.path, today);
-  out = setAtPath(out, to, { ...p.config, type: atPath(dash, to).type });
-  return { config: out, from: from.path, to };
-}
 // The settings of a Skyfolk card back to their defaults: only `type` and
 // Home Assistant's own keys stay (HA_CARD_KEYS).
 const resetSettings = (cfg) => Object.fromEntries(Object.entries(isPlainMap(cfg) ? cfg : {}).filter(([k]) => HA_CARD_KEYS.includes(k)));
 
 // ---- where the page keeps the dashboard
-// Home Assistant's dashboard object (Lovelace: { config, mode, saveConfig })
+// Home Assistant's dashboard object (Lovelace: its config and its mode)
 // above an element on the page, and the view it is in → { lovelace, view }
-// or null. The outermost one wins (the dashboard panel's own, which a save
-// updates at once); a card in the edit dialog's preview has none.
+// or null. The outermost one wins (the dashboard panel's own, which Home
+// Assistant replaces on every save); a card in the edit dialog's preview has none.
 function lovelaceOf(el) {
   let best = null, view = null;
   for (const n of ancestors(el)) {
     const l = n && n.lovelace;
-    if (l && typeof l === "object" && typeof l.saveConfig === "function" && isPlainMap(l.config)) best = l;
+    if (l && typeof l === "object" && isPlainMap(l.config) && typeof l.mode === "string") best = l;
     if (view == null && n.localName === "hui-view" && Number.isInteger(n.index)) view = n.index;
   }
   return best ? { lovelace: best, view } : null;
@@ -3993,9 +4283,9 @@ function pageLovelace() {
   }
   return null;
 }
-// Can this dashboard be written? → null, or why not: "yaml" (a YAML-mode
-// dashboard), "generated" (made by Home Assistant until somebody takes
-// control), "strategy" (made by a strategy).
+// Can this dashboard's cards be edited in Home Assistant's dialog? → null,
+// or why not: "yaml" (a YAML-mode dashboard), "generated" (made by Home
+// Assistant until somebody takes control), "strategy" (made by a strategy).
 function dashReadOnly(lovelace) {
   if (!lovelace) return null;
   if (lovelace.mode === "yaml") return "yaml";
@@ -4003,68 +4293,250 @@ function dashReadOnly(lovelace) {
   if ((isPlainMap(lovelace.rawConfig) && lovelace.rawConfig.strategy) || (isPlainMap(lovelace.config) && lovelace.config.strategy)) return "strategy";
   return null;
 }
-// The transient keys this page's editors handed out (in memory, never
-// stored): only those are moved, and only by this page, so a viewer on
-// another device never writes. status: id → { state: "saving" | "failed",
-// message }, for the today card's line. WAIT: the first look after the
-// today card was handed a key; STABLE: how long the dashboard's config must
-// have stayed the same object before the second save starts (a save
-// replaces it); seen: the config last looked at and since when.
-const DASH = { ids: new Set(), moving: new Set(), status: new Map(), WAIT: 1500, STABLE: 1000, seen: { config: null, at: 0 }, again: 0 };
-const dashId = () => `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
-// Could a save of the dashboard be under way, so that the second save must
-// wait? While Home Assistant's card dialog is open (DIALOG.edit: also when
-// the user saves from its code editor, where no editor of ours is open), or
-// a today card's editor is open, or the dashboard's config (found: the
-// page's, lovelaceOf) changed less than DASH.STABLE ago.
-function dashBusy(found) {
-  if (DIALOG.edit || [...EDITOR.shells].some((s) => s._today)) return true;
-  const config = found && found.lovelace ? found.lovelace.config : null, now = Date.now();
-  if (config !== DASH.seen.config) DASH.seen = { config, at: now };
-  return now - DASH.seen.at < DASH.STABLE;
-}
-// Move one transient key into the Skyfolk card (one save of the dashboard).
-// → "moved", "waiting" (the dashboard does not hold it yet: the dialog was
-// not saved), "failed" (DASH.status says why) or "none" (no dashboard here).
-// final: the dialog has closed and the today card holding the key is on
-// the dashboard, so a dashboard that does not hold the key now will not
-// ("missing": a failure the card names, instead of waiting for ever).
-async function dashMove(id, found = pageLovelace(), final = false) {
-  if (!DASH.ids.has(id) || DASH.moving.has(id)) return "waiting";
-  if (!found) return "none";
-  const ro = dashReadOnly(found.lovelace);
-  const fail = (message) => { DASH.ids.delete(id); DASH.status.set(id, { state: "failed", message }); return "failed"; };
-  if (ro) return fail(ro);
-  const m = pendingMove(found.lovelace.config, id);
-  if (m.error === "missing") return final ? fail("missing") : "waiting";
-  if (m.error) return fail(m.error);
-  DASH.moving.add(id);
-  DASH.status.set(id, { state: "saving" });
-  try {
-    await found.lovelace.saveConfig(m.config);
-    DASH.ids.delete(id);
-    DASH.status.delete(id);
-    return "moved";
-  } catch (e) {
-    return fail((e && e.message) || String(e));
-  } finally {
-    DASH.moving.delete(id);
+
+// ==== core/78-view-background.js ====
+// ---------------------------------------------------------------- the view's own background
+// A background of the view's own (docs/DECISIONS.md, "The sky"): Home
+// Assistant draws it in hui-view-background, over the sky, and the card
+// never overrides it. The card and the editor only read it: the card
+// pauses the sky while it covers it (VIEW_COVER), the editor says so. Nothing
+// is written to the page or to the view.
+//
+// How Home Assistant paints it (hui-view-background.ts, 2026.12): the
+// view's `background` (else the dashboard's) becomes the element's inline
+// --view-background: a CSS value as written, or, for the map its view
+// settings write ({ image, opacity, size, … }), the image (a text, or
+// { media_content_id }, painted once resolved); none otherwise. Its inline
+// --view-background-opacity is `${opacity}%` only for a map with an image
+// and an opacity that is not 0 or empty; unset, the image is painted at
+// full opacity (an opacity of 0 included). A theme's background is not
+// the view's: the card makes --lovelace-background and
+// --ha-panel-background transparent.
+//
+// It covers the sky only when it paints the whole view, opaque, at full
+// opacity; anything else leaves the sky showing (or may), and nothing is
+// paused. Read without layout: only the configuration and the inline
+// variables Home Assistant writes.
+//  - The map of the view's settings: an image with size cover (Home
+//    Assistant's default when unset), or repeated (repeat: repeat). Fit
+//    view (contain) or Original (auto) not repeated (no-repeat, the
+//    default) leave the rest of the view empty.
+//  - A CSS value written as the view's background, and the page's
+//    --view-background (where Home Assistant writes the map as
+//    `${alignment} / ${size} ${repeat} url('…')`): read as the background
+//    shorthand. A layer covers with an image (url(), image-set() or an
+//    opaque gradient) sized cover or repeated (the shorthand's own
+//    default, repeat, included), or a gradient at its default size, or an
+//    opaque colour. Not: a CSS variable anywhere (var(…): not resolved
+//    here), a colour or gradient stop with alpha below 1 (rgba, hsla,
+//    `/ a`, #RGBA, #RRGGBBAA, transparent), currentcolor, color-mix() and
+//    other functions, words that are not CSS (an address: Home Assistant's
+//    media text, which paints nothing).
+//  - The opacity: unset, 0 or at least 100.
+const NO_PAINT = ["", "none", "transparent", "currentcolor", "initial", "unset", "inherit", "revert", "revert-layer"];
+const BG_WORDS = {
+  pos: ["top", "bottom", "left", "right", "center"],
+  size: ["cover", "contain", "auto"],
+  repeat: ["repeat", "no-repeat", "repeat-x", "repeat-y", "space", "round"],
+  other: ["scroll", "fixed", "local", "border-box", "padding-box", "content-box", "text"],
+};
+const BG_IMAGE = /^(url|image-set|-webkit-image-set)\(/;
+const BG_GRADIENT = /^(repeating-)?(linear|radial|conic)-gradient\(/;
+const BG_COLOUR_FN = /^(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/;
+// A CSS value split at the top level: by commas into layers, each into
+// words (a function call, a quoted text and "/" each one word).
+function bgSplit(s, comma) {
+  const out = [[]];
+  let w = "", depth = 0, q = "";
+  const end = () => { if (w) out[out.length - 1].push(w); w = ""; };
+  for (const c of s) {
+    if (q) { w += c; if (c === q) q = ""; continue; }
+    if (c === "\"" || c === "'") { q = c; w += c; continue; }
+    if (c === "(") depth++;
+    if (c === ")") depth--;
+    if (depth > 0 || c === "(" || c === ")") { w += c; continue; }
+    if (c === "," && comma) { end(); out.push([]); continue; }
+    if (/\s/.test(c)) { end(); continue; }
+    if (c === "/") { end(); out[out.length - 1].push("/"); continue; }
+    w += c;
   }
+  end();
+  return out;
 }
-// After an editor closed (Save or Cancel): every key of this page that the
-// dashboard now holds is moved, once no save can be under way (dashBusy;
-// looked at again every half second, for two minutes at most). The page's
-// dashboard is found again for each key: Home Assistant replaces its
-// dashboard object on every save.
-async function dashMoveAll(tries = 0) {
-  clearTimeout(DASH.again);
-  if (!DASH.ids.size) return;
-  if (dashBusy(pageLovelace())) {
-    if (tries < 240) DASH.again = setTimeout(() => dashMoveAll(tries + 1), 500);
-    return;
+const fnBody = (w) => w.slice(w.indexOf("(") + 1, w.lastIndexOf(")"));
+// An alpha as written ("0.5", "50%", "none"): at least 1? No alpha: yes.
+function alphaFull(a) {
+  if (a == null) return true;
+  const n = parseFloat(a);
+  return Number.isFinite(n) && (a.endsWith("%") ? n / 100 : n) >= 1;
+}
+// A colour that paints opaque: true; one with alpha below 1, or not a
+// colour: false. Named colours are taken as opaque.
+function bgColourOpaque(w) {
+  if (/^#[0-9a-f]+$/.test(w)) {
+    const h = w.slice(1);
+    return h.length === 3 || h.length === 6 || (h.length === 4 && h[3] === "f") || (h.length === 8 && h.slice(6) === "ff");
   }
-  for (const id of [...DASH.ids]) await dashMove(id, pageLovelace());
+  if (BG_COLOUR_FN.test(w)) {
+    const [layer] = bgSplit(fnBody(w), false), slash = layer.indexOf("/");
+    if (slash >= 0) return alphaFull(layer[slash + 1]);
+    const parts = fnBody(w).split(",");
+    return alphaFull(parts.length === 4 ? parts[3].trim() : null);
+  }
+  return /^[a-z]+$/.test(w) && !NO_PAINT.includes(w) && !Object.values(BG_WORDS).some((l) => l.includes(w));
 }
+// A gradient with no stop below full alpha.
+function bgGradientOpaque(w) {
+  return bgSplit(fnBody(w), true).every((stop) => stop.every((x) => !(BG_COLOUR_FN.test(x) || x.startsWith("#") || NO_PAINT.includes(x)) || bgColourOpaque(x)));
+}
+// One layer of the shorthand: does it cover the view?
+function bgLayerCovers(words) {
+  let image = null, colour = false, size = [], repeat = [], afterSlash = false;
+  for (const w of words) {
+    if (w === "/") { afterSlash = true; continue; }
+    const sized = afterSlash && (BG_WORDS.size.includes(w) || /^-?[\d.]+(%|[a-z]+)?$/.test(w));
+    if (sized) { size.push(w); continue; }
+    afterSlash = false;
+    if (BG_IMAGE.test(w)) image = "image";
+    else if (BG_GRADIENT.test(w)) { if (!bgGradientOpaque(w)) return false; image = "gradient"; }
+    else if (BG_WORDS.repeat.includes(w)) repeat.push(w);
+    else if (BG_WORDS.pos.includes(w) || BG_WORDS.other.includes(w) || /^-?[\d.]+(%|[a-z]+)?$/.test(w) || w === "none") continue;
+    else if (bgColourOpaque(w)) colour = true;
+    else return false; // not a word of the background shorthand, or a colour that is not opaque
+  }
+  if (colour) return true;
+  if (!image) return false;
+  const sz = size.join(" ");
+  const full = sz === "cover" || (image === "gradient" && ["", "auto", "auto auto", "100%", "100% 100%"].includes(sz));
+  const tiled = !repeat.length || repeat.every((r) => r === "repeat" || r === "round");
+  return full || tiled;
+}
+// A CSS background value: does it cover the view?
+function bgTextCovers(v) {
+  if (typeof v !== "string") return false;
+  const s = v.trim().toLowerCase();
+  if (NO_PAINT.includes(s) || s.includes("var(") || s.startsWith("/") || /:\/\//.test(s.replace(/url\([^)]*\)|"[^"]*"|'[^']*'/g, ""))) return false;
+  return bgSplit(s, true).some((layer) => layer.length > 0 && bgLayerCovers(layer));
+}
+const bgPaints = (v) => typeof v === "string" && !NO_PAINT.includes(v.trim().toLowerCase());
+// An opacity as the page gives it ("50%", or a number from 0 to 1): at
+// least 100%? Unset or unreadable (Home Assistant's CSS then falls back to
+// full opacity): yes.
+function fullOpacity(v) {
+  const s = String(v == null ? "" : v).trim(), n = parseFloat(s);
+  return !Number.isFinite(n) || (s.endsWith("%") ? n : n * 100) >= 100;
+}
+// From the view's configuration: does its background cover the sky?
+function viewHasBackground(view) {
+  const b = isPlainMap(view) ? view.background : null;
+  if (typeof b === "string") return bgTextCovers(b);
+  if (!isPlainMap(b)) return false;
+  if (!(bgPaints(b.image) || (isPlainMap(b.image) && bgPaints(b.image.media_content_id)))) return false;
+  const size = String(b.size || "cover").trim().toLowerCase(), repeat = String(b.repeat || "no-repeat").trim().toLowerCase();
+  if (size !== "cover" && repeat !== "repeat") return false;
+  return !b.opacity || fullOpacity(`${b.opacity}%`);
+}
+// From the page: does this hui-view-background cover the sky (its inline
+// --view-background covers, at full opacity)?
+function bgCovers(el) {
+  const st = el && el.style;
+  if (!st || typeof st.getPropertyValue !== "function") return false;
+  return bgTextCovers(st.getPropertyValue(VIEW_BG.prop)) && fullOpacity(st.getPropertyValue(VIEW_BG.opacity));
+}
+// Where the page's view background is: the shadow root of hui-root above a
+// Skyfolk or today card on the dashboard (cards: those on the page), else
+// home-assistant-main's (never the edit dialog's), else null.
+function viewBgRoot(cards = []) {
+  for (const c of cards) {
+    if (!lovelaceOf(c)) continue; // the dialog's preview has no dashboard above it
+    const root = ancestors(c).find((n) => n.localName === "hui-root" && n.shadowRoot);
+    if (root) return root.shadowRoot;
+  }
+  const ha = typeof document !== "undefined" && typeof document.querySelector === "function" && document.querySelector("home-assistant");
+  const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector("home-assistant-main");
+  return (main && main.shadowRoot) || null;
+}
+// The first view background under root, through the shadow roots (at most
+// VIEW_BG.nodes elements looked at; hui-root holds it in its own shadow
+// root, so it is found among the first), or null.
+const VIEW_BG = { tag: "hui-view-background", prop: "--view-background", opacity: "--view-background-opacity", nodes: 5000 };
+function viewBgEl(root) {
+  const roots = root ? [root] : [];
+  let n = 0;
+  while (roots.length) {
+    const r = roots.pop();
+    if (!r || typeof r.querySelectorAll !== "function") continue;
+    for (const el of r.querySelectorAll("*")) {
+      if (++n > VIEW_BG.nodes) return null;
+      if (el.shadowRoot) roots.push(el.shadowRoot);
+      if (el.localName === VIEW_BG.tag) return el;
+    }
+  }
+  return null;
+}
+// Does the view background under root cover the sky?
+const pageViewBackground = (root) => bgCovers(viewBgEl(root));
+
+// The sky paused while the view's background covers it (docs/DECISIONS.md,
+// "The sky"), as a hidden tab pauses it: the layer is not drawn (display:
+// none, so its animations and the storm's lightning stop), and the top
+// bar's and the headings' colours are the theme's own; the shows, the
+// decorations and the weather strip carry on. The card looks for the
+// hui-view-background once, when a card starts drawing and when the
+// address changes (another view), then watches its inline style (a
+// MutationObserver on that one attribute: a view switch, the view's
+// settings saved, an image resolved, each reach it); the hass updates only
+// check, at no cost, that the watched element is still on the page, and
+// look again (at most every REFIND_MS) when it is not. Read only. (The
+// address changing: urlPreviewChanged, card/20-card.js.)
+const VIEW_COVER = {
+  on: false, // the sky is paused
+  el: null, // the hui-view-background watched
+  mo: null,
+  t: 0, // when it was last looked for
+  timer: 0,
+  REFIND_MS: 2000,
+  // Look again soon (several cards starting together look once).
+  soon() {
+    if (this.timer) return;
+    this.timer = setTimeout(() => { this.timer = 0; this.find(); }, 0);
+  },
+  find() {
+    this.t = Date.now();
+    const live = [...SkyfolkCard._live];
+    const el = live.length ? viewBgEl(viewBgRoot(live)) : null;
+    if (el !== this.el) {
+      if (this.mo) this.mo.disconnect();
+      this.el = el;
+      if (el && typeof MutationObserver === "function") {
+        this.mo = this.mo || new MutationObserver(() => this.check());
+        this.mo.observe(el, { attributes: true, attributeFilter: ["style"] });
+      }
+    }
+    this.check();
+  },
+  check() {
+    this.set(!!(this.el && this.el.isConnected && SkyfolkCard._live.size && bgCovers(this.el)));
+  },
+  // On every hass update: the watched element gone from the page (the
+  // dashboard drawn again) → look again.
+  touch() {
+    if (this.el && !this.el.isConnected && Date.now() - this.t >= this.REFIND_MS) this.find();
+  },
+  set(on) {
+    if (on === this.on) return;
+    this.on = on;
+    SkyfolkCard._cover();
+  },
+  // No card left drawing: nothing watched, nothing paused.
+  stop() {
+    clearTimeout(this.timer);
+    this.timer = 0;
+    if (this.mo) this.mo.disconnect();
+    this.el = null;
+    this.set(false);
+  },
+};
 
 // ==== core/80-seasons.js ====
 // ---------------------------------------------------------------- season registry
@@ -4087,8 +4559,9 @@ async function dashMoveAll(tries = 0) {
 //               that does not come that day (polar day or night) means the
 //               part does not play: nothing waits for it (phaseOk)
 //   cultures    a holiday's calendars, ["romania"]: a card that follows its
-//               group in one of them (shows.cultures, else DEFAULT_CULTURES:
-//               the whole calendar, or its national or regional half)
+//               group in one of them (shows.cultures, else the home's
+//               calendar, defaultCultures: the whole calendar, or its
+//               national or regional half)
 //               switches it on unless it says otherwise; a key of CULTURES.
 //               Everyday shows have none
 //   defaultOn   true or false: whether an everyday show (or a holiday that
@@ -4262,10 +4735,14 @@ const SHOW_FACTS = [
   {"id":"a-festa-pt","name":"A Festa","date":["fixed",12,24,12,26],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.2.8"},
   {"id":"anul-nou-ro","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"armindeni-ro","name":"Armindeni","date":["fixed",5,1,5,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.2"},
+  {"id":"bevrijdingsdag-nl","name":"Bevrijdingsdag","date":["fixed",5,5,5,5],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
+  {"id":"bloemencorso-bollenstreek-nl","name":"Bloemencorso Bollenstreek","date":["weekdayOnOrAfter",4,17,6,1,0,[-1,-7]],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland","Noord-Holland"],"since":"0.3.1"},
+  {"id":"bloemencorso-zundert-nl","name":"Bloemencorso Zundert","date":["nthWeekday",9,0,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Noord-Brabant"],"since":"0.3.1"},
   {"id":"boboteaza-ro","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"bozic-rs","name":"Božić","date":["fixed",1,7,1,9],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"caloianul-ro","name":"Caloianul","date":["orthodoxEaster",16,3],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"],"since":"0.2.2"},
   {"id":"caretos-pt","name":"Caretos de Podence","date":["westernEaster",-49,3],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Trás-os-Montes"],"since":"0.2.8"},
+  {"id":"carnaval-nl","name":"Carnaval","date":["westernEaster",-49,3],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Limburg","Noord-Brabant"],"since":"0.3.1"},
   {"id":"chandeleur-fr","name":"La Chandeleur","date":["fixed",2,2,2,2],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"christmas-us","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"craciun-ro","name":"Crăciun","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
@@ -4277,6 +4754,7 @@ const SHOW_FACTS = [
   {"id":"dragobete-ro","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"driekoningen-nl","name":"Driekoningen zingen","date":["fixed",1,6,1,6],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Noord-Brabant"],"since":"0.3.0"},
   {"id":"easter-us","name":"Easter","date":["westernEaster",0,2],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"een-april-brielle-nl","name":"1 april in Brielle","date":["fixed",4,1,4,1],"cultures":["netherlands"],"parts":{"lead":{"days":1,"phases":["dusk","night"]},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland"],"since":"0.3.1"},
   {"id":"espirito-santo-pt","name":"Espírito Santo","date":["westernEaster",49,2],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Açores"],"since":"0.3.0"},
   {"id":"farolitos-us","name":"Farolitos","date":["fixed",12,24,12,24],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["New Mexico"],"since":"0.3.0"},
   {"id":"festa-da-coca-pt","name":"Festa da Coca","date":["westernEaster",60,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Alto Minho"],"since":"0.2.8"},
@@ -4288,6 +4766,7 @@ const SHOW_FACTS = [
   {"id":"halloween-us","name":"Halloween","date":["fixed",10,31,10,31],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"hanukkah-us","name":"Hanukkah","date":["hebrew",9,25,8],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Jewish communities"],"since":"0.3.0"},
   {"id":"ignat-ro","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"ijsheiligen-nl","name":"IJsheiligen","date":["fixed",5,11,5,14],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
   {"id":"independence-day-us","name":"Independence Day","date":["fixed",7,4,7,4],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"jour-de-l-an-fr","name":"Jour de l'An","date":["fixed",12,31,1,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"junii-brasovului-ro","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transilvania"],"since":"0.2.2"},
@@ -4297,6 +4776,7 @@ const SHOW_FACTS = [
   {"id":"lazarelul-ro","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
   {"id":"lei-day-us","name":"Lei Day","date":["fixed",5,1,5,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Hawaiʻi"],"since":"0.3.0"},
   {"id":"leidens-ontzet-nl","name":"Leidens Ontzet","date":["fixed",10,3,10,3],"cultures":["netherlands"],"parts":{"lead":{"days":1,"phases":["dusk","night"]},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland"],"since":"0.3.0"},
+  {"id":"luilak-nl","name":"Luilak","date":["westernEaster",48,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Noord-Holland"],"since":"0.3.1"},
   {"id":"lunar-new-year-us","name":"Lunar New Year","date":["lunarNewYear",0,1],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Chinese, Vietnamese, Korean Americans"],"since":"0.3.0"},
   {"id":"madeiro-pt","name":"Madeiro de Natal","date":["fixed",12,24,12,25],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Beira Interior"],"since":"0.2.8"},
   {"id":"maias-pt","name":"As Maias","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
@@ -4315,6 +4795,7 @@ const SHOW_FACTS = [
   {"id":"opt-martie-ro","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"ostern-de","name":"Ostern","date":["westernEaster",0,2],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"paasvuren-nl","name":"Paasvuren","date":["westernEaster",0,1],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Overijssel","Gelderland","Drenthe"],"since":"0.3.1"},
   {"id":"pao-por-deus-pt","name":"Pão-por-Deus","date":["fixed",11,1,11,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{"phases":["dawn","morning","afternoon"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"paparuda-ro","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"],"since":"0.2.2"},
   {"id":"paques-fr","name":"Pâques","date":["westernEaster",0,2],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
@@ -4341,6 +4822,7 @@ const SHOW_FACTS = [
   {"id":"sf-maria-ro","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"siebenschlaefer-de","name":"Siebenschläfertag","date":["fixed",6,27,6,27],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"silvester-de","name":"Silvester","date":["fixed",12,31,1,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"sinterklaas-nl","name":"Sinterklaas","date":["fixed",12,5,12,5],"cultures":["netherlands"],"parts":{"lead":{"days":7},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.1.0"},
   {"id":"sretenje-rs","name":"Sretenje","date":["fixed",2,15,2,16],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"sveti-sava-rs","name":"Sveti Sava","date":["fixed",1,27,1,27],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
@@ -4349,6 +4831,7 @@ const SHOW_FACTS = [
   {"id":"three-kings-day-us","name":"Three Kings Day","date":["fixed",1,6,1,6],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Puerto Rico"],"since":"0.3.0"},
   {"id":"unu-iunie-ro","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
   {"id":"vaskrs-rs","name":"Vaskrs","date":["orthodoxEaster",0,3],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"vierdaagse-nl","name":"De Vierdaagse","date":["nthWeekday",7,2,3,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Gelderland"],"since":"0.3.1"},
   {"id":"vinte-e-cinco-de-abril-pt","name":"25 de Abril","date":["fixed",4,25,4,25],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"vrbica-rs","name":"Vrbica","date":["orthodoxEaster",-8,1],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
   {"id":"weihnachten-de","name":"Weihnachten","date":["fixed",12,24,12,26],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
@@ -4362,24 +4845,55 @@ for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // "<calendar>" (the whole country: its national and its regional holidays,
 // now and later), "<calendar>/national" and "<calendar>/regional". Regions
 // are not selected, stored or filtered by: `region` is a fact for people.
-// The calendars a show can name, with their names for people.
+// The calendars a show can name, with their names for people. Their order
+// here is the order the stored shows.cultures is written in (groupsText).
 const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States" });
-// Followed without shows.cultures: the whole first calendar, for good, so no
-// dashboard changes when a second one ships (dev/EDITOR.md, question 2).
-const DEFAULT_CULTURES = Object.freeze(["romania"]);
+// The order people are offered the calendars in (the editor's "Add a
+// calendar"; the README's calendar table follows it): every key of
+// CULTURES, once.
+const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia"]);
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
-// calendar belongs to: a new card starts with its home's calendar (stubShows).
+// calendar belongs to.
 const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US" });
-// The shows part a new card starts with, from hass.config.country: {} for a
-// home in Romania (no shows.cultures means Romania) or when the country is
-// not known; the home's calendar; or no calendar (cultures: [], the
-// everyday shows still play) for a country without one yet.
-function stubShows(hass) {
-  const code = hass && hass.config && typeof hass.config.country === "string" ? hass.config.country.trim().toUpperCase() : "";
-  if (!code) return {};
-  const c = Object.keys(CULTURE_COUNTRY).find((k) => CULTURE_COUNTRY[k] === code);
-  if (c && DEFAULT_CULTURES.length === 1 && DEFAULT_CULTURES[0] === c) return {};
-  return { shows: { cultures: c ? [c] : [] } };
+// ---- the home's calendar (docs/DECISIONS.md, "Choosing shows")
+// A card without shows.cultures follows the calendar of its home's country
+// when Skyfolk has one, else no calendar (the everyday shows still play);
+// one written under 0.3.0 follows Romania (culturesOf). The home's country
+// is Home Assistant's hass.config.country; when that is not set (or not a
+// country code), none. Every card, today card and editor hands each hass it
+// gets to homeFrom, so the card, the today card, the editor and the
+// self-test read the same default. One page has one home. Nothing is stored.
+const HOME_COUNTRY = { code: "", known: false };
+// An ISO 3166 code as Home Assistant gives it ("ro", " RO") → "RO", or "".
+const countryCode = (v) => (typeof v === "string" && /^[A-Za-z]{2}$/.test(v.trim()) ? v.trim().toUpperCase() : "");
+// Take the home's country from a hass (one without config changes nothing):
+// its country, else none (and the home is known to have none).
+function homeFrom(hass) {
+  if (hass && hass.config && typeof hass.config === "object") {
+    HOME_COUNTRY.code = countryCode(hass.config.country);
+    HOME_COUNTRY.known = true;
+  }
+  return HOME_COUNTRY.code;
+}
+// The calendar of a country (code), or null.
+const calendarOf = (code) => Object.keys(CULTURE_COUNTRY).find((k) => CULTURE_COUNTRY[k] === countryCode(code)) || null;
+// The followed entries of a card without shows.cultures: the home's calendar, or none.
+const defaultCultures = () => { const c = calendarOf(HOME_COUNTRY.code); return c ? [c] : []; };
+// The home's country when Skyfolk has no calendar for it ("CD"); "ZZ" (no
+// name: "this home") when a hass told the home has no country; else "" (a covered country, or no hass yet).
+const uncoveredHome = () => (HOME_COUNTRY.code ? (calendarOf(HOME_COUNTRY.code) ? "" : HOME_COUNTRY.code) : HOME_COUNTRY.known ? "ZZ" : "");
+// A country's name in a language (Intl.DisplayNames), or null when the
+// browser cannot name it (ZZ is the code of an unknown region).
+// A language tag the browser rejects counts as English.
+function countryName(code, lang) {
+  if (code === "ZZ") return null;
+  for (const l of [lang || "en", "en"]) {
+    try {
+      const n = new Intl.DisplayNames([l, "en"], { type: "region", fallback: "none" }).of(code);
+      return n && n !== code ? n : null;
+    } catch (e) { /* a bad tag: try English; a bad code: none */ }
+  }
+  return null;
 }
 const isPlainMap = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const hasOwn = (m, k) => isPlainMap(m) && Object.prototype.hasOwnProperty.call(m, k);
@@ -4398,11 +4912,17 @@ function parseGroup(g) {
   return m ? { calendar: m[1], halves: m[2] ? [m[2]] : [...HALVES] } : null;
 }
 // The followed entries as they are stored: shows.cultures when it is a list
-// (an empty list: none), else the default.
+// (an empty list: none); else, for a card with hand entries (shows.holidays,
+// shows.everyday or the old seasons:), Romania, which 0.3.0 followed then
+// (legacyCard); else the home's calendar (defaultCultures).
 function culturesOf(cfg) {
   const c = cfg && isPlainMap(cfg.shows) ? cfg.shows.cultures : null;
-  return Array.isArray(c) ? c : DEFAULT_CULTURES;
+  return Array.isArray(c) ? c : legacyCard(cfg) ? ["romania"] : defaultCultures();
 }
+// A card without shows.cultures that names shows by hand (shows.holidays,
+// shows.everyday or seasons: entries): written under 0.3.0, whose default
+// was Romania (0.3.1's editor writes shows.cultures down on every change).
+const legacyCard = (cfg) => !!cfg && [isPlainMap(cfg.shows) ? cfg.shows.holidays : null, isPlainMap(cfg.shows) ? cfg.shows.everyday : null, cfg.seasons].some((m) => isPlainMap(m) && Object.keys(m).length > 0);
 // The groups followed by a list of entries, per calendar: { romania: {
 // national: true, regional: true } } (a calendar this build does not know
 // is kept; it contains no holiday).
@@ -4477,12 +4997,20 @@ function groupsText(list) {
   return [...out, ...other];
 }
 const sortedMap = (m) => Object.fromEntries(Object.keys(m).sort().map((k) => [k, m[k]]));
-const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 // The show an id names (an old id: its new show, showId), or null.
 const showById = (id) => { const k = showId(id); return SEASONS.find((s) => s.id === k) || null; };
 // The shows part in its smallest stable form → { shows, seasons } (null: no
-// key). cfg: as the card plays it (gated by version). Rules:
-//   - cultures in groupsText's form, left out when it is the default;
+// key). cfg: as the card plays it (gated by version); pin: write the
+// calendars down in any case (the editor's every change) once a hass has
+// told the home's country (before that, a bare card's are not known yet).
+// Rules:
+//   - cultures in groupsText's form (culturesOf: a stored list, [] too, a
+//     0.3.0 card's Romania, else the home's calendar or [] where Skyfolk has
+//     none), written with pin, whenever the card has a calendar choice (a
+//     stored list or a 0.3.0 card's Romania), or once it names shows by
+//     hand or keeps old seasons: entries (so that it is not read as a 0.3.0
+//     card); left out only, without pin, for a card that names no calendar
+//     and nothing by hand (it follows its home's);
 //   - holidays: false only for a holiday a followed group contains, true
 //     only for one no followed group contains; everyday: only what differs
 //     from the default; both sorted, left out when empty;
@@ -4490,7 +5018,7 @@ const showById = (id) => { const k = showId(id); return SEASONS.find((s) => s.id
 //   - ids the build does not know, or a known id in the other map, stay
 //     where they were, and so does any other key of shows (a newer release's).
 // A cfg whose shows part cannot be read gives its parts back as they are.
-function showsCanonical(cfg) {
+function showsCanonical(cfg, pin = false) {
   if (!showsReadable(cfg)) return { shows: cfg && cfg.shows != null ? cfg.shows : null, seasons: cfg && cfg.seasons != null ? cfg.seasons : null };
   const sh = isPlainMap(cfg.shows) ? cfg.shows : {}, old = isPlainMap(cfg.seasons) ? cfg.seasons : {};
   const cultures = groupsText(culturesOf(cfg)), holidays = {}, everyday = {};
@@ -4505,7 +5033,8 @@ function showsCanonical(cfg) {
   const rest = {};
   for (const id of Object.keys(old)) if (!showById(id)) rest[id] = old[id];
   const shows = {};
-  if (!sameList(cultures, DEFAULT_CULTURES)) shows.cultures = cultures;
+  const chosen = (pin && HOME_COUNTRY.known) || Array.isArray(sh.cultures) || legacyCard(cfg) || Object.keys(holidays).length > 0 || Object.keys(everyday).length > 0 || Object.keys(rest).length > 0;
+  if (chosen) shows.cultures = cultures;
   if (Object.keys(holidays).length) shows.holidays = sortedMap(holidays);
   if (Object.keys(everyday).length) shows.everyday = sortedMap(everyday);
   for (const k of Object.keys(sh)) if (!SHOWS_PARTS.includes(k)) shows[k] = sh[k];
@@ -4554,12 +5083,15 @@ function showsFollow(cfg, calendar, half, on) {
 // Switch shows by id, { "rusalii-ro": false, snowman: true } (ids this build
 // does not know are ignored): a holiday unticked or ticked by hand, an
 // everyday show switched. A switch back to what the groups say leaves no
-// entry. → the new config in canonical form.
+// entry; the followed entries are written down in any case. → the new
+// config in canonical form.
 function showsSet(cfg, set) {
   if (!showsReadable(cfg) || !isPlainMap(set)) return cfg;
   const sh = { ...(isPlainMap(cfg.shows) ? cfg.shows : {}) }, holidays = { ...(isPlainMap(sh.holidays) ? sh.holidays : {}) }, everyday = { ...(isPlainMap(sh.everyday) ? sh.everyday : {}) };
   for (const [id, on] of Object.entries(set)) { const s = showById(id); if (s) (isEveryday(s) ? everyday : holidays)[s.id] = !!on; }
-  return withShows({ ...cfg, shows: { ...sh, holidays, everyday } });
+  // A switch writes the followed entries down with it, so that the card is
+  // not read as a 0.3.0 one (culturesOf).
+  return withShows({ ...cfg, shows: { ...sh, cultures: [...culturesOf(cfg)], holidays, everyday } });
 }
 // "Clear my changes": every holiday as its followed groups say (the
 // everyday switches stay). → the new config in canonical form.
@@ -4727,7 +5259,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HELD_K, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, grid, headroom, hl, hopOut, imgHtml, inkCost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotNeed, stamp, steadyGlowHtml, sweat, tint, turnReach, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
+const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HELD_K, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, glowOver, grid, headroom, hl, hopOut, imgHtml, inkCost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotNeed, stamp, steadyGlowHtml, sweat, tint, turnReach, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day
@@ -5195,10 +5727,11 @@ function weatherEntity(configured, states) {
 // A new card's config, for the card picker (getStubConfig) and the editor's
 // Reset all: a weather entity, written down so that the card keeps it when
 // others are added (stubWeather; none: no entity, the card works without
-// one), and the calendar of the home's country (stubShows).
+// one). Nothing about the shows: a card without shows.cultures follows its
+// home's calendar, or none where Skyfolk has none (defaultCultures).
 function stubConfig(hass) {
   const entity = stubWeather(hass && hass.states);
-  return { ...(entity ? { entity } : {}), ...stubShows(hass) };
+  return entity ? { entity } : {};
 }
 // The weather entity a new card starts with: the first weather.* by id that
 // is available (not "unavailable" or "unknown") and gives a temperature (a
@@ -5212,20 +5745,24 @@ function stubWeather(states) {
   return good || ids[0] || null;
 }
 
-// The sun the card follows: its sun entity (`id`, default sun.sun) while
-// that is there and available; else, when Home Assistant knows the home's
-// location (hass.config.latitude and longitude), the sun computed in the
-// browser for time `at` (SF.sunAt: elevation, rising, next_midnight; no
-// request); else the entity as it is (missing or unavailable: the afternoon,
-// as before). → { sun, computed }.
+// The sun the card follows. With Home Assistant's config there but no
+// usable location (SF.homePlace: latitude or longitude missing or not a
+// number, or both exactly 0), the clock sun (SF.clockSunAt: a fixed day of
+// 07:00 to 19:00), even when a sun entity is there: that entity would
+// place the sun at 0° N 0° E, not at the home. With a location: its sun
+// entity (`id`, default sun.sun) while that is there and available, else
+// the sun computed in the browser for time `at` (SF.sunAt: elevation,
+// rising, next_midnight; no request). With no config at all (not Home
+// Assistant's hass): the entity as it is (unavailable or absent: the
+// afternoon). → { sun, computed, clock }.
 const finiteOf = (v) => (v == null || v === "" ? NaN : Number(v));
 function sunOf(hass, id, at = Date.now()) {
   const s = hass && hass.states && id ? hass.states[id] : undefined;
-  if (s && s.state !== "unavailable" && s.state !== "unknown") return { sun: s, computed: false };
-  const c = (hass && hass.config) || {}, lat = finiteOf(c.latitude), lon = finiteOf(c.longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(at)) return { sun: s, computed: false };
-  const a = SF.sunAt(lat, lon, at);
-  return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true };
+  const c = hass && hass.config && typeof hass.config === "object" ? hass.config : null, place = SF.homePlace(c);
+  if (s && s.state !== "unavailable" && s.state !== "unknown" && (!c || place)) return { sun: s, computed: false, clock: false };
+  if (!c || !Number.isFinite(at)) return { sun: s, computed: false, clock: false };
+  const a = place ? SF.sunAt(place.lat, place.lon, at) : SF.clockSunAt(at);
+  return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true, clock: !place };
 }
 
 // Dev build: is a release card (`names`) in this card's view?
@@ -5378,11 +5915,12 @@ class SkyfolkCard extends HTMLElement {
     const noWeather = !entity && !w;
     if (noWeather) condition = phase === "night" ? "clear-night" : "sunny";
     const dark = !!(hass.themes && hass.themes.darkMode);
-    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, sunComputed: found.computed, noWeather, dark, preview: !!(this._overrides() || URLP) };
+    return { w, entity, condition, temp, unitF, tempC, feelsC, windMs, band, phase, phaseBy, rising, noon, sunComputed: found.computed, sunClock: !!found.clock, noWeather, dark, preview: !!(this._overrides() || URLP) };
   }
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass); // the home's calendar: what a card without shows.cultures follows
     if (this._off === true) return this._notice();
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;
@@ -5429,6 +5967,7 @@ class SkyfolkCard extends HTMLElement {
     tag.classList.toggle("u", !!URLP);
     PUDDLES.note(this); // the rain the puddles remember (the owner card's real weather)
     DECOR.sync(); // snow caps and puddles follow the weather (cheap when nothing changes)
+    VIEW_COVER.touch(); // the view background watched still on the page (core/78-view-background.js)
     if (this._connected) SHOW.nudge(this); // an idle card looks again soon when the date, weather or phase changed
     this._sunWatch();
     editorPanel(this); // in the edit dialog's preview: the editor's panel under the strip (card/30-editor.js)
@@ -5493,6 +6032,7 @@ class SkyfolkCard extends HTMLElement {
     PUDDLES.note(this);
     DECOR.sync();
     this._sunWatch();
+    VIEW_COVER.soon(); // does the view's own background cover the sky?
     if (!selfTestAuto && /[?&#]sf_selftest=/.test(location.search + location.hash)) { selfTestAuto = true; this.runSelfTest(); }
   }
 
@@ -5566,8 +6106,43 @@ class SkyfolkCard extends HTMLElement {
     // A soft tint keeps white cards readable on light skies and lifts dark mode slightly.
     const tint = dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.08)";
     layer.innerHTML = layersFor(condition, family, sky, band, intensity) + `<div class="l tint" style="--sf-tint:${tint}"></div>`;
-    // Night skies: light headings and top bar text; dusk: light or dark by the sky's top.
-    SkyfolkCard._textVars(sky.night, SF.headingText(sky));
+    // Night skies: light top bar text. Headings: light or dark, whichever
+    // reads over this sky as drawn on this screen (SF.headingText), the
+    // previous choice kept while it still reads. While the sky is paused
+    // (VIEW_COVER), the theme's own.
+    const prev = SkyfolkCard._text && SkyfolkCard._text[1];
+    SkyfolkCard._sky = { sky, view: { condition, dark } };
+    SkyfolkCard._text = [sky.night, SF.headingText(sky, { condition, dark, vw: innerWidth, vh: innerHeight }, prev)];
+    SkyfolkCard._cover();
+  }
+
+  // The screen changed size (a phone turned, a window resized): the
+  // headings judged again over the sky painted last, on the new size, once
+  // the resizing has stopped for RESIZE_MS. The previous choice is kept
+  // while it still reads (SF.headingText), so a small resize changes
+  // nothing. Listened to only while the layer is up (_layer, _unsky).
+  static _resized() {
+    clearTimeout(SkyfolkCard._resizeT);
+    SkyfolkCard._resizeT = setTimeout(() => {
+      const s = SkyfolkCard._sky, t = SkyfolkCard._text;
+      if (!s || !t || !document.getElementById(LAYER_ID)) return;
+      const head = SF.headingText(s.sky, { ...s.view, vw: innerWidth, vh: innerHeight }, t[1]);
+      if (head === t[1]) return;
+      SkyfolkCard._text = [t[0], head];
+      SkyfolkCard._cover();
+    }, SkyfolkCard.RESIZE_MS);
+  }
+
+  // The sky paused or going on (VIEW_COVER, core/78-view-background.js): the
+  // layer not drawn while the view's own background covers it, and the
+  // text colours the sky chose (_text) only while it is drawn. Nothing
+  // when no layer is up (every card has the sky off).
+  static _cover() {
+    const el = document.getElementById(LAYER_ID);
+    if (!el) return;
+    el.hidden = VIEW_COVER.on;
+    const [light, head] = (!VIEW_COVER.on && SkyfolkCard._text) || [false, null];
+    SkyfolkCard._textVars(light, head);
   }
 
   // The text colours over the sky; one the sky leaves unset is the theme's
@@ -5611,7 +6186,9 @@ class SkyfolkCard extends HTMLElement {
       el.id = LAYER_ID;
       document.body.appendChild(el);
       SkyfolkCard._record();
+      window.addEventListener("resize", SkyfolkCard._resized);
     }
+    el.hidden = VIEW_COVER.on;
     // HA's opaque view background (hui-view-background) would hide the layer
     // depending on stacking order: make it transparent (inherits from <html>).
     document.documentElement.style.setProperty("--lovelace-background", "transparent");
@@ -5645,6 +6222,7 @@ class SkyfolkCard extends HTMLElement {
   static _remove() {
     SHOW.stop();
     DECOR.stop();
+    VIEW_COVER.stop();
     SkyfolkCard._unsky();
   }
 
@@ -5657,8 +6235,12 @@ class SkyfolkCard extends HTMLElement {
     if (!el && !st) return;
     if (el) el.remove();
     if (st) st.remove();
+    window.removeEventListener("resize", SkyfolkCard._resized);
+    clearTimeout(SkyfolkCard._resizeT);
     const prior = SkyfolkCard._prior || {};
     SkyfolkCard._prior = null;
+    SkyfolkCard._text = null;
+    SkyfolkCard._sky = null;
     // The other build's sky is on the page: the <html> variables are its own.
     if (OTHER_LAYERS.some((id) => document.getElementById(id))) return;
     const s = document.documentElement.style;
@@ -5696,6 +6278,12 @@ class SkyfolkCard extends HTMLElement {
 SkyfolkCard._live = new Set();
 // The theme's own values of the sky's <html> variables while the layer is up (_record).
 SkyfolkCard._prior = null;
+// The text colours of the sky painted last ([light, head], _paint), set while it is not paused.
+SkyfolkCard._text = null;
+// The sky painted last and what its headings were judged with ({ sky, view }), for a resize (_resized).
+SkyfolkCard._sky = null;
+SkyfolkCard._resizeT = 0;
+SkyfolkCard.RESIZE_MS = 300;
 // Dev build: the cards running _check; the tab coming back checks them.
 SkyfolkCard._watched = new Set();
 document.addEventListener("visibilitychange", () => {
@@ -5706,8 +6294,10 @@ SkyfolkCard.version = VERSION;
 SkyfolkCard.SF = SF;
 SkyfolkCard.SEASONS = SEASONS;
 
-// The address changed: apply a new or cleared URL preview to every card.
+// The address changed: apply a new or cleared URL preview to every card,
+// and look again at the view's own background (another view: VIEW_COVER).
 function urlPreviewChanged() {
+  if (SkyfolkCard._live.size) VIEW_COVER.soon();
   if (!urlPreviewRead()) return;
   SHOW.stop();
   for (const c of SkyfolkCard._live) c._rerender();
@@ -5742,7 +6332,7 @@ const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, 
 // the frame (editor/45-frame.js).
 const CORE_URL = import.meta.url;
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CONFIG_DEFAULTS, CORE_URL, CSS, CULTURES, DASH, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, PENDING_KEY, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, ancestors, bandsOf, blank, cardSettings, culturesOf, dashId, dashReadOnly, dashTarget, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, hasOwn, holidayKind, isEveryday, isPlainMap, line, lovelaceOf, newIn, out, pageLovelace, parseGroup, pendingOf, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, tint, versionsFor, viewFromUrl, viewsOf, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -5784,6 +6374,7 @@ class SkyfolkEditorShell extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass);
     if (this._ed) this._ed.hass = hass;
   }
 
@@ -5826,24 +6417,13 @@ class SkyfolkEditorShell extends HTMLElement {
   disconnectedCallback() {
     EDITOR.shells.delete(this);
     setTimeout(() => editorPanels(), 0); // the panel under the card in the dialog's preview goes with its editor
-    // The today card's editor closed (Save or Cancel): a transient key the
-    // dialog saved is moved into the Skyfolk card now (core/77-dashboard.js).
-    if (this._today && DASH.ids.size) setTimeout(() => dashMoveAll(), 0);
   }
 }
 if (!customElements.get(NAMES.editorTag)) customElements.define(NAMES.editorTag, SkyfolkEditorShell);
-// The "what's on today" card's editor: the same editor, editing the Skyfolk
-// card's settings (docs/DECISIONS.md, "The 'what's on today' card").
-class SkyfolkTodayEditorShell extends SkyfolkEditorShell {
-  get _today() {
-    return true;
-  }
-}
-if (!customElements.get(NAMES.todayEditorTag)) customElements.define(NAMES.todayEditorTag, SkyfolkTodayEditorShell);
 
 // "With these settings" (docs/DECISIONS.md, "Visual editor"): a Skyfolk
-// card or a today card draws the editor's panel under itself only in the
-// edit dialog's preview, and fails closed: a Skyfolk editor is open on the
+// card (only it) draws the editor's panel under itself only in the edit
+// dialog's preview, and fails closed: a Skyfolk editor is open on the
 // page, the card sits inside Home Assistant's edit dialog (an ancestor,
 // through the shadow roots, named DIALOG.EDIT_TAG) and has no dashboard
 // above it (lovelaceOf; Home Assistant sets `preview` on every card in edit
@@ -5879,7 +6459,7 @@ function editorPanel(host) {
 }
 // Every card that may draw it: when the editor changed, or closed.
 function editorPanels() {
-  for (const set of [SkyfolkCard._live, SkyfolkTodayCard._live]) for (const c of set) editorPanel(c);
+  for (const c of SkyfolkCard._live) editorPanel(c);
 }
 
 // A preview picked in the editor ("mos-nicolae-ro:day"), in memory: played as
@@ -5947,9 +6527,9 @@ function editorPicked(onEnd) {
 // picker entry; the card's code is skyfolk-today.js next to the card,
 // fetched once per page when the card is first placed (as the editor's).
 // The core names the today file uses (written by the build, as kit).
-const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, CULTURES, DASH, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, dashReadOnly, evening, follow, followedGroups, isEveryday, line, lovelaceOf, out, ownDialog, pendingOf, px, rule, seasonCtx, seasonOn, shown, skyOn, todaySource });
+const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, countryName, dashReadOnly, dashTarget, defaultCultures, evening, follow, followedGroups, isEveryday, isPlainMap, line, out, ownDialog, pageLovelace, px, rule, seasonCtx, seasonOn, shown, skyOn, todaySource, uncoveredHome, viewFromUrl });
 const TODAY = {
-  ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pure }
+  ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pointer, pure }
   failed: (e) => (e && e.sfVersion
     ? "This card is from another version: reload the page."
     : `This card could not be loaded (${NAMES.todayFile} should sit next to the Skyfolk card). Tap to try again.`),
@@ -5973,8 +6553,8 @@ class SkyfolkTodayCard extends HTMLElement {
     return {};
   }
 
-  // Its editor sets up the whole of Skyfolk: the Skyfolk card's settings,
-  // written into that card's entry on Save (core/77-dashboard.js).
+  // Its editor has no settings: it points to the Skyfolk card's editor
+  // (SkyfolkTodayPointer, below).
   static getConfigElement() {
     return document.createElement(NAMES.todayEditorTag);
   }
@@ -5985,33 +6565,12 @@ class SkyfolkTodayCard extends HTMLElement {
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
     this._config = config;
     if (this._ui) this._ui.update();
-    this._tryMove();
-  }
-
-  // Settings this page's editor handed the dialog, now saved in this card's
-  // entry: moved into the Skyfolk card once no save can be under way
-  // (dashBusy: Home Assistant's card dialog closed, no today editor open,
-  // the dashboard's config unchanged for a moment), so the two saves do not
-  // cross; the first look after DASH.WAIT, then every half second. Only the
-  // page whose editor made the key moves it (DASH.ids). A card on the
-  // dashboard whose key the dashboard does not hold once all is quiet says
-  // so (dashMove's final) instead of waiting for ever.
-  _tryMove(tries = 0) {
-    clearTimeout(this._mv);
-    const p = pendingOf(this._config);
-    if (!p || !DASH.ids.has(p.id) || tries > 240) return;
-    this._mv = setTimeout(() => {
-      if (!this.isConnected) return;
-      const found = lovelaceOf(this);
-      if (found && dashBusy(found)) return this._tryMove(tries + 1);
-      dashMove(p.id, found, !!found).then(() => { if (this._ui) this._ui.update(); });
-    }, tries ? 500 : DASH.WAIT);
   }
 
   set hass(hass) {
     this._hass = hass;
+    homeFrom(hass);
     if (this._ui) this._ui.update();
-    editorPanel(this); // in the edit dialog's preview: the editor's panel (card/30-editor.js)
   }
 
   get hass() {
@@ -6024,7 +6583,6 @@ class SkyfolkTodayCard extends HTMLElement {
 
   connectedCallback() {
     SkyfolkTodayCard._live.add(this);
-    this._tryMove();
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._ui || this._loading) return;
     this._loading = true;
@@ -6032,7 +6590,6 @@ class SkyfolkTodayCard extends HTMLElement {
     TODAY.load().then((api) => {
       this._loading = false;
       if (!this._ui) this._ui = api.mount(this);
-      editorPanel(this);
     }).catch((e) => {
       this._loading = false;
       console.warn(`${NAMES.log}: ${e && e.message}`);
@@ -6043,12 +6600,58 @@ class SkyfolkTodayCard extends HTMLElement {
 
   disconnectedCallback() {
     SkyfolkTodayCard._live.delete(this);
-    clearTimeout(this._mv);
     if (this._ui) this._ui.close();
   }
 }
 SkyfolkTodayCard._live = new Set(); // the today cards on the page
 if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
+// Its editor (docs/DECISIONS.md, "Its editor is a pointer"): a few lines in
+// Home Assistant's dialog saying where Skyfolk's settings are, the Skyfolk
+// card on this view or another one (read from the page's dashboard, read
+// only). No controls: it never fires config-changed, so the dialog's Save
+// stays off and Cancel asks nothing. Its words and code are in the today
+// file (the dialog's preview card loads it anyway); the editor file is
+// never fetched for it.
+class SkyfolkTodayPointer extends HTMLElement {
+  setConfig(config) {
+    this._config = config;
+    this._draw();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  // The dashboard's configuration, as Home Assistant hands it to a card
+  // editor: where the Skyfolk card is when the page's own is not found.
+  set lovelace(lovelace) {
+    this._lovelace = lovelace;
+    this._draw();
+  }
+
+  get lovelace() {
+    return this._lovelace;
+  }
+
+  connectedCallback() {
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._draw();
+  }
+
+  _draw() {
+    if (!this.isConnected || !this.shadowRoot) return;
+    TODAY.load().then((api) => { if (this.isConnected) api.pointer(this); }).catch((e) => {
+      console.warn(`${NAMES.log}: ${e && e.message}`);
+      this.shadowRoot.innerHTML = `<p style="margin:8px 0;cursor:pointer;color:var(--primary-text-color)">${TODAY.failed(e)}</p>`;
+      this.shadowRoot.firstChild.addEventListener("click", () => this._draw(), { once: true });
+    });
+  }
+}
+if (!customElements.get(NAMES.todayEditorTag)) customElements.define(NAMES.todayEditorTag, SkyfolkTodayPointer);
 window.customCards = window.customCards || [];
 if (!framedPage() && !window.customCards.some((c) => c && c.type === NAMES.todayTag)) {
   window.customCards.push({ type: NAMES.todayTag, name: NAMES.todayTitle, description: NAMES.todayDescription, preview: false });
@@ -6113,20 +6716,21 @@ const ABOUT = {
 // For the tests and the self-test only (HA never imports it). Not an API.
 export const __test = Object.freeze({
   VERSION, SELFTEST_API, selfTestUrl, showUrl, helperUrl, LOADER, kit, loadShow: (id) => LOADER.load(id), url: import.meta.url, ids: Object.freeze({ LAYER_ID, SHOW_ID, DECOR_ID }), names: NAMES,
-  SF, ICONS, LABELS, layersFor,
+  SF, ICONS, LABELS, layersFor, CSS, SKY_CLOUDS, SKY_CLOUD_FADE,
   PAL, fr, paint, lazyArt, UMBRELLA, SHARED_ART, LOOKS, looks: LOOKS.of, TOOLKIT,
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
-  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
+  KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, foldTranslates, axisMoves, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, solarDate, afterNoon, resolveAll, forcedBeat, parsePick,
   SEASONS, season: (id) => showById(id), SHOW_ALIASES, showId, showIds, showById, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps, puddlesOn, skyOn,
   SHOW, DECOR, CAPS, DIALOG, dialogEvent, dialogReset, editDialogOpen, framedPage, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,
-  CONFIG_DEFAULTS, CULTURES, DEFAULT_CULTURES, CULTURE_COUNTRY, stubShows, stubConfig, sunOf, culturesOf, preselected, showsProblem, isEveryday,
+  CONFIG_DEFAULTS, CULTURES, CALENDAR_ORDER, CULTURE_COUNTRY, HOME_COUNTRY, homeFrom, calendarOf, defaultCultures, uncoveredHome, countryName, stubConfig, sunOf, culturesOf, preselected, showsProblem, isEveryday,
   SETTINGS, SHOWS_PARTS, settingsGate, versionsFor, storedVersion, wholeIn, bandsOf, BAND_KEYS, BAND_RANGE, cardSettings, SKY_PERCENT,
   HALVES, holidayKind, parseGroup, groupsOf, followedGroups, groupHas, showsReadable, groupsText, showsCanonical, withShows, showsFollow, showsSet, showsClear, newIn, releaseOf, RELEASE_RE,
   EDITOR, editorUrl, editorKit, editorPreview, editorPicked, EDITOR_PICK, SkyfolkEditorShell,
-  lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayEditorShell, ownDialog,
+  lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayPointer, ownDialog,
   ABOUT, aboutUrl,
-  PENDING_KEY, BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, atPath, setAtPath, viewCards, dashTarget, viewFromUrl, pendingOf, pendingMove, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, DASH, dashId, dashMove, dashMoveAll, dashBusy, VIEW_WALK,
+  BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, viewCards, dashTarget, viewFromUrl, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, VIEW_WALK,
+  NO_PAINT, bgPaints, bgTextCovers, fullOpacity, viewHasBackground, bgCovers, viewBgRoot, viewBgEl, pageViewBackground, VIEW_BG, VIEW_COVER,
 });

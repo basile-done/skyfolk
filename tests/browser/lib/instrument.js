@@ -96,8 +96,8 @@
     // rule, in view, innermost only), measured now.
     cards: () => {
       const vh = innerHeight, vw = innerWidth;
-      // (a Skyfolk card's own strip is never a card)
-      let r = deepAll((n) => (n.localName === "ha-card" || n.hasAttribute("data-sf-perch")) && !/^(skyfolk-card(-dev)?|weather-background)$/.test((n.getRootNode().host || {}).localName || "")).map((e) => __rect(e))
+      // (a Skyfolk card's own strip and a heading card's ha-card are never cards, #117)
+      let r = deepAll((n) => (n.localName === "ha-card" || n.hasAttribute("data-sf-perch")) && !/^(skyfolk-card(-dev)?|weather-background|hui-heading-card)$/.test((n.getRootNode().host || {}).localName || "")).map((e) => __rect(e))
         .filter((b) => b.width >= 80 && b.height >= 28 && b.top >= 96 && b.top <= vh - 24 && b.left < vw - 60 && b.right > 60);
       r = r.filter((a) => !r.some((b) => b !== a && b.left >= a.left - 1 && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1));
       return r.map((b) => ({ l: b.left, t: b.top, w: b.width, r: b.right }));

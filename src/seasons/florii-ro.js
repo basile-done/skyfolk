@@ -533,14 +533,14 @@ function kidPass(run, ctx, side, d) {
 // with a violet; a few little flowers rise. A decoration scene (card-tied).
 function greetingFor(run, avoid) {
   const cards = upperCards(DECOR.forDecor(run.owner), 200).filter((c) => !avoid.includes(c.el));
-  const c = cards.sort((a, b) => b.width - a.width)[0];
+  const c = blankFirst(cards.sort((a, b) => b.width - a.width), { w: sprites().gran.w, up: sprites().gran.h - 2 })[0];
   if (!c) return null;
   const S = sprites();
   return run.decorate({
     id: "name-day", zone: "top", h: S.gran.h, inset: 10, sink: 2, data: { el: c.el, stage: "wait", t0: 0, ms: 1 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { drawGreeting(run, box); },
-    grow: (box) => { const g = box.el.querySelector(".gran"); if (g) run.fx(g, [{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 700, easing: "ease-out", fill: "backwards" }); },
+    grow: (box) => { const g = box.el.querySelector(".gran"); if (g) settleIn(run, box, { el: g, ms: 700 }); },
   });
 }
 function greetSpots(box) {
@@ -597,7 +597,7 @@ function churchFor(run, toward) {
   if (st.church && !st.church.dead) return st.church;
   const S = sprites(), sp = S.church, b = S.bell;
   const all = upperCards(DECOR.forDecor(run.owner)), roomy = all.filter((c) => (c.room == null || c.room >= sp.h + 6) && c.width >= sp.w + 40);
-  const pool = roomy.length ? roomy : all, c = pool.slice().sort((p, q) => toward * (q.left + q.width / 2 - p.left - p.width / 2))[0];
+  const pool = roomy.length ? roomy : all, c = blankFirst(pool.slice().sort((p, q) => toward * (q.left + q.width / 2 - p.left - p.width / 2)), { w: sp.w, up: sp.h - 2 })[0];
   if (!c) return null;
   return (st.church = run.decorate({
     id: "church", zone: "centre-top", at: toward > 0 ? 0.8 : 0.2, w: sp.w, h: sp.h, inset: 8, sink: 2, data: { el: c.el, swing: true },

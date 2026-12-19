@@ -226,7 +226,14 @@ function retire(run, key) {
   if (run[key] && !run[key].dead) DECOR.retire(run[key]);
   run[key] = null;
 }
-const LANTERN_GLOW = 40;
+// The candle's glow (LANTERN_GLOW px) is centred LANTERN_AT of the
+// pumpkin's height up from its foot; the lanterns' boxes keep room over the
+// pumpkin for its visible part, pulse included (glowOver), so it stays in
+// the box (and under the keep-clear line, where the box is lowered onto a
+// stand-in card on one row of cards).
+const LANTERN_GLOW = 40, LANTERN_AT = 0.45;
+const glowUp = (sp) => Math.round(sp.h * LANTERN_AT);
+const glowPad = (sp) => Math.max(0, Math.ceil(glowOver(LANTERN_GLOW, sp.h - glowUp(sp))));
 const SWEETS = ["#f28a1d", "#f2c443", "#d63a33", "#5a8fd6", "#3f9a4a", "#b070e0"];
 const pop = (run, g) => g && run.fx(g, [{ transform: "scale(1,1)" }, { transform: "scale(1.15,.85)", offset: 0.3 }, { transform: "translateY(-3px) scale(.95,1.08)", offset: 0.6 }, { transform: "scale(1,1)" }], { duration: 480, easing: "ease-out" });
 
@@ -247,10 +254,10 @@ function lanternsFor(run, p) {
     const cards = porchCards(run).slice(0, p.lanterns);
     if (!cards.length) return null;
     return (run.hwLanterns = cardSpots(run, "lanterns", cards.map(spotFor), {
-      h: S.lantern.h, sink: 2, sprite: (box) => (box.ctx && box.ctx.family === "snow" ? S.lanternSnow : S.lantern),
+      h: S.lantern.h + glowPad(S.lantern), sink: 2, sprite: (box) => (box.ctx && box.ctx.family === "snow" ? S.lanternSnow : S.lantern),
       drawn: (box, s) => {
         if (s.frame !== LIGHT) return;
-        const sp = S.lantern, x = s.x0 - box.x + sp.w / 2, y = box.h - sp.h * 0.45;
+        const sp = S.lantern, x = s.x0 - box.x + sp.w / 2, y = box.h - glowUp(sp);
         box.el.insertAdjacentHTML("afterbegin", glowHtml(LANTERN_GLOW, x, y));
         if (s.fresh) { s.fresh = false; run.fx(box.el.firstChild, [{ opacity: 0 }, { opacity: 0.8 }], { duration: 2000, easing: "ease-out" }); }
       },

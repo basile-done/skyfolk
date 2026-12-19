@@ -74,7 +74,6 @@ const clockFrame = (f) => (f === "midnight" ? MIDNIGHT_TWELVE : f === "past" ? M
 // tries again).
 // Coming in, the clock settles in place from its foot, never above its box:
 // a box lowered onto a stand-in card has its top on the keep-clear line.
-const MIDNIGHT_SETTLE = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.08,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
 function clockOn(run, o = {}) {
   const key = `sfClock:${o.id || "clock"}`;
   if (run[key]) return midnightLive(run[key]);
@@ -87,12 +86,7 @@ function clockOn(run, o = {}) {
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { box.el.innerHTML = frameHtml(sp, Math.min(box.data.frame, (sp.n || 3) - 1), 0, 0, { foot: true, attrs: `data-clock="${box.data.frame}"` }); },
     // from its foot; the origin is put back after, as the strike's wobble turns the clock round its middle
-    grow: (box) => {
-      box.el.style.transformOrigin = "50% 100%";
-      const a = run.fx(box.el, MIDNIGHT_SETTLE, { duration: 500, easing: "ease-out" }), back = () => { box.el.style.transformOrigin = ""; };
-      a.finished.then(back, back);
-      return a;
-    },
+    grow: (box) => settleIn(run, box),
   }));
 }
 // Set the clock's hands (a frame as clockOn's o.frame), with a soft dip

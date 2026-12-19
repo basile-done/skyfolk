@@ -372,7 +372,7 @@ function makingDecor(run, st, S, ctx, P, done) {
     pick: (cards, d) => {
       const kept = cards.filter((c) => d.data.cards.has(c.el));
       if (kept.length) return kept.slice(0, 1);
-      const best = cards.filter((c) => c.width >= MAKE_W + 20 && !taken(st, d).has(c.el)).sort((a, b) => b.width - a.width || a.top - b.top)[0];
+      const best = blankFirst(cards.filter((c) => c.width >= MAKE_W + 20 && !taken(st, d).has(c.el)).sort((a, b) => b.width - a.width || a.top - b.top), d)[0];
       if (best) d.data.cards.add(best.el);
       return best ? [best] : [];
     },

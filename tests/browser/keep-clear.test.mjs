@@ -255,11 +255,8 @@ describe("the keep-clear zone", () => {
     assert.ok(r.decor > 0, "its decorations on the stand-ins");
     assert.ok(r.actors.length > 0, `a character shown (${r.actors})`);
     assert.deepEqual(r.tied, [], "no character on the cards (they stroll along the bottom edge)");
-    // a known gap (docs/BACKLOG.md): the pile's GLOW_PAD (12 px) was worked out for a glow measured
-    // at 0.35 of its size; at 0.5 Ostern's fire glow reaches about 11 px over the line. Reported, not counted.
-    const known = (x) => id === "ostern-de" && /^(zone|strip):decor:pile glow$/.test(x);
-    if (r.hits.some(known)) console.log(`# ${id}: known gap, the fire's glow over the line: ${r.hits.filter(known).join(", ")}`);
-    assert.deepEqual(r.hits.filter((x) => !known(x)), [], "nothing in the strip or above the line");
+    // Ostern's fire glow too: the pile's box keeps room over it for the glow's visible part (#121)
+    assert.deepEqual(r.hits, [], "nothing in the strip or above the line");
     if (id === "ostern-de") assert.ok(r.glow, "the fire lit, its glow on the stand-in");
   }, { mode: "window", query, timeout: 150000 });
 

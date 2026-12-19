@@ -3,7 +3,7 @@
 // helper family, written together; the size budget of the core; the dev
 // build's show and helper files; which helper files a show names; --check
 // over every file.
-import { test, describe } from "node:test";
+import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -11,7 +11,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { T } from "./env.mjs";
+import { T, fake } from "./env.mjs";
 import { aboutFiles, coreNames, namesUsed, buildFiles, writeFiles, staleFiles, seasonFiles, helperFiles, helperNames, familiesUsed, isShowFile, isHelperFile, SHOW_PREFIX, HELPER_PREFIX, HELPER_WARN_KB, SHOW_WARN_KB, OUT, ROOT, DEV_OUT, HELPERS_SRC, FIXTURE_SEASONS } from "../../dev/build.mjs";
 
 const KB = 1024;
@@ -188,4 +188,133 @@ describe("helper files", () => {
       for (const n of helpers[fam]) assert.equal(T.TOOLKIT[n], got[n], n);
     }
   });
+});
+
+describe("card choice (#81, #119)", () => {
+  // A show that picks one card by its own sort (by width, top, left or its
+  // edges) puts the cards with a blank spot above them first:
+  // blankFirst(cards, spot), as pickCard and keepChoice do, with the sort
+  // inside blankFirst's first argument. Not a decoration's card: the
+  // stream's row (a strip along the card tops, which needs no spot), and
+  // cards characters walk, who stand on a card's edge over the card above
+  // (DECISIONS, #7): the edge the pilgrims climb, the card Oud en Nieuw's
+  // and Silvester's families toast on at midnight.
+  const NOT_A_SPOT = {
+    "caloianul-ro": ["rows.sort("], "sf-maria-ro": ["return ok.sort((a, b) => a.top - b.top || side * (a.left - b.left))[0]"],
+    "oud-en-nieuw-nl": ["k.room >= S.parent.h + 8 && k.r - k.l >= 200).sort((m, n) => n.r - n.l - (m.r - m.l))[0]"],
+    "silvester-de": ["k.room >= S.host.h && k.r - k.l >= 200).sort((m, n) => n.r - n.l - (m.r - m.l))[0]"],
+  };
+  const GEOMETRY = /\b(?:width|top|left)\b|\.[lr]\b/;
+  // the index just past the bracket that closes the one at i
+  const close = (t, i) => { for (let d = 0, k = i; k < t.length; k++) { if ("([{".includes(t[k])) d++; else if (")]}".includes(t[k]) && --d === 0) return k + 1; } return t.length; };
+  // [from, to) of the first argument of every blankFirst( call
+  const firstArgs = (t) => [...t.matchAll(/\bblankFirst\(/g)].map((m) => {
+    const from = m.index + m[0].length;
+    for (let d = 0, k = from; k < t.length; k++) { if ("([{".includes(t[k])) d++; else if (")]}".includes(t[k])) { if (d-- === 0) return [from, k]; } else if (t[k] === "," && d === 0) return [from, k]; }
+    return [from, t.length];
+  });
+  // The sorts of a file's code that pick one card by where it is, and are
+  // not inside blankFirst's first argument: a comparator written out or
+  // named (its definition read), followed by [0], by .find(…) || x[0], or
+  // kept in a name that is then read as name.find(…) || name[0].
+  const ownPicks = (text) => {
+    const t = text.replace(/^\s*\/\/.*$/gm, ""), wraps = firstArgs(t), out = [];
+    for (const m of t.matchAll(/\.sort\(/g)) {
+      const open = m.index + 5, end = close(t, open), arg = t.slice(open + 1, end - 1).trim();
+      const named = /^[A-Za-z_$][\w$]*$/.test(arg) && new RegExp(`(?:(?:const|let|var)\\s+|[,;]\\s*)${arg}\\s*=([^;\\n]*)|function\\s+${arg}\\s*\\(([^\\n]*)`).exec(t);
+      if (!GEOMETRY.test(named ? named[1] || named[2] : arg)) continue;
+      const rest = t.slice(end), line = t.slice(t.lastIndexOf("\n", m.index) + 1, t.indexOf("\n", end) < 0 ? t.length : t.indexOf("\n", end));
+      let picks = /^\s*\[0\]/.test(rest);
+      if (!picks && /^\s*\.find\(/.test(rest)) picks = /^\s*\|\|\s*[\w$.]+\[0\]/.test(rest.slice(close(rest, rest.indexOf("("))));
+      if (!picks) {
+        const before = t.slice(t.lastIndexOf("\n", m.index) + 1, m.index), held = [...before.matchAll(/([A-Za-z_$][\w$]*)\s*=(?![=>])/g)].pop();
+        if (held) picks = new RegExp(`\\b${held[1]}\\.find\\(.*\\|\\|\\s*${held[1]}\\[0\\]`).test(t.slice(end));
+      }
+      if (picks && !wraps.some(([a, b]) => m.index >= a && m.index < b)) out.push(line.trim());
+    }
+    return out;
+  };
+  test("the check finds a sort that picks a card outside blankFirst, in each form it is written", () => {
+    const found = (code) => ownPicks(code).length;
+    assert.equal(found("const c = cards.sort((a, b) => b.width - a.width)[0];"), 1, "written out, then [0]");
+    assert.equal(found("const wider = (a, b) => b.width - a.width;\nconst c = cards.sort(wider)[0];"), 1, "a named comparator");
+    assert.equal(found("function lower(a, b) { return b.top - a.top; }\nconst c = cards.sort(lower)[0];"), 1, "a comparator function");
+    assert.equal(found("const by = ok.slice().sort((m, n) => n.r - n.l - (m.r - m.l));\nreturn by.find((k) => k.free) || by[0];"), 1, "kept, then .find(…) || by[0]");
+    assert.equal(found("const c = ok.sort((a, b) => a.left - b.left).find((k) => k.free) || ok[0];"), 1, ".find(…) || x[0] on the sort");
+    assert.equal(found("const c = cards.sort((a, b) => b.width - a.width).slice(0, 2)[0]; blankFirst(cards, spot);"), 0, "not a pick of the sort's first: none");
+    assert.equal(found("const c = blankFirst(cards.sort((a, b) => b.width - a.width), spot)[0];"), 0, "wrapped");
+    assert.equal(found("const wider = (a, b) => b.width - a.width;\nconst c = blankFirst(cards.sort(wider), spot)[0];"), 0, "named, wrapped");
+    assert.equal(found("const w = blankFirst(cards.sort((a, b) => b.width - a.width), spot), c = w.find((k) => k.ok) || w[0];"), 0, "wrapped, then .find(…) || w[0]");
+    assert.equal(found("const c = cards.sort((a, b) => b.width - a.width)[0]; const d = blankFirst(cards, spot)[0];"), 1, "blankFirst elsewhere on the line does not count");
+    assert.equal(found("const c = blankFirst(cards, { at: cards.sort((a, b) => b.width - a.width)[0] });"), 1, "inside blankFirst's spot, not its first argument");
+  });
+  test("a show's own sort that picks one card goes through blankFirst", () => {
+    for (const s of seasonFiles()) {
+      const left = ownPicks(fs.readFileSync(s.file, "utf8")).filter((l) => !(NOT_A_SPOT[s.id] || []).some((k) => l.includes(k)));
+      assert.deepEqual(left, [], `${s.id}: a card chosen by its own sort without blankFirst`);
+    }
+  });
+  test("the shows that sorted cards themselves (#119) all reach the empty-spot rule, a sort of cards inside blankFirst", () => {
+    const shows = ["ostern-de", "tanjaua-ro", "pasen-nl", "bozic-rs", "lazarelul-ro", "vaskrs-rs", "cucii-ro", "prvi-maj-rs", "sambra-oilor-ro", "florii-ro", "unu-iunie-ro", "paste-ro", "nikoljdan-rs",
+      "passagem-de-ano-pt", "caloianul-ro", "martisor-ro", "senhora-da-agonia-pt", "quatorze-juillet-fr", "easter-us", "sf-maria-ro", "karneval-de", "boboteaza-ro", "new-year-us"];
+    const files = new Map(seasonFiles().map((s) => [s.id, s.file]));
+    for (const id of shows) {
+      const t = fs.readFileSync(files.get(id), "utf8").replace(/^\s*\/\/.*$/gm, "");
+      assert.ok(firstArgs(t).some(([a, b]) => /\.sort\(/.test(t.slice(a, b))), `${id}: blankFirst wraps its sort`);
+    }
+    // Anul Nou takes the blank cards first and only then sorts them left to right.
+    assert.match(fs.readFileSync(files.get("anul-nou-ro"), "utf8"), /blankFirst\([^;]*\)\.slice\(0, 2 \* n\)\.sort\(/);
+  });
+});
+
+describe("a spot named by a function (#119, #121)", () => {
+  // blankFirst calls a spot given as a function only once a card is
+  // measured (ink, free or room set): a show's pure layout may name its
+  // painted sprites' sizes there. On a test's unmeasured cards it is never
+  // called, so a name it reads that no longer exists (Ostern's GLOW_PAD)
+  // throws only on a real dashboard. Each show's code that passes one runs
+  // here on measured cards: every card blank, then every card but one
+  // blocked above (free 0). It must not throw, and some blocked layout must
+  // differ from the blank one (the spot was worked out and used).
+  const realCreate = fake.doc.createElement;
+  before(() => {
+    fake.doc.createElement = (t) => (t === "canvas"
+      ? { width: 0, height: 0, getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }), toDataURL: () => "data:image/png;base64,x" }
+      : realCreate(t));
+  });
+  after(() => { fake.doc.createElement = realCreate; });
+  const I = (id) => T.season(id).internals;
+  // Two rows of cards under the strip, room above each; open: the one card
+  // left blank above it (-1: all of them).
+  const cards = (open) => ["a", "b", "c", "d", "e"].map((el, k) => {
+    const top = k > 2 ? 440 : 300, left = (k % 3) * 420, width = 410 - k * 10;
+    return { el, top, left, width, height: 120, right: left + width, bottom: top + 120, room: 280, free: open < 0 || k === open ? 999 : 0 };
+  });
+  const ENTRIES = {
+    "ostern-de": [(c) => I("ostern-de").layout(c)],
+    "pasen-nl": [(c) => I("pasen-nl").layout(c)],
+    "vaskrs-rs": [(c) => I("vaskrs-rs").layout(c)],
+    "easter-us": [(c) => I("easter-us").layout(c)],
+    "unu-iunie-ro": [(c) => I("unu-iunie-ro").cast(c)],
+    "passagem-de-ano-pt": [(c) => I("passagem-de-ano-pt").spots(c, c)],
+    "anul-nou-ro": [(c) => I("anul-nou-ro").fountainCards(c, 2), (c) => I("anul-nou-ro").padCards(c, 2)],
+    "bozic-rs": [(c) => { const st = {}; I("bozic-rs").chooseRoles(c, st, null); return st; }],
+    "nikoljdan-rs": [(c) => { const was = T.DECOR.forDecor; T.DECOR.forDecor = () => c; try { return I("nikoljdan-rs").places({ nk: {}, owner: null }); } finally { T.DECOR.forDecor = was; } }],
+  };
+  // a card in a result as its element
+  const key = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && "el" in x && "width" in x ? x.el : x));
+  test("every show that names a spot by a function is run here", () => {
+    const lazy = /\bblankFirst\((?:[^;]|;(?!\s*$))*?,\s*\(\)\s*=>/m;
+    const found = seasonFiles().filter((s) => lazy.test(fs.readFileSync(s.file, "utf8"))).map((s) => s.id).sort();
+    assert.deepEqual(found, Object.keys(ENTRIES).sort());
+  });
+  for (const [id, fns] of Object.entries(ENTRIES)) {
+    test(`${id}: its function spots resolve on measured cards and steer the choice`, () => {
+      fns.forEach((f, n) => {
+        const blank = key(f(cards(-1)));
+        const moved = [0, 1, 2, 3, 4].some((k) => key(f(cards(k))) !== blank);
+        assert.ok(moved, `${id} #${n}: a blocked spot changed nothing`);
+      });
+    });
+  }
 });

@@ -662,7 +662,7 @@ const speeds = (look, v) => { const k = look.hurry ? LOOKS.HURRY : 1; return { s
 // float (with P.floatThrows), extra (a member instead of a missing float).
 async function bandPass(run, S, ctx, P, st, side, o) {
   const look = LOOKS.of(ctx), all = DECOR.forPass(run.owner);
-  let fc = o.float ? all.filter((c) => c.room >= 64 && c.width >= 200 && c.top >= 0 && c.top < innerHeight * 0.75).sort((p, q) => q.width - p.width)[0] || null : null; // the widest with room
+  let fc = o.float ? blankFirst(all.filter((c) => c.room >= 64 && c.width >= 200 && c.top >= 0 && c.top < innerHeight * 0.75).sort((p, q) => q.width - p.width), ((f) => ({ w: f.w, up: f.h - 2 }))(P.float === "great" ? S.float : S.floatSmall))[0] || null : null; // the widest with room, a blank spot above it for the float first
   let legs = routeVia(run, { side, room: ROOM, max: P.legs, ...(fc ? { cards: all.filter((c) => c.el !== fc.el) } : {}) });
   if (!legs && fc) { fc = null; legs = routeVia(run, { side, room: ROOM, max: P.legs }); }
   const members = o.float && legs && !fc && o.extra ? [...o.members, o.extra] : o.members;

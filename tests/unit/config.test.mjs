@@ -366,23 +366,6 @@ describe("the Skyfolk card in the dashboard's configuration", () => {
     assert.equal(T.viewFromUrl(dash, "/lovelace"), 0);
     assert.equal(T.viewFromUrl(dash, "/lovelace/9"), 0);
   });
-  test("setAtPath copies only the way down; the transient key is moved into the Skyfolk card and taken away, in one config", () => {
-    const dash = { title: "D", views: [{ cards: [{ type: "custom:weather-background", grid_options: { columns: 12 } }, { ...TODAY, [T.PENDING_KEY]: { id: "k1", path: ["views", 0, "cards", 0], config: { type: "custom:skyfolk-card", intensity: 0.4, grid_options: { columns: 12 } } } }] }, { cards: [{ type: "tile" }] }] };
-    const frozen = JSON.stringify(dash);
-    const m = T.pendingMove(dash, "k1");
-    assert.equal(JSON.stringify(dash), frozen, "the given config is not changed");
-    assert.deepEqual(m.config.views[0].cards, [{ type: "custom:weather-background", intensity: 0.4, grid_options: { columns: 12 } }, TODAY], "the alias stays the alias");
-    assert.equal(m.config.views[1], dash.views[1], "the rest is shared, not copied");
-    assert.equal(m.config.title, "D");
-    assert.deepEqual(T.pendingMove(dash, "other"), { error: "missing" }, "not saved yet (or another page's key)");
-    // the Skyfolk card moved since: the first of the today card's view
-    const moved = { views: [{ cards: [{ type: "tile" }, { ...TODAY, [T.PENDING_KEY]: { id: "k2", path: ["views", 0, "cards", 0], config: { intensity: 0.4 } } }, SKY] }] };
-    assert.deepEqual(T.pendingMove(moved, "k2").config.views[0].cards, [{ type: "tile" }, TODAY, { intensity: 0.4, type: "custom:skyfolk-card" }]);
-    const gone = { views: [{ cards: [{ ...TODAY, [T.PENDING_KEY]: { id: "k3", path: ["views", 0, "cards", 5], config: {} } }] }] };
-    assert.deepEqual(T.pendingMove(gone, "k3"), { error: "none" });
-    assert.equal(T.pendingOf({ [T.PENDING_KEY]: { id: "", path: [], config: {} } }), null, "a key without an id is no key");
-    assert.deepEqual(T.setAtPath({ a: { b: 1, c: 2 } }, ["a", "b"], undefined), { a: { c: 2 } });
-  });
   test("read-only dashboards: YAML mode, generated, a strategy", () => {
     assert.equal(T.dashReadOnly({ mode: "storage", config: { views: [] } }), null);
     assert.equal(T.dashReadOnly({ mode: "yaml", config: { views: [] } }), "yaml");

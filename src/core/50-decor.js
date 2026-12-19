@@ -97,7 +97,10 @@ function zoneBox0(spec, c, o = {}) {
     x = q.x + R.l;
     slid = { x: q.x, w: w + R.l + R.r, up, lo: lo - R.l, hi: hi - R.l, cost: inkCost(c, q.x, w + R.l + R.r, up), held };
   }
-  x = Math.round(x);
+  // to whole px: a slid box takes the side that covers less (#114: slid
+  // flush against text, rounding toward it covered its edge)
+  const xl = Math.floor(x), xr = Math.ceil(x), kl = slid && xl !== xr ? cost(xl) : 0, kr = slid && xl !== xr ? cost(xr) : 0;
+  x = kl !== kr ? (kl < kr ? xl : xr) : Math.round(x);
   const z = { x, y: top, w, h };
   if (o.asked) return z;
   return Object.defineProperties(z, { // not enumerable: the box is { x, y, w, h }
@@ -108,6 +111,21 @@ function zoneBox0(spec, c, o = {}) {
 // What a decoration's box holds on its card weighs, against what is drawn
 // (INK_HEAVY): more than anything, so decorations keep off each other.
 const HELD_K = 8;
+// Where el's own top (its inline top 0) is on the screen, px, for an
+// element in a decoration's group: the group (at the overlay's origin), a
+// box in it (at its card, by its inline top) or anything nested in a box
+// (by theirs): the inline tops from el up to the group, summed. null for
+// an element outside the decorations, or in the weather's (caps, puddles).
+// rise() and run.clear() hold what moves in a decoration under the
+// keep-clear line from it (#123).
+function decorTop(el) {
+  let y = 0;
+  for (let e = el; e && e.dataset; e = e.parentNode) {
+    if ("sfDecor" in e.dataset) return "sfWeather" in e.dataset ? null : y;
+    y += parseFloat(e.style && e.style.top) || 0;
+  }
+  return null;
+}
 // How far what turns in a decoration reaches past its box, px: spec.reach,
 // a number (above it) or { t, l, r } (above, left, right; turnReach() works
 // it out from the angles). Turning rigs declare their reach; so do turning
@@ -538,8 +556,8 @@ const CAPS = {
 // such as "unsaved changes", closing does not end it, and `open` stays true
 // under it. After a popstate it is looked at once HA has handled the Back
 // (EDIT_WAIT): disconnected or closed without its dialog-closed, it ends
-// there (editDialogOpen). The today card's second save waits for it
-// (core/77-dashboard.js, dashBusy); so does the editor's pick.
+// there (editDialogOpen). The editor's pick waits for it (DIALOG.open
+// stays true under it).
 const DIALOG = {
   open: false, ha: false, own: false, edit: false, tags: [], _wait: 0,
   EDIT_TAG: "hui-dialog-edit-card", MORE_TAG: "ha-more-info-dialog", EDIT_WAIT: 700, EVENT: `${NAMES.keyframes}dialog`,

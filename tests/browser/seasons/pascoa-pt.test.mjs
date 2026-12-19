@@ -108,11 +108,12 @@ describe("pascoa-pt", () => {
     assert.deepEqual(out, { kid: 2, god: 2 }, "the folar changes hands");
   }, { mode: "window", cfg: cfg("day", "sunny", "afternoon"), timeout: 60000 });
 
+  // The folar plays first (about 19 to 22 s), so the visit comes later than a default wait.
   h.test("Easter Sunday morning in the rain: the visit walks under umbrellas", async (p) => {
-    await seen(p, actor("sineta"));
+    await seen(p, actor("sineta"), 50000);
     await seen(p, `${actor("sineta")} [data-look="umbrella"]`, 5000);
     await seen(p, `${actor("cesteiro")} [data-look="umbrella"]`, 15000);
-  }, { mode: "window", cfg: cfg("day", "rainy", "morning"), timeout: 60000 });
+  }, { mode: "window", cfg: cfg("day", "rainy", "morning"), timeout: 90000 });
 
   h.test("Easter Sunday at dusk: the girl carries the folar home, alone", async (p) => {
     await seen(p, actor("afilhada"));

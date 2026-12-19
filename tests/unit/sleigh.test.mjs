@@ -226,9 +226,14 @@ describe("sleigh: where the bringer stops", () => {
     const src = fs.readFileSync(`${HELPERS_SRC}/sleigh.js`, "utf8");
     assert.match(src, /sleighStopsOn\(d, legs, sleighFresh\(st\)/, "the pass uses it");
   });
-  test("source: the walk's legs come from sleighLegs; onStop is awaited with the stop, the bringer and the cast; the pass tells how it ended", () => {
+  test("source: the walk's legs come from sleighLegs, on cards with room for the bringer as dressed; onStop is awaited with the stop, the bringer and the cast; the pass tells how it ended", () => {
     const src = fs.readFileSync(`${HELPERS_SRC}/sleigh.js`, "utf8");
-    assert.match(src, /legs: legs0/);
+    assert.match(src, /const legsOn = \(cs\) => sleighLegs\(cs, /);
+    assert.match(src, /legs: legsOn\(cards\)/);
+    // what it wears above its head counts (a glow, an umbrella), as in cardPass:
+    // else the safety net holds it down into the top of a card just under the line
+    assert.match(src, /const need = a\.h - 2 \+ headroom\(a\.el\);/);
+    assert.match(src, /legs = legsOn\(cards\.filter\(\(c\) => c\.room >= need\)\)/);
     assert.match(src, /await o\.onStop\(s\.spot, a, C\)/);
     assert.match(src, /const out = \{ dir: side, done: false, filled: \[\] \}/);
     assert.match(src, /out\.done = await castPass\(/);

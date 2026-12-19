@@ -233,7 +233,8 @@ function prop(run, id) {
       const f = id === "sea" ? (rough(box.ctx) ? 1 : 0) : box.data.f, lit = id === "stall" && lampsLit(box.ctx);
       box.el.innerHTML = (lit ? stillGlow(26, 2 + 2 * STALL_LAMP[0], 2 + 2 * STALL_LAMP[1]) : "") + frameHtml(sp, f, 0, 0, { foot: true, style: "z-index:1", attrs: `data-on="${id}" data-frame="${f}"` });
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // set down in place, from its foot (never dropped in from above its box, over the line or the card above)
+    grow: (box) => settleIn(run, box),
   }));
 }
 function scenery(run, ctx, p) {

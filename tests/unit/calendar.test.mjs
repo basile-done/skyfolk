@@ -130,6 +130,20 @@ describe("date rules", () => {
     assert.deepEqual(advent.how, ["weekdayOnOrAfter", 11, 27, 0, 1, 0]);
     assert.deepEqual(DATE[advent.how[0]](...advent.how.slice(1)).occ(2028), advent.occ(2028), "made again from its data");
   });
+  test("DATE.weekdayOnOrAfter(..., [at, by]): moved on a day relative to Western Easter (the Bollenstreek parade)", () => {
+    const o = (r, y) => r.occ(y).map(({ start, end }) => [iso(start), iso(end)]);
+    const corso = DATE.weekdayOnOrAfter(4, 17, 6, 1, 0, [-1, -7]);
+    // Every edition kept 2017 to 2027 (2020 and 2021 cancelled), and the computed years to 2031.
+    for (const [y, d] of [[2017, "04-22"], [2018, "04-21"], [2019, "04-13"], [2022, "04-23"], [2023, "04-22"], [2024, "04-20"], [2025, "04-12"], [2026, "04-18"], [2027, "04-17"], [2028, "04-22"], [2029, "04-21"], [2030, "04-13"], [2031, "04-19"]]) assert.deepEqual(o(corso, y), [[`${y}-${d}`, `${y}-${d}`]], `${y}`);
+    for (let y = 1950; y <= 2100; y++) {
+      const s = corso.occ(y)[0].start;
+      assert.equal(DAY.weekday(s), 6, `${y}: a Saturday`);
+      assert.notEqual(s, westernEaster(y) - 1, `${y}: never Holy Saturday`);
+    }
+    assert.deepEqual(corso.how, ["weekdayOnOrAfter", 4, 17, 6, 1, 0, [-1, -7]]);
+    assert.deepEqual(DATE[corso.how[0]](...corso.how.slice(1)).occ(2030), corso.occ(2030), "made again from its data");
+    assert.deepEqual(DATE.weekdayOnOrAfter(4, 17, 6, 1, 0, null).how, ["weekdayOnOrAfter", 4, 17, 6, 1, 0], "none: nothing more recorded");
+  });
   test("DATE.fixedMoved(m, d, weekday, by): King's Day, 27 April, the 26th when the 27th is a Sunday", () => {
     const o = (r, y) => r.occ(y).map(({ start, end }) => [iso(start), iso(end)]);
     const kd = DATE.fixedMoved(4, 27, 0, -1);

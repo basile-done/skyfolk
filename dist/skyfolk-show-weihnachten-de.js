@@ -1,11 +1,11 @@
-// Skyfolk 0.3.0, show file "weihnachten-de": built from src/seasons/weihnachten-de.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.1, show file "weihnachten-de": built from src/seasons/weihnachten-de.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.0";
+export const version = "0.3.1";
 export const id = "weihnachten-de";
 export const helpers = ["props","sleigh","trail","tree"];
 export default function (K) {
 "use strict";
-const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, defineSeason, dots, evening, firstBox, followTrail, fr, frameHtml, giftArt, giftsUnder, glowHtml, lampsLit, lazyArt, line, out, propSet, puff, rise, shown, smallHours, snowTop, sweat, tint, trailPose, treeDress, treeOn, upperCards, wrapsOn } = K;
+const { $, CALENDAR, DATE, DECOR, LOOKS, PAL, SEASONS, actorNamed, blank, breath, bringerPass, bringerStops, cardPass, castPass, defineSeason, dots, evening, firstBox, followTrail, fr, frameHtml, giftArt, giftsUnder, glowHtml, lampsLit, lazyArt, line, out, propSet, puff, rise, settleIn, shown, smallHours, snowTop, sweat, tint, trailPose, treeDress, treeOn, upperCards, wrapsOn } = K;
 { // the show's own code
 // weihnachten-de: Weihnachten, Christmas in Germany, 24–26 Dec (lead-up 22–23 Dec: the Advent wreath with its four candles lit at dusk, a calendar door opened each morning, biscuits baked, the Barbara branch in bud; the 24th: the last door, the branch in bloom, the tree dressed in the afternoon, then the children wait at the closed door until it opens on the lit room and the presents, and sing; sausages and potato salad later; the 25th: the roast goose; the 26th: a walk past the tree)
 //
@@ -220,10 +220,9 @@ function prop(run, id, o = {}) {
     },
     // settles in place from its foot, never above its box (a box lowered
     // onto a stand-in card has its top on the keep-clear line)
-    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; return run.fx(box.el, SETTLE, { duration: 500, easing: "ease-out" }); },
+    grow: (box) => settleIn(run, box),
   }));
 }
-const SETTLE = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.08,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
 const candlesLit = (box) => (box.data.lit != null ? box.data.lit : lampsLit(box.ctx) ? 4 : 0);
 function scenery(run, ctx, p) {
   const W = run.wd;
@@ -243,7 +242,7 @@ function scenery(run, ctx, p) {
 }
 function steam(run, d, n = 4) {
   const box = d && !d.dead && firstBox(d), S = sprites();
-  if (box && box.card.room >= 40 && DECOR.state === "shown") for (let k = 0; k < n; k++) rise(run, box.el, S.steam, box.w * (0.25 + 0.5 * (k / n)), 2, { up: 12, ms: 1600, delay: k * 300, dx: 3 });
+  if (box && DECOR.state === "shown") for (let k = 0; k < n; k++) rise(run, box.el, S.steam, box.w * (0.25 + 0.5 * (k / n)), 2, { up: 12, ms: 1600, delay: k * 300, dx: 3 });
 }
 
 // ---- the people
@@ -426,7 +425,7 @@ defineSeason({
   },
   internals: {
     ART, WD_PAL, PEOPLE, KID, ADULT, WREATH, CALENDAR, CAL_ORDER, BARBARA, BISCUITS, SUPPER, GOOSE, DOOR, TRAY, BOWL, PLATTER, NOTE,
-    WD_TREE, WD_SPIRE, BELL, GIFTS, WANT, OPEN, LIT, SHUT, STAND, REACH, CANDLE_X, SETTLE, plan, weatherOf, people, sprites,
+    WD_TREE, WD_SPIRE, BELL, GIFTS, WANT, OPEN, LIT, SHUT, STAND, REACH, CANDLE_X, plan, weatherOf, people, sprites,
   },
 });
 } // end of the show's own code

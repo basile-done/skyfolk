@@ -71,16 +71,20 @@ describe("rendering", () => {
     }
   }, { mode: "window", query: { tiles: "0" }, cfg: { seasonal: false } });
 
-  h.test("night skies switch the header and headings to light text; day removes it", async (p) => {
+  // The headings are light or dark by the sky as drawn (SF.headingText, #118):
+  // set by day too, dark over a sunny afternoon.
+  h.test("night skies switch the header to light text; day removes it; the headings follow the sky", async (p) => {
     const r = await p.evaluate(() => {
       const v = (k) => document.documentElement.style.getPropertyValue(k);
       wb.setPreview({ condition: "clear-night", phase: "night" });
-      const night = [v("--app-header-text-color"), v("--app-header-background-color"), v("--ha-heading-card-title-color")];
+      const night = [v("--app-header-text-color"), v("--app-header-background-color")], nightHead = [v("--ha-heading-card-title-color"), v("--ha-heading-card-subtitle-color")];
       wb.setPreview({ condition: "sunny", phase: "afternoon" });
-      return { night, day: [v("--app-header-text-color"), v("--app-header-background-color")], lovelace: v("--lovelace-background"), panel: v("--ha-panel-background") };
+      return { night, nightHead, day: [v("--app-header-text-color"), v("--app-header-background-color")], dayHead: [v("--ha-heading-card-title-color"), v("--ha-heading-card-subtitle-color")], lovelace: v("--lovelace-background"), panel: v("--ha-panel-background") };
     });
-    assert.deepEqual(r.night, ["#f2f5f8", "rgba(10,16,26,.35)", "#f2f5f8"]);
+    assert.deepEqual(r.night, ["#f2f5f8", "rgba(10,16,26,.35)"]);
+    assert.ok([["#ffffff", "#ffffff"], ["#000000", "#000000"]].some((c) => c.join() === r.nightHead.join()), r.nightHead.join());
     assert.deepEqual(r.day, ["", ""]);
+    assert.deepEqual(r.dayHead, ["#000000", "#000000"]);
     assert.equal(r.lovelace, "transparent");
     assert.equal(r.panel, "transparent");
   }, { mode: "window", query: { tiles: "0" }, cfg: { seasonal: false } });

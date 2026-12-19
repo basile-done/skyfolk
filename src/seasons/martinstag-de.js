@@ -458,6 +458,17 @@ const PAD = 26;
 const KID_UMB = [4, -19]; // the umbrella's top-left on a child: the shaft in the near hand
 const LAN_AT = [19, -7], LAN_FOOT = [3, 27], LAN_C = [16, 14]; // the stick lantern, its foot, its drum's centre
 const HANG_AT = [26, -9], HANG_TOP = [8, 2], HANG_C = [8, 12]; // under the umbrella's front rib
+// The room a child needs over a card (px under the keep-clear line), for the
+// routes the children walk (routeVia's room): its frame (2 px into the card)
+// and what it carries above it: the lantern's glow as drawn (how far it
+// reaches over the frame's top, glowOver), the lantern,
+// the umbrella. Never less than a platform's. P: the sequence (plan()).
+const KID_H = (KID[0].length + 2) * 2; // scale 2, outlined
+function kidRoom(P) {
+  const hang = P.lanterns === "hang", gy = hang ? HANG_AT[1] + HANG_C[1] : LAN_AT[1] + LAN_C[1];
+  const glow = P.lit && P.glow > 0 ? glowOver(P.glow, gy) : 0, top = -(hang ? Math.min(KID_UMB[1], HANG_AT[1]) : LAN_AT[1]);
+  return Math.max(PLATFORM_ROOM, Math.ceil(KID_H - 2 + Math.max(0, glow, top)));
+}
 const BUN_UP = [1, -6], BUN_BAG = [0, 10], BAG = [6, 24], HAND_UP = [7, 10];
 const MAN_UMB = [41, -14], MAN_C = [59, 20];
 const BEAK = [26, 2], PAPER_AT = [20, 12];
@@ -784,7 +795,7 @@ function fireRoute(run, S, P, st, side, need) {
   const fe = st.fire && !st.fire.dead ? [...st.fire.data.cards][0] : null;
   if (fe) {
     const fd = st.fire.data.d, at = (ls) => { const i = legOnCard(ls, fe); return i > 0 && legDir(ls[i]) === fd ? i : -1; };
-    const legs = routeVia(run, { side, max: 4, tries: 12, enough: 113, score: (ls) => score(ls, at(ls)) });
+    const legs = routeVia(run, { side, room: kidRoom(P), max: 4, tries: 12, enough: 113, score: (ls) => score(ls, at(ls)) });
     if (legs) { const k = at(legs); return holds(legs, k) ? { legs: legs.slice(0, k + 1), k } : null; }
     dropFire(st);
   }
@@ -794,7 +805,7 @@ function fireRoute(run, S, P, st, side, need) {
     if (i > 1 && fireFits(ls[i - 1].c) && ls[i - 1].c.width > ls[i].c.width && holds(ls, i - 1)) i--; // the wider of the last two
     return i > 0 ? i : -1;
   };
-  const legs = routeVia(run, { side, max: 4, tries: 12, enough: 113, score: (ls) => score(ls, pick(ls)) });
+  const legs = routeVia(run, { side, room: kidRoom(P), max: 4, tries: 12, enough: 113, score: (ls) => score(ls, pick(ls)) });
   const k = legs ? pick(legs) : -1;
   if (!holds(legs, k)) return null;
   layFire(run, S, P, st, legs[k].c, legDir(legs[k]));
@@ -889,7 +900,7 @@ function snore(run, S, d, gx) {
 // shakes a scrap of paper off its beak; in the afternoon a third child takes
 // the finished lantern and carries it off, holding it up.
 async function making(run, S, ctx, P, st, side) {
-  const legs = routeVia(run, { side, max: 3 });
+  const legs = routeVia(run, { side, room: kidRoom(P), max: 3 });
   let box = null, k = -1;
   if (legs) {
     k = legs.length > 2 ? 1 : legs.reduce((b, L, i) => (L.c.width > legs[b].c.width ? i : b), 0);
@@ -981,7 +992,7 @@ async function quiet(run, S, ctx, P, st, side) {
 // an apple or a sweet into each bag, a leaf for the goose.
 async function doors(run, S, ctx, P, st, side) {
   const fireEl = st.fire && !st.fire.dead ? [...st.fire.data.cards][0] : null;
-  const legs = routeVia(run, { side, max: 3, enough: 1, score: (ls) => (ls.some((L) => L.c.el === fireEl) ? 0 : 1) });
+  const legs = routeVia(run, { side, room: kidRoom(P), max: 3, enough: 1, score: (ls) => (ls.some((L) => L.c.el === fireEl) ? 0 : 1) });
   let box = null, k = -1;
   if (legs) {
     const ok = legs.map((L, i) => i).filter((i) => legs[i].c.el !== fireEl && legs[i].c.width >= 120);
@@ -1098,7 +1109,7 @@ async function walk(run, S, ctx, P, st, side) {
   if (!box) {
     const fe = st.fire && !st.fire.dead ? [...st.fire.data.cards][0] : null, off = (ls) => !ls.some((L) => L.c && L.c.el === fe);
     const fits = (ls) => { const j = ls.length - 1, c = ls[j].c; return !!c && c.width >= 120 && off(ls) && doorStop(S, P, ls, j, null, true).n >= need; };
-    legs = routeVia(run, { side, max: 3, tries: 8, enough: 2, score: (ls) => (fits(ls) ? 2 : off(ls) ? 1 : 0) });
+    legs = routeVia(run, { side, room: kidRoom(P), max: 3, tries: 8, enough: 2, score: (ls) => (fits(ls) ? 2 : off(ls) ? 1 : 0) });
     if (legs && fits(legs)) {
       const j = legs.length - 1;
       st.door = doorDecor(run, S, legs[j].c, doorAt(legs[j]), legDir(legs[j]) > 0);
@@ -1421,6 +1432,6 @@ defineSeason({
   internals: {
     MT_PAL, KID_PALS, HORSE, BACK, KID, GOOSE, WECKMANN, LANTERN, LANTERN_HANG, BUN, TRAY, OVEN, BONFIRE, LIT, BASKET, DOOR, MAKING, ART, sprites,
     MARTIN, MARTIN_HALF, MARTIN_FR, MT, CUT_ROW, TRAVELLER, CLOAK_HALF,
-    KID_FR, GOOSE_FR, WM_FR, smallHours, sceneOf, glowOf, plan, kidsFor, lineLen, LINE_MIN, lineStop, doorStop, wayStop, KEEPS, CLOAK_FROM, CLOAK_SHORT, CLOAK_REACH, cloakSpot,
+    KID_FR, GOOSE_FR, WM_FR, smallHours, sceneOf, glowOf, plan, kidRoom, KID_H, LAN_AT, LAN_C, kidsFor, lineLen, LINE_MIN, lineStop, doorStop, wayStop, KEEPS, CLOAK_FROM, CLOAK_SHORT, CLOAK_REACH, cloakSpot,
   },
 });

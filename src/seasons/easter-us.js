@@ -130,10 +130,10 @@ function plan(ctx, st = {}) {
 // nest's if it can), the lawn on the widest card 220 px or more (another
 // than the basket's if it can).
 function layout(cards) {
-  const slots = [...cards.map((c) => ({ el: c.el, zone: "top-right" })), ...cards.filter((c) => c.width >= 200).map((c) => ({ el: c.el, zone: "top-left" }))];
-  const nests = [slots[0] || null, slots[1] || null], mid = cards.filter((c) => c.width >= 160);
+  const slots = [...blankFirst(cards, () => ({ w: sprites().hats.w, up: sprites().hats.h + NEST_TOP - 2 })).map((c) => ({ el: c.el, zone: "top-right" })), ...cards.filter((c) => c.width >= 200).map((c) => ({ el: c.el, zone: "top-left" }))];
+  const nests = [slots[0] || null, slots[1] || null], mid = blankFirst(cards.filter((c) => c.width >= 160), () => ({ w: basketArt(EU_BASKET).basket.w, up: basketArt(EU_BASKET).basket.h - 3 }));
   const b = mid.find((c) => !nests[0] || c.el !== nests[0].el) || mid[0];
-  const wide = cards.filter((c) => c.width >= 220).sort((x, y) => y.width - x.width), lawn = wide.find((c) => !b || c.el !== b.el) || wide[0];
+  const wide = blankFirst(cards.filter((c) => c.width >= 220).sort((x, y) => y.width - x.width), () => ({ w: sprites().stake.w, up: sprites().stake.h - 2 })), lawn = wide.find((c) => !b || c.el !== b.el) || wide[0];
   return { nests, basket: b ? { el: b.el, at: 0.42 } : null, lawn: lawn ? { el: lawn.el } : null };
 }
 

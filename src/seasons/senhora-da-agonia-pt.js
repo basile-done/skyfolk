@@ -643,7 +643,7 @@ async function watch(X) {
 }
 // The afternoon of the 20th, once a window: the flower litter carried slowly across the carpet.
 async function cross(X) {
-  const { run, st, S, side } = X, c = carpetCards(X).sort((a, b) => b.width - a.width)[0];
+  const { run, st, S, side } = X, c = blankFirst(carpetCards(X).sort((a, b) => b.width - a.width), { w: S.litter.w, up: S.litter.h - 2 })[0];
   st.crossed = true;
   const nb = c && byTop(others(X)).find((k) => k.width >= 120);
   return castPass(run, { side, legs: c ? [cardLeg(c, side, 14)] : null }, async (C, legs) => {

@@ -73,8 +73,8 @@ export const START = 30, SHARD_START = 60;
 // Seconds per file: its tests' own time, from a full local run (Node 24,
 // --test-concurrency=2; 5 December 2026, 76 shows, the 16 Portuguese ones
 // included: their entries apply once they are merged). Rough is fine: they
-// only balance the shards. tv.test.mjs: a first measurement of the whole
-// file alone, 7 December 2026 (440 s with its 6× CPU throttling: 410 s
+// only balance the shards. tv.test.mjs: the whole file alone, 12 December
+// 2026, its shows two at a time (352 s with its 6× CPU throttling: 322 s
 // here plus START), until a full run measures it. Not here: whats-on.test.mjs and
 // open-page.test.mjs (measured at 2 s, which cannot be their real time: the
 // default DEFAULT_FILE applies), and the files split by show (SPLIT).
@@ -87,6 +87,7 @@ export const FILE_SECONDS = {
   "no-sky.test.mjs": 5, // timed alone (8 December 2026)
   "phases-sequences.test.mjs": 159, "puddles.test.mjs": 123, "render.test.mjs": 6, "santa.test.mjs": 77,
   "schedule.test.mjs": 237, "screens.test.mjs": 287, "scroll.test.mjs": 115, "seasons/a-festa-pt.test.mjs": 349,
+  "seasons/sinterklaas-nl.test.mjs": 250, "seasons/ijsheiligen-nl.test.mjs": 250, "seasons/bevrijdingsdag-nl.test.mjs": 199, "seasons/carnaval-nl.test.mjs": 250, "seasons/vierdaagse-nl.test.mjs": 213, "seasons/paasvuren-nl.test.mjs": 226, "seasons/een-april-brielle-nl.test.mjs": 209, "seasons/luilak-nl.test.mjs": 295, "seasons/bloemencorso-zundert-nl.test.mjs": 210, "seasons/bloemencorso-bollenstreek-nl.test.mjs": 250,
   "seasons/anul-nou-ro.test.mjs": 77, "seasons/armindeni-ro.test.mjs": 175, "seasons/boboteaza-ro.test.mjs": 97,
   "seasons/bozic-rs.test.mjs": 171, "seasons/caloianul-ro.test.mjs": 194, "seasons/caretos-pt.test.mjs": 254,
   "seasons/chandeleur-fr.test.mjs": 197, "seasons/christmas-us.test.mjs": 44, "seasons/craciun-ro.test.mjs": 119,
@@ -116,7 +117,7 @@ export const FILE_SECONDS = {
   "seasons/vinte-e-cinco-de-abril-pt.test.mjs": 172, "seasons/weihnachten-de.test.mjs": 47,
   "seasons/ziua-nationala-ro.test.mjs": 69, "selftest-real-ha.test.mjs": 101, "selftest.test.mjs": 126,
   "show-files.test.mjs": 88, "sleigh-gifts.test.mjs": 78, "sleigh.test.mjs": 82, "teardown.test.mjs": 70,
-  "tree.test.mjs": 22, "tv.test.mjs": 410, "url-preview.test.mjs": 39,
+  "tree.test.mjs": 22, "tv.test.mjs": 322, "url-preview.test.mjs": 39,
   "seasons/nikoljdan-rs.test.mjs": 200, "seasons/djurdjevdan-rs.test.mjs": 200, "seasons/vrbica-rs.test.mjs": 200,
   "seasons/sveti-sava-rs.test.mjs": 150, "seasons/espirito-santo-pt.test.mjs": 200,
   "seasons/hanukkah-us.test.mjs": 200, "seasons/lunar-new-year-us.test.mjs": 200, "seasons/ramazanski-bajram-novi-pazar-rs.test.mjs": 200,
@@ -157,7 +158,10 @@ export const SEASON_SECONDS = {
   "hanukkah-us": [400, 15, 30], "lunar-new-year-us": [400, 15, 30], "ramazanski-bajram-novi-pazar-rs": [400, 15, 30],
   "three-kings-day-us": [392, 14, 22], "farolitos-us": [172, 14, 22],
   "lei-day-us": [345, 18, 22],
-  // 0.3.1, not measured yet: the default, until a full run refreshes them.
+  // The Dutch shows of 0.3.1: estimates until a full run measures them.
+  "sinterklaas-nl": [400, 15, 30], "ijsheiligen-nl": [400, 15, 30], "bevrijdingsdag-nl": [400, 15, 30], "carnaval-nl": [400, 15, 30], "vierdaagse-nl": [400, 15, 30],
+  "paasvuren-nl": [400, 15, 30], "een-april-brielle-nl": [400, 15, 30], "luilak-nl": [400, 15, 30], "bloemencorso-zundert-nl": [400, 15, 30], "bloemencorso-bollenstreek-nl": [400, 15, 30],
+  // The US shows of 0.3.2, not measured yet: the default, until a full run refreshes them.
   "valentines-day-us": [400, 15, 30], "st-patricks-day-us": [400, 15, 30], "mardi-gras-us": [400, 15, 30],
   "dyngus-day-us": [400, 15, 30], "fastnacht-day-us": [400, 15, 30], "april-fools-day-us": [400, 15, 30],
   "sukkot-us": [400, 15, 30], "maine-maple-sunday-us": [400, 15, 30], "purim-us": [400, 15, 30],
@@ -181,6 +185,11 @@ export const DEFAULT_FILE = 60, DEFAULT_SEASON = [400, 15, 30], DEFAULT_SHOW = {
 // 390 px side by side, up to 45 s; measured locally for the six shows of
 // the tall decorations (0.3.0) at 40 to 55 s with two files at once.
 const DECOR_REACH_SECONDS = 55;
+// keep-clear-shows.test.mjs's second case for a show: one row of cards
+// under the strip, its self-test part played to the end and every frame
+// sampled (#123), on top of SEASON_SECONDS' third entry (measured before
+// it was added); measured locally at 25 to 40 s a show.
+export const ONE_ROW_SECONDS = 35;
 // The files split by show: which shows each checks ("fixtures": every season
 // of the fixtures build, test seasons included; "shipped": the shows of the
 // card), and its seconds for one show. A shard that gets shows runs every
@@ -191,7 +200,7 @@ const seasonSec = (i) => (t, id) => (t.seasonSec[id] ?? DEFAULT_SEASON)[i] ?? DE
 export const SPLIT = {
   "conformance-parts.test.mjs": { shows: "fixtures", sec: seasonSec(0) },
   "conformance-rules.test.mjs": { shows: "fixtures", sec: seasonSec(1) },
-  "keep-clear-shows.test.mjs": { shows: "shipped", sec: seasonSec(2) },
+  "keep-clear-shows.test.mjs": { shows: "shipped", sec: (t, id) => seasonSec(2)(t, id) + ONE_ROW_SECONDS },
   "phases.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["phases.test.mjs"]?.[id] ?? DEFAULT_SHOW["phases.test.mjs"] },
   "decor-reach.test.mjs": { shows: "shipped", sec: (t, id) => t.showSec["decor-reach.test.mjs"]?.[id] ?? DECOR_REACH_SECONDS },
 };

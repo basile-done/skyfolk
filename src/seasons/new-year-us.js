@@ -155,14 +155,15 @@ function plan(ctx, st = {}) {
 // would cover nothing there.
 const clearAbove = (all, c, x0, x1, h) => !all.some((k) => k.el !== c.el && k.left < x1 && k.left + k.width > x0 && k.top < c.top && k.top + (k.height || 0) > c.top - h);
 // The pole's card (pure): the widest card in the upper part of the screen
-// with room for it and the crowd, one with nothing above the pole and the
-// crowd (CROWD_W px left of it) first; on a dense grid, where every card has
+// with room for it and the crowd, the cards with a blank spot above them for
+// both first (blankFirst), and among those one with nothing above the pole
+// and the crowd (CROWD_W px left of it) first; on a dense grid, where every card has
 // one above, the widest as before (the pole is thin and stands in the
 // top-right corner, where a tile above is usually empty). → the card or undefined
 const CROWD_W = 130;
 function poleCard(cards, all, h, w) {
   const ok = byTop(cards, (k) => k.room >= h + 6 && k.r - k.l >= 180), up = ok.filter((k) => k.top < innerHeight * 0.6);
-  const by = (up.length ? up : ok).slice().sort((m, n) => n.r - n.l - (m.r - m.l) || m.top - n.top);
+  const by = blankFirst((up.length ? up : ok).slice().sort((m, n) => n.r - n.l - (m.r - m.l) || m.top - n.top), { w: w + CROWD_W, up: h - 2 });
   return by.find((k) => clearAbove(all, k, k.left + k.width - 16 - w - CROWD_W, k.left + k.width - 16, h)) || by[0];
 }
 // The window's pole (made once per window) in the top-right corner of its
@@ -182,7 +183,8 @@ function pole(run, o = {}) {
         + `<div data-ny="ball" data-pos="${pos}" data-lit="${lit ? 1 : 0}" style="position:absolute;left:${bx}px;top:0;width:${S.ball.w}px;height:${S.ball.h}px;transform:translateY(${pos * 2}px)">`
         + (lit ? glowHtml(46, S.ball.w / 2, S.ball.h / 2) : "") + frameHtml(S.ball, lit ? 1 : 0, 0, 0, { style: "z-index:1" }) + "</div>";
     },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // set down in place, from its foot (never dropped in from above its box, over the line or the card above)
+    grow: (box) => settleIn(run, box),
   }));
 }
 // The ball one place further down (no redraw: the ball's own box moves).

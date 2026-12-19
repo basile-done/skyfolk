@@ -83,6 +83,11 @@ export const BUILDS = builds;
 const mod = await import(pathToFileURL(FILE).href);
 // resolveDate (tests only): the one dated season due on day n whose turn it
 // is (at: as for turnOf; the first id by default), or null.
+// The home is in Romania (hass.config.country "RO"): a card without
+// shows.cultures follows the Romanian calendar (homeFrom; a test of another
+// home sets its own and puts this one back with setHome()).
+mod.__test.homeFrom({ config: { country: "RO" } });
+export const setHome = (country = "RO") => mod.__test.homeFrom({ config: { country } });
 export const T = Object.freeze({ ...mod.__test, resolveDate: (n, seasons, at = null) => mod.__test.CALENDAR.turnOf(mod.__test.resolveAll(n, seasons), at) });
 // Every show file of the build, loaded from next to the module (as the card
 // does when a show is due), so the suites can reach each season's code.

@@ -204,7 +204,8 @@ function prop(run, id) {
     id, zone: at.zone, w: sp.w, h: sp.h, inset: 14, sink: 2, data: { el: at.el, f: 0 },
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
     draw(box) { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { foot: true, attrs: `data-jl="${id}" data-frame="${box.data.f}"` }); },
-    grow: (box) => run.fx(box.el, [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 500, easing: "ease-out" }),
+    // set down in place, from its foot (never dropped in from above its box, over the line or the card above)
+    grow: (box) => settleIn(run, box),
   }));
 }
 function scenery(run, p) {

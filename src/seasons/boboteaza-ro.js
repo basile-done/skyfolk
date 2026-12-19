@@ -322,15 +322,16 @@ function icicleRow(W, seed, level) {
   return out;
 }
 // The card the swimmers climb out onto: a low card in view (not under the
-// river), preferably one over the cross, else the nearest of the lowest two.
-function climbCard(cards, x, vh) {
+// river), preferably one over the cross, else the nearest of the lowest two;
+// among those, one with a blank spot above it for spot ({ w, up }) first.
+function climbCard(cards, x, vh, spot) {
   const ok = cards.filter((c) => c.r - c.l >= 90 && c.top < vh - 70).sort((a, b) => b.top - a.top);
   if (!ok.length) return null;
   const low = ok.filter((c) => c.top >= ok[0].top - 140);
-  const over = low.find((c) => x >= c.l + 20 && x <= c.r - 20);
+  const over = blankFirst(low.filter((c) => x >= c.l + 20 && x <= c.r - 20), spot)[0];
   if (over) return over;
   const near = (c) => Math.min(Math.abs(x - c.l), Math.abs(x - c.r));
-  return ok.slice(0, 2).sort((a, b) => near(a) - near(b))[0];
+  return blankFirst(ok.slice(0, 2).sort((a, b) => near(a) - near(b)), spot)[0];
 }
 
 // ---- the cast: several characters on the card tops at once (castPass)
@@ -464,7 +465,7 @@ function groomSpot(run, c, at, ribbons) {
       if (snow) h += frameHtml(S.villagerSnow, dt.vf, hw - 8, H - S.villager.h - 2, { flip: true });
       box.el.innerHTML = h;
     },
-    grow: (box) => box.el.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 800, easing: "ease-out" }),
+    grow: (box) => settleIn(run, box, { ms: 800 }),
   });
 }
 const setData = (d, o) => { if (d && !d.dead) { Object.assign(d.data, o); DECOR.redraw(d); } return true; };
@@ -476,7 +477,7 @@ function basilOn(run, n) {
     id: "basil", zone: "top-left", w: S.basil.w, h: S.basil.h, inset: 8, sink: 4, data: { cards },
     pick: (cs, d) => cs.filter((c) => d.data.cards.includes(c.el)),
     draw: (box) => { box.el.innerHTML = frameHtml(S.basil, 0, 0, 0, { cls: "bb-basil" }); },
-    grow: (box) => box.el.animate([{ transform: "translateY(-30px) rotate(-20deg)", opacity: 0 }, { transform: "translateY(0) rotate(4deg)", opacity: 1, offset: 0.7 }, { transform: "rotate(0)" }], { duration: 900, delay: box.i * 300, easing: "ease-in", fill: "backwards" }),
+    grow: (box) => settleIn(run, box, { ms: 900, delay: box.i * 300 }),
   });
 }
 // The swimmer of the day, still in the blanket, with a hot mug on a card
@@ -728,7 +729,7 @@ async function dive(run, ctx, S, look, side) {
       const ok = await Promise.all(runners.map((a, i) => swimmer(a, i)));
       if (!ok.every(Boolean)) return;
       // out of the water, onto a low card
-      const cc = climbCard(DECOR.forPass(run.owner), xt, vh) || null;
+      const cc = climbCard(DECOR.forPass(run.owner), xt, vh, { w: out.length * S.blanket.w, up: S.blanket.h - 2 }) || null;
       const blanket = c >= 0;
       const outers = [];
       await Promise.all(out.map(async ({ s, a }, rank) => {

@@ -1,0 +1,22 @@
+Friday, morning: two in plain coats pull the blue smocks off the line and knot the red kerchiefs | carnaval-nl:lead:0,sunny,morning,rising,6
+Friday, windy afternoon: a kerchief blows off the line and is caught | carnaval-nl:lead:0,windy,afternoon,7
+Friday, evening: revellers in smocks, a cook and a duck out over the cards, a dance at one stop | carnaval-nl:lead:0,clear-night,night,rising:0,4
+Saturday, afternoon: two builders set the third pheasant feather on the float's giant hat | carnaval-nl:lead:1,partlycloudy,afternoon,8
+Saturday, dusk: the last feather, then the tractor comes for the float, its lamp lit | carnaval-nl:lead:1,partlycloudy,dusk,6
+Saturday, rain: a sheet over the float, the builders wait under umbrellas | carnaval-nl:lead:1,rainy,morning,rising,5
+Sunday, small hours: the town hall with the key on its hook, a reveller looks up at it | carnaval-nl:day:0,clear-night,night,rising,3
+Sunday, morning: the adjutant lifts the key down, the prince holds it high and opens the town hall | carnaval-nl:day:0,sunny,morning,rising,6
+Sunday, afternoon: the tractor pulls the float past, the prince walks ahead, the onlookers dance | carnaval-nl:day:0,partlycloudy,afternoon,8
+Sunday, afternoon, storm: feathers flat, the float rolls through without stopping | carnaval-nl:day:0,lightning-rainy,afternoon,6
+Sunday, evening: the key handed over once, then the float with its lamp lit | carnaval-nl:day:0,clear-night,night,rising:0,3
+Monday, morning: the band plays at the first café, the host claps, on to the second | carnaval-nl:day:1,sunny,morning,rising,7
+Monday, morning, snow: snow on hats and roofs, a puff from the tuba | carnaval-nl:day:1,snowy,morning,rising,freezing,-2
+Monday, evening: the polonaise, five smocks with hands on shoulders | carnaval-nl:day:1,clear-night,night,rising:0,4
+Monday, small hours: two smocks walk home, one yawns | carnaval-nl:day:1,clear-night,night,rising,3
+Tuesday, dusk: the straw figure carried out, the lantern lit, the plot dug | carnaval-nl:day:2,partlycloudy,dusk,rising:0,5
+Tuesday, evening: the figure lowered and covered by lantern light, the prince bares his head; then the band's last tune | carnaval-nl:day:2,clear-night,night,rising:0,2
+Ash Wednesday, small hours: a last reveller carries the lantern home | carnaval-nl:after,clear-night,night,rising,1
+Ash Wednesday, morning: a herring lowered by the tail, the smock drying on the line | carnaval-nl:after,cloudy,morning,rising,6
+Ash Wednesday, dusk: the smock taken off the line and carried home | carnaval-nl:after,cloudy,dusk,5
+Sunday, afternoon (phone, shoot at 390): the float with two onlookers | carnaval-nl:day:0,sunny,afternoon,9
+Monday, evening, hot (phone, shoot at 390): three in the polonaise, sunglasses | carnaval-nl:day:1,clear-night,night,rising:0,hot,31

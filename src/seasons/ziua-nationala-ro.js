@@ -260,7 +260,7 @@ function standOn(run, id, sp, zone, at, avoid, draw) {
     id, zone, at, w: sp.w, h: sp.h, inset: 12, sink: 2,
     data: { cards: new Set() },
     pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 60 && !avoid().has(c.el)),
-    draw, grow: (box) => box.el.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 450, easing: "ease-out" }),
+    draw, grow: (box) => settleIn(run, box, { ms: 450 }),
   });
 }
 

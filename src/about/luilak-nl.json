@@ -1,0 +1,38 @@
+{
+  "id": "luilak-nl",
+  "summary": "Luilak is the Saturday before Pentecost in Noord-Holland. Very early, often from four or five in the morning, children and teenagers go through the streets making as much noise as they can to wake everyone who is still asleep. A luilak is a lazybones: whoever is up and out this early shows that they are not one. The custom is centuries old.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Luilak, the Saturday before Pentecost: waking the street",
+      "phases": {
+        "small": ["wake", "ride"],
+        "dawn": ["wake", "ride", "knock"],
+        "morning": ["knock", "ride", "wake"],
+        "afternoon": "quiet",
+        "dusk": "quiet",
+        "night": "quiet"
+      }
+    }
+  ],
+  "scenes": {
+    "wake": "Children bang a saucepan with a wooden spoon and clash two lids under a shuttered window, and at dawn a third child blows a tin horn, until a lamp comes on behind the shutters and a sleepy neighbour opens up, yawns, rubs an eye and waves. The din is drawn as small marks and shaking shutters. Early risers wake the sleepers to show they are no lazybones; both sources describe the pots and pans. The nightcap is the show's own picture of a sleeper.",
+    "ride": "A child cycles along the bottom of the screen dragging a string of rattling tin cans, while two children on the cards stop and bang in time. NH Nieuws describes children tying pots, pans and cans to their bicycles and riding through the streets in the early hours.",
+    "knock": "A sound sleeper needs more: the first bursts only make the curl of sleep bigger, so a child knocks on the shutter and then everyone bangs at once, until the lamp comes on and the neighbour with the hair on end opens up. Rodi Media names blowing horns and knocking on windows and doors among the ways the street is woken.",
+    "quiet": "Later in the day the street is quiet: the pan and the lids go home under an arm and the neighbour waves from the open window; at dusk the shutters are pulled to, and in the evening the lamp behind them goes out. Now and then the cyclist rides by slowly with the cans hung on the carrier. This ending is the show's own: the custom itself belongs to the early morning."
+  },
+  "weather": {
+    "rain": "In rain the children carry umbrellas, the neighbour holds a palm out of the window and waves from behind one leaf, and the cyclist rides hunched.",
+    "storm": "In a storm two children hurry past under umbrellas with one clash, and a shutter opens for a moment and shuts again.",
+    "snow": "In snow the roof tiles and the sill turn white, the cyclist rides hunched and slowly, and a puff of snow flies up behind the cans.",
+    "fog": "In fog the lamp behind the shutters is already on when the children arrive, and the bicycle lamp is lit by day.",
+    "freezing": "On ice a child slips and the pans clatter; the neighbour hugs both arms, waves once and shuts the window at once.",
+    "warm": "On a warm morning the window is found ajar and the neighbour stays leaning on the sill until the children have gone.",
+    "hot": "In the heat the shutters stay half closed in the afternoon and the neighbour waves from the gap."
+  },
+  "sources": [
+    { "publisher": "NH Nieuws", "title": "Luilak: een gehaat en geliefd Noord-Hollands kwajongensfeest (2018)", "url": "https://www.nhnieuws.nl/nieuws/224901/Luilak-een-gehaat-en-geliefd-Noord-Hollands-kwajongensfeest" },
+    { "publisher": "Rodi Media", "title": "Luilak 2026: wat is het en waarom vieren we het?", "url": "https://www.rodi.nl/denhelder/nieuws/341229/luilak-2026-wanneer-betekenis-traditie" },
+    { "publisher": "WinCalendar", "title": "Kalender mei 2029 met feestdagen", "url": "https://www.wincalendar.com/kalender/Nederland/mei-2029" }
+  ]
+}

@@ -48,15 +48,17 @@ body{font-family:${css(font) || "Roboto,Noto,sans-serif"};font-size:14px;color:v
 
 // Pure: the cut-down hass the frame's card gets: the weather entity's and
 // the sun's states (as the card would pick them), the home's location and
-// time zone, dark mode, the language. Nothing to call or subscribe with.
+// time zone, dark mode, the language. Nothing to call or subscribe with. A
+// config only when the hass has one, so that the frame's card picks the
+// same sun as the cards on the page (card/20-card.js sunOf).
 function frameHass(h, cfg) {
-  const states = (h && h.states) || {}, c = (h && h.config) || {}, out = {};
+  const states = (h && h.states) || {}, c = h && h.config && typeof h.config === "object" ? h.config : null, out = {};
   for (const id of [weatherEntity(cfg && cfg.entity, states), (cfg && typeof cfg.sun === "string" && cfg.sun) || CONFIG_DEFAULTS.sun]) {
     if (id && states[id]) out[id] = states[id];
   }
-  const config = {};
-  for (const k of ["latitude", "longitude", "elevation", "time_zone", "country", "unit_system"]) if (c[k] !== undefined) config[k] = c[k];
-  return { states: out, config, themes: { darkMode: !!(h && h.themes && h.themes.darkMode) }, language: (h && h.language) || "en", locale: (h && h.locale) || undefined };
+  const config = c ? {} : undefined;
+  if (c) for (const k of ["latitude", "longitude", "elevation", "time_zone", "country", "unit_system"]) if (c[k] !== undefined) config[k] = c[k];
+  return { states: out, ...(config ? { config } : {}), themes: { darkMode: !!(h && h.themes && h.themes.darkMode) }, language: (h && h.language) || "en", locale: (h && h.locale) || undefined };
 }
 
 class PreviewFrame {

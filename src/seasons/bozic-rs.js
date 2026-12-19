@@ -506,7 +506,7 @@ function chooseRoles(cards, st, pass) {
   const ok = pass ? cards.filter((c) => pass.has(c.el)) : [], pool = ok.length ? ok : cards, has = (el) => !!el && cards.some((c) => c.el === el);
   if (!has(st.hearthEl)) {
     const up = upperCards(pool, 200), list = up.length ? up : upperCards(pool, 90).length ? upperCards(pool, 90) : pool;
-    const c = list.slice().sort((a, b) => b.width - a.width)[0];
+    const c = blankFirst(list.slice().sort((a, b) => b.width - a.width), () => ({ w: HEARTH_W, up: sprites().hearth.h + EMBER_ROOM - 2 }))[0];
     st.hearthEl = c ? c.el : null;
   }
   // the nearest cards to the hearth's, so that a walk over the cards (which

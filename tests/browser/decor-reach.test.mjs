@@ -35,13 +35,6 @@ const h = harness();
 const { shows: SHOWS } = splitByShow("decor-reach", seasonFiles().map((s) => s.id));
 const PAGE = { mode: "window", query: { demo: "home" } };
 const WIDTHS = [1280, 390];
-// Known gaps, shows outside the 0.3.0 work on this rule (docs/BACKLOG.md):
-// their decoration stands in a blank spot, then draws past its own box over
-// the card above. Those hits are reported, not counted; everything else is.
-const KNOWN = {
-  "sf-ilie-ro": [/^honey at /, "the honey drops in from 18 px above its box"],
-  "siebenschlaefer-de": [/^siebenschlaefer-nest at /, "the Zs rise about 26 px over the nest's box"],
-};
 // The shows whose card choice follows the rule (0.3.0), and the part each is checked in.
 const OWN = ["dragobete-ro", "armindeni-ro", "santo-antonio-pt", "a-festa-pt", "junii-brasovului-ro", "sao-joao-pt"];
 const PARTS = {};
@@ -178,11 +171,9 @@ describe("tall decorations stand where the card above is empty, every show (#81)
       const [a, b] = await Promise.all([run(p), run(p2)]);
       console.log(`# ${id} (${part}): 1280 px ${a.samples} samples, ${a.checked} boxes checked; 390 px ${b.samples} samples, ${b.checked} boxes checked`);
       assert.deepEqual(p2.errs, [], "390 px: no page errors");
-      const [re, gap] = KNOWN[id] || [], known = (x) => !!re && re.test(x);
       for (const [w, r] of [[WIDTHS[0], a], [WIDTHS[1], b]]) {
         assert.ok(r.samples >= 5, `${w} px: ${r.samples} samples`);
-        if (r.bad.some(known)) console.log(`# ${id}: ${w} px, known gap (${gap}): ${r.bad.filter(known).join("; ")}`);
-        assert.deepEqual(r.bad.filter((x) => !known(x)), [], `${w} px: a decoration over text where a blank spot was free`);
+        assert.deepEqual(r.bad, [], `${w} px: a decoration over text where a blank spot was free`);
         assert.deepEqual(r.choice, [], `${w} px: a card with no blank spot chosen while another had one`);
         assert.deepEqual(r.off, [], `${w} px: a prop along a card's top stays on its card`);
       }

@@ -211,10 +211,9 @@ function prop(run, id, o = {}) {
     },
     // settles in place from its foot, never above its box (a box lowered
     // onto a stand-in card has its top on the keep-clear line)
-    grow: (box) => { box.el.style.transformOrigin = "50% 100%"; return run.fx(box.el, SETTLE, { duration: 500, easing: "ease-out" }); },
+    grow: (box) => settleIn(run, box),
   }));
 }
-const SETTLE = [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.08,.92)", opacity: 1, offset: 0.7 }, { transform: "scale(1,1)", opacity: 1 }];
 const candlesLit = (box) => (box.data.lit != null ? box.data.lit : lampsLit(box.ctx) ? 4 : 0);
 function scenery(run, ctx, p) {
   const W = run.wd;
@@ -234,7 +233,7 @@ function scenery(run, ctx, p) {
 }
 function steam(run, d, n = 4) {
   const box = d && !d.dead && firstBox(d), S = sprites();
-  if (box && box.card.room >= 40 && DECOR.state === "shown") for (let k = 0; k < n; k++) rise(run, box.el, S.steam, box.w * (0.25 + 0.5 * (k / n)), 2, { up: 12, ms: 1600, delay: k * 300, dx: 3 });
+  if (box && DECOR.state === "shown") for (let k = 0; k < n; k++) rise(run, box.el, S.steam, box.w * (0.25 + 0.5 * (k / n)), 2, { up: 12, ms: 1600, delay: k * 300, dx: 3 });
 }
 
 // ---- the people
@@ -417,6 +416,6 @@ defineSeason({
   },
   internals: {
     ART, WD_PAL, PEOPLE, KID, ADULT, WREATH, CALENDAR, CAL_ORDER, BARBARA, BISCUITS, SUPPER, GOOSE, DOOR, TRAY, BOWL, PLATTER, NOTE,
-    WD_TREE, WD_SPIRE, BELL, GIFTS, WANT, OPEN, LIT, SHUT, STAND, REACH, CANDLE_X, SETTLE, plan, weatherOf, people, sprites,
+    WD_TREE, WD_SPIRE, BELL, GIFTS, WANT, OPEN, LIT, SHUT, STAND, REACH, CANDLE_X, plan, weatherOf, people, sprites,
   },
 });

@@ -7,8 +7,8 @@
 // keyboard use, the whole-number fields, the requests (the editor file once,
 // only after the shell is shown, from the card's folder; nothing else), no
 // storage, reduced motion, and nothing left behind. The today card's editor
-// on a mock dashboard: Save moves the settings into the Skyfolk card, and
-// every case where it cannot. Then a preview picked in the editor, on the
+// on a mock dashboard: a pointer to the Skyfolk card's, in every case, that
+// hands the dialog nothing. Then a preview picked in the editor, on the
 // mock dashboard: one window after the dialog has closed, never while it is
 // open. And the dev build's editor with its own names.
 import { describe, test } from "node:test";
@@ -123,11 +123,11 @@ for (const haform of [true, false]) {
       assert.equal(got.form, haform ? "ha-form" : "sf-form");
       assert.equal(got.rows, 8, "the list opens short, on the holidays followed");
       assert.equal(got.count, `The next 8 of ${n.romania} holidays`);
-      assert.deepEqual([got.country, got.choices], ["followed", ["Followed countries", "All countries"]]);
-      assert.deepEqual(got.filters, [["Country", "Followed countries", false], ["Kind", "Any kind", false], ["State", "On and off", false]], "the dropdowns name themselves, no side labels");
+      assert.deepEqual([got.country, got.choices], ["followed", ["Followed calendars", "All calendars"]]);
+      assert.deepEqual(got.filters, [["Calendar", "Followed calendars", false], ["Kind", "Any kind", false], ["State", "On and off", false]], "the dropdowns name themselves, no side labels");
       assert.deepEqual([...got.everyday].sort(), ["fireflies", "snowman"]);
       assert.deepEqual(got.cals, [["romania", true, true]], "one row per country followed, both halves pressed");
-      assert.deepEqual(got.add, ["", ...(await p.evaluate(() => Object.keys(sfTest.CULTURES).filter((c) => c !== "romania")))]);
+      assert.deepEqual(got.add, ["", ...(await p.evaluate(() => sfTest.CALENDAR_ORDER.filter((c) => c !== "romania")))]);
       assert.equal(got.chips, false, "no region chips");
       assert.deepEqual(got.bulk, [], "no Check all or Uncheck all");
       assert.deepEqual([got.also, got.note, got.bad, got.mins, got.unk, got.reset], [true, true, true, true, true, true], "the rhythm's minutes only while breaks are on");
@@ -152,15 +152,15 @@ for (const haform of [true, false]) {
         await p.evaluate(() => haForm("sky").fire({ intensity: 50, band_strength: 100, phase_strength: 100 }));
         const c = await p.evaluate(() => ({ changes: window.changes, leaks: window.leaks }));
         assert.equal(c.changes.length, 1);
-        assert.deepEqual(c.changes[0], { config: { type: "custom:skyfolk-card", intensity: 50, play_minutes: 2, versions: { intensity: 2 } }, bubbles: true, composed: true });
+        assert.deepEqual(c.changes[0], { config: { type: "custom:skyfolk-card", intensity: 50, play_minutes: 2, shows: { cultures: ["romania"] }, versions: { intensity: 2 } }, bubbles: true, composed: true });
         assert.deepEqual(c.leaks, [], "the form's own value-changed stays inside the editor");
         await p.evaluate(() => window.ed.setConfig(window.changes[0].config));
         assert.deepEqual(await p.evaluate(() => haForm("sky").data), { intensity: 50, band_strength: 100, phase_strength: 100 });
         await p.evaluate(() => haForm("weather").fire({ entity: "weather.home", feels_like: true }));
         await p.evaluate(() => haForm("weather").fire({ entity: undefined, feels_like: true }));
         const last = await p.evaluate(() => window.changes.map((x) => x.config));
-        assert.deepEqual(last[1], { type: "custom:skyfolk-card", entity: "weather.home", intensity: 50, play_minutes: 2, versions: { intensity: 2 } });
-        assert.deepEqual(last[2], { type: "custom:skyfolk-card", intensity: 50, play_minutes: 2, versions: { intensity: 2 } });
+        assert.deepEqual(last[1], { type: "custom:skyfolk-card", entity: "weather.home", intensity: 50, play_minutes: 2, shows: { cultures: ["romania"] }, versions: { intensity: 2 } });
+        assert.deepEqual(last[2], { type: "custom:skyfolk-card", intensity: 50, play_minutes: 2, shows: { cultures: ["romania"] }, versions: { intensity: 2 } });
       }, { haform, cfg: { type: "custom:skyfolk-card", play_minutes: 2, intensity: 80, versions: { intensity: 2 } } });
     } else {
       edTest("the editor's own form: entity list, switch and slider work and write the canonical config", async (p) => {
@@ -189,9 +189,9 @@ for (const haform of [true, false]) {
         await p.locator('[data-slot="sky"] sf-form input[data-name="intensity"]').dispatchEvent("change");
         const changes = await p.evaluate(() => window.changes.map((c) => c.config));
         assert.deepEqual(changes, [
-          { type: "custom:skyfolk-card", entity: "weather.home" },
-          { type: "custom:skyfolk-card", entity: "weather.home", feels_like: false },
-          { type: "custom:skyfolk-card", entity: "weather.home", intensity: 70, feels_like: false, versions: { intensity: 2 } },
+          { type: "custom:skyfolk-card", entity: "weather.home", shows: { cultures: ["romania"] } },
+          { type: "custom:skyfolk-card", entity: "weather.home", feels_like: false, shows: { cultures: ["romania"] } },
+          { type: "custom:skyfolk-card", entity: "weather.home", intensity: 70, feels_like: false, shows: { cultures: ["romania"] }, versions: { intensity: 2 } },
         ]);
         assert.deepEqual(await p.evaluate(() => window.leaks), []);
       }, { haform });
@@ -209,7 +209,7 @@ for (const haform of [true, false]) {
       assert.equal(await search.evaluate((s) => s.maxLength), 64);
       await search.fill("");
       // the dropdowns; one group named: its switch over the list
-      await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("serbia");
+      await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("serbia");
       await p.getByRole("combobox", { name: "Kind", exact: true }).selectOption("national");
       const sr = await p.evaluate(() => sfTest.SEASONS.filter((s) => (s.cultures || []).includes("serbia") && sfTest.holidayKind(s) === "national").map((s) => s.id).sort());
       assert.deepEqual((await p.evaluate(() => $rows(0))).sort(), sr);
@@ -219,7 +219,7 @@ for (const haform of [true, false]) {
       assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania", "serbia/national"] });
       await p.evaluate(() => window.ed.setConfig($last().config));
       assert.equal(await p.evaluate(() => $list(0).querySelector(".grp input").checked), true);
-      await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
+      await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("");
       assert.equal(await p.evaluate(() => $list(0).querySelector(".grp").hidden), true, "a kind alone names no group");
       await p.getByRole("combobox", { name: "Kind", exact: true }).selectOption("");
       await p.getByRole("combobox", { name: "State", exact: true }).selectOption("on");
@@ -255,8 +255,8 @@ for (const haform of [true, false]) {
     edTest("countries: Add a country, the National and Regional toggle buttons, the remove button, both off removes it; keyboard, names and focus", async (p) => {
       await ready(p);
       await helpers(p);
-      assert.equal(await p.evaluate(() => $ed(".tc").textContent), "Countries");
-      await p.getByLabel("Add a country").selectOption("france");
+      assert.equal(await p.evaluate(() => $ed(".tc").textContent), "Calendars");
+      await p.getByLabel("Add a calendar").selectOption("france");
       assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania", "france"] });
       await p.evaluate(() => window.ed.setConfig($last().config));
       const fr = await p.evaluate(() => [...$ed('.cal[data-calendar="france"]').querySelectorAll("button")].map((i) => [i.textContent, i.getAttribute("aria-pressed"), i.getAttribute("aria-label")]));
@@ -273,14 +273,14 @@ for (const haform of [true, false]) {
       // keyboard: Enter on National: both off removes the country, the focus goes to Add a country
       await p.getByRole("button", { name: /^National \d+, France$/ }).focus();
       await p.keyboard.press("Enter");
-      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card" }, "both off: the country is gone");
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", shows: { cultures: ["romania"] } }, "both off: the country is gone (the calendars stay written down)");
       await p.evaluate(() => window.ed.setConfig($last().config));
       assert.equal(await p.evaluate(() => $focus() === $ed(".addsel")), true);
       // the remove button
-      await p.getByLabel("Add a country").selectOption("serbia");
+      await p.getByLabel("Add a calendar").selectOption("serbia");
       await p.evaluate(() => window.ed.setConfig($last().config));
       await p.getByRole("button", { name: "Remove Serbia" }).click();
-      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card" });
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", shows: { cultures: ["romania"] } });
       await p.evaluate(() => window.ed.setConfig($last().config));
       // keyboard on a holiday's checkbox
       const box = p.getByRole("checkbox", { name: "Moș Nicolae" });
@@ -288,12 +288,12 @@ for (const haform of [true, false]) {
       assert.equal(await box.evaluate((b) => b.getRootNode().getElementById(b.getAttribute("aria-describedby")).textContent), "Romania · National");
       await box.focus();
       await p.keyboard.press("Space");
-      assert.deepEqual(await p.evaluate(() => $last().config.shows), { holidays: { "mos-nicolae-ro": false } });
+      assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania"], holidays: { "mos-nicolae-ro": false } });
       await p.evaluate(() => window.ed.setConfig($last().config));
       assert.equal(await box.evaluate((b) => b.getRootNode().activeElement === b), true, "the focus stays on the checkbox");
       // everyday shows: a short list of switches
       await p.getByRole("switch", { name: "Snowman" }).click();
-      assert.deepEqual(await p.evaluate(() => $last().config.shows), { holidays: { "mos-nicolae-ro": false }, everyday: { snowman: false } });
+      assert.deepEqual(await p.evaluate(() => $last().config.shows), { cultures: ["romania"], holidays: { "mos-nicolae-ro": false }, everyday: { snowman: false } });
     }, { haform });
 
     edTest("the editor file is requested once, only after the shell is shown, from the card's folder; nothing else; no storage; nothing left behind", async (p) => {
@@ -326,14 +326,14 @@ for (const haform of [true, false]) {
       await helpers(p);
       await p.getByText("Rhythm", { exact: true }).click();
       await p.getByRole("switch", { name: "Take breaks" }).click();
-      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", breaks: true });
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", breaks: true, shows: { cultures: ["romania"] } });
       await p.evaluate(() => window.ed.setConfig($last().config));
       const play = p.getByLabel("Play for (minutes)"), rest = p.getByLabel("Rest for (minutes)");
       assert.equal(await play.isVisible(), true);
       assert.equal(await play.inputValue(), "1");
       await play.fill("");
       await play.pressSequentially("5");
-      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", breaks: true, play_minutes: 5 });
+      assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", breaks: true, play_minutes: 5, shows: { cultures: ["romania"] } });
       await play.pressSequentially("a");
       assert.equal(await play.inputValue(), "5", "a letter is dropped as it arrives");
       await play.fill("");
@@ -387,11 +387,11 @@ describe("the editor, other cases", () => {
     await ready(p);
     await helpers(p);
     const got = await p.evaluate(() => ({ unk: [...window.ed.shadowRoot.querySelectorAll(".unk li")].map((li) => li.firstChild.textContent), reset: $ed(".rs").textContent, first: window.changes[0] && window.changes[0].config }));
-    assert.deepEqual(got.unk, ["country atlantis", "holiday zz-future"]);
+    assert.deepEqual(got.unk, ["calendar atlantis", "holiday zz-future"]);
     assert.match(got.reset, /^Reset by an update: Take breaks and Animation strength\. The value stored before has no effect now; it is dropped when you change any setting and save\.$/, "a decimal of before the percents (intensity 0.5) too");
     assert.equal(got.first, undefined, "opening hands the dialog nothing, so Cancel asks nothing");
-    await p.getByRole("button", { name: "Remove country atlantis" }).click();
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, feels_like: false, shows: { holidays: { "zz-future": true } } }, "the first change: the old values go from the text too");
+    await p.getByRole("button", { name: "Remove calendar atlantis" }).click();
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, feels_like: false, shows: { cultures: ["romania"], holidays: { "zz-future": true } } }, "the first change: the old values go from the text too");
     assert.match(await p.evaluate(() => $ed(".rs").textContent), /^Reset by an update: .*Take breaks/, "the note stays");
     await p.evaluate(() => window.ed.setConfig($last().config));
     assert.equal(await p.evaluate(() => !!$ed(".adv .rst")), true, "Reset all is at the end of Advanced");
@@ -402,18 +402,21 @@ describe("the editor, other cases", () => {
     assert.equal(await p.evaluate(() => $last().config.feels_like), false);
     await p.getByRole("button", { name: "Reset all", exact: true }).click();
     await p.getByRole("button", { name: "Reset all settings" }).click();
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, entity: "weather.backyard" }, "type, Home Assistant's own keys, the first weather entity, and the home's country (Romania: nothing to write)");
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", grid_options: { columns: 12 }, entity: "weather.backyard" }, "type, Home Assistant's own keys, the first weather entity; nothing about the shows (the card follows its home's calendar)");
     assert.equal(await p.evaluate(() => $focus() === $ed(".ra")), true, "the focus back on Reset all");
   }, { haform: true, cfg: { type: "custom:skyfolk-card", grid_options: { columns: 12 }, intensity: 0.5, feels_like: false, breaks: true, versions: { breaks: 9 }, shows: { cultures: ["romania", "atlantis"], holidays: { "zz-future": true } } } });
 
-  edTest("Reset all lands on the home's country (Portugal here), as a new card from the picker would", async (p) => {
+  edTest("Reset all lands on the home's calendar (Portugal here), as a new card from the picker would: nothing written about the shows", async (p) => {
     await p.evaluate(() => { window.hass = { ...window.hass, config: { country: "PT" } }; window.openEditor(); });
     await ready(p);
     await helpers(p);
     await p.evaluate(() => $open(".adv"));
     await p.getByRole("button", { name: "Reset all", exact: true }).click();
     await p.getByRole("button", { name: "Reset all settings" }).click();
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", entity: "weather.backyard", shows: { cultures: ["portugal"] } });
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", entity: "weather.backyard" });
+    await p.evaluate(() => window.ed.setConfig($last().config));
+    assert.match(await p.evaluate(() => $ed(".lbl").textContent), /^Portugal · \d+ holidays on$/, "a Portuguese home's bare card follows Portugal");
+    assert.deepEqual(await p.evaluate(() => [...$ed(".cals").children].map((c) => c.dataset.calendar)), ["portugal"]);
     assert.deepEqual(await p.evaluate(() => $last().config), await p.evaluate(() => ({ type: "custom:skyfolk-card", ...customElements.get("skyfolk-card").getStubConfig(window.hass) })), "the picker's stub");
   }, { haform: true, query: { later: "1" }, cfg: { type: "custom:skyfolk-card", intensity: 80, versions: { intensity: 2 }, shows: { cultures: ["france"], holidays: { "paste-ro": true } } } });
 
@@ -448,6 +451,24 @@ describe("the editor, other cases", () => {
     assert.deepEqual(await p.evaluate(() => window.changes.length), 0, "a warning writes nothing");
   }, { haform: true, query: { later: "1" } });
 
+  edTest("no sun entity and no location in Home Assistant: the warning says the sky follows a fixed day of 07:00 to 19:00 and where the location is set; a location brings the usual words back; with the sun entity there and the location 0, 0 it says the fixed day too", async (p) => {
+    const ns = () => p.evaluate(() => { const w = window.ed.shadowRoot.querySelector(".adv .ns"); return w.hidden ? null : w.textContent; });
+    await p.evaluate(() => { const { "sun.sun": _, ...states } = window.hass.states; window.hass = { ...window.hass, states }; window.openEditor(); });
+    await ready(p);
+    assert.match(await ns(), /^No sun entity \(sun\.sun\) found: the Sun integration is missing, and no location is set in Home Assistant, so the sky follows a fixed day: sunrise at 07:00, sunset at 19:00\. To set the location: Settings, System, General\./);
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "sun.sun": { entity_id: "sun.sun", state: "unavailable", attributes: {} } } }; window.ed.hass = window.hass; });
+    assert.match(await ns(), /^The sun entity \(sun\.sun\) is unavailable right now, and no location is set in Home Assistant.*fixed day: sunrise at 07:00, sunset at 19:00/);
+    await p.evaluate(() => { window.hass = { ...window.hass, config: { ...window.hass.config, latitude: 52, longitude: 5 } }; window.ed.hass = window.hass; });
+    assert.match(await ns(), /^The sun entity \(sun\.sun\) is unavailable right now\. Until it is back, the card works out the time of day from the home's location/);
+    // the sun entity there, the location 0, 0 (never set): the card follows the fixed day all the same, and the warning says so
+    await p.evaluate(() => { window.hass = { ...window.hass, states: { ...window.hass.states, "sun.sun": { entity_id: "sun.sun", state: "above_horizon", attributes: { elevation: 20, rising: true } } }, config: { ...window.hass.config, latitude: 0, longitude: 0 } }; window.ed.hass = window.hass; });
+    assert.equal(await ns(), "No location is set in Home Assistant, so the sky follows a fixed day: sunrise at 07:00, sunset at 19:00. To set the location: Settings, System, General.");
+    assert.equal(await p.evaluate(() => window.ed.shadowRoot.querySelector(".adv .sv").textContent), "⚠ No location set", "the closed header says so");
+    await p.evaluate(() => { window.hass = { ...window.hass, config: { ...window.hass.config, latitude: 52, longitude: 5 } }; window.ed.hass = window.hass; });
+    assert.equal(await ns(), null, "a real location and the sun entity: no warning");
+    assert.deepEqual(await p.evaluate(() => window.changes.length), 0, "a warning writes nothing");
+  }, { haform: true, query: { later: "1", loc: "none" } });
+
 
   // Shows without the sky (docs/DECISIONS.md, "Shows without the sky").
   edTest("\"Sky and weather\" leads the Sky section: off hides the sliders (their values kept) and writes only sky: false; the texts follow; on again leaves it out", async (p) => {
@@ -467,7 +488,7 @@ describe("the editor, other cases", () => {
       words: ["Colour the sky by the \"feels like\" temperature", "Off: no shows; the sky stays"], data: [{ sky: true }, { intensity: 80, band_strength: 100, phase_strength: 100 }],
     });
     await p.evaluate(() => haForm("skyon").fire({ sky: false }));
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", sky: false, intensity: 80, versions: { intensity: 2 } });
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", sky: false, intensity: 80, shows: { cultures: ["romania"] }, versions: { intensity: 2 } });
     assert.deepEqual(await look(), {
       first: "skyon", sliders: true, both: null, line: "The strip and the shows follow this weather.", head: "Off: the dashboard keeps its own background",
       words: ["Use the \"feels like\" temperature", "Off: no shows; the weather strip stays"], data: [{ sky: false }, { intensity: 80, band_strength: 100, phase_strength: 100 }],
@@ -475,7 +496,7 @@ describe("the editor, other cases", () => {
     await p.evaluate(() => haForm("seasonal").fire({ seasonal: false }));
     assert.equal((await look()).both, "The sky and the shows are both off: only the weather strip shows.");
     await p.evaluate(() => haForm("skyon").fire({ sky: true }));
-    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", intensity: 80, seasonal: false, versions: { intensity: 2 } }, "on is the default: left out");
+    assert.deepEqual(await p.evaluate(() => $last().config), { type: "custom:skyfolk-card", intensity: 80, seasonal: false, shows: { cultures: ["romania"] }, versions: { intensity: 2 } }, "on is the default: left out");
     const back = await look();
     assert.deepEqual([back.sliders, back.both, back.line, back.head], [false, null, null, "Animation 80%"]);
     // Reset all leaves it unset
@@ -490,20 +511,20 @@ describe("the editor, other cases", () => {
     assert.deepEqual(await labels(), ["Weather entity", "Colour the sky by the \"feels like\" temperature"]);
     await p.getByText("Sky", { exact: true }).click();
     await p.getByRole("checkbox", { name: "Sky and weather" }).uncheck();
-    assert.deepEqual(await p.evaluate(() => window.changes.map((c) => c.config)), [{ type: "custom:skyfolk-card", sky: false }]);
+    assert.deepEqual(await p.evaluate(() => window.changes.map((c) => c.config)), [{ type: "custom:skyfolk-card", sky: false, shows: { cultures: ["romania"] } }]);
     assert.equal(await p.locator('[data-slot="sky"] sf-form input[data-name="intensity"]').isVisible(), false, "the sliders are not shown");
     assert.deepEqual(await labels(), ["Weather entity", "Use the \"feels like\" temperature"]);
     await p.getByRole("checkbox", { name: "Sky and weather" }).check();
-    assert.deepEqual(await p.evaluate(() => window.changes[1].config), { type: "custom:skyfolk-card" });
+    assert.deepEqual(await p.evaluate(() => window.changes[1].config), { type: "custom:skyfolk-card", shows: { cultures: ["romania"] } });
     assert.equal(await p.locator('[data-slot="sky"] sf-form input[data-name="intensity"]').isVisible(), true);
     assert.deepEqual(await labels(), ["Weather entity", "Colour the sky by the \"feels like\" temperature"]);
   }, { cfg: { type: "custom:skyfolk-card" } });
 
   // A view's own background wins over the sky (docs/DECISIONS.md, "The sky"):
   // the editor says so under the switch, read from the view's configuration
-  // or from the page, and writes nothing.
-  const VIEW_LINE = "This view has its own background image, which covers the sky. Remove it in the view's settings to see the sky.";
-  const viewLook = (p) => p.evaluate(() => ({ line: $ed(".vb").hidden ? null : $ed(".vb").textContent, after: $ed(".vb").previousElementSibling.dataset.slot, head: $ed(".sky .sv").textContent, open: $ed(".sky").open }));
+  // or from the page, and writes nothing; its tooltip offers the two ways out.
+  const VIEW_LINE = "This view has its own background image, which covers the sky.";
+  const viewLook = (p) => p.evaluate(() => ({ line: $ed(".vb").hidden ? null : $ed(".vt").textContent, after: $ed(".vb").previousElementSibling.dataset.slot, head: $ed(".sky .sv").textContent, open: $ed(".sky").open }));
   edTest("a view with its own background (its configuration): one line under the switch in the info look, the Sky section's header says it (no warning look) and opens once; none with the sky off", async (p) => {
     await ready(p);
     await helpers(p);
@@ -532,6 +553,114 @@ describe("the editor, other cases", () => {
     await helpers(p);
     assert.deepEqual(await viewLook(p), { line: null, after: "skyon", head: "Default strengths", open: false });
   }, { query: { viewbg: "", dash: JSON.stringify({ views: [{ title: "Home", background: { opacity: 40 }, cards: [] }, { background: "url(x)", cards: [] }] }) } });
+  // The card's rule (core/78-view-background.js): the page wins whenever it
+  // has a hui-view-background; the configuration only without one.
+  edTest("the page's view background decides when there is one: an image in the configuration but none painted, no line; one that does not fill the view (Fit view, no repeat), no line; the configuration only without one on the page", async (p) => {
+    await ready(p);
+    await helpers(p);
+    assert.equal((await viewLook(p)).line, null, "the page paints nothing: the configuration's image is not counted");
+    await p.evaluate(() => { window.viewBg.style.setProperty("--view-background", "center / contain no-repeat url('/local/bg.png')"); window.ed.setConfig({ type: "custom:skyfolk-card" }); });
+    assert.equal((await viewLook(p)).line, null, "Fit view, not repeated: the sky shows around it");
+    await p.evaluate(() => { window.viewBg.style.setProperty("--view-background", "center / contain repeat url('/local/bg.png')"); window.ed.setConfig({ type: "custom:skyfolk-card" }); });
+    assert.equal((await viewLook(p)).line, VIEW_LINE, "repeated, it fills the view");
+    await p.evaluate(() => { window.viewBg.style.setProperty("--view-background-opacity", "50%"); window.ed.setConfig({ type: "custom:skyfolk-card" }); });
+    assert.equal((await viewLook(p)).line, null, "at 50% the sky shows through");
+    await p.evaluate(() => { window.viewBg.remove(); window.ed.setConfig({ type: "custom:skyfolk-card" }); });
+    assert.equal((await viewLook(p)).line, VIEW_LINE, "no view background on the page: the configuration's image counts");
+    assert.equal(await p.evaluate(() => window.changes.length), 0);
+  }, { query: { viewbg: "", dash: JSON.stringify({ views: [{ title: "Home", background: { image: "/local/bg.png" }, cards: [{ type: "custom:skyfolk-card" }] }] }) } });
+
+  // The tooltip, a disclosure: opened by hover, a tap, Enter or Space (not
+  // by the focus alone); the two ways out; "Turn off the sky" writes sky: false only when clicked.
+  const BG_DASH = { query: { dash: JSON.stringify({ views: [{ title: "Home", background: { image: { media_content_id: "media-source://media_source/local/bg.png" } }, cards: [{ type: "custom:skyfolk-card" }] }] }) } };
+  const tipLook = (p) => p.evaluate(() => {
+    const q = $ed(".vq"), t = $ed(".tip");
+    return { open: !t.hidden, expanded: q.getAttribute("aria-expanded"), seen: t.getBoundingClientRect().height > 0 };
+  });
+  const TIP_TEXT = [
+    "Keep the image and turn the sky off. The shows and the weather strip stay.",
+    "Turn off the sky",
+    "Or remove the view's background image to see the sky:",
+    "Close this dialog (Save keeps your changes here). If the dashboard is no longer in edit mode, select Edit dashboard at the top right.",
+    "Next to the view's name, select Edit view (the pencil).",
+    "Open the Background tab.",
+    "Under Background image, select Clear picture, or lower Background opacity to let the sky show through (not to 0: Home Assistant then shows the picture in full).",
+    "Select Save, then Done.",
+  ];
+  edTest("the view background's tooltip: closed at first, a disclosure (aria-expanded, aria-controls; no tooltip role, nothing describedby); hover opens it and leaving closes it; a click pins it; nothing written", async (p) => {
+    await ready(p);
+    await helpers(p);
+    const a = await p.evaluate(() => {
+      const q = $ed(".vq"), t = $ed(".tip");
+      return { button: q.textContent, controls: q.getAttribute("aria-controls"), described: q.getAttribute("aria-describedby"), id: t.id, role: t.getAttribute("role"), text: [...t.querySelectorAll("p,button,li")].map((x) => x.textContent) };
+    });
+    assert.deepEqual(a, { button: "What can I do?", controls: "sf-vbtip", described: null, id: "sf-vbtip", role: null, text: TIP_TEXT });
+    assert.deepEqual(await tipLook(p), { open: false, expanded: "false", seen: false });
+    await p.locator(".vq").hover();
+    assert.deepEqual(await tipLook(p), { open: true, expanded: "true", seen: true }, "hover opens it");
+    await p.locator(".tip li").first().hover();
+    assert.equal((await tipLook(p)).open, true, "the pointer inside it keeps it open");
+    await p.mouse.move(5, 5);
+    assert.equal((await tipLook(p)).open, false, "leaving closes it");
+    await p.locator(".vq").click();
+    await p.mouse.move(5, 5);
+    assert.equal((await tipLook(p)).open, true, "a click pins it");
+    await p.locator(".vq").click();
+    assert.equal((await tipLook(p)).open, false, "a second click closes it");
+    assert.equal(await p.evaluate(() => window.changes.length), 0, "it writes nothing");
+  }, { haform: true, ...BG_DASH });
+  edTest("the view background's tooltip by keyboard: focus alone opens nothing, Enter and Space open it at the first press and close it at the next, Tab reaches Turn off the sky, Escape closes it (default prevented, not reaching the dialog) with the focus back on its button; Turn off the sky writes sky: false once", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await p.evaluate(() => {
+      window.escaped = 0;
+      window.host.addEventListener("keydown", (e) => { if (e.key === "Escape") window.escaped++; });
+      window.addEventListener("keydown", (e) => { if (e.key === "Escape") window.esc = e; }, true);
+    });
+    await p.locator(".vq").focus();
+    assert.deepEqual(await tipLook(p), { open: false, expanded: "false", seen: false }, "the focus alone opens nothing");
+    await p.keyboard.press("Enter");
+    assert.deepEqual(await tipLook(p), { open: true, expanded: "true", seen: true }, "Enter opens it at the first press");
+    await p.keyboard.press("Enter");
+    assert.equal((await tipLook(p)).open, false, "the next Enter closes it");
+    await p.keyboard.press("Space");
+    assert.equal((await tipLook(p)).open, true, "Space opens it at the first press");
+    await p.keyboard.press("Space");
+    assert.equal((await tipLook(p)).open, false, "the next Space closes it");
+    await p.keyboard.press("Enter");
+    await p.keyboard.press("Tab");
+    assert.equal(await p.evaluate(() => $focus().className), "skyoff");
+    await p.keyboard.press("Escape");
+    assert.equal((await tipLook(p)).open, false);
+    assert.equal(await p.evaluate(() => [window.escaped, window.esc.defaultPrevented, $focus().className]).then((x) => x.join()), "0,true,vq", "the Escape stays with the tooltip, its default prevented (a native dialog would close); the focus back on its button");
+    await p.keyboard.press("Enter");
+    assert.equal((await tipLook(p)).open, true, "Enter opens it again");
+    await p.keyboard.press("Tab");
+    assert.equal(await p.evaluate(() => $focus().className), "skyoff");
+    assert.equal((await tipLook(p)).open, true, "the focus inside it keeps it open");
+    assert.equal(await p.evaluate(() => window.changes.length), 0);
+    await p.keyboard.press("Enter");
+    assert.deepEqual(await p.evaluate(() => window.changes.map((c) => c.config)), [{ type: "custom:skyfolk-card", sky: false, shows: { cultures: ["romania"] } }], "one config-changed, the card's own, sky: false");
+    assert.deepEqual(await viewLook(p), { line: null, after: "skyon", head: "Off: the dashboard keeps its own background", open: true }, "the line goes with the sky");
+    assert.equal(await p.evaluate(() => haForm("skyon").shadowRoot.querySelector('input[data-name="sky"]').checked), false, "the switch follows (not greyed out)");
+    assert.equal(await p.evaluate(() => haForm("skyon").shadowRoot.querySelector('input[data-name="sky"]').disabled), false);
+    assert.equal(await p.evaluate(() => $ed(".say").textContent), "The sky is off. Press Save to keep it.");
+    // the sky on again: the line and its closed tooltip are back
+    await p.evaluate(() => haForm("skyon").fire({ sky: true }));
+    assert.equal((await viewLook(p)).line, VIEW_LINE);
+    assert.deepEqual(await tipLook(p), { open: false, expanded: "false", seen: false });
+  }, { haform: true, ...BG_DASH });
+  edTest("the view background's tooltip by touch: a tap opens it, a tap on its button again closes it", async (p) => {
+    await ready(p);
+    await helpers(p);
+    await p.locator(".vq").tap();
+    assert.deepEqual(await tipLook(p), { open: true, expanded: "true", seen: true });
+    await p.locator(".vq").tap();
+    assert.equal((await tipLook(p)).open, false);
+    await p.locator(".vq").tap();
+    await p.locator(".skyoff").tap();
+    assert.deepEqual(await p.evaluate(() => window.changes.map((c) => c.config)), [{ type: "custom:skyfolk-card", sky: false, shows: { cultures: ["romania"] } }]);
+  }, { haform: true, touch: true, ...BG_DASH });
 
   edTest("Shows off: the lists greyed and the previews off, with the reason", async (p) => {
     await ready(p);
@@ -573,147 +702,43 @@ describe("the editor, other cases", () => {
     assert.deepEqual(p.reqs.filter((r) => /editor\.js/.test(r.url)).map((r) => new URL(r.url).pathname), ["/tests/.build/dev/skyfolk-dev-editor.js"]);
   }, { src: "/tests/.build/dev/skyfolk-dev.js?v=test", tag: "skyfolk-card-dev" });
 });
-describe("the today card's editor: the Skyfolk card's settings, saved into that card", () => {
+describe("the today card's editor on a mock dashboard: a pointer to the Skyfolk card's editor, in every case", () => {
   const T = "custom:skyfolk-today-card", S = "custom:skyfolk-card";
-  const tgt = (p) => p.evaluate(() => { const r = window.ed.shadowRoot; return { text: r.querySelector(".tg").textContent, hidden: r.querySelector(".target").hidden, shows: r.querySelector(".shows").hidden, yaml: r.querySelector(".yaml").hidden ? null : r.querySelector(".yaml").textContent }; });
-  const pw = (p) => p.evaluate(() => { const c = window.todayCard(), l = c && c.shadowRoot && c.shadowRoot.querySelector(".pw"); return l && !l.hidden ? l.textContent : ""; });
-  const opened = async (p) => { await ready(p); await helpers(p); };
-
-  edTest("Save: the dialog writes the today card with a transient key, then the key moves into the Skyfolk card in one more save; the today card stores nothing", async (p) => {
-    await opened(p);
-    const t = await tgt(p);
-    assert.equal(t.hidden, false);
-    assert.equal(t.text, "Editing the Skyfolk card on this view. Save writes these settings into it.");
-    assert.equal(await p.evaluate(() => $ed(".tg").className), "tg tl", "one small grey line when all is well");
-    assert.equal(await p.evaluate(() => window.changes.length), 0, "opening writes nothing");
-    await p.getByLabel("Add a country").selectOption("france");
-    const ch = await p.evaluate(() => $last().config);
-    assert.equal(ch.type, T);
-    assert.deepEqual(ch.save_to_skyfolk_card.path, ["views", 0, "cards", 1]);
-    assert.deepEqual(ch.save_to_skyfolk_card.config, { type: S, intensity: 80, shows: { cultures: ["romania", "france"] }, versions: { intensity: 2 } });
-    await p.evaluate(() => window.save());
-    await until(p, () => window.saves.length === 2);
-    const [first, second] = await p.evaluate(() => window.saves);
-    assert.ok(first.views[0].cards[0].save_to_skyfolk_card, "the dialog's own save holds the key");
-    assert.deepEqual(second.views[0].cards, [{ type: T }, { type: S, intensity: 80, shows: { cultures: ["romania", "france"] }, versions: { intensity: 2 } }], "moved: the Skyfolk card has the settings, the today card is back to its type");
-    await new Promise((r) => setTimeout(r, 2000));
-    assert.equal(await p.evaluate(() => window.saves.length), 2, "no third save");
-    assert.equal(await pw(p), "");
-    // opened again: the settings are read from the Skyfolk card
-    await p.evaluate(() => { window.changes.length = 0; window.openEditor(); });
-    await opened(p);
-    assert.match(await p.evaluate(() => $ed(".lbl").textContent), /^Romania · France/);
-  }, { haform: true, query: { today: "1" } });
-
-  edTest("saved from the code editor while the dialog's own save is still under way: the second save waits for the dialog to close", async (p) => {
-    await opened(p);
-    await p.getByLabel("Add a country").selectOption("france");
-    await p.evaluate(() => window.codeEditor()); // the GUI editor goes; the dialog stays open
-    assert.equal(await p.evaluate(() => window.sfTest.DIALOG.edit), true);
-    const saving = p.evaluate(() => window.save()); // the first save sets the config at once, and answers after 3 s
-    await until(p, () => window.saves.length === 1);
-    await new Promise((r) => setTimeout(r, 2500));
-    assert.equal(await p.evaluate(() => window.saves.length), 1, "no second save while the first is in flight");
-    await saving;
-    await until(p, () => window.saves.length === 2);
-    assert.equal(await p.evaluate(() => window.sfTest.DIALOG.edit), false);
-    assert.deepEqual(await p.evaluate(() => window.saves[1].views[0].cards), [{ type: T }, { type: S, intensity: 80, shows: { cultures: ["romania", "france"] }, versions: { intensity: 2 } }]);
-  }, { haform: true, query: { today: "1", slow: "1" } });
-
-  edTest("Cancel: nothing is saved and nothing moves", async (p) => {
-    await opened(p);
-    await p.getByLabel("Add a country").selectOption("france");
-    await p.evaluate(() => window.cancel());
-    await new Promise((r) => setTimeout(r, 2500));
-    assert.deepEqual(await p.evaluate(() => [window.saves.length, window.lovelace.config.views[0].cards]), [0, [{ type: T }, { type: S, intensity: 80, versions: { intensity: 2 } }]]);
-  }, { haform: true, query: { today: "1" } });
-
-  edTest("several Skyfolk cards: the first that draws is edited, and the editor says so", async (p) => {
-    await opened(p);
-    assert.match((await tgt(p)).text, /^This view has 2 Skyfolk cards: you are editing the first one/);
-    await p.getByLabel("Add a country").selectOption("france");
-    await p.evaluate(() => window.save());
-    await until(p, () => window.saves.length === 2);
-    const cards = await p.evaluate(() => window.saves[1].views[0].cards);
-    assert.deepEqual(cards.slice(1), [{ type: S, intensity: 80, shows: { cultures: ["romania", "france"] }, versions: { intensity: 2 } }, { type: S, intensity: 40, versions: { intensity: 2 } }]);
-  }, { haform: true, query: { today: "1", dash: JSON.stringify({ views: [{ cards: [{ type: T }, { type: S, intensity: 80, versions: { intensity: 2 } }, { type: S, intensity: 40, versions: { intensity: 2 } }] }] }) } });
-
-  edTest("the Skyfolk card on another view (inside a section): named, and saved there", async (p) => {
-    await opened(p);
-    assert.match((await tgt(p)).text, /^This view has no Skyfolk card; you are editing the one on the view "Garden"\./);
-    await p.getByLabel("Add a country").selectOption("france");
-    await p.evaluate(() => window.save());
-    await until(p, () => window.saves.length === 2);
-    const v = await p.evaluate(() => window.saves[1].views);
-    assert.deepEqual(v[0].cards, [{ type: T }]);
-    assert.deepEqual(v[1].sections[0].cards[0], { type: S, shows: { cultures: ["romania", "france"] } });
-  }, { haform: true, query: { today: "1", dash: JSON.stringify({ views: [{ title: "Home", cards: [{ type: T }] }, { title: "Garden", type: "sections", sections: [{ type: "grid", cards: [{ type: S }] }] }] }) } });
-  edTest("the Skyfolk card's view has its own background: the Sky section says it covers the sky (that view's, not the one shown)", async (p) => {
-    await opened(p);
-    const line = () => p.evaluate(() => ($ed(".vb").hidden ? null : $ed(".vb").textContent));
-    assert.equal(await line(), "This view has its own background image, which covers the sky. Remove it in the view's settings to see the sky.");
-    assert.equal(await p.evaluate(() => $ed(".sky .sv").textContent), "Covered by the view's background image");
-    assert.equal(await p.evaluate(() => window.changes.length), 0, "it writes nothing");
-  }, { haform: true, query: { today: "1", dash: JSON.stringify({ views: [{ title: "Home", cards: [{ type: T }] }, { title: "Garden", background: { image: { media_content_id: "media-source://media_source/local/garden.png" }, opacity: 80 }, cards: [{ type: S }] }] }) } });
-  edTest("the Skyfolk card on another view without a background, the view shown with one: no line (the page shows another view)", async (p) => {
-    await opened(p);
-    assert.match((await tgt(p)).text, /you are editing the one on the view "Garden"/);
-    assert.equal(await p.evaluate(() => getComputedStyle(window.viewBg).getPropertyValue("--view-background")), "url(x)", "the page has one");
-    assert.deepEqual(await p.evaluate(() => [$ed(".vb").hidden, $ed(".sky .sv").textContent]), [true, "Default strengths"]);
-  }, { haform: true, query: { today: "1", viewbg: "url(x)", dash: JSON.stringify({ views: [{ title: "Home", cards: [{ type: T }] }, { title: "Garden", cards: [{ type: S }] }] }) } });
-
-  edTest("a YAML dashboard: the controls work, nothing is handed to the dialog, the YAML to copy follows them", async (p) => {
-    await opened(p);
-    const t = await tgt(p);
-    assert.match(t.text, /^This dashboard is kept in YAML, so the editor cannot save it\./);
-    assert.equal(t.shows, false);
-    assert.equal(t.yaml, "type: custom:skyfolk-card\nintensity: 80\nversions:\n  intensity: 2");
-    await p.getByLabel("Add a country").selectOption("france");
-    assert.equal(await p.evaluate(() => window.changes.length), 0, "nothing for the dialog to save");
-    assert.match((await tgt(p)).yaml, /\nshows:\n {2}cultures: \[romania, france\]\nversions:\n {2}intensity: 2$/);
-  }, { haform: true, query: { today: "1", mode: "yaml" } });
-
-  for (const [what, query, re] of [
-    ["no Skyfolk card on the dashboard: how to add one, no settings, nothing made silently", { dash: JSON.stringify({ views: [{ cards: [{ type: T }] }] }) }, /^There is no Skyfolk card on this dashboard yet.*Add card, search for "Skyfolk"/],
-    ["a strategy's dashboard: why it cannot be changed here, no settings", { strategy: "1" }, /^This dashboard is made by a strategy/],
-    ["a generated dashboard: take control first, no settings", { mode: "generated" }, /^This dashboard is made by Home Assistant until you take control of it/],
+  // the pointer's paragraphs once drawn, and what it holds
+  const pointer = async (p) => {
+    await until(p, () => !!(window.ed && window.ed.shadowRoot && window.ed.shadowRoot.querySelector("p")), null, LATER);
+    await new Promise((r) => setTimeout(r, 300));
+    return p.evaluate(() => {
+      const r = window.ed.shadowRoot;
+      return { tag: window.ed.localName, text: [...r.querySelectorAll("p")].map((x) => x.textContent), controls: r.querySelectorAll("input,button,select,textarea,ha-form,ha-selector,pre").length };
+    });
+  };
+  const OWN = "This card has no settings of its own.";
+  for (const [what, query, want] of [
+    ["the Skyfolk card on this view", {}, [`${OWN} Skyfolk's settings (weather, calendars, holidays, the sky) are in the Skyfolk card on this view: the card with the weather strip. Close this dialog, then select Edit on that card.`]],
+    ["two Skyfolk cards on this view: each has its own settings", { dash: JSON.stringify({ views: [{ cards: [{ type: T }, { type: S, intensity: 80, versions: { intensity: 2 } }, { type: S, intensity: 40, versions: { intensity: 2 } }] }] }) }, [`${OWN} Skyfolk's settings (weather, calendars, holidays, the sky) are in the Skyfolk card on this view: the card with the weather strip. Close this dialog, then select Edit on that card.`, "This view has 2 Skyfolk cards; each has its own settings."]],
+    ["the Skyfolk card on another view (inside a section): that view named", { dash: JSON.stringify({ views: [{ title: "Home", cards: [{ type: T }] }, { title: "Garden", type: "sections", sections: [{ type: "grid", cards: [{ type: S }] }] }] }) }, [`${OWN} Skyfolk's settings (weather, calendars, holidays, the sky) are in the Skyfolk card on the view "Garden": the card with the weather strip. Close this dialog, go to that view, then select Edit on that card. Skyfolk plays only on views that have one.`]],
+    ["no Skyfolk card on the dashboard: how to add one", { dash: JSON.stringify({ views: [{ cards: [{ type: T }] }] }) }, [`${OWN} There is no Skyfolk card on this dashboard yet. Add one: Add card, search for Skyfolk. It draws the sky behind the whole view. Its editor holds every setting.`]],
+    ["a strategy's dashboard: take control first", { strategy: "1" }, [`${OWN} Skyfolk's settings are in the Skyfolk card. Take control of this dashboard first (Edit dashboard, then Take control), then edit the Skyfolk card.`]],
+    ["a generated dashboard: take control first", { mode: "generated" }, [`${OWN} Skyfolk's settings are in the Skyfolk card. Take control of this dashboard first (Edit dashboard, then Take control), then edit the Skyfolk card.`]],
+    ["a YAML dashboard: the Skyfolk card's entry", { mode: "yaml" }, [`${OWN} This dashboard is kept in YAML: Skyfolk's settings go in the Skyfolk card's entry (type: custom:skyfolk-card). The README lists every option.`]],
   ]) {
-    edTest(what, async (p) => {
-      await opened(p);
-      const t = await tgt(p);
-      assert.match(t.text, re);
-      assert.equal(t.shows, true, "the settings are hidden");
-      await new Promise((r) => setTimeout(r, 500));
+    edTest(`${what}; no controls, nothing handed to the dialog, nothing saved, the editor file never fetched`, async (p) => {
+      const got = await pointer(p);
+      assert.equal(got.tag, "skyfolk-today-card-editor");
+      assert.deepEqual(got.text, want);
+      assert.equal(got.controls, 0);
       assert.deepEqual(await p.evaluate(() => [window.changes.length, window.saves.length]), [0, 0]);
+      assert.deepEqual(p.reqs.filter((r) => /skyfolk-editor\.js/.test(r.url)), [], "the editor file is not fetched");
+      // the dialog hands it its config again (Home Assistant does after a code edit): still nothing
+      await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-today-card", entity: "weather.home" }));
+      await new Promise((r) => setTimeout(r, 300));
+      assert.deepEqual(await p.evaluate(() => window.changes.length), 0);
+      await p.evaluate(() => window.cancel());
+      assert.deepEqual(await p.evaluate(() => window.saves.length), 0, "Cancel saves nothing");
     }, { haform: true, query: { today: "1", ...query } });
   }
-
-  edTest("the second save fails: the today card says so, nothing is lost, the next Save moves it", async (p) => {
-    await opened(p);
-    await p.getByLabel("Add a country").selectOption("france");
-    await p.evaluate(() => window.save());
-    await until(p, () => window.saves.length === 2);
-    await until(p, () => { const l = window.todayCard().shadowRoot.querySelector(".pw"); return l && !l.hidden && /could not be written/.test(l.textContent); });
-    assert.match(await pw(p), /^The settings could not be written into the Skyfolk card \(Unable to save: unauthorized\)\. Nothing is lost/);
-    const kept = await p.evaluate(() => window.lovelace.config.views[0].cards[0].save_to_skyfolk_card.config);
-    assert.deepEqual(kept.shows, { cultures: ["romania", "france"] }, "kept in the today card");
-    // opened again: the waiting settings are shown, and handed to the dialog with the first change
-    await p.evaluate(() => { window.changes.length = 0; window.openEditor(); });
-    await opened(p);
-    assert.equal(await p.evaluate(() => !$ed(".tp").hidden), true);
-    assert.match(await p.evaluate(() => $ed(".tp").textContent), /Change any setting \(changing it back is fine\) and press Save/);
-    await new Promise((r) => setTimeout(r, 300));
-    assert.equal(await p.evaluate(() => window.changes.length), 0, "opening hands the dialog nothing: Cancel asks nothing");
-    await p.getByLabel("Add a country").selectOption("germany");
-    await p.getByRole("button", { name: /^National \d+, Germany$/ }).click();
-    await p.getByRole("button", { name: /^Regional \d+, Germany$/ }).click();
-    assert.deepEqual(await p.evaluate(() => $last().config.save_to_skyfolk_card.config.shows), { cultures: ["romania", "france"] }, "changed and changed back: the waiting settings, with this editor's key");
-    await p.evaluate(() => window.save());
-    await until(p, () => window.saves.length === 4);
-    assert.deepEqual(await p.evaluate(() => window.saves[3].views[0].cards), [{ type: T }, { type: S, intensity: 80, shows: { cultures: ["romania", "france"] }, versions: { intensity: 2 } }]);
-  }, { haform: true, query: { today: "1", fail: "1" } });
 });
-
 describe("the editor file missing or of another version (served by the test server)", () => {
   const EDITOR_FILE = "**/tests/.build/skyfolk-editor.js*";
   // a card on the editor page: it still draws
@@ -929,9 +954,9 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     assert.deepEqual(rows, pt, "Portugal's holidays");
     assert.ok(!rows.some((id) => ro.includes(id)), "no Romanian row");
     assert.equal(await p.evaluate(() => $list(0).querySelector(".count").textContent), `${pt.length} holidays`);
-    const country = p.getByRole("combobox", { name: "Country", exact: true });
+    const country = p.getByRole("combobox", { name: "Calendar", exact: true });
     await country.selectOption("");
-    assert.equal((await p.evaluate(() => $rows(0))).length, n.all, "All countries: every holiday (the whole list stays open)");
+    assert.equal((await p.evaluate(() => $rows(0))).length, n.all, "All calendars: every holiday (the whole list stays open)");
     await p.getByRole("checkbox", { name: "Paște", exact: true }).click();
     await p.evaluate(() => window.ed.setConfig($last().config));
     await country.selectOption("followed");
@@ -946,7 +971,7 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     // nothing followed, nothing ticked
     await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", shows: { cultures: [] } }));
     const none = await p.evaluate(() => { const e = $list(0).querySelector(".empty"); return [$rows(0).length, e.hidden, e.textContent, inView(e) || e.getBoundingClientRect().height > 0, $list(0).querySelector("ul").hidden]; });
-    assert.deepEqual(none, [0, false, "No holiday followed yet. Add a country above, or choose All countries.", true, true]);
+    assert.deepEqual(none, [0, false, "No holiday followed yet. Add a calendar above, or choose All calendars.", true, true]);
   }, { ...DLG, cfg: { type: "custom:skyfolk-card", shows: { cultures: ["portugal"] } } });
 
   edTest("a row kept in view after an untick goes with any other change: Portugal removed, the line for nothing followed, not one row", async (p) => {
@@ -960,9 +985,9 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await p.getByRole("button", { name: "Remove Portugal" }).click();
     await p.evaluate(() => window.ed.setConfig($last().config));
     const look = await p.evaluate(() => { const e = $list(0).querySelector(".empty"); return [$rows(0), e.hidden, e.textContent, $list(0).querySelector("ul").hidden]; });
-    assert.deepEqual(look, [[], false, "No holiday followed yet. Add a country above, or choose All countries.", true]);
+    assert.deepEqual(look, [[], false, "No holiday followed yet. Add a calendar above, or choose All calendars.", true]);
     // a tick kept in view stays through Home Assistant handing the config back (setConfig), not through a change of country
-    await p.getByLabel("Add a country").selectOption("portugal");
+    await p.getByLabel("Add a calendar").selectOption("portugal");
     await p.evaluate(() => window.ed.setConfig($last().config));
     await p.getByRole("checkbox", { name, exact: true }).click();
     await p.evaluate(() => window.ed.setConfig($last().config));
@@ -980,8 +1005,8 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("zzzz");
     const look = () => p.evaluate(() => { const e = $list(0).querySelector(".empty"); return [e.hidden, e.textContent, $list(0).querySelector("ul").hidden, $list(0).querySelector(".count").textContent]; });
     assert.ok(n.all > 0);
-    assert.deepEqual(await look(), [false, "No holiday you follow matches. Choose All countries to look in every country.", true, "No holiday"]);
-    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
+    assert.deepEqual(await look(), [false, "No holiday you follow matches. Choose All calendars to look in every calendar.", true, "No holiday"]);
+    await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("");
     assert.deepEqual(await look(), [false, "No holiday matches.", true, "No holiday"]);
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("sanz");
     assert.deepEqual((await look()).slice(0, 3), [true, "", false]);
@@ -994,8 +1019,8 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     await p.evaluate(() => $all());
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("zzzz");
     const look = () => p.evaluate(() => { const e = $list(0).querySelector(".empty"); return { rows: $rows(0), count: $list(0).querySelector(".count").textContent, empty: e.hidden ? null : e.textContent, note: e.classList.contains("note"), below: !!($list(0).querySelector("ul").compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING), ul: !$list(0).querySelector("ul").hidden }; });
-    assert.deepEqual(await look(), { rows: ["mos-nicolae-ro"], count: "Only the preview you picked", empty: "No other holiday you follow matches. Choose All countries to look in every country.", note: true, below: true, ul: true });
-    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
+    assert.deepEqual(await look(), { rows: ["mos-nicolae-ro"], count: "Only the preview you picked", empty: "No other holiday you follow matches. Choose All calendars to look in every calendar.", note: true, below: true, ul: true });
+    await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("");
     assert.deepEqual(await look(), { rows: ["mos-nicolae-ro"], count: "Only the preview you picked", empty: "No other holiday matches.", note: true, below: true, ul: true });
     // a search that finds others, not the pick: they are counted, and the pick is named
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("sanz");
@@ -1013,10 +1038,10 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
     assert.deepEqual([short.rows.length, short.rows.indexOf("mos-nicolae-ro")], [9, 8], "the first 8, then the pick");
     assert.match(short.count, /^The next 8 of \d+ holidays, and the preview you picked$/);
     // nothing followed: that line, as a note under the pick
-    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("followed");
+    await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("followed");
     await p.evaluate(() => window.ed.setConfig({ type: "custom:skyfolk-card", shows: { cultures: [] } }));
-    assert.deepEqual(await look(), { rows: ["mos-nicolae-ro"], count: "Only the preview you picked", empty: "No holiday followed yet. Add a country above, or choose All countries.", note: true, below: true, ul: true });
-    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
+    assert.deepEqual(await look(), { rows: ["mos-nicolae-ro"], count: "Only the preview you picked", empty: "No holiday followed yet. Add a calendar above, or choose All calendars.", note: true, below: true, ul: true });
+    await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("");
     // cancelled: the plain line again
     await p.getByRole("searchbox", { name: "Search holidays" }).fill("zzzz");
     await p.locator('li[data-id="mos-nicolae-ro"] .pk button').click();
@@ -1111,7 +1136,7 @@ describe("the preview, the copy and the list inside a dialog-sized box (dialog=1
   edTest("▶ stays on the name's line, in the dialog's editor column (415 px) and on a 390 px phone", async (p) => {
     await ready(p);
     await helpers(p);
-    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
+    await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("");
     await p.evaluate(() => $all());
     const wrapped = () => p.evaluate(() => [$list(0), $list(1)].flatMap((l) => [...l.querySelectorAll("li:not([hidden])")]).filter((li) => {
       const pv = li.querySelector(".pv").getBoundingClientRect(), box = li.querySelector("input[type=checkbox]").getBoundingClientRect(), nm = li.querySelector(".nm").getBoundingClientRect(), r = li.getBoundingClientRect();
@@ -1266,16 +1291,12 @@ describe("\"With these settings\": the panel under the card in the dialog's prev
     assert.deepEqual([await has("picked"), await has("onDash")], [false, false]);
   }, { ...PV, query: { ...PV.query, later: "1" } });
 
-  edTest("under the today card in its editor's preview; not under the today card on the dashboard", async (p) => {
-    await ready(p);
-    await helpers(p);
-    await until(p, () => !!window.preview.shadowRoot && !!window.preview.shadowRoot.querySelector(".sf-with"), null, LATER);
-    const a = await panelOf(p);
-    assert.equal(a.title, "With these settings");
+  edTest("never under the today card: neither in its editor's preview (its editor is a pointer) nor on the dashboard", async (p) => {
+    await until(p, () => !!(window.ed && window.ed.shadowRoot && window.ed.shadowRoot.querySelector("p")), null, LATER);
+    await until(p, () => !!(window.preview.shadowRoot && window.preview.shadowRoot.querySelector("ha-card")), null, LATER);
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.equal(await panelOf(p), null, "the today card in the dialog's preview: none");
     assert.equal(await panelOf(p, "today"), null, "the today card on the dashboard: none");
-    await p.getByLabel("Add a country").selectOption("france");
-    await until(p, () => { const r = window.preview.shadowRoot.querySelector(".sf-with").shadowRoot; return !!r.querySelector('.st li[data-id="ziua-nationala-ro"]'); });
-    assert.ok((await panelOf(p)).rows.length > 0, "the Skyfolk card's settings as edited, before Save");
   }, { ...PV, query: { ...PV.query, today: "1" }, route: (ctx) => ctx.clock.setFixedTime(new Date(2026, 11, 2, 12)) });
 
   edTest("the fold-away sections: Rhythm, Weather, Sky, Advanced after the everyday shows, each saying what is set; a warning opens its section", async (p) => {
@@ -1325,10 +1346,10 @@ describe("\"With these settings\": the panel under the card in the dialog's prev
     await search.fill("Revelion");
     assert.deepEqual(await p.evaluate(() => $rows(0)), ["anul-nou-ro"]);
     await search.fill("christmas");
-    assert.deepEqual(await p.evaluate(() => $rows(0)), ["craciun-ro"], "its id from before 0.3.0; the Followed countries only");
+    assert.deepEqual(await p.evaluate(() => $rows(0)), ["craciun-ro"], "its id from before 0.3.0; the Followed calendars only");
     await search.fill("PAȘTI");
     assert.deepEqual(await p.evaluate(() => $rows(0)), ["paste-ro"]);
-    await p.getByRole("combobox", { name: "Country", exact: true }).selectOption("");
+    await p.getByRole("combobox", { name: "Calendar", exact: true }).selectOption("");
     await search.fill("weihnachten");
     assert.deepEqual(await p.evaluate(() => $rows(0)), ["weihnachten-de"]);
   }, PV);
@@ -1497,10 +1518,10 @@ describe("the editor's settings saved and read back (mock dashboard)", () => {
     await helpers(p);
     await p.getByRole("button", { name: /^National \d+, Romania$/ }).click();
     await p.getByRole("button", { name: /^Regional \d+, Romania$/ }).click();
-    await p.getByLabel("Add a country").selectOption("portugal");
+    await p.getByLabel("Add a calendar").selectOption("portugal");
     await p.evaluate(() => window.save());
-    await until(p, () => window.saves.length === 2);
-    assert.deepEqual(await p.evaluate(() => window.saves[1].views[0].cards[1]), { type: S, intensity: 80, shows: { cultures: ["portugal"] }, versions: { intensity: 2 } });
+    await until(p, () => window.saves.length === 1);
+    assert.deepEqual(await p.evaluate(() => window.saves[0].views[0].cards), [{ type: "custom:skyfolk-today-card" }, { type: S, intensity: 80, shows: { cultures: ["portugal"] }, versions: { intensity: 2 } }], "one save: the Skyfolk card's own entry, nothing else");
     const back = async () => {
       await p.evaluate(() => { window.changes.length = 0; window.openEditor(); });
       await ready(p);
@@ -1516,12 +1537,12 @@ describe("the editor's settings saved and read back (mock dashboard)", () => {
     await p.getByRole("button", { name: /^National \d+, Portugal$/ }).click();
     await p.getByRole("button", { name: /^Regional \d+, Portugal$/ }).click();
     await p.evaluate(() => window.save());
-    await until(p, () => window.saves.length === 4);
-    assert.deepEqual(await p.evaluate(() => window.saves[3].views[0].cards[1].shows), { cultures: [] });
+    await until(p, () => window.saves.length === 2);
+    assert.deepEqual(await p.evaluate(() => window.saves[1].views[0].cards[1].shows), { cultures: [] });
     const b = await back();
     assert.deepEqual([b.cals, b.add.includes("romania"), b.add.includes("portugal"), b.rows], [[], true, true, []]);
-    assert.match(b.label, /^No country chosen/);
-  }, { haform: true, query: { today: "1" } });
+    assert.match(b.label, /^No calendar chosen/);
+  }, { haform: true, query: { today: "1", edit: "skyfolk" } });
 });
 
 describe("a preview picked in the editor", () => {

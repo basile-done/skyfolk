@@ -110,18 +110,22 @@ describe("demo dashboards", () => {
     title: getComputedStyle(T.deepAll((n) => n.localName === "hui-heading-card")[0].shadowRoot.querySelector(".ti")).color,
     header: getComputedStyle(mock.root.shadowRoot.querySelector(".header")).backgroundColor,
   });
+  // The headings take the card's colour, light or dark by the sky as drawn
+  // (SF.headingText, #118): the light theme's night sky in the demo's freezing
+  // weather is mid-light where the frost reaches, so its headings are dark.
   h.test("night colours reach the headings and the top bar", async (p) => {
-    await until(p, () => getComputedStyle(document.documentElement).getPropertyValue("--ha-heading-card-title-color").trim() !== "");
+    await until(p, () => /^night\b/.test((document.getElementById("skyfolk-layer") || {}).className || "")
+      && getComputedStyle(document.documentElement).getPropertyValue("--ha-heading-card-title-color").trim() !== "");
     const c = await p.evaluate(colours);
-    assert.equal(c.title, "rgb(242, 245, 248)");
+    assert.equal(c.title, "rgb(0, 0, 0)");
     assert.notEqual(c.header, "rgb(255, 255, 255)");
   }, { mode: "window", cfg: QUIET, query: { demo: "home" }, hash: "sf_preview=clear-night,night" });
-  h.test("by day the headings stay dark and the top bar white", async (p) => {
+  h.test("by day the headings are dark and the top bar white", async (p) => {
     // settled: the card has painted the day sky (and cleared the night colours)
     await until(p, () => /^day\b/.test((document.getElementById("skyfolk-layer") || {}).className || "")
       && getComputedStyle(document.documentElement).getPropertyValue("--lovelace-background").trim() === "transparent");
     const c = await p.evaluate(colours);
-    assert.equal(c.title, "rgb(20, 20, 20)");
+    assert.equal(c.title, "rgb(0, 0, 0)");
     assert.equal(c.header, "rgb(255, 255, 255)");
   }, { mode: "window", cfg: QUIET, query: { demo: "home" }, hash: "sf_preview=sunny,afternoon" });
 
@@ -162,7 +166,7 @@ describe("demo dashboards", () => {
       };
     });
     assert.deepEqual(r, {
-      page: "rgb(17, 17, 17)", card: "rgb(28, 28, 28)", text: "rgb(225, 225, 225)", header: "rgb(28, 28, 28)", heading: "rgb(225, 225, 225)",
+      page: "rgb(17, 17, 17)", card: "rgb(28, 28, 28)", text: "rgb(225, 225, 225)", header: "rgb(28, 28, 28)", heading: "rgb(0, 0, 0)",
       strip: { dark: true, bg: "rgba(30, 30, 30, 0.55)", text: "rgb(225, 225, 225)" }, tint: "rgba(0,0,0,.35)",
     });
   }, { mode: "window", cfg: QUIET, query: DARK, hash: "sf_preview=sunny,afternoon" });
@@ -177,9 +181,10 @@ describe("demo dashboards", () => {
   }
 
   h.test("dark theme: night colours reach the headings and the top bar", async (p) => {
-    await until(p, () => getComputedStyle(document.documentElement).getPropertyValue("--ha-heading-card-title-color").trim() !== "");
+    await until(p, () => /^night\b/.test((document.getElementById("skyfolk-layer") || {}).className || "")
+      && getComputedStyle(document.documentElement).getPropertyValue("--ha-heading-card-title-color").trim() !== "");
     const c = await p.evaluate(colours);
-    assert.equal(c.title, "rgb(242, 245, 248)");
+    assert.equal(c.title, "rgb(255, 255, 255)");
     assert.equal(c.header, "rgba(10, 16, 26, 0.35)");
   }, { mode: "window", cfg: QUIET, query: DARK, hash: "sf_preview=clear-night,night" });
 
@@ -190,19 +195,27 @@ describe("demo dashboards", () => {
   // worst spot behind a letter. The floor is 3:1, the
   // least that still reads at a glance (WCAG asks 4.5 for small text; Home
   // Assistant's own badge grey on a white page has 6.4). The card's colours
-  // (SF.headingText) are judged on the sky's colour stops; these check the page.
-  const HEADING_FLOOR = 3;
+  // (SF.headingText, #118) are judged on its own model of the drawn sky
+  // (SF.drawn); each case also checks that model against the screenshot.
+  const HEADING_FLOOR = 3, MODEL_TOL = 10;
   const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b), lin = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
   const rgb = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number);
   const headingContrast = async (p, night) => {
     await until(p, (night) => new RegExp(`^${night ? "night" : "day"}\\b`).test((document.getElementById("skyfolk-layer") || {}).className || ""), night, 15000);
     await p.waitForTimeout(500);
-    const hs = await p.evaluate(() => T.deepAll((n) => n.localName === "hui-heading-card").map((e) => {
-      const c = e.shadowRoot.querySelector("ha-card"), r = __rect(c), bd = c.querySelector(".bd");
-      return { box: { x: r.left, y: r.top, width: r.width, height: r.height }, title: getComputedStyle(c.querySelector(".ti")).color, badges: bd && getComputedStyle(bd).color };
-    }).filter((x) => x.box.y >= 56 && x.box.y + x.box.height <= innerHeight));
-    let title = Infinity, badges = Infinity;
+    const hs = await p.evaluate(() => {
+      // the model's colour behind each heading: the median of its box, sampled
+      const [condition, phase, dark, band] = document.getElementById("skyfolk-layer").dataset.key.split("|"), SF = sfTest.SF;
+      const at = SF.drawn(SF.sky(SF.FAMILY[condition] || "cloudy", band, phase), { condition, dark: dark === "true", vw: innerWidth, vh: innerHeight });
+      return T.deepAll((n) => n.localName === "hui-heading-card").map((e) => {
+        const c = e.shadowRoot.querySelector("ha-card"), r = __rect(c), bd = c.querySelector(".bd"), pts = [];
+        for (let i = 0; i < 24; i++) for (let j = 0; j < 4; j++) pts.push(at(r.left + ((i + 0.5) * r.width) / 24, r.top + ((j + 0.5) * r.height) / 4));
+        const model = [0, 1, 2].map((k) => pts.map((q) => q[k]).sort((a, b) => a - b)[pts.length >> 1]);
+        return { box: { x: r.left, y: r.top, width: r.width, height: r.height }, title: getComputedStyle(c.querySelector(".ti")).color, badges: bd && getComputedStyle(bd).color, model };
+      }).filter((x) => x.box.y >= 56 && x.box.y + x.box.height <= innerHeight);
+    });
+    let title = Infinity, badges = Infinity, drift = 0;
     for (const x of hs) {
       // animations disabled: the sky's drift, snow and flashes at a fixed frame, whatever the machine's speed
       const png = (await p.screenshot({ clip: x.box, animations: "disabled" })).toString("base64");
@@ -218,41 +231,40 @@ describe("demo dashboards", () => {
       }, png);
       title = Math.min(title, ratio(rgb(x.title), bg));
       if (x.badges) badges = Math.min(badges, ratio(rgb(x.badges), bg));
+      drift = Math.max(drift, ...bg.map((v, k) => Math.abs(v - x.model[k])));
     }
-    return { n: hs.length, title: +title.toFixed(2), badges: +badges.toFixed(2) };
+    return { n: hs.length, title: +title.toFixed(2), badges: +badges.toFixed(2), drift };
   };
-  // Readable today (measured 7 December 2026 at 1440 × 900: title 9.2 to 12.8, badges 3.3 to 4.5 in the
-  // light theme by day and at dawn, 9.9 at dusk; title 4.2 to 5.3, badges 4.2 to 4.7 in the dark theme at
-  // night and at dusk). Rain by day in the light theme is left out: its badges measure 3.0, on the floor.
-  const READABLE = [
-    ["light", "sunny,afternoon"], ["light", "cloudy,afternoon"], ["light", "fog,afternoon"],
+  // The cases measured for #118 (7 December 2026, at 1440 × 900, before the
+  // card judged the drawn sky): the dark theme by day (title 2.3, badges 1.1),
+  // the light theme at night (2.2, 2.0), a storm by day (badges 1.3 in the
+  // light theme, 2.0 in the dark one) and rain by day in the light theme
+  // (badges 3.0); with the skies that read before, and the mid skies of the
+  // dark theme's dawn and dusk and of rain, which read both ways.
+  const CASES = [
+    ["light", "sunny,afternoon"], ["light", "cloudy,afternoon"], ["light", "fog,afternoon"], ["light", "rainy,afternoon"],
     ["light", "snowy,afternoon,freezing"], ["light", "sunny,dawn"], ["light", "cloudy,dusk"],
+    ["light", "clear-night,night"], ["light", "lightning-rainy,afternoon"], ["light", "lightning-rainy,night"],
+    ["dark", "sunny,afternoon"], ["dark", "lightning-rainy,afternoon"], ["dark", "sunny,dawn"], ["dark", "rainy,dusk"],
     ["dark", "clear-night,night"], ["dark", "cloudy,dusk"],
   ];
-  // Not readable today (docs/BACKLOG.md, "Readable headings over the sky"): the
-  // dark theme's light headings over a day sky (title about 2.3, badges 1.1);
-  // white headings over the light theme's night sky (2.2, 2.0); the theme's
-  // dark headings over a storm by day (badges 1.3). Kept as expectations that
-  // fail today (todo), not skipped.
-  const UNREADABLE = [["dark", "sunny,afternoon"], ["light", "clear-night,night"], ["light", "lightning-rainy,afternoon"]];
-  for (const [list, todo] of [[READABLE, undefined], [UNREADABLE, "headings over these skies are hard to read"]]) {
-    for (const [theme, preview] of list) {
-      h.test(`heading text over the sky: ${theme} theme, ${preview}: title and badges at ${HEADING_FLOOR}:1 or more`, async (p) => {
-        const r = await headingContrast(p, /night/.test(preview));
-        console.log(`# heading contrast, ${theme} theme, ${preview}: title ${r.title}, badges ${r.badges} (${r.n} headings)`);
-        assert.ok(r.n >= 2, `${r.n} headings in view`);
-        assert.ok(r.title >= HEADING_FLOOR && r.badges >= HEADING_FLOOR, `title ${r.title}:1, badges ${r.badges}:1`);
-      }, { mode: "window", viewport: WIDE, cfg: QUIET, query: { demo: "home", ...(theme === "dark" ? { theme } : {}) }, hash: `sf_preview=${preview}`, todo });
-    }
+  for (const [theme, preview] of CASES) {
+    h.test(`heading text over the sky: ${theme} theme, ${preview}: title and badges at ${HEADING_FLOOR}:1 or more`, async (p) => {
+      const r = await headingContrast(p, /night/.test(preview));
+      console.log(`# heading contrast, ${theme} theme, ${preview}: title ${r.title}, badges ${r.badges} (${r.n} headings); the model within ${r.drift}`);
+      assert.ok(r.n >= 2, `${r.n} headings in view`);
+      assert.ok(r.title >= HEADING_FLOOR && r.badges >= HEADING_FLOOR, `title ${r.title}:1, badges ${r.badges}:1`);
+      assert.ok(r.drift <= MODEL_TOL, `the sky as drawn differs from SF.drawn by ${r.drift} on a channel`);
+    }, { mode: "window", viewport: WIDE, cfg: QUIET, query: { demo: "home", ...(theme === "dark" ? { theme } : {}) }, hash: `sf_preview=${preview}` });
   }
 
   // Headings that grow past the 28 px line. The demo keeps them at 26 px; Home
   // Assistant's own heading card is as tall as its content, at least 24 px
   // (heading=ha: a 16 px title and the badges in one row, 25.6 px), and a theme
   // can enlarge the title (heading=big: a 24 px title, a 38.4 px row). The core
-  // takes any ha-card of 28 px or more for a card (core/40-cards.js, perches),
-  // so a big heading gets a snow cap and can be a platform: a heading is never
-  // meant to be one (docs/BACKLOG.md, "Headings over 28 px").
+  // takes an ha-card of 28 px or more for a card (core/40-cards.js, perches),
+  // but never the one in a heading card, whatever its height (#117): no snow
+  // cap, never a platform.
   const headings = () => {
     const perch = sfTest.perches(wb), caps = T.caps();
     return T.deepAll((n) => n.localName === "hui-heading-card").map((e) => {
@@ -277,5 +289,5 @@ describe("demo dashboards", () => {
     const r = await p.evaluate(headings);
     assert.ok(r.length >= 2 && r.every((x) => x.h >= 28), `the headings pass the 28 px line: ${r.map((x) => x.h)}`);
     assert.deepEqual(r.filter((x) => x.card || x.cap), [], "no heading is a card");
-  }, { mode: "window", cfg: XMAS, query: { demo: "home", heading: "big" }, todo: "the core takes a heading of 28 px or more for a card" });
+  }, { mode: "window", cfg: XMAS, query: { demo: "home", heading: "big" } });
 });
