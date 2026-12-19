@@ -40,7 +40,7 @@ describe("Bonfires on the Levee on the calendar", () => {
     assert.equal(S.parts.lead.phases, undefined);
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Louisiana"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.name, "Bonfires on the Levee");
     assert.deepEqual(S.aka, ["Christmas Eve Bonfires"]);
   });

@@ -29,14 +29,14 @@ describe("Valentine's Day on the calendar", () => {
       assert.equal(at(T.DAY.num(+y, 2, day + 1)), null, `${y}: 15 Feb`);
     }
   });
-  test("the facts: fixed 14 Feb, lead 1 and after 0, no phase limits, the United States, nationwide, 0.3.1", () => {
+  test("the facts: fixed 14 Feb, lead 1 and after 0, no phase limits, the United States, nationwide, 0.3.2", () => {
     assert.deepEqual(S.date.how, ["fixed", 2, 14, 2, 14]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
     assert.equal(S.parts.lead.phases, undefined);
     assert.equal(S.parts.day.phases, undefined);
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["nationwide"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.name, "Valentine's Day");
     assert.equal(S.aka, undefined);
     assert.equal(S.snowCaps, true);

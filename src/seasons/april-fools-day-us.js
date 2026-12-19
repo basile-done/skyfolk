@@ -725,7 +725,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "april-fools-day-us",
   name: "April Fools' Day",
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: "nationwide",
   date: DATE.fixed(4, 1),

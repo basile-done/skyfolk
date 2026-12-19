@@ -40,7 +40,7 @@ describe("Dyngus Day on the calendar", () => {
     assert.equal(S.snowCaps, true);
     assert.equal(S.name, "Dyngus Day");
     assert.equal(S.aka, undefined);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
   });
   test("seasonal_preview picks the day", () => {
     const b = T.seasonFor(card({ seasonal_preview: `${ID}:day`, preview: { date: "2026-10-01" } }));

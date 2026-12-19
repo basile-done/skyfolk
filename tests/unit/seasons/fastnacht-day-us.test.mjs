@@ -34,13 +34,13 @@ describe("Fastnacht Day on the calendar", () => {
       assert.equal(new Date(+y, m - 1, d).getDay(), 2, `${y}: a Tuesday`);
     }
   });
-  test("the facts: Western Easter - 47, lead 0 and after 1, the United States, Pennsylvania Dutch (a regional holiday), 0.3.1", () => {
+  test("the facts: Western Easter - 47, lead 0 and after 1, the United States, Pennsylvania Dutch (a regional holiday), 0.3.2", () => {
     assert.deepEqual(S.date.how, ["westernEaster", -47, 1]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 1]);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Pennsylvania Dutch"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.name, "Fastnacht Day");
     assert.equal(S.aka, undefined);
     assert.equal(S.snowCaps, true);

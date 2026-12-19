@@ -30,7 +30,7 @@ describe("Our Lady of Guadalupe on the calendar", () => {
       assert.equal(beat(+y, 12, day + 1), null, `${y}: no afterglow`);
     }
   });
-  test("the facts: DATE.fixed(12, 12), one lead-up day, no afterglow, no phase limits, the United States, Mexican American communities, 0.3.1", () => {
+  test("the facts: DATE.fixed(12, 12), one lead-up day, no afterglow, no phase limits, the United States, Mexican American communities, 0.3.2", () => {
     assert.deepEqual(S.date.how.slice(0, 3), ["fixed", 12, 12]);
     assert.equal(S.parts.lead.days, 1);
     assert.equal(S.parts.after.days, 0);
@@ -38,7 +38,7 @@ describe("Our Lady of Guadalupe on the calendar", () => {
     assert.equal(S.parts.day.phases, undefined);
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Mexican American communities"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.name, "Our Lady of Guadalupe");
     assert.deepEqual(S.aka, ["Día de la Virgen de Guadalupe", "Feast of Our Lady of Guadalupe", "Fiesta de Nuestra Señora de Guadalupe"]);
     assert.equal(S.snowCaps, true);

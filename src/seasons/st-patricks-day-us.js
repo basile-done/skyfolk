@@ -575,7 +575,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "st-patricks-day-us",
   name: "St. Patrick's Day",
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   date: DATE.fixed(3, 17),
   region: "nationwide",

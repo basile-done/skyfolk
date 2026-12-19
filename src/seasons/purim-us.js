@@ -581,7 +581,7 @@ async function show(run, ctx) {
 defineSeason({
   id: "purim-us",
   name: "Purim",
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: "Jewish communities",
   date: DATE.hebrew(13, 14),

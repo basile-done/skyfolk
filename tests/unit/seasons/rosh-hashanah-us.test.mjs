@@ -47,13 +47,13 @@ describe("Rosh Hashanah on the calendar", () => {
       assert.ok([1, 2, 4, 6].includes(T.DAY.weekday(occ[0].start)), `${y}: a Monday, Tuesday, Thursday or Saturday`);
     }
   });
-  test("the facts: the Hebrew rule (Tishrei is 7), two days, lead 1 and after 0, the United States, Jewish communities, 0.3.1", () => {
+  test("the facts: the Hebrew rule (Tishrei is 7), two days, lead 1 and after 0, the United States, Jewish communities, 0.3.2", () => {
     assert.deepEqual(S.date.how, ["hebrew", 7, 1, 2]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Jewish communities"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.name, "Rosh Hashanah");
     assert.equal(S.snowCaps, true);
   });

@@ -38,13 +38,13 @@ describe("Passover on the calendar", () => {
       assert.notEqual(new Date(+y, days[1][0] - 1, days[1][1]).getDay(), 6, `${y}: 14 Nisan is not a Saturday`);
     }
   });
-  test("the facts: DATE.hebrew(1, 14, 2), lead 1, no afterglow, the United States, Jewish communities (regional), 0.3.1", () => {
+  test("the facts: DATE.hebrew(1, 14, 2), lead 1, no afterglow, the United States, Jewish communities (regional), 0.3.2", () => {
     assert.deepEqual(S.date.how, ["hebrew", 1, 14, 2]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
     for (const p of ["lead", "day"]) assert.equal(S.parts[p].phases, undefined, `${p}: every phase plays`);
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Jewish communities"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.name, "Passover");
     assert.equal(S.aka, undefined);
     assert.equal(S.snowCaps, true);

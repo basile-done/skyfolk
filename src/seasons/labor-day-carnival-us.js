@@ -720,7 +720,7 @@ defineSeason({
   id: "labor-day-carnival-us",
   name: "Labor Day Carnival",
   aka: ["West Indian Day Parade", "West Indian American Day Carnival"],
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: ["New York", "Caribbean American communities"],
   date: DATE.nthWeekday(9, 1, 1), // the first Monday of September

@@ -634,7 +634,7 @@ defineSeason({
   id: "bonfires-on-the-levee-us",
   name: "Bonfires on the Levee",
   aka: ["Christmas Eve Bonfires"],
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: "Louisiana",
   date: DATE.fixed(12, 24),

@@ -767,7 +767,7 @@ defineSeason({
   id: "maine-maple-sunday-us",
   name: "Maine Maple Sunday",
   aka: ["Maine Maple Weekend"],
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: "Maine",
   date: DATE.weekdayOnOrAfter(3, 21, 6, 2),

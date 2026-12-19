@@ -45,13 +45,13 @@ describe("St. Nick's Day on the calendar", () => {
     const wd = (y, d) => new Date(Date.UTC(y, 11, d)).getUTCDay();
     assert.deepEqual([2027, 2028, 2029, 2030, 2031].map((y) => [wd(y, 5), wd(y, 6)]), [[0, 1], [2, 3], [3, 4], [4, 5], [5, 6]]);
   });
-  test("the facts: a fixed date, lead 1 and after 0, the United States, Wisconsin and Ohio (a regional holiday), 0.3.1", () => {
+  test("the facts: a fixed date, lead 1 and after 0, the United States, Wisconsin and Ohio (a regional holiday), 0.3.2", () => {
     assert.deepEqual(S.date.how.slice(0, 3), ["fixed", 12, 6]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Wisconsin", "Ohio"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.name, "St. Nick's Day");
     assert.deepEqual(S.aka, ["St. Nicholas Day"]);
     assert.equal(S.snowCaps, true);

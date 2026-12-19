@@ -869,7 +869,7 @@ defineSeason({
   id: "noche-de-san-juan-us",
   name: "Noche de San Juan",
   aka: ["Víspera de San Juan"],
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: "Puerto Rico",
   date: DATE.fixed(6, 23, 6, 24),

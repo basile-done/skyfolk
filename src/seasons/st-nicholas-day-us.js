@@ -660,7 +660,7 @@ defineSeason({
   id: "st-nicholas-day-us",
   name: "St. Nick's Day",
   aka: ["St. Nicholas Day"],
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: ["Wisconsin", "Ohio"],
   date: DATE.fixed(12, 6),

@@ -743,7 +743,7 @@ async function show(run, ctx) {
 defineSeason({
   id: "sukkot-us",
   name: "Sukkot",
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: "Jewish communities",
   date: DATE.hebrew(7, 15, 7),

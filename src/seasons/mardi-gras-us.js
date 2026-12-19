@@ -730,7 +730,7 @@ defineSeason({
   id: "mardi-gras-us",
   name: "Mardi Gras",
   aka: ["Fat Tuesday"],
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: "Gulf Coast",
   date: DATE.westernEaster(-47), // Shrove Tuesday

@@ -761,7 +761,7 @@ defineSeason({
   id: "rosh-hashanah-us",
   name: "Rosh Hashanah",
   aka: ["Rosh HaShanah"],
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: "Jewish communities",
   date: DATE.hebrew(7, 1, 2),

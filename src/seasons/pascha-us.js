@@ -970,7 +970,7 @@ async function pascha(run, ctx) {
 defineSeason({
   id: "pascha-us",
   name: "Greek Easter",
-  since: "0.3.1",
+  since: "0.3.2",
   aka: ["Pascha", "Greek Orthodox Easter"], // other names it is known by in the United States, for the editor's search (dev/SEASONS.md, "aka")
   cultures: ["usa"],
   date: DATE.orthodoxEaster(0),

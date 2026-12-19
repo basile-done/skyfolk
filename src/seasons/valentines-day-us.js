@@ -632,7 +632,7 @@ async function play(run, ctx) {
 defineSeason({
   id: "valentines-day-us",
   name: "Valentine's Day",
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: "nationwide",
   date: DATE.fixed(2, 14),

@@ -41,7 +41,7 @@ describe("pascha-us on the calendar", () => {
     assert.deepEqual(S.region, ["Greek American communities"]);
     assert.equal(S.name, "Greek Easter");
     assert.deepEqual(S.aka, ["Pascha", "Greek Orthodox Easter"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.snowCaps, true);
     const at = (date, cfg = only(ID)) => { const b = T.seasonFor(card({ ...cfg, preview: { date } })); return b && [b.id, b.part]; };
     assert.deepEqual(at("2029-04-05"), [ID, "lead"]);

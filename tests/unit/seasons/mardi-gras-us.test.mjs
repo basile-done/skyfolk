@@ -39,11 +39,11 @@ describe("Mardi Gras on the calendar", () => {
       assert.ok(md >= 203 && md <= 309, `${y}: ${T.DAY.iso(o.start)}`);
     }
   });
-  test("the facts: the United States, the Gulf Coast (regional), 0.3.1, lead 2 and after 0; aka Fat Tuesday; seasonal_preview picks each day", () => {
+  test("the facts: the United States, the Gulf Coast (regional), 0.3.2, lead 2 and after 0; aka Fat Tuesday; seasonal_preview picks each day", () => {
     assert.deepEqual(S.date.how, ["westernEaster", -47, 1]);
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Gulf Coast"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.deepEqual(S.aka, ["Fat Tuesday"]);
     assert.equal(S.parts.lead.days, 2);
     assert.equal(S.parts.after.days, 0);

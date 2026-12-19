@@ -721,7 +721,7 @@ async function show(run, ctx) {
 defineSeason({
   id: "fastnacht-day-us",
   name: "Fastnacht Day",
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: "Pennsylvania Dutch",
   date: DATE.westernEaster(-47),

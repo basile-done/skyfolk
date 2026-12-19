@@ -28,13 +28,13 @@ describe("St. Patrick's Day on the calendar", () => {
       assert.equal(new Date(Date.UTC(+y, 2, 17)).getUTCDay(), wd, `${y}: the weekday`);
     }
   });
-  test("the facts: fixed 17 March, no lead-up or afterglow, nationwide in the United States, 0.3.1, no other names", () => {
+  test("the facts: fixed 17 March, no lead-up or afterglow, nationwide in the United States, 0.3.2, no other names", () => {
     assert.deepEqual(S.date.how, ["fixed", 3, 17, 3, 17]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["nationwide"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.name, "St. Patrick's Day");
     assert.equal(S.aka, undefined);
     assert.equal(S.snowCaps, true);

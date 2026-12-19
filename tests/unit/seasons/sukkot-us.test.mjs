@@ -37,13 +37,13 @@ describe("Sukkot on the calendar", () => {
     // the eve's weekday in the design's table: Fri, Wed, Sun, Fri, Wed
     assert.deepEqual(Object.entries(TABLE).map(([y, [m, d]]) => T.DAY.weekday(T.DAY.num(+y, m, d))), [5, 3, 0, 5, 3]);
   });
-  test("the facts: the Hebrew rule (Tishrei is 7), lead 1 and after 0, the United States, Jewish communities, 0.3.1", () => {
+  test("the facts: the Hebrew rule (Tishrei is 7), lead 1 and after 0, the United States, Jewish communities, 0.3.2", () => {
     assert.deepEqual(S.date.how, ["hebrew", 7, 15, 7]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [1, 0]);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Jewish communities"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.name, "Sukkot");
     assert.equal(S.snowCaps, true);
   });

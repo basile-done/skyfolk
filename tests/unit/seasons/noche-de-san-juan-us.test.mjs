@@ -35,7 +35,7 @@ describe("Noche de San Juan on the calendar", () => {
     assert.equal(S.parts.day.phases, undefined);
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Puerto Rico"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.snowCaps, true);
     assert.equal(S.name, "Noche de San Juan");
     assert.deepEqual(S.aka, ["Víspera de San Juan"]);

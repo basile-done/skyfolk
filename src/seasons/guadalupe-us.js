@@ -547,7 +547,7 @@ defineSeason({
   id: "guadalupe-us",
   name: "Our Lady of Guadalupe",
   aka: ["Día de la Virgen de Guadalupe", "Feast of Our Lady of Guadalupe", "Fiesta de Nuestra Señora de Guadalupe"],
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   date: DATE.fixed(12, 12),
   region: "Mexican American communities",

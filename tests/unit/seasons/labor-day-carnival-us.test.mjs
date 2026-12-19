@@ -37,11 +37,11 @@ describe("Labor Day Carnival on the calendar", () => {
       assert.ok(m === 9 && d >= 1 && d <= 7, `${y}: ${T.DAY.iso(o.start)}`);
     }
   });
-  test("the facts: the United States, New York (regional), 0.3.1, no lead-up or afterglow, its other names", () => {
+  test("the facts: the United States, New York (regional), 0.3.2, no lead-up or afterglow, its other names", () => {
     assert.deepEqual(S.date.how, ["nthWeekday", 9, 1, 1, 1]);
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["New York", "Caribbean American communities"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.deepEqual(S.aka, ["West Indian Day Parade", "West Indian American Day Carnival"]);
     assert.equal(S.parts.lead.days, 0);
     assert.equal(S.parts.after.days, 0);

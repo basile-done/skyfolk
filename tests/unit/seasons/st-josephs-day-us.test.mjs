@@ -31,14 +31,14 @@ describe("St. Joseph's Day on the calendar", () => {
       assert.equal(beat(+y, m, d + 1), null, `${y}: the 20th`);
     }
   });
-  test("the facts: DATE.fixed(3, 19), the day only, the United States, Louisiana (regional), 0.3.1", () => {
+  test("the facts: DATE.fixed(3, 19), the day only, the United States, Louisiana (regional), 0.3.2", () => {
     assert.deepEqual(S.date.how, ["fixed", 3, 19, 3, 19]);
     assert.equal(S.parts.lead.days, 0);
     assert.equal(S.parts.after.days, 0);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Louisiana"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.name, "St. Joseph's Day");
     assert.equal(S.aka, undefined);
     assert.equal(S.snowCaps, true);

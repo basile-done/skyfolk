@@ -39,14 +39,14 @@ describe("Purim on the calendar", () => {
     assert.deepEqual(beat(2030, 3, 19), [ID, "day", 0]);
     for (const [y, m, d] of [[2027, 2, 20], [2027, 2, 21], [2030, 2, 16], [2030, 2, 17]]) assert.equal(beat(y, m, d), null, `${y}-${m}-${d}`);
   });
-  test("the facts: DATE.hebrew(13, 14), the eve in EVE_PHASES only, no afterglow, the United States, Jewish communities (regional), 0.3.1", () => {
+  test("the facts: DATE.hebrew(13, 14), the eve in EVE_PHASES only, no afterglow, the United States, Jewish communities (regional), 0.3.2", () => {
     assert.deepEqual(S.date.how, ["hebrew", 13, 14, 1]);
     assert.deepEqual(S.parts.lead, I.EVE_PHASES ? { days: 1, phases: I.EVE_PHASES } : { days: 1 });
     assert.equal(S.parts.after.days, 0);
     assert.equal(S.parts.day.phases, undefined, "every phase of the day plays");
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Jewish communities"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.name, "Purim");
     assert.equal(S.aka, undefined);
     assert.equal(S.snowCaps, true);

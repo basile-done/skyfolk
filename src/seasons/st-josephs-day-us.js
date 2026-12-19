@@ -875,7 +875,7 @@ async function show(run, ctx) {
 defineSeason({
   id: "st-josephs-day-us",
   name: "St. Joseph's Day",
-  since: "0.3.1",
+  since: "0.3.2",
   cultures: ["usa"],
   region: "Louisiana",
   date: DATE.fixed(3, 19),

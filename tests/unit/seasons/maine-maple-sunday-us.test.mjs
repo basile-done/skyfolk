@@ -45,7 +45,7 @@ describe("Maine Maple Sunday on the calendar", () => {
     assert.equal(S.parts.day.phases, undefined);
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["Maine"]);
-    assert.equal(S.since, "0.3.1");
+    assert.equal(S.since, "0.3.2");
     assert.equal(S.snowCaps, true);
     assert.equal(S.name, "Maine Maple Sunday");
     assert.deepEqual(S.aka, ["Maine Maple Weekend"]);
