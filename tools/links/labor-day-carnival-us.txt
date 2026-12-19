@@ -1,17 +1,17 @@
 Small hours: the pan rack rolls, two players behind it, revellers with paint on clothes and arms, a powder cloud; faces clean; no truck | labor-day-carnival-us:day,clear-night,night,rising,22
 Dawn: J'Ouvert goes on, more paint, the iron tapped on the second sequence | labor-day-carnival-us:day,sunny,dawn,rising,20
-Morning: the speaker truck, the flag bearer, three masqueraders in one theme, the fan, the crowd's hand flags | labor-day-carnival-us:day,sunny,morning,27
-Morning, next year: other flags lead (the rotation) | labor-day-carnival-us:day,sunny,morning,27,2028-09-04
-Morning, phone (390 px; shoot it at 390): the bearer and two masqueraders, two in the crowd, the truck on one card or left out | labor-day-carnival-us:day,sunny,morning,27
-Afternoon: in turn the parade and the flags held side by side at one height | labor-day-carnival-us:day,partlycloudy,afternoon,28
+Morning: the speaker truck, the flag bearer, three masqueraders in one theme, the fan, the crowd's hand flags | labor-day-carnival-us:day,sunny,morning,27,warm
+Morning, next year: other flags lead (the rotation) | labor-day-carnival-us:day,sunny,morning,27,2028-09-04,warm
+Morning, phone (390 px; shoot it at 390): the bearer and two masqueraders, two in the crowd, the truck on one card or left out | labor-day-carnival-us:day,sunny,morning,27,warm
+Afternoon: in turn the parade and the flags held side by side at one height | labor-day-carnival-us:day,partlycloudy,afternoon,28,warm
 Afternoon, windy: sticks and fan sway hard, the flags stay flat, a feather drifts | labor-day-carnival-us:day,windy,afternoon,24
-Morning, rain: umbrellas in the crowd, the band bare-headed, no fan | labor-day-carnival-us:day,rainy,morning,19
-Small hours, rain: no powder thrown, arms up instead | labor-day-carnival-us:day,rainy,night,rising,18
+Morning, rain: no umbrellas, the crowd keeps its flags up (hands full), the band bare-headed, no fan | labor-day-carnival-us:day,rainy,morning,19
+Small hours, rain: no powder thrown; the revellers raise their arms instead (about 8 s) | labor-day-carnival-us:day,rainy,night,rising,18
 Morning, storm: a hurried band without its stop, two in the crowd | labor-day-carnival-us:day,lightning-rainy,morning,21
 Morning, snow: snow on the truck, the plumes and heads, caps on the cards | labor-day-carnival-us:day,snowy,morning,freezing,-2
 Morning, fog: the truck's lamps lit by day, a glow on the walkers | labor-day-carnival-us:day,fog,morning,14
-Afternoon, hot: dark glasses on the crowd and the bearer, the masqueraders sweat | labor-day-carnival-us:day,sunny,afternoon,hot,34
+Afternoon, hot: dark glasses on the crowd and the bearer (none in the warm links), the masqueraders sweat (small drops now and then) | labor-day-carnival-us:day,sunny,afternoon,hot,34
 Morning, exceptional: no truck, the band hurries through with its flag | labor-day-carnival-us:day,exceptional,morning,20
 Dusk: feathers on the card tops, the walk home, one last dance step | labor-day-carnival-us:day,partlycloudy,dusk,23
 Evening: one pan on its stand, the player, a listener with a hand flag nods | labor-day-carnival-us:day,clear-night,night,rising:0,21
-Afternoon, freezing and dry: breath, the waiting crowd stamps; in the flags one walker slips on the ice | labor-day-carnival-us:day,sunny,afternoon,freezing,-4
+Afternoon, freezing and dry: the parade first; the flags follow at about 31 s, the waiting crowd stamps and one walker slips on the ice (about 33 s); breath, faint | labor-day-carnival-us:day,sunny,afternoon,freezing,-4

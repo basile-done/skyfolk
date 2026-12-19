@@ -20,7 +20,8 @@
 // flat and whole, each in its own colours; which flag leads and which
 // stand in the crowd turn with every sequence, so each leads in turn.
 // Paint and powder go on clothes and arms only; faces stay clean.
-// Weather: umbrellas in the crowd and no powder in rain; a hurried band
+// Weather: in rain no powder, and the flags stay up (no umbrella in a
+// hand that holds a flag); a hurried band
 // without its stop in a storm; snow on heads, the truck and the rack;
 // lamps by day in fog; truck and rack stay out in exceptional weather;
 // breath, stamping and one slip when freezing; dark glasses in the heat
@@ -421,7 +422,8 @@ async function rollOn(X, C, v, fc, speed, ms) {
   if (!(await C.walk(v, null, L.x1, speed))) return false; // no footprints for wheels
   return C.move(v.el, [{ ...C.at(v, v.x, v.y), opacity: 1 }, { ...C.at(v, v.x, v.y), opacity: 0 }], 600);
 }
-const wideCard = (run, w) => DECOR.forPass(run.owner).filter((c) => c.room >= ROOM && c.width >= w && c.top >= 0 && c.top < innerHeight * 0.8).sort((p, q) => q.width - p.width)[0] || null;
+// The vehicle's card: the widest, those with a blank spot above them for it (w × up) first.
+const wideCard = (run, w, up) => blankFirst(DECOR.forPass(run.owner).filter((c) => c.room >= ROOM && c.width >= w && c.top >= 0 && c.top < innerHeight * 0.8).sort((p, q) => q.width - p.width), { w, up })[0] || null;
 function walkOpts(X, legs, stops, who) {
   const slipLeg = X.look.slip && legs ? legs.findIndex((L, g) => Math.abs(L.x1 - L.x0) >= 70 && !stops.some((s) => s.leg === g)) : -1;
   return { side: X.side, gap: 28, stops, stand: (m) => (m.stand != null ? m.stand : STAND), slip: slipLeg >= 0 && { leg: slipLeg, frame: (m) => (m.kind === "mas" ? 5 : SLIP), who: (m) => who.includes(m.kind) } };
@@ -430,7 +432,7 @@ function walkOpts(X, legs, stops, who) {
 // ---- J'Ouvert: the steelband on its rack, the revellers with paint and powder
 async function jouvert(X) {
   const { run, S, ctx, P, side, phone } = X, K = castOf(P, phone);
-  let fc = P.vehicle ? wideCard(run, 170) : null, legs = null, k = 0;
+  let fc = P.vehicle ? wideCard(run, 170, S.rack.h - 2) : null, legs = null, k = 0;
   if (fc) { const r = routeToCard(run, fc.el, side, { room: ROOM, whole: true }); if (r && r.legs.length >= 2) { legs = r.legs; k = r.k; } else fc = null; }
   if (!legs) legs = routeVia(run, { side, room: ROOM, max: 3 });
   const level = P.level;
@@ -515,7 +517,7 @@ async function revel(X, C, R, face) {
 // the crowd with its flags on the route's cards
 async function parade(X) {
   const { run, S, ctx, P, side, phone } = X, K = castOf(P, phone, ctx.family);
-  let fc = P.vehicle ? wideCard(run, 220) : null;
+  let fc = P.vehicle ? wideCard(run, 220, S.truck.h - 2) : null;
   let legs = routeVia(run, { side, room: ROOM, max: 4, ...(fc ? { cards: DECOR.forPass(run.owner).filter((c) => c.el !== fc.el) } : {}) });
   if (!legs && fc) { fc = null; legs = routeVia(run, { side, room: ROOM, max: 4 }); }
   const crowds = crowdOn(X, legs, K.crowd, 1, "lc-crowd");
