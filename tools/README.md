@@ -5,6 +5,8 @@ not shipped.
 
 ## Shooting a test link
 
+<!-- builder: tests -->
+
 `tools/links/<id>.txt` lists the review links of one show, one per line:
 
 ```
@@ -19,6 +21,8 @@ The label says what the moment should show; the tokens go into
 node tools/shoot.mjs "craciun-ro:day,snowy,night,freezing,-8" /tmp/shots/christmas-night
 node tools/shoot.mjs "unu-iunie-ro:day,windy,afternoon" /tmp/shots/kite 390 3,7,12   # phone width
 ```
+
+<!-- /builder -->
 
 Arguments: the tokens, an output folder, then optionally the width (default
 1280), the seconds after load at which to shoot (default `3,7,12,18,26`) and
@@ -40,6 +44,8 @@ node tools/shoot.mjs "unu-iunie-ro:day,sunny,afternoon,22" /tmp/shots/kite --dem
 node tools/shoot.mjs "craciun-ro:day,snowy,night,freezing,-8" /tmp/shots/plain --look=plain
 ```
 
+<!-- builder: tests -->
+
 Each run writes one PNG per time and `info.json` (look, view, viewport, scale,
 the font the demo was set in, and the strip text, actors, things fixed to the
 screen and decorations seen at each time, and any page errors). Compare each
@@ -47,6 +53,8 @@ picture with the link's label. A beat shorter than a few seconds can fall
 between two shots: check the code before calling it missing. On the demo,
 characters on a card top overlap the bottom of the card above (as on a real
 dashboard); use `--look=plain` for a clean view of a sprite.
+
+<!-- /builder -->
 
 ## README screenshots
 
@@ -138,6 +146,9 @@ not on a remote-tracking branch of the remote being pushed to. It checks:
 - text in UTF-16 or UTF-32 (with or without a byte-order mark; decoded with
   `iconv`) as text; a file that only looks like it (it decodes to control
   characters, or does not decode) is a binary file;
+
+<!-- builder: privacy -->
+
 - the structure of the images allowed in `docs/images/*.png`, and of
   sprites: a PNG or GIF of **at most 128×128 pixels** (read from its header)
   and at most 64 KB passes without approval when it holds only what draws
@@ -150,6 +161,8 @@ not on a remote-tracking branch of the remote being pushed to. It checks:
   or any other extension blocks. A truncated image, data after its end, or a
   symbolic link where an image belongs blocks too. The README animations, `docs/images/*.webp`, are judged the
   same way (above, "README screenshots") and also need approval.
+
+<!-- /builder -->
 
 **Any other binary file** (a larger image included) added or changed by the new commits blocks the
 push, naming it. A file is binary when it holds a control byte (a NUL, or
@@ -171,7 +184,13 @@ Known and deliberate:
 - `git replace` cannot hide a pushed object: the check runs with `GIT_NO_REPLACE_OBJECTS=1`.
 - The PGP or SSH signature block of a tag message is not searched (it is not text anyone wrote).
 - `tools/privacy-check.sh` does not search its own contents (its rules would match themselves); its changes are read in review.
+
+<!-- builder: privacy -->
+
 - A commit message trailer that carries an e-mail address other than a noreply address blocks the push, by design.
+
+<!-- /builder -->
+
 - The only e-mail addresses allowed besides the noreply ones are at `example.com`, `example.org` and `example.net`, and image names such as `icon@2x.png`; any other domain blocks, whatever it looks like (CSS `@media` and `@import` rules have no address before them, so they never match).
 - `SF_PRIVACY_ALLOW_BINARY` is split at blanks, so a binary whose path holds a blank cannot be approved: rename it.
 - A hit prints at most the first 200 characters of its line, and only the first 1000 bytes of a line are kept while checking: on a very long line (a minified file) the hit may be further along than what is printed.
@@ -183,10 +202,16 @@ missing `.privacy-local` blocks it too (in a linked worktree the main
 worktree's file is used); to push with the generic rules only, set
 `SF_PRIVACY_NO_LOCAL=1` for that push.
 
+<!-- builder: privacy -->
+
 **The explicit escape** is `git push --no-verify`, which skips the hook. It is
 never used for this repository without the maintainer's say-so. The hook only
 covers pushes from a clone where it is installed: a push from another clone,
 or an edit or merge made on GitHub, is not checked by it.
+
+<!-- /builder -->
+
+<!-- builder: privacy -->
 
 The same check by hand:
 
@@ -196,6 +221,8 @@ bash tools/privacy-check.sh <folder>                       # any other folder
 bash tools/privacy-check.sh --commit HEAD --range "origin/main..HEAD"   # what a push of HEAD sends
 ```
 
+<!-- /builder -->
+
 Whatever folder it checks, it uses the `.privacy-local` of the repository the
 script lives in (in a linked worktree, the main worktree's), never one inside
 the checked folder; `--local <file>`, given first, names another word list.
@@ -204,11 +231,15 @@ any result; `SF_PRIVACY_NO_LOCAL=1` checks with the generic rules only. The
 word list is never searched or printed, even when it sits inside the checked
 folder.
 
+<!-- builder: privacy -->
+
 It lists every line that looks like a private network address, a local host
 name, an e-mail address, a path on somebody's machine or a secret, and files
 that should not be in the repository. The section "MUST BE EMPTY" has to print
 nothing. Without arguments it then shows the last commit's author and message,
 so you can check which address it carries.
+
+<!-- /builder -->
 
 Put your own words (names, host names, places, device names) in a file called
 `.privacy-local` in the repository root, one extended regular expression per

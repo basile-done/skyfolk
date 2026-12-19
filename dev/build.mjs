@@ -12,6 +12,7 @@
 //                                         #    + dist/skyfolk-show-<id>.js + dist/skyfolk-helpers-<family>.js
 //                                         #    + dist/skyfolk-about-<id>.js
 //                                         #    (stale show, helper and about files removed)
+//                                         #    + dev/BUILDER.md, the builder digest (dev/builder-digest.mjs)
 //   node dev/build.mjs --check            # exit 1 if a file of dist/ is stale, missing or left over
 //   npm run build:dev                     # -> dist-dev/skyfolk-dev.js, skyfolk-dev-editor.js, skyfolk-dev-today.js, skyfolk-dev-show-<id>.js,
 //                                         #    skyfolk-dev-helpers-<family>.js, skyfolk-dev-about-<id>.js, skyfolk-dev-selftest.js
@@ -78,6 +79,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import vm from "node:vm";
 import zlib from "node:zlib";
+import { builderDigest, OUT_REL as BUILDER_REL } from "./builder-digest.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const SRC = path.join(ROOT, "src");
@@ -102,6 +104,10 @@ export const ABOUT_WARN_KB = 10; // the same for each about file (docs/DECISIONS
 export const EDITOR_FILE = { release: "skyfolk-editor.js", dev: "skyfolk-dev-editor.js" };
 // The today file's name in each build (NAMES.todayFile).
 export const TODAY_FILE = { release: "skyfolk-today.js", dev: "skyfolk-dev-today.js" };
+// The builder digest: the rules a show build must follow, generated from the
+// passages of the guides marked <!-- builder: <topic> --> (dev/builder-digest.mjs).
+// Only the plain `npm run build` writes it; it is not part of dist/.
+export const BUILDER = path.join(ROOT, ...BUILDER_REL.split("/"));
 
 const read = (f) => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n").replace(/\s+$/, "") + "\n";
 // Sorted by name without ".js", so that an id sorts before its longer forms ("noel" before "noel-fr").
@@ -717,6 +723,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     else { write(path.resolve(out), f.text); console.log(`wrote ${out} (${kb(f.text)}, every season inside; not a release file)`); }
   } else {
     const out = path.resolve(opt("--out") || OUT), files = buildFiles({ extra, entries });
+    // the digest first, so a bad marker stops the build before it writes anything
+    const digest = !opt("--out") && !extra.length && !entries.length ? builderDigest(ROOT) : null;
     files[0].name = path.basename(out);
     writeFiles(path.dirname(out), files);
     const shows = files.filter((f) => f.id), hs = files.filter((f) => f.family), abs = files.filter((f) => f.about), ed = files.find((f) => f.editor), td = files.find((f) => f.today), gz = (t) => `${(zlib.gzipSync(t).length / 1024).toFixed(1)} KB`;
@@ -725,5 +733,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (Buffer.byteLength(td.text) > TODAY_WARN_KB * 1024) console.warn(`warning: ${td.name} is ${kb(td.text)} (budget: ${TODAY_WARN_KB} KB)`);
     for (const f of hs) if (Buffer.byteLength(f.text) > HELPER_WARN_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (budget: ${HELPER_WARN_KB} KB)`);
     for (const f of abs) if (Buffer.byteLength(f.text) > ABOUT_WARN_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (budget: ${ABOUT_WARN_KB} KB)`);
+    if (digest !== null) {
+      keep(BUILDER, digest);
+      console.log(`wrote ${BUILDER_REL} (${kb(digest)}, from the passages marked builder in the guides)`);
+    }
   }
 }

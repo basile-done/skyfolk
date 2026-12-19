@@ -126,12 +126,31 @@ node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build
                               #   (--entries tests/fixtures/entries: with extra entry folders too)
 ```
 
+<!-- builder: files -->
+
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
 at most 900 KB raw (no gzipped limit), a failing test; a show file above
 100 KB is a warning in the test output, not a failure. The build also warns
 for the editor's file above 500 KB, the today card's above 32 KB, a helper
 file above 40 KB and an about file above 10 KB (docs/DECISIONS.md, "Size
 budget").
+
+<!-- /builder -->
+
+`npm run build` also writes `dev/BUILDER.md`, the builder digest, and
+nothing else outside `dist/` (`dev/builder-digest.mjs`). The page is
+generated from the passages of docs/DECISIONS.md, dev/SEASONS.md,
+dev/DEVELOPER.md, tests/README.md and tools/README.md that stand between a
+line `<!-- builder: <topic> -->` and a line `<!-- /builder -->`; the topic
+(`files`, `season`, `product`, `content`, `about`, `tests` or `privacy`, the
+list `TOPICS` in the generator) picks the group, and the groups and the
+sources inside each come in that list's order. Never edit the page by hand:
+change the passage and rebuild. A passage holds whole bullets, paragraphs,
+tables or code blocks and no heading; an unclosed or nested marker, a
+heading inside a passage or an unknown topic stops the build.
+`tests/unit/builder-digest.test.mjs` fails while the page is stale, also
+under `SF_SKIP_BUILT_CHECK=1`. `--check`, `--dev`, `--test` and a build with
+`--out`, `--extra` or `--entries` leave it alone.
 
 ## Testing options (YAML)
 
@@ -781,9 +800,15 @@ GitHub). `main` changes only through a pull request whose "Skyfolk tests"
 check passed, and a release tag is refused unless a successful run tested its
 files.
 
+<!-- builder: tests -->
+
 **Once after cloning: `npm ci` and `npm run test:setup`** (Playwright, the
 only dev dependency, and its Chromium, the browser the browser tests run in
 on GitHub Actions and in `npm run test:full`).
+
+<!-- /builder -->
+
+<!-- builder: privacy -->
 
 **Once after cloning: `npm run hooks`.** It installs the pre-push hook
 (`tools/pre-push` copied to `.git/hooks/pre-push`; no git setting changes),
@@ -796,6 +821,10 @@ file names, the commit or tag messages, the names or the ref names, and any
 author, committer or tagger e-mail that is not a GitHub noreply address
 (`tools/README.md`, "Privacy check").
 
+<!-- /builder -->
+
+<!-- builder: tests -->
+
 **Rule: every new season ships with tests in all three layers**, without
 touching shared test code: `tests/unit/seasons/<id>.test.mjs` (its dates and
 beats), `tests/browser/seasons/<id>.test.mjs` (its story on screen) and its
@@ -805,6 +834,8 @@ check every season against the shared rules automatically. Extend the
 regression baseline only if the sky itself changes (`npm run baseline`,
 review the diff). Changes to shared code (core, toolkit, self-test) get tests
 in the shared files.
+
+<!-- /builder -->
 
 ### Test hook
 
