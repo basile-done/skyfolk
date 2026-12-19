@@ -224,6 +224,9 @@ const ART = {
   cloth: PA([CLOTH]), bundle: PA(BUNDLE), soup: PA([SOUP]), plates: PA(PLATES), pan: PA(PAN), steam: PA([STEAM], { ring: false }), note: PA([NOTE]),
 };
 const sprites = lazyArt(ART);
+// A sprite's size from its rows, as the art paints it (scale 2, a 1-pixel ring), for
+// the card choice before anything is painted.
+const artSize = (rows) => ({ w: (rows[0].length + 2) * 2, h: (rows.length + 2) * 2 });
 // The eggs (the eggs family's, painted on first use inside play): small, 0 undyed, 1 red.
 const EGG_LOOK = { colours: ["#f1ece2", "#a8201a"], pattern: "plain", size: "small" };
 const eggs = () => eggArt(EGG_LOOK);
@@ -290,8 +293,8 @@ const candleLook = (ctx) => ({ cup: ctx.family === "rain" || ctx.family === "sto
 // else only the one need.prefer names.
 function layout(cards, need) {
   if (!cards.length) return { table: null, church: null };
-  const t = cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width)[0] || cards[0];
-  const o = cards.filter((c) => c.el !== t.el).sort((a, b) => (b.room >= 64) - (a.room >= 64) || a.top - b.top || a.left - b.left)[0];
+  const t = blankFirst(cards.filter((c) => c.width >= 180).sort((a, b) => b.width - a.width), { w: artSize(TABLE).w, up: artSize(TABLE).h - 2 })[0] || cards[0];
+  const o = blankFirst(cards.filter((c) => c.el !== t.el).sort((a, b) => (b.room >= 64) - (a.room >= 64) || a.top - b.top || a.left - b.left), { w: artSize(CHURCH_BASE).w, up: artSize(CHURCH_BASE).h - 2 })[0];
   if (!need.church) return { table: { el: t.el, zone: "centre-top" }, church: null };
   if (o) return { table: { el: t.el, zone: "centre-top" }, church: { el: o.el, zone: "top-right" } };
   if (t.width >= 240) return { table: { el: t.el, zone: "top-left" }, church: { el: t.el, zone: "top-right" } };
@@ -644,7 +647,7 @@ async function bier(run, ctx) {
   if (!(await run.settle(1500))) return;
   const S = sprites(), look = LOOKS.of(ctx), cl = candleLook(ctx), cb = boxOf(run.pa.church);
   const cards = DECOR.forPass(run.owner).filter((k) => k.room >= S.bier.h + 4);
-  const own = cb && cards.find((k) => k.el === cb.card.el && k.width >= 200), card = own || cards.slice().sort((a, b) => b.width - a.width)[0];
+  const own = cb && cards.find((k) => k.el === cb.card.el && k.width >= 200), card = own || blankFirst(cards.slice().sort((a, b) => b.width - a.width), { w: S.bier.w, up: S.bier.h - 2 })[0];
   const side = own ? (cb.x + cb.w / 2 > (own.l + own.r) / 2 ? -1 : 1) : sideOf(run), L = card ? cardLeg(card, side, 12) : null;
   const n = innerWidth < 600 ? 2 : 3, hide = (C) => C.actors.forEach((a) => { a.el.style.opacity = "0"; });
   await castPass(run, { side, legs: L ? [L] : null, speed: 22, cycle: 1100, stand: STAND, halt: hide }, async (C, legs) => {

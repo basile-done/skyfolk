@@ -462,10 +462,10 @@ function cheer(X, C, lead, crowd, clap) {
   })();
 }
 async function paradePass(X) {
-  const { run, ctx, P, side, phone } = X;
+  const { run, ctx, P, side, phone, S } = X;
   const all = DECOR.forPass(run.owner), T = throwsOf(ctx, P.now);
   if (phone) T.n = Math.min(T.n, 3), T.items = T.items.slice(0, T.n);
-  let fc = P.vehicle ? all.filter((c) => c.room >= ROOM && c.width >= 200 && c.top >= 0 && c.top < innerHeight * 0.8).sort((p, q) => q.width - p.width)[0] || null : null;
+  let fc = P.vehicle ? blankFirst(all.filter((c) => c.room >= ROOM && c.width >= 200 && c.top >= 0 && c.top < innerHeight * 0.8).sort((p, q) => q.width - p.width), { w: S[P.vehicle].w, up: S[P.vehicle].h - 2 })[0] || null : null;
   let legs = routeVia(run, { side, room: ROOM, max: 4, ...(fc ? { cards: all.filter((c) => c.el !== fc.el) } : {}) });
   if (!legs && fc) { fc = null; legs = routeVia(run, { side, room: ROOM, max: 4 }); }
   let kinds = P.now === "night-parade" ? [...Array(phone ? Math.min(1, P.carriers) : P.carriers).fill("carrier"), "drum"]
