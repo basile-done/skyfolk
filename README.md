@@ -659,8 +659,9 @@ More open work is listed in [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Contributing
 
-- [dev/SEASONS.md](dev/SEASONS.md): adding a show (a holiday is four files:
-  the show, its two tests and its text for the "what's on today" card).
+- [dev/SEASONS.md](dev/SEASONS.md): adding a show (a holiday is five files:
+  the show, its two tests, its text for the "what's on today" card and its
+  review links).
 - [dev/DEVELOPER.md](dev/DEVELOPER.md): the build, the developer options, the
   shared machinery.
 - [tests/README.md](tests/README.md): running the unit and browser tests, and

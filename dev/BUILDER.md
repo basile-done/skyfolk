@@ -12,7 +12,7 @@ In the code a show is a `season`; a show without a date (the snowman) is an ever
 
 From [SEASONS.md, "The parallel-development contract"](SEASONS.md#the-parallel-development-contract):
 
-**A holiday is exactly four new files:**
+**A holiday is exactly five new files:**
 
 | File | What |
 | --- | --- |
@@ -20,6 +20,7 @@ From [SEASONS.md, "The parallel-development contract"](SEASONS.md#the-parallel-d
 | `tests/unit/seasons/<id>.test.mjs` | the story's pure logic (dates, which beat on which day, looks, sprite rules) |
 | `tests/browser/seasons/<id>.test.mjs` | the story on the mock dashboard (what each part shows) |
 | `src/about/<id>.json` | the text the "what's on today" card's dialog shows about it (below, "The about file"); the build fails on a show without one |
+| `tools/links/<id>.txt` | its review links: one `<label> \| <tokens>` line per moment worth checking by eye (format: `tools/README.md`, "Shooting a test link") |
 
 Nothing else. In particular:
 
@@ -135,12 +136,16 @@ day running now. A day starts at solar midnight (the sun's lowest point,
 from the sun entity's `next_midnight`), not at the clock's midnight, so a
 night belongs to the day whose evening it began in: at 1 am on 24 Dec the
 card still plays the 23rd until the sun passes its lowest point. While the
-entity has no usable `next_midnight` the card keeps the last one it saw;
-with none ever, the clock's date applies.
+sun entity is missing, unavailable or unknown, the card computes the sun
+from the home's location, its next solar midnight included; with no usable
+location it follows the clock sun, whose solar midnight is 01:00, even when
+a sun entity is there (docs/DECISIONS.md, "The sky"). Only while neither
+gives a `next_midnight` does the card keep the last one it saw; with none
+ever, the clock's date applies.
 
 **Calendar facts.** The core knows every show's `id`, `name`, date rule (or
 an everyday show's `weather` condition), its `cultures`, `region`, `parts`,
-`defaultOn` and `snowCaps` without loading the show: the build runs
+`defaultOn`, `snowCaps` and `since` without loading the show: the build runs
 each season file's `defineSeason` in Node and writes those fields into the
 core as data (`SHOW_FACTS` in `core/80-seasons.js`). That is how the core
 knows when your show is due, and loads your show file only then; when the
@@ -251,8 +256,10 @@ A show must work anywhere, also where the sun never sets or never rises
 for weeks, or where a day has a dusk but no dawn. The rule
 (docs/DECISIONS.md): **a part or beat tied to a phase that does not come
 does not play, and the rest of the show plays normally; nothing waits or
-stalls for a phase.** There are no stand-in phases and no solar
-calculation: the phase is what the sun entity says now.
+stalls for a phase.** There are no stand-in phases: the phase is what the
+sun says now, the sun entity's, or the sun the card computes without one
+(from the home's location, else the clock sun; docs/DECISIONS.md, "The
+sky").
 
 - Pick a scene from `ctx.phase` (and `ctx.rising`) at the start of a
   sequence, with a scene for every phase: "the rockets at night, else the
@@ -407,7 +414,9 @@ From [SEASONS.md, "Step by step"](SEASONS.md#step-by-step):
 7. Write `src/about/<id>.json` (below, "The about file") with the show,
    once the story is settled: the build needs it, and
    `node --test tests/unit/about.test.mjs` holds it against your code.
-8. Commit the four files only. Report (see the end).
+8. Write `tools/links/<id>.txt`: one `<label> | <tokens>` line per moment
+   worth checking by eye (format: `tools/README.md`, "Shooting a test link").
+9. Commit the five files only. Report (see the end).
 
 From [SEASONS.md, "The conformance suites (automatic)"](SEASONS.md#the-conformance-suites-automatic):
 
@@ -484,7 +493,7 @@ dashboard); use `--look=plain` for a clean view of a sprite.
 
 From [SEASONS.md, "What to report"](SEASONS.md#what-to-report):
 
-1. The four file paths, and that nothing else changed (`git status`).
+1. The five file paths, and that nothing else changed (`git status`).
 2. The story: what each part shows, how it reacts to weather, daylight and
    temperature, and why it keeps the spirit of the holiday; the character
    (or the stand-in, and why the figure itself could not be shown).
