@@ -1,0 +1,13 @@
+lead-up morning: birds feeding at the window, child watching indoors | vogelhochzeit-de:lead,sunny,morning
+lead-up in snow: birds fluffed on the ledge, snow on the sill | vogelhochzeit-de:lead,snowy,morning,-3
+lead-up in fog: grey pane, birds close on the ledge | vogelhochzeit-de:lead,fog,morning
+lead-up evening: the empty plate set on the sill at dusk | vogelhochzeit-de:lead,sunny,dusk
+lead-up at night: the empty plate on the sill, birds behind the bars | vogelhochzeit-de:lead,clear-night,night
+the day in the morning: the filled plate found | vogelhochzeit-de:day,sunny,morning
+the day in snow: snow caps, the filled plate clean indoors | vogelhochzeit-de:day,snowy,morning,-2
+the day in the afternoon: the wedding parade, magpie and raven leading, the filled sill behind | vogelhochzeit-de:day,sunny,afternoon
+the day in rain: the party close together in the rain | vogelhochzeit-de:day,rainy,afternoon
+the day in snow and frost: the party in snow | vogelhochzeit-de:day,snowy,afternoon,-5
+the day in heat: the party slower in the heat | vogelhochzeit-de:day,sunny,afternoon,32
+the day at dusk: the empty plate taken in | vogelhochzeit-de:day,cloudy,dusk
+the day at night: birds roosting, the sill bare | vogelhochzeit-de:day,clear-night,night
