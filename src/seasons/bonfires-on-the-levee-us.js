@@ -220,7 +220,8 @@ const beatOf = (n, passers) => { const b = BEATS[n % 3]; return b === "passers" 
 // chairs 22 px apart; a seated figure sits SEAT px right of its chair's middle, its back against the chair's back
 const CH_DX = 22, CH_X0 = 4, SEAT = 6;
 const big = (c) => (c.room != null ? c.room : c.top - KEEP.y) >= 92;
-const widest = (cards) => cards.slice().sort((a, b) => b.width - a.width)[0] || null;
+// the widest card, those with a blank spot for the levee's row above them first
+const widest = (cards, spot) => blankFirst(cards.slice().sort((a, b) => b.width - a.width), spot)[0] || null;
 // Pick the cards once a window (run.bl): the levee (a platform, else a
 // stand-in for decorations only) and up to two more for single cones.
 function pickStage(run) {
@@ -228,9 +229,9 @@ function pickStage(run) {
   if (B.picked) return B;
   B.picked = true;
   const phone = innerWidth < 600, own = ownCard(run), pass = DECOR.forPass(run.owner), decor = DECOR.forDecor(run.owner);
-  let card = pickCard(pass, 260, { own, room: 92, tall: 64 }) || widest(pass);
+  let card = pickCard(pass, 260, { own, room: 92, tall: 64 }) || widest(pass, { w: 260, up: 92 });
   B.walk = !!card;
-  if (!card) card = pickCard(decor, 120, { own }) || widest(decor);
+  if (!card) card = pickCard(decor, 120, { own }) || widest(decor, { w: 120, up: 64 });
   if (!card) return B;
   B.el = card.el;
   B.phone = phone;
