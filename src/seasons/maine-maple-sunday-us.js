@@ -330,7 +330,7 @@ function moreHtml(S, box) {
 function setScenery(run, S, P) {
   const M = run.mm, phone = innerWidth < 600, cards = DECOR.forDecor(run.owner), own = ownCard(run);
   if (!propLive(M.house)) {
-    const card = pickCard(cards, 150, { own, room: 96 });
+    const card = pickCard(cards, 150, { own, room: 96, spot: { w: HOUSE_W, up: S.house.h - 2 } }); // a card with a blank spot above it for the house first
     if (card) {
       M.houseEl = card.el;
       M.house = emberFire(run, card, {
@@ -342,7 +342,7 @@ function setScenery(run, S, P) {
         grow: (box) => fadeIn(box, 1200), leave: fadeOut,
       });
       // the long table beside the sugarhouse when its card is wide, else on another card
-      const tcard = phone ? null : card.width >= 320 ? card : pickCard(cards, 110, { own, avoid: [card.el], room: 40 });
+      const tcard = phone ? null : card.width >= 320 ? card : pickCard(cards, 110, { own, avoid: [card.el], room: 40, spot: { w: S.table.w, up: S.table.h - 2 } });
       if (tcard) {
         M.tableEl = tcard.el;
         M.table = run.decorate({
@@ -355,7 +355,8 @@ function setScenery(run, S, P) {
     }
   }
   if (!propLive(M.maples) && M.houseEl) {
-    const free = byTop(cards, (c) => c.el !== M.houseEl && c.el !== M.tableEl && c.width >= 70 && c.top < innerHeight * 0.9);
+    // the cards with a blank spot above them for a maple first, so a maple stands clear of the card above's controls and text
+    const free = blankFirst(byTop(cards, (c) => c.el !== M.houseEl && c.el !== M.tableEl && c.width >= 70 && c.top < innerHeight * 0.9), { w: S.maple.w, up: S.maple.h - 2 });
     const spots = free.slice(0, phone ? 2 : 3).map((c, i) => ({ el: c.el, frac: [0.25, 0.7, 0.45][i], frame: mapleFrame(P), pair: !phone && c.width >= 420 }));
     if (!spots.length && M.tableEl && M.tableEl !== M.houseEl) spots.push({ el: M.tableEl, frac: 0.1, frame: mapleFrame(P), pair: false });
     if (spots.length) {
@@ -373,7 +374,8 @@ function setScenery(run, S, P) {
   }
   const taken = new Set([M.houseEl, M.tableEl, ...(propLive(M.maples) ? M.maples.data.spots.map((s) => s.el) : [])]);
   if (!propLive(M.lane) && P.ground !== "snow" && M.houseEl && (!phone || cards.length >= 3)) {
-    const c = cards.filter((k) => !taken.has(k.el) && k.width >= 120 && k.top < innerHeight * 0.9).sort((a, b) => b.width - a.width)[0];
+    // the widest card left, those with a blank strip above them for the lane first
+    const c = blankFirst(cards.filter((k) => !taken.has(k.el) && k.width >= 120 && k.top < innerHeight * 0.9).sort((a, b) => b.width - a.width), { w: 120, up: 4 })[0];
     if (c) {
       M.laneEl = c.el;
       M.lane = edgeStrip(run, "lane", { h: 6, inset: 10, sink: 3, data: { ground: P.ground }, sprite: () => S.lane, frames: (box) => LANE_F[box.data.ground] || 0, pick: (cs) => cs.filter((k) => k.el === c.el), keep: () => !M.lane || M.lane.data.ground !== "snow" });
