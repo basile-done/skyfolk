@@ -139,8 +139,9 @@ budget").
 
 `npm run build` also writes `dev/BUILDER.md`, the builder digest, and
 nothing else outside `dist/` (`dev/builder-digest.mjs`). The page is
-generated from the passages of docs/DECISIONS.md, dev/SEASONS.md,
-dev/DEVELOPER.md, tests/README.md and tools/README.md that stand between a
+generated from the passages of the guides (docs/DECISIONS.md,
+dev/SEASONS.md, dev/DEVELOPER.md, tests/README.md, tools/README.md: the
+places where passages may be marked) that stand between a
 line `<!-- builder: <topic> -->` and a line `<!-- /builder -->`; the topic
 (`files`, `season`, `product`, `content`, `about`, `tests` or `privacy`, the
 list `TOPICS` in the generator) picks the group, and the groups and the

@@ -128,6 +128,8 @@ npm run hooks           # copies tools/pre-push to .git/hooks/pre-push
 Run `npm run hooks` again whenever `tools/pre-push` changes: the installed
 copy does not update itself.
 
+<!-- builder: privacy -->
+
 The hook then checks what each push sends and **blocks the push** when
 "MUST BE EMPTY" is not empty, or when the check cannot run. The new commits
 are those since the remote branch, or, for a new branch or tag, every commit
@@ -142,13 +144,10 @@ not on a remote-tracking branch of the remote being pushed to. It checks:
   `noreply@github.com` for commits made on github.com);
 - for an annotated tag, its message, tagger name and tagger e-mail (the same
   rules);
-- the pushed ref names (against your own words, below);
+- the pushed ref names (against your own words in `.privacy-local`);
 - text in UTF-16 or UTF-32 (with or without a byte-order mark; decoded with
   `iconv`) as text; a file that only looks like it (it decodes to control
   characters, or does not decode) is a binary file;
-
-<!-- builder: privacy -->
-
 - the structure of the images allowed in `docs/images/*.png`, and of
   sprites: a PNG or GIF of **at most 128×128 pixels** (read from its header)
   and at most 64 KB passes without approval when it holds only what draws
@@ -160,7 +159,7 @@ not on a remote-tracking branch of the remote being pushed to. It checks:
   extensions and the `NETSCAPE2.0` looping extension: a comment, a plain text
   or any other extension blocks. A truncated image, data after its end, or a
   symbolic link where an image belongs blocks too. The README animations, `docs/images/*.webp`, are judged the
-  same way (above, "README screenshots") and also need approval.
+  same way (see [README screenshots](#readme-screenshots)) and also need approval.
 
 <!-- /builder -->
 
