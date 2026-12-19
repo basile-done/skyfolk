@@ -622,7 +622,7 @@ const PLAY = {
   // Saturday and Sunday evening: the children are gone; a grown fool
   // walks home past the tree.
   async walkHome(X) {
-    const tree = ensureTree(X), r = routeTo(X, tree, { whole: true });
+    const tree = ensureTree(X), r = routeTo(X, tree);
     return groupWalk(X, ["fool"], {
       legs: r ? r.legs : routeLegs(X), speed: 50,
       stops: (L) => [stopOn(X, L, r, decorBox(tree) ? decorBox(tree).x + decorBox(tree).w / 2 : 0, async (C, M) => {
