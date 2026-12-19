@@ -209,15 +209,16 @@ const RAIL = [(() => { const g = grid(18, 9), [, H, V] = pen(g); H(0, 17, 0, "W"
 // Where each tool stands in the tools' box (art px, the box 48 × 20, every
 // picture's foot on its floor): [x, y] of its picture's top left.
 const TOOL_AT = { plough: [0, 6], hoe: [30, 2], scythe: [37, 2] }, RAIL_AT = [26, 9], TOOLS_W = 48, TOOLS_H = 20;
-// The ash pile, 16 × 6: 0 a trace, 1 a mound, 2 a bigger mound, 3 a dark
-// wet patch, 4 a grey patch on snow.
+// The ash pile, 24 × 9, a darker rim along its foot so it reads on a white
+// card: 0 a trace, 1 a mound, 2 a bigger mound, 3 a dark wet patch, 4 a grey
+// patch on snow.
 const PILE = [0, 1, 2, 3, 4].map((f) => {
-  const g = grid(16, 6), [P, H] = pen(g);
-  if (f === 0) { H(5, 10, 5, "A"); P(7, 4, "H"); }
-  if (f === 1) { H(3, 12, 5, "A"); H(5, 10, 4, "A"); H(7, 8, 3, "H"); P(6, 4, "H"); }
-  if (f === 2) { H(1, 14, 5, "A"); H(3, 12, 4, "A"); H(5, 10, 3, "A"); H(6, 9, 2, "H"); P(4, 4, "H"); P(11, 4, "H"); }
-  if (f === 3) { H(1, 14, 5, "z"); H(3, 12, 4, "z"); H(6, 9, 3, "z"); }
-  if (f === 4) { H(0, 15, 5, "n"); H(2, 13, 4, "A"); H(5, 10, 3, "A"); P(7, 2, "H"); }
+  const g = grid(24, 9), [P, H] = pen(g);
+  if (f === 0) { H(7, 16, 8, "x"); H(8, 15, 7, "A"); H(10, 13, 6, "A"); P(11, 6, "H"); }
+  if (f === 1) { H(3, 20, 8, "x"); H(4, 19, 7, "A"); H(6, 17, 6, "A"); H(8, 15, 5, "A"); H(10, 13, 4, "A"); H(10, 12, 5, "H"); P(7, 6, "H"); P(15, 6, "H"); }
+  if (f === 2) { H(0, 23, 8, "x"); H(1, 22, 7, "A"); H(2, 21, 6, "A"); H(4, 19, 5, "A"); H(6, 17, 4, "A"); H(8, 15, 3, "A"); H(10, 13, 2, "A"); H(9, 12, 3, "H"); H(5, 7, 6, "H"); H(16, 18, 5, "H"); P(11, 1, "H"); }
+  if (f === 3) { H(1, 22, 8, "z"); H(2, 21, 7, "z"); H(5, 18, 6, "z"); H(9, 14, 5, "z"); }
+  if (f === 4) { H(0, 23, 8, "n"); H(2, 21, 7, "x"); H(4, 19, 6, "A"); H(7, 16, 5, "A"); H(10, 13, 4, "A"); P(11, 5, "H"); }
   return out(g);
 });
 
@@ -419,11 +420,26 @@ function toolsOn(X) {
   });
   return H.tools;
 }
+// The ash pile's card: one a short hop from the kitchen's (beside it, or a
+// row above or below), so the walk out with the bucket stays on the card
+// edges; the nearest first, those with a blank spot for the pile first.
+const HOP = { dx: 120, dy: 140 };
+const hopGap = (a, b) => ({ dx: Math.max(0, b.l - a.r, a.l - b.r), dy: Math.abs(b.top - a.top) });
+function pileCard(X) {
+  const kc = kitchenCard(X), own = ownCard(X.run);
+  if (!kc) return null;
+  const near = DECOR.forPass(X.run.owner).filter((c) => {
+    const g = hopGap(kc, c);
+    return c.el !== kc.el && c.el !== own && c.width >= 120 && !(c.room < 64) && g.dx <= HOP.dx && g.dy <= HOP.dy;
+  });
+  const far = (c) => { const g = hopGap(kc, c); return Math.hypot(g.dx, g.dy); };
+  return blankFirst(near.sort((a, b) => far(a) - far(b) || a.left - b.left), { w: X.S.pile.w, up: X.S.pile.h })[0] || null;
+}
 function pileOn(X) {
   const { run, S, P } = X, H = run.fnd;
   if (propLive(H.pile) && firstBox(H.pile)) return H.pile;
   if (propLive(H.pile)) DECOR.retire(H.pile);
-  const c = otherCard(X, 120);
+  const c = pileCard(X) || otherCard(X, 120);
   if (!c) return (H.pile = null);
   H.pile = run.decorate({
     id: "ashpile", zone: "centre-top", w: S.pile.w, h: S.pile.h, inset: 30, sink: 2, pick: onCardEl(c.el), grow: fadeIn, leave: fadeOut,
@@ -624,9 +640,11 @@ async function ashes(X) {
   const { run, P, side, S, D } = X, kit = X.kit, kc = kitchenCard(X);
   if (!kc || !firstBox(kit)) return stroll(X);
   const pile = pileOn(X), pb = pile && firstBox(pile);
-  let legs = pb && routeVia(run, { side, start: kc.el, want: new Set([pb.card.el]), room: 64, max: 3 }), kp = legs ? legOnCard(legs, pb.card.el) : -1;
-  if (!legs || legOnCard(legs, kc.el) !== 0 || kp <= 0) { legs = [cardLeg(kc, side, 10)]; kp = -1; }
-  else legs = legs.slice(0, kp + 1);
+  // the pile a short hop away: the kitchen's card towards it, one hop, the pile's card
+  const pc = pb && DECOR.forPass(run.owner).find((c) => c.el === pb.card.el), g = pc && hopGap(kc, pc);
+  const to = pc && (Math.sign(pc.l + pc.r - kc.l - kc.r) || side);
+  let legs = g && g.dx <= HOP.dx && g.dy <= HOP.dy ? [cardLeg(kc, to, 10), cardLeg(pc, to)] : null, kp = legs ? 1 : -1;
+  if (!legs) legs = [cardLeg(kc, side, 10)];
   await castPass(run, { side, legs, stand: F.stand }, async (C, legs) => {
     const L = legs[0], d = legDir(L), Y = { ...X, C, legs, L };
     stretchLeg(L, d > 0 ? kc.l : kc.r, d > 0 ? kc.r : kc.l, 10);
@@ -676,11 +694,18 @@ async function ashes(X) {
   });
   return true;
 }
+// A route cut before its first hop down or up past a tall card (more than
+// HOP.dy), so the family on it never hangs in the air over a card's face.
+function shortHops(legs) {
+  if (!legs) return legs;
+  const k = legs.findIndex((L, i) => i && Math.abs(L.y - legs[i - 1].y) > HOP.dy);
+  return k < 0 ? legs : legs.slice(0, k);
+}
 // Dusk: the tray carried off the screen to the supper, the farmer and the
 // child behind, the lad a long gap last; the child turns once and points back.
 function supper(X) {
   const { run, side, S, P, n } = X, wild = P.wild && X.ctx.family === "exceptional";
-  return castPass(run, { side, stand: F.stand }, async (C, legs) => {
+  return castPass(run, { side, stand: F.stand, legs: shortHops(route(DECOR.forPass(run.owner), 26, innerWidth, innerHeight, side)) }, async (C, legs) => {
     const Y = { ...X, C, legs }, kinds = X.narrow || wild ? ["cook", "child", "ladDay"] : ["cook", "farmer", "child", "ladDay"];
     const M = kinds.map((kind) => ({ kind, a: person(Y, kind, true) })), cook = M[0].a;
     wearFrame(cook.el, S.tray, 14, 14, "prop", P.cover ? 1 : 0);
