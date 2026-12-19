@@ -272,7 +272,9 @@ condition holds; nothing is remembered.
   of how the holiday is celebrated are in scope, drawn respectfully, never as
   the joke; the rite itself is not acted out. A stand-in only where showing a
   figure would offend, mock or be contested, and never mistakable for it. No
-  copyrighted characters, no flags of other countries, no real people. Keep
+  copyrighted characters, no flag but the show's own country's (one
+  exception, decided for Labor Day Carnival: docs/DECISIONS.md, "Calendar"),
+  no real people. Keep
   it light and charming. The full rule is in docs/DECISIONS.md, "Content rules".
 
 ## Step by step

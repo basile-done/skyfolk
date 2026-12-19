@@ -1,0 +1,16 @@
+23 June, small hours: the empty beach, the sea, one walker | noche-de-san-juan-us:day:0,clear-night,night,rising,24
+23 June, morning: the walker with a folded chair | noche-de-san-juan-us:day:0,sunny,morning,28
+23 June, afternoon: chairs, cooler, radio set out | noche-de-san-juan-us:day:0,partlycloudy,afternoon,30
+23 June, dusk: the fogata lit, the wait | noche-de-san-juan-us:day:0,clear-night,dusk,27
+23 June, evening: the fire, then the backward falls in the sea | noche-de-san-juan-us:day:0,clear-night,night,rising:0,26
+23 June, evening, heat: seven falls, shades on the cards | noche-de-san-juan-us:day:0,clear-night,night,rising:0,hot,33
+23 June, evening, rain: unlit wood, umbrellas at the camp, the plunge bare-headed | noche-de-san-juan-us:day:0,rainy,night,rising:0,24
+23 June, evening, storm: nobody in the sea, the family packs and hurries | noche-de-san-juan-us:day:0,lightning-rainy,night,rising:0,23
+23 June, evening, snow: three falls, arms hugged, the fire steams | noche-de-san-juan-us:day:0,snowy,night,rising:0,freezing,-2
+23 June, evening, fog: glows, the swimmers close in | noche-de-san-juan-us:day:0,fog,night,rising:0,22
+23 June, dusk after rain: damp wood, two tries | noche-de-san-juan-us:day:0,cloudy,dusk,puddles:3,24
+23 June, afternoon, wind: fast sea, notes downwind | noche-de-san-juan-us:day:0,windy,afternoon,27
+24 June, small hours: the last pair falls, the embers | noche-de-san-juan-us:day:1,clear-night,night,rising,25
+24 June, dawn: one more fall at first light | noche-de-san-juan-us:day:1,sunny,dawn,24
+24 June, morning: chairs folded, the cooler carried home | noche-de-san-juan-us:day:1,sunny,morning,28
+23 June, evening, phone: parent and child, three falls (shoot at 390) | noche-de-san-juan-us:day:0,clear-night,night,rising:0,26

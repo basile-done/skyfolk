@@ -32,8 +32,8 @@
 //     and traditional figures and pageant roles that are part of how the day
 //     is celebrated are in scope, drawn respectfully; the rite is not acted
 //     out. A stand-in only where a figure would offend, mock or be contested,
-//     never mistakable for it. No copyrighted characters, no flags of other
-//     countries, no real people.
+//     never mistakable for it. No copyrighted characters, no flag but the
+//     show's own country's (one exception: docs/DECISIONS.md), no real people.
 //   - Tell a different beat in lead / day / after; keep the spirit of the
 //     holiday rather than a one-day doodle.
 //   - Animate transform and opacity only. Card-tied things go through

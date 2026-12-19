@@ -1,0 +1,43 @@
+{
+  "id": "april-fools-day-us",
+  "summary": "On 1 April people across the United States play harmless tricks on one another. The oldest is the fool's errand: someone, often the newest at work, is sent to fetch a thing that does not exist. Friends, teachers and pupils trick each other, and newspapers print invented stories. Nobody knows how the day began. In the show every trick ends in a shared laugh, and the weather is never part of one.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "1 April",
+      "phases": {
+        "small": ["board", "errand"],
+        "dawn": ["paper", "errand"],
+        "morning": ["errand", "lace"],
+        "afternoon": ["class", "errand"],
+        "dusk": ["purse", "errand"],
+        "night": ["box", "phone"]
+      }
+    }
+  ],
+  "scenes": {
+    "board": "An old hand hangs the tools on the board above a workbench by lamplight, one by one, and stops at a bare hook. The show's own opening: the hook is where the tool that does not exist would hang, and he grins at the thought.",
+    "errand": "The newest of three workmates is sent for that tool. He takes the toolbox, searches the cards, comes back empty-handed and laughs with the other two. This is the fool's errand, the oldest trick of the day; the sources give no reason for it. The yard, the tool board and the search are the show's own.",
+    "paper": "A workmate on a crate reads something unlikely in the morning paper (in the show a bicycle with square wheels), then laughs and shows it to the old hand. Newspapers and news sites join in on the day with invented stories. The hour and the picture are the show's own.",
+    "phone": "The same in the evening on a phone: the unlikely story, the laugh, and the phone held out to the old hand. Readers meet such stories on a phone as well as in the paper; the hour is the show's own.",
+    "lace": "One child points at a friend's feet as if a shoelace were untied; the laces are tied, and both giggle. One source names this trick. The friend's turn to play it back and the hour are the show's own.",
+    "class": "A teacher promises brownies, then hands each child a piece of brown paper; they look and giggle, and the real tray follows. One source collects such teachers' tricks and places this one after lunch. There the paper is cut as the letter E; the show draws plain scraps, as it shows no letters.",
+    "purse": "A purse lies on a card with a string tied to it. As a passer-by bends for it, a child behind a crate pulls it away, and both laugh. One source finds this trick in American newspapers and cartoons of around 1900; the hour is the show's own.",
+    "box": "The newest workmate gives the old hand the tool in a wrapped box. It is opened on the bench: it is empty, and all three laugh. The show's own ending: the trick returned, and nobody the worse."
+  },
+  "weather": {
+    "rain": "Rain: the workmates and passers-by walk under umbrellas, and the newest carries the toolbox in his other hand. The tricks do not change.",
+    "storm": "Storm: everyone hurries under an umbrella, the search for the tool is shorter, and the purse slides away at the first bend.",
+    "exceptional": "Wild weather: everyone hurries and the search for the tool is shorter; the tricks stay the same.",
+    "snow": "Snow: snow on heads and along the top of the tool board, footprints along the search. The tricks stay the same.",
+    "fog": "Fog: the lamp over the workbench is lit, and the walkers carry a soft glow.",
+    "freezing": "Freezing: breath shows in the cold. On ice the old hand may slip on his way in, never anyone being tricked.",
+    "hot": "Heat: sunglasses outdoors, the work clothes kept on."
+  },
+  "sources": [
+    { "publisher": "Library of Congress", "title": "April Fools: The Roots of an International Tradition", "url": "https://blogs.loc.gov/folklife/2016/03/april-fools/" },
+    { "publisher": "Encyclopaedia Britannica", "title": "April Fools' Day", "url": "https://www.britannica.com/topic/April-Fools-Day" },
+    { "publisher": "Education Week", "title": "Teachers Reveal Their Most Memorable April Fools' Day Pranks", "url": "https://www.edweek.org/teaching-learning/teachers-reveal-their-most-memorable-april-fools-day-pranks/2025/03" },
+    { "publisher": "National Geographic", "title": "April Fools' Day 2012: Pranks, Facts, History, Origins", "url": "https://www.nationalgeographic.com/science/article/120329-april-fools-day-2012-pranks-facts-history-origins" }
+  ]
+}

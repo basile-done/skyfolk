@@ -1,0 +1,35 @@
+{
+  "id": "guadalupe-us",
+  "summary": "On 12 December Mexican American Catholics honour Our Lady of Guadalupe. Parishes sing her Las Mañanitas, the morning serenade, at midnight or before dawn, often with mariachi musicians, and people bring roses to her image. Around Chicago thousands walk through the winter night to her shrine in Des Plaines, whatever the weather.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "11 December, the eve (Víspera)",
+      "phases": { "small": "ready", "dawn": "ready", "morning": "ready", "afternoon": "ready", "dusk": "walk", "night": "walk" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "12 December, Día de la Virgen de Guadalupe",
+      "phases": { "small": "serenade", "dawn": "serenade", "morning": "roses-music", "afternoon": "roses", "dusk": "roses", "night": "roses" }
+    }
+  ],
+  "scenes": {
+    "ready": "People of the parish cross the cards on the eve, one at a time: someone carrying an armful of roses for tomorrow, a musician with a guitar held low, or a grown-up and a child who stop half-way while the grown-up reads the sky for the night ahead. This lead-in is the show's own: the sources record nothing for the eve by day.",
+    "walk": "From dusk a family walks the cards in a line through the night, a carrier of roses among them, and pauses once, the leader looking back while the child catches up. Around Chicago pilgrims set out on the evening of the 11th and walk for hours to the shrine at Des Plaines. The pause, the roses on the walk and the hand given on ice are the show's own.",
+    "serenade": "A crowd in winter coats stands outside a lit parish church and sings, musicians with a guitar, a trumpet and a violin in front, notes rising; before dawn two walkers of the night arrive and stand at the back. Las Mañanitas is the song sung to someone on their day, and it is sung to her at midnight or before dawn (the early hour rests on one source). Her image is the small framed picture by the door; the Mass is not shown.",
+    "roses-music": "Armfuls of red roses are carried to the church door; one bunch is laid on the ledge below her image and the people go in, while a guitar and a trumpet play by the steps. The roses recall the roses of the Guadalupe story, in which they filled Juan Diego's cloak; that musicians go with them rests on one source.",
+    "roses": "Armfuls of red roses are carried to the church door, a bunch at a time laid on the ledge below her image, and people go in with theirs while others come out and walk home. The roses recall the roses of the Guadalupe story, in which they filled Juan Diego's cloak. The afternoon is the show's own timing; the evening is the hour of some parishes' Mass of the Roses, when the church window is lit."
+  },
+  "weather": {
+    "rain": "The walk and the serenade go on: one source, the shrine's rector, says the pilgrims come in rain, sleet, snow and freezing cold. The singers hold umbrellas; the musicians play without.",
+    "storm": "The walk and the serenade go on: one source, the shrine's rector, says the pilgrims come in rain, sleet, snow and freezing cold. Everyone hurries, and the walk's pause is short.",
+    "snow": "The walk and the serenade go on: one source, the shrine's rector, says the pilgrims come in rain, sleet, snow and freezing cold. Snow lies on caps and on the church roof.",
+    "freezing": "The walk and the serenade go on: one source, the shrine's rector, says the pilgrims come in rain, sleet, snow and freezing cold. Breath shows; on ice the walking child slips once and is given a hand.",
+    "hot": "In warm places the day is kept just the same; the coats stay on and the singers sweat."
+  },
+  "sources": [
+    { "publisher": "NBC News", "title": "In the Midwest, thousands make a pilgrimage to commemorate the Virgin of Guadalupe", "url": "https://www.nbcnews.com/news/latino/midwest-thousands-make-pilgrimage-commemorate-virgin-guadalupe-rcna61192" },
+    { "publisher": "National Catholic Reporter", "title": "Guadalupe pilgrims flood Mexico City; US parishes join hemisphere-wide celebration", "url": "https://www.ncronline.org/news/guadalupe-pilgrims-flood-mexico-city-us-parishes-join-hemisphere-wide-celebration" },
+    { "publisher": "Archdiocese of Chicago", "title": "Parishes and schools across the Archdiocese of Chicago to celebrate the feast of Our Lady of Guadalupe", "url": "https://www.archchicago.org/es/noticias/-/article/2019/12/11/parishes-and-schools-across-the-archdiocese-of-chicago-to-celebrate-the-feast-of-our-lady-of-guadalupe-on-wednesday-dec-11-and-thursday-dec-12" }
+  ]
+}

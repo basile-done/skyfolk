@@ -94,6 +94,10 @@ export async function openMock(env, o = {}) {
   p.on("pageerror", (e) => p.errs.push(`pageerror: ${e.message}`));
   p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.text())) p.errs.push(`console: ${m.text()}`); });
   await p.addInitScript({ path: INSTRUMENT });
+  // The browser keeps only 250 resource-timing entries by default, and a page that loads
+  // every show file fills that list before its last scripts: the tests that read the list
+  // ("this file was loaded", "that one was not") would then see a cut list.
+  await p.addInitScript(() => performance.setResourceTimingBufferSize(100000));
   if (o.init) await p.addInitScript(o.init, o.initArg);
   if (o.clock) await p.clock.install({ time: new Date(o.clock) });
   const q = new URLSearchParams({ mode: o.mode || "inner", ...(o.query || {}) });

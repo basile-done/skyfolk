@@ -1,0 +1,54 @@
+{
+  "id": "fastnacht-day-us",
+  "summary": "Fastnacht Day is Shrove Tuesday among the Pennsylvania Dutch, the descendants of German-speaking settlers in south-eastern Pennsylvania. Households fry doughnuts called fastnachts, often made with potato, to use up the lard, sugar and butter before Lent, and whoever gets out of bed last is teased as the Fastnacht for the rest of the day.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Shrove Tuesday",
+      "phases": {
+        "small": "fry",
+        "dawn": "fry",
+        "morning": ["wake", "tag"],
+        "afternoon": ["tools", "tag"],
+        "dusk": ["supper", "tag"],
+        "night": ["tools", "bed"]
+      }
+    },
+    {
+      "match": { "part": "after" },
+      "title": "Ash Wednesday: the Ashepuddle",
+      "phases": {
+        "small": "cold",
+        "dawn": "rise",
+        "morning": "ashes",
+        "afternoon": ["ashes", "tidy"],
+        "dusk": ["ashes", "tidy"],
+        "night": ["ashes", "bed"]
+      }
+    }
+  ],
+  "scenes": {
+    "fry": "Before light the cook comes down to the kitchen, lights the iron stove and lifts the doughnuts one by one from a pot of hot fat onto a plate with a long fork, while the house still sleeps. The doughnuts are fried on this day to use up the fat, the sugar and the butter before the fast of Lent; the show draws them plain, sugared on top.",
+    "wake": "The smell of the frying brings the family down the stairs one by one, and each takes a doughnut at the table. The last one down, a lad still in his nightcap, is the Fastnacht and is teased for the rest of the day; one source tells of this. Here the others point and laugh, and he shrugs and still gets his doughnut.",
+    "tag": "The teasing goes on through the day: the lad crosses the cards and the child follows in his steps wherever he goes. Following him about is the show's own way of drawing the teasing.",
+    "tools": "The farmer rubs the frying fat on the plough, the hoe and the scythe, and looks each one over for rust. One source tells of greasing the farm tools with it on this day, as a blessing on the year's crops, a guard against pests and a check before spring. When the afternoon did not come, it is done by lantern in the evening, on alternate turns.",
+    "supper": "At dusk the family walks off over the cards with a tray of doughnuts, the lad a long way behind. Churches across the region hold fastnacht suppers on this day; the walk with the tray is the show's own, and the supper itself is not drawn.",
+    "bed": "The evening in the kitchen by the stove's glow, then up the stairs one by one, the lad first this time and the cook last, once the fire is down to embers: the show's own close of the day. On Shrove Tuesday, if the morning did not come, the lad is teased here first.",
+    "cold": "Ash Wednesday before light: the stove is cold and the plate bare. The cook comes down, lays a hand on the stove and looks up the stairs at who is still asleep; the show's own staging of the morning after.",
+    "rise": "Ash Wednesday at dawn: the stove is lit again, two of the family come down and all three wait at the foot of the stairs for the last one. The waiting is the show's own staging.",
+    "ashes": "The same lad comes down last again, so he is the Ashepuddle: the cook hands him the bucket of ashes from the stove, and he carries it out over the cards and tips it on the ash pile. One source tells of the last one up on Ash Wednesday carrying out the stove ashes; the show makes him the same lad as the day before.",
+    "tidy": "The cook wipes the bare table and hangs the long fork up by the stove, and the lad passes with the empty bucket: the show's own picture of the kitchen once Lent has begun."
+  },
+  "weather": {
+    "rain": "The kitchen is unchanged; outside the family goes under umbrellas, the tray under a cloth, and the wet ashes make no dust.",
+    "storm": "Out on the cards everyone hurries, the farmer greases only the plough, and the lad still takes the ashes out.",
+    "snow": "Snow lies on the tools and the farmer brushes it off first; the ashes lie grey on the snow. The kitchen is unchanged.",
+    "freezing": "Breath shows out of doors, steam rises from the plate, and the lad slips once on his way to the ash pile.",
+    "hot": "The figures sweat, in the kitchen too, and no steam rises from the plate."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Fastnacht Day", "url": "https://en.wikipedia.org/wiki/Fastnacht_Day" },
+    { "publisher": "Pennsylvania German Cultural Heritage Center, Kutztown University", "title": "Fastnacht Day (2021)", "url": "https://www.pagerman.org/fastnacht-day/" },
+    { "publisher": "Wikipedia", "title": "Fasnacht (doughnut)", "url": "https://en.wikipedia.org/wiki/Fasnacht_(doughnut)" }
+  ]
+}

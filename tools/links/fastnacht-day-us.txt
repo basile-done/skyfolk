@@ -1,0 +1,16 @@
+Small hours: the cook comes down, lights the stove, the first doughnut | fastnacht-day-us:day,clear-night,night,rising,cold,2
+Dawn: the fork, the pot, the plate fills; whiffs drift to the stairs | fastnacht-day-us:day,sunny,dawn,cold,3
+Morning: down the stairs one by one; the lad in his nightcap is teased | fastnacht-day-us:day,partlycloudy,morning,cool,6
+Afternoon: the farmer rubs the plough, the hoe and the scythe | fastnacht-day-us:day,sunny,afternoon,cool,8
+Dusk: the tray carried off to the supper, the lad last | fastnacht-day-us:day,cloudy,dusk,cool,6
+Evening: the tease if not yet seen, then up the stairs one by one, the stove down to embers | fastnacht-day-us:day,clear-night,night,rising:0,cold,3
+Ash Wednesday, small hours: the cold stove, the cook looks up the stairs | fastnacht-day-us:after,clear-night,night,rising,cold,1
+Ash Wednesday, dawn: three wait at the foot of the stairs | fastnacht-day-us:after,cloudy,dawn,cold,2
+Ash Wednesday, morning: the last one up carries the ashes to the pile | fastnacht-day-us:after,sunny,morning,cool,5
+Ash Wednesday, evening: the ashes by lantern glow when not yet seen | fastnacht-day-us:after,clear-night,night,rising:0,cold,2
+Rain: bucket and umbrella, wet ash without dust | fastnacht-day-us:after,rainy,morning,cool,7
+Wind: the ash blows along the card | fastnacht-day-us:after,windy,morning,cool,9
+Snow: snow brushed off the tools, the kitchen unchanged | fastnacht-day-us:day,snowy,afternoon,freezing,-4
+Storm: the plough only, the farmer hurries | fastnacht-day-us:day,lightning-rainy,afternoon,cool,8
+Frost: the slip on the way to the pile, a puff of ash | fastnacht-day-us:after,sunny,morning,freezing,-3
+Phone: kitchen, stairs and family on one card | fastnacht-day-us:day,sunny,morning,cool,6

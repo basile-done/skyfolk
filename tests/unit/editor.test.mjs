@@ -894,9 +894,9 @@ describe("the rows", () => {
     assert.ok(P.filterRows(rows, { q: "hawaii" }).some((r) => r.id === "lei-day-us"), "\"hawaii\" finds Lei Day (region Hawai\u02BBi)");
     assert.ok(P.filterRows(rows, { q: "Hawai\u2019i" }).some((r) => r.id === "lei-day-us"), "typed with an apostrophe too");
   });
-  test("the search finds a Romanian holiday by its id from before 0.3.0: \"christmas\" finds Crăciun (and Christmas in the US), \"paste\" Paște", () => {
+  test("the search finds a Romanian holiday by its id from before 0.3.0: \"christmas\" finds Crăciun (and Christmas and the Christmas Eve bonfires in the US), \"paste\" Paște", () => {
     const rows = P.holidayRows({}, DAY.num(2026, 12, 1), "en"), find = (q) => P.filterRows(rows, { q }).map((r) => r.id);
-    assert.deepEqual(find("christmas").sort(), ["christmas-us", "craciun-ro"]);
+    assert.deepEqual(find("christmas").sort(), ["bonfires-on-the-levee-us", "christmas-us", "craciun-ro"]);
     assert.deepEqual(find("paste"), ["paste-ro"]);
     assert.deepEqual(find("mos-nicolae"), ["mos-nicolae-ro"]);
     assert.ok(!rows.find((r) => r.id === "christmas-us").hay.includes("craciun"), "an alias belongs to its own show only");

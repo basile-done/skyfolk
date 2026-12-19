@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.3.2
+
+Eighteen more shows for the United States calendar (#86):
+
+- Nationwide: **Valentine's Day** (paper-lace cards made on the 13th; cards
+  swapped at school, roses and a heart-shaped box on the 14th, two doves and
+  a small Cupid letting paper hearts fall), **St. Patrick's Day** (shamrocks
+  set out before dawn, the river turned green, a pipe band and step dancers,
+  supper at dusk; nothing to drink) and **April Fools' Day** (the newest
+  workmate sent for a tool that does not exist, an unlikely story in the
+  paper, the untied shoelace, brown-paper brownies, a purse on a string).
+- Regional: **Mardi Gras** (Gulf Coast; the Sunday to Shrove Tuesday: the
+  king cake, the parades by day and by torchlight, beads to raised hands),
+  **Fastnacht Day** (Pennsylvania Dutch; doughnuts fried before light, the
+  last one up teased as the Fastnacht, the ashes carried out on Ash
+  Wednesday), **St. Joseph's Day** (Louisiana; the three-tier altar of
+  breads and a lucky bean for every visitor), **Maine Maple Sunday**
+  (Maine; a sugarhouse open for two days, where the real frost decides
+  whether the sap runs), **Dyngus Day** (Polish American communities; water
+  and pussy willow by turns on Easter Monday), **Greek Easter** (Greek
+  American communities; red eggs and the braided bread, the light carried
+  home in the small hours of Easter Sunday, the eggs knocked end to end),
+  **Noche de San Juan** (Puerto Rico; a family falls backwards into the sea
+  an odd number of times on the evening of 23 June), **Labor Day Carnival**
+  (Brooklyn's Caribbean carnival; J'Ouvert's steelband before dawn, feathered
+  mas bands and the flags of seven home countries), **St. Nick's Day**
+  (Wisconsin and Ohio; shoes set out on the eve and found full),
+  **Our Lady of Guadalupe** (Mexican American communities; the night walk,
+  the dawn serenade and roses carried to a parish church) and **Bonfires on
+  the Levee** (Louisiana; tall cones of logs lit one by one on Christmas
+  Eve).
+- Jewish communities: **Purim**, **Passover**, **Rosh Hashanah** and
+  **Sukkot**, on the Hebrew calendar like Hanukkah (Purim on 14 Adar II in
+  a leap year).
+- Every regional show is off until you enable it.
+
 ## 0.3.1
 
 Ten more shows for the Netherlands calendar (#83, #84):

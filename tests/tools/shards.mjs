@@ -161,6 +161,13 @@ export const SEASON_SECONDS = {
   // The Dutch shows of 0.3.1: estimates until a full run measures them.
   "sinterklaas-nl": [400, 15, 30], "ijsheiligen-nl": [400, 15, 30], "bevrijdingsdag-nl": [400, 15, 30], "carnaval-nl": [400, 15, 30], "vierdaagse-nl": [400, 15, 30],
   "paasvuren-nl": [400, 15, 30], "een-april-brielle-nl": [400, 15, 30], "luilak-nl": [400, 15, 30], "bloemencorso-zundert-nl": [400, 15, 30], "bloemencorso-bollenstreek-nl": [400, 15, 30],
+  // The US shows of 0.3.2, not measured yet: the default, until a full run refreshes them.
+  "valentines-day-us": [400, 15, 30], "st-patricks-day-us": [400, 15, 30], "mardi-gras-us": [400, 15, 30],
+  "dyngus-day-us": [400, 15, 30], "fastnacht-day-us": [400, 15, 30], "april-fools-day-us": [400, 15, 30],
+  "sukkot-us": [400, 15, 30], "maine-maple-sunday-us": [400, 15, 30], "purim-us": [400, 15, 30],
+  "passover-us": [400, 15, 30], "noche-de-san-juan-us": [400, 15, 30], "st-josephs-day-us": [400, 15, 30],
+  "st-nicholas-day-us": [400, 15, 30], "pascha-us": [400, 15, 30], "rosh-hashanah-us": [400, 15, 30],
+  "guadalupe-us": [400, 15, 30], "bonfires-on-the-levee-us": [400, 15, 30], "labor-day-carnival-us": [400, 15, 30],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one
