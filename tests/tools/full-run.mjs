@@ -306,8 +306,8 @@ async function main(argv) {
   fs.mkdirSync(dir, { recursive: true });
   const git = (...a) => spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }).stdout?.trim() || "";
   // Playwright's Chromium (npm run test:setup, once), with the GPU by default:
-  // the frame-time checks then measure real drawing (docs/DECISIONS.md, "The
-  // full run is local"). The run stops when it is missing, rather than test
+  // the frame-time checks then measure real drawing (tests/README.md, "Decisions
+  // on the runs", "The full run is local"). The run stops when it is missing, rather than test
   // in another browser. SF_BROWSER=chromium runs it as GitHub Actions does:
   // the headless shell, no GPU, and CI=true, so the frame-time checks of
   // screens.test.mjs only report (a 4K page takes ~100 ms a frame there).
