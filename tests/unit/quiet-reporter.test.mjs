@@ -73,7 +73,8 @@ test("a failure is printed in full: its path, location, error and its file's out
   assert.match(out, /actual: \{ a: \[ 1, 2 \] \}/);
   assert.match(out, /expected: \{ a: \[ 1, 3 \] \}/);
   assert.match(out, /at .*fail\.test\.mjs:6:/, "the stack keeps the test's own frame");
-  assert.doesNotMatch(out, /node:internal/, "and drops Node's own");
+  // (a file's own output, below, is printed as the file wrote it)
+  assert.doesNotMatch(out.split(/^output of /m)[0], /node:internal/, "and drops Node's own");
   // a suite that failed only through its tests is not a failure of its own
   assert.doesNotMatch(out, /✖ outer( › inner)? \(/);
   // a todo or skipped test is not a failure
@@ -86,11 +87,13 @@ test("a failure is printed in full: its path, location, error and its file's out
   assert.doesNotMatch(out, /chatter|passing \d/);
   // a file that throws after its tests: failed, with the runner's message
   assert.match(out, /^✖ late\.test\.mjs \(/m);
-  assert.match(out, /output of late\.test\.mjs:\n.*thrown at load/);
+  assert.match(out, /output of late\.test\.mjs:\n(?: {2}\|.*\n)*? {2}\|.*thrown at load/);
   // the full run's parser reads it as it reads the spec reporter's
   const { counts, failing } = parseLog(out);
   assert.equal(counts.fail, 3);
-  assert.equal(counts.pass, 32);
+  // 30 + "fine" + late's "before", which Node 26 (GitHub's lts) never runs when
+  // the file throws at load
+  assert.ok([31, 32].includes(counts.pass), `pass ${counts.pass}`);
   assert.equal(counts.skipped, 1);
   assert.equal(counts.todo, 1);
   assert.deepEqual(failing.sort(), ["late.test.mjs (late.test.mjs)", "long output (fail.test.mjs)", "outer › inner › deep mismatch (fail.test.mjs)"]);
