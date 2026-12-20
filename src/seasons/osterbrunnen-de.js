@@ -1,4 +1,4 @@
-// osterbrunnen-de: Easter wells (Good Friday to the Sunday after Easter; the dressed well stands all window, its crown of green arches hung with painted eggs over running water, and a short visit plays: a couple, a family, a lone visitor who walks round, or two neighbours, by the day; the keeper looks after it, tidying on Saturday and coming by with a lantern at night)
+// osterbrunnen-de: Easter wells (Good Friday to the Sunday after Easter; the dressed well stands all window, its crown of green arches hung with painted eggs over running water, and a short visit plays: a couple, a family, a lone visitor on their own, or two neighbours, by the day; the keeper looks after it, tidying on Saturday and coming by with a lantern at night)
 //
 // The well is a decoration that stands dressed from the first frame to the
 // last: four green arches with daylight between them, egg strings along every
@@ -26,7 +26,7 @@ const EGG_COLS = ["r", "y", "u", "m", "O"];
 // An egg on grid g, 4 by 5 px, centred near (cx, cy): narrower at the top,
 // fuller below, with a pale highlight (0), a pale band (1), or a pale dot (2).
 function eggStamp(g, cx, cy, ch, pat) {
-  const rows = [".cc.", "cccc", "cccc", "cccc", ".cc."];
+  const rows = [".cc.", "cccc", "cccc", "cccc", "cccc"];
   rows.forEach((row, dy) => {
     for (let k = 0; k < 4; k++) if (row[k] === "c") px(g, cx - 2 + k, cy - 2 + dy, ch);
   });
@@ -124,27 +124,32 @@ function basinFrame(kind, alt) {
 const CROWN = [0, 1, 2].flatMap((k) => [crownFrame(k, 0), crownFrame(k, 1)]);
 const BASIN = [0, 1, 2].flatMap((k) => [basinFrame(k, 0), basinFrame(k, 1)]);
 // Hanging strings (5 x 19): a knot, a line, three eggs with even gaps.
-// Loose garland tails (5 x 9): a sprig, a short line, one egg.
-function stringFrame(cols) {
-  const g = grid(5, 19);
+// Loose garland tails (5 x 9): a sprig, a short line, one egg. Each takes
+// the crown's look: wet green with a bead in rain, a white top in snow.
+function stringFrame(cols, kind) {
+  const g = grid(5, 19), green = kind === LOOK_WET ? "D" : "G";
   for (let y = 0; y < 19; y++) {
-    if (y < 2) { px(g, 1, y, "G"); px(g, 2, y, "G"); px(g, 3, y, "G"); }
+    if (y < 2) { px(g, 1, y, green); px(g, 2, y, green); px(g, 3, y, green); }
     else px(g, 2, y, "k");
   }
+  if (kind === LOOK_SNOW) hl(g, 1, 3, 0, "n");
+  if (kind === LOOK_WET) px(g, 3, 1, "v");
   let e = 0;
   for (const cy of [4, 10, 16]) eggStamp(g, 2, cy, cols[e++ % cols.length], (e - 1) % 3);
   return out(g);
 }
-function tailFrame(ch, pat) {
-  const g = grid(5, 9);
-  for (let y = 0; y < 3; y++) px(g, 2, y, "G");
-  px(g, 1, 0, "G"); px(g, 3, 0, "G");
+function tailFrame(ch, pat, kind) {
+  const g = grid(5, 9), green = kind === LOOK_WET ? "D" : "G";
+  for (let y = 0; y < 3; y++) px(g, 2, y, green);
+  px(g, 1, 0, green); px(g, 3, 0, green);
+  if (kind === LOOK_SNOW) hl(g, 1, 3, 0, "n");
+  if (kind === LOOK_WET) px(g, 2, 1, "v");
   px(g, 2, 3, "k");
   eggStamp(g, 2, 6, ch, pat);
   return out(g);
 }
-const STRING_A = stringFrame(["r", "y", "u"]), STRING_B = stringFrame(["O", "m", "r"]);
-const TAIL_A = tailFrame("y", 1), TAIL_B = tailFrame("m", 2);
+const STRING_A = [0, 1, 2].map((k) => stringFrame(["r", "y", "u"], k)), STRING_B = [0, 1, 2].map((k) => stringFrame(["O", "m", "r"], k));
+const TAIL_A = [0, 1, 2].map((k) => tailFrame("y", 1, k)), TAIL_B = [0, 1, 2].map((k) => tailFrame("m", 2, k));
 
 // ---- people: adults 14 x 18 facing right, each with a head of their own
 // (all turned towards the well they face), tinted per person. Capitals are
@@ -230,8 +235,8 @@ const snowOf = (frames) => snowTop(frames, { rel: true });
 const shadesOf = (frames) => shadesOn(frames, shadesAt([], true));
 const ART = {
   crown: { frames: CROWN, pal: OB_PAL }, basin: { frames: BASIN, pal: OB_PAL },
-  stringA: { frames: [STRING_A], pal: OB_PAL, ring: false }, stringB: { frames: [STRING_B], pal: OB_PAL, ring: false },
-  tailA: { frames: [TAIL_A], pal: OB_PAL, ring: false }, tailB: { frames: [TAIL_B], pal: OB_PAL, ring: false },
+  stringA: { frames: STRING_A, pal: OB_PAL, ring: false }, stringB: { frames: STRING_B, pal: OB_PAL, ring: false },
+  tailA: { frames: TAIL_A, pal: OB_PAL, ring: false }, tailB: { frames: TAIL_B, pal: OB_PAL, ring: false },
   keeper: { frames: person("keeper"), pal: OB_PAL }, visitorA: { frames: person("visitorA"), pal: OB_PAL }, visitorB: { frames: person("visitorB"), pal: OB_PAL },
   child: { frames: CHILD, pal: OB_PAL }, lantern: { frames: [LANTERN], pal: OB_PAL, ring: false },
   keeperSnow: { frames: snowOf(person("keeper")), pal: OB_PAL, ring: false }, visitorASnow: { frames: snowOf(person("visitorA")), pal: OB_PAL, ring: false },
@@ -296,21 +301,21 @@ function layoutNeighbours(box, leg) {
   const aL = one(-1, "visitorA"), bR = one(1, "visitorB");
   if (aL && bR) {
     const behind = (sgn, kind) => { const s = sideSlots(box, leg, sgn, [kind, "keeper"]); return s.length > 1 ? s[1] : null; };
-    return { keeper: behind(-1, "visitorA") || behind(1, "visitorB"), visitors: [aL, bR], side: 1 };
+    return { keeper: behind(-1, "visitorA") || behind(1, "visitorB"), visitors: [aL, bR] };
   }
   // The well at a card's end: both neighbours stand on the side with room.
   for (const sgn of [-1, 1]) {
     const s = sideSlots(box, leg, sgn, ["visitorA", "visitorB"]);
     if (s.length < 2) continue;
     const k = sideSlots(box, leg, sgn, ["visitorA", "visitorB", "keeper"]);
-    return { keeper: k.length > 2 ? k[2] : null, visitors: s, side: sgn };
+    return { keeper: k.length > 2 ? k[2] : null, visitors: s };
   }
-  return { keeper: null, visitors: [], side: 1 };
+  return { keeper: null, visitors: [] };
 }
 function layout(box, leg, p, pref) {
   if (p.visit === "none") {
-    const only = (sgn) => { const s = sideSlots(box, leg, sgn, ["keeper"]); return s.length ? { keeper: s[0], visitors: [], side: sgn } : null; };
-    return only(pref) || only(-pref) || { keeper: null, visitors: [], side: pref };
+    const only = (sgn) => { const s = sideSlots(box, leg, sgn, ["keeper"]); return s.length ? { keeper: s[0], visitors: [] } : null; };
+    return only(pref) || only(-pref) || { keeper: null, visitors: [] };
   }
   if (p.visit === "neighbours") return layoutNeighbours(box, leg);
   const want = (VISITORS_OF[p.visit] || []).filter((k) => p.child || k !== "child");
@@ -337,12 +342,13 @@ function layout(box, leg, p, pref) {
     if (s) usedPref++; else { s = slotAt(opp, usedOpp, kind); if (s) usedOpp++; }
     if (s) visitors.push(s);
   }
-  return { keeper, visitors, side: visitors.length ? visitors[0].side : pref };
+  return { keeper, visitors };
 }
 // The lone visitor's second look, from the far side given the keeper's final
 // place there: behind him when he stands on that side (never through him),
 // at the inner place when he does not. Null visitor: no room on the far
-// side, and the visitor steps back and looks again from his own side.
+// side; the caller then steps him back for a second look from his own
+// side, unless the step itself would be invisible (see cardScene).
 function layoutFar(box, leg, fromSide, keeperPos) {
   const sgn = -fromSide;
   const slot = (i) => { const s = sideSlots(box, leg, sgn, ["visitorA", "visitorB", "keeper"])[i]; return s ? { ...s, kind: "visitorA" } : null; };
@@ -351,21 +357,42 @@ function layoutFar(box, leg, fromSide, keeperPos) {
 }
 
 // ---- the well standing on its card
-const WELL_PX_W = (WELL_W + 2) * 2, CROWN_PX_H = (CROWN_H + 2) * 2, BASIN_PX_H = (BASIN_H + 2) * 2;
+const WELL_PX_W = (WELL_W + 2) * 2, BASIN_PX_H = (BASIN_H + 2) * 2;
 const BASIN_AT_Y = (32 + 1) * 2 - 2, WELL_PX_H = BASIN_AT_Y + BASIN_PX_H;
+// Where the swaying strings and tails hang in the well's box (CSS px).
+// The right string stands far enough right that its lowest egg, swung a
+// storm's 12 degrees about its top, still clears the spout post and lip.
+const SWAY_SPECS = [
+  { key: "stringA", x: 34, y: 24, cls: "well-string", k: 1 },
+  { key: "stringB", x: 70, y: 24, cls: "well-string", k: 1 },
+  { key: "tailA", x: 10, y: 64, cls: "well-tail", k: 1.25 },
+  { key: "tailB", x: 86, y: 64, cls: "well-tail", k: 1.25 },
+];
 // Sway an element at the core's wind level without a jump on a redraw: the
 // element (and its animation) survives redraws, and a change of wind level
-// restarts the sway at the same point of its swing.
+// restarts the sway at the same point of its swing. The old animation's
+// own currentTime (less its delay) gives that point: getComputedTiming()
+// carries no currentTime.
 function restSway(el, wind, o, seed) {
   const prev = el._swayAnim;
   let frac = (seed * 0.37) % 1;
   if (prev && prev.effect && prev.playState !== "idle") {
     const ct = prev.effect.getComputedTiming(), dur = ct.duration || 1000;
-    if (ct.currentTime != null && dur > 0) frac = (((ct.currentTime % (2 * dur)) + 2 * dur) % (2 * dur)) / (2 * dur);
+    if (prev.currentTime != null && dur > 0) {
+      const local = prev.currentTime - (ct.delay || 0);
+      frac = (((local % (2 * dur)) + 2 * dur) % (2 * dur)) / (2 * dur);
+    }
     prev.cancel();
   }
   const a = sway(el, wind, o), t = a.effect.getTiming();
-  if (t.duration > 0 && a.playState !== "idle") a.currentTime = frac * 2 * t.duration + (t.delay || 0);
+  if (t.duration > 0 && a.playState !== "idle") {
+    // A negative currentTime (small phase, long negative delay) is left
+    // unapplied until it climbs back to 0, so carry the phase a whole
+    // swing cycle (2 durations, alternate) later instead: same angle.
+    let ct = frac * 2 * t.duration + (t.delay || 0);
+    while (ct < 0) ct += 2 * t.duration;
+    a.currentTime = ct;
+  }
   el._swayAnim = a;
 }
 function wellFor(run, ctx, st) {
@@ -396,19 +423,17 @@ function wellFor(run, ctx, st) {
       run.loop(imgs[0], SS.crown.w, 560, 2, base);
       run.loop(imgs[1], SS.basin.w, 560, 2, base);
       // The hanging strings and garland tails sway about their tops; the
-      // arches stand still. Their elements survive a redraw (see restSway).
+      // arches stand still. Their elements survive a redraw (see restSway)
+      // and take the crown's look with it.
       if (!st.swayEls) {
         const mkEl = (html) => { const t = document.createElement("div"); t.innerHTML = html; return t.firstElementChild; };
-        st.swayEls = [
-          mkEl(frameHtml(SS.stringA, 0, 34, 24, { cls: "well-string" })),
-          mkEl(frameHtml(SS.stringB, 0, 62, 24, { cls: "well-string" })),
-          mkEl(frameHtml(SS.tailA, 0, 10, 64, { cls: "well-tail" })),
-          mkEl(frameHtml(SS.tailB, 0, 86, 64, { cls: "well-tail" })),
-        ];
+        st.swayEls = SWAY_SPECS.map(({ key, x, y, cls }) => mkEl(frameHtml(SS[key], lk, x, y, { cls })));
+      } else {
+        st.swayEls.forEach((el, i) => setFrame(el, SS[SWAY_SPECS[i].key], lk));
       }
       for (const el of st.swayEls) box.el.appendChild(el);
       const wind = windOf(box.ctx || run.ctx());
-      st.swayEls.forEach((el, i) => restSway(el, wind, { origin: "50% 0%", k: i >= 2 ? 1.25 : 1 }, i + 1));
+      st.swayEls.forEach((el, i) => restSway(el, wind, { origin: "50% 0%", k: SWAY_SPECS[i].k }, i + 1));
     },
     grow: (box) => settleIn(run, box, { ms: 800 }),
   });
@@ -467,7 +492,7 @@ async function cardScene(run, ctx, P, side, well, seq) {
     };
     const leave = async (a, sgn) => { await $(C.walk(a, L, onLeg(L, endX(sgn)))); await safe(routeStepOut(Q, a, sgn)); };
     const ents = [
-      ...(lay.keeper ? [{ kind: "keeper", a: mk("keeper", { lantern: P.keeper === "lantern", name: "keeper" }), slot: lay.keeper }] : []),
+      { kind: "keeper", a: mk("keeper", { lantern: P.keeper === "lantern", name: "keeper" }), slot: lay.keeper },
       ...lay.visitors.map((slot) => ({ kind: slot.kind, a: mk(slot.kind), slot })),
     ].map((e) => ({ ...e, depth: depthOf(box, e.slot), sgn: sideOf(e.slot.x) }));
     const kEnt = ents.find((e) => e.kind === "keeper"), vEnts = ents.filter((e) => e.kind !== "keeper");
@@ -495,12 +520,12 @@ async function cardScene(run, ctx, P, side, well, seq) {
     const folksHold = (keeperFrame, ms) => (keeperFrame === "tidy"
       ? $(C.hold([[kEnt.a, [FRAME_REACH, FRAME_STAND], kEnt.slot.dir], ...vEnts.map((e) => [e.a, FRAME_STAND, e.slot.dir])], ms, 650))
       : $(C.hold([[kEnt.a, keeperFrame, kEnt.slot.dir], ...vEnts.map(lookPose)], ms, 420)));
-    if (P.visit === "solo" && vEnts.length) {
+    if (P.visit === "solo") {
       await folksHold(FRAME_REACH, 1300);
       await folksHold(FRAME_STAND, 1500);
       const v = vEnts[0];
-      const far = layoutFar(box, L, v.slot.side, kEnt ? { side: kEnt.sgn, depth: kEnt.depth } : null);
-      const withKeeper = (row) => (kEnt ? [row, [kEnt.a, FRAME_STAND, kEnt.slot.dir]] : [row]);
+      const far = layoutFar(box, L, v.slot.side, { side: kEnt.sgn, depth: kEnt.depth });
+      const withKeeper = (row) => [row, [kEnt.a, FRAME_STAND, kEnt.slot.dir]];
       if (far.visitor) {
         // The keeper stays by the well while the visitor walks out and back
         // in from the far side, behind the keeper where he stands there.
@@ -508,7 +533,7 @@ async function cardScene(run, ctx, P, side, well, seq) {
         await enter(v.a, far.visitor);
         await $(C.hold(withKeeper([v.a, FRAME_LOOK, far.visitor.dir]), 2200, 420));
         await leave(v.a, far.side);
-      } else {
+      } else if (Math.abs(endX(v.sgn) - v.slot.x) >= 12) {
         // No room on the far side: the visitor steps back to the edge of the
         // card and walks in again to look from where there is room.
         await $(C.walk(v.a, L, onLeg(L, endX(v.sgn))));
@@ -518,8 +543,12 @@ async function cardScene(run, ctx, P, side, well, seq) {
         C.pose(v.a, FRAME_LOOK, v.slot.dir);
         await $(C.hold(withKeeper([v.a, FRAME_LOOK, v.slot.dir]), 1800, 420));
         await leave(v.a, v.sgn);
+      } else {
+        // On a card that just fits two on a side the step back would be
+        // 0-3 px, no visible step at all: no second look there.
+        await leave(v.a, v.sgn);
       }
-      if (kEnt) await leave(kEnt.a, kEnt.sgn);
+      await leave(kEnt.a, kEnt.sgn);
       return true;
     }
     if (P.keeper === "tidy") await folksHold("tidy", 3400);
@@ -578,7 +607,7 @@ defineSeason({
   },
   internals: {
     ART, OB_PAL, PEOPLE, ADULT, ADULT_SETS, CHILD, CROWN, BASIN, ARCH_BANDS, EGG_COLS, LANTERN,
-    LOOK_DRY, LOOK_WET, LOOK_SNOW, WELL_W, WELL_PX_W,
+    LOOK_DRY, LOOK_WET, LOOK_SNOW, SWAY_SPECS, WELL_PX_W,
     FRAME_STAND, FRAME_REACH, FRAME_LOOK, FRAME_BEND, FRAME_POINT,
     weatherOf, cell, visitOf, plan, sideSlots, layout, layoutFar, depthOf, sprites,
   },

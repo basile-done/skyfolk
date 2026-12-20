@@ -7,7 +7,7 @@ Easter Sunday afternoon: the family at the well | osterbrunnen-de:day,sunny,afte
 Easter Sunday in rain: wet crown, umbrellas | osterbrunnen-de:day,rainy,afternoon,cool,9
 Easter Sunday at night: the lantern round | osterbrunnen-de:day,clear-night,night,cool,6
 After Easter, a couple | osterbrunnen-de:after:0,sunny,afternoon,mild,15
-After Easter, a lone visitor walks round | osterbrunnen-de:after:2,sunny,afternoon,mild,15
+After Easter, a lone visitor on their own | osterbrunnen-de:after:2,sunny,afternoon,mild,15
 After Easter, two neighbours meet | osterbrunnen-de:after:3,sunny,afternoon,mild,15
 After Easter, in snow | osterbrunnen-de:after:1,snowy,morning,freezing,-6
 After Easter, in wind | osterbrunnen-de:after:4,windy,afternoon,cool,10

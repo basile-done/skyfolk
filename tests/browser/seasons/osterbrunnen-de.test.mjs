@@ -1,7 +1,7 @@
 // Osterbrunnen's story on the mock dashboard: the dressed well standing all
 // window, Good Friday quiet with the keeper alone, Holy Saturday's tidy, the
 // Easter family, the afterglow visits by the day's number (a couple, a lone
-// visitor who walks round, two neighbours facing each other), the lantern
+// visitor on their own, two neighbours facing each other), the lantern
 // round at night, and the weather (rain: wet well and umbrellas; snow: white
 // crown and caps). Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
@@ -27,39 +27,54 @@ describe("osterbrunnen-de", () => {
     const box = await p.evaluate(() => { const b = T.decor("easter-well")[0]; const r = __rect(b); return { w: r.width, h: r.height }; });
     assert.ok(box.w >= 100 && box.h >= 80, `the well takes the card's height (${box.w}x${box.h})`);
     const names = ["keeper", "visitor", "visitor2", "child"];
-    const sample = async () => {
-      const w = await p.evaluate(() => { const b = T.decor("easter-well")[0]; if (!b) return null; const r = __rect(b); return { left: r.left, right: r.right }; });
-      if (!w) return null;
+    // One sample, read at once: the well and every figure (on-screen only:
+    // a figure not yet dropped in sits at -999 and is not on stage).
+    const sample = async () => p.evaluate((ns) => {
+      const b = T.decor("easter-well")[0];
+      if (!b) return null;
+      const wr = __rect(b);
       const rs = {};
-      for (const n of names) rs[n] = await rectOf(p, actor(n));
-      return { w, rs };
-    };
+      for (const n of ns) {
+        const e = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`);
+        if (!e) { rs[n] = null; continue; }
+        const r = __rect(e);
+        rs[n] = { left: r.left, right: r.right, width: r.width, opacity: parseFloat(getComputedStyle(e).opacity), on: r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight };
+      }
+      return { w: { left: wr.left, right: wr.right }, rs };
+    }, names);
     const measure = (s, minSep) => {
-      const vis = names.filter((n) => s.rs[n] && s.rs[n].opacity > 0.5 && s.rs[n].width > 0);
+      const vis = names.filter((n) => s.rs[n] && s.rs[n].opacity > 0.5 && s.rs[n].width > 0 && s.rs[n].on);
       const cx = Object.fromEntries(vis.map((n) => [n, s.rs[n].left + s.rs[n].width / 2]));
-      const clear = vis.every((n) => s.rs[n].right <= s.w.left + 2 || s.rs[n].left >= s.w.right - 2);
-      let apart = true;
-      for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) if (Math.abs(cx[vis[i]] - cx[vis[j]]) < minSep) apart = false;
-      return { vis, clear, apart };
+      const onWell = vis.filter((n) => !(s.rs[n].right <= s.w.left + 2 || s.rs[n].left >= s.w.right - 2));
+      let minPair = Infinity;
+      for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) minPair = Math.min(minPair, Math.abs(cx[vis[i]] - cx[vis[j]]));
+      return { vis, onWell, clear: !onWell.length, apart: minPair >= minSep, minPair };
     };
-    let prev = null, settled = false, walking = false;
+    let prev = null, settled = false, walking = false, walkingSamples = 0;
+    const violations = [];
     const t0 = Date.now();
-    while (Date.now() - t0 < 150000 && !(settled && walking)) {
+    while (Date.now() - t0 < 150000 && !violations.length && !(settled && walking)) {
       const s = await sample();
       if (!s) { prev = null; await p.waitForTimeout(200); continue; }
-      if (prev) {
-        const moved = {};
-        for (const n of names) if (s.rs[n] && prev.rs[n] && s.rs[n].opacity > 0.5 && prev.rs[n].opacity > 0.5)
-          moved[n] = Math.abs((s.rs[n].left + s.rs[n].width / 2) - (prev.rs[n].left + prev.rs[n].width / 2));
-        const stopped = measure(s, 30), moving = measure(s, 28);
-        if (stopped.vis.length === 4 && stopped.clear && stopped.apart && names.every((n) => (moved[n] ?? 99) < 3)) settled = true;
-        if (moving.vis.length >= 2 && moving.clear && moving.apart && names.some((n) => (moved[n] || 0) >= 8)) walking = true;
-      }
+      const moved = {};
+      if (prev) for (const n of names) if (s.rs[n] && prev.rs[n] && s.rs[n].opacity > 0.5 && prev.rs[n].opacity > 0.5 && s.rs[n].on && prev.rs[n].on)
+        moved[n] = Math.abs((s.rs[n].left + s.rs[n].width / 2) - (prev.rs[n].left + prev.rs[n].width / 2));
+      const stopped = measure(s, 30), moving = measure(s, 28);
+      const anyMoving = names.some((n) => (moved[n] || 0) >= 8);
+      const allStill = moving.vis.length > 0 && moving.vis.every((n) => (moved[n] ?? 99) < 3);
+      // Every sample counts: one figure on the well, or two closer than
+      // allowed (28 px walking, 30 px standing), fails the test.
+      if (moving.onWell.length) violations.push(`on the well: ${moving.onWell.join(", ")}`);
+      else if (moving.vis.length >= 2 && moving.minPair < 28) violations.push(`too close: ${moving.minPair.toFixed(1)} px between ${moving.vis.join(", ")}`);
+      else if (allStill && moving.vis.length >= 2 && moving.minPair < 30) violations.push(`too close standing still: ${moving.minPair.toFixed(1)} px between ${moving.vis.join(", ")}`);
+      if (stopped.vis.length === 4 && stopped.clear && stopped.apart && names.every((n) => (moved[n] ?? 99) < 3)) settled = true;
+      if (moving.vis.length >= 2 && moving.clear && moving.apart && anyMoving) { walking = true; walkingSamples++; }
       prev = s;
       await p.waitForTimeout(200);
     }
+    assert.equal(violations.length, 0, `every sample apart and clear of the well (first offence: ${violations[0] || "none"})`);
     assert.ok(settled, "all four (keeper, both visitors and the child) stopped apart and clear of the well");
-    assert.ok(walking, "measured apart and clear while walking in or out");
+    assert.ok(walking && walkingSamples >= 1, "measured apart and clear while walking in or out");
   }, { mode: "window", cfg: cfg("day", "sunny", "afternoon", 17), timeout: 300000 });
 
   h.test("Good Friday: quiet, the keeper alone by the basin and looking, no visitors", async (p) => {
@@ -151,7 +166,7 @@ describe("osterbrunnen-de", () => {
     assert.ok(faced, "one neighbour each side of the well, facing each other, the keeper there too");
   }, { mode: "window", cfg: cfg("after:3", "sunny", "afternoon", 14), timeout: 120000 });
 
-  h.test("three days after Easter a lone visitor looks, steps back or round, and looks again while the keeper stays", async (p) => {
+  h.test("three days after Easter a lone visitor looks, steps back or to the far side, and looks again while the keeper stays", async (p) => {
     await until(p, () => T.decor("easter-well").length >= 1, null, 15000);
     await until(p, (s) => document.querySelector(s), actor("visitor"), 40000);
     await until(p, () => ["keeper", "visitor"].every((n) => { const e = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); return e && parseFloat(getComputedStyle(e).opacity) > 0.5; }), null, 20000);
@@ -159,7 +174,8 @@ describe("osterbrunnen-de", () => {
     // with the keeper continuously on stage between them. A keeper who
     // vanishes (the next sequence's visitor is not a second look) fails.
     // The second stand may be on the far side or, where the far side has no
-    // room, back on the first once the visitor has stepped away and returned.
+    // room but the step back is a visible one, back on the first once the
+    // visitor has stepped away and returned.
     let phase = -1, firstCx = 0, departed = false, keeperGone = false, done = false, prevV = null, prevK = null;
     const t0 = Date.now();
     while (Date.now() - t0 < 200000 && !done) {
@@ -205,15 +221,17 @@ describe("osterbrunnen-de", () => {
   h.test("changing from snow to wet while the page is open redraws the well with no dip in its strength", async (p) => {
     await until(p, () => T.decor("easter-well").length >= 1, null, 15000);
     assert.ok((await wellFrame(p, "well-crown")) >= 4, "starts with the snowy crown (the mock's weather)");
-    // Watch the redrawn decoration's opacity through the whole change: a
+    // Watch the redrawn decoration's strength through the whole change: a
     // dip taken and recovered before the new frame shows must still fail.
-    // The strength is the viewer's: the strongest well box on the card at
-    // each tick (a box fading in over another counts at its face value),
-    // and the watch starts once the well's own fade-in has settled.
-    await p.waitForFunction(() => { const b = T.decor("easter-well")[0]; return b && parseFloat(getComputedStyle(b).opacity) > 0.99; }, null, { timeout: 20000, polling: 100 });
+    // The strength is the product of the opacities from the well's group
+    // (.dg, where propSet's dip runs) down to its box (.db): the strongest
+    // well box at each tick, and the watch starts once the well's own
+    // fade-in has settled.
+    await p.waitForFunction(() => { const b = T.decor("easter-well")[0]; if (!b) return false; let v = 1, e = b; while (e) { v *= parseFloat(getComputedStyle(e).opacity); if (e.classList.contains("dg")) break; e = e.parentElement; } return v > 0.99; }, null, { timeout: 20000, polling: 100 });
     await p.evaluate(() => {
+      const strength = (b) => { let v = 1, e = b; while (e) { v *= parseFloat(getComputedStyle(e).opacity); if (e.classList.contains("dg")) break; e = e.parentElement; } return v; };
       window.__dipMin = 1;
-      window.__dipTimer = setInterval(() => { const bs = T.decor("easter-well"); if (bs.length) window.__dipMin = Math.min(window.__dipMin, Math.max(...bs.map((b) => parseFloat(getComputedStyle(b).opacity)))); }, 30);
+      window.__dipTimer = setInterval(() => { const bs = T.decor("easter-well"); if (bs.length) window.__dipMin = Math.min(window.__dipMin, Math.max(...bs.map(strength))); }, 30);
     });
     await p.evaluate(() => mock.setWeather("rainy"));
     let wetSamples = 0;
@@ -226,6 +244,48 @@ describe("osterbrunnen-de", () => {
     const min = await p.evaluate(() => { clearInterval(window.__dipTimer); return window.__dipMin; });
     assert.ok(wetSamples >= 10, "the wet crown arrived");
     assert.ok(min > 0.9, `no dip in strength through the redraw (lowest opacity ${min})`);
+  }, { mode: "window", cfg: { ...only(ID), seasonal_preview: `${ID}:after:0`, preview: { phase: "afternoon", temperature: 12 } }, timeout: 120000 });
+
+  h.test("the egg strings keep their swing across a redraw: the angle just after differs by no more than a frame's movement", async (p) => {
+    await until(p, () => T.decor("easter-well").length >= 1, null, 15000);
+    assert.ok((await wellFrame(p, "well-crown")) >= 4, "starts with the snowy crown (the mock's weather)");
+    await until(p, () => { const els = document.querySelectorAll('[data-sf-decor="easter-well"] .well-string, [data-sf-decor="easter-well"] .well-tail'); return els.length === 4 && [...els].every((e) => e.getAnimations().length > 0); }, null, 30000);
+    // Record every swaying element's angle either side of the redraw that
+    // the weather change brings (snow to sunny: same wind level, new look).
+    await p.evaluate(() => {
+      const els = [...document.querySelectorAll('[data-sf-decor="easter-well"] .well-string, [data-sf-decor="easter-well"] .well-tail')];
+      const ang = (el) => { const m = getComputedStyle(el).transform; if (!m || m === "none") return 0; const q = m.slice(7, -1).split(",").map(Number); return Math.atan2(q[1], q[0]) * 180 / Math.PI; };
+      const look = () => { const b = T.decor("easter-well")[0]; const el = b && b.querySelector(".well-crown"); const img = el && el.querySelector("img"); const mm = img && /translateX\((-?[\d.]+)px\)/.exec(img.style.transform || ""); return mm ? Math.round(-parseFloat(mm[1]) / parseFloat(el.style.width)) : -1; };
+      window.__swayLog = [];
+      window.__swayTimer = setInterval(() => { window.__swayLog.push({ t: performance.now(), look: look(), a: els.map(ang) }); }, 16);
+    });
+    await p.evaluate(() => mock.setWeather("sunny"));
+    const across = (log) => log.findIndex((s, i) => i > 20 && s.look >= 0 && s.look < 2 && log[i - 1].look >= 4);
+    let log = null;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 60000) {
+      const got = await p.evaluate(() => window.__swayLog);
+      const i = across(got);
+      if (i > 20 && got.length > i + 20) { log = got; break; }
+      await p.waitForTimeout(400);
+    }
+    await p.evaluate(() => clearInterval(window.__swayTimer));
+    assert.ok(log, "samples either side of the redraw from snow to dry");
+    const i = across(log);
+    assert.ok(i > 20 && log.length > i + 20, "the redraw sits inside the samples");
+    for (let j = 0; j < 4; j++) {
+      const cross = Math.abs(log[i].a[j] - log[i - 1].a[j]), gap = log[i].t - log[i - 1].t;
+      let rate = 0;
+      const angles = [];
+      for (let k = Math.max(1, i - 40); k <= Math.min(log.length - 1, i + 40); k++) {
+        angles.push(log[k].a[j]);
+        if (k === i) continue;
+        const dt = log[k].t - log[k - 1].t;
+        if (dt > 0) rate = Math.max(rate, Math.abs(log[k].a[j] - log[k - 1].a[j]) / dt);
+      }
+      assert.ok(Math.max(...angles) - Math.min(...angles) > 1, `swaying element ${j} is really swinging`);
+      assert.ok(cross <= rate * gap + 0.2, `swaying element ${j}: the angle across the redraw moved ${cross.toFixed(2)} deg in ${gap.toFixed(0)} ms, more than a frame's movement at its own swinging rate`);
+    }
   }, { mode: "window", cfg: { ...only(ID), seasonal_preview: `${ID}:after:0`, preview: { phase: "afternoon", temperature: 12 } }, timeout: 120000 });
 
   h.test("on its real dates (28 Mar 2027, Easter Sunday)", async (p) => {

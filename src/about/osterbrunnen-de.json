@@ -18,7 +18,7 @@
       "title": "Two days after Easter: a family at the well",
       "phases": { "small": "lantern", "dawn": "family", "morning": "family", "afternoon": "family", "dusk": "family", "night": "lantern" } },
     { "match": { "part": "after", "fromDay": 3 },
-      "title": "Three days after Easter: a lone visitor walks round",
+      "title": "Three days after Easter: a lone visitor on their own",
       "phases": { "small": "lantern", "dawn": "solo", "morning": "solo", "afternoon": "solo", "dusk": "solo", "night": "lantern" } },
     { "match": { "part": "after", "fromDay": 4 },
       "title": "Four days after Easter: two neighbours meet at the well",
@@ -30,7 +30,7 @@
       "title": "Six days after Easter: a family at the well",
       "phases": { "small": "lantern", "dawn": "family", "morning": "family", "afternoon": "family", "dusk": "family", "night": "lantern" } },
     { "match": { "part": "after", "fromDay": 7 },
-      "title": "Seven days after Easter: a lone visitor walks round",
+      "title": "Seven days after Easter: a lone visitor on their own",
       "phases": { "small": "lantern", "dawn": "solo", "morning": "solo", "afternoon": "solo", "dusk": "solo", "night": "lantern" } }
   ],
   "scenes": {
@@ -40,7 +40,7 @@
     "tidyvisit": "On Holy Saturday a visitor stands still beside the well and watches while the keeper reaches up to tidy an egg string on the crown. The well stands fully dressed throughout, water running under the eggs. The visit and the tidy are the show's own.",
     "couple": "A couple walks up to the dressed well and stands looking up at its crown of green arches hung with painted eggs, the keeper beside the basin gesturing to the garland, while the water runs below. The wells draw visitors from village to village. This couple's visit is the show's own.",
     "family": "A family walks up to the dressed well and stands looking up at the crown, the child pointing at the lowest egg strings by day; at dawn and dusk the grown-ups look without the child. The keeper stands by the basin. The wells draw visitors. This family's visit is the show's own.",
-    "solo": "One visitor on their own walks up, looks at the crown and the running water, then steps back towards the edge of the card and walks in again to look a second time, from the other side when there is room there and from the same side when there is not, never passing through the well or the keeper. The keeper stays beside the basin throughout. The wells draw visitors who travel to see them. This lone visit is the show's own.",
+    "solo": "One visitor on their own walks up and looks at the crown and the running water, then, where the card has room, walks out and in again to look a second time, from the other side or stepping back on the same side, never passing through the well or the keeper; where no visible step fits there is no second look. The keeper stays beside the basin. The wells draw visitors who travel to see them. This lone visit is the show's own.",
     "neighbours": "Two neighbours meet at the dressed well and stand looking up at the eggs; the keeper stands by. In Franconian Switzerland nearly every village dresses its well for Easter, and visitors travel from village to village to see them. This meeting is the show's own."
   },
   "weather": {
