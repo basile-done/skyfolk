@@ -7,6 +7,7 @@
 //   node tests/tools/shards.mjs --add-shows tables    # as if the shows the tables name but this branch has not came (a dry run)
 //   node tests/tools/shards.mjs --extra-shows 16:250  # as if 16 made-up shows came, each 250 s (a dry run)
 //   node tests/tools/shards.mjs --run 3/20            # run shard 3 of 20 (npm run test:shard -- 3/20)
+//   node tests/tools/shards.mjs --run 3/20 --quiet    # the same, printing the totals and each failure only (or SF_QUIET=1)
 //
 // The work is every tests/browser/**/*.test.mjs file, except that the files
 // that loop over every show are split by show (SPLIT below: the two
@@ -57,6 +58,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { seasonFiles, FIXTURE_SEASONS, writeTestBuilds } from "../../dev/build.mjs";
 import { CI } from "./ci-config.mjs";
+import { quietArgs, wantsQuiet } from "./quiet.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const BROWSER_DIR = path.join(ROOT, "tests", "browser");
@@ -360,7 +362,8 @@ function main(argv) {
     if (process.env.SF_PREBUILT === "1") console.log("test builds: built before (SF_PREBUILT=1)");
     else { writeTestBuilds(); console.log("test builds: written to tests/.build/"); }
     // the files do not build again (lib/browser.mjs)
-    const r = spawnSync(process.execPath, ["--test", `--test-concurrency=${laneCount(s)}`, ...s.files.map((f) => `tests/browser/${f}`)], { cwd: ROOT, env: { ...shardEnv(s), SF_PREBUILT: "1" }, stdio: "inherit" });
+    // --quiet or SF_QUIET=1: the totals and each failure only (quiet.mjs)
+    const r = spawnSync(process.execPath, ["--test", `--test-concurrency=${laneCount(s)}`, ...(wantsQuiet(argv) ? quietArgs() : []), ...s.files.map((f) => `tests/browser/${f}`)], { cwd: ROOT, env: { ...shardEnv(s), SF_PREBUILT: "1" }, stdio: "inherit" });
     return r.status ?? 1;
   }
   let opts = {};

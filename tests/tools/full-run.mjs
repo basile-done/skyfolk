@@ -305,6 +305,9 @@ async function main(argv) {
   const dir = path.join(ROOT, "test-results", "full-run", stamp(started));
   fs.mkdirSync(dir, { recursive: true });
   const git = (...a) => spawnSync("git", a, { cwd: ROOT, encoding: "utf8" }).stdout?.trim() || "";
+  // Every step's log keeps the whole test output (the console is short
+  // already), even when the caller asked for quiet test runs.
+  delete process.env.SF_QUIET;
   // Playwright's Chromium (npm run test:setup, once), with the GPU by default:
   // the frame-time checks then measure real drawing (docs/DECISIONS.md, "The
   // full run is local"). The run stops when it is missing, rather than test
