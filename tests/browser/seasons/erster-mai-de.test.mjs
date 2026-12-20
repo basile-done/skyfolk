@@ -54,28 +54,35 @@ describe("erster-mai-de", () => {
     assert.ok(gone, "seen off, the guards still at the trunk");
   }, { mode: "window", cfg: cfg("lead", "clear-night", "night", true, "2027-04-30"), timeout: 150000 });
 
-  h.test("the eve's morning: the pole starts lying, is pushed to half-way and stays there", async (p) => {
+  h.test("the eve's morning: the pole starts lying, is pushed to half-way and stays there into the next scene", async (p) => {
     await install(p);
     const r = await p.evaluate(async () => {
       const t0 = Date.now();
-      let lying = false, halfAt = 0, stayed = true, crew = 0;
-      while (Date.now() - t0 < 100000) {
-        const f = __poleF();
-        if (f != null && f % 8 === 0) lying = true;
-        if (halfAt && (f == null || f % 8 !== 4)) return { lying, crew, stayed: false };
-        if (lying && f != null && f % 8 === 4) {
-          crew = Math.max(crew, __seen("raiser").length);
-          if (!halfAt) halfAt = Date.now();
-          if (Date.now() - halfAt > 3500) return { lying, crew, stayed };
+      let phase = 0, lying = false, half = false, left = false, crew = 0, crewNext = 0;
+      while (Date.now() - t0 < 150000) {
+        const f = __poleF(), raisers = __seen("raiser").length;
+        if (phase === 0 && f != null && f % 8 === 0) { lying = true; phase = 1; }
+        else if (phase === 1 && f != null && f % 8 === 4) {
+          half = true;
+          crew = Math.max(crew, raisers);
+          if (raisers === 0) phase = 2; // that scene's crew has gone
+        } else if (phase === 2) {
+          if (raisers === 0) left = true;
+          else if (left) {
+            crewNext = Math.max(crewNext, raisers);
+            if (f != null && f % 8 === 4 && raisers >= 2) return { lying, half, left, crew, crewNext, stayed: true };
+            if (f != null && f % 8 !== 4) return { lying, half, left, crew, crewNext, stayed: false };
+          }
         }
         await T.sleep(200);
       }
-      return { lying, crew, stayed: false };
+      return { lying, half, left, crew, crewNext, stayed: false };
     });
     assert.ok(r.lying, "the pole starts lying");
-    assert.ok(r.crew >= 2, `at least two raisers at half-way: ${r.crew}`);
-    assert.ok(r.stayed, "half-way and stays there through the pushes' holds");
-  }, { mode: "window", cfg: cfg("lead", "sunny", "morning", true, "2027-04-30"), timeout: 180000 });
+    assert.ok(r.half && r.crew >= 2, `pushed to half-way with its crew: ${JSON.stringify(r)}`);
+    assert.ok(r.left, "that scene's crew leaves");
+    assert.ok(r.stayed && r.crewNext >= 2, "half-way still, with its crew, in the next scene");
+  }, { mode: "window", cfg: cfg("lead", "sunny", "morning", true, "2027-04-30"), timeout: 240000 });
 
   h.test("the eve's afternoon: the pole is pushed upright and stays upright", async (p) => {
     await install(p);
@@ -213,11 +220,32 @@ describe("erster-mai-de", () => {
     assert.equal(await p.evaluate(() => sfTest.SHOW.run.ctx().part), "after");
   }, { mode: "window", cfg: cfg("after", "sunny", "morning", true, "2027-05-02"), timeout: 150000 });
 
-  h.test("on the real date, without a preview: the pole stands and the village dances", async (p) => {
+  h.test("on the real date, without a preview: the pole stands and the village dances round it", async (p) => {
     await install(p);
     await until(p, () => __box("pole") && __poleF() % 8 === 7 && __seen("villager").length >= 2, null, 90000);
     assert.equal(await p.evaluate(() => sfTest.SHOW.run.ctx().part), "day");
-  }, { mode: "window", cfg: { ...only(ID), breaks: true, play_minutes: 3, preview: { date: "2027-05-01", condition: "sunny", phase: "morning", rising: true, temperature: 9 } }, timeout: 180000 });
+    const r = await p.evaluate(async () => {
+      const t0 = Date.now(), sideOf = new Map(), crossed = new Set(), seen = new Set();
+      const tx = () => { const b = __box("pole"); return b ? b.getBoundingClientRect().left + 32 : null; };
+      while (Date.now() - t0 < 120000) {
+        const TX = tx();
+        for (const a of [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")]) {
+          if (+getComputedStyle(a).opacity <= 0.5) continue;
+          const rect = a.getBoundingClientRect(), cx = rect.left + rect.width / 2;
+          if (!(rect.right > 0 && rect.left < innerWidth && rect.top < innerHeight && rect.bottom > 0)) continue;
+          seen.add(a);
+          if (TX == null || Math.abs(cx - TX) <= 24) continue;
+          const s = Math.sign(cx - TX);
+          if (!sideOf.has(a)) sideOf.set(a, s);
+          else if (sideOf.get(a) !== s) crossed.add(a);
+        }
+        if (crossed.size >= 2) return { crossed: crossed.size, seen: seen.size };
+        await T.sleep(180);
+      }
+      return { crossed: crossed.size, seen: seen.size };
+    });
+    assert.ok(r.crossed >= 2, `dancers move round the pole, crossing it: ${JSON.stringify(r)}`);
+  }, { mode: "window", cfg: { ...only(ID), breaks: true, play_minutes: 3, preview: { date: "2027-05-01", condition: "sunny", phase: "morning", rising: true, temperature: 9 } }, timeout: 240000 });
 
   h.test("on a phone in the afternoon: the dance plays and every figure stays on the screen while it plays", async (p) => {
     await install(p);

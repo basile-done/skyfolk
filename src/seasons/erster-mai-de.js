@@ -118,7 +118,7 @@ function poleFrameAt(ctx, angleIdx) {
 }
 function poleArt(angleIdx, wind, hot) {
   const g = grid(PW2, PH2), a = (ANGLES[angleIdx] * Math.PI) / 180;
-  const dx = Math.cos(a), dy = -Math.sin(a), tipX = FX + PLEN * dx, tipY = FY + PLEN * dy;
+  const dx = Math.cos(a), dy = -Math.sin(a);
   const at = (t) => [FX + t * dx, FY + t * dy];
   const sx = Math.round(Math.sin(a)), sy = Math.round(Math.cos(a)), wide = angleIdx <= 3;
   for (let t = 0; t <= PLEN; t++) {
@@ -257,7 +257,7 @@ const CHILD_AT = {
   after: [false, false, "walker", "walker", false, false],
 };
 const DANCERS_WISH = { danceEve: 4, danceDay: 4, danceDayChild: 4, danceDayThin: 3 };
-function poleStages(ctx, st, cell) {
+function poleStages(ctx, st = {}, cell) {
   if (ctx.part !== "lead") return { start: UP, target: UP };
   if (cell <= 1) return { start: 0, target: 0 };
   const reached = Math.max(st.poleIdx || 0, st.pole >= 2 ? UP : st.pole >= 1 ? HALF : 0);
@@ -303,14 +303,8 @@ function zoneList(box, leg, sideSign, figW = 28) {
   }
   return outp;
 }
-function spotsFor(box, leg, n, side = 1, figW = 28) {
-  const entry = zoneList(box, leg, side > 0 ? -1 : 1, figW), far = zoneList(box, leg, side > 0 ? 1 : -1, figW), outp = [];
-  for (let i = 0; outp.length < n && (i < entry.length || i < far.length); i++) {
-    if (i < entry.length) outp.push(entry[i]);
-    if (i < far.length && outp.length < n) outp.push(far[i]);
-  }
-  return outp;
-}
+// Wide enough for its scene on the card; narrower plays along the bottom edge.
+const stageOnCard = (which, w) => w >= (which === "pole" ? 292 : 200);
 // ---- the two decorations, each on its own card; wider cards first.
 function poleCard(run, W) {
   const all = DECOR.forDecor(run.owner), kept = W.poleEl && all.find((c) => c.el === W.poleEl);
@@ -335,7 +329,7 @@ function birchCard(run, W) {
 }
 function poleDraw(X) {
   return (box) => {
-    const S = X.S, b = box.data;
+    const S = X.S, W = X.W, b = box.data;
     let h = `<div class="em-pole-in" style="position:absolute;left:0;top:0;width:${S.pole.w}px;height:${S.pole.h}px;transform-origin:${FOOT_PX}px 100%">`;
     h += frameHtml(S.pole, b.f, 0, 0);
     if (b.snow) h += frameHtml(S.poleSnow, b.angle, 2, 2);
@@ -345,7 +339,12 @@ function poleDraw(X) {
     box.el.innerHTML = h;
     if (b.wind >= 2 && b.angle >= HALF) {
       const el = box.el.querySelector(".em-pole-in");
-      if (el) sway(el, b.wind, { k: 0.35, origin: `${FOOT_PX}px 100%` });
+      if (el) {
+        // carry the sway phase over a redraw
+        const an = sway(el, b.wind, { k: 0.35, origin: `${FOOT_PX}px 100%` });
+        if (W.swayT0 == null) W.swayT0 = performance.now();
+        try { an.currentTime = (performance.now() - W.swayT0) % (an.effect.getTiming().duration * 2); } catch (e) { /* not rendered */ }
+      }
     }
   };
 }
@@ -395,9 +394,9 @@ function member(Y, s) {
   const busy = (s.carry && s.carry.length) || s.noUmbrella;
   const lk = busy && look.acc === "umbrella" ? { ...look, acc: null } : look;
   const a = C.actor(S[s.who], s.name || "villager", {
-    speed: s.speed, dress: (el) => LOOKS.dress(run, el, lk, {
+    speed: s.speed, dress: (el) => { el.style.opacity = "0"; LOOKS.dress(run, el, lk, {
       umbrella: kid ? [1, -20] : [3, -17], strips: { snow: S[`${g}Snow`], shades: S[`${g}Shades`] }, glow: 90, mouth: kid ? [5, 10] : [7, 13],
-    }),
+    }); },
   });
   const m = { ...s, a, kind: kid ? "child" : g === "long" ? "woman" : "man", props: {} };
   for (const k of s.carry || []) m.props[k] = run.wear(a.el, S[k], HOLD[k][0], HOLD[k][1], k);
@@ -415,13 +414,26 @@ const pace = (X) => {
 // Entry: dropped past the centre, walked in from the entry side, or faded in at an edge.
 async function enter(Y, m) {
   const { C, run, L } = Y;
-  if (!(await C.wait(m.lag || 0))) return false;
   const dir = legDir(L), past = (m.x - Y.tx) * dir > 0;
   const fadeInAt = (ex, d) => {
     C.place(m.a, ex, L.y, d);
     const kf = [{ opacity: 0, transform: C.at(m.a, ex, L.y).transform }, { opacity: 1, transform: C.at(m.a, ex, L.y).transform }];
     run.fx(m.a.el, kf, { duration: 500, fill: "backwards" });
   };
+  const slipOnce = () => { if (Y.look.slip && !Y.slipped) { Y.slipped = true; return true; } return false; };
+  if (Y.bottom && !m.creep) {
+    // bottom edge: the lag becomes distance, spaced from the first step
+    m.a.el.style.opacity = "";
+    const ex = dir > 0 ? L.x0 - 30 : L.x1 + 30;
+    const back = ((m.lag || 0) / 1000) * (m.a.speed || 70);
+    fadeInAt(ex - dir * back, dir);
+    m.g = 0;
+    if (!(await walkRoute(C, [L], m, 0, m.x, { slip: slipOnce }))) return false;
+    C.pose(m.a, STAND, toward(Y, m));
+    return true;
+  }
+  if (!(await C.wait(m.lag || 0))) return false;
+  m.a.el.style.opacity = ""; // hidden until placed: no breath puffs at -999
   if (m.creep) {
     const cs = m.creepSide || 1;
     fadeInAt(cs > 0 ? legHi(Y) + 26 : legLo(Y) - 26, -cs);
@@ -429,12 +441,7 @@ async function enter(Y, m) {
     C.pose(m.a, STAND, toward(Y, m));
     return true;
   }
-  if (Y.bottom) {
-    const ex = dir > 0 ? L.x0 - 30 : L.x1 + 30;
-    fadeInAt(ex, dir);
-    m.g = 0;
-    if (!(await walkRoute(C, [L], m, 0, m.x, { slip: () => { if (Y.look.slip && !Y.slipped) { Y.slipped = true; return true; } return false; } }))) return false;
-  } else if (past) {
+  if (past) {
     if (!(await C.drop(m.a, L, m.x, toward(Y, m)))) return false;
   } else if (!(await walkRoute(C, [L], m, 0, m.x, { slip: () => { if (Y.look.slip && !Y.slipped) { Y.slipped = true; return true; } return false; } }))) return false;
   C.pose(m.a, STAND, toward(Y, m));
@@ -444,14 +451,16 @@ async function enterAll(Y, M) {
   return (await Promise.all(M.map((m) => enter(Y, m)))).every(Boolean);
 }
 function leaveAll(Y, M, dirOf) {
-  return Promise.all(M.map((m, i) => !m.gone && Y.C.wait(i * 620).then((ok) => ok && Y.C.exit(m.a, dirOf ? dirOf(m) : Math.sign(m.a.x - Y.tx) || -legDir(Y.L)))));
+  // all leave together
+  return Promise.all(M.map((m) => !m.gone && Y.C.exit(m.a, dirOf ? dirOf(m) : Math.sign(m.a.x - Y.tx) || -legDir(Y.L))));
 }
 // One scene at a decoration, on its card or along the bottom edge.
 async function atStage(X, which, makeSpecs, act) {
   const { run, W } = X, d = which === "pole" ? poleOf(X) : birchOf(X), box0 = d && firstBox(d);
   const h = which === "pole" ? 88 : 56;
   const pl = d && DECOR.forPass(run.owner).length >= 2 ? propLeg(run, d, h) : null;
-  const onCard = !!(pl && pl.leg && pl.box && box0 && pl.box.card.el === box0.card.el);
+  const cw = box0 && box0.card ? (box0.card.r != null ? box0.card.r - box0.card.l : box0.card.width) : 0;
+  const onCard = !!(pl && pl.leg && pl.box && box0 && pl.box.card.el === box0.card.el && stageOnCard(which, cw));
   const Y0 = {
     ...X, bottom: !onCard,
     L: onCard ? cardLeg(pl.box.card, X.side) : { c: null, x0: 24, x1: innerWidth - 24, y: innerHeight - 4 },
@@ -467,16 +476,17 @@ async function atStage(X, which, makeSpecs, act) {
       const fb = which === "pole" ? [...zones.left, ...zones.right][0] : doorSpot(Y);
       if (fb != null) specs = [{ who: "womanA", name: "villager", role: "flank", x: fb }];
     }
+    if (specs[0]) specs[0].lag = 0; // the first figure enters at once
     const M = specs.map((s) => member(Y, s));
     if (!(await enterAll(Y, M))) return;
-    if ((await act(Y, M)) === false) return;
-    await leaveAll(Y, M);
+    const ok = await act(Y, M);
+    await leaveAll(Y, M); // always walk off
+    if (ok === false) return;
   });
 }
 const boxOf = (b) => ({ x: b.x, y: b.y, w: b.w, h: b.h, x0: b.x, x1: b.x + b.w, card: b.card });
 const legLo = (Y) => Math.min(Y.L.x0, Y.L.x1), legHi = (Y) => Math.max(Y.L.x0, Y.L.x1);
 const entrySign = (Y) => (legDir(Y.L) > 0 ? -1 : 1);
-const spotsSide = (Y, sign, n) => zoneList(Y.box, Y.L, sign).slice(0, n);
 function flankPair(Y) {
   const L = zoneList(Y.box, Y.L, -1), R = zoneList(Y.box, Y.L, 1);
   const a = L[0] ?? R[0];
@@ -499,14 +509,22 @@ function guardSpecs(Y) {
     { who: "manB", name: "guard", role: "guard", x: g2, lag: 400 },
   ].filter((s) => s.x != null);
   if (!Y.p.attend && outp.length) {
-    // neighbours creep in on the side with room clear of the lying trunk
-    const tipEdge = Y.tx + 94, cs = [];
-    const right0 = Math.max(tipEdge + 72, (g2 ?? tipEdge) + 72);
-    for (let x = Math.round(right0); x <= legHi(Y) - 16 && cs.length < 2; x += 36) if (outp.every((s) => Math.abs(x - s.x) >= 36)) cs.push(x);
-    let side = 1;
-    if (!cs.length) {
-      side = -1;
-      for (let x = Math.round(Y.tx - 22); x >= legLo(Y) + 16 && cs.length < 2; x -= 36) if (outp.every((s) => Math.abs(x - s.x) >= 36)) cs.push(x);
+    // sneaks stop beyond their guard, so neither way passes through him
+    const beyond = (guardX, sign) => {
+      const cs = [];
+      if (guardX == null) return cs;
+      for (let x = Math.round(guardX + sign * 60); sign > 0 ? x <= legHi(Y) - 14 : x >= legLo(Y) + 14; x += sign * 36) {
+        if (sign > 0 && x <= Y.tx + 110) continue; // clear of the lying trunk
+        if (outp.every((s) => Math.abs(x - s.x) >= 36)) cs.push(x);
+        if (cs.length >= 2) break;
+      }
+      return cs;
+    };
+    const LZ = zoneList(Y.box, Y.L, -1), RZ = zoneList(Y.box, Y.L, 1);
+    let side = 1, cs = beyond(RZ[0], 1);
+    if (cs.length < 2) {
+      const lc = beyond(LZ[0], -1);
+      if (lc.length > cs.length) { side = -1; cs = lc; }
     }
     ["manC", "womanB"].forEach((who, i) => {
       if (cs[i] != null) outp.push({ who, name: "sneak", role: "sneak", creep: true, creepSide: side, speed: 36, x: cs[i], lag: 900 + outp.length * 300 });
@@ -656,7 +674,7 @@ function danceSpecs(Y) {
   const outp = [];
   for (let i = 0; i < N; i++) {
     const isChild = childAt === i;
-    outp.push({ who: isChild ? "child" : kinds[i % kinds.length], name: isChild ? "child" : "villager", role: "dancer", noUmbrella: true, x: startList[i], far: farList[N - 1 - i], home: startList[i] });
+    outp.push({ who: isChild ? "child" : kinds[i % kinds.length], name: isChild ? "child" : "villager", role: "dancer", noUmbrella: true, x: startList[i], far: farList[N - 1 - i], home: startList[i], lag: i * 450 });
   }
   const edgeKinds = new Set([outp[0]?.who, outp[N - 1]?.who]);
   const ck = ["womanB", "manA", "manC", "manB", "womanA"].filter((k) => !edgeKinds.has(k));
@@ -682,7 +700,6 @@ const crossAll = (Y, dancers, key) => {
   return Promise.all(dancers.map((m) => crossMove(Y, m, m[key], ms)));
 };
 async function actDance(Y, M) {
-  const { C } = Y;
   const dancers = M.filter((m) => m.role === "dancer"), clappers = M.filter((m) => m.role === "clapper");
   let danceDone = false;
   const clapLoop = (async () => {
@@ -695,7 +712,7 @@ async function actDance(Y, M) {
   })();
   const seq = (async () => {
     try {
-      if (!dancers.length) return false;
+      if (!dancers.length) return true; // the clappers still walk off with the rest
       if (!(await holdPoses(Y, dancers.map((m) => [m, "hold", toward(Y, m)]), 1100, 280))) return false;
       await crossAll(Y, dancers, "far");
       const turn = Y.ctx.family === "storm" ? "stand" : "dance";
@@ -785,8 +802,9 @@ async function actWalkBy(Y, M) {
 // The birch by the house door, on its own card. The door spot is the
 // first clear spot beside the house box, on the door side if it fits.
 function doorSpot(Y) {
+  // clear of the house, or null (bottom edge); never clamped into the birch
   const R = zoneList(Y.box, Y.L, 1), L = zoneList(Y.box, Y.L, -1);
-  return R[0] ?? L[0] ?? clampX(Y, Y.box.x1 + 24);
+  return R[0] ?? L[0] ?? null;
 }
 const otherSideSpot = (Y, x) => {
   const list = x > Y.tx ? zoneList(Y.box, Y.L, -1) : zoneList(Y.box, Y.L, 1);
@@ -794,6 +812,7 @@ const otherSideSpot = (Y, x) => {
 };
 function doorSpecs(Y) {
   const x = doorSpot(Y);
+  if (x == null) return [];
   const outp = [{ who: "womanA", name: "villager", role: "door", x }];
   if (Y.p.attend) { const lx = otherSideSpot(Y, x); if (lx != null && Math.abs(lx - x) >= 36) outp.push({ who: "manB", name: "villager", role: "door", x: lx, lag: 500 }); }
   return outp;
@@ -805,6 +824,7 @@ async function actDoor(Y, M) {
 }
 function setSpecs(Y) {
   const x = doorSpot(Y);
+  if (x == null) return [];
   const outp = [Y.p.birch >= 2
     ? { who: "manA", name: "setter", role: "setter", x }
     : { who: "manA", name: "setter", role: "setter", carry: ["birchprop"], laden: true, x }];
@@ -813,6 +833,7 @@ function setSpecs(Y) {
 }
 async function actSetBirch(Y, M) {
   const { run, C, p, S } = Y, setter = M.find((m) => m.role === "setter"), rest = M.filter((m) => m !== setter);
+  if (!setter) return false;
   if (p.birch >= 2) {
     if (!(await holdPoses(Y, [[setter, "look", toward(Y, setter)], ...rest.map((m) => [m, "stand", toward(Y, m)])], 1400))) return false;
     nod(run, setter.a);
@@ -874,21 +895,16 @@ const SCENES = {
   },
 };
 async function play(run, ctx) {
-  const W = run.pv || (run.pv = { seq: 0, side: -1 });
+  // one play, one scene; the scheduler calls again for the next
+  const W = run.pv || (run.pv = { side: -1 });
   W.side = -W.side;
-  W.seq++;
   if (!(await run.settle(1500))) return;
   const D = diaryOf(run, "emDate", {});
-  // play the scene again and again within the window, replanning from
-  // what has been reached, so the next figures enter as the last ones go
-  for (let i = 0; i < 40 && !run.dead; i++) {
-    const p = plan(ctx, D.st);
-    const X = { run, ctx, p, D, W, S: sprites(), side: W.side, look: LOOKS.of(ctx) };
-    layPole(X);
-    if (p.birch > 0) layBirch(X);
-    await SCENES[p.scene](X);
-    if (!(await run.sleep(250))) break;
-  }
+  const p = plan(ctx, D.st);
+  const X = { run, ctx, p, D, W, S: sprites(), side: W.side, look: LOOKS.of(ctx) };
+  layPole(X);
+  if (p.birch > 0) layBirch(X);
+  await SCENES[p.scene](X);
 }
 
 defineSeason({
@@ -912,8 +928,8 @@ defineSeason({
   internals: {
     ART, EM_PAL, MAN, WOMAN, KID, PEOPLE, people, FRAME_OF, POLE_FRAMES, POLE_SNOW, POLE_FROST, BIRCH_FRAMES, HANDPOLE, BIRCHPROP,
     ANGLES, HALF, UP, PW2, PH2, FX, FY, PLEN, FOOT_PX,
-    plan, poleStages, stepsBetween, spotsFor, zoneList, poleFrameAt, birchFrameAt,
-    trunkZones, guardSpecs, readySpecs, raiseSpecs, danceSpecs, attendSpecs, flankSpecs, walkBySpecs, doorSpot, setSpecs,
+    plan, poleStages, stepsBetween, stageOnCard, zoneList, poleFrameAt, birchFrameAt,
+    trunkZones, guardSpecs, readySpecs, raiseSpecs, danceSpecs, attendSpecs, flankSpecs, walkBySpecs, doorSpot, doorSpecs, setSpecs,
   },
 });
 

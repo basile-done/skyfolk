@@ -12,7 +12,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "erster-mai-de";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, MAN, WOMAN, KID, FRAME_OF, POLE_FRAMES, POLE_SNOW, POLE_FROST, BIRCH_FRAMES, HANDPOLE, BIRCHPROP, ANGLES, HALF, UP, PW2, PH2, FX, FY, PLEN, plan, spotsFor, zoneList, poleFrameAt, birchFrameAt, trunkZones, guardSpecs, readySpecs, raiseSpecs, danceSpecs, attendSpecs, flankSpecs, walkBySpecs, doorSpot, setSpecs } = I;
+const { ART, MAN, WOMAN, KID, FRAME_OF, POLE_FRAMES, POLE_SNOW, POLE_FROST, BIRCH_FRAMES, HANDPOLE, BIRCHPROP, ANGLES, HALF, UP, PW2, PH2, FX, FY, PLEN, plan, stageOnCard, zoneList, poleFrameAt, birchFrameAt, trunkZones, guardSpecs, readySpecs, raiseSpecs, danceSpecs, attendSpecs, flankSpecs, walkBySpecs, doorSpot, doorSpecs, setSpecs } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const base = { family: "clear", band: "cool", condition: "sunny", rising: null, daysFromDay: 0, wet: 0 };
 const at = (part, phase, o = {}, st = {}) => plan({ ...base, part, phase, dayIndex: 0, partDays: 1, daysToDay: part === "lead" ? 1 : 0, ...o }, st);
@@ -123,28 +123,26 @@ describe("erster-mai-de: where figures stand", () => {
     for (const x of spots) assert.ok(x + figW / 2 <= box.x0 - 10 || x - figW / 2 >= box.x1 + 10, `spot ${x} on the box ${box.x0}..${box.x1}`);
     for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) assert.ok(Math.abs(spots[i] - spots[j]) >= figW + 8, `${spots[i]} and ${spots[j]} overlap`);
   };
-  test("decoration at the left end, the middle and the right end, in both walking directions: nobody on the box or on another figure", () => {
+  test("decoration at the left end, the middle and the right end: both flanks clear of the box, nearest first, room on at least one side", () => {
     for (const [label, box] of [["left end", boxAt(26)], ["middle", boxAt(430)], ["right end", boxAt(834)]]) {
-      for (const side of [1, -1]) {
-        const spots = spotsFor(box, leg, 5, side);
-        clear(spots, box);
-        const entry = zoneList(box, leg, side > 0 ? -1 : 1), far = zoneList(box, leg, side > 0 ? 1 : -1);
-        assert.equal(spots[0], entry[0] ?? far[0], `${label} side ${side}: entry side nearest first, else the far side`);
-      }
+      const L = zoneList(box, leg, -1), R = zoneList(box, leg, 1);
+      clear([...L, ...R], box);
+      assert.ok(L.length + R.length >= 5, `${label}: room for a queue`);
+      for (let i = 1; i < L.length; i++) assert.equal(L[i - 1] - L[i], 36, `${label}: left flank nearest-first steps`);
+      for (let i = 1; i < R.length; i++) assert.equal(R[i] - R[i - 1], 36, `${label}: right flank nearest-first steps`);
     }
-    assert.deepEqual(spotsFor(boxAt(26), leg, 5, 1), zoneList(boxAt(26), leg, 1).slice(0, 5), "at the left end the queue stands right of the box");
-    assert.deepEqual(spotsFor(boxAt(834), leg, 5, 1), zoneList(boxAt(834), leg, -1).slice(0, 5), "at the right end it stands left");
-    const mid = spotsFor(boxAt(430), leg, 4, 1);
-    assert.ok(mid.some((x) => x < 430) && mid.some((x) => x > 546), `middle fills both flanks: ${mid}`);
+    assert.equal(zoneList(boxAt(26), leg, -1).length, 0, "at the left end no room left of the box");
+    assert.ok(zoneList(boxAt(26), leg, 1).length >= 5, "at the left end the queue stands right of the box");
+    assert.equal(zoneList(boxAt(834), leg, 1).length, 0, "at the right end no room right of the box");
+    assert.ok(zoneList(boxAt(834), leg, -1).length >= 5, "at the right end it stands left");
+    assert.ok(zoneList(boxAt(430), leg, -1).length >= 2 && zoneList(boxAt(430), leg, 1).length >= 2, "middle fills both flanks");
   });
-  test("a short leg cuts the count, never the spacing; the fill order reverses with the side and nothing else changes", () => {
+  test("a short leg cuts the count, never the spacing", () => {
     const short = { x0: 26, x1: 256 };
-    const few = spotsFor(boxAt(120, 90), short, 5, 1);
+    const few = [...zoneList(boxAt(120, 90), short, -1), ...zoneList(boxAt(120, 90), short, 1)];
     clear(few, boxAt(120, 90));
     assert.ok(few.length < 5 && few.length >= 2, `short leg: ${few}`);
-    assert.equal(zoneList(boxAt(120, 90), short, -1).length + zoneList(boxAt(120, 90), short, 1).length, few.length);
-    assert.equal(spotsFor(boxAt(430), leg, 5, 1).length, 5);
-    assert.deepEqual([...spotsFor(boxAt(430), leg, 6, 1)].sort((a, b) => a - b), [...spotsFor(boxAt(430), leg, 6, -1)].sort((a, b) => a - b), "same spots, other order");
+    assert.ok(zoneList(boxAt(430), leg, -1).length + zoneList(boxAt(430), leg, 1).length >= 6, "wide leg: room for six");
     assert.deepEqual(zoneList(boxAt(430), leg, -1).slice(0, 3), [406, 370, 334]);
   });
 
@@ -303,6 +301,67 @@ describe("erster-mai-de: where figures stand", () => {
     }
   });
 
+  test("the pole's real foot on narrow cards: at least two dancers and a clapper, on the card or along the bottom edge, lags 30 px apart", () => {
+    assert.deepEqual([150, 180, 235].map((w) => stageOnCard("pole", w)), [false, false, false], "narrow pole cards play along the bottom edge");
+    assert.deepEqual([292, 390].map((w) => stageOnCard("pole", w)), [true, true]);
+    const pDay = plan({ ...base, part: "day", phase: "morning", dayIndex: 0, partDays: 1, daysToDay: 0 }, {});
+    for (const cardW of [150, 180, 235, 292, 390]) {
+      const tx = Math.round(cardW / 2) - 28; // the foot, 28 px left of the card's centre
+      const Y = stageOnCard("pole", cardW)
+        ? { box: { x0: tx - 36, x1: tx - 36 + 132, x: tx - 36, w: 132, h: 110 }, L: { x0: 26, x1: cardW - 26, y: 400 }, tx, side: 1, p: pDay, ctx: { family: "clear" }, bottom: false }
+        : { box: { x0: 442, x1: 558, x: 442, w: 116, h: 110 }, L: { x0: 24, x1: 974, y: 400 }, tx: 500, side: 1, p: pDay, ctx: { family: "clear" }, bottom: true };
+      const specs = danceSpecs(Y);
+      const dancers = specs.filter((s) => s.role === "dancer"), clappers = specs.filter((s) => s.role === "clapper");
+      assert.ok(dancers.length >= 2, `${cardW}px: ${dancers.length} dancers`);
+      assert.ok(clappers.length >= 1, `${cardW}px: ${clappers.length} clappers`);
+      apart(specs.flatMap((s) => [s.x, s.far].filter((x) => x != null)), `${cardW}px starts and fars`);
+      dancers.forEach((s, i) => assert.equal(s.lag, i * 450, `${cardW}px dancer ${i}: lag keeps the chain 30 px apart from the first step`));
+    }
+  });
+
+  test("on 390 to 403 px cards the sneaks' way in and out never passes through the guard, and he walks a few steps out to them", () => {
+    const pGuard = plan({ ...base, part: "lead", phase: "night", rising: true, dayIndex: 0, partDays: 1, daysToDay: 1 }, {});
+    const between = (a, b, x) => { const lo = Math.min(a, b), hi = Math.max(a, b); return x > lo && x < hi; };
+    for (const cardW of [390, 403, 600]) {
+      const tx = Math.round(cardW / 2) - 28;
+      const Y = { box: { x0: tx - 36, x1: tx - 36 + 132, x: tx - 36, w: 132, h: 110 }, L: { x0: 26, x1: cardW - 26, y: 400 }, tx, side: 1, p: pGuard, ctx: { family: "clear" } };
+      const specs = guardSpecs(Y);
+      const guards = specs.filter((s) => s.role === "guard"), sneaks = specs.filter((s) => s.role === "sneak");
+      assert.ok(guards.length >= 2, `${cardW}px: two guards`);
+      assert.ok(sneaks.length >= 1, `${cardW}px: a sneak creeps in`);
+      const lo = Y.L.x0, hi = Y.L.x1;
+      for (const sn of sneaks) {
+        const edge = sn.creepSide > 0 ? hi + 26 : lo - 26;
+        for (const g of guards) {
+          assert.ok(!between(edge, sn.x, g.x), `${cardW}px: way in ${edge}->${sn.x} passes the guard at ${g.x}`);
+          assert.ok(!between(sn.x, edge, g.x), `${cardW}px: way out ${sn.x}->${edge} passes the guard at ${g.x}`);
+        }
+      }
+      const sn = sneaks.reduce((a, b) => (Math.abs(b.x - tx) < Math.abs(a.x - tx) ? b : a));
+      const gr = guards.reduce((a, b) => (Math.abs(b.x - sn.x) < Math.abs(a.x - sn.x) ? b : a));
+      const gd = Math.sign(sn.x - gr.x) || 1, confront = sn.x - gd * 36;
+      assert.ok((confront - gr.x) * (confront - sn.x) < 0, `${cardW}px: guard stops between his post ${gr.x} and the sneak ${sn.x}`);
+      assert.ok(Math.abs(confront - gr.x) >= 18, `${cardW}px: guard walks ${Math.abs(confront - gr.x)}px to the sneak`);
+    }
+  });
+
+  test("on 160 to 183 px cards the birch scene plays along the bottom edge; on the card no spot stands in the birch", () => {
+    assert.deepEqual([160, 183].map((w) => stageOnCard("birch", w)), [false, false], "narrow birch cards play along the bottom edge");
+    const pSet = plan({ ...base, part: "day", phase: "night", rising: true, dayIndex: 0, partDays: 1, daysToDay: 0 }, {});
+    const Yb = { box: { x0: 442, x1: 558, x: 442, w: 116, h: 110 }, L: { x0: 24, x1: 974, y: 400 }, tx: 500, side: 1, p: pSet, ctx: { family: "clear" } };
+    const xb = doorSpot(Yb);
+    assert.ok(xb != null && (xb >= Yb.box.x1 + 24 || xb <= Yb.box.x0 - 24), `bottom door spot ${xb} clear of the house`);
+    for (const cardW of [160, 183, 200]) {
+      const bx0 = Math.round((cardW - 68) / 2);
+      const Y = { box: { x0: bx0, x1: bx0 + 68, x: bx0, w: 68, h: 60 }, L: { x0: 26, x1: cardW - 26, y: 400 }, tx: cardW / 2, side: 1, p: pSet, ctx: { family: "clear" } };
+      const x = doorSpot(Y);
+      if (cardW < 200) {
+        assert.equal(x, null, `${cardW}px: no clear spot on the card, never clamped into the birch`);
+        assert.deepEqual(doorSpecs(Y), [], `${cardW}px: no door figure on the card`);
+      } else assert.ok(x != null && (x >= Y.box.x1 + 24 || x <= Y.box.x0 - 24), `${cardW}px door spot ${x} clear of the house`);
+    }
+  });
+
   test("the door spot is clear of the house wall, and the setter carries the birch only before it is set", () => {
     for (const legW of [200, 260]) {
       const Y = fakeY("day", "night", { rising: true }, { legW, boxW: 72 });
@@ -342,8 +401,9 @@ describe("erster-mai-de: the art", () => {
       // the hand-hold frames stretch both arms to the sheet's edges
       for (const f of FRAME_OF[kind].hold) {
         const top = grid === KID ? 7 : 8;
-        assert.ok(grid[f][top - 1].startsWith("s") || grid[f][top - 1].startsWith("."), `${kind} hold arm`);
-        assert.ok([...grid[f][top - 1]].reverse().join("").startsWith("s"), `${kind}: hold frame ${f} reaches out on the far side`);
+        const row = grid[f][top - 1];
+        assert.ok(/^\.?sJ/.test(row), `${kind} hold frame ${f} reaches out on the near side: ${row}`);
+        assert.ok(/Js\.?$/.test(row), `${kind} hold frame ${f} reaches out on the far side: ${row}`);
       }
     }
     assert.ok(painted(HANDPOLE) > 20 && painted(BIRCHPROP) > 20, "carried things are painted");
