@@ -271,6 +271,20 @@ describe("Fronleichnam", () => {
     assert.equal(apart, true, "canopy and server apart at the bottom edge");
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
 
+  h.test("no cards: the sorting table stays on the stage from scene to scene", async (p) => {
+    await install(p);
+    const people = () => __seen("makerW").length + __seen("makerM").length;
+    await until(p, people, null, 40000);
+    const table = () => [...document.querySelectorAll("#skyfolk-show [data-sf-fixed]")].filter((e) => e.offsetWidth > 60 && e.offsetHeight > 20 && !e.dataset.sfActor);
+    assert.equal(await p.evaluate(`(${table})().length`), 1, "one table");
+    await p.evaluate(`window.__table = (${table})()[0]`);
+    await until(p, () => !__seen("makerW").length && !__seen("makerM").length, null, 40000);
+    assert.ok(await p.evaluate(() => __table.isConnected && +getComputedStyle(__table).opacity > 0.9), "the table stays when its people have left");
+    await until(p, people, null, 40000);
+    assert.ok(await p.evaluate(() => __table.isConnected), "and it is the same table when they come back");
+    assert.equal(await p.evaluate(`(${table})().length`), 1, "still one table");
+  }, { mode: "window", cfg: cfg("lead", { condition: "partlycloudy", phase: "morning" }), query: { tiles: "0", stack: "0" }, timeout: 150000 });
+
   h.test("on its real date: 27 May 2027 at dawn lays the carpet and the picture grows", async (p) => {
     await install(p);
     await until(p, () => { const c = sfTest.SHOW.run && sfTest.SHOW.run.ctx(); return c && c.part === "day"; }, null, 20000);

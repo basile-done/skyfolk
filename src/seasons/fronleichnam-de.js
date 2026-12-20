@@ -474,6 +474,13 @@ function ownPropLeg(run, d, spec, card, room) {
 const fadeEl = (run, el, ms = 700) => (!el || !el.isConnected ? Promise.resolve(true)
   : run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-out", fill: "forwards" }).finished
     .then(() => { el.remove(); return true; }, () => { el.remove(); return false; }));
+// The bottom-edge prop stays from scene to scene; it fades once, when no further scene fits the window.
+async function stageRest(run, el) {
+  if (!el || run.left() > 12000) return;
+  run.flOver = true;
+  await fadeEl(run, el);
+}
+const stageIn = (run, el) => { run.stage.appendChild(el); run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" }); };
 function clearStage(run) {
   for (const k of ["flStage_table", "flStage_boards", "flStageCarpet"]) if (run[k] && run[k].isConnected) fadeEl(run, run[k], 500);
 }
@@ -613,7 +620,7 @@ async function sortScene(run, ctx, P, side) {
       if (!await C.hold(holdList(5), 1100, 550)) return;
     }
     const ok = await fadeCast(C, cast, 900);
-    if (stageEl) await fadeEl(run, stageEl, 700);
+    await stageRest(run, stageEl);
     return ok;
   });
 }
@@ -663,7 +670,7 @@ async function boardsScene(run, ctx, P, side) {
       if (!await C.hold(holdList(6, 7), 1200, 600)) return;
     }
     const ok = await fadeCast(C, cast, 900);
-    if (stageEl) await fadeEl(run, stageEl, 700);
+    await stageRest(run, stageEl);
     return ok;
   });
 }
@@ -679,7 +686,7 @@ function stagePic(run, S, kind, f, tarp) {
   el.style.cssText = `position:fixed;left:50%;bottom:0;width:${sp.w}px;height:${sp.h}px;transform:translateX(-50%);pointer-events:none`;
   el.innerHTML = html;
   run[key] = el;
-  run.stage.appendChild(el);
+  stageIn(run, el);
   return el;
 }
 
@@ -721,7 +728,7 @@ function stageCarpet(run, S, P) {
   el.style.cssText = `position:fixed;left:50%;bottom:0;width:${w}px;height:24px;transform:translateX(-50%);pointer-events:none`;
   el.innerHTML = carpetHtml(S, { w }, data);
   run.flStageCarpet = el;
-  run.stage.appendChild(el);
+  stageIn(run, el);
   return el;
 }
 
@@ -840,7 +847,7 @@ async function layScript(run, C, legs, S, look, P, D, made, legObj, stageEl) {
     if (!ok) return false;
   }
   const done = await fadeCast(C, cast, 900);
-  if (stageEl) await fadeEl(run, stageEl, 700);
+  await stageRest(run, stageEl);
   return done;
 }
 
@@ -931,7 +938,7 @@ async function processionScene(run, ctx, P, side) {
     const all = await Promise.all([...chains, ...watchChains]);
     const ok = all.every(Boolean);
     if (ok) run.flPassed = true;
-    if (stageEl) await fadeEl(run, stageEl, 700);
+    await stageRest(run, stageEl);
     return ok;
   });
 }
@@ -946,11 +953,12 @@ async function quietScene(run, P, side, S, look, made, legObj, stageEl) {
     const cast = wspots.map((wx) => watcherAt(run, C, S, look, wx, box.x + box.w / 2, legs ? y + 3 : y, box.x + box.w / 2 >= wx ? 1 : -1, [7, -11]));
     { const fades = await Promise.all(cast.map((a) => fadeA(C, a, 800)));
       if (!fades.every(Boolean)) return; }
-    for (let k = 0; !C.halted; k++) {
+    for (let k = 0; !k || run.left() > 8000; k++) {
       if (!(await C.hold(cast.map((a, i) => [a, (k + i) % 2 ? 8 : 9, a.d]), 4500, 2250))) break;
     }
+    run.flOver = true;
     const ok = await fadeCast(C, cast, 900);
-    if (stageEl) await fadeEl(run, stageEl, 700);
+    await stageRest(run, stageEl);
     return ok;
   });
 }
@@ -961,6 +969,7 @@ async function play(run, ctx) {
   if (!P.scene) return;
   const side = D.st.dir || procDir(D.day);
   if (!D.st.dir) diaryMark(D, "dir", side);
+  if (run.flOver) { await run.sleep(3000); return; }
   if (!(await run.settle(1500))) return;
   if (P.scene === "sort") await sortScene(run, ctx, P, side);
   else if (P.scene === "boards") await boardsScene(run, ctx, P, side);
