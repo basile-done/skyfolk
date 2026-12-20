@@ -21,22 +21,22 @@
   "scenes": {
     "late": "One quiet adult walks to the shore, stops by the pile or its cold ash, and goes on. These small-hour and late-evening visits are the show's own.",
     "brush": "An adult brings cut brushwood and adds it to the low pile beside the sea. The sources do not date the building work to this day; this quiet preparation is the show's own.",
-    "firs": "Two adults bring brushwood and a dry fir, working from opposite sides of the half-built pile. Old Christmas trees belong in the Biike; their timing and the work sequence here are the show's own.",
+    "firs": "Two adults bring brushwood and a dry fir to the half-built pile. Old Christmas trees belong in the Biike; their timing and the work sequence here are the show's own.",
     "ready": "The broad pile stands ready with two dry firs lying among its branches while an adult lays the last fir at its flank. This finishing beat on the day before is the show's own.",
     "check": "An adult checks the finished pile from a clear place beside it and leaves. Nothing is lit. This quiet visit at dusk on the day before is the show's own.",
     "watch": "Two adults pause at a distance from the finished pile, then go home. The wait for the fire evening is the show's own, and the pile remains unlit.",
     "look": "An adult comes to look at the shore, the waiting pile or the cold ash, and then walks on. These quiet daylight visits around the fire evening are the show's own.",
     "gather": "Adults stand in separate places around the finished pile, looking towards it and the sea. The sources do not describe these daytime visits; they are the show's own quiet anticipation.",
     "torches": "Adults walk to the pile through the dark with hand torches and take their places around it. The torch walk is a small arrival beat; the pile stays unlit throughout this scene.",
-    "fire": "A citizen gives a short address, raises an arm for the call, and a torch lights the Biike in the same visit. At least four adults stand round the burning beacon where there is room. Later visits find embers, then a kale supper on another card.",
-    "free-morning": "An adult and a child walk beside the sea and pause away from the cold ash. One source reports a school-free morning on Sylt and Föhr; the quiet walk itself is the show's own."
+    "fire": "A citizen gives a short address, raises an arm for the call, and a torch lights the Biike in the same visit. At least four adults stand round the burning beacon where there is room. Later visits find embers, then a kale supper on another card. How the fire is lit is the show's own.",
+    "free-morning": "An adult and a child walk beside the sea and pause beside the cold ash. One source reports a day off on Sylt and Föhr; the quiet walk itself is the show's own."
   },
   "weather": {
     "rain": "The pile needs two ignition tries and then burns; free hands carry umbrellas and the smoke turns to steam.",
-    "storm": "People hurry and stand upwind while the low flames lean; the beacon keeps burning.",
+    "storm": "People hurry and stand upwind while the flames lean; the beacon keeps burning.",
     "snow": "Snow rests on heads and on the unlit pile; two ignition tries lead to the same burning beacon.",
     "fog": "Fog softens the sea and the people, while the lit beacon reads first as a bounded warm glow.",
-    "exceptional": "People hurry and keep to the upwind side while the flames lean and the fire keeps burning.",
+    "exceptional": "People hurry through the exceptional weather while the beacon keeps burning.",
     "freezing": "Frost whitens the unlit pile; adults breathe pale air and one may slip on a long approach.",
     "cold": "Once the beacon burns, the people beside it hold out their palms to warm them.",
     "warm": "The listeners stand a little farther back and the beacon is drawn slightly smaller.",

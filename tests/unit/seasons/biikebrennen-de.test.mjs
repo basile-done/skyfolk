@@ -7,7 +7,7 @@ import { T, card, only } from "../env.mjs";
 
 const ID = "biikebrennen-de";
 const S = T.season(ID), I = S.internals;
-const { ART, BI_PAL, ADULT, LONG, KIND, PEOPLE, people, PILE, FIRE_FRAMES, FIR, TORCH, GLOW_MAX, CARRY, plan, ringN, crowdSpots } = I;
+const { ART, BI_PAL, ADULT, LONG, KIND, PEOPLE, people, PILE, FIRE_FRAMES, FIR, TORCH, GLOW_MAX, CARRY, plan, crowdSpots, dealSpots } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const base = { family: "clear", band: "cool", condition: "sunny", rising: null, wet: 0, daysFromDay: 0 };
 const at = (part, phase, o = {}, st = {}) => plan({ ...base, part, phase, dayIndex: 0, daysToDay: part === "lead" ? 1 : 0, partDays: 1, ...o }, st);
@@ -40,6 +40,9 @@ describe("biikebrennen-de: a character and a scene in every hour", () => {
     assert.deepEqual(["night", "dawn", "morning", "afternoon", "dusk", "night"].map((phase, i) => at("lead", phase, i === 0 ? small : i === 5 ? eve : {}).scene), ["late", "brush", "firs", "ready", "check", "watch"]);
     assert.deepEqual([at("lead", "dawn").state, at("lead", "morning").state, at("lead", "afternoon").state], ["base", "half", "ready"]);
     assert.deepEqual(["night", "dawn", "morning", "afternoon", "dusk", "night"].map((phase, i) => at("day", phase, i === 0 ? small : i === 5 ? eve : {}).scene), ["late", "look", "gather", "gather", "torches", "fire"]);
+    assert.deepEqual([at("day", "morning").beat, at("day", "afternoon").beat, at("day", "dawn").beat], ["gather", "gather", "look"], "the morning gathers like the afternoon");
+    assert.deepEqual([at("day", "night", { rising: null }, { spoken: true }).beat, at("day", "night", { rising: null }, { spoken: true }).scene], ["look", "look"], "a night with unknown sun does not light the fire");
+    assert.equal(at("day", "night", eve, { spoken: true }).beat, "lighting", "a night after sunset lights it");
     assert.deepEqual(["night", "dawn", "morning", "afternoon", "dusk", "night"].map((phase, i) => at("after", phase, i === 0 ? small : i === 5 ? eve : {}).scene), ["late", "look", "free-morning", "look", "look", "late"]);
     for (const phase of ["night", "dawn", "morning", "afternoon", "dusk"]) assert.equal(at("after", phase, small).state, "ash");
   });
@@ -58,23 +61,36 @@ describe("biikebrennen-de: a character and a scene in every hour", () => {
       assert.equal(at("day", phase, { ...eve, family }, { lit: true, embers: true }).state, "embers");
     }
   });
-  test("wet wood takes two tries but every weather burns; wind, temperature and cold palms follow the plan", () => {
-    for (const family of FAMILIES) { const p = at("day", "night", { ...eve, family }); assert.equal(p.state, "ready"); assert.ok(p.glow > 0 && p.glow <= GLOW_MAX); }
+  test("wet wood takes two tries but every weather burns once lit; wind, temperature and cold palms follow the plan", () => {
+    for (const family of FAMILIES) {
+      const fresh = at("day", "night", { ...eve, family });
+      assert.equal(fresh.state, "ready"); assert.ok(fresh.glow > 0 && fresh.glow <= GLOW_MAX);
+      assert.equal(at("day", "night", { ...eve, family }, { spoken: true, lit: true, rings: 1 }).state, "flames", `${family} burns`);
+      assert.equal(at("day", "night", { ...eve, family }, { spoken: true, lit: true, embers: true }).state, "embers", `${family} sinks to embers`);
+    }
     assert.deepEqual([at("day", "night", { ...eve, family: "rain" }).tries, at("day", "night", { ...eve, family: "snow" }).tries, at("day", "night", { ...eve, wet: 2 }).tries, at("day", "night", eve).tries], [2, 2, 2, 1]);
     assert.equal(at("day", "night", { ...eve, condition: "windy", family: "partly" }).windy, true);
     assert.deepEqual([at("day", "night", { ...eve, band: "warm" }).scale, at("day", "night", { ...eve, band: "hot" }).scale], [0.9, 0.8]);
     assert.deepEqual([at("day", "night", { ...eve, band: "cold" }).look, at("day", "night", { ...eve, band: "cold" }, { lit: true }).look], ["nod", "warm"]);
   });
-  test("wide scenes keep four people; narrow scenes reduce the cast and every slot is outside the real pile and its neighbours", () => {
-    assert.equal(ringN(600), 4); assert.equal(ringN(300), 3); assert.equal(ringN(390, true), 2);
-    for (const cx of [100, 300, 500]) for (const first of [-1, 1]) {
-      const spots = crowdSpots(cx, 42, 0, 600, 4, { first, width: 32 });
-      assert.equal(spots.length, 4);
-      for (const s of spots) assert.ok(Math.abs(s.x - cx) >= 42 + 10 + 16 && s.x - 16 >= 0 && s.x + 16 <= 600);
-      for (let i = 1; i < spots.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.abs(spots[i].x - spots[j].x) >= 42);
+  test("crowd places stay off the pile and apart with the pile at the left end, the middle and the right end, from both sides", () => {
+    for (const cx of [64, 300, 536]) for (const dir of [-1, 1]) {
+      const spots = crowdSpots(cx, 54, 26, 574, 4, { first: -dir, width: 28, back: 6 });
+      assert.equal(spots.length, 4, `cx ${cx} dir ${dir}`);
+      for (const s of spots) assert.ok(Math.abs(s.x - cx) >= 54 + 10 + 14 && s.x - 14 >= 26 && s.x + 14 <= 574, `spot ${s.x} off the pile and on the card`);
+      for (let i = 1; i < spots.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.abs(spots[i].x - spots[j].x) >= 34, "no two figures closer than 34 px");
+      const dealt = dealSpots(spots, cx, (s) => (s.x - cx) * dir > 0);
+      for (const far of [true, false]) {
+        const stream = dealt.filter((s) => ((s.x - cx) * dir > 0) === far).map((s) => Math.abs(s.x - cx));
+        assert.deepEqual(stream, [...stream].sort((a, b) => b - a), `stream ${far} set off farthest first (cx ${cx}, dir ${dir})`);
+      }
     }
-    const up = crowdSpots(300, 42, 0, 600, 4, { upwind: 1 }); assert.ok(up.every((s) => s.side === 1));
-    assert.ok(crowdSpots(100, 42, 0, 190, 4, { first: -1 }).length < 4, "a narrow card drops people instead of overlapping");
+    assert.ok(crowdSpots(300, 54, 26, 574, 4, { upwind: 1, width: 28 }).every((s) => s.side === 1), "upwind places are all on the right");
+    assert.ok(crowdSpots(300, 54, 26, 574, 4, { upwind: -1, width: 28 }).every((s) => s.side === -1), "upwind places are all on the left");
+    const fir = crowdSpots(64, 54, 26, 574, 2, { width: 56 });
+    assert.equal(fir.length, 2);
+    assert.ok(Math.abs(fir[0].x - fir[1].x) >= 66, "a fir carrier keeps more room");
+    assert.ok(crowdSpots(100, 54, 26, 174, 4, { first: -1, width: 28 }).length < 4, "a narrow card drops people instead of overlapping");
   });
 });
 

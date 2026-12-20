@@ -28,7 +28,7 @@ const K_LEGS = [["..LL..LL..", ".LL....LL.", ".BB....BBB"], ["...LLL....", "...L
 const K_ARMS = [{}, {}, {}, {}, { 5: "s.JJJJJJ.s", 6: ".JJJJJJJJ." }, { 7: "sJJJJJJJJs" }, {}, { 6: "..JJJJJJss", 7: "..JJJJJJ.." }, { 1: ".sHHHHHHs.", 2: ".JHssssHJ.", 3: ".JHsskssJ.", 4: "..JssssJ..", 7: "..JJJJJJ..", 8: "...JJJJ..." }, { 7: "..JJJJJJJ.", 8: "..sJJJJJJs" }];
 K_ARMS.push(K_ARMS[9]); K_ARMS.push({});
 const KIND = K_ARMS.map((a, i) => [...fr(K_TOP, a), ...(i === 10 ? K_LEGS[0] : i === 11 ? ["..LLLLLL..", "..LL..LLL.", ".BBB...BBB"] : K_LEGS[i] || K_STAND)]);
-const SLIP = 5, STAND = 6, REACH = 7, UP = 8, CARRY = 9, SIT = 11;
+const STAND = 6, REACH = 7, UP = 8, CARRY = 9, SIT = 11;
 const PEOPLE = {
   speaker: ["adult", "a", "i", "k"], builder: ["adult", "b", "z", "z"], builder2: ["long", "l", "x", "x"],
   villager: ["adult", "b", "u", "k"], woman: ["long", "a", "h", "k"], elder: ["adult", "j", "a", "k"], child: ["child", "a", "y", "u"],
@@ -49,7 +49,7 @@ const firArt = () => {
 const FIR = firArt();
 const TORCH0 = ["....F", "...EF", "....E", "....l", "....l", "....l", "....l", "....l", "....l", "....l"];
 const TORCH = [TORCH0, ["...F.", "...EF", "....E", ...TORCH0.slice(3)]];
-const PLATE = ["..wwww..", ".weeeew.", "weeeeee w".replace(" ", ""), ".wwwwww."];
+const PLATE = ["..wwww..", ".weeeew.", "weeeeeew", ".wwwwww."];
 const TABLE = ["..................................", "..llllllllllllllllllllllllllllll..", "..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..", "..aa..........................aa..", "..aa..........................aa..", "..aa..........................aa..", "..aa..........................aa..", "..aa..........................aa..", "..aa..........................aa..", "..aa..........................aa.."];
 const PW = 52, PH = 56, PILE_TOP = 32;
 const hash = (x, y, k) => {
@@ -145,7 +145,8 @@ const ART = {
   waves: over([WAVE]), wavesNight: over([WAVE_NIGHT]), wavesFog: over([WAVE_FOG]),
 };
 const sprites = lazyArt(ART);
-const HOLD = { brush: [12, 14], fir: [10, 10], torch: [14, 8] };
+const HOLD = { brush: [12, 14], fir: [10, 10], torch: [10, 8] };
+const GLOW_Y = 72;
 
 // ---- the plan and measured standing room
 const BACK = { freezing: 0, cold: 0, cool: 6, mild: 6, warm: 10, hot: 20 };
@@ -174,7 +175,7 @@ function plan(ctx, st = {}) {
   p.state = st.embers ? "embers" : st.lit ? "flames" : "ready";
   if (small) return { ...p, scene: "late", beat: "late" };
   if (phase === "dusk") return { ...p, scene: "torches", beat: "torches" };
-  if (!evening(ctx)) return { ...p, scene: phase === "morning" || phase === "afternoon" ? "gather" : "look", beat: phase === "afternoon" ? "gather" : "look" };
+  if (!(phase === "night" && ctx.rising === false)) return { ...p, scene: phase === "morning" || phase === "afternoon" ? "gather" : "look", beat: phase === "morning" || phase === "afternoon" ? "gather" : "look" };
   p.scene = "fire";
   if (!st.spoken) p.beat = "speech";
   else if (!st.lit) p.beat = "lighting";
@@ -183,7 +184,6 @@ function plan(ctx, st = {}) {
   else p.beat = "burning";
   return p;
 }
-const ringN = (width, phone = false) => phone || width < 250 ? 2 : width < 340 ? 3 : 4;
 // Slots grow out from the real footprint. A full side yields its remaining
 // places to the other side; no requested position is clamped onto the pile.
 function crowdSpots(cx, half, lo, hi, n, o = {}) {
@@ -201,23 +201,39 @@ function crowdSpots(cx, half, lo, hi, n, o = {}) {
   }
   return out;
 }
+// Within each stream (farOf), the farthest place goes to the first to set
+// off, so nobody walks past a figure already standing at their place.
+function dealSpots(spots, cx, farOf) {
+  const groups = { a: [], b: [] };
+  spots.forEach((s) => groups[farOf(s) ? "a" : "b"].push(s));
+  for (const g of Object.values(groups)) g.sort((p, q) => Math.abs(q.x - cx) - Math.abs(p.x - cx));
+  const used = { a: 0, b: 0 };
+  return spots.map((s) => groups[farOf(s) ? "a" : "b"][used[farOf(s) ? "a" : "b"]++]);
+}
+const crowdWidth = (specs) => Math.max(...specs.map((s) => (s.carry || []).includes("fir") ? 56 : (s.carry || []).includes("brush") ? 32 : 28));
 
 // ---- the persistent pile, sea and supper table
 const phoneOf = () => innerWidth < 600;
 const pileOf = (W) => propLive(W.pile);
 function seaUp(X) {
-  const { run, ctx, S, W } = X, ms = windOf(ctx) >= 2 ? 700 : 1600;
-  const key = `${ctx.phase === "night" || ctx.phase === "dusk" ? "night" : ctx.family === "fog" ? "fog" : "day"}:${ms}`;
+  const { run, ctx, S, W } = X, ms = windOf(ctx) >= 2 ? 700 : 1600, fog = ctx.family === "fog";
+  const key = `${fog ? "fog" : ctx.phase === "night" || ctx.phase === "dusk" ? "night" : "day"}:${ms}`;
   if (W.sea && W.seaKey === key) return W.sea;
-  if (W.sea) W.sea.el.remove();
-  W.seaKey = key;
-  return (W.sea = seaOn(run, ctx, S, { ms, cls: "biike-sea" }));
+  const tiles = fog ? { waves: S.wavesFog, wavesNight: S.wavesFog, wavesFog: S.wavesFog } : S;
+  const sea = seaOn(run, ctx, tiles, { ms, cls: "biike-sea" }), old = W.sea;
+  W.sea = sea; W.seaKey = key;
+  if (old) old.remove();
+  return sea;
 }
+// A card wide enough for the pile and two people beside it on one side:
+// the pile's width twice over, with the leg insets and a fir carrier's room.
 function pileCard(run, D, seaTop, S) {
-  const all = DECOR.forDecor(run.owner), kept = D.el && all.find((c) => c.el === D.el);
+  const need = Math.round(S.pile.w * 2 + 64), roomNeed = S.pile.h + 10;
+  const ok = (c) => c.width >= need && c.room >= roomNeed && c.top < seaTop - 54;
+  const all = DECOR.forPass(run.owner), kept = D.el && all.find((c) => c.el === D.el && ok(c));
   if (kept) return kept;
-  const eligible = upperCards(all, 150).filter((c) => c.top < seaTop - 54), own = ownCard(run), room = S.pile.h + 20;
-  const c = pickCard(eligible, 430, { room, own }) || pickCard(eligible, 300, { room, own }) || pickCard(eligible, 220, { room, own }) || pickCard(eligible, 160, { room: 70, own });
+  const eligible = upperCards(all, need).filter(ok), own = ownCard(run);
+  const c = pickCard(eligible, 430, { room: roomNeed, own }) || pickCard(eligible, 340, { room: roomNeed, own }) || pickCard(eligible, need, { room: roomNeed, own });
   if (c) D.el = c.el;
   return c;
 }
@@ -226,35 +242,69 @@ function flameName(X, state) {
   return (X.W.upwind || 1) > 0 ? "left" : "right";
 }
 function pileExtras(box) {
-  const S = sprites();
-  if (!box.data.snow || box.data.f > 2) return "";
-  const wrap = `position:absolute;left:${(box.w - S.pile.w) / 2}px;top:${box.h - S.pile.h}px;width:${S.pile.w}px;height:${S.pile.h}px;transform-origin:50% 100%;transform:scale(${box.data.scale})`;
-  return `<div class="biike-snow" style="${wrap}">${frameHtml(S.pileSnow, box.data.f, 2, 2)}</div>`;
+  const S = sprites(), b = box.data;
+  let h = "";
+  if (b.snow && b.f <= 2) h += `<div class="biike-snow" style="position:absolute;inset:0">${frameHtml(S.pileSnow, b.f, 0, 0)}</div>`;
+  if (b.fogGlow && b.f <= 2) h += `<div class="biike-fogglow" style="position:absolute;inset:0;opacity:0;pointer-events:none">${glowHtml(b.glow || GLOW_MAX, S.pile.w / 2, GLOW_Y)}</div>`;
+  if (!h) return "";
+  const wrap = `position:absolute;left:${Math.round((box.w - S.pile.w) / 2)}px;top:${box.h - S.pile.h}px;width:${S.pile.w}px;height:${S.pile.h}px;transform-origin:50% 100%;transform:scale(${b.scale})`;
+  return `<div style="${wrap}">${h}</div>`;
+}
+const snowEls = (d) => [...boxesOf(d)].map((b) => b.el.querySelector(".biike-snow")).filter(Boolean);
+function fadeSnow(run, d, to, ms) {
+  return Promise.all(snowEls(d).map((el) => run.fx(el, [{ opacity: to ? 0 : 1 }, { opacity: to ? 1 : 0 }], { duration: ms, fill: "forwards" }).finished.catch(() => {})));
+}
+// The pile to a new frame: in fog the glow comes first and the shape a
+// moment later; snow on the pile fades away with the lighting.
+async function pileTo(run, d, wanted, ms, sleep) {
+  const f = emberFrame(FIRE_FRAMES, wanted);
+  if (f == null || !propLive(d) || d.data.f === f) return true;
+  const lit = emberLit(PILE), was = lit(d.data.f), is = lit(f);
+  let glows = [];
+  if (is && !was && run.ctx().family === "fog") {
+    if (!d.data.fogGlow) propSet(run, d, { fogGlow: true }, false);
+    glows = [...boxesOf(d)].map((b) => b.el.querySelector(".biike-fogglow")).filter(Boolean);
+    if (glows.length) {
+      await Promise.all(glows.map((el) => run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, fill: "forwards" }).finished.catch(() => {})));
+      if (sleep && !(await sleep(800))) return false;
+    }
+  }
+  const snowFade = is && !was && snowEls(d).length ? fadeSnow(run, d, false, ms) : null;
+  const glowFade = glows.length ? Promise.all(glows.map((el) => run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished.catch(() => {}))) : null;
+  const r = await emberSet(run, d, wanted, ms);
+  if (snowFade) await snowFade;
+  if (glowFade) await glowFade;
+  return r;
 }
 async function layPile(X) {
   const { run, ctx, p, W, D, S } = X, c = pileCard(run, D, innerHeight - X.sea.H, S);
   if (!c) return;
-  const snow = (ctx.family === "snow" || ctx.band === "freezing") && !D.st.lit && ctx.part !== "after";
+  const snow = (ctx.family === "snow" || ctx.band === "freezing") && !D.st.lit && ctx.part !== "after", fogGlow = ctx.family === "fog";
   if (!pileOf(W)) {
     W.pile = emberFire(run, c, { id: "biike-pile", sprite: S.pile, frames: FIRE_FRAMES, lit: PILE, state: p.state,
-      w: S.pile.w + 8, h: S.pile.h + 20, glow: p.glow, glowMax: GLOW_MAX, scale: p.scale, glowAt: [S.pile.w / 2, 72], smokeAt: [S.pile.w / 2, 12],
-      at: p.windy && c.width < 390 ? 0 : 0.5, grow: fadeIn, leave: fadeOut, data: { snow, wind: p.wind }, more: pileExtras,
+      w: S.pile.w + 8, h: S.pile.h + 20, glow: p.glow, glowMax: GLOW_MAX, scale: p.scale, glowAt: [S.pile.w / 2, GLOW_Y], smokeAt: [S.pile.w / 2, 12],
+      at: p.windy && c.width < 390 ? 0 : 0.5, grow: fadeIn, leave: fadeOut, data: { snow, wind: p.wind, fogGlow }, more: pileExtras,
       lean: (now) => -(W.upwind || 1) * EMBER_LEAN[windOf(now)] });
-  } else propSet(run, W.pile, { snow, wind: p.wind, glow: p.glow, scale: p.scale }, false);
+  } else {
+    const d0 = pileOf(W), wasSnow = !!d0.data.snow;
+    if (wasSnow && !snow) await fadeSnow(run, d0, false, 600);
+    propSet(run, d0, { snow, wind: p.wind, glow: p.glow, scale: p.scale, fogGlow }, false);
+    if (snow && !wasSnow) await fadeSnow(run, d0, true, 600);
+  }
   const d = pileOf(W), b = d && firstBox(d);
   if (!b) return;
   const cx = b.x + b.w / 2, card = b.card;
   W.upwind = cx - card.l < card.r - cx ? 1 : -1;
   const wanted = flameName(X, p.state);
-  if (emberFrame(FIRE_FRAMES, wanted) !== d.data.f) await emberSet(run, d, wanted, 600);
+  if (emberFrame(FIRE_FRAMES, wanted) !== d.data.f) await pileTo(run, d, wanted, 600, (t) => run.sleep(t));
   if (ctx.part === "lead") diaryMark(D, "build", p.stage);
 }
 function tableCard(X) {
-  const { run, D, W } = X, all = DECOR.forDecor(run.owner), kept = D.tableEl && all.find((c) => c.el === D.tableEl);
+  const { run, D, W } = X, all = DECOR.forPass(run.owner), kept = D.tableEl && all.find((c) => c.el === D.tableEl && c.width >= 220);
   if (kept) return kept;
   const pile = pileOf(W), home = pile && firstBox(pile), seaTop = innerHeight - X.sea.H;
-  const eligible = upperCards(all, 170).filter((c) => c.top < seaTop - 40 && (!home || c.el !== home.card.el));
-  const c = pickCard(eligible, 170, { room: 55, own: ownCard(run) });
+  const eligible = upperCards(all, 220).filter((c) => c.top < seaTop - 40 && c.room >= 55 && (!home || c.el !== home.card.el));
+  const c = pickCard(eligible, 220, { room: 55, own: ownCard(run) });
   if (c) D.tableEl = c.el;
   return c;
 }
@@ -266,7 +316,7 @@ function laySupper(X) {
     draw: (box) => {
       const at = (box.w - S.table.w) / 2, top = box.h - S.table.h;
       box.el.innerHTML = frameHtml(S.table, 0, at, top, { cls: "biike-table" })
-        + frameHtml(S.plate, 0, at + 8, top - 3, { cls: "biike-plate" }) + frameHtml(S.plate, 0, at + S.table.w - 24, top - 3, { cls: "biike-plate" });
+        + frameHtml(S.plate, 0, at + 4, top - 3, { cls: "biike-plate" }) + frameHtml(S.plate, 0, at + S.table.w - S.plate.w - 4, top - 3, { cls: "biike-plate" });
     } });
   return X.W.table;
 }
@@ -275,7 +325,7 @@ function laySupper(X) {
 const NAME = { speaker: "speaker", builder: "builder", builder2: "builder", villager: "villager", woman: "woman", elder: "elder", child: "child" };
 function member(Y, spec) {
   const { C, run, ctx, S } = Y, grid = PEOPLE[spec.who][0], kid = grid === "child", carry = spec.carry || [];
-  const outdoor = !spec.indoor, base = outdoor ? LOOKS.of(ctx) : { ...LOOKS.of(ctx), acc: null, glow: 0, slip: false, trail: false, breath: false };
+  const base = spec.indoor ? LOOKS.of(ctx, { indoor: true }) : LOOKS.of(ctx);
   const look = carry.length && base.acc === "umbrella" ? { ...base, acc: null } : base;
   const a = C.actor(S[spec.who], NAME[spec.who], { dress: (el) => LOOKS.dress(run, el, look, {
     umbrella: kid ? [2, -16] : [4, -16], strips: { snow: S[`${grid}Snow`], shades: S[`${grid}Shades`] }, glow: 78, mouth: kid ? [4, 9] : [6, 10],
@@ -294,8 +344,12 @@ const toward = (Y, m) => Math.sign(Y.cx - m.a.x) || 1;
 const hold = (C, m, f, ms, d) => $(C.hold([[m.a, f, d != null ? d : m.a.d]], ms));
 const reachTorch = (m, on) => { if (m.props.torch) m.props.torch.style.top = `${HOLD.torch[1] - (on ? 2 : 0)}px`; };
 function dropCarried(m) {
-  for (const k of Object.keys(m.props)) propDrop(m.a, k);
-  for (const k of m.carry || []) propDrop(m.a, k);
+  for (const k of Object.keys(m.props)) {
+    const p = m.props[k];
+    if (k === "torch") { p.querySelector("img")?.getAnimations().forEach((a) => a.cancel()); p.remove(); }
+    else propDrop(m.a, k);
+  }
+  for (const k of m.carry || []) if (!m.props[k]) propDrop(m.a, k);
   m.a.carry = null;
 }
 function sceneSpecs(X) {
@@ -321,76 +375,155 @@ function sceneSpecs(X) {
   return [{ who: p.beat === "look" || p.beat === "quiet" || p.beat === "supper" ? "elder" : "villager" }];
 }
 async function arrive(Y, m, i) {
-  if (!(await Y.C.wait(i * (Y.p.hurry ? 180 : 300)))) return false;
-  const beyond = (m.x - Y.cx) * Y.dir > 0;
-  if (beyond) { if (!(await Y.C.drop(m.a, Y.L, m.x, toward(Y, m)))) return false; }
-  else if (!(await walkRoute(Y.C, Y.legs, m, Y.k, m.x, { slip: () => Y.look.slip && !Y.slipped && (Y.slipped = true) }))) return false;
+  if (!(await Y.C.wait(i * Y.stepMs))) return false;
+  if (m.far) {
+    const farX = Y.dir > 0 ? Math.max(Y.L.x0, Y.L.x1) : Math.min(Y.L.x0, Y.L.x1);
+    if (!(await Y.C.drop(m.a, Y.L, farX, -Y.dir))) return false;
+    if (!(await Y.C.walk(m.a, Y.L, m.x))) return false;
+  } else if (!(await walkRoute(Y.C, Y.legs, m, Y.k, m.x, { slip: () => Y.look.slip && !Y.slipped && (Y.slipped = true) }))) return false;
   Y.C.pose(m.a, STAND, toward(Y, m));
   return true;
 }
 async function depart(Y, M) {
-  await Promise.all(M.map((m, i) => Y.C.wait(i * 140).then((ok) => ok && routeStepOut(Y, m.a, m.side || Math.sign(m.a.x - Y.cx) || 1, 12))));
+  await Promise.all(M.map((m) => {
+    const farther = M.filter((o) => o.side === m.side && Math.abs(o.x - Y.cx) > Math.abs(m.x - Y.cx)).length;
+    return Y.C.wait(farther * Y.stepMs).then((ok) => ok && routeStepOut(Y, m.a, m.side || Math.sign(m.a.x - Y.cx) || 1, 8));
+  }));
 }
-async function atPile(X, specs, act, extra) {
+async function atPile(X, specs, act) {
   const { run, W, side } = X, d = pileOf(W), pl = d && propLeg(run, d, 44), r = pl && pl.box && routeToCard(run, pl.box.card.el, side, { room: 46 });
   if (!pl || !pl.box || !r) return fixedScene(X, specs, act);
-  const legs = r.legs.slice(), box = pl.box, dir = legDir(pl.leg), card = box.card;
-  legs[r.k] = stretchLeg(pl.leg, dir > 0 ? card.l : card.r, dir > 0 ? card.r : card.l, 14);
-  const L = legs[r.k], cx = box.x + box.w / 2;
-  const width = Math.max(...specs.map((s) => (s.carry || []).includes("fir") ? 56 : (s.carry || []).includes("brush") ? 32 : 28));
-  const spots = crowdSpots(cx, d.data.scale * S_WIDTH(d) / 2, Math.min(L.x0, L.x1), Math.max(L.x0, L.x1), specs.length, { width, back: X.p.back, first: dir > 0 ? -1 : 1, upwind: X.p.windy ? W.upwind : 0 });
-  if (!spots.length) return fixedScene(X, specs, act);
-  return castPass(run, { side, legs, stand: STAND, speed: X.look.hurry ? 105 : 72, cycle: X.look.hurry ? 340 : 480 }, async (C, walked) => {
-    const Y = { ...X, C, legs: walked, k: r.k, L: walked[r.k], cx, dir, look: LOOKS.of(ctxNow(run)) };
-    const M = specs.slice(0, spots.length).map((s, i) => { const m = member(Y, s); m.x = spots[i].x; m.side = spots[i].side; return m; });
+  const box = pl.box, card = box.card, cx = box.x + box.w / 2, dir = legDir(r.legs[r.k]) || side;
+  const lo = card.l + 14, hi = card.r - 14;
+  const legs = r.legs.slice();
+  legs[r.k] = { c: card, x0: dir > 0 ? lo : hi, x1: dir > 0 ? hi : lo, y: pl.leg.y };
+  const width = crowdWidth(specs), speed = X.look.hurry ? 105 : 72;
+  const raw = crowdSpots(cx, d.data.scale * X.S.pile.w / 2, lo, hi, specs.length, { width, back: X.p.back, first: -dir, upwind: X.p.windy ? W.upwind : 0 });
+  if (!raw.length) return fixedScene(X, specs, act);
+  const spots = dealSpots(raw, cx, (s) => (s.x - cx) * dir > 0);
+  return castPass(run, { side, legs, stand: STAND, speed, cycle: X.look.hurry ? 340 : 480 }, async (C, walked) => {
+    const Y = { ...X, C, legs: walked, k: r.k, L: walked[r.k], cx, dir, look: LOOKS.of(run.ctx()), stepMs: (width + 10) / speed * 1000 };
+    const M = specs.slice(0, spots.length).map((s, i) => { const m = member(Y, s); m.x = spots[i].x; m.side = spots[i].side; m.far = (m.x - cx) * dir > 0; return m; });
     if (!(await Promise.all(M.map((m, i) => arrive(Y, m, i)))).every(Boolean)) return;
-    if (extra) await extra(Y, M);
     if ((await act(Y, M)) === false) return;
     await depart(Y, M);
   });
 }
-const S_WIDTH = (d) => d.ember.sp.w;
-const ctxNow = (run) => run.ctx();
 
-// ---- fixed shoreline, also the no-cards view
-function fixedFire(Y, state) {
-  const { C, S, p } = Y, f = emberFrame(FIRE_FRAMES, state), a = C.actor(S.pile, "pile");
-  C.place(a, Y.cx, Y.y); C.pose(a, f);
-  a.el.sq.style.transformOrigin = "50% 100%"; a.el.sq.style.transform = `scale(${p.scale})`;
-  if (p.snowFixed && f <= 2) wearFrame(a.el, S.pileSnow, 2, 2, "snow", f);
-  const steps = emberSteps(FIRE_FRAMES, f); if (steps) C.cycle(a, steps[0], steps[1], 1000);
-  return a;
+// ---- fixed shoreline: the pile along the bottom edge, kept for the window
+function syncFixedSnow(X, fp, on, f) {
+  const { run, S } = X;
+  if (on && !fp.snow) {
+    fp.snow = wearFrame(fp.el, S.pileSnow, 0, 0, "snow", f);
+    run.fx(fp.snow, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, fill: "forwards" });
+  } else if (on && fp.snow) setFrame(fp.snow, S.pileSnow, f);
+  else if (!on && fp.snow) {
+    const sb = fp.snow; fp.snow = null;
+    run.fx(sb, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: "forwards" }).finished.then(() => sb.remove(), () => sb.remove());
+  }
 }
-async function setFixedFire(Y, state, ms = 1400) {
-  const old = Y.fire, next = fixedFire(Y, state);
-  next.el.style.opacity = "0";
-  const fades = await Promise.all([C_WAIT(Y, old, 1, 0, ms), C_WAIT(Y, next, 0, 1, ms)]);
-  old.el.remove(); Y.fire = next;
-  return fades.every(Boolean);
+async function setFixedFrame(X, state, ms = 1400, sleep) {
+  const { run, ctx, W, S } = X, fp = W.fixedPile;
+  if (!fp || !fp.el.isConnected) return true;
+  const f = emberFrame(FIRE_FRAMES, state);
+  if (f == null) return true;
+  const lit = emberLit(PILE), snowOn = (ctx.family === "snow" || ctx.band === "freezing") && f <= 2 && ctx.part !== "after";
+  if (fp.f === f) { syncFixedSnow(X, fp, snowOn, f); return true; }
+  const was = lit(fp.f), is = lit(f);
+  if (fp.loop) { fp.loop.cancel(); fp.loop = null; }
+  if (is && !was && ctx.family === "fog") {
+    await run.fx(fp.glow, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, fill: "forwards" }).finished.catch(() => {});
+    if (sleep && !(await sleep(800))) return false;
+  }
+  const fades = [];
+  if (is && !was && fp.snow) {
+    const sb = fp.snow; fp.snow = null;
+    fades.push(run.fx(sb, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished.then(() => sb.remove(), () => sb.remove()));
+  }
+  if (!(is && !was && ctx.family === "fog")) fades.push(run.fx(fp.glow, [{ opacity: was ? 1 : 0 }, { opacity: is ? 1 : 0 }], { duration: ms, fill: "forwards" }).finished.catch(() => {}));
+  const old = fp.img, nu = run.wear(fp.el, S.pile, null, null, "");
+  nu.style.transform = `translateX(${-f * S.pile.w}px)`; nu.style.opacity = "0";
+  const o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
+  fades.push(run.fx(old, [{ opacity: 1 }, { opacity: 0 }], o).finished.catch(() => {}), run.fx(nu, [{ opacity: 0 }, { opacity: 1 }], o).finished.catch(() => {}));
+  await Promise.all(fades);
+  old.remove(); fp.img = nu; fp.f = f;
+  const steps = emberSteps(FIRE_FRAMES, f);
+  if (steps) fp.loop = run.loop(nu, S.pile.w, 600 * steps[1], steps[1], steps[0]);
+  if (snowOn && !fp.snow) syncFixedSnow(X, fp, true, f);
+  return !run.dead;
 }
-const C_WAIT = (Y, a, from, to, ms) => Y.C.move(a.el, [{ opacity: from }, { opacity: to }], ms, "ease-in-out");
+async function layFixedPile(X) {
+  const { run, ctx, p, W, S } = X, y = innerHeight - X.sea.H - 6, cx = innerWidth / 2;
+  W.upwind = -X.side;
+  const f = emberFrame(FIRE_FRAMES, flameName(X, p.state));
+  let fp = W.fixedPile;
+  if (!fp || !fp.el.isConnected) {
+    const el = run.actor(S.pile, "pile");
+    el.dataset.sfFixed = "";
+    el.sq.style.transformOrigin = "50% 100%";
+    const glow = document.createElement("div");
+    glow.style.cssText = "position:absolute;inset:0;opacity:0;pointer-events:none";
+    glow.innerHTML = steadyGlowHtml(p.glow, S.pile.w / 2, GLOW_Y);
+    el.fl.insertBefore(glow, el.fl.firstChild);
+    const img = el.querySelector("img.st");
+    img.style.transform = `translateX(${-f * S.pile.w}px)`;
+    fp = W.fixedPile = { el, img, f, loop: null, glow, glowIn: glow.firstChild, snow: null };
+    glow.style.opacity = emberLit(PILE)(f) ? "1" : "0";
+    const steps = emberSteps(FIRE_FRAMES, f);
+    if (steps) fp.loop = run.loop(img, S.pile.w, 600 * steps[1], steps[1], steps[0]);
+    run.atEnd(() => { el.remove(); if (W.fixedPile === fp) W.fixedPile = null; });
+    run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, fill: "forwards" });
+    if ((ctx.family === "snow" || ctx.band === "freezing") && f <= 2 && ctx.part !== "after") fp.snow = wearFrame(el, S.pileSnow, 0, 0, "snow", f);
+  }
+  placeFixedPile(fp, cx, y, S, p);
+  if (fp.glowIn) Object.assign(fp.glowIn.style, { width: `${p.glow}px`, height: `${p.glow}px`, left: `${Math.round(S.pile.w / 2 - p.glow / 2)}px`, top: `${Math.round(GLOW_Y - p.glow / 2)}px` });
+  if (emberFrame(FIRE_FRAMES, flameName(X, p.state)) !== fp.f) await setFixedFrame(X, flameName(X, p.state), 900, (t) => run.sleep(t));
+  else syncFixedSnow(X, fp, (ctx.family === "snow" || ctx.band === "freezing") && fp.f <= 2 && ctx.part !== "after", fp.f);
+}
+function placeFixedPile(fp, cx, y, S, p) {
+  fp.el.style.transform = `translate(${Math.round(cx - S.pile.w / 2)}px,${Math.round(y - S.pile.h + 2)}px)`;
+  fp.el.sq.style.transform = `scale(${p.scale})`;
+}
 async function fixedScene(X, specs, act) {
-  return castPass(X.run, { side: X.side, legs: null, stand: STAND, speed: X.look.hurry ? 105 : 72, cycle: 480 }, async (C) => {
-    const y = innerHeight - X.sea.H - 6, cx = innerWidth / 2, d = pileOf(X.W);
-    const Y = { ...X, C, y, cx, dir: X.side, L: null, fixed: true, p: { ...X.p, snowFixed: X.ctx.family === "snow" || X.ctx.band === "freezing" } };
-    if (!d) Y.fire = fixedFire(Y, flameName(X, X.p.state));
-    const simple = specs.slice(0, Math.min(2, specs.length));
-    const spots = crowdSpots(cx, S_WIDTH({ ember: { sp: X.S.pile } }) * X.p.scale / 2, 10, innerWidth - 10, simple.length,
-      { width: 34, back: X.p.back, first: X.side > 0 ? -1 : 1, upwind: X.p.windy ? (cx < innerWidth / 2 ? 1 : -1) : 0 });
+  const speed = X.look.hurry ? 105 : 72;
+  return castPass(X.run, { side: X.side, legs: null, stand: STAND, speed, cycle: X.look.hurry ? 340 : 480 }, async (C) => {
+    const y = innerHeight - X.sea.H - 6, cx = innerWidth / 2;
+    const Y = { ...X, C, y, cx, dir: X.side, L: null, fixed: true };
+    const simple = specs.slice(0, Math.min(2, specs.length)), width = crowdWidth(simple), stepMs = (width + 10) / speed * 1000;
+    const raw = crowdSpots(cx, X.S.pile.w * X.p.scale / 2, 10, innerWidth - 10, simple.length,
+      { width, back: X.p.back, first: X.side > 0 ? -1 : 1, upwind: X.p.windy ? X.W.upwind : 0 });
+    const spots = dealSpots(raw, cx, (s) => s.side < 0);
     const M = simple.slice(0, spots.length).map((s, i) => { const m = member(Y, s); m.x = spots[i].x; m.side = spots[i].side; return m; });
-    await Promise.all(M.map((m, i) => C.wait(i * 400).then((ok) => {
-      if (!ok) return false;
-      C.place(m.a, m.x + m.side * 24, y, -m.side);
-      return C.walk(m.a, null, m.x);
-    }).then((ok) => ok && (C.pose(m.a, STAND, toward(Y, m)), true))));
+    const entryX = (side) => {
+      const xs = M.filter((m) => m.side === side).map((m) => m.x);
+      if (!xs.length) return side < 0 ? -24 : innerWidth + 24;
+      return side < 0 ? Math.max(-24, Math.min(...xs) - 170) : Math.min(innerWidth + 24, Math.max(...xs) + 170);
+    };
+    const arrived = await Promise.all(M.map(async (m, i) => {
+      if (!(await C.wait(i * stepMs))) return false;
+      const ex = entryX(m.side);
+      C.place(m.a, ex, y, Math.sign(m.x - ex) || -m.side);
+      m.a.el.style.opacity = "0";
+      X.run.fx(m.a.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, fill: "forwards" });
+      const ok = await C.walk(m.a, null, m.x);
+      if (ok) C.pose(m.a, STAND, toward(Y, m));
+      return ok;
+    }));
+    if (!arrived.every(Boolean)) return;
     if ((await act(Y, M)) === false) return;
-    await Promise.all(M.map((m) => C.walk(m.a, null, m.a.x + m.side * 20).then((ok) => ok && C.move(m.a.el, [{ opacity: 1 }, { opacity: 0 }], 400))));
+    await Promise.all(M.map((m) => {
+      const farther = M.filter((o) => o.side === m.side && Math.abs(o.x - cx) > Math.abs(m.x - cx)).length;
+      return C.wait(farther * stepMs).then((ok) => ok && Promise.all([
+        C.walk(m.a, null, m.a.x + m.side * 70),
+        C.move(m.a.el, [{ opacity: 1 }, { opacity: 0 }], 700),
+      ])).then((r) => r && r.every(Boolean));
+    }));
   });
 }
 async function setFire(Y, state, ms = 1800) {
   const d = pileOf(Y.W), wanted = flameName(Y, state);
-  if (d) return emberSet(Y.run, d, wanted, ms);
-  if (Y.fixed && Y.fire) return setFixedFire(Y, wanted, ms);
+  if (d) return pileTo(Y.run, d, wanted, ms, (t) => Y.C ? Y.C.wait(t) : Y.run.sleep(t));
+  if (Y.W.fixedPile) return setFixedFrame(Y, wanted, ms, (t) => Y.C ? Y.C.wait(t) : Y.run.sleep(t));
   return true;
 }
 
@@ -445,17 +578,32 @@ async function fireAct(Y, M) {
   if (Y.p.beat === "speech" || Y.p.beat === "lighting") { if (!(await ignite(Y, M))) return false; return burningAct(Y, M); }
   if (Y.p.beat === "burning") return burningAct(Y, M);
   if (Y.p.beat === "embers") { const fading = setFire(Y, "embers", 1400); diaryMark(Y.D, "embers"); await fading; return quietAct(Y, M); }
-  diaryMark(Y.D, "supper");
+  if (Y.p.beat === "supper") return supperAct(Y, M);
   return quietAct(Y, M);
 }
-async function supperExtra(Y) {
-  if (Y.p.beat !== "supper") return;
+// Two sitters fade in beside the table, a plate on the table in front of
+// each of them, and sit a while before stepping away like everybody else.
+async function supperIn(Y) {
+  if (Y.fixed) return null;
   const d = propLive(Y.W.table), pl = d && propLeg(Y.run, d, 40), b = pl && pl.box;
-  if (!b) return;
-  const cx = b.x + b.w / 2;
-  const pair = [{ who: "speaker", indoor: true }, { who: "woman", indoor: true }].map((s) => member(Y, s));
-  pair.forEach((m, i) => { const side = i ? 1 : -1; Y.C.place(m.a, cx + side * 28, pl.leg.y, -side); Y.C.pose(m.a, SIT, -side); });
-  await $(Y.C.wait(300));
+  if (!b) return null;
+  const S = Y.S, tLeft = b.x + (b.w - S.table.w) / 2, tRight = tLeft + S.table.w, card = b.card;
+  const seats = [
+    { who: "speaker", indoor: true, x: tLeft - 16, face: 1, side: -1 },
+    { who: "woman", indoor: true, x: tRight + 16, face: -1, side: 1 },
+  ];
+  if (seats.some((s) => s.x - 16 < card.l + 12 || s.x + 16 > card.r - 12)) return null;
+  const pair = seats.map((s) => { const m = member(Y, s); m.face = s.face; m.side = s.side; m.x = s.x; m.leg = pl.leg; return m; });
+  for (const m of pair) await routeStepIn({ C: Y.C, L: pl.leg }, m.a, m.x, m.face, 800, pl.leg.y, SIT);
+  return pair;
+}
+async function supperAct(Y, M) {
+  const pair = await supperIn(Y);
+  if (!pair) return quietAct(Y, M);
+  await $(Y.C.hold([...M.map((m) => [m.a, STAND, toward(Y, m)]), ...pair.map((m) => [m.a, SIT, m.face])], 9000));
+  diaryMark(Y.D, "supper");
+  await Promise.all(pair.map((m) => routeStepOut({ C: Y.C, L: m.leg }, m.a, m.side, 8)));
+  return quietAct(Y, M);
 }
 async function play(run, ctx) {
   const W = run.biike || (run.biike = { side: 0 });
@@ -465,10 +613,11 @@ async function play(run, ctx) {
   const X = { run, ctx, p, D, W, S, side: W.side, look: LOOKS.of(ctx) };
   X.sea = seaUp(X);
   await layPile(X);
-  if (p.beat === "supper") laySupper(X);
+  if (!pileOf(W)) await layFixedPile(X);
+  if (p.beat === "supper" && pileOf(W)) laySupper(X);
   const specs = sceneSpecs(X);
   const act = ["brush", "firs", "ready"].includes(p.beat) ? buildAct : p.beat === "torches" ? torchAct : ["speech", "lighting", "burning", "embers", "supper", "quiet"].includes(p.beat) ? fireAct : quietAct;
-  await atPile(X, specs, act, supperExtra);
+  await atPile(X, specs, act);
   await run.sleep(120);
 }
 
@@ -490,5 +639,5 @@ defineSeason({
     actor: { name: "speaker", select: '[data-sf-actor="speaker"]' },
     decor: { name: "the brushwood pile", id: "biike-pile", min: 1 },
   },
-  internals: { ART, BI_PAL, ADULT, LONG, KIND, PEOPLE, people, PILE, FIRE_FRAMES, FIR, TORCH, TABLE, SLIP, STAND, REACH, UP, CARRY, SIT, GLOW_MAX, plan, ringN, crowdSpots },
+  internals: { ART, BI_PAL, ADULT, LONG, KIND, PEOPLE, people, PILE, FIRE_FRAMES, FIR, TORCH, TABLE, STAND, REACH, UP, CARRY, SIT, GLOW_MAX, plan, crowdSpots, dealSpots },
 });
