@@ -184,6 +184,18 @@ describe("funkenfeuer-de", () => {
     assert.ok(dark > 0);
     assert.ok(samples.slice(0, dark).some((s) => s.childFire >= 1 && s.childFire <= 2), "it was lit before dusk");
     assert.ok(samples.slice(dark).some((s) => s.childFire === 0 && s.childOpacity > 0.05 && s.childOpacity < 0.95), "the unlit fire has a visible fade-out");
+    // The fade is slow in time, not just sampled once on the way down:
+    // from the last nearly-opaque sample to the first nearly-gone one
+    // takes most of the 2 s fade-out, and from the unlit frame taking
+    // over to gone takes the 0.7 s cross-fade plus that fade.
+    const faded = samples.findIndex((s, i) => i > dark && s.childOpacity <= 0.05);
+    assert.ok(faded > dark, "the children's fire box faded away in the samples");
+    const fullBefore = [...samples.slice(0, faded).reverse()].find((s) => s.childOpacity > 0.95);
+    assert.ok(fullBefore, "samples show the fire opaque before it faded");
+    const declineMs = Math.round(samples[faded].t - fullBefore.t);
+    const darkMs = Math.round(samples[faded].t - samples[dark].t);
+    assert.ok(declineMs >= 1500, `the slow fade-out took ${declineMs} ms from opaque to gone`);
+    assert.ok(darkMs >= 2200, `from its unlit frame to gone took ${darkMs} ms`);
   }, { mode: "window", cfg: cfg("day", "partlycloudy", "afternoon"), timeout: 150000 });
 
   h.test("Sunday dusk: each stopped torchbearer has a body, a hand torch and a steady glow", async (p) => {
@@ -194,11 +206,15 @@ describe("funkenfeuer-de", () => {
     assert.equal(await p.evaluate(() => __box("kinder")), null);
     const held = await p.evaluate(() => __seen("torch").map((a) => {
       const body = a.querySelector(".fr img.st"), torch = a.querySelector('img[data-look="handTorch"]'), glow = a.querySelector('[data-look="torch-glow"]');
-      return { body: !!body && body.complete && body.naturalWidth > 0 && +getComputedStyle(body).opacity > 0.5, torch: !!torch, animation: glow && getComputedStyle(glow).animationName, opacity: glow && +getComputedStyle(glow).opacity };
+      return { body: !!body && body.complete && +getComputedStyle(body).opacity > 0.5, stripW: body && body.naturalWidth, stripH: body && body.naturalHeight, torch: !!torch, animation: glow && getComputedStyle(glow).animationName, opacity: glow && +getComputedStyle(glow).opacity };
     }));
     assert.ok(held.length >= 2);
     for (const t of held) {
       assert.ok(t.body, "the bearer has a visible body under the torch");
+      // The body's picture strip is the adult's 13 frames at 14x20 px
+      // each (12x18 plus its border) = 182x20, not the 9x14 hand torch.
+      assert.equal(t.stripW, 182, "the bearer's body strip is 182 px wide");
+      assert.equal(t.stripH, 20, "the bearer's body strip is 20 px high");
       assert.ok(t.torch, "the hand torch stays pinned after stopping");
       assert.equal(t.animation, "none");
       assert.equal(t.opacity, 0.48);

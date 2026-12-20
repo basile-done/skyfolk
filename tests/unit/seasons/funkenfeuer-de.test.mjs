@@ -171,6 +171,7 @@ describe("weather, temperature and safe watching places", () => {
       assert.ok(spots.length > 0, JSON.stringify({ tower, child, first }));
       for (const [i, x] of spots.entries()) {
         for (const b of [tower, child]) assert.ok(x + 14 + 8 <= b.l || x - 14 - 8 >= b.r, `${x} overlaps ${JSON.stringify(b)}`);
+        assert.ok(!(tower.l < Math.max(cx, x) && tower.r > Math.min(cx, x)), `${x} stands across the tower from the children's fire`);
         for (const y of spots.slice(i + 1)) assert.ok(Math.abs(x - y) >= 32);
       }
     }
@@ -259,8 +260,19 @@ describe("the tower and fire sprites", () => {
     assert.notDeepEqual(lit[0], lit[1]);
     for (const f of lit) {
       assert.ok(f.slice(0, 9).some((r) => [...r].some((ch, x) => /[EFR]/.test(ch) && (x < 16 || x > 18))), "tongues rise above the timber");
-      assert.ok(f.some((r, y) => y >= 10 && [...r].some((ch, x) => /[EFR]/.test(ch) && (x < 5 || x > 30))), "tongues lick outside the timber");
       assert.ok(f.some((r) => /C.*C/.test(r)), "crossed dark beams stay in front");
+    }
+    // The second shape varies the tongues in place: every flame pixel of
+    // frame 1 has a flame pixel of frame 0 within 2 px on its row, and
+    // touches timber or another flame pixel.
+    for (let y = 0; y < lit[1].length; y++) for (let x = 0; x < lit[1][y].length; x++) {
+      if (!/[EFR]/.test(lit[1][y][x])) continue;
+      assert.ok([-2, -1, 0, 1, 2].some((d) => /[EFR]/.test(lit[0][y][x + d] || "")), `flame at ${x},${y} moved more than 2 px`);
+      const touch = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+        const ch = (lit[1][y + dy] || "")[x + dx] || "";
+        return /[EFR]/.test(ch) || (ch !== "." && ch !== "");
+      });
+      assert.ok(touch, `flame at ${x},${y} touches neither timber nor flame`);
     }
   });
   test("unlit states have no ember colours; the larger children's fire has two flame shapes and a distinct low state", () => {

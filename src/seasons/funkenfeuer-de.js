@@ -145,15 +145,39 @@ function tongue(g, cx, base, height, width, lean = 0) {
 }
 const FLAME_TONGUES = [[17, 43, 36, 15, -2], [9, 42, 28, 11, -3], [26, 42, 30, 12, 3], [4, 42, 18, 8, -4], [32, 42, 20, 8, 4], [13, 30, 20, 7, -3], [23, 32, 16, 7, 3]];
 function varyFlames(rows, masked) {
+  // Each flame run shifts sideways by at most one pixel, in place: never
+  // onto timber, never into another run, and a lone pixel stays put.
   return rows.map((row, y) => {
-    const g = row.split(""), mask = masked[y], width = mask.length;
+    const g = row.split(""), mask = masked[y], width = mask.length, out = g.slice(), runs = [];
     for (let x = 0; x < width;) {
-      while (x < width && mask[x] !== ".") x++;
-      const start = x;
-      while (x < width && mask[x] === ".") x++;
-      if (x - start > 1) g.splice(start, x - start, ...g.slice(start, x).reverse());
+      if (!/[EFR]/.test(g[x])) { x++; continue; }
+      const s = x;
+      while (x < width && /[EFR]/.test(g[x])) x++;
+      runs.push([s, x - 1]);
     }
-    return g.join("");
+    const shifts = runs.map(([s, e], i) => {
+      if (e - s < 1) return 0;
+      const want = (y + i) % 2 ? -1 : 1;
+      for (const d of [want, -want]) {
+        if (s + d < 0 || e + d >= width) continue;
+        let ok = true;
+        for (let x = s + d; x <= e + d; x++) if (mask[x] !== ".") { ok = false; break; }
+        if (ok) return d;
+      }
+      return 0;
+    });
+    for (let i = 0; i < runs.length; i++) for (let j = i + 1; j < runs.length; j++) {
+      if (!shifts[i] || !shifts[j]) continue;
+      const [s1, e1] = runs[i], [s2, e2] = runs[j];
+      if (s1 + shifts[i] <= e2 + shifts[j] && s2 + shifts[j] <= e1 + shifts[i]) { shifts[i] = 0; shifts[j] = 0; }
+    }
+    runs.forEach(([s, e], i) => {
+      const d = shifts[i];
+      if (!d) return;
+      for (let x = s; x <= e; x++) out[x] = ".";
+      for (let x = s; x <= e; x++) out[x + d] = g[x];
+    });
+    return out.join("");
   });
 }
 function flames(variant = 0) {
@@ -246,7 +270,6 @@ function ringN(width, ctx, phone = false) {
   return Math.min(5, (width < 260 ? 2 : width < 360 ? 3 : 4) + (ctx.band === "freezing" ? 1 : 0));
 }
 const BODY_W = 28, FIRE_GAP = 8, BODY_GAP = 4;
-const asBlock = (b) => Array.isArray(b) ? { l: b[0], r: b[1] } : b;
 const clearOf = (x, half, blocks) => blocks.every((b) => x + half + FIRE_GAP <= b.l || x - half - FIRE_GAP >= b.r);
 const pathClear = (from, to, half, blocks) => {
   const l = Math.min(from, to) - half, r = Math.max(from, to) + half;
@@ -254,9 +277,12 @@ const pathClear = (from, to, half, blocks) => {
 };
 // Prefer the upwind left when smoke leans right. Tighter retreats and then
 // the other side are fallbacks; every returned place fits a whole body and
-// clears every fire box, not just the fire being watched.
+// clears every fire box, not just the fire being watched. A place never
+// lies behind another fire box from the fire being watched: with the
+// tower between a watcher and the children's fire, that watcher is left
+// out rather than put across the tower.
 function watchSpots(cx, lo, hi, n, back = 0, first = 1, upwind = 0, given = []) {
-  const blocks = given.map(asBlock), target = blocks.find((b) => cx >= b.l && cx <= b.r) || { l: cx - 30, r: cx + 30 };
+  const blocks = given, target = blocks.find((b) => cx >= b.l && cx <= b.r) || { l: cx - 30, r: cx + 30 };
   const half = BODY_W / 2, out = [], seen = new Set();
   const passes = upwind ? [[upwind], [-upwind]] : [[first, -first]];
   for (const sides of passes) {
@@ -265,6 +291,7 @@ function watchSpots(cx, lo, hi, n, back = 0, first = 1, upwind = 0, given = []) 
         const edge = side < 0 ? cx - target.l : target.r - cx;
         const x = Math.round(cx + side * (edge + half + FIRE_GAP + retreat + extra));
         if (seen.has(x) || x - half < lo || x + half > hi || !clearOf(x, half, blocks)) continue;
+        if (blocks.some((b) => b !== target && b.l < Math.max(cx, x) && b.r > Math.min(cx, x))) continue;
         if (out.some((v) => Math.abs(v - x) < BODY_W + BODY_GAP)) continue;
         seen.add(x); out.push(x);
         if (out.length >= n) return out;
@@ -387,7 +414,7 @@ function exitDirection(X, m) {
 }
 const leaveAll = (X, M) => Promise.all(M.map((m) => ({ m, d: exitDirection(X, m) }))
   .sort((a, b) => a.d === b.d ? a.d * (b.m.a.x - a.m.a.x) : a.d - b.d)
-  .map(({ m, d }, i) => !m.gone && X.C.wait(i * 250).then((ok) => {
+  .map(({ m, d }, i) => X.C.wait(i * 250).then((ok) => {
     if (!ok) return false;
     if (d) return X.C.exit(m.a, d);
     return X.C.move(m.a.el, [{ opacity: 1 }, { opacity: 0 }], 500);
@@ -413,18 +440,22 @@ function fireVisit(X, d, preferred = 0) {
   const dir = preferred || legDir(r.legs[r.k]), c = P.leg.c;
   const L = { ...P.leg, x0: dir > 0 ? c.l + 26 : c.r - 26, x1: dir > 0 ? c.r - 26 : c.l + 26 };
   r.legs[r.k] = L;
+  // The hop onto this leg arcs from the leg before's end to L.x0. When
+  // that end is on the other side of the box, the arc would cross the
+  // box: drop in on this card instead, with no legs before it.
+  const prev = r.k > 0 ? r.legs[r.k - 1] : null, bx = P.box.x, br = P.box.x + P.box.w;
+  if (prev && (prev.x1 < bx && L.x0 > br || prev.x1 > br && L.x0 < bx)) return { legs: [L], k: 0, card: r.card, L, dir, box: P.box };
   return { ...r, L, dir, box: P.box };
 }
-async function atTower(X, specs, act, quick, child = false, o = {}) {
-  const V = o.side ? { ...X, side: o.side } : X;
-  const { run, W, p } = V, d = child ? childOf(W) : towerOf(W), v = d && fireVisit(V, d, o.preferred || 0);
-  if (!v) { if (quick) await quick(V); return stroll(V, specs); }
-  const { box: b, L, dir } = v, cx = b.x + b.w / 2, blocks = fireBlocks(V, L.c), list = specs.filter(Boolean);
+async function atTower(X, specs, act, quick, child = false) {
+  const { run, W, p } = X, d = child ? childOf(W) : towerOf(W), v = d && fireVisit(X, d);
+  if (!v) { if (quick) await quick(X); return stroll(X, specs); }
+  const { box: b, L, dir } = v, cx = b.x + b.w / 2, blocks = fireBlocks(X, L.c), list = specs.filter(Boolean);
   const burning = p.scene === "burning" || p.scene === "children";
-  const spots = watchSpots(cx, L.c.l + 4, L.c.r - 4, list.length, burning ? p.back : 0, V.side > 0 ? -1 : 1, burning ? p.upwind : 0, blocks);
-  if (!spots.length) { if (quick) await quick(V); return stroll(V, list); }
-  return castPass(run, { side: V.side, legs: v.legs, stand: STAND, ...pace(V) }, async (C, legs) => {
-    const Y = { ...V, C, legs, L, dir, cx };
+  const spots = watchSpots(cx, L.c.l + 26, L.c.r - 26, list.length, burning ? p.back : 0, X.side > 0 ? -1 : 1, burning ? p.upwind : 0, blocks);
+  if (!spots.length) { if (quick) await quick(X); return stroll(X, list); }
+  return castPass(run, { side: X.side, legs: v.legs, stand: STAND, ...pace(X) }, async (C, legs) => {
+    const Y = { ...X, C, legs, L, dir, cx };
     const M = list.slice(0, spots.length).map((s, i) => member(Y, { ...s, x: spots[i] }));
     const go = async (m, i) => {
       if (!(await C.wait(m.lag == null ? i * 750 : m.lag))) return false;
@@ -458,13 +489,17 @@ async function guardScene(X, dawn) {
   const d = towerOf(X.W), v = d && fireVisit(X, d);
   if (!v) return stroll(X, [{ who: "guard" }]);
   const cx = v.box.x + v.box.w / 2, blocks = fireBlocks(X, v.L.c);
-  const spots = watchSpots(cx, v.L.c.l + 4, v.L.c.r - 4, 1, 0, X.side > 0 ? -1 : 1, 0, blocks);
+  const spots = watchSpots(cx, v.L.c.l + 26, v.L.c.r - 26, 1, 0, X.side > 0 ? -1 : 1, 0, blocks);
   if (!spots.length) return stroll(X, [{ who: "guard" }]);
   return castPass(X.run, { side: X.side, legs: v.legs, stand: STAND, ...pace(X) }, async (C, legs) => {
     const L = legs[v.k], Y = { ...X, C, legs, L, dir: v.dir, cx }, m = member(Y, { who: "guard", seated: true });
     const face = Math.sign(cx - spots[0]) || v.dir;
     if (!(await routeStepIn({ C, L }, m.a, spots[0], face, 800, L.y, SIT))) return;
-    if (!dawn) { await hold(C, m, SIT, 6200, face); return; }
+    if (!dawn) {
+      await hold(C, m, SIT, 6200, face);
+      await C.move(m.a.el, [{ opacity: 1 }, { opacity: 0 }], 900);
+      return;
+    }
     await hold(C, m, SIT, 700, face);
     setSeated(m, false); C.pose(m.a, STAND, face);
     await hold(C, m, LOOK, 800, face);
@@ -484,9 +519,19 @@ const SCENES = {
     const { C, p } = Y;
     for (let i = 0; i < p.loads; i++) for (const m of M) {
       if (i > 0) {
+        // Fetch the next load: a few steps away from the tower, pick it
+        // up there, and carry it back to the same place.
         const k = m.who === "builderA" ? "tree" : "wood";
+        const home = m.a.x, away = Math.sign(home - Y.cx) || Y.dir;
+        const lo = Math.min(Y.L.x0, Y.L.x1), hi = Math.max(Y.L.x0, Y.L.x1);
+        const far = Math.min(hi, Math.max(lo, home + away * 44));
+        if (far !== home) {
+          await C.walk(m.a, Y.L, far);
+          await hold(C, m, REACH, 300, away);
+        }
         m.props[k] = Y.run.wear(m.a.el, Y.S[k], HOLD[k][0], HOLD[k][1], k);
         m.a.carry = CARRY;
+        if (far !== home) await C.walk(m.a, Y.L, home);
       }
       await hold(C, m, REACH, p.wild ? 350 : 650, toward(Y, m));
       if (m.props.wood) { propDrop(m.a, "wood"); m.props.wood = null; m.a.carry = null; }
@@ -531,20 +576,43 @@ function procession(X, lighting) {
   const v = d && fireVisit({ ...X, side: routeSide }, d, lighting && p.upwind ? 1 : 0);
   if (!v) { if (lighting) return Promise.all([lightTower(X), stroll(X, specs)]).then(() => undefined); return stroll(X, specs); }
   const { box: b, L, dir } = v, cx = b.x + b.w / 2, blocks = fireBlocks(X, L.c), nearSide = lighting && p.upwind ? p.upwind : -dir;
-  const lightingSide = p.upwind || -dir, lightX = lightingSide < 0 ? b.l - BODY_W / 2 - FIRE_GAP : b.r + BODY_W / 2 + FIRE_GAP;
-  const spots = watchSpots(cx, L.c.l + 4, L.c.r - 4, specs.length, lighting ? p.back : 0, nearSide, nearSide, blocks)
-    .filter((x) => pathClear(L.x0, x, BODY_W / 2, blocks)).slice(0, specs.length);
+  const lightingSide = p.upwind || -dir, lightX = lightingSide < 0 ? b.x - BODY_W / 2 - FIRE_GAP : b.x + b.w + BODY_W / 2 + FIRE_GAP;
+  const rawSpots = watchSpots(cx, L.c.l + 26, L.c.r - 26, specs.length, lighting ? p.back : 0, nearSide, nearSide, blocks);
+  let spots = rawSpots.filter((x) => pathClear(L.x0, x, BODY_W / 2, blocks)).slice(0, specs.length);
+  let dropIn = false, lightSide = lightingSide;
+  if (lighting && !spots.length && rawSpots.length) {
+    // Narrow card with the walk coming from the crowded side: every
+    // walking place is rejected, but the free side still has room.
+    // Drop the lighter (and those with him) in there instead.
+    const half = BODY_W / 2, lo = L.c.l + 26, hi = L.c.r - 26;
+    for (const s of [lightingSide, -lightingSide]) {
+      const lx = s < 0 ? b.x - half - FIRE_GAP : b.x + b.w + half + FIRE_GAP;
+      if (lx - half < lo || lx + half > hi || !clearOf(lx, half, blocks)) continue;
+      lightSide = s; dropIn = true;
+      spots = [lx, ...rawSpots.filter((x) => Math.abs(x - lx) >= BODY_W + BODY_GAP)].slice(0, specs.length);
+      break;
+    }
+  }
   if (!spots.length) { if (lighting) return Promise.all([lightTower(X), stroll(X, specs)]).then(() => undefined); return stroll(X, specs); }
-  if (lighting) {
-    const half = BODY_W / 2, lo = L.c.l + 4, hi = L.c.r - 4;
+  if (lighting && !dropIn) {
+    const half = BODY_W / 2, lo = L.c.l + 26, hi = L.c.r - 26;
     const usable = lightX - half >= lo && lightX + half <= hi && clearOf(lightX, half, blocks) && pathClear(L.x0, lightX, half, blocks);
     if (usable) { spots.splice(0, spots.length, lightX, ...spots.filter((x) => Math.abs(x - lightX) >= BODY_W + BODY_GAP)); spots.length = Math.min(spots.length, specs.length); }
   }
   return castPass(run, { side: routeSide, legs: v.legs, stand: STAND, ...pace(X) }, async (C, legs) => {
-    const Y = { ...X, C, legs, L, dir, cx }, M = specs.slice(0, spots.length).map((s) => member(Y, s));
+    const Y = { ...X, C, legs, L, dir, cx }, M = specs.slice(0, spots.length).map((s, i) => member(Y, { ...s, x: spots[i] }));
     const stop = { leg: v.k, x: spots[0], spots: spots.map((x) => ({ leg: v.k, x })), end: true, action: () => true };
     const slip = X.look.slip && { leg: 0, min: 90, frame: 5, who: (m) => !m.carry };
-    if (!(await groupPass(C, legs, M, { side: routeSide, gap: 32, formation: "line", beat: "all", stops: [stop], stand: STAND, slip }))) return;
+    if (dropIn) {
+      const dropped = await Promise.all(M.map(async (m, i) => {
+        if (!(await C.wait(i * 400))) return false;
+        const face = Math.sign(cx - m.x) || dir;
+        if (!(await C.drop(m.a, L, m.x, face))) return false;
+        C.pose(m.a, STAND, face);
+        return true;
+      }));
+      if (!dropped.every(Boolean)) return;
+    } else if (!(await groupPass(C, legs, M, { side: routeSide, gap: 32, formation: "line", beat: "all", stops: [stop], stand: STAND, slip }))) return;
     if (!lighting) {
       await $(C.hold(M.map((m) => [m.a, STAND, toward(Y, m)]), 2600));
       await skyBeat(Y, M.slice(0, 2), 900);
@@ -552,10 +620,10 @@ function procession(X, lighting) {
       return;
     }
     const light = M[0];
-    await hold(C, light, REACH, 900, -lightingSide);
+    await hold(C, light, REACH, 900, -lightSide);
     const lit = lightTower(Y);
     Y.p = { ...p, look: skyLook(Y.ctx, { warm: ["freezing", "cold"].includes(Y.ctx.band) }) };
-    C.pose(light.a, STAND, -lightingSide);
+    C.pose(light.a, STAND, -lightSide);
     await lit;
     driftEmbers(Y);
     await skyBeat(Y, M, 2400);
