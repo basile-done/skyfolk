@@ -44,6 +44,8 @@ node tools/shoot.mjs "unu-iunie-ro:day,sunny,afternoon,22" /tmp/shots/kite --dem
 node tools/shoot.mjs "craciun-ro:day,snowy,night,freezing,-8" /tmp/shots/plain --look=plain
 ```
 
+<!-- builder: tests -->
+
 It builds the card first (`tests/.build/skyfolk.js`, about half a minute);
 with `SF_PREBUILT=1` it uses that build as it is, for runs after the first
 when `src/` has not changed since.
@@ -58,7 +60,7 @@ node tools/shoot.mjs --links=hanukkah-us /tmp/shots/hanukkah --only=2,5 390   # 
 node tools/shoot.mjs --links=hanukkah-us /tmp/shots/hanukkah --phone=4,7,16   # every link, three also at 390
 ```
 
-The positional width, times and `cols` and the flags above apply to every
+The positional width, times and `cols` and the other flags apply to every
 scene. With `--links` also:
 
 | Flag | Default | Effect |
@@ -69,8 +71,6 @@ scene. With `--links` also:
 
 It prints one line per scene (its info file, `ok` or its first error) as
 it finishes. A scene takes as long as its last time (26 s by default).
-
-<!-- builder: tests -->
 
 Each run writes one PNG per time and `info.json` (look, view, viewport, scale,
 the font the demo was set in, and the strip text, actors, things fixed to the
