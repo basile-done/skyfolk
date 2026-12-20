@@ -112,8 +112,8 @@ function peopleFig(f, o = {}) {
   if (o.night) for (let y = 13; y <= 14; y++) H(3, 9, y, "J");
   if (f === 4) { P(2, 6, "J"); P(2, 5, "s"); P(10, 6, "J"); P(10, 5, "s"); }
   else if (f === 5) { H(0, 2, 8, "J"); H(10, 11, 8, "J"); P(0, 7, "s"); P(11, 7, "s"); }
-  else if (f === 7) { P(2, 9, "J"); P(2, 10, "s"); H(9, 11, 9, "J"); P(11, 10, "s"); }
-  else { P(2, 9, "J"); P(2, 10, o.washer && f === 6 ? "J" : "s"); P(10, 9, "J"); P(10, f % 2 ? 11 : 10, "s"); }
+  else if (f === 7) { P(3, 9, "J"); P(3, 10, "s"); H(9, 11, 9, "J"); P(11, 10, "s"); }
+  else { P(2 + lx, 9, "J"); P(2 + lx, 10, o.washer && f === 6 ? "J" : "s"); P(10, 9, "J"); P(10, f % 2 ? 11 : 10, "s"); }
   // the nightcap over face/shoulder: long tail down the back to a tassel
   if (o.night) {
     H(4, 7, 0, "C"); H(4, 9, 1, "C"); H(3, 10, 2, "C"); H(2, 4, 3, "C"); H(9, 10, 3, "C");
@@ -428,11 +428,11 @@ function bottomSpots(side, n, width, gap = 48) {
   for (let i = 0; i < n; i++) xs.push(Math.max(20, Math.min(width - 20, side > 0 ? 36 + i * gap : width - 36 - i * gap)));
   return xs;
 }
-// propLeg's leg, only when the decoration stands on that card; else
-// null (scenes fall back to the bottom edge).
+// propLeg's leg, only when the decoration stands on that card and it
+// has room for a group; else null (scenes fall back to the bottom edge).
 function decorOn(X, d, h = ROOM) {
   const on = propLeg(X.run, d, h);
-  return on && on.box ? on : null;
+  return on && on.box && on.leg.x1 - on.leg.x0 >= 200 ? on : null;
 }
 // A stop for a group of n on the whole card (on) or the bottom edge.
 function stopOn(X, on, x, action, n = 1) {
@@ -670,18 +670,19 @@ const PLAY = {
   // Saturday and Sunday by day: children's carnival (small).
   async children(X) {
     const tree = ensureTree(X), on = decorOn(X, tree), sp = standPlace(X, on), gg = sp.leg, d0 = legDir(gg);
-    const { run } = X, cg = X.look.acc === "umbrella" ? 48 : 34;
+    const { run } = X;
     return castPass(run, { side: X.side, legs: sp.legs, speed: 58, cycle: 480 }, async (C) => {
       const kids = membersOf(X, C, X.P.members), spec = actorOf(X, C, "child");
-      const xs = on ? decorSpots(gg, on.box, [-1, -1, 1, 1], cg) : bottomSpots(X.side, 4, innerWidth, cg);
+      const xs = on ? decorSpots(gg, on.box, [-1, -1, 1, 1], gapP(X)) : bottomSpots(X.side, 4, innerWidth, gapP(X));
+      const face = (i) => (i === 3 ? Math.sign(xs[2] - xs[3]) || -d0 : d0);
       const all = [...kids, spec];
-      const ok = await Promise.all(all.map((m, i) => placeAt(C, m.a, gg, xs[i], i === 3 ? -d0 : d0, 6)));
+      const ok = await Promise.all(all.map((m, i) => placeAt(C, m.a, gg, xs[i], face(i), 6)));
       if (!ok.every(Boolean)) return;
       if (!X.P.wild) {
         if (!(await hopsInPlace(X, C, kids, 3))) return;
-        C.pose(spec.a, 4, -d0);
+        C.pose(spec.a, 4, face(3));
         if (!(await C.wait(350))) return;
-        C.pose(spec.a, 6, -d0);
+        C.pose(spec.a, 6, face(3));
       }
       if (!(await C.wait(500))) return;
       await Promise.all(all.map((m) => exitLeg(C, m.a, gg, X.side)));
@@ -759,7 +760,7 @@ const PLAY = {
       const idx = M.map((m, i) => { const ss = trailSpot(LL, sg, stopX, i * gA), sd0 = routeDist({ leg: ss.leg, x: ss.x }); let j = 0, bd = Infinity; T[i].forEach((t, k) => { const d = Math.abs(routeDist(t) - sd0); if (d < bd) { bd = d; j = k; } }); return j; });
       // spread the line along the first leg, a gap apart, squeezed only if short
       const firstLen = Math.abs(LL[0].x1 - LL[0].x0), pSpan = (M.length - 1) * gA, pScale = pSpan > 0 ? Math.min(1, Math.max(0, firstLen - 20) / pSpan) : 1;
-      const placeDist = M.map((m, i) => 20 + i * gA * pScale);
+      const placeDist = M.map((m, i) => 20 + (M.length - 1 - i) * gA * pScale);
       const from = M.map((m, i) => { const j = T[i].findIndex((t) => routeDist(t) >= placeDist[i] + 4); return j < 0 ? T[i].length - 1 : j; });
       const ok1 = await Promise.all(M.map((m, i) => placeAt(C, m.a, real ? LL[0] : null, LL[0].x0 + legDir(LL[0]) * placeDist[i], legDir(LL[0]), 6)));
       if (!ok1.every(Boolean)) return;
