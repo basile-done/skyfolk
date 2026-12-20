@@ -1,0 +1,19 @@
+Holy Saturday, small hours: the half-sunk wheel in the river, the lantern watchman | osterraederlauf-de:lead,clear-night,night,rising,4
+Holy Saturday, dawn: two haulers on the rope, the wet wheel tipping up dripping | osterraederlauf-de:lead,partlycloudy,dawn,rising,6
+Holy Saturday, morning: the haul finishes onto the bank | osterraederlauf-de:lead,sunny,morning,rising,9
+Holy Saturday, afternoon: the wet bare wheel rolled along the bank | osterraederlauf-de:lead,sunny,afternoon,13
+Holy Saturday, dusk: the wheel lifted onto its drying trestle | osterraederlauf-de:lead,clear-night,dusk,8
+Holy Saturday, evening: the dried wheel on the trestle, the lantern checker | osterraederlauf-de:lead,clear-night,night,rising:0,7
+Holy Saturday, rain: umbrellas at the rope | osterraederlauf-de:lead,rainy,morning,rising,7
+Easter Sunday, small hours: the trestle wheel and its watchman | osterraederlauf-de:day,clear-night,night,rising,5
+Easter Sunday, dawn: the bare wheel rolled a path strip | osterraederlauf-de:day,clear-night,dawn,rising,6
+Easter Sunday, morning: the hazel rods lifted to the wheel, the child watching | osterraederlauf-de:day,sunny,morning,rising,11
+Easter Sunday, afternoon: the horse cart with the bare wheels, helpers behind | osterraederlauf-de:day,sunny,afternoon,15
+Easter Sunday, dusk: packing done, the glow rising at the hilltop, the first roll | osterraederlauf-de:day,clear-night,dusk,9
+Easter Sunday, evening: the burning wheel rolling down the dark slope to the nets | osterraederlauf-de:day,clear-night,night,rising:0,6
+Easter Sunday, evening, rain: two tries, umbrellas, a smaller glow | osterraederlauf-de:day,rainy,night,rising:0,7
+Easter Sunday, evening, snow: the dark track on the white slope | osterraederlauf-de:day,snowy,night,rising:0,-2
+Easter Sunday, evening, fog: the wheel a moving glow | osterraederlauf-de:day,fog,night,rising:0,4
+Easter Sunday, evening, wind: smoke and flames lean against the roll | osterraederlauf-de:day,windy,night,rising:0,8
+Easter Sunday, dusk, phone (shoot at 390): the packed wheel at the hilltop, helpers clear | osterraederlauf-de:day,clear-night,dusk,9
+Holy Saturday, morning, phone (shoot at 390): the haulers at the river | osterraederlauf-de:lead,partlycloudy,morning,rising,9
