@@ -12,8 +12,8 @@
 // indoors in front, coming onto that card only. The wedding party crosses
 // the other cards in the afternoon, past the sill with its filled plate.
 // Weather: the child indoors keeps the indoor look in all of it; the birds
-// fluff up and huddle in rain, snow and frost, shelter under the sill's
-// edge in rain and storm, and hurry in a storm (all the show's own).
+// fluff up and huddle in rain, snow, frost and fog, sit fluffed instead of
+// pecking in wet weather, and hurry in a storm (all the show's own).
 // ---- art
 const VH_PAL = {
   ...PAL,
@@ -114,9 +114,9 @@ const GARDEN = birdFrames(GARDEN_A, GARDEN_FRAMES), GARDEN2 = birdFrames(GARDEN_
 const GARDEN_SNOW = snowTop(GARDEN, { rel: true, maxRow: 12 });
 // The magpie, 21 × 12: black with a white belly and wing patch, a white
 // bib, and a long tail streaming down behind. Frames as the garden bird
-// but stand (6) then asleep (7) — no peck or fluff pose of its own.
+// up to stand (6) — no peck, fluff or asleep pose of its own.
 const MAGPIE = { w: 21, h: 12, legH: 3, bodyCx: 11, bodyCy: 5, rx: 6, ry: 4, bellyCx: 12, bellyCy: 6, bellyRx: 5, bellyRy: 3, belly: "n", back: "k", wingCx: 10, wingCy: 5, wingRx: 4, wingRy: 3, wing: "k", patch: [8, 6, 2, 1], headX: 16, headY: 3, headR: 3, head: "k", throat: true, eye: "n", beak: "k", beakLen2: true, tailX: 6, tailY: 4, tailLen: 6, tailDrop: 4, tail: "k", tailTip: true };
-const MAGPIE_FRAMES = [...WALK, ["flap", "tuck"], ["slip", "wide"], ["stand", "stand"], ["asleep", "fold"]];
+const MAGPIE_FRAMES = [...WALK, ["flap", "tuck"], ["slip", "wide"], ["stand", "stand"]];
 const MAGPIE_BIRD = birdFrames(MAGPIE, MAGPIE_FRAMES);
 // The bride's wedding look: the same magpie with one small flower at her
 // chest (the show's own token), stamped on every frame.
@@ -153,6 +153,10 @@ const BARS = (() => {
   hl(g, 3, 36, 9, "l"); hl(g, 3, 36, 10, "a"); hl(g, 3, 36, 16, "a");
   return [out(g)];
 })();
+// The window's frame alone (the a/b cells of a pane, glass left out):
+// drawn after the ledge birds, their snow and the crumbs, so everything
+// outside stays behind the whole frame, not only behind the bars.
+const FRAME = [PANE[0].map((r) => [...r].map((ch) => (ch === "a" || ch === "b" ? ch : ".")).join(""))];
 const SILL_SNOW = [["n".repeat(40), "w".repeat(40)]];
 const CRUMBS = [[".y..l..y....", "..b..y..l..."]];
 // The plate on the sill: empty, and filled with plain golden pastries — a
@@ -160,7 +164,7 @@ const CRUMBS = [[".y..l..y....", "..b..y..l..."]];
 // sweets. No icing or decoration on any of it.
 const EMPTY_PLATE = padTo(["...wwwwwwww...", "..w........w..", ".ww........ww.", "wwwwwwwwwwwwww", ".aaaaaaaaaaaa."], 14);
 const PASTRY_BIRD = [".CCC.", "CBCBC", "CCCCC"];
-const NEST_PASTRY = [".BBB.", "B.B.B", ".BBB."];
+const NEST_PASTRY = [".CCC.", "C.C.C", ".CCC."];
 const FILLED_PLATE = (() => {
   let rows = stamp(blank(16, 7), EMPTY_PLATE, 1, 2);
   rows = stamp(rows, PASTRY_BIRD, 5, 0);
@@ -172,31 +176,32 @@ const FILLED_PLATE = (() => {
 
 const ART = {
   child: { frames: CHILD, pal: VH_PAL },
-  magpie: { frames: MAGPIE_BIRD, pal: VH_PAL }, magpieWedding: { frames: MAGPIE_WEDDING, pal: VH_PAL },
+  magpieWedding: { frames: MAGPIE_WEDDING, pal: VH_PAL },
   magpieSnow: { frames: MAGPIE_SNOW, ring: false, pal: VH_PAL },
   raven: { frames: RAVEN_FRAMES, pal: VH_PAL }, ravenSnow: { frames: RAVEN_SNOW, ring: false, pal: VH_PAL },
   gardenA: { frames: GARDEN, pal: VH_PAL }, gardenB: { frames: GARDEN2, pal: VH_PAL },
   gardenSnow: { frames: GARDEN_SNOW, ring: false, pal: VH_PAL },
-  pane: { frames: PANE, pal: VH_PAL }, bars: { frames: BARS, ring: false, pal: VH_PAL },
+  pane: { frames: PANE, pal: VH_PAL }, bars: { frames: BARS, ring: false, pal: VH_PAL }, frame: { frames: FRAME, ring: false, pal: VH_PAL },
   sillSnow: { frames: SILL_SNOW, ring: false, pal: VH_PAL }, crumbs: { frames: CRUMBS, ring: false, pal: VH_PAL },
   plateEmpty: { frames: [EMPTY_PLATE], pal: VH_PAL }, plateFilled: { frames: [FILLED_PLATE], pal: VH_PAL },
 };
 const sprites = lazyArt(ART);
 // Pose frames: garden stand 6, peck 7, asleep 8, fluff 9; the big birds
-// stand 6, asleep 7.
-const G_PECK = 7, G_ASLEEP = 8, G_FLUFF = 9, B_STAND = 6, B_ASLEEP = 7;
+// stand 6.
+const G_PECK = 7, G_ASLEEP = 8, G_FLUFF = 9, B_STAND = 6;
 
 // ---- the story, as pure choices (the unit tests check them)
 // Weather decides only the birds' side of the scene (the child is indoors):
-// fluffed and huddled in wet, snow or frost, sheltered in rain and storm,
-// shaded under the sill's end in heat, crumbs scattered in wind.
+// fluffed and huddled in wet, snow or frost, huddled close in fog, sitting
+// fluffed instead of pecking in wet weather, shaded under the sill's end
+// in heat, crumbs scattered in wind.
 function weatherOf(ctx) {
   const wet = ctx.family === "rain" || ctx.family === "storm" || ctx.family === "exceptional";
   const wind = windOf(ctx);
   return {
     fluff: wet || ctx.family === "snow" || ctx.band === "freezing",
-    shelter: wet,
-    huddle: wet || ctx.band === "freezing",
+    sit: wet,
+    huddle: wet || ctx.band === "freezing" || ctx.family === "fog",
     shade: ctx.band === "hot",
     windDx: wind >= 3 ? 14 : wind === 2 ? 8 : 0,
     gap: wet || ctx.band === "freezing" ? 34 : 46,
@@ -209,10 +214,12 @@ function paneOf(ctx) { return ctx.family === "fog" ? 2 : ctx.phase === "night" ?
 // from the day's morning, empty again at dusk until it is taken in.
 function plan(ctx) {
   const w = weatherOf(ctx), pane = paneOf(ctx), small = smallHours(ctx), eve = evening(ctx);
-  const base = { pane, w, key: `${ctx.part}:${ctx.phase}:${ctx.rising}` };
+  // The key carries the weather too, so a change of weather alone refreshes
+  // the sill from the next sequence, as dev/SEASONS.md asks.
+  const base = { pane, w, key: `${ctx.part}:${ctx.phase}:${ctx.rising}:${ctx.family}:${ctx.band}:${ctx.condition}:${pane}` };
   if (ctx.part === "lead") {
     if (small || ctx.phase === "dawn") return { ...base, scene: "roost", plate: "absent", pose: "asleep" };
-    if (ctx.phase === "morning" || ctx.phase === "afternoon") return { ...base, scene: "feed", plate: "absent", pose: w.shelter ? "sit" : "peck" };
+    if (ctx.phase === "morning" || ctx.phase === "afternoon") return { ...base, scene: "feed", plate: "absent", pose: w.sit ? "sit" : w.fluff ? "fluff" : "peck" };
     if (eve) return { ...base, scene: "plate", plate: "empty", pose: "sit" };
     return { ...base, scene: "roost", plate: "absent", pose: "asleep" };
   }
@@ -225,6 +232,10 @@ function plan(ctx) {
 
 // ---- the sill: one window decoration for the whole show
 const BIRD_Y = 8; // garden birds stand on the outer ledge (feet at its top)
+// The sill decoration's data for a plan, written once: at creation it gains
+// the card element, on a refresh the same fields are assigned over it. The
+// plate scene starts with no plate on the sill (the child carries it in).
+const sillData = (p) => ({ plate: p.scene === "plate" ? "absent" : p.plate, pane: p.pane, scene: p.scene, pose: p.pose, fluff: p.w.fluff, huddle: p.w.huddle, shade: p.w.shade, windDx: p.w.windDx, key: p.key });
 function drawSill(run, box) {
   const S = sprites(), D = box.data, snow = !!(box.ctx && box.ctx.family === "snow");
   let spots = [], crumbs = [];
@@ -239,22 +250,29 @@ function drawSill(run, box) {
   spots.forEach(([x, flip], i) => {
     const sp = i % 2 ? S.gardenB : S.gardenA;
     html += frameHtml(sp, f, x, BIRD_Y, { cls: D.pose === "peck" ? "bird peck" : "bird", flip });
-    if (snow) html += frameHtml(S.gardenSnow, f, x + 2, BIRD_Y + 2, { cls: "birdsnow" });
+    // Both grids pad by one cell (snowTop's pad, the bird's ring), so the
+    // snow box stands exactly on the bird's box, mirrored with it.
+    if (snow) html += frameHtml(S.gardenSnow, f, x, BIRD_Y, { cls: "birdsnow", flip });
   });
   for (const x of crumbs) html += frameHtml(S.crumbs, 0, x + (D.windDx || 0), 24, { cls: "crumbs" });
+  html += frameHtml(S.frame, 0, 2, 2, { cls: "frame" });
   html += frameHtml(S.bars, 0, 2, 2, { cls: "bars" });
   if (D.plate === "empty") html += frameHtml(S.plateEmpty, 0, PLATE_CX - 16, 28, { cls: "plate" });
   if (D.plate === "filled") html += frameHtml(S.plateFilled, 0, PLATE_CX - 18, 24, { cls: "plate" });
   box.el.innerHTML = html;
-  if (D.pose === "peck" && !snow) for (const el of box.el.querySelectorAll(".bird.peck img.st")) run.loop(el, S.gardenA.w, 720, 2, 6);
+  // frameHtml's <img> carries no class of its own, so the loop takes it plain.
+  if (D.pose === "peck" && !D.fluff) for (const el of box.el.querySelectorAll(".bird.peck img")) run.loop(el, S.gardenA.w, 720, 2, 6);
 }
 function sillFor(run, ctx, p) {
   const st = run.vog;
   if (st.sill && !st.sill.dead) {
     const d = st.sill;
     if (d.data.key !== p.key) {
-      Object.assign(d.data, { plate: p.scene === "plate" ? "absent" : p.plate, pane: p.pane, scene: p.scene, pose: p.pose, fluff: p.w.fluff, huddle: p.w.huddle, shade: p.w.shade, windDx: p.w.windDx, key: p.key });
-      st.setDone = false; st.takeDone = false;
+      const scene = d.data.scene;
+      Object.assign(d.data, sillData(p));
+      // A change of scene alone restarts the child's set-down / take-in; a
+      // change of weather within the scene must not make it carry again.
+      if (scene !== p.scene) { st.setDone = false; st.takeDone = false; }
       DECOR.redraw(d);
     }
     return d;
@@ -264,52 +282,66 @@ function sillFor(run, ctx, p) {
     // A lower card first (the window is tall: on the top row it would
     // cover what is above), then the cards with a blank spot of the
     // window's size above them first, as the models' tall scenes pick.
+    // The forDecor fallbacks keep the sill in layouts with no platforms
+    // (one row of cards under the strip), where it stands on a stand-in.
     const U = upperCards(DECOR.forPass(run.owner), 150);
-    const low = U.filter((c) => U.length && c.top >= U[0].top + 60 && c.top < innerHeight * 0.62);
+    const low = U.filter((c) => c.top >= U[0].top + 60 && c.top < innerHeight * 0.62);
     const pool = [...low, ...U.filter((c) => !low.includes(c))];
     const c = blankFirst(pool, { w: S.pane.w, up: S.pane.h })[0]
-      || pickCard(DECOR.forPass(run.owner), 150, { room: 76, tall: S.pane.h })
       || upperCards(DECOR.forDecor(run.owner), 150)[0] || DECOR.forDecor(run.owner)[0];
     if (!c) return null;
     st.sillEl = c.el;
   }
-  const data = { el: st.sillEl, plate: p.scene === "plate" ? "absent" : p.plate, pane: p.pane, scene: p.scene, pose: p.pose, fluff: p.w.fluff, huddle: p.w.huddle, shade: p.w.shade, windDx: p.w.windDx, key: p.key };
+  const data = { el: st.sillEl, ...sillData(p) };
   st.sill = run.decorate({
     id: "sill", zone: "centre-top", at: 0.35, w: S.pane.w, h: S.pane.h, inset: 8, sink: 3, data,
-    pick: (cards, d) => cards.filter((c) => c.el === d.data.el),
+    pick: onCardEl(st.sillEl),
     draw: (box) => drawSill(run, box),
     grow: (box) => settleIn(run, box, { ms: 650 }),
   });
   return st.sill;
 }
-function sillTargetX(run, sill) {
-  const box = firstBox(sill);
-  if (box) return box.x + PLATE_CX;
-  const S = sprites(), el = sill && sill.data.el;
-  const c = DECOR.forPass(run.owner).find((k) => k.el === el) || DECOR.forDecor(run.owner).find((k) => k.el === el);
-  const z = c && zoneBox({ zone: "centre-top", at: 0.35, w: S.pane.w, h: S.pane.h, inset: 8, sink: 3 }, c);
-  return z ? z.x + PLATE_CX : null;
-}
 
 // ---- the child at the sill: indoors, on the sill's card only. The visit
 // drops the child onto that card, walks it the short way to the plate,
 // faces it for the beat, walks back and hops away there: it comes onto no
-// other card and leaves from none, in any of its scenes.
-const setSillPlate = (sill, plate) => { if (sill && !sill.dead) { sill.data.plate = plate; DECOR.redraw(sill); } };
+// other card and leaves from none, in any of its scenes. When the sill's
+// card is no platform (one row of cards under the strip, or none at all),
+// no visit there is possible: the plate is set directly and the child
+// still appears, strolling along the bottom edge, as pasen-nl and
+// vaskrs-rs do with no leg. propLeg's leg alone is not enough — its
+// fallback is the widest other card, and the child belongs on the sill's
+// card — so the visit needs its box too.
+const CHILD_ACTOR = { name: "child" };
+const setSillPlate = (sill, plate) => setDecor(sill, "plate", plate);
 async function childVisit(run, ctx, sill, kind) {
   const st = run.vog, S = sprites();
-  const x = sill && sillTargetX(run, sill);
-  const card = sill && DECOR.forPass(run.owner).find((c) => c.el === sill.data.el);
-  if (!sill || x == null || !card || card.room < 56) return run.sleep(1800);
-  const look = LOOKS.of(ctx, { indoor: true }), carry = kind === "set" && !st.setDone;
-  const leg = cardLeg(card, 1, 20);
+  const look = LOOKS.of(ctx, { indoor: true }), carry = kind === "set" && !st.setDone, take = kind === "take" && !st.takeDone;
+  const on = sill && propLive(sill) ? propLeg(run, sill, 56) : null;
+  const leg = on && on.box ? on.leg : null, x = on && on.box ? on.box.x + PLATE_CX : null;
+  // The plate beat itself, done directly when the visit cannot be played.
+  const plateDone = () => {
+    if (kind === "set" && !st.setDone) { st.setDone = true; setSillPlate(sill, "empty"); }
+    else if (kind === "take" && !st.takeDone) { st.takeDone = true; setSillPlate(sill, "absent"); }
+  };
+  const dress = (withPlate) => (el) => { LOOKS.dress(run, el, look, { glow: 56 }); if (withPlate) run.wear(el, S.plateEmpty, CARRY_AT[0], CARRY_AT[1], "plate"); };
+  if (!leg) {
+    const r = await castPass(run, { side: 1, legs: null, speed: 64 }, async (C) => {
+      const a = C.actor(S.child, CHILD_ACTOR.name, { speed: 64, cycle: 520, dress: dress(carry || take) });
+      if (!(await C.wait(1200))) return false;
+      plateDone();
+      if (kind === "set") propDrop(a, "plate");
+      const ok = await C.stroll(a, 1, 6000);
+      propDrop(a, "plate");
+      return ok;
+    });
+    plateDone();
+    return r ? true : run.sleep(1200);
+  }
   const dropX = Math.min(Math.max(x - 70, leg.x0 + 16), leg.x1 - 16);
   const standX = Math.min(Math.max(x - 40, leg.x0 + 16), leg.x1 - 16);
   const r = await castPass(run, { legs: [leg], side: 1 }, async (C) => {
-    const a = C.actor(S.child, "child", {
-      speed: 64, cycle: 520,
-      dress: (el) => { LOOKS.dress(run, el, look, { glow: 56 }); if (carry) run.wear(el, S.plateEmpty, CARRY_AT[0], CARRY_AT[1], "plate"); },
-    });
+    const a = C.actor(S.child, CHILD_ACTOR.name, { speed: 64, cycle: 520, dress: dress(carry) });
     if (!(await C.drop(a, leg, dropX, 1))) return false;
     if (!(await C.walk(a, leg, standX))) return false;
     C.pose(a, 6, 1);
@@ -317,30 +349,59 @@ async function childVisit(run, ctx, sill, kind) {
     else if (kind === "take" && !st.takeDone) {
       st.takeDone = true; setSillPlate(sill, "absent"); run.wear(a.el, S.plateEmpty, CARRY_AT[0], CARRY_AT[1], "plate");
     } else if (kind === "joy") {
-      run.fx(a.el.fr, [{ transform: "translateY(0)" }, { transform: "translateY(-14px)", offset: 0.45 }, { transform: "translateY(0)" }], { duration: 480, easing: "ease-out" });
+      bob(run, a, [0, -14, 0], { duration: 480, easing: "ease-out" });
     }
     if (!(await C.wait(kind === "watch" ? 2400 : kind === "joy" ? 1800 : 1500))) return false;
     if (!(await C.walk(a, leg, dropX))) return false;
-    run.fx(a.el.fr, [{ transform: "translateY(0)" }, { transform: "translateY(-10px)", offset: 0.45 }, { transform: "translateY(0)" }], { duration: 420, easing: "ease-out" });
+    bob(run, a, [0, -10, 0], { duration: 420, easing: "ease-out" });
     run.fx(a.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: "ease-out", fill: "forwards" });
     const ok = await C.wait(460);
     if (a.el.isConnected) a.el.remove();
     return ok;
   });
+  if (!r) plateDone();
   return r ? true : run.sleep(1200);
 }
 
 // ---- the birds' wedding: the magpie bride leads, the raven groom follows
 // close, then the garden birds as guests, across the cards — never onto
-// the sill's card, which keeps its filled plate for the whole afternoon.
+// the sill's card, which keeps its filled plate for the whole afternoon,
+// and never over its window either: a hop between cards on either side of
+// the sill, or the exit jump off the last leg, can pass over the window
+// box, so the route keeps to the cards on the far side of it from the way
+// the party comes (side > 0: the cards right of the window, walking away
+// from it; side < 0 mirrored). With no box yet, the sill's card alone is
+// left out, as before.
+const routeCards = (cards, box, side) => (box ? cards.filter((c) => (side > 0 ? c.l >= box.x + box.w : c.r <= box.x)) : cards);
+// Trail spacing behind the leader: the groom keeps a clear 48 px so his
+// beak never reaches the bride's streaming tail, the small birds behind
+// him keep the weather's close gap.
+const paradeOffsets = (gap) => { const pair = 48; return [0, pair, pair + gap, pair + 2 * gap, pair + 3 * gap, pair + 4 * gap]; };
+// At the bow the pair face each other: the bride turns back towards the
+// groom behind her, the groom towards her, whichever way the leg runs.
+const bowFacing = (dir) => [-dir, dir];
 function birdDress(run, look, snowSp) {
-  return (el) => { if (look.acc === "snow") run.wear(el, snowSp, null, null, "snow"); };
+  // LOOKS.dress with no umbrella, strips, glow or mouth: the sweat of the
+  // hot band only — a bird carries no lamp in fog or at night.
+  return (el) => { if (look.acc === "snow") run.wear(el, snowSp, null, null, "snow"); LOOKS.dress(run, el, look, {}); };
 }
 async function parade(run, ctx, p, sill, side) {
   const S = sprites(), look = LOOKS.of(ctx);
   const speed = (ctx.band === "hot" ? 44 : 58) * (look.hurry ? LOOKS.HURRY : 1);
-  const cards = DECOR.forPass(run.owner).filter((c) => !sill || c.el !== sill.data.el);
-  return castPass(run, { side, cards, pad: 26, speed, cycle: 430 }, async (C, legs) => {
+  const all = DECOR.forPass(run.owner).filter((c) => !sill || c.el !== sill.data.el), sbox = sill && firstBox(sill);
+  // Keep only the straight run from the entry side: past a turn the party
+  // would walk back at itself (the pair meeting head-on), and an exit
+  // jump off a turned last leg would cross the window it walked away from.
+  // No cards on the entry side of the window (it stands in the first
+  // column, say): walk away from it on the other side instead.
+  const cutTurn = (via, d) => { const t = via && via.findIndex((L) => legDir(L) !== d); return t > 0 ? via.slice(0, t) : via; };
+  let dir = side, legs = cutTurn(routeVia(run, { cards: routeCards(all, sbox, side), side, pad: 26 }), side);
+  if (!legs) {
+    const alt = cutTurn(routeVia(run, { cards: routeCards(all, sbox, -side), side: -side, pad: 26 }), -side);
+    if (alt) { legs = alt; dir = -side; }
+  }
+  const offsets = paradeOffsets(p.w.gap);
+  return castPass(run, { side: dir, legs, pad: 26, speed, cycle: 430 }, async (C, legs) => {
     const mk = (sp, name, snowSp) => ({ a: C.actor(sp, name, { speed, cycle: 430, dress: birdDress(run, look, snowSp) }), kind: name });
     const M = [
       mk(S.magpieWedding, "magpie", S.magpieSnow),
@@ -348,15 +409,25 @@ async function parade(run, ctx, p, sill, side) {
       mk(S.gardenA, "garden-bird", S.gardenSnow), mk(S.gardenB, "garden-bird", S.gardenSnow),
       mk(S.gardenA, "garden-bird", S.gardenSnow), mk(S.gardenB, "garden-bird", S.gardenSnow),
     ];
-    const stop = legs && legs.length > 1
-      ? { leg: 1, x: Math.round((legs[1].x0 + legs[1].x1) / 2) }
+    const route = legs && legs.length ? legs : [edgeLeg(dir)];
+    const stop = route.length > 1
+      ? { leg: 1, x: Math.round((route[1].x0 + route[1].x1) / 2) }
       : { leg: 0, x: Math.round(innerWidth / 2) };
     stop.action = async () => {
-      C.pose(M[0].a, B_STAND, 1); C.pose(M[1].a, B_STAND, -1);
+      const [fb, fg] = bowFacing(legDir(route[stop.leg]));
+      C.pose(M[0].a, B_STAND, fb); C.pose(M[1].a, B_STAND, fg);
       for (const m of [M[0], M[1]]) run.fx(m.a.el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(-3px)", offset: 0.4 }, { transform: "translateY(0)" }], { duration: 430, iterations: 2, easing: "ease-out" });
       return C.wait(950);
     };
-    return groupPass(C, legs, M, { side, gap: p.w.gap, stand: B_STAND, stops: [stop], ...(look.slip ? { slip: { leg: 0, frame: 5 } } : {}) });
+    return groupPass(C, legs, M, {
+      side: dir, gap: p.w.gap, stand: B_STAND, stops: [stop],
+      // Followers drop in half a second late: at the plain trail lag the
+      // groom is still falling at the entry point while the bride has
+      // only just walked her spacing away, and the two overlap.
+      lag: (i) => (offsets[i] / speed) * 1000 + (i ? 500 : 0),
+      spot: (s, m, i) => trailSpot(route, s.leg, s.x, offsets[i]),
+      ...(look.slip ? { slip: { leg: 0, frame: 5, who: (m) => M.indexOf(m) === 0 } } : {}),
+    });
   });
 }
 
@@ -370,9 +441,9 @@ async function vogelhochzeit(run, ctx) {
   if (p.scene === "roost") {
     if (!(await run.sleep(2600))) return;
     if (sill && !sill.dead && st.seq % 2 === 1) {
-      sill.data.pose = "sit"; DECOR.redraw(sill);
+      setDecor(sill, "pose", "sit");
       if (!(await run.sleep(900))) return;
-      sill.data.pose = "asleep"; DECOR.redraw(sill);
+      setDecor(sill, "pose", "asleep");
     }
     await run.sleep(1800);
   } else if (p.scene === "feed") {
@@ -417,9 +488,9 @@ defineSeason({
     decor: { name: "the sill", id: "sill", min: 1 },
   },
   internals: {
-    ART, VH_PAL, CHILD, GARDEN, GARDEN2, MAGPIE_BIRD, MAGPIE_WEDDING, RAVEN_FRAMES, PANE, BARS,
+    ART, VH_PAL, CHILD, GARDEN, GARDEN2, MAGPIE_BIRD, MAGPIE_WEDDING, RAVEN_FRAMES, PANE, BARS, FRAME,
     EMPTY_PLATE, FILLED_PLATE, PASTRY_BIRD, NEST_PASTRY, FLOWER,
-    G_PECK, G_ASLEEP, G_FLUFF, B_STAND, B_ASLEEP, PLATE_CX,
-    birdFrame, weatherOf, paneOf, plan, sprites,
+    G_PECK, G_ASLEEP, G_FLUFF, B_STAND, PLATE_CX,
+    birdFrame, weatherOf, paneOf, plan, sprites, sillData, bowFacing, paradeOffsets, routeCards,
   },
 });

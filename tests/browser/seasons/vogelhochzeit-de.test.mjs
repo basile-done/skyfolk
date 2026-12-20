@@ -45,18 +45,34 @@ describe("vogelhochzeit-de", () => {
     const s = await sillNow(p);
     assert.ok(s.bars, "the window bars stand");
     assert.ok(s.birds >= 2, "birds on the outer ledge");
-    // Wait for the set-down itself: the child standing on the sill's own
-    // card (feet on its top, within its span), the carried plate gone and
-    // the empty plate on the sill.
-    await until(p, () => {
-      const child = document.querySelector('#skyfolk-show [data-sf-actor="child"]');
-      const d = sfTest.DECOR.list.find((x) => x.id === "sill" && !x.dead), bx = d && [...d.boxes.values()][0];
-      const plate = T.decor("sill")[0]?.querySelector(".plate img");
-      if (!child || !bx || !plate || child.querySelector('img[data-look="plate"]')) return false;
-      if (plate.getAttribute("src") !== sfTest.season("vogelhochzeit-de").internals.sprites().plateEmpty.url) return false;
-      const r = __rect(child), c = __rect(bx.card.el), bw = __rect(bx.el);
-      return Math.abs(r.bottom - c.top) <= 10 && r.left >= c.left - 4 && r.right <= c.right + 4 && r.left < bw.right && r.right > bw.left;
-    }, null, 60000);
+    // Sample the whole visit: from its first appearance until it is gone
+    // after the set-down, the child must stay over the sill's own card
+    // (centre within its span), and stand on its top from the set-down
+    // until its exit hop (the hop lifts its body, the box stays).
+    const visit = await p.evaluate(async () => {
+      const t0 = performance.now();
+      let bad = null, setDown = false, sawChild = false, goneAfter = false, absentRun = 0;
+      while (performance.now() - t0 < 75000 && !bad) {
+        const d = sfTest.DECOR.list.find((x) => x.id === "sill" && !x.dead), bx = d && [...d.boxes.values()][0];
+        const child = document.querySelector('#skyfolk-show [data-sf-actor="child"]');
+        const vis = child && +getComputedStyle(child).opacity > 0.5;
+        if (vis && bx) {
+          sawChild = true;
+          const r = __rect(child), c = __rect(bx.card.el), cx = (r.left + r.right) / 2;
+          if (cx < c.left || cx > c.right) bad = "the child left the sill's card sideways";
+          if (setDown && Math.abs(r.bottom - c.top) > 16) bad = "the child left the sill's card after the set-down";
+          const plate = T.decor("sill")[0]?.querySelector(".plate img");
+          if (!setDown && !child.querySelector('img[data-look="plate"]') && plate && plate.getAttribute("src") === sfTest.season("vogelhochzeit-de").internals.sprites().plateEmpty.url && Math.abs(r.bottom - c.top) <= 10) setDown = true;
+        }
+        if (setDown && !vis) { if (++absentRun >= 2) { goneAfter = true; break; } } else absentRun = 0;
+        await new Promise((r) => setTimeout(r, 80));
+      }
+      return { bad, setDown, sawChild, goneAfter };
+    });
+    assert.equal(visit.bad, null, visit.bad || "the child stayed on the sill's card");
+    assert.ok(visit.sawChild, "the child came to the sill");
+    assert.ok(visit.setDown, "the child set the empty plate down standing on the sill's card");
+    assert.ok(visit.goneAfter, "the child left from the sill's card");
     assert.ok(await plateIs(p, "plateEmpty"), "the empty plate inside on the sill once set down");
   }, { mode: "window", cfg: cfg("lead", "sunny", "dusk"), timeout: 90000 });
 
@@ -64,8 +80,33 @@ describe("vogelhochzeit-de", () => {
     await until(p, () => T.decor("sill").length >= 1, null, 15000);
     assert.deepEqual(await ctxNow(p), ["day", "clear", "morning"]);
     assert.ok(await plateIs(p, "plateFilled"), "the filled plate: pastry magpie, nests and sweets");
-    await until(p, (sel) => document.querySelector(sel), actor("child"), 25000);
-    await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]')].some((e) => { const r = __rect(e); return +getComputedStyle(e).opacity > 0.5 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }), null, 25000);
+    // Watch for the hop itself: the child's body (its .sq layer, or the
+    // frame box) rises well clear of the sill card while it stands there.
+    const hop = await p.evaluate(async () => {
+      const t0 = performance.now();
+      let sawChild = false, sawHop = false, atSill = false;
+      const lift = (el) => { if (!el || !el.isConnected) return 0; const t = getComputedStyle(el).transform; return t && t !== "none" ? -new DOMMatrixReadOnly(t).m42 : 0; };
+      while (performance.now() - t0 < 60000 && !sawHop) {
+        const child = document.querySelector('#skyfolk-show [data-sf-actor="child"]');
+        if (child && +getComputedStyle(child).opacity > 0.5) {
+          sawChild = true;
+          if (Math.max(lift(child.sq), lift(child.fr)) > 5) {
+            sawHop = true;
+            const d = sfTest.DECOR.list.find((x) => x.id === "sill" && !x.dead), bx = d && [...d.boxes.values()][0];
+            const plate = T.decor("sill")[0]?.querySelector(".plate img");
+            if (bx && plate && plate.getAttribute("src") === sfTest.season("vogelhochzeit-de").internals.sprites().plateFilled.url) {
+              const r = __rect(child), c = __rect(bx.card.el);
+              atSill = Math.abs(r.bottom - c.top) <= 16 && (r.left + r.right) / 2 >= c.left && (r.left + r.right) / 2 <= c.right;
+            }
+          }
+        }
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      return { sawChild, sawHop, atSill };
+    });
+    assert.ok(hop.sawChild, "the child comes to the sill");
+    assert.ok(hop.sawHop, "the child hops for joy");
+    assert.ok(hop.atSill, "the hop is at the sill, plate filled");
   }, { mode: "window", cfg: cfg("day", "sunny", "morning"), timeout: 90000 });
 
   h.test("the day in the afternoon: the magpie and the raven lead the parade past the sill, which keeps its filled plate", async (p) => {
@@ -75,22 +116,28 @@ describe("vogelhochzeit-de", () => {
     await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="raven"]')].some((e) => { const r = __rect(e); return +getComputedStyle(e).opacity > 0.5 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }), null, 30000);
     await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="garden-bird"]')].filter((e) => { const r = __rect(e); return +getComputedStyle(e).opacity > 0.5 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).length >= 2, null, 40000);
     assert.ok(await visibleCount(p, "garden-bird") >= 2, "the guests follow");
-    // The party keeps off the sill: no parade actor crosses the sill box.
-    const overlap = await p.evaluate(async () => {
+    // Sample until the whole party has left: no parade actor may cross
+    // the sill box on the way (hops and the exit jump included), and the
+    // plate must still be filled once the last bird is gone.
+    const party = await p.evaluate(async () => {
       const t0 = performance.now();
-      let bad = false;
-      while (performance.now() - t0 < 6000 && !bad) {
+      let bad = false, sawPair = false, left = false;
+      const vis = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter((e) => { const r = __rect(e); return +getComputedStyle(e).opacity > 0.5 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
+      while (performance.now() - t0 < 90000) {
         const box = T.decor("sill")[0], br = box && __rect(box);
-        if (br) for (const name of ["magpie", "raven", "garden-bird"]) for (const e of document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)) {
-          if (+getComputedStyle(e).opacity <= 0.5) continue;
-          const r = __rect(e);
-          if (r.left < br.right - 2 && r.right > br.left + 2 && r.top < br.bottom - 2 && r.bottom > br.top + 2) bad = true;
-        }
-        await new Promise((r) => setTimeout(r, 100));
+        const all = ["magpie", "raven", "garden-bird"].flatMap((n) => vis(n).map((e) => __rect(e)));
+        if (all.some((r) => vis("magpie").length)) sawPair = true;
+        if (br) for (const r of all) if (r.left < br.right - 2 && r.right > br.left + 2 && r.top < br.bottom - 2 && r.bottom > br.top + 2) bad = true;
+        if (sawPair && !all.length) { left = true; break; }
+        await new Promise((r) => setTimeout(r, 80));
       }
-      return bad;
+      const plate = T.decor("sill")[0]?.querySelector(".plate img");
+      return { bad, sawPair, left, filled: !!plate && plate.getAttribute("src") === sfTest.season("vogelhochzeit-de").internals.sprites().plateFilled.url };
     });
-    assert.equal(overlap, false, "no member of the party crosses the sill");
+    assert.ok(party.sawPair, "the pair walked");
+    assert.equal(party.bad, false, "no member of the party crosses the sill");
+    assert.ok(party.left, "the whole party left");
+    assert.ok(party.filled, "still filled once the party has left");
     assert.ok(await plateIs(p, "plateFilled"), "still filled after the party has passed");
   }, { mode: "window", cfg: cfg("day", "sunny", "afternoon"), timeout: 120000 });
 
@@ -98,12 +145,122 @@ describe("vogelhochzeit-de", () => {
     await until(p, () => T.decor("sill").length >= 1, null, 15000);
     assert.ok(await p.evaluate(() => !!T.decor("sill")[0].querySelector(".sillsnow")), "snow on the outer ledge");
     assert.ok(await p.evaluate(() => T.decor("sill")[0].querySelectorAll(".birdsnow").length >= 2), "snow on the birds");
+    // Each snow box stands exactly on its bird's box (both grids pad by
+    // one cell), and the frame overlay is drawn after the birds, their
+    // snow and the crumbs, before the bars.
+    const snow = await p.evaluate(() => {
+      const box = T.decor("sill")[0];
+      const birds = [...box.querySelectorAll(".bird")], snows = [...box.querySelectorAll(".birdsnow")];
+      const kids = [...box.children].map((e) => e.className);
+      const at = (cls) => kids.findIndex((c) => c.split(" ").includes(cls));
+      return {
+        pairs: snows.map((s, i) => { const b = birds[i], sr = __rect(s), br = b && __rect(b); return b ? { dx: sr.left - br.left, dy: sr.top - br.top } : null; }),
+        frameAfterBirds: at("frame") > at("bird") && at("frame") > at("crumbs") && at("frame") < at("bars") && at("frame") > at("sillsnow"),
+      };
+    });
+    assert.ok(snow.pairs.length >= 2 && snow.pairs.every((q) => q && Math.abs(q.dx) <= 1 && Math.abs(q.dy) <= 1), "the snow sits on each bird, not a cell off");
+    assert.ok(snow.frameAfterBirds, "the whole frame is drawn after everything outside");
     await until(p, (sel) => document.querySelector(sel), actor("child"), 25000);
     assert.equal(await p.evaluate((sel) => document.querySelectorAll(sel + ' img[data-look="umbrella"], ' + sel + ' img[data-look="snow"]').length, actor("child")), 0, "indoors: no umbrella, no snow on the head");
   }, { mode: "window", cfg: cfg("lead", "snowy", "morning", -3), timeout: 90000 });
+
+  h.test("lead-up morning dry: the feeding birds peck at the crumbs", async (p) => {
+    await until(p, () => T.decor("sill").length >= 1, null, 15000);
+    await until(p, () => T.decor("sill")[0]?.querySelector(".bird.peck img"), null, 25000);
+    const peck = await p.evaluate(async () => {
+      const n = T.decor("sill")[0].querySelectorAll(".bird.peck").length;
+      const img = T.decor("sill")[0].querySelector(".bird.peck img");
+      const vals = new Set();
+      const t0 = performance.now();
+      while (performance.now() - t0 < 8000 && vals.size < 2) {
+        vals.add(getComputedStyle(img).transform);
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      return { n, steps: vals.size };
+    });
+    assert.ok(peck.n >= 2, "the feeding birds are in the peck pose");
+    assert.ok(peck.steps >= 2, "the peck loop steps the birds' frames");
+  }, { mode: "window", cfg: cfg("lead", "sunny", "morning"), timeout: 90000 });
+
+  h.test("lead-up in snow at dusk: the snow mirrors with the mirrored bird", async (p) => {
+    await until(p, () => T.decor("sill")[0]?.querySelectorAll(".birdsnow").length >= 2, null, 25000);
+    const mir = await p.evaluate(() => {
+      const box = T.decor("sill")[0];
+      const birds = [...box.querySelectorAll(".bird")], snows = [...box.querySelectorAll(".birdsnow")];
+      const flip = (el) => ((el && el.firstElementChild && el.firstElementChild.style.transform) || "").includes("scaleX(-1)");
+      return birds.map((b, i) => ({ bird: flip(b), snow: flip(snows[i]) }));
+    });
+    assert.ok(mir.some((q) => q.bird), "one ledge bird is mirrored");
+    assert.ok(mir.every((q) => q.bird === q.snow), "the snow mirrors with its bird");
+  }, { mode: "window", cfg: cfg("lead", "snowy", "dusk", -2), timeout: 90000 });
+
+  h.test("the day at dusk: the child takes the empty plate in and the sill ends bare", async (p) => {
+    await until(p, () => T.decor("sill").length >= 1, null, 15000);
+    assert.deepEqual(await ctxNow(p), ["day", "cloudy", "dusk"]);
+    const take = await p.evaluate(async () => {
+      const t0 = performance.now();
+      let sawEmpty = false, sawCarry = false, bare = false;
+      while (performance.now() - t0 < 75000) {
+        const box = T.decor("sill")[0];
+        const plate = box && box.querySelector(".plate img");
+        if (!sawCarry && plate && plate.getAttribute("src") === sfTest.season("vogelhochzeit-de").internals.sprites().plateEmpty.url) sawEmpty = true;
+        const child = document.querySelector('#skyfolk-show [data-sf-actor="child"]');
+        if (child && +getComputedStyle(child).opacity > 0.5 && child.querySelector('img[data-look="plate"]')) sawCarry = true;
+        if (sawCarry && box && !box.querySelector(".plate")) { bare = true; break; }
+        await new Promise((r) => setTimeout(r, 80));
+      }
+      return { sawEmpty, sawCarry, bare };
+    });
+    assert.ok(take.sawEmpty, "the sill stood empty before the take-in");
+    assert.ok(take.sawCarry, "the child carried the plate away");
+    assert.ok(take.bare, "the sill ends bare");
+  }, { mode: "window", cfg: cfg("day", "cloudy", "dusk"), timeout: 90000 });
+
+  h.test("the day in rain: the groom keeps clear of the bride's tail and the pair bow face to face", async (p) => {
+    await until(p, () => T.decor("sill").length >= 1, null, 15000);
+    const rain = await p.evaluate(async () => {
+      const t0 = performance.now();
+      let overlap = false, faced = false, saw = false, first = null;
+      const one = (name) => { const e = document.querySelector(`#skyfolk-show [data-sf-actor="${name}"]`); if (!e || +getComputedStyle(e).opacity <= 0.5) return null; const r = __rect(e); return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight ? e : null; };
+      const mirrored = (e) => ((e.fl && e.fl.style.transform) || "").includes("scaleX(-1)");
+      while (performance.now() - t0 < 75000) {
+        const m = one("magpie"), r = one("raven");
+        if (m && r) {
+          saw = true;
+          const a = __rect(m), b = __rect(r);
+          if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) { if (!first) first = { t: Math.round(performance.now() - t0), m: [a.left, a.right, a.top, a.bottom], r: [b.left, b.right, b.top, b.bottom], mf: mirrored(m), rf: mirrored(r) }; overlap = true; }
+          // First parade (left to right): at the bow the bride, ahead,
+          // faces back and the groom, behind her, faces her.
+          if (mirrored(m) && !mirrored(r) && b.left < a.left) faced = true;
+        }
+        if (saw && !m && !r) break;
+        await new Promise((res) => setTimeout(res, 50));
+      }
+      return { overlap, faced, saw, first };
+    });
+    assert.ok(rain.saw, "the pair walked in the rain");
+    assert.equal(rain.overlap, false, `the groom never overlaps the bride in the rain (first: ${JSON.stringify(rain.first)})`);
+    assert.ok(rain.faced, "on the left-to-right leg the pair bow face to face");
+  }, { mode: "window", cfg: cfg("day", "rainy", "afternoon"), timeout: 120000 });
+
+  h.test("one row of cards under the strip: the plate stands empty and the child still comes", async (p) => {
+    await until(p, () => T.decor("sill").length >= 1, null, 15000);
+    assert.deepEqual(await ctxNow(p), ["lead", "clear", "dusk"]);
+    await until(p, () => {
+      const plate = T.decor("sill")[0]?.querySelector(".plate img");
+      return plate && plate.getAttribute("src") === sfTest.season("vogelhochzeit-de").internals.sprites().plateEmpty.url;
+    }, null, 25000);
+    assert.ok(await plateIs(p, "plateEmpty"), "the empty plate stands on the eve with no platform for the visit");
+    await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]')].some((e) => { const r = __rect(e); return +getComputedStyle(e).opacity > 0.5 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }), null, 25000);
+  }, { mode: "window", cfg: cfg("lead", "sunny", "dusk"), viewport: { width: 1280, height: 340 }, timeout: 90000 });
 
   h.test("on its real dates (25 Jan 2027 is the day, 24 Jan the lead-up)", async (p) => {
     await until(p, () => T.stage(), null, 10000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "day", 0]);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-01-25" } } });
+
+  h.test("on its real lead-up date (24 Jan 2027 is the lead-up)", async (p) => {
+    await until(p, () => T.stage(), null, 10000);
+    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "lead", 0]);
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-01-24" } } });
 });
