@@ -76,7 +76,7 @@ describe("the story: a day trip that runs forwards, in every weather", () => {
       assert.equal(p.scene === "carriage", !(fam === "storm" || fam === "exceptional"), fam);
     }
   });
-  test("in a storm and in exceptional weather at least two people are out with the cart; exceptional is exactly the puller and the sticker, with no child", () => {
+  test("in a storm and in exceptional weather at least two people are out with the cart; exceptional is exactly the puller and the sticker", () => {
     for (let c = 0; c < 6; c++) for (const fam of FAMILIES) for (const band of BANDS) for (let step = 0; step < 3; step++) {
       const p = I.planFor(ctx(c, { family: fam, band }), { step }), w = `${c}/${fam}/${band}/${step}`;
       if (p.scene === "carriage") { assert.deepEqual(p.cast, [], w); assert.ok(c === 2 || c === 3, w); continue; }
@@ -87,7 +87,7 @@ describe("the story: a day trip that runs forwards, in every weather", () => {
     }
     assert.deepEqual(I.planFor(ctx(0), { step: 0 }).cast, ["puller"], "the small-hours check is one adult");
     assert.deepEqual(I.planFor(ctx(5), { step: 0 }).cast, ["puller", "sticker"], "the evening unload");
-    assert.ok(!I.planFor(ctx(1), { step: 0 }).cast.includes("child"), "no child at the dawn loading");
+    assert.deepEqual(I.planFor(ctx(1), { step: 0 }).cast, ["puller", "sticker", "walkerB"], "the dawn loading cast");
     assert.ok(I.planFor(ctx(1), { step: 1 }).cast.includes("child"), "the child walks from the second dawn sequence");
   });
   test("the tarpaulin covers the cart in rain, in a storm and in the small hours; the cloth picnic needs dry mild weather; heat makes the shade rest", () => {
@@ -167,53 +167,67 @@ describe("the story: a day trip that runs forwards, in every weather", () => {
 describe("beside a decoration: nobody on it, nobody on anybody", () => {
   const card = (l, r) => ({ l, r });
   const box = (x, w) => ({ x, w });
-  test("the box at the left end, middle and right end of its card, in both walking directions: clear of the box, apart, on the card, the puller with cart room", () => {
+  // The two arrangements from first principles: A = puller on the
+  // entry side with the cart behind him and the others in trail
+  // order behind the cart; B = puller on the far side, others on the
+  // entry side before him. A when it holds at least two, else B.
+  const arrangements = (b, c, d, n) => {
+    const lo = c.l + 26, hi = c.r - 26, side = d > 0 ? -1 : 1;
+    const slots = (s) => { const o = []; for (let x = s < 0 ? b.x - 14 : b.x + b.w + 14; x >= lo && x <= hi; x += s * 26) o.push(x); return o; };
+    const entry = slots(side), far = slots(-side);
+    const pe = entry.find((x) => (side < 0 ? x - I.CART_EXT >= c.l : x + I.CART_EXT <= c.r));
+    const trail = [];
+    if (pe != null) for (let dist = 104; trail.length < n - 1; dist += 26) { const x = pe + side * dist; if (x < lo || x > hi) break; trail.push(x); }
+    const A = pe != null ? [pe, ...trail] : [], B = far.length && entry.length ? [far[0], ...entry.slice(0, n - 1)] : [];
+    return { side, A, B, xs: A.length >= 2 || B.length <= A.length ? A : B };
+  };
+  test("the box at the left end, middle and right end of its card, in both walking directions: clear of the box, apart, facing the box, nobody past the puller — the entry-side arrangement when it fits two, the far-side puller only when it does not", () => {
     for (const bx of [126, 360, 594]) for (const d of [1, -1]) for (const n of [2, 3, 5]) {
-      const c = card(100, 700), b = box(bx, 52), res = I.spotsAround(b, c, d, n), w = `box ${bx} d ${d} n ${n}`;
-      assert.ok(res.spots.length >= Math.min(n, 2), w);
+      const c = card(100, 700), b = box(bx, 52), res = I.spotsAround(b, c, d, n), w = `box ${bx} d ${d} n ${n}`, a = arrangements(b, c, d, n);
+      assert.deepEqual(res.spots.map((s) => s.x), a.xs, `${w}: arrangement`);
+      const cx = b.x + b.w / 2;
       for (const s of res.spots) {
-        assert.ok(s.x >= c.l + 26 && s.x <= c.r - 26, `${w}: ${s.x} off the leg`);
+        assert.ok(s.x >= c.l + 26 && s.x <= c.r - 26, `${w}: ${s.x} off the card`);
         assert.ok(s.x <= b.x - 12 || s.x >= b.x + b.w + 12, `${w}: ${s.x} on the box`);
-        assert.equal(s.dir, s.x < b.x + b.w / 2 ? 1 : -1, `${w}: facing at ${s.x}`);
+        assert.equal(s.dir, s.x < cx ? 1 : -1, `${w}: facing at ${s.x}`);
       }
+      if (!res.spots.length) continue;
+      assert.equal(res.pullerSide, res.spots[0].side, w);
+      // the cart behind the puller (walking side) is on the card
+      const cartCx = res.spots[0].x - d * I.CART_D;
+      assert.ok(cartCx - 38 >= c.l && cartCx + 38 <= c.r, `${w}: halted cart ${cartCx} off the card`);
       const xs = res.spots.map((s) => s.x).sort((x, y) => x - y);
-      for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] >= 16, `${w}: ${xs} too close`);
+      for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] >= 18, `${w}: ${xs} too close`);
+      // no follower between the puller and the box on the puller's side
       const p = res.spots[0];
-      const cartL = p.dir > 0 ? p.x - I.CART_EXT : p.x + 11, cartR = p.dir > 0 ? p.x - 11 : p.x + I.CART_EXT;
-      assert.ok(cartL >= c.l && cartR <= c.r, `${w}: the halted cart at ${cartL}..${cartR} off the card`);
-      const sameSide = res.spots.filter((s) => s.side === p.side);
-      assert.ok(sameSide.every((s) => (p.side < 0 ? s.x >= p.x : s.x <= p.x)), `${w}: the puller is not outermost on his side`);
+      for (const s of res.spots.slice(1)) {
+        if (p.side < 0) assert.ok(s.x <= p.x || s.x >= b.x + b.w + 12, `${w}: follower past the puller`);
+        else assert.ok(s.x >= p.x || s.x <= b.x - 12, `${w}: follower past the puller`);
+      }
+      if (a.A.length >= 2) {
+        assert.equal(p.side, a.side, `${w}: puller on the side he comes from`);
+        assert.ok(res.spots.every((s) => s.side === a.side), `${w}: all on the entry side`);
+      }
     }
   });
-  test("the puller takes the side with cart room when the back side is full, and a card too narrow for the cart gives no picnic places", () => {
-    // box hard against the left end, walking right: the back (left) side
-    // has no cart room, so the puller sits on the right with the cart
-    // behind him away from the box
-    const res = I.spotsAround(box(126, 52), card(100, 700), 1, 4);
-    assert.equal(res.pullerSide, 1);
-    assert.equal(res.spots[0].dir, -1);
-    const res2 = I.spotsAround(box(622, 52), card(100, 700), -1, 4);
-    assert.equal(res2.pullerSide, -1);
-    assert.deepEqual(I.spotsAround(box(130, 52), card(100, 260), 1, 5).spots, [], "a 160 px card leaves no cart room beside a box at its left end");
-  });
-  test("nearest places first at 300, 400 and 600 px, box at either end or the middle: somebody touches the box's edge and nobody is stranded far from it", () => {
+  test("at 300, 400 and 600 px, box at either end or the middle: the chosen arrangement's puller touches the box's edge, or there are no places", () => {
     for (const W of [300, 400, 600]) for (const bx of [126, 100 + W / 2 - 26, 100 + W - 78]) for (const d of [1, -1]) {
-      const c = card(100, 100 + W), b = box(Math.round(bx), 52), res = I.spotsAround(b, c, d, 5), w = `W${W} box${bx} d${d}`;
-      assert.ok(res.spots.length >= 2, `${w}: ${JSON.stringify(res.spots)}`);
-      const nearest = Math.min(...res.spots.map((s) => (s.side < 0 ? b.x - s.x : s.x - (b.x + b.w))));
-      assert.ok(nearest <= 20, `${w}: nearest place is ${nearest}px from the box (far-end filling)`);
-      const farthest = Math.max(...res.spots.map((s) => (s.side < 0 ? b.x - s.x : s.x - (b.x + b.w))));
-      assert.ok(farthest <= 26 * res.spots.length, `${w}: farthest place ${farthest}px from the box`);
+      const c = card(100, 100 + W), b = box(Math.round(bx), 52), res = I.spotsAround(b, c, d, 5), w = `W${W} box${bx} d${d}`, a = arrangements(b, c, d, 5);
+      assert.deepEqual(res.spots.map((s) => s.x), a.xs, w);
+      if (!res.spots.length) continue;
+      const p = res.spots[0];
+      assert.ok(Math.abs((p.side < 0 ? b.x - p.x : p.x - (b.x + b.w))) <= 20, `${w}: puller at ${p.x} not at the box edge`);
       for (const s of res.spots) assert.ok(s.x >= c.l + 26 && s.x <= c.r - 26, `${w}: ${s.x} off the card`);
     }
+    assert.deepEqual(I.spotsAround(box(130, 52), card(100, 260), 1, 5).spots, [], "a 160 px card beside a box at its left end leaves no places");
   });
-  test("two people across a box face each other, whichever way the group walked in", () => {
-    for (const d of [1, -1]) {
-      const res = I.spotsAround(box(360, 52), card(100, 700), d, 5);
-      const left = res.spots.filter((s) => s.side < 0), right = res.spots.filter((s) => s.side > 0);
-      assert.ok(left.length && right.length, `d ${d}: both sides filled`);
-      assert.ok(left.every((s) => s.dir === 1) && right.every((s) => s.dir === -1), `d ${d}`);
-    }
+  test("a leg on a card too narrow for the cart is dropped (jumped over), wide legs stay inset", () => {
+    const narrow = { c: { l: 0, r: 150, width: 150 }, x0: 26, x1: 124, y: 0 };
+    const wide = { c: { l: 200, r: 600, width: 400 }, x0: 226, x1: 574, y: 0 };
+    const legs = [narrow, wide];
+    I.insetLegs(legs);
+    assert.deepEqual(legs, [wide], "the narrow leg is gone");
+    assert.ok(wide.x0 >= 284, "the wide leg starts far enough in for the whole cart");
   });
 });
 
@@ -320,6 +334,10 @@ describe("the sprites", () => {
     const step = (u, v) => ((v - u) % 360 + 360) % 360;
     assert.equal(step(rimAngle(I.CART[0], false), rimAngle(I.CART[1], false)), 45, "forwards: the mark steps 45 degrees a frame");
     assert.equal(step(rimAngle(I.CART[0], true), rimAngle(I.CART[1], true)), 315, "mirrored: the same step runs the other way");
+    // every step including the last to the first: two opposite marks
+    // swap places after four steps, so the pattern closes the circle
+    assert.deepEqual(I.cartFrame(4, { tarp: 1 }).slice(10), I.cartFrame(0, { tarp: 1 }).slice(10), "four steps of 45 degrees land on the starting picture");
+    assert.notDeepEqual(I.cartFrame(4, { tarp: 1 }).slice(10), I.cartFrame(1, { tarp: 1 }).slice(10), "the closed circle is the start, not an earlier step");
     assert.notDeepEqual(I.CART[0], I.CART_TARP[0], "the covered load differs");
     assert.ok(I.CART_TARP[0].slice(0, 5).join("").includes("P"), "the pale tarpaulin over the load");
     assert.ok(I.CART_RAIN[0].slice(10).join("").includes("m"), "mud flecks at the wheels in rain");
@@ -358,12 +376,21 @@ describe("the sprites", () => {
       assert.ok(Math.abs(hm.up - tm.up) <= 4, `frame ${f} mirrored: hand ${hm.up}px up, tip ${tm.up}px up`);
       assert.equal(hm.x - tm.x, I.CART_D, `frame ${f} mirrored: following distance ${hm.x - tm.x} (hand ${hm.x}, tip ${tm.x})`);
     }
-    // the pushing poses hold the cart ahead instead: front hand out
+    // the pushing poses hold the cart ahead instead: front hand out,
+    // at the cart's rear edge at the pushing distance (drawbar down)
     for (const f of [I.PUSH.a, I.PUSH.b, I.PUSH.jump]) {
       const torso = I.PULLER[f].slice(7, 13).join("");
       assert.ok(torso.includes("sss"), `push frame ${f} has its arms forward`);
     }
     assert.ok(I.PULLER.length > I.PUSH.jump, "the push frames exist in the puller's sheet");
+    let handMax = -1;
+    I.PULLER[I.PUSH.a].slice(7, 13).forEach((r) => { for (let x = 0; x < 14; x++) if (r[x] === "s") handMax = Math.max(handMax, x); });
+    let rearMin = 99;
+    I.CART_DOWN[0].slice(5, 10).forEach((r) => { for (let x = 0; x < 36; x++) if (r[x] !== ".") rearMin = Math.min(rearMin, x); });
+    assert.equal((handMax * 2 + 2 - 14) - (rearMin * 2 - 36), I.PUSH_D, "pushing hands meet the cart's rear edge");
+    assert.ok(I.PUSH_D < I.CART_D, "pushing stands closer than pulling");
+    assert.equal(I.CARTPARK_OFF - 140, I.PARK_DX, "the parked cart's centre sits PARK_DX from the door box centre");
+    assert.ok(I.PARK_DX - 38 > 20 + 15, "the parked cart stands clear of the house front");
   });
   test("overlays on their figures' outlined grids, on the same frame grid", () => {
     for (const [fig, ov] of [["puller", "pullerSnow"], ["puller", "pullerShades"], ["sticker", "stickerSnow"], ["child", "childSnow"], ["child", "childShades"]]) {
@@ -374,10 +401,11 @@ describe("the sprites", () => {
     }
   });
   test("heads down lowers the whole head, the puller's umbrella is in his free hand, and the horse leads the carriage", () => {
-    const eye = (f) => { for (let y = 0; y < 10; y++) { const x = f[y].indexOf("k"); if (x > 3) return [x, y]; } return null; };
-    const stand = eye(I.STICKER[I.FR.stand]), duck = eye(I.STICKER[I.FR.duck]);
-    assert.ok(duck && stand && duck[1] >= stand[1] + 2, `duck eye row ${duck} vs stand ${stand}: the face itself must drop`);
-    assert.ok(duck[0] > stand[0], "the duck leans forward");
+    for (const [frames, who] of [[I.STICKER, "sticker"], [I.WALKER_C, "walker C"], [I.PULLER, "puller"]]) {
+      const duckHead = frames[I.FR.duck].slice(2, 9).map((r) => r.slice(1) + ".");
+      assert.deepEqual(duckHead, frames[I.FR.stand].slice(0, 7), `${who}: the duck keeps the whole head (hair and cap included), two rows down`);
+      assert.notDeepEqual(frames[I.FR.duck].slice(2, 9), frames[I.FR.stand].slice(0, 7), `${who}: the duck leans forward`);
+    }
     // back torso: back hand at the drawbar (left columns), free front
     // hand at column 11; the umbrella shaft lands on the free hand
     assert.ok(I.PULLER[I.FR.stand][10][11] === "s", "the puller's free front hand is drawn");
@@ -400,7 +428,9 @@ describe("the sprites", () => {
     }
     const sel = S.selftest.actor.select;
     assert.ok(sel.includes('[data-sf-actor="puller"]'), sel);
-    assert.ok(SRC.includes('name: "puller"'), "the puller actor is made under the self-test name");
+    assert.ok(SRC.includes('name: "puller"'), "the puller's actor name is spelled out for the self-test descriptor");
+    assert.ok(SRC.includes("CAST[kind].name || kind"), "the other actors are named by their kind");
+    assert.ok(!SRC.includes("a: cart,"), "no dead cart field on its controller");
     assert.ok(SRC.includes("run.wear(st.el"), "the stick is pinned the way propDrop can take it down");
     assert.ok(!SRC.includes("FR.look, m.a.d"), "no adult frame number is posed on the child");
     assert.doesNotMatch(SRC, /getHours|getMinutes|Date\.now|new Date|setTimeout|setInterval|addEventListener|fetch\(|import\s*\(/);

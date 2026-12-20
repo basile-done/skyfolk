@@ -1,4 +1,4 @@
-Small hours: the packed cart under its cover by the door, boots beside it, one adult checking it by lantern light | vatertag-de:day,clear-night,night,rising,9
+Small hours: the packed cart under its cover by the door, boots by the step, one adult checking it by lantern light | vatertag-de:day,clear-night,night,rising,9
 Dawn: loading the cart at the door, then the group sets out pulling it | vatertag-de:day,sunny,dawn,mild,10
 Morning: the outing on foot, the puller towing the Bollerwagen heaped with its picnic, the group walking behind the cart | vatertag-de:day,sunny,morning,mild,14
 Morning, second sequence: a walker with a walking stick pauses on the way | vatertag-de:day,sunny,morning,mild,15
@@ -6,7 +6,7 @@ Morning, third sequence (shoot at 40,48): the horse-drawn carriage passes on its
 Afternoon: the picnic halt, the checked cloth spread, the cart beside it, bread handed round, then packed up and on | vatertag-de:day,sunny,afternoon,mild,17
 Afternoon, heat: the picnic becomes a rest in the tree's shade | vatertag-de:day,sunny,afternoon,hot,32
 Dusk: walking home with the lantern lit | vatertag-de:day,partlycloudy,dusk,rising:0,mild,15
-Evening: the cart pushed to the door and unloaded, the boots set beside it, the puller in through the doorway | vatertag-de:day,clear-night,night,rising:0,11
+Evening: the cart pushed to the door and unloaded beside the doorway, the boots set by the step, the puller in through the doorway | vatertag-de:day,clear-night,night,rising:0,11
 Rain: the tarpaulin over the load, umbrellas up, mud flecks at the wheels | vatertag-de:day,rainy,morning,cool,11
 Storm: no carriage; the group shelters heads-down and hurries on with the covered cart | vatertag-de:day,lightning-rainy,morning,mild,13
 Snow: the cart pulled through the snow, snow on their heads | vatertag-de:day,snowy,morning,freezing,-2
