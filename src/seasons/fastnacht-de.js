@@ -432,7 +432,7 @@ function bottomSpots(side, n, width, gap = 48) {
 // has room for a group; else null (scenes fall back to the bottom edge).
 function decorOn(X, d, h = ROOM) {
   const on = propLeg(X.run, d, h);
-  return on && on.box && on.leg.x1 - on.leg.x0 >= 200 ? on : null;
+  return on && on.box && Math.abs(on.leg.x1 - on.leg.x0) >= 170 ? on : null;
 }
 // A stop for a group of n on the whole card (on) or the bottom edge.
 function stopOn(X, on, x, action, n = 1) {
