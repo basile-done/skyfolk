@@ -1,0 +1,7 @@
+Entry (Germany), 11 May, dusk, cold: the cover laid ready beside the pots | eisheilige-de:day:0,partlycloudy,dusk,cold,5
+Entry (Germany), 13 May, dawn, frost: rime on the cover, a corner lifted | eisheilige-de:day:2,sunny,dawn,freezing,-2
+Entry (Germany), 15 May (Kalte Sophie), morning: watering, the seedlings still behind the glass | eisheilige-de:day:4,sunny,morning,mild,17
+Entry (Germany), 15 May, evening, frost: the cover goes on by lantern | eisheilige-de:day:4,clear-night,night,rising:0,freezing,-1
+Entry (Germany), 16 May, morning: the seedlings set in with the trowel | eisheilige-de:after,sunny,morning,mild,16
+The real date (15 May 2028, a Monday) | eisheilige-de,2028-05-15,sunny,morning
+The real date (16 May 2028, the day after) | eisheilige-de,2028-05-16,sunny,morning

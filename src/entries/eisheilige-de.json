@@ -1,0 +1,11 @@
+{
+  "id": "eisheilige-de",
+  "show": "ijsheiligen-nl",
+  "name": "Eisheilige",
+  "aka": ["Eismänner", "Kalte Sophie"],
+  "cultures": ["germany"],
+  "region": "nationwide",
+  "date": ["fixed", 5, 11, 5, 15],
+  "parts": { "lead": 0, "after": 1 },
+  "since": "0.3.3"
+}

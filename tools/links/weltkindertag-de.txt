@@ -1,0 +1,4 @@
+Entry (Germany, western states and Thuringia), afternoon, cloudy: kite, bubbles, balloons, hopscotch | weltkindertag-de:day,cloudy,afternoon,cool,15
+Entry (Germany, western states and Thuringia), morning, rain: raincoats and puddles | weltkindertag-de:day,rainy,morning,cool,12
+Entry (Germany, western states and Thuringia), evening: the lit kite tail | weltkindertag-de:day,clear-night,night,rising:0,cool,11
+The real date (20 September 2028, a Wednesday) | weltkindertag-de,2028-09-20,sunny,afternoon

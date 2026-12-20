@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.3
+
+More of the Germany calendar:
+
+- Regional: **Vogelhochzeit** (the Sorbs of Lusatia, in Saxony and
+  Brandenburg; 25 January: the empty plate on the windowsill on the eve,
+  the pastry birds in the morning, the magpie bride and the raven groom)
+  and **Fasnet** (Baden-Württemberg and Bavarian Swabia; the Wednesday
+  before Lent to Ash Wednesday: carved masks, the nightshirt parade, the
+  fools' tree, the fools' leap on Monday, the purses washed).
+- **Eisheilige** (11 to 15 May, and the 16th): the show of the Dutch
+  IJsheiligen on the German dates. Nationwide.
+- Regional: **Kindertag** (1 June; the eastern states) and
+  **Weltkindertag** (20 September; the western states and Thuringia), both
+  with the show of the Romanian 1 Iunie.
+- Manual install: two new show files and five about files
+  (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js`).
+
 ## 0.3.2
 
 Eighteen more shows for the United States calendar (#86):
