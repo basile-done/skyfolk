@@ -13,7 +13,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "osterraederlauf-de";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, OR_PAL, ADULT, KIND, PEOPLE, people, WHEEL_WET, WHEEL_BARE, WHEEL_LIT, WHEEL_BURNT, CART, plan, stageFor, spotFor, glowOf, slopeY, hillGeom, GLOW_MAX, LIT_C, CARRY } = I;
+const { ART, OR_PAL, ADULT, KIND, PEOPLE, people, WHEEL_WET, WHEEL_BARE, WHEEL_LIT, WHEEL_BURNT, CART, plan, stageFor, spotFor, glowOf, slopeY, hillGeom, hillOK, GLOW_MAX, LIT_C, CARRY } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.part === "lead" ? b.daysToDay : b.dayIndex]; };
 const base = { family: "clear", band: "cool", condition: "sunny", rising: null, wet: 0 };
 const lead = (phase, o = {}, st = {}) => plan({ ...base, part: "lead", phase, dayIndex: 0, daysToDay: 1, partDays: 1, ...o }, st);
@@ -102,33 +102,37 @@ describe("osterraederlauf-de: where figures stand", () => {
   const boxAt = (x) => ({ x, y: 204, w: 248, h: 96 });
   test("beside a centred box both sides have room, clear of the box, facing it", () => {
     const b = boxAt(176);
-    assert.deepEqual(spotFor(b, L, -1, 26), { x: 150, face: 1, side: -1 });
-    assert.deepEqual(spotFor(b, L, 1, 26), { x: 450, face: -1, side: 1 });
+    assert.deepEqual(spotFor(b, L, -1, 26), { x: 150, face: 1 });
+    assert.deepEqual(spotFor(b, L, 1, 26), { x: 450, face: -1 });
   });
   test("with the box at the leg's left end the figure moves to the side with room instead of clamping onto the box; mirrored at the right end", () => {
-    assert.deepEqual(spotFor(boxAt(126), L, -1, 26), { x: 400, face: -1, side: 1 });
-    assert.deepEqual(spotFor(boxAt(226), L, 1, 26), { x: 200, face: 1, side: -1 });
+    assert.deepEqual(spotFor(boxAt(126), L, -1, 26), { x: 400, face: -1 });
+    assert.deepEqual(spotFor(boxAt(226), L, 1, 26), { x: 200, face: 1 });
   });
   test("no two figures stand within 36 px, and with both sides taken or out of room the figure is left out, never placed on the box", () => {
     const b = boxAt(176);
     assert.equal(spotFor(b, L, 1, 26, [450, 150]), null);
     assert.equal(spotFor(b, L, -1, 26, [150, 450]), null);
-    assert.deepEqual(spotFor(b, L, 1, 26, [450]), { x: 150, face: 1, side: -1 }, "the other side with room is used instead");
+    assert.deepEqual(spotFor(b, L, 1, 26, [450]), { x: 150, face: 1 }, "the other side with room is used instead");
     assert.equal(spotFor(boxAt(126), { x0: 126, x1: 220, y: 300 }, -1, 26, []), null, "a narrow leg with the box over most of it leaves the figure out");
     for (const bx of [126, 176, 226]) for (const pref of [1, -1]) {
       const s = spotFor(boxAt(bx), L, pref, 26);
       if (s) assert.ok(s.x < bx || s.x > bx + 248, `clear of the box at ${bx}`);
     }
   });
-  test("the slope falls at least 50 px from the wheel's start to its stop, and burnt wheels lie beyond the nets where no rolling wheel stops", () => {
-    const b = { x: 100, y: 200, w: 290, h: 104 }, g = hillGeom(290);
-    const yStart = slopeY(b, b.x + g.start), yEnd = slopeY(b, b.x + g.end);
-    assert.ok(yEnd - yStart >= 50, `fall ${yEnd - yStart}`);
-    assert.ok(yEnd <= b.y + b.h - 4, "the stop is at the foot of the slope");
-    assert.ok(g.burnt[0] > g.nets, "burnt wheels beyond the nets");
-    assert.ok(g.burnt[0] - 19 > g.end + 19, "a new wheel stopping at the nets touches no burnt wheel");
-    assert.ok(g.burnt[1] + 19 <= 290 + 6, "the burnt pile stays on the card");
-    assert.ok(g.end - g.start >= 120, `travel ${g.end - g.start} on a 290px slope box`);
+  test("the hill fits only from a width that only grows: on every hill width the slope falls at least 50 px, the wheel travels at least 70 px and stops hard against the nets, and the burnt wheel appears where it stopped", () => {
+    assert.deepEqual([238, 250, 300, 345, 390, 480, 716].map((cw) => hillOK(cw - 16)), [false, false, true, true, true, true, true], "238-250 px cards take the bottom edge, wider ones the hill, whatever grows next stays hill");
+    for (const cw of [300, 345, 390, 480, 716]) {
+      const W = cw - 16, b = { x: 100, y: 200, w: W, h: 104 }, g = hillGeom(W);
+      const yStart = slopeY(b, b.x + g.start), yEnd = slopeY(b, b.x + g.end);
+      assert.ok(yEnd - yStart >= 50, `card ${cw}: fall ${yEnd - yStart}`);
+      assert.ok(yEnd <= b.y + b.h - 4, `card ${cw}: the stop is at the foot of the slope`);
+      assert.ok(g.end - g.start >= 70, `card ${cw}: travel ${g.end - g.start}`);
+      assert.equal(g.nets - g.end, 36, `card ${cw}: nets against the stop`);
+      assert.equal(g.burnt[0], g.end, `card ${cw}: the burnt wheel appears where the burning one stopped`);
+      assert.ok(g.burnt[0] + 20 <= W + 4, `card ${cw}: the burnt pile stays on the card`);
+      assert.ok(g.flat >= g.start + 17, `card ${cw}: the flat top holds the wheel`);
+    }
   });
 });
 
@@ -182,12 +186,15 @@ describe("osterraederlauf-de: the art", () => {
     assert.notDeepEqual(CART[0].slice(16), CART[1].slice(16), "the legs step");
     assert.notDeepEqual(CART[0].slice(17, 28), CART[1].slice(17, 28), "the bed wheels turn");
     assert.equal(CART[0][13][48], "b", "the horse's body at the front (right, direction of travel)");
-    assert.equal(CART[0][15][11], "q", "the bed behind the horse (left)");
-    assert.equal(CART[0][8][11], "k", "the cargo wheel's hub on the bed");
-    assert.equal(CART[0][2][11], "c", "the cargo wheel's oak rim, the same wheel as elsewhere");
+    assert.equal(CART[0][15][20], "q", "the bed behind the horse (left)");
+    assert.equal(CART[0][8][11], "b", "the cargo wheel's hub, the stage wheel's own drawing");
+    assert.equal(CART[0][2][11], "b", "the cargo wheel's oak rim, the same size and colour as the stage wheel's");
+    assert.equal(CART[0][27][37], "k", "a hoof on the ground line");
+    assert.equal(CART[1][27][34], "k", "the stepping hoof reaches the same ground line");
+    assert.equal(CART[0][27][9], "a", "the bed wheel stands on that line too");
     assert.ok(count(CART[0], "s") >= 4 && count(CART[0], "k") >= 4, "the driver aboard");
     assert.ok(count(CART[0], "a") >= 12, "shafts and bed-wheel spokes");
-    assert.ok(count(CART[0], "c") >= 12, "the big oak wheel on the bed");
+    assert.ok(count(CART[0], "b") >= 25, "the big oak wheel on the bed, rim and spokes");
     assert.equal(count(CART[0], "E") + count(CART[0], "F") + count(CART[0], "e"), 0, "no flame on the cart");
   });
   test("every person's face is skin and an eye in every tint, before and after the fire scenes; the laden walk keeps its arms", () => {
