@@ -255,6 +255,31 @@ function spotsOf(E, s, W, full) {
   };
 }
 
+// The way in along the cards: St Nicholas and his helper walk along the card nearest the stage's far
+// end (never the doorstep's own), hop onto the stage at `far` and walk on to the door; they leave the
+// same way. The leg on that card ends where it is nearest `far` and starts up to WAY.walk px before,
+// in the stage's walking direction (-s) where that card has room, else the other way. Cards with less
+// than `tall` px above them, too far off, or with under WAY.min px to walk are not used.
+// → { c, x0, x1, y } or null (one card only, or none near: the stage's own card is walked alone).
+const WAY = { walk: 150, min: 90, pad: 26, dx: 170, dy: 220 };
+function wayIn(cards, home, far, y, s, tall) {
+  let best = null, cost = Infinity;
+  for (const c of cards || []) {
+    if (c === home || (c.el && c.el === home.el) || c.room < tall) continue;
+    const lo = c.l + WAY.pad, hi = c.r - WAY.pad;
+    if (hi - lo < WAY.min) continue;
+    const xe = Math.min(hi, Math.max(lo, far)), ye = c.top - (c.cap ? 2 : 0), dx = Math.abs(xe - far), dy = Math.abs(ye - y);
+    if (dx > WAY.dx || dy > WAY.dy || (dy < 8 && dx < 24)) continue;
+    const room = { 1: hi - xe, "-1": xe - lo }, d = room[s] >= WAY.min ? s : room[-s] >= WAY.min ? -s : 0;
+    if (!d) continue;
+    const k = Math.hypot(dx, dy) + (d === s ? 0 : 80);
+    if (k < cost) { cost = k; best = { c, x0: xe + d * Math.min(WAY.walk, room[d]), x1: xe, y: ye }; }
+  }
+  return best;
+}
+// How far a walker goes on the way in to the spot x: along the way, the hop, the stage. → px.
+const wayLength = (st, x) => (st.way ? Math.abs(st.way.x1 - st.way.x0) + Math.hypot(st.far - st.way.x1, st.y - st.way.y) : 0) + Math.abs(x - st.far);
+
 // ---- sizes and places on the house
 const hw = (S) => ({ kid: S.kidT.w, kid2: S.kidS.w, bishop: S.bishop.w, rup: S.rup.w, bootA: S.bootA.w, bootB: S.bootB.w });
 // Pixel places in the box (open on the right; mirrored when the box opens to the left).
@@ -308,28 +333,44 @@ function doorstep(run, ctx, p, D) {
   });
   return run.nkHouse;
 }
-// The doorstep's data to `data` (several fields at once) by a cross-fade of ms, never a cut. → Promise.
+// The doorstep's data to `data` (several fields at once) over ms, never a cut and never a dip: the box
+// drawn anew fades in over the old one, which stays at full strength under it and goes once the new
+// one is fully there. The house is opaque, so what the two share (house, lamp, an unchanged boot)
+// never pales; only what changes (the door, a boot) turns. A call while a fade runs waits. → Promise.
 function houseTo(run, data, ms = 300) {
   const d = propLive(run.nkHouse);
   if (!d) return Promise.resolve(true);
   if (d.fading) return d.fading.then(() => houseTo(run, data, ms));
   const same = (a, b) => (Array.isArray(a) ? a.join() === b.join() : a === b), diff = Object.keys(data).filter((k) => !same(d.data[k], data[k]));
   if (!diff.length) return Promise.resolve(true);
-  for (const k of diff.slice(1)) d.data[k] = data[k];
-  return fadeFrame(run, d, data[diff[0]], ms, diff[0]);
+  const old = new Map([...d.boxes].map(([c, b]) => [c, b.el])), fades = [];
+  for (const k of diff) d.data[k] = data[k];
+  DECOR.redraw(d);
+  for (const [c, b] of DECOR.state === "shown" ? d.boxes : []) {
+    const e = old.get(c);
+    if (!e || e === b.el) continue;
+    d.g.insertBefore(e, b.el);
+    fades.push(run.fx(b.el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out", fill: "backwards" }).finished);
+  }
+  const done = () => { d.fading = null; for (const e of old.values()) if (![...d.boxes.values()].some((b) => b.el === e)) e.remove(); return !d.dead && !run.dead; };
+  return (d.fading = Promise.all(fades).then(done, done));
 }
 // Wait (up to ms) until the doorstep has its box on the card.
 async function boxed(run, ms) {
   for (let t = 0; propLive(run.nkHouse) && !firstBox(run.nkHouse) && t < ms; t += 100) if (!(await run.sleep(100))) return false;
   return true;
 }
-// The doorstep only where a stage fits beside it: else it leaves and comes on another card (once),
-// else the window plays on the bottom edge without it (never the boots twice). → false once the run ended.
+// The doorstep only where a stage fits beside it, with a walk in along the cards (a way from the next
+// card, or WAY.min px on its own card before the helper's spot): else it leaves and comes on another card
+// (once; there a stage that fits is kept), else the window plays on the bottom edge without it (never
+// the boots twice). → false once the run ended.
+const walkOk = (st) => !!st && (!!st.way || Math.abs(st.far - st.line.rup) >= WAY.min);
 async function placeHouse(run, ctx, p, D) {
   if (run.nkHouse && run.nkHouse.dead && !run.nkHouse.leaving) run.nkHouse = null; // not drawn (the show is not due): the bottom edge
   for (let n = 0; ; n++) {
     if (!(await boxed(run, 1500))) return false;
-    if (!propLive(run.nkHouse) || stageOn(run, D)) return true;
+    const st = propLive(run.nkHouse) ? stageOn(run, D) : null;
+    if (!propLive(run.nkHouse) || (st && (n || walkOk(st)))) return true;
     run.nkAvoid = [...(run.nkAvoid || []), run.nkCard];
     await DECOR.retire(run.nkHouse);
     run.nkHouse = undefined;
@@ -348,13 +389,14 @@ function stageOn(run, D) {
     if (!pick) return null;
     D.stage = pick;
     const { s, full } = pick, c = box.card, E = s > 0 ? box.x + box.w : box.x, far = s > 0 ? c.r - MARGIN : c.l + MARGIN;
-    return { mode: "card", s, E, y: on.leg.y, far, full, leg: { c, x0: far, x1: E, y: on.leg.y }, box, c, W, ...spotsOf(E, s, W, full) };
+    const way = wayIn(DECOR.forPass(run.owner), c, far, on.leg.y, s, S.bishop.h);
+    return { mode: "card", s, E, y: on.leg.y, far, full, way, leg: { c, x0: far, x1: E, y: on.leg.y }, box, c, W, ...spotsOf(E, s, W, full) };
   }
   if (run.nkHouse) return null; // on its way out
   const vw = innerWidth, s = D.edge || (Math.random() < 0.5 ? 1 : -1);
   D.edge = s;
   const ax = s > 0 ? 8 + S.bootA.w / 2 : vw - 8 - S.bootA.w / 2, E = ax + s * (S.bootA.w / 2 + 2), L = stages(W).full;
-  const reach = lineWidth(L.items, L.gaps) + 70, far = Math.max(-36, Math.min(vw + 36, E + s * reach));
+  const reach = lineWidth(L.items, L.gaps) + WAY.walk, far = Math.max(-36, Math.min(vw + 36, E + s * reach));
   return { mode: "edge", s, E, y: innerHeight - 2, far, full: true, leg: null, W, ax, ...spotsOf(E, s, W, true) };
 }
 // One scene on that stage: the cast of castPass and the stage manager.
@@ -365,7 +407,7 @@ async function onStage(run, ctx, D, o, body) {
   if (st.mode === "card" && !(await houseTo(run, { flip: st.s < 0 }, 600))) return false;
   if (!run.calm() || run.dead) return false; // a scroll or a dialog since the play began: no cast now
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY || 1.5 : 1;
-  const cfg = { side: -st.s, legs: st.leg ? [st.leg] : null, speed: (o.speed || 48) * k, cycle: 520 / k, stand: 5, jump: o.jump != null ? o.jump : 4 };
+  const cfg = { side: -st.s, legs: st.leg ? (st.way ? [st.way, st.leg] : [st.leg]) : null, speed: (o.speed || 48) * k, cycle: 520 / k, stand: 5, jump: o.jump != null ? o.jump : 4 };
   return castPass(run, cfg, async (C) => body(C, st, look, k));
 }
 
@@ -622,15 +664,39 @@ async function bagTo(run, C, st, A, to, ms = 560) {
   turn(run, C, A, "rup", A.rup, RUP.stand, -st.s);
   return pin(kid, S.bag, 0, KID_HAND.up[0] + 1, KID_HAND.up[1] - 2, "bag");
 }
-// He and his helper come from the card's far end (he first, the helper a step behind) and leave there
-// again at walking pace, the helper first, so that neither walks into the other.
-const arrive = (run, C, st, A, key, x, speed) => { const a = A[key]; C.place(a, st.far, st.y, -st.s); turn(run, C, A, key, a, -1, -st.s); a.el.style.opacity = "0"; return walkOn(C, st.leg, a, x, speed); };
+// He and his helper come along the cards (stageOn's way: the next card, a hop onto the doorstep's card
+// at its far end, on to the door; without a way from that far end), he first, the helper a step
+// behind; they leave the same way at walking pace, the helper first, so that neither walks into the other.
+const hopLift = (x0, y0, x1, y1) => 24 + Math.abs(x1 - x0) * 0.15 + Math.max(0, y0 - y1) * 0.3;
+async function arrive(run, C, st, A, key, x, speed) {
+  const a = A[key], w = st.way;
+  if (!w) { C.place(a, st.far, st.y, -st.s); turn(run, C, A, key, a, -1, -st.s); a.el.style.opacity = "0"; return walkOn(C, st.leg, a, x, speed); }
+  const d = Math.sign(w.x1 - w.x0) || -st.s;
+  C.place(a, w.x0, w.y, d); turn(run, C, A, key, a, -1, d); a.el.style.opacity = "0";
+  if (!(await walkOn(C, w, a, w.x1, speed))) return false;
+  if (!(await C.jump(a, st.far, st.y, hopLift(w.x1, w.y, st.far, st.y), 4))) return false;
+  C.land(a, st.leg);
+  turn(run, C, A, key, a, -1, -st.s);
+  return Math.abs(x - a.x) > 1 ? C.walk(a, st.leg, x, speed) : true;
+}
+async function leave(run, C, st, A, key, speed) {
+  const a = A[key], w = st.way;
+  turn(run, C, A, key, a, -1, st.s);
+  if (!w) return walkOff(C, st.leg, a, st.far, speed);
+  if (Math.abs(st.far - a.x) > 1 && !(await C.walk(a, st.leg, st.far, speed))) return false;
+  if (!(await C.jump(a, w.x1, w.y, hopLift(st.far, st.y, w.x1, w.y), 4))) return false;
+  C.land(a, w);
+  turn(run, C, A, key, a, -1, Math.sign(w.x0 - w.x1) || st.s);
+  return walkOff(C, w, a, w.x0, speed);
+}
+// The helper's step behind: longer where both hop, so that he lands only once the saint has walked on.
+const behind = (st, k) => (st.way ? 2000 : 1300) / k;
 async function walkOnBoth(run, C, st, A, k) {
-  await $(Promise.all([arrive(run, C, st, A, "bishop", st.line.bishop, 46 * k), C.wait(1300).then((ok) => ok && arrive(run, C, st, A, "rup", st.line.rup, 46 * k))]).then(all));
+  await $(Promise.all([arrive(run, C, st, A, "bishop", st.line.bishop, 46 * k), C.wait(behind(st, k)).then((ok) => ok && arrive(run, C, st, A, "rup", st.line.rup, 46 * k))]).then(all));
 }
 async function walkOffBoth(run, C, st, A, k) {
   turn(run, C, A, "bishop", A.bishop, -1, st.s); turn(run, C, A, "rup", A.rup, -1, st.s);
-  await $(Promise.all([walkOff(C, st.leg, A.rup, st.far, 46 * k), walkOff(C, st.leg, A.bishop, st.far, 46 * k)]).then(all));
+  await $(Promise.all([leave(run, C, st, A, "rup", 46 * k), (st.way ? C.wait(1100 / k) : Promise.resolve(true)).then((ok) => ok && leave(run, C, st, A, "bishop", 46 * k))]).then(all));
 }
 SCENE.visit = (run, ctx, p, D) => onStage(run, ctx, D, { speed: 46 }, async (C, st, look, k) => {
   const S = sprites(), L = st.line, A = actors(run, ctx, C, st, look, pickSpots(L, ["kid", "kid2", "bishop", "rup"].filter((id) => st.full || id !== "kid2")));
@@ -644,7 +710,7 @@ SCENE.visit = (run, ctx, p, D) => onStage(run, ctx, D, { speed: 46 }, async (C, 
   // 3. the question, the book open on his near arm
   turn(run, C, A, "bishop", A.bishop, BISHOP.ask, -st.s);
   for (const a of [A.kid, A.kid2].filter(Boolean)) bobs(run, a, 2);
-  await $(C.wait(3800));
+  await $(C.wait(2400));
   turn(run, C, A, "bishop", A.bishop, BISHOP.stand, -st.s); await $(C.wait(400));
   // 4. a bag for each child: the first is passed on to the younger one, the second stays with the older
   const bag1 = await bagTo(run, C, st, A, "kid");
@@ -664,7 +730,7 @@ SCENE.visit = (run, ctx, p, D) => onStage(run, ctx, D, { speed: 46 }, async (C, 
     await $(C.wait(1500));
   }
   await bagTo(run, C, st, A, "kid");
-  await $(C.wait(1200));
+  await $(C.wait(600));
   // 5. he raises his hand; the children hold their bags up
   turn(run, C, A, "bishop", A.bishop, BISHOP.wave, -st.s);
   for (const a of [A.kid, A.kid2].filter(Boolean)) { C.pose(a, KID.up, st.s); bobs(run, a, 1); }
@@ -721,5 +787,5 @@ defineSeason({
     actor: { name: "St Nicholas", select: '[data-sf-actor="bishop"]' },
     decor: { name: "the doorstep", id: "doorstep", min: 1 },
   },
-  internals: { ART, SCENES, CAST, plan, standLine, lineWidth, stages, pickSide, chooseStage, spotsOf, umbrellaFits, weatherOf, bootFrame, houseFrame, geo, sprites, DULL, POLISHED, FULL, EMPTIED, AWAY, GAPS, MARGIN, UMB, DOORS, HOUSE_NOTE },
+  internals: { ART, SCENES, CAST, plan, wayIn, wayLength, WAY, standLine, lineWidth, stages, pickSide, chooseStage, spotsOf, umbrellaFits, weatherOf, bootFrame, houseFrame, geo, sprites, DULL, POLISHED, FULL, EMPTIED, AWAY, GAPS, MARGIN, UMB, DOORS, HOUSE_NOTE },
 });

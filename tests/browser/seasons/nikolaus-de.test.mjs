@@ -38,20 +38,52 @@ const onEachOther = (p, ms) => p.evaluate(async (ms) => {
   return { over: Object.entries(runs).filter(([, r]) => r.max >= 1000).map(([k, r]) => `${k} ${Math.round(r.max)} ms`), seen: [...seen] };
 }, ms);
 
+// From the saint's first step for ms: how far each of the two walks at full strength (opacity over 0.9)
+// before he first stands still for 1.5 s (the way in), and the doorstep's lowest strength: at every
+// moment its most opaque box (a change fades the new box in over the old one, never both at half).
+const visitWalk = (p, ms) => p.evaluate(async (ms) => {
+  const walk = {}, t0 = performance.now(), at = (n) => { const el = __seen(n)[0]; if (!el || parseFloat(getComputedStyle(el).opacity) <= 0.9) return null; const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.bottom]; };
+  let house = 1;
+  while (performance.now() - t0 < ms) {
+    const now = performance.now();
+    for (const n of ["bishop", "rup"]) {
+      const w = walk[n] || (walk[n] = { px: 0, last: null, still: null, done: false }), q = at(n);
+      if (w.done || !q) continue;
+      if (w.last) { const d = Math.hypot(q[0] - w.last[0], q[1] - w.last[1]); w.px += d; if (d < 0.5) { w.still = w.still ?? now; if (w.px > 0 && now - w.still >= 1500) w.done = true; } else w.still = null; }
+      w.last = q;
+    }
+    const boxes = T.decor("doorstep").flatMap((g) => [...g.querySelectorAll(".db")]);
+    if (boxes.length) house = Math.min(house, Math.max(...boxes.map((b) => parseFloat(getComputedStyle(b).opacity))));
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return { bishop: Math.round(walk.bishop ? walk.bishop.px : 0), rup: Math.round(walk.rup ? walk.rup.px : 0), house: +house.toFixed(2) };
+}, ms);
+
 describe("nikolaus-de", () => {
   h.test("the afternoon: the saint and his helper come to the door, and both children hold a bag of their own", async (p) => {
     await house(p); await install(p);
     assert.equal(await boots(p), 2, "two boots");
     assert.deepEqual(await ctxOf(p), ["day", "afternoon"]);
-    await until(p, () => __seen("bishop").length && __seen("rup").length, null, 20000);
+    await until(p, () => __seen("bishop").length, null, 20000);
+    const w = await visitWalk(p, 14000);
+    assert.ok(w.bishop >= 120 && w.rup >= 100, `walked in along the cards: ${JSON.stringify(w)}`);
+    assert.ok(w.house >= 0.99, `the doorstep never pales: ${JSON.stringify(w)}`);
     await until(p, () => ["kid", "kid2"].every((n) => __seen(n).some((a) => a.querySelector('[data-look="bag"]'))), null, 60000);
   }, { mode: "window", cfg: cfg("day", "sunny", "afternoon"), timeout: 120000 });
+
+  h.test("the afternoon at 390 px: the saint and his helper walk in along the cards, the doorstep never pales", async (p) => {
+    await house(p); await install(p);
+    await until(p, () => __seen("bishop").length, null, 20000);
+    const w = await visitWalk(p, 14000);
+    assert.ok(w.bishop >= 120 && w.rup >= 100, `walked in along the cards: ${JSON.stringify(w)}`);
+    assert.ok(w.house >= 0.99, `the doorstep never pales: ${JSON.stringify(w)}`);
+  }, { mode: "window", viewport: PHONE, cfg: cfg("day", "sunny", "afternoon"), timeout: 120000 });
 
   h.test("the afternoon at 390 px: nobody stands or walks on anybody, all four seen", async (p) => {
     await house(p); await install(p);
     const r = await onEachOther(p, 45000);
     assert.deepEqual(r.over, [], JSON.stringify(r));
-    for (const n of ["bishop", "rup", "kid"]) assert.ok(r.seen.includes(n), `${n} seen: ${r.seen}`);
+    for (const n of ["bishop", "rup", "kid", "kid2"]) assert.ok(r.seen.includes(n), `${n} seen: ${r.seen}`);
   }, { mode: "window", viewport: PHONE, cfg: cfg("day", "sunny", "afternoon"), timeout: 120000 });
 
   h.test("the morning at 390 px: the two children find the boots, apart from each other", async (p) => {
@@ -100,11 +132,12 @@ describe("nikolaus-de", () => {
   h.test("no cards: the visit on the bottom edge, the boots there and no doorstep, nobody on anybody", async (p) => {
     await install(p);
     await until(p, () => __seen("boot-a").length && __seen("bishop").length, null, 20000);
+    assert.ok(await p.evaluate(() => __seen("bishop").concat(__seen("boot-a")).every((a) => Math.abs(a.getBoundingClientRect().bottom - innerHeight) <= 6)), "along the bottom edge");
     const r = await onEachOther(p, 35000);
     assert.deepEqual(r.over, [], JSON.stringify(r));
     for (const n of ["bishop", "rup", "kid", "kid2"]) assert.ok(r.seen.includes(n), `${n} seen: ${r.seen}`);
     assert.equal(await p.evaluate(() => T.decor("doorstep").length), 0, "no doorstep as well");
-    assert.ok(await p.evaluate(() => __seen("bishop").concat(__seen("boot-a")).every((a) => Math.abs(a.getBoundingClientRect().bottom - innerHeight) <= 6) || !__seen("bishop").length), "along the bottom edge");
+    assert.ok(await p.evaluate(() => __seen("bishop").concat(__seen("boot-a")).every((a) => Math.abs(a.getBoundingClientRect().bottom - innerHeight) <= 6)), "along the bottom edge");
   }, { mode: "window", cfg: cfg("day", "sunny", "afternoon"), query: { tiles: "0", stack: "0" }, timeout: 120000 });
 
   h.test("on its real dates (5 Dec is the eve)", async (p) => {

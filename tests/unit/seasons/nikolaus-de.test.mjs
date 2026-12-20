@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("nikolaus-de");
-const { ART, SCENES, plan, standLine, lineWidth, stages, pickSide, chooseStage, spotsOf, umbrellaFits, bootFrame, houseFrame, DOORS, DULL, POLISHED, FULL, EMPTIED, GAPS, MARGIN } = S.internals;
+const { ART, SCENES, plan, standLine, lineWidth, stages, pickSide, chooseStage, spotsOf, umbrellaFits, bootFrame, houseFrame, wayIn, wayLength, WAY, DOORS, DULL, POLISHED, FULL, EMPTIED, GAPS, MARGIN } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["small", "dawn", "morning", "afternoon", "dusk", "night"];
 const ph = (phase) => (phase === "small" ? { phase: "night", rising: true } : phase === "night" ? { phase: "night", rising: false } : { phase });
@@ -177,5 +177,39 @@ describe("Nikolaus: the sprites", () => {
     assert.equal(f.length, DOORS * 4);
     assert.equal(houseFrame(5, 1, 1), 5 + DOORS + 2 * DOORS);
     for (const [a, b] of [[2, 5], [3, 4], [0, 1]]) assert.notDeepEqual(f[houseFrame(a, 0, 0)], f[houseFrame(b, 0, 0)], `door ${a} and ${b} differ`);
+  });
+});
+
+describe("Nikolaus: the way in along the cards", () => {
+  const home = { el: "home", l: 0, r: 400, top: 300, room: 120 };
+  const far = 400 - MARGIN, y = 300;
+  test("the next card in the row: walked towards the door, ending nearest the stage's far end", () => {
+    const next = { el: "next", l: 416, r: 800, top: 280, room: 120 }, w = wayIn([home, next], home, far, y, 1, 64);
+    assert.equal(w.c, next);
+    assert.equal(w.x1, 416 + WAY.pad);
+    assert.ok(w.x0 > w.x1 && w.x0 - w.x1 >= WAY.min, JSON.stringify(w));
+  });
+  test("a card stacked above (one column): walked the other way, to the end above the far end", () => {
+    const above = { el: "above", l: 0, r: 400, top: 120, room: 120 }, w = wayIn([home, above], home, far, y, 1, 64);
+    assert.equal(w.c, above);
+    assert.equal(w.x1, 400 - WAY.pad);
+    assert.ok(w.x1 - w.x0 >= WAY.min, JSON.stringify(w));
+  });
+  test("never the doorstep's own card, nor one too low under the card above, too far or too short", () => {
+    assert.equal(wayIn([home], home, far, y, 1, 64), null);
+    assert.equal(wayIn([home, { el: "x", l: 416, r: 800, top: 280, room: 30 }], home, far, y, 1, 64), null, "no room above it");
+    assert.equal(wayIn([home, { el: "x", l: 700, r: 900, top: 300, room: 120 }], home, far, y, 1, 64), null, "too far along");
+    assert.equal(wayIn([home, { el: "x", l: 0, r: 400, top: 900, room: 120 }], home, far, y, 1, 64), null, "too far down");
+    assert.equal(wayIn([home, { el: "x", l: 416, r: 520, top: 280, room: 120 }], home, far, y, 1, 64), null, "too short to walk");
+  });
+  test("with a way, each figure walks well over its own width to its spot; the farthest spot still a walk", () => {
+    const next = { el: "next", l: 416, r: 800, top: 280, room: 120 }, st = { far, y, way: wayIn([home, next], home, far, y, 1, 64) };
+    assert.ok(wayLength(st, far) >= WAY.min + 30, `${wayLength(st, far)} px`);
+  });
+});
+
+describe("Nikolaus: the doorstep's changes never dip", () => {
+  test("every frame of the house is opaque across its box (but the two 1 px side strips), so the new picture fades in over the old at full strength", () => {
+    for (const [i, f] of ART.house.frames.entries()) for (const [y, row] of f.entries()) for (let x = 1; x < row.length - 1; x++) assert.notEqual(row[x], ".", `frame ${i} at ${x},${y}`);
   });
 });
