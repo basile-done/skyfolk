@@ -679,7 +679,7 @@ async function arrive(run, C, st, A, key, x, speed) {
   turn(run, C, A, key, a, -1, -st.s);
   return Math.abs(x - a.x) > 1 ? C.walk(a, st.leg, x, speed) : true;
 }
-async function leave(run, C, st, A, key, speed) {
+async function walkAway(run, C, st, A, key, speed) {
   const a = A[key], w = st.way;
   turn(run, C, A, key, a, -1, st.s);
   if (!w) return walkOff(C, st.leg, a, st.far, speed);
@@ -696,7 +696,7 @@ async function walkOnBoth(run, C, st, A, k) {
 }
 async function walkOffBoth(run, C, st, A, k) {
   turn(run, C, A, "bishop", A.bishop, -1, st.s); turn(run, C, A, "rup", A.rup, -1, st.s);
-  await $(Promise.all([leave(run, C, st, A, "rup", 46 * k), (st.way ? C.wait(1100 / k) : Promise.resolve(true)).then((ok) => ok && leave(run, C, st, A, "bishop", 46 * k))]).then(all));
+  await $(Promise.all([walkAway(run, C, st, A, "rup", 46 * k), (st.way ? C.wait(1100 / k) : Promise.resolve(true)).then((ok) => ok && walkAway(run, C, st, A, "bishop", 46 * k))]).then(all));
 }
 SCENE.visit = (run, ctx, p, D) => onStage(run, ctx, D, { speed: 46 }, async (C, st, look, k) => {
   const S = sprites(), L = st.line, A = actors(run, ctx, C, st, look, pickSpots(L, ["kid", "kid2", "bishop", "rup"].filter((id) => st.full || id !== "kid2")));
