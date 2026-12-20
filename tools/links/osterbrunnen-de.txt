@@ -1,0 +1,16 @@
+Good Friday: quiet, the keeper alone | osterbrunnen-de:lead:0,sunny,afternoon,mild,12
+Good Friday at night: the keeper with his lantern | osterbrunnen-de:lead:0,clear-night,night,cool,4
+Holy Saturday morning: the keeper tidies, a visitor watches | osterbrunnen-de:lead:1,sunny,morning,mild,12
+Holy Saturday at dusk: tidying alone | osterbrunnen-de:lead:1,sunny,dusk,mild,10
+Easter Sunday dawn: the grown-ups look up | osterbrunnen-de:day,sunny,dawn,mild,8
+Easter Sunday afternoon: the family at the well | osterbrunnen-de:day,sunny,afternoon,mild,17
+Easter Sunday in rain: wet crown, umbrellas | osterbrunnen-de:day,rainy,afternoon,cool,9
+Easter Sunday at night: the lantern round | osterbrunnen-de:day,clear-night,night,cool,6
+After Easter, a couple | osterbrunnen-de:after:0,sunny,afternoon,mild,15
+After Easter, a lone visitor walks round | osterbrunnen-de:after:2,sunny,afternoon,mild,15
+After Easter, two neighbours meet | osterbrunnen-de:after:3,sunny,afternoon,mild,15
+After Easter, in snow | osterbrunnen-de:after:1,snowy,morning,freezing,-6
+After Easter, in wind | osterbrunnen-de:after:4,windy,afternoon,cool,10
+After Easter, in fog | osterbrunnen-de:after:5,fog,morning,cool,8
+After Easter, in heat | osterbrunnen-de:after:6,sunny,afternoon,hot,33
+Easter Sunday at phone width: the family | osterbrunnen-de:day,sunny,afternoon,mild,17
