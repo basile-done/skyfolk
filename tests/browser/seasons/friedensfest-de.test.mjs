@@ -52,6 +52,12 @@ describe("Friedensfest", () => {
     await until(p, () => __decoF("friedenstafel", "friedenstafel") === sfTest.season("friedensfest-de").internals.ffTableFrameOf("bare", "L"), null, 60000);
   }, opts(cfg({ condition: "sunny", phase: "dawn", rising: true })));
 
+  h.test("dawn: the bowls are laid at the table, from whichever end has a place", async (p) => {
+    await install(p);
+    await until(p, () => __marks().bowlsLaid === true, null, 60000);
+    await until(p, () => [sfTest.season("friedensfest-de").internals.ffTableFrameOf("bareBowls", "L"), sfTest.season("friedensfest-de").internals.ffTableFrameOf("bareBowls", "R")].includes(__decoF("friedenstafel", "friedenstafel")), null, 30000);
+  }, opts(cfg({ condition: "sunny", phase: "dawn", rising: true })));
+
   h.test("morning heart: the clergy stand clear of the table together, sit among the others, and the bowl travels hand to hand", async (p) => {
     await install(p);
     await until(p, () => __seen("pastor").length === 1 && __seen("priest").length === 1, null, 30000);
@@ -169,17 +175,36 @@ describe("Friedensfest", () => {
     assert.ok(range >= 0 && range < 8, `the bowl waited: ${range}px`);
   }, opts(cfg({ condition: "lightning-rainy", phase: "morning", rising: true })));
 
-  h.test("no cards: the table stays fixed at the bottom (scenery, not an actor), the bowl travelling", async (p) => {
+  h.test("no cards: the table stays fixed at the bottom (scenery, not an actor), across plays", async (p) => {
     await install(p);
     await until(p, () => __fixedW() >= 150 && __seen("pastor").length === 1, null, 30000);
     assert.equal(await p.evaluate(() => __seen("table").length), 0, "the fixed table is no actor that vanishes each play");
-    await p.evaluate(() => { window.__dishXs = []; });
-    await until(p, () => {
-      const d = __seen("dish")[0];
-      if (d) { const x = __cx(__rect(d)); if (!window.__dishXs.length || Math.abs(x - window.__dishXs[window.__dishXs.length - 1]) > 3) window.__dishXs.push(x); }
-      return window.__dishXs.length > 1 && Math.max(...window.__dishXs) - Math.min(...window.__dishXs) > 100;
-    }, null, 90000);
+    // Sample through the end of this play and into the next (a new
+    // dish actor): the same fixed element must never go away between.
+    const res = await p.evaluate(async () => {
+      const fixedEl = document.querySelector("[data-ff-table]");
+      let gone = false; const dishes = new Set();
+      for (let t = 0; t < 90000; t += 120) {
+        if (document.querySelector("[data-ff-table]") !== fixedEl || __fixedW() < 150) gone = true;
+        const d = __seen("dish")[0]; if (d) dishes.add(d);
+        if (dishes.size >= 2) break;
+        await __sleep(120);
+      }
+      return { gone, plays: dishes.size, same: document.querySelector("[data-ff-table]") === fixedEl };
+    });
+    assert.ok(res.plays >= 2, `a second play began (dish actors seen: ${res.plays})`);
+    assert.equal(res.gone, false, "the fixed table never went away between plays");
+    assert.equal(res.same, true, "the same fixed table element stayed the whole window");
   }, opts(cfg(morning), { query: { tiles: "0", stack: "0" } }));
+
+  h.test("afternoon at phone width: the parent and the boy fit beside the lawn and the roll is handed over", async (p) => {
+    await install(p);
+    await until(p, () => {
+      const pa = __seen("parent")[0], bo = __seen("boy")[0];
+      if (!pa || !bo) return false;
+      return __seen("roll").length > 0 || __frameOf(bo.querySelector("img")) === 10;
+    }, null, 120000);
+  }, opts(cfg({ condition: "sunny", phase: "afternoon" }), { viewport: PHONE }));
 
   h.test("a phone at 390px: the clergy stand apart and the long table still plays", async (p) => {
     await install(p);

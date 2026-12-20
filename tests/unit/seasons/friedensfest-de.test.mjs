@@ -108,7 +108,7 @@ describe("the long table", () => {
     // sizes agree: a seated head stands about two thirds as high above the
     // card top as a standing figure (table sunk 6 px into its card)
     const topRow = seated.findIndex((r) => /[^.]/.test(r));
-    const seatedHigh = I.FF_TABLE_H - (topRow + 1) * 2 - 6, standingHigh = I.ART.pastor.scale * I.ART.pastor.frames[0].length + 4;
+    const seatedHigh = I.FF_TABLE_H - (topRow + 1) * 2 - 6, standingHigh = (I.ART.pastor.scale || 2) * I.ART.pastor.frames[0].length + 4;
     const ratio = seatedHigh / standingHigh;
     assert.ok(ratio > 0.55 && ratio < 0.8, `seated head ${seatedHigh}px of standing ${standingHigh}px`);
     // the front bench figure reads from behind: hair, neck, shoulders, collar
@@ -136,12 +136,15 @@ describe("the long table", () => {
     assert.ok(!pass[row].slice(43, 52).includes("."), `arm to arm hand to hand: ${pass[row].slice(43, 52)}`);
     assert.equal(pass[row][43], "3", "the receiving hand reaches to the giver");
     assert.ok(seated[row].slice(43, 52).includes("."), "at rest the arms are down");
-    // the bowl actor travels seat to seat (browser); its midway is the seat midpoint
-    const box = { x: 100, w: 180 };
-    assert.equal((I.ffSeatScreen(box, 2) + I.ffSeatScreen(box, 3)) / 2, 100 + (40 + 1 + 54 + 1) * 2 / 2, "the midway");
-    // the figure on the front bench passes the bowl too (priest, front place 0)
-    assert.equal(pass[12][26], "3", "the front clergy hand reaches to the cloth");
-    assert.equal(seated[12][26], "c", "at rest the front hand is down (bare cloth there)");
+    // the bowl actor travels seat to seat (browser test)
+    // The front clergy (front place 0, art x22) reaches only at the
+    // nearest handoff (pass0, seats 12-26), a row below ear and hair.
+    const pass0 = frame("pass0");
+    assert.equal(pass0[13][26], "3", "the front clergy hand reaches to the cloth at pass0");
+    assert.equal(pass0[12][19], "3", "the ear at the hair's foot is not covered by the arm");
+    assert.equal(pass0[11][22], "k", "the hair above the arm is not covered");
+    assert.equal(pass[13][26], "c", "at pass2 the front clergy does not reach (bare cloth there)");
+    assert.equal(seated[13][26], "c", "at rest the front hand is down (bare cloth there)");
     for (const st of ["pass0", "pass1", "pass3", "pass4"]) assert.notEqual(chars(frame(st)), chars(seated), st);
   });
   test("nobody frozen: between bowls one breaks bread, one turns a head, one nods, one at a time", () => {
@@ -151,13 +154,13 @@ describe("the long table", () => {
     assert.notEqual(chars(frame("idleTurn")), chars(frame("idleNod")));
     assert.ok(frame("idleBreak").join("").includes("q"), "the broken piece in the hands");
   });
-  test("in a storm the guests duck and hold both cloth corners; weather is drawn only over people who are there", () => {
+  test("in a storm the guests duck and one holds the cloth's left corner; weather is drawn only over people who are there", () => {
     const storm = frame("storm"), seated = frame("seated");
     assert.notEqual(chars(storm), chars(seated), "ducked heads in the storm");
     const topRow = (f) => f.findIndex((r) => /[^.]/.test(r));
     assert.ok(topRow(storm) > topRow(seated), "heads ducked down");
     assert.ok("1234".includes(storm[11][3]), "a visible hand on the left cloth corner");
-    assert.ok("1234".includes(storm[11][86]), "a visible hand on the right cloth corner");
+    assert.equal(storm[11][86], "h", "no right-corner hand inside the last guest's own torso");
     assert.equal(seated[11][3], ".", "no hand there at rest");
     const hud = (stage, wet, head = "L") => { const i = I.ffOverlayOf(stage, wet, head); return i < 0 ? null : I.ART.tHud.frames[i]; };
     const snow = hud("seated", "snow");
@@ -169,6 +172,8 @@ describe("the long table", () => {
     assert.ok(hud("seated", "rain").join("").includes("u"), "umbrellas over the pairs");
     assert.ok(!hud("empty", "rain")[1].slice(10, 28).includes("u"), "no umbrella over the pair with the empty place");
     assert.ok(hud("bare", "lit").join("").includes("y"), "lanterns stand on the cloth ends");
+    assert.equal(hud("seated", "lit")[10][85], ".", "the right lantern is clear of the last guest's chest");
+    assert.equal(hud("seated", "lit")[14][85], "y", "the right lantern stands below their torso, at the cloth's end");
     const hot = hud("bare", "hot");
     assert.ok(chars(hot).includes("v") && !chars(hot).includes("r"), "a jug on the cloth, no parasol over nobody");
     assert.equal(hud("seated", "hot")[2][17], "r", "the parasol over seated people");
@@ -226,28 +231,34 @@ describe("the living sign and the roll", () => {
 
 describe("places, exits and the second side", () => {
   test("narrow cards: places are counted where they really fit, never clamped onto one spot", () => {
-    // card widths from the review, the table (180 px) at the left end, the
-    // middle and the right end; the leg is the card 26 px in at each end
-    for (const w of [150, 220, 260, 300, 350, 400, 480, 600]) {
-      const leg = { x0: 26, x1: w - 26 };
-      for (const boxX of [leg.x0 + 4, (w - 180) / 2, leg.x1 - 180 - 4]) {
-        const box = { x: boxX, w: 180 };
-        for (const side of ["L", "R"]) {
-          const spots = I.ffSideSpots(leg, box, side, 4);
-          assert.equal(new Set(spots).size, spots.length, `${w} box@${boxX} ${side}: no two on one spot`);
-          for (let i = 1; i < spots.length; i++) assert.ok(Math.abs(spots[i] - spots[i - 1]) >= 30, `${w} ${side}: at least 30 px apart`);
-          for (const x of spots) {
-            assert.ok(x >= leg.x0 + 18 && x <= leg.x1 - 18, `${w} ${side} x${x}: on the leg, not clamped past its end`);
-            assert.ok(x <= box.x - 20 || x >= box.x + box.w + 20, `${w} ${side} x${x}: clear of the table`);
-          }
+    // The box is where ffTableAt really puts it (flush opposite the
+    // head, inset 4, clamped like zoneBox0), the leg is the card 26 px
+    // in at each end: the places at the head end for that real box.
+    const leg = (w) => ({ x0: 26, x1: w - 26 });
+    const boxAt = (w, headLeft) => {
+      const x = Math.min(w - 4 - 180, Math.max(4, w * I.ffTableAt(w, headLeft) - 90));
+      return { x, w: 180 };
+    };
+    for (const w of [220, 260, 300, 350, 400, 480, 600]) {
+      for (const headLeft of [true, false]) {
+        const L = leg(w), box = boxAt(w, headLeft), side = headLeft ? "L" : "R";
+        const spots = I.ffSideSpots(L, box, side, 4);
+        assert.equal(new Set(spots).size, spots.length, `${w} head@${box.x} ${side}: no two on one spot`);
+        for (let i = 1; i < spots.length; i++) assert.ok(Math.abs(spots[i] - spots[i - 1]) >= 30, `${w} ${side}: at least 30 px apart`);
+        for (const x of spots) {
+          assert.ok(x >= L.x0 + 18 && x <= L.x1 - 18, `${w} ${side} x${x}: on the leg, not clamped past its end`);
+          assert.ok(x <= box.x - 20 || x >= box.x + box.w + 20, `${w} ${side} x${x}: clear of the table`);
         }
       }
     }
-    const leg = (w) => ({ x0: 26, x1: w - 26 }), mid = (w) => ({ x: (w - 180) / 2, w: 180 });
-    assert.ok(I.ffSideSpots(leg(600), mid(600), "L", 4).length >= 2, "a wide card has two head places");
-    assert.ok(I.ffSideSpots(leg(400), mid(400), "R", 4).length >= 2, "a 400 px card has two places at the right end");
-    assert.equal(I.ffSideSpots(leg(220), mid(220), "L", 4).length, 0, "a 220 px card, table centred: nobody fits at the head (fewer figures, bottom edge)");
-    assert.equal(I.ffSideSpots(leg(300), { x: 30, w: 180 }, "R", 4).length, 1, "a 300 px card, table at the left: one place at the right");
+    assert.ok(I.ffSideSpots(leg(600), boxAt(600, true), "L", 4).length >= 2, "a wide card has two head places");
+    assert.ok(I.ffSideSpots(leg(400), boxAt(400, false), "R", 4).length >= 2, "a 400 px card has two places at the right end");
+    assert.equal(I.ffSideSpots(leg(220), boxAt(220, true), "L", 4).length, 0, "a 220 px card: nobody fits at the head");
+    assert.equal(I.FF_TABLE_MINW, 260, "cards under 260 px are never decorated (no flicker)");
+    assert.equal(I.ffSideSpots(leg(260), boxAt(260, true), "L", 4).length, 1, "a 260 px card, head left: one place, greetings in turn");
+    assert.equal(I.ffSideSpots(leg(260), boxAt(260, false), "R", 4).length, 1, "a 260 px card, head right: one place");
+    assert.ok(I.ffRoomFor(false) >= I.FF_FIG_H, "a dry card has room for the tallest figure");
+    assert.ok(I.FF_FIG_H + 16 === I.ffRoomFor(true), "a wet card also fits the umbrella over that figure");
   });
   test("the second side: head right puts the clergy places and the bowl's start at the far end", () => {
     assert.deepEqual(I.ffBowlOrder(true), [0, 1, 2, 3, 4, 5], "head left: the bowl starts at place 0");
@@ -274,7 +285,7 @@ describe("the cast", () => {
       seen.add(key);
       assert.equal(f.length, 11, who);
       const adult = I.FF_PEOPLE[who][2] === "adult";
-      assert.deepEqual([f[0][0].length, f[0].length], adult ? [12, 17] : [10, 14], who);
+      assert.deepEqual([f[0][0].length, f[0].length], adult ? [12, 25] : [10, 18], who);
       const all = chars(f);
       assert.ok(!/[A-Z]/.test(all.replace(/K/g, "")), `${who}: every template letter tinted`);
     }

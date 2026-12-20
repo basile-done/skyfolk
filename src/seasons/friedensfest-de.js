@@ -7,12 +7,23 @@ const FF_PAL = {
   i: "#c8ccd2", j: "#e3b23c", m: "#f4ead0", t: "#9a5a2c", h: "#3f5f8f", f: "#2f6b4f",
   p: "#ee6a9a", q: "#d9a55c", x: "#a3213f", c: "#fbfaf4", C: "#e6ddc8", K: "#232020", E: "#2c6e35",
 };
-// Adults 12x17, kids 10x14, facing right (tinted per figure).
+// Adults 12x25, kids 10x18, facing right (tinted per figure): scale-2
+// figures with the seated people's head size, tall through their legs
+// and body (top 15 rows adult / 12 kid, then the legs).
 const FF_AD_TOP = [
   "....HHHH....", "...HHHHHH...", "...HHsssss..", "...Hssskss..", "...HHsssss..", "....ssss....",
-  "...CCCCCC...", "..CCCCCCCC..", "..ACCCCCCAs.", "..sCCCCCC...", "...CCCCCC...", "...LLLLLL...",
+  "...CCCCCC...", "..CCCCCCCC..", "..ACCCCCCAs.", "..sCCCCCC...", "...CCCCCC...", "...CCCCCC...",
+  "...CCCCCC...", "...CCCCCC...", "...LLLLLL...",
 ];
-const FF_AD_LEGS = {
+// Short legs stretched downwards: stride rows repeat, tucked pad.
+const ffLongLegs = (sets, n) => Object.fromEntries(Object.entries(sets).map(([k, rows]) => {
+  if (/^\.+$/.test(rows.at(-1))) return [k, [...rows, ...Array(n - rows.length).fill(rows.at(-1))]];
+  const mid = rows.slice(1, -1), out = [rows[0]];
+  for (let i = 0; i < n - 2; i++) out.push(mid[Math.min(mid.length - 1, Math.floor(i * mid.length / (n - 2)))]);
+  out.push(rows.at(-1));
+  return [k, out];
+}));
+const FF_AD_LEGS = ffLongLegs({
   a: ["...LL..LL...", "..KK....KK..", "..KK....KK..", ".KK......KK.", ".BB......BBB"],
   pass: ["....LLLL....", "....KKK.....", "....KKK.....", "....KK......", "....BBB....."],
   b: ["...LL..LL...", "...KK...KK..", "...KK....KK.", "..KK.....KK.", "..BB.....BBB"],
@@ -20,16 +31,9 @@ const FF_AD_LEGS = {
   stand: ["...LL..LL...", "...KK..KK...", "...KK..KK...", "...KK..KK...", "..BBB..BBB.."],
   jump: ["..LL...LL...", ".KK.....KK..", ".BB......BB.", "............", "............"],
   slip: [".LL......LL.", "KK........KK", "KK........KK", "BB........BB", "............"],
-};
-const FF_COAT_LEGS = {
-  a: ["...kk..kk...", "..kk....kk..", "..kk....kk..", ".kk......kk.", ".kk......kkk"],
-  pass: ["....kkkk....", "....kkk.....", "....kkk.....", "....kk......", "....kkk....."],
-  b: ["...kk..kk...", "...kk...kk..", "...kk....kk.", "..kk.....kk.", "..kk.....kkk"],
-  pass2: ["....kkkk....", ".....kkk....", ".....kk.....", ".....kk.....", ".....kkk...."],
-  stand: ["...kk..kk...", "...kk..kk...", "...kk..kk...", "...kk..kk...", "..kkk..kkk.."],
-  jump: ["..kk...kk...", ".kk.....kk..", ".kk......kk.", "............", "............"],
-  slip: [".kk......kk.", "kk........kk", "kk........kk", "kk........kk", "............"],
-};
+}, 10);
+// Coat legs: same shapes, in k.
+const FF_COAT_LEGS = Object.fromEntries(Object.entries(FF_AD_LEGS).map(([k, rows]) => [k, rows.map((r) => r.replace(/[LKB]/g, "k"))]));
 const FF_AD_ARMS = {
   swing: { 8: "..CCCCCCCAs.", 9: "..sACCCCC..." },
   up: { 6: ".s.CCCCCC.s.", 7: ".ACCCCCCCCA.", 8: "...CCCCCC...", 9: "...CCCCCC..." },
@@ -44,9 +48,9 @@ const FF_AD_HAIR = {
 };
 const FF_KD_TOP = [
   "...HHHH...", "..HHHHHH..", "..HHssss..", "..Hssskss.", "..HHssss..",
-  "...CCCC...", "..CCCCCC..", "..ACCCCAs.", "..sCCCC...", "...LLLL...",
+  "...CCCC...", "..CCCCCC..", "..ACCCCAs.", "..sCCCC...", "...CCCC...", "...CCCC...", "...LLLL...",
 ];
-const FF_KD_LEGS = {
+const FF_KD_LEGS = ffLongLegs({
   a: ["..LL..LL..", ".KK....KK.", ".KK....KK.", ".BB....BBB"],
   pass: ["...LLL....", "...KKK....", "...KK.....", "...BBB...."],
   b: ["..LL..LL..", "..KK...KK.", "..KK...KK.", "..BB...BBB"],
@@ -54,7 +58,7 @@ const FF_KD_LEGS = {
   stand: ["..LL..LL..", "..KK..KK..", "..KK..KK..", ".BBB..BBB."],
   jump: [".LL...LL..", ".BB....BB.", "..........", ".........."],
   slip: ["LL......LL", "KK......KK", "BB......BB", ".........."],
-};
+}, 6);
 const FF_KD_ARMS = {
   swing: { 7: "..CCCCCAs.", 8: "..sACCC..." },
   up: { 5: ".s.CCCC.s.", 6: ".ACCCCCCA.", 7: "...CCCC...", 8: "...CCCC..." },
@@ -92,10 +96,10 @@ const FF_PEOPLE = {
   girlB: [ffKid("ponytail"), { H: "y", C: "v", A: "v", L: "r", K: "s", B: "n", s: "4" }, "kid"],
 };
 const ffFrames = (who) => tint(FF_PEOPLE[who][0], FF_PEOPLE[who][1], "s");
-const FF_FIT = { adult: { umbrella: [6, -24], mouth: [9, 15] }, kid: { umbrella: [5, -27], mouth: [6, 14] } };
+const FF_FIT = { adult: { umbrella: [4, -16], mouth: [6, 10] }, kid: { umbrella: [2, -18], mouth: [4, 10] } };
 
 // ---- the long table (88x20 art, 180x44 screen): six behind the cloth,
-// two in front seen from behind; low against the scale-3 standing cast.
+// two in front seen from behind; low against the scale-2 standing cast.
 const FF_TW = 88, FF_TH = 20, FF_TOPY = 12; // FF_TOPY: the cloth's top row
 const FF_SEATS = [12, 26, 40, 54, 68, 82]; // behind places, art x of the centre
 const FF_FRONT = [22, 66]; // front bench places
@@ -126,7 +130,7 @@ function ffBust(P, H, cx, sp, o = {}) {
   else if (o.arm === "giveL") { H(cx - 10, cx - 5, 10 + dy, sp.top); P(cx - 11, 10 + dy, sp.skin); }
   else if (o.arm === "break") { P(cx - 3, 11 + dy, sp.skin); P(cx + 3, 11 + dy, sp.skin); H(cx - 1, cx + 1, 10 + dy, "q"); }
   else if (o.arm === "cornerL") { H(cx - 8, cx - 5, 11, sp.top); P(cx - 9, 11, sp.skin); }
-  else if (o.arm === "cornerR") { H(cx + 1, cx + 3, 11, sp.top); P(cx + 4, 11, sp.skin); }
+  // No cornerR arm: it would land inside the last guest's own torso.
   else { P(cx - 6, 11 + dy, sp.skin); P(cx + 6, 11 + dy, sp.skin); }
 }
 function ffFrontBack(P, H, cx, sp, o = {}) {
@@ -137,7 +141,7 @@ function ffFrontBack(P, H, cx, sp, o = {}) {
   H(cx - 2, cx + 1, hy + 5, sp.skin); // the neck below the hair, seen from behind
   for (let r = hy + 6; r <= 17; r++) H(cx - 6, cx + 5, r, sp.top);
   if (sp.collar) { P(cx - 1, hy + 5, "n"); P(cx, hy + 5, "n"); }
-  if (o.arm === "reach") { H(cx - 4, cx + 3, hy + 4, sp.top); P(cx + 4, hy + 4, sp.skin); }
+  if (o.arm === "reach") { H(cx - 4, cx + 3, hy + 5, sp.top); P(cx + 4, hy + 5, sp.skin); } // a row below ear and hair
   else P(cx + 5, hy + 7, sp.skin);
 }
 function ffTableBase(P, H, V, o = {}) {
@@ -176,7 +180,7 @@ function ffTableFrame(stage, head = "L") {
       if (stage === "idleBreak" && i === 2) o.arm = "break";
       if (stage === "idleTurn" && i === 4) o.turn = "L";
       if (stage === "idleNod" && i === 1) o.nod = true;
-      if (duck) { o.duck = true; if (i === 0) o.arm = "cornerL"; if (i === 5) o.arm = "cornerR"; }
+      if (duck) { o.duck = true; if (i === 0) o.arm = "cornerL"; }
       ffBust(P, H, cx, sp, o);
     });
     if (stage === "empty") { // the free place: an empty chair back
@@ -194,7 +198,13 @@ function ffTableFrame(stage, head = "L") {
     if (frontClergyGone && i === clergyFront) return;
     const sp = i === clergyFront ? FF_CLERGY_FRONT : FF_FRONT_PEOPLE[i];
     const o = {};
-    if (stage.startsWith("pass") && i === clergyFront) o.arm = "reach"; // the front bench passes the bowl too
+    // The front clergy reaches only at the handoff nearest to them
+    // (the pass whose midpoint is closest to their front place).
+    if (stage.startsWith("pass") && i === clergyFront) {
+      let near = 0;
+      for (let j = 1; j < 5; j++) if (Math.abs((FF_SEATS[j] + FF_SEATS[j + 1]) / 2 - cx) < Math.abs((FF_SEATS[near] + FF_SEATS[near + 1]) / 2 - cx)) near = j;
+      if (+stage.slice(4) === near) o.arm = "reach";
+    }
     if (stage === "idleTurn" && i === 1) o.turn = "R";
     if (stage === "idleNod" && i === 0) o.nod = true;
     if (duck) o.nod = true;
@@ -235,9 +245,10 @@ function ffTableOverlay(kind, variant = 0, head = "L") {
       P(X(mx), Y(1), "k"); V(X(mx), Y(2), 9, "k");
     }
   } else if (kind === "lit") {
-    for (const x of [2, FF_TW - 5]) {
-      H(X(x), X(x + 2), Y(8), "k"); H(X(x), X(x + 2), Y(9), "y"); H(X(x), X(x + 2), Y(10), "j"); H(X(x), X(x + 2), Y(11), "k");
-      P(X(x - 1), Y(9), "j"); P(X(x + 3), Y(10), "y");
+    // Right lantern below the last guest's torso, clear of their chest.
+    for (const [x, r0] of [[2, 8], [FF_TW - 5, 12]]) {
+      H(X(x), X(x + 2), Y(r0), "k"); H(X(x), X(x + 2), Y(r0 + 1), "y"); H(X(x), X(x + 2), Y(r0 + 2), "j"); H(X(x), X(x + 2), Y(r0 + 3), "k");
+      P(X(x - 1), Y(r0 + 1), "j"); P(X(x + 3), Y(r0 + 2), "y");
     }
   } else if (kind === "hot") {
     if (behind.length) { H(X(4), X(28), Y(1), "r"); H(X(7), X(25), Y(0), "p"); V(X(16), Y(2), 10, "k"); }
@@ -321,7 +332,7 @@ function ffLawnFrameOf(stage, wet = "dry") {
 const FF_OVERLAY_FRAMES = FF_HUD_KINDS.flatMap((k) => ["L", "R"].flatMap((h) => [0, 1, 2, 3].map((v) => ffTableOverlay(k, v, h))));
 const ffArt = (frames, o = {}) => ({ frames, pal: FF_PAL, ...o });
 const ART = {};
-for (const k of Object.keys(FF_PEOPLE)) { ART[k] = ffArt(ffFrames(k), { scale: 3 }); ART[k + "Snow"] = ffArt(snowTop(ffFrames(k), { rel: true }), { ring: false, scale: 3 }); }
+for (const k of Object.keys(FF_PEOPLE)) { ART[k] = ffArt(ffFrames(k)); ART[k + "Snow"] = ffArt(snowTop(ffFrames(k), { rel: true }), { ring: false }); }
 Object.assign(ART, {
   friedenstafel: ffArt(FF_TABLE_FRAMES),
   tHud: ffArt(FF_OVERLAY_FRAMES, { ring: false }),
@@ -329,7 +340,7 @@ Object.assign(ART, {
   dish: ffArt(Array(7).fill(FF_BOWL)),
   roll: ffArt(Array(7).fill(FF_ROLL)),
   plank: ffArt([FF_PLANK]),
-  bowlStack: ffArt([FF_BOWLSTACK], { scale: 3 }),
+  bowlStack: ffArt([FF_BOWLSTACK]),
 });
 const sprites = lazyArt(ART);
 
@@ -371,10 +382,25 @@ const ffBowlOrder = (headLeft) => headLeft ? [0, 1, 2, 3, 4, 5] : [5, 4, 3, 2, 1
 
 // ---- staging: same card/head all day (diary); places must really fit.
 const FF_TABLE_W = 180, FF_TABLE_H = 44, FF_LAWN_W = 188, FF_LAWN_H = 116;
-const FF_HOLD = { adult: { plank: [0, 24], bowlStack: [5, 17] }, kid: { plank: [-3, 18], bowlStack: [0, 14] } };
+// 260 px: the flush table still leaves one head place beside it.
+const FF_TABLE_MINW = 260;
+// Room over a card: tallest figure 54 px, plus its umbrella in rain.
+const FF_FIG_H = 54, ffRoomFor = (wet) => wet ? FF_FIG_H + 16 : FF_FIG_H + 2;
+// Hand places at scale 2 (the carry hand is at art row 8, 18 px down).
+const FF_HOLD = { adult: { plank: [-4, 15], bowlStack: [3, 11] } };
+// Table place on its card: flush opposite the head.
+const ffTableAt = (cardW, headLeft) => headLeft
+  ? Math.min(0.85, Math.max(0.5, (cardW - FF_TABLE_W / 2 - 6) / cardW))
+  : Math.min(0.5, Math.max(0.15, (FF_TABLE_W / 2 + 6) / cardW));
 function ffCardFor(run, needW, roomH) {
-  const c = pickCard(DECOR.forDecor(run.owner), needW, { room: roomH, tall: roomH, own: ownCard(run) });
-  return c && c.width >= needW && (c.room == null || c.room >= roomH) ? c : null;
+  const cards = DECOR.forDecor(run.owner), avoid = [];
+  for (let i = 0; i < cards.length; i++) {
+    const c = pickCard(cards, needW, { room: roomH, tall: roomH, own: ownCard(run), avoid });
+    if (!c) return null;
+    if (c.width >= needW && (c.room == null || c.room >= roomH)) return c;
+    avoid.push(c.el); // not tall enough: try the next card
+  }
+  return null;
 }
 // Places beside a box on a leg (pure).
 function ffSideSpots(leg, box, side, count, spacing = 34) {
@@ -402,7 +428,7 @@ function ffDress(X, kind, o = {}) {
   const { run, S, look } = X, F = FF_FIT[FF_PEOPLE[kind][2]];
   return (el) => {
     LOOKS.dress(run, el, look, { umbrella: o.umbrella === false ? null : F.umbrella, strips: { snow: S[kind + "Snow"] }, glow: o.glow == null ? 90 : o.glow, mouth: F.mouth, sweat: o.sweat });
-    if (o.prop) { const h = FF_HOLD[FF_PEOPLE[kind][2]][o.prop] || [0, 14]; run.wear(el, S[o.prop], h[0], h[1], "prop"); }
+    if (o.prop) { const h = (FF_HOLD[FF_PEOPLE[kind][2]] || {})[o.prop] || [0, 14]; run.wear(el, S[o.prop], h[0], h[1], "prop"); }
   };
 }
 function ffActor(X, C, kind, name, o = {}) {
@@ -413,9 +439,10 @@ const ffHold = (C, a, f, dir, ms) => $(C.hold([[a, f, dir]], ms, 300));
 const ffMark = (X, k, v = true) => diaryMark(X.D, k, v);
 function ffTableDecor(X, card, stage) {
   const { run, S } = X, sp = S.friedenstafel;
-  const at = X.head === "L" ? Math.min(0.85, Math.max(0.5, (card.width - FF_TABLE_W / 2 - 6) / card.width)) : Math.min(0.5, Math.max(0.15, (FF_TABLE_W / 2 + 6) / card.width));
+  // slide: false: the core otherwise slides it to the card's middle.
+  const at = ffTableAt(card.width, X.headLeft);
   const d = run.decorate({
-    id: "friedenstafel", zone: "centre-top", at, inset: 4, sink: 6, w: sp.w, h: sp.h,
+    id: "friedenstafel", zone: "centre-top", at, slide: false, inset: 4, sink: 6, w: sp.w, h: sp.h,
     data: { f: ffTableFrameOf(stage, X.head), hud: ffOverlayOf(stage, X.P.wet, X.head) },
     pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut,
     draw: (box) => { box.el.innerHTML = ffTableHtml(X, box.data); },
@@ -444,8 +471,9 @@ const ffTableFields = (X, stage) => ({ f: ffTableFrameOf(stage, X.head), hud: ff
 const ffTableHtml = (X, fl) => frameHtml(X.S.friedenstafel, fl.f, 0, 0) + (fl.hud >= 0 ? frameHtml(X.S.tHud, fl.hud, 0, 0) : "");
 function ffLawnDecor(X, card, stage) {
   const { run, S } = X, sp = S.lawn, wet = X.P.wet === "storm" ? "rain" : X.P.wet;
+  // At one end of its card: the people fit on the wide side.
   const d = run.decorate({
-    id: "lawn", zone: "centre-top", at: 0.5, inset: 4, sink: 2, w: sp.w, h: sp.h,
+    id: "lawn", zone: X.side > 0 ? "top-left" : "top-right", slide: false, inset: 4, sink: 2, w: sp.w, h: sp.h,
     data: { f: ffLawnFrameOf(stage, wet) },
     pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut,
     draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0); },
@@ -453,7 +481,19 @@ function ffLawnDecor(X, card, stage) {
   X.decors.push(d);
   return d;
 }
-const ffBox = (X) => X.mode === "card" ? firstBox(X.d) : (X.fixedBox || null);
+// Fixed box re-measured on every use, so a resize is picked up.
+function ffBox(X) {
+  if (X.mode === "card") return firstBox(X.d);
+  const F = X.run.ffFixed;
+  if (F) {
+    const sp = X.S.friedenstafel;
+    F.box.x = innerWidth / 2 - sp.w / 2; F.box.y = innerHeight - 4 - sp.h; F.box.w = sp.w; F.box.h = sp.h;
+    X.fixedBox = F.box;
+  }
+  return X.fixedBox || null;
+}
+// Beside the head end: carriers stop there, hands at most over it.
+const ffEndX = (X) => { const b = ffBox(X); return b ? (X.headLeft ? b.x - 16 : b.x + b.w + 16) : null; };
 const ffArtX = (X, cx) => { const b = ffBox(X); return b && b.x + (cx + 1) * 2; };
 const ffSeatX = (X, i) => { const b = ffBox(X); return b && ffSeatScreen(b, i); };
 const ffFrontX = (X, i) => { const b = ffBox(X); return b && ffFrontScreen(b, i); };
@@ -509,9 +549,9 @@ async function ffArriveAt(X, C, a, x, dirFace, legO) {
   C.place(a, x, y, dirFace); a.el.style.opacity = "";
   return $(C.move(a.el, [{ ...C.at(a, x, y), opacity: 0 }, { ...C.at(a, x, y), opacity: 1 }], 450));
 }
-const ffWalkTo = (X, C, a, x) => $(C.walk(a, ffLeg(X), ffClampLeg(X, x)));
+const ffWalkTo = (X, C, a, x) => x == null ? Promise.resolve(true) : $(C.walk(a, ffLeg(X), ffClampLeg(X, x)));
 function ffWearProp(X, a, kind, prop) {
-  const h = FF_HOLD[FF_PEOPLE[kind][2]][prop] || [0, 14];
+  const h = (FF_HOLD[FF_PEOPLE[kind][2]] || {})[prop] || [0, 14];
   X.run.wear(a.el, X.S[prop], h[0], h[1], "prop");
 }
 async function ffWithTable(X, act) {
@@ -519,27 +559,24 @@ async function ffWithTable(X, act) {
   if (X.P.headLeft != null) { X.headLeft = X.P.headLeft; X.head = X.headLeft ? "L" : "R"; }
   else { X.headLeft = X.side > 0; X.head = X.headLeft ? "L" : "R"; }
   let d = null, leg = null, card = null;
+  const roomH = ffRoomFor(X.P.w.wet);
   if (!D.cardBad) {
     const cards = DECOR.forDecor(run.owner);
-    card = (D.cardEl && cards.find((c) => c.el === D.cardEl && c.width >= FF_TABLE_W + 40 && (c.room == null || c.room >= FF_TABLE_H + 4))) || ffCardFor(run, FF_TABLE_W + 40, FF_TABLE_H + 4);
+    card = (D.cardEl && cards.find((c) => c.el === D.cardEl && c.width >= FF_TABLE_MINW && (c.room == null || c.room >= roomH))) || ffCardFor(run, FF_TABLE_MINW, roomH);
   }
   if (card) {
+    // A card has turned up: take the fixed table away first.
+    if (run.ffFixed) { run.ffFixed.el.remove(); run.ffFixed = null; X.fixedBox = null; }
     d = ffTableDecor(X, card, X.stage0);
     await run.sleep(60);
-    const pl = d && propLeg(run, d, FF_TABLE_H + 4);
-    if (pl && pl.box && pl.box.card.el === card.el) {
-      leg = pl.leg;
-      const b = pl.box, side = X.headLeft ? "L" : "R", noSpot = (s) => !ffSideSpots(leg, b, s, 1).length;
-      if (noSpot(side) && X.P.headLeft == null && !noSpot(side === "L" ? "R" : "L")) { X.headLeft = side === "R"; X.head = side === "L" ? "R" : "L"; }
-      else if (noSpot(X.headLeft ? "L" : "R")) { DECOR.retire(d); d = null; leg = null; D.cardBad = true; }
-    } else { DECOR.retire(d); d = null; }
+    const pl = d && propLeg(run, d, roomH);
+    if (pl && pl.box && pl.box.card.el === card.el && ffSideSpots(pl.leg, pl.box, X.headLeft ? "L" : "R", 1).length) leg = pl.leg;
+    else { DECOR.retire(d); d = null; D.cardBad = true; }
   }
   X.d = d; X.leg = leg; X.mode = d ? "card" : "bottom";
   if (d) {
     D.cardEl = card.el;
     if (X.P.headLeft == null) ffMark(X, "headLeft", X.headLeft);
-    const head = X.headLeft ? "L" : "R";
-    if (head !== X.head) X.head = head;
     propSet(run, d, ffTableFields(X, X.stage0), false);
   } else {
     if (X.P.headLeft == null) ffMark(X, "headLeft", X.headLeft);
@@ -569,10 +606,10 @@ async function ffBringPiece(X, C, kind, mark, stageAfter, spot) {
   const a = ffActor(X, C, kind, kind, { prop: "plank" });
   a.carry = FF_CARRY;
   await ffArriveAt(X, C, a, spot, dir);
-  await ffWalkTo(X, C, a, ffArtX(X, X.headLeft ? 16 : 72));
+  await ffWalkTo(X, C, a, ffEndX(X));
   C.pose(a, FF_REACH, dir);
   await $(C.wait(500));
-  if (mark) ffMark(X, mark);
+  ffMark(X, mark);
   await $(ffGo(X, C, stageAfter, 900));
   propDrop(a);
   a.carry = null;
@@ -606,7 +643,7 @@ async function ffSetup(X) {
       if (!spots[0]) { await $(C.wait(1200)); return; }
       const a = ffActor(X, C, "carrier", "carrier", {});
       await ffArriveAt(X, C, a, spots[0], dir);
-      await ffWalkTo(X, C, a, ffArtX(X, X.headLeft ? 16 : 72));
+      await ffWalkTo(X, C, a, ffEndX(X));
       C.pose(a, FF_REACH, dir);
       await $(C.wait(500));
       ffMark(X, "tableUp");
@@ -617,20 +654,23 @@ async function ffSetup(X) {
       await ffExit(X, C, a, -dir);
     }
     if (!X.P.bowlsLaid) {
-      const farSide = X.headLeft ? "R" : "L", far = ffSpots(X, farSide, 1)[0], farFace = -dir;
-      if (far == null) { if (X.P.tableUp) await $(C.wait(1200)); return; }
+      // Beyond the far end if it fits; else from the head end, after
+      // the carrier has left: no dawn play without anybody.
+      const farSide = X.headLeft ? "R" : "L", far = ffSpots(X, farSide, 1)[0];
+      const spot = far != null ? far : spots[0], face = far != null ? -dir : dir;
+      if (spot == null) { await $(C.wait(1200)); return; }
       const b = ffActor(X, C, "helper", "helper", { prop: "bowlStack" });
       b.carry = FF_CARRY;
-      await ffArriveAt(X, C, b, far, farFace);
-      C.pose(b, FF_REACH, farFace);
+      await ffArriveAt(X, C, b, spot, face);
+      C.pose(b, FF_REACH, face);
       await $(C.wait(500));
       ffMark(X, "bowlsLaid");
       await $(ffGo(X, C, "bareBowls", 900));
       propDrop(b);
       b.carry = null;
-      C.pose(b, FF_STAND, farFace);
+      C.pose(b, FF_STAND, face);
       await $(C.wait(600));
-      await ffExit(X, C, b, dir);
+      await ffExit(X, C, b, -face);
     }
   });
 }
@@ -638,6 +678,10 @@ async function ffFadeOut(C, a) {
   return $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y - 5), opacity: 0 }], 900));
 }
 async function ffTable(X) {
+  // Ask what is left of the window first: under ~6 s the greetings are
+  // short and no bowl passes are started (see the loop below), so the
+  // play still shows the table and ends inside its window.
+  const shortPlay = X.run.left() < 6000;
   const storm = X.P.wet === "storm";
   const seatedStage = storm ? "storm" : "seated";
   X.stage0 = X.P.clergySeated ? seatedStage : "empty";
@@ -647,27 +691,46 @@ async function ffTable(X) {
     const clergySeat = headLeft ? 0 : 5, clergyFrontIdx = headLeft ? 0 : 1;
     if (!P.clergySeated) {
       const seatBX = ffSeatX(X, clergySeat), frontBX = ffFrontX(X, clergyFrontIdx);
-      let spots = ffSpots(X, headLeft ? "L" : "R", 2), greetLeg = ffLeg(X);
-      if (spots.length < 2) {
-        // no two free head places: greet along the bottom edge
-        greetLeg = edgeLeg(X.side);
+      const spots = ffSpots(X, headLeft ? "L" : "R", 2);
+      // Each sits when they themself arrive (nobody seen twice).
+      const sitDown = async (a, toX, stage) => {
+        await $(C.walk(a, ffLeg(X), onLeg(ffLeg(X), toX)));
+        await $(Promise.all([ffFadeOut(C, a), ffGo(X, C, stage, 900)]));
+      };
+      if (spots.length >= 2) {
+        // Two places at the head end: they greet side by side there.
+        const pastor = ffActor(X, C, "pastor", "pastor", {}), priest = ffActor(X, C, "priest", "priest", {});
+        await ffArriveAt(X, C, pastor, spots[0], dir);
+        await ffArriveAt(X, C, priest, spots[1], dir);
+        await $(C.hold([[pastor, FF_STAND, dir], [priest, FF_STAND, dir]], shortPlay ? 500 : 2000, 300));
+        await sitDown(pastor, seatBX, storm ? "stormOne" : "oneSeated");
+        await sitDown(priest, frontBX, seatedStage);
+      } else if (spots.length === 1) {
+        // One place on the card: each greets at it in turn, then sits.
+        const pastor = ffActor(X, C, "pastor", "pastor", {});
+        await ffArriveAt(X, C, pastor, spots[0], dir);
+        await $(C.hold([[pastor, FF_STAND, dir]], shortPlay ? 400 : 1600, 300));
+        await sitDown(pastor, seatBX, storm ? "stormOne" : "oneSeated");
+        const priest = ffActor(X, C, "priest", "priest", {});
+        await ffArriveAt(X, C, priest, spots[0], dir);
+        await $(C.hold([[priest, FF_STAND, dir]], shortPlay ? 400 : 1600, 300));
+        await sitDown(priest, frontBX, seatedStage);
+      } else {
+        // No head place at all (the fixed table on a tiny screen):
+        // greet along the bottom edge, where that table stands.
+        const greetLeg = edgeLeg(X.side);
         const px = onLeg(greetLeg, seatBX);
         let qx = onLeg(greetLeg, frontBX);
         if (Math.abs(qx - px) < 34) qx = onLeg(greetLeg, px + (headLeft ? 34 : -34));
-        spots = [px, qx];
+        const pastor = ffActor(X, C, "pastor", "pastor", {}), priest = ffActor(X, C, "priest", "priest", {});
+        await ffArriveAt(X, C, pastor, px, dir, greetLeg);
+        await ffArriveAt(X, C, priest, qx, dir, greetLeg);
+        await $(C.hold([[pastor, FF_STAND, dir], [priest, FF_STAND, dir]], shortPlay ? 500 : 2000, 300));
+        await $(C.walk(pastor, greetLeg, onLeg(greetLeg, seatBX)));
+        await $(Promise.all([ffFadeOut(C, pastor), ffGo(X, C, storm ? "stormOne" : "oneSeated", 900)]));
+        await $(C.walk(priest, greetLeg, onLeg(greetLeg, frontBX)));
+        await $(Promise.all([ffFadeOut(C, priest), ffGo(X, C, seatedStage, 900)]));
       }
-      const pastor = ffActor(X, C, "pastor", "pastor", {});
-      const priest = ffActor(X, C, "priest", "priest", {});
-      await ffArriveAt(X, C, pastor, spots[0], dir, greetLeg === ffLeg(X) ? null : greetLeg);
-      await ffArriveAt(X, C, priest, spots[1], dir, greetLeg === ffLeg(X) ? null : greetLeg);
-      await $(C.hold([[pastor, FF_STAND, dir], [priest, FF_STAND, dir]], 2000, 300));
-      // each sits when they themself arrive (nobody seen twice)
-      const sitDown = async (a, toX, stage) => {
-        await $(C.walk(a, greetLeg, onLeg(greetLeg, toX)));
-        await $(Promise.all([ffFadeOut(C, a), ffGo(X, C, stage, 900)]));
-      };
-      await sitDown(pastor, seatBX, storm ? "stormOne" : "oneSeated");
-      await sitDown(priest, frontBX, seatedStage);
       ffMark(X, "clergySeated");
     }
     // every play: a fresh bowl at the head end, hand to hand to the far end
@@ -678,10 +741,12 @@ async function ffTable(X) {
     C.place(bowl, ffSeatX(X, at), topY, dir);
     bowl.el.style.opacity = "";
     if (storm) {
-      await $(C.wait(2400));
+      await $(C.wait(Math.min(2400, Math.max(300, run.left() - 400))));
       return;
     }
     for (let k = 1; k < order.length; k++) {
+      // End within the window: stop when what is left is too short.
+      if (run.left() < (order.length - k) * 3600 + 1500) break;
       const next = order[k], pair = Math.min(at, next);
       await $(ffGo(X, C, `pass${pair}`, 600));
       const midX = (ffSeatX(X, at) + ffSeatX(X, next)) / 2, toX = ffSeatX(X, next);
@@ -696,7 +761,7 @@ async function ffTable(X) {
       }
     }
     await $(ffGo(X, C, "seated", 700));
-    await $(C.wait(1000));
+    if (run.left() > 1300) await $(C.wait(1000));
   });
 }
 // Children's afternoon: big figures at the lawn's places; then the roll.
@@ -704,7 +769,7 @@ async function ffRollBeat(X, C, parent, boy, already) {
   const pdir = Math.sign(boy.x - parent.x) || 1;
   if (already) {
     const r = C.actor(X.S.roll, "roll", {});
-    C.place(r, boy.x - pdir * 12, boy.y - boy.h + 20, -pdir);
+    C.place(r, boy.x - pdir * 12, boy.y - boy.h + 16, -pdir);
     r.el.style.opacity = "";
     C.pose(boy, FF_UP, -pdir);
     await ffHold(C, boy, FF_UP, -pdir, 1500);
@@ -714,8 +779,8 @@ async function ffRollBeat(X, C, parent, boy, already) {
   C.pose(parent, FF_REACH, pdir);
   C.pose(boy, FF_STAND, -pdir);
   await $(C.wait(400));
-  const from = { x: parent.x + pdir * 14, y: parent.y - parent.h + 20 };
-  const to = { x: boy.x - pdir * 12, y: boy.y - boy.h + 20 };
+  const from = { x: parent.x + pdir * 14, y: parent.y - parent.h + 18 };
+  const to = { x: boy.x - pdir * 12, y: boy.y - boy.h + 16 };
   const rollEl = await C.toss(X.S.roll, 0, from, to, 16, 650, { keep: true });
   if (!rollEl) return;
   ffMark(X, "rollGiven");
@@ -800,7 +865,7 @@ async function ffClearing(X) {
       if (!spots[0]) { await $(C.wait(1200)); return; }
       const a = ffActor(X, C, "carrier", "carrier", {});
       await ffArriveAt(X, C, a, spots[0], dir);
-      await ffWalkTo(X, C, a, ffSeatX(X, X.headLeft ? 1 : 4));
+      await ffWalkTo(X, C, a, ffEndX(X));
       C.pose(a, FF_REACH, dir);
       await $(C.wait(500));
       ffWearProp(X, a, "carrier", "bowlStack");
@@ -815,13 +880,13 @@ async function ffClearing(X) {
       if (spot == null) return;
       const b = ffActor(X, C, "helper", "helper", {});
       await ffArriveAt(X, C, b, spot, dir);
-      await ffWalkTo(X, C, b, ffSeatX(X, X.headLeft ? 2 : 3));
+      await ffWalkTo(X, C, b, ffEndX(X));
       C.pose(b, FF_REACH, dir);
       await $(C.wait(500));
       ffMark(X, "tableDown");
       ffMark(X, "stackLeft", 1);
       await $(ffGo(X, C, "stack2", 1100));
-      await ffWalkTo(X, C, b, ffArtX(X, X.headLeft ? 16 : 72));
+      await ffWalkTo(X, C, b, ffEndX(X));
       C.pose(b, FF_REACH, dir);
       await $(C.wait(400));
       ffWearProp(X, b, "helper", "plank");
@@ -842,7 +907,7 @@ async function ffLastload(X) {
     if (!spots[0]) { await $(C.wait(1200)); return; }
     const a = ffActor(X, C, "carrier", "carrier", {});
     await ffArriveAt(X, C, a, spots[0], dir);
-    await ffWalkTo(X, C, a, ffArtX(X, X.headLeft ? 16 : 72));
+    await ffWalkTo(X, C, a, ffEndX(X));
     C.pose(a, FF_REACH, dir);
     await $(C.wait(500));
     ffWearProp(X, a, "carrier", "plank");
@@ -864,11 +929,11 @@ async function ffPlay(run, ctx) {
   try {
     if (P.scene === "carryout") await ffCarryout(X);
     else if (P.scene === "setup") await ffSetup(X);
-    else if (P.scene === "table") await ffTable(X);
+    else if (P.scene === "table") await ffTable(X); // asks run.left() itself
     else if (P.scene === "children") await ffChildren(X);
     else if (P.scene === "clearing") await ffClearing(X);
     else await ffLastload(X);
-    await run.sleep(700);
+    if (run.left() > 900) await run.sleep(700);
   } finally {
     for (const d of X.decors) if (d && !d.dead) DECOR.retire(d);
   }
@@ -893,8 +958,8 @@ defineSeason({
   internals: {
     ART, FF_PAL, FF_TABLE_FRAMES, FF_STAGES, FF_SEATS, FF_FRONT, FF_LAWN_FRAMES, FF_SIGN, FF_PEOPLE,
     ffFrames, ffTableFrameOf, ffLawnFrameOf, ffSignPoints, ffWeatherOf, ffWetKey, ffPlan, ffSceneOf, FF_SCENES,
-    ffSideSpots, ffRowSpots, ffExitEnd, ffOverlayOf, ffBowlOrder, ffSeatScreen, ffFrontScreen,
+    ffSideSpots, ffRowSpots, ffExitEnd, ffOverlayOf, ffBowlOrder, ffSeatScreen, ffFrontScreen, ffTableAt, ffRoomFor,
     plan: ffPlan, sceneOf: ffSceneOf, SCENES: FF_SCENES,
-    FF_STAND, FF_CARRY, FF_REACH, FF_UP, FF_TABLE_W, FF_TABLE_H, FF_LAWN_W, FF_LAWN_H, sprites,
+    FF_STAND, FF_CARRY, FF_REACH, FF_UP, FF_TABLE_W, FF_TABLE_H, FF_LAWN_W, FF_LAWN_H, FF_TABLE_MINW, FF_FIG_H, sprites,
   },
 });
