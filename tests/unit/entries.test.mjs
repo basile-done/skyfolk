@@ -205,9 +205,9 @@ describe("the build: entries/<id>.json", () => {
       const e = T.season("test-sundays-rs"), s = T.season("test-hello"), c = new T.SkyfolkCard();
       c.setConfig({ entity: "weather.test", seasonal_preview: "test-sundays-rs", preview: { date: "2027-06-27" } });
       const b = T.seasonFor(c);
-      const ids = T.SEASONS.map((x) => x.id);
-      console.log(JSON.stringify({ loaded: e.loaded, same: e.play === s.play, last: ids[ids.length - 1], beat: [b.id, b.show, b.variant, b.which, T.DAY.iso(b.start)] }));`], { env: { ...process.env, SF_MODULE: BUILDS.fixtures, SF_PREBUILT: "1" }, encoding: "utf8" });
+      const ids = T.SEASONS.map((x) => x.id), shows = T.SEASONS.filter((x) => !x.show).map((x) => x.id);
+      console.log(JSON.stringify({ loaded: e.loaded, same: e.play === s.play, afterTheShows: shows.length > 0 && !shows.includes("test-sundays-rs") && ids.indexOf("test-sundays-rs") > ids.lastIndexOf(shows[shows.length - 1]), beat: [b.id, b.show, b.variant, b.which, T.DAY.iso(b.start)] }));`], { env: { ...process.env, SF_MODULE: BUILDS.fixtures, SF_PREBUILT: "1" }, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
-    assert.deepEqual(JSON.parse(r.stdout.trim().split("\n").pop()), { loaded: true, same: true, last: "test-sundays-rs", beat: ["test-sundays-rs", "test-hello", "sundays", 2, "2027-06-27"] });
+    assert.deepEqual(JSON.parse(r.stdout.trim().split("\n").pop()), { loaded: true, same: true, afterTheShows: true, beat: ["test-sundays-rs", "test-hello", "sundays", 2, "2027-06-27"] });
   });
 });
