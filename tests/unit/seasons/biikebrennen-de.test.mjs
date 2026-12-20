@@ -7,7 +7,7 @@ import { T, card, only } from "../env.mjs";
 
 const ID = "biikebrennen-de";
 const S = T.season(ID), I = S.internals;
-const { ART, BI_PAL, ADULT, LONG, KIND, PEOPLE, people, PILE, FIRE_FRAMES, FIR, TORCH, GLOW_MAX, CARRY, plan, crowdSpots, dealSpots } = I;
+const { ART, BI_PAL, ADULT, LONG, KIND, PEOPLE, people, PILE, FIRE_FRAMES, FIR, TORCH, GLOW_MAX, CARRY, TORCH_AT, plan, crowdSpots, dealSpots } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const base = { family: "clear", band: "cool", condition: "sunny", rising: null, wet: 0, daysFromDay: 0 };
 const at = (part, phase, o = {}, st = {}) => plan({ ...base, part, phase, dayIndex: 0, daysToDay: part === "lead" ? 1 : 0, partDays: 1, ...o }, st);
@@ -82,7 +82,7 @@ describe("biikebrennen-de: a character and a scene in every hour", () => {
       const dealt = dealSpots(spots, cx, (s) => (s.x - cx) * dir > 0);
       for (const far of [true, false]) {
         const stream = dealt.filter((s) => ((s.x - cx) * dir > 0) === far).map((s) => Math.abs(s.x - cx));
-        assert.deepEqual(stream, [...stream].sort((a, b) => b - a), `stream ${far} set off farthest first (cx ${cx}, dir ${dir})`);
+        assert.deepEqual(stream, [...stream].sort((a, b) => a - b), `stream ${far} innermost first, farthest from its entry (cx ${cx}, dir ${dir})`);
       }
     }
     assert.ok(crowdSpots(300, 54, 26, 574, 4, { upwind: 1, width: 28 }).every((s) => s.side === 1), "upwind places are all on the right");
@@ -107,6 +107,7 @@ describe("biikebrennen-de: the art", () => {
       for (const who of Object.keys(PEOPLE)) assert.equal(people(who).length, 12, who);
     }
     assert.equal(TORCH.length, 2); assert.equal(count(TORCH[0], "EF"), count(TORCH[1], "EF"));
+    assert.deepEqual(TORCH_AT, { walk: [14, 8], stand: [10, 8], reach: [10, 6] }, "the torch shaft sits at the hand in walk, stand and reach");
   });
   test("two recognisable dry firs lie horizontally inside the ready pile, with bare brush below and no lit pixel before lighting", () => {
     assert.ok(FIR[0].length > FIR.length, "the tree lies on its side");

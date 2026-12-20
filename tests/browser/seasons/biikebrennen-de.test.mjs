@@ -44,6 +44,29 @@ const install = (p) => p.evaluate(() => {
     return __seen().filter((a) => ["speaker", "woman"].includes(a.dataset.sfActor) && __frame(a.querySelector("img.st")) === 11)
       .filter((a) => { const r = a.getBoundingClientRect(); return r.right <= tr.left + 6 || r.left >= tr.right - 6; }).length;
   };
+  window.__pileCount = () => (document.querySelector('[data-sf-actor="pile"]') ? 1 : 0) + (__box() ? 1 : 0);
+  window.__watch = async (n, want = 1, ms = 90000) => {
+    const order = new Map(); let seq = 0; const snaps = [], keys = new Set(), start = Date.now();
+    while (Date.now() - start < ms && snaps.length < want) {
+      const all = __seen();
+      for (const a of all) if (!order.has(a)) order.set(a, seq++);
+      const actors = all.filter((a) => __frame(a.querySelector("img.st")) === 6);
+      if (actors.length >= n) {
+        const fr = __fireRect(), box = __box();
+        if (fr) {
+          const pc = fr.left + fr.width / 2;
+          const key = actors.map((a) => order.get(a)).sort((x, y) => x - y).join(",");
+          if (!keys.has(key)) {
+            keys.add(key);
+            snaps.push({ pileC: Math.round(pc), pileFrac: box && box.card ? +(((pc - box.card.l) / (box.card.r - box.card.l)).toFixed(2)) : null,
+              actors: actors.map((a) => { const r = a.getBoundingClientRect(), c = r.left + r.width / 2; return { ord: order.get(a), c: Math.round(c), dist: Math.round(Math.abs(c - pc)), side: Math.sign(c - pc) }; }) });
+          }
+        }
+      }
+      await T.sleep(50);
+    }
+    return snaps;
+  };
   window.__speech = false; window.__call = false; window.__litAt = null;
   const scan = () => {
     for (const a of document.querySelectorAll('[data-sf-actor="speaker"]')) {
@@ -171,4 +194,79 @@ describe("biikebrennen-de", () => {
     assert.ok(r.feet.every((y) => y > r.ih - 90), `the crowd at the bottom: ${r.feet}`);
     assert.ok(r.centres[1] - r.centres[0] >= 34, `the crowd apart: ${r.centres}`);
   }, { mode: "window", query: { sections: "4", tiles: "2", stack: "0" }, cfg: cfg("day", "partlycloudy", "afternoon", { temperature: 12 }), timeout: 120000 });
+
+  h.test("no cards with wind: everybody on the upwind side, first in innermost", async (p) => {
+    await install(p);
+    const snaps = await p.evaluate(() => __watch(2, 1, 90000));
+    assert.equal(snaps.length, 1, JSON.stringify(snaps));
+    const a = snaps[0].actors;
+    assert.equal(a.length, 2);
+    assert.ok(a.every((x) => x.side === a[0].side && x.side !== 0), `one side only: ${JSON.stringify(a)}`);
+    const byOrd = [...a].sort((x, y) => x.ord - y.ord);
+    assert.ok(byOrd[0].dist < byOrd[1].dist, `first to set off is innermost, so nobody passes a standing figure: ${JSON.stringify(a)}`);
+  }, { mode: "window", query: { tiles: "0", stack: "0" }, cfg: cfg("day", "windy", "night", { rising: false }), timeout: 150000 });
+
+  h.test("from either end of its card: first to set off takes the innermost place on each side", async (p) => {
+    await install(p);
+    const snaps = await p.evaluate(() => __watch(4, 2, 150000));
+    assert.ok(snaps.length >= 2, `two opposite entries watched: ${JSON.stringify(snaps.map((s) => s.pileFrac))}`);
+    for (const s of snaps) {
+      assert.ok(s.pileFrac == null || (s.pileFrac > 0 && s.pileFrac < 1), `pile on its card: ${s.pileFrac}`);
+      for (const side of [-1, 1]) {
+        const stream = s.actors.filter((x) => x.side === side).sort((x, y) => x.ord - y.ord);
+        for (let i = 1; i < stream.length; i++) assert.ok(stream[i].dist > stream[i - 1].dist, `side ${side} innermost first: ${JSON.stringify(stream)}`);
+      }
+    }
+  }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 300000 });
+
+  h.test("along the bottom edge: a figure stays invisible after its exit", async (p) => {
+    await install(p);
+    const r = await p.evaluate(async () => {
+      const rec = new Map(); let resurrect = false; const start = Date.now();
+      while (Date.now() - start < 120000) {
+        for (const el of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) {
+          if (el.dataset.sfActor === "pile") continue;
+          const rect = el.getBoundingClientRect();
+          if (!(rect.left < innerWidth && rect.right > 0 && rect.top < innerHeight && rect.bottom > 0)) continue;
+          if (!rec.has(el)) rec.set(el, { seen: false, faded: false });
+          const o = +getComputedStyle(el).opacity, x = rec.get(el);
+          if (o > 0.5) x.seen = true;
+          if (x.seen && o < 0.5) x.faded = true;
+          if (x.faded && o > 0.5) resurrect = true;
+        }
+        if ([...rec.values()].filter((x) => x.faded).length >= 2 && __seen().length === 0) break;
+        await T.sleep(30);
+      }
+      return { resurrect, faded: [...rec.values()].filter((x) => x.faded).length, total: rec.size };
+    });
+    assert.equal(r.resurrect, false, JSON.stringify(r));
+    assert.ok(r.faded >= 2, `two figures were seen to fade out: ${JSON.stringify(r)}`);
+  }, { mode: "window", query: { tiles: "0", stack: "0" }, cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 180000 });
+
+  h.test("never more than one pile when the bottom edge gives way to a card", async (p) => {
+    await install(p);
+    await p.evaluate(async () => {
+      sfTest.SHOW.stop();
+      await T.until(() => !__box() && !document.querySelector("#skyfolk-show [data-sf-actor]"), 10000, 50);
+      const walk = (root, fn) => { root.querySelectorAll?.("*").forEach((el) => { fn(el); if (el.shadowRoot) walk(el.shadowRoot, fn); }); };
+      window.__cards = (show) => walk(document, (el) => { if (el.localName === "ha-card") el.style.display = show ? "" : "none"; });
+      __cards(false);
+      wb.biikeDate = null;
+      wb.setPreview({ date: "2027-02-21", condition: "clear-night", phase: "night", rising: false, temperature: 7 });
+      await T.until(T.decorSettled, 10000, 50);
+      window.__maxPiles = 0; window.__sawFixed = false; window.__sawCard = false;
+      window.__pileTimer = setInterval(() => {
+        const n = __pileCount(); if (n > window.__maxPiles) __maxPiles = n;
+        if (document.querySelector('[data-sf-actor="pile"]')) __sawFixed = true;
+        if (__box()) __sawCard = true;
+      }, 30);
+      window.__opened = performance.now(); window.__testWindow = wb.playSeasonal("biikebrennen-de:day");
+    });
+    await until(p, () => __pileEl() && __seen().length === 2, null, 90000);
+    await p.evaluate(() => __cards(true));
+    await until(p, () => __box(), null, 120000);
+    const r = await p.evaluate(() => { clearInterval(window.__pileTimer); return { max: window.__maxPiles, fixed: window.__sawFixed, card: window.__sawCard }; });
+    assert.ok(r.fixed && r.card, `both piles seen in turn: ${JSON.stringify(r)}`);
+    assert.ok(r.max <= 1, `never two piles at once: ${JSON.stringify(r)}`);
+  }, { mode: "window", cfg: cfg("day", "clear-night", "night", { rising: false }), timeout: 300000 });
 });

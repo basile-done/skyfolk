@@ -146,6 +146,9 @@ const ART = {
 };
 const sprites = lazyArt(ART);
 const HOLD = { brush: [12, 14], fir: [10, 10], torch: [10, 8] };
+// The torch shaft (art column +4) at the hand in each pose: in the laden
+// walk the hand is 2 art pixels farther out than standing, reach lifts it.
+const TORCH_AT = { walk: [14, 8], stand: [10, 8], reach: [10, 6] };
 const GLOW_Y = 72;
 
 // ---- the plan and measured standing room
@@ -157,7 +160,7 @@ function plan(ctx, st = {}) {
   const p = { scene: "late", beat: "late", state: "ready", stage: 2, back: BACK[ctx.band] != null ? BACK[ctx.band] : 6,
     scale: ctx.band === "hot" ? 0.8 : ctx.band === "warm" ? 0.9 : 1, tries: ["rain", "snow"].includes(ctx.family) || wet(ctx) ? 2 : 1,
     windy, wind: windOf(ctx), glow: ctx.family === "fog" ? GLOW_MAX : ctx.band === "hot" ? 64 : lampsLit(ctx) ? 82 : 64,
-    look: skyLook(ctx, { warm: !!st.lit && !st.embers }), hurry: WILD(ctx.family) };
+    look: skyLook(ctx, { warm: !!st.lit && !st.embers }) };
   if (ctx.part === "lead") {
     const minimum = { dawn: 0, morning: 1, afternoon: 2, dusk: 2, night: 2 }[phase] || 0;
     p.stage = Math.max(st.build || 0, small ? 0 : minimum);
@@ -201,12 +204,13 @@ function crowdSpots(cx, half, lo, hi, n, o = {}) {
   }
   return out;
 }
-// Within each stream (farOf), the farthest place goes to the first to set
-// off, so nobody walks past a figure already standing at their place.
+// Within each stream (farOf), the innermost place (closest to the pile,
+// farthest from the entry end) goes to the first to set off, so later
+// walkers stop at outer places and nobody walks past a standing figure.
 function dealSpots(spots, cx, farOf) {
   const groups = { a: [], b: [] };
   spots.forEach((s) => groups[farOf(s) ? "a" : "b"].push(s));
-  for (const g of Object.values(groups)) g.sort((p, q) => Math.abs(q.x - cx) - Math.abs(p.x - cx));
+  for (const g of Object.values(groups)) g.sort((p, q) => Math.abs(p.x - cx) - Math.abs(q.x - cx));
   const used = { a: 0, b: 0 };
   return spots.map((s) => groups[farOf(s) ? "a" : "b"][used[farOf(s) ? "a" : "b"]++]);
 }
@@ -227,9 +231,9 @@ function seaUp(X) {
 }
 // A card wide enough for the pile and two people beside it on one side:
 // the pile's width twice over, with the leg insets and a fir carrier's room.
-function pileCard(run, D, seaTop, S) {
+function pileCard(run, D, seaTop, S, hasRoom = () => true) {
   const need = Math.round(S.pile.w * 2 + 64), roomNeed = S.pile.h + 10;
-  const ok = (c) => c.width >= need && c.room >= roomNeed && c.top < seaTop - 54;
+  const ok = (c) => c.width >= need && c.room >= roomNeed && c.top < seaTop - 54 && hasRoom(c);
   const all = DECOR.forPass(run.owner), kept = D.el && all.find((c) => c.el === D.el && ok(c));
   if (kept) return kept;
   const eligible = upperCards(all, need).filter(ok), own = ownCard(run);
@@ -266,7 +270,10 @@ async function pileTo(run, d, wanted, ms, sleep) {
     glows = [...boxesOf(d)].map((b) => b.el.querySelector(".biike-fogglow")).filter(Boolean);
     if (glows.length) {
       await Promise.all(glows.map((el) => run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, fill: "forwards" }).finished.catch(() => {})));
-      if (sleep && !(await sleep(800))) return false;
+      if (sleep && !(await sleep(800))) {
+        glows.forEach((el) => { el.getAnimations().forEach((a) => a.cancel()); el.style.opacity = "0"; });
+        return false;
+      }
     }
   }
   const snowFade = is && !was && snowEls(d).length ? fadeSnow(run, d, false, ms) : null;
@@ -276,19 +283,45 @@ async function pileTo(run, d, wanted, ms, sleep) {
   if (glowFade) await glowFade;
   return r;
 }
+// Fade the bottom-edge pile (with its glow, inside its element) out and
+// remove it; the promise is what run.atEnd waits for at the window's end.
+async function fadeFixedPile(run, W, ms = 900) {
+  const fp = W.fixedPile;
+  if (!fp || !fp.el.isConnected) { if (W.fixedPile === fp) W.fixedPile = null; return true; }
+  if (fp.loop) { fp.loop.cancel(); fp.loop = null; }
+  const el = fp.el;
+  if (W.fixedPile === fp) W.fixedPile = null;
+  const cur = +getComputedStyle(el).opacity;
+  el.getAnimations().forEach((a) => a.cancel());
+  el.style.opacity = String(cur);
+  await run.fx(el, [{ opacity: cur }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished.catch(() => {});
+  el.remove();
+  return true;
+}
 async function layPile(X) {
-  const { run, ctx, p, W, D, S } = X, c = pileCard(run, D, innerHeight - X.sea.H, S);
+  const { run, ctx, p, W, D, S } = X;
+  // Check the following scene's places on this card before its pile is made:
+  // at least one measured spot for its widths (fewer people later is fine).
+  const specs = X.specs || sceneSpecs(X), width = crowdWidth(specs);
+  const hasRoom = (c) => {
+    const at = p.windy && c.width < 390 ? 0 : 0.5, bw = S.pile.w + 8;
+    const cx = c.l + at * (c.width - bw) + bw / 2, up = cx - c.l < c.r - cx ? 1 : -1;
+    return crowdSpots(cx, p.scale * S.pile.w / 2, c.l + 14, c.r - 14, specs.length,
+      { width, back: p.back, upwind: p.windy ? up : 0 }).length >= 1;
+  };
+  const c = pileCard(run, D, innerHeight - X.sea.H, S, hasRoom);
   if (!c) return;
+  await fadeFixedPile(run, W);
   const snow = (ctx.family === "snow" || ctx.band === "freezing") && !D.st.lit && ctx.part !== "after", fogGlow = ctx.family === "fog";
   if (!pileOf(W)) {
     W.pile = emberFire(run, c, { id: "biike-pile", sprite: S.pile, frames: FIRE_FRAMES, lit: PILE, state: p.state,
       w: S.pile.w + 8, h: S.pile.h + 20, glow: p.glow, glowMax: GLOW_MAX, scale: p.scale, glowAt: [S.pile.w / 2, GLOW_Y], smokeAt: [S.pile.w / 2, 12],
-      at: p.windy && c.width < 390 ? 0 : 0.5, grow: fadeIn, leave: fadeOut, data: { snow, wind: p.wind, fogGlow }, more: pileExtras,
+      at: p.windy && c.width < 390 ? 0 : 0.5, grow: fadeIn, leave: fadeOut, data: { snow, fogGlow }, more: pileExtras,
       lean: (now) => -(W.upwind || 1) * EMBER_LEAN[windOf(now)] });
   } else {
     const d0 = pileOf(W), wasSnow = !!d0.data.snow;
     if (wasSnow && !snow) await fadeSnow(run, d0, false, 600);
-    propSet(run, d0, { snow, wind: p.wind, glow: p.glow, scale: p.scale, fogGlow }, false);
+    propSet(run, d0, { snow, glow: p.glow, scale: p.scale, fogGlow }, false);
     if (snow && !wasSnow) await fadeSnow(run, d0, true, 600);
   }
   const d = pileOf(W), b = d && firstBox(d);
@@ -333,7 +366,7 @@ function member(Y, spec) {
   const m = { ...spec, a, props: {} };
   for (const k of carry) {
     if (k === "torch") {
-      m.props[k] = wearFrame(a.el, S.torch, HOLD[k][0], HOLD[k][1], k, 0);
+      m.props[k] = wearFrame(a.el, S.torch, TORCH_AT.walk[0], TORCH_AT.walk[1], k, 0);
       run.loop(m.props[k].querySelector("img"), S.torch.w, 1200, 2);
     } else run.wear(a.el, S[k], HOLD[k][0], HOLD[k][1], k);
   }
@@ -342,14 +375,14 @@ function member(Y, spec) {
 }
 const toward = (Y, m) => Math.sign(Y.cx - m.a.x) || 1;
 const hold = (C, m, f, ms, d) => $(C.hold([[m.a, f, d != null ? d : m.a.d]], ms));
-const reachTorch = (m, on) => { if (m.props.torch) m.props.torch.style.top = `${HOLD.torch[1] - (on ? 2 : 0)}px`; };
+function torchAt(m, kind) {
+  const p = m.props && m.props.torch;
+  if (!p) return;
+  p.style.left = `${TORCH_AT[kind][0]}px`; p.style.top = `${TORCH_AT[kind][1]}px`;
+}
+const reachTorch = (m, on) => torchAt(m, on ? "reach" : "stand");
 function dropCarried(m) {
-  for (const k of Object.keys(m.props)) {
-    const p = m.props[k];
-    if (k === "torch") { p.querySelector("img")?.getAnimations().forEach((a) => a.cancel()); p.remove(); }
-    else propDrop(m.a, k);
-  }
-  for (const k of m.carry || []) if (!m.props[k]) propDrop(m.a, k);
+  for (const k of m.carry || []) propDrop(m.a, k);
   m.a.carry = null;
 }
 function sceneSpecs(X) {
@@ -381,25 +414,29 @@ async function arrive(Y, m, i) {
     if (!(await Y.C.drop(m.a, Y.L, farX, -Y.dir))) return false;
     if (!(await Y.C.walk(m.a, Y.L, m.x))) return false;
   } else if (!(await walkRoute(Y.C, Y.legs, m, Y.k, m.x, { slip: () => Y.look.slip && !Y.slipped && (Y.slipped = true) }))) return false;
-  Y.C.pose(m.a, STAND, toward(Y, m));
+  Y.C.pose(m.a, STAND, toward(Y, m)); torchAt(m, "stand");
   return true;
 }
 async function depart(Y, M) {
   await Promise.all(M.map((m) => {
     const farther = M.filter((o) => o.side === m.side && Math.abs(o.x - Y.cx) > Math.abs(m.x - Y.cx)).length;
-    return Y.C.wait(farther * Y.stepMs).then((ok) => ok && routeStepOut(Y, m.a, m.side || Math.sign(m.a.x - Y.cx) || 1, 8));
+    return Y.C.wait(farther * Y.stepMs).then((ok) => { if (ok) torchAt(m, "walk"); return ok && routeStepOut(Y, m.a, m.side || Math.sign(m.a.x - Y.cx) || 1, 8); });
   }));
 }
 async function atPile(X, specs, act) {
   const { run, W, side } = X, d = pileOf(W), pl = d && propLeg(run, d, 44), r = pl && pl.box && routeToCard(run, pl.box.card.el, side, { room: 46 });
-  if (!pl || !pl.box || !r) return fixedScene(X, specs, act);
+  // No card pile: the bottom-edge pile stands (play laid it). A card pile
+  // standing but unreachable or without a place: let the scene pass rather
+  // than put people round an empty gap (fewer people already happen above).
+  if (!d) return fixedScene(X, specs, act);
+  if (!pl || !pl.box || !r) return;
   const box = pl.box, card = box.card, cx = box.x + box.w / 2, dir = legDir(r.legs[r.k]) || side;
   const lo = card.l + 14, hi = card.r - 14;
   const legs = r.legs.slice();
   legs[r.k] = { c: card, x0: dir > 0 ? lo : hi, x1: dir > 0 ? hi : lo, y: pl.leg.y };
   const width = crowdWidth(specs), speed = X.look.hurry ? 105 : 72;
   const raw = crowdSpots(cx, d.data.scale * X.S.pile.w / 2, lo, hi, specs.length, { width, back: X.p.back, first: -dir, upwind: X.p.windy ? W.upwind : 0 });
-  if (!raw.length) return fixedScene(X, specs, act);
+  if (!raw.length) return;
   const spots = dealSpots(raw, cx, (s) => (s.x - cx) * dir > 0);
   return castPass(run, { side, legs, stand: STAND, speed, cycle: X.look.hurry ? 340 : 480 }, async (C, walked) => {
     const Y = { ...X, C, legs: walked, k: r.k, L: walked[r.k], cx, dir, look: LOOKS.of(run.ctx()), stepMs: (width + 10) / speed * 1000 };
@@ -433,7 +470,10 @@ async function setFixedFrame(X, state, ms = 1400, sleep) {
   if (fp.loop) { fp.loop.cancel(); fp.loop = null; }
   if (is && !was && ctx.family === "fog") {
     await run.fx(fp.glow, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, fill: "forwards" }).finished.catch(() => {});
-    if (sleep && !(await sleep(800))) return false;
+    if (sleep && !(await sleep(800))) {
+      fp.glow.getAnimations().forEach((a) => a.cancel()); fp.glow.style.opacity = "0";
+      return false;
+    }
   }
   const fades = [];
   if (is && !was && fp.snow) {
@@ -454,6 +494,7 @@ async function setFixedFrame(X, state, ms = 1400, sleep) {
 }
 async function layFixedPile(X) {
   const { run, ctx, p, W, S } = X, y = innerHeight - X.sea.H - 6, cx = innerWidth / 2;
+  if (pileOf(W)) { await fadeFixedPile(run, W); return; }
   W.upwind = -X.side;
   const f = emberFrame(FIRE_FRAMES, flameName(X, p.state));
   let fp = W.fixedPile;
@@ -471,7 +512,7 @@ async function layFixedPile(X) {
     glow.style.opacity = emberLit(PILE)(f) ? "1" : "0";
     const steps = emberSteps(FIRE_FRAMES, f);
     if (steps) fp.loop = run.loop(img, S.pile.w, 600 * steps[1], steps[1], steps[0]);
-    run.atEnd(() => { el.remove(); if (W.fixedPile === fp) W.fixedPile = null; });
+    run.atEnd(() => fadeFixedPile(run, W));
     run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, fill: "forwards" });
     if ((ctx.family === "snow" || ctx.band === "freezing") && f <= 2 && ctx.part !== "after") fp.snow = wearFrame(el, S.pileSnow, 0, 0, "snow", f);
   }
@@ -485,6 +526,7 @@ function placeFixedPile(fp, cx, y, S, p) {
   fp.el.sq.style.transform = `scale(${p.scale})`;
 }
 async function fixedScene(X, specs, act) {
+  if (pileOf(X.W) || !X.W.fixedPile || !X.W.fixedPile.el.isConnected) return;
   const speed = X.look.hurry ? 105 : 72;
   return castPass(X.run, { side: X.side, legs: null, stand: STAND, speed, cycle: X.look.hurry ? 340 : 480 }, async (C) => {
     const y = innerHeight - X.sea.H - 6, cx = innerWidth / 2;
@@ -504,19 +546,28 @@ async function fixedScene(X, specs, act) {
       const ex = entryX(m.side);
       C.place(m.a, ex, y, Math.sign(m.x - ex) || -m.side);
       m.a.el.style.opacity = "0";
-      X.run.fx(m.a.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, fill: "forwards" });
+      m.fade = X.run.fx(m.a.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, fill: "forwards" });
       const ok = await C.walk(m.a, null, m.x);
-      if (ok) C.pose(m.a, STAND, toward(Y, m));
+      if (ok) { C.pose(m.a, STAND, toward(Y, m)); torchAt(m, "stand"); }
       return ok;
     }));
     if (!arrived.every(Boolean)) return;
     if ((await act(Y, M)) === false) return;
     await Promise.all(M.map((m) => {
       const farther = M.filter((o) => o.side === m.side && Math.abs(o.x - cx) > Math.abs(m.x - cx)).length;
-      return C.wait(farther * stepMs).then((ok) => ok && Promise.all([
-        C.walk(m.a, null, m.a.x + m.side * 70),
-        C.move(m.a.el, [{ opacity: 1 }, { opacity: 0 }], 700),
-      ])).then((r) => r && r.every(Boolean));
+      return C.wait(farther * stepMs).then((ok) => {
+        if (!ok) return false;
+        if (m.fade) m.fade.cancel();
+        m.a.el.style.opacity = "1"; torchAt(m, "walk");
+        return Promise.all([
+          C.walk(m.a, null, m.a.x + m.side * 70),
+          C.move(m.a.el, [{ opacity: 1 }, { opacity: 0 }], 700),
+        ]);
+      }).then((r) => {
+        const done = r && r.every(Boolean);
+        if (done) { m.a.el.getAnimations().forEach((a) => a.cancel()); m.a.el.style.opacity = "0"; }
+        return done;
+      });
     }));
   });
 }
@@ -529,6 +580,7 @@ async function setFire(Y, state, ms = 1800) {
 
 // ---- the story's beats
 async function quietAct(Y, M) {
+  M.forEach((m) => torchAt(m, "stand"));
   await $(Y.C.hold(M.map((m) => [m.a, STAND, toward(Y, m)]), 3600));
   if (M[0]) nod(Y.run, M[0].a);
   return $(Y.C.wait(200));
@@ -546,6 +598,11 @@ async function torchAct(Y, M) {
 }
 async function ignite(Y, M) {
   const bearer = M.find((m) => m.props.torch) || M[0];
+  if (bearer && !bearer.props.torch) {
+    bearer.props.torch = wearFrame(bearer.a.el, Y.S.torch, TORCH_AT.stand[0], TORCH_AT.stand[1], "torch", 0);
+    Y.run.loop(bearer.props.torch.querySelector("img"), Y.S.torch.w, 1200, 2);
+    bearer.a.carry = CARRY;
+  }
   if (!bearer) return false;
   for (let i = 0; i < Y.p.tries; i++) {
     reachTorch(bearer, true);
@@ -560,6 +617,7 @@ async function ignite(Y, M) {
   return true;
 }
 async function burningAct(Y, M) {
+  M.forEach((m) => torchAt(m, "stand"));
   if (!Y.W.ringMarked) { diaryMark(Y.D, "rings", (Y.D.st.rings || 0) + 1); Y.W.ringMarked = true; }
   const poses = M.map((m) => [m.a, Y.p.look === "warm" && !m.props.torch ? REACH : STAND, toward(Y, m)]);
   await $(Y.C.hold(poses, 3600));
@@ -571,6 +629,7 @@ async function burningAct(Y, M) {
 async function fireAct(Y, M) {
   if (Y.p.beat === "speech") {
     const speaker = M.find((m) => m.who === "speaker") || M[0];
+    M.forEach((m) => torchAt(m, "stand"));
     diaryMark(Y.D, "spoken");
     await $(Y.C.hold([[speaker.a, REACH, toward(Y, speaker)], ...M.filter((m) => m !== speaker).map((m) => [m.a, STAND, toward(Y, m)])], 1500));
     await hold(Y.C, speaker, UP, 850, toward(Y, speaker));
@@ -612,10 +671,11 @@ async function play(run, ctx) {
   const D = diaryOf(run, "biikeDate", { el: null, tableEl: null }), p = plan(ctx, D.st), S = sprites();
   const X = { run, ctx, p, D, W, S, side: W.side, look: LOOKS.of(ctx) };
   X.sea = seaUp(X);
+  const specs = sceneSpecs(X);
+  X.specs = specs;
   await layPile(X);
   if (!pileOf(W)) await layFixedPile(X);
   if (p.beat === "supper" && pileOf(W)) laySupper(X);
-  const specs = sceneSpecs(X);
   const act = ["brush", "firs", "ready"].includes(p.beat) ? buildAct : p.beat === "torches" ? torchAct : ["speech", "lighting", "burning", "embers", "supper", "quiet"].includes(p.beat) ? fireAct : quietAct;
   await atPile(X, specs, act);
   await run.sleep(120);
@@ -639,5 +699,5 @@ defineSeason({
     actor: { name: "speaker", select: '[data-sf-actor="speaker"]' },
     decor: { name: "the brushwood pile", id: "biike-pile", min: 1 },
   },
-  internals: { ART, BI_PAL, ADULT, LONG, KIND, PEOPLE, people, PILE, FIRE_FRAMES, FIR, TORCH, TABLE, STAND, REACH, UP, CARRY, SIT, GLOW_MAX, plan, crowdSpots, dealSpots },
+  internals: { ART, BI_PAL, ADULT, LONG, KIND, PEOPLE, people, PILE, FIRE_FRAMES, FIR, TORCH, TABLE, STAND, REACH, UP, CARRY, SIT, GLOW_MAX, TORCH_AT, plan, crowdSpots, dealSpots },
 });
