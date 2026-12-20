@@ -1,0 +1,40 @@
+{
+  "id": "kindertag-de",
+  "summary": "In the eastern German states 1 June is Kindertag, International Children's Day. The date was introduced in East Germany in 1950, and many families and towns in the east have kept it since. Children are given small presents, and there are festivals and events, many of them about children's rights. It is not a public holiday. Germany's other children's day, Weltkindertag, is on 20 September.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "1 June: Kindertag",
+      "phases": {
+        "all": "play"
+      }
+    }
+  ],
+  "scenes": {
+    "play": "The kite flies high above a running girl on its string and sways with her. A boy in a green T-shirt stands on a card and blows soap bubbles that drift up and pop on card edges, balloons bob on two card corners, a girl with a blonde ponytail hops along the hopscotch and back, and a heart is added to the chalk drawings. The day belongs to the children; these games are the show's own choice, not a recorded custom."
+  },
+  "weather": {
+    "rain": "In rain the kite stays at home: raincoats, boots and an umbrella, the hopscotch girl jumps from puddle to puddle, and the chalk washes away at once.",
+    "storm": "In a storm the kite is reeled in and the children shelter under a card's bottom edge.",
+    "snow": "In snow they wear coats and hats and the chalk shows only faintly under the snow.",
+    "fog": "In fog the kite vanishes and only its string shows.",
+    "cold": "In the cold they wear coats and hats, and the soap bubbles freeze into little spheres that fall and roll along the card.",
+    "freezing": "In a frost the soap bubbles freeze into little spheres that fall and roll along the card.",
+    "warm": "On a warm day the boy eats an ice cream between bubbles.",
+    "hot": "In still heat the kite droops low and the boy's ice cream melts and drips."
+  },
+  "sources": [
+    {
+      "publisher": "berlin.de",
+      "title": "Internationaler Kindertag oder Weltkindertag?",
+      "url": "https://www.berlin.de/kultur-und-tickets/tipps/kinder/3075804-2186128-internationaler-kindertag-oder-weltkinde.html"
+    },
+    {
+      "publisher": "Stuttgarter Zeitung",
+      "title": "20. September: Wo der Weltkindertag ein Feiertag ist und was er bedeutet",
+      "url": "https://www.stuttgarter-zeitung.de/wissen/20-september-wo-der-weltkindertag-ein-feiertag-ist-und-was-er-bedeutet-78986276.html"
+    }
+  ]
+}

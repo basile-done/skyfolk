@@ -1,0 +1,3 @@
+Entry (Germany, eastern states), morning: the kite high on its string, bubbles, balloons, hopscotch | kindertag-de:day,sunny,morning,mild,18
+Entry (Germany, eastern states), evening: the lit kite tail | kindertag-de:day,clear-night,night,rising:0,mild,15
+The real date (1 June 2028, a Thursday) | kindertag-de,2028-06-01,sunny,afternoon
