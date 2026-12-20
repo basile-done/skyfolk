@@ -1,0 +1,23 @@
+Eve, small hours: two guards by the lying pole, the neighbouring pair creeping in | erster-mai-de:lead,clear-night,night,rising:1,6,2027-04-30
+Eve, dawn: the guards stretch and go home, the crossed poles ready | erster-mai-de:lead,sunny,dawn,rising:1,8,2027-04-30
+Eve, morning: crews push the pole to half-way on its crossed poles | erster-mai-de:lead,sunny,morning,rising:1,11,2027-04-30
+Eve, afternoon: the push on to upright, the square watching | erster-mai-de:lead,partlycloudy,afternoon,rising:0,14,2027-04-30
+Eve, dusk: villagers close round the standing pole's foot | erster-mai-de:lead,clear-night,dusk,rising:0,10,2027-04-30
+Eve, evening: the chain dance across the front of the pole | erster-mai-de:lead,clear-night,night,rising:0,8,2027-04-30
+1 May, small hours: the setter leans the birch's heart by the door | erster-mai-de:day,clear-night,night,rising:1,7,2027-05-01
+1 May, dawn: a woman at the door, villagers looking up at the pole | erster-mai-de:day,sunny,dawn,rising:1,9,2027-05-01
+1 May, morning: the village chain-dancing round the standing pole | erster-mai-de:day,sunny,morning,rising:1,12,2027-05-01
+1 May, afternoon: the child joins the chain | erster-mai-de:day,partlycloudy,afternoon,rising:0,16,2027-05-01
+1 May, dusk: the thinner chain, lanterns lit | erster-mai-de:day,clear-night,dusk,rising:0,11,2027-05-01
+1 May, evening: the quiet ring at the flanks | erster-mai-de:day,clear-night,night,rising:0,9,2027-05-01
+2 May, small hours: a lantern walk flank to flank | erster-mai-de:after,clear-night,night,rising:1,6,2027-05-02
+2 May, morning: an adult and a child walk by | erster-mai-de:after,sunny,morning,rising:1,11,2027-05-02
+2 May, afternoon: the child points up at the wreath | erster-mai-de:after,sunny,afternoon,rising:0,15,2027-05-02
+2 May, evening: a lone lantern walk-by | erster-mai-de:after,clear-night,night,rising:0,8,2027-05-02
+Eve, morning, rain: smaller pushes, longer holds, umbrellas for the watchers | erster-mai-de:lead,rainy,morning,rising:1,9,puddles:3,2027-04-30
+Eve, afternoon, storm: the crew holds steady, ribbons flying | erster-mai-de:lead,lightning-rainy,afternoon,rising:0,10,puddles:2,2027-04-30
+1 May, afternoon, snow: caps on the pole and the birch, snow on heads | erster-mai-de:day,snowy,afternoon,freezing,-2,2027-05-01
+1 May, morning, fog: the soft glow at the pole's foot | erster-mai-de:day,fog,morning,rising:1,9,2027-05-01
+Eve, morning, heat: the treetop droops over the raising | erster-mai-de:lead,sunny,morning,hot,31,rising:1,2027-04-30
+1 May, afternoon, exceptional weather: two people attend to the pole | erster-mai-de:day,exceptional,afternoon,18,2027-05-01
+1 May, afternoon, phone (shoot at 390): the dance on one column | erster-mai-de:day,sunny,afternoon,rising:0,16,2027-05-01
