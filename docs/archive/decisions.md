@@ -70,3 +70,9 @@ The text is grouped under the heading of the section it came from.
 ## Options and developer switches
 
 - The neutral sky for a configured weather entity that does not exist was built so and awaited the maintainer's confirmation before 5 December 2026.
+
+## Christmas, New Year and Easter in France, Germany, the Netherlands, the USA and Serbia (helper families)
+
+Done by 0.3.0: every show it names now uses the families.
+
+- **Existing shows are not touched now.** Crăciun, Anul Nou and Paște, and the fireworks inside 1 Decembrie and the national days of other countries, keep their own code until the families have landed; then they move onto the families one at a time, each a small change with before-and-after screenshots and no visible change wanted. Reason: nothing already reviewed changes while several countries are being built at once. Until then the same fireworks exist in several shows and in the family; accepted for a few weeks.

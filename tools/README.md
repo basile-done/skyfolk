@@ -203,6 +203,16 @@ worktree's file is used); to push with the generic rules only, set
 
 <!-- builder: privacy -->
 
+**A show builder never pushes with `SF_PRIVACY_NO_LOCAL`** (20 December
+2026, chosen by the maintainer): without the word list a push cannot be
+checked for the maintainer's own words. A builder without `.privacy-local`
+commits but does not push, and hands the commits back to be checked and
+pushed from a clone that has it.
+
+<!-- /builder -->
+
+<!-- builder: privacy -->
+
 **The explicit escape** is `git push --no-verify`, which skips the hook. It is
 never used for this repository without the maintainer's say-so. The hook only
 covers pushes from a clone where it is installed: a push from another clone,
