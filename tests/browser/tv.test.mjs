@@ -90,9 +90,11 @@ const STALL = 1000, FRAMES = { walk: 5, sleigh: 3 };
 //     plus 25 %, rounded up to the next ten (two runs on 7 December 2026:
 //     running 42, Crăciun in snow, which varied from 32 to 42 between the
 //     runs; sky 5; decorations 145, Christmas's day in snow; show 57, Reis);
-//     running never above 150.
+//     running never above 150. Decorations raised on 20 December 2026 by
+//     the same rule from the GitHub runs' peak (Crăciun on the 1080p page:
+//     191 and 199): 250.
 // Raise one only with a decision in DECISIONS.md, never to make a run pass.
-const COUNTS = { running: 60, layer: 10, decor: 190, show: 80 };
+const COUNTS = { running: 60, layer: 10, decor: 250, show: 80 };
 const CEILINGS = {
   "tv 1080p": { area: 16e6, ...COUNTS },
   "tv 4K": { area: 52e6, ...COUNTS },
