@@ -138,7 +138,7 @@ test("the npm scripts run the quiet commands, and the full run keeps its logs wh
 
 test("file names come out short on Windows too: a stack's file: URL is read as a URL, not as a path", () => {
   // Windows, tried on any machine: Node's win32 path functions and Windows file: URLs
-  const WIN_DIR = path.win32.join("D:", "build", "sf-quiet-ab12");
+  const WIN_DIR = path.win32.join("D:/", "build", "sf-quiet-ab12");
   const win = { p: path.win32, toPath: (u) => fileURLToPath(u, { windows: true }), cwd: WIN_DIR };
   const stack = "AssertionError [ERR_ASSERTION]: 1 !== 2\n    at TestContext.<anonymous> (file:///D:/build/sf-quiet-ab12/helper.test.mjs:3:94)";
   assert.equal(testFileIn(stack, win), "helper.test.mjs");
