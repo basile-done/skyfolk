@@ -76,7 +76,7 @@ function childFigure() {
 }
 const CHILD = childFigure();
 
-// Server (12x16), bell raised. Frames: 0-3 walk, 4 stand.
+// Server (12x16), bell raised. Frames: 0-3 walk.
 function serverFigure() {
   const frame = (kind) => {
     const g = grid(12, 16), [P, H, V] = pen(g);
@@ -88,11 +88,10 @@ function serverFigure() {
     H(8, 9, 5, "w"); P(10, 5, "s"); P(10, 4, "G"); H(9, 11, 5, "G"); P(10, 6, "y"); P(3, 8, "s");
     if (kind === 0) { H(5, 6, 14, "w"); P(7, 15, "a"); H(3, 4, 14, "w"); P(3, 15, "a"); }
     else if (kind === 2) { H(6, 7, 14, "w"); P(6, 15, "a"); H(3, 4, 14, "w"); P(2, 15, "a"); }
-    else if (kind === 4) { H(4, 7, 13, "w"); P(4, 15, "a"); P(7, 15, "a"); }
     else { H(4, 5, 14, "w"); H(6, 7, 14, "w"); P(4, 15, "a"); P(7, 15, "a"); }
     return out(g);
   };
-  return [0, 1, 2, 3, 4].map(frame);
+  return [0, 1, 2, 3].map(frame);
 }
 const SERVER = serverFigure();
 
@@ -231,9 +230,8 @@ function birchFrame() {
 const BIRCH = [birchFrame()];
 
 function fernFrame() {
-  const g = grid(10, 7), [P, H] = pen(g);
-  P(4, 0, "F"); H(3, 5, 1, "F"); H(2, 6, 2, "e"); H(1, 7, 3, "e"); H(0, 8, 4, "F"); H(1, 7, 5, "e");
-  P(2, 3, "F"); P(7, 3, "F"); P(3, 2, "F"); P(6, 2, "F");
+    const g = grid(12, 4), [P] = pen(g);
+  for (const [x, y, ch] of [[6, 3, "F"], [5, 2, "F"], [6, 2, "F"], [7, 2, "F"], [3, 1, "F"], [1, 1, "F"], [0, 2, "F"], [6, 1, "F"], [7, 0, "F"], [9, 1, "F"], [11, 2, "F"], [4, 1, "e"], [5, 1, "e"], [7, 1, "e"], [8, 1, "e"], [2, 2, "e"], [8, 2, "e"]]) P(x, y, ch);
   return out(g);
 }
 const FERN = [fernFrame()];
@@ -280,7 +278,8 @@ for (const [k, sn] of [["makerW", "makerWSnow"], ["makerM", "makerMSnow"], ["chi
 const sprites = lazyArt(ART);
 
 const PROC_SPEED = 36;
-const CARPET_DONE_MS = 11200;
+// Pick limits = leg limits (propLeg room); carpet 120px = zoneBox/propLeg floor.
+const CARPET_MIN_W = 120, CARPET_ROOM = 46, TABLE_MIN_W = 130, TABLE_ROOM = 50, BOARDS_MIN_W = 130, BOARDS_ROOM = 44;
 function plan(ctx, st = {}) {
   const c = cell(ctx), f = ctx.family, wind = windOf(ctx);
   if (ctx.part === "lead") {
@@ -302,7 +301,7 @@ function plan(ctx, st = {}) {
     };
   }
   if (ctx.part === "day" && c === 2) {
-    return { scene: "procession", passed: !!st.passed, wind, tarp: false, stray: false, fogSlow: false, snow: f === "snow", lamp: lampsLit(ctx), speed: PROC_SPEED, slip: false };
+    return { scene: "procession", wind, tarp: false, stray: false, fogSlow: false, snow: f === "snow", lamp: lampsLit(ctx), speed: PROC_SPEED };
   }
   return { scene: null, wind };
 }
@@ -327,11 +326,9 @@ function birchRects(card,cardW,birchW) {
   if (cardW < carpetWFor(cardW)+44) return [];
   return [{ x: card.l+4,w: birchW },{ x: card.r-4-birchW,w: birchW }];
 }
-// Dawn makers at a picture: trickler left with hand over it, presser right; on the card, clear of birches, >=20px apart.
-function laySpots(box,card,pic,pics=4,birches=[]) {
-  const Z = zoneX(box,Math.min(pic,pics-1),pics);
-  const bad = birches.map((b) => [b.x-9,b.x+b.w+9]).sort((a,b) => a[0]-b[0]);
-  const segs = [];
+// Birch-free stretches of a card (birch zones +9px).
+function freeSegs(card,birches=[]) {
+  const bad = birches.map((b) => [b.x-9,b.x+b.w+9]).sort((a,b) => a[0]-b[0]), segs = [];
   let a = card.l+8;
   const bnd = card.r-8;
   for (const [x0,x1] of bad) {
@@ -340,6 +337,12 @@ function laySpots(box,card,pic,pics=4,birches=[]) {
     if (a > bnd) break;
   }
   if (a <= bnd) segs.push([a,bnd]);
+  return segs;
+}
+// Dawn makers: on card, clear of birches, >=20px apart.
+function laySpots(box,card,pic,pics=4,birches=[]) {
+  const Z = zoneX(box,Math.min(pic,pics-1),pics);
+  const segs = freeSegs(card,birches);
   const pick = (pref,lo=-Infinity,hi=Infinity) => {
     let best = null,bd = Infinity;
     for (const [s0,s1] of segs) {
@@ -371,7 +374,7 @@ function watcherSpots(box,card,birches=[]) {
   if (hi >= box.x+box.w+9) out.push(Math.round(Math.max(box.x+box.w+9,Math.min(hi,box.x+box.w+16))));
   return out;
 }
-// Train slots (px from canopy centre); gaps never shrink, narrow cards drop members.
+// Train slots; gaps never shrink, narrow cards drop members.
 function procMembers(cardW,screenW) {
   const full = [{k:"server",slot:92,name:"serverA"},{k:"server",slot:66,name:"serverB"},{k:"canopy",slot:0,name:"canopy"},{k:"folW",slot:-66,name:"folW"},{k:"folM",slot:-92,name:"folM"}];
   const minimal = [{k:"server",slot:66,name:"serverA"},{k:"canopy",slot:0,name: "canopy"}];
@@ -392,6 +395,42 @@ function carpetStepsFor(P) {
   steps[P.pic || 0] = P.scene === "procession" ? 4 : P.from;
   if (P.scene === "procession") return [4, 4, 4, 4];
   return steps;
+}
+// Diary steps spread over the pictures there are (4 a picture, last clamped).
+function dawnPicFor(total, pics) {
+  const t = Math.max(0, Math.min(pics * 4, Math.floor(+total || 0)));
+  const pic = Math.min(pics - 1, Math.floor(t / 4));
+  return { pic, from: t >= pics * 4 ? 4 : t - pic * 4 };
+}
+// Walk places in front of the finished carpet (16px apart, clear of birches/carpet; null = stay home).
+function walkSpots(box, card, birches, holderX, tHome, prHome) {
+  const clear = (x) => x >= card.l + 8 && x <= card.r - 8 && birches.every((b) => x < b.x - 9 || x > b.x + b.w + 9)
+    && (x + 7 <= box.x - 2 || x - 7 >= box.x + box.w + 2);
+  const offs = [16, 9, 24, 32];
+  const cand = (leftFirst, home) => [...(leftFirst ? offs.map((o) => box.x - o) : offs.map((o) => box.x + box.w + o)),
+    ...(leftFirst ? offs.map((o) => box.x + box.w + o) : offs.map((o) => box.x - o)), ...home].map(Math.round);
+  const pick = (cands, occupied) => cands.find((x) => clear(x) && occupied.every((o) => Math.abs(o - x) >= 16)) ?? null;
+  const t = pick(cand(true, [tHome - 36, prHome + 36]), [holderX, prHome].filter((v) => v != null));
+  const pr = pick(cand(false, [prHome + 36, tHome - 36]), [holderX, t != null ? t : tHome].filter((v) => v != null));
+  return { t, pr };
+}
+// Wind drift: side with room in sx's birch-free stretch, less where short.
+function petalDrift(sx, card, birches = [], lo = null, hi = null) {
+  const segs = freeSegs(card, birches);
+  let seg = segs.find((s) => sx >= s[0] && sx <= s[1]) || segs[0] || [card.l + 8, card.r - 8];
+  const x = Math.min(seg[1], Math.max(seg[0], sx));
+  const dir = seg[1] - x >= x - seg[0] ? 1 : -1;
+  const far = Math.max(6, Math.min(68, (dir > 0 ? seg[1] - x : x - seg[0]) - 4));
+  let target = x + dir * far - dir * 4;
+  if (lo != null) target = Math.max(lo, target);
+  if (hi != null) target = Math.min(hi, target);
+  return { dir, far, drifts: [36, 52, 68].map((d) => Math.round((d * far) / 68)), target: Math.round(target) };
+}
+// Bottom-edge stretch around the stage carpet.
+function bottomSeg(box, card, side) {
+  const segW = Math.min(card.r - card.l, box.w + 320);
+  const a = Math.max(card.l, Math.min(box.x + box.w / 2 - segW / 2, card.r - segW));
+  return side > 0 ? [a, a + segW] : [a + segW, a];
 }
 
 const PETAL_COLOURS = [["#c93a3a", "#e58bb0", "#c94f78"], ["#f2eee2", "#e8dcc0", "#d9a521"], ["#f2eee2", "#e8e4da"], ["#d9a521", "#f2c94c", "#f2eee2"]];
@@ -424,7 +463,21 @@ const fadeOutA = async (C, a, ms = 1100) => {
   return ok;
 };
 const fadeCast = (C, cast, ms) => Promise.all(cast.map((a) => fadeOutA(C, a, ms))).then((v) => v.every(Boolean));
-// Carpet 24px high: two-colour petal border, ferns on both edges and ends, grass blades, snow dusting in snow.
+// Leg on prop d's own card.
+function ownPropLeg(run, d, spec, card, room) {
+  const on = propLeg(run, d, room);
+  if (on && on.box) return on;
+  const box = firstBox(d), c = box ? box.card : card;
+  if (!c) return on;
+  return { leg: { c, x0: c.l + 26, x1: c.r - 26, y: c.top - (c.cap ? 2 : 0) }, box: box || (spec ? zoneBox(spec, c) : null) };
+}
+const fadeEl = (run, el, ms = 700) => (!el || !el.isConnected ? Promise.resolve(true)
+  : run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-out", fill: "forwards" }).finished
+    .then(() => { el.remove(); return true; }, () => { el.remove(); return false; }));
+function clearStage(run) {
+  for (const k of ["flStage_table", "flStage_boards", "flStageCarpet"]) if (run[k] && run[k].isConnected) fadeEl(run, run[k], 500);
+}
+// Carpet 24px high: petal border, ferns, grass blades, snow dusting.
 function carpetHtml(S, box, d) {
   const pics = d.pics || picCount(box.w);
   const border = "position:absolute;left:0;right:0;height:3px;background:repeating-linear-gradient(90deg,#e58bb0 0 3px,#f2eee2 3px 6px)";
@@ -454,7 +507,7 @@ function makeCarpet(run, S, P, steps) {
     propSet(run, run.flCarpetD, { steps: steps.slice(), tarp: P.tarp ? 1 : 0, pic: P.pic || 0, snow: P.snow ? 1 : 0, wind: P.wind }, false);
     return run.flCarpetMade;
   }
-  const card = pickWideCard(run, 150, 46) || pickWideCard(run, 110, 40);
+  const card = pickWideCard(run, CARPET_MIN_W, CARPET_ROOM);
   if (!card) return null;
   const w = carpetWFor(card.width);
   // Birches first (fixed at corners) so the carpet slides off them.
@@ -480,7 +533,7 @@ function makeCarpet(run, S, P, steps) {
     },
   };
   const d = run.decorate(spec);
-  const made = { d, spec };
+  const made = { d, spec, card };
   run.flCarpetD = d;
   run.flCarpetMade = made;
   return made;
@@ -516,12 +569,13 @@ function flankMk(run, C, S, look, bx, spots, y, speed, umbrella) {
 }
 async function sortScene(run, ctx, P, side) {
   const S = sprites(), look = LOOKS.of(ctx, { indoor: true });
-  const card = pickWideCard(run, 200, 50) || pickWideCard(run, 130, 44);
+  const card = pickWideCard(run, TABLE_MIN_W, TABLE_ROOM);
   let d = null, legObj = null, spec = null;
   if (propLive(run.flTableD)) {
     d = run.flTableD;
     propSet(run, d, { f: P.crates }, false);
-    legObj = propLeg(run, d, 50);
+    spec = run.flTableSpec || null;
+    legObj = ownPropLeg(run, d, spec, card, TABLE_ROOM);
   } else if (card) {
     spec = {
       id: "fl-table", zone: "centre-top", at: 0.5, w: S.table.w, h: S.table.h, inset: 8, sink: 2,
@@ -530,8 +584,10 @@ async function sortScene(run, ctx, P, side) {
     };
     d = run.decorate(spec);
     run.flTableD = d;
-    legObj = propLeg(run, d, 50);
+    run.flTableSpec = spec;
+    legObj = ownPropLeg(run, d, spec, card, TABLE_ROOM);
   }
+  if (legObj) clearStage(run);
   const stageEl = legObj ? null : stagePic(run, S, "table", P.crates, false);
   return castPass(run, { side, legs: legObj ? [legObj.leg] : null, speed: 60, cycle: 520, jump: 0 }, async (C, legs) => {
     const fixed = !legs;
@@ -556,19 +612,22 @@ async function sortScene(run, ctx, P, side) {
       if (m) trickle(run, m.x + m.d * 16, m.y - 14, 2, fixed);
       if (!await C.hold(holdList(5), 1100, 550)) return;
     }
-    return fadeCast(C, cast, 900);
+    const ok = await fadeCast(C, cast, 900);
+    if (stageEl) await fadeEl(run, stageEl, 700);
+    return ok;
   });
 }
 
 // Boards stand outdoors (outdoor looks, tarpaulin in rain/exceptional); trickling helper last to go.
 async function boardsScene(run, ctx, P, side) {
   const S = sprites(), look = LOOKS.of(ctx);
-  const card = pickWideCard(run, 200, 44) || pickWideCard(run, 130, 38);
+  const card = pickWideCard(run, BOARDS_MIN_W, BOARDS_ROOM);
   let d = null, legObj = null, spec = null;
   if (propLive(run.flBoardsD)) {
     d = run.flBoardsD;
     propSet(run, d, { f: P.boardFrame, tarp: P.tarp ? 1 : 0 }, false);
-    legObj = propLeg(run, d, 44);
+    spec = run.flBoardsSpec || null;
+    legObj = ownPropLeg(run, d, spec, card, BOARDS_ROOM);
   } else if (card) {
     spec = {
       id: "fl-boards", zone: "centre-top", at: 0.5, w: S.boards.w, h: S.boards.h, inset: 8, sink: 2,
@@ -577,8 +636,10 @@ async function boardsScene(run, ctx, P, side) {
     };
     d = run.decorate(spec);
     run.flBoardsD = d;
-    legObj = propLeg(run, d, 44);
+    run.flBoardsSpec = spec;
+    legObj = ownPropLeg(run, d, spec, card, BOARDS_ROOM);
   }
+  if (legObj) clearStage(run);
   const stageEl = legObj ? null : stagePic(run, S, "boards", P.boardFrame, P.tarp);
   return castPass(run, { side, legs: legObj ? [legObj.leg] : null, speed: 55, cycle: 520, jump: 0 }, async (C, legs) => {
     const fixed = !legs;
@@ -601,7 +662,9 @@ async function boardsScene(run, ctx, P, side) {
       if (!await C.hold(holdList(7, 6), 1200, 600)) return;
       if (!await C.hold(holdList(6, 7), 1200, 600)) return;
     }
-    return fadeCast(C, cast, 900);
+    const ok = await fadeCast(C, cast, 900);
+    if (stageEl) await fadeEl(run, stageEl, 700);
+    return ok;
   });
 }
 
@@ -642,7 +705,8 @@ async function growPicture(run, C, D, P, x, y, fixed, d, steps, onStep, onStray)
 async function layScene(run, ctx, P, side, D) {
   const S = sprites(), look = LOOKS.of(ctx);
   const made = makeCarpet(run, S, P, carpetStepsFor(P));
-  const leg = made ? propLeg(run, made.d, 46) : null;
+  const leg = made ? ownPropLeg(run, made.d, made.spec, made.card, CARPET_ROOM) : null;
+  if (leg) clearStage(run);
   const stageEl = leg ? null : stageCarpet(run, S, P);
   return castPass(run, { side, legs: leg ? [leg.leg] : null, speed: 60, cycle: 520, jump: 0 }, async (C, legs) => layScript(run, C, legs, S, look, P, D, made, leg, stageEl));
 }
@@ -663,7 +727,6 @@ function stageCarpet(run, S, P) {
 
 async function layScript(run, C, legs, S, look, P, D, made, legObj, stageEl) {
   const fixed = !legs;
-  const steps = carpetStepsFor(P);
   let box, cardRef, birches = [], pics, y, legWalk;
   if (!fixed) {
     const leg = legs[0];
@@ -682,7 +745,11 @@ async function layScript(run, C, legs, S, look, P, D, made, legObj, stageEl) {
     y = innerHeight;
     legWalk = { c: null, x0: 0, x1: innerWidth, y };
   }
-  const spots = laySpots(box, cardRef, P.pic, pics, birches);
+  const dp = dawnPicFor(P.total, pics);
+  const EP = { ...P, pic: dp.pic, from: dp.from };
+  const steps = carpetStepsFor(EP);
+  if ((EP.pic !== P.pic || EP.from !== P.from) && !fixed && made) propSet(run, made.d, { steps: steps.slice() }, false);
+  const spots = laySpots(box, cardRef, EP.pic, pics, birches);
   const clearOfBirches = (x) => birches.every((b) => x < b.x - 9 || x > b.x + b.w + 9);
   let holderX = null, holderDir = 1;
   for (const cand of [box.x - 26, box.x + box.w + 26]) {
@@ -717,17 +784,17 @@ async function layScript(run, C, legs, S, look, P, D, made, legObj, stageEl) {
     const startX = pr.x, sx = handX, sy = handY + 4;
     const petals = [0, 1, 2].map((i) => petalEl(run, sx, sy, fixed, ["#e58bb0", "#c94f78", "#f2eee2"][i]));
     const drop = () => petals.forEach((e) => e.remove());
-    const drifts = [36, 52, 68];
+    const drift = petalDrift(sx, cardRef, birches, legWalk.x0, legWalk.x1);
+    const { dir, drifts, target: targetX } = drift;
     const fxOk = (el, kf, ms, o) => run.fx(el, kf, { duration: ms, ...o }).finished.then(() => true, () => false);
-    const blown = await Promise.all(petals.map((el, i) => fxOk(el, [{ transform: "translate(0,0)" }, { transform: `translate(${drifts[i]}px,${6 + i * 2}px)` }], 800, { easing: "ease-out", fill: "forwards" })));
+    const blown = await Promise.all(petals.map((el, i) => fxOk(el, [{ transform: "translate(0,0)" }, { transform: `translate(${dir * drifts[i]}px,${6 + i * 2}px)` }], 800, { easing: "ease-out", fill: "forwards" })));
     if (!blown.every(Boolean)) { drop(); fetching = false; return false; }
-    for (const i of [0, 1]) fxOk(petals[i], [{ transform: `translate(${drifts[i]}px,${6 + i * 2}px)`, opacity: 1 }, { transform: `translate(${drifts[i] + 70}px,${16 + i * 2}px)`, opacity: 0 }], 900, { easing: "ease-in", fill: "forwards" }).then(() => petals[i].remove());
-    const targetX = Math.min(legWalk.x1 - 8, sx + drifts[2] - 4);
+    for (const i of [0, 1]) fxOk(petals[i], [{ transform: `translate(${dir * drifts[i]}px,${6 + i * 2}px)`, opacity: 1 }, { transform: `translate(${dir * (drifts[i] + 70)}px,${16 + i * 2}px)`, opacity: 0 }], 900, { easing: "ease-in", fill: "forwards" }).then(() => petals[i].remove());
     if (!(await C.walk(pr, legWalk, targetX))) { drop(); fetching = false; return false; }
-    C.pose(pr, 7, 1);
+    C.pose(pr, 7, dir);
     if (!(await C.wait(350))) { drop(); fetching = false; return false; }
     const hp = onActor(pr, [12, 14]);
-    const back = await fxOk(petals[2], [{ transform: "translate(68px,10px)" }, { transform: `translate(${Math.round(hp.x - sx)}px,${Math.round(hp.y - sy)}px)` }], 500, { easing: "ease-in-out", fill: "forwards" });
+    const back = await fxOk(petals[2], [{ transform: `translate(${dir * drift.far}px,10px)` }, { transform: `translate(${Math.round(hp.x - sx)}px,${Math.round(hp.y - sy)}px)` }], 500, { easing: "ease-in-out", fill: "forwards" });
     petals[2].remove();
     if (!back) { fetching = false; return false; }
     if (!(await C.walk(pr, legWalk, startX))) { fetching = false; return false; }
@@ -744,9 +811,9 @@ async function layScript(run, C, legs, S, look, P, D, made, legObj, stageEl) {
     return true;
   })();
   let ok = true;
-  if (P.from < 4) {
-    ok = await growPicture(run, C, D, P, handX, handY, fixed, fixed ? null : made.d, steps, (step) => {
-      const picShown = Math.min(P.pic, pics - 1);
+  if (EP.from < 4) {
+    ok = await growPicture(run, C, D, EP, handX, handY, fixed, fixed ? null : made.d, steps, (step) => {
+      const picShown = Math.min(EP.pic, pics - 1);
       const wrap = stageEl && stageEl.querySelector(`[data-pic="${picShown}"]`);
       if (wrap) { setFrame(wrap, S[MOTIF_KINDS[picShown]], step); wrap.dataset.step = step; }
     }, P.stray ? fetchPetal : null);
@@ -755,7 +822,7 @@ async function layScript(run, C, legs, S, look, P, D, made, legObj, stageEl) {
   } else {
     growing = false;
     if (!(await holds)) return false;
-    // Finished carpet (CARPET_DONE_MS): fern along the edge, a look, a short walk in front to its ends. Nobody steps on it.
+    // Finished carpet: fern along the edge, a look, a short walk in front to its ends. Nobody steps on it.
     const centreDir = (a) => (box.x + box.w / 2 >= a.x ? 1 : -1);
     for (let i = 0; i < 4 && ok; i++) {
       puff(run, handX, handY + 6, { n: 3, spread: 8, colour: i % 2 ? "#6aa84f" : "#4a7d35", ms: 560, dy: 18, fixed });
@@ -763,22 +830,18 @@ async function layScript(run, C, legs, S, look, P, D, made, legObj, stageEl) {
     }
     if (ok) ok = await C.hold([[t, 8, centreDir(t)], [pr, 9, centreDir(pr)], ...hx], 3400, 850);
     if (ok) {
-      const wspots = watcherSpots(box, cardRef, birches);
-      const tTarget = wspots[0] != null ? wspots[0] : Math.max(cardRef.l + 10, spots.t - 36);
-      const pTarget = wspots[wspots.length - 1] != null ? wspots[wspots.length - 1] : Math.min(cardRef.r - 10, spots.pr + 36);
-      C.place(t, t.x, y + 5, -1);
-      C.place(pr, pr.x, y + 5, 1);
-      const walked = await Promise.all([C.walk(t, legWalk, tTarget), C.walk(pr, legWalk, pTarget)]);
-      ok = walked.every(Boolean);
-      if (ok) {
-        C.place(t, t.x, y, t.d);
-        C.place(pr, pr.x, y, pr.d);
-        ok = await C.hold([[t, 9, centreDir(t)], [pr, 9, centreDir(pr)], ...hx], 2600, 850);
-      }
+      const ws = walkSpots(box, cardRef, birches, holder ? holderX : null, spots.t, spots.pr);
+      const jobs = [];
+      if (ws.t != null) jobs.push(C.walk(t, legWalk, ws.t));
+      if (ws.pr != null) jobs.push(C.walk(pr, legWalk, ws.pr));
+      ok = (await Promise.all(jobs)).every(Boolean);
+      if (ok) ok = await C.hold([[t, 9, centreDir(t)], [pr, 9, centreDir(pr)], ...hx], 2600, 850);
     }
     if (!ok) return false;
   }
-  return fadeCast(C, cast, 900);
+  const done = await fadeCast(C, cast, 900);
+  if (stageEl) await fadeEl(run, stageEl, 700);
+  return done;
 }
 
 function carpetPlace(S, made, legObj, stageEl) {
@@ -800,13 +863,14 @@ function watcherAt(run, C, S, look, x, centreX, y, dir, umbrella) {
   C.pose(a, 9, dir);
   return a;
 }
-// One procession in the day's one direction: each member's centre walks card end to end at PROC_SPEED, fading in/out at the ends, fixed gaps; narrow cards drop members (procMembers), no cards walk the bottom edge.
-async function processionScene(run, ctx, P, side, D) {
+// One procession in the day's direction at PROC_SPEED, fixed gaps; narrow cards drop members, no cards walk a bottom stretch.
+async function processionScene(run, ctx, P, side) {
   const S = sprites(), look = LOOKS.of(ctx);
   const made = makeCarpet(run, S, P, [4, 4, 4, 4]);
-  const legObj = made ? propLeg(run, made.d, 46) : null;
+  const legObj = made ? ownPropLeg(run, made.d, made.spec, made.card, CARPET_ROOM) : null;
+  if (legObj) clearStage(run);
   const stageEl = legObj ? null : stageCarpet(run, S, P);
-  if (P.passed) return quietScene(run, P, side, S, look, made, legObj, stageEl);
+  if (run.flPassed) return quietScene(run, P, side, S, look, made, legObj, stageEl);
   return castPass(run, { side, legs: legObj ? [legObj.leg] : null, speed: P.speed, cycle: 850, jump: 0 }, async (C, legs) => {
     const place = carpetPlace(S, made, legObj, stageEl);
     const { box, cardRef, birches, y } = place;
@@ -815,8 +879,9 @@ async function processionScene(run, ctx, P, side, D) {
     const defs = procMembers(cardW, innerWidth);
     if (!defs.length) return true;
     const speed = P.speed;
-    const x0 = side > 0 ? cardRef.l : cardRef.r;
-    const x1 = side > 0 ? cardRef.r : cardRef.l;
+    let x0 = side > 0 ? cardRef.l : cardRef.r;
+    let x1 = side > 0 ? cardRef.r : cardRef.l;
+    if (fixed) [x0, x1] = bottomSeg(box, cardRef, side);
     const travelMs = (Math.abs(x1 - x0) / speed) * 1000;
     const aheadMax = Math.max(...defs.map((d) => d.slot));
     const behindMax = Math.min(...defs.map((d) => d.slot));
@@ -835,7 +900,6 @@ async function processionScene(run, ctx, P, side, D) {
       const delay = ((aheadMax - m.slot) / speed) * 1000;
       if (delay > 0 && !(await C.wait(delay))) return false;
       C.place(m.a, x0, y, side);
-      if (m.k === "canopy") diaryMark(D, "passed", true);
       const wp = C.walk(m.a, place.leg, x1, speed);
       const fp = fadeA(C, m.a, 1100);
       const op = (async () => {
@@ -865,11 +929,14 @@ async function processionScene(run, ctx, P, side, D) {
       }
     }
     const all = await Promise.all([...chains, ...watchChains]);
-    return all.every(Boolean);
+    const ok = all.every(Boolean);
+    if (ok) run.flPassed = true;
+    if (stageEl) await fadeEl(run, stageEl, 700);
+    return ok;
   });
 }
 
-// After the procession: two people kneel quietly beside the carpet; nobody walks over it again.
+// After the procession: quiet watchers beside the carpet for the rest of the window.
 async function quietScene(run, P, side, S, look, made, legObj, stageEl) {
   return castPass(run, { side, legs: legObj ? [legObj.leg] : null, speed: P.speed, cycle: 850, jump: 0 }, async (C, legs) => {
     const place = carpetPlace(S, made, legObj, stageEl);
@@ -879,13 +946,17 @@ async function quietScene(run, P, side, S, look, made, legObj, stageEl) {
     const cast = wspots.map((wx) => watcherAt(run, C, S, look, wx, box.x + box.w / 2, legs ? y + 3 : y, box.x + box.w / 2 >= wx ? 1 : -1, [7, -11]));
     { const fades = await Promise.all(cast.map((a) => fadeA(C, a, 800)));
       if (!fades.every(Boolean)) return; }
-    if (!(await C.hold(cast.map((a) => [a, 9, a.d]), 9000, 900))) return;
-    return fadeCast(C, cast, 900);
+    for (let k = 0; !C.halted; k++) {
+      if (!(await C.hold(cast.map((a, i) => [a, (k + i) % 2 ? 8 : 9, a.d]), 4500, 2250))) break;
+    }
+    const ok = await fadeCast(C, cast, 900);
+    if (stageEl) await fadeEl(run, stageEl, 700);
+    return ok;
   });
 }
 
 async function play(run, ctx) {
-  const D = diaryOf(run, "fronleichnamDate", { st: { carpet: 0, passed: false } });
+  const D = diaryOf(run, "fronleichnamDate", { st: { carpet: 0 } });
   const P = plan(ctx, D.st);
   if (!P.scene) return;
   const side = D.st.dir || procDir(D.day);
@@ -894,7 +965,7 @@ async function play(run, ctx) {
   if (P.scene === "sort") await sortScene(run, ctx, P, side);
   else if (P.scene === "boards") await boardsScene(run, ctx, P, side);
   else if (P.scene === "lay") await layScene(run, ctx, P, side, D);
-  else if (P.scene === "procession") await processionScene(run, ctx, P, side, D);
+  else if (P.scene === "procession") await processionScene(run, ctx, P, side);
 }
 
 defineSeason({
@@ -917,6 +988,8 @@ defineSeason({
   internals: {
     ART, sprites, FL_PAL, FL_PALS, MAKER_W, MAKER_M, CHILD, SERVER, CANOPY, MOTIFS, MOTIF_KINDS, TABLE, BOARDS, BIRCH, FERN, TARP, LANTERN,
     plan, flankSpots, assignFlank, zoneX, procMembers, procDir, carpetStepsFor, PETAL_COLOURS,
-    carpetWFor, picCount, birchRects, laySpots, watcherSpots, PROC_SPEED, CARPET_DONE_MS,
+    carpetWFor, picCount, birchRects, laySpots, watcherSpots, PROC_SPEED,
+    CARPET_MIN_W, CARPET_ROOM, TABLE_MIN_W, TABLE_ROOM, BOARDS_MIN_W, BOARDS_ROOM,
+    dawnPicFor, walkSpots, petalDrift, bottomSeg,
   },
 });

@@ -83,23 +83,28 @@ describe("the story", () => {
       assert.ok(sum >= prev, "never backwards");
       prev = sum;
     }
-    assert.equal(I.plan(ctx({ part: "day", phase: "morning" }), { passed: true }).passed, true);
-    assert.equal(I.plan(ctx({ part: "day", phase: "morning" })).passed, false);
+    // One procession a window is run state, not diary/plan state: the plan carries no passed flag.
+    const mp = I.plan(ctx({ part: "day", phase: "morning" }), { passed: true });
+    assert.equal(mp.scene, "procession");
+    assert.equal("passed" in mp, false);
+    assert.equal("slip" in mp, false);
   });
   test("the about file's scenes are the plan's", () => {
     const about = JSON.parse(readFileSync(new URL(`../../../src/about/${ID}.json`, import.meta.url), "utf8"));
     const seen = new Set();
-    for (const part of ["lead", "day"]) for (const c of cells({ part })) for (const st of [{}, { carpet: 5 }, { carpet: 16, passed: true }]) {
+    for (const part of ["lead", "day"]) for (const c of cells({ part })) for (const st of [{}, { carpet: 5 }, { carpet: 16 }]) {
       const sc = I.plan(c, st).scene;
       if (sc) seen.add(sc);
     }
     assert.deepEqual([...seen].sort(), Object.keys(about.scenes).sort());
+    // Only colours the crates actually hold (red, pink, yellow, white petals).
+    assert.ok(!about.scenes.sort.includes("orange"), "sort names no colour that is not drawn");
   });
 });
 
 describe("weather and temperature", () => {
   const at = (extra) => I.plan(ctx({ part: "day", phase: "dawn", ...extra }));
-  test("the tarpaulin in rain and exceptional weather at dawn and on the boards; stray petals only in wind; fog slows the colours; snow dusts the grass; the procession is never hurried or slipped", () => {
+  test("the tarpaulin in rain and exceptional weather at dawn and on the boards; stray petals only in wind; fog slows the colours; snow dusts the grass; the procession is never hurried", () => {
     for (const family of FAMILIES) {
       const p = at({ family, condition: family === "rain" ? "rainy" : "sunny" });
       assert.equal(p.tarp, family === "rain" || family === "exceptional", family);
@@ -115,15 +120,13 @@ describe("weather and temperature", () => {
     assert.equal(at({ family: "rain", condition: "rainy" }).wind, 0);
     assert.equal(at({ family: "storm", condition: "lightning-rainy" }).wind, 3);
   });
-  test("never hurried or slipped: the procession speed and footing are the same in every family and band", () => {
+  test("never hurried: the procession speed the plan hands the walk is the same in every family and band", () => {
     for (const family of FAMILIES) for (const band of ["freezing", "hot", "mild"]) {
       const p = I.plan(ctx({ part: "day", phase: "morning", family, band, condition: family === "storm" ? "lightning-rainy" : "sunny" }));
       assert.equal(p.scene, "procession", `${family}/${band}`);
+      assert.equal(p.speed, I.PROC_SPEED, `${family}/${band} speed is PROC_SPEED`);
       assert.equal(p.speed, 36, `${family}/${band} speed`);
-      assert.equal(p.speed, I.PROC_SPEED);
-      assert.equal(p.slip, false, `${family}/${band} no slip`);
     }
-    assert.ok(I.CARPET_DONE_MS >= 10000, `finished carpet beat ${I.CARPET_DONE_MS}ms`);
   });
 });
 
@@ -231,6 +234,100 @@ describe("geometry", () => {
       }
     }
   });
+  test("card picks use the scene's own limits: width at least propLeg's 120px floor and zoneBox's prop width + 2x8px inset, room the leg's room", () => {
+    assert.equal(I.CARPET_ROOM, 46);
+    assert.equal(I.TABLE_ROOM, 50);
+    assert.equal(I.BOARDS_ROOM, 44);
+    // zoneBox0 draws nothing below spec.w + 2*inset (inset 8 in every spec here); propLeg falls to another
+    // card below 120px. At the carpet minimum the drawn carpet fills the card exactly.
+    assert.equal(I.carpetWFor(I.CARPET_MIN_W) + 16, I.CARPET_MIN_W);
+    assert.ok(I.CARPET_MIN_W >= 120, "carpet width reaches propLeg's floor");
+    assert.ok(I.TABLE_MIN_W >= 120 && I.TABLE_MIN_W >= I.TABLE[0][0].length + 16, "table width");
+    assert.ok(I.BOARDS_MIN_W >= 120 && I.BOARDS_MIN_W >= I.BOARDS[0][0].length + 16, "boards width");
+  });
+  test("dawn growth spreads over the pictures there are: three pictures clamp the fourth scene to the finished third", () => {
+    assert.deepEqual(I.dawnPicFor(0, 3), { pic: 0, from: 0 });
+    assert.deepEqual(I.dawnPicFor(5, 3), { pic: 1, from: 1 });
+    assert.deepEqual(I.dawnPicFor(11, 3), { pic: 2, from: 3 });
+    assert.deepEqual(I.dawnPicFor(12, 3), { pic: 2, from: 4 });
+    assert.deepEqual(I.dawnPicFor(16, 3), { pic: 2, from: 4 });
+    assert.deepEqual(I.dawnPicFor(13, 4), { pic: 3, from: 1 });
+    assert.deepEqual(I.dawnPicFor(16, 4), { pic: 3, from: 4 });
+  });
+  test("finished-carpet walk places: every figure its own place 16px from the next, or home; on card, clear of birch and carpet end", () => {
+    for (const W of [120, 150, 200, 300, 400, 600]) {
+      const c = { l: 1000, r: 1000 + W };
+      const cw = I.carpetWFor(W);
+      const birches = I.birchRects(c, W, 11);
+      const pics = I.picCount(cw);
+      const leftX = birches.length ? birches[0].x + birches[0].w + 2 : c.l + 3;
+      const rightX = birches.length ? birches[1].x - 2 - cw : c.r - 3 - cw;
+      for (const bx of [leftX, c.l + Math.round((W - cw) / 2), rightX]) {
+        const box = { x: bx, w: cw };
+        for (let pic = 0; pic <= 3; pic++) {
+          const s = I.laySpots(box, c, pic, pics, birches);
+          const clearOfBirches = (x) => birches.every((b) => x < b.x - 9 || x > b.x + b.w + 9);
+          let holderX = null;
+          for (const cand of [box.x - 26, box.x + box.w + 26]) {
+            if (cand >= c.l + 8 && cand <= c.r - 8 && clearOfBirches(cand) && Math.abs(cand - s.t) > 24 && Math.abs(cand - s.pr) > 24) { holderX = cand; break; }
+          }
+          const ws = I.walkSpots(box, c, birches, holderX, s.t, s.pr);
+          const spots = [...(holderX != null ? [holderX] : []), ws.t != null ? ws.t : s.t, ws.pr != null ? ws.pr : s.pr];
+          for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) {
+            assert.ok(Math.abs(spots[i] - spots[j]) >= 16, `W${W} box@${bx} pic${pic} figures apart ${spots}`);
+          }
+          for (const x of [ws.t, ws.pr].filter((v) => v != null)) {
+            assert.ok(x >= c.l + 8 && x <= c.r - 8, `W${W} walk ${x} on card`);
+            assert.ok(x + 7 <= box.x - 2 || x - 7 >= box.x + box.w + 2, `W${W} walk ${x} off carpet`);
+            for (const b of birches) assert.ok(x < b.x - 9 || x > b.x + b.w + 9, `W${W} walk ${x} clear of birch`);
+          }
+          assert.ok(ws.t === null || ws.pr === null || ws.t !== ws.pr, `W${W} makers never share a place`);
+        }
+      }
+    }
+  });
+  test("wind drift: to the side with room, the resting petal and the fetcher's target on the card and clear of birches", () => {
+    for (const W of [120, 150, 300, 600]) {
+      const c = { l: 1000, r: 1000 + W };
+      const cw = I.carpetWFor(W);
+      const birches = I.birchRects(c, W, 11);
+      const pics = I.picCount(cw);
+      for (const bx of [c.l + 8, c.l + Math.round((W - cw) / 2), c.r - 8 - cw]) {
+        const box = { x: bx, w: cw };
+        for (let pic = 0; pic < pics; pic++) {
+          const s = I.laySpots(box, c, pic, pics, birches);
+          const sx = s.t + 6;
+          const d = I.petalDrift(sx, c, birches, c.l + 26, c.r - 26);
+          const rest = sx + d.dir * d.far;
+          assert.ok(d.far <= 68 && d.far >= 6, `W${W} drift far ${d.far}`);
+          assert.ok(rest >= c.l + 8 && rest + 4 <= c.r - 8, `W${W} petal rests on card at ${rest}`);
+          assert.ok(d.target >= c.l + 8 && d.target <= c.r - 8, `W${W} fetcher target ${d.target} on card`);
+          for (const b of birches) {
+            assert.ok(rest + 2 <= b.x - 9 || rest + 2 >= b.x + b.w + 9, `W${W} petal clear of birch at ${rest}`);
+            assert.ok(d.target < b.x - 9 || d.target > b.x + b.w + 9, `W${W} fetcher clear of birch at ${d.target}`);
+          }
+        }
+      }
+    }
+    // A short birch-free stretch: drift goes to the roomier side and stops short of 68px.
+    const d = I.petalDrift(92, { l: 0, r: 185 }, [{ x: 4, w: 11 }, { x: 170, w: 11 }], 26, 159);
+    assert.equal(d.dir, 1);
+    assert.equal(d.far, 65);
+  });
+  test("bottom-edge stretch: the group crosses only part of the edge around the stage carpet, inside 30s at any width", () => {
+    for (const W of [390, 800, 1280, 1920, 2560]) {
+      const cw = Math.max(180, Math.min(460, W - 16));
+      const box = { x: (W - cw) / 2, w: cw };
+      const [a, b] = I.bottomSeg(box, { l: 0, r: W }, 1);
+      const [c2, d2] = I.bottomSeg(box, { l: 0, r: W }, -1);
+      assert.deepEqual([c2, d2], [b, a]);
+      assert.ok(a >= 0 && b <= W, `stretch ${a}..${b} inside ${W}`);
+      assert.ok(a <= box.x && b >= box.x + cw, `stretch around the carpet ${box.x}..${box.x + cw}`);
+      const ms = I.procMembers(null, W);
+      const delay = (Math.max(...ms.map((m) => m.slot)) - Math.min(...ms.map((m) => m.slot))) / I.PROC_SPEED;
+      assert.ok((b - a) / I.PROC_SPEED + delay < 30, `W${W} whole scene ${(b - a) / I.PROC_SPEED + delay}s`);
+    }
+  });
 });
 
 describe("the art", () => {
@@ -239,11 +336,13 @@ describe("the art", () => {
     assert.deepEqual(size(I.MAKER_W), [14, 20, 10]);
     assert.deepEqual(size(I.MAKER_M), [14, 20, 10]);
     assert.deepEqual(size(I.CHILD), [10, 13, 2]);
-    assert.deepEqual(size(I.SERVER), [12, 16, 5]);
+    assert.deepEqual(size(I.SERVER), [12, 16, 4]);
     assert.deepEqual(size(I.CANOPY), [48, 27, 4]);
     assert.deepEqual(size(I.TABLE), [42, 20, 2]);
     assert.deepEqual(size(I.BOARDS), [38, 16, 2]);
     assert.deepEqual(size(I.BIRCH), [11, 24, 1]);
+    assert.deepEqual(size(I.FERN), [12, 4, 1]);
+    assert.equal([...I.FERN[0][3]].filter((ch) => ch !== ".").length, 1, "fern fronds rise from one base point");
     for (const m of I.MOTIFS) assert.deepEqual(size(m), [16, 9, 5]);
   });
   test("each picture grows petal by petal: every step adds pixels, none is lost, the bare bed is empty", () => {
