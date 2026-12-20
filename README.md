@@ -3,7 +3,7 @@
 Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
 behind the whole dashboard: the colours and the animated layers (clouds, rain,
 snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 122 small pixel-art shows
+temperature and the time of day. Around holidays, 128 small pixel-art shows
 play on the dashboard cards themselves: presents by the tree at Christmas,
 the ball dropping at New Year, trick-or-treating at Halloween, the egg hunt
 at Easter. Characters walk on the card tops, jump from card to card and
@@ -14,7 +14,7 @@ nights without a holiday. More calendars are planned.
 | Calendar | Holiday shows | Regional shows |
 | --- | --- | --- |
 | Netherlands (`netherlands`) | 20 | 10 |
-| Germany (`germany`) | 11 | 4 |
+| Germany (`germany`) | 17 | 8 |
 | United States (`usa`) | 30 | 20 |
 | Romania (`romania`) | 26 | 8 |
 | France (`france`) | 8 | 0 |
@@ -394,9 +394,15 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | Id | Show | When |
 | --- | --- | --- |
 | `vogelhochzeit-de` | Vogelhochzeit (the Sorbs of Lusatia, in Saxony and Brandenburg): an empty plate on the windowsill on the eve, filled with pastry birds and sweets by the morning, the magpie bride and the raven groom leading the birds' wedding | 24–25 Jan (day 25 Jan) |
+| `biikebrennen-de` | Biikebrennen (the North Frisian islands and coast of Schleswig-Holstein): brushwood and old Christmas trees piled up by the sea, the speech, the beacon lit on the evening of the 21st, a kale supper, the ashes the next day | 20–22 Feb (day 21 Feb) |
 | `karneval-de` | Karneval: ties cut, street parades, Rosenmontag, the straw doll taken away, purses washed on Ash Wednesday | Thursday before Lent to Ash Wednesday (Western Easter − 52 to − 46) |
 | `fastnacht-de` | Fasnet (Baden-Württemberg and Bavarian Swabia): carved wooden masks, the nightshirt parade and the fools' tree on Thursday, the children's carnival, the fools' leap on Monday, purses washed on Ash Wednesday | Wednesday before Lent to Ash Wednesday (days Western Easter − 52 to − 47) |
+| `funkenfeuer-de` | Funkenfeuer (Baden-Württemberg and Bavaria, around Lake Constance, in Upper Swabia and the Allgäu): a tower of wood round a fir trunk goes up on Saturday, a small fire for the children on Sunday afternoon, the torch walk at dusk and the great fire | Saturday and first Sunday of Lent (day Western Easter − 42) |
+| `osterbrunnen-de` | Osterbrunnen (Franconian Switzerland in Bavaria): the village well dressed with a green crown and painted eggs, and visitors who come to see it | Good Friday to the Sunday after Easter (day Easter Sunday, Western date) |
+| `osterraederlauf-de` | Osterräderlauf (Lügde in North Rhine-Westphalia): oak wheels packed with straw on Saturday, then rolled burning down the hill on the evening of Easter Sunday | Holy Saturday and Easter Sunday (Western date) |
 | `ostern-de` | Ostern: twigs hung with painted eggs, the Easter fire on Saturday evening, the hare hiding eggs at dawn and the children's hunt | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `erster-mai-de` | Erster Mai: the maypole raised by hand, dancing into May on the eve, a ribboned birch at a door | 30 Apr – 2 May (day 1 May) |
+| `vatertag-de` | Vatertag, Father's Day on Ascension Day: an outing with a handcart, a picnic in the green and the way home by lantern | Ascension Day (Western Easter + 39) |
 | `eisheilige-de` | Eisheilige: a gardener reads the thermometer each morning and covers the pots on a frosty night; the plants go out after Cold Sophie (the same show as the Dutch IJsheiligen) | 11–16 May (days 11–15 May) |
 | `kindertag-de` | Kindertag, Children's Day (the eastern states): a kite, bubbles, hopscotch, balloons (the same show as the Romanian 1 Iunie) | 1 Jun |
 | `siebenschlaefer-de` | Siebenschläfertag: a dormouse lays today's sky out as a seven-week forecast | 27 Jun |

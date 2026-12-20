@@ -10,12 +10,26 @@ More of the Germany calendar:
   and **Fasnet** (Baden-Württemberg and Bavarian Swabia; the Wednesday
   before Lent to Ash Wednesday: carved masks, the nightshirt parade, the
   fools' tree, the fools' leap on Monday, the purses washed).
+- **Erster Mai** (1 May, the eve and the day after: the maypole raised by
+  hand, dancing into May, a ribboned birch at a door) and **Vatertag**
+  (Ascension Day: an outing with a handcart, a picnic, the way home by
+  lantern). Nationwide.
+- Regional: **Biikebrennen** (North Frisia in Schleswig-Holstein;
+  21 February: the beacon pile by the sea, the speech, the fire) and
+  **Funkenfeuer** (Baden-Württemberg and Bavaria; the first Sunday of Lent
+  and the day before: the wooden tower, the children's fire, the torch walk,
+  the great fire).
+- Regional, at Easter: **Osterbrunnen** (Franconian Switzerland in Bavaria;
+  Good Friday to the Sunday after Easter: the well dressed with a green
+  crown and painted eggs) and **Osterräderlauf** (Lügde in North
+  Rhine-Westphalia; Holy Saturday and Easter Sunday: the burning wheels
+  rolled down the hill).
 - **Eisheilige** (11 to 15 May, and the 16th): the show of the Dutch
   IJsheiligen on the German dates. Nationwide.
 - Regional: **Kindertag** (1 June; the eastern states) and
   **Weltkindertag** (20 September; the western states and Thuringia), both
   with the show of the Romanian 1 Iunie.
-- Manual install: two new show files and five about files
+- Manual install: eight new show files and eleven about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js`).
 
 ## 0.3.2
