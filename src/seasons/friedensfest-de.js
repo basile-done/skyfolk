@@ -565,7 +565,7 @@ async function ffTable(X) {
     const clergySeat = headLeft ? 0 : 5, clergyFrontIdx = headLeft ? 0 : 1;
     if (!P.clergySeated) {
       const spots = ffHeadSpots(X);
-      const pastor = ffActor(X, C, "pastor", "pastor", {});
+      const pastor = ffActor(X, C, "pastor", "pastor", { name: "pastor" });
       const priest = ffActor(X, C, "priest", "priest", {});
       const drop = async (a, x, lag) => {
         if (!(await C.wait(lag))) return false;
@@ -821,6 +821,7 @@ defineSeason({
   internals: {
     ART, FF_PAL, FF_TABLE_FRAMES, FF_STAGES, FF_SEATS, FF_FRONT, FF_LAWN_FRAMES, FF_SIGN, FF_PEOPLE,
     ffFrames, ffTableFrameOf, ffLawnFrameOf, ffSignPoints, ffWeatherOf, ffWetKey, ffPlan, ffSceneOf, FF_SCENES,
+    plan: ffPlan, sceneOf: ffSceneOf, SCENES: FF_SCENES,
     FF_STAND, FF_CARRY, FF_REACH, FF_UP, FF_TABLE_W, FF_TABLE_H, FF_LAWN_W, FF_LAWN_H, sprites,
   },
 });
