@@ -41,7 +41,8 @@ const play = (p, part, w, ms = 600000) => p.evaluate(async ([id, part, w, ms]) =
   wb.playSeasonal(`${id}:${part}`).then(() => { T.done = true; });
 }, [ID, part, w, ms]);
 // Pause the actor's animations, count the pixels of its screenshot that
-// pass ok([r, g, b]), and let it go on.
+// pass ok([r, g, b]), and let it go on. Given a list of tests, it counts each
+// on the same screenshot, so a moving actor is measured at one place.
 async function actorPixels(p, name, ok) {
   const r = await p.evaluate((n) => {
     const a = T.actor(n);
@@ -51,13 +52,13 @@ async function actorPixels(p, name, ok) {
     const q = __rect(a);
     return { x: q.left, y: q.top, w: q.width, h: q.height };
   }, name);
-  if (!r) return -1;
+  if (!r) return Array.isArray(ok) ? ok.map(() => -1) : -1;
   const x = Math.max(0, r.x), y = Math.max(0, r.y), w = Math.min(r.w, 1280 - x), hh = Math.min(r.h, 800 - y);
   const img = decodePng(await p.screenshot({ clip: { x, y, width: Math.ceil(w), height: Math.ceil(hh) } }));
   await p.evaluate(() => T.paused.forEach((a) => a.play()));
-  let n = 0;
-  for (let j = 0; j < img.height; j++) for (let i = 0; i < img.width; i++) if (ok(img.px(i, j))) n++;
-  return n;
+  const oks = Array.isArray(ok) ? ok : [ok], n = oks.map(() => 0);
+  for (let j = 0; j < img.height; j++) for (let i = 0; i < img.width; i++) { const c = img.px(i, j); oks.forEach((f, k) => { if (f(c)) n[k]++; }); }
+  return Array.isArray(ok) ? n : n[0];
 }
 const near = (want, tol = 40) => ([r, g, b]) => Math.abs(r - want[0]) + Math.abs(g - want[1]) + Math.abs(b - want[2]) <= tol;
 
@@ -180,8 +181,7 @@ describe("the sleigh", () => {
   h.test("the screenshot shows the sleigh, its rider and the reindeer", async (p) => {
     await play(p, "day", CLEAR_DAY);
     await until(p, () => { const s = T.actor("sleigh"); if (!s) return false; const q = __rect(s); return q.left > 100 && q.right < innerWidth - 100; }, null, 90000);
-    const deer = await actorPixels(p, "sleigh", near([0x8b, 0x5a, 0x2e]));
-    const body = await actorPixels(p, "sleigh", near([0xd6, 0x3a, 0x33]));
+    const [deer, body] = await actorPixels(p, "sleigh", [near([0x8b, 0x5a, 0x2e]), near([0xd6, 0x3a, 0x33])]);
     assert.ok(deer > 80, `${deer} reindeer pixels`);
     assert.ok(body > 30, `${body} sleigh-body pixels`);
   }, O);
