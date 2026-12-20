@@ -32,22 +32,22 @@
     }
   ],
   "scenes": {
-    "sort": "Helpers sit together plucking petals from stems and sorting them by colour into crates: red, pink, orange, yellow, white and a little blue. In one town about twenty volunteers sat together doing this for days before the feast, with petals from their own gardens, neighbours and market traders.",
-    "boards": "On the evening before the feast the main picture is laid out in petals on wooden boards outdoors, ready for the morning. Helpers kneel at both ends of the boards and press the last petals into the picture.",
+    "sort": "Helpers sit together plucking petals from stems and sorting them by colour into crates: red, pinks, orange, yellow and white. In one town about twenty volunteers sat together doing this for days before the feast, with petals from their own gardens, neighbours and market traders.",
+    "boards": "In one town the main picture is laid out in petals on wooden boards on the evening before the feast. The show sets the boards outdoors, ready for the morning; helpers kneel beside the boards and press the last petals into the picture.",
     "lay": "At sunrise helpers kneel beside a bed of cut grass framed with fern and let petals fall by the handful into pictures growing petal by petal: a heart, a cross, a lamb and a chalice with a host. Young birch trees in leaf stand at both ends of the way, put up by the householders.",
-    "procession": "Later in the morning the finished carpet lies complete and the procession crosses it: servers with hand bells ahead, the priest in a white cope carrying the golden monstrance under a cloth canopy on four poles, and people behind walking over the petals the carpet was laid for."
+    "procession": "Later in the morning the finished carpet lies complete and the procession crosses it: servers with hand bells ahead, the priest in a white cope (white is the show's choice among the festive colours) carrying the golden monstrance under a cloth canopy on four poles, and people behind walking over the petals the carpet was laid for."
   },
   "weather": {
     "clear": "In clear weather the petals keep their bright colours on the green bed.",
-    "partly": "When the wind rises, a few petals stray from the picture and one is fetched back.",
-    "cloudy": "Under cloud the work goes on by the colours already on the grass.",
-    "rain": "A tarpaulin on sticks stands over the working end of the carpet and the people behind the procession carry umbrellas; the laying goes on under it.",
-    "storm": "The helpers keep their hands low over the picture and the procession keeps its slow pace under the canopy.",
-    "snow": "Snow caps lie on the cards and a dusting settles on the grass frame; the carpet is laid and crossed all the same.",
-    "fog": "Lanterns are lit and the colours of each new picture come up slowly in the mist.",
-    "exceptional": "In exceptional weather the tarpaulin stands over the work and the procession keeps its slow, even pace.",
-    "freezing": "In frost the helpers breathe in the cold air and carry the petal crates carefully.",
-    "hot": "In heat the tarpaulin over the work also gives shade, and the laying goes on from sunrise."
+    "partly": "When the wind rises, two or three petals blow off the picture and a helper goes after one and brings it back.",
+    "cloudy": "Under cloud the laying and the procession go on as usual.",
+    "rain": "A tarpaulin on sticks stands over the working end of the carpet and over the boards, and the people behind the procession carry umbrellas; the laying goes on under it.",
+    "storm": "In a storm stray petals blow off the working picture, and the procession keeps its slow pace under the canopy.",
+    "snow": "Snow caps lie on the cards and a dusting of snow settles on the grass and ferns; the carpet is laid and crossed all the same.",
+    "fog": "A lantern is carried in somebody's hand and the colours of each new picture come up slowly in the mist.",
+    "exceptional": "In exceptional weather a tarpaulin stands over the work and the procession keeps its slow, even pace.",
+    "freezing": "In frost the makers breathe in the cold air as they work.",
+    "hot": "In heat the laying goes on from sunrise and the procession keeps its slow pace."
   },
   "sources": [
     {
@@ -69,6 +69,16 @@
       "publisher": "Brauchwiki (Bayerischer Landesverein für Heimatpflege)",
       "title": "Fronleichnam in Anhausen",
       "url": "https://www.brauchwiki.de/fronleichnam-in-anhausen/"
+    },
+    {
+      "publisher": "Universität Innsbruck, Europäische Ethnologie",
+      "title": "Fronleichnam (database Feste und Bräuche)",
+      "url": "https://www.uibk.ac.at/de/geschichte-ekw/datenbanken/feste-und-braeuche/fronleichnam/"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Pluviale",
+      "url": "https://de.wikipedia.org/wiki/Pluviale"
     }
   ]
 }

@@ -57,7 +57,7 @@ describe("the story", () => {
     assert.deepEqual(cells().map((c) => I.plan(c).scene), ["sort", "sort", "sort", "sort", "boards", "boards"]);
     assert.deepEqual(cells().map((c) => I.plan(c).child), [false, false, true, true, true, true]);
     assert.deepEqual(cells().map((c) => I.plan(c).crates), [0, 1, 1, 1, 1, 1]);
-    assert.deepEqual(cells().map((c) => I.plan(c).boardFrame), [1, 1, 1, 1, 1, 2]);
+    assert.deepEqual(cells().map((c) => I.plan(c).boardFrame), [0, 0, 0, 0, 0, 1]);
   });
   test("day: dawn grows the carpet picture by picture from the diary's steps, morning the finished carpet, other cells nothing", () => {
     const dawn = ctx({ part: "day", phase: "dawn" });
@@ -99,71 +99,159 @@ describe("the story", () => {
 
 describe("weather and temperature", () => {
   const at = (extra) => I.plan(ctx({ part: "day", phase: "dawn", ...extra }));
-  test("the tarpaulin only in rain at dawn; stray petals only in wind; fog slows the colours; the procession is never hurried or slipped", () => {
+  test("the tarpaulin in rain and exceptional weather at dawn and on the boards; stray petals only in wind; fog slows the colours; snow dusts the grass; the procession is never hurried or slipped", () => {
     for (const family of FAMILIES) {
       const p = at({ family, condition: family === "rain" ? "rainy" : "sunny" });
-      assert.equal(p.tarp, family === "rain", family);
+      assert.equal(p.tarp, family === "rain" || family === "exceptional", family);
+      assert.equal(p.snow, family === "snow", family);
       assert.equal(p.fogSlow, family === "fog", family);
       assert.equal(p.scene, "lay", `${family} still lays`);
+      const b = I.plan(ctx({ part: "lead", phase: "night", family, condition: family === "rain" ? "rainy" : "sunny" }));
+      assert.equal(b.scene, "boards");
+      assert.equal(b.tarp, family === "rain" || family === "exceptional", `boards ${family}`);
     }
     assert.equal(at({ family: "partly", condition: "windy" }).stray, true);
     assert.equal(at({ family: "partly", condition: "partlycloudy" }).stray, false);
     assert.equal(at({ family: "rain", condition: "rainy" }).wind, 0);
     assert.equal(at({ family: "storm", condition: "lightning-rainy" }).wind, 3);
-    for (const family of FAMILIES) assert.equal(I.plan(ctx({ part: "day", phase: "morning", family })).scene, "procession", family);
+  });
+  test("never hurried or slipped: the procession speed and footing are the same in every family and band", () => {
+    for (const family of FAMILIES) for (const band of ["freezing", "hot", "mild"]) {
+      const p = I.plan(ctx({ part: "day", phase: "morning", family, band, condition: family === "storm" ? "lightning-rainy" : "sunny" }));
+      assert.equal(p.scene, "procession", `${family}/${band}`);
+      assert.equal(p.speed, 36, `${family}/${band} speed`);
+      assert.equal(p.speed, I.PROC_SPEED);
+      assert.equal(p.slip, false, `${family}/${band} no slip`);
+    }
+    assert.ok(I.CARPET_DONE_MS >= 10000, `finished carpet beat ${I.CARPET_DONE_MS}ms`);
   });
 });
 
 describe("geometry", () => {
-  const leg = { x0: 126, x1: 474, y: 300 };
   const card = { l: 100, r: 500, top: 300 };
-  const clearOf = (spot, box, half = 14) => spot + half <= box.x - 2 || spot - half >= box.x + box.w + 2;
-  test("figures flank the box at its left end, middle and right end without standing on it, in both orders", () => {
-    for (const box of [{ x: 104, w: 240 }, { x: 220, w: 240 }, { x: 336, w: 160 }]) {
-      const spots = I.flankSpots(box, card);
-      assert.ok(spots.length >= 1, JSON.stringify(box));
-      for (const s of spots) assert.ok(clearOf(s, box), `${s} clear of ${JSON.stringify(box)}`);
-      assert.ok(Math.min(...spots.map((s) => Math.abs(s - (box.x - 18)))) < 1 || Math.min(...spots.map((s) => Math.abs(s - (box.x + box.w + 18)))) < 1, "one figure at a box end");
-      if (spots.length === 2) assert.ok(Math.abs(spots[1] - spots[0]) >= 28, "figures apart");
-      const segs = I.freeSegs(leg, box);
-      for (const s of segs) assert.ok(s.x1 <= box.x - 8 || s.x0 >= box.x + box.w + 8, "free segment clear");
+  const clearOfBox = (spot, box, half = 7) => spot + half <= box.x - 2 || spot - half >= box.x + box.w + 2;
+  const onCard = (spot, c) => spot >= c.l + 8 && spot <= c.r - 8;
+  test("figures flank the box in both orders: a box at the left end yields places only on its right, at the right end only on its left, all on the card and clear of the box", () => {
+    const atLeft = I.flankSpots({ x: 104, w: 240 }, card);
+    assert.ok(atLeft.length >= 1 && atLeft.every((s) => s > 344), `left-end box: ${atLeft}`);
+    const atRight = I.flankSpots({ x: 256, w: 240 }, card);
+    assert.ok(atRight.length >= 1 && atRight.every((s) => s < 256), `right-end box: ${atRight}`);
+    const mid = I.flankSpots({ x: 220, w: 160 }, card);
+    assert.ok(mid.length >= 2 && mid[0] < 220 && mid[1] > 380, `middle box: ${mid}`);
+    for (const spots of [atLeft, atRight, mid]) {
+      for (const s of spots) assert.ok(onCard(s, card), `${s} on the card`);
+      for (let i = 1; i < spots.length; i++) assert.ok(Math.abs(spots[i] - spots[i - 1]) >= 24, `spots apart ${spots}`);
     }
-    assert.deepEqual(I.freeSegs(leg, { x: 104, w: 240 }).map((s) => [s.x0, s.x1]), [[126, 96]].filter((s) => s[1] - s[0] >= 16).concat([[352, 474]].filter((s) => s[1] - s[0] >= 16)).map((s) => s));
+    for (const s of atLeft) assert.ok(clearOfBox(s, { x: 104, w: 240 }));
+    for (const s of atRight) assert.ok(clearOfBox(s, { x: 256, w: 240 }));
+    for (const s of mid) assert.ok(clearOfBox(s, { x: 220, w: 160 }));
   });
-  test("zone centres run left to right inside the box; procession slots keep the canopy clear", () => {
+  test("figures flank the box with the child counted: places that fit are counted, whoever has none is left out, the worker is last to go", () => {
+    const names = ["makerW", "makerM", "child"];
+    // Room for three: everyone is placed, the child on the card and clear.
+    const three = I.assignFlank({ x: 220, w: 160 }, card, names);
+    assert.deepEqual(three.map((s) => s.name), names);
+    for (const s of three) assert.ok(onCard(s.x, card) && clearOfBox(s.x, { x: 220, w: 160 }), `${s.name} at ${s.x}`);
+    // Room for two (box at the left end): the child is left out.
+    const two = I.assignFlank({ x: 104, w: 240 }, card, names);
+    assert.deepEqual(two.map((s) => s.name), ["makerW", "makerM"]);
+    // Room for one: only the worker (first name) stands.
+    const one = I.assignFlank({ x: 110, w: 340 }, card, names);
+    assert.deepEqual(one.map((s) => s.name), ["makerW"]);
+    assert.ok(one[0] && onCard(one[0].x, card));
+    // No room at all: nobody, and no undefined spot.
+    assert.deepEqual(I.assignFlank({ x: 120, w: 360 }, card, names), []);
+  });
+  test("zone centres run left to right inside the box, four pictures or three on a narrow carpet", () => {
     const box = { x: 150, w: 280 };
-    const zs = [0, 1, 2, 3].map((i) => I.zoneX(box, i));
-    assert.deepEqual(zs, [185, 255, 325, 395]);
-    for (const minimal of [false, true]) {
-      const slots = I.procSlots(minimal).map((s) => s.slot).sort((a, b) => a - b);
-      for (let i = 1; i < slots.length; i++) assert.ok(slots[i] - slots[i - 1] >= 24, `slots ${slots}`);
-      const canopyHalf = 48, otherHalf = 14;
-      for (const s of slots) if (s !== 0) assert.ok(Math.abs(s) >= canopyHalf + otherHalf - 2 || Math.abs(s) >= 66, `slot ${s}`);
+    assert.deepEqual([0, 1, 2, 3].map((i) => I.zoneX(box, i)), [185, 255, 325, 395]);
+    assert.deepEqual([0, 1, 2].map((i) => I.zoneX(box, i, 3)), [150 + 140 / 3, 290, 150 + 700 / 3]);
+    assert.equal(I.picCount(119), 3);
+    assert.equal(I.picCount(120), 4);
+    assert.equal(I.picCount(600), 4);
+  });
+  test("procession members keep their fixed gaps at every card width; narrow cards drop the server and the people behind", () => {
+    const expect = {
+      110: ["canopy"], 150: ["serverA", "canopy"], 180: ["serverA", "canopy"], 200: ["serverA", "serverB", "canopy", "folW", "folM"],
+      270: ["serverA", "serverB", "canopy", "folW", "folM"], 300: ["serverA", "serverB", "canopy", "folW", "folM"],
+      400: ["serverA", "serverB", "canopy", "folW", "folM"], 600: ["serverA", "serverB", "canopy", "folW", "folM"],
+    };
+    for (const [w, names] of Object.entries(expect)) {
+      const ms = I.procMembers(+w, 1280);
+      assert.deepEqual(ms.map((m) => m.name), names, `width ${w}`);
+      const slots = ms.map((m) => m.slot).sort((a, b) => a - b);
+      for (let i = 1; i < slots.length; i++) assert.ok(slots[i] - slots[i - 1] >= 26, `width ${w} gaps ${slots}`);
+      for (const m of ms) if (m.slot !== 0) assert.ok(Math.abs(m.slot) >= 66, `width ${w} slot ${m.slot} clears the canopy group`);
     }
-    assert.deepEqual(I.procSlots(true).map((s) => s.k), ["server", "canopy"]);
-    assert.equal(I.procSlots(false).filter((s) => s.k === "server").length, 2);
+    // A phone screen takes the short train even on a wide card.
+    assert.deepEqual(I.procMembers(360, 390).map((m) => m.name), ["serverA", "canopy"]);
+    // No card at all: the bottom-edge train by screen width, empty below 110px of card.
+    assert.deepEqual(I.procMembers(null, 1280).map((m) => m.name), ["serverA", "serverB", "canopy", "folW", "folM"]);
+    assert.deepEqual(I.procMembers(100, 1280), []);
+  });
+  test("the day's direction is the date's own, the same whenever asked", () => {
+    assert.equal(I.procDir("2027-05-27"), I.procDir("2027-05-27"));
+    const dirs = new Set();
+    for (let d = 1; d <= 28; d++) dirs.add(I.procDir(`2027-05-${String(d).padStart(2, "0")}`));
+    assert.deepEqual([...dirs].sort(), [-1, 1]);
+  });
+  test("makers at dawn and watchers beside the carpet at every width, carpet at the left end, middle and right end", () => {
+    for (const W of [110, 150, 180, 200, 270, 300, 400, 600]) {
+      const c = { l: 1000, r: 1000 + W };
+      const cw = I.carpetWFor(W);
+      const birches = I.birchRects(c, W, 11);
+      const pics = I.picCount(cw);
+      const leftX = birches.length ? birches[0].x + birches[0].w + 2 : c.l + 3;
+      const rightX = birches.length ? birches[1].x - 2 - cw : c.r - 3 - cw;
+      for (const bx of [leftX, c.l + Math.round((W - cw) / 2), rightX]) {
+        const box = { x: bx, w: cw };
+        for (let pic = 0; pic <= 3; pic++) {
+          const s = I.laySpots(box, c, pic, pics, birches);
+          const Z = I.zoneX(box, Math.min(pic, pics - 1), pics);
+          assert.equal(s.Z, Z, `W${W} box@${bx} pic${pic} zone`);
+          assert.ok(s.t >= c.l + 8 && s.t <= c.r - 8, `W${W} box@${bx} pic${pic} trickler ${s.t} on card`);
+          assert.ok(s.pr >= c.l + 8 && s.pr <= c.r - 8, `W${W} box@${bx} pic${pic} presser ${s.pr} on card`);
+          assert.ok(s.t < Z && s.pr > Z, `W${W} box@${bx} pic${pic} makers either side of ${Z}: ${s.t},${s.pr}`);
+          assert.ok(s.pr - s.t >= 20, `W${W} box@${bx} pic${pic} makers apart`);
+          assert.ok(s.t + 6 >= Z - 8 && s.t + 6 <= Z + 8, `W${W} box@${bx} pic${pic} hand ${s.t + 6} at the picture ${Z}`);
+          for (const b of birches) for (const x of [s.t, s.pr]) {
+            assert.ok(x <= b.x - 9 || x >= b.x + b.w + 9, `W${W} box@${bx} pic${pic} maker ${x} clear of birch ${JSON.stringify(b)}`);
+          }
+        }
+        // The carpet never reaches onto a birch.
+        for (const b of birches) assert.ok(box.x + box.w <= b.x || box.x >= b.x + b.w, `W${W} box@${bx} off birch`);
+        // Watchers: beside the carpet between its end and the birch, or none.
+        const ws = I.watcherSpots(box, c, birches);
+        for (const wx of ws) {
+          assert.ok(wx >= c.l + 8 && wx <= c.r - 8, `W${W} box@${bx} watcher ${wx} on card`);
+          assert.ok(wx + 7 <= box.x - 2 || wx - 7 >= box.x + box.w + 2, `W${W} box@${bx} watcher ${wx} off the carpet`);
+          for (const b of birches) assert.ok(wx + 7 <= b.x - 2 || wx - 7 >= b.x + b.w + 2, `W${W} box@${bx} watcher ${wx} clear of birch`);
+        }
+        if (W === 110) assert.equal(ws.length, 0, "no room beside the carpet on a 110px card");
+      }
+    }
   });
 });
 
 describe("the art", () => {
   const size = (frames) => { const h = frames[0].length, w = frames[0][0].length; for (const f of frames) { assert.equal(f.length, h); for (const r of f) assert.equal(r.length, w, JSON.stringify(f)); } return [w, h, frames.length]; };
   test("sizes and frame counts", () => {
-    assert.deepEqual(size(I.MAKER_W), [14, 20, 13]);
-    assert.deepEqual(size(I.MAKER_M), [14, 20, 13]);
-    assert.deepEqual(size(I.CHILD), [10, 13, 9]);
-    assert.deepEqual(size(I.SERVER), [12, 16, 7]);
+    assert.deepEqual(size(I.MAKER_W), [14, 20, 10]);
+    assert.deepEqual(size(I.MAKER_M), [14, 20, 10]);
+    assert.deepEqual(size(I.CHILD), [10, 13, 2]);
+    assert.deepEqual(size(I.SERVER), [12, 16, 5]);
     assert.deepEqual(size(I.CANOPY), [48, 27, 4]);
     assert.deepEqual(size(I.TABLE), [42, 20, 2]);
-    assert.deepEqual(size(I.BOARDS), [38, 16, 3]);
-    assert.deepEqual(size(I.BIRCH), [9, 22, 1]);
-    for (const m of I.MOTIFS) assert.deepEqual(size(m), [16, 12, 5]);
+    assert.deepEqual(size(I.BOARDS), [38, 16, 2]);
+    assert.deepEqual(size(I.BIRCH), [11, 24, 1]);
+    for (const m of I.MOTIFS) assert.deepEqual(size(m), [16, 9, 5]);
   });
   test("each picture grows petal by petal: every step adds pixels, none is lost, the bare bed is empty", () => {
     for (const [kind, frames] of I.MOTIF_KINDS.map((k, i) => [k, I.MOTIFS[i]])) {
       assert.ok([...frames[0].join("")].every((ch) => ch === "."), `${kind} starts as grass`);
       for (let f = 1; f <= 4; f++) {
         let added = 0;
-        for (let y = 0; y < 12; y++) for (let x = 0; x < 16; x++) {
+        for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) {
           const before = frames[f - 1][y][x], now = frames[f][y][x];
           if (before !== ".") assert.equal(now, before, `${kind} step ${f} keeps its petals`);
           if (before === "." && now !== ".") added++;
@@ -172,7 +260,7 @@ describe("the art", () => {
       }
     }
   });
-  test("the canopy group in one sprite: wide cloth, four poles, the white cope and the golden sunburst", () => {
+  test("the canopy group in one sprite: wide cloth, four poles, the white cope and the golden sunburst clear of pole and bearers, no eye on the priest", () => {
     const f = I.CANOPY[0];
     const cloth = f.join("").split("").filter((ch) => ch === "C").length;
     assert.ok(cloth >= 24, `cloth ${cloth}`);
@@ -183,10 +271,28 @@ describe("the art", () => {
     const gold = f.flat().join("").split("").filter((ch) => ch === "G").length;
     assert.ok(gold >= 20, `sunburst and trim ${gold}`);
     for (let k = 1; k < 4; k++) assert.notDeepEqual(I.CANOPY[k], I.CANOPY[k - 1], `walking frame ${k}`);
+    // A clear pixel all round the sunburst disc and rays (x25-31, y7-12):
+    // no pole, head or hair pixel next to a gold one (the window n inside
+    // the disc is part of it).
+    for (let y = 7; y <= 12; y++) for (let x = 25; x <= 31; x++) {
+      if (f[y][x] !== "G") continue;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const ch = f[y + dy] && f[y + dy][x + dx];
+        assert.ok(ch === "." || ch === "G" || ch === "n", `sunburst (${x},${y}) neighbour (${x + dx},${y + dy}) is ${ch}`);
+      }
+    }
+    // No eye on the priest's face (x20-24, y8-10).
+    for (let y = 8; y <= 10; y++) for (let x = 20; x <= 24; x++) assert.notEqual(f[y][x], "k", `priest face (${x},${y})`);
+    // The bearers are not all alike: their hair differs.
+    assert.equal(f[8][7], "k", "back bearer black hair");
+    assert.equal(f[9][13], "H", "back near bearer brown hair");
+    assert.equal(f[8][34], "a", "front bearer fair hair");
+    assert.notDeepEqual(I.FL_PALS.server, I.FL_PALS.serverB, "the two servers differ");
+    assert.ok(I.ART.serverB, "second server sprite");
   });
   test("every colour is in its palette; snow overlays share the figures' grids", () => {
     for (const [name, d] of Object.entries(I.ART)) for (const fr of d.frames) for (const row of fr) for (const ch of row) assert.ok(ch === "." || ch in d.pal, `${name}: ${ch}`);
-    for (const [fig, ov] of [["makerW", "makerWSnow"], ["makerM", "makerMSnow"], ["child", "childSnow"], ["server", "serverSnow"], ["folW", "folWSnow"], ["folM", "folMSnow"], ["canopy", "canopySnow"]]) {
+    for (const [fig, ov] of [["makerW", "makerWSnow"], ["makerM", "makerMSnow"], ["child", "childSnow"], ["server", "serverSnow"], ["folW", "folWSnow"], ["folM", "folMSnow"]]) {
       const a = I.ART[fig].frames, b = I.ART[ov].frames;
       assert.equal(b.length, a.length, ov);
       assert.deepEqual([b[0][0].length, b[0].length], [a[0][0].length + 2, a[0].length + 2], ov);

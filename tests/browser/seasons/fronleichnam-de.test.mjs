@@ -44,27 +44,46 @@ describe("Fronleichnam", () => {
     await install(p);
     await until(p, () => T.decor("fl-boards").length >= 1, null, 20000);
     const f = await p.evaluate(() => __frameOf(T.decor("fl-boards")[0].querySelector("img")));
-    assert.equal(f, 2, "the finished board picture");
+    assert.equal(f, 1, "the finished board picture");
     await seenOnCard(p, "makerM");
   }, { mode: "window", cfg: cfg("lead", { condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
 
-  h.test("day, dawn: one carpet on one card, the first picture grows petal by petal under the hand", async (p) => {
+  h.test("day, dawn: one carpet on one card, the first picture grows petal by petal under the hand, petals falling", async (p) => {
     await install(p);
     await until(p, () => T.decor("fl-carpet").length === 1, null, 20000);
     await seenOnCard(p, "makerW");
-    const steps = await p.evaluate(async () => {
-      const seen = [];
-      for (let t = 0; t < 60000; t += 300) {
+    const got = await p.evaluate(async () => {
+      const steps = [];
+      let handOk = false, petalOk = false;
+      const pic = () => { const w = T.decor("fl-carpet")[0].querySelector('[data-pic="0"]'); return w && w.getBoundingClientRect(); };
+      for (let t = 0; t < 60000; t += 200) {
         const s = __step(0);
-        if (s != null && seen[seen.length - 1] !== s) seen.push(s);
-        if (s === 4) break;
-        await __sleep(300);
+        if (s != null && steps[steps.length - 1] !== s) steps.push(s);
+        const mk = __seen("makerW")[0];
+        const pr = pic();
+        if (mk && pr) {
+          const r = __rect(mk);
+          const fl = mk.querySelector(".fl");
+          const dir = fl && fl.style.transform.includes("scaleX(-1)") ? -1 : 1;
+          const handX = dir > 0 ? r.left + r.width * 0.875 : r.right - r.width * 0.875;
+          const picCx = pr.left + pr.width / 2;
+          if (Math.abs(handX - picCx) <= 14 && Math.abs(r.bottom - pr.bottom) < 60) handOk = true;
+          for (const pt of document.querySelectorAll("#skyfolk-show .pt")) {
+            const q = pt.getBoundingClientRect();
+            if (Math.abs(q.left + q.width / 2 - handX) < 30 && q.top > r.top && q.top < r.bottom + 30) petalOk = true;
+          }
+        }
+        if (s === 4 && handOk && petalOk) break;
+        if (s === 4 && t > 20000) break;
+        await __sleep(200);
       }
-      return seen;
+      return { steps, handOk, petalOk };
     });
-    assert.deepEqual(steps, [...new Set(steps)].sort((a, b) => a - b), `steps only rise: ${steps}`);
-    assert.equal(steps[steps.length - 1], 4, "one whole picture finished in the first scene");
-    assert.ok(steps.length >= 3, `grew in steps: ${steps}`);
+    assert.deepEqual(got.steps, [...new Set(got.steps)].sort((a, b) => a - b), `steps only rise: ${got.steps}`);
+    assert.equal(got.steps[got.steps.length - 1], 4, "one whole picture finished in the first scene");
+    assert.ok(got.steps.length >= 3, `grew in steps: ${got.steps}`);
+    assert.ok(got.handOk, "the maker's hand at the picture while it grew");
+    assert.ok(got.petalOk, "petals falling from the hand");
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "dawn" }), timeout: 120000 });
 
   h.test("day, dawn in rain: the tarpaulin stands over the working end and the picture still grows", async (p) => {
@@ -73,26 +92,44 @@ describe("Fronleichnam", () => {
     await until(p, () => (__step(0) || 0) >= 2, null, 60000);
   }, { mode: "window", cfg: cfg("day", { condition: "rainy", phase: "dawn" }), timeout: 120000 });
 
-  h.test("day, morning: the canopy group crosses the finished carpet on its card", async (p) => {
+  h.test("day, morning: the canopy group crosses the finished carpet on its card, centre from one end of the carpet to the other, level, one direction", async (p) => {
     await install(p);
     await until(p, () => T.decor("fl-carpet").length === 1, null, 20000);
-    await until(p, () => [0, 1, 2, 3].every((i) => __step(i) === 4), null, 20000);
-    await seenOnCard(p, "canopy");
-    await until(p, () => __seen("serverA").some(__onCard), null, 30000);
-    const boxes = await p.evaluate(async () => {
-      const r = (n) => { const a = __seen(n)[0]; if (!a) return null; const q = __rect(a); return [Math.round(q.left), Math.round(q.right)]; };
+    await until(p, () => [0, 1, 2, 3].every((i) => i >= (T.decor("fl-carpet")[0].querySelectorAll("[data-pic]").length) || __step(i) === 4), null, 20000);
+    const track = await p.evaluate(async () => {
+      const dr = T.decor("fl-carpet")[0].getBoundingClientRect();
+      const samples = [];
+      let overlap = null;
       const t0 = performance.now();
-      while (performance.now() - t0 < 30000) {
-        const canopy = r("canopy"), server = r("serverA");
-        if (canopy && server) return { canopy, server, fol: r("folW") };
-        await new Promise((res) => setTimeout(res, 150));
+      while (performance.now() - t0 < 90000) {
+        const els = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="canopy"]')].filter((a) => {
+          const q = __rect(a);
+          return +getComputedStyle(a).opacity > 0.05 && q.right > 0 && q.left < innerWidth;
+        });
+        const srv = __seen("serverA")[0];
+        if (els.length && srv && overlap == null) {
+          const a = __rect(els[0]), b = __rect(srv);
+          overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        }
+        if (els.length) {
+          const q = __rect(els[0]);
+          samples.push([Math.round(q.left + q.width / 2), Math.round(q.top + q.height / 2)]);
+        } else if (samples.length > 5) break;
+        await new Promise((res) => setTimeout(res, 120));
       }
-      return null;
+      return { samples, carpet: [Math.round(dr.left), Math.round(dr.right)], overlap };
     });
-    assert.ok(boxes && boxes.canopy && boxes.server, JSON.stringify(boxes));
-    const overlap = Math.min(boxes.canopy[1], boxes.server[1]) - Math.max(boxes.canopy[0], boxes.server[0]);
-    assert.ok(overlap <= 2, `server clear of the canopy group: ${JSON.stringify(boxes)}`);
-  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: 120000 });
+    assert.ok(track.samples.length >= 10, `canopy samples ${track.samples.length}`);
+    const xs = track.samples.map((s) => s[0]), ys = track.samples.map((s) => s[1]);
+    const [cl, cr] = track.carpet;
+    assert.ok(Math.min(...xs) <= cl + 2, `centre reached the carpet's left end: min ${Math.min(...xs)} carpet ${cl}..${cr}`);
+    assert.ok(Math.max(...xs) >= cr - 2, `centre reached the carpet's right end: max ${Math.max(...xs)} carpet ${cl}..${cr}`);
+    assert.ok(Math.max(...ys) - Math.min(...ys) <= 3, `level crossing: y ${Math.min(...ys)}..${Math.max(...ys)}`);
+    const dir = Math.sign(xs[xs.length - 1] - xs[0]);
+    assert.ok(dir !== 0, "canopy moved");
+    for (let i = 1; i < xs.length; i++) assert.ok(dir * (xs[i] - xs[i - 1]) >= -2, `one direction at sample ${i}: ${xs[i - 1]} -> ${xs[i]}`);
+    assert.ok(track.overlap != null && track.overlap <= 2, `server clear of the canopy group: ${track.overlap}`);
+  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: 180000 });
 
   h.test("day, morning in rain: the crossing goes on, umbrellas behind the canopy", async (p) => {
     await install(p);
@@ -100,12 +137,127 @@ describe("Fronleichnam", () => {
     await until(p, () => __seen("folW").some((a) => a.querySelector('[data-look="umbrella"]')), null, 40000);
   }, { mode: "window", cfg: cfg("day", { condition: "rainy", phase: "morning" }), timeout: 120000 });
 
-  h.test("a phone width: the canopy group and one server on the card", async (p) => {
+  h.test("day, dawn in wind: petals blow off and a helper goes after one and brings it back", async (p) => {
     await install(p);
-    await until(p, () => __seen("canopy").some(__onCard), null, 40000);
-    await until(p, () => __seen("serverA").some(__onCard), null, 40000);
-    assert.equal(await p.evaluate(() => __seen("folW").length + __seen("folM").length + __seen("watchW").length + __seen("watchM").length), 0);
-  }, { mode: "window", viewport: PHONE, cfg: cfg("day", { condition: "sunny", phase: "morning" }), query: { stack: "0" }, timeout: 120000 });
+    const got = await p.evaluate(async () => {
+      let strayMax = 0, minX = Infinity, maxX = -Infinity;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 60000) {
+        const n = document.querySelectorAll("#skyfolk-show [data-stray]").length;
+        if (n > strayMax) strayMax = n;
+        const m = __seen("makerM")[0];
+        if (m) { const q = __rect(m); const cx = q.left + q.width / 2; if (cx < minX) minX = cx; if (cx > maxX) maxX = cx; }
+        if (strayMax >= 2 && maxX - minX >= 25) break;
+        await __sleep(150);
+      }
+      return { strayMax, travel: maxX === -Infinity ? 0 : Math.round(maxX - minX) };
+    });
+    assert.ok(got.strayMax >= 2, `petals blew off: ${JSON.stringify(got)}`);
+    assert.ok(got.travel >= 25, `a helper went after one: ${JSON.stringify(got)}`);
+  }, { mode: "window", cfg: cfg("day", { condition: "windy", phase: "dawn", temperature: 12 }), timeout: 120000 });
+
+  h.test("day, dawn in fog: a lantern in somebody's hand and the picture still grows", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("fl-carpet").length === 1, null, 20000);
+    const got = await p.evaluate(async () => {
+      let lanternNear = false;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 45000) {
+        const lamp = document.querySelector('#skyfolk-show [data-look="lantern"]');
+        if (lamp && +getComputedStyle(lamp.closest("[data-sf-actor]") || lamp).opacity > 0.4) {
+          const lr = lamp.getBoundingClientRect();
+          for (const n of ["makerW", "makerM", "folM"]) {
+            const a = __seen(n)[0];
+            if (!a) continue;
+            const r = __rect(a);
+            if (Math.abs(lr.left + lr.width / 2 - (r.left + r.width / 2)) < 34 && lr.top > r.top - 6 && lr.top < r.bottom) lanternNear = true;
+          }
+        }
+        if (lanternNear && (__step(0) || 0) >= 1) break;
+        await __sleep(200);
+      }
+      return { lanternNear, step: __step(0) };
+    });
+    assert.ok(got.lanternNear, "a lantern in a hand in the fog");
+    assert.ok(got.step >= 1, `the picture grows in fog: ${JSON.stringify(got)}`);
+  }, { mode: "window", cfg: cfg("day", { condition: "fog", phase: "dawn", temperature: 8 }), timeout: 120000 });
+
+  h.test("day, dawn in snow: snow dusting on the grass and the carpet still laid", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("fl-carpet").length === 1, null, 20000);
+    await until(p, () => T.decor("fl-carpet")[0].querySelectorAll("[data-snow]").length >= 3, null, 30000);
+    await seenOnCard(p, "makerW");
+  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "dawn", temperature: -2, band: "freezing" }), timeout: 120000 });
+
+  h.test("lead, evening in rain: a tarpaulin stands over the boards outdoors", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("fl-boards").length >= 1 && !!T.decor("fl-boards")[0].querySelector("[data-tarp]"), null, 30000);
+    await seenOnCard(p, "makerM");
+  }, { mode: "window", cfg: cfg("lead", { condition: "rainy", phase: "night", rising: false, temperature: 9 }), timeout: 120000 });
+
+  h.test("day, morning: the watchers face the monstrance as it passes and turn with it", async (p) => {
+    await install(p);
+    const got = await p.evaluate(async () => {
+      let matches = 0, mismatches = 0;
+      const facings = new Set();
+      const t0 = performance.now();
+      while (performance.now() - t0 < 90000) {
+        const can = __seen("canopy")[0];
+        if (can) {
+          const cq = __rect(can), ccx = cq.left + cq.width / 2;
+          for (const n of ["watchW", "watchM"]) {
+            const wa = __seen(n)[0];
+            if (!wa) continue;
+            const wq = __rect(wa), wcx = wq.left + wq.width / 2;
+            if (Math.abs(ccx - wcx) < 14) continue;
+            const fl = wa.querySelector(".fl");
+            const facing = fl && fl.style.transform.includes("scaleX(-1)") ? -1 : 1;
+            facings.add(facing);
+            if (facing === Math.sign(ccx - wcx)) matches++;
+            else mismatches++;
+          }
+        }
+        if (matches >= 6 && facings.size >= 2) break;
+        await __sleep(150);
+      }
+      return { matches, mismatches, facings: facings.size };
+    });
+    assert.ok(got.matches >= 3, `watchers seen facing the monstrance: ${JSON.stringify(got)}`);
+    assert.equal(got.mismatches, 0, `watchers never show it their backs: ${JSON.stringify(got)}`);
+  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: 180000 });
+
+  h.test("day, morning in heat: no sweat or other overlay on the canopy group", async (p) => {
+    await install(p);
+    await until(p, () => __seen("canopy").some(__onCard), null, 60000);
+    const overlays = await p.evaluate(() => {
+      const a = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="canopy"]')].find((el) => +getComputedStyle(el).opacity > 0.5);
+      return a ? a.querySelectorAll("[data-look]").length : -1;
+    });
+    assert.equal(overlays, 0, "no overlay strip on the canopy group in the heat");
+  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning", temperature: 31, band: "hot" }), timeout: 120000 });
+
+  h.test("a phone width: the canopy group and one server on the card, and no followers at any point in the crossing", async (p) => {
+    await install(p);
+    const seenNames = await p.evaluate(async () => {
+      const names = ["canopy", "serverA", "folW", "folM", "watchW", "watchM"];
+      const seen = new Set();
+      let canopySeen = false;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 90000) {
+        let canopyNow = false;
+        for (const n of names) {
+          if (__seen(n).length) { seen.add(n); if (n === "canopy") canopyNow = true; }
+        }
+        if (canopyNow) canopySeen = true;
+        else if (canopySeen) break;
+        await __sleep(150);
+      }
+      return [...seen];
+    });
+    assert.ok(seenNames.includes("canopy"), `canopy crossed: ${seenNames}`);
+    assert.ok(seenNames.includes("serverA"), `one server with the canopy: ${seenNames}`);
+    assert.deepEqual(seenNames.filter((n) => n === "folW" || n === "folM"), [], `no followers on a phone width at any point: ${seenNames}`);
+  }, { mode: "window", viewport: PHONE, cfg: cfg("day", { condition: "sunny", phase: "morning" }), query: { stack: "0" }, timeout: 180000 });
 
   h.test("no cards: the procession walks the bottom edge, figures apart", async (p) => {
     await install(p);
@@ -119,10 +271,31 @@ describe("Fronleichnam", () => {
     assert.equal(apart, true, "canopy and server apart at the bottom edge");
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
 
-  h.test("on its real dates: 27 May 2027 at dawn lays the carpet, in the morning the procession crosses", async (p) => {
+  h.test("on its real date: 27 May 2027 at dawn lays the carpet and the picture grows", async (p) => {
+    await install(p);
     await until(p, () => { const c = sfTest.SHOW.run && sfTest.SHOW.run.ctx(); return c && c.part === "day"; }, null, 20000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.phase]; }), [ID, "day", "dawn"]);
-  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-05-27", condition: "sunny", phase: "dawn" } }, timeout: 60000 });
+    await until(p, () => T.decor("fl-carpet").length === 1, null, 20000);
+    await until(p, () => (__step(0) || 0) >= 2, null, 60000);
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-05-27", condition: "sunny", phase: "dawn" } }, timeout: 120000 });
+
+  h.test("on its real date: 27 May 2027 in the morning the procession passes over the carpet", async (p) => {
+    await install(p);
+    await until(p, () => { const c = sfTest.SHOW.run && sfTest.SHOW.run.ctx(); return c && c.part === "day"; }, null, 20000);
+    assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.phase]; }), [ID, "day", "morning"]);
+    await seenOnCard(p, "canopy");
+    const moved = await p.evaluate(async () => {
+      let first = null, last = null;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 40000) {
+        const a = __seen("canopy")[0];
+        if (a) { const q = __rect(a); const cx = q.left + q.width / 2; if (first == null) first = cx; last = cx; if (Math.abs(last - first) > 45) break; }
+        await __sleep(150);
+      }
+      return first == null || last == null ? null : Math.round(last - first);
+    });
+    assert.ok(moved != null && Math.abs(moved) > 45, `canopy passed across the card, moved ${moved}px`);
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-05-27", condition: "sunny", phase: "morning" } }, timeout: 120000 });
 
   const everPlays = (p, ms) => p.evaluate(async (ms) => {
     const t0 = performance.now();
