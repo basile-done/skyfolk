@@ -1,6 +1,6 @@
-// Skyfolk 0.3.1, show file "bonfires-on-the-levee-us": built from src/seasons/bonfires-on-the-levee-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.2, show file "bonfires-on-the-levee-us": built from src/seasons/bonfires-on-the-levee-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.1";
+export const version = "0.3.2";
 export const id = "bonfires-on-the-levee-us";
 export const helpers = ["diary","embers","props","route","tiles"];
 export default function (K) {

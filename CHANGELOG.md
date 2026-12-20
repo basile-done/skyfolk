@@ -35,6 +35,8 @@ Eighteen more shows for the United States calendar (#86):
   **Sukkot**, on the Hebrew calendar like Hanukkah (Purim on 14 Adar II in
   a leap year).
 - Every regional show is off until you enable it.
+- Manual install: eighteen new show files and their about files
+  (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js` for each).
 
 ## 0.3.1
 

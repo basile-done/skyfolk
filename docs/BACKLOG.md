@@ -1,6 +1,6 @@
 # Backlog
 
-Open work for the card and its 94 shows (92 holidays in seven calendars, and two everyday shows), as released in 0.3.0 (11 December 2026). Decisions and rules are in `DECISIONS.md`.
+Open work for the card and its 122 shows (120 holidays in seven calendars, and two everyday shows), as released in 0.3.2 (20 December 2026). Decisions and rules are in `DECISIONS.md`.
 
 This file is the ordered plan. Things users can see (bugs, show requests) also have a GitHub issue; such an entry carries the issue's number, for example `(#12)`, and the issue is closed in the commit that finishes the entry (`Fixes #12`).
 
