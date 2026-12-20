@@ -1,20 +1,24 @@
-5 Dec, small hours: the cat at the dull boots | nikolaus-de:lead,sunny,small
-5 Dec, dawn: the cat sniffs | nikolaus-de:lead,cloudy,dawn
+5 Dec, small hours: the cat at the dull boots | nikolaus-de:lead,clear-night,night,rising
+5 Dec, dawn: the cat sniffs | nikolaus-de:lead,cloudy,dawn,rising
 5 Dec, morning: a child looks at the boots | nikolaus-de:lead,sunny,morning
 5 Dec, afternoon: a child looks at the sky | nikolaus-de:lead,cloudy,afternoon
-5 Dec, dusk: the first boot is polished | nikolaus-de:lead,cloudy,dusk
-5 Dec, evening: the second boot is polished | nikolaus-de:lead,clear-night,night
-6 Dec, small hours: the boots fill | nikolaus-de:day,clear-night,small
-6 Dec, snowy small hours: footprints | nikolaus-de:day,snowy,small,freezing,-6
-6 Dec, dawn: the cat by the full boots | nikolaus-de:day,cloudy,dawn
+5 Dec, dusk: a boot taken off the step, polished on the ground beside it, set back | nikolaus-de:lead,cloudy,dusk
+5 Dec, evening: the second boot is polished | nikolaus-de:lead,clear-night,night,rising:0
+6 Dec, small hours: the boots fill, only the cat, the door shut | nikolaus-de:day,clear-night,night,rising
+6 Dec, snowy small hours: footprints come with the filling | nikolaus-de:day,snowy,night,rising,freezing,-6
+6 Dec, snowy dawn: the cat by the full boots, the footprints still there | nikolaus-de:day,snowy,dawn,rising,freezing,-4
 6 Dec, morning: the children find them | nikolaus-de:day,sunny,morning
 6 Dec, afternoon: St Nicholas calls | nikolaus-de:day,sunny,afternoon
-6 Dec, rainy afternoon: porch roof | nikolaus-de:day,rainy,afternoon
-6 Dec, stormy afternoon: hurrying | nikolaus-de:day,stormy,afternoon
+6 Dec, rainy afternoon: porch roof, umbrellas only where they touch nobody | nikolaus-de:day,rainy,afternoon
+6 Dec, stormy afternoon: everyone walks faster | nikolaus-de:day,lightning-rainy,afternoon
 6 Dec, snowy afternoon | nikolaus-de:day,snowy,afternoon,freezing,-5
-6 Dec, windy afternoon | nikolaus-de:day,windy,afternoon
+6 Dec, windy afternoon: the cloak and the habit stream, the basket stays | nikolaus-de:day,windy,afternoon
 6 Dec, dusk: the farewell | nikolaus-de:day,cloudy,dusk
-6 Dec, foggy evening: the steady lantern | nikolaus-de:day,foggy,night
-6 Dec, hot afternoon: the cat lies flat | nikolaus-de:day,sunny,afternoon,hot,33
+6 Dec, foggy evening: the steady lantern | nikolaus-de:day,fog,night,rising:0
+6 Dec, hot afternoon: the visit as on any afternoon | nikolaus-de:day,sunny,afternoon,hot,33
 6 Dec, phone 390: the visit | nikolaus-de:day,sunny,afternoon
-5 Dec, phone 390: polishing | nikolaus-de:lead,clear-night,night
+6 Dec, phone 390: the morning find, the two children apart | nikolaus-de:day,sunny,morning
+5 Dec, phone 390: polishing | nikolaus-de:lead,clear-night,night,rising:0
+6 Dec, one column of cards (shoot with cols 1): the visit | nikolaus-de:day,sunny,afternoon
+5 Dec, three cards a row (shoot with cols 3): polishing | nikolaus-de:lead,cloudy,dusk
+6 Dec, no cards (mock tiles=0; the browser test "no cards" plays it): the visit on the bottom edge | nikolaus-de:day,sunny,afternoon

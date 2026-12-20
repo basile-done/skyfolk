@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("nikolaus-de");
-const { ART, SCENES, plan, standLine, lineWidth, stages, pickSide, kidLook, bootFrame, DULL, POLISHED, FULL, EMPTIED, GAPS, MARGIN, UMB_W } = S.internals;
+const { ART, SCENES, plan, standLine, lineWidth, stages, pickSide, chooseStage, spotsOf, umbrellaFits, bootFrame, houseFrame, DOORS, DULL, POLISHED, FULL, EMPTIED, GAPS, MARGIN } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["small", "dawn", "morning", "afternoon", "dusk", "night"];
 const ph = (phase) => (phase === "small" ? { phase: "night", rising: true } : phase === "night" ? { phase: "night", rising: false } : { phase });
@@ -80,7 +80,9 @@ describe("Nikolaus: the plan", () => {
 
 describe("Nikolaus: the stage widths", () => {
   const px = (k) => (ART[k].frames[0][0].length + (ART[k].ring === false ? 0 : 2)) * 2; // the sprite width: scale 2, a ring of 1 art px
-  const W = { kid: px("kidT"), kid2: px("kidS"), bishop: px("bishop"), rup: px("rup") };
+  const py = (k) => (ART[k].frames[0].length + (ART[k].ring === false ? 0 : 2)) * 2;
+  const W = { kid: px("kidT"), kid2: px("kidS"), bishop: px("bishop"), rup: px("rup"), bootA: px("bootA"), bootB: px("bootB") };
+  const H = { kid: py("kidT"), kid2: py("kidS"), bishop: py("bishop"), rup: py("rup") };
   test("the lines are the sums of the real sprite sizes and the gaps", () => {
     const st = stages(W);
     assert.equal(lineWidth(st.full.items, st.full.gaps), W.kid + W.kid2 + W.bishop + W.rup + GAPS.first + GAPS.kids + GAPS.bag + GAPS.back);
@@ -102,10 +104,41 @@ describe("Nikolaus: the stage widths", () => {
     assert.equal(pickSide({ x: 10, w: 68 }, card, need, -1), 1, "the kept side does not fit: the other");
     assert.equal(pickSide({ x: 20, w: 68 }, { l: 0, r: 120 }, need, 1), 0, "no room");
   });
-  test("the umbrella look stays only where its width fits between the children", () => {
-    const look = { acc: "umbrella" };
-    assert.equal(kidLook(look, UMB_W - 1).acc, null);
-    assert.equal(kidLook(look, UMB_W).acc, "umbrella");
+  test("the umbrella stays only where its canopy, turned either way, touches nobody at the spots", () => {
+    const fig = (id, x) => ({ x, w: W[id], h: H[id] });
+    // alone it fits; a figure close enough under the canopy drops it
+    assert.equal(umbrellaFits(fig("kid", 100), []), true);
+    assert.equal(umbrellaFits(fig("kid", 100), [fig("bishop", 100 + W.kid / 2 + 6 + W.bishop / 2)]), false, "the saint a step away");
+    for (const s of [1, -1]) for (const full of [true, false]) {
+      const L = spotsOf(500, s, W, full).line, ids = Object.keys(L), at = (id) => fig(id, L[id]);
+      assert.equal(umbrellaFits(at("kid"), ids.filter((j) => j !== "kid").map(at)), false, "the older child stands before the saint: no umbrella");
+    }
+    const f = spotsOf(500, 1, W, true).find;
+    assert.equal(umbrellaFits(fig("kid", f.kid), [fig("kid2", f.kid2)]), true, "the find: both children keep theirs");
+  });
+  test("the stage: the full one on either side before the small one; the kept one while it fits", () => {
+    // the review's case: box 591..663 on a card 448..832: the left has room for the small stage only, the right for the full one
+    const box = { x: 591, w: 72 }, card = { l: 448, r: 832 };
+    for (let i = 0; i < 20; i++) assert.deepEqual(chooseStage(box, card, W, null), { s: 1, full: true });
+    assert.deepEqual(chooseStage(box, card, W, { s: 1, full: true }), { s: 1, full: true });
+    assert.deepEqual(chooseStage({ x: 460, w: 72 }, { l: 448, r: 680 }, W, null), { s: 1, full: false }, "neither side holds the full one");
+    assert.equal(chooseStage({ x: 500, w: 72 }, { l: 448, r: 640 }, W, null), null, "no room on either side");
+  });
+  test("every spot a scene uses: nobody on anybody, outside the box, on both stages and sides", () => {
+    for (const s of [1, -1]) for (const full of [true, false]) for (const E of [0, 400]) {
+      const sp = spotsOf(E, s, W, full), out = (x, w) => (x - E) * s - w / 2 >= -2;
+      const apart = (a, b, msg) => assert.ok(Math.abs(a.x - b.x) >= (a.w + b.w) / 2 - 4, `${msg} (${full ? "full" : "small"}, ${s})`);
+      const line = Object.entries(sp.line).map(([id, x]) => ({ id, x, w: W[id] }));
+      for (let i = 0; i < line.length; i++) { assert.ok(out(line[i].x, line[i].w), line[i].id); for (let j = 0; j < i; j++) apart(line[i], line[j], `visit ${line[i].id}/${line[j].id}`); }
+      apart({ x: sp.find.kid, w: W.kid }, { x: sp.find.kid2, w: W.kid2 }, "the find's two children");
+      assert.ok(out(sp.find.kid2, W.kid2) && out(sp.near, W.kid));
+      for (const [i, b] of sp.polish.entries()) {
+        const bw = i ? W.bootB : W.bootA;
+        assert.ok(out(b.boot, bw), "the boot on the ground, off the doorstep");
+        assert.ok(Math.abs(b.kid - b.boot) >= (W.kid + bw) / 2 - 6, "the child beside its boot: only the rings and the cloth meet");
+        assert.ok(Math.abs(b.kid - b.boot) <= (W.kid + bw) / 2, "the cloth reaches the boot");
+      }
+    }
   });
   test("a boot's picture follows its state, with the snow variant", () => {
     assert.deepEqual([DULL, POLISHED, FULL, EMPTIED].map((s) => bootFrame(s, false)), [0, 1, 2, 1]);
@@ -131,9 +164,18 @@ describe("Nikolaus: the sprites", () => {
     assert.ok(h("house") > h("kidT") + 8 && h("house") > 0);
     assert.ok(h("bishop") < h("house") + 3, "he does not tower over the house");
   });
-  test("a boot shows its heap above the rim when full", () => {
-    const f = ART.bootA.frames;
-    assert.notDeepEqual(f[2], f[1]);
-    assert.notDeepEqual(f[0], f[1]);
+  test("a boot shows its heap above the rim when full, and only then", () => {
+    for (const [k, heap] of [["bootA", 4], ["bootB", 3]]) {
+      const f = ART[k].frames, drawn = (fr) => fr.slice(0, heap).some((r) => /[^.]/.test(r));
+      assert.ok(drawn(f[2]) && drawn(f[5]), `${k}: the heap above the rim`);
+      for (const i of [0, 1, 3, 4]) assert.ok(!drawn(f[i]), `${k} frame ${i}: nothing above the rim`);
+      assert.notDeepEqual(f[0], f[1], `${k}: dull and polished differ`);
+    }
+  });
+  test("the doorstep has every door it shows: shut, open, each child, each child with a bag; lit and snowy", () => {
+    const f = ART.house.frames;
+    assert.equal(f.length, DOORS * 4);
+    assert.equal(houseFrame(5, 1, 1), 5 + DOORS + 2 * DOORS);
+    for (const [a, b] of [[2, 5], [3, 4], [0, 1]]) assert.notDeepEqual(f[houseFrame(a, 0, 0)], f[houseFrame(b, 0, 0)], `door ${a} and ${b} differ`);
   });
 });

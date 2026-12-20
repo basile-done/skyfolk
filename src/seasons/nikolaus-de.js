@@ -1,31 +1,13 @@
 // nikolaus-de: Nikolaus, 6 December (the eve, 5 Dec: two dull boots stand at a front door and the children polish them and set them out; the day: in the night the boots fill unseen, in the morning the children find them full, in the afternoon St Nicholas in a bishop's cloak comes to the door with his helper, asks the children kindly, and gives each a small bag; at dusk and in the evening he walks on)
 //
-// The cards are the street of one house. Only what the research records
-// (a1 to a5 of the entry "nikolaus"): the boot polished and set out on the
-// evening of the 5th, full of nuts, apples, sweets and a small present in
-// the morning, the saint in person in the afternoon (bishop's cloak, mitre,
-// crook, a big book, a small bag for each child), his helper Knecht Ruprecht
-// behind him with the basket. The saint is drawn in gold and white; the
-// white beard, the cat of the small hours and the hours the research leaves
-// empty are the show's own.
-//
-// The story, by part and phase (plan() decides; the unit tests pin it down):
-//   lead, 5 Dec: the two dull boots stand at the door all day. Small hours
-//     and dawn: a cat sniffs them (cat). Morning, afternoon: a child comes
-//     out, looks at them and at the sky, and goes in (look). Dusk and
-//     evening: a child takes a dull boot, polishes it and sets it back
-//     shining, then the second child does the same (polish); once both
-//     shine, each play has a child give one a last rub.
-//   day, 6 Dec: small hours: the cat sits by them and they fill, slowly,
-//     with nobody seen (fill); dawn: the cat by the full boots (watch);
-//     morning: the children find them full and hold one thing up (find);
-//     afternoon: the saint (visit); dusk and evening: the boots are empty,
-//     shells on the step, and he and his helper walk on (farewell).
-// Weather: LOOKS on every walker; in rain the boots stand under the porch
-// roof and the children carry umbrellas where they fit between each other;
-// in snow footprints lead to the step from the small hours; fog and dusk:
-// the helper's lantern; wind: the cloak, the lamp and the cat's fur follow
-// one wind for the window.
+// The cards are the street of one house; what the research records (a1 to a5
+// of "nikolaus"), the saint in gold and white (one source); the beard, the cat
+// and the hours the research leaves empty are the show's own. plan() picks the
+// scene per part and phase: lead: cat, look, polish (each boot taken off the
+// step, rubbed on the ground beside it, set back shining; later a last rub);
+// day: fill (nobody seen), watch, find, visit, farewell. Weather: LOOKS on
+// every walker; umbrellas only where they touch nobody; footprints in snow
+// from the small hours to the morning; the lantern from dusk and in fog.
 
 // ---- art
 const NK_PAL = {
@@ -59,7 +41,7 @@ function kidArt(small) {
   return [0, 1, 2, 3, 4, 5].map((i) => mk(KID_LEGS[i], "down")).concat([mk(KID_LEGS[5], "rub"), mk(KID_LEGS[5], "rub2"), mk(KID_LEGS[5], "up"), mk(KID_LEGS[5], "wave"), mk(KID_LEGS[5], "out")]);
 }
 const KID_HAND = { up: [10, 3], wave: [11, 3], out: [11, 8], rub: [11, 9], rub2: [11, 10] }; // art px of the front hand
-const KID = { walk: 4, jump: 4, stand: 5, rub: 6, rub2: 7, up: 8, wave: 9, out: 10 };
+const KID = { stand: 5, rub: 6, rub2: 7, up: 8, wave: 9, out: 10 };
 const kidT = (frames) => tint(frames, { P: "y", C: "u", L: "a", B: "k" }, true);
 const kidS = (frames) => tint(frames, { P: "w", C: "e", L: "a", B: "k" }, true);
 
@@ -95,7 +77,7 @@ function bishopArt(wind) {
   };
   return [0, 1, 2, 3, 4, 5, "ask", "give", "wave"].map((p) => mk(p === 5 ? 1 : p));
 }
-const BISHOP = { walk: 4, jump: 4, stand: 5, ask: 6, give: 7, wave: 8 };
+const BISHOP = { stand: 5, ask: 6, give: 7, wave: 8 };
 const BISHOP_HAND = { give: [17, 15], wave: [17, 10] };
 
 // Knecht Ruprecht, 16 wide, facing right: a brown hooded habit with a rope belt, a plain beard, a wicker basket on his back with the bag tops showing; a lantern hangs at his belt when lamps are lit. Frames: walk 0-3, jump 4, stand 5, give 6 (the near hand out), reach 7 (a hand back to the basket).
@@ -112,13 +94,18 @@ function rupArt(wind) {
     if (pose === "give") { H(14, 15, 10, "H"); P(15, 11, "s"); }
     else if (pose === "reach") { P(8, 8, "H"); P(7, 7, "H"); P(6, 6, "H"); P(5, 5, "s"); }
     else { V(14, 9, 12, "H"); P(14, 13, "s"); }
-    if (wind) for (let y = 12; y <= 21; y++) { const k = wind * Math.floor((y - 9) / 4), row = g[y].slice(); g[y].fill("."); row.forEach((ch, x) => { if (ch !== "." && x + k >= 0 && x + k < 16) g[y][x + k] = ch; }); }
+    // the habit streams; the basket on his back (rows 5-17, columns up to 6) stays as it is
+    if (wind) for (let y = 12; y <= 21; y++) {
+      const k = wind * Math.floor((y - 9) / 4), row = g[y].slice(), x0 = y <= 17 ? 7 : 0;
+      for (let x = x0; x < 16; x++) g[y][x] = x < x0 + Math.max(k, 0) ? row[x] : ".";
+      row.forEach((ch, x) => { if (x >= x0 && ch !== "." && x + k >= x0 && x + k < 16) g[y][x + k] = ch; });
+    }
     (pose === 4 ? [] : RUP_FEET[f]).forEach((cols) => cols.forEach((x) => { P(x, 22, "k"); P(x, 23, "k"); }));
     return rowsOf(g);
   };
   return [0, 1, 2, 3, 4, 5, "give", "reach"].map((p) => mk(p === 5 ? 1 : p));
 }
-const RUP = { walk: 4, jump: 4, stand: 5, give: 6, reach: 7 };
+const RUP = { stand: 5, give: 6, reach: 7 };
 const RUP_HAND = { give: [15, 11], basket: [3, 4] }, RUP_LANTERN = [13, 15];
 
 // The cat, 14 wide, facing right. Frames: walk 0-3, sit 4, sniff 5, flat 6.
@@ -136,7 +123,7 @@ const CAT = (() => {
 })();
 const CAT_F = { walk: 4, sit: 4, sniff: 5, flat: 6 };
 
-// The doorstep: 34 x 29. A porch roof over the whole width, the door on the left (a door frame, shut, or open on a dark room, with a child in it), a window on the right, a step. The lamp and the boots are separate pictures. Frames: door 0 shut, 1 open, 2 older child in the doorway, 3 younger child, 4 younger child with a bag; + 5 when lamps are lit; + 10 with snow.
+// The doorstep: 34 x 29. A porch roof over the whole width, the door on the left (a door frame, shut, or open on a dark room, with a child in it), a window on the right, a step. The lamp and the boots are separate pictures. Frames: door 0 shut, 1 open, 2 older child in the doorway, 3 younger child, 4 younger child with a bag, 5 older child with a bag; + 6 when lamps are lit; + 12 with snow.
 function houseArt() {
   const mk = (door, lit, snow) => {
     const g = grid(34, 29), [P, H, V] = pen(g);
@@ -146,7 +133,7 @@ function houseArt() {
     for (let y = 11; y <= 26; y++) H(2, 11, y, door ? "k" : "P");
     if (door === 0) { V(5, 12, 25, "J"); V(8, 12, 25, "J"); P(10, 19, "Y"); }
     if (door >= 1 && lit) { H(3, 10, 22, "L"); for (let y = 12; y <= 26; y++) { P(3, y, "L"); P(10, y, "L"); } for (let y = 14; y <= 26; y++) H(4, 9, y, "O"); }
-    if (door === 2) { H(5, 8, 16, "s"); H(5, 8, 17, "s"); H(5, 8, 15, "y"); P(8, 17, "k"); for (let y = 18; y <= 26; y++) H(4, 9, y, y > 23 ? "a" : "C"); }
+    if (door === 2 || door === 5) { H(5, 8, 16, "s"); H(5, 8, 17, "s"); H(5, 8, 15, "y"); P(8, 17, "k"); for (let y = 18; y <= 26; y++) H(4, 9, y, y > 23 ? "a" : "C"); if (door === 5) { H(9, 11, 20, "W"); H(9, 11, 21, "W"); P(10, 19, "Y"); } }
     if (door === 3 || door === 4) { H(5, 7, 19, "s"); H(5, 7, 20, "s"); H(5, 7, 18, "w"); P(7, 20, "k"); for (let y = 21; y <= 26; y++) H(4, 8, y, y > 24 ? "a" : "e"); if (door === 4) { H(8, 10, 22, "W"); H(8, 10, 23, "W"); P(9, 21, "Y"); } }
     H(15, 24, 7, "F"); for (let y = 8; y <= 12; y++) H(15, 24, y, lit ? "Y" : "v"); V(19, 8, 12, "F"); H(15, 24, 10, "F");
     for (let y = 27; y <= 28; y++) H(0, 33, y, y === 27 ? "c" : "I");
@@ -154,11 +141,12 @@ function houseArt() {
     return rowsOf(g);
   };
   const order = [];
-  for (const snow of [0, 1]) for (const lit of [0, 1]) for (let d = 0; d <= 4; d++) order.push(mk(d, lit, snow));
+  for (const snow of [0, 1]) for (const lit of [0, 1]) for (let d = 0; d <= 5; d++) order.push(mk(d, lit, snow));
   return order;
 }
-// Frame order above: (snow, lit, door) → index = door + 5 * lit + 10 * snow
-const HOUSE_NOTE = { w: 34, h: 29, roofH: 5, boots: { A: { x: 21, y: 26 }, B: { x: 15, y: 26 } }, lamp: { x: 5, y: 5 }, door: { x0: 1, x1: 12 } };
+// Frame order above: (snow, lit, door) → index = door + 6 * lit + 12 * snow
+const DOORS = 6, houseFrame = (door, lit, snow) => door + DOORS * lit + 2 * DOORS * snow;
+const HOUSE_NOTE = { w: 34, h: 29, boots: { A: { x: 21, y: 26 }, B: { x: 15, y: 26 } }, lamp: { x: 5, y: 5 }, door: { x0: 1, x1: 12 } };
 const LAMP = [[".k.", "kLk", "kLk", ".k."], [".k.", "kYk", "kYk", ".k."]];
 const LITTER = ["..l..y..l.....V.l.", ".l...l.......y...l"];
 
@@ -185,7 +173,6 @@ function bootArt(w, h, heap) {
 }
 const BAG = ["..YY.", ".YYY.", ".WWW.", "WWWWW", "WWBWW", ".WWW."];
 const TREAT = [["..e..", ".rrr.", "rrnrr", "rrrrr", ".rrr."], ["GGGGG", "GBGBG", "BBBBB", "GBGBG", "GGGGG"], ["..V..", "VVYVV", "VYYYV", "VVYVV", "..V.."]];
-const CLOTH = ["FFF", "FcF"];
 const nkFrames = (frames, rel = true) => snowTop(frames, { rel });
 
 const ART = {
@@ -200,7 +187,7 @@ const ART = {
   lamp: { frames: LAMP, pal: NK_PAL },
   litter: { frames: [LITTER], pal: NK_PAL },
   bootA: { frames: bootArt(13, 15, 4), pal: NK_PAL }, bootB: { frames: bootArt(11, 13, 3), pal: NK_PAL },
-  bag: { frames: [BAG], pal: NK_PAL }, treat: { frames: TREAT, pal: NK_PAL }, cloth: { frames: [CLOTH], pal: NK_PAL, ring: false },
+  bag: { frames: [BAG], pal: NK_PAL }, treat: { frames: TREAT, pal: NK_PAL },
 };
 const sprites = lazyArt(ART);
 
@@ -244,9 +231,32 @@ function pickSide(box, card, need, keep) {
   const order = keep ? [keep, -keep] : Math.random() < 0.5 ? [1, -1] : [-1, 1];
   return order.find((s) => room[s] >= need) || 0;
 }
+// The stage beside a box: the one kept for the date ({ s, full }) while it still fits; else the full
+// stage on either side, and the small one only where neither side holds the full one. → { s, full } or null.
+function chooseStage(box, card, W, keep) {
+  const ST = stages(W), need = (k) => lineWidth(ST[k].items, ST[k].gaps), fits = (k, s) => pickSide(box, card, need(k), s) === s;
+  if (keep && keep.s && fits(keep.full ? "full" : "small", keep.s)) return { s: keep.s, full: !!keep.full };
+  const order = keep && keep.s ? [keep.s, -keep.s] : Math.random() < 0.5 ? [1, -1] : [-1, 1];
+  for (const k of ["full", "small"]) for (const s of order) if (fits(k, s)) return { s, full: k === "full" };
+  return null;
+}
+// Every spot the scenes use, outward from the open edge E: the visit's line, the find's two children
+// (one child's width apart on either stage), the child at the door, the last rub at the boot on the
+// step, and per boot (a, b) where it is set down for polishing and where the child stands to rub it.
+function spotsOf(E, s, W, full) {
+  const ST = stages(W), L = full ? ST.full : ST.small, at = (items, gaps) => Object.fromEntries(standLine(E, s, items, gaps).map((q) => [q.id, q.x]));
+  const boot = (w) => { const x = E + s * (GAPS.first + w / 2); return { boot: x, kid: x + s * (w / 2 + 8) }; };
+  return {
+    line: at(L.items, L.gaps),
+    find: at([{ id: "kid2", w: W.kid2 }, { id: "kid", w: W.kid }], [GAPS.first, GAPS.kids]),
+    near: E + (s * (GAPS.first + W.kid)) / 2,
+    rub: E + s * (W.kid / 2 - 2),
+    polish: [boot(W.bootA), boot(W.bootB)],
+  };
+}
 
 // ---- sizes and places on the house
-const hw = (S) => ({ kid: S.kidT.w, kid2: S.kidS.w, bishop: S.bishop.w, rup: S.rup.w });
+const hw = (S) => ({ kid: S.kidT.w, kid2: S.kidS.w, bishop: S.bishop.w, rup: S.rup.w, bootA: S.bootA.w, bootB: S.bootB.w });
 // Pixel places in the box (open on the right; mirrored when the box opens to the left).
 function geo(S) {
   const N = HOUSE_NOTE, bx = (b, sp) => ({ x: b.x * 2 - 0, y: (b.y + 2) * 2 + 2 - sp.h });
@@ -259,18 +269,26 @@ function weatherOf(ctx) {
   const f = ctx.family;
   return { rain: f === "rain" || f === "storm", snow: f === "snow", fog: f === "fog", wind: windOf(ctx) >= 2, storm: f === "storm", hot: ctx.band === "hot", frost: ctx.band === "freezing" };
 }
-// A child's look: the umbrella only where it fits between the children.
-const UMB_W = 36;
-function kidLook(look, spacing) { return look.acc === "umbrella" && spacing != null && spacing < UMB_W ? { ...look, acc: null } : look; }
+// A child's umbrella (the shared one, 38 x 38 px with its ring) is held in the back hand, which no pose
+// moves: pinned at UMB.pin of the child's box, its canopy is seen from UMB.x0 to UMB.x1 across and
+// UMB.y0 to UMB.y1 down from the pin. It stays only where that canopy, turned either way at the
+// child's spot, touches no other figure at its spot (all on one foot line, boxes less their ring).
+const UMB = { pin: [-12, -16], x0: 2, x1: 36, y0: 2, y1: 14 };
+function umbrellaFits(me, others) {
+  const l = me.x - me.w / 2 + UMB.pin[0] + UMB.x0, r = me.x - me.w / 2 + UMB.pin[0] + UMB.x1;
+  const x0 = Math.min(l, 2 * me.x - r), x1 = Math.max(r, 2 * me.x - l), y0 = -me.h + UMB.pin[1] + UMB.y0, y1 = -me.h + UMB.pin[1] + UMB.y1;
+  return others.every((o) => !(x0 < o.x + o.w / 2 - 2 && x1 > o.x - o.w / 2 + 2 && y0 < -2 && y1 > -o.h + 2));
+}
+const noUmbrella = (look) => (look.acc === "umbrella" ? { ...look, acc: null } : look);
 
 // ---- the doorstep decoration
 function doorstep(run, ctx, p, D) {
   if (run.nkHouse !== undefined) return run.nkHouse;
   const S = sprites(), cards = DECOR.forPass(run.owner), need = S.house.w + lineWidth(...(([x]) => [x.items, x.gaps])([stages(hw(S)).small])) + 2 * MARGIN;
-  const c = pickCard(cards, need, { room: 70, tall: 60 }) || null;
+  const c = pickCard(cards, need, { room: 70, tall: 60, avoid: run.nkAvoid || [] }) || null;
   run.nkCard = c ? c.el : null;
   if (!c) return (run.nkHouse = null);
-  const G = geo(S), flip = D.side ? D.side < 0 : Math.random() < 0.5;
+  const G = geo(S), flip = D.stage ? D.stage.s < 0 : Math.random() < 0.5;
   run.nkHouse = run.decorate({
     id: "doorstep", zone: "top-left", w: S.house.w, h: S.house.h, inset: 14, sink: 2, data: { door: 0, s: p.boots.slice(), litter: !!p.litter, flip },
     pick: (list) => list.filter((k) => k.el === run.nkCard),
@@ -278,9 +296,9 @@ function doorstep(run, ctx, p, D) {
     draw(box) {
       const d = box.data, lit = lampsLit(box.ctx) ? 1 : 0, snow = box.ctx.family === "snow" ? 1 : 0, X = (x, w) => (d.flip ? box.w - x - w : x), o = { flip: d.flip };
       const [a, b] = d.s;
-      let html = frameHtml(S.house, d.door + 5 * lit + 10 * snow, 0, 0, o);
-      if (b !== AWAY) html += frameHtml(S.bootB, bootFrame(b, snow), X(G.B.x, S.bootB.w), G.B.y, { ...o, attrs: 'data-boot="b"' });
-      if (a !== AWAY) html += frameHtml(S.bootA, bootFrame(a, snow), X(G.A.x, S.bootA.w), G.A.y, { ...o, attrs: 'data-boot="a"' });
+      let html = frameHtml(S.house, houseFrame(d.door, lit, snow), 0, 0, { ...o, attrs: `data-door="${d.door}"` });
+      if (b !== AWAY) html += frameHtml(S.bootB, bootFrame(b, snow), X(G.B.x, S.bootB.w), G.B.y, { ...o, attrs: `data-boot="b" data-state="${b}"` });
+      if (a !== AWAY) html += frameHtml(S.bootA, bootFrame(a, snow), X(G.A.x, S.bootA.w), G.A.y, { ...o, attrs: `data-boot="a" data-state="${a}"` });
       if (d.litter) html += frameHtml(S.litter, 0, X(G.litter.x, S.litter.w), G.litter.y, o);
       html += (lit ? steadyGlowHtml(34, X(G.lamp.x, S.lamp.w) + S.lamp.w / 2, G.lamp.y + 12, { opacity: 0.6 }) : "") + frameHtml(S.lamp, lit, X(G.lamp.x, S.lamp.w), G.lamp.y, { ...o, attrs: "data-lamp" });
       box.el.innerHTML = html;
@@ -290,35 +308,63 @@ function doorstep(run, ctx, p, D) {
   });
   return run.nkHouse;
 }
+// The doorstep's data to `data` (several fields at once) by a cross-fade of ms, never a cut. → Promise.
+function houseTo(run, data, ms = 300) {
+  const d = propLive(run.nkHouse);
+  if (!d) return Promise.resolve(true);
+  if (d.fading) return d.fading.then(() => houseTo(run, data, ms));
+  const same = (a, b) => (Array.isArray(a) ? a.join() === b.join() : a === b), diff = Object.keys(data).filter((k) => !same(d.data[k], data[k]));
+  if (!diff.length) return Promise.resolve(true);
+  for (const k of diff.slice(1)) d.data[k] = data[k];
+  return fadeFrame(run, d, data[diff[0]], ms, diff[0]);
+}
+// Wait (up to ms) until the doorstep has its box on the card.
+async function boxed(run, ms) {
+  for (let t = 0; propLive(run.nkHouse) && !firstBox(run.nkHouse) && t < ms; t += 100) if (!(await run.sleep(100))) return false;
+  return true;
+}
+// The doorstep only where a stage fits beside it: else it leaves and comes on another card (once),
+// else the window plays on the bottom edge without it (never the boots twice). → false once the run ended.
+async function placeHouse(run, ctx, p, D) {
+  if (run.nkHouse && run.nkHouse.dead && !run.nkHouse.leaving) run.nkHouse = null; // not drawn (the show is not due): the bottom edge
+  for (let n = 0; ; n++) {
+    if (!(await boxed(run, 1500))) return false;
+    if (!propLive(run.nkHouse) || stageOn(run, D)) return true;
+    run.nkAvoid = [...(run.nkAvoid || []), run.nkCard];
+    await DECOR.retire(run.nkHouse);
+    run.nkHouse = undefined;
+    if (n || !doorstep(run, ctx, p, D)) { run.nkHouse = null; return true; }
+  }
+}
 
 const SCENE = {};
-const $ = (p) => Promise.resolve(p);
+const all = (r) => r.every(Boolean);
 // ---- the stage: the doorstep's card, or the bottom edge of the screen
-// st: { mode, s (the open side), E (the open edge), y (feet), far (where figures come from), line { id: x }, full, leg, box, c, W }
-function stageOn(run, ctx, D) {
-  const S = sprites(), W = hw(S), ST = stages(W), small = ST.small, house = run.nkHouse;
-  const on = house && propLeg(run, house, 70), box = on && on.box;
-  if (box) {
-    const c = box.card, s = pickSide(box, c, lineWidth(small.items, small.gaps), D.side);
-    if (s) {
-      D.side = s;
-      setDecor(house, "flip", s < 0);
-      const E = s > 0 ? box.x + box.w : box.x, full = pickSide(box, c, lineWidth(ST.full.items, ST.full.gaps), s) === s, L = full ? ST.full : small;
-      const line = Object.fromEntries(standLine(E, s, L.items, L.gaps).map((q) => [q.id, q.x]));
-      const far = s > 0 ? c.r - MARGIN : c.l + MARGIN;
-      return { mode: "card", s, E, y: on.leg.y, far, line, full, leg: { c, x0: far, x1: E, y: on.leg.y }, box, c, W, near: E + (s * (GAPS.first + W.kid)) / 2 };
-    }
+// st: { mode, s (the open side), E (the open edge), y (feet), far (where figures come from), full, leg, box, c, W, and the spots of spotsOf }
+function stageOn(run, D) {
+  const S = sprites(), W = hw(S), house = propLive(run.nkHouse, true);
+  if (house) {
+    const on = propLeg(run, house, 70), box = on && on.box, pick = box && chooseStage(box, box.card, W, D.stage);
+    if (!pick) return null;
+    D.stage = pick;
+    const { s, full } = pick, c = box.card, E = s > 0 ? box.x + box.w : box.x, far = s > 0 ? c.r - MARGIN : c.l + MARGIN;
+    return { mode: "card", s, E, y: on.leg.y, far, full, leg: { c, x0: far, x1: E, y: on.leg.y }, box, c, W, ...spotsOf(E, s, W, full) };
   }
-  const vw = innerWidth, s = D.side || (Math.random() < 0.5 ? 1 : -1), full = vw >= 360;
-  D.side = s;
-  const ax = s > 0 ? 8 + S.bootA.w / 2 : vw - 8 - S.bootA.w / 2, E = ax + s * (S.bootA.w / 2 + 2), L = full ? ST.full : small;
-  const line = Object.fromEntries(standLine(E, s, L.items, L.gaps).map((q) => [q.id, q.x]));
+  if (run.nkHouse) return null; // on its way out
+  const vw = innerWidth, s = D.edge || (Math.random() < 0.5 ? 1 : -1);
+  D.edge = s;
+  const ax = s > 0 ? 8 + S.bootA.w / 2 : vw - 8 - S.bootA.w / 2, E = ax + s * (S.bootA.w / 2 + 2), L = stages(W).full;
   const reach = lineWidth(L.items, L.gaps) + 70, far = Math.max(-36, Math.min(vw + 36, E + s * reach));
-  return { mode: "edge", s, E, y: innerHeight - 2, far, line, full, leg: null, W, ax, near: E + (s * (GAPS.first + W.kid)) / 2 };
+  return { mode: "edge", s, E, y: innerHeight - 2, far, full: true, leg: null, W, ax, ...spotsOf(E, s, W, true) };
 }
 // One scene on that stage: the cast of castPass and the stage manager.
 async function onStage(run, ctx, D, o, body) {
-  const st = stageOn(run, ctx, D), look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY || 1.5 : 1;
+  const st = stageOn(run, D);
+  if (!st) return false;
+  run.nkSnow = ctx.family === "snow";
+  if (st.mode === "card" && !(await houseTo(run, { flip: st.s < 0 }, 600))) return false;
+  if (!run.calm() || run.dead) return false; // a scroll or a dialog since the play began: no cast now
+  const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY || 1.5 : 1;
   const cfg = { side: -st.s, legs: st.leg ? [st.leg] : null, speed: (o.speed || 48) * k, cycle: 520 / k, stand: 5, jump: o.jump != null ? o.jump : 4 };
   return castPass(run, cfg, async (C) => body(C, st, look, k));
 }
@@ -327,35 +373,57 @@ async function onStage(run, ctx, D, o, body) {
 const handAt = (a, ax, ay) => ({ x: a.x + a.d * ((ax + 1) * 2 - a.w / 2), y: a.y - a.h + 2 + (ay + 1) * 2 });
 const pin = (a, sp, f, ax, ay, look) => wearFrame(a.el, sp, (ax + 1) * 2 - sp.w / 2, (ay + 1) * 2 - sp.h / 2, look, f);
 const windSide = (run, ctx) => (weatherOf(ctx).wind ? run.nkWind : 0);
-const dressKid = (run, look, big) => (el) => LOOKS.dress(run, el, look, { umbrella: [24, -16], strips: { snow: sprites()[big ? "kidTSnow" : "kidSSnow"] }, glow: 64, mouth: [10, 9] });
-// The kid, the saint, the helper, the cat: actors on the stage manager C. A figure's sheet follows the wind for its facing.
-function actors(run, ctx, C, st, look, ids) {
-  const S = sprites(), A = {}, wind = windSide(run, ctx), umb = st.full ? (S.kidT.w + S.kidS.w) / 2 + GAPS.kids : null;
-  const kl = kidLook(look, umb);
-  if (ids.includes("kid")) A.kid = C.actor(S.kidT, "kid", { dress: dressKid(run, kl, true) });
-  if (ids.includes("kid2")) A.kid2 = C.actor(S.kidS, "kid2", { dress: dressKid(run, kl, false) });
+const dressKid = (run, look, big) => (el) => LOOKS.dress(run, el, look, { umbrella: UMB.pin, strips: { snow: sprites()[big ? "kidTSnow" : "kidSSnow"] }, glow: 64, mouth: [10, 9] });
+// The kid, the saint, the helper, the cat at their spots ({ id: x }) on the stage manager C. A child's
+// umbrella only where it fits (umbrellaFits); a figure's sheet follows the wind for its facing.
+function actors(run, ctx, C, st, look, spots, alone = false) {
+  const S = sprites(), A = {}, ids = Object.keys(spots), wind = windSide(run, ctx), sp = { kid: S.kidT, kid2: S.kidS, bishop: S.bishop, rup: S.rup };
+  const fig = (id) => ({ x: spots[id], w: sp[id].w, h: sp[id].h });
+  const kl = (id) => (umbrellaFits(fig(id), ids.filter((j) => !alone && j !== id && sp[j]).map(fig)) ? look : noUmbrella(look));
+  if (ids.includes("kid")) A.kid = C.actor(S.kidT, "kid", { dress: dressKid(run, kl("kid"), true) });
+  if (ids.includes("kid2")) A.kid2 = C.actor(S.kidS, "kid2", { dress: dressKid(run, kl("kid2"), false) });
   if (ids.includes("bishop")) A.bishop = C.actor(S.bishop, "bishop", { name: "bishop", dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.bishopSnow }, glow: 60, mouth: [22, 20] }) });
   if (ids.includes("rup")) A.rup = C.actor(S.rup, "rup", { dress: (el) => { LOOKS.dress(run, el, look, { strips: { snow: S.rupSnow }, glow: 0, mouth: [20, 13] }); if (lampsLit(ctx)) { pin({ el: { fl: el.fl }, w: S.rup.w }, S.lamp, 1, RUP_LANTERN[0], RUP_LANTERN[1], "lantern"); run.glow(el.fl, 84, (RUP_LANTERN[0] + 1) * 2, (RUP_LANTERN[1] + 1) * 2); } } });
   if (ids.includes("cat")) A.cat = C.actor(S.cat, "cat", { n: 4, cycle: 560 });
   A.wind = wind;
   return A;
 }
+const pickSpots = (spots, ids) => Object.fromEntries(ids.map((id) => [id, spots[id]]));
 // A pose with the sheet that streams the right way for its facing.
 function turn(run, C, A, key, a, f, d) {
   if (A.wind && (key === "bishop" || key === "rup")) { const S = sprites(), name = key === "bishop" ? "bishop" : "rup", w = A.wind * d > 0 ? name + "F" : name + "B"; if (a.sheet !== w) { C.swap(a, S[w]); a.sheet = w; } }
   C.pose(a, f, d);
 }
 const bobs = (run, a, n = 2) => bob(run, a, Array.from({ length: n * 2 + 1 }, (_, i) => (i % 2 ? -3 : 0)), n * 480);
+// A bag held up comes down with the arm: held at the front hand of the stand and walk frames.
+const carry = (a) => { const el = a.el.querySelector('[data-look="bag"]'), sp = sprites().bag, cb = a.sp === sprites().kidT ? 10 : 8; if (el) Object.assign(el.style, { left: `${22 - sp.w / 2}px`, top: `${cb * 2 - sp.h / 2}px` }); };
+const fadeKf = (C, a, o0, o1) => [{ ...C.at(a, a.x, a.y), opacity: o0 }, { ...C.at(a, a.x, a.y), opacity: o1 }];
+// A walker comes into view as it walks the first FADE px of its way (placed, posed and at opacity 0
+// before), and goes out of view as it walks the last FADE px: at its walking pace, never a jump.
+const FADE = 30;
+async function walkOn(C, g, a, x1, speed) {
+  const x0 = a.x, f = Math.min(FADE, Math.abs(x1 - x0)), xm = x0 + Math.sign(x1 - x0) * f;
+  a.x = xm;
+  if (!(await C.move(a.el, [{ ...C.at(a, x0, a.y), opacity: 0 }, { ...C.at(a, xm, a.y), opacity: 1 }], Math.max(350, (f / speed) * 1000)))) return false;
+  return Math.abs(x1 - xm) > 1 ? C.walk(a, g, x1, speed) : true;
+}
+async function walkOff(C, g, a, x1, speed) {
+  const x0 = a.x, dir = Math.sign(x1 - x0) || a.d, f = Math.min(FADE, Math.abs(x1 - x0)), xm = x1 - dir * f;
+  if (Math.abs(xm - x0) > 1 && !(await C.walk(a, g, xm, speed))) return false;
+  C.pose(a, -1, dir);
+  a.x = x1;
+  return C.move(a.el, [{ ...C.at(a, xm, a.y), opacity: 1 }, { ...C.at(a, x1, a.y), opacity: 0 }], Math.max(300, (f / speed) * 1000));
+}
 
 // ---- the doorway and the boots
-const doorSet = (st, run, f) => { if (st.mode === "card") setDecor(run.nkHouse, "door", f); };
+const doorTo = (run, st, f, ms = 300) => (st.mode === "card" ? houseTo(run, { door: f }, ms) : Promise.resolve(true));
 // A boot's state on the stage (a, b: 0 and 1); the edge version has the boots as actors.
 function setBoot(run, st, i, state) {
   if (st.mode === "card") { const s = run.nkHouse.data.s.slice(); s[i] = state; setDecor(run.nkHouse, "s", s); } else if (st.boots) { const b = st.boots[i], snow = run.nkSnow; b.el.style.opacity = state === AWAY ? "0" : "1"; if (state !== AWAY) st.C.pose(b, bootFrame(state, snow), st.s); }
 }
 // The same by a cross-fade (never a cut): the card's both boots as one, or one boot.
 async function fadeBoots(run, st, C, states, ms) {
-  if (st.mode === "card") return fadeFrame(run, run.nkHouse, states.slice(), ms, "s");
+  if (st.mode === "card") return houseTo(run, { s: states.slice() }, ms);
   const S = sprites();
   const jobs = st.boots.map((b, i) => {
     const sp = i ? S.bootB : S.bootA, ghost = C.actor(sp, `ghost${i}`);
@@ -377,167 +445,165 @@ function edgeBoots(run, C, st, states) {
   // B stands behind A: drawn first
   st.boots[1].el.parentNode.insertBefore(st.boots[1].el, st.boots[0].el);
 }
-// Where a boot's heap is (the middle of its top), in the viewport.
-function bootPt(run, st, i) {
-  const S = sprites();
-  if (st.mode === "edge") { const b = st.boots[i]; return { x: b.x, y: b.y - b.h + 12 }; }
-  const G = geo(S), sp = i ? S.bootB : S.bootA, p = i ? G.B : G.A, box = firstBox(run.nkHouse) || st.box, X = st.s > 0 ? p.x + sp.w / 2 : box.w - p.x - sp.w / 2;
-  return { x: box.x + X, y: box.y + p.y + 12 };
-}
 const bootSp = (i) => (i ? sprites().bootB : sprites().bootA);
-
-// A child comes out at the door (the doorway frame first, then the figure just outside the box, at full strength), or on the edge walks in from the side.
-async function kidOut(run, C, st, a, who, spot) {
-  if (st.mode === "card") {
-    doorSet(st, run, 1); if (!(await C.wait(450))) return false;
-    doorSet(st, run, who === "kid" ? 2 : 3); if (!(await C.wait(750))) return false;
-    doorSet(st, run, 1);
-    C.place(a, st.near, st.y, st.s); C.pose(a, 5, st.s);
-    if (Math.abs(spot - st.near) > 2 && !(await C.walk(a, st.leg, spot))) return false;
-    C.pose(a, 5, st.s);
-    return true;
-  }
-  C.place(a, st.far, st.y, -st.s);
-  a.el.style.opacity = "0";
-  if (!(await C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 0 }, { ...C.at(a, a.x, a.y), opacity: 1 }], 350))) return false;
-  if (!(await C.walk(a, null, spot))) return false;
-  C.pose(a, 5, st.s);
-  return true;
+// Where a boot stands (its bottom centre, as C.toss takes it), and the middle of its top, in the viewport.
+function bootFoot(run, st, i) {
+  if (st.mode === "edge") { const b = st.boots[i]; return { x: b.x, y: b.y + 2 }; }
+  const S = sprites(), G = geo(S), sp = bootSp(i), p = i ? G.B : G.A, box = firstBox(run.nkHouse) || st.box, X = st.s > 0 ? p.x + sp.w / 2 : box.w - p.x - sp.w / 2;
+  return { x: box.x + X, y: box.y + p.y + sp.h };
 }
-async function kidIn(run, C, st, a, who) {
+const bootPt = (run, st, i) => { const f = bootFoot(run, st, i); return { x: f.x, y: f.y - bootSp(i).h + 12 }; };
+
+// A child comes out at the door: the door opens, the child is seen in the doorway, then steps out
+// (the doorway empties as the figure fades in just outside the box) and walks to its spot. On the
+// edge it fades in at the boots. Its STOP ends the scene.
+async function kidOut(run, C, st, a, who, spot) {
+  C.place(a, st.near, st.y, st.s); C.pose(a, 5, st.s); a.el.style.opacity = "0";
   if (st.mode === "card") {
-    if (Math.abs(a.x - st.near) > 2 && !(await C.walk(a, st.leg, st.near))) return false;
-    C.pose(a, 5, -st.s);
-    a.el.style.opacity = "0";
-    doorSet(st, run, who === "kid" ? 2 : 3);
-    return C.wait(650);
+    const f = who === "kid" ? 2 : 3, d = run.nkHouse.data.door;
+    if (d !== f) {
+      if (d !== 1) { await $(doorTo(run, st, 1)); await $(C.wait(150)); }
+      await $(doorTo(run, st, f)); await $(C.wait(600));
+    }
+    await $(Promise.all([doorTo(run, st, 1), C.move(a.el, fadeKf(C, a, 0, 1), 300)]).then(all));
+  } else await $(C.move(a.el, fadeKf(C, a, 0, 1), 350));
+  if (Math.abs(spot - a.x) > 2) await $(C.walk(a, st.leg, spot));
+  C.pose(a, 5, st.s);
+}
+// A child goes in: back to the door, into the doorway (with its bag if it has one), inside, and the
+// door shuts once nobody is out (o.shut false: another child is still out).
+async function kidIn(run, C, st, a, who, o = {}) {
+  if (Math.abs(a.x - st.near) > 2) await $(C.walk(a, st.leg, st.near));
+  C.pose(a, 5, -st.s);
+  const f = who === "kid" ? (o.bag ? 5 : 2) : o.bag ? 4 : 3;
+  await $(Promise.all([doorTo(run, st, f), C.move(a.el, fadeKf(C, a, 1, 0), 300)]).then(all));
+  if (st.mode !== "card") return;
+  await $(C.wait(600)); await $(doorTo(run, st, 1));
+  if (o.shut !== false) { await $(C.wait(200)); await $(doorTo(run, st, 0)); }
+}
+// The footprints in the snow cap, from the card's far end to the step (gradual: one step at a time).
+function trail(run, st, gradual) {
+  if (st.mode !== "card") return;
+  for (let i = 0; i <= 8; i++) {
+    const x = st.far + (st.E + st.s * 6 - st.far) * (i / 8), step = () => { for (const dx of [-3, 0, 3]) CAPS.dent(st.c, x + dx); };
+    if (gradual) run.later(i * 260, step); else step();
   }
-  if (!(await C.walk(a, null, st.far))) return false;
-  return C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], 350);
 }
 
 // ---- the cat and the cat's boots
-// The cat comes along, stops beside the boots (never on them) and goes on, with `at(C, A, st)` for what happens while it sits there.
+// The cat comes along, stops beside the boots (never on them) and goes on, with `at(C, A, st)` for what
+// happens while it sits there. In snow the footprints of the night are there from the start, except
+// on the fill's first play, where they come with the filling.
 async function catScene(run, ctx, p, D, at) {
   return onStage(run, ctx, D, { speed: 40, jump: 1 }, async (C, st, look) => {
-    run.nkSnow = ctx.family === "snow";
-    const A = actors(run, ctx, C, st, look, ["cat"]), a = A.cat, S = sprites();
+    const S = sprites(), x = st.E + (st.s * (GAPS.first + S.cat.w)) / 2, A = actors(run, ctx, C, st, look, { cat: x }), a = A.cat;
     if (st.mode === "edge") edgeBoots(run, C, st, p.boots);
-    const x = st.E + (st.s * (GAPS.first + S.cat.w)) / 2;
-    C.place(a, st.far, st.y, -st.s);
-    a.el.style.opacity = "0";
-    await $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 0 }, { ...C.at(a, a.x, a.y), opacity: 1 }], 400));
-    await $(C.walk(a, st.leg, x));
+    if (p.trail && !(p.scene === "fill" && p.boots[0] !== FULL)) trail(run, st, false);
+    C.place(a, st.far, st.y, -st.s); C.pose(a, -1, -st.s); a.el.style.opacity = "0";
+    await $(walkOn(C, st.leg, a, x, 40));
     C.pose(a, CAT_F.sniff, -st.s); await $(C.wait(1800));
     C.pose(a, weatherOf(ctx).hot ? CAT_F.flat : CAT_F.sit, -st.s);
     await $(C.wait(1000));
     await at(C, A, st);
     await $(C.wait(1800));
-    await $(C.walk(a, st.leg, st.far));
-    a.el.style.opacity = "0";
+    C.pose(a, -1, st.s);
+    await $(walkOff(C, st.leg, a, st.far, 40));
   });
 }
 SCENE.cat = (run, ctx, p, D) => catScene(run, ctx, p, D, async () => {});
 SCENE.watch = SCENE.cat;
 // The small hours of the 6th: the boots fill, slowly and unseen; in snow the footprints come with them.
-SCENE.fill = async (run, ctx, p, D) => {
-  const trail = (st) => { if (!p.trail || st.mode !== "card") return; for (let i = 0; i < 9; i++) run.later(i * 260, () => { const x = st.far - st.s * (st.far - st.E - st.s * 6) * (i / 8); for (const dx of [-3, 0, 3]) CAPS.dent(st.c, x + dx); }); };
-  return catScene(run, ctx, p, D, async (C, A, st) => {
-    if (p.boots[0] === FULL) return;
-    trail(st);
-    diaryMark(D, "filled");
-    for (let i = 0; i < 4; i++) puff(run, st.E - st.s * 20, st.y - 36, { n: 3, spread: 30, colour: i % 2 ? "#fff3b0" : "#f2c443", ms: 900 });
-    await $(fadeBoots(run, st, C, [FULL, FULL], 2600));
-  });
-};
-SCENE.watch = (run, ctx, p, D) => {
-  if (p.trail && run.nkSnow !== false) run.nkTrail = true;
-  return catScene(run, ctx, p, D, async () => {});
-};
+SCENE.fill = (run, ctx, p, D) => catScene(run, ctx, p, D, async (C, A, st) => {
+  if (p.boots[0] === FULL) return;
+  if (p.trail) trail(run, st, true);
+  for (let i = 0; i < 4; i++) puff(run, st.E - st.s * 20, st.y - 36, { n: 3, spread: 30, colour: i % 2 ? "#fff3b0" : "#f2c443", ms: 900 });
+  await $(fadeBoots(run, st, C, [FULL, FULL], 2600));
+  diaryMark(D, "filled"); // the full picture is on
+});
 
 // ---- the 5th: a child looks at the boots and the sky
 SCENE.look = (run, ctx, p, D) => onStage(run, ctx, D, {}, async (C, st, look) => {
-  run.nkSnow = ctx.family === "snow";
-  const A = actors(run, ctx, C, st, look, ["kid"]), a = A.kid;
+  const A = actors(run, ctx, C, st, look, { kid: st.near }), a = A.kid;
   if (st.mode === "edge") edgeBoots(run, C, st, p.boots);
-  await $(kidOut(run, C, st, a, "kid", st.near));
+  await kidOut(run, C, st, a, "kid", st.near);
   C.pose(a, 5, -st.s); await $(C.wait(1500));
   C.pose(a, KID.up, st.s); bobs(run, a, 1); await $(C.wait(1800));
   C.pose(a, 5, -st.s); await $(C.wait(900));
-  await $(kidIn(run, C, st, a, "kid"));
+  await kidIn(run, C, st, a, "kid");
 });
 
 // ---- the evening of the 5th: the boots are polished
 const SHINE = (run, x, y) => { puff(run, x, y, { n: 5, spread: 22, colour: "#f2c443", ms: 600 }); puff(run, x, y, { n: 3, spread: 16, colour: "#fff3b0", ms: 600 }); };
+// A child takes a dull boot off the step and sets it on the ground just outside, rubs it with the
+// cloth (the cloth at the boot's toe, the child beside it, nothing in front of either), the boot
+// cross-fades to shining (marked as seen then), and the child sets it back on the step.
 SCENE.polish = (run, ctx, p, D) => onStage(run, ctx, D, {}, async (C, st, look) => {
-  run.nkSnow = ctx.family === "snow";
-  const S = sprites(), A = actors(run, ctx, C, st, look, ["kid", "kid2"]);
+  const snow = run.nkSnow, A = actors(run, ctx, C, st, look, p.rub ? { kid: st.rub } : { kid: st.polish[0].kid, kid2: st.polish[1].kid }, true); // one child out at a time
   if (st.mode === "edge") edgeBoots(run, C, st, p.boots);
   const rubs = async (a, ms, mud) => {
-    for (let t = 0; t < ms; t += 320) { C.pose(a, t % 640 ? KID.rub2 : KID.rub, -st.s); if (mud && t % 960 === 0) puff(run, a.x - st.s * 14, a.y - 20, { n: 2, spread: 10, colour: "#6b5a47", ms: 500 }); await $(C.wait(320)); }
+    for (let t = 0; t < ms; t += 320) { C.pose(a, t % 640 ? KID.rub2 : KID.rub, -st.s); if (mud && t % 960 === 0) puff(run, mud.x, mud.y, { n: 2, spread: 10, colour: "#6b5a47", ms: 500 }); await $(C.wait(320)); }
   };
-  if (p.rub) { // both shine already: a last rub, a look up
-    await $(kidOut(run, C, st, A.kid, "kid", st.near));
-    await rubs(A.kid, 2400, false);
+  if (p.rub) { // both shine already: a last rub at the boot on the step, a look up
+    await kidOut(run, C, st, A.kid, "kid", st.rub);
+    await rubs(A.kid, 2400, null);
     const pt = bootPt(run, st, 0); SHINE(run, pt.x, pt.y - 2);
     C.pose(A.kid, KID.up, st.s); bobs(run, A.kid, 1); await $(C.wait(1700));
-    await $(kidIn(run, C, st, A.kid, "kid"));
+    await kidIn(run, C, st, A.kid, "kid");
     return;
   }
   for (const i of [0, 1]) {
     if (p.boots[i] !== DULL) continue;
-    const a = i ? A.kid2 : A.kid, who = i ? "kid2" : "kid", sp = bootSp(i);
-    await $(kidOut(run, C, st, a, who, st.near));
-    C.pose(a, KID.out, -st.s);
-    const from = bootPt(run, st, i), hand = (f) => handAt(a, KID_HAND[f][0], KID_HAND[f][1]);
+    const a = i ? A.kid2 : A.kid, who = i ? "kid2" : "kid", sp = bootSp(i), at = st.polish[i], ground = { x: at.boot, y: st.y + 2 };
+    await kidOut(run, C, st, a, who, at.kid);
+    C.pose(a, KID.out, -st.s); await $(C.wait(300));
+    const from = bootFoot(run, st, i);
     setBoot(run, st, i, AWAY);
-    await $(C.toss(sp, 0, from, hand("out"), 20, 520, { mid: true }));
-    const held = pin(a, sp, 0, 9, 7, "boot");
-    await rubs(a, 3600, true);
-    const clean = pin(a, sp, 1, 9, 7, "boot");
-    await $(C.move(clean, [{ opacity: 0 }, { opacity: 1 }], 700));
-    held.remove(); SHINE(run, a.x + st.s * 10, a.y - 24);
-    await $(C.wait(500));
-    clean.remove();
-    await $(C.toss(sp, 1, hand("rub"), from, 20, 560, { mid: true }));
+    await $(C.toss(sp, bootFrame(DULL, snow), from, ground, 16, 650));
+    const dull = C.actor(sp, `polish-${i ? "b" : "a"}`); C.place(dull, at.boot, st.y, st.s); C.pose(dull, bootFrame(DULL, snow), st.s);
+    await rubs(a, 3600, { x: at.boot, y: st.y - 16 });
+    const clean = C.actor(sp, `polish-${i ? "b" : "a"}`); C.place(clean, at.boot, st.y, st.s); C.pose(clean, bootFrame(POLISHED, snow), st.s); clean.el.style.opacity = "0";
+    await $(C.move(clean.el, fadeKf(C, clean, 0, 1), 700));
+    dull.el.remove();
+    diaryMark(D, i ? "b" : "a"); // the boot is seen shining
+    SHINE(run, at.boot, st.y - 20);
+    C.pose(a, 5, -st.s); await $(C.wait(600));
+    C.pose(a, KID.out, -st.s);
+    clean.el.remove();
+    await $(C.toss(sp, bootFrame(POLISHED, snow), ground, from, 16, 600));
     setBoot(run, st, i, POLISHED);
-    diaryMark(D, i ? "b" : "a");
-    SHINE(run, from.x, from.y - 4);
+    SHINE(run, from.x, from.y - sp.h + 8);
     C.pose(a, 5, st.s); await $(C.wait(700));
-    await $(kidIn(run, C, st, a, who));
+    await kidIn(run, C, st, a, who);
   }
 });
 
 // ---- the morning of the 6th: the children find the boots full
 SCENE.find = (run, ctx, p, D) => onStage(run, ctx, D, {}, async (C, st, look) => {
-  run.nkSnow = ctx.family === "snow";
-  if (p.trail && st.mode === "card") for (let i = 0; i <= 8; i++) for (const dx of [-3, 0, 3]) CAPS.dent(st.c, st.far - st.s * (st.far - st.E - st.s * 6) * (i / 8) + dx);
-  const S = sprites(), A = actors(run, ctx, C, st, look, ["kid", "kid2"]);
+  if (p.trail) trail(run, st, false);
+  const S = sprites(), f = st.find, A = actors(run, ctx, C, st, look, { kid: f.kid, kid2: f.kid2 });
   if (st.mode === "edge") edgeBoots(run, C, st, p.boots);
-  await $(kidOut(run, C, st, A.kid, "kid", st.line.kid));
-  doorSet(st, run, 3); await $(C.wait(500));
-  await $(kidOut(run, C, st, A.kid2, "kid2", st.line.kid2 || st.near));
-  doorSet(st, run, 1);
-  const lift = async (a, i, f) => {
+  await kidOut(run, C, st, A.kid, "kid", f.kid);
+  await kidOut(run, C, st, A.kid2, "kid2", f.kid2);
+  const lift = async (a, i, fr) => {
     C.pose(a, KID.up, st.s);
     const from = bootPt(run, st, i), hand = handAt(a, KID_HAND.up[0], KID_HAND.up[1] - 3);
-    await $(C.toss(S.treat, f, from, hand, 18, 520, { mid: true, keep: false }));
-    const held = pin(a, S.treat, f, KID_HAND.up[0], KID_HAND.up[1] - 3, "treat");
+    await $(C.toss(S.treat, fr, from, hand, 18, 520, { mid: true, keep: false }));
+    const held = pin(a, S.treat, fr, KID_HAND.up[0], KID_HAND.up[1] - 3, "treat");
     bobs(run, a, 1); await $(C.wait(1500));
     held.remove();
-    await $(C.toss(S.treat, f, hand, from, 18, 520, { mid: true }));
+    await $(C.toss(S.treat, fr, hand, from, 18, 520, { mid: true }));
     C.pose(a, 5, st.s);
   };
   await lift(A.kid2, 0, 0); await lift(A.kid, 1, 1);
   await $(C.wait(500));
-  await $(kidIn(run, C, st, A.kid2, "kid2"));
-  await $(kidIn(run, C, st, A.kid, "kid"));
+  await kidIn(run, C, st, A.kid2, "kid2", { shut: false });
+  await kidIn(run, C, st, A.kid, "kid");
 });
 
 // ---- the afternoon of the 6th: St Nicholas comes to the door
 // A bag's way: out of the basket into the helper's hand, to the saint's, to a child's.
 async function bagTo(run, C, st, A, to, ms = 560) {
-  const S = sprites(), at = (a, pt) => handAt(a, pt[0], pt[1]), bagW = S.bag.w / 2;
+  const S = sprites(), at = (a, pt) => handAt(a, pt[0], pt[1]);
   turn(run, C, A, "rup", A.rup, RUP.reach, -st.s); await $(C.wait(500));
   await $(C.toss(S.bag, 0, at(A.rup, RUP_HAND.basket), at(A.rup, RUP_HAND.give), 14, 450, { mid: true }));
   turn(run, C, A, "rup", A.rup, RUP.give, -st.s);
@@ -556,96 +622,84 @@ async function bagTo(run, C, st, A, to, ms = 560) {
   turn(run, C, A, "rup", A.rup, RUP.stand, -st.s);
   return pin(kid, S.bag, 0, KID_HAND.up[0] + 1, KID_HAND.up[1] - 2, "bag");
 }
+// He and his helper come from the card's far end (he first, the helper a step behind) and leave there
+// again at walking pace, the helper first, so that neither walks into the other.
+const arrive = (run, C, st, A, key, x, speed) => { const a = A[key]; C.place(a, st.far, st.y, -st.s); turn(run, C, A, key, a, -1, -st.s); a.el.style.opacity = "0"; return walkOn(C, st.leg, a, x, speed); };
+async function walkOnBoth(run, C, st, A, k) {
+  await $(Promise.all([arrive(run, C, st, A, "bishop", st.line.bishop, 46 * k), C.wait(1300).then((ok) => ok && arrive(run, C, st, A, "rup", st.line.rup, 46 * k))]).then(all));
+}
+async function walkOffBoth(run, C, st, A, k) {
+  turn(run, C, A, "bishop", A.bishop, -1, st.s); turn(run, C, A, "rup", A.rup, -1, st.s);
+  await $(Promise.all([walkOff(C, st.leg, A.rup, st.far, 46 * k), walkOff(C, st.leg, A.bishop, st.far, 46 * k)]).then(all));
+}
 SCENE.visit = (run, ctx, p, D) => onStage(run, ctx, D, { speed: 46 }, async (C, st, look, k) => {
-  run.nkSnow = ctx.family === "snow";
-  const S = sprites(), A = actors(run, ctx, C, st, look, ["kid", "kid2", "bishop", "rup"].filter((id) => st.full || id !== "kid2"));
+  const S = sprites(), L = st.line, A = actors(run, ctx, C, st, look, pickSpots(L, ["kid", "kid2", "bishop", "rup"].filter((id) => st.full || id !== "kid2")));
   if (st.mode === "edge") edgeBoots(run, C, st, p.boots);
-  const to = (a, key, x) => C.walk(a, st.leg, x, (key === "bishop" || key === "rup" ? 46 : 52) * k);
   // 1. he comes to the door, the helper a step behind
-  const arrive = async (key, a) => {
-    C.place(a, st.far, st.y, -st.s); turn(run, C, A, key, a, 5, -st.s);
-    a.el.style.opacity = "0";
-    await C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 0 }, { ...C.at(a, a.x, a.y), opacity: 1 }], 350);
-    return to(a, key, st.line[key]);
-  };
-  const walkIn = (key, a) => { turn(run, C, A, key, a, -1, -st.s); return arrive(key, a); };
-  await $(Promise.all([walkIn("bishop", A.bishop), C.wait(1300).then((ok) => ok && walkIn("rup", A.rup))]).then((r) => r.every(Boolean)));
+  await walkOnBoth(run, C, st, A, k);
   turn(run, C, A, "bishop", A.bishop, BISHOP.stand, -st.s); turn(run, C, A, "rup", A.rup, RUP.stand, -st.s);
-  // 2. the children come out and stand before him
-  await $(kidOut(run, C, st, A.kid, "kid", st.line.kid));
-  if (st.full) { doorSet(st, run, 3); await $(C.wait(450)); await $(kidOut(run, C, st, A.kid2, "kid2", st.line.kid2)); doorSet(st, run, 1); } else doorSet(st, run, 3);
+  // 2. the children come out and stand before him (on the small stage the second watches from the doorway)
+  await kidOut(run, C, st, A.kid, "kid", L.kid);
+  if (st.full) await kidOut(run, C, st, A.kid2, "kid2", L.kid2); else await $(doorTo(run, st, 3));
   // 3. the question, the book open on his near arm
   turn(run, C, A, "bishop", A.bishop, BISHOP.ask, -st.s);
   for (const a of [A.kid, A.kid2].filter(Boolean)) bobs(run, a, 2);
   await $(C.wait(3800));
   turn(run, C, A, "bishop", A.bishop, BISHOP.stand, -st.s); await $(C.wait(400));
-  // 4. a bag for each child
+  // 4. a bag for each child: the first is passed on to the younger one, the second stays with the older
   const bag1 = await bagTo(run, C, st, A, "kid");
+  C.pose(A.kid, KID.out, -st.s);
+  bag1.remove();
   if (st.full) {
-    C.pose(A.kid, KID.out, -st.s);
-    bag1.remove();
     await $(C.toss(S.bag, 0, handAt(A.kid, KID_HAND.out[0], KID_HAND.out[1]), handAt(A.kid2, KID_HAND.up[0], KID_HAND.up[1]), 10, 560, { mid: true }));
     C.pose(A.kid2, KID.up, st.s); C.pose(A.kid, 5, st.s);
-    const held = pin(A.kid2, S.bag, 0, KID_HAND.up[0] + 1, KID_HAND.up[1] - 2, "bag");
+    pin(A.kid2, S.bag, 0, KID_HAND.up[0] + 1, KID_HAND.up[1] - 2, "bag");
     await $(C.wait(300));
-    const bag2 = await bagTo(run, C, st, A, "kid");
-    await $(C.wait(2000));
-    held.remove(); bag2.remove();
   } else {
-    bag1.remove();
-    C.pose(A.kid, KID.out, -st.s);
-    const door = { x: st.s > 0 ? st.box ? st.box.x + 24 : st.E : st.E, y: st.y - 26 };
-    await $(C.toss(S.bag, 0, handAt(A.kid, KID_HAND.out[0], KID_HAND.out[1]), st.box ? { x: st.s > 0 ? st.box.x + 28 : st.box.x + st.box.w - 28, y: st.y - 28 } : door, 10, 560, { mid: true }));
-    doorSet(st, run, 4); C.pose(A.kid, 5, st.s);
-    await $(C.wait(1800));
-    const bag2 = await bagTo(run, C, st, A, "kid");
-    await $(C.wait(2000));
-    bag2.remove();
+    const box = firstBox(run.nkHouse) || st.box, door = { x: box.x + (st.s > 0 ? 20 : box.w - 20), y: box.y + 47 };
+    const el = await C.toss(S.bag, 0, handAt(A.kid, KID_HAND.out[0], KID_HAND.out[1]), door, 10, 560, { mid: true, keep: true });
+    if (!el) await $(false);
+    C.pose(A.kid, 5, st.s);
+    await $(doorTo(run, st, 4)); el.remove();
+    await $(C.wait(1500));
   }
-  // 5. he raises his hand; they wave
+  await bagTo(run, C, st, A, "kid");
+  await $(C.wait(1200));
+  // 5. he raises his hand; the children hold their bags up
   turn(run, C, A, "bishop", A.bishop, BISHOP.wave, -st.s);
-  for (const a of [A.kid, A.kid2].filter(Boolean)) C.pose(a, KID.wave, st.s);
+  for (const a of [A.kid, A.kid2].filter(Boolean)) { C.pose(a, KID.up, st.s); bobs(run, a, 1); }
   await $(C.wait(1500));
-  // 6. he walks on with his helper; the children go in
-  turn(run, C, A, "bishop", A.bishop, 5, st.s); turn(run, C, A, "rup", A.rup, 5, st.s);
-  await $(Promise.all([to(A.bishop, "bishop", st.far), C.wait(900).then((ok) => ok && to(A.rup, "rup", st.far))]).then((r) => r.every(Boolean)));
-  await C.exit(A.bishop, st.s); await C.exit(A.rup, st.s);
-  if (st.full) await $(kidIn(run, C, st, A.kid2, "kid2"));
-  else doorSet(st, run, 1);
-  await $(kidIn(run, C, st, A.kid, "kid"));
+  // 6. he walks on with his helper; the children take their bags in
+  for (const a of [A.kid, A.kid2].filter(Boolean)) { C.pose(a, 5, st.s); carry(a); }
+  await walkOffBoth(run, C, st, A, k);
+  if (st.full) await kidIn(run, C, st, A.kid2, "kid2", { bag: true, shut: false });
+  else { await $(doorTo(run, st, 1)); await $(C.wait(300)); }
+  await kidIn(run, C, st, A.kid, "kid", { bag: true });
 });
 
 // ---- dusk and evening of the 6th: the boots are empty, he walks on
 SCENE.farewell = (run, ctx, p, D) => onStage(run, ctx, D, { speed: 46 }, async (C, st, look, k) => {
-  run.nkSnow = ctx.family === "snow";
-  const A = actors(run, ctx, C, st, look, ["kid", "bishop", "rup"]);
+  const A = actors(run, ctx, C, st, look, pickSpots(st.line, ["kid", "bishop", "rup"]));
   if (st.mode === "edge") edgeBoots(run, C, st, p.boots);
-  await $(kidOut(run, C, st, A.kid, "kid", st.line.kid));
-  const walkIn = async (key, a) => {
-    C.place(a, st.far, st.y, -st.s); turn(run, C, A, key, a, -1, -st.s);
-    a.el.style.opacity = "0";
-    await C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 0 }, { ...C.at(a, a.x, a.y), opacity: 1 }], 350);
-    return C.walk(a, st.leg, st.line[key], 46 * k);
-  };
-  await $(Promise.all([walkIn("bishop", A.bishop), C.wait(1300).then((ok) => ok && walkIn("rup", A.rup))]).then((r) => r.every(Boolean)));
+  await kidOut(run, C, st, A.kid, "kid", st.line.kid);
+  await walkOnBoth(run, C, st, A, k);
   turn(run, C, A, "bishop", A.bishop, BISHOP.wave, -st.s); turn(run, C, A, "rup", A.rup, RUP.stand, -st.s);
   C.pose(A.kid, KID.wave, st.s);
   await $(C.wait(2200));
-  turn(run, C, A, "bishop", A.bishop, 5, st.s); turn(run, C, A, "rup", A.rup, 5, st.s);
-  C.pose(A.kid, KID.wave, st.s);
-  await $(Promise.all([C.walk(A.bishop, st.leg, st.far, 46 * k), C.wait(900).then((ok) => ok && C.walk(A.rup, st.leg, st.far, 46 * k))]).then((r) => r.every(Boolean)));
-  await C.exit(A.bishop, st.s); await C.exit(A.rup, st.s);
+  await walkOffBoth(run, C, st, A, k);
   C.pose(A.kid, 5, -st.s);
-  await $(kidIn(run, C, st, A.kid, "kid"));
+  await kidIn(run, C, st, A.kid, "kid");
 });
 
-// ---- one sequence
+// ---- one sequence: the doorstep brought to the plan's state (a fade), then one scene
 async function play(run, ctx) {
   const D = diaryOf(run, "nkDate", {}), p = plan(ctx, D.st);
   run.nkWind = run.nkWind || (Math.random() < 0.5 ? -1 : 1);
-  const house = doorstep(run, ctx, p, D);
+  doorstep(run, ctx, p, D);
   if (!(await run.settle(1500))) return;
-  await SCENE[p.scene](run, ctx, p, D, house);
+  if (!(await placeHouse(run, ctx, p, D))) return;
+  if (!(await houseTo(run, { s: p.boots.slice(), litter: !!p.litter, door: 0 }, 900))) return;
+  await SCENE[p.scene](run, ctx, p, D);
   await run.sleep(900);
 }
 
@@ -667,5 +721,5 @@ defineSeason({
     actor: { name: "St Nicholas", select: '[data-sf-actor="bishop"]' },
     decor: { name: "the doorstep", id: "doorstep", min: 1 },
   },
-  internals: { ART, SCENES, CAST, plan, standLine, lineWidth, stages, pickSide, weatherOf, kidLook, bootFrame, geo, sprites, DULL, POLISHED, FULL, EMPTIED, AWAY, GAPS, MARGIN, UMB_W, HOUSE_NOTE },
+  internals: { ART, SCENES, CAST, plan, standLine, lineWidth, stages, pickSide, chooseStage, spotsOf, umbrellaFits, weatherOf, bootFrame, houseFrame, geo, sprites, DULL, POLISHED, FULL, EMPTIED, AWAY, GAPS, MARGIN, UMB, DOORS, HOUSE_NOTE },
 });
