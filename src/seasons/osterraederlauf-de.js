@@ -241,7 +241,7 @@ function heroHtml(box) {
         h += div(`left:${hg.flat}px;top:${Math.round(ya - 3)}px;width:${Math.round(len)}px;height:6px;background:#8aa6bd;transform:rotate(${ang.toFixed(1)}deg);transform-origin:0 50%`);
         h += div(`left:${hg.flat}px;top:${Math.round(ya - 1)}px;width:${Math.round(len)}px;height:2px;background:#6e8aa5;transform:rotate(${ang.toFixed(1)}deg);transform-origin:0 50%`);
       }
-      for (const [fr, big] of [[0.42, 1], [0.68, 1], [0.86, 1], [0.3, 0], [0.55, 0]]) {
+      for (const [fr, big] of [[0.42, 1], [0.68, 1], [0.3, 0], [0.55, 0]]) {
         const bx = Math.round(hg.flat + (hg.end - hg.flat) * fr), by = Math.round(slopeYCore(W, H, bx) + (big ? 15 : 24));
         h += div(`left:${bx}px;top:${by}px;width:${big ? 13 : 6}px;height:${big ? 8 : 4}px;background:${snow ? (big ? "#7d8fa0" : "#9fb2c4") : (big ? "#1e4023" : "#6e6a63")}`) + (big ? div(`left:${bx + 3}px;top:${by - 3}px;width:7px;height:4px;background:${snow ? "#93a7b8" : "#2e6638"}`) : "");
       }
@@ -259,12 +259,12 @@ const heroData = (X) => {
   const st = stageFor(X.p, X.D.st);
   return { stage: st, off: X.D.st.off != null ? X.D.st.off : offFor(st, X.D.st), wf: 0, landed: X.p.landed, top: X.p.top, rodsOn: X.D.st.rods ? true : "held", ropeX: null, ropeY: null, snow: X.p.snow, fog: X.ctx.family === "fog" };
 };
-// The widest card that fits (room over it, not the show's own card), kept across windows while it fits.
+// The widest card that fits, a blank spot first, kept across windows while it fits.
 function heroCard(run, D, needW) {
   const pass = DECOR.forPass(run.owner), all = pass.length ? pass : DECOR.forDecor(run.owner); const own = ownCard(run);
   const fits = (c) => c.width >= needW && c.el !== own && c.room >= BOX_H + 4 && c.top >= 0 && c.top < innerHeight * 0.75;
   const kept = D.el && all.find((c) => c.el === D.el);
-  if (kept && fits(kept)) return kept; const c = all.filter(fits).sort((a, b2) => b2.width - a.width || a.top - b2.top)[0]; if (c) D.el = c.el; return c || null;
+  if (kept && fits(kept)) return kept; const c = blankFirst(all.filter(fits).sort((a, b2) => b2.width - a.width || a.top - b2.top), { w: needW - 16, up: BOX_H })[0]; if (c) D.el = c.el; return c || null;
 }
 function layHero(X) {
   const { run, D, W } = X; const live = propLive(W.hero), want = heroData(X); if (live) {
