@@ -16,14 +16,13 @@ const HEADS = {
   long: [".....HHHH.....", "....HHHHHH....", "...HHssssss...", "...HHssssks...", "...HHssssss...", "...HHssss.....", "....ssss......"],
   cap: [".....HHHH.....", "....HHHHHH....", "....HHHHHHHH..", "....sssssss...", "....ssssks....", "....sssssss...", ".....ssss....."],
 };
+const T_PLAIN = ["...JJJJJJ.....", ...Array(4).fill("..JJJJJJJJ...."), "...JJJJJJ....."];
 const TORSO = {
   hang: ["...JJJJJJ.....", "..JJJJJJJJ....", "..JJJJJJJJ.s..", "..JJJJJJJJ.s..", "..JJJJJJJ..s..", "...JJJJJJ....."],
-  swingA: ["...JJJJJJ.....", "..JJJJJJJJ....", "..JJJJJJJJ..s.", "..JJJJJJJJ....", "..JJJJJJJJ....", "...JJJJJJ....."],
-  swingB: ["...JJJJJJ.....", "..JJJJJJJJ....", "..JJJJJJJJ....", "..JJJJJJJ.s...", "..JJJJJJJ..s..", "...JJJJJJ....."],
+  swingA: fr(T_PLAIN, { 2: "..JJJJJJJJ..s." }), swingB: fr(T_PLAIN, { 3: "..JJJJJJJ.s...", 4: "..JJJJJJJ..s.." }),
   back: ["...JJJJJJ.....", ".s.JJJJJJ.....", ".ssJJJJJJ.....", ".ssJJJJJJ..s..", "..sJJJJJ......", "...JJJJJJ....."],
-  out: ["...JJJJJJ.....", "..JJJJJJJJ....", "..JJJJJJJsss..", "..JJJJJJJJ....", "..JJJJJJJJ....", "...JJJJJJ....."],
-  up: ["...JJJJJJ..s..", "..JJJJJJJJ.s..", "..JJJJJJJJ....", "..JJJJJJJJ....", "..JJJJJJJJ....", "...JJJJJJ....."],
-  hold: ["...JJJJJJ.....", "..JJJJJJJJ....", "..JJJJJJJcc...", "..JJJJJJJc.s..", "..JJJJJJJJ....", "...JJJJJJ....."],
+  out: fr(T_PLAIN, { 2: "..JJJJJJJsss.." }), up: fr(T_PLAIN, { 0: "...JJJJJJ..s..", 1: "..JJJJJJJJ.s.." }),
+  hold: fr(T_PLAIN, { 2: "..JJJJJJJcc...", 3: "..JJJJJJJc.s.." }),
 };
 const SIT_TORSO = ["...JJJJJJ.....", "..JJJJJJJJ....", "..JJJJJJJJ.s..", "..JJJJJJJJ.s..", "...JJJJJJ....."];
 const LEGS = {
@@ -309,19 +308,14 @@ function castOf(P, narrow) {
 }
 // Trail distances behind the puller (cart fills 104 px).
 function backoffOf(kind, gap = 26) {
-  const i = ["puller", "sticker", "walkerB", "walkerC", "child"].indexOf(kind);
+  const i = [...ADULTS, "child"].indexOf(kind);
   return i <= 0 ? 0 : i === 1 ? 104 : 104 + (gap + 8) * (i - 1);
 }
-// Places beside a box, off the box and `avoid` boxes: nobody walks
-// through the puller or the cart to reach one, and the cart behind
-// the puller never has to change sides. Preferred: the puller stops
-// on the entry side (the side the group comes from), closest to the
-// box, with the others behind him in trail order — the first at the
-// cart's clear distance, then 26 px apart. When fewer than two fit
-// that way (a narrow card, or the box near the entry end), the puller
-// takes the far side instead and the others stop on the entry side
-// before him, nearest the box first. No such places: none (the
-// caller falls back to a trail stop).
+// Places beside a box, off it and off the `avoid` boxes. Preferred: the
+// puller stops on the side the group comes from, nearest the box, the
+// others behind him, the first clear of the cart. When fewer than two
+// fit that way he takes the far side and the others the entry side.
+// None fit: no places (the caller falls back to a trail stop).
 function spotsAround(box, card, d, n, avoid = []) {
   const lo = card.l + 26, hi = card.r - 26, side = d > 0 ? -1 : 1, cx = box.x + box.w / 2;
   const bad = (x) => avoid.some((b) => x + 14 > b.x - 6 && x - 14 < b.x + b.w + 6);
@@ -398,8 +392,7 @@ function cartCtlOf(X, puller, cart) {
     fadeIn(ms = 500) { cart.el.style.opacity = "0"; return C.move(cart.el, [{ ...C.at(cart, cart.x, cart.y), opacity: 0 }, { ...C.at(cart, cart.x, cart.y), opacity: 1 }], ms); },
     async parkBehind(face) {
       this.mode = "parked"; this.swap();
-      // The cart stays on the side of the puller it is already on: it
-      // never arcs over him to the other side.
+      // It stays on the side of him it is on, never over his head.
       const cur = Math.sign(cart.x - puller.x), want = -face;
       const x = puller.x + (cur === want || !cur ? want : cur) * CART_D, y = puller.y;
       if (Math.abs(x - cart.x) > 2 || Math.abs(y - cart.y) > 2) {
@@ -447,14 +440,12 @@ function doorCx(X) {
   const s = X.st.doorSpot;
   return s && s.cx != null ? s.cx : null;
 }
-// Boots: a wide box on the door's measured centre, the pair on the
-// side away from the parked cart, the same side from scene to scene.
+// The boots stand on the side of the door away from the parked cart.
 async function setBoots(X, f) {
   const d = propLive(X.st.boots);
   return d ? fadeFrame(X.run, d, f, 800) : true;
 }
-// The parked cart by the door is a decoration: it stays from scene to
-// scene on the same side of the door (east if it fits there, else west).
+// The parked cart by the door is a decoration and stays between scenes.
 function showCartPark(X, kind, ms = 600) {
   const d = propLive(X.st.cartPark);
   if (!d) return Promise.resolve(true);
@@ -468,8 +459,11 @@ function hideCartPark(X) {
 function scenery(X) {
   const { run, st, S } = X;
   const cards = DECOR.forPass(run.owner), any = cards.length ? cards : DECOR.forDecor(run.owner);
+  const high = (h) => ({ room: h, tall: h, own: ownCard(run) });
+  // Where on the door's card the door stands, 0 to 1.
+  const doorAt = (x) => { const c = any.find((k) => k.el === st.doorEl); return x != null && c ? Math.min(0.9, Math.max(0.1, (x - c.l) / Math.max(1, c.width))) : 0.5; };
   if (!propLive(st.house) && any.length) {
-    const c = (st.doorEl && any.find((k) => k.el === st.doorEl)) || pickCard(any, 300, { room: 56, tall: 56, own: ownCard(run) }) || pickCard(any, 70, { room: 56, tall: 56, own: ownCard(run) });
+    const c = (st.doorEl && any.find((k) => k.el === st.doorEl)) || pickCard(any, 300, high(56)) || pickCard(any, 70, high(56));
     if (c) {
       st.doorEl = c.el;
       const spot = { el: c.el, frac: 0.5, frame: 0 };
@@ -478,7 +472,7 @@ function scenery(X) {
     }
   }
   if (!propLive(st.tree) && any.length) {
-    const c = (st.treeEl && any.find((k) => k.el === st.treeEl)) || pickCard(any, 70, { room: 96, tall: 96, own: ownCard(run), avoid: st.doorEl ? [st.doorEl] : [] });
+    const c = (st.treeEl && any.find((k) => k.el === st.treeEl)) || pickCard(any, 70, { ...high(96), avoid: st.doorEl ? [st.doorEl] : [] });
     if (c) {
       st.treeEl = c.el;
       const sp = S.tree, w = windOf(run.ctx()), deg = WIND_SWAY[w].deg * 0.4;
@@ -494,17 +488,14 @@ function scenery(X) {
       });
     }
   }
-  // The parked cart's fixed side: east of the door if the whole cart
-  // and the boots west of the door fit the card, else west.
+  // Its side: right of the door if cart and boots fit so, else left.
   const hb0 = propLive(st.house) && firstBox(st.house), dcx = doorCx(X), dcard = hb0 && hb0.card;
   const parkFace = dcx != null && dcard
     ? (dcx + PARK_DX + 42 <= dcard.r && dcx - 58 >= dcard.l ? 1 : dcx - PARK_DX - 42 >= dcard.l && dcx + 58 <= dcard.r ? -1 : 0)
     : 0;
   st.parkFace = parkFace;
   if (!propLive(st.boots) && st.doorEl) {
-    const hb = firstBox(st.house), c = any.find((k) => k.el === st.doorEl);
-    const mcx = dcx != null ? dcx : hb ? hb.x + hb.w / 2 : null;
-    const at = mcx != null && c ? Math.min(0.9, Math.max(0.1, (mcx - c.l) / Math.max(1, c.width))) : 0.5;
+    const hb = firstBox(st.house), at = doorAt(dcx != null ? dcx : hb ? hb.x + hb.w / 2 : null);
     st.boots = run.decorate({
       id: "vt-boots", zone: "centre-top", at, w: 110, h: S.boots.h, inset: 4, sink: 2, slide: false,
       data: { f: X.P.cell === 0 || st.homeDone ? 1 : 0, off: parkFace < 0 ? 82 : 6 }, pick: onCardEl(st.doorEl),
@@ -513,10 +504,8 @@ function scenery(X) {
     });
   }
   if (!propLive(st.cartPark) && st.doorEl && parkFace) {
-    const c = any.find((k) => k.el === st.doorEl);
-    const at = c && dcx != null ? Math.min(0.9, Math.max(0.1, (dcx - c.l) / Math.max(1, c.width))) : 0.5;
     st.cartPark = run.decorate({
-      id: "vt-cartpark", zone: "centre-top", at, w: 280, h: S.cartDown.h, inset: 4, sink: 2, slide: false,
+      id: "vt-cartpark", zone: "centre-top", at: doorAt(dcx), w: 280, h: S.cartDown.h, inset: 4, sink: 2, slide: false,
       data: { shown: 0, kind: "cartEmptyDown", face: parkFace }, pick: onCardEl(st.doorEl),
       draw: (box) => {
         const sp = S[box.data.kind];
@@ -536,9 +525,8 @@ function dropCloth(X) {
 function doorFrame(X, f) {
   if (propLive(X.st.house) && X.st.doorSpot) spotFrame(X.st.house, X.st.doorSpot, f);
 }
-// doorStop with the ajar frame (1) for every open frame; there is no
-// host. Shutting always applies, even on a halt, and a shut is timed
-// from the open frames so a halt in the tail cannot leave it ajar.
+// doorStop with the ajar frame for every open one. A shut is also timed
+// from the open frames, so a halt cannot leave the door ajar.
 function doorAjar(X) {
   const gen = X.st.doorGen;
   return (f) => {
@@ -548,8 +536,7 @@ function doorAjar(X) {
     if (f >= 2) X.run.later(1900, () => { if (X.st.doorGen === gen) doorFrame(X, 0); });
   };
 }
-// A figure leaves along the top of its card, fading as it walks: never
-// down in front of the card underneath.
+// A figure leaves along the top of its card, fading as it walks.
 async function exitAlongTop(C, a, L, dir, px = 150) {
   const x0 = a.x, target = onLeg(L, x0 + dir * px), d = Math.sign(target - x0) || dir;
   if (Math.abs(target - x0) > 4) {
@@ -585,9 +572,17 @@ function decorBox(X, legs, which) {
   const k = legOnCard(legs, fb.card.el), x = s.x0 != null ? s.x0 : (s.cx != null ? s.cx - X.S.house.w / 2 : null);
   return k >= 0 && x != null ? { box: { x, w: X.S.house.w, card: fb.card }, k, L: legs[k] } : null;
 }
-// Cards too narrow for the whole cart are jumped over: routes are
-// planned over wide cards only, and any such leg is dropped here.
+// Cards too narrow for the whole cart are jumped over.
 const wideCards = (X) => DECOR.forPass(X.run.owner).filter((c) => c.width >= 168);
+const cartRoute = (X, el, side = X.side) => routeToCard(X.run, el, side, { room: roomOf(X.look), whole: true, cards: wideCards(X) });
+const legsLen = (legs) => legs.reduce((s, L) => s + Math.abs(L.x1 - L.x0), 0);
+// A leg long enough for every place on it.
+const spanLeg = (L, spots) => stretchLeg(L, Math.min(...spots.map((s) => s.x)), Math.max(...spots.map((s) => s.x)));
+// What every walk of the group shares.
+const groupOpts = (X, M, o) => ({
+  side: X.side, gap: X.P.gap, stand: FR.stand, maxMs: 16000,
+  lag: (i, m) => (backoffOf(m.kind, X.P.gap) / Math.max(20, M[0].a.speed)) * 1000, ...o,
+});
 // Legs start/stop far enough in for the whole cart.
 function insetLegs(legs) {
   if (!legs) return legs;
@@ -612,14 +607,8 @@ async function stickBeat(Y, M) {
   propDrop(st, "stick");
   return ok;
 }
-async function shelterBeat(Y, M) {
-  const { C } = Y;
-  return C.hold(M.map((m) => [m.a, frameFor(m.kind, "duck"), m.a.d]), 1800);
-}
-async function eatBeat(Y, M) {
-  const { C } = Y;
-  return C.hold(M.map((m) => [m.a, frameFor(m.kind, "standHold"), m.a.d]), 2200);
-}
+const allHold = (pose, ms) => (Y, M) => Y.C.hold(M.map((m) => [m.a, frameFor(m.kind, pose), m.a.d]), ms);
+const shelterBeat = allHold("duck", 1800), eatBeat = allHold("standHold", 2200);
 // A halt: let go, cart lowered for the beat, then lift and walk on.
 async function cartBeat(Y, beat, face) {
   if (!(await Y.ctl.parkBehind(face != null ? face : Y.puller.d))) return false;
@@ -632,23 +621,21 @@ function pullScene(X, stopKind) {
   let legs = null;
   if (stopKind === "shelter") {
     const tgt = propLive(X.st.tree) && X.st.treeEl ? X.st.treeEl : propLive(X.st.house) ? X.st.doorEl : null;
-    const r = tgt && routeToCard(X.run, tgt, X.side, { room: roomOf(X.look), whole: true, cards: wideCards(X) });
+    const r = tgt && cartRoute(X, tgt);
     if (r) legs = r.legs;
   }
   if (!legs) { // the longest of a few routes: a short walk leaves long gaps
-    for (let i = 0; i < 6; i++) { const r = routeVia(X.run, { cards: wideCards(X), side: X.side, room: roomOf(X.look), max: innerWidth < 600 ? 2 : 4 }); if (r && (!legs || r.reduce((s, L) => s + Math.abs(L.x1 - L.x0), 0) > legs.reduce((s, L) => s + Math.abs(L.x1 - L.x0), 0))) legs = r; }
+    for (let i = 0; i < 6; i++) { const r = routeVia(X.run, { cards: wideCards(X), side: X.side, room: roomOf(X.look), max: innerWidth < 600 ? 2 : 4 }); if (r && (!legs || legsLen(r) > legsLen(legs))) legs = r; }
   }
-  // Shelter places beside the tree or the door, from its real box and
-  // the whole card; the cast is trimmed to the places that fit.
-  let shelterHit = null;
+  // Places beside the tree or the door; the cast is cut to what fits.
+  let shelterHit = null, kinds0 = castOf(X.P, !legs || innerWidth < 600);
   if (stopKind === "shelter" && legs) {
     const hit = decorBox(X, legs, "tree") || decorBox(X, legs, "house");
     if (hit) {
-      const res = spotsAround(hit.box, hit.box.card, legDir(hit.L), castOf(X.P, !legs || innerWidth < 600).length);
-      if (res.spots.length >= 2) shelterHit = { hit, res };
+      const res = spotsAround(hit.box, hit.box.card, legDir(hit.L), kinds0.length);
+      if (res.spots.length >= 2) { shelterHit = { hit, res }; kinds0 = kinds0.slice(0, res.spots.length); }
     }
   }
-  const kinds0 = shelterHit ? castOf(X.P, !legs || innerWidth < 600).slice(0, shelterHit.res.spots.length) : castOf(X.P, !legs || innerWidth < 600);
   return castScene(X, legs, (Y) => withCart(Y, kinds0, async ({ C, M }) => {
     insetLegs(legs);
     if (legs && !legs.length) legs = null;
@@ -658,7 +645,7 @@ function pullScene(X, stopKind) {
       const k = legOnCard(legs, shelterHit.hit.box.card.el);
       if (k >= 0) {
         const sp = shelterHit.res.spots.slice(0, M.length);
-        stretchLeg(legs[k], Math.min(...sp.map((s) => s.x)), Math.max(...sp.map((s) => s.x)));
+        spanLeg(legs[k], sp);
         stops.push({ leg: k, x: sp[0].x, spots: sp.map((s) => ({ leg: k, x: s.x })), action: () => cartBeat(Y, () => shelterBeat(Y, M), sp[0].dir) });
       }
     }
@@ -669,11 +656,10 @@ function pullScene(X, stopKind) {
     } else if (X.P.stick) {
       trail(stickBeat);
     }
-    return groupPass(C, legs, M, {
-      side: X.side, gap: X.P.gap, stand: FR.stand, stops, wait: 10000, maxMs: 16000, edge: 20,
-      lag: (i, m) => (backoffOf(m.kind, X.P.gap) / Math.max(20, M[0].a.speed)) * 1000,
+    return groupPass(C, legs, M, groupOpts(X, M, {
+      stops, wait: 10000, edge: 20,
       slip: X.P.slip && legs ? { frame: FR.slip, min: 120, who: (m) => m.kind === "sticker" || m.kind === "walkerB" } : undefined,
-    });
+    }));
   }));
 }
 
@@ -697,13 +683,12 @@ function showCloth(X, cloth) {
 async function picnicBeat(Y, M, spots, cloth) {
   const { C, S } = Y;
   const by = (k) => M.find((m) => m.kind === k)?.a;
-  const face = (a, i) => spots[i].dir;
   if (!(await Y.ctl.parkBehind(spots[0].dir))) return false;
-  M.forEach((m, i) => C.pose(m.a, frameFor(m.kind, "stand"), face(m.a, i)));
+  M.forEach((m, i) => C.pose(m.a, frameFor(m.kind, "stand"), spots[i].dir));
   showCloth(Y, cloth);
   if (!(await C.wait(550))) return false;
   Y.ctl.setLoad("empty"); // the picnic is on the cloth now, not on the cart
-  M.forEach((m, i) => C.pose(m.a, frameFor(m.kind, "sit"), face(m.a, i)));
+  M.forEach((m, i) => C.pose(m.a, frameFor(m.kind, "sit"), spots[i].dir));
   if (!(await C.wait(450))) return false;
   const giver = by("sticker") || by("walkerB") || Y.puller;
   const taker = by("walkerC") || by("walkerB") || by("child") || (giver !== Y.puller ? Y.puller : undefined);
@@ -719,7 +704,7 @@ async function picnicBeat(Y, M, spots, cloth) {
   }
   const eat = M.map((m) => [m.a, frameFor(m.kind, "sitHold"), m.a.d]);
   if (!(await C.hold(eat, 1800))) return false;
-  M.forEach((m, i) => C.pose(m.a, frameFor(m.kind, "stand"), face(m.a, i)));
+  M.forEach((m, i) => C.pose(m.a, frameFor(m.kind, "stand"), spots[i].dir));
   if (cloth) propSet(Y.run, cloth, 1, false);
   if (!(await C.wait(500))) return false;
   if (cloth && !cloth.dead) DECOR.retire(cloth);
@@ -737,11 +722,12 @@ function picnicScene(X) {
   if (!c) return pullScene(X, "eat");
   const cloth = clothDecor(X, c.el);
   X.st.cloth = cloth;
-  const r = routeToCard(X.run, c.el, X.side, { room: roomOf(X.look), whole: true, cards: wideCards(X) });
+  const standing = () => { if (!cloth.dead) DECOR.retire(cloth); return pullScene(X, "eat"); };
+  const r = cartRoute(X, c.el);
   let legs = r && r.legs.length >= 2 ? r.legs : routeVia(X.run, { cards: wideCards(X), side: X.side, room: roomOf(X.look), max: 4, want: new Set([c.el]) });
   let k = legs ? legOnCard(legs, c.el) : -1;
   const box = firstBox(cloth) || (propLeg(X.run, cloth, roomOf(X.look)) || {}).box;
-  if (!legs || k < 0 || !box || !legs[k].c) { if (!cloth.dead) DECOR.retire(cloth); return pullScene(X, "eat"); }
+  if (!legs || k < 0 || !box || !legs[k].c) return standing();
   const L = legs[k], narrow = innerWidth < 600;
   const avoid = [];
   const hb = propLive(X.st.house) && firstBox(X.st.house);
@@ -749,29 +735,27 @@ function picnicScene(X) {
   const tb = propLive(X.st.tree) && firstBox(X.st.tree);
   if (tb && tb.card.el === c.el) avoid.push({ x: tb.x, w: tb.w });
   const res = spotsAround(box, (box.card && box.card.l != null ? box.card : L.c), legDir(L), castOf(X.P, narrow).length, avoid);
-  if (res.spots.length < 2) { if (!cloth.dead) DECOR.retire(cloth); return pullScene(X, "eat"); }
+  if (res.spots.length < 2) return standing();
   const kinds = castOf(X.P, narrow).slice(0, res.spots.length);
-  stretchLeg(L, Math.min(...res.spots.map((s) => s.x)), Math.max(...res.spots.map((s) => s.x)));
+  spanLeg(L, res.spots);
   insetLegs(legs);
   k = legOnCard(legs, c.el);
-  if (k < 0 || !legs[k].c) { if (!cloth.dead) DECOR.retire(cloth); return pullScene(X, "eat"); }
+  if (k < 0 || !legs[k].c) return standing();
   return castScene(X, legs, (Y) => withCart(Y, kinds, async ({ C, M }) => {
     const stop = {
       leg: k, x: res.spots[0].x,
       spots: res.spots.slice(0, M.length).map((s) => ({ leg: k, x: s.x })),
       action: () => picnicBeat(Y, M, res.spots, cloth),
     };
-    return groupPass(C, legs, M, {
-      side: X.side, gap: X.P.gap, stand: FR.stand, stops: [stop], wait: 12000, maxMs: 16000,
-      lag: (i, m) => (backoffOf(m.kind, X.P.gap) / Math.max(20, M[0].a.speed)) * 1000,
-      slip: X.P.slip ? { frame: FR.slip, min: 120, who: (m) => m.kind === "sticker" } : undefined,
-    });
+    return groupPass(C, legs, M, groupOpts(X, M, {
+      stops: [stop], wait: 12000, slip: X.P.slip ? { frame: FR.slip, min: 120, who: (m) => m.kind === "sticker" } : undefined,
+    }));
   }));
 }
 // Heat: rest in the tree's shade, cart parked behind the puller.
 function shadeScene(X) {
   const hit = propLeg(X.run, X.st.tree, 96);
-  const r = X.st.treeEl && routeToCard(X.run, X.st.treeEl, X.side, { room: roomOf(X.look), whole: true, cards: wideCards(X) });
+  const r = X.st.treeEl && cartRoute(X, X.st.treeEl);
   let legs = r && r.legs.length >= 2 ? r.legs : null;
   const box = hit && hit.box;
   if (!legs || !box) return pullScene(X, "eat");
@@ -780,7 +764,7 @@ function shadeScene(X) {
   const L = legs[k], kinds = castOf(X.P, innerWidth < 600);
   const res = spotsAround(box, (box.card && box.card.l != null ? box.card : L.c), legDir(L), kinds.length);
   if (res.spots.length < 2) return pullScene(X, "eat");
-  stretchLeg(L, Math.min(...res.spots.map((s) => s.x)), Math.max(...res.spots.map((s) => s.x)));
+  spanLeg(L, res.spots);
   insetLegs(legs);
   k = legOnCard(legs, box.card.el);
   if (k < 0 || !legs[k].c) return pullScene(X, "eat");
@@ -798,24 +782,17 @@ function shadeScene(X) {
         return ok;
       },
     };
-    return groupPass(C, legs, M, {
-      side: X.side, gap: X.P.gap, stand: FR.stand, stops: [stop], wait: 12000, maxMs: 16000,
-      lag: (i, m) => (backoffOf(m.kind, X.P.gap) / Math.max(20, M[0].a.speed)) * 1000,
-    });
+    return groupPass(C, legs, M, groupOpts(X, M, { stops: [stop], wait: 12000 }));
   }));
 }
 
-// Door scenes share one staging; narrow cards play along the bottom.
-// With the parked-cart decoration the staging is fixed by its real
-// place beside the door (parkCx, parkFace): the cart parks clear of
-// the doorway, and the puller works on its drawbar side — east park:
-// he loads and sets out east, pushes east and steps in west through
-// the free door; the small-hours check faces the cart and leaves
-// away from it. Without it the older free staging is used.
+// Door scenes share one staging: the cart parks clear of the doorway at
+// its decoration's place and the puller works on its drawbar side. Where
+// that does not fit, the scene plays along the bottom edge.
 function doorStage(X, kinds, mode) {
   const cp = propLive(X.st.cartPark);
   if (cp && X.st.doorEl && propLive(X.st.house)) {
-    const o = cp.data.face, r = routeToCard(X.run, X.st.doorEl, o, { room: roomOf(X.look), whole: true, cards: wideCards(X) });
+    const o = cp.data.face, r = cartRoute(X, X.st.doorEl, o);
     if (r) {
       const legs = r.legs, k = r.k, L = legs[k], card = L.c, cx = doorCx(X), cpb = firstBox(X.st.cartPark);
       if (card && card.width >= 300 && cx && cpb) {
@@ -833,31 +810,6 @@ function doorStage(X, kinds, mode) {
           }
           if (ok) return { legs, k, L, cx, lead, face, spots, kinds: ks, card, parkCx, parkFace: o };
         }
-      }
-    }
-  }
-  const r = X.st.doorEl && routeToCard(X.run, X.st.doorEl, X.side, { room: roomOf(X.look), whole: true, cards: wideCards(X) });
-  if (r && propLive(X.st.house)) {
-    const legs = r.legs, k = r.k, L = legs[k], card = L.c, cx = doorCx(X);
-    if (card && card.width >= 300 && cx) {
-      stretchLeg(L, card.l + 26, card.r - 26);
-      const d0 = legDir(L);
-      for (let m = kinds.length; m >= 1; m--) for (const f0 of [d0, -d0]) {
-        const ks = kinds.slice(0, m);
-        let lead = onLeg(L, cx - f0 * 84);
-        const face = Math.sign(cx - lead) || f0;
-        lead = onLeg(L, cx - face * 84);
-        const spots = [{ leg: k, x: lead }];
-        let ok = true;
-        for (const kind of ks.slice(1)) {
-          const x = lead - face * backoffOf(kind, X.P.gap);
-          if (x < Math.min(L.x0, L.x1) + 2 || x > Math.max(L.x0, L.x1) - 2) { ok = false; break; }
-          spots.push({ leg: k, x });
-        }
-        if (!ok) continue;
-        const cartX = mode === "home" ? lead + face * PUSH_D : mode === "load" ? lead - face * CART_D : lead + face * CART_D;
-        if (cartX - 38 < card.l || cartX + 38 > card.r) continue;
-        return { legs, k, L, cx, lead, face, spots, kinds: ks, card };
       }
     }
   }
@@ -951,44 +903,29 @@ function homeScene(X) {
 }
 // ---- the small hours: the covered cart check
 function checkScene(X) {
-  const stg = doorStage(X, ["puller"], "check");
-  if (stg.parkCx != null) {
-    // The covered cart stands as a decoration; he steps in beside it,
-    // checks it, and walks off along the card top away from the cart.
-    return castScene(X, stg.legs, (Y) => {
-      const { C } = Y, puller = mk(Y, "puller");
-      Y.puller = puller;
-      if (Y.P.lantern) wearFrame(puller.el, Y.S.lantern, 0, 20, "lantern");
-      const { L, lead, face } = stg;
-      return (async () => {
-        void showCartPark(Y, "cartTarpDown", 700);
-        void setBoots(Y, 1);
-        return doorStop(C, doorAjar(Y), { hold: async () => {
-          doorFrame(Y, 1);
-          if (!(await routeStepIn({ C, L }, puller, lead, face, 550))) return false;
-          C.pose(puller, [FR.reach, FR.look, FR.stand][Y.P.step % 3], face);
-          if (!(await C.wait(3400))) return false;
-          C.pose(puller, FR.stand, face);
-          if (!(await C.wait(350))) return false;
-          return exitAlongTop(C, puller, L, -face, 160);
-        } });
-      })();
-    });
-  }
-  return castScene(X, stg.legs, (Y) => withCart(Y, ["puller"], async ({ C }) => {
-    const { L, lead, face } = stg;
+  const stg = doorStage(X, ["puller"], "check"), { L, lead, face } = stg;
+  const look = (Y, puller) => doorStop(Y.C, doorAjar(Y), { hold: async () => {
+    const { C } = Y;
+    doorFrame(Y, 1);
+    if (!(await routeStepIn({ C, L }, puller, lead, face, 550))) return false;
+    C.pose(puller, [FR.reach, FR.look, FR.stand][Y.P.step % 3], face);
+    if (!(await C.wait(3400))) return false;
+    C.pose(puller, FR.stand, face);
+    if (!(await C.wait(350))) return false;
+    return exitAlongTop(C, puller, L, -face, 160);
+  } });
+  if (stg.parkCx != null) return castScene(X, stg.legs, (Y) => {
+    const puller = Y.puller = mk(Y, "puller");
+    if (Y.P.lantern) wearFrame(puller.el, Y.S.lantern, 0, 20, "lantern");
+    void showCartPark(Y, "cartTarpDown", 700);
+    void setBoots(Y, 1);
+    return look(Y, puller);
+  });
+  return castScene(X, stg.legs, (Y) => withCart(Y, ["puller"], async () => {
     Y.ctl.park(lead + face * CART_D, L.y, face);
     if (!(await Y.ctl.fadeIn(450))) return false;
     await setBoots(Y, 1);
-    return doorStop(C, doorAjar(Y), { hold: async () => {
-      doorFrame(Y, 1);
-      if (!(await routeStepIn({ C, L }, Y.puller, lead, face, 550))) return false;
-      C.pose(Y.puller, [FR.reach, FR.look, FR.stand][X.P.step % 3], face);
-      if (!(await C.wait(3400))) return false;
-      C.pose(Y.puller, FR.stand, face);
-      if (!(await C.wait(350))) return false;
-      return exitAlongTop(C, Y.puller, L, -face, 160);
-    } });
+    return look(Y, Y.puller);
   }));
 }
 // ---- once home: the quiet doorstep beat, nobody about
