@@ -1,17 +1,18 @@
-// funkenfeuer-de: Funkenfeuer (Baden-Württemberg and Bavaria, the first Sunday of Lent; Saturday: wood waits by the bare fir, two builders raise the crossed-beam tower and a guard sits by it from dusk; Sunday: the guard before dawn, a sweet bread ring in the morning, a small children's fire in the afternoon, a torch walk at dusk, then the tower is lit in the evening and burns with its beams and bare fir top visible)
+// funkenfeuer-de: Funkenfeuer (Baden-Württemberg and Bavaria, the first Sunday of Lent; Saturday: wood waits by the green-tipped fir, two builders raise the crossed-beam tower and a guard sits by it from dusk; Sunday: the guard leaves at dawn, a sweet bread ring in the morning, a small children's fire in the afternoon, a torch walk at dusk, then the tower burns in the evening)
 //
-// The calendar decides what stands when a window opens. Before Saturday's
-// first stacking there are only materials and the fir trunk; from Saturday
-// dusk the tower is finished, whether or not any building was seen. Sunday
-// before the evening has the same finished, unlit tower. Diary marks retain
-// growth and lighting only within a sitting, so a later sequence never goes
-// back. The children's fire belongs to Sunday afternoon alone and is retired
-// at dusk. Fire states cross-fade slowly, with a steady bounded glow.
+// The calendar decides what stands when a window opens. Saturday dawn starts
+// with loose materials, morning with the first stage and afternoon with the
+// second; work already seen in the sitting can only advance those floors.
+// From Saturday dusk the tower is finished, whether or not building was seen.
+// Sunday before evening has the same finished, unlit tower. The children's
+// fire goes dark at dusk before its slow leave. Fire states cross-fade slowly,
+// with a steady bounded glow.
 
 // ---- art
 const FF_PAL = {
   ...PAL, ...EMBER,
   C: "#30261f", c: "#5b412b", q: "#a07b4b", p: "#69543b", m: "#91724b", j: "#b84735", z: "#365a78", x: "#727b46", i: "#403f68",
+  R: "#d94b32", V: "#365b3b", v: "#6f8148",
 };
 const A_TOP = [
   "....CCCC....", "...CCCCCC...", "..CCCCCCCC..", "...sssss....", "...sssks....", "....ssss....",
@@ -66,116 +67,157 @@ const PEOPLE = {
 const GRIDS = { adult: ADULT, child: CHILD };
 const personArt = (who) => { const [kind, H, J, L] = PEOPLE[who]; return tint(GRIDS[kind], { H, J, L, B: "k", C: H }); };
 const WOOD = ["llllllllll", "laaaaaaaal", "llllllllll"];
-const DRY_TREE = ["....p....", "...ppp...", "..ppppp..", "...ppp...", "..ppppp..", ".ppppppp.", "...ccc...", "...ccc..."];
+const DRY_TREE = ["....V....", "...VvV...", "..VvVVv..", "...vV....", "..VvvVV..", ".VvVVvVv.", "...ccc...", "...ccc..."];
 const BREAD = ["...llllll...", ".llyyyyyyll.", ".lyy....yyl.", "lyy......yyl", "lyy......yyl", ".lyy....yyl.", ".llyyyyyyll.", "...llllll..."];
-const TORCH = ["...F...", "..EFE..", "..EEE..", "...a...", "...a...", "...a...", "...a...", "...a...", "...a...", "...a...", "...a...", "...l..."];
-const HOLD = { wood: [10, 20], tree: [12, 8], bread: [14, 16], torch: [12, -4] };
+const HAND_TORCH = ["...F...", "..FEF..", ".FEFEF.", ".EEEEE.", "..ERE..", "...a...", "...a...", "...a...", "...a...", "...a...", "...a...", "...l..."];
+const HOLD = { wood: [10, 20], tree: [12, 8], bread: [14, 16], handTorch: [13, -6] };
 const SPARK = [["EE", "FE"]];
 
-// The tower is 30 × 42 art px. Its flat, two-pixel-wide fir tip stays bare.
-// Open X-braced bays, horizontal beams and dry trees keep it a lattice, not a
-// solid pile. In the lit frames the same bays remain drawn in dark timber.
-const TW = 30, TH = 42, FIR_X = 14, BODY_TOP = 9;
-const edges = (y, top) => { const t = Math.max(0, Math.min(1, (y - top) / (TH - 1 - top))), h = 6 + 7 * t; return [Math.round(14.5 - h), Math.round(14.5 + h)]; };
-function fir(g) { for (let y = 1; y < TH; y++) { px(g, FIR_X, y, "a"); px(g, FIR_X + 1, y, "a"); } }
-function dryTree(g, cx, y, char) {
-  const ch = char ? "C" : "p", shade = char ? "c" : "m";
-  for (const [dy, half] of [[0, 1], [1, 2], [2, 1], [3, 3], [4, 2]]) for (let x = cx - half; x <= cx + half; x++) px(g, x, y + dy, (x + dy) % 2 ? ch : shade);
-  px(g, cx, y + 5, char ? "C" : "c");
+// Open X-braced bays, projecting beam ends and three green-brown trees keep
+// the tower legible. The tapering fir has staggered stubs and a small green tip.
+const TW = 36, TH = 44, FIR_X = 17, BODY_TOP = 10;
+const SPR_W = (TW + 2) * 2, SPR_H = (TH + 2) * 2;
+const edges = (y, top) => { const t = Math.max(0, Math.min(1, (y - top) / (TH - 1 - top))), h = 7 + 6 * t; return [Math.round(17.5 - h), Math.round(17.5 + h)]; };
+function fir(g, dark = false) {
+  const ch = dark ? "C" : "a";
+  for (let y = 5; y < TH; y++) {
+    px(g, FIR_X, y, ch);
+    if (y >= 12) px(g, FIR_X + 1, y, ch);
+    if (y >= 29) px(g, FIR_X - 1, y, ch);
+  }
+  for (const [y, side, len] of [[9, -1, 2], [14, 1, 2], [20, -1, 3], [26, 1, 3], [33, -1, 4], [38, 1, 4]]) line(g, FIR_X, y, FIR_X + side * len, y - 2, ch);
+  for (const [x, y, ch2] of [[17, 0, "V"], [16, 1, "V"], [17, 1, "v"], [18, 1, "V"], [15, 2, "V"], [16, 2, "v"], [17, 2, "V"], [18, 2, "v"], [19, 2, "V"], [16, 3, "V"], [17, 3, "v"], [18, 3, "V"], [17, 4, "V"]]) px(g, x, y, ch2);
 }
-function lattice(g, top, char = false) {
-  for (const [x, y] of [[9, 35], [20, 31], [9, 24], [20, 18], [12, 12]]) if (y >= top + 2) dryTree(g, x, y, char);
+function dryTree(g, cx, y, dark = false) {
+  for (const [dy, half] of [[0, 1], [1, 2], [2, 1], [3, 3], [4, 2]]) for (let x = cx - half; x <= cx + half; x++) {
+    const ch = dark ? (x + dy) % 2 ? "C" : "c" : (x + dy) % 3 ? "V" : "v";
+    px(g, x, y + dy, ch);
+  }
+  px(g, cx, y + 5, dark ? "C" : "c");
+}
+function lattice(g, top, dark = false) {
   for (let y = top; y < TH; y += 6) {
     const y2 = Math.min(TH - 1, y + 6), [l0, r0] = edges(y, top), [l1, r1] = edges(y2, top);
-    hl(g, l0, r0, y, char ? "C" : "b");
-    line(g, l0, y, r1, y2, char ? "c" : "l");
-    line(g, r0, y, l1, y2, char ? "C" : "q");
-    line(g, l0, y, l1, y2, char ? "C" : "b");
-    line(g, r0, y, r1, y2, char ? "C" : "b");
+    hl(g, l0 - 1, r0 + 1, y, dark ? "C" : "b");
+    line(g, l0, y + 1, r1, y2, dark ? "c" : "l");
+    line(g, r0, y + 1, l1, y2, dark ? "C" : "q");
   }
-  hl(g, edges(TH - 1, top)[0], edges(TH - 1, top)[1], TH - 1, char ? "C" : "b");
+  const [l, r] = edges(TH - 1, top);
+  hl(g, l - 1, r + 1, TH - 1, dark ? "C" : "b");
+  for (const [x, y] of [[10, 35], [24, 26], [11, 17]]) if (y >= top + 2) dryTree(g, x, y, dark);
+}
+function lyingTree(g, x, y, dir) {
+  line(g, x, y, x + dir * 12, y, "c");
+  for (const [i, len] of [[2, 4], [4, 4], [6, 3], [8, 2]]) {
+    line(g, x + dir * i, y, x + dir * (i - 1), y - len, i % 4 ? "V" : "v");
+    line(g, x + dir * i, y, x + dir * (i - 1), y + len, i % 4 ? "v" : "V");
+  }
+}
+function pallet(g, x, y) {
+  for (const dy of [0, 3, 6]) hl(g, x, x + 12, y + dy, dy === 3 ? "q" : "l");
+  for (const dx of [2, 10]) line(g, x + dx, y, x + dx, y + 6, "c");
 }
 function materials() {
   const g = grid(TW, TH); fir(g);
-  for (let y = 34; y <= 40; y += 3) { hl(g, 1, 11, y, "l"); hl(g, 18, 27, y + 1, "b"); }
-  for (const x of [2, 6, 10, 19, 24]) { line(g, x, 33, x, 41, "c"); }
-  dryTree(g, 23, 25, false); dryTree(g, 6, 27, false);
-  line(g, 2, 30, 12, 34, "q"); line(g, 18, 32, 28, 29, "l");
+  pallet(g, 2, 35);
+  lyingTree(g, 3, 29, 1); lyingTree(g, 32, 32, -1);
+  line(g, 20, 38, 33, 34, "q"); line(g, 21, 41, 34, 38, "l"); line(g, 3, 33, 13, 36, "b");
   return out(g);
 }
-function built(top) { const g = grid(TW, TH); fir(g); lattice(g, top); return out(g); }
-const TONGUES = [[13, 13, 0], [7, 18, -1], [22, 20, 1], [5, 27, -1], [24, 29, 1], [3, 37, -1], [26, 37, 1], [9, 40, 0], [19, 40, 0]];
-const EMBER_POINTS = [[10, 35], [17, 34], [12, 28], [20, 25], [8, 21], [16, 18], [13, 11], [6, 38], [23, 38]];
-function flames(v) {
-  const g = grid(TW, TH); fir(g); lattice(g, BODY_TOP, true);
-  for (let y = BODY_TOP + 3; y < TH; y++) {
-    const [l, r] = edges(y, BODY_TOP);
-    for (let x = l; x <= r; x++) if (g[y][x] === ".") px(g, x, y, (x + 2 * y) % 7 === 0 ? "F" : "E");
-  }
-  for (const [x, y] of EMBER_POINTS) px(g, x, y, "E");
-  for (const [x, y, side] of TONGUES) {
-    for (let j = 0; j < 5; j++) {
-      const dx = j < 2 ? 0 : side, ch = j === 4 ? "F" : "E";
-      px(g, x + dx, y - j, ch);
-      if (j < 2) px(g, x + dx + (side || 1), y - j, "E");
+function built(top) { const g = grid(TW, TH); lattice(g, top); fir(g); return out(g); }
+function tongue(g, cx, base, height, width, lean = 0) {
+  for (let j = 0; j < height; j++) {
+    const t = height === 1 ? 0 : j / (height - 1), half = Math.max(0, Math.round((width / 2) * (1 - t * 0.82)));
+    const mid = Math.round(cx + lean * t), y = base - j;
+    if (y < 0 || y >= g.length) continue;
+    for (let dx = -half; dx <= half; dx++) {
+      const x = mid + dx;
+      if (x < 0 || x >= g[y].length) continue;
+      const ad = Math.abs(dx);
+      let ch = ad >= half ? "R" : ad >= half - 1 ? "E" : t < 0.62 ? "F" : "E";
+      if (j >= height - 2) ch = ad >= half ? "R" : "E";
+      const old = g[y][x];
+      if (ch === "R" && old !== ".") continue;
+      if (ch === "E" && old === "F") continue;
+      g[y][x] = ch;
     }
   }
-  for (const [x, y] of [[10, 14], [17, 25], [6, 34]]) {
-    for (let i = 0; i < 3; i++) px(g, x + i, y, "E");
-    px(g, x + v, y, "F");
-  }
-  for (let y = 1; y <= 7; y++) { px(g, FIR_X, y, "a"); px(g, FIR_X + 1, y, "a"); }
-  return out(g);
+}
+const FLAME_TONGUES = [[17, 43, 36, 15, -2], [9, 42, 28, 11, -3], [26, 42, 30, 12, 3], [4, 42, 18, 8, -4], [32, 42, 20, 8, 4], [13, 30, 20, 7, -3], [23, 32, 16, 7, 3]];
+function varyFlames(rows, masked) {
+  return rows.map((row, y) => {
+    const g = row.split(""), mask = masked[y], width = mask.length;
+    for (let x = 0; x < width;) {
+      while (x < width && mask[x] !== ".") x++;
+      const start = x;
+      while (x < width && mask[x] === ".") x++;
+      if (x - start > 1) g.splice(start, x - start, ...g.slice(start, x).reverse());
+    }
+    return g.join("");
+  });
+}
+function flames(variant = 0) {
+  const fire = grid(TW, TH);
+  for (const args of FLAME_TONGUES) tongue(fire, ...args);
+  fir(fire, true); lattice(fire, BODY_TOP, true);
+  const rows = out(fire);
+  if (!variant) return rows;
+  const mask = grid(TW, TH); fir(mask, true); lattice(mask, BODY_TOP, true);
+  return varyFlames(rows, mask);
 }
 function catching() {
   const g = built(BODY_TOP).map((r) => r.split(""));
-  for (const [x, y, ch] of [[11, 40, "E"], [12, 39, "E"], [13, 40, "F"], [14, 39, "E"], [16, 40, "E"], [17, 39, "F"], [18, 40, "E"]]) px(g, x, y, ch);
+  for (const [x, y, ch] of [[13, 42, "E"], [14, 41, "E"], [15, 42, "F"], [16, 41, "E"], [18, 42, "E"], [19, 41, "F"], [20, 42, "E"]]) px(g, x, y, ch);
   return g.map((r) => r.join(""));
 }
 function smouldering() {
-  const g = grid(TW, TH); fir(g); lattice(g, BODY_TOP, true);
-  for (const [x, y] of [[8, 39], [12, 36], [16, 40], [21, 37], [10, 29], [18, 25], [13, 19]]) px(g, x, y, "E");
+  const g = grid(TW, TH);
+  for (const args of [[8, 42, 6, 5, -1], [16, 43, 5, 5, 0], [25, 42, 7, 5, 1]]) tongue(g, ...args);
+  fir(g, true); lattice(g, BODY_TOP, true);
   return out(g);
 }
-const BASE_TOWER = [materials(), built(25), built(17), built(BODY_TOP), catching(), flames(0), flames(1), flames(2), smouldering()];
+const BASE_TOWER = [materials(), built(28), built(19), built(BODY_TOP), catching(), flames(0), flames(1), smouldering()];
 function snowCap(rows) {
   const g = rows.map((r) => r.split(""));
   for (let y = 6; y < TH; y++) for (let x = 0; x < TW; x++) if (["b", "l", "q", "c"].indexOf(g[y][x]) >= 0 && g[y - 1][x] === ".") g[y][x] = "n";
   return g.map((r) => r.join(""));
 }
 const TOWER = [...BASE_TOWER, ...BASE_TOWER.slice(0, 4).map(snowCap)];
-const STATES = { materials: 0, build1: 1, build2: 2, unlit: 3, catch: 4, flames: [5, 3], smoulder: 8, materialsSnow: 9, build1Snow: 10, build2Snow: 11, unlitSnow: 12 };
+const STATES = { materials: 0, build1: 1, build2: 2, unlit: 3, catch: 4, flames: [5, 2], smoulder: 7, materialsSnow: 8, build1Snow: 9, build2Snow: 10, unlitSnow: 11 };
 const SNOW_STATE = { materials: "materialsSnow", build1: "build1Snow", build2: "build2Snow", unlit: "unlitSnow" };
 const withSnow = (state, family) => family === "snow" && SNOW_STATE[state] ? SNOW_STATE[state] : state;
+function childLogs(g) {
+  line(g, 3, 10, 20, 7, "c"); line(g, 3, 7, 20, 10, "c"); hl(g, 2, 21, 11, "c");
+  for (const x of [5, 11, 17]) px(g, x, 9, "q");
+}
 const CHILD_FIRE = (() => {
-  const unlit = [".......cc.......", "......c..c......", "...c..c..c..c...", "....cccccccc....", "..c.c..c..c.c...", "....cccccccc....", ".....c....c.....", "................"];
-  const burn = (v) => {
-    const g = unlit.map((r) => r.split(""));
-    for (const [x, y, h] of [[4, 5, 3], [8, 4, 4], [11, 5, 3]]) for (let j = 0; j < h; j++) px(g, x + (j > 1 ? (v === 1 || (v === 2 && j === 2) ? 1 : 0) : 0), y - j, j === h - 1 ? "F" : "E");
-    return g.map((r) => r.join(""));
-  };
-  const low = unlit.map((r) => r.split(""));
-  for (const [x, y] of [[4, 5], [7, 3], [10, 5], [8, 6]]) px(low, x, y, "E");
-  return [unlit, burn(0), burn(1), burn(2), low.map((r) => r.join(""))];
+  const unlit = grid(TW - 12, 12); childLogs(unlit);
+  const burn = grid(TW - 12, 12);
+  for (const args of [[5, 10, 7, 5, -1], [11, 10, 10, 7, 1], [18, 10, 7, 5, 1]]) tongue(burn, ...args);
+  childLogs(burn);
+  const mask = grid(TW - 12, 12); childLogs(mask);
+  const low = unlit.map((r) => r.slice());
+  for (const [x, y] of [[5, 10], [6, 9], [10, 10], [12, 9], [16, 10], [18, 9]]) px(low, x, y, "E");
+  return [out(unlit), out(burn), varyFlames(out(burn), mask), out(low)];
 })();
-const CHILD_STATES = { unlit: 0, flames: [1, 3], smoulder: 4 };
+const CHILD_STATES = { unlit: 0, flames: [1, 2], smoulder: 3 };
 const FF = (frames, o = {}) => ({ frames, pal: FF_PAL, ...o });
 const ART = {
   ...Object.fromEntries(Object.keys(PEOPLE).map((who) => [who, FF(personArt(who))])),
   ...Object.fromEntries(Object.entries(GRIDS).flatMap(([kind, rows]) => [[`${kind}Snow`, FF(snowTop(rows, { rel: true }), { ring: false })], [`${kind}Shades`, FF(shadesOn(rows, shadesAt([], true)), { ring: false })]])),
-  tower: FF(TOWER), childFire: FF(CHILD_FIRE), wood: FF([WOOD]), tree: FF([DRY_TREE]), bread: FF([BREAD]), torch: FF([TORCH]), spark: FF(SPARK, { scale: 1 }),
+  tower: FF(TOWER), childFire: FF(CHILD_FIRE), wood: FF([WOOD]), tree: FF([DRY_TREE]), bread: FF([BREAD]), handTorch: FF([HAND_TORCH]), spark: FF(SPARK, { scale: 1 }),
 };
 const sprites = lazyArt(ART);
 
 // ---- pure story choices
-const BACK = { freezing: 0, cold: 4, cool: 8, mild: 10, warm: 18, hot: 26 };
+const BACK = { freezing: 0, cold: 4, mild: 10, warm: 18, hot: 26 };
 const GLOW_MAX = 100;
 const dryWet = (ctx) => (ctx.wet || 0) > 0 && !["rain", "storm", "snow", "exceptional"].includes(ctx.family);
 const glowOf = (ctx) => ctx.family === "fog" ? GLOW_MAX : ctx.family === "rain" || WILD(ctx.family) ? 46 : ctx.band === "hot" ? 70 : lampsLit(ctx) ? 88 : 64;
 function plan(ctx, st = {}) {
   st = st || {};
   const c = cell(ctx), f = ctx.family, wild = WILD(f), end = f === "rain" || wild ? "smoulder" : "flames";
-  const lit = ctx.part === "day" && !!st.lit, cold = ["freezing", "cold", "cool"].includes(ctx.band);
+  const lit = ctx.part === "day" && !!st.lit, cold = ["freezing", "cold"].includes(ctx.band);
   const p = {
     scene: "waiting", opener: null, tower: "materials", grow: null, end, child: null,
     glow: glowOf(ctx), scale: ctx.band === "hot" ? 0.8 : ctx.band === "warm" ? 0.9 : 1,
@@ -188,8 +230,9 @@ function plan(ctx, st = {}) {
     const built = Math.min(3, st.built || 0);
     if (c === 0) return built ? { ...p, tower: ["materials", "build1", "build2", "unlit"][built] } : p;
     if (c >= 4) return { ...p, scene: "guard", tower: "unlit" };
-    const limit = c === 1 ? 1 : c === 2 ? 2 : 3;
-    return { ...p, scene: "stack", tower: ["materials", "build1", "build2", "unlit"][built], grow: built < limit ? built + 1 : null };
+    const floor = c === 1 ? 0 : c === 2 ? 1 : 2, limit = floor + 1;
+    const stage = Math.max(floor, built);
+    return { ...p, scene: "stack", tower: ["materials", "build1", "build2", "unlit"][stage], grow: stage < limit ? stage + 1 : null };
   }
   if (c === 0) return { ...p, scene: "guard", tower: "unlit" };
   if (c === 1) return { ...p, scene: "dawn", tower: "unlit" };
@@ -202,15 +245,34 @@ function ringN(width, ctx, phone = false) {
   if (phone || WILD(ctx.family)) return 2;
   return Math.min(5, (width < 260 ? 2 : width < 360 ? 3 : 4) + (ctx.band === "freezing" ? 1 : 0));
 }
-// Smoke leans right. In strong wind every watching place is on the left,
-// farther back; if the card has no safe place, the cast strolls elsewhere.
-function watchSpots(cx, lo, hi, n, back = 0, first = 1, upwind = 0) {
-  const out = [];
-  for (const dist of [58, 84, 110, 136, 162, 188]) for (const side of upwind ? [upwind] : [first, -first]) {
-    const x = cx + side * (dist + back);
-    if (x >= lo && x <= hi) out.push(x);
+const BODY_W = 28, FIRE_GAP = 8, BODY_GAP = 4;
+const asBlock = (b) => Array.isArray(b) ? { l: b[0], r: b[1] } : b;
+const clearOf = (x, half, blocks) => blocks.every((b) => x + half + FIRE_GAP <= b.l || x - half - FIRE_GAP >= b.r);
+const pathClear = (from, to, half, blocks) => {
+  const l = Math.min(from, to) - half, r = Math.max(from, to) + half;
+  return blocks.every((b) => r + FIRE_GAP <= b.l || l - FIRE_GAP >= b.r);
+};
+// Prefer the upwind left when smoke leans right. Tighter retreats and then
+// the other side are fallbacks; every returned place fits a whole body and
+// clears every fire box, not just the fire being watched.
+function watchSpots(cx, lo, hi, n, back = 0, first = 1, upwind = 0, given = []) {
+  const blocks = given.map(asBlock), target = blocks.find((b) => cx >= b.l && cx <= b.r) || { l: cx - 30, r: cx + 30 };
+  const half = BODY_W / 2, out = [], seen = new Set();
+  const passes = upwind ? [[upwind], [-upwind]] : [[first, -first]];
+  for (const sides of passes) {
+    for (const retreat of [...new Set([Math.max(0, back), Math.round(Math.max(0, back) / 2), 0])]) {
+      for (const extra of [0, 12, 26, 42, 60, 82, 106, 132, 160, 190, 224, 260, 300]) for (const side of sides) {
+        const edge = side < 0 ? cx - target.l : target.r - cx;
+        const x = Math.round(cx + side * (edge + half + FIRE_GAP + retreat + extra));
+        if (seen.has(x) || x - half < lo || x + half > hi || !clearOf(x, half, blocks)) continue;
+        if (out.some((v) => Math.abs(v - x) < BODY_W + BODY_GAP)) continue;
+        seen.add(x); out.push(x);
+        if (out.length >= n) return out;
+      }
+    }
+    if (out.length) return out.slice(0, n);
   }
-  return out.slice(0, n);
+  return out;
 }
 
 // ---- decorations
@@ -233,11 +295,12 @@ function layStage(X) {
   const scale = p.scale * (W.small ? 0.8 : 1), state = withSnow(p.tower, ctx.family);
   if (!propLive(W.tower)) {
     W.tower = emberFire(run, card, {
-      id: "funken", sprite: S.tower, frames: STATES, lit: TOWER, state, at: 0.6, w: BOX_W, scale, step: 1100,
-      glow: p.glow, glowMax: GLOW_MAX, glowAt: [31, 55], smokeAt: [31, 21], grow: (b) => fadeIn(b, 1200), leave: fadeOut, drawn: steady,
+      id: "funken", sprite: S.tower, frames: STATES, lit: TOWER, state, at: p.upwind ? 0.78 : 0.6, w: BOX_W, scale, step: 1100,
+      glow: p.glow, glowMax: GLOW_MAX, glowAt: [SPR_W / 2, SPR_H - GLOW_MAX / 2], smokeAt: [SPR_W / 2, p.end === "smoulder" ? SPR_H - 12 : BODY_TOP * 2 + 10], grow: (b) => fadeIn(b, 1200), leave: fadeOut, drawn: steady,
     });
   } else {
     const d = W.tower;
+    d.ember.smokeAt = [SPR_W / 2, p.end === "smoulder" ? SPR_H - 12 : BODY_TOP * 2 + 10];
     if (d.data.scale !== scale || d.data.glow !== p.glow) { d.data.scale = scale; d.data.glow = p.glow; DECOR.redraw(d); }
     emberSet(run, d, state, 1800);
   }
@@ -245,16 +308,23 @@ function layStage(X) {
 }
 function layChild(X, card) {
   const { run, W, S, p } = X;
-  if (p.child == null) { if (W.child) DECOR.retire(W.child); W.child = null; return; }
-  const state = p.child, scale = p.scale * 0.85;
+  if (p.child == null) {
+    const d = propLive(W.child); W.child = null;
+    if (d) emberSet(run, d, "unlit", 700).then(() => { if (!d.dead) DECOR.retire(d); });
+    return;
+  }
+  const state = p.child, scale = p.scale, glow = Math.min(24, Math.round(p.glow * 0.3));
   if (!propLive(W.child)) {
+    const tb = firstBox(W.tower), at = tb && tb.x + tb.w / 2 < card.left + card.width / 2 ? 0.85 : 0.15;
     W.child = emberFire(run, card, {
-      id: "kinder", sprite: S.childFire, frames: CHILD_STATES, lit: CHILD_FIRE, state, at: 0.15, w: 52, scale, step: 900,
-      glow: Math.round(p.glow * 0.48), glowMax: 48, glowAt: [17, 11], smokeAt: [17, 7], smoke: true, grow: fadeIn, leave: (g) => fadeOut(g, 700), drawn: steady,
+      id: "kinder", sprite: S.childFire, frames: CHILD_STATES, lit: CHILD_FIRE, state, at, w: 72, scale, step: 1100,
+      glow, glowMax: 24, glowAt: [26, 16], smokeAt: [26, state === "smoulder" ? 22 : 10], smoke: true, grow: fadeIn, leave: (g) => fadeOut(g, 2000), drawn: steady,
     });
   } else {
-    W.child.data.scale = scale; W.child.data.glow = Math.round(p.glow * 0.48); DECOR.redraw(W.child);
-    emberSet(run, W.child, state, 1600);
+    const d = W.child;
+    d.ember.smokeAt = [26, state === "smoulder" ? 22 : 10];
+    if (d.data.scale !== scale || d.data.glow !== glow) { d.data.scale = scale; d.data.glow = glow; DECOR.redraw(d); }
+    emberSet(run, d, state, 1600);
   }
 }
 const towerOf = (W) => propLive(W.tower);
@@ -287,25 +357,41 @@ function driftEmbers(X, child = false) {
 // ---- cast and routes
 const NAMES = { builderA: "builder", builderB: "builder", guard: "guard", villager: "villager", parent: "parent", torch: "torch", child: "child" };
 function member(X, spec) {
-  const { C, S, run, look } = X, kind = PEOPLE[spec.who][0], kid = kind === "child", carried = spec.carry || [];
+  const { C, S, run, look } = X, kind = PEOPLE[spec.who][0], kid = kind === "child", carried = spec.carry || [], seated = !!spec.seated, down = seated ? 6 : 0;
   const lk = carried.length && look.acc === "umbrella" ? { ...look, acc: null } : look;
+  const mouth = kid ? [4, 8 + down] : [6, 10 + down], brow = kid ? [4, 7 + down] : [6, 8 + down];
   const a = C.actor(S[spec.who], NAMES[spec.who], {
     dress: (el) => LOOKS.dress(run, el, lk, {
-      umbrella: kid ? [3, -16] : [4, -17], strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] }, glow: spec.who === "torch" ? 35 : 80,
-      mouth: kid ? [4, 8] : [6, 10], brow: kid ? [4, 7] : [6, 8],
+      umbrella: kid ? [3, -16 + down] : [4, -17 + down], strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] }, glow: spec.who === "torch" ? 35 : 80,
+      mouth, brow,
     }),
   });
-  const m = { ...spec, a, props: {} };
+  const m = { ...spec, a, props: {}, mouth, brow, seated };
   for (const k of carried) m.props[k] = run.wear(a.el, S[k], HOLD[k][0], HOLD[k][1], k);
-  if (carried.includes("torch")) a.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(26, 18, 3, { opacity: 0.48, attrs: 'data-look="torch-glow"' }));
+  if (carried.includes("handTorch")) a.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(26, 18, 3, { opacity: 0.48, attrs: 'data-look="torch-glow"' }));
   if (carried.length) a.carry = CARRY;
   return m;
 }
+function setSeated(m, seated) {
+  if (m.seated === seated) return;
+  const dy = seated ? 6 : -6;
+  m.seated = seated; m.mouth[1] += dy; m.brow[1] += dy;
+  const umbrella = m.a.el.querySelector('img[data-look="umbrella"]');
+  if (umbrella) umbrella.style.top = `${parseFloat(umbrella.style.top) + dy}px`;
+}
 const hold = (C, m, f, ms, d = m.a.d) => $(C.hold([[m.a, f, d]], ms));
 const toward = (X, m) => Math.sign(X.cx - m.a.x) || 1;
-const away = (X, m) => Math.sign(m.a.x - X.cx) || -X.dir;
-const walkTo = (X, m, x) => $(X.C.walk(m.a, X.L, onLeg(X.L, x)));
-const leaveAll = (X, M) => Promise.all(M.map((m, i) => !m.gone && X.C.wait(i * 250).then((ok) => ok && X.C.exit(m.a, away(X, m)))));
+function exitDirection(X, m) {
+  const blocks = fireBlocks(X, X.L.c), preferred = Math.sign(m.a.x - X.cx) || -X.dir;
+  return [preferred, -preferred].find((d) => pathClear(m.a.x, d > 0 ? X.L.c.r + 90 : X.L.c.l - 90, BODY_W / 2, blocks)) || 0;
+}
+const leaveAll = (X, M) => Promise.all(M.map((m) => ({ m, d: exitDirection(X, m) }))
+  .sort((a, b) => a.d === b.d ? a.d * (b.m.a.x - a.m.a.x) : a.d - b.d)
+  .map(({ m, d }, i) => !m.gone && X.C.wait(i * 250).then((ok) => {
+    if (!ok) return false;
+    if (d) return X.C.exit(m.a, d);
+    return X.C.move(m.a.el, [{ opacity: 1 }, { opacity: 0 }], 500);
+  })));
 const pace = (X) => { const k = X.look.hurry ? LOOKS.HURRY : 1; return { speed: 58 * k, cycle: 500 / k }; };
 async function skyBeat(X, M, ms = 1300) {
   const { C, p, run } = X;
@@ -315,20 +401,36 @@ async function skyBeat(X, M, ms = 1300) {
   M.forEach((m) => nod(run, m.a));
   return $(C.wait(ms));
 }
-async function atTower(X, specs, act, quick) {
-  const { run, W } = X, d = towerOf(W), b = d && firstBox(d), r = b && routeToCard(run, b.card.el, X.side, { room: 50 });
-  if (!r) { if (quick) await quick(X); return stroll(X, specs); }
-  const cx = b.x + b.w / 2;
-  return castPass(run, { side: X.side, legs: r.legs, stand: STAND, ...pace(X) }, async (C, legs) => {
-    const L = legs[r.k], dir = legDir(L);
-    stretchLeg(L, cx - dir * 220, cx + dir * 200);
-    const Y = { ...X, C, legs, L, dir, cx, half: 30 * d.data.scale };
-    const M = specs.filter(Boolean).map((s) => member(Y, s));
-    M.forEach((m) => { m.x = onLeg(L, m.x != null ? m.x : cx + dir * m.at); m.far = (m.x - cx) * dir > 0; });
+function fireBlocks(X, card) {
+  if (!card) return [];
+  return [towerOf(X.W), childOf(X.W)].map((d) => d && firstBox(d)).filter((b) => b && b.card.el === card.el).map((b) => ({ l: b.x, r: b.x + b.w }));
+}
+function fireVisit(X, d, preferred = 0) {
+  const P = propLeg(X.run, d, 0);
+  if (!P || !P.box) return null;
+  const r = routeToCard(X.run, P.box.card.el, X.side, { room: 50 });
+  if (!r) return null;
+  const dir = preferred || legDir(r.legs[r.k]), c = P.leg.c;
+  const L = { ...P.leg, x0: dir > 0 ? c.l + 26 : c.r - 26, x1: dir > 0 ? c.r - 26 : c.l + 26 };
+  r.legs[r.k] = L;
+  return { ...r, L, dir, box: P.box };
+}
+async function atTower(X, specs, act, quick, child = false, o = {}) {
+  const V = o.side ? { ...X, side: o.side } : X;
+  const { run, W, p } = V, d = child ? childOf(W) : towerOf(W), v = d && fireVisit(V, d, o.preferred || 0);
+  if (!v) { if (quick) await quick(V); return stroll(V, specs); }
+  const { box: b, L, dir } = v, cx = b.x + b.w / 2, blocks = fireBlocks(V, L.c), list = specs.filter(Boolean);
+  const burning = p.scene === "burning" || p.scene === "children";
+  const spots = watchSpots(cx, L.c.l + 4, L.c.r - 4, list.length, burning ? p.back : 0, V.side > 0 ? -1 : 1, burning ? p.upwind : 0, blocks);
+  if (!spots.length) { if (quick) await quick(V); return stroll(V, list); }
+  return castPass(run, { side: V.side, legs: v.legs, stand: STAND, ...pace(V) }, async (C, legs) => {
+    const Y = { ...V, C, legs, L, dir, cx };
+    const M = list.slice(0, spots.length).map((s, i) => member(Y, { ...s, x: spots[i] }));
     const go = async (m, i) => {
-      if (!(await C.wait(m.lag == null ? i * 850 : m.lag))) return false;
-      if (m.far) { if (!(await C.drop(m.a, L, m.x, -dir))) return false; }
-      else if (!(await walkRoute(C, legs, m, r.k, m.x, { slip: () => X.look.slip && !m.carry && !Y.slipped && (Y.slipped = true) }))) return false;
+      if (!(await C.wait(m.lag == null ? i * 750 : m.lag))) return false;
+      const face = Math.sign(cx - m.x) || dir;
+      if (!pathClear(L.x0, m.x, BODY_W / 2, blocks)) { if (!(await C.drop(m.a, L, m.x, face))) return false; }
+      else if (!(await walkRoute(C, legs, m, v.k, m.x, { slip: () => X.look.slip && !m.carry && !Y.slipped && (Y.slipped = true) }))) return false;
       C.pose(m.a, STAND, toward(Y, m));
       return true;
     };
@@ -345,22 +447,40 @@ function stroll(X, specs) {
   });
 }
 function ringSpecs(X, child = false) {
-  const { run, W, p, ctx } = X, d = child ? childOf(W) : towerOf(W), b = d && firstBox(d), card = b && DECOR.forPass(run.owner).find((c) => c.el === b.card.el), ph = phoneOf();
-  const n = ringN(card ? card.width : 0, ctx, ph), folk = ["villager", "parent", "builderA", "builderB"].slice(0, Math.max(1, n - 1)).map((who) => ({ who })).concat([{ who: "child" }]);
-  if (!b || !card) return folk.slice(0, 2).map((s, i) => ({ ...s, at: -70 - i * 30 }));
-  const cx = b.x + b.w / 2, spots = watchSpots(cx, card.l + 12, card.r - 12, folk.length, p.back, X.side > 0 ? -1 : 1, p.upwind);
-  return folk.map((s, i) => spots[i] == null ? null : { ...s, x: spots[i], lag: i * 650 }).filter(Boolean);
+  const { run, W, ctx } = X, d = child ? childOf(W) : towerOf(W), b = d && firstBox(d), card = b && DECOR.forPass(run.owner).find((c) => c.el === b.card.el);
+  const n = ringN(card ? card.width : 0, ctx, phoneOf());
+  const adults = ["villager", "parent", "builderA", "builderB"].slice(0, Math.max(1, n - 1)).map((who) => ({ who }));
+  return (child ? [{ who: "child" }, ...adults] : [...adults, { who: "child" }]).slice(0, n);
 }
 
 // ---- scenes
+async function guardScene(X, dawn) {
+  const d = towerOf(X.W), v = d && fireVisit(X, d);
+  if (!v) return stroll(X, [{ who: "guard" }]);
+  const cx = v.box.x + v.box.w / 2, blocks = fireBlocks(X, v.L.c);
+  const spots = watchSpots(cx, v.L.c.l + 4, v.L.c.r - 4, 1, 0, X.side > 0 ? -1 : 1, 0, blocks);
+  if (!spots.length) return stroll(X, [{ who: "guard" }]);
+  return castPass(X.run, { side: X.side, legs: v.legs, stand: STAND, ...pace(X) }, async (C, legs) => {
+    const L = legs[v.k], Y = { ...X, C, legs, L, dir: v.dir, cx }, m = member(Y, { who: "guard", seated: true });
+    const face = Math.sign(cx - spots[0]) || v.dir;
+    if (!(await routeStepIn({ C, L }, m.a, spots[0], face, 800, L.y, SIT))) return;
+    if (!dawn) { await hold(C, m, SIT, 6200, face); return; }
+    await hold(C, m, SIT, 700, face);
+    setSeated(m, false); C.pose(m.a, STAND, face);
+    await hold(C, m, LOOK, 800, face);
+    const out = exitDirection(Y, m);
+    if (out) await routeStepOut({ C, L }, m.a, out);
+    else await C.move(m.a.el, [{ opacity: 1 }, { opacity: 0 }], 500);
+  });
+}
 const B_A = (o = {}) => ({ who: "builderA", ...o });
 const B_B = (o = {}) => ({ who: "builderB", carry: ["wood"], ...o });
 const SCENES = {
-  waiting: (X) => atTower(X, [B_A({ at: -82 })], async (Y, [m]) => {
+  waiting: (X) => atTower(X, [B_A()], async (Y, [m]) => {
     await hold(Y.C, m, LOOK, 1800, toward(Y, m));
     return skyBeat(Y, [m], 700);
   }),
-  stack: (X) => atTower(X, [B_A({ at: -46, carry: ["tree"] }), B_B({ at: -112, lag: 700 })], async (Y, M) => {
+  stack: (X) => atTower(X, [B_A({ carry: ["tree"] }), B_B({ lag: 750 })], async (Y, M) => {
     const { C, p } = Y;
     for (let i = 0; i < p.loads; i++) for (const m of M) {
       if (i > 0) {
@@ -368,8 +488,6 @@ const SCENES = {
         m.props[k] = Y.run.wear(m.a.el, Y.S[k], HOLD[k][0], HOLD[k][1], k);
         m.a.carry = CARRY;
       }
-      const side = Math.sign(m.a.x - Y.cx) || -Y.dir, out = Y.half + 12 + i * 12 + (m === M[1] ? 20 : 0);
-      await walkTo(Y, m, Y.cx + side * out);
       await hold(C, m, REACH, p.wild ? 350 : 650, toward(Y, m));
       if (m.props.wood) { propDrop(m.a, "wood"); m.props.wood = null; m.a.carry = null; }
       if (m.props.tree) { propDrop(m.a, "tree"); m.props.tree = null; m.a.carry = null; }
@@ -379,18 +497,9 @@ const SCENES = {
     await growTower(Y);
     return skyBeat(Y, M, 900);
   }, growTower),
-  guard: (X) => atTower(X, [{ who: "guard", at: -62 }], async (Y, [m]) => {
-    await hold(Y.C, m, SIT, 5200, toward(Y, m));
-    await hold(Y.C, m, STAND, 500, toward(Y, m));
-    return skyBeat(Y, [m], 700);
-  }),
-  dawn: (X) => atTower(X, [{ who: "guard", at: -62 }], async (Y, [m]) => {
-    await hold(Y.C, m, SIT, 700, toward(Y, m));
-    await hold(Y.C, m, STAND, 400, toward(Y, m));
-    await hold(Y.C, m, LOOK, 800, -Y.dir);
-    return true;
-  }),
-  bread: (X) => atTower(X, [{ who: "parent", at: -66, carry: ["bread"] }, { who: "child", at: -102, lag: 800 }], async (Y, M) => {
+  guard: (X) => guardScene(X, false),
+  dawn: (X) => guardScene(X, true),
+  bread: (X) => atTower(X, [{ who: "parent", carry: ["bread"] }, { who: "child", lag: 800 }], async (Y, M) => {
     await $(Y.C.hold(M.map((m) => [m.a, m.carry ? REACH : STAND, toward(Y, m)]), 2300));
     return skyBeat(Y, M, 900);
   }),
@@ -400,12 +509,12 @@ const SCENES = {
       if (!Y.D.st.childLit) {
         await $(Y.C.wait(500));
         await lightChild(Y);
-        Y.p = { ...Y.p, look: skyLook(Y.ctx, { warm: ["freezing", "cold", "cool"].includes(Y.ctx.band) }) };
+        Y.p = { ...Y.p, look: skyLook(Y.ctx, { warm: ["freezing", "cold"].includes(Y.ctx.band) }) };
       }
       driftEmbers(Y, true);
       await skyBeat(Y, M, 2200);
       return $(Y.C.wait(1600));
-    }, lightChild);
+    }, lightChild, true);
   },
   torches: (X) => procession(X, false),
   lighting: (X) => procession(X, true),
@@ -417,43 +526,39 @@ const SCENES = {
   }),
 };
 function procession(X, lighting) {
-  const { run, W, side, p } = X, d = towerOf(W), b = d && firstBox(d), ph = phoneOf();
-  const specs = [{ who: "torch", carry: ["torch"] }, { who: "torch", carry: ["torch"] }, !ph && { who: "parent" }, { who: "child" }].filter(Boolean);
-  const r = b && routeToCard(run, b.card.el, side, { room: 50 });
-  if (!r) { if (lighting) return Promise.all([lightTower(X), stroll(X, specs)]).then(() => undefined); return stroll(X, specs); }
-  const cx = b.x + b.w / 2;
-  return castPass(run, { side, legs: r.legs, stand: STAND, ...pace(X) }, async (C, legs) => {
-    const L = legs[r.k], dir = legDir(L), half = 30 * d.data.scale;
-    stretchLeg(L, cx - dir * 240, cx + dir * 210);
-    const Y = { ...X, C, legs, L, dir, cx, half }, M = specs.map((s) => member(Y, s));
-    const stop = { ...lineAt(legs, r.k, cx, half + 62, M.length, 26), end: true, action: () => true };
+  const { run, W, side, p } = X, d = towerOf(W), ph = phoneOf(), routeSide = lighting && p.upwind ? 1 : side;
+  const specs = [{ who: "torch", carry: ["handTorch"] }, { who: "torch", carry: ["handTorch"] }, !ph && { who: "parent" }, { who: "child" }].filter(Boolean);
+  const v = d && fireVisit({ ...X, side: routeSide }, d, lighting && p.upwind ? 1 : 0);
+  if (!v) { if (lighting) return Promise.all([lightTower(X), stroll(X, specs)]).then(() => undefined); return stroll(X, specs); }
+  const { box: b, L, dir } = v, cx = b.x + b.w / 2, blocks = fireBlocks(X, L.c), nearSide = lighting && p.upwind ? p.upwind : -dir;
+  const lightingSide = p.upwind || -dir, lightX = lightingSide < 0 ? b.l - BODY_W / 2 - FIRE_GAP : b.r + BODY_W / 2 + FIRE_GAP;
+  const spots = watchSpots(cx, L.c.l + 4, L.c.r - 4, specs.length, lighting ? p.back : 0, nearSide, nearSide, blocks)
+    .filter((x) => pathClear(L.x0, x, BODY_W / 2, blocks)).slice(0, specs.length);
+  if (!spots.length) { if (lighting) return Promise.all([lightTower(X), stroll(X, specs)]).then(() => undefined); return stroll(X, specs); }
+  if (lighting) {
+    const half = BODY_W / 2, lo = L.c.l + 4, hi = L.c.r - 4;
+    const usable = lightX - half >= lo && lightX + half <= hi && clearOf(lightX, half, blocks) && pathClear(L.x0, lightX, half, blocks);
+    if (usable) { spots.splice(0, spots.length, lightX, ...spots.filter((x) => Math.abs(x - lightX) >= BODY_W + BODY_GAP)); spots.length = Math.min(spots.length, specs.length); }
+  }
+  return castPass(run, { side: routeSide, legs: v.legs, stand: STAND, ...pace(X) }, async (C, legs) => {
+    const Y = { ...X, C, legs, L, dir, cx }, M = specs.slice(0, spots.length).map((s) => member(Y, s));
+    const stop = { leg: v.k, x: spots[0], spots: spots.map((x) => ({ leg: v.k, x })), end: true, action: () => true };
     const slip = X.look.slip && { leg: 0, min: 90, frame: 5, who: (m) => !m.carry };
-    if (!(await groupPass(C, legs, M, { side, gap: 26, stops: [stop], stand: STAND, slip }))) return;
+    if (!(await groupPass(C, legs, M, { side: routeSide, gap: 32, formation: "line", beat: "all", stops: [stop], stand: STAND, slip }))) return;
     if (!lighting) {
       await $(C.hold(M.map((m) => [m.a, STAND, toward(Y, m)]), 2600));
       await skyBeat(Y, M.slice(0, 2), 900);
       await leaveAll(Y, M);
       return;
     }
-    const light = M[0], rest = M.slice(1), lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1);
-    const spots = watchSpots(cx, lo, hi, M.length, p.back, -dir, p.upwind);
-    await Promise.all(rest.map((m, i) => {
-      const x = spots[i + 1];
-      if (x != null) return C.walk(m.a, L, x).then((ok) => ok && (C.pose(m.a, STAND, toward(Y, m)), true));
-      return C.exit(m.a, -dir).then((ok) => { m.gone = true; return ok; });
-    }));
-    const lightingSide = p.upwind || dir;
-    await walkTo(Y, light, cx - lightingSide * (half + 5));
-    await hold(C, light, REACH, 900, lightingSide);
+    const light = M[0];
+    await hold(C, light, REACH, 900, -lightingSide);
     const lit = lightTower(Y);
-    Y.p = { ...p, look: skyLook(Y.ctx, { warm: ["freezing", "cold", "cool"].includes(Y.ctx.band) }) };
-    C.pose(light.a, STAND, lightingSide);
-    if (spots[0] != null) await walkTo(Y, light, spots[0]);
-    else { await C.exit(light.a, -1); light.gone = true; }
+    Y.p = { ...p, look: skyLook(Y.ctx, { warm: ["freezing", "cold"].includes(Y.ctx.band) }) };
+    C.pose(light.a, STAND, -lightingSide);
     await lit;
     driftEmbers(Y);
-    const watching = M.filter((m) => !m.gone);
-    await skyBeat(Y, watching, 2400);
+    await skyBeat(Y, M, 2400);
     await $(C.wait(900));
     await leaveAll(Y, M);
   });
@@ -490,7 +595,7 @@ defineSeason({
     decor: { name: "the Funken tower", id: "funken", min: 1 },
   },
   internals: {
-    ART, FF_PAL, sprites, ADULT, CHILD, PEOPLE, TOWER, BASE_TOWER, STATES, CHILD_FIRE, CHILD_STATES, STAND, REACH, CARRY, WARM, SIT, LOOK,
-    GLOW_MAX, TONGUES, EMBER_POINTS, plan, ringN, watchSpots, glowOf, withSnow, dryWet, growTower, lightTower, lightChild,
+    ART, ADULT, CHILD, PEOPLE, TOWER, BASE_TOWER, STATES, CHILD_FIRE, CHILD_STATES, STAND, REACH, CARRY, WARM, SIT, LOOK,
+    GLOW_MAX, plan, ringN, watchSpots, glowOf, withSnow, dryWet,
   },
 });

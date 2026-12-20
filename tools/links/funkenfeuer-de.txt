@@ -1,19 +1,19 @@
-Saturday small hours: waiting beams, pallets and dry trees beside the bare fir, no guard | funkenfeuer-de:lead,clear-night,night,rising:1,6
+Saturday small hours: waiting beams, pallets and dry trees beside the green-tipped fir, no guard | funkenfeuer-de:lead,clear-night,night,rising:1,6
 Saturday dawn: the first cross-braced stage goes up | funkenfeuer-de:lead,sunny,dawn,rising,8
 Saturday afternoon: two builders carry wood and dry trees to the growing tower | funkenfeuer-de:lead,partlycloudy,afternoon,13
 Saturday dusk from a fresh page: the finished unlit tower and the seated guard | funkenfeuer-de:lead,clear-night,dusk,8
-Saturday evening snow: snow on the unlit beams and guard while the fir tip stays bare | funkenfeuer-de:lead,snowy,night,rising:0,freezing,-2
+Saturday evening snow: snow on the unlit beams and guard while the green fir tip stays clear | funkenfeuer-de:lead,snowy,night,rising:0,freezing,-2
 Sunday small hours: the guard and the same unlit tower, no embers | funkenfeuer-de:day,clear-night,night,rising:1,5
 Sunday dawn: the guard gets up and leaves the unlit tower | funkenfeuer-de:day,sunny,dawn,rising,7
 Sunday morning: the sweet yeast-bread ring, main tower unlit | funkenfeuer-de:day,sunny,morning,rising,10
 Sunday afternoon: the small children's fire burns, the main tower stays unlit | funkenfeuer-de:day,partlycloudy,afternoon,14
 Sunday afternoon rain: the children's fire smoulders, families under umbrellas | funkenfeuer-de:day,rainy,afternoon,12
 Sunday dusk: the torch walk on white cards, no children's fire and no main flames | funkenfeuer-de:day,clear-night,dusk,9
-Sunday evening: the crossed-beam tower and bare fir read inside the steady blaze on white cards | funkenfeuer-de:day,clear-night,night,rising:0,7
+Sunday evening: the crossed-beam tower and green-tipped fir read inside the steady blaze on white cards | funkenfeuer-de:day,clear-night,night,rising:0,7
 Sunday evening rain: a slow catch and a low smoulder that keeps the tower shape | funkenfeuer-de:day,rainy,night,rising:0,7
 Sunday evening strong wind: everyone farther back on the left, smoke and sparse embers drift right | funkenfeuer-de:day,windy,night,rising:0,8
-Sunday evening snow and frost: a close safe ring, warm hands, breath and steam | funkenfeuer-de:day,snowy,night,rising:0,freezing,-3
+Sunday evening snow and frost: a close safe ring, palms out to the steam, breath and snow on heads | funkenfeuer-de:day,snowy,night,rising:0,freezing,-3
 Sunday evening fog: soft bounded fire and people glows | funkenfeuer-de:day,fog,night,rising:0,6
 Sunday evening heat: smaller tower fire, wide ring, shades and sweat | funkenfeuer-de:day,clear-night,night,rising:0,hot,31
 Sunday dusk phone (shoot at 390): torches read, no children's fire, main tower unlit | funkenfeuer-de:day,clear-night,dusk,9
-Sunday evening phone (shoot at 390): the burning lattice and bare fir tip read at small size | funkenfeuer-de:day,clear-night,night,rising:0,7
+Sunday evening phone (shoot at 390): the burning lattice and green-tipped fir tip read at small size | funkenfeuer-de:day,clear-night,night,rising:0,7
