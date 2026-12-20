@@ -8,8 +8,8 @@ import { T, card, only } from "../env.mjs";
 
 const S = T.season("vogelhochzeit-de");
 const {
-  ART, CHILD, GARDEN, GARDEN2, MAGPIE_BIRD, MAGPIE_WEDDING, RAVEN_FRAMES, PANE, BARS, FRAME,
-  EMPTY_PLATE, FILLED_PLATE, NEST_PASTRY, weatherOf, paneOf, plan, bowFacing, paradeOffsets, routeCards,
+  ART, CHILD, CHILD_SNOW, GARDEN, GARDEN2, MAGPIE_BIRD, MAGPIE_WEDDING, RAVEN_FRAMES, PANE, BARS, FRAME,
+  EMPTY_PLATE, FILLED_PLATE, PASTRY_BIRD, NEST_PASTRY, weatherOf, paneOf, plan, sillData, plateFor, bowFacing, paradeOffsets, routeCards, bowStop,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 
@@ -88,6 +88,22 @@ describe("Vogelhochzeit: weather", () => {
     assert.notEqual(plan(base).key, plan({ ...base, family: "snow", condition: "snowy" }).key, "snow changes the key");
     assert.notEqual(plan(base).key, plan({ ...base, band: "hot" }).key, "heat changes the key");
   });
+  test("a weather refresh keeps the plate the child's flags settled, eve and day (item 1)", () => {
+    const eveSun = plan({ part: "lead", phase: "dusk", rising: null, family: "clear", band: "cool", condition: "sunny" });
+    const eveCloud = plan({ part: "lead", phase: "dusk", rising: null, family: "cloudy", band: "cool", condition: "cloudy" });
+    assert.notEqual(eveSun.key, eveCloud.key, "the weather change refreshes the sill");
+    assert.equal(eveCloud.scene, "plate");
+    assert.equal(plateFor(eveCloud, { setDone: true }), "empty", "on the eve the set plate stays through the refresh");
+    assert.equal(sillData(eveCloud, { setDone: true }).plate, "empty", "the refresh assigns the kept plate");
+    assert.equal(plateFor(eveCloud, { setDone: false }), "absent", "before the set-down there is no plate to keep");
+    const daySun = plan({ part: "day", phase: "dusk", rising: null, family: "clear", band: "cool", condition: "sunny" });
+    const dayRain = plan({ part: "day", phase: "dusk", rising: null, family: "rain", band: "cool", condition: "rainy" });
+    assert.notEqual(daySun.key, dayRain.key, "the weather change refreshes the sill");
+    assert.equal(dayRain.scene, "takein");
+    assert.equal(plateFor(dayRain, { takeDone: true }), "absent", "on the day the taken-in plate does not come back");
+    assert.equal(sillData(dayRain, { takeDone: true }).plate, "absent", "the refresh assigns no plate");
+    assert.equal(plateFor(dayRain, { takeDone: false }), "empty", "before the take-in the empty plate stands");
+  });
   test("snow and frost: fluffed; frost huddles; heat shades the ledge; wind scatters the crumbs", () => {
     assert.deepEqual([w("snow", "cool", "snowy").fluff, w("snow", "cool", "snowy").sit], [true, false]);
     assert.deepEqual([w("clear", "freezing", "sunny").huddle, w("clear", "freezing", "sunny").gap], [true, 34]);
@@ -111,11 +127,15 @@ describe("Vogelhochzeit: sprites", () => {
     assert.deepEqual(size(CHILD), [12, 16]);
     assert.ok(CHILD.every((f) => f.every((r) => /^[.wuskrab]+$/.test(r))), "only the plain clothes colours: hat, scarf, coat, skin, boots");
     assert.ok(CHILD[6].join("").includes("s"), "the reaching hand in the stand frame");
+    assert.equal(CHILD_SNOW.length, 7);
+    assert.ok(CHILD_SNOW.every((f) => f.join("").includes("n")), "snow on the hat, for the child out of doors on the stroll");
   });
   test("the garden birds: 10 frames of 10 × 8, two colourways of one drawing", () => {
     for (const fs of [GARDEN, GARDEN2]) { assert.equal(fs.length, 10); assert.deepEqual(size(fs), [10, 8]); }
     assert.deepEqual(GARDEN.map((f) => f.map((r) => r.replace(/[^.]/g, "x"))), GARDEN2.map((f) => f.map((r) => r.replace(/[^.]/g, "x"))), "same shapes");
     assert.ok(GARDEN.every((f) => f.join("").includes("y")), "a beak");
+    assert.notDeepEqual(GARDEN, GARDEN2, "the guests differ: two colourings");
+    assert.ok(GARDEN2[0].join("").includes("Z") && GARDEN2[0].join("").includes("l") && !GARDEN[0].join("").includes("Z"), "brown with a white head against slate with a tan head");
   });
   test("the magpie: long tail, white belly and bib; the wedding look adds only the flower", () => {
     assert.equal(MAGPIE_BIRD.length, 7);
@@ -125,30 +145,35 @@ describe("Vogelhochzeit: sprites", () => {
     assert.ok(!MAGPIE_BIRD.some((f) => f.join("").includes("r")), "no flower on the plain magpie");
     assert.ok(MAGPIE_WEDDING.every((f) => f.join("").includes("r") && f.join("").includes("y")), "the flower on every wedding frame");
   });
-  test("the raven: all dark, bulkier, a short wedge tail, slate wing — told from the magpie and the small birds", () => {
+  test("the raven: all dark, clearly bigger than the magpie, a short wedge tail, slate wing", () => {
     assert.equal(RAVEN_FRAMES.length, 7);
-    assert.deepEqual(size(RAVEN_FRAMES), [19, 12]);
+    assert.deepEqual(size(RAVEN_FRAMES), [23, 13]);
+    const [rw, rh] = size(RAVEN_FRAMES), [mw, mh] = size(MAGPIE_BIRD);
+    assert.ok(rw > mw && rh > mh, `the raven (${rw}×${rh}) is clearly bigger than the magpie (${mw}×${mh})`);
     assert.ok(RAVEN_FRAMES.every((f) => /^[.kZn]+$/.test(f.join(""))), "black, slate and the eye only");
     assert.ok(RAVEN_FRAMES.every((f) => ink(f, "n") <= 1), "no white belly: the eye pixel at most");
     assert.ok(RAVEN_FRAMES[0].join("").includes("Z"), "the slate wing");
-    assert.ok(/[k]/.test(RAVEN_FRAMES[0][8].slice(0, 3)) && !/[k]/.test(RAVEN_FRAMES[0][10].slice(0, 3)), "a short wedge tail, nothing streaming below it");
-    // The white belly is what tells the magpie from the raven at a glance.
-    assert.ok(ink(MAGPIE_BIRD[0], "n") >= 8 * Math.max(1, ink(RAVEN_FRAMES[0], "n")), "magpie white, raven dark");
+    assert.ok(RAVEN_FRAMES[0].slice(7, 11).some((r) => /[k]/.test(r.slice(0, 7))) && !/[k]/.test(RAVEN_FRAMES[0][12].slice(0, 4)), "a short wedge tail, nothing streaming to the bottom corner");
   });
   test("the window: three panes of 40 × 24 and the bars on the same grid", () => {
     assert.equal(PANE.length, 3);
     for (const f of PANE) assert.deepEqual(size([f]), [40, 24]);
     assert.ok(PANE[0].join("").includes("P") && PANE[1].join("").includes("N") && PANE[2].join("").includes("G"), "day, night and fog glass");
+    assert.equal(PANE[0].filter((r) => r.includes("P")).length, 14, "the pane is the larger part: fourteen glass rows, the wood below it low");
     assert.deepEqual(size(BARS), [40, 24]);
     assert.ok(BARS[0].join("").includes("a"), "bars drawn");
   });
-  test("the plates: empty is bare; filled is plain golden pastries and sweets, nothing else", () => {
+  test("the plates: empty is a flat pale oval; filled is plain golden pastries and sweets, nothing else", () => {
+    assert.deepEqual(size([EMPTY_PLATE]), [12, 4], "the empty plate is a flat oval, four rows, not a bowl");
+    assert.ok(EMPTY_PLATE.join("").includes("w") && EMPTY_PLATE.join("").includes("l") && !EMPTY_PLATE.join("").includes("a"), "pale with a rim, no shadowed underside");
     assert.ok(!EMPTY_PLATE.join("").includes("C") && !EMPTY_PLATE.join("").includes("B"), "empty");
-    assert.ok(FILLED_PLATE.join("").includes("C"), "the pastry magpie");
+    assert.ok(FILLED_PLATE.join("").includes("C"), "the pastry bird");
+    assert.ok(PASTRY_BIRD.join("").includes("B") && ink(PASTRY_BIRD, "B") >= 3, "the pastry bird has a beak, an eye and a wing in crust brown");
+    assert.ok(PASTRY_BIRD[5].startsWith("CCCC"), "its tail sweeps down behind it");
     // Both nest pastries are golden like the pastry bird, not dark crust.
     assert.ok(!NEST_PASTRY.join("").includes("B") && ink(NEST_PASTRY, "C") >= 8, "the nest pastries are golden");
     assert.ok(ink(FILLED_PLATE, "C") >= 24, "golden pastry bird and nests together");
-    assert.ok(FILLED_PLATE.every((r) => /^[.CBwaryv]+$/.test(r)), "golden, crust, plate and sweet colours only — no icing or decoration colours");
+    assert.ok(FILLED_PLATE.every((r) => /^[.CBwlayrv]+$/.test(r)), "golden, crust, plate and sweet colours only — no icing or decoration colours");
     // The frame sprite keeps the window's a/b frame and leaves the glass out.
     assert.deepEqual(size(FRAME), [40, 24]);
     assert.ok(FRAME[0][5].startsWith("aaa") && FRAME[0][5].endsWith("aaa"), "the side frame stands in the overlay");
@@ -156,7 +181,7 @@ describe("Vogelhochzeit: sprites", () => {
     assert.ok(FRAME[0][0] === "a".repeat(40), "the top rail stands in the overlay");
   });
   test("every sprite the scenes use exists", () => {
-    for (const name of ["child", "magpieWedding", "magpieSnow", "raven", "ravenSnow", "gardenA", "gardenB", "gardenSnow", "pane", "bars", "frame", "sillSnow", "crumbs", "plateEmpty", "plateFilled"])
+    for (const name of ["child", "childSnow", "magpieWedding", "magpieSnow", "raven", "ravenSnow", "gardenA", "gardenB", "gardenSnow", "pane", "bars", "frame", "sillSnow", "crumbs", "plateEmpty", "plateFilled"])
       assert.ok(ART[name], name);
   });
 });
@@ -172,8 +197,8 @@ describe("Vogelhochzeit: the parade pair and its route", () => {
     assert.deepEqual(paradeOffsets(46), [0, 48, 94, 140, 186, 232]);
     // Painted extents in decor px from each box's centre: the bride's tail
     // tip behind her, the groom's beak ahead of him.
-    const tail = ((inkCols(MAGPIE_BIRD[0])[0] + 1) * 2) - ((21 + 2) * 2) / 2;
-    const beak = ((inkCols(RAVEN_FRAMES[0])[1] + 2) * 2) - ((19 + 2) * 2) / 2;
+    const tail = ((inkCols(MAGPIE_BIRD[0])[0] + 1) * 2) - ((MAGPIE_BIRD[0][0].length + 2) * 2) / 2;
+    const beak = ((inkCols(RAVEN_FRAMES[0])[1] + 2) * 2) - ((RAVEN_FRAMES[0][0].length + 2) * 2) / 2;
     assert.ok(paradeOffsets(34)[1] >= -tail + beak + 2, `pair gap clears tail and beak (${-tail + beak}px needed)`);
     assert.deepEqual([paradeOffsets(34)[2] - paradeOffsets(34)[1], paradeOffsets(34)[3] - paradeOffsets(34)[2]], [34, 34], "the small birds keep the weather gap");
   });
@@ -183,5 +208,23 @@ describe("Vogelhochzeit: the parade pair and its route", () => {
     assert.deepEqual(routeCards(cards, box, 1), [{ l: 220, r: 320 }], "right of the window, walking right");
     assert.deepEqual(routeCards(cards, box, -1), [{ l: 0, r: 100 }], "left of the window, walking left");
     assert.deepEqual(routeCards(cards, null, 1), cards, "no box: every card offered");
+  });
+  test("the route in one column: the rows above and below the sill's card stay (item 4)", () => {
+    const oneCol = [120, 300, 480, 660].map((top) => ({ l: 8, r: 382, top }));
+    const colBox = { x: 110, w: 84, y: 428, h: 52, card: { top: 480 } };
+    assert.deepEqual(routeCards(oneCol, colBox, 1).map((c) => c.top), [120, 300, 660], "every card spans the window, yet the rows above and below carry the parade");
+    assert.deepEqual(routeCards(oneCol, colBox, -1).map((c) => c.top), [120, 300, 660], "either way of walking");
+    assert.ok(routeCards(oneCol, colBox, 1).length >= 2, "a route can form where before both sides were empty");
+  });
+  test("the bow on a single leg: on the leg, with room for the trail behind (item 2)", () => {
+    const s = bowStop([{ x0: 700, x1: 1048 }], 232);
+    assert.equal(s.leg, 0);
+    assert.ok(s.x >= 700 + 232 && s.x <= 1048 - 48, `walking right on a card leg clear of the screen's middle: stop at ${s.x}, trail fits, room ahead`);
+    const l = bowStop([{ x0: 1048, x1: 700 }], 232);
+    assert.ok(l.x <= 1048 - 232 && l.x >= 700 + 48, `walking left, mirrored: stop at ${l.x}`);
+    const short = bowStop([{ x0: 700, x1: 850 }], 232);
+    assert.ok(short.x > 775 && short.x < 850, `a short leg: still past its middle, off the entry point (${short.x})`);
+    assert.deepEqual(bowStop([{ x0: 0, x1: 300 }, { x0: 320, x1: 620 }], 232), { leg: 1, x: 470 }, "two legs: the middle of the second, as before");
+    assert.equal(bowStop([], 232), null);
   });
 });

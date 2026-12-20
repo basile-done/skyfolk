@@ -80,32 +80,37 @@ describe("vogelhochzeit-de", () => {
     await until(p, () => T.decor("sill").length >= 1, null, 15000);
     assert.deepEqual(await ctxNow(p), ["day", "clear", "morning"]);
     assert.ok(await plateIs(p, "plateFilled"), "the filled plate: pastry magpie, nests and sweets");
-    // Watch for the hop itself: the child's body (its .sq layer, or the
-    // frame box) rises well clear of the sill card while it stands there.
+    // Watch for the joy hop itself: the child's body (its .sq layer, or
+    // the frame box) rises well clear of the sill card while it stands
+    // there — and stays, opaque, well after the hop. The exit hop at the
+    // end of the visit also lifts the body, but it is followed at once by
+    // the fade-out, so a hop only counts when the child is still fully
+    // there 1.2 s later; without the joy hop this test must fail.
     const hop = await p.evaluate(async () => {
       const t0 = performance.now();
-      let sawChild = false, sawHop = false, atSill = false;
+      let sawChild = false, sawJoy = false, atSill = false, hopT = 0, hopAtSill = false;
       const lift = (el) => { if (!el || !el.isConnected) return 0; const t = getComputedStyle(el).transform; return t && t !== "none" ? -new DOMMatrixReadOnly(t).m42 : 0; };
-      while (performance.now() - t0 < 60000 && !sawHop) {
+      const atFilledSill = (child) => {
+        const d = sfTest.DECOR.list.find((x) => x.id === "sill" && !x.dead), bx = d && [...d.boxes.values()][0];
+        const plate = T.decor("sill")[0]?.querySelector(".plate img");
+        if (!bx || !plate || plate.getAttribute("src") !== sfTest.season("vogelhochzeit-de").internals.sprites().plateFilled.url) return false;
+        const r = __rect(child), c = __rect(bx.card.el), cx = (r.left + r.right) / 2;
+        return Math.abs(r.bottom - c.top) <= 16 && cx >= c.left && cx <= c.right;
+      };
+      while (performance.now() - t0 < 60000 && !sawJoy) {
         const child = document.querySelector('#skyfolk-show [data-sf-actor="child"]');
         if (child && +getComputedStyle(child).opacity > 0.5) {
           sawChild = true;
-          if (Math.max(lift(child.sq), lift(child.fr)) > 5) {
-            sawHop = true;
-            const d = sfTest.DECOR.list.find((x) => x.id === "sill" && !x.dead), bx = d && [...d.boxes.values()][0];
-            const plate = T.decor("sill")[0]?.querySelector(".plate img");
-            if (bx && plate && plate.getAttribute("src") === sfTest.season("vogelhochzeit-de").internals.sprites().plateFilled.url) {
-              const r = __rect(child), c = __rect(bx.card.el);
-              atSill = Math.abs(r.bottom - c.top) <= 16 && (r.left + r.right) / 2 >= c.left && (r.left + r.right) / 2 <= c.right;
-            }
-          }
-        }
+          const sill = atFilledSill(child);
+          if (!hopT && Math.max(lift(child.sq), lift(child.fr)) > 5) { hopT = performance.now(); hopAtSill = sill; }
+          if (hopT && sill && performance.now() - hopT > 1200) { sawJoy = true; atSill = hopAtSill; }
+        } else hopT = 0;
         await new Promise((r) => setTimeout(r, 40));
       }
-      return { sawChild, sawHop, atSill };
+      return { sawChild, sawJoy, atSill };
     });
     assert.ok(hop.sawChild, "the child comes to the sill");
-    assert.ok(hop.sawHop, "the child hops for joy");
+    assert.ok(hop.sawJoy, "the child hops for joy and stays at the sill after it (not only the exit hop)");
     assert.ok(hop.atSill, "the hop is at the sill, plate filled");
   }, { mode: "window", cfg: cfg("day", "sunny", "morning"), timeout: 90000 });
 
@@ -164,22 +169,38 @@ describe("vogelhochzeit-de", () => {
     assert.equal(await p.evaluate((sel) => document.querySelectorAll(sel + ' img[data-look="umbrella"], ' + sel + ' img[data-look="snow"]').length, actor("child")), 0, "indoors: no umbrella, no snow on the head");
   }, { mode: "window", cfg: cfg("lead", "snowy", "morning", -3), timeout: 90000 });
 
-  h.test("lead-up morning dry: the feeding birds peck at the crumbs", async (p) => {
+  h.test("lead-up morning dry: the feeding birds peck at the crumbs, the watching child fully visible throughout its beat", async (p) => {
     await until(p, () => T.decor("sill").length >= 1, null, 15000);
     await until(p, () => T.decor("sill")[0]?.querySelector(".bird.peck img"), null, 25000);
     const peck = await p.evaluate(async () => {
       const n = T.decor("sill")[0].querySelectorAll(".bird.peck").length;
       const img = T.decor("sill")[0].querySelector(".bird.peck img");
       const vals = new Set();
+      // The watch beat: once the child stands at the window fully
+      // visible, its opacity must stay above 0.9 until it walks back
+      // (the step-in fade and the exit fade are outside the beat).
+      let sawBeat = false, beatMin = 1, maxCx = -Infinity, walkedBack = false;
       const t0 = performance.now();
-      while (performance.now() - t0 < 8000 && vals.size < 2) {
+      while (performance.now() - t0 < 25000 && !(vals.size >= 2 && walkedBack)) {
         vals.add(getComputedStyle(img).transform);
+        const d = sfTest.DECOR.list.find((x) => x.id === "sill" && !x.dead), bx = d && [...d.boxes.values()][0];
+        const child = document.querySelector('#skyfolk-show [data-sf-actor="child"]');
+        if (child && bx) {
+          const r = __rect(child), c = __rect(bx.card.el), cx = (r.left + r.right) / 2, op = +getComputedStyle(child).opacity;
+          const atWindow = Math.abs(r.bottom - c.top) <= 16 && cx >= c.left && cx <= c.right;
+          if (atWindow && op > 0.9) { sawBeat = true; maxCx = Math.max(maxCx, cx); }
+          if (sawBeat && atWindow && cx >= maxCx - 6) beatMin = Math.min(beatMin, op);
+          if (sawBeat && atWindow && cx < maxCx - 12) walkedBack = true;
+        }
         await new Promise((r) => setTimeout(r, 60));
       }
-      return { n, steps: vals.size };
+      return { n, steps: vals.size, sawBeat, beatMin, walkedBack };
     });
     assert.ok(peck.n >= 2, "the feeding birds are in the peck pose");
     assert.ok(peck.steps >= 2, "the peck loop steps the birds' frames");
+    assert.ok(peck.sawBeat, "the child stands at the window watching");
+    assert.ok(peck.beatMin > 0.9, `the child stays above 0.9 opacity for the whole watch beat (lowest ${peck.beatMin})`);
+    assert.ok(peck.walkedBack, "the beat ends with the child walking back");
   }, { mode: "window", cfg: cfg("lead", "sunny", "morning"), timeout: 90000 });
 
   h.test("lead-up in snow at dusk: the snow mirrors with the mirrored bird", async (p) => {
@@ -243,16 +264,18 @@ describe("vogelhochzeit-de", () => {
     assert.ok(rain.faced, "on the left-to-right leg the pair bow face to face");
   }, { mode: "window", cfg: cfg("day", "rainy", "afternoon"), timeout: 120000 });
 
-  h.test("one row of cards under the strip: the plate stands empty and the child still comes", async (p) => {
+  h.test("one row of cards under the strip: the plate stands empty and the child still comes, out of doors under an umbrella in the rain", async (p) => {
     await until(p, () => T.decor("sill").length >= 1, null, 15000);
-    assert.deepEqual(await ctxNow(p), ["lead", "clear", "dusk"]);
+    assert.deepEqual(await ctxNow(p), ["lead", "rain", "dusk"]);
     await until(p, () => {
       const plate = T.decor("sill")[0]?.querySelector(".plate img");
       return plate && plate.getAttribute("src") === sfTest.season("vogelhochzeit-de").internals.sprites().plateEmpty.url;
     }, null, 25000);
     assert.ok(await plateIs(p, "plateEmpty"), "the empty plate stands on the eve with no platform for the visit");
     await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]')].some((e) => { const r = __rect(e); return +getComputedStyle(e).opacity > 0.5 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }), null, 25000);
-  }, { mode: "window", cfg: cfg("lead", "sunny", "dusk"), viewport: { width: 1280, height: 340 }, timeout: 90000 });
+    await until(p, () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]')].some((e) => e.querySelector('img[data-look="umbrella"]')), null, 25000);
+    assert.ok(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]')].some((e) => e.querySelector('img[data-look="umbrella"]'))), "the strolling child is out of doors: umbrella up in the rain");
+  }, { mode: "window", cfg: cfg("lead", "rainy", "dusk"), viewport: { width: 1280, height: 220 }, timeout: 120000 });
 
   h.test("on its real dates (25 Jan 2027 is the day, 24 Jan the lead-up)", async (p) => {
     await until(p, () => T.stage(), null, 10000);
