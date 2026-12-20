@@ -29,10 +29,13 @@ import { fileURLToPath } from "node:url";
 export const OUTPUT_LINES = 40;
 const TOTALS = ["tests", "suites", "pass", "fail", "cancelled", "skipped", "todo", "duration_ms"];
 
-const rel = (f) => {
+// A file as a path from the working folder with "/", whether Node gave it as
+// a path or as a file: URL. The path functions are a parameter so a unit test
+// can try Windows paths on any machine.
+export const rel = (f, { p = path, toPath = fileURLToPath, cwd = process.cwd() } = {}) => {
   if (!f) return "";
-  const r = path.relative(process.cwd(), f.startsWith("file:") ? fileURLToPath(f) : f);
-  return r.split(path.sep).join("/");
+  const r = p.relative(cwd, f.startsWith("file:") ? toPath(f) : f);
+  return r.split(p.sep).join("/");
 };
 
 // The error a failing test carries: Node wraps a test's own error in an
@@ -54,9 +57,11 @@ function describeError(err) {
 
 // The test file a failure belongs to when the test was declared in a helper
 // (tests/browser/lib/…): the first *.test.mjs file in its error's stack.
-const testFileIn = (text) => {
-  const m = /(?:file:\/\/)?((?:[A-Za-z]:)?[^\s()'"]*?\.test\.mjs):\d+/.exec(text);
-  return m ? rel(m[1]) : "";
+// A stack names a file as a file: URL (file:///C:/… on Windows, where
+// leaving "file://" off would keep "/C:/…", not a path) or as a plain path.
+export const testFileIn = (text, opts) => {
+  const m = /(file:\/\/[^\s()'"]*?\.test\.mjs|(?:[A-Za-z]:)?[^\s()'"]*?\.test\.mjs):\d+/.exec(text);
+  return m ? rel(m[1], opts) : "";
 };
 
 const indent = (text, pad = "  ") => text.split(/\r?\n/).map((l) => (l ? pad + l : pad.trimEnd())).join("\n");

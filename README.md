@@ -3,7 +3,7 @@
 Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
 behind the whole dashboard: the colours and the animated layers (clouds, rain,
 snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 120 small pixel-art shows
+temperature and the time of day. Around holidays, 122 small pixel-art shows
 play on the dashboard cards themselves: presents by the tree at Christmas,
 the ball dropping at New Year, trick-or-treating at Halloween, the egg hunt
 at Easter. Characters walk on the card tops, jump from card to card and
@@ -14,7 +14,7 @@ nights without a holiday. More calendars are planned.
 | Calendar | Holiday shows | Regional shows |
 | --- | --- | --- |
 | Netherlands (`netherlands`) | 20 | 10 |
-| Germany (`germany`) | 6 | 0 |
+| Germany (`germany`) | 11 | 4 |
 | United States (`usa`) | 30 | 20 |
 | Romania (`romania`) | 26 | 8 |
 | France (`france`) | 8 | 0 |
@@ -389,13 +389,18 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `kerst-nl` | Kerst: the Christmas box from work, the long family dinner on the first day, visits on the second, the tree carried out afterwards | 24–28 Dec (days 25–26 Dec) |
 | `oud-en-nieuw-nl` | Oud en Nieuw: the queue at the oliebollen stall, the plate on the table, the clock striking twelve, the New Year's dive into the sea | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
 
-**Germany** (`germany`):
+**Germany** (`germany`; the regional shows name their region):
 
 | Id | Show | When |
 | --- | --- | --- |
+| `vogelhochzeit-de` | Vogelhochzeit (the Sorbs of Lusatia, in Saxony and Brandenburg): an empty plate on the windowsill on the eve, filled with pastry birds and sweets by the morning, the magpie bride and the raven groom leading the birds' wedding | 24–25 Jan (day 25 Jan) |
 | `karneval-de` | Karneval: ties cut, street parades, Rosenmontag, the straw doll taken away, purses washed on Ash Wednesday | Thursday before Lent to Ash Wednesday (Western Easter − 52 to − 46) |
+| `fastnacht-de` | Fasnet (Baden-Württemberg and Bavarian Swabia): carved wooden masks, the nightshirt parade and the fools' tree on Thursday, the children's carnival, the fools' leap on Monday, purses washed on Ash Wednesday | Wednesday before Lent to Ash Wednesday (days Western Easter − 52 to − 47) |
 | `ostern-de` | Ostern: twigs hung with painted eggs, the Easter fire on Saturday evening, the hare hiding eggs at dawn and the children's hunt | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
+| `eisheilige-de` | Eisheilige: a gardener reads the thermometer each morning and covers the pots on a frosty night; the plants go out after Cold Sophie (the same show as the Dutch IJsheiligen) | 11–16 May (days 11–15 May) |
+| `kindertag-de` | Kindertag, Children's Day (the eastern states): a kite, bubbles, hopscotch, balloons (the same show as the Romanian 1 Iunie) | 1 Jun |
 | `siebenschlaefer-de` | Siebenschläfertag: a dormouse lays today's sky out as a seven-week forecast | 27 Jun |
+| `weltkindertag-de` | Weltkindertag, World Children's Day (the western states and Thuringia): the same show as Kindertag | 20 Sep |
 | `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk, the bonfire where he shares his cloak, bread men (also in the Dutch calendar) | 10–11 Nov (day 11 Nov) |
 | `weihnachten-de` | Weihnachten: the Advent wreath and calendar, baking, the tree dressed on the 24th, children waiting at the closed door until the candles are lit, the goose on the 25th | 22–26 Dec (days 24–26 Dec) |
 | `silvester-de` | Silvester: lucky charms set out, doughnuts with one filled with mustard, metal pouring, glasses raised and small fireworks at midnight, a quiet first of January | 31 Dec – 1 Jan |
@@ -659,8 +664,9 @@ More open work is listed in [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Contributing
 
-- [dev/SEASONS.md](dev/SEASONS.md): adding a show (a holiday is four files:
-  the show, its two tests and its text for the "what's on today" card).
+- [dev/SEASONS.md](dev/SEASONS.md): adding a show (a holiday is five files:
+  the show, its two tests, its text for the "what's on today" card and its
+  review links).
 - [dev/DEVELOPER.md](dev/DEVELOPER.md): the build, the developer options, the
   shared machinery.
 - [tests/README.md](tests/README.md): running the unit and browser tests, and

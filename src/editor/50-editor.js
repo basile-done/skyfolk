@@ -16,8 +16,9 @@
 
 // The forms' schemas (Home Assistant's selector language). The whole-number
 // fields (the rhythm's minutes, the temperature bands) are the editor's own
-// (docs/DECISIONS.md, "Input rules": two digits, anything else dropped as it
-// arrives), and so are the countries and the lists.
+// (docs/DECISIONS.md, "Visual editor", "Number fields": two digits,
+// anything else dropped as it arrives), and so are the countries and the
+// lists.
 const NUM = (min, max, step, mode, unit) => ({ number: { min, max, step, mode, ...(unit ? { unit_of_measurement: unit } : {}) } });
 const SCHEMA = {
   weather: [

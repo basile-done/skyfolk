@@ -9,7 +9,8 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { quietArgs, wantsQuiet, QUIET_REPORTER } from "../tools/quiet.mjs";
-import { OUTPUT_LINES } from "../tools/quiet-reporter.mjs";
+import { OUTPUT_LINES, rel, testFileIn } from "../tools/quiet-reporter.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseLog } from "../tools/full-run.mjs";
 
 const FIXTURES = {
@@ -133,4 +134,21 @@ test("the npm scripts run the quiet commands, and the full run keeps its logs wh
   assert.equal(pkg["test:quiet"], "node tests/tools/quiet.mjs");
   const full = fs.readFileSync(new URL("../tools/full-run.mjs", import.meta.url), "utf8");
   assert.match(full, /delete process\.env\.SF_QUIET;/);
+});
+
+test("file names come out short on Windows too: a stack's file: URL is read as a URL, not as a path", () => {
+  // Windows, tried on any machine: Node's win32 path functions and Windows file: URLs
+  const WIN_DIR = path.win32.join("D:/", "build", "sf-quiet-ab12");
+  const win = { p: path.win32, toPath: (u) => fileURLToPath(u, { windows: true }), cwd: WIN_DIR };
+  const stack = "AssertionError [ERR_ASSERTION]: 1 !== 2\n    at TestContext.<anonymous> (file:///D:/build/sf-quiet-ab12/helper.test.mjs:3:94)";
+  assert.equal(testFileIn(stack, win), "helper.test.mjs");
+  assert.equal(testFileIn("    at file:///D:/build/sf-quiet-ab12/tests/browser/a%20b.test.mjs:1:1", win), "tests/browser/a b.test.mjs");
+  assert.equal(testFileIn(`    at ${path.win32.join(WIN_DIR, "x.test.mjs")}:2:3`, win), "x.test.mjs");
+  assert.equal(rel(path.win32.join(WIN_DIR, "lib", "helper.mjs"), win), "lib/helper.mjs");
+  assert.equal(rel("file:///D:/build/sf-quiet-ab12/fail.test.mjs", win), "fail.test.mjs");
+  // and on this machine
+  const here = path.join(process.cwd(), "tests", "unit", "x.test.mjs");
+  assert.equal(testFileIn(`    at ${pathToFileURL(here).href}:4:5`), "tests/unit/x.test.mjs");
+  assert.equal(testFileIn(`    at ${here}:4:5`), "tests/unit/x.test.mjs");
+  assert.equal(testFileIn("no test file here"), "");
 });

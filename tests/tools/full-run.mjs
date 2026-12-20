@@ -123,7 +123,7 @@ export function readUnitMarker(file = UNIT_MARKER) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return null; }
 }
 export const shardCommand = (n, count) => WORKFLOW.browser[2].replace(WORKFLOW_SHARD, `${n}/${count}`);
-// LOCAL_COUNT shards (300, one file or show each, about 200 not empty), by default LOCAL_JOBS (40) at a
+// LOCAL_COUNT shards (300, one file or show each, about 250 not empty), by default LOCAL_JOBS (40) at a
 // time with the GPU, one per three CPU threads without it; the first wave
 // starts STAGGER_SECONDS apart, and after it a shard that ends makes room
 // for the next at once. A shard of one file uses one browser (its second
@@ -309,8 +309,8 @@ async function main(argv) {
   // already), even when the caller asked for quiet test runs.
   delete process.env.SF_QUIET;
   // Playwright's Chromium (npm run test:setup, once), with the GPU by default:
-  // the frame-time checks then measure real drawing (docs/DECISIONS.md, "The
-  // full run is local"). The run stops when it is missing, rather than test
+  // the frame-time checks then measure real drawing (tests/README.md, "Decisions
+  // on the runs", "The full run is local"). The run stops when it is missing, rather than test
   // in another browser. SF_BROWSER=chromium runs it as GitHub Actions does:
   // the headless shell, no GPU, and CI=true, so the frame-time checks of
   // screens.test.mjs only report (a 4K page takes ~100 ms a frame there).

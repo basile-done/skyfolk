@@ -1,6 +1,6 @@
-// Skyfolk 0.3.1, the visual editor: built from src/editor/ by dev/build.mjs; do not edit.
+// Skyfolk 0.3.2, the visual editor: built from src/editor/ by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when somebody opens the card's editor, never for a dashboard (dev/EDITOR.md).
-export const version = "0.3.1";
+export const version = "0.3.2";
 export default function (K) {
 "use strict";
 const { $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn } = K;
@@ -345,8 +345,9 @@ const DROPPED = ["seasonal_run", "seasonal_pause"];
 // The sliders: [lowest, highest, step], the card's own ranges: the sky's
 // three strengths in whole percents (SKY_PERCENT, version 2 of each).
 const NUMBERS = Object.fromEntries(Object.entries(SKY_PERCENT).map(([k, [lo, hi]]) => [k, [lo, hi, 1]]));
-// The whole-number fields (docs/DECISIONS.md, "Input rules"): [lowest,
-// highest]; two digits, a minus sign only where the range goes below 0.
+// The whole-number fields (docs/DECISIONS.md, "Visual editor", "Number
+// fields"): [lowest, highest]; two digits, a minus sign only where the range
+// goes below 0.
 const WHOLE = { play_minutes: [1, 99], break_minutes: [1, 99] };
 const BAND_FIELD = BAND_RANGE;
 // The search is the only free text: never stored, at most this long.
@@ -452,7 +453,7 @@ function keptVersions(stored, out) {
   return Object.fromEntries(Object.entries(stored).filter(([n]) => !hasOwn(SETTINGS, n) && n !== "versions" && there(n)));
 }
 
-// ---- the whole-number fields (docs/DECISIONS.md, "Input rules")
+// ---- the whole-number fields (docs/DECISIONS.md, "Visual editor", "Number fields")
 // What a field keeps of what was typed or pasted: digits only, two at most,
 // and a leading minus sign where the field allows one (neg; the hyphen or
 // the true minus sign U+2212, kept as a hyphen). Anything else is dropped as
@@ -722,7 +723,7 @@ function advancedValue(cfg) {
 // The other names of each show in the language of its own country
 // ({ "paste-ro": ["Paști"] }), which the search finds: each
 // show file's `aka` (dev/SEASONS.md), written here by the build.
-const SHOW_AKA = {"anul-nou-ro":["Revelion"],"boboteaza-ro":["Botezul Domnului"],"bonfires-on-the-levee-us":["Christmas Eve Bonfires"],"bozic-rs":["Божић"],"carnaval-nl":["Vastelaovend"],"djurdjevdan-rs":["Ђурђевдан","Djurdjevdan"],"espirito-santo-pt":["Festas do Espírito Santo","Festas do Divino Espírito Santo"],"farolitos-us":["Luminarias"],"florii-ro":["Duminica Floriilor"],"guadalupe-us":["Día de la Virgen de Guadalupe","Feast of Our Lady of Guadalupe","Fiesta de Nuestra Señora de Guadalupe"],"independence-day-us":["Fourth of July","July 4th"],"jour-de-l-an-fr":["Nouvel An"],"karneval-de":["Fasching","Fastnacht"],"kerst-nl":["Kerstmis"],"labor-day-carnival-us":["West Indian Day Parade","West Indian American Day Carnival"],"lunar-new-year-us":["Chinese New Year","Tết","Seollal"],"maine-maple-sunday-us":["Maine Maple Weekend"],"mardi-gras-us":["Fat Tuesday"],"martinstag-de":["Sankt Martin","Sint-Maarten"],"martisor-ro":["1 Martie"],"mos-nicolae-ro":["Sfântul Nicolae"],"nikoljdan-rs":["Никољдан","Sveti Nikola","Свети Никола"],"noche-de-san-juan-us":["Víspera de San Juan"],"nova-godina-rs":["Нова година"],"opt-martie-ro":["Ziua Femeii"],"oud-en-nieuw-nl":["Oudejaarsavond","Nieuwjaar"],"pascha-us":["Pascha","Greek Orthodox Easter"],"passagem-de-ano-pt":["Ano Novo"],"paste-ro":["Paști"],"premier-mai-fr":["Fête du Travail"],"prvi-maj-rs":["Praznik rada","Први мај","Празник рада"],"quatorze-juillet-fr":["Fête nationale"],"ramazanski-bajram-novi-pazar-rs":["Рамазански бајрам (новопазарски таквим)","Ramazanski bajram (novopazarski takvim)"],"rosh-hashanah-us":["Rosh HaShanah"],"rusalii-ro":["Cincizecimea"],"sanziene-ro":["Drăgaica"],"sao-martinho-pt":["Magusto"],"sf-maria-ro":["Adormirea Maicii Domnului"],"sinterklaas-nl":["Pakjesavond"],"sretenje-rs":["Dan državnosti","Сретење","Дан државности"],"st-nicholas-day-us":["St. Nicholas Day"],"sveti-sava-rs":["Savindan","Свети Сава","Савиндан"],"three-kings-day-us":["Día de Reyes"],"unu-iunie-ro":["Ziua Copilului"],"vaskrs-rs":["Uskrs","Васкрс","Ускрс"],"vinte-e-cinco-de-abril-pt":["Dia da Liberdade"],"vrbica-rs":["Lazareva subota","Врбица","Лазарева субота"],"weihnachten-de":["Heiligabend"],"ziua-nationala-ro":["Ziua Națională"],"ramazanski-bajram-beograd-rs":["Рамазански бајрам (београдски таквим)","Ramazanski bajram (beogradski takvim)"]};
+const SHOW_AKA = {"anul-nou-ro":["Revelion"],"boboteaza-ro":["Botezul Domnului"],"bonfires-on-the-levee-us":["Christmas Eve Bonfires"],"bozic-rs":["Божић"],"carnaval-nl":["Vastelaovend"],"djurdjevdan-rs":["Ђурђевдан","Djurdjevdan"],"espirito-santo-pt":["Festas do Espírito Santo","Festas do Divino Espírito Santo"],"farolitos-us":["Luminarias"],"fastnacht-de":["Schwäbisch-alemannische Fastnacht","Fasnacht"],"florii-ro":["Duminica Floriilor"],"guadalupe-us":["Día de la Virgen de Guadalupe","Feast of Our Lady of Guadalupe","Fiesta de Nuestra Señora de Guadalupe"],"independence-day-us":["Fourth of July","July 4th"],"jour-de-l-an-fr":["Nouvel An"],"karneval-de":["Fasching","Fastnacht"],"kerst-nl":["Kerstmis"],"labor-day-carnival-us":["West Indian Day Parade","West Indian American Day Carnival"],"lunar-new-year-us":["Chinese New Year","Tết","Seollal"],"maine-maple-sunday-us":["Maine Maple Weekend"],"mardi-gras-us":["Fat Tuesday"],"martinstag-de":["Sankt Martin","Sint-Maarten"],"martisor-ro":["1 Martie"],"mos-nicolae-ro":["Sfântul Nicolae"],"nikoljdan-rs":["Никољдан","Sveti Nikola","Свети Никола"],"noche-de-san-juan-us":["Víspera de San Juan"],"nova-godina-rs":["Нова година"],"opt-martie-ro":["Ziua Femeii"],"oud-en-nieuw-nl":["Oudejaarsavond","Nieuwjaar"],"pascha-us":["Pascha","Greek Orthodox Easter"],"passagem-de-ano-pt":["Ano Novo"],"paste-ro":["Paști"],"premier-mai-fr":["Fête du Travail"],"prvi-maj-rs":["Praznik rada","Први мај","Празник рада"],"quatorze-juillet-fr":["Fête nationale"],"ramazanski-bajram-novi-pazar-rs":["Рамазански бајрам (новопазарски таквим)","Ramazanski bajram (novopazarski takvim)"],"rosh-hashanah-us":["Rosh HaShanah"],"rusalii-ro":["Cincizecimea"],"sanziene-ro":["Drăgaica"],"sao-martinho-pt":["Magusto"],"sf-maria-ro":["Adormirea Maicii Domnului"],"sinterklaas-nl":["Pakjesavond"],"sretenje-rs":["Dan državnosti","Сретење","Дан државности"],"st-nicholas-day-us":["St. Nicholas Day"],"sveti-sava-rs":["Savindan","Свети Сава","Савиндан"],"three-kings-day-us":["Día de Reyes"],"unu-iunie-ro":["Ziua Copilului"],"vaskrs-rs":["Uskrs","Васкрс","Ускрс"],"vinte-e-cinco-de-abril-pt":["Dia da Liberdade"],"vogelhochzeit-de":["Ptači kwas","Ptaškowa swajźba"],"vrbica-rs":["Lazareva subota","Врбица","Лазарева субота"],"weihnachten-de":["Heiligabend"],"ziua-nationala-ro":["Ziua Națională"],"eisheilige-de":["Eismänner","Kalte Sophie"],"kindertag-de":["Internationaler Kindertag"],"ramazanski-bajram-beograd-rs":["Рамазански бајрам (београдски таквим)","Ramazanski bajram (beogradski takvim)"],"weltkindertag-de":["Kindertag"]};
 // Text folded for the search: lower case, accents dropped, a hyphen read as
 // a space, the ʻokina and apostrophes dropped ("Sânziene" → "sanziene",
 // "Oud-en-Nieuw" → "oud en nieuw", "Hawaiʻi" → "hawaii", "d'Agonia" → "dagonia").
@@ -1779,8 +1780,9 @@ class PreviewFrame {
 
 // The forms' schemas (Home Assistant's selector language). The whole-number
 // fields (the rhythm's minutes, the temperature bands) are the editor's own
-// (docs/DECISIONS.md, "Input rules": two digits, anything else dropped as it
-// arrives), and so are the countries and the lists.
+// (docs/DECISIONS.md, "Visual editor", "Number fields": two digits,
+// anything else dropped as it arrives), and so are the countries and the
+// lists.
 const NUM = (min, max, step, mode, unit) => ({ number: { min, max, step, mode, ...(unit ? { unit_of_measurement: unit } : {}) } });
 const SCHEMA = {
   weather: [

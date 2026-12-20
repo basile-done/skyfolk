@@ -1,0 +1,14 @@
+{
+  "id": "kindertag-de",
+  "show": "unu-iunie-ro",
+  "name": "Kindertag",
+  "aka": ["Internationaler Kindertag"],
+  "cultures": ["germany"],
+  "region": "the eastern states",
+  "date": ["fixed", 6, 1],
+  "parts": {
+    "lead": 0,
+    "after": 0
+  },
+  "since": "0.3.3"
+}
