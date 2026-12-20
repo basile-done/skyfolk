@@ -1,46 +1,22 @@
 // osterraederlauf-de: Osterräderlauf, the burning Easter wheels of Lügde (Holy Saturday: the soaked oak wheels are hauled out of the Emmer and stand to dry; Easter Sunday: a quiet journey to the meadow, the cart ride through the old town, and at dusk the straw-packed wheel is lit and rolls down the dark Osterberg slope into the catch nets)
 //
-// One wheel scene stands on one kept card (the paasvuren stack pattern):
-// the river bank first, then the hill. The date keeps what it has seen
-// (hauled, out, dried, packed, rolled), marked as each step begins, so a
-// later window carries on and nothing runs backwards. Every figure stays
-// on the stage card, beside the decoration's real box (propLeg), clear of
-// it; whoever has no room there is left out. The heart is one picture: a
-// man-high oak wheel, its cross spokes dark inside the flames, rolling at
-// matching speed down a dark green slope into the nets; the straw burns,
-// the oak does not, and nothing flashes.
-//
-// The story (plan() decides; the unit tests pin it down):
-//   Holy Saturday: small hours a watchman by the half-sunk wheel; dawn and
-//     morning two haulers on a rope, the wheel rising and coming out onto
-//     the bank; afternoon the wet wheel rolled along the bank; dusk it is
-//     lifted onto its drying trestle; evening the dried wheel on the
-//     trestle with its lantern checker. The haul-out is the custom's own
-//     day; its hours are the show's own, quiet and plain.
-//   Easter Sunday: small hours the trestle wheel with its watchman; dawn
-//     the bare wheel rolled a path strip; morning the rod bundle lifted to
-//     the wheel at the meadow edge, a child watching; afternoon the bare
-//     wheels on a horse cart through the old town with helpers behind;
-//     dusk the packing with straw and hazel rods at the hilltop and the
-//     first roll when the packing is done; evening the whole run again for
-//     the next wheel, until the nets hold their wheels and two adults
-//     stand by the embers. Dawn, morning and the small hours are the
-//     show's own scenes; the weather's changes are the show's own too.
-// Weather: LOOKS on the people and windOf for the smoke and flames; rain,
-// snow and wet wood take two tries at the lighting and halve the glow; fog
-// makes the burning wheel mostly a travelling glow; snow leaves the dark
-// track on the slope; a slip on ice once on a long walk; cold breath; heat
-// shades and a smaller glow; a hurry in wild weather.
+// One wheel scene on one kept card: river bank, then hill. The date keeps
+// what it has seen (hauled, out, dried, rolled); the stage only moves forward.
+// Figures stand by the stage wheel's box (propLeg), clear of it and each other.
+// Every dusk/evening sequence rolls a whole wheel; `rolled` (counted at a
+// roll's end) only counts burnt wheels by the nets, two at most. Hours and
+// weather changes are the show's own: LOOKS; windOf leans the smoke; rain is
+// slow to catch with a smaller glow; fog pales slope and nets; snow leaves
+// the dark track; freezing breath and one slip; heat shades.
 
 const OR_PAL = {
   ...PAL, ...EMBER,
   c: "#33241a", t: "#6e5636", q: "#8a7048", p: "#274d2e", m: "#4f7f4a",
   G: "#5a6b7a", i: "#27344f", x: "#5b6b3a", j: "#c7ccd4", z: "#7a6a55", M: "#c9a227",
-}; // c wet oak, t q hazel, p m slope greens, G slate coat, i navy, x olive, j grey hair, z tan trousers, M mustard
+  e: "#cf6a22", R: "#b83a1c",
+}; // c wet oak, t/q hazel, p/m greens, e deep orange, R red tip; rest plain clothes/hair
 
-// ---- people: the adult 12 x 16 and the child 10 x 13, facing right.
-// Frames: walk 0-3, jump 4, slip 5, stand 6, reach 7 (the front arm out),
-// up 8 (both arms raised), carry 9 and 10 (the laden walk, a.carry).
+// ---- people: adult 12x16, child 10x13, facing right. Frames: walk 0-3, jump 4, slip 5, stand 6, reach 7, up 8, laden 9-10.
 const A_TOP = ["....HHHH....", "...HHHHHH...", "...Hsssss...", "...Hsssks...", "....ssss....", "...JJJJJJ...", "..JJJJJJJJ..", "..JJJJJJJs..", "..sJJJJJJ...", "...JJJJJJ...", "...JJJJJJ...", "...LLLLLL..."];
 const A_STAND = ["...LL..LL...", "...LL..LL...", "...LL..LL...", "..BBB..BBB.."];
 const A_LEGS = [
@@ -63,28 +39,22 @@ const K_ARMS = [{}, {}, {}, {}, { 5: "s.JJJJJJ.s", 6: ".JJJJJJJJ." }, { 7: "sJJJ
 K_ARMS.push(K_ARMS[9]);
 const KIND = K_ARMS.map((a, i) => [...fr(K_TOP, a), ...(K_LEGS[i] || K_STAND)]);
 const SLIPF = 5, STAND = 6, REACH = 7, UP = 8, CARRY = 9;
-// Who wears what: [grid, hair, coat, trousers]. Plain work clothes.
+// Who wears what: [grid, hair, coat, trousers], plain work clothes.
 const PEOPLE = {
   helpA: ["adult", "b", "G", "a"], helpB: ["adult", "k", "i", "z"], watch: ["adult", "j", "x", "k"], kind: ["kind", "a", "M", "u"],
 };
 const GRIDS = { adult: ADULT, kind: KIND };
 const people = (who) => { const [g, H, J, L] = PEOPLE[who]; return tint(GRIDS[g], { H, J, L, B: "k" }); };
 
-// ---- carried things: a rope (held out in front), a straw bundle, hazel
-// rods, a rope coil and a lantern. Where each sits on an adult (painted px).
+// ---- carried things: rope, straw bundle, hazel rods, lantern (held at HOLD px).
 const ROPE = ["...............", "qqqqqqqqqqqqq..", ".qqqqqqqqqq.q..", "...........q..."];
 const STRAW = ["y..l..y.l.", "ylylyyllyl", "lyylylylyy", "ylyylyylyl"];
 const RODS = ["q..q..q.", "q..q..q.", ".t..t..t", ".t..t..t", "..ttt..."];
-const COIL = [".qqqqqq.", "q.q..q.q", "q.q..q.q", ".qqqqqq."];
 const LANTERN = ["aaaa..", "...k..", "..kkk.", "..kFk.", "..kFk.", "..kkk."];
-const HOLD = { rope: [18, 14], straw: [14, 16], rods: [18, 10], coil: [16, 18], lantern: [20, 14] };
+const HOLD = { rope: [18, 14], straw: [14, 16], rods: [18, 10], lantern: [20, 14] };
 const LANTERN_GLOW = [26, 23];
 
-// ---- the wheels. The bare, wet, packed and burnt wheels are 17 x 17
-// (a rim of radius 7 about (8, 8): man-high beside a 16-row adult); the
-// burning wheel is 25 x 19 with the same rim about (16, 10) and its flames
-// streaming behind it (to the left, the way it does not roll) and over the
-// top. Spokes, rim and hub are always drawn over the fill, dark.
+// ---- wheels 19x19, rim radius 8 (as tall as the 16-row adult); wet/bare have a 45-degree second frame so a moved wheel turns.
 const hsh = (x, y, k = 0) => (((x + 7) * 73856093) ^ ((y + 3) * 19349663) ^ ((k + 1) * 83492791)) >>> 0;
 function wheelDisc(g, cx, cy, r, fillAt) {
   for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
@@ -107,68 +77,95 @@ function wheelCross(g, cx, cy, r, rot, rim, spoke) {
   for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) px(g, x, y, rim);
 }
 function wheelFrame(kind, rot = 0) {
-  const g = grid(17, 17), cx = 8, cy = 8, r = 7;
-  if (kind === "packed") wheelDisc(g, cx, cy, r, (x, y) => "ylyl"[hsh(x, y, 1) % 4]);
-  else if (kind === "burnt") wheelDisc(g, cx, cy, r, (x, y) => (hsh(x, y, 2) % 9 === 0 ? "E" : "A"));
-  const dark = kind === "wet" || kind === "burnt", rim = dark || kind === "packed" ? "c" : "b";
+  const g = grid(19, 19), cx = 9, cy = 9, r = 8;
+  if (kind === "burnt") wheelDisc(g, cx, cy, r, (x, y) => (hsh(x, y, 2) % 9 === 0 ? "E" : "A"));
+  const dark = kind === "wet" || kind === "burnt", rim = dark ? "c" : "b";
   wheelCross(g, cx, cy, r, rot, rim, rim);
-  if (kind === "packed") for (const [x, y] of [[3, 5], [4, 3], [8, 2], [12, 3], [13, 5], [13, 9], [12, 12], [3, 10], [5, 12], [11, 4]]) px(g, x, y, "q");
-  if (kind === "packed") for (const a of [0.4, 1.5, 2.6, 3.7, 4.8, 5.9]) px(g, Math.round(cx + 8 * Math.cos(a)), Math.round(cy + 8 * Math.sin(a)), "y");
-  if (kind === "wet") for (const x of [5, 8, 11]) px(g, x, 16, "v");
+  if (kind === "wet") for (const x of [6, 9, 12]) px(g, x, 18, "v");
   return out(g);
 }
-const WHEEL_WET = [wheelFrame("wet")], WHEEL_BARE = [wheelFrame("bare")], WHEEL_PACKED = [wheelFrame("packed")], WHEEL_BURNT = [wheelFrame("burnt")];
-// The burning wheel, four turns of the cross. Flame fills the gaps; the
-// dark rim, spokes and hub stay readable over it.
-function burnFrame(step) {
-  const g = grid(25, 19), cx = 16, cy = 10, r = 7, rot = (step * Math.PI) / 8;
-  wheelDisc(g, cx, cy, r, (x, y, d) => (d > r - 1.5 || hsh(x, y, 3 + step) % 5 === 0 ? "E" : hsh(x, y, 7) % 3 ? "E" : "F"));
-  // tongues streaming behind (left), longest level with the hub, and over the top
-  for (let y = cy - 5; y <= cy + 5; y++) {
-    const len = Math.round(9 - Math.abs(y - cy) * 1.4) + (hsh(y, step, 5) % 2);
-    for (let i = 0; i < len; i++) { const x = cx - r - i; if (x >= 0) px(g, x, y, i < 2 ? "F" : "E"); }
+const WHEEL_WET = [wheelFrame("wet"), wheelFrame("wet", Math.PI / 4)];
+const WHEEL_BARE = [wheelFrame("bare"), wheelFrame("bare", Math.PI / 4)];
+const WHEEL_BURNT = [wheelFrame("burnt")];
+// Lit sheet 34x25, rim about (20,13) r8, one actor in every state: 0-1 bare, 2-3 straw-packed (straw between spokes, hazel over), 4-7 burning (opaque flames, red tips, trail behind).
+function litFrame(kind, step = 0) {
+  const g = grid(34, 25), cx = 20, cy = 13, r = 8, rot = (step * Math.PI) / 4;
+  if (kind === "packed") {
+    wheelDisc(g, cx, cy, r, (x, y) => "ylyl"[hsh(x, y, 1) % 4]);
+  } else if (kind === "burn") {
+    wheelDisc(g, cx, cy, r, (x, y, d) => ((d > 5 && d < 7) ? "e" : d < 4 && hsh(x, y, 5 + step) % 2 ? "F" : hsh(x, y, 9 + step) % 9 === 0 ? "F" : "E"));
+    // tongues all round, red at the tip; longer over the top
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2, top = Math.sin(a) < -0.4;
+      const len = (top ? 3 : 2) + (hsh(i, step, 3) % 3);
+      for (let j = 1; j <= len; j++) {
+        const x = Math.round(cx + (r + j) * Math.cos(a)), y = Math.round(cy + (r + j) * Math.sin(a));
+        if (x < 0 || y < 0 || x >= 34 || y >= 25) continue;
+        if (hsh(i, j, 4 + step) % 5 === 0 && j > 1) continue;
+        px(g, x, y, j === len ? "R" : j === 1 ? "F" : "E");
+      }
+    }
+    // trail behind: longest at the hub, red far tip
+    for (let y = cy - 5; y <= cy + 5; y++) {
+      const len = Math.max(2, 11 - Math.abs(y - cy)) + (hsh(y, step, 6) % 2);
+      for (let i = 0; i < len; i++) {
+        const x = cx - r - i;
+        if (x >= 0) px(g, x, y, i === len - 1 ? "R" : i < 2 ? "F" : "E");
+      }
+    }
   }
-  for (const [x, h] of [[13, 3], [16, 4], [19, 3]]) for (let j = 0; j < h; j++) px(g, x + (j > 1 ? 1 : 0), cy - r - j, j === h - 1 ? "F" : "E");
-  wheelCross(g, cx, cy, r, rot, "c", "c");
+  const rim = kind === "bare" ? "b" : "c";
+  wheelCross(g, cx, cy, r, rot, rim, rim);
+  if (kind === "packed") {
+    // hazel rods over the straw: rim arcs and bundles between spokes
+    for (const a of [0.3, 1.2, 2.1, 3.0, 3.9, 4.8, 5.7]) px(g, Math.round(cx + 8 * Math.cos(a)), Math.round(cy + 8 * Math.sin(a)), "q");
+    for (const [x, y] of [[15, 8], [16, 6], [24, 7], [25, 9], [24, 18], [16, 19], [15, 17], [23, 12]]) px(g, x, y, "q");
+    for (const a of [0.8, 2.4, 4.0, 5.6]) px(g, Math.round(cx + 5 * Math.cos(a)), Math.round(cy + 5 * Math.sin(a)), "q");
+  }
   return out(g);
 }
-const WHEEL_BURN = [0, 1, 2, 3].map(burnFrame);
-const BURN_C = [16, 10]; // the burning wheel's centre, art px
+const WHEEL_LIT = [litFrame("bare"), litFrame("bare", 1), litFrame("packed"), litFrame("packed", 1),
+  litFrame("burn", 0), litFrame("burn", 1), litFrame("burn", 2), litFrame("burn", 3)];
+const LIT_C = [20, 13]; // the lit sheet's rim centre, art px
+// CSS px from a ringed sprite's foot to its rim bottom (2 px per art px, plus the ring).
+const SMALL_BELOW = 4, LIT_BELOW = 10;
 
-// ---- the horse cart, 46 x 24, facing right: horse in profile pulling a
-// bed with two bare wheels upright on it and the driver aboard. Two
-// frames: the horse's legs step and the bed wheels' spokes turn.
-function cartWheel(g, cx, cy, r, rot) {
-  for (let deg = 0; deg < 360; deg += 6) { const a = (deg * Math.PI) / 180; px(g, Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a)), "a"); }
-  for (let k = 0; k < 4; k++) { const a = rot + (k * Math.PI) / 2; line(g, cx, cy, Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a)), "a"); }
+// ---- horse cart 56x28 facing right: horse in front, shafts between, driver aboard, one big bare oak wheel on the bed.
+function cartWheel(g, cx, cy, r, rot, rim = "a") {
+  for (let deg = 0; deg < 360; deg += 6) { const a = (deg * Math.PI) / 180; px(g, Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a)), rim); }
+  for (let k = 0; k < 4; k++) { const a = rot + (k * Math.PI) / 2; line(g, cx, cy, Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a)), rim); }
   px(g, cx, cy, "k");
 }
 function cartFrame(step) {
-  const g = grid(46, 24);
-  // horse: body, neck and head up at the right of the horse, mane dark
-  for (let y = 8; y <= 13; y++) for (let x = 3; x <= 19; x++) px(g, x, y, y === 8 ? "t" : "b");
-  for (const [x, y] of [[13, 6], [14, 5], [15, 4], [16, 3], [17, 3], [18, 3], [19, 4], [20, 5], [20, 6], [19, 7], [18, 7], [17, 6], [15, 7]]) px(g, x, y, "b");
-  for (const [x, y] of [[13, 6], [14, 5], [15, 4], [16, 3]]) px(g, x - 1, y, "k");
-  px(g, 19, 5, "k"); hl(g, 18, 21, 7, "t"); px(g, 20, 8, "t"); // eye, muzzle
-  const legs = step ? [[5, 23], [8, 21], [14, 22], [17, 23]] : [[5, 21], [8, 23], [14, 23], [17, 21]];
-  for (const [x, foot] of legs) { line(g, x, 13, x + (foot > 21 ? 1 : 0), foot - 1, "b"); px(g, x + (foot > 21 ? 1 : 0), foot - 1, "k"); }
-  px(g, 3, 9, "k"); px(g, 2, 10, "k"); // tail
-  line(g, 20, 10, 26, 12, "a"); line(g, 19, 12, 26, 13, "a"); // shafts
-  // bed and its frame
-  for (let y = 13; y <= 16; y++) for (let x = 26; x <= 44; x++) px(g, x, y, y === 13 ? "q" : "t");
-  for (let x = 26; x <= 44; x += 4) px(g, x, 13, "c");
-  hl(g, 26, 44, 12, "a");
-  // the bare wheels upright on the bed, their crosses showing
-  cartWheel(g, 31, 7, 4, step ? Math.PI / 4 : 0); cartWheel(g, 40, 7, 4, step ? Math.PI / 4 : 0);
-  // the driver aboard, cap on, facing the horse
-  for (const [x, y, ch] of [[29, 2, "k"], [30, 2, "k"], [31, 2, "k"], [29, 3, "s"], [30, 3, "s"], [31, 3, "s"], [32, 3, "s"], [30, 4, "s"], [29, 5, "G"], [30, 5, "G"], [31, 5, "G"], [32, 5, "G"], [29, 6, "G"], [30, 6, "G"], [31, 6, "G"], [32, 6, "s"], [29, 7, "a"], [30, 7, "a"], [31, 7, "a"]]) px(g, x, y, ch);
-  // the bed's own wheels, turning
-  cartWheel(g, 30, 19, 4, step ? Math.PI / 4 : 0); cartWheel(g, 41, 19, 4, step ? Math.PI / 4 : 0);
+  const g = grid(56, 28);
+  // bed at the left, its wheels on the ground
+  for (let y = 15; y <= 18; y++) for (let x = 2; x <= 27; x++) px(g, x, y, y === 15 ? "q" : "t");
+  for (let x = 2; x <= 27; x += 4) px(g, x, 15, "c");
+  hl(g, 2, 27, 14, "a");
+  px(g, 2, 13, "a"); px(g, 2, 14, "a"); px(g, 27, 13, "a"); px(g, 27, 14, "a");
+  cartWheel(g, 9, 22, 5, step ? Math.PI / 4 : 0); cartWheel(g, 23, 22, 5, step ? Math.PI / 4 : 0);
+  // one big bare oak wheel standing on the bed, cross showing
+  cartWheel(g, 11, 8, 6, 0, "c");
+  // driver aboard at the bed's front, facing the horse
+  for (const [x0, x1, y, ch] of [[21, 24, 2, "k"], [21, 25, 3, "s"], [21, 24, 5, "G"], [21, 25, 6, "G"], [21, 24, 7, "G"], [21, 24, 8, "a"], [22, 25, 9, "a"], [23, 24, 12, "a"], [23, 23, 13, "a"]]) hl(g, x0, x1, y, ch);
+  px(g, 23, 4, "s"); px(g, 25, 7, "s"); px(g, 26, 8, "s"); px(g, 25, 13, "k"); px(g, 26, 13, "k");
+  line(g, 26, 8, 44, 6, "a"); // reins to the horse's head
+  // shafts from bed front to horse
+  line(g, 27, 15, 33, 13, "a"); line(g, 27, 17, 34, 16, "a");
+  // horse in front: body, neck, head up at the right, mane dark
+  for (let y = 11; y <= 16; y++) for (let x = 32; x <= 49; x++) px(g, x, y, y === 11 ? "t" : "b");
+  for (const [x, y] of [[42, 10], [43, 9], [44, 7], [45, 5], [46, 4], [47, 3], [48, 3], [49, 3], [50, 4], [51, 5], [52, 6], [52, 7], [51, 8], [50, 9], [48, 10], [46, 10], [44, 11]]) px(g, x, y, "b");
+  for (const [x, y] of [[42, 10], [43, 8], [44, 6], [45, 4]]) px(g, x - 1, y, "k");
+  px(g, 46, 2, "b"); px(g, 50, 5, "k"); px(g, 52, 8, "t"); // ear, eye, muzzle
+  for (let y = 11; y <= 16; y++) px(g, 37, y, "a"); // harness strap
+  const legs = step ? [[33, 26], [36, 24], [45, 24], [48, 26]] : [[33, 24], [36, 26], [45, 26], [48, 24]];
+  for (const [x, foot] of legs) { line(g, x, 16, x + (foot > 24 ? 1 : 0), foot - 1, "b"); px(g, x + (foot > 24 ? 1 : 0), foot - 1, "k"); }
+  px(g, 31, 12, "k"); px(g, 30, 14, "k"); px(g, 30, 16, "k"); // tail
   return out(g);
 }
 const CART = [cartFrame(0), cartFrame(1)];
 
-// ---- the catch net (18 x 14) and a drying trestle (20 x 10).
+// ---- catch net (18x14) and drying trestle (20x10).
 const NET = (() => {
   const g = grid(18, 14);
   for (let y = 0; y < 14; y++) { px(g, 0, y, "b"); px(g, 17, y, "b"); }
@@ -189,31 +186,24 @@ const over = (frames) => PV(frames, { ring: false });
 const ART = {
   ...Object.fromEntries(Object.keys(PEOPLE).map((who) => [who, PV(people(who))])),
   ...Object.fromEntries(Object.entries(GRIDS).flatMap(([g, f]) => [[`${g}Snow`, over(snowTop(f, { rel: true }))], [`${g}Shades`, over(shadesOn(f, shadesAt([], true)))]])),
-  wheelWet: PV(WHEEL_WET), wheelBare: PV(WHEEL_BARE), wheelPacked: PV(WHEEL_PACKED), wheelBurnt: PV(WHEEL_BURNT), wheelBurn: PV(WHEEL_BURN),
+  wheelWet: PV(WHEEL_WET), wheelBare: PV(WHEEL_BARE), wheelBurnt: PV(WHEEL_BURNT), wheelLit: PV(WHEEL_LIT),
   cart: PV(CART), cartSnow: over(snowTop(CART, { rel: true })),
   net: PV(NET), trestle: PV(TRESTLE),
-  rope: PV([ROPE]), straw: PV([STRAW]), rods: PV([RODS]), coil: PV([COIL]), lantern: PV([LANTERN]),
+  rope: PV([ROPE]), straw: PV([STRAW]), rods: PV([RODS]), lantern: PV([LANTERN]),
 };
 const sprites = lazyArt(ART);
 
-// ---- the plan (pure; the unit tests pin it down)
-// st: what this date has seen: hauled, out, dried, packed, rolled (count).
-// → { part, cell, scene, stage (the hero box's first picture), landed,
-// rollIt, top, tries, glow, wind, lean, snow, kid, slipRisk, look }
+// ---- plan (pure): st holds hauled/out/dried/rolled; rolled never stops the run, it only counts burnt wheels (max two).
 const GLOW_MAX = 96;
 const glowOf = (ctx) => {
   const f = ctx.family, base = f === "fog" ? GLOW_MAX : f === "rain" || WILD(f) ? 48 : lampsLit(ctx) ? 84 : 64;
   return Math.round(ctx.band === "hot" ? base * 0.8 : base);
 };
-const dryWet = (ctx) => (ctx.wet || 0) > 0 && !["rain", "storm", "snow", "exceptional"].includes(ctx.family);
 function plan(ctx, st = {}) {
   const f = ctx.family, c = cell(ctx), part = ctx.part;
-  const rolled = Math.min(3, st.rolled || 0);
   const w = {
-    part, cell: c, tries: f === "rain" || f === "storm" || f === "snow" || dryWet(ctx) ? 2 : 1, glow: glowOf(ctx),
-    wind: windOf(ctx), lean: -EMBER_LEAN[windOf(ctx)] || 0, snow: f === "snow",
-    kid: false, slipRisk: ctx.band === "freezing" && f !== "snow" && f !== "rain" && f !== "storm",
-    look: skyLook(ctx, { warm: part === "day" && c >= 4 }), landed: 0, rollIt: false, top: "none",
+    part, cell: c, glow: glowOf(ctx), snow: f === "snow",
+    look: skyLook(ctx, { warm: part === "day" && c >= 4 }), landed: Math.min(2, st.rolled || 0), top: "none",
   };
   if (part === "lead") {
     if (c === 0) return { ...w, scene: "watchSunk", stage: "riverSunk" };
@@ -224,16 +214,21 @@ function plan(ctx, st = {}) {
     return { ...w, scene: "trestleWatch", stage: "trestle" };
   }
   if (c === 0) return { ...w, scene: "trestleWatch", stage: "trestle" };
-  if (c === 1) return { ...w, scene: "pathRoll", stage: "path", kid: false };
-  if (c === 2) return { ...w, scene: "meadowRods", stage: "meadow", kid: true };
+  if (c === 1) return { ...w, scene: "pathRoll", stage: "path" };
+  if (c === 2) return { ...w, scene: "meadowRods", stage: "meadow" };
   if (c === 3) return { ...w, scene: "cartRide", stage: "street" };
-  const rollIt = rolled < 3;
-  return { ...w, scene: "packRun", stage: "hill", landed: rolled, rollIt, top: rollIt ? "packed" : "none" };
+  return { ...w, scene: "packRun", stage: "hill", top: "bare" };
 }
-// Where a figure stands beside a box on leg L: `pref` side first (44 px
-// clear of the box edge at dist), then the other side when that side has
-// no room, always 36 px from the spots already taken and inside the leg.
-// Never clamped onto the box or another figure: no room, no figure.
+// A sequence begins from its phase's picture, moved forward only by what the date has seen.
+const STAGE_RANK = { riverSunk: 0, riverHaul: 1, bank: 2, trestle: 3 };
+const RANK_STAGE = ["riverSunk", "riverHaul", "bank", "trestle"];
+function stageFor(p, st = {}) {
+  if (p.part !== "lead") return p.stage;
+  const prog = st.dried ? 3 : st.out ? 2 : st.hauled ? 1 : 0;
+  return RANK_STAGE[Math.max(STAGE_RANK[p.stage] ?? 0, prog)];
+}
+const offFor = (stage, st = {}) => (stage === "riverHaul" ? (st.hauled ? 12 : 0) : stage === "bank" ? (st.out ? 16 : st.hauled ? 12 : 0) : 0);
+// A figure's clear spot beside a box on a leg: preferred side first, then the side with room; never clamped onto box or figure.
 function spotFor(box, L, pref, dist, taken = []) {
   const half = 15, cx = box.x + box.w / 2;
   for (const s of [pref, -pref]) {
@@ -244,120 +239,155 @@ function spotFor(box, L, pref, dist, taken = []) {
   }
   return null;
 }
-const onLegX = (L, x) => Math.max(Math.min(L.x0, L.x1), Math.min(Math.max(L.x0, L.x1), x));
 
-// ---- the hero box: one stage picture on one card, drawn from box.data
-// (stage, off, landed, top, rodsOn, coil, snow, fog). The slope surface
-// runs highest at the box's left (where the packed wheel stands) down to
-// the card top at the nets on the right.
-const BOX_H = 96;
-const slopeY = (box, x) => box.y + box.h * (0.4 + 0.57 * Math.max(0, Math.min(1, (x - box.x) / box.w)));
+
+// ---- hero box on one card (data: stage/off/wf/landed/top/rodsOn/rope/snow/fog): nearly the whole widest card, packers' bay at its left; slope falls 50px+ from wheel start to stop.
+const BOX_H = 104;
+const END_INSET = 103; // the stopping wheel's centre from the box's right edge
+const startInsetOf = (W) => (W >= 270 ? 52 : 44);
+const hillGeom = (W) => {
+  const start = startInsetOf(W), end = W - END_INSET, nets = end + 33;
+  return { start, end, nets, burnt: [nets + 33, nets + 51] };
+};
+function slopeYCore(W, H, x) {
+  const s = startInsetOf(W), e = W - END_INSET, y1 = 0.42 * H, y2 = 0.94 * H;
+  if (x <= s) return H * (0.38 + (0.04 * Math.max(0, x)) / Math.max(1, s));
+  if (x >= W) return 0.96 * H;
+  if (x <= e) return y1 + ((y2 - y1) * (x - s)) / Math.max(1, e - s);
+  return y2 + ((0.96 * H - y2) * (x - e)) / Math.max(1, W - e);
+}
+const slopeY = (box, x) => box.y + slopeYCore(box.w, box.h, x - box.x);
+function wheelCxRel(b, W) {
+  const off = b.off || 0;
+  if (b.stage === "riverSunk" || b.stage === "riverHaul") return Math.round(W * 0.3) + off;
+  if (b.stage === "trestle") return Math.round(W * 0.42);
+  if (b.stage === "bank") return Math.round(W * 0.42) + off;
+  if (b.stage === "hill") return hillGeom(W).start;
+  return Math.round(W * 0.4) + off; // path, meadow
+}
 function heroHtml(box) {
-  const S = sprites(), b = box.data, W = box.w, H = box.h, off = b.off || 0;
-  const div = (style, inner = "") => `<div style="position:absolute;${style}">${inner}</div>`;
-  const ground = div(`left:0;bottom:0;width:${W}px;height:10px;background:#4f7f4a`);
+  const S = sprites(), b = box.data, W = box.w, H = box.h, snow = b.snow, fog = b.fog;
+  const div = (s, i = "") => `<div style="position:absolute;${s}">${i}</div>`;
+  const cx = wheelCxRel(b, W), wf = b.wf || 0;
+  const sw = (sp, f, c, rb, st = "") => frameHtml(sp, f, Math.round(c - sp.w / 2), Math.round(rb - (sp.h - SMALL_BELOW)), { style: st });
+  const J = (i, k) => (hsh(i, 7, k) % 5) - 2;
+  const dots = (n, w, hgt, seed, cw, ch, cols) => {
+    let t = "";
+    for (let i = 0; i < n; i++) t += div(`left:${Math.round(((i + 0.5) * w) / n) + ((hsh(i, seed, 1) % 13) - 6)}px;top:${2 + (hsh(i, seed, 2) % Math.max(2, hgt - 4))}px;width:${cw}px;height:${ch}px;background:${cols[i % cols.length]}`);
+    return t;
+  };
+  const grass = (x0, w, hgt, seed) => {
+    let pts = `0 ${Math.round(hgt * 0.55 + J(0, seed))}px`;
+    for (let x = 16; x < w; x += 16) pts += `, ${x}px ${Math.round(hgt * 0.55 + J(x >> 4, seed))}px`;
+    pts += `, ${w}px ${Math.round(hgt * 0.55 + J(99, seed))}px, ${w}px 100%, 0 100%`;
+    return div(`left:${x0}px;bottom:0;width:${w}px;height:${hgt}px;background:${snow ? "linear-gradient(#fff,#dfe8f0)" : "linear-gradient(#5d8f52,#40683c)"};clip-path:polygon(${pts})`, dots(Math.max(1, Math.floor(w / 22)), w, hgt, seed, 3, 5, [snow ? "#aebfd0" : "#2e6638"]));
+  };
+  const river = (x0, w) => {
+    let reeds = "";
+    for (let i = 0; i < 5; i++) { const rh = 9 + (hsh(i, 9, i) % 6); reeds += div(`left:${i * 3}px;top:${18 - rh}px;width:2px;height:${rh}px;background:${snow ? "#6d7f8c" : "#2e5d33"};border-top:2px solid ${snow ? "#8fa3b3" : "#7a5c38"}`); }
+    const water = snow ? "repeating-linear-gradient(to bottom,#7d9cbd 0 3px,#6d8cae 3px 5px,#5f7fa3 5px 9px)" : "repeating-linear-gradient(to bottom,#54799f 0 3px,#45688f 3px 5px,#3d5a80 5px 9px)";
+    return div(`left:${x0}px;bottom:0;width:${w}px;height:20px;background:${water}`, div(`left:0;top:0;width:${w}px;height:2px;background:${snow ? "#e8f2fa" : "#a8c8ec"}`) + dots(4, w, 20, 3, 12, 2, [snow ? "#eef6fd" : "#a8c8ec"]))
+      + div(`left:${x0 + w - 6}px;bottom:10px;width:14px;height:18px`, reeds);
+  };
   let h = "";
-  if (b.stage === "riverSunk" || b.stage === "riverHaul") {
-    const sp = S.wheelWet, wx = Math.round(W * 0.3) - sp.w / 2 + off, wy = H - 6 - sp.h + (b.stage === "riverHaul" ? 6 : 0);
-    h += div(`left:0;bottom:0;width:${Math.round(W * 0.62)}px;height:20px;background:#3d5a80;border-top:2px solid #a8c8ec`);
-    h += div(`left:${Math.round(W * 0.62)}px;bottom:0;width:${W - Math.round(W * 0.62)}px;height:10px;background:#4f7f4a`);
-    if (b.stage === "riverHaul") {
-      const rx = wx + sp.w - 4, ry = wy + sp.h - 22;
-      h += div(`left:${rx}px;top:${ry}px;width:96px;height:3px;background:#6e5636;transform:rotate(-16deg);transform-origin:0 50%`);
-      h += frameHtml(sp, 0, wx, wy, { style: "transform:rotate(-12deg)" });
-    } else h += frameHtml(sp, 0, wx, wy);
-  } else if (b.stage === "bank") {
-    const sp = S.wheelWet;
-    h += div(`left:0;bottom:0;width:${Math.round(W * 0.2)}px;height:20px;background:#3d5a80;border-top:2px solid #a8c8ec`);
-    h += div(`left:${Math.round(W * 0.2)}px;bottom:0;width:${W - Math.round(W * 0.2)}px;height:10px;background:#4f7f4a`);
-    h += frameHtml(sp, 0, Math.round(W * 0.42) - sp.w / 2 + off, H - 8 - sp.h);
-  } else if (b.stage === "trestle") {
-    const sp = S.wheelBare, tr = S.trestle, cx = Math.round(W * 0.42) + off;
-    h += div(`left:0;bottom:0;width:${Math.round(W * 0.22)}px;height:20px;background:#3d5a80;border-top:2px solid #a8c8ec`);
-    h += ground;
-    h += frameHtml(tr, 0, cx - tr.w / 2, H - 6 - tr.h);
-    h += frameHtml(sp, 0, cx - sp.w / 2, H - 6 - tr.h - sp.h + 10);
-  } else if (b.stage === "path") {
-    const sp = S.wheelBare;
-    h += ground + div(`left:0;bottom:0;width:${W}px;height:8px;background:#b09a6a`);
-    h += frameHtml(sp, 0, Math.round(W * 0.4) - sp.w / 2 + off, H - 8 - sp.h);
-  } else if (b.stage === "meadow") {
-    const sp = S.wheelBare, rd = S.rods, cx = Math.round(W * 0.4) + off;
-    h += div(`left:0;bottom:0;width:${W}px;height:14px;background:#4f7f4a`);
-    h += frameHtml(sp, 0, cx - sp.w / 2, H - 12 - sp.h);
-    if (b.rodsOn) h += frameHtml(rd, 0, cx + sp.w / 2 - 8, H - 12 - rd.h + 6, { style: "transform:rotate(-18deg)" });
-    else h += frameHtml(rd, 0, cx + sp.w / 2 + 4, H - 4 - rd.h, { style: "transform:rotate(24deg)" });
-  } else if (b.stage === "street") {
-    h += div(`left:0;bottom:0;width:${W}px;height:10px;background:#8a7a5f`);
-    h += div(`left:0;bottom:10px;width:${W}px;height:2px;background:#6e5f49`);
-  } else if (b.stage === "hill") {
-    const op = b.fog ? "opacity:.55;" : "";
-    h += div(`left:0;top:0;width:${W}px;height:${H}px;background:#274d2e;clip-path:polygon(0 40%,100% 97%,100% 100%,0 100%);${op}`);
-    if (b.snow) h += div(`left:0;top:0;width:${W}px;height:${H}px;background:#2a1c14;clip-path:polygon(0 44%,100% 100%,100% 97%,0 41%)`);
+  const st = b.stage;
+  if (st === "riverSunk" || st === "riverHaul" || st === "bank" || st === "trestle") {
+    const rw = Math.round(W * (st === "bank" || st === "trestle" ? 0.18 : 0.42));
+    h += river(0, rw) + grass(rw, W - rw, 12, 3);
+    if (st === "riverSunk") h += sw(S.wheelWet, wf, cx, H - 6) + div(`left:${cx - 26}px;top:${H - 22}px;width:16px;height:2px;background:#a8c8ec;opacity:.9`) + div(`left:${cx + 12}px;top:${H - 20}px;width:12px;height:2px;background:#a8c8ec;opacity:.9`);
+    else if (st === "riverHaul") {
+      h += sw(S.wheelWet, wf, cx, H - 14, "transform:rotate(-10deg)");
+      if (b.ropeX != null && b.ropeY != null) {
+        const ax = cx + 13, ay = H - 32, dx = b.ropeX - ax, dy = b.ropeY - ay;
+        h += div(`left:${ax}px;top:${ay - 1}px;width:${Math.max(4, Math.round(Math.hypot(dx, dy)))}px;height:3px;background:#7a5c38;transform:rotate(${Math.round((Math.atan2(dy, dx) * 180) / Math.PI)}deg);transform-origin:0 50%`);
+      }
+    } else if (st === "bank") h += sw(S.wheelWet, wf, cx, H - 8);
+    else { const tr = S.trestle; h += frameHtml(tr, 0, Math.round(cx - tr.w / 2), H - 6 - tr.h) + sw(S.wheelBare, wf, cx, H - 20); }
+  } else if (st === "path") {
+    h += grass(0, W, 12, 6) + div(`left:0;bottom:0;width:${W}px;height:8px;background:#b09a6a;border-top:2px solid #8a7350`, dots(4, W, 8, 4, 5, 2, ["#8a7350"])) + sw(S.wheelBare, wf, cx, H - 8);
+  } else if (st === "meadow") {
+    const rd = S.rods;
+    h += grass(0, W, 16, 7) + div(`left:0;bottom:0;width:${W}px;height:16px`, dots(5, W, 16, 6, 3, 3, ["#f2c443", "#ffffff"])) + sw(S.wheelBare, wf, cx, H - 10);
+    h += b.rodsOn ? frameHtml(rd, 0, Math.round(cx + 14), H - 6 - rd.h, { style: "transform:rotate(-18deg)" }) : frameHtml(rd, 0, Math.round(cx + 24), H - 4 - rd.h, { style: "transform:rotate(24deg)" });
+  } else if (st === "street") {
+    h += div(`left:0;bottom:0;width:${W}px;height:12px;background:repeating-linear-gradient(to right,rgba(0,0,0,.18) 0 2px,transparent 2px 14px),${snow ? "#d3dbe2" : "#8a7a5f"}`);
+    h += div(`left:0;bottom:12px;width:${W}px;height:2px;background:${snow ? "#a7b4c0" : "#6e5f49"}`);
+  } else if (st === "hill") {
+    const hg = hillGeom(W), y1 = Math.round(0.42 * H), y2 = Math.round(0.94 * H);
+    const pts = `0 ${Math.round(0.38 * H)}px, ${hg.start}px ${y1}px, ${hg.end}px ${y2}px, ${W}px ${Math.round(0.96 * H)}px, ${W}px ${H}px, 0 ${H}px`;
+    const band = `0 ${Math.round(0.38 * H)}px, ${hg.start}px ${y1}px, ${hg.end}px ${y2}px, ${W}px ${Math.round(0.96 * H)}px, ${W}px ${Math.round(0.96 * H) + 6}px, ${hg.end}px ${y2 + 6}px, ${hg.start}px ${y1 + 6}px, 0 ${Math.round(0.38 * H) + 6}px`;
+    const fogOp = fog ? "opacity:.55;" : "";
+    h += div(`left:0;top:0;width:${W}px;height:${H}px;background:${snow ? "linear-gradient(#f2f7fc,#b7cbdf)" : "linear-gradient(#34603a,#1f3d26)"};clip-path:polygon(${pts});${fogOp}`);
+    h += div(`left:0;top:0;width:${W}px;height:${H}px;background:${snow ? "#ffffff" : "#5d8f52"};clip-path:polygon(${band});${fogOp}`);
+    h += div(`left:0;top:0;width:${W}px;height:${H}px;background:linear-gradient(to bottom,transparent 52%,rgba(0,0,0,.30));clip-path:polygon(${pts})`);
+    if (snow) {
+      const ya = slopeYCore(W, H, hg.start), yb = slopeYCore(W, H, hg.end), len = Math.hypot(hg.end - hg.start, yb - ya);
+      h += div(`left:${hg.start}px;top:${Math.round(ya - 5)}px;width:${Math.round(len)}px;height:10px;background:#4a3828;opacity:.9;transform:rotate(${((Math.atan2(yb - ya, hg.end - hg.start) * 180) / Math.PI).toFixed(1)}deg);transform-origin:0 50%`);
+    }
+    for (const [fr, wd, ht, dy, col, col2] of [
+      [0.42, 13, 8, 15, snow ? "#7d8fa0" : "#1e4023", snow ? "#93a7b8" : "#2e6638"], [0.68, 13, 8, 15, snow ? "#7d8fa0" : "#1e4023", snow ? "#93a7b8" : "#2e6638"],
+      [0.86, 13, 8, 15, snow ? "#7d8fa0" : "#1e4023", snow ? "#93a7b8" : "#2e6638"], [0.3, 6, 4, 24, snow ? "#9fb2c4" : "#6e6a63", ""], [0.55, 6, 4, 24, snow ? "#9fb2c4" : "#6e6a63", ""]]) {
+      const bx = Math.round(hg.start + (hg.end - hg.start) * fr), by = Math.round(slopeYCore(W, H, bx) + dy);
+      h += div(`left:${bx}px;top:${by}px;width:${wd}px;height:${ht}px;background:${col}`) + (col2 ? div(`left:${bx + 3}px;top:${by - 3}px;width:7px;height:4px;background:${col2}`) : "");
+    }
     const nt = S.net;
-    h += frameHtml(nt, 0, W - nt.w - 4, H - 6 - nt.h);
-    for (let i = 0; i < (b.landed || 0); i++) {
-      const sp = S.wheelBurnt, cx = W - nt.w - 20 - i * 30, sy = slopeY(box, box.x + cx);
-      h += frameHtml(sp, 0, cx - sp.w / 2, sy - box.y - sp.h + 3);
-    }
-    if (b.landed) h += steadyGlowHtml(34, W - nt.w - 16, H - 18, { opacity: 0.4 });
-    if (b.top === "packed") {
-      const sp = S.wheelPacked, cx = 36, sy = slopeY(box, box.x + cx);
-      h += frameHtml(sp, 0, cx - sp.w / 2, sy - box.y - sp.h + 3);
-    }
-    if (b.coil) { const sp = S.coil; h += frameHtml(sp, 0, W - sp.w - 2, H - 8 - sp.h); }
+    h += frameHtml(nt, 0, Math.round(hg.nets - nt.w / 2), Math.round(slopeYCore(W, H, hg.nets) + 5 - nt.h), { style: fog ? "opacity:.55" : "" });
+    const landed = Math.min(2, b.landed || 0);
+    for (const bcx of landed === 2 ? [hg.burnt[1], hg.burnt[0]] : landed === 1 ? [hg.burnt[0]] : [])
+      h += sw(S.wheelBurnt, 0, bcx, slopeYCore(W, H, bcx) + 3, (landed === 2 && bcx === hg.burnt[0] ? "transform:rotate(-8deg);" : "transform:rotate(6deg);") + (fog ? "opacity:.55;" : ""));
+    const surf = slopeYCore(W, H, hg.start);
+    if (b.top === "bare") h += sw(S.wheelBare, wf, hg.start, surf + 2);
+    else if (b.top === "packed") h += frameHtml(S.wheelLit, 2, Math.round(hg.start - S.wheelLit.w / 2), Math.round(surf + 2 - (S.wheelLit.h - LIT_BELOW)));
   }
   box.el.innerHTML = h;
 }
+const bayOf = (cardW) => (cardW >= 340 ? 110 : cardW >= 260 ? 84 : 56);
+const heroData = (X) => ({
+  stage: stageFor(X.p, X.D.st), off: offFor(stageFor(X.p, X.D.st), X.D.st), wf: 0,
+  landed: X.p.landed, top: X.p.top, rodsOn: false, ropeX: null, ropeY: null,
+  snow: X.p.snow, fog: X.ctx.family === "fog",
+});
 function heroCard(run, D) {
   const pass = DECOR.forPass(run.owner), all = [...pass, ...DECOR.forDecor(run.owner)];
   const kept = D.el && all.find((c) => c.el === D.el);
   if (kept) return kept;
   const own = ownCard(run);
-  const c = pickCard(upperCards(pass, 190).filter((q) => q.width >= 200), 248, { room: BOX_H + 8, tall: BOX_H, own })
-    || pickCard(upperCards(pass, 170), 200, { room: BOX_H + 8, tall: BOX_H, own })
-    || pickCard(upperCards(all, 170), 200, { room: BOX_H + 8, tall: BOX_H, own });
+  const c = pickCard(pass, 330, { room: BOX_H + 10, tall: BOX_H, own })
+    || pickCard(pass, 240, { room: BOX_H + 10, tall: BOX_H, own })
+    || pickCard(all, 200, { room: BOX_H + 4, tall: BOX_H, own });
   if (c) D.el = c.el;
   return c;
 }
-const heroData = (X) => ({
-  stage: X.p.stage, off: 0, landed: X.p.landed, top: X.p.top, rodsOn: false,
-  coil: X.p.stage === "hill" && !X.p.rollIt, snow: X.p.snow, fog: X.ctx.family === "fog",
-});
 function layHero(X) {
   const { run, D, W } = X;
-  const live = W.hero && propLive(W.hero);
+  const live = propLive(W.hero), want = heroData(X);
   if (live) {
-    const want = heroData(X), changed = {};
+    const changed = {};
     for (const k of Object.keys(want)) if (live.data[k] !== want[k]) changed[k] = want[k];
     if (Object.keys(changed).length) propSet(run, live, changed, false);
     return;
   }
   const card = heroCard(run, D);
   if (!card) return;
-  const w = Math.max(140, Math.min(232, card.width - 150));
+  const bw = Math.min(Math.max(120, card.width - bayOf(card.width) - 6), card.width - 12);
   W.hero = run.decorate({
-    id: "wheel", zone: "centre-top", at: 0.5, w, h: BOX_H, inset: 8, sink: 2,
-    pick: onCardEl(card.el), draw: heroHtml, grow: fadeIn, leave: fadeOut, data: heroData(X),
+    id: "wheel", zone: "centre-top", at: (bayOf(card.width) + bw / 2) / card.width, w: bw, h: BOX_H, inset: 8, sink: 2,
+    pick: onCardEl(card.el), draw: heroHtml, grow: fadeIn, leave: fadeOut, data: want,
   });
 }
 const heroOf = (W) => propLive(W.hero);
 const heroBox = (W) => { const d = heroOf(W); return d && firstBox(d); };
-// the leg on the hero card that figures may stand on, or null (one row
-// under the strip, or no cards): then the cast strolls the bottom edge.
-function stageLeg(X) {
-  const b = heroBox(X.W);
-  if (!b) return null;
-  const c = DECOR.forPass(X.run.owner).find((q) => q.el === b.card.el);
-  return c ? { leg: cardLeg(c, X.side, 26), box: b, card: c } : null;
-}
+// The stage wheel's real box on its card, for placing figures beside it.
+const wheelRectOf = (box, data) => ({ x: box.x + wheelCxRel(data, box.w) - 19, y: box.y, w: 38, h: 38 });
+const setHero = (Y, fields) => { const d = heroOf(Y.W); if (d) propSet(Y.run, d, fields, false); };
+const nudgeWheel = (Y, dx) => { const d = heroOf(Y.W); if (d) propSet(Y.run, d, { off: (d.data.off || 0) + dx, wf: ((d.data.wf || 0) + 1) % 2 }, false); };
 
-// ---- the people on the stage card
 const paceOf = (X) => { const k = X.look.hurry ? LOOKS.HURRY : 1; return { speed: 70 * k, cycle: 480 / k }; };
 function member(X, C, s) {
   const { run, look, S } = X, grid = PEOPLE[s.who][0], kid = grid === "kind";
-  const lk = (s.carry && s.carry.length) || s.lantern ? { ...look, acc: look.acc === "umbrella" ? null : look.acc } : look;
+  const lk = ((s.carry && s.carry.length) || s.lantern) ? { ...look, acc: look.acc === "umbrella" ? null : look.acc } : look;
   const a = C.actor(S[s.who], s.name, {
+    speed: s.speed,
     dress: (el) => LOOKS.dress(run, el, lk, {
       umbrella: kid ? [2, -18] : [4, -16], strips: { snow: S[`${grid}Snow`], shades: S[`${grid}Shades`] },
       glow: s.lantern ? 0 : 80, mouth: kid ? [4, 9] : [6, 10],
@@ -372,62 +402,86 @@ function member(X, C, s) {
   return { ...s, a, x: null, face: s.face || 1 };
 }
 const hold = (C, m, f, ms, d) => $(C.hold([[m.a, f, d != null ? d : m.a.d]], ms));
-const walkTo = (Y, m, x) => $(Y.C.walk(m.a, Y.L, onLegX(Y.L, x)));
-const leaveAll = (Y, M) => Promise.all(M.filter((m) => m.x != null).map((m, i) => Y.C.wait(i * 260).then((ok) => ok && Y.C.exit(m.a, m.a.x < Y.box.x + Y.box.w / 2 ? -1 : 1))));
-// A short walk with its facing kept (hauling back from the rope): the
-// actor slides along the leg and its tracked place follows.
-async function stepAlong(Y, m, dx) {
-  const x = m.a.x, y = m.a.y;
-  if (!(await Y.C.move(m.a.el, [Y.C.at(m.a, x, y), Y.C.at(m.a, x + dx, y)], Math.abs(dx) * 14))) return false;
-  Y.C.place(m.a, x + dx, y, m.a.d);
-  m.x = x + dx;
+const holdAll = (C, M, f, ms) => $(C.hold(M.map((m) => [m.a, f, m.face]), ms));
+const leaveAll = (Y, M) => Promise.all(M.filter((m) => m.x != null).map((m, i) => Y.C.wait(i * 300).then((ok) => ok && Y.C.exit(m.a, m.a.x < Y.box.x + Y.box.w / 2 ? -1 : 1))));
+// Where m may walk: on the leg and wholly on its card, clear of the stage wheel and everyone present; no clear step, no step.
+function clampTarget(Y, m, toX) {
+  const L = Y.L, lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1);
+  const bound = (x) => (L.c ? Math.max(Math.max(L.c.l + 13, lo - 14), Math.min(Math.min(L.c.r - 13, hi + 14), x)) : onLeg(L, x));
+  let x = bound(toX);
+  for (const [a, b2] of Y.avoid || []) if (x > a && x < b2) x = m.a.x < (a + b2) / 2 ? a : b2;
+  for (const o of Y.M || []) if (o !== m && o.x != null && o.a.x > -900 && Math.abs(x - o.a.x) < 32) x = o.a.x + (m.a.x <= o.a.x ? -32 : 32);
+  x = bound(x);
+  if ((Y.M || []).some((o) => o !== m && o.x != null && o.a.x > -900 && Math.abs(x - o.a.x) < 32)) x = m.a.x;
+  return x;
+}
+// A real walk to a clear place; throws STOP on a halt so nothing after it runs.
+async function walkSafe(Y, m, toX) {
+  const x = clampTarget(Y, m, toX);
+  if (Math.abs(x - m.a.x) < 3) { Y.C.pose(m.a, STAND, m.a.d); m.x = m.a.x; return true; }
+  await $(Y.C.walk(m.a, Y.L, x));
+  m.x = m.a.x = x;
   return true;
 }
-// One slip on ice for a figure that walks: pose, slide, stand again.
 async function slipOnce(Y, m) {
-  if (!Y.look.slip || Y.slipped) return true;
+  if (!m || !Y.look.slip || Y.slipped) return true;
   Y.slipped = true;
+  const to = clampTarget(Y, m, m.a.x + m.a.d * 26);
   Y.C.pose(m.a, SLIPF, m.a.d);
-  const ok = await stepAlong(Y, m, m.a.d * 24);
-  if (ok) Y.C.pose(m.a, STAND, m.face);
-  return ok;
+  await $(Y.C.move(m.a.el, [Y.C.at(m.a, m.a.x, m.a.y), Y.C.at(m.a, to, m.a.y)], 300));
+  Y.C.place(m.a, to, m.a.y, m.a.d);
+  m.x = to;
+  Y.C.pose(m.a, STAND, m.face);
+  return true;
 }
-// How a figure answers the sky: a nod, palms out in the cold near the
-// fire, or a hand out to the sky (skyLook's "palm" faces the fire, "nod"
-// plain). Rain goes through LOOKS (umbrella) and a nod.
+async function paceAway(Y, m, px) {
+  const side = m.a.x < Y.wheelRect.x + Y.wheelRect.w / 2 ? -1 : 1;
+  await walkSafe(Y, m, m.a.x + side * px);
+  await slipOnce(Y, m);
+}
+// The river rope: from the wheel to the far hauler's hands (both hold the same rope).
+function ropeTo(Y, mFar) {
+  const d = heroOf(Y.W);
+  if (!d || !mFar) return;
+  propSet(Y.run, d, { ropeX: Math.round(mFar.a.x + (mFar.face || mFar.a.d) * 16 - Y.box.x), ropeY: Math.round(Y.L.y - 22 - Y.box.y) }, false);
+}
+// Sky answers: nod, or a hand out (palm/warm) from skyLook; rain goes through LOOKS.
 async function skyBeat(Y, list, ms = 1200) {
   if (!list.length) return true;
   if (Y.p.look === "nod") { list.forEach((m) => nod(Y.run, m.a)); return $(Y.C.wait(600)); }
   const pose = (m) => [m.a, REACH, Y.p.look === "warm" ? m.face : m.a.d];
   return $(Y.C.hold(list.map(pose), ms));
 }
-// A scene on the stage card: each spec {who, name, carry, lantern, laden,
-// pref, dist, lag} gets its spot from the decoration's real box (spotFor);
-// specs with no room are left out entirely. act(Y, M) plays once all
-// placed figures stand; then they leave. No leg (one row, no cards):
-// quick(X) marks the date's step and strollCast walks the bottom edge.
-async function atHero(X, specs, act, strollList, quick) {
-  const st = stageLeg(X);
+// A scene on the stage card: specs get places from the decoration's box and whole card (propLeg), clear of wheel and each other; no room, left out. No leg: the bottom-edge version plays.
+async function atHero(X, specs, act, strollArg) {
+  const st = propLeg(X.run, heroOf(X.W), BOX_H);
   const planned = [];
-  if (st) {
-    const taken = [];
+  let L = null, box = null, wheelRect = null;
+  if (st && st.box) {
+    L = st.leg; box = st.box;
+    wheelRect = wheelRectOf(box, heroOf(X.W).data);
+    const lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1), taken = [];
     for (const s of specs) {
       if (!s) continue;
-      const spot = spotFor(st.box, st.leg, s.pref || 1, s.dist || 26, taken);
+      let spot = null;
+      if (s.at) {
+        const got = s.at(L, box, wheelRect);
+        if (got && got.x >= lo + 10 && got.x <= hi - 10 && !taken.some((t) => Math.abs(t - got.x) < 30)) spot = { x: got.x, face: got.face || 1, side: 0 };
+      } else spot = spotFor(wheelRect, L, s.pref || 1, s.dist || 30, taken);
       if (!spot) continue;
       taken.push(spot.x);
       planned.push({ s, spot });
     }
   }
-  if (!st || !planned.length) {
-    if (quick) quick(X);
-    if (strollList) return strollCast(X, strollList);
-    return strollCast(X, specs);
+  if (!L || !planned.length) {
+    if (typeof strollArg === "function") return strollArg(X);
+    return strollCast(X, strollArg || specs);
   }
-  const { leg: L, box } = st, Y = { ...X, L, box, d: heroOf(X.W) };
-  return castPass(X.run, { side: X.side, legs: [L], stand: STAND, ...paceOf(X) }, async (C, legs) => {
+  const Y = { ...X, L, box, wheelRect, avoid: [[wheelRect.x - 20, wheelRect.x + wheelRect.w + 20]], M: [] };
+  return castPass(X.run, { side: X.side, legs: [L], stand: STAND, ...paceOf(X) }, async (C) => {
     Y.C = C;
     const M = planned.map(({ s, spot }) => ({ ...member(Y, C, { ...s, face: spot.face }), spot }));
+    Y.M = M;
     const go = async (m, i) => {
       if (!(await C.wait(m.lag != null ? m.lag : i * 800))) return false;
       if (!(await C.drop(m.a, L, m.spot.x, m.spot.face))) return false;
@@ -440,307 +494,371 @@ async function atHero(X, specs, act, strollList, quick) {
     await leaveAll(Y, M);
   });
 }
-// The short version along the bottom edge: people (and a wheel, or the
-// cart) stroll the screen's foot, held props and all.
+// Bottom-edge version: one speed for the group, starts spaced by picture width, so nobody overtakes or overlaps at any width.
 function strollCast(X, list) {
   const items = list.filter(Boolean).slice(0, 4);
+  const ms = items[0] && items[0].ms ? items[0].ms : 11000;
+  const eff = [];
+  let t = 0, prevW = 0;
+  items.forEach((s, i) => {
+    const wNext = s.sp ? X.S[s.sp].w : PEOPLE[s.who] && PEOPLE[s.who][0] === "kind" ? 22 : 26;
+    if (i) t += Math.round((((prevW + wNext) / 2 + 12) * ms) / Math.max(200, innerWidth));
+    t = Math.max(t, s.lag || 0);
+    eff.push(t);
+    prevW = wNext;
+  });
   return castPass(X.run, { side: X.side, legs: null }, async (C) => {
     const Y = { ...X, C };
     const go = async (s, i) => {
-      if (!(await C.wait(s.lag != null ? s.lag : i * 900))) return;
+      if (!(await C.wait(eff[i]))) return;
       let a;
       if (s.sp) a = C.actor(X.S[s.sp], s.name, { n: X.S[s.sp].n, cycle: 420 });
       else a = member(Y, C, s).a;
-      await C.stroll(a, X.side, s.ms || 10000);
+      await C.stroll(a, X.side, ms);
     };
     await Promise.all(items.map(go));
   });
 }
 
-// ---- Holy Saturday at the river (the haul-out; its hours are the show's own)
+// ---- Holy Saturday at the river (haul-out; hours the show's own)
 const haulAct = (toBank) => async (Y, M) => {
-  const { C, run } = Y;
-  diaryMark(Y.D, "hauled");
-  await $(C.hold(M.map((m) => [m.a, REACH, m.face]), 700));
-  for (let i = 0; i < (toBank ? 3 : 2); i++) {
-    await Promise.all(M.map((m) => stepAlong(Y, m, m.spot.side * 14)));
-    if (i === 0) propSet(run, heroOf(Y.W), { off: (heroOf(Y.W).data.off || 0) + 10 }, false);
+  const st = Y.D.st;
+  if (toBank && st.out) { // already out today: a quiet beat by the wheel on the bank
+    await holdAll(Y.C, M, REACH, 1300);
+    M.forEach((m) => nod(Y.run, m.a));
+    return $(Y.C.wait(700));
   }
-  if (!toBank && M[1]) await slipOnce(Y, M[1]);
+  if (!toBank && st.hauled && !st.out) { // already hauled up: look it over where it lies
+    await holdAll(Y.C, M, REACH, 1500);
+    M.forEach((m) => nod(Y.run, m.a));
+    return holdAll(Y.C, M, STAND, 900);
+  }
+  diaryMark(Y.D, "hauled");
+  const far = M[M.length - 1];
+  ropeTo(Y, far);
+  await holdAll(Y.C, M, REACH, 1000);
+  const wc = Y.wheelRect.x + Y.wheelRect.w / 2;
+  for (let i = 0; i < (toBank ? 3 : 2); i++) {
+    const ordered = [...M].sort((a, b2) => Math.abs(b2.a.x - wc) - Math.abs(a.a.x - wc));
+    for (const m of ordered) await walkSafe(Y, m, m.a.x + (m.a.x > wc ? 14 : -14));
+    nudgeWheel(Y, 10);
+    ropeTo(Y, far);
+  }
+  if (!toBank) await slipOnce(Y, M[1] || M[0]);
   if (toBank) {
     diaryMark(Y.D, "out");
-    propSet(run, heroOf(Y.W), { stage: "bank", off: 16 }, false);
-  }
-  return $(C.hold(M.map((m) => [m.a, STAND, m.face]), 800));
+    setHero(Y, { stage: "bank", off: 16, wf: 1, ropeX: null, ropeY: null });
+  } else setHero(Y, { ropeX: null, ropeY: null });
+  return holdAll(Y.C, M, STAND, 2200);
 };
-const HAULERS = [
-  { who: "helpA", name: "hauler", carry: ["rope"], pref: 1, dist: 24 },
-  { who: "helpB", name: "hauler", pref: 1, dist: 60, lag: 700 },
-];
-const HAUL_STROLL = [
-  { sp: "wheelWet", name: "wheel", lag: 0 }, { who: "helpA", name: "hauler", carry: ["rope"], lag: 600 }, { who: "helpB", name: "hauler", lag: 1200 },
-];
-async function paceOutside(Y, m) {
-  const to = onLegX(Y.L, m.a.x + m.spot.side * 30);
-  if (Math.abs(to - m.a.x) > 8) await walkTo(Y, m, to);
-  await slipOnce(Y, m);
+// Bottom edge: haulers first, facing back to the wheel they pull (rope strips reach back to it), wet wheel turning behind.
+async function haulStroll(X, toBank) {
+  const { run, S } = X, dir = X.side;
+  return castPass(run, { side: dir, legs: null }, async (C) => {
+    const Y = { ...X, C }, B = innerHeight - 2, vw = innerWidth;
+    const h1 = member(Y, C, { who: "helpA", name: "hauler", carry: ["rope"], face: -dir });
+    const h2 = member(Y, C, { who: "helpB", name: "hauler", carry: ["rope"], face: -dir });
+    const w = C.actor(S.wheelWet, "wheel", { n: 2, cycle: 380 });
+    diaryMark(X.D, "hauled");
+    const x1s = dir > 0 ? -70 : vw + 70, span = vw + 140;
+    C.place(h1.a, x1s, B, -dir); C.place(h2.a, x1s - dir * 44, B, -dir); C.place(w, x1s - dir * 92, B, dir);
+    C.pose(h1.a, -1, -dir); C.pose(h2.a, -1, -dir); C.cycle(w, 0, 2, 380, dir);
+    const dur = Math.round(Math.max(6000, (vw + 170) / 0.105));
+    const move = (m, from, to) => $(C.move(m.a.el, [C.at(m.a, from, B), C.at(m.a, to, B)], dur));
+    await Promise.all([
+      move(h1, x1s, x1s + dir * span),
+      C.wait(500).then((ok) => ok && move(h2, x1s - dir * 44, x1s - dir * 44 + dir * span)),
+      C.wait(1050).then((ok) => ok && move(w, x1s - dir * 92, x1s - dir * 92 + dir * span)),
+    ]);
+    if (toBank) diaryMark(X.D, "out");
+  });
 }
+const FLANK = [
+  { who: "helpA", name: "helper", pref: 1, dist: 30 }, { who: "helpB", name: "helper", pref: -1, dist: 30, lag: 700 },
+];
+const HAULERS = [
+  { who: "helpA", name: "hauler", carry: ["rope"], pref: 1, dist: 30 },
+  { who: "helpB", name: "hauler", carry: ["rope"], pref: 1, dist: 66, lag: 700 },
+];
 const SCENES = {
-  watchSunk: (X) => atHero(X, [{ who: "watch", name: "watchman", lantern: true, pref: 1, dist: 26 }], async (Y, [m]) => {
+  watchSunk: (X) => atHero(X, [{ who: "watch", name: "watchman", lantern: true, pref: 1, dist: 30 }], async (Y, [m]) => {
     if (!m) return true;
-    await hold(Y.C, m, STAND, 1500, m.face);
+    await hold(Y.C, m, STAND, 2400, m.face);
     nod(Y.run, m.a);
-    await paceOutside(Y, m);
-    return hold(Y.C, m, STAND, 700, m.face);
+    await hold(Y.C, m, REACH, 2200, m.face);
+    await paceAway(Y, m, 30);
+    return hold(Y.C, m, STAND, 1900, m.face);
   }, [{ who: "watch", name: "watchman", lantern: true }]),
-  haul: (X) => atHero(X, HAULERS, haulAct(false), HAUL_STROLL, (X) => diaryMark(X.D, "hauled")),
-  haulOut: (X) => atHero(X, HAULERS, haulAct(true), HAUL_STROLL, (X) => { diaryMark(X.D, "hauled"); diaryMark(X.D, "out"); }),
-  bank: (X) => atHero(X, [
-    { who: "helpA", name: "helper", pref: 1, dist: 24 }, { who: "helpB", name: "helper", pref: -1, dist: 24, lag: 700 },
-  ], async (Y, M) => {
+  haul: (X) => atHero(X, HAULERS, haulAct(false), (X) => haulStroll(X, false)),
+  haulOut: (X) => atHero(X, HAULERS, haulAct(true), (X) => haulStroll(X, true)),
+  bank: (X) => atHero(X, FLANK, async (Y, M) => {
     diaryMark(Y.D, "out");
-    await $(Y.C.hold(M.map((m) => [m.a, REACH, m.face]), 800));
-    const right = M.find((m) => m.spot.side > 0) || M[0];
+    await holdAll(Y.C, M, REACH, 2000);
+    const wc = Y.wheelRect.x + Y.wheelRect.w / 2;
+    const right = M.find((m) => m.a.x > wc) || M[0];
     if (right) {
-      await stepAlong(Y, right, 14);
-      propSet(Y.run, heroOf(Y.W), { off: (heroOf(Y.W).data.off || 0) + 12 }, false);
-      await stepAlong(Y, right, 12);
-      propSet(Y.run, heroOf(Y.W), { off: (heroOf(Y.W).data.off || 0) + 12 }, false);
+      nudgeWheel(Y, 12); await walkSafe(Y, right, right.a.x + 12);
+      nudgeWheel(Y, 12); await walkSafe(Y, right, right.a.x + 12);
     }
-    return $(Y.C.hold(M.map((m) => [m.a, STAND, m.face]), 700));
-  }, [{ sp: "wheelWet", name: "wheel", lag: 0 }, { who: "helpA", name: "helper", lag: 600 }, { who: "helpB", name: "helper", lag: 1200 }], (X) => diaryMark(X.D, "out")),
-  liftTrestle: (X) => atHero(X, [
-    { who: "helpA", name: "helper", pref: 1, dist: 24 }, { who: "helpB", name: "helper", pref: -1, dist: 24, lag: 700 },
-  ], async (Y, M) => {
+    M.forEach((m) => nod(Y.run, m.a));
+    await $(Y.C.wait(700));
+    return holdAll(Y.C, M, STAND, 2100);
+  }, [{ sp: "wheelWet", name: "wheel" }, { who: "helpA", name: "helper" }, { who: "helpB", name: "helper" }]),
+  liftTrestle: (X) => atHero(X, FLANK, async (Y, M) => {
+    if (Y.D.st.dried) { // already on the trestle: turn it a little and look it over
+      await holdAll(Y.C, M, REACH, 2100);
+      const d = heroOf(Y.W);
+      if (d) propSet(Y.run, d, { wf: ((d.data.wf || 0) + 1) % 2 }, false);
+      return holdAll(Y.C, M, STAND, 1900);
+    }
+    await holdAll(Y.C, M, UP, 2300);
+    setHero(Y, { stage: "trestle", off: 0, wf: 0, ropeX: null, ropeY: null });
     diaryMark(Y.D, "dried");
-    await $(Y.C.hold(M.map((m) => [m.a, UP, m.face]), 1300));
-    propSet(Y.run, heroOf(Y.W), { stage: "trestle", off: 0 }, false);
-    await $(Y.C.hold(M.map((m) => [m.a, UP, m.face]), 600));
-    return $(Y.C.hold(M.map((m) => [m.a, STAND, m.face]), 800));
-  }, [{ sp: "wheelWet", name: "wheel", lag: 0 }, { who: "helpA", name: "helper", lag: 600 }], (X) => diaryMark(X.D, "dried")),
+    await holdAll(Y.C, M, UP, 1400);
+    return holdAll(Y.C, M, STAND, 2000);
+  }, [{ sp: "wheelWet", name: "wheel" }, { who: "helpA", name: "helper" }]),
   trestleWatch: (X) => {
     const who = X.p.cell === 0 ? "watch" : "helpB", nm = X.p.cell === 0 ? "watchman" : "checker";
-    return atHero(X, [{ who, name: nm, lantern: true, pref: 1, dist: 26 }], async (Y, [m]) => {
+    return atHero(X, [{ who, name: nm, lantern: true, pref: 1, dist: 17 }], async (Y, [m]) => {
       if (!m) return true;
-      await paceOutside(Y, m);
-      await hold(Y.C, m, REACH, 1300, m.face);
-      Y.C.pose(m.a, STAND, m.face);
+      await hold(Y.C, m, REACH, 2700, m.face);
       nod(Y.run, m.a);
-      return $(Y.C.wait(500));
+      await paceAway(Y, m, 26);
+      return hold(Y.C, m, STAND, 2000, m.face);
     }, [{ who, name: nm, lantern: true }]);
   },
-  pathRoll: (X) => atHero(X, [{ who: "helpA", name: "helper", pref: -1, dist: 26 }], async (Y, [m]) => {
+  pathRoll: (X) => atHero(X, [{ who: "helpA", name: "helper", pref: -1, dist: 30 }], async (Y, [m]) => {
     if (!m) return true;
-    await hold(Y.C, m, REACH, 700, m.face);
-    await stepAlong(Y, m, 16);
-    propSet(Y.run, heroOf(Y.W), { off: (heroOf(Y.W).data.off || 0) + 22 }, false);
-    await hold(Y.C, m, STAND, 800, 1);
+    await hold(Y.C, m, REACH, 1900, m.face);
+    nudgeWheel(Y, 14); await walkSafe(Y, m, m.a.x + 14);
+    nudgeWheel(Y, 14); await walkSafe(Y, m, m.a.x + 14);
+    await hold(Y.C, m, STAND, 2100, 1);
     return slipOnce(Y, m);
-  }, [{ sp: "wheelBare", name: "wheel", lag: 0 }, { who: "helpA", name: "helper", lag: 600 }]),
+  }, [{ sp: "wheelBare", name: "wheel" }, { who: "helpA", name: "helper" }]),
   meadowRods: (X) => atHero(X, [
-    { who: "helpA", name: "helper", carry: ["rods"], laden: true, pref: 1, dist: 24 },
+    { who: "helpA", name: "helper", carry: ["rods"], laden: true, pref: 1, dist: 26 },
     { who: "kind", name: "child", pref: 1, dist: 62, lag: 700 },
   ], async (Y, M) => {
     const [a, kid] = M;
     if (a) {
-      await hold(Y.C, a, REACH, 800, a.face);
+      await hold(Y.C, a, REACH, 2100, a.face);
       propDrop(a.a, "rods");
       a.a.carry = null;
-      propSet(Y.run, heroOf(Y.W), { rodsOn: true }, false);
-      await hold(Y.C, a, STAND, 700, a.face);
+      setHero(Y, { rodsOn: true });
+      await hold(Y.C, a, STAND, 1900, a.face);
     }
-    if (kid) { nod(Y.run, kid.a); await hold(Y.C, kid, STAND, 800, kid.face); }
-    return true;
-  }, [{ sp: "wheelBare", name: "wheel", lag: 0 }, { who: "helpA", name: "helper", carry: ["rods"], laden: true, lag: 600 }, { who: "kind", name: "child", lag: 1200 }]),
+    if (kid) { nod(Y.run, kid.a); await hold(Y.C, kid, STAND, 1900, kid.face); }
+    return $(Y.C.wait(500));
+  }, [{ sp: "wheelBare", name: "wheel" }, { who: "helpA", name: "helper", carry: ["rods"], laden: true }, { who: "kind", name: "child" }]),
 };
 
-// ---- Easter Sunday afternoon: the bare wheels on a horse cart through
-// the old town. The cart rolls the whole stage leg, two helpers walk
-// behind it on the same leg (they step in behind the moving cart, each
-// clear of the one ahead), and the cart fades out at the leg's end. No
-// cards: cart and helpers stroll the bottom edge.
+// ---- Sunday afternoon cart ride: horse in front in the travel direction, helpers behind on the same leg.
 async function cartRide(X) {
-  const st = stageLeg(X);
-  if (!st) return strollCast(X, [
-    { sp: "cart", name: "cart", lag: 0, ms: 11000 }, { who: "helpA", name: "helper", lag: 1200 },
-    { who: "helpB", name: "helper", lag: 2300 },
+  const st = propLeg(X.run, heroOf(X.W), BOX_H);
+  const cartStroll = () => strollCast(X, [
+    { sp: "cart", name: "cart", ms: 12000 }, { who: "helpA", name: "helper" }, { who: "helpB", name: "helper" },
   ]);
-  const { leg: L, box } = st, Y = { ...X, L, box }, pace = paceOf(X);
-  return castPass(X.run, { side: X.side, legs: [L], stand: STAND, ...pace }, async (C) => {
+  if (!st || !st.box) return cartStroll();
+  const L = st.leg, lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1), dir = Math.sign(L.x1 - L.x0) || 1;
+  const cartW = X.S.cart.w;
+  if (hi - lo < cartW + 70) return cartStroll();
+  const Y = { ...X, L, box: st.box, M: [] }, pace = paceOf(X);
+  return castPass(X.run, { side: X.side, legs: [L], speed: pace.speed, cycle: pace.cycle }, async (C) => {
     Y.C = C;
     const cart = C.actor(X.S.cart, "cart", {
-      n: 2, cycle: 560, speed: pace.speed,
+      n: 2, cycle: 560, speed: 46,
       dress: (el) => LOOKS.dress(X.run, el, X.look, { strips: { snow: X.S.cartSnow }, glow: 0, sweat: false }),
     });
-    const lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1), feet = L.y;
-    const x0 = lo + cart.w / 2 + 4, x1 = hi - cart.w / 2 - 4;
-    const helpers = [{ who: "helpA", name: "helper", lag: 1400, back: 74 }, { who: "helpB", name: "helper", lag: 2500, back: 114 }].map((s) => ({ ...member(Y, C, { ...s, face: 1 }), ...s }));
+    const feet = L.y;
+    const x0 = dir > 0 ? lo + cartW / 2 : hi - cartW / 2, x1 = dir > 0 ? hi - cartW / 2 : lo + cartW / 2;
+    const helpers = [{ who: "helpA", name: "helper", back: 92, speed: 46 }, { who: "helpB", name: "helper", back: 132, speed: 46 }].map((s) => ({ ...member(Y, C, { ...s, face: dir }), ...s }));
+    Y.M = helpers;
     const walkHelper = async (m) => {
-      if (!(await C.wait(m.lag))) return false;
+      for (;;) {
+        const pos = actorAt(cart.el);
+        if (!pos) return false;
+        const sx = pos.x - dir * m.back;
+        if (sx >= lo + 14 && sx <= hi - 14) break;
+        if (!(await C.wait(300))) return false;
+      }
       const pos = actorAt(cart.el);
       if (!pos) return false;
-      const sx = Math.max(lo + 15, pos.x - m.back);
-      C.place(m.a, sx, feet, 1); m.x = sx;
-      if (!(await C.walk(m.a, L, x1 - m.back))) return false;
-      C.pose(m.a, STAND, 1);
+      C.place(m.a, pos.x - dir * m.back, feet, dir);
+      m.x = m.a.x;
+      if (!(await C.walk(m.a, L, x1 - dir * m.back))) return false;
+      m.x = m.a.x;
+      C.pose(m.a, STAND, dir);
       return true;
     };
+    C.place(cart, x0, feet, dir);
+    if (!(await C.move(cart.el, [{ ...C.at(cart, x0, feet), opacity: 0 }, { ...C.at(cart, x0, feet), opacity: 1 }], 400))) return;
     const hs = helpers.map(walkHelper);
-    C.place(cart, x0, feet, 1);
-    if (!(await C.move(cart.el, [{ ...C.at(cart, x0, feet), opacity: 0 }, { ...C.at(cart, x0, feet), opacity: 1 }], 500))) return;
-    const okCart = await C.walk(cart, L, x1);
-    if (okCart) await C.move(cart.el, [{ ...C.at(cart, cart.x, cart.y), opacity: 1 }, { ...C.at(cart, cart.x, cart.y), opacity: 0 }], 600);
-    if (!okCart || !(await Promise.all(hs)).every(Boolean)) return;
+    if (!(await C.walk(cart, L, x1))) return;
+    C.pose(cart, 0, dir);
+    if (!(await C.move(cart.el, [{ ...C.at(cart, x1, feet), opacity: 1 }, { ...C.at(cart, x1, feet), opacity: 0 }], 800))) return;
+    if (!(await Promise.all(hs)).every(Boolean)) return;
+    if (!(await C.wait(1300))) return;
     await leaveAll(Y, helpers);
   });
 }
 SCENES.cartRide = cartRide;
 
-// ---- the heart: Easter Sunday dusk and evening. The packed wheel at the
-// hilltop is patted, the helpers step clear off the slope, the straw
-// catches with a slow glow (two tries on wet wood), and the burning wheel
-// rolls down the slope into the nets, turning at the speed it rolls. One
-// whole run a sequence, wheel after wheel, never more than three in the
-// nets; then two adults by the embers.
-async function packRun(X) {
-  const { run, p, S } = X;
-  if (!p.rollIt) {
-    return atHero(X, [
-      { who: "helpA", name: "helper", pref: 1, dist: 24 }, { who: "helpB", name: "helper", pref: 1, dist: 62, lag: 700 },
-    ], async (Y, M) => {
-      const [a] = M;
-      if (a) {
-        await hold(Y.C, a, REACH, 1200, a.face);
-        const nx = Y.box.x + Y.box.w - 30;
-        puff(run, nx, Y.box.y + Y.box.h - 26, { n: 2, spread: 8, colour: "#d8d8d8", dy: -10 });
-        Y.C.pose(a.a, STAND, a.face);
-      }
-      return skyBeat(Y, M, 1600);
-    }, [{ who: "helpA", name: "helper" }, { who: "helpB", name: "helper", lag: 900 }]);
+// Smoke while the glow rises: behind the wheel, leaning with windOf; a halt ends the wait at once.
+async function rampGlow(Y, C, w, glowEl, o) {
+  const rampP = C.move(glowEl, [{ opacity: 0 }, { opacity: 0.7 }], o.ms);
+  const t0 = performance.now();
+  for (;;) {
+    const at = actorAt(w.el);
+    if (at && !C.halted && !Y.run.dead) puff(Y.run, at.x + o.x, at.y + o.y, { n: o.n, spread: 9, colour: "#cfc9c0", dy: -11, dx: o.dx, fixed: o.fixed });
+    if (performance.now() - t0 >= o.ms) break;
+    await $(C.wait(620));
   }
-  const st = stageLeg(X);
-  if (!st) return packRunStroll(X);
-  const { leg: L, box } = st, Y = { ...X, L, box };
-  return castPass(run, { side: X.side, legs: [L], stand: STAND, ...paceOf(X) }, async (C) => {
-    Y.C = C;
-    const taken = [], M = [];
-    for (const s of [
-      { who: "helpA", name: "packer", carry: ["straw"], laden: true, pref: -1, dist: 26 },
-      { who: "helpB", name: "packer", pref: -1, dist: 64, lag: 700 },
-      { who: "watch", name: "watcher", lantern: true, pref: 1, dist: 26, lag: 1300 },
-    ]) {
-      const spot = spotFor(box, L, s.pref, s.dist, taken);
-      if (!spot) continue;
-      taken.push(spot.x);
-      M.push({ ...member(Y, C, { ...s, face: spot.face }), spot });
+  await $(rampP);
+}
+function smokeTick(Y, C, w, o) {
+  let rolling = true;
+  const tick = (async () => {
+    while (rolling && !C.halted && !Y.run.dead) {
+      const at = actorAt(w.el);
+      if (at) puff(Y.run, at.x + o.x, at.y + o.y, { n: 1, spread: 7, colour: "#cfc9c0", dy: -10, dx: o.dx, fixed: o.fixed });
+      if (!(await C.wait(690))) break;
     }
-    const go = async (m, i) => {
-      if (!(await C.wait(m.lag != null ? m.lag : i * 700))) return false;
-      if (!(await C.drop(m.a, L, m.spot.x, m.spot.face))) return false;
-      m.x = m.a.x; C.pose(m.a, STAND, m.face); return true;
-    };
-    if (!(await Promise.all(M.map(go))).every(Boolean)) return;
-    const packers = M.filter((m) => m.name === "packer"), watcher = M.find((m) => m.name === "watcher");
-    diaryMark(Y.D, "packed");
-    if (packers.length) await $(C.hold(packers.map((m) => [m.a, REACH, m.face]), 1700));
-    // step clear: uphill off the slope, outside the box, before any roll
-    for (const m of packers) {
-      const edge = m.spot.side > 0 ? box.x + box.w + 80 : box.x - 80;
-      const to = onLegX(L, edge), cx = box.x + box.w / 2;
-      if (to > box.x - 16 && to < box.x + box.w + 16) {
-        if (!(await C.exit(m.a, m.spot.side))) return;
-        m.x = null;
-      } else {
-        if (!(await C.walk(m.a, L, to))) return;
-        m.x = m.a.x = to; m.face = to < cx ? 1 : -1;
-        C.pose(m.a, STAND, m.face);
-      }
-    }
-    const present = M.filter((m) => m.x != null);
-    // light it: a slow glow up on the hilltop wheel, smoke first on a miss
-    const topCx = box.x + 36, topFeet = slopeY(box, topCx) + 3;
-    const w = C.actor(S.wheelBurn, "burnWheel", { n: 4, cycle: 340 });
-    w.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(p.glow, (BURN_C[0] + 1) * 2, (BURN_C[1] + 1) * 2, { opacity: 0.7, attrs: 'data-look="wheel-glow"' }));
-    C.place(w, topCx, topFeet, 1);
-    propSet(run, heroOf(X.W), { top: "none" }, false);
-    for (let i = 0; i < p.tries; i++) run.later(i * 1400, () => puff(run, topCx - 12, topFeet - 34, { n: i === 0 && p.tries > 1 ? 3 : 2, spread: 10, colour: "#d8d8d8", dy: -12 }));
-    if (!(await C.move(w.el, [{ ...C.at(w, topCx, topFeet), opacity: 0 }, { ...C.at(w, topCx, topFeet), opacity: 1 }], 2600))) return;
-    C.pose(w, 0, 1);
-    diaryMark(Y.D, "rolled", p.landed + 1);
-    // roll: down the slope line to the nets, cross turning with the ground
-    const endCx = box.x + box.w - 4 - S.net.w - 20, endFeet = slopeY(box, endCx) + 3;
-    const midCx = (topCx + endCx) / 2, midFeet = slopeY(box, midCx) + 3;
-    const dist = Math.hypot(endCx - topCx, endFeet - topFeet), speed = 88 * (X.look.hurry ? LOOKS.HURRY : 1);
-    const dur = Math.round((dist / speed) * 1000), frameMs = Math.max(160, Math.round(((Math.PI * 34) / 4 / speed) * 1000));
-    C.cycle(w, 0, 4, frameMs, 1);
-    let rolling = true;
-    (async () => {
-      while (rolling && !C.halted && !run.dead) {
-        const at = actorAt(w.el);
-        if (at) puff(run, at.x - 26, at.y - 32, { n: 1, spread: 6, colour: "#d8d8d8", dy: -9 });
-        if (!(await C.wait(540))) break;
-      }
-    })();
-    const ok = await C.move(w.el, [C.at(w, topCx, topFeet), C.at(w, midCx, midFeet), C.at(w, endCx, endFeet)], dur, "linear");
-    rolling = false;
-    if (!ok) return;
-    w.x = endCx; w.y = endFeet;
-    C.pose(w, 2, 1);
-    present.forEach((m) => nod(run, m.a));
-    if (!(await C.wait(700))) return;
-    propSet(run, heroOf(X.W), { landed: p.landed + 1 }, false);
-    if (!(await C.move(w.el, [{ ...C.at(w, endCx, endFeet), opacity: 1 }, { ...C.at(w, endCx, endFeet), opacity: 0 }], 1300))) return;
-    if (watcher && watcher.x != null) C.pose(watcher.a, STAND, watcher.face);
-    await skyBeat(Y, present, 1800);
-    await leaveAll(Y, present);
-  });
+  })();
+  return { tick, stop: () => { rolling = false; } };
+}
+
+// ---- the heart: pack the bare wheel at the hilltop (seen once, bundle leaves the hands), pat it, packers step well back uphill clear of flames, then flames+glow grow over the standing wheel and it rolls whole to the nets.
+const packAct = async (Y, M) => {
+  const { C, run } = Y, p = Y.p;
+  await $(C.hold(M.map((m) => [m.a, REACH, 1]), 1600));
+  const strawMan = M.find((m) => (m.carry || []).includes("straw")) || M[M.length - 1];
+  if (strawMan) { propDrop(strawMan.a, "straw"); strawMan.a.carry = null; }
+  setHero(Y, { top: "packed" });
+  await $(C.hold(M.map((m) => [m.a, REACH, 1]), 1200));
+  const ordered = [...M].sort((a, b2) => a.a.x - b2.a.x);
+  for (const m of ordered) {
+    await walkSafe(Y, m, m.a.x - 44);
+    C.pose(m.a, STAND, 1);
+  }
+  const hg = hillGeom(Y.box.w), topCx = Y.box.x + hg.start;
+  const w = C.actor(Y.S.wheelLit, "burnWheel", { n: 8, cycle: 420 });
+  w.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(p.glow, (LIT_C[0] + 1) * 2, (LIT_C[1] + 1) * 2, { opacity: 0, attrs: 'data-look="wheel-glow"' }));
+  const glowEl = w.el.querySelector('[data-look="wheel-glow"]');
+  C.place(w, topCx, slopeY(Y.box, topCx) + LIT_BELOW, 1);
+  C.pose(w, 2, 1);
+  setHero(Y, { top: "none" });
+  // light it: flames and glow grow over the standing wheel (rain smoulders longer); smoke leans with windOf.
+  C.pose(w, 4, 1);
+  const rainy = Y.ctx.family === "rain" || Y.ctx.family === "storm";
+  const leanPx = EMBER_LEAN[windOf(Y.ctx)];
+  await rampGlow(Y, C, w, glowEl, { ms: rainy ? 3400 : 2400, x: -20 - leanPx, y: -34, dx: -leanPx, n: rainy ? 3 : 2 });
+  // roll: the cross turns exactly with travel (45 degrees per eighth-turn of travel, flame changes at most ~4/s).
+  const endCx = Y.box.x + hg.end, endFeet = slopeY(Y.box, endCx) + LIT_BELOW;
+  const midCx = (topCx + endCx) / 2, midFeet = slopeY(Y.box, midCx) + LIT_BELOW;
+  const startFeet = slopeY(Y.box, topCx) + LIT_BELOW;
+  const dist = Math.hypot(endCx - topCx, endFeet - startFeet);
+  const steps = Math.max(6, Math.round(dist / ((Math.PI * 34) / 8)));
+  const dur = Math.max(4200, Math.min(6800, steps * 300));
+  const frameMs = Math.max(250, Math.round(dur / steps));
+  C.cycle(w, 4, 4, frameMs, 1);
+  const smk = smokeTick(Y, C, w, { x: -20 - leanPx, y: -30, dx: -leanPx });
+  await $(C.move(w.el, [C.at(w, topCx, startFeet), C.at(w, midCx, midFeet), C.at(w, endCx, endFeet)], dur, "cubic-bezier(.4,0,.6,1)"));
+  smk.stop();
+  await smk.tick;
+  C.pose(w, 4 + (steps % 4), 1);
+  await $(C.wait(800));
+  diaryMark(Y.D, "rolled", (Y.D.st.rolled || 0) + 1);
+  setHero(Y, { landed: Math.min(2, Y.D.st.rolled) });
+  await $(C.move(w.el, [{ ...C.at(w, endCx, endFeet), opacity: 1 }, { ...C.at(w, endCx, endFeet), opacity: 0 }], 1000));
+  M.forEach((m) => nod(run, m.a));
+  return skyBeat(Y, M, 1700);
+};
+async function packRun(X) {
+  const st = propLeg(X.run, heroOf(X.W), BOX_H);
+  if (!st || !st.box || st.box.w - startInsetOf(st.box.w) - END_INSET < 80) return packRunStroll(X);
+  return atHero(X, [
+    { who: "helpB", name: "packer", face: 1, at: (L, box) => ({ x: box.x - 56, face: 1 }) },
+    { who: "helpA", name: "packer", carry: ["straw"], laden: true, face: 1, lag: 500, at: (L, box) => ({ x: box.x - 24, face: 1 }) },
+  ], packAct, packRunStroll);
 }
 SCENES.packRun = packRun;
-// No cards: the packed wheel strolls in with its packer along the bottom
-// edge, catches, and the burning wheel rolls past with two helpers behind.
+// Bottom edge: packers bring the bare wheel in, pack it, step well back and stay; the burning wheel rolls away alone and off the screen.
 async function packRunStroll(X) {
   const { run, p, S } = X, dir = X.side;
-  diaryMark(X.D, "packed");
-  return castPass(run, { side: X.side, legs: null }, async (C) => {
-    const Y = { ...X, C };
-    const packed = C.actor(S.wheelPacked, "wheel", { n: 1, cycle: 420 });
-    const packer = member(Y, C, { who: "helpA", name: "packer", carry: ["straw"], laden: true, face: dir });
-    const strollPacked = C.stroll(packed, dir, 9000);
-    const strollPacker = C.wait(600).then((ok) => ok && C.stroll(packer.a, dir, 9000));
-    if (!(await C.wait(2300))) return;
-    const pos = actorAt(packed.el);
-    if (!pos) { await Promise.all([strollPacked, strollPacker]); return; }
-    await C.move(packed.el, [{ ...C.at(packed, pos.x, pos.y), opacity: 1 }, { ...C.at(packed, pos.x, pos.y), opacity: 0 }], 400);
-    const w = C.actor(S.wheelBurn, "burnWheel", { n: 4, cycle: 340 });
-    w.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(p.glow, (BURN_C[0] + 1) * 2, (BURN_C[1] + 1) * 2, { opacity: 0.7, attrs: 'data-look="wheel-glow"' }));
-    C.place(w, pos.x, pos.y, dir);
-    for (let i = 0; i < p.tries; i++) run.later(i * 1300, () => puff(run, pos.x - dir * 14, pos.y - 34, { n: 2, spread: 10, colour: "#d8d8d8", dy: -12 }));
-    if (!(await C.move(w.el, [{ ...C.at(w, pos.x, pos.y), opacity: 0 }, { ...C.at(w, pos.x, pos.y), opacity: 1 }], 2300))) return;
-    diaryMark(X.D, "rolled", p.landed + 1);
-    propSet(run, heroOf(X.W), { top: "none", landed: p.landed + 1 }, false);
-    const speed = 88 * (X.look.hurry ? LOOKS.HURRY : 1), toX = pos.x + dir * Math.max(160, innerWidth * 0.45);
-    const frameMs = Math.max(160, Math.round(((Math.PI * 34) / 4 / speed) * 1000));
-    C.cycle(w, 0, 4, frameMs, dir);
-    const helpers = [{ who: "helpB", name: "helper", lag: 500 }, { who: "watch", name: "helper", lag: 1500 }].map((s) => member(Y, C, { ...s, face: dir }));
-    const roll = C.move(w.el, [C.at(w, pos.x, pos.y), C.at(w, toX, pos.y)], Math.round((Math.abs(toX - pos.x) / speed) * 1000), "linear");
-    const behind = Promise.all(helpers.map((m, i) => C.wait([500, 1500][i]).then((ok) => ok && C.stroll(m.a, dir, 8000))));
-    const ok = await roll;
-    await Promise.all([behind, strollPacker]);
-    if (ok) await C.move(w.el, [{ ...C.at(w, toX, pos.y), opacity: 1 }, { ...C.at(w, toX, pos.y), opacity: 0 }], 1100);
+  return castPass(run, { side: dir, legs: null }, async (C) => {
+    const Y = { ...X, C }, B = innerHeight - 2, vw = innerWidth;
+    const w = C.actor(S.wheelLit, "burnWheel", { n: 8, cycle: 420 });
+    w.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(p.glow, (LIT_C[0] + 1) * 2, (LIT_C[1] + 1) * 2, { opacity: 0, attrs: 'data-look="wheel-glow"' }));
+    const glowEl = w.el.querySelector('[data-look="wheel-glow"]');
+    const pk1 = member(Y, C, { who: "helpA", name: "packer", carry: ["straw"], laden: true, face: dir });
+    const pk2 = member(Y, C, { who: "helpB", name: "packer", face: dir });
+    const stageX = dir > 0 ? Math.round(vw * 0.58) : Math.round(vw * 0.42);
+    const wS = dir > 0 ? -56 : vw + 56;
+    const p1In = stageX - dir * 56, p2In = stageX - dir * 104;
+    C.place(w, wS, B, dir);
+    C.place(pk1.a, wS - dir * 56, B, dir);
+    C.place(pk2.a, wS - dir * 104, B, dir);
+    setHero(Y, { top: "none" });
+    C.cycle(w, 0, 2, 400, dir);
+    C.pose(pk1.a, -1, dir); C.pose(pk2.a, -1, dir);
+    const durIn = Math.round(Math.max(2000, Math.min(5200, Math.abs(stageX - wS) / 0.095)));
+    const moveIn = (a, from, to) => $(C.move(a.el, [C.at(a, from, B), C.at(a, to, B)], durIn));
+    await Promise.all([
+      moveIn(w, wS, stageX),
+      C.wait(450).then((ok) => ok && moveIn(pk1.a, wS - dir * 56, p1In)),
+      C.wait(900).then((ok) => ok && moveIn(pk2.a, wS - dir * 104, p2In)),
+    ]);
+    C.place(w, stageX, B, dir); C.place(pk1.a, p1In, B, dir); C.place(pk2.a, p2In, B, dir);
+    pk1.x = p1In; pk2.x = p2In;
+    C.pose(w, 0, dir);
+    await $(C.hold([[pk1.a, REACH, dir], [pk2.a, REACH, dir]], 1500));
+    propDrop(pk1.a, "straw");
+    pk1.a.carry = null;
+    C.pose(w, 2, dir);
+    await $(C.hold([[pk1.a, REACH, dir], [pk2.a, REACH, dir]], 1200));
+    for (const [m, to] of [[pk2, p2In - dir * 46], [pk1, p1In - dir * 46]]) {
+      C.pose(m.a, -1, -dir);
+      await $(C.move(m.a.el, [C.at(m.a, m.a.x, B), C.at(m.a, to, B)], 750));
+      C.place(m.a, to, B, -dir);
+      C.pose(m.a, STAND, -dir);
+      m.x = to;
+    }
+    C.pose(w, 4, dir);
+    const leanPx = EMBER_LEAN[windOf(X.ctx)] * dir;
+    const rainy = X.ctx.family === "rain" || X.ctx.family === "storm";
+    await rampGlow(Y, C, w, glowEl, { ms: rainy ? 3400 : 2400, x: -dir * 24, y: -32, dx: -leanPx, n: rainy ? 3 : 2, fixed: true });
+    const toX = dir > 0 ? vw + 70 : -70;
+    const dist = Math.abs(toX - stageX);
+    const steps = Math.max(6, Math.round(dist / ((Math.PI * 34) / 8)));
+    const dur = Math.max(4200, steps * 270);
+    const frameMs = Math.max(250, Math.round(dur / steps));
+    C.cycle(w, 4, 4, frameMs, dir);
+    const smk = smokeTick(Y, C, w, { x: -dir * 24, y: -30, dx: -leanPx, fixed: true });
+    await $(C.move(w.el, [C.at(w, stageX, B), C.at(w, toX, B)], dur, "cubic-bezier(.4,0,.6,1)"));
+    smk.stop();
+    await smk.tick;
+    C.pose(w, 4 + (steps % 4), dir);
+    diaryMark(X.D, "rolled", (X.D.st.rolled || 0) + 1);
+    const hero = heroOf(X.W);
+    if (hero) propSet(run, hero, { landed: Math.min(2, X.D.st.rolled), top: "none" }, false);
+    await $(C.wait(700));
+    const back = dir > 0 ? -50 : vw + 50;
+    await Promise.all([pk1, pk2].map((m) => {
+      C.pose(m.a, -1, dir);
+      return $(C.move(m.a.el, [C.at(m.a, m.x, B), C.at(m.a, back, B)], 1500));
+    }));
   });
 }
 
-// ---- one sequence
 async function play(run, ctx) {
-  const W = run.or || (run.or = { seq: 0, side: -1 });
+  const W = run.or || (run.or = { side: -1 });
   W.side = -W.side;
-  W.seq++;
-  if (!(await run.settle(1500))) return;
+  if (!(await run.settle(1300))) return;
   const D = diaryOf(run, "orDate", { el: null }), p = plan(ctx, D.st);
   const X = { run, ctx, p, D, W, S: sprites(), side: W.side, look: LOOKS.of(ctx) };
   layHero(X);
   await SCENES[p.scene](X);
-  await run.sleep(1200);
+  await run.sleep(200);
 }
 
 defineSeason({
@@ -761,7 +879,7 @@ defineSeason({
     decor: { name: "the wheel stage", id: "wheel", min: 1 },
   },
   internals: {
-    ART, OR_PAL, sprites, ADULT, KIND, PEOPLE, people, WHEEL_WET, WHEEL_BARE, WHEEL_PACKED, WHEEL_BURN, WHEEL_BURNT,
-    CART, NET, TRESTLE, ROPE, STRAW, RODS, COIL, LANTERN, SLIPF, STAND, REACH, UP, CARRY, plan, spotFor, glowOf, slopeY, GLOW_MAX, BURN_C,
+    ART, OR_PAL, sprites, ADULT, KIND, PEOPLE, people, WHEEL_WET, WHEEL_BARE, WHEEL_LIT, WHEEL_BURNT,
+    CART, NET, TRESTLE, ROPE, STRAW, RODS, LANTERN, SLIPF, STAND, REACH, UP, CARRY, plan, stageFor, spotFor, glowOf, slopeY, hillGeom, GLOW_MAX, LIT_C,
   },
 });
