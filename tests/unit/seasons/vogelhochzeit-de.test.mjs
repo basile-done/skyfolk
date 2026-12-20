@@ -9,7 +9,7 @@ import { T, card, only } from "../env.mjs";
 const S = T.season("vogelhochzeit-de");
 const {
   ART, CHILD, CHILD_SNOW, GARDEN, GARDEN2, MAGPIE_BIRD, MAGPIE_WEDDING, RAVEN_FRAMES, PANE, BARS, FRAME,
-  EMPTY_PLATE, FILLED_PLATE, PASTRY_BIRD, NEST_PASTRY, weatherOf, paneOf, plan, sillData, plateFor, bowFacing, paradeOffsets, routeCards, bowStop,
+  EMPTY_PLATE, FILLED_PLATE, PASTRY_BIRD, NEST_PASTRY, weatherOf, paneOf, plan, sillData, plateFor, bowFacing, paradeOffsets, routeCards, clearOfWindow, bowStop,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 
@@ -51,7 +51,7 @@ describe("Vogelhochzeit: the beat per part and phase", () => {
     const sn = c("lead", "morning", { family: "snow", condition: "snowy" });
     assert.deepEqual([sn.pose, sn.w.fluff], ["fluff", true], "snow: fluffed while feeding");
     const fr = c("lead", "morning", { family: "clear", band: "freezing", condition: "sunny" });
-    assert.deepEqual([fr.pose, fr.w.fluff, fr.w.huddle], ["fluff", true, true], "frost: fluffed and huddled while feeding");
+    assert.deepEqual([fr.pose, fr.w.fluff], ["fluff", true], "frost: fluffed while feeding");
   });
   test("lead-up in rain: the feeding birds sit fluffed instead of pecking", () => {
     const p = c("lead", "morning", { family: "rain", condition: "rainy" });
@@ -73,15 +73,11 @@ describe("Vogelhochzeit: the beat per part and phase", () => {
 
 describe("Vogelhochzeit: weather", () => {
   const w = (family, band, condition) => weatherOf({ family, band, condition, phase: "morning" });
-  test("rain and storm: sitting, fluffed, huddled, close trail", () => {
+  test("rain and storm: sitting, fluffed, close trail", () => {
     for (const [f, cond] of [["rain", "rainy"], ["storm", "lightning-rainy"], ["exceptional", "exceptional"]]) {
       const x = w(f, "cool", cond);
-      assert.deepEqual([x.sit, x.fluff, x.huddle, x.gap], [true, true, true, 34], f);
+      assert.deepEqual([x.sit, x.fluff, x.gap], [true, true, 34], f);
     }
-  });
-  test("fog: the birds huddle close on the ledge", () => {
-    const x = w("fog", "cool", "fog");
-    assert.deepEqual([x.huddle, x.fluff], [true, false]);
   });
   test("a change of weather alone changes the plan key, so the sill refreshes next sequence", () => {
     const base = { part: "lead", phase: "morning", rising: null, family: "clear", band: "cool", condition: "sunny" };
@@ -104,9 +100,9 @@ describe("Vogelhochzeit: weather", () => {
     assert.equal(sillData(dayRain, { takeDone: true }).plate, "absent", "the refresh assigns no plate");
     assert.equal(plateFor(dayRain, { takeDone: false }), "empty", "before the take-in the empty plate stands");
   });
-  test("snow and frost: fluffed; frost huddles; heat shades the ledge; wind scatters the crumbs", () => {
+  test("snow and frost: fluffed; frost closes the trail; heat shades the ledge; wind scatters the crumbs", () => {
     assert.deepEqual([w("snow", "cool", "snowy").fluff, w("snow", "cool", "snowy").sit], [true, false]);
-    assert.deepEqual([w("clear", "freezing", "sunny").huddle, w("clear", "freezing", "sunny").gap], [true, 34]);
+    assert.deepEqual([w("clear", "freezing", "sunny").fluff, w("clear", "freezing", "sunny").gap], [true, 34]);
     assert.equal(w("clear", "hot", "sunny").shade, true);
     assert.equal(w("clear", "cool", "windy").windDx, 8);
     assert.equal(w("clear", "cool", "sunny").windDx, 0);
@@ -169,7 +165,7 @@ describe("Vogelhochzeit: sprites", () => {
     assert.ok(!EMPTY_PLATE.join("").includes("C") && !EMPTY_PLATE.join("").includes("B"), "empty");
     assert.ok(FILLED_PLATE.join("").includes("C"), "the pastry bird");
     assert.ok(PASTRY_BIRD.join("").includes("B") && ink(PASTRY_BIRD, "B") >= 3, "the pastry bird has a beak, an eye and a wing in crust brown");
-    assert.ok(PASTRY_BIRD[5].startsWith("CCCC"), "its tail sweeps down behind it");
+    assert.ok(PASTRY_BIRD[2].startsWith("C.") && PASTRY_BIRD[3].startsWith("CC"), "its tail is raised behind it");
     // Both nest pastries are golden like the pastry bird, not dark crust.
     assert.ok(!NEST_PASTRY.join("").includes("B") && ink(NEST_PASTRY, "C") >= 8, "the nest pastries are golden");
     assert.ok(ink(FILLED_PLATE, "C") >= 24, "golden pastry bird and nests together");
@@ -214,7 +210,14 @@ describe("Vogelhochzeit: the parade pair and its route", () => {
     const colBox = { x: 110, w: 84, y: 428, h: 52, card: { top: 480 } };
     assert.deepEqual(routeCards(oneCol, colBox, 1).map((c) => c.top), [120, 300, 660], "every card spans the window, yet the rows above and below carry the parade");
     assert.deepEqual(routeCards(oneCol, colBox, -1).map((c) => c.top), [120, 300, 660], "either way of walking");
-    assert.ok(routeCards(oneCol, colBox, 1).length >= 2, "a route can form where before both sides were empty");
+    // A hop from the card above the window's row to one below it would drop
+    // the party through the window: the route ends before it.
+    const win = { x: 112, y: 248, w: 84, h: 52 }, L = (x0, x1, y) => ({ x0, x1, y });
+    const through = [L(34, 144, 120), L(168, 278, 480)];
+    assert.equal(clearOfWindow(through, win, 1, 390)?.length, 1, "the hop through the window is cut");
+    assert.equal(clearOfWindow(through, { ...win, x: 300, w: 60 }, 1, 390).length, 2, "a window beside the hop leaves the route whole");
+    assert.equal(clearOfWindow([L(34, 100, 300)], win, 1, 390), null, "no route when the exit jump would pass the window");
+    assert.deepEqual(clearOfWindow(through, null, 1, 390), through, "no window, nothing cut");
   });
   test("the bow on a single leg: on the leg, with room for the trail behind (item 2)", () => {
     const s = bowStop([{ x0: 700, x1: 1048 }], 232);
@@ -224,7 +227,9 @@ describe("Vogelhochzeit: the parade pair and its route", () => {
     assert.ok(l.x <= 1048 - 232 && l.x >= 700 + 48, `walking left, mirrored: stop at ${l.x}`);
     const short = bowStop([{ x0: 700, x1: 850 }], 232);
     assert.ok(short.x > 775 && short.x < 850, `a short leg: still past its middle, off the entry point (${short.x})`);
-    assert.deepEqual(bowStop([{ x0: 0, x1: 300 }, { x0: 320, x1: 620 }], 232), { leg: 1, x: 470 }, "two legs: the middle of the second, as before");
+    assert.deepEqual(bowStop([{ x0: 0, x1: 300 }, { x0: 320, x1: 620 }], 232), { leg: 1, x: 470 }, "two legs: the middle of the second");
+    assert.deepEqual(bowStop([{ x0: 34, x1: 144 }, { x0: 168, x1: 278 }], 184), { leg: 1, x: 242 }, "two short legs: further along, so the trail fits behind");
+    assert.equal(bowStop([{ x0: 0, x1: 300 }, { x0: 320, x1: 620 }, { x0: 640, x1: 940 }], 232).leg, 2, "three legs: on the last");
     assert.equal(bowStop([], 232), null);
   });
 });

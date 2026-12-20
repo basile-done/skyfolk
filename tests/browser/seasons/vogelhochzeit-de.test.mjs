@@ -148,7 +148,10 @@ describe("vogelhochzeit-de", () => {
 
   h.test("lead-up in snow: snow on the ledge and the birds, none on the indoor child", async (p) => {
     await until(p, () => T.decor("sill").length >= 1, null, 15000);
-    assert.ok(await p.evaluate(() => !!T.decor("sill")[0].querySelector(".sillsnow")), "snow on the outer ledge");
+    assert.ok(await p.evaluate(() => {
+      const box = T.decor("sill")[0], s = box.querySelector(".sillsnow").getBoundingClientRect(), b = box.querySelector(".bird").getBoundingClientRect();
+      return s.bottom >= b.bottom - 4 && s.top <= b.bottom;
+    }), "snow on the outer ledge, at the birds' feet");
     assert.ok(await p.evaluate(() => T.decor("sill")[0].querySelectorAll(".birdsnow").length >= 2), "snow on the birds");
     // Each snow box stands exactly on its bird's box (both grids pad by
     // one cell), and the frame overlay is drawn after the birds, their
@@ -179,7 +182,7 @@ describe("vogelhochzeit-de", () => {
       // The watch beat: once the child stands at the window fully
       // visible, its opacity must stay above 0.9 until it walks back
       // (the step-in fade and the exit fade are outside the beat).
-      let sawBeat = false, beatMin = 1, maxCx = -Infinity, walkedBack = false;
+      let sawBeat = false, beatMin = 1, maxCx = -Infinity, walkedBack = false, beatT = 0, beatMs = 0;
       const t0 = performance.now();
       while (performance.now() - t0 < 25000 && !(vals.size >= 2 && walkedBack)) {
         vals.add(getComputedStyle(img).transform);
@@ -188,18 +191,19 @@ describe("vogelhochzeit-de", () => {
         if (child && bx) {
           const r = __rect(child), c = __rect(bx.card.el), cx = (r.left + r.right) / 2, op = +getComputedStyle(child).opacity;
           const atWindow = Math.abs(r.bottom - c.top) <= 16 && cx >= c.left && cx <= c.right;
-          if (atWindow && op > 0.9) { sawBeat = true; maxCx = Math.max(maxCx, cx); }
+          if (atWindow && op > 0.9) { if (!sawBeat) beatT = performance.now(); sawBeat = true; maxCx = Math.max(maxCx, cx); }
           if (sawBeat && atWindow && cx >= maxCx - 6) beatMin = Math.min(beatMin, op);
-          if (sawBeat && atWindow && cx < maxCx - 12) walkedBack = true;
+          if (sawBeat && atWindow && cx < maxCx - 12 && !walkedBack) { walkedBack = true; beatMs = performance.now() - beatT; }
         }
         await new Promise((r) => setTimeout(r, 60));
       }
-      return { n, steps: vals.size, sawBeat, beatMin, walkedBack };
+      return { n, steps: vals.size, sawBeat, beatMin, walkedBack, beatMs };
     });
     assert.ok(peck.n >= 2, "the feeding birds are in the peck pose");
     assert.ok(peck.steps >= 2, "the peck loop steps the birds' frames");
     assert.ok(peck.sawBeat, "the child stands at the window watching");
     assert.ok(peck.beatMin > 0.9, `the child stays above 0.9 opacity for the whole watch beat (lowest ${peck.beatMin})`);
+    assert.ok(peck.beatMs > 3000, `the child is fully there for seconds, not only at the end (${Math.round(peck.beatMs)} ms)`);
     assert.ok(peck.walkedBack, "the beat ends with the child walking back");
   }, { mode: "window", cfg: cfg("lead", "sunny", "morning"), timeout: 90000 });
 

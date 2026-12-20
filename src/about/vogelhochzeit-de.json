@@ -17,17 +17,17 @@
     "roost": "Behind the window's bars, small birds sleep on the outer ledge, heads tucked; now and then all the birds stir and sit up together. In the small hours and dawn of the day itself the empty plate from the evening before still stands inside on the sill, and by the evening it has been taken in. Nothing is recorded for these hours: the roosting is the show's own quiet scene.",
     "feed": "On the outer ledge behind the glass, small garden birds peck at crumbs while the child stands indoors at the sill and watches. Through the winter children put food out for the birds, and the birds' morning gifts are told as thanks for that feeding. What food is put out is not recorded, so the show shows plain crumbs.",
     "plate": "A child comes to the sill carrying an empty plate and sets it down inside on the sill, then stands looking out while birds gather on the ledge beyond the glass. By tradition, on the evening before the Birds' Wedding children put an empty plate on the windowsill for the birds. The show begins the setting at dusk, as the light falls.",
-    "found": "Inside on the sill the plate now holds a plain pastry magpie, two nest-shaped pastries and a few sweets. The child comes to the sill, stops and hops for joy, while birds watch from the ledge outside. The story goes that the filled plate is the birds' thanks to the children who fed them through the winter; how it came to be filled is not shown.",
+    "found": "Inside on the sill the plate now holds a plain pastry magpie, two nest-shaped pastries and a few sweets. The child comes to the sill, stops and hops for joy, while a bird watches from the ledge outside. The story goes that the filled plate is the birds' thanks to the children who fed them through the winter; how it came to be filled is not shown.",
     "parade": "In the afternoon the birds' wedding crosses the cards: a magpie bride with a small flower leads, a raven follows as groom, and small garden birds trail behind as guests; the pair bob to each other at a stop on the way. The sill with its filled plate stays behind them. The custom's hour is not recorded, so the afternoon parade time is the show's own; the flower on the bride is the show's own token.",
     "takein": "At dusk the child comes to the sill, lifts the empty plate from it and carries it in, leaving the sill bare as the birds settle on the ledge to roost. Nothing more is recorded after the morning; taking the plate in is the show's own quiet ending."
   },
   "weather": {
-    "rain": "In rain the birds sit fluffed and huddled together on the ledge, and the wedding party walks close together; the child at the sill stays dry indoors.",
-    "storm": "In a storm the birds sit fluffed and huddled on the ledge and the wedding party hurries across the cards; indoors the child is unchanged.",
-    "exceptional": "In exceptional weather the birds sit fluffed and huddled on the ledge and the wedding party hurries across the cards.",
+    "rain": "In rain the birds sit fluffed on the ledge, and the wedding party walks close together; the child at the sill stays dry indoors.",
+    "storm": "In a storm the birds sit fluffed on the ledge and the wedding party hurries across the cards; indoors the child is unchanged.",
+    "exceptional": "In exceptional weather the birds sit fluffed on the ledge and the wedding party hurries across the cards.",
     "snow": "In snow the birds fluff up with snow on their backs, snow lies on the outer ledge, and the cards wear their snow caps; the plate inside stays plain.",
-    "fog": "In fog the window pane goes grey and the birds sit close on the ledge; the party crosses without a lamp.",
-    "freezing": "When it is freezing the birds fluff up and huddle together, and one may slip on the ice as the party crosses.",
+    "fog": "In fog the window pane goes grey; the party crosses without a lamp.",
+    "freezing": "When it is freezing the birds fluff up, and one may slip on the ice as the party crosses.",
     "hot": "When it is hot the child sweats a little at the sill indoors, the birds keep to the shaded end of the ledge, and the party walks slower."
   },
   "sources": [
