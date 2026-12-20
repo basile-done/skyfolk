@@ -1,6 +1,6 @@
 lead-up morning: birds feeding at the window, child watching indoors | vogelhochzeit-de:lead,sunny,morning
 lead-up in snow: birds fluffed on the ledge, snow on the sill | vogelhochzeit-de:lead,snowy,morning,-3
-lead-up in fog: grey pane, birds close on the ledge | vogelhochzeit-de:lead,fog,morning
+lead-up in fog: grey pane, birds on the ledge | vogelhochzeit-de:lead,fog,morning
 lead-up evening: the empty plate set on the sill at dusk | vogelhochzeit-de:lead,sunny,dusk
 lead-up at night: the empty plate on the sill, birds behind the bars | vogelhochzeit-de:lead,clear-night,night
 the day in the morning: the filled plate found | vogelhochzeit-de:day,sunny,morning
