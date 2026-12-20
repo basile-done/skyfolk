@@ -428,11 +428,11 @@ function bottomSpots(side, n, width, gap = 48) {
   for (let i = 0; i < n; i++) xs.push(Math.max(20, Math.min(width - 20, side > 0 ? 36 + i * gap : width - 36 - i * gap)));
   return xs;
 }
-// propLeg's leg, only when the decoration stands on that card and it
-// has room for a group; else null (scenes fall back to the bottom edge).
-function decorOn(X, d, h = ROOM) {
-  const on = propLeg(X.run, d, h);
-  return on && on.box && Math.abs(on.leg.x1 - on.leg.x0) >= 170 ? on : null;
+// propLeg's leg, only when the decoration stands on that card and the leg
+// is min long (130 for three or more); else null (scenes fall back to the bottom edge).
+function decorOn(X, d, min = 0) {
+  const on = propLeg(X.run, d, ROOM);
+  return on && on.box && Math.abs(on.leg.x1 - on.leg.x0) >= min ? on : null;
 }
 // A stop for a group of n on the whole card (on) or the bottom edge.
 function stopOn(X, on, x, action, n = 1) {
@@ -573,7 +573,7 @@ const PLAY = {
   },
   // Wednesday evening: masks brought out, drums beaten, the well cleaned.
   async announcing(X) {
-    const { run } = X, well = ensureWell(X, true), on = decorOn(X, well), sp = standPlace(X, on), gg = sp.leg;
+    const { run } = X, well = ensureWell(X, true), on = decorOn(X, well, 130), sp = standPlace(X, on), gg = sp.leg;
     return castPass(run, { side: X.side, legs: sp.legs, speed: 55, cycle: 480 }, async (C) => {
       const M = membersOf(X, C, ["drummer", "fool", "white"]);
       wearFrame(M[0].a.el, X.S.drum, 9, 20, "drum", 0);
@@ -644,7 +644,7 @@ const PLAY = {
   },
   // Friday: the fooling goes on by the standing tree (small).
   async foolStroll(X) {
-    const tree = ensureTree(X), on = decorOn(X, tree);
+    const tree = ensureTree(X), on = decorOn(X, tree, 130);
     const stopX = on ? on.box.x - 20 : 0;
     return groupWalk(X, X.P.members, {
       legs: on ? [on.leg] : null, speed: 56, marks: { frame: 0, y: 26 },
@@ -669,7 +669,7 @@ const PLAY = {
   },
   // Saturday and Sunday by day: children's carnival (small).
   async children(X) {
-    const tree = ensureTree(X), on = decorOn(X, tree), sp = standPlace(X, on), gg = sp.leg, d0 = legDir(gg);
+    const tree = ensureTree(X), on = decorOn(X, tree, 130), sp = standPlace(X, on), gg = sp.leg, d0 = legDir(gg);
     const { run } = X;
     return castPass(run, { side: X.side, legs: sp.legs, speed: 58, cycle: 480 }, async (C) => {
       const kids = membersOf(X, C, X.P.members), spec = actorOf(X, C, "child");
@@ -703,7 +703,7 @@ const PLAY = {
   },
   // Monday in the small hours and at dawn: the masked fools line up.
   async gather(X) {
-    const tree = ensureTree(X), on = decorOn(X, tree), sp = standPlace(X, on), gg = sp.leg, d0 = legDir(gg);
+    const tree = ensureTree(X), on = decorOn(X, tree, 130), sp = standPlace(X, on), gg = sp.leg, d0 = legDir(gg);
     const { run } = X;
     return castPass(run, { side: X.side, legs: sp.legs, speed: 58, cycle: 480 }, async (C) => {
       const M = membersOf(X, C, X.P.members);
@@ -851,7 +851,7 @@ const PLAY = {
   },
   // Ash Wednesday by day: the empty purses are washed at the well.
   async washing(X) {
-    const { run } = X, well = ensureWell(X, true), on = decorOn(X, well), sp = standPlace(X, on), gg = sp.leg;
+    const { run } = X, well = ensureWell(X, true), on = decorOn(X, well, 130), sp = standPlace(X, on), gg = sp.leg;
     return castPass(run, { side: X.side, legs: sp.legs, speed: 55, cycle: 480 }, async (C) => {
       const M = membersOf(X, C, X.P.members);
       M.forEach((m) => wearFrame(m.a.el, X.S.purse, 20, 20, "purse", 0));
