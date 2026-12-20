@@ -345,8 +345,9 @@ const DROPPED = ["seasonal_run", "seasonal_pause"];
 // The sliders: [lowest, highest, step], the card's own ranges: the sky's
 // three strengths in whole percents (SKY_PERCENT, version 2 of each).
 const NUMBERS = Object.fromEntries(Object.entries(SKY_PERCENT).map(([k, [lo, hi]]) => [k, [lo, hi, 1]]));
-// The whole-number fields (docs/DECISIONS.md, "Input rules"): [lowest,
-// highest]; two digits, a minus sign only where the range goes below 0.
+// The whole-number fields (docs/DECISIONS.md, "Visual editor", "Number
+// fields"): [lowest, highest]; two digits, a minus sign only where the range
+// goes below 0.
 const WHOLE = { play_minutes: [1, 99], break_minutes: [1, 99] };
 const BAND_FIELD = BAND_RANGE;
 // The search is the only free text: never stored, at most this long.
@@ -452,7 +453,7 @@ function keptVersions(stored, out) {
   return Object.fromEntries(Object.entries(stored).filter(([n]) => !hasOwn(SETTINGS, n) && n !== "versions" && there(n)));
 }
 
-// ---- the whole-number fields (docs/DECISIONS.md, "Input rules")
+// ---- the whole-number fields (docs/DECISIONS.md, "Visual editor", "Number fields")
 // What a field keeps of what was typed or pasted: digits only, two at most,
 // and a leading minus sign where the field allows one (neg; the hyphen or
 // the true minus sign U+2212, kept as a hyphen). Anything else is dropped as
@@ -1779,8 +1780,9 @@ class PreviewFrame {
 
 // The forms' schemas (Home Assistant's selector language). The whole-number
 // fields (the rhythm's minutes, the temperature bands) are the editor's own
-// (docs/DECISIONS.md, "Input rules": two digits, anything else dropped as it
-// arrives), and so are the countries and the lists.
+// (docs/DECISIONS.md, "Visual editor", "Number fields": two digits,
+// anything else dropped as it arrives), and so are the countries and the
+// lists.
 const NUM = (min, max, step, mode, unit) => ({ number: { min, max, step, mode, ...(unit ? { unit_of_measurement: unit } : {}) } });
 const SCHEMA = {
   weather: [

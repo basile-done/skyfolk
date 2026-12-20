@@ -1246,7 +1246,7 @@ the build order.
    (`showsCanonical` with `pin`; `docs/DECISIONS.md`, "Choosing shows").
 4. **Where does a show's culture come from?** *Recommendation:* from the
    show's own file (`cultures: [...]`), collected by the build like every
-   calendar fact, so a show stays exactly three files and a holiday shared
+   calendar fact, so a show stays exactly its five files and a holiday shared
    by several cultures exists once. The alternative is one hand-written
    list per culture in the core.
 5. **Should "check all" mean "every holiday, also future ones"?**

@@ -4,11 +4,12 @@
 // seasons/<id>.js, rename every "my-holiday" to your id (= the file name:
 // lowercase letters, digits, hyphens) and replace the first line: the build
 // puts its summary into the header comment of dist/skyfolk.js.
-// Full guide: dev/SEASONS.md. Your branch adds exactly four files:
+// Full guide: dev/SEASONS.md. Your branch adds exactly five files:
 //   src/seasons/<id>.js         this file
 //   tests/unit/seasons/<id>.test.mjs               the story's pure logic
 //   tests/browser/seasons/<id>.test.mjs            the story on the mock dashboard
 //   src/about/<id>.json                            its text for the "what's on today" card
+//   tools/links/<id>.txt                           its review links (format: tools/README.md)
 // The generic conformance suite runs against your season automatically.
 //
 // This file is wrapped in a block by the build, so the names you declare here

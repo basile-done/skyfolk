@@ -4133,8 +4133,9 @@ function versionsFor(cfg, table = SETTINGS) {
   return Object.keys(m).length ? m : null;
 }
 // A whole number from lo to hi: a number (or a numeric text) rounded, then
-// limited; anything else is def. Never throws (docs/DECISIONS.md, "Input
-// rules": every number field holds a whole number from 1 to 99).
+// limited; anything else is def. Never throws (docs/DECISIONS.md, "Options
+// and developer switches", "Numbers are whole": every number field holds a
+// whole number from 1 to 99).
 function wholeIn(v, def, lo = 1, hi = 99) {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : def;
