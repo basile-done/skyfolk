@@ -17,45 +17,105 @@ const ctxNow = (p) => p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return
 const FRAME = `(el) => { const img = el.querySelector("img"), m = /translateX\\((-?[\\d.]+)px\\)/.exec(img.style.transform || ""); return m ? Math.round(-parseFloat(m[1]) / parseFloat(el.style.width)) : 0; }`;
 const wellFrame = (p, cls) => p.evaluate(([f, cls]) => { const b = T.decor("easter-well")[0]; const el = b && b.querySelector("." + cls); return el ? (0, eval)(f)(el) : -1; }, [FRAME, cls]);
 const rectOf = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = __rect(e); return { left: r.left, right: r.right, width: r.width, opacity: parseFloat(getComputedStyle(e).opacity) }; }, sel);
+const actorFrame = (p, name) => p.evaluate(([f, n]) => { const el = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); return el ? (0, eval)(f)(el) : -1; }, [FRAME, name]);
 
 describe("osterbrunnen-de", () => {
-  h.test("Easter Sunday: the keeper and a visitor stand by the dressed well, apart and none on it", async (p) => {
+  h.test("Easter Sunday: everybody stands apart and none on the well, walking and stopped", async (p) => {
     await until(p, () => T.decor("easter-well").length >= 1, null, 15000);
     assert.deepEqual(await ctxNow(p), ["day", "clear", "afternoon"]);
     await p.waitForFunction(() => { const b = T.decor("easter-well")[0]; return b && __rect(b).width >= 100 && __rect(b).height >= 80; }, null, { timeout: 20000, polling: 100 });
     const box = await p.evaluate(() => { const b = T.decor("easter-well")[0]; const r = __rect(b); return { w: r.width, h: r.height }; });
     assert.ok(box.w >= 100 && box.h >= 80, `the well takes the card's height (${box.w}x${box.h})`);
-    for (const name of ["keeper", "visitor"]) await until(p, (s) => document.querySelector(s), actor(name), 40000);
-    await p.waitForFunction(() => {
-      const names = ["keeper", "visitor"];
-      const well = __rect(T.decor("easter-well")[0]);
-      const rs = names.map((n) => { const e = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); return e ? __rect(e) : null; });
-      if (rs.some((r) => !r || parseFloat(getComputedStyle(document.querySelector(`#skyfolk-show [data-sf-actor="${names[rs.indexOf(r)]}"]`)).opacity) <= 0.5)) return false;
-      const cx = rs.map((r) => (r.left + r.right) / 2);
-      if (cx.some((x) => x > well.left - 30 && x < well.right + 30)) return false;
-      for (let i = 0; i < cx.length; i++) for (let j = i + 1; j < cx.length; j++) if (Math.abs(cx[i] - cx[j]) < 30) return false;
-      return true;
-    }, null, { timeout: 40000, polling: 100 });
-  }, { mode: "window", cfg: cfg("day", "sunny", "afternoon", 17), timeout: 120000 });
+    const names = ["keeper", "visitor", "visitor2", "child"];
+    const sample = async () => {
+      const w = await p.evaluate(() => { const b = T.decor("easter-well")[0]; if (!b) return null; const r = __rect(b); return { left: r.left, right: r.right }; });
+      if (!w) return null;
+      const rs = {};
+      for (const n of names) rs[n] = await rectOf(p, actor(n));
+      return { w, rs };
+    };
+    const measure = (s, minSep) => {
+      const vis = names.filter((n) => s.rs[n] && s.rs[n].opacity > 0.5 && s.rs[n].width > 0);
+      const cx = Object.fromEntries(vis.map((n) => [n, s.rs[n].left + s.rs[n].width / 2]));
+      const clear = vis.every((n) => s.rs[n].right <= s.w.left + 2 || s.rs[n].left >= s.w.right - 2);
+      let apart = true;
+      for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) if (Math.abs(cx[vis[i]] - cx[vis[j]]) < minSep) apart = false;
+      return { vis, clear, apart };
+    };
+    let prev = null, settled = false, walking = false;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 150000 && !(settled && walking)) {
+      const s = await sample();
+      if (!s) { prev = null; await p.waitForTimeout(200); continue; }
+      if (prev) {
+        const moved = {};
+        for (const n of names) if (s.rs[n] && prev.rs[n] && s.rs[n].opacity > 0.5 && prev.rs[n].opacity > 0.5)
+          moved[n] = Math.abs((s.rs[n].left + s.rs[n].width / 2) - (prev.rs[n].left + prev.rs[n].width / 2));
+        const stopped = measure(s, 30), moving = measure(s, 28);
+        if (stopped.vis.length === 4 && stopped.clear && stopped.apart && names.every((n) => (moved[n] ?? 99) < 3)) settled = true;
+        if (moving.vis.length >= 2 && moving.clear && moving.apart && names.some((n) => (moved[n] || 0) >= 8)) walking = true;
+      }
+      prev = s;
+      await p.waitForTimeout(200);
+    }
+    assert.ok(settled, "all four (keeper, both visitors and the child) stopped apart and clear of the well");
+    assert.ok(walking, "measured apart and clear while walking in or out");
+  }, { mode: "window", cfg: cfg("day", "sunny", "afternoon", 17), timeout: 300000 });
 
   h.test("Good Friday: quiet, the keeper alone by the basin and looking, no visitors", async (p) => {
     await until(p, () => T.decor("easter-well").length >= 1, null, 15000);
     assert.deepEqual(await ctxNow(p), ["lead", "clear", "afternoon"]);
     await until(p, (s) => document.querySelector(s), actor("keeper"), 30000);
-    let seen = 0;
-    for (let i = 0; i < 24; i++) {
-      seen += await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="visitor"], #skyfolk-show [data-sf-actor="visitor2"], #skyfolk-show [data-sf-actor="child"]').length);
-      await p.waitForTimeout(250);
+    let visitorSeen = false, beside = false, facing = false, sawLook = false;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 120000 && !sawLook) {
+      const s = await p.evaluate(() => {
+        const q = (n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`);
+        const vis = (el) => el && parseFloat(getComputedStyle(el).opacity) > 0.5;
+        const well = __rect(T.decor("easter-well")[0]), k = q("keeper");
+        const kr = k && __rect(k);
+        const flip = k && k.querySelector(".fl") ? k.querySelector(".fl").style.transform : "";
+        return {
+          visitors: ["visitor", "visitor2", "child"].some((n) => vis(q(n))),
+          kcx: vis(k) && kr ? (kr.left + kr.right) / 2 : null,
+          wellL: well.left, wellR: well.right, wellC: (well.left + well.right) / 2,
+          flipped: /scaleX\(-1\)/.test(flip || ""),
+        };
+      });
+      if (s.visitors) visitorSeen = true;
+      if (s.kcx != null) {
+        const gap = s.kcx < s.wellL ? s.wellL - s.kcx : (s.kcx > s.wellR ? s.kcx - s.wellR : 0);
+        const byBasin = gap > 0 && gap < 120;
+        const facesWell = byBasin && ((s.kcx < s.wellC && !s.flipped) || (s.kcx > s.wellC && s.flipped));
+        if (byBasin) beside = true;
+        if (facesWell) facing = true;
+        if (facesWell && (await actorFrame(p, "keeper")) === 8) sawLook = true;
+      }
+      await p.waitForTimeout(200);
     }
-    assert.equal(seen, 0, "no visitors on the quiet day");
-  }, { mode: "window", cfg: cfg("lead:0", "sunny", "afternoon", 10), timeout: 90000 });
+    assert.equal(visitorSeen, false, "no visitors on the quiet day");
+    assert.ok(beside, "the keeper stands by the basin");
+    assert.ok(facing, "the keeper faces the well");
+    assert.ok(sawLook, "the keeper looks up at the crown (frame 8)");
+  }, { mode: "window", cfg: cfg("lead:0", "sunny", "afternoon", 10), timeout: 180000 });
 
   h.test("Holy Saturday: the keeper tidies a string while one visitor watches still", async (p) => {
     await until(p, () => T.decor("easter-well").length >= 1, null, 15000);
     await until(p, (s) => document.querySelector(s), actor("keeper"), 30000);
     await until(p, (s) => document.querySelector(s), actor("visitor"), 40000);
+    let tidied = false, prevV = null;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 120000 && !tidied) {
+      const v = await rectOf(p, actor("visitor"));
+      const vcx = v && v.opacity > 0.5 ? v.left + v.width / 2 : null;
+      const still = vcx != null && prevV != null && Math.abs(vcx - prevV) < 3;
+      if (still && (await actorFrame(p, "keeper")) === 7 && (await actorFrame(p, "visitor")) === 6) tidied = true;
+      prevV = vcx;
+      await p.waitForTimeout(180);
+    }
+    assert.ok(tidied, "the keeper's reaching-up frame seen while the visitor stood still watching");
     assert.equal(await p.evaluate((s) => !!document.querySelector(s), actor("child")), false, "no child at the tidy");
-  }, { mode: "window", cfg: cfg("lead:1", "sunny", "morning", 12), timeout: 90000 });
+  }, { mode: "window", cfg: cfg("lead:1", "sunny", "morning", 12), timeout: 180000 });
 
   h.test("the day after Easter a couple comes, and in the rain the well is wet and they carry umbrellas", async (p) => {
     await until(p, () => T.decor("easter-well").length >= 1, null, 15000);
@@ -63,6 +123,7 @@ describe("osterbrunnen-de", () => {
     const f = await wellFrame(p, "well-crown");
     assert.ok(f >= 2 && f <= 3, `the wet crown (frame ${f})`);
     await until(p, (s) => document.querySelector(s + ' img[data-look="umbrella"]'), actor("visitor"), 45000);
+    await until(p, (s) => document.querySelector(s + ' img[data-look="umbrella"]'), actor("visitor2"), 45000);
     await until(p, (s) => document.querySelector(s + ' img[data-look="umbrella"]'), actor("keeper"), 45000);
     assert.equal(await p.evaluate((s) => !!document.querySelector(s), actor("child")), false, "no child in the rain visit");
   }, { mode: "window", cfg: cfg("after:0", "rainy", "afternoon", 9), timeout: 120000 });
@@ -71,33 +132,61 @@ describe("osterbrunnen-de", () => {
     await until(p, () => T.decor("easter-well").length >= 1, null, 15000);
     await until(p, (s) => document.querySelector(s), actor("visitor"), 40000);
     await until(p, (s) => document.querySelector(s), actor("visitor2"), 45000);
-    await p.waitForFunction(() => {
-      const well = __rect(T.decor("easter-well")[0]), wc = (well.left + well.right) / 2;
-      const c = (n) => { const e = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); if (!e || parseFloat(getComputedStyle(e).opacity) <= 0.5) return null; const r = __rect(e); return (r.left + r.right) / 2; };
-      const a = c("visitor"), b = c("visitor2");
-      return a != null && b != null && a < well.left - 10 && b > well.right + 10 && Math.abs(a - wc) > 40 && Math.abs(b - wc) > 40;
-    }, null, { timeout: 40000, polling: 100 });
-    const a = await rectOf(p, actor("visitor")), b = await rectOf(p, actor("visitor2"));
-    const well = await p.evaluate(() => { const r = __rect(T.decor("easter-well")[0]); return (r.left + r.right) / 2; });
-    assert.ok(a.left + a.width / 2 < well && b.left + b.width / 2 > well, "one neighbour each side of the well");
-    const flip = await p.evaluate(() => ["visitor", "visitor2"].map((n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"] .fl`).style.transform));
-    assert.ok(flip[0] !== flip[1], `they face each other (${flip})`);
+    // Positions and facings read in one sample: reading the flips later
+    // races into the walk-out, when the first neighbour is already turned
+    // towards their own side again.
+    let faced = false;
+    const t0 = Date.now();
+    while (!faced && Date.now() - t0 < 90000) {
+      faced = await p.evaluate(() => {
+        const wb = T.decor("easter-well")[0];
+        if (!wb) return false;
+        const well = __rect(wb);
+        const c = (n) => { const e = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); if (!e || parseFloat(getComputedStyle(e).opacity) <= 0.5) return null; const r = __rect(e); return { x: (r.left + r.right) / 2, flip: e.querySelector(".fl") ? e.querySelector(".fl").style.transform : "" }; };
+        const a = c("visitor"), b = c("visitor2"), k = c("keeper");
+        return !!(a && b && k && a.x < well.left - 10 && b.x > well.right + 10 && a.flip !== b.flip);
+      });
+      await p.waitForTimeout(150);
+    }
+    assert.ok(faced, "one neighbour each side of the well, facing each other, the keeper there too");
   }, { mode: "window", cfg: cfg("after:3", "sunny", "afternoon", 14), timeout: 120000 });
 
-  h.test("three days after Easter a lone visitor looks, leaves, and comes back in from the other side", async (p) => {
+  h.test("three days after Easter a lone visitor looks, steps back or round, and looks again while the keeper stays", async (p) => {
     await until(p, () => T.decor("easter-well").length >= 1, null, 15000);
     await until(p, (s) => document.querySelector(s), actor("visitor"), 40000);
     await until(p, () => ["keeper", "visitor"].every((n) => { const e = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); return e && parseFloat(getComputedStyle(e).opacity) > 0.5; }), null, 20000);
-    const wellC = await p.evaluate(() => { const r = __rect(T.decor("easter-well")[0]); return (r.left + r.right) / 2; });
-    const first = await rectOf(p, actor("visitor"));
-    const firstSide = first.left + first.width / 2 < wellC ? -1 : 1;
-    await p.waitForFunction((s) => !document.querySelector(s), actor("visitor"), { timeout: 60000, polling: 100 });
-    await until(p, (s) => document.querySelector(s), actor("visitor"), 60000);
-    await until(p, (s) => { const e = document.querySelector(s); return e && parseFloat(getComputedStyle(e).opacity) > 0.5; }, actor("visitor"), 30000);
-    const second = await rectOf(p, actor("visitor"));
-    const secondSide = second.left + second.width / 2 < wellC ? -1 : 1;
-    assert.equal(secondSide, -firstSide, "the visitor looks from the other side the second time");
-  }, { mode: "window", cfg: cfg("after:2", "sunny", "afternoon", 14), timeout: 180000 });
+    // One sequence only: both stands are stable positions in the same beat,
+    // with the keeper continuously on stage between them. A keeper who
+    // vanishes (the next sequence's visitor is not a second look) fails.
+    // The second stand may be on the far side or, where the far side has no
+    // room, back on the first once the visitor has stepped away and returned.
+    let phase = -1, firstCx = 0, departed = false, keeperGone = false, done = false, prevV = null, prevK = null;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 200000 && !done) {
+      const s = await p.evaluate(() => {
+        const c = (n) => { const e = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`); if (!e || parseFloat(getComputedStyle(e).opacity) <= 0.5) return null; const r = __rect(e); return (r.left + r.right) / 2; };
+        return { v: c("visitor"), k: c("keeper") };
+      });
+      const stable = (now, prev) => now != null && prev != null && Math.abs(now - prev) < 3;
+      if (phase === -1) {
+        // Wait for a sequence boundary (the keeper off stage between
+        // sequences), so the first stand below is a first look and not
+        // the second look of a sequence already under way.
+        if (s.k == null) phase = 0;
+      } else if (phase === 0) {
+        if (stable(s.v, prevV) && stable(s.k, prevK)) { firstCx = s.v; phase = 1; }
+      } else {
+        if (s.k == null) keeperGone = true;
+        if (s.v == null || Math.abs(s.v - firstCx) > 12) departed = true;
+        if (departed && !keeperGone && s.v != null && stable(s.v, prevV)) done = true;
+      }
+      prevV = s.v;
+      prevK = s.k;
+      await p.waitForTimeout(150);
+    }
+    assert.equal(keeperGone, false, "the keeper stayed by the well while the visitor was away");
+    assert.ok(done, "the visitor stepped away and stood to look again within the same sequence");
+  }, { mode: "window", cfg: cfg("after:2", "sunny", "afternoon", 14), timeout: 300000 });
 
   h.test("in snow the well's crown and rim are white and caps lie on the cards", async (p) => {
     await until(p, () => T.decor("easter-well").length >= 1 && T.decor("snow-caps").length >= 2, null, 15000);
@@ -116,9 +205,28 @@ describe("osterbrunnen-de", () => {
   h.test("changing from snow to wet while the page is open redraws the well with no dip in its strength", async (p) => {
     await until(p, () => T.decor("easter-well").length >= 1, null, 15000);
     assert.ok((await wellFrame(p, "well-crown")) >= 4, "starts with the snowy crown (the mock's weather)");
+    // Watch the redrawn decoration's opacity through the whole change: a
+    // dip taken and recovered before the new frame shows must still fail.
+    // The strength is the viewer's: the strongest well box on the card at
+    // each tick (a box fading in over another counts at its face value),
+    // and the watch starts once the well's own fade-in has settled.
+    await p.waitForFunction(() => { const b = T.decor("easter-well")[0]; return b && parseFloat(getComputedStyle(b).opacity) > 0.99; }, null, { timeout: 20000, polling: 100 });
+    await p.evaluate(() => {
+      window.__dipMin = 1;
+      window.__dipTimer = setInterval(() => { const bs = T.decor("easter-well"); if (bs.length) window.__dipMin = Math.min(window.__dipMin, Math.max(...bs.map((b) => parseFloat(getComputedStyle(b).opacity)))); }, 30);
+    });
     await p.evaluate(() => mock.setWeather("rainy"));
-    await p.waitForFunction((f) => { const b = T.decor("easter-well")[0]; const el = b && b.querySelector(".well-crown"); const v = el && (0, eval)(f)(el); return v >= 2 && v <= 3 && parseFloat(getComputedStyle(b).opacity) > 0.9; }, FRAME, { timeout: 30000, polling: 100 });
-  }, { mode: "window", cfg: { ...only(ID), seasonal_preview: `${ID}:after:0`, preview: { phase: "afternoon", temperature: 12 } }, timeout: 90000 });
+    let wetSamples = 0;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 60000 && wetSamples < 10) {
+      const f = await wellFrame(p, "well-crown");
+      wetSamples = f >= 2 && f <= 3 ? wetSamples + 1 : 0;
+      await p.waitForTimeout(100);
+    }
+    const min = await p.evaluate(() => { clearInterval(window.__dipTimer); return window.__dipMin; });
+    assert.ok(wetSamples >= 10, "the wet crown arrived");
+    assert.ok(min > 0.9, `no dip in strength through the redraw (lowest opacity ${min})`);
+  }, { mode: "window", cfg: { ...only(ID), seasonal_preview: `${ID}:after:0`, preview: { phase: "afternoon", temperature: 12 } }, timeout: 120000 });
 
   h.test("on its real dates (28 Mar 2027, Easter Sunday)", async (p) => {
     await until(p, () => T.stage(), null, 10000);

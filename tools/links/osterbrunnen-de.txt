@@ -13,4 +13,5 @@ After Easter, in snow | osterbrunnen-de:after:1,snowy,morning,freezing,-6
 After Easter, in wind | osterbrunnen-de:after:4,windy,afternoon,cool,10
 After Easter, in fog | osterbrunnen-de:after:5,fog,morning,cool,8
 After Easter, in heat | osterbrunnen-de:after:6,sunny,afternoon,hot,33
-Easter Sunday at phone width: the family | osterbrunnen-de:day,sunny,afternoon,mild,17
+Easter Sunday in heat: the family, the child pointing in sunglasses | osterbrunnen-de:day,sunny,afternoon,hot,33
+Easter Sunday in a storm: hurrying under umbrellas | osterbrunnen-de:day,lightning-rainy,afternoon,cool,12

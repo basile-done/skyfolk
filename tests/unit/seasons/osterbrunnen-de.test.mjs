@@ -11,9 +11,9 @@ import { T, card, only } from "../env.mjs";
 
 const S = T.season("osterbrunnen-de");
 const {
-  ART, OB_PAL, PEOPLE, ADULT, CHILD, CROWN, BASIN, ARCH_BANDS, EGG_COLS, LANTERN,
-  LOOK_DRY, LOOK_WET, LOOK_SNOW, WELL_PX_W, FRAME_STAND, FRAME_REACH, FRAME_LOOK, FRAME_SIT, FRAME_POINT,
-  weatherOf, cellOf, visitOf, plan, sideSlots, layout, layoutFar,
+  ART, OB_PAL, PEOPLE, ADULT, ADULT_SETS, CHILD, CROWN, BASIN, ARCH_BANDS, EGG_COLS, LANTERN,
+  LOOK_DRY, LOOK_WET, LOOK_SNOW, WELL_PX_W, FRAME_STAND, FRAME_REACH, FRAME_LOOK, FRAME_BEND, FRAME_POINT,
+  weatherOf, cell, visitOf, plan, sideSlots, layout, layoutFar, depthOf,
 } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const size = (frames) => [frames[0][0].length, frames[0].length];
@@ -107,13 +107,13 @@ describe("Osterbrunnen: the beat per part, day and phase (cold)", () => {
     assert.equal(c("after", { dayIndex: 3, phase: "morning" }).scene, "neighbours");
     assert.equal(c("after", { dayIndex: 3, phase: "dawn" }).child, false);
   });
-  test("the six cells of the day", () => {
-    assert.equal(cellOf({ phase: "night", rising: true }), 0);
-    assert.equal(cellOf({ phase: "dawn", rising: true }), 1);
-    assert.equal(cellOf({ phase: "morning", rising: true }), 2);
-    assert.equal(cellOf({ phase: "afternoon", rising: false }), 3);
-    assert.equal(cellOf({ phase: "dusk", rising: false }), 4);
-    assert.equal(cellOf({ phase: "night", rising: false }), 5);
+  test("the six cells of the day (the core's cell)", () => {
+    assert.equal(cell({ phase: "night", rising: true }), 0);
+    assert.equal(cell({ phase: "dawn", rising: true }), 1);
+    assert.equal(cell({ phase: "morning", rising: true }), 2);
+    assert.equal(cell({ phase: "afternoon", rising: false }), 3);
+    assert.equal(cell({ phase: "dusk", rising: false }), 4);
+    assert.equal(cell({ phase: "night", rising: false }), 5);
     for (const part of ["lead", "day", "after"]) for (const phase of ["dawn", "morning", "afternoon", "dusk", "night"])
       assert.ok(typeof c(part, { phase, rising: phase === "night" }).scene === "string", `${part} ${phase}`);
   });
@@ -151,6 +151,7 @@ function assertClear(box, leg, lay, label) {
     const h = { keeper: 17, visitorA: 17, visitorB: 17, child: 14 }[p.kind];
     assert.ok(p.x - h >= leg.x0 && p.x + h <= leg.x1, `${label}: ${p.kind} at ${p.x} on the leg`);
     assert.ok(p.x + h <= box.x - 4 || p.x - h >= box.x + box.w + 4, `${label}: ${p.kind} clear of the well's reserve`);
+    assert.equal(p.dir, p.x < box.x ? 1 : -1, `${label}: ${p.kind} faces the well`);
   }
   for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++)
     assert.ok(Math.abs(ps[i].x - ps[j].x) >= 34, `${label}: ${ps[i].kind} and ${ps[j].kind} apart`);
@@ -163,7 +164,7 @@ describe("Osterbrunnen: where everybody stands", () => {
       for (const [visit, child] of [["couple", false], ["family", true], ["solo", false], ["single", false], ["neighbours", false]]) {
         const lay = layout(box, LEG, visitPlan(visit, child), pref);
         assertClear(box, LEG, lay, `${visit} pref=${pref} well ${at}`);
-        assert.ok(lay.keeper || lay.visitors.length, `${visit} ${at}: somebody stands`);
+        assert.ok(lay.keeper, `${visit} pref=${pref} well ${at}: the keeper always stands`);
       }
   });
   test("the keeper stands opposite the visitors when there is room, facing them across the well", () => {
@@ -180,7 +181,7 @@ describe("Osterbrunnen: where everybody stands", () => {
     const lay = layout(boxes.left, LEG, visitPlan("family", true), -1);
     assert.ok(lay.keeper && lay.keeper.x > boxes.left.x + boxes.left.w, "all on the right");
     assert.ok(lay.visitors.length >= 1 && lay.visitors.every((v) => v.x > lay.keeper.x), "keeper nearest the well");
-    assert.ok(lay.keeper.dir === 1, "the keeper faces his visitors");
+    assert.ok(lay.keeper.dir === -1, "the keeper faces the well, not away from it");
     assertClear(boxes.left, LEG, lay, "short left side");
     // A narrow card where the child has no room: the child is left out, the adults stand.
     const narrow = { x0: 0, x1: 210, y: 0 }, nb = { x: 51, w: 108 };
@@ -196,15 +197,38 @@ describe("Osterbrunnen: where everybody stands", () => {
     assert.ok(lay.keeper && Math.abs(lay.keeper.x - lay.visitors[0].x) >= 34, "the keeper behind, apart");
     const layL = layout(boxes.left, LEG, visitPlan("neighbours"), -1);
     assertClear(boxes.left, LEG, layL, "neighbours, well left");
-    assert.ok(layL.visitors.every((v) => (v.x < boxes.left.x) === (v.dir === 1)), "each neighbour faces the well");
+    assert.equal(layL.visitors.length, 2, "both neighbours stand although the left side has no room");
+    assert.ok(layL.visitors.every((v) => v.x > boxes.left.x + boxes.left.w && v.dir === -1), "both on the side with room, facing the well");
+    assert.ok(layL.keeper && layL.keeper.x > layL.visitors[1].x, "the keeper behind the second neighbour");
+    const layR = layout(boxes.right, LEG, visitPlan("neighbours"), 1);
+    assertClear(boxes.right, LEG, layR, "neighbours, well right");
+    assert.equal(layR.visitors.length, 2, "both neighbours stand although the right side has no room");
+    assert.ok(layR.visitors.every((v) => v.x < boxes.right.x && v.dir === 1), "both on the left, facing the well");
+    assert.ok(layR.keeper, "the keeper stands too");
   });
-  test("the lone visitor's second look is from the other side, the keeper behind him there", () => {
-    const far = layoutFar(boxes.middle, LEG, -1);
-    assert.ok(far.visitor.x > boxes.middle.x && far.visitor.dir === -1, "around the other side");
-    assert.ok(far.keeper && far.keeper.x > far.visitor.x, "the keeper behind, outward");
-    const farL = layoutFar(boxes.left, LEG, -1);
-    assert.ok(!farL.visitor || farL.visitor.x > boxes.left.x, "never through the well");
-    assertClear(boxes.left, LEG, { keeper: farL.keeper, visitors: farL.visitor ? [farL.visitor] : [] }, "solo far, well left");
+  test("the lone visitor's second look is from the other side than the first, behind the keeper there", () => {
+    // Compare against the same sequence's first look, not a fresh layout.
+    for (const [at, box] of Object.entries(boxes)) for (const pref of [-1, 1]) {
+      const first = layout(box, LEG, visitPlan("solo"), pref);
+      const fv = first.visitors[0];
+      assert.ok(fv, `${at} pref=${pref}: the visitor stands first`);
+      const kPos = first.keeper ? { side: first.keeper.x < box.x + box.w / 2 ? -1 : 1, depth: depthOf(box, first.keeper) } : null;
+      const far = layoutFar(box, LEG, fv.side, kPos);
+      if (far.visitor) {
+        assert.equal(far.side, -fv.side, `${at} pref=${pref}: the second look is from the other side`);
+        assert.equal(far.visitor.dir, far.visitor.x < box.x ? 1 : -1, `${at}: facing the well`);
+        if (kPos && kPos.side === far.side) assert.ok(depthOf(box, far.visitor) > kPos.depth, `${at}: behind the keeper, never through him`);
+        assertClear(box, LEG, { keeper: kPos && kPos.side === far.side ? first.keeper : null, visitors: [far.visitor] }, `solo far ${at} pref=${pref}`);
+      } else {
+        // No room on the far side: the card scene steps the visitor back and
+        // looks again from his own side; assert that really is the geometry.
+        const s = sideSlots(box, LEG, far.side, ["visitorA", "visitorB"]);
+        assert.ok(!s.length || (kPos && kPos.side === far.side && s.length <= kPos.depth + 1), `${at} pref=${pref}: no far place free, so he steps back`);
+      }
+    }
+    const first = layout(boxes.middle, LEG, visitPlan("solo"), -1);
+    const far = layoutFar(boxes.middle, LEG, first.visitors[0].side, { side: 1, depth: depthOf(boxes.middle, first.keeper) });
+    assert.ok(far.visitor.x > first.keeper.x && far.visitor.dir === -1, "behind the keeper on the far side");
   });
   test("the keeper alone takes the side with room, facing the well", () => {
     for (const pref of [-1, 1]) {
@@ -213,8 +237,15 @@ describe("Osterbrunnen: where everybody stands", () => {
       assertClear(boxes.left, LEG, lay, `keeper alone pref=${pref}`);
       assert.equal(lay.keeper.dir, lay.keeper.x < boxes.left.x ? 1 : -1, "facing the well");
     }
-    const none = layout({ x: 0, w: 400 }, LEG, { scene: "quiet", visit: "none", keeper: "alone", child: false }, 1);
-    assert.equal(none.keeper, null, "no room anywhere: nobody is clamped on");
+    // On a card too narrow for anybody beside the well the layout is empty;
+    // that emptiness is the signal for the visit along the bottom edge,
+    // where the keeper still walks. On a card the well is picked for first
+    // (328 px and up) he always has his place.
+    const narrowLeg = { x0: 10, x1: 188, y: 0 };
+    const none = layout({ x: 45, w: 108 }, narrowLeg, { scene: "quiet", visit: "none", keeper: "alone", child: false }, 1);
+    assert.ok(!none.keeper && !none.visitors.length, "a 198 px card fits nobody: the caller falls back to the bottom edge");
+    const wideLeg = { x0: 10, x1: 318, y: 0 };
+    assert.ok(layout({ x: 110, w: 108 }, wideLeg, { scene: "quiet", visit: "none", keeper: "alone", child: false }, 1).keeper, "a 328 px card always fits the keeper");
   });
 });
 
@@ -230,15 +261,33 @@ describe("Osterbrunnen: sprites", () => {
     assert.ok(count(CROWN[0], "G") + count(CROWN[0], "L") >= 200, "the garlands are thick");
     assert.ok(has(CROWN[0], "L"), "pale tips on the crown");
   });
-  test("the eggs: large enough to be eggs (3 by 4), with a stripe or a dot on some, strung along every arch and round the ring", () => {
-    const eggPx = EGG_COLS.reduce((n, ch) => n + count(CROWN[0], ch), 0);
-    assert.ok(eggPx >= 180, `many painted eggs (${eggPx} px)`);
-    for (const ch of ["r", "y", "u", "O"]) assert.ok(count(CROWN[0], ch) >= 12, `eggs of ${ch}`);
-    assert.ok(CROWN[0].some((r) => /nnn/.test(r)), "a striped egg");
-    assert.ok(CROWN[0].some((r) => /k/.test(r)) && count(CROWN[0], "k") >= 20, "dotted eggs and strings");
+  test("the eggs: each an egg 4 by 5, taller than wide, with a band or a dot on some, along every arch and round the ring", () => {
+    // Measure every egg-coloured blob: it must be a whole egg, not a speck.
+    const eggSet = new Set([...EGG_COLS, "n"]); // n: the pale band, dot and highlight
+    const f = CROWN[0], H = f.length, W = f[0].length, seen = new Set(), blobs = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!eggSet.has(f[y][x]) || seen.has(`${x},${y}`)) continue;
+      const q = [[x, y]], pts = [];
+      seen.add(`${x},${y}`);
+      while (q.length) {
+        const [cx, cy] = q.pop();
+        pts.push([cx, cy]);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx >= 0 && ny >= 0 && nx < W && ny < H && eggSet.has(f[ny][nx]) && !seen.has(`${nx},${ny}`)) { seen.add(`${nx},${ny}`); q.push([nx, ny]); }
+        }
+      }
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      blobs.push({ w: Math.max(...xs) - Math.min(...xs) + 1, h: Math.max(...ys) - Math.min(...ys) + 1, n: pts.length });
+    }
+    const eggs = blobs.filter((b) => b.w >= 3);
+    assert.ok(eggs.length >= 10, `whole eggs on the crown (${eggs.length} blobs, fewer and larger)`);
+    for (const b of eggs) assert.ok(b.h === 5 && b.w === 4 && b.h > b.w && b.n >= 14, `an egg is 4 by 5 (${b.w}x${b.h}, ${b.n} px)`);
+    for (const ch of ["r", "y", "u", "O", "m"]) assert.ok(count(CROWN[0], ch) >= 12, `eggs of ${ch}`);
+    assert.ok(CROWN[0].some((r) => /nnnn/.test(r)), "a banded egg");
     // Eggs round the ring at the foot: egg colours across the ring rows.
     const ring = CROWN[0].slice(29, 34).join("");
-    for (const ch of ["r", "y", "u"]) assert.ok(ring.split(ch).length - 1 >= 3, `ring eggs of ${ch}`);
+    for (const ch of ["r", "y", "u"]) assert.ok(ring.split(ch).length - 1 >= 2, `ring eggs of ${ch}`);
     // Along every arch: egg colours near sampled points of each band's curve.
     for (const [rx, ry] of ARCH_BANDS) {
       let hits = 0;
@@ -251,19 +300,32 @@ describe("Osterbrunnen: sprites", () => {
           if (EGG_COLS.includes(CROWN[0][y + dy]?.[x + dx])) { found = true; break; }
         if (found) hits++;
       }
-      assert.ok(hits >= 3, `eggs along the arch of radius ${rx} (${hits} hits)`);
+      // The innermost arch is small and carries the hanging strings inside
+      // it, so two eggs on it (plus the strings) is its share.
+      assert.ok(hits >= (rx === 8 ? 2 : 3), `eggs along the arch of radius ${rx} (${hits} hits)`);
+    }
+    // The hanging string pictures carry even gaps between whole eggs.
+    for (const key of ["stringA", "stringB"]) {
+      const fr2 = ART[key].frames[0];
+      assert.deepEqual([fr2[0].length, fr2.length], [5, 19], `${key} is one string`);
+      assert.ok(fr2.some((r) => /nnnn/.test(r)) || fr2.join("").includes("n"), `${key} has patterned eggs`);
     }
   });
-  test("water runs visibly from the spout into the basin, and the glints move between frames", () => {
+  test("water runs visibly from the spout into the basin, uncut by the ring or an egg, and the glints move between frames", () => {
     for (const f of BASIN) assert.deepEqual(size([f]), [52, 12]);
-    for (const k of [0, 2, 4]) {
-      const stream = BASIN[k].slice(0, 5).map((r) => r[25] + r[26]).join("");
-      assert.ok(/g|n/.test(stream), `frame ${k}: the stream reaches the basin`);
-      assert.notDeepEqual(BASIN[k][4], BASIN[k + 1][4], `frame ${k}: the glints move`);
+    for (const [fi, f] of CROWN.entries()) {
+      // The whole fall: every row from the lip to the crown's foot (through
+      // the ring rows) and on through the basin's rim rows to the water.
+      for (let y = 25; y < 34; y++) assert.ok(f[y][26] === "g" || f[y][26] === "n", `crown frame ${fi} row ${y}: the stream is uncut`);
+      assert.equal(f[31][26] === "G" || f[32][26] === "G", false, `crown frame ${fi}: no green row across the stream`);
+      for (let y = 24; y <= 31; y++) assert.equal(f[y][24], "i", `crown frame ${fi} row ${y}: the spout post stands`);
+      assert.ok([24, 25, 26, 27, 28, 29].every((x) => f[24][x] === "i"), `crown frame ${fi}: the lip is clear of eggs`);
     }
+    for (const [fi, f] of BASIN.entries()) for (let y = 0; y <= 4; y++)
+      assert.ok(f[y][26] === "g" || f[y][26] === "n", `basin frame ${fi} row ${y}: the stream reaches the water over the rim`);
+    for (const k of [0, 2, 4]) assert.notDeepEqual(BASIN[k][4], BASIN[k + 1][4], `frame ${k}: the glints move`);
     assert.ok(count(BASIN[LOOK_WET * 2].slice(0, 5), "g") > count(BASIN[0].slice(0, 5), "g"), "the wet stream runs fuller");
     assert.ok(has(BASIN[LOOK_WET * 2], "v"), "drips at the wet rim");
-    assert.ok(CROWN[0].slice(24, 32).some((r) => r[25] === "g" || r[26] === "g"), "the stream falls from the spout lip");
     assert.ok(has(CROWN[0], "i"), "the iron spout");
   });
   test("wet and snowy looks differ from dry: darker wet green with beads, snow on the crown top and rim", () => {
@@ -273,11 +335,20 @@ describe("Osterbrunnen: sprites", () => {
     assert.ok(/^n+$/.test(BASIN[LOOK_SNOW * 2][2].slice(4, 20)), "snow on the basin rim");
   });
   test("the people: one tinted adult body in three coats, a smaller child; every posed frame exists", () => {
-    assert.equal(ADULT.length, 10, "walk, jump, slip, stand, reach, look, sit");
-    for (const f of [FRAME_STAND, FRAME_REACH, FRAME_LOOK, FRAME_SIT]) assert.ok(ADULT[f], `adult frame ${f}`);
+    assert.equal(ADULT.length, 10, "walk, jump, slip, stand, reach, look, bend");
+    for (const f of [FRAME_STAND, FRAME_REACH, FRAME_LOOK, FRAME_BEND]) assert.ok(ADULT[f], `adult frame ${f}`);
     assert.notDeepEqual(ADULT[FRAME_REACH], ADULT[FRAME_STAND], "the reach differs from standing");
     assert.notDeepEqual(ADULT[FRAME_LOOK], ADULT[FRAME_STAND], "the look differs from standing");
-    assert.notDeepEqual(ADULT[FRAME_SIT], ADULT[FRAME_STAND], "sitting differs from standing");
+    assert.notDeepEqual(ADULT[FRAME_BEND], ADULT[FRAME_STAND], "the bend differs from standing");
+    // Each adult's head is their own, turned to the well with a raised hand
+    // when they reach or look up at it.
+    const heads = ["keeper", "visitorA", "visitorB"].map((w) => ADULT_SETS[w][FRAME_STAND].slice(0, 6).join(""));
+    assert.equal(new Set(heads).size, 3, "three different heads");
+    for (const who of ["keeper", "visitorA", "visitorB"]) {
+      assert.ok(ADULT_SETS[who][FRAME_REACH][3].slice(12).includes("s"), `${who}: the reaching hand is up`);
+      assert.ok(ADULT_SETS[who][FRAME_LOOK][3].slice(12).includes("s"), `${who}: the pointing hand is up`);
+      assert.ok(ADULT_SETS[who][FRAME_LOOK][2].includes("k"), `${who}: an eye in the raised head`);
+    }
     assert.equal(CHILD.length, 8);
     assert.ok(CHILD[FRAME_POINT] && CHILD[FRAME_POINT][3].length === 11, "the child's point exists");
     assert.deepEqual(size(ADULT), [14, 18]);
@@ -285,8 +356,6 @@ describe("Osterbrunnen: sprites", () => {
     for (const [who, frames] of [["adult", ADULT], ["child", CHILD]]) for (const [i, f] of frames.entries())
       assert.ok(f.every((r) => r.length === f[0].length), `${who} frame ${i}: every row the same width`);
     assert.ok(has(ADULT[0], "J") && has(ADULT[0], "P"), "the base body before tinting");
-    const jacket = (pal) => null;
-    void jacket;
     for (const who of ["keeper", "visitorA", "visitorB"]) {
       const f = ART[who].frames[FRAME_STAND].join("");
       assert.ok(!/[HJ PW]/.test(f.replace(/[sk]/g, "")), `${who}: tinted, no capitals left`);
@@ -308,6 +377,11 @@ describe("Osterbrunnen: sprites", () => {
     }
     assert.ok(has(ART.keeperSnow.frames[FRAME_STAND], "n"), "snow rests on the keeper");
     assert.ok(has(ART.keeperShades.frames[FRAME_STAND], "k"), "shades on the keeper's face");
+    // Sunglasses in every frame, at the eyes of that frame: no posed frame
+    // (reach, look, bend, jump, slip) may lose them.
+    for (const key of ["keeperShades", "visitorAShades", "visitorBShades", "childShades"])
+      for (const [i, fr2] of ART[key].frames.entries())
+        assert.ok(has(fr2, "k"), `${key} frame ${i}: shades present`);
   });
   test("the lantern is a warm glass in a dark frame; only the show's palette is used", () => {
     assert.deepEqual(size([LANTERN]), [5, 7]);
@@ -322,6 +396,9 @@ test("the well's place and leg come from the props helper, used under its own na
   const src = readFileSync(new URL("../../../src/seasons/osterbrunnen-de.js", import.meta.url), "utf8");
   assert.match(src, /propLeg\(run,/, "propLeg places the figures");
   assert.match(src, /propSet\(run, (live|d), \{ look: lk \}, false\)/, "weather redraws without a dip");
-  assert.doesNotMatch(src, /\b(function|const|let)\s+(propLeg|propSet|propLive|grid|px|hl|line|out|blank|stamp|tint|snowTop|shadesOn)\b/);
+  assert.doesNotMatch(src, /\b(function|const|let)\s+(propLeg|propSet|propLive|grid|px|hl|line|out|blank|stamp|tint|snowTop|shadesOn|windOf|cell|sway)\b/);
+  assert.match(src, /windOf\(ctx\)/, "the wind comes from the core's windOf");
+  assert.match(src, /\bsway\(el, wind, o\)/, "the strings sway with the core's sway");
+  assert.doesNotMatch(src, /rotate\(/, "no hand-rolled turning of the crown");
   assert.doesNotMatch(src, /getHours|setTimeout|setInterval|requestAnimationFrame|addEventListener|fetch\(/);
 });
