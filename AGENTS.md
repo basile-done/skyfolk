@@ -202,19 +202,24 @@ and `npm run hooks` (the privacy check on every push). Node 22 or newer.
 
 ```sh
 node dev/build.mjs --test                                   # build into tests/.build/
-node --test tests/unit/seasons/<id>.test.mjs tests/unit/about.test.mjs   # while working
-SF_SKIP_BUILT_CHECK=1 npm run test:unit                     # all unit tests, before you hand back
-SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs
-SF_SEASON=<id> node --test tests/browser/keep-clear-shows.test.mjs tests/browser/phases.test.mjs
+npm run test:quiet -- tests/unit/seasons/<id>.test.mjs tests/unit/about.test.mjs   # while working
+SF_SKIP_BUILT_CHECK=1 npm run test:unit:quiet               # all unit tests, before you hand back
+SF_SEASON=<id> npm run test:quiet -- tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs
+SF_SEASON=<id> npm run test:quiet -- tests/browser/keep-clear-shows.test.mjs tests/browser/phases.test.mjs
 ```
+
+- Run the tests with these quiet commands: they print only the totals and
+  each failure in full (name, location, error, the failing file's last
+  output), not a line per passing test (`tests/README.md`, "Quiet runs").
+  Options go before the files.
 
 - `SF_SEASON` takes several ids at once: `SF_SEASON=<id1>,<id2>`. A show's
   conformance run takes a few minutes.
 - `SF_SKIP_BUILT_CHECK=1` skips only the checks that `dist/` is current,
   which fail on every branch that does not rebuild it. Every other unit test
   must pass.
-- To repeat one failing file or test: `node --test <file>`, or add
-  `--test-name-pattern="<name>"`. A failing browser test leaves a
+- To repeat one failing file or test: `npm run test:quiet -- <file>`, or
+  `npm run test:quiet -- --test-name-pattern="<name>" <file>`. A failing browser test leaves a
   screenshot in `tests/artifacts/`.
 - Do not change a shared test, a timeout or a ceiling to make your show
   pass. Do not skip, disable or mark a test `todo`.
@@ -227,7 +232,7 @@ side by side) and writes a summary and one log per shard to
 `test-results/full-run/<date>_<time>/` (`tests/README.md`, "The local full
 run"). Add `--no-post` so it sets no commit status on GitHub. After a
 failure, read `summary.md`, then the failing shard's log, and repeat that
-shard with `npm run test:shard -- <n>/<count>`.
+shard with `npm run test:shard -- <n>/<count> --quiet`.
 
 ### Look at it
 
@@ -288,7 +293,7 @@ This repository is public, and its history is public too.
 - [ ] Each show is exactly its five files (an entry its two, plus its
       links); `git diff --stat origin/main...HEAD` lists nothing else.
 - [ ] `dist/` is unchanged.
-- [ ] `SF_SKIP_BUILT_CHECK=1 npm run test:unit` passes.
+- [ ] `SF_SKIP_BUILT_CHECK=1 npm run test:unit:quiet` passes.
 - [ ] For every show of the batch, the conformance suites, its own browser
       suite, `keep-clear-shows` and `phases` pass with `SF_SEASON` set.
 - [ ] Every link was shot and looked at, at desktop and for some at phone

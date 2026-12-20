@@ -803,6 +803,16 @@ files.
 
 <!-- builder: tests -->
 
+**Agents run the tests quietly.** A run whose output an agent reads (a
+coding agent, a builder, a script) uses `npm run test:unit:quiet` for the unit
+tests and `npm run test:quiet -- <test files>` for the browser suites a
+change touches (`SF_SEASON=<id>` and the other options work as usual; in a
+holiday branch `SF_SKIP_BUILT_CHECK=1 npm run test:unit:quiet`). They run
+the same tests with the same exit code and print only the totals and each
+failure in full (its name, location, error and its file's output), not a
+line per passing test. People keep the plain commands. `tests/README.md`,
+"Quiet runs", has the list.
+
 **Once after cloning: `npm ci` and `npm run test:setup`** (Playwright, the
 only dev dependency, and its Chromium, the browser the browser tests run in
 on GitHub Actions and in `npm run test:full`).

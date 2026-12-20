@@ -266,6 +266,60 @@ npm test                # everything, unit then browser, one file pair at a time
 npm run test:browser    # the whole browser suite
 ```
 
+An agent (a coding agent, a builder, a script reading the output) uses the quiet forms
+of the unit and targeted browser commands (next section); `npm test`,
+`npm run test:browser` and `npm run test:full` have none (the full run's
+console is short already).
+
+### Quiet runs (agents use these)
+
+The commands above print a line per test (Node's spec reporter): a whole
+unit run is over 5,000 lines. A run whose output an agent reads uses the
+quiet form instead. It prints the totals and each failure in full and
+nothing for a passing test:
+
+```sh
+npm run test:unit:quiet                   # the unit tests (npm run test:unit, quiet)
+SF_SKIP_BUILT_CHECK=1 npm run test:unit:quiet   # the same in a holiday branch
+npm run test:quiet -- tests/browser/caps.test.mjs   # the browser suites your change touches
+npm run test:quiet -- --test-name-pattern="fling" tests/browser/scroll.test.mjs   # one test
+SF_SEASON=<id> npm run test:quiet -- tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs   # one season
+npm run test:shard -- 3/20 --quiet        # one CI shard
+SF_QUIET=1 npm run test:unit              # SF_QUIET=1 makes test:unit, test:unit-shard and test:shard quiet too
+```
+
+`npm run test:quiet -- <args>` (`tests/tools/quiet.mjs`) is `node --test`
+with the quiet reporter: every argument goes to `node --test` as given
+(options before the files: Node ignores an option after the first file), and
+the environment (`SF_SEASON`, `SF_BROWSER`, …) passes through. Each runs the
+same tests as its plain form, with the same exit code (0 only when
+everything passed); only the printing differs. People keep the plain
+commands.
+
+What it prints (`tests/tools/quiet-reporter.mjs`), in the spec reporter's
+own words:
+
+- on success, eight lines: `ℹ tests …`, `ℹ suites …`, `ℹ pass …`, `ℹ fail 0`,
+  `ℹ cancelled …`, `ℹ skipped …`, `ℹ todo …`, `ℹ duration_ms …` (the unit
+  runner adds a line about the test builds before them);
+- on a failure, before the totals, a `✖ failing tests:` block with, for each
+  failing test as it fails (so a run stopped by a time limit still shows the
+  failures before it), `test at <file>:<line>:<col>`,
+  `✖ <suite> › <test> (<ms>ms)` (and `in <test file>` when the test was
+  declared in a helper file) and its error in full (message, actual and
+  expected, the stack without Node's own frames); a file that fails to load,
+  throws after its tests or exits early is a failing test named after the
+  file, with its exit code or signal; a test that failed only through its
+  subtests is not listed (its subtests are), but `ℹ fail` counts it, and a
+  line says how many such tests there were;
+- under them, for each failing file, its last 40 lines of output
+  (`console.log`, `console.error`, its diagnostics, such as an error thrown
+  after its tests ended); a passing file's output is not printed.
+
+The full run (`npm run test:full`) keeps every log whole: it ignores
+`SF_QUIET`, and its console is short already. The log parser it uses reads
+the quiet output too (`tests/unit/quiet-reporter.test.mjs`).
+
 The shards:
 
 ```sh

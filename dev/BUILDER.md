@@ -401,6 +401,16 @@ Size: 2 to 7 KB for most shows; the build and the unit tests warn above
 
 From [DEVELOPER.md, "Tests"](DEVELOPER.md#tests):
 
+**Agents run the tests quietly.** A run whose output an agent reads (a
+coding agent, a builder, a script) uses `npm run test:unit:quiet` for the unit
+tests and `npm run test:quiet -- <test files>` for the browser suites a
+change touches (`SF_SEASON=<id>` and the other options work as usual; in a
+holiday branch `SF_SKIP_BUILT_CHECK=1 npm run test:unit:quiet`). They run
+the same tests with the same exit code and print only the totals and each
+failure in full (its name, location, error and its file's output), not a
+line per passing test. People keep the plain commands. `tests/README.md`,
+"Quiet runs", has the list.
+
 **Once after cloning: `npm ci` and `npm run test:setup`** (Playwright, the
 only dev dependency, and its Chromium, the browser the browser tests run in
 on GitHub Actions and in `npm run test:full`).
@@ -438,6 +448,10 @@ From [SEASONS.md, "Step by step"](SEASONS.md#step-by-step):
    `tests/browser/seasons/<id>.test.mjs` (skeletons: [Your own tests: only the story](SEASONS.md#your-own-tests-only-the-story)).
 6. `SF_SKIP_BUILT_CHECK=1 npm run test:unit` (must pass) and your own browser suites:
    `SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs`.
+   An agent uses the quiet forms, which print only the totals and each
+   failure in full: `SF_SKIP_BUILT_CHECK=1 npm run test:unit:quiet` and
+   `SF_SEASON=<id> npm run test:quiet -- tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs`
+   (`tests/README.md`, "Quiet runs").
 7. Write `src/about/<id>.json` ([The about file](SEASONS.md#the-about-file)) with the show,
    once the story is settled: the build needs it, and
    `node --test tests/unit/about.test.mjs` holds it against your code.

@@ -6,6 +6,10 @@
 //                                                workflow's "unit" job runs it)
 //   node tests/tools/unit-shards.mjs             prints the plan at the
 //                                                workflow's count
+//   … --all --quiet (npm run test:unit:quiet)    the totals and each failure
+//                                                in full, no line per passing
+//                                                test (also SF_QUIET=1;
+//                                                tests/tools/quiet-reporter.mjs)
 //
 // Either way the test builds are written once, before any file starts, and
 // the files run with SF_PREBUILT=1, so none builds again (dev/build.mjs,
@@ -24,6 +28,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { writeTestBuilds } from "../../dev/build.mjs";
 import { CI } from "./ci-config.mjs";
+import { quietArgs, wantsQuiet } from "./quiet.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const UNIT_DIR = path.join(ROOT, "tests", "unit");
@@ -78,22 +83,23 @@ export function parseUnitShard(spec) {
   return { index: +m[1], count: +m[2] };
 }
 
-function runFiles(files) {
+function runFiles(files, quiet = false) {
   writeTestBuilds();
   console.log("test builds: written to tests/.build/ (the files run with SF_PREBUILT=1)");
-  const r = spawnSync(process.execPath, ["--test", ...files], { cwd: ROOT, env: { ...process.env, SF_PREBUILT: "1" }, stdio: "inherit" });
+  const r = spawnSync(process.execPath, ["--test", ...(quiet ? quietArgs() : []), ...files], { cwd: ROOT, env: { ...process.env, SF_PREBUILT: "1" }, stdio: "inherit" });
   return r.status ?? 1;
 }
 
 export function main(argv) {
   const at = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
-  if (argv.includes("--all")) return runFiles(unitFiles());
+  const quiet = wantsQuiet(argv);
+  if (argv.includes("--all")) return runFiles(unitFiles(), quiet);
   if (at("--run")) {
     const { index, count } = parseUnitShard(at("--run"));
     const s = planUnit({ count })[index - 1];
     console.log(`unit shard ${index}/${count}: ${s.files.length} files, ~${Math.round(s.est)} s measured locally`);
     if (!s.files.length) return 0;
-    return runFiles(s.files);
+    return runFiles(s.files, quiet);
   }
   const p = planUnit();
   for (const s of p) console.log(`${String(s.shard).padStart(2)}  ~${String(Math.round(s.est)).padStart(4)} s  ${s.files.map(unitKey).join(", ")}`);

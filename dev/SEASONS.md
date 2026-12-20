@@ -311,6 +311,10 @@ condition holds; nothing is remembered.
    `tests/browser/seasons/<id>.test.mjs` (skeletons: [Your own tests: only the story](#your-own-tests-only-the-story)).
 6. `SF_SKIP_BUILT_CHECK=1 npm run test:unit` (must pass) and your own browser suites:
    `SF_SEASON=<id> node --test tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs`.
+   An agent uses the quiet forms, which print only the totals and each
+   failure in full: `SF_SKIP_BUILT_CHECK=1 npm run test:unit:quiet` and
+   `SF_SEASON=<id> npm run test:quiet -- tests/browser/conformance-*.test.mjs tests/browser/seasons/<id>.test.mjs`
+   (`tests/README.md`, "Quiet runs").
 7. Write `src/about/<id>.json` ([The about file](#the-about-file)) with the show,
    once the story is settled: the build needs it, and
    `node --test tests/unit/about.test.mjs` holds it against your code.
