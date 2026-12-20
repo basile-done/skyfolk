@@ -499,7 +499,9 @@ function placeAt(C, a, L, x, d, pose) {
 function makeDecor(X, key, id, sp, frame, o = {}) {
   let d = propLive(X.st[key]);
   if (d) { if (o.frame != null && d.data.f !== o.frame) propSet(X.run, d, { f: o.frame }); return d; }
-  const card = pickCard(DECOR.forDecor(X.run.owner), sp.w, { room: o.room || sp.h + 12, tall: o.tall, own: ownCard(X.run) });
+  const all = DECOR.forDecor(X.run.owner), room = o.room || sp.h + 12, opt = { room, tall: o.tall, own: ownCard(X.run) };
+  const wide = all.filter((c) => c.width >= 230 && c.room >= Math.max(room, ROOM)); // the group stands beside it
+  const card = pickCard(wide, sp.w, opt) || pickCard(all, sp.w, opt);
   if (!card) return null;
   d = X.run.decorate({
     id, zone: "centre-top", at: o.at != null ? o.at : 0.5, w: sp.w, h: sp.h, inset: 6, sink: 2,
