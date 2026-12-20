@@ -320,7 +320,9 @@ condition holds; nothing is remembered.
    `node --test tests/unit/about.test.mjs` holds it against your code.
 8. Write `tools/links/<id>.txt`: one `<label> | <tokens>` line per moment
    worth checking by eye (format: `tools/README.md`, "Shooting a test link").
-9. Commit the five files only. Report (see the end).
+9. Commit the five files only, one commit per show:
+   `Add the <Public name> show (<Calendar>)` (an entry:
+   `Add the <Public name> entry (<Calendar>)`). Report (see the end).
 
 <!-- /builder -->
 
@@ -545,8 +547,11 @@ How to write it:
    rule can produce (in an even and an odd year), `days` must give the
    scenes your code plays (your pure `plan` or `sceneOf`; the nine shows
    without one, `NO_PLAN`, are mapped by hand in that test), so a change to
-   your scenes fails until the text follows. The text's scenes are mapped
-   to the code's there, per show: `RENAME` (a code scene under another
+   your scenes fails until the text follows. **A new show names its text
+   scenes exactly as its code does and has a pure `plan` or `sceneOf`**, so
+   it needs no line in that shared test (20 December 2026, chosen by the
+   maintainer). For the older shows the text's scenes are mapped to the
+   code's there, per show: `RENAME` (a code scene under another
    text name, or several folded into one, or one split by what the plan
    says), `CALLS` (the scenes of several sequences: turns, or what follows
    once the date remembers a scene), `ADAPT` (a plan of another shape) and
@@ -1842,6 +1847,11 @@ season alone (`[S]`) and switch the others off with `only("<id>")` (both
 a test goes through the card's own date resolution. Another branch may add a
 holiday next to yours; your tests must not notice. Overlaps between
 holidays are the conformance suite's and the reviewer's business.
+
+**What your tests cover at least** (20 December 2026, chosen by the
+maintainer): the unit test checks the sample dates the research gives, at
+least five years of them, plus the first and last day of the lead-up and
+the afterglow; the browser test has at least one test per part.
 
 <!-- /builder -->
 

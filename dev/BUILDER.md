@@ -329,6 +329,8 @@ From [DECISIONS.md, "Content rules"](../docs/DECISIONS.md#content-rules):
 - **Always a character, and nothing controversial or insulting.** Religious and traditional figures, symbols and pageant roles that are part of how a holiday is celebrated are in scope, drawn the way the people who keep the day show them: respectfully, never as the joke, and nothing is done to them. The rite itself (a service, a blessing, a crowning) is not acted out. A stand-in is used only where showing a figure would offend, mock or be contested; it comes from the tradition and must not be mistakable for the figure left out. Where the tradition supplies its own unseen bringer (the closed door, the winged bells), that is the custom, not a stand-in. Decided 4 December 2026.
 - **A plain cross is in scope,** as an object (the wooden cross the swimmers race for) or on a church. Every church, chapel and monastery a show draws carries the same small plain cross on top, nothing on it (`plainCross`, helper family `church`); a church is never drawn with its cross left off. Decided 5 December 2026.
 - **No copyrighted characters, no real people.** All art is original pixel art embedded in the show's file.
+- **No text and no brands** (20 December 2026, chosen by the maintainer). A show draws no text or letters on screen (no writing on signs, banners or labels), and no brand, logo or product name, in its art or its about file.
+- **Facts come from the approved research** (20 December 2026, chosen by the maintainer). Every custom, prop and scene a show draws, and every fact its about file states, is in the holiday's approved entry in `research/<country>/holidays.json`: nothing from memory, and what the research marks unverified stays out. The entry's sensitivity block is obeyed: the figures it keeps out stay out, and the about file does not name them unless naming them is settled for that show.
 - **Stays out whatever the tradition:** any helper of St Nicholas, any darkened face, mock clergy, a human figure on a fire, drawn faces for figures whose depiction a faith forbids, Christ or God as an acting character, and Islamic figures and prayer.
 
 - **One firefly.** Every show's fireflies are the same shared picture: a small bug with a quiet outline, dimmer while its lamp is down, a lamp of a few pixels and a soft halo with a faint darker shade around it, so that it reads on a white card and on the night sky alike without the card knowing what is behind it. A swarm has at most ten (six on a phone) for every show, so Sânziene's busiest night is ten too. The core fades a swarm out when a window ends, so no firefly is removed lit. With the sky off on a light theme the lamps are faint on white cards and a light background; that is accepted (the maintainer, 11 December 2026): the firefly stays one picture, with no variant for a light page.
@@ -385,8 +387,11 @@ From [SEASONS.md, "The about file"](SEASONS.md#the-about-file):
    rule can produce (in an even and an odd year), `days` must give the
    scenes your code plays (your pure `plan` or `sceneOf`; the nine shows
    without one, `NO_PLAN`, are mapped by hand in that test), so a change to
-   your scenes fails until the text follows. The text's scenes are mapped
-   to the code's there, per show: `RENAME` (a code scene under another
+   your scenes fails until the text follows. **A new show names its text
+   scenes exactly as its code does and has a pure `plan` or `sceneOf`**, so
+   it needs no line in that shared test (20 December 2026, chosen by the
+   maintainer). For the older shows the text's scenes are mapped to the
+   code's there, per show: `RENAME` (a code scene under another
    text name, or several folded into one, or one split by what the plan
    says), `CALLS` (the scenes of several sequences: turns, or what follows
    once the date remembers a scene), `ADAPT` (a plan of another shape) and
@@ -457,7 +462,9 @@ From [SEASONS.md, "Step by step"](SEASONS.md#step-by-step):
    `node --test tests/unit/about.test.mjs` holds it against your code.
 8. Write `tools/links/<id>.txt`: one `<label> | <tokens>` line per moment
    worth checking by eye (format: `tools/README.md`, "Shooting a test link").
-9. Commit the five files only. Report (see the end).
+9. Commit the five files only, one commit per show:
+   `Add the <Public name> show (<Calendar>)` (an entry:
+   `Add the <Public name> entry (<Calendar>)`). Report (see the end).
 
 From [SEASONS.md, "The conformance suites (automatic)"](SEASONS.md#the-conformance-suites-automatic):
 
@@ -483,6 +490,11 @@ season alone (`[S]`) and switch the others off with `only("<id>")` (both
 a test goes through the card's own date resolution. Another branch may add a
 holiday next to yours; your tests must not notice. Overlaps between
 holidays are the conformance suite's and the reviewer's business.
+
+**What your tests cover at least** (20 December 2026, chosen by the
+maintainer): the unit test checks the sample dates the research gives, at
+least five years of them, plus the first and last day of the lead-up and
+the afterglow; the browser test has at least one test per part.
 
 **Count only what can be seen.** Under the keep-clear zone a character
 still to come (a group member with a later start) waits faded out at its

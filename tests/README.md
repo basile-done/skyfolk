@@ -691,7 +691,7 @@ channel:
 
 ## The "what's on today" card on a real Home Assistant (manual checklist)
 
-Not yet tried on a real Home Assistant. On the test channel:
+Run on a real Home Assistant for 0.3.1. On the test channel:
 
 1. The card picker lists "Skyfolk: what's on today"; adding it writes only
    its `type`.

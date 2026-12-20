@@ -44,11 +44,8 @@ The brief points to the approved research for your batch: one entry per
 holiday, with its date rule and checked sample dates, a sourced timeline,
 the customs and props, and a sensitivity block.
 
-- Every custom, prop and scene you draw or write must be in that entry.
-  Nothing from memory. Where the research marks something unverified, leave
-  it out.
-- Obey the entry's sensitivity block strictly: figures it keeps out stay
-  out, and the about file never names them.
+- What a show may draw and say from it is in `dev/BUILDER.md` (from
+  `docs/DECISIONS.md`, "Content rules").
 - If the research does not cover something the show needs (a phase of the
   day, a weather), keep the scene simple and list the gap in your report.
 
@@ -68,9 +65,8 @@ the customs and props, and a sensitivity block.
 
 ## Commits
 
-- One commit per show: `Add the <Public name> show (<Country>)`, with a
-  short body saying what plays in each part. For an entry:
-  `Add the <Public name> entry (<Country>)`.
+- One commit per show, with the subject `dev/BUILDER.md` gives and a short
+  body saying what plays in each part.
 - Fixes after the first commit are separate commits on the same branch,
   each saying what changed.
 - No `Fixes #N` line unless the brief gives the issue number.
