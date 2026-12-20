@@ -1,0 +1,35 @@
+Wednesday in the small hours: quiet — one sleepy figure by the peg with the mask on it, nobody else out | fastnacht-de:lead,clear-night,night,rising,9
+Wednesday by day: dusting — the wooden mask hung on its peg, a quiet street | fastnacht-de:lead,sunny,morning,rising,cool,10
+Wednesday at dusk: announcing — drum beaten by the well (bucket hanging), masks brought out | fastnacht-de:lead,cloudy,dusk,10
+Wednesday in the evening: announcing by lantern glow at the well | fastnacht-de:lead,clear-night,night,rising:0,9
+Thursday in the small hours: nightParade — white nightshirts and tasselled caps wake the town, breath in the frost | fastnacht-de:day,clear-night,night,rising,freezing,-2
+Thursday at dawn: the nightshirt figures leave as it gets light | fastnacht-de:day,sunny,dawn,rising,10
+Thursday morning: quietSquare — a neighbour with a tray passes the open plate of fried cakes | fastnacht-de:day,sunny,morning,rising,cool,10
+Thursday afternoon (shoot late: the raising is about 3 s in): treeRaising — the tilted fools' tree on its poles goes upright, fools round its foot, cakes by | fastnacht-de:day,sunny,afternoon,mild,14
+Thursday afternoon in a storm: the tree leans on its poles, held by the fools under umbrellas | fastnacht-de:day,lightning-rainy,afternoon,12
+Thursday at dusk: the tree standing (in a storm too, from dusk), fools gathered round its foot | fastnacht-de:day,cloudy,dusk,10
+Friday morning: foolStroll — a few fools by the standing tree (small) | fastnacht-de:day:1,sunny,morning,rising,cool,10
+Friday evening: lanternFools — two grown fools by lantern at the tree, no child | fastnacht-de:day:1,clear-night,night,rising:0,9
+Saturday morning: children — small masked children hop and copy the grown fool, the tree standing | fastnacht-de:day:2,sunny,morning,rising,cool,10
+Saturday evening: walkHome — the children gone, one grown fool walks home past the tree | fastnacht-de:day:2,clear-night,night,rising:0,cold,4
+Sunday afternoon: children's carnival goes on by the tree | fastnacht-de:day:3,partlycloudy,afternoon,mild,16
+Monday in the small hours: gather — the masked line forms in the dark, the witch one mask among them, no child yet | fastnacht-de:day:4,clear-night,night,rising,cold,4
+Monday at dawn: gather sets off | fastnacht-de:day:4,sunny,dawn,rising,cold,4
+Monday morning: leap — the long hopping line with bells, a sweet for the answering child | fastnacht-de:day:4,sunny,morning,rising,cool,10
+Monday afternoon in rain: the line still hops, under umbrellas | fastnacht-de:day:4,rainy,afternoon,12
+Monday at dusk: homeward — the troupe walks home unhurried, the tree still standing | fastnacht-de:day:4,cloudy,dusk,10
+Monday in snow: snow on the masks, the tree top white, the fools hop on | fastnacht-de:day:4,snowy,morning,rising,freezing,-5
+Monday in the heat: sunglasses on the unmasked, sweat, slower hops | fastnacht-de:day:4,sunny,afternoon,hot,33
+Tuesday morning: lastRound — a few grown fools slower than on Monday make their last round (the tree is gone on Tuesday; at dusk the burial plays) | fastnacht-de:day:5,sunny,morning,rising,cool,10
+Tuesday at dusk: burial — fools in mock mourning carry the covered bundle slowly, lay it down and stand round it | fastnacht-de:day:5,cloudy,dusk,10
+Tuesday in the evening: the burial by lantern glow | fastnacht-de:day:5,clear-night,night,rising:0,9
+Ash Wednesday morning: washing — black-clad washers kneel at the well, purses held over the water | fastnacht-de:after,sunny,morning,rising,cool,10
+Ash Wednesday in the evening: leaveWell — the washers pick up their purses and leave; it is over | fastnacht-de:after,clear-night,night,rising:0,9
+Wednesday evening in fog: announcing with lantern glows at the well | fastnacht-de:lead,fog,dusk,8
+Phone width, Monday morning (shoot at 390): the hopping line on a narrow screen | fastnacht-de:day:4,sunny,morning,rising,cool,10
+Friday in the small hours: quiet by the standing tree — one sleepy fool beside it, nobody else out | fastnacht-de:day:1,clear-night,night,rising,9
+Tuesday in the small hours: quiet — one sleepy fool alone, the street empty | fastnacht-de:day:5,clear-night,night,rising,9
+Ash Wednesday in the small hours: quiet by the well — one sleepy washer beside it | fastnacht-de:after,clear-night,night,rising,9
+Thursday at dusk in strong wind: the standing tree sways slowly in the wind, fools round its foot | fastnacht-de:day,windy,dusk,10
+Friday in the small hours in exceptional weather: quiet by the standing tree | fastnacht-de:day:1,exceptional,night,rising,9
+The real date (leap Monday 28 February 2028) | fastnacht-de,2028-02-28,sunny,morning,rising
