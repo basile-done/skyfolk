@@ -1,0 +1,14 @@
+{
+  "id": "weltkindertag-de",
+  "show": "unu-iunie-ro",
+  "name": "Weltkindertag",
+  "aka": ["Kindertag"],
+  "cultures": ["germany"],
+  "region": "the western states and Thuringia",
+  "date": ["fixed", 9, 20],
+  "parts": {
+    "lead": 0,
+    "after": 0
+  },
+  "since": "0.3.3"
+}
