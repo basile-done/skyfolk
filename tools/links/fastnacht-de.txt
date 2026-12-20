@@ -20,8 +20,8 @@ Monday afternoon in rain: the line still hops, under umbrellas | fastnacht-de:da
 Monday at dusk: homeward — the troupe walks home unhurried, the tree still standing | fastnacht-de:day:4,cloudy,dusk,10
 Monday in snow: snow on the masks, the tree top white, the fools hop on | fastnacht-de:day:4,snowy,morning,rising,freezing,-5
 Monday in the heat: sunglasses on the unmasked, sweat, slower hops | fastnacht-de:day:4,sunny,afternoon,hot,33
-Tuesday morning: lastRound — a few grown fools slower than on Monday, no bundle yet, no tree | fastnacht-de:day:5,sunny,morning,rising,cool,10
-Tuesday at dusk: burial — the covered bundle carried slowly and laid down, no fire | fastnacht-de:day:5,cloudy,dusk,10
+Tuesday morning: lastRound — a few grown fools slower than on Monday make their last round (the tree is gone on Tuesday; at dusk the burial plays) | fastnacht-de:day:5,sunny,morning,rising,cool,10
+Tuesday at dusk: burial — fools in mock mourning carry the covered bundle slowly, lay it down and stand round it | fastnacht-de:day:5,cloudy,dusk,10
 Tuesday in the evening: the burial by lantern glow | fastnacht-de:day:5,clear-night,night,rising:0,9
 Ash Wednesday morning: washing — black-clad washers kneel at the well, purses held over the water | fastnacht-de:after,sunny,morning,rising,cool,10
 Ash Wednesday in the evening: leaveWell — the washers pick up their purses and leave; it is over | fastnacht-de:after,clear-night,night,rising:0,9

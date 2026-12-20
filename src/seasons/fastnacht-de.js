@@ -1,44 +1,26 @@
-// fastnacht-de: Fasnet, the Swabian-Alemannic carnival (Western Easter −52 to −47, Thursday to Shrove Tuesday, Ash Wednesday after): Wednesday evening the fools announce themselves; Thursday nightshirt figures wake the town before daybreak, cakes are fried and the fools' tree is raised; Friday to Sunday is small (children's carnival at the weekend); Monday the masked fools hop down the street in a long line with bells ringing; Tuesday the carnival is buried; Ash Wednesday the empty purses are washed at the well
+// fastnacht-de: Fasnet, the Swabian-Alemannic carnival (Thu–Tue before Ash Wednesday): Wednesday evening the fools announce themselves; Thursday nightshirts wake the town, cakes are fried and the fools' tree raised; Friday–Sunday small (children's carnival at the weekend); Monday the masked line hops with bells; Tuesday the carnival is buried; Ash Wednesday the purses are washed
 //
-// The fool is the show's own: an invented patchwork fool (and a white
-// linen one) in a carved wooden mask that covers the whole face, with
-// a belt of bells — the same costume every time. One witch mask walks
-// in the Monday line as one mask among the others. The Tuesday burial
-// is a small covered bundle carried by fools.
+// The fool is the show's own: invented patchwork and white-linen fools
+// in carved wooden masks covering the whole face, with bell belts — the
+// same costume every time. One witch mask walks in the Monday line. The
+// Tuesday burial is a small covered bundle carried by fools.
 //
-// The story, by time of day (sceneOf; small = night while the sun is
-// rising, evening = night while it is not):
-//   lead Wednesday: small quiet (a sleepy figure by the peg, the mask
-//     hung on it), dawn to afternoon dusting (the mask taken down,
-//     dusted and hung back; the show's own, quiet), dusk/evening
-//     announcing — masks brought out, drums beaten, the well cleaned
-//   Thursday: nightParade in the small hours, leaving at dawn;
-//     quietSquare in the morning (the show's own, with the cakes);
-//     treeRaising in the afternoon (raised once for the day's
-//     afternoon; later windows show it standing with the fools round
-//     its foot; in a storm it leans on its poles all afternoon and
-//     stands from dusk)
-//   Friday: quiet in the small hours (by the standing tree),
-//     foolStroll from dawn to afternoon, two grown fools by lantern
-//     at the tree at dusk and in the evening
-//   Saturday/Sunday: quiet in the small hours, children from dawn to
-//     afternoon, a grown fool walks home past the tree at dusk and
-//     in the evening
-//   Monday: gather in the small hours and at dawn, leap (morning and
-//     afternoon, the heart), homeward at dusk and in the evening
-//   Tuesday: quiet in the small hours, lastRound from dawn to afternoon
-//     (the show's own order), burial at dusk and in the evening
-//   Ash Wednesday: quiet in the small hours, washing from dawn to
-//     afternoon, the washers leave the well at dusk and in the evening
-// The tree stands from Thursday dusk through Monday in every weather,
-// and is gone on Tuesday. The small hours are one reused quiet scene
-// on every day but Thursday (the nightshirt parade) and Monday (the
-// gather): never children then.
-// Weather is the show's own (no source gives any): shared looks on
-// every figure, the cakes covered in rain, snow covering the well rim
-// (an overlay — the bucket stays), a short line and no hops in wild
-// weather, breath and stamping in the cold, sweat and slow hops in the
-// heat. The witch stays in the Monday line in every weather.
+// The story, by part, day and sun cell: see SCENES/sceneOf (small = night
+// while rising, evening = night while not). Lead Wednesday: quiet in the
+// small hours, dusting by day, announcing at dusk/evening. Thursday:
+// nightParade before daybreak, quietSquare in the morning, treeRaising
+// from the afternoon (once for the day; held leaning in a storm until
+// dusk). Friday: quiet, foolStroll, lanternFools at dusk/evening.
+// Saturday/Sunday: quiet, children by day, walkHome at dusk/evening.
+// Monday: gather, leap (the heart), homeward. Tuesday: quiet, lastRound
+// by day (the show's own order), burial at dusk/evening. Ash Wednesday:
+// quiet, washing by day, leaveWell at dusk/evening. The tree stands from
+// Thursday dusk through Monday and is gone on Tuesday; the small hours
+// are the reused quiet scene except Thursday and Monday, never children.
+// Weather is the show's own: shared looks, covered cakes in rain/storm/
+// snow/heat, snow rim overlay (the bucket stays), a short line and no
+// hops in wild weather, breath/stamping in the cold, sweat/slow hops in
+// the heat. The witch stays in the Monday line in every weather.
 
 // ---- art
 const FN_PAL = {
@@ -49,12 +31,8 @@ const FN_PAL = {
 };
 const art = (frames, pal, o = {}) => ({ frames, pal: pal || FN_PAL, ...o }), over = (frames, pal) => art(frames, pal, { ring: false });
 
-// The fool (14 × 20, facing right): frames 0-3 walk, 4 jump, 5 slip,
-// 6 stand, 7-8 carry (the two-frame laden cycle). The mask covers the whole face (rows 0-6): carved
-// wood with a dark edge, painted eyes, brows, nose, cheeks and mouth,
-// so it reads as wood at about 30 px, not as a pale face. kind picks
-// the painting (witch: heavier brow, a wart, a wider mouth) and the
-// cloth (white: painted white linen with sparse dots).
+// The fool (14 × 20, facing right): 0-3 walk, 4 jump, 5 slip, 6 stand,
+// 7-8 carry. Carved wooden mask rows 0-6; kind varies painting/cloth.
 function foolFig(f, kind) {
   const g = grid(14, 20), [P, H] = pen(g), white = kind === "white";
   // the mask
@@ -120,28 +98,30 @@ function childFig(f) {
 }
 const CHILD = [0, 1, 2, 3, 4, 5, 6].map(childFig);
 
-// People (12 × 18, facing right): frames 0-3 walk, 4 jump, 5 slip,
-// 6 stand (the washer kneels), 7 the washer's purse held out. One
-// body tinted per figure (maker, neighbour, washer, nightshirt — the
-// nightshirt is the long white garment with a tasselled cap).
+// People (12 × 18, facing right): 0-3 walk, 4 jump, 5 slip, 6 stand
+// (washer kneels), 7 purse held out; one body tinted per figure.
 function peopleFig(f, o = {}) {
   const g = grid(12, 18), [P, H] = pen(g);
-  if (o.night) {
-    H(4, 9, 2, "C"); H(5, 8, 1, "C"); P(6, 0, "C"); P(5, 0, "C"); P(4, 0, "Y"); P(4, 1, "Y");
-  } else {
+  if (!o.night) {
     H(4, 9, 0, "H"); H(3, 10, 1, "H"); H(3, 4, 2, "H"); H(9, 10, 2, "H"); P(3, 3, "H"); P(10, 3, "H");
   }
   for (let y = 2; y <= 5; y++) H(4, 9, y, "s");
   P(5, 4, "k"); P(8, 4, "k"); H(6, 7, 6, "d");
-  const kneel = o.washer && f >= 6;
-  for (let y = 7; y <= 12; y++) { H(3, 9, y, "J"); P(3, y, "j"); }
+  const kneel = o.washer && f >= 6, lx = kneel ? 1 : 0;
+  for (let y = 7; y <= 12; y++) { H(3 + lx, 9 + lx, y, "J"); P(3 + lx, y, "j"); }
   if (o.night) for (let y = 13; y <= 14; y++) H(3, 9, y, "J");
   if (f === 4) { P(2, 6, "J"); P(2, 5, "s"); P(10, 6, "J"); P(10, 5, "s"); }
   else if (f === 5) { H(0, 2, 8, "J"); H(10, 11, 8, "J"); P(0, 7, "s"); P(11, 7, "s"); }
   else if (f === 7) { P(2, 9, "J"); P(2, 10, "s"); H(9, 11, 9, "J"); P(11, 10, "s"); }
   else { P(2, 9, "J"); P(2, 10, o.washer && f === 6 ? "J" : "s"); P(10, 9, "J"); P(10, f % 2 ? 11 : 10, "s"); }
+  // the nightcap over face/shoulder: long tail down the back to a tassel
+  if (o.night) {
+    H(4, 7, 0, "C"); H(4, 9, 1, "C"); H(3, 10, 2, "C"); H(2, 4, 3, "C"); H(9, 10, 3, "C");
+    for (let y = 4; y <= 6; y++) H(2, 3, y, "C");
+    P(3, 7, "C"); P(2, 8, "Y"); P(3, 8, "Y"); P(4, 8, "Y"); P(3, 9, "Y");
+  }
   const shoe = (a, b) => { H(a, a + 2, 17, "k"); H(b, b + 2, 17, "k"); };
-  if (kneel) { for (let y = 13; y <= 15; y++) H(2, 10, y, "L"); H(2, 5, 16, "L"); H(7, 10, 16, "L"); }
+  if (kneel) { H(3, 5, 13, "L"); H(3, 5, 14, "L"); H(3, 5, 15, "L"); H(2, 6, 16, "L"); H(8, 10, 13, "L"); H(8, 10, 14, "L"); H(8, 10, 15, "L"); H(8, 10, 16, "L"); H(8, 10, 17, "k"); }
   else if (o.night) { H(4, 5, 15, "L"); H(7, 8, 15, "L"); H(4, 5, 16, "L"); H(7, 8, 16, "L"); }
   else if (f === 1) { H(3, 5, 13, "L"); H(8, 10, 13, "L"); H(2, 4, 15, "L"); H(9, 11, 15, "L"); }
   else if (f === 3) { H(4, 6, 13, "L"); H(7, 9, 13, "L"); H(3, 5, 15, "L"); H(8, 10, 15, "L"); }
@@ -156,10 +136,8 @@ const WASHER = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => peopleFig(f, { washer: true }
 const NIGHTY = [0, 1, 2, 3, 4, 5, 6].map((f) => peopleFig(f, { night: true }));
 const eyeRowOf = () => [4, 5, 8];
 
-// The well (22 × 18): a little roof on two posts over a stone rim.
-// Frame 0 no bucket; 1 the bucket at the rim; 2 lowered; 3 raised on
-// its rope (the cleaning in announcing steps through them; the bucket
-// stays in snow — the snow on the rim is the WELL_SNOW overlay).
+// The well (22 × 18): roof on posts over a stone rim; bucket frames
+// 0 none, 1 at rim, 2 lowered, 3 raised (stays in snow, rim overlay).
 function wellFig(level) {
   const g = grid(22, 18), [P, H] = pen(g);
   H(8, 13, 0, "T"); H(5, 16, 1, "T"); H(3, 18, 2, "T"); H(3, 18, 3, "t");
@@ -242,8 +220,7 @@ function pegFig(hung) {
   return out(g);
 }
 const PEG = [pegFig(false), pegFig(true)];
-// Small pictures (rows). The bundle is a plain tied sack in grey
-// cloth: a cinched top and twine, no marks inside.
+// Small pictures. The bundle is a plain tied grey sack, no marks.
 const BUNDLE = [
   ".......ll.......",
   "......ltqtl.....",
@@ -256,8 +233,7 @@ const BUNDLE = [
   "...lqqqqqqqql...",
   ".....llllll.....",
 ];
-// A carved wooden mask on its own (8 × 7), for the mask brought out
-// in announcing: the peg mask's painting, without the peg.
+// A carved wooden mask alone (8 × 7), for announcing.
 const MASK = [
   "MMMMMMMM",
   "MWWWWWWM",
@@ -271,11 +247,9 @@ const PURSE = ["..yy...", ".ybbby.", ".bbbbb.", ".babab.", ".bbbbb.", "..bbb.."]
 const SWEET = ["......", ".PnnP.", "PnnnnP", "PnnnnP", ".PnnP.", "......"];
 const DRUM = ["..nnnn..", ".nnnnnn.", ".rrrrrr.", "ryryryr.", ".rrrrrr.", ".rryrr..", "..rrrr..", "...dd..."];
 const LANTERN = ["..kk..", ".kWWk.", ".kWWk.", ".kWWk.", ".kWWk.", ".kWWk.", "..kk.."];
-const MARKS = [
-  ["G....G", ".G..G.", "..GG..", "......", "..GG..", ".G..G.", "G....G"],
-  ["..k...", ".k.k..", "......", "k...k.", ".k.k..", "..k...", "......"],
-  [".P..P.", "P....P", "..PP..", ".P..P.", "P....P", "......", "......"],
-];
+// Sound marks: three short curved ringing arcs, no outline, colours
+// that read on white and on dark cards.
+const MARKS = ["O", "v", "r"].map((c) => [0, 1, 2, 3, 4, 5].map((y) => (y === 0 || y === 5 ? `.${c}.${c}.${c}..` : `..${c}.${c}.${c}.`)).concat("........"));
 const BUNDLE_F = [BUNDLE], MASK_F = [MASK];
 const PURSE_F = [PURSE], SWEET_F = [SWEET], DRUM_F = [DRUM], LANTERN_F = [LANTERN];
 
@@ -284,7 +258,7 @@ const P_WHITE = { ...FN_PAL, J: "#f2ede2", A: "#b5523a", B: "#3f6d8e", H: "#5a46
 const P_WITCH = { ...FN_PAL, M: "#b08a5e", W: "#d9b98a", J: "#8e3b34", A: "#5d6e46", B: "#a8741f", H: "#3d2c1c", L: "#46392c" };
 const P_MAKER = { ...FN_PAL, J: "#7a8b5a", j: "#5d6e46", H: "#5a4632", L: "#6b543e", C: "#7a6a8a" };
 const P_NEIGH = { ...FN_PAL, J: "#8a5a44", j: "#6e4636", H: "#2e2a26", L: "#4a4a52", C: "#7a6a8a" };
-const P_WASH = { ...FN_PAL, J: "#2b2b2e", j: "#1d1d20", H: "#3a332c", L: "#3a3a3e", C: "#7a6a8a" };
+const P_WASH = { ...FN_PAL, J: "#2b2b2e", j: "#1d1d20", H: "#3a332c", L: "#6b6257", C: "#7a6a8a" };
 const P_NIGHT = { ...FN_PAL, J: "#f4f6f8", j: "#d5dbe2", H: "#5a4632", L: "#6b543e", C: "#7f9fd6" };
 
 const ART = {
@@ -298,7 +272,7 @@ const ART = {
   washerShades: over(shadesOn(WASHER, eyeRowOf)), nightShades: over(shadesOn(NIGHTY, eyeRowOf)),
   well: art(WELL), wellSnow: over([WELL_SNOW]), tree: art(TREE), treeSnow: over([TREE_SNOW]),
   cakes: art(CAKES), maskpeg: art(PEG), mask: art(MASK_F), bundle: art(BUNDLE_F), purse: art(PURSE_F),
-  sweet: art(SWEET_F), drum: art(DRUM_F), lantern: art(LANTERN_F), marks: art(MARKS),
+  sweet: art(SWEET_F), drum: art(DRUM_F), lantern: art(LANTERN_F), marks: over(MARKS),
 };
 const sprites = lazyArt(ART);
 
@@ -326,12 +300,10 @@ function sceneOf(ctx) {
   const day = Math.max(0, Math.min(tbl.length - 1, ctx.dayIndex | 0));
   return tbl[day][CELLN[Math.max(0, Math.min(5, cell(ctx)))]] || "quiet";
 }
-// One sequence's choices. The scene depends only on part, day and the
-// sun's cell; weather and temperature change how it plays, never which
-// scene it is (so the about text can hold it).
+// One sequence's choices: scene from part/day/cell only.
 function plan(ctx) {
   const f = ctx.family || "", band = ctx.band || "", scene = sceneOf(ctx), c = cell(ctx);
-  const wild = WILD(f), exc = f === "exceptional";
+  const wild = WILD(f);
   const hot = band === "hot", warm = band === "warm";
   const line = wild ? ["fool", "witch", "white"] : ["fool", "witch", "white", "child"];
   const members =
@@ -355,9 +327,9 @@ function plan(ctx) {
   return {
     scene, members, tree, wild,
     pace: hot ? 0.72 : warm ? 0.9 : 1,
-    leaps: wild ? 0 : hot ? 2 : warm ? 3 : 4,
+    hop: !wild,
     hopStep: hot ? 84 : 52, hopMs: hot ? 560 : 460,
-    sweet: scene === "leap" && !wild && !exc,
+    sweet: scene === "leap" && !wild,
     covered: f === "rain" || f === "storm" || f === "snow" || hot,
     breath: band === "freezing" ? "all" : band === "cold" ? "stops" : null,
     stamp: band === "freezing",
@@ -378,7 +350,7 @@ const KINDS = {
   washer: { sp: "washer", name: "washer", umb: [6, -12], mouth: [6, 13], stand: 6, jump: 4, snow: "washerSnow", shades: "washerShades" },
   nightshirt: { sp: "nightshirt", name: "nightshirt", umb: [6, -12], mouth: [6, 13], stand: 6, jump: 4, snow: "nightSnow", shades: "nightShades" },
 };
-const ROOM = 66, GAP = 26;
+const ROOM = PLATFORM_ROOM, GAP = 26, CARRY = 7;
 function actorOf(X, C, kind) {
   const { run, S, P, look } = X, K = KINDS[kind];
   const a = C.actor(S[K.sp], K.name, {
@@ -422,6 +394,34 @@ function legSpots(leg, targets, gap = 30, pad = 9) {
   }
   return xs.map((x) => Math.max(lo, Math.min(hi, x)));
 }
+const gapOf = (X) => (X.look && X.look.acc === "umbrella" ? 44 : GAP);
+const gapP = (X) => (X.look && X.look.acc === "umbrella" ? 48 : 34);
+// Spots beside a box on a leg: clear, gap apart, side preferred
+// (-1/+1); a side with no room gives its figures to the other. Pure.
+function decorSpots(leg, box, sides, gap = 30, clear = 20) {
+  const lo = Math.min(leg.x0, leg.x1) + 9, hi = Math.max(leg.x0, leg.x1) - 9;
+  if (!box) return legSpots(leg, sides.map((s, i) => (legDir(leg) > 0 ? lo : hi) + legDir(leg) * i * gap), gap);
+  const L0 = box.x - clear, R0 = box.x + box.w + clear;
+  const capL = L0 >= lo ? 1 + Math.floor((L0 - lo) / gap) : 0, capR = R0 <= hi ? 1 + Math.floor((hi - R0) / gap) : 0;
+  const next = [0, 0], xs = [];
+  for (const s of sides) {
+    let sd = s < 0 ? 0 : 1;
+    if (sd === 0 ? next[0] >= capL : next[1] >= capR) sd = 1 - sd;
+    xs.push(sd === 0 ? L0 - next[0]++ * gap : R0 + next[1]++ * gap);
+  }
+  return xs.some((x) => x < lo || x > hi) ? legSpots(leg, xs, gap) : xs;
+}
+// A walking group's leader stop: group clear of any box, trailing
+// against dir, wanted side or the other if it has room. Pure.
+function stopSpot(leg, box, want, n, dir, gap = GAP) {
+  const lo = Math.min(leg.x0, leg.x1), hi = Math.max(leg.x0, leg.x1), span = (n - 1) * gap;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  if (!box) { const a = dir > 0 ? lo + span : lo, b = dir > 0 ? hi : hi - span; return a > b ? (lo + hi) / 2 : clamp(want, a, b); }
+  const le = box.x - 20, re = box.x + box.w + 20, lok = lo + span <= le, rok = re + span <= hi;
+  let left = want <= box.x + box.w / 2 ? lok || !rok : rok ? false : true;
+  if (!lok && !rok) left = le - lo > hi - re;
+  return clamp(left ? (dir > 0 ? le : le - span) : dir > 0 ? re + span : re, lo, hi);
+}
 // Bottom-edge fallback spots: spaced from the entry side. Pure.
 function bottomSpots(side, n, width, gap = 48) {
   const xs = [];
@@ -434,10 +434,11 @@ function decorOn(X, d, h = ROOM) {
   const on = propLeg(X.run, d, h);
   return on && on.box ? on : null;
 }
-// A stop at x on the whole card (on), else past the bottom edge's middle.
-function stopOn(X, on, x, action) {
-  if (on) return { leg: 0, x: onLeg(on.leg, x), action };
-  return { leg: 0, x: X.side > 0 ? innerWidth * 0.55 : innerWidth * 0.45, action };
+// A stop for a group of n on the whole card (on) or the bottom edge.
+function stopOn(X, on, x, action, n = 1) {
+  if (on) return { leg: 0, x: stopSpot(on.leg, on.box, x, n, legDir(on.leg), gapOf(X)), action };
+  const span = (n - 1) * gapOf(X), lx = X.side > 0 ? innerWidth * 0.55 : innerWidth * 0.45;
+  return { leg: 0, x: Math.max(20 + (X.side > 0 ? span : 0), Math.min(innerWidth - 20 - (X.side < 0 ? span : 0), lx)), action };
 }
 // Placed figures: the decoration's leg (on) or the bottom edge.
 function standPlace(X, on) {
@@ -445,15 +446,13 @@ function standPlace(X, on) {
   const leg = edgeLeg(X.side);
   return { legs: null, leg, cx: (leg.x0 + leg.x1) / 2, box: null };
 }
-// A walk of kinds over the cards (groupPass), with stops made by
-// o.stops(L, M); o: legs, speed, carry (member indexes), dressM(C, M),
-// marks {frame, y}, slip (default: the shared slip on the leader).
+// A walk of kinds (groupPass); o: legs, speed, carry, dressM, marks, slip.
 function groupWalk(X, kinds, o = {}) {
   const { run, P, look } = X, k = P.pace * (look.hurry ? LOOKS.HURRY : 1);
   return castPass(run, { side: X.side, legs: o.legs, speed: (o.speed || 62) * k, cycle: 480 / k, stand: 6, halt: (C) => { if (o.halt) o.halt(C); C.actors.forEach((a) => C.pose(a, 4)); } }, async (C, L) => {
     const M = membersOf(X, C, kinds);
     if (o.dressM) o.dressM(C, M);
-    if (o.carry) M.forEach((m, i) => { if (o.carry.includes(i)) m.a.carry = 7; });
+    if (o.carry) M.forEach((m, i) => { if (o.carry.includes(i)) m.a.carry = CARRY; });
     let done = false;
     if (o.marks) (async () => {
       while (!done && !C.halted && !run.dead) {
@@ -464,7 +463,7 @@ function groupWalk(X, kinds, o = {}) {
     const stops = o.stops ? o.stops(L, M) : [];
     const slip = o.slip === false ? undefined : P.slip ? { frame: 5, min: 120, who: (m) => m === M[0] } : undefined;
     const ok = await groupPass(C, L, M, {
-      side: X.side, gap: GAP, stops, stand: (m) => m.K.stand, slip,
+      side: X.side, gap: gapOf(X), stops, stand: (m) => m.K.stand, slip,
       act: (s) => s.action(C, M, s, L),
       arrive: (m, s, g) => C.pose(m.a, -1, legDir(g)),
       ready: () => { M.forEach((x) => C.pose(x.a, x.K.stand, x.a.d)); if (P.breath === "stops") M.forEach((x) => breath(run, x.a.x + x.a.d * 6, x.a.y - x.a.h + 13)); },
@@ -507,8 +506,8 @@ function makeDecor(X, key, id, sp, frame, o = {}) {
     pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut, reach: o.reach, data: { f: frame },
     draw: (box) => {
       let h = frameHtml(sp, box.data.f, 0, 0);
-      // snow overlays have no ring: 1 px right and down, over the sprite
-      if (o.snowOv && box.ctx.family === "snow" && (!o.snowWhen || o.snowWhen(box))) h += imgHtml(o.snowOv, 1, 1);
+      // snow overlays have no ring: 2 px right and down, over the sprite
+      if (o.snowOv && box.ctx.family === "snow" && (!o.snowWhen || o.snowWhen(box))) h += imgHtml(o.snowOv, 2, 2);
       box.el.innerHTML = h;
       if (o.sway && windOf(box.ctx) >= 2) { const win = box.el.firstChild && box.el.firstChild.firstChild; if (win) sway(win, windOf(box.ctx), { k: 0.35, origin: "50% 100%" }); }
     },
@@ -522,7 +521,7 @@ function ensureTree(X) {
   if (d) { if (d.data.f !== want) propSet(X.run, d, { f: want }); return d; }
   return makeDecor(X, "tree", "tree", X.S.tree, want, {
     room: X.S.tree.h + 26, tall: X.S.tree.h, snowOv: X.S.treeSnow, snowWhen: (b) => b.data.f === 1,
-    reach: { t: 10, l: 6, r: 6 }, sway: true,
+    reach: turnReach(X.S.tree.w, X.S.tree.h, [-5, 5]), sway: true,
   });
 }
 const ensureWell = (X, bucket) => makeDecor(X, "well", "well", X.S.well, bucket ? 1 : 0, { frame: bucket ? 1 : 0, snowOv: X.S.wellSnow, room: X.S.well.h + 14 });
@@ -531,22 +530,22 @@ const ensurePeg = (X, hung) => makeDecor(X, "maskpeg", "maskpeg", X.S.maskpeg, h
 
 // ---- the scenes
 const PLAY = {
-  // The small hours, reused: one sleepy figure beside whatever stands
-  // that day — the peg with its mask on Wednesday, the tree from
-  // Friday, the well on Ash Wednesday; a lone fool on Tuesday.
+  // Small hours, reused: one sleepy figure by peg/tree/well, lone on Tuesday.
   async quiet(X) {
     const { ctx, P, run } = X;
     let d = null;
     if (P.tree === "standing") d = ensureTree(X);
     else if (ctx.part === "lead") d = ensurePeg(X, true);
     else if (ctx.part === "after") d = ensureWell(X, false);
-    const on = d ? decorOn(X, d) : null, sp = standPlace(X, on), gg = sp.leg, d0 = legDir(gg);
+    let on = d ? decorOn(X, d) : null;
+    if (!on) on = propLeg(run, null, ROOM);
+    const gg = on ? on.leg : edgeLeg(X.side), d0 = legDir(gg);
     const kind = P.members[0] || "fool";
-    return castPass(run, { side: X.side, legs: sp.legs, speed: 48, cycle: 480 }, async (C) => {
+    return castPass(run, { side: X.side, legs: on ? [on.leg] : null, speed: 48, cycle: 480 }, async (C) => {
       const m = actorOf(X, C, kind);
-      const clear = on ? on.box.w / 2 + 16 : 0;
-      const x = legSpots(gg, [sp.cx - d0 * (clear + 26)])[0];
-      if (!(await placeAt(C, m.a, gg, x, Math.sign(sp.cx - x) || d0, m.K.stand))) return;
+      const x = on && on.box ? decorSpots(gg, on.box, [-d0], gapOf(X))[0] : on ? onLeg(gg, gg.x0 + d0 * 40) : bottomSpots(X.side, 1, innerWidth)[0];
+      const face = on && on.box ? Math.sign(on.box.x + on.box.w / 2 - x) || d0 : d0;
+      if (!(await placeAt(C, m.a, gg, x, face, m.K.stand))) return;
       nod(run, m.a);
       if (!(await C.wait(1200))) return;
       C.pose(m.a, m.K.stand);
@@ -568,7 +567,6 @@ const PLAY = {
         markAt(X, m.a.el, m.a.w / 2 + 10 * m.a.d, 16, 2);
         if (!(await C.wait(550))) return false;
         if (d) propSet(X.run, d, { f: 1 });
-        diaryMark(X.D, "hung");
         return C.wait(800);
       })],
     });
@@ -579,10 +577,8 @@ const PLAY = {
     return castPass(run, { side: X.side, legs: sp.legs, speed: 55, cycle: 480 }, async (C) => {
       const M = membersOf(X, C, ["drummer", "fool", "white"]);
       wearFrame(M[0].a.el, X.S.drum, 9, 20, "drum", 0);
-      wearFrame(M[2].a.el, X.S.mask, 10, 7, "mask", 0);
-      const edge = on ? on.box.w / 2 + 9 : 0;
-      const targets = [sp.cx - (edge + 26), sp.cx + edge + 3, sp.cx + edge + 60];
-      const xs = legSpots(gg, targets);
+      wearFrame(M[2].a.el, X.S.mask, 16, 18, "mask", 0);
+      const xs = on ? decorSpots(gg, on.box, [-1, 1, 1], gapP(X)) : bottomSpots(X.side, 3, innerWidth);
       const face = (x) => Math.sign(sp.cx - x) || X.side;
       const ok = await Promise.all(M.map((m, i) => placeAt(C, m.a, gg, xs[i], face(xs[i]), i === 0 ? 6 : 7)));
       if (!ok.every(Boolean)) return;
@@ -591,7 +587,7 @@ const PLAY = {
       C.pose(M[0].a, 6);
       // the well cleaned: the fool at the rim works the rope, bucket down and up
       const wd = propLive(X.st.well);
-      const dip = async (f, ms) => { if (wd) propSet(run, wd, { f }); return C.wait(ms); };
+      const dip = async (f, ms) => { if (wd) propSet(run, wd, { f }, false); return C.wait(ms); };
       if (!(await dip(3, 700))) return;
       markAt(X, M[1].a.el, M[1].a.w / 2, 6, 2);
       if (!(await dip(1, 600))) return;
@@ -602,45 +598,41 @@ const PLAY = {
       await Promise.all(M.map((m) => exitLeg(C, m.a, gg, X.side)));
     });
   },
-  // Thursday before daybreak: nightshirt figures wake the town and
-  // leave when it gets light.
+  // Thursday before daybreak: nightshirts wake the town, leave at light.
   async nightParade(X) {
     return groupWalk(X, X.P.members, { speed: X.P.leaving ? 64 : 52, marks: { frame: 1, y: 2 } });
   },
-  // Thursday morning (the show's own quiet beat): the town awake, the
-  // fried cakes standing covered or open by the weather.
+  // Thursday morning (show's own): neighbour past the fried cakes.
   async quietSquare(X) {
     const cakes = ensureCakes(X), on = decorOn(X, cakes);
     const stopX = on ? on.box.x - 20 : 0;
     return groupWalk(X, ["neighbour"], {
       legs: on ? [on.leg] : null, speed: 52,
-      dressM: (C, M) => wearFrame(M[0].a.el, X.S.cakes, 16, 22, "tray", 1),
+      dressM: (C, M) => wearFrame(M[0].a.el, X.S.cakes, 12, 10, "tray", 1),
       stops: () => [stopOn(X, on, stopX, async (C, M) => {
         if (on) C.pose(M[0].a, 6, Math.sign(on.box.x + on.box.w / 2 - M[0].a.x) || M[0].a.d);
         return C.wait(700);
       })],
     });
   },
-  // Thursday afternoon: the fools' tree is raised (once for the day,
-  // kept in the diary across the afternoon's windows).
+  // Thursday afternoon: tree raised once for the day (diary).
   async treeRaising(X) {
     const { run } = X, tree = ensureTree(X);
     ensureCakes(X);
     const on = decorOn(X, tree), sp = standPlace(X, on), gg = sp.leg;
     return castPass(run, { side: X.side, legs: sp.legs, speed: 55, cycle: 480 }, async (C) => {
       const M = membersOf(X, C, ["fool", "white"]);
-      const edge = on ? on.box.w / 2 + 17 : 26;
-      const xs = legSpots(gg, [sp.cx - edge, sp.cx + edge]);
+      const xs = on ? decorSpots(gg, on.box, [-1, 1], gapP(X), 14) : bottomSpots(X.side, 2, innerWidth);
       const ok = await Promise.all(M.map((m, i) => placeAt(C, m.a, gg, xs[i], Math.sign(sp.cx - xs[i]) || X.side, 7)));
       if (!ok.every(Boolean)) return;
       if (X.P.tree === "raise" && !(X.D && X.D.st.raised)) {
-        if (!(await C.wait(800))) return;
+        if (!(await C.wait(1500))) return;
         const d = propLive(X.st.tree);
         if (d) { propSet(run, d, { f: 1 }); diaryMark(X.D, "raised"); }
         markAt(X, M[0].a.el, M[0].a.w / 2, M[0].K.belt, 0);
-        if (!(await C.wait(1000))) return;
+        if (!(await C.wait(1400))) return;
       } else if (X.P.tree === "held") {
-        if (!(await C.hold([[M[0].a, 7], [M[1].a, 7]], 1600))) return;
+        if (!(await C.hold([[M[0].a, 7], [M[1].a, 7]], 2200))) return;
       } else {
         if (!(await C.hold([[M[0].a, 6], [M[1].a, 6]], 1100))) return;
         markAt(X, M[0].a.el, M[0].a.w / 2, M[0].K.belt, 0);
@@ -656,10 +648,10 @@ const PLAY = {
     const stopX = on ? on.box.x - 20 : 0;
     return groupWalk(X, X.P.members, {
       legs: on ? [on.leg] : null, speed: 56, marks: { frame: 0, y: 26 },
-      stops: () => [stopOn(X, on, stopX, async (C, M) => {
+      stops: (L, M) => [stopOn(X, on, stopX, async (C, M) => {
         if (X.P.wild) { M.forEach((m) => C.pose(m.a, 6, m.a.d)); return C.wait(700); }
         return hopsInPlace(X, C, M, 2);
-      })],
+      }, M.length)],
     });
   },
   // Friday evening: two grown fools at the tree by lantern, no child.
@@ -669,37 +661,33 @@ const PLAY = {
     return groupWalk(X, X.P.members, {
       legs: on ? [on.leg] : null, speed: 46,
       dressM: (C, M) => wearFrame(M[0].a.el, X.S.lantern, 20, 18, "lantern", 0),
-      stops: () => [stopOn(X, on, stopX, async (C, M) => {
+      stops: (L, M) => [stopOn(X, on, stopX, async (C, M) => {
         M.forEach((m) => C.pose(m.a, 6, on ? Math.sign(on.box.x + on.box.w / 2 - m.a.x) || m.a.d : m.a.d));
         return C.wait(1200);
-      })],
+      }, M.length)],
     });
   },
   // Saturday and Sunday by day: children's carnival (small).
   async children(X) {
-    const tree = ensureTree(X), on = decorOn(X, tree), sp = standPlace(X, on), gg = sp.leg;
-    const { run } = X;
+    const tree = ensureTree(X), on = decorOn(X, tree), sp = standPlace(X, on), gg = sp.leg, d0 = legDir(gg);
+    const { run } = X, cg = X.look.acc === "umbrella" ? 48 : 34;
     return castPass(run, { side: X.side, legs: sp.legs, speed: 58, cycle: 480 }, async (C) => {
       const kids = membersOf(X, C, X.P.members), spec = actorOf(X, C, "child");
-      const edge = on ? on.box.w / 2 + 15 : 18;
-      const targets = kids.map((m, i) => sp.cx + (i === 2 ? edge : -edge - (1 - i) * 34));
-      targets.push(sp.cx + edge + 34);
-      const xs = on ? legSpots(gg, targets) : bottomSpots(X.side, targets.length, innerWidth);
+      const xs = on ? decorSpots(gg, on.box, [-1, -1, 1, 1], cg) : bottomSpots(X.side, 4, innerWidth, cg);
       const all = [...kids, spec];
-      const ok = await Promise.all(all.map((m, i) => placeAt(C, m.a, gg, xs[i], i === 3 ? -1 : 1, 6)));
+      const ok = await Promise.all(all.map((m, i) => placeAt(C, m.a, gg, xs[i], i === 3 ? -d0 : d0, 6)));
       if (!ok.every(Boolean)) return;
       if (!X.P.wild) {
         if (!(await hopsInPlace(X, C, kids, 3))) return;
-        C.pose(spec.a, 4, -1);
+        C.pose(spec.a, 4, -d0);
         if (!(await C.wait(350))) return;
-        C.pose(spec.a, 6, -1);
+        C.pose(spec.a, 6, -d0);
       }
       if (!(await C.wait(500))) return;
       await Promise.all(all.map((m) => exitLeg(C, m.a, gg, X.side)));
     });
   },
-  // Saturday and Sunday evening: the children are gone; a grown fool
-  // walks home past the tree.
+  // Weekend evening: children gone; a grown fool walks home past the tree.
   async walkHome(X) {
     const tree = ensureTree(X), on = decorOn(X, tree);
     const stopX = on ? on.box.x - 20 : 0;
@@ -718,7 +706,8 @@ const PLAY = {
     const { run } = X;
     return castPass(run, { side: X.side, legs: sp.legs, speed: 58, cycle: 480 }, async (C) => {
       const M = membersOf(X, C, X.P.members);
-      const xs = on ? legSpots(gg, M.map((m, i) => gg.x0 + d0 * (36 + i * GAP)), GAP) : bottomSpots(X.side, M.length, innerWidth);
+      const raw = on ? decorSpots(gg, on.box, M.map(() => -d0), gapP(X)) : bottomSpots(X.side, M.length, innerWidth, gapP(X));
+      const xs = [...raw].sort((a, b) => (b - a) * d0);
       for (let i = 0; i < M.length; i++) {
         if (!(await placeAt(C, M[i].a, gg, xs[i], d0, 6))) return;
         if (!(await C.wait(200))) return;
@@ -731,21 +720,19 @@ const PLAY = {
       await Promise.all(M.map((m) => exitLeg(C, m.a, gg, d0)));
     });
   },
-  // Monday morning and afternoon: the Narrensprung — the long line
-  // hops down the street, bells ringing; inside it, one small beat
-  // (one source): the call answered gets a sweet.
+  // Monday: the Narrensprung, hopping line with bells; a sweet for the answering child.
   async leap(X) {
     ensureTree(X);
     const { run, S, P } = X;
-    if (!P.leaps) return groupWalk(X, P.members, { speed: 58, marks: { frame: 0, y: 26 } });
+    if (!P.hop) return groupWalk(X, P.members, { speed: 58, marks: { frame: 0, y: 26 } });
     const real = routeLegs(X), LL = real || [edgeLeg(X.side, 30)];
     return castPass(run, { side: X.side, legs: real, speed: 70, cycle: 480 }, async (C) => {
-      const M = membersOf(X, C, P.members), nb = actorOf(X, C, "neighbour"), kid = actorOf(X, C, "child");
+      const M = membersOf(X, C, P.members), nb = actorOf(X, C, "neighbour"), kid = actorOf(X, C, "child"), gA = gapOf(X);
       const sg = LL.length > 1 ? 1 : 0, sL = LL[sg], sd = legDir(sL);
-      const stopX = sL.x0 + sd * Math.abs(sL.x1 - sL.x0) * 0.55;
+      const stopX = sL.x0 + sd * Math.abs(sL.x1 - sL.x0) * 0.45;
       const ok0 = await Promise.all([
-        placeAt(C, kid.a, real ? sL : null, onLeg(sL, stopX + sd * 8), -sd, 6),
-        placeAt(C, nb.a, real ? sL : null, onLeg(sL, stopX + sd * 46), -sd, 6),
+        placeAt(C, kid.a, real ? sL : null, onLeg(sL, stopX + sd * gA), -sd, 6),
+        placeAt(C, nb.a, real ? sL : null, onLeg(sL, stopX + sd * 2 * gA), -sd, 6),
       ]);
       if (!ok0.every(Boolean)) return;
       const pts = [];
@@ -758,19 +745,21 @@ const PLAY = {
       const targets = (i) => {
         const seen = [];
         for (const p of pts) {
-          const s = trailSpot(LL, p.leg, p.x, i * GAP), t = { leg: s.leg, x: s.x, y: LL[s.leg].y }, last = seen[seen.length - 1];
+          const s = trailSpot(LL, p.leg, p.x, i * gA), t = { leg: s.leg, x: s.x, y: LL[s.leg].y }, last = seen[seen.length - 1];
           if (!last || last.leg !== t.leg || Math.abs(last.x - t.x) > 10) seen.push(t); else seen[seen.length - 1] = t;
         }
         return seen;
       };
       const T = M.map((m, i) => targets(i));
-      const idx = M.map((m, i) => { const ss = trailSpot(LL, sg, stopX, i * GAP), j = T[i].findIndex((t) => t.leg === ss.leg && Math.abs(t.x - ss.x) < 2); return j < 0 ? T[i].length - 1 : j; });
-      // place the line spread along the first leg (not bunched at its start)
       const legDist = [0];
       for (let g = 1; g < LL.length; g++) legDist[g] = legDist[g - 1] + Math.abs(LL[g - 1].x1 - LL[g - 1].x0);
       const routeDist = (t) => legDist[t.leg] + (legDir(LL[t.leg]) > 0 ? t.x - LL[t.leg].x0 : LL[t.leg].x0 - t.x);
-      const stopDist = routeDist({ leg: sg, x: stopX });
-      const placeDist = M.map((m, i) => Math.min(26 + i * GAP, Math.max(16, stopDist - i * GAP - 30)));
+      // each member's stop target: the nearest target to its trail spot
+      // (the stop point itself may have merged with a hop point)
+      const idx = M.map((m, i) => { const ss = trailSpot(LL, sg, stopX, i * gA), sd0 = routeDist({ leg: ss.leg, x: ss.x }); let j = 0, bd = Infinity; T[i].forEach((t, k) => { const d = Math.abs(routeDist(t) - sd0); if (d < bd) { bd = d; j = k; } }); return j; });
+      // spread the line along the first leg, a gap apart, squeezed only if short
+      const firstLen = Math.abs(LL[0].x1 - LL[0].x0), pSpan = (M.length - 1) * gA, pScale = pSpan > 0 ? Math.min(1, Math.max(0, firstLen - 20) / pSpan) : 1;
+      const placeDist = M.map((m, i) => 20 + i * gA * pScale);
       const from = M.map((m, i) => { const j = T[i].findIndex((t) => routeDist(t) >= placeDist[i] + 4); return j < 0 ? T[i].length - 1 : j; });
       const ok1 = await Promise.all(M.map((m, i) => placeAt(C, m.a, real ? LL[0] : null, LL[0].x0 + legDir(LL[0]) * placeDist[i], legDir(LL[0]), 6)));
       if (!ok1.every(Boolean)) return;
@@ -797,35 +786,33 @@ const PLAY = {
         if (!hj) return;
         C.pose(kid.a, 6, -sd);
       }
+      await Promise.all([C.exit(kid.a, sd), C.exit(nb.a, sd)]);
       if (!(await C.wait(800))) return;
       r = await Promise.all(M.map((m, i) => hopSeq(m, i, idx[i] + 1, T[i].length)));
       if (!r.every(Boolean)) return;
       const dl = legDir(LL[LL.length - 1]);
-      await Promise.all([...M.map((m) => C.exit(m.a, dl)), C.exit(kid.a, -sd), C.exit(nb.a, -sd)]);
+      await Promise.all(M.map((m) => C.exit(m.a, dl)));
     });
   },
-  // Monday at dusk and in the evening: the troupe walks home, unhurried.
+  // Monday dusk/evening: troupe walks home.
   async homeward(X) {
     ensureTree(X);
     return groupWalk(X, X.P.members, { speed: 44, marks: { frame: 0, y: 26 } });
   },
-  // Tuesday by day (the show's own order): a few grown fools on their
-  // last round, slower than on Monday.
+  // Tuesday by day (show's own order): grown fools on their last round.
   async lastRound(X) {
     const on = propLeg(X.run, null, ROOM);
     const stopX = on ? on.leg.x0 + legDir(on.leg) * Math.abs(on.leg.x1 - on.leg.x0) * 0.55 : 0;
     return groupWalk(X, X.P.members, {
       legs: on ? [on.leg] : null, speed: 42, slip: false,
-      stops: () => [stopOn(X, on, stopX, async (C, M) => {
+      stops: (L, M) => [stopOn(X, on, stopX, async (C, M) => {
         M.forEach((m) => C.pose(m.a, 6, m.a.d));
         if (X.P.stamp && !X.P.wild) return hopsInPlace(X, C, M, 1, 7);
         return C.wait(700);
-      })],
+      }, M.length)],
     });
   },
-  // Tuesday at dusk and in the evening: the carnival is buried — a
-  // small covered bundle carried by fools in mock mourning and laid
-  // down on the card.
+  // Tuesday dusk/evening: covered bundle carried in mock mourning, laid down.
   async burial(X) {
     const { run } = X, on = propLeg(run, null, ROOM);
     const stopX = on ? on.leg.x0 + legDir(on.leg) * Math.abs(on.leg.x1 - on.leg.x0) * 0.55 : 0;
@@ -840,8 +827,8 @@ const PLAY = {
     return groupWalk(X, X.P.members, {
       legs: on ? [on.leg] : null, speed: 40, carry: [0, 1], slip: false,
       halt: () => unlay(true),
-      dressM: (C, M) => { M[0].bundleBox = wearFrame(M[0].a.el, X.S.bundle, -2, 22, "bundle", 0); },
-      stops: () => [stopOn(X, on, stopX, async (C, M) => {
+      dressM: (C, M) => { M[0].bundleBox = wearFrame(M[0].a.el, X.S.bundle, -14, 22, "bundle", 0); },
+      stops: (L, M) => [stopOn(X, on, stopX, async (C, M) => {
         const d0 = M[0].a.d;
         if (M[0].bundleBox) { M[0].bundleBox.remove(); M[0].bundleBox = null; }
         delete M[0].a.carry; delete M[1].a.carry;
@@ -849,16 +836,16 @@ const PLAY = {
         const at = C.actors.indexOf(b);
         if (at >= 0) C.actors.splice(at, 1);
         laid = b;
-        C.place(b, M[0].a.x + d0 * 17, M[0].a.y, d0);
+        C.place(b, M[0].a.x - d0 * Math.round(gapOf(X) / 2), M[0].a.y, d0);
         C.pose(b, 0, d0);
         M.forEach((m) => C.pose(m.a, 6, m.a.d));
-        if (!(await C.wait(1200))) return false;
+        if (!(await C.wait(3400))) return false;
         const el = laid.el;
         laid = null;
         const faded = await C.move(el, [{ opacity: 1 }, { opacity: 0 }], 600);
         el.remove();
         return faded;
-      })],
+      }, M.length)],
     });
   },
   // Ash Wednesday by day: the empty purses are washed at the well.
@@ -867,29 +854,23 @@ const PLAY = {
     return castPass(run, { side: X.side, legs: sp.legs, speed: 55, cycle: 480 }, async (C) => {
       const M = membersOf(X, C, X.P.members);
       M.forEach((m) => wearFrame(m.a.el, X.S.purse, 20, 20, "purse", 0));
-      const edge = on ? on.box.w / 2 + 15 : 18;
-      const targets = [sp.cx - edge - 34, sp.cx - edge, sp.cx + edge];
-      const xs = on ? legSpots(gg, targets) : bottomSpots(X.side, 3, innerWidth);
-      const ok = await Promise.all(M.map((m, i) => placeAt(C, m.a, gg, xs[i], Math.sign(sp.cx - xs[i]) || X.side, 6)));
+      const xs = on ? decorSpots(gg, on.box, [-1, -1, 1], gapP(X), 10) : bottomSpots(X.side, 3, innerWidth);
+      const ok = await Promise.all(M.map((m, i) => placeAt(C, m.a, gg, xs[i], Math.sign(sp.cx - xs[i]) || X.side, i === 0 ? 7 : 6)));
       if (!ok.every(Boolean)) return;
-      for (let k = 0; k < 2; k++) {
-        if (!(await C.hold(M.map((m) => [m.a, 7]), 650))) return;
-        if (k === 0) markAt(X, M[1].a.el, M[1].a.w / 2, 2, 2);
-        if (!(await C.hold(M.map((m) => [m.a, 6]), 550))) return;
-      }
+      if (!(await C.hold(M.map((m) => [m.a, 7]), 800))) return;
+      markAt(X, M[0].a.el, M[0].a.w / 2, 2, 2);
+      if (!(await C.hold(M.map((m, i) => [m.a, i === 0 ? 7 : 6]), 2400))) return;
+      if (!(await C.hold(M.map((m) => [m.a, 6]), 600))) return;
       await Promise.all(M.map((m) => exitLeg(C, m.a, gg, X.side)));
     });
   },
-  // Ash Wednesday in the evening: the washers leave the well with
-  // their purses, and it is over.
+  // Ash Wednesday evening: washers take their purses and leave.
   async leaveWell(X) {
     const { run } = X, well = ensureWell(X, true), on = decorOn(X, well), sp = standPlace(X, on), gg = sp.leg;
     return castPass(run, { side: X.side, legs: sp.legs, speed: 52, cycle: 480 }, async (C) => {
       const M = membersOf(X, C, X.P.members);
       M.forEach((m) => wearFrame(m.a.el, X.S.purse, 20, 20, "purse", 0));
-      const edge = on ? on.box.w / 2 + 15 : 18;
-      const targets = [sp.cx - edge, sp.cx + edge];
-      const xs = on ? legSpots(gg, targets) : bottomSpots(X.side, 2, innerWidth);
+      const xs = on ? decorSpots(gg, on.box, [-1, 1], gapP(X)) : bottomSpots(X.side, 2, innerWidth);
       const ok = await Promise.all(M.map((m, i) => placeAt(C, m.a, gg, xs[i], Math.sign(sp.cx - xs[i]) || X.side, 7)));
       if (!ok.every(Boolean)) return;
       if (!(await C.wait(800))) return;
@@ -930,7 +911,7 @@ defineSeason({
   },
   internals: {
     FN_PAL, FOOL, WHITE, WITCH, CHILD, PEOPLE, WASHER, NIGHTY, WELL, TREE, CAKES, PEG, BUNDLE, MASK, ART, SCENES, KINDS,
-    sprites, plan, sceneOf, legSpots, bottomSpots,
+    sprites, plan, sceneOf, legSpots, bottomSpots, decorSpots, stopSpot, CARRY,
   },
 });
 

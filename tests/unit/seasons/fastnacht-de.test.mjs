@@ -199,12 +199,19 @@ describe("the sprites: one body tinted, a mask that is wood", () => {
     assert.equal(I.ART.fool.frames, I.FOOL, "the hero fool keeps one sprite (the same costume every time)");
     assert.equal(I.ART.drummer, undefined, "the drummer is the fool with a worn drum, no second body");
   });
-  test("the sound marks are short strokes, never letter-like rows", () => {
+  test("the sound marks are three short curved ringing arcs, light strokes with no outline colour", () => {
     assert.equal(I.ART.marks.frames.length, 3);
-    for (const f of I.ART.marks.frames) for (const r of f) {
-      assert.ok(/^[.GkP]+$/.test(r), `marks row is strokes only: ${r}`);
-      assert.ok(!/([GkP])\1\1/.test(r), `no run of three or more strokes in a marks row: ${r}`);
+    assert.equal(I.ART.marks.ring, false, "no outline: the arcs stay light strokes");
+    for (const f of I.ART.marks.frames) {
+      assert.equal(f.length, 7, "seven rows");
+      for (const r of f) {
+        assert.ok(/^[.Ovr]+$/.test(r), `marks row is strokes only: ${r}`);
+        assert.ok(!/([Ovr])\1/.test(r), `no two stroke pixels touch in a marks row: ${r}`);
+      }
+      for (let y = 0; y <= 5; y++) assert.equal(f[y].replaceAll(".", "").length, 3, `row ${y} holds the three arcs: ${f[y]}`);
+      assert.equal(f[6].replaceAll(".", "").length, 0, "the last row is empty");
     }
+    assert.deepEqual(I.ART.marks.frames.map((f) => f[0].replaceAll(".", "")[0]), ["O", "v", "r"], "bells, drum/call and wail marks keep their colours");
   });
   test("every pose and laden cycle a kind uses stays inside its sprite's frames", () => {
     for (const [kind, K] of Object.entries(I.KINDS)) {
@@ -214,10 +221,28 @@ describe("the sprites: one body tinted, a mask that is wood", () => {
       assert.ok(5 < n, `${kind}: the slip frame 5 of ${n}`);
       assert.ok(n >= 7, `${kind}: the walk and stand frames exist`);
     }
-    // the laden walk (the burial carriers) is the two frames from the
-    // carry frame: 7 and 8, both inside the fool sprites
-    for (const kind of ["fool", "white", "witch"]) assert.ok(I.ART[I.KINDS[kind].sp].frames.length >= 9, `${kind}: the carry cycle 7-8 inside its frames`);
-    assert.ok(I.ART.fool.frames.length >= 9 && I.ART.foolWhite.frames.length >= 9, "fool and white carry frames 7 and 8");
+    // the laden walk: groupWalk sets a.carry to the CARRY frame the code
+    // exports, and the cast steps the two frames from there while laden
+    const carriers = [...new Set(I.plan(ctxOf("day", 5, 4)).members)];
+    assert.deepEqual(carriers.sort(), ["fool", "white"], "the burial carriers are the kinds read from the plan");
+    for (const kind of carriers) assert.ok(I.ART[I.KINDS[kind].sp].frames.length > I.CARRY + 1, `${kind}: the carry cycle from CARRY ${I.CARRY} (two frames) inside its frames`);
+  });
+  test("the nightshirt figure wears a long nightcap hanging to a tassel, not a flat band", () => {
+    for (const f of I.NIGHTY) {
+      assert.equal(f[2].slice(4, 10), "CCCCCC", "the cap covers the crown");
+      assert.equal(f[4][2], "C", "the tail hangs down the back beside the head");
+      assert.equal(f[6][3], "C", "the tail reaches the shoulder");
+      assert.ok(f[8].includes("Y") && f[9].includes("Y"), "a tassel ends the tail at the shoulder");
+    }
+  });
+  test("the washer kneels in frames 6-7: one knee down, the front foot planted, leaning to the work", () => {
+    for (const f of [I.WASHER[6], I.WASHER[7]]) {
+      assert.equal(f[16].slice(2, 7), "LLLLL", "the back shin lies along the ground");
+      assert.equal(f[17].slice(8, 11), "kkk", "the front foot is planted");
+      assert.equal(f[13].slice(8, 11), "LLL", "the front shin stands");
+      assert.equal(f[7][5], "J", "the torso leans a pixel towards the work");
+    }
+    assert.notEqual(I.WASHER[0][17].slice(8, 11), "kkk", "walking, the front foot is not planted kneeling");
   });
   test("the bundle is plain grey cloth with twine and no marks that could be eyes", () => {
     const rows = I.BUNDLE;
@@ -230,17 +255,75 @@ describe("the sprites: one body tinted, a mask that is wood", () => {
     assert.ok(rows[1].includes("l") && rows[9].includes("l"), "twine at the cinch and foot");
   });
   test("spots on a leg stay on the leg and apart, on a narrow card entered from the right", () => {
-    // a narrow left card, its leg running right-to-left (x0 > x1)
-    const leg = { x0: 250, x1: 40, y: 200 };
-    const xs = I.legSpots(leg, [240, 120, 30, -20]);
-    for (const x of xs) assert.ok(x >= 49 && x <= 241, `spot ${x} kept on the leg`);
-    const sorted = [...xs].sort((a, b) => a - b);
-    for (let i = 1; i < sorted.length; i++) assert.ok(sorted[i] - sorted[i - 1] >= 28, `spots apart: ${sorted}`);
     // a wide leg keeps the targets themselves
     assert.deepEqual(I.legSpots({ x0: 0, x1: 600, y: 0 }, [100, 200, 300]), [100, 200, 300]);
-    // two spots either side of a decoration clear it
-    const pair = I.legSpots({ x0: 0, x1: 400, y: 0 }, [200 - 40, 200 + 40]);
-    assert.ok(pair[0] < 200 - 14 && pair[1] > 200 + 14, `pair clears the middle: ${pair}`);
+    // a leg too narrow to hold the spread: the squeeze branch compresses
+    // the chain below the 30 px gap but keeps every spot apart, on the leg
+    const leg = { x0: 120, x1: 40, y: 200 };
+    const xs = I.legSpots(leg, [110, 120, 30, -20]);
+    for (const x of xs) assert.ok(x >= 49 && x <= 111, `spot ${x} kept on the leg`);
+    const sorted = [...xs].sort((a, b) => a - b);
+    for (let i = 1; i < sorted.length; i++) {
+      const g = sorted[i] - sorted[i - 1];
+      assert.ok(g >= 15 && g < 30, `squeezed gap ${g} is below the spread gap but apart: ${sorted}`);
+    }
+    assert.ok(sorted.at(-1) - sorted[0] <= 62, `the squeezed chain fits the usable leg: ${sorted}`);
+  });
+  test("decorSpots: clear of the box at the left end, middle and right end, in both leg directions", () => {
+    const fwd = { x0: 40, x1: 360, y: 0 }, rev = { x0: 360, x1: 40, y: 0 };
+    const clearOf = (xs, box) => xs.forEach((x) => assert.ok(x <= box.x - 20 || x >= box.x + box.w + 20, `spot ${x} clear of the box`));
+    const apart = (xs, gap) => { const s = [...xs].sort((a, b) => a - b); for (let i = 1; i < s.length; i++) assert.ok(s[i] - s[i - 1] >= gap, `spots apart: ${s}`); };
+    // decoration at the left end: the left has no room, so the figures
+    // that wanted the left stand to its right, apart and clear
+    const leftBox = { x: 46, w: 56 };
+    for (const leg of [fwd, rev]) {
+      const xs = I.decorSpots(leg, leftBox, [-1, -1, 1], 30);
+      clearOf(xs, leftBox); apart(xs, 30);
+      assert.ok(Math.min(...xs) >= leftBox.x + leftBox.w + 20, `all to the right of the left-end box: ${xs}`);
+    }
+    // decoration in the middle: each side keeps its figures
+    const midBox = { x: 172, w: 56 };
+    for (const leg of [fwd, rev]) {
+      const xs = I.decorSpots(leg, midBox, [-1, -1, 1], 30);
+      assert.deepEqual(xs, [152, 122, 248], `middle box, leg ${leg.x0}->${leg.x1}: ${xs}`);
+      clearOf(xs, midBox); apart(xs, 30);
+    }
+    // decoration at the right end: the right has no room, so its figure
+    // stands to the left of it
+    const rightBox = { x: 298, w: 56 };
+    for (const leg of [fwd, rev]) {
+      const xs = I.decorSpots(leg, rightBox, [-1, 1, 1], 30);
+      clearOf(xs, rightBox); apart(xs, 30);
+      assert.ok(Math.max(...xs) <= rightBox.x - 20, `all to the left of the right-end box: ${xs}`);
+    }
+  });
+  test("stopSpot: a walking group stops clear of the box with its followers apart, both directions", () => {
+    const fwd = { x0: 40, x1: 360, y: 0 }, rev = { x0: 360, x1: 40, y: 0 };
+    // box at the left end, walking right: the left stop has no room for
+    // leader + two followers, so the leader stops right of the box and
+    // the followers trail clear of it, a gap apart
+    const leftBox = { x: 46, w: 56 };
+    for (const leg of [fwd, rev]) {
+      const dir = leg.x1 > leg.x0 ? 1 : -1;
+      const lead = I.stopSpot(leg, leftBox, leftBox.x - 20, 3, dir, 26);
+      const spots = [0, 1, 2].map((i) => lead - dir * i * 26);
+      for (const x of spots) assert.ok(x <= leftBox.x - 20 || x >= leftBox.x + leftBox.w + 20, `group spot ${x} clear of the left-end box (dir ${dir})`);
+      assert.ok(spots.every((x) => x >= 40 && x <= 360), `group on the leg: ${spots}`);
+    }
+    // box in the middle, walking right: the wanted left stop stands
+    const midBox = { x: 172, w: 56 };
+    assert.equal(I.stopSpot(fwd, midBox, midBox.x - 20, 3, 1, 26), midBox.x - 20);
+    // box in the middle, walking left towards a wanted right stop
+    assert.equal(I.stopSpot(rev, midBox, midBox.x + midBox.w + 20, 3, -1, 26), midBox.x + midBox.w + 20);
+    // box at the right end, walking left: the right stop has no room, so
+    // the leader stops left of the box with the group trailing clear
+    const rightBox = { x: 298, w: 56 };
+    const lead = I.stopSpot(rev, rightBox, rightBox.x + rightBox.w + 20, 3, -1, 26);
+    const spots = [0, 1, 2].map((i) => lead + i * 26);
+    for (const x of spots) assert.ok(x <= rightBox.x - 20 || x >= rightBox.x + rightBox.w + 20, `group spot ${x} clear of the right-end box`);
+    // no box: the wanted stop moves only so the tail stays on the leg
+    assert.equal(I.stopSpot({ x0: 40, x1: 200, y: 0 }, null, 60, 3, 1, 26), 92);
+    assert.equal(I.stopSpot({ x0: 200, x1: 40, y: 0 }, null, 190, 3, -1, 26), 148);
   });
   test("the no-cards fallback spots walk along the bottom edge, apart and at one height", () => {
     const right = I.bottomSpots(1, 3, 800), left = I.bottomSpots(-1, 3, 800);
@@ -252,10 +335,10 @@ describe("the sprites: one body tinted, a mask that is wood", () => {
       for (const x of xs) assert.ok(x >= 20 && x <= 780, `bottom spot ${x} on screen`);
     }
   });
-  test("in wild weather the leap gives up its hops (leaps 0); in calm it hops", () => {
-    assert.equal(I.plan(ctxOf("day", 4, 2)).leaps > 0, true);
-    assert.equal(I.plan(ctxOf("day", 4, 2, { family: "storm", condition: "lightning-rainy" })).leaps, 0);
-    assert.equal(I.plan(ctxOf("day", 4, 2, { family: "exceptional", condition: "exceptional" })).leaps, 0);
+  test("in wild weather the leap gives up its hops (hop false); in calm it hops", () => {
+    assert.equal(I.plan(ctxOf("day", 4, 2)).hop, true);
+    assert.equal(I.plan(ctxOf("day", 4, 2, { family: "storm", condition: "lightning-rainy" })).hop, false);
+    assert.equal(I.plan(ctxOf("day", 4, 2, { family: "exceptional", condition: "exceptional" })).hop, false);
     assert.equal(I.plan(ctxOf("day", 1, 2, { family: "storm", condition: "lightning-rainy" })).wild, true);
     assert.equal(I.plan(ctxOf("day", 2, 2, { family: "exceptional", condition: "exceptional" })).wild, true);
   });
