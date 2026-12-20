@@ -29,6 +29,10 @@ const install = (p) => p.evaluate(() => {
   window.__frame = (a) => { const img = a.querySelector("img.st"), m = img && /translateX\((-?[\d.]+)px\)/.exec(img.style.transform); return m ? Math.round(-m[1] / parseFloat(a.style.width)) + 0 : null; };
   window.__cx = (a) => { const r = __rect(a); return (r.left + r.right) / 2; };
   window.__onCard = (a) => { const r = __rect(a); return T.cards().some((c) => r.bottom >= c.t - 3 && r.bottom <= c.t + 4 && r.left + r.width / 2 >= c.l && r.left + r.width / 2 <= c.r); };
+  window.__face = (a) => a && a.querySelector(".fl") && /scaleX\(-1\)/.test(a.querySelector(".fl").style.transform) ? -1 : 1;
+  window.__src = (a) => { const img = a && a.querySelector("img"); return img ? img.src : ""; };
+  window.__cartIs = (a, key) => { const s = window.sfTest && sfTest.season("vatertag-de"); return !!(s && s.internals && __src(a) === s.internals.sprites()[key].url); };
+  window.__cframe = (a) => { const img = a && a.querySelector("img.st"); if (!img) return null; const tr = getComputedStyle(img).transform; if (!tr || tr === "none") return 0; const m = new DOMMatrixReadOnly(tr); return ((Math.round(-m.m41 / parseFloat(a.style.width)) % 4) + 4) % 4; };
 });
 const ever = (p, fn, ms) => p.evaluate(async ([src, ms]) => {
   const f = new Function(`return (${src})()`), t0 = performance.now();
@@ -42,15 +46,24 @@ describe("Vatertag", () => {
     await until(p, () => __seen("cart").length === 1 && __seen("puller").length === 1, null, 30000);
     const w = await p.evaluate(() => { const r = __rect(__seen("cart")[0]); return Math.round(r.right - r.left); });
     assert.ok(w >= 60, `the cart reads ${w}px wide`);
-    // while both walk on a card, the cart's front stays just behind the
-    // puller and no follower covers it
+    // while both walk on a card, the drawbar's tip is at the puller's
+    // back hands: centres 45 px apart along his facing, feet level
     await until(p, () => {
       const pl = __seen("puller")[0], ca = __seen("cart")[0];
-      if (!pl || !ca || !__onCard(pl) || !__onCard(ca)) return false;
-      const dx = Math.abs(__cx(pl) - __cx(ca));
-      (window.__gap = window.__gap || []).push(Math.round(dx));
-      return dx > 30 && dx < 65;
+      if (!pl || !ca || !__onCard(pl) || !__onCard(ca) || ![0, 1, 2, 3].includes(__frame(pl))) return false;
+      const behind = (__cx(ca) - __cx(pl)) * __face(pl);
+      const dy = Math.abs(__rect(pl).bottom - __rect(ca).bottom);
+      (window.__gap = window.__gap || []).push(Math.round(behind));
+      return behind < -35 && behind > -55 && dy <= 5;
     }, null, 30000);
+    // and between cards, mid-jump, the cart hangs level behind him
+    await until(p, () => {
+      const pl = __seen("puller")[0], ca = __seen("cart")[0];
+      if (!pl || !ca || __frame(pl) !== 4) return false;
+      const behind = (__cx(ca) - __cx(pl)) * __face(pl);
+      const dy = Math.abs(__rect(pl).bottom - __rect(ca).bottom);
+      return behind < -25 && behind > -70 && dy <= 8;
+    }, null, 60000);
     assert.equal(await ever(p, () => {
       const pl = __seen("puller")[0], ca = __seen("cart")[0];
       if (!pl || !ca) return false;
@@ -64,6 +77,7 @@ describe("Vatertag", () => {
 
   h.test("afternoon: the picnic on its cloth, the cart halted beside it, bread handed round and the child reaching", async (p) => {
     await install(p);
+    await p.evaluate(() => { window.__reachSeen = false; window.__reachTimer = setInterval(() => { const k = __seen("child")[0]; if (k && __frame(k) === 8) window.__reachSeen = true; }, 40); });
     await until(p, () => T.decor("vt-picnic").length === 1, null, 40000);
     await until(p, () => __seen("cart").length === 1 && __seen("walkerB").length >= 1, null, 20000);
     // sitters apart from each other, beside the cloth, never on it
@@ -76,9 +90,17 @@ describe("Vatertag", () => {
       const cloth = T.decor("vt-picnic")[0].getBoundingClientRect();
       return sits.every((a) => { const r = __rect(a); return r.right <= cloth.left + 8 || r.left >= cloth.right - 8; });
     }, null, 30000);
-    // the child reaches at some point, and somebody holds bread
-    const reached = await ever(p, () => __seen("child").some((a) => __frame(a) === 8), 20000);
-    assert.ok(reached, "the child reached for the bread");
+    // the halted cart stands beside the sitters while this happens
+    await until(p, () => {
+      const ca = __seen("cart")[0];
+      if (!ca) return false;
+      const cloth = T.decor("vt-picnic")[0].getBoundingClientRect();
+      return Math.abs(__cx(ca) - (cloth.left + cloth.width / 2)) < 280;
+    }, null, 30000);
+    // the child reaches at some point (watched from the start: the
+    // reaching pose lasts under a second)
+    await until(p, () => window.__reachSeen === true, null, 30000);
+    await p.evaluate(() => clearInterval(window.__reachTimer));
     await until(p, () => T.decor("vt-picnic").length === 0, null, 40000);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon" }), ...forced({ step: 0 }), timeout: 120000 });
 
@@ -88,6 +110,8 @@ describe("Vatertag", () => {
     assert.equal(await ever(p, () => __seen("cart").length > 0, 8000), false);
     const w = await p.evaluate(() => { const r = __rect(__seen("carriage")[0]); return Math.round(r.right - r.left); });
     assert.ok(w >= 100, `the carriage reads ${w}px wide`);
+    const stepped = await ever(p, () => { const c = __seen("carriage")[0]; if (!c) return false; (window.__cframes = window.__cframes || new Set()).add(__cframe(c)); return window.__cframes.size >= 3; }, 12000);
+    assert.ok(stepped, "the carriage's wheels and horse legs step through their frames");
   }, { mode: "window", cfg: cfg(SUN), ...forced({ step: 2 }), timeout: 90000 });
 
   h.test("the small hours: the covered cart by the door, one adult with a lantern, no child", async (p) => {
@@ -97,24 +121,45 @@ describe("Vatertag", () => {
     assert.ok(lit, "the lantern glow is out");
     assert.equal(await ever(p, () => __seen("child").length > 0, 8000), false);
     assert.ok(await p.evaluate(() => T.decor("vt-house").length >= 1), "the house stands on a card");
+    // covered and by the door when nobody is there (before he comes,
+    // and after he has gone): the tarpaulin-down cart parked alone
+    await until(p, () => {
+      const ca = __seen("cart")[0];
+      return !!ca && __seen("puller").length === 0 && __cartIs(ca, "cartTarpDown");
+    }, null, 60000);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "night", rising: true, temperature: 8 }), timeout: 90000 });
 
   h.test("dawn: the cart is loaded at the door and the group sets out with it", async (p) => {
     await install(p);
-    await until(p, () => T.decor("vt-house").length >= 1 && __seen("cart").length === 1, null, 30000);
-    await until(p, () => __seen("puller").some(__onCard), null, 30000);
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", temperature: 9 }), ...forced({ step: 0 }), timeout: 90000 });
+    await until(p, () => {
+      const h = T.decor("vt-house")[0], img = h && h.querySelector("img");
+      const m = img && /translateX\((-?[\d.]+)px\)/.exec(img.style.transform);
+      const ajar = m ? Math.round(-m[1]) >= 36 : false;
+      return ajar && __seen("cart").length === 1 && __seen("puller").length >= 1;
+    }, null, 40000);
+    // then they set out together, the cart at the puller's hands
+    await until(p, () => {
+      const pl = __seen("puller")[0], ca = __seen("cart")[0];
+      if (!pl || !ca) return false;
+      const behind = (__cx(ca) - __cx(pl)) * __face(pl);
+      return behind < -30 && behind > -60 && Math.abs(__rect(pl).bottom - __rect(ca).bottom) <= 6;
+    }, null, 40000);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", temperature: 9 }), ...forced({ step: 0 }), timeout: 120000 });
 
   h.test("evening: the cart comes home, the boots are set beside it and the puller steps in", async (p) => {
     await install(p);
     await until(p, () => __seen("cart").length === 1, null, 40000);
     await until(p, () => { const b = T.decor("vt-boots")[0]; const img = b && b.querySelector("img"); const m = img && /translateX\((-?[\d.]+)px\)/.exec(img.style.transform); return m ? Math.round(-m[1]) >= 18 : false; }, null, 60000);
+    // the puller steps in through the ajar door, and the empty cart
+    // stays standing by the door after he has gone
+    await until(p, () => __seen("puller").length === 0 && __seen("cart").some((a) => __cartIs(a, "cartEmptyDown")), null, 60000);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "night", rising: false, temperature: 10 }), ...forced({ step: 0 }), timeout: 120000 });
 
   h.test("rain: umbrellas up and at least two people out with the covered cart", async (p) => {
     await install(p);
     await until(p, () => __seen("puller").some((a) => a.querySelector('[data-look="umbrella"]')), null, 30000);
     await until(p, () => __seen("cart").length === 1 && __seen("sticker").length === 1, null, 30000);
+    await until(p, () => __seen("cart").some((a) => __cartIs(a, "cartRain")) && __seen("puller").some((a) => a.querySelector('[data-look="umbrella"]')), null, 40000);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "morning", temperature: 11 }), timeout: 90000 });
 
   h.test("snow: snow on the puller's head while the cart goes through", async (p) => {
@@ -133,6 +178,7 @@ describe("Vatertag", () => {
   h.test("a phone width: the cart and puller keep walking, the followers stay home", async (p) => {
     await install(p);
     await until(p, () => __seen("cart").length === 1 && __seen("puller").length === 1, null, 30000);
+    await until(p, () => __seen("sticker").length >= 1, null, 30000);
     assert.equal(await ever(p, () => __seen("walkerB").length > 0 || __seen("walkerC").length > 0 || __seen("child").length > 0, 15000), false);
   }, { mode: "window", viewport: PHONE, cfg: cfg(SUN), timeout: 90000 });
 

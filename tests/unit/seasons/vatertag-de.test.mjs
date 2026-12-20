@@ -1,7 +1,8 @@
 // Vatertag (the handcart outing on Ascension Day): one main day, Western
 // Easter + 39, no lead-up or afterglow, every phase; a day trip that runs
 // forwards from the small-hours check to the evening unload, how the
-// scenes rotate, where people stand beside a decoration, and the sprites
+// scenes rotate (the evening unloads once, then the doorstep beat),
+// where people stand beside a decoration, and the sprites
 // (above all the handcart: its size, its load, its turning wheels and the
 // drawbar meeting the puller's hands both ways).
 import { test, describe } from "node:test";
@@ -139,6 +140,14 @@ describe("the story: a day trip that runs forwards, in every weather", () => {
       }
     }
     assert.equal(I.stopAtTrail([leg(0, 900)], 0, 170).x, 450, "the middle of a long leg");
+    assert.equal(I.stopAtTrail([leg(0, 150), leg(200, 350)], 0, 400), null, "no room for the trail anywhere: no stop");
+  });
+  test("evening unloaded once, then the quiet doorstep beat; the plan carries no sky", () => {
+    assert.equal(I.planFor(ctx(5), { step: 1 }).scene, "home", "before the unloading, the evening is the homecoming");
+    assert.equal(I.planFor(ctx(5), { step: 1, homeDone: true }).scene, "doorstep", "once home, the evening is quiet at the door");
+    assert.deepEqual(I.planFor(ctx(5), { step: 1, homeDone: true }).cast, [], "nobody is about at the doorstep beat");
+    assert.deepEqual(I.sceneOf(ctx(5)), ["home", "doorstep"]);
+    assert.ok(!("sky" in I.planFor(ctx(2))), "the dead sky field is gone");
   });
   test("plan works without a step; the cell scenes are the about file's lists", async () => {
     assert.equal(I.planFor(ctx(2)).scene, "pull");
@@ -187,6 +196,17 @@ describe("beside a decoration: nobody on it, nobody on anybody", () => {
     assert.equal(res2.pullerSide, -1);
     assert.deepEqual(I.spotsAround(box(130, 52), card(100, 260), 1, 5).spots, [], "a 160 px card leaves no cart room beside a box at its left end");
   });
+  test("nearest places first at 300, 400 and 600 px, box at either end or the middle: somebody touches the box's edge and nobody is stranded far from it", () => {
+    for (const W of [300, 400, 600]) for (const bx of [126, 100 + W / 2 - 26, 100 + W - 78]) for (const d of [1, -1]) {
+      const c = card(100, 100 + W), b = box(Math.round(bx), 52), res = I.spotsAround(b, c, d, 5), w = `W${W} box${bx} d${d}`;
+      assert.ok(res.spots.length >= 2, `${w}: ${JSON.stringify(res.spots)}`);
+      const nearest = Math.min(...res.spots.map((s) => (s.side < 0 ? b.x - s.x : s.x - (b.x + b.w))));
+      assert.ok(nearest <= 20, `${w}: nearest place is ${nearest}px from the box (far-end filling)`);
+      const farthest = Math.max(...res.spots.map((s) => (s.side < 0 ? b.x - s.x : s.x - (b.x + b.w))));
+      assert.ok(farthest <= 26 * res.spots.length, `${w}: farthest place ${farthest}px from the box`);
+      for (const s of res.spots) assert.ok(s.x >= c.l + 26 && s.x <= c.r - 26, `${w}: ${s.x} off the card`);
+    }
+  });
   test("two people across a box face each other, whichever way the group walked in", () => {
     for (const d of [1, -1]) {
       const res = I.spotsAround(box(360, 52), card(100, 700), d, 5);
@@ -199,7 +219,7 @@ describe("beside a decoration: nobody on it, nobody on anybody", () => {
 
 describe("the sprites", () => {
   test("sizes and frame counts", () => {
-    assert.deepEqual(size(I.PULLER), [14, 20, 14]);
+    assert.deepEqual(size(I.PULLER), [14, 20, 16]);
     assert.deepEqual(size(I.STICKER), [14, 20, 14]);
     assert.deepEqual(size(I.WALKER_B), [14, 20, 14]);
     assert.deepEqual(size(I.WALKER_C), [14, 20, 14]);
@@ -208,6 +228,9 @@ describe("the sprites", () => {
     assert.deepEqual(size(I.CART_TARP), [36, 14, 5]);
     assert.deepEqual(size(I.CART_WIND), [36, 14, 5]);
     assert.deepEqual(size(I.CART_RAIN), [36, 14, 5]);
+    assert.deepEqual(size(I.CART_DOWN), [36, 14, 5]);
+    assert.deepEqual(size(I.CART_EMPTY_DOWN), [36, 14, 5]);
+    assert.deepEqual(size(I.CART_TARP_DOWN), [36, 14, 5]);
     assert.deepEqual(size(I.CARRIAGE), [62, 24, 4]);
     assert.deepEqual(size(I.CLOTH), [26, 9, 2]);
     assert.deepEqual(size([I.LOAF]), [7, 3, 1]);
@@ -226,6 +249,20 @@ describe("the sprites", () => {
     // the puller's walk is laden: frames 0-3 keep both hands back
     for (let f = 0; f < 4; f++) assert.ok(I.PULLER[f].slice(7, 13).join("").includes("ss"), `puller walk ${f} has its hands back`);
     assert.ok(I.PULLER[7].join("") !== I.PULLER[6].join(""), "the look-up frame differs from standing");
+    // every pose name resolves in the child's own sheet too, and the
+    // fallbacks are standing poses, not the child's sitting frames
+    for (const kind of ["puller", "sticker", "walkerB", "walkerC", "child"]) {
+      const frames = kind === "child" ? I.CHILD : I[{ puller: "PULLER", sticker: "STICKER", walkerB: "WALKER_B", walkerC: "WALKER_C" }[kind]];
+      for (const pose of ["jump", "slip", "stand", "look", "sit", "sitHold", "sitReach", "standHold", "duck", "reach"])
+        assert.ok(I.frameFor(kind, pose) < frames.length, `${kind} ${pose}`);
+    }
+    assert.ok(I.CHILD[I.frameFor("child", "look")][0].includes("n"), "the child's look fallback stands (bobble on the first row)");
+    assert.ok(I.CHILD[I.frameFor("child", "duck")][0].includes("n"), "the child's duck fallback stands, it does not sit");
+    assert.ok(!I.CHILD[I.frameFor("child", "sit")][0].includes("r"), "the child's sit frame is the sitting one");
+    // the child's sunglasses stay on while it sits (its sit frame is
+    // frame 7, which the adults' shade skip list would have blanked)
+    assert.ok(I.ART.childShades.frames[I.FR_K.sit].join("").includes("k"), "shades on the child's sitting frame");
+    assert.ok(!I.ART.pullerShades.frames[I.FR.look].join("").replace(/\./g, ""), "no shades under the adult's raised hand");
   });
   test("no two adults share a face and a coat; the group is mixed, two in skirts and two in trousers", () => {
     const sig = Object.entries(I.PEOPLE).map(([k, p]) => `${p.head}|${p.tint.H}${p.tint.J}${p.tint.T}`);
@@ -236,6 +273,8 @@ describe("the sprites", () => {
     const masks = Object.values(I.PEOPLE).map((p) => I.HEADS[p.head].map((r) => r.replace(/[^.]/g, "#")).join("/"));
     assert.equal(new Set(masks).size, 4, "four different heads");
     for (const f of [I.PULLER, I.STICKER, I.WALKER_B, I.WALKER_C]) assert.ok(f[0].join("").includes("s"), "skin in every sheet");
+    assert.notEqual(I.PEOPLE.walkerC.tint.J, "y", "walker C's jacket is not the child's yellow");
+    assert.notEqual(I.PEOPLE.walkerC.tint.T, "u", "walker C's trousers are not the child's blue");
   });
   test("the handcart reads at first sight: a box wider than a person, two thirds of a person's height, the picnic heaped above the rim", () => {
     const rows = I.CART[0], body = rows.slice(5, 10);
@@ -246,48 +285,85 @@ describe("the sprites", () => {
     const ratio = rows.length / I.PULLER[0].length;
     assert.ok(ratio > 0.6 && ratio < 0.8, `cart height ${rows.length} against adult ${I.PULLER[0].length}: ${ratio.toFixed(2)}`);
     const above = rows.slice(0, 5).join("");
-    for (const [ch, what] of [["l", "the basket"], ["c", "the loaf"], ["r", "the checked cloth"], ["g", "the thermos"]])
+    for (const [ch, what] of [["l", "the basket"], ["c", "the loaf"], ["r", "the checked cloth"], ["u", "the thermos"]])
       assert.ok(above.includes(ch), `${what} heaped above the rim`);
+    // the flask is wide (4 px), one clear colour, with a pale cup lid
+    for (let y = 2; y <= 4; y++) assert.equal(rows[y].slice(24, 28), "uuuu", `flask body row ${y}`);
+    assert.equal(rows[0].slice(25, 27), "ww", "the cup lid on top of the flask");
+    assert.ok(!rows.slice(0, 2).includes("k"), "no thin dark neck above the flask");
     const below = rows.slice(10).join("");
     assert.ok(below.includes("k"), "two big dark-tyred wheels below the box");
     assert.ok(rows.slice(6, 10).join("").includes("a"), "the far wheels showing under the box");
   });
-  test("the wheels turn between frames while the box stands still; the tarpaulin variants differ at the load and in rain at the wheels", () => {
+  test("the wheels turn between frames while the box stands still; four different frames, a marked spoke, forwards one way and the other mirrored; the tarpaulin variants differ at the load and in rain at the wheels", () => {
     const [a, b] = [I.CART[0], I.CART[1]];
     assert.deepEqual(a.slice(5, 10), b.slice(5, 10), "the box is steady while the wheels turn");
-    assert.notDeepEqual(a.slice(10), b.slice(10), "the spokes move under the box");
+    // all four turning frames differ below the box (a marked spoke and
+    // rim mark, so a 45-degree turn never lands on the same picture)
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++)
+      assert.notDeepEqual(I.CART[i].slice(10), I.CART[j].slice(10), `cart frames ${i} and ${j} look alike under the box`);
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++)
+      assert.notDeepEqual(I.CARRIAGE[i].slice(18), I.CARRIAGE[j].slice(18), `carriage frames ${i} and ${j} look alike at the wheels`);
+    // the light mark is on a near wheel in every turning frame
+    const marks = (f) => { const out = []; f.forEach((r, y) => { for (let x = 2; x <= 12; x++) if (r[x] === "w" && y >= 10) out.push([x, y]); }); return out; };
+    for (let f = 0; f < 4; f++) assert.ok(marks(I.CART[f]).length, `cart frame ${f} has its light wheel mark`);
+    // direction: the rim mark (the w pixel nearest rim distance from the
+    // near wheel's centre (7, 9)) steps clockwise frame to frame, and
+    // anticlockwise in the mirrored sheet (walking the other way)
+    const rimAngle = (f, mirror) => {
+      const rows = mirror ? f.map((r) => [...r].reverse().join("")) : f;
+      const cx = mirror ? 28 : 7, x0 = mirror ? 23 : 2, x1 = mirror ? 33 : 12;
+      let best = null;
+      rows.forEach((r, y) => { for (let x = x0; x <= x1; x++) if (r[x] === "w" && y >= 10) { const d = Math.hypot(x - cx, y - 9); if (d > 3.4 && (!best || d > best.d)) best = { d, a: Math.atan2(y - 9, x - cx) * 180 / Math.PI }; } });
+      return best && best.a;
+    };
+    const step = (u, v) => ((v - u) % 360 + 360) % 360;
+    assert.equal(step(rimAngle(I.CART[0], false), rimAngle(I.CART[1], false)), 45, "forwards: the mark steps 45 degrees a frame");
+    assert.equal(step(rimAngle(I.CART[0], true), rimAngle(I.CART[1], true)), 315, "mirrored: the same step runs the other way");
     assert.notDeepEqual(I.CART[0], I.CART_TARP[0], "the covered load differs");
     assert.ok(I.CART_TARP[0].slice(0, 5).join("").includes("P"), "the pale tarpaulin over the load");
     assert.ok(I.CART_RAIN[0].slice(10).join("").includes("m"), "mud flecks at the wheels in rain");
     assert.ok(!I.CART[0].join("").includes("m"), "dry wheels carry no mud");
     assert.notDeepEqual(I.CART_TARP[0].slice(0, 6), I.CART_WIND[0].slice(0, 6), "the tarp corner streams in wind");
+    // parked: the drawbar is lowered to the ground; empty: nothing heaped
+    assert.equal(I.CART_DOWN[0][12][35], "k", "the lowered drawbar tip stands on the ground");
+    assert.ok(I.CART_DOWN[0].slice(0, 5).join("").includes("u"), "the parked cart is still loaded");
+    assert.ok(!I.CART_EMPTY_DOWN[0].slice(0, 5).join("").replace(/\./g, ""), "the empty cart has nothing above its rim");
   });
-  test("the drawbar tip meets the puller's back hands in both directions at the cart's following distance", () => {
+  test("the drawbar tip meets the puller's back hands in both directions at the cart's following distance, in every held pose (walk, jump, slip, stand)", () => {
     // the puller's back hands: skin pixels in the left columns of the
-    // torso rows of a walk frame, as px offsets from his centre
-    const handPx = (f) => {
+    // torso rows, as px offsets from his centre
+    const handPx = (f, right = false) => {
       const pts = [];
-      f.slice(7, 13).forEach((r, y) => { for (let x = 0; x <= 2; x++) if (r[x] === "s") pts.push([x, y + 7]); });
+      f.slice(7, 13).forEach((r, y) => { for (let x = 0; x < 14; x++) if ((right ? x >= 11 : x <= 2) && r[x] === "s") pts.push([x, y + 7]); });
       assert.ok(pts.length, "hands back found");
       const mx = pts.reduce((t, p) => t + p[0], 0) / pts.length, my = pts.reduce((t, p) => t + p[1], 0) / pts.length;
       return { x: mx * 2 + 1 - 14, up: (19 - my) * 2 + 1 };
     };
-    // the drawbar tip: the rightmost drawn pixel in the cart's top half
-    const tipPx = (f) => {
-      let best = null;
-      f.slice(0, 7).forEach((r, y) => { const x = r.lastIndexOf("k"); if (x > (best?.x ?? -1) && y <= 5) best = { x, y }; });
+    // the drawbar tip: the dark pixel at the far end of the raised bar
+    const tipPx = (f, left = false) => {
       let tip = null;
-      f.forEach((r, y) => { const x = r.lastIndexOf("k"); if (y <= 5 && x >= 30) tip = { x, y }; });
+      f.forEach((r, y) => { const x = left ? r.indexOf("k") : r.lastIndexOf("k"); if (y <= 5 && (left ? x >= 0 && x <= 5 : x >= 30)) tip = { x, y }; });
       assert.ok(tip, "drawbar tip found");
       return { x: tip.x * 2 + 1 - 36, up: (13 - tip.y) * 2 + 1 };
     };
-    for (let f = 0; f < 4; f++) {
-      const h = handPx(I.PULLER[f]), t = tipPx(I.CART[f]);
-      assert.ok(Math.abs(h.up - t.up) <= 4, `frame ${f}: hand ${h.up}px up, tip ${t.up}px up`);
-      assert.equal(-h.x + t.x, I.CART_D, `frame ${f}: following distance ${-h.x + t.x} (hand ${h.x}, tip ${t.x})`);
-      // mirrored (walking the other way) the offsets negate and still meet
-      assert.equal(-(-h.x) + -t.x, -I.CART_D);
+    const mirror = (f) => f.map((r) => [...r].reverse().join(""));
+    for (const f of [0, 1, 2, 3, I.FR.jump, I.FR.slip, I.FR.stand]) {
+      const h = handPx(I.PULLER[f]), tp = tipPx(I.CART[f % 4]);
+      assert.ok(Math.abs(h.up - tp.up) <= 4, `frame ${f}: hand ${h.up}px up, tip ${tp.up}px up`);
+      assert.equal(-h.x + tp.x, I.CART_D, `frame ${f}: following distance ${-h.x + tp.x} (hand ${h.x}, tip ${tp.x})`);
+      // walking the other way the sheet is mirrored: recompute both
+      // offsets from the mirrored rows themselves and check they meet
+      const hm = handPx(mirror(I.PULLER[f]), true), tm = tipPx(mirror(I.CART[f % 4]), true);
+      assert.ok(Math.abs(hm.up - tm.up) <= 4, `frame ${f} mirrored: hand ${hm.up}px up, tip ${tm.up}px up`);
+      assert.equal(hm.x - tm.x, I.CART_D, `frame ${f} mirrored: following distance ${hm.x - tm.x} (hand ${hm.x}, tip ${tm.x})`);
     }
+    // the pushing poses hold the cart ahead instead: front hand out
+    for (const f of [I.PUSH.a, I.PUSH.b, I.PUSH.jump]) {
+      const torso = I.PULLER[f].slice(7, 13).join("");
+      assert.ok(torso.includes("sss"), `push frame ${f} has its arms forward`);
+    }
+    assert.ok(I.PULLER.length > I.PUSH.jump, "the push frames exist in the puller's sheet");
   });
   test("overlays on their figures' outlined grids, on the same frame grid", () => {
     for (const [fig, ov] of [["puller", "pullerSnow"], ["puller", "pullerShades"], ["sticker", "stickerSnow"], ["child", "childSnow"], ["child", "childShades"]]) {
@@ -297,18 +373,36 @@ describe("the sprites", () => {
       assert.deepEqual([b[0][0].length, b[0].length], [a[0][0].length + 2, a[0].length + 2], ov);
     }
   });
+  test("heads down lowers the whole head, the puller's umbrella is in his free hand, and the horse leads the carriage", () => {
+    const eye = (f) => { for (let y = 0; y < 10; y++) { const x = f[y].indexOf("k"); if (x > 3) return [x, y]; } return null; };
+    const stand = eye(I.STICKER[I.FR.stand]), duck = eye(I.STICKER[I.FR.duck]);
+    assert.ok(duck && stand && duck[1] >= stand[1] + 2, `duck eye row ${duck} vs stand ${stand}: the face itself must drop`);
+    assert.ok(duck[0] > stand[0], "the duck leans forward");
+    // back torso: back hand at the drawbar (left columns), free front
+    // hand at column 11; the umbrella shaft lands on the free hand
+    assert.ok(I.PULLER[I.FR.stand][10][11] === "s", "the puller's free front hand is drawn");
+    assert.equal(I.CAST.puller.umbrella[0] + 16, 22, "the umbrella shaft ends at the free hand (column 11)");
+    // horse in front (right), shafts between it and the wagon (left)
+    const row10 = I.CARRIAGE[0][10];
+    assert.ok(row10.lastIndexOf("b") >= 50, "the horse's body and head are at the front");
+    assert.ok(I.CARRIAGE[0][11].indexOf("B") >= 0 && I.CARRIAGE[0][11].indexOf("B") < row10.lastIndexOf("b") - 20, "the wagon stands behind the horse");
+    const shaft = [12, 13, 14].map((y) => I.CARRIAGE[0][y].slice(35, 44)).join("");
+    assert.ok((shaft.match(/k/g) || []).length >= 4, "shafts run between wagon and horse");
+  });
   test("every colour is in its sprite's palette", () => {
     for (const [name, d] of Object.entries(I.ART)) for (const f of d.frames) for (const r of f) for (const ch of r)
       assert.ok(ch === "." || ch in d.pal, `${name}: ${ch}`);
   });
   test("the source uses the shared helpers under their own names and declares no copy of them; the self-test selector matches an actor the story makes", () => {
-    for (const n of ["propLeg", "propSet", "propLive", "propDrop", "sway", "houseFront", "lineAt", "throughDoor", "routeStepIn"]) {
+    for (const n of ["propLeg", "propSet", "propLive", "propDrop", "sway", "houseFront", "doorStop", "throughDoor", "routeStepIn", "fadeFrame"]) {
       assert.doesNotMatch(SRC, new RegExp(`function ${n}\\b|const ${n} =`), `own copy of ${n}`);
       assert.ok(SRC.includes(`${n}(`), `${n} used`);
     }
     const sel = S.selftest.actor.select;
     assert.ok(sel.includes('[data-sf-actor="puller"]'), sel);
-    assert.ok(SRC.includes('puller: "puller"'), "the puller actor is made under the self-test name");
+    assert.ok(SRC.includes('name: "puller"'), "the puller actor is made under the self-test name");
+    assert.ok(SRC.includes("run.wear(st.el"), "the stick is pinned the way propDrop can take it down");
+    assert.ok(!SRC.includes("FR.look, m.a.d"), "no adult frame number is posed on the child");
     assert.doesNotMatch(SRC, /getHours|getMinutes|Date\.now|new Date|setTimeout|setInterval|addEventListener|fetch\(|import\s*\(/);
   });
   test("the about file's scenes are the code's scenes, and its x-height of claims stays inside the drawn story", () => {
