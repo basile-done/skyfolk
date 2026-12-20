@@ -189,8 +189,8 @@ describe("Vogelhochzeit: the parade pair and its route", () => {
     assert.deepEqual(bowFacing(-1), [1, -1], "walking left, mirrored");
   });
   test("the trail: the groom never reaches the bride's tail, the small birds keep the close gap (item 9)", () => {
-    assert.deepEqual(paradeOffsets(34), [0, 48, 82, 116, 150, 184]);
-    assert.deepEqual(paradeOffsets(46), [0, 48, 94, 140, 186, 232]);
+    assert.deepEqual(paradeOffsets(34), [0, 52, 86, 120, 154, 188]);
+    assert.deepEqual(paradeOffsets(46), [0, 52, 98, 144, 190, 236]);
     // Painted extents in decor px from each box's centre: the bride's tail
     // tip behind her, the groom's beak ahead of him.
     const tail = ((inkCols(MAGPIE_BIRD[0])[0] + 1) * 2) - ((MAGPIE_BIRD[0][0].length + 2) * 2) / 2;

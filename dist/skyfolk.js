@@ -80,17 +80,17 @@
  *   cucii-ro, dauwtrappen-nl, dia-da-espiga-pt, dierendag-nl, djurdjevdan-rs,
  *   dragobete-ro, driekoningen-nl, dyngus-day-us, easter-us,
  *   een-april-brielle-nl, espirito-santo-pt, farolitos-us, fastnacht-day-us,
- *   festa-da-coca-pt, fete-de-la-musique-fr, fireflies, florii-ro,
- *   fogaceiras-pt, groundhog-day-us, guadalupe-us, halloween-us, hanukkah-us,
- *   ignat-ro, ijsheiligen-nl, independence-day-us, jour-de-l-an-fr,
- *   junii-brasovului-ro, karneval-de, kerst-nl, koningsdag-nl,
- *   labor-day-carnival-us, lazarelul-ro, lei-day-us, leidens-ontzet-nl,
- *   luilak-nl, lunar-new-year-us, madeiro-pt, maias-pt, maine-maple-sunday-us,
- *   maios-pt, mardi-gras-us, martinstag-de, martisor-ro, maslenita-ro,
- *   midwinterhoorn-nl, mos-nicolae-ro, natal-pt, new-year-us, nicolinas-pt,
- *   nikoljdan-rs, noche-de-san-juan-us, noel-fr, nova-godina-rs,
- *   opt-martie-ro, ostern-de, oud-en-nieuw-nl, paasvuren-nl, pao-por-deus-pt,
- *   paparuda-ro, paques-fr, pascha-us, pascoa-pt, pasen-nl,
+ *   fastnacht-de, festa-da-coca-pt, fete-de-la-musique-fr, fireflies,
+ *   florii-ro, fogaceiras-pt, groundhog-day-us, guadalupe-us, halloween-us,
+ *   hanukkah-us, ignat-ro, ijsheiligen-nl, independence-day-us,
+ *   jour-de-l-an-fr, junii-brasovului-ro, karneval-de, kerst-nl,
+ *   koningsdag-nl, labor-day-carnival-us, lazarelul-ro, lei-day-us,
+ *   leidens-ontzet-nl, luilak-nl, lunar-new-year-us, madeiro-pt, maias-pt,
+ *   maine-maple-sunday-us, maios-pt, mardi-gras-us, martinstag-de,
+ *   martisor-ro, maslenita-ro, midwinterhoorn-nl, mos-nicolae-ro, natal-pt,
+ *   new-year-us, nicolinas-pt, nikoljdan-rs, noche-de-san-juan-us, noel-fr,
+ *   nova-godina-rs, opt-martie-ro, ostern-de, oud-en-nieuw-nl, paasvuren-nl,
+ *   pao-por-deus-pt, paparuda-ro, paques-fr, pascha-us, pascoa-pt, pasen-nl,
  *   passagem-de-ano-pt, passover-us, paste-ro, poisson-d-avril-fr,
  *   premier-mai-fr, prvi-maj-rs, purim-us, quatorze-juillet-fr,
  *   ramazanski-bajram-novi-pazar-rs, reis-pt, rosh-hashanah-us, rusalii-ro,
@@ -100,8 +100,8 @@
  *   snowman, sretenje-rs, st-josephs-day-us, st-nicholas-day-us,
  *   st-patricks-day-us, sukkot-us, sveti-sava-rs, tanjaua-ro, thanksgiving-us,
  *   three-kings-day-us, unu-iunie-ro, valentines-day-us, vaskrs-rs,
- *   vierdaagse-nl, vinte-e-cinco-de-abril-pt, vrbica-rs, weihnachten-de,
- *   ziua-nationala-ro
+ *   vierdaagse-nl, vinte-e-cinco-de-abril-pt, vogelhochzeit-de, vrbica-rs,
+ *   weihnachten-de, ziua-nationala-ro
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
  * come back re-measured once scrolling stops; a character on the cards hops
@@ -129,8 +129,8 @@
 // ---------------------------------------------------------------- version
 // The card's version, written only here. package.json carries the same
 // number (a unit test checks it); the card prints it once in the console
-// ("Skyfolk 0.3.1") and exposes it as SkyfolkCard.version.
-const VERSION = "0.3.1";
+// ("Skyfolk 0.3.2") and exposes it as SkyfolkCard.version.
+const VERSION = "0.3.2";
 
 // ==== core/01-names.js ====
 // ---------------------------------------------------------------- page names
@@ -4767,6 +4767,7 @@ const SHOW_FACTS = [
   {"id":"espirito-santo-pt","name":"Espírito Santo","date":["westernEaster",49,2],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Açores"],"since":"0.3.0"},
   {"id":"farolitos-us","name":"Farolitos","date":["fixed",12,24,12,24],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["New Mexico"],"since":"0.3.0"},
   {"id":"fastnacht-day-us","name":"Fastnacht Day","date":["westernEaster",-47,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Pennsylvania Dutch"],"since":"0.3.2"},
+  {"id":"fastnacht-de","name":"Fasnet","date":["westernEaster",-52,6],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Baden-Württemberg","Bavaria"],"since":"0.3.3"},
   {"id":"festa-da-coca-pt","name":"Festa da Coca","date":["westernEaster",60,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Alto Minho"],"since":"0.2.8"},
   {"id":"fete-de-la-musique-fr","name":"Fête de la musique","date":["fixed",6,21,6,21],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.2.1"},
@@ -4857,10 +4858,14 @@ const SHOW_FACTS = [
   {"id":"vaskrs-rs","name":"Vaskrs","date":["orthodoxEaster",0,3],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"vierdaagse-nl","name":"De Vierdaagse","date":["nthWeekday",7,2,3,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Gelderland"],"since":"0.3.1"},
   {"id":"vinte-e-cinco-de-abril-pt","name":"25 de Abril","date":["fixed",4,25,4,25],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"vogelhochzeit-de","name":"Vogelhochzeit","date":["fixed",1,25,1,25],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Saxony","Brandenburg"],"since":"0.3.3"},
   {"id":"vrbica-rs","name":"Vrbica","date":["orthodoxEaster",-8,1],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
   {"id":"weihnachten-de","name":"Weihnachten","date":["fixed",12,24,12,26],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
   {"id":"ziua-nationala-ro","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
+  {"id":"eisheilige-de","name":"Eisheilige","date":["fixed",5,11,5,15],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.3","show":"ijsheiligen-nl"},
+  {"id":"kindertag-de","name":"Kindertag","date":["fixed",6,1,6,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["the eastern states"],"since":"0.3.3","show":"unu-iunie-ro"},
   {"id":"ramazanski-bajram-beograd-rs","name":"Ramazanski bajram (Belgrade calendar)","date":["islamic",10,1,3,{"2027":"2027-03-09","2028":"2028-02-26","2029":"2029-02-14","2030":"2030-02-04","2031":"2031-01-24","2032":"2032-01-14","2033":["2033-01-02","2033-12-23"],"2034":"2034-12-12","2035":"2035-12-01"}],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muslim communities"],"since":"0.3.0","show":"ramazanski-bajram-novi-pazar-rs"},
+  {"id":"weltkindertag-de","name":"Weltkindertag","date":["fixed",9,20,9,20],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["the western states and Thuringia"],"since":"0.3.3","show":"unu-iunie-ro"},
 ];
 for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)

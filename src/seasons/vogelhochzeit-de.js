@@ -450,10 +450,10 @@ function bowStop(route, trailNeed) {
   const along = Math.min(Math.max(len / 2, trailNeed), Math.max(len / 2, len - ahead));
   return { leg: 0, x: Math.round(L.x0 + d * along) };
 }
-// Trail spacing behind the leader: the groom keeps a clear 48 px so his
+// Trail spacing behind the leader: the groom keeps 52 px so his
 // beak never reaches the bride's streaming tail, the small birds behind
 // him keep the weather's close gap.
-const paradeOffsets = (gap) => { const pair = 48; return [0, pair, pair + gap, pair + 2 * gap, pair + 3 * gap, pair + 4 * gap]; };
+const paradeOffsets = (gap) => { const pair = 52; return [0, pair, pair + gap, pair + 2 * gap, pair + 3 * gap, pair + 4 * gap]; };
 // At the bow the pair face each other: the bride turns back towards the
 // groom behind her, the groom towards her, whichever way the leg runs.
 const bowFacing = (dir) => [-dir, dir];

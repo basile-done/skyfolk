@@ -1,6 +1,6 @@
-// Skyfolk 0.3.1, show file "sukkot-us": built from src/seasons/sukkot-us.js by dev/build.mjs; do not edit.
+// Skyfolk 0.3.2, show file "sukkot-us": built from src/seasons/sukkot-us.js by dev/build.mjs; do not edit.
 // skyfolk.js loads it from its own folder when the show is due, with the helper files it names (docs/DECISIONS.md, "Show files").
-export const version = "0.3.1";
+export const version = "0.3.2";
 export const id = "sukkot-us";
 export const helpers = ["diary","props","route","wind"];
 export default function (K) {

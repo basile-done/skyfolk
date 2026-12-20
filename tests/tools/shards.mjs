@@ -125,6 +125,7 @@ export const FILE_SECONDS = {
   "seasons/hanukkah-us.test.mjs": 200, "seasons/lunar-new-year-us.test.mjs": 200, "seasons/ramazanski-bajram-novi-pazar-rs.test.mjs": 200,
   "seasons/three-kings-day-us.test.mjs": 200, "seasons/farolitos-us.test.mjs": 130,
   "seasons/lei-day-us.test.mjs": 200,
+  "seasons/vogelhochzeit-de.test.mjs": 50, "seasons/fastnacht-de.test.mjs": 220,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -170,6 +171,8 @@ export const SEASON_SECONDS = {
   "passover-us": [400, 15, 30], "noche-de-san-juan-us": [400, 15, 30], "st-josephs-day-us": [400, 15, 30],
   "st-nicholas-day-us": [400, 15, 30], "pascha-us": [400, 15, 30], "rosh-hashanah-us": [400, 15, 30],
   "guadalupe-us": [400, 15, 30], "bonfires-on-the-levee-us": [400, 15, 30], "labor-day-carnival-us": [400, 15, 30],
+  // The German shows of 0.3.3.
+  "vogelhochzeit-de": [150, 13, 12], "fastnacht-de": [365, 13, 17],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one
