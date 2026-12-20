@@ -29,7 +29,9 @@ const install = (p) => p.evaluate(() => {
   window.__cx = (r) => r.left + r.width / 2;
   window.__sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   window.__seated = [I.ffTableFrameOf("seated", "L"), I.ffTableFrameOf("seated", "R")];
-  window.__stacks = [1, 2, 3].flatMap((n) => [I.ffTableFrameOf(`stack${n}`, "L"), I.ffTableFrameOf(`stack${n}`, "R")]);
+  window.__stacks = [0, 1, 2].flatMap((n) => [I.ffTableFrameOf(`stack${n}`, "L"), I.ffTableFrameOf(`stack${n}`, "R")]);
+  window.__fixedW = () => { const el = document.querySelector("[data-ff-table]"); if (!el) return 0; const r = __rect(el); return +getComputedStyle(el).opacity > 0.5 && r.left < innerWidth && r.right > 0 ? r.width : 0; };
+  window.__hudWanted = (stage, wet) => ["L", "R"].map((h) => I.ffOverlayOf(stage, wet, h));
   window.__marks = () => { const r = sfTest.SHOW.run; return (r && r.owner && r.owner.friedensfestDate && r.owner.friedensfestDate.st) || {}; };
 });
 const opts = (c, more = {}) => ({ mode: "window", cfg: c, timeout: 120000, ...more });
@@ -66,41 +68,47 @@ describe("Friedensfest", () => {
     await until(p, () => {
       const d = __seen("dish")[0];
       if (d) { const x = __cx(__rect(d)); if (!window.__dishXs.length || Math.abs(x - window.__dishXs[window.__dishXs.length - 1]) > 3) window.__dishXs.push(x); }
-      return window.__dishXs.length > 1 && Math.max(...window.__dishXs) - Math.min(...window.__dishXs) > 40;
-    }, null, 60000);
+      return window.__dishXs.length > 1 && Math.max(...window.__dishXs) - Math.min(...window.__dishXs) > 100;
+    }, null, 90000);
   }, opts(cfg(morning)));
 
-  h.test("morning paths: while they stand greeting side by side, both clergy are clear of the table's box", async (p) => {
+  h.test("morning paths: the clergy stand apart from each other and clear of the table, along the whole way", async (p) => {
     await install(p);
     const bad = await p.evaluate(async () => {
-      let inside = 0, stood = 0;
-      for (let t = 0; t < 30000; t += 120) {
+      let bad = 0, stood = 0, greeting = true;
+      const overlap = (r, b) => r.left < b.right - 2 && r.right > b.left + 2 && r.top < b.bottom - 2 && r.bottom > b.top + 2;
+      for (let t = 0; t < 45000; t += 120) {
         if (__seated.includes(__decoF("friedenstafel", "friedenstafel"))) break;
-        const b = __box("friedenstafel");
+        const b = __box("friedenstafel") || (() => { const el = document.querySelector("[data-ff-table]"); return el ? __rect(el) : null; })();
         const pa = __seen("pastor")[0], pr = __seen("priest")[0];
-        if (b && pa && pr && __frameOf(pa.querySelector("img")) === 6 && __frameOf(pr.querySelector("img")) === 6) {
-          stood++;
-          for (const a of [pa, pr]) { const x = __cx(__rect(a)); if (x > b.left + 4 && x < b.right - 4) inside++; }
+        if (pa && pr) {
+          const ra = __rect(pa), rr = __rect(pr), dist = Math.abs(__cx(ra) - __cx(rr));
+          const paF = __frameOf(pa.querySelector("img")), prF = __frameOf(pr.querySelector("img"));
+          if (stood > 0 && paF !== 6) greeting = false; // the pastor is on his way to his seat (the priest follows after)
+          if (greeting && paF === 6 && prF === 6) {
+            stood++;
+            if (dist < 30) bad++;
+            if (b && (overlap(ra, b) || overlap(rr, b))) bad++;
+          } else if (dist < 18) bad++;
         }
         await __sleep(120);
       }
-      return stood > 3 ? inside : -1;
+      return stood > 3 ? bad : -1;
     });
-    assert.equal(bad, 0, "a greeting figure inside the table's stretch");
+    assert.equal(bad, 0, "the clergy too close together, or standing inside the table, on their way to their places");
   }, opts(cfg(morning)));
 
   h.test("afternoon: the sign is formed before the roll is handed over and raised", async (p) => {
     await install(p);
-    await until(p, () => __seen("parent").length === 1 && __seen("boy").length === 1, null, 30000);
-    await p.evaluate(() => { window.__formedAt = 0; });
+    await p.evaluate(() => { window.__formedAt = 0; window.__rollAt = 0; });
     await until(p, () => {
-      const f = __decoF("lawn", "lawn");
-      const formed = sfTest.season("friedensfest-de").internals.ffLawnFrameOf("formed", "dry");
-      if (f === formed && !window.__formedAt) window.__formedAt = Date.now();
-      return window.__formedAt > 0;
-    }, null, 60000);
-    await until(p, () => __seen("boy").some((a) => __frameOf(a.querySelector("img")) === 10), null, 40000);
-    assert.ok(await p.evaluate(() => window.__formedAt < Date.now()), "the sign formed first");
+      const I = sfTest.season("friedensfest-de").internals;
+      if (!window.__formedAt && [I.ffLawnFrameOf("formed", "dry"), I.ffLawnFrameOf("wave", "dry")].includes(__decoF("lawn", "lawn"))) window.__formedAt = Date.now();
+      if (!window.__rollAt && __seen("boy").some((a) => __frameOf(a.querySelector("img")) === 10)) window.__rollAt = Date.now();
+      return window.__formedAt > 0 && window.__rollAt > 0;
+    }, null, 90000);
+    const times = await p.evaluate(() => [window.__formedAt, window.__rollAt]);
+    assert.ok(times[0] && times[1] && times[0] < times[1], `the sign formed first (formed ${times[0]}, roll ${times[1]})`);
   }, opts(cfg({ condition: "sunny", phase: "afternoon" }), { query: { demo: "home" } }));
 
   h.test("afternoon in rain: the sign's people under umbrellas, the parent under one too", async (p) => {
@@ -109,30 +117,45 @@ describe("Friedensfest", () => {
     await until(p, () => __seen("parent").some((a) => a.querySelector('[data-look="umbrella"]')), null, 20000);
   }, opts(cfg({ condition: "rainy", phase: "afternoon" }), { query: { demo: "home" } }));
 
-  h.test("dusk: emptied bowls on the standing table first, then folded to the stack", async (p) => {
+  h.test("dusk: the carrier comes with empty hands, takes the bowls away laden, then the table folds to the stack", async (p) => {
     await install(p);
-    await until(p, () => __seen("carrier").length === 1, null, 20000);
+    await p.evaluate(() => { window.__hands = { empty: false, laden: false }; });
     await until(p, () => __decoF("friedenstafel", "friedenstafel") === sfTest.season("friedensfest-de").internals.ffTableFrameOf("cleared", "L"), null, 30000);
-    await until(p, () => __stacks.includes(__decoF("friedenstafel", "friedenstafel")), null, 60000);
+    await until(p, () => {
+      const c = __seen("carrier")[0];
+      if (c) { const laden = !!c.querySelector('[data-look="prop"]'); if (laden) window.__hands.laden = true; else if (!__marks().bowlsIn) window.__hands.empty = true; }
+      return __stacks.includes(__decoF("friedenstafel", "friedenstafel")) && window.__hands.empty && window.__hands.laden;
+    }, null, 90000);
   }, opts(cfg({ condition: "partlycloudy", phase: "dusk" })));
 
-  h.test("evening: the last bench is carried to the stack", async (p) => {
+  h.test("evening: the stack gets smaller with each load and the square ends empty", async (p) => {
     await install(p);
     await until(p, () => __seen("carrier").length === 1, null, 20000);
-    await until(p, () => __marks().lastBenchIn === true, null, 60000);
+    await until(p, () => __marks().stackLeft === 0, null, 90000);
+    await until(p, () => {
+      const want = sfTest.season("friedensfest-de").internals.ffTableFrameOf("stack0", "L");
+      if (__decoF("friedenstafel", "friedenstafel") === want) return true;
+      const img = document.querySelector("[data-ff-table] img");
+      return !!img && __frameOf(img) === want;
+    }, null, 60000);
   }, opts(cfg({ condition: "clear-night", phase: "night", rising: false })));
 
   h.test("morning in rain: umbrellas over the pairs at the table, the bowl still travels", async (p) => {
     await install(p);
-    await until(p, () => __decoHudF("friedenstafel") === 1, null, 30000);
-    await until(p, () => __seen("pastor").some((a) => a.querySelector('[data-look="umbrella"]')) || __seated.includes(__decoF("friedenstafel", "friedenstafel")), null, 40000);
-    await until(p, () => __marks().bowlAt > 0 || __marks().bowlAt === 5, null, 60000);
+    await until(p, () => __hudWanted("seated", "rain").includes(__decoHudF("friedenstafel")), null, 30000);
+    await until(p, () => __seated.includes(__decoF("friedenstafel", "friedenstafel")), null, 40000);
+    await p.evaluate(() => { window.__dishXs = []; });
+    await until(p, () => {
+      const d = __seen("dish")[0];
+      if (d) { const x = __cx(__rect(d)); if (!window.__dishXs.length || Math.abs(x - window.__dishXs[window.__dishXs.length - 1]) > 3) window.__dishXs.push(x); }
+      return window.__dishXs.length > 1 && Math.max(...window.__dishXs) - Math.min(...window.__dishXs) > 40;
+    }, null, 90000);
   }, opts(cfg({ condition: "rainy", phase: "morning", rising: true })));
 
   h.test("morning in snow: snow lies on the seated people's heads at the table", async (p) => {
     await install(p);
-    await until(p, () => __decoHudF("friedenstafel") === 0, null, 30000);
-    await until(p, () => __seen("carrier").length + __seen("helper").length + __seen("pastor").length >= 0 && !!T.decor("friedenstafel")[0], null, 10000);
+    await until(p, () => __hudWanted("seated", "snow").includes(__decoHudF("friedenstafel"))
+      && __seated.includes(__decoF("friedenstafel", "friedenstafel")), null, 60000);
   }, opts(cfg({ condition: "snowy", phase: "morning", rising: true, temperature: -2 })));
 
   h.test("morning in a storm: the guests' table stands ducked and the bowl waits where it was put", async (p) => {
@@ -146,21 +169,27 @@ describe("Friedensfest", () => {
     assert.ok(range >= 0 && range < 8, `the bowl waited: ${range}px`);
   }, opts(cfg({ condition: "lightning-rainy", phase: "morning", rising: true })));
 
-  h.test("no cards: the table fixed at the bottom with its people, the bowl travelling", async (p) => {
+  h.test("no cards: the table stays fixed at the bottom (scenery, not an actor), the bowl travelling", async (p) => {
     await install(p);
-    await until(p, () => __seen("table").length === 1 && __seen("pastor").length === 1, null, 30000);
+    await until(p, () => __fixedW() >= 150 && __seen("pastor").length === 1, null, 30000);
+    assert.equal(await p.evaluate(() => __seen("table").length), 0, "the fixed table is no actor that vanishes each play");
     await p.evaluate(() => { window.__dishXs = []; });
     await until(p, () => {
       const d = __seen("dish")[0];
       if (d) { const x = __cx(__rect(d)); if (!window.__dishXs.length || Math.abs(x - window.__dishXs[window.__dishXs.length - 1]) > 3) window.__dishXs.push(x); }
-      return window.__dishXs.length > 1 && Math.max(...window.__dishXs) - Math.min(...window.__dishXs) > 40;
-    }, null, 60000);
+      return window.__dishXs.length > 1 && Math.max(...window.__dishXs) - Math.min(...window.__dishXs) > 100;
+    }, null, 90000);
   }, opts(cfg(morning), { query: { tiles: "0", stack: "0" } }));
 
-  h.test("a phone at 390px: the clergy and the long table still play", async (p) => {
+  h.test("a phone at 390px: the clergy stand apart and the long table still plays", async (p) => {
     await install(p);
-    await until(p, () => __seen("pastor").length === 1, null, 30000);
-    const w = await p.evaluate(() => { const b = __box("friedenstafel"), t = __seen("table")[0]; return (b && b.width) || (t && __rect(t).width) || 0; });
+    await until(p, () => {
+      const pa = __seen("pastor")[0], pr = __seen("priest")[0];
+      if (!pa || !pr) return false;
+      if (__frameOf(pa.querySelector("img")) !== 6 || __frameOf(pr.querySelector("img")) !== 6) return false;
+      return Math.abs(__cx(__rect(pa)) - __cx(__rect(pr))) >= 30;
+    }, null, 60000);
+    const w = await p.evaluate(() => { const b = __box("friedenstafel"); return (b && b.width) || __fixedW() || 0; });
     assert.ok(w >= 150, `table width ${w}`);
   }, opts(cfg(morning), { viewport: PHONE }));
 

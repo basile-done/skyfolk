@@ -1,14 +1,14 @@
-Small hours: carriers bring the folded pieces to the stack | friedensfest-de:day,clear-night,night,rising
+Small hours: a carrier brings a folded piece to the stack | friedensfest-de:day,clear-night,night,rising
 Dawn: the long table unfolded, benches and bowls laid | friedensfest-de:day,sunny,dawn,rising
 Morning: the two clergy stand side by side at the head of the long table | friedensfest-de:day,sunny,morning,rising
 Morning: seated crowd on both sides passing a bowl hand to hand | friedensfest-de:day,sunny,morning,rising
 Afternoon: the living peace sign formed on the lawn | friedensfest-de:day,sunny,afternoon
 Afternoon: the roll handed to the child, raised | friedensfest-de:day,sunny,afternoon
-Dusk: the table emptied and folded, a bench carried off | friedensfest-de:day,partlycloudy,dusk
-Evening: the last bench carried to the folded stack | friedensfest-de:day,clear-night,night,rising:0
+Dusk: bowls carried away from the table, the table folded to its stack | friedensfest-de:day,partlycloudy,dusk
+Evening: a folded piece carried away from the stack, the stack smaller | friedensfest-de:day,clear-night,night,rising:0
 Morning, rain: umbrellas over the pairs at the table | friedensfest-de:day,rainy,morning,rising
 Morning, storm: guests ducking, holding the cloth corners | friedensfest-de:day,lightning-rainy,morning,rising
 Afternoon, snow: snow on the sign's people and the lawn | friedensfest-de:day,snowy,afternoon,freezing,-2
-Afternoon, fog: lanterns at the table ends and the sign ring | friedensfest-de:day,fog,afternoon
-Afternoon, hot: parasol over one end of the table | friedensfest-de:day,sunny,afternoon,hot,34
+Afternoon, fog: small lights mark the ring of the living sign | friedensfest-de:day,fog,afternoon
+Afternoon, hot: the parent and children in the heat by the lawn | friedensfest-de:day,sunny,afternoon,hot,34
 Morning, phone width: the long table with the clergy | friedensfest-de:day,sunny,morning,rising

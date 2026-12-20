@@ -64,14 +64,19 @@ describe("the story", () => {
     assert.equal(I.ffPlan(ctx(), { topIn: true, benchIn: true }).piecesIn, 2);
     assert.equal(I.ffPlan(ctx(), { tableUp: true }).tableUp, true);
     assert.equal(I.ffPlan(ctx(), {}).tableUp, false);
-    const seated = I.ffPlan(ctx(), { greeted: true, clergySeated: true, bowlAt: 3 });
-    assert.deepEqual([seated.greeted, seated.clergySeated, seated.bowlAt], [true, true, 3]);
-    assert.equal(I.ffPlan(ctx(), {}).bowlAt, 0);
+    const seated = I.ffPlan(ctx(), { clergySeated: true });
+    assert.equal(seated.clergySeated, true);
+    assert.equal(I.ffPlan(ctx(), { headLeft: true }).headLeft, true, "the head end is kept once chosen");
+    assert.equal(I.ffPlan(ctx(), { headLeft: false }).headLeft, false);
+    assert.equal(I.ffPlan(ctx(), {}).headLeft, null, "not chosen yet");
     const kids = I.ffPlan(ctx({ phase: "afternoon", rising: false }), { signFormed: true, rollGiven: true });
     assert.deepEqual([kids.signFormed, kids.rollGiven], [true, true]);
-    const cleared = I.ffPlan(ctx({ phase: "dusk", rising: false }), { bowlsIn: true, tableDown: true });
-    assert.deepEqual([cleared.bowlsIn, cleared.tableDown], [true, true]);
-    assert.equal(I.ffPlan(ctx({ phase: "night", rising: false }), { lastBenchIn: true }).lastBenchIn, true);
+    const cleared = I.ffPlan(ctx({ phase: "dusk", rising: false }), { bowlsIn: true, tableDown: true, stackLeft: 1 });
+    assert.deepEqual([cleared.bowlsIn, cleared.tableDown, cleared.stackLeft], [true, true, 1]);
+    // the carriers' ways: pieces stay in, the stack comes away piece by piece
+    assert.equal(I.ffPlan(ctx({ phase: "night", rising: false }), {}).stackLeft, 2, "a folded stack of two stands in the evening");
+    assert.equal(I.ffPlan(ctx({ phase: "night", rising: false }), { tableDown: true }).stackLeft, 1, "one piece already carried off at dusk");
+    assert.equal(I.ffPlan(ctx({ phase: "night", rising: false }), { stackLeft: 0 }).stackLeft, 0, "the square ends empty");
   });
   test("the weather looks: umbrellas in rain, the bowl waits in a storm, snow and steam in the cold, lanterns when lit", () => {
     const at = (family, band = "mild", extra = {}) => I.ffWeatherOf(ctx({ family, condition: FAMILIES[family], band, ...extra }));
@@ -93,28 +98,50 @@ describe("the long table", () => {
     assert.ok(I.FF_TABLE_W >= 150, "long");
     assert.ok(I.FF_LAWN_H >= 90, "the sign has room to stand tall");
     const seated = frame("seated");
-    assert.equal(seated.length, 30);
+    assert.equal(seated.length, 20);
     assert.equal(seated[0].length, 88);
-    for (let r = 15; r <= 16; r++) assert.equal(count([seated[r]], "c"), 84, `row ${r}: one white cloth`);
-    assert.ok(count(seated.slice(2, 8), "k") >= 6, "heads behind the cloth");
-    assert.ok(count(seated.slice(17, 22), "k") >= 8, "the backs of heads in front of the cloth");
+    const bare = frame("bare");
+    for (let r = 12; r <= 13; r++) assert.equal(count([bare[r]], "c"), 84, `row ${r}: one white cloth`);
+    assert.ok(count(seated.slice(1, 7), "k") >= 6, "heads behind the cloth");
+    assert.ok(count(seated.slice(8, 13), "k") >= 8, "the backs of heads in front of the cloth");
     assert.ok(count(seated, "b") > 20, "trestles and the front bench");
+    // sizes agree: a seated head stands about two thirds as high above the
+    // card top as a standing figure (table sunk 6 px into its card)
+    const topRow = seated.findIndex((r) => /[^.]/.test(r));
+    const seatedHigh = I.FF_TABLE_H - (topRow + 1) * 2 - 6, standingHigh = I.ART.pastor.scale * I.ART.pastor.frames[0].length + 4;
+    const ratio = seatedHigh / standingHigh;
+    assert.ok(ratio > 0.55 && ratio < 0.8, `seated head ${seatedHigh}px of standing ${standingHigh}px`);
+    // the front bench figure reads from behind: hair, neck, shoulders, collar
+    const priest = frame("seated");
+    assert.ok(priest.slice(8, 13).join("").includes("k"), "front hair above the cloth edge");
+    assert.ok(priest[13].slice(21, 24).includes("n"), "the white collar at the neck");
   });
   test("the two near places stand empty first (a chair, a bench gap), then the clergy in black sit there", () => {
     const empty = frame("empty"), seated = frame("seated");
     assert.ok(count(empty, "K") < count(seated, "K"), "no black coats among the seated crowd at first");
-    assert.ok(count(seated.slice(9, 13), "n") >= 4, "white collars once seated");
-    assert.ok(count(empty.slice(9, 15), "b") > 6, "the empty chair shows");
+    assert.ok(count(seated.slice(8, 10), "n") >= 4, "white collars once seated");
+    assert.ok(count(empty.slice(5, 12), "b") > 6, "the empty chair shows");
+    const one = frame("oneSeated");
+    assert.ok(count(one, "K") > count(empty, "K") && count(one, "K") < count(seated, "K"),
+      "one seated first (behind clergy in, front place still empty), then both: nobody seated twice");
     const emptyR = frame("empty", "R"), seatedR = frame("seated", "R");
     assert.ok(count(seatedR, "K") > count(emptyR, "K"), "the head end mirrored: still the two places taken");
     assert.notEqual(chars(empty), chars(emptyR));
   });
-  test("a handoff: both neighbours stretch an arm toward each other and turn their faces, the bowl at the midway", () => {
+  test("a handoff: both neighbours stretch an arm hand to hand to the midway and turn their faces", () => {
     const seated = frame("seated"), pass = frame("pass2");
     assert.notEqual(chars(pass), chars(seated));
-    const row = 11, between = pass[row].slice(44, 55);
-    assert.ok(!between.includes("."), `arm to arm between the places: ${between}`);
-    assert.ok(seated[row].slice(44, 55).includes("."), "at rest the arms are down");
+    // seats 2 (x40) and 3 (x54): hands at 51 and 43, arms meeting at the midway x47
+    const row = 10;
+    assert.ok(!pass[row].slice(43, 52).includes("."), `arm to arm hand to hand: ${pass[row].slice(43, 52)}`);
+    assert.equal(pass[row][43], "3", "the receiving hand reaches to the giver");
+    assert.ok(seated[row].slice(43, 52).includes("."), "at rest the arms are down");
+    // the bowl actor travels seat to seat (browser); its midway is the seat midpoint
+    const box = { x: 100, w: 180 };
+    assert.equal((I.ffSeatScreen(box, 2) + I.ffSeatScreen(box, 3)) / 2, 100 + (40 + 1 + 54 + 1) * 2 / 2, "the midway");
+    // the figure on the front bench passes the bowl too (priest, front place 0)
+    assert.equal(pass[12][26], "3", "the front clergy hand reaches to the cloth");
+    assert.equal(seated[12][26], "c", "at rest the front hand is down (bare cloth there)");
     for (const st of ["pass0", "pass1", "pass3", "pass4"]) assert.notEqual(chars(frame(st)), chars(seated), st);
   });
   test("nobody frozen: between bowls one breaks bread, one turns a head, one nods, one at a time", () => {
@@ -124,18 +151,31 @@ describe("the long table", () => {
     assert.notEqual(chars(frame("idleTurn")), chars(frame("idleNod")));
     assert.ok(frame("idleBreak").join("").includes("q"), "the broken piece in the hands");
   });
-  test("in a storm the guests duck and hold the cloth corners; in snow, rain, heat and lit hours the table wears it", () => {
-    assert.notEqual(chars(frame("storm")), chars(frame("seated")), "ducked heads in the storm");
-    const hud = (k) => I.ART.tHud.frames[I.FF_TABLE_FRAMES && { snow: 0, rain: 1, lit: 2, hot: 3 }[k]];
-    assert.ok(chars(hud("snow")).includes("n"), "snow on the heads");
-    assert.ok(chars(hud("rain")).includes("u"), "umbrellas over the pairs");
-    assert.ok(chars(hud("lit")).includes("y"), "lanterns at the ends");
-    assert.ok(chars(hud("hot")).includes("r") && chars(hud("hot")).includes("v"), "parasol and jug");
+  test("in a storm the guests duck and hold both cloth corners; weather is drawn only over people who are there", () => {
+    const storm = frame("storm"), seated = frame("seated");
+    assert.notEqual(chars(storm), chars(seated), "ducked heads in the storm");
+    const topRow = (f) => f.findIndex((r) => /[^.]/.test(r));
+    assert.ok(topRow(storm) > topRow(seated), "heads ducked down");
+    assert.ok("1234".includes(storm[11][3]), "a visible hand on the left cloth corner");
+    assert.ok("1234".includes(storm[11][86]), "a visible hand on the right cloth corner");
+    assert.equal(seated[11][3], ".", "no hand there at rest");
+    const hud = (stage, wet, head = "L") => { const i = I.ffOverlayOf(stage, wet, head); return i < 0 ? null : I.ART.tHud.frames[i]; };
+    const snow = hud("seated", "snow");
+    assert.equal(snow[1][13], "n", "snow on the first seated head");
+    assert.equal(hud("empty", "snow")[1][13], ".", "no snow over the empty clergy place");
+    assert.equal(hud("empty", "snow")[1][27], "n", "snow still on the next seated head");
+    assert.equal(hud("bare", "snow"), null, "no snow caps over a bare table");
+    assert.equal(hud("stack1", "rain"), null, "no umbrellas over the stack");
+    assert.ok(hud("seated", "rain").join("").includes("u"), "umbrellas over the pairs");
+    assert.ok(!hud("empty", "rain")[1].slice(10, 28).includes("u"), "no umbrella over the pair with the empty place");
+    assert.ok(hud("bare", "lit").join("").includes("y"), "lanterns stand on the cloth ends");
+    const hot = hud("bare", "hot");
+    assert.ok(chars(hot).includes("v") && !chars(hot).includes("r"), "a jug on the cloth, no parasol over nobody");
+    assert.equal(hud("seated", "hot")[2][17], "r", "the parasol over seated people");
   });
   test("set up and cleared away in order: stack grows piece by piece, the bare table, emptied bowls, folded again", () => {
     const n = (rows, c) => count(rows, c);
     assert.ok(n(frame("stack1"), "t") < n(frame("stack2"), "t"), "the second piece is on the stack");
-    assert.ok(n(frame("stack2"), "c") < n(frame("stack3"), "c"), "the top piece folds on last");
     assert.equal(count(frame("stack0"), "c"), 0, "nothing carried in yet");
     assert.ok(count(frame("bare"), "c") >= 84, "the unfolded cloth");
     assert.ok(count(frame("cleared"), "i") >= 6, "emptied bowls left on the cloth");
@@ -152,7 +192,12 @@ describe("the living sign and the roll", () => {
     const dl = pts.filter((p) => p.zone === "diagL"), dr = pts.filter((p) => p.zone === "diagR");
     assert.ok(dl.length >= 5 && dr.length >= 5, "both arms are there");
     assert.ok(dl.every((p) => p.y > 28 && p.x < 46) && dr.every((p) => p.y > 28 && p.x > 46), "down and outwards");
-    assert.ok(Math.min(...dl.map((p) => p.x)) <= 20 && Math.max(...dr.map((p) => p.x)) >= 72, "the arms reach the ring low down");
+    assert.ok(Math.min(...dl.map((p) => p.x)) <= 26 && Math.max(...dr.map((p) => p.x)) >= 66, "the arms reach toward the ring low down");
+    for (const p of pts) {
+      const norm = Math.pow((p.x - 46) / 37, 2) + Math.pow((p.y - 28) / 18, 2);
+      if (p.zone === "ring") assert.ok(norm <= 1.06, `ring figure on the ring: ${p.x},${p.y}`);
+      else assert.ok(norm <= 1.0, `centre and arm figures inside the ring: ${p.zone} ${p.x},${p.y} (${norm.toFixed(2)})`);
+    }
     assert.ok(pts.filter((p) => p.zone === "ring").length >= 24, "the ring of people");
   });
   test("the people come first: empty lawn, figures walking in from both sides, then the formed sign, then holding", () => {
@@ -176,6 +221,46 @@ describe("the living sign and the roll", () => {
       assert.ok(f.length > I.FF_UP, `${who}: up frame`);
       assert.ok(f.length > I.FF_CARRY + 1, `${who}: both laden steps`);
     }
+  });
+});
+
+describe("places, exits and the second side", () => {
+  test("narrow cards: places are counted where they really fit, never clamped onto one spot", () => {
+    // card widths from the review, the table (180 px) at the left end, the
+    // middle and the right end; the leg is the card 26 px in at each end
+    for (const w of [150, 220, 260, 300, 350, 400, 480, 600]) {
+      const leg = { x0: 26, x1: w - 26 };
+      for (const boxX of [leg.x0 + 4, (w - 180) / 2, leg.x1 - 180 - 4]) {
+        const box = { x: boxX, w: 180 };
+        for (const side of ["L", "R"]) {
+          const spots = I.ffSideSpots(leg, box, side, 4);
+          assert.equal(new Set(spots).size, spots.length, `${w} box@${boxX} ${side}: no two on one spot`);
+          for (let i = 1; i < spots.length; i++) assert.ok(Math.abs(spots[i] - spots[i - 1]) >= 30, `${w} ${side}: at least 30 px apart`);
+          for (const x of spots) {
+            assert.ok(x >= leg.x0 + 18 && x <= leg.x1 - 18, `${w} ${side} x${x}: on the leg, not clamped past its end`);
+            assert.ok(x <= box.x - 20 || x >= box.x + box.w + 20, `${w} ${side} x${x}: clear of the table`);
+          }
+        }
+      }
+    }
+    const leg = (w) => ({ x0: 26, x1: w - 26 }), mid = (w) => ({ x: (w - 180) / 2, w: 180 });
+    assert.ok(I.ffSideSpots(leg(600), mid(600), "L", 4).length >= 2, "a wide card has two head places");
+    assert.ok(I.ffSideSpots(leg(400), mid(400), "R", 4).length >= 2, "a 400 px card has two places at the right end");
+    assert.equal(I.ffSideSpots(leg(220), mid(220), "L", 4).length, 0, "a 220 px card, table centred: nobody fits at the head (fewer figures, bottom edge)");
+    assert.equal(I.ffSideSpots(leg(300), { x: 30, w: 180 }, "R", 4).length, 1, "a 300 px card, table at the left: one place at the right");
+  });
+  test("the second side: head right puts the clergy places and the bowl's start at the far end", () => {
+    assert.deepEqual(I.ffBowlOrder(true), [0, 1, 2, 3, 4, 5], "head left: the bowl starts at place 0");
+    assert.deepEqual(I.ffBowlOrder(false), [5, 4, 3, 2, 1, 0], "head right: the bowl starts at place 5 and travels the whole table");
+  });
+  test("exits use both ends of the way: a reversed leg leaves by its smaller and larger end", () => {
+    const fwd = { x0: 26, x1: 374 }, rev = { x0: 374, x1: 26 };
+    assert.equal(I.ffExitEnd(fwd, 1), 374); assert.equal(I.ffExitEnd(fwd, -1), 26);
+    assert.equal(I.ffExitEnd(rev, 1), 374, "leaving rightwards on a right-to-left leg ends at its right end");
+    assert.equal(I.ffExitEnd(rev, -1), 26, "leaving leftwards ends at its left end");
+    const row = I.ffRowSpots(rev, 4);
+    assert.ok(row.length >= 2 && row.every((x, i) => i === 0 || x < row[i - 1]), "the roll-alone row follows the leg's own direction");
+    for (let i = 1; i < row.length; i++) assert.ok(row[i - 1] - row[i] >= 30, "the row stands apart");
   });
 });
 
