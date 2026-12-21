@@ -57,8 +57,8 @@ describe("the story", () => {
     assert.equal(at(4, { fed: true }).hay, true);
     assert.equal(at(5).hay, true, "the hay stays at night");
   });
-  test("the horse stands at its place in the small hours, at dawn, at dusk and at night; the parked wagon from the afternoon", () => {
-    assert.deepEqual(CELLS.map((_, c) => at(c).horseAt), [true, true, false, false, true, true]);
+  test("the horse stands at its place all day but in the morning, when it draws the ride; the parked wagon from the afternoon", () => {
+    assert.deepEqual(CELLS.map((_, c) => at(c).horseAt), [true, true, false, true, true, true]);
     assert.deepEqual(CELLS.map((_, c) => at(c).parked), [false, false, false, true, true, true]);
   });
   test("the wagons take turns: the blue box wagon, the saint's flat wagon, the green box wagon", () => {
@@ -77,13 +77,37 @@ describe("the story", () => {
 });
 
 describe("the pictures and the movement", () => {
-  test("four horses: two pairs of 24 × 17, each a near and a far horse, the far one darker", () => {
+  test("four horses: two pairs of 28 × 17, each a near and a far horse, the far one darker", () => {
     const f = I.ART.pair_c0.frames;
     assert.equal(f.length, 5);
-    assert.ok(f.every((r) => r.length === 17 && r.every((s) => s.length === 24)));
+    assert.ok(f.every((r) => r.length === 17 && r.every((s) => s.length === 28)));
     const all = f[4].join("");
     assert.ok(all.includes("c") && all.includes("j"), "the near bay and the far darker bay");
-    assert.ok(I.RIG.lead - I.RIG.wheel >= 44, "the lead pair ahead of the wheel pair, with the gap");
+    // the horses' own pixels (not the traces): the lead pair's rearmost at
+    // least 2 art px clear of the wheel pair's foremost, in every frame
+    const shift = (I.RIG.lead - I.RIG.wheel) / 2, trace = (x, y) => (y === 10 && x <= 6) || (y === 11 && x === 0);
+    for (const rows of f) {
+      const xs = rows.flatMap((r, y) => [...r].map((ch, x) => (ch !== "." && !trace(x, y) ? x : null)).filter((x) => x != null));
+      assert.ok(Math.min(...xs) + shift - Math.max(...xs) - 1 >= 2, "the lead pair ahead of the wheel pair, with the gap");
+    }
+  });
+  test("the traces reach across the gap: the lead pair's touch the wheel pair on their row", () => {
+    const row = I.ART.pair_c0.frames[4][10], shift = (I.RIG.lead - I.RIG.wheel) / 2;
+    assert.equal(row.slice(0, 7), "kkkkkkk", "the traces: columns 0–6");
+    const lastDrawn = Math.max(...[...row].map((ch, x) => (ch !== "." ? x : -1)));
+    assert.ok(shift <= lastDrawn + 1, `the lead's traces start at ${shift}, the wheel pair's row ends at ${lastDrawn}`);
+  });
+  test("the horse nods: frame 3 has its head one row lower, the body where it stands", () => {
+    const up = I.horseRows({ pose: 0, plaits: 4, bells: true }), down = I.horseRows({ pose: 3, plaits: 4, bells: true });
+    assert.notDeepEqual(up, down);
+    for (let y = 0; y < up.length; y++) assert.equal(down[y].slice(0, 11), up[y].slice(0, 11), `row ${y}: the body stays`);
+    assert.equal(down[1].slice(11), up[0].slice(11), "the head one row down");
+  });
+  test("the hill under snow: the mound white, a little grass low down", () => {
+    const [green, white] = I.ART.hill.frames, mound = (f) => f.slice(I.HILL.h - I.HILL.high).join("");
+    const n = (s, ch) => [...s].filter((c) => c === ch).length;
+    assert.ok(n(mound(green), "q") > n(mound(green), "n"), "green without snow");
+    assert.ok(n(mound(white), "n") > 3 * n(mound(white), "q") && n(mound(white), "q") > 0, "white with snow, some grass");
   });
   test("the saint stands still: the flat wagon has one frame", () => {
     assert.equal(I.ART.flat.frames.length, 1);
