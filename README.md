@@ -195,9 +195,12 @@ The pictures come from the project's demo dashboard (an invented home with drawn
 ## Install
 
 Skyfolk is a set of JavaScript files that live together in one folder: the
-card itself, `skyfolk.js`, loaded as a dashboard resource; one file per show,
-`skyfolk-show-<id>.js`, which the card loads from its own folder when that
-show is due; a few `skyfolk-helpers-<name>.js` files, shared pieces that
+card itself, `skyfolk.js`, loaded as a dashboard resource; one file per
+calendar, `skyfolk-calendar-<calendar>.js`, the dates and facts of that
+calendar's holidays, which the card loads from its own folder when it
+follows that calendar (and all of them when you open the visual editor);
+one file per show, `skyfolk-show-<id>.js`, which the card loads from its
+own folder when that show is due; a few `skyfolk-helpers-<name>.js` files, shared pieces that
 only some shows use, loaded once with the first show that needs one;
 `skyfolk-editor.js`, the visual editor, loaded only when you
 open the card's editor; `skyfolk-today.js`, the optional "what's on today"
@@ -234,9 +237,10 @@ new release and changes the version tag itself.
 
 1. Download `skyfolk.zip` from the release's assets and unpack it, or
    download every `.js` file of the release (from the release's assets, or
-   from `dist/`): `skyfolk.js`, every `skyfolk-show-<id>.js`, every
-   `skyfolk-helpers-<name>.js`, `skyfolk-editor.js`, `skyfolk-today.js`,
-   every `skyfolk-about-<id>.js` and `skyfolk-selftest.js`.
+   from `dist/`): `skyfolk.js`, every `skyfolk-calendar-<calendar>.js`,
+   every `skyfolk-show-<id>.js`, every `skyfolk-helpers-<name>.js`,
+   `skyfolk-editor.js`, `skyfolk-today.js`, every `skyfolk-about-<id>.js`
+   and `skyfolk-selftest.js`.
 2. Copy them all into one folder, `www/skyfolk/` in your Home Assistant
    configuration folder (`config/www/skyfolk/`; `www` is served as
    `/local/`, so the folder is `/local/skyfolk/`).
@@ -727,7 +731,8 @@ and, in step 1, the resource list.
 
    Check the file exists: `config/www/community/skyfolk/skyfolk.js`
    (manual install: `config/www/skyfolk/skyfolk.js`), with
-   `skyfolk-today.js` and the `skyfolk-show-*.js` files next to it.
+   `skyfolk-today.js`, the `skyfolk-calendar-*.js` and the
+   `skyfolk-show-*.js` files next to it.
 2. **The cards.** In each view that should have the sky, make
    `custom:skyfolk-card` the first card (in a sections view, the first
    card of the first section) and add `custom:skyfolk-today-card` anywhere

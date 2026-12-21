@@ -4,7 +4,7 @@
 
 The decision log of the card: what was decided, and why. It is the source of truth for design rules and product rules. Open work is in `BACKLOG.md`; how to build, test and add a holiday is in `dev/DEVELOPER.md`, `dev/SEASONS.md` and `tests/README.md`.
 
-The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfolk.js` with one file per show next to it, card type `custom:skyfolk-card`.
+The card is **Skyfolk** everywhere: repository `skyfolk`, core file `dist/skyfolk.js` with one file per show and one per calendar next to it, card type `custom:skyfolk-card`.
 
 ## What the card is
 
@@ -39,6 +39,7 @@ Not in the card (decided 7 December 2026): the moon phase in the sky, the zodiac
 - no new entities, helpers or automations;
 - no extra requests to Home Assistant's API (no forecast, history or polling). The only thing the card ever fetches is its own files, as static files from the card's own folder:
   - a show's file when that show is due, with the helper files it names (each once per page), once per page load (a file that failed is tried again a few times a day);
+  - a calendar's file (`skyfolk-calendar-<calendar>.js`, the calendar facts of its holidays) once per page, when a card follows that calendar, and every calendar's when the visual editor opens or a card names a show no loaded calendar knows (see "Show files", decided 21 December 2026);
   - the visual editor's file, fetched the same way, only when somebody opens a Skyfolk editor (see "Visual editor"), and the "what's on today" card's file, only where that card is placed (see "The 'what's on today' card"), both decided 5 December 2026;
   - a show's about file (`skyfolk-about-<id>.js`), only when the today card's dialog is opened, for the shows due that day, and when the user opens a holiday's row in the visual editor, for that holiday only: still user-triggered, once per page, never while the dashboard just shows (see "About files", decided 6 December 2026);
   - when the user presses ▶ in the edit dialog where it has two columns, the core's file and the picked show's files once more, into the preview's frame: the card's own files, from its own folder, at the same version, only on that click, and normally answered from the browser's cache (see "Visual editor", decided 7 December 2026, #90).
@@ -49,8 +50,9 @@ Not in the card (decided 7 December 2026): the moon phase in the sky, the zodiac
 - everything ships in one release and one folder: a core file
   (`skyfolk.js`), one file per show (`skyfolk-show-<id>.js`), one file
   per family of shared helpers that only some shows use
-  (`skyfolk-helpers-<family>.js`, see "Helper files") and one about file
-  per show (`skyfolk-about-<id>.js`, see "About files"). No external
+  (`skyfolk-helpers-<family>.js`, see "Helper files"), one about file
+  per show (`skyfolk-about-<id>.js`, see "About files") and one calendar
+  file per calendar (`skyfolk-calendar-<calendar>.js`, see "Show files"). No external
   assets, no other hosts, no CDN. All pixel art is embedded in the show's
   file.
 
@@ -59,14 +61,52 @@ Not in the card (decided 7 December 2026): the moon phase in the sky, the zodiac
 - **Split by show, not by culture.** Each show is its own file, loaded
   only when the show is due. A culture is a list of show ids; a holiday
   shared by several cultures exists once.
-- **The core knows every show's calendar facts** (id, name, date rule or,
-  for an everyday show, its weather condition, lead and afterglow days,
-  phases, default, snow caps, `since`) without loading the show, so snow
-  caps come with the weather at once. The build takes them from the show's
-  own source file. About 17 KB; when they outgrow 30 KB they move to one
-  calendar file per culture (a unit test watches the limit). A season that
+- **The calendar facts** of a show (id, name, date rule or, for an
+  everyday show, its weather condition, lead and afterglow days, phases,
+  default, snow caps, `since`) tell when it is due without loading the
+  show. The build takes them from the show's own source file. A season that
   sets a short `about` fails the build: the about file's summary (below,
   "About files") takes its place (the maintainer, 6 December 2026).
+- **One calendar file per calendar** (decided by the maintainer on 21
+  December 2026, when the facts reached 31 KB with the shows about to be
+  added, over the 30 KB line that had been set for this move): every
+  holiday's facts are in its calendar's file, `skyfolk-calendar-<calendar>.js`
+  (one per key of `CULTURES`, an empty one too), a module stating its
+  version and its calendar, the facts its default export (pure data). The
+  core keeps only what it must: the everyday shows' facts (they belong to
+  no calendar, and play by the weather everywhere), the list of calendars
+  (`CULTURES`, `CALENDAR_ORDER`, `CULTURE_COUNTRY`; a calendar's file name
+  is made from its key) and the old ids (`SHOW_ALIASES`).
+  - **Loaded once per page, only when needed,** from next to the core like
+    a show file: a Skyfolk card loads the calendars it follows (its
+    `shows.cultures`, or the default: the home's calendar, Romania for a
+    card written under 0.3.0) as soon as it has its configuration and the
+    home's country, again when its configuration names another; the
+    scheduler waits for them before it decides, so a followed calendar's
+    holidays, and their snow caps, come as soon as its file is in. A dashboard left open needs nothing more: a file holds every
+    date of its holidays. A card that names a show no loaded file knows (a
+    holiday ticked by hand outside its calendars, `seasonal_preview`,
+    `playSeasonal(id)`, `#sf_preview=…`) loads every calendar file, since
+    the core cannot tell that show's calendar without them; so do the
+    visual editor when it opens (it lists every holiday) and the live
+    self-test. The "what's on today" card loads the calendars of the card it
+    reads. Nothing is requested with reduced motion, `seasonal: false` or a
+    hidden tab, as for a show file (the today card's text and the editor
+    excepted: they are read, not played).
+  - **A holiday in two calendars** (Martinstag: Germany and the
+    Netherlands) is in both files, and the core adds it once (by id): a card
+    loads only the files of the calendars it follows, and the holiday must
+    be there for either, at the cost of a few hundred bytes. An entry whose
+    show is in another calendar (Eisheilige, Germany, plays IJsheiligen's
+    code) carries its show's facts in its file too, so the show's file can
+    be found; that show stays off unless its own calendar is followed.
+  - **A calendar file that fails** leaves its holidays out: they do not
+    play and are not listed, one console line names the file, and it is
+    tried again with a show file's gaps. The sky and the everyday shows go
+    on; a file of another version is refused, like a show file. The page
+    never breaks.
+- **The order of the shows** in the core's list does not depend on which
+  file came first: the shows by id, then the entries by id.
 - **Found next to the card:** same folder and same query string as
   `skyfolk.js`, from `import.meta.url`, like the self-test. YAML-mode
   dashboards need no extra resource entries.
@@ -83,7 +123,10 @@ Not in the card (decided 7 December 2026): the moon phase in the sky, the zodiac
   hidden tab; on such a card `playSeasonal(id)` plays only a show whose
   file is already loaded.
 - **Size budget:** core at most 900 KB raw, with no gzipped limit (a unit
-  test); a warning for a show file above 100 KB (the maintainer's choice,
+  test); the core's own calendar facts (the everyday shows') under 4 KB and
+  each calendar file under 16 KB (a unit test, and a warning in the build:
+  the largest, the United States', is about 7 KB, so a calendar can about
+  double before the limit asks whether to split it again); a warning for a show file above 100 KB (the maintainer's choice,
   6 December 2026, when Božić and Martinstag passed 70 KB), for the editor
   file above 500 KB, for the today card's file above 32 KB and for an about
   file above 10 KB (a warning in the build and the unit tests alike).
@@ -470,7 +513,7 @@ split, the harder it gets.
   - **`DATE.lunarNewYear(offset, days)`**: the first day of the first Chinese month, from a table built into the core for 1990–2100 (one character a year, the days after 21 January; about 110 bytes), as the Hong Kong Observatory's calendar gives it. Outside the table the browser's `chinese` calendar answers, else there is no occurrence. ICU's own Chinese calendar (Node's, and the browsers') is a day off in 2027 (7 February for 6 February) and 2030 (2 February for 3 February): the new moon falls a few minutes from midnight in Beijing, on the other side in ICU's arithmetic; the table decides, and the unit test names those two years and fails if ICU changes. Only the new year is computed: a general Chinese date rule was not needed.
   - **`DATE.islamic(month, day, days, table)`**: for a year from the first to the last of `table` (the first days as published, `{ "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"] }`), the table decides (a year it leaves out has none); any other year, the browser's Umm al-Qura calendar (`Intl`, `islamic-umalqura`), searched a few days around the arithmetic Islamic date and kept per year; a browser without that calendar gives no occurrence and no error. Ramazanski bajram is `islamic(10, 1, 3, table)` with a table of published dates for 2027–2035 (Diyanet's calculation as followed by the Sarajevo Takvim), the calculation both of Serbia's Islamic communities keep in practice (none waits for a sighting): Umm al-Qura alone is a day late about one year in six (2010, 2016, and 2 January 2033), so the published years come first and the calendar every browser carries covers the rest. A year can hold two (2033).
 - **Entries: one show, several holidays** (December 2026). A show can be listed again in a calendar under its own name, date and parts, as an **entry** that plays the show's code: Ivanjdan over Sânziene, Bogojavljenje over Boboteaza, IJsheiligen in three countries. An entry is a holiday of its own for everything people see and choose: its own id (its own name plus its country's code, like a show's, never a show's id or an old one of `SHOW_ALIASES`), name, `aka`, cultures, region (so national or regional), date rule, parts (the show's when it gives none), `since`, its own about file `src/about/<id>.json` (required, as for a show), its own row in the editor, its own switch in `shows.holidays`, its own place in the overlap rule, the agenda, "Coming up" and the "what's on today" card. It has no code and no art: it names its `show`, and may carry a `variant`, a short word the show reads. Its snow caps are its show's (they belong to the show's scene).
-  - **One file per entry,** `src/entries/<id>.json`, so an entry is added without touching the show's file. The build checks it like a show's facts and writes it into the calendar facts after the shows (with `show` and `variant`), and its other names into the editor's search.
+  - **One file per entry,** `src/entries/<id>.json`, so an entry is added without touching the show's file. The build checks it like a show's facts and writes it into the calendar facts of its calendars' files after the shows (with `show` and `variant`), and its other names into the editor's search.
   - **In the core** an entry is a dated season with `show` set. Asking the loader for it loads its show's file, once for both; when the show's `defineSeason` runs, every entry of the show is filled in with the show's code and is loaded, and its facts stay its own. The beat and the show's `ctx` say what runs: `season` is what is due (the entry's id for an entry), `show` the show whose code plays, `entry` the entry's id (else null), `variant` the entry's (else null). A show that compares the beat's id with its own (Crăciun's decorations, `keeper`) treats an entry of it as another show: that is harmless (its decorations then stay to the end of the window) and nothing lists Crăciun again yet.
   - **An entry and its own show due on one day** follow the overlap rule like any two holidays: they take turns on a shared main day, or the better part wins. Nothing merges them: whoever follows both sees both.
   - Martinstag stays one show for Germany and the Netherlands (one name, one date, `aka` for Sint-Maarten): an entry is for a holiday with a name, date or parts of its own.

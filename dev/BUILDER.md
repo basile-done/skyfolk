@@ -96,7 +96,9 @@ From [DECISIONS.md, "How the work is done"](../docs/DECISIONS.md#how-the-work-is
 From [DEVELOPER.md, "Build"](DEVELOPER.md#build):
 
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
-at most 900 KB raw (no gzipped limit), a failing test; a show file above
+at most 900 KB raw (no gzipped limit), a failing test; the core's own
+calendar facts under 4 KB and each calendar file under 16 KB, failing tests
+too (`tests/unit/facts.test.mjs`); a show file above
 100 KB is a warning in the test output, not a failure. The build also warns
 for the editor's file above 500 KB, the today card's above 32 KB, a helper
 file above 40 KB and an about file above 10 KB (docs/DECISIONS.md, "Size
@@ -173,8 +175,11 @@ DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 **Calendar facts.** The core knows every show's `id`, `name`, date rule (or
 an everyday show's `weather` condition), its `cultures`, `region`, `parts`,
 `defaultOn`, `snowCaps` and `since` without loading the show: the build runs
-each season file's `defineSeason` in Node and writes those fields into the
-core as data (`SHOW_FACTS` in `core/80-seasons.js`). That is how the core
+each season file's `defineSeason` in Node and writes those fields as data
+into the file of each calendar the show names (`skyfolk-calendar-<calendar>.js`;
+an everyday show's into the core, `SHOW_FACTS` in `core/80-seasons.js`),
+which the core loads once per page when a card follows that calendar
+(dev/DEVELOPER.md, "Calendar files"). That is how the core
 knows when your show is due, and loads your show file only then; when the
 file runs, its facts must equal the core's (both come from the same build).
 So they must be plain values: a date rule from any `DATE` rule above but

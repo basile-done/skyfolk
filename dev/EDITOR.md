@@ -771,8 +771,10 @@ Details that matter:
 
 ### Where the rows come from
 
-Everything is in the core already or becomes a calendar fact
-(`SHOW_FACTS`, written by the build from each show's own file):
+Everything is in the core already or becomes a calendar fact (written by
+the build from each show's own file into its calendars' files, the everyday
+shows' into the core's `SHOW_FACTS`; the editor loads every calendar file
+when it opens, dev/DEVELOPER.md, "Calendar files"):
 
 | Shown | Source |
 | --- | --- |
@@ -972,7 +974,11 @@ dashboards need no extra resource entry.
 2. The shell keeps what Home Assistant gives it (`setConfig(config)`,
    `hass`, `lovelace`). When it is first connected it imports
    `skyfolk-editor.js` (`NAMES.editorFile`; the dev build:
-   `skyfolk-dev-editor.js`) with `import()`, once per page.
+   `skyfolk-dev-editor.js`) with `import()`, once per page, together with
+   every calendar file (`CALENDARS.all()`, dev/DEVELOPER.md, "Calendar
+   files": the editor lists every holiday of every calendar), and mounts
+   the editor once both are done. A calendar file that cannot be loaded
+   only leaves its holidays out of the lists.
 3. The editor file is a module with the show files' contract:
    `export const version`, and a default function of one argument, the
    core's toolkit (the calendar, the facts, the cultures, the function that

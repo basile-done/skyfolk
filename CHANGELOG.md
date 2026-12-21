@@ -15,8 +15,19 @@ More of the Germany calendar:
 - Regional: **Kindertag** (1 June; the eastern states) and
   **Weltkindertag** (20 September; the western states and Thuringia), both
   with the show of the Romanian 1 Iunie.
+- The dates and facts of the holidays left the card's main file for one
+  file per calendar, `skyfolk-calendar-<calendar>.js`, next to it. The card
+  loads only the files of the calendars it follows, once per page, before
+  it picks a show; the visual editor loads all of them when it opens. A
+  holiday kept in two calendars (Martinstag) is in both files and plays
+  once. If a calendar file is missing, that calendar's holidays do not
+  play (one line in the browser console); the sky and the everyday shows
+  carry on.
 - Manual install: two new show files and five about files
-  (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js`).
+  (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js`), and the seven new
+  calendar files (`skyfolk-calendar-<calendar>.js`: france, germany,
+  netherlands, portugal, romania, serbia, usa). Copy every `.js` file of
+  the release, as always.
 
 ## 0.3.2
 
