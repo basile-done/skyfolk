@@ -1,0 +1,35 @@
+{
+  "id": "rummelpottlaufen-de",
+  "summary": "Rummelpottlaufen belongs to the evening of 31 December in northern Germany, above all Schleswig-Holstein and the North Frisian islands. Masked and dressed up, children go from door to door, recite Low German rhymes and sing to the growl of the Rummelpott, a clay pot with a skin stretched over it and a reed through the middle. They wish the house luck and are thanked with sweets. It is an old begging custom for seeing the old year out.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "31 December: the rounds",
+      "phases": {
+        "small": "none",
+        "dawn": null,
+        "morning": null,
+        "afternoon": null,
+        "dusk": "door",
+        "night": "rounds"
+      }
+    }
+  ],
+  "scenes": {
+    "none": "Before the evening nothing of the rounds is on show: the houses are quiet until dusk.",
+    "door": "At dusk a house front stands on a card with its window lit and a lamp over the door. Three children in home-made masks and odd clothes come to it and stand in a line facing the door. One rubs the reed of the Rummelpott, a pot with a skin over it, and the growl is drawn as small wavy marks. They sing, shown as notes, the door opens and sweets go into the bag one by one. Then they wish the house a happy new year and walk on. The bag and the sweets are the show's own.",
+    "rounds": "After dark the same round is made at one of two house fronts on the cards, the troop taking turns between them. A fourth child joins with a pole hung with tin lids, a noise-maker that one source names, the devil's fiddle, and bangs it on the ground. The rubbing of the reed, the song, the sweets into the bag, the wish and the walk to the next house are the same as at dusk. Two houses are the show's own."
+  },
+  "weather": {
+    "rain": "The children put their hoods up over the masks, one holds an umbrella, and the damp skin of the pot growls shorter.",
+    "storm": "The round is short: one growl, a quick song, the door opens only a little, and the troop hurries on.",
+    "snow": "Snow rests on the children's heads, and they leave footprints in the snow on the cards.",
+    "fog": "The lamp over each door is lit.",
+    "freezing": "The children's breath shows as small clouds, and on ice one of them slips.",
+    "hot": "The children sweat a little."
+  },
+  "sources": [
+    { "publisher": "Sölring Museen (Sylt)", "title": "Rummel, rummel, ruttje: Rummelpott und Maskenlauf in Norddeutschland (exhibition leaflet, 2025)", "url": "https://soelring-museen.de/wp-content/uploads/2025/09/2025-Ausstellungsflyer_Rummel-Rummel-Ruttje_WEB.pdf" },
+    { "publisher": "Wikipedia", "title": "Brummtopf", "url": "https://de.wikipedia.org/wiki/Rummelpott" }
+  ]
+}
