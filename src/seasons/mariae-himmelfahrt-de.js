@@ -1,14 +1,15 @@
 // mariae-himmelfahrt-de: Mariä Himmelfahrt, the herb bundle (15 Aug, Bavaria and Saarland; 14 Aug: the basket set by the door before dawn, herbs picked on the cards at dawn and in the morning, the bundle bound round a tall mullein in the afternoon; 15 Aug: women and children carry their bundles over the cards to the church door, where the priest stands, go in and come out again; at rest at home after; 16 Aug: the bundle hung blossoms down to dry, and in a thunderstorm a pinch of it goes into the hearth)
 //
 // A woman in a blue blouse gathers camomile, mullein, St John's wort and
-// wormwood from tufts on the cards and binds a bundle at the table inside
-// her door: the mullein's yellow spike in the middle, the other herbs round
-// it, the stems tied in a red and blue ribbon. On the day she, a girl and
-// an older woman carry their bundles to a small church; the priest stands
-// by its door, they go in one by one, he follows, and they come out again
-// as they went in. The blessing happens inside and is not shown. The next
-// day the bundle hangs upside down from the peg rail; in a thunderstorm she
-// throws a small pinch of it into the hearth, by old belief.
+// wormwood from tufts on the cards and binds a bundle in her hands by the
+// table inside her door: the mullein's yellow spike in the middle, the
+// other herbs round it, the stems tied in a red and blue ribbon. On the
+// day she, a girl and an older woman carry their bundles to a small
+// church; the priest stands by its door, they go in one by one, he
+// follows, and they come out again as they went in. The blessing happens
+// inside and is not shown. The next day the bundle hangs upside down from
+// the peg rail; in a thunderstorm she throws a small pinch of it into the
+// hearth, by old belief.
 //
 // Every figure stands beside a decoration's box, never on it (standAt): on
 // the side of the box with room, 6 px clear, the others queued behind.
@@ -206,7 +207,7 @@ function house(lit) {
 }
 const HOUSE = [house(false), house(true)];
 // Where things sit in the house (art px of the house sprite, unflipped).
-const AT = { jug: [27, 17], bind: [26, 5], small: [24, 10], hung: [15, 5], hungSmall: [22, 5], basket: [14, 22], lamp: [24, 19] };
+const AT = { jug: [27, 17], small: [24, 10], hung: [15, 5], hungSmall: [22, 5], basket: [14, 22], lamp: [24, 19] };
 // The jug, light clay: the lip of its spout on the left, the handle's loop on the right.
 const JUG = ["CCCCC.", ".CCCCC", ".CCC.C", ".CCCC."];
 const LAMP = [".k.", "kIk", "kkk"];
@@ -324,7 +325,7 @@ function layHouse(run, S, st, el) {
   const sp = S.house;
   st.house = run.decorate({
     id: "mh-house", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 8, sink: 2, pick: onCardEl(el), grow: (b) => fadeIn(b, 800),
-    data: { jug: 0, big: true, bind: -1, hung: 0, dry: false, pinch: false, basket: false, lamp: false },
+    data: { jug: 0, big: true, hung: 0, dry: false, pinch: false, basket: false, lamp: false },
     draw: (box) => {
       const d = box.data, c = box.card, flip = box.x - c.l > c.r - (box.x + box.w);
       box.flip = flip; box.side = flip ? -1 : 1;
@@ -335,7 +336,6 @@ function layHouse(run, S, st, el) {
       if (d.jug >= 1 && d.hung < 1 && d.big) h += f(S.bundle, TIED, AT.jug[0] - 1, AT.jug[1] - 14, 'data-k="jugged"');
       if (d.jug >= 2 || (d.jug >= 1 && d.hung >= 1)) h += f(S.small, 0, AT.small[0], AT.small[1], 'data-k="jugged2"');
       h += f(S.jug, 0, ...AT.jug, 'data-k="jug"');
-      if (d.bind >= 0) h += f(S.bundle, d.bind, ...AT.bind, 'data-k="binding"');
       if (d.basket) h += f(S.basket, 0, ...AT.basket, 'data-k="basket"');
       h += f(S.lamp, 0, ...AT.lamp, 'data-k="lamp"');
       if (d.lamp) h += steadyGlowHtml(26, mx(box, AT.lamp[0], S.lamp.w) + S.lamp.w / 2, (AT.lamp[1] + 2) * 2, { opacity: 0.8 });
@@ -410,7 +410,7 @@ function setup(run, S, P, st) {
   if (!herbs && st.tufts) { st.tufts.forEach((t) => propLive(t.d, true) && DECOR.retire(t.d)); st.tufts = null; }
   if (P.hearth && R.hearth && R.hearth !== R.main) { if (!propLive(st.hearth, true)) layHearth(run, S, st, R.hearth); } else unlay(st, "hearth");
   if (propLive(st.house, true)) {
-    Object.assign(st.house.data, { jug: P.jug, big: true, bind: -1, hung: P.hung, dry: P.dry, pinch: P.pinch, basket: P.basket, lamp: P.lamp });
+    Object.assign(st.house.data, { jug: P.jug, big: true, hung: P.hung, dry: P.dry, pinch: P.pinch, basket: P.basket, lamp: P.lamp });
     DECOR.redraw(st.house);
   }
   if (propLive(st.church, true)) setDecor(st.church, "priest", true);
@@ -522,17 +522,21 @@ const SCENES = {
   // each, and leaves with the basket fuller.
   async dew(X) { return gather(X, X.P.picks); },
   async gather(X) { return gather(X, X.P.picks); },
-  // The afternoon of the lead: the binding at the table, then into the jug.
+  // The afternoon of the lead: the binding in her hands beside the table
+  // (held out before her, clear of the jug and of a bundle already in it),
+  // then into the jug.
   async bind(X) {
-    const { P, st, run } = X;
+    const { st, run, S } = X;
     return atHouse(X, async ([m, k]) => {
       if (k) pose(X, k, 9);
-      propSet(run, st.house, { bind: 0 }, false);
+      const held = (f) => holdIn(m, "binding", S.bundle, f, [3, 12]);
       pose(X, m, F.bind);
-      for (let f = 1; f <= TIED; f++) { await $(X.C.wait(f === TIED ? 1300 : 900)); propSet(run, st.house, { bind: f }, false); }
+      held(0);
+      for (let f = 1; f <= TIED; f++) { await $(X.C.wait(f === TIED ? 1300 : 900)); held(f); }
       await $(X.C.wait(900));
+      holdIn(m, "binding", null);
       const n = Math.min(2, st.house.data.jug + 1);
-      propSet(run, st.house, { bind: -1, jug: n }, false);
+      propSet(run, st.house, { jug: n }, false);
       diaryMark(X.D, "binds", (X.D.st.binds || 0) + 1);
       return hold(X, m, F.stand, 1200);
     });

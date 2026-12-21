@@ -2,7 +2,7 @@
 // walkers carry their bundles over the cards to the church, queue by the
 // priest at the door, go in, he follows, all come out again), the same on a
 // phone, on a row of wide cards and with no cards, the dusk of the day (home,
-// the bundles in the jug), the afternoon before (the bundle bound at the
+// the bundles in the jug), the afternoon before (the bundles bound in her hands by the
 // table and put in the jug), the dawn before (herbs picked into the basket),
 // the morning before with only two tufts, the morning after (a bundle hung
 // on the rail) and a thunderstorm the day after (the pinch for the hearth).
@@ -27,7 +27,7 @@ const ROW = { sections: "4", tiles: "1", cols: "1", stack: "0", gap: "90" }, TWO
 // a hand while the same one stands in the jug, the stretches with nobody
 // seen, and how many tufts are picked.
 const record = (p) => p.evaluate(() => {
-  const r = window.__mh = { kinds: [], parts: [], priestGone: false, priest: false, decor: [], basket: false, bundle: false, pinch: false, pinchAt: 0, onDecor: 0, onFigure: 0, seen: 0, other: {}, twice: 0, gaps: [], tufts: 0, pickMin: 9, pickMax: -1 };
+  const r = window.__mh = { kinds: [], parts: [], priestGone: false, priest: false, decor: [], basket: false, bundle: false, pinch: false, pinchAt: 0, onDecor: 0, onFigure: 0, seen: 0, other: {}, twice: 0, bindFrames: [], bindAlone: false, bindOnJug: 0, gaps: [], tufts: 0, pickMin: 9, pickMax: -1 };
   const add = (k, v) => { if (!r[k].includes(v)) r[k].push(v); };
   const over = (p, q) => (Math.abs(p.bottom - q.bottom) < 10 ? Math.max(0, Math.min(p.right, q.right) - Math.max(p.left, q.left)) : 0);
   // a figure's body (its sprite less the outline and what it holds)
@@ -55,6 +55,15 @@ const record = (p) => p.evaluate(() => {
       const held = a.querySelector('[data-look="bundle"]');
       if (held) r.bundle = true;
       if (held && +getComputedStyle(held).opacity > 0.1 && jugged.includes(held.offsetWidth)) r.twice++;
+      // the bundle being bound, in her hands: its frames, the mullein alone
+      // while a bound one stands in the jug, and how far it covers the jug
+      const bd = a.querySelector('[data-look="binding"]');
+      if (bd && +getComputedStyle(bd).opacity > 0.1) {
+        const f = frameOf(bd), q = __rect(bd);
+        add("bindFrames", f);
+        if (f === 0 && jugged.length) r.bindAlone = true;
+        for (const e of document.querySelectorAll('#skyfolk-decor [data-k="jug"], #skyfolk-decor [data-k="jugged"], #skyfolk-decor [data-k="jugged2"]')) { const j = __rect(e); if (Math.min(q.bottom, j.bottom) > Math.max(q.top, j.top)) r.bindOnJug = Math.max(r.bindOnJug, Math.round(Math.min(q.right, j.right) - Math.max(q.left, j.left))); }
+      }
       const q = body(a);
       for (const d of pics) r.onDecor = Math.max(r.onDecor, over(q, d));
       for (const b of shown) if (b !== a) r.onFigure = Math.max(r.onFigure, over(q, body(b)) - 4);
@@ -138,10 +147,12 @@ describe("Mariä Himmelfahrt", () => {
     clear(r);
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "dusk" }), timeout: 90000 });
 
-  h.test("the lead-up, afternoon: the bundle bound at the table, then in the jug", async (p) => {
+  h.test("the lead-up, afternoon: the bundle bound in her hands by the table, then in the jug, and the second one seen from the mullein alone", async (p) => {
     await record(p);
-    await until(p, () => __mh.parts.includes("binding") && !!document.querySelector('#skyfolk-decor [data-k="jugged"]'), null, 60000);
+    await until(p, () => __mh.bindAlone && __mh.bindFrames.includes(7) && !!document.querySelector('#skyfolk-decor [data-k="jugged2"]'), null, 75000);
     const r = await rec(p);
+    assert.deepEqual([...r.bindFrames].sort(), [0, 1, 2, 3, 4, 5, 6, 7], `every step of the binding seen (${r.bindFrames})`);
+    assert.ok(r.bindOnJug <= 0, `the bundle being bound covers no jug or bundle in it (${r.bindOnJug} px)`);
     assert.ok(r.decor.includes("mh-house"), `the house (${r.decor})`);
     assert.ok(r.kinds.includes("woman"), `the woman (${r.kinds})`);
     clear(r);

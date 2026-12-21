@@ -6,7 +6,7 @@ Rain on the day: umbrellas on the way to church | mariae-himmelfahrt-de:day,rain
 Small hours before: the empty basket set inside the door | mariae-himmelfahrt-de:lead,clear-night,night,rising:1,cool,11
 Dawn before: the first herbs picked from the tufts | mariae-himmelfahrt-de:lead,sunny,dawn,mild,13
 Morning before: the gathering, the basket fills | mariae-himmelfahrt-de:lead,sunny,morning,hot,30
-Afternoon before: the bundle bound round the mullein at the table | mariae-himmelfahrt-de:lead,partlycloudy,afternoon,warm,25
+Afternoon before: the bundle bound round the mullein in her hands by the table | mariae-himmelfahrt-de:lead,partlycloudy,afternoon,warm,25
 Windy morning before: the tufts sway | mariae-himmelfahrt-de:lead,windy,morning,mild,18
 Morning after: the bundle hung up blossoms down | mariae-himmelfahrt-de:after,sunny,morning,mild,20
 Afternoon after: the bundles drying on the rail | mariae-himmelfahrt-de:after,cloudy,afternoon,mild,19
