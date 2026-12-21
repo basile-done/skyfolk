@@ -1,0 +1,26 @@
+// Skyfolk 0.3.2, calendar file "netherlands": the calendar facts of its holidays, built from src/seasons/ and src/entries/ by dev/build.mjs; do not edit.
+// skyfolk.js loads it from its own folder when a card follows this calendar, or names a show it does not know yet, and when the visual editor opens (docs/DECISIONS.md, "Show files").
+export const version = "0.3.2";
+export const calendar = "netherlands";
+export default [
+  {"id":"bevrijdingsdag-nl","name":"Bevrijdingsdag","date":["fixed",5,5,5,5],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
+  {"id":"bloemencorso-bollenstreek-nl","name":"Bloemencorso Bollenstreek","date":["weekdayOnOrAfter",4,17,6,1,0,[-1,-7]],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland","Noord-Holland"],"since":"0.3.1"},
+  {"id":"bloemencorso-zundert-nl","name":"Bloemencorso Zundert","date":["nthWeekday",9,0,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Noord-Brabant"],"since":"0.3.1"},
+  {"id":"carnaval-nl","name":"Carnaval","date":["westernEaster",-49,3],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Limburg","Noord-Brabant"],"since":"0.3.1"},
+  {"id":"dauwtrappen-nl","name":"Dauwtrappen","date":["westernEaster",39,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{"phases":["dawn","morning"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"dierendag-nl","name":"Dierendag","date":["fixed",10,4,10,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"driekoningen-nl","name":"Driekoningen zingen","date":["fixed",1,6,1,6],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Noord-Brabant"],"since":"0.3.0"},
+  {"id":"een-april-brielle-nl","name":"1 april in Brielle","date":["fixed",4,1,4,1],"cultures":["netherlands"],"parts":{"lead":{"days":1,"phases":["dusk","night"]},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland"],"since":"0.3.1"},
+  {"id":"ijsheiligen-nl","name":"IJsheiligen","date":["fixed",5,11,5,14],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
+  {"id":"kerst-nl","name":"Kerst","date":["fixed",12,25,12,26],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"koningsdag-nl","name":"Koningsdag","date":["fixedMoved",4,27,0,-1,1],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"leidens-ontzet-nl","name":"Leidens Ontzet","date":["fixed",10,3,10,3],"cultures":["netherlands"],"parts":{"lead":{"days":1,"phases":["dusk","night"]},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland"],"since":"0.3.0"},
+  {"id":"luilak-nl","name":"Luilak","date":["westernEaster",48,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Noord-Holland"],"since":"0.3.1"},
+  {"id":"martinstag-de","name":"Martinstag","date":["fixed",11,11,11,11],"cultures":["germany","netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
+  {"id":"midwinterhoorn-nl","name":"Midwinterhoornblazen","date":["weekdayOnOrAfter",11,27,0,1,0],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Overijssel","Gelderland"],"since":"0.3.0"},
+  {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"paasvuren-nl","name":"Paasvuren","date":["westernEaster",0,1],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Overijssel","Gelderland","Drenthe"],"since":"0.3.1"},
+  {"id":"pasen-nl","name":"Pasen","date":["westernEaster",0,2],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
+  {"id":"sinterklaas-nl","name":"Sinterklaas","date":["fixed",12,5,12,5],"cultures":["netherlands"],"parts":{"lead":{"days":7},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
+  {"id":"vierdaagse-nl","name":"De Vierdaagse","date":["nthWeekday",7,2,3,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Gelderland"],"since":"0.3.1"},
+];

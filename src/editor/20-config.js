@@ -423,7 +423,7 @@ const fold = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/
 // text for people: a region is never selected, filtered by or stored.
 const NATIONWIDE = "nationwide";
 const regionOf = (id) => {
-  const f = SHOW_FACTS.find((x) => x.id === id);
+  const f = showById(id);
   return f ? [].concat(f.region || []).filter((r) => typeof r === "string" && r) : [];
 };
 // "National", or "Regional · Maramureș" (the regions as plain text).

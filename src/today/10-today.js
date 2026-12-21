@@ -236,13 +236,13 @@ function todayLocale(hass) {
 
 // The card's state now: the data and its lines, from the Skyfolk card on
 // the page (or a stand-in, todaySource). Worked out again only when the day,
-// the config, the home's calendar (defaultCultures) or the weather and
-// phase change, not on every state update.
+// the config, the home's calendar (defaultCultures), the calendar files in
+// (CALENDARS.gen) or the weather and phase change, not on every state update.
 let TODAY_LAST = { key: null, w: null };
 function todayNow(host) {
   // sky: the card's sky as it plays (skyOn), so that a preview's sky:0 or sky:1 counts
   const src = todaySource(host._config || {}, host._hass), n = DAY.of(src._date()), cfg = { ...(src._config || {}), sky: skyOn(src) }, ctx = seasonCtx(src);
-  const key = JSON.stringify([n, cfg, defaultCultures(), { ...ctx, date: null }]);
+  const key = JSON.stringify([n, cfg, defaultCultures(), CALENDARS.gen, { ...ctx, date: null }]);
   if (key !== TODAY_LAST.key) TODAY_LAST = { key, w: whatsOn(n, cfg, ctx) };
   return TODAY_LAST.w;
 }

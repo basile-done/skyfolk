@@ -107,7 +107,7 @@ const SHOW = {
     this.arm();
   },
   // One active window. Resolves true when it has played (or was stopped).
-  // The show's file is loaded first (core/85-loader.js). A newer play() or
+  // The card's calendar files and the show's file are loaded first (core/85-loader.js). A newer play() or
   // stop() while it loads wins (ticket); after a load everything is looked
   // at again (the card, its config, the date, the weather may have changed).
   // A show whose file is not here is skipped like a date without a show.
@@ -119,6 +119,16 @@ const SHOW = {
     // weather or the time of day may change); after a playSeasonal(id) the
     // schedule goes on (arm() keeps a look that is already pending).
     const later = () => { if (fresh()) this.arm(id ? undefined : this.idleMs(owner._config)); return false; };
+    // The calendar files the card needs, before anything is decided
+    // (CALENDARS, core/85-loader.js): waited for only while one is loading;
+    // one that failed leaves its holidays out.
+    const facts = CALENDARS.card(owner, [id, URLP && URLP.season]);
+    if (facts) {
+      await facts;
+      if (!fresh()) return false;
+      owner = given || this.owner();
+      if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
+    }
     if (!id && !framedPage()) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
     // Shows that take turns: all their files are loaded, the pick's waited

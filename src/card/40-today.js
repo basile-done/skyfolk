@@ -42,13 +42,23 @@ class SkyfolkTodayCard extends HTMLElement {
     const bad = showsProblem(settingsGate(config).config);
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
     this._config = config;
+    this._facts();
     if (this._ui) this._ui.update();
   }
 
   set hass(hass) {
     this._hass = hass;
     homeFrom(hass);
+    this._facts();
     if (this._ui) this._ui.update();
+  }
+
+  // The calendar files of the card it reads (todaySource): what plays there
+  // today is worked out from them (CALENDARS, core/85-loader.js). It renders
+  // again when one comes in (calendarsArrived); one that failed leaves its
+  // holidays out. With reduced motion too: this card is text.
+  _facts() {
+    if (this.isConnected) CALENDARS.forCfg(todaySource(this._config || {}, this._hass)._config);
   }
 
   get hass() {
@@ -61,6 +71,7 @@ class SkyfolkTodayCard extends HTMLElement {
 
   connectedCallback() {
     SkyfolkTodayCard._live.add(this);
+    this._facts();
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._ui || this._loading) return;
     this._loading = true;

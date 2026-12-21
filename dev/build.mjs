@@ -4,18 +4,19 @@
 // visual editor dist/skyfolk-editor.js, the "what's on today" card
 // dist/skyfolk-today.js, one dist/skyfolk-show-<id>.js per
 // show, one dist/skyfolk-helpers-<family>.js per helper family and one
-// dist/skyfolk-about-<id>.js per show that has an about file
-// (docs/DECISIONS.md, "Show files", "Helper files", "About files" and
-// "Visual editor").
+// dist/skyfolk-about-<id>.js per show that has an about file and one
+// dist/skyfolk-calendar-<calendar>.js per calendar (docs/DECISIONS.md, "Show
+// files", "Helper files", "About files" and "Visual editor").
 //
 //   npm run build                         # -> dist/skyfolk.js + dist/skyfolk-editor.js + dist/skyfolk-today.js
 //                                         #    + dist/skyfolk-show-<id>.js + dist/skyfolk-helpers-<family>.js
-//                                         #    + dist/skyfolk-about-<id>.js
-//                                         #    (stale show, helper and about files removed)
+//                                         #    + dist/skyfolk-about-<id>.js + dist/skyfolk-calendar-<calendar>.js
+//                                         #    (stale show, helper, about and calendar files removed)
 //                                         #    + dev/BUILDER.md, the builder digest (dev/builder-digest.mjs)
 //   node dev/build.mjs --check            # exit 1 if a file of dist/ is stale, missing or left over
 //   npm run build:dev                     # -> dist-dev/skyfolk-dev.js, skyfolk-dev-editor.js, skyfolk-dev-today.js, skyfolk-dev-show-<id>.js,
-//                                         #    skyfolk-dev-helpers-<family>.js, skyfolk-dev-about-<id>.js, skyfolk-dev-selftest.js
+//                                         #    skyfolk-dev-helpers-<family>.js, skyfolk-dev-about-<id>.js, skyfolk-dev-calendar-<calendar>.js,
+//                                         #    skyfolk-dev-selftest.js
 //                                         #    (the dev build: git-ignored, never released)
 //   node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a test build with extra seasons
 //                                         #    (--entries tests/fixtures/entries: with extra entries)
@@ -25,9 +26,10 @@
 //   header.js                 the header comment ({{SEASONS}} becomes the list of show ids)
 //   core/*.js                 sky, art, calendar, cards, decorations, show, toolkit, registry, loader, scheduler
 //   card/*.js                 self-test loader, the card element, the __test export
-// Three lines of the core are generated: the calendar facts of every show
-// (SHOW_FACTS, core/80-seasons.js), taken by running each season file's
-// defineSeason in a Node sandbox (seasonFacts), the toolkit handed to show
+// Three lines of the core are generated: the calendar facts of the shows
+// that belong to no calendar, the everyday shows (SHOW_FACTS,
+// core/80-seasons.js), taken by running each season file's defineSeason in
+// a Node sandbox (seasonFacts), the toolkit handed to show
 // and helper files (kit, core/85-loader.js) and the one handed to the editor
 // file (editorKit, card/30-editor.js), and the one handed to the "what's on
 // today" card's file (todayKit, card/40-today.js).
@@ -71,8 +73,12 @@
 // that does not exist; a test-only season (--extra) has none.
 // Entries: entries/<id>.json, a show listed again under its own id, name,
 // date and parts (docs/DECISIONS.md, "Entries"; entryFacts below): no show
-// file, its facts in SHOW_FACTS after the shows', its own about file (the
-// build fails without it; a test-only entry, --entries, needs none).
+// file, its facts after the shows', its own about file (the build fails
+// without it; a test-only entry, --entries, needs none).
+// Calendar files: the facts of every holiday, one module per key of CULTURES
+// (skyfolk-calendar-<calendar>.js: its version, its calendar, the facts as
+// the default export; splitFacts), a holiday in two calendars in both. The
+// core loads them when it needs them (CALENDARS, core/85-loader.js).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,6 +106,11 @@ export const EDITOR_WARN_KB = 500; // a warning above this, not a failure; loade
 export const TODAY_WARN_KB = 32; // the same for the today file (20 until the about files: docs/DECISIONS.md, "Size budget")
 export const HELPER_WARN_KB = 40; // the same for each helper file
 export const ABOUT_WARN_KB = 10; // the same for each about file (docs/DECISIONS.md, "Size budget")
+// The calendar files (docs/DECISIONS.md, "Show files" and "Size budget"): a
+// warning in the build above this, and a failing unit test (tests/unit/facts.test.mjs).
+export const CALENDAR_LIMIT_KB = 16;
+// The calendar facts the core keeps itself (the everyday shows'): the same, far smaller.
+export const CORE_FACTS_LIMIT_KB = 4;
 // The editor file's name in each build (NAMES.editorFile in core/01-names.js).
 export const EDITOR_FILE = { release: "skyfolk-editor.js", dev: "skyfolk-dev-editor.js" };
 // The today file's name in each build (NAMES.todayFile).
@@ -501,15 +512,43 @@ export const isHelperFile = (name, prefix = "") => /^skyfolk(-dev)?-helpers-[a-z
 export const ABOUT_PREFIX = { release: "skyfolk-about-", dev: "skyfolk-dev-about-" };
 // An about file of the release, or of the dev build (prefix: of that build)?
 export const isAboutFile = (name, prefix = "") => /^skyfolk(-dev)?-about-[a-z][a-z0-9-]*\.js$/.test(name) && name.startsWith(prefix);
-// The show, helper and about files of the same build as these files (a
-// release build leaves a dev build's files alone, and the reverse).
-const mine = (files) => { const ch = files[0] && files[0].channel; return (n) => !!ch && (isShowFile(n, SHOW_PREFIX[ch]) || isHelperFile(n, HELPER_PREFIX[ch]) || isAboutFile(n, ABOUT_PREFIX[ch])); };
+// The calendar files' name prefix of each build (NAMES.calendarFile in core/01-names.js).
+export const CALENDAR_PREFIX = { release: "skyfolk-calendar-", dev: "skyfolk-dev-calendar-" };
+// A calendar file of the release, or of the dev build (prefix: of that build)?
+export const isCalendarFile = (name, prefix = "") => /^skyfolk(-dev)?-calendar-[a-z][a-z0-9-]*\.js$/.test(name) && name.startsWith(prefix);
+// The show, helper, about and calendar files of the same build as these files
+// (a release build leaves a dev build's files alone, and the reverse).
+const mine = (files) => { const ch = files[0] && files[0].channel; return (n) => !!ch && (isShowFile(n, SHOW_PREFIX[ch]) || isHelperFile(n, HELPER_PREFIX[ch]) || isAboutFile(n, ABOUT_PREFIX[ch]) || isCalendarFile(n, CALENDAR_PREFIX[ch])); };
+
+// The calendar facts of a build split between the core and the calendar
+// files (docs/DECISIONS.md, "Show files") → { core, calendars }: core, the
+// facts of the shows that name no calendar (the everyday shows; test-only
+// holidays without one), in file order; calendars, one list per calendar
+// (every key of CULTURES, an empty list too, in CULTURES' order) of the
+// holidays that name it, in file order. A holiday in two calendars is in
+// both files: a card loads only the files of the calendars it follows, and
+// the holiday must be there for either; the core adds it once (addFacts).
+// An entry's show is added to the entry's file when it is in no file of the
+// entry's calendars, so that the entry's code can be found (its show's file).
+export function splitFacts(facts, cultures) {
+  const core = facts.filter((f) => !f.cultures), calendars = {};
+  for (const c of Object.keys(cultures)) {
+    const own = facts.filter((f) => (f.cultures || []).includes(c));
+    for (const e of own.filter((f) => f.show)) {
+      const show = facts.find((f) => f.id === e.show);
+      if (show && show.cultures && !own.includes(show)) own.push(show);
+    }
+    calendars[c] = own;
+  }
+  return { core, calendars };
+}
 
 // The files of a build, as text: [{ name, text, channel?, id?, editor?,
-// today?, family?, about? }], the core first (its channel: "release" or "dev"), then the
+// today?, family?, about?, calendar? }], the core first (its channel: "release" or "dev"), then the
 // editor file (editor: true), the today file (today: true), then one show file per season (sorted, with
 // its id), then one helper file per family (sorted, with its family), then one about file per
-// show (sorted, about: the show's id). extra: more season folders (tests); dev:
+// show (sorted, about: the show's id), then one calendar file per key of CULTURES (in its
+// order, calendar: its key). extra: more season folders (tests); dev:
 // the dev build (stamp: its "+commit", default from git); single: one file
 // with every season inside (no show files; for dev/preview.html only);
 // aboutDir: the about files' folder (default src/about/; tests); entries:
@@ -548,6 +587,7 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
   // (the shows' facts, then the entries', after them)
   const shown = seasonFacts(seasons), listed = entryFacts(entries, shown), core = coreNames(), helpers = helperNames(core), hfiles = helperFiles();
   const facts = Object.defineProperty([...shown, ...listed], "aka", { value: { ...shown.aka, ...listed.aka } });
+  const split = splitFacts(facts, sandbox().real.CULTURES);
   const words = [...core, ...Object.values(helpers).flat()];
   const kitNames = core.filter((n) => [...seasons, ...hfiles].some((s) => namesUsed(read(s.file), [n]).length));
   // and one of the editor file: the shows' other names (editor/20-config.js)
@@ -555,7 +595,7 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
   if (edRaw.split(akaLine).length !== 2) throw new Error(`build: expected exactly one "${akaLine.trim()}" in src/editor/`);
   const edSrc = edRaw.replace(akaLine, () => `const SHOW_AKA = ${JSON.stringify(facts.aka)};\n`), edNames = namesUsed(edSrc, core), tdSrc = todaySource(), tdNames = namesUsed(tdSrc, core);
   const fill = {
-    "core/80-seasons.js": ["const SHOW_FACTS = [];\n", `const SHOW_FACTS = [\n${facts.map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\n`],
+    "core/80-seasons.js": ["const SHOW_FACTS = [];\n", `const SHOW_FACTS = [\n${split.core.map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\n`],
     "core/85-loader.js": ["const kit = () => ({});\n", `const kit = () => ({ ${kitNames.join(", ")} });\n`],
     "card/30-editor.js": ["const editorKit = () => ({});\n", `const editorKit = () => ({ ${edNames.join(", ")} });\n`],
     "card/40-today.js": ["const todayKit = () => ({});\n", `const todayKit = () => ({ ${tdNames.join(", ")} });\n`],
@@ -616,7 +656,14 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
       + `// ${main.name} loads it from its own folder only when the "what's on today" card's dialog opens on a day the show is due, or the visual editor opens its row (docs/DECISIONS.md, "About files").\n`
       + `export const version = ${JSON.stringify(v)};\nexport const id = ${JSON.stringify(a.id)};\nexport default ${JSON.stringify(a.data)};\n`,
   });
-  return [main, editor, today, ...seasons.map(show), ...hfiles.map(helper), ...abouts.map(about)];
+  const cprefix = CALENDAR_PREFIX[dev ? "dev" : "release"];
+  const calendar = ([c, list]) => ({
+    calendar: c, prefix: cprefix, name: `${cprefix}${c}.js`,
+    text: `// Skyfolk ${dev ? "dev " : ""}${v}, calendar file "${c}": the calendar facts of its holidays, built from src/seasons/ and src/entries/ by dev/build.mjs; do not edit.\n`
+      + `// ${main.name} loads it from its own folder when a card follows this calendar, or names a show it does not know yet, and when the visual editor opens (docs/DECISIONS.md, "Show files").\n`
+      + `export const version = ${JSON.stringify(v)};\nexport const calendar = ${JSON.stringify(c)};\nexport default [\n${list.map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\n`,
+  });
+  return [main, editor, today, ...seasons.map(show), ...hfiles.map(helper), ...abouts.map(about), ...Object.entries(split.calendars).map(calendar)];
 }
 
 // The core of a build as a string (the options of buildFiles).
@@ -651,10 +698,10 @@ export function staleFiles(dir, files) {
 }
 
 // The dev build and its self-test into dir (default dist-dev/), stamped
-// with stamp (default: from git) → { main, editor, today, selftest, shows, helpers, abouts, stamp }.
+// with stamp (default: from git) → { main, editor, today, selftest, shows, helpers, abouts, calendars, stamp }.
 export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
   const files = buildFiles({ dev: true, stamp }), paths = writeFiles(dir, files), of = (ok) => paths.filter((p, i) => ok(files[i]));
-  const out = { main: paths[0], editor: paths[1], today: paths[2], selftest: path.join(dir, path.basename(DEV_SELFTEST)), shows: of((f) => f.id), helpers: of((f) => f.family), abouts: of((f) => f.about), stamp };
+  const out = { main: paths[0], editor: paths[1], today: paths[2], selftest: path.join(dir, path.basename(DEV_SELFTEST)), shows: of((f) => f.id), helpers: of((f) => f.family), abouts: of((f) => f.about), calendars: of((f) => f.calendar), stamp };
   keep(out.selftest, read(SELFTEST));
   return out;
 }
@@ -717,7 +764,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(bad.length ? 1 : 0);
   } else if (args.includes("--dev")) {
     const o = writeDev();
-    console.log(`wrote ${path.relative(ROOT, o.main)}, ${path.relative(ROOT, o.editor)}, ${path.relative(ROOT, o.today)}, ${o.shows.length} show files, ${o.helpers.length} helper files, ${o.abouts.length} about files and ${path.relative(ROOT, o.selftest)} (dev build${o.stamp})`);
+    console.log(`wrote ${path.relative(ROOT, o.main)}, ${path.relative(ROOT, o.editor)}, ${path.relative(ROOT, o.today)}, ${o.shows.length} show files, ${o.helpers.length} helper files, ${o.abouts.length} about files, ${o.calendars.length} calendar files and ${path.relative(ROOT, o.selftest)} (dev build${o.stamp})`);
   } else if (args.includes("--test")) {
     const o = writeTestBuilds();
     console.log(`wrote ${path.relative(ROOT, o.main)} and ${path.relative(ROOT, o.fixtures)}, with their show and helper files`);
@@ -731,12 +778,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const digest = !opt("--out") && !extra.length && !entries.length ? builderDigest(ROOT) : null;
     files[0].name = path.basename(out);
     writeFiles(path.dirname(out), files);
-    const shows = files.filter((f) => f.id), hs = files.filter((f) => f.family), abs = files.filter((f) => f.about), ed = files.find((f) => f.editor), td = files.find((f) => f.today), gz = (t) => `${(zlib.gzipSync(t).length / 1024).toFixed(1)} KB`;
-    console.log(`wrote ${path.relative(process.cwd(), out)} (${kb(files[0].text)}, ${gz(files[0].text)} gzipped), ${ed.name} (${kb(ed.text)}, ${gz(ed.text)} gzipped), ${td.name} (${kb(td.text)}, ${gz(td.text)} gzipped), ${shows.length} show files next to it: ${shows.map((f) => `${f.id} ${kb(f.text)}`).join(", ")}; ${hs.length} helper files: ${hs.map((f) => `${f.family} ${kb(f.text)}`).join(", ")}; and ${abs.length} about files: ${abs.map((f) => `${f.about} ${kb(f.text)}`).join(", ") || "none"}`);
+    const shows = files.filter((f) => f.id), hs = files.filter((f) => f.family), abs = files.filter((f) => f.about), cals = files.filter((f) => f.calendar), ed = files.find((f) => f.editor), td = files.find((f) => f.today), gz = (t) => `${(zlib.gzipSync(t).length / 1024).toFixed(1)} KB`;
+    console.log(`wrote ${path.relative(process.cwd(), out)} (${kb(files[0].text)}, ${gz(files[0].text)} gzipped), ${ed.name} (${kb(ed.text)}, ${gz(ed.text)} gzipped), ${td.name} (${kb(td.text)}, ${gz(td.text)} gzipped), ${shows.length} show files next to it: ${shows.map((f) => `${f.id} ${kb(f.text)}`).join(", ")}; ${hs.length} helper files: ${hs.map((f) => `${f.family} ${kb(f.text)}`).join(", ")}; ${abs.length} about files: ${abs.map((f) => `${f.about} ${kb(f.text)}`).join(", ") || "none"}; and ${cals.length} calendar files: ${cals.map((f) => `${f.calendar} ${kb(f.text)}`).join(", ")}`);
     if (Buffer.byteLength(ed.text) > EDITOR_WARN_KB * 1024) console.warn(`warning: ${ed.name} is ${kb(ed.text)} (budget: ${EDITOR_WARN_KB} KB)`);
     if (Buffer.byteLength(td.text) > TODAY_WARN_KB * 1024) console.warn(`warning: ${td.name} is ${kb(td.text)} (budget: ${TODAY_WARN_KB} KB)`);
     for (const f of hs) if (Buffer.byteLength(f.text) > HELPER_WARN_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (budget: ${HELPER_WARN_KB} KB)`);
     for (const f of abs) if (Buffer.byteLength(f.text) > ABOUT_WARN_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (budget: ${ABOUT_WARN_KB} KB)`);
+    for (const f of cals) if (Buffer.byteLength(f.text) > CALENDAR_LIMIT_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (limit: ${CALENDAR_LIMIT_KB} KB; the unit tests fail above it)`);
     if (digest !== null) {
       keep(BUILDER, digest);
       console.log(`wrote ${BUILDER_REL} (${kb(digest)}, from the passages marked builder in the guides)`);

@@ -186,12 +186,31 @@ function fillEntries(s) {
     e.loaded = true;
   }
 }
-// The calendar facts of every show of this build, in file order. The build
-// (dev/build.mjs) writes them here from each show's own defineSeason, so the
-// core knows when every show is due without loading it; then those of every
-// entry (src/entries/, by id).
+// The calendar facts the core carries itself, in file order: those of the
+// everyday shows (they belong to no calendar) and of any holiday that names
+// none (test-only seasons). The build (dev/build.mjs) writes them here from
+// each show's own defineSeason. Every holiday of a calendar has its facts in
+// that calendar's file instead (skyfolk-calendar-<calendar>.js, NAMES.calendarFile),
+// which the core loads when it needs them (CALENDARS, core/85-loader.js;
+// docs/DECISIONS.md, "Show files") and adds with addFacts.
 const SHOW_FACTS = [];
-for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
+// Add calendar facts (a calendar file's list) to SEASONS: a show already
+// known (a holiday in two calendars, whose facts are in both files, or a
+// show whose code came first) is kept as it is, so it is known and plays
+// once. SEASONS is kept in one order whatever order the files arrive in:
+// the shows by id, then the entries (they name another show) by id.
+// → how many were added.
+function addFacts(list) {
+  let added = 0;
+  for (const f of Array.isArray(list) ? list : []) {
+    if (!f || typeof f.id !== "string" || SEASONS.some((s) => s.id === f.id)) continue;
+    SEASONS.push(fromFacts(f));
+    added++;
+  }
+  if (added) SEASONS.sort((a, b) => (a.show ? 1 : 0) - (b.show ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return added;
+}
+addFacts(SHOW_FACTS);
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
 // A switch on a group follows that group for good; a checkbox on a holiday
 // is that one holiday only. Groups, two per country and nothing smaller:
@@ -291,6 +310,31 @@ function groupsOf(list) {
 }
 // The groups a card follows (groupsOf its culturesOf).
 const followedGroups = (cfg) => groupsOf(culturesOf(cfg));
+// ---- which calendar files a card needs (CALENDARS, core/85-loader.js)
+// The calendars a card follows, a group of them or both halves (culturesOf:
+// its shows.cultures, a 0.3.0 card's Romania, else the home's calendar),
+// those of this build only (a key of CULTURES), in CULTURES' order.
+const calendarsOf = (cfg) => { const g = followedGroups(cfg); return Object.keys(CULTURES).filter((c) => !!g[c] && (g[c].national || g[c].regional)); };
+// The show ids a card names that SEASONS does not know yet: a holiday ticked
+// by hand (shows.holidays: true; an old seasons: entry that is not false),
+// its seasonal_preview and the picks given (sf_preview, playSeasonal), each
+// as its id ("craciun-ro:lead" → "craciun-ro"; an old id names its new
+// show). The core cannot tell their calendar without the files, so every
+// calendar file is loaded for them (CALENDARS.forCfg).
+function unknownIds(cfg, picks = []) {
+  const sh = cfg && isPlainMap(cfg.shows) ? cfg.shows : null, out = [];
+  const named = [
+    ...(sh && isPlainMap(sh.holidays) ? Object.keys(sh.holidays).filter((k) => sh.holidays[k] === true) : []),
+    ...(cfg && isPlainMap(cfg.seasons) ? Object.keys(cfg.seasons).filter((k) => cfg.seasons[k] !== false) : []),
+    ...(cfg && cfg.seasonal_preview ? [cfg.seasonal_preview] : []), ...picks,
+  ];
+  for (const x of named) {
+    if (typeof x !== "string" || !x) continue;
+    const id = showId(parsePick(x).id);
+    if (!showById(id) && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
 // Does a followed group contain holiday s? (groups: as groupsOf gives them)
 // A holiday in two calendars is in a group of either.
 const groupHas = (groups, s) => !isEveryday(s) && !!s.cultures && s.cultures.some((c) => !!groups[c] && groups[c][holidayKind(s)]);
