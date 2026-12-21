@@ -8,19 +8,20 @@
 // troop of children comes in on the card beside the house and stands in a
 // line facing the door, never on it and never on one another; one sequence
 // is the whole round (they arrive, the pot is rubbed and growls, they sing,
-// the door opens, three sweets into the bag, a wish, the troop walks off),
-// so a visitor who looks once sees all of it. The growl and the song are
+// the door opens, three sweets into the bag, a wish, the troop walks on past
+// the house and off at the far side, where the next round comes from), so a
+// visitor who looks once sees all of it. The growl and the song are
 // drawn as small marks, never as letters. At night a fourth child with a
 // pole of tin lids joins (one source: a small beat) and there are two houses.
 // With no cards to walk on the house stands on the bottom edge of the screen.
 // The small hours of the 31st (before its dawn) are not the evening of the
-// rounds: the plan has no scene then (the core cannot tell them from the
-// evening in a part limited to the phase night, so the show is due but
-// plays nothing).
-// Weather: hoods over the masks in rain, the wet skin growls less; one umbrella
-// for the clapper; snow on the heads; breath in a frost; a slip on ice; the
-// scarf ends in the wind; a storm shortens the round (one growl, the door
-// ajar); fog lights the lamp over the door.
+// rounds, but the core finds the show due then (a part limited to the phase
+// night): the quietest scene plays, the house with its door shut and the
+// troop only walking away from it.
+// Weather: hoods over the masks in rain, the wet skin growls in one line; one
+// umbrella for the clapper; snow on the heads; breath in a frost and one slip
+// on the walk in; the scarf ends in the wind; a storm shortens the round (a
+// short rub and song, the door ajar); in fog the marks are fainter.
 
 // ---- art
 const RP_PAL = {
@@ -56,12 +57,14 @@ const POSES = ["down", "down", "down", "down", "cheer", "slip", "down", "sing", 
 const FRAME_LEGS = [0, 1, 2, 3, 4, 5, 6, 6, 4, 6, 6, 6, 6, 6, 6];
 // Frames: 0-3 walk, 4 jump, 5 slip, 6 stand, 7 sing, 8 cheer, 9 raise the bag, 10-12 rub the reed, 13 clap, 14 bang the pole.
 const KIDS = {
-  pot: { W: 16, head: "cat", J: "Y", J2: "b", sc: "u", pc: "r", L: "u", F: "a" },
+  pot: { W: 16, head: "cat", J: "Q", J2: "b", sc: "u", pc: "r", L: "u", F: "a" },
   bag: { W: 14, head: "smile", J: "e", J2: "a", sc: "r", pc: "Y", L: "b", F: "k" },
   clap: { W: 12, head: "crown", J: "u", J2: "a", sc: "y", pc: "r", L: "a", F: "k" },
   fid: { W: 14, head: "beak", J: "r", J2: "d", sc: "w", pc: "Y", L: "e", F: "a" },
 };
-const NAMES = { pot: "pot-child", bag: "bag-child", clap: "clapper", fid: "fiddler" };
+// the leader's name, written out for the self-test's conformance check
+const LEADER = { name: "pot-child" };
+const NAMES = { pot: LEADER.name, bag: "bag-child", clap: "clapper", fid: "fiddler" };
 const kidFrame = (k, f) => {
   const g = grid(k.W, 17), [P, H] = pen(g), pose = POSES[f];
   HEADS[k.head].forEach((row, y) => [...row].forEach((c, x) => { if (c !== "." && x < k.W) P(x, y, c); }));
@@ -103,10 +106,11 @@ const kidFrame = (k, f) => {
 const kidFrames = (k) => Array.from({ length: 15 }, (_, f) => kidFrame(k, f));
 const KID = Object.fromEntries(Object.entries(KIDS).map(([n, k]) => [n, kidFrames(k)]));
 // The hood over the mask in rain: coat colour round the head's sides and top, the mask itself left clear (on the ringed grid: one pixel more each side).
+// The pot child's hood is one pixel narrower on the reed's side, so the hand on the reed and the reed stay in sight.
 const hoodOf = (k) => Array.from({ length: 15 }, () => {
   const g = grid(k.W + 2, 19), [P, H] = pen(g), beak = k.head === "beak";
-  const x0 = beak ? 3 : 4, x1 = beak ? 8 : 9; // the mask's columns on the ringed grid
-  for (let y = 4; y <= 9; y++) if (!(beak && y >= 6 && y <= 7)) { H(x0 - 2, x0 - 1, y, k.J); H(x1 + 1, x1 + 2, y, k.J); }
+  const x0 = beak ? 3 : 4, x1 = beak ? 8 : 9, r = k === KIDS.pot ? 1 : 2; // the mask's columns on the ringed grid
+  for (let y = 4; y <= 9; y++) if (!(beak && y >= 6 && y <= 7)) { H(x0 - 2, x0 - 1, y, k.J); H(x1 + 1, x1 + r, y, k.J); }
   H(x0 - 1, x1 + 1, 3, k.J);
   return out(g);
 });
@@ -129,7 +133,7 @@ const HOUSE0 = [0, 1, 2, 3, 4].map((f) => withExtras(houseFront(f, { shade: "H",
 const HOUSE = [...HOUSE0, ...HOUSE0.slice(2).map(flipDoor)];
 const HOUSE_LAMP = [17, 5]; // the lamp over the door, in px from the picture's top left
 
-// The marks: the growl (low wavy lines rolling out; 0, 1 two lines, 2, 3 one line for a wet skin), the song (a note), a sweet.
+// The marks: the growl (low wavy lines rolling out; 0, 1 two lines, 2, 3 one line: a wet skin, the pole of lids), the song (a note), a sweet.
 const GROWL = [
   ["..yy...yy..", ".y..y.y..y.", "y....y....y", "...........", "..yy...yy..", ".y..y.y..y.", "y....y....y"],
   ["..yy...yy..", "y..y.y..y..", "....y....y.", "...........", "y.yy...yy.y", "...y.y.y...", "....y.y...."],
@@ -155,18 +159,18 @@ const ART = {
 const sprites = lazyArt(ART);
 const SCARF_OF = { pot: "scarfU", bag: "scarfR", clap: "scarfY", fid: "scarfW" };
 // What each frame is.
-const KF = { stand: 6, sing: 7, cheer: 8, raise: 9, rub: [10, 11, 12, 11], clap: 13, bang: 14 };
+const KF = { stand: 6, slip: 5, sing: 7, cheer: 8, raise: 9, rub: [10, 11, 12, 11], clap: 13, bang: 14 };
 const HOUSE_FRAME = { shut: 0, ajar: 1, open: 2, arm: 3, wave: 4 };
-// the actor and decoration names, written out for the self-test's conformance check
-const HOUSE_DECOR = { id: "rp-house" }, LEADER = { name: "pot-child" };
+// the decoration's name, written out for the self-test's conformance check
+const HOUSE_DECOR = { id: "rp-house" };
 
 // ---- the story's choices (pure; the unit tests check it)
-//   scene: door (dusk), rounds (night, after dark) or none; the small hours of the
-//   31st and every phase of the day have none.
+//   scene: door (dusk), rounds (night, after dark), leaving (the small hours of the 31st:
+//   the door shut, the troop walking away) or none (the phases of the day, when the show is not due).
 //   kids: the troop in order, nearest the door first; houses: how many house fronts stand on cards.
 function plan(ctx) {
   const wild = WILD(ctx.family), f = ctx.family, wet = f === "rain" || f === "storm", small = smallHours(ctx);
-  const scene = small ? "none" : ctx.phase === "dusk" ? "door" : ctx.phase === "night" ? "rounds" : "none";
+  const scene = small ? "leaving" : ctx.phase === "dusk" ? "door" : ctx.phase === "night" ? "rounds" : "none";
   const night = scene === "rounds" && !wild;
   return {
     scene,
@@ -175,11 +179,12 @@ function plan(ctx) {
     hurry: wild,
     hood: wet || ctx.family === "exceptional",
     umbrella: wet, // for the clapper alone: the others' hands are full
-    marks: wet ? 2 : 4, // the growl's frames: the wet skin growls shorter
+    marks: wet ? 2 : 4, // the growl's frames: 0-3, or 2-3 alone (one line) for the wet skin
     rub: wild ? 1500 : 2000, // ms of rubbing before the song, 1.5 s at least
     song: wild ? 1800 : 3000,
     door: wild ? "ajar" : "open", // a storm opens the door a hand's width
-    lamp: lampsLit(ctx) || f === "fog",
+    lamp: lampsLit(ctx),
+    faint: f === "fog", // the marks fainter in the fog
     windy: windOf(ctx) >= 2,
   };
 }
@@ -206,7 +211,7 @@ function lineUp(lo, hi, door, widths, pref) {
 // The spot of a house on its card and its picture's extent: [x0, x1] and the spot.
 const houseSpot = (d, el) => d && !d.dead && d.data.spots.find((s) => s.el === el && s.cx != null);
 function housesFor(run, p) {
-  const S = sprites(), st = run.rp || (run.rp = { els: new Set(), turn: 0, side: 1 }), cards = DECOR.forPass(run.owner);
+  const S = sprites(), st = run.rp || (run.rp = { els: new Set(), turn: 0, side: -1 }), cards = DECOR.forPass(run.owner);
   if (cards.length < 2) return null;
   if (!st.d || st.d.dead) {
     let pool = upperCards(cards, 230, 0.85);
@@ -244,43 +249,74 @@ function kidActor(X, kind) {
 function mark(X, name, a, dx, dy, o = {}) {
   const { run, S, ctx } = X;
   if ((X.alive || 0) >= 5 || !a || !a.el || !a.el.isConnected || a.x < -500) return;
-  const sp = S[ctx.dark && S[`${name}Light`] ? `${name}Light` : name], ms = o.ms || 900, up = o.up || 16, drift = X.P.windy ? 10 : 0;
+  const sp = S[ctx.dark && S[`${name}Light`] ? `${name}Light` : name], ms = o.ms || 900, up = o.up || 16, drift = X.P.windy ? 10 : 0, top = X.P.faint ? 0.5 : 1;
   const x = Math.round(a.x + dx * (a.d || 1) - sp.w / 2), y = Math.round(Math.max(KEEP.y + 2, a.y - a.h + dy - sp.h));
   const el = frameEl(sp, o.frame || 0, 0, 0, { cls: `rp-${name}` });
   X.alive++;
   run.stage.appendChild(el);
   run.fx(el, [
     { transform: `translate(${x}px,${y}px) scale(.6)`, opacity: 0 },
-    { transform: `translate(${x + drift * 0.3}px,${y - Math.min(8, up)}px) scale(1)`, opacity: 1, offset: 0.25 },
+    { transform: `translate(${x + drift * 0.3}px,${y - Math.min(8, up)}px) scale(1)`, opacity: top, offset: 0.25 },
     { transform: `translate(${x + drift}px,${y - up}px) scale(1)`, opacity: 0 },
   ], { duration: ms, easing: "ease-out", fill: "both" }).finished.then(() => { X.alive--; el.remove(); }, () => { X.alive--; el.remove(); });
+}
+// Walk in to x1 facing face; with o.slip, slip once on the way (arms out, a slide with a wobble, the feet back).
+async function walkIn(X, m, x1, face, o = {}) {
+  const { C, leg, run } = X, a = m.a;
+  if (o.slip && Math.abs(x1 - a.x) > 80) {
+    if (!(await C.walk(a, leg.L, a.x + (x1 - a.x) * 0.4))) return false;
+    C.pose(a, KF.slip, face);
+    run.fx(a.el.sq, [0, -8, 7, -5, 3, 0].map((r) => ({ transform: `rotate(${r * face}deg)` })), { duration: 820, easing: "ease-in-out" });
+    const x0 = a.x;
+    a.x = x0 + face * SLIDE;
+    if (!(await C.move(a.el, [C.at(a, x0, a.y), C.at(a, a.x, a.y)], 650, "cubic-bezier(.2,.7,.3,1)")) || !(await C.wait(200))) return false;
+  }
+  return C.walk(a, leg.L, x1);
+}
+const SLIDE = 18, SLIP_MS = 1100; // the slide, and what it costs the walk (the next child starts that much later)
+// When each child of the troop starts from the same point: the one before has landed and walked
+// its own width and a gap away first (none drops onto another). → ms from the start, per child.
+function starts(X, kids, slip) {
+  const drop = X.leg.card ? Math.min(1000, 450 + X.leg.L.y * 0.6) : 0, out = [];
+  let t = 0;
+  kids.forEach((m, i) => {
+    if (i) t += drop + ((((kids[i - 1].w + m.w) / 2 + SLOT_GAP + 6) / m.a.speed) * 1000) + (i === 1 && slip ? SLIP_MS : 0);
+    out.push(Math.round(t));
+  });
+  return out;
 }
 // The whole round at one house.
 async function round(X, s, set, line) {
   const { C, run, P, S, leg } = X, face = line.face, kids = X.kids;
-  const outer = line.side < 0 ? leg.lo : leg.hi, out = line.side < 0 ? leg.lo - 40 : leg.hi + 40;
+  // the troop comes from the side the last one went off at (X.from); when the line stands on the other side, it walks
+  // on past the house front to its places, the child for the furthest place first
+  const from = X.from || line.side, cross = from !== line.side, dir = cross ? -face : face;
+  const outer = from < 0 ? leg.lo : leg.hi, out = from < 0 ? leg.lo - 40 : leg.hi + 40, far = line.side < 0 ? leg.hi : leg.lo;
   const hf = (f) => (f >= 2 && face > 0 ? f + 3 : f);
-  const k = X.look.hurry ? LOOKS.HURRY : 1;
+  const k = X.look.hurry ? LOOKS.HURRY : 1, wet = P.marks === 2;
   kids.forEach((m) => { m.a.speed = 62 * k; });
-  // arrive: the first child walks furthest; the rest follow one after another from the same side
-  const arrive = kids.map((m, i) => (async () => {
-    if (!(await C.wait(i * 650))) return false;
-    const ok = leg.card ? await C.drop(m.a, leg.L, outer, face) : (C.place(m.a, out, leg.L.y, face), true);
-    if (!ok || !(await C.walk(m.a, leg.L, line.xs[i]))) return false;
+  // arrive: the first child walks furthest (and on ice slips once); the rest follow one after another from the same side
+  const order = cross ? kids.map((m, i) => i).reverse() : kids.map((m, i) => i), at = starts(X, order.map((i) => kids[i]), X.look.slip);
+  const arrive = order.map((i, j) => (async () => {
+    const m = kids[i];
+    if (!(await C.wait(at[j]))) return false;
+    const ok = leg.card ? await C.drop(m.a, leg.L, outer, dir) : (C.place(m.a, out, leg.L.y, dir), true);
+    if (!ok || !(await walkIn(X, m, line.xs[i], dir, { slip: j === 0 && X.look.slip }))) return false;
     C.pose(m.a, KF.stand, face);
     return true;
   })());
   if ((await Promise.all(arrive)).some((g) => !g)) throw STOP;
   const by = (kind) => kids.find((m) => m.kind === kind), pot = by("pot"), bag = by("bag"), clap = by("clap"), fid = by("fid");
   await $(C.wait(400));
-  // the Rummelpott: a hand rubs the reed, the growl rolls out
-  for (let t = 0; t < P.rub; t += 520) run.later(t, () => mark(X, "growl", pot.a, 14, -8, { frame: t % 1040 ? 1 : 0, up: 14 }));
+  // the Rummelpott: a hand rubs the reed, the growl rolls out (two lines; one from a wet skin)
+  const growl = (n) => (wet ? 2 : 0) + (n % 2);
+  for (let t = 0; t < P.rub; t += 520) run.later(t, () => mark(X, "growl", pot.a, 14, -8, { frame: growl(t / 520), up: 14 }));
   await $(C.hold([[pot.a, KF.rub]], P.rub, 260));
   // the song: notes over the singers, the pot still growling, the door opens
   const beats = [C.hold([[pot.a, KF.rub], [bag.a, [KF.sing, KF.stand]], ...(clap ? [[clap.a, [KF.clap, KF.stand]]] : [])], P.song, 340)];
   if (fid) beats.push(C.hold([[fid.a, [KF.bang, KF.stand]]], P.song, 420));
   for (let t = 0; t < P.song; t += 600) {
-    run.later(t, () => mark(X, "growl", pot.a, 14, -8, { frame: (t / 600) % 2 ? 1 : 0, up: 14 }));
+    run.later(t, () => mark(X, "growl", pot.a, 14, -8, { frame: growl(t / 600), up: 14 }));
     kids.forEach((m, i) => { if (m.kind !== "fid" && (i + t / 600) % 2 === 0) run.later(t + 120, () => mark(X, "note", m.a, 2, -4, { frame: i % 2, up: 18, ms: 1200 })); });
   }
   if (fid) for (let t = 0; t < P.song; t += 840) run.later(t + 200, () => mark(X, "growl", fid.a, 12, 10, { frame: 2, up: 10 }));
@@ -311,11 +347,34 @@ async function round(X, s, set, line) {
   set(HOUSE_FRAME.ajar);
   await $(C.wait(500));
   set(HOUSE_FRAME.shut);
-  // on to the next house: the outermost child leaves first, the others behind it; never back over the house
+  // on to the next door: the troop walks on past the house front, along the card in front of it (nobody stops
+  // there), and off at the far side, the child nearest the door first and the others behind it at one pace
+  const away = kids.map((m, i) => (async () => {
+    if (!(await C.wait(i * 600))) return false;
+    if (!(await C.walk(m.a, leg.L, far))) return false;
+    return C.exit(m.a, face);
+  })());
+  await Promise.all(away);
+  return true;
+}
+// The small hours: the round is over; the door stays shut and the troop only walks away from it.
+async function leaving(X, line) {
+  const { C, leg } = X, kids = X.kids, back = line.side, outer = line.side < 0 ? leg.lo : leg.hi;
+  const k = X.look.hurry ? LOOKS.HURRY : 1;
+  kids.forEach((m) => { m.a.speed = 62 * k; });
+  // each comes in at its own place beside the house (never on another), already turned away from the door
+  for (const [i, m] of kids.entries()) {
+    if (leg.card) await $(C.drop(m.a, leg.L, line.xs[i], back));
+    else { C.place(m.a, line.xs[i], leg.L.y, back); m.a.el.style.opacity = "0"; await $(C.move(m.a.el, [{ opacity: 0 }, { opacity: 1 }], 400)); }
+    C.pose(m.a, KF.stand, back);
+    await $(C.wait(250));
+  }
+  await $(C.wait(600));
+  // away from the house: the outermost child first, the others behind it at one pace
   const away = [...kids].reverse().map((m, i) => (async () => {
     if (!(await C.wait(i * 600))) return false;
     if (!(await C.walk(m.a, leg.L, outer))) return false;
-    return C.exit(m.a, -face);
+    return C.exit(m.a, back);
   })());
   await Promise.all(away);
   return true;
@@ -323,16 +382,15 @@ async function round(X, s, set, line) {
 
 async function rummelpott(run, ctx) {
   const P = plan(ctx);
-  if (P.scene === "none") return run.sleep(2000);
+  if (P.scene === "none") return run.sleep(2000); // the phases of the day: the show is not due then
   if (!(await run.settle(1500))) return;
-  const S = sprites(), st = run.rp || (run.rp = { els: new Set(), turn: 0, side: 1 });
+  const S = sprites(), st = run.rp || (run.rp = { els: new Set(), turn: 0, side: -1 });
   st.turn++;
-  st.side = -st.side;
-  const side = st.side, d = housesFor(run, P);
+  const side = st.side, d = housesFor(run, P); // the side the last troop went off at: the next one comes from there
   // the card of this round's house: the houses take turns
   const spotsAll = d ? d.data.spots : [], cardEl = spotsAll.length ? spotsAll[(st.turn - 1) % spotsAll.length].el : null;
   const card = cardEl && DECOR.forPass(run.owner).find((c) => c.el === cardEl);
-  const X = { run, ctx, P, S, st, look: LOOKS.of(ctx), alive: 0 };
+  const X = { run, ctx, P, S, look: LOOKS.of(ctx), alive: 0 };
   let edgeEl = null;
   return castPass(run, { side, legs: card ? [cardLeg(card, side, 26)] : null, speed: 62, cycle: 480, stand: KF.stand, halt: () => { if (edgeEl) edgeEl.remove(); } }, async (C, lg) => {
     X.C = C;
@@ -357,7 +415,9 @@ async function rummelpott(run, ctx) {
     const line = lineUp(X.leg.lo, X.leg.hi, door, P.kids.map((k) => S[k].w), side);
     if (!line) return C.wait(1500);
     X.kids = P.kids.slice(0, line.n).map((k) => kidActor(X, k));
-    try { await round(X, s, set, line); } finally { set(HOUSE_FRAME.shut); if (edgeEl) edgeEl.remove(); }
+    X.from = side;
+    st.side = P.scene === "leaving" ? line.side : -line.side; // where this troop goes off
+    try { await (P.scene === "leaving" ? leaving(X, line) : round(X, s, set, line)); } finally { set(HOUSE_FRAME.shut); if (edgeEl) edgeEl.remove(); }
     return true;
   });
 }

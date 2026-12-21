@@ -1,6 +1,6 @@
 // Rummelpottlaufen: 31 December at dusk and after dark only, no lead-up, no
-// afterglow, nothing on 1 January; the scene of every phase (none in the
-// small hours and by day), the troop and the houses per phase, the plan in
+// afterglow, nothing on 1 January; the scene of every phase (the troop
+// leaving a shut door in the small hours, none by day), the troop and the houses per phase, the plan in
 // every weather, where the troop stands at a house at the left end, the
 // middle and the right end of its card in both directions, and the sprite
 // rules (masks and no face colour, the pot, the reed, the marks).
@@ -47,8 +47,9 @@ describe("Rummelpottlaufen on the calendar", () => {
 });
 
 describe("the story: a scene for every cell", () => {
-  test("dusk: the door; after dark (the evening): the rounds; the small hours and the day: nothing", () => {
-    assert.deepEqual(cells().map((c) => I.plan(c).scene), ["none", "none", "none", "none", "door", "rounds"]);
+  test("dusk: the door; after dark (the evening): the rounds; the small hours: the troop leaving a shut door; the day: nothing (not due)", () => {
+    assert.deepEqual(cells().map((c) => I.plan(c).scene), ["leaving", "none", "none", "none", "door", "rounds"]);
+    for (const c of all.filter((x) => x.phase === "night" && x.rising)) assert.deepEqual([I.plan(c).scene, I.plan(c).houses, I.plan(c).kids], ["leaving", 1, ["pot", "bag", "clap"]], c.family);
     assert.equal(I.plan(ctx({ phase: "night", rising: null })).scene, "rounds", "an unknown rising is the evening");
   });
   test("the troop: pot, bag, clapper, and at night after dark a fourth with the pole of lids; one house at dusk, two after dark", () => {
@@ -76,7 +77,7 @@ describe("weather and temperature", () => {
       else assert.deepEqual([p.hurry, p.door, p.song], [false, "open", 3000], c.family);
     }
   });
-  test("hoods over the masks in rain, storm and exceptional weather; the umbrella (the clapper's) in rain and storm; the wet skin growls shorter", () => {
+  test("hoods over the masks in rain, storm and exceptional weather; the umbrella (the clapper's) in rain and storm; the wet skin growls in one line", () => {
     for (const c of all) {
       const p = I.plan(c), wet = c.family === "rain" || c.family === "storm";
       assert.equal(p.hood, wet || c.family === "exceptional");
@@ -84,8 +85,9 @@ describe("weather and temperature", () => {
       assert.equal(p.marks, wet ? 2 : 4);
     }
   });
-  test("the lamp over the door is lit at dusk and after dark, and in fog; the wind drifts the marks", () => {
-    for (const f of ["clear", "fog", "snow"]) assert.equal(I.plan(ctx(wx(f))).lamp, true);
+  test("the lamp over the door is lit at dusk and after dark in every weather; the marks fainter in fog alone; the wind drifts the marks", () => {
+    for (const c of all.filter((x) => I.plan(x).scene !== "none")) assert.equal(I.plan(c).lamp, true, `${c.family} ${c.phase}`);
+    for (const c of all) assert.equal(I.plan(c).faint, c.family === "fog", c.family);
     assert.equal(I.plan(ctx({ ...wx("clear"), condition: "windy" })).windy, true);
     assert.equal(I.plan(ctx()).windy, false);
   });
@@ -177,6 +179,18 @@ describe("the art", () => {
     const F = I.HOUSE, flip = (r) => r.slice(0, 3) + [...r.slice(3, 15)].reverse().join("") + r.slice(15);
     for (const f of [2, 3, 4]) F[f].forEach((r, y) => assert.equal(F[f + 3][y], y < 2 ? r : flip(r), `${f} row ${y}`));
     for (const f of F) assert.ok(f.join("").includes("W"));
+  });
+  test("in rain the hood leaves the reed and the hand on it in sight; the reed's straw stands out from the coat", () => {
+    const hood = A.potHood.frames, ringed = (f, y, x) => hood[f][y + 1][x + 1];
+    for (const f of [6, 10, 11, 12]) {
+      for (let y = 2; y <= 8; y++) assert.equal(ringed(f, y, 11), ".", `the hood over the reed at row ${y}, frame ${f}`);
+      for (let y = 2; y <= 9; y++) assert.equal(ringed(f, y, 10), ".", `the hood over the hand's column at row ${y}, frame ${f}`);
+    }
+    assert.notEqual(I.KIDS.pot.J, "Y", "the coat is not the reed's straw yellow");
+    assert.notEqual(I.RP_PAL[I.KIDS.pot.J], I.RP_PAL.z);
+  });
+  test("the slip frame exists for every child (arms out, the feet apart)", () => {
+    for (const n of ["pot", "bag", "clap", "fid"]) assert.notDeepEqual(A[n].frames[I.KF.slip], A[n].frames[I.KF.stand], n);
   });
   test("the sprites are the four children with their snow and hood strips, the house, and the marks", () => {
     const kids = ["pot", "bag", "clap", "fid"];
