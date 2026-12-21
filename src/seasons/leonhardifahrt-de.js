@@ -424,14 +424,14 @@ const unload = (a) => { propDrop(a); a.carry = null; };
 // halted (it throws STOP through $).
 async function walkTo(C, a, L, xIn, x, face) {
   const d = Math.sign(x - xIn) || face;
-  $(await C.drop(a, L, xIn, d));
-  if (Math.abs(x - xIn) > 2) $(await C.walk(a, L, x));
+  await $(C.drop(a, L, xIn, d));
+  if (Math.abs(x - xIn) > 2) await $(C.walk(a, L, x));
   C.pose(a, a.carry ? FR.held : FR.stand, face);
   return true;
 }
 async function walkOut(C, a, L, xOut) {
-  if (Math.abs(xOut - a.x) > 2) $(await C.walk(a, L, xOut));
-  return $(await C.exit(a, Math.sign(xOut - a.x) || a.d));
+  if (Math.abs(xOut - a.x) > 2) await $(C.walk(a, L, xOut));
+  return await $(C.exit(a, Math.sign(xOut - a.x) || a.d));
 }
 // Without cards: a figure along the bottom edge.
 async function edgeWalk(X, kind, o = {}) {
@@ -477,14 +477,14 @@ function plaitScene(X) {
   return horseScene(X, {
     act: async (C, f) => {
       let n = D.st.plaits | 0;
-      if (n >= 4) return $(await C.hold([[f, FR.up]], 2200));
+      if (n >= 4) return await $(C.hold([[f, FR.up]], 2200));
       for (let k = 0; k < 2 && n < 4; k++) {
-        $(await C.hold([[f, [FR.fwd, FR.up]]], 1600, 400));
+        await $(C.hold([[f, [FR.fwd, FR.up]]], 1600, 400));
         n++;
         setHorse(X, { plaits: n });
         diaryMark(D, "plaits", n);
       }
-      return $(await C.hold([[f, FR.stand]], 700));
+      return await $(C.hold([[f, FR.stand]], 700));
     },
   });
 }
@@ -495,15 +495,15 @@ function bellsScene(X) {
     act: async (C, f, w, neck) => {
       if (w && !D.st.knot) { C.pose(w, FR.fwd); }
       if (fresh) {
-        $(await C.hold([[f, FR.up]], 900));
+        await $(C.hold([[f, FR.up]], 900));
         unload(f);
         setHorse(X, { bells: true });
         diaryMark(D, "belled");
       }
       C.pose(f, FR.fwd);
-      for (let k = 0; k < (fresh ? 2 : 1); k++) { const p = neck(); rise(run, run.stage, S.bell, p.x, p.y, { up: 20, ms: 1500, clear: true }); $(await C.wait(700)); }
-      if (w && !D.st.knot) { $(await C.hold([[w, [FR.fwd, FR.stand]]], 1200, 400)); setHorse(X, { knot: true }); diaryMark(D, "knot"); }
-      return $(await C.hold([[f, FR.stand]], 900));
+      for (let k = 0; k < (fresh ? 2 : 1); k++) { const p = neck(); rise(run, run.stage, S.bell, p.x, p.y, { up: 20, ms: 1500, clear: true }); await $(C.wait(700)); }
+      if (w && !D.st.knot) { await $(C.hold([[w, [FR.fwd, FR.stand]]], 1200, 400)); setHorse(X, { knot: true }); diaryMark(D, "knot"); }
+      return await $(C.hold([[f, FR.stand]], 900));
     },
   });
 }
@@ -512,19 +512,19 @@ function feedScene(X) {
   return horseScene(X, {
     carry: "armful",
     act: async (C, f, w, neck) => {
-      $(await C.hold([[f, FR.held]], 500));
+      await $(C.hold([[f, FR.held]], 500));
       unload(f);
       setHorse(X, { hay: true, pose: 1 });
       diaryMark(D, "fed");
-      $(await C.hold([[f, FR.stand]], 900));
+      await $(C.hold([[f, FR.stand]], 900));
       if (!D.st.unbelled) {
-        $(await C.hold([[f, FR.up]], 900));
+        await $(C.hold([[f, FR.up]], 900));
         const p = neck();
         rise(run, run.stage, S.bell, p.x, p.y, { up: 18, ms: 1400, clear: true });
         setHorse(X, { bells: false });
         diaryMark(D, "unbelled");
         carry(X, C, f, "strap");
-        $(await C.hold([[f, FR.held]], 800));
+        await $(C.hold([[f, FR.held]], 800));
       }
       return true;
     },
@@ -536,12 +536,12 @@ function restScene(X) {
     carry: fresh ? "folded" : null,
     act: async (C, f) => {
       if (fresh) {
-        $(await C.hold([[f, FR.up]], 900));
+        await $(C.hold([[f, FR.up]], 900));
         unload(f);
         setHorse(X, { blanket: true, pose: 2 });
         diaryMark(D, "rested");
       }
-      return $(await C.hold([[f, [FR.fwd, FR.stand]]], 1800, 600));
+      return await $(C.hold([[f, [FR.fwd, FR.stand]]], 1800, 600));
     },
   });
 }
@@ -622,7 +622,7 @@ async function ridePass(X) {
       }
     };
     const bells = ring();
-    if (P.early) $(await C.wait(P.early));
+    if (P.early) await $(C.wait(P.early));
     const pieces = [{ a: wagon, off: 0 }, { a: wheel, off: RIG.wheel }, { a: lead, off: RIG.lead }];
     const R = { pieces, wheels };
     const go = async (X0, X1, d, G, onHill) => {
@@ -631,7 +631,7 @@ async function ridePass(X) {
       pieces[3] = { a: hand, off: H ? H.off : RIG.hand, up: H ? H.up : () => RIG.board };
       const m = rollRig(X, C, R, X0, X1, d, G);
       if (H) H.poses(m.T, X0, X1);
-      $(await m.done);
+      await $(m.done);
       [wheel, lead].forEach((a) => C.pose(a, 4, d));
       return true;
     };
@@ -706,15 +706,15 @@ async function whipScene(X) {
 }
 async function crackRounds(X, C, M) {
   const { run, S, P } = X;
-  $(await C.wait(600));
+  await $(C.wait(600));
   for (let k = 0; k < P.rounds; k++) {
-    $(await C.hold(M.map((a) => [a, 7]), 360));
-    $(await C.hold(M.map((a) => [a, 8]), 360));
+    await $(C.hold(M.map((a) => [a, 7]), 360));
+    await $(C.hold(M.map((a) => [a, 8]), 360));
     M.forEach((a) => C.pose(a, 9));
     for (const a of M) { const p = actorAt(a.el); if (p) rise(run, run.stage, S.crack, p.x + p.d * 30, p.top + 14, { up: 14, ms: 900, dx: p.d * (X.wind >= 2 ? 6 : 2), clear: true }); }
-    $(await C.wait(380));
+    await $(C.wait(380));
   }
-  return $(await C.hold(M.map((a) => [a, FR.stand]), 700));
+  return await $(C.hold(M.map((a) => [a, FR.stand]), 700));
 }
 
 // ---- one sequence
