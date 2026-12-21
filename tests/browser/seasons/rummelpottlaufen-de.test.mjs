@@ -1,7 +1,7 @@
 // Rummelpottlaufen on the mock dashboard: at dusk the house front on a card,
 // the three masked children beside it, the pot rubbed (the hand on the reed),
 // the growl and the song as marks, the door opening and the sweets flying
-// into the bag, the troop on past the house and off at the far side; after
+// into the bag, the troop off at the side opposite the one it came on at; after
 // dark the fourth child with the pole and two houses on two cards; the
 // small hours: the door shut and the troop only walking away; the day plays
 // nothing; hoods, an umbrella and the one-line growl in rain, the door ajar
@@ -36,22 +36,31 @@ const install = (p) => p.evaluate(() => {
     return [r, T.cards().findIndex((c) => cx >= c.l && cx <= c.r && Math.abs(r.bottom - c.t) <= 10)];
   });
   // A recorder (every 40 ms from now): the frames of the growl marks, the marks' strongest opacity, the
-  // children's frames, the doors, the sweets, and on which side of the nearest house front (-1 left, 1 right)
-  // each child stood when the door opened, was last seen on its card, and was first seen in the next round.
+  // children's frames, the doors (the edge house's too), the sweets, the children seen; on which side of the
+  // nearest house front (-1 left, 1 right) each child was first seen on its card, last seen there, and first
+  // seen in the next round, and how often it crossed that house front; and how far (px) any child was
+  // seen beside the card of the nearest house (a flight over the other cards).
   window.__record = () => {
-    const R = (window.__rec = { potFrames: new Set(), kidFrames: new Set(), growlFrames: new Set(), growl: 0, note: 0, door: 0, sweet: 0, top: 0, stand: {}, last: {}, next: {}, gone: false });
+    const R = (window.__rec = { potFrames: new Set(), kidFrames: new Set(), growlFrames: new Set(), names: new Set(), growl: 0, note: 0, door: 0, edge: 0, sweet: 0, top: 0, first: {}, last: {}, next: {}, cross: {}, far: 0, gone: false });
     setInterval(() => {
       for (const a of __seen("pot-child")) R.potFrames.add(__frame(a.querySelector("img.st") || a));
       for (const n of ["pot-child", "bag-child", "clapper", "fiddler"]) for (const a of __seen(n)) {
+        R.names.add(n);
         R.kidFrames.add(__frame(a.querySelector("img.st") || a));
-        const r = __rect(a), cx = (r.left + r.right) / 2, sp = __spots().map(([b]) => (b.left + b.right) / 2).sort((u, v) => Math.abs(u - cx) - Math.abs(v - cx))[0];
-        if (sp == null || !__onCard(a)) continue;
-        const side = Math.sign(cx - sp);
+        const r = __rect(a), cx = (r.left + r.right) / 2, sp = __spots().map(([b, c]) => [(b.left + b.right) / 2, c]).sort((u, v) => Math.abs(u[0] - cx) - Math.abs(v[0] - cx))[0];
+        if (sp == null) continue;
+        const card = T.cards()[sp[1]];
+        if (card) R.far = Math.max(R.far, card.l - cx, cx - card.r);
+        if (!__onCard(a)) continue;
+        const side = Math.sign(cx - sp[0]);
+        if (!side) continue;
         if (R.gone) { if (!(n in R.next)) R.next[n] = side; continue; }
-        if (R.door >= 2 && !(n in R.stand)) R.stand[n] = side;
+        if (!(n in R.first)) R.first[n] = side;
+        if (n in R.last && R.last[n] !== side) R.cross[n] = (R.cross[n] || 0) + 1;
         R.last[n] = side;
       }
       if (R.door >= 2 && !__kids().length) R.gone = true;
+      R.edge = Math.max(R.edge, __frame(document.querySelector("#skyfolk-show .rp-edge")) || 0);
       for (const el of document.querySelectorAll("#skyfolk-show .rp-growl")) R.growlFrames.add(__frame(el));
       for (const el of document.querySelectorAll("#skyfolk-show .rp-growl, #skyfolk-show .rp-note")) R.top = Math.max(R.top, +getComputedStyle(el).opacity);
       R.growl = Math.max(R.growl, __marks("growl")); R.note = Math.max(R.note, __marks("note"));
@@ -84,16 +93,18 @@ const wholeRound = async (p) => {
 };
 
 describe("Rummelpottlaufen", () => {
-  h.test("dusk: a house front on a card; the whole round: the pot rubbed, the growl in two lines, the song, the door, the sweets, the wish, on past the house and off at the far side, and the next round from there", async (p) => {
+  h.test("dusk: a house front on a card; the whole round: the pot rubbed, the growl in two lines, the song, the door, the sweets, the wish, off at the side opposite the one it came on at (across the house once at most, no flight), and the next round from there", async (p) => {
     await wholeRound(p);
     await until(p, () => "pot-child" in __rec.next, null, 30000);
-    const r = await p.evaluate(() => ({ growl: [...__rec.growlFrames], top: __rec.top, stand: __rec.stand, last: __rec.last, next: __rec.next }));
+    const r = await p.evaluate(() => ({ growl: [...__rec.growlFrames], top: __rec.top, first: __rec.first, last: __rec.last, next: __rec.next, cross: __rec.cross, far: __rec.far }));
     assert.ok(r.growl.length && r.growl.every((f) => f === 0 || f === 1), `the dry growl: ${r.growl}`);
     assert.ok(r.top > 0.85, `the marks at full strength: ${r.top}`);
     for (const n of ["pot-child", "bag-child", "clapper"]) {
-      assert.ok(r.stand[n] && r.last[n], `${n} seen on the card: ${JSON.stringify(r)}`);
-      assert.equal(r.last[n], -r.stand[n], `${n} goes on past the house: off at the side opposite the one it stood on`);
+      assert.ok(r.first[n] && r.last[n], `${n} seen on the card: ${JSON.stringify(r)}`);
+      assert.equal(r.last[n], -r.first[n], `${n} goes off at the side opposite the one it came on at: ${JSON.stringify(r)}`);
+      assert.ok((r.cross[n] || 0) <= 1, `${n} crosses the house front ${r.cross[n]} times`);
     }
+    assert.ok(r.far <= 150, `a child seen ${r.far} px beside the house's card`);
     assert.equal(r.next["pot-child"], r.last["pot-child"], "the next round comes on from the side the troop went off at");
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dusk", rising: false }), timeout: 150000 });
 
@@ -132,6 +143,8 @@ describe("Rummelpottlaufen", () => {
     await until(p, () => __kids().length === 0, null, 30000);
     const r = await p.evaluate(() => ({ door: __rec.door, growl: __rec.growl, note: __rec.note, sweet: __rec.sweet, rub: [10, 11, 12].some((f) => __rec.potFrames.has(f)) }));
     assert.deepEqual(r, { door: 0, growl: 0, note: 0, sweet: 0, rub: false });
+    const far = await p.evaluate(() => __rec.far);
+    assert.ok(far <= 150, `they walk away, never thrown over the other cards: ${far} px beside the house's card`);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
 
   for (const phase of ["dawn", "morning", "afternoon"]) {
@@ -156,11 +169,15 @@ describe("Rummelpottlaufen", () => {
     assert.ok(g.length && g.every((f) => f === 2 || f === 3), `the wet growl: ${g}`);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "dusk", rising: false }), timeout: 90000 });
 
-  h.test("storm: a hurry, the door only ajar, no fourth child", async (p) => {
+  h.test("storm: the door only ajar over a whole round, no fourth child", async (p) => {
     await install(p);
+    await p.evaluate(() => __record());
     await until(p, () => __kids().length >= 3, null, 30000);
-    assert.equal(await ever(p, () => __kids().includes("fiddler"), 12000), false);
-    assert.equal(await ever(p, () => __doors().some((f) => f >= 2), 12000), false, "the door stays ajar");
+    await until(p, () => __kids().length === 0, null, 40000);
+    const r = await p.evaluate(() => ({ door: __rec.door, fid: __rec.names.has("fiddler"), sweet: __rec.sweet }));
+    assert.equal(r.fid, false, "no fourth child");
+    assert.ok(r.sweet > 0, "the round was played");
+    assert.equal(r.door, 1, "the door stays ajar");
   }, { mode: "window", cfg: cfg({ condition: "lightning-rainy", phase: "night", rising: false }), timeout: 90000 });
 
   h.test("fog: the growl and the song marks fainter", async (p) => {
@@ -188,13 +205,27 @@ describe("Rummelpottlaufen", () => {
       return { door: [box.left, box.right], kids: ["pot-child", "bag-child", "clapper"].flatMap((n) => __seen(n).map((a) => { const b = __rect(a); return [n, b.left, b.right]; })) };
     });
     for (const [n, l, rt] of r.kids) assert.ok(rt <= r.door[0] + 1 || l >= r.door[1] - 1, `${n} on the house`);
+    const kids = r.kids.slice().sort((a, b) => a[1] - b[1]);
+    for (let i = 1; i < kids.length; i++) assert.ok(kids[i][1] >= kids[i - 1][2] - 2, `${kids[i][0]} on ${kids[i - 1][0]}`);
   }, { mode: "window", viewport: PHONE, cfg: cfg({ condition: "sunny", phase: "dusk", rising: false }), timeout: 120000 });
 
   h.test("no cards: the house stands on the bottom edge and the troop plays the round beside it", async (p) => {
     await install(p);
-    await until(p, () => __kids().length >= 2, null, 30000);
-    assert.equal(await p.evaluate(() => T.decor("rp-house").length), 0);
-    assert.ok(await p.evaluate(() => !!document.querySelector("#skyfolk-show [data-sf-fixed] img")), "the house on the stage");
+    await p.evaluate(() => __record());
+    await until(p, () => !!document.querySelector("#skyfolk-show .rp-edge") && __kids().length === 3 && [10, 11, 12].some((f) => __rec.potFrames.has(f)), null, 40000);
+    const r = await p.evaluate(() => {
+      const b = document.querySelector("#skyfolk-show .rp-edge").getBoundingClientRect();
+      return { decor: T.decor("rp-house").length, house: [b.left, b.right, b.bottom], vh: innerHeight, kids: ["pot-child", "bag-child", "clapper"].flatMap((n) => __seen(n).map((a) => { const q = __rect(a); return [n, q.left, q.right, q.bottom]; })) };
+    });
+    assert.equal(r.decor, 0, "no house on a card");
+    assert.ok(Math.abs(r.house[2] - r.vh) <= 4, `the house on the bottom edge: ${r.house} vh ${r.vh}`);
+    assert.equal(r.kids.length, 3);
+    for (const [n, l, rt, bt] of r.kids) {
+      assert.ok(rt <= r.house[0] + 1 || l >= r.house[1] - 1, `${n} on the house: ${l}-${rt} vs ${r.house}`);
+      assert.ok(Math.abs(bt - r.vh) <= 8 && Math.min(Math.abs(l - r.house[1]), Math.abs(r.house[0] - rt)) <= 120, `${n} not beside the house: ${l}-${rt}, ${bt}`);
+    }
+    await until(p, () => __rec.edge >= 2, null, 20000);
+    await until(p, () => __rec.sweet > 0, null, 20000);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dusk", rising: false }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
 
   h.test("on its real dates (this show alone): dusk on 31 December 2027", async (p) => {

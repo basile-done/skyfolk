@@ -110,7 +110,7 @@ describe("where the troop stands", () => {
         assert.ok(b <= door(x0)[0] || a >= door(x0)[1], `a child on the house: ${a} ${b} ${door(x0)}`);
         assert.ok(a >= lo - 18 && b <= hi + 18, `off the card: ${a} ${b}`);
       }
-      for (let i = 1; i < boxes.length; i++) assert.ok(Math.abs(boxes[i][0] - boxes[i - 1][0]) >= 0 && (L.side < 0 ? boxes[i][1] <= boxes[i - 1][0] : boxes[i][0] >= boxes[i - 1][1]), `children overlap at ${i}`);
+      for (let i = 1; i < boxes.length; i++) assert.ok((L.side < 0 ? boxes[i][1] <= boxes[i - 1][0] : boxes[i][0] >= boxes[i - 1][1]), `children overlap at ${i}`);
       assert.equal(L.face, -L.side, "they face the house");
       assert.ok(L.xs.every((x) => (L.side < 0 ? x < door(x0)[0] : x > door(x0)[1])), "all on one side");
     }
