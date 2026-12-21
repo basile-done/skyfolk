@@ -195,9 +195,10 @@ describe("the build: entries/<id>.json", () => {
   test("the fixture entry is read", () => {
     assert.deepEqual(entryFiles([FIXTURE_ENTRIES]).map((e) => e.id), ["test-sundays-rs"]);
   });
-  test("the fixtures build carries the fixture entry: in the calendar facts after the shows, its aka in the editor's search, and it plays test-hello's code", () => {
-    const dir = path.dirname(BUILDS.fixtures), core = fs.readFileSync(BUILDS.fixtures, "utf8");
-    assert.match(core, /\{"id":"test-sundays-rs","name":"Test Sundays","date":\["weekdaysBefore",7,7,0,\[2,1\],1\],"cultures":\["serbia"\],.*"show":"test-hello","variant":"sundays"\}/);
+  test("the fixtures build carries the fixture entry: in its calendar's file after the shows, its aka in the editor's search, and it plays test-hello's code", () => {
+    const dir = path.dirname(BUILDS.fixtures), serbia = fs.readFileSync(path.join(dir, `${T.names.calendarFile}serbia.js`), "utf8");
+    assert.doesNotMatch(fs.readFileSync(BUILDS.fixtures, "utf8"), /"id":"test-sundays-rs"/, "not in the core: its calendar's file has it");
+    assert.match(serbia, /\{"id":"test-sundays-rs","name":"Test Sundays","date":\["weekdaysBefore",7,7,0,\[2,1\],1\],"cultures":\["serbia"\],.*"show":"test-hello","variant":"sundays"\}/);
     assert.equal(fs.existsSync(path.join(dir, `${T.names.showFile}test-sundays-rs.js`)), false, "no show file of its own");
     assert.match(fs.readFileSync(path.join(dir, "skyfolk-editor.js"), "utf8"), /"test-sundays-rs":\["Test nedelje"\]/);
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", `
