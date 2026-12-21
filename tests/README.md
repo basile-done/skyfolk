@@ -11,7 +11,8 @@ sources into `tests/.build/` (git-ignored; `node dev/build.mjs --test` or
 themselves, except where `SF_PREBUILT=1` says they are written already).
 Each test build is a folder like an install: the core, its show and helper
 files and a copy of `dist/skyfolk-selftest.js` (the card loads them all from
-its own folder):
+its own folder; `tests/.build/` also holds `.inputs.json`, the stamp that
+lets the review tools reuse it, `tools/README.md`):
 
 - `tests/.build/`: `skyfolk.js` and its show and helper files, the shipped set of
   seasons (byte for byte what `npm run build` writes to `dist/`);

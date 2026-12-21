@@ -467,6 +467,9 @@ From [SEASONS.md, "Step by step"](SEASONS.md#step-by-step):
    `node --test tests/unit/about.test.mjs` holds it against your code.
 8. Write `tools/links/<id>.txt`: one `<label> | <tokens>` line per moment
    worth checking by eye (format: `tools/README.md`, "Shooting a test link").
+   Then shoot the whole file in one command,
+   `node tools/shoot.mjs --links=<id> /tmp/shots/<id> --phone=<n,n,n>`, and
+   after a fix only the lines it touched, with `--only=<n,n,…>` (same section).
 9. Commit the five files only, one commit per show:
    `Add the <Public name> show (<Calendar>)` (an entry:
    `Add the <Public name> entry (<Calendar>)`). Report (see the end).
@@ -542,21 +545,41 @@ From [tools/README.md, "Shooting a test link"](../tools/README.md#shooting-a-tes
 ```
 
 The label says what the moment should show; the tokens go into
-`sf_preview`. To take screenshots of one link on the test mock dashboard
-(needs `npm ci` once, for Playwright):
+`sf_preview`. To look at a show, shoot its whole links file in one command
+on the test mock dashboard (needs `npm ci` once, for Playwright), three of
+its lines also at phone width:
+
+```sh
+node tools/shoot.mjs --links=<id> /tmp/shots/<id> --phone=<n,n,n>
+```
+
+After a fix, shoot again only the lines the fix touched, in one command
+(their numbers counted from 1, as in the file):
+
+```sh
+node tools/shoot.mjs --links=<id> /tmp/shots/<id> --only=<n,n,…>
+```
+
+Not one command per link. The one-link form is for a token string that is
+not in the file yet:
 
 ```sh
 node tools/shoot.mjs "craciun-ro:day,snowy,night,freezing,-8" /tmp/shots/christmas-night
 node tools/shoot.mjs "unu-iunie-ro:day,windy,afternoon" /tmp/shots/kite 390 3,7,12   # phone width
 ```
 
-It builds the card first (`tests/.build/skyfolk.js`, about half a minute);
-with `SF_PREBUILT=1` it uses that build as it is, for runs after the first
-when `src/` has not changed since.
+It builds the card first (`tests/.build/skyfolk.js`, about half a minute)
+only when `src/`, `dist/skyfolk-selftest.js`, `package.json` or the build
+code changed since the build that is there, or something else wrote over
+it (a content hash in `tests/.build/.inputs.json`); otherwise it reuses
+that build. It prints which in one line (`shoot.mjs` on stderr, so that
+one link's stdout stays its info JSON). `SF_PREBUILT=1` uses the
+build there as it is, unchecked.
 
 **A whole links file in one run** (`--links=<id>`, or a path): the card is
-built once and every line is shot in a fresh page of the same browser, each
-into `<outDir>/<nn>-<label>/` (the line's number and the start of its label):
+built at most once and every line is shot in a fresh page of the same
+browser, each into `<outDir>/<nn>-<label>/` (the line's number and the start
+of its label):
 
 ```sh
 node tools/shoot.mjs --links=hanukkah-us /tmp/shots/hanukkah                  # every link
@@ -571,10 +594,12 @@ scene. With `--links` also:
 | --- | --- | --- |
 | `--only=<n,n,…>` | every line | only those lines (counted from 1, blank and `#` lines skipped) |
 | `--phone=<n,n,…>` | none | those lines also at 390 px, in the same folder (`w390-*.png`, `info-w390.json`) |
-| `--jobs=<n>` | `1` | scenes playing at once, each in its own page; on a busy machine keep 1, since the shows run on the real clock |
+| `--jobs=<n>` | `1` | scenes playing at once, each in its own page. Keep 1 for review pictures: the shows run on the real clock, and with 4 at once on a four-core machine about one picture in eight lands at another moment of the story than with 1 (a walker further along, the rain at another step) |
 
 It prints one line per scene (its info file, `ok` or its first error) as
-it finishes. A scene takes as long as its last time (26 s by default).
+it finishes. A scene takes as long as its last time (26 s by default), so
+a links file of 16 lines plus 3 at phone width takes about 8 minutes, in
+one browser.
 
 Each run writes one PNG per time and `info.json` (look, view, viewport, scale,
 the font the demo was set in, and the strip text, actors, things fixed to the

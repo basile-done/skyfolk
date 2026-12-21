@@ -59,9 +59,12 @@ the customs and props, and a sensitivity block.
    temperature band.
 2. Build the show from your design, following `dev/BUILDER.md` and
    `dev/SEASONS.md`, "Step by step".
-3. Shoot every line of your links file and look at every picture yourself
-   (`tools/README.md`, "Shooting a test link"). Keep the pictures in the
-   hand-back folder, never in the repository.
+3. Shoot your whole links file in one command, three of its lines also at
+   phone width (`--links=<id> --phone=<n,n,n>`), and look at every picture
+   yourself. After a fix, shoot again only the lines it touched, in one
+   command (`--only=<n,n,…>`); not one command per link (`tools/README.md`,
+   "Shooting a test link"). Keep the pictures in the hand-back folder,
+   never in the repository.
 
 ## Commits
 
@@ -87,8 +90,9 @@ the customs and props, and a sensitivity block.
 - [ ] Every rule of `dev/BUILDER.md` holds for every show of the batch;
       `git diff --stat origin/main...HEAD` lists only their files.
 - [ ] The tests `dev/BUILDER.md` names pass, run in their quiet forms.
-- [ ] Every link was shot and looked at, at desktop and for some at phone
-      width.
+- [ ] Every link was shot and looked at: the whole links file in one
+      command, three lines also at phone width, and after each fix only the
+      lines it touched, with `--only`, in one command.
 - [ ] The branch is pushed to `test/<batch>` through the hook, or, where
       the word list is missing, handed back unpushed as the brief says.
 - [ ] The test output (the summary lines of each run) and the report are

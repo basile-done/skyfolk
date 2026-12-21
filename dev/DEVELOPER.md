@@ -970,7 +970,8 @@ on `export` and `import.meta`, and could not load the show files).
 The tests never load `dist/`: they build `src/` into `tests/.build/`
 (git-ignored) first (`writeTestBuilds()` in dev/build.mjs, `npm run
 build:test`). Each test build is a folder like an install, the core with its
-show and helper files and a copy of the self-test: `tests/.build/` (the shipped set),
+show and helper files and a copy of the self-test (`tests/.build/` also holds
+`.inputs.json`, the stamp that lets the review tools reuse it: `tools/README.md`): `tests/.build/` (the shipped set),
 `tests/.build/fixtures/` (plus `tests/fixtures/seasons/`) and
 `tests/.build/dev/` (the dev build). `tests/unit/build.test.mjs` checks that
 the committed files of `dist/` equal the build, the core and every show and

@@ -14,15 +14,17 @@
 //   node tools/shoot.mjs "unu-iunie-ro:day,sunny,afternoon,22" /tmp/shots/kite --demo=outside
 //   node tools/shoot.mjs --links=hanukkah-us /tmp/shots/hanukkah --phone=4,7,16
 //
-// It builds the card from src/ (tests/.build/skyfolk.js; under SF_PREBUILT=1
-// it uses that build as it is), serves this repository on 127.0.0.1, opens
+// It builds the card from src/ into tests/.build/skyfolk.js, unless that
+// build is already of the current src/ and build code (a content hash in
+// tests/.build/.inputs.json; under SF_PREBUILT=1 it uses the build as it is,
+// unchecked), serves this repository on 127.0.0.1, opens
 // tests/browser/mock/index.html?sf_preview=<tokens> in headless Chromium
 // (viewport <width> x <height>), and saves one PNG per time (seconds after
 // load) into <outDir>, plus info.json with the strip text, the actors, fixed
 // things and decorations seen at each time, the look, the font and any page
 // or console errors. With --links it does that for every line of a links
 // file (tools/links/<id>.txt, or a path), each scene in a fresh page of the
-// same browser, into <outDir>/<nn>-<label>/; the card is built once for all.
+// same browser, into <outDir>/<nn>-<label>/; the card is built at most once.
 // The demo look is a realistic dashboard (tests/browser/mock/demo/); the
 // plain look is the empty tiles of the test suites, where `cols` sets the
 // number of tile columns per section (default 2).
@@ -32,7 +34,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { launch, openMock } from "../tests/browser/lib/browser.mjs";
 import { serve, ROOT } from "../tests/browser/lib/server.mjs";
-import { writeMainTestBuild } from "../dev/build.mjs";
+import { ensureMainTestBuild } from "../dev/build.mjs";
 import { seen, demoFont } from "./shot-info.mjs";
 
 const args = process.argv.slice(2), flags = {};
@@ -103,8 +105,13 @@ async function shoot(env, job) {
   return info;
 }
 
-if (process.env.SF_PREBUILT !== "1") writeMainTestBuild(); // the mock loads tests/.build/skyfolk.js
-else if (!fs.existsSync(path.join(ROOT, "tests", ".build", "skyfolk.js"))) bad("SF_PREBUILT=1 but tests/.build/skyfolk.js is not built: run without it once");
+// the mock loads tests/.build/skyfolk.js: built again only when src/ or the build
+// changed (dev/build.mjs, ensureMainTestBuild); the line goes to stderr, since
+// one link's stdout is its info JSON
+if (process.env.SF_PREBUILT !== "1") {
+  const t = Date.now(), { built } = ensureMainTestBuild();
+  console.error(built ? `card built (${Math.round((Date.now() - t) / 1000)} s)` : "card unchanged since the last build: reused");
+} else if (!fs.existsSync(path.join(ROOT, "tests", ".build", "skyfolk.js"))) bad("SF_PREBUILT=1 but tests/.build/skyfolk.js is not built: run without it once");
 const server = await serve(), browser = await launch(), env = { browser, url: server.url };
 if (!batch) console.log(JSON.stringify(await shoot(env, jobs[0]), null, 1));
 else {
