@@ -3,7 +3,7 @@
 Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
 behind the whole dashboard: the colours and the animated layers (clouds, rain,
 snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 130 small pixel-art shows
+temperature and the time of day. Around holidays, 136 small pixel-art shows
 play on the dashboard cards themselves: presents by the tree at Christmas,
 the ball dropping at New Year, trick-or-treating at Halloween, the egg hunt
 at Easter. Characters walk on the card tops, jump from card to card and
@@ -14,7 +14,7 @@ nights without a holiday. More calendars are planned.
 | Calendar | Holiday shows | Regional shows |
 | --- | --- | --- |
 | Netherlands (`netherlands`) | 20 | 10 |
-| Germany (`germany`) | 19 | 10 |
+| Germany (`germany`) | 25 | 13 |
 | United States (`usa`) | 30 | 20 |
 | Romania (`romania`) | 26 | 8 |
 | France (`france`) | 8 | 0 |
@@ -397,6 +397,7 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 
 | Id | Show | When |
 | --- | --- | --- |
+| `sternsinger-de` | Sternsinger, the star singers: three children crowned as kings, with a star on a pole and a collecting tin, sing at each door and chalk the year and C+M+B over it; the blessing stays the next day | 5–7 Jan (day 6 Jan) |
 | `vogelhochzeit-de` | Vogelhochzeit (the Sorbs of Lusatia, in Saxony and Brandenburg): an empty plate on the windowsill on the eve, filled with pastry birds and sweets by the morning, the magpie bride and the raven groom leading the birds' wedding | 24–25 Jan (day 25 Jan) |
 | `biikebrennen-de` | Biikebrennen (the North Frisian islands and coast of Schleswig-Holstein): brushwood and old Christmas trees piled up by the sea, the speech, the beacon lit on the evening of the 21st, a kale supper, the ashes the next day | 20–22 Feb (day 21 Feb) |
 | `karneval-de` | Karneval: ties cut, street parades, Rosenmontag, the straw doll taken away, purses washed on Ash Wednesday | Thursday before Lent to Ash Wednesday (Western Easter − 52 to − 46) |
@@ -412,9 +413,14 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `fronleichnam-de` | Fronleichnam, Corpus Christi (Baden-Württemberg, Bavaria, Hesse, North Rhine-Westphalia, Rhineland-Palatinate and Saarland): petals plucked and sorted by colour the day before, a carpet of flowers laid at sunrise between young birches, the procession under its canopy crossing it | The day before and Corpus Christi, the day at dawn and in the morning only (day Western Easter + 60) |
 | `siebenschlaefer-de` | Siebenschläfertag: a dormouse lays today's sky out as a seven-week forecast | 27 Jun |
 | `friedensfest-de` | Friedensfest (Augsburg in Bavaria): the long table carried onto the square before dawn, the city sharing the food it brought, the children's living peace sign in the afternoon, the table cleared and carried away | 8 Aug |
+| `mariae-himmelfahrt-de` | Mariä Himmelfahrt, the Assumption (Bavaria and Saarland): herbs gathered and bound round a tall mullein the day before, the bundles carried to church to be blessed, the bundle hung up to dry the day after | 14–16 Aug (day 15 Aug) |
 | `weltkindertag-de` | Weltkindertag, World Children's Day (the western states and Thuringia): the same show as Kindertag | 20 Sep |
+| `erntedank-de` | Erntedank, harvest thanksgiving: the harvest crown bound from four grains and trimmed with flowers and ribbons the day before, the crown on the farm wagon, the procession and the gifts, the crown on the square | Saturday and first Sunday of October (day the first Sunday of October) |
+| `leonhardifahrt-de` | Leonhardifahrt (Upper Bavaria): manes plaited and bells hung at dawn, painted wagons drawn by four horses climbing round St Leonard's chapel on its hill, the whips cracked in rhythm, the horses fed and blanketed at night | 6 Nov |
 | `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk, the bonfire where he shares his cloak, bread men (also in the Dutch calendar) | 10–11 Nov (day 11 Nov) |
+| `nikolaus-de` | Nikolaus: two boots polished and set out on the eve, filled in the night, found in the morning, then St Nicholas in bishop's cloak and mitre calls with his book and gives each child a small bag | 5–6 Dec (day 6 Dec) |
 | `weihnachten-de` | Weihnachten: the Advent wreath and calendar, baking, the tree dressed on the 24th, children waiting at the closed door until the candles are lit, the goose on the 25th | 22–26 Dec (days 24–26 Dec) |
+| `rummelpottlaufen-de` | Rummelpottlaufen (Schleswig-Holstein and Lower Saxony): masked children go from door to door, growl the Rummelpott, sing, and are thanked with sweets | 31 Dec, at dusk and at night only |
 | `silvester-de` | Silvester: lucky charms set out, doughnuts with one filled with mustard, metal pouring, glasses raised and small fireworks at midnight, a quiet first of January | 31 Dec – 1 Jan |
 
 **United States** (`usa`):
