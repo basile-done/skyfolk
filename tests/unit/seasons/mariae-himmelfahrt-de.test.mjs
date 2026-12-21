@@ -75,6 +75,23 @@ describe("Mariä Himmelfahrt: the plan", () => {
     assert.equal(I.plan(ctx("day", 3)).jug, 0, "the afternoon starts with the bundles still in the hand");
     assert.equal(I.plan(ctx("day", 3), { home: true }).jug, 2, "once put in the jug they stay there");
     assert.equal(I.plan(ctx("lead", 0), { basket: true }).basket, true);
+    assert.equal(I.plan(ctx("after", 3)).pinch, false);
+    assert.equal(I.plan(ctx("after", 3), { pinch: true }).pinch, true, "the pinch taken stays taken");
+  });
+  test("with only two tufts (one herb card) dawn picks one and the morning the other: each picks something real", () => {
+    assert.deepEqual([I.plan(ctx("lead", 1), {}, 2).picked, I.plan(ctx("lead", 1), {}, 2).picks], [0, 1]);
+    assert.deepEqual([I.plan(ctx("lead", 2), {}, 2).picked, I.plan(ctx("lead", 2), {}, 2).picks], [1, 2]);
+    assert.deepEqual([I.plan(ctx("lead", 2), { picked: 1 }, 2).picked, I.plan(ctx("lead", 2)).picks], [1, 4]);
+    assert.equal(I.plan(ctx("lead", 2), { picked: 3 }, 2).picked, 2, "never more picked than there are tufts");
+    assert.deepEqual([0, 1, 2].map((n) => I.basketFrame(n, false, 2)), [0, 1, 2], "two of two fill the basket");
+  });
+  test("the bundle is in the hand only where they arrive with it; everywhere else it is taken from the jug", () => {
+    const want = { first: true, church: true, rest: true };
+    for (const part of ["lead", "day", "after"]) for (let c = 0; c < 6; c++) {
+      const p = I.plan(ctx(part, c));
+      assert.equal(p.carry, !!want[p.scene], `${part} ${c} ${p.scene}`);
+    }
+    assert.equal(I.plan(ctx("day", 3), { home: true }).carry, false, "once in the jug, they come home empty-handed");
   });
   test("every weather and band: a scene for every cell, the hearth only in a storm on the day after, the tufts' look by the weather", () => {
     for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const part of ["lead", "day", "after"]) for (let c = 0; c < 6; c++) {
@@ -120,6 +137,23 @@ describe("Mariä Himmelfahrt: where the figures stand", () => {
       for (let i = 1; i < q.length; i++) assert.ok(Math.abs(q[i] - q[i - 1]) >= 24 + 6, `${s} ${i}`);
     }
     assert.equal(I.queueAt(480, 1, [28, 20, 28], card).length, 1, "no room behind at the card's end: one alone");
+  });
+  test("the church's queue: on its side of the box, its end behind the last spot, on the card", () => {
+    for (const q of [1, -1]) {
+      const Q = I.queueOf({ x0: 270, x1: 330 }, card, q, [28, 20, 28]);
+      assert.ok(Q, `${q}`);
+      assert.ok(clear(Q.front, 28, { x0: 270, x1: 330 }), `clear of the church: ${q}`);
+      assert.equal(Q.spots.length, 3);
+      assert.ok((Q.far - Q.spots[2]) * q >= 24, `the end behind the last: ${q}`);
+      assert.ok(Q.far >= card.l && Q.far <= card.r);
+    }
+    assert.equal(I.queueOf({ x0: 104, x1: 176 }, card, -1, [28]), null, "no room on the side of the card's end");
+  });
+  test("the way back is the way in walked the other way, from the church, cut to its length", () => {
+    const legs = [{ x0: 10, x1: 150, y: 100 }, { x0: 180, x1: 320, y: 140 }, { x0: 300, x1: 440, y: 200 }];
+    const b = I.wayBack(legs, 200);
+    assert.deepEqual(b.map((L) => [L.x0, L.x1, L.y]), [[440, 300, 200], [320, 180, 140]]);
+    assert.equal(I.wayBack(legs, 1000).length, 3);
   });
   test("an obstacle is never stood on and never crossed", () => {
     const b = { x0: 200, x1: 220 }, other = { x0: 236, x1: 256 };

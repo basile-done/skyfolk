@@ -22,13 +22,14 @@
 // dark grey skirt, S straw (the sun hat), P robe, p its folds; Q herb
 // green, q light green, x silver (wormwood, mullein leaves), T stems, O and
 // Z the dry green and yellow; W plaster, V the room's wall, R roof tiles, B
-// wood, K the dark doorway, I a lit window, X wicker, c the cloth.
+// wood, K the dark doorway, I a lit window, X wicker, c the cloth, C the
+// jug's light clay.
 const MH_PAL = {
   ...PAL,
   H: "#6b4423", J: "#4a78c0", G: "#2f5a3a", Y: "#a7a7ab", L: "#9f86c6", D: "#4b4b55", S: "#e0c27a",
   P: "#ece7da", p: "#bdb6a6",
   Q: "#4f8a3a", q: "#8fc062", x: "#b9c6b2", T: "#6f8a3e", O: "#8a8445", Z: "#c39a3c",
-  W: "#efe5cf", V: "#d8c39c", R: "#a2523a", B: "#8a5a32", K: "#3a2f2c", I: "#ffd98a", X: "#c49a5c", c: "#e9e2cf",
+  W: "#efe5cf", V: "#d8c39c", R: "#a2523a", B: "#8a5a32", K: "#3a2f2c", I: "#ffd98a", X: "#c49a5c", c: "#e9e2cf", C: "#e6b985",
 };
 const CH_PAL = { ...PAL, U: "#f1ece0", V: "#9b4a32", K: "#3b3030", L: "#ffd98a", C: "#6b5a48" };
 const HE_PAL = { ...PAL, ...EMBER, M: "#9a958e", N: "#5f5b57" };
@@ -206,7 +207,8 @@ function house(lit) {
 const HOUSE = [house(false), house(true)];
 // Where things sit in the house (art px of the house sprite, unflipped).
 const AT = { jug: [27, 17], bind: [26, 5], small: [24, 10], hung: [15, 5], hungSmall: [22, 5], basket: [14, 22], lamp: [24, 19] };
-const JUG = ["lllll", ".lBl.", "lllll", ".lll."];
+// The jug, light clay: the lip of its spout on the left, the handle's loop on the right.
+const JUG = ["CCCCC.", ".CCCCC", ".CCC.C", ".CCCC."];
 const LAMP = [".k.", "kIk", "kkk"];
 // The church (churchRows, helper family church: the plain cross on the
 // tower, the door at the tower's foot), 30 × 28.
@@ -240,17 +242,23 @@ const SCENE = {
   day: ["ready", "first", "church", "rest", "home", "home"],
   after: ["waiting", "waiting", "hang", "drying", "drying", "drying"],
 };
-const CARRY = ["ready", "first", "church", "rest", "home", "waiting", "hang"];
+// The scenes the figures arrive in with the bundle in the hand (the walk to
+// church, the way home); everywhere else it stands in the jug or hangs, and
+// a beat takes it from there.
+const CARRY = ["first", "church"];
 const KIDS = { dew: false, gather: false, basket: false, ready: false, bind: true, bound: true, first: true, church: true, rest: true, home: true, waiting: false, hang: true, drying: true };
 // What a sequence plays, from the part, the cell, the weather and what the
-// date has seen (seen: picked tufts, binds, hangs, basket, home).
-function plan(ctx, seen = {}) {
+// date has seen (seen: picked tufts, binds, hangs, basket, home, pinch);
+// n: the tufts on this dashboard's cards (4, or 2 with one herb card).
+function plan(ctx, seen = {}, n = 4) {
   const c = cell(ctx), part = SCENE[ctx.part] ? ctx.part : "day", f = ctx.family, wet = f === "rain" || f === "storm";
   const binds = Math.min(2, seen.binds || 0), hangs = Math.min(2, seen.hangs || 0);
   let scene = SCENE[part][c];
   if (scene === "bind" && binds >= 2) scene = "bound";
   if (scene === "hang" && hangs >= 2) scene = "drying";
-  const picked = Math.min(4, scene === "gather" ? Math.max(2, seen.picked || 0) : scene === "dew" || scene === "basket" ? seen.picked || 0 : 4);
+  // dawn picks the first half of the tufts there are, the morning the rest
+  const half = Math.ceil(n / 2), had = Math.min(n, seen.picked || 0);
+  const picked = scene === "gather" ? Math.max(half, had) : scene === "dew" || scene === "basket" ? had : n;
   let jug = 0, hung = 0;
   if (part === "lead") jug = scene === "bound" ? 2 : scene === "bind" ? binds : 0;
   else if (part === "day") jug = scene === "ready" || scene === "home" || (scene === "rest" && seen.home) ? 2 : 0;
@@ -259,8 +267,8 @@ function plan(ctx, seen = {}) {
     scene, cell: c, part,
     child: c > 0 && KIDS[scene] && !(c === 5 && scene !== "church"),
     elder: scene === "church",
-    carry: CARRY.includes(scene),
-    picked, jug, hung, dry: part === "after" && c >= 3,
+    carry: CARRY.includes(scene) || (scene === "rest" && !seen.home),
+    picked, picks: scene === "dew" ? half : n, jug, hung, dry: part === "after" && c >= 3, pinch: part === "after" && !!seen.pinch,
     basket: scene === "basket" && !!seen.basket,
     lamp: lampsLit(ctx),
     hearth: part === "after" && f === "storm",
@@ -270,8 +278,6 @@ function plan(ctx, seen = {}) {
     full: scene === "church",
   };
 }
-// Picked per sequence: two at dawn, the rest in the morning.
-const PICKS = { dew: 2, gather: 4 };
 // Where a figure w px wide stands beside a box (x0..x1) on a card (l..r)
 // on side s (±1): 6 px clear of the box, inside the card, clear of every
 // obstacle ({ x0, x1 }); null where it does not fit.
@@ -307,8 +313,8 @@ function rolesOf(cards) {
 }
 // The tufts on the herb cards: two on each, at 0.18 and 0.82 of the card.
 const tuftPlan = (n) => KINDS.slice(0, Math.min(4, n * 2)).map((kind, i) => ({ kind, card: Math.floor(i / 2), frac: i % 2 ? 0.82 : 0.18 }));
-// The basket's frame: covered in the wet, else by what is picked.
-const basketFrame = (picked, cover) => (cover ? 3 : picked >= 3 ? 2 : picked >= 1 ? 1 : 0);
+// The basket's frame: covered in the wet, else by what is picked of n tufts (full from three quarters).
+const basketFrame = (picked, cover, n = 4) => (cover ? 3 : picked * 4 >= n * 3 ? 2 : picked >= 1 ? 1 : 0);
 
 // ---- the decorations
 // The house: the box is mirrored so the room (its working side) faces the
@@ -337,15 +343,19 @@ function layHouse(run, S, st, el) {
     },
   });
 }
-// The church with the priest beside its door, mirrored as the house is:
-// unflipped the priest stands left of the tower (box.side -1).
+// The church with the priest beside its door: the door and the queue face
+// the side the walkers can come in from over the cards (sideFor, chosen
+// once, when it is first drawn), else the larger free part of the card.
+// Unflipped the priest stands left of the tower (box.side -1).
 function layChurch(run, S, st, el) {
-  const ch = S.church, pr = S.priest, w = ch.w + 4 + pr.w;
+  const ch = S.church, pr = S.priest, w = ch.w + 4 + pr.w, cards = DECOR.forPass(run.owner);
   st.church = run.decorate({
     id: "mh-church", zone: "centre-top", at: 0.5, w, h: ch.h, inset: 8, sink: 2, pick: onCardEl(el), grow: (b) => fadeIn(b, 900),
-    data: { priest: true },
+    data: { priest: true, side: 0 },
     draw: (box) => {
-      const c = box.card, flip = c.r - (box.x + box.w) > box.x - c.l;
+      const c = box.card, room = c.r - (box.x + box.w) > box.x - c.l ? 1 : -1;
+      if (!box.data.side) box.data.side = sideFor(run, cards, box, room);
+      const flip = box.data.side > 0;
       box.flip = flip; box.side = flip ? 1 : -1;
       const px0 = flip ? w - pr.w : 0, cx0 = flip ? 0 : pr.w + 4;
       box.el.innerHTML = frameHtml(ch, 0, cx0, 0, { flip, attrs: 'data-k="church"' })
@@ -372,8 +382,14 @@ function layHearth(run, S, st, el) {
 // A scene that finds no room on its card: the sequence strolls along the bottom edge instead.
 const NOROOM = Object.freeze({ noroom: true });
 const unlay = (st, k) => { if (propLive(st[k], true)) DECOR.retire(st[k]); st[k] = null; };
-function setup(run, S, P, st) {
-  const own = ownCard(run), cards = blankFirst(byTop(DECOR.forDecor(run.owner), (c) => c.width >= 170 && c.el !== own), { w: 90, up: 56 });
+// The cards' parts (rolesOf), kept while those cards stay; new cards lay
+// everything anew. The house and the church go on the first card wide
+// enough for them and a queue of three (as blank above as the first card),
+// else on the first.
+function rolesNow(run, st) {
+  const own = ownCard(run), spot = { w: 90, up: 56 }, all = blankFirst(byTop(DECOR.forDecor(run.owner), (c) => c.width >= 170 && c.el !== own), spot);
+  const need = spotNeed(spot), blank = (c) => !need || !blankCost(c, need);
+  const wide = all.find((c) => c.width >= 240 && blank(c) === blank(all[0])), cards = wide ? [wide, ...all.filter((c) => c !== wide)] : all;
   const els = cards.map((c) => c.el);
   if (!st.roles || [st.roles.main, ...st.roles.herbs].some((e) => e && !els.includes(e))) {
     ["house", "church", "hearth"].forEach((k) => unlay(st, k));
@@ -381,6 +397,9 @@ function setup(run, S, P, st) {
     st.tufts = null;
     st.roles = rolesOf(cards);
   }
+  return st.roles;
+}
+function setup(run, S, P, st) {
   const R = st.roles, one = R.herbs[0] === R.main;
   const herbs = P.part === "lead" && (["dew", "gather"].includes(P.scene) || !one);
   const wantHouse = R.main && !["first", "church"].includes(P.scene) && !(one && ["dew", "gather"].includes(P.scene));
@@ -391,7 +410,7 @@ function setup(run, S, P, st) {
   if (!herbs && st.tufts) { st.tufts.forEach((t) => propLive(t.d, true) && DECOR.retire(t.d)); st.tufts = null; }
   if (P.hearth && R.hearth && R.hearth !== R.main) { if (!propLive(st.hearth, true)) layHearth(run, S, st, R.hearth); } else unlay(st, "hearth");
   if (propLive(st.house, true)) {
-    Object.assign(st.house.data, { jug: P.jug, big: true, bind: -1, hung: P.hung, dry: P.dry, pinch: false, basket: P.basket, lamp: P.lamp });
+    Object.assign(st.house.data, { jug: P.jug, big: true, bind: -1, hung: P.hung, dry: P.dry, pinch: P.pinch, basket: P.basket, lamp: P.lamp });
     DECOR.redraw(st.house);
   }
   if (propLive(st.church, true)) setDecor(st.church, "priest", true);
@@ -412,7 +431,7 @@ function person(X, kind) {
 // the back hand (the basket); null lets go.
 function holdIn(m, key, sp, f, grip) {
   if (m.pins[key]) { m.pins[key].el.remove(); m.pins[key] = null; }
-  if (!sp) return;
+  if (!sp) { if (key === "bundle") m.a.carry = null; return; }
   m.pins[key] = { el: wearFrame(m.a.el, sp, 0, 0, key, f), sp, grip };
   placePins(m, m.f != null ? m.f : F.stand);
 }
@@ -443,8 +462,6 @@ function siteOf(run, d) {
   const c = DECOR.forPass(run.owner).find((k) => k.el === b.card.el) || b.card;
   return { b: { x0: b.x, x1: b.x + b.w }, side: b.side || 1, box: b, c, L: { c, x0: c.l + 4, x1: c.r - 4, y: c.top - (c.cap ? 2 : 0) } };
 }
-// A point in the house sprite (art px, unflipped) in viewport px.
-const housePt = (box, ax, ay, w = 0) => ({ x: box.x + mx(box, ax, w) + w / 2, y: box.y + (ay + 1) * 2 - 2 });
 
 // ---- the scenes
 // At the house: the woman (and the girl behind her) fade in beside the
@@ -461,7 +478,8 @@ async function atHouse(X, beat) {
   await $(fadeInAt(X, go[0], L, spots[0], face, P.carry ? F.still : F.stand));
   if (go[1]) await $(fadeInAt(X, go[1], L, spots[1], face, P.carry ? F.still : F.stand));
   await LOOKS.within(go.map((m) => m.a.el), () => beat(go, site, spots));
-  for (const m of go.slice().reverse()) await goOut(X, m, L, first.s);
+  // one already gone (the woman, out at the hearth) is not walked out again
+  for (const m of go.slice().reverse()) if (!m.gone) await goOut(X, m, L, first.s);
   return true;
 }
 async function pinch(X, m, site) {
@@ -470,8 +488,9 @@ async function pinch(X, m, site) {
   // the pinch from the bundle: from the peg when it hangs, else from the jug
   const d = st.house.data;
   await hold(X, m, d.hung ? F.reach : F.bind, 900);
-  if (d.hung) propSet(run, st.house, { pinch: true }, false);
+  if (d.hung) { propSet(run, st.house, { pinch: true }, false); diaryMark(X.D, "pinch"); }
   await fadeOutAt(X, m);
+  m.gone = true; // she has left the house: atHouse does not walk her out again
   const spot = standAt(H.b, H.c, m.a.w - 4, null, []), x = spot && besideAt({ x0: H.b.x0 - 18, x1: H.b.x1 + 18 }, H.c, m.a.w - 4, spot.s);
   if (x == null) return true;
   C.place(m.a, x, H.L.y, -spot.s);
@@ -501,8 +520,8 @@ const SCENES = {
   },
   // Dawn and morning of the lead: she picks the tufts still whole, beside
   // each, and leaves with the basket fuller.
-  async dew(X) { return gather(X, PICKS.dew); },
-  async gather(X) { return gather(X, PICKS.gather); },
+  async dew(X) { return gather(X, X.P.picks); },
+  async gather(X) { return gather(X, X.P.picks); },
   // The afternoon of the lead: the binding at the table, then into the jug.
   async bind(X) {
     const { P, st, run } = X;
@@ -532,7 +551,6 @@ const SCENES = {
   async ready(X) {
     const { st, run } = X;
     return atHouse(X, async ([m]) => {
-      holdIn(m, "bundle", null);
       await hold(X, m, F.bind, 900);
       propSet(run, st.house, { big: false }, false);
       carryBundle(X, m);
@@ -549,7 +567,7 @@ const SCENES = {
   async rest(X) {
     const { st, run, P } = X;
     return atHouse(X, async ([m, k]) => {
-      if (P.jug) { holdIn(m, "bundle", null); if (k) holdIn(k, "bundle", null); return hold(X, m, F.look, 2200); }
+      if (!P.carry) return hold(X, m, F.look, 2200);
       await hold(X, m, F.bind, 700);
       holdIn(m, "bundle", null);
       propSet(run, st.house, { jug: 1 }, false);
@@ -564,7 +582,6 @@ const SCENES = {
   // Dusk and evening of the day: a look at the bundles in the jug.
   async home(X) {
     return atHouse(X, async ([m, k]) => {
-      holdIn(m, "bundle", null); if (k) holdIn(k, "bundle", null);
       if (k) pose(X, k, 9);
       await hold(X, m, F.look, 2000);
       return hold(X, m, F.stand, 700);
@@ -573,29 +590,33 @@ const SCENES = {
   // The small hours and dawn after: the bundles still in the jug.
   async waiting(X) {
     return atHouse(X, async ([m], site) => {
-      holdIn(m, "bundle", null);
       await hold(X, m, F.look, 2200);
       if (X.P.hearth) await pinch(X, m, site);
       return true;
     });
   },
-  // The morning after: a bundle from the jug onto the peg, blossoms down.
+  // The morning after: a bundle from the jug up to the peg rail: she
+  // reaches up, it turns blossoms down in her hand and hangs from its peg.
   async hang(X) {
     const { st, run, S, C } = X;
     return atHouse(X, async ([m, k], site) => {
-      holdIn(m, "bundle", null);
       if (k) pose(X, k, 9);
-      const d = st.house.data, small = d.hung >= 1, box = site.box;
+      const d = st.house.data, small = d.hung >= 1, grip = small ? [2, 8] : [3, 12];
       await hold(X, m, F.bind, 800);
       propSet(run, st.house, small ? { jug: 0 } : { big: false }, false);
-      holdIn(m, "bundle", small ? S.small : S.bundle, small ? 0 : TIED, small ? [2, 8] : [3, 12]);
+      holdIn(m, "bundle", small ? S.small : S.bundle, small ? 0 : TIED, grip);
       await hold(X, m, F.still, 900);
       pose(X, m, F.reach);
+      const pin = m.pins.bundle.el, turn = (r) => `rotate(${r}deg)`;
+      pin.style.transformOrigin = `${(grip[0] + 1) * 2 + 1}px ${(grip[1] + 1) * 2 + 1}px`;
+      await $(C.move(pin, [{ transform: turn(0) }, { transform: turn(180) }], 600, "ease-in-out"));
+      await $(C.wait(300));
+      await $(C.move(pin, [{ transform: turn(180), opacity: 1 }, { transform: turn(180), opacity: 0 }], 300));
       holdIn(m, "bundle", null);
-      const at = small ? AT.hungSmall : AT.hung, sp = small ? S.hungSmall : S.hung, to = housePt(box, at[0], at[1] + 19, sp.w);
-      await $(C.toss(small ? S.small : S.bundle, small ? 0 : TIED, handPt(m), { x: to.x, y: to.y }, 10, 650, { spin: 180 }));
       propSet(run, st.house, { hung: d.hung + 1, jug: small ? 0 : 1 }, false);
       diaryMark(X.D, "hangs", (X.D.st.hangs || 0) + 1);
+      const b = firstBox(st.house), e = b && b.el.querySelector(`[data-k="${small ? "hung2" : "hung"}"]`);
+      if (e) await $(C.move(e, [{ opacity: 0 }, { opacity: 1 }], 400));
       await hold(X, m, F.look, 1600);
       if (X.P.hearth) await pinch(X, m, site);
       return true;
@@ -604,7 +625,6 @@ const SCENES = {
   // Afternoon to evening after: they look up at the bundles drying.
   async drying(X) {
     return atHouse(X, async ([m, k], site) => {
-      holdIn(m, "bundle", null);
       if (k) pose(X, k, 9);
       await hold(X, m, F.look, 2400);
       if (X.P.hearth) await pinch(X, m, site);
@@ -617,12 +637,13 @@ const SCENES = {
 async function gather(X, n) {
   const { C, P, st, run, S } = X, list = (st.tufts || []).filter((t) => propLive(t.d, true));
   if (!list.length) throw NOROOM;
-  const m = person(X, "woman");
-  let picked = P.picked;
-  holdIn(m, "basket", S.basket, basketFrame(picked, P.cover), [3, 1]);
+  const m = person(X, "woman"), all = list.length;
+  // what is picked is what the cards show picked; the basket fills only with a real pick
+  let picked = list.filter((t) => t.s.frame === T_PICKED).length;
+  holdIn(m, "basket", S.basket, basketFrame(picked, P.cover, all), [3, 1]);
   const todo = list.filter((t) => t.s.frame !== T_PICKED).slice(0, Math.max(0, n - picked));
   let at = null;
-  const visit = async (t) => {
+  const visit = async (t, pick) => {
     const site = siteOf(run, t.d), s = t.s;
     if (!site || s.x0 == null) return;
     const obst = list.filter((o) => o !== t && o.s.el === s.el && o.s.x0 != null).map((o) => ({ x0: o.s.x0, x1: o.s.x0 + S[o.kind].w }));
@@ -636,49 +657,119 @@ async function gather(X, n) {
       await $(C.drop(m.a, L, spot.x, -spot.s));
     }
     at = { el: s.el, L, s: spot.s };
+    if (!pick) return hold(X, m, F.look, 1800, -spot.s);
     await hold(X, m, F.stoop, 1000, -spot.s);
     spotFrame(t.d, s, T_PICKED);
     picked++;
     diaryMark(X.D, "picked", Math.max(X.D.st.picked || 0, picked));
-    holdIn(m, "basket", S.basket, basketFrame(picked, P.cover), [3, 1]);
+    holdIn(m, "basket", S.basket, basketFrame(picked, P.cover, all), [3, 1]);
     await hold(X, m, F.stand, 600);
   };
-  if (!todo.length) {
-    const t = list[0];
-    await visit(t);
-    if (at) await hold(X, m, F.look, 1500);
-  } else for (const t of todo) await visit(t);
+  // all picked already (the date saw more of them on other cards): she looks at the stubs
+  if (!todo.length) await visit(list[list.length - 1], false);
+  else for (const t of todo) await visit(t, true);
   if (at) await goOut(X, m, at.L, at.s);
   return true;
 }
-// The church: the walkers come over the cards to the priest at the door,
-// queue, go in one by one, the priest last; in the morning he comes out
-// first and stands back at his place, then they come out as they went in
-// (bundles before the chest) and walk off the way they came.
+// ---- the way to church
+// The px a walk over the cards may take: in (about 6 s of walking at 62 px/s, 8 s with the hops), and out.
+const WAY_IN = 360, WAY_OUT = 240;
+const walked = (legs) => legs.reduce((s, L) => s + Math.abs(L.x1 - L.x0), 0);
+// The queue by box b on side q of card c for the widths ws: the front spot
+// 6 px clear of the box, the others behind it (queueAt), and its end, 30 px
+// behind the last. → { front, spots, far } or null (no room on that side).
+function queueOf(b, c, q, ws) {
+  const front = besideAt(b, c, ws[0], q, []);
+  if (front == null) return null;
+  const spots = queueAt(front, q, ws, c), L = { x0: c.l + 4, x1: c.r - 4 };
+  return { front, spots, far: onLeg(L, spots[spots.length - 1] + q * 30) };
+}
+// The walk to queue Q on side q of the church's box (on card el), over the
+// other cards: the best of a few routes from either side (routeVia), cut
+// before the church's own card, at most max px (the legs nearest the
+// church). With hop, its last leg ends beyond the queue's last spot, so the
+// hop down to the queue's end crosses neither the church nor anyone
+// waiting; without, they fade out at its end and drop in at the queue's.
+// → { legs, hop } or null (no other card to walk on).
+function wayIn(run, cards, el, q, Q, max = WAY_IN) {
+  const c = cards.find((k) => k.el === el);
+  if (!c || cards.length < 2) return null;
+  const last = Q.spots[Q.spots.length - 1], y = c.top - (c.cap ? 2 : 0);
+  const H = Math.max(300, innerWidth * 0.5), V = Math.max(200, innerHeight * 0.45);
+  const hops = (L) => (L.x1 - last) * q >= 24 && Math.abs(Q.far - L.x1) <= H && Math.abs(y - L.y) <= V;
+  const cut = (legs) => {
+    const k = legOnCard(legs || [], el), pre = !legs ? [] : k < 0 ? legs : legs.slice(0, k);
+    let j = pre.length - 1;
+    while (j >= 0 && !hops(pre[j])) j--;
+    const hop = j >= 0, end = hop ? j : pre.length - 1;
+    if (end < 0) return null;
+    let i = end;
+    while (i > 0 && walked(pre.slice(i, end + 1)) < max) i--;
+    const way = pre.slice(i, end + 1);
+    return { legs: way, hop, score: (hop ? 1e4 : 0) + Math.min(max, walked(way)) };
+  };
+  let best = null;
+  for (const side of [-q, q]) {
+    const w = cut(routeVia(run, { cards, side, room: 56, max: 4, tries: 8, score: (L) => { const r = cut(L); return r ? r.score : 0; }, enough: 1e4 + max }));
+    if (w && (!best || w.score > best.score)) best = w;
+  }
+  return best && { legs: best.legs, hop: best.hop };
+}
+// The way back: those legs walked the other way, from the church, at most max px.
+function wayBack(legs, max = WAY_OUT) {
+  const r = legs.slice().reverse().map((L) => ({ ...L, x0: L.x1, x1: L.x0 }));
+  let n = 0;
+  while (n < r.length && walked(r.slice(0, n)) < max) n++;
+  return r.slice(0, n);
+}
+// The church's side (the door, the priest and the queue): the side with room
+// first, the other one when only that one can be reached over the cards,
+// with room there for the queue of three.
+function sideFor(run, cards, box, room) {
+  const c = box.card, b = { x0: box.x, x1: box.x + box.w }, ws = [28, 20, 28];
+  for (const q of [room, -room]) {
+    const Q = queueOf(b, c, q, ws), w = Q && Q.spots.length === ws.length && wayIn(run, cards, c.el, q, Q);
+    if (w && w.hop) return q;
+  }
+  return room;
+}
+// The church: the walkers carry their bundles over the cards to the priest
+// at the door, queue, go in one by one, the priest last; in the morning he
+// comes out first and stands back at his place, then they come out as they
+// went in (bundles before the chest) and walk back over the cards.
 async function church(X, full) {
   const { C, P, st, run } = X, site = siteOf(run, st.church);
   if (!site) throw NOROOM;
   const kinds = ["woman", ...(P.child ? ["child"] : []), ...(P.elder ? ["elder"] : [])];
   const cast = kinds.map((k) => person(X, k)), s = site.side, ws = cast.map((m) => m.a.w - 4);
-  const front = besideAt(site.b, site.c, ws[0], s, []);
-  if (front == null) throw NOROOM;
-  const spots = queueAt(front, s, ws, site.c), go = cast.slice(0, spots.length);
+  const Q = queueOf(site.b, site.c, s, ws);
+  if (!Q) throw NOROOM;
+  const { front, spots } = Q, go = cast.slice(0, spots.length);
   cast.slice(spots.length).forEach((m) => m.a.el.remove());
   go.forEach((m) => carryBundle(X, m));
-  const far = onLeg(site.L, spots[spots.length - 1] + s * 30), L = { ...site.L, x0: far, x1: front };
-  // the way in: over the cards before when they arrive on the free side, else dropped in there
-  const R = routeToCard(run, site.c.el, -s), legs = R && R.k > 0 ? R.legs.slice(0, R.k) : [];
-  const prev = legs[legs.length - 1], ok = prev && (prev.x1 - (site.b.x0 + site.b.x1) / 2) * s > 0 && prev.c.el !== site.c.el;
-  const route = ok ? [...legs, L] : [L], k = route.length - 1;
+  // in over the cards; a hop down to the queue's end, or faded out and
+  // dropped in at its card's end; with no other card, only along this one
+  const way = wayIn(run, DECOR.forPass(run.owner), site.c.el, s, Q), hop = !!(way && way.hop);
+  const end = onLeg(site.L, s > 0 ? site.c.r - 16 : site.c.l + 16), land = !hop && (end - Q.far) * s > 0 ? end : Q.far;
+  const L = { ...site.L, x0: land, x1: front };
   const lag = (i) => i * Math.round(((ws[0] + 8) / go[0].a.speed) * 1000 + 350);
   await Promise.all(go.map((m, i) => C.wait(lag(i)).then((w) => w && safe(async () => {
     const r = { a: m.a };
-    if (route.length === 1) { await $(C.drop(m.a, L, L.x0, -s)); r.g = 0; }
-    await $(walkRoute(C, route, r, k, spots[i], {}));
+    if (hop) await $(walkRoute(C, [...way.legs, L], r, way.legs.length, spots[i], {}));
+    else {
+      if (way) {
+        const W = way.legs[way.legs.length - 1];
+        await $(walkRoute(C, way.legs, r, way.legs.length - 1, W.x1, {}));
+        await fadeOutAt(X, m, 500);
+        m.a.el.style.opacity = "";
+      }
+      await $(C.drop(m.a, L, land, -s));
+      await $(C.walk(m.a, L, spots[i]));
+    }
     pose(X, m, F.still, -s);
   }))));
   if (go.some((m) => Math.abs(m.a.x - spots[go.indexOf(m)]) > 3)) throw STOP;
-  await $(C.wait(1000));
+  await $(C.wait(700));
   // in, one by one: each walks up to the door's spot, faces it and fades
   for (let i = 0; i < go.length; i++) {
     const m = go[i];
@@ -690,31 +781,38 @@ async function church(X, full) {
   const pr = firstBox(st.church), pe = pr && pr.el.querySelector('[data-k="priest"]');
   if (pe) await $(C.move(pe, [{ opacity: 1 }, { opacity: 0 }], 800));
   setDecor(st.church, "priest", false);
-  await $(C.wait(3000));
+  await $(C.wait(2200));
   setDecor(st.church, "priest", true);
   const pe2 = firstBox(st.church) && firstBox(st.church).el.querySelector('[data-k="priest"]');
   if (pe2) await $(C.move(pe2, [{ opacity: 0 }, { opacity: 1 }], 800));
   await $(C.wait(600));
+  // out, one after another, and back over the cards the way they came
+  const back = way ? wayBack(way.legs) : [], Lout = { ...site.L, x0: front, x1: hop ? Q.far : land };
   const lagOut = (i) => i * Math.round(600 + ((ws[0] + 10) / go[0].a.speed) * 1000 + 250);
   const outs = go.map((m, i) => C.wait(lagOut(i) + 200).then((w) => w && safe(async () => {
     C.place(m.a, front, L.y, s);
     pose(X, m, F.still, s);
     await $(C.move(m.a.el, [{ ...C.at(m.a, front, L.y), opacity: 0 }, { ...C.at(m.a, front, L.y), opacity: 1 }], 600));
-    await $(C.walk(m.a, L, far));
-    await $(C.exit(m.a, s));
+    if (hop) return $(walkOff(C, [Lout, ...back], { a: m.a, g: 0 }, {}));
+    await $(C.walk(m.a, Lout, Lout.x1));
+    if (!back.length) return $(C.exit(m.a, s));
+    await $(routeStepOut({ C, L: Lout }, m.a, s, 8));
+    m.a.el.style.opacity = "";
+    await $(C.drop(m.a, back[0], back[0].x0, legDir(back[0])));
+    return $(walkOff(C, back, { a: m.a, g: 0 }, {}));
   })));
   await Promise.all(outs);
   return true;
 }
 // No cards (or none wide enough): along the bottom edge, outdoors, the
-// girl a little behind; with the bundles on the day, the basket on the
-// lead's mornings.
+// girl a little behind; the basket on the lead's gathering, else the
+// bundles in their hands (there is no jug or rail to show them in).
 function stroll(X0) {
-  const { run, P, side } = X0;
-  return castPass(run, { side, legs: null, stand: P.carry ? F.still : F.stand }, async (C) => {
+  const { run, P, side } = X0, basket = ["dew", "gather", "basket"].includes(P.scene);
+  return castPass(run, { side, legs: null, stand: basket ? F.stand : F.still }, async (C) => {
     const X = { ...X0, C }, m = person(X, "woman"), k = P.child ? person(X, "child") : null;
-    if (["dew", "gather", "basket"].includes(P.scene)) holdIn(m, "basket", X.S.basket, basketFrame(P.picked, P.cover), [3, 1]);
-    else if (P.scene !== "hang" && P.scene !== "drying" && P.scene !== "waiting") { carryBundle(X, m); if (k) carryBundle(X, k); }
+    if (basket) holdIn(m, "basket", X.S.basket, basketFrame(P.picked, P.cover), [3, 1]);
+    else { carryBundle(X, m); if (k) carryBundle(X, k); }
     const walk = (a, d, delay) => C.wait(delay).then((ok) => ok && C.stroll(a, d, 11000));
     const go = (d) => Promise.all([walk(m.a, d, 0), k ? walk(k.a, d, 1300) : true]);
     if (!(await go(side))) return;
@@ -725,8 +823,9 @@ function stroll(X0) {
 // ---- one sequence
 async function play(run, ctx) {
   const S = sprites(), st = run.mh || (run.mh = { side: Math.random() < 0.5 ? 1 : -1 });
-  const D = diaryOf(run, "mhDate", {}), P = plan(ctx, D.st), side = (st.side = -st.side);
+  const D = diaryOf(run, "mhDate", {}), side = (st.side = -st.side);
   if (!(await run.settle(1500))) return;
+  const R = rolesNow(run, st), P = plan(ctx, D.st, R.main ? tuftPlan(R.herbs.length).length : 4);
   setup(run, S, P, st);
   const indoor = !["dew", "gather", "first", "church"].includes(P.scene);
   const look = LOOKS.of(ctx, indoor ? { indoor: true } : {}), outLook = LOOKS.of(ctx);
@@ -735,7 +834,8 @@ async function play(run, ctx) {
   const hasSite = (P.scene === "dew" || P.scene === "gather") ? st.tufts && st.tufts.some((t) => propLive(t.d, true)) : ["first", "church"].includes(P.scene) ? propLive(st.church, true) : propLive(st.house, true);
   if (!hasSite || !DECOR.forPass(run.owner).length) await stroll({ ...X0, look: outLook });
   else {
-    await run.sleep(700);
+    // calm again just before the pass: a dialog opened in the pause holds it
+    if (!(await run.sleep(700)) || !(await run.settle(1500))) return;
     await castPass(run, { side, legs: [], stand: P.carry ? F.still : F.stand, jump: 4 }, async (C) => {
       const X = { ...X0, C };
       try { await SCENES[P.scene](X); } catch (e) { if (e === NOROOM) X0.noroom = true; else if (e !== STOP) throw e; }
@@ -762,5 +862,5 @@ defineSeason({
     actor: { name: "the woman carrying her herb bundle", select: '[data-sf-actor="woman"]' },
     decor: { name: "the church", id: "mh-church", min: 1 },
   },
-  internals: { ART, sprites, WOMAN, ELDER, GIRL, PRIEST, BUNDLE, SMALL, HUNG, HUNG_SMALL, TUFTS, BASKET, HOUSE, CHURCH, HEARTH, F, HAND, KHAND, AT, SCENE, plan, besideAt, standAt, queueAt, clearWay, rolesOf, tuftPlan, basketFrame },
+  internals: { ART, sprites, WOMAN, ELDER, GIRL, PRIEST, BUNDLE, SMALL, HUNG, HUNG_SMALL, TUFTS, BASKET, HOUSE, CHURCH, HEARTH, F, HAND, KHAND, AT, SCENE, plan, besideAt, standAt, queueAt, clearWay, rolesOf, tuftPlan, basketFrame, queueOf, wayBack },
 });
