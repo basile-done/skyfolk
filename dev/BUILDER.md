@@ -593,10 +593,10 @@ scene. With `--links` also:
 | --- | --- | --- |
 | `--only=<n,n,…>` | every line | only those lines (counted from 1, blank and `#` lines skipped) |
 | `--phone=<n,n,…>` | none | those lines also at 390 px, in the same folder (`w390-*.png`, `info-w390.json`) |
-| `--jobs=<n>` | `1` | scenes playing at once, each in its own page; on a busy machine keep 1, since the shows run on the real clock |
+| `--jobs=<n>` | `1` | scenes playing at once, each in its own page. Keep 1 for review pictures: the shows run on the real clock, and with 4 at once on a four-core machine about one picture in eight lands at another moment of the story than with 1 (a walker further along, the rain at another step) |
 
 It prints one line per scene (its info file, `ok` or its first error) as
-it finishes. A scene takes as long as its last time (26 s by default).
+it finishes. A scene takes as long as its last time (26 s by default), so a links file of 16 lines takes about 7 minutes, in one browser.
 
 Each run writes one PNG per time and `info.json` (look, view, viewport, scale,
 the font the demo was set in, and the strip text, actors, things fixed to the
