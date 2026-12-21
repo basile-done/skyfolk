@@ -41,8 +41,8 @@ describe("size budget", () => {
 
 describe("the files of a build", () => {
   test("names: the core, the editor, the today card, then skyfolk-show-<id>.js per show, then skyfolk-helpers-<family>.js per family; the dev build's own names and version", () => {
-    // (the about files come last, after the helper files: about.test.mjs)
-    const rel = buildFiles().filter((f) => !f.about), dev = buildFiles({ dev: true, stamp: "+abc" }).filter((f) => !f.about);
+    // (the about files come after the helper files: about.test.mjs; the calendar files last: facts.test.mjs)
+    const rel = buildFiles().filter((f) => !f.about && !f.calendar), dev = buildFiles({ dev: true, stamp: "+abc" }).filter((f) => !f.about && !f.calendar);
     assert.deepEqual([rel[1].name, dev[1].name], ["skyfolk-editor.js", "skyfolk-dev-editor.js"]);
     assert.deepEqual([rel[2].name, dev[2].name, rel[2].today, dev[2].today], ["skyfolk-today.js", "skyfolk-dev-today.js", true, true]);
     const fams = helperFiles().map((h) => h.family);

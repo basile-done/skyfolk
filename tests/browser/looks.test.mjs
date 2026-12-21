@@ -7,6 +7,9 @@ import { harness } from "./lib/browser.mjs";
 import { only, rhythm } from "./lib/helpers.mjs";
 
 const h = harness();
+// A day outside Crăciun's lead-up, so the show plays its day part with Santa
+// whatever the date the tests run on (#143).
+const NOV = "2026-11-28T10:00:00";
 const CASES = [
   ["rainy afternoon", { condition: "rainy", phase: "afternoon", band: "cool" }, { acc: "umbrella", glow: false, hurry: false, slip: 0 }],
   ["pouring", { condition: "pouring", phase: "afternoon", band: "cool" }, { acc: "umbrella", glow: false, hurry: false, slip: 0 }],
@@ -63,7 +66,7 @@ describe("weather looks", { concurrency: 4 }, () => {
     if (want.slip) assert.ok(r.rot >= 4, `wobble ${r.rot}°`);
     if (want.sleighGlow !== undefined) assert.equal(r.sleighGlow, want.sleighGlow, "sleigh glow");
     if (want.trail !== undefined) assert.equal(r.trail, want.trail, "sleigh trail");
-  }, { mode: "window", cfg: { ...rhythm(0.25), ...only("craciun-ro") }, query: { cols: "1" }, timeout: 90000 }); // full-width tiles: long enough legs to slip on
+  }, { clock: NOV, mode: "window", cfg: { ...rhythm(0.25), ...only("craciun-ro") }, query: { cols: "1" }, timeout: 90000 }); // full-width tiles: long enough legs to slip on
 
   // a character with no sunglasses of its own (LOOKS.dress) sweats in the hot
   // band: small blue drops from the brow while it is shown; none when cool
@@ -78,5 +81,5 @@ describe("weather looks", { concurrency: 4 }, () => {
     }, band);
     assert.ok(r.shown, "the carollers came");
     assert.equal(!!r.drops, want, "drops of sweat");
-  }, { mode: "window", cfg: { ...rhythm(0.5), ...only("craciun-ro") }, timeout: 90000 });
+  }, { clock: NOV, mode: "window", cfg: { ...rhythm(0.5), ...only("craciun-ro") }, timeout: 90000 });
 });

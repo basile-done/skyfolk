@@ -81,7 +81,8 @@ export const PHONE = { width: 390, height: 800 };
 //   query: extra query params; hash: text after "#" (e.g. "sf_preview=snowy"); clock: Date/ISO string → Playwright fake clock installed at that time
 //   (time keeps flowing; use p.clock.fastForward to jump); waitCard: false to skip waiting;
 //   init (+ initArg): a function run in the page before its own scripts (Playwright addInitScript);
-//   onPage(page): called with the new page before it loads (to attach listeners, e.g. page.on("request")).
+//   onPage(page): called (and awaited) with the new page before it loads (to attach listeners, e.g.
+//   page.on("request"), or routes).
 //   scale: device pixel ratio (default 1); throttle: this page's CPU throttling rate (the larger of it and
 //   SF_CPU_THROTTLE applies).
 export async function openMock(env, o = {}) {
@@ -89,7 +90,7 @@ export async function openMock(env, o = {}) {
   const p = await ctx.newPage();
   const rate = Math.max(CPU_THROTTLE, o.throttle || 1);
   if (rate > 1) await throttle(p, rate);
-  if (o.onPage) o.onPage(p);
+  if (o.onPage) await o.onPage(p);
   p.errs = [];
   p.on("pageerror", (e) => p.errs.push(`pageerror: ${e.message}`));
   p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.text())) p.errs.push(`console: ${m.text()}`); });

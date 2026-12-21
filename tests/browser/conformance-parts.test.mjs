@@ -128,9 +128,9 @@ describe("conformance: every part of every season", { concurrency: CONCURRENCY }
         const origin = new URL(p.url()).origin;
         const extra = requests.filter((u) => !u.startsWith("data:") && new URL(u).origin !== origin);
         assert.deepEqual(extra, [], "no request to anywhere else");
-        const own = (u) => { const x = new URL(u); return x.origin === origin && /^\/tests\/(browser\/mock\/index\.html|\.build\/fixtures\/(skyfolk|skyfolk-(show|helpers)-[a-z0-9-]+)\.js)$/.test(x.pathname); };
+        const own = (u) => { const x = new URL(u); return x.origin === origin && /^\/tests\/(browser\/mock\/index\.html|\.build\/fixtures\/(skyfolk|skyfolk-(show|helpers|calendar)-[a-z0-9-]+)\.js)$/.test(x.pathname); };
         const other = requests.filter((u) => !u.startsWith("data:") && !own(u));
-        assert.deepEqual(other, [], "no request beyond the page, the card and show and helper files from the card's folder (none to the API)");
+        assert.deepEqual(other, [], "no request beyond the page, the card and its show, helper and calendar files from the card's folder (none to the API)");
         const got = (file) => requests.some((u) => !u.startsWith("data:") && new URL(u).pathname === `/tests/.build/fixtures/${file}`);
         assert.ok(got(`skyfolk-show-${id}.js`), `${id}'s show file came from the card's folder`);
         const fams = JSON.parse(/^export const helpers = (.*);$/m.exec(fs.readFileSync(path.join(TEST_BUILD, "fixtures", `skyfolk-show-${id}.js`), "utf8"))[1]);

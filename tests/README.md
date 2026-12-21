@@ -421,11 +421,13 @@ in a new browser stays pending for about 200 ms (every later one starts at
 once), which made the first timed fade of a file late.
 
 The mock dashboard (`tests/browser/mock/index.html`; its options are listed
-at the top of the file) loads every show file of the card before the page is
-ready, so the suites start as on a page that has every show. With `lazy=1`
-in its address it leaves them to the card, which loads each one when the
-show is due, as on a real dashboard (`show-files.test.mjs` and the baseline
-tool use it). In the harness (`tests/browser/lib/browser.mjs`),
+at the top of the file) loads every calendar file and every show file of the
+card before the page is ready, so the suites start as on a page that has
+every show. With `lazy=1` in its address it leaves them to the card, which
+loads the calendar files it follows at start and each show file when the
+show is due, as on a real dashboard (`show-files.test.mjs`,
+`calendar-files.test.mjs` and the baseline tool use it). The unit tests'
+`env.mjs` loads every calendar file before the show files too. In the harness (`tests/browser/lib/browser.mjs`),
 `openMock(env, { onPage })` calls `onPage(page)` before the page loads (to
 listen to its requests from the first one), and `harness({ aliases })` has
 the test server answer extra paths with given files (a missing file is a

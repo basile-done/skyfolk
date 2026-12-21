@@ -1,20 +1,57 @@
-// The calendar facts: what the core knows of every show without its code
-// (core/80-seasons.js, SHOW_FACTS), written by the build from each show's
-// own defineSeason (dev/build.mjs, seasonFacts).
+// The calendar facts: what the core knows of every show without its code,
+// written by the build from each show's own defineSeason (dev/build.mjs,
+// seasonFacts): the everyday shows' in the core (core/80-seasons.js,
+// SHOW_FACTS), every holiday's in its calendar's file
+// (skyfolk-calendar-<calendar>.js, splitFacts; docs/DECISIONS.md, "Show files").
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { T } from "./env.mjs";
-import { build, seasonFiles, seasonFacts, entryFiles, entryFacts, regionOf, akaOf } from "../../dev/build.mjs";
+import { build, buildFiles, seasonFiles, seasonFacts, entryFiles, entryFacts, regionOf, akaOf, CALENDAR_LIMIT_KB, CORE_FACTS_LIMIT_KB } from "../../dev/build.mjs";
 
 const { DATE, DAY } = T;
 // the shows' facts, then the entries' (src/entries/), after them
 const SHOWN = seasonFacts(seasonFiles()), LISTED = entryFacts(entryFiles(), SHOWN);
-const FACTS = JSON.parse(`[${(/\nconst SHOW_FACTS = \[\n([\s\S]*?)\];\n/.exec(build()) || [])[1].trim().replace(/,$/, "")}]`);
+// A list written as `<head>[\n  {…},\n];` in a built file → its items.
+const listIn = (text, head) => JSON.parse(`[${(new RegExp(`\\n${head.replace(/[[\]]/g, "\\$&")}\\[\\n([\\s\\S]*?)\\];\\n`).exec(text) || [null, ""])[1].trim().replace(/,$/, "")}]`);
+const FILES = buildFiles(), CORE_FACTS = listIn(build(), "const SHOW_FACTS = ");
+const CAL_FILES = FILES.filter((f) => f.calendar), CAL = Object.fromEntries(CAL_FILES.map((f) => [f.calendar, listIn(f.text, "export default ")]));
+// Every show's facts, once, in file order (the shows', then the entries').
+const order = [...seasonFiles().map((s) => s.id), ...entryFiles().map((e) => e.id)];
+const FACTS = [...new Map([...CORE_FACTS, ...Object.values(CAL).flat()].map((f) => [f.id, f])).values()].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 
 describe("calendar facts", () => {
-  test("the core carries one entry per show file, in file order, then one per calendar entry (src/entries/)", () => {
-    assert.deepEqual(FACTS.map((f) => f.id), [...seasonFiles().map((s) => s.id), ...entryFiles().map((e) => e.id)]);
+  test("the core and the calendar files carry one entry per show file, in file order, then one per calendar entry (src/entries/)", () => {
+    assert.deepEqual(FACTS.map((f) => f.id), order);
+  });
+  test("the one-file build (--single, for dev/preview.html) carries every show's and every entry's facts itself, and asks for no calendar file", () => {
+    const text = buildFiles({ single: true })[0].text;
+    assert.deepEqual(listIn(text, "const SHOW_FACTS = ").map((f) => f.id), order);
+    assert.match(text, /\nconst CALENDARS_INLINE = true;\n/);
+    for (const id of entryFiles().map((e) => e.id)) assert.ok(listIn(text, "const SHOW_FACTS = ").some((f) => f.id === id), id);
+    assert.match(build(), /\nconst CALENDARS_INLINE = false;\n/, "the release core loads its calendar files");
+  });
+  test("the core keeps only the facts of the shows of no calendar (the everyday shows), in file order", () => {
+    assert.deepEqual(CORE_FACTS.map((f) => f.id), FACTS.filter((f) => !f.cultures).map((f) => f.id));
+    assert.ok(CORE_FACTS.length > 0 && CORE_FACTS.every((f) => f.weather), "the everyday shows: no holiday of this build names no calendar");
+  });
+  test("one calendar file per calendar (CULTURES), each holding the holidays that name it, in file order, and the show of each entry it holds", () => {
+    assert.deepEqual(CAL_FILES.map((f) => f.calendar), Object.keys(T.CULTURES));
+    assert.deepEqual(CAL_FILES.map((f) => f.name), Object.keys(T.CULTURES).map((c) => `skyfolk-calendar-${c}.js`));
+    for (const [c, list] of Object.entries(CAL)) {
+      const own = FACTS.filter((f) => (f.cultures || []).includes(c));
+      assert.deepEqual(list.slice(0, own.length), own, `${c}: its holidays`);
+      const extra = list.slice(own.length);
+      assert.deepEqual(extra.map((f) => f.id), [...new Set(own.filter((f) => f.show).map((f) => f.show))].filter((id) => !own.some((f) => f.id === id)), `${c}: only the shows its entries play, from other calendars`);
+      assert.equal(new Set(list.map((f) => f.id)).size, list.length, `${c}: an id twice`);
+    }
+    // Eisheilige (Germany) plays IJsheiligen (the Netherlands)
+    assert.ok(CAL.germany.some((f) => f.id === "ijsheiligen-nl"), "the entry's show travels with it");
+  });
+  test("a holiday shared by several calendars is in each of their files, the same facts", () => {
+    const shared = FACTS.filter((f) => (f.cultures || []).length > 1);
+    assert.ok(shared.some((f) => f.id === "martinstag-de"), "Martinstag: Germany and the Netherlands");
+    for (const f of shared) for (const c of f.cultures) assert.deepEqual(CAL[c].find((x) => x.id === f.id), f, `${f.id} in ${c}`);
   });
   test("each entry equals the facts of the show's own defineSeason (a calendar entry's: of its file)", () => {
     for (const f of FACTS) assert.deepEqual(T.factsOf(T.season(f.id)), f, f.id);
@@ -77,10 +114,14 @@ describe("calendar facts", () => {
     assert.ok(T.SEASONS.every((s) => s.loaded === true));
     assert.throws(() => T.defineSeason({ id: "snowman", weather: () => true, play() {} }), /defined twice/);
   });
-  test("the facts hold no text about the show (its about file does) and stay under the 30 KB line", () => {
+  test(`the facts hold no text about the show (its about file does); the core's own stay under ${CORE_FACTS_LIMIT_KB} KB and each calendar file under ${CALENDAR_LIMIT_KB} KB`, () => {
     for (const f of FACTS) assert.equal(f.about, undefined, f.id);
-    const size = Buffer.byteLength(JSON.stringify(FACTS));
-    assert.ok(size < 30 * 1024, `calendar facts ${(size / 1024).toFixed(1)} KB: above 30 KB they move to a file per calendar (docs/DECISIONS.md, "Show files")`);
+    const core = Buffer.byteLength(JSON.stringify(CORE_FACTS));
+    assert.ok(core < CORE_FACTS_LIMIT_KB * 1024, `the core's calendar facts ${(core / 1024).toFixed(1)} KB: only the everyday shows' stay in the core (docs/DECISIONS.md, "Size budget")`);
+    for (const f of CAL_FILES) {
+      const size = Buffer.byteLength(f.text);
+      assert.ok(size < CALENDAR_LIMIT_KB * 1024, `${f.name} is ${(size / 1024).toFixed(1)} KB, above ${CALENDAR_LIMIT_KB} KB (docs/DECISIONS.md, "Size budget")`);
+    }
   });
   test("other names in the holiday's own language (aka): in the show file, checked by the build, written into the editor file, not into the core's facts", async () => {
     const aka = SHOWN.aka;

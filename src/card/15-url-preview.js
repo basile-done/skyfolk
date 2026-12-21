@@ -7,15 +7,18 @@ const URLP_WARNED = new Set();
 const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles", sf_rising: "rising", sf_noon: "noon", sf_sky: "sky" };
 
 // Pure: the address parts → null or { selftest, off, season, overrides,
-// force, unknown, label }. Never throws.
+// force, unknown, later, label }. Never throws. Without seasonIds (the
+// shows SEASONS knows now) and while some calendar file is not in yet
+// (CALENDARS.complete), a show-like token that names no known show is put
+// in `later`, not in `unknown`: its calendar file may still bring it.
 function parseUrlPreview(search, hash, seasonIds) {
   try {
-    const ids = seasonIds || SEASONS.map((s) => s.id);
+    const ids = seasonIds || SEASONS.map((s) => s.id), open = !seasonIds && !CALENDARS.complete();
     const q = (s) => new URLSearchParams(String(s || "").replace(/^[?#]/, "").replace(/^[^?=&]*\?/, ""));
     const params = new Map([...q(search), ...q(hash)]); // the hash wins over the query, key by key
-    if (params.has("sf_selftest")) return { selftest: true, off: false, season: null, overrides: {}, force: false, unknown: [], label: "" };
+    if (params.has("sf_selftest")) return { selftest: true, off: false, season: null, overrides: {}, force: false, unknown: [], later: [], label: "" };
     if (!params.has("sf_preview") && !Object.keys(URLP_PARAMS).some((k) => params.has(k))) return null;
-    const r = { selftest: false, off: false, season: null, overrides: {}, force: false, unknown: [], label: "" };
+    const r = { selftest: false, off: false, season: null, overrides: {}, force: false, unknown: [], later: [], label: "" };
     const kind = (t) => {
       if (t === "force") return ["force", true];
       if (/^rising(:[01])?$/.test(t)) return ["rising", t.length > 6 ? t.slice(7) === "1" : true];
@@ -37,6 +40,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     const seen = new Set();
     const take = (t, want, label) => {
       const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : (want === "rising" || want === "noon" || want === "sky") && /^[01]$/.test(t) ? [want, t === "1"] : kind(t);
+      if (!k && open && (!want || want === "season") && /^[a-z][a-z0-9-]*(:|$)/.test(t)) return r.later.push(label);
       if (!k || (want && k[0] !== want) || seen.has(k[0])) return r.unknown.push(label);
       seen.add(k[0]);
       if (k[0] === "season") r.season = k[1];
@@ -55,9 +59,17 @@ function parseUrlPreview(search, hash, seasonIds) {
   }
 }
 
-// Read the address into URLP (none: keep it); true when it changed.
+// Read the address into URLP (none: keep it); true when it changed. The
+// shows it names that no loaded calendar file knows (r.later) are kept in
+// URLP_LATER: a Skyfolk card that may request files loads every calendar
+// file for them (CALENDARS.card, with the show files' gates: not in a hidden
+// tab, with reduced motion unless forced, or without a card), and the
+// address is read again as each comes in (calendarsArrived); once every
+// file is in, a name still unknown is ignored like any unknown token.
+let URLP_LATER = [];
 function urlPreviewRead() {
   const r = typeof location === "object" && location ? parseUrlPreview(location.search, location.hash) : null;
+  URLP_LATER = r ? r.later : [];
   if (!r) return false;
   if (r.unknown.length && !URLP_WARNED.has(r.unknown.join(","))) {
     URLP_WARNED.add(r.unknown.join(","));

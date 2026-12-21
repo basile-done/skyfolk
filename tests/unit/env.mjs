@@ -89,6 +89,12 @@ const mod = await import(pathToFileURL(FILE).href);
 mod.__test.homeFrom({ config: { country: "RO" } });
 export const setHome = (country = "RO") => mod.__test.homeFrom({ config: { country } });
 export const T = Object.freeze({ ...mod.__test, resolveDate: (n, seasons, at = null) => mod.__test.CALENDAR.turnOf(mod.__test.resolveAll(n, seasons), at) });
+// Every calendar file of the build, loaded from next to the module (as the
+// visual editor does), so that the suites know every holiday: the core
+// itself carries only the everyday shows' facts (docs/DECISIONS.md, "Show
+// files"). SF_NO_CALENDARS=1: none (the calendar loader's own tests).
+if (process.env.SF_NO_CALENDARS !== "1") await T.CALENDARS.all();
+if (process.env.SF_NO_CALENDARS !== "1" && !Object.keys(T.CULTURES).every((c) => T.CALENDARS.facts.has(c))) throw new Error(`env.mjs: calendar files not loaded: ${Object.keys(T.CULTURES).filter((c) => !T.CALENDARS.facts.has(c)).join(", ")}`);
 // Every show file of the build, loaded from next to the module (as the card
 // does when a show is due), so the suites can reach each season's code.
 // SF_LAZY=1: none (the loader's own tests).

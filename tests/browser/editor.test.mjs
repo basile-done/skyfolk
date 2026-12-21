@@ -312,7 +312,11 @@ for (const haform of [true, false]) {
       const eds = p.reqs.filter((r) => /editor\.js/.test(r.url));
       assert.deepEqual(eds.map((r) => new URL(r.url).pathname + new URL(r.url).search), ["/tests/.build/skyfolk-editor.js?v=test"], "once per page, next to the card, with its query string");
       assert.ok(eds[0].at >= t0);
-      const other = p.reqs.filter((r) => !/\/tests\/browser\/mock\/editor\.html|\/tests\/\.build\/skyfolk(-editor)?\.js\?v=test$|^data:/.test(r.url));
+      // with it, every calendar file once (the editor lists every holiday; docs/DECISIONS.md, "Show files")
+      const cals = p.reqs.filter((r) => /skyfolk-calendar-/.test(r.url));
+      assert.deepEqual(cals.map((r) => new URL(r.url).pathname + new URL(r.url).search).sort(), Object.keys(await p.evaluate(() => sfTest.CULTURES)).sort().map((c) => `/tests/.build/skyfolk-calendar-${c}.js?v=test`), "every calendar file once, next to the card, with its query string");
+      assert.ok(cals.every((r) => r.at >= t0), "only once the shell is shown");
+      const other = p.reqs.filter((r) => !/\/tests\/browser\/mock\/editor\.html|\/tests\/\.build\/skyfolk(-editor|-calendar-[a-z]+)?\.js\?v=test$|^data:/.test(r.url));
       assert.deepEqual(other.map((r) => r.url), [], "no other request");
       assert.deepEqual(await p.evaluate(() => window.__S), [], "no storage");
       // removing the editor leaves no element, style or page listener
@@ -1405,7 +1409,8 @@ describe("the preview frame: ▶ plays in the dialog's preview half where it has
     assert.deepEqual(await inFrame(p, (T) => [T.SHOW.run && T.SHOW.run.pick.id, T.SHOW.run && T.SHOW.run.forced, T.SHOW.timer]), ["mos-nicolae-ro", true, 0]);
     const got = p.reqs.slice(before).map((r) => new URL(r.url)).map((u) => u.pathname.split("/").pop());
     assert.ok(got.includes("skyfolk.js") && got.includes("skyfolk-show-mos-nicolae-ro.js"), got.join());
-    assert.deepEqual(got.filter((n) => !/^skyfolk(-show-mos-nicolae-ro|-helpers-[a-z]+)?\.js$/.test(n) && !/^skyfolk-about-mos-nicolae-ro\.js$/.test(n)), [], "the core, the show's file and its helpers (and the row's about file), nothing else");
+    // (the frame's own core knows only the everyday shows: the pick's calendar file, Romania's, comes with it)
+    assert.deepEqual(got.filter((n) => !/^skyfolk(-show-mos-nicolae-ro|-helpers-[a-z]+|-calendar-romania)?\.js$/.test(n) && !/^skyfolk-about-mos-nicolae-ro\.js$/.test(n)), [], "the core, its calendar file, the show's file and its helpers (and the row's about file), nothing else");
     // its window ends: the frame goes, and so do the lines
     await inFrame(p, (T) => T.SHOW.stop());
     await until(p, () => !window.preview.shadowRoot.querySelector(".sf-with").shadowRoot.querySelector(".fr iframe"));

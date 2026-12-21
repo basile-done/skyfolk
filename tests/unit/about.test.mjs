@@ -348,12 +348,13 @@ describe("the about files", () => {
 
 describe("the about files' build", () => {
   const files = BUILT, dev = BUILT_DEV;
-  test("one module per about file, after the helper files, stating the version and id, the data its default export", async () => {
+  test("one module per about file, after the helper files and before the calendar files, stating the version and id, the data its default export", async () => {
     const got = files.filter((f) => f.about);
     assert.deepEqual(got.map((f) => f.name), FILES.map((a) => `${ABOUT_PREFIX.release}${a.id}.js`));
     assert.deepEqual(dev.filter((f) => f.about).map((f) => f.name), FILES.map((a) => `${ABOUT_PREFIX.dev}${a.id}.js`));
     assert.equal(ABOUT_PREFIX.release, T.names.aboutFile, "the build and the core agree on the name");
-    assert.deepEqual(files.slice(-got.length), got, "last");
+    assert.deepEqual(files.filter((f) => !f.calendar).slice(-got.length), got, "last but the calendar files");
+    assert.ok(files.slice(files.indexOf(got[got.length - 1]) + 1).every((f) => f.calendar), "then only the calendar files");
     for (const f of got) {
       assert.ok(isAboutFile(f.name) && !isShowFile(f.name) && !isHelperFile(f.name), f.name);
       assert.equal(f.id, undefined, "not a show file");

@@ -35,6 +35,9 @@ describe("preview from the page address", () => {
   }, { mode: "window", query: { lazy: "1" }, hash: "sf_preview=christmas:day,sunny,afternoon" }); // lazy: no show file loaded before the page asks
 
   h.test("an entry: #sf_preview=test-sundays-rs:day plays its show's code (test-hello's) from the show's file, with the entry's ctx", async (p) => {
+    // (the entry's facts are in Serbia's calendar file, which the card loads
+    // for the name the address gives: the address is read again once it is in)
+    await until(p, () => sfTest.CALENDARS.complete(), null, LATER);
     assert.equal((await tag(p)).text, "PREVIEW test-sundays-rs:day · sunny · afternoon");
     await until(p, () => !!sfTest.SHOW.run, null, LATER);
     const got = await p.evaluate(() => {
