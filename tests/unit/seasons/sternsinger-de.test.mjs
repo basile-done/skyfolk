@@ -176,35 +176,73 @@ describe("the street through the day", () => {
   test("a window keeps each house the date has seen on its card, its colour and every glyph, and chalks up to the time of day's count", () => {
     const had = [{ el: A, v: 2, g: 11, n: 0 }, { el: B, v: 0, g: 5, n: 1 }];
     const { houses, made } = I.streetOf(had, [A, B, C], 1, 2);
-    assert.deepEqual(houses.map((h) => [h.v, h.g, h.n]), [[2, 11, 0], [0, 5, 1], [1, 0, 2]]);
+    assert.deepEqual(houses.map((h) => [h.v, h.g, h.n]), [[2, 11, 0], [0, 5, 1], [3, 0, 2]], "the new house's door is neither of the others'");
     assert.equal(made, 3);
     const up = I.streetOf(had, [A, B, C], 2, 2).houses;
     assert.deepEqual(up.map((h) => h.g), [11, 11, 0], "raised in order, never lowered");
     for (let k0 = 0; k0 <= 3; k0++) I.streetOf(had, [A, B, C], k0, 2).houses.forEach((h, i) => assert.ok(h.g >= (had[i] ? had[i].g : 0)));
   });
-  test("new houses on one street differ in colour", () => {
+  test("new houses on one street differ in door colour, and a new house never has a door colour the date has seen chalked on its card", () => {
     const { houses } = I.streetOf([], [A, B, C], 1, 0);
-    assert.equal(new Set(houses.map((h) => h.v)).size, 3);
+    assert.equal(new Set(houses.map((h) => I.doorOf(h.v))).size, 3);
+    const seen = [{ el: C, v: 0, n: 9 }, { el: C, v: 1, n: 10 }, { el: C, v: 2, n: 11 }];
+    const later = I.streetOf([{ el: A, v: 3, g: 11, n: 12 }], [A, B, C], 1, 13, seen).houses;
+    assert.ok(![0, 1, 2, 3].includes(I.doorOf(later[2].v)), `${later[2].v}`);
+    assert.notEqual(I.doorOf(later[1].v), 3);
   });
-  test("on to the next door: with every door chalked, the one chalked longest ago gives way to a bare house of another colour, on a free card when there is one; the others keep their chalk", () => {
-    const full = [{ el: A, v: 0, g: 11, n: 3 }, { el: B, v: 1, g: 11, n: 1 }, { el: C, v: 2, g: 11, n: 2 }];
-    const on = I.nextHouseOf(full, E, 4);
-    assert.equal(on.i, 1);
-    assert.deepEqual(on.houses.map((h) => [h.el, h.g]), [[A, 11], [E, 0], [C, 11]]);
-    assert.notEqual(on.houses[1].v, 1);
+  test("on to the next door: with every door chalked, a house from an earlier round makes room before any the children wrote, then the one written longest ago; the new bare house has another door colour, on a free card when there is one; the others keep their chalk", () => {
+    const full = [{ el: A, v: 0, g: 11, n: 3, w: 1 }, { el: B, v: 1, g: 11, n: 1, w: 2 }, { el: C, v: 2, g: 11, n: 2 }];
+    const on = I.nextHouseOf(full, [E], 4);
+    assert.equal(on.i, 2, "the earlier round's house goes first, though it is not the oldest");
+    assert.deepEqual(on.houses.map((h) => [h.el, h.g]), [[A, 11], [B, 11], [E, 0]]);
+    assert.ok(![0, 1, 2].includes(I.doorOf(on.houses[2].v)));
     assert.equal(on.made, 5);
-    const same = I.nextHouseOf(full, null, 4);
-    assert.equal(same.houses[1].el, B, "no free card: a new house in its place");
-    assert.notEqual(same.houses[1].v, 1, "in another colour");
+    const written = full.map((h) => ({ ...h, w: h.w || 3 }));
+    assert.equal(I.nextHouseOf(written, [], 4).i, 0, "then the one the children wrote longest ago");
+    const same = I.nextHouseOf(full, [], 4);
+    assert.equal(same.houses[2].el, C, "no free card: a new house in its place");
+    assert.notEqual(I.doorOf(same.houses[2].v), 2, "in another colour");
   });
-  test("a whole day of visits: every visit has a bare door, and no glyph that was seen goes", () => {
-    let street = I.streetOf([], [A, B, C], I.chalkCount("day", 1, 3), 0), houses = street.houses, made = street.made;
-    for (let visit = 0; visit < 12; visit++) {
-      if (houses.every((h) => h.g >= 11)) { const on = I.nextHouseOf(houses, null, made); ({ houses, made } = on); }
+  // A day of visits on cards: the bare door is chalked at each visit, every
+  // chalked house is marked as the show marks it (by its card and look).
+  const day = (nh, nc, visits) => {
+    const cards = Array.from({ length: nc }, () => ({})), log = [];
+    let { houses, made } = I.streetOf([], cards.slice(0, nh), I.chalkCount("day", 1, nh), 0), seen = [], wn = 0;
+    const mark = () => { for (const h of houses) if (h.g > 0 && !seen.some((q) => q.n === h.n)) seen.push({ el: h.el, v: h.v, n: h.n }); };
+    mark();
+    for (let visit = 0; visit < visits; visit++) {
+      if (houses.every((h) => h.g >= 11)) {
+        const free = cards.filter((c) => !houses.some((h) => h.el === c)), was = seen.slice();
+        const on = I.nextHouseOf(houses, free, made, seen), gone = houses[on.i], nu = on.houses[on.i];
+        log.push({ visit, was, houses, gone, nu, after: on.houses });
+        ({ houses, made } = on);
+      }
       const bare = houses.find((h) => h.g < 11);
-      assert.ok(bare, `visit ${visit + 1}`);
-      bare.g = 11;
+      assert.ok(bare, `${nh} houses, ${nc} cards, visit ${visit + 1}: a bare door`);
+      bare.g = 11; bare.w = ++wn; mark();
     }
+    return log;
+  };
+  test("twelve visits with two and three houses on three and four cards: a door seen chalked never comes back bare on its card in its colour, the houses standing differ in colour, and the earlier round's house makes room first", () => {
+    for (const [nh, nc] of [[2, 3], [2, 4], [3, 3], [3, 4], [2, 2]]) {
+      const log = day(nh, nc, 12);
+      assert.ok(log.length >= 10, `${nh} ${nc}: a new house nearly every visit`);
+      for (const { visit, was, houses, gone, nu, after } of log) {
+        const at = `${nh} houses, ${nc} cards, visit ${visit + 1}`;
+        if (!(nh === 2 && nc === 2)) assert.ok(!was.some((q) => q.el === nu.el && I.doorOf(q.v) === I.doorOf(nu.v)), `${at}: no door colour seen chalked on that card`);
+        assert.ok(!was.some((q) => q.el === nu.el && q.v === nu.v), `${at}: not the look of a house chalked there`);
+        assert.equal(new Set(after.map((h) => I.doorOf(h.v))).size, after.length, `${at}: standing houses differ in colour`);
+        if (houses.some((h) => h.w == null)) assert.equal(gone.w, undefined, `${at}: the earlier round's house goes first`);
+        else assert.equal(gone.w, Math.min(...houses.map((h) => h.w)), `${at}: then the one written longest ago`);
+        for (const h of after) if (h !== nu) assert.equal(h.g, 11, `${at}: the others keep their chalk`);
+      }
+    }
+  });
+  test("a long day on two cards: past every fresh look, the new house takes the look chalked there longest ago, never a standing one's", () => {
+    const log = day(2, 2, 60);
+    for (const { after } of log) assert.equal(new Set(after.map((h) => I.doorOf(h.v))).size, 2);
+    const firstReuse = log.findIndex((e) => e.was.some((q) => q.el === e.nu.el && q.v === e.nu.v));
+    assert.ok(firstReuse < 0 || firstReuse >= I.NL, `fresh looks for ${firstReuse} visits`);
   });
 });
 
@@ -230,9 +268,9 @@ describe("the plan in every weather", () => {
 describe("the art", () => {
   const A = I.ART, size = (n) => [A[n].frames[0][0].length, A[n].frames[0].length, A[n].frames.length];
   test("sizes and frame counts", () => {
-    const want = { kreide: [12, 15, 11], ster: [12, 15, 11], dose: [12, 15, 11], haus: [12, 15, 11], neighbour: [12, 18, 11], crown: [9, 4, 2], star: [11, 20, 3], tin: [5, 6, 2], glyph: [5, 5, 15], kreideSnow: null };
+    const want = { kreide: [12, 15, 11], ster: [12, 15, 11], dose: [12, 15, 11], haus: [12, 15, 11], neighbour: [12, 18, 11], crown: [9, 4, 2], star: [11, 20, 3], tin: [5, 6, 2], glyph: [5, 5, 15] };
     for (const [n, w] of Object.entries(want)) if (w) assert.deepEqual(size(n), w, n);
-    for (const n of I.DOORS) assert.deepEqual(size(n), [52, 24, 6], n);
+    for (let v = 0; v < I.NL; v++) assert.deepEqual(size(I.wallName(v)), [52, 24, 6], I.wallName(v));
     assert.deepEqual(size("kidSnow"), [14, 17, 11]);
   });
   test("every face is the project's one face: skin and a dark eye, the same skin for everybody; nothing else on a face", () => {

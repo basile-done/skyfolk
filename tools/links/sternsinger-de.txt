@@ -1,7 +1,7 @@
 6 Jan, dawn: the three children at a door, song, verse, chalk, coin | sternsinger-de:day:0,sunny,dawn,cold,2
 6 Jan, morning: the whole beat at a bare door | sternsinger-de:day:0,sunny,morning,cool,6
 6 Jan, afternoon: two doors already chalked, the third is written | sternsinger-de:day:0,cloudy,afternoon,cool,7
-6 Jan, dusk: lit panes, warm light from the open door | sternsinger-de:day:0,partlycloudy,dusk,cold,5
+6 Jan, dusk: lit panes at the doors | sternsinger-de:day:0,partlycloudy,dusk,cold,5
 6 Jan, evening: the children walk home with a grown-up and a lantern | sternsinger-de:day:0,clear-night,night,rising:0,cold,3
 6 Jan, small hours: a neighbour with a lantern looks up at the chalk | sternsinger-de:day:0,clear-night,night,rising:1,cold,3
 5 Jan, afternoon: on the way, a song and a coin at one door | sternsinger-de:lead:0,cloudy,afternoon,cool,6

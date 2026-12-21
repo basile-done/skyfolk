@@ -44,6 +44,12 @@ describe("Sternsinger", () => {
     await until(p, () => __kids.every((n) => __seen(n).some(__onCard)), null, 30000);
     assert.deepEqual(await p.evaluate(() => [["ster", "star"], ["dose", "tin"], ["kreide", "crown"], ["dose", "crown"], ["ster", "crown"]].map(([n, l]) => __look(n, l).length)), [1, 1, 1, 1, 1]);
     await until(p, () => __pics(".sf-note") > 0, null, 15000);
+    // each note rises over a singer: over a child's width, its foot at least 20 px above the child's feet
+    const off = await p.evaluate(() => [...document.querySelectorAll("#skyfolk-show .sf-note")].filter((n) => {
+      const r = __rect(n);
+      return !__kids.some((k) => __seen(k).some((a) => { const q = __rect(a); return r.right > q.left && r.left < q.right && r.bottom <= q.bottom - 20; }));
+    }).length);
+    assert.equal(off, 0, "every note over a singing child");
     await until(p, () => __walls().some((w) => w.frame >= 2), null, 40000);
     await until(p, () => __walls().some((w) => w.glyphs.length > 0 && w.glyphs.length < 11), null, 40000);
     await until(p, (b) => __chalked() > b, before, 40000);
