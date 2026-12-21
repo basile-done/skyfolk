@@ -192,23 +192,32 @@ function fillEntries(s) {
 // each show's own defineSeason. Every holiday of a calendar has its facts in
 // that calendar's file instead (skyfolk-calendar-<calendar>.js, NAMES.calendarFile),
 // which the core loads when it needs them (CALENDARS, core/85-loader.js;
-// docs/DECISIONS.md, "Show files") and adds with addFacts.
+// docs/DECISIONS.md, "Show files") and adds with addFacts. The one-file
+// build for dev/preview.html (dev/build.mjs --single) writes every show's
+// facts here instead and sets CALENDARS_INLINE: it has no calendar files,
+// and asks for none.
 const SHOW_FACTS = [];
+const CALENDARS_INLINE = false;
 // Add calendar facts (a calendar file's list) to SEASONS: a show already
 // known (a holiday in two calendars, whose facts are in both files, or a
 // show whose code came first) is kept as it is, so it is known and plays
 // once. SEASONS is kept in one order whatever order the files arrive in:
 // the shows by id, then the entries (they name another show) by id.
+// All or nothing: every fact is read first, and a list that is not one, or
+// a fact that cannot be read, throws with SEASONS untouched.
 // → how many were added.
 function addFacts(list) {
-  let added = 0;
-  for (const f of Array.isArray(list) ? list : []) {
-    if (!f || typeof f.id !== "string" || SEASONS.some((s) => s.id === f.id)) continue;
-    SEASONS.push(fromFacts(f));
-    added++;
+  if (!Array.isArray(list)) throw new Error("the calendar facts are not a list");
+  const made = [];
+  for (const f of list) {
+    if (!f || typeof f !== "object" || typeof f.id !== "string" || !f.id) throw new Error("a calendar fact without an id");
+    if (SEASONS.some((s) => s.id === f.id) || made.some((s) => s.id === f.id)) continue;
+    made.push(fromFacts(f));
   }
-  if (added) SEASONS.sort((a, b) => (a.show ? 1 : 0) - (b.show ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return added;
+  if (!made.length) return 0;
+  SEASONS.push(...made);
+  SEASONS.sort((a, b) => (a.show ? 1 : 0) - (b.show ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return made.length;
 }
 addFacts(SHOW_FACTS);
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)

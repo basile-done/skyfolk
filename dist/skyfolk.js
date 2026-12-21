@@ -4739,26 +4739,35 @@ function fillEntries(s) {
 // each show's own defineSeason. Every holiday of a calendar has its facts in
 // that calendar's file instead (skyfolk-calendar-<calendar>.js, NAMES.calendarFile),
 // which the core loads when it needs them (CALENDARS, core/85-loader.js;
-// docs/DECISIONS.md, "Show files") and adds with addFacts.
+// docs/DECISIONS.md, "Show files") and adds with addFacts. The one-file
+// build for dev/preview.html (dev/build.mjs --single) writes every show's
+// facts here instead and sets CALENDARS_INLINE: it has no calendar files,
+// and asks for none.
 const SHOW_FACTS = [
   {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.2.1"},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.1.0"},
 ];
+const CALENDARS_INLINE = false;
 // Add calendar facts (a calendar file's list) to SEASONS: a show already
 // known (a holiday in two calendars, whose facts are in both files, or a
 // show whose code came first) is kept as it is, so it is known and plays
 // once. SEASONS is kept in one order whatever order the files arrive in:
 // the shows by id, then the entries (they name another show) by id.
+// All or nothing: every fact is read first, and a list that is not one, or
+// a fact that cannot be read, throws with SEASONS untouched.
 // → how many were added.
 function addFacts(list) {
-  let added = 0;
-  for (const f of Array.isArray(list) ? list : []) {
-    if (!f || typeof f.id !== "string" || SEASONS.some((s) => s.id === f.id)) continue;
-    SEASONS.push(fromFacts(f));
-    added++;
+  if (!Array.isArray(list)) throw new Error("the calendar facts are not a list");
+  const made = [];
+  for (const f of list) {
+    if (!f || typeof f !== "object" || typeof f.id !== "string" || !f.id) throw new Error("a calendar fact without an id");
+    if (SEASONS.some((s) => s.id === f.id) || made.some((s) => s.id === f.id)) continue;
+    made.push(fromFacts(f));
   }
-  if (added) SEASONS.sort((a, b) => (a.show ? 1 : 0) - (b.show ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return added;
+  if (!made.length) return 0;
+  SEASONS.push(...made);
+  SEASONS.sort((a, b) => (a.show ? 1 : 0) - (b.show ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return made.length;
 }
 addFacts(SHOW_FACTS);
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
@@ -5378,41 +5387,61 @@ const LOADER = {
 //     (todaySource), with reduced motion too (it is text);
 //   - the visual editor and the self-test: every calendar file, when opened
 //     or run;
-//   - the page address: every calendar file when sf_preview names a show not
-//     known yet (urlPreviewRead).
+//   - the page address: when sf_preview names a show no loaded file knows
+//     (URLP_LATER, urlPreviewRead), a Skyfolk card that may request files
+//     loads every calendar file for it, as for a pick (CALENDARS.card);
+//     nothing is loaded for the address alone.
 // In the editor's preview frame a card loads only what the pick it is handed
 // needs (framePlay).
 // A file that cannot be fetched leaves its holidays out (they do not play,
 // one console line); the sky and the everyday shows go on, and it is tried
 // again with the show files' gaps (LOADER.waiting). A file of another
-// version, or that is not a calendar file, is refused for the page's life.
-// The facts that arrive are added to SEASONS (addFacts: a holiday in two
-// calendars once), and the page looks again (calendarsArrived, card/20-card.js).
+// version, or that is not a valid calendar file (not code, another
+// calendar's, facts that cannot be read), is refused for the page's life,
+// with one console line for each file. The facts that arrive are added to
+// SEASONS, all of a file or none (addFacts: a holiday in two calendars
+// once), and the page looks again (calendarsArrived, card/20-card.js).
+// The one-file build (CALENDARS_INLINE, core/80-seasons.js) carries every
+// fact itself: each calendar counts as in, and nothing is requested.
 const calendarUrl = (moduleUrl, calendar, attempt = 0) => showUrl(moduleUrl, null, attempt, `${NAMES.calendarFile}${calendar}.js`);
 const CALENDARS = {
   facts: new Map(), // calendar → its facts, once its file is in
   gen: 0, // how many files were taken in (what is due is worked out again)
   st: (c) => LOADER.st(`calendar:${c}`),
   // Is this calendar's file in, or refused for good?
-  done(c) { return this.facts.has(c) || !!this.st(c).off; },
+  done(c) { return CALENDARS_INLINE || this.facts.has(c) || !!this.st(c).off; },
+  // The calendars whose file was asked for and did not come in (missing,
+  // waiting for a retry, or refused), in CULTURES' order: their holidays
+  // are not known (the editor says so).
+  missing() { return CALENDARS_INLINE ? [] : Object.keys(CULTURES).filter((c) => !this.facts.has(c) && (this.st(c).off || this.st(c).fails > 0)); },
   // Load one calendar's file → Promise<true> once its facts are in SEASONS.
   load(c, now = Date.now()) {
-    if (this.facts.has(c)) return Promise.resolve(true);
+    if (CALENDARS_INLINE || this.facts.has(c)) return Promise.resolve(true);
     if (!Object.prototype.hasOwnProperty.call(CULTURES, c)) return Promise.resolve(false);
     const st = this.st(c);
     if (st.off) return Promise.resolve(false);
     if (st.p) return st.p;
     if (LOADER.waiting(st, now)) return Promise.resolve(false);
     const file = `${NAMES.calendarFile}${c}.js`;
+    const broken = (why) => {
+      st.off = "broken";
+      LOADER.once(`broken ${file}`, `${file} is not a valid calendar file (${why}); its holidays stay off until the page is reloaded`);
+      return false;
+    };
     st.p = LOADER.importFile(st, file, (n) => calendarUrl(LOADER.base, c, n), now, "its holidays are")
       .then((m) => {
-        if (!m || !LOADER.same(st, m, file)) return false;
-        try {
-          if (m.calendar !== c || !Array.isArray(m.default)) throw new Error(`${file} is not the calendar file of ${c}`);
-          addFacts(m.default);
-        } catch (e) {
-          st.off = "broken"; // silent, like a show's file
+        if (!m) return st.off === "broken" ? broken("not valid code") : false; // (missing: importFile said so)
+        const want = VERSION + NAMES.stamp;
+        if (m.version !== want) {
+          st.off = "version";
+          LOADER.once(`version ${file}`, `${file} is from version ${m.version}, this card is ${want}: its holidays stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)`);
           return false;
+        }
+        if (m.calendar !== c) return broken(`it is the file of ${m.calendar}`);
+        try {
+          addFacts(m.default); // all or nothing
+        } catch (e) {
+          return broken(e && e.message);
         }
         this.facts.set(c, m.default);
         this.gen++;
@@ -5443,10 +5472,11 @@ const CALENDARS = {
     const first = this.need(calendarsOf(cfg));
     return first ? first.then(rest) : rest();
   },
-  // For a Skyfolk card (o) when it may request files (LOADER.wanted); in
-  // the editor's preview frame only for a pick it is handed (framePlay).
+  // For a Skyfolk card (o) when it may request files (LOADER.wanted), with
+  // the shows the page address names that no loaded file knows (URLP_LATER);
+  // in the editor's preview frame only for a pick it is handed (framePlay).
   card(o, picks = []) {
-    const p = picks.filter(Boolean);
+    const p = [...picks, ...URLP_LATER].filter(Boolean);
     return LOADER.wanted(o) && (p.length || !framedPage()) ? this.forCfg(o._config, p) : null;
   },
 };
@@ -5473,6 +5503,7 @@ const CALENDARS = {
 const SHOW = {
   FIRST: 1800, // ms after the card appears
   COOL: 60000, // with breaks: no fresh window within a minute of the last one ending
+  FACTS_WAIT: 8000, // ms a look waits at most for the card's calendar files (play)
   timer: 0,
   at: 0, // when the pending look is due (Date.now() ms)
   seen: null, // what was due at the last look, or what the running window plays (see due); null before the first look
@@ -5574,14 +5605,23 @@ const SHOW = {
     // schedule goes on (arm() keeps a look that is already pending).
     const later = () => { if (fresh()) this.arm(id ? undefined : this.idleMs(owner._config)); return false; };
     // The calendar files the card needs, before anything is decided
-    // (CALENDARS, core/85-loader.js): waited for only while one is loading;
-    // one that failed leaves its holidays out.
-    const facts = CALENDARS.card(owner, [id, URLP && URLP.season]);
-    if (facts) {
-      await facts;
+    // (CALENDARS, core/85-loader.js): waited for while one is loading, also
+    // one asked for meanwhile (a config change, the page address), looked
+    // at again after each wait. One that failed leaves its holidays out; one
+    // still loading after FACTS_WAIT is not waited for any longer: the sky
+    // and the everyday shows go on, and its holidays join when it comes in
+    // (calendarsArrived nudges the schedule).
+    const until = Date.now() + this.FACTS_WAIT;
+    for (let facts; (facts = CALENDARS.card(owner, [id, URLP && URLP.season])); ) {
+      const left = until - Date.now();
+      if (left <= 0) break;
+      let t = 0;
+      const late = await Promise.race([facts.then(() => false, () => false), new Promise((res) => { t = setTimeout(() => res(true), left); })]);
+      clearTimeout(t);
       if (!fresh()) return false;
       owner = given || this.owner();
       if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
+      if (late) break;
     }
     if (!id && !framedPage()) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
@@ -5755,18 +5795,18 @@ function parseUrlPreview(search, hash, seasonIds) {
   }
 }
 
-// Read the address into URLP (none: keep it); true when it changed. A show
-// it names that no loaded calendar file knows (r.later): every calendar
-// file is loaded, then the address is read again (urlPreviewChanged); when
-// none is still to come, it is ignored like any unknown token.
+// Read the address into URLP (none: keep it); true when it changed. The
+// shows it names that no loaded calendar file knows (r.later) are kept in
+// URLP_LATER: a Skyfolk card that may request files loads every calendar
+// file for them (CALENDARS.card, with the show files' gates: not in a hidden
+// tab, with reduced motion unless forced, or without a card), and the
+// address is read again as each comes in (calendarsArrived); once every
+// file is in, a name still unknown is ignored like any unknown token.
+let URLP_LATER = [];
 function urlPreviewRead() {
   const r = typeof location === "object" && location ? parseUrlPreview(location.search, location.hash) : null;
+  URLP_LATER = r ? r.later : [];
   if (!r) return false;
-  if (r.later.length) {
-    const p = CALENDARS.need(Object.keys(CULTURES));
-    if (p) p.then(() => urlPreviewChanged(), () => {});
-    else r.unknown.push(...r.later);
-  }
   if (r.unknown.length && !URLP_WARNED.has(r.unknown.join(","))) {
     URLP_WARNED.add(r.unknown.join(","));
     console.warn(`${NAMES.log}: sf_preview ignored: ${r.unknown.join(", ")}`);
@@ -5986,7 +6026,7 @@ class SkyfolkCard extends HTMLElement {
     this._hass = hass;
     homeFrom(hass); // the home's calendar: what a card without shows.cultures follows
     if (this._off === true) return this._notice();
-    if (this._connected) CALENDARS.card(this); // the calendar files it follows, once each (cheap when they are in)
+    if (this._connected && !this._off) CALENDARS.card(this); // the calendar files it follows, once each (cheap when they are in)
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;
     const key = `${sc.condition}|${sc.phase}|${sc.dark}|${sc.band}`;
@@ -6361,13 +6401,16 @@ SkyfolkCard.SF = SF;
 SkyfolkCard.SEASONS = SEASONS;
 
 // A calendar file came in (CALENDARS, core/85-loader.js): its holidays are
-// known now, so the page looks again at once: the snow caps and puddles,
-// an idle scheduler (nudge: a holiday due now starts within seconds) and
-// the "what's on today" cards.
+// known now, so the page looks again at once: the page address (a show it
+// names may be known now), the snow caps and puddles, an idle scheduler
+// (nudge: a holiday due now starts within seconds), the "what's on today"
+// cards and the visual editors (their lists).
 function calendarsArrived() {
+  if (URLP_LATER.length) urlPreviewChanged();
   DECOR.sync();
   for (const c of SkyfolkCard._live) if (c._connected) SHOW.nudge(c);
   for (const t of SkyfolkTodayCard._live) if (t._ui) t._ui.update();
+  for (const e of EDITOR.shells) if (e._ed && e._ed.cfg && e._ed.render) safely(() => e._ed.render());
 }
 
 // The address changed: apply a new or cleared URL preview to every card,
@@ -6408,7 +6451,7 @@ const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, 
 // the frame (editor/45-frame.js).
 const CORE_URL = import.meta.url;
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDARS, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, calendarsArrived, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -6653,12 +6696,17 @@ class SkyfolkTodayCard extends HTMLElement {
     if (this._ui) this._ui.update();
   }
 
-  // The calendar files of the card it reads (todaySource): what plays there
-  // today is worked out from them (CALENDARS, core/85-loader.js). It renders
-  // again when one comes in (calendarsArrived); one that failed leaves its
-  // holidays out. With reduced motion too: this card is text.
+  // The calendar files of the card it reads (the settings todaySource
+  // takes, without working out its scene): what plays there today is
+  // worked out from them (CALENDARS, core/85-loader.js). It renders again
+  // when one comes in (calendarsArrived); one that failed leaves its
+  // holidays out. With reduced motion too (this card is text), never in a
+  // hidden tab: the tab coming back asks (the listener below).
   _facts() {
-    if (this.isConnected) CALENDARS.forCfg(todaySource(this._config || {}, this._hass)._config);
+    if (!this.isConnected || document.hidden) return;
+    let cfg = null;
+    for (const c of SkyfolkCard._live) if (c._config && c._sc) { cfg = c._config; break; }
+    CALENDARS.forCfg(cfg || cardSettings(this._config || {}));
   }
 
   get hass() {
@@ -6693,6 +6741,9 @@ class SkyfolkTodayCard extends HTMLElement {
   }
 }
 SkyfolkTodayCard._live = new Set(); // the today cards on the page
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) for (const t of SkyfolkTodayCard._live) t._facts();
+});
 if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
 // Its editor (docs/DECISIONS.md, "Its editor is a pointer"): a few lines in
 // Home Assistant's dialog saying where Skyfolk's settings are, the Skyfolk

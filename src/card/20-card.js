@@ -205,7 +205,7 @@ class SkyfolkCard extends HTMLElement {
     this._hass = hass;
     homeFrom(hass); // the home's calendar: what a card without shows.cultures follows
     if (this._off === true) return this._notice();
-    if (this._connected) CALENDARS.card(this); // the calendar files it follows, once each (cheap when they are in)
+    if (this._connected && !this._off) CALENDARS.card(this); // the calendar files it follows, once each (cheap when they are in)
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;
     const key = `${sc.condition}|${sc.phase}|${sc.dark}|${sc.band}`;
@@ -580,13 +580,16 @@ SkyfolkCard.SF = SF;
 SkyfolkCard.SEASONS = SEASONS;
 
 // A calendar file came in (CALENDARS, core/85-loader.js): its holidays are
-// known now, so the page looks again at once: the snow caps and puddles,
-// an idle scheduler (nudge: a holiday due now starts within seconds) and
-// the "what's on today" cards.
+// known now, so the page looks again at once: the page address (a show it
+// names may be known now), the snow caps and puddles, an idle scheduler
+// (nudge: a holiday due now starts within seconds), the "what's on today"
+// cards and the visual editors (their lists).
 function calendarsArrived() {
+  if (URLP_LATER.length) urlPreviewChanged();
   DECOR.sync();
   for (const c of SkyfolkCard._live) if (c._connected) SHOW.nudge(c);
   for (const t of SkyfolkTodayCard._live) if (t._ui) t._ui.update();
+  for (const e of EDITOR.shells) if (e._ed && e._ed.cfg && e._ed.render) safely(() => e._ed.render());
 }
 
 // The address changed: apply a new or cleared URL preview to every card,

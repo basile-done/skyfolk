@@ -300,13 +300,21 @@ function calendarBlocks(cfg) {
 // in the order people are offered them (CALENDAR_ORDER).
 const addable = (cfg) => CALENDAR_ORDER.filter((c) => !followedCalendars(cfg).includes(c)).map((value) => ({ value, label: CULTURES[value] }));
 // The entries this version does not know, kept and listed "not in this
-// version" with a remove button: [{ kind, key }].
+// version" with a remove button: [{ kind, key }]. While a calendar's file
+// did not load (CALENDARS.missing), a holiday or show id that is not known
+// may be one of its holidays: it is not listed (missingCalendars says so).
 function unknowns(cfg) {
-  const c = isPlainMap(cfg) ? cfg : {}, sh = isPlainMap(c.shows) ? c.shows : {}, out = [];
+  const c = isPlainMap(cfg) ? cfg : {}, sh = isPlainMap(c.shows) ? c.shows : {}, out = [], gaps = CALENDARS.missing().length > 0;
   for (const e of Array.isArray(sh.cultures) ? sh.cultures : []) { const p = parseGroup(e); if (!p || !CULTURES[p.calendar]) out.push({ kind: "cultures", key: e }); }
-  for (const k of ["holidays", "everyday"]) for (const id of Object.keys(isPlainMap(sh[k]) ? sh[k] : {})) if (!byId(id)) out.push({ kind: k, key: id });
-  for (const id of Object.keys(isPlainMap(c.seasons) ? c.seasons : {})) if (!byId(id)) out.push({ kind: "seasons", key: id });
+  for (const k of ["holidays", "everyday"]) for (const id of Object.keys(isPlainMap(sh[k]) ? sh[k] : {})) if (!byId(id) && !(gaps && k === "holidays")) out.push({ kind: k, key: id });
+  if (!gaps) for (const id of Object.keys(isPlainMap(c.seasons) ? c.seasons : {})) if (!byId(id)) out.push({ kind: "seasons", key: id });
   return out;
+}
+// The note on calendars whose file did not load: their holidays are not
+// listed and the choices made for them are kept → "" when there is none.
+function missingCalendars() {
+  const miss = CALENDARS.missing();
+  return miss.length ? tr("calMissing", { list: andList(miss.map((k) => CULTURES[k])) }) : "";
 }
 
 // With no calendar followed, which words (the summary's first part and the

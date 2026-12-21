@@ -59,18 +59,18 @@ function parseUrlPreview(search, hash, seasonIds) {
   }
 }
 
-// Read the address into URLP (none: keep it); true when it changed. A show
-// it names that no loaded calendar file knows (r.later): every calendar
-// file is loaded, then the address is read again (urlPreviewChanged); when
-// none is still to come, it is ignored like any unknown token.
+// Read the address into URLP (none: keep it); true when it changed. The
+// shows it names that no loaded calendar file knows (r.later) are kept in
+// URLP_LATER: a Skyfolk card that may request files loads every calendar
+// file for them (CALENDARS.card, with the show files' gates: not in a hidden
+// tab, with reduced motion unless forced, or without a card), and the
+// address is read again as each comes in (calendarsArrived); once every
+// file is in, a name still unknown is ignored like any unknown token.
+let URLP_LATER = [];
 function urlPreviewRead() {
   const r = typeof location === "object" && location ? parseUrlPreview(location.search, location.hash) : null;
+  URLP_LATER = r ? r.later : [];
   if (!r) return false;
-  if (r.later.length) {
-    const p = CALENDARS.need(Object.keys(CULTURES));
-    if (p) p.then(() => urlPreviewChanged(), () => {});
-    else r.unknown.push(...r.later);
-  }
   if (r.unknown.length && !URLP_WARNED.has(r.unknown.join(","))) {
     URLP_WARNED.add(r.unknown.join(","));
     console.warn(`${NAMES.log}: sf_preview ignored: ${r.unknown.join(", ")}`);

@@ -92,6 +92,7 @@ const TEXT = {
   "halfLabel.regional": "Regional {n}, {name}",
   removeCountry: "Remove {name}",
   notHere: "Not in this version",
+  calMissing: "The holidays of {list} could not be loaded: they are not listed here, and your choices for them are kept.",
   notHereHint: "Written by a newer release, or by hand: the card ignores it. Kept until you remove it.",
   remove: "Remove",
   "unknown.cultures": "calendar {key}",

@@ -234,41 +234,61 @@ const LOADER = {
 //     (todaySource), with reduced motion too (it is text);
 //   - the visual editor and the self-test: every calendar file, when opened
 //     or run;
-//   - the page address: every calendar file when sf_preview names a show not
-//     known yet (urlPreviewRead).
+//   - the page address: when sf_preview names a show no loaded file knows
+//     (URLP_LATER, urlPreviewRead), a Skyfolk card that may request files
+//     loads every calendar file for it, as for a pick (CALENDARS.card);
+//     nothing is loaded for the address alone.
 // In the editor's preview frame a card loads only what the pick it is handed
 // needs (framePlay).
 // A file that cannot be fetched leaves its holidays out (they do not play,
 // one console line); the sky and the everyday shows go on, and it is tried
 // again with the show files' gaps (LOADER.waiting). A file of another
-// version, or that is not a calendar file, is refused for the page's life.
-// The facts that arrive are added to SEASONS (addFacts: a holiday in two
-// calendars once), and the page looks again (calendarsArrived, card/20-card.js).
+// version, or that is not a valid calendar file (not code, another
+// calendar's, facts that cannot be read), is refused for the page's life,
+// with one console line for each file. The facts that arrive are added to
+// SEASONS, all of a file or none (addFacts: a holiday in two calendars
+// once), and the page looks again (calendarsArrived, card/20-card.js).
+// The one-file build (CALENDARS_INLINE, core/80-seasons.js) carries every
+// fact itself: each calendar counts as in, and nothing is requested.
 const calendarUrl = (moduleUrl, calendar, attempt = 0) => showUrl(moduleUrl, null, attempt, `${NAMES.calendarFile}${calendar}.js`);
 const CALENDARS = {
   facts: new Map(), // calendar → its facts, once its file is in
   gen: 0, // how many files were taken in (what is due is worked out again)
   st: (c) => LOADER.st(`calendar:${c}`),
   // Is this calendar's file in, or refused for good?
-  done(c) { return this.facts.has(c) || !!this.st(c).off; },
+  done(c) { return CALENDARS_INLINE || this.facts.has(c) || !!this.st(c).off; },
+  // The calendars whose file was asked for and did not come in (missing,
+  // waiting for a retry, or refused), in CULTURES' order: their holidays
+  // are not known (the editor says so).
+  missing() { return CALENDARS_INLINE ? [] : Object.keys(CULTURES).filter((c) => !this.facts.has(c) && (this.st(c).off || this.st(c).fails > 0)); },
   // Load one calendar's file → Promise<true> once its facts are in SEASONS.
   load(c, now = Date.now()) {
-    if (this.facts.has(c)) return Promise.resolve(true);
+    if (CALENDARS_INLINE || this.facts.has(c)) return Promise.resolve(true);
     if (!Object.prototype.hasOwnProperty.call(CULTURES, c)) return Promise.resolve(false);
     const st = this.st(c);
     if (st.off) return Promise.resolve(false);
     if (st.p) return st.p;
     if (LOADER.waiting(st, now)) return Promise.resolve(false);
     const file = `${NAMES.calendarFile}${c}.js`;
+    const broken = (why) => {
+      st.off = "broken";
+      LOADER.once(`broken ${file}`, `${file} is not a valid calendar file (${why}); its holidays stay off until the page is reloaded`);
+      return false;
+    };
     st.p = LOADER.importFile(st, file, (n) => calendarUrl(LOADER.base, c, n), now, "its holidays are")
       .then((m) => {
-        if (!m || !LOADER.same(st, m, file)) return false;
-        try {
-          if (m.calendar !== c || !Array.isArray(m.default)) throw new Error(`${file} is not the calendar file of ${c}`);
-          addFacts(m.default);
-        } catch (e) {
-          st.off = "broken"; // silent, like a show's file
+        if (!m) return st.off === "broken" ? broken("not valid code") : false; // (missing: importFile said so)
+        const want = VERSION + NAMES.stamp;
+        if (m.version !== want) {
+          st.off = "version";
+          LOADER.once(`version ${file}`, `${file} is from version ${m.version}, this card is ${want}: its holidays stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)`);
           return false;
+        }
+        if (m.calendar !== c) return broken(`it is the file of ${m.calendar}`);
+        try {
+          addFacts(m.default); // all or nothing
+        } catch (e) {
+          return broken(e && e.message);
         }
         this.facts.set(c, m.default);
         this.gen++;
@@ -299,10 +319,11 @@ const CALENDARS = {
     const first = this.need(calendarsOf(cfg));
     return first ? first.then(rest) : rest();
   },
-  // For a Skyfolk card (o) when it may request files (LOADER.wanted); in
-  // the editor's preview frame only for a pick it is handed (framePlay).
+  // For a Skyfolk card (o) when it may request files (LOADER.wanted), with
+  // the shows the page address names that no loaded file knows (URLP_LATER);
+  // in the editor's preview frame only for a pick it is handed (framePlay).
   card(o, picks = []) {
-    const p = picks.filter(Boolean);
+    const p = [...picks, ...URLP_LATER].filter(Boolean);
     return LOADER.wanted(o) && (p.length || !framedPage()) ? this.forCfg(o._config, p) : null;
   },
 };

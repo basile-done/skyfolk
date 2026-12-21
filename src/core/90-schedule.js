@@ -19,6 +19,7 @@
 const SHOW = {
   FIRST: 1800, // ms after the card appears
   COOL: 60000, // with breaks: no fresh window within a minute of the last one ending
+  FACTS_WAIT: 8000, // ms a look waits at most for the card's calendar files (play)
   timer: 0,
   at: 0, // when the pending look is due (Date.now() ms)
   seen: null, // what was due at the last look, or what the running window plays (see due); null before the first look
@@ -120,14 +121,23 @@ const SHOW = {
     // schedule goes on (arm() keeps a look that is already pending).
     const later = () => { if (fresh()) this.arm(id ? undefined : this.idleMs(owner._config)); return false; };
     // The calendar files the card needs, before anything is decided
-    // (CALENDARS, core/85-loader.js): waited for only while one is loading;
-    // one that failed leaves its holidays out.
-    const facts = CALENDARS.card(owner, [id, URLP && URLP.season]);
-    if (facts) {
-      await facts;
+    // (CALENDARS, core/85-loader.js): waited for while one is loading, also
+    // one asked for meanwhile (a config change, the page address), looked
+    // at again after each wait. One that failed leaves its holidays out; one
+    // still loading after FACTS_WAIT is not waited for any longer: the sky
+    // and the everyday shows go on, and its holidays join when it comes in
+    // (calendarsArrived nudges the schedule).
+    const until = Date.now() + this.FACTS_WAIT;
+    for (let facts; (facts = CALENDARS.card(owner, [id, URLP && URLP.season])); ) {
+      const left = until - Date.now();
+      if (left <= 0) break;
+      let t = 0;
+      const late = await Promise.race([facts.then(() => false, () => false), new Promise((res) => { t = setTimeout(() => res(true), left); })]);
+      clearTimeout(t);
       if (!fresh()) return false;
       owner = given || this.owner();
       if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
+      if (late) break;
     }
     if (!id && !framedPage()) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)

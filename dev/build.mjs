@@ -550,7 +550,8 @@ export function splitFacts(facts, cultures) {
 // show (sorted, about: the show's id), then one calendar file per key of CULTURES (in its
 // order, calendar: its key). extra: more season folders (tests); dev:
 // the dev build (stamp: its "+commit", default from git); single: one file
-// with every season inside (no show files; for dev/preview.html only);
+// with every season inside, and every calendar fact (no show or calendar
+// files; for dev/preview.html only);
 // aboutDir: the about files' folder (default src/about/; tests); entries:
 // more entry folders (tests), after src/entries/.
 export function buildFiles({ extra = [], dev = false, stamp, single = false, aboutDir = ABOUT_SRC, entries: entryDirs = [] } = {}) {
@@ -595,7 +596,8 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
   if (edRaw.split(akaLine).length !== 2) throw new Error(`build: expected exactly one "${akaLine.trim()}" in src/editor/`);
   const edSrc = edRaw.replace(akaLine, () => `const SHOW_AKA = ${JSON.stringify(facts.aka)};\n`), edNames = namesUsed(edSrc, core), tdSrc = todaySource(), tdNames = namesUsed(tdSrc, core);
   const fill = {
-    "core/80-seasons.js": ["const SHOW_FACTS = [];\n", `const SHOW_FACTS = [\n${split.core.map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\n`],
+    // (the one-file build: every show's facts, no calendar files)
+    "core/80-seasons.js": ["const SHOW_FACTS = [];\nconst CALENDARS_INLINE = false;\n", `const SHOW_FACTS = [\n${(single ? facts : split.core).map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\nconst CALENDARS_INLINE = ${single};\n`],
     "core/85-loader.js": ["const kit = () => ({});\n", `const kit = () => ({ ${kitNames.join(", ")} });\n`],
     "card/30-editor.js": ["const editorKit = () => ({});\n", `const editorKit = () => ({ ${edNames.join(", ")} });\n`],
     "card/40-today.js": ["const todayKit = () => ({});\n", `const todayKit = () => ({ ${tdNames.join(", ")} });\n`],
@@ -619,7 +621,8 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
     ...list(path.join(SRC, "card")).map(part),
   ].join("\n");
   if (dev) text = devText(text, stamp);
-  const main = { name: dev ? path.basename(DEV_OUT) : path.basename(OUT), text, channel: dev ? "dev" : "release" };
+  // (facts: the calendar facts it carries itself, for the size check)
+  const main = { name: dev ? path.basename(DEV_OUT) : path.basename(OUT), text, channel: dev ? "dev" : "release", facts: single ? [...facts] : split.core };
   if (single) return [main];
   // A show file: a module of its own (core/85-loader.js has the contract).
   const v = version() + (dev ? stamp : ""), prefix = SHOW_PREFIX[dev ? "dev" : "release"], hprefix = HELPER_PREFIX[dev ? "dev" : "release"];
@@ -784,6 +787,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (Buffer.byteLength(td.text) > TODAY_WARN_KB * 1024) console.warn(`warning: ${td.name} is ${kb(td.text)} (budget: ${TODAY_WARN_KB} KB)`);
     for (const f of hs) if (Buffer.byteLength(f.text) > HELPER_WARN_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (budget: ${HELPER_WARN_KB} KB)`);
     for (const f of abs) if (Buffer.byteLength(f.text) > ABOUT_WARN_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (budget: ${ABOUT_WARN_KB} KB)`);
+    const own = Buffer.byteLength(JSON.stringify(files[0].facts));
+    if (own > CORE_FACTS_LIMIT_KB * 1024) console.warn(`warning: the calendar facts in ${files[0].name} are ${(own / 1024).toFixed(1)} KB (limit: ${CORE_FACTS_LIMIT_KB} KB; the unit tests fail above it)`);
     for (const f of cals) if (Buffer.byteLength(f.text) > CALENDAR_LIMIT_KB * 1024) console.warn(`warning: ${f.name} is ${kb(f.text)} (limit: ${CALENDAR_LIMIT_KB} KB; the unit tests fail above it)`);
     if (digest !== null) {
       keep(BUILDER, digest);

@@ -3,7 +3,7 @@
 export const version = "0.3.2";
 export default function (K) {
 "use strict";
-const { $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn } = K;
+const { $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDARS, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, calendarsArrived, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn } = K;
 { // the editor's own code
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
@@ -100,6 +100,7 @@ const TEXT = {
   "halfLabel.regional": "Regional {n}, {name}",
   removeCountry: "Remove {name}",
   notHere: "Not in this version",
+  calMissing: "The holidays of {list} could not be loaded: they are not listed here, and your choices for them are kept.",
   notHereHint: "Written by a newer release, or by hand: the card ignores it. Kept until you remove it.",
   remove: "Remove",
   "unknown.cultures": "calendar {key}",
@@ -610,13 +611,21 @@ function calendarBlocks(cfg) {
 // in the order people are offered them (CALENDAR_ORDER).
 const addable = (cfg) => CALENDAR_ORDER.filter((c) => !followedCalendars(cfg).includes(c)).map((value) => ({ value, label: CULTURES[value] }));
 // The entries this version does not know, kept and listed "not in this
-// version" with a remove button: [{ kind, key }].
+// version" with a remove button: [{ kind, key }]. While a calendar's file
+// did not load (CALENDARS.missing), a holiday or show id that is not known
+// may be one of its holidays: it is not listed (missingCalendars says so).
 function unknowns(cfg) {
-  const c = isPlainMap(cfg) ? cfg : {}, sh = isPlainMap(c.shows) ? c.shows : {}, out = [];
+  const c = isPlainMap(cfg) ? cfg : {}, sh = isPlainMap(c.shows) ? c.shows : {}, out = [], gaps = CALENDARS.missing().length > 0;
   for (const e of Array.isArray(sh.cultures) ? sh.cultures : []) { const p = parseGroup(e); if (!p || !CULTURES[p.calendar]) out.push({ kind: "cultures", key: e }); }
-  for (const k of ["holidays", "everyday"]) for (const id of Object.keys(isPlainMap(sh[k]) ? sh[k] : {})) if (!byId(id)) out.push({ kind: k, key: id });
-  for (const id of Object.keys(isPlainMap(c.seasons) ? c.seasons : {})) if (!byId(id)) out.push({ kind: "seasons", key: id });
+  for (const k of ["holidays", "everyday"]) for (const id of Object.keys(isPlainMap(sh[k]) ? sh[k] : {})) if (!byId(id) && !(gaps && k === "holidays")) out.push({ kind: k, key: id });
+  if (!gaps) for (const id of Object.keys(isPlainMap(c.seasons) ? c.seasons : {})) if (!byId(id)) out.push({ kind: "seasons", key: id });
   return out;
+}
+// The note on calendars whose file did not load: their holidays are not
+// listed and the choices made for them are kept → "" when there is none.
+function missingCalendars() {
+  const miss = CALENDARS.missing();
+  return miss.length ? tr("calMissing", { list: andList(miss.map((k) => CULTURES[k])) }) : "";
 }
 
 // With no calendar followed, which words (the summary's first part and the
@@ -1958,6 +1967,7 @@ class Editor {
         <p class="lbl" aria-live="polite"></p><p class="hint" hidden></p><p class="bad" hidden></p>
         <div class="lists"><h4 class="tc"></h4><div class="cals"></div>
           <label class="add"><select class="addsel"></select></label>
+          <p class="h cmiss" role="status" hidden></p>
           <div class="unk" hidden><h4></h4><p class="h"></p><ul></ul></div>
           <h4 class="th"></h4><h4 class="te"></h4><p class="say" role="status"></p></div>
       </section>
@@ -2387,6 +2397,11 @@ class Editor {
         const back = cals.querySelector(`[data-calendar="${was.calendar}"] [data-half="${was.half}"]`) || (add.hidden ? null : add);
         if (back) back.focus();
       }
+      // calendars whose file did not load (the page tries again; calendarsArrived draws again)
+      const miss = missingCalendars();
+      $(".cmiss").hidden = !miss;
+      $(".cmiss").textContent = miss;
+      if (miss) CALENDARS.need(Object.keys(CULTURES));
       // what this version does not know
       const unk = unknowns(cfg);
       $(".unk").hidden = !unk.length;
@@ -2570,7 +2585,7 @@ const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
-    readable, gated, resetBy, canonical, pinned, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, noneText, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
+    readable, gated, resetBy, canonical, pinned, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, noneText, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, missingCalendars, filterRows, filterGroup, 
     framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };
