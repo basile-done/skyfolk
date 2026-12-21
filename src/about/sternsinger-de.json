@@ -19,10 +19,10 @@
     }
   ],
   "scenes": {
-    "lookup": "A neighbour with a lantern walks to a door that has the chalk blessing over it, looks up and nods, then goes on. On 7 January, in the morning and the afternoon, a child of the house points up at the chalk as well. The letters stay over the door after the children have gone. The neighbour and the hours are the show's own.",
+    "lookup": "A neighbour, with a lantern in the dark and in fog, walks to a door that has the chalk blessing over it, points up at the letters and nods, then goes on. On 7 January, in the morning and the afternoon, a child of the house comes along and points up at the chalk. The letters stay over the door after the children have gone. The neighbour and the hours are the show's own.",
     "walk": "Three children in crowns of gold card and plain robes, one carrying a star on a pole and one a collecting tin, walk from door to door. At a door they sing, and a coin drops into the tin. Groups on their way in the days before 6 January are named in two sources; the time of day is the show's own.",
-    "visit": "At a door the three children sing. The door opens and they say their verse, one child stepping a little forward. Then a child reaches up and writes the blessing over the door in chalk: the year, a star and C+M+B with small crosses, and a coin drops into the collecting tin. Then they go on to the next door. The hour of the rounds is the show's own.",
-    "home": "In the evening the children walk home with a grown-up and a lantern, past the doors that now carry the chalk blessing. This quiet end to the day is the show's own; no source says when the groups stop."
+    "visit": "At a door the three children sing. The door opens and they say their verse, one child stepping a little forward. Then a child reaches up and writes the blessing over the door in chalk: the year, a star and C+M+B with small crosses, and a coin drops into the collecting tin. Then they go on: each visit is at a door with no chalk yet, and once every door is chalked a new house comes into the street. The hour of the rounds is the show's own.",
+    "home": "In the evening the children walk home with a grown-up and a lantern along the street; on 6 January every door they pass carries the chalk blessing. This quiet end to the day is the show's own; no source says when the groups stop."
   },
   "weather": {
     "rain": "In rain two of the children carry umbrellas and the song is shorter; the chalk is written under the eave and stays. The show's own.",
@@ -35,8 +35,8 @@
     "hot": "When it is hot the door stands ajar. The show's own."
   },
   "sources": [
-    { "publisher": "evangelisch.de / epd", "title": "Fest der Heiligen Drei Könige: Segen bringen und Spenden sammeln", "url": "https://www.evangelisch.de/inhalte/237884/05-01-2025/fest-der-heiligen-drei-koenige-segen-bringen-und-spenden-sammeln" },
+    { "publisher": "evangelisch.de / epd", "title": "Fest der Heiligen Drei Könige: Segen bringen und Spenden sammeln (5 Jan 2025)", "url": "https://www.evangelisch.de/inhalte/237884/05-01-2025/fest-der-heiligen-drei-koenige-segen-bringen-und-spenden-sammeln" },
     { "publisher": "Wikipedia", "title": "Sternsinger", "url": "https://de.wikipedia.org/wiki/Sternsinger" },
-    { "publisher": "Kindermissionswerk Die Sternsinger", "title": "So geht Sternsingen!", "url": "https://www.sternsinger.de/fileadmin/bildung/Dokumente/kinder/2019_05_sternsinger-magazin_spezial_so_geht_sternsingen_ES.pdf" }
+    { "publisher": "Kindermissionswerk 'Die Sternsinger'", "title": "So geht Sternsingen! (children's magazine, special issue, 2019)", "url": "https://www.sternsinger.de/fileadmin/bildung/Dokumente/kinder/2019_05_sternsinger-magazin_spezial_so_geht_sternsingen_ES.pdf" }
   ]
 }

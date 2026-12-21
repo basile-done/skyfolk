@@ -1,7 +1,8 @@
 // Sternsinger on the mock dashboard: the 6th's beat at a door (the three
 // children with their crowns, the star and the tin; a song; the door opens;
 // the chalk line written glyph by glyph with the year of the date; a coin in
-// the tin), the 5th's walk with a song and a coin but no new chalk, the 7th's
+// the tin; the householder's wave), the chalk again in the third visit and
+// later, the 5th's walk with a song and a coin but no new chalk, the 7th's
 // chalk standing with a neighbour and a child of the house, the small hours
 // with no child, the evening's walk home, the weather (umbrellas, snow, the
 // door ajar in the heat), no cards (the doorway on the screen's edge) and the
@@ -50,7 +51,20 @@ describe("Sternsinger", () => {
     assert.deepEqual(line, [2, 0, 10, 12, 11, 13, 11, 14, 11, 2, 7], "20*C+M+B+27");
     await until(p, () => __pics("[data-sf-coin]") > 0, null, 20000);
     await until(p, () => __look("dose", "tin").some((t) => __frame(t) === 1), null, 20000);
+    await until(p, () => __walls().some((w) => w.frame === 5), null, 20000);
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: 150000 });
+
+  h.test("the 6th, morning: the chalk is written again in the third visit and later, not only in the first two (a new bare house comes once every door is chalked)", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("tueren").length >= 1, null, 15000);
+    await until(p, () => {
+      const s = window.__seq || (window.__seq = { coins: 0, air: false });
+      const air = __pics("[data-sf-coin]") > 0;
+      if (air && !s.air) s.coins++;
+      s.air = air;
+      return s.coins >= 2 && __walls().some((w) => w.glyphs.length > 0 && w.glyphs.length < 11);
+    }, null, 170000);
+  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: 200000 });
 
   h.test("the year is the year of the date played: 2029 gives 29", async (p) => {
     await install(p);

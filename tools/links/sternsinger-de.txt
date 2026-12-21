@@ -10,6 +10,7 @@
 7 Jan, evening: a neighbour looks up at the chalk | sternsinger-de:after:0,clear-night,night,rising:0,cold,1
 Rain: umbrellas, the chalk under the eave | sternsinger-de:day:0,rainy,afternoon,cool,7
 Snow: snow on the crowns and the eave | sternsinger-de:day:0,snowy,morning,freezing,-3
+Freezing morning: breath shows, hands rubbed before the chalk | sternsinger-de:day:0,sunny,morning,freezing,-7
 Wind: the chalk dust blows sideways | sternsinger-de:day:0,windy,morning,cool,6
 Storm: one door, a hurry | sternsinger-de:day:0,lightning-rainy,afternoon,cool,9
 Fog: lamps at the doors | sternsinger-de:day:0,fog,morning,cold,3

@@ -15,20 +15,26 @@
 // waves; the children say the verse.
 //
 // The story, by part and time of day (sceneOf(); the unit tests pin it down):
-//   lookup  one adult (a neighbour with a lantern), no children: the small
+//   lookup  one adult (a neighbour, a lantern in the dark), no children: the small
 //           hours of every day, and the whole of 7 Jan (in the morning and
 //           the afternoon a child of the house points up at the chalk too);
 //   walk    5 Jan, dawn to dusk: the group on its way, a song and a coin at
 //           one door, no chalk;
 //   visit   6 Jan, dawn to dusk: song, door opens, verse, chalk, coin;
 //   home    the evening of 5 and 6 Jan: the group walks home with a grown-up
-//           and a lantern, past the chalked doors.
+//           and a lantern along the street (every door chalked on the 6th).
 // What stands on the cards comes from the part and the time of day alone
-// (chalkCount()), raised by what the date has seen; it never falls.
+// (chalkCount()), raised by what the date has seen (the street on the
+// date's diary: each house's card, colour and glyphs, marked as each glyph
+// lands); no glyph that was seen is taken away. Once every standing door is
+// chalked, the next visit goes on to a new bare house (nextHouse()).
+// A doorway stands only on a card that can hold the beat (MIN_W); where no
+// door has room, the scene plays at a doorway on the screen's bottom edge.
 //
 // Weather (plan()): rain and storm bring umbrellas and a shorter song (the
 // chalk is written under the eave and stays), wind blows the chalk dust, a storm hurries the group to one door, snow lies on the
-// crowns and the eave, fog and the dark light the panes and the lamps, the
+// crowns and the eave, fog and the dusk and evening light the panes (dark in
+// the small hours but in fog), fog lights the lamps, the
 // cold rubs hands before the chalk, heat leaves the door ajar.
 
 // ---- art
@@ -54,7 +60,7 @@ const FR = { stand: 6, sing: 7, cheer: 8, reach: 9, rub: 10 };
 const ARMS = {
   hold: [[8, 9], [9, 10], [10, 10, "s"]],
   cheer: [[9, 8], [10, 7], [10, 6, "s"], [2, 8], [1, 7], [1, 6, "s"]],
-  reach: [[9, 9], [10, 8], [11, 7, "s"]],
+  reach: [[9, 9], [10, 8], [10, 7], [10, 6, "s"]], // the arm raised, the hand straight up: pointing at the lintel
   rub: [[8, 9], [9, 9], [9, 10, "s"], [8, 10, "s"]],
   slip: [[9, 9], [10, 9], [11, 9, "s"], [2, 9], [1, 9], [0, 9, "s"]],
 };
@@ -66,7 +72,7 @@ const LEGS = [
 ];
 // Each person: hair (A), robe or coat (C, its fold K); the face is the same for all.
 const KIDS = {
-  kreide: { A: "a", C: "r", K: "d", long: false }, // red robe: writes the chalk
+  kreide: { A: "a", C: "r", K: "d", long: false, stick: true }, // red robe: writes the chalk (a white stick in the raised hand)
   ster: { A: "l", C: "u", K: "v", long: true }, // blue robe: the star
   dose: { A: "y", C: "e", K: "E", long: false }, // green robe: the tin
   haus: { A: "k", C: "y", K: "j", long: true }, // a child of the house, a yellow coat, no crown
@@ -85,6 +91,7 @@ function bodyFrame(k, arm, legs, o = {}) {
   for (let y = 9; y <= 11 + ex; y++) { H(y < 11 ? 2 : 1, y < 11 ? 8 : 9, y, k.C); P(y < 11 ? 2 : 1, y, k.K); }
   H(7, 8, 9, "c"); H(7, 8, 10, "c");
   for (const [x, y, c] of ARMS[arm] || []) P(x, y, c || "c");
+  if (arm === "reach" && k.stick) { P(10, 5, "n"); P(10, 4, "n"); }
   LEGS[legs].forEach((row, i) => [...row].forEach((c, x) => { if (c !== ".") P(x, 12 + ex + i, c === "L" ? "c" : "k"); }));
   return out(g);
 }
@@ -192,13 +199,18 @@ function plan(ctx) {
   return {
     part, ci, cell: CELLS[ci], scene: SCENE[part][ci],
     child: part === "after" && (ci === 2 || ci === 3),
-    lit: lampsLit(ctx) || f === "storm", lamp: f === "fog", lantern: ci === 0 || lampsLit(ctx),
+    lit: ci === 0 ? f === "fog" : lampsLit(ctx) || f === "storm", lamp: f === "fog", lantern: ci === 0 || lampsLit(ctx),
     short: f === "rain" || wild, hurry: wild, ajar: ctx.band === "hot",
     cold: ctx.band === "freezing" || ctx.band === "cold", wind: windOf(ctx), wet: f === "rain" || f === "storm",
   };
 }
-// The year in the blessing: the year of the date played.
-const yearOf = (date) => (date && date.getFullYear ? date.getFullYear() : new Date().getFullYear());
+// The year in the blessing: the year of the date played. A date outside
+// January (only a preview with no date of its own plays one) gives the year
+// of the 6 January that comes next.
+function yearOf(date) {
+  const d = date && date.getFullYear ? date : new Date();
+  return d.getFullYear() + (d.getMonth() >= 6 ? 1 : 0);
+}
 // 20*C+M+B+27: the first two digits, a star, C+M+B with a cross between the letters, a cross, the last two digits.
 function chalkOf(year) {
   const y = String(year).padStart(4, "0");
@@ -212,7 +224,8 @@ function chalkLayout(year) {
 }
 // Where figures stand before the wall (x0, w: its box on a leg L): the
 // centres of up to n places on the side the leg comes from, nearest first,
-// each 8 px clear of the wall and 2 px clear of the next, all on the leg.
+// each 10 px clear of the wall and 6 px clear of the next (24 px figures),
+// all on the leg.
 const KIDW = 28, OFF0 = 22, STEP = 30;
 function slots(L, x0, w, n = 3) {
   const d = Math.sign(L.x1 - L.x0) || 1, list = [];
@@ -223,8 +236,44 @@ function slots(L, x0, w, n = 3) {
   }
   return list;
 }
-// Test switches (the browser tests set them before the card starts).
-const FORCE = { door: null };
+// The narrowest card a doorway stands on: the wall (108 px with its ring,
+// 6 px in) at the card's far end leaves the three places (OFF0 + 2 x STEP =
+// 82 px) on the leg, which runs 26 px in from the card's ends: 6 + 108 + 82
+// + 26 = 222 px. A door with no room in the end (the core slides it along
+// its card) sends the scene to the doorway on the screen's bottom edge.
+const MIN_W = 230, DOOR_SPOT = { w: 108, up: 48 };
+
+// The street: the houses standing today, kept on the date's diary
+// ({ el, v, g, n }: the card, the door's colour, the glyphs written, the
+// house's number), so a door keeps its colour and every glyph that was seen.
+// A colour other than not, and where it can be, other than those in used.
+function colourFor(used, not, n) {
+  const order = [0, 1, 2].map((k) => (n + k) % 3);
+  return order.find((v) => v !== not && !used.includes(v)) ?? order.find((v) => v !== not) ?? 0;
+}
+// The houses for a window on the chosen cards (els): the ones the date has
+// seen on those cards as they were, new ones on the others; then chalked
+// up to k0 in order (an earlier round's). Never takes a glyph away.
+function streetOf(had, els, k0, made) {
+  const houses = [];
+  for (const el of els) {
+    const h = had.find((q) => q.el === el);
+    if (h) houses.push({ ...h });
+    else { houses.push({ el, v: colourFor(houses.map((q) => q.v), -1, made), g: 0, n: made }); made++; }
+  }
+  let done = houses.filter((h) => h.g >= 11).length;
+  for (const h of houses) if (done < k0 && h.g < 11) { h.g = 11; done++; }
+  return { houses, made };
+}
+// On to the next door: every standing door chalked, the one chalked longest
+// ago gives way to a new bare house on card el (a free card, else its own),
+// in another colour. → { houses, made, i (the place that changed) }.
+function nextHouseOf(houses, el, made) {
+  const i = houses.reduce((b, h, k) => (h.n < houses[b].n ? k : b), 0), old = houses[i];
+  const v = colourFor(houses.filter((h, k) => k !== i).map((h) => h.v), old.v, made);
+  const list = houses.map((h, k) => (k === i ? { el: el || old.el, v, g: 0, n: made } : { ...h }));
+  return { houses: list, made: made + 1, i };
+}
 
 // ---- the figures
 const CROWNED = new Set(["kreide", "ster", "dose"]);
@@ -280,26 +329,46 @@ function extras(X, box, s, left, top) {
   for (let i = 0; i < s.glyphs; i++) html += glyphHtml(S, lay[i], i, left, top);
   return html;
 }
+const doorCards = (run) => upperCards(DECOR.forDecor(run.owner), MIN_W);
+// The street's houses as the diary keeps them (what is on the cards now).
+const keepStreet = (X) => diaryMark(X.D, "houses", X.spots.map((s) => ({ el: s.el, v: s.v, g: Math.max(0, s.glyphs), n: s.n })));
 function wallsFor(X) {
-  const { run, S, st } = X;
+  const { run, S, st, D, P } = X;
   if (!st.walls || st.walls.dead) {
-    st.wallEls = st.wallEls || new Set();
-    const cand = upperCards(DECOR.forDecor(run.owner), 200), max = innerWidth < 600 ? 2 : 3;
-    const list = keepChoice(cand, st.wallEls, max, () => true);
+    const had = D.st.houses || [], max = innerWidth < 600 ? 2 : 3;
+    const list = keepChoice(doorCards(run), new Set(had.map((h) => h.el)), max, () => true, DOOR_SPOT);
     if (!list.length) return (st.walls = null);
-    const v0 = Math.floor(Math.random() * 3), sp = S[DOORS[0]];
-    st.walls = cardSpots(run, WALLS.id, list.map((c, i) => ({ el: c.el, frac: [0.75, 0.3, 0.55][i], frame: 0, v: (v0 + i) % 3, i, glyphs: -1 })), {
+    const street = streetOf(had, list.map((c) => c.el), chalkCount(P.part, P.ci, list.length), D.st.made || 0), sp = S[DOORS[0]];
+    diaryMark(D, "made", street.made);
+    st.walls = cardSpots(run, WALLS.id, street.houses.map((h, i) => ({ el: h.el, frac: [0.75, 0.3, 0.55][i], frame: 0, v: h.v, n: h.n, i, glyphs: h.g, lit: P.lit, lamp: P.lamp })), {
       h: sp.h, sink: 2, sprite: (box) => S[DOORS[spotAt(box).v || 0]],
       drawn: (box, s) => {
-        const left = s.x0 - box.x, top = box.h - sp.h;
         s.w = sp.w;
-        box.el.insertAdjacentHTML("beforeend", extras(X, box, s, left, top));
-        const pane = box.el.querySelectorAll("[data-pane]");
-        if (s.frame >= 2) pane.forEach((p) => { p.style.opacity = "1"; });
+        box.el.insertAdjacentHTML("beforeend", extras(X, box, s, s.x0 - box.x, box.h - sp.h));
       },
     });
+    X.spots = st.walls.data.spots;
+    keepStreet(X);
   }
   return st.walls;
+}
+// Every standing door chalked: a new bare house comes on, on a card with no
+// door when there is one, else in place of the one chalked longest ago (in
+// another colour); the house it replaces fades out first. Marked when drawn.
+async function nextHouse(X, walls) {
+  const { run, D } = X, used = new Set(X.spots.map((s) => s.el));
+  const free = blankFirst(doorCards(run).filter((c) => !used.has(c.el)), DOOR_SPOT)[0];
+  const next = nextHouseOf(X.spots.map((s) => ({ el: s.el, v: s.v, g: s.glyphs, n: s.n })), free && free.el, D.st.made || 0);
+  const s = X.spots[next.i], h = next.houses[next.i], old = boxesOf(walls).find((b) => b.card.el === s.el);
+  if (old) await run.fx(old.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: "forwards" }).finished.catch(() => {});
+  if (walls.dead || run.dead) return false;
+  Object.assign(s, { el: h.el, v: h.v, n: h.n, glyphs: 0 });
+  diaryMark(D, "made", next.made);
+  keepStreet(X);
+  DECOR.redraw(walls);
+  const box = boxesOf(walls).find((b) => b.card.el === s.el);
+  if (box) settleIn(run, box, { el: box.el.querySelector("[data-spot]"), ms: 520 });
+  return true;
 }
 // A doorway's handle for the scene: its spot, its frames, its chalk. One kind on a card, one fixed to the screen (no cards).
 function handleOf(X, s) {
@@ -310,6 +379,7 @@ function handleOf(X, s) {
     glyph(i) {
       const g = X.layout[i], html = glyphHtml(S, g, i, s.stage ? 0 : s.x0 - this.box().x, s.stage ? 0 : this.box().h - S[DOORS[0]].h);
       s.glyphs = i + 1;
+      if (!s.stage) keepStreet(X); // marked as it lands: a scroll or the window's end keeps it
       const host = s.stage || (this.box() && this.box().el);
       if (!host) return;
       host.insertAdjacentHTML("beforeend", html);
@@ -343,7 +413,7 @@ function doorFor(X, o) {
   const { run, st } = X, cards = DECOR.forPass(run.owner), spots = X.spots;
   const wallEls = new Set(spots.map((s) => s.el));
   const cand = spots.filter((s) => (o.bare === true ? s.glyphs < 11 : o.bare === false ? s.glyphs >= 11 : true) && s.cx != null)
-    .sort((p, q) => (FORCE.door != null ? (p.i === FORCE.door ? -1 : q.i === FORCE.door ? 1 : 0) : Math.random() - 0.5));
+    .sort(() => Math.random() - 0.5);
   for (const s of cand) {
     const card = cards.find((c) => c.el === s.el);
     if (!card) continue;
@@ -364,12 +434,19 @@ function plainLegs(X) {
   const { run } = X, wallEls = new Set(X.spots.map((s) => s.el)), cards = DECOR.forPass(run.owner).filter((c) => !wallEls.has(c.el));
   return routeVia(run, { cards, side: X.side, room: 56, max: 4 });
 }
-// Every figure leaves the way it came, the farthest from the door first, so nobody walks through another.
+// Every figure leaves the way it came, the farthest from the door first, so
+// nobody walks through another: back along the door's card to the end it
+// came in by, then off it, over the screen's edge where the card ends there
+// (EDGE px or less), else a hop down off the card. On the bottom edge (no
+// card) the walk back takes them off the screen.
+const EDGE = 80;
 async function leaveBack(X, m, i, n, L, d) {
   const { C } = X;
   if (!(await C.wait((n - 1 - i) * 700))) return false;
   if (!(await C.walk(m.a, L, L.x0, m.a.speed))) return false;
-  return C.exit(m.a, -d);
+  if (!L.c) return true;
+  if ((d > 0 ? L.x0 : C.vw - L.x0) <= EDGE) return C.exit(m.a, -d);
+  return routeStepOut({ C, L }, m.a, -d, 0);
 }
 
 // ---- the scenes
@@ -379,7 +456,8 @@ async function atDoor(X, W, o) {
   const songMs = P.hurry ? 1200 : P.short ? 2400 : 3600, hand = d > 0 ? 3 : 4;
   kidsOf(X).forEach((m) => stance(X, m, d));
   await $(C.wait(200));
-  const ok = await doorStop(C, (f) => W.frame(f === 3 ? hand : f), {
+  // doorStop's frames are houseFront's (3 the hand out, 4 a wave): this wall's hand out towards the group, its wave 5
+  const ok = await doorStop(C, (f) => W.frame(f === 3 ? hand : f === 4 ? 5 : f), {
     at: P.hurry ? { open: songMs } : { ajar: songMs - 700, open: songMs },
     hold: async () => {
       await sing(X, songMs);
@@ -420,20 +498,17 @@ async function chalk(X, W, kre) {
     W.dust(i);
     await $(C.wait(ms));
   }
-  diaryMark(X.D, "done", [...(X.D.st.done || []), s.i]);
-  s.chalked = true;
   await $(C.hold([[kre.a, FR.reach, d]], 300));
   C.pose(kre.a, FR.stand, d);
   return true;
 }
-// A neighbour (and, on the 7th in the morning and afternoon, a child of the house) at a chalked door: a look up, a nod.
+// A neighbour (and, on the 7th in the morning and afternoon, a child of the house) at a chalked door: each points up, then the neighbour nods.
 async function look(X, W) {
-  const { C, P } = X, d = X.dir, who = X.M.slice(), n = who.length, nb = who[n - 1], kid = who.find((m) => m.kind === "haus");
+  const { C } = X, d = X.dir, who = X.M.slice(), nb = who[who.length - 1], kid = who.find((m) => m.kind === "haus");
   who.forEach((m) => stance(X, m, d));
   await $(C.wait(500));
-  if (kid) { await $(C.hold([[kid.a, FR.reach, d]], 1500)); await $(C.hold([[kid.a, FR.stand, d]], 200)); }
-  else await $(C.hold([[nb.a, FR.reach, d]], 1200));
-  C.pose(nb.a, FR.stand, d);
+  await $(C.hold(who.map((m) => [m.a, FR.reach, d]), kid ? 1500 : 1200));
+  who.forEach((m) => C.pose(m.a, FR.stand, d));
   nod(X.run, nb.a); await $(C.wait(450));
   nod(X.run, nb.a); await $(C.wait(550));
   return true;
@@ -445,23 +520,20 @@ async function play(run, ctx) {
   if (!(await run.settle(1500))) return;
   const D = diaryOf(run, "sfDate", {}), look0 = LOOKS.of(ctx);
   const X = { run, ctx, S, P, st, D, look: look0, layout: chalkLayout(yearOf(ctx.date)), side: (st.side = -(st.side || 1)), M: [], dir: 1 };
-  const walls = wallsFor(X);
+  // what stands: the date's street (wallsFor), from the part and the time of day, raised by what the date has seen
+  const walls = wallsFor(X), frame0 = P.ajar ? 1 : 0;
   X.spots = walls ? walls.data.spots : [];
-  // what stands, from the part and the time of day, raised by what the date has seen
-  if (X.spots.length && X.spots[0].glyphs < 0) {
-    const k0 = chalkCount(P.part, P.ci, X.spots.length), done = D.st.done || [];
-    X.spots.forEach((s) => { s.glyphs = s.i < k0 || done.includes(s.i) ? 11 : 0; });
-  }
-  for (const s of X.spots) Object.assign(s, { lit: P.lit, lamp: P.lamp });
+  for (const s of X.spots) Object.assign(s, { lit: P.lit, lamp: P.lamp, frame: frame0 });
   if (walls) DECOR.redraw(walls);
-  const frame0 = P.ajar ? 1 : 0;
-  X.spots.forEach((s) => spotFrame(walls, s, frame0));
   const scene = P.scene, wantDoor = scene === "visit" || scene === "walk" || scene === "lookup";
+  // the visit always has a bare door: on to the next house once every door is chalked
+  if (walls && scene === "visit" && X.spots.every((s) => s.glyphs >= 11) && !(await nextHouse(X, walls))) return;
+  X.spots.forEach((s) => spotFrame(walls, s, frame0));
   const need = scene === "lookup" ? (P.child ? 2 : 1) : 3;
   let pick = wantDoor && X.spots.length ? doorFor(X, { bare: scene === "visit" ? true : scene === "lookup" ? false : undefined, need }) : null;
-  if (!pick && scene === "visit" && X.spots.length) pick = doorFor(X, { need }); // no bare door has room: the song and the coin without the chalk
-  let legs = pick ? pick.legs : null, k = pick ? pick.k : -1, W = pick ? handleOf(X, pick.s) : null, stage = null;
-  if (!pick && wantDoor && !X.spots.length) { // no cards: the doorway stands on the screen's edge for the scene
+  let legs = pick ? pick.legs : null, W = pick ? handleOf(X, pick.s) : null, stage = null;
+  // no cards, or no door that has room for the beat: the doorway stands on the screen's edge for the scene
+  if (!pick && wantDoor) {
     stage = stageWall(X);
     stage.s.glyphs = scene === "lookup" ? 11 : 0;
     if (stage.s.glyphs === 11) X.layout.forEach((g, i) => stage.el.insertAdjacentHTML("beforeend", glyphHtml(S, g, i, 0, 0)));
@@ -519,5 +591,5 @@ defineSeason({
     actor: { name: "the child with the chalk", select: '[data-sf-actor="kreide"]' },
     decor: { name: "the doorways", id: "tueren", min: 1 },
   },
-  internals: { ART, sprites, BODY, FR, CROWN, STAR, TIN, FONT, GLYPHS, WALL, DOORS, CELLS, SCENE, FORCE, KIDS, plan, sceneOf, chalkCount, chalkOf, chalkLayout, yearOf, slots, KIDW, OFF0, STEP },
+  internals: { ART, sprites, BODY, FR, CROWN, STAR, TIN, FONT, GLYPHS, WALL, DOORS, CELLS, SCENE, KIDS, plan, sceneOf, chalkCount, chalkOf, chalkLayout, yearOf, slots, KIDW, OFF0, STEP, MIN_W, streetOf, nextHouseOf, colourFor },
 });

@@ -102,8 +102,10 @@ describe("the blessing", () => {
     for (let y = 2027; y <= 2031; y++) assert.equal(I.chalkOf(y).join(""), `20*C+M+B+${String(y).slice(2)}`, `${y}`);
     assert.equal(I.chalkOf(2027).length, 11);
   });
-  test("the year comes from the date", () => {
+  test("the year comes from the date; a preview's date in December gives the coming January's year", () => {
     for (let y = 2027; y <= 2031; y++) for (const d of [5, 6, 7]) assert.equal(I.yearOf(new Date(y, 0, d)), y);
+    assert.equal(I.yearOf(new Date(2026, 11, 21)), 2027);
+    assert.equal(I.chalkOf(I.yearOf(new Date(2026, 11, 21))).join(""), "20*C+M+B+27");
   });
   test("the line fits the lintel, every glyph in its own place, in order, with a clear column between", () => {
     for (let y = 2027; y <= 2031; y++) {
@@ -152,8 +154,62 @@ describe("the places before a doorway", () => {
   });
 });
 
+describe("a card that can hold the beat", () => {
+  const WALL = 108, leg = (c, side) => ({ x0: side > 0 ? c.l + 26 : c.r - 26, x1: side > 0 ? c.r - 26 : c.l + 26 });
+  const most = (w) => {
+    const c = { l: 100, r: 100 + w };
+    let best = 0;
+    for (let x0 = c.l + 6; x0 <= c.r - 6 - WALL; x0++) for (const side of [1, -1]) best = Math.max(best, I.slots(leg(c, side), x0, WALL, 3).length);
+    return best;
+  };
+  test("a 200 px card never has the three places, wherever the wall stands and from either side, so no doorway stands on it", () => {
+    assert.ok(most(200) < 3);
+    assert.ok(I.MIN_W > 200);
+  });
+  test("the narrowest card a doorway stands on has the three places with the wall at its far end", () => {
+    assert.equal(most(I.MIN_W), 3);
+  });
+});
+
+describe("the street through the day", () => {
+  const A = {}, B = {}, C = {}, E = {};
+  test("a window keeps each house the date has seen on its card, its colour and every glyph, and chalks up to the time of day's count", () => {
+    const had = [{ el: A, v: 2, g: 11, n: 0 }, { el: B, v: 0, g: 5, n: 1 }];
+    const { houses, made } = I.streetOf(had, [A, B, C], 1, 2);
+    assert.deepEqual(houses.map((h) => [h.v, h.g, h.n]), [[2, 11, 0], [0, 5, 1], [1, 0, 2]]);
+    assert.equal(made, 3);
+    const up = I.streetOf(had, [A, B, C], 2, 2).houses;
+    assert.deepEqual(up.map((h) => h.g), [11, 11, 0], "raised in order, never lowered");
+    for (let k0 = 0; k0 <= 3; k0++) I.streetOf(had, [A, B, C], k0, 2).houses.forEach((h, i) => assert.ok(h.g >= (had[i] ? had[i].g : 0)));
+  });
+  test("new houses on one street differ in colour", () => {
+    const { houses } = I.streetOf([], [A, B, C], 1, 0);
+    assert.equal(new Set(houses.map((h) => h.v)).size, 3);
+  });
+  test("on to the next door: with every door chalked, the one chalked longest ago gives way to a bare house of another colour, on a free card when there is one; the others keep their chalk", () => {
+    const full = [{ el: A, v: 0, g: 11, n: 3 }, { el: B, v: 1, g: 11, n: 1 }, { el: C, v: 2, g: 11, n: 2 }];
+    const on = I.nextHouseOf(full, E, 4);
+    assert.equal(on.i, 1);
+    assert.deepEqual(on.houses.map((h) => [h.el, h.g]), [[A, 11], [E, 0], [C, 11]]);
+    assert.notEqual(on.houses[1].v, 1);
+    assert.equal(on.made, 5);
+    const same = I.nextHouseOf(full, null, 4);
+    assert.equal(same.houses[1].el, B, "no free card: a new house in its place");
+    assert.notEqual(same.houses[1].v, 1, "in another colour");
+  });
+  test("a whole day of visits: every visit has a bare door, and no glyph that was seen goes", () => {
+    let street = I.streetOf([], [A, B, C], I.chalkCount("day", 1, 3), 0), houses = street.houses, made = street.made;
+    for (let visit = 0; visit < 12; visit++) {
+      if (houses.every((h) => h.g >= 11)) { const on = I.nextHouseOf(houses, null, made); ({ houses, made } = on); }
+      const bare = houses.find((h) => h.g < 11);
+      assert.ok(bare, `visit ${visit + 1}`);
+      bare.g = 11;
+    }
+  });
+});
+
 describe("the plan in every weather", () => {
-  test("hurry only in wild weather; a short song in rain and wild weather; the door ajar in the hot band; cold hands in the two cold bands; lamps as the core lights them", () => {
+  test("hurry only in wild weather; a short song in rain and wild weather; the door ajar in the hot band; cold hands in the two cold bands; lamps as the core lights them, the panes dark in the small hours but in fog", () => {
     for (const c of all) {
       const p = I.plan(c), wild = c.family === "storm" || c.family === "exceptional";
       assert.equal(p.hurry, wild);
@@ -161,7 +217,8 @@ describe("the plan in every weather", () => {
       assert.equal(p.ajar, c.band === "hot");
       assert.equal(p.cold, c.band === "freezing" || c.band === "cold");
       assert.equal(p.lamp, c.family === "fog");
-      assert.equal(p.lit, T.TOOLKIT.lampsLit(c) || c.family === "storm");
+      const small = c.phase === "night" && c.rising === true;
+      assert.equal(p.lit, small ? c.family === "fog" : T.TOOLKIT.lampsLit(c) || c.family === "storm", "the panes: dark over the door in the small hours, but in fog");
       assert.equal(p.wind, T.TOOLKIT.windOf(c));
     }
   });
@@ -213,5 +270,11 @@ describe("the art", () => {
     assert.ok(new Set(W.map((f) => f.join("|"))).size === 6);
     for (let y = 3; y <= 8; y++) assert.match(W[0][y].slice(1, 51), /^a+$/, "the board is clear of anything but board");
     assert.notEqual(W[3][18], W[4][18]);
+  });
+  test("pointing up: the raised hand straight above the arm; the child who writes holds a white chalk stick in it", () => {
+    const f = (n) => I.BODY[n][I.FR.reach];
+    for (const n of Object.keys(I.KIDS)) { assert.equal(f(n)[6][10], "s", n); assert.notEqual(f(n)[7][10], "."); }
+    assert.equal(f("kreide")[5][10], "n");
+    assert.equal(f("dose")[5][10], ".");
   });
 });
