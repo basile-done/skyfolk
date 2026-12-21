@@ -1,0 +1,42 @@
+{
+  "id": "erntedank-de",
+  "summary": "Erntedank, harvest thanksgiving, is kept on the first Sunday in October by Catholic and Protestant parishes across Germany. The churches are dressed with fruit, grain and vegetables, and a harvest crown stands in the church or on the village square: a wreath of grain with four arches rising to meet in the middle, trimmed with flowers and broad coloured ribbons. The day gives thanks for the harvest and recalls how much a good year depends on nature.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "The day before: the crown is bound",
+      "phases": { "small": "sheaves", "dawn": "binding", "morning": "binding", "afternoon": "binding", "dusk": "ribbons", "night": "finished" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "Erntedanksonntag, harvest thanksgiving Sunday",
+      "phases": { "small": "wagon", "dawn": "wagon", "morning": ["procession", "gifts"], "afternoon": "square", "dusk": "quiet", "night": "quiet" }
+    }
+  ],
+  "scenes": {
+    "sheaves": "Under an open shed roof the bare frame of the crown stands on a table, a ring with four thin arches, and four sheaves wait beside it: wheat, rye, oats and barley. A woman brings the last sheaf and looks the frame over. The crown is bound from the grain of the last cutting; the hour, and the day before the feast, are the show's own.",
+    "binding": "Two women bind ears of grain onto the frame from the ring upward, one arch at a time, each of a different grain, while a sheaf grows smaller; later a young helper brings more grain and then a basket of flowers. In the countryside the crown is usually made by the rural women's and youth groups. One arch by dawn, two by the morning and all four by the afternoon is the show's own pace.",
+    "ribbons": "At dusk the flowers go on where the arches meet the ring and at the top, and four broad ribbons in mixed colours are tied on: the crown is finished. Flowers and broad coloured ribbons are how the crown is trimmed; the plain colours, and the hour, are the show's own.",
+    "finished": "In the evening the finished crown stands on the table under the shed roof by lamplight, and a woman gathers up the loose ears into a basket. A quiet scene of the show's own.",
+    "wagon": "Before dawn the farm wagon stands with the crown on it, and the farmer looks it over by a steady lantern; at dawn the farmer and a woman hang a green garland with flowers along its side. In some places the crown is brought on a brightly decorated wagon; the hour and the small tractor are the show's own.",
+    "procession": "In the morning the decorated wagon rolls up to the stand on the village square and stops beside it; the crown is lifted across and set up, and its ribbons take the wind. The crown is brought in procession on a decorated wagon in some places, and it stands in the church or on the village square; the show sets it up on the square.",
+    "gifts": "Villagers carry baskets of apples, a pumpkin, bread and a sheaf to the church and, one at a time, step through the open door, where a table with a white cloth and a small plain cross is heaped higher with each gift. Fruit, grain and vegetables are laid out round the altar in thanks for the harvest; only the doorway is seen, and the service is not shown. Morning as the hour is assumed from the service.",
+    "square": "In the afternoon the crown stands on its stand on the square, ribbons moving in the wind, and a parent and a child come to see it, the child pointing up at the ribbons; in turn the farmer leads a calm cow with a flower wreath on its head up to it. Decorated cows in the village processions are mentioned by one source only. The visit is the show's own.",
+    "quiet": "At dusk and in the evening the crown stands quiet on the square in a steady warm light; a woman smooths a ribbon, and later someone on the way home stops under it and looks up, while the church door is shut and its window lit. The evening is the show's own. The wreath of the crown has no beginning and no end, and its many ears recall how much people depend on nature."
+  },
+  "weather": {
+    "rain": "In the rain the ribbons hang limp, a tarpaulin covers the crown on the wagon and the crown's stand has a small roof; the walkers carry umbrellas. The show's own.",
+    "storm": "In a storm the crown stands under its small roof with the ribbons streaming, everyone hurries and the cow stays in the barn. The show's own.",
+    "snow": "An early snow lies on the arches of the crown, on the church roof and on the cow's back. The show's own.",
+    "fog": "In fog the crown has its warm light and the church windows glow. The show's own.",
+    "exceptional": "In wild weather the crown stands under its small roof and the cow stays in the barn; the crown still comes to the square. The show's own.",
+    "freezing": "In the freezing cold the walkers' breath shows and one may slip on the ice. The show's own.",
+    "hot": "In the heat the walkers sweat; the binding goes on in the shade of the shed. The show's own."
+  },
+  "sources": [
+    { "publisher": "Sonntagsblatt", "title": "Erntedank 2026: wann wir feiern und was das Fest bedeutet", "url": "https://www.sonntagsblatt.de/artikel/kultur/erntedank-2026-wann-wir-feiern-und-was-das-fest-bedeutet" },
+    { "publisher": "Planet Wissen", "title": "Erntedank", "url": "https://www.planet-wissen.de/gesellschaft/landwirtschaft/geschichte_der_landwirtschaft/pwieerntedank100.html" },
+    { "publisher": "Kindermissionswerk Die Sternsinger", "title": "Wir basteln eine Erntekrone", "url": "https://www.sternsinger.de/fileadmin/bildung/Dokumente/vorschule/2023/2023_1_KITA_Erntekrone.pdf" },
+    { "publisher": "Wikipedia", "title": "Erntedankfest", "url": "https://de.wikipedia.org/wiki/Erntedankfest" }
+  ]
+}

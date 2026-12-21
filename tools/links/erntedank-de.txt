@@ -1,0 +1,20 @@
+Saturday, small hours: the bare frame under the shed roof, a woman brings the last sheaf | erntedank-de:lead,clear-night,night,rising,8
+Saturday, dawn: the first arch of wheat bound onto the frame | erntedank-de:lead,sunny,dawn,10
+Saturday, morning: the youth brings grain, the second arch bound | erntedank-de:lead,partlycloudy,morning,13
+Saturday, afternoon: the arches bound one by one, all four by the end | erntedank-de:lead,sunny,afternoon,17
+Saturday, dusk: flowers and four ribbons tied on, the crown finished | erntedank-de:lead,partlycloudy,dusk,rising:0,14
+Saturday, evening: the finished crown by lamplight, loose ears gathered | erntedank-de:lead,clear-night,night,rising:0,11
+Saturday, rain: the binding under the shed roof, no umbrellas at the table | erntedank-de:lead,rainy,morning,12
+Sunday, small hours: the wagon with the crown, the farmer's steady lantern | erntedank-de:day,clear-night,night,rising,7
+Sunday, dawn: the garland hung along the wagon | erntedank-de:day,sunny,dawn,9
+Sunday, morning: the wagon brings the crown to its stand on the square | erntedank-de:day,sunny,morning,14
+Sunday, morning, rain: the tarpaulin over the crown, the stand under a small roof | erntedank-de:day,rainy,morning,11
+Sunday, afternoon: a parent and child at the crown, the church heaped with produce | erntedank-de:day,sunny,afternoon,18
+Sunday, afternoon, windy: the ribbons streaming | erntedank-de:day,windy,afternoon,15
+Sunday, afternoon, snow: snow on the arches and the church roof | erntedank-de:day,snowy,afternoon,-1
+Sunday, dusk: the crown lit on the quiet square, a ribbon smoothed | erntedank-de:day,partlycloudy,dusk,rising:0,12
+Sunday, evening: the church shut and lit, someone looks up at the crown | erntedank-de:day,clear-night,night,rising:0,9
+Sunday, fog: the crown's warm light, the church windows glowing | erntedank-de:day,fog,afternoon,8
+Sunday, storm: the crown under its roof, ribbons streaming, no cow | erntedank-de:day,lightning-rainy,afternoon,14
+Sunday, freezing: breath and a slip on the square | erntedank-de:day,clear-night,dusk,rising:0,freezing,-6
+Sunday, heat: the walkers sweat at the crown | erntedank-de:day,sunny,afternoon,hot,33
