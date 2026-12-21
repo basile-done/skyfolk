@@ -2,7 +2,9 @@
 // morning the four horses in two pairs and the wagon with its turning wheels
 // and the hand; the farmer at the horse in the small hours; the bells ringing
 // at the collar at dawn; the whip men cracking in the afternoon, the crack at
-// the lash's tip; the blankets in the snow; the real date.
+// the lash's tip; the blankets in the snow; the climb up the hill's card,
+// the hand never in sight without his wagon nor the wagon without its
+// horses; the ride along the bottom without cards; the real date.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -35,6 +37,40 @@ describe("leonhardifahrt-de", () => {
     }, actor("wagon"), 20000);
     await until(p, (s) => !!document.querySelector(s), actor("hand"), 5000);
   }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: 7 }), timeout: 120000 });
+
+  h.test("morning: the wagon climbs the hill solid; the hand only with his wagon, the wagon only with its horses", async (p) => {
+    await until(p, () => T.decor("lf-hill").length >= 1, null, 15000);
+    const r = await p.evaluate(async () => {
+      const op = (el) => (el ? +getComputedStyle(el).opacity : 0), q = (n) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${n}"]`)];
+      let up = 0, handAlone = 0, alone = 0, most = 0, seen = false, last = performance.now();
+      for (const t0 = performance.now(); performance.now() - t0 < 45000;) {
+        const hill = T.decor("lf-hill")[0], hr = hill && hill.getBoundingClientRect(), w = q("wagon")[0], ow = op(w), oh = op(q("hand")[0]), horses = Math.max(0, ...q("horses").map(op));
+        // the wagon's foot over the hill's card top (the box's foot), solid, under the hill
+        if (ow > 0.9 && hr) { const b = w.getBoundingClientRect(), cx = (b.left + b.right) / 2; if (cx > hr.left && cx < hr.right) up = Math.max(up, hr.bottom - b.bottom); }
+        if (oh > ow + 0.05) handAlone++;
+        const now = performance.now();
+        alone = ow > 0.5 && horses < 0.05 ? alone + now - last : 0;
+        most = Math.max(most, alone);
+        last = now;
+        if (ow > 0.5) seen = true;
+        if (seen && !w) break;
+        await new Promise((res) => setTimeout(res, 40));
+      }
+      return { up, handAlone, most, seen };
+    });
+    assert.ok(r.seen, "the wagon seen");
+    assert.ok(r.up >= 12, `the wagon solid up the hill: ${r.up} px over the card`);
+    assert.equal(r.handAlone, 0, "the hand never more in sight than his wagon");
+    assert.ok(r.most < 800, `the wagon without its horses for ${Math.round(r.most)} ms`);
+  }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: 7 }), timeout: 120000 });
+
+  h.test("no cards: the four horses, the wagon and the hand along the bottom of the screen; no hill", async (p) => {
+    await seen(p, actor("horses"));
+    await seen(p, actor("wagon"));
+    assert.ok(await p.evaluate((s) => [...document.querySelectorAll(s)].every((a) => Math.abs(a.getBoundingClientRect().bottom - innerHeight) < 8), actor("wagon")), "on the bottom edge");
+    assert.equal(await p.evaluate(() => T.decor("lf-hill").length), 0);
+    await until(p, (s) => !!document.querySelector(s), actor("hand"), 5000);
+  }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: 7 }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
 
   h.test("the small hours: the horse at its place and the farmer with his lantern", async (p) => {
     await until(p, () => T.decor("lf-horse").length === 1, null, 15000);

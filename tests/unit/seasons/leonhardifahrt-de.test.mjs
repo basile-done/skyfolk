@@ -67,8 +67,8 @@ describe("the story", () => {
   test("the weather: blankets in rain, storm, snow and exceptional weather; a slower climb on snow; fewer rounds of whips", () => {
     for (const family of ["rain", "storm", "snow", "exceptional"]) assert.equal(I.plan(ctx({ family, phase: "morning" })).blanket, true, family);
     assert.equal(I.plan(ctx({ family: "fog", phase: "morning" })).blanket, false);
-    assert.equal(I.plan(ctx({ family: "snow", phase: "morning" })).climb, 0.75);
-    assert.equal(I.plan(ctx({ phase: "morning" })).climb, 1);
+    assert.equal(I.plan(ctx({ family: "snow", phase: "morning" })).climb, 0.5);
+    assert.equal(I.plan(ctx({ phase: "morning" })).climb, 0.7);
     assert.deepEqual(["clear", "rain", "storm"].map((family) => I.plan(ctx({ family })).rounds), [3, 2, 1]);
     assert.equal(I.plan(ctx({ family: "fog", phase: "morning" })).early > 0, true, "the bells before the wagon in fog");
     assert.equal(I.plan(ctx({ band: "cold" })).breath, true);
@@ -134,6 +134,35 @@ describe("the pictures and the movement", () => {
     assert.equal(I.horseSpots({ x: 6, w: 40 }, 0, 400, [], 28).woman, null, "no room at the tail: she stays away");
     const s = I.horseSpots({ x: 100, w: 40 }, 0, 400, [[150, 380]], 28);
     assert.equal(s.right, false, "the wall on the right counts");
+  });
+  test("the climb and the brake: the near ramp at least 2 s up (3 s on snow), the hand down past the chapel and walking at the rear wheel for at least 1.5 s", () => {
+    const B = I.BRAKE, v = 50;
+    assert.equal(B.up, I.HILL.up * 2);
+    assert.ok(B.up / (v * I.plan(ctx({ phase: "morning" })).climb) >= 2, "dry");
+    assert.ok(B.up / (v * I.plan(ctx({ family: "snow", phase: "morning" })).climb) >= 2.8, "snow");
+    const wall = (I.HILL.chapel[0] + I.HILL.chapel[1]) * 2 + 2;
+    assert.ok(B.off0 + I.RIG.hand >= wall, "he gets down once past the chapel's far wall");
+    assert.ok(B.off0 >= (I.HILL.up + I.HILL.top) * 2, "on the far ramp");
+    assert.ok(B.on1 > I.HILL.w * 2, "up again past the far foot");
+    assert.ok((B.on0 - B.off1) / (v * B.pace) >= 1.5, "the walk");
+    assert.ok((B.on1 - B.off0) / (v * B.pace) >= 2.5, "down, the walk and up again");
+  });
+  test("the chapel drawn over the rig is the hill's own chapel, pixel for pixel, with no outline along its foot", () => {
+    const [x0, cw] = I.HILL.chapel, ch = I.HILL.h - I.HILL.high;
+    for (const f of [0, 1]) {
+      const hill = I.ART.hill.frames[f], cover = I.ART.chapel.frames[f];
+      assert.equal(cover.length, ch + 1);
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) assert.equal(cover[y + 1][x + 1], hill[y][x0 + x] === "." ? cover[y + 1][x + 1] === "o" ? "o" : "." : hill[y][x0 + x], `frame ${f}, ${x}, ${y}`);
+      assert.ok(cover[ch].includes("U"), "its foot on the cover's last row");
+    }
+  });
+  test("whip men: the first in stands deepest, so nobody walks through a man who stands", () => {
+    for (const side of [1, -1]) {
+      const st = [40, 400], xin = side > 0 ? st[0] : st[1], spots = I.whipSpots(st, 3, side);
+      assert.equal(spots.length, 3);
+      for (let i = 1; i < spots.length; i++) assert.ok(Math.abs(spots[i] - xin) < Math.abs(spots[i - 1] - xin), `side ${side}: man ${i} stops short of man ${i - 1}`);
+      assert.ok(spots.every((x) => x > st[0] && x < st[1]));
+    }
   });
   test("whip men: free stretches between the boxes, 70 px each, at most three", () => {
     assert.deepEqual(I.freeStretches(0, 400, [[100, 200]]), [[204, 400], [0, 96]]);

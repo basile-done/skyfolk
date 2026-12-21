@@ -151,14 +151,15 @@ const WOMAN = manRows(WOMAN_HEAD, [null, null, null, "..KKAAAAKK..", "..sKAAAAKs
 const FR = { jump: 4, slip: 5, stand: 6, fwd: 7, up: 8, carry: 9, held: 11 };
 
 // A whip man (32 × 28, facing right): the man in the middle, the whip in
-// his right hand. 0–3 walk (the whip coiled), 4 jump, 5 slip, 6 stand, 7 the
-// lash swung up behind, 8 circling over his head, 9 cracked out to the side
-// at head height. The lash never comes down towards the ground.
+// his right hand. 0–3 walk (the whip coiled), 4 jump, 5 slip, 6 stand; with
+// his hands up: 7 the lash swung up behind, 8 circling over his head, 9
+// cracked out to the side at head height. The lash never comes down towards
+// the ground.
 function crackerRows() {
-  return MAN.slice(0, 9).concat([MAN[FR.up]]).map((f, i) => {
+  return MAN.slice(0, 7).concat([MAN[FR.up], MAN[FR.up], MAN[FR.up]]).map((f, i) => {
     const g = grid(32, 28);
     f.forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, x + 10, y + 10, ch)));
-    const hand = i === 7 || i === 8 ? [21, 16] : [20, 20];
+    const hand = [21, 16]; // the hands up (row 6 of the man, columns 10–11)
     if (i < 7) { // the whip coiled at his side
       for (const [x, y] of [[21, 20], [22, 21], [22, 22], [21, 23], [20, 22]]) px(g, x, y, "l");
     } else {
@@ -224,7 +225,7 @@ function wagonRows(kind) {
   px(g, 32, 9, "k"); px(g, 32, 10, "Y"); px(g, 32, 11, "k");
   if (kind === "parked") {
     for (const [x, y] of [[32, 17], [33, 18], [34, 19], [35, 20], [36, 21], [37, 22]]) px(g, x, y, "a");
-    for (const [w, at] of Object.entries(WHEEL_AT)) wheelRows(at.d).forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, at.x + x, at.y + y, ch)));
+    for (const at of Object.values(WHEEL_AT)) wheelRows(at.d).forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, at.x + x, at.y + y, ch)));
   } else { hl(g, 32, 37, 16, "a"); hl(g, 32, 37, 17, "a"); }
   return out(g);
 }
@@ -244,10 +245,11 @@ function wheelRows(d) {
   return out(g);
 }
 
-// The chapel on its hill (86 × 35): a round mound (26 up, 34 across the
-// top, 26 down, 7 high), the chapel on top with its tower, the plain cross
-// and a chain slung round its walls. Frame 1: under snow, the mound white.
-const HILL = { w: 86, h: 35, up: 26, top: 34, high: 7, chapel: [31, 24] };
+// The chapel on its hill (106 × 37): a round mound (36 up, 34 across the
+// top, 36 down, 9 high), the chapel in the middle of the top with its
+// tower, the plain cross and a chain slung round its walls. Frame 1: under
+// snow, the mound white.
+const HILL = { w: 106, h: 37, up: 36, top: 34, high: 9, chapel: [41, 24] };
 const hillHeight = (x) => (x < 0 || x > HILL.w ? 0 : x < HILL.up ? (HILL.high * x) / HILL.up : x <= HILL.up + HILL.top ? HILL.high : (HILL.high * (HILL.w - x)) / HILL.up);
 function hillRows(snow) {
   const g = grid(HILL.w, HILL.h), [cx0, cw] = HILL.chapel, ch = HILL.h - HILL.high;
@@ -264,6 +266,18 @@ function hillRows(snow) {
     // under snow the mound lies white, a little grass showing low down
     for (let y = top; y < HILL.h; y++) px(g, x, y, y === top ? (snow ? "n" : "e") : !snow || (y > top + 2 && (x * 3 + y * 5) % 11 === 0) ? "q" : "n");
   }
+  return out(g);
+}
+// The chapel alone, as the hill draws it (its columns, the rows above the
+// mound), with the outline the painter gives the hill round it but none
+// along its foot: drawn over the rig on the stage while it passes behind.
+// Paint it with ring: false; it lies on the hill's picture pixel for pixel
+// from the hill's box at (chapel column × 2, 0).
+function chapelRows(snow) {
+  const rows = hillRows(snow), [x0, cw] = HILL.chapel, ch = HILL.h - HILL.high, g = grid(cw + 2, ch + 1);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (rows[y][x0 + x] !== ".") px(g, x + 1, y + 1, rows[y][x0 + x]);
+  const src = g2(out(g)), drawn = (x, y) => !!src[y] && src[y][x] != null && src[y][x] !== ".";
+  for (let y = 0; y <= ch; y++) for (let x = 0; x < cw + 2; x++) if (src[y][x] === "." && (drawn(x - 1, y) || drawn(x + 1, y) || drawn(x, y - 1) || drawn(x, y + 1))) px(g, x, y, "o");
   return out(g);
 }
 
@@ -286,7 +300,7 @@ const ART = {
   box_blue: A([wagonRows("blue")]), box_green: A([wagonRows("green")]), flat: A([wagonRows("flat")]), parked: A([wagonRows("parked")]),
   box_blueSnow: strip(snowTop([wagonRows("blue")], { maxRow: 24 })), box_greenSnow: strip(snowTop([wagonRows("green")], { maxRow: 24 })), flatSnow: strip(snowTop([wagonRows("flat")], { maxRow: 24 })),
   wheelRear: A([wheelRows(WHEEL_AT.rear.d)]), wheelFront: A([wheelRows(WHEEL_AT.front.d)]),
-  horse: A(HORSE_AT), hay: A(HAY), hill: A([hillRows(false), hillRows(true)]),
+  horse: A(HORSE_AT), hay: A(HAY), hill: A([hillRows(false), hillRows(true)]), chapel: A([chapelRows(false), chapelRows(true)], { ring: false }),
   lantern: A(LANTERN), strap: A(STRAP), armful: A(ARMFUL), folded: A(FOLDED),
   bell: A(BELL_MARK, { ring: false }), crack: A(CRACK_MARK, { ring: false }),
 };
@@ -317,11 +331,11 @@ function plan(ctx, st, step = 0) {
     blanket: WET(ctx) || rested,
     wagon: wagonOf(step | 0),
     horseAt: c !== 2, parked: c >= 3,
-    speed: 50 * (band === "hot" ? 0.85 : 1), climb: fam === "snow" || fam === "exceptional" ? 0.75 : 1,
+    speed: 50 * (band === "hot" ? 0.85 : 1), climb: fam === "snow" || fam === "exceptional" ? 0.5 : 0.7,
     breath: band === "freezing" || band === "cold",
     rounds: fam === "storm" || fam === "exceptional" ? 1 : fam === "rain" ? 2 : 3,
     lamp: lampsLit(ctx), lantern: ctx.phase === "night" || fam === "fog",
-    early: fam === "fog" ? 1500 : 0, snow: fam === "snow",
+    early: fam === "fog" ? 1000 : 0, snow: fam === "snow",
   };
 }
 const sceneOf = (ctx, st) => plan(ctx, st).scene;
@@ -329,11 +343,30 @@ const sceneOf = (ctx, st) => plan(ctx, st).scene;
 const wheelDeg = (dist, d) => (dist / (Math.PI * d)) * 360;
 // The pieces of a rig, from the wagon's centre forward (px at scale 2): the
 // wagon, the wheel pair, the lead pair (the centres of their pictures, the
-// traces included); the hand on the footboard behind.
-const RIG = { wheel: 58, lead: 106, hand: -34, handDown: -18, board: 12, back: 40, front: 140 };
+// traces included); the hand on the footboard behind (board: its height
+// over the wagon's foot), or walking at the rear wheel (handDown), a hop of
+// 5 px as he gets down or up; lag: the wagon is gone at a card's end at
+// most 20 px after its wheel pair.
+const RIG = { wheel: 58, lead: 106, hand: -34, handDown: -18, board: 12, hop: 5, lag: 20 };
+// The hill leg, in px of the anchor's way from the hill's near foot (its
+// picture, art column 0): the hand gets down once he is past the chapel's
+// far wall (6 px past it), in 12 px, walks at the rear wheel down the ramp
+// and gets up again in 12 px, 20 px past the far foot; meanwhile the rig
+// goes at pace × its speed. The climb is the near ramp.
+const BRAKE = (() => {
+  const wall = (HILL.chapel[0] + HILL.chapel[1]) * 2 + 2, off0 = wall - RIG.hand + 6, on1 = HILL.w * 2 + 20;
+  return { off0, off1: off0 + 12, on0: on1 - 12, on1, pace: 0.4, up: HILL.up * 2 };
+})();
 // How many whip men a stretch of len px holds (70 px each), at most 3, 2 on
 // a phone, at least 1.
 const crackers = (len, vw) => Math.max(1, Math.min(vw < 600 ? 2 : 3, Math.floor(len / 70)));
+// Where n whip men stand on the stretch st ([a, b]), in the order they come
+// in from its left end (side 1) or its right end (-1): evenly spaced, the
+// first in the deepest, so that nobody walks through a man who stands.
+function whipSpots(st, n, side) {
+  const w = (st[1] - st[0]) / n, spots = Array.from({ length: n }, (_, i) => st[0] + w * (i + 0.5));
+  return side > 0 ? spots.reverse() : spots;
+}
 // The free stretches of a card [l, r] between the boxes on it (each [x0, x1]),
 // gap px clear of each. → [[a, b], …], longest first.
 function freeStretches(l, r, boxes, gap = 4) {
@@ -360,12 +393,22 @@ function horseSpots(box, l, r, walls, fw) {
 
 // ---- decorations
 const boxSpan = (d) => { const b = d && propLive(d) && firstBox(d); return b ? { x: b.x, y: b.y, w: b.w, h: b.h, card: b.card } : null; };
+// The hill keeps HILL_PAD px from its card's ends, so that the rig is on
+// the card, solid, as it starts up and comes down; on a card too narrow for
+// that (none wider), 8 px.
+const HILL_PAD = 30;
 function hillDecor(run, X) {
   const sp = X.S.hill;
   return run.decorate({
-    id: "lf-hill", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 8, sink: 2,
-    data: { cards: new Set(), f: X.P.snow ? 1 : 0 },
-    pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 24),
+    id: "lf-hill", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, sink: 2,
+    get inset() { return this.data && this.data.tight ? 8 : HILL_PAD; },
+    data: { cards: new Set(), f: X.P.snow ? 1 : 0, tight: false },
+    pick: (cards, d) => {
+      let r = keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 2 * HILL_PAD);
+      if (!r.length) r = keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 24);
+      d.data.tight = !!r[0] && r[0].width < sp.w + 2 * HILL_PAD;
+      return r;
+    },
     draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { attrs: "data-hill" }); },
     grow: fadeIn,
   });
@@ -465,7 +508,7 @@ async function walkOut(C, a, L, xOut) {
 async function edgeWalk(X, kind, o = {}) {
   const { run, S, side } = X;
   return castPass(run, { side, legs: null }, async (C) => {
-    const a = C.actor(S[kind], o.name || "farmer", { dress: (el) => dressPerson(X, el, kind, o) });
+    const a = C.actor(S[kind], "farmer", { dress: (el) => dressPerson(X, el, kind, o) });
     if (o.carry) carry(X, C, a, o.carry);
     const marks = o.mark ? (async () => { while (!C.done && !C.halted) { markFrom(run, S[o.mark], a.el, [9, 20], { up: 18, ms: 1400 }); if (!(await C.wait(1600))) return; } })() : null;
     await C.stroll(a, side, Math.max(5000, (innerWidth / 60) * 1000));
@@ -588,28 +631,24 @@ function restScene(X) {
 // The pairs of horses are the actor the self-test looks for.
 const HORSES = { name: "horses" };
 // Keyframes for every piece of a rig rolling its anchor (the wagon's centre)
-// from X0 to X1 facing d: each piece's feet on the ground under its own
-// centre, its opacity from vis(x, half-width); the time along it from the
-// speed at each point; the wheels turned as far as the wagon rolls.
-function rollRig(X, C, R, X0, X1, d, G) {
-  const n = Math.max(2, Math.ceil(Math.abs(X1 - X0) / 6) + 1), xs = [], ts = [0];
+// from X0 to X1: each piece's place and opacity from its own at(x) (x the
+// anchor; → { x, y: its feet, o }), the time along it from the speed at each
+// point; the wheels turned as far as the wagon rolls on G.ground.
+function rollRig(C, pieces, wheels, X0, X1, G) {
+  const n = Math.max(2, Math.ceil(Math.abs(X1 - X0) / 3) + 1), xs = [], ts = [0];
   for (let i = 0; i < n; i++) xs.push(X0 + ((X1 - X0) * i) / (n - 1));
   for (let i = 1; i < n; i++) ts.push(ts[i - 1] + Math.abs(xs[i] - xs[i - 1]) / G.speed(xs[i]));
   const T = ts[n - 1] * 1000, off = (i) => ts[i] / ts[n - 1];
-  const moves = [];
-  for (const p of R.pieces) {
-    const kf = xs.map((x, i) => {
-      const o = typeof p.off === "function" ? p.off(x) : p.off, cx = x + d * o, up = p.up ? p.up(x) : 0;
-      return { ...C.at(p.a, cx, G.ground(cx) - up), opacity: Math.round(G.vis(cx, p.a.w / 2) * 100) / 100, offset: off(i) };
-    });
-    p.a.x = kf.length ? xs[n - 1] + d * (typeof p.off === "function" ? p.off(xs[n - 1]) : p.off) : p.a.x;
-    moves.push(C.move(p.a.el, kf, T));
-  }
+  const moves = pieces.map((p) => {
+    const kf = xs.map((x, i) => { const q = p.at(x); return { ...C.at(p.a, q.x, q.y), opacity: Math.round(q.o * 100) / 100, offset: off(i) }; });
+    p.a.x = p.at(xs[n - 1]).x;
+    return C.move(p.a.el, kf, T);
+  });
   // the wheels: the wagon's own path
   let s = 0;
   const arc = [0];
   for (let i = 1; i < n; i++) { s += Math.hypot(xs[i] - xs[i - 1], G.ground(xs[i]) - G.ground(xs[i - 1])); arc.push(s); }
-  for (const w of R.wheels) {
+  for (const w of wheels) {
     const kf = arc.map((q, i) => ({ transform: `rotate(${(w.deg + wheelDeg(q, w.d)).toFixed(1)}deg)`, offset: off(i) }));
     w.deg += wheelDeg(s, w.d);
     moves.push(C.move(w.el, kf, T));
@@ -618,15 +657,31 @@ function rollRig(X, C, R, X0, X1, d, G) {
   const frac = (x) => { const u = Math.max(0, Math.min(n - 1, ((x - X0) / (X1 - X0 || 1)) * (n - 1))), i = Math.min(n - 2, Math.floor(u)); return off(i) + (off(i + 1) - off(i)) * (u - i); };
   return { T, frac, done: Promise.all(moves).then((r) => r.every(Boolean)) };
 }
+// A piece's opacity at a card's ends: by its centre x and half-width hw,
+// solid from 0.4 × hw + 14 px in, gone at 0.4 × hw.
+const endVis = (c, x, hw) => Math.max(0, Math.min(1, (Math.min(x - c.l, c.r - x) - hw * 0.4) / 14));
+// Where a leg starts and ends for the anchor, going d: the lead pair just
+// coming into sight at the near end; at the far end everything gone (the
+// wagon goes with its wheel pair, the hand with his wagon: 50 px in).
+const legEnds = (c, d) => (d > 0 ? [c.l + 10 - RIG.lead, c.r - 46] : [c.r - 10 + RIG.lead, c.l + 46]);
+// How long a leg takes, s: at speed, the hill's leg slower on its near ramp
+// (climb) and while the hand brakes (BRAKE.pace).
+function legSecs(L, P, hill) {
+  const len = L.c.r - L.c.l + RIG.lead - 56;
+  return (len + (hill ? BRAKE.up * (1 / P.climb - 1) + (BRAKE.on1 - BRAKE.off0) * (1 / BRAKE.pace - 1) : 0)) / P.speed;
+}
 // The ride's route: over one or two other cards first, then the hill's
-// card hc (its last leg). Routes that start on another wide card and reach
-// the hill on their second or third leg are tried first, from side, then
-// from the other side (the hill may stand at that end of the dashboard);
-// without one, the hill's card alone. → legs or null.
+// card hc (its last leg), which it crosses going want (1, -1; 0: either way):
+// towards the end with more room past the hill, so that the rig is still on
+// the card as it comes down. Routes that start on another wide card and
+// reach the hill on their second or third leg are tried first, from side,
+// then from the other side (the hill may stand at that end of the
+// dashboard); without one, the hill's card alone. → legs or null.
 const RIDE_W = 160;
-function rideRoute(run, hc, side, speed) {
+function rideRoute(run, hc, side, P, want) {
   const cards = DECOR.forPass(run.owner), wide = (c) => c.r - c.l >= RIDE_W;
-  const cut = (legs) => { const k = legOnCard(legs, hc.el); return k > 0 ? legs.slice(0, k + 1).filter((L) => L.c && (wide(L.c) || L.c.el === hc.el)) : null; };
+  const keep = (legs) => legs.filter((L) => L.c && (wide(L.c) || L.c.el === hc.el));
+  const cut = (legs) => { const k = legOnCard(legs, hc.el); return k > 0 && (!want || legDir(legs[k]) === want) ? keep(legs.slice(0, k + 1)) : null; };
   const score = (legs) => { const l = cut(legs || []); return l && l.length > 1 ? 10 - Math.abs(l.length - 2) : 0; };
   let legs = null;
   for (const sd of [side, -side]) {
@@ -634,18 +689,39 @@ function rideRoute(run, hc, side, speed) {
     legs = best && cut(best);
     if (legs && legs.length > 1) break;
   }
-  if (!legs || legs.length < 2) { const r = routeToCard(run, hc.el, side, { room: 60 }); legs = r ? r.legs.filter((L) => L.c && (wide(L.c) || L.c.el === hc.el)) : null; }
-  if (!legs || !legs.length) return null;
+  if (!legs || legs.length < 2) {
+    legs = null;
+    for (const sd of [side, -side]) {
+      const r = routeToCard(run, hc.el, sd, { room: 60 }), l = r && r.k >= 0 ? keep(r.legs.slice(0, r.k + 1)) : null;
+      if (l && l.length && l[l.length - 1].c.el === hc.el && (!want || legDir(l[l.length - 1]) === want)) { legs = l; break; }
+    }
+  }
+  if (!legs || !legs.length) legs = [cardLeg(hc, want || side, 6)];
   // the time: the hill's card always, the cards before it while the ride stays under 30 s
-  while (legs.length > 1 && legs.reduce((t, L) => t + (L.c.r - L.c.l + RIG.front + RIG.back + 40) / speed, 0) > 30) legs.shift();
+  while (legs.length > 1 && legs.reduce((t, L) => t + legSecs(L, P, L.c.el === hc.el) + 0.4, 0) > 30) legs.shift();
   return legs;
+}
+// The chapel drawn over the rig on the stage, on the hill's own picture
+// (box b), so that the rig passes behind it; it fades in (the hill may
+// still be fading in) while the rig is still far off. → the element.
+function chapelOver(X, b) {
+  const sp = X.S.chapel, el = frameEl(sp, X.W.hill.data.f ? 1 : 0, 0, 0, { attrs: "data-lf-chapel" });
+  const transform = `translate(${Math.round(b.x + HILL.chapel[0] * 2)}px,${Math.round(b.y)}px)`;
+  el.style.transform = transform;
+  X.run.stage.appendChild(el);
+  X.run.fx(el, [{ transform, opacity: 0 }, { transform, opacity: 1 }], { duration: 600, fill: "both" });
+  return el;
 }
 async function ridePass(X) {
   const { run, S, P, W } = X;
   const hb = boxSpan(W.hill), cards = DECOR.forPass(run.owner), hc = hb && cards.find((c) => c.el === hb.card.el);
-  const legs = hc ? rideRoute(run, hc, X.side, P.speed) : null;
+  // the hill's card is crossed towards its end with more room past the hill
+  const mL = hb ? hb.x + 2 - hc.l : 0, mR = hb ? hc.r - (hb.x + 2 + HILL.w * 2) : 0, want = Math.abs(mR - mL) < 12 ? 0 : mR > mL ? 1 : -1;
+  const legs = hc ? rideRoute(run, hc, X.side, P, want) : null;
   const kind = P.wagon, blanket = P.blanket ? 1 : 0, coats = [COAT_IDS[Math.floor(Math.random() * 2)], COAT_IDS[Math.floor(Math.random() * 2)]];
-  return castPass(run, { side: X.side, legs }, async (C) => {
+  const cover = { el: null };
+  const uncover = () => { if (cover.el) cover.el.remove(); cover.el = null; };
+  return castPass(run, { side: X.side, legs, halt: uncover }, async (C) => {
     const look = X.look, snow = look.acc === "snow";
     const wagon = C.actor(S[kind], "wagon", {
       dress: (el) => {
@@ -682,54 +758,55 @@ async function ridePass(X) {
     };
     const bells = ring();
     if (P.early) await $(C.wait(P.early));
-    const pieces = [{ a: wagon, off: 0 }, { a: wheel, off: RIG.wheel }, { a: lead, off: RIG.lead }];
-    const R = { pieces, wheels };
-    const go = async (X0, X1, d, G, onHill) => {
+    // The rig going d on ground(x) (feet), its pieces faded by vis(x, hw) at
+    // the card's ends: the wagon also with its wheel pair (RIG.lag), the
+    // hand on the footboard with the wagon, its height the wagon's; down(x)
+    // (0 on the board, 1 at the rear wheel, between: getting down or up)
+    // where he brakes.
+    const pieces = (d, ground, vis, down) => {
+      const wO = (x) => Math.min(vis(x, wagon.w / 2), vis(x + d * (RIG.wheel - RIG.lag), wheel.w / 2));
+      const team = (a, o) => ({ a, at: (x) => { const cx = x + d * o; return { x: cx, y: ground(cx), o: vis(cx, a.w / 2) }; } });
+      return [
+        { a: wagon, at: (x) => ({ x, y: ground(x), o: wO(x) }) },
+        team(wheel, RIG.wheel), team(lead, RIG.lead),
+        { a: hand, at: (x) => {
+          const k = down ? down(x) : 0, cx = x + d * (RIG.hand + (RIG.handDown - RIG.hand) * k), yb = ground(x) - RIG.board;
+          return { x: cx, y: yb + (ground(cx) - yb) * k - RIG.hop * Math.sin(Math.PI * k), o: k > 0 ? Math.min(vis(cx, hand.w / 2), wO(x)) : wO(x) };
+        } },
+      ];
+    };
+    const go = (X0, X1, d, G, list) => {
       all.forEach((a) => C.pose(a, a === wagon ? 0 : a === hand ? FR.stand : -1, d));
-      const H = onHill ? onHill(d) : null;
-      pieces[3] = { a: hand, off: H ? H.off : RIG.hand, up: H ? H.up : () => RIG.board };
-      const m = rollRig(X, C, R, X0, X1, d, G);
-      if (H) H.poses(m, X0, X1);
-      await $(m.done);
-      [wheel, lead].forEach((a) => C.pose(a, 4, d));
-      return true;
+      return rollRig(C, list, wheels, X0, X1, G);
     };
     if (!legs) {
       // no cards: along the bottom of the screen
-      const d = X.side, y = innerHeight - 2, X0 = d > 0 ? -RIG.front : innerWidth + RIG.front, X1 = d > 0 ? innerWidth + RIG.back + 20 : -RIG.back - 20;
-      await go(X0, X1, d, { ground: () => y, vis: () => 1, speed: () => P.speed });
+      const d = X.side, y = innerHeight - 2, X0 = d > 0 ? -RIG.lead - 30 : innerWidth + RIG.lead + 30, X1 = d > 0 ? innerWidth + 90 : -90;
+      const G = { ground: () => y, speed: () => P.speed };
+      await $(go(X0, X1, d, G, pieces(d, G.ground, () => 1, null)).done);
     } else {
       for (const L of legs) {
-        const c = L.c, d = legDir(L), isHill = c.el === hc.el;
-        const hx = hb.x + 2, at = (x) => (d > 0 ? x - hx : hx + HILL.w * 2 - x) / 2; // art columns from the near foot
-        const groundAt = (x) => c.top - (isHill ? Math.round(hillHeight(d > 0 ? (x - hx) / 2 : (x - hx) / 2) * 2) : 0);
-        const ch0 = hb.x + 2 + HILL.chapel[0] * 2, ch1 = ch0 + HILL.chapel[1] * 2;
-        const vis = (x, hw) => {
-          const e = Math.min(x - c.l, c.r - x), v1 = Math.max(0, Math.min(1, (e - hw * 0.4) / 14));
-          if (!isHill) return v1;
-          const gap = Math.max(ch0 - (x + hw * 0.8), x - hw * 0.8 - ch1);
-          return Math.min(v1, Math.max(0, Math.min(1, gap / 14)));
-        };
-        const onRamp = (x) => isHill && at(x) >= 0 && at(x) <= HILL.w && (at(x) < HILL.up || at(x) > HILL.up + HILL.top);
-        const G = { ground: groundAt, vis, speed: (x) => P.speed * (onRamp(x) ? P.climb : 1) };
-        const X0 = d > 0 ? c.l - RIG.front - 10 : c.r + RIG.front + 10, X1 = d > 0 ? c.r + RIG.back + 10 : c.l - RIG.back - 10;
-        // on the way down the hand walks beside the rear wheel, braking
-        const down = (x) => { const k = at(x + d * RIG.handDown); return isHill && k > HILL.up + HILL.top + 2 && k < HILL.w - 1; };
-        const onHill = isHill ? (dd) => ({
-          off: (x) => (down(x) ? RIG.handDown : RIG.hand),
-          up: (x) => (down(x) ? 0 : RIG.board),
-          poses: (m, a0, a1) => {
-            // when he steps off and back on: where the anchor is then, turned
-            // into the time it gets there (slower on the ramps)
-            const step = (a1 - a0) / 200;
-            let x0 = null, x1 = null;
-            for (let i = 0; i <= 200; i++) { const x = a0 + step * i; if (down(x) && x0 == null) x0 = x; if (x0 != null && !down(x) && x1 == null) x1 = x; }
-            if (x0 == null) return;
-            C.wait(m.T * m.frac(x0)).then((ok) => ok && C.cycle(hand, FR.carry, 2, 280, dd));
-            if (x1 != null) C.wait(m.T * m.frac(x1)).then((ok) => ok && C.pose(hand, FR.stand, dd));
-          },
-        }) : null;
-        if (!(await go(X0, X1, d, G, onHill))) return;
+        const c = L.c, d = legDir(L), isHill = c.el === hc.el, b = (isHill && boxSpan(W.hill)) || hb;
+        const hx = b.x + 2, u = (x) => (d > 0 ? x - hx : hx + HILL.w * 2 - x); // px from the hill's near foot
+        const ground = (x) => c.top - (isHill ? Math.round(hillHeight((x - hx) / 2) * 2) : 0);
+        const vis = (x, hw) => endVis(c, x, hw);
+        // the hand gets down past the chapel, walks at the rear wheel down
+        // the far ramp, braking, and gets up again past its foot
+        const down = isHill ? (x) => { const k = u(x); return k < BRAKE.off0 || k > BRAKE.on1 ? 0 : k < BRAKE.off1 ? (k - BRAKE.off0) / (BRAKE.off1 - BRAKE.off0) : k > BRAKE.on0 ? (BRAKE.on1 - k) / (BRAKE.on1 - BRAKE.on0) : 1; } : null;
+        const speed = (x) => { const k = isHill ? u(x) : -1; return P.speed * (k >= 0 && k <= BRAKE.up ? P.climb : k >= BRAKE.off0 && k <= BRAKE.on1 ? BRAKE.pace : 1); };
+        const [X0, X1] = legEnds(c, d), G = { ground, speed };
+        if (isHill) cover.el = chapelOver(X, b);
+        const m = go(X0, X1, d, G, pieces(d, ground, vis, down));
+        if (isHill) {
+          // his frames: the jump as he gets down and up, the laden walk (hands
+          // on the wagon) between, at the times the anchor gets there
+          const at = (k) => (d > 0 ? hx + k : hx + HILL.w * 2 - k), poses = [[BRAKE.off0, () => C.pose(hand, FR.jump, d)], [BRAKE.off1, () => C.cycle(hand, FR.carry, 2, 280, d)], [BRAKE.on0, () => C.pose(hand, FR.jump, d)], [BRAKE.on1, () => C.pose(hand, FR.stand, d)]];
+          for (const [k, f] of poses) if ((at(k) - X0) * d > 0 && (X1 - at(k)) * d > 0) C.wait(m.T * m.frac(at(k))).then((ok) => ok && f());
+        }
+        const ok = await m.done;
+        if (isHill) uncover();
+        if (!ok) return;
+        [wheel, lead].forEach((a) => C.pose(a, 4, d));
         if (L !== legs[legs.length - 1] && !(await C.wait(400))) return;
       }
     }
@@ -756,15 +833,13 @@ async function whipScene(X) {
     await Promise.all(M.map((a) => fade(a, 1, 0)));
   });
   const st = freeStretches(c.l + 6, c.r - 6, wallsOn(X, c.el, ""))[0] || [c.l + 6, c.r - 6];
-  const n = crackers(st[1] - st[0], innerWidth), w = (st[1] - st[0]) / n, side = st[0] - c.l <= c.r - st[1] ? 1 : -1;
-  const spots = Array.from({ length: n }, (_, i) => st[0] + w * (i + 0.5));
-  if (side < 0) spots.reverse(); // the first in goes deepest
+  const side = st[0] - c.l <= c.r - st[1] ? 1 : -1, spots = whipSpots(st, crackers(st[1] - st[0], innerWidth), side);
   const L = cardLeg(c, 1, 6), xin = side > 0 ? st[0] + S.cracker.w / 4 : st[1] - S.cracker.w / 4;
   return castPass(run, { side, legs: [L], stand: FR.stand }, async (C) => {
     const M = spots.map(() => C.actor(S.cracker, "whip", { dress: (el) => dressPerson(X, el, "cracker", { noUmbrella: true }) }));
     await Promise.all(M.map((a, i) => C.wait(i * 1300).then((go) => go && walkTo(C, a, L, xin, spots[i], side))));
     await crackRounds(X, C, M);
-    // out the way they came, the nearest first
+    // out the way they came, the nearest (the last in) first
     await Promise.all(M.slice().reverse().map((a, i) => C.wait(i * 700).then((go) => go && walkOut(C, a, L, side > 0 ? c.l + 6 : c.r - 6))));
   });
 }
@@ -802,7 +877,7 @@ async function play(run, ctx) {
   // the turn of the wagons and the side go on through the date's windows
   const S = sprites(), W = run.lf || (run.lf = {}), D = diaryOf(run, "lfDate", { step: 0 });
   const step = D.step++, side = step % 2 ? -1 : 1, P = plan(ctx, D.st, step);
-  const X = { run, S, ctx, P, D, W, side, look: LOOKS.of(ctx), wind: windOf(ctx) };
+  const X = { run, S, P, D, W, side, look: LOOKS.of(ctx), wind: windOf(ctx) };
   if (!propLive(W.hill)) W.hill = hillDecor(run, X);
   else propSet(run, W.hill, { f: P.snow ? 1 : 0 }, false);
   if (P.horseAt && !propLive(W.horse)) W.horse = horseDecor(run, X);
@@ -814,7 +889,8 @@ async function play(run, ctx) {
   if (P.breath && P.horseAt) horseBreath(X, until);
   await SCENE_FN[P.scene](X);
   until.done = true;
-  await run.sleep(1200 + Math.random() * 600);
+  // the ride comes round again at once: the next team is close behind
+  if (P.scene !== "ride") await run.sleep(1200 + Math.random() * 600);
 }
 
 defineSeason({
@@ -840,6 +916,6 @@ defineSeason({
   },
   internals: {
     LF_PAL, ART, sprites, SCENES, HILL, RIG, WHEEL_AT, FR, COAT_IDS, PLAIT_AT,
-    plan, sceneOf, wagonOf, wheelDeg, hillHeight, crackers, freeStretches, horseSpots, hFrame, horseRows, pairRows, wagonRows,
+    BRAKE, plan, sceneOf, wagonOf, wheelDeg, hillHeight, crackers, whipSpots, freeStretches, horseSpots, hFrame, horseRows, pairRows, wagonRows,
   },
 });
