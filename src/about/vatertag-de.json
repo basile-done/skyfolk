@@ -1,0 +1,42 @@
+{
+  "id": "vatertag-de",
+  "summary": "In Germany Father's Day falls on Ascension Day, a Thursday in May or early June that is a public holiday everywhere. The custom is an outing on foot through fields and woods with a Bollerwagen, a small wooden handcart packed with a picnic, or a ride in a horse-drawn carriage. It is said to go back to the gentlemen's outings of Berlin about a hundred years ago. In eastern Germany the day is called Herrentag or Männertag.",
+  "days": [
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "Ascension Day: the handcart outing",
+      "phases": {
+        "small": "check",
+        "dawn": ["load", "pull"],
+        "morning": ["pull", "carriage"],
+        "afternoon": ["picnic", "pull", "carriage"],
+        "dusk": "pull",
+        "night": ["home", "doorstep"]
+      }
+    }
+  ],
+  "scenes": {
+    "check": "Before dawn the loaded cart stands packed under its cover by the house door, boots by the step, and one adult checks it by lantern light, ready for the morning. No hour of the day is in the sources, so this quiet check is the show's own.",
+    "load": "At dawn the group gathers at the door, loading the cart with its picnic, and the puller lifts the drawbar and they set out together along the paths. The sources name no hour for the setting out, so the dawn loading is the show's own.",
+    "pull": "A small group walks through the fields pulling the Bollerwagen, its picnic heaped above the wooden rim, the others walking behind the cart and one of them pausing on the way to raise a walking stick. Groups set off on foot through field, wood and meadow on this day, gladly with a handcart, and many families now spend the free day on a trip together.",
+    "picnic": "In the afternoon the cart halts beside a checked cloth spread on the grass and everybody sits or stands beside it while bread is handed round and the child reaches for a share, the basket open and the thermos capped on the cloth. The sources speak of picnic provisions without naming them, so what is on the cloth is the show's own. Then the cloth is folded and they pull on again.",
+    "carriage": "Another party rides out into the country in a plain open horse-drawn carriage, the driver on the box with the reins and two passengers behind him. Carriage rides into the countryside are named beside the walks out on foot.",
+    "home": "At dusk the group walks home with a lantern, and in the evening the cart is pushed the last steps to the door, where the unloading of the picnic leaves it empty beside the doorway, the boots set by the step and the puller stepping in through the ajar doorway. The end of the day is not in the sources, so the homecoming is the show's own.",
+    "doorstep": "Once home, the evening goes quiet at the door: the empty cart stands lowered by the step with the boots there too and nobody about. The end of the day is not in the sources, so this quiet beat is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the cart goes under its tarpaulin, umbrellas open, and the picnic is eaten standing by the halted cart.",
+    "storm": "In a storm there is no carriage; the group shelters heads-down by a tree or a door and hurries on, at least two people still out with the cart.",
+    "snow": "In snow the group pulls the cart through it with snow lying on their heads.",
+    "fog": "In fog the walkers close up together and the lantern glow shows in the small hours and at dusk.",
+    "hot": "In heat the afternoon picnic becomes a rest in a tree's shade, and the walking slows.",
+    "exceptional": "In exceptional weather the carriage stays away and two walkers take the cart out carefully, with no child and no picnic cloth."
+  },
+  "sources": [
+    { "publisher": "evangelisch.de / epd", "title": "Bollerwagen: Lieblingsvehikel der Vatertagsfans", "url": "https://www.evangelisch.de/inhalte/255364/14-05-2026/bollerwagen-lieblingsvehikel-der-vatertagsfans" },
+    { "publisher": "Volksstimme (dpa)", "title": "Himmelfahrt oder Vatertag: vom Ursprung der Herrentouren", "url": "https://www.volksstimme.de/leben/himmelfahrt-oder-vatertag-vom-ursprung-der-herrentouren-3610765" },
+    { "publisher": "Wikipedia", "title": "Vatertag", "url": "https://de.wikipedia.org/wiki/Vatertag" },
+    { "publisher": "Stuttgarter Zeitung / epd", "title": "Kurz erklärt: Warum ist Vatertag an Christi Himmelfahrt?", "url": "https://www.stuttgarter-zeitung.de/wissen/deutsche-spezialitaet-kurz-erklaert-warum-ist-vatertag-an-christi-himmelfahrt-79158250.html" },
+    { "publisher": "Wikipedia", "title": "Christi Himmelfahrt", "url": "https://de.wikipedia.org/wiki/Christi_Himmelfahrt" }
+  ]
+}

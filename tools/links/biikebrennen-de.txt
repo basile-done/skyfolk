@@ -1,0 +1,17 @@
+Lead dawn: one adult adds brushwood beside the sea | biikebrennen-de:lead,sunny,dawn,rising,7
+Lead morning: two builders, brushwood and a dry fir in the half pile | biikebrennen-de:lead,partlycloudy,morning,rising,9
+Lead afternoon in snow: two dry firs lie in the white ready pile | biikebrennen-de:lead,snowy,afternoon,freezing,-2
+Lead small hours: one late adult at the low pile | biikebrennen-de:lead,clear-night,night,rising,6
+Lead evening: two adults wait by the unlit pile | biikebrennen-de:lead,clear-night,night,rising:0,6
+Day dawn: one adult visits the finished pile | biikebrennen-de:day,sunny,dawn,rising,8
+Day afternoon: four adults gather round the unlit pile | biikebrennen-de:day,partlycloudy,afternoon,12
+Day dusk: the small torch arrival, four adults, no fire yet | biikebrennen-de:day,clear-night,dusk,7
+Day evening: address, call, ignition and four round the burning beacon | biikebrennen-de:day,clear-night,night,rising:0,7
+Day evening rain: umbrellas, two tries and a genuinely burning beacon | biikebrennen-de:day,rainy,night,rising:0,6
+Day evening snow: snow on heads, a white pile before lighting, then flames | biikebrennen-de:day,snowy,night,rising:0,freezing,-3
+Day evening fog: the beacon reads as a bounded glow by foggy waves | biikebrennen-de:day,fog,night,rising:0,5
+Day evening wind: four stand upwind and the flames lean away | biikebrennen-de:day,windy,night,rising:0,5
+Day evening heat: the crowd stands back and the burning beacon is smaller | biikebrennen-de:day,clear-night,night,rising:0,hot,34
+After small hours: one adult beside cold ash | biikebrennen-de:after,clear-night,night,rising,5
+After free morning: an adult and child by the sea, beside the cold ash | biikebrennen-de:after,sunny,morning,rising,8
+After evening: one late adult, cold ash and the sea | biikebrennen-de:after,clear-night,night,rising:0,6

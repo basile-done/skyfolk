@@ -1,0 +1,46 @@
+{
+  "id": "funkenfeuer-de",
+  "summary": "The Funkenfeuer burns on the first Sunday of Lent, in many villages already on the Saturday evening, around Lake Constance, in Upper Swabia, the Allgäu and the Black Forest. Village youth or a fire guild stack a tower of wood and old Christmas trees around a tall fir trunk, and at nightfall the village walks out and lights it. Most people say it sends winter away; scholars tie it to the end of carnival and the old start of Lent.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "Saturday: building the Funken",
+      "phases": { "small": "waiting", "dawn": "stack", "morning": "stack", "afternoon": "stack", "dusk": "guard", "night": "guard" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "Funkensonntag: the children's fire, torches and the tower",
+      "phases": { "small": "guard", "dawn": "dawn", "morning": "bread", "afternoon": "children", "dusk": "torches", "night": ["lighting", "burning"] }
+    }
+  ],
+  "scenes": {
+    "waiting": "Before the building starts, beams, a pallet and green-brown old Christmas trees lie beside the tall fir. A builder comes to look at the waiting wood and goes again. This quiet start is the show's own; there is no guard yet.",
+    "stack": "Two young builders carry beams, pallets and dry old Christmas trees to the tall fir and stack them into a cross-braced tower. The wood grows in stages through Saturday. From dusk the finished tower stands unlit, whether or not the building was seen. Village youth or a fire guild build the Funken on Saturday.",
+    "guard": "From Saturday dusk and through the small hours of Sunday, one person sits beside the finished, unlit tower. One source says a guard watches through the night so that lads from the next village do not light the Funken early.",
+    "dawn": "At Sunday dawn the guard gets up from beside the unlit tower, looks back and goes home. Nothing has burned yet. This quiet departure is the show's own.",
+    "bread": "On Sunday morning a villager presents a Funkenring, a ring of sweet yeast bread, while a child looks on. The bread ring belongs to the day in Upper Swabia and the Allgäu; holding it up beside the tower is the show's own beat.",
+    "children": "In the afternoon a small children's Funken catches and burns while children and their families watch from well back. The main tower remains finished and unlit. In some villages the children have a smaller fire before the big one; the small fire is out and gone by dusk.",
+    "torches": "At dusk villagers walk out together carrying hand torches and stop by the finished, unlit tower. In some villages people walk to the Funken together by torchlight. The children's fire has already gone.",
+    "lighting": "In the evening a torchbearer holds a torch to the foot of the tower. Low flames catch slowly, then spread through the crossed beams while the others stand well back. At nightfall the Funken is lit; many villages hold their fire on Saturday evening instead. Having one of the torchbearers light it is the show's own beat.",
+    "burning": "Pale and orange flames rise above the timber and lick out at its sides, with dark crossed beams in front and the fir's green tip still visible. The village stands well back around the steady glow. In the show's own wind response, the lighter stays on the upwind side and the watchers move farther back where there is room, away from the smoke."
+  },
+  "weather": {
+    "rain": "The show's own response: umbrellas for free hands; on Sunday both fires catch slowly and only smoulder, with steam over them.",
+    "storm": "The show's own response: the builders hurry with fewer loads, gatherings are smaller, and on Sunday both fires only smoulder.",
+    "exceptional": "The show's own response: the builders hurry with fewer loads, gatherings are smaller, and Sunday's fires keep a low smoulder with a restrained glow.",
+    "snow": "The show's own response: snow caps the waiting wood and unlit beams but leaves the green fir tip clear; snow rests on heads and Sunday's fires steam.",
+    "fog": "The show's own response: people outdoors share a soft glow, joined on Sunday by the bounded glow of the fires.",
+    "freezing": "The show's own response: visible breath and one shared slip on the way in; on Sunday the closest safe watching ring, with warm hands in clear weather and palms out in precipitation.",
+    "cold": "The show's own response: on Sunday people stand a little closer while staying well back, holding their hands to the fire in clear weather and turning palms out in precipitation.",
+    "cool": "The show's own response: the usual watching and nodding beat at a moderate safe distance.",
+    "warm": "The show's own response: a slightly smaller tower and, on Sunday, a wider watching ring around its fire.",
+    "hot": "The show's own response: the smallest tower and, on Sunday, the widest watching ring around its fire; sunglasses or a drop of sweat."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Funkenfeuer", "url": "https://de.wikipedia.org/wiki/Funkenfeuer" },
+    { "publisher": "Universität Innsbruck, Europäische Ethnologie", "title": "Funkensonntag (database Feste und Bräuche)", "url": "https://www.uibk.ac.at/de/geschichte-ekw/datenbanken/feste-und-braeuche/funkensonntag/" },
+    { "publisher": "Schwäbische Zeitung", "title": "Funkenfeuer lodern wieder: das steckt hinter dem Brauch (dpa, 21 February 2026)", "url": "https://www.schwaebische.de/regional/baden-wuerttemberg/funkenfeuer-lodern-wieder-das-steckt-hinter-dem-brauch-4378251" },
+    { "publisher": "Schwäbische Zeitung", "title": "Hier brennen am Wochenende die Funkenfeuer (6 March 2025)", "url": "https://www.schwaebische.de/regional/allgaeu/wangen/hier-brennen-am-wochenende-die-funkenfeuer-3386270" },
+    { "publisher": "Allgäu GmbH", "title": "Guggenmusik, Fasnacht und Funken im Allgäu (23 January 2024)", "url": "https://b2b.allgaeu.de/fileadmin/b2b/Dateien_PDF/Presse/Pressetexte/Guggenmusik__Fasnacht_und_Funken_im_Allgaeu.pdf" }
+  ]
+}

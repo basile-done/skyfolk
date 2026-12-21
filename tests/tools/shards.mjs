@@ -126,6 +126,7 @@ export const FILE_SECONDS = {
   "seasons/three-kings-day-us.test.mjs": 200, "seasons/farolitos-us.test.mjs": 130,
   "seasons/lei-day-us.test.mjs": 200,
   "seasons/vogelhochzeit-de.test.mjs": 50, "seasons/fastnacht-de.test.mjs": 220,
+  "seasons/biikebrennen-de.test.mjs": 200, "seasons/funkenfeuer-de.test.mjs": 200, "seasons/osterbrunnen-de.test.mjs": 200, "seasons/osterraederlauf-de.test.mjs": 200, "seasons/erster-mai-de.test.mjs": 200, "seasons/vatertag-de.test.mjs": 200,
 };
 // [conformance-parts, conformance-rules, keep-clear-shows] seconds for one
 // show (a test season: the first two only, keep-clear-shows checks the
@@ -173,6 +174,7 @@ export const SEASON_SECONDS = {
   "guadalupe-us": [400, 15, 30], "bonfires-on-the-levee-us": [400, 15, 30], "labor-day-carnival-us": [400, 15, 30],
   // The German shows of 0.3.3.
   "vogelhochzeit-de": [150, 13, 12], "fastnacht-de": [365, 13, 17],
+  "biikebrennen-de": [300, 15, 20], "funkenfeuer-de": [300, 15, 20], "osterbrunnen-de": [300, 15, 20], "osterraederlauf-de": [300, 15, 20], "erster-mai-de": [300, 15, 20], "vatertag-de": [300, 15, 20],
 };
 // phases.test.mjs, split by show: its per-show test (every date of the
 // holiday at every step of every simulated day) and its tests not about one
