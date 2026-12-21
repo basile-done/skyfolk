@@ -42,13 +42,28 @@ class SkyfolkTodayCard extends HTMLElement {
     const bad = showsProblem(settingsGate(config).config);
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
     this._config = config;
+    this._facts();
     if (this._ui) this._ui.update();
   }
 
   set hass(hass) {
     this._hass = hass;
     homeFrom(hass);
+    this._facts();
     if (this._ui) this._ui.update();
+  }
+
+  // The calendar files of the card it reads (the settings todaySource
+  // takes, without working out its scene): what plays there today is
+  // worked out from them (CALENDARS, core/85-loader.js). It renders again
+  // when one comes in (calendarsArrived); one that failed leaves its
+  // holidays out. With reduced motion too (this card is text), never in a
+  // hidden tab: the tab coming back asks (the listener below).
+  _facts() {
+    if (!this.isConnected || document.hidden) return;
+    let cfg = null;
+    for (const c of SkyfolkCard._live) if (c._config && c._sc) { cfg = c._config; break; }
+    CALENDARS.forCfg(cfg || cardSettings(this._config || {}));
   }
 
   get hass() {
@@ -61,6 +76,7 @@ class SkyfolkTodayCard extends HTMLElement {
 
   connectedCallback() {
     SkyfolkTodayCard._live.add(this);
+    this._facts();
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._ui || this._loading) return;
     this._loading = true;
@@ -82,6 +98,9 @@ class SkyfolkTodayCard extends HTMLElement {
   }
 }
 SkyfolkTodayCard._live = new Set(); // the today cards on the page
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) for (const t of SkyfolkTodayCard._live) t._facts();
+});
 if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
 // Its editor (docs/DECISIONS.md, "Its editor is a pointer"): a few lines in
 // Home Assistant's dialog saying where Skyfolk's settings are, the Skyfolk

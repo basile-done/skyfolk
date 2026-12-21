@@ -1,7 +1,10 @@
 # Skyfolk: developer and testing notes
 
 The card ships as a set of ES modules in one folder: the core
-`dist/skyfolk.js` (no imports, no external assets) and one show file per
+`dist/skyfolk.js` (no imports, no external assets), one calendar file per
+calendar, `dist/skyfolk-calendar-<calendar>.js`, the calendar facts of its
+holidays, which the core loads from its own folder when a card follows the
+calendar (see "Calendar files" below), and one show file per
 show, `dist/skyfolk-show-<id>.js`, which the core loads from its own folder
 when the show is due (see "Show files" below), one helper file per family
 of shared helpers that only some shows use, `dist/skyfolk-helpers-<family>.js`,
@@ -11,8 +14,8 @@ card's editor (dev/EDITOR.md), the "what's on today" card
 `dist/skyfolk-today.js` with one about file per show,
 `dist/skyfolk-about-<id>.js`, loaded only when that card's dialog opens on
 the show's day, plus the hand-written
-`dist/skyfolk-selftest.js`. The core, the editor, the today card, the show,
-helper and about files are **built** from
+`dist/skyfolk-selftest.js`. The core, the editor, the today card, the
+calendar, show, helper and about files are **built** from
 `src/` by `npm run build` (`dev/build.mjs`, see "Build"): never edit them by
 hand. **Adding a holiday: [dev/SEASONS.md](SEASONS.md)** (the source layout,
 the season contract, the toolkit, the parallel-development rules). This page
@@ -30,8 +33,9 @@ deterministic) writes the shipped files into `dist/`:
 - `dist/skyfolk.js`, the core: `src/header.js`, then `src/core/*.js` and
   `src/card/*.js`, concatenated in file-name order. The header lists the
   show ids. Four lines are written by the build: `SHOW_FACTS`
-  (`core/80-seasons.js`), the calendar facts of every show (dev/SEASONS.md,
-  "Date rules"), `kit()` (`core/85-loader.js`), the core names the show
+  (`core/80-seasons.js`), the calendar facts of the shows of no calendar,
+  the everyday shows (dev/SEASONS.md, "Date rules"; every holiday's are in
+  its calendar file), `kit()` (`core/85-loader.js`), the core names the show
   and helper files use, `editorKit()` (`card/30-editor.js`), the core
   names the editor uses, `todayKit()` (`card/40-today.js`), the core
   names the "what's on today" card uses.
@@ -59,6 +63,14 @@ deterministic) writes the shipped files into `dist/`:
   dialog opens on a day the show is due, once per page; since every show
   has one, the core keeps no list of them.
   Left-over about files are deleted like show files.
+- `dist/skyfolk-calendar-<calendar>.js` for every key of `CULTURES`
+  (`core/80-seasons.js`; an empty list for a calendar with no holiday yet):
+  a module stating the version and its calendar, the calendar facts of the
+  holidays that name it as its default export, in file order (the shows',
+  then the entries'), plus the show of an entry of it that is in another
+  calendar (`splitFacts`). A holiday in two calendars is in both files.
+  The build warns above 16 KB, and a unit test fails (see "Calendar
+  files"). Left-over calendar files are deleted like show files.
 - `dist/skyfolk-show-<id>.js` for every `src/seasons/<id>.js` (sorted; files
   starting with `_` are skipped). Show files of an earlier build that this
   one no longer has (a show removed or renamed) are deleted from `dist/`.
@@ -78,7 +90,7 @@ season file whose top level needs the page fails the build.
 The entries (`src/entries/<id>.json`, dev/SEASONS.md, "An entry") are
 checked in the same sandbox (`entryFacts`: their date rule made through
 `DATE` and `factsOf`, their show a dated show of the build, their id free)
-and written into `SHOW_FACTS` after the shows, with `show` and `variant`;
+and written into their calendars' files after the shows, with `show` and `variant`;
 their `aka` joins the shows' in the editor's search. An entry has no show
 file: the loader loads its show's.
 
@@ -119,8 +131,9 @@ npm run build:check           # node dev/build.mjs --check: exit 1 when any file
                               #   missing or left over from a show or helper family that no longer exists
 npm run build:dev             # the dev build into dist-dev/ (see "Dev build")
 npm run build:test            # the test builds into tests/.build/ (see "Tests")
-node dev/build.mjs --single --out x.js   # ONE file with every show inside (each a block), for
-                              #   dev/build-preview.py only; never shipped (without --out: to stdout)
+node dev/build.mjs --single --out x.js   # ONE file with every show inside (each a block) and every
+                              #   calendar fact (no calendar files), for dev/build-preview.py
+                              #   only; never shipped (without --out: to stdout)
 node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build with extra season
                               #   folders, its show and helper files next to x/skyfolk.js
                               #   (--entries tests/fixtures/entries: with extra entry folders too)
@@ -129,7 +142,9 @@ node dev/build.mjs --out x/skyfolk.js --extra tests/fixtures/seasons   # a build
 <!-- builder: files -->
 
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
-at most 900 KB raw (no gzipped limit), a failing test; a show file above
+at most 900 KB raw (no gzipped limit), a failing test; the core's own
+calendar facts under 4 KB and each calendar file under 16 KB, failing tests
+too (`tests/unit/facts.test.mjs`); a show file above
 100 KB is a warning in the test output, not a failure. The build also warns
 for the editor's file above 500 KB, the today card's above 32 KB, a helper
 file above 40 KB and an about file above 10 KB (docs/DECISIONS.md, "Size
@@ -335,9 +350,11 @@ preview:                      # force any subset of the inputs
   dropped: the same rule as the self-test (`selfTestUrl`). So it works from
   `/local/skyfolk/`, from a Marketplace install and in the test server, and
   YAML-mode dashboards need no extra resource entries.
-- **Which calendar:** the core knows every show from `SHOW_FACTS` without its
-  file (`fromFacts`: a season with `loaded: false`); the resolver, the
-  switches and `seasonal_preview` work on those. A show file's
+- **Which calendar:** the core knows a show from its calendar facts without
+  its file (`fromFacts`: a season with `loaded: false`): the everyday
+  shows from `SHOW_FACTS`, a holiday once its calendar's file is in (see
+  "Calendar files"); the resolver, the switches and `seasonal_preview`
+  work on those. A show file's
   `defineSeason` fills in the season the core already knows (its facts must
   be the same; both come from one build) and sets `loaded`.
 - **When:**
@@ -392,9 +409,82 @@ skyfolk: skyfolk-show-craciun-ro.js is from version 0.1.0, this card is 0.1.2: s
 
 Test hook: `__test.LOADER`, `__test.showUrl`, `__test.helperUrl`,
 `__test.loadShow(id)` (a Promise of `true` once the show's code, and its
-helper files, are here), `__test.kit`, `__test.SHOW_FACTS`,
+helper files, are here), `__test.kit`, `__test.SHOW_FACTS` (the core's
+own facts: the everyday shows'), `__test.CALENDARS` (below),
 `__test.factsOf`, `__test.fromFacts`, `__test.TOOLKIT` (the core's toolkit
 plus every helper family loaded so far).
+
+## Calendar files
+
+Every holiday's calendar facts are in its calendar's file,
+`skyfolk-calendar-<calendar>.js` (`NAMES.calendarFile`; the dev build's
+`skyfolk-dev-calendar-<calendar>.js`), next to the core: one per key of
+`CULTURES` (docs/DECISIONS.md, "Show files"). The core keeps the everyday
+shows' facts (`SHOW_FACTS`), the calendars (`CULTURES`, `CALENDAR_ORDER`,
+`CULTURE_COUNTRY`) and the old ids. `CALENDARS` (`core/85-loader.js`):
+
+- **Where:** `calendarUrl(import.meta.url, calendar)`, the same rule as a
+  show file (`showUrl`): the core's folder and query string, `sf_retry=<n>`
+  on a retry.
+- **Which:** `calendarsOf(cfg)` (`core/80-seasons.js`, pure), the calendars
+  a card follows (`culturesOf`: `shows.cultures`, a 0.3.0 card's Romania,
+  else the home's calendar; either half counts), and every calendar when
+  `unknownIds(cfg, picks)` names a show no loaded file knows (a hand tick
+  in `shows.holidays`, an old `seasons:` entry, `seasonal_preview`, the
+  id of `playSeasonal(id)` or of `sf_preview`): its calendar cannot be told
+  without the files. `CALENDARS.forCfg(cfg, picks)` loads them (→ a Promise
+  while one is loading, else null); `CALENDARS.card(o, picks)` does so for
+  a Skyfolk card when it may request files (`LOADER.wanted`: not with
+  `seasonal: false`, reduced motion unless forced, or a hidden tab; a dev
+  card waiting for its rival check asks nothing either).
+- **When:** a card asks on start (`_start`), on every state update once
+  connected (cheap: a few lookups once the files are in; the home's
+  country arrives with the first `hass`) and on a new config;
+  `SHOW.play()` waits for them before it picks a show, while one is
+  loading, also one asked for during the wait (a config change, a pick),
+  at most `SHOW.FACTS_WAIT` (8 s): then the sky and the everyday shows go
+  on, and a late file's holidays join when it comes in. The today card
+  asks for the calendars of the card it reads (its settings, as
+  `todaySource` takes them), reduced motion or not, never in a hidden tab
+  (the tab coming back asks). The editor's shell waits for every file
+  (`CALENDARS.all()`) before it mounts the editor; the self-test runs after
+  them too. An address that names a show no loaded file knows
+  (`parseUrlPreview`'s `later`, kept in `URLP_LATER`) loads nothing by
+  itself: a Skyfolk card that may request files takes those names as picks
+  (`CALENDARS.card`), so every file is loaded once, with the show files'
+  gates; the address is read again as each comes in (`calendarsArrived`),
+  and a name still unknown once every file is in is ignored with the usual
+  `sf_preview ignored` line.
+- **Taken in:** the version is checked (a line of its own for each
+  file); the file must be valid code, name its calendar and give a list of
+  facts that can be read, else it is refused for the page's life (`off`,
+  one console line per file). `addFacts` reads every fact first and adds
+  all or none (a holiday in two calendars once; a show defined before its
+  facts arrived stays), and keeps `SEASONS` sorted: the shows by id, then
+  the entries by id. Then `calendarsArrived()` (`card/20-card.js`): the
+  page address is read again if it waits for a name, the decorations follow
+  (`DECOR.sync`: a holiday's snow caps), an idle scheduler looks again
+  (`SHOW.nudge`), and the today cards and the open editors draw again. `CALENDARS.gen` counts the
+  files taken in (the today card's memo).
+- **A failure:** a file that cannot be fetched is said once and tried again
+  with a show file's gaps (`LOADER.waiting`); its holidays are not known
+  meanwhile, so they neither play nor show in the today card or the editor.
+  The editor says so (`CALENDARS.missing()`, `missingCalendars`), lists
+  no tick of a holiday as "not in this version" while a file is missing,
+  asks for the file again as it draws (with the gaps), and draws again when
+  it comes in. The sky and the everyday shows are unaffected.
+
+```
+skyfolk: could not load skyfolk-calendar-romania.js (next to the card); its holidays are skipped and tried again later
+skyfolk: skyfolk-calendar-romania.js is from version 0.3.2, this card is 0.3.3: its holidays stay off until the page is reloaded with matching files (…)
+skyfolk: skyfolk-calendar-romania.js is not a valid calendar file (a calendar fact without an id); its holidays stay off until the page is reloaded
+```
+
+Test hook: `__test.CALENDARS`, `__test.calendarUrl`, `__test.calendarsOf`,
+`__test.unknownIds`, `__test.addFacts`. The unit tests' `env.mjs` loads every
+calendar file before the show files (`SF_NO_CALENDARS=1`: none, for
+`tests/unit/calendars.test.mjs`); the mock page does too, except with
+`lazy=1` (`tests/browser/calendar-files.test.mjs`).
 
 ## Helper files
 
@@ -552,11 +642,15 @@ python3 dev/build-preview.py      # -> dev/preview.build.html (git-ignored), fro
 python3 dev/build-preview.py some/skyfolk.js   # from a given single-file build
 ```
 
-An inlined module cannot load show files from next to itself, so the script
-builds the card as one file with every show inside
-(`node dev/build.mjs --single`, from `src/`; never shipped). A file given as
-the argument must be such a single-file build: `dist/skyfolk.js` and
-`tests/.build/skyfolk.js` are cores without their shows.
+An inlined module cannot load show or calendar files from next to itself,
+so the script builds the card as one file with every show inside
+(`node dev/build.mjs --single`, from `src/`; never shipped). That build
+also carries every show's and every entry's calendar facts in its own
+`SHOW_FACTS` and sets `CALENDARS_INLINE` (`core/80-seasons.js`): every
+calendar counts as loaded, and no calendar file is requested (a unit test,
+`tests/unit/facts.test.mjs`). A file given as the argument must be such a
+single-file build: `dist/skyfolk.js` and `tests/.build/skyfolk.js` are
+cores without their shows and calendars.
 
 Open the built file in a browser (no server needed), or publish it as an
 artifact. While working on the JS, you can also serve the repo root

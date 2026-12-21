@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- visual editor: the shell
 // Imports the editor file next to the card when first shown, once per page
-// (dev/EDITOR.md, "Loading the editor file").
+// (dev/EDITOR.md, "Loading the editor file"), with every calendar file.
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core's own address: the editor's preview frame loads it again, into
 // the frame (editor/45-frame.js).
@@ -73,7 +73,9 @@ class SkyfolkEditorShell extends HTMLElement {
     if (this._ed || this._loading) return;
     this._loading = true;
     this.shadowRoot.innerHTML = "<style>:host{display:block;min-height:120px}</style>";
-    EDITOR.load().then((api) => {
+    // Every calendar file first (CALENDARS.all, core/85-loader.js): the
+    // editor lists every holiday. One that fails leaves its holidays out.
+    Promise.all([EDITOR.load(), CALENDARS.all()]).then(([api]) => {
       this._loading = false;
       if (this._ed) return;
       this._ed = api.mount(this);

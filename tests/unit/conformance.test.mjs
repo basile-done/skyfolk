@@ -28,8 +28,11 @@ const SEASONS = T.SEASONS.filter((s) => picked.includes(s.id));
 const PHASES = new Set(SF.PHASES), PARTS = ["lead", "day", "after"];
 const YEARS = Array.from({ length: 10 }, (_, i) => 2026 + i);
 
-test("the fixtures build registers every season file, in build order (and the test-only season), then every entry", () => {
-  assert.deepEqual(T.SEASONS.map((s) => s.id), [...files.keys(), ...entries]);
+// (SEASONS is sorted: the shows by id, then the entries by id, whichever
+// calendar file brought them; core/80-seasons.js addFacts)
+test("the fixtures build registers every season file (and the test-only season), then every entry", () => {
+  const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  assert.deepEqual(T.SEASONS.map((s) => s.id), [...[...files.keys()].sort(byId), ...[...entries].sort(byId)]);
   assert.ok(files.has("test-hello"), "tests/fixtures/seasons/test-hello.js is picked up");
   assert.ok(entries.includes("test-sundays-rs"), "tests/fixtures/entries/test-sundays-rs.json is picked up");
 });

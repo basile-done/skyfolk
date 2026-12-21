@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { launch, openMock } from "../tests/browser/lib/browser.mjs";
 import { serve, ROOT } from "../tests/browser/lib/server.mjs";
-import { writeTestBuilds } from "../dev/build.mjs";
+import { writeMainTestBuild } from "../dev/build.mjs";
 import { seen, demoFont } from "./shot-info.mjs";
 
 const DESK = { width: 1280, height: 800 }, PHONE = { width: 390, height: 800 }, WIDE = { width: 1440, height: 900 };
@@ -61,7 +61,8 @@ if ((path.resolve(out) + path.sep).startsWith(path.join(ROOT, "docs") + path.sep
 const list = names.length ? IMAGES.filter((i) => names.includes(i.name)) : IMAGES;
 for (const n of names) if (!IMAGES.some((i) => i.name === n)) { console.error(`unknown image ${n}`); process.exit(2); }
 
-writeTestBuilds();
+if (process.env.SF_PREBUILT !== "1") writeMainTestBuild(); // the mock loads tests/.build/skyfolk.js
+else if (!fs.existsSync(path.join(ROOT, "tests", ".build", "skyfolk.js"))) { console.error("SF_PREBUILT=1 but tests/.build/skyfolk.js is not built: run without it once"); process.exit(2); }
 const server = await serve(), browser = await launch();
 for (const img of list) {
   const dir = path.join(out, img.name);

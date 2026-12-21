@@ -194,6 +194,7 @@ class Editor {
         <p class="lbl" aria-live="polite"></p><p class="hint" hidden></p><p class="bad" hidden></p>
         <div class="lists"><h4 class="tc"></h4><div class="cals"></div>
           <label class="add"><select class="addsel"></select></label>
+          <p class="h cmiss" role="status" hidden></p>
           <div class="unk" hidden><h4></h4><p class="h"></p><ul></ul></div>
           <h4 class="th"></h4><h4 class="te"></h4><p class="say" role="status"></p></div>
       </section>
@@ -623,6 +624,11 @@ class Editor {
         const back = cals.querySelector(`[data-calendar="${was.calendar}"] [data-half="${was.half}"]`) || (add.hidden ? null : add);
         if (back) back.focus();
       }
+      // calendars whose file did not load (the page tries again; calendarsArrived draws again)
+      const miss = missingCalendars();
+      $(".cmiss").hidden = !miss;
+      $(".cmiss").textContent = miss;
+      if (miss) CALENDARS.need(Object.keys(CULTURES));
       // what this version does not know
       const unk = unknowns(cfg);
       $(".unk").hidden = !unk.length;
@@ -806,7 +812,7 @@ const EDITOR_API = {
   mount: (shell) => new Editor(shell),
   pure: {
     TEXT, tr, skyTr, noSky, KEY_ORDER, NUMBERS, WHOLE, SCHEMA, SLOTS, FORM_WAIT, SEARCH_MAX, DROPPED, LIST_SIZES: { CAP, OVER },
-    readable, gated, resetBy, canonical, pinned, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, noneText, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, filterRows, filterGroup, 
+    readable, gated, resetBy, canonical, pinned, CHANGE, fit, digits, wholeOf, bandsOutOfOrder, rowState, effective, summary, noneText, alsoYaml, UNCONTROLLED, calendarBlocks, addable, unknowns, missingCalendars, filterRows, filterGroup, 
     framePage, frameHass, FRAME, missing, weatherNotes, rhythmValue, weatherValue, skyValue, advancedValue, fold, SHOW_AKA, regionOf, kindText, nextOcc, localeOf, dateFormat, dateText, shortDate, datesOf, phasesText, partsOf, playingOn, partOff, holidayRows, everydayRows, turnMates, strip, everydayLine, UPCOMING, conditionWords, today, phaseNow, previewLink,
   },
 };

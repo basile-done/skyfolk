@@ -14,8 +14,8 @@
  * feels-like); tapping it opens the weather entity's more-info dialog.
  *
  * Resource: type JavaScript module. Install every .js file of the release
- *           in one folder (the show files, the visual editor and the
- *           self-test are loaded from next to this file). The Marketplace does that and adds
+ *           in one folder (the calendar files, the show files, the visual
+ *           editor and the self-test are loaded from next to this file). The Marketplace does that and adds
  *           its own cache tag; for a manual install use
  *           /local/skyfolk/skyfolk.js?v=N and bump N after every update
  *           (browsers cache the files).
@@ -139,8 +139,8 @@ const VERSION = "0.3.2";
 // scripts, comes from this table: the custom element and its alias, the
 // card-picker entry, the console banner, the prefix of the card's warnings
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
-// self-test file, its global and its panel ids, the show, helper and about
-// files' prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
+// self-test file, its global and its panel ids, the show, helper, about and
+// calendar files' prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
 // "what's on today" card's element, picker entry and file, and the mark on
 // the editor's preview frame (framedPage).
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
@@ -162,7 +162,7 @@ const CHANNELS = {
     description: "A living weather sky behind the whole dashboard, with small pixel-art shows on the cards around holidays.",
     layer: "skyfolk-layer", show: "skyfolk-show", decor: "skyfolk-decor",
     keyframes: "sf-", glow: "wbs-glow", capMask: "sf-cap-",
-    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-", aboutFile: "skyfolk-about-",
+    selfTestFile: "skyfolk-selftest.js", selfTestGlobal: "skyfolkSelfTest", showFile: "skyfolk-show-", helperFile: "skyfolk-helpers-", aboutFile: "skyfolk-about-", calendarFile: "skyfolk-calendar-",
     selfTestPanel: "sf-selftest-panel", selfTestPill: "sf-selftest-pill",
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
     todayTag: "skyfolk-today-card", todayEditorTag: "skyfolk-today-card-editor", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
@@ -175,7 +175,7 @@ const CHANNELS = {
     description: "The dev build of Skyfolk, for a test dashboard only. It draws nothing on a view that also has the release card.",
     layer: "skyfolk-dev-layer", show: "skyfolk-dev-show", decor: "skyfolk-dev-decor",
     keyframes: "sf-dev-", glow: "sf-dev-glow", capMask: "sf-dev-cap-",
-    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-", aboutFile: "skyfolk-dev-about-",
+    selfTestFile: "skyfolk-dev-selftest.js", selfTestGlobal: "skyfolkDevSelfTest", showFile: "skyfolk-dev-show-", helperFile: "skyfolk-dev-helpers-", aboutFile: "skyfolk-dev-about-", calendarFile: "skyfolk-dev-calendar-",
     selfTestPanel: "sf-dev-selftest-panel", selfTestPill: "sf-dev-selftest-pill",
     editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
     todayTag: "skyfolk-today-card-dev", todayEditorTag: "skyfolk-today-card-dev-editor", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
@@ -4734,147 +4734,43 @@ function fillEntries(s) {
     e.loaded = true;
   }
 }
-// The calendar facts of every show of this build, in file order. The build
-// (dev/build.mjs) writes them here from each show's own defineSeason, so the
-// core knows when every show is due without loading it; then those of every
-// entry (src/entries/, by id).
+// The calendar facts the core carries itself, in file order: those of the
+// everyday shows (they belong to no calendar) and of any holiday that names
+// none (test-only seasons). The build (dev/build.mjs) writes them here from
+// each show's own defineSeason. Every holiday of a calendar has its facts in
+// that calendar's file instead (skyfolk-calendar-<calendar>.js, NAMES.calendarFile),
+// which the core loads when it needs them (CALENDARS, core/85-loader.js;
+// docs/DECISIONS.md, "Show files") and adds with addFacts. The one-file
+// build for dev/preview.html (dev/build.mjs --single) writes every show's
+// facts here instead and sets CALENDARS_INLINE: it has no calendar files,
+// and asks for none.
 const SHOW_FACTS = [
-  {"id":"a-festa-pt","name":"A Festa","date":["fixed",12,24,12,26],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.2.8"},
-  {"id":"anul-nou-ro","name":"Anul Nou","date":["fixed",12,31,1,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"april-fools-day-us","name":"April Fools' Day","date":["fixed",4,1,4,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.2"},
-  {"id":"armindeni-ro","name":"Armindeni","date":["fixed",5,1,5,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.2"},
-  {"id":"bevrijdingsdag-nl","name":"Bevrijdingsdag","date":["fixed",5,5,5,5],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
-  {"id":"biikebrennen-de","name":"Biikebrennen","date":["fixed",2,21,2,21],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Schleswig-Holstein"],"since":"0.3.3"},
-  {"id":"bloemencorso-bollenstreek-nl","name":"Bloemencorso Bollenstreek","date":["weekdayOnOrAfter",4,17,6,1,0,[-1,-7]],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland","Noord-Holland"],"since":"0.3.1"},
-  {"id":"bloemencorso-zundert-nl","name":"Bloemencorso Zundert","date":["nthWeekday",9,0,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Noord-Brabant"],"since":"0.3.1"},
-  {"id":"boboteaza-ro","name":"Boboteaza","date":["fixed",1,6,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"bonfires-on-the-levee-us","name":"Bonfires on the Levee","date":["fixed",12,24,12,24],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Louisiana"],"since":"0.3.2"},
-  {"id":"bozic-rs","name":"Božić","date":["fixed",1,7,1,9],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"caloianul-ro","name":"Caloianul","date":["orthodoxEaster",16,3],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Dobrogea"],"since":"0.2.2"},
-  {"id":"caretos-pt","name":"Caretos de Podence","date":["westernEaster",-49,3],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Trás-os-Montes"],"since":"0.2.8"},
-  {"id":"carnaval-nl","name":"Carnaval","date":["westernEaster",-49,3],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Limburg","Noord-Brabant"],"since":"0.3.1"},
-  {"id":"chandeleur-fr","name":"La Chandeleur","date":["fixed",2,2,2,2],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"christmas-us","name":"Christmas","date":["fixed",12,25,12,25],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"craciun-ro","name":"Crăciun","date":["fixed",12,25,12,25],"cultures":["romania"],"parts":{"lead":{"days":4},"day":{},"after":{"days":3}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"cucii-ro","name":"Cucii","date":["orthodoxEaster",-48,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muntenia"],"since":"0.2.2"},
-  {"id":"dauwtrappen-nl","name":"Dauwtrappen","date":["westernEaster",39,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{"phases":["dawn","morning"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"dia-da-espiga-pt","name":"Dia da Espiga","date":["westernEaster",39,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"dierendag-nl","name":"Dierendag","date":["fixed",10,4,10,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"djurdjevdan-rs","name":"Đurđevdan","date":["fixed",5,6,5,6],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
-  {"id":"dragobete-ro","name":"Dragobete","date":["fixed",2,24,2,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"driekoningen-nl","name":"Driekoningen zingen","date":["fixed",1,6,1,6],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Noord-Brabant"],"since":"0.3.0"},
-  {"id":"dyngus-day-us","name":"Dyngus Day","date":["westernEaster",1,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Polish American communities"],"since":"0.3.2"},
-  {"id":"easter-us","name":"Easter","date":["westernEaster",0,2],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"een-april-brielle-nl","name":"1 april in Brielle","date":["fixed",4,1,4,1],"cultures":["netherlands"],"parts":{"lead":{"days":1,"phases":["dusk","night"]},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland"],"since":"0.3.1"},
-  {"id":"erster-mai-de","name":"Erster Mai","date":["fixed",5,1,5,1],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.3"},
-  {"id":"espirito-santo-pt","name":"Espírito Santo","date":["westernEaster",49,2],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Açores"],"since":"0.3.0"},
-  {"id":"farolitos-us","name":"Farolitos","date":["fixed",12,24,12,24],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["New Mexico"],"since":"0.3.0"},
-  {"id":"fastnacht-day-us","name":"Fastnacht Day","date":["westernEaster",-47,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Pennsylvania Dutch"],"since":"0.3.2"},
-  {"id":"fastnacht-de","name":"Fasnet","date":["westernEaster",-52,6],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Baden-Württemberg","Bavaria"],"since":"0.3.3"},
-  {"id":"festa-da-coca-pt","name":"Festa da Coca","date":["westernEaster",60,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Alto Minho"],"since":"0.2.8"},
-  {"id":"fete-de-la-musique-fr","name":"Fête de la musique","date":["fixed",6,21,6,21],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
   {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.2.1"},
-  {"id":"florii-ro","name":"Florii","date":["orthodoxEaster",-7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"fogaceiras-pt","name":"Festa das Fogaceiras","date":["fixed",1,20,1,20],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Aveiro","Santa Maria da Feira"],"since":"0.2.8"},
-  {"id":"funkenfeuer-de","name":"Funkenfeuer","date":["westernEaster",-42,1],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Baden-Württemberg","Bavaria"],"since":"0.3.3"},
-  {"id":"groundhog-day-us","name":"Groundhog Day","date":["fixed",2,2,2,2],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"guadalupe-us","name":"Our Lady of Guadalupe","date":["fixed",12,12,12,12],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Mexican American communities"],"since":"0.3.2"},
-  {"id":"halloween-us","name":"Halloween","date":["fixed",10,31,10,31],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"hanukkah-us","name":"Hanukkah","date":["hebrew",9,25,8],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Jewish communities"],"since":"0.3.0"},
-  {"id":"ignat-ro","name":"Ignat","date":["fixed",12,20,12,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"ijsheiligen-nl","name":"IJsheiligen","date":["fixed",5,11,5,14],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
-  {"id":"independence-day-us","name":"Independence Day","date":["fixed",7,4,7,4],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"jour-de-l-an-fr","name":"Jour de l'An","date":["fixed",12,31,1,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"junii-brasovului-ro","name":"Junii Brașovului","date":["orthodoxEaster",7,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Transilvania"],"since":"0.2.2"},
-  {"id":"karneval-de","name":"Karneval","date":["westernEaster",-52,6],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"kerst-nl","name":"Kerst","date":["fixed",12,25,12,26],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"koningsdag-nl","name":"Koningsdag","date":["fixedMoved",4,27,0,-1,1],"cultures":["netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"labor-day-carnival-us","name":"Labor Day Carnival","date":["nthWeekday",9,1,1,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["New York","Caribbean American communities"],"since":"0.3.2"},
-  {"id":"lazarelul-ro","name":"Lăzărelul","date":["orthodoxEaster",-8,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
-  {"id":"lei-day-us","name":"Lei Day","date":["fixed",5,1,5,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Hawaiʻi"],"since":"0.3.0"},
-  {"id":"leidens-ontzet-nl","name":"Leidens Ontzet","date":["fixed",10,3,10,3],"cultures":["netherlands"],"parts":{"lead":{"days":1,"phases":["dusk","night"]},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Zuid-Holland"],"since":"0.3.0"},
-  {"id":"luilak-nl","name":"Luilak","date":["westernEaster",48,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Noord-Holland"],"since":"0.3.1"},
-  {"id":"lunar-new-year-us","name":"Lunar New Year","date":["lunarNewYear",0,1],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Chinese, Vietnamese, Korean Americans"],"since":"0.3.0"},
-  {"id":"madeiro-pt","name":"Madeiro de Natal","date":["fixed",12,24,12,25],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Beira Interior"],"since":"0.2.8"},
-  {"id":"maias-pt","name":"As Maias","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"maine-maple-sunday-us","name":"Maine Maple Sunday","date":["weekdayOnOrAfter",3,21,6,2,0],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Maine"],"since":"0.3.2"},
-  {"id":"maios-pt","name":"Os Maios","date":["fixed",5,1,5,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Algarve"],"since":"0.2.8"},
-  {"id":"mardi-gras-us","name":"Mardi Gras","date":["westernEaster",-47,1],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Gulf Coast"],"since":"0.3.2"},
-  {"id":"martinstag-de","name":"Martinstag","date":["fixed",11,11,11,11],"cultures":["germany","netherlands"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"martisor-ro","name":"Mărțișor","date":["fixed",3,1,3,9],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"maslenita-ro","name":"Maslenița","date":["orthodoxEaster",-49,1],"cultures":["romania"],"parts":{"lead":{"days":6},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Dobrogea"],"since":"0.2.2"},
-  {"id":"midwinterhoorn-nl","name":"Midwinterhoornblazen","date":["weekdayOnOrAfter",11,27,0,1,0],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Overijssel","Gelderland"],"since":"0.3.0"},
-  {"id":"mos-nicolae-ro","name":"Moș Nicolae","date":["fixed",12,6,12,6],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"natal-pt","name":"Natal","date":["fixed",12,24,12,25],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
-  {"id":"new-year-us","name":"New Year","date":["fixed",12,31,1,1],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"nicolinas-pt","name":"Nicolinas","date":["fixed",11,29,12,7],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Guimarães"],"since":"0.2.8"},
-  {"id":"nikoljdan-rs","name":"Nikoljdan","date":["fixed",12,19,12,19],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
-  {"id":"noche-de-san-juan-us","name":"Noche de San Juan","date":["fixed",6,23,6,24],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Puerto Rico"],"since":"0.3.2"},
-  {"id":"noel-fr","name":"Noël","date":["fixed",12,24,12,25],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"nova-godina-rs","name":"Nova godina","date":["fixed",12,31,1,2],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"opt-martie-ro","name":"8 Martie","date":["fixed",3,8,3,8],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"osterbrunnen-de","name":"Osterbrunnen","date":["westernEaster",0,1],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":7}},"defaultOn":true,"snowCaps":true,"region":["Bavaria"],"since":"0.3.3"},
-  {"id":"ostern-de","name":"Ostern","date":["westernEaster",0,2],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"osterraederlauf-de","name":"Osterräderlauf","date":["westernEaster",0,1],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["North Rhine-Westphalia"],"since":"0.3.3"},
-  {"id":"oud-en-nieuw-nl","name":"Oud en Nieuw","date":["fixed",12,31,1,1],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"paasvuren-nl","name":"Paasvuren","date":["westernEaster",0,1],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Overijssel","Gelderland","Drenthe"],"since":"0.3.1"},
-  {"id":"pao-por-deus-pt","name":"Pão-por-Deus","date":["fixed",11,1,11,1],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{"phases":["dawn","morning","afternoon"]},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"paparuda-ro","name":"Paparuda","date":["orthodoxEaster",18,1],"cultures":["romania"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Muntenia","Oltenia","Dobrogea"],"since":"0.2.2"},
-  {"id":"paques-fr","name":"Pâques","date":["westernEaster",0,2],"cultures":["france"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"pascha-us","name":"Greek Easter","date":["orthodoxEaster",0,1],"cultures":["usa"],"parts":{"lead":{"days":3},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Greek American communities"],"since":"0.3.2"},
-  {"id":"pascoa-pt","name":"Páscoa","date":["westernEaster",0,1],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
-  {"id":"pasen-nl","name":"Pasen","date":["westernEaster",0,2],"cultures":["netherlands"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"passagem-de-ano-pt","name":"Passagem de Ano","date":["fixed",12,31,1,1],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
-  {"id":"passover-us","name":"Passover","date":["hebrew",1,14,2],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Jewish communities"],"since":"0.3.2"},
-  {"id":"paste-ro","name":"Paște","date":["orthodoxEaster",0,3],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"poisson-d-avril-fr","name":"Poisson d'avril","date":["fixed",4,1,4,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"premier-mai-fr","name":"Le 1er mai","date":["fixed",5,1,5,1],"cultures":["france"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"prvi-maj-rs","name":"Prvi maj","date":["fixed",5,1,5,2],"cultures":["serbia"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"purim-us","name":"Purim","date":["hebrew",13,14,1],"cultures":["usa"],"parts":{"lead":{"days":1,"phases":["night"]},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Jewish communities"],"since":"0.3.2"},
-  {"id":"quatorze-juillet-fr","name":"Le 14 juillet","date":["fixed",7,14,7,14],"cultures":["france"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"ramazanski-bajram-novi-pazar-rs","name":"Ramazanski bajram (Novi Pazar calendar)","date":["islamic",10,1,3,{"2027":"2027-03-09","2028":"2028-02-26","2029":"2029-02-14","2030":"2030-02-04","2031":"2031-01-24","2032":"2032-01-14","2033":["2033-01-02","2033-12-23"],"2034":"2034-12-12","2035":"2035-12-01"}],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muslim communities"],"since":"0.3.0"},
-  {"id":"reis-pt","name":"Dia de Reis","date":["fixed",1,6,1,6],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"rosh-hashanah-us","name":"Rosh Hashanah","date":["hebrew",7,1,2],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Jewish communities"],"since":"0.3.2"},
-  {"id":"rusalii-ro","name":"Rusalii","date":["orthodoxEaster",49,2],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"sambra-oilor-ro","name":"Sâmbra oilor","date":["nthWeekday",5,0,1,1,7],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["Maramureș","Țara Oașului"],"since":"0.2.2"},
-  {"id":"santo-amaro-pt","name":"Santo Amaro","date":["fixed",1,15,1,15],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Madeira"],"since":"0.3.0"},
-  {"id":"santo-antonio-pt","name":"Santo António","date":["fixed",6,12,6,13],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Lisboa"],"since":"0.2.8"},
-  {"id":"sanziene-ro","name":"Sânziene","date":["fixed",6,24,6,24],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"sao-joao-pt","name":"São João","date":["fixed",6,23,6,24],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Norte","Porto"],"since":"0.2.8"},
-  {"id":"sao-martinho-pt","name":"São Martinho","date":["fixed",11,11,11,11],"cultures":["portugal"],"parts":{"lead":{"days":1},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"senhora-da-agonia-pt","name":"Romaria da Senhora d'Agonia","date":["fixed",8,20,8,20],"cultures":["portugal"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Viana do Castelo"],"since":"0.2.8"},
-  {"id":"sf-andrei-ro","name":"Sfântul Andrei","date":["fixed",11,30,11,30],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"sf-ilie-ro","name":"Sfântul Ilie","date":["fixed",7,20,7,20],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"sf-maria-ro","name":"Sfânta Maria","date":["fixed",8,15,8,15],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"siebenschlaefer-de","name":"Siebenschläfertag","date":["fixed",6,27,6,27],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"silvester-de","name":"Silvester","date":["fixed",12,31,1,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"sinterklaas-nl","name":"Sinterklaas","date":["fixed",12,5,12,5],"cultures":["netherlands"],"parts":{"lead":{"days":7},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.1"},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.1.0"},
-  {"id":"sretenje-rs","name":"Sretenje","date":["fixed",2,15,2,16],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"st-josephs-day-us","name":"St. Joseph's Day","date":["fixed",3,19,3,19],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Louisiana"],"since":"0.3.2"},
-  {"id":"st-nicholas-day-us","name":"St. Nick's Day","date":["fixed",12,6,12,6],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Wisconsin","Ohio"],"since":"0.3.2"},
-  {"id":"st-patricks-day-us","name":"St. Patrick's Day","date":["fixed",3,17,3,17],"cultures":["usa"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.2"},
-  {"id":"sukkot-us","name":"Sukkot","date":["hebrew",7,15,7],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Jewish communities"],"since":"0.3.2"},
-  {"id":"sveti-sava-rs","name":"Sveti Sava","date":["fixed",1,27,1,27],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
-  {"id":"tanjaua-ro","name":"Tânjaua de pe Mara","date":["nthWeekday",5,0,2,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["Maramureș"],"since":"0.2.2"},
-  {"id":"thanksgiving-us","name":"Thanksgiving","date":["nthWeekday",11,4,4,1],"cultures":["usa"],"parts":{"lead":{"days":2},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.6"},
-  {"id":"three-kings-day-us","name":"Three Kings Day","date":["fixed",1,6,1,6],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Puerto Rico"],"since":"0.3.0"},
-  {"id":"unu-iunie-ro","name":"1 Iunie","date":["fixed",6,1,6,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"valentines-day-us","name":"Valentine's Day","date":["fixed",2,14,2,14],"cultures":["usa"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.2"},
-  {"id":"vaskrs-rs","name":"Vaskrs","date":["orthodoxEaster",0,3],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"vatertag-de","name":"Vatertag","date":["westernEaster",39,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.3"},
-  {"id":"vierdaagse-nl","name":"De Vierdaagse","date":["nthWeekday",7,2,3,4],"cultures":["netherlands"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Gelderland"],"since":"0.3.1"},
-  {"id":"vinte-e-cinco-de-abril-pt","name":"25 de Abril","date":["fixed",4,25,4,25],"cultures":["portugal"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"vogelhochzeit-de","name":"Vogelhochzeit","date":["fixed",1,25,1,25],"cultures":["germany"],"parts":{"lead":{"days":1},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Saxony","Brandenburg"],"since":"0.3.3"},
-  {"id":"vrbica-rs","name":"Vrbica","date":["orthodoxEaster",-8,1],"cultures":["serbia"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.0"},
-  {"id":"weihnachten-de","name":"Weihnachten","date":["fixed",12,24,12,26],"cultures":["germany"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.2.8"},
-  {"id":"ziua-nationala-ro","name":"1 Decembrie","date":["fixed",12,1,12,1],"cultures":["romania"],"parts":{"lead":{"days":2},"day":{},"after":{"days":2}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.1.0"},
-  {"id":"eisheilige-de","name":"Eisheilige","date":["fixed",5,11,5,15],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":1}},"defaultOn":true,"snowCaps":true,"region":["nationwide"],"since":"0.3.3","show":"ijsheiligen-nl"},
-  {"id":"kindertag-de","name":"Kindertag","date":["fixed",6,1,6,1],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["the eastern states"],"since":"0.3.3","show":"unu-iunie-ro"},
-  {"id":"ramazanski-bajram-beograd-rs","name":"Ramazanski bajram (Belgrade calendar)","date":["islamic",10,1,3,{"2027":"2027-03-09","2028":"2028-02-26","2029":"2029-02-14","2030":"2030-02-04","2031":"2031-01-24","2032":"2032-01-14","2033":["2033-01-02","2033-12-23"],"2034":"2034-12-12","2035":"2035-12-01"}],"cultures":["serbia"],"parts":{"lead":{"days":2},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["Muslim communities"],"since":"0.3.0","show":"ramazanski-bajram-novi-pazar-rs"},
-  {"id":"weltkindertag-de","name":"Weltkindertag","date":["fixed",9,20,9,20],"cultures":["germany"],"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"region":["the western states and Thuringia"],"since":"0.3.3","show":"unu-iunie-ro"},
 ];
-for (const f of SHOW_FACTS) SEASONS.push(fromFacts(f));
+const CALENDARS_INLINE = false;
+// Add calendar facts (a calendar file's list) to SEASONS: a show already
+// known (a holiday in two calendars, whose facts are in both files, or a
+// show whose code came first) is kept as it is, so it is known and plays
+// once. SEASONS is kept in one order whatever order the files arrive in:
+// the shows by id, then the entries (they name another show) by id.
+// All or nothing: every fact is read first, and a list that is not one, or
+// a fact that cannot be read, throws with SEASONS untouched.
+// → how many were added.
+function addFacts(list) {
+  if (!Array.isArray(list)) throw new Error("the calendar facts are not a list");
+  const made = [];
+  for (const f of list) {
+    if (!f || typeof f !== "object" || typeof f.id !== "string" || !f.id) throw new Error("a calendar fact without an id");
+    if (SEASONS.some((s) => s.id === f.id) || made.some((s) => s.id === f.id)) continue;
+    made.push(fromFacts(f));
+  }
+  if (!made.length) return 0;
+  SEASONS.push(...made);
+  SEASONS.sort((a, b) => (a.show ? 1 : 0) - (b.show ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return made.length;
+}
+addFacts(SHOW_FACTS);
 // ---- which shows are on (docs/DECISIONS.md, "Choosing shows"; seasonOn)
 // A switch on a group follows that group for good; a checkbox on a holiday
 // is that one holiday only. Groups, two per country and nothing smaller:
@@ -4974,6 +4870,31 @@ function groupsOf(list) {
 }
 // The groups a card follows (groupsOf its culturesOf).
 const followedGroups = (cfg) => groupsOf(culturesOf(cfg));
+// ---- which calendar files a card needs (CALENDARS, core/85-loader.js)
+// The calendars a card follows, a group of them or both halves (culturesOf:
+// its shows.cultures, a 0.3.0 card's Romania, else the home's calendar),
+// those of this build only (a key of CULTURES), in CULTURES' order.
+const calendarsOf = (cfg) => { const g = followedGroups(cfg); return Object.keys(CULTURES).filter((c) => !!g[c] && (g[c].national || g[c].regional)); };
+// The show ids a card names that SEASONS does not know yet: a holiday ticked
+// by hand (shows.holidays: true; an old seasons: entry that is not false),
+// its seasonal_preview and the picks given (sf_preview, playSeasonal), each
+// as its id ("craciun-ro:lead" → "craciun-ro"; an old id names its new
+// show). The core cannot tell their calendar without the files, so every
+// calendar file is loaded for them (CALENDARS.forCfg).
+function unknownIds(cfg, picks = []) {
+  const sh = cfg && isPlainMap(cfg.shows) ? cfg.shows : null, out = [];
+  const named = [
+    ...(sh && isPlainMap(sh.holidays) ? Object.keys(sh.holidays).filter((k) => sh.holidays[k] === true) : []),
+    ...(cfg && isPlainMap(cfg.seasons) ? Object.keys(cfg.seasons).filter((k) => cfg.seasons[k] !== false) : []),
+    ...(cfg && cfg.seasonal_preview ? [cfg.seasonal_preview] : []), ...picks,
+  ];
+  for (const x of named) {
+    if (typeof x !== "string" || !x) continue;
+    const id = showId(parsePick(x).id);
+    if (!showById(id) && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
 // Does a followed group contain holiday s? (groups: as groupsOf gives them)
 // A holiday in two calendars is in a group of either.
 const groupHas = (groups, s) => !isEveryday(s) && !!s.cultures && s.cultures.some((c) => !!groups[c] && groups[c][holidayKind(s)]);
@@ -5447,6 +5368,120 @@ const LOADER = {
   },
 };
 
+// ---------------------------------------------------------------- calendar files
+// The calendar facts of every holiday ship in its calendar's file next to
+// this one (skyfolk-calendar-<calendar>.js, NAMES.calendarFile; one per key
+// of CULTURES; docs/DECISIONS.md, "Show files"); the core itself carries
+// only the everyday shows' (SHOW_FACTS). A calendar file is a module:
+// `export const version`, `export const calendar` and the facts as its
+// default export (plain data, no code). Each is loaded at most once per
+// page, from the same folder and with the same query string, and only by:
+//   - a Skyfolk card (CALENDARS.card): the calendars it follows, as soon as
+//     it has its config and the home's country (its first hass), so a
+//     holiday's snow caps come once its file is in; the scheduler waits for
+//     them before it decides (SHOW.play). A card that names a show none of
+//     the loaded files knows (a hand tick, seasonal_preview, playSeasonal(id))
+//     loads every calendar file: the core cannot tell that show's calendar
+//     without them. Not with seasonal: false, reduced motion (unless forced)
+//     or a hidden tab, like a show file (LOADER.wanted);
+//   - the "what's on today" card: the calendars of the card it reads
+//     (todaySource), with reduced motion too (it is text);
+//   - the visual editor and the self-test: every calendar file, when opened
+//     or run;
+//   - the page address: when sf_preview names a show no loaded file knows
+//     (URLP_LATER, urlPreviewRead), a Skyfolk card that may request files
+//     loads every calendar file for it, as for a pick (CALENDARS.card);
+//     nothing is loaded for the address alone.
+// In the editor's preview frame a card loads only what the pick it is handed
+// needs (framePlay).
+// A file that cannot be fetched leaves its holidays out (they do not play,
+// one console line); the sky and the everyday shows go on, and it is tried
+// again with the show files' gaps (LOADER.waiting). A file of another
+// version, or that is not a valid calendar file (not code, another
+// calendar's, facts that cannot be read), is refused for the page's life,
+// with one console line for each file. The facts that arrive are added to
+// SEASONS, all of a file or none (addFacts: a holiday in two calendars
+// once), and the page looks again (calendarsArrived, card/20-card.js).
+// The one-file build (CALENDARS_INLINE, core/80-seasons.js) carries every
+// fact itself: each calendar counts as in, and nothing is requested.
+const calendarUrl = (moduleUrl, calendar, attempt = 0) => showUrl(moduleUrl, null, attempt, `${NAMES.calendarFile}${calendar}.js`);
+const CALENDARS = {
+  facts: new Map(), // calendar → its facts, once its file is in
+  gen: 0, // how many files were taken in (what is due is worked out again)
+  st: (c) => LOADER.st(`calendar:${c}`),
+  // Is this calendar's file in, or refused for good?
+  done(c) { return CALENDARS_INLINE || this.facts.has(c) || !!this.st(c).off; },
+  // The calendars whose file was asked for and did not come in (missing,
+  // waiting for a retry, or refused), in CULTURES' order: their holidays
+  // are not known (the editor says so).
+  missing() { return CALENDARS_INLINE ? [] : Object.keys(CULTURES).filter((c) => !this.facts.has(c) && (this.st(c).off || this.st(c).fails > 0)); },
+  // Load one calendar's file → Promise<true> once its facts are in SEASONS.
+  load(c, now = Date.now()) {
+    if (CALENDARS_INLINE || this.facts.has(c)) return Promise.resolve(true);
+    if (!Object.prototype.hasOwnProperty.call(CULTURES, c)) return Promise.resolve(false);
+    const st = this.st(c);
+    if (st.off) return Promise.resolve(false);
+    if (st.p) return st.p;
+    if (LOADER.waiting(st, now)) return Promise.resolve(false);
+    const file = `${NAMES.calendarFile}${c}.js`;
+    const broken = (why) => {
+      st.off = "broken";
+      LOADER.once(`broken ${file}`, `${file} is not a valid calendar file (${why}); its holidays stay off until the page is reloaded`);
+      return false;
+    };
+    st.p = LOADER.importFile(st, file, (n) => calendarUrl(LOADER.base, c, n), now, "its holidays are")
+      .then((m) => {
+        if (!m) return st.off === "broken" ? broken("not valid code") : false; // (missing: importFile said so)
+        const want = VERSION + NAMES.stamp;
+        if (m.version !== want) {
+          st.off = "version";
+          LOADER.once(`version ${file}`, `${file} is from version ${m.version}, this card is ${want}: its holidays stay off until the page is reloaded with matching files (a manual install copies every file of the release and bumps ?v=)`);
+          return false;
+        }
+        if (m.calendar !== c) return broken(`it is the file of ${m.calendar}`);
+        try {
+          addFacts(m.default); // all or nothing
+        } catch (e) {
+          return broken(e && e.message);
+        }
+        this.facts.set(c, m.default);
+        this.gen++;
+        safely(calendarsArrived);
+        return true;
+      })
+      .finally(() => { st.p = null; });
+    return st.p;
+  },
+  // Load these calendars' files → a Promise while one of them is loading,
+  // else null (all in, refused, or waiting for a retry).
+  need(list, now = Date.now()) {
+    const ps = list.filter((c) => !this.done(c)).map((c) => this.load(c, now));
+    return list.some((c) => !!this.st(c).p) ? Promise.all(ps) : null;
+  },
+  // Every calendar file (the editor, the self-test) → a Promise that
+  // resolves once none is loading (never rejects).
+  all() { return Promise.resolve(this.need(Object.keys(CULTURES))).then(() => undefined, () => undefined); },
+  // Are all of them in (or refused)?
+  complete() { return Object.keys(CULTURES).every((c) => this.done(c)); },
+  // The calendar files a card's config needs (calendarsOf), then every one
+  // when it, or the picks given, name a show still unknown (unknownIds) →
+  // a Promise while some are loading, else null. Nothing for seasonal: false
+  // unless a pick is given.
+  forCfg(cfg, picks = []) {
+    if (!cfg || (cfg.seasonal === false && !picks.length)) return null;
+    const rest = () => (unknownIds(cfg, picks).length ? this.need(Object.keys(CULTURES)) : null);
+    const first = this.need(calendarsOf(cfg));
+    return first ? first.then(rest) : rest();
+  },
+  // For a Skyfolk card (o) when it may request files (LOADER.wanted), with
+  // the shows the page address names that no loaded file knows (URLP_LATER);
+  // in the editor's preview frame only for a pick it is handed (framePlay).
+  card(o, picks = []) {
+    const p = [...picks, ...URLP_LATER].filter(Boolean);
+    return LOADER.wanted(o) && (p.length || !framedPage()) ? this.forCfg(o._config, p) : null;
+  },
+};
+
 // ==== core/90-schedule.js ====
 // ---------------------------------------------------------------- scheduler
 // Page-wide scheduler, one active window at a time for all card instances
@@ -5469,6 +5504,7 @@ const LOADER = {
 const SHOW = {
   FIRST: 1800, // ms after the card appears
   COOL: 60000, // with breaks: no fresh window within a minute of the last one ending
+  FACTS_WAIT: 8000, // ms a look waits at most for the card's calendar files (play)
   timer: 0,
   at: 0, // when the pending look is due (Date.now() ms)
   seen: null, // what was due at the last look, or what the running window plays (see due); null before the first look
@@ -5557,7 +5593,7 @@ const SHOW = {
     this.arm();
   },
   // One active window. Resolves true when it has played (or was stopped).
-  // The show's file is loaded first (core/85-loader.js). A newer play() or
+  // The card's calendar files and the show's file are loaded first (core/85-loader.js). A newer play() or
   // stop() while it loads wins (ticket); after a load everything is looked
   // at again (the card, its config, the date, the weather may have changed).
   // A show whose file is not here is skipped like a date without a show.
@@ -5569,6 +5605,25 @@ const SHOW = {
     // weather or the time of day may change); after a playSeasonal(id) the
     // schedule goes on (arm() keeps a look that is already pending).
     const later = () => { if (fresh()) this.arm(id ? undefined : this.idleMs(owner._config)); return false; };
+    // The calendar files the card needs, before anything is decided
+    // (CALENDARS, core/85-loader.js): waited for while one is loading, also
+    // one asked for meanwhile (a config change, the page address), looked
+    // at again after each wait. One that failed leaves its holidays out; one
+    // still loading after FACTS_WAIT is not waited for any longer: the sky
+    // and the everyday shows go on, and its holidays join when it comes in
+    // (calendarsArrived nudges the schedule).
+    const until = Date.now() + this.FACTS_WAIT;
+    for (let facts; (facts = CALENDARS.card(owner, [id, URLP && URLP.season])); ) {
+      const left = until - Date.now();
+      if (left <= 0) break;
+      let t = 0;
+      const late = await Promise.race([facts.then(() => false, () => false), new Promise((res) => { t = setTimeout(() => res(true), left); })]);
+      clearTimeout(t);
+      if (!fresh()) return false;
+      owner = given || this.owner();
+      if (!owner || !owner._config || (given && !SkyfolkCard._live.has(given))) return false;
+      if (late) break;
+    }
     if (!id && !framedPage()) LOADER.everyday(owner); // preloaded, not waited for
     // (no await when the show is here: then a window starts at once)
     // Shows that take turns: all their files are loaded, the pick's waited
@@ -5675,7 +5730,8 @@ function selfTestUrl(moduleUrl, file = NAMES.selfTestFile) {
 }
 
 function selfTest(card, options) {
-  return (window[NAMES.selfTestGlobal] = import(selfTestUrl(import.meta.url)).then((m) => m.run(card, __test, options || {})));
+  // every calendar file first: the self-test may name any show (CALENDARS, core/85-loader.js)
+  return (window[NAMES.selfTestGlobal] = Promise.all([import(selfTestUrl(import.meta.url)), CALENDARS.all()]).then(([m]) => m.run(card, __test, options || {})));
 }
 
 // ==== card/15-url-preview.js ====
@@ -5688,15 +5744,18 @@ const URLP_WARNED = new Set();
 const URLP_PARAMS = { sf_season: "season", sf_weather: "condition", sf_phase: "phase", sf_band: "band", sf_temp: "temperature", sf_date: "date", sf_motion: "force", sf_puddles: "puddles", sf_rising: "rising", sf_noon: "noon", sf_sky: "sky" };
 
 // Pure: the address parts → null or { selftest, off, season, overrides,
-// force, unknown, label }. Never throws.
+// force, unknown, later, label }. Never throws. Without seasonIds (the
+// shows SEASONS knows now) and while some calendar file is not in yet
+// (CALENDARS.complete), a show-like token that names no known show is put
+// in `later`, not in `unknown`: its calendar file may still bring it.
 function parseUrlPreview(search, hash, seasonIds) {
   try {
-    const ids = seasonIds || SEASONS.map((s) => s.id);
+    const ids = seasonIds || SEASONS.map((s) => s.id), open = !seasonIds && !CALENDARS.complete();
     const q = (s) => new URLSearchParams(String(s || "").replace(/^[?#]/, "").replace(/^[^?=&]*\?/, ""));
     const params = new Map([...q(search), ...q(hash)]); // the hash wins over the query, key by key
-    if (params.has("sf_selftest")) return { selftest: true, off: false, season: null, overrides: {}, force: false, unknown: [], label: "" };
+    if (params.has("sf_selftest")) return { selftest: true, off: false, season: null, overrides: {}, force: false, unknown: [], later: [], label: "" };
     if (!params.has("sf_preview") && !Object.keys(URLP_PARAMS).some((k) => params.has(k))) return null;
-    const r = { selftest: false, off: false, season: null, overrides: {}, force: false, unknown: [], label: "" };
+    const r = { selftest: false, off: false, season: null, overrides: {}, force: false, unknown: [], later: [], label: "" };
     const kind = (t) => {
       if (t === "force") return ["force", true];
       if (/^rising(:[01])?$/.test(t)) return ["rising", t.length > 6 ? t.slice(7) === "1" : true];
@@ -5718,6 +5777,7 @@ function parseUrlPreview(search, hash, seasonIds) {
     const seen = new Set();
     const take = (t, want, label) => {
       const k = want === "puddles" && /^[0-4]$/.test(t) ? ["puddles", +t] : (want === "rising" || want === "noon" || want === "sky") && /^[01]$/.test(t) ? [want, t === "1"] : kind(t);
+      if (!k && open && (!want || want === "season") && /^[a-z][a-z0-9-]*(:|$)/.test(t)) return r.later.push(label);
       if (!k || (want && k[0] !== want) || seen.has(k[0])) return r.unknown.push(label);
       seen.add(k[0]);
       if (k[0] === "season") r.season = k[1];
@@ -5736,9 +5796,17 @@ function parseUrlPreview(search, hash, seasonIds) {
   }
 }
 
-// Read the address into URLP (none: keep it); true when it changed.
+// Read the address into URLP (none: keep it); true when it changed. The
+// shows it names that no loaded calendar file knows (r.later) are kept in
+// URLP_LATER: a Skyfolk card that may request files loads every calendar
+// file for them (CALENDARS.card, with the show files' gates: not in a hidden
+// tab, with reduced motion unless forced, or without a card), and the
+// address is read again as each comes in (calendarsArrived); once every
+// file is in, a name still unknown is ignored like any unknown token.
+let URLP_LATER = [];
 function urlPreviewRead() {
   const r = typeof location === "object" && location ? parseUrlPreview(location.search, location.hash) : null;
+  URLP_LATER = r ? r.later : [];
   if (!r) return false;
   if (r.unknown.length && !URLP_WARNED.has(r.unknown.join(","))) {
     URLP_WARNED.add(r.unknown.join(","));
@@ -5880,6 +5948,7 @@ class SkyfolkCard extends HTMLElement {
       if (this._hass) this._rerender();
       else if (this._connected) SHOW.rearm();
     }
+    if (this._connected && !this._off) CALENDARS.card(this); // another calendar followed: its file
   }
 
   // Preview overrides: URLP > setPreview() > YAML `preview:`; null if none.
@@ -5958,6 +6027,7 @@ class SkyfolkCard extends HTMLElement {
     this._hass = hass;
     homeFrom(hass); // the home's calendar: what a card without shows.cultures follows
     if (this._off === true) return this._notice();
+    if (this._connected && !this._off) CALENDARS.card(this); // the calendar files it follows, once each (cheap when they are in)
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;
     const key = `${sc.condition}|${sc.phase}|${sc.dark}|${sc.band}`;
@@ -6063,6 +6133,7 @@ class SkyfolkCard extends HTMLElement {
   // The card draws: it joins the live set (sky layer, shows, decorations).
   _start() {
     SkyfolkCard._live.add(this);
+    CALENDARS.card(this); // its calendar files, before the first look (core/85-loader.js)
     if (this._key) this._paint(this._key);
     SHOW.arm();
     PUDDLES.note(this);
@@ -6330,6 +6401,19 @@ SkyfolkCard.version = VERSION;
 SkyfolkCard.SF = SF;
 SkyfolkCard.SEASONS = SEASONS;
 
+// A calendar file came in (CALENDARS, core/85-loader.js): its holidays are
+// known now, so the page looks again at once: the page address (a show it
+// names may be known now), the snow caps and puddles, an idle scheduler
+// (nudge: a holiday due now starts within seconds), the "what's on today"
+// cards and the visual editors (their lists).
+function calendarsArrived() {
+  if (URLP_LATER.length) urlPreviewChanged();
+  DECOR.sync();
+  for (const c of SkyfolkCard._live) if (c._connected) SHOW.nudge(c);
+  for (const t of SkyfolkTodayCard._live) if (t._ui) t._ui.update();
+  for (const e of EDITOR.shells) if (e._ed && e._ed.cfg && e._ed.render) safely(() => e._ed.render());
+}
+
 // The address changed: apply a new or cleared URL preview to every card,
 // and look again at the view's own background (another view: VIEW_COVER).
 function urlPreviewChanged() {
@@ -6362,13 +6446,13 @@ if (!framedPage()) console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
 // ==== card/30-editor.js ====
 // ---------------------------------------------------------------- visual editor: the shell
 // Imports the editor file next to the card when first shown, once per page
-// (dev/EDITOR.md, "Loading the editor file").
+// (dev/EDITOR.md, "Loading the editor file"), with every calendar file.
 const editorUrl = (moduleUrl, attempt = 0) => showUrl(moduleUrl, null, attempt, NAMES.editorFile);
 // The core's own address: the editor's preview frame loads it again, into
 // the frame (editor/45-frame.js).
 const CORE_URL = import.meta.url;
 // The core names the editor uses (written by the build, as kit).
-const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SHOW_FACTS, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn });
+const editorKit = () => ({ $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDARS, CALENDAR_ORDER, CONFIG_DEFAULTS, CORE_URL, CULTURES, DAY, DAY_PHASES, EDITOR, HALVES, NAMES, PARTS, SEASONS, SETTINGS, SF, SHOW_ALIASES, SKY_PERCENT, SkyfolkCard, SkyfolkTodayCard, agenda, bandsOf, bgCovers, blank, calendarsArrived, cardSettings, countryName, culturesOf, defaultCultures, editorPanel, editorPanels, editorPicked, editorPreview, follow, followedGroups, fr, grid, groupsText, hasOwn, holidayKind, homeFrom, isEveryday, isPlainMap, line, newIn, out, pageLovelace, parseGroup, preselected, px, rebuilt, resetSettings, resolveAll, rule, seasonOn, settingsGate, showById, showIds, shown, showsCanonical, showsClear, showsFollow, showsReadable, showsSet, stubConfig, sunOf, tint, uncoveredHome, versionsFor, viewBgEl, viewBgRoot, viewFromUrl, viewHasBackground, viewsOf, weatherEntity, wholeIn });
 
 // A file of the release fetched only when needed (the editor; the "what's
 // on today" card, card/40-today.js): next to the card, once per page, its
@@ -6435,7 +6519,9 @@ class SkyfolkEditorShell extends HTMLElement {
     if (this._ed || this._loading) return;
     this._loading = true;
     this.shadowRoot.innerHTML = "<style>:host{display:block;min-height:120px}</style>";
-    EDITOR.load().then((api) => {
+    // Every calendar file first (CALENDARS.all, core/85-loader.js): the
+    // editor lists every holiday. One that fails leaves its holidays out.
+    Promise.all([EDITOR.load(), CALENDARS.all()]).then(([api]) => {
       this._loading = false;
       if (this._ed) return;
       this._ed = api.mount(this);
@@ -6563,7 +6649,7 @@ function editorPicked(onEnd) {
 // picker entry; the card's code is skyfolk-today.js next to the card,
 // fetched once per page when the card is first placed (as the editor's).
 // The core names the today file uses (written by the build, as kit).
-const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, countryName, dashReadOnly, dashTarget, defaultCultures, evening, follow, followedGroups, isEveryday, isPlainMap, line, out, ownDialog, pageLovelace, px, rule, seasonCtx, seasonOn, shown, skyOn, todaySource, uncoveredHome, viewFromUrl });
+const todayKit = () => ({ $, ABOUT, BACKGROUND_TYPES, CALENDARS, DAY, DAY_PHASES, LABELS, SEASONS, SHOW, agenda, beatOn, cell, countryName, dashReadOnly, dashTarget, defaultCultures, evening, follow, followedGroups, isEveryday, isPlainMap, line, out, ownDialog, pageLovelace, px, rule, seasonCtx, seasonOn, shown, skyOn, todaySource, uncoveredHome, viewFromUrl });
 const TODAY = {
   ...lazyModule(NAMES.todayFile, () => todayKit()), // { mount, pointer, pure }
   failed: (e) => (e && e.sfVersion
@@ -6600,13 +6686,28 @@ class SkyfolkTodayCard extends HTMLElement {
     const bad = showsProblem(settingsGate(config).config);
     if (bad) throw new Error(`${NAMES.log}: ${bad}`);
     this._config = config;
+    this._facts();
     if (this._ui) this._ui.update();
   }
 
   set hass(hass) {
     this._hass = hass;
     homeFrom(hass);
+    this._facts();
     if (this._ui) this._ui.update();
+  }
+
+  // The calendar files of the card it reads (the settings todaySource
+  // takes, without working out its scene): what plays there today is
+  // worked out from them (CALENDARS, core/85-loader.js). It renders again
+  // when one comes in (calendarsArrived); one that failed leaves its
+  // holidays out. With reduced motion too (this card is text), never in a
+  // hidden tab: the tab coming back asks (the listener below).
+  _facts() {
+    if (!this.isConnected || document.hidden) return;
+    let cfg = null;
+    for (const c of SkyfolkCard._live) if (c._config && c._sc) { cfg = c._config; break; }
+    CALENDARS.forCfg(cfg || cardSettings(this._config || {}));
   }
 
   get hass() {
@@ -6619,6 +6720,7 @@ class SkyfolkTodayCard extends HTMLElement {
 
   connectedCallback() {
     SkyfolkTodayCard._live.add(this);
+    this._facts();
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     if (this._ui || this._loading) return;
     this._loading = true;
@@ -6640,6 +6742,9 @@ class SkyfolkTodayCard extends HTMLElement {
   }
 }
 SkyfolkTodayCard._live = new Set(); // the today cards on the page
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) for (const t of SkyfolkTodayCard._live) t._facts();
+});
 if (!customElements.get(NAMES.todayTag)) customElements.define(NAMES.todayTag, SkyfolkTodayCard);
 // Its editor (docs/DECISIONS.md, "Its editor is a pointer"): a few lines in
 // Home Assistant's dialog saying where Skyfolk's settings are, the Skyfolk
@@ -6757,7 +6862,7 @@ export const __test = Object.freeze({
   ancestors, viewRoot, rivalOnView, perches, cardsKey, route, PERCH_TOP, zoneBox, capShape, CAP_H,
   KEEP, keepClear, zoneHits, showRects, keepBelow, keepAbove, foldTranslates, axisMoves, scaleGrow, headroom, rigReach, turnsOf, platforms, PLATFORM_ROOM, KEEP_TOL, clearPath,
   CALENDAR, DAY, DATE, solarDate, afterNoon, resolveAll, forcedBeat, parsePick,
-  SEASONS, season: (id) => showById(id), SHOW_ALIASES, showId, showIds, showById, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
+  SEASONS, season: (id) => showById(id), SHOW_ALIASES, showId, showIds, showById, makeSeason, defineSeason, factsOf, fromFacts, SHOW_FACTS, addFacts, CALENDARS, calendarUrl, calendarsOf, unknownIds, calendarsArrived, seasonOn, seasonFor, dueBeats, takeTurn, TURN, dueOwn, seasonCtx, beatCtx, phaseOk, beatNow, DAY_PHASES,
   parseUrlPreview, urlPreviewRead, urlPreview: () => URLP,
   PUDDLES, PUD, PUD_RAIN, PUD_FRAMES, PUD_PAL, pudArt, pudRate, pudReplay, pudSeen, pudFromHistory, pudLayout, pudStage, pudForced, footsteps, puddlesOn, skyOn,
   SHOW, DECOR, CAPS, DIALOG, dialogEvent, dialogReset, editDialogOpen, framedPage, ShowRun, SkyfolkCard, SkyfolkLegacyAlias, weatherEntity,

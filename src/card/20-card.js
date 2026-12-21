@@ -126,6 +126,7 @@ class SkyfolkCard extends HTMLElement {
       if (this._hass) this._rerender();
       else if (this._connected) SHOW.rearm();
     }
+    if (this._connected && !this._off) CALENDARS.card(this); // another calendar followed: its file
   }
 
   // Preview overrides: URLP > setPreview() > YAML `preview:`; null if none.
@@ -204,6 +205,7 @@ class SkyfolkCard extends HTMLElement {
     this._hass = hass;
     homeFrom(hass); // the home's calendar: what a card without shows.cultures follows
     if (this._off === true) return this._notice();
+    if (this._connected && !this._off) CALENDARS.card(this); // the calendar files it follows, once each (cheap when they are in)
     const sc = (this._sc = this._scene(hass));
     this._band = sc.band;
     const key = `${sc.condition}|${sc.phase}|${sc.dark}|${sc.band}`;
@@ -309,6 +311,7 @@ class SkyfolkCard extends HTMLElement {
   // The card draws: it joins the live set (sky layer, shows, decorations).
   _start() {
     SkyfolkCard._live.add(this);
+    CALENDARS.card(this); // its calendar files, before the first look (core/85-loader.js)
     if (this._key) this._paint(this._key);
     SHOW.arm();
     PUDDLES.note(this);
@@ -575,6 +578,19 @@ SkyfolkCard.version = VERSION;
 // Exposed for dev/preview.html; SEASONS for adding or testing seasons (dev/DEVELOPER.md).
 SkyfolkCard.SF = SF;
 SkyfolkCard.SEASONS = SEASONS;
+
+// A calendar file came in (CALENDARS, core/85-loader.js): its holidays are
+// known now, so the page looks again at once: the page address (a show it
+// names may be known now), the snow caps and puddles, an idle scheduler
+// (nudge: a holiday due now starts within seconds), the "what's on today"
+// cards and the visual editors (their lists).
+function calendarsArrived() {
+  if (URLP_LATER.length) urlPreviewChanged();
+  DECOR.sync();
+  for (const c of SkyfolkCard._live) if (c._connected) SHOW.nudge(c);
+  for (const t of SkyfolkTodayCard._live) if (t._ui) t._ui.update();
+  for (const e of EDITOR.shells) if (e._ed && e._ed.cfg && e._ed.render) safely(() => e._ed.render());
+}
 
 // The address changed: apply a new or cleared URL preview to every card,
 // and look again at the view's own background (another view: VIEW_COVER).

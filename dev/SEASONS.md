@@ -35,7 +35,7 @@ src/
   core/70-toolkit.js        the toolkit: cardPass, castPass, flyby, dropOnCards, following,
                             picking cards, drawing pictures, puff, LOOKS
   core/75-settings.js       the settings: their versions (SETTINGS), the defaults, whole numbers
-  core/80-seasons.js        defineSeason, seasonFor, the season context, SHOW_FACTS, which shows are on
+  core/80-seasons.js        defineSeason, seasonFor, the season context, SHOW_FACTS, addFacts, which shows are on
   core/85-loader.js         LOADER: loads show files when they are due, and the helper files they name
   core/90-schedule.js       SHOW: the windows, continuous or with breaks
   seasons/<id>.js           ONE FILE PER HOLIDAY (auto-discovered, sorted),
@@ -405,8 +405,11 @@ DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 **Calendar facts.** The core knows every show's `id`, `name`, date rule (or
 an everyday show's `weather` condition), its `cultures`, `region`, `parts`,
 `defaultOn`, `snowCaps` and `since` without loading the show: the build runs
-each season file's `defineSeason` in Node and writes those fields into the
-core as data (`SHOW_FACTS` in `core/80-seasons.js`). That is how the core
+each season file's `defineSeason` in Node and writes those fields as data
+into the file of each calendar the show names (`skyfolk-calendar-<calendar>.js`;
+an everyday show's into the core, `SHOW_FACTS` in `core/80-seasons.js`),
+which the core loads once per page when a card follows that calendar
+(dev/DEVELOPER.md, "Calendar files"). That is how the core
 knows when your show is due, and loads your show file only then; when the
 file runs, its facts must equal the core's (both come from the same build).
 So they must be plain values: a date rule from any `DATE` rule above but

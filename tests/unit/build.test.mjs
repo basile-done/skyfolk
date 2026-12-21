@@ -104,7 +104,8 @@ describe("build", () => {
     try {
       fs.copyFileSync(path.join(ROOT, "src/seasons/_template.js"), path.join(dir, "my-holiday.js"));
       const [file] = writeFiles(path.join(dir, "out"), buildFiles({ extra: [dir] }));
-      assert.deepEqual(seasonsOf(file), [...seasonFiles().map((s) => s.id), "my-holiday", ...entryFiles().map((e) => e.id)], "extra folders come after seasons/, the calendar entries after every show");
+      // the core keeps its shows in one order whatever order the calendar files came in (addFacts)
+      assert.deepEqual(seasonsOf(file), [...[...seasonFiles().map((s) => s.id), "my-holiday"].sort(), ...entryFiles().map((e) => e.id).sort()], "an extra folder's show among the shows by id, the calendar entries after every show");
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

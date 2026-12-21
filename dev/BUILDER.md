@@ -96,7 +96,9 @@ From [DECISIONS.md, "How the work is done"](../docs/DECISIONS.md#how-the-work-is
 From [DEVELOPER.md, "Build"](DEVELOPER.md#build):
 
 Size budget (`tests/unit/show-files.test.mjs`, 1 KB = 1024 bytes): the core
-at most 900 KB raw (no gzipped limit), a failing test; a show file above
+at most 900 KB raw (no gzipped limit), a failing test; the core's own
+calendar facts under 4 KB and each calendar file under 16 KB, failing tests
+too (`tests/unit/facts.test.mjs`); a show file above
 100 KB is a warning in the test output, not a failure. The build also warns
 for the editor's file above 500 KB, the today card's above 32 KB, a helper
 file above 40 KB and an about file above 10 KB (docs/DECISIONS.md, "Size
@@ -173,8 +175,11 @@ DATE.custom("label", (y) => [[y, 6, 24, 2]])   // tests only: [y, m, d, days]
 **Calendar facts.** The core knows every show's `id`, `name`, date rule (or
 an everyday show's `weather` condition), its `cultures`, `region`, `parts`,
 `defaultOn`, `snowCaps` and `since` without loading the show: the build runs
-each season file's `defineSeason` in Node and writes those fields into the
-core as data (`SHOW_FACTS` in `core/80-seasons.js`). That is how the core
+each season file's `defineSeason` in Node and writes those fields as data
+into the file of each calendar the show names (`skyfolk-calendar-<calendar>.js`;
+an everyday show's into the core, `SHOW_FACTS` in `core/80-seasons.js`),
+which the core loads once per page when a card follows that calendar
+(dev/DEVELOPER.md, "Calendar files"). That is how the core
 knows when your show is due, and loads your show file only then; when the
 file runs, its facts must equal the core's (both come from the same build).
 So they must be plain values: a date rule from any `DATE` rule above but
@@ -544,6 +549,32 @@ The label says what the moment should show; the tokens go into
 node tools/shoot.mjs "craciun-ro:day,snowy,night,freezing,-8" /tmp/shots/christmas-night
 node tools/shoot.mjs "unu-iunie-ro:day,windy,afternoon" /tmp/shots/kite 390 3,7,12   # phone width
 ```
+
+It builds the card first (`tests/.build/skyfolk.js`, about half a minute);
+with `SF_PREBUILT=1` it uses that build as it is, for runs after the first
+when `src/` has not changed since.
+
+**A whole links file in one run** (`--links=<id>`, or a path): the card is
+built once and every line is shot in a fresh page of the same browser, each
+into `<outDir>/<nn>-<label>/` (the line's number and the start of its label):
+
+```sh
+node tools/shoot.mjs --links=hanukkah-us /tmp/shots/hanukkah                  # every link
+node tools/shoot.mjs --links=hanukkah-us /tmp/shots/hanukkah --only=2,5 390   # two, at phone width
+node tools/shoot.mjs --links=hanukkah-us /tmp/shots/hanukkah --phone=4,7,16   # every link, three also at 390
+```
+
+The positional width, times and `cols` and the other flags apply to every
+scene. With `--links` also:
+
+| Flag | Default | Effect |
+| --- | --- | --- |
+| `--only=<n,n,…>` | every line | only those lines (counted from 1, blank and `#` lines skipped) |
+| `--phone=<n,n,…>` | none | those lines also at 390 px, in the same folder (`w390-*.png`, `info-w390.json`) |
+| `--jobs=<n>` | `1` | scenes playing at once, each in its own page; on a busy machine keep 1, since the shows run on the real clock |
+
+It prints one line per scene (its info file, `ok` or its first error) as
+it finishes. A scene takes as long as its last time (26 s by default).
 
 Each run writes one PNG per time and `info.json` (look, view, viewport, scale,
 the font the demo was set in, and the strip text, actors, things fixed to the

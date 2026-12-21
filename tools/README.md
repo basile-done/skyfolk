@@ -46,6 +46,32 @@ node tools/shoot.mjs "craciun-ro:day,snowy,night,freezing,-8" /tmp/shots/plain -
 
 <!-- builder: tests -->
 
+It builds the card first (`tests/.build/skyfolk.js`, about half a minute);
+with `SF_PREBUILT=1` it uses that build as it is, for runs after the first
+when `src/` has not changed since.
+
+**A whole links file in one run** (`--links=<id>`, or a path): the card is
+built once and every line is shot in a fresh page of the same browser, each
+into `<outDir>/<nn>-<label>/` (the line's number and the start of its label):
+
+```sh
+node tools/shoot.mjs --links=hanukkah-us /tmp/shots/hanukkah                  # every link
+node tools/shoot.mjs --links=hanukkah-us /tmp/shots/hanukkah --only=2,5 390   # two, at phone width
+node tools/shoot.mjs --links=hanukkah-us /tmp/shots/hanukkah --phone=4,7,16   # every link, three also at 390
+```
+
+The positional width, times and `cols` and the other flags apply to every
+scene. With `--links` also:
+
+| Flag | Default | Effect |
+| --- | --- | --- |
+| `--only=<n,n,…>` | every line | only those lines (counted from 1, blank and `#` lines skipped) |
+| `--phone=<n,n,…>` | none | those lines also at 390 px, in the same folder (`w390-*.png`, `info-w390.json`) |
+| `--jobs=<n>` | `1` | scenes playing at once, each in its own page; on a busy machine keep 1, since the shows run on the real clock |
+
+It prints one line per scene (its info file, `ok` or its first error) as
+it finishes. A scene takes as long as its last time (26 s by default).
+
 Each run writes one PNG per time and `info.json` (look, view, viewport, scale,
 the font the demo was set in, and the strip text, actors, things fixed to the
 screen and decorations seen at each time, and any page errors). Compare each

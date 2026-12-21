@@ -22,5 +22,6 @@ function selfTestUrl(moduleUrl, file = NAMES.selfTestFile) {
 }
 
 function selfTest(card, options) {
-  return (window[NAMES.selfTestGlobal] = import(selfTestUrl(import.meta.url)).then((m) => m.run(card, __test, options || {})));
+  // every calendar file first: the self-test may name any show (CALENDARS, core/85-loader.js)
+  return (window[NAMES.selfTestGlobal] = Promise.all([import(selfTestUrl(import.meta.url)), CALENDARS.all()]).then(([m]) => m.run(card, __test, options || {})));
 }
