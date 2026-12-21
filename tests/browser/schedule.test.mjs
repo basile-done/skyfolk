@@ -195,7 +195,7 @@ describe("scheduler rhythm", () => {
       return { replaced: T.stage() !== first && !first.isConnected, count: document.querySelectorAll("#skyfolk-show").length, pending: await Promise.race([pr.then(() => "done"), T.sleep(300).then(() => "running")]) };
     });
     assert.deepEqual(r, { replaced: true, count: 1, pending: "running" });
-  }, { mode: "window", cfg: { seasonal_preview: "craciun-ro" } });
+  }, { clock: NOV, mode: "window", cfg: { seasonal_preview: "craciun-ro" } });
 
   h.test("seasonal: false: no show, no caps; switching it off mid-window stops the show", async (p) => {
     await until(p, () => !!T.stage(), null, LATER);
