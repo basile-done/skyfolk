@@ -547,6 +547,8 @@ function restScene(X) {
 }
 
 // ---- the ride
+// The pairs of horses are the actor the self-test looks for.
+const HORSES = { name: "horses" };
 // Keyframes for every piece of a rig rolling its anchor (the wagon's centre)
 // from X0 to X1 facing d: each piece's feet on the ground under its own
 // centre, its opacity from vis(x, half-width); the time along it from the
@@ -599,7 +601,7 @@ async function ridePass(X) {
       el.style.transformOrigin = "50% 50%";
       return { el, d: at.d * 2, deg: 0 };
     });
-    const pair = (name) => C.actor(S[`pair_${name}${blanket}`], "horses", {
+    const pair = (coat) => C.actor(S[`pair_${coat}${blanket}`], HORSES.name, {
       n: 4, cycle: 560,
       dress: (el) => {
         if (snow) run.wear(el, S.pairSnow, null, null, "snow");
@@ -743,6 +745,7 @@ defineSeason({
   // The wagons are dressed for weeks before and the day ends with it: no
   // lead-up and no afterglow.
   parts: { lead: { days: 0 }, after: { days: 0 } },
+  snowCaps: true,
   play,
   art: ART,
   selftest: {
