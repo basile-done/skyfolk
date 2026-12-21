@@ -14,8 +14,15 @@
 //   - the "what's on today" card: with reduced motion (the Skyfolk card
 //     loads nothing) it loads the calendar it needs itself and names the
 //     day's holiday;
+//   - a hidden tab: no calendar or show file until it is shown (also for an
+//     sf_preview name); a name no file knows: every file once, then one line;
+//   - a file that fails, then comes in on its retry: its holiday starts on
+//     the page left open; two cards following different calendars; the
+//     config changing while a file loads; a file that does not answer (the
+//     look goes on after 8 s without it);
 //   - the visual editor: every calendar file once, and it lists every
-//     calendar's holidays.
+//     calendar's holidays; with one file missing it lists no tick of its
+//     holidays as unknown, says so, and draws again when the file comes in.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -53,6 +60,30 @@ const run = (p) => p.evaluate(() => (sfTest.SHOW.run ? { id: sfTest.SHOW.run.pic
 const NOT_FOUND = /Failed to load resource: the server responded with a status of 404/;
 const BANNER = /^Skyfolk \d/;
 const cardLines = (p) => p.cons.filter((c) => !NOT_FOUND.test(c.text) && !(c.type === "info" && BANNER.test(c.text)));
+// Routes for the calendar files (onPage): per calendar "abort" (a failed
+// fetch), "hold" (answered on release(p, c)) or, by default, "pass".
+const routed = (modes) => async (p) => {
+  record(p);
+  p.mode = { ...modes };
+  p.held = [];
+  await p.route(CAL_FILE, async (r) => {
+    const c = CAL_FILE.exec(r.request().url())[1], m = p.mode[c] || "pass";
+    if (m === "abort") return r.abort();
+    if (m === "hold") await new Promise((res) => p.held.push({ c, res }));
+    return r.continue();
+  });
+};
+const release = (p, c) => {
+  p.mode[c] = "pass";
+  for (const x of p.held.filter((x) => x.c === c)) x.res();
+  p.held = p.held.filter((x) => x.c !== c);
+};
+// Wait in this process (not in the page) for f() to hold.
+const waitFor = async (f, ms = 15000) => {
+  for (const t0 = Date.now(); !f(); await new Promise((r) => setTimeout(r, 50))) if (Date.now() - t0 > ms) throw new Error("waitFor: timed out");
+};
+const HIDDEN = () => Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+const playing = (p) => until(p, () => !!(sfTest.SHOW.run && T.stage()), null, 30000);
 
 describe("calendar files: start-up", () => {
   h.test("25 Dec, a card following its home's calendar (RO): Romania's file once, before the first look; Crăciun plays; no other calendar", async (p) => {
@@ -125,6 +156,96 @@ describe("calendar files: a missing file", () => {
   }, { ...base({ clock: "2026-12-25T12:00:00", wx: SNOWY, cfg: { shows: { everyday: { fireflies: false } } }, query: { src: "/__nocal/skyfolk.js?v=test" } }), allowErrors: true });
 });
 
+describe("calendar files: the gates, retries and waits", () => {
+  h.test("a hidden tab asks for no calendar or show file; shown, it asks for its calendar's, and Crăciun plays", async (p) => {
+    await p.clock.runFor(5000);
+    assert.deepEqual(files(p), [], "nothing while hidden");
+    await p.evaluate(() => T.hide(false));
+    await until(p, () => sfTest.CALENDARS.facts.has("romania"));
+    await p.clock.runFor(2500);
+    await playing(p);
+    assert.deepEqual(await run(p), { id: "craciun-ro", part: "day" });
+    assert.deepEqual(calendars(p), ["romania"]);
+  }, base({ clock: "2026-12-25T12:00:00", cfg: {}, init: HIDDEN }));
+
+  h.test("#sf_preview=kerst-nl:day in a hidden tab asks for nothing; the tab shown, every calendar file once, then Kerst plays", async (p) => {
+    await p.clock.runFor(5000);
+    assert.deepEqual(files(p), [], "the address alone loads nothing");
+    await p.evaluate(() => T.hide(false));
+    await until(p, () => sfTest.CALENDARS.complete());
+    assert.deepEqual(calendars(p).sort(), ALL);
+    await p.clock.runFor(2500);
+    await playing(p);
+    assert.deepEqual(await run(p), { id: "kerst-nl", part: "day" });
+  }, base({ clock: "2026-11-28T12:00:00", cfg: {}, hash: "sf_preview=kerst-nl:day,sunny,afternoon", init: HIDDEN }));
+
+  h.test("#sf_preview naming a show no file knows: every calendar file once, then one 'sf_preview ignored' line", async (p) => {
+    await until(p, () => sfTest.CALENDARS.complete());
+    await p.clock.runFor(3000);
+    assert.deepEqual(calendars(p).sort(), ALL, "each once");
+    const lines = cardLines(p).filter((l) => /sf_preview ignored/.test(l.text));
+    assert.equal(lines.length, 1, JSON.stringify(p.cons));
+    assert.match(lines[0].text, /no-such-show/);
+  }, base({ clock: "2026-11-28T12:00:00", cfg: {}, hash: "sf_preview=no-such-show,sunny" }));
+
+  h.test("Romania's file fails at first: nothing plays; its retry, on the next look, brings Crăciun to the page left open", async (p) => {
+    await until(p, () => sfTest.CALENDARS.missing().includes("romania"));
+    await p.evaluate(() => { window.__same = true; });
+    await p.clock.runFor(2500);
+    assert.equal(await run(p), null, "no holiday known");
+    release(p, "romania");
+    await p.clock.fastForward(3 * 60000 + 1000); // past the retry gap, to the next look
+    await until(p, () => sfTest.CALENDARS.facts.has("romania"), null, 30000);
+    await p.clock.runFor(5000);
+    await playing(p);
+    assert.deepEqual(await run(p), { id: "craciun-ro", part: "day" });
+    assert.equal(await p.evaluate(() => window.__same), true, "the same page, not reloaded");
+    assert.deepEqual(calendars(p), ["romania", "romania"], "asked again once");
+  }, { ...base({ clock: "2026-12-25T12:00:00", cfg: {} }), onPage: routed({ romania: "abort" }), allowErrors: true });
+
+  h.test("two cards following different calendars: each calendar's file once; both calendars' holidays known, no other", async (p) => {
+    await until(p, () => sfTest.CALENDARS.facts.has("romania"));
+    await p.evaluate(() => {
+      const c = document.createElement(sfTest.names.tag);
+      c.setConfig({ entity: "weather.home", breaks: true, shows: { cultures: ["usa"] } });
+      c.hass = window.mock.hass;
+      wb.parentElement.after(c);
+    });
+    await until(p, () => sfTest.CALENDARS.facts.has("usa"));
+    await p.clock.runFor(5000);
+    assert.deepEqual(calendars(p).sort(), ["romania", "usa"]);
+    assert.equal(await p.evaluate(() => !!sfTest.season("christmas-us") && !!sfTest.season("craciun-ro") && !sfTest.season("noel-fr")), true);
+  }, base({ clock: "2026-12-25T12:00:00", cfg: {} }));
+
+  h.test("the config changes while its calendar file loads: the look waits for the new calendar's file too, then plays its holiday", async (p) => {
+    await waitFor(() => p.held.length === 1);
+    await p.evaluate(() => wb.setConfig({ entity: "weather.home", breaks: true, shows: { cultures: ["france"] } }));
+    await waitFor(() => p.held.length === 2);
+    await p.clock.runFor(2500);
+    release(p, "romania");
+    await until(p, () => sfTest.CALENDARS.facts.has("romania"));
+    await p.clock.runFor(2500);
+    assert.equal(await run(p), null, "still waiting for France's file");
+    release(p, "france");
+    await until(p, () => sfTest.CALENDARS.facts.has("france"));
+    await p.clock.runFor(2500);
+    await playing(p);
+    assert.deepEqual(await run(p), { id: "noel-fr", part: "day" });
+  }, { ...base({ clock: "2026-12-25T12:00:00", cfg: {} }), onPage: routed({ romania: "hold", france: "hold" }) });
+
+  h.test("a calendar file that does not answer: after 8 s the look goes on without it (the snowman plays); its holidays come when it does", async (p) => {
+    await waitFor(() => p.held.length === 1);
+    await p.clock.runFor(2500);
+    assert.equal(await run(p), null, "the look waits for it");
+    await p.clock.runFor(9000);
+    await playing(p);
+    assert.deepEqual(await run(p), { id: "snowman", part: "day" });
+    release(p, "romania");
+    await until(p, () => sfTest.CALENDARS.facts.has("romania"));
+    assert.equal(await p.evaluate(() => !!sfTest.season("craciun-ro")), true);
+  }, { ...base({ clock: "2026-12-25T12:00:00", wx: SNOWY, cfg: { shows: { everyday: { fireflies: false } } } }), onPage: routed({ romania: "hold" }) });
+});
+
 describe("calendar files: the \"what's on today\" card", () => {
   h.test("25 Dec with reduced motion: the Skyfolk card asks for nothing; the today card loads Romania's file once and names Crăciun", async (p) => {
     await p.clock.runFor(2500);
@@ -147,6 +268,39 @@ describe("calendar files: the visual editor", () => {
       const listed = await p.evaluate(() => [...window.ed.shadowRoot.querySelectorAll(".lists > *")].filter((e) => e.localName.endsWith("show-list")).flatMap((l) => [...l.shadowRoot.querySelectorAll("li")].map((li) => li.dataset.id)));
       for (const id of ["noel-fr", "kerst-nl", "bozic-rs", "christmas-us"]) assert.ok(listed.includes(id), `${id} in the editor's list`);
       assert.deepEqual(p.errs, []);
+    } finally {
+      await p.context().close();
+    }
+  });
+
+  test("Germany's file missing: its holiday ticked is not listed as unknown, a note says so; the file coming in draws the editor again", { timeout: 120000 }, async () => {
+    let block = true;
+    const p = await openEditorPage(h.env, {
+      cfg: { shows: { cultures: ["germany"], holidays: { "weihnachten-de": false } } }, missing: true,
+      route: (ctx) => ctx.route(/skyfolk-calendar-germany\.js/, (r) => (block ? r.abort() : r.continue())),
+    });
+    try {
+      await editorReady(p);
+      const look = () => p.evaluate(() => {
+        const r = window.ed.shadowRoot;
+        return {
+          note: r.querySelector(".cmiss").hidden ? null : r.querySelector(".cmiss").textContent,
+          unknown: r.querySelector(".unk").hidden ? [] : [...r.querySelectorAll(".unk li")].map((li) => li.textContent),
+          listed: [...r.querySelectorAll(".lists > *")].filter((e) => e.localName.endsWith("show-list")).flatMap((l) => [...l.shadowRoot.querySelectorAll("li")].map((li) => li.dataset.id)),
+        };
+      });
+      const before = await look();
+      assert.deepEqual(before.unknown, [], "not 'not in this version'");
+      assert.match(before.note || "", /Germany/);
+      assert.ok(!before.listed.includes("weihnachten-de"));
+      block = false;
+      // the retry (here at once: the gap set to its end)
+      await p.evaluate(() => { sfTest.LOADER.st("calendar:germany").next = 0; return sfTest.CALENDARS.need(["germany"]); });
+      await until(p, () => window.ed.shadowRoot.querySelector(".cmiss").hidden);
+      const after = await look();
+      assert.equal(after.note, null);
+      assert.deepEqual(after.unknown, []);
+      assert.ok(after.listed.includes("weihnachten-de"), "its holidays listed now");
     } finally {
       await p.context().close();
     }

@@ -24,6 +24,13 @@ describe("calendar facts", () => {
   test("the core and the calendar files carry one entry per show file, in file order, then one per calendar entry (src/entries/)", () => {
     assert.deepEqual(FACTS.map((f) => f.id), order);
   });
+  test("the one-file build (--single, for dev/preview.html) carries every show's and every entry's facts itself, and asks for no calendar file", () => {
+    const text = buildFiles({ single: true })[0].text;
+    assert.deepEqual(listIn(text, "const SHOW_FACTS = ").map((f) => f.id), order);
+    assert.match(text, /\nconst CALENDARS_INLINE = true;\n/);
+    for (const id of entryFiles().map((e) => e.id)) assert.ok(listIn(text, "const SHOW_FACTS = ").some((f) => f.id === id), id);
+    assert.match(build(), /\nconst CALENDARS_INLINE = false;\n/, "the release core loads its calendar files");
+  });
   test("the core keeps only the facts of the shows of no calendar (the everyday shows), in file order", () => {
     assert.deepEqual(CORE_FACTS.map((f) => f.id), FACTS.filter((f) => !f.cultures).map((f) => f.id));
     assert.ok(CORE_FACTS.length > 0 && CORE_FACTS.every((f) => f.weather), "the everyday shows: no holiday of this build names no calendar");
