@@ -14,8 +14,23 @@ not shipped.
 ```
 
 The label says what the moment should show; the tokens go into
-`sf_preview`. To take screenshots of one link on the test mock dashboard
-(needs `npm ci` once, for Playwright):
+`sf_preview`. To look at a show, shoot its whole links file in one command
+on the test mock dashboard (needs `npm ci` once, for Playwright), three of
+its lines also at phone width:
+
+```sh
+node tools/shoot.mjs --links=<id> /tmp/shots/<id> --phone=<n,n,n>
+```
+
+After a fix, shoot again only the lines the fix touched, in one command
+(their numbers counted from 1, as in the file):
+
+```sh
+node tools/shoot.mjs --links=<id> /tmp/shots/<id> --only=<n,n,…>
+```
+
+Not one command per link. The one-link form is for a token string that is
+not in the file yet:
 
 ```sh
 node tools/shoot.mjs "craciun-ro:day,snowy,night,freezing,-8" /tmp/shots/christmas-night
@@ -46,13 +61,17 @@ node tools/shoot.mjs "craciun-ro:day,snowy,night,freezing,-8" /tmp/shots/plain -
 
 <!-- builder: tests -->
 
-It builds the card first (`tests/.build/skyfolk.js`, about half a minute);
-with `SF_PREBUILT=1` it uses that build as it is, for runs after the first
-when `src/` has not changed since.
+It builds the card first (`tests/.build/skyfolk.js`, about half a minute)
+only when `src/`, `dist/skyfolk-selftest.js`, `package.json` or the build
+code changed since the build that is there, or something else wrote over
+it (a content hash in `tests/.build/.inputs.json`); otherwise it reuses
+that build. It prints which on its first line. `SF_PREBUILT=1` uses the
+build there as it is, unchecked.
 
 **A whole links file in one run** (`--links=<id>`, or a path): the card is
-built once and every line is shot in a fresh page of the same browser, each
-into `<outDir>/<nn>-<label>/` (the line's number and the start of its label):
+built at most once and every line is shot in a fresh page of the same
+browser, each into `<outDir>/<nn>-<label>/` (the line's number and the start
+of its label):
 
 ```sh
 node tools/shoot.mjs --links=hanukkah-us /tmp/shots/hanukkah                  # every link

@@ -320,6 +320,9 @@ condition holds; nothing is remembered.
    `node --test tests/unit/about.test.mjs` holds it against your code.
 8. Write `tools/links/<id>.txt`: one `<label> | <tokens>` line per moment
    worth checking by eye (format: `tools/README.md`, "Shooting a test link").
+   Then shoot the whole file in one command,
+   `node tools/shoot.mjs --links=<id> /tmp/shots/<id> --phone=<n,n,n>`, and
+   after a fix only the lines it touched, with `--only=<n,n,…>` (same section).
 9. Commit the five files only, one commit per show:
    `Add the <Public name> show (<Calendar>)` (an entry:
    `Add the <Public name> entry (<Calendar>)`). Report (see the end).
