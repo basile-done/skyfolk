@@ -1,0 +1,35 @@
+{
+  "id": "leonhardifahrt-de",
+  "summary": "The Leonhardifahrt is held on 6 November, the day of St Leonard, patron of farm animals and above all of horses. In Upper Bavaria farmers drive to one of his churches in painted wagons drawn by teams of four horses, and the animals are blessed. The largest ride, at Bad Tölz, climbs to the chapel on the Kalvarienberg with about eighty wagons and is recorded since 1772. Many places ride on a day near the 6th.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "6 November: Leonhardi, St Leonard's day",
+      "phases": { "small": "plait", "dawn": "bells", "morning": "ride", "afternoon": "whips", "dusk": "feed", "night": "rest" }
+    }
+  ],
+  "scenes": {
+    "plait": "A farmer comes with a lantern to a horse standing on a card and plaits its mane, plait by plait. The preparations begin early in the morning of the day: the horses' manes and tails are plaited and trimmed. One source describes it.",
+    "bells": "With the plaits done, the farmer hangs a strap of bells on the horse's collar and they ring as it nods; a woman knots its tail. One source says the harness is hung with bells for the day.",
+    "ride": "Four horses in two pairs draw a painted box wagon, pale blue or green with roses and fir along the top and passengers in dark coats, or a flat wagon dressed with fir carrying a small carved figure of St Leonard with his crook and his chain. They climb the hill, drive once round the chapel with its chain and go down, the hand jumping off the footboard to brake (one source). The farmers drive to St Leonard's chapel to have their horses blessed.",
+    "whips": "Men crack long whips in rhythm, the lashes high in the air above them. At Bad Tölz the day ends with this whip-cracking in the market street; the afternoon hour is the show's own.",
+    "feed": "At dusk the unhitched wagon stands with its lamp lit; the farmer brings the horse an armful of hay and lifts the bells off its collar. This evening scene is the show's own.",
+    "rest": "At night the farmer lays a blanket over the horse, and it dozes by lantern light. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "The horses ride under blankets, walkers carry umbrellas, and the whip men crack fewer rounds; the ride goes on (the show's own).",
+    "storm": "Blankets on the horses, a single round of whip-cracking; the ride goes on at its calm pace (the show's own).",
+    "snow": "Snow on the hill, the chapel's roof, the wagon and the hats; the horses wear blankets and climb the white hill more slowly (the show's own).",
+    "fog": "The wagon's lantern is lit and the bells are heard before the horses come out of the fog (the show's own).",
+    "exceptional": "Blankets on the horses and a slower climb; the ride goes on (the show's own).",
+    "freezing": "The horses' breath steams and the walkers' too (the show's own).",
+    "cold": "The horses' breath steams in the cold (the show's own).",
+    "hot": "The horses climb a little more slowly in the heat (the show's own)."
+  },
+  "sources": [
+    { "publisher": "Bayerisches Staatsministerium für Wissenschaft und Kunst", "title": "Immaterielles Kulturerbe: Kurzportraits der bayerischen Vorschläge für das Bundesverzeichnis", "url": "https://www.stmwk.bayern.de/download/13945_pm_ike_weiterleitung_bundesverzeichnis_kurzportraits.pdf" },
+    { "publisher": "Bayerische Staatsregierung", "title": "Leonhardifahrt Bad Tölz im Verzeichnis des immateriellen Kulturerbes", "url": "https://www.bayern.de/?p=32039" },
+    { "publisher": "Wikipedia", "title": "Tölzer Leonhardifahrt", "url": "https://de.wikipedia.org/wiki/Tölzer_Leonhardifahrt" },
+    { "publisher": "Brauchwiki (Bayerischer Landesverein für Heimatpflege)", "title": "Tölzer Leonhardifahrt", "url": "https://www.brauchwiki.de/toelzer-leonhardifahrt/" }
+  ]
+}

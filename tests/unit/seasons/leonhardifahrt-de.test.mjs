@@ -1,0 +1,120 @@
+// Leonhardifahrt (Germany, Bavaria): 6 November, no lead-up or afterglow;
+// the scene per time of day; the horse's state that only moves on through
+// the day; the wagons in turn; four horses in two pairs; the wheels turned
+// as far as they roll; where the figures at the horse and the whip men stand.
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { T, card } from "../env.mjs";
+
+const ID = "leonhardifahrt-de";
+const S = T.season(ID);
+const I = S.internals;
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", phase: "afternoon", rising: false, ...extra });
+const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
+const at = (c, st) => I.plan(ctx({ phase: CELLS[c][0], rising: CELLS[c][1] }), st);
+
+describe("Leonhardifahrt on the calendar", () => {
+  test("2027 to 2031: 6 November is the day, nothing on the 5th or the 7th", () => {
+    for (let y = 2027; y <= 2031; y++) {
+      assert.deepEqual(beat(y, 11, 6), [ID, "day", 0], `${y}`);
+      assert.equal(beat(y, 11, 5), null, `${y}: the 5th`);
+      assert.equal(beat(y, 11, 7), null, `${y}: the 7th`);
+    }
+  });
+  test("the facts: Germany, Bavaria (regional), 0.3.3, no lead-up and no afterglow, aka Leonhardiritt and Leonhardi", () => {
+    assert.deepEqual(S.date.how, ["fixed", 11, 6, 11, 6]);
+    assert.deepEqual(S.cultures, ["germany"]);
+    assert.deepEqual(S.region, ["Bavaria"]);
+    assert.equal(S.since, "0.3.3");
+    assert.deepEqual(S.aka, ["Leonhardiritt", "Leonhardi"]);
+    assert.equal(S.parts.lead.days, 0);
+    assert.equal(S.parts.after.days, 0);
+    const b = T.seasonFor(card({ shows: { cultures: ["germany"] }, seasonal_preview: `${ID}:day`, preview: { date: "2026-12-01" } }));
+    assert.deepEqual([b.id, b.part], [ID, "day"]);
+  });
+});
+
+describe("the story", () => {
+  test("the scene table: plaits, bells, the ride, the whips, the hay, the blanket", () => {
+    assert.deepEqual(CELLS.map((_, c) => at(c).scene), ["plait", "bells", "ride", "whips", "feed", "rest"]);
+    assert.deepEqual(CELLS.map((_, c) => I.sceneOf(ctx({ phase: CELLS[c][0], rising: CELLS[c][1] }))), [...I.SCENES]);
+  });
+  test("nothing runs backwards: the plaits only grow, the bells are on from dawn to dusk and off at night", () => {
+    assert.equal(at(0).plaits, 0);
+    assert.equal(at(0, { plaits: 2 }).plaits, 2);
+    for (let c = 1; c < 6; c++) assert.equal(at(c).plaits, 4, `cell ${c}: all four plaits, nothing remembered`);
+    assert.equal(at(0).bells, false);
+    assert.equal(at(1).bells, false, "a fresh dawn: the bells still to hang");
+    assert.equal(at(1, { belled: true }).bells, true);
+    assert.equal(at(2).bells, true);
+    assert.equal(at(3).bells, true);
+    assert.equal(at(4).bells, true, "a fresh dusk: still on");
+    assert.equal(at(4, { unbelled: true }).bells, false);
+    assert.equal(at(5).bells, false);
+    assert.equal(at(5, { rested: true }).blanket, true);
+    assert.equal(at(5).blanket, false);
+    assert.equal(at(4, { fed: true }).hay, true);
+    assert.equal(at(5).hay, true, "the hay stays at night");
+  });
+  test("the horse stands at its place in the small hours, at dawn, at dusk and at night; the parked wagon from the afternoon", () => {
+    assert.deepEqual(CELLS.map((_, c) => at(c).horseAt), [true, true, false, false, true, true]);
+    assert.deepEqual(CELLS.map((_, c) => at(c).parked), [false, false, false, true, true, true]);
+  });
+  test("the wagons take turns: the blue box wagon, the saint's flat wagon, the green box wagon", () => {
+    assert.deepEqual([0, 1, 2, 3, 4].map(I.wagonOf), ["box_blue", "flat", "box_green", "flat", "box_blue"]);
+  });
+  test("the weather: blankets in rain, storm, snow and exceptional weather; a slower climb on snow; fewer rounds of whips", () => {
+    for (const family of ["rain", "storm", "snow", "exceptional"]) assert.equal(I.plan(ctx({ family, phase: "morning" })).blanket, true, family);
+    assert.equal(I.plan(ctx({ family: "fog", phase: "morning" })).blanket, false);
+    assert.equal(I.plan(ctx({ family: "snow", phase: "morning" })).climb, 0.75);
+    assert.equal(I.plan(ctx({ phase: "morning" })).climb, 1);
+    assert.deepEqual(["clear", "rain", "storm"].map((family) => I.plan(ctx({ family })).rounds), [3, 2, 1]);
+    assert.equal(I.plan(ctx({ family: "fog", phase: "morning" })).early > 0, true, "the bells before the wagon in fog");
+    assert.equal(I.plan(ctx({ band: "cold" })).breath, true);
+    assert.equal(I.plan(ctx({ band: "mild" })).breath, false);
+  });
+});
+
+describe("the pictures and the movement", () => {
+  test("four horses: two pairs of 24 × 17, each a near and a far horse, the far one darker", () => {
+    const f = I.ART.pair_c0.frames;
+    assert.equal(f.length, 5);
+    assert.ok(f.every((r) => r.length === 17 && r.every((s) => s.length === 24)));
+    const all = f[4].join("");
+    assert.ok(all.includes("c") && all.includes("j"), "the near bay and the far darker bay");
+    assert.ok(I.RIG.lead - I.RIG.wheel >= 44, "the lead pair ahead of the wheel pair, with the gap");
+  });
+  test("the saint stands still: the flat wagon has one frame", () => {
+    assert.equal(I.ART.flat.frames.length, 1);
+    assert.ok(I.ART.flat.frames[0].join("").includes("Z"), "his chain");
+  });
+  test("wheels turn as far as they roll: a wheel of 20 px turns once in 62.8 px", () => {
+    assert.ok(Math.abs(I.wheelDeg(Math.PI * 20, 20) - 360) < 1e-9);
+    assert.ok(Math.abs(I.wheelDeg(Math.PI * 16 * 2, 16) - 720) < 1e-9);
+  });
+  test("the hill rises from both ends to its top", () => {
+    assert.equal(I.hillHeight(0), 0);
+    assert.equal(I.hillHeight(I.HILL.up), I.HILL.high);
+    assert.equal(I.hillHeight(I.HILL.w), 0);
+    assert.equal(I.hillHeight(I.HILL.w / 2), I.HILL.high);
+  });
+  test("the farmer stands at the horse's head on the side with room, the woman at its tail; nobody on the horse", () => {
+    for (const [x, room] of [[10, "right"], [150, "right"], [355, "left"]]) {
+      const box = { x, w: 40 }, s = I.horseSpots(box, 0, 400, [], 28);
+      assert.equal(s.right, room === "right", `${x}`);
+      assert.ok(s.farmer - 14 >= box.x + box.w + 4 || s.farmer + 14 <= box.x - 4, `${x}: the farmer clear of the horse`);
+      if (s.woman != null) assert.ok(s.woman - 14 >= box.x + box.w + 4 || s.woman + 14 <= box.x - 4, `${x}: the woman clear`);
+      if (s.woman != null) assert.ok(Math.abs(s.woman - s.farmer) >= 28, `${x}: not on each other`);
+    }
+    assert.equal(I.horseSpots({ x: 6, w: 40 }, 0, 400, [], 28).woman, null, "no room at the tail: she stays away");
+    const s = I.horseSpots({ x: 100, w: 40 }, 0, 400, [[150, 380]], 28);
+    assert.equal(s.right, false, "the wall on the right counts");
+  });
+  test("whip men: free stretches between the boxes, 70 px each, at most three", () => {
+    assert.deepEqual(I.freeStretches(0, 400, [[100, 200]]), [[204, 400], [0, 96]]);
+    assert.equal(I.crackers(400, 1280), 3);
+    assert.equal(I.crackers(400, 390), 2);
+    assert.equal(I.crackers(40, 1280), 1);
+  });
+});
