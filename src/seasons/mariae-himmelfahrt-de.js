@@ -756,7 +756,9 @@ async function church(X, full) {
   const way = wayIn(run, DECOR.forPass(run.owner), site.c.el, s, Q), hop = !!(way && way.hop);
   const end = onLeg(site.L, s > 0 ? site.c.r - 16 : site.c.l + 16), land = !hop && (end - Q.far) * s > 0 ? end : Q.far;
   const L = { ...site.L, x0: land, x1: front };
-  const lag = (i) => i * Math.round(((ws[0] + 8) / go[0].a.speed) * 1000 + 350);
+  // each starts about 1.2 s after the one before (75 px at a walk), so a
+  // late frame on a busy page does not bring one up against the next
+  const lag = (i) => i * Math.round(((ws[0] + 8) / go[0].a.speed) * 1000 + 700);
   await Promise.all(go.map((m, i) => C.wait(lag(i)).then((w) => w && safe(async () => {
     const r = { a: m.a };
     if (hop) await $(walkRoute(C, [...way.legs, L], r, way.legs.length, spots[i], {}));
