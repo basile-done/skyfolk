@@ -220,6 +220,11 @@ function sheaf(k, used) {
   return out(g);
 }
 const sheaves = (used) => outline([0, 1, 2, 3].reduce((rows, k) => stamp(rows, sheaf(k, k < used), 0, 0), blank(HW, HH)));
+// Frame 5 of the sheaves: three, before the last (the barley) is brought;
+// the barley sheaf alone, 5 × 16, as she carries it.
+const SHEAVES_THREE = 5;
+const threeSheaves = () => outline([0, 1, 2].reduce((rows, k) => stamp(rows, sheaf(k, false), 0, 0), blank(HW, HH)));
+const BARLEY = sheaf(3, false).slice(16, 32).map((r) => r.slice(SHEAF_X[3] - 1, SHEAF_X[3] + 4));
 // The frame on the table: stage a (arches bound) and p (the next one's
 // part); 16 all four, 17 the flowers, 18 the flowers and the ribbons (hanging still).
 const FRAME_STAGES = [...[0, 1, 2, 3].flatMap((a) => [0, 1, 2, 3].map((p) => ({ arches: a, part: p }))), { arches: 4 }, { arches: 4, flowers: true }, { arches: 4, flowers: true, ribbons: true }];
@@ -281,17 +286,21 @@ function heapRows(n) {
 
 // ---- the wagon, 40 × 38 (facing right): a low wooden bed (x 0-23) with a
 // green garland and flower dots along its side, the crown on it (x 1-22),
-// a small rust-red tractor in front (x 25-39) with the farmer on its seat.
-// Frames: 0-1 rolling with the crown, 2-3 empty, 4-5 the tarpaulin over the
-// crown, 6 stand (with the crown), 7 the garland not yet hung (standing),
-// 8 empty and still, 9 tarpaulin folded on the bed.
+// a small rust-red tractor in front (x 25-39), the farmer on its seat only
+// while it drives (parked, the seat is empty).
+// Frames, driven (rolling, two each): 0-1 with the crown, 2-3 empty, 4-5 the
+// tarpaulin over the crown, 9-10 empty, the tarpaulin folded on the bed;
+// parked (no driver): 6 the crown and the garland, 7 the crown before the
+// garland, 8 empty, 11 the tarpaulin before the garland, 12 the tarpaulin
+// and the garland.
 const WW = 40, WH = 31, BED_Y = 21;
 function wagon(o = {}) {
   const g = grid(WW, WH), [P, H, V] = pen(g), roll = o.roll | 0;
   if (o.crown) {
     const c = crownRows({ arches: 4, flowers: true });
     for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (c[y][x] !== ".") P(x + 1, y + BED_Y - 21, c[y][x]);
-    if (!o.tarp) { const r = ribbons(1, roll); for (let y = 0; y < CH; y++) for (let x = 0; x < RW; x++) if (r[y][x] !== "." && r[y][x] !== "o") P(x + 1, y + BED_Y - 21, r[y][x]); }
+    // the ribbons trail behind the way it drives (mirrored about the crown's middle)
+    if (!o.tarp) { const r = ribbons(1, roll); for (let y = 0; y < CH; y++) for (let x = 0; x < RW; x++) if (r[y][x] !== "." && r[y][x] !== "o" && x <= 21) P(21 - x + 1, y + BED_Y - 21, r[y][x]); }
   }
   if (o.tarp === 1) {
     for (let y = 0; y < BED_Y; y++) { const half = Math.min(11, 2 + y); H(12 - half, 11 + half, y, (y + roll) % 5 ? "P" : "m"); }
@@ -308,22 +317,26 @@ function wagon(o = {}) {
   for (let y = 27; y <= 30; y++) H(36, 38, y, "k"); P(37, 28 + roll, "i");
   for (let y = 21; y <= 26; y++) H(31, 39, y, y < 23 ? "T" : "t");
   H(32, 39, 20, "T"); V(37, 16, 19, "k");
-  // the farmer on the seat (cap, face, jacket)
-  H(27, 30, 11, "9"); H(26, 31, 12, "9"); H(27, 30, 13, "s"); H(27, 30, 14, "s"); P(30, 13, "k");
-  for (let y = 15; y <= 19; y++) H(26, 30, y, "f"); H(31, 32, 17, "s"); H(27, 31, 20, "m");
+  // the farmer on the seat (cap, face, jacket), or the empty seat
+  if (o.driver) {
+    H(27, 30, 11, "9"); H(26, 31, 12, "9"); H(27, 30, 13, "s"); H(27, 30, 14, "s"); P(30, 13, "k");
+    for (let y = 15; y <= 19; y++) H(26, 30, y, "f"); H(31, 32, 17, "s"); H(27, 31, 20, "m");
+  } else { V(26, 16, 20, "q"); H(26, 30, 20, "q"); }
   return out(g);
 }
+const drives = (o) => [wagon({ ...o, driver: true }), wagon({ ...o, driver: true, roll: 1 })];
 const WAGON = [
-  wagon({ crown: true, garland: true }), wagon({ crown: true, garland: true, roll: 1 }),
-  wagon({ garland: true }), wagon({ garland: true, roll: 1 }),
-  wagon({ crown: true, garland: true, tarp: 1 }), wagon({ crown: true, garland: true, tarp: 1, roll: 1 }),
-  wagon({ crown: true, garland: true }), wagon({ crown: true }), wagon({ garland: true }), wagon({ garland: true, tarp: 2 }),
+  ...drives({ crown: true, garland: true }), ...drives({ garland: true }), ...drives({ crown: true, garland: true, tarp: 1 }),
+  wagon({ crown: true, garland: true }), wagon({ crown: true }), wagon({ garland: true }),
+  ...drives({ garland: true, tarp: 2 }),
+  wagon({ crown: true, tarp: 1 }), wagon({ crown: true, garland: true, tarp: 1 }),
 ];
-const WF = { roll: 0, empty: 2, tarp: 4, stand: 6, bare: 7, still: 8, folded: 9 };
+// driven: roll, empty, tarp, folded; parked: stand, bare, still, tarpBare, tarpStand
+const WF = { roll: 0, empty: 2, tarp: 4, stand: 6, bare: 7, still: 8, folded: 9, tarpBare: 11, tarpStand: 12 };
 
 // Small things: what a figure carries.
 const BASKET = (fill) => ["." + fill.repeat(6) + ".", fill + fill + fill + fill + fill + fill + fill + fill, "pqpqpqpq", ".pqpqpq.", "..pppp.."];
-const APPLES = BASKET("r"), LOAVES = BASKET("b"), FLOWERS = ["F.Q.nF.Q", ".eFeQen.", "pqpqpqpq", ".pqpqpq.", "..pppp.."];
+const APPLES = BASKET("r"), LOAVES = BASKET("b"), EARBASKET = [".616161.", "16161616", "pqpqpqpq", ".pqpqpq.", "..pppp.."], FLOWERS = ["F.Q.nF.Q", ".eFeQen.", "pqpqpqpq", ".pqpqpq.", "..pppp.."];
 const PUMPKIN = ["..e...", ".OOOO.", "OOOOOO", "OOOOOO", ".OOOO."];
 const ARMFUL = ["6.1.6", "11111", ".111.", ".555.", ".5q5.", ".555.", ".555."];
 const EARS = [".6.", "111", ".1.", ".5."];
@@ -342,11 +355,11 @@ const ART = {
   stand: flat([standRows(false), standRows(true)]),
   shed: flat([shedRows(false), shedRows(true)]),
   frame: flat(FRAME_STAGES.map(frameStage)),
-  sheaves: flat([0, 1, 2, 3, 4].map(sheaves)),
+  sheaves: flat([...[0, 1, 2, 3, 4].map(sheaves), threeSheaves()]),
   church: flat([outline(churchRows()), outline(churchRows({ lit: true })), outline(churchRows({ lit: true, shut: true }))]),
   churchSnow: flat([roofSnow(churchRows(), "ZYk")]),
   heap: flat([0, 1, 2, 3, 4].map(heapRows)),
-  apples: art([APPLES]), loaves: art([LOAVES]), flowers: art([FLOWERS]), pumpkin: art([PUMPKIN]), armful: art([ARMFUL]), ears: art([EARS]), lantern: art([LANTERN]),
+  apples: art([APPLES]), loaves: art([LOAVES]), earBasket: art([EARBASKET]), barley: art([BARLEY]), flowers: art([FLOWERS]), pumpkin: art([PUMPKIN]), armful: art([ARMFUL]), ears: art([EARS]), lantern: art([LANTERN]),
 };
 const sprites = lazyArt(ART);
 
@@ -366,32 +379,41 @@ function weatherOf(ctx) {
 function plan(ctx, st = {}, n = 0) {
   const c = cell(ctx), w = weatherOf(ctx);
   if (ctx.part === "lead") {
-    const [base, cap] = ARCHES[c], arches = Math.min(cap, Math.max(base, st.arches | 0));
-    if (c === 0) return { scene: "sheaves", beat: "sheaf", arches: 0, used: 0, flowers: false, ribbons: false };
-    if (c <= 3) return { scene: "binding", beat: arches < cap ? "bind" : c === 3 ? "flowers" : "trim", arches, used: arches, youth: c >= 2, flowers: false, ribbons: false };
+    // part: the steps (0-3) of the next arch already seen bound, while the hour may bind it
+    const [base, cap] = ARCHES[c], arches = Math.min(cap, Math.max(base, st.arches | 0)), part = arches < cap && (st.arches | 0) === arches ? Math.min(3, st.part | 0) : 0;
+    if (c === 0) return { scene: "sheaves", beat: "sheaf", arches: 0, part: 0, used: 0, sheaves: st.sheaf ? 0 : SHEAVES_THREE, flowers: false, ribbons: false };
+    const used = arches + (part >= 2 ? 1 : 0);
+    if (c <= 3) return { scene: "binding", beat: arches < cap ? "bind" : c === 3 ? "flowers" : "trim", arches, part, used, sheaves: used, youth: c >= 2, flowers: false, ribbons: false };
     const tied = c === 5 || !!st.ribbons;
-    if (c === 4) return { scene: "ribbons", beat: tied ? "admire" : "tie", arches: 4, used: 4, flowers: tied, ribbons: tied };
-    return { scene: "finished", beat: "gather", arches: 4, used: 4, flowers: true, ribbons: true };
+    if (c === 4) return { scene: "ribbons", beat: tied ? "admire" : "tie", arches: 4, part: 0, used: 4, sheaves: 4, flowers: tied, ribbons: tied };
+    return { scene: "finished", beat: "gather", arches: 4, part: 0, used: 4, sheaves: 4, flowers: true, ribbons: true };
   }
   const tarp = w.wet;
-  if (c <= 1) return { scene: "wagon", beat: c === 0 ? "check" : st.decked ? "ribbon" : "deck", garland: c === 0 ? false : !!st.decked, tarp, heap: 0, arrived: false, lamp: c === 0 };
+  if (c <= 1) return { scene: "wagon", beat: c === 0 ? "check" : st.decked ? "ribbon" : "deck", garland: c === 0 ? false : !!st.decked, tarp, heap: 0, arrived: false };
   if (c === 2) {
     const heap = Math.min(4, st.heap | 0);
     if (!st.arrived) return { scene: "gifts", opener: "procession", beat: "bring", arrived: false, heap, tarp };
     return { scene: "gifts", opener: null, beat: heap < 4 ? "carry" : "admire", arrived: true, heap, tarp };
   }
-  const base = { arrived: true, heap: 4, tarp, lit: w.lit };
+  const base = { arrived: true, heap: 4, tarp };
   if (c === 3) return { ...base, scene: "square", beat: n % 2 === 1 && w.cow ? "cow" : "visit" };
   return { ...base, scene: "quiet", beat: c === 4 ? "smooth" : "home", shut: c === 5 };
 }
 // What a beat leaves marked for the next window (the plan reads it).
 function marked(st, beat, P = {}) {
   switch (beat) {
-    case "bind": return { ...st, arches: Math.max(st.arches | 0, (P.arches | 0) + 1) };
+    case "sheaf": return { ...st, sheaf: true };
+    // one step (P.part, 1-4) of arch P.arches seen bound; the fourth finishes it
+    case "bind": {
+      const a = P.arches | 0, p = P.part | 0, had = st.arches | 0;
+      if (p >= 4) return { ...st, arches: Math.max(had, a + 1), part: 0 };
+      return had > a ? st : { ...st, arches: a, part: Math.max(p, had === a ? st.part | 0 : 0) };
+    }
     case "tie": return { ...st, ribbons: true, arches: 4 };
     case "deck": return { ...st, decked: true };
     case "bring": return { ...st, arrived: true };
-    case "carry": return { ...st, heap: Math.min(4, (P.heap | 0) + 2) };
+    // one basket seen set in (P.heap: the heap before it)
+    case "carry": return { ...st, heap: Math.min(4, Math.max(st.heap | 0, (P.heap | 0) + 1)) };
     default: return st;
   }
 }
@@ -429,7 +451,7 @@ function slotHtml(run, S, key, D) {
   let h = "";
   if (key === "stand") h = frameHtml(S.stand, v ? 1 : 0, 0, 0);
   else if (key === "crown") h = v ? frameHtml(S.sCrown, 0, 0, 0) : "";
-  else if (key === "snow") h = v ? frameHtml(D.kind === "church" ? S.churchSnow : S.sCrownSnow, 0, 0, 0) : "";
+  else if (key === "snow") h = v && (D.kind === "church" || D.crown) ? frameHtml(D.kind === "church" ? S.churchSnow : S.sCrownSnow, 0, 0, 0) : "";
   else if (key === "ribbons") h = D.crown ? frameHtml(S.sRibbons, D.wind * 2, 0, 0) : "";
   else if (key === "glow") h = v && D.crown ? steadyGlowHtml(64, SW, (CROWN_AT[1] + 12) * 2, { opacity: 0.35 }) : "";
   else if (key === "lamp") h = v ? steadyGlowHtml(70, (FRAME_AT[0] + 11) * 2, 24, { opacity: 0.4 }) : "";
@@ -443,22 +465,29 @@ function slotHtml(run, S, key, D) {
 }
 // The ribbons flutter at the wind's pace (none when limp).
 function flutter(run, root, D) {
-  const el = root.querySelector('[data-slot="ribbons"] img');
+  const all = root.querySelectorAll('[data-slot="ribbons"] img'), el = all[all.length - 1]; // the newest, while a swap fades
   if (el && D.wind > 0 && D.crown) run.loop(el, sprites().sRibbons.w, WIND_SWAY[D.wind].ms * 2, 2, D.wind * 2);
 }
+// The slots drawn from another's value: the crown's snow, ribbons and glow
+// come and go with the crown.
+const WITH = { crown: ["snow", "ribbons", "glow"] };
+// A slot's new picture fades in over the old one, which goes only once the
+// new one is fully there (fading out after it, where the new covers less).
 async function swap(run, d, key, v, ms = 500) {
   if (!d || d.dead || run.dead) return false;
   if (d.data[key] === v) return true;
   d.data[key] = v;
-  const S = sprites(), o = { duration: ms, easing: "ease-in-out", fill: "forwards" }, fades = [];
+  const S = sprites(), fades = [], keys = d.data.kind === "stand" ? [key, ...(WITH[key] || [])] : [key];
   for (const b of DECOR.state === "shown" ? boxesOf(d) : []) {
-    const old = b.el.querySelector(`[data-slot="${key}"]`);
-    if (!old) continue;
-    old.insertAdjacentHTML("afterend", slotHtml(run, S, key, d.data));
-    const nu = old.nextElementSibling;
-    if (key === "ribbons" || key === "crown") flutter(run, b.el, d.data);
-    fades.push(run.fx(nu, [{ opacity: 0 }, { opacity: 1 }], o).finished.catch(() => {}));
-    fades.push(run.fx(old, [{ opacity: 1 }, { opacity: 0 }], o).finished.then(() => old.remove(), () => old.remove()));
+    for (const k of keys) {
+      const olds = [...b.el.querySelectorAll(`[data-slot="${k}"]`)], last = olds[olds.length - 1];
+      if (!last) continue;
+      last.insertAdjacentHTML("afterend", slotHtml(run, S, k, d.data));
+      const nu = last.nextElementSibling;
+      if (k === "ribbons") flutter(run, b.el, d.data);
+      fades.push(run.fx(nu, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out", fill: "both" }).finished.catch(() => {}));
+      for (const old of olds) fades.push(run.fx(old, [{ opacity: 1 }, { opacity: 0 }], { duration: Math.round(ms / 2), delay: ms, easing: "ease-in-out", fill: "both" }).finished.then(() => old.remove(), () => old.remove()));
+    }
   }
   if (!fades.length) DECOR.redraw(d);
   await Promise.all(fades);
@@ -473,14 +502,16 @@ const DECO = {
   church: { id: "church", w: KW, h: KH, need: KW * 2 + 60, room: KH * 2 + 6, slots: CHURCH_SLOTS },
   wagon: { id: "wagon", w: WW + 2, h: WH + 2, need: WW * 2 + 40, room: WH * 2 + 6, slots: ["wagon"] },
 };
-function decoOn(run, kind, data) {
+// wide: wider cards to try first (the stand before the wagon has come: room for its drive).
+function decoOn(run, kind, data, wide = []) {
   const H = run.ed, S = sprites(), spec = DECO[kind];
   const have = H.deco[kind];
   if (have && !have.dead && firstBox(have)) return have;
   if (have && !have.dead) DECOR.retire(have);
   const cards = DECOR.forDecor(run.owner), own = ownCard(run), avoid = Object.entries(H.deco).filter(([k, d]) => k !== kind && d && !d.dead && firstBox(d)).map(([, d]) => firstBox(d).card.el);
   const sp = { w: spec.w * 2, up: spec.h * 2 };
-  const c = pickCard(cards, spec.need, { room: spec.room, own, spot: sp, avoid }) || pickCard(cards, spec.w * 2 + 8, { room: spec.room, own, spot: sp, avoid });
+  let c = null;
+  for (const need of [...wide, spec.need, spec.w * 2 + 8]) if (!c) c = pickCard(cards, need, { room: spec.room, own, spot: sp, avoid });
   if (!c) return (H.deco[kind] = null);
   H.deco[kind] = run.decorate({
     id: spec.id, zone: "centre-top", at: 0.5, inset: 8, sink: 2, w: spec.w * 2, h: spec.h * 2, pick: onCardEl(c.el),
@@ -550,12 +581,18 @@ const W = (X, k) => X.S[k].w;
 const noRoom = (X) => { X.out.noroom = true; return true; };
 const BEATS = {
   // the small hours of the Saturday: the last sheaf brought and leaned with the others
+  // (three stand there; she leans the barley in as the fourth, and it is seen standing with them)
   sheaf: async (X) => {
-    const b = X.box, bay = bayX(X, 1), w1 = person(X, "w1", { indoor: true, carry: "armful" });
-    await stepIn(X, w1, bay, -1);
+    const { run } = X, bring = X.P.sheaves === SHEAVES_THREE, bay = bayX(X, 1), w1 = person(X, "w1", { indoor: true, ...(bring ? { carry: "barley" } : {}) });
+    await stepIn(X, w1, bay, 1);
     await hold(X, w1, F.reach, 900, 1);
-    handsFree(w1);
-    await swap(X.run, X.d, "sheaves", 0, 700);
+    if (bring) {
+      const held = w1.el.querySelector('img[data-look="carried"]');
+      if (held) run.fx(held, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: "forwards" });
+      mark(X.D, marked(X.D.st, "sheaf"));
+      if (!(await swap(run, X.d, "sheaves", 0, 700))) return false;
+      handsFree(w1);
+    }
     await hold(X, w1, F.look, 1600, -1);
     nod(X.run, w1);
     await $(X.C.wait(1500));
@@ -567,13 +604,13 @@ const BEATS = {
     await Promise.all([stepIn(X, w1, bayX(X, 0), 1), C.wait(400).then((ok) => ok && stepIn(X, w2, bayX(X, 1), -1))]);
     if (P.youth) await youthBrings(X, "armful");
     const a = P.arches;
-    for (let p = 1; p <= 4; p++) {
+    for (let p = (P.part | 0) + 1; p <= 4; p++) {
       await hold(X, w2, F.reach, 500, -1);
       await $(C.toss(X.S.ears, 0, { x: w2.x + 6, y: w2.y - 20 }, { x: w1.x + 10, y: w1.y - 22 }, 14, 600));
       C.pose(w2, F.stand, -1);
       await hold(X, w1, F.reach, 500, 1);
+      mark(X.D, marked(X.D.st, "bind", { arches: a, part: p })); // this step seen; the fourth finishes the arch
       if (!(await swap(run, d, "frame", p < 4 ? stageOf(a, p) : stageOf(a + 1), 450))) return false;
-      if (p === 1) mark(X.D, marked(X.D.st, "bind", P)); // the arch is under way: seen
       if (p === 2 && !(await swap(run, d, "sheaves", Math.min(4, a + 1), 600))) return false;
       C.pose(w1, F.stand, 1);
       await $(C.wait(500));
@@ -635,7 +672,7 @@ const BEATS = {
     const { C, run } = X, w2 = person(X, "w2", { indoor: true });
     await stepIn(X, w2, bayX(X, 1), -1);
     for (let i = 0; i < 3; i++) { await hold(X, w2, F.hold, 700, i % 2 ? 1 : -1); const p = X.at(40 + i * 2, 31); puff(run, p.x, p.y, { n: 2, spread: 4, colour: "#d6a53a" }); }
-    carry(X, w2, "loaves");
+    carry(X, w2, "earBasket");
     await hold(X, w2, F.look, 1800, -1);
     await $(C.wait(1000));
     return fadeAway(X, w2);
@@ -662,8 +699,8 @@ const BEATS = {
     const f = s1 && person(X, "farmer"), w = s2 && person(X, "w1");
     await Promise.all([f && stepIn(X, f, s1.x, s1.d), w && C.wait(500).then((ok) => ok && stepIn(X, w, s2.x, s2.d))]);
     if (f) await hold(X, f, F.reach, 1000, s1.d);
-    await swap(run, X.d, "wagon", WF.stand, 900);
     mark(X.D, marked(X.D.st, "deck"));
+    await swap(run, X.d, "wagon", X.P.tarp ? WF.tarpStand : WF.stand, 900); // the garland hung, under the tarpaulin's edge in rain
     if (f) C.pose(f, F.stand, s1.d);
     if (w) { await hold(X, w, F.reach, 1000, s2.d); C.pose(w, F.look, s2.d); }
     await $(C.wait(1800));
@@ -709,16 +746,23 @@ const BEATS = {
   },
   // the afternoon in turn: the farmer leads the cow up on its short rope; it nods its wreathed head
   cow: async (X) => {
-    const { C, run } = X, cw = W(X, "cow"), fw = W(X, "farmer");
-    const pair = cw + fw - 8, s0 = spots(X, X.near, [pair + 16], X.side)[0];
-    if (!s0) return BEATS.visit(X);
-    const d = s0.d, s = { x: s0.x + d * 8, d }, cowX = s.x - (d * fw) / 2 + (d * 4), farmerX = cowX + d * (cw / 2 + fw / 2 - 10);
+    const { C, run } = X, cw = W(X, "cow"), fw = W(X, "farmer"), gap = cw / 2 + fw / 2 - 10, pair = cw + fw - 8;
+    const lo = Math.min(X.L.x0, X.L.x1), hi = Math.max(X.L.x0, X.L.x1);
+    // a stop beside the crown on either side, walked to from that side's end
+    // of the card, the farmer a rope's length ahead; the way in must be clear
+    const ways = [1, -1].map((side) => spots(X, X.near, [pair + 16], side)[0]).filter(Boolean).map((s0) => {
+      const d = s0.d, cowX = s0.x + d * 8 - (d * fw) / 2 + d * 4, farmerX = cowX + d * gap, cow0 = d > 0 ? lo + cw / 2 : hi - cw / 2;
+      const a = d > 0 ? cow0 - cw / 2 : farmerX - fw / 2, b = d > 0 ? farmerX + fw / 2 : cow0 + cw / 2; // all the pair covers on the way
+      const clear = X.boxes.every((q) => q.x1 + 4 <= a || q.x0 - 4 >= b);
+      return { d, cowX, farmerX, cow0, far0: cow0 + d * gap, way: (cowX - cow0) * d, clear };
+    }).filter((w) => w.clear && w.way >= 66).sort((p, q) => q.way - p.way);
+    if (!ways.length) return noRoom(X); // too short a way in: the pair walks along the bottom of the screen
+    const { d, cowX, farmerX, cow0, far0 } = ways[0];
     const cowA = C.actor(X.S.cow, "cow", { speed: 22, cycle: 900, n: 4, dress: (el) => LOOKS.dress(run, el, X.look, { strips: { snow: X.S.cowSnow }, glow: 0, sweat: false }) });
     const f = person(X, "farmer", { speed: 22 });
-    // they come in walking, slowly, from the near end of their own stretch
-    const back = d * -16;
-    C.place(cowA, cowX + back, X.L.y, d); C.place(f, farmerX + back, X.L.y, d);
-    await Promise.all([C.move(cowA.el, [{ ...C.at(cowA, cowX + back, X.L.y), opacity: 0 }, { ...C.at(cowA, cowX + back, X.L.y), opacity: 1 }], 700), C.move(f.el, [{ ...C.at(f, farmerX + back, X.L.y), opacity: 0 }, { ...C.at(f, farmerX + back, X.L.y), opacity: 1 }], 700)]);
+    // they come on together at the card's end and walk in at the cow's pace
+    C.place(cowA, cow0, X.L.y, d); C.place(f, far0, X.L.y, d);
+    await Promise.all([C.move(cowA.el, [{ ...C.at(cowA, cow0, X.L.y), opacity: 0 }, { ...C.at(cowA, cow0, X.L.y), opacity: 1 }], 600), C.move(f.el, [{ ...C.at(f, far0, X.L.y), opacity: 0 }, { ...C.at(f, far0, X.L.y), opacity: 1 }], 600)]);
     await Promise.all([C.walk(cowA, X.L, cowX), C.walk(f, X.L, farmerX)]);
     C.pose(cowA, 6, d); C.pose(f, F.stand, -d);
     await $(C.wait(800));
@@ -766,43 +810,54 @@ async function youthBrings(X, key, to) {
   await $(C.wait(600));
   return fadeAway(X, y);
 }
-// The wagon rolls in along the stand's card and stops short of the stand
-// (never over it); the crown is lifted across to the woman waiting on the
-// stand's other side and settles on the stand; the wagon fades out.
+// The wagon rolls on at the end of the stand's card (fading in as it comes
+// onto the card), drives along it and stops short of the stand (never over
+// it); the crown is lifted across to the villager waiting on the stand's
+// other side and settles on the stand; the wagon fades out. With too short a
+// drive on that card it goes by along the bottom of the screen instead, and
+// the crown is set up on the stand as it passes.
+const DRIVE = { min: 90, ms: 3500, speed: 26 };
 async function procession(X) {
-  const { C, run, S, d: stand, L } = X, b = X.box, wagonW = S.wagon.w;
-  const lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1), roomL = b.x - lo, roomR = hi - (b.x + b.w);
-  const from = roomL >= roomR ? -1 : 1, room = Math.max(roomL, roomR);
-  const v = C.actor(S.wagon, "wagon", { n: 2, cycle: 640, speed: 34, dress: (el) => LOOKS.dress(run, el, X.look, { strips: { snow: S.wagonSnow }, glow: 0, sweat: false }) });
-  const tarp = X.P.tarp, F0 = tarp ? WF.tarp : WF.roll, d = -from; // it drives towards the stand
-  const helperSide = from < 0 ? b.x + b.w + 4 + W(X, "w2") / 2 : b.x - 4 - W(X, "w2") / 2;
-  const helperOk = helperSide - W(X, "w2") / 2 >= lo && helperSide + W(X, "w2") / 2 <= hi;
+  const { C, run, S, d: stand, L } = X, b = X.box, wagonW = S.wagon.w, c = L.c;
+  const cl = c ? c.l : Math.min(L.x0, L.x1), cr = c ? c.r : Math.max(L.x0, L.x1), lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1);
+  const from = b.x - cl >= cr - (b.x + b.w) ? -1 : 1, d = -from; // it drives towards the stand
+  const v = C.actor(S.wagon, "wagon", { n: 2, cycle: 640, speed: DRIVE.speed, dress: (el) => LOOKS.dress(run, el, X.look, { strips: { snow: S.wagonSnow }, glow: 0, sweat: false }) });
+  const tarp = X.P.tarp, F0 = tarp ? WF.tarp : WF.roll, F1 = tarp ? WF.folded : WF.empty; // driven, with the crown and after it
+  const helperSide = from < 0 ? b.x + b.w + 4 + W(X, "va") / 2 : b.x - 4 - W(X, "va") / 2;
+  const helperOk = helperSide - W(X, "va") / 2 >= lo && helperSide + W(X, "va") / 2 <= hi;
   const w2 = helperOk ? person(X, "va") : null;
   if (w2) await stepIn(X, w2, helperSide, from);
-  const lift = async (x) => {
-    C.pose(v, tarp ? WF.folded : WF.still, d);
-    if (w2) C.pose(w2, F.reach, from);
-    await $(C.toss(S.crown, 0, { x, y: L.y - 10 }, { x: b.x + (CROWN_AT[0] + CW / 2) * 2 + 1, y: b.y + (CROWN_AT[1] + CH) * 2 + 2 }, 26, 900));
-    await swap(run, stand, "crown", 1, 300);
-    DECOR.redraw(stand); // the ribbons and the glow come with it
-    mark(X.D, marked(X.D.st, "bring"));
+  const set = async (ms) => {
+    mark(X.D, marked(X.D.st, "bring")); // the crown is on its stand: seen
+    const ok = await swap(run, stand, "crown", 1, ms); // the snow, the ribbons and the glow come with it
     if (w2) C.pose(w2, F.look, from);
-    return true;
+    return ok;
   };
-  if (room >= wagonW + 10) {
-    const x0 = from < 0 ? lo + wagonW / 2 - 18 : hi - wagonW / 2 + 18, x1 = from < 0 ? b.x - 6 - wagonW / 2 : b.x + b.w + 6 + wagonW / 2;
-    C.place(v, x0, L.y, d); C.pose(v, F0, d);
-    await $(C.move(v.el, [{ ...C.at(v, x0, L.y), opacity: 0 }, { ...C.at(v, x0, L.y), opacity: 1 }], 600));
-    C.cycle(v, F0, 2, 640, d);
-    v.x = x0;
-    await $(C.move(v.el, [C.at(v, x0, L.y), C.at(v, x1, L.y)], Math.max(600, (Math.abs(x1 - x0) / 30) * 1000)));
+  // the drive: from the card's end, part of the wagon past it while it fades in, to the stop
+  const enter = Math.round(wagonW * 0.4), x0 = from < 0 ? cl - enter + wagonW / 2 : cr + enter - wagonW / 2, x1 = from < 0 ? b.x - 6 - wagonW / 2 : b.x + b.w + 6 + wagonW / 2;
+  const way = (x1 - x0) * d;
+  if (way >= DRIVE.min) {
+    const ms = Math.max(DRIVE.ms, (way / DRIVE.speed) * 1000);
+    C.place(v, x0, L.y, d); C.cycle(v, F0, 2, 640, d);
+    await $(C.move(v.el, [{ ...C.at(v, x0, L.y), opacity: 0 }, { ...C.at(v, x0 + d * enter, L.y), opacity: 1, offset: enter / way }, { ...C.at(v, x1, L.y), opacity: 1 }], ms));
     v.x = x1;
-    C.pose(v, tarp ? F0 : WF.stand, d);
+    C.pose(v, F0, d); // stopped, the farmer still at the wheel
     await $(C.wait(800));
-    await lift(x1 - d * 16);
+    C.pose(v, F1, d);
+    if (w2) C.pose(w2, F.reach, from);
+    await $(C.toss(S.crown, 0, { x: x1 - d * 16, y: L.y - 10 }, { x: b.x + (CROWN_AT[0] + CW / 2) * 2 + 1, y: b.y + (CROWN_AT[1] + CH) * 2 + 2 }, 26, 900));
+    await $(set(300));
   } else {
-    // no room on the stand's card: the wagon goes by along the bottom of the screen and the crown is set up
-    await Promise.all([C.stroll(v, from > 0 ? -1 : 1, 9000), C.wait(5000).then(async (ok) => { if (!ok) return false; await swap(run, stand, "crown", 1, 900); DECOR.redraw(stand); mark(X.D, marked(X.D.st, "bring")); if (w2) C.pose(w2, F.look, from); return true; })]);
+    // along the bottom of the screen, under the tarpaulin in rain; once the
+    // crown is on its stand the wagon rolls on empty
+    const dir = from > 0 ? -1 : 1, go = C.stroll(v, dir, 9000);
+    C.cycle(v, F0, 2, 640, dir);
+    await Promise.all([go, C.wait(5000).then(async (ok) => {
+      if (!ok) return false;
+      C.cycle(v, F1, 2, 640, dir);
+      if (w2) C.pose(w2, F.reach, from);
+      return set(900);
+    })]);
   }
   await $(C.wait(1800));
   await Promise.all([fadeAway(X, v, 900), w2 && C.wait(400).then((ok) => ok && fadeAway(X, w2))]);
@@ -828,8 +883,8 @@ async function gifts(X) {
     C.pose(a, -1, sp[i].d);
     await $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, door, a.y), opacity: 0 }], 900));
     a.x = door;
+    mark(X.D, marked(X.D.st, "carry", { heap: X.P.heap + i })); // this basket set in: seen
     if (!(await swap(run, ch, "heap", Math.min(4, X.P.heap + i + 1), 700))) return false;
-    if (i === 0) mark(X.D, marked(X.D.st, "carry", X.P));
     await $(C.wait(700));
     handsFree(a);
     await $(C.move(a.el, [{ ...C.at(a, door, a.y), opacity: 0 }, { ...C.at(a, edge, a.y), opacity: 1 }], 900));
@@ -843,7 +898,7 @@ async function gifts(X) {
 
 // ---- without cards: along the bottom of the screen, one after another
 const STROLLS = {
-  sheaf: [["w1", "armful"]], bind: [["youth", "armful"]], trim: [["youth", "armful"]], flowers: [["youth", "flowers"]], tie: [["youth", "flowers"]], admire: [["w1"], ["w2"]], gather: [["w2", "loaves"]],
+  sheaf: [["w1", "barley"]], bind: [["youth", "armful"]], trim: [["youth", "armful"]], flowers: [["youth", "flowers"]], tie: [["youth", "flowers"]], admire: [["w1"], ["w2"]], gather: [["w2", "earBasket"]],
   check: [["farmer", "lantern"]], deck: [["farmer"], ["w1"]], ribbon: [["w1"]], bring: [["wagon"]], carry: [["va", "apples"], ["vb", "loaves"]], admireDay: [["va"], ["vb"]],
   visit: [["va", "apples"], ["child"]], cow: [["farmer"], ["cow"]], smooth: [["w1"]], home: [["vb"]],
 };
@@ -852,17 +907,30 @@ function stroll(X) {
   return castPass(run, { side, legs: null }, async (C) => {
     const X1 = { ...X, C, L: { y: innerHeight - 2 } };
     const list = STROLLS[P.beat] || [["va"]];
+    if (list.some(([k]) => k === "cow")) return pairStroll(X, C, side, 20000);
     const walk = (who, i) => {
       let a;
       if (who[0] === "wagon") a = C.actor(X.S.wagon, "wagon", { n: 2, cycle: 640 });
-      else if (who[0] === "cow") a = C.actor(X.S.cow, "cow", { n: 4, cycle: 900, dress: (el) => LOOKS.dress(run, el, X.look, { strips: { snow: X.S.cowSnow }, glow: 0, sweat: false }) });
       else a = person(X1, who[0], who[1] && who[1] !== "lantern" ? { carry: who[1] } : {});
       if (who[0] === "wagon" && P.tarp) a.carry = WF.tarp;
       if (who[1] === "lantern") { a.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(56, a.w / 2 + 10, a.h * 0.55, { opacity: 0.5 })); run.wear(a.el, X.S.lantern, a.w / 2 + 5, 18, "lantern"); }
-      return C.wait(i * (who[0] === "cow" ? 1400 : 3200)).then((ok) => ok && C.stroll(a, side, who[0] === "wagon" ? 14000 : who[0] === "cow" ? 22000 : 13000));
+      return C.wait(i * 3200).then((ok) => ok && C.stroll(a, side, who[0] === "wagon" ? 14000 : 13000));
     };
     return Promise.all(list.map(walk));
   });
+}
+
+// The farmer leading the cow along the bottom of the screen: one start, one
+// pace, the farmer a rope's length ahead (as on the cards).
+function pairStroll(X, C, d, ms) {
+  const { run, S, look } = X;
+  const cow = C.actor(S.cow, "cow", { n: 4, cycle: 900, dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.cowSnow }, glow: 0, sweat: false }) });
+  const f = person({ ...X, C, L: { y: innerHeight - 2 } }, "farmer");
+  const cw = cow.w, fw = f.w, wide = cw + fw - 10; // the pair, the rope's 10 px overlap
+  // each one's left edge inside the pair: the cow behind, the farmer ahead
+  const off = new Map(d > 0 ? [[cow, 0], [f, cw - 10]] : [[f, 0], [cow, fw - 10]]);
+  const at = (a, u) => ({ transform: `translate(calc(${u * 100}vw + ${Math.round(off.get(a) - (1 - u) * wide)}px),calc(100vh - ${a.h}px))` });
+  return Promise.all([cow, f].map((a) => { C.pose(a, -1, d); return C.move(a.el, d > 0 ? [at(a, 0), at(a, 1)] : [at(a, 1), at(a, 0)], ms); }));
 }
 
 // ---- one sequence
@@ -880,15 +948,16 @@ async function erntedank(run, ctx) {
     if (!keep.includes(k) && H.deco[k] && !H.deco[k].dead) { DECOR.retire(H.deco[k]); H.deco[k] = null; }
   }
   if (lead) {
-    main = decoOn(run, "shed", { shed: wx.snow ? 1 : 0, frame: stageOf(P.arches), sheaves: P.used, lamp: wx.lit && ctx.phase === "night" ? 1 : 0 });
-    if (main) await prime(run, main, { shed: wx.snow ? 1 : 0, frame: P.ribbons ? 18 : P.flowers ? 17 : stageOf(P.arches), sheaves: P.used, lamp: ctx.phase === "night" ? 1 : 0 });
+    const frame = P.ribbons ? 18 : P.flowers ? 17 : stageOf(P.arches, P.part | 0);
+    main = decoOn(run, "shed", { shed: wx.snow ? 1 : 0, frame, sheaves: P.sheaves, lamp: wx.lit && ctx.phase === "night" ? 1 : 0 });
+    if (main) await prime(run, main, { shed: wx.snow ? 1 : 0, frame, sheaves: P.sheaves, lamp: ctx.phase === "night" ? 1 : 0 });
   } else if (P.scene === "wagon") {
-    const f = P.tarp ? WF.tarp : P.garland ? WF.stand : WF.bare;
+    const f = P.tarp ? (P.garland ? WF.tarpStand : WF.tarpBare) : P.garland ? WF.stand : WF.bare; // parked: the seat empty
     main = decoOn(run, "wagon", { wagon: f, snow: wx.snow });
     if (main) await prime(run, main, { wagon: f, snow: wx.snow });
   } else {
     const st = { stand: wx.wet ? 1 : 0, crown: P.arrived ? 1 : 0, snow: wx.snow ? 1 : 0, ribbons: 1, glow: wx.lit ? 1 : 0, wind: wx.wind };
-    main = decoOn(run, "stand", { ...st, crown: st.crown });
+    main = decoOn(run, "stand", st, P.arrived ? [] : [Math.round(2 * (100 + S.wagon.w) + SW * 2), 300]);
     if (main) await prime(run, main, st);
     const cs = { church: P.shut ? 2 : wx.lit ? 1 : 0, heap: P.shut ? 0 : P.heap, snow: wx.snow ? 1 : 0 };
     church = decoOn(run, "church", cs);
@@ -929,7 +998,7 @@ defineSeason({
     decor: { name: "the harvest crown", id: "crown", min: 1 },
   },
   internals: {
-    ART, ED_PAL, PEOPLE, COW, WAGON, WF, F, ARCHES, FRAME_STAGES, HEAP, RIBBONS, CW, CH, SW, SH, HW, HH, KW, KH, DOOR, SHEAF_X, FRAME_AT, CROWN_AT, BEATS, STROLLS, DECO,
+    ART, ED_PAL, PEOPLE, COW, WAGON, WF, F, ARCHES, SHEAVES_THREE, DRIVE, FRAME_STAGES, HEAP, RIBBONS, CW, CH, SW, SH, HW, HH, KW, KH, DOOR, SHEAF_X, FRAME_AT, CROWN_AT, BEATS, STROLLS, DECO,
     sprites, plan, marked, weatherOf, freeSpot, crownRows, ribbons, archPts, inRing, churchRows, heapRows, standRows, shedRows, sheaves, wagon, cow, stageOf, outline,
   },
 });

@@ -57,9 +57,28 @@ describe("Erntedank", () => {
     await install(p);
     await until(p, () => __slots("crown") && __slots("crown").crown === 0, null, 15000);
     await until(p, () => __seen("wagon").length === 1, null, 20000);
+    // it drives a readable way (along its card, or along the bottom of the screen) before the crown is set up
+    const way = await p.evaluate(async () => {
+      let lo = Infinity, hi = -Infinity;
+      for (let t = 0; t < 15000 && __slots("crown").crown !== 1; t += 100) {
+        for (const a of __seen("wagon")) { const r = a.getBoundingClientRect(); lo = Math.min(lo, r.left); hi = Math.max(hi, r.left); }
+        await __sleep(100);
+      }
+      return hi - lo;
+    });
+    assert.ok(way >= 80, `the wagon drove ${Math.round(way)} px`);
     await until(p, () => __slots("crown").crown === 1, null, 30000);
     await until(p, () => __slots("church") && __slots("church").heap >= 1, null, 60000);
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning", rising: true }), timeout: 150000 });
+
+  h.test("the Sunday morning in snow: no snow on the empty stand; it comes with the crown", async (p) => {
+    await install(p);
+    const snow = () => p.evaluate(() => !!T.decor("crown").pop().querySelector('[data-slot="snow"] img'));
+    await until(p, () => __slots("crown") && __slots("crown").crown === 0, null, 15000);
+    assert.equal(await snow(), false);
+    await until(p, () => __slots("crown").crown === 1, null, 40000);
+    await until(p, () => !!T.decor("crown").pop().querySelector('[data-slot="snow"] img'), null, 5000);
+  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "morning", rising: true, temperature: -1 }), timeout: 120000 });
 
   h.test("the Sunday afternoon: the crown with its ribbons fluttering, visitors beside it and never on it", async (p) => {
     await install(p);

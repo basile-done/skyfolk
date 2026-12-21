@@ -1,6 +1,6 @@
 {
   "id": "erntedank-de",
-  "summary": "Erntedank, harvest thanksgiving, is kept on the first Sunday in October by Catholic and Protestant parishes across Germany. The churches are dressed with fruit, grain and vegetables, and a harvest crown stands in the church or on the village square: a wreath of grain with four arches rising to meet in the middle, trimmed with flowers and broad coloured ribbons. The day gives thanks for the harvest and recalls how much a good year depends on nature.",
+  "summary": "Erntedank, harvest thanksgiving, is usually kept on the first Sunday in October by Catholic and Protestant parishes across Germany. The churches are dressed with fruit, grain and vegetables, and a harvest crown stands in the church or on the village square: a wreath of grain with four arches rising to meet in the middle, trimmed with flowers and broad coloured ribbons. The day gives thanks for the harvest and recalls how much a good year depends on nature.",
   "days": [
     {
       "match": { "part": "lead" },
@@ -37,6 +37,7 @@
     { "publisher": "Sonntagsblatt", "title": "Erntedank 2026: wann wir feiern und was das Fest bedeutet", "url": "https://www.sonntagsblatt.de/artikel/kultur/erntedank-2026-wann-wir-feiern-und-was-das-fest-bedeutet" },
     { "publisher": "Planet Wissen", "title": "Erntedank", "url": "https://www.planet-wissen.de/gesellschaft/landwirtschaft/geschichte_der_landwirtschaft/pwieerntedank100.html" },
     { "publisher": "Kindermissionswerk Die Sternsinger", "title": "Wir basteln eine Erntekrone", "url": "https://www.sternsinger.de/fileadmin/bildung/Dokumente/vorschule/2023/2023_1_KITA_Erntekrone.pdf" },
-    { "publisher": "Wikipedia", "title": "Erntedankfest", "url": "https://de.wikipedia.org/wiki/Erntedankfest" }
+    { "publisher": "Wikipedia", "title": "Erntedankfest", "url": "https://de.wikipedia.org/wiki/Erntedankfest" },
+    { "publisher": "Wikipedia", "title": "Erntekrone", "url": "https://de.wikipedia.org/wiki/Erntekrone" }
   ]
 }

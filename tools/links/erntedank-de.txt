@@ -9,6 +9,8 @@ Sunday, small hours: the wagon with the crown, the farmer's steady lantern | ern
 Sunday, dawn: the garland hung along the wagon | erntedank-de:day,sunny,dawn,9
 Sunday, morning: the wagon brings the crown to its stand on the square | erntedank-de:day,sunny,morning,14
 Sunday, morning, rain: the tarpaulin over the crown, the stand under a small roof | erntedank-de:day,rainy,morning,11
+Sunday, morning, snow: the stand bare until the crown comes, then snow on its arches | erntedank-de:day,snowy,morning,-1
+Sunday, dawn, rain: the garland hung, the tarpaulin stays on | erntedank-de:day,rainy,dawn,9
 Sunday, afternoon: a parent and child at the crown, the church heaped with produce | erntedank-de:day,sunny,afternoon,18
 Sunday, afternoon, windy: the ribbons streaming | erntedank-de:day,windy,afternoon,15
 Sunday, afternoon, snow: snow on the arches and the church roof | erntedank-de:day,snowy,afternoon,-1

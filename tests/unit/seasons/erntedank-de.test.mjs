@@ -67,12 +67,24 @@ describe("the crown", () => {
     for (const s of I.FRAME_STAGES.slice(0, 17)) { const n = straw(I.crownRows(s)); assert.ok(n >= last, JSON.stringify(s)); last = n; }
     assert.ok(I.crownRows({ arches: 0 }).join("").includes("q"), "the bare wire");
   });
-  test("the ribbons answer the wind: limp, lifting, streaming, hard; four colours, never black, red and gold together", () => {
+  test("the ribbons answer the wind: limp, lifting, streaming, hard; four plain mixed colours, none dark and none gold", () => {
     const frames = [0, 1, 2, 3].map((w) => I.ribbons(w, 0).join("|"));
     assert.equal(new Set(frames).size, 4);
     const cols = I.RIBBONS.map(([, c]) => I.ED_PAL[c]);
     assert.equal(new Set(cols).size, 4);
-    assert.ok(!cols.includes("#000000"));
+    for (const hex of cols) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      assert.ok(Math.max(r, g, b) >= 0x60, `${hex}: not dark`);
+      assert.ok(!(r > g && g > b && g / r > 0.55), `${hex}: not gold`);
+    }
+  });
+  test("on the wagon the ribbons trail behind it (the wagon faces right)", () => {
+    const rows = I.WAGON[I.WF.roll];
+    const xs = (y, ch) => [...rows[y]].map((c, x) => (c === ch ? x : -1)).filter((x) => x >= 0);
+    // each ribbon seen at its knot and at its end below the bed (the wheels hide some ends)
+    const both = I.RIBBONS.map(([, ch]) => [xs(20, ch), xs(25, ch)]).filter(([t, l]) => t.length && l.length);
+    assert.ok(both.length >= 2);
+    for (const [top, low] of both) assert.ok(Math.min(...low) < Math.min(...top), "the end lies further back than the knot");
   });
 });
 
@@ -98,19 +110,37 @@ describe("the story", () => {
       });
     }
   });
-  test("binding marks one more arch; a full frame trims or brings flowers", () => {
+  test("binding marks each step as it is seen, the arch at its fourth; a full frame trims or brings flowers", () => {
     const m = cells(LEAD)[2], p = plan(m, {});
     assert.equal(p.beat, "bind");
-    const st = I.marked({}, p.beat, p);
+    let st = {};
+    for (const part of [1, 2, 3]) {
+      st = I.marked(st, p.beat, { arches: p.arches, part });
+      assert.deepEqual([plan(m, st).arches, plan(m, st).part, plan(m, st).beat], [1, part, "bind"], `step ${part}: the arch not yet counted`);
+    }
+    assert.equal(plan(m, st).used, 2, "the sheaf used from the second step on");
+    st = I.marked(st, p.beat, { arches: p.arches, part: 4 });
     assert.equal(plan(m, st).arches, 2);
+    assert.equal(plan(m, st).part, 0);
     assert.equal(plan(m, st).beat, "trim");
     assert.equal(plan(cells(LEAD)[3], { arches: 4 }).beat, "flowers");
+  });
+  test("the small hours open with three sheaves; the fourth stands once it has been brought", () => {
+    const c = cells(LEAD)[0];
+    assert.equal(plan(c).sheaves, I.SHEAVES_THREE);
+    assert.equal(plan(c, I.marked({}, "sheaf")).sheaves, 0);
+    assert.equal(I.ART.sheaves.frames.length, I.SHEAVES_THREE + 1);
+    const three = I.ART.sheaves.frames[I.SHEAVES_THREE].join(""), four = I.ART.sheaves.frames[0].join("");
+    assert.ok(four.includes("4") && !three.includes("4"), "the barley is the missing one");
+    assert.ok(I.ART.barley.frames[0].join("").includes("4"), "she carries a barley sheaf");
   });
   test("the produce in the church only grows, and the crown stays on the square once brought", () => {
     const m = cells()[2];
     let st = I.marked({}, "bring");
     let last = 0;
-    for (let i = 0; i < 3; i++) { const p = plan(m, st); assert.ok(p.heap >= last); last = p.heap; st = I.marked(st, p.beat, p); }
+    // two baskets a sequence, each marked as it is set in
+    for (let i = 0; i < 3; i++) { const p = plan(m, st); assert.ok(p.heap >= last); last = p.heap; for (const k of [0, 1]) st = I.marked(st, p.beat, { heap: p.heap + k }); }
+    assert.equal(I.marked({ heap: 1 }, "carry", { heap: 1 }).heap, 2, "one basket, one more");
     assert.equal(last, 4);
     for (const c of cells().slice(3)) assert.equal(plan(c).arrived, true);
   });
@@ -132,6 +162,21 @@ describe("the story", () => {
     for (const part of [LEAD, {}]) for (const f of FAMILIES) for (const band of ["freezing", "mild", "hot"]) for (const c of cells({ ...part, family: f, band })) {
       for (const n of [0, 1]) { const p = plan(c, {}, n); assert.ok(I.BEATS[p.beat] || p.beat === "admire", `${p.beat}`); assert.ok(I.STROLLS[p.beat === "admire" && c.part === "day" ? "admireDay" : p.beat], `stroll ${p.beat}`); }
     }
+  });
+});
+
+describe("the wagon", () => {
+  const seat = (f) => I.WAGON[f].slice(11, 13).some((r) => r.slice(25, 34).includes("9"));
+  test("the farmer is on the seat only while it drives; parked, the seat is empty", () => {
+    for (const f of [I.WF.roll, I.WF.roll + 1, I.WF.empty, I.WF.empty + 1, I.WF.tarp, I.WF.tarp + 1, I.WF.folded, I.WF.folded + 1]) assert.ok(seat(f), `driven ${f}`);
+    for (const f of [I.WF.stand, I.WF.bare, I.WF.still, I.WF.tarpBare, I.WF.tarpStand]) assert.ok(!seat(f), `parked ${f}`);
+  });
+  test("in rain the parked wagon keeps its tarpaulin, before the garland and after it", () => {
+    const garland = (f) => I.WAGON[f][22].includes("e"), tarp = (f) => I.WAGON[f].join("").includes("P");
+    assert.deepEqual([tarp(I.WF.tarpBare), garland(I.WF.tarpBare)], [true, false]);
+    assert.deepEqual([tarp(I.WF.tarpStand), garland(I.WF.tarpStand)], [true, true]);
+    assert.deepEqual([tarp(I.WF.bare), garland(I.WF.bare), garland(I.WF.stand)], [false, false, true]);
+    assert.equal(I.WAGON.length, I.WF.tarpStand + 1);
   });
 });
 
