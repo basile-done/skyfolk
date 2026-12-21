@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ensureMainTestBuild, writeMainTestBuild, mainTestInputs, writeFiles, INPUTS_FILE, ROOT, SRC, SELFTEST } from "../../dev/build.mjs";
+import { ensureMainTestBuild, writeMainTestBuild, mainTestInputs, writeFiles, INPUTS_FILE, LOCAL_IMPORT, ROOT, SRC, SELFTEST } from "../../dev/build.mjs";
 
 // A temporary src/ and build folder, and a stand-in build of that src/.
 function rig() {
@@ -103,7 +103,39 @@ describe("the main test build, reused while its inputs are unchanged", () => {
     walk(SRC);
     want.push(SELFTEST, path.join(ROOT, "package.json"), path.join(ROOT, "dev", "build.mjs"), path.join(ROOT, "dev", "builder-digest.mjs"));
     for (const f of want) assert.ok(got.has(f), `${path.relative(ROOT, f)} is an input`);
-    // every local module the build code imports, read from its import lines
-    for (const f of ["dev/build.mjs", "dev/builder-digest.mjs"]) for (const m of fs.readFileSync(path.join(ROOT, f), "utf8").matchAll(/^import .* from "(\.[^"]+)";$/gm)) assert.ok(got.has(path.resolve(ROOT, path.dirname(f), m[1])), `${m[1]}, imported by ${f}`);
+    // every relative path written anywhere in the build code is an input
+    const code = [...got].filter((f) => f.endsWith(".mjs"));
+    for (const f of code) for (const m of fs.readFileSync(f, "utf8").matchAll(/["'](\.{1,2}\/[^"']+)["']/g)) assert.ok(got.has(path.resolve(path.dirname(f), m[1])), `${m[1]}, named in ${path.relative(ROOT, f)}`);
+  });
+
+  test("every form of a local import is found", () => {
+    const text = 'import a from "./a.mjs";\nimport {\n  b,\n} from \'./b.mjs\';\nexport { c } from "../c.mjs";\nimport "./d.mjs";\nconst e = await import("./e.mjs");\nimport fs from "node:fs";\n';
+    assert.deepEqual([...text.matchAll(LOCAL_IMPORT)].map((m) => m[1] || m[2] || m[3]), ["./a.mjs", "./b.mjs", "../c.mjs", "./d.mjs", "./e.mjs"]);
+  });
+
+  test("an edit made and undone while the build runs leaves no stamp", (t) => {
+    const r = rig();
+    t.after(r.done);
+    const file = path.join(r.src, "core.js"), text = fs.readFileSync(file, "utf8");
+    const put = (d) => { fs.writeFileSync(file, "const A = 2;\n"); const fl = r.files(); writeFiles(d, fl); fs.writeFileSync(file, text); fs.utimesSync(file, new Date(), new Date(Date.now() + 5000)); return fl; };
+    writeMainTestBuild({ ...r.o, put });
+    assert.ok(!fs.existsSync(path.join(r.dir, INPUTS_FILE)), "no stamp over files of the edited text");
+    assert.equal(r.ensure(), true);
+    r.current();
+  });
+
+  test("a stamp without the core, or naming a folder, is not trusted", (t) => {
+    const r = rig();
+    t.after(r.done);
+    r.ensure();
+    const stamp = path.join(r.dir, INPUTS_FILE), s = JSON.parse(fs.readFileSync(stamp, "utf8"));
+    delete s.files["skyfolk.js"];
+    fs.writeFileSync(stamp, JSON.stringify(s));
+    assert.equal(r.ensure(), true, "no core in the stamp");
+    const s2 = JSON.parse(fs.readFileSync(stamp, "utf8"));
+    fs.mkdirSync(path.join(r.dir, "sub"));
+    s2.files.sub = "x";
+    fs.writeFileSync(stamp, JSON.stringify(s2));
+    assert.equal(r.ensure(), true, "a folder in the stamp");
   });
 });

@@ -743,6 +743,9 @@ const sha = (data) => crypto.createHash("sha256").update(data).digest("hex");
 // What the main test build depends on: every file of src/, the self-test
 // it copies, package.json, and this file with the local modules it imports
 // (absolute paths).
+// A local module named by an import or export line (multi-line too), a bare
+// import or an import() call.
+export const LOCAL_IMPORT = /^\s*(?:import|export)\b[^;]*?\bfrom\s*["'](\.{1,2}\/[^"']+)["']|^\s*import\s*["'](\.{1,2}\/[^"']+)["']|\bimport\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)/gm;
 export function mainTestInputs() {
   const files = [], walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) walk(path.join(d, e.name)); else files.push(path.join(d, e.name));
@@ -751,11 +754,14 @@ export function mainTestInputs() {
   const code = [], add = (f) => {
     if (code.includes(f)) return;
     code.push(f);
-    for (const m of fs.readFileSync(f, "utf8").matchAll(/^import\b[^;]*?\bfrom\s+"(\.{1,2}\/[^"]+)"/gm)) add(path.resolve(path.dirname(f), m[1]));
+    for (const m of fs.readFileSync(f, "utf8").matchAll(LOCAL_IMPORT)) add(path.resolve(path.dirname(f), m[1] || m[2] || m[3]));
   };
   add(fileURLToPath(import.meta.url));
   return [...files, SELFTEST, path.join(ROOT, "package.json"), ...code];
 }
+// Each input's size and time of change: an edit made and undone while the
+// build ran hashes the same, but leaves another time.
+const touched = (files) => files.map((f) => { const st = fs.statSync(f); return `${f}\0${st.size}\0${st.mtimeMs}`; }).sort().join("\n");
 // One hash of files: each one's path from the repository and content.
 export function inputHash(files) {
   const h = crypto.createHash("sha256");
@@ -763,27 +769,33 @@ export function inputHash(files) {
   return h.digest("hex");
 }
 // Does dir hold the main test build of these inputs, as its stamp says?
+// Any read error (a file gone between the walk and the hash, a stamp entry
+// that is a folder) means not fresh.
 export function mainTestBuildFresh({ dir = TEST_BUILD, inputs = mainTestInputs } = {}) {
-  let s;
-  try { s = JSON.parse(fs.readFileSync(path.join(dir, INPUTS_FILE), "utf8")); } catch { return false; }
-  if (!s || typeof s.files !== "object" || !s.files || !Object.hasOwn(s.files, path.basename(OUT)) || s.inputs !== inputHash(inputs())) return false;
-  for (const [n, h] of Object.entries(s.files)) if (!fs.existsSync(path.join(dir, n)) || sha(fs.readFileSync(path.join(dir, n))) !== h) return false;
-  const ours = builtBy("release");
-  return fs.readdirSync(dir).every((n) => !ours(n) || Object.hasOwn(s.files, n));
+  try {
+    const s = JSON.parse(fs.readFileSync(path.join(dir, INPUTS_FILE), "utf8"));
+    if (!s || typeof s.files !== "object" || !s.files || !Object.hasOwn(s.files, path.basename(OUT)) || s.inputs !== inputHash(inputs())) return false;
+    for (const [n, h] of Object.entries(s.files)) if (!fs.existsSync(path.join(dir, n)) || sha(fs.readFileSync(path.join(dir, n))) !== h) return false;
+    const ours = builtBy("release");
+    return fs.readdirSync(dir).every((n) => !ours(n) || Object.hasOwn(s.files, n));
+  } catch { return false; }
 }
 // Only tests/.build/skyfolk.js and its files: all that the review tools
-// load, a third of the time of writeTestBuilds(). The stamp goes first, is
-// written after the files, and only when the inputs hashed the same before
-// and after the build (an edit during the build leaves none). dir, inputs
+// load, a third of the time of writeTestBuilds(). The stamp is removed
+// first and written after the files, only when the inputs hashed the same
+// and kept their sizes and times of change from before the build to after
+// (an edit during the build, even one undone, leaves none). dir, inputs
 // and put (dir → the files written): the tests. → the core's path.
 export function writeMainTestBuild({ dir = TEST_BUILD, inputs = mainTestInputs, put = (d) => putFiles(d, {}) } = {}) {
   const stamp = path.join(dir, INPUTS_FILE);
   fs.rmSync(stamp, { force: true });
-  const before = inputHash(inputs()), files = put(dir);
-  if (inputHash(inputs()) === before) write(stamp, `${JSON.stringify({ inputs: before, files: Object.fromEntries(files.map((f) => [f.name, sha(f.text)])) }, null, 1)}\n`);
+  const list = inputs(), was = touched(list), before = inputHash(list), files = put(dir), now = inputs();
+  if (touched(now) === was && inputHash(now) === before) write(stamp, `${JSON.stringify({ inputs: before, files: Object.fromEntries(files.map((f) => [f.name, sha(f.text)])) }, null, 1)}\n`);
   return path.join(dir, files[0].name);
 }
 // The main test build, written only when it is not fresh → { main, built }.
+// The check and the use are not one step: a writer in another process can
+// still change the files a run is about to load (never so that a stamp lies).
 export function ensureMainTestBuild(o = {}) {
   if (mainTestBuildFresh(o)) return { main: path.join(o.dir || TEST_BUILD, path.basename(OUT)), built: false };
   return { main: writeMainTestBuild(o), built: true };
