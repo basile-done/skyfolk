@@ -1,0 +1,62 @@
+{
+  "id": "osterbrunnen-de",
+  "summary": "In villages in Franconian Switzerland in Bavaria, people dress the village well for Easter with garlands of garden green bound on iron frames, usually in the shape of a crown, and hang hundreds of painted, blown and varnished eggs on them while the water runs underneath. Whether it gives thanks for water or was made to draw visitors is not settled; the eggs have only hung there since after 1945. Formerly people believed that water drawn in silence on Easter morning could heal and protect.",
+  "days": [
+    { "match": { "part": "lead", "toDay": 2 },
+      "title": "Good Friday: the dressed well stands still",
+      "phases": { "small": "lantern", "dawn": "quiet", "morning": "quiet", "afternoon": "quiet", "dusk": "quiet", "night": "lantern" } },
+    { "match": { "part": "lead", "toDay": 1 },
+      "title": "Holy Saturday: the keeper tidies the garland",
+      "phases": { "small": "lantern", "dawn": "tidy", "morning": "tidyvisit", "afternoon": "tidyvisit", "dusk": "tidy", "night": "lantern" } },
+    { "match": { "part": "day" },
+      "title": "Easter Sunday: a family looks at the crown",
+      "phases": { "small": "lantern", "dawn": "family", "morning": "family", "afternoon": "family", "dusk": "family", "night": "lantern" } },
+    { "match": { "part": "after", "fromDay": 1 },
+      "title": "The day after Easter: a couple at the well",
+      "phases": { "small": "lantern", "dawn": "couple", "morning": "couple", "afternoon": "couple", "dusk": "couple", "night": "lantern" } },
+    { "match": { "part": "after", "fromDay": 2 },
+      "title": "Two days after Easter: a family at the well",
+      "phases": { "small": "lantern", "dawn": "family", "morning": "family", "afternoon": "family", "dusk": "family", "night": "lantern" } },
+    { "match": { "part": "after", "fromDay": 3 },
+      "title": "Three days after Easter: a lone visitor on their own",
+      "phases": { "small": "lantern", "dawn": "solo", "morning": "solo", "afternoon": "solo", "dusk": "solo", "night": "lantern" } },
+    { "match": { "part": "after", "fromDay": 4 },
+      "title": "Four days after Easter: two neighbours meet at the well",
+      "phases": { "small": "lantern", "dawn": "neighbours", "morning": "neighbours", "afternoon": "neighbours", "dusk": "neighbours", "night": "lantern" } },
+    { "match": { "part": "after", "fromDay": 5 },
+      "title": "Five days after Easter: a couple at the well",
+      "phases": { "small": "lantern", "dawn": "couple", "morning": "couple", "afternoon": "couple", "dusk": "couple", "night": "lantern" } },
+    { "match": { "part": "after", "fromDay": 6 },
+      "title": "Six days after Easter: a family at the well",
+      "phases": { "small": "lantern", "dawn": "family", "morning": "family", "afternoon": "family", "dusk": "family", "night": "lantern" } },
+    { "match": { "part": "after", "fromDay": 7 },
+      "title": "Seven days after Easter: a lone visitor on their own",
+      "phases": { "small": "lantern", "dawn": "solo", "morning": "solo", "afternoon": "solo", "dusk": "solo", "night": "lantern" } }
+  ],
+  "scenes": {
+    "lantern": "In the small hours and at night the keeper comes by the dressed well with a lantern, stops beside the basin, bends down towards the running water or looks up at the crown, and then goes on. The crown of green arches hung with painted eggs stands over the running water all the while. The keeper's night round is the show's own.",
+    "quiet": "On Good Friday the dressed well stands still and quiet: a crown of green arches strung with painted eggs over the basin, water running from the spout, and the keeper beside it looking at the water and up at the crown. The keeper is the show's own. No visitors come; the well stands dressed for the whole window.",
+    "tidy": "On Holy Saturday the keeper reaches up to straighten an egg string on the crown; the string was already in place, and his touch changes nothing. The last tidy before Easter is the show's own.",
+    "tidyvisit": "On Holy Saturday a visitor stands still beside the well and watches while the keeper reaches up to tidy an egg string on the crown. The well stands fully dressed throughout, water running under the eggs. The visit and the tidy are the show's own.",
+    "couple": "A couple walks up to the dressed well and stands looking up at its crown of green arches hung with painted eggs, the keeper beside the basin gesturing to the garland, while the water runs below. The wells draw visitors from village to village. This couple's visit is the show's own.",
+    "family": "A family walks up to the dressed well and stands looking up at the crown, the child pointing at the lowest egg strings by day; at dawn and dusk the grown-ups look without the child. The keeper stands by the basin. The wells draw visitors. This family's visit is the show's own.",
+    "solo": "One visitor on their own walks up and looks at the crown and the running water, then, where the card has room, walks out and in again to look a second time, from the other side or stepping back on the same side, never passing through the well or the keeper; where no visible step fits there is no second look. The keeper stays beside the basin. The wells draw visitors who travel to see them. This lone visit is the show's own.",
+    "neighbours": "Two neighbours meet at the dressed well and stand looking up at the eggs; the keeper stands by. In Franconian Switzerland nearly every village dresses its well for Easter, and visitors travel from village to village to see them. This meeting is the show's own."
+  },
+  "weather": {
+    "clear": "In clear weather the water glints in the basin and a breeze moves the egg strings on the crown a little.",
+    "partly": "In bright intervals the water glints in the basin and the egg strings move a little in the breeze.",
+    "cloudy": "Under cloud the well and the visit are unchanged.",
+    "rain": "In rain the garland looks darker and wetter, beads stand on the eggs and crown, drips hang at the basin rim and the stream runs fuller; the keeper and visitors still come under umbrellas and look.",
+    "storm": "In a storm everyone hurries under an umbrella and the egg strings on the crown swing widest.",
+    "snow": "In snow a white layer lies on the crown and the basin rim and on the figures' heads, and the well still stands dressed with its water running.",
+    "fog": "In fog a soft glow halos every figure while the well, its eggs and its running water stay as they are.",
+    "freezing": "When it freezes hard, breath puffs show at the figures' mouths; nothing else changes.",
+    "hot": "In heat the figures wear their sunglasses; the well and its water are unchanged."
+  },
+  "sources": [
+    { "publisher": "evangelisch.de", "title": "11.000 bunte Eier: Ostertradition ehrt das Wasser", "url": "https://www.evangelisch.de/inhalte/228310/26-03-2024/11000-bunte-eier-ostertradition-ehrt-das-wasser" },
+    { "publisher": "Wikipedia", "title": "Osterbrunnen", "url": "https://de.wikipedia.org/wiki/Osterbrunnen" },
+    { "publisher": "Sonntagsblatt", "title": "Die Tradition der Osterbrunnen: das steckt hinter dem Brauch", "url": "https://sonntagsblatt.de/artikel/glaube/die-tradition-der-osterbrunnen-das-steckt-hinter-dem-brauch" }
+  ]
+}
