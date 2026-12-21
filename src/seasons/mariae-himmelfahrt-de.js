@@ -369,33 +369,32 @@ function layHearth(run, S, st, el) {
     zone: "centre-top", at: 0.5, inset: 8, sink: 2, grow: (b) => fadeIn(b, 900),
   });
 }
-const live = (d) => d && !d.dead && !d.leaving;
 // A scene that finds no room on its card: the sequence strolls along the bottom edge instead.
 const NOROOM = Object.freeze({ noroom: true });
-const drop = (st, k) => { if (live(st[k])) DECOR.retire(st[k]); st[k] = null; };
+const unlay = (st, k) => { if (propLive(st[k], true)) DECOR.retire(st[k]); st[k] = null; };
 function setup(run, S, P, st) {
   const own = ownCard(run), cards = blankFirst(byTop(DECOR.forDecor(run.owner), (c) => c.width >= 170 && c.el !== own), { w: 90, up: 56 });
   const els = cards.map((c) => c.el);
   if (!st.roles || [st.roles.main, ...st.roles.herbs].some((e) => e && !els.includes(e))) {
-    ["house", "church", "hearth"].forEach((k) => drop(st, k));
-    (st.tufts || []).forEach((t) => live(t.d) && DECOR.retire(t.d));
+    ["house", "church", "hearth"].forEach((k) => unlay(st, k));
+    (st.tufts || []).forEach((t) => propLive(t.d, true) && DECOR.retire(t.d));
     st.tufts = null;
     st.roles = rolesOf(cards);
   }
   const R = st.roles, one = R.herbs[0] === R.main;
   const herbs = P.part === "lead" && (["dew", "gather"].includes(P.scene) || !one);
   const wantHouse = R.main && !["first", "church"].includes(P.scene) && !(one && ["dew", "gather"].includes(P.scene));
-  if (wantHouse && !live(st.house)) layHouse(run, S, st, R.main);
-  if (!wantHouse) drop(st, "house");
-  if (R.main && ["first", "church"].includes(P.scene)) { if (!live(st.church)) layChurch(run, S, st, R.main); } else drop(st, "church");
+  if (wantHouse && !propLive(st.house, true)) layHouse(run, S, st, R.main);
+  if (!wantHouse) unlay(st, "house");
+  if (R.main && ["first", "church"].includes(P.scene)) { if (!propLive(st.church, true)) layChurch(run, S, st, R.main); } else unlay(st, "church");
   if (herbs && R.main && !st.tufts) layTufts(run, S, st, P, R.herbs);
-  if (!herbs && st.tufts) { st.tufts.forEach((t) => live(t.d) && DECOR.retire(t.d)); st.tufts = null; }
-  if (P.hearth && R.hearth && R.hearth !== R.main) { if (!live(st.hearth)) layHearth(run, S, st, R.hearth); } else drop(st, "hearth");
-  if (live(st.house)) {
+  if (!herbs && st.tufts) { st.tufts.forEach((t) => propLive(t.d, true) && DECOR.retire(t.d)); st.tufts = null; }
+  if (P.hearth && R.hearth && R.hearth !== R.main) { if (!propLive(st.hearth, true)) layHearth(run, S, st, R.hearth); } else unlay(st, "hearth");
+  if (propLive(st.house, true)) {
     Object.assign(st.house.data, { jug: P.jug, big: true, bind: -1, hung: P.hung, dry: P.dry, pinch: false, basket: P.basket, lamp: P.lamp });
     DECOR.redraw(st.house);
   }
-  if (live(st.church)) setDecor(st.church, "priest", true);
+  if (propLive(st.church, true)) setDecor(st.church, "priest", true);
   if (st.tufts) st.tufts.forEach((t) => { if (t.s.frame !== T_PICKED) spotFrame(t.d, t.s, P.tufts); });
 }
 
@@ -435,11 +434,11 @@ const handPt = (m) => { const [hx, hy] = m.hands[m.f] || m.hands[F.still]; const
 const fadeInAt = (X, m, L, x, d, f) => { X.C.place(m.a, x, L.y, d); pose(X, m, f, d); return $(X.C.move(m.a.el, [{ ...X.C.at(m.a, x, L.y), opacity: 0 }, { ...X.C.at(m.a, x, L.y), opacity: 1 }], 700)); };
 const fadeOutAt = (X, m, ms = 700) => $(X.C.move(m.a.el, [{ ...X.C.at(m.a, m.a.x, m.a.y), opacity: 1 }, { ...X.C.at(m.a, m.a.x, m.a.y), opacity: 0 }], ms));
 // Off the card the way that is free: a step outward and a hop down, faded.
-const leave = (X, m, L, dir) => $(routeStepOut({ C: X.C, L }, m.a, dir, 8));
+const goOut = (X, m, L, dir) => $(routeStepOut({ C: X.C, L }, m.a, dir, 8));
 const hold = async (X, m, f, ms, d) => { pose(X, m, f, d); return $(X.C.wait(ms)); };
 // The leg of the card a decoration stands on, and its box as { x0, x1, side }.
 function siteOf(run, d) {
-  const b = live(d) && firstBox(d);
+  const b = propLive(d, true) && firstBox(d);
   if (!b) return null;
   const c = DECOR.forPass(run.owner).find((k) => k.el === b.card.el) || b.card;
   return { b: { x0: b.x, x1: b.x + b.w }, side: b.side || 1, box: b, c, L: { c, x0: c.l + 4, x1: c.r - 4, y: c.top - (c.cap ? 2 : 0) } };
@@ -462,7 +461,7 @@ async function atHouse(X, beat) {
   await $(fadeInAt(X, go[0], L, spots[0], face, P.carry ? F.still : F.stand));
   if (go[1]) await $(fadeInAt(X, go[1], L, spots[1], face, P.carry ? F.still : F.stand));
   await LOOKS.within(go.map((m) => m.a.el), () => beat(go, site, spots));
-  for (const m of go.slice().reverse()) await leave(X, m, L, first.s);
+  for (const m of go.slice().reverse()) await goOut(X, m, L, first.s);
   return true;
 }
 async function pinch(X, m, site) {
@@ -482,7 +481,7 @@ async function pinch(X, m, site) {
   await $(C.toss(S.pinch, 0, from, to, 12, 700));
   emberSmoke(run, st.hearth, { n: 1, spread: 4 });
   await hold(X, m, F.still, 3000);
-  await leave(X, m, H.L, spot.s);
+  await goOut(X, m, H.L, spot.s);
   return true;
 }
 const SCENES = {
@@ -616,7 +615,7 @@ const SCENES = {
 // Picking: n tufts in all by the end of the sequence, each from its free
 // side; a tuft in the way is never crossed (fade out, drop in beyond).
 async function gather(X, n) {
-  const { C, P, st, run, S } = X, list = (st.tufts || []).filter((t) => live(t.d));
+  const { C, P, st, run, S } = X, list = (st.tufts || []).filter((t) => propLive(t.d, true));
   if (!list.length) throw NOROOM;
   const m = person(X, "woman");
   let picked = P.picked;
@@ -649,7 +648,7 @@ async function gather(X, n) {
     await visit(t);
     if (at) await hold(X, m, F.look, 1500);
   } else for (const t of todo) await visit(t);
-  if (at) await leave(X, m, at.L, at.s);
+  if (at) await goOut(X, m, at.L, at.s);
   return true;
 }
 // The church: the walkers come over the cards to the priest at the door,
@@ -733,7 +732,7 @@ async function play(run, ctx) {
   const look = LOOKS.of(ctx, indoor ? { indoor: true } : {}), outLook = LOOKS.of(ctx);
   const obst = [];
   const X0 = { run, S, ctx, P, st, D, side, look, obst };
-  const hasSite = (P.scene === "dew" || P.scene === "gather") ? st.tufts && st.tufts.some((t) => live(t.d)) : ["first", "church"].includes(P.scene) ? live(st.church) : live(st.house);
+  const hasSite = (P.scene === "dew" || P.scene === "gather") ? st.tufts && st.tufts.some((t) => propLive(t.d, true)) : ["first", "church"].includes(P.scene) ? propLive(st.church, true) : propLive(st.house, true);
   if (!hasSite || !DECOR.forPass(run.owner).length) await stroll({ ...X0, look: outLook });
   else {
     await run.sleep(700);
