@@ -24,6 +24,12 @@ More of the Germany calendar:
   crown and painted eggs) and **Osterräderlauf** (Lügde in North
   Rhine-Westphalia; Holy Saturday and Easter Sunday: the burning wheels
   rolled down the hill).
+- Regional, in summer: **Fronleichnam** (Baden-Württemberg, Bavaria,
+  Hesse, North Rhine-Westphalia, Rhineland-Palatinate and Saarland; Corpus
+  Christi and the day before: petals sorted by colour, a carpet of flowers
+  laid at sunrise, the procession crossing it) and **Friedensfest**
+  (Augsburg in Bavaria; 8 August: the long table on the square, the food
+  shared, the children's living peace sign).
 - **Eisheilige** (11 to 15 May, and the 16th): the show of the Dutch
   IJsheiligen on the German dates. Nationwide.
 - Regional: **Kindertag** (1 June; the eastern states) and
@@ -37,7 +43,7 @@ More of the Germany calendar:
   once. If a calendar file is missing, that calendar's holidays do not
   play (one line in the browser console); the sky and the everyday shows
   carry on.
-- Manual install: eight new show files and eleven about files
+- Manual install: ten new show files and thirteen about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js`), and the seven new
   calendar files (`skyfolk-calendar-<calendar>.js`: france, germany,
   netherlands, portugal, romania, serbia, usa). Copy every `.js` file of
