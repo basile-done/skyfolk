@@ -79,6 +79,7 @@
 // (skyfolk-calendar-<calendar>.js: its version, its calendar, the facts as
 // the default export; splitFacts), a holiday in two calendars in both. The
 // core loads them when it needs them (CALENDARS, core/85-loader.js).
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -518,7 +519,8 @@ export const CALENDAR_PREFIX = { release: "skyfolk-calendar-", dev: "skyfolk-dev
 export const isCalendarFile = (name, prefix = "") => /^skyfolk(-dev)?-calendar-[a-z][a-z0-9-]*\.js$/.test(name) && name.startsWith(prefix);
 // The show, helper, about and calendar files of the same build as these files
 // (a release build leaves a dev build's files alone, and the reverse).
-const mine = (files) => { const ch = files[0] && files[0].channel; return (n) => !!ch && (isShowFile(n, SHOW_PREFIX[ch]) || isHelperFile(n, HELPER_PREFIX[ch]) || isAboutFile(n, ABOUT_PREFIX[ch]) || isCalendarFile(n, CALENDAR_PREFIX[ch])); };
+const builtBy = (ch) => (n) => !!ch && (isShowFile(n, SHOW_PREFIX[ch]) || isHelperFile(n, HELPER_PREFIX[ch]) || isAboutFile(n, ABOUT_PREFIX[ch]) || isCalendarFile(n, CALENDAR_PREFIX[ch]));
+const mine = (files) => builtBy(files[0] && files[0].channel);
 
 // The calendar facts of a build split between the core and the calendar
 // files (docs/DECISIONS.md, "Show files") → { core, calendars }: core, the
@@ -687,16 +689,16 @@ const keep = (file, text) => { if (!fs.existsSync(file) || fs.readFileSync(file,
 // build that this one no longer has. → the paths written.
 export function writeFiles(dir, files) {
   for (const f of files) keep(path.join(dir, f.name), f.text);
-  const want = new Set(files.map((f) => f.name)), own = mine(files);
-  if (fs.existsSync(dir)) for (const n of fs.readdirSync(dir)) if (own(n) && !want.has(n)) fs.rmSync(path.join(dir, n), { force: true });
+  const want = new Set(files.map((f) => f.name)), ours = mine(files);
+  if (fs.existsSync(dir)) for (const n of fs.readdirSync(dir)) if (ours(n) && !want.has(n)) fs.rmSync(path.join(dir, n), { force: true });
   return files.map((f) => path.join(dir, f.name));
 }
 // What differs between dir and a build's files: [] when dir holds exactly them
 // (plus files that are not built, such as the self-test).
 export function staleFiles(dir, files) {
   const bad = files.filter((f) => !fs.existsSync(path.join(dir, f.name)) || fs.readFileSync(path.join(dir, f.name), "utf8") !== f.text).map((f) => f.name);
-  const want = new Set(files.map((f) => f.name)), own = mine(files);
-  if (fs.existsSync(dir)) for (const n of fs.readdirSync(dir)) if (own(n) && !want.has(n)) bad.push(`${n} (not built any more)`);
+  const want = new Set(files.map((f) => f.name)), ours = mine(files);
+  if (fs.existsSync(dir)) for (const n of fs.readdirSync(dir)) if (ours(n) && !want.has(n)) bad.push(`${n} (not built any more)`);
   return bad;
 }
 
@@ -719,15 +721,73 @@ export function writeDev(dir = DEV_DIR, stamp = gitStamp()) {
 //                                      test builds do not depend on git
 export const TEST_BUILD = path.join(ROOT, "tests", ".build");
 export const TEST_STAMP = "+test";
-const putTestBuild = (dir, opts) => {
-  const [main] = writeFiles(dir, buildFiles(opts));
-  keep(path.join(dir, "skyfolk-selftest.js"), read(SELFTEST));
-  return main;
+// A test build into dir → its files as written ({ name, text }, the core
+// first, the self-test's copy last).
+const putFiles = (dir, opts) => {
+  const files = buildFiles(opts), selftest = { name: "skyfolk-selftest.js", text: read(SELFTEST) };
+  writeFiles(dir, files);
+  keep(path.join(dir, selftest.name), selftest.text);
+  return [...files, selftest];
 };
+const putTestBuild = (dir, opts) => path.join(dir, putFiles(dir, opts)[0].name);
+
+// The main test build is written again only when what it reads changed
+// (tools/shoot.mjs, tools/readme-shots.mjs: about half a minute a run).
+// Its stamp, <dir>/.inputs.json, holds the hash of its inputs and of each
+// file written. It is trusted only while the inputs hash the same, each of
+// those files is on disk unchanged and no other show, helper or about file
+// of the release is there, so files left by any other writer of the folder
+// are built again, never reused.
+export const INPUTS_FILE = ".inputs.json";
+const sha = (data) => crypto.createHash("sha256").update(data).digest("hex");
+// What the main test build depends on: every file of src/, the self-test
+// it copies, package.json, and this file with the local modules it imports
+// (absolute paths).
+export function mainTestInputs() {
+  const files = [], walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) walk(path.join(d, e.name)); else files.push(path.join(d, e.name));
+  };
+  walk(SRC);
+  const code = [], add = (f) => {
+    if (code.includes(f)) return;
+    code.push(f);
+    for (const m of fs.readFileSync(f, "utf8").matchAll(/^import\b[^;]*?\bfrom\s+"(\.{1,2}\/[^"]+)"/gm)) add(path.resolve(path.dirname(f), m[1]));
+  };
+  add(fileURLToPath(import.meta.url));
+  return [...files, SELFTEST, path.join(ROOT, "package.json"), ...code];
+}
+// One hash of files: each one's path from the repository and content.
+export function inputHash(files) {
+  const h = crypto.createHash("sha256");
+  for (const f of [...files].sort()) h.update(`${path.relative(ROOT, f).split(path.sep).join("/")}\0${sha(fs.readFileSync(f))}\n`);
+  return h.digest("hex");
+}
+// Does dir hold the main test build of these inputs, as its stamp says?
+export function mainTestBuildFresh({ dir = TEST_BUILD, inputs = mainTestInputs } = {}) {
+  let s;
+  try { s = JSON.parse(fs.readFileSync(path.join(dir, INPUTS_FILE), "utf8")); } catch { return false; }
+  if (!s || typeof s.files !== "object" || !s.files || !Object.hasOwn(s.files, path.basename(OUT)) || s.inputs !== inputHash(inputs())) return false;
+  for (const [n, h] of Object.entries(s.files)) if (!fs.existsSync(path.join(dir, n)) || sha(fs.readFileSync(path.join(dir, n))) !== h) return false;
+  const ours = builtBy("release");
+  return fs.readdirSync(dir).every((n) => !ours(n) || Object.hasOwn(s.files, n));
+}
 // Only tests/.build/skyfolk.js and its files: all that the review tools
-// (tools/shoot.mjs, tools/readme-shots.mjs) load, a third of the time of
-// writeTestBuilds().
-export const writeMainTestBuild = () => putTestBuild(TEST_BUILD, {});
+// load, a third of the time of writeTestBuilds(). The stamp goes first, is
+// written after the files, and only when the inputs hashed the same before
+// and after the build (an edit during the build leaves none). dir, inputs
+// and put (dir → the files written): the tests. → the core's path.
+export function writeMainTestBuild({ dir = TEST_BUILD, inputs = mainTestInputs, put = (d) => putFiles(d, {}) } = {}) {
+  const stamp = path.join(dir, INPUTS_FILE);
+  fs.rmSync(stamp, { force: true });
+  const before = inputHash(inputs()), files = put(dir);
+  if (inputHash(inputs()) === before) write(stamp, `${JSON.stringify({ inputs: before, files: Object.fromEntries(files.map((f) => [f.name, sha(f.text)])) }, null, 1)}\n`);
+  return path.join(dir, files[0].name);
+}
+// The main test build, written only when it is not fresh → { main, built }.
+export function ensureMainTestBuild(o = {}) {
+  if (mainTestBuildFresh(o)) return { main: path.join(o.dir || TEST_BUILD, path.basename(OUT)), built: false };
+  return { main: writeMainTestBuild(o), built: true };
+}
 export function writeTestBuilds() {
   const put = putTestBuild;
   return {
