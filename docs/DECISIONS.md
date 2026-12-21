@@ -91,8 +91,13 @@ Not in the card (decided 7 December 2026): the moon phase in the sky, the zodiac
     visual editor when it opens (it lists every holiday) and the live
     self-test. The "what's on today" card loads the calendars of the card it
     reads. Nothing is requested with reduced motion, `seasonal: false` or a
-    hidden tab, as for a show file (the today card's text and the editor
-    excepted: they are read, not played).
+    hidden tab, as for a show file (the today card's text, not in a hidden
+    tab, and the editor excepted: they are read, not played); an address
+    preview naming a show no loaded file knows loads nothing by itself, a
+    card that may request files loads every file for it once. The
+    scheduler waits at most 8 seconds for a calendar file: after that the
+    sky and the everyday shows go on, and the file's holidays join when it
+    comes in.
   - **A holiday in two calendars** (Martinstag: Germany and the
     Netherlands) is in both files, and the core adds it once (by id): a card
     loads only the files of the calendars it follows, and the holiday must
@@ -103,8 +108,13 @@ Not in the card (decided 7 December 2026): the moon phase in the sky, the zodiac
   - **A calendar file that fails** leaves its holidays out: they do not
     play and are not listed, one console line names the file, and it is
     tried again with a show file's gaps. The sky and the everyday shows go
-    on; a file of another version is refused, like a show file. The page
-    never breaks.
+    on; a file of another version, or one that is not a valid calendar file,
+    is refused for the page's life (one console line for each file), and
+    none of its facts is taken. The editor says which calendars' holidays
+    could not be loaded, keeps the choices made for them (none is shown as
+    "not in this version"), and draws again when the file comes in. The page
+    never breaks. The one-file preview build (`dev/preview.html`) carries
+    every calendar fact itself and requests no calendar file.
 - **The order of the shows** in the core's list does not depend on which
   file came first: the shows by id, then the entries by id.
 - **Found next to the card:** same folder and same query string as
