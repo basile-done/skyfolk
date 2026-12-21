@@ -1,0 +1,84 @@
+{
+  "id": "fronleichnam-de",
+  "summary": "Fronleichnam, Corpus Christi, is a Catholic feast on the second Thursday after Whitsun and a public holiday in the south and west of Germany. A procession passes through decorated streets, and in some places its way is laid with a carpet of flowers. Helpers pluck and sort petals for days and lay the carpet at sunrise; young birches stand before the houses. The carpet lasts one morning: by evening it is gone.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "The day before: petals sorted, the main picture laid on boards",
+      "phases": {
+        "small": "sort",
+        "dawn": "sort",
+        "morning": "sort",
+        "afternoon": "sort",
+        "dusk": "boards",
+        "night": "boards"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Fronleichnam: the carpet laid at sunrise, the procession over it",
+      "phases": {
+        "small": null,
+        "dawn": "lay",
+        "morning": "procession",
+        "afternoon": null,
+        "dusk": null,
+        "night": null
+      }
+    }
+  ],
+  "scenes": {
+    "sort": "Helpers sit together plucking petals from stems and sorting them by colour into crates: red, pinks, yellow and white. In one town about twenty volunteers sat together doing this for days before the feast, with petals from their own gardens, neighbours and market traders.",
+    "boards": "In one town the main picture is laid out in petals on wooden boards on the evening before the feast. The show sets the boards outdoors, ready for the morning; helpers kneel beside the boards and press the last petals into the picture.",
+    "lay": "At sunrise helpers kneel beside a bed of cut grass framed with fern and let petals fall by the handful into pictures growing petal by petal: a heart, a cross, a lamb and a chalice with a host. Young birch trees in leaf stand at both ends of the way, put up by the householders.",
+    "procession": "Later in the morning the finished carpet lies complete and the procession crosses it: servers with hand bells ahead, the priest in a white cope (white is the show's choice among the festive colours) carrying the golden monstrance under a cloth canopy on four poles, and people behind walking over the petals the carpet was laid for."
+  },
+  "weather": {
+    "clear": "In clear weather the petals keep their bright colours on the green bed.",
+    "partly": "When the wind rises, two or three petals blow off the picture and a helper goes after one and brings it back.",
+    "cloudy": "Under cloud the laying and the procession go on as usual.",
+    "rain": "A tarpaulin on sticks stands over the working end of the carpet and over the boards, and the people behind the procession carry umbrellas; the laying goes on under it.",
+    "storm": "In a storm stray petals blow off the working picture, and the procession keeps its slow pace under the canopy.",
+    "snow": "Snow caps lie on the cards and a dusting of snow settles on the grass and ferns; the carpet is laid and crossed all the same.",
+    "fog": "A lantern is carried in somebody's hand and the colours of each new picture come up slowly in the mist.",
+    "exceptional": "In exceptional weather a tarpaulin stands over the work and the procession keeps its slow, even pace.",
+    "freezing": "In frost the makers breathe in the cold air as they work.",
+    "hot": "In heat the laying goes on from sunrise and the procession keeps its slow pace."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Fronleichnam",
+      "url": "https://de.wikipedia.org/wiki/Fronleichnam"
+    },
+    {
+      "publisher": "Schwäbische Zeitung",
+      "title": "In aller Herrgottsfrühe: so entsteht ein Blumenteppich an Fronleichnam",
+      "url": "https://www.schwaebische.de/regional/allgaeu/wangen/in-aller-herrgottsfruehe-so-entsteht-ein-blumenteppich-an-fronleichnam-3684125"
+    },
+    {
+      "publisher": "evangelisch.de",
+      "title": "Was feiern wir an Fronleichnam?",
+      "url": "https://www.evangelisch.de/inhalte/256040/03-06-2026/was-feiern-wir-fronleichnam"
+    },
+    {
+      "publisher": "Brauchwiki (Bayerischer Landesverein für Heimatpflege)",
+      "title": "Fronleichnam in Anhausen",
+      "url": "https://www.brauchwiki.de/fronleichnam-in-anhausen/"
+    },
+    {
+      "publisher": "Universität Innsbruck, Europäische Ethnologie",
+      "title": "Fronleichnam (database Feste und Bräuche)",
+      "url": "https://www.uibk.ac.at/de/geschichte-ekw/datenbanken/feste-und-braeuche/fronleichnam/"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Pluviale",
+      "url": "https://de.wikipedia.org/wiki/Pluviale"
+    }
+  ]
+}

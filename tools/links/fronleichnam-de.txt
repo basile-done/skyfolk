@@ -1,0 +1,17 @@
+Lead, small hours: two adults at the sorting table by lamplight | fronleichnam-de:lead,sunny,night,rising,cool,9
+Lead, dawn: crates of petals sorted by colour on the table | fronleichnam-de:lead,sunny,dawn,mild,11
+Lead, morning: the child plucking beside the helpers | fronleichnam-de:lead,partlycloudy,morning,mild,14
+Lead, afternoon: last sorting at the table, crates filling with petals | fronleichnam-de:lead,cloudy,afternoon,mild,17
+Lead, dusk: the picture laid out on boards outdoors | fronleichnam-de:lead,sunny,dusk,mild,15
+Lead, evening: the finished board picture by lamplight | fronleichnam-de:lead,clear-night,night,mild,13
+Day, dawn: petals trickling from a kneeling hand, the first picture growing | fronleichnam-de:day,sunny,dawn,mild,10
+Day, dawn in rain: tarpaulin over the working end, petals falling under it | fronleichnam-de:day,rainy,dawn,cool,9
+Day, dawn in wind: petals blow off, a helper fetches one back | fronleichnam-de:day,windy,dawn,mild,12
+Day, dawn in fog: colours coming up slowly on the grass bed | fronleichnam-de:day,fog,dawn,cool,8
+Day, morning: the servers, canopy group and followers crossing the finished carpet | fronleichnam-de:day,sunny,morning,mild,16
+Day, morning in rain: umbrellas behind the canopy, the crossing goes on | fronleichnam-de:day,rainy,morning,cool,10
+Day, morning in snow: decorated way in snow, slow even pace | fronleichnam-de:day,snowy,morning,freezing,-2
+Day, morning in heat: hot sun over the square, the procession crosses | fronleichnam-de:day,sunny,morning,hot,31
+Day, morning on a phone width: canopy group and a server on the card | fronleichnam-de:day,sunny,morning,mild,16
+The real date at dawn (27 May 2027) | fronleichnam-de,2027-05-27,sunny,dawn
+The real date in the morning (27 May 2027) | fronleichnam-de,2027-05-27,sunny,morning
