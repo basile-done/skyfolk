@@ -8,8 +8,8 @@
 // seen, a white cloth and a small plain cross, heaped with produce.
 //
 // The story, by part and time of day (plan() decides; the unit tests pin it):
-//   Saturday: the bare frame on a table under an open shed roof with four
-//     sheaves beside it; in the small hours a woman brings the last sheaf;
+//   Saturday: the bare frame on a table under an open shed roof with three
+//     sheaves beside it; in the small hours a woman brings the fourth;
 //     from dawn to the afternoon the arches are bound, one in a sequence,
 //     never more than the hour allows (one by dawn, two by the morning, four
 //     by the afternoon); at dusk the flowers and the four ribbons go on; in
@@ -198,6 +198,9 @@ function standRows(roof) {
   return outline(out(g));
 }
 const placeOn = (rows, w, h, [x, y]) => stamp(blank(w, h), rows, x, y);
+// Only the snow roofSnow lays on rows (a layer over the picture itself, so
+// what is drawn under it, lit or shut or heaped, still shows).
+const snowOnly = (rows, roof, from = 0) => roofSnow(rows, roof, from).map((r, y) => [...r].map((ch, x) => (ch === "n" && rows[y][x] !== "n" ? "n" : ".")).join(""));
 // ---- the shed (Saturday), 66 × 32: a flat open roof on two posts, the
 // frame on a low trestle (x 14-35), the bay between it and the sheaves
 // (x 38-47, where the second woman stands), the four sheaves (x 49-63).
@@ -350,14 +353,14 @@ const ART = {
   wagon: art(WAGON), wagonSnow: flat(snowTop(WAGON, { maxRow: 6 })),
   crown: art([crownRows({ arches: 4, flowers: true })]),
   sCrown: flat([placeOn(outline(placeOn(crownRows({ arches: 4, flowers: true }), CW + 2, CH + 2, [1, 1])), SW, SH, [CROWN_AT[0] - 1, CROWN_AT[1] - 1])]),
-  sCrownSnow: flat([placeOn(roofSnow(crownRows({ arches: 4, flowers: true }), "1234565FQny"), SW, SH, CROWN_AT)]),
+  sCrownSnow: flat([placeOn(snowOnly(crownRows({ arches: 4, flowers: true }), "1234565FQny"), SW, SH, CROWN_AT)]),
   sRibbons: flat([0, 1, 2, 3].flatMap((w) => [0, 1].map((f) => placeOn(ribbons(w, f), SW, SH, CROWN_AT)))),
   stand: flat([standRows(false), standRows(true)]),
   shed: flat([shedRows(false), shedRows(true)]),
   frame: flat(FRAME_STAGES.map(frameStage)),
   sheaves: flat([...[0, 1, 2, 3, 4].map(sheaves), threeSheaves()]),
   church: flat([outline(churchRows()), outline(churchRows({ lit: true })), outline(churchRows({ lit: true, shut: true }))]),
-  churchSnow: flat([roofSnow(churchRows(), "ZYk")]),
+  churchSnow: flat([snowOnly(churchRows(), "ZY", 3)]), // from row 3: under the cross, which stays bare
   heap: flat([0, 1, 2, 3, 4].map(heapRows)),
   apples: art([APPLES]), loaves: art([LOAVES]), earBasket: art([EARBASKET]), barley: art([BARLEY]), flowers: art([FLOWERS]), pumpkin: art([PUMPKIN]), armful: art([ARMFUL]), ears: art([EARS]), lantern: art([LANTERN]),
 };
@@ -542,7 +545,7 @@ function person(X, kind, o = {}) {
   const sp = S[kind], a = C.actor(sp, KIND[kind], {
     speed: (o.speed || (kid ? 46 : 40)) * k, cycle: 520 / k,
     dress: (el) => {
-      LOOKS.dress(run, el, look, { umbrella: o.carry ? null : kid ? [-2, -10] : [-3, -12], strips: { snow: S[kind + "Snow"] }, glow: 0, mouth: kid ? [6, 8] : [8, 9] });
+      LOOKS.dress(run, el, look, { umbrella: o.carry ? null : kid ? [0, -16] : [2, -12], strips: { snow: S[kind + "Snow"] }, glow: 0, mouth: kid ? [6, 8] : [8, 9] });
       if (look.glow && !o.noGlow) el.insertAdjacentHTML("afterbegin", steadyGlowHtml(kid ? 40 : 50, sp.w / 2 + 8, sp.h * 0.55, { opacity: 0.45 }));
     },
   });
@@ -648,10 +651,10 @@ const BEATS = {
     await Promise.all([stepIn(X, w1, bayX(X, 0), 1), C.wait(400).then((ok) => ok && stepIn(X, w2, bayX(X, 1), -1))]);
     await hold(X, w1, F.reach, 900, 1);
     if (!(await swap(run, d, "frame", 17, 700))) return false;
-    mark(X.D, marked(X.D.st, "tie"));
     C.pose(w1, F.stand, 1);
     await hold(X, w2, F.reach, 1100, -1);
     if (!(await swap(run, d, "frame", 18, 900))) return false;
+    mark(X.D, marked(X.D.st, "tie")); // the ribbons fully on: seen
     C.pose(w2, F.stand, -1);
     await $(C.hold([[w1, F.look, 1], [w2, F.look, -1]], 1800));
     nod(run, w1); nod(run, w2);
@@ -845,8 +848,12 @@ async function procession(X) {
     await $(C.wait(800));
     C.pose(v, F1, d);
     if (w2) C.pose(w2, F.reach, from);
-    await $(C.toss(S.crown, 0, { x: x1 - d * 16, y: L.y - 10 }, { x: b.x + (CROWN_AT[0] + CW / 2) * 2 + 1, y: b.y + (CROWN_AT[1] + CH) * 2 + 2 }, 26, 900));
-    await $(set(300));
+    // the flying crown stays where it lands until the stand's crown is fully there
+    const flown = await C.toss(S.crown, 0, { x: x1 - d * 16, y: L.y - 10 }, { x: b.x + (CROWN_AT[0] + CW / 2) * 2 + 1, y: b.y + (CROWN_AT[1] + CH) * 2 + 2 }, 26, 900, { keep: true });
+    await $(flown);
+    const ok = await set(300);
+    flown.remove();
+    await $(ok);
   } else {
     // along the bottom of the screen, under the tarpaulin in rain; once the
     // crown is on its stand the wagon rolls on empty

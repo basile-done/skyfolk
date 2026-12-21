@@ -18,5 +18,5 @@ Sunday, dusk: the crown lit on the quiet square, a ribbon smoothed | erntedank-d
 Sunday, evening: the church shut and lit, someone looks up at the crown | erntedank-de:day,clear-night,night,rising:0,9
 Sunday, fog: the crown's warm light, the church windows glowing | erntedank-de:day,fog,afternoon,8
 Sunday, storm: the crown under its roof, ribbons streaming, no cow | erntedank-de:day,lightning-rainy,afternoon,14
-Sunday, freezing: breath and a slip on the square | erntedank-de:day,clear-night,dusk,rising:0,freezing,-6
+Sunday, freezing: the walkers' breath shows on the quiet square | erntedank-de:day,clear-night,dusk,rising:0,freezing,-6
 Sunday, heat: the walkers sweat at the crown | erntedank-de:day,sunny,afternoon,hot,33

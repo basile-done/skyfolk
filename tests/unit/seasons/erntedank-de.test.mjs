@@ -191,6 +191,16 @@ describe("the weather", () => {
     assert.equal(w("partly", "windy").wind, 2);
     assert.equal(I.plan(ctx({ family: "rain", condition: "rainy", phase: "morning", rising: true })).tarp, true);
   });
+  test("snow on the church is only snow on its roofs: the cross bare, the door, the windows and the heap shown through it", () => {
+    const snow = I.ART.churchSnow.frames[0], church = I.churchRows();
+    assert.equal(snow.length, I.KH);
+    assert.ok(snow.join("").replace(/\./g, "").length > 0, "some snow");
+    assert.ok(/^[.n]+$/.test(snow.join("")), "nothing but snow in the layer");
+    for (let y = 0; y < 3; y++) assert.equal(snow[y].slice(11, 16), ".....", `the cross bare, row ${y}`);
+    for (let y = 0; y < I.KH; y++) for (let x = 0; x < I.KW; x++) if (snow[y][x] === "n") assert.ok("ZY".includes(church[y][x]), `snow only on the roof (${x}, ${y})`);
+    for (let y = I.DOOR.top; y < I.KH; y++) assert.equal(snow[y].slice(I.DOOR.x0, I.DOOR.x1 + 1), ".".repeat(I.DOOR.x1 - I.DOOR.x0 + 1), `the door and the heap uncovered, row ${y}`);
+    for (const k of [1, 2, 3, 4]) for (const [x, y] of I.HEAP[k]) assert.equal(snow[y][x], ".", `heap ${k} at (${x}, ${y})`);
+  });
 });
 
 describe("where figures stand", () => {
