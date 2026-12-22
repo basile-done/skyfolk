@@ -53,8 +53,9 @@ const BAND_PEAK = ["....kkkk......", "...NNNNNNk...."];
 const cap = (frames) => frames.map((f) => fr(f, { 0: BAND_PEAK[0], 1: BAND_PEAK[1] }));
 
 // The pretzel stick, 15 wide: states bare, half wound, wound, topped (pretzel
-// and egg), bitten, eaten (egg only), half a pretzel; × 4 ribbon winds.
-const PRETZEL = ["...PPP.PPP...", "..PQQPPPQQP..", ".PP..PPP..PP.", "PP...PPP...PP", "PP..PP.PP..PP", ".PPPP...PPPP.", "..PPPPPPPPP..", "....PPPPP...."];
+// and egg), bitten, eaten (egg only), half a pretzel; × 4 ribbon winds. The
+// pretzel is thin strands: the crossed ends on top, two open loops below.
+const PRETZEL = ["....PP...PP....", ".....PQ.QP.....", "......PQP......", ".....PQ.QP.....", "..PPPP...PPPP..", ".PQ..P...P..QP.", "PQ....P.P....QP", "PQ.....P.....QP", ".PQ...P.P...QP.", "..PPPP...PPPP.."];
 const STATE = { bare: 0, half: 1, wound: 2, topped: 3, bitten: 4, eaten: 5, halfP: 6 };
 function stick(state, wind) {
   let f = blank(15, 28);
@@ -68,10 +69,10 @@ function stick(state, wind) {
     const r = { 0: [[6, 16], [6, 17], [6, 18], [6, 19], [6, 20]], 1: [[6, 15], [5, 16], [5, 17], [4, 18], [3, 19]], 2: [[6, 15], [5, 15], [4, 16], [3, 16], [2, 15], [1, 16]], 3: [[6, 15], [5, 14], [4, 14], [3, 13], [2, 12], [1, 13]] }[wind];
     f = dots(f, [...r.map(([x, y]) => [x, y, "C"]), ...r.map(([x, y]) => [x + (wind ? 0 : 3), y + (wind ? 2 : 0), "v"])]);
   }
-  if (state >= 3) f = stamp(f, [".www.", "wwwww", "wwwww", ".www."], 5, 10);
-  if (state === 3) f = stamp(f, PRETZEL, 1, 0);
-  if (state === 4) f = stamp(f, PRETZEL.map((r, y) => (y < 6 ? r.slice(0, 8) + "....." : r)), 1, 0);
-  if (state === 6) f = stamp(f, PRETZEL.map((r) => r.slice(0, 7) + "......"), 1, 0);
+  if (state >= 3) f = stamp(f, [".www.", "wwwww", "wwwww", ".www."], 5, 11);
+  if (state === 3) f = stamp(f, PRETZEL, 0, 0);
+  if (state === 4) f = stamp(f, PRETZEL.map((r, y) => (y > 4 ? r.slice(0, 11) + "...." : r)), 0, 0);
+  if (state === 6) f = stamp(f, PRETZEL.map((r) => r.slice(0, 8) + "......."), 0, 0);
   return f;
 }
 const STICK = [];
@@ -79,24 +80,23 @@ for (let s = 0; s < 7; s++) for (let w = 0; w < 4; w++) STICK.push(stick(s, w));
 const stickFrame = (name, wind) => STATE[name] * 4 + wind;
 
 // The cones, 20 wide: 0 standing still (no feet), 1–2 walking, 3 leaning back,
-// 4 on its feet, 5 leaning forward. No face, arms or eyes.
+// 4 on its feet, 5 leaning forward. No face, arms or eyes. Both are the same
+// frame tied at the top: straw strands for Winter, fir sprigs at random with
+// a ragged edge for Summer.
 function coneBody(kind) {
   const H = 28, g = [];
   for (let y = 0; y < H; y++) {
-    let half = 1.5 + (y / H) * 7;
-    if (kind === "summer") half = 1.5 + (y / H) * 5.5 + (y % 6) * 0.5;
-    if (y < 3) half = kind === "winter" ? [2.5, 2, 1][y] : [0.5, 1, 1.5][y];
+    const half = y < 3 ? [2.5, 2, 1][y] : 1.5 + (y / H) * 7;
     let row = "";
     for (let x = 0; x < 20; x++) {
-      const dx = Math.abs(x - 9.5);
-      if (dx > half) { row += "."; continue; }
+      const dx = Math.abs(x - 9.5), h = (x * 7 + y * 13 + ((x * y) % 5)) % 17;
+      if (dx > half || (kind === "summer" && y > 3 && dx > half - 1 && h % 3 === 0)) { row += "."; continue; }
       if (kind === "winter") row += y === 3 ? "a" : (x + Math.floor(y / 6)) % 3 === 0 ? "T" : (x + Math.floor(y / 4)) % 5 === 1 ? "H" : "S";
-      else row += y % 6 === 5 ? (x % 2 ? "L" : "F") : y % 6 === 0 && x % 3 ? "F" : "E";
+      else row += y === 3 ? "a" : h < 2 ? "L" : h < 7 ? "F" : "E";
     }
     g.push(row);
   }
   g[H - 1] = g[H - 1].split("").map((c, x) => (x % 3 === 2 ? "." : c)).join("");
-  if (kind === "summer") return dots(g, [[7, 2, "r"], [6, 3, "r"], [5, 4, "r"], [5, 5, "r"], [4, 6, "r"], [12, 2, "y"], [13, 3, "y"], [14, 4, "y"], [14, 5, "y"], [15, 6, "y"]]);
   return g;
 }
 function cone(kind) {
@@ -164,7 +164,7 @@ function plan(ctx) {
     scene: sceneOf(ctx), ...contest(ctx),
     speed: f === "storm" || f === "exceptional" ? 105 : 70,
     wind: windOf(ctx), wet, snow: f === "snow",
-    lit: ctx.phase === "dusk" || ctx.phase === "night" || f === "fog",
+    lit: lampsLit(ctx),
     wisps: f === "storm", pause: ctx.band === "hot",
   };
 }
@@ -232,7 +232,7 @@ function unbite(a) { const e = a.el.querySelector('[data-look="bite"]'); if (e) 
 const fade = (C, a) => C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 500);
 
 // ---- what stands on the cards: the door with its sticks, the resting cones
-const DOOR_W = 122, DOOR_H = 62, STICK_AT = [32, 60, 88];
+const DOOR_W = 136, DOOR_H = 62, STICK_AT = [34, 68, 102]; // the pretzels (32 px with their outline) apart
 const CONES_W = { both: 92, summer: 44 }, CONE_H = 62;
 function drawDoor(box) {
   const S = sprites(), D = box.data;
@@ -385,7 +385,7 @@ async function visit(run, ctx, P, look) {
     } else {
       const a = holder(C, look, P, "kid2", LEADER.name, null);
       await enter(a, spot.xs[0]);
-      if (!st.eaten) { bite(a); await $(C.hold([[a, 6]], 2500)); unbite(a); diaryMark(D, "eaten"); }
+      if (!st.eaten) { bite(a); diaryMark(D, "eaten"); await $(C.hold([[a, 6]], 2500)); unbite(a); }
       const cone = z && propLive(z.cones) && firstBox(z.cones);
       C.pose(a, 6, cone && cone.x < a.x ? -1 : 1);
       await $(C.hold([[a, 6]], 2000));
@@ -397,23 +397,31 @@ async function visit(run, ctx, P, look) {
 }
 
 // ---- the parade
-// Winter gives up: it walks back past nobody to the card's end and off it,
-// then along the bottom edge and off the screen, all at a walk.
-async function retreat(C, m, leg, d, speed) {
-  const a = m.a, end = leg.c ? (d > 0 ? leg.c.l + 22 : leg.c.r - 22) : -40;
-  if (!leg.c) return C.walk(a, leg, d > 0 ? -a.w : innerWidth + a.w, speed);
-  if (!(await C.walk(a, leg, end, speed))) return false;
-  const x = end - d * 34;
-  C.pose(a, -1, -d);
-  if (!(await C.move(a.el, [{ ...C.at(a, end, a.y), opacity: 1 }, { ...C.at(a, x, a.y), opacity: 0 }], (34 / speed) * 1000))) return false;
-  if (keepClear(C.run.owner).floor < Infinity) return true;
-  const low = innerHeight - 2;
-  C.place(a, x, low, -d);
-  a.el.style.opacity = "0";
-  C.pose(a, -1, -d);
-  if (!(await C.move(a.el, [{ ...C.at(a, x, low), opacity: 0 }, { ...C.at(a, x, low), opacity: 1 }], 400))) return false;
-  a.el.style.opacity = "1";
-  return C.walk(a, null, d > 0 ? -a.w : innerWidth + a.w, speed);
+// Winter gives up, all at a walk: it walks back past nobody to the card's end
+// and fades off it (off: the others wait for this only), then walks along the
+// bottom edge to the nearer side of the screen and off it (away: alongside
+// the others' walk off). With no card it walks back along the bottom edge,
+// behind everyone, so the others need not wait. → { off, away }
+function retreat(C, m, leg, d, slow, speed) {
+  const a = m.a;
+  if (!leg.c) return { off: Promise.resolve(true), away: C.walk(a, leg, d > 0 ? -a.w : innerWidth + a.w, speed) };
+  const end = d > 0 ? leg.c.l + 22 : leg.c.r - 22, x = end - d * 34;
+  const off = (async () => {
+    if (!(await C.walk(a, leg, end, slow))) return false;
+    C.pose(a, -1, -d);
+    return C.move(a.el, [{ ...C.at(a, end, a.y), opacity: 1 }, { ...C.at(a, x, a.y), opacity: 0 }], (34 / slow) * 1000);
+  })();
+  const away = off.then(async (ok) => {
+    if (!ok || keepClear(C.run.owner).floor < Infinity) return ok;
+    const low = innerHeight - 2, to = x < innerWidth / 2 ? -1 : 1;
+    C.place(a, x, low, to);
+    a.el.style.opacity = "0";
+    C.pose(a, -1, to);
+    if (!(await C.move(a.el, [{ ...C.at(a, x, low), opacity: 0 }, { ...C.at(a, x, low), opacity: 1 }], 400))) return false;
+    a.el.style.opacity = "1";
+    return C.walk(a, null, to < 0 ? -a.w : innerWidth + a.w, speed);
+  });
+  return { off, away };
 }
 async function parade(run, ctx, P, look) {
   const S = sprites();
@@ -426,10 +434,7 @@ async function parade(run, ctx, P, look) {
   const widest = Math.max(0, ...cards.map((c) => c.r - c.l)), k = 0;
   let legs = widest >= STAGE_MIN ? route(cards, EDGE, innerWidth, innerHeight, side, Math.random, (c) => c.r - c.l >= widest - 2) : null;
   if (legs && legs[0].c.r - legs[0].c.l < STAGE_MIN) legs = null;
-  if (legs) {
-    const L = legs[0], g = legDir(L);
-    legs[0] = { ...L, x0: g > 0 ? L.c.l + EDGE : L.c.r - EDGE, x1: g > 0 ? L.c.r - EDGE : L.c.l + EDGE };
-  }
+  if (legs) legs[0] = cardLeg(legs[0].c, legDir(legs[0]), EDGE);
   const line = rosterFor(legs ? widest : innerWidth, innerWidth);
   await castPass(run, { legs, cards, side, speed: P.speed }, async (C) => {
     const $ = async (p) => { if ((await p) === false) throw STOP; };
@@ -509,7 +514,7 @@ async function parade(run, ctx, P, look) {
         if (P.wisps) puff(run, winter.a.x, winter.a.y - 30, { n: 5, spread: 24, colour: "#e8c45c" });
       }
       await step(-6, -8, CF.fore, CF.back);
-      const gone = retreat(C, winter, stage, d, speed * 0.7);
+      const gone = retreat(C, winter, stage, d, speed * 0.7, speed);
       C.pose(summer.a, CF.stand, d);
       await $(C.wait(1200));
       // the children lift their sticks; the drummer tosses one a pretzel
@@ -520,12 +525,13 @@ async function parade(run, ctx, P, look) {
         bite(to);
       }
       await $(C.hold([...kidM.map((m) => [m.a, [7, 6]]), [summer.a, [CF.fore, CF.stand]]], 1600, 400));
-      // Winter is off the card before the others move on, so nobody meets it
-      await $(gone);
-      await $(Promise.all(M.filter((m) => m !== winter).map(async (m) => {
+      // Winter is off the card before the others move on, so nobody meets it;
+      // its walk along the bottom edge goes on while they walk off
+      await $(gone.off);
+      await $(Promise.all([gone.away, ...M.filter((m) => m !== winter).map(async (m) => {
         if (!(await C.wait(((m.off - M[0].off) / speed) * 250))) return false;
         return walkOff(C, road, m, { speed, frame: m === summer ? CF.stand : 4 });
-      })).then((r) => r.every(Boolean)));
+      })]).then((r) => r.every(Boolean)));
     } finally { playing = false; await music; }
   });
 }

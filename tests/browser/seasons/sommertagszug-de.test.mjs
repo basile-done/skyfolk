@@ -16,10 +16,11 @@ const figures = (p) => p.evaluate(() => [...document.querySelectorAll('#skyfolk-
   const r = a.querySelector(".fr").getBoundingClientRect();
   return { name: a.dataset.sfActor, l: r.left, r: r.right, t: r.top, b: r.bottom, x: (r.left + r.right) / 2 };
 }));
-// Records, every frame, the straw cone: its leftmost and rightmost place and
-// whether it was seen walking away while the green one stayed.
+// Records, every frame, the straw cone: how close it came to the green one,
+// whether it was seen walking away while the green one stayed, and its frames
+// while it walked away on their card.
 const watch = (p) => p.evaluate(() => {
-  window.__w = { bouts: 0, lean: null, dist: Infinity, gone: false };
+  window.__w = { bouts: 0, lean: null, dist: Infinity, gone: false, leaving: [] };
   const frame = (a) => { const m = /translateX\((-?[\d.]+)px\)/.exec(a.querySelector("img.st").style.transform); return m ? Math.round(-m[1] / parseFloat(a.style.width)) : 0; };
   const mid = (a) => { const r = a.querySelector(".fr").getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: r.bottom }; };
   const tick = () => {
@@ -29,22 +30,29 @@ const watch = (p) => p.evaluate(() => {
       if ((f === 3 || f === 5) && f !== __w.lean) { if (f === 5 && !__w.gone) __w.bouts++; __w.lean = f; }
       const a = mid(w), b = mid(s);
       if (Math.abs(a.y - b.y) < 3 && __w.lean != null) __w.dist = Math.min(__w.dist, Math.abs(a.x - b.x));
+      if (Math.abs(a.y - b.y) < 3 && __w.lean != null && !__w.gone && Math.abs(a.x - b.x) > 72) __w.leaving.push(frame(w));
       if (__w.lean != null && Math.abs(a.x - b.x) > 90) __w.gone = true;
     }
     requestAnimationFrame(tick);
   };
   tick();
 });
+// until n figures are shown, each standing in its place (frame 6 or later, no walk)
+const standing = (p, n) => until(p, (n) => {
+  const frame = (a) => { const m = /translateX\((-?[\d.]+)px\)/.exec(a.querySelector("img.st").style.transform); return m ? Math.round(-m[1] / parseFloat(a.style.width)) : 0; }, f = [...document.querySelectorAll('#skyfolk-show [data-sf-actor]')].filter((a) => +getComputedStyle(a).opacity > 0.9 && a.dataset.sfActor !== "doorstep");
+  return f.length >= n && f.every((a) => frame(a) >= 6);
+}, n, 15000);
 const danced = async (p) => { await until(p, () => __w.gone, null, 60000); return p.evaluate(() => __w); };
 
 describe("Sommertagszug", () => {
-  h.test("sunny afternoon: the band, three children and both cones; the cones dance without meeting and the straw one walks off", async (p) => {
+  h.test("sunny afternoon: the band, three children and both cones; the cones dance without meeting and the straw one walks off at a walk", async (p) => {
     await watch(p);
     await until(p, (s) => document.querySelectorAll(s).length >= 2, KIDS, 20000);
     for (const n of ["sommertag", "drum", "summer", "winter"]) await until(p, (s) => !!document.querySelector(s), actor(n), 20000);
     const w = await danced(p);
     assert.ok(w.dist >= 40, `never closer than ${w.dist} px`);
     assert.ok(w.bouts <= 3, `a short contest: ${w.bouts}`);
+    assert.ok(w.leaving.length > 0 && w.leaving.every((f) => f === 1 || f === 2), `walk frames only: ${[...new Set(w.leaving)]}`);
     assert.equal(await p.evaluate((s) => !!document.querySelector(s), actor("summer")), true, "Summer stays");
     await until(p, (s) => !!document.querySelector(`${s} [data-look="stick"]`), actor("kid"), 5000);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon", band: "mild" }), timeout: 100000 });
@@ -67,7 +75,7 @@ describe("Sommertagszug", () => {
       await until(p, () => T.decor("door").length === 1 && T.decor("butzen").length === 1, null, 15000);
       await until(p, (s) => document.querySelector(s) && +getComputedStyle(document.querySelector(s)).opacity > 0.9, actor("sommertag"), 15000);
       if (kids > 1) await until(p, (s) => !!document.querySelector(s), actor("kid"), 15000);
-      await p.waitForTimeout(1500); // the walk to its place
+      await standing(p, kids);
       const figs = await figures(p);
       const boxes = await p.evaluate(() => [...T.decor("door"), ...T.decor("butzen")].map((b) => { const r = b.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
       for (const f of figs) for (const b of boxes) assert.ok(f.r <= b.l + 1 || f.l >= b.r - 1 || f.b <= b.t + 4 || f.t >= b.b - 4, `${f.name} stands on a decoration`);
