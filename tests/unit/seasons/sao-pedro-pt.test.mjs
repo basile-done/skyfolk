@@ -1,8 +1,8 @@
 // São Pedro (the night of the quarters in Póvoa de Varzim): its two days on
 // the calendar, the scene of every day and phase, what stands per scene and
 // what the date has seen, the file's size, the weather, and the sprite rules
-// (embers with no flame, the fire's run-up outside its glow, the pair of
-// colours of the show's own).
+// (low embers that glow, grey ash, the fire's run-up from outside its glow,
+// the pair of colours of the show's own).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -50,7 +50,8 @@ describe("the story", () => {
   test("what the date has seen stays: swags hung, table set, grill taken in, embers gone, broom", () => {
     const morning = cells(0)[2];
     assert.equal(I.plan(morning).swags, 1);
-    assert.equal(I.plan(morning, { hung: true }).swags, 3);
+    assert.ok(I.plan(morning, { hung: 2 }).swags >= 2, "two swags hung stay up when the round is cut short");
+    assert.equal(I.plan(morning, { hung: 3 }).swags, 3);
     assert.equal(I.plan(cells(0)[3]).table, "door");
     assert.equal(I.plan(cells(0)[3], { set: true }).table, "set");
     const dawn = cells(1)[1];
@@ -75,14 +76,18 @@ describe("the story", () => {
 });
 
 describe("the sprites", () => {
-  test("the fire has no flame and is low; its ash does not glow", () => {
+  test("the embers are low and glow; the ash does not", () => {
     assert.ok(I.embers(0).some((r) => /[EF]/.test(r)));
     assert.ok(!I.embers(2).some((r) => /[EF]/.test(r)));
     assert.ok(I.embers(0).slice(0, 4).every((r) => !/[EF]/.test(r)));
   });
-  test("the jumper takes off and lands well outside the glow and the box holds the run-up", () => {
-    assert.ok(I.RUN_UP - 16 > 20, "the body's near edge stays past the embers");
-    assert.ok(I.FW / 2 >= I.RUN_UP + 14);
+  test("the jumper comes in from 80 px out at least, takes off past the embers, on a card with room for it", () => {
+    assert.ok(I.CLEAR >= 80 && I.FROM >= I.CLEAR, "comes in from outside the glow");
+    assert.ok(I.RUN_UP - 14 > 18, "the body's near edge stays past the embers at the take-off");
+    assert.ok(I.FIRE_CARD / 2 - 16 >= I.CLEAR, "a card the fire stands on has the run-up's room on one side");
+  });
+  test("the morning sweep fits one sequence", () => {
+    assert.ok(I.SWEEP / 40 + (I.SWEEP / 56) * 0.75 < 18);
   });
   test("every dancer body has every frame it is posed with", () => {
     for (const [k, b] of Object.entries(I.BODIES)) assert.equal(b.frames.length, 10, k);

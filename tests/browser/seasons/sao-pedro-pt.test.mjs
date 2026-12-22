@@ -37,25 +37,33 @@ describe("São Pedro", () => {
     await until(p, () => __has('#skyfolk-show [data-sf-actor="guest"] [data-look="sardinha"]'), null, 40000);
   }, { mode: "window", cfg: cfg(`${ID}:day`, night()), timeout: 90000 });
 
-  h.test("the night: the embers are jumped, landing and take-off clear of them", async (p) => {
+  h.test("the night: the embers are jumped at a run from outside the glow, never stood beside", async (p) => {
     await install(p);
     await until(p, () => !!__box("fogo"), null, 20000);
     const seen = await p.evaluate(async () => {
-      const out = { near: [], high: 0, n: 0 };
+      const out = { near: [], high: 0, n: 0, first: null, still: 0 };
+      let last = null, t0 = 0;
       for (let t = 0; t < 30000 && !(out.n > 20 && !__seen("jumper").length); t += 100) {
         const b = __box("fogo"), a = __seen("jumper")[0];
         if (b && a) {
-          const r = __rect(a), f = __rect(b), cx = (f.left + f.right) / 2, dx = Math.abs((r.left + r.right) / 2 - cx);
+          const r = __rect(a), f = __rect(b), cx = (f.left + f.right) / 2, x = (r.left + r.right) / 2, dx = Math.abs(x - cx), now = performance.now();
           out.n++;
+          if (out.first == null) out.first = Math.round(dx);
           if (dx < 24 && f.bottom - r.bottom > 14) out.high++;
           else if (dx < 24) out.near.push(Math.round(f.bottom - r.bottom));
-        }
+          // still (the same x) within 60 px of the fire's centre: for how long
+          if (dx < 60 && last != null && Math.abs(x - last) < 1) out.still = Math.max(out.still, Math.round(now - t0));
+          else t0 = now;
+          last = x;
+        } else last = null;
         await new Promise((r) => setTimeout(r, 100));
       }
       return out;
     });
     assert.ok(seen.high > 0, "crossed high above");
     assert.deepEqual(seen.near, [], "never low over the embers");
+    assert.ok(seen.first >= 79, `comes in from outside the glow (${seen.first} px from the centre)`);
+    assert.ok(seen.still <= 500, `never stands still beside the embers (${seen.still} ms)`);
   }, { mode: "window", cfg: cfg(`${ID}:day`, night()), timeout: 90000 });
 
   h.test("the night in rain: umbrellas for the crowd, none for the dancers, an awning", async (p) => {

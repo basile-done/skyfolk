@@ -5,7 +5,7 @@
 28 June, night: the file with lit arches, the fire jumped | sao-pedro-pt:day:0,clear-night,night,rising:0,20
 29 June, dawn: the last couple walks home | sao-pedro-pt:day:1,sunny,dawn,16
 29 June, morning: the street is swept | sao-pedro-pt:day:1,sunny,morning,20
-29 June, afternoon: a look at the lit stand | sao-pedro-pt:day:1,sunny,afternoon,24
+29 June, afternoon: a look at the stand | sao-pedro-pt:day:1,sunny,afternoon,24
 29 June, night: the smaller round | sao-pedro-pt:day:1,clear-night,night,rising:0,19
 28 June, night, rain: umbrellas and an awning | sao-pedro-pt:day:0,rainy,night,rising:0,16
 28 June, night, storm: the night goes on | sao-pedro-pt:day:0,lightning-rainy,night,rising:0,17

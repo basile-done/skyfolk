@@ -137,7 +137,7 @@ function awning() {
   for (let x = 0; x < 40; x++) for (let y = 0; y < 5; y++) if (y < 4 || x % 4 < 2) P(x, y, Math.floor(x / 4) % 2 ? "c" : "T");
   return out(g);
 }
-// The embers: 0 glowing, 1 dying, 2 ash. No flame.
+// The embers, low on their bed: 0 glowing, 1 dying, 2 grey ash.
 function embers(k) {
   const g = grid(20, 8), [P, H] = pen(g);
   H(6, 13, 4, "A"); H(3, 16, 5, "A"); H(2, 17, 6, "M"); H(1, 18, 7, "M");
@@ -145,11 +145,12 @@ function embers(k) {
   at.forEach(([x, y], i) => { if (k === 0) { P(x, y, i % 3 ? "E" : "F"); P(x + 1, y, "E"); } else if (k === 1 && i % 4 === 0) P(x, y, "E"); });
   return out(g);
 }
-// The stand (throne): three bare wooden steps, a cloth runner down the middle, flowers and candles.
+// The stand (throne): three wooden steps draped in cloth, a cloth runner down the middle, flowers and candles.
 function stand(lit) {
   const g = grid(18, 25), [P, H, V] = pen(g);
   for (const [y0, x0, x1] of [[20, 0, 17], [15, 2, 15], [10, 4, 13]]) {
     H(x0, x1, y0, "l"); H(x0, x1, y0 + 1, "b");
+    for (let y = y0 + 2; y <= y0 + 4; y++) H(x0 + 1, x1 - 1, y, "Q");
     for (const x of [x0 + 1, x1 - 1]) V(x, y0 + 2, y0 + 4, "a");
   }
   for (let y = 10; y < 25; y++) H(7, 10, y, (y - 10) % 5 === 0 ? "G" : "n");
@@ -195,11 +196,11 @@ const WET = (f) => f === "rain" || f === "storm" || f === "exceptional";
 const LIT_SCENES = ["acender", "noitada", "roda"], DANCES = ["noitada", "amanhecer", "roda"];
 const FIRE_STATES = { embers: 0, dying: 1, ash: 2 };
 // What stands for a scene, with what the date has seen (st): swags (how many
-// cards), lit, table (null, "door" or "set"), grill (null, 0 cold, 1 sardines),
+// cards; st.hung: how many are up, 3 once the round is done), lit, table (null, "door" or "set"), grill (null, 0 cold, 1 sardines),
 // fire (null or a state), throne, coil, pairs and followers of the file.
 function plan(ctx, st = {}, narrow = false) {
   const scene = sceneOf(ctx), day = dayOf(ctx), night = scene === "noitada";
-  const early = scene === "fios", swags = early ? 0 : scene === "enfeitar" && !st.hung ? 1 : 3;
+  const early = scene === "fios", swags = early ? 0 : scene === "enfeitar" ? Math.min(3, Math.max(1, +st.hung || 0)) : 3;
   const table = early || scene === "enfeitar" ? null : scene === "mesa" && !st.set ? "door" : "set";
   const grill = table !== "set" ? null : scene === "mesa" ? 0 : scene === "acender" || night ? 1 : scene === "amanhecer" && !st.grillIn ? 0 : null;
   const fire = night ? "embers" : scene === "amanhecer" ? (st.ash ? "ash" : "dying") : scene === "varrer" && day === 1 && !st.swept ? "ash" : null;
@@ -218,7 +219,7 @@ function plan(ctx, st = {}, narrow = false) {
 }
 
 // ---- decorations
-const TW = 180, TH = 56, FW = 120, FH = 40, RW = 40, RH = 52;
+const TW = 180, TH = 56, FW = 120, FH = 40, RW = 40, RH = 52, SWEEP = 380;
 const SPOT = { mesa: { zone: "centre-top", w: TW, h: TH, inset: 4, sink: 2 }, fogo: { zone: "centre-top", w: FW, h: FH, inset: 4, sink: 3 }, trono: { zone: "centre-top", w: RW, h: RH, inset: 6, sink: 2 } };
 const cardsNow = (run) => DECOR.forDecor(run.owner).filter((c) => c.el !== ownCard(run));
 // Each thing its own card, kept from one sequence to the next; the fire only
@@ -227,9 +228,10 @@ function chooseCards(run, st) {
   const all = cardsNow(run), has = (el) => el && all.some((c) => c.el === el);
   for (const k of ["mesa", "fogo", "trono"]) if (!has(st[k])) st[k] = null;
   const free = (w) => all.filter((c) => c.width >= w + 8 && ![st.mesa, st.fogo, st.trono].includes(c.el));
-  const pick = (k, w, room) => { if (!st[k]) { const c = pickCard(free(w), w, { room, spot: SPOT[k] }) || byTop(free(w))[0]; if (c) st[k] = c.el; } };
+  const pick = (k, w, room, min = w) => { if (!st[k]) { const c = pickCard(free(min), w, { room, spot: SPOT[k] }) || byTop(free(min))[0]; if (c) st[k] = c.el; } };
   pick("mesa", TW, 60);
-  if (all.length > 1) pick("fogo", FW, 84);
+  // the fire's card is wide enough for a run-up from outside the glow on one side
+  if (all.length > 1) pick("fogo", FW, 84, FIRE_CARD);
   pick("trono", RW, 56);
   if (!st.trono && st.mesa && all.find((c) => c.el === st.mesa).width >= TW + RW + 24) st.trono = st.mesa;
   if (!st.swags || !st.swags.every(has)) {
@@ -264,6 +266,20 @@ function deco(run, st, key, spec, data, draw) {
   return (st.d[key] = run.decorate({ ...spec, id: key, pick: onCardEl(card.el), data, draw, grow: fadeIn, leave: fadeOut }));
 }
 const drop1 = (st, key) => { if (propLive(st.d[key])) DECOR.retire(st.d[key]); st.d[key] = null; };
+// The decoration d to data by a cross-fade of ms (fadeFrame on the last field
+// that changes, the others set with it): what it showed fades out over what
+// it shows now, and a box on a card it did not stand on fades in. Never a cut.
+function fadeData(run, d, data, ms = 2000) {
+  if (!propLive(d)) return Promise.resolve(true);
+  if (d.fading) return d.fading.then(() => fadeData(run, d, data, ms));
+  const ks = Object.keys(data).filter((k) => d.data[k] !== data[k]);
+  if (!ks.length) return Promise.resolve(true);
+  const had = new Set(d.boxes.keys()), last = ks.pop();
+  for (const k of ks) d.data[k] = data[k];
+  const p = fadeFrame(run, d, data[last], ms, last);
+  if (DECOR.state === "shown") for (const [c, b] of d.boxes) if (!had.has(c)) run.fx(b.el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out", fill: "backwards" });
+  return p;
+}
 function setup(run, st, P) {
   const S = sprites();
   chooseCards(run, st);
@@ -280,20 +296,19 @@ function setup(run, st, P) {
         },
         grow: fadeIn, leave: fadeOut,
       });
-    } else {
-      propSet(run, st.d.fio, { n: P.swags, sway: P.wind >= 2 && !P.wet }, false);
-      if (st.d.fio.data.lit !== (P.lit ? 1 : 0)) fadeFrame(run, st.d.fio, P.lit ? 1 : 0, 2000, "lit");
-    }
+    } else fadeData(run, st.d.fio, { n: P.swags, sway: P.wind >= 2 && !P.wet, lit: P.lit ? 1 : 0 });
   } else drop1(st, "fio");
   if (P.table) {
     const data = { set: P.table === "set", grill: P.grill, wet: P.wet };
-    if (deco(run, st, "mesa", SPOT.mesa, data, (box) => { box.el.innerHTML = tableHtml(box); })) propSet(run, st.d.mesa, data, false);
+    // a change of the table (set out, the grill lit or taken in, the awning) cross-fades; a grill coming alight over longer
+    const d = deco(run, st, "mesa", SPOT.mesa, data, (box) => { box.el.innerHTML = tableHtml(box); });
+    if (d) fadeData(run, d, data, data.grill === 1 && d.data.grill !== 1 ? 2600 : 2000);
   } else drop1(st, "mesa");
   if (P.fire) {
     const card = cardsNow(run).find((c) => c.el === st.fogo);
     if (card && !propLive(st.d.fogo)) {
       st.d.fogo = emberFire(run, card, { id: "fogo", sprite: S.brasas, frames: FIRE_STATES, lit: [embers(0), embers(1), embers(2)], state: P.fire, glow: P.glow, w: FW, h: FH, inset: 4, sink: 3, grow: fadeIn, leave: fadeOut });
-    } else if (propLive(st.d.fogo)) { setDecor(st.d.fogo, "glow", P.glow); emberSet(run, st.d.fogo, P.fire); }
+    } else if (propLive(st.d.fogo)) { const f = st.d.fogo; fadeData(run, f, { glow: P.glow }).then(() => emberSet(run, f, P.fire)); }
   } else drop1(st, "fogo");
   if (P.throne) {
     const f = P.lit ? 1 : 0;
@@ -335,7 +350,6 @@ function arch1(X, m) {
 }
 const pose = (X, m, f, d = m.a.d) => X.C.pose(m.a, f, d);
 const wait = (X, ms) => $(X.C.wait(ms));
-const legOf = (c) => ({ c, x0: c.l + 16, x1: c.r - 16, y: c.top - (c.cap ? 2 : 0) });
 const passCard = (run, el) => DECOR.forPass(run.owner).find((c) => c.el === el);
 async function dropIn(X, m, L, x, d, f = F.stand) {
   await $(X.C.drop(m.a, L, onLeg(L, x), d));
@@ -349,12 +363,13 @@ async function walkTo(X, m, L, x, f = F.stand) {
 }
 const goOff = (X, m, d) => { put(m); return X.C.exit(m.a, d); };
 
-// The route of the street: the cards without the fire, the table or the stand
-// while two or more are left.
+// The route of the street: the cards without the fire; without the table
+// while two or more others are left, and without the stand (far down the
+// street) while any other is.
 function streetLegs(run, st, side) {
   let cards = DECOR.forPass(run.owner).filter((c) => c.el !== ownCard(run) && c.room >= 72);
   if (st.d.fogo) cards = cards.filter((c) => c.el !== st.fogo);
-  for (const el of [st.d.mesa && st.mesa, st.d.trono && st.trono]) if (el && cards.filter((c) => c.el !== el).length > 1) cards = cards.filter((c) => c.el !== el);
+  for (const [el, keep] of [[st.d.mesa && st.mesa, 1], [st.d.trono && st.trono, 0]]) if (el && cards.filter((c) => c.el !== el).length > keep) cards = cards.filter((c) => c.el !== el);
   if (!cards.length) return null;
   const legs = (cards.length > 1 && routeVia(run, { side, cards, max: 3 })) || [cardLeg(cards[0], side)];
   return besideThings(st, legs);
@@ -378,7 +393,7 @@ function besideThings(st, legs) {
 async function atTable(X, guests) {
   const b = propLive(X.st.d.mesa) && firstBox(X.st.d.mesa), c = b && passCard(X.run, X.st.mesa);
   if (!c) return false;
-  const L = legOf(c), T = tableSpots(b), server = member(X, "vizinha", { name: "server" });
+  const L = cardLeg(c, 1, 16), T = tableSpots(b), server = member(X, "vizinha", { name: "server" });
   await dropIn(X, server, L, T.server, T.d);
   if (X.ctx.family === "cloudy") { pose(X, server, F.out); await wait(X, 700); pose(X, server, F.stand); }
   for (const kind of guests) {
@@ -400,19 +415,28 @@ async function atTable(X, guests) {
   await wait(X, 600);
   return goOff(X, server, T.d);
 }
-// ---- the fire: one grown-up, over it from well outside the glow
-const RUN_UP = 44;
+// ---- the fire: one grown-up, over it at a run from well outside the glow
+// It comes in FROM px from the fire's centre (CLEAR at the least, else no
+// jump), waits there, runs in at 1.6 times its pace and takes off RUN_UP px
+// out without stopping, lands as far beyond and runs on out of the glow.
+const RUN_UP = 44, CLEAR = 80, FROM = 100, FIRE_CARD = 200;
 async function jumpFire(X) {
   const b = propLive(X.st.d.fogo) && firstBox(X.st.d.fogo), c = b && passCard(X.run, X.st.fogo);
   if (!c) return false;
-  const d = X.seq % 2 ? -1 : 1, cx = b.x + b.w / 2, y = c.top - (c.cap ? 2 : 0), L = { c, x0: cx - d * RUN_UP, x1: cx + d * RUN_UP, y };
+  const cx = b.x + b.w / 2, y = c.top - (c.cap ? 2 : 0), room = (d) => (d > 0 ? cx - (c.l + 16) : c.r - 16 - cx);
+  let d = X.seq % 2 ? -1 : 1;
+  if (room(d) < CLEAR) d = -d;
+  if (room(d) < CLEAR) return false;
+  const L = { c, x0: cx - d * Math.min(FROM, room(d)), x1: cx + d * Math.max(RUN_UP, Math.min(FROM, room(-d))), y };
   const m = member(X, X.seq % 3 === 2 ? "adepta" : "adepto", { name: "jumper", jumps: true });
   await dropIn(X, m, L, L.x0, d);
-  await wait(X, 2500);
-  await $(X.C.jump(m.a, L.x1, y, Math.max(24, Math.min(40, c.room - 50)), F.jump));
+  await wait(X, 1500);
+  await $(X.C.walk(m.a, L, cx - d * RUN_UP, m.a.speed * 1.6));
+  await $(X.C.jump(m.a, cx + d * RUN_UP, y, Math.max(24, Math.min(40, c.room - 50)), F.jump));
   X.C.land(m.a, L);
+  await $(X.C.walk(m.a, L, L.x1, m.a.speed * 1.6));
   pose(X, m, F.stand, d);
-  await wait(X, 500);
+  if (Math.abs(L.x1 - cx) >= CLEAR) await wait(X, 500);
   return goOff(X, m, d);
 }
 // ---- the file: couples with lit arches, then the crowd in scarves
@@ -431,10 +455,10 @@ async function file(X, legs) {
   const { C, P, side } = X, speed = P.scene === "amanhecer" ? 44 : 62, M = [], offs = [];
   const add = (kind, off, more = {}) => { const m = Object.assign(member(X, kind, kind === "tricana" ? { speed, name: "tricana" } : { speed }), more); M.push(m); offs.push(off); return m; };
   for (let j = 0; j < P.pairs; j++) {
-    add("tricana", j * 76, { pair: true });
-    arch1(X, add("rapaz", j * 76 + 30, { pair: true, walkFrame: F.stand }));
+    add("tricana", j * 80, { pair: true });
+    arch1(X, add("rapaz", j * 80 + 34, { pair: true, walkFrame: F.stand }));
   }
-  for (let j = 0; j < P.fans; j++) add(j % 2 ? "adepto" : "adepta", P.pairs * 76 + j * 36);
+  for (let j = 0; j < P.fans; j++) add(j % 2 ? "adepto" : "adepta", P.pairs * 80 + j * 36);
   const LL = legs || [edgeLeg(side, 24)], k = LL.reduce((b, L, i) => (Math.abs(L.x1 - L.x0) > Math.abs(LL[b].x1 - LL[b].x0) ? i : b), 0), S0 = LL[k], d = legDir(S0);
   M.forEach((m) => { m.d = d; });
   const mid = legs ? (S0.x0 + S0.x1) / 2 : innerWidth / 2;
@@ -450,7 +474,7 @@ const SCENES = {
   async fios(X) {
     const b = propLive(X.st.d.coil) && firstBox(X.st.d.coil), c = b && passCard(X.run, X.st.coil);
     if (!c) return false;
-    const L = legOf(c), m = member(X, "vizinha"), d = b.x + b.w / 2 > c.left + c.width / 2 ? 1 : -1;
+    const L = cardLeg(c, 1, 16), m = member(X, "vizinha"), d = b.x + b.w / 2 > c.left + c.width / 2 ? 1 : -1;
     const near = d > 0 ? b.x - 22 : b.x + b.w + 22;
     await dropIn(X, m, L, near - d * 70, d, F.fwd);
     if (!X.D.st.coil) give(m, X.S, "rolo");
@@ -460,7 +484,7 @@ const SCENES = {
     await wait(X, 900);
     put(m);
     diaryMark(X.D, "coil");
-    setDecor(X.st.d.coil, "f", 1);
+    fadeFrame(X.run, X.st.d.coil, 1, 900);
     pose(X, m, F.stand, d);
     await wait(X, 800);
     pose(X, m, F.stand, -d);
@@ -470,106 +494,114 @@ const SCENES = {
   async enfeitar(X) {
     const cards = X.st.swags.map((el) => passCard(X.run, el)).filter(Boolean);
     if (!cards.length) return false;
-    const m = member(X, "vizinha"), kid = member(X, "miudo"), legs = cards.map(legOf), hung = !!X.D.st.hung;
-    const d = legDir(legs[0]);
-    await Promise.all([dropIn(X, m, legs[0], legs[0].x0 + 40, d), X.C.wait(700).then(() => dropIn(X, kid, legs[0], legs[0].x0, d))]);
+    // the swags already up (st.hung) stay; the round goes on from there
+    const m = member(X, "vizinha"), kid = X.P.child ? member(X, "miudo") : null, legs = cards.map((c) => cardLeg(c, 1, 16)), d = legDir(legs[0]);
+    await Promise.all([dropIn(X, m, legs[0], legs[0].x0 + 40, d), kid && X.C.wait(700).then(() => dropIn(X, kid, legs[0], legs[0].x0, d))]);
     for (let i = 0; i < legs.length; i++) {
       const L = legs[i], mid = (L.x0 + L.x1) / 2;
-      if (i) { await $(legHop(X.C, m.a, L, F.jump)); await $(legHop(X.C, kid.a, L, F.jump)); }
-      await Promise.all([walkTo(X, m, L, mid + 20), walkTo(X, kid, L, mid - 20)]);
-      if (!hung && i) {
+      if (i) { await $(legHop(X.C, m.a, L, F.jump)); if (kid) await $(legHop(X.C, kid.a, L, F.jump)); }
+      await Promise.all([walkTo(X, m, L, mid + 20), kid && walkTo(X, kid, L, mid - 20)]);
+      if (i && i + 1 > (+X.D.st.hung || 0)) {
         pose(X, m, F.up, d);
         await wait(X, 800);
-        setDecor(X.st.d.fio, "n", i + 1);
+        diaryMark(X.D, "hung", i + 1);
+        fadeData(X.run, X.st.d.fio, { n: i + 1 });
         await wait(X, 900);
         pose(X, m, F.stand, d);
       } else await wait(X, 500);
     }
-    diaryMark(X.D, "hung");
-    return Promise.all([goOff(X, m, d), goOff(X, kid, d)]);
+    diaryMark(X.D, "hung", 3);
+    return Promise.all([goOff(X, m, d), kid && goOff(X, kid, d)]);
   },
   async mesa(X) {
     const b = propLive(X.st.d.mesa) && firstBox(X.st.d.mesa), c = b && passCard(X.run, X.st.mesa);
     if (!c) return false;
-    const L = legOf(c), T = tableSpots(b), m = member(X, "vizinha"), kid = member(X, "miudo"), far = T.guest + T.d * 90;
-    await dropIn(X, m, L, far, -T.d, F.fwd);
-    give(m, X.S, "jarro");
-    await walkTo(X, m, L, T.server, F.fwd);
+    // the first time she carries the grill out and the table is set (a
+    // cross-fade); later she comes back to look at the cold grill
+    const L = cardLeg(c, 1, 16), T = tableSpots(b), m = member(X, "vizinha"), kid = X.P.child ? member(X, "miudo") : null, far = T.guest + T.d * 90, first = !X.D.st.set;
+    await dropIn(X, m, L, far, -T.d, first ? F.fwd : F.stand);
+    if (first) give(m, X.S, "grelha");
+    await walkTo(X, m, L, T.server, first ? F.fwd : F.stand);
     pose(X, m, F.bend, -T.d);
     await wait(X, 900);
-    diaryMark(X.D, "set");
-    propSet(X.run, X.st.d.mesa, { set: true, grill: 0 }, false);
-    put(m);
+    if (first) {
+      diaryMark(X.D, "set");
+      put(m);
+      await $(fadeData(X.run, X.st.d.mesa, { set: true, grill: 0 }));
+    } else await wait(X, 600);
     pose(X, m, F.stand, T.d);
-    await dropIn(X, kid, L, far, -T.d);
-    await walkTo(X, kid, L, T.guest);
-    await wait(X, 1800);
-    pose(X, kid, F.stand, T.d);
-    await $(goOff(X, kid, T.d));
+    if (kid) {
+      await dropIn(X, kid, L, far, -T.d);
+      await walkTo(X, kid, L, T.guest);
+      await wait(X, 1800);
+      pose(X, kid, F.stand, T.d);
+      await $(goOff(X, kid, T.d));
+    } else await wait(X, 1200);
     return goOff(X, m, T.d);
   },
   acender: (X) => atTable(X, X.seq % 2 ? ["adepta", "adepto"] : ["adepto", "adepta"]),
   async amanhecer(X) {
     const b = propLive(X.st.d.mesa) && firstBox(X.st.d.mesa), c = b && passCard(X.run, X.st.mesa);
     if (!c) return false;
-    const L = legOf(c), T = tableSpots(b), m = member(X, "vizinha", { name: "server" });
+    const L = cardLeg(c, 1, 16), T = tableSpots(b), m = member(X, "vizinha", { name: "server" });
     await dropIn(X, m, L, T.server, -T.d);
     await wait(X, 1200);
     pose(X, m, F.bend, -T.d);
     await wait(X, 1200);
     diaryMark(X.D, "grillIn");
-    propSet(X.run, X.st.d.mesa, { grill: null }, false);
+    fadeData(X.run, X.st.d.mesa, { grill: null });
     pose(X, m, F.stand, T.d);
     await wait(X, 2500);
     if (propLive(X.st.d.fogo)) { await emberSet(X.run, X.st.d.fogo, "ash"); diaryMark(X.D, "ash"); }
     await wait(X, 1000);
     return goOff(X, m, T.d);
   },
+  // One card a sequence (about 20 s): the ash's card first, then the swags'
+  // cards in turn from the one after the last swept (st.brushed).
   async varrer(X) {
-    const els = [X.st.d.fogo && X.st.fogo, ...X.st.swags.filter((el) => el !== X.st.trono && el !== X.st.mesa)].filter(Boolean), cards = [...new Set(els)].map((el) => passCard(X.run, el)).filter(Boolean).slice(0, 3);
-    if (!cards.length) return false;
-    const m = member(X, "vizinha", { speed: 34 });
-    let n = 0;
-    for (const c of cards) {
-      const L = legOf(c), box = c.el === X.st.fogo && propLive(X.st.d.fogo) && firstBox(X.st.d.fogo);
-      // beside the ash, never on it
-      const stop = box ? box.x + box.w / 2 - 36 : Math.max(L.x0, L.x1);
-      if (n++) await $(legHop(X.C, m.a, L, F.jump));
-      else await dropIn(X, m, L, L.x0, 1);
-      give(m, X.S, "vassoura");
-      while (m.a.x < Math.min(stop, L.x1) - 4) {
-        await walkTo(X, m, L, Math.min(stop, m.a.x + 46), F.fwd);
-        pose(X, m, F.bend, 1);
-        await wait(X, 450);
-        pose(X, m, F.fwd, 1);
-        await wait(X, 300);
-      }
-      if (box) {
-        pose(X, m, F.bend, 1);
-        await wait(X, 900);
-        diaryMark(X.D, "swept");
-        drop1(X.st, "fogo");
-        await wait(X, 1200);
-      }
-      put(m);
+    const ash = propLive(X.st.d.fogo) && passCard(X.run, X.st.fogo);
+    const rest = [...new Set(X.st.swags.filter((el) => ![X.st.trono, X.st.mesa, X.st.fogo].includes(el)))].map((el) => passCard(X.run, el)).filter(Boolean).slice(0, 3);
+    const n = +X.D.st.brushed || 0, c = ash || rest[n % rest.length];
+    if (!c) return false;
+    const m = member(X, "vizinha", { speed: 40 }), L = cardLeg(c, 1, 16), box = ash && firstBox(X.st.d.fogo);
+    // beside the ash, never on it; else a stretch of the card
+    const stop = box ? box.x + box.w / 2 - 36 : Math.min(L.x1, L.x0 + SWEEP);
+    await dropIn(X, m, L, L.x0, 1);
+    give(m, X.S, "vassoura");
+    while (m.a.x < stop - 4) {
+      await walkTo(X, m, L, Math.min(stop, m.a.x + 56), F.fwd);
+      pose(X, m, F.bend, 1);
+      await wait(X, 450);
+      pose(X, m, F.fwd, 1);
+      await wait(X, 300);
     }
+    if (box) {
+      pose(X, m, F.bend, 1);
+      await wait(X, 900);
+      diaryMark(X.D, "swept");
+      drop1(X.st, "fogo");
+      await wait(X, 1200);
+    } else diaryMark(X.D, "brushed", n + 1);
+    put(m);
     return X.C.exit(m.a, 1);
   },
   async tarde(X) {
     const b = propLive(X.st.d.trono) && firstBox(X.st.d.trono), c = b && passCard(X.run, X.st.trono);
     if (!c) return false;
     // side: the side of the stand with more card
-    const L = legOf(c), side = b.x + b.w / 2 > c.left + c.width / 2 ? -1 : 1, near = (side < 0 ? b.x : b.x + b.w) + side * 32;
-    const m = member(X, "vizinha"), kid = member(X, "miudo");
+    const L = cardLeg(c, 1, 16), side = b.x + b.w / 2 > c.left + c.width / 2 ? -1 : 1, near = (side < 0 ? b.x : b.x + b.w) + side * 32;
+    const m = member(X, "vizinha"), kid = X.P.child ? member(X, "miudo") : null;
     await dropIn(X, m, L, near + side * 60, -side);
     await walkTo(X, m, L, near);
-    await dropIn(X, kid, L, near + side * 80, -side);
-    await walkTo(X, kid, L, near + side * 36);
+    if (kid) {
+      await dropIn(X, kid, L, near + side * 80, -side);
+      await walkTo(X, kid, L, near + side * 36);
+    }
     await wait(X, 1800);
     pose(X, m, F.stand, side);
-    pose(X, kid, F.stand, side);
+    if (kid) pose(X, kid, F.stand, side);
     await wait(X, 300);
-    await Promise.all([goOff(X, kid, side), X.C.wait(250).then(() => goOff(X, m, side))]);
+    await Promise.all([kid && goOff(X, kid, side), X.C.wait(250).then(() => goOff(X, m, side))]);
     return true;
   },
 };
@@ -594,11 +626,12 @@ async function play(run, ctx) {
   const k = look.hurry ? LOOKS.HURRY : 1, legs = DANCES.includes(P.scene) ? streetLegs(run, st, side) : null;
   const cards = DECOR.forPass(run.owner).filter((c) => c.el !== ownCard(run));
   const tied = DANCES.includes(P.scene) ? !!legs : cards.length > 0;
-  await castPass(run, { side, legs: tied ? legs || [legOf(cards[0])] : null, stand: F.stand, speed: 62 * k, cycle: 480 / k }, async (C) => {
+  await castPass(run, { side, legs: tied ? legs || [cardLeg(cards[0], 1, 16)] : null, stand: F.stand, speed: 62 * k, cycle: 480 / k }, async (C) => {
     const X = { ...X0, C };
     if (DANCES.includes(P.scene)) {
       const beside = [];
-      if (tied && P.scene === "noitada") beside.push(safe(() => atTable(X, ["adepto"])), safe(() => jumpFire(X)));
+      if (tied && P.scene === "noitada") beside.push(safe(() => atTable(X, ["adepto"])));
+      if (tied && P.jump) beside.push(safe(() => jumpFire(X)));
       if (tied && P.scene === "amanhecer") beside.push(safe(() => SCENES.amanhecer(X)));
       await Promise.all([file(X, tied ? legs : null), ...beside]);
     } else if (!tied || (await SCENES[P.scene](X)) === false) await stroll(X);
@@ -624,5 +657,5 @@ defineSeason({
     actor: { name: "a dancer in her apron", select: '[data-sf-actor="tricana"]' },
     decor: { name: "the table at the door", id: "mesa", min: 1 },
   },
-  internals: { ART, LIT, FIRE_STATES, F, BODIES, LIGHTS, RUN_UP, TW, FW, embers, grill, sceneOf, plan, tableSpots },
+  internals: { ART, LIT, FIRE_STATES, F, BODIES, LIGHTS, RUN_UP, CLEAR, FROM, FIRE_CARD, SWEEP, TW, FW, embers, grill, sceneOf, plan, tableSpots },
 });
