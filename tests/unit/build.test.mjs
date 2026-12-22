@@ -13,9 +13,12 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { build, buildFiles, writeFiles, staleFiles, seasonFiles, entryFiles, OUT, ROOT, FIXTURE_SEASONS } from "../../dev/build.mjs";
+import { build, buildFiles, writeFiles, staleFiles, seasonFiles, helperFiles, entryFiles, OUT, ROOT, FIXTURE_SEASONS } from "../../dev/build.mjs";
 import { T } from "./env.mjs";
 
+// The most times one build may read, and on average search, one show or
+// helper file (at most 14 reads today, however many shows).
+const MAX_TIMES = 25;
 const SKIP_BUILT = process.env.SF_SKIP_BUILT_CHECK === "1";
 // Load a built module in a fresh Node process (own globals) and list its seasons.
 const seasonsOf = (file) => {
@@ -31,6 +34,28 @@ describe("build", () => {
   test("deterministic: the same sources give the same bytes", () => {
     assert.deepEqual(buildFiles(), buildFiles());
     assert.deepEqual(buildFiles({ extra: [FIXTURE_SEASONS] }), buildFiles({ extra: [FIXTURE_SEASONS] }));
+  });
+  // A build's time must not grow with shows x core names (it did until
+  // December 2026: each show file read and searched again for every core
+  // name, most of a build's 42 s with 138 shows, and this file ran out of its
+  // time on GitHub). Counted: the reads of each show and helper file, and
+  // the searches of a source's words (namesUsed), over all of them.
+  test("a build reads and searches each show and helper file a few times, not once for every core name", () => {
+    const files = [...seasonFiles(), ...helperFiles()].map((s) => s.file), reads = new Map(files.map((f) => [f, 0]));
+    let searches = 0;
+    // (counted by hand: a mock keeps every call's text, too much memory once the count is wrong)
+    const read = fs.readFileSync, match = String.prototype.match;
+    try {
+      fs.readFileSync = (f, ...a) => { if (reads.has(f)) reads.set(f, reads.get(f) + 1); return read.call(fs, f, ...a); };
+      String.prototype.match = function (re) { if (this.length > 1000 && re instanceof RegExp && re.global) searches++; return match.call(this, re); };
+      buildFiles();
+    } finally {
+      fs.readFileSync = read;
+      String.prototype.match = match;
+    }
+    assert.ok([...reads.values()].every((n) => n > 0) && searches >= files.length, "the build's reads and searches are seen here");
+    assert.deepEqual([...reads].filter(([, n]) => n > MAX_TIMES).map(([f, n]) => `${path.basename(f)}: ${n}`), [], `read more than ${MAX_TIMES} times in one build`);
+    assert.ok(searches <= MAX_TIMES * files.length, `${searches} searches of ${files.length} files in one build: search each file once for all the names, not once a name (dev/build.mjs, namesUsed)`);
   });
   test("one ES module: header first, one export at the end, no imports", () => {
     const s = build();
