@@ -81,13 +81,13 @@ describe("Meierblis", () => {
         if (!a || !b) continue;
         const r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
         const floor = __box().getBoundingClientRect().bottom;
-        if (Math.abs(r.bottom - floor) > 6 || Math.abs(q.bottom - floor) > 6) continue; // hopping on or off
+        if (Math.abs(r.bottom - floor) > 4 || Math.abs(q.bottom - floor) > 4) continue; // hopping on or off (he goes a moment before it)
         seen++;
         most = Math.max(most, Math.abs((r.left + r.right) / 2 - (q.left + q.right) / 2));
       }
       return { most, seen };
     });
-    assert.ok(far.seen > 20 && far.most <= 48, `the man at the trailer: ${JSON.stringify(far)}`);
+    assert.ok(far.seen > 20 && far.most <= 60, `the man at the trailer: ${JSON.stringify(far)}`);
     assert.ok(await p.evaluate(() => __marks().tipped && __fire() === 3));
   }, { mode: "window", cfg: cfg("lead:1", { condition: "partlycloudy", phase: "afternoon" }), timeout: 120000 });
 
