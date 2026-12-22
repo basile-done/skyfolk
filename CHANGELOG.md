@@ -10,6 +10,11 @@
 - **Easier to find in Add card:** pick your weather entity on the "By
   entity" tab and Skyfolk is among the suggestions.
 
+- **Fixed: notes, hearts, bells and steam rise where they should.** In
+  about thirty shows they appeared on the card below, about as far down as
+  the weather strip reaches, and stood still; they now rise from the figure
+  or the thing they belong to.
+
 More of the Germany calendar:
 
 - Regional: **Vogelhochzeit** (the Sorbs of Lusatia, in Saxony and

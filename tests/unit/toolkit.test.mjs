@@ -1117,7 +1117,7 @@ describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and 
       assert.equal(fx[8].kf[2].transform, "translate(0px,-6px) scale(1)", "nested 16 px down a box whose top is 10 px over the line: 6 px of rise");
     } finally { document.createElement = keep; }
   });
-  test("run.clear: a particle anywhere in a decoration, a box and a whole group are held under the line from where the tops up to its group put them; two translations, or a move along one axis, read as one (#123)", () => {
+  test("run.clear: a particle anywhere in a decoration, a box and a whole group are held under the line from where the tops up to its group put them; two translations, or a move along one axis, read as one (#123); on the stage, from its own top", () => {
     const stage = { dataset: {} }, run = { stage };
     const clear = (el, kf) => T.ShowRun.prototype.clear.call(run, el, kf);
     const part = (parentNode, top = 0) => ({ classList: { contains: () => false }, closest: () => null, dataset: {}, parentNode, style: { top: `${top}px`, height: "6px" } });
@@ -1149,6 +1149,24 @@ describe("toolkit: shared by the Portuguese shows (drawing, the plan's time and 
     assert.deepEqual(ys(clear(part(stage), spark)), [`translate(5px,${y}px)`, `translate(8px,${Math.round(T.KEEP.y)}px)`], "on the stage: folded and held at the line");
     const still = [{ transform: `translate(5px,${y}px) translate(0px,0px)` }, { transform: `translate(5px,${y}px) translate(0px,-4px)` }];
     assert.equal(clear(part(stage), still), still, "nothing to hold: the keyframes as given");
+    // on the stage with an inline top of its own (what rise() puts there): held from that top,
+    // so a mark well under the line keeps its place and its rise
+    assert.equal(clear(part(stage, T.KEEP.y + 200), up), up, "well under the line: as given");
+    assert.deepEqual(ys(clear(part(stage, T.KEEP.y + 10), up)), ["translate(0px,0px)", "translate(0px,-10px)"], "10 px under the line: 10 px of rise");
+    const fade = up.map((k, i) => ({ ...k, opacity: 1 - i }));
+    assert.deepEqual(clear(part(stage, T.KEEP.y - 10), fade).map((k) => [k.transform, k.opacity]), [["translate(0px,10px)", 1], ["translate(0px,10px)", 0]], "asked for over the line: held on it");
+    // a strip low on the dashboard: over its floor as given, across it held on it; a rise() from under it is fixed to the screen
+    const floor = T.KEEP.floor, keep = document.createElement, made = [];
+    document.createElement = () => ({ set innerHTML(html) { this.content = { firstChild: { html, dataset: {} } }; } });
+    try {
+      T.KEEP.floor = T.KEEP.y + 300;
+      assert.equal(clear(part(stage, T.KEEP.y + 200), fade), fade, "over the floor: as given");
+      assert.equal(clear(part(stage, T.KEEP.y + 300), fade)[0].transform, "translate(0px,-6px)", "on the floor: held over it");
+      const onStage = { appendChild: (e) => made.push(e) }, r = { stage: onStage, fx: () => ({ finished: new Promise(() => {}) }) }, sp = { url: "data:x", w: 8, h: 6, n: 1 };
+      K.rise(r, onStage, sp, 100, T.KEEP.floor);
+      K.rise(r, onStage, sp, 100, T.KEEP.floor + 100);
+      assert.deepEqual(made.map((e) => "sfFixed" in e.dataset), [false, true], "only the one from under the floor is fixed");
+    } finally { T.KEEP.floor = floor; document.createElement = keep; }
   });
   test("fadeFrame: data[k] at once, the old boxes fade out over the new ones, removed at the end; waits for a running fade; at once when not shown", async () => {
     const keep = [T.DECOR.redraw, T.DECOR.state];

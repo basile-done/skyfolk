@@ -4,6 +4,7 @@
 //     on the show overlay, in decorations), and things animated in vw/vh as
 //     fixed to the screen; a particle that grows (scale() over 1) is held
 //     clear as a whole;
+//   - what rise() puts on the stage shows where it was asked for;
 //   - a turning rig: the core declares its reach when the rig turns through
 //     the run, and the check reports a turning rig without one;
 //   - a body that only wobbles (a slip) is no turning rig: its reach is not
@@ -98,6 +99,29 @@ describe("the keep-clear zone", () => {
     assert.deepEqual(r.up, [], "the grown flash stays out of the strip and the zone");
     assert.ok(r.upTop >= -0.5, `its top at or under the line (${r.upTop} px)`);
     assert.equal(r.low, 428, "a flash well under the line keeps its place");
+  }, { mode: "window", cfg: XMAS });
+
+  h.test("rise() on the show's stage: the picture shows where it was asked for and rises from there; one asked for over the line is held on it", async (p) => {
+    await until(p, () => sfTest.SHOW.run && T.stage(), null, 15000);
+    const r = await p.evaluate(async () => {
+      const run = sfTest.SHOW.run, zone = sfTest.keepClear(wb), sp = sfTest.TOOLKIT.sharedArt().umbrella;
+      const at = async (y, o) => { // its top at the start and at the end of its rise, from where it was asked for
+        sfTest.TOOLKIT.rise(run, run.stage, sp, 400, y, { up: 20, dx: 0, ms: 60000, ...o });
+        const el = run.stage.lastElementChild, a = el.getAnimations()[0], top = () => { const b = el.getBoundingClientRect(); return b.top + b.height / 2 - sp.h / 2; };
+        a.pause();
+        a.currentTime = 0;
+        const start = top();
+        a.currentTime = 59999;
+        const end = top();
+        a.cancel();
+        el.remove();
+        return { start: Math.round(start - (y - sp.h)), end: Math.round(end - (y - sp.h)), over: Math.round(end - zone.y) };
+      };
+      return { plain: await at(zone.y + 200), clear: await at(zone.y + 200, { clear: true }), high: await at(zone.y + 4), highClear: await at(zone.y + 4, { clear: true }) };
+    });
+    for (const k of ["plain", "clear"]) assert.deepEqual([r[k].start, r[k].end], [0, -20], `${k}: where asked, 20 px up`);
+    assert.ok(r.high.over >= 0 && r.high.over <= 1, `asked for over the line: held on it (${r.high.over} px under)`);
+    assert.ok(r.highClear.over >= 0 && r.highClear.end < r.highClear.start, `clear: started low enough to rise (${JSON.stringify(r.highClear)})`);
   }, { mode: "window", cfg: XMAS });
 
   h.test("a turning rig: the core declares its reach when it turns through the run; one turned otherwise is reported", async (p) => {
