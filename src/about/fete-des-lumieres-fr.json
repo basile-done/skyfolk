@@ -1,0 +1,47 @@
+{
+  "id": "fete-des-lumieres-fr",
+  "summary": "Le 8 décembre, also called the Fête des Lumières or Les Illuminations, is Lyon's evening of lights. At nightfall people set lumignons, small candles in glasses, along their window ledges and go out to walk through the lit city. It began in 1852: bad weather nearly cancelled the unveiling of a statue of the Virgin Mary on the hill of Fourvière, then the sky cleared and residents lit their windows of their own accord. The window custom had been fading in places. Since 1999 the city has added a festival of light installations.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "7 December: getting the glasses out",
+      "phases": { "all": "ready" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "8 December: the evening of the lumignons",
+      "phases": {
+        "small": "waiting",
+        "dawn": null,
+        "morning": null,
+        "afternoon": null,
+        "dusk": "lighting",
+        "night": "evening"
+      }
+    }
+  ],
+  "scenes": {
+    "ready": "Stretches of street with tall windows and stone ledges stand on the cards. A neighbour comes home with a bag of candles, and someone at a window lines the glasses up on the ledge, unlit. The candles and sets of glasses are sold in shops from November. Which day people buy them or take them out is not fixed, so this scene on the 7th is the show's own.",
+    "waiting": "Before the evening the glasses stand unlit on the ledges, and one late passer looks up at them and walks on. This quiet scene is the show's own.",
+    "lighting": "At dusk someone opens a window, puts short fluted candles in thick glasses, some coloured, lights them and lines them up along the ledge. Then window after window lights up along the street. It repeats what the people of Lyon did on the first evening in 1852.",
+    "evening": "The little flames glow in rows along the ledges, and a family walks through the street, stopping to look up. After lighting their own windows, people go out to see the city lit. The city's festival artworks and the procession up the hill are not drawn."
+  },
+  "weather": {
+    "rain": "The story of 1852 begins in bad weather, so the glasses stay behind the panes and the street is empty: unlit at dusk, lit indoors after dark. Staying indoors like this is the show's own.",
+    "storm": "In a storm the glasses stay behind the panes and the street is empty: they wait unlit at dusk and are lit indoors after dark. This is the show's own.",
+    "exceptional": "In exceptional weather the glasses stay behind the panes and the street is empty, unlit at dusk and lit indoors after dark. This is the show's own.",
+    "clear": "If the cards are still wet from rain, one candle comes out and is lit first and the others follow, as on the evening of 1852 when the sky cleared.",
+    "partly": "If the cards are still wet from rain, one candle comes out and is lit first and the others follow, as in 1852. In wind a flame dies down, a hand shields it and it is lit again.",
+    "cloudy": "If the cards are still wet from rain, one candle comes out and is lit first and the others follow, as on the evening of 1852 when the sky cleared.",
+    "snow": "Snow lies on the roofs, and a ledge is brushed clear before its glasses go out. This is the show's own.",
+    "fog": "In fog each little light shows as a soft disc.",
+    "freezing": "When it is freezing the walkers' breath shows, and without snow someone slips once on the ice.",
+    "hot": "In the heat the walkers sweat a little."
+  },
+  "sources": [
+    { "publisher": "Ville de Lyon", "title": "Le 8 décembre, illuminez la ville avec vos lumignons", "url": "https://www.lyon.fr/actualite/culture/le-8-decembre-illuminez-la-ville-avec-vos-lumignons" },
+    { "publisher": "Wikipédia", "title": "Fête des Lumières (Lyon)", "url": "https://fr.wikipedia.org/wiki/F%C3%AAte_des_Lumi%C3%A8res_(Lyon)" },
+    { "publisher": "Le Routard", "title": "8 décembre : fête des Lumières à Lyon", "url": "https://www.routard.com/fr/mag/dossier/a/8-decembre-fete-des-lumieres-a-lyon" },
+    { "publisher": "Hozana", "title": "Festival of Lights: origin and meaning, celebration and traditions", "url": "https://hozana.org/en/feast/immaculate-conception/festival-of-lights" }
+  ]
+}
