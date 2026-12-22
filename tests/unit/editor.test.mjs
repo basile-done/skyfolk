@@ -267,10 +267,10 @@ describe("the card's editor and the picker", () => {
       console.warn = warn;
     }
   });
-  test("the picker entry links the README; no weather pre-fill (decided 5 December 2026)", () => {
+  test("the picker entry links the README and suggests the card for a weather entity (decided 22 December 2026; dashboard.test.mjs)", () => {
     const entry = window.customCards.find((c) => c.type === "skyfolk-card");
     assert.equal(entry.documentationURL, "https://github.com/basile-done/skyfolk#configuration");
-    assert.equal("getEntitySuggestion" in entry, false);
+    assert.equal(typeof entry.getEntitySuggestion, "function");
     assert.equal("getEntitySuggestion" in T.SkyfolkCard, false);
   });
 });

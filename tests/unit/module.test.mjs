@@ -19,7 +19,7 @@ test("registers skyfolk-card, the old name as an alias, and one card picker entr
   assert.equal(old._sc.condition, "rainy", "the alias renders like the card");
   assert.equal(old.shadowRoot.querySelector(".t").textContent, "Rainy");
   assert.deepEqual(Alias.getStubConfig(), {});
-  assert.deepEqual(window.customCards, [
+  assert.deepEqual(window.customCards.map(({ getEntitySuggestion, ...c }) => c), [
     { type: "skyfolk-card", name: "Skyfolk", description: window.customCards[0].description, preview: false, documentationURL: "https://github.com/basile-done/skyfolk#configuration" },
     { type: "skyfolk-today-card", name: "Skyfolk: what's on today", description: window.customCards[1].description, preview: false },
   ], "and the \"what's on today\" card's entry (today.test.mjs)");

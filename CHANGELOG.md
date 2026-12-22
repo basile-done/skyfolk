@@ -2,6 +2,14 @@
 
 ## 0.3.3
 
+- **A ready-made Skyfolk dashboard.** Settings → Dashboards → Add
+  dashboard now lists **Skyfolk** under "Community dashboards": the sky,
+  the weather strip and the "what's on today" card on top, your rooms
+  below, kept up to date by itself. **Edit dashboard** opens Skyfolk's
+  settings.
+- **Easier to find in Add card:** pick your weather entity on the "By
+  entity" tab and Skyfolk is among the suggestions.
+
 More of the Germany calendar:
 
 - Regional: **Vogelhochzeit** (the Sorbs of Lusatia, in Saxony and

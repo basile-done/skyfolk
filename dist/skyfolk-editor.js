@@ -8,7 +8,8 @@ const { $, ABOUT, BAND_KEYS, BAND_RANGE, CALENDARS, CALENDAR_ORDER, CONFIG_DEFAU
 // ==== editor/10-text.js ====
 // The visual editor of the card (dev/EDITOR.md). This file is built into
 // skyfolk-editor.js, which the card's editor shell (card/30-editor.js) loads
-// only when somebody opens the card's editor. The editor reads only the
+// only when somebody opens the card's editor (or Edit dashboard on the
+// ready-made dashboard, card/50-dashboard.js). The editor reads only the
 // `hass` object it is handed, makes no request and stores nothing; the only
 // thing that persists is the configuration Home Assistant saves.
 //

@@ -68,6 +68,10 @@ is no YAML to write.
 The **Overview** that Home Assistant opens with cannot hold added cards, from
 Skyfolk or anyone else. Use a dashboard of your own:
 
+- **You want it all set up for you** (from version 0.3.3): open **Settings →
+  Dashboards → Add dashboard**, choose **Skyfolk** and select **Create**. Both
+  cards are already on it, above your rooms, so you can skip steps 3 and 4:
+  [A ready-made dashboard](#a-ready-made-dashboard).
 - **You already have one:** open it and go to step 3.
 - **You want to start empty:** open **Settings → Dashboards → Add
   dashboard**, choose **New dashboard from scratch**, give it a title and
@@ -85,7 +89,8 @@ Skyfolk or anyone else. Use a dashboard of your own:
    on a phone it may be in the **⋮** menu).
 2. Select **Add card** and switch to the **By card** tab first (the tab it
    opens on, **By entity**, only finds devices). Search for **Skyfolk** and
-   pick **Skyfolk**.
+   pick **Skyfolk**. (From version 0.3.3 you can also stay on **By entity**,
+   pick your weather entity and choose **Skyfolk** under **Community**.)
 3. Choose your weather entity and the holiday calendars you like. The ▶
    button next to a holiday lets you try its show: in the preview beside the
    settings or, on a phone, on the dashboard once you close the dialog.
@@ -106,7 +111,8 @@ on the same page. It has no settings of its own.
 ### Changing something later
 
 Select **Edit dashboard**, then **Edit** on the weather strip. All of
-Skyfolk's settings are there. If you see YAML instead of a form, select
+Skyfolk's settings are there. (On the ready-made dashboard, **Edit dashboard**
+opens them directly.) If you see YAML instead of a form, select
 **Show visual editor**.
 
 ## Something not right?
@@ -115,7 +121,7 @@ Skyfolk's settings are there. If you see YAML instead of a form, select
 | --- | --- |
 | Nothing changed after installing | Installing only adds the files. Add the card to a dashboard: [step 2](#2-open-a-dashboard-you-can-edit) and [step 3](#3-add-the-skyfolk-card). |
 | There is no **Add card** button | You are probably on the automatic **Overview**. Use a dashboard of your own: [step 2](#2-open-a-dashboard-you-can-edit). |
-| Searching for Skyfolk says "No entity matches your search" | You are on the **By entity** tab. Switch to **By card** and search again. |
+| Searching for Skyfolk says "No entity matches your search" | You are on the **By entity** tab. Switch to **By card** and search again, or (from version 0.3.3) pick your weather entity there and choose **Skyfolk** under **Community**. |
 | Skyfolk is not under **By card** | Reload the browser. In the phone app, close the app fully and open it again. |
 | The strip says "No weather entity" | Add a weather integration, such as Met.no, under **Settings → Devices & services**, then pick it in the card's settings. |
 | The strip is there but no sky | The page has a background image that covers it: [what to do](#a-views-background-image-hides-the-sky). |
@@ -303,6 +309,25 @@ the text that card shows about each show, loaded only when you open it on
 the show's day (or open that holiday's row in the visual editor); and `skyfolk-selftest.js`, loaded only when you run
 the live self-test. Install every `.js` file of a release, always all of them
 together: the card plays no show from a file of another version.
+
+## A ready-made dashboard
+
+From version 0.3.3, Skyfolk can build a whole dashboard for you, with both of
+its cards in place:
+
+1. Open **Settings → Dashboards**, select **Add dashboard**, then
+   **Skyfolk** under **Community dashboards**, and **Create**.
+2. Open it from the sidebar. The weather strip and the "what's on today"
+   card are on top; below is a section for each of your areas, with what
+   you can control there. What is in no area is under **Other**.
+
+New devices and areas appear by themselves. The pencil (**Edit
+dashboard**) opens Skyfolk's settings. To move or add cards, open the
+menu of that dialog and select **Take control**: the dashboard becomes an
+ordinary one and no longer updates by itself.
+
+Home Assistant's own **Overview** page cannot hold custom cards, so
+Skyfolk never appears there.
 
 ## Configuration
 
@@ -688,8 +713,8 @@ its own folder: a show's file when that show is due, with the helper files
 it needs (each once per page), once per page load (a
 dashboard left open fetches the next one shortly before it is due; a file
 that failed to load is tried again a few times a day). The visual editor's
-file comes from the same folder, only when somebody opens the card's editor;
-the editor reads only what the dashboard already has, stores nothing and
+file comes from the same folder, only when somebody opens the card's editor
+(or **Edit dashboard** on the ready-made dashboard); the editor reads only what the dashboard already has, stores nothing and
 saves nothing itself (Home Assistant saves the card when you select Save). So
 does the "what's on today" card's file, only where that card is placed.
 No show file is fetched with reduced motion or `seasonal: false`. The files have
