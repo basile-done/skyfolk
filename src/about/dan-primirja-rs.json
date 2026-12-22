@@ -13,7 +13,7 @@
         "morning": "pin",
         "afternoon": "pin",
         "dusk": "pin",
-        "night": "ledge"
+        "night": "pin"
       },
       "weather": {
         "rain": "On the 10th the ramonda lies dried in every weather.",
@@ -43,12 +43,12 @@
   ],
   "scenes": {
     "ledge": "On a ledge of rock the rosette of a ramonda lies dried, brown and curled up. The plant can dry out until it looks dead and turn green again when water comes, and that is why it stands for Armistice Day.",
-    "pin": "In the open front door of a house a person in an autumn coat pins a small purple flower to the lapel, while the dried ramonda waits on its rock. The badge with the flower is worn in the week before the day and on the day itself. The house is the show's own.",
-    "before": "Before dawn on 11 November the ramonda is on its rock, still dried unless rain is already waking it. It was chosen as the emblem as a picture of a country and an army that rose again after terrible losses in the First World War.",
+    "pin": "In the open front door of a house a person in an autumn coat pins a small purple flower to the lapel, while the dried ramonda waits on its rock. After dark that is seen only if the day has not shown it yet; else the plant is alone. The badge with the flower is worn in the week before the day and on the day itself. The house is the show's own.",
+    "before": "Before dawn on 11 November the ramonda is on its rock, still dried unless rain is already waking it. It was chosen as the emblem as a picture of a country that rose again after terrible losses in the First World War.",
     "dew": "At dawn the ramonda is still dried, or in rain, in fog or under a grey sky already stirring. In dry and grey weather dew beads on it, unless it is freezing. The plant was found in the 1880s and is named for Queen Natalija.",
     "water": "Water reaches the dried rosette and its leaves open and turn green: from rain, fog, melting snow or frost, or the drops of a passing cloud. In dry sun or wind it stays dried until the afternoon. This is the story of the emblem; the times of day are the show's own.",
-    "green": "The rosette is green on its rock and, as the emblem shows it, stands in flower. Once that evening a person with the badge walks by, stops by the plant and goes on. The walk past is the show's own.",
-    "night": "In the evening the green ramonda stands on its rock under the sky, with the purple flower of the emblem. On a dashboard first opened in the evening, it turns green then. The day is one of remembrance."
+    "green": "The rosette is green on its rock and, as the emblem shows it, stands in flower. Once at dusk a person with the badge walks by, pauses by the plant and goes on. The walk past is the show's own.",
+    "night": "In the evening the green ramonda stands on its rock under the sky, with the purple flower of the emblem. On a dashboard first opened in the evening, it turns green then, and the person with the badge walks by once if dusk has not shown it. The day is one of remembrance."
   },
   "weather": {
     "clear": "Under a clear sky the plant stays dried the longest, until a passing cloud's drops in the afternoon; in frost it waits until the rime melts.",

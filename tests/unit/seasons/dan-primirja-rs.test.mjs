@@ -58,6 +58,7 @@ describe("how far the plant has come", () => {
     assert.deepEqual(course({ family: "partly", condition: "windy-variant" }), WANT.sunny);
     assert.deepEqual(course({ family: "clear", condition: "sunny", band: "freezing" }), WANT.snowy, "a dry frost holds it as snow does");
     assert.deepEqual(course({ family: "rain", condition: "rainy", band: "freezing" }), WANT.rainy);
+    assert.deepEqual(course({ family: "storm", condition: "lightning" }), WANT.rainy, "the card's sky rains in every storm");
   });
   test("it never goes back within a day of one weather, and every weather ends green, also where no dusk or night comes (a polar day) or no day (a polar night)", () => {
     for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) {
@@ -88,22 +89,27 @@ describe("how far the plant has come", () => {
     assert.equal(I.plan(ctx({ family: "rain", band: "freezing" })).cover, null);
     assert.equal(I.plan(ctx()).cover, null);
   });
-  test("the 10th: always dried, unwatered; the badge pinned by day, the plant alone at night", () => {
+  test("the 10th: always dried, unwatered; the badge from dawn to the evening, the plant alone in the small hours", () => {
     for (const [family, condition] of Object.entries(FAMILIES)) for (let i = 0; i < 6; i++) {
       const p = I.plan(at(i, { family, condition, part: "lead" }));
       assert.equal(p.stage, 0);
       assert.equal(p.water, "none");
       assert.equal(p.falling, null);
-      const night = CELLS[i][0] === "night";
-      assert.equal(p.pin, !night, `${condition} ${i}`);
-      assert.equal(p.scene, night ? "ledge" : "pin");
+      assert.equal(p.pin, i > 0, `${condition} ${i}`);
+      assert.equal(p.scene, i > 0 ? "pin" : "ledge");
       assert.equal(p.pass, false);
     }
   });
-  test("the 11th: a scene for every phase; the person passes at dusk only", () => {
+  test("the 10th: once the badge was seen pinned on, the evening shows the plant alone; by day the door still opens", () => {
+    const pins = CELLS.map((_, i) => I.plan(at(i, { part: "lead" }), { pinned: true }).pin);
+    assert.deepEqual(pins, [false, true, true, true, true, false]);
+    assert.equal(I.plan(at(5, { part: "lead" }), { pinned: true }).scene, "ledge");
+  });
+  test("the 11th: a scene for every phase; the person passes at dusk or in the evening, and only until the date has seen it", () => {
     const scenes = CELLS.map((_, i) => I.plan(at(i)).scene);
     assert.deepEqual(scenes, ["before", "dew", "water", "water", "green", "night"]);
-    assert.deepEqual(CELLS.map((_, i) => I.plan(at(i)).pass), [false, false, false, false, true, false]);
+    assert.deepEqual(CELLS.map((_, i) => I.plan(at(i)).pass), [false, false, false, false, true, true]);
+    assert.ok(CELLS.every((_, i) => !I.plan(at(i), { passed: true }).pass), "once a date");
     assert.equal(I.plan(at(0, { rising: null, phase: "night" })).scene, "night", "an unknown sun at night: the evening");
   });
 });
@@ -122,10 +128,11 @@ describe("the art", () => {
     for (let f = 0; f < 4; f++) assert.ok(!colours(I.PLANT[f]).has("p"), `no flower at stage ${f}`);
     assert.ok(colours(I.PLANT[4]).has("p"));
   });
-  test("the rock: a broken ledge, wide and low, its top not level", () => {
+  test("the rock: a broken ledge, wide and low, its top not level: it climbs at one end and falls away at the other, no even mound", () => {
     const [w, t] = size(I.ROCK), top = [...I.ROCK[0]].map((_, x) => I.ROCK.findIndex((r) => r[x] !== "."));
     assert.ok(w >= 4 * t, `${w} wide, ${t} tall`);
     assert.ok(new Set(top).size >= 5, `the heights along its top: ${top}`);
+    assert.ok(Math.min(...top.slice(0, 10)) + 5 <= Math.min(...top.slice(-6)), `one end higher: ${top}`);
   });
   test("the person: the whole badge on every frame, in the hand, raised, at the lapel, and pinned where the hand put it", () => {
     assert.equal(I.PERSON.length, 9);
