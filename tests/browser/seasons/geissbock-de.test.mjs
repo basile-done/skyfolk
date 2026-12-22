@@ -25,6 +25,7 @@ const INIT = () => {
   window.__cut = [];
   window.__gone = 0;
   const ever = new Map();
+  let last = {};
   let shown = new Map(), bell = null, bellA = 0, hamBox = null, hamOp = 0, win = null;
   const angle = (e) => { const t = getComputedStyle(e).transform, m = new DOMMatrixReadOnly(t === "none" ? undefined : t); return (Math.atan2(m.b, m.a) * 180) / Math.PI; };
   // actors every frame: one that leaves is off the screen or faded out in the frame before
@@ -59,7 +60,11 @@ const INIT = () => {
       __seen[n] = true;
       const r = a.getBoundingClientRect(), x = (r.left + r.right) / 2;
       now[n] = `${Math.round(r.left)},${Math.round(r.bottom)}`;
-      if (now[n] === last[n]) still.push({ n, x, y: r.bottom });
+      if (now[n] === last[n]) {
+        still.push({ n, x, y: r.bottom });
+        // nobody stands (or drops in) cut by the edge of the screen; leaving over it is fine
+        if (r.left < -1 || r.right > innerWidth + 1) __bad.push(`${n} off the screen`);
+      }
     }
     last = now;
     for (const a of still) {
@@ -143,6 +148,17 @@ describe("Geißbockversteigerung", () => {
     assert.equal(await p.evaluate(() => __box("child").length), 0);
     await clean(p);
   }, opts({ condition: "clear-night", phase: "night", rising: true }));
+
+  h.test("fog at dawn: the husband carries the lit lantern, its glow on it", async (p) => {
+    await box(p, "warden");
+    await until(p, () => {
+      const a = __vis("husband")[0], l = a && a.querySelector('[data-look="lantern"]'), g = a && a.querySelector(".glow");
+      if (!l || !g || g.parentElement !== l.parentElement) return false;
+      const r = l.getBoundingClientRect(), q = g.getBoundingClientRect();
+      return Math.abs((r.left + r.right) / 2 - (q.left + q.right) / 2) < 6;
+    }, null, 30000);
+    await clean(p);
+  }, opts({ condition: "fog", temperature: 4, phase: "dawn" }));
 
   h.test("evening: the goat eats beside its new owner; the couple wave", async (p) => {
     await box(p, "goat");

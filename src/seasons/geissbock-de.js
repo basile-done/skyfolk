@@ -52,7 +52,7 @@ const GB_WOMAN_LEGS = [
   ["..uuuqqqqu..", "..uuuqqqquu.", ".uuuuqqqquu.", ".uuuuuuuuuu.", ".....kk.....", ".....kkk...."],
 ];
 const GB_WOMAN_HEAD = ["............", "....aaaa....", "...aaaaaa...", "..aaaaaaaa..", "..aaasssss..", "..aaassksa..", "..aaassss...", "..aa.ssss..."];
-const GB_WOMAN = gbPerson(GB_WOMAN_BODY, GB_WOMAN_LEGS).map((f, i) => (i === 4 || i === 5 || i === 7 ? f.map((row, y) => (y < 8 ? [...row].map((ch, x) => (ch !== "." && x >= 10 ? ch : GB_WOMAN_HEAD[y][x])).join("") : row)) : [...GB_WOMAN_HEAD, ...f.slice(8)]));
+const GB_WOMAN = gbDress(gbPerson(GB_WOMAN_BODY, GB_WOMAN_LEGS), { j: "u" }).map((f, i) => (i === 4 || i === 5 || i === 7 ? f.map((row, y) => (y < 8 ? [...row].map((ch, x) => (ch !== "." && x >= 10 ? ch : GB_WOMAN_HEAD[y][x])).join("") : row)) : [...GB_WOMAN_HEAD, ...f.slice(8)]));
 const GB_MAN = gbPerson(GB_BODY);
 const HUSBAND = gbDress(GB_MAN, { j: "j", w: "w" });
 const AUCTIONEER = gbDress(GB_MAN, { h: "k", j: "k", p: "k" });
@@ -279,7 +279,7 @@ function edgeBox(run, scene, data, side) {
 // { mirror, x, y (the box), floor, card, W }. null: the run is over.
 async function stage(run, ctx, P, side) {
   const S = sprites(), lk = LOOKS.of(ctx);
-  const look = { rain: lk.acc === "umbrella", snow: lk.acc === "snow", hot: P.hot, glow: lk.glow };
+  const look = { rain: lk.acc === "umbrella", snow: lk.acc === "snow", hot: lk.acc === "shades", glow: lk.glow };
   const fit = gbCardFor(run, P.scene), narrow = fit ? fit.narrow : innerWidth < boxW(P.scene) + GB_NEED + 16;
   const data = { scene: P.scene, narrow, look, wind: windOf(ctx), fr: {}, moved: false };
   let s = run.gbStage;
@@ -361,6 +361,9 @@ function actors(X, C, who) {
     const w = GB_WALKERS[name], a = (out[name] = C.actor(S[name], w.name, { speed: P.speed, cycle: w.cycle }));
     if (name === "goat") LOOKS.dress(run, a.el, look, { strips: { snow: S.snowGoat }, mouth: [18, 14], sweat: false });
     else LOOKS.dress(run, a.el, look, { umbrella: [-3, -20], strips: { snow: name === "wife" ? S.snowWife : S.snow, shades: name === "wife" ? null : S.shades }, mouth: [6, 14] });
+    // at night and in fog he carries the lit lantern, in every scene; its glow
+    // sits in the mirrored layer with it, so it stays on the lantern either way
+    if (name === "husband" && look.glow) { run.wear(a.el, S.lantern, 22, 30, "lantern"); run.glow(a.el.fl, 26, 24, 32); }
     a.strips = a.el.querySelectorAll("img.st");
   }
   return out;
@@ -389,7 +392,7 @@ const lxOf = (G, x) => (G.mirror ? G.W - (x - G.x) : x - G.x); // screen x → l
 // from the box outwards). The husband's rope turns with him (ahead: the goat
 // now walks before him) and goes with the first of its two ends to leave.
 async function walkOff(X, C, G, leg, list, husband, ahead) {
-  const d = -toBox(G), outer = list[list.length - 1], by = lxAt(G, farEnd(G, lxOf(G, outer.x))) - outer.x;
+  const d = -toBox(G), outer = list[list.length - 1], from = lxOf(G, outer.x), by = lxAt(G, Math.max(from, farEnd(G, from))) - outer.x;
   if (ahead != null) rope(X, husband, ahead);
   await $(walkAll(C, leg, list.map((a) => [a, a.x + by])));
   const order = [...list].reverse();
@@ -400,11 +403,21 @@ async function walkOff(X, C, G, leg, list, husband, ahead) {
     await $(C.wait(420));
   }
 }
-// The far end of the visitors' side (local x), room for the party kept.
+// The far end of the visitors' side (local x): least + 90 at most, and never
+// past the card's end (or the screen's) less 16 px, so a figure placed there
+// (14 px half wide at most) stands on both. May be less than least.
 function farEnd(G, least) {
-  if (!G.card) return least + 40;
-  const end = G.mirror ? G.x + G.W - (G.card.l + 16) : G.card.r - 16 - G.x;
-  return Math.max(least, Math.min(end, least + 90));
+  const l = Math.max(0, G.card ? G.card.l : 0), r = Math.min(innerWidth, G.card ? G.card.r : innerWidth);
+  const end = G.mirror ? G.x + G.W - (l + 16) : r - 16 - G.x;
+  return Math.min(end, least + 90);
+}
+// How far beyond its waiting place the outermost (at local outer) drops in
+// to walk up to it: 0 where the card leaves too little room for a walk-in.
+const walkIn = (G, outer, extra) => { const by = farEnd(G, outer + extra) - outer; return by >= 12 ? by : 0; };
+// The three drop in (by beyond their places) and walk up to their places.
+async function comeIn(C, G, leg, at, d, by) {
+  await $(arrive(C, G, leg, at.map(([a, x]) => [a, x + by]), d));
+  if (by) await $(walkAll(C, leg, at.map(([a, x]) => [a, lxAt(G, x)])));
 }
 const legOf = (G) => (G.card ? { c: G.card, x0: G.card.l + 14, x1: G.card.r - 14, y: G.floor } : { c: null, x0: 0, x1: innerWidth, y: G.floor });
 // The goat eats a mouthful while the others wait.
@@ -433,8 +446,6 @@ const SCENE = {
   // before dawn: out of the doorway and off along the card, the lantern lit
   async setout(X, C, G, leg) {
     const d = -toBox(G), { wife, goat, husband } = actors(X, C, ["wife", "goat", "husband"]);
-    X.run.wear(husband.el, X.S.lantern, 22, 30, "lantern");
-    X.run.glow(husband.el, 26, 26, 34);
     const lx = boxW("setout") + 22;
     rope(X, husband, false);
     await $(arrive(C, G, leg, [[wife, lx], [goat, lx + 36], [husband, lx + 72]], d));
@@ -445,7 +456,7 @@ const SCENE = {
     pose(G, "neighbour", X.S.townsman, 6);
     await $(C.wait(700));
     diaryMark(X.D, "gone");
-    const far = farEnd(G, lx + 84), by = lxAt(G, far) - lxAt(G, lx + 72);
+    const far = Math.max(lx + 72, farEnd(G, lx + 84)), by = lxAt(G, far) - lxAt(G, lx + 72);
     await $(walkAll(C, leg, [[wife, wife.x + by], [goat, goat.x + by], [husband, husband.x + by]]));
     for (const a of [husband, goat, wife]) {
       if (a === goat) rope(X, husband, null);
@@ -461,9 +472,7 @@ const SCENE = {
     rope(X, husband, false);
     if (met) await $(arrive(C, G, leg, at, d));
     else {
-      const far = farEnd(G, W + 96 + 40), by = far - (W + 96);
-      await $(arrive(C, G, leg, at.map(([a, x]) => [a, x + by]), d));
-      await $(walkAll(C, leg, at.map(([a, x]) => [a, lxAt(G, x)])));
+      await comeIn(C, G, leg, at, d, walkIn(G, W + 96, 40));
       pose(G, "soldier", X.S.soldier, 7);
       await $(C.wait(900));
       pose(G, "soldier", X.S.soldier, 6);
@@ -489,9 +498,7 @@ const SCENE = {
     rope(X, husband, true);
     if (there) await $(arrive(C, G, leg, at, d));
     else {
-      const far = farEnd(G, W + 92 + 40), by = far - (W + 92);
-      await $(arrive(C, G, leg, at.map(([a, x]) => [a, x + by]), d));
-      await $(walkAll(C, leg, at.map(([a, x]) => [a, lxAt(G, x)])));
+      await comeIn(C, G, leg, at, d, walkIn(G, W + 92, 40));
     }
     diaryMark(X.D, "arrived");
     await $(graze(C, goat, 2600));
@@ -511,10 +518,9 @@ const SCENE = {
   async auction(X, C, G, leg) {
     const d = toBox(G), S = X.S, narrow = G.s.data.narrow, W = boxW("auction", narrow), c = gbC(narrow);
     const { goat, husband, wife } = actors(X, C, ["goat", "husband", "wife"]);
-    const at = [[goat, W + 24], [husband, W + 62], [wife, W + 92]], far = farEnd(G, W + 92 + 30), by = far - (W + 92);
+    const at = [[goat, W + 24], [husband, W + 62], [wife, W + 92]];
     rope(X, husband, true);
-    await $(arrive(C, G, leg, at.map(([a, x]) => [a, x + by]), d));
-    await $(walkAll(C, leg, at.map(([a, x]) => [a, lxAt(G, x)])));
+    await comeIn(C, G, leg, at, d, walkIn(G, W + 92, 30));
     await $(graze(C, goat, 1100));
     // up the flight on its own, the rope let go
     rope(X, husband, null);
@@ -575,9 +581,8 @@ const SCENE = {
     };
     if (!X.D.st.bye) {
       const { husband, wife } = actors(X, C, ["husband", "wife"]), at = [[husband, W + 22], [wife, W + 56]];
-      const far = farEnd(G, W + 56 + 40), by = far - (W + 56);
-      await $(arrive(C, G, leg, at.map(([a, x]) => [a, x + by]), d));
-      await $(walkAll(C, leg, at.map(([a, x]) => [a, lxAt(G, x)])));
+      const by = walkIn(G, W + 56, 40), far = W + 56 + by;
+      await comeIn(C, G, leg, at, d, by);
       C.pose(husband, 7);
       C.pose(wife, 7);
       // he turns to the couple for the wave, then back to the goat
@@ -616,7 +621,6 @@ async function road(X, side, G) {
     const { goat, husband, wife } = actors(X, C, ["goat", "husband", "wife"]);
     const M = [{ a: goat, kind: "goat" }, { a: husband, kind: "husband" }, { a: wife, kind: "wife" }];
     rope(X, husband, true);
-    if (X.night) { run.wear(husband.el, S.lantern, 22, 30, "lantern"); run.glow(husband.el, 26, 26, 34); }
     const eat = async () => {
       if (P.shelter) {
         C.pose(goat, 9);
@@ -653,7 +657,7 @@ async function play(run, ctx) {
   if (bare) retireStage(run);
   const G = bare ? { card: null } : await stage(run, ctx, P, side);
   if (!G) return;
-  const X = { run, ctx, P, S, D, look, night: ctx.phase === "night" };
+  const X = { run, ctx, P, S, D, look };
   if (walking) {
     if (P.scene === "road" && !bare) {
       pose(G, "walker", S.townsman, 7);
