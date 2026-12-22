@@ -369,7 +369,7 @@ function besideThings(st, legs) {
       if (!b || !L.c || b.card.el !== L.c.el || b.x > hi + 20 || b.x + b.w < lo - 20) continue;
       if (b.x - lo > hi - b.x - b.w) hi = Math.min(hi, b.x - 20); else lo = Math.max(lo, b.x + b.w + 20);
     }
-    return hi - lo < 40 ? null : { ...L, x0: L.x0 < L.x1 ? lo : hi, x1: L.x0 < L.x1 ? hi : lo };
+    return hi - lo < 90 ? null : { ...L, x0: L.x0 < L.x1 ? lo : hi, x1: L.x0 < L.x1 ? hi : lo };
   }).filter(Boolean);
   return out2.length ? out2 : null;
 }
@@ -438,7 +438,10 @@ async function file(X, legs) {
   const LL = legs || [edgeLeg(side, 24)], k = LL.reduce((b, L, i) => (Math.abs(L.x1 - L.x0) > Math.abs(LL[b].x1 - LL[b].x0) ? i : b), 0), S0 = LL[k], d = legDir(S0);
   M.forEach((m) => { m.d = d; });
   const mid = legs ? (S0.x0 + S0.x1) / 2 : innerWidth / 2;
-  const stops = P.scene === "amanhecer" ? [] : [{ leg: k, x: onLeg(S0, mid + (d * offs[offs.length - 1]) / 2), action: () => figureOf(X, M) }];
+  const last = offs[offs.length - 1], x = onLeg(S0, mid + (d * last) / 2);
+  // the file halts for its step only where it can stand in line behind the stop
+  const room = LL.slice(0, k).reduce((n, L) => n + Math.abs(L.x1 - L.x0), Math.abs(x - S0.x0));
+  const stops = P.scene === "amanhecer" || room < last ? [] : [{ leg: k, x, action: () => figureOf(X, M) }];
   return groupPass(C, LL, M, { side, edge: 24, stops, beat: "all", stand: F.stand, spot: (s, m, i) => trailSpot(LL, s.leg, s.x, offs[i]), lag: (i) => (offs[i] / speed) * 1000 });
 }
 
