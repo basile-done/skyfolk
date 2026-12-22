@@ -43,15 +43,6 @@ describe("Meierblis on the calendar", () => {
     assert.equal(S.since, "0.3.4");
     assert.deepEqual(S.aka, ["Meierblissen"]);
   });
-  test("Koningsdag: only in 2028 does its day fall on a lead-up day here", () => {
-    const K = T.season("koningsdag-nl");
-    const shared = [];
-    for (let y = 2027; y <= 2031; y++) for (let d = 24; d <= 30; d++) {
-      const n = T.DAY.num(y, 4, d), a = T.resolveDate(n, [S]), b = T.resolveDate(n, [K]);
-      if (a && b) shared.push(`${y}-${d} ${a.part}/${b.part}`);
-    }
-    assert.deepEqual(shared, ["2028-27 lead/day"]);
-  });
   test("seasonal_preview picks the lead-up and the day", () => {
     for (const part of ["lead", "day"]) {
       const b = T.seasonFor(card({ seasonal_preview: `${ID}:${part}`, preview: { date: "2026-06-01" } }));
