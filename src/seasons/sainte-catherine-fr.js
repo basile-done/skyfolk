@@ -1,23 +1,28 @@
 // sainte-catherine-fr: Sainte-Catherine (France, 25 November, with the day before): friends build a towering yellow and green hat, a young woman wears it with a smile among them, and a young tree is planted with a spade and trodden in (in frost it waits by the door)
 //
 // Two threads of equal weight, the planting leading if one must. The hat is
-// a present from friends, worn with pride: nobody points or laughs at her and
-// she is never without company. The tree follows the gardeners' proverb
-// that every wood takes root on this day, unless it is freezing: then it
-// waits by the door, roots wrapped, the spade against the wall.
+// a present from friends, worn with pride, and her friends share her joy: they
+// smile and clap. The tree follows the gardeners' proverb that every wood
+// takes root on this day, unless it is freezing: then it waits by the door,
+// roots wrapped, the spade against the wall.
 //
 // No time of day is sourced, so the placing is the show's own:
-//   24 November  rest (small hours: the half-made hat on the table, a cat
+//   24 November  rest (small hours: a bare card cone on the table, a cat
 //                asleep), setout (dawn: a friend brings ribbons), make
 //                (morning, afternoon: two friends round the table, the hat
-//                grows), finish (dusk, night: the little bird goes on top)
+//                grows with what is brought), finish (dusk, night: the little
+//                bird goes on top). The hat only ever grows
 //   25 November  wait (small hours: the hat on its stand, the cat), early
 //                (dawn: a look at the young tree), crown (morning: the hat
 //                is set on her head, flowers; every other pass she walks
 //                with friends wearing it), plant (afternoon: the tree goes
-//                in and is trodden down, she in her hat treading too),
-//                evening (dusk, night: the hat on its stand by the window,
-//                she and a friend by the tree in lamplight)
+//                in, once, and is trodden down, she in her hat treading too;
+//                later passes tread it again or walk by), evening (dusk,
+//                night: the hat on its stand by the window, she and a friend
+//                by the tree in lamplight)
+// What the date has seen is kept (diary): how far the hat has got, the tree
+// planted (from then on it stays in the ground, whatever the weather does)
+// and trodden in, the tree left by the door in a frost.
 // Weather: rain, the planting goes ahead and the hat has an umbrella of its
 // own; wind and storms, she holds it on with both hands; frost or snow, no
 // planting; the friends wear the shared looks.
@@ -149,13 +154,14 @@ function wearer(pose, o) {
 const wornSheet = (o) => WEARER_POSES.map((p) => wearer(p, o));
 
 // The friends, 14 × 19, facing right. Frames: 0–3 walk, 4 jump, 5 slip, 6
-// smile, 7 laugh, 8 hold out, 9 arms up, 10 stoop, 11 dig (push), 12 dig
-// (lift), 13 tread, 14 hands to the warmth, 15–16 walk holding out.
+// smile, 7 laugh (the hat's making only), 8 hold out, 9 arms up, 10 stoop, 11 dig (push), 12 dig
+// (lift), 13 tread, 14 hands together, 15–16 walk holding out, 17 hands apart
+// (14 and 17: clapping).
 const FRIEND_POSES = [
   { legs: "a" }, { legs: "b" }, { legs: "a" }, { legs: "b" }, { legs: "tuck", arms: "up" }, { legs: "splay", arms: "out" },
-  {}, { laugh: true, arms: "warm" }, { arms: "fwd" }, { arms: "up", laugh: true }, { stoop: true, arms: "low" },
+  {}, { laugh: true, arms: "warm" }, { arms: "fwd" }, { arms: "up" }, { stoop: true, arms: "low" },
   { stoop: true, arms: "low", legs: "b" }, { arms: "fwd", legs: "b" }, { legs: "lift" }, { arms: "warm" },
-  { arms: "fwd", legs: "a" }, { arms: "fwd", legs: "b" },
+  { arms: "fwd", legs: "a" }, { arms: "fwd", legs: "b" }, { arms: "apart" },
 ];
 function friend(who, pose) {
   const g = grid(14, 19), s = pose.stoop ? 2 : 0, P = (x, y, ch) => px(g, x, y, ch);
@@ -166,8 +172,9 @@ function friend(who, pose) {
   if (who.long) { U(3, 6, who.hair); U(10, 6, who.hair); U(2, 5, who.hair); }
   if (who.bun) { U(2, 1, who.hair); U(1, 1, who.hair); U(2, 2, who.hair); U(1, 2, who.hair); }
   R(4, 9, 2, who.hair); U(9, 2, "s"); U(8, 2, "s");
-  if (pose.laugh) { U(5, 3, "a"); U(8, 3, "a"); R(6, 7, 4, "d"); R(6, 7, 5, "n"); } else { U(6, 3, "k"); U(8, 3, "k"); R(7, 8, 5, "d"); }
+  if (pose.laugh) { U(5, 3, "a"); U(8, 3, "a"); R(6, 7, 4, "d"); R(6, 7, 5, "n"); } else { U(6, 3, "k"); U(8, 3, "k"); U(5, 4, "P"); U(9, 4, "P"); U(6, 5, "d"); U(9, 5, "d"); }
   R(5, 8, 6, "s");
+  if (!pose.laugh) R(7, 8, 6, "d");
   for (let y = 7; y <= 12; y++) R(4, 9, y, who.top);
   R(6, 7, 7, "n");
   const t = who.legs;
@@ -187,6 +194,7 @@ function friend(who, pose) {
     case "fwd": arm([[3, 8], [3, 9], [3, 10]], [3, 11]); arm([[10, 8], [10, 9], [11, 10], [12, 10]], [13, 10]); break;
     case "low": arm([[3, 8], [3, 9]], [3, 10]); arm([[10, 8], [11, 9], [11, 10], [12, 11]], [12, 12]); break;
     case "warm": arm([[3, 8], [4, 9], [5, 10]], [6, 10]); arm([[10, 8], [10, 9], [9, 10]], [8, 10]); break;
+    case "apart": arm([[3, 8], [3, 9]], [4, 9]); arm([[10, 8], [10, 9]], [9, 9]); break;
     default: arm([[3, 8], [3, 9], [3, 10]], [3, 11]); arm([[10, 8], [10, 9], [10, 10]], [10, 11]);
   }
   return out(g);
@@ -197,7 +205,7 @@ const WHO_C = { hair: "d", bun: true, top: "C", sleeve: "C", legs: "u" };
 const sheet = (who) => FRIEND_POSES.map((p) => friend(who, p));
 const FRIEND_A = sheet(WHO_A), GARDENER = sheet(WHO_B), FRIEND_C = sheet(WHO_C);
 // Where a friend's front hand is, frame by frame (art px).
-const FRIEND_HAND = [[10, 11], [10, 11], [10, 11], [10, 11], [12, 4], [13, 8], [10, 11], [8, 10], [13, 10], [12, 4], [13, 14], [13, 14], [13, 10], [10, 11], [8, 10], [13, 10], [13, 10]];
+const FRIEND_HAND = [[10, 11], [10, 11], [10, 11], [10, 11], [12, 4], [13, 8], [10, 11], [8, 10], [13, 10], [12, 4], [13, 14], [13, 14], [13, 10], [10, 11], [8, 10], [13, 10], [13, 10], [9, 9]];
 
 // The spade, 7 × 18, held upright: a grip, the shaft, the blade.
 const SPADE = [".aaaaa.", ".a...a.", "..aaa..", "...W...", "...W...", "...W...", "...W...", "...W...", "...W...", "...W...", "...W...", "..XXX..", ".ZZZZX.", ".ZZZZX.", ".ZZZZX.", ".ZZZZX.", ".ZZZZX.", "..ZZX.."];
@@ -244,13 +252,19 @@ const ROOTBALL = [
 const SAPLING = [[...CROWN, ...ROOTBALL]];
 const TREE = [[...CROWN, ".......a........", "......aaa......."]];
 
-// The planting spot, 26 × 6: 0 the hole with its heap, 1 the tree just in
-// (the earth loose), 2 trodden down flat.
-const BED = [
-  ["..................zz......", ".................zSSz.....", "................SSSSSS....", "...SSS.zzzzzzz.zSSSSSSz...", "..SSSSSzzzzzzzSSSSSSSSSS..", ".SSSSSSSSSSSSSSSSSSSSSSSS."],
-  ["..........................", "..........................", "...................zz.....", "......zS....S.....SSSS....", "...SSSSSSzzzzSSSSSSSSSSS..", ".SSSSSSSSSSSSSSSSSSSSSSSS."],
-  ["..........................", "..........................", "..........................", "..........................", "....SSzSSSzzzzSSSzSSS.....", ".SSSSSSSSSSSSSSSSSSSSSSSS."],
-];
+// The planting spot, 56 × 6, the hole in its middle: 0 the bare patch, 1 the
+// first spadefuls out, 2 the hole with its heap, 3 the tree just in (the
+// earth loose), 4 trodden down flat.
+const BED = [0, 1, 2, 3, 4].map((f) => {
+  const g = grid(56, 6), specks = (y, list, ch) => { for (const x of list) hl(g, x, x + 1, y, ch); };
+  hl(g, 1, 54, 5, "S"); hl(g, 3, 52, 4, "S");
+  specks(4, [6, 13, 19, 35, 42, 49], "z");
+  if (f === 1) { hl(g, 25, 30, 4, "z"); hl(g, 36, 41, 3, "S"); hl(g, 38, 39, 2, "z"); }
+  if (f === 2) { hl(g, 23, 32, 4, "z"); hl(g, 24, 31, 5, "z"); hl(g, 34, 44, 3, "S"); hl(g, 35, 43, 2, "S"); hl(g, 37, 41, 1, "S"); specks(2, [36, 40], "z"); }
+  if (f === 3) { for (const [a, b] of [[7, 12], [17, 25], [29, 38], [43, 48]]) hl(g, a, b, 3, "S"); hl(g, 20, 23, 2, "S"); hl(g, 32, 35, 2, "S"); specks(3, [9, 19, 34, 45], "z"); }
+  if (f === 4) specks(4, [9, 24, 31, 46], "z");
+  return out(g);
+});
 
 // The door, 18 × 30: a stone frame, planks, a small pane, a step.
 const DOOR = (() => {
@@ -304,6 +318,9 @@ const BUNCH = [[".P.v.Y.", "PYPvnvY", ".P.ePe.", "..eee..", "..nTn..", "...T..."
 const LANTERN = [["..aaaa..", "..a..a..", ".aaaaaa.", ".aFFFFa.", ".aFYYFa.", ".aFYYFa.", ".aFFFFa.", ".aFFFFa.", ".aaaaaa.", "..a..a..", ".aaaaaa.", "........"]];
 // The cat, curled asleep, 16 × 9.
 const CAT = [["................", "..........x.x...", "......xxxxxxxx..", "....xxHHxxxxxxx.", "...xxxxxxxxaxax.", "..xxxxxxxxxxxxx.", "..xHHHHxxxxHPHx.", "...xxxxHHHHHxx..", ".xxxxxxxxxxxx..."]];
+// The cat up and about, 16 × 11, four steps.
+const CAT_BODY = ["x...........x.x.", "x...........xxxx", "xx..........axax", ".xxxxxxxxxxxxxHx", "..xxxxxxxxxxxxx.", "..xxxxxxxxxxx...", "..xxHHHHHHxxx...", "..xxx....xxxx..."];
+const CAT_WALK = [["..x.x....x.x....", "..x.x....x.x....", "..xx.xx..xx.xx.."], ["..x..x..x...x...", ".x...x..x....x..", ".xx..xx.xx...xx."]].flatMap((legs, i, all) => [[...CAT_BODY, ...legs], [...CAT_BODY, ...all[0]]]);
 
 const ART = {
   wearerBare: { frames: wornSheet({ rows: 33 }), pal: SC_PAL },
@@ -328,16 +345,18 @@ const ART = {
   bunch: { frames: BUNCH, pal: SC_PAL },
   lantern: { frames: LANTERN, pal: SC_PAL },
   cat: { frames: CAT, pal: SC_PAL },
+  catWalk: { frames: CAT_WALK, pal: SC_PAL },
 };
-// Snow on heads and on the young trees; shades for the heat.
+// Snow on heads and on the young trees; shades for the heat (eyes screwed
+// up in a laugh are brown).
 const eyesAt = (f) => {
   for (let y = 0; y < f.length; y++) {
-    const m = /sk(?:s|ss)ks/.exec(f[y]);
+    const m = /s[ka](?:s|ss)[ka]s/.exec(f[y]);
     if (m) return [y, m.index + 1, m.index + m[0].length - 2];
   }
   return null;
 };
-for (const k of ["wearerBare", "wearerHat", "wearerWind", "rainBare", "rainHat", "friendA", "gardener", "friendC", "sapling", "tree"]) {
+for (const k of ["wearerBare", "wearerHat", "wearerWind", "rainBare", "rainHat", "friendA", "gardener", "friendC", "sapling", "tree", "catWalk"]) {
   ART[`${k}Snow`] = { frames: snowTop(ART[k].frames, { rel: true, maxRow: 2 }), ring: false, pal: SC_PAL };
 }
 for (const k of ["wearerBare", "wearerHat", "wearerWind", "rainBare", "rainHat", "friendA", "gardener", "friendC"]) {
@@ -346,7 +365,7 @@ for (const k of ["wearerBare", "wearerHat", "wearerWind", "rainBare", "rainHat",
 const sprites = lazyArt(ART);
 // Frame numbers.
 const HER = { jump: 4, smile: 6, hold: 7, treadA: 8, treadB: 9, take: 10, joy: 11, reach: 12 };
-const FR = { jump: 4, smile: 6, laugh: 7, give: 8, up: 9, stoop: 10, dig: 11, lift: 12, tread: 13, warm: 14 };
+const FR = { jump: 4, smile: 6, laugh: 7, give: 8, up: 9, stoop: 10, dig: 11, lift: 12, tread: 13, warm: 14, apart: 17 };
 
 // ---- the story's choices (pure; unit-tested)
 const SCENES = ["rest", "setout", "make", "finish", "wait", "early", "crown", "plant", "evening"];
@@ -355,79 +374,123 @@ function sceneOf(ctx) {
   if (ctx.part === "lead") return small ? "rest" : ph === "dawn" ? "setout" : ph === "dusk" || ph === "night" ? "finish" : "make";
   return small ? "wait" : ph === "dawn" ? "early" : ph === "morning" ? "crown" : ph === "dusk" || ph === "night" ? "evening" : "plant";
 }
-// Frost or snow: the young tree is not planted. Read from the real weather
-// and temperature: snow, sleet, the freezing band, or 0 °C and below.
+// Frost or snow: the young tree is not planted. Snow, sleet, or a measured
+// temperature of 0 °C or below. The freezing band follows the felt
+// temperature, which a wind can bring under zero over soft ground: it counts
+// only where no temperature is known, or where the band does not come from
+// the felt one at all (a preview that forces it).
 function frostOf(ctx) {
-  return ctx.family === "snow" || ctx.condition === "snowy-rainy" || ctx.band === "freezing"
-    || (typeof ctx.temperature === "number" && ctx.temperature <= 0);
+  const known = typeof ctx.temperature === "number";
+  return ctx.family === "snow" || ctx.condition === "snowy-rainy" || (known && ctx.temperature <= 0)
+    || (ctx.band === "freezing" && (!known || (typeof ctx.feelsLike === "number" && ctx.feelsLike > 3)));
 }
-// One sequence. step: which pass of the window (0 first).
-// → { scene, frost, planting (the tree goes in today, as things stand),
-// planted (it stands in the ground, at dusk and night), hands (she holds the
-// hat: wind, storm), brolly (the hat's umbrella: rain), porch { sapling,
-// spade }, bed (frame or null), stand, table (null or { stage, friends, cat
-// }), cat, lamp, crowning (this pass sets the hat on her head) }
-function plan(ctx, step = 0) {
+// How far the hat gets (HAT_STAGES): from the scene's first stage, a step
+// with each thing brought, to its last.
+const GROWS = { rest: [0, 0], setout: [0, 0], morning: [0, 1], afternoon: [1, 2], finish: [3, 4] };
+// One sequence. step: which pass of the window (0 first); seen: what the
+// date has seen (diary): { stage, planted, trodden, waited }.
+// → { scene, frost, planting (the tree goes in on this pass), planted (it
+// stands in the ground), hands (she holds the hat: wind, storm), brolly (the
+// hat's umbrella: rain), flowers (a friend brings some: calm, dry weather),
+// porch { sapling, spade }, bed (frame or null), stand, table (null or {
+// stage, next (what this pass makes of it), friends, cat }), bringer (who
+// comes to the table), cat, lamp, crowning (this pass sets the hat on her
+// head) }
+function plan(ctx, step = 0, seen = {}) {
   const scene = sceneOf(ctx), frost = frostOf(ctx), w = windOf(ctx), day = ctx.part !== "lead";
   const hands = w >= 2, brolly = !hands && (ctx.family === "rain" || ctx.family === "storm");
-  const planted = scene === "evening" && !frost;
-  const table = day ? null : {
-    stage: scene === "rest" ? 2 : scene === "setout" ? 0 : scene === "make" ? 1 + (step % 3) : 3 + Math.min(1, step),
-    friends: scene === "make" || scene === "finish",
-    cat: scene === "rest",
-  };
+  // in the evening it is in the ground, unless a frost today kept it out
+  const planted = day && (!!seen.planted || (scene === "evening" && !frost && !seen.waited));
+  const planting = scene === "plant" && !frost && !planted;
+  const [from, to] = GROWS[scene] || GROWS[ctx.phase] || GROWS.afternoon, stage = Math.max(seen.stage || 0, from);
+  const friends = scene === "make" || scene === "finish";
   return {
-    scene, frost, planting: scene === "plant" && !frost, planted, hands, brolly,
+    scene, frost, planting, planted, hands, brolly, flowers: !hands && !brolly,
     porch: { sapling: !planted, spade: true },
-    bed: scene === "plant" && !frost ? 0 : planted ? 2 : null,
+    bed: planted ? (seen.trodden || !seen.planted ? 4 : 3) : planting ? 0 : null,
     stand: scene === "wait" || scene === "early" || scene === "evening",
-    table, cat: scene === "wait",
+    table: day ? null : { stage, next: Math.max(stage, Math.min(to, stage + 1)), friends, cat: scene === "rest" },
+    // never one of the two at the table
+    bringer: friends ? "gardener" : step % 2 ? "friendC" : "friendA",
+    cat: scene === "wait",
     lamp: lampsLit(ctx),
     crowning: scene === "crown" && step % 2 === 0,
   };
 }
 
 // ---- the decorations
-const PORCH = { w: 90, h: 68 }, BEDBOX = { w: 68, h: 52 }, STANDBOX = { w: 82, h: 78 }, TABLEBOX = { w: 108, h: 74 };
-const snowy = (c) => c.family === "snow";
-function porchDecor(run, S, st, ctx) {
+const PORCH = { w: 112, h: 68 }, BEDBOX = { w: 118, h: 52 }, STANDBOX = { w: 82, h: 78 }, TABLEBOX = { w: 108, h: 74 };
+// Along the porch (px): its lantern, the door, the spade, the young tree.
+const AT = { lantern: 0, door: 22, spade: 54, sapling: 74 };
+// A picture in a box as a part with a name (and a look: its frame).
+const part = (k, sp, f, x, y, o = {}) => frameHtml(sp, f, x, y, { ...o, attrs: `data-k="${k}" data-v="${f}"` });
+const lampPart = (...a) => `<div data-k="lamp">${glowHtml(...a)}</div>`;
+// New data for a decoration: what comes fades in, what goes fades out, the
+// rest stands still. Nothing when nothing changes.
+function softly(run, d, patch, ms = 320) {
+  if (!d || d.dead || Object.keys(patch).every((k) => d.data[k] === patch[k])) return;
+  const old = new Map([...d.boxes].map(([c, b]) => [c, [...b.el.children].filter((e) => !("gone" in e.dataset))])), key = (e) => `${e.dataset.k}|${e.dataset.v || ""}`;
+  Object.assign(d.data, patch);
+  DECOR.redraw(d);
+  for (const [c, b] of d.boxes) {
+    const was = old.get(c) || [], now = [...b.el.children];
+    if (!was.length || was[0].parentNode === b.el) continue;
+    const had = new Set(was.map(key)), has = new Set(now.map(key));
+    for (const e of now) if (!had.has(key(e))) run.fx(e, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-out" });
+    for (const e of was.filter((x) => !has.has(key(x)))) {
+      b.el.insertBefore(e, now.find((n) => n.dataset.k === e.dataset.k) || null);
+      e.dataset.gone = "";
+      run.fx(e, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in", fill: "forwards" }).finished.then(() => e.remove(), () => e.remove());
+    }
+  }
+}
+// The weather a decoration is drawn in: the sequence's, not the moment's.
+const airOf = (ctx) => ({ snow: ctx.family === "snow", wind: windOf(ctx) });
+const leanWith = (box, k) => {
+  const el = box.el.querySelector(`[data-k="${k}"]`);
+  if (el && box.data.wind >= 2) sway(el, box.data.wind, { k: 0.5, origin: "50% 100%" });
+};
+function porchDecor(run, S, st) {
   return run.decorate({
-    id: "sainte-catherine-porch", zone: "centre-top", at: 0.12, w: PORCH.w, h: PORCH.h, sink: 2, data: st.porch,
+    id: "sainte-catherine-porch", zone: "top-left", inset: 3, w: PORCH.w, h: PORCH.h, sink: 2, data: st.porch,
     pick: (cards) => {
       let c = cards.find((q) => q.el === st.pEl && q.width >= PORCH.w + 8);
       if (!c) { c = bestCard(cards, PORCH.w + BEDBOX.w, PORCH.h) || bestCard(cards, PORCH.w, PORCH.h); st.pEl = c ? c.el : null; }
       return c ? [c] : [];
     },
     draw: (box) => {
-      const D = box.data, c = box.ctx || ctx, at = (sp, x, o) => frameHtml(sp, 0, x, box.h - sp.h, o);
-      const lit = D.lamp ? glowHtml(56, 76, box.h - 14) : "";
-      box.el.innerHTML = at(S.door, 0)
-        + (D.spade ? at(S.lean, 32) : "")
-        + (D.sapling ? at(S.sapling, 52, { attrs: 'data-k="sapling"' }) + (snowy(c) ? at(S.saplingSnow, 52, { attrs: 'data-k="sapsnow"' }) : "") : "")
-        + (D.lantern ? lit + at(S.lantern, 70) : "");
-      const tree = box.el.querySelector('[data-k="sapling"]');
-      if (tree && windOf(c) >= 2) sway(tree, windOf(c), { k: 0.5, origin: "50% 100%" });
+      const D = box.data, at = (k, sp, x) => part(k, sp, 0, x, box.h - sp.h);
+      box.el.innerHTML = (D.lantern ? lampPart(56, 10, box.h - 14) + at("lantern", S.lantern, AT.lantern) : "")
+        + at("door", S.door, AT.door)
+        + (D.spade ? at("spade", S.lean, AT.spade) : "")
+        + (D.sapling ? at("sapling", S.sapling, AT.sapling) + (D.snow ? at("sapsnow", S.saplingSnow, AT.sapling) : "") : "");
+      leanWith(box, "sapling");
     },
     grow: (box) => settleIn(run, box, { ms: 520 }),
   });
 }
-function bedDecor(run, S, st, ctx, porch) {
+// The side of x with more of the card: where people stand.
+const openSide = (card, x) => (card.r - x >= x - card.l ? 1 : -1);
+function bedDecor(run, S, st, porch) {
   return run.decorate({
-    id: "sainte-catherine-bed", zone: "centre-top", at: 0.55, w: BEDBOX.w, h: BEDBOX.h, sink: 2, data: st.bed, follow: porch,
-    pick: (cards) => cards.filter((c) => c.el === st.pEl),
+    id: "sainte-catherine-bed", zone: "centre-top", inset: 3, w: BEDBOX.w, h: BEDBOX.h, sink: 2, data: st.bed, follow: porch,
+    // asked for right beside the porch (its left end), whatever the card's
+    // width: so it fits on one side of it or the other
+    pick: (cards, d) => cards.filter((c) => c.el === st.pEl).map((c) => { d.at = (3 + PORCH.w + BEDBOX.w / 2) / c.width; return c; }),
     draw: (box) => {
-      const D = box.data, c = box.ctx || ctx, bed = S.bed, tree = S.tree, by = box.h - bed.h, ty = box.h - tree.h - 4;
-      box.el.innerHTML = (D.lamp ? glowHtml(60, 56, box.h - 18) : "")
-        + frameHtml(bed, D.frame, 2, by)
-        + (D.tree ? frameHtml(tree, 0, 6, ty, { attrs: 'data-k="tree"', foot: true }) + (snowy(c) ? frameHtml(S.treeSnow, 0, 6, ty) : "") : "")
-        + (D.lantern ? frameHtml(S.lantern, 0, box.w - S.lantern.w, box.h - S.lantern.h) : "");
-      const el = box.el.querySelector('[data-k="tree"]');
-      if (el && windOf(c) >= 2) sway(el, windOf(c), { k: 0.5, origin: "50% 100%" });
+      const D = box.data, mid = box.w / 2, tx = mid - S.tree.w / 2, ty = box.h - S.tree.h - 4;
+      // the lantern on the side away from the people
+      const lx = openSide(box.card, box.x + mid) > 0 ? 0 : box.w - S.lantern.w;
+      box.el.innerHTML = (D.lamp ? lampPart(60, lx + 10, box.h - 16) : "")
+        + part("bed", S.bed, D.frame, mid - S.bed.w / 2, box.h - S.bed.h)
+        + (D.tree ? part("tree", S.tree, 0, tx, ty, { foot: true }) + (D.snow ? part("treesnow", S.treeSnow, 0, tx, ty) : "") : "")
+        + (D.lamp ? part("lantern", S.lantern, 0, lx, box.h - S.lantern.h) : "");
+      leanWith(box, "tree");
     },
     grow: (box) => fadeIn(box, 600),
   });
 }
-const catHtml = (S, x, y) => frameHtml(S.cat, 0, x, y, { attrs: 'data-k="cat"', foot: true });
+const catHtml = (S, x, y) => part("cat", S.cat, 0, x, y, { foot: true });
 // a sleeping cat breathes, slowly
 const breathes = (run, box) => {
   const cat = box.el.querySelector('[data-k="cat"] img');
@@ -456,9 +519,9 @@ function standDecor(run, S, st) {
     pick: (cards) => otherCard(st, "sEl", STANDBOX, cards),
     draw: (box) => {
       const D = box.data, win = S.window, stand = S.stand;
-      box.el.innerHTML = (D.lamp ? glowHtml(70, 24, box.h - 30) : "")
-        + frameHtml(win, D.lamp ? 1 : 0, 0, box.h - win.h - 14)
-        + frameHtml(stand, 0, box.w - stand.w, box.h - stand.h)
+      box.el.innerHTML = (D.lamp ? lampPart(70, 24, box.h - 30) : "")
+        + part("window", win, D.lamp ? 1 : 0, 0, box.h - win.h - 14)
+        + part("stand", stand, 0, box.w - stand.w, box.h - stand.h)
         + (D.cat ? catHtml(S, 2, box.h - S.cat.h) : "");
       breathes(run, box);
     },
@@ -474,11 +537,11 @@ function tableDecor(run, S, st) {
     draw: (box) => {
       const D = box.data, t = S.table, hat = S.stages, y = box.h - t.h;
       const mate = (sp, x, f, k, flip) => frameHtml(sp, f, x, box.h - sp.h - 14, { attrs: `data-k="${k}"`, flip });
-      box.el.innerHTML = (D.lamp ? glowHtml(80, box.w / 2, box.h - 30) : "")
+      box.el.innerHTML = (D.lamp ? lampPart(80, box.w / 2, box.h - 30) : "")
         + (D.friends ? mate(S.friendA, 0, D.f[0], "a") + mate(S.friendC, box.w - S.friendC.w, D.f[1], "c", true) : "")
-        + frameHtml(t, 0, (box.w - t.w) / 2, y)
+        + part("table", t, 0, (box.w - t.w) / 2, y)
         // the hat stands on the table top (row 10), its brim row 16 on it
-        + frameHtml(hat, D.stage, (box.w - hat.w) / 2, y + 22 - 34, { attrs: 'data-k="hat"' })
+        + part("hat", hat, D.stage, (box.w - hat.w) / 2, y + 22 - 34)
         + (D.cat ? catHtml(S, box.w - S.cat.w - 4, y + 22 - S.cat.h + 2) : "");
       breathes(run, box);
     },
@@ -486,7 +549,6 @@ function tableDecor(run, S, st) {
   });
 }
 const cardOf = (d) => { const b = firstBox(d); return b ? b.card : null; };
-const redraw = (d) => { if (d && !d.dead) DECOR.redraw(d); };
 
 // ---- the people
 const GLOW = 80;
@@ -495,23 +557,31 @@ function wearerSprite(S, ctx, P, hat) {
   return { key, sp: S[key] };
 }
 // data-sf-actor names, written as name: "…" (the shared self-test reads them so)
-const NAME = { wearer: { name: "catherinette" }, friend: { name: "friend" }, gardener: { name: "gardener" }, hat: { name: "hat" }, tree: { name: "young-tree" }, spade: { name: "spade" } };
+const NAME = { wearer: { name: "catherinette" }, friend: { name: "friend" }, gardener: { name: "gardener" }, hat: { name: "hat" }, tree: { name: "young-tree" }, cat: { name: "cat" } };
 function wearerOn(run, C, S, ctx, P, hat) {
   const look = LOOKS.of(ctx), { key, sp } = wearerSprite(S, ctx, P, hat);
-  const a = C.actor(sp, NAME.wearer.name, {
-    dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S[`${key}Snow`], shades: S[`${key}Shades`] }, glow: GLOW, mouth: [8, sp.h - 26], brow: [8, sp.h - 28] }),
+  return C.actor(sp, NAME.wearer.name, {
+    // bareheaded she has the friends' umbrella; the hat comes with its own
+    dress: (el) => LOOKS.dress(run, el, look, { umbrella: hat ? undefined : [14, sp.h - 50], strips: { snow: S[`${key}Snow`], shades: S[`${key}Shades`] }, glow: GLOW, mouth: [8, sp.h - 26], brow: [8, sp.h - 28] }),
   });
-  a.key = key;
-  return a;
 }
-// The hat goes on: the sheet with it, and its own overlays.
-function crownHer(C, S, ctx, P, a) {
-  const { key, sp } = wearerSprite(S, ctx, P, true);
+// Out of sight in a moment, then gone.
+const fadeAway = (run, el, ms = 300) => run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
+const fadeUp = (run, el, ms = 300) => run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms });
+// The hat goes on: her sheet with it comes up under the hat that has just
+// landed (its umbrella with it, in rain), then takes the bare one's place.
+async function crownHer(run, C, S, ctx, P, a) {
+  const { key, sp } = wearerSprite(S, ctx, P, true), over = C.wear(a, sp, "crown");
+  a.strips[0].after(over);
+  const snow = a.el.querySelector('[data-look="snow"]'), shades = a.el.querySelector('[data-look="shades"]');
+  if (snow) await $(C.move(snow, [{ opacity: 1 }, { opacity: 0 }], 160));
+  await $(C.move(over, [{ opacity: 0 }, { opacity: 1 }], 320));
+  a.strips = a.el.querySelectorAll("img.st");
   C.swap(a, sp);
-  for (const [cls, k] of [["snow", "Snow"], ["shades", "Shades"]]) {
-    const w = a.el.querySelector(`[data-look="${cls}"]`);
-    if (w) w.src = S[key + k].url;
-  }
+  over.remove();
+  a.strips = a.el.querySelectorAll("img.st");
+  if (shades) shades.src = S[`${key}Shades`].url;
+  if (snow) { snow.src = S[`${key}Snow`].url; snow.style.opacity = ""; fadeUp(run, snow); }
 }
 function friendOn(run, C, S, ctx, who, name, umbrella = true) {
   const look = LOOKS.of(ctx);
@@ -526,9 +596,7 @@ function inHand(run, S, a, f) {
 }
 
 // ---- the stage: a leg along the card of el (null: along the bottom edge)
-function stageFor(run, card, side) {
-  return card ? [cardLeg(card, side, 14)] : null;
-}
+const stageFor = (card, side) => (card ? [cardLeg(card, side, 14)] : null);
 // The spot beside the porch and the bed: the wider side of the card.
 function spotBeside(card, boxes, need) {
   const l = Math.min(...boxes.map((b) => b.x)), r = Math.max(...boxes.map((b) => b.x + b.w));
@@ -536,212 +604,252 @@ function spotBeside(card, boxes, need) {
   const mid = right >= left ? r + Math.min(right, need) / 2 : l - Math.min(left, need) / 2;
   return { mid: Math.min(card.r - 28, Math.max(card.l + 28, mid)), dir: right >= left ? -1 : 1 };
 }
-const clampX = (card, x) => Math.min(card.r - 16, Math.max(card.l + 16, x));
+const clampX = (card, x, m = 16) => Math.min(card.r - m, Math.max(card.l + m, x));
+const HATTED = 25; // half the hat's width, px
 
 // Scripts below: every step stops the scene (STOP) once the window is over.
 // Into the scene: dropped on the card at x, facing d.
 const into = (C, leg, a, x, d) => $(C.drop(a, leg, x, d));
 const away = (C, a, d) => C.exit(a, d);
 const pose = (C, a, f, d) => C.pose(a, f, d);
-const laugh = async (C, list, ms) => $(C.hold(list.map((a, i) => [a, i % 2 ? [FR.smile, FR.laugh] : [FR.laugh, FR.smile], a.d]), ms, 380));
+const clap = async (C, list, ms) => $(C.hold(list.map((a) => [a, [FR.warm, FR.apart], a.d]), ms, 260));
 
-// Morning, the first pass: the hat is set on her head, flowers, laughter.
+// Morning, the first pass: the hat is set on her head, flowers, her friends
+// clap.
 async function crown(run, C, S, ctx, P, leg, spot) {
-  const card = leg.c, x = spot.mid;
+  const card = leg.c, x = clampX(card, spot.mid, HATTED), hers = P.hands ? HER.hold : HER.smile;
   const her = wearerOn(run, C, S, ctx, P, false);
   const a = friendOn(run, C, S, ctx, "friendA", NAME.friend.name);
   const b = friendOn(run, C, S, ctx, "friendC", NAME.friend.name);
   const left = clampX(card, x - 46), right = clampX(card, x + 46);
   await into(C, leg, a, left, 1);
-  pose(C, a, FR.give, 1);
   await into(C, leg, her, x, 1);
   pose(C, her, HER.smile, -1);
-  const hat = C.actor(S.hat, NAME.hat.name);
   // in her friend's hands, then over her head, then on it
-  C.place(hat, left + 20, leg.y - 14, 1);
+  const hat = C.actor(S.hat, NAME.hat.name);
+  C.place(hat, left + 20, leg.y - 14, -1);
+  C.pose(hat, 0, -1);
   hat.el.style.opacity = "0";
+  pose(C, a, FR.give, 1);
   await $(C.move(hat.el, [{ ...C.at(hat, left + 20, leg.y - 14), opacity: 0 }, { ...C.at(hat, left + 20, leg.y - 14), opacity: 1 }], 500));
+  const bunch = P.flowers ? inHand(run, S, b, FR.give) : null, waits = bunch ? FR.give : FR.smile;
+  if (bunch) b.carry = 15;
   await into(C, leg, b, right, -1);
-  const b1 = inHand(run, S, b, FR.give);
-  pose(C, b, FR.give, -1);
+  pose(C, b, waits, -1);
   await $(C.wait(700));
+  const umbrella = her.el.querySelector('[data-look="umbrella"]');
+  if (umbrella) fadeAway(run, umbrella);
   pose(C, a, FR.up, 1);
-  const top = leg.y - 20;
-  hat.x = left + 20; hat.y = leg.y - 14;
-  await $(C.lob(hat, x, top, 46, { up: 800, down: 600 }));
-  crownHer(C, S, ctx, P, her);
+  await $(C.lob(hat, x, leg.y - 20, 46, { up: 800, down: 600 }));
+  pose(C, a, FR.smile, 1);
+  await crownHer(run, C, S, ctx, P, her);
   hat.el.remove();
   C.actors.splice(C.actors.indexOf(hat), 1);
   run.fx(her.el.sq, [{ transform: "scale(1,1)" }, { transform: "scale(1.08,.92)", offset: 0.4 }, { transform: "scale(1,1)" }], { duration: 400 });
   puff(run, x, leg.y - her.h + 14, { n: 5, spread: 22, colour: SC_PAL.Y, dy: 10 });
-  pose(C, her, P.hands ? HER.hold : HER.smile, 1);
-  await laugh(C, [a, b], 1500);
+  pose(C, her, hers, -1);
+  await clap(C, bunch ? [a] : [a, b], 1500);
   // a turn to show it, and the flowers
-  pose(C, her, P.hands ? HER.hold : HER.smile, -1);
-  await $(C.wait(700));
-  pose(C, her, P.hands ? HER.hold : HER.smile, 1);
-  pose(C, b, FR.give, -1);
-  await $(C.wait(500));
-  if (!P.hands && !P.brolly) {
-    b1.remove();
+  pose(C, her, hers, 1);
+  await $(C.wait(1100));
+  if (bunch) {
+    bunch.remove();
     pose(C, her, HER.take, 1);
     wearFrame(her.el, S.bunch, (19 + 1) * 2 - S.bunch.w / 2, her.h - (33 - 25) * 2 - 8, "bunch");
   }
-  await laugh(C, [a, b], 2200);
-  pose(C, her, P.hands ? HER.hold : HER.joy, 1);
-  await $(C.wait(1200));
+  await clap(C, [a, b], 2200);
+  pose(C, her, bunch ? HER.take : P.hands ? HER.hold : HER.joy, 1);
+  await $(C.wait(1000));
   await $(Promise.all([away(C, b, 1), C.wait(150).then((ok) => ok && away(C, her, 1)), C.wait(300).then((ok) => ok && away(C, a, 1))]));
 }
 // Later passes: she comes by wearing it, friends at her side.
 async function parade(run, C, S, ctx, P, leg, spot, side) {
-  const card = leg.c, d = side, x = spot.mid;
+  const card = leg.c, d = side, x = Math.min(card.r - 78, Math.max(card.l + 78, spot.mid));
   const her = wearerOn(run, C, S, ctx, P, true);
   const a = friendOn(run, C, S, ctx, "friendA", NAME.friend.name);
   const b = friendOn(run, C, S, ctx, "friendC", NAME.friend.name);
-  await into(C, leg, a, clampX(card, x - d * 60), d);
-  await into(C, leg, her, clampX(card, x - d * 20), d);
-  await into(C, leg, b, clampX(card, x - d * 90), d);
-  await $(Promise.all([C.walk(her, leg, clampX(card, x + d * 14)), C.walk(a, leg, clampX(card, x + d * 52)), C.walk(b, leg, clampX(card, x - d * 26))]));
+  await into(C, leg, a, clampX(card, x - d * 18), d);
+  await into(C, leg, her, clampX(card, x - d * 64, HATTED), d);
+  await $(Promise.all([C.walk(a, leg, x + d * 46), C.walk(her, leg, x)]));
+  await into(C, leg, b, x - d * 46, d);
+  pose(C, a, FR.smile, -d);
+  pose(C, her, P.hands ? HER.hold : HER.joy, d);
+  await clap(C, [a, b], 2400);
   pose(C, a, FR.smile, -d);
   pose(C, b, FR.smile, d);
-  pose(C, her, P.hands ? HER.hold : HER.joy, d);
-  await laugh(C, [a, b], 2400);
   pose(C, her, P.hands ? HER.hold : HER.smile, -d);
   await $(C.wait(1400));
   await $(Promise.all([away(C, a, d), C.wait(300).then((ok) => ok && away(C, her, d)), C.wait(700).then((ok) => ok && away(C, b, d))]));
 }
-// Afternoon: the young tree goes in, and everyone treads the earth down.
-async function planting(run, C, S, ctx, P, leg, spot, st, porch, bed) {
-  const card = leg.c, pb = firstBox(porch), bb = firstBox(bed);
-  if (!pb || !bb) return;
-  const hole = bb.x + 2 + 14, doorX = pb.x + 18;
+// Afternoon: the young tree goes in, and they tread the earth down. The
+// gardener digs from the far side of the hole, a friend brings the tree from
+// the door; once it is in he puts the spade back and stays by the door. She
+// treads on the door's side, the friend on the other, the tree in view
+// between them. Planted before today (P.planted): only the treading.
+async function planting(run, C, S, ctx, P, leg, st, D, porch, bed) {
+  const card = leg.c, pb = firstBox(porch), bb = firstBox(bed), hole = bb.x + bb.w / 2;
+  const wall = pb.x + AT.spade + 1, stood = pb.x + AT.sapling + S.sapling.w / 2, s = stood > hole ? 1 : -1;
   const man = friendOn(run, C, S, ctx, "gardener", NAME.gardener.name, false);
   const mate = friendOn(run, C, S, ctx, "friendA", NAME.friend.name);
   const her = wearerOn(run, C, S, ctx, P, true);
-  const planted = st.bed.tree;
-  const dg = hole >= doorX ? 1 : -1;
-  const treadHim = clampX(card, hole - 32), treadHer = clampX(card, hole + 36);
-  if (!planted) {
-    await into(C, leg, man, clampX(card, pb.x + 34), dg);
+  const comes = async () => {
+    await into(C, leg, her, clampX(card, pb.x + AT.door + 19, HATTED), -s);
+    await $(C.walk(her, leg, clampX(card, hole + s * 44, HATTED)));
+    pose(C, her, HER.smile, -s);
+  };
+  if (P.planted) {
+    await into(C, leg, man, wall, -s);
+    await into(C, leg, mate, clampX(card, hole - s * 34), s);
+    await comes();
+  } else {
+    await into(C, leg, man, wall, 1);
     // the spade comes off the wall
-    st.porch.spade = false;
-    redraw(porch);
+    softly(run, porch, { spade: false });
     const spade = wearFrame(man.el, S.spade, 18, man.h - S.spade.h, "spade");
-    await $(C.walk(man, leg, clampX(card, hole - 26)));
+    fadeUp(run, spade);
+    const putBack = async () => {
+      await $(C.walk(man, leg, wall));
+      pose(C, man, FR.smile, 1);
+      softly(run, porch, { spade: true });
+      await $(C.move(spade, [{ opacity: 1 }, { opacity: 0 }], 320));
+      spade.remove();
+      pose(C, man, FR.smile, -s);
+    };
+    await $(C.wait(320));
+    await $(C.walk(man, leg, clampX(card, hole - s * 30)));
     for (let i = 0; i < 3; i++) {
-      pose(C, man, FR.dig, 1);
+      pose(C, man, FR.dig, s);
       await $(C.wait(380));
-      pose(C, man, FR.lift, 1);
+      pose(C, man, FR.lift, s);
+      if (i !== 1) softly(run, bed, { frame: i ? 2 : 1 }, 240);
       puff(run, hole, leg.y - 6, { n: 4, spread: 10, colour: ctx.family === "rain" ? SC_PAL.v : SC_PAL.S, dy: -8 });
       await $(C.wait(360));
     }
-    pose(C, man, FR.smile, 1);
-    // the young tree from the door
-    await into(C, leg, mate, clampX(card, pb.x + 60), dg);
-    st.porch.sapling = false;
-    redraw(porch);
-    const tree = C.actor(S.sapling, NAME.tree.name);
-    C.place(tree, clampX(card, pb.x + 60) + dg * 16, leg.y - 8, dg);
-    const mx = clampX(card, hole + 30), tx = mx - 18;
-    const from = tree.x;
-    pose(C, mate, FR.give, dg);
-    await $(Promise.all([C.walk(mate, leg, mx), C.move(tree.el, [C.at(tree, from, leg.y - 8), C.at(tree, tx, leg.y - 8)], Math.max(30, (Math.abs(mx - clampX(card, pb.x + 60)) / mate.speed) * 1000))]));
-    pose(C, mate, FR.give, -1);
-    tree.x = tx; tree.y = leg.y - 8;
+    pose(C, man, FR.smile, s);
+    // the young tree from the door, just as it stood there
+    const from = clampX(card, stood + s * 18), carried = (to) => {
+      const x0 = mate.x, t0 = tree.x, ms = (Math.abs(to - x0) / mate.speed) * 1000;
+      C.pose(mate, { from: 15, n: 2, ms: 240 }, -s);
+      mate.x = to;
+      tree.x += to - x0;
+      return $(Promise.all([C.move(mate.el, [C.at(mate, x0, mate.y), C.at(mate, to, mate.y)], ms), C.move(tree.el, [C.at(tree, t0, tree.y), C.at(tree, tree.x, tree.y)], ms)]).then((r) => r.every(Boolean)));
+    };
+    const drop = (el) => { el.remove(); C.actors.splice(C.actors.indexOf(tree), 1); };
+    let tree = null;
+    if (!frostOf(run.ctx())) {
+      await into(C, leg, mate, from, -s);
+      pose(C, mate, FR.give, -s);
+      tree = C.actor(S.sapling, NAME.tree.name);
+      C.place(tree, stood, leg.y, 1);
+      st.porch.sapling = false;
+      DECOR.redraw(porch);
+      tree.y = leg.y - 8;
+      await $(C.move(tree.el, [C.at(tree, stood, leg.y), C.at(tree, stood, leg.y - 8)], 260));
+      await carried(hole + s * 34);
+      pose(C, mate, FR.give, -s);
+    }
+    // a frost or snow that has come meanwhile: the tree goes back to the door
+    if (frostOf(run.ctx())) {
+      if (tree) {
+        await carried(from);
+        pose(C, mate, FR.give, -s);
+        await $(C.move(tree.el, [C.at(tree, tree.x, leg.y - 8), C.at(tree, tree.x, leg.y)], 260));
+        st.porch.sapling = true;
+        DECOR.redraw(porch);
+        drop(tree.el);
+        pose(C, mate, FR.smile, -s);
+      }
+      await putBack();
+      await $(C.wait(900));
+      return void (await $(Promise.all([away(C, man, s), tree ? away(C, mate, s) : true])));
+    }
     await $(C.lob(tree, hole, leg.y - 2, 22, { up: 500, down: 450 }));
-    st.bed.tree = true;
-    st.bed.frame = 1;
-    redraw(bed);
-    tree.el.remove();
-    C.actors.splice(C.actors.indexOf(tree), 1);
-    await $(C.wait(500));
-    spade.remove();
-    st.porch.spade = true;
-    redraw(porch);
-  } else {
-    await into(C, leg, man, treadHim, 1);
-    await into(C, leg, mate, clampX(card, hole + 62), -1);
+    // in the ground, for the rest of the day
+    diaryMark(D, "planted");
+    pose(C, mate, FR.smile, -s);
+    softly(run, bed, { frame: 3, tree: true });
+    await $(C.move(tree.el, [{ ...C.at(tree, hole, leg.y - 2), opacity: 1 }, { ...C.at(tree, hole, leg.y + 6), opacity: 0 }], 320));
+    drop(tree.el);
+    // she comes out of the door in her hat
+    await Promise.all([putBack(), $(C.walk(mate, leg, clampX(card, hole - s * 34))).then(() => pose(C, mate, FR.smile, s)), $(C.wait(700)).then(comes)]);
   }
-  // she comes out of the door in her hat
-  await into(C, leg, her, clampX(card, pb.x + 18), 1);
-  await $(Promise.all([C.walk(her, leg, treadHer), C.walk(man, leg, treadHim), C.walk(mate, leg, clampX(card, hole + 70))]));
-  pose(C, her, HER.treadA, -1);
-  for (let i = 0; i < 6; i++) {
-    pose(C, her, P.hands ? (i % 2 ? HER.treadB : HER.treadA) : (i % 2 ? HER.treadB : HER.treadA), -1);
-    pose(C, man, i % 2 ? FR.smile : FR.tread, 1);
-    pose(C, mate, i % 2 ? FR.tread : FR.laugh, -1);
-    if (i % 2 === 0) puff(run, hole, leg.y - 3, { n: 3, spread: 14, colour: SC_PAL.S, dy: -3 });
-    await $(C.wait(420));
+  for (let i = 0; i < 8; i++) {
+    pose(C, her, i % 2 ? HER.treadB : HER.treadA, -s);
+    pose(C, mate, i % 2 ? FR.smile : FR.tread, s);
+    puff(run, i % 2 ? her.x : mate.x, leg.y - 3, { n: 3, spread: 14, colour: SC_PAL.S, dy: -3 });
+    await $(C.wait(400));
   }
-  st.bed.frame = 2;
-  redraw(bed);
-  pose(C, her, P.hands ? HER.hold : HER.joy, -1);
-  await laugh(C, [man, mate], 1800);
-  pose(C, her, P.hands ? HER.hold : HER.smile, -1);
+  diaryMark(D, "trodden");
+  softly(run, bed, { frame: 4 });
+  pose(C, her, P.hands ? HER.hold : HER.joy, -s);
+  await clap(C, [man, mate], 2000);
+  pose(C, man, FR.smile, -s);
+  pose(C, mate, FR.smile, s);
+  pose(C, her, P.hands ? HER.hold : HER.smile, -s);
   await $(C.wait(1200));
-  await $(Promise.all([away(C, mate, 1), C.wait(150).then((ok) => ok && away(C, her, 1)), C.wait(300).then((ok) => ok && away(C, man, 1))]));
+  await $(Promise.all([away(C, mate, s), C.wait(150).then((ok) => ok && away(C, her, s)), C.wait(300).then((ok) => ok && away(C, man, s))]));
 }
-// Too cold to plant: they look after the young tree by the door.
-async function keeping(run, C, S, ctx, P, leg, spot, porch) {
-  const card = leg.c, pb = firstBox(porch);
-  const tx = pb ? pb.x + 66 : spot.mid;
+// In a frost: they look after the young tree, by the door or, planted
+// earlier, in the ground (at tx).
+async function keeping(run, C, S, ctx, P, leg, tx) {
+  const card = leg.c, s = card.r - tx >= 104 ? 1 : openSide(card, tx);
   const her = wearerOn(run, C, S, ctx, P, true);
   const man = friendOn(run, C, S, ctx, "gardener", NAME.gardener.name);
-  await into(C, leg, man, clampX(card, tx + 30), -1);
-  await into(C, leg, her, clampX(card, tx + 64), -1);
-  pose(C, her, P.hands ? HER.hold : HER.smile, -1);
-  await $(C.walk(man, leg, clampX(card, tx + 14)));
-  pose(C, man, FR.stoop, -1);
-  await $(C.wait(1400));
-  pose(C, man, FR.warm, -1);
-  await $(C.wait(1400));
-  pose(C, man, FR.laugh, 1);
-  pose(C, her, P.hands ? HER.hold : HER.joy, -1);
-  await $(C.wait(1800));
-  await $(Promise.all([away(C, man, 1), C.wait(150).then((ok) => ok && away(C, her, 1))]));
+  await into(C, leg, man, clampX(card, tx + s * 62), -s);
+  await $(C.walk(man, leg, clampX(card, tx + s * 34)));
+  await into(C, leg, her, clampX(card, tx + s * 78, HATTED), -s);
+  pose(C, her, P.hands ? HER.hold : HER.smile, -s);
+  pose(C, man, FR.stoop, -s);
+  await $(C.wait(1500));
+  pose(C, man, FR.warm, -s);
+  await $(C.wait(1500));
+  pose(C, man, FR.smile, s);
+  nod(run, man, 600);
+  await $(C.wait(700));
+  pose(C, her, P.hands ? HER.hold : HER.joy, -s);
+  await clap(C, [man], 1800);
+  await $(Promise.all([away(C, man, s), C.wait(150).then((ok) => ok && away(C, her, s))]));
 }
 // Dawn: a friend looks in on the young tree.
-async function early(run, C, S, ctx, P, leg, spot, porch) {
-  const card = leg.c, pb = firstBox(porch);
-  const tx = pb ? pb.x + 66 : spot.mid;
+async function early(run, C, S, ctx, P, leg, tx) {
+  const card = leg.c, s = card.r - tx >= 60 ? 1 : openSide(card, tx);
   const man = friendOn(run, C, S, ctx, "gardener", NAME.gardener.name);
-  await into(C, leg, man, clampX(card, tx + 70), -1);
-  await $(C.walk(man, leg, clampX(card, tx + 14), 45));
-  pose(C, man, FR.stoop, -1);
+  await into(C, leg, man, clampX(card, tx + s * 90), -s);
+  await $(C.walk(man, leg, clampX(card, tx + s * 32), 45));
+  pose(C, man, FR.stoop, -s);
   await $(C.wait(1600));
-  pose(C, man, FR.smile, 1);
+  pose(C, man, FR.smile, s);
   nod(run, man, 600);
   await $(C.wait(1400));
-  pose(C, man, FR.smile, -1);
+  pose(C, man, FR.smile, -s);
   await $(C.wait(1600));
-  await away(C, man, 1);
+  await away(C, man, s);
 }
 // Dusk and night: she and a friend by the tree in the lamplight.
-async function evening(run, C, S, ctx, P, leg, spot, bed, porch) {
-  const card = leg.c, bb = firstBox(bed), pb = firstBox(porch);
-  const tx = P.planted && bb ? bb.x + 16 : pb ? pb.x + 66 : spot.mid;
+async function evening(run, C, S, ctx, P, leg, tx) {
+  const card = leg.c, s = card.r - tx >= 92 ? 1 : openSide(card, tx), wet = LOOKS.of(ctx).acc === "umbrella";
   const her = wearerOn(run, C, S, ctx, P, false);
   const mate = friendOn(run, C, S, ctx, "friendA", NAME.friend.name);
-  await into(C, leg, mate, clampX(card, tx + 92), -1);
-  await into(C, leg, her, clampX(card, tx + 62), -1);
-  await $(Promise.all([C.walk(her, leg, clampX(card, tx + 26), 48), C.walk(mate, leg, clampX(card, tx + 56), 48)]));
-  pose(C, her, HER.reach, -1);
-  pose(C, mate, FR.smile, -1);
+  await into(C, leg, her, clampX(card, tx + s * 74), -s);
+  await $(C.walk(her, leg, clampX(card, tx + s * 40), 48));
+  await into(C, leg, mate, clampX(card, tx + s * 78), -s);
+  pose(C, her, wet ? HER.smile : HER.reach, -s);
   await $(C.wait(1800));
-  pose(C, her, HER.smile, 1);
-  await laugh(C, [mate], 1600);
-  pose(C, her, HER.smile, -1);
-  pose(C, mate, FR.give, -1);
+  pose(C, her, HER.smile, s);
+  await $(C.wait(700));
+  nod(run, mate, 600);
+  await $(C.wait(1300));
+  pose(C, her, HER.smile, -s);
   await $(C.wait(2200));
-  await $(Promise.all([away(C, her, 1), C.wait(150).then((ok) => ok && away(C, mate, 1))]));
+  await $(Promise.all([away(C, mate, s), C.wait(150).then((ok) => ok && away(C, her, s))]));
 }
 // A friend brings ribbons to the table and stays a moment (lead-up).
-async function bring(run, C, S, ctx, P, leg, side, table, who) {
+async function bring(run, C, S, ctx, P, leg, D, table) {
   const card = leg.c, tb = firstBox(table);
   if (!tb) return;
   const d = tb.x - card.l > card.r - tb.x - tb.w ? 1 : -1;
   const at = clampX(card, d > 0 ? tb.x - 12 : tb.x + tb.w + 12);
-  const a = friendOn(run, C, S, ctx, who, NAME.friend.name);
+  const a = friendOn(run, C, S, ctx, P.bringer, P.bringer === "gardener" ? NAME.gardener.name : NAME.friend.name);
   const held = inHand(run, S, a, FR.give);
   held.querySelector("img").style.transform = `translateX(${-S.bunch.w}px)`;
   await into(C, leg, a, clampX(card, at - d * 56), d);
@@ -751,87 +859,111 @@ async function bring(run, C, S, ctx, P, leg, side, table, who) {
   LOOKS.inside(a.el);
   pose(C, a, FR.give, d);
   await $(C.wait(800));
-  held.remove();
-  const D = table.data;
-  if (D.friends) D.f = [FR.laugh, FR.laugh];
-  if (P.scene === "finish") D.stage = 4;
-  redraw(table);
+  fadeAway(run, held);
+  // the hat has grown: from now on, for the date
+  diaryMark(D, "stage", P.table.next);
+  const T = table.data;
+  if (T.friends) T.f = [FR.laugh, FR.laugh];
+  softly(run, table, { stage: P.table.next });
   puff(run, tb.x + tb.w / 2, tb.y + 14, { n: 4, spread: 24, colour: SC_PAL.P, dy: 8 });
+  const faces = (f) => {
+    if (!T.friends) return;
+    T.f = f;
+    const t = firstBox(table);
+    if (t) { setFrame(t.el.querySelector('[data-k="a"]'), S.friendA, f[0]); setFrame(t.el.querySelector('[data-k="c"]'), S.friendC, f[1]); }
+  };
   for (let i = 0; i < 6; i++) {
     pose(C, a, i % 2 ? FR.smile : FR.laugh, d);
-    if (D.friends) {
-      const t = firstBox(table), fa = t && t.el.querySelector('[data-k="a"]'), fc = t && t.el.querySelector('[data-k="c"]');
-      D.f = i % 2 ? [FR.give, FR.laugh] : [FR.laugh, FR.give];
-      setFrame(fa, S.friendA, D.f[0]);
-      setFrame(fc, S.friendC, D.f[1]);
-    }
+    faces(i % 2 ? [FR.give, FR.laugh] : [FR.laugh, FR.give]);
     await $(C.wait(520));
   }
-  if (D.friends) { D.f = [FR.smile, FR.smile]; redraw(table); }
+  faces([FR.smile, FR.smile]);
   LOOKS.inside(a.el, false);
   pose(C, a, FR.smile, -d);
   await $(C.wait(400));
   await away(C, a, -d);
 }
-// Without a card: they walk along the bottom of the screen.
+// Without a card: they walk along the bottom of the screen, one behind the
+// other. In the small hours only the cat is about.
+const AHEAD = 60; // px a second
 async function strolling(run, C, S, ctx, P, side) {
-  const lead = P.scene === "make" || P.scene === "setout" || P.scene === "finish" || P.scene === "rest";
-  const cast = [];
-  if (!lead && P.scene !== "early") cast.push(wearerOn(run, C, S, ctx, P, P.scene === "crown" || P.scene === "plant"));
-  const mate = friendOn(run, C, S, ctx, lead ? "friendC" : "friendA", NAME.friend.name);
-  cast.push(mate);
-  if (P.scene === "plant" || P.scene === "early") {
-    const man = friendOn(run, C, S, ctx, "gardener", NAME.gardener.name, false);
-    wearFrame(man.el, S.spade, 18, man.h - S.spade.h, "spade");
-    cast.push(man);
-    wearFrame(mate.el, S.sapling, 14, mate.h - S.sapling.h - 4, "sapling");
-  } else if (P.scene !== "evening" && P.scene !== "wait") inHand(run, S, mate, FR.give).querySelector("img").style.transform = `translateX(${lead ? -S.bunch.w : 0}px)`;
-  const ms = ((innerWidth + 100) / 60) * 1000;
-  await $(Promise.all(cast.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, side, ms)))));
+  const cast = [], join = (a, front = 0) => { cast.push({ a, front }); return a; };
+  const wet = LOOKS.of(ctx).acc === "umbrella" ? 14 : 0; // an umbrella's reach ahead
+  if (P.scene === "wait" || P.scene === "rest") join(C.actor(S.catWalk, NAME.cat.name, { dress: (el) => LOOKS.dress(run, el, LOOKS.of(ctx), { strips: { snow: S.catWalkSnow }, sweat: false }) }));
+  else if (P.table) {
+    const mate = join(friendOn(run, C, S, ctx, P.scene === "setout" ? P.bringer : "friendC", NAME.friend.name), 14);
+    inHand(run, S, mate, FR.give).querySelector("img").style.transform = `translateX(${-S.bunch.w}px)`;
+    mate.carry = 15;
+  } else {
+    const hat = P.scene === "crown" || P.scene === "plant", tree = P.planting;
+    if (P.scene !== "early") join(wearerOn(run, C, S, ctx, P, hat), hat ? 0 : 14);
+    const mate = join(friendOn(run, C, S, ctx, "friendA", NAME.friend.name), tree ? 22 : 14);
+    if (P.scene === "plant" || P.scene === "early") {
+      const man = join(friendOn(run, C, S, ctx, "gardener", NAME.gardener.name, !tree), tree ? 6 : wet);
+      if (tree) wearFrame(man.el, S.spade, 18, man.h - S.spade.h, "spade");
+    }
+    if (tree) wearFrame(mate.el, S.sapling, 14, mate.h - S.sapling.h - 4, "sapling");
+    else if (P.scene === "crown" && P.flowers) inHand(run, S, mate, FR.give);
+    if (tree || (P.scene === "crown" && P.flowers)) mate.carry = 15;
+  }
+  // each starts once the one before is clear of what it holds out ahead
+  let at = 0;
+  const walks = cast.map(({ a, front }, i) => {
+    if (i) at += ((cast[i - 1].a.w + front + 10) / AHEAD) * 1000;
+    return C.wait(at).then((ok) => ok && C.stroll(a, side, ((innerWidth + a.w) / AHEAD) * 1000));
+  });
+  await $(Promise.all(walks).then((r) => r.every(Boolean)));
 }
 
 // ---- one sequence
 async function play(run, ctx) {
-  const S = sprites();
+  const S = sprites(), D = diaryOf(run, "scDate");
   const st = run.sc || (run.sc = { step: 0, porch: {}, bed: {}, stand: {}, table: { f: [FR.smile, FR.smile] } });
   const step = st.step++, side = step % 2 ? -1 : 1;
-  const P = plan(ctx, step);
-  // once planted in this window, the tree stays in the ground (while the
-  // weather still lets it)
-  const stays = P.planting && st.planted;
-  Object.assign(st.porch, { sapling: P.porch.sapling && !stays, spade: true, lantern: P.lamp && P.frost && P.scene === "evening", lamp: P.lamp });
-  Object.assign(st.bed, { frame: stays ? 2 : P.bed == null ? 0 : P.bed, tree: stays || P.planted, lantern: P.lamp, lamp: P.lamp });
-  Object.assign(st.stand, { lamp: P.lamp, cat: P.cat });
-  if (P.table) Object.assign(st.table, P.table, { lamp: P.lamp, f: [FR.smile, FR.smile] });
-  // what this scene does not use leaves; what it uses is made or redrawn
-  const keep = (key, want, make) => {
+  const P = plan(ctx, step, D.st), air = airOf(ctx);
+  // what this scene does not use leaves; what it uses is made, or changes softly
+  const keep = (key, want, data, patch, make) => {
     let d = st[key];
     if (!want) { if (d && !d.dead) DECOR.retire(d); st[key] = null; return null; }
-    if (!d || d.dead || d.leaving) d = st[key] = make();
-    else redraw(d);
+    if (d && !d.dead && !d.leaving) softly(run, d, patch);
+    else { Object.assign(data, patch); d = st[key] = make(); }
     return d;
   };
-  const porch = keep("pd", true, () => porchDecor(run, S, st, ctx));
-  const bed = keep("bd", P.bed != null, () => bedDecor(run, S, st, ctx, porch));
-  keep("sd", P.stand, () => standDecor(run, S, st));
-  const table = keep("td", !!P.table, () => tableDecor(run, S, st));
+  const porch = keep("pd", true, st.porch, { ...P.porch, ...air, lantern: P.lamp && P.scene === "evening" && !P.planted }, () => porchDecor(run, S, st));
+  const bed = keep("bd", P.bed != null, st.bed, { ...air, frame: P.bed, tree: P.planted, lamp: P.lamp }, () => bedDecor(run, S, st, porch));
+  keep("sd", P.stand, st.stand, { lamp: P.lamp, cat: P.cat }, () => standDecor(run, S, st));
+  const table = keep("td", !!P.table, st.table, { ...P.table, lamp: P.lamp }, () => tableDecor(run, S, st));
   if (!(await run.settle(1500))) return;
+  const pb = firstBox(porch), bb = firstBox(bed);
+  // a card too narrow for the bed: the tree stays by the door
+  if (P.bed != null && pb && !bb) softly(run, porch, { sapling: true });
+  if (P.table) diaryMark(D, "stage", P.table.stage);
+  else if (pb && P.scene === "evening" && P.planted && bb) { diaryMark(D, "planted"); diaryMark(D, "trodden"); }
+  else if (pb && P.frost && !P.planted && (P.scene === "plant" || P.scene === "evening")) diaryMark(D, "waited");
   // the card the people act on
-  const cardEl = P.table ? (cardOf(table) || {}).el : (cardOf(porch) || {}).el;
+  const cardEl = P.table ? (cardOf(table) || {}).el : pb ? pb.card.el : null;
   const card = cardEl ? DECOR.forPass(run.owner).find((c) => c.el === cardEl) : null;
-  const legs = stageFor(run, card, side);
   // nothing walks in the small hours: the cat keeps watch
   if ((P.scene === "wait" || P.scene === "rest") && card) return void (await run.sleep(9000));
-  await castPass(run, { legs, side, speed: 62, stand: 6, halt: (C) => C.actors.forEach((a) => C.pose(a, 4)) }, async (C, route) => {
+  const halt = (C) => {
+    for (const a of C.actors) if (a.sp.n > 4) C.pose(a, 4);
+    // cut short: what was on its way into the ground is by the door again
+    Object.assign(st.porch, { spade: true, sapling: !bb || !(D.st.planted || P.planted) });
+    if (P.planting && !D.st.planted) st.bed.frame = 0;
+    st.table.f = [FR.smile, FR.smile];
+  };
+  await castPass(run, { legs: stageFor(card, side), side, speed: 62, stand: 6, halt }, async (C, route) => {
     if (!route) return strolling(run, C, S, ctx, P, side);
     const leg = route[0];
-    const boxes = [porch, bed].map(firstBox).filter(Boolean);
-    const spot = boxes.length ? spotBeside(card, boxes, 130) : { mid: (leg.x0 + leg.x1) / 2, dir: 1 };
+    if (P.table) return bring(run, C, S, ctx, P, leg, D, table);
+    const spot = spotBeside(card, [pb, bb].filter(Boolean), 156);
+    const tx = P.planted && bb ? bb.x + bb.w / 2 : pb.x + AT.sapling + S.sapling.w / 2;
     if (P.scene === "crown") return P.crowning ? crown(run, C, S, ctx, P, leg, spot) : parade(run, C, S, ctx, P, leg, spot, side);
-    if (P.scene === "plant") return P.frost ? keeping(run, C, S, ctx, P, leg, spot, porch) : planting(run, C, S, ctx, P, leg, spot, st, porch, bed).then(() => { st.planted = true; });
-    if (P.scene === "early") return early(run, C, S, ctx, P, leg, spot, porch);
-    if (P.scene === "evening") return evening(run, C, S, ctx, P, leg, spot, bed, porch);
-    return bring(run, C, S, ctx, P, leg, side, table, step % 2 ? "friendA" : "gardener");
+    if (P.scene === "early") return early(run, C, S, ctx, P, leg, tx);
+    if (P.scene === "evening") return evening(run, C, S, ctx, P, leg, tx);
+    if (P.frost || !bb) return keeping(run, C, S, ctx, P, leg, tx);
+    if (D.st.trodden && step % 2) return parade(run, C, S, ctx, P, leg, spot, side);
+    return planting(run, C, S, ctx, P, leg, st, D, porch, bed);
   });
   await run.sleep(1400);
 }
@@ -856,7 +988,7 @@ defineSeason({
     decor: { name: "the door and the young tree", id: "sainte-catherine-porch", min: 1 },
   },
   internals: {
-    ART, sprites, SC_PAL, HAT, HAT_STAGES, SAPLING, TREE, BED, WEARER_POSES, FRIEND_POSES, FRIEND_HAND,
+    ART, sprites, SC_PAL, HAT, HAT_STAGES, SAPLING, TREE, BED, WEARER_POSES, FRIEND_POSES, FRIEND_HAND, FR,
     SCENES, sceneOf, frostOf, plan,
   },
 });
