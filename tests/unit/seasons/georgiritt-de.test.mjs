@@ -1,6 +1,7 @@
 // Georgiritt (Germany, Bavaria): Easter Monday, no lead-up or afterglow; the
-// scene per time of day; the sword chain that links every dancer to the
-// next; the priest who only stands; the column that keeps its distance.
+// scene per time of day; the horses decorated at dawn and not before; every sword drawn
+// from hand to hand and clear of every head; the priest who only stands; the
+// column that keeps its distance and does not take longer on a wide card.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -34,11 +35,11 @@ describe("Georgiritt on the calendar", () => {
 
 describe("the story", () => {
   test("the scene table: doze, plaits, the ride, the dance, home, the last horse", () => {
-    assert.deepEqual(CELLS.map(([phase, rising]) => I.sceneOf(ctx({ phase, rising }))), [...I.SCENES]);
+    assert.deepEqual(CELLS.map(([phase, rising]) => I.sceneOf(ctx({ phase, rising }))), ["doze", "plait", "ride", "dance", "home", "late"]);
   });
-  test("the priest stands only while the horses pass; the hill is gone while the square dances", () => {
+  test("the priest stands only while the horses pass; no hill behind the plaiting and the dance", () => {
     assert.deepEqual(CELLS.map(([phase, rising]) => I.plan(ctx({ phase, rising })).priest), [false, false, true, false, false, false]);
-    assert.deepEqual(CELLS.map(([phase, rising]) => I.plan(ctx({ phase, rising })).hill), [true, true, true, false, true, true]);
+    assert.deepEqual(CELLS.map(([phase, rising]) => I.plan(ctx({ phase, rising })).hill), [true, false, true, false, true, true]);
   });
   test("the weather: blankets, arcades, a slower climb on snow, breath in the cold", () => {
     for (const family of ["rain", "storm", "snow", "exceptional"]) assert.equal(I.plan(ctx({ family })).blanket, true, family);
@@ -50,46 +51,101 @@ describe("the story", () => {
     assert.equal(I.plan(ctx({ band: "mild" })).breath, false);
     assert.equal(I.plan(ctx({ family: "fog" })).lantern, true);
   });
-  test("the flowers go in one by one, up to the tail's", () => {
-    assert.deepEqual([undefined, 0, 1, 2, 3, 4].map(I.nextFlowers), [1, 1, 2, 3, 4, 4]);
+  test("the manes are plaited step by step at dawn; a pair that is done makes room for the next, loose again", () => {
+    assert.deepEqual([undefined, 0, 1, 2, 3, 4, 5, 6].map(I.nextDeck), [1, 1, 2, 3, 4, 5, 6, 6]);
+    assert.deepEqual(I.dawnStart({}), { deck: 0, pair: 0 });
+    assert.deepEqual(I.dawnStart({ deck: 3, pair: 1 }), { deck: 3, pair: 1 }, "a pair begun is finished");
+    assert.deepEqual(I.dawnStart({ deck: 6, pair: 1 }), { deck: 0, pair: 2 });
+    for (const pair of I.PAIRS) for (const coat of pair) assert.equal(I.ART[`stand_${coat}`].frames.length, 16, coat);
+    I.PAIRS.forEach((pair, i) => assert.notDeepEqual(pair, I.PAIRS[(i + 1) % I.PAIRS.length], "the next pair looks different"));
+  });
+  test("the ride takes 15 to 30 s on a card of any width, in any weather", () => {
+    const tail = I.offsets(I.TRAIN).at(-1);
+    for (const width of [300, 380, 620, 1240, 2500]) for (const extra of [{}, { band: "hot" }, { family: "snow", band: "freezing" }]) for (const at of [0.1, 0.5, 0.9]) {
+      const hx = Math.max(8, (width - 224) * at), P = I.plan(ctx(extra)), [l, r] = I.walkway(0, width, hx), j = I.journey(l, r, hx, 1, tail, P);
+      assert.ok(j.ts.at(-1) > 13 && j.ts.at(-1) < 30, `${width} px, ${JSON.stringify(extra)}: ${j.ts.at(-1).toFixed(1)} s`);
+      assert.ok(l >= 0 && r <= width && j.X1 - tail > hx + 180, "the wagon is past the church");
+    }
+    // no hill: the led horses, on a card or along the bottom of a wide screen
+    for (const width of [300, 1240, 2500]) { const [l, r] = I.walkway(0, width, null); assert.ok(I.journey(l, r, null, -1, 84, I.plan(ctx({ phase: "dusk" }))).ts.at(-1) < 20); }
   });
 });
 
 describe("the pictures", () => {
   const count = (rows, ch) => [...rows.join("")].filter((c) => c === ch).length;
-  test("a horse's mane gets its flowers; the tail its own last", () => {
-    const bare = I.horseRows({ flowers: 0 }), mane = I.horseRows({ flowers: 3 }), all = I.horseRows({ flowers: 4 });
-    for (const ch of ["r", "n", "P"]) assert.ok(count(mane, ch) > count(bare, ch), ch);
-    assert.ok(count(all, "r") > count(mane, "r"));
+  const flowers = (rows) => count(rows, "r") + count(rows, "P") + count(rows, "n");
+  test("a horse's mane is loose, then plaited, then gets its flowers; the tail comes last", () => {
+    const [loose, begun, plaited, one, two, three, all] = [0, 1, 2, 3, 4, 5, 6].map((deck) => I.horseRows({ deck }));
+    assert.deepEqual([loose, begun, plaited].map(flowers), [0, 0, 0]);
+    assert.deepEqual([count(loose, "J"), count(begun, "J") > 0, count(plaited, "J") > count(begun, "J")], [0, true, true]);
+    const hanging = (rows) => count(rows.slice(6, 10).map((r) => r.slice(12, 16)), "M"); // hair over the neck
+    assert.ok(hanging(loose) >= hanging(begun) && hanging(begun) > 6 && hanging(plaited) <= 2, "the loose hair goes into the plaits");
+    assert.ok(loose[4][17] === "M" && plaited[4][17] !== "M", "at the ears first");
+    assert.ok(flowers(one) > 0 && flowers(two) > flowers(one) && flowers(three) > flowers(two) && flowers(all) > flowers(three));
+    const tail = (rows) => rows.slice(8).map((r) => r.slice(0, 2)).join("");
+    assert.ok(!tail(three).includes("J") && tail(all).includes("J"), "the tail's plait with the last touch");
   });
-  test("the swords link the dancers point to hilt: each from one hand to the next dancer's", () => {
-    for (const [shape, turn] of [["chain", 0], ["ring", 0], ["ring", 0.5]]) {
-      const at = I.dancePlaces(shape, turn), swords = I.swordsOf(shape, at);
-      assert.equal(swords.length, I.DANCE.n);
-      const links = shape === "ring" ? I.DANCE.n : I.DANCE.n - 1;
-      for (let i = 0; i < links; i++) {
-        const q = at[(i + 1) % I.DANCE.n], s = swords[i];
-        assert.ok(Math.abs(s.from[0] - at[i].x) === 4 && s.from[1] === at[i].y - 6, `${shape} ${i}: the hilt in his hand`);
-        assert.ok(Math.abs(s.to[0] - q.x) === 4 && s.to[1] === q.y - 6, `${shape} ${i}: the point in the next one's`);
-      }
+  test("nobody has decorated the horse of the small hours; from the morning to the night every horse is", () => {
+    const dozing = I.horseRows({ doze: true, deck: 6 });
+    assert.deepEqual([flowers(dozing), count(dozing, "J")], [0, 0]);
+    assert.deepEqual(I.ART.stand_bay.frames[I.standFrame(null, false)], dozing);
+    for (const [name, a] of Object.entries(I.ART)) if (/^(led|rider|team)_?[a-z]*\d$/.test(name)) for (const f of a.frames) for (const ch of ["J", "r"]) assert.ok(count(f, ch) > 0, `${name}: ${ch}`);
+  });
+  // every frame of the dance that is drawn: [its places, its swords, its picture]
+  const DANCE = I.DANCE_AT.map((o, i) => { const at = I.dancePlaces(o); return { i, ring: !!o.ring, at, swords: I.swordsOf(at, o.ring), rows: I.ART.dancers.frames[i] }; });
+  test("the swords link the dancers in every frame: hilt in one hand, point at the next one's, the blade drawn between", () => {
+    assert.equal(DANCE.length, I.ART.dancers.frames.length);
+    assert.ok(DANCE.filter((d) => d.ring).length === 8);
+    for (const { i, ring, at, swords, rows } of DANCE) {
+      assert.equal(swords.length, 6);
+      swords.forEach((s, k) => {
+        const p = at[k], q = at[(k + 1) % 6], own = k === 5 && !ring, by = (m, [x, y]) => Math.abs(x - m.x) === 5 && m.y - y >= 4 && m.y - y <= 6;
+        assert.ok(by(p, s.from), `frame ${i}: hilt ${k} beside his chest`);
+        if (own) assert.ok(s.to[1] > s.from[1] && s.to[0] === s.from[0], `frame ${i}: the last holds his point down`);
+        else assert.ok(by(q, s.to), `frame ${i}: point ${k} beside the next one's chest`);
+        // in the picture: the grip, every blade pixel, the point, no gap
+        const n = Math.max(Math.abs(s.to[0] - s.from[0]), Math.abs(s.to[1] - s.from[1]));
+        assert.ok(n >= 5, `frame ${i}: sword ${k} long enough to see`);
+        let blade = 0;
+        for (let u = 0; u <= n; u++) {
+          const x = Math.round(s.from[0] + ((s.to[0] - s.from[0]) * u) / n), y = Math.round(s.from[1] + ((s.to[1] - s.from[1]) * u) / n), ch = rows[y][x];
+          assert.ok("aGSn".includes(ch), `frame ${i}: sword ${k} broken at ${x},${y}: ${ch}`);
+          if (ch === "S") blade++;
+        }
+        assert.ok(blade >= n - 4, `frame ${i}: sword ${k} shows its blade`);
+        assert.ok(s.dots.filter((d) => d[2] === "G" && rows[d[1]][d[0]] === "G").length >= 1, `frame ${i}: sword ${k} its guard`);
+      });
     }
   });
-  test("no sword is ever raised: each stays at or below its dancers' hands", () => {
-    for (const shape of ["chain", "ring"]) for (const s of I.swordsOf(shape, I.dancePlaces(shape, 0.3, 1))) {
-      const low = Math.min(s.from[1], s.to[1]);
-      assert.ok(s.from[1] >= low && s.to[1] >= low && low >= I.DANCE.h - 2 * I.DANCE.ry - 9);
-    }
-    // hands at chest height: 6 px over the feet, well under the face (9 px up)
-    assert.ok(I.DANCER[7].startsWith("s") && I.DANCER[3].includes("k"));
+  test("no sword and nobody else covers a dancer's hat or face, in any frame", () => {
+    for (const { i, at, rows } of DANCE) at.forEach((p, k) => {
+      for (let y = 0; y < 5; y++) for (let x = 0; x < 9; x++) if (I.DANCER[y][x] !== ".") assert.equal(rows[p.y - 13 + y][p.x - 4 + x], I.DANCER[y][x], `frame ${i}: dancer ${k}'s head at ${x},${y}`);
+      for (const q of at) if (q !== p) assert.ok(Math.abs(q.x - p.x) >= 9 || Math.abs(q.y - p.y) >= 14, `frame ${i}: dancer ${k} stands clear`);
+    });
+  });
+  test("the ring turns by one dancer and starts over without a jump", () => {
+    const ring = I.DANCE_AT.filter((o) => o.ring), first = I.dancePlaces(ring[0]), next = I.dancePlaces({ ...ring[0], turn: 1 });
+    first.slice(1).forEach((p, i) => assert.deepEqual(next[i], p));
+    let was = first;
+    for (const o of [...ring.slice(1), { ...ring[0], turn: 1 }]) { const at = I.dancePlaces(o); at.forEach((p, i) => assert.ok(Math.hypot(p.x - was[i].x, p.y - was[i].y) < 7)); was = at; }
+  });
+  test("the arcade's roof and arches clear every hat, whatever the frame", () => {
+    const rows = I.arcadeRows(), dx = (I.ARCADE.w - I.DANCE.w) / 2, dy = I.ARCADE.h - I.DANCE.h;
+    const pillar = (x) => I.ARCADE.pillars.some(([a, b]) => x >= a && x <= b);
+    for (const { i, rows: d } of DANCE) d.forEach((r, y) => [...r].forEach((c, x) => { if (c !== "." && !pillar(x + dx)) assert.equal(rows[y + dy][x + dx], ".", `frame ${i} at ${x},${y}`); }));
   });
   test("the church carries its cross on every hill; the priest only on the ride's", () => {
     for (const snow of [false, true]) {
       const plain = I.hillRows({ snow }), priest = I.hillRows({ snow, priest: true });
-      assert.ok(plain.join("").includes("C"), "the cross");
+      const x = I.HILL.church[0] + 4, ch = [0, 1, 2].map((y) => plain[y].slice(x - 1, x + 2));
+      assert.deepEqual(ch, [".C.", "CCC", ".C."], "a plain cross at the very top");
+      assert.ok("Vn".includes(plain[3][x]) && plain[10][x] === "U", "on the roof of the tower");
       assert.notDeepEqual(plain, priest);
       assert.deepEqual(I.ART.hill.frames[I.hillFrame(snow, false, true)], priest);
     }
-    assert.equal(I.PRIEST.length, 13);
+    // the priest in one still picture, his hands together before him
+    assert.equal(I.PRIEST.filter((r) => r.includes("s") && !r.includes("z") && !r.includes("k")).length, 2);
+    assert.equal(I.PRIEST[7], "QQsssQQ");
   });
   test("the path rises from both ends; the knoll stands behind it", () => {
     assert.equal(I.pathHeight(0), 0);
@@ -100,6 +156,17 @@ describe("the pictures", () => {
   test("a dozing horse hangs its head lower than a standing one, the eye shut", () => {
     const top = (rows) => rows.findIndex((r) => r.includes("c"));
     assert.ok(top(I.horseRows({ doze: true })) > top(I.horseRows({})) + 3);
+  });
+  test("breath starts just ahead of a horse's muzzle, not at the man who leads it", () => {
+    const art = ([dx, dy], rows) => [(dx + rows[0].length + 1) / 2 - 0.5, dy / 2 - 1]; // px from the middle and the top → the picture's own pixels
+    const near = (rows, [x, y], chars) => { for (let k = 0; k <= 3; k++) for (const v of [-1, 0, 1]) { const c = (rows[Math.round(y) + v] || "")[Math.floor(x) - k]; if (c && c !== ".") return chars.includes(c); } return false; };
+    const led = I.ledRows(0, "c", "D", false), horse = I.MUZZLE.leader;
+    assert.ok(near(led, art(horse, led), "ca"), "the led horse's muzzle");
+    assert.ok(art(horse, led)[0] < 28, "short of the man's face");
+    const rider = I.riderRows(0, "c", "D", false);
+    assert.ok(near(rider, art(I.MUZZLE.rider, rider), "ca"), "a ridden horse's");
+    const team = I.teamRows(0, false);
+    for (const m of I.MUZZLE.team) assert.ok(near(team, art(m, team), "qha"), "the team's");
   });
   test("the column keeps its order, nobody on top of another; the wagon up to its team", () => {
     const at = I.offsets(I.TRAIN);

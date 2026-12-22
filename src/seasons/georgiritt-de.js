@@ -1,36 +1,41 @@
-// georgiritt-de: the Georgiritt of Traunstein (Easter Monday, no lead-up or afterglow; in the morning a man leads a horse with a flower-decked mane, riders, and a team with a plain wagon climb the hill path past the small church, a priest standing still at its door; in the afternoon six dancers come as a chain of swords held point to hilt, close into a ring, turn, open and close again; at dawn manes are plaited; at dusk and night the horses are led home)
+// georgiritt-de: the Georgiritt of Traunstein (Easter Monday, no lead-up or afterglow; in the morning a man leads a horse with a flower-decked mane, riders, and a team with a plain wagon climb the hill path past the small church, a priest standing still at its door; in the afternoon six dancers come as a chain of swords held point to hilt, close into a ring, turn, open and close again; before dawn a horse dozes, its mane loose; at dawn manes and tails are plaited and get their flowers; at dusk and night the horses are led home)
 //
 // One day, the ride in honour of Saint George, who is not drawn. The blessing
 // is not acted: the priest only stands. The swords stay low, hand to hand.
 // The cell of the day:
-//   small hours  one horse dozes at its place, the church on its hill.
-//   dawn         two people plait the horses' manes, a flower at a time.
+//   small hours  one horse dozes at its place, its mane still loose, the
+//                church on its hill.
+//   dawn         two people stand up behind two horses, plait the manes and
+//                put the flowers in, then the tails; the next sequence has
+//                the next two horses.
 //   morning      the ride up the hill path to the church.
-//   afternoon    the sword dance on a card without the hill.
+//   afternoon    the sword dance on a patch of paving, without the hill.
 //   dusk         the horses are led home.
-//   night        one last horse is led home with a lantern; then nobody.
+//   night        one last horse is led home with a lantern; then the cards
+//                stay empty for the rest of the window.
 // Weather: blankets on the horses in rain, a storm, snow and exceptional
-// weather; the dancers under arcades in rain and storms; a slower climb on a
-// white hill; breath in the cold; lanterns at night and in fog; a lit church
-// window from dusk and in fog. Nothing stops the ride.
+// weather; the dancers under an arcade in rain, storms and exceptional
+// weather; a slower climb on a white hill; breath in the cold; lanterns at
+// night and in fog; a lit church window from dusk and in fog. Nothing stops
+// the ride.
 
 // ---- art
 const GR_PAL = {
   ...PAL,
   c: "#8a4b2a", D: "#5e321c", // bay: near and far legs
   h: "#b06a33", i: "#764420", // chestnut
-  q: "#4a3b34", t: "#2f2521", // dark brown
+  q: "#6a5348", t: "#46362f", // dark brown
   M: "#2b1d14", // mane and tail
   J: "#e8d9b0", // the plaits
   P: "#e86a8a", // pink flowers
-  K: "#2f3138", Q: "#1f2026", // dark coats; hats
-  j: "#4a4d57", // trousers
+  K: "#454c5c", Q: "#343945", // dark coats; hats
+  j: "#626877", // trousers
   G: "#d9a520", S: "#cfd6df", // the sword: guard, blade
   N: "#3d5a48", E: "#2c4035", // a wool blanket
   B: "#9a6a3a", W: "#6d4a28", // the wagon's planks and rails
-  U: "#efe6d2", V: "#9a4a32", C: "#4f5a62", L: "#ffe38a", // the church: walls, roofs, cross, lit window
+  U: "#efe6d2", V: "#9a4a32", C: "#f0cd62", L: "#ffe38a", // the church: walls, roofs, cross, lit window
   F: "#4f8a45", H: "#6ea855", I: "#dbe3ee", T: "#d8c092", // the hill behind, in front, the path
-  Z: "#c9bfae", z: "#a89d8a", // the arcade's stone
+  Z: "#d6cdbd", z: "#b9ae9b", // the stone of the arcade and the paving
   Y: "#fff2b0", // lantern light
 };
 const A = (frames, o = {}) => ({ frames, pal: GR_PAL, ...o });
@@ -62,7 +67,16 @@ const GAIT = [
   [[7, 7, 0], [15, 16, 2], [4, 5, 1], [13, 13, 0]],
   [[7, 7, 0], [15, 15, 0], [4, 4, 0], [13, 13, 0]], // standing
 ];
-const FLOWERS = [[17, 1, "r"], [14, 4, "n"], [11, 6, "P"]];
+// How far a horse is decorated: 0 the mane and tail loose, 1 the first plaits
+// at the ears, 2 the mane plaited, 3 to 5 a flower more in it, 6 the tail
+// plaited too, with its own flower.
+const DECKED = 6;
+const FLOWERS = [[11, 6, "P"], [14, 4, "n"], [17, 1, "r"]];
+// The plaits: light bands across the mane, the ears' end first.
+const PLAITS = [[17, 1], [15, 3], [13, 5]];
+// A loose mane hangs ragged over the neck: [x, first row, last row].
+const LOOSE = [[18, 1, 2], [17, 2, 4], [16, 4, 5], [15, 5, 8], [14, 6, 7], [13, 7, 9], [12, 7, 7]];
+const LOOSE_TAIL = [[2, 10, 14], [1, 14, 15], [0, 14, 14]];
 // Dozing: the neck stretched forward, the head hung low.
 const HORSE_DOZE = [
   "", "", "", "", "",
@@ -77,11 +91,13 @@ const HORSE_DOZE = [
   "MM........................",
   "M.........................",
 ];
-const FLOWERS_DOZE = [[20, 8, "r"], [16, 6, "n"], [12, 6, "P"]];
-// One horse. o: gait (0–3 walk, 4 stand), flowers (0–3 in the mane, 4 also
-// the tail), blanket, coat (near, far), doze (head hung, the eye shut).
+const LOOSE_DOZE = [[14, 6, 7], [15, 6, 9], [16, 6, 7], [17, 7, 9], [18, 7, 8], [19, 8, 10], [20, 8, 9]];
+// One horse. o: gait (0–3 walk, 4 stand), deck (0–6), blanket, coat (near,
+// far), doze (head hung, the eye shut, the mane loose), block (the step the
+// people stand on, behind it).
 function horseRows(o = {}) {
-  const g = grid(26, 18), coat = o.coat || "c", far = o.far || "D";
+  const g = grid(26, 18), coat = o.coat || "c", far = o.far || "D", deck = o.doze ? 0 : o.deck || 0;
+  if (o.block) { hl(g, 6, 12, 14, "B"); hl(g, 6, 12, 15, "W"); for (const x of [6, 12]) for (const y of [16, 17]) px(g, x, y, "W"); }
   const legs = GAIT[o.gait == null ? 4 : o.gait];
   legs.forEach(([hx, fx, lift], k) => {
     const ch = k < 2 ? far : coat, foot = 17 - lift;
@@ -90,23 +106,28 @@ function horseRows(o = {}) {
     hl(g, fx, fx + 1, foot, "k");
   });
   (o.doze ? HORSE_DOZE : HORSE_TOP).forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, x, y, ch === "X" ? coat : ch)));
-  // the plaited tail: light knots down it
-  for (const y of [10, 12]) hl(g, 0, 1, y, "J");
-  const fl = o.flowers || 0;
-  // the plaits along the neck's crest: a light knot between the flowers
-  for (const [x, y] of o.doze ? [[14, 5], [18, 7]] : [[15, 3], [13, 5]]) px(g, x, y, "J");
-  (o.doze ? FLOWERS_DOZE : FLOWERS).slice(0, fl).forEach(([x, y, c]) => { hl(g, x - 1, x + 1, y, c); px(g, x, y - 1, c); px(g, x, y + 1, c); px(g, x, y, "y"); });
-  if (fl > 3) { hl(g, 1, 3, 8, "r"); px(g, 2, 7, "r"); px(g, 2, 9, "r"); px(g, 2, 8, "y"); }
+  const hang = (list) => { for (const [x, y0, y1] of list) for (let y = y0; y <= y1; y++) px(g, x, y, "M"); };
+  if (o.doze) hang(LOOSE_DOZE);
+  else if (deck < 2) hang(deck ? LOOSE.slice(3) : LOOSE);
+  if (deck < DECKED) hang(LOOSE_TAIL);
+  else for (const y of [10, 12]) hl(g, 0, 1, y, "J");
+  if (deck) for (const [x, y] of PLAITS.slice(0, deck < 2 ? 1 : 3)) hl(g, x, x + 1, y, "J");
+  FLOWERS.slice(0, Math.max(0, deck - 2)).forEach(([x, y, c]) => { hl(g, x - 1, x + 1, y, c); px(g, x, y - 1, c); px(g, x, y + 1, c); px(g, x, y, "y"); });
+  if (deck >= DECKED) { hl(g, 1, 3, 8, "r"); px(g, 2, 7, "r"); px(g, 2, 9, "r"); px(g, 2, 8, "y"); }
   if (o.blanket) { for (let y = 6; y <= 10; y++) hl(g, 4, 12, y, "N"); hl(g, 4, 12, 11, "E"); }
   // the eye shut
   if (o.doze) px(g, 22, 9, "M");
   return out(g);
 }
-// The horse at its place: flowers 0–4, blanket, dozing.
-const standFrame = (flowers, blanket, doze) => (flowers * 2 + (blanket ? 1 : 0)) * 2 + (doze ? 1 : 0);
+// The horse at its place: deck 0–6 with the step behind it, or dozing (deck
+// null); with or without a blanket.
+const standFrame = (deck, blanket) => (deck == null ? DECKED + 1 : deck) * 2 + (blanket ? 1 : 0);
 function standRows(coat, far) {
   const f = [];
-  for (let n = 0; n <= 4; n++) for (const blanket of [false, true]) for (const doze of [false, true]) f[standFrame(n, blanket, doze)] = horseRows({ coat, far, flowers: n, blanket, doze });
+  for (const blanket of [false, true]) {
+    for (let deck = 0; deck <= DECKED; deck++) f[standFrame(deck, blanket)] = horseRows({ coat, far, deck, blanket, block: true });
+    f[standFrame(null, blanket)] = horseRows({ coat, far, doze: true, blanket });
+  }
   return f;
 }
 
@@ -130,7 +151,7 @@ const RIDER = [
   ".....kkk..",
 ];
 function riderRows(gait, coat, far, blanket) {
-  let rows = stamp(blank(26, 23), horseRows({ gait, coat, far, flowers: 4 }), 0, 5);
+  let rows = stamp(blank(26, 23), horseRows({ gait, coat, far, deck: DECKED }), 0, 5);
   if (blanket) rows = dots(rows, [3, 4, 5, 6, 7].flatMap((x) => [11, 12, 13, 14, 15].map((y) => [x, y, y === 15 ? "E" : "N"])));
   rows = stamp(rows, RIDER, 7, 0);
   // the reins, from his hand to the muzzle
@@ -149,22 +170,20 @@ const LEGS = {
   jump: ["..jj..jj..", ".jj....jj.", ".kk....kk.", "..........", ".........."],
 };
 const SKIRT = ["..KKKKKK..", ".KKKKKKK..", ".KKKKKKKK.", "...j..j...", "...kk.kk.."];
-// Frames: 0–3 walk, 4 jump, 5 slip, 6 stand, 7 and 8 the hands up to a mane.
+// Frames: 0–3 walk, 4 jump, 5 slip, 6 stand; at the horse: 7 and 8 the hands
+// at the mane, higher and lower, 9 at the tail.
 function personRows(head, legs) {
   const H = (l, body = BODY) => [...head, ...body, ...legs(l)];
-  const reach = fr(BODY, { 0: "..KKnKKKss", 1: "..KKKKKKK.", 4: "..KKKKK..." });
-  // the hands higher: up past the chin
-  const high = fr(BODY, { 0: "..KKnKKK..", 1: "..KKKKK...", 4: "..KKKKK..." });
-  const raised = fr(head, { 5: fr([head[5]], {})[0].slice(0, 8) + "ss", 6: head[6].slice(0, 7) + "KK." });
-  return [H("a"), H("b"), H("a"), H("b"), H("jump"), H("a"), H("b"), [...raised, ...high, ...legs("b")], H("b", reach)];
+  const up = fr(BODY, { 1: "..KKKKKKss", 4: "..KKKKK..." }), low = fr(BODY, { 3: "..KKKKKss.", 4: "..KKKKK..." }), tail = fr(BODY, { 3: "..KKKKKKss", 4: "..KKKKK..." });
+  return [H("a"), H("b"), H("a"), H("b"), H("jump"), H("a"), H("b"), H("b", up), H("b", low), H("b", tail)];
 }
 const MAN = personRows(HEAD_M, (l) => LEGS[l]);
 const WOMAN = personRows(HEAD_W, (l) => (l === "a" ? fr(SKIRT, { 3: "..j....j..", 4: "..kk...kk." }) : SKIRT));
-const FR = { jump: 4, slip: 5, stand: 6, up: 7, low: 8 };
+const FR = { jump: 4, slip: 5, stand: 6, up: 7, low: 8, tail: 9 };
 // A man leading a horse (38 × 19): the horse behind, the man at its head,
 // the rein in the hand he holds back. Frames 0–3 walk, 4 stand.
 function ledRows(gait, coat, far, blanket) {
-  let rows = stamp(blank(38, 19), horseRows({ gait, coat, far, flowers: 4, blanket }), 0, 1);
+  let rows = stamp(blank(38, 19), horseRows({ gait, coat, far, deck: DECKED, blanket }), 0, 1);
   rows = stamp(rows, MAN[gait === 4 ? FR.stand : gait], 27, 1);
   const g = rows.map((r) => [...r]);
   line(g, 25, 6, 28, 11, "a");
@@ -176,8 +195,8 @@ function ledRows(gait, coat, far, blanket) {
 // ahead; the traces run back to the wagon.
 function teamRows(gait, blanket) {
   const other = gait === 4 ? 4 : (gait + 2) % 4;
-  let rows = stamp(blank(36, 20), horseRows({ gait: other, coat: "q", far: "t", flowers: 4, blanket }), 10, 0);
-  rows = stamp(rows, horseRows({ gait, coat: "h", far: "i", flowers: 4, blanket }), 3, 2);
+  let rows = stamp(blank(36, 20), horseRows({ gait: other, coat: "q", far: "t", deck: DECKED, blanket }), 10, 0);
+  rows = stamp(rows, horseRows({ gait, coat: "h", far: "i", deck: DECKED, blanket }), 3, 2);
   const g = rows.map((r) => [...r]);
   // the collar on the near horse, the traces
   line(g, 16, 8, 19, 13, "k"); line(g, 17, 8, 20, 13, "a"); px(g, 19, 11, "G");
@@ -221,61 +240,91 @@ const PRIEST = [
 ];
 
 // ---- the sword dancers
-// Six dancers in one picture (96 × 36), each holding the hilt of a sword in
-// one hand, its point in the next one's: a chain, or closed to a ring.
-const DANCE = { w: 96, h: 36, n: 6, rx: 36, ry: 10, gap: 16 };
+// Six dancers in one picture (112 × 34), each holding the hilt of a sword in
+// one hand, the point of the next one's in the other: a chain, or closed to
+// a ring. The ring is a long track, two straight sides with round ends, and
+// the dancers keep the same distance along it: at the ends one stands a whole
+// figure behind the other, never on top of him.
+const DANCE = { w: 112, h: 34, n: 6, side: 36, r: 9, gap: 19 };
+const TRACK = 4 * DANCE.side + 2 * Math.PI * DANCE.r, RING_GAP = TRACK / DANCE.n;
 const DANCER = [
-  "..QQQQQ..", "..QQQQQ..", "QQQQQQQQQ", "..sksks..", "..sssss..", "...nnn...", ".KKKnKKK.",
+  "..QQQQQ..", "..QQQQQ..", ".QQQQQQQ.", "..sksks..", "..sssss..", "...nnn...", ".KKKnKKK.",
   "sKKKKKKKs", ".KKKKKKK.", "..KKKKK..", "..jj.jj..", "..jj.jj..", "..jj.jj..", "..kk.kk..",
 ];
-const DANCER_STEP = fr(DANCER, { 10: "..jj.jj..", 11: ".jj...jj.", 12: ".kk...jj.", 13: "......kk." });
-// A straight sword from the hand that holds the hilt to the hand that holds
-// the point: the grip and its guard, the blade, the point.
-function sword(g, x0, y0, x1, y1) {
-  line(g, x0, y0, x1, y1, "S");
-  const len = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / len, uy = (y1 - y0) / len;
-  const at = (k) => [Math.round(x0 + ux * k), Math.round(y0 + uy * k)];
-  px(g, x0, y0, "a");
-  const [gx, gy] = at(2);
-  line(g, gx + Math.round(uy * 1.5), gy - Math.round(ux * 1.5), gx - Math.round(uy * 1.5), gy + Math.round(ux * 1.5), "G");
-  px(g, x1, y1, "n");
+const DANCER_STEP = fr(DANCER, { 11: ".jj...jj.", 12: ".kk...jj.", 13: "......kk." });
+// The track at s px from the middle of its front side (to the right):
+// → [x from its middle, y from its front side, up].
+function trackAt(s) {
+  const { side, r } = DANCE;
+  s = ((((s + TRACK / 2) % TRACK) + TRACK) % TRACK) - TRACK / 2;
+  const a = Math.abs(s), t = Math.min(Math.PI, Math.max(0, (a - side) / r));
+  const x = a <= side ? a : t < Math.PI ? side + r * Math.sin(t) : side - (a - side - Math.PI * r);
+  return [Math.sign(s) * x, r - r * Math.cos(t)];
 }
-// Where the dancers stand: a chain (their feet on one line, every second one
-// lifted by `bob`) or a ring turned by `turn` (in dancers).
-function dancePlaces(shape, turn = 0, bob = 0) {
-  const { w, h, n, rx, ry, gap } = DANCE;
+// Where the dancers stand (the middle of each, his feet). o: gap (along the
+// track, the chain's by default), turn (of the ring, in dancers), bob (1 or
+// 2: every second one lifted, in turn). A chain wider than its own gap curls
+// round the track's ends; at RING_GAP it is the ring.
+function dancePlaces(o = {}) {
+  const { w, h, n } = DANCE, gap = o.gap || DANCE.gap, turn = o.turn || 0;
   return Array.from({ length: n }, (_, i) => {
-    if (shape === "chain") return { x: Math.round(w / 2 + (i - (n - 1) / 2) * gap), y: h - 1 - (i % 2 === bob - 1 ? 2 : 0), step: (i + bob) % 2 };
-    const a = ((i + turn) / n) * Math.PI * 2;
-    return { x: Math.round(w / 2 + rx * Math.cos(a)), y: Math.round(h - 1 - ry + ry * Math.sin(a)), step: (i + Math.round(turn * 2)) % 2 };
+    const s = (i - (n - 1) / 2 + turn) * gap, [x, y] = gap > DANCE.gap ? trackAt(s) : [s, 0];
+    const step = (i + (o.bob || 0) + Math.floor(turn * 3 + 1e-9)) % 2;
+    return { x: Math.round(w / 2 + x), y: h - 1 - Math.round(y) - (o.bob && step ? 2 : 0), step };
   });
 }
-// The swords of a shape: from dancer i's hand (the hilt) to the hand of the
-// next one (the point). A ring closes; a chain's last holds his own, point
-// down.
-function swordsOf(shape, at) {
-  const hand = (p, q) => [p.x + (q.x >= p.x ? 4 : -4), p.y - 6];
-  const list = [];
-  for (let i = 0; i < at.length; i++) {
-    const p = at[i], q = at[(i + 1) % at.length];
-    if (shape === "chain" && i === at.length - 1) list.push({ from: [p.x + 5, p.y - 6], to: [p.x + 5, p.y - 1], y: p.y });
-    else list.push({ from: hand(p, q), to: hand(q, p), y: Math.max(p.y, q.y) });
-  }
+// A pixel of a dancer's hat or face, at p.
+const onHead = (p, x, y) => { const up = p.y - y, dx = Math.abs(x - p.x); return up >= 9 && up <= 13 && dx <= (up === 11 ? 3 : 2); };
+// The pixels of a straight sword from the hand that holds the hilt to the
+// hand that holds the point: the grip, its guard across it, the blade, the
+// point. → [[x, y, colour], …]
+function swordDots(x0, y0, x1, y1) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1, list = [];
+  for (let i = 0; i <= n; i++) list.push([Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), i ? (i === n ? "n" : "S") : "a"]);
+  const [gx, gy] = list[1], flat = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
+  for (const k of [-1, 0, 1]) list.push([gx + (flat ? 0 : k), gy + (flat ? k : 0), "G"]);
   return list;
 }
-function danceRows(shape, turn, bob) {
-  const g = grid(DANCE.w, DANCE.h), at = dancePlaces(shape, turn, bob);
+// The swords: from dancer i's hand (the hilt) to a hand of the next one (the
+// point). A hand is beside the body, at the chest or, for two on one side, a
+// little lower; each holds one sword. Of all such ways the shortest that
+// crosses no hat or face, and no body if it can. In an open chain the last
+// holds his own, point down. → [{ from, to, y (drawn at), dots }]
+const REACH = 5, HANDS = [[REACH, 6], [-REACH, 6], [REACH, 4], [-REACH, 4]];
+function swordsOf(at, ring) {
+  const used = at.map(() => ({})), n = at.length;
+  const onBody = (p, x, y) => Math.abs(x - p.x) <= 3 && p.y - y >= 0 && p.y - y <= 8;
+  return at.map((p, i) => {
+    const j = (i + 1) % n, q = at[j];
+    if (!j && !ring) { const from = [p.x + REACH, p.y - 6], to = [p.x + REACH, p.y - 1]; return { from, to, y: p.y, dots: swordDots(...from, ...to) }; }
+    let best = null;
+    HANDS.forEach(([ax, ay], a) => HANDS.forEach(([bx, by], b) => {
+      if (used[i][a] || used[j][b]) return;
+      const from = [p.x + ax, p.y - ay], to = [q.x + bx, q.y - by], dots = swordDots(...from, ...to);
+      let cost = Math.hypot(to[0] - from[0], to[1] - from[1]) + (a > 1 ? 3 : 0) + (b > 1 ? 3 : 0);
+      for (const [x, y] of dots) for (const m of at) cost += onHead(m, x, y) ? 1000 : onBody(m, x, y) ? 6 : 0;
+      if (!best || cost < best.cost) best = { from, to, y: Math.max(p.y, q.y), dots, cost, a, b };
+    }));
+    used[i][best.a] = used[j][best.b] = true;
+    return best;
+  });
+}
+function danceRows(at, ring) {
+  const g = grid(DANCE.w, DANCE.h);
   const things = at.map((p) => ({ y: p.y, draw: () => (p.step ? DANCER_STEP : DANCER).forEach((r, y) => [...r].forEach((c, x) => c !== "." && px(g, p.x - 4 + x, p.y - 13 + y, c))) }));
-  for (const s of swordsOf(shape, at)) things.push({ y: s.y + 0.5, draw: () => sword(g, ...s.from, ...s.to) });
+  for (const s of swordsOf(at, ring)) things.push({ y: s.y + 0.5, draw: () => s.dots.forEach(([x, y, c]) => px(g, x, y, c)) });
   things.sort((a, b) => a.y - b.y).forEach((t) => t.draw());
   return out(g);
 }
-// Frames: 0–1 the chain walking, 2–3 the chain's figure, 4–9 the ring turning.
-const RING_FRAMES = 6;
-const DANCERS = [
-  danceRows("chain", 0, 0), danceRows("chain", 0, 1), danceRows("chain", 0, 1), danceRows("chain", 0, 2),
-  ...Array.from({ length: RING_FRAMES }, (_, f) => danceRows("ring", f / RING_FRAMES, 0)),
+// The frames: 0–1 the chain stepping, 2 standing, 3–6 its ends curling round
+// until they meet, 7–14 the ring turning one dancer on.
+const RING_FRAMES = 8;
+const DANCE_AT = [
+  { bob: 1 }, { bob: 2 }, {}, ...[20.5, 23, 26, 29.5].map((gap) => ({ gap })),
+  ...Array.from({ length: RING_FRAMES }, (_, f) => ({ gap: RING_GAP, turn: f / RING_FRAMES, ring: true })),
 ];
+const DF = { step: 0, chain: 2, curl: [3, 4, 5, 6], ring: DANCE_AT.flatMap((o, i) => (o.ring ? [i] : [])) };
+const DANCERS = DANCE_AT.map((o) => danceRows(dancePlaces(o), o.ring));
 // Snow on the dancers' and walkers' hats: white on the top pixel of each hat.
 const hatSnow = (frames) => frames.map((f) => {
   const g = grid(f[0].length + 2, f.length + 2);
@@ -286,7 +335,7 @@ const hatSnow = (frames) => frames.map((f) => {
 // ---- the church on its hill (112 × 45): a knoll behind with the small
 // church (the plain cross on its tower), a lower bank in front with the path
 // the horses walk, a branch of it going up to the church door.
-const HILL = { w: 112, h: 45, path: 6, ramp: 30, knoll: 17, church: [58, 34, 28], priest: 52 };
+const HILL = { w: 112, h: 45, path: 6, ramp: 30, knoll: 17, church: [58, 34, 28], porch: 50, priest: 52 };
 // The path's height over the card (art px) at column x of the hill.
 const pathHeight = (x) => (x <= 0 || x >= HILL.w ? 0 : HILL.path * Math.min(1, x / HILL.ramp, (HILL.w - x) / HILL.ramp));
 // The knoll's height: flat under the priest and the church.
@@ -294,7 +343,7 @@ const knollHeight = (x) => (x < 14 || x > HILL.w ? 0 : x < 48 ? (HILL.knoll * Ma
 // o: snow, lit (a window of the church), priest (he stands by the door).
 function hillRows(o = {}) {
   const g = grid(HILL.w, HILL.h), [cx0, cw, ch] = HILL.church, base = HILL.h - HILL.knoll;
-  const grass = o.snow ? ["I", "n"] : ["F", "H"];
+  const grass = o.snow ? ["I", "I"] : ["F", "H"], path = o.snow ? "n" : "T";
   for (let x = 0; x < HILL.w; x++) {
     const k = Math.round(knollHeight(x + 0.5));
     for (let y = HILL.h - k; y < HILL.h; y++) px(g, x, y, grass[0]);
@@ -302,31 +351,56 @@ function hillRows(o = {}) {
   let church = churchRows(cw, ch, { nave: 8, lit: o.lit ? 1 : undefined });
   if (o.snow) church = roofSnow(church, "V", 3);
   church.forEach((r, y) => [...r].forEach((c, x) => c !== "." && px(g, cx0 + x, base - ch + y, c)));
+  // the porch over the door, on the tower's near side: a roof on a post;
+  // the priest stands under it, beside the door
+  const x0 = HILL.porch;
+  for (let y = base - 14; y < base; y++) { hl(g, x0 + 1, cx0 + 1, y, "Z"); px(g, x0, y, "U"); }
+  hl(g, x0 + 5, cx0 + 1, base - 17, o.snow ? "n" : "V"); hl(g, x0 + 2, cx0 + 1, base - 16, "V"); hl(g, x0 - 1, cx0 + 1, base - 15, "V");
+  if (o.snow) { hl(g, x0 + 2, x0 + 4, base - 16, "n"); hl(g, x0 - 1, x0 + 1, base - 15, "n"); }
   if (o.priest) PRIEST.forEach((r, y) => [...r].forEach((c, x) => c !== "." && px(g, HILL.priest + x, base - PRIEST.length + y, c)));
   for (let x = 0; x < HILL.w; x++) {
     const p = Math.round(pathHeight(x + 0.5));
     for (let y = HILL.h - p; y < HILL.h; y++) px(g, x, y, grass[1]);
-    px(g, x, HILL.h - Math.max(1, p), "T"); px(g, x, HILL.h - Math.max(1, p) + 1, "T");
+    // the path, white in snow with only its edge to see
+    px(g, x, HILL.h - Math.max(1, p), path); px(g, x, HILL.h - Math.max(1, p) + 1, path);
   }
   // the branch to the door
-  const door = cx0 + 3;
-  for (let w = 0; w < 3; w++) line(g, 34 + w, HILL.h - HILL.path - 1, door - 1 + w, base, "T");
+  for (let w = 0; w < 3; w++) line(g, 32 + w, HILL.h - HILL.path - 1, x0 + 4 + w, base, path);
   return out(g);
 }
 const hillFrame = (snow, lit, priest) => (snow ? 4 : 0) + (lit ? 2 : 0) + (priest ? 1 : 0);
 const HILLS = [];
 for (const snow of [false, true]) for (const lit of [false, true]) for (const priest of [false, true]) HILLS[hillFrame(snow, lit, priest)] = hillRows({ snow, lit, priest });
 
-// ---- the arcade (104 × 40): three round arches, open, under a tiled roof
+// ---- the square: a patch of paving the ring stands on (120 × 23), seen from
+// the front, a little narrower at the back (straight: under the arcade); and the arcade over it (120 ×
+// 50), three wide arches on slender pillars under a tiled roof, their tops over every hat
+const SQUARE = { w: 120, h: 23 };
+function pavingRows(snow, straight) {
+  const g = grid(SQUARE.w, SQUARE.h);
+  // rows of slabs deeper towards the front, their joints running together
+  // towards the back, so that it lies flat
+  const joints = [0, 3, 8, 14, 22], c = (SQUARE.w - 1) / 2, back = 0.72;
+  const inset = (y) => (straight ? 0 : Math.round((SQUARE.h - 1 - y) * 0.6));
+  for (let y = 0; y < SQUARE.h; y++) for (let x = inset(y); x < SQUARE.w - inset(y); x++) px(g, x, y, snow ? "n" : "Z");
+  for (const y of joints) for (let x = inset(y); x < SQUARE.w - inset(y); x++) if (!snow || x % 7 < 2) px(g, x, y, snow ? "I" : "z");
+  for (let k = straight ? -6 : -4; k <= (straight ? 6 : 4) && !snow; k++) line(g, c + (k + 0.5) * 13 * back, 0, c + (k + 0.5) * 13, SQUARE.h - 1, "z");
+  return out(g);
+}
+const ARCADE = { w: SQUARE.w, h: 50, pillars: [[0, 3], [39, 40], [79, 80], [116, 119]], top: 9, spring: 14 };
 function arcadeRows() {
-  const g = grid(104, 40);
-  for (let y = 0; y < 6; y++) hl(g, 4 - Math.min(4, y), 99 + Math.min(4, y), y, y % 2 ? "d" : "V");
-  for (let y = 6; y < 40; y++) hl(g, 1, 102, y, "Z");
-  for (const c of [18, 52, 86]) {
-    for (let y = 8; y < 40; y++) for (let x = c - 14; x <= c + 14; x++) if (y >= 22 || Math.hypot(x - c, y - 22) <= 14) px(g, x, y, ".");
+  const { w, h, pillars, top, spring } = ARCADE, g = grid(w, h);
+  for (let y = 0; y < 5; y++) hl(g, 4 - y, w - 5 + y, y, y % 2 ? "d" : "V");
+  hl(g, 0, w - 1, 5, "z");
+  for (let y = 6; y < h; y++) hl(g, 0, w - 1, y, "Z");
+  for (let i = 0; i < 3; i++) {
+    const a = pillars[i][1] + 1, b = pillars[i + 1][0] - 1, c = (a + b) / 2, half = (b - a + 1) / 2;
+    for (let x = a; x <= b; x++) {
+      const y0 = Math.round(spring - (spring - top) * Math.sqrt(Math.max(0, 1 - ((x - c) / half) ** 2)));
+      for (let y = y0; y < h; y++) px(g, x, y, ".");
+    }
   }
-  hl(g, 1, 102, 6, "z");
-  for (const x of [1, 35, 69, 102]) { for (const dx of [-1, 0, 1, 2, 3]) { px(g, x + dx - 1, 22, "z"); px(g, x + dx - 1, 39, "z"); } }
+  for (const [x0, x1] of pillars) for (const y of [spring, spring + 1, h - 2, h - 1]) hl(g, x0, x1, y, "z");
   return out(g);
 }
 
@@ -345,13 +419,13 @@ for (const b of [0, 1]) RIGS[`team${b}`] = GAITS.map((k) => teamRows(k, !!b));
 const ART = {
   man: A(MAN), woman: A(WOMAN),
   manSnow: strip(hatSnow(MAN)), womanSnow: strip(hatSnow(WOMAN)),
-  manShades: strip(shadesOn(MAN, (f, i) => [4, 5, 7])), womanShades: strip(shadesOn(WOMAN, (f, i) => [4, 4, 6])),
+  manShades: strip(shadesOn(MAN, (f, i) => [4, 5, 6])), womanShades: strip(shadesOn(WOMAN, (f, i) => [4, 4, 6])),
   ...Object.fromEntries(Object.entries(RIGS).map(([k, f]) => [k, A(f)])),
   riderSnow: strip(snowTop(RIGS.rider_bay0, { maxRow: 22 })), ledSnow: strip(snowTop(RIGS.led_bay0, { maxRow: 18 })), teamSnow: strip(snowTop(RIGS.team0, { maxRow: 19 })),
   wagon: A([0, 1, 2, 3].map(wagonRows)), wagonSnow: strip(snowTop([0, 1, 2, 3].map(wagonRows), { maxRow: 19 })),
-  stand_bay: A(standRows("c", "D")), stand_chestnut: A(standRows("h", "i")),
+  ...Object.fromEntries(Object.entries(COATS).map(([name, [coat, far]]) => [`stand_${name}`, A(standRows(coat, far))])),
   dancers: A(DANCERS), dancersSnow: strip(hatSnow(DANCERS)),
-  hill: A(HILLS), arcade: A([arcadeRows()]), lantern: A(LANTERN),
+  hill: A(HILLS), arcade: A([arcadeRows()]), paving: A([pavingRows(false), pavingRows(true), pavingRows(false, true)]), lantern: A(LANTERN),
 };
 const sprites = lazyArt(ART);
 
@@ -368,7 +442,7 @@ function plan(ctx) {
     breath: band === "freezing" || band === "cold",
     speed: band === "hot" ? 28 : 34,
     climb: snow ? 0.55 : 0.8,
-    hill: scene !== "dance",
+    hill: scene !== "dance" && scene !== "plait",
     priest: scene === "ride",
     lit: lampsLit(ctx),
     lantern: ctx.phase === "night" || fam === "fog",
@@ -391,8 +465,34 @@ function offsets(list) {
   for (let i = 1; i < list.length; i++) at.push(at[i - 1] + (list[i - 1].w + list[i].w) / 2 + (list[i].name === "wagon" ? -10 : 6));
   return at;
 }
-// The plaits' flowers after one more sequence at dawn (at most 3, then the tail).
-const nextFlowers = (n) => Math.min(4, (n | 0) + 1);
+// The decoration after one more touch at dawn.
+const nextDeck = (n) => Math.min(DECKED, (n | 0) + 1);
+// The coats of the pairs that are plaited, one pair after another.
+const PAIRS = [["bay", "chestnut"], ["chestnut", "brown"], ["brown", "bay"]];
+// What stands at dawn when a sequence starts, from what the date has seen:
+// a pair begun is finished; after a pair that is done comes the next one,
+// its manes loose. → { deck, pair }
+const dawnStart = (st) => { const deck = st.deck | 0, pair = st.pair | 0; return deck >= DECKED ? { deck: 0, pair: pair + 1 } : { deck, pair }; };
+// Where a column walks between the ends l and r of its card (or the screen):
+// round the hill at hx, or else WAY px in the middle, so that a wide card
+// does not make the ride longer. → [l, r]
+const WAY = 520, ROUND_HILL = 150;
+function walkway(l, r, hx) {
+  if (hx != null) return [Math.max(l, hx - ROUND_HILL), Math.min(r, hx + HILL.w * 2 + ROUND_HILL)];
+  const m = (l + r) / 2;
+  return r - l > WAY ? [m - WAY / 2, m + WAY / 2] : [l, r];
+}
+// The column's way: the leader's places from one end of the walkway until
+// the last of the column (tail px behind) is at the other, going d, and the
+// time at each, s; slower while the leader is on a slope of the hill.
+function journey(l, r, hx, d, tail, P) {
+  const X0 = d > 0 ? l + 24 : r - 24, X1 = d > 0 ? r - 24 + tail : l + 24 - tail;
+  const slope = (x) => { const u = (x - hx) / 2; return hx != null && ((u > 0 && u < HILL.ramp) || (u > HILL.w - HILL.ramp && u < HILL.w)); };
+  const n = Math.max(2, Math.ceil(Math.abs(X1 - X0) / 4) + 1), xs = [], ts = [0];
+  for (let i = 0; i < n; i++) xs.push(X0 + ((X1 - X0) * i) / (n - 1));
+  for (let i = 1; i < n; i++) ts.push(ts[i - 1] + Math.abs(xs[i] - xs[i - 1]) / (P.speed * (slope(xs[i]) ? P.climb : 1)));
+  return { X0, X1, xs, ts };
+}
 
 // ---- decorations
 const cardOfDecor = (d) => { const b = propLive(d) && firstBox(d); return b ? b.card.el : null; };
@@ -410,62 +510,82 @@ function hillDecor(run, X) {
     keep: () => plan(run.ctx()).hill,
   });
 }
-// The horses at their place: two on a card wide enough, else one.
-const STAND_AT = [{ coat: "bay", x: 0 }, { coat: "chestnut", x: 76 }];
+// The horses at their place: the pair being plaited, or the one that dozes.
+const STAND_AT = [20, 104];
 function standDecor(run, X) {
-  const sp = X.S.stand_bay, w = STAND_AT[1].x + sp.w;
+  const sp = X.S.stand_bay, w = STAND_AT[1] + sp.w;
   return run.decorate({
     id: "gr-stand", zone: "centre-top", at: 0.35, w, h: sp.h, inset: 8, sink: 2,
-    data: { cards: new Set(), flowers: 0, blanket: false, doze: false },
+    data: { cards: new Set(), deck: 0, pair: 0, blanket: false, doze: false },
     pick: (cards, d) => {
       const hill = cardOfDecor(X.W.hill);
       const r = keepChoice(cards, d.data.cards, 1, (c) => c.el !== hill && c.width >= w + 20);
       return r.length ? r : keepChoice(cards, d.data.cards, 1, (c) => c.width >= w);
     },
     draw: (box) => {
-      const D = box.data, f = standFrame(D.flowers, D.blanket, D.doze);
-      box.el.innerHTML = STAND_AT.slice(0, D.doze ? 1 : 2).map((h) => frameHtml(X.S[`stand_${h.coat}`], f, h.x, 0, { attrs: "data-horse" })).join("");
+      const D = box.data, f = standFrame(D.doze ? null : D.deck, D.blanket);
+      box.el.innerHTML = STAND_AT.slice(0, D.doze ? 1 : 2).map((x, i) => frameHtml(X.S[`stand_${PAIRS[D.pair % PAIRS.length][i]}`], f, x, 0, { attrs: "data-horse" })).join("");
     },
     grow: fadeIn,
     keep: () => ["plait", "doze"].includes(plan(run.ctx()).scene),
   });
 }
-function arcadeDecor(run, X) {
-  const sp = X.S.arcade;
+// The dancers' place: the paving, with the arcade over it when it is wet.
+function squareDecor(run, X, wet) {
+  const sp = wet ? X.S.arcade : X.S.paving, pave = X.S.paving;
   return run.decorate({
-    id: "gr-arcade", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 4, sink: 2, slide: false,
-    data: { cards: new Set() },
-    pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 8),
-    draw: (box) => { box.el.innerHTML = frameHtml(sp, 0, 0, 0, { attrs: "data-arcade" }); },
+    id: wet ? "gr-arcade" : "gr-square", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 4, sink: 2,
+    data: { cards: new Set(), snow: X.P.snow },
+    pick: (cards, d) => {
+      const r = keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 120);
+      return r.length ? r : keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 8);
+    },
+    draw: (box) => {
+      box.el.innerHTML = frameHtml(pave, wet ? 2 : box.data.snow ? 1 : 0, 0, sp.h - pave.h, { attrs: "data-paving" }) + (wet ? frameHtml(sp, 0, 0, 0, { attrs: "data-arcade" }) : "");
+    },
     grow: fadeIn,
-    keep: () => plan(run.ctx()).arcade,
+    keep: () => { const P = plan(run.ctx()); return P.scene === "dance" && P.arcade === wet; },
   });
+}
+// A decoration's picture (frame f of sp, at x in its box b) once more on the
+// stage, over the people there: they pass behind it. It lies on the
+// decoration's own pixel for pixel. → the element
+function inFront(X, sp, f, b, x, attrs) {
+  const el = frameEl(sp, f, 0, 0, { attrs });
+  el.style.transform = `translate(${Math.round(b.x + x)}px,${Math.round(b.y)}px)`;
+  X.run.stage.appendChild(el);
+  return el;
 }
 
 // ---- people
 function dressPerson(X, el, kind) {
   const { run, S } = X;
-  LOOKS.dress(run, el, X.look, { umbrella: [-4, -14], strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] }, mouth: [6, 11] });
+  LOOKS.dress(run, el, X.look, { umbrella: [-16, -14], strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] }, mouth: [6, 11] });
 }
 function lantern(X, el, x, y) {
   X.run.wear(el, X.S.lantern, x, y, "lantern");
   el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(40, x + 3, y + 5, { opacity: 0.45, attrs: "data-lantern-glow" }));
 }
+// Where breath starts: px from the picture's middle the way it faces, and
+// from its top: the horses' muzzles.
+const MUZZLE = { leader: [15, 14], rider: [26, 22], team: [[36, 14], [22, 18]], stand: [54, 14], doze: [54, 25] };
 // What a member of a procession wears for the weather.
-function dressRig(X, el, name) {
+function dressRig(X, el, name, d) {
   const { run, S, P, look } = X, snow = look.acc === "snow";
+  // the puff goes on ahead: the horse walks after it
+  const breathe = (at, every) => { if (P.breath) follow(run, el, breather(run, at, { every, puff: { dx: 14 * d, spread: 4, ms: 420 } }), 200); };
   if (name === "wagon") { if (snow) run.wear(el, S.wagonSnow, null, null, "snow"); return; }
   if (name === "team") {
     if (snow) run.wear(el, S.teamSnow, null, null, "snow");
-    if (P.breath) follow(run, el, breather(run, [36, 16], { every: 1800 }), 200);
+    breathe(MUZZLE.team, 1300);
     return;
   }
   if (snow) run.wear(el, name === "leader" ? S.ledSnow : S.riderSnow, null, null, "snow");
   if (name === "leader") {
-    if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, 50, -12, "umbrella");
+    if (look.acc === "umbrella") run.wear(el, sharedArt().umbrella, 54, -12, "umbrella");
     if (P.lantern) lantern(X, el, 68, 22);
-    if (P.breath) follow(run, el, breather(run, [32, 12], { every: 1700 }), 200);
-  } else if (P.breath) follow(run, el, breather(run, [26, 17], { every: 1900 }), 200);
+    breathe(MUZZLE.leader, 1500);
+  } else breathe(MUZZLE.rider, 1700);
 }
 
 // ---- the procession
@@ -476,21 +596,18 @@ async function process(X, C, list, c, d, hb) {
   const { S, P } = X, at = offsets(list);
   const M = list.map(({ name, key, w }, i) => {
     const sp = S[key.startsWith("led") || key.startsWith("rider") || key === "team" ? `${key}${P.blanket ? 1 : 0}` : key];
-    const a = C.actor(sp, name, { n: 4, cycle: 620, dress: (el) => dressRig(X, el, name) });
+    const a = C.actor(sp, name, { n: 4, cycle: 620, dress: (el) => dressRig(X, el, name, d) });
     a.el.style.opacity = "0";
     return { a, w, off: at[i] };
   });
-  const l = c ? c.l : -100, r = c ? c.r : innerWidth + 100, top = c ? c.top : innerHeight - 2;
-  const hx = hb ? hb.x : 0, onHill = (x) => !!hb && x > hx && x < hx + HILL.w * 2;
+  const el = c ? c.l : -100, er = c ? c.r : innerWidth + 100, top = c ? c.top : innerHeight - 2;
+  const [l, r] = walkway(el, er, hb ? hb.x : null), hx = hb ? hb.x : 0, onHill = (x) => !!hb && x > hx && x < hx + HILL.w * 2;
   const ground = (x) => top - (onHill(x) ? Math.round(pathHeight((x - hx) / 2) * 2) : 0);
-  // gone at a card's end, solid 14 px further in
-  const vis = (x, w) => (c ? Math.max(0, Math.min(1, (Math.min(x - l, r - x) - w * 0.3) / 14)) : 1);
-  const tail = at[at.length - 1], X0 = d > 0 ? l + 24 : r - 24, X1 = d > 0 ? r - 24 + tail : l + 24 - tail;
-  // the pace of the column: slower while its head is on a slope of the hill
-  const slope = (x) => { const u = (x - hx) / 2; return !!hb && ((u > 0 && u < HILL.ramp) || (u > HILL.w - HILL.ramp && u < HILL.w)); };
-  const n = Math.max(2, Math.ceil(Math.abs(X1 - X0) / 4) + 1), xs = [], ts = [0];
-  for (let i = 0; i < n; i++) xs.push(X0 + ((X1 - X0) * i) / (n - 1));
-  for (let i = 1; i < n; i++) ts.push(ts[i - 1] + Math.abs(xs[i] - xs[i - 1]) / (P.speed * (slope(xs[i]) ? P.climb : 1)));
+  // gone at the ends of the way, solid 14 px further in at a card's end, 40
+  // px where the way ends before the card does
+  const inL = l > el ? 40 : 14, inR = r < er ? 40 : 14;
+  const vis = (x, w) => Math.max(0, Math.min(1, (x - l - w * 0.3) / inL, (r - x - w * 0.3) / inR));
+  const { X1, xs, ts } = journey(l, r, hb ? hx : null, d, at[at.length - 1], P), n = xs.length;
   const T = ts[n - 1];
   const moves = M.map(({ a, w, off }) => {
     C.pose(a, -1, d);
@@ -526,28 +643,46 @@ function lateScene(X) {
   const c = widestCard(X.run, X, 160);
   return column({ ...X, P: { ...X.P, speed: X.P.speed * 0.75 } }, [member("leader", "led_brown", 78)], c, X.side, null);
 }
-// Dawn: two people walk in, each to a horse's shoulder, plait and put a
-// flower in its mane.
+// Dawn: two people walk in behind the horses, step up at the neck, plait the
+// mane and put its flowers in, then get down, plait the tail and go. From a
+// pair already begun they go on where the date left it.
+const GROOM = { neck: 22, tail: -6, up: 10, touch: 1500 };
 async function plaitScene(X) {
-  const { run, S, W, D } = X, b = propLive(W.stand) && firstBox(W.stand);
+  const { run, S, W, D, P } = X, b = propLive(W.stand) && firstBox(W.stand);
   const c = b && DECOR.forPass(run.owner).find((k) => k.el === b.card.el);
   if (!c) return column(X, [member("leader", "led_bay", 78)], widestCard(run, X, 100), X.side, null);
-  const L = cardLeg(c, 1, 6);
-  return castPass(run, { side: 1, legs: [L], stand: FR.stand }, async (C) => {
+  const L = cardLeg(c, 1, 6), front = [];
+  const uncover = () => { for (const el of front) el.remove(); front.length = 0; };
+  return castPass(run, { side: 1, legs: [L], stand: FR.stand, halt: uncover }, async (C) => {
     const who = ["woman", "man"].map((kind) => C.actor(S[kind], "groom", { dress: (el) => dressPerson(X, el, kind) }));
-    // each stands at its horse's side, the hands at the mane (about art column
-    // 10 of the horse), the neck and head clear of it
-    const spots = STAND_AT.map((h) => b.x + h.x + 12);
-    // the far one goes first, so nobody walks through the other
-    await Promise.all(who.map((a, i) => C.wait(i ? 0 : 900).then((go) => go && C.drop(a, L, L.x0, 1)).then((go) => go && C.walk(a, L, spots[i])).then((go) => { if (go) C.pose(a, FR.stand, 1); })));
-    for (let k = 0; k < 2; k++) {
-      await $(C.hold(who.map((a) => [a, [FR.up, FR.low]]), 2400, 420));
-      const flowers = nextFlowers(D.st.flowers);
-      diaryMark(D, "flowers", flowers);
-      if (propLive(W.stand)) propSet(run, W.stand, { flowers }, false);
-    }
-    await $(C.hold(who.map((a) => [a, FR.stand]), 900));
-    await Promise.all(who.map((a, i) => C.wait(i ? 500 : 0).then((go) => go && C.walk(a, L, L.x1)).then((go) => go && C.exit(a, 1))));
+    const sheets = PAIRS[D.st.pair % PAIRS.length].map((coat) => S[`stand_${coat}`]);
+    STAND_AT.forEach((x, i) => front.push(inFront(X, sheets[i], standFrame(D.st.deck, P.blanket), b, x, "data-horse-front")));
+    const each = (f) => Promise.all(who.map((a, i) => f(a, b.x + STAND_AT[i], i)));
+    const lift = (a, dy) => { const y = a.y; a.y = y - dy; return C.move(a.el, [C.at(a, a.x, y), C.at(a, a.x, a.y)], 300, "ease-out"); };
+    const breathe = () => { if (P.breath) STAND_AT.forEach((x) => breath(run, b.x + x + MUZZLE.stand[0], b.y + MUZZLE.stand[1], { dx: 2 })); };
+    // one more step of the decoration, on the horses and in front
+    const touch = () => {
+      const deck = nextDeck(D.st.deck);
+      diaryMark(D, "deck", deck);
+      if (propLive(W.stand)) propSet(run, W.stand, { deck }, false);
+      front.forEach((el, i) => setFrame(el, sheets[i], standFrame(deck, P.blanket)));
+      breathe();
+    };
+    try {
+      // the far one goes first, so nobody walks through the other
+      await each((a, x, i) => C.wait(i ? 0 : 900).then((go) => go && C.drop(a, L, L.x0, 1)).then((go) => go && C.walk(a, L, x + GROOM.neck)).then((go) => go && lift(a, GROOM.up)));
+      while ((D.st.deck | 0) < DECKED - 1) {
+        await $(C.hold(who.map((a, i) => [a, i ? [FR.low, FR.up] : [FR.up, FR.low], 1]), GROOM.touch, 380));
+        touch();
+      }
+      await $(C.hold(who.map((a) => [a, FR.stand, 1]), 500));
+      await each((a) => lift(a, -GROOM.up));
+      await each((a, x) => C.walk(a, L, x + GROOM.tail));
+      await $(C.hold(who.map((a) => [a, [FR.tail, FR.low], 1]), GROOM.touch, 380));
+      touch();
+      await $(C.hold(who.map((a) => [a, FR.stand, 1]), 1300));
+      await each((a, x, i) => C.wait(i ? 0 : 500).then((go) => go && C.walk(a, L, L.x1)).then((go) => go && C.exit(a, 1)));
+    } finally { uncover(); }
   });
 }
 // The small hours: nothing but the horse dozing; it breathes in the cold.
@@ -555,39 +690,47 @@ async function dozeScene(X) {
   const { run, W, P } = X;
   for (let k = 0; k < 4; k++) {
     const b = propLive(W.stand) && firstBox(W.stand);
-    if (P.breath && b && DECOR.state === "shown") breath(run, b.x + 54, b.y + 25, { dx: 2 });
+    if (P.breath && b && DECOR.state === "shown") breath(run, b.x + STAND_AT[0] + MUZZLE.doze[0], b.y + MUZZLE.doze[1], { dx: 2 });
     if (!(await run.sleep(1900))) return;
   }
 }
-// The afternoon: the chain comes in, closes to a ring that turns, opens for
-// a figure, closes again and turns, opens and goes on.
+// The afternoon: the chain comes in from the card's end onto the paving,
+// curls round to a ring that turns, opens for a figure, closes again and
+// turns back, opens and goes on. The arcade's front stands before them.
 async function danceScene(X) {
   const { run, S, W, look } = X, sp = S.dancers;
-  const arc = propLive(W.arcade) && firstBox(W.arcade);
-  const c = (arc && DECOR.forPass(run.owner).find((k) => k.el === arc.card.el)) || widestCard(run, X, sp.w + 8);
-  const stage = c || { l: 0, r: innerWidth, top: innerHeight - 2 };
-  const half = sp.w / 2, mid = Math.max(stage.l + half + 2, Math.min(stage.r - half - 2, arc && c && arc.card.el === c.el ? arc.x + arc.w / 2 : (stage.l + stage.r) / 2));
+  const sq = propLive(W.square) && firstBox(W.square);
+  const c = (sq && DECOR.forPass(run.owner).find((k) => k.el === sq.card.el)) || widestCard(run, X, sp.w + 8);
+  const stage = c || { l: 0, r: innerWidth, top: innerHeight - 2 }, on = sq && c && sq.card.el === c.el;
+  const half = sp.w / 2, mid = Math.max(stage.l + half + 2, Math.min(stage.r - half - 2, on ? sq.x + sq.w / 2 : (stage.l + stage.r) / 2));
   const L = c ? cardLeg(c, X.side, 6) : null;
-  return castPass(run, { side: X.side, legs: L ? [L] : null }, async (C) => {
-    const a = C.actor(sp, "dancers", { n: 2, cycle: 600, dress: (el) => { if (look.acc === "snow") run.wear(el, S.dancersSnow, null, null, "snow"); } });
-    const y = stage.top, d = X.side, x0 = mid - d * Math.min(70, Math.max(0, (stage.r - stage.l) / 2 - half));
-    const at = (x, o) => ({ ...C.at(a, x, y), opacity: o });
-    C.place(a, x0, y, 1);
-    a.el.style.opacity = "0";
-    C.pose(a, -1, 1);
-    await $(C.move(a.el, [at(x0, 0), { ...at(x0 + (mid - x0) * 0.2, 1), offset: 0.2 }, at(mid, 1)], 2400));
-    a.x = mid;
-    a.el.style.opacity = "1";
-    const ring = Array.from({ length: RING_FRAMES }, (_, i) => 4 + i);
-    await $(C.hold([[a, 2, 1]], 700));
-    await $(C.hold([[a, ring]], 5600, 200));
-    await $(C.hold([[a, [2, 3]]], 2800, 420));
-    await $(C.hold([[a, ring.slice().reverse()]], 4200, 200));
-    await $(C.hold([[a, 2]], 700));
-    const x1 = mid + (mid - x0);
-    C.pose(a, -1, 1);
-    await $(C.move(a.el, [at(mid, 1), { ...at(mid + (x1 - mid) * 0.8, 1), offset: 0.8 }, at(x1, 0)], 2400));
-    a.el.style.opacity = "0";
+  const front = { el: null }, uncover = () => { if (front.el) front.el.remove(); front.el = null; };
+  return castPass(run, { side: X.side, legs: L ? [L] : null, halt: uncover }, async (C) => {
+    const a = C.actor(sp, "dancers", { n: 2, cycle: 700, dress: (el) => { if (look.acc === "snow") run.wear(el, S.dancersSnow, null, null, "snow"); } });
+    if (on && X.P.arcade) front.el = inFront(X, S.arcade, 0, sq, 0, "data-arcade-front");
+    const y = stage.top, d = X.side, way = 180;
+    const x0 = Math.max(stage.l + half - 20, Math.min(stage.r - half + 20, mid - d * way)), x1 = Math.max(stage.l + half - 20, Math.min(stage.r - half + 20, mid + d * way));
+    const at = (x, o) => ({ ...C.at(a, x, y), opacity: o }), ms = (x) => Math.max(1200, Math.abs(x - mid) / 0.05);
+    try {
+      C.place(a, x0, y, 1);
+      a.el.style.opacity = "0";
+      C.pose(a, -1, 1);
+      await $(C.move(a.el, [at(x0, 0), { ...at(x0 + (mid - x0) * 0.25, 1), offset: 0.25 }, at(mid, 1)], ms(x0)));
+      a.x = mid;
+      a.el.style.opacity = "1";
+      const steps = [DF.step, DF.step + 1], close = DF.curl, open = close.slice().reverse(), back = DF.ring.slice().reverse();
+      for (const ring of [DF.ring, back]) {
+        await $(C.hold([[a, DF.chain, 1]], 500));
+        await $(C.hold([[a, close]], 240 * close.length, 240));
+        await $(C.hold([[a, ring]], 180 * ring.length * (ring === back ? 2 : 4), 180));
+        await $(C.hold([[a, open]], 240 * open.length, 240));
+        if (ring !== back) await $(C.hold([[a, steps]], 2000, 400));
+      }
+      await $(C.hold([[a, DF.chain]], 500));
+      C.pose(a, -1, 1);
+      await $(C.move(a.el, [at(mid, 1), { ...at(mid + (x1 - mid) * 0.75, 1), offset: 0.75 }, at(x1, 0)], ms(x1)));
+      a.el.style.opacity = "0";
+    } finally { uncover(); }
   });
 }
 
@@ -603,15 +746,20 @@ async function play(run, ctx) {
     propSet(run, W.hill, { f }, false);
   }
   if (P.scene === "plait" || P.scene === "doze") {
-    const data = { flowers: P.scene === "doze" ? 4 : D.st.flowers | 0, blanket: P.blanket, doze: P.scene === "doze" };
+    const doze = P.scene === "doze";
+    if (!doze) for (const [k, v] of Object.entries(dawnStart(D.st))) diaryMark(D, k, v);
+    const data = { deck: doze ? 0 : D.st.deck, pair: doze ? 0 : D.st.pair, blanket: P.blanket, doze };
     if (!propLive(W.stand, true)) W.stand = standDecor(run, X);
-    propSet(run, W.stand, data, false);
+    propSet(run, W.stand, data);
   }
-  if (P.arcade && !propLive(W.arcade, true)) W.arcade = arcadeDecor(run, X);
+  if (P.scene === "dance") {
+    if (W.wet !== P.arcade || !propLive(W.square, true)) { W.square = squareDecor(run, X, P.arcade); W.wet = P.arcade; }
+    propSet(run, W.square, { snow: P.snow }, false);
+  }
   if (!(await run.settle(1500))) return;
   await SCENE_FN[P.scene](X);
-  // the square is left empty a while at night
-  await run.sleep(P.scene === "late" ? 5000 : 1200);
+  // after the last horse the cards stay empty (to the end of a window)
+  await run.sleep(P.scene === "late" ? 45000 : 1200);
 }
 
 defineSeason({
@@ -636,7 +784,7 @@ defineSeason({
     decor: { name: "the church on its hill", id: "gr-hill", min: 1 },
   },
   internals: {
-    GR_PAL, ART, sprites, SCENES, HILL, DANCE, TRAIN, FR, RING_FRAMES, DANCER, PRIEST, MAN, WOMAN,
-    plan, sceneOf, offsets, nextFlowers, pathHeight, knollHeight, dancePlaces, swordsOf, danceRows, horseRows, riderRows, ledRows, teamRows, wagonRows, hillRows, hillFrame, standFrame,
+    GR_PAL, ART, sprites, SCENES, HILL, DANCE, DANCE_AT, DF, RING_GAP, ARCADE, TRAIN, FR, DECKED, PAIRS, MUZZLE, DANCER, PRIEST, MAN, WOMAN,
+    plan, sceneOf, offsets, nextDeck, dawnStart, walkway, journey, pathHeight, knollHeight, dancePlaces, onHead, swordsOf, danceRows, horseRows, riderRows, ledRows, teamRows, wagonRows, hillRows, hillFrame, standFrame, arcadeRows, pavingRows,
   },
 });

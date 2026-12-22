@@ -1,6 +1,6 @@
 {
   "id": "georgiritt-de",
-  "summary": "The Georgiritt is Traunstein's ride in honour of Saint George, held every Easter Monday in Upper Bavaria and recorded since 1762. Hundreds of decorated horses and wagons go up to the Ettendorf church to be blessed, and afterwards a historical sword dance is performed on the town square.",
+  "summary": "The Georgiritt is Traunstein's ride in honour of Saint George, held every Easter Monday in Upper Bavaria. Hundreds of decorated horses and wagons go up to the Ettendorf church to be blessed, and afterwards a historical sword dance is performed on the town square.",
   "days": [
     {
       "match": { "part": "day" },
@@ -9,22 +9,22 @@
     }
   ],
   "scenes": {
-    "doze": "A horse with a decorated mane dozes on a card, and the small church stands on its hill. This quiet scene before dawn is the show's own.",
-    "plait": "Two people come to the horses standing on a card and put flowers in their plaited manes, one after another. This dawn scene is the show's own.",
-    "ride": "A man leads a horse with a flower-decked mane, riders follow, then a team with a wagon, up the hill path to the small church, where a priest stands by the door. In the morning the ride goes from Traunstein to the Ettendorf church, where horses and riders are blessed; the show does not act the blessing. The clothes, the wagon and the look of the flowers are the show's own, kept plain.",
-    "dance": "Back in town, dancers come with swords held point to hilt in a chain, close into a ring, turn and open again. A historical sword dance is performed on the town square, in the morning and again in the afternoon; a dance of this kind is recorded as early as 1530, and its present form dates from 1926. The steps, the clothes and the plain swords are the show's own.",
+    "doze": "A horse dozes on a card, its mane still loose, and the small church stands on its hill. This quiet scene before dawn is the show's own.",
+    "plait": "Two people step up behind two horses, plait their loose manes and put flowers in, then plait the tails; after them come the next two horses. The horses of the ride are decorated; this dawn scene and the way it is done are the show's own.",
+    "ride": "A man leads a horse with a flower-decked mane, riders follow, then a team with a wagon, up the hill path to the small church, where a priest stands under the porch by the door. In the morning the ride goes from Traunstein to the Ettendorf church, where horses and riders are blessed; the show does not act the blessing. The clothes, the wagon and the look of the flowers are the show's own, kept plain.",
+    "dance": "Back in town, dancers come with swords held point to hilt in a chain, close into a ring, turn and open again. A historical sword dance is performed on the town square after the ride; one source says it is danced in the morning and again in the afternoon. The steps, the paving, the clothes and the plain swords are the show's own.",
     "home": "At dusk the horses are led home along a card, their manes still decorated. This scene is the show's own.",
-    "late": "At night one last horse is led home with a lantern, and after that the card is left empty. This scene is the show's own."
+    "late": "At night one last horse is led home with a lantern, and after that the cards are left empty for a while. This scene is the show's own."
   },
   "weather": {
-    "rain": "The horses wear blankets, the people leading or plaiting them carry umbrellas and the sword dancers dance under arcades (the show's own).",
-    "storm": "Blankets on the horses, and the sword dance moves under arcades; the ride goes on at its walk (the show's own).",
-    "snow": "The hill lies white, snow settles on hats and horses, the horses wear blankets and climb more slowly (the show's own).",
-    "fog": "The person leading a horse carries a lantern and a church window is lit (the show's own).",
-    "exceptional": "Blankets on the horses and the sword dance under arcades; the ride goes on (the show's own).",
-    "freezing": "The horses' breath steams in the frost (the show's own).",
-    "cold": "The horses' breath steams in the cold (the show's own).",
-    "hot": "The horses walk a little more slowly in the heat (the show's own)."
+    "rain": "The horses wear blankets, people on foot beside them carry umbrellas, and the sword dance moves under an arcade (the show's own).",
+    "storm": "The horses wear blankets, people on foot beside them carry umbrellas, and the sword dance moves under an arcade; nothing stops the ride (the show's own).",
+    "snow": "Snow settles on hats, horses, hill and paving, the horses wear blankets and climb more slowly (the show's own).",
+    "fog": "Whoever leads a horse carries a lantern, and where the church stands one of its windows is lit (the show's own).",
+    "exceptional": "The horses wear blankets and the sword dance moves under an arcade; nothing stops the ride (the show's own).",
+    "freezing": "Where horses are out, their breath steams in the frost (the show's own).",
+    "cold": "Where horses are out, their breath steams in the cold (the show's own).",
+    "hot": "Horses that are ridden or led walk a little more slowly in the heat (the show's own)."
   },
   "sources": [
     { "publisher": "Bayerisches Staatsministerium der Finanzen und für Heimat", "title": "Georgiritt und historischer Schwerttanz zu Traunstein", "url": "https://www.ike.bayern.de/verzeichnis/000226/index.html" },
