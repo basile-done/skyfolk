@@ -144,7 +144,7 @@ describe("johannistag-de", () => {
     await fine(p, 3);
   }, { mode: "window", cfg: cfg("clear-night", "night"), timeout: 120000 });
 
-  h.test("late evening: burned down to embers a couple jumps clear over them, lands clear of everybody, and the fire is laid on again", async (p) => {
+  h.test("evening: burned down to embers a couple jumps clear over them, lands clear of everybody, and the fire is laid on again", async (p) => {
     await install(p);
     // the evening's watches count as seen: the next one is the last before the jump
     await until(p, () => wb.jtDate, null, 30000);

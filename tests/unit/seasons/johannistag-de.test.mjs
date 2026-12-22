@@ -100,7 +100,7 @@ describe("johannistag-de: the scene per phase", () => {
     assert.deepEqual(eve.map((p) => p.slump), [false, false, false, false, true, false, false, false, false]);
     assert.equal(run({}, 9).some((p) => p.act || p.slump), false, "dusk's watches do not count");
   });
-  test("the jump only late in the evening, over embers, once, in dry weather", () => {
+  test("the jump only in the evening, not at dusk, over embers, once, in dry weather", () => {
     const low = { fire: "embers" };
     assert.deepEqual([at(EVENING, low).beat, at(EVENING, low).hill], ["sprung", "glut"]);
     assert.equal(at({ phase: "dusk" }, low).beat, "nachlegen", "not at dusk");

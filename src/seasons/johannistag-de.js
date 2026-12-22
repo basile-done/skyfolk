@@ -1,4 +1,4 @@
-// johannistag-de: Johannistag (24 June: a stone well is hung with flowers and ribbons and the last white asparagus is carried past; from dusk people stand round St John's fire on a hill, and late, once it has burned down, a couple jumps hand in hand over the embers; the embers and the well in the small hours and at dawn)
+// johannistag-de: Johannistag (24 June: a stone well is hung with flowers and ribbons and the last white asparagus is carried past; from dusk people stand round St John's fire on a hill, and in the evening, once it has burned down for a time, a couple jumps hand in hand over the embers; the embers and the well in the small hours and at dawn)
 //
 // Two decorations: a dressed stone well on one card, and, from the small
 // hours to dawn and from dusk on, a grass hill with a plain pile of wood on
@@ -697,7 +697,7 @@ const SCENES = {
       await leaveAll(Y, M);
     }, async (Z) => { begin(Z); if (Z.p.slump) await slump(Z); });
   },
-  // late, the fire burned down: a couple jumps hand in hand over the embers.
+  // in the evening, the fire burned down: a couple jumps hand in hand over the embers.
   // They come first; the places where they set off and land stay free.
   sprung: (X) => {
     const ring = ringCast({ ...X.p, back: 112 - NEAR }, phoneOf(), ["kind", "alte", "bauer"]).slice(0, phoneOf() ? 2 : 3);
