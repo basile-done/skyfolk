@@ -1,8 +1,8 @@
 // Bele poklade on the mock dashboard: each time of day's scene, the heart
 // (the children given eggs at the gate), the jump over the embers, the
-// figures apart from each other and from the gate, rain, a phone and a
-// dashboard with no cards. Scrolling, dialogs and teardown: the conformance
-// suites.
+// figures apart from each other and from the gate, no mask shown twice, the
+// swing apart from the yard, rain, a phone and a dashboard with no cards.
+// Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -18,20 +18,42 @@ const install = (p) => p.evaluate(() => {
   const R = (e) => e.getBoundingClientRect();
   window.__a = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].find((a) => +getComputedStyle(a).opacity > 0.8) || null;
   window.__kids = () => ["child-a", "child-b", "child-c"].map(__a).filter(Boolean);
-  window.__box = (id) => T.decor(`bele-poklade-${id}`)[0] || document.querySelector(`#skyfolk-show [data-bp-edge="${id}"]`);
+  // the swing may share the yard's box on a narrow card
+  window.__box = (id) => T.decor(`bele-poklade-${id}`)[0] || (id === "swing" && T.decor("bele-poklade-yard").find((b) => b.querySelector("[data-posts]"))) || document.querySelector(`#skyfolk-show [data-bp-edge="${id}"]`);
   window.__frame = (img, w) => Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / w);
   window.__heap = () => { const b = __box("heap"), i = b && [...b.querySelectorAll(".ember-f img")].pop(); return i ? __frame(i, parseFloat(i.closest(".ember-f").style.width)) : null; };
   window.__count = (id, sel) => { const b = __box(id); return b ? b.querySelectorAll(sel).length : null; };
   window.__basket = () => { const b = __box("yard"), e = b && b.querySelector("[data-basket] img"); return e ? __frame(e, parseFloat(b.querySelector("[data-basket]").style.width)) : null; };
   window.__heldFrames = () => __kids().map((k) => { const e = k.querySelector('[data-look="baskets"] img'); return e ? __frame(e, e.parentElement.offsetWidth) : null; });
+  // the frame a figure's body shows (frames 0 to 5 of a child show its mask)
+  window.__body = (a) => __frame(a.querySelector("img.st"), parseFloat(a.style.width));
+  const meet = (x, y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom;
   // body boxes (the art without what is carried or held over it)
-  window.__bad = { overlap: [], gate: [], flames: 0, low: [] };
+  window.__bad = { overlap: [], gate: [], flames: 0, low: [], kids: 0, worn: [], held: [], swingYard: 0, posts: 0, mothers: 0 };
+  let mother = false;
   const tick = () => {
     const people = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.9);
-    const still = people.filter((a) => !a.getAnimations().length);
+    const still = people.filter((a) => !a.getAnimations().length && R(a).right > 0 && R(a).left < innerWidth && R(a).top < innerHeight);
     for (let i = 0; i < still.length; i++) for (let j = i + 1; j < still.length; j++) {
-      const x = R(still[i]), y = R(still[j]);
-      if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 6 && Math.abs(x.bottom - y.bottom) < 8) __bad.overlap.push(`${still[i].dataset.sfActor}+${still[j].dataset.sfActor}`);
+      const x = R(still[i]), y = R(still[j]), pair = `${still[i].dataset.sfActor}+${still[j].dataset.sfActor}`;
+      // the son-in-law and his father-in-law touch on purpose: the kiss of the hand
+      if (/grandfather/.test(pair)) continue;
+      if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 6 && Math.abs(x.bottom - y.bottom) < 8) __bad.overlap.push(pair);
+    }
+    // children in sight; a mask on a face while three hang on the fence; a
+    // mask in the mother's hands that is already on the fence
+    const kids = __kids(), masks = __count("yard", "[data-mask]") || 0, m = __a("mother");
+    if (kids.length) __bad.kids++;
+    if (masks === 3) for (const k of kids) if (__body(k) <= 5) __bad.worn.push(`${k.dataset.sfActor} f${__body(k)}`);
+    const held = m && m.querySelector('[data-look="masks"] img');
+    if (held && __frame(held, held.parentElement.offsetWidth) < masks) __bad.held.push(masks);
+    if (!!m !== mother) { mother = !!m; if (m) __bad.mothers++; }
+    // the swing's posts never stand on the yard's fence or gate
+    const boxes = [...T.decor("bele-poklade-yard"), ...T.decor("bele-poklade-swing"), ...document.querySelectorAll("#skyfolk-show [data-bp-edge]")];
+    const all = (sel) => boxes.flatMap((b) => [...b.querySelectorAll(sel)]);
+    for (const p of all("[data-posts]")) {
+      __bad.posts++;
+      for (const y of all("[data-fence], [data-gate]")) if (meet(R(p), R(y))) __bad.swingYard++;
     }
     const yard = __box("yard"), gate = yard && yard.querySelector("[data-gate]");
     if (gate) for (const a of still) {
@@ -43,7 +65,7 @@ const install = (p) => p.evaluate(() => {
     if (art) for (const a of jumpers) {
       const x = R(a), q = R(art), mid = (x.left + x.right) / 2;
       // the embers' visible top is 12 px above the art's foot
-      if (mid > q.left && mid < q.right && x.bottom > q.bottom - 32 && x.bottom > q.bottom - 200) __bad.low.push(Math.round(q.bottom - x.bottom));
+      if (mid > q.left && mid < q.right && x.bottom > q.bottom - 32) __bad.low.push(Math.round(q.bottom - x.bottom));
     }
     setTimeout(tick, 40);
   };
@@ -81,11 +103,14 @@ describe("Bele poklade", () => {
     await clean(p);
   }, opts(cfg("morning", {}, true)));
 
-  h.test("small hours: a mother alone hangs a second mask", async (p) => {
+  h.test("small hours: a mother alone hangs the second mask, then the third, never one already on the fence", async (p) => {
     await install(p);
     await until(p, () => __count("yard", "[data-mask]") === 1 && __a("mother"), null, 30000);
     await until(p, () => __count("yard", "[data-mask]") === 2, null, 30000);
-    assert.equal(await p.evaluate(() => __kids().length), 0);
+    await until(p, () => __count("yard", "[data-mask]") === 3, null, 40000);
+    // the sequence after: she only looks them over
+    await until(p, () => __bad.mothers >= 3 && !__a("mother"), null, 40000);
+    assert.deepEqual(await p.evaluate(() => [__bad.kids, __bad.held, __count("yard", "[data-mask]")]), [0, [], 3]);
   }, opts(cfg("night", { condition: "clear-night" }, true)));
 
   h.test("dawn: straw is brought to the heap and the basket is set out", async (p) => {
@@ -96,11 +121,15 @@ describe("Bele poklade", () => {
     await until(p, () => __heap() === 1, null, 30000);
   }, opts(cfg("dawn", {}, true)));
 
-  h.test("evening: the masks go back on the fence, the full basket is handed over, dim embers", async (p) => {
+  h.test("evening: the masks go back on the fence, the full basket is handed over, dim embers; no mask on a face once they hang", async (p) => {
     await install(p);
     await until(p, () => __heap() === 5, null, 30000);
     await until(p, () => __count("yard", "[data-mask]") === 3, null, 30000);
     await until(p, () => __basket() === 2, null, 30000);
+    // the second sequence: the children come home hooded, faces turned away
+    await until(p, () => __bad.mothers >= 2 && __kids().length === 3, null, 40000);
+    await until(p, () => !__a("mother") && !__kids().length, null, 40000);
+    assert.deepEqual(await p.evaluate(() => [...new Set(__bad.worn)]), []);
     await clean(p);
   }, opts(cfg("night", { condition: "clear-night" })));
 
@@ -108,6 +137,14 @@ describe("Bele poklade", () => {
     await install(p);
     await until(p, () => __kids().filter((k) => k.querySelector('[data-look="umbrella"]')).length === 3, null, 30000);
   }, opts(cfg("afternoon", { condition: "rainy" })));
+
+  h.test("a phone at dusk: the swing stands apart from the yard's fence and gate", async (p) => {
+    // the demo's phone layout leaves the swing no card of its own: it shares the yard's
+    await install(p);
+    await until(p, () => __a("youngwoman"), null, 30000);
+    await until(p, () => !__a("youngwoman"), null, 30000);
+    assert.deepEqual(await p.evaluate(() => [__bad.posts > 0, __bad.swingYard]), [true, 0]);
+  }, opts(cfg("dusk", { condition: "clear-night" }), { viewport: PHONE, query: { demo: "home" } }));
 
   h.test("a phone: two visitors and the mother, apart from each other and the gate", async (p) => {
     await install(p);

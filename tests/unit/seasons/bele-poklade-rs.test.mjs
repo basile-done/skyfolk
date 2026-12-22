@@ -43,11 +43,14 @@ describe("the plan", () => {
   });
   test("what the date has seen is kept", () => {
     assert.equal(I.plan(ctx(0), { hung: true }).fence, 2);
+    assert.equal(I.plan(ctx(0), { hung: true, hungAll: true }).fence, 3, "the third mask, once hung, stays");
     assert.equal(I.plan(ctx(1), { bundles: true }).heap, "half");
+    assert.equal(I.plan(ctx(1), { bundles: true, bundles2: true }).heap, "full");
     assert.equal(I.plan(ctx(1), { basket: true }).basket, 1);
     assert.equal(I.plan(ctx(2), { dressed: true }).fence, 0);
     assert.equal(I.plan(ctx(4), { lit: true }).heap, "embers", "lit once, the flames do not come back");
-    assert.deepEqual([I.plan(ctx(5), { home: true }).fence, I.plan(ctx(5), { home: true }).basket], [3, 2]);
+    assert.deepEqual([I.plan(ctx(5), { home: true }).fence, I.plan(ctx(5), { home: true }).basket], [3, 1], "masks hung, basket not yet handed");
+    assert.equal(I.plan(ctx(5), { home: true, handed: true }).basket, 2);
   });
   test("two visitors on a phone, three on a wide screen", () => {
     assert.equal(I.plan(ctx(3), {}, true).visitors, 2);
@@ -77,9 +80,18 @@ describe("sprite rules", () => {
     assert.ok(top(st.flames) > top(st.full) && top(st.embers) > top(st.flames));
     assert.ok((14 - top(st.embers)) * 2 <= 12, "embers low enough to clear");
   });
-  test("every frame a figure poses exists on its sheet", () => {
-    for (const k of Object.keys(I.KIDS)) assert.ok(I.ART[k].frames.length > Math.max(...Object.values(I.CF)));
+  test("every frame a figure poses exists on its sheet, the hooded walk's two included", () => {
+    for (const k of Object.keys(I.KIDS)) assert.ok(I.ART[k].frames.length > Math.max(...Object.values(I.CF)) + 1);
     for (const k of ["mother", "father", "grandfather", "youngman", "youngwoman"]) assert.ok(I.ART[k].frames.length > Math.max(...Object.values(I.AF)));
+  });
+  test("the hooded frames show no mask: no paper, cloth, teeth or moustache in them", () => {
+    for (const k of Object.keys(I.KIDS)) {
+      for (const f of [I.CF.back, I.CF.hood, I.CF.hood + 1]) assert.ok(!/[MOn]/.test(I.ART[k].frames[f].join("")), `${k} ${f}`);
+      for (const f of [I.CF.stand, I.CF.walk]) assert.ok(/[MO]/.test(I.ART[k].frames[f].join("")), `${k} ${f} shows the mask`);
+    }
+  });
+  test("a shared box leaves a gap between the swing and the yard", () => {
+    assert.ok(I.SHARED >= I.SIZE.swing[0] + 8);
   });
   test("a box opens towards the side of its card with more room", () => {
     const card = { l: 0, r: 1000 };
