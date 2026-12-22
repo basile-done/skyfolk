@@ -439,7 +439,7 @@ async function arrive(G, a, pl, spot, o = {}) {
   C.pose(a, 6, spot.face);
 }
 // Out: a step outwards and a hop down, fading.
-async function leave(G, a, dir) {
+async function hopAway(G, a, dir) {
   const { C } = G;
   C.pose(a, 4, dir);
   return $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + dir * 22, a.y + 28), opacity: 0 }], 520, "ease-in"));
@@ -487,7 +487,7 @@ async function come(G, members, spots, pl, o = {}) {
 async function go(G, list, at = 0) {
   const mid = G.pl[at].box.x + G.pl[at].box.w / 2;
   const order = list.filter(Boolean).sort((p, q) => Math.abs(q.x - mid) - Math.abs(p.x - mid));
-  await $(together(order.map((w, i) => later(G.C, i * 350, () => leave(G, w.a, -w.face)))));
+  await $(together(order.map((w, i) => later(G.C, i * 350, () => hopAway(G, w.a, -w.face)))));
 }
 // Walk (one card) or hop on from fountain A to the places at fountain B.
 async function onward(G, list, stays) {
@@ -511,7 +511,7 @@ async function onward(G, list, stays) {
     Object.assign(w, spot);
     G.C.pose(w.a, 6, w.face);
   }))));
-  for (const w of order.slice(group.length)) await leave(G, w.a, -w.face);
+  for (const w of order.slice(group.length)) await hopAway(G, w.a, -w.face);
   return order.slice(0, group.length);
 }
 const BAND = [{ key: "singer", name: "singer" }, { key: "guitarist", name: "guitarist" }, { key: "accordionist", name: "accordionist" }];
