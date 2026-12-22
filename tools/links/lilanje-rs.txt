@@ -1,6 +1,6 @@
 9 July dawn: the stall is set up, three lilas in each bundle | lilanje-rs:lead,sunny,dawn,rising,16,2027-07-09
 9 July morning: a grandmother buys a child a lila at the stall | lilanje-rs:lead,sunny,morning,rising,22,2027-07-09
-10 July afternoon: the stall with two lilas in each bundle | lilanje-rs:lead,partlycloudy,afternoon,26,2027-07-10
+10 July afternoon: the stall with two lilas in each bundle | lilanje-rs:lead:1,partlycloudy,afternoon,26
 9 July evening: the unlit lila carried home and spun like a windmill | lilanje-rs:lead,clear-night,night,rising:0,20,2027-07-09
 9 July small hours: the covered stall, a late walker | lilanje-rs:lead,clear-night,night,rising,15,2027-07-09
 11 July small hours: unlit lilas wait by the door | lilanje-rs:day,clear-night,night,rising,15

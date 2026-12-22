@@ -2,14 +2,15 @@
 //
 // A lila is long strips of cherry or birch bark bent into rings, like a small
 // windmill, on a hazel stick. The flame stays at the end of a stick held
-// high and forward, clear of faces, hair and clothes; a grown-up walks close
-// behind the smallest child. Nobody trips, nothing is thrown, and nobody is
+// high and forward, clear of faces, hair and clothes; a grown-up is always
+// close to the smallest child: behind it in the line, beside it at the fire. Nobody trips, nothing is thrown, and nobody is
 // on or close to the crossroads fire. Fires glow steadily; the smoke is pale.
 //   lead (9, 10 July)  Dawn: the stall is set up. By day and at dusk a
 //                  grandparent buys a child a lila, carried off unlit like a
 //                  windmill. Evening: the two walk home and the child spins
 //                  it. Small hours: the covered stall, a late walker. The
-//                  stall has four bundles on the 9th, two on the 10th.
+//                  two bundles on the stall hold three lilas each on the
+//                  9th, two on the 10th.
 //   day  (11 July, dusk and night only)  Dusk: the lilas are lit and the
 //                  line runs, whirling them, past a pen where cows wear
 //                  flower wreaths. Evening: the crossroads fire, grown-ups
@@ -36,7 +37,7 @@ const LL_PAL = {
   G: "#3f7d45", // leaves
   T: "#d8c39a", // a trodden track
   t: "#b39b6d", // its edge
-  S: "#ccd4dd", // steam
+  S: "#bcc6d1", // the edge of a puff of steam
 };
 
 // An outline round the outside of a drawing only, so the holes inside the
@@ -108,22 +109,12 @@ const LILA_FR = { off: 0, lit: 1, wind: 3, low: 5, burnt: 7 };
 const STICK = (() => { const g = grid(LW, LH); stick(g); return rim(out(g)); })();
 const TURNING = rim(stamp(blank(17, 17), HEAD, 1, 1));
 // Over a burning torch: smoke of a still evening, a thin column straight up,
-// and the steam of a hissing one, small puffs at both sides of the flame.
-// Pale with a grey edge, so that they read on a white card and on the sky.
+// and the steam of a hissing one, small round puffs at both sides of the
+// flame. Pale with a darker edge, so that they read on a white card too.
 const SMOKE = [0, 1].map((k) => Array.from({ length: 13 }, (_, y) => (y < 2 ? (k ? "..H.." : ".H...") : (y + 3 * k) % 6 < 3 ? ".zHH." : "zHHz.")));
-const STEAM = (() => {
-  const puff1 = (g, x, y, big) => {
-    const [, H] = pen(g), w = big ? 4 : 3;
-    H(x + 1, x + w - 1, y, "z"); H(x + 1, x + w - 1, y + w, "z");
-    for (let j = 1; j < w; j++) { H(x, x + w, y + j, "S"); px(g, x, y + j, "z"); px(g, x + w, y + j, "z"); }
-    px(g, x + 1, y + 1, "n");
-  };
-  return [[[0, 6, 0], [15, 8, 0]], [[1, 3, 1], [14, 5, 1]], [[0, 0, 0], [16, 1, 0]]].map((list) => {
-    const g = grid(20, 12);
-    for (const [x, y, big] of list) puff1(g, x, y, big);
-    return out(g);
-  });
-})();
+const PUFFS = [[".SS.", "SnnS", "SnnS", ".SS."], ["..SS..", ".SnnS.", "SnnnnS", "SnnnnS", ".SnnS.", "..SS.."]];
+const STEAM = [[[0, 6, 0], [14, 6, 1]], [[1, 3, 1], [15, 3, 0]], [[0, 0, 0], [14, 0, 1]]]
+  .map((list) => list.reduce((g, [x, y, big]) => stamp(g, PUFFS[big], x, y), blank(20, 12)));
 // One short sheet for each state: the windmill turns on its stick with its
 // whole sheet, so a sheet is no longer than the two pictures it swaps.
 const LILA_SHEETS = { lilaOff: [0], lilaLit: [1, 2], lilaWind: [3, 4], lilaLow: [5, 6], lilaBurnt: [7] };
@@ -234,30 +225,35 @@ const PEN = [penFrame(false), penFrame(true)];
 
 // The stall, 74 × 27: a low plank counter with a tied bundle of lilas leaning
 // on each end of it. Frames: 0 bare, 1 two lilas in a bundle (the 10th), 2
-// three (the 9th), 3 covered with a cloth.
+// three (the 9th), 3 covered with a cloth, 4-7 one lila sold (soldFrame).
 const headAt = (g, hx, hy, head = HEAD) => {
   // each head with its own outline, so that one in front of another reads
   rim(stamp(blank(17, 17), head, 1, 1)).forEach((r, y) => [...r].forEach((c, x) => c !== "." && px(g, hx + x - 1, hy + y - 1, c)));
 };
 function bundle(g, x, n) {
-  const heads = n === 3 ? [[7, 1], [1, 6], [12, 6]] : [[2, 3], [11, 5]];
+  const heads = [[], [[7, 2]], [[2, 3], [11, 5]], [[7, 1], [1, 6], [12, 6]]][n];
   for (const [hx, hy] of heads) line(g, x + 14, 26, x + hx + 7, hy + 7, "Z");
   for (const [hx, hy] of heads) headAt(g, x + hx, hy);
   for (let i = 12; i <= 16; i++) px(g, x + i, 23, "c");
 }
-function stallFrame(n) {
+function stallFrame(left, right, covered = false) {
   const g = grid(74, 27), [, H, V] = pen(g);
   H(24, 49, 15, "l"); H(24, 49, 16, "a");
   for (let y = 17; y <= 22; y++) H(27, 46, y, y % 3 === 0 ? "a" : "b");
   for (const x of [26, 46]) { V(x, 17, 26, "a"); V(x + 1, 17, 26, "a"); }
-  if (n === 3) {
+  if (covered) {
     H(29, 44, 11, "c");
     for (let y = 12; y <= 21; y++) H(y < 14 ? 27 : 24, y < 14 ? 46 : 49, y, y % 4 === 1 ? "g" : "c");
   }
-  if (n === 1 || n === 2) { bundle(g, 0, n + 1); bundle(g, 46, n + 1); }
+  if (left) bundle(g, 0, left);
+  if (right) bundle(g, 46, right);
   return rim(out(g));
 }
-const STALL = [stallFrame(0), stallFrame(1), stallFrame(2), stallFrame(3)];
+const STALL = [stallFrame(0, 0), stallFrame(2, 2), stallFrame(3, 3), stallFrame(0, 0, true), stallFrame(2, 3), stallFrame(3, 2), stallFrame(1, 2), stallFrame(2, 1)];
+const COVERED = 3;
+// The stall with frame full (1 or 2) once a lila is sold from the bundle on
+// the buyer's side (d: the way the buyer faces it): one less there only.
+const soldFrame = (full, d) => (full === 2 ? 4 : 6) + (d > 0 ? 0 : 1);
 
 // A porch, 40 × 49: a tiled roof on two posts, just wide enough for a child
 // with a raised torch, the flame well under the roof.
@@ -379,10 +375,10 @@ function plan(ctx, width = 1280) {
     smoke: ctx.band === "hot" && !windy && !wet,
     porch: scene === "run" && wet,
     pen: scene === "run" && !short,
-    bundles: ctx.daysToDay >= 2 ? 2 : 1, // bundles on each side of the stall
+    stall: ctx.daysToDay >= 2 ? 2 : 1, // the full stall's frame: bundles of three lilas, then of two
     room: ctx.band === "hot" ? 118 : ROOM, // px free over a card: the smoke needs more
     glow: f === "fog" ? 62 : 44,
-    fireScale: ctx.band === "hot" ? 0.85 : f === "rain" ? 0.85 : 1,
+    fireScale: ctx.band === "hot" || wet ? 0.85 : 1,
     back: ctx.band === "hot" ? 14 : 0,
   };
 }
@@ -438,26 +434,24 @@ function lineRoute(cards, want, o = {}) {
 
 // Who stands where at the crossroads fire (pure): nobody nearer than `near`
 // px to its middle. The dancers in a row on the side with more room; on the
-// other the grandmother, then the children with their torches, turned away.
-// Where one side is too narrow (the fire stands off the card's middle), the
-// child stands beyond the dancers on the other.
+// other the grandmother with the youngest right beside her, turned away from
+// the fire, and an older child beyond them. Where one side is too narrow
+// (the fire stands off the card's middle) they stand beyond the dancers. The
+// youngest never comes without her: with no room for both, no child comes.
 // free: { [-1]: [px to the card's end, px to where a torch would leave the
 // screen], 1: … } → [[who, side, px out from `near`]]
-const STEP = 14, APART = 26; // px: a dance step; dancer to dancer, hand in hand
+const STEP = 14, APART = 26, BESIDE = 34, KIDS_APART = 66; // px: a dance step; dancer to dancer, hand in hand; the grandmother to the youngest; child to child
 function fireCast(near, free, kids) {
-  const wide = free[1][0] >= free[-1][0] ? 1 : -1, end = (s) => Math.min(...free[s]);
-  const row = (side, room) => {
-    const n = Math.max(1, Math.min(3, Math.floor((room - near - 2 * STEP) / APART) + 1));
-    return ["woman", "man", "girl"].slice(0, n).map((who, i) => [who, side, i * APART]);
-  };
-  const last = (list) => list[list.length - 1][2] + 2 * STEP + 32;
-  if (end(-wide) < near) {
-    let list = row(wide, end(wide) - 32);
-    while (list.length > 1 && near + last(list) > end(wide)) list = list.slice(0, -1);
-    return [...list, ["young", wide, last(list)]];
+  const wide = free[1][0] >= free[-1][0] ? 1 : -1, room = (s) => Math.min(...free[s]) - near;
+  const most = Math.max(1, Math.min(3, Math.floor((free[wide][0] - near - 2 * STEP) / APART) + 1));
+  const row = (n) => ["woman", "man", "girl"].slice(0, n).map((who, i) => [who, wide, i * APART]);
+  const family = (s, at) => [["granny", s, at], ...["young", "kidB"].slice(0, kids).map((who, i) => [who, s, at + BESIDE + i * KIDS_APART]).filter(([, , out1]) => out1 <= room(s))];
+  if (room(-wide) >= BESIDE) return [...row(most), ...family(-wide, 0)];
+  for (let n = most; n > 0; n--) {
+    const at = (n - 1) * APART + 2 * STEP + 30;
+    if (at + BESIDE <= room(wide)) return [...row(n), ...family(wide, at)];
   }
-  const at = Math.min(34, end(-wide) - near);
-  return [...row(wide, free[wide][0]), ...(at >= 30 ? [["granny", -wide, 0]] : []), ["young", -wide, at], ...(kids > 1 ? [["kidB", -wide, at + 62]] : [])];
+  return row(most);
 }
 
 // ---- figures and their lilas
@@ -467,8 +461,8 @@ const CHILD = { name: "child" }; // the actor the self-test looks for
 function member(X, who, o = {}) {
   const { C, run, S, look } = X, kid = who in KIDS || who in SMALL, key = lookKey(who), arm = o.arm || "carry";
   const sp = kid ? S[`${who}_${arm}`] : S[who];
-  // hands full of lila: a child carries no umbrella
-  const l = look.acc === "umbrella" && kid ? { ...look, acc: null } : look;
+  // hands full (a child's of the lila, o.bare a dancer's of the others' hands): no umbrella
+  const l = look.acc === "umbrella" && (kid || o.bare) ? { ...look, acc: null } : look;
   const name = o.name || (kid ? CHILD.name : ELDERS.includes(who) ? "grandparent" : who === "seller" ? "seller" : "villager");
   const a = C.actor(sp, name, {
     speed: o.speed, cycle: o.cycle,
@@ -585,8 +579,12 @@ function stand(X, key, sp, o = {}) {
   return st[key];
 }
 const KEEPS = { buy: ["stall"], setup: ["stall"], home: [], rest: ["stall"], run: ["pen", "porch"], fire: ["fire"], ready: ["door"], sticks: ["door"], again: ["door"] };
-function tidy(st, scene) {
-  for (const k of ["stall", "pen", "porch", "fire", "door"]) if (!KEEPS[scene].includes(k) && st[k]) { if (!st[k].dead) DECOR.retire(st[k]); st[k] = null; }
+// What the plan keeps standing: after the weather turned, the pen makes room
+// for the porch and the other way round.
+const keepsOf = (P) => KEEPS[P.scene].filter((k) => !(k in P) || P[k]);
+function tidy(st, P) {
+  const keep = keepsOf(P);
+  for (const k of ["stall", "pen", "porch", "fire", "door"]) if (!keep.includes(k) && st[k]) { if (!st[k].dead) DECOR.retire(st[k]); st[k] = null; }
 }
 // A thing just put on a card may not have its box yet: wait a moment for it,
 // so that the route and the places are taken from where it really stands.
@@ -607,10 +605,18 @@ const scene = (X, legs, speed, script) => castPass(X.run, { side: X.side, legs, 
 
 // ---- 9 and 10 July
 const coinToss = (X, from, to) => X.C.toss(X.S.coin, 0, from, to, 18, 500);
+// Beside the stall on one side: the grandmother at its end, the child behind her.
+const BUYERS = 60;
+// The stall on a card with room for them at either end of it; on a narrow
+// one, flush with the card's far end (at: where along a wide one).
+function stallStand(X, at, o = {}) {
+  const sp = X.S.stall, wide = roomy(X.run, sp.w + 2 * BUYERS + 30);
+  return stand(X, "stall", sp, { ...o, ...(wide ? { card: wide, at } : { need: sp.w + 70, at: X.side > 0 ? 1 : 0, slide: false }) });
+}
 async function buy(X) {
-  const { run, S, P, side } = X, sp = S.stall, full = P.bundles;
-  const d = stand(X, "stall", sp, {
-    need: sp.w + 70, at: side > 0 ? 0.7 : 0.3, f: full, data: { seller: true },
+  const { run, S, P, side } = X, sp = S.stall, full = P.stall;
+  const d = stallStand(X, side > 0 ? 0.7 : 0.3, {
+    f: full, data: { seller: true },
     draw: (box) => {
       const b = box.data;
       box.el.innerHTML = (b.seller ? frameHtml(S.seller, 6, sp.w / 2 - S.seller.w / 2, sp.h - S.seller.h - 2, { cls: "ll-seller" }) : "")
@@ -619,37 +625,49 @@ async function buy(X) {
   });
   if (d) { d.data.seller = true; d.data.f = full; DECOR.redraw(d); }
   if (!(await boxed(X, d))) return;
-  const { legs, k, box } = routeFor(X, d, { whole: true });
+  let { legs, k, box } = routeFor(X, d);
+  // Where the stall leaves no room at the end they would come to, they come
+  // along its card from the other.
+  const atStall = (L) => (legDir(L) > 0 ? box.x : box.x + box.w), free = (L) => (atStall(L) - L.x0) * legDir(L);
+  if (box && free(legs[k]) < BUYERS) {
+    const other = [1, -1].map((d1) => cardLeg(box.card, d1, 14)).sort((a, b) => free(b) - free(a))[0];
+    legs = [other]; k = 0;
+  }
+  if (box) stretchLeg(legs[k], legs[k].x0, atStall(legs[k]), 14); // a route's leg may end short of the stall
   return scene(X, legs, 60, async (Y, walked) => {
     const { C } = Y;
-    const kid = member(Y, "kidA", { speed: 60 }), gran = member(Y, "granny", { speed: 60 });
+    const gran = member(Y, "granny", { speed: 60 }), kid = member(Y, "kidA", { speed: 60 });
     if (!walked || !box) { // no stall on a card: the two walk by with the lila
       giveLila(Y, kid);
       await Promise.all([C.stroll(kid.a, side, 11000), C.wait(900).then((ok) => ok && C.stroll(gran.a, side, 11000))]);
       return;
     }
-    const L = walked[k], d0 = legDir(L), edge = d0 > 0 ? box.x : box.x + box.w;
-    const kx = onLeg(L, edge + d0 * 18), gx = onLeg(L, edge - d0 * 12);
-    const come = await Promise.all([walkRoute(C, walked, kid, k, kx), C.wait(700).then((ok) => ok && walkRoute(C, walked, gran, k, gx))]);
+    const L = walked[k], d0 = legDir(L), edge = atStall(L);
+    const come = await Promise.all([walkRoute(C, walked, gran, k, onLeg(L, edge - d0 * 10)), C.wait(700).then((ok) => ok && walkRoute(C, walked, kid, k, onLeg(L, edge - d0 * 44)))]);
     if (!come.every(Boolean)) return;
     C.pose(kid.a, 6, d0); C.pose(gran.a, 6, d0);
     if (!(await C.wait(900))) return;
     C.pose(gran.a, 7, d0);
     if (!(await coinToss(Y, { x: gran.a.x + d0 * 12, y: L.y - 26 }, { x: box.x + box.w / 2, y: L.y - 26 }))) return;
     C.pose(gran.a, 6, d0);
-    if (d) propSet(run, d, { f: full - 1 });
+    if (d) propSet(run, d, { f: soldFrame(full, d0) });
+    if (!(await C.wait(500))) return;
+    // The child turns to go, so the lila points away from her and the stall.
+    C.pose(gran.a, 6, -d0);
     C.pose(kid.a, 6, -d0);
     giveLila(Y, kid);
     bob(run, kid.a, [0, -3, 0, -3, 0], 700);
     if (!(await C.wait(1800))) return;
     wave(Y, kid);
     if (!(await C.wait(1400))) return;
-    await Promise.all([walkOff(C, walked, kid), C.wait(800).then((ok) => ok && walkOff(C, walked, gran))]);
+    // Back the way they came, the child in front.
+    const back = async (m) => (await C.walk(m.a, L, L.x0)) && C.exit(m.a, -d0);
+    await Promise.all([back(kid), C.wait(500).then((ok) => ok && back(gran))]);
   });
 }
 async function setup(X) {
-  const { run, S, P, side } = X, sp = S.stall;
-  const d = stand(X, "stall", sp, { need: sp.w + 70, at: side > 0 ? 0.6 : 0.4 });
+  const { run, P, side } = X;
+  const d = stallStand(X, side > 0 ? 0.6 : 0.4);
   if (d) { d.data.seller = false; propSet(run, d, 0, false); }
   if (!(await boxed(X, d))) return;
   const { legs, k, box } = routeFor(X, d, { whole: true });
@@ -657,8 +675,9 @@ async function setup(X) {
     const { C } = Y, m = member(Y, "seller", { speed: 60 });
     if (!walked || !box) { await C.stroll(m.a, side, 11000); return; }
     const L = walked[k], d0 = legDir(L), edge = d0 > 0 ? box.x : box.x + box.w;
+    stretchLeg(L, L.x0, edge, 14);
     if (!(await walkRoute(C, walked, m, k, onLeg(L, edge - d0 * 2)))) return;
-    for (let n = 1; n <= P.bundles; n++) {
+    for (let n = 1; n <= P.stall; n++) {
       C.pose(m.a, 7, d0);
       if (!(await C.wait(900))) return;
       if (d) propSet(run, d, n);
@@ -684,9 +703,9 @@ async function home(X) {
   });
 }
 async function rest(X) {
-  const { run, S, side } = X, sp = S.stall;
-  const d = stand(X, "stall", sp, { need: sp.w + 70, at: side > 0 ? 0.6 : 0.4, f: 3 });
-  if (d) { d.data.seller = false; propSet(run, d, 3, false); }
+  const { run, side } = X;
+  const d = stallStand(X, side > 0 ? 0.6 : 0.4, { f: COVERED });
+  if (d) { d.data.seller = false; propSet(run, d, COVERED, false); }
   if (!(await boxed(X, d))) return;
   // along the whole card, so that he passes all of the stall
   const b = d && firstBox(d), legs = b ? [cardLeg(b.card, side, 14)] : routeFor(X, null).legs;
@@ -764,10 +783,21 @@ async function runLine(X) {
     if (propLive(pen)) propSet(run, pen, 0, false);
   });
 }
+// The card for the fire: where it will stand (the core slides it to the least
+// drawn-over place) with room for people on both sides, a blank place first;
+// else as for anything else.
+function fireCard(run, P, w, h, near) {
+  const cards = DECOR.forPass(run.owner).filter((c) => c.width >= w + 80 && c.room >= P.room && c.top < innerHeight * 0.75);
+  const both = blankFirst(byTop(cards, (c) => {
+    const lo = c.left + 6, hi = c.left + c.width - 6 - w, x = quietX(c, (lo + hi) / 2, w, h, lo, hi).x + w / 2;
+    return Math.min(x - Math.max(c.l + 14, 54), Math.min(c.r - 14, innerWidth - 54) - x) >= near + BESIDE;
+  }), { w, up: h });
+  return both[0] || roomy(run, w + 220, P.room) || roomy(run, w + 80, P.room);
+}
 async function crossroads(X) {
-  const { run, S, P, st } = X, fire = S.fire, sign = S.sign, tracks = S.tracks, w = fire.w + 2 * (sign.w + 2);
+  const { run, S, P, st } = X, fire = S.fire, sign = S.sign, tracks = S.tracks, w = fire.w + 2 * (sign.w + 2), near = w / 2 + 12 + P.back;
   if (!propLive(st.fire)) {
-    const c = roomy(run, w + 220, P.room) || roomy(run, w + 80, P.room);
+    const c = fireCard(run, P, w, Math.max(sign.h, fire.h + 24), near);
     if (c) st.fire = emberFire(run, c, {
       id: "lile-fire", sprite: fire, frames: FIRE_FRAMES, lit: FIRE, state: "flames", w, h: Math.max(sign.h, fire.h + 24), glow: 84, scale: P.fireScale,
       glowAt: [fire.w / 2, fire.h * 0.7], smokeAt: [fire.w / 2, 8], grow: fadeIn, leave: fadeOut, step: 900,
@@ -780,38 +810,40 @@ async function crossroads(X) {
   const legs = c ? [cardLeg(c, 1, 14)] : null;
   return scene(X, legs, 55, async (Y) => {
     const { C } = Y, cx = b ? b.x + b.w / 2 : innerWidth / 2, L = c ? c.l + 14 : 14, Rt = c ? c.r - 14 : innerWidth - 14;
-    const near = w / 2 + 12 + P.back;
     const free = (s) => (s > 0 ? [Rt - cx, innerWidth - 54 - cx] : [cx - L, cx - 54]);
     const cast = fireCast(near, { [-1]: free(-1), 1: free(1) }, P.kids);
     const M = [];
     for (const [who, s, out1] of cast) {
       const x = cx + s * (near + out1), kid = who in KIDS || who in SMALL;
-      if (x < L || x > Rt || (kid && (x + s * 54 < 0 || x + s * 54 > innerWidth))) continue;
-      const m = member(Y, who, { speed: 55, arm: kid ? P.arm : undefined });
+      const m = member(Y, who, { speed: 55, arm: kid ? P.arm : undefined, bare: !kid && !ELDERS.includes(who) });
       m.side = s;
       m.x = x;
       if (kid) { giveLila(Y, m, LILA_FR[P.flame]); wave(Y, m); }
       M.push(m);
     }
-    if (!M.length) return;
     const g = legs && legs[0];
     const ys = g ? g.y : innerHeight - 2;
-    // The grown-ups walk up from the card's ends, the inner ones first; then
-    // each child comes down at its own place, turned away from the fire.
-    const enter = async (m, i) => {
-      const face = m.kid ? m.side : -m.side;
-      if (!(await C.wait(m.kid ? 2600 + i * 200 : i * 450))) return false;
-      if (m.kid) {
-        if (g) { if (!(await C.drop(m.a, g, m.x, face))) return false; } else C.place(m.a, m.x, ys, face);
-      } else {
-        const ex = g ? (m.side < 0 ? g.x0 : g.x1) : (m.side < 0 ? -20 : innerWidth + 20);
-        if (g) { if (!(await C.drop(m.a, g, ex, face))) return false; } else C.place(m.a, ex, ys, face);
-        if (!(await C.walk(m.a, g, m.x))) return false;
-      }
-      C.pose(m.a, 6, face);
+    // The grown-ups walk up from the card's ends, the inner ones first. Only
+    // when the grandmother stands in her place do the children come down, the
+    // youngest last, right beside her, turned away from the fire.
+    const land = async (m, x, face) => {
+      if (g) return C.drop(m.a, g, x, face);
+      C.place(m.a, x, ys, face);
       return true;
     };
-    if (!(await Promise.all(M.map(enter))).every(Boolean)) return;
+    const enter = async (m, i) => {
+      if (!(await C.wait(i * 450)) || !(await land(m, g ? (m.side < 0 ? g.x0 : g.x1) : (m.side < 0 ? -20 : innerWidth + 20), -m.side))) return false;
+      if (!(await C.walk(m.a, g, m.x))) return false;
+      C.pose(m.a, 6, -m.side);
+      if (m.who !== "granny") return true;
+      for (const k of M.filter((q) => q.kid).reverse()) {
+        if (!(await land(k, k.x, k.side))) return false;
+        C.pose(k.a, 6, k.side);
+      }
+      C.pose(m.a, 6, m.side); // her eyes on them
+      return true;
+    };
+    if (!(await Promise.all(M.filter((m) => !m.kid).map(enter))).every(Boolean)) return;
     const dancers = M.filter((m) => !m.kid && !ELDERS.includes(m.who)), kids = M.filter((m) => m.kid);
     // Hand in hand, a few steps out from the fire and back, never nearer to
     // it than where they stood.
@@ -831,8 +863,10 @@ async function crossroads(X) {
     }
     dancers.forEach((m) => C.pose(m.a, 6, -m.side));
     if (!(await C.wait(900))) return;
-    await Promise.all(M.map(async (m, i) => {
-      if (!(await C.wait(m.kid ? (M.length - i) * 300 : 1500 + i * 150))) return false;
+    // the children first, their lilas burnt out, she right behind them
+    const order = [...kids.slice().reverse(), ...M.filter((m) => m.who === "granny"), ...dancers.slice().reverse()];
+    await Promise.all(order.map(async (m, i) => {
+      if (!(await C.wait(i * 350))) return false;
       return C.exit(m.a, m.side);
     }));
   });
@@ -843,7 +877,7 @@ function doorStand(X, f) {
   if (d) propSet(X.run, d, f, false);
   return d;
 }
-async function atDoor(X, frame, who, act) {
+async function atDoor(X, frame, who, act, o = {}) {
   const d = doorStand(X, frame), { side } = X;
   if (!(await boxed(X, d))) return;
   const { legs, k, box } = routeFor(X, d, { whole: true });
@@ -851,14 +885,17 @@ async function atDoor(X, frame, who, act) {
     const { C } = Y, m = member(Y, who, { speed: 45 });
     if (!walked || !box) { await C.stroll(m.a, side, 12000); return; }
     const L = walked[k], d0 = legDir(L), edge = d0 > 0 ? box.x : box.x + box.w;
-    if (!(await walkRoute(C, walked, m, k, onLeg(L, edge - d0 * 6)))) return;
-    C.pose(m.a, 6, d0);
+    // up to the door; to take a stick, on to where the sticks lean, right of it
+    const face = o.take ? -1 : d0, x = o.take ? box.x + box.w + 4 : edge - d0 * 6;
+    stretchLeg(L, L.x0, x, 14); // a route's leg may end short of it
+    if (!(await walkRoute(C, walked, m, k, onLeg(L, x)))) return;
+    C.pose(m.a, 6, face);
     if (!(await C.wait(1800))) return;
-    if ((await act(Y, m, d0, d)) === false) return;
+    if ((await act(Y, m, face, d)) === false) return;
     await walkOff(C, walked, m);
   });
 }
-const ready = (X) => atDoor(X, 0, "granny", async (Y, m, d0) => {
+const ready = (X) => atDoor(X, 0, "granny", async (Y, m) => {
   nod(Y.run, m.a);
   return Y.C.wait(2400);
 });
@@ -866,17 +903,18 @@ const ready = (X) => atDoor(X, 0, "granny", async (Y, m, d0) => {
 // from then on one is left.
 const stickFrame = (ctx, took) => (took || ["afternoon", "dusk"].includes(ctx.phase) || (ctx.phase === "night" && !smallHours(ctx)) ? 2 : 1);
 const sticks = (X) => {
-  const tidyUp = X.ctx.phase === "morning" && !X.st.took;
-  return atDoor(X, stickFrame(X.ctx, X.st.took), tidyUp ? "granny" : "grandpa", async (Y, m, d0, d) => {
+  // the date remembers it (diaryOf), window after window
+  const D = diaryOf(X.run, "lileDate"), tidyUp = X.ctx.phase === "morning" && !D.st.took;
+  return atDoor(X, stickFrame(X.ctx, D.st.took), tidyUp ? "granny" : "grandpa", async (Y, m, d0, d) => {
     if (!tidyUp) { nod(Y.run, m.a); return Y.C.wait(2200); }
     Y.C.pose(m.a, 7, d0);
     if (!(await Y.C.wait(900))) return false;
     propSet(Y.run, d, 2);
-    Y.st.took = true;
+    diaryMark(D, "took");
     wearFrame(m.a.el, Y.S.lilaBurnt, px2(11 - GRIP[0]), px2(HAND.carry[1] + 1 - GRIP[1]), "stick");
     Y.C.pose(m.a, 6, d0);
     return Y.C.wait(1200);
-  });
+  }, { take: tidyUp });
 };
 // The evening after, at dusk: the youngest light what was kept back, out in
 // front of the door, the grandmother between them and the house.
@@ -925,6 +963,7 @@ async function again(X) {
       if (!(await C.wait(1500))) return;
     }
     await Promise.all(M.map((m) => lilaTo(Y, m, LILA_FR.burnt, 1800)));
+    if (!(await C.wait(400))) return;
     await Promise.all(all.map((m, i) => C.wait(i * 200).then((ok) => ok && C.exit(m.a, out1))));
   });
 }
@@ -933,7 +972,7 @@ const SCENES = { buy, setup, home, rest, run: runLine, fire: crossroads, ready, 
 async function play(run, ctx) {
   const S = sprites(), st = run.lile || (run.lile = { seq: 0 });
   const P = plan(ctx, innerWidth);
-  tidy(st, P.scene);
+  tidy(st, P);
   if (!(await run.settle(1500))) return;
   st.seq++;
   const side = st.seq % 2 ? 1 : -1;
@@ -957,5 +996,5 @@ defineSeason({
     weather: { condition: "clear-night", phase: "dusk" },
     actor: { name: "a child with a lila", select: '[data-sf-actor="child"]' },
   },
-  internals: { ART, LL_PAL, rim, LILA, LILA_FR, HEAD, BURNT, GRIP, HUB, KIDS, SMALL, ADULTS, kidFrames, handOf, HAND, FIRE, FIRE_FRAMES, PEN, STALL, DOOR, PORCH, SIGN, ROOM, GAP, TAIL, PAD, PEN_W, KEEPS, whirlPath, lineRoute, fireCast, STEP, stickFrame, lineOf, sceneOf, plan },
+  internals: { ART, LL_PAL, rim, LILA, LILA_FR, HEAD, BURNT, GRIP, HUB, KIDS, SMALL, ADULTS, kidFrames, handOf, HAND, FIRE, FIRE_FRAMES, PEN, STALL, soldFrame, COVERED, SMOKE, STEAM, DOOR, PORCH, SIGN, ROOM, GAP, TAIL, PAD, PEN_W, keepsOf, tidy, whirlPath, lineRoute, fireCast, STEP, BESIDE, stickFrame, lineOf, sceneOf, plan },
 });

@@ -8,7 +8,7 @@ import { T, card, only } from "../env.mjs";
 
 const ID = "lilanje-rs";
 const S = T.season(ID), I = S.internals;
-const { ART, LL_PAL, LILA, LILA_FR, HEAD, GRIP, HUB, KIDS, SMALL, kidFrames, handOf, BURNT, FIRE, FIRE_FRAMES, PEN, ROOM, GAP, TAIL, PAD, PEN_W, whirlPath, lineRoute, fireCast, STEP, stickFrame, lineOf, sceneOf, plan } = I;
+const { ART, LL_PAL, LILA, LILA_FR, HEAD, GRIP, HUB, KIDS, SMALL, kidFrames, handOf, BURNT, FIRE, FIRE_FRAMES, PEN, ROOM, GAP, TAIL, PAD, PEN_W, whirlPath, lineRoute, fireCast, STEP, BESIDE, STALL, soldFrame, COVERED, SMOKE, STEAM, tidy, stickFrame, lineOf, sceneOf, plan } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const base = { family: "clear", band: "warm", condition: "sunny", rising: null, wet: 0, daysToDay: 0, daysFromDay: 0 };
 const ctx = (part, phase, o = {}) => ({ ...base, part, phase, ...o });
@@ -52,8 +52,21 @@ describe("lilanje-rs: the story", () => {
   test("lead: the stall is set up, lilas are bought, carried home; a quiet night", () => {
     assert.deepEqual([["night", { rising: true }], ["dawn"], ["morning"], ["afternoon"], ["dusk"], ["night", { rising: false }]].map(([ph, o]) => scene("lead", ph, o)),
       ["rest", "setup", "buy", "buy", "buy", "home"]);
-    assert.equal(plan(ctx("lead", "morning", { daysToDay: 2 })).bundles, 2);
-    assert.equal(plan(ctx("lead", "morning", { daysToDay: 1 })).bundles, 1);
+    assert.equal(plan(ctx("lead", "morning", { daysToDay: 2 })).stall, 2);
+    assert.equal(plan(ctx("lead", "morning", { daysToDay: 1 })).stall, 1);
+  });
+  test("a sale takes one lila from the bundle on the buyer's side; the stall is never bare after it", () => {
+    const size = (rows) => count(rows, "RqPi"), half = (rows, side) => rows.map((r) => (side < 0 ? r.slice(0, 37) : r.slice(37)));
+    for (const full of [1, 2]) for (const d of [1, -1]) {
+      const f = soldFrame(full, d), before = STALL[full], now = STALL[f];
+      assert.ok(f !== COVERED && now && size(now) > size(before) / 2 && size(now) < size(before), `day ${full}, ${d}`);
+      assert.ok(size(half(now, -d)) < size(half(before, -d)) && size(half(now, -d)) > 0, "one less on the side they come from");
+      assert.deepEqual(half(now, d), half(before, d), "the other bundle as it was");
+    }
+  });
+  test("no stale pen or porch: what the weather no longer plans goes, what it plans stays", () => {
+    const P = (family) => plan(ctx("day", "dusk", { family })), gone = () => ({ dead: true }), st = (P1) => { const s = { pen: gone(), porch: gone(), fire: gone() }; tidy(s, P1); return ["pen", "porch", "fire"].filter((k) => s[k]); };
+    assert.deepEqual(["clear", "rain", "snow", "storm", "exceptional"].map((f) => st(P(f)).join()), ["pen", "porch", "porch", "porch", ""]);
   });
   test("the day: the line at dusk, the fire in the evening, unlit lilas before the eve", () => {
     assert.equal(scene("day", "dusk"), "run");
@@ -152,6 +165,10 @@ describe("lilanje-rs: the pictures", () => {
       assert.ok(GAP - reach > 11, `${who} ${arm}: ${GAP} px apart, the torch reaches ${reach.toFixed(0)}`);
     }
   });
+  test("smoke and steam are pale, never dark", () => {
+    const light = (ch) => { const v = parseInt(LL_PAL[ch].slice(1), 16); return ((v >> 16) * 299 + ((v >> 8) & 255) * 587 + (v & 255) * 114) / 1000; };
+    for (const f of [...SMOKE, ...STEAM]) for (const ch of new Set(f.join(""))) assert.ok(ch === "." || "HSnz".includes(ch) && light(ch) > 140, ch);
+  });
   test("the crossroads fire: two shapes of one blaze, then embers; the cows wear wreaths", () => {
     const [a, b] = FIRE;
     assert.equal(count(a, "EF"), count(b, "EF"));
@@ -204,16 +221,26 @@ describe("lilanje-rs: the route of the line", () => {
 });
 
 describe("lilanje-rs: the crossroads fire", () => {
-  test("wherever the fire stands on its card: dancers and a child, nobody close to it, all in their place", () => {
-    const near = 72;
-    for (const [w, l, vw, kids] of [[384, 448, 1280, 2], [384, 864, 1280, 2], [374, 8, 390, 1], [700, 40, 780, 2]]) for (let cx = l + 74; cx <= l + w - 74; cx += 6) {
+  test("wherever the fire stands on its card: dancers, nobody close to it, the youngest only right beside the grandmother", () => {
+    let few = 0, all = 0;
+    for (const near of [72, 86]) for (const [w, l, vw, kids] of [[384, 448, 1280, 2], [384, 32, 1280, 2], [384, 864, 1280, 2], [374, 8, 390, 1], [344, 8, 360, 1], [280, 8, 768, 2], [200, 40, 768, 2], [700, 40, 780, 2], [1200, 40, 1280, 2], [1200, 40, 1280, 1]]) for (let cx = l + 66; cx <= l + w - 66; cx += 3) {
       const free = { [-1]: [cx - l - 14, cx - 54], 1: [l + w - 14 - cx, vw - 54 - cx] }, list = fireCast(near, free, kids), at = `${w}, fire at ${cx - l}`;
-      const dancers = list.filter(([who]) => ["woman", "man", "girl"].includes(who)), young = list.find(([who]) => who === "young");
-      assert.ok(dancers.length >= 1 && young, at);
+      const who = (...names) => list.filter(([n]) => names.includes(n)), dancers = who("woman", "man", "girl"), [young] = who("young"), [granny] = who("granny"), [older] = who("kidB");
+      assert.ok(dancers.length >= 1 && dancers.length + who("granny", "young", "kidB").length === list.length, at);
       assert.ok(list.every(([, , out]) => out >= 0), `${at}: nobody nearer than the edge of the fire's place`);
-      assert.ok(dancers.every(([, s, out]) => near + out + 2 * STEP <= free[s][0] + 1), `${at}: room to dance`);
-      assert.ok(near + young[2] <= Math.min(...free[young[1]]), `${at}: the torch stays on the screen`);
-      for (const [who, s, out] of dancers) if (s === young[1]) assert.ok(young[2] - out - 2 * STEP >= 30, `${at}: ${who} keeps clear of the child`);
+      if (young) {
+        assert.ok(granny && granny[1] === young[1] && young[2] - granny[2] === BESIDE && BESIDE <= 40, `${at}: the grandmother right beside the youngest, nearer the fire`);
+        assert.ok(near + young[2] <= Math.min(...free[young[1]]), `${at}: the torch stays on the screen`);
+        for (const [n, s, out] of dancers) {
+          assert.ok(near + out + 2 * STEP <= free[s][0] + 1, `${at}: room to dance`);
+          if (s === young[1]) assert.ok(granny[2] - out - 2 * STEP >= 26, `${at}: ${n} keeps clear of them`);
+        }
+      } else assert.ok(!older, `${at}: no child without a grown-up`);
+      if (older) assert.ok(older[1] === young[1] && older[2] - young[2] >= 60 && near + older[2] <= Math.min(...free[older[1]]), `${at}: the older child beyond the youngest`);
+      // with room on both sides, or one long one, every child who was asked comes
+      if (free[-1][0] > near + 110 && free[1][0] > near + 110 && Math.min(free[-1][1], free[1][1]) > near + 110) { all++; assert.equal(who("young", "kidB").length, kids, at); }
+      if (!young) few++;
     }
+    assert.ok(all > 20 && few > 0, `${all} with everybody, ${few} without children`);
   });
 });
