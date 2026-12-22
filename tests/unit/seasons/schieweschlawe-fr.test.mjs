@@ -1,5 +1,5 @@
 // schieweschlawe-fr: dates and phases, the scene and the fire for every time
-// and weather, the valley side and the disc's flight.
+// and weather, the valley side and the disc's flight through open air only.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T } from "../env.mjs";
@@ -7,10 +7,11 @@ import { T } from "../env.mjs";
 const ID = "schieweschlawe-fr";
 const S = T.season(ID);
 const I = S.internals;
-const { plan, flight, chooseFlight, covered, valleyOf, PLACE, BOX_W, STONE_AT, ART, PEOPLE, EMBERS_AFTER } = I;
+const { plan, flight, chooseFlight, covered, valleyOf, PLACE, BOX_W, STONE_AT, ART, PEOPLE, EMBERS_AFTER, HALF } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part]; };
 const base = { family: "clear", band: "mild", condition: "clear-night", wet: 0, part: "day" };
-const at = (phase, o = {}, st = {}) => plan({ ...base, phase, ...o }, st);
+const at = (phase, o = {}, st = {}, now = 0) => plan({ ...base, phase, ...o }, st, now);
+const MIN = 60000;
 const DATES = [[2027, 2, 14], [2028, 3, 5], [2029, 2, 18], [2030, 3, 10], [2031, 3, 2]];
 
 describe("schieweschlawe-fr on the calendar", () => {
@@ -36,13 +37,23 @@ describe("the scene and the fire", () => {
     assert.deepEqual([at("night", { rising: false }).scene, at("night", { rising: false }).fire], ["throwing", "flames"]);
     assert.equal(at("night", { rising: true, family: "snow" }).fire, "snowy");
   });
-  test("after six discs the fire is embers, and never goes back up", () => {
-    for (let n = 0; n <= 12; n++) {
-      const fire = at("night", { rising: false }, { thrown: n }).fire;
-      assert.equal(fire, n >= EMBERS_AFTER ? "embers" : "flames", `${n}`);
+  test("dusk always has the big fire, whatever the date has seen", () => {
+    for (const st of [{}, { eve: 0 }, { eve: 0, rod: true }]) for (const now of [0, 30 * MIN, 5 * 60 * MIN, 1e12]) {
+      assert.equal(at("dusk", {}, st, now).fire, "flames");
+      assert.equal(at("dusk", { family: "rain" }, st, now).fire, "low");
+      assert.equal(at("dusk", { family: "snow", band: "freezing" }, st, now).fire, "flames");
     }
-    assert.equal(at("dusk", { family: "rain" }, { thrown: 7 }).fire, "embers");
-    assert.equal(at("night", { rising: true }, { thrown: 7 }).fire, "laid");
+  });
+  test("the fire sinks to embers only late in the evening, an hour after it began, and stays so", () => {
+    assert.ok(EMBERS_AFTER >= 60, "never within the first minutes of the evening");
+    const eve = { eve: 1000 };
+    for (const m of [0, 1, 5, 15, 30, EMBERS_AFTER - 1]) assert.equal(at("night", { rising: false }, eve, 1000 + m * MIN).fire, "flames", `${m} min`);
+    for (const m of [EMBERS_AFTER, EMBERS_AFTER + 1, 300]) {
+      assert.equal(at("night", { rising: false }, eve, 1000 + m * MIN).fire, "embers", `${m} min`);
+      assert.equal(at("night", { rising: false, family: "rain" }, eve, 1000 + m * MIN).fire, "embers");
+    }
+    assert.equal(at("night", { rising: false }, {}, 1e12).fire, "flames", "no evening seen yet");
+    assert.equal(at("night", { rising: true }, eve, 1e12).fire, "laid", "the small hours: the wood laid for the day");
   });
   test("rain lowers the fire and thins the discs; wind bends the glide", () => {
     const rain = at("night", { family: "rain" });
@@ -63,6 +74,7 @@ describe("places", () => {
     assert.ok(PLACE.child < PLACE.heater && PLACE.heater < 0, "the child stands inland, beyond the heater");
     assert.ok(Math.abs(PLACE.child - PLACE.heater) >= half("child") + half("heater"), "child and heater apart");
     assert.ok(PLACE.strike + half("thrower") <= STONE_AT, "the thrower stands clear of the stone");
+    assert.ok(PLACE.launch - HALF >= PLACE.strike + half("thrower"), "the disc leaves clear of the thrower");
     assert.ok(STONE_AT + ART.stone.frames[0][0].length * 2 + 4 <= BOX_W / 2, "the stone stays in the box");
   });
   test("the valley is the side of the box with more screen", () => {
@@ -85,17 +97,26 @@ describe("the disc's flight", () => {
   test("a wind against it hooks the disc without bringing it back over the clearing", () => {
     for (const q of flight(p0, -1, 90, 50, 120)) assert.ok(q.x <= p0.x, `${q.x}`);
   });
-  test("it stays on screen and under the strip", () => {
-    for (const v of [1, -1]) for (const x of [30, 200, 1250]) {
+  test("it stays on screen and its halo under the strip; with no room, no launch", () => {
+    for (const [x, v] of [[30, 1], [200, 1], [1250, -1], [600, -1]]) {
       const path = chooseFlight({ x, y: 260 }, v, { vw: 1280, line: 120, bend: 80 });
-      for (const q of path) { assert.ok(q.x >= 14 && q.x <= 1266); assert.ok(q.y >= 136); }
+      assert.ok(path, `${x} ${v}`);
+      for (const q of path) { assert.ok(q.x >= 14 && q.x <= 1266); assert.ok(q.y - HALF >= 120); }
     }
+    assert.equal(chooseFlight({ x: 1250, y: 260 }, 1, { vw: 1280, line: 120 }), null, "no room towards the edge");
+    assert.equal(chooseFlight({ x: 600, y: 260 }, 1, { vw: 1280, line: 230 }), null, "no room under the strip");
   });
-  test("it takes the flight that passes over less of what is drawn there", () => {
+  test("it flies only through open air: around what is drawn, or not at all", () => {
     const free = chooseFlight(p0, 1, { vw: 1280, line: 60, rects: [] });
     const text = [{ l: 520, t: 380, r: 900, b: 450, k: 1 }];
-    const low = chooseFlight(p0, 1, { vw: 1280, line: 60, rects: text });
-    assert.ok(covered(free, text) > 0);
-    assert.ok(covered(low, text) < covered(free, text));
+    assert.ok(covered(free, text) > 0, "the widest flight would cross the text");
+    const round = chooseFlight(p0, 1, { vw: 1280, line: 60, rects: text });
+    assert.ok(round, "a lower or shorter one passes it");
+    assert.equal(covered(round, text), 0);
+    // a line of text across the sky over the stone: every flight would cross it
+    for (const band of [[{ l: 0, t: 430, r: 1280, b: 482 }], [{ l: 470, t: 0, r: 1280, b: 486, k: 0.3 }]]) {
+      assert.equal(chooseFlight(p0, 1, { vw: 1280, line: 60, rects: band }), null);
+      assert.equal(chooseFlight(p0, 1, { vw: 1280, line: 60, bend: 80, reach: 0.7, rects: band }), null);
+    }
   });
 });

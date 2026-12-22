@@ -4,11 +4,14 @@
 // sloping stone at the box's valley end, the village small on a lower card.
 // The valley lies on the side of the box with more screen beyond it, so
 // every place is measured from the box. In the small hours the wood stands
-// unlit and one villager makes a rod ready. Once the date has seen six
-// discs the fire sinks to embers and stays so. The fire changes by slow
-// fades only. Never more than one disc is in the air; it dims all the way
-// and is gone before it comes down. Without a clearing card (one row, no
-// cards) the same scene stands along the bottom of the screen.
+// unlit and one villager makes a rod ready. Dusk always has the big fire;
+// late in the evening (an hour after the date first saw the evening) it
+// sinks to embers and stays so. Everything in the fire changes by slow
+// fades only. Never more than one disc is in the air; it flies only through
+// open air (no card, text, control, decoration, figure or the strip under
+// it), dims all the way and is gone before it comes down. The clearing is a
+// card with open air above it, else the bottom of the screen when the air
+// is open there; with neither the discs stay on the rods.
 
 // ---- art
 const SW_PAL = {
@@ -159,13 +162,15 @@ const sprites = lazyArt(ART);
 // the three hours by day are for a forced preview.
 const SCENE_OF = ["waiting", "heating", "heating", "heating", "heating", "throwing"];
 const SCENES = ["waiting", "heating", "throwing"];
-const EMBERS_AFTER = 6; // discs the date has seen before the fire sinks
-function plan(ctx, st = {}) {
+// Late: minutes after the date first saw the evening (st.eve, ms) before
+// the fire sinks; only in the evening, never at dusk.
+const EMBERS_AFTER = 60;
+function plan(ctx, st = {}, now = 0) {
   st = st || {};
   const c = cell(ctx), f = ctx.family, scene = SCENE_OF[c], wind = windOf(ctx);
   const rain = f === "rain" || f === "storm" || WILD(f), snow = f === "snow";
-  const sunk = (st.thrown || 0) >= EMBERS_AFTER;
-  const fire = scene === "waiting" ? (snow ? "snowy" : "laid") : sunk ? "embers" : rain ? "low" : "flames";
+  const late = scene === "throwing" && st.eve != null && now - st.eve >= EMBERS_AFTER * 60000;
+  const fire = scene === "waiting" ? (snow ? "snowy" : "laid") : late ? "embers" : rain ? "low" : "flames";
   return {
     scene, fire, rain, snow,
     every: rain ? 2 : 1, // a disc in every sequence, or in every other one
@@ -194,11 +199,15 @@ function flight(p0, v, len, high, bend, n = 24) {
   }
   return out;
 }
-// How much of the rects the disc (half px to each side) would pass over.
-function covered(path, rects, half = 12) {
+// The disc's visible half (its halo), px, and how far above the card top
+// it leaves the stone.
+const HALF = 14, LIFT = 16;
+// How much of the rects the disc (half px to each side) would pass over
+// while it can be seen at all.
+function covered(path, rects, half = HALF) {
   let s = 0;
   for (const p of path) {
-    if (p.op < 0.15) continue;
+    if (p.op < 0.02) continue;
     for (const q of rects) {
       const ox = Math.min(p.x + half, q.r) - Math.max(p.x - half, q.l), oy = Math.min(p.y + half, q.b) - Math.max(p.y - half, q.t);
       if (ox > 0 && oy > 0) s += ox * oy * (q.k || 1) * p.op;
@@ -206,24 +215,25 @@ function covered(path, rects, half = 12) {
   }
   return s;
 }
-// The flight that passes over the least: the widest and highest that the
-// screen and the strip allow, then lower and shorter ones.
+// A flight through open air only: the widest and highest that the screen
+// and the strip (o.line) allow, then lower and shorter ones, the first that
+// passes over none of o.rects; null when every one would (no launch then).
 function chooseFlight(p0, v, o) {
   const edge = v > 0 ? o.vw - 14 - p0.x : p0.x - 14;
-  const len = Math.max(60, Math.min(420, edge) * (o.reach || 1));
-  const high = Math.max(12, Math.min(78, p0.y - o.line - 16));
-  let best = null;
-  for (const h of [1, 0.7, 0.45, 0.28]) for (const l of [1, 0.75, 0.55]) {
+  const len = Math.min(420, edge) * (o.reach || 1);
+  const high = Math.min(78, (p0.y - o.line - HALF) / 0.9);
+  for (const h of [1, 0.75, 0.55, 0.4]) for (const l of [1, 0.75, 0.55]) {
+    if (high * h < 18 || len * l < 70) continue;
     const path = flight(p0, v, len * l, high * h, o.bend || 0);
-    path.forEach((p) => { p.x = Math.max(14, Math.min(o.vw - 14, p.x)); p.y = Math.max(o.line + 16, p.y); });
-    const cost = covered(path, o.rects || []);
-    if (!best || cost < best.cost - 1) best = { path, cost };
+    path.forEach((p) => { p.x = Math.max(14, Math.min(o.vw - 14, p.x)); });
+    if (covered(path, o.rects || []) === 0) return path;
   }
-  return best.path;
+  return null;
 }
 
 // ---- the stage
-function steady(box) { const g = box.el.querySelector(".ember-g .glow"); if (g) { g.style.animation = "none"; g.style.opacity = "0.82"; } }
+const FADE = 2000;
+function steady(box) { for (const g of box.el.querySelectorAll(".ember-g .glow")) { g.style.animation = "none"; g.style.opacity = "0.82"; } }
 // The stone at the valley end of the fire's box, the rod left leaning there.
 function stoneHtml(S, D, v, w, h) {
   const x = v > 0 ? w / 2 + STONE_AT : w / 2 - STONE_AT - S.stone.w;
@@ -231,29 +241,49 @@ function stoneHtml(S, D, v, w, h) {
   if (D.rod) html += frameHtml(S.rod_lean, 0, v > 0 ? x - 4 : x + S.stone.w - S.rod_lean.w + 4, h - S.rod_lean.h - 1, { flip: v < 0, attrs: 'data-sw="rod"' });
   return html;
 }
-function clearingCard(run, D) {
-  const all = DECOR.forPass(run.owner).filter((c) => c.width >= BOX_W + 8 && c.room >= 92);
-  const kept = D.el && all.find((c) => c.el === D.el);
-  if (kept) return kept;
-  const card = pickCard(upperCards(all, BOX_W + 8), BOX_W + 8, { room: 96, tall: 80, own: ownCard(run) }) || pickCard(all, BOX_W + 8, { own: ownCard(run) }) || all[0] || null;
-  if (card) D.el = card.el;
-  return card;
+// The stone and the rod as one layer of the fire's box.
+const moreHtml = (S, D, v, w, h) => `<div data-sw="more" style="position:absolute;inset:0">${stoneHtml(S, D, v, w, h)}</div>`;
+const lastOf = (el, sel) => { const all = el ? el.querySelectorAll(sel) : []; return all.length ? all[all.length - 1] : null; };
+// A layer to new html by fades, never a cut. together: the old one fades
+// out while the new one comes in (a glow: never brighter in between); else
+// the new one comes in over the old first (what both show stays whole).
+function fadeTo(run, old, html, together = false, op = 1) {
+  old.insertAdjacentHTML("afterend", html);
+  const nu = old.nextElementSibling, o = { duration: FADE, easing: "ease-in-out", fill: "forwards" };
+  const out = () => run.fx(old, [{ opacity: op }, { opacity: 0 }], o).finished;
+  const inn = run.fx(nu, [{ opacity: 0 }, { opacity: op }], o).finished;
+  const gone = () => old.remove();
+  return (together ? Promise.all([inn, out()]) : inn.then(out)).then(gone, gone);
 }
-function layStage(X) {
-  const { run, p, S, D, W } = X, card = clearingCard(run, D);
-  if (!card) return false;
+// The card fire's size, glow, snow on the stone and the rod to the plan's,
+// by fades (the frame itself goes by emberSet). A redraw shows the new.
+function fireData(X, d, patch) {
+  const { run, S } = X, was = { ...d.data }, b = firstBox(d), e = d.ember;
+  Object.assign(d.data, patch);
+  const same = (k) => !(k in patch) || was[k] === patch[k];
+  if (!b || DECOR.state !== "shown") { if (!["scale", "glow", "snow", "rod"].every(same)) DECOR.redraw(d); return; }
+  const fades = [], w = b.el.querySelector(".ember-w"), g = lastOf(b.el, ".ember-g .glow"), m = lastOf(b.el, '[data-sw="more"]');
+  if (!same("scale") && w) fades.push(run.fx(w, [{ transform: `scale(${was.scale})` }, { transform: `scale(${d.data.scale})` }], { duration: FADE, easing: "ease-in-out", fill: "forwards" }).finished);
+  if (!same("glow") && g) {
+    const [gx, gy] = [S.fire.w / 2, S.fire.h - 14];
+    fades.push(fadeTo(run, g, steadyGlowHtml(d.data.glow, gx, gy, { opacity: 0.82 }), true, 0.82));
+  }
+  if ((!same("snow") || !same("rod")) && m) fades.push(fadeTo(run, m, moreHtml(S, d.data, valleyOf(b.x, b.w, innerWidth), b.w, b.h)));
+  if (fades.length && !e.fading) { const end = () => { e.fading = null; }; e.fading = Promise.all(fades).then(end, end); }
+}
+function layStage(X, card) {
+  const { run, p, S, D, W } = X;
   const data = { snow: p.snow, rod: p.scene === "waiting" && !!D.st.rod };
   if (!propLive(W.fire)) {
     W.fire = emberFire(run, card, {
-      id: "fire", sprite: S.fire, frames: FIRE_STATES, lit: FIRE, state: p.fire, w: BOX_W, h: 72, at: 0.2, scale: p.scale,
+      id: "fire", sprite: S.fire, frames: FIRE_STATES, lit: FIRE, state: p.fire, w: BOX_W, h: 72, at: AT, scale: p.scale,
       glow: p.glow, glowMax: 92, glowAt: [S.fire.w / 2, S.fire.h - 14], smokeAt: [S.fire.w / 2, 8], data,
-      more: (box) => stoneHtml(S, box.data, valleyOf(box.x, box.w, innerWidth), box.w, box.h),
+      more: (box) => moreHtml(S, box.data, valleyOf(box.x, box.w, innerWidth), box.w, box.h),
       grow: (b) => fadeIn(b, 1200), leave: fadeOut, drawn: steady,
     });
   } else {
-    const d = W.fire;
-    if (d.data.scale !== p.scale || d.data.glow !== p.glow || d.data.snow !== data.snow || d.data.rod !== data.rod) { Object.assign(d.data, data, { scale: p.scale, glow: p.glow }); DECOR.redraw(d); }
-    emberSet(run, d, p.fire, 2500);
+    fireData(X, W.fire, { ...data, scale: p.scale, glow: p.glow });
+    emberSet(run, W.fire, p.fire, 2500);
   }
   const box = firstBox(W.fire);
   if (box) layVillage(X, box);
@@ -265,53 +295,110 @@ function layVillage(X, box) {
     const top = box.card.top;
     W.village = run.decorate({
       id: "village", zone: v > 0 ? "top-right" : "top-left", w: S.village.w, h: S.village.h, inset: 10, sink: 2, data: { f },
-      pick: (cards) => cards.filter((c) => c.el !== box.card.el && c.top > top + 20).slice(0, 1),
+      // well below the clearing's top, out of the disc's way
+      pick: (cards) => cards.filter((c) => c.el !== box.card.el && c.top > top + 40).slice(0, 1),
       draw: (b) => { b.el.innerHTML = frameHtml(S.village, b.data.f, 0, 0); },
       grow: fadeIn, leave: fadeOut,
     });
-  } else setDecor(W.village, "f", f);
+  } else fadeFrame(run, W.village, f, FADE);
 }
 // Without a clearing card: the same things along the bottom of the screen.
-function layFixed(X) {
-  const { run, p, S, D, W } = X, vw = innerWidth, floor = keepClear(run.owner).floor;
+function fixedAt(run) {
+  const vw = innerWidth, floor = keepClear(run.owner).floor;
   const ground = Math.round(Math.min(innerHeight - 6, floor));
-  const x = Math.round(vw < 600 ? Math.max(0, Math.min(8, vw - BOX_W)) : vw * 0.25), v = valleyOf(x, BOX_W, vw);
-  const rodUp = p.scene === "waiting" && !!D.st.rod, key = [p.fire, p.snow, rodUp, x, ground, v].join();
-  if (!W.fixed || !W.fixed.isConnected || W.fixedKey !== key) {
-    const h = 72, el = document.createElement("div");
+  const x = Math.round(vw < 600 ? Math.max(0, Math.min(8, vw - BOX_W)) : vw * 0.25);
+  return { x, w: BOX_W, y: ground, v: valleyOf(x, BOX_W, vw) };
+}
+// Its glow and its picture (fire, stone, rod) are layers that change by
+// fades; a new place (a resize) fades the whole stage over.
+function layFixed(X) {
+  const { run, p, S, D, W } = X, f = fixedAt(run), { x, v } = f, ground = f.y, h = 72;
+  const rodUp = p.scene === "waiting" && !!D.st.rod, lit = p.fire !== "laid" && p.fire !== "snowy", glow = lit ? p.glow : 0;
+  const place = [x, ground, v].join(), gk = [glow, p.scale].join(), pk = [p.fire, p.snow, rodUp, p.scale].join();
+  const glowL = () => `<div data-sw="glow" style="position:absolute;inset:0">${glow ? steadyGlowHtml(Math.round(glow * p.scale), BOX_W / 2, h - 14 * p.scale, { opacity: 0.8 }) : ""}</div>`;
+  const picL = () => `<div data-sw="pic" style="position:absolute;inset:0"><div style="position:absolute;left:${BOX_W / 2 - S.fire.w / 2}px;top:${h - S.fire.h}px;width:${S.fire.w}px;height:${S.fire.h}px;transform-origin:50% 100%;transform:scale(${p.scale})">`
+    + `${frameHtml(S.fire, FIRE_STATES[p.fire], 0, 0, { attrs: `data-sw="fire" data-state="${p.fire}"` })}</div>${stoneHtml(S, { snow: p.snow, rod: rodUp }, v, BOX_W, h)}</div>`;
+  if (!W.fixed || !W.fixed.isConnected || W.fixedAt !== place) {
+    const el = document.createElement("div");
     el.dataset.sfFixed = "";
     el.dataset.sw = "clearing";
     el.style.cssText = `position:absolute;left:0;top:0;width:${BOX_W}px;height:${h}px;transform:translate(${x}px,${ground - h}px)`;
-    const lit = p.fire !== "laid" && p.fire !== "snowy";
-    el.innerHTML = (lit ? steadyGlowHtml(p.glow, BOX_W / 2, h - 14, { opacity: 0.8 }) : "")
-      + frameHtml(S.fire, FIRE_STATES[p.fire], BOX_W / 2 - S.fire.w / 2, h - S.fire.h, { attrs: `data-sw="fire" data-state="${p.fire}"` })
-      + stoneHtml(S, { snow: p.snow, rod: rodUp }, v, BOX_W, h);
+    el.innerHTML = glowL() + picL();
     run.stage.appendChild(el);
     const old = W.fixed;
     run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, fill: "both" });
     if (old && old.isConnected) run.fx(old, [{ opacity: 1 }, { opacity: 0 }], { duration: 1200, fill: "forwards" }).finished.then(() => old.remove(), () => old.remove());
-    W.fixed = el;
-    W.fixedKey = key;
+    Object.assign(W, { fixed: el, fixedAt: place, fixedG: gk, fixedP: pk });
+  } else {
+    if (W.fixedG !== gk) fadeTo(run, lastOf(W.fixed, '[data-sw="glow"]'), glowL(), true);
+    if (W.fixedP !== pk) fadeTo(run, lastOf(W.fixed, '[data-sw="pic"]'), picL());
+    Object.assign(W, { fixedG: gk, fixedP: pk });
   }
-  return { x, w: BOX_W, y: ground, v };
+  return f;
+}
+
+// ---- open air
+// What the disc must never pass over, viewport px: every card but the
+// clearing's own (own: its card, from the side and above it), what is drawn
+// above each card (text, icons, controls, pictures, card edges; a band not
+// measured counts whole), the other decorations, the figures and the strip.
+function airRects(run, cards, own, skip) {
+  const out = [];
+  for (const c of cards) {
+    if (!own || c.el !== own.el) out.push({ l: c.left, t: c.top, r: c.left + c.width, b: c.top + c.height });
+    if (!Array.isArray(c.ink)) { out.push({ l: c.left - 48, t: c.top - 128, r: c.left + c.width + 48, b: c.top }); continue; }
+    for (const q of c.ink) if (!(own && q.t >= own.top - 4 && q.b <= own.top + 4 && q.r > own.left && q.l < own.left + own.width)) out.push(q);
+  }
+  for (const d of DECOR.list || []) if (!d.dead && !d.weather && !d.under && !d.all && d !== skip) for (const b of d.boxes.values()) out.push({ l: b.x, t: b.y, r: b.x + b.w, b: b.y + b.h });
+  for (const a of run.stage.querySelectorAll("[data-sf-actor]")) { const r = a.getBoundingClientRect(); if (r.width) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom }); }
+  return out;
+}
+// The flight from a stone whose fire's box stands at x on a card top (or
+// the ground) at y, through open air, or null.
+function airFrom(run, p, x, y, rects) {
+  const v = valleyOf(x, BOX_W, innerWidth);
+  return chooseFlight({ x: x + BOX_W / 2 + v * PLACE.launch, y: y - LIFT }, v, { vw: innerWidth, line: keepClear(run.owner).y, reach: p.reach, bend: p.bend, rects });
+}
+// Where the fire's box asks to stand on card c (as the core places a box
+// that covers nothing: it does not slide then).
+const AT = 0.2;
+const boxX = (c) => Math.min(c.left + c.width - 6 - BOX_W, Math.max(c.left + 6, c.left + c.width * AT - BOX_W / 2));
+// The clearing, kept for the date (D.el: a card, or "ground" for the bottom
+// of the screen): a wide card where the box covers nothing and the disc has
+// open air (pickCard's order); else the bottom of the screen when it is
+// open there; else the best wide card, where no disc will fly. → a card, or
+// null for the bottom of the screen.
+function clearing(run, D, p) {
+  const all = DECOR.forPass(run.owner).filter((c) => c.width >= BOX_W + 8 && c.room >= 92);
+  if (D.el === "ground") return null;
+  const kept = D.el && all.find((c) => c.el === D.el);
+  if (kept) return kept;
+  const cards = perches(run.owner, true);
+  const air = all.filter((c) => inkCost(c, boxX(c), BOX_W, 69) === 0 && airFrom(run, p, boxX(c), c.top, airRects(run, cards, c)));
+  const pick = (list) => pickCard(upperCards(list, BOX_W + 8), BOX_W + 8, { room: 96, tall: 80, own: ownCard(run) }) || pickCard(list, BOX_W + 8, { own: ownCard(run) }) || list[0] || null;
+  let card = pick(air);
+  if (!card) {
+    const f = fixedAt(run), rects = airRects(run, cards, null);
+    const stage = { l: f.x - 8, t: f.y - 72, r: f.x + BOX_W + 8, b: f.y }, free = rects.every((q) => !(q.l < stage.r && q.r > stage.l && q.t < stage.b && q.b > stage.t));
+    const open = !cards.length || (free && !!airFrom(run, p, f.x, f.y, rects));
+    card = open ? null : pick(all);
+  }
+  D.el = card ? card.el : "ground";
+  return card;
 }
 
 // ---- the disc
-// The boxes of the show's own decorations and what is drawn above the cards.
-function obstacles(X) {
-  const rects = [];
-  for (const c of DECOR.forDecor(X.run.owner)) if (Array.isArray(c.ink)) rects.push(...c.ink);
-  const b = propLive(X.W.village) && firstBox(X.W.village);
-  if (b) rects.push({ l: b.x, t: b.y, r: b.x + b.w, b: b.y + b.h, k: 4 });
-  return rects;
-}
 const discUp = (run) => !!run.stage.querySelector('[data-sw="disc"]');
-// One disc off the stone, dimming all the way, gone in mid-air.
-async function launch(X) {
-  const { C, run, S, p, at } = X;
+// The flight from this clearing now, through open air, or null.
+function flightFor(X) {
+  const { run, p, W } = X, cards = perches(run.owner, true), own = X.box ? cards.find((c) => c.el === X.box.card.el) || X.box.card : null;
+  return airFrom(run, p, X.mid - BOX_W / 2, X.y, airRects(run, cards, own, W.fire));
+}
+// One disc off the stone along path, dimming all the way, gone in mid-air;
+// on a halt it fades out where it is.
+async function launch(X, path) {
+  const { C, run, S } = X;
   if (discUp(run)) return false;
-  const p0 = { x: at(PLACE.launch), y: X.y - 16 };
-  const path = chooseFlight(p0, X.v, { vw: innerWidth, line: keepClear(run.owner).y, reach: p.reach, bend: p.bend, rects: X.box ? obstacles(X) : [] });
   const el = document.createElement("div"), size = S.disc.w;
   el.dataset.sw = "disc";
   el.dataset[X.box ? "sfTied" : "sfFixed"] = "";
@@ -320,15 +407,19 @@ async function launch(X) {
   const kf = path.map((q) => ({ transform: `translate(${Math.round(q.x - size / 2)}px,${Math.round(q.y - size / 2)}px) scale(${q.k.toFixed(3)})`, opacity: q.op }));
   Object.assign(el.style, kf[0]);
   run.stage.appendChild(el);
-  // counted once it has been in the air long enough to be seen
-  run.later(1500, () => { if (el.isConnected) diaryMark(X.D, "thrown", (X.D.st.thrown || 0) + 1); });
-  try { return await C.move(el, kf, 6000); } finally { el.remove(); }
+  let ok = false;
+  try { return (ok = await C.move(el, kf, 6000)); } finally {
+    const op = ok ? 0 : +getComputedStyle(el).opacity || 0;
+    if (op > 0.01) await run.fx(el, [{ opacity: op }, { opacity: 0 }], { duration: 400, fill: "forwards" }).finished.catch(() => {});
+    el.remove();
+  }
 }
 
 // ---- the people
 function figure(X, who, name = who) {
   const { C, S, run, look } = X, kid = PEOPLE[who].kind === "child";
-  const lk = who === "thrower" && look.acc === "umbrella" ? { ...look, acc: null } : look;
+  // the thrower's hand is for the rod; the watcher keeps his umbrella
+  const lk = who === "thrower" && name !== "watcher" && look.acc === "umbrella" ? { ...look, acc: null } : look;
   const a = C.actor(S[who], name, {
     dress: (el) => LOOKS.dress(run, el, lk, {
       umbrella: kid ? [2, -18] : [2, -19], strips: { snow: S[`${who}Snow`], shades: S[`${who}Shades`] }, glow: 60,
@@ -384,7 +475,7 @@ async function waiting(X) {
     await $(C.hold([[a, REACH, v]], 900));
     propDrop(a, "rod");
     diaryMark(D, "rod");
-    if (X.box) setDecor(X.W.fire, "rod", true);
+    if (X.box) fireData(X, X.W.fire, { rod: true });
     else layFixed(X);
   }
   await $(C.hold([[a, LOOK, v]], 2600));
@@ -396,7 +487,7 @@ async function waiting(X) {
 async function throwing(X) {
   const { C, p, v, at, W } = X, late = p.scene === "throwing";
   W.n = (W.n || 0) + 1;
-  const flies = (W.n - 1) % p.every === 0;
+  const turn = (W.n - 1) % p.every === 0;
   const t = figure(X, "thrower"), h = figure(X, "heater"), k = figure(X, "child");
   hold(X, t, "cold");
   hold(X, h, "cold");
@@ -414,7 +505,9 @@ async function throwing(X) {
   hold(X, t, "hot");
   hold(X, h, "hot");
   await $(C.wait(late ? 1400 : 2800));
-  if (flies) {
+  // a disc flies only through open air from this clearing
+  const path = turn ? flightFor(X) : null;
+  if (path) {
     hold(X, t, "carry");
     await $(walk(X, t, at(PLACE.strike)));
     C.pose(t, UP, v);
@@ -425,7 +518,7 @@ async function throwing(X) {
     hold(X, t, "spent");
     C.pose(h, p.warm && !late ? WARM : STAND, v);
     if (!late) propDrop(h, "rod");
-    const gone = launch(X);
+    const gone = launch(X, path);
     await $(C.wait(1200));
     propDrop(t, "rod");
     C.pose(t, LOOK, v);
@@ -444,12 +537,14 @@ async function throwing(X) {
 async function play(run, ctx) {
   const W = run.sw || (run.sw = {});
   if (!(await run.settle(1500))) return;
-  const D = diaryOf(run, "swDate", { el: null }), p = plan(ctx, D.st);
+  const D = diaryOf(run, "swDate", { el: null }), now = Date.now(), p = plan(ctx, D.st, now);
+  if (p.scene === "throwing" && D.st.eve == null) diaryMark(D, "eve", now); // the evening, seen as it starts
   const X = { run, ctx, p, D, W, S: sprites(), look: LOOKS.of(ctx) };
-  if (layStage(X)) {
-    if (W.fixed) { W.fixed.remove(); W.fixed = null; }
+  const card = clearing(run, D, p);
+  if (card && layStage(X, card)) {
+    if (W.fixed) { const old = W.fixed; W.fixed = null; run.fx(old, [{ opacity: 1 }, { opacity: 0 }], { duration: 1200, fill: "forwards" }).finished.then(() => old.remove(), () => old.remove()); }
     const b = firstBox(W.fire), c = b.card;
-    X.box = { x: b.x, w: b.w };
+    X.box = { x: b.x, w: b.w, card: c };
     X.mid = b.x + b.w / 2;
     X.v = valleyOf(b.x, b.w, innerWidth);
     X.L = { c, x0: c.l + 14, x1: c.r - 14, y: c.top - (c.cap ? 2 : 0) };
@@ -488,7 +583,7 @@ defineSeason({
     decor: { name: "the bonfire", id: "fire", min: 1 },
   },
   internals: {
-    ART, PEOPLE, RODS, STONE, FIRE, FIRE_STATES, SCENES, SCENE_OF, PLACE, BOX_W, STONE_AT, EMBERS_AFTER,
+    ART, PEOPLE, RODS, STONE, FIRE, FIRE_STATES, SCENES, SCENE_OF, PLACE, BOX_W, STONE_AT, EMBERS_AFTER, HALF, LIFT,
     REACH, STAND, UP, LOOK, SIT, WARM, plan, flight, chooseFlight, covered, valleyOf,
   },
 });
