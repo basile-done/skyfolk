@@ -1,0 +1,29 @@
+Detinjci small hours: the gifts and the cord laid on the table by lamplight | materice-rs:day,clear-night,night,rising:1,cold,-1,2027-12-19
+Detinjci dawn: the cord carried on tiptoe to those still asleep | materice-rs:day,partlycloudy,dawn,cold,0,2027-12-19
+Detinjci morning: the parents tie the children, who laugh and hold out their sweets | materice-rs:day,sunny,morning,cool,4,2027-12-19
+Detinjci afternoon: the family at rest, the cord by the sweets | materice-rs:day,sunny,afternoon,cool,4,2027-12-19
+Detinjci dusk: rest, the lamp lit | materice-rs:day,cloudy,dusk,cold,1,2027-12-19
+Detinjci evening: rest, the children asleep by the lamp | materice-rs:day,clear-night,night,rising:0,cold,-1,2027-12-19
+Materice small hours: the gifts and the cord laid on the table by lamplight | materice-rs:day,clear-night,night,rising:1,cold,-1,2027-12-26
+Materice dawn: the cord carried on tiptoe to those still asleep | materice-rs:day,partlycloudy,dawn,cold,0,2027-12-26
+Materice morning: the children tie their mother's feet, she buys her freedom; then a neighbour at the door | materice-rs:day,sunny,morning,cool,4,2027-12-26
+Materice afternoon: the meatless lunch | materice-rs:day,sunny,afternoon,cool,4,2027-12-26
+Materice dusk: rest, the lamp lit | materice-rs:day,cloudy,dusk,cold,1,2027-12-26
+Materice evening: rest, the children asleep by the lamp | materice-rs:day,clear-night,night,rising:0,cold,-1,2027-12-26
+Oci small hours: the gifts and the cord laid on the table by lamplight | materice-rs:day,clear-night,night,rising:1,cold,-1,2028-01-02
+Oci dawn: the cord carried on tiptoe to those still asleep | materice-rs:day,partlycloudy,dawn,cold,0,2028-01-02
+Oci morning: the father asleep, tied, scolds for show, laughs and gives presents | materice-rs:day,sunny,morning,cool,4,2028-01-02
+Oci afternoon: the family at rest, the cord by the sweets | materice-rs:day,sunny,afternoon,cool,4,2028-01-02
+Oci dusk: rest, the lamp lit | materice-rs:day,cloudy,dusk,cold,1,2028-01-02
+Oci evening: rest, the children asleep by the lamp | materice-rs:day,clear-night,night,rising:0,cold,-1,2028-01-02
+Materice snow: the neighbour comes in with snow on her shoulders, tied at the door | materice-rs:day,snowy,morning,freezing,-4,2027-12-26
+Materice frost: the neighbour with snow on her shoulders | materice-rs:day,sunny,morning,freezing,-9,2027-12-26
+Materice rain: the neighbour's umbrella put away at the door | materice-rs:day,rainy,morning,cool,5,2027-12-26
+Materice storm: the umbrella, the room as before | materice-rs:day,lightning-rainy,morning,mild,9,2027-12-26
+Oci snow: indoors, nothing changes | materice-rs:day,snowy,morning,freezing,-6,2028-01-02
+Detinjci rain: indoors, nothing changes | materice-rs:day,pouring,morning,cool,6,2027-12-19
+Detinjci heat: the people indoors sweat | materice-rs:day,sunny,morning,hot,33,2027-12-19
+Oci fog: indoors, nothing changes | materice-rs:day,fog,morning,cool,3,2028-01-02
+Detinjci wind: indoors, nothing changes | materice-rs:day,windy,morning,cool,5,2027-12-19
+Oci windy and warm, exceptional weather | materice-rs:day,exceptional,morning,warm,24,2028-01-02
+Real date 2030-01-06: Oci wins over Božić's lead-up | materice-rs,2030-01-06,sunny,morning

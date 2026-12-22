@@ -1,0 +1,46 @@
+{
+  "id": "materice-rs",
+  "summary": "Materice is the mothers' day of Serbian Orthodox families, on the second Sunday before Christmas (7 January). In the morning the children tie their mother's feet with a cord or a scarf, and she buys her freedom with cakes and sweets. The Sunday before, Detinjci, the parents tie the children; the Sunday after, Oci, it is the father's turn. The tying stands for the bonds of the family.",
+  "days": [
+    {
+      "match": { "part": "day", "which": 3 },
+      "title": "Detinjci, the children's Sunday",
+      "phases": { "small": "ready", "dawn": "creep", "morning": "children", "afternoon": "rest", "dusk": "rest", "night": "rest" }
+    },
+    {
+      "match": { "part": "day", "which": 2 },
+      "title": "Materice, the mothers' Sunday",
+      "phases": { "small": "ready", "dawn": "creep", "morning": "mother", "afternoon": "lunch", "dusk": "rest", "night": "rest" },
+      "weather": {
+        "rain": "In rain the neighbour who calls in the morning arrives with an umbrella and puts it away at the door.",
+        "storm": "In a storm the neighbour who calls in the morning arrives with an umbrella and puts it away at the door.",
+        "snow": "In snow the neighbour who calls in the morning comes in with snow on her shoulders and is tied at the door.",
+        "freezing": "On a freezing morning the neighbour comes in with snow on her shoulders and is tied at the door."
+      }
+    },
+    {
+      "match": { "part": "day", "which": 1 },
+      "title": "Oci, the fathers' Sunday",
+      "phases": { "small": "ready", "dawn": "creep", "morning": "father", "afternoon": "rest", "dusk": "rest", "night": "rest" }
+    }
+  ],
+  "scenes": {
+    "ready": "Before dawn someone brings the cord to the table: a child with saved sweets on Detinjci, the mother with cakes and an apple on Materice, and the mother with the cord alone on Oci. The cord and the gifts are got ready beforehand; this quiet moment is the show's own.",
+    "creep": "At dawn the ones who will do the tying tiptoe with the cord towards the ones who will be tied, and stop short, not making a sound. On Materice the children get up early to do it; the tiptoe at dawn is the show's own.",
+    "children": "The parents loop a cord loosely round their children's ankles. The children laugh, hold out the sweets they saved and buy themselves free. On Detinjci the parents tie the children in the morning, and the children pay with a small treat.",
+    "mother": "The children creep up and tie their mother's feet with a loose bow. She looks surprised, they wish her a happy feast, and she buys her freedom with cakes, sweets and an apple she has ready. A neighbour is tied at the door the same way and pays with cakes, as aunts and grandmothers do.",
+    "father": "The children, helped by their mother, tie their father's feet while he dozes. He scolds for show, then laughs and gives them presents to be let go. One source says fathers were best caught asleep; the chair and the parcels are the show's own.",
+    "lunch": "The mother brings a pot to the table, where bread and plain bowls wait and the family sits together. The festive lunch of Materice has no meat, because the fast before Christmas is still being kept. No dishes are recorded, so the pot and the bread are the show's own.",
+    "rest": "The cord lies on the table beside the sweets or presents while the family rests; in the evening the lamp is lit and the children doze. Nothing is recorded for these hours, so this quiet time is the show's own."
+  },
+  "weather": {
+    "hot": "In the heat the people indoors sweat a little."
+  },
+  "sources": [
+    { "publisher": "Srpska pravoslavna crkva", "title": "Посебне недеље поводом празника Рођења Христовог – Детињци, Материце, Оци", "url": "https://spc.rs/posebne-nedelje-povodom-praznika-rodjenja-hristovog-detinjci-materice-oci-4/" },
+    { "publisher": "RTS", "title": "Danas su Materice - da li znate koji su običaji", "url": "https://www.rts.rs/lat/vesti/drustvo/3791292/danas-su-materice---da-li-znate-koji-su-obicaji.html" },
+    { "publisher": "Večernje novosti", "title": "Danas su Materice, jedan od najlepših porodičnih praznika", "url": "https://www.novosti.rs/drustvo/vesti/1559738/danas-materice-jedan-najlepsih-porodicnih-praznika-ove-obicaje-treba-ispostovati-ljubav-blagostanje" },
+    { "publisher": "Wikipedia", "title": "Serbian Christmas traditions", "url": "https://en.wikipedia.org/wiki/Serbian_Christmas_traditions" },
+    { "publisher": "Telegraf", "title": "Oci: deco, ranom zorom po kanape (2 Jan 2022)", "url": "https://www.telegraf.rs/vesti/srbija/3439921-deco-ranom-zorom-po-kanape-danas-je-jedini-praznik-kada-valja-da-vas-ocevi-izgrde" }
+  ]
+}
