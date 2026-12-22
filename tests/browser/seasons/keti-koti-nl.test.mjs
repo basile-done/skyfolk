@@ -47,6 +47,25 @@ describe("Keti Koti", () => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="auntie"] [data-look="bowl"]'), null, 40000);
   }, opt(`${ID}:day`, { condition: "clear-night", phase: "night", rising: false }));
 
+  h.test("1 July, dusk: the notes rise from above the singers' heads, never on the card under them", async (p) => {
+    const r = await until(p, () => {
+      const box = (e) => e.getBoundingClientRect();
+      const figs = ["auntie", "man", "child", "neighbour"].map((n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`)).filter(Boolean)
+        .map((a) => [...a.querySelectorAll('.fr, [data-look="parasol"], [data-look="umbrella"]')].map(box).filter((b) => b.height))
+        .filter((l) => l.length).map((l) => ({ top: Math.min(...l.map((b) => b.top)), left: Math.min(...l.map((b) => b.left)), right: Math.max(...l.map((b) => b.right)) }));
+      for (const el of document.querySelectorAll("#skyfolk-show .kk-note")) {
+        const b = box(el), cx = (b.left + b.right) / 2;
+        if (!b.height || el.kkSeen) continue;
+        const mid = (g) => Math.abs((g.left + g.right) / 2 - cx), f = figs.sort((m, n) => mid(m) - mid(n))[0];
+        if (!f || b.bottom > f.top + 1) return { bad: [b.top, b.bottom, cx], fig: f || null };
+        el.kkSeen = true;
+        window.kkNotes = (window.kkNotes || 0) + 1;
+      }
+      return (window.kkNotes || 0) >= 3 && { ok: window.kkNotes };
+    }, null, 60000).then((x) => x.jsonValue());
+    assert.ok(r.ok, JSON.stringify(r));
+  }, opt(`${ID}:day`, { phase: "dusk" }));
+
   h.test("1 July, rain: an umbrella for the man, a parasol for the woman", async (p) => {
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="man"] [data-look="umbrella"]'), null, 30000);
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="auntie"] [data-look="parasol"]'), null, 30000);

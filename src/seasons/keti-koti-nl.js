@@ -134,7 +134,7 @@ function wallRows(win) {
 }
 const WINDOWS = ["day", "night", "rain", "snow", "fog"];
 const WALL = WINDOWS.map(wallRows);
-// The garland, 46 × 9, many colours strip to strip: a few strips on the table,
+// The garland, 46 × 30, many colours strip to strip: a few strips on the table,
 // hanging from one end, up.
 const STRIPS = ["p", "O", "T", "u", "C", "O", "p", "C", "u", "T"];
 function garlandRows(k) {
@@ -148,7 +148,7 @@ const GARLAND = [0, 1, 2].map(garlandRows);
 const BASKET = [["..b..b..", ".lyelbl.", "bbbbbbbb", "blblblbl", ".bbbbbb."]];
 const CLOTH = [["..y.....y...", ".yyyyuyyyyy.", "yyuyyyyyuyyy"]];
 const LEANING = [["..b.", "..n.", ".nnn", ".nin", ".nin", ".nnn", "..n.", "..b.", ".b..", ".b..", "b...", "b..."]];
-// Beads on a string, 9 × 6: one to five; and the necklace worn.
+// Beads on a string, 9 × 4: one to five; and the necklace worn.
 const BEAD_C = ["p", "O", "T", "u", "C"];
 const BEADS = [1, 2, 3, 4, 5].map((n) => { const g = grid(9, 4); hl(g, 0, 8, 2, "m"); for (let i = 0; i < n; i++) { px(g, i * 2, 1, BEAD_C[i]); px(g, i * 2, 2, BEAD_C[i]); } return out(g); });
 const NECKLACE = [["p.....C", ".O...u.", "..TOp.."]];
@@ -375,7 +375,27 @@ function steamUp(run, G, K, which, n) {
   for (let i = 0; i < n; i++) rise(run, parent, S.steam, x + (i - (n - 1) / 2) * 5, y0 + 5, { delay: i * 350, up: 16, ms: 1600, dx: (i - (n - 1) / 2) * 2 });
 }
 const fadeUp = (C, a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y - 14), opacity: 0 }], 600);
-const notes = (run, a, n) => { for (let i = 0; i < n; i++) rise(run, run.stage, sprites().note, a.x + (i % 2 ? 8 : -8), a.y - 62, { delay: i * 600, clear: true }); };
+// Notes from a singer: each starts above the figure's head and its parasol
+// or umbrella, where it stands at that moment, and rises from there; under
+// the keep-clear line the rise is shortened, and where less than 8 px is
+// left no note is drawn: a note is never moved down onto the card. Placed
+// by its transform from the stage's origin (not by left/top, as rise does),
+// so the safety net reads where it really is and does not push it down.
+function notes(run, a, n) {
+  const sp = sprites().note;
+  for (let i = 0; i < n; i++) run.later(i * 600, () => {
+    const at = actorAt(a.el), fr = a.el.querySelector(".fr");
+    if (!at || !fr) return;
+    const t0 = fr.getBoundingClientRect().top, tops = [...a.el.querySelectorAll('[data-look="parasol"], [data-look="umbrella"]')].map((e) => e.getBoundingClientRect()).filter((r) => r.height).map((r) => r.top - t0);
+    const y = Math.floor(at.top + Math.min(0, ...tops)) - 2, up = Math.min(30, Math.floor(y - sp.h - KEEP.y - 4));
+    if (up < 8) return;
+    const x = Math.round(at.x + (i % 2 ? 6 : -6) - sp.w / 2), y0 = y - sp.h, dx = Math.round((Math.random() - 0.5) * 10);
+    const el = frameEl(sp, 0, 0, 0, { cls: "kk-note" });
+    run.stage.appendChild(el);
+    run.fx(el, [{ transform: `translate(${x}px,${y0}px)`, opacity: 0 }, { transform: `translate(${x}px,${y0 - Math.min(8, up)}px)`, opacity: 1, offset: 0.25 }, { transform: `translate(${x + dx}px,${y0 - up}px)`, opacity: 0 }],
+      { duration: 1800, easing: "ease-out", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
+  });
+}
 const potAt = (G) => ({ x: G.box ? G.B.x + 66 : G.B.x + G.B.w / 2, y: G.y - (G.box ? 36 : 20) });
 
 // The walk's route: each leg runs on to its card's far end (26 px in), or
