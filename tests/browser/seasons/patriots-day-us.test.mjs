@@ -13,6 +13,11 @@ const h = harness();
 const ID = "patriots-day-us";
 const cfg = (part, wx) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, preview: { date: "2026-12-01", temperature: 10, ...wx } });
 const T_OUT = 120000;
+const over = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+// The box of the one thing sel finds in decoration id.
+const boxOf = (p, id, sel) => p.evaluate(({ id, sel }) => { const r = __rect(T.decor(id)[0].querySelector(sel)); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }, { id, sel });
+// The most degrees each element of sel turns in its swing.
+const swings = (p, sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].map((e) => Math.max(0, ...e.getAnimations().flatMap((a) => a.effect.getKeyframes()).map((k) => Math.abs(parseFloat((String(k.transform).match(/rotate\(([-\d.]+)/) || [])[1] || 0))))), sel);
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
 const seen = (p, name, timeout = 40000) => until(p, (s) => document.querySelector(s), actor(name), timeout);
 const decor = (p, id, timeout = 20000) => until(p, (id) => T.decor(id).length === 1, id, timeout);
@@ -72,6 +77,17 @@ describe("patriots-day-us, the Sunday before", () => {
     assert.ok(new Set(wave.seen).size > 1, "they wave as the drum goes by");
   }, { mode: "window", cfg: cfg("lead", { condition: "sunny", phase: "afternoon" }), timeout: T_OUT });
 
+  h.test("a snowy morning: snow on the church's roofs", async (p) => {
+    await decor(p, "church");
+    assert.equal(await count(p, "church", "img"), 2);
+  }, { mode: "window", cfg: cfg("lead", { condition: "snowy", phase: "morning", temperature: -3 }), timeout: T_OUT });
+
+  h.test("a windy night: the two lanterns swing in the steeple", async (p) => {
+    await until(p, () => document.querySelectorAll("#skyfolk-decor [data-lamp]").length === 2, null, 30000);
+    const deg = await swings(p, "#skyfolk-decor [data-lamp]");
+    assert.ok(deg.every((d) => d >= 5), deg.join());
+  }, { mode: "window", cfg: cfg("lead", { condition: "windy", phase: "night", rising: false }), timeout: T_OUT });
+
   h.test("dusk: two lanterns side by side in the steeple", async (p) => {
     await decor(p, "church");
     await until(p, () => T.decor("church")[0].querySelectorAll("[data-lamp]").length === 2, null, 15000);
@@ -91,8 +107,21 @@ describe("patriots-day-us, the Monday", () => {
     await until(p, () => __rect(T.decor("green")[0]).height > 57.9); // grown
     const [sun, folk] = await p.evaluate(() => { const g = T.decor("green")[0], box = (e) => { const r = __rect(e); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }; return [box(g.querySelector("[data-sun]")), [...g.querySelectorAll("[data-person]")].map(box)]; });
     const mid = (sun.l + sun.r) / 2;
-    assert.ok(sun.r - sun.l >= 48 && sun.b - sun.t >= 24, "a sun of some size");
-    for (const f of folk) assert.ok(f.r <= mid + 4 - 18 || f.l >= mid - 4 + 18, `nobody stands before the sun: ${JSON.stringify([sun, f])}`);
+    assert.ok(sun.r - sun.l >= 28 && sun.b - sun.t >= 28, "a sun of some size");
+    for (const f of folk) assert.ok(f.r <= sun.l + 4, `it is beyond everybody, never between them: ${JSON.stringify([sun, f])}`);
+    // over the hills, which are drawn before it; it neither moves nor changes
+    const hills = await boxOf(p, "green", "[data-hills]"), grass = await boxOf(p, "green", "[data-grass]");
+    assert.ok(sun.t < hills.t - 8 && sun.b < grass.t && mid > hills.l && mid < hills.r, JSON.stringify([sun, hills, grass]));
+    const still = await p.evaluate(() => { const g = T.decor("green")[0], s = g.querySelector("[data-sun]"); return { after: !!(s.compareDocumentPosition(g.querySelector("[data-hills]")) & 4), moves: s.getAnimations().length, glows: g.querySelectorAll(".glow").length }; });
+    assert.deepEqual(still, { after: true, moves: 0, glows: 0 });
+    // the figures in long coats: the same two pictures facing each way, nothing else on them
+    const coats = await p.evaluate(() => [...T.decor("green")[0].querySelectorAll('[data-person="coat"]')].map((e) => ({ n: e.querySelectorAll("img").length, src: e.querySelector("img").src, left: e.innerHTML.includes("scaleX(-1)") })));
+    assert.ok(coats.every((c) => c.n === 1));
+    const side = (left) => coats.filter((c) => c.left === left).map((c) => c.src).sort();
+    assert.equal(side(true).length, 2);
+    assert.deepEqual(side(true), side(false), "the two sides are not told apart");
+    // breath from the crowd (small white puffs in the green's group)
+    await until(p, () => { const g = T.decor("green")[0], G = __rect(g); return [...g.parentElement.children].some((e) => { if (e === g || e.contains(g)) return false; const r = __rect(e); return r.width > 0 && r.width < 12 && r.left > G.left && r.right < G.right; }); }, null, 15000);
     // the neighbour who arrives comes up to the crowd's near end and stands there
     const { D, A } = await pass(p, "neighbour", "green"), end = A[0][A[0].length - 1];
     assert.ok(Math.abs(end.b - D.b) < 4 && Math.abs((end.l + end.r) / 2 - D.l) < 30, JSON.stringify([D, end]));
@@ -108,6 +137,15 @@ describe("patriots-day-us, the Monday", () => {
     await decor(p, "green");
     assert.ok((await count(p, "green", "[data-umbrella]")) >= 3);
   }, { mode: "window", cfg: cfg("day", { condition: "rainy", phase: "dawn" }), timeout: T_OUT });
+
+  h.test("dawn in the snow: snow on every head, on the hills and the grass, no sun", async (p) => {
+    await decor(p, "green");
+    const g = await p.evaluate(() => { const g = T.decor("green")[0]; return { heads: [...g.querySelectorAll("[data-person]")].map((e) => e.querySelectorAll("img").length), hills: new DOMMatrixReadOnly(g.querySelector("[data-hills] img").style.transform).m41 }; });
+    assert.ok(g.heads.length >= 10 && g.heads.every((n) => n === 2), g.heads.join());
+    assert.ok(g.hills < 0);
+    assert.equal(await count(p, "green", '[data-grass="frost"]'), 1);
+    assert.equal(await count(p, "green", "[data-sun]"), 0);
+  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "dawn", temperature: -3 }), timeout: T_OUT });
 
   const CALLING = `(els, D, box) => {
     const e = els[0], c = e.querySelector('[data-look="call"]');
@@ -125,9 +163,13 @@ describe("patriots-day-us, the Monday", () => {
     }
     assert.equal(Math.max(...calls.map((c) => c.open)), 2, "both doors open");
   };
+  // From his coming to his going he never touches the table or its sitters.
+  const ridesClear = (A, table) => { for (const b of A[0]) assert.ok(!over(b, table), `clear of the table all the way: ${JSON.stringify([table, b])}`); };
   h.test("morning: the rider calls beside the doors, they open; then a guest at the breakfast, and the fife and drum", async (p) => {
     await decor(p, "table");
-    callsAtTheDoors(await pass(p, "rider", "doors", CALLING));
+    const ride = await pass(p, "rider", "doors", CALLING);
+    callsAtTheDoors(ride);
+    ridesClear(ride.A, await boxOf(p, "table", "[data-table]"));
     const guest = await pass(p, "neighbour", "table", '(els, D, box) => ("sfIndoor" in els[0].dataset ? box(els[0]) : null)');
     assert.ok(guest.seen.length > 20, "he stops at the table");
     for (const b of guest.seen) { const gap = Math.max(guest.D.l - b.r, b.l - guest.D.r); assert.ok(gap > -4 && gap < 20, `at its end: ${JSON.stringify([guest.D, b])}`); }
@@ -135,9 +177,22 @@ describe("patriots-day-us, the Monday", () => {
     await seen(p, "drummer");
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: 200000 });
 
+  h.test("a rainy morning: the parade first, the fife and drum before three figures in long coats, who have umbrellas and nothing else; it keeps off the table and the doors", async (p) => {
+    await decor(p, "table");
+    const { A, seen: worn } = await pass(p, "company", "doors", `(els) => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="fifer"], #skyfolk-show [data-sf-actor="drummer"]')].length + "|" + els.map((e) => [...e.querySelectorAll("[data-look]")].map((q) => q.dataset.look).sort().join("+")).join()`);
+    assert.equal(A.length, 3);
+    assert.ok(worn.includes("2|umbrella,umbrella,umbrella"), [...new Set(worn)].join(" "));
+    assert.ok(worn.every((w) => /^\d\|(umbrella|,)*$/.test(w)), [...new Set(worn)].join(" "));
+    for (const thing of [await boxOf(p, "table", "[data-table]"), await boxOf(p, "doors", '[data-door="0"]'), await boxOf(p, "doors", '[data-door="1"]')]) {
+      for (const L of A) for (const b of L) assert.ok(!(over(b, thing) && Math.abs(b.b - thing.b) < 4), JSON.stringify([thing, b]));
+    }
+  }, { mode: "window", cfg: cfg("day", { condition: "rainy", phase: "morning" }), timeout: T_OUT });
+
   h.test("morning on a phone: the rider stops beside the doors too", async (p) => {
     await decor(p, "table");
-    callsAtTheDoors(await pass(p, "rider", "doors", CALLING));
+    const ride = await pass(p, "rider", "doors", CALLING);
+    callsAtTheDoors(ride);
+    ridesClear(ride.A, await boxOf(p, "table", "[data-table]"));
   }, { mode: "window", viewport: { width: 390, height: 800 }, cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: T_OUT });
 
   h.test("afternoon: runners stream past onlookers with cups, who cheer while they pass", async (p) => {
@@ -151,10 +206,47 @@ describe("patriots-day-us, the Monday", () => {
     await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="runner"]') && [...document.querySelectorAll("#skyfolk-decor [data-onlooker] img")].every((i) => new DOMMatrixReadOnly(i.style.transform).m41 === 0), null, 8000); // at rest once they are gone
   }, { mode: "window", cfg: cfg("day", { condition: "partlycloudy", phase: "afternoon" }), timeout: T_OUT });
 
-  h.test("afternoon in the heat: a fourth onlooker", async (p) => {
+  h.test("afternoon in the heat: a fourth onlooker, each with a second cup", async (p) => {
     await decor(p, "cups");
     assert.equal(await count(p, "cups", "[data-onlooker]"), 4);
+    const { seen: frames } = await pass(p, "runner", "cups", '() => [...document.querySelectorAll("#skyfolk-decor [data-onlooker]")].map((e) => { const i = e.querySelector("img"); return Math.round(-new DOMMatrixReadOnly(i.style.transform).m41 / e.getBoundingClientRect().width); }).join()');
+    const all = new Set(frames.join().split(","));
+    assert.deepEqual([...all].sort(), ["2", "3"], "the frames with two cups, at rest and cheering");
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "afternoon", temperature: 32 }), timeout: T_OUT });
+
+  // The runner's own pace, px a second, from its walk along a card.
+  const pace = async (p) => {
+    await decor(p, "cups");
+    await seen(p, "runner");
+    return p.evaluate(async () => {
+      let best = 0;
+      await T.until(() => {
+        for (const e of document.querySelectorAll('#skyfolk-show [data-sf-actor="runner"]')) for (const a of e.getAnimations()) {
+          const k = a.effect.getKeyframes().map((f) => f.transform && f.transform !== "none" ? new DOMMatrixReadOnly(f.transform) : null);
+          if (k.length === 2 && k[0] && k[1] && k[0].m42 === k[1].m42 && k[0].m41 !== k[1].m41) best = (Math.abs(k[1].m41 - k[0].m41) * 1000) / a.effect.getTiming().duration;
+        }
+        return best;
+      }, 30000);
+      return best;
+    });
+  };
+  h.test("afternoon in a storm: the runners hurry, the onlookers have umbrellas", async (p) => {
+    const v = await pace(p);
+    assert.ok(v > 150 && v < 190, `${v}`); // 112 in calm weather
+    assert.equal(await count(p, "cups", "[data-umbrella]"), 3);
+  }, { mode: "window", cfg: cfg("day", { condition: "lightning-rainy", phase: "afternoon" }), timeout: T_OUT });
+
+  h.test("a foggy night: the glow of the lanterns in the hand is wider", async (p) => {
+    await seen(p, "vigil");
+    assert.equal(await p.evaluate(() => parseFloat(document.querySelector('#skyfolk-show [data-sf-actor="vigil"] .glow').style.width)), 50); // 38 without fog
+  }, { mode: "window", cfg: cfg("day", { condition: "fog", phase: "night", rising: false }), timeout: T_OUT });
+
+  h.test("a snowy night: snow on the bridge and the walkers' heads", async (p) => {
+    await decor(p, "bridge");
+    assert.equal(await count(p, "bridge", "img"), 2);
+    await seen(p, "vigil");
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="vigil"] [data-look="snow"]').length > 0), true);
+  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "night", rising: false, temperature: -3 }), timeout: T_OUT });
 
   // [the lantern's most degrees of swing, px from the umbrella's shaft (none: null)] of each walker
   const LAMPS = `(els) => els.map((e) => {
