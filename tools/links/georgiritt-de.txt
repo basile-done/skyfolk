@@ -1,0 +1,12 @@
+Morning: led horse, riders, team and wagon climb the path past the church, the priest at the door | georgiritt-de:day,sunny,morning,9
+Morning, second look: the column on the hill | georgiritt-de:day,partlycloudy,morning,8
+Morning, snow: white hill, blankets, snow on hats, a slower climb | georgiritt-de:day,snowy,morning,-4
+Morning, rain: blankets on the horses, an umbrella for the man on foot | georgiritt-de:day,rainy,morning,6
+Morning, fog: the lantern and the lit church window | georgiritt-de:day,fog,morning,3
+Afternoon: the dancers come as a sword chain and close into a ring | georgiritt-de:day,sunny,afternoon,11
+Afternoon, rain: the dancers under the arcades | georgiritt-de:day,rainy,afternoon,7
+Afternoon, snow: snow on the dancers' hats | georgiritt-de:day,snowy,afternoon,-2
+Dawn: two people put flowers in the horses' manes | georgiritt-de:day,sunny,dawn,rising,4
+Dusk: the horses led home, the church window lit | georgiritt-de:day,partlycloudy,dusk,7
+Evening: one last horse led home with a lantern | georgiritt-de:day,clear-night,night,rising:0,4
+Small hours: a horse dozes, the church on its hill | georgiritt-de:day,clear-night,night,rising,-5
