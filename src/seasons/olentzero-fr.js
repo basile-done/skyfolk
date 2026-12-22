@@ -38,6 +38,7 @@ const OZ_PAL = {
   D: "#5f4129", U: "#47301d", // timber
   S: "#8f9096", N: "#6d6e75", // stone
   Q: "#ffb347", // lamplight
+  g: "#9fb3bf", // a window pane by day
   E: "#c9702f", // a note of the song
   A: "#cfd2d8", // ash, smoke
   m: "#5f7360", I: "#4a5c4d", q: "#788b72", // the mountain
@@ -104,7 +105,7 @@ const KLEGS = [
 const KARMS = {
   down: [["c", 5, 9], ["c", 5, 10], ["s", 5, 11]], knock: [["c", 7, 8], ["c", 8, 8], ["c", 9, 7], ["s", 10, 7], ["s", 11, 7]],
   stuff: [["c", 7, 9], ["c", 8, 9], ["c", 9, 10], ["s", 10, 10], ["y", 11, 10], ["y", 11, 9], ["Y", 10, 11]],
-  up: [["c", 8, 7], ["c", 9, 6], ["c", 9, 5], ["s", 9, 4]], cheer: [["c", 8, 7], ["c", 9, 6], ["s", 10, 5], ["c", 3, 8], ["c", 2, 7], ["s", 1, 6]],
+  up: [["c", 9, 7], ["c", 10, 6], ["c", 10, 5], ["c", 10, 4], ["c", 10, 3], ["s", 10, 2]], cheer: [["c", 8, 7], ["c", 9, 6], ["s", 10, 5], ["c", 3, 8], ["c", 2, 7], ["s", 1, 6]],
 };
 function kidFrame(k, legs, arm, mouth, basket) {
   const g = grid(k.big ? 14 : 12, k.big ? 19 : 17), [P, H, V] = pen(g), e = k.big ? 2 : 0;
@@ -235,8 +236,9 @@ const PUFFS = [[".AA..", "AAAA.", "AAAA.", ".AA..", "....."], [".AA..", "AAAA.",
 // A house of the village, 40 x 38: a tiled roof, a whitewashed wall with
 // timber, the door on the left. Frames: 0 shut, a window lit; 1 shut, dark
 // (asleep); 2 open with the householder; 3 the householder's hand out. 4-7
-// the same with snow on the roof.
-function houseFrame(f, snow) {
+// the same with snow on the roof, 8-15 all of them with the window unlit, by
+// day.
+function houseFrame(f, snow, day) {
   const g = grid(40, 38), [P, H, V] = pen(g);
   V(31, 2, 7, "N"); V(32, 2, 7, "S"); H(30, 33, 1, "S");
   for (let y = 4; y <= 12; y++) { const w = Math.min(19, 4 + (y - 4) * 2); H(19 - w, 20 + w, y, y % 2 ? "R" : "V"); }
@@ -244,7 +246,7 @@ function houseFrame(f, snow) {
   H(2, 37, 13, "D"); V(2, 13, 35, "D"); V(37, 13, 35, "D"); V(21, 14, 35, "U"); H(22, 36, 16, "D");
   H(1, 38, 36, "S"); H(1, 38, 37, "N");
   // the window
-  H(24, 34, 19, "D"); for (let y = 20; y <= 27; y++) H(25, 33, y, f === 1 ? "O" : "Q"); V(29, 20, 27, "D"); H(25, 33, 23, "D"); H(24, 34, 28, "D"); V(24, 19, 28, "D"); V(34, 19, 28, "D");
+  H(24, 34, 19, "D"); for (let y = 20; y <= 27; y++) H(25, 33, y, f === 1 ? "O" : day ? "g" : "Q"); V(29, 20, 27, "D"); H(25, 33, 23, "D"); H(24, 34, 28, "D"); V(24, 19, 28, "D"); V(34, 19, 28, "D");
   // the door
   H(5, 18, 14, "D"); V(5, 14, 35, "D"); V(18, 14, 35, "D");
   if (f < 2) { for (let y = 15; y <= 35; y++) H(6, 17, y, "X"); V(9, 15, 35, "U"); V(13, 15, 35, "U"); P(15, 26, "y"); }
@@ -259,8 +261,8 @@ function houseFrame(f, snow) {
   if (snow) { H(30, 33, 0, "n"); for (let y = 4; y <= 12; y++) { const w = Math.min(19, 4 + (y - 4) * 2); P(19 - w, y - 1, "n"); P(19 - w + 1, y - 1, "n"); P(20 + w, y - 1, "n"); P(20 + w - 1, y - 1, "n"); } H(15, 24, 3, "n"); }
   return out(g);
 }
-const HOUSE = [0, 1].flatMap((snow) => [0, 1, 2, 3].map((f) => houseFrame(f, snow)));
-const DOOR_X = 12; // the door's middle, art px from the house frame's left
+const HOUSE = [0, 1].flatMap((day) => [0, 1].flatMap((snow) => [0, 1, 2, 3].map((f) => houseFrame(f, snow, day))));
+const houseLook = (P) => (P.snow ? 4 : 0) + (P.lamp ? 0 : 8);
 
 // The mountain, 68 x 42: two shoulders and a summit, a charcoal burner's stack
 // (an earth-covered heap, smoke from its top) on the left one, and the path
@@ -516,7 +518,7 @@ function note(run, a, x, y) {
 // mountain's right edge on the bottom of the screen, which they keep clear of.
 // → false when a halt or the window's end cut it short.
 async function round(run, ctx, P, right = 0) {
-  const S = sprites(), look = LOOKS.of(ctx), snow = P.snow ? 4 : 0, shut = snow;
+  const S = sprites(), look = LOOKS.of(ctx), shut = houseLook(P);
   const H = await place(run, "etxe", S.house, { zone: "top-right", minW: 250, room: 78, data: { f: shut }, inset: 14, from: right && right + 160 });
   if (!H) return false;
   H.set(shut);
@@ -532,7 +534,7 @@ async function round(run, ctx, P, right = 0) {
       await $(C.wait(250));
       for (let i = 0; i < 2; i++) { C.pose(kn, KF.knock, 1); await $(C.wait(260)); C.pose(kn, KF.stand, 1); await $(C.wait(200)); }
       await $(C.wait(P.hurry ? 100 : 500));
-      H.set(snow + 2);
+      H.set(shut + 2);
       const beats = P.hurry ? 4 : 9;
       for (let i = 0; i < beats; i++) {
         C.pose(kn, i % 2 ? KF.stand : KF.sing, 1); C.pose(lit, i % 2 ? LF.sing : LF.stand, 1);
@@ -540,14 +542,14 @@ async function round(run, ctx, P, right = 0) {
         await $(C.wait(360));
       }
       C.pose(kn, KF.stand, 1); C.pose(lit, LF.stand, 1);
-      H.set(snow + 3);
+      H.set(shut + 3);
       await $(C.wait(400));
       // from the householder's hand into the basket
       const gift = (run.ozGift = (run.ozGift || 0) + 1) % 2 ? S.bread : S.coin;
       const hand = { x: H.x + 4, y: y - 22 }, basket = { x: kx + 7, y: y - 12 };
       await $(C.toss(gift, 0, hand, basket, 12, 650, { attrs: "data-sf-gift" }));
-      wearFrame(kn.el, S.bread, 16, 19, "food", 0);
-      H.set(snow + 2);
+      wearFrame(kn.el, gift, gift === S.coin ? 20 : 16, 19, "food", 0);
+      H.set(shut + 2);
       C.pose(kn, KF.cheer, 1); C.pose(lit, LF.sing, 1);
       await $(C.wait(P.hurry ? 300 : 800));
       C.pose(kn, KF.stand, 1); C.pose(lit, LF.stand, 1);
@@ -566,7 +568,7 @@ async function round(run, ctx, P, right = 0) {
 // Dusk: the round goes on with the lamp while, high up, he starts down. A
 // halted round stops him too: both go on in the next sequence.
 async function dusk(run, ctx, P) {
-  const H = stand(run, "etxe", sprites().house, { zone: "top-right", minW: 250, room: 78, data: { f: P.snow ? 4 : 0 }, inset: 14 });
+  const H = stand(run, "etxe", sprites().house, { zone: "top-right", minW: 250, room: 78, data: { f: houseLook(P) }, inset: 14 });
   if (!(await boxed(run, H))) return false;
   const M = await hill(run, P);
   if (!M) return false;
@@ -608,10 +610,10 @@ async function stuff(run, ctx, P) {
         await tuck(4);
         C.pose(b, KF.stand, -1);
         C.pose(a, KF.up, 1);
-        const beret = wearFrame(a.el, S.beret, 10, 2, "beret", 0);
+        const beret = wearFrame(a.el, S.beret, 12, -3, "beret", 0);
         await $(C.wait(900));
         beret.remove();
-        await $(C.toss(S.beret, 0, { x: a.x + 10, y: a.y - 24 }, { x: M.x + 24, y: y - S.making.h + 16 }, 18, 800, { attrs: "data-sf-beret" }));
+        await $(C.toss(S.beret, 0, { x: a.x + 10, y: a.y - 34 }, { x: M.x + 24, y: y - S.making.h + 16 }, 18, 800, { attrs: "data-sf-beret" }));
         diaryMark(D, "beret");
         M.set(over + 2);
         await $(C.wait(300));
@@ -716,5 +718,5 @@ defineSeason({
     actor: { name: "the child who knocks", select: '[data-sf-actor="knocker"]' },
     decor: { name: "the house", id: "etxe", min: 1 },
   },
-  internals: { ART, sprites, SCENES, BY_CELL, sceneOf, plan, KF, LF, OLEN, BODY, LITTER, MAKING, HOUSE, MOUNTAIN, PATH, DOOR_X, SMOKE_AT, FAR, KIDS, BEARERS, BEARER_AT, LITTER_SNOW, farLook },
+  internals: { ART, sprites, SCENES, BY_CELL, sceneOf, plan, KF, LF, OLEN, BODY, LITTER, MAKING, HOUSE, MOUNTAIN, PATH, houseLook, SMOKE_AT, FAR, KIDS, BEARERS, BEARER_AT, LITTER_SNOW, farLook },
 });

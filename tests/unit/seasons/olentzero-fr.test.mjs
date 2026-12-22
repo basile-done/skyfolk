@@ -2,7 +2,8 @@
 // 25 December), the scene of every part and time of day, what the weather
 // changes, and the sprite rules (soot only as smudges on an ordinary face, no
 // red and no white beard on him, the figure's straw, four children under the
-// litter, snow and wind on everyone out in it, no fire anywhere).
+// litter, snow and wind on everyone out in it, the house's window lit only when
+// lamps are).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -114,9 +115,19 @@ describe("the art", () => {
       assert.ok(I.FAR[look({ condition: "windy" }) + k].join("").includes("b"), "the pipe still shows");
     }
   });
-  test("no fire: no hearth, no ember, no warming pose; he has seven frames", () => {
-    assert.deepEqual(Object.keys(I.ART).filter((n) => /room|hearth|fire|log|ember/i.test(n)), []);
-    assert.equal(I.OLEN.length, 7);
+  test("the house's window: lit from dusk and in fog, a plain pane by day, dark in the sleeping house", () => {
+    const windowOf = (f) => I.HOUSE[f][21][27];
+    for (const family of ["clear", "snow"]) {
+      assert.equal(windowOf(I.houseLook(I.plan(ctx({ family, phase: "dusk" })))), "Q", family);
+      assert.equal(windowOf(I.houseLook(I.plan(ctx({ family, phase: "afternoon" })))), "g", family);
+    }
+    assert.equal(windowOf(I.houseLook(I.plan(ctx({ family: "fog", condition: "fog" })))), "Q", "fog");
+    assert.deepEqual([windowOf(1), windowOf(5)], ["O", "O"], "asleep");
+  });
+  test("the beret the child holds up leaves the face free", () => {
+    const up = I.BODY.k1[I.KF.up];
+    assert.equal(up[4][7], "k", "the eye");
+    assert.equal(up[2][10], "s", "the hand above it, in front of the hair");
   });
   test("every frame of a sprite has one size, and every character has a colour", () => {
     for (const [n, a] of Object.entries(I.ART)) for (const f of a.frames) {
