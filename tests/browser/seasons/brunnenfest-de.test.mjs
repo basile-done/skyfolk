@@ -89,14 +89,16 @@ describe("Brunnenfest", () => {
   h.test("rain at night: hooded lamps, the gateway, umbrellas", async (p) => {
     await install(p);
     await until(p, () => !!T.decor("brunnen-bogen")[0], null, 20000);
+    assert.ok(await p.evaluate(() => __founts().every((b) => b.querySelectorAll("[data-lamp] [data-hood] img").length === 6)), "a hood on every lamp");
     await band(p);
     await until(p, () => __seen("neighbour").some((a) => a.querySelector('[data-look="umbrella"]')), null, 40000);
   }, { ...wide, cfg: cfg("day", { ...EVENING, condition: "rainy" }) });
 
-  h.test("heat: the water runs fuller", async (p) => {
+  h.test("heat: the water runs fuller, and it splashes as hands are cooled at the basin", async (p) => {
     await install(p);
     await until(p, () => __founts().length >= 1, null, 20000);
     assert.ok(await p.evaluate(() => __founts().every((b) => b.querySelector("[data-water]").dataset.water === "full")));
+    await until(p, () => [...document.querySelectorAll("#skyfolk-show .pt")].some((e) => e.style.background.replace(/\s/g, "") === "rgb(154,208,255)"), null, 60000);
   }, { ...wide, cfg: cfg("day", { condition: "sunny", phase: "afternoon", temperature: 33 }) });
 
   h.test("a phone: a fountain on its card, the musicians apart and beside it", async (p) => {

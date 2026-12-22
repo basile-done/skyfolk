@@ -39,15 +39,16 @@ describe("Brunnenfest's day", () => {
   });
   test("opened with nothing remembered: the dressing by the hour, stage 3 at dusk with the lamps still dark, lit in the evening", () => {
     assert.deepEqual(cells().map((c) => I.plan(c).stage), [0, 0, 1, 2, 3, 3]);
-    assert.deepEqual(cells().map((c) => I.plan(c).lit), [false, false, false, false, false, true]);
-    assert.equal(I.plan(cells()[4], { lit: true }).lit, true);
+    assert.deepEqual(cells().map((c) => I.plan(c).lit), [0, 0, 0, 0, 0, 6]);
+    assert.deepEqual(cells().map((c) => I.plan(c).set), [0, 0, 0, 0, 6, 6]);
+    assert.equal(I.plan(cells()[4], { lit: 6 }).lit, 6);
   });
   test("the dressing only grows through Saturday, whatever is remembered", () => {
     let seen = {}, last = 0;
     for (const c of cells()) {
       const p = I.plan(c, seen);
       assert.ok(p.stage >= last && p.goal >= p.stage, p.scene);
-      seen = { stage: p.goal, lit: p.lit || p.scene === "lighting" };
+      seen = { stage: p.goal, set: p.goal >= 3 ? 6 : 0, lit: p.scene === "lighting" ? 6 : p.lit };
       last = p.goal;
     }
     assert.equal(I.plan(cells()[1], { stage: 2 }).stage, 2, "a change of hour keeps what was seen");
@@ -55,8 +56,19 @@ describe("Brunnenfest's day", () => {
   test("Sunday: dressed all day, the lamps lit only in the night left from Saturday, out once seen put out", () => {
     const P = cells({ part: "after" }).map((c) => I.plan(c));
     assert.deepEqual(P.map((p) => p.stage), [3, 3, 3, 3, 3, 3]);
-    assert.deepEqual(P.map((p) => p.lit), [true, true, false, false, false, false]);
-    assert.equal(I.plan(cells({ part: "after" })[1], { out: true }).lit, false);
+    assert.deepEqual(P.map((p) => p.lit), [6, 6, 0, 0, 0, 0]);
+    assert.equal(I.plan(cells({ part: "after" })[1], { out: 6 }).lit, 0);
+  });
+  test("a scene halted half-way: the next goes on from what was seen, nothing goes back", () => {
+    const [, , , afternoon, dusk] = cells(), dawn = cells({ part: "after" })[1];
+    // the wreath on and two lamps set, then the window ends
+    const set = I.plan(afternoon, { stage: 3, set: 2 });
+    assert.deepEqual([set.stage, set.set, set.lit], [3, 2, 0]);
+    // three lamps lit at dusk, then a scroll
+    const lit = I.plan(dusk, { stage: 3, set: 6, lit: 3 });
+    assert.deepEqual([lit.stage, lit.set, lit.lit], [3, 6, 3]);
+    // two lamps put out at dawn on Sunday, then a halt: the four still lit stay lit
+    assert.equal(I.plan(dawn, { out: 2 }).lit, 4);
   });
   test("weather: the water always runs, fuller in heat; hoods and a gateway in the wet; a shorter serenade and haste in a storm", () => {
     for (const family of ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"]) assert.equal(I.plan(ctx({ family })).water, "soft", family);

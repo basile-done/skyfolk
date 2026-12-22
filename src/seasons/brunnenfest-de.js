@@ -16,7 +16,7 @@ const BF_PAL = {
 const FW = 40, FH = 36; // the fountain's art; painted it is 84 × 76 px
 const BOX_W = (FW + 2) * 2, BOX_H = (FH + 2) * 2;
 const FLOWERS = ["r", "y", "m", "n"], FLOWERS_B = ["y", "n", "r", "u"];
-// stage 0 bare, 1 the green garland, 2 flowers, 3 the wreath (B: a ball of flowers) on the pillar
+// stage 0 bare, 1 the green garland, 2 flowers, 3 the wreath on the pillar (B: in other colours)
 function fountainArt(stage, b) {
   const g = grid(FW, FH), [P, H] = pen(g), cols = b ? FLOWERS_B : FLOWERS;
   for (let y = 8; y <= 23; y++) { H(18, 21, y, "Z"); P(21, y, "z"); }
@@ -39,9 +39,9 @@ function fountainArt(stage, b) {
   if (stage >= 3) {
     for (let y = 0; y <= 9; y++) for (let x = 14; x <= 25; x++) {
       const r = Math.hypot(x - 19.5, y - 4.5);
-      if (r > 5.1 || (!b && r < 3)) continue;
+      if (r > 5.1 || r < 3) continue;
       const k = (x * 3 + y * 5) % 7;
-      P(x, y, k < 4 && (b || (x + y) % 2 === 0) ? cols[k] : r > 3.9 ? "G" : "e");
+      P(x, y, k < 4 && (x + y) % 2 === 0 ? cols[k] : r > 3.9 ? "G" : "e");
     }
   }
   if (stage < 3) { // tubs of cut flowers waiting at the foot
@@ -72,7 +72,13 @@ function waterArt(f, full) {
 const WATER = [0, 1, 2].map((f) => waterArt(f, false)).concat([0, 1, 2].map((f) => waterArt(f, true)));
 const LAMP = [[".i.", "igi", "igi", "iii"], [".y.", "yny", "yyy", "iii"]]; // set but dark, lit
 const HOOD = [["..ggg..", ".g...g.", "g.....g"]];
-const SNOWCAP = (() => { const g = grid(FW, FH), [P, H] = pen(g); H(17, 22, 0, "n"); P(16, 1, "n"); P(23, 1, "n"); H(5, 14, 25, "n"); H(25, 34, 25, "n"); H(7, 13, 22, "n"); H(26, 32, 22, "n"); return [out(g)]; })();
+// snow on the top of each stage (the pillar's cap, or the wreath) and on the rim: frames 0–3, B's 4–7
+const SNOWCAP = FOUNT.concat(FOUNT_B).map((f) => {
+  const g = grid(FW, FH), [P, H] = pen(g);
+  for (let x = 14; x <= 25; x++) { const y = f.findIndex((row) => row[x] !== "."); if (y >= 0 && y < 12) P(x, Math.max(0, y - 1), "n"); }
+  H(5, 14, 25, "n"); H(25, 34, 25, "n"); H(7, 13, 22, "n"); H(26, 32, 22, "n");
+  return out(g);
+});
 const ICE = (() => { const g = grid(FW, FH), [P] = pen(g); for (const x of [8, 11, 17, 23, 29, 32]) { P(x, 26, "g"); P(x, 27, "g"); if (x % 2) P(x, 28, "n"); } return [out(g)]; })();
 const RIBBON = [["ee.", ".e.", ".r.", "..e", ".e.", ".y."]];
 const ARCH = (() => {
@@ -185,7 +191,8 @@ const CAST = {
   nb: ["neighbour"], nbBasket: ["neighbour", "basket"], nbCoil: ["neighbour", "coil"], nbWreath: ["neighbour", "wreath"], nbCan: ["neighbour", "can"],
   hp: ["helper"], hpCoil: ["helper", "coil"], hpCrate: ["helper", "crate"],
   singer: ["singer", "sheet"], guitarist: ["guitarist", "guitar"], guitarCased: ["guitarist", "case"], accordionist: ["accordionist", "accordion"],
-  woman: ["woman"], walker: ["walker"], elder: ["elder", "stick"], parent: ["parent"],
+  woman: ["woman"], wmCoil: ["woman", "coil"], wmBasket: ["woman", "basket"], wmWreath: ["woman", "wreath"], wmCrate: ["woman", "crate"],
+  walker: ["walker"], elder: ["elder", "stick"], parent: ["parent"],
 };
 const FIGS = { ...Object.fromEntries(Object.entries(CAST).map(([k, [w, i]]) => [k, frames9((p) => person(w, p, i))])), child: frames9(child) };
 const headAt = (k) => (f) => (f.some((r) => r.includes("s")) ? (k === "child" ? [2, 5, 7] : [3, 7, 10]) : null);
@@ -207,14 +214,16 @@ const DAY_SCENES = ["bring", "greens", "flowers", "lamps", "lighting", "serenade
 const AFTER_SCENES = ["homeward", "snuff", "fresh", "visit", "evening-walk", "quiet"];
 const FLOOR = [0, 0, 1, 2, 3, 3], GOAL = [0, 1, 2, 3, 3, 3]; // the dressing on Saturday, by the time of day
 const sceneOf = (ctx) => (ctx.part === "after" ? AFTER_SCENES : DAY_SCENES)[cell(ctx)];
-// seen: what the date has seen ({ stage, lit, out })
+// seen: what the date has seen, each marked the moment it is seen: { stage, set,
+// lit, out } (set, lit and out count the lamps set, lit at dusk and put out at dawn)
 function plan(ctx, seen = {}) {
   const after = ctx.part === "after", at = cell(ctx), scene = sceneOf(ctx);
   const f = ctx.family, rain = f === "rain" || f === "storm" || f === "exceptional", wild = WILD(f);
   const floor = after ? 3 : FLOOR[at], stage = Math.max(floor, seen.stage || 0);
   return {
     scene, stage, goal: Math.max(stage, after ? 3 : GOAL[at]),
-    lit: after ? (at === 0 || (at === 1 && !seen.out)) : at === 5 || (at === 4 && !!seen.lit),
+    set: stage < 3 ? 0 : after || at >= 4 ? 6 : Math.min(6, seen.set || 0),
+    lit: after ? (at === 0 ? 6 : at === 1 ? Math.max(0, 6 - (seen.out || 0)) : 0) : at === 5 ? 6 : at === 4 ? Math.min(6, seen.lit || 0) : 0,
     water: ctx.band === "hot" ? "full" : "soft", cool: ctx.band === "hot",
     hoods: rain, arch: rain, wind: windOf(ctx), snow: f === "snow", ice: ctx.band === "freezing", fog: f === "fog",
     haste: wild ? LOOKS.HURRY : 1, first: wild ? 4000 : 6500, second: wild ? 3000 : 4500,
@@ -278,30 +287,35 @@ const entryX = (card, s, x) => (s === "left" ? Math.max(Math.min(x, card.l + HW)
 
 // ---- the fountains
 const LAMP_AT = [6, 10, 14, 23, 27, 31]; // art x of the six lamps along the rim
-function fountainHtml(S, D, b) {
-  const sp = b ? S.fountB : S.fount, on = D.stage >= 3;
-  let h = `<div data-body="${D.stage}">${frameHtml(sp, D.stage)}</div><div data-water="${D.water}">${frameHtml(S.water, D.water === "full" ? 3 : 0, 2, 2)}</div>`;
-  if (on) h += [[2, -1], [76, 1]].map(([x, d]) => `<div data-ribbon="${d}">${frameHtml(S.ribbon, 0, d < 0 ? 24 : 52, 14, { flip: d < 0 })}</div>`).join("");
-  if (D.snow) h += frameHtml(S.snow, 0, 2, 2);
-  if (D.ice) h += frameHtml(S.ice, 0, 2, 2);
-  if (on) {
-    for (let i = 0; i < D.set; i++) {
-      const x = (LAMP_AT[i] + 1) * 2, y = 44, lit = i < D.lit ? 1 : 0, r = D.fog ? 15 : 10;
-      h += `<div data-lamp="${i}" data-lit="${lit}">${frameHtml(S.lamp, 0, x, y)}`
-        + `<div class="on" style="position:absolute;left:0;top:0;opacity:${lit}">`
-        + `<div style="position:absolute;left:${x + 3 - r}px;top:${y + 4 - r}px;width:${2 * r}px;height:${2 * r}px;border-radius:50%;background:radial-gradient(rgba(255,196,70,.7),rgba(255,160,40,.25) 55%,rgba(255,160,40,0) 72%)"></div>`
-        + `${frameHtml(S.lamp, 1, x, y)}</div>${D.hoods ? frameHtml(S.hood, 0, x - 4, y - 5) : ""}</div>`;
-    }
-  }
+// The picture of a stage: the stone and its dressing, the ribbons, the snow on its top and rim.
+function bodyHtml(S, D, b, stage) {
+  let h = frameHtml(b ? S.fountB : S.fount, stage);
+  if (stage >= 3) h += [-1, 1].map((d) => `<div data-ribbon="${d}">${frameHtml(S.ribbon, 0, d < 0 ? 24 : 52, 14, { flip: d < 0 })}</div>`).join("");
+  if (D.snow) h += frameHtml(S.snow, stage + (b ? 4 : 0), 2, 2);
   return h;
 }
+function lampHtml(S, D, i) {
+  const x = (LAMP_AT[i] + 1) * 2, y = 44, lit = i < D.lit ? 1 : 0, r = D.fog ? 15 : 10;
+  return `<div data-lamp="${i}" data-lit="${lit}">${frameHtml(S.lamp, 0, x, y)}`
+    + `<div class="on" style="position:absolute;left:0;top:0;opacity:${lit}">`
+    + `<div style="position:absolute;left:${x + 3 - r}px;top:${y + 4 - r}px;width:${2 * r}px;height:${2 * r}px;border-radius:50%;background:radial-gradient(rgba(255,196,70,.7),rgba(255,160,40,.25) 55%,rgba(255,160,40,0) 72%)"></div>`
+    + `${frameHtml(S.lamp, 1, x, y)}</div>${D.hoods ? `<div data-hood="">${frameHtml(S.hood, 0, x - 4, y - 5)}</div>` : ""}</div>`;
+}
+function fountainHtml(S, D, b) {
+  let h = `<div data-body="${D.stage}">${bodyHtml(S, D, b, D.stage)}</div><div data-water="${D.water}">${frameHtml(S.water, D.water === "full" ? 3 : 0, 2, 2)}</div>`;
+  if (D.ice) h += frameHtml(S.ice, 0, 2, 2);
+  h += "<div data-lamps=\"\">";
+  if (D.stage >= 3) for (let i = 0; i < D.set; i++) h += lampHtml(S, D, i);
+  return `${h}</div>`;
+}
+const swayRibbons = (el, D) => { if (D.wind >= 2) el.querySelectorAll("[data-ribbon]").forEach((r) => sway(r.firstElementChild, D.wind, { origin: "50% 0%", k: 1.5 })); };
 function fountainFx(run, el, D) {
   const S = sprites(), img = el.querySelector("[data-water] img"), from = D.water === "full" ? 3 : 0;
   if (img) run.loop(img, S.water.w, 900, 3, from);
   if (D.wind >= 2) {
     const w = el.querySelector("[data-water]");
     if (w) w.style.transform = "skewX(-4deg)";
-    el.querySelectorAll("[data-ribbon]").forEach((r) => sway(r.firstElementChild, D.wind, { origin: "50% 0%", k: 1.5 }));
+    swayRibbons(el, D);
   }
 }
 const drawFountain = (run, el, D, b) => { el.innerHTML = fountainHtml(sprites(), D, b); fountainFx(run, el, D); };
@@ -319,26 +333,49 @@ function placeOf(F) {
   const b = firstBox(F.d);
   return b && { box: { x: b.x, w: b.w }, card: b.card, y: b.card.top - (b.card.cap ? 2 : 0) };
 }
-// The stage changes by a soft cross-fade.
+// A new stage fades in over the old picture, which goes once the new one is fully there.
 function setStage(run, F, stage) {
   if (F.data.stage >= stage) return;
   F.data.stage = stage;
-  refresh(run, F);
+  const S = sprites();
   for (const el of elsOf(F)) {
-    const n = el.querySelector("[data-body]");
-    if (n) run.fx(n, [{ opacity: 0.35 }, { opacity: 1 }], { duration: 900, easing: "ease-in" });
+    const old = el.querySelector("[data-body]");
+    if (!old) continue;
+    const n = document.createElement("div");
+    n.dataset.body = stage;
+    n.innerHTML = bodyHtml(S, F.data, F.b, stage);
+    delete old.dataset.body;
+    old.after(n);
+    swayRibbons(n, F.data);
+    run.fx(n, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-in-out" }).finished.then(() => old.remove(), () => old.remove());
+  }
+  if (stage >= 3) setLamps(run, F, F.data.set, 0);
+}
+// The lamps up to n are set on the rim, still dark, each faded in.
+function setLamps(run, F, n, from = F.data.set) {
+  F.data.set = Math.max(F.data.set, n);
+  if (F.data.stage < 3) return;
+  const S = sprites();
+  for (const el of elsOf(F)) {
+    const box = el.querySelector("[data-lamps]");
+    if (!box) continue;
+    for (let i = from; i < F.data.set; i++) {
+      if (box.querySelector(`[data-lamp="${i}"]`)) continue;
+      box.insertAdjacentHTML("beforeend", lampHtml(S, F.data, i));
+      run.fx(box.lastElementChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out" });
+    }
   }
 }
-// Lamp i comes on (or goes out) by a soft fade, then stays so.
+// Lamp i comes on (or goes out) by a soft fade, then stays so; a lamp already so is left alone.
 function setLamp(run, F, i, on) {
   F.data.lit = on ? Math.max(F.data.lit, i + 1) : Math.min(F.data.lit, i);
   for (const el of elsOf(F)) {
     const l = el.querySelector(`[data-lamp="${i}"]`);
-    if (!l) continue;
+    if (!l || +l.dataset.lit === (on ? 1 : 0)) continue;
     l.dataset.lit = on ? 1 : 0;
     const o = l.querySelector(".on");
     o.style.opacity = on ? 1 : 0;
-    run.fx(o, [{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], { duration: 700, easing: "ease-in-out" });
+    run.fx(o, [{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], { duration: 2000, easing: "ease-in-out" });
   }
 }
 
@@ -357,7 +394,7 @@ function chooseCards(cards) {
 }
 function fountains(run, P, D) {
   const st = run.bf || (run.bf = { n: 0, list: null, arch: null });
-  const want = { stage: P.stage, water: P.water, wind: P.wind, snow: P.snow, ice: P.ice, fog: P.fog, hoods: P.hoods, set: P.stage >= 3 ? 6 : 0, lit: P.lit ? 6 : 0 };
+  const want = { stage: P.stage, water: P.water, wind: P.wind, snow: P.snow, ice: P.ice, fog: P.fog, hoods: P.hoods, set: P.set, lit: P.lit };
   // cards that came or went since (a resize, a late layout): choose again
   const cards = DECOR.forDecor(run.owner);
   const gone = st.list && st.list.some((F) => (F.d ? F.d.dead || !cards.some((c) => c.el === F.cardEl) : cards.some(roomy)));
@@ -388,8 +425,13 @@ function fountains(run, P, D) {
       });
     }
   }
+  // the weather redraws; the dressing and the lamps set never go back, and lamps fade on or out
+  const looks = Object.keys(want).filter((k) => !["stage", "set", "lit"].includes(k));
   for (const F of st.list) {
-    if (Object.keys(want).some((k) => F.data[k] !== want[k])) { Object.assign(F.data, want); refresh(run, F); }
+    if (looks.some((k) => F.data[k] !== want[k])) { for (const k of looks) F.data[k] = want[k]; refresh(run, F); }
+    setStage(run, F, want.stage);
+    setLamps(run, F, want.set);
+    for (let i = 0; i < 6; i++) setLamp(run, F, i, i < want.lit);
   }
   return st;
 }
@@ -455,7 +497,7 @@ async function notes(G, list, ms) {
     const w = list[k % list.length];
     const x = w.a.x + w.face * 6, y = w.a.y - 38;
     G.C.toss(note, 0, { x, y }, { x: x + w.face * (8 + (k % 3) * 5), y: y - 24 }, 5, 1100);
-    if (!(await G.C.wait(560))) return false;
+    if (!(await G.C.wait(1200))) return false;
   }
   return true;
 }
@@ -489,6 +531,8 @@ async function go(G, list, at = 0) {
   const order = list.filter(Boolean).sort((p, q) => Math.abs(q.x - mid) - Math.abs(p.x - mid));
   await $(together(order.map((w, i) => later(G.C, i * 350, () => hopAway(G, w.a, -w.face)))));
 }
+// The first fountain's people and the second's neighbour leave together.
+const goBoth = (G, list, w2) => Promise.all([go(G, list), w2 && go(G, [w2], 1)]);
 // Walk (one card) or hop on from fountain A to the places at fountain B.
 async function onward(G, list, stays) {
   const [A, B] = G.pl, along = !A.card.el || A.card.el === B.card.el, from = A.box.x < B.box.x ? "left" : "right";
@@ -532,6 +576,50 @@ async function coolOff(G, nb, kid) {
     splash(G, w.x + w.face * 18, A.y - 18);
   }
 }
+// The second fountain's own neighbour: her place beside it, on its far side
+// from the first when there is room (null without a second fountain or room).
+function besideB(G) {
+  const [A, B] = G.pl;
+  if (!B) return null;
+  const S = slots(B.box, B.card), far = A.box.x < B.box.x ? "right" : "left", s = S[far].length ? far : S[other(far)].length ? other(far) : null;
+  return s && { x: S[s][0], side: s, face: faceOf(s) };
+}
+// Members at the first fountain's spots and, with a place there, one at the second's; together.
+async function comeBoth(G, members, spots, second, o = {}) {
+  const b2 = second && besideB(G);
+  const [list, [w2]] = await Promise.all([come(G, members, spots, G.pl[0], o), b2 ? come(G, [second], [b2], G.pl[1], o) : [[]]]);
+  return [list, w2 ? { ...w2, k: 1 } : null];
+}
+const HAND = 8; // the reaching hand, in front of a figure's centre
+const lampX = (pl, i) => pl.box.x + (LAMP_AT[i] + 1) * 2 + 3;
+const pillarX = (pl) => pl.box.x + BOX_W / 2;
+const walkTo = (G, w, x) => (Math.abs(w.a.x - x) > 1 ? G.C.walk(w.a, legOf(G.pl[w.k || 0]), x) : true);
+// The crew ({ a, x, face, k: the fountain }) walk along the front of their
+// basins lamp by lamp in order, in step; at each lamp the hands are over it as
+// fn(i) changes it on every fountain. Then back to their places.
+async function alongRim(G, crew, order, fn, ms = 640) {
+  const d = order.length > 1 && order[1] < order[0] ? -1 : 1, home = crew.map((w) => w.x);
+  for (const i of order) {
+    await $(together(crew.map((w) => walkTo(G, w, lampX(G.pl[w.k || 0], i) - d * HAND))));
+    crew.forEach((w) => G.C.pose(w.a, 8, d));
+    fn(i);
+    await $(G.C.wait(ms / 2));
+    crew.forEach((w) => G.C.pose(w.a, 7, d));
+    await $(G.C.wait(ms / 2));
+  }
+  await $(together(crew.map((w, j) => walkTo(G, w, home[j]))));
+  stand(G, crew);
+}
+// The crew step up to the pillar of their basins, hold the wreath up and it is on, then back.
+async function toPillar(G, crew, fn) {
+  const at = (w) => { const pl = G.pl[w.k || 0], d = w.x < pillarX(pl) ? 1 : -1; return [pillarX(pl) - d * (HAND + 1), d]; };
+  await $(together(crew.map((w) => walkTo(G, w, at(w)[0]))));
+  await act(G, crew.map((w) => ({ a: w.a, face: at(w)[1] })), 800, 400);
+  fn();
+  await act(G, crew.map((w) => ({ a: w.a, face: at(w)[1] })), 1000, 500);
+  await $(together(crew.map((w) => walkTo(G, w, w.x))));
+  stand(G, crew);
+}
 
 // ---- the scenes
 const SCENE = {
@@ -549,65 +637,72 @@ const SCENE = {
   async greens(G) {
     const [a, b] = sides(G, 2);
     if (!a) return;
-    const list = await come(G, [{ key: "nbCoil", name: "neighbour" }, { key: "hpCoil", name: "helper" }], [a, b].filter(Boolean), G.pl[0]);
-    await act(G, list, 4200, 600);
+    const [list, w2] = await comeBoth(G, [{ key: "nbCoil", name: "neighbour" }, { key: "hpCoil", name: "helper" }], [a, b].filter(Boolean), { key: "wmCoil", name: "neighbour2" });
+    const all = list.concat(w2 || []);
+    await act(G, all, 4200, 600);
     dress(G, 1);
-    await act(G, list, 3000, 600);
+    await act(G, all, 3000, 600);
     list.forEach((w, i) => G.C.swap(w.a, sprites()[i ? "hp" : "nb"]));
-    stand(G, list);
+    if (w2) G.C.swap(w2.a, sprites().woman);
+    stand(G, all);
     await $(G.C.wait(2000));
-    await go(G, list);
+    await goBoth(G, list, w2);
   },
   async flowers(G) {
     const spots = sides(G, 3);
     if (!spots.length) return;
-    const list = await come(G, [{ key: "nbBasket", name: "neighbour" }, { key: "hp", name: "helper" }, { key: "child", name: "child", o: { kid: true } }], spots, G.pl[0]);
+    const [list, w2] = await comeBoth(G, [{ key: "nbBasket", name: "neighbour" }, { key: "hp", name: "helper" }, { key: "child", name: "child", o: { kid: true } }], spots, { key: "wmBasket", name: "neighbour2" });
     const [nb, hp, kid] = list;
-    await act(G, [kid || nb, nb, hp], 3600);
+    await act(G, [kid || nb, nb, hp, w2], 3600);
     dress(G, 2);
-    await act(G, [nb, hp, kid], 3200);
+    await act(G, [nb, hp, kid, w2], 3200);
     await coolOff(G, nb, kid);
-    stand(G, list);
+    stand(G, list.concat(w2 || []));
     await $(G.C.wait(1500));
-    await go(G, list);
+    await goBoth(G, list, w2);
   },
   async lamps(G) {
     const spots = sides(G, 3);
     if (!spots.length) return;
-    const list = await come(G, [{ key: "nbWreath", name: "neighbour" }, { key: "hpCrate", name: "helper" }, { key: "child", name: "child", o: { kid: true } }], spots, G.pl[0]);
-    const [nb, hp, kid] = list;
-    await act(G, [nb], 1800, 600);
-    if (G.st.list[0].data.stage < 3) {
-      for (const F of G.st.list) { setStage(G.run, F, 3); }
-      G.C.swap(nb.a, sprites().nb);
-      for (let i = 1; i <= 6; i++) {
-        for (const F of G.st.list) { F.data.set = i; refresh(G.run, F); }
-        await act(G, [hp || nb], 420, 210);
-      }
-      diaryMark(G.D, "stage", 3);
-    } else { G.C.swap(nb.a, sprites().nb); await act(G, [hp || nb], 2500); }
+    const [list, w2] = await comeBoth(G, [{ key: "nbWreath", name: "neighbour" }, { key: "hpCrate", name: "helper" }, { key: "child", name: "child", o: { kid: true } }], spots, { key: "wmWreath", name: "neighbour2" });
+    const [nb, hp, kid] = list, S = sprites();
+    await act(G, [nb, w2], 1400, 600);
+    // the wreath goes on as she holds it up at the pillar; at the second fountain the same
+    if (G.st.list.some((F) => F.data.stage < 3)) await toPillar(G, [nb, w2].filter(Boolean), () => dress(G, 3));
+    G.C.swap(nb.a, S.nb);
+    if (w2) G.C.swap(w2.a, S.wmCrate);
+    // the lamps are set one by one where the hands put them, still dark
+    const from = Math.min(...G.st.list.map((F) => F.data.set));
+    if (from < 6) {
+      await alongRim(G, [hp || nb, w2].filter(Boolean), [0, 1, 2, 3, 4, 5].slice(from), (i) => {
+        for (const F of G.st.list) setLamps(G.run, F, i + 1);
+        diaryMark(G.D, "set", i + 1);
+      }, 520);
+    } else await act(G, [hp || nb, w2], 2500);
+    if (w2) G.C.swap(w2.a, S.woman);
     await coolOff(G, nb, kid);
     await act(G, [kid], 1600);
-    stand(G, list);
+    stand(G, list.concat(w2 || []));
     await $(G.C.wait(1500));
-    await go(G, list);
+    await goBoth(G, list, w2);
   },
   async lighting(G) {
     const { nb: at, group } = bandPlaces(G, true), A = G.pl[0];
-    let nb = null;
-    if (at) [nb] = await come(G, [{ key: "nb", name: "neighbour" }], [at], A, { here: true });
-    if (G.st.list.some((F) => F.data.lit < 6)) {
-      for (let i = 0; i < 6; i++) {
-        if (nb) G.C.pose(nb.a, i % 2 ? 7 : 8, nb.face);
+    let nb = null, w2 = null;
+    if (at) [[nb], w2] = await comeBoth(G, [{ key: "nb", name: "neighbour" }], [at], { key: "woman", name: "neighbour2" }, { here: true });
+    // she walks along the basin and each lamp comes on as her hand is over it; the second fountain's neighbour the same
+    const from = Math.min(...G.st.list.map((F) => F.data.lit));
+    if (nb && from < 6) {
+      await alongRim(G, [nb, w2].filter(Boolean), [0, 1, 2, 3, 4, 5].slice(from), (i) => {
         for (const F of G.st.list) setLamp(G.run, F, i, true);
-        await $(G.C.wait(520));
-      }
+        diaryMark(G.D, "lit", i + 1);
+      });
+    } else if (from < 6) { // no place beside the fountain: they come on slowly by themselves
+      for (let i = from; i < 6; i++) { for (const F of G.st.list) setLamp(G.run, F, i, true); diaryMark(G.D, "lit", i + 1); await $(G.C.wait(600)); }
     }
-    diaryMark(G.D, "lit");
-    stand(G, [nb]);
     const band = await come(G, playersFor(group.length, { dry: !!G.arch }), group, A, { slip: G.P.slip });
     await playAt(G, band, G.P.second + 1000);
-    await go(G, band.concat(nb || []));
+    await Promise.all([go(G, band.concat(nb || [])), w2 && go(G, [w2], 1)]);
   },
   async serenade(G) {
     const { C } = G, A = G.pl[0], { nb: at, group } = bandPlaces(G, true);
@@ -620,7 +715,6 @@ const SCENE = {
       if (x - HW >= A.card.l && x + HW <= A.card.r && group.every((s) => Math.abs(s.x - x) >= SW)) [kid] = await come(G, [{ key: "child", name: "child", o: { kid: true } }], [{ ...at, x }], A, { here: true });
     }
     let band = await come(G, playersFor(group.length, { dry: !!G.arch }), group, A, { slip: G.P.slip });
-    diaryMark(G.D, "lit");
     await playAt(G, band, G.P.first);
     await coolOff(G, nb, kid);
     if (G.pl[1]) {
@@ -644,19 +738,18 @@ const SCENE = {
   async snuff(G) {
     const [a] = sides(G, 1);
     if (!a) return;
-    const [nb] = await come(G, [{ key: "nb", name: "neighbour" }], [a], G.pl[0]);
+    const [[nb], w2] = await comeBoth(G, [{ key: "nb", name: "neighbour" }], [a], { key: "woman", name: "neighbour2" });
     await $(G.C.wait(800));
-    if (G.st.list.some((F) => F.data.lit > 0)) {
-      for (let i = 5; i >= 0; i--) {
-        G.C.pose(nb.a, i % 2 ? 7 : 8, nb.face);
+    // she walks along the basin and each lamp goes out as her hand is over it, from the last
+    const left = Math.max(...G.st.list.map((F) => F.data.lit));
+    if (left > 0) {
+      await alongRim(G, [nb, w2].filter(Boolean), [5, 4, 3, 2, 1, 0].slice(6 - left), (i) => {
         for (const F of G.st.list) setLamp(G.run, F, i, false);
-        await $(G.C.wait(600));
-      }
-    } else await act(G, [nb], 2400);
-    diaryMark(G.D, "out");
-    stand(G, [nb]);
+        diaryMark(G.D, "out", 6 - i);
+      });
+    } else await act(G, [nb, w2], 2400);
     await $(G.C.wait(1800));
-    await go(G, [nb]);
+    await goBoth(G, [nb], w2);
   },
   async fresh(G) {
     const [a, b] = sides(G, 2);
@@ -716,7 +809,7 @@ async function play(run, ctx) {
   if (!(await run.settle(1500))) return;
   const st = fountains(run, P, D), n = st.n++;
   // nothing starts under a scroll or a dialog
-  if (!(await run.sleep(n ? 500 : 900)) || !(await run.settle(1500))) return;
+  if ((n && !(await run.sleep(500))) || !(await run.settle(1500))) return;
   const pl = st.list.map(placeOf).filter(Boolean);
   if (!pl.length) return;
   const G0 = { pl, n, P };
