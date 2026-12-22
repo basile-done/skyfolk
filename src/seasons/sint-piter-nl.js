@@ -128,8 +128,8 @@ function piterFoot(legs, o = {}) {
 const PITER_ON_FOOT = [...[[-1, 1], [0, 0], [1, -1], [0, 0]].map((l) => piterFoot(l)), piterFoot([0, 0]), piterFoot([0, 0], { jump: true }), piterFoot([0, 0]), piterFoot([0, 0], { wave: true }), piterFoot([0, 0], { wave: true, alt: 1 })];
 const MF = { stand: 6, waveA: 7, waveB: 8 };
 
-// A child, 14 × 18, facing right: 0-3 walk, 4 jump, 5 slip, 6 stand, 7
-// pointing, 8 the boot held up, 9-10 carrying the boot with its present, 11
+// A child, 14 × 16 (a grown-up is 22 high), facing right: 0-3 walk, 4 jump, 5 slip, 6 stand, 7
+// pointing up, 8 the boot held up, 9-10 carrying the boot with its present, 11
 // wave, 12 bent down, 13-14 carrying the empty boot.
 const KIDS = {
   kidA: { c: "R", p: "Q", h: "N", s: "Y" }, kidB: { c: "G", p: "L", h: "D", s: "R" }, kidC: { c: "Y", p: "Q", h: "H", s: "P" },
@@ -138,29 +138,29 @@ const KIDS = {
 const BOOT = [".rFr.", "rrFrr", "FFFFF", "TTTT..", ".TTT..", ".TTTTT", ".EEEEE"];
 const W4 = [[-1, 1], [0, 0], [1, -1], [0, 0]];
 function child(k, o = {}) {
-  const g = grid(14, 18), [P, H, V] = pen(g), X = (x) => x + 1, d = o.bend ? 2 : 0;
+  const g = grid(14, 16), [P, H, V] = pen(g), X = (x) => x + 1, d = o.bend ? 2 : 0;
   H(X(3), X(6), d, k.s); H(X(2), X(7), 1 + d, k.s); P(X(4), d, "n");
   for (let y = 2; y <= 5; y++) H(X(3), X(7), y + d, "s");
   V(X(2), 2 + d, 4 + d, k.h); P(X(5), 3 + d, "k"); P(X(7), 3 + d, "k");
   H(X(3), X(6), 6 + d, k.s);
-  for (let y = 7 + d; y <= 12; y++) H(X(2), X(6), y, k.c);
+  for (let y = 7 + d; y <= 11; y++) H(X(2), X(6), y, k.c);
   const lg = o.legs || [0, 0];
-  if (lg === "tuck") { H(X(3), X(5), 13, k.p); H(X(2), X(3), 14, "E"); H(X(5), X(6), 14, "E"); }
+  if (lg === "tuck") { H(X(3), X(5), 12, k.p); H(X(2), X(3), 13, "E"); H(X(5), X(6), 13, "E"); }
   else {
     const [a, b] = lg;
-    for (let y = 13; y <= 16; y++) { const t = (y - 13) / 3; P(X(3 + Math.round(a * t)), y, k.p); P(X(5 + Math.round(b * t)), y, k.p); }
-    H(X(2 + a), X(3 + a), 17, "E"); H(X(5 + b), X(6 + b), 17, "E");
+    for (let y = 12; y <= 14; y++) { const t = (y - 12) / 2; P(X(3 + Math.round(a * t)), y, k.p); P(X(5 + Math.round(b * t)), y, k.p); }
+    H(X(2 + a), X(3 + a), 15, "E"); H(X(5 + b), X(6 + b), 15, "E");
   }
   if (o.arm === "up") { P(X(7), 8, k.c); P(X(8), 7, k.c); P(X(9), 6, "s"); }
-  else if (o.arm === "point") { H(X(6), X(8), 8, k.c); H(X(9), X(10), 8, "s"); }
-  else if (o.arm === "carry") { H(X(5), X(7), 10, k.c); P(X(8), 10, "s"); }
-  else if (o.arm === "low") { P(X(7), 11, k.c); P(X(8), 12, k.c); P(X(9), 13, "s"); }
-  else V(X(6), 8, 11, k.c);
-  if (o.arm !== "up" && o.arm !== "point" && o.arm !== "carry" && o.arm !== "low") P(X(6), 12, "s");
+  else if (o.arm === "point") { P(X(7), 7, k.c); P(X(8), 6, k.c); P(X(9), 5, k.c); P(X(10), 4, "s"); }
+  else if (o.arm === "carry") { H(X(5), X(7), 9, k.c); P(X(8), 9, "s"); }
+  else if (o.arm === "low") { P(X(7), 10, k.c); P(X(8), 11, k.c); P(X(9), 12, "s"); }
+  else V(X(6), 8, 10, k.c);
+  if (o.arm !== "up" && o.arm !== "point" && o.arm !== "carry" && o.arm !== "low") P(X(6), 11, "s");
   let r = rows(g);
   if (o.boot === "up") r = stamp(r, BOOT, 8, 0);
-  if (o.boot === "carry") r = stamp(r, BOOT, 8, 6);
-  if (o.boot === "empty") r = stamp(r, BOOT.slice(3), 8, 9);
+  if (o.boot === "carry") r = stamp(r, BOOT, 8, 5);
+  if (o.boot === "empty") r = stamp(r, BOOT.slice(3), 8, 8);
   return r;
 }
 const KF = { stand: 6, point: 7, hold: 8, carry: 9, wave: 11, bend: 12, empty: 13 };
@@ -176,25 +176,26 @@ const CHILD = Object.fromEntries(Object.entries(KIDS).map(([n, k]) => [n, childF
 // a child's or an adult's frames, drawn only where that arm is worn (x0: the
 // sleeve's first pixel, y its row; the hand at its end).
 const sleeve = (frames, x0, x1, y, c) => frames.map((f) => { const g = f.map((r) => [...r].fill(".")), [P, H] = pen(g); H(x0, x1 - 1, y, c); P(x1, y, "s"); return rows(g); });
-const CHILD_ARM = Object.fromEntries(Object.entries(KIDS).map(([k, v]) => [k, sleeve(CHILD[k], 7, 9, 10, v.c)]));
+const CHILD_ARM = Object.fromEntries(Object.entries(KIDS).map(([k, v]) => [k, sleeve(CHILD[k], 7, 9, 9, v.c)]));
 
-// Small children holding on to one long rope: three (44 × 18), or two (27 ×
-// 18) where the card is narrow. 0-3 walk, 4 jump, 5 slip, 6 stand, 7-8 waving.
+// Small children holding on to one long rope, which sags between their hands:
+// three (44 × 16), or two (27 × 16) where the card is narrow. 0-3 walk, 4 jump, 5 slip, 6 stand, 7-8 waving.
 const ROPE_KIDS = ["kidA", "kidB", "kidC"];
 function onRope(f, n, step) {
   const w = (n - 1) * step + 14;
   const frames = ROPE_KIDS.slice(0, n).map((k, i) => CHILD[k][f < 4 ? (f + (i % 2) * 2) % 4 : f === 4 ? 4 : f === 7 && i !== 1 ? KF.wave : f === 8 && i === 1 ? KF.wave : 6]);
-  let g = stamp(blank(w, 18), ["D".repeat(w)], 0, 11);
+  let g = blank(w, 16);
   frames.forEach((fr1, i) => { g = stamp(g, fr1, i * step, 0); });
-  // the rope passes in front of them, through their hands
-  return dots(g, Array.from({ length: w }, (_, x) => [x, 11, "D"]).concat(frames.flatMap((_, i) => [[i * step + 7, 11, "s"], ...(i % 2 ? [] : [[i * step + 7, 12, "D"]])])));
+  // the rope passes in front of them, through their hands, a pixel lower between
+  const hand = (x) => Math.min(...frames.map((_, i) => Math.abs(i * step + 7 - x)));
+  return dots(g, Array.from({ length: w }, (_, x) => [x, hand(x) > 3 ? 11 : 10, hand(x) ? "D" : "s"]));
 }
 const NINE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 const ROPE = NINE.map((f) => onRope(f, 3, 15)), ROPE2 = NINE.map((f) => onRope(f, 2, 13));
 const RF = { stand: 6, waveA: 7, waveB: 8 };
 // an umbrella for each child on the rope: its arm, and [x, y] of the umbrella
-const ropeArm = (sheet, n, step) => sheet.map((f) => { let g = blank(f[0].length, 18); for (let i = 0; i < n; i++) g = stamp(g, CHILD_ARM[ROPE_KIDS[i]][0], i * step, i % 2 ? -2 : 0); return g; });
-const ropeUmbrellas = (n, step) => Array.from({ length: n }, (_, i) => [2 + i * step * 2, i % 2 ? -16 : -12]);
+const ropeArm = (sheet, n, step) => sheet.map((f) => { let g = blank(f[0].length, 16); for (let i = 0; i < n; i++) g = stamp(g, CHILD_ARM[ROPE_KIDS[i]][0], i * step, i % 2 ? -2 : 0); return g; });
+const ropeUmbrellas = (n, step) => Array.from({ length: n }, (_, i) => [2 + i * step * 2, i % 2 ? -18 : -14]);
 
 // A villager, 14 × 22: 0-3 walk, 4 jump, 5 slip, 6 stand, 7-8 wave.
 function adult(k, o = {}) {
@@ -231,11 +232,12 @@ const VILLAGER_ARM = Object.fromEntries(Object.entries({ ...FOLK, leader: FOLK.w
 // The small passenger boat, 50 × 30 (32 × 30 where the card is narrow), facing
 // right (out): a plain hull, a white cabin aft, a lamp on a short mast, an open
 // rail round the deck. Frames: 4 × lamp (unlit, lit) by who is aboard: nobody,
-// Sint Piter standing, waving (two frames). Snow is an overlay on the same frames.
-const BOATS = { boat: { w: 50, cabin: [6, 21], mast: 7, man: [34, 22] }, boatS: { w: 32, cabin: [3, 11], mast: 5, man: [19, 22] } }; // man: his feet on deck
+// Sint Piter standing, waving (two frames); he faces the quay, his back to the
+// bow, and stands lower in the short boat, behind its side. Snow is an overlay on the same frames.
+const BOATS = { boat: { w: 50, cabin: [6, 21], mast: 7, man: [34, 22] }, boatS: { w: 32, cabin: [3, 11], mast: 5, man: [19, 26] } }; // man: his feet on deck
 function boat({ w, cabin: [c0, c1], mast, man }, aboard, lit) {
   let g = blank(w, 30);
-  if (aboard) g = stamp(g, PITER_ON_FOOT[[0, MF.stand, MF.waveA, MF.waveB][aboard]].slice(0, 22), man[0] - 7, man[1] - 22);
+  if (aboard) g = stamp(g, PITER_ON_FOOT[[0, MF.stand, MF.waveA, MF.waveB][aboard]].slice(0, 22).map((r) => [...r].reverse().join("")), man[0] - 8, man[1] - 22);
   const c = g.map((r) => [...r]), [P, H, V] = pen(c), e = w - 1;
   V(mast, 4, 13, "H"); H(mast - 1, mast + 1, 2, lit ? "f" : "g"); H(mast - 1, mast + 1, 3, lit ? "f" : "g"); H(mast - 1, mast + 1, 1, "E");
   H(c0 - 1, c1 + 1, 13, "E"); for (let y = 14; y <= 20; y++) H(c0, c1, y, "A");
@@ -266,9 +268,10 @@ const WATER = [water(0), water(1)];
 function quay(lit, snow) {
   const g = grid(22, 28), [P, H, V] = pen(g);
   for (let y = 24; y <= 27; y++) H(0, 21, y, "S"); H(0, 21, 26, "t"); for (let x = 3; x < 22; x += 7) { V(x, 24, 25, "t"); P(x + 3, 27, "t"); }
-  for (const x of [9, 18]) { H(x, x + 2, 20, "i"); for (let y = 21; y <= 23; y++) P(x + 1, y, "i"); H(x, x + 2, 23, "i"); }
-  V(3, 6, 23, "i"); H(2, 4, 23, "i"); H(1, 5, 2, "i"); for (let y = 3; y <= 5; y++) { P(1, y, "i"); P(5, y, "i"); H(2, 4, y, lit ? "f" : "g"); } H(2, 4, 1, "i");
-  if (snow) { H(1, 5, 1, "n"); H(9, 11, 19, "n"); H(18, 20, 19, "n"); H(0, 21, 24, "n"); }
+  for (const x of [0, 18]) { H(x, x + 2, 20, "i"); for (let y = 21; y <= 23; y++) P(x + 1, y, "i"); H(x, x + 2, 23, "i"); }
+  // the post stands where the first two children leave a gap (quayPlan)
+  V(7, 6, 23, "i"); H(6, 8, 23, "i"); H(5, 9, 2, "i"); for (let y = 3; y <= 5; y++) { P(5, y, "i"); P(9, y, "i"); H(6, 8, y, lit ? "f" : "g"); } H(6, 8, 1, "i");
+  if (snow) { H(5, 9, 1, "n"); H(0, 2, 19, "n"); H(18, 20, 19, "n"); H(0, 21, 24, "n"); }
   return rows(g);
 }
 const QUAY = [quay(0, 0), quay(1, 0), quay(0, 1), quay(1, 1)];
@@ -282,7 +285,8 @@ const DUCK = [0, 1].map((k) => {
 });
 
 // The shop window, 46 × 34: a shelf of boots and shoes, each with a small
-// parcel; the child's (red parcel, gold ribbon) in the middle. Frames: 0 its
+// parcel; the child's (red parcel, gold ribbon) in the middle. The wall under
+// the glass is as high as a child's shoulders: who stands at it is outside. Frames: 0 its
 // boot there, 1 taken; + 2 lit.
 const SHOE_A = ["..GFG..", ".GGFGG.", ".PPP...", ".PPPPPP", ".PPPPPP", ".EEEEEE"];
 const BOOT_B = [".yPy..", ".PPP..", ".QQQ..", ".QQQ..", ".QQQQQ", ".QQQQQ", ".EEEEE"];
@@ -292,17 +296,18 @@ function shop(taken, lit) {
   H(0, 45, 0, "H"); H(0, 45, 1, "H");
   for (let x = 0; x < 46; x++) { P(x, 2, x % 6 < 3 ? "q" : "Z"); P(x, 3, x % 6 < 3 ? "q" : "Z"); P(x, 4, x % 6 < 3 ? "q" : "Z"); if (x % 6 < 3) P(x, 5, "q"); }
   for (let y = 6; y <= 33; y++) { H(1, 2, y, "H"); H(43, 44, y, "H"); }
-  for (let y = 6; y <= 26; y++) H(3, 42, y, lit ? "f" : "g");
-  H(3, 42, 6, "H"); H(3, 42, 27, "H"); H(3, 42, 28, "T"); for (let y = 29; y <= 33; y++) H(3, 42, y, "X"); H(3, 42, 31, "x");
+  for (let y = 6; y <= 23; y++) H(3, 42, y, lit ? "f" : "g");
+  H(3, 42, 6, "H"); H(1, 44, 24, "H"); H(3, 42, 25, "T"); for (let y = 26; y <= 33; y++) H(3, 42, y, "X"); H(3, 42, 28, "x"); H(3, 42, 31, "x");
   let r = rows(g);
-  r = stamp(r, SHOE_A, 4, 21); r = stamp(r, BOOT_B, 13, 20);
-  r = stamp(r, SHOE_C, 32, 21);
-  if (!taken) r = stamp(r, ["..rFr..", ".rrFrr.", ".rrFrr.", ".FFFFF.", ".TTTT..", "..TTT..", "..TTT..", "..TTTTT", "..TTTTT", "..EEEEE"], 22, 17);
+  r = stamp(r, SHOE_A, 3, 18); r = stamp(r, BOOT_B, 30, 17);
+  r = stamp(r, SHOE_C, 36, 18);
+  if (!taken) r = stamp(r, ["..rFr..", ".rrFrr.", ".rrFrr.", ".FFFFF.", ".TTTT..", "..TTT..", "..TTT..", "..TTTTT", "..TTTTT", "..EEEEE"], 22, 14);
   return r;
 }
 const SHOP = [shop(0, 0), shop(1, 0), shop(0, 1), shop(1, 1)];
 
-// The school front, 40 × 38: a brick gable, a wide window, a double door.
+// The school front, 40 × 38: a brick gable, a wide window, a double door as
+// high as Sint Piter with his mitre.
 // Frames: 0 door shut, nobody at the window; 1 children at the window; 2 the
 // door open with children; 3 open, nobody. + 4 lit.
 const FACE = [".NNN.", "NsssN", ".sksk", ".sss.", "CCCCC"];
@@ -312,8 +317,8 @@ function school(open, faces, lit) {
   for (let y = 9; y <= 37; y++) { H(2, 37, y, "X"); if (y % 3 === 0) for (let x = 4 + (y % 2) * 2; x < 36; x += 5) P(x, y, "x"); }
   H(17, 22, 4, "Z"); H(17, 22, 5, lit ? "f" : "g"); H(17, 22, 6, lit ? "f" : "g"); H(17, 22, 7, "Z");
   H(4, 23, 16, "Z"); for (let y = 17; y <= 27; y++) { H(4, 23, y, "Z"); H(5, 22, y, lit ? "f" : "g"); } V(13, 17, 27, "Z"); H(4, 23, 28, "Z");
-  H(25, 36, 17, "Z"); for (let y = 18; y <= 36; y++) { P(25, y, "Z"); P(36, y, "Z"); H(26, 35, y, open ? "i" : "q"); }
-  if (!open) { V(30, 18, 36, "H"); P(29, 28, "F"); P(32, 28, "F"); } else { V(26, 18, 36, "q"); V(27, 18, 36, "q"); V(34, 18, 36, "q"); V(35, 18, 36, "q"); }
+  H(25, 36, 11, "Z"); for (let y = 12; y <= 36; y++) { P(25, y, "Z"); P(36, y, "Z"); H(26, 35, y, open ? "i" : "q"); }
+  if (!open) { V(30, 12, 36, "H"); P(29, 28, "F"); P(32, 28, "F"); } else { V(26, 12, 36, "q"); V(27, 12, 36, "q"); V(34, 12, 36, "q"); V(35, 12, 36, "q"); }
   H(1, 38, 37, "S");
   let r = rows(g);
   if (faces) { r = stamp(r, FACE, 6, 23); r = stamp(r, FACE.map((x) => x.replace(/N/g, "D").replace(/C/g, "G")), 15, 23); }
@@ -359,11 +364,11 @@ function door(open, items, lit) {
 const DOOR = [0, 1].flatMap((lit) => [0, 1].flatMap((open) => [0, 1, 2].map((items) => door(open, items, lit))));
 const doorFrame = (open, items, lit) => (lit ? 6 : 0) + open * 3 + items;
 
-// A balloon on a thin string with a name card (a blank card: no writing),
-// 9 × 27, its outline drawn in (no ring, which would thicken the string).
+// A balloon on a thin string with a name card (a blank card: no writing) tied
+// into it above the child's head, 9 × 27; the string's end, the last row, is in
+// the hand. Its outline is drawn in (no ring, which would thicken the string).
 const balloon = (c) => ["..ooooo..", ".occccco.", "occccccco", "ocnccccco", "ocnccccco", "occccccco", ".occccco.", "..occco..", "...oco...", "....o....",
-  "....z....", "....z....", "...z.....", "...z.....", "...z.....", "....z....", "....z....", ".....z...", ".....z...", ".....z...", "....z....", "....z....",
-  ".zzzzzzz.", ".znnnnnz.", ".znnnnnz.", ".znnnnnz.", ".zzzzzzz."].map((r) => r.replace(/c/g, c));
+  "....z....", "....z....", ".zzzzzzz.", ".znnnnnz.", ".znnnnnz.", ".znnnnnz.", ".zzzzzzz.", "....z....", "....z....", "...z.....", "...z.....", "...z.....", "....z....", "....z....", ".....z...", ".....z...", "....z...."].map((r) => r.replace(/c/g, c));
 const BALLOONS = ["r", "P", "Y"].map(balloon);
 
 const art = (frames, o = {}) => ({ frames, pal: SP_PAL, ...o });
@@ -415,16 +420,32 @@ function plan(ctx, st = {}) {
 // ---- the scene's card and its places (px along the card from the end the
 // figures come in at)
 const NEED = { stable: [130, 72], quay: [200, 64], school: [168, 80], ride: [160, 64], window: [160, 72], balloons: [160, 86], farewell: [340, 64], shoe: [150, 72] };
+// the picture each scene stands on its card: the blank spot asked for (#81)
+const SET = { stable: "stable", school: "school", window: "shop", shoe: "door" };
 function sceneCard(run, scene, st) {
   const cards = DECOR.forPass(run.owner), own = ownCard(run), [need, room] = NEED[scene];
-  // the quay takes the widest card, stepping down; an empty spot first (blankFirst)
-  if (scene === "farewell" || scene === "quay") for (const w of [340, 280, 160, 130]) {
-    const c = blankFirst(cards.filter((k) => k.width >= w && k.room >= room && k.el !== own && k.top < innerHeight * 0.8).sort((a, b) => b.width - a.width || a.top - b.top), { w, up: room })[0];
-    if (c) return c;
+  // the quay: the widest card whose band is blank where the quay and the boat
+  // stand, at one of its ends; where no card has that, the widest, stepping down
+  if (scene === "farewell" || scene === "quay") {
+    const wide = (w, spot) => blankFirst(cards.filter((k) => k.width >= w && k.room >= room && k.el !== own && k.top < innerHeight * 0.8).sort((a, b) => b.width - a.width || a.top - b.top), spot);
+    const clear = wide(160, { w: quaySpan(scene, 160), up: QUAY_UP }).find((k) => !quayCost(k, scene, quaySide(k, scene, 1)));
+    if (clear) return clear;
+    for (const w of [340, 280, 160, 130]) { const c = wide(w, { w: quaySpan(scene, w), up: QUAY_UP })[0]; if (c) return c; }
   }
-  const pick = (o) => pickCard(cards, need, { room, own, ...o }) || pickCard(cards, Math.min(need, 130), { room, own });
-  return pick({ avoid: st.last ? [st.last] : [] }) || pick({});
+  const S = SET[scene] && sprites()[SET[scene]], spot = S ? { w: S.w, up: S.h - 2 } : { w: need, up: room }, blank = (c) => !blankCost(c, spotNeed(spot));
+  const pick = (o) => pickCard(cards, need, { room, own, spot, ...o }) || pickCard(cards, Math.min(need, 130), { room, own, spot });
+  // another card than the last time, unless only the last one has a blank spot
+  const other = pick({ avoid: st.last ? [st.last] : [] }), any = pick({});
+  return other && any && !blank(other) && blank(any) ? any : other || any;
 }
+// The quay's place at the far end of a card, px along it: the stones and the
+// post, the water, the boat at its edge; how far they reach above the card.
+const QUAY_UP = 58, STONES = 46;
+const quaySpan = (scene, W) => STONES + (scene === "quay" ? dawnWater(W) : quayPlan(W).ww);
+const dawnWater = (W) => Math.min(160, Math.round(W * 0.55));
+const quayCost = (c, scene, s) => { const w = quaySpan(scene, c.width), l = c.l != null ? c.l : c.left; return inkCost(c, s > 0 ? l + c.width - w : l, w, QUAY_UP); };
+// the end the figures come in at: s, unless the quay covers less at the other end
+const quaySide = (c, scene, s) => (quayCost(c, scene, -s) < quayCost(c, scene, s) ? -s : s);
 // The farewell on a card W px wide, pure: the boat (a short one on a narrow
 // card), the water's edge, whether there is room for the horse (else he comes
 // on foot), and the crowd from the edge back: { kind, w, u }, the children on
@@ -444,6 +465,18 @@ function quayPlan(W) {
   for (const kind of ["womanB", "manA", "manC"]) { if (u < min) break; crowd.push({ kind, w: 32, u }); u -= step; }
   return { small, ww, edge, horse, ahead: horse ? HORSE_W + 2 : MAN_W, crowd };
 }
+// The ride on a leg of len px, pure: how far ahead of the horse the first child
+// walks (0: no room for it, the other child walks behind), and how far before
+// the leg's end the horse stops, so that nobody leaves the card. The horse comes
+// in RIDE_IN px along the leg; the villager who leads it needs a place too.
+const RIDE_IN = 54;
+function rideGroup(len, rider = PITER) {
+  const ahead = rider ? 48 : 80, end = ahead + (rider ? 32 : 18);
+  return len >= RIDE_IN + ahead + 12 ? { ahead, end } : { ahead: 0, end: rider ? 32 : 60 };
+}
+// How the school is visited with wall px of card before it, pure: on the horse
+// (he gets down, or the villager who leads it waits with it) or on foot.
+const schoolWay = (wall, rider = PITER) => (wall >= HORSE_W + (rider ? 0 : 30) ? "horse" : "foot");
 // u: px from the card's end the scene enters at (s: 1 from the left)
 const at = (X, u) => (X.s > 0 ? X.card.l + u : X.card.r - u);
 function deco(X, id, sp, u, data, draw, o = {}) {
@@ -462,7 +495,7 @@ const decoU = (X, d, u) => { const b = firstBox(d); return b ? (X.s > 0 ? b.x + 
 function setPiece(X, id, sp, need, data, draw) {
   const { card } = X, W = card.width, free = W - sp.w - 4, turn = () => { X.s = -X.s; X.L = cardLeg(card, X.s, 8); };
   if (free >= 2 * need) {
-    const d = deco(X, id, sp, Math.min(W - sp.w / 2 - 2, Math.max(sp.w / 2 + need, W * 0.64)), data, draw), u = decoU(X, d, 0);
+    const d = deco(X, id, sp, Math.min(W - sp.w / 2 - 2, Math.max(sp.w / 2 + need, W * 0.74)), data, draw), u = decoU(X, d, 0);
     if (u - sp.w / 2 < need) { turn(); setDecor(d, "s", X.s); }
     return [d, decoU(X, d, W - u)];
   }
@@ -489,23 +522,23 @@ function walker(X, kind, name = kind, speed = 46, o = {}) {
       if (wet || o.arm) run.wear(el, S[`${kind}Arm`], null, null, "arm");
       if (wet && rope) for (const [x, y] of ropeUmbrellas(kind === "rope" ? 3 : 2, kind === "rope" ? 15 : 13)) run.wear(el, sharedArt().umbrella, x, y, "umbrella");
       LOOKS.dress(run, el, look, {
-        umbrella: o.free || rope ? null : kid ? [2, -12] : [6, -12], strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] },
+        umbrella: o.free || rope ? null : kid ? [2, -14] : [6, -12], strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] },
         glow: rope ? 90 : kid ? 50 : 60, mouth: kid ? [8, 10] : rope ? [[8, 10], [-20, 10]] : [10, 11],
       });
     },
   });
 }
 const HORSE_ACTOR = { name: "horse" }; // data-sf-actor: the live self-test looks for it
-// The black horse, and on it Sint Piter (PITER): the blanket in rain, snow
+// The black horse, and on it Sint Piter (rides, PITER): the blanket in rain, snow
 // on its back, its breath in the cold. It never carries an umbrella.
-function mount(X, name = HORSE_ACTOR.name) {
+function mount(X, rides = PITER) {
   const { C, S, run, P, look } = X;
-  const a = C.actor(S.horse, name, {
+  const a = C.actor(S.horse, HORSE_ACTOR.name, {
     speed: speedOf(X, 40), cycle: 640 / (P.hurry ? LOOKS.HURRY : 1),
     dress: (el) => {
       if (P.rain) run.wear(el, S.blanket, null, null, "blanket");
       if (P.snow) run.wear(el, S.horseSnow, null, null, "snow");
-      if (PITER) {
+      if (rides) {
         run.wear(el, P.windy ? S.riderWind : S.rider, null, null, "rider");
         if (P.snow) run.wear(el, S.riderSnow, null, null, "snow-rider");
       }
@@ -522,10 +555,14 @@ function footman(X, x) {
   C.place(m, x, X.L.y, X.s); C.pose(m, MF.stand, X.s);
   return m;
 }
+// Strips pinned on a figure (run.wear, C.wear) come off again, by their names.
+function unwear(a, ...names) {
+  for (const k of names) propDrop(a, k);
+  a.strips = a.el.querySelectorAll("img.st");
+}
 // he gets down: the rider's pictures come off the horse; → the man on foot
 function dismount(X, h, x) {
-  for (const k of ["rider", "snow-rider"]) propDrop(h, k);
-  h.strips = h.el.querySelectorAll("img.st");
+  unwear(h, "rider", "snow-rider");
   return footman(X, x);
 }
 // the villager who leads the riderless horse, LEAD px ahead of it, the rein up to its bridle
@@ -533,15 +570,20 @@ const LEAD = 48;
 const leaderOf = (X) => walker(X, "leader", "villager", 40);
 function remount(X, h, m) {
   m.el.remove();
-  const { S, run, P } = X;
-  run.wear(h.el, P.windy ? S.riderWind : S.rider, null, null, "rider");
-  if (P.snow) run.wear(h.el, S.riderSnow, null, null, "snow-rider");
-  h.strips = h.el.querySelectorAll("img.st");
+  const { C, S, P } = X;
+  C.wear(h, P.windy ? S.riderWind : S.rider, "rider");
+  if (P.snow) C.wear(h, S.riderSnow, "snow-rider");
 }
 const hold = (X, a, f, ms, d) => $(X.C.hold([[a, f, d]], ms, 300));
 const walkTo = (X, a, x) => $(walkRoute(X.C, [X.L], { a, g: 0 }, 0, x, { slip: () => X.slip && !(X.slip = false) }));
 const fade = (X, a, from, to, ms) => $(X.C.move(a.el, [{ ...X.C.at(a, a.x, a.y), opacity: from }, { ...X.C.at(a, a.x, a.y), opacity: to }], ms));
 const arrive = (X, a, x, d = X.s) => $(X.C.drop(a, X.L, x, d));
+// off the card in front of where it stands, turned back the way it came (no step sideways into who stands behind)
+const stepDown = async (X, a) => {
+  X.C.pose(a, HF.stand, -X.s);
+  await $(X.C.wait(500));
+  return $(X.C.move(a.el, [{ ...X.C.at(a, a.x, a.y), opacity: 1 }, { ...X.C.at(a, a.x, a.y + 30), opacity: 0 }], 700, "ease-in"));
+};
 const later = (X, ms, f) => X.C.wait(ms).then((ok) => ok && f());
 
 // ---- the scenes
@@ -567,11 +609,13 @@ async function inside(X, m, sch, base, door, meanwhile) {
   later(X, 700, () => setDecor(sch, "f", base + 1));
   return true;
 }
+// a held balloon's top, px over the child's own: its string ends in the hand
+const HELD_Y = -34;
 const PLAY = {
   // the horse in its stable, warm light behind it; it lowers its head to the
   // straw. Indoors: no blanket and no breath; stable and horse come and go together
   stable: (X0) => scene(X0, async (X) => {
-    const { C, S, P, run, s } = X, T = S.stable, u = Math.max(T.w / 2 + 6, X.card.width * 0.5);
+    const { C, S, P, run, s } = X, T = S.stable, u = Math.max(T.w / 2 + 6, Math.min(X.card.width * 0.72, X.card.width - T.w / 2 - 6));
     const st = deco(X, "sp-stable", T, u, { f: P.lit ? 1 : 0 }, (box) => {
       box.el.innerHTML = (box.data.f ? steadyGlowHtml(56, s > 0 ? 18 : T.w - 18, 22, { opacity: 0.55 }) : "") + pic(X, T, box.data.f);
     });
@@ -589,7 +633,7 @@ const PLAY = {
   }),
   // the empty quay, the show's own: the water, the stones, a duck swimming by
   quay: (X0) => scene(X0, async (X) => {
-    const { C, S, P, L, s } = X, W = X.card.width, ww = Math.round(W * 0.55);
+    const { C, S, P, L, s } = X, W = X.card.width, ww = dawnWater(W);
     quayScene(X, W - ww, ww);
     const d = C.actor(S.duck, "duck", { speed: 20, n: 2 }), y = L.y + 6; // on the water, below the quay
     const x0 = at(X, W - ww + 16), x1 = at(X, W - 18);
@@ -610,25 +654,25 @@ const PLAY = {
     const legs = wide.length ? wide : [cardLeg(X0.card, s, 8)];
     return castPass(run, { side: s, legs, stand: 6 }, async (C) => {
       const X = { ...X0, C, L: legs[0], slip: X0.P.slip };
-      const h = mount(X), kids = ["kidA", "kidB"].map((k) => walker(X, k, "child", 40));
-      const group = [[h, 0], [kids[0], PITER ? 48 : 80], [kids[1], -46], ...(PITER ? [] : [[leaderOf(X), LEAD]])];
+      const plan = rideGroup(Math.min(...legs.map((L) => Math.abs(L.x1 - L.x0)))), h = mount(X), kids = (plan.ahead ? ["kidB", "kidA"] : ["kidB"]).map((k) => walker(X, k, "child", 40));
+      const group = [[h, 0], [kids[0], -46], ...(kids[1] ? [[kids[1], plan.ahead]] : []), ...(PITER ? [] : [[leaderOf(X), LEAD]])];
       // where each stands with the horse u px along leg L
       const spot = (L, u, off) => onLeg(L, L.x0 + legDir(L) * (u + off));
       const go = (L, u) => $(Promise.all(group.map(([a, off]) => C.walk(a, L, spot(L, u, off), h.speed))));
       for (let k = 0; k < legs.length; k++) {
-        const L = legs[k], len = Math.abs(L.x1 - L.x0), d = legDir(L), u0 = 54, u1 = Math.max(u0, len - 80);
+        const L = legs[k], len = Math.abs(L.x1 - L.x0), d = legDir(L), u0 = RIDE_IN, u1 = Math.max(u0, len - plan.end);
         if (!k) await $(Promise.all(group.map(([a, off], i) => later(X, i * 200, () => C.drop(a, L, spot(L, u0, off), d)))));
         else {
           await $(Promise.all(group.map(([a, off]) => C.jump(a, spot(L, u0, off), L.y, 30 + Math.abs(spot(L, u0, off) - a.x) * 0.15))));
           group.forEach(([a]) => C.land(a, L));
         }
-        if (!k) {
-          // on the way the horse stops: he raises his hand and the children wave
-          await go(L, (u0 + u1) / 2);
-          await $(C.hold([[h, HF.greet, d], ...kids.map((a) => [a, [KF.wave, KF.stand], d])], len < 200 ? 4000 : 2200, 450));
-          C.pose(h, HF.stand, d);
-        }
+        // on each card the horse stops: he raises his hand and the children wave
+        await go(L, (u0 + u1) / 2);
+        await $(C.hold([[h, HF.greet, d], ...kids.map((a) => [a, [KF.wave, KF.stand], d])], len < 200 ? 4000 : 2600, 450));
+        C.pose(h, HF.stand, d);
         await go(L, u1);
+        // and once more where the ride ends
+        if (k === legs.length - 1 && u1 > u0) await $(C.hold([[h, HF.greet, d], ...kids.map((a) => [a, [KF.stand, KF.wave], d])], 2600, 450));
       }
       const d = legDir(legs[legs.length - 1]);
       await $(Promise.all(group.map(([a]) => routeStepOut({ C, L: legs[legs.length - 1] }, a, d, 24))));
@@ -647,7 +691,7 @@ const PLAY = {
     await Promise.all([walkTo(X, kid, at(X, ub - 20)), ...(mum ? [later(X, 500, async () => { await arrive(X, mum, at(X, Math.min(14, side))); return walkTo(X, mum, at(X, side)); })] : [])]);
     await hold(X, kid, KF.stand, 700, s);
     await hold(X, kid, KF.point, 1500, s);
-    await $(C.jump(kid, kid.x, L.y, 12, 4, 420));
+    await $(C.jump(kid, kid.x, L.y, 6, 4, 420));
     setDecor(shp, "f", f + 1); // taken: its place stays empty
     await hold(X, kid, KF.hold, 2000, s);
     if (mum) nod(run, mum);
@@ -660,14 +704,15 @@ const PLAY = {
   }),
   // a classroom visit: the horse waits beside the school while he is inside;
   // where the card has no room for it beside the school he comes on foot
+  // (PITER false: a villager does)
   school: (X0) => scene(X0, async (X) => {
     const { C, S, P } = X, W = S.school, base = P.lit ? 4 : 0;
     const [sch, uc] = setPiece(X, "sp-school", W, HORSE_W + 8 + (PITER ? 0 : 30), { f: base }, (box) => {
       box.el.innerHTML = (box.data.f >= 4 ? steadyGlowHtml(W.w, W.w / 2, 44, { opacity: 0.4 }) : "") + pic(X, W, box.data.f);
     });
     const { s, L } = X, wall = uc - W.w / 2, door = uc + artU(W, 30.5);
-    if (PITER && wall < HORSE_W) {
-      const m = footman(X, at(X, 20));
+    if (schoolWay(wall) === "foot") {
+      const m = PITER ? footman(X, at(X, 20)) : walker(X, "womanB", "villager", 40); // the same frame numbers
       await arrive(X, m, at(X, Math.max(20, wall - 14)));
       setDecor(sch, "f", base + 1);
       await hold(X, m, [MF.waveA, MF.waveB], 1800, s);
@@ -678,8 +723,8 @@ const PLAY = {
       return $(routeStepOut(X, m, -s, 20));
     }
     const h = mount(X), leader = PITER ? null : leaderOf(X), stop = wall - HORSE_W / 2 - (PITER ? 2 : 30);
-    await arrive(X, h, at(X, 36));
-    if (leader) await arrive(X, leader, at(X, 36 + LEAD));
+    await arrive(X, h, at(X, Math.min(36, stop)));
+    if (leader) await arrive(X, leader, at(X, Math.min(36, stop) + LEAD));
     await $(Promise.all([C.walk(h, L, at(X, stop)), ...(leader ? [C.walk(leader, L, at(X, stop + LEAD))] : [])]));
     setDecor(sch, "f", base + 1);
     if (PITER) {
@@ -697,16 +742,20 @@ const PLAY = {
       await hold(X, h, HF.stand, 1500, s);
     }
     setDecor(sch, "f", base);
+    // she goes round to lead it back, where the card has a place behind it
+    if (leader && stop - LEAD < 16) return $(Promise.all([stepDown(X, h), stepDown(X, leader)]));
     if (leader) await $(C.walk(leader, L, at(X, stop - LEAD)));
-    await $(Promise.all([routeStepOut(X, h, -s, stop), ...(leader ? [routeStepOut(X, leader, -s, stop)] : [])]));
+    // away as far as the card goes, whoever is in front
+    const step = Math.max(0, leader ? stop - LEAD - 16 : stop - HORSE_W / 2);
+    await $(Promise.all([routeStepOut(X, h, -s, step), ...(leader ? [routeStepOut(X, leader, -s, step)] : [])]));
     return $(C.wait(500));
   }),
   // by day, one small beat: children let their balloons go, each with a name card
   balloons: (X0) => scene(X0, async (X) => {
     const { C, S, P, run, s, L } = X, W = X.card.width, n = W < 240 ? 2 : 3, gap = 46;
     const kids = ["kidB", "kidC", "kidA"].slice(0, n).map((k) => walker(X, k, "child", 50, { free: true, arm: true }));
-    // they come in with them in their hands (the string at the hand)
-    const held = kids.map((k, i) => run.wear(k.el, S[`balloon${i}`], 12, -22, "balloon"));
+    // they come in with them in their hands (the string's end at the hand)
+    const held = kids.map((k, i) => run.wear(k.el, S[`balloon${i}`], 12, HELD_Y, "balloon"));
     const spot = (i) => W / 2 + ((n - 1) / 2 - i) * gap, in0 = (i) => Math.max(16, spot(i) - 50);
     await Promise.all(kids.map((k, i) => later(X, i * 500, async () => { await arrive(X, k, at(X, in0(i))); return $(C.walk(k, L, at(X, spot(i)))); })));
     await $(C.wait(1600));
@@ -714,8 +763,9 @@ const PLAY = {
     // let go: up and, in a wind, away sideways
     const drift = P.windy ? 150 : 20;
     const up = kids.map((k, i) => later(X, i * 350, async () => {
-      const b = S[`balloon${i}`], from = { x: k.x + s * 5, y: k.y - k.h + 2 - 22 + b.h }, to = { x: from.x + s * (drift + (n - i) * 8), y: from.y - 80 - i * 8 };
+      const b = S[`balloon${i}`], from = { x: k.x + s * 5, y: k.y - k.h + 2 + HELD_Y + b.h }, to = { x: from.x + s * (drift + (n - i) * 8), y: from.y - 68 - i * 8 };
       held[i].remove();
+      unwear(k, "arm"); // the hand is empty: the arm that held the string goes with it
       const el = await C.toss(b, 0, from, to, 0, P.windy ? 3600 : 5000, { keep: true });
       if (!el) return;
       // off into the distance
@@ -756,7 +806,7 @@ const PLAY = {
     } else if (PITER) { m = footman(X, at(X, 20)); await arrive(X, m, at(X, Math.max(20, edge - 70))); }
     await $(Promise.all([
       ...(h ? [C.walk(h, L, at(X, hx))] : []), ...(lead ? [C.walk(lead, L, at(X, hx + LEAD))] : []), ...(m ? [C.walk(m, L, at(X, edge - 16))] : []),
-      ...early.map((c, i) => later(X, 900 + i * 1100, () => come(c, Math.max(c.w / 2 - 2, c.u - ahead)))),
+      ...early.map((c, i) => later(X, 1500 + i * 900, () => come(c, Math.max(c.w / 2 - 2, c.u - ahead)))),
     ]));
     await $(C.wait(500));
     if (PITER) {
@@ -766,21 +816,15 @@ const PLAY = {
       m.el.remove();
       C.pose(boatAt, lit + BF.stand, s);
     }
-    // the crowd comes to the water's edge; the horse goes back behind them,
-    // and stands clear of them where the card has the room, else leaves
-    const back = crowd[crowd.length - 1].u - 16 - HORSE_W / 2 - (lead ? LEAD : 0), stays = back >= HORSE_W / 2;
-    const withdraw = async () => {
-      if (lead) await $(C.walk(lead, L, at(X, hx - LEAD)));
-      const away = (a, u) => (stays ? C.walk(a, L, at(X, u)) : routeStepOut(X, a, -s, hx - HORSE_W / 2));
-      await $(Promise.all([away(h, back), ...(lead ? [away(lead, back - LEAD)] : [])]));
-      if (stays) { C.pose(h, HF.stand, s); if (lead) await $(C.walk(lead, L, at(X, back + LEAD))); }
-    };
+    // the horse (with its leader) leaves where it stands, and only then does the
+    // crowd come forward to the water's edge: nobody walks through anybody
+    if (h) await $(Promise.all([h, lead].filter(Boolean).map((a) => stepDown(X, a))));
     await $(Promise.all([
-      ...(h ? [withdraw()] : []), ...early.map((c, i) => later(X, 300 + i * 200, () => C.walk(c.a, L, at(X, c.u)))),
+      ...early.map((c, i) => later(X, 300 + i * 200, () => C.walk(c.a, L, at(X, c.u)))),
       ...late.map((c, i) => later(X, 900 + i * 900, () => come(c, c.u))),
     ]));
     // he waves from the deck and the village waves back
-    const wave = [...crowd.map((c, i) => [c.a, i ? (i % 2 ? [AF.waveA, AF.waveB] : [AF.waveB, AF.waveA]) : c.kind === "kidA" ? [KF.wave, KF.stand] : [RF.waveA, RF.waveB], s]), ...(lead && stays ? [[lead, [AF.waveA, AF.waveB], s]] : [])];
+    const wave = [...crowd.map((c, i) => [c.a, i ? (i % 2 ? [AF.waveA, AF.waveB] : [AF.waveB, AF.waveA]) : c.kind === "kidA" ? [KF.wave, KF.stand] : [RF.waveA, RF.waveB], s])];
     const all = [...wave, ...(PITER ? [[boatAt, [lit + BF.waveA, lit + BF.waveB], s]] : [])];
     await $(C.hold(all, 3000, 450));
     // the boat leaves in the fading light, he and the village still waving
@@ -792,7 +836,7 @@ const PLAY = {
       C.hold(all, 8000, 450),
     ]));
     const leave = [...crowd].reverse();
-    return $(Promise.all([...leave.map((c, i) => later(X, i * 500, () => routeStepOut(X, c.a, -s, 30))), ...(h && stays ? [routeStepOut(X, h, -s, 20), ...(lead ? [routeStepOut(X, lead, -s, 20)] : [])] : [])]));
+    return $(Promise.all([...leave.map((c, i) => later(X, i * 500, () => routeStepOut(X, c.a, -s, 30)))]));
   }),
   // night: a child sets a boot out with spice nuts and goes in; a plain sack
   // stands by the door; the child comes out and finds it (nobody is seen)
@@ -839,17 +883,24 @@ function quayScene(X, edge, ww) {
   }, { w: ww, slide: false, sink: QUAY_SINK });
   const f = (P.lit ? 1 : 0) + (P.snow ? 2 : 0);
   deco(X, "sp-quay", Q, edge - Q.w / 2 + 2, {}, (box) => {
-    box.el.innerHTML = (P.lit ? steadyGlowHtml(P.fog ? 46 : 30, s > 0 ? 9 : Q.w - 9, 9, { opacity: 0.55 }) : "") + pic(X, Q, f);
+    box.el.innerHTML = (P.lit ? steadyGlowHtml(P.fog ? 46 : 30, s > 0 ? 17 : Q.w - 17, 9, { opacity: 0.55 }) : "") + pic(X, Q, f);
   }, { slide: false, sink: QUAY_SINK });
 }
-// No card to play on: the horse (with its rider, or led) walks along the bottom.
+// No card to play on: who the scene is about goes along the bottom: a child,
+// the duck, the boat with him waving from it, the horse (with its rider, or led;
+// in the small hours alone).
 function stroll(X0) {
   const { run, side, P } = X0;
   return castPass(run, { side, legs: null }, async (C) => {
     const X = { ...X0, C };
     if (P.scene === "window" || P.scene === "shoe") return C.stroll(walker(X, "kidA", "child", 46), side, 12000);
     if (P.scene === "quay") return C.stroll(C.actor(X.S.duck, "duck", { n: 2, cycle: 1000 }), side, 12000);
-    const h = mount(X), lead = PITER ? null : leaderOf(X);
+    if (P.scene === "farewell") {
+      const b = C.actor(X.S.boat, "boat", { cycle: 900, dress: (el) => { if (P.snow) run.wear(el, X.S.boatSnow, null, null, "snow"); } });
+      if (PITER) b.carry = BF.lit + BF.waveA; else b.still = BF.lit;
+      return C.stroll(b, side, 14000);
+    }
+    const night = P.scene === "stable", h = mount(X, PITER && !night), lead = PITER || night ? null : leaderOf(X);
     // the leader's place ahead of the horse, on the horse's own way across
     const off = lead ? (side > 0 ? h.w - 6 : 6 - lead.w) : 0, edge = (u) => ({ transform: `translate(calc(${u * 100}vw + ${(u - 1) * h.w + off}px),calc(100vh - ${lead ? lead.h : 0}px))` });
     if (lead) C.pose(lead, -1, side);
@@ -865,13 +916,18 @@ async function show(run, ctx) {
   st.seq++;
   const X0 = { run, S, ctx, P, D, side, s: side, look: LOOKS.of(ctx), decos: [] };
   if (!(await run.settle(1500))) return;
+  // the last scene's pictures fade out first: the core keeps the new ones off
+  // them, and would move the new set once they are gone, under the figures' feet
+  for (let k = 0; k < 20 && st.old && st.old.some((d) => d && d.g && d.g.isConnected); k++) await run.sleep(200);
   const card = sceneCard(run, P.scene, st);
   if (!card) { await stroll(X0); return run.sleep(1200); }
   st.last = card.el;
   try {
-    await PLAY[P.scene]({ ...X0, card });
+    const s = P.scene === "farewell" || P.scene === "quay" ? quaySide(card, P.scene, side) : side;
+    await PLAY[P.scene]({ ...X0, s, side: s, card });
     await run.sleep(1200);
   } finally {
+    st.old = X0.decos;
     for (const d of X0.decos) if (d && !d.dead) DECOR.retire(d);
   }
 }
@@ -894,7 +950,7 @@ defineSeason({
     decor: { name: "the water at the quay", id: "sp-water", min: 1 },
   },
   internals: {
-    ART, sprites, PITER, HORSE, RIDER, RIDER_WIND, BLANKET, PITER_ON_FOOT, HF, MF, CHILD, KF, ROPE, ROPE2, RF, VILLAGER, AF, BOAT, BOAT_S, BOATS, BF, quayPlan, WATER, QUAY, DUCK,
+    ART, sprites, PITER, HORSE, RIDER, RIDER_WIND, BLANKET, PITER_ON_FOOT, HF, MF, CHILD, KF, ROPE, ROPE2, RF, VILLAGER, AF, BOAT, BOAT_S, BOATS, BF, quayPlan, quaySpan, quayCost, quaySide, rideGroup, schoolWay, RIDE_IN, HORSE_W, HELD_Y, WATER, QUAY, DUCK,
     SHOP, SCHOOL, STABLE, DOOR, BALLOONS, SCENES, DAY_OF, LEAD_OF, NEED, PLAY, plan,
   },
 });

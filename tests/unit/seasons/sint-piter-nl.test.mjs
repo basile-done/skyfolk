@@ -111,6 +111,38 @@ describe("the farewell's places (quayPlan)", () => {
   });
 });
 
+describe("the quay's card (quayCost, quaySide)", () => {
+  const at = (width, ink, l = 0) => ({ l, left: l, width, top: 300, room: 200, free: 200, ink });
+  test("what is drawn where the quay and the boat stand counts, at the end they stand at; what is over the crowd does not", () => {
+    for (const scene of ["farewell", "quay"]) {
+      const span = I.quaySpan(scene, 384), right = { l: 384 - span + 4, r: 380, t: 270, b: 290, k: 1 }, left = { l: 0, r: 40, t: 270, b: 290, k: 1 };
+      assert.equal(I.quayCost(at(384, []), scene, 1), 0);
+      assert.equal(I.quayCost(at(384, [left]), scene, 1), 0, scene);
+      assert.ok(I.quayCost(at(384, [right]), scene, 1) > 0, scene);
+      assert.deepEqual([I.quaySide(at(384, [right]), scene, 1), I.quaySide(at(384, [left]), scene, 1), I.quaySide(at(384, []), scene, -1)], [-1, 1, -1]);
+    }
+  });
+});
+
+describe("what fits where he is on the card or not (PITER true and false)", () => {
+  test("the ride: on every leg from 114 px nobody stands off the leg, and nobody in another's place", () => {
+    for (const rider of [true, false]) for (let len = 114; len <= 700; len++) {
+      const g = I.rideGroup(len, rider), u0 = I.RIDE_IN, u1 = Math.max(u0, len - g.end), front = Math.max(g.ahead, rider ? 36 : 48);
+      assert.ok(u1 + front <= len, `${rider} ${len}: the first at ${u1 + front}`);
+      assert.ok(u0 - 46 >= 0);
+      if (!rider && g.ahead) assert.ok(g.ahead - 48 >= 28, "the child clear of the leader");
+    }
+    assert.ok(I.rideGroup(300, true).ahead && I.rideGroup(300, false).ahead, "a child ahead where there is room");
+  });
+  test("the school: the horse comes only where it (and its leader) has room beside it, else someone on foot", () => {
+    for (let wall = 20; wall <= 400; wall++) for (const rider of [true, false]) if (I.schoolWay(wall, rider) === "horse") {
+      const stop = wall - I.HORSE_W / 2 - (rider ? 2 : 30);
+      assert.ok(stop >= I.HORSE_W / 2 - 2, `${rider} ${wall}: the horse on the card, at ${stop}`);
+    }
+    assert.deepEqual([I.schoolWay(44, true), I.schoolWay(44, false), I.schoolWay(90, false), I.schoolWay(110, false)], ["foot", "foot", "foot", "horse"]);
+  });
+});
+
 describe("the pictures", () => {
   const same = (frames) => frames.every((f) => f.length === frames[0].length && f.every((r) => r.length === frames[0][0].length));
   const count = (rows, ch) => chars(rows).split(ch).length - 1;
@@ -155,8 +187,14 @@ describe("the pictures", () => {
     }
   });
   test("the children hold one long rope from end to end", () => {
-    for (const f of I.ROPE) assert.match(f[11], /^[Ds]{44}$/);
-    for (const f of I.ROPE2) assert.match(f[11], /^[Ds]{27}$/);
+    for (const [sheet, w, n] of [[I.ROPE, 44, 3], [I.ROPE2, 27, 2]]) for (const f of sheet) {
+      // every column has the rope or a hand on it, in the hands' row or, sagging, one below
+      for (let x = 0; x < w; x++) assert.ok(/[Ds]/.test(f[10][x]) || f[11][x] === "D", `column ${x}`);
+      assert.equal(f[0].length, w);
+      const hands = [...f[10]].flatMap((ch, x) => (ch === "s" && /D/.test(f[10][x - 1] + f[10][x + 1]) ? [x] : []));
+      assert.equal(hands.length, n, "a hand of each child");
+      for (let i = 1; i < n; i++) assert.ok(f[11].slice(hands[i - 1] + 1, hands[i]).includes("DDD"), "it sags between them: no pole");
+    }
   });
   test("no mayor's chain and no flag: no gold on a villager's coat, nothing of either among the pictures", () => {
     for (const [k, sheet] of Object.entries(I.VILLAGER)) for (const f of sheet) assert.doesNotMatch(chars(f.slice(8, 16)), /[FYyf]/, k);
@@ -168,9 +206,44 @@ describe("the pictures", () => {
   test("a balloon: a thin string, one pixel wide, and a blank rectangular card; no ring to thicken them", () => {
     I.BALLOONS.forEach((f, i) => {
       assert.equal(I.ART[`balloon${i}`].ring, false);
-      for (const r of f.slice(10, 22)) assert.equal(count([r], "z"), 1);
-      assert.deepEqual(f.slice(22).map((r) => r.replace(/\./g, "")), ["zzzzzzz", "znnnnnz", "znnnnnz", "znnnnnz", "zzzzzzz"]);
+      for (const r of [...f.slice(10, 12), ...f.slice(17)]) assert.equal(count([r], "z"), 1);
+      assert.deepEqual(f.slice(12, 17).map((r) => r.replace(/\./g, "")), ["zzzzzzz", "znnnnnz", "znnnnnz", "znnnnnz", "zzzzzzz"]);
+      // in the hand, the card hangs above the child's head: 2 px an art row, the child's ring 2 px
+      assert.ok(I.HELD_Y + 17 * 2 <= 2, "the card is clear of the child");
+      const hand = I.ART.kidAArm.frames[0].findIndex((r) => r.includes("s"));
+      assert.ok(Math.abs(I.HELD_Y + f.length * 2 - ((hand + 1) * 2 + 1)) <= 2, "the string ends in the hand");
     });
+  });
+  test("on the boat he faces the quay and waves to it, his staff on the other side, in both boats", () => {
+    for (const [name, sheet] of [["boat", I.BOAT], ["boatS", I.BOAT_S]]) {
+      const [, foot] = I.BOATS[name].man, x0 = I.BOATS[name].man[0] - 8, top = foot - 22;
+      const cols = (f, ch, y0, y1) => f.slice(y0, y1).flatMap((r) => [...r.slice(x0, x0 + 16)].flatMap((c, x) => (c === ch ? [x] : [])));
+      for (const i of [2, 3, 6, 7]) {
+        const hand = cols(sheet[i], "s", top + 5, top + 8).filter((x) => x < 5), staff = cols(sheet[i], "j", top + 4, top + 16);
+        assert.ok(hand.length >= 2, `${name} ${i}: the raised hand on the quay's side`);
+        assert.ok(staff.length && Math.min(...staff) >= 12, `${name} ${i}: the staff on the bow's side`);
+      }
+      // the eye: nearer the quay than the back of his head is
+      assert.ok(Math.max(...cols(sheet[1], "k", top + 5, top + 6)) < 8);
+    }
+    assert.ok(I.BOATS.boatS.man[1] > I.BOATS.boat.man[1], "he stands lower in the short boat");
+  });
+  test("sizes: a child is well under a grown-up's height, the school's door as high as he is", () => {
+    const h = (k) => I.ART[k].frames[0].length;
+    assert.ok(h("kidA") <= h("manA") * 0.75 && h("rope") === h("kidA") && h("rope2") === h("kidA"));
+    const lintel = I.SCHOOL[0].findIndex((r) => /Z{12}/.test(r.slice(25, 37)));
+    assert.ok(h("school") - lintel >= h("piter"), "he goes in upright");
+  });
+  test("the shop window: the glass and the shelf are above a child's shoulders, so who stands at it is outside", () => {
+    const kid = I.CHILD.kidA[0].length, H = I.SHOP[0].length;
+    for (const f of I.SHOP) f.forEach((r, y) => { if (/[fg]{3}/.test(r)) assert.ok(y < H - (kid - 7), `glass in row ${y}`); });
+  });
+  test("the quay's lamp post stands in the gap between the first two children", () => {
+    const post = I.QUAY[0][10].indexOf("i"), x = (post + 1) * 2 + 1 - 46; // px from the water's edge
+    for (const [sheet, step, w] of [[I.ROPE, 15, 92], [I.ROPE2, 13, 58]]) {
+      const mid = (i) => -w + ((sheet[0][0].length - 14 - i * step) + 1 + 6) * 2; // the i-th child from the edge
+      for (const i of [0, 1]) assert.ok(Math.abs(mid(i) - x) >= 10, `child ${i}: ${mid(i)}, the post ${x}`);
+    }
   });
   test("PITER false: the leader holds the rein behind her, up to the bridle, in every frame", () => {
     for (const f of I.VILLAGER.leader) assert.deepEqual([f[7][0], f[8][1], f[9][1]], ["T", "T", "s"]);

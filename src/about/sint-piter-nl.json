@@ -1,6 +1,6 @@
 {
   "id": "sint-piter-nl",
-  "summary": "Sint Piter is the gift-bringer of Grou, a village in Friesland that keeps his day, 21 February, where the rest of the country keeps St Nicholas. He comes by boat on a Saturday beforehand, rides through the village in a white cloak on a black Frisian horse, visits the schools and is seen off at the quay at the end of the afternoon of the 21st. The date is that of an old feast of St Peter, patron of fishermen, in what was a fishing village.",
+  "summary": "Sint Piter is the gift-bringer of Grou, a village in Friesland that keeps his day, 21 February, where the rest of the country keeps St Nicholas. He comes by boat on a Saturday beforehand, rides through the village in a white cloak on a black Frisian horse, visits the schools and is seen off at the quay at the end of the afternoon of the 21st. The 21st is kept as his birthday; it is the eve of the church feast of St Peter, patron of fishermen, and Grou was a fishing village.",
   "days": [
     {
       "match": { "part": "lead", "toDay": 2 },
@@ -19,14 +19,14 @@
     }
   ],
   "scenes": {
-    "stable": "The black horse rests in a lit stable and lowers its head to the straw. Nothing is recorded for these hours: the stable is the show's own quiet picture of the night and early morning.",
-    "school": "He rides up to a school on his black horse, steps down and goes in while children look out of the window, then rides on; on a narrow card he comes on foot. By day he visits the schools; when the 21st falls in a weekend the school day is the Friday before.",
+    "stable": "The black horse rests in its stable, by lamplight at night, and lowers its head to the straw. Nothing is recorded for these hours: the stable is the show's own quiet picture of the night and early morning.",
+    "school": "He rides up to a school on his black horse, steps down and goes in while children look out of the window, then rides on; on a narrow card he comes on foot. In the days he is in the village he visits the schools; the school day proper is 21 February, or the Friday before when that falls in a weekend.",
     "ride": "Sint Piter rides over the cards in a white cloak on a black Frisian horse, with children walking beside him, and raises his hand as they wave. The long white beard, the mitre and the staff come from one source alone.",
     "window": "A small child points out its own boot among others in a shop window, takes it with its present and holds it up. Small children hand in a shoe or boot beforehand and later look for it in the shop windows of the village; that the child takes it out by itself is the show's own picture.",
     "quay": "The quay before the day begins: stone edge, water and a lamp post, and a duck swimming past. Nothing is recorded for this hour, so the empty quay is the show's own.",
     "balloons": "Children let their balloons go, each with a card on a string; in a wind they are carried off sideways. One source says children release hundreds of coloured balloons with name cards on the square before he leaves.",
-    "farewell": "At dusk the village walks with him to the quay, where a small boat waits. He steps aboard and waves, and children and grown-ups wave back as it leaves and fades. The village sees him off at the end of the afternoon. The small children hold one long rope: one source tells of it at his arrival, and the show carries it over to the farewell.",
-    "shoe": "A child sets a boot out by the door with spice nuts and goes in; a plain sack appears and the child comes out to find it. Nobody is seen bringing it. In many families the evening of 21 February is the evening of presents: a shoe is set out and a sack of gifts is found at the door."
+    "farewell": "At dusk the village walks with him to the quay, where a small boat waits. He steps aboard and waves, and children and grown-ups wave back as it leaves and fades. The village sees him off at the end of the afternoon. Where the card has room the small children hold one long rope: one source tells of it at his arrival, and the show carries it over to the farewell.",
+    "shoe": "A child sets a boot out by the door with spice nuts and goes in; a plain sack appears and the child comes out to find it. Nobody is seen bringing it. In many families the evening of 21 February is the evening of presents; one source adds that a shoe is set out and a sack of gifts is found at the door. The spice nuts beside the boot are the show's own touch."
   },
   "weather": {
     "rain": "In rain the walkers carry umbrellas, unless their hands are full, and a blanket lies under the saddle.",
