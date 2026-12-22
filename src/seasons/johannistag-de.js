@@ -431,11 +431,19 @@ function layHill(X) {
   if (evening(ctx)) diaryMark(X.D, "fire", fireOf(p.hill));
   if (d) return refit(run, d, { glow: p.glow, ...(d.data.snow !== snow ? { snow, pileSnow: snow } : {}) }).then((ok) => ok && emberSet(run, d, stateIn(ctx, p.hill), 2500));
   const card = hillCard(run, W);
-  if (card) W.hill = emberFire(run, card, {
+  if (!card) return;
+  W.hill = emberFire(run, card, {
     id: "johannisfeuer", sprite: S.feuer, frames: STATES, lit: FIRE, state: stateIn(ctx, p.hill), glow: p.glow, glowMax: GLOW_MAX,
     glowAt: [S.feuer.w / 2, FIRE_FOOT], smokeAt: [S.feuer.w / 2, 8], w: BERG_W, h: BERG_H, step: 700, grow: fadeIn, leave: fadeOut,
     data: { snow, pileSnow: snow }, drawn: drawHill,
   });
+  // in wind the smoke of the flames is a plume, blown far to the right
+  const fire = W.hill, plume = () => {
+    if (fire.dead || fire.leaving || run.dead) return;
+    if (windOf(run.ctx()) === 2 && fire.data.f >= STATES.hoch[0] && fire.data.f < STATES.glut) for (const [x, y] of [[0, 8], [9, 4], [20, 1]]) emberSmoke(run, fire, { n: 2, spread: 10, at: [S.feuer.w / 2 + 2 * x, 2 * y], dx: 40, dy: -12, ms: 1900 });
+    run.later(500, plume);
+  };
+  plume();
 }
 function drawWell(run, box) {
   const S = sprites(), b = box.data, y = box.h - S.brunnen.h;
