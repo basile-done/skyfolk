@@ -470,10 +470,11 @@ function plan(ctx) {
 const sceneOf = (ctx) => plan(ctx).scene;
 // The procession, from the front: each its actor's name, its sprite and its
 // width in px; the team draws the wagon, its traces over the wagon's pole.
+// (Written out: the check of the self-test's actor reads the names here.)
 const member = (name, key, w) => ({ name, key, w });
 const TRAIN = [
-  member("leader", "led_bay", 78), member("rider", "rider_chestnut", 56), member("rider", "rider_brown", 56),
-  member("team", "team", 76), member("wagon", "wagon", 64),
+  { name: "leader", key: "led_bay", w: 78 }, { name: "rider", key: "rider_chestnut", w: 56 }, { name: "rider", key: "rider_brown", w: 56 },
+  { name: "team", key: "team", w: 76 }, { name: "wagon", key: "wagon", w: 64 },
 ];
 // How far behind the leader's centre each follows, px: half of each width and
 // a gap; the wagon up to its team.
