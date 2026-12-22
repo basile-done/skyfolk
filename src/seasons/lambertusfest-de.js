@@ -250,7 +250,7 @@ function html(S, data) {
 function cardFor(cards, vh) {
   for (const n of TIERS) for (const h of [TALL, LOW]) {
     const fit = cards.filter((c) => c.width >= widthOf(n) + 12 && c.top > 0 && c.top < vh * 0.9 && (c.room == null || c.room >= h - 2));
-    if (fit.length) return { card: blankFirst(byTop(fit), () => ({ w: widthOf(n), up: h - 2 }))[0], n, h };
+    if (fit.length) return { card: blankFirst(byTop(fit), { w: widthOf(n), up: h - 2 })[0], n, h };
   }
   return null;
 }
@@ -470,11 +470,12 @@ function pocket(G) {
 }
 
 // ---- the child who calls the others out
+const CALLER = { name: "caller" };
 async function call(run, S, ctx, legs, side) {
   const look = LOOKS.of(ctx), sp = S.runner;
   await castPass(run, { legs, speed: 80 * (look.hurry ? LOOKS.HURRY : 1), cycle: 420, jump: 4, stand: 6 }, async (C, ls) => {
     const L = ls ? ls[0] : legs.edge, x0 = L.x0, mid = x0 + (L.x1 - x0) * 0.5;
-    const a = C.actor(sp, "caller", {
+    const a = C.actor(sp, CALLER.name, {
       dress: (el) => {
         LOOKS.dress(run, el, look, { umbrella: [3, -19], strips: { snow: S.runnerSnow, shades: S.runnerShades }, mouth: [6, 10] });
         if (ctx.band === "cold" || ctx.band === "freezing") run.wear(el, S.runnerScarf, null, null, "scarf");
