@@ -1,22 +1,24 @@
 // saint-medard-fr: La Saint-Médard, 8 June and the three days after: someone steps out of a house door, turns their face up to the sky and holds out a hand (rain: the umbrella goes up, forty days, the saying says; dry: it stays shut); 9 and 10 June the umbrella is stood by the door; 11 June the same look again (fine: the umbrella goes back indoors; wet: it stays out)
 //
 // A weather saying, not a feast: the saint is not drawn, the watcher is an
-// ordinary bareheaded person, and nothing says the saying works. The card
-// remembers nothing from another day, so every day is judged by its own sky:
-// the plan is read again at the moment of the verdict, so a sky that changes
-// while the show plays is followed.
+// ordinary bareheaded person, and nothing says the saying works. Every day is
+// judged by its own sky, never by another day's; the sky is read again at each
+// look up, so one that changes while the show plays is followed. The diary
+// keeps only what became of the umbrella on this date.
 //
 //   look  (8 June)      out of the door, face up, a hand held out. Wet: drops
 //         on the palm, and the umbrella goes up. Dry: the hand stays dry, a
-//         hop, a stroll without the umbrella. Hot and dry: a fan, and the
-//         umbrella as a sunshade. Fog: nothing can be told, a shrug.
+//         hop, a stroll without the umbrella. Hot and dry: a fan, and in
+//         sunshine the umbrella as a sunshade. Fog: nothing can be told, a shrug.
 //   keep  (9, 10 June)  one small beat: the folded umbrella stood by the door
-//         (in rain opened first; in the cold a coat hung up too), then only
-//         a glance from the doorway.
-//   again (11 June)     the same look. Fine: the umbrella is carried indoors.
-//         Wet: it goes up and stays by the door. Grey: a shrug, it stays.
+//         (in rain opened first). Later passes: a look at the sky, a few
+//         steps, a hand on the umbrella; in rain it goes up again.
+//   again (11 June)     the same look. Fine: the umbrella is carried indoors
+//         and stays there. Wet: it goes up and stays by the door. Grey: a
+//         shrug, it stays.
 // A storm (every day): the watcher stays at the doorway. Without cards the
-// same is played along the bottom edge of the screen, the umbrella carried.
+// same is played along the bottom edge of the screen, the umbrella carried; on
+// a fine 11 June it is taken back the way it came.
 
 const SM_PAL = {
   ...PAL,
@@ -54,9 +56,17 @@ const ARMS = {
   check: [[0, 0], [0, 1], [1, 2], [2, 2], [3, 1], [4, 1, "s"], [5, 1, "s"], [5, 0, "s"]],
   hold: [[0, 0], [0, 1], [1, 2], [2, 1], [3, 0], [4, 0, "s"], [4, -1, "s"]],
   shrug: [[0, 0], [0, 1], [1, 2], [2, 2], [3, 2], [4, 1, "s"], [5, 1, "s"], [5, 0, "s"]],
-  fan: [[0, 0], [1, 1], [2, 1], [3, 0], [3, -1], [3, -2, "s"]],
-  reach: [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5, "s"], [6, 5, "s"]],
+  fan: [[0, 0], [1, 1], [2, 1], [3, 1], [4, 0], [5, -1, "s"], [5, -2, "s"]],
+  reach: [[0, 0], [1, 1], [2, 1], [3, 2], [4, 2], [5, 2, "s"], [6, 2, "s"], [5, 3, "s"], [6, 3, "s"]],
+  lug: [[0, 0], [1, 1], [2, 2], [3, 1, "s"], [4, 1, "s"], [3, 2, "s"], [4, 2, "s"]],
 };
+// The folded umbrella: the crook, a hand's width of handle, the cloth
+// narrowing to the tip. GRIP: where a hand holds it, from its top left.
+const FOLDED = [
+  "..lll..", ".l...l.", ".l.....", ".ll....", ".uvu...", ".uvvu..", "..uvu..", "..uvvu.", "...uvu.", "...uvu.", "....uu.", "....uu.", ".....k.",
+];
+const GRIP = [1, 2];
+// o.brolly: the folded umbrella in the hand, one picture with the arm.
 function body(o = {}) {
   const g = grid(20, 22), [P, H, V] = pen(g), lg = o.legs || [0, 0];
   if (lg === "tuck") { H(5, 9, 15, "T"); H(5, 6, 16, "T"); H(9, 10, 16, "T"); H(4, 6, 17, "B"); H(9, 11, 17, "B"); }
@@ -70,7 +80,12 @@ function body(o = {}) {
   V(4, 9, 14, "j"); P(9, 7, "F"); P(8, 8, "F");
   (o.up ? HEAD_UP : HEAD_LEVEL).forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") P(x + 4, y, ch); }));
   if (o.arm === "shrug") { for (const [x, y, c] of [[5, 9], [4, 10], [3, 11], [2, 11], [1, 10, "s"], [0, 10, "s"], [0, 9, "s"]]) P(x, y, c || "j"); }
-  for (const [x, y, c] of ARMS[o.arm || "side"]) P(9 + x, 9 + y, c || "j");
+  const arm = ARMS[o.arm || "side"];
+  if (o.brolly) {
+    const hand = arm.find((p) => p[2] === "s");
+    FOLDED.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") P(9 + hand[0] - GRIP[0] + x, 9 + hand[1] - GRIP[1] + y, ch); }));
+  }
+  for (const [x, y, c] of arm) P(9 + x, 9 + y, c || "j");
   return out(g);
 }
 const WALK = [[-2, 2], [0, 0], [1, -1], [0, 0]];
@@ -80,29 +95,30 @@ const WATCHER = [
   body({ arm: "hold" }), body({ up: true, arm: "hold" }), body({ arm: "shrug" }),
   body({ arm: "fan" }), body({ arm: "reach" }),
   body({ arm: "hold", legs: [-2, 2] }), body({ arm: "hold" }), body({ arm: "check" }),
+  body({ arm: "lug", brolly: true, legs: [-2, 2] }), body({ arm: "lug", brolly: true }), body({ up: true, arm: "lug", brolly: true }), body({ arm: "reach", brolly: true }),
 ];
 // UP the face to the sky; OUT the same with the hand held out; PALM looking
-// along the arm at the hand; CARRY (2 frames) walking under the umbrella.
-const F = { STAND: 5, UP: 6, OUT: 7, PALM: 8, HOLD: 9, HOLDUP: 10, SHRUG: 11, FAN: 12, REACH: 13, CARRY: 14, CHECK: 16 };
+// along the arm at the hand; CARRY (2 frames) walking under the umbrella; LUG
+// (2 frames, the second standing) with it folded in the hand, LUGUP the same
+// with the face up, SET standing it by the door.
+const F = { STAND: 5, UP: 6, OUT: 7, PALM: 8, HOLD: 9, HOLDUP: 10, SHRUG: 11, FAN: 12, REACH: 13, CARRY: 14, CHECK: 16, LUG: 17, LUGSTAND: 18, LUGUP: 19, SET: 20 };
 
 // Drops falling on the open palm, two steps; the bottom row the splash.
 const DROPS = [
   [".g.....", ".u.....", "....g..", "....u..", "......g", "......u", "..g....", "..u....", "v.v.v.v"],
   ["....g..", "....u..", "......g", "g.....u", "u.g....", "..u....", ".....g.", ".....u.", ".v.v.v."],
 ];
-// The folded umbrella, leaning: the crooked handle up, the cloth narrowing
-// to the tip.
-const FOLDED = [
-  "..llll.", ".l....l", ".l....l", "......l", ".....l.", "....uv.", "...uvvu", "...uvvu", "..uvvu.",
-  "..uvu..", "..uvu..", ".uvu...", ".uu....", ".uu....", ".u.....", "k......", "k......",
+// The folded umbrella held under the arm (no cards: it leaves the hand free),
+// the sleeve across it.
+const TUCKED = [
+  ".....jj......", "..uuujjuull..", "kuvvvjjvu..l.", "..uuujju...l.", "........l..l.", ".........ll..",
 ];
-// A coat hung on a peg.
-const COAT = [
-  "....k....", "...yky...", "..ynany..", ".yyyayyy.", "yyyyayyyy", "yy.yay.yy", "yy.yay.yy", "yy.yay.yy", "yy.yay.yy",
-  "aa.yay.aa", "..yyayy..", "..yyayy..", ".yyyayyy.", ".yyyayyy.",
+// A folding hand fan, open: the leaf's rim, the ribs, the hand's end; two
+// steps of the wrist.
+const FAN = [
+  ["...RRRRR...", ".RRFFlFFRR.", "RFlFFlFFlFR", "RFFlFlFlFFR", ".RFFlllFFR.", "..RFFlFFR..", "....bbb....", ".....b....."],
+  ["..RRRRR....", "RRFFlFFRR..", "RlFFlFFlFR.", "RFFlFlFlFFR", ".RFFlllFFR.", "..RFFlFFR..", "....bbb....", ".....b....."],
 ];
-// A folding hand fan, two steps of the wrist.
-const FAN = [["y.y.y.y", "ybyyyby", ".ybyby.", "..yby..", "...a..."], [".y.y.y.", "ybybyby", "yybybyy", "..bbb..", "...a..."]];
 
 // ---- the house, 38 × 30: a tiled eave, a stone wall, a door (shut or
 // open) and a window. Frame = open + 2 × lit + 4 × snow.
@@ -132,7 +148,7 @@ const over = (frames, o) => ({ frames, ring: false, pal: SM_PAL, ...o });
 const art = (frames) => ({ frames, pal: SM_PAL });
 const ART = {
   watcher: art(WATCHER), watcherSnow: over(snowTop(WATCHER, { rel: true })),
-  house: art(HOUSE), folded: art([FOLDED]), coat: art([COAT]), drops: over(DROPS), fan: art(FAN),
+  house: art(HOUSE), folded: art([FOLDED]), tucked: art([TUCKED]), drops: over(DROPS), fan: art(FAN),
   umbrellaSnow: over(snowTop([UMBRELLA], { maxRow: 4 })),
 };
 const sprites = lazyArt(ART);
@@ -147,8 +163,8 @@ function plan(ctx) {
   return {
     scene, sky,
     doorway: ctx.family === "storm", // the watcher stays at the door
-    hot: ctx.band === "hot" && sky !== "wet", // a fan; on 8 June the umbrella as a sunshade
-    cold: ctx.band === "freezing" || ctx.band === "cold" || ctx.family === "snow", // the coat hung up (keep)
+    hot: ctx.band === "hot" && sky !== "wet", // a fan
+    shade: ctx.band === "hot" && sky === "fine" && !lampsLit(ctx), // sunshine: on 8 June the umbrella as a sunshade
     snow: ctx.family === "snow",
     lit: lampsLit(ctx),
   };
@@ -157,8 +173,10 @@ function plan(ctx) {
 // ---- places, px in the house's box (the door's end of it on the left;
 // mirrored when the house stands in the right half of its card)
 const BOX_W = (HW + 2) * 2, BOX_H = (HH + 2) * 2;
-const AT = { door: 24, lean: 44, spot: BOX_W + 14, sill: 30 };
-const LEAN_X = 38, COAT_X = 58;
+// The door, where the watcher takes the umbrella or stands it (the hand of
+// REACH and SET then on its handle), and where they look up.
+const AT = { door: 24, take: 34, spot: BOX_W + 14 };
+const LEAN_X = AT.take - 22 + (9 + 5 - GRIP[0]) * 2;
 const sideOf = (box) => (box.x + box.w / 2 <= box.card.left + box.card.width / 2 ? 1 : -1);
 const boxX = (box, dir, x) => box.x + (dir > 0 ? x : box.w - x);
 
@@ -166,8 +184,7 @@ function drawHouse(box) {
   const S = sprites(), D = box.data, flip = sideOf(box) < 0, f = houseFrame(D);
   const put = (sp, x, y, attrs) => frameHtml(sp, 0, flip ? BOX_W - x - sp.w : x, y, { attrs, flip });
   let h = frameHtml(S.house, f, 0, 0, { attrs: `data-house="${f}"`, flip });
-  if (D.coat) h += put(S.coat, COAT_X, 18, "data-coat");
-  if (D.umb) h += put(S.folded, LEAN_X, BOX_H - S.folded.h - 2, "data-lean");
+  if (D.umb) h += put(S.folded, LEAN_X, BOX_H - S.folded.h, "data-lean");
   if (D.lit) h += steadyGlowHtml(34, flip ? BOX_W - 68 : 68, 36, { opacity: 0.4, attrs: "data-lamp" });
   box.el.innerHTML = h;
 }
@@ -198,17 +215,25 @@ function watcher(C, X) {
   return a;
 }
 const hold = (X, f, ms, d = X.a.d) => $(X.C.hold([[X.a, f, d]], ms, 200));
-const walk = (X, x) => $(X.C.walk(X.a, X.g, x));
+const walk = (X, x, slow = 1) => $(X.C.walk(X.a, X.g, x, X.a.speed * slow));
 const fade = (X, to, ms = 350) => $(X.C.move(X.a.el, [{ opacity: to ? 0 : 1 }, { opacity: to ? 1 : 0 }], ms));
 const off = (el) => { if (el) el.remove(); };
-// The umbrella in the hand: folded, or up.
-function takeFolded(X) {
-  const sp = X.S.folded;
-  X.a.folded = wearFrame(X.a.el, sp, HAND[0] - 10, HAND[1] - 8, "prop", 0);
+// The sky read again, now (the doorway stays: where they stand is settled).
+const reread = (X) => (X.P = { ...plan(X.run.ctx()), doorway: X.P.doorway });
+// The umbrella with the watcher: folded in the hand (the body's own frames),
+// under the arm (the hands free), or up.
+function lug(X, on) { X.a.lug = on; X.a.carry = on ? F.LUG : 0; }
+const rest = (X) => (X.a.lug ? F.LUGSTAND : F.STAND);
+function tuck(X, on) {
+  off(X.a.tucked);
+  X.a.tucked = on ? wearFrame(X.a.el, X.S.tucked, -2, 20, "tucked", 0) : null;
+  lug(X, !on);
 }
 function umbrellaUp(X, snow) {
   const { a, run, S } = X, sp = sharedArt().umbrella, x = HAND[0] - 18, y = HAND[1] - 34;
-  off(a.folded);
+  off(a.tucked);
+  a.tucked = null;
+  a.lug = false;
   a.open = [run.wear(a.el, sp, x, y, "umbrella")];
   if (snow) a.open.push(run.wear(a.el, S.umbrellaSnow, x + 2, y + 2, "umbrella"));
   for (const el of a.el.querySelectorAll('[data-look="snow"]')) el.style.visibility = "hidden"; // under it now
@@ -221,7 +246,7 @@ function umbrellaUp(X, snow) {
 function umbrellaDown(X) {
   for (const el of X.a.open || []) el.remove();
   X.a.open = null;
-  X.a.carry = 0;
+  lug(X, true);
 }
 // The palm: drops falling on it while the sky is wet.
 function drops(X, on) {
@@ -235,8 +260,8 @@ function drops(X, on) {
 // The heart: the face turned up, then the hand held out. The sky is read
 // again as the hand goes out: → the plan of that moment.
 async function lookUp(X, ms = 2600) {
-  await hold(X, F.UP, 700);
-  const P = plan(X.run.ctx());
+  await hold(X, F.UP, 700, X.dir);
+  const P = reread(X);
   X.a.el.dataset.sky = P.sky;
   X.C.pose(X.a, F.OUT);
   drops(X, P.sky === "wet");
@@ -247,7 +272,7 @@ async function lookUp(X, ms = 2600) {
 async function fanSelf(X, ms) {
   const sp = X.S.fan;
   X.C.pose(X.a, F.FAN);
-  const fan = wearFrame(X.a.el, sp, (1 + 12) * 2 - sp.w / 2 + 2, (1 + 7) * 2 - sp.h + 2, "fan", 0);
+  const fan = wearFrame(X.a.el, sp, (1 + 15) * 2 + 1 - sp.w / 2, (1 + 7) * 2 - sp.h + 4, "fan", 0);
   X.run.loop(fan.querySelector("img"), sp.w, 340, 2);
   const ok = await X.C.wait(ms);
   fan.remove();
@@ -255,193 +280,220 @@ async function fanSelf(X, ms) {
 }
 
 // ---- at the house
-// Out of the door: it opens, the watcher comes into it.
-async function outOfDoor(X) {
+const SLOW = 0.7; // an unhurried look round
+// Out of the door: it opens, the watcher comes into it (o: with the umbrella).
+async function outOfDoor(X, umbrella = false) {
   setHouse(X.run, X.st, { door: 1 });
   await $(X.C.wait(300));
+  lug(X, umbrella);
   X.C.place(X.a, X.x(AT.door), X.y, X.dir);
-  X.C.pose(X.a, F.STAND);
+  X.C.pose(X.a, rest(X));
   await fade(X, true);
 }
+const toSpot = (X, slow) => (X.P.doorway ? true : walk(X, X.spot, slow));
 async function indoors(X) {
   await walk(X, X.x(AT.door));
-  X.C.pose(X.a, F.STAND);
+  X.C.pose(X.a, rest(X));
   await fade(X, false);
   setHouse(X.run, X.st, { door: 0 });
   await $(X.C.wait(300));
 }
-// Reach for the umbrella by the door and take it, or stand it back there.
-async function takeOut(X) {
-  if (!X.P.doorway) await walk(X, X.x(AT.lean - 20));
+// Reach for the umbrella by the door and take it, or stand it back there;
+// mark(): what the date remembers of it, the moment it is seen.
+async function takeOut(X, mark) {
+  await walk(X, X.x(AT.take));
   await hold(X, F.REACH, 350, X.dir);
   setHouse(X.run, X.st, { umb: 0 });
-  takeFolded(X);
-  await hold(X, F.STAND, 250);
+  if (mark) mark();
+  lug(X, true);
+  await hold(X, F.SET, 200);
+  await hold(X, F.LUGSTAND, 300);
 }
-async function stand(X) {
-  umbrellaDown(X);
-  off(X.a.folded);
-  takeFolded(X);
-  if (!X.P.doorway) await walk(X, X.x(AT.lean - 20));
-  await hold(X, F.REACH, 350, X.dir);
-  off(X.a.folded);
+async function stand(X, mark) {
+  await walk(X, X.x(AT.take));
+  if (X.a.open) { umbrellaDown(X); await hold(X, F.LUGSTAND, 400, X.dir); }
+  await hold(X, F.SET, 350, X.dir);
   setHouse(X.run, X.st, { umb: 1 });
-  await hold(X, F.STAND, 250);
+  if (mark) mark();
+  lug(X, false);
+  await hold(X, F.REACH, 200);
+  await hold(X, F.STAND, 300);
 }
 // Out with the umbrella up: at the doorway, or back at the spot, the face turned up under it.
 async function underIt(X, ms) {
   umbrellaUp(X, X.P.snow);
   X.C.pose(X.a, F.HOLD);
   await $(X.C.wait(500));
-  if (!X.P.doorway) await walk(X, X.spot);
+  await toSpot(X);
   await hold(X, F.HOLDUP, ms, X.dir);
+}
+// The umbrella by the door taken, put up for ms, stood back, and in again.
+async function useIt(X, ms) {
+  await takeOut(X);
+  await underIt(X, ms);
+  await stand(X);
+  return indoors(X);
+}
+// A few steps along the card and a look round.
+async function stroll(X, ms, slow) {
+  if (X.P.doorway) return;
+  await walk(X, X.far, slow);
+  await hold(X, F.STAND, ms);
 }
 
 async function lookDay(X) {
   await outOfDoor(X);
-  if (!X.P.doorway) await walk(X, X.spot);
-  X.C.pose(X.a, F.STAND, X.dir);
+  await toSpot(X);
   const P = await lookUp(X, X.P.sky === "blind" ? 3000 : 2600);
-  X.P = { ...P, doorway: X.P.doorway };
   if (P.sky === "wet") {
     await hold(X, F.PALM, 900); // the verdict on the palm
     drops(X, false);
-    await takeOut(X);
-    await underIt(X, 3600);
-    await stand(X);
-    return indoors(X);
+    return useIt(X, 3600);
   }
   if (P.sky === "blind") {
     await hold(X, F.CHECK, 1100);
     await hold(X, F.OUT, 1400);
     await hold(X, F.SHRUG, 1500);
+    if (P.hot) await fanSelf(X, 1500);
     return indoors(X);
   }
   await hold(X, F.PALM, 1200); // dry
-  if (P.hot) {
-    await fanSelf(X, 1800);
-    await takeOut(X);
-    await underIt(X, 2600); // a sunshade
-    await stand(X);
-    return indoors(X);
-  }
-  X.C.pose(X.a, F.STAND);
-  await $(X.C.jump(X.a, X.a.x, X.y, 9, 4, 420)); // no rain today
-  if (!X.P.doorway) {
-    await walk(X, X.spot + X.dir * 34);
-    await hold(X, F.STAND, 500);
-    await walk(X, X.spot);
+  if (P.hot) await fanSelf(X, 1800);
+  if (P.shade) return useIt(X, 2600); // a sunshade
+  if (!P.hot) {
+    X.C.pose(X.a, F.STAND);
+    await $(X.C.jump(X.a, X.a.x, X.y, 9, 4, 420)); // no rain today
+    await stroll(X, 500);
+    await toSpot(X);
   }
   await hold(X, F.UP, 900);
   return indoors(X);
 }
 async function keepDay(X) {
-  const first = !X.st.kept;
-  setHouse(X.run, X.st, { door: 1 });
-  await $(X.C.wait(300));
-  X.C.place(X.a, X.x(AT.door), X.y, X.dir);
-  X.C.pose(X.a, F.STAND);
-  if (first) takeFolded(X);
-  await fade(X, true);
-  if (first) {
-    if (!X.P.doorway) await walk(X, X.spot);
-    X.C.pose(X.a, F.STAND, X.dir);
-    if (X.P.sky === "wet") umbrellaUp(X, X.P.snow);
-  }
-  if (X.P.hot) await fanSelf(X, 1200);
-  // one glance at the sky
-  await hold(X, X.a.open ? F.HOLDUP : F.UP, first ? 2200 : 1800, X.dir);
-  if (first) {
-    await stand(X);
-    X.st.kept = true;
-    if (X.P.cold) setHouse(X.run, X.st, { coat: 1 });
-    await $(X.C.wait(300));
-  }
-  await indoors(X);
+  if (X.D.st.kept) return keepLater(X);
+  await outOfDoor(X, true);
+  await toSpot(X);
+  await hold(X, F.LUGUP, 700, X.dir); // one glance at the sky
+  if (reread(X).sky === "wet") {
+    umbrellaUp(X, X.P.snow);
+    await hold(X, F.HOLDUP, 2400);
+  } else await hold(X, F.LUGUP, 1500);
+  await stand(X, () => diaryMark(X.D, "kept"));
+  if (X.P.hot) await fanSelf(X, 1500);
+  return indoors(X);
+}
+// The umbrella is by the door already: a slow look out, a few steps, a hand
+// on it; in rain it goes up again.
+async function keepLater(X) {
+  await outOfDoor(X);
+  if (X.P.sky !== "wet") await toSpot(X, SLOW);
+  await hold(X, F.UP, 700, X.dir);
+  if (reread(X).sky === "wet") return useIt(X, 2600);
+  await hold(X, F.UP, 1700);
+  if (X.P.hot) await fanSelf(X, 1500);
+  await stroll(X, 1000, SLOW);
+  await walk(X, X.x(AT.take), SLOW);
+  await hold(X, F.REACH, 900, X.dir);
+  await hold(X, F.STAND, 600);
+  return indoors(X);
 }
 async function againDay(X) {
+  if (X.D.st.in) return againLater(X);
   await outOfDoor(X);
-  if (!X.P.doorway) await walk(X, X.spot);
-  X.C.pose(X.a, F.STAND, X.dir);
+  await toSpot(X);
   const P = await lookUp(X); // the same look, three days on
-  X.P = { ...P, doorway: X.P.doorway };
-  if (P.sky === "wet") {
-    await hold(X, F.PALM, 600);
-    drops(X, false);
-    await hold(X, F.SHRUG, 1100);
-    await takeOut(X);
-    await underIt(X, 2400);
-    await stand(X);
-    return indoors(X);
-  }
-  await hold(X, F.PALM, 900);
-  if (P.sky !== "fine") {
-    await hold(X, F.SHRUG, 1700);
-    return indoors(X);
-  }
+  await hold(X, F.PALM, 800);
+  drops(X, false);
+  if (P.sky !== "fine") await hold(X, F.SHRUG, P.sky === "wet" ? 1100 : 1700);
+  if (P.sky === "wet") return useIt(X, 2400);
   if (P.hot) await fanSelf(X, 1500);
+  if (P.sky !== "fine") return indoors(X);
   X.C.pose(X.a, F.STAND);
   await $(X.C.jump(X.a, X.a.x, X.y, 12, 4, 450));
   await $(X.C.jump(X.a, X.a.x, X.y, 8, 4, 360));
-  await takeOut(X); // and the umbrella goes indoors
-  await hold(X, F.STAND, 500, X.dir);
-  await indoors(X);
+  await takeOut(X, () => diaryMark(X.D, "in")); // and the umbrella goes indoors
+  return indoors(X);
+}
+// The umbrella was put away: a contented look and a few steps without it; a
+// sky that has turned wet since brings it out again.
+async function againLater(X) {
+  if (X.P.sky === "wet") {
+    await outOfDoor(X, true);
+    await underIt(X, 2600);
+    await stand(X, () => diaryMark(X.D, "in", false));
+    return indoors(X);
+  }
+  await outOfDoor(X);
+  await toSpot(X, SLOW);
+  const P = await lookUp(X, 1600);
+  await hold(X, F.PALM, 700);
+  drops(X, false);
+  if (P.sky !== "fine") { await hold(X, F.SHRUG, 1500); return indoors(X); }
+  if (P.hot) await fanSelf(X, 1500);
+  await stroll(X, 600, SLOW);
+  await hold(X, F.UP, 1500);
+  return indoors(X);
 }
 const SCENES = { look: lookDay, keep: keepDay, again: againDay };
 
 // ---- without cards: along the bottom edge, the umbrella carried
 async function edgeDay(X, side) {
-  const E = edgeLeg(side, 30), mid = innerWidth * 0.45, { C, a } = X;
+  const E = edgeLeg(side, 30), { C, a, D } = X, again = X.P.scene === "again";
+  const put = again && D.st.in && X.P.sky !== "wet"; // put away earlier today
+  if (again && D.st.in && !put) diaryMark(D, "in", false);
+  X.dir = side;
   C.place(a, E.x0, E.y, side);
   a.el.style.opacity = "1";
-  takeFolded(X);
-  await walk(X, side > 0 ? mid : innerWidth - mid);
+  lug(X, !put);
+  await walk(X, side > 0 ? innerWidth * 0.45 : innerWidth * 0.55);
+  const on = () => { if (a.tucked) tuck(X, false); return walk(X, E.x1); };
+  const up = async (ms) => { umbrellaUp(X, X.P.snow); await hold(X, F.HOLDUP, ms); return on(); };
   if (X.P.scene === "keep") {
-    if (X.P.sky === "wet") umbrellaUp(X, X.P.snow);
-    await hold(X, X.P.sky === "wet" ? F.HOLDUP : F.UP, 1800);
-    return walk(X, E.x1);
+    await hold(X, F.LUGUP, 700);
+    if (reread(X).sky === "wet") return up(2400);
+    await hold(X, F.LUGUP, 1500);
+    if (X.P.hot) { tuck(X, true); await fanSelf(X, 1500); }
+    return on();
   }
-  off(a.folded);
-  X.C.pose(a, F.STAND);
+  if (!put) tuck(X, true); // a hand free
   const P = await lookUp(X);
   await hold(X, F.PALM, 900);
   drops(X, false);
-  if (P.sky === "blind" || (P.sky !== "fine" && X.P.scene === "again" && P.sky !== "wet")) await hold(X, F.SHRUG, 1500);
+  if (P.sky === "blind" || (again && P.sky !== "fine")) await hold(X, F.SHRUG, 1500);
   if (P.hot) await fanSelf(X, 1500);
-  if (P.sky === "wet" || (P.hot && X.P.scene === "look")) {
-    umbrellaUp(X, P.snow);
-    await hold(X, F.HOLDUP, 2600);
-  } else {
-    takeFolded(X);
-    await $(C.jump(a, a.x, a.y, 10, 4, 420));
+  if (!put && (P.sky === "wet" || (P.shade && !again))) return up(2600);
+  if (P.sky === "fine" || (P.sky === "grey" && !again)) {
+    await $(C.jump(a, a.x, a.y, 10, 4, 420)); // no rain
+    if (again && !put) {
+      await $(C.jump(a, a.x, a.y, 8, 4, 360));
+      diaryMark(D, "in");
+      return walk(X, E.x0); // the umbrella is taken home, under the arm
+    }
   }
-  return walk(X, E.x1);
+  return on();
 }
 
 // One sequence.
 async function play(run, ctx) {
-  const st = run.st || (run.st = { n: 0, kept: false });
+  const st = run.st || (run.st = { n: 0 }), D = diaryOf(run, "smDate"); // D.st: kept (stood by the door, 9 and 10 June), in (put away, 11 June)
   const S = sprites(), P = plan(ctx), look = LOOKS.of(ctx), side = st.n++ % 2 ? -1 : 1;
   if (!(await run.settle(1500))) return;
-  // the house as this day finds it: the umbrella by the door (9, 10 June: once
-  // it has been brought out), the coat hung up there on a cold day
-  houseOn(run, st, { door: 0, lit: P.lit, snow: P.snow, umb: P.scene !== "keep" || st.kept ? 1 : 0, coat: P.scene === "keep" && st.kept && P.cold ? 1 : 0 });
+  // the house as this date left it: the umbrella by the door, but on 9 and 10
+  // June only once it has been brought out, on 11 June until it is put away
+  houseOn(run, st, { door: 0, lit: P.lit, snow: P.snow, umb: (P.scene === "keep" ? D.st.kept : !(P.scene === "again" && D.st.in)) ? 1 : 0 });
   const cards = DECOR.forPass(run.owner), box = firstBox(st.house);
   const c = box && cards.find((k) => k.el === st.cardEl);
   const L = c ? cardLeg(c, 1, 14) : null;
   const speed = 55 * (look.hurry ? LOOKS.HURRY : 1) * (ctx.band === "hot" ? 0.8 : 1);
   await castPass(run, { side, legs: L ? [L] : null, speed, cycle: 520 }, async (C) => {
-    const X = { C, run, st, S, look, P, speed, cycle: 520 };
+    const X = { C, run, st, D, S, look, P, speed, cycle: 520 };
     X.a = watcher(C, X);
     if (!L) return edgeDay(X, side);
-    const dir = sideOf(box);
-    Object.assign(X, {
-      dir, g: L, y: L.y,
-      x: (px0) => boxX(box, dir, px0),
-    });
-    const lo = Math.min(c.l, c.r) + 16, hi = Math.max(c.l, c.r) - 16;
-    X.spot = P.doorway ? X.x(AT.sill) : Math.min(hi, Math.max(lo, X.x(AT.spot)));
-    if (P.doorway) X.spot = X.x(AT.door);
+    const dir = sideOf(box), lo = Math.min(c.l, c.r) + 16, hi = Math.max(c.l, c.r) - 16;
+    const onCard = (x) => Math.min(hi, Math.max(lo, x));
+    Object.assign(X, { dir, g: L, y: L.y, x: (px0) => boxX(box, dir, px0) });
+    X.spot = P.doorway ? X.x(AT.door) : onCard(X.x(AT.spot));
+    X.far = onCard(X.spot + dir * 34);
     if (look.slip && !st.slipped) {
       st.slipped = true;
       run.later(1100, () => run.fx(X.a.el.sq, [0, -7, 6, -3, 0].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: 600 }));
@@ -467,5 +519,5 @@ defineSeason({
     actor: { name: "the watcher", select: '[data-sf-actor="watcher"]' },
     decor: { name: "the house door", id: "maison", min: 1 },
   },
-  internals: { plan, ART, F, AT, BOX_W, WATCHER, HOUSE, DROPS, FOLDED, COAT, FAN, houseFrame },
+  internals: { plan, ART, F, AT, BOX_W, WATCHER, HOUSE, DROPS, FOLDED, TUCKED, FAN, houseFrame },
 });

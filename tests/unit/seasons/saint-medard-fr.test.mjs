@@ -57,12 +57,12 @@ describe("the plan of a sequence", () => {
     }
     assert.equal(I.plan(ctx({ family: "partly", condition: "windy" })).sky, "fine");
   });
-  test("a storm keeps the watcher at the doorway; a fan only when hot and dry; the coat in the cold and in snow", () => {
+  test("a storm keeps the watcher at the doorway; a fan only when hot and dry; a sunshade only when hot in sunshine", () => {
     for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const phase of PHASES) {
       const P = I.plan(ctx({ family, condition, band, phase }));
       assert.equal(P.doorway, family === "storm");
       assert.equal(P.hot, band === "hot" && P.sky !== "wet", `${family} ${band}`);
-      assert.equal(P.cold, band === "cold" || band === "freezing" || family === "snow");
+      assert.equal(P.shade, band === "hot" && ["clear", "partly"].includes(family) && !["dusk", "night"].includes(phase), `${family} ${band} ${phase}`);
       assert.equal(P.lit, phase === "dusk" || phase === "night" || family === "fog");
     }
   });
@@ -73,14 +73,22 @@ describe("the plan of a sequence", () => {
 });
 
 describe("the art", () => {
-  test("the watcher: 17 frames of 20 × 22; the hand-out frame reaches well past the body, the face turned up differs", () => {
-    assert.equal(I.WATCHER.length, 17);
+  test("the watcher: 21 frames of 20 × 22; the hand-out frame reaches well past the body, the face turned up differs", () => {
+    assert.equal(I.WATCHER.length, 21);
     for (const f of I.WATCHER) { assert.equal(f.length, 22); for (const r of f) assert.equal(r.length, 20); }
     const reach = (f) => Math.max(...f.slice(7, 12).map((r) => r.lastIndexOf("s")));
     assert.ok(reach(I.WATCHER[I.F.OUT]) >= 16, "the hand held out");
     assert.ok(reach(I.WATCHER[I.F.STAND]) < 13, "at rest, at the side");
     assert.notDeepEqual(I.WATCHER[I.F.UP].slice(0, 7), I.WATCHER[I.F.STAND].slice(0, 7));
     assert.deepEqual(I.WATCHER[I.F.UP].slice(0, 7), I.WATCHER[I.F.OUT].slice(0, 7));
+  });
+  test("the folded umbrella is in the hand in every frame that carries it, and in no other", () => {
+    const cells = (f, set) => f.flatMap((r, y) => [...r].flatMap((ch, x) => (set.includes(ch) ? [[x, y]] : [])));
+    I.WATCHER.forEach((f, i) => {
+      const cloth = cells(f, "uv"), carried = i >= I.F.LUG;
+      assert.equal(cloth.length > 0, carried, `frame ${i}`);
+      if (carried) assert.ok(cells(f, "s").some(([x, y]) => y >= 9 && cells(f, "luv").some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) === 1)), `frame ${i}: a hand on the handle`);
+    });
   });
   test("the house: 8 frames (door, lamp, snow) of 38 × 30; its box is BOX_W wide", () => {
     assert.equal(I.HOUSE.length, 8);
@@ -91,6 +99,6 @@ describe("the art", () => {
     assert.ok(!I.HOUSE[0].join("").includes("n") && I.HOUSE[4].join("").includes("n"), "snow on the tiles");
   });
   test("small pictures are rectangles", () => {
-    for (const f of [I.FOLDED, I.COAT, ...I.DROPS, ...I.FAN]) assert.equal(new Set(f.map((r) => r.length)).size, 1);
+    for (const f of [I.FOLDED, I.TUCKED, ...I.DROPS, ...I.FAN]) assert.equal(new Set(f.map((r) => r.length)).size, 1);
   });
 });
