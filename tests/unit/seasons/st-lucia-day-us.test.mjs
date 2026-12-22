@@ -27,7 +27,7 @@ describe("St. Lucia Day on the calendar", () => {
     assert.deepEqual(S.date.how.slice(0, 3), ["fixed", 12, 13]);
     assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
     assert.deepEqual(S.cultures, ["usa"]);
-    assert.deepEqual(S.region, ["Midwest", "Minnesota"]);
+    assert.deepEqual(S.region, ["Swedish American communities"]);
     assert.equal(S.since, "0.3.4");
     assert.equal(S.name, "St. Lucia Day");
     assert.deepEqual(S.aka, ["Santa Lucia"]);
@@ -47,9 +47,35 @@ describe("the story", () => {
     const shown = cells().map((c) => I.plan(c)).filter((p) => p.table).map((p) => p.buns);
     assert.deepEqual(shown, [6, 3, 3, 2]);
   });
-  test("what the date has seen reaches the plan", () => {
-    assert.deepEqual([I.plan(ctx()).laid, I.plan(ctx()).served], [false, false]);
-    assert.deepEqual([I.plan(ctx(), { laid: true }).laid, I.plan(ctx(), { served: true }).served], [true, true]);
+  test("what the date has seen reaches the plan: the plate set straight, the buns taken so far", () => {
+    assert.deepEqual([I.plan(ctx()).laid, I.plan(ctx()).served], [false, 0]);
+    assert.deepEqual([I.plan(ctx(), { laid: true }).laid, I.plan(ctx(), { served: 2 }).served], [true, 2]);
+    assert.ok(I.plan(ctx(), { served: true }).served >= 5, "all taken holds for any company");
+  });
+  test("the small hours' plate is askew until the date has seen it set straight", () => {
+    const set = cells()[0];
+    assert.equal(I.roomData(I.plan(set), 1).askew, true);
+    assert.equal(I.roomData(I.plan(set, { laid: true }), 1).askew, false);
+    for (const c of cells().slice(1)) assert.equal(I.roomData(I.plan(c), 1).askew, false);
+  });
+  test("a morning that goes on from the buns already taken hands out no bun twice, and in the end everyone holds one", () => {
+    for (const n of [3, 4, 5]) {
+      // a round halted after each bun, each next morning planned from the date's count
+      let held = new Set(), k = 0;
+      for (;;) {
+        const R = I.round(n, I.plan(ctx({ phase: "morning" }), { served: k }).served);
+        assert.deepEqual([...R.held].sort(), [...held].sort(), `${n} ${k}: the ones who took a bun hold it`);
+        assert.equal(R.tray, n - k, `${n} ${k}: the tray holds the rest`);
+        assert.equal(R.held.length + R.takes.length, n);
+        for (const i of R.takes) assert.ok(!held.has(i), `${n} ${k}: ${i} takes a second bun`);
+        if (!R.takes.length) break;
+        held.add(R.takes[0]);
+        k++;
+      }
+      assert.equal(held.size, n, "everyone, the carrier too");
+      assert.equal(I.round(n, I.plan(ctx({ phase: "morning" }), { served: true }).served).tray, 0);
+      assert.deepEqual(I.round(n, 0).takes, Array.from({ length: n }, (_, j) => n - 1 - j), "from the carrier at the back to Lucia");
+    }
   });
   test("every weather and band has a plan with a pane in the sheet; the window carries the weather", () => {
     for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const c of cells({ family, condition, band })) {
@@ -111,7 +137,8 @@ describe("the art", () => {
     for (const frames of [I.LUCIA, I.ATT, I.STAR]) assert.notDeepEqual(frames[I.F.sing], frames[I.F.stand]);
     const buns = (f) => f.join("").replace(/[^y]/g, "").length;
     assert.deepEqual(I.ART.tray.frames.map(buns), [0, 4, 8, 12, 16, 20]);
-    assert.deepEqual(I.ART.plate.frames.map(buns), [0, 4, 8, 12, 16, 20, 24]);
+    assert.deepEqual(I.ART.plate.frames.map(buns), [0, 4, 8, 12, 16, 20, 24, 24]);
+    assert.notDeepEqual(I.ART.plate.frames[I.ASKEW], I.ART.plate.frames[6], "the askew plate differs from the straight one");
   });
   test("every colour of the art is in its palette", () => {
     for (const [k, a] of Object.entries(I.ART)) for (const f of a.frames) for (const r of f) for (const ch of r) if (ch !== ".") assert.ok(a.pal[ch], `${k}: ${ch}`);

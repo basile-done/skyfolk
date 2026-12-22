@@ -8,12 +8,13 @@
 // one still picture with a soft steady halo.
 //
 // The story, by time of day (plan() decides; the unit tests pin it):
-//   the small hours "set" (the table laid, the grown-up straightens the
-//   plate; no children), dawn "enter" (the procession comes in and sings),
-//   morning "sing" (they sing and the tray of buns goes round), afternoon,
-//   dusk and evening "rest" (the unlit crown on the table, fewer buns, the
-//   grown-up). The date remembers the plate straightened and the buns handed
-//   out, so a later window goes on from there.
+//   the small hours "set" (the table laid, the grown-up steps up to the
+//   table and sets the askew plate straight; no children), dawn "enter" (the
+//   procession comes in and sings), morning "sing" (they sing and the tray of
+//   buns goes round from hand to hand until each holds one), afternoon, dusk
+//   and evening "rest" (the unlit crown on the table, fewer buns, the
+//   grown-up). The date remembers the plate straightened and each bun as it
+//   is taken, so a later window goes on from there.
 
 // ---- art
 const SL_PAL = {
@@ -24,9 +25,9 @@ const SL_PAL = {
   1: "#1f2a48", 2: "#8b7fae", 3: "#a9d3f5", 4: "#9aa3ad", 5: "#4f5868", 6: "#d3d8de", 7: "#bd9f7c", 8: "#140f1a", // the sky in the window, cloud, fog, haze, the dark beyond the door
 };
 
-// The company, facing right. Frames: walk 0-3, jump 4 (as a step), stand 5,
-// sing 6 (the mouth open).
-const F = { jump: 4, stand: 5, sing: 6 };
+// The company, facing right. Frames: walk 0-3, a step 4, stand 5, sing 6
+// (the mouth open).
+const F = { stand: 5, sing: 6 };
 // A long dress whose shoes step under the hem.
 function walker(top, hem, shoes) {
   const f = (s) => [...top, ...hem, shoes[s]];
@@ -84,12 +85,15 @@ const TRAY = [0, 1, 2, 3, 4, 5].map((n) => {
   hl(g, 0, 15, 2, "b");
   return out(g);
 });
-// The table's plate: frame n holds n round buns, piled three, two, one.
-const PILE = [[0, 4], [4, 4], [8, 4], [2, 2], [6, 2], [4, 0]];
-const PLATE = [0, 1, 2, 3, 4, 5, 6].map((n) => {
-  const g = grid(11, 7);
+// The table's plate: frame n holds n round buns, piled three, two, one;
+// frame ASKEW the six of the small hours with the plate set askew (its far
+// half a row higher), until the grown-up sets it straight.
+const PILE = [[0, 5], [4, 5], [8, 5], [2, 3], [6, 3], [4, 1]], ASKEW = 7;
+const PLATE = [0, 1, 2, 3, 4, 5, 6, 6].map((n, f) => {
+  const g = grid(11, 8);
   for (const [x, y] of PILE.slice(0, n)) { hl(g, x, x + 2, y, "y"); px(g, x, y + 1, "j"); px(g, x + 1, y + 1, "y"); px(g, x + 2, y + 1, "j"); }
-  hl(g, 0, 10, 6, "n");
+  hl(g, 0, 10, 7, "n");
+  if (f === ASKEW) for (let x = 6; x < 11; x++) for (let y = 0; y < 8; y++) g[y][x] = y < 7 ? g[y + 1][x] : ".";
   return out(g);
 });
 // The crown laid on the table, its candles unlit.
@@ -113,7 +117,7 @@ function frameArt() {
 function doorArt(open) {
   const g = grid(14, 26), [P, H, V] = pen(g);
   for (let y = 0; y < 26; y++) H(0, 13, y, "l");
-  for (let y = 1; y < 26; y++) H(1, 12, y, open ? "8" : "b");
+  for (let y = 1; y < 26; y++) H(1, 12, y, open ? "5" : "b");
   if (!open) { V(4, 2, 24, "a"); V(9, 2, 24, "a"); P(10, 14, "y"); }
   return out(g);
 }
@@ -179,13 +183,16 @@ const sprites = lazyArt(ART);
 const SCENE = ["set", "enter", "sing", "rest", "rest", "rest"];
 // Buns on the table's plate by cell; the morning's are on the tray.
 const PLATES = [6, 0, 0, 3, 3, 2];
-// One sequence's plan; st: what the date has seen (laid: the plate
-// straightened; served: everyone has a bun).
+// The buns taken so far: the diary keeps a count as each is taken, true
+// once all are.
+const MAX_N = 5, servedOf = (v) => (v === true ? MAX_N : Math.max(0, Math.min(MAX_N, Math.floor(+v) || 0)));
+// One sequence's plan; st: what the date has seen (laid: the plate set
+// straight; served: how many have taken a bun, true: all).
 function plan(ctx, st = {}) {
   st = st || {};
   const c = cell(ctx), scene = SCENE[c], table = scene === "set" || scene === "rest";
   return {
-    cell: c, scene, table, buns: PLATES[c], laid: !!st.laid, served: !!st.served,
+    cell: c, scene, table, buns: PLATES[c], laid: !!st.laid, served: servedOf(st.served),
     light: c === 2 || c === 3 ? 2 : c === 1 || c === 4 ? 1 : 0,
     fam: Math.max(0, FAMILIES.indexOf(ctx.family)), wind: windOf(ctx), lamp: ctx.phase === "night",
     frost: ctx.band === "freezing" || ctx.band === "cold", open: ctx.band === "warm" || ctx.band === "hot",
@@ -193,7 +200,9 @@ function plan(ctx, st = {}) {
 }
 
 // ---- where everyone stands (pure, from the room's real box and the card)
-const BOX_W = 88, BOX_H = 60, GAP = 32, CLEAR = 8, DOOR_IN = 18, BESIDE = 22, MIN_CARD = 296;
+// BESIDE: the grown-up's place by the table; REACH: where she stands to set
+// the plate straight, her hand (13 px in front of her) over its first pixels.
+const BOX_W = 88, BOX_H = 60, GAP = 32, CLEAR = 8, DOOR_IN = 18, BESIDE = 22, REACH = 9, MIN_CARD = 296;
 // lo, hi: the card's ends; bx, bw: the room's box; pref: the side on a tie.
 // → { dir (1: the company right of the room, walking right), free, n (the
 // company: 3 to 5, 0 when neither side holds three), edge (the box's side),
@@ -208,9 +217,19 @@ function layout(lo, hi, bx, bw, pref = 1) {
 // Who comes, Lucia first; the attendant with the tray comes last.
 const COMPANY = { 3: ["lucia", "star", "carrier"], 4: ["lucia", "att", "star", "carrier"], 5: ["lucia", "att", "star", "star", "carrier"] };
 const company = (n) => COMPANY[n] || [];
-// Where each figure holds a bun, and where the tray's top left goes (sprite px).
+// The tray round for n figures when k buns are already taken: it starts with
+// the carrier at the back, who takes the first, and goes forward from hand
+// to hand to Lucia, who takes the last. → { held: who holds one from the
+// start, takes: who takes one in this round, in order, tray: buns on it }.
+function round(n, k) {
+  const order = Array.from({ length: n }, (_, j) => n - 1 - j);
+  k = Math.max(0, Math.min(n, k));
+  return { held: order.slice(0, k), takes: order.slice(k), tray: n - k };
+}
+// Where each figure holds a bun (sprite px), and the height of the tray's
+// top; the tray is held centred on the body, so it stays in its own gap.
 const HOLD = { lucia: [16, 28], att: [7, 24], star: [7, 36], carrier: [18, 24] };
-const TRAY_AT = { lucia: [-2, 28], att: [-2, 24], star: [-2, 30], carrier: [2, 22] };
+const TRAY_Y = { lucia: 28, att: 24, star: 30, carrier: 22 };
 
 // ---- the room: one picture, on a card or (no card) on the screen's edge
 function roomHtml(S, d) {
@@ -225,12 +244,12 @@ function roomHtml(S, d) {
     const near = d.dir > 0 ? fur + 18 : fur, far = d.dir > 0 ? fur : fur + 26;
     h += frameHtml(S.table, 0, fur, 34, { attrs: 'data-k="table"' })
       + frameHtml(S.crown, 0, far, 22, { attrs: 'data-k="crown"' })
-      + frameHtml(S.plate, d.buns, near, 18, { attrs: `data-k="plate" data-buns="${d.buns}"` });
+      + frameHtml(S.plate, d.askew ? ASKEW : d.buns, near, 16, { attrs: `data-k="plate" data-buns="${d.buns}" data-askew="${d.askew ? 1 : 0}"`, flip: d.dir < 0 });
   }
   if (d.lamp) h += steadyGlowHtml(56, 44, 30, { opacity: 0.45, attrs: 'data-k="lamp"' });
   return h;
 }
-const roomData = (P, dir) => ({ dir, table: P.table, buns: P.buns, open: false, pane: (P.light * 8 + P.fam) * 2, wind: P.wind, frost: P.frost, sash: P.open, lamp: P.lamp });
+const roomData = (P, dir) => ({ dir, table: P.table, buns: P.buns, askew: P.scene === "set" && !P.laid, open: false, pane: (P.light * 8 + P.fam) * 2, wind: P.wind, frost: P.frost, sash: P.open, lamp: P.lamp });
 // Rain, storm and snow fall; the twig stirs.
 function alive(run, S, el, d) {
   const pane = el.querySelector('[data-k="pane"] img'), twig = el.querySelector('[data-k="twig"] img');
@@ -262,47 +281,50 @@ function figure(X, kind) {
   if (kind === "lucia") a.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(22, a.w / 2, 8, { opacity: 0.6, attrs: 'data-look="halo"' }));
   return a;
 }
-// Appear at (x, y) facing d, fading in.
-async function stepForth(X, a, x, y, d, frame) {
-  X.C.place(a, x, y, d);
-  X.C.pose(a, frame, d);
-  return X.C.move(a.el, [{ ...X.C.at(a, x, y), opacity: 0 }, { ...X.C.at(a, x, y), opacity: 1 }], 450);
-}
 const giveBun = (X, a) => wearFrame(a.el, X.S.bun, HOLD[a.kind][0] - 6, HOLD[a.kind][1] - 5, "bun", 0);
-const holdTray = (X, a, n) => wearFrame(a.el, X.S.tray, TRAY_AT[a.kind][0], TRAY_AT[a.kind][1], "tray", n);
+const trayX = (X, a) => Math.round((a.w - X.S.tray.w) / 2);
+const holdTray = (X, a, n) => wearFrame(a.el, X.S.tray, trayX(X, a), TRAY_Y[a.kind], "tray", n);
 // Notes rise over the singers and their mouths open in turn.
 async function song(X, M, ms) {
   const { C, S, run } = X, singers = M.filter((a) => a.kind !== "carrier" || !X.tray);
   for (let k = 0; k * 600 < ms; k++) {
     singers.forEach((a, i) => C.pose(a, (k + i) % 2 ? F.stand : F.sing));
-    const a = M[k % M.length], at = actorAt(a.el), up = Math.max(4, Math.min(20, at ? at.top - S.note.h - KEEP.y - 2 : 20));
+    const a = singers[k % singers.length], at = actorAt(a.el), up = Math.max(4, Math.min(20, at ? at.top - S.note.h - KEEP.y - 2 : 20));
     rise(run, a.el, S.note, a.w / 2 + a.d * 8, 4, { cls: "sl-note", up, ms: 1600, dx: a.d * 6 });
     await $(C.wait(600));
   }
   M.forEach((a) => C.pose(a, F.stand));
 }
-// The tray goes forward along the line, from hand to hand; each takes a bun
-// as it arrives, and it comes back to the one who carried it.
-async function passTray(X, M) {
-  const { C, S } = X, carrier = M[M.length - 1];
-  let left = M.length;
-  const hands = (a) => onActor(a, [TRAY_AT[a.kind][0] + S.tray.w / 2, TRAY_AT[a.kind][1] + S.tray.h]);
-  const pass = async (from, to, n) => {
-    from.el.querySelectorAll('[data-look="tray"]').forEach((e) => e.remove());
-    await $(C.toss(S.tray, n, hands(from), hands(to), 6, 900, { attrs: 'data-k="passing"' }));
-    return holdTray(X, to, n);
-  };
-  let from = carrier;
-  for (let i = M.length - 2; i >= 0; i--) {
-    const tray = await pass(from, M[i], left);
+// The tray (R: round()) goes forward along the line from hand to hand, each
+// one turning to take it from the one behind; whoever has no bun yet takes
+// one, and the date counts it at once. Lucia takes the last and the empty
+// tray is put away.
+async function passTray(X, M, R) {
+  const { C, S, D, at } = X, n = M.length, carrier = M[n - 1], takes = new Set(R.takes);
+  let left = R.tray, k = n - R.tray, tray = carrier.el.querySelector('[data-look="tray"]');
+  const hands = (a) => onActor(a, [a.w / 2, TRAY_Y[a.kind] + S.tray.h]);
+  const take = async (a) => {
     await $(C.wait(500));
-    giveBun(X, M[i]);
+    giveBun(X, a);
     setFrame(tray, S.tray, --left);
+    diaryMark(D, "served", ++k >= n ? true : k);
     await $(C.wait(500));
-    from = M[i];
+  };
+  if (takes.has(n - 1)) await take(carrier);
+  let from = carrier;
+  for (let i = n - 2; i >= 0; i--) {
+    const to = M[i];
+    C.pose(to, F.stand, -at.dir);
+    from.el.querySelectorAll('[data-look="tray"]').forEach((e) => e.remove());
+    await $(C.toss(S.tray, left, hands(from), hands(to), 0, 900, { attrs: 'data-k="passing"' }));
+    tray = holdTray(X, to, left);
+    if (takes.has(i)) await take(to); else await $(C.wait(300));
+    C.pose(to, F.stand, at.dir);
+    from = to;
   }
-  await pass(from, carrier, left);
-  diaryMark(X.D, "served");
+  await $(C.move(tray, [{ opacity: 1 }, { opacity: 0 }], 400));
+  tray.remove();
+  X.tray = false;
 }
 // The procession: out of the doorway one after another, Lucia first, to
 // their places beside the room; they sing (in the morning the buns go
@@ -310,49 +332,54 @@ async function passTray(X, M) {
 async function procession(X) {
   const { C, P, at, leg } = X, kinds = company(at.n);
   const morning = P.scene === "sing";
-  X.tray = morning;
   // the carrier is an attendant: with her candle until the morning's tray
   const M = kinds.map((k) => figure(X, k === "carrier" && !morning ? "att" : k));
   M.forEach((a) => { a.el.style.opacity = 0; });
-  if (morning) M.forEach((a) => {
-    if (a.kind === "carrier") holdTray(X, a, P.served ? 1 : M.length);
-    else if (P.served) giveBun(X, a);
-  });
+  // the morning goes on from the buns the date has seen taken
+  const R = morning ? round(M.length, P.served) : null;
+  X.tray = !!(R && R.tray);
+  if (R) {
+    for (const i of R.held) giveBun(X, M[i]);
+    if (R.tray) holdTray(X, M[M.length - 1], R.tray);
+  }
   await $(C.wait(300));
   X.door(true);
   await $(C.wait(500));
   await Promise.all(M.map(async (a, i) => {
     await $(C.wait(i * 1200));
-    await $(stepForth(X, a, at.door, leg.y, at.dir, F.stand));
+    await routeStepIn({ C, L: leg }, a, at.door, at.dir, 300, leg.y, F.stand);
     await $(C.walk(a, leg, at.stops[i]));
     C.pose(a, F.stand, at.dir);
   }));
   X.door(false);
   await song(X, M, morning ? 3600 : 6600);
-  if (morning && !P.served) { await passTray(X, M); await song(X, M, 2400); }
+  if (X.tray) { await passTray(X, M, R); await song(X, M, 2400); }
   await Promise.all(M.map(async (a) => {
-    await $(C.walk(a, leg, at.end, 42));
+    await $(C.walk(a, leg, at.end));
     await $(routeStepOut({ C, L: leg }, a, at.dir, 0));
   }));
 }
-// The grown-up beside the table: in the small hours she straightens the
-// plate once, looks out of the window and sits; later she sits, gets up,
-// looks out and sits down again.
+// The grown-up beside the table: in the small hours she steps up to the
+// table's end, sets the askew plate straight once, steps back, looks out of
+// the window and sits; later she sits, gets up, looks out and sits down again.
 async function grownup(X) {
   const { C, P, at, leg, D } = X, a = figure(X, "grownup"), x = at.edge + at.dir * BESIDE, face = -at.dir;
   a.el.style.opacity = 0;
   const look = async (ms) => { C.pose(a, F.stand, face); await $(C.wait(ms)); };
   if (P.scene === "set" && !P.laid) {
-    await $(stepForth(X, a, x + at.dir * 40, leg.y, face, F.stand));
-    await $(C.walk(a, leg, x));
+    await routeStepIn({ C, L: leg }, a, x + at.dir * 40, face, 450, leg.y, F.stand);
+    await $(C.walk(a, leg, at.edge + at.dir * REACH));
     C.pose(a, 6, face);
-    await $(C.wait(1400));
+    await $(C.wait(700));
+    X.room({ askew: false });
     diaryMark(D, "laid");
+    await $(C.wait(700));
+    await $(C.walk(a, leg, x));
     await look(4000);
     C.pose(a, 7, face);
     await $(C.wait(9000));
   } else {
-    await $(stepForth(X, a, x, leg.y, face, 7));
+    await routeStepIn({ C, L: leg }, a, x, face, 450, leg.y, 7);
     await $(C.wait(5000));
     await look(3500);
     if (P.cell === 4) { nod(X.run, a); await $(C.wait(900)); }
@@ -381,10 +408,10 @@ async function play(run, ctx) {
   const at = layout(lo, hi, bx, BOX_W, pref);
   const leg = box ? { c, x0: lo, x1: hi, y: c.top - (c.cap ? 2 : 0) } : { c: null, x0: lo, x1: hi, y: innerHeight - 2 };
   const data = roomData(P, at.dir);
-  let setDoor;
+  let setRoom;
   if (box) {
     propSet(run, st.d, data, false);
-    setDoor = (open) => propSet(run, st.d, { open }, false);
+    setRoom = (patch) => propSet(run, st.d, patch, false);
   } else {
     stage = document.createElement("div");
     stage.dataset.sfRoom = "";
@@ -394,11 +421,11 @@ async function play(run, ctx) {
     run.stage.appendChild(stage);
     alive(run, S, stage, data);
     run.fx(stage, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
-    setDoor = (open) => { stage.innerHTML = roomHtml(S, Object.assign(data, { open })); alive(run, S, stage, data); };
+    setRoom = (patch) => { stage.innerHTML = roomHtml(S, Object.assign(data, patch)); alive(run, S, stage, data); };
   }
   try {
     await castPass(run, { legs: box ? [leg] : null, stand: F.stand }, async (C) => {
-      const X = { run, S, C, P, D, at, leg, look, door: setDoor };
+      const X = { run, S, C, P, D, at, leg, look, room: setRoom, door: (open) => setRoom({ open }) };
       await (P.table ? grownup(X) : procession(X));
     });
   } finally {
@@ -416,7 +443,7 @@ defineSeason({
   aka: ["Santa Lucia"],
   since: "0.3.4",
   cultures: ["usa"],
-  region: ["Midwest", "Minnesota"], // the Swedish American communities there (a name holds 40 characters)
+  region: "Swedish American communities",
   date: DATE.fixed(12, 13),
   parts: { lead: { days: 0 }, after: { days: 0 } },
   play,
@@ -427,5 +454,5 @@ defineSeason({
     actor: { name: "Lucia", select: '[data-sf-actor="lucia"]' },
     decor: { name: "the room", id: "room", min: 1 },
   },
-  internals: { ART, sprites, F, SCENE, PLATES, FAMILIES, COMPANY, HOLD, BOX_W, BOX_H, GAP, CLEAR, BESIDE, MIN_CARD, plan, layout, company, roomData, LUCIA, ATT, CARRIER, STAR, ADULT },
+  internals: { ART, sprites, F, SCENE, PLATES, FAMILIES, COMPANY, HOLD, TRAY_Y, ASKEW, BOX_W, BOX_H, GAP, CLEAR, BESIDE, REACH, MIN_CARD, plan, layout, company, round, roomData, LUCIA, ATT, CARRIER, STAR, ADULT },
 });

@@ -1,7 +1,8 @@
 // St. Lucia Day on the mock dashboard: at dawn the company comes out of the
 // doorway, Lucia first and farthest, nobody on another or on the room; in the
-// morning the tray goes round and everyone holds a bun; later the table with
-// the unlit crown and the grown-up; on a phone and with no cards. Scrolling,
+// morning the tray goes round and everyone holds a bun; in the small hours
+// the grown-up sets the plate straight; later the table with the unlit crown
+// and the grown-up; on a phone and with no cards. Scrolling,
 // dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -49,16 +50,29 @@ describe("St. Lucia Day", () => {
     await until(p, () => document.querySelectorAll("#skyfolk-show .sl-note").length > 0, null, 15000);
   }, { mode: "window", cfg: cfg(DAWN), timeout: 120000 });
 
-  h.test("morning: the tray goes round, everyone but the carrier holds a bun, the carrier keeps the last on the tray", async (p) => {
+  h.test("morning: the tray goes round from hand to hand until every figure, the carrier too, holds one bun, and is put away", async (p) => {
     await install(p);
     await until(p, () => __who("lucia").length === 1 && document.querySelector('#skyfolk-show [data-look="tray"]'), null, 20000);
     await until(p, () => !!document.querySelector('#skyfolk-show [data-k="passing"]'), null, 40000);
     await until(p, () => {
       const all = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")];
-      return all.length > 2 && all.filter((a) => a.querySelector('[data-look="bun"]')).length === all.length - 1
-        && all.filter((a) => a.querySelector('[data-look="tray"]')).length === 1;
+      return all.length > 2 && all.every((a) => a.querySelectorAll('[data-look="bun"]').length === 1)
+        && !document.querySelector('#skyfolk-show [data-look="tray"]');
     }, null, 45000);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), timeout: 120000 });
+
+  h.test("small hours: the plate stands askew until the grown-up, her hand at it, sets it straight", async (p) => {
+    await install(p);
+    await until(p, () => __who("grownup").length === 1, null, 20000);
+    assert.equal(await p.evaluate(() => __room().querySelector('[data-k="plate"]').dataset.askew), "1");
+    const r = await (await until(p, () => {
+      const room = __room(), plate = room && room.querySelector('[data-k="plate"]'), g = __who("grownup")[0];
+      if (!plate || !g || plate.dataset.askew !== "0") return null;
+      const b = plate.getBoundingClientRect();
+      return { gap: Math.max(b.left - g.r.right, g.r.left - b.right) };
+    }, null, 20000)).jsonValue();
+    assert.ok(r.gap <= 0, `her reach ends ${r.gap} px short of the plate`);
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
 
   h.test("evening: the unlit crown and two buns on the table; the grown-up alone beside it", async (p) => {
     await install(p);
