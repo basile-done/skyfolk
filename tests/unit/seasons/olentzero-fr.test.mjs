@@ -93,6 +93,14 @@ describe("the art", () => {
       assert.ok(/W/.test(f[28].slice(x, x + 8)), `frame ${n}, child at ${x}: the pole on the shoulder`);
     }
   });
+  test("snow lies on the heads of all four bearers and on the figure's beret, in every frame", () => {
+    assert.equal(I.LITTER_SNOW.length, I.LITTER.length);
+    for (const [n, f] of I.LITTER_SNOW.entries()) {
+      // the overlay has one more pixel on each side
+      for (const [x, y] of I.BEARER_AT) assert.ok([y + 1, y + 2].some((r) => f[r].slice(x + 1, x + 9).includes("nn")), `frame ${n}, child at ${x}`);
+      assert.ok(f.slice(0, 12).some((row) => row.includes("nn")), `frame ${n}: the beret`);
+    }
+  });
   test("the far man: the beret as it is, pulled low in wind, or with snow; two steps of each", () => {
     const look = (extra) => I.farLook(I.plan(ctx({ phase: "dusk", ...extra })));
     const beret = (f) => I.FAR[f].findIndex((r) => r.includes("B"));

@@ -38,6 +38,7 @@ const OZ_PAL = {
   D: "#5f4129", U: "#47301d", // timber
   S: "#8f9096", N: "#6d6e75", // stone
   Q: "#ffb347", // lamplight
+  E: "#c9702f", // a note of the song
   A: "#cfd2d8", // ash, smoke
   m: "#5f7360", I: "#4a5c4d", q: "#788b72", // the mountain
   p: "#cbb68c", // the path
@@ -228,7 +229,7 @@ const BERET = [["..BBBBBB..", "BBBBBBBBBB", "BBBBBBBBBB"]];
 const STRAW = [["....y.....", ".y..y..Y..", "..yyyyyy.y", "yyYyyyYyyy", "YyyyYyyyyY"]];
 const BREAD = [[".WWW.", "WyWyW", "XXXXX"]];
 const COIN = [["yy", "yy"]];
-const NOTE = [["..k..", "..kk.", "..k.k", "..k..", "kkk..", "kkk.."]];
+const NOTE = [["..EEEEEE", "..EEEEEE", "..E....E", "..E....E", "..E....E", ".EE...EE", "EEE..EEE", "EE...EE."]];
 const PUFFS = [[".AA..", "AAAA.", "AAAA.", ".AA..", "....."], [".AA..", "AAAA.", "AAAAA", ".AAA.", "..A.."]];
 
 // A house of the village, 40 x 38: a tiled roof, a whitewashed wall with
@@ -302,15 +303,17 @@ const snowOn = (frames, maxRow = 2) => art(snowTop(frames, { rel: true, maxRow }
 const OLEN = olen(false), OLEN_LOW = olen(true);
 const BODY = { knocker: kidSheet(KIDS.knocker, true), k1: kidSheet(KIDS.k1, false), k2: kidSheet(KIDS.k2, false) };
 const LITTER = litterSheet({}), MAKING = [false, true].flatMap((sheet) => [0, 1, 2].map((s) => makingFrame(s, sheet)));
+// Snow on the figure and on the heads of the four who carry it.
+const LITTER_SNOW = snowTop(LITTER, { maxRow: 24, skip: "yY" });
 const ART = {
   olen: art(OLEN), olenLow: art(OLEN_LOW), olenSnow: snowOn(OLEN, 3),
   far: art(FAR),
   knocker: art(BODY.knocker), k1: art(BODY.k1), k2: art(BODY.k2),
   knockerSnow: snowOn(BODY.knocker), k1Snow: snowOn(BODY.k1), k2Snow: snowOn(BODY.k2),
   litter: art(LITTER), litterLamp: art(litterSheet({ lamp: true })), litterSheet: art(litterSheet({ sheet: true })), litterSheetLamp: art(litterSheet({ sheet: true, lamp: true })),
-  litterSnow: snowOn(LITTER, 2),
+  litterSnow: art(LITTER_SNOW, { ring: false }),
   making: art(MAKING), beret: art(BERET), straw: art(STRAW),
-  bread: art(BREAD), coin: art(COIN), note: art(NOTE), smoke: art(PUFFS, { ring: false }),
+  bread: art(BREAD), coin: art(COIN), note: art(NOTE, { ring: false }), smoke: art(PUFFS, { ring: false }),
   house: art(HOUSE), mountain: art(MOUNTAIN), cat: art(CAT),
 };
 const sprites = lazyArt(ART);
@@ -502,7 +505,7 @@ function olentzero(run, C, P, look) {
   const S = sprites(), sp = P.low ? S.olenLow : S.olen;
   return C.actor(sp, "olentzero", { dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.olenSnow }, glow: 84, brow: [8, 12], mouth: [16, 22] }) });
 }
-// A note of the song over a singer's head, inside the singer's box.
+// A note of the song over a child's head (x, y in the actor's box).
 function note(run, a, x, y) {
   return rise(run, a.el, sprites().note, x, y, { up: 14, ms: 1500, dx: (Math.random() - 0.5) * 8 });
 }
@@ -533,7 +536,7 @@ async function round(run, ctx, P, right = 0) {
       const beats = P.hurry ? 4 : 9;
       for (let i = 0; i < beats; i++) {
         C.pose(kn, i % 2 ? KF.stand : KF.sing, 1); C.pose(lit, i % 2 ? LF.sing : LF.stand, 1);
-        if (i % 3 !== 2) { if (i % 2 && !P.sheet) note(run, lit, 16 + 24 * ((i >> 1) % 2), 30); else note(run, kn, 14, 0); }
+        if (i % 3 !== 2) { if (i % 2 && !P.sheet) note(run, lit, (i >> 1) % 2 ? 76 : 12, 42); else note(run, kn, 14, 0); }
         await $(C.wait(360));
       }
       C.pose(kn, KF.stand, 1); C.pose(lit, LF.stand, 1);
@@ -713,5 +716,5 @@ defineSeason({
     actor: { name: "the child who knocks", select: '[data-sf-actor="knocker"]' },
     decor: { name: "the house", id: "etxe", min: 1 },
   },
-  internals: { ART, sprites, SCENES, BY_CELL, sceneOf, plan, KF, LF, OLEN, BODY, LITTER, MAKING, HOUSE, MOUNTAIN, PATH, DOOR_X, SMOKE_AT, FAR, KIDS, BEARERS, BEARER_AT, farLook },
+  internals: { ART, sprites, SCENES, BY_CELL, sceneOf, plan, KF, LF, OLEN, BODY, LITTER, MAKING, HOUSE, MOUNTAIN, PATH, DOOR_X, SMOKE_AT, FAR, KIDS, BEARERS, BEARER_AT, LITTER_SNOW, farLook },
 });
