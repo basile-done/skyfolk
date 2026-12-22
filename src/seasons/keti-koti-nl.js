@@ -19,7 +19,7 @@ const F = { STAND: 4, REACH: 5, BOW: 6, JUMP: 7, SIT: 8 };
 function womanRows(c, pose, step) {
   const g = grid(16, 24), [P, H] = pen(g), low = pose === F.SIT ? 4 : 0, bow = pose === F.BOW ? 1 : 0;
   const top = low + bow;
-  P(5, top, c.cloth); P(10, top, c.cloth); H(5, 10, top + 1, c.cloth); H(4, 11, top + 2, c.cloth); H(5, 10, top + 3, c.print);
+  P(4, top, c.cloth); P(11, top, c.cloth); H(4, 6, top + 1, c.cloth); H(9, 11, top + 1, c.cloth); H(4, 11, top + 2, c.cloth); H(5, 10, top + 3, c.print);
   for (let y = 4; y <= 7; y++) H(6 + bow, y === 7 ? 9 + bow : 10 + bow, top + y, c.skin);
   P(9 + bow, top + 5, "k"); P(5, top + 4, c.cloth); P(5, top + 5, c.cloth);
   for (let y = 8; y <= 11; y++) H(y === 8 ? 6 : 5, y === 8 ? 9 : 10, low + y, c.jacket);
@@ -277,9 +277,9 @@ function decorate(run, S, K) {
         + (V.pot === "cooking" || V.pot === "lid" ? `<div style="position:absolute;left:48px;top:40px;width:36px;height:4px;background:#5b6068"></div>` : "")
         + frameHtml(S.pot, V.pot === "lid" ? 1 : V.pot === "cooking" ? 0 : 3, 52, V.pot === "empty" ? 20 : 18, { attrs: 'data-k="pot"' })
         + (V.pot === "lid" && K.ctx.part === "lead" ? [0, 6].map((y) => frameHtml(S.bowl, 1, 38, 30 - y)).join("") : "")
-        + (V.basket ? frameHtml(S.basket, 0, 76, 30, { attrs: 'data-k="basket"' }) : "")
+        + (V.basket ? frameHtml(S.basket, 0, 56, 46, { attrs: 'data-k="basket"' }) : "")
         + (K.ctx.part === "day" ? frameHtml(S.cloth, 0, 22, 34, { attrs: 'data-k="cloth"' }) + frameHtml(S.leaning, 0, 86, 34, { attrs: 'data-k="leaning"' }) : "")
-        + (V.lamp ? steadyGlowHtml(36, 82, 34) : "") + frameHtml(S.lamp, lamp, 78, V.basket ? 14 : 26, { attrs: 'data-k="lamp"' });
+        + (V.lamp ? steadyGlowHtml(36, 82, 34) : "") + frameHtml(S.lamp, lamp, 78, 26, { attrs: 'data-k="lamp"' });
     },
     grow: fadeIn, leave: fadeOut,
   });
@@ -355,7 +355,7 @@ async function stage(run, S, K, which, script) {
         return a;
       },
       // every figure hops out where it stands: nobody walks past anyone
-      leave: () => Promise.all(C.actors.filter((a) => a !== K.prop).map((a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y - 14), opacity: 0 }], 600))),
+      leave: () => Promise.all(C.actors.filter((a) => a !== K.prop && a.el.isConnected).map((a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y - 14), opacity: 0 }], 600))),
     };
     await script(G);
   });
@@ -419,6 +419,7 @@ const SCENES = {
     if (c) {
       for (let i = 0; i < 3; i++) { C.pose(c, i % 2 ? F.STAND : F.REACH); await $(C.wait(700)); }
       await $(C.move(c.el, [{ ...C.at(c, c.x, c.y), opacity: 1 }, { ...C.at(c, c.x, c.y - 14), opacity: 0 }], 600));
+      c.el.remove();
     }
     await $(C.wait(6000));
     await G.leave();
