@@ -1,6 +1,6 @@
 {
   "id": "saint-medard-fr",
-  "summary": "La Saint-Médard, on 8 June, is known across France for a weather saying: if it rains that day, the saying goes, it will rain for forty days more, unless Saint Barnabé, on 11 June, \"cuts the grass from under his feet\" with a fine day. Nobody celebrates it; people watch the sky and quote the rhyme. Forecasters say the saying has no scientific basis.",
+  "summary": "La Saint-Médard, on 8 June, is known across France for a weather saying: \"S'il pleut à la Saint-Médard, il pleut quarante jours plus tard\". If it rains that day, the saying goes, it will rain for forty days more, unless Saint Barnabé, on 11 June, \"cuts the grass from under his feet\" with a fine day. Nobody celebrates it; people watch the sky and quote the rhyme. One science magazine says the saying has no scientific basis.",
   "days": [
     {
       "match": { "part": "day" },
@@ -9,17 +9,17 @@
     },
     {
       "match": { "part": "after", "fromDay": [1, 2] },
-      "title": "9 and 10 June: the first days of the forty",
+      "title": "9 and 10 June: the first of the forty days the saying counts",
       "phases": { "all": "keep" },
       "weather": {
-        "clear": "A dry sky: one glance up, and in again.",
-        "partly": "A dry sky: one glance up, and in again.",
-        "cloudy": "A grey sky: one glance up, and in again.",
-        "rain": "In rain the umbrella is opened for a moment before it is stood by the door.",
+        "clear": "Under a dry sky the umbrella stays folded by the door. In great heat a fan comes out.",
+        "partly": "Under a dry sky the umbrella stays folded by the door. In great heat a fan comes out.",
+        "cloudy": "The sky is grey but dry: the umbrella stays folded by the door. In great heat a fan comes out.",
+        "rain": "In rain the umbrella is opened for a while, then stood by the door again.",
         "storm": "In a storm the umbrella is opened at the doorway, and the watcher goes no further.",
-        "snow": "Snow counts as wet: the umbrella is opened for a moment, and the coat is hung up.",
-        "fog": "In fog there is little to see: one glance up, and in again.",
-        "exceptional": "A strange sky: one glance up, and in again."
+        "snow": "Snow counts as wet here: the umbrella is opened for a while, then stood by the door again.",
+        "fog": "In fog there is little to see: a look up, and the umbrella stays folded by the door.",
+        "exceptional": "A strange sky: a look up, and the umbrella stays folded by the door."
       }
     },
     {
@@ -40,16 +40,16 @@
   ],
   "scenes": {
     "look": "Someone steps out of a house door, turns their face to the sky and holds out a hand to feel for rain: this is the thing people watch for on Saint Médard's day. Drops on the palm, and the umbrella standing by the door goes up, for the forty days the saying speaks of. A dry palm, and it stays shut while they take a short stroll without it. The saint whose name the day carries is not drawn.",
-    "keep": "The days between Saint Médard and Saint Barnabé are the first of the forty the saying counts. The folded umbrella is brought out and stood by the door, with one glance at the sky. One source gives versions of the saying that tell people to take their umbrella, or their coat, for forty days; the coat is hung up on cold days only.",
-    "again": "Three days later the same look: face to the sky, a hand held out. The saying goes that Saint Barnabé can cut the grass from under Saint Médard's feet, so a fine day undoes the forecast and the umbrella is carried indoors. In rain it stays out. The card judges each day by its own sky and does not know what 8 June was like."
+    "keep": "The days between Saint Médard and Saint Barnabé are the first of the forty the saying counts. The folded umbrella is brought out, with a glance at the sky, and stood by the door. After that someone only steps out for a look and puts a hand on it to see that it is there. One source gives versions of the saying that tell people to take their umbrella, or their coat, for forty days; the show has the umbrella only.",
+    "again": "Three days later the same look: face to the sky, a hand held out. The saying goes that Saint Barnabé can cut the grass from under Saint Médard's feet, so a fine day undoes the forecast and the umbrella is carried indoors and stays there. In rain it stays out. The card judges each day by its own sky and does not know what 8 June was like."
   },
   "weather": {
     "rain": "Drops fall on the open hand and the umbrella goes up.",
     "storm": "In a storm the watcher does not leave the doorway.",
     "snow": "Snow counts as wet here: the umbrella goes up and gathers a little snow.",
-    "clear": "The hand stays dry and the umbrella stays shut. In great heat the watcher fans himself and, on 8 June, puts it up as a sunshade.",
-    "partly": "The hand stays dry and the umbrella stays shut. In great heat the watcher fans himself and, on 8 June, puts it up as a sunshade.",
-    "cloudy": "The sky is grey but the hand stays dry, so the umbrella stays shut.",
+    "clear": "The hand stays dry and the umbrella stays shut. In great heat a fan comes out and, in daylight on 8 June, the umbrella goes up as a sunshade.",
+    "partly": "The hand stays dry and the umbrella stays shut. In great heat a fan comes out and, in daylight on 8 June, the umbrella goes up as a sunshade.",
+    "cloudy": "The sky is grey but the hand stays dry, so the umbrella stays shut. In great heat a fan comes out.",
     "fog": "In fog the hand is held out longer and nothing can be told: a shrug.",
     "exceptional": "Under such a sky nothing can be told: a shrug."
   },
