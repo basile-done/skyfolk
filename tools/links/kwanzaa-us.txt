@@ -1,0 +1,16 @@
+First evening, dusk: a child lights the black candle | kwanzaa-us:day:0,clear-night,dusk,rising:0,8
+Second evening: the black candle and the outermost red | kwanzaa-us:day:1,clear-night,night,rising:0,8
+Fourth evening: four flames | kwanzaa-us:day:3,partlycloudy,dusk,rising:0,10
+Seventh evening: all seven flames, the children with their toys | kwanzaa-us:day:6,clear-night,night,rising:0,5
+Small hours: a grown-up at the table, nothing lit | kwanzaa-us:day:2,clear-night,night,rising,2
+Morning: an ear of corn and a fruit for the mat | kwanzaa-us:day:1,sunny,morning,rising,8
+Afternoon: the children bring fruit | kwanzaa-us:day:3,cloudy,afternoon,10
+31 December, afternoon: the drum is carried in | kwanzaa-us:day:5,sunny,afternoon,10
+31 December, evening: the feast, six flames, the drum | kwanzaa-us:day:5,clear-night,night,rising:0,4
+1 January, morning: the children's gifts | kwanzaa-us:day:6,sunny,morning,rising,6
+1 January, afternoon: the children show their toys | kwanzaa-us:day:6,sunny,afternoon,9
+Evening, rain: umbrellas on the way, put away at the table | kwanzaa-us:day:2,rainy,night,rising:0,8
+Evening, snow and freezing: snow on the cards and on heads | kwanzaa-us:day:3,snowy,night,rising:0,freezing,-6
+Morning, fog: a soft glow with the family | kwanzaa-us:day:2,fog,morning,rising,3
+Afternoon, hot: sunglasses on the way | kwanzaa-us:day:4,sunny,afternoon,hot,34
+Evening, storm: the family hurries in | kwanzaa-us:day:4,lightning-rainy,dusk,rising:0,12
