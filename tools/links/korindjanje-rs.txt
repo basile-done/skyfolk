@@ -9,3 +9,5 @@ Wind: scarf ends stream | korindjanje-rs:day:0,windy,afternoon,cool,7
 Storm: a hurry and a short song | korindjanje-rs:day:0,lightning-rainy,dusk,cool,8
 Exceptional weather: one gate | korindjanje-rs:day:0,exceptional,afternoon,cool,8
 Heat: the gate left open, sunglasses | korindjanje-rs:day:0,sunny,afternoon,hot,33
+Small hours in snow: a shawl over the householder's head | korindjanje-rs:day:0,snowy,night,rising:1,freezing,-3
+Small hours, warm: the householder at the first gate only, the other shut | korindjanje-rs:day:0,clear-night,night,rising:1,warm,22

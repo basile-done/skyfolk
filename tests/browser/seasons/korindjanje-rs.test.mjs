@@ -25,6 +25,9 @@ const install = (p) => p.evaluate((kids) => {
   };
   window.__gates = () => [...T.decor("gates"), ...document.querySelectorAll("#skyfolk-show [data-sf-stage-gate]")].map((b) => b.querySelector("[data-spot]"));
   window.__look = (name, look) => __seen(name) && __seen(name).querySelector(`[data-look="${look}"]`);
+  // the bag's foot at or above the bearer's boots (the figure's box less its ring)
+  window.__bagOk = () => { const a = __seen("bearer"), b = a && a.querySelector('[data-look="bag"]'); return !!b && __rect(b).bottom <= __rect(a).bottom + 1; };
+  window.__near = (r) => { const c = (q) => [(q.left + q.right) / 2, (q.top + q.bottom) / 2], [x, y] = c(r); return __gates().map(__rect).sort((p, q) => Math.hypot(c(p)[0] - x, c(p)[1] - y) - Math.hypot(c(q)[0] - x, c(q)[1] - y))[0]; };
   window.__all = () => __kids.slice(0, 3).every((n) => __seen(n)) && [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].every((a) => __seen(a.dataset.sfActor));
   // the children apart from each other and from every gate, by their boxes less the 2 px ring
   window.__apart = () => {
@@ -39,12 +42,14 @@ const still = (p) => p.evaluate(() => new Promise((ok) => {
 }));
 
 describe("Korinđanje", () => {
-  h.test("the small hours: a shut gate, the householder with the lantern filling the bowl, no children", async (p) => {
+  h.test("the small hours: a shut gate, the householder with the lantern filling the bowl, every other gate shut and empty, no children", async (p) => {
     await install(p);
     await until(p, () => __gates().length >= 1, null, 15000);
     await until(p, () => __frame(__gates()[0]) === 5, null, 15000);
+    assert.ok(await p.evaluate(() => __gates().slice(1).every((g) => __frame(g) === 0)));
     await until(p, () => __frame(__gates()[0]) === 6, null, 15000);
-    await until(p, () => __frame(__gates()[0]) === 7, null, 20000);
+    await until(p, () => __frame(__gates()[0]) === 11, null, 20000);
+    assert.ok(await p.evaluate(() => __gates().slice(1).every((g) => __frame(g) === 0)));
     assert.ok(await p.evaluate(() => document.querySelector("[data-lamp]")));
     assert.equal(await p.evaluate(() => __kids.some((n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`))), false);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
@@ -53,13 +58,14 @@ describe("Korinđanje", () => {
     await install(p);
     await until(p, () => __all(), null, 30000);
     assert.equal(await p.evaluate(() => __frame(__look("bearer", "bag"))), 0);
+    assert.ok(await p.evaluate(() => __bagOk()), "the bag hangs below the boots");
     await until(p, () => __gates().some((g) => __frame(g) >= 1 && __frame(g) <= 4), null, 20000);
     await until(p, () => document.querySelector("#skyfolk-show [data-sf-gift]"), null, 30000);
     await until(p, () => __frame(__look("bearer", "bag")) === 1, null, 20000);
     await until(p, () => !__kids.some((n) => __seen(n)), null, 30000);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon" }), timeout: 120000 });
 
-  h.test("dusk: the lit gate, notes of two colours and one size, the householder's hand out, the bag fuller; nobody overlaps", async (p) => {
+  h.test("dusk: the lit gate, notes of two colours and one size, the householder's hand out, the bag held out open and fuller; nobody overlaps", async (p) => {
     await install(p);
     await until(p, () => __all(), null, 30000);
     await until(p, () => document.querySelector("[data-pane]"), null, 10000);
@@ -68,12 +74,17 @@ describe("Korinđanje", () => {
     assert.equal(await still(p), true);
     assert.equal(await p.evaluate(() => __apart()), true);
     await until(p, () => __gates().some((g) => __frame(g) === 3), null, 30000);
+    await until(p, () => __frame(__look("bearer", "bag")) >= 4 && __frame(__look("bearer", "bag")) <= 7, null, 5000);
+    assert.ok(await p.evaluate(() => __bagOk()), "the bag held out hangs below the boots");
     await until(p, () => __frame(__look("bearer", "bag")) === 2, null, 30000);
+    assert.ok(await p.evaluate(() => __bagOk()), "the bag hangs below the boots");
     await until(p, () => __gates().some((g) => __frame(g) === 4), null, 20000);
   }, { mode: "window", cfg: cfg({ condition: "partlycloudy", phase: "dusk" }), timeout: 120000 });
 
-  h.test("the evening: a lantern, one more gate, then home with the full bag set down beside a heap of walnuts", async (p) => {
+  h.test("the evening: a lantern, one more gate, then home at the other gate with the full bag set down beside a heap of walnuts", async (p) => {
     await install(p);
+    await until(p, () => { const g = __gates().find((q) => __frame(q) === 2); if (g) window.__sang = __rect(g); return !!g; }, null, 30000);
+    assert.ok(await p.evaluate(() => __gates().length >= 2), "two gates on the demo");
     await until(p, () => __all(), null, 30000);
     assert.ok(await p.evaluate(() => __look("singerA", "lantern")));
     assert.equal(await p.evaluate(() => !!document.querySelector("#skyfolk-show [data-sf-heap]")), false);
@@ -82,15 +93,32 @@ describe("Korinđanje", () => {
     const [bag, heap] = await p.evaluate(() => ["homebag", "heap"].map((k) => __rect(document.querySelector(`#skyfolk-show [data-sf-${k}]`))));
     assert.ok(bag.right <= heap.left + 3 || heap.right <= bag.left + 3, "the heap beside the bag, not over it");
     assert.equal(await p.evaluate(() => __apart()), true);
+    const [sang, home] = await p.evaluate(() => [__sang, __near(__rect(document.querySelector("#skyfolk-show [data-sf-heap]")))]);
+    assert.ok(Math.abs(sang.left - home.left) > 4 || Math.abs(sang.top - home.top) > 4, "home is another gate than the one they sang at");
+    // they go in and the bag and the heap fade out after them
+    await until(p, () => { const h = document.querySelector("#skyfolk-show [data-sf-heap]"); return h && +getComputedStyle(h).opacity > 0.99; }, null, 5000);
+    await until(p, () => { const h = document.querySelector("#skyfolk-show [data-sf-heap]"); if (h && +getComputedStyle(h).opacity < 0.9 && +getComputedStyle(h).opacity > 0.05) window.__faded = true; return !h; }, null, 20000);
+    assert.ok(await p.evaluate(() => window.__faded), "the heap fades out");
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), query: { demo: "home" }, timeout: 120000 }); // the demo has two cards wide enough for a gate
+
+  h.test("the evening with one gate: they sing there and walk on, and no homecoming is drawn", async (p) => {
+    await install(p);
+    await until(p, () => __gates().some((q) => __frame(q) === 2), null, 30000);
+    assert.equal(await p.evaluate(() => __gates().length), 1);
+    await until(p, () => __gates().some((q) => __frame(q) === 4), null, 30000);
+    await until(p, () => { if (document.querySelector("#skyfolk-show [data-sf-heap]")) window.__heap = true; return !__kids.some((n) => __seen(n)); }, null, 30000);
+    assert.equal(await p.evaluate(() => !!window.__heap), false);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
 
   h.test("a phone, in the evening: as many children come home as sang at the gate", async (p) => {
     await install(p);
-    await until(p, () => __all(), null, 40000);
+    // every child on the cards (as many as the home gate holds) and the song begun
+    const every = () => __kids.some(__seen) && [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].every((a) => __seen(a.dataset.sfActor));
+    await until(p, `(${every})() && document.querySelector("#skyfolk-show .sf-note")`, null, 40000);
     const n = await p.evaluate(() => __kids.filter(__seen).length);
     await until(p, () => document.querySelector("#skyfolk-show [data-sf-heap]"), null, 60000);
-    await until(p, (k) => __all() && __kids.filter(__seen).length === k, n, 15000);
-  }, { mode: "window", viewport: PHONE, cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
+    await until(p, `(${every})() && __kids.filter(__seen).length === ${n}`, null, 15000);
+  }, { mode: "window", viewport: PHONE, cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), query: { demo: "home" }, timeout: 120000 });
 
   h.test("rain: an umbrella over every child", async (p) => {
     await install(p);

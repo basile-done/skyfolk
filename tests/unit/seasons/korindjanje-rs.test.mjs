@@ -1,6 +1,7 @@
 // Korinđanje: 6 January 2027 to 2031 and nothing on the days beside it, the
-// scene of every time of day (no children in the small hours), the bag that
-// only fills, the places beside a gate at the left end, the middle and the
+// scene of every time of day (no children in the small hours, one householder
+// at one gate), the bag that only fills, the evening's way home to the other
+// gate, the places beside a gate at the left end, the middle and the
 // right end of a card, the weather's plan and the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -58,10 +59,24 @@ describe("the story by time of day", () => {
       assert.ok(p.from >= fill && p.to >= p.from && p.to <= 3, `${phase} ${fill}`);
     }
   });
-  test("home once seen stays seen in the evening", () => {
-    assert.equal(I.plan(ctx({ phase: "night" })).home, false);
-    assert.equal(I.plan(ctx({ phase: "night" }), { home: true }).home, true);
-    assert.equal(I.plan(ctx({ phase: "dusk" }), { home: true }).home, false);
+  test("the evening: home is the other gate, as many as it holds; with no second gate, no homecoming", () => {
+    assert.deepEqual(I.eveningRoute([4, 3]), { home: 1, n: 3 });
+    assert.deepEqual(I.eveningRoute([3, 4]), { home: 1, n: 3 });
+    assert.deepEqual(I.eveningRoute([4, 1]), { home: 1, n: 1 });
+    assert.deepEqual(I.eveningRoute([4, 0]), { home: null, n: 4 });
+    assert.deepEqual(I.eveningRoute([4]), { home: null, n: 4 });
+  });
+  test("the small hours: only the first gate shows the householder, every other one is shut and empty, in every band", () => {
+    for (const c of all) {
+      const p = I.plan(c);
+      if (p.scene === "ready") assert.deepEqual([I.gateRest(p, 0), I.gateRest(p, 1)], [I.READY[0], 0], `${c.family} ${c.band}`);
+      else if (p.scene) assert.deepEqual([I.gateRest(p, 0), I.gateRest(p, 1)], p.open ? [1, 1] : [0, 0], `${c.family} ${c.band} ${c.phase}`);
+    }
+  });
+  test("the small hours: the bowl only fills, a walnut at a time, up to the full bowl", () => {
+    const inBowl = (f) => [...I.GATE[f][17].slice(44, 51)].filter((c) => c === "b" || c === "f").length;
+    const n = [...I.READY, I.LOOK_UP].map(inBowl);
+    assert.deepEqual(n, [4, 5, 5, 6, 6, 7, 7]);
   });
 });
 
@@ -107,6 +122,9 @@ describe("the weather", () => {
     assert.ok(!I.plan(ctx({ phase: "afternoon" })).lit);
     assert.ok(!I.plan(ctx({ phase: "night", rising: true })).lit);
   });
+  test("a shawl over the householder's head in rain, storm and snow", () => {
+    assert.deepEqual(FAMILIES.map((family) => I.plan(ctx({ family, phase: "night", rising: true })).shawl), [false, false, false, true, true, true, false, false]);
+  });
   test("the gate is left open when warm; hands are rubbed in the cold", () => {
     assert.deepEqual(BANDS.map((band) => I.plan(ctx({ band })).open), [false, false, false, false, true, true]);
     assert.deepEqual(BANDS.map((band) => I.plan(ctx({ band })).cold), [true, true, false, false, false, false]);
@@ -117,8 +135,18 @@ describe("the pictures", () => {
   test("every child has the same frames, and every pose the scene names exists", () => {
     for (const frames of Object.values(I.BODY)) assert.ok(frames.length > Math.max(...Object.values(I.FR)));
   });
-  test("four bags, eight gates, each different from the next", () => {
-    for (const [list, n] of [[I.BAG, 4], [I.GATE, 8]]) {
+  test("the bag hangs from the hand and is held out on it, its foot never below the boots", () => {
+    const css = (rows) => 2 * rows.length + 4, kid = css(I.BODY.bearer[0]), bag = css(I.BAG[0]);
+    for (const [k, [x, y]] of Object.entries(I.BAG_AT)) assert.ok(y + bag <= kid, `${k}: ${y + bag} > ${kid}`);
+    // the neck (the bag's middle column, rows 0-1) at the hand of the pose
+    const hand = (arm) => I.ARMS[arm].find((p) => p[2] === "s");
+    for (const [k, arm] of [["hold", "hold"], ["give", "give"]]) {
+      const [hx, hy] = hand(arm), [x, y] = I.BAG_AT[k];
+      assert.ok(Math.abs(x + 2 + 8 - (2 + 2 * hx)) <= 4 && Math.abs(y + 2 + 2 - (2 + 2 * hy)) <= 6, k);
+    }
+  });
+  test("eight bags (shut and held open), twelve gates, each different from the next", () => {
+    for (const [list, n] of [[I.BAG, 8], [I.GATE, 12]]) {
       assert.equal(list.length, n);
       assert.equal(new Set(list.map((f) => f.join("\n"))).size, n);
     }
