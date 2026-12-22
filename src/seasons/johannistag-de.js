@@ -5,9 +5,9 @@
 // another. The pile is one ember fire (helper family embers): a steady glow,
 // states changed by slow cross-fades, nothing on it. The hill is a still
 // picture behind it. The two never touch: where the only cards that fit lie
-// right under one another, the hill wins and the well is left out. Nobody ever stands nearer to flames than NEAR: a place
-// that a card has no room for is left out, and somebody comes close only to
-// unlit wood, ash or embers.
+// right under one another, the hill wins and the well is left out. Nobody
+// ever stands nearer to flames than NEAR: a place that a card has no room for
+// is left out, and somebody comes close only to unlit wood, ash or embers.
 //
 // The story, by phase (plan() decides; the unit tests pin it down):
 //   small hours (still): the embers; a man with a lantern looks from the foot.
@@ -24,8 +24,8 @@
 //     from then on it burns for the rest of the evening.
 // Weather, all the show's own: rain: hoods, two tries, a low fire, no jump;
 // wind: smoke leans right, the ring stands left; storm: the pile covered and
-// unlit, in the small hours and at dawn too, a burning fire dies to ash and is laid and lit anew afterwards; fog:
-// pale flames in a soft glow; snow: the pile is brushed off; cold: hands to
+// unlit, in the small hours and at dawn too, a burning fire dies to ash and
+// is laid and lit anew afterwards; fog: pale flames in a soft glow; snow: the pile is brushed off; cold: hands to
 // the fire; heat: the ring stands further back.
 
 // ---- art
@@ -275,8 +275,8 @@ const HOLD = { spargel: [18, 0], scheite: [16, 14], laterne: [20, 16], licht: [-
 
 // ---- the plan (pure; the unit tests pin it down)
 // st: what this date has seen: dressed (the well), hung (the day's act at
-// it), fresh (flowers at its foot, which stay), carried, fire (this evening's: "pile" unlit, "lit", "embers", "ash";
-// not yet seen: at dusk still to be lit, in the evening burning since dusk),
+// it), fresh (flowers at its foot, which stay), carried, fire (this
+// evening's: "pile" unlit, "lit", "embers", "ash"; not yet seen: at dusk still to be lit, in the evening burning since dusk),
 // the watches of WATCH seen in the evening, sprung.
 // → { scene, beat, act (what the ring does on this watch), slump (the fire
 // burns down at its end), hill (the fire's state, null: no hill), end (the
