@@ -9,8 +9,8 @@
 // little gold stitching, black shoes, plaited bun, bareheaded; his waistcoat
 // and hat. Nothing more is added.
 // The show's own: the two lead-up days, the carriage before dawn, the wreath
-// on its peg at dawn, the tree's shade, the arcade in rain, every other
-// weather reaction.
+// on its peg at dawn, the tree's shade, the arcade and the straw roof in rain,
+// every other weather reaction.
 // Left out: the Mass and the priest, whoever receives the loaf (nobody is
 // drawn receiving it), the bust, flags, arms, words, the straw crown, the
 // white horse's rider, drink. The loaf is never eaten, cut or dropped.
@@ -43,7 +43,6 @@ const DZ_PAL = {
   W: "#4f8a3c", X: "#2f6b31", // tree leaves, shade
   Y: "#fff2b0", // lantern light
 };
-const g2 = (w, h) => grid(w, h);
 
 // A thick line of pixels (w px wide, down and to the right of the path).
 function thick(g, x0, y0, x1, y1, ch, w = 2) {
@@ -57,22 +56,38 @@ function oval(g, cx, cy, rx, ry, ch) {
 }
 
 // ---- the couple and the people, in profile, facing right: PW × PH.
-// Frames: 0–3 walk, 4 stand, 5–8 walk with the arms forward (carrying), 9
-// stand with the arms forward, 10 reach up (and forward), 11 a hand to the
-// head (his hat in wind, her hair), 12 stand, head bent, 13–16 walk with a
-// hand to the head, 17 stand with the arms raised forward (holding out).
 const PW = 16, PH = 27;
-const FR = { stand: 4, carry: 5, held: 9, reach: 10, head: 11, bow: 12, windy: 13, offer: 17 };
-// The legs' four steps: [near foot x, far foot x] from the hips, and a lift.
+// Frames. Walks are four frames from the one named; the rest are poses.
+const FR = {
+  walk: 0, stand: 4,
+  carry: 5, held: 9, // the arms forward at the waist, walking and standing
+  reach: 10, // an arm up and forward
+  head: 11, windy: 13, // a hand up behind the head (his hat's brim, her bun), standing and walking
+  bow: 12,
+  offer: 17, brolly: 23, // the hands before the chest (an umbrella's handle), standing and walking
+  high: 18, raised: 22, // the hands held high (the loaf held out), walking and standing
+};
+const FRAME_N = 27;
+const WALKS = [FR.walk, FR.carry, FR.windy, FR.high, FR.brolly];
+// Frame f's step (0–3; standing: the feet together) and its arms.
+function gait(f) {
+  const w = WALKS.find((a) => f >= a && f < a + 4), k = w === undefined ? 1 : f - w;
+  const pose = w === FR.walk ? ["swing", "down", "back", "down"][k] : w === FR.carry || f === FR.held ? "carry" : w === FR.windy || f === FR.head ? "hat"
+    : w === FR.high || f === FR.raised ? "raised" : w === FR.brolly || f === FR.offer ? "offer" : f === FR.reach ? "reach" : "down";
+  return { k, pose };
+}
+// The legs' four steps: [near foot x, far foot x] from the hips.
 const STEP = [[2, -2], [0, 0], [-2, 2], [0, 0]];
 function arm(g, pose, sleeve, shade, hand) {
   if (pose === "down") { thick(g, 7, 12, 7, 16, sleeve); line(g, 7, 12, 7, 16, shade); px(g, 7, 17, hand); px(g, 8, 17, hand); }
   else if (pose === "swing") { thick(g, 7, 12, 9, 16, sleeve); line(g, 7, 12, 9, 16, shade); px(g, 9, 17, hand); px(g, 10, 17, hand); }
   else if (pose === "back") { thick(g, 7, 12, 5, 16, sleeve); line(g, 7, 12, 5, 16, shade); px(g, 5, 17, hand); px(g, 6, 17, hand); }
   else if (pose === "carry") { thick(g, 7, 12, 8, 14, sleeve); line(g, 8, 14, 13, 14, sleeve); line(g, 8, 15, 13, 15, shade); px(g, 14, 14, hand); px(g, 15, 14, hand); px(g, 15, 13, hand); }
-  else if (pose === "offer") { thick(g, 7, 12, 8, 12, sleeve); line(g, 8, 11, 13, 11, sleeve); line(g, 8, 12, 13, 12, shade); px(g, 14, 11, hand); px(g, 15, 11, hand); px(g, 15, 10, hand); }
+  else if (pose === "offer") { hl(g, 7, 13, 12, sleeve); hl(g, 7, 13, 13, shade); hl(g, 13, 14, 11, sleeve); hl(g, 14, 15, 10, hand); hl(g, 14, 15, 9, hand); }
+  else if (pose === "raised") { hl(g, 7, 13, 12, sleeve); hl(g, 7, 13, 13, shade); for (let y = 6; y <= 11; y++) hl(g, 13, 14, y, y > 6 && y % 2 ? shade : sleeve); hl(g, 14, 15, 5, hand); hl(g, 14, 15, 4, hand); }
   else if (pose === "reach") { thick(g, 7, 12, 10, 10, sleeve); line(g, 10, 10, 13, 6, sleeve); line(g, 11, 11, 14, 7, shade); px(g, 14, 5, hand); px(g, 14, 6, hand); px(g, 13, 5, hand); }
-  else { thick(g, 7, 12, 11, 13, sleeve); line(g, 12, 13, 11, 6, sleeve); line(g, 13, 13, 12, 7, shade); px(g, 10, 5, hand); px(g, 11, 5, hand); px(g, 11, 4, hand); }
+  // behind the head, the face free: the elbow out at the back, the hand up
+  else { line(g, 7, 12, 3, 11, sleeve); line(g, 7, 13, 3, 12, shade); for (let y = 7; y <= 11; y++) { px(g, 2, y, sleeve); px(g, 3, y, shade); } hl(g, 2, 3, 6, hand); hl(g, 2, 4, 5, hand); }
 }
 function legs(g, k, trouser, far, boot) {
   const [a, b] = STEP[k];
@@ -83,22 +98,21 @@ function legs(g, k, trouser, far, boot) {
   thick(g, 7, 19, 7 + a, 23, trouser);
   hl(g, 7 + a, 9 + a, 24, boot);
   hl(g, 7 + a, 10 + a, 25, boot);
-  if (a === 0 && b === 0) { thick(g, 7, 19, 7, 23, trouser); }
 }
-const head = (g, dy, o) => {
-  // a face in profile: skin, a shaded jaw, an eye, a nose
-  for (let y = 6; y <= 9; y++) hl(g, 7, 11, y + dy, "s");
-  hl(g, 8, 10, 10 + dy, "s");
-  px(g, 12, 8 + dy, "s"); // the nose
-  px(g, 10, 7 + dy, "k"); // the eye
-  px(g, 11, 9 + dy, "f"); // the mouth
-  hl(g, 8, 9, 10 + dy, "f"); // under the chin
+// A face in profile: skin, a shaded jaw, an eye, a nose.
+const head = (g) => {
+  for (let y = 6; y <= 9; y++) hl(g, 7, 11, y, "s");
+  hl(g, 8, 10, 10, "s");
+  px(g, 12, 8, "s"); // the nose
+  px(g, 10, 7, "k"); // the eye
+  px(g, 11, 9, "f"); // the mouth
+  hl(g, 8, 9, 10, "f"); // under the chin
 };
 // The man. o: wreath (round the crown of his hat), perlica (the straw
 // ornament on the waistcoat), coat/coatHi (his waistcoat), trouser, hat.
 function man(f, o = {}) {
-  const g = g2(PW, PH), bow = f === FR.bow, dy = bow ? 1 : 0, hx = bow ? 1 : 0;
-  const k = f < 4 ? f : f >= FR.carry && f < FR.held ? f - FR.carry : f >= FR.windy && f < FR.offer ? f - FR.windy : 1;
+  const g = grid(PW, PH), bow = f === FR.bow, dy = bow ? 1 : 0, hx = bow ? 1 : 0;
+  const { k, pose } = gait(f);
   const V = o.coat || "V", J = o.coatHi || "J", T = o.trouser || "t";
   legs(g, k, T, "z", "k");
   // the body: a white shirt, a waistcoat open at the front
@@ -108,34 +122,34 @@ function man(f, o = {}) {
   px(g, 9, 14, V); px(g, 9, 15, V); px(g, 9, 16, V); px(g, 9, 17, V);
   hl(g, 5, 10, 18, "k"); // the belt
   hl(g, 8, 9, 11, "n");
-  if (o.perlica) { px(g, 8, 13, "H"); px(g, 7, 13, "G"); px(g, 9, 13, "G"); px(g, 8, 12, "G"); px(g, 8, 14, "G"); px(g, 8, 15, "H"); px(g, 7, 12, "H"); px(g, 9, 14, "H"); }
+  // the straw ornament needs his waistcoat buttoned: gold on dark, not on the shirt
+  if (o.perlica) for (let y = 12; y <= 17; y++) hl(g, 8, 10, y, V);
   // the head (his hair short at the back, under the hat)
-  const gh = g2(PW, PH);
-  head(gh, 0, o);
+  const gh = grid(PW, PH);
+  head(gh);
   for (let y = 5; y <= 8; y++) hl(gh, 6, 7, y, "A");
   px(gh, 8, 6, "A");
-  // the hat: a crown and a brim; the wreath sits round the crown
-  hl(gh, 6, 11, 1, "h"); hl(gh, 6, 11, 2, "h"); hl(gh, 6, 11, 3, "h"); hl(gh, 6, 11, 4, "i");
+  // the hat: a crown and a brim; the wreath is a band of ears round the
+  // crown, the hat's top over it and the dark brim under it
   hl(gh, 7, 10, 0, "h");
-  hl(gh, 3, 14, 5, "h"); hl(gh, 4, 13, 5, "h");
+  for (let y = 1; y <= 4; y++) hl(gh, 6, 11, y, "h");
+  hl(gh, 3, 14, 5, "h");
   if (o.wreath) {
-    for (let x = 4; x <= 13; x++) { px(gh, x, 3, x % 2 ? "G" : "H"); px(gh, x, 4, x % 2 ? "H" : "q"); }
-    // the ears standing out all round
-    for (const [x, y] of [[4, 2], [6, 2], [8, 2], [10, 2], [12, 2], [3, 3], [14, 3], [5, 1], [9, 1], [12, 1]]) px(gh, x, y, "H");
-    for (const [x, y] of [[3, 2], [5, 2], [7, 2], [9, 2], [11, 2], [13, 2]]) px(gh, x, y, "G");
+    for (let x = 5; x <= 12; x++) { px(gh, x, 3, x % 2 ? "G" : "H"); px(gh, x, 4, x % 2 ? "H" : "G"); }
   } else hl(gh, 6, 11, 4, "k");
-  const body = out(g), hd = out(gh);
-  let rows = stamp(body, hd, hx, dy);
+  const rows = stamp(out(g), out(gh), hx, dy);
   const gr = rows.map((r) => [...r]);
-  const pose = f < 4 ? ["swing", "down", "back", "down"][f] : f === FR.offer ? "offer" : f === FR.stand || f === FR.bow ? "down" : f <= FR.held ? "carry" : f === FR.reach ? "reach" : "hat";
   arm(gr, pose, "n", "m", "s");
+  if (o.perlica) { // on his chest, over the sleeve: a star of straw and its two tails
+    for (const [x, y, ch] of [[8, 12, "G"], [9, 12, "H"], [10, 12, "G"], [8, 13, "H"], [9, 13, "G"], [10, 13, "H"], [9, 14, "H"], [8, 15, "G"], [10, 15, "G"]]) px(gr, x + hx, y + dy, ch);
+  }
   return out(gr);
 }
 // The girl. o: perlica (the straw ornament in her bun), dress / shade /
 // stitch (her colours), bun (a plaited bun: the bandašica's), scarf.
 function woman(f, o = {}) {
-  const g = g2(PW, PH), bow = f === FR.bow, dy = bow ? 2 : 1, hx = bow ? 1 : 0;
-  const k = f < 4 ? f : f >= FR.carry && f < FR.held ? f - FR.carry : f >= FR.windy && f < FR.offer ? f - FR.windy : 1;
+  const g = grid(PW, PH), bow = f === FR.bow, dy = bow ? 2 : 1, hx = bow ? 1 : 0;
+  const { k, pose } = gait(f);
   const D = o.dress || "n", S = o.shade || "m", St = o.stitch === undefined ? "G" : o.stitch;
   const [a, b] = STEP[k];
   // the shoes under the hem
@@ -155,8 +169,8 @@ function woman(f, o = {}) {
     for (let x = 4; x <= 12; x += 2) px(g, x + (a > 0 ? 1 : a < 0 ? -1 : 0), 22, "q");
     px(g, 9, 13, St); px(g, 9, 15, St);
   }
-  const gh = g2(PW, PH);
-  head(gh, 0, o);
+  const gh = grid(PW, PH);
+  head(gh);
   // her hair: parted and smooth, the plaited bun at the back
   hl(gh, 7, 11, 4, "A"); hl(gh, 6, 11, 5, "A"); hl(gh, 6, 8, 6, "A"); hl(gh, 6, 7, 7, "A"); hl(gh, 6, 7, 8, "B"); px(gh, 11, 6, "A");
   px(gh, 9, 4, "B");
@@ -167,15 +181,14 @@ function woman(f, o = {}) {
   }
   if (o.perlica) { for (const [x, y, ch] of [[3, 5, "H"], [4, 4, "H"], [2, 5, "G"], [3, 4, "G"], [4, 5, "G"], [3, 3, "H"], [2, 4, "H"], [5, 4, "G"]]) px(gh, x, y, ch); }
   if (o.scarf) { hl(gh, 7, 11, 3, o.scarf); hl(gh, 6, 11, 4, o.scarf); hl(gh, 5, 7, 5, o.scarf); hl(gh, 5, 6, 6, o.scarf); }
-  let rows = stamp(out(g), out(gh), hx, dy);
+  const rows = stamp(out(g), out(gh), hx, dy);
   const gr = rows.map((r) => [...r]);
-  const pose = f < 4 ? ["swing", "down", "back", "down"][f] : f === FR.offer ? "offer" : f === FR.stand || f === FR.bow || f >= FR.windy ? "down" : f <= FR.held ? "carry" : f === FR.reach ? "reach" : "hat";
   // her arms sit one row lower with her smaller height
-  const ag = g2(PW, PH);
+  const ag = grid(PW, PH);
   arm(ag, pose, D, S, "s");
-  return stamp(out(gr), out(ag), 0, pose === "reach" || pose === "hat" ? 0 : 1);
+  return stamp(out(gr), out(ag), 0, ["reach", "offer", "raised"].includes(pose) ? 0 : 1);
 }
-const FRAMES = Array.from({ length: 18 }, (_, i) => i);
+const FRAMES = Array.from({ length: FRAME_N }, (_, i) => i);
 const person = (draw, o) => FRAMES.map((f) => draw(f, o));
 const CAST = {
   bandas: person(man, {}),
@@ -191,10 +204,10 @@ const CAST = {
 };
 const WHO = Object.keys(CAST);
 
-// ---- the loaf of new wheat: a round golden loaf on a white napkin, 18 × 11.
+// ---- the loaf of new wheat: a round golden loaf on a white napkin, 18 × 12.
 // 0 bare, 1 carried under a cloth (rain): the cloth over its crown.
 function loafRows(cloth) {
-  const g = g2(18, 12);
+  const g = grid(18, 12);
   // the dome
   for (let y = 0; y <= 7; y++) {
     const half = [3, 5, 6, 7, 8, 8, 8, 7][y];
@@ -218,9 +231,9 @@ function loafRows(cloth) {
   return out(g);
 }
 const LOAF = [loafRows(false), loafRows(true)];
-// A wreath of wheat ears, small (11 × 6) for her hands, in four stages.
+// A wreath of wheat ears, small (13 × 7) for her hands, in four stages.
 function wreathRows(stage) {
-  const g = g2(13, 7);
+  const g = grid(13, 7);
   const n = [5, 10, 15, 20][stage];
   for (let i = 0; i < n; i++) {
     const a = Math.PI + (i / 20) * Math.PI * 2, x = Math.round(6 + 5 * Math.cos(a)), y = Math.round(3 + 2.4 * Math.sin(a));
@@ -231,9 +244,9 @@ function wreathRows(stage) {
   return out(g);
 }
 const WREATH = [0, 1, 2, 3].map(wreathRows);
-// The wheat wreath hung on a peg (front): a full ring of ears, 15 × 15.
+// The wheat wreath hung on a peg (front): a full ring of ears, 15 × 16.
 function ringRows() {
-  const g = g2(15, 16);
+  const g = grid(15, 16);
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * Math.PI * 2, x = 7 + 5 * Math.cos(a), y = 8 + 5 * Math.sin(a);
     oval(g, Math.round(x), Math.round(y), 1, 1, i % 3 === 0 ? "q" : i % 3 === 1 ? "G" : "H");
@@ -248,7 +261,7 @@ function ringRows() {
 const RING = ringRows();
 // The post with the peg and the wreath on it, 17 × 34.
 function pegRows() {
-  const g = g2(17, 34);
+  const g = grid(17, 34);
   for (let y = 2; y <= 33; y++) { hl(g, 7, 9, y, "Q"); px(g, 7, y, "l"); px(g, 9, y, "a"); }
   hl(g, 6, 10, 1, "a");
   hl(g, 6, 12, 7, "a"); // the peg
@@ -260,41 +273,41 @@ function pegRows() {
 }
 const PEG = [pegRows()];
 // The straw glint in the heat.
-const SPARK = [["..n..", ".nHn.", "nHHHn", ".nHn.", "..n.."]];
-// The cloth-covered table, 26 × 13: a white cloth with a thin red hem, falling
-// in folds. Frames: 0 still, 1 and 2 its corners lifting (wind).
-function tableRows(flap, snow) {
-  const g = g2(30, 14);
-  hl(g, 2, 27, 1, "n"); hl(g, 2, 27, 2, "n"); hl(g, 2, 27, 0, snow ? "n" : "m");
-  for (let y = 3; y <= 9; y++) hl(g, 3, 26, y, "n");
-  for (const x of [6, 11, 17, 22]) for (let y = 4; y <= 9; y++) px(g, x, y, "m");
-  hl(g, 3, 26, 8, "r"); hl(g, 3, 26, 10, "m");
-  for (let x = 4; x <= 25; x += 3) px(g, x, 10, "n");
-  // corners
-  for (let y = 2; y <= 7; y++) { px(g, 2, y, "n"); px(g, 27, y, "n"); }
-  if (flap) {
-    const up = flap === 2 ? 3 : 2;
-    for (let i = 0; i < 4; i++) { px(g, 28 + (i > 1 ? 1 : 0), 7 - up - (i >> 1), "n"); px(g, 27, 8 - i, "n"); px(g, 28, 6 - (i >> 1), i % 2 ? "m" : "n"); }
+const SPARK = [["...Y...", "...Y...", "..YnY..", "YYnnnYY", "..YnY..", "...Y...", "...Y..."]];
+// The straw ornament in her hand, before it is pinned on.
+const STRAW = [["GHG", "HGH", ".H.", "G.G"]];
+// The cloth-covered table with the loaf's room over it, TW × TH, the table 30
+// wide in the middle: a white cloth with a thin red hem, falling in folds.
+// flap: 0 still; 1 and 2 the wind under the cloth, its right side billowing
+// out and the hem lifting off the legs.
+const TW = 40, TH = 24;
+function tableRows(flap) {
+  const g = grid(TW, TH), X = 5, Y = 10, k = [0, 3, 5][flap];
+  for (const x of [5, 24]) for (let y = 9; y <= 13; y++) { px(g, X + x, Y + y, "a"); px(g, X + x + 1, Y + y, "b"); }
+  const hem = (x) => 10 - Math.round(k * Math.max(0, (x - 12) / 15) ** 1.5); // the cloth's lowest row
+  for (let y = 0; y <= 10; y++) {
+    const swell = Math.round(k * Math.max(0, (y - 2) / 6)), x1 = Math.min(34, 27 + swell);
+    for (let x = 2; x <= x1; x++) {
+      const low = hem(x);
+      if (y > low || (y > 7 && (x < 3 || (!flap && x > 26)))) continue;
+      const fold = y > 3 && [6, 11, 17, 22, 27].some((q) => x === q + Math.round((swell * q) / 27));
+      px(g, X + x, Y + y, y === low - 2 ? "r" : y === 0 || y === low || fold ? "m" : "n");
+    }
   }
-  for (const x of [5, 24]) for (let y = 11; y <= 13; y++) { px(g, x, y, "a"); px(g, x + 1, y, "b"); }
   return out(g);
 }
-const TABLE_LOOKS = [tableRows(0, false), tableRows(1, false), tableRows(2, false)];
-// The table with the loaf on it (frames 0-2 as above), the loaf's napkin on
-// the cloth's top; the covered loaf (rain) as 3 more.
-const TABLE_H = 14, LOAF_UP = 10;
-const withLoaf = (rows, cloth) => stamp(stamp(blank(32, 24), rows, 0, 10), loafRows(cloth), 6, 0);
-const TABLE = [
-  ...TABLE_LOOKS.map((t) => stamp(blank(32, 24), t, 0, 10)),
-  ...TABLE_LOOKS.map((t) => withLoaf(t, false)),
-  ...TABLE_LOOKS.map((t) => withLoaf(t, true)),
-];
+const TABLE_LOOKS = [0, 1, 2].map(tableRows);
+// Frames 0–2 the table empty, 3–5 with the loaf on it, 6–8 with the covered
+// loaf (rain); in each three still, then the two of the wind.
+const TABLE = [...TABLE_LOOKS, ...[false, true].flatMap((cloth) => TABLE_LOOKS.map((t) => stamp(t, loafRows(cloth), (TW - 18) / 2, 0)))];
 const tableFrame = (loaf, cloth, flap) => (loaf ? (cloth ? 6 : 3) : 0) + flap;
+// The feet of the loaf on the table over the table's own, in px.
+const LOAF_UP = (TH - 12) * 2;
 
-// ---- the wheat and stubble along a card's top, tiles 16 × 14: 0 standing,
+// ---- the wheat and stubble along a card's top, tiles 16 × 16: 0 standing,
 // 1 bowing a little, 2 bowing hard (storm), 3 stubble.
 function wheatRows(lean) {
-  const g = g2(16, 16);
+  const g = grid(16, 16);
   if (lean === 3) {
     for (let x = 0; x < 16; x += 2) { const h = 2 + ((x * 7) % 3); for (let y = 16 - h; y < 16; y++) px(g, x, y, y === 16 - h ? "H" : "q"); }
     return out(g);
@@ -311,15 +324,30 @@ function wheatRows(lean) {
   return out(g);
 }
 const WHEAT = [0, 1, 2, 3].map(wheatRows);
-// A stook: sheaves leaning together, tied, 18 × 20.
-function stookRows() {
-  const g = g2(18, 20);
-  for (const [x0, x1, ch] of [[1, 7, "q"], [16, 10, "q"], [4, 8, "G"], [13, 9, "G"], [8, 8, "H"], [10, 9, "G"]]) thick(g, x0, 19, x1, 5, ch, 2);
-  for (const [x, y] of [[8, 1], [9, 2], [7, 3], [10, 3], [6, 4], [11, 4], [8, 4], [9, 5], [5, 5], [12, 5], [8, 0], [10, 1]]) { px(g, x, y, "H"); px(g, x, y + 1, "G"); }
+// A patch of it for the foot of the screen, where no card is under the scene.
+const FIELD = WHEAT.map((r) => r.map((row) => row.repeat(6)));
+// Stooks: three sheaves leaning together, tied, 18 × 20; three stooks side by
+// side, the ears shaking in the wind (frame 1).
+function stookRows(lean) {
+  const g = grid(20, 20), at = (y) => (y < 7 ? lean : 0);
+  for (const [x0, x1, ch] of [[1, 7, "q"], [16, 10, "q"], [4, 8, "G"], [13, 9, "G"], [8, 8, "H"], [10, 9, "G"]]) thick(g, x0, 19, x1 + at(5), 5, ch, 2);
+  for (const [x, y] of [[8, 1], [9, 2], [7, 3], [10, 3], [6, 4], [11, 4], [8, 4], [9, 5], [5, 5], [12, 5], [8, 0], [10, 1]]) { px(g, x + at(y), y, "H"); px(g, x + at(y), y + 1, "G"); }
   hl(g, 5, 12, 11, "a"); hl(g, 5, 12, 12, "Q");
   return out(g);
 }
-const STOOK = [stookRows()];
+const STOOKS = [0, 2].map((lean) => [0, 22, 44].reduce((rows, x, i) => stamp(rows, stookRows(lean), x, i === 1 ? 2 : 0), blank(64, 22)));
+// A straw roof on two posts, 44 × 36: where she plaits in the rain.
+function hutRows() {
+  const g = grid(44, 36);
+  for (const x of [5, 36]) for (let y = 9; y <= 35; y++) { hl(g, x, x + 2, y, "Q"); px(g, x + 2, y, "a"); }
+  for (let y = 0; y <= 11; y++) {
+    const x0 = Math.max(0, 9 - y), x1 = 43 - x0;
+    for (let x = x0; x <= x1; x++) px(g, x, y, y === 0 ? "H" : (x * 5 + y * 3) % 7 === 0 ? "q" : (x + y) % 3 ? "G" : "H");
+  }
+  for (let x = 0; x < 44; x += 3) px(g, x, 12, "q");
+  return out(g);
+}
+const HUT = [hutRows()];
 // The straw cloth she fans with (lead-up), and a lantern.
 const FAN = [["nnnnn..", "nnnnnn.", "nrrrrrn", "nnnnnnn", ".nnnnn."]];
 const LANTERN = [["..k..", ".kkk.", "kYYYk", "kYnYk", "kYYYk", ".kkk."]];
@@ -423,7 +451,7 @@ function seated(g, x, y, coat, o) {
 // o: passengers (the driver and two behind), hood (raised: rain), mane
 // (streaming: wind).
 function rigRows(f, o = {}) {
-  const g = g2(RW, RH), turn = f < 4 ? f : 0;
+  const g = grid(RW, RH), turn = f < 4 ? f : 0;
   // the far horse, a shade darker, a little up and ahead
   horse(g, 49, -3, f, 0.5, ["I", "D", "E"]);
   // the shaft and traces
@@ -463,21 +491,22 @@ const RIGS = {
   rigWait: RIG_F.map((f) => rigRows(f, {})),
   rigWaitHood: RIG_F.map((f) => rigRows(f, { hood: true })),
 };
-// A leafy tree for shade, 48 × 50.
+// A leafy tree, 60 × 58, its crown wide and high enough to shade the pair.
 function treeRows() {
-  const g = g2(48, 50);
-  for (let y = 24; y < 50; y++) { hl(g, 22, 26, y, "a"); px(g, 22, y, "Q"); }
-  line(g, 23, 30, 14, 22, "a"); line(g, 25, 28, 34, 20, "a");
-  for (const [x, y, r] of [[12, 17, 11], [24, 12, 12], [36, 17, 11], [18, 24, 8], [31, 24, 9]]) oval(g, x, y, r, r * 0.82, "X");
-  for (const [x, y, r] of [[10, 13, 8], [22, 8, 8], [34, 13, 8], [27, 18, 6], [16, 20, 5]]) oval(g, x, y, r, r * 0.7, "W");
+  const g = grid(60, 58);
+  for (let y = 24; y < 58; y++) { hl(g, 28, 32, y, "a"); px(g, 28, y, "Q"); }
+  line(g, 29, 32, 18, 22, "a"); line(g, 31, 30, 42, 20, "a");
+  for (const [x, y, r] of [[13, 17, 12], [30, 12, 13], [46, 17, 12], [22, 23, 9], [39, 23, 10]]) oval(g, x, y, r, r * 0.82, "X");
+  for (const [x, y, r] of [[11, 13, 9], [28, 8, 9], [44, 13, 9], [34, 18, 7], [20, 19, 6]]) oval(g, x, y, r, r * 0.7, "W");
   return out(g);
 }
 const TREE = [treeRows()];
+const TREE_AT = 28; // px from the rig's middle to the trunk, towards the horses: behind them, clear of the shaft
 
-// ---- the arcade (rain): three stone arches on pillars, 96 × 34, seen from
+// ---- the arcade (rain): three stone arches on pillars, 104 × 34, seen from
 // the front; the figures stand before it.
 function arcadeRows() {
-  const g = g2(104, 34);
+  const g = grid(104, 34);
   for (let y = 0; y <= 33; y++) hl(g, 0, 103, y, y < 2 ? "U" : "S");
   hl(g, 0, 103, 2, "T"); hl(g, 0, 103, 3, "T");
   for (let a = 0; a < 3; a++) {
@@ -498,17 +527,17 @@ const ARCADE = [arcadeRows()];
 // hand, turning. Each frame is drawn from the ring's angle: the far dancers
 // higher and behind, the near ones lower and in front; a dancer on the near
 // side shows its face, one on the far side its back.
-const KW = 88, KH = 34, KF = 42, KN = 7;
+const KW = 88, KH = 36, KF = 72, KN = 7;
 const DANCERS = [
   { top: "n", skirt: "n", trim: "G", hair: "A", bun: true, straw: true }, // the bandašica, leading
   { top: "n", skirt: "t", vest: "V", hat: true, wreath: true }, // the bandaš beside her
   { top: "n", skirt: "u", vest: "d", hair: "A" },
   { top: "n", skirt: "t", vest: "b", hat: true },
-  { top: "n", skirt: "d", vest: "V", hair: "b" },
+  { top: "n", skirt: "d", vest: "V", hair: "B" },
   { top: "n", skirt: "t", vest: "X", hat: true },
   { top: "n", skirt: "X", vest: "d", hair: "k" },
 ];
-function dancer(g, x, y, who, front, step) {
+function dancer(g, x, y, who, front, step, snow) {
   // x, y: the middle of the feet. 10 × 22.
   const man = !!who.hat, b = y - 21 - (step % 2 ? 1 : 0);
   const k = step % 4, l = k === 0 ? -2 : k === 2 ? 2 : -1, r = k === 0 ? 1 : k === 2 ? -1 : 1;
@@ -531,13 +560,14 @@ function dancer(g, x, y, who, front, step) {
   if (who.trim) hl(g, x - 3, x + 2, b + 13, who.trim);
   if (who.wreath && front) { px(g, x, b + 10, "H"); px(g, x, b + 11, "G"); px(g, x - 1, b + 11, "H"); }
   // the head
-  for (let yy = b + 3; yy <= b + 7; yy++) hl(g, x - 2, x + 1, yy, front ? "s" : who.hair || "b");
+  for (let yy = b + 3; yy <= b + 7; yy++) hl(g, x - 2, x + 1, yy, front ? "s" : who.hair || "A");
   if (front) { px(g, x - 1, b + 5, "k"); px(g, x + 1, b + 5, "k"); hl(g, x - 1, x, b + 7, "f"); }
   else hl(g, x - 1, x, b + 7, "s");
   if (who.hat) {
-    hl(g, x - 2, x + 1, b, "h"); hl(g, x - 2, x + 1, b + 1, "h"); hl(g, x - 4, x + 3, b + 2, "h");
+    for (let yy = b - 1; yy <= b + 1; yy++) hl(g, x - 2, x + 1, yy, "h"); hl(g, x - 4, x + 3, b + 2, "h");
     if (!front) { hl(g, x - 4, x + 3, b + 3, "i"); px(g, x - 2, b + 7, "s"); px(g, x + 1, b + 7, "s"); }
-    if (who.wreath) { for (let i = -3; i <= 2; i++) { px(g, x + i, b + 1, i % 2 ? "G" : "H"); px(g, x + i, b, i % 2 ? "H" : "."); } }
+    if (who.wreath) for (let i = -3; i <= 2; i++) { px(g, x + i, b + 1, i % 2 ? "G" : "H"); px(g, x + i, b, i % 2 ? "H" : "G"); }
+    if (snow) { hl(g, x - 2, x + 1, b - 1, "n"); for (const i of [-4, -3, 2, 3]) px(g, x + i, b + 2, "n"); }
   } else {
     hl(g, x - 2, x + 1, b + 2, who.hair || "A"); hl(g, x - 3, x + 2, b + 3, who.hair || "A");
     px(g, x - 3, b + 4, who.hair || "A"); px(g, x + 2, b + 4, who.hair || "A");
@@ -545,18 +575,22 @@ function dancer(g, x, y, who, front, step) {
       if (front) { px(g, x + 2, b + 2, "A"); px(g, x + 3, b + 2, "H"); px(g, x + 3, b + 1, "H"); px(g, x + 2, b + 1, "G"); }
       else { oval(g, x, b + 5, 2, 2, "B"); px(g, x, b + 4, "H"); px(g, x + 1, b + 4, "G"); px(g, x - 1, b + 4, "H"); }
     }
+    if (snow) { hl(g, x - 2, x + 1, b + 2, "n"); px(g, x - 3, b + 3, "n"); px(g, x + 2, b + 3, "n"); }
   }
 }
-function koloFrame(t) {
-  const g = g2(KW, KH), cx = KW / 2, rx = 31, ry = 5.6, base = KH - 1 - ry;
+// t: the frame; gap: the bandašica not in her place yet (at t 0 the nearest,
+// in the middle), nobody holding a hand there; snow: on every head.
+function koloFrame(t, gap = false, snow = false) {
+  const g = grid(KW, KH), cx = KW / 2, rx = 31, ry = 5.6, base = KH - 1 - ry;
   const at = DANCERS.map((who, i) => {
     const a = Math.PI * 2 * (i / KN - t / KF) + Math.PI / 2, s = Math.sin(a);
     return { who, i, x: Math.round(cx + rx * Math.cos(a)), y: Math.round(base + ry * s), s };
   });
   // the joined hands: an arm from each to the next, drawn at the farther depth
-  const items = at.map((q) => ({ d: q.y, draw: () => dancer(g, q.x, q.y, q.who, q.s >= 0, Math.floor(t / 2) + q.i) }));
+  const items = at.filter((q) => !gap || q.i).map((q) => ({ d: q.y, draw: () => dancer(g, q.x, q.y, q.who, q.s >= 0, Math.floor(t / 2) + q.i, snow) }));
   at.forEach((q, i) => {
     const n = at[(i + 1) % KN];
+    if (gap && (!q.i || !n.i)) return;
     items.push({
       d: Math.min(q.y, n.y) - 0.5,
       draw: () => {
@@ -571,6 +605,11 @@ function koloFrame(t) {
   return out(g);
 }
 const KOLO = Array.from({ length: KF }, (_, t) => koloFrame(t));
+const KOLO_GAP = [koloFrame(0, true)];
+// The snow on their heads alone, as an overlay on the outlined grid: what the
+// snow changes in each frame (so none where another dancer stands in front).
+const koloSnow = (t, gap) => { const a = koloFrame(t, gap), b = koloFrame(t, gap, true); return stamp(blank(KW + 2, KH + 2), b.map((r, y) => [...r].map((ch, x) => (ch !== a[y][x] ? "n" : ".")).join("")), 1, 1); };
+const KOLO_SNOW = KOLO.map((_, t) => koloSnow(t, false));
 
 // ---- the sheets
 const A = (frames, o = {}) => ({ frames, pal: DZ_PAL, ...o });
@@ -578,14 +617,15 @@ const flat = (frames) => A(frames, { ring: false });
 const snowOf = (frames, o) => flat(snowTop(frames, o));
 const ART = {
   ...Object.fromEntries(WHO.map((k) => [k, A(CAST[k])])),
-  ...Object.fromEntries(WHO.map((k) => [`${k}Snow`, snowOf(CAST[k], { rel: true, maxRow: 2 })])),
-  loaf: A(LOAF), wreath: A(WREATH), peg: A(PEG), table: A(TABLE), spark: flat(SPARK), wheat: flat(WHEAT), stook: A(STOOK), fan: A(FAN), lantern: A(LANTERN),
+  ...Object.fromEntries(WHO.map((k) => [`${k}Snow`, snowOf(CAST[k], { rel: true, maxRow: 5, skip: "snm" })])),
+  loaf: A(LOAF), loafSnow: snowOf(LOAF, { maxRow: 24 }), wreath: A(WREATH), straw: A(STRAW), peg: A(PEG), table: A(TABLE), spark: flat(SPARK), fan: A(FAN), lantern: A(LANTERN),
+  wheat: flat(WHEAT), field: flat(FIELD), stooks: A(STOOKS), stooksSnow: snowOf(STOOKS, { maxRow: 6 }), hut: A(HUT), hutSnow: snowOf(HUT, { maxRow: 9 }),
   ...Object.fromEntries(Object.entries(RIGS).map(([k, f]) => [k, A(f)])),
   ...Object.fromEntries(Object.entries(RIGS).map(([k, f]) => [`${k}Snow`, snowOf(f, { maxRow: 20 })])),
   tree: A(TREE), treeSnow: snowOf(TREE, { maxRow: 26 }),
   tableSnow: snowOf(TABLE, { maxRow: 24 }),
   arcade: A(ARCADE), arcadeSnow: snowOf(ARCADE, { maxRow: 0 }),
-  kolo: A(KOLO),
+  kolo: A(KOLO), koloSnow: flat(KOLO_SNOW), koloGap: A(KOLO_GAP), koloGapSnow: flat([koloSnow(0, true)]),
 };
 const sprites = lazyArt(ART);
 
@@ -608,104 +648,105 @@ function plan(ctx) {
 }
 
 // ---- where things are
-// The card a scene is played on: the widest upper card, one with the most
-// room above it first; kept for the window.
-function homeCard(run) {
-  const W = run.dz;
-  const all = DECOR.forDecor(run.owner);
-  if (W.home && all.some((c) => c.el === W.home)) return W.home;
-  const up = upperCards(all, 150, 0.85);
-  const best = blankFirst(up.slice().sort((a, b) => b.width - a.width), { w: 200, up: 66 })[0];
-  W.home = best ? best.el : null;
-  return W.home;
+// One ground for a scene: the figures and everything they use stand on the
+// same card, or, where no card has the room (one row of cards under the
+// strip, narrow cards), all of it at the foot of the screen and nothing on a
+// card. up: px the scene reaches over the card; wide: px it needs along it.
+// The widest upper card, one blank above first; kept for the window.
+// → { el (the card's element, or null), L (the leg), lo, hi, mid }
+function ground(run, up, wide) {
+  const W = run.dz, cards = upperCards(DECOR.forPass(run.owner).filter((c) => c.room >= up), wide, 0.85);
+  const c = cards.find((k) => k.el === W.home) || blankFirst(cards.sort((a, b) => b.width - a.width), { w: 200, up: 60 })[0] || null;
+  if ((c && c.el) !== W.home) { tidy(run, []); W.home = c && c.el; }
+  const L = c ? cardLeg(c, 1, 12) : { c: null, x0: 12, x1: innerWidth - 12, y: innerHeight - 4 };
+  return { el: c && c.el, L, lo: L.x0, hi: L.x1, mid: (L.x0 + L.x1) / 2 };
 }
-// The leg figures walk on: the home card's top when a figure of `room` px
-// fits it, else the foot of the screen. → { L, card }
-function stage(run, room) {
-  const el = homeCard(run), c = el && DECOR.forPass(run.owner).find((k) => k.el === el && k.room >= room);
-  if (c) return { L: cardLeg(c, 1, 12), card: c };
-  return { L: null, card: null };
+// The ground with its decorations set out on it (set: only on a card), once
+// nothing scrolls; null when the cards moved meanwhile or the window ended.
+async function place(run, up, wide, set) {
+  const was = ground(run, up, wide);
+  if (was.el && set) set();
+  if (!(await run.settle(1500))) return null;
+  const G = ground(run, up, wide);
+  if (G.el === was.el) return G;
+  await run.sleep(300);
+  return null;
 }
-const floorLeg = () => ({ x0: 0, x1: innerWidth, y: innerHeight - 4, c: null });
-// Where a decoration's first box is (viewport px), or null.
+// Play a scene on its ground (fixed to the screen at the foot of it).
+const onGround = (run, G, script, o) => castPass(run, { side: 1, legs: G.el ? [G.L] : null, stand: FR.stand, ...o }, script);
+// Where a decoration's first box is (viewport px): its middle and its foot, or null.
 function spot(d) {
   const b = propLive(d, true) && firstBox(d);
-  return b ? { x: b.x + b.w / 2, y: b.y + b.h, l: b.x, r: b.x + b.w, b } : null;
+  return b ? { x: b.x + b.w / 2, y: b.y + b.h } : null;
 }
 
 // ---- decorations
-// A still picture standing on the home card at `at` (fraction of its width).
-function stand(run, key, name, o) {
+// A still picture standing on the scene's card at `at` (fraction of its width).
+function stand(run, key, name, o = {}) {
   const W = run.dz, have = propLive(W[key], true);
   if (have) { if (o.data) Object.assign(have.data, o.data); DECOR.redraw(have); return have; }
-  const el = homeCard(run);
-  if (!el) return null;
   const sp = sprites()[name];
   return (W[key] = run.decorate({
-    id: key, zone: "centre-top", at: o.at != null ? o.at : 0.5, w: o.w || sp.w, h: sp.h, inset: 6, sink: 2, data: { f: 0, ...o.data },
-    pick: onCardEl(el),
+    id: key, zone: "centre-top", at: o.at != null ? o.at : 0.5, w: sp.w, h: sp.h, inset: o.inset || 6, sink: 2, data: { ...o.data },
+    pick: onCardEl(W.home),
     draw: (box) => {
-      box.el.innerHTML = o.draw ? o.draw(box, sp) : frameHtml(sp, box.data.f, 0, 0, { attrs: `data-frame="${box.data.f}"` });
+      const snow = box.ctx && box.ctx.family === "snow" && sprites()[`${name}Snow`];
+      box.el.innerHTML = o.draw ? o.draw(box, sp, snow) : frameHtml(sp, 0, 0, 0) + (snow ? frameHtml(snow, 0, 0, 0, { attrs: "data-snow" }) : "");
       if (o.drawn) o.drawn(box, sp);
     },
+    grow: (box) => fadeIn(box, 500),
   }));
 }
+// Step every picture of a decoration's box through n frames from `from`.
+const stepAll = (run, box, sp, from, n, ms) => box.el.querySelectorAll("img").forEach((img) => run.loop(img, sp.w, ms, n, from));
+const BILLOW = 1300; // ms the cloth takes to swell and sink in the wind
 // The table: empty, or with the loaf set down on it (data.loaf); its cloth
-// lifts in wind; a lamp's glow from dusk and in fog.
-function tableOn(run, p, loaf, cloth) {
-  const data = { loaf, cloth, wind: p.windy, lit: p.lit, snow: p.snow };
+// billows in wind; a lamp's glow from dusk and in fog. data.under: the same
+// table is drawn in front of the couple now (frontTable), so not here.
+const TABLE_LAMP = { size: 130, up: 22, opacity: 0.45 };
+function tableOn(run, p, loaf) {
   return stand(run, "table", "table", {
-    data, at: 0.5,
-    drawn: (box, sp) => {
-      if (!box.data.wind) return;
-      const img = box.el.querySelector("[data-table] img");
-      if (img) run.loop(img, sp.w, 900, 2, tableFrame(box.data.loaf, box.data.cloth, 1));
-    },
-    draw: (box, sp) => {
-      const d = box.data, f = tableFrame(d.loaf, d.cloth, 0), c = tableFrame(d.loaf, d.cloth, 1);
-      let h = frameHtml(sp, d.wind ? c : f, 0, 0, { attrs: `data-table="${d.loaf ? (d.cloth ? "covered" : "loaf") : "empty"}"` });
-      if (d.snow) h += frameHtml(sprites().tableSnow, d.wind ? c : f, 0, 0, { attrs: "data-snow" });
-      if (d.lit) h = steadyGlowHtml(130, sp.w / 2, sp.h - 22, { opacity: 0.45 }) + h;
-      return h;
+    data: { loaf, cloth: p.wet, wind: p.windy, lit: p.lit, under: false }, inset: 40, // room for a figure at each side
+    drawn: (box, sp) => { if (box.data.wind) stepAll(run, box, sp, tableFrame(box.data.loaf, box.data.cloth, 1), 2, BILLOW); },
+    draw: (box, sp, snow) => {
+      const d = box.data, f = tableFrame(d.loaf, d.cloth, d.wind ? 1 : 0), hide = d.under ? "visibility:hidden" : "";
+      return (d.lit ? steadyGlowHtml(TABLE_LAMP.size, sp.w / 2, sp.h - TABLE_LAMP.up, { opacity: TABLE_LAMP.opacity }) : "")
+        + frameHtml(sp, f, 0, 0, { style: hide, attrs: `data-table="${d.under ? "under" : d.loaf ? (d.cloth ? "covered" : "loaf") : "empty"}"` })
+        + (snow ? frameHtml(snow, f, 0, 0, { style: hide, attrs: "data-snow" }) : "");
     },
   });
 }
 // The wreath on its peg.
-const pegOn = (run, p, at) => stand(run, "peg", "peg", { at });
-// The wheat (or stubble, lean 3) along the home card and another.
+const pegOn = (run, at) => stand(run, "peg", "peg", { at });
+// The stooks, their ears shaking in wind.
+const stooksOn = (run, p) => stand(run, "stook", "stooks", { at: 0.3, data: { wind: p.windy }, drawn: (box, sp) => { if (box.data.wind) stepAll(run, box, sp, 0, 2, 900); } });
+// The wheat (or stubble, lean 3) along the scene's card and another.
 function wheatOn(run, p, stubble) {
-  const W = run.dz;
-  if (propLive(W.wheat, true)) { W.wheat.data.f = stubble ? 3 : p.lean; DECOR.redraw(W.wheat); return W.wheat; }
-  const el = homeCard(run);
-  if (!el) return null;
+  const W = run.dz, f = stubble ? 3 : p.lean, el = W.home;
+  if (propLive(W.wheat, true)) { setDecor(W.wheat, "f", f); return W.wheat; }
   return (W.wheat = edgeStrip(run, "wheat", {
-    h: sprites().wheat.h, sink: 3, inset: 4, max: 2, data: { f: stubble ? 3 : p.lean },
+    h: sprites().wheat.h, sink: 3, inset: 4, data: { f },
     sprite: () => sprites().wheat,
     frames: (box) => box.data.f,
     pick: (cards) => {
       const home = cards.filter((c) => c.el === el);
       return [...home, ...blankFirst(upperCards(cards.filter((c) => c.el !== el), 120, 0.85), { w: 120, up: 30 })].slice(0, 2);
     },
-    drawn: (box) => { if (box.data.f === 1 || box.data.f === 2) box.el.querySelectorAll("img").forEach((img, i) => sway(img.parentElement, p.wind, { k: 0.4, origin: "50% 100%" })); },
+    drawn: (box) => { if (box.data.f === 1 || box.data.f === 2) box.el.querySelectorAll("img").forEach((img) => sway(img.parentElement, p.wind, { k: 0.4, origin: "50% 100%" })); },
   }));
 }
-function arcadeOn(run, p) {
-  const W = run.dz;
-  if (!p.wet) { if (propLive(W.arcade, true)) DECOR.retire(W.arcade); W.arcade = null; return null; }
-  return stand(run, "arcade", "arcade", { at: 0.5 });
-}
-// Retire what this sequence's plan does not name.
+const arcadeOn = (run) => stand(run, "arcade", "arcade");
+const hutOn = (run) => stand(run, "hut", "hut", { at: 0.78 });
+// Retire what this sequence does not name.
 function tidy(run, keep) {
-  for (const k of ["table", "peg", "wheat", "stook", "arcade", "tree"]) {
-    if (!keep.includes(k) && propLive(run.dz[k], true)) { DECOR.retire(run.dz[k]); run.dz[k] = null; }
+  for (const k of ["table", "peg", "wheat", "stook", "arcade", "hut"]) {
+    if (!keep.includes(k) && run.dz[k]) { if (propLive(run.dz[k], true)) DECOR.retire(run.dz[k]); run.dz[k] = null; }
   }
 }
 
 // ---- the people
-// The bandaš's actor name, written as `name: "bandas"` for the self-test descriptor's check.
-const BANDAS = { name: "bandas" };
-const FIT = { umbrella: [8, -12], glow: 80, mouth: [6, 14] };
-const WET_FREE = { glow: 80, mouth: [6, 14] }; // both hands taken: no umbrella
+const FIT = { umbrella: [12, -12], glow: 80, mouth: [6, 14] }; // the umbrella's handle in the hand of FR.offer
+const BUSY = { glow: 80, mouth: [6, 14] }; // both hands taken, or under a roof: no umbrella
 // A person takes the shared looks; a thing (the loaf, a carriage, the tree) only the snow lying on it.
 function dressFor(run, look, name, o = FIT) {
   const snow = sprites()[`${name.replace(/(Wreath|Both|Straw)$/, "")}Snow`];
@@ -714,37 +755,49 @@ function dressFor(run, look, name, o = FIT) {
     else if (look.acc === "snow" && snow) run.wear(el, snow, null, null, "snow");
   };
 }
-function actor(C, run, ctx, name, o) {
-  const look = LOOKS.of(ctx), a = C.actor(sprites()[name], o && o.as ? o.as : name, { dress: dressFor(run, look, name, o && o.fit) });
+function actor(C, run, ctx, name, as = name, fit = FIT) {
+  const a = C.actor(sprites()[name], as, { dress: dressFor(run, LOOKS.of(ctx), name, fit) });
   a.kind = name;
   return a;
 }
+// How a figure with nothing else in its hands stands and walks: an umbrella
+// up in rain (wet), a hand on the hat in wind (hat).
+const rest = (p, wet, hat) => (wet && p.wet ? FR.offer : hat && p.windy ? FR.head : FR.stand);
+const gang = (p, wet, hat) => (wet && p.wet ? FR.brolly : hat && p.windy ? FR.windy : FR.walk);
 // A figure changes its sheet (the wreath on his hat, the straw in her hair).
-function become(run, C, a, name) {
+function become(C, a, name) {
   C.swap(a, sprites()[name]);
   a.kind = name;
 }
 // Put a where it starts (faded out) and fade it in.
-function fadeIn(C, a, x, y, d, f = FR.stand) {
+function appear(C, a, x, y, d, f = FR.stand) {
   C.place(a, x, y, d);
   C.pose(a, f, d);
   return C.move(a.el, [{ ...C.at(a, x, y), opacity: 0 }, { ...C.at(a, x, y), opacity: 1 }], 500);
 }
-function vanish(C, a) { return C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], 400); }
+const vanish = (C, ...list) => Promise.all(list.filter(Boolean).map((a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], 500))).then((r) => r.every(Boolean));
+const both = (...list) => Promise.all(list).then((r) => r.every(Boolean));
+// A thing of the scene at the foot of the screen, where it cannot be a decoration.
+async function thing(C, run, ctx, name, x, y, f = 0, d = 1) {
+  const a = actor(C, run, ctx, name);
+  await $(appear(C, a, x, y, d, f));
+  return a;
+}
 // Walk to x over ms, facing d (also backwards), the legs stepping from frame
 // `from`.
-function step(C, a, x, ms, d, from = 0, rest = FR.stand) {
+function step(C, a, x, ms, d, from = 0, end = FR.stand) {
   const x0 = a.x;
   C.pose(a, { from, n: 4, ms: 560 }, d);
   a.x = x;
-  return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x, a.y)], ms).then((ok) => { if (ok) C.pose(a, rest, d); return ok; });
+  return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x, a.y)], ms).then((ok) => { if (ok) C.pose(a, end, d); return ok; });
 }
-const walkTo = (C, a, x, speed = 46, from = 0, rest = FR.stand) => step(C, a, x, Math.max(200, (Math.abs(x - a.x) / speed) * 1000), Math.sign(x - a.x) || a.d, from, rest);
-// A thing pinned in a figure's hands: a picture at (x, y) of its own box.
+const walkTo = (C, a, x, speed = 46, from = 0, end = FR.stand) => step(C, a, x, Math.max(200, (Math.abs(x - a.x) / speed) * 1000), Math.sign(x - a.x) || a.d, from, end);
+// A thing pinned in a figure's hands: a picture at (x, y) of its own box, mirrored with it.
 const pin = (a, sp, x, y, f = 0, name = "held") => wearFrame(a.el, sp, x, y, name, f);
-// The straw glint in the heat, slow (never a blink), at (x, y) of a
-// figure's box or a decoration's (it goes with what it shines on).
-function glint(run, parent, x, y) {
+// The straw glint in the heat, slow (never a blink), its middle at (x, y) of
+// parent (an actor's mirrored layer, a decoration's box): it goes with it.
+const HAT = [18, 9], RING_AT = [18, 32]; // the wreath's middle on his hat, on the peg
+function glint(run, parent, [x, y]) {
   const sp = sprites().spark, el = frameEl(sp, 0, x - sp.w / 2, y - sp.h / 2, { attrs: "data-glint" });
   el.style.opacity = "0";
   parent.appendChild(el);
@@ -753,16 +806,25 @@ function glint(run, parent, x, y) {
 }
 
 // ---- the scenes
-// Two days before: stubble and stooks; the girl plaits the wreath.
+// Two days before: stubble and stooks; the girl plaits the wreath, in rain
+// under a straw roof on posts.
 async function plait(run, ctx, p) {
-  wheatOn(run, p, true);
-  const st = stand(run, "stook", "stook", { at: 0.3, w: 130, draw: (box, sp) => [0, 44, 94].map((x, i) => frameHtml(sp, 0, x, i === 1 ? 4 : 0, { attrs: "data-stook" })).join("") });
-  if (!(await run.settle(1500))) return;
-  const S = sprites(), at = stage(run, 60), L = at.L || floorLeg(), s = spot(st), right = s ? s.r + 26 : innerWidth / 2 + 40;
-  await castPass(run, { side: 1, legs: at.L ? [L] : null, stand: FR.stand }, async (C) => {
-    const g = actor(C, run, ctx, "bandasica", { as: "girl" });
-    const x = Math.min(right, Math.max(L.x0, L.x1) - 10);
-    await $(fadeIn(C, g, Math.max(L.x0, L.x1) - 6, L.y, -1));
+  const G = await place(run, 74, p.wet ? 270 : 200, () => { wheatOn(run, p, true); stooksOn(run, p); if (p.wet) hutOn(run); });
+  if (!G) return;
+  const S = sprites(), { L, hi } = G;
+  await onGround(run, G, async (C) => {
+    let x, props = [];
+    if (G.el) {
+      const st = spot(run.dz.stook), hut = p.wet && spot(run.dz.hut);
+      x = hut ? hut.x : Math.min((st ? st.x : G.mid) + S.stooks.w / 2 + 26, hi - 10);
+    } else {
+      x = G.mid + 60;
+      props = [await thing(C, run, ctx, "field", G.mid - 70, L.y, 3), await thing(C, run, ctx, "stooks", G.mid - 70, L.y)];
+      if (p.windy) C.pose(props[1], { from: 0, n: 2, ms: 900 });
+      if (p.wet) props.push(await thing(C, run, ctx, "hut", x, L.y));
+    }
+    const g = actor(C, run, ctx, "bandasica", "girl", BUSY), from = Math.min(hi - 6, x + (p.wet ? 70 : 130)); // in rain clear of the stooks
+    await $(appear(C, g, from, L.y, -1));
     await $(walkTo(C, g, x));
     C.pose(g, FR.held, -1);
     let w = null;
@@ -773,122 +835,145 @@ async function plait(run, ctx, p) {
       await $(C.wait(1500));
       if (k === 1) { C.pose(g, FR.bow, -1); w.style.visibility = "hidden"; await $(C.wait(700)); C.pose(g, FR.held, -1); w.style.visibility = ""; }
     }
-    // she holds it up to see it
+    // she holds it up to see it (lower under the straw roof)
     w.remove();
-    w = pin(g, S.wreath, 20, -2, 3);
-    C.pose(g, FR.reach, -1);
-    if (p.hot) glint(run, g.el, 8, 6);
+    w = pin(g, S.wreath, p.wet ? 24 : 20, p.wet ? 10 : -2, 3);
+    C.pose(g, p.wet ? FR.offer : FR.reach, -1);
+    if (p.hot) glint(run, g.el.fl, [34, 6]);
     await $(C.wait(2600));
     w.remove();
     w = pin(g, S.wreath, 22, 20, 3);
-    await $(walkTo(C, g, Math.max(L.x0, L.x1) - 6, 40, FR.carry, FR.held));
-    await $(vanish(C, g));
+    await $(walkTo(C, g, from, 40, FR.carry, FR.held));
+    await $(vanish(C, g, ...props));
   });
   await run.sleep(900);
 }
 // The day before: the loaf of new flour cools on the cloth, the wreath hangs
-// on its peg.
+// on its peg. She fans it; in rain it lies covered and she holds her umbrella
+// over it.
 async function cooling(run, ctx, p) {
-  const table = tableOn(run, p, true, false);
-  const pg = pegOn(run, p, 0.15);
-  if (!(await run.settle(1500))) return;
-  const at = stage(run, 60), L = at.L || floorLeg(), t = spot(table), cx = t ? t.x : innerWidth / 2;
-  // she comes on the side of the table away from the peg
-  const q = spot(pg), side = q && q.x > cx ? -1 : 1, end = side > 0 ? Math.max(L.x0, L.x1) - 6 : Math.min(L.x0, L.x1) + 6;
-  await castPass(run, { side: 1, legs: at.L ? [L] : null, stand: FR.stand }, async (C) => {
-    const g = actor(C, run, ctx, "bandasica", { as: "girl" });
-    const beside = cx + side * 50;
-    await $(fadeIn(C, g, side > 0 ? Math.min(end, cx + 120) : Math.max(end, cx - 120), L.y, -side));
-    await $(walkTo(C, g, beside));
-    C.pose(g, FR.stand, -side);
-    // the warmth of the loaf rises; she fans it with a cloth
-    const f = pin(g, sprites().fan, 26, 24, 0, "fan");
-    C.pose(g, FR.held, -side);
-    for (let k = 0; k < 5; k++) {
-      puff(run, cx + (k % 2 ? 6 : -6), L.y - 46, { n: 2, spread: 10, colour: "#f4efe2", dy: -14 });
-      run.fx(f.firstElementChild || f, [{ transform: "rotate(0deg)" }, { transform: "rotate(-22deg)" }, { transform: "rotate(0deg)" }], { duration: 800 });
-      await $(C.wait(1100));
+  const G = await place(run, 74, 240, () => { tableOn(run, p, true); pegOn(run, 0.12); });
+  if (!G) return;
+  const { L, lo, hi } = G;
+  await onGround(run, G, async (C) => {
+    let cx = G.mid, qx = G.mid - 110, props = [], hung = null;
+    if (G.el) {
+      const t = spot(run.dz.table), q = spot(run.dz.peg);
+      if (t) cx = t.x;
+      if (q) { qx = q.x; hung = firstBox(run.dz.peg).el; }
+    } else {
+      props = [await thing(C, run, ctx, "peg", qx, L.y), await frontTable(C, run, ctx, p, { x: cx, y: L.y + 2 }, true, true)];
+      hung = props[0].el.fl;
     }
-    f.remove();
-    C.pose(g, FR.bow, -side);
-    await $(C.wait(1400));
-    C.pose(g, FR.stand, -side);
-    await $(C.wait(1200));
-    await $(walkTo(C, g, end));
-    await $(vanish(C, g));
+    // she comes on the side of the table away from the peg
+    const side = qx > cx ? -1 : 1, beside = cx + side * 50, from = side > 0 ? Math.min(hi - 6, cx + 130) : Math.max(lo + 6, cx - 130);
+    const g = actor(C, run, ctx, "bandasica", "girl");
+    await $(appear(C, g, from, L.y, -side, rest(p, true)));
+    await $(walkTo(C, g, beside, 46, gang(p, true), rest(p, true)));
+    C.pose(g, rest(p, true), -side);
+    if (p.hot && hung) glint(run, hung, RING_AT);
+    if (p.wet) { nod(run, g, 900); await $(C.wait(3000)); nod(run, g, 900); await $(C.wait(3500)); }
+    else {
+      // the warmth of the loaf rises; she fans it with a cloth
+      const f = pin(g, sprites().fan, 26, 24, 0, "fan");
+      C.pose(g, FR.held, -side);
+      for (let k = 0; k < 5; k++) {
+        puff(run, cx + (k % 2 ? 6 : -6), L.y - 46, { n: 2, spread: 10, colour: "#f4efe2", dy: -14, fixed: !G.el });
+        run.fx(f.firstElementChild || f, [{ transform: "rotate(0deg)" }, { transform: "rotate(-22deg)" }, { transform: "rotate(0deg)" }], { duration: 800 });
+        await $(C.wait(1100));
+      }
+      f.remove();
+      C.pose(g, FR.bow, -side);
+      await $(C.wait(1400));
+      C.pose(g, FR.stand, -side);
+      await $(C.wait(1200));
+    }
+    await $(walkTo(C, g, from, 46, gang(p, true), rest(p, true)));
+    await $(vanish(C, g, ...props));
   });
   await run.sleep(900);
 }
-// Before dawn: the carriage and pair wait, the horses' heads low (in heat
-// under a tree); a man with a lantern looks them over.
+// The carriage and pair at rest, in heat with the tree's crown over the
+// horses: both fade in. d: the way they face. → { rig, tree }
+async function resting(C, run, ctx, p, x, y, d, as) {
+  const tree = p.hot ? actor(C, run, ctx, "tree") : null, rig = actor(C, run, ctx, p.wet ? "rigWaitHood" : "rigWait", as);
+  await $(both(tree ? appear(C, tree, x + d * TREE_AT, y, d, 0) : true, appear(C, rig, x, y, d, 5)));
+  return { rig, tree };
+}
+// Before dawn: the carriage and pair wait, the horses' heads low; a man with
+// a lantern looks them over.
 async function stable(run, ctx, p) {
-  if (!(await run.settle(1500))) return;
-  const S = sprites(), at = stage(run, 70), L = at.L || floorLeg(), W = Math.abs(L.x1 - L.x0), lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1);
-  const name = p.wet ? "rigWaitHood" : "rigWait";
-  await castPass(run, { side: 1, legs: at.L ? [L] : null, stand: FR.stand }, async (C) => {
-    const rx = Math.min(hi - S.rigWait.w / 2, lo + S.rigWait.w / 2 + Math.max(0, W - S.rigWait.w) * 0.2);
-    let tree = null;
-    if (p.hot) { tree = actor(C, run, ctx, "tree", { as: "tree", fit: {} }); await $(fadeIn(C, tree, rx - 4, L.y, 1, 0)); }
-    const rig = actor(C, run, ctx, name, { as: "rig", fit: {} });
-    await $(fadeIn(C, rig, rx, L.y, 1, 5));
-    const man = actor(C, run, ctx, "manA", { as: "man" });
-    await $(fadeIn(C, man, hi - 8, L.y, -1));
-    pin(man, S.lantern, -2, 26, 0, "lantern");
-    run.glow(man.el, 90, 8, 34);
-    await $(walkTo(C, man, rx + S.rigWait.w / 2 + 14));
+  const G = await place(run, p.hot ? 118 : 74, 250);
+  if (!G) return;
+  const S = sprites(), { L } = G, half = S.rigWait.w / 2, lo = Math.max(G.lo, G.mid - 240), hi = Math.min(G.hi, G.mid + 240);
+  await onGround(run, G, async (C) => {
+    const rx = lo + half + Math.max(0, hi - lo - S.rigWait.w) * 0.15;
+    const { rig, tree } = await resting(C, run, ctx, p, rx, L.y, 1, "rig");
+    const man = actor(C, run, ctx, "manA", "man", BUSY);
+    // the lantern hangs from the hand he holds out before him
+    pin(man, S.lantern, 25, 30, 0, "lantern");
+    run.glow(man.el.fl, 90, 32, 38);
+    await $(appear(C, man, hi - 8, L.y, -1, FR.held));
+    await $(walkTo(C, man, Math.min(hi - 8, rx + half + 20), 46, FR.carry, FR.held));
     // the near horse lifts its head to him and lowers it again
     C.pose(rig, 4, 1);
     nod(run, man, 600);
     await $(C.wait(2400));
     C.pose(rig, 5, 1);
     await $(C.wait(1200));
-    await $(walkTo(C, man, hi - 8));
+    await $(walkTo(C, man, hi - 8, 46, FR.carry, FR.held));
     await $(vanish(C, man));
     await $(C.wait(1200));
+    await $(vanish(C, rig, tree));
   });
   await run.sleep(900);
 }
 // At dawn: standing wheat, the wreath on its peg; she comes to look at it.
 async function peg(run, ctx, p) {
-  wheatOn(run, p, false);
-  const pg = pegOn(run, p, 0.4);
-  if (!(await run.settle(1500))) return;
-  const at = stage(run, 60), L = at.L || floorLeg(), s = spot(pg), x = s ? s.x : innerWidth / 2;
-  await castPass(run, { side: 1, legs: at.L ? [L] : null, stand: FR.stand }, async (C) => {
-    const g = actor(C, run, ctx, "bandasica", { as: "girl" });
-    await $(fadeIn(C, g, Math.max(L.x0, L.x1) - 6, L.y, -1));
-    await $(walkTo(C, g, Math.min(x + 38, Math.max(L.x0, L.x1) - 10), 40));
-    C.pose(g, FR.held, -1);
+  const G = await place(run, 74, 170, () => { wheatOn(run, p, false); pegOn(run, 0.4); });
+  if (!G) return;
+  const { L, hi } = G;
+  await onGround(run, G, async (C) => {
+    let x = G.mid, props = [], hung = null;
+    if (G.el) {
+      const s = spot(run.dz.peg);
+      if (s) { x = s.x; hung = firstBox(run.dz.peg).el; }
+    } else {
+      props = [await thing(C, run, ctx, "field", x - 30, L.y, p.lean), await thing(C, run, ctx, "peg", x, L.y)];
+      hung = props[1].el.fl;
+    }
+    const g = actor(C, run, ctx, "bandasica", "girl"), from = Math.min(hi - 6, x + 200);
+    await $(appear(C, g, from, L.y, -1, rest(p, true)));
+    await $(walkTo(C, g, Math.min(x + 38, hi - 10), 40, gang(p, true), rest(p, true)));
     await $(C.wait(900));
-    C.pose(g, FR.reach, -1);
-    const box = s && firstBox(pg);
-    if (p.hot && box) glint(run, box.el, box.w / 2 + 6, 26);
+    if (!p.wet) C.pose(g, FR.reach, -1); // in rain that hand holds the umbrella
+    if (p.hot && hung) glint(run, hung, RING_AT);
     await $(C.wait(2400));
-    C.pose(g, p.windy ? FR.head : FR.stand, -1);
+    C.pose(g, rest(p, true, true), -1);
     await $(C.wait(2000));
-    C.pose(g, FR.bow, -1);
+    nod(run, g, 900);
     await $(C.wait(900));
-    await $(walkTo(C, g, Math.max(L.x0, L.x1) - 6, 40, p.windy ? FR.windy : 0));
-    await $(vanish(C, g));
+    await $(walkTo(C, g, from, 40, gang(p, true, true), rest(p, true, true)));
+    await $(vanish(C, g, ...props));
     await $(C.wait(1000));
   });
   await run.sleep(900);
 }
 // The morning: she sets the wreath on his hat, pins the straw ornament on his
-// waistcoat and sets the matching one in her hair.
+// waistcoat and sets the matching one in her hair; in rain under an arcade.
 async function wreath(run, ctx, p) {
-  const arc = arcadeOn(run, p);
-  if (!(await run.settle(1500))) return;
-  const S = sprites(), at = stage(run, 62), L = at.L || floorLeg(), lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1);
-  const under = arc && spot(arc), mid = under ? under.x : at.L ? (lo + hi) / 2 : innerWidth / 2;
-  await castPass(run, { side: 1, legs: at.L ? [L] : null, stand: FR.stand }, async (C) => {
-    const fit = p.wet ? WET_FREE : FIT; // under the arcade no umbrellas
-    const him = actor(C, run, ctx, "bandas", { as: BANDAS.name, fit }), her = actor(C, run, ctx, "bandasica", { as: "bandasica", fit });
-    await $(fadeIn(C, him, Math.max(lo + 14, mid - 60), L.y, 1));
+  const G = await place(run, 74, p.wet ? 226 : 180, () => { if (p.wet) arcadeOn(run); });
+  if (!G) return;
+  const S = sprites(), { L, lo, hi } = G;
+  await onGround(run, G, async (C) => {
+    let mid = G.mid, arc = null;
+    if (p.wet) { if (G.el) mid = (spot(run.dz.arcade) || { x: mid }).x; else arc = await thing(C, run, ctx, "arcade", mid, L.y); }
+    const him = actor(C, run, ctx, "bandas", "bandas", BUSY), her = actor(C, run, ctx, "bandasica", "bandasica", BUSY);
+    await $(appear(C, him, Math.max(lo + 14, mid - 60), L.y, 1));
     await $(walkTo(C, him, mid - 15));
     const start = Math.min(hi - 8, mid + 90);
-    await $(fadeIn(C, her, start, L.y, -1, FR.held));
     let w = pin(her, S.wreath, 22, 20, 3);
+    await $(appear(C, her, start, L.y, -1, FR.held));
     await $(walkTo(C, her, mid + 15, 42, FR.carry, FR.held));
     // he bends his head (a hand holds the hat down in wind)
     C.pose(him, p.windy ? FR.head : FR.bow, 1);
@@ -898,185 +983,223 @@ async function wreath(run, ctx, p) {
     w = pin(her, S.wreath, 24, 0, 3);
     await $(C.wait(900));
     w.remove();
-    become(run, C, him, "bandasWreath");
+    become(C, him, "bandasWreath");
     C.pose(him, p.windy ? FR.head : FR.stand, 1);
     C.pose(her, FR.stand, -1);
-    if (p.hot) glint(run, him.el, 26, 8);
-    await $(C.wait(1700));
-    // the straw ornament on his waistcoat
+    if (p.hot) glint(run, him.el.fl, HAT);
+    await $(C.wait(1500));
+    // the straw ornament: in her hand, then on his waistcoat
     C.pose(her, FR.held, -1);
+    w = pin(her, S.straw, 28, 24, 0, "straw");
+    await $(C.wait(1300));
+    w.remove();
+    become(C, him, "bandasBoth");
+    puff(run, him.x + 4, him.y - 28, { n: 3, spread: 8, colour: "#f0cf63", dy: -4, fixed: !G.el });
     await $(C.wait(900));
-    become(run, C, him, "bandasBoth");
-    puff(run, him.x + 6, him.y - 28, { n: 3, spread: 8, colour: "#f0cf63", dy: -4 });
+    // and the matching one: in her hand, then in the bun of her own hair
+    w = pin(her, S.straw, 28, 24, 0, "straw");
     await $(C.wait(900));
-    // and the matching one in her own hair
     C.pose(her, FR.head, -1);
-    await $(C.wait(900));
-    become(run, C, her, "bandasicaStraw");
-    puff(run, her.x - 6, her.y - 42, { n: 3, spread: 8, colour: "#f0cf63", dy: -4 });
+    w.remove();
+    w = pin(her, S.straw, 3, 8, 0, "straw");
+    await $(C.wait(800));
+    w.remove();
+    become(C, her, "bandasicaStraw");
+    puff(run, her.x + 10, her.y - 42, { n: 3, spread: 8, colour: "#f0cf63", dy: -4, fixed: !G.el });
     await $(C.wait(700));
     C.pose(her, FR.stand, -1);
-    C.pose(him, p.windy ? FR.head : FR.stand, 1);
     nod(run, him, 600);
     nod(run, her, 700);
     await $(C.wait(2400));
-    await Promise.all([walkTo(C, him, hi - 40, 40, p.windy ? FR.windy : 0), walkTo(C, her, hi - 10, 40)]);
-    await $(Promise.all([vanish(C, him), vanish(C, her)]));
+    const out = Math.min(hi - 10, mid + (p.wet ? 85 : 200)); // in rain they stay under the arcade
+    await $(both(walkTo(C, him, out - 34, 40, gang(p, false, true), rest(p, false, true)), walkTo(C, her, out, 40)));
+    await $(vanish(C, him, her, arc));
   });
   await run.sleep(900);
 }
-// The afternoon: along the foot of the screen (the town's street) the couple
-// walk in front, the open carriages and people in their best behind; in the
-// heat one carriage waits in a tree's shade.
+// The afternoon, along the foot of the screen (the town's street): the couple
+// walk in front, the open carriages and people in their best behind. In the
+// heat a carriage first waits in a tree's shade and is gone before they come.
+// [who, how far behind the front, its name]: a clear body's width between the
+// horses and whoever walks before them.
+const TRAIN = [["bandasicaStraw", 0, "bandasica"], ["bandasBoth", 32, "bandas"], ["rig", 168, "rig"], ["womanA", 272, "guest"], ["manB", 304, "guest"], ["rig", 440, "rig"], ["womanB", 544, "guest"], ["manA", 576, "guest"]];
 async function procession(run, ctx, p) {
   if (!(await run.settle(1500))) return;
-  const S = sprites(), look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, d = run.dzSide, phone = innerWidth < 600;
-  const speed = 62 * k;
+  const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, d = run.dzSide, speed = 66 * k;
   await castPass(run, { side: d, legs: null, stand: FR.stand }, async (C) => {
     const y = innerHeight - 4, vw = innerWidth;
-    const rig = p.wet ? "rigHood" : p.windy ? "rigWind" : "rig";
-    // the horses in the shade, at the far side of the screen
     if (p.hot) {
-      const sx = d > 0 ? vw - 70 : 70;
-      const tree = actor(C, run, ctx, "tree", { as: "tree", fit: {} });
-      await $(fadeIn(C, tree, sx, y, 1, 0));
-      const rest = actor(C, run, ctx, "rigWait", { as: "shade-rig", fit: {} });
-      await $(fadeIn(C, rest, sx - d * 10, y, -d, 5));
+      const { rig, tree } = await resting(C, run, ctx, p, vw / 2 - d * 20, y, d, "shade-rig");
+      await $(C.wait(1800));
+      C.pose(rig, 4, d);
+      await $(C.wait(1500));
+      C.pose(rig, 5, d);
+      await $(C.wait(1200));
+      await $(vanish(C, rig, tree));
     }
-    // [kind, how far behind the front, its name]
-    const list = [["bandasicaStraw", 0, "bandasica"], ["bandasBoth", 26, BANDAS.name], [rig, 112, "rig"], ["womanA", 210, "guest"], ["manB", 236, "guest"]];
-    if (!phone) list.push([rig, 330, "rig"], ["womanB", 420, "guest"], ["manA", 446, "guest"]);
-    const far = list[list.length - 1][1];
-    const M = list.map(([kind, back, as]) => {
-      const a = actor(C, run, ctx, kind, { as, fit: as === "rig" ? {} : FIT });
-      const x0 = d > 0 ? -60 - back : vw + 60 + back, x1 = d > 0 ? vw + 60 + far - back : -60 - far + back;
+    const list = vw < 600 ? TRAIN.slice(0, 5) : TRAIN, far = list[list.length - 1][1];
+    const M = list.map(([who, back, as]) => {
+      const kind = who === "rig" ? (p.wet ? "rigHood" : p.windy ? "rigWind" : "rig") : who, a = actor(C, run, ctx, kind, as);
+      const x0 = d > 0 ? -60 - back : vw + 60 + back, x1 = d > 0 ? vw + 90 + far - back : -90 - far + back;
       C.place(a, x0, y, d);
-      return { a, as, x0, x1 };
+      C.pose(a, who === "rig" ? { from: 0, n: 4, ms: 640 / k } : { from: gang(p, true, /^(bandas|man)[A-Z]/.test(kind)), n: 4, ms: 620 / k }, d);
+      return { a, x0, x1 };
     });
+    if (p.hot) for (const s of [3000, 11000]) run.later(s, () => { if (!C.halted) glint(run, M[1].a.el.fl, HAT); });
     const ms = (Math.abs(M[0].x1 - M[0].x0) / speed) * 1000;
-    M.forEach(({ a, as }) => {
-      const held = p.windy && /^(bandas|manA|manB)/.test(a.kind);
-      C.pose(a, as === "rig" ? { from: 0, n: 4, ms: 640 / k } : { from: held ? FR.windy : 0, n: 4, ms: 620 / k }, d);
-    });
-    if (p.hot) glint(run, M[1].a.el, 24, 8);
-    await $(Promise.all(M.map((m) => C.move(m.a.el, [C.at(m.a, m.x0, y), C.at(m.a, m.x1, y)], ms))));
+    await $(both(...M.map((m) => C.move(m.a.el, [C.at(m.a, m.x0, y), C.at(m.a, m.x1, y)], ms))));
   });
   await run.sleep(900);
+}
+// The table drawn among the figures, so that they pass behind it: over the
+// decoration (hidden meanwhile) on a card, or the only one (lone, with its own
+// lamp) at the foot of the screen. t: its middle and foot.
+async function frontTable(C, run, ctx, p, t, loaf, lone) {
+  const a = actor(C, run, ctx, "table");
+  const look = (on) => tableFrame(on, p.wet, p.windy ? 1 : 0);
+  a.show = (on) => { const f = look(on); a.el.dataset.table = on ? (p.wet ? "covered" : "loaf") : "empty"; C.pose(a, p.windy ? { from: f, n: 2, ms: BILLOW } : f, 1); };
+  if (lone && p.lit) a.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(TABLE_LAMP.size, a.w / 2, a.h - TABLE_LAMP.up, { opacity: TABLE_LAMP.opacity }));
+  if (lone) await $(appear(C, a, t.x, t.y - 2, 1, look(loaf)));
+  else C.place(a, t.x, t.y - 2, 1);
+  a.show(loaf);
+  return a;
 }
 // Dusk, the heart: the bandaš and bandašica carry the loaf of new wheat
-// between them, hold it out and set it down on the cloth-covered table.
-// Nobody receives it.
+// between them, stop and hold it out high for all to see, bring it so over
+// the cloth-covered table and lower it onto the cloth. Nobody receives it.
+// One loaf: the carried one ends where the table's own is drawn and the two
+// change places in one step.
 const HALF = 30; // px from the loaf's middle to each carrier's
+const CARRY_UP = 22, OFFER_UP = 32, HIGH_UP = 42; // the loaf's foot over theirs, in the hands of FR.held, .offer, .raised
 async function handing(run, ctx, p) {
-  const table = tableOn(run, p, false, p.wet);
-  if (!(await run.settle(1500))) return;
-  const S = sprites(), at = stage(run, 62), L = at.L || floorLeg(), t = spot(table), lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1);
-  const cx = t ? t.x : innerWidth / 2, d = run.dzSide;
-  await castPass(run, { side: d, legs: at.L ? [L] : null, stand: FR.stand }, async (C) => {
-    let tb = null;
-    if (!t) { tb = actor(C, run, ctx, "table", { as: "table", fit: {} }); await $(fadeIn(C, tb, cx, L.y, 1, tableFrame(false, p.wet, 0))); }
-    // he behind on the side they come from, she ahead on the other, the loaf between
-    const start = d > 0 ? Math.max(lo + HALF + 6, cx - 150) : Math.min(hi - HALF - 6, cx + 150);
-    const him = actor(C, run, ctx, "bandasBoth", { as: BANDAS.name, fit: WET_FREE }), her = actor(C, run, ctx, "bandasicaStraw", { as: "bandasica", fit: WET_FREE });
-    const loaf = actor(C, run, ctx, "loaf", { as: "loaf", fit: {} });
-    const hold = L.y - 22, lf = p.wet ? 1 : 0;
-    await $(Promise.all([fadeIn(C, him, start - HALF, L.y, 1, FR.held), fadeIn(C, her, start + HALF, L.y, -1, FR.held), fadeIn(C, loaf, start, hold, 1, lf)]));
-    await $(C.wait(500));
-    const ms = Math.max(1600, (Math.abs(cx - start) / 34) * 1000);
-    C.pose(loaf, lf, 1);
-    loaf.x = cx;
-    await $(Promise.all([
-      step(C, him, cx - HALF, ms, 1, FR.carry, FR.held),
-      step(C, her, cx + HALF, ms, -1, FR.carry, FR.held),
-      C.move(loaf.el, [C.at(loaf, start, hold), C.at(loaf, cx, hold)], ms),
-    ]));
-    loaf.y = hold;
-    Object.assign(loaf.el.style, C.at(loaf, cx, hold));
-    // hold it out, high between them
-    await $(C.wait(600));
-    const up = hold - 6;
-    C.pose(him, FR.offer, 1);
-    C.pose(her, FR.offer, -1);
-    await $(C.move(loaf.el, [C.at(loaf, cx, hold), C.at(loaf, cx, up)], 900, "ease-in-out"));
+  // a loaf from the time before: that table goes first, and a fresh one is laid
+  const old = propLive(run.dz.table, true);
+  if (old && old.data.loaf) {
+    run.dz.table = null;
+    await DECOR.retire(old);
+    if (!(await run.sleep(600))) return;
+  }
+  const G = await place(run, 74, 230, () => tableOn(run, p, false));
+  if (!G) return;
+  const { L, lo, hi } = G, table = G.el && run.dz.table, s = spot(table), d = run.dzSide;
+  if (G.el && !s) return;
+  const t = s || { x: G.mid, y: L.y + 2 }, cx = t.x;
+  let front = null;
+  const lay = (under) => { if (table) setDecor(table, "under", under); };
+  await onGround(run, G, async (C) => {
+    const start = d > 0 ? Math.max(lo + HALF + 6, cx - 170) : Math.min(hi - HALF - 6, cx + 170);
+    // he always on the left, she on the right, the loaf between; the table is
+    // drawn in front of them, the loaf in front of all
+    const him = actor(C, run, ctx, "bandasBoth", "bandas", BUSY), her = actor(C, run, ctx, "bandasicaStraw", "bandasica", BUSY);
+    front = await frontTable(C, run, ctx, p, t, false, !table);
+    lay(true);
+    const loaf = actor(C, run, ctx, "loaf"), lf = p.wet ? 1 : 0;
+    const pair = (f) => { C.pose(him, f, 1); C.pose(her, f, -1); };
+    const carry = (x, from, end) => {
+      const x0 = loaf.x, ms = (Math.abs(x - x0) / 36) * 1000;
+      if (ms < 100) return Promise.resolve(true);
+      loaf.x = x;
+      return both(step(C, him, x - HALF, ms, 1, from, end), step(C, her, x + HALF, ms, -1, from, end), C.move(loaf.el, [C.at(loaf, x0, loaf.y), C.at(loaf, x, loaf.y)], ms));
+    };
+    // the loaf up or down with the hands under it, to `up` over their feet
+    const lift = (y, f, ms) => {
+      const y0 = loaf.y;
+      loaf.y = y;
+      return both(C.move(loaf.el, [C.at(loaf, loaf.x, y0), C.at(loaf, loaf.x, y)], ms), C.wait(ms / 2).then((ok) => { if (ok) pair(f); return ok; }));
+    };
+    await $(both(appear(C, him, start - HALF, L.y, 1, FR.held), appear(C, her, start + HALF, L.y, -1, FR.held), appear(C, loaf, start, L.y - CARRY_UP, 1, lf)));
+    await $(C.wait(400));
+    // they stop short of the table and hold it out, high between them
+    const before = d > 0 ? Math.max(start, cx - 100) : Math.min(start, cx + 100);
+    await $(carry(before, FR.carry, FR.held));
+    await $(lift(L.y - OFFER_UP, FR.offer, 500));
+    await $(lift(L.y - HIGH_UP, FR.raised, 500));
     nod(run, him, 700);
     nod(run, her, 700);
-    if (p.hot) glint(run, him.el, 26, 8);
+    if (p.hot) glint(run, him.el.fl, HAT);
     await $(C.wait(2600));
-    // and set it down on the cloth
-    const down = L.y - (TABLE_H + LOAF_UP - 1) * 2 + 2;
-    C.pose(him, FR.held, 1);
-    C.pose(her, FR.held, -1);
-    await $(C.move(loaf.el, [C.at(loaf, cx, up), C.at(loaf, cx, down)], 1400, "ease-in-out"));
-    loaf.y = down;
-    if (t) {
-      const d2 = tableOn(run, p, true, p.wet);
-      if (!d2) return;
-      await $(C.wait(200));
-      await $(vanish(C, loaf));
-    } else {
-      C.pose(tb, tableFrame(true, p.wet, 0), 1);
-      await $(vanish(C, loaf));
-    }
-    C.pose(him, FR.bow, 1);
-    C.pose(her, FR.bow, -1);
-    await $(C.wait(900));
+    // held high over the table, one at each end of it
+    await $(carry(cx, FR.high, FR.raised));
+    await $(C.wait(500));
+    // and down onto the cloth, in their hands all the way
+    await $(lift(L.y - OFFER_UP, FR.offer, 700));
+    await $(lift(t.y - 2 - LOAF_UP, FR.held, 800));
+    await $(C.wait(300));
+    front.show(true);
+    if (table) table.data.loaf = true;
+    loaf.el.style.display = "none";
+    pair(FR.bow);
+    await $(C.wait(1000));
     // they step back, hands free: a hat held down in the wind
-    await Promise.all([step(C, him, cx - HALF - 10, 700, 1, 0, p.windy ? FR.head : FR.stand), step(C, her, cx + HALF + 10, 700, -1)]);
-    await $(C.wait(3200));
-    const off = d > 0 ? hi - 8 : lo + 8;
-    await Promise.all([walkTo(C, him, off - d * 34, 40, p.windy ? FR.windy : 0), walkTo(C, her, off, 40)]);
-    await $(Promise.all([vanish(C, him), vanish(C, her)]));
-    await $(C.wait(2000));
-  });
+    await $(both(step(C, him, cx - HALF - 16, 800, 1, 0, rest(p, false, true)), step(C, her, cx + HALF + 16, 800, -1)));
+    await $(C.wait(2800));
+    // and leave the way they were going, the one behind passing behind the table
+    const lead = d > 0 ? her : him, last = d > 0 ? him : her, off = d > 0 ? Math.min(hi - 8, cx + 200) : Math.max(lo + 8, cx - 200);
+    const go = (a, x) => walkTo(C, a, x, 40, gang(p, false, a === him), rest(p, false, a === him));
+    await $(both(go(lead, off), go(last, off - d * 36)));
+    await $(vanish(C, him, her));
+    await $(C.wait(2500));
+    if (!table) await $(vanish(C, front));
+    else { lay(false); front.el.style.display = "none"; }
+  }, { halt: () => { if (table && front) { lay(false); front.el.remove(); } } });
+  lay(false);
   await run.sleep(900);
 }
-// The evening: the bandašica comes, the ring joins and turns round; in rain
-// it dances under the arcade.
+// The evening: the others stand in a ring, hand in hand, with a place left
+// open; the bandašica comes and takes it, and the ring turns once round with
+// her. In rain it dances under an arcade.
 async function kolo(run, ctx, p) {
-  arcadeOn(run, p);
-  if (!(await run.settle(1500))) return;
-  const S = sprites(), at = stage(run, 62), L = at.L || floorLeg(), lo = Math.min(L.x0, L.x1), hi = Math.max(L.x0, L.x1);
-  const d = spot(run.dz.arcade), mid = d ? d.x : at.L ? (lo + hi) / 2 : innerWidth / 2;
-  await castPass(run, { side: 1, legs: at.L ? [L] : null, stand: FR.stand }, async (C) => {
-    const lead = actor(C, run, ctx, "bandasicaStraw", { as: "bandasica", fit: WET_FREE });
-    await $(fadeIn(C, lead, Math.min(hi - 8, mid + 110), L.y, -1));
-    await $(walkTo(C, lead, mid, 46));
-    C.pose(lead, FR.reach, -1);
-    await $(C.wait(800));
-    const ring = C.actor(S.kolo, "kolo", { dress: (el) => { if (p.lit) run.glow(el, 120, S.kolo.w / 2, S.kolo.h / 2); } });
+  const G = await place(run, 76, 226, () => { if (p.wet) arcadeOn(run); });
+  if (!G) return;
+  const S = sprites(), { L, lo, hi } = G, round = p.wind >= 2 ? 9000 : 10800;
+  await onGround(run, G, async (C) => {
+    let mid = G.mid, arc = null;
+    if (p.wet) { if (G.el) mid = (spot(run.dz.arcade) || { x: mid }).x; else arc = await thing(C, run, ctx, "arcade", mid, L.y); }
+    const troupe = (name, snow) => C.actor(S[name], name === "kolo" ? name : "kolo-gap", { dress: (el) => { if (p.lit) run.glow(el, 120, S.kolo.w / 2, S.kolo.h / 2); if (p.snow) run.wear(el, S[snow], null, null, "snow"); } });
+    const gap = troupe("koloGap", "koloGapSnow"), ring = troupe("kolo", "koloSnow");
+    ring.el.style.opacity = "0";
     C.place(ring, mid, L.y + 2, 1);
-    C.pose(ring, { from: 0, n: KF, ms: p.wind >= 2 ? 9000 : 11000 }, 1);
-    await $(C.move(ring.el, [{ ...C.at(ring, mid, L.y + 2), opacity: 0 }, { ...C.at(ring, mid, L.y + 2), opacity: 1 }], 900));
-    await $(vanish(C, lead));
-    // one looks on; in wind holding his hat
+    C.pose(ring, 0, 1);
+    await $(appear(C, gap, mid, L.y + 2, 1, 0));
+    // one looks on, on the side she does not come from
     let man = null;
     if (hi - mid > S.kolo.w / 2 + 24) {
-      man = actor(C, run, ctx, "manB", { as: "man" });
-      await $(fadeIn(C, man, mid + S.kolo.w / 2 + 16, L.y, -1, p.windy ? FR.head : FR.stand));
+      man = actor(C, run, ctx, "manB", "man");
+      await $(appear(C, man, mid + S.kolo.w / 2 + 18, L.y, -1, rest(p, true, true)));
     }
+    const lead = actor(C, run, ctx, "bandasicaStraw", "bandasica", BUSY), from = Math.max(lo + 8, mid - 150);
+    await $(appear(C, lead, from, L.y, 1));
+    await $(walkTo(C, lead, mid, 46));
+    // she is in her place: from here the ring is drawn with her in it
+    const inRing = (on) => { ring.el.style.opacity = on ? "1" : "0"; for (const a of [gap, lead]) a.el.style.opacity = on ? "0" : "1"; };
+    await $(C.wait(300));
+    inRing(true);
+    await $(C.wait(700));
+    C.pose(ring, { from: 0, n: KF, ms: round }, 1);
     for (let i = 0; i < 4; i++) {
-      await $(C.wait(2600));
+      await $(C.wait(round / 4));
       if (man) nod(run, man, 700);
     }
-    lead.x = mid;
-    await $(fadeIn(C, lead, mid, L.y, -1));
-    await $(C.move(ring.el, [{ ...C.at(ring, mid, L.y + 2), opacity: 1 }, { ...C.at(ring, mid, L.y + 2), opacity: 0 }], 900));
-    await $(walkTo(C, lead, Math.min(hi - 8, mid + 110)));
+    C.pose(ring, 0, 1);
+    await $(C.wait(700));
+    inRing(false);
+    await $(walkTo(C, lead, from));
     await $(vanish(C, lead));
-    if (man) await $(vanish(C, man));
+    await $(vanish(C, gap, man, arc));
   });
   await run.sleep(900);
 }
 const PLAY = { plait, cooling, stable, peg, wreath, procession, handing, kolo };
-// The decorations each scene keeps.
-const KEEPS = { plait: ["stook", "wheat"], cooling: ["table", "peg"], stable: [], peg: ["peg", "wheat"], wreath: ["arcade"], procession: [], handing: ["table"], kolo: ["arcade"] };
+// The decorations each scene keeps from one pass to the next (wet: only in rain).
+const KEEPS = { plait: ["stook", "wheat"], cooling: ["table", "peg"], stable: [], peg: ["peg", "wheat"], wreath: [], procession: [], handing: ["table"], kolo: [] };
+const KEEPS_WET = { plait: ["hut"], wreath: ["arcade"], kolo: ["arcade"] };
 
 // ---- one sequence
 async function duzijanca(run, ctx) {
   run.dz = run.dz || {};
   run.dzSide = -(run.dzSide || -1); // alternate the side they come from
   const p = plan(ctx);
-  tidy(run, KEEPS[p.scene]);
+  tidy(run, [...KEEPS[p.scene], ...((p.wet && KEEPS_WET[p.scene]) || [])]);
   await PLAY[p.scene](run, ctx, p);
 }
 
@@ -1097,5 +1220,5 @@ defineSeason({
     actor: { name: "the bandaš", select: '[data-sf-actor="bandas"]' },
     decor: { name: "the table", id: "table", min: 1 },
   },
-  internals: { ART, DZ_PAL, CAST, LOAF, TABLE, WHEAT, KOLO, KF, KN, DANCERS, FR, SCENES, DAY_SCENES, KEEPS, plan, sceneOf, tableFrame, man, woman, sprites },
+  internals: { ART, DZ_PAL, CAST, LOAF, TABLE, WHEAT, KOLO, KF, KN, DANCERS, FR, SCENES, DAY_SCENES, KEEPS, TRAIN, STOOKS, LOAF_UP, plan, sceneOf, tableFrame, man, woman, sprites },
 });

@@ -5,22 +5,25 @@
 15 August, dawn: wheat fields, the wreath on its peg | duzijanca-rs:day,sunny,dawn,17
 15 August, morning: she sets the wreath on his hat, the straw ornaments | duzijanca-rs:day,sunny,morning,22
 15 August, afternoon: the couple in front, open carriages, people in their best | duzijanca-rs:day,sunny,afternoon,26
-15 August, dusk: the couple carry the loaf and set it on the cloth-covered table | duzijanca-rs:day,partlycloudy,dusk,rising:0,22
+15 August, dusk: the couple hold the loaf out high and lower it onto the cloth-covered table | duzijanca-rs:day,partlycloudy,dusk,rising:0,22
 15 August, evening: the bandašica's round dance | duzijanca-rs:day,clear-night,night,rising:0,20
 Dusk, rain: the loaf carried under a cloth | duzijanca-rs:day,rainy,dusk,rising:0,19
-Dusk, wind: the cloth lifts, the hat is held | duzijanca-rs:day,windy,dusk,rising:0,22
+Dusk, wind: the table cloth billows, the hat is held | duzijanca-rs:day,windy,dusk,rising:0,22
 Dusk, heat: the wreath shines | duzijanca-rs:day,sunny,dusk,rising:0,hot,34
 Dawn, wind: the wheat bows | duzijanca-rs:day,windy,dawn,18
 Morning, wind: he holds his hat | duzijanca-rs:day,windy,morning,21
 Morning, rain: under the arcade | duzijanca-rs:day,rainy,morning,19
-Afternoon, heat: horses stand in a tree's shade | duzijanca-rs:day,sunny,afternoon,hot,34
+Afternoon, heat: horses stand in a tree's shade, then the procession comes | duzijanca-rs:day,sunny,afternoon,hot,34
 Afternoon, rain: hoods up, umbrellas | duzijanca-rs:day,rainy,afternoon,19
 Afternoon, windy: hats held, manes streaming | duzijanca-rs:day,windy,afternoon,23
 Evening, rain: the dance under the arcade | duzijanca-rs:day,rainy,night,rising:0,18
 Evening, storm: the dance under the arcade | duzijanca-rs:day,lightning-rainy,night,rising:0,18
 Evening, wind: an onlooker holds his hat | duzijanca-rs:day,windy,night,rising:0,21
-Morning, snow: snow on hats and shoulders | duzijanca-rs:day,snowy,morning,-2
+Morning, snow: snow on hats and hair | duzijanca-rs:day,snowy,morning,-2
 Afternoon, snow: the procession in snow | duzijanca-rs:day,snowy,afternoon,-2
 Dusk, fog: the lamp at the table | duzijanca-rs:day,fog,dusk,rising:0,14
 Small hours, heat: the horses wait under the tree | duzijanca-rs:day,clear-night,night,rising,hot,31
-13 August, wind: the stooks, the stubble | duzijanca-rs:lead,windy,afternoon,24
+13 August, wind: the ears on the stooks shake | duzijanca-rs:lead,windy,afternoon,24
+13 August, rain: she plaits under a straw roof | duzijanca-rs:lead,rainy,afternoon,19
+14 August, rain: the loaf covered, she holds an umbrella by it | duzijanca-rs:lead:1,rainy,morning,19
+Evening, snow: snow on every head in the ring | duzijanca-rs:day,snowy,night,rising:0,-2

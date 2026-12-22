@@ -5,12 +5,28 @@
     {
       "match": { "part": "lead", "toDay": 2 },
       "title": "13 August: the wreath",
-      "phases": { "all": "plait" }
+      "phases": { "all": "plait" },
+      "weather": {
+        "partly": "When the wind is up, the ears on the stooks shake. The show's own.",
+        "rain": "In the rain the girl plaits under a straw roof on two posts. The show's own.",
+        "storm": "In a storm the girl plaits under a straw roof on two posts and the stooks shake in the wind. The show's own.",
+        "snow": "Snow lies on the girl's hair and on the stooks. The show's own.",
+        "fog": "In fog a soft light glows round the girl as she works. The show's own.",
+        "hot": "In the heat the finished wreath shines as she holds it up. The show's own."
+      }
     },
     {
       "match": { "part": "lead", "toDay": 1 },
       "title": "14 August: the new loaf",
-      "phases": { "all": "cooling" }
+      "phases": { "all": "cooling" },
+      "weather": {
+        "partly": "When the wind is up, the table cloth billows under the loaf. The show's own.",
+        "rain": "In the rain the loaf lies under a cloth and the girl holds an umbrella by it. The show's own.",
+        "storm": "In a storm the loaf lies under a cloth, the table cloth billows and the girl holds an umbrella by it. The show's own.",
+        "snow": "Snow lies on the girl's hair, the loaf and the table. The show's own.",
+        "fog": "In fog a warm lamp glows by the table. The show's own.",
+        "hot": "In the heat the wheat wreath shines on its peg. The show's own."
+      }
     },
     {
       "match": { "part": "day" },
@@ -25,15 +41,15 @@
     "peg": "Standing wheat, and the wreath of wheat ears hung on a peg; a girl comes to look at it. The wreath is from the old harvest custom; this dawn scene is the show's own.",
     "wreath": "She sets the wheat wreath on the young man's hat, pins a straw ornament on his waistcoat and sets the matching one in her hair. The wreath meant that the harvest was finished. Her white dress with a little gold stitching follows one account of the costume. The day itself begins with a Mass of thanksgiving at which the bread from the new flour is blessed; the Mass is not shown.",
     "procession": "The bandaš and bandašica walk in front, open carriages and people in their best behind them. A procession in costume, with horses and carriages, crosses the town to the main square. The show draws it along the foot of the screen.",
-    "handing": "The couple carry the loaf of new wheat between them, hold it out and set it on a table covered with a cloth. On the square the bandaš and bandašica hand over a loaf baked from the new wheat: the harvest is in, and the loaf gives thanks for the crop. The show draws nobody receiving it.",
-    "kolo": "The bandašica comes, and a ring of dancers turns round with her. In the evening the Bandašicino kolo, the round dance led by the bandašica, closes the day on the square. In 1911 the parish priest Blaško Rajić made the old family custom a public feast."
+    "handing": "The couple carry the loaf of new wheat between them, hold it out high and lower it onto a table covered with a cloth. On the square the bandaš and bandašica hand over a loaf baked from the new wheat: the harvest is in, and the loaf gives thanks for the crop. The show draws nobody receiving it.",
+    "kolo": "A ring of dancers keeps a place open; the bandašica takes it, and the ring turns round with her. In the evening the Bandašicino kolo, the round dance led by the bandašica, closes the day on the square. In 1911 the parish priest Blaško Rajić made the old family custom a public feast."
   },
   "weather": {
-    "rain": "In the rain the loaf is carried under a cloth, the dance and the wreath move under arcades and the carriage hoods go up. The show's own.",
-    "storm": "In a storm the loaf is covered, the dance keeps under the arcades and the walkers hurry under umbrellas. The show's own.",
-    "snow": "Snow lies on hats, shoulders, the table and the carriages. The show's own.",
-    "fog": "In fog a warm lamp glows by the table and the walkers. The show's own.",
-    "partly": "When the wind is up the men hold their hats, the wheat bows and the table cloth lifts. The show's own.",
+    "partly": "When the wind is up the men hold their hats, the wheat bows and the table cloth billows. The show's own.",
+    "rain": "In the rain the loaf is carried under a cloth, the wreath and the dance are under an arcade, walkers have umbrellas and the carriage hoods are up. The show's own.",
+    "storm": "In a storm the loaf is carried under a cloth, the dance keeps under an arcade and the walkers hurry under umbrellas. The show's own.",
+    "snow": "Snow lies on hats and hair, on the table and on the carriages. The show's own.",
+    "fog": "In fog a warm light glows round the walkers and by the table. The show's own.",
     "hot": "In the heat a carriage waits with its horses in the shade of a tree, and the wheat wreath shines. The show's own."
   },
   "sources": [
