@@ -207,10 +207,14 @@ function sceneOf(ctx, st = {}) {
   }
 }
 const OUTDOORS = new Set(["visit", "fair"]);
+// What each scene leaves seen.
+const AFTER = { dress: { dressed: true }, lay: { laid: true }, breakfast: { breakfast: true }, visit: { turn: "visit" }, fair: { turn: "fair" }, home: { turn: "home" } };
+// now: the scene to play; opener, scene: it and the one that follows once it
+// is seen (the two the about text names for this time of day).
 function plan(ctx, st = {}) {
-  const scene = sceneOf(ctx, st), c = cell(ctx);
+  const now = sceneOf(ctx, st), next = sceneOf(ctx, { ...st, ...AFTER[now] }), c = cell(ctx);
   return {
-    scene, outdoors: OUTDOORS.has(scene),
+    now, opener: next === now ? undefined : now, scene: next, outdoors: OUTDOORS.has(now),
     outfit: c <= 1 && !st.dressed,
     table: c >= 2 || st.laid ? 2 : 0,
     lit: lampsLit(ctx) || c <= 1 || ["rain", "storm", "snow"].includes(ctx.family),
@@ -268,7 +272,8 @@ const edgeOf = (d) => { const b = firstBox(d); return b.x + d.data.hx + (d.data.
 const stoolX = (d, i) => { const b = firstBox(d), S = sprites(); return b.x + d.data.tx + (d.data.fwd ? (STOOLS[i] + 1) * 2 + 1 : S.table.w - (STOOLS[i] + 1) * 2 - 1); };
 
 // ---- the people
-const NAMES_OF = { mum: "mum", dad: "dad", aunt: "relative", uncle: "relative", child: "child", childpj: "child", hugAunt: "hug", hugUncle: "hug", hugKid: "hug" };
+const MOTHER = { name: "mum" }; // data-sf-actor
+const NAMES_OF = { mum: MOTHER.name, dad: "dad", aunt: "relative", uncle: "relative", child: "child", childpj: "child", hugAunt: "hug", hugUncle: "hug", hugKid: "hug" };
 const small = (kind) => kind.startsWith("child");
 function actor(X, kind) {
   const { C, S, run, look } = X, k = look.hurry ? LOOKS.HURRY : 1;
@@ -285,7 +290,7 @@ const opacity = (X, a, from, to, ms = 600) => $(X.C.move(a.el, [{ ...X.C.at(a, a
 // faded away and taken off the stage
 const goIn = async (X, a, ms) => { await opacity(X, a, 1, 0, ms); a.el.remove(); return true; };
 // fade a figure in at x, standing, facing d
-const appear = async (X, a, x, d = X.d, f = GF.stand, ms = 700) => {
+const fadeInAt = async (X, a, x, d = X.d, f = GF.stand, ms = 700) => {
   X.C.place(a, x, X.y, d); X.C.pose(a, f, d);
   return opacity(X, a, 0, 1, ms);
 };
@@ -307,7 +312,7 @@ const SCENES = {
   async ready(X) {
     const mum = actor(X, "mum");
     house1(X, { open: 1 });
-    await appear(X, mum, spot(X, 24), -X.d);
+    await fadeInAt(X, mum, spot(X, 24), -X.d);
     await hold(X, [[mum, GF.stand, X.d]], 1800);
     if (X.P.outfit) await hold(X, [[mum, GF.reach, X.d]], 2200);
     await hold(X, [[mum, GF.stand, -X.d]], 2000);
@@ -321,20 +326,20 @@ const SCENES = {
   async dress(X) {
     const dad = actor(X, "dad"), pj = actor(X, "childpj");
     house1(X, { open: 1 });
-    await appear(X, dad, spot(X, 70), X.d);
-    await appear(X, pj, spot(X, 24), -X.d, KF.stand);
+    await fadeInAt(X, dad, spot(X, 70), X.d);
+    await fadeInAt(X, pj, spot(X, 24), -X.d, KF.stand);
     await hold(X, [[pj, KF.reach, X.d], [dad, GF.stand, X.d]], 1600);
     await goIn(X, pj, 700);
     house1(X, { outfit: false });
     await $(X.C.wait(900));
     const kid1 = actor(X, "child");
-    await appear(X, kid1, spot(X, 24), -X.d, KF.stand, 900);
+    await fadeInAt(X, kid1, spot(X, 24), -X.d, KF.stand, 900);
     diaryMark(X.D, "dressed");
     for (let i = 0; i < 2; i++) { await hold(X, [[kid1, KF.twirl, X.d]], 500); await hold(X, [[kid1, KF.twirl, -X.d]], 500); }
     await hold(X, [[kid1, KF.stand, -X.d], [dad, GF.wave, X.d]], 900);
     const h = actor(X, "hugKid");
     kid1.el.style.visibility = dad.el.style.visibility = "hidden";
-    await appear(X, h, spot(X, 46), X.d, 0, 250);
+    await fadeInAt(X, h, spot(X, 46), X.d, 0, 250);
     await hold(X, [[h, 0, X.d]], 2400);
     await goIn(X, h, 300);
     kid1.el.style.visibility = dad.el.style.visibility = "";
@@ -347,9 +352,9 @@ const SCENES = {
   async lay(X) {
     const mum = actor(X, "mum"), dad = actor(X, "dad"), kid1 = actor(X, "child");
     house1(X, { open: 1 });
-    await appear(X, kid1, spot(X, 24), X.d, KF.stand);
-    await appear(X, mum, stoolX(X.h, 0), X.d);
-    await appear(X, dad, stoolX(X.h, 1), -X.d);
+    await fadeInAt(X, kid1, spot(X, 24), X.d, KF.stand);
+    await fadeInAt(X, mum, stoolX(X.h, 0), X.d);
+    await fadeInAt(X, dad, stoolX(X.h, 1), -X.d);
     await hold(X, [[mum, GF.bend, X.d], [dad, GF.stand, -X.d]], 1800);
     await $(tableTo(X, 1));
     await hold(X, [[mum, GF.stand, X.d], [dad, GF.bend, -X.d]], 1800);
@@ -364,15 +369,15 @@ const SCENES = {
   async breakfast(X) {
     const mum = actor(X, "mum"), dad = actor(X, "dad"), kid1 = actor(X, "child");
     house1(X, { open: 1 });
-    await appear(X, mum, spot(X, 24), -X.d);
-    await appear(X, kid1, spot(X, 62), X.d, KF.stand);
-    await appear(X, dad, spot(X, 104), X.d);
+    await fadeInAt(X, mum, spot(X, 24), -X.d);
+    await fadeInAt(X, kid1, spot(X, 62), X.d, KF.stand);
+    await fadeInAt(X, dad, spot(X, 104), X.d);
     await hold(X, [[kid1, KF.twirl, -X.d], [mum, GF.wave, -X.d], [dad, GF.stand, X.d]], 1400);
     await $(Promise.all([mum, dad].map((p) => opacity(X, p, 1, 0)).concat(goIn(X, kid1)))); // the parents come back, to their stools
     house1(X, { open: 0 });
     await $(tableTo(X, 3));
-    await appear(X, mum, stoolX(X.h, 0), X.d, GF.sit);
-    await appear(X, dad, stoolX(X.h, 1), -X.d, GF.sit);
+    await fadeInAt(X, mum, stoolX(X.h, 0), X.d, GF.sit);
+    await fadeInAt(X, dad, stoolX(X.h, 1), -X.d, GF.sit);
     await hold(X, [[mum, GF.sit, X.d], [dad, GF.sit, -X.d]], 1500);
     for (let i = 0; i < 2; i++) { nod(X.run, mum); await $(X.C.wait(900)); nod(X.run, dad); await $(X.C.wait(900)); }
     diaryMark(X.D, "breakfast");
@@ -388,11 +393,11 @@ const SCENES = {
     await walkInAll(X, [[lead, 66], [kid1, 108], [last, 148]].map(([a, b]) => [a, X.legs ? b : b + 8]));
     house1(X, { open: 1 });
     const host = actor(X, rel);
-    await appear(X, host, spot(X, 24), -X.d, GF.wave);
+    await fadeInAt(X, host, spot(X, 24), -X.d, GF.wave);
     await hold(X, [[host, GF.wave, -X.d], [lead, GF.wave, X.d]], 900);
     const h = actor(X, n ? "hugUncle" : "hugAunt");
     lead.el.style.visibility = host.el.style.visibility = "hidden";
-    await appear(X, h, spot(X, 34), X.d, 0, 250);
+    await fadeInAt(X, h, spot(X, 34), X.d, 0, 250);
     await hold(X, [[h, 0, X.d]], 2600);
     await goIn(X, h, 300);
     host.el.style.visibility = "";
@@ -426,7 +431,7 @@ const SCENES = {
     const bunch = X.run.wear(uncle.el, X.S.bunch, uncle.w - 16, -20, "bunch");
     uncle.el.dataset.sfReach = "30"; // the bunch swings above the head
     sway(bunch, X.P.wind, { origin: "50% 100%", k: 0.8 });
-    await appear(X, uncle, spot(X, 24), -X.d);
+    await fadeInAt(X, uncle, spot(X, 24), -X.d);
     await walkInAll(X, [[kid1, 66], [mum, 108]]);
     await hold(X, [[kid1, KF.up, X.d], [uncle, GF.stand, -X.d]], 1600);
     await hold(X, [[uncle, GF.bend, -X.d], [kid1, KF.up, X.d]], 1800);
@@ -446,8 +451,8 @@ const SCENES = {
   async home(X) {
     const mum = actor(X, "mum"), dad = actor(X, "dad");
     await $(tableTo(X, 4));
-    await appear(X, mum, stoolX(X.h, 0), X.d, GF.sit);
-    await appear(X, dad, stoolX(X.h, 1), -X.d, GF.sit);
+    await fadeInAt(X, mum, stoolX(X.h, 0), X.d, GF.sit);
+    await fadeInAt(X, dad, stoolX(X.h, 1), -X.d, GF.sit);
     for (let i = 0; i < 3; i++) { nod(X.run, i % 2 ? dad : mum); await $(X.C.wait(1700)); }
     diaryMark(X.D, "turn", "home");
     await $(Promise.all([goIn(X, mum), goIn(X, dad)]));
@@ -463,12 +468,12 @@ const WALKS = {
 };
 const MARKS = { dress: "dressed", lay: "laid", breakfast: "breakfast" };
 async function walkBy(X) {
-  const [kinds, carry] = WALKS[X.P.scene];
+  const [kinds, carry] = WALKS[X.P.now];
   const list = kinds.map((k) => actor(X, k));
   if (carry != null && !(carry === GF.outfit && !X.P.outfit)) list[0].carry = carry; // once worn, not carried again
   await $(Promise.all(list.map((a, i) => X.C.wait(i * 800).then((ok) => ok && X.C.stroll(a, X.d, 11000)))));
-  if (MARKS[X.P.scene]) diaryMark(X.D, MARKS[X.P.scene]);
-  if (X.P.scene === "home") diaryMark(X.D, "turn", "home");
+  if (MARKS[X.P.now]) diaryMark(X.D, MARKS[X.P.now]);
+  if (X.P.now === "home") diaryMark(X.D, "turn", "home");
   return X.C.wait(1200);
 }
 
@@ -502,8 +507,8 @@ async function show(run, ctx) {
   const look = LOOKS.of(ctx, { indoor: !!h && !P.outdoors });
   const d = h ? (h.data.fwd ? 1 : -1) : seq % 2 ? -1 : 1;
   const box = h && firstBox(h);
-  const needsTable = P.scene === "lay" || P.scene === "breakfast" || P.scene === "home";
-  const walks = !OUTDOORS.has(P.scene) && (!h || (needsTable && !h.data.table));
+  const needsTable = P.now === "lay" || P.now === "breakfast" || P.now === "home";
+  const walks = !OUTDOORS.has(P.now) && (!h || (needsTable && !h.data.table));
   const legs = h && !walks ? legsTo(run, d, box) : null;
   // e: the house's edge (without one, a meeting place mid screen)
   const L = legs ? legs[legs.length - 1] : edgeLeg(d, 24);
@@ -512,8 +517,8 @@ async function show(run, ctx) {
   await castPass(run, { legs: tied ? legs : null, stand: GF.stand, speed: 66, cycle: 480, side: d }, async (C, got) => {
     const lookNow = walks || !h ? LOOKS.of(ctx) : look;
     const X = { run, S, C, D, P, ctx, h, d, L, e, y: tied ? L.y : innerHeight - 2, legs: got, look: lookNow, n: st.n };
-    await (walks ? walkBy(X) : SCENES[P.scene](X));
-    if (P.scene === "visit") st.n++;
+    await (walks ? walkBy(X) : SCENES[P.now](X));
+    if (P.now === "visit") st.n++;
   });
   if (h) propSet(run, h, { open: 0 }, false);
   await run.sleep(1200);

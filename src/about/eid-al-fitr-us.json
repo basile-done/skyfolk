@@ -6,7 +6,7 @@
       "match": { "part": "day" },
       "phases": {
         "small": "ready",
-        "dawn": ["dress", "lay", "ready"],
+        "dawn": ["dress", "lay"],
         "morning": ["breakfast", "visit"],
         "afternoon": ["visit", "fair"],
         "dusk": "visit",
@@ -17,7 +17,7 @@
   "scenes": {
     "ready": "The mother comes out of a house on one of the cards, looks over the child's new outfit while it still hangs by the door, looks up the street and goes back in. This quiet moment before the day is the show's own.",
     "dress": "A child in morning clothes goes in with the outfit that hung by the door and comes out in a new dress, turns about, and embraces the father. Putting on new clothes is part of the day; the way it is shown here is the show's own.",
-    "lay": "The mother and father lay the table beside the house, the cookies last, while the child looks on. The table, its bread, fruit, jug and cookies dusted with sugar are the show's own picture.",
+    "lay": "The mother and father lay the table beside the house, the cookies last, while the child looks on; after that the mother now and then looks out of the door. The table, its bread, fruit, jug and cookies dusted with sugar are the show's own picture.",
     "breakfast": "The family comes out in new clothes and then sits at the laid table. One news report speaks of the Eid breakfast as an important meal after a month of fasting by day; the table's look is the show's own.",
     "visit": "The family in new clothes walks over the cards to a relative's house. There is an embrace at the door, and the child is handed a wrapped box. On Eid people visit family and friends, greet each other and give the children gifts or money; the house is the show's own.",
     "fair": "A man with a bunch of balloons twists one into an animal and gives it to the child while the mother watches. One source says American communities hold festivals with activities such as balloon twisting; the scene itself is the show's own.",

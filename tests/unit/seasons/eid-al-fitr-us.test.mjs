@@ -41,6 +41,10 @@ describe("the story", () => {
     assert.deepEqual([at(5, { turn: "visit" }), at(5, { turn: "home" })], ["home", "visit"]);
     assert.equal(at(4, { turn: "visit" }), "visit");
   });
+  test("the plan names the scene to play now and the one that follows it", () => {
+    assert.deepEqual(cells().map((c) => { const p = I.plan(c); return [p.now, p.opener, p.scene]; })[2], ["breakfast", "breakfast", "visit"]);
+    assert.equal(I.plan(cells()[4]).opener, undefined);
+  });
   test("the outfit hangs only before it is put on; the table is bare only before it is laid", () => {
     assert.deepEqual(cells().map((c) => I.plan(c).outfit), [true, true, false, false, false, false]);
     assert.equal(I.plan(cells()[1], { dressed: true }).outfit, false);
