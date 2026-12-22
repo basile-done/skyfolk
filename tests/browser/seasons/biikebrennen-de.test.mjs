@@ -264,7 +264,9 @@ describe("biikebrennen-de", () => {
     });
     await until(p, () => __pileEl() && __seen().length === 2, null, 90000);
     await p.evaluate(() => __cards(true));
-    await until(p, () => __box(), null, 120000);
+    // the timer's own sample, not __box(): the page can show the card pile
+    // between two samples, and the timer is stopped right after
+    await until(p, () => window.__sawCard, null, 120000);
     const r = await p.evaluate(() => { clearInterval(window.__pileTimer); return { max: window.__maxPiles, fixed: window.__sawFixed, card: window.__sawCard }; });
     assert.ok(r.fixed && r.card, `both piles seen in turn: ${JSON.stringify(r)}`);
     assert.ok(r.max <= 1, `never two piles at once: ${JSON.stringify(r)}`);
