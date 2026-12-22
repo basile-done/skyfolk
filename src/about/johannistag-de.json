@@ -1,0 +1,30 @@
+{
+  "id": "johannistag-de",
+  "summary": "St John's Day, 24 June, is the feast of John the Baptist, close to the summer solstice. In the evening people gather at St John's fires, and in some regions wells are decorated with flowers. For farmers and cooks it is the day the asparagus harvest ends.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "24 June: Johannistag (Johanni)",
+      "phases": { "small": "still", "dawn": "frueh", "morning": "tag", "afternoon": "tag", "dusk": "abend", "night": "spaet" }
+    }
+  ],
+  "scenes": {
+    "still": "The embers of the fire still glow on the hill, and the well stands dressed on another card. A man with a lantern looks at them from a little way off and goes. The show's own quiet hour.",
+    "frueh": "At first light the hill shows ash and the last embers, and a woman stops by the well with its flowers and coloured ribbons. The show's own.",
+    "tag": "A stone well is hung with flowers and coloured ribbons; in some regions wells and springs are decorated for well festivals around St John's Day. Then the last white asparagus is carried past, as one source says most people know the day as the end of the asparagus harvest, and people stop to look at the well.",
+    "abend": "On a hill people stand round a bonfire as the long evening darkens, one of them having laid a light to the plain pile of wood and stepped well back. In time it burns down to embers. On the evening of St John's Day people gather at a fire, on a hill or in the village.",
+    "spaet": "People stand round St John's fire on the hill. Once it has burned down to a flat bed of embers, a couple jumps over it hand in hand. One source tells that people once jumped over the burnt-down fire, alone or hand in hand, for health and a long life."
+  },
+  "weather": {
+    "rain": "People wear hoods, the fire is slow to catch and stays low, and nobody jumps.",
+    "storm": "The pile stays covered and unlit on the hill; a fire already lit dies down to ash.",
+    "snow": "Snow lies on the hill and the well; the pile is brushed off before it is lit, and nobody jumps.",
+    "fog": "The flames pale and the fire shows as a soft glow.",
+    "freezing": "People's breath shows, and by the fire they hold their hands to it.",
+    "hot": "People wear sunglasses and stand further from the fire."
+  },
+  "sources": [
+    { "publisher": "evangelisch.de / epd", "title": "Brauchtumsforscher: Johannistag ist ein schillerndes Datum (22 Jun 2023)", "url": "https://www.evangelisch.de/inhalte/217590/22-06-2023/brauchtumsforscher-johannistag-ist-ein-schillerndes-datum" },
+    { "publisher": "Stuttgarter Zeitung", "title": "Bräuche rund um die Sommersonnenwende (2024)", "url": "https://www.stuttgarter-zeitung.de/panorama/braeuche-rund-um-die-sommersonnenwende-warum-der-sommer-2024-am-20-juni-beginnt-79240824.html" }
+  ]
+}
