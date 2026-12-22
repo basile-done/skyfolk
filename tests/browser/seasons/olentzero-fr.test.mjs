@@ -2,8 +2,10 @@
 // set the beret on it, under the mountain), the round on the 24th (the litter
 // and the knocker at a door that opens, something into the basket), dusk (the
 // lamp and the man on the path; a scroll in the middle of it), night (he walks
-// past the sleeping houses), the small hours, rain, wind and snow at dusk, and
-// no cards on a phone (dusk and night on the bottom edge).
+// past the sleeping houses), the small hours, rain, wind and snow at dusk and at
+// night, no cards on a phone (dusk and night on the bottom edge), a scroll
+// while the figure is made, the window's end, and where the pictures stand on
+// the demo dashboard at three widths.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -51,6 +53,12 @@ describe("Olentzero", () => {
     assert.deepEqual(await p.evaluate(() => __made), [1, 2], "never half stuffed again");
   }, { mode: "window", cfg: cfg("lead", { condition: "sunny", phase: "morning" }, "2027-12-23"), timeout: 90000 });
 
+  h.test("the window's end on the 23rd: the figure, the mountain and the children all go", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("lasto").length && T.decor("mendi").length && __seen("k1").length, null, 20000);
+    await until(p, () => !T.decor("lasto").length && !T.decor("mendi").length && !__ozn("#skyfolk-show [data-sf-actor]"), null, 90000);
+  }, { mode: "window", cfg: { ...cfg("lead", { condition: "sunny", phase: "morning" }, "2027-12-23"), breaks: true }, timeout: 120000 });
+
   h.test("the 24th, morning: the litter behind, the bigger child ahead; the door opens and something goes into the basket", async (p) => {
     await install(p);
     await until(p, () => __seen("litter").length && __seen("knocker").length, null, 20000);
@@ -91,7 +99,7 @@ describe("Olentzero", () => {
     await until(p, (y) => __at() > y + 4, on, 20000);
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "dusk" }), timeout: 90000 });
 
-  h.test("the 24th, night: he walks past the sleeping houses; no mountain, no litter, no fire", async (p) => {
+  h.test("the 24th, night: he walks past the sleeping houses; no mountain, no litter, and no glow but his own", async (p) => {
     await install(p);
     await until(p, () => __seen("olentzero").length && T.decor("etxe").length === 1 && T.decor("auzo").length === 1, null, 30000);
     assert.deepEqual(await p.evaluate(() => [__spot("etxe"), __spot("auzo")]), [1, 1], "both houses dark, their doors shut");
@@ -100,7 +108,7 @@ describe("Olentzero", () => {
       const m = __rect(a), b = __rect(T.decor(id)[0]);
       return m.left > b.left && m.right < b.right && Math.abs(m.bottom - b.bottom) < 6;
     })), null, 60000);
-    assert.deepEqual(await p.evaluate(() => [T.decor("mendi").length, __seen("litter").length, __ozn("[data-log-glow]")]), [0, 0, 0]);
+    assert.deepEqual(await p.evaluate(() => [T.decor("mendi").length, __seen("litter").length, [...document.querySelectorAll(".glow")].filter((g) => !g.closest('[data-sf-actor="olentzero"]') && !g.closest("[data-sf-weather]")).length]), [0, 0, 0]);
   }, { mode: "window", cfg: cfg("day", { condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
 
   h.test("the small hours: the mountain and a cat, nobody else", async (p) => {
@@ -124,6 +132,45 @@ describe("Olentzero", () => {
       assert.equal(r[1], condition === "snowy");
     }, { mode: "window", cfg: cfg("day", { condition, phase: "dusk" }), timeout: 60000 });
   }
+
+  for (const [condition, name] of [["windy", "wind at night: his beret is pulled low"], ["snowy", "snow at night: it lies on him and on the roofs"], ["rainy", "rain at night: he comes all the same, without an umbrella"]]) {
+    h.test(name, async (p) => {
+      await install(p);
+      await until(p, () => __seen("olentzero").length && T.decor("etxe").length === 1, null, 30000);
+      const r = await p.evaluate(() => [__is("olentzero", "olenLow"), !!__seen("olentzero")[0].querySelector('[data-look="snow"]'), __spot("etxe"), !!__seen("olentzero")[0].querySelector('[data-look="umbrella"]')]);
+      assert.deepEqual(r, [condition === "windy", condition === "snowy", condition === "snowy" ? 5 : 1, false]);
+    }, { mode: "window", cfg: cfg("day", { condition, phase: "night", rising: false }), timeout: 60000 });
+  }
+
+  // What the pictures cover on the demo dashboard, scene by scene (the shared
+  // check plays the day in one phase only): no text and no icon under a
+  // standing picture's own pixels, measured on the page itself.
+  const covers = () => {
+    const ours = (n) => n.closest && n.closest(`#${sfTest.ids.SHOW_ID}, #${sfTest.ids.DECOR_ID}, #${sfTest.ids.LAYER_ID}`);
+    const drawn = [], range = document.createRange(), out = [];
+    for (const e of T.deepAll((n) => !ours(n))) {
+      for (const t of e.childNodes) if (t.nodeType === 3 && /\S/.test(t.data) && !/^(style|script)$/.test(e.localName)) { range.selectNodeContents(t); drawn.push([t.data.trim(), range.getBoundingClientRect()]); }
+      if (e.localName === "svg" || /icon/.test(e.localName)) { const q = __rect(e); if (q.width <= 48 && q.height <= 48) drawn.push(["an icon", q]); }
+    }
+    for (const id of ["etxe", "auzo", "mendi", "lasto"]) for (const el of T.decor(id)) {
+      const b = __rect(el);
+      // its art's pixels (2 px each, with the outline 1 px of art round them)
+      const art = sfTest.season("olentzero-fr").internals.ART[{ etxe: "house", auzo: "house", mendi: "mountain", lasto: "making" }[id]].frames[__spot(id)];
+      const covered = (q) => art.some((row, y) => [...row].some((ch, x) => ch !== "." && b.left + 2 * x + 4 > q.left + 1 && b.left + 2 * x - 2 < q.right - 1 && b.top + 2 * y + 4 > q.top + 1 && b.top + 2 * y - 2 < Math.min(q.bottom, b.bottom - 4) - 1));
+      for (const [what, q] of drawn) if (q.width > 1 && covered(q)) out.push(`${id} at ${Math.round(b.left)},${Math.round(b.top)} over ${what} at ${Math.round(q.left)},${Math.round(q.top)}`);
+    }
+    return out;
+  };
+  for (const width of [1280, 390, 320]) for (const [name, part, wx, ids] of [
+    ["the round", "day", { condition: "sunny", phase: "morning" }, ["etxe"]],
+    ["dusk", "day", { condition: "sunny", phase: "dusk" }, ["etxe", "mendi"]],
+    ["night", "day", { condition: "clear-night", phase: "night", rising: false }, ["etxe", "auzo"]],
+    ["the 23rd", "lead", { condition: "sunny", phase: "morning" }, ["lasto", "mendi"]],
+  ]) h.test(`the demo at ${width} px, ${name}: the standing pictures cover no name and no icon`, async (p) => {
+    await install(p);
+    await until(p, (ids) => ids.every((id) => T.decor(id).length === 1), ids, 20000);
+    assert.deepEqual(await p.evaluate(covers), []);
+  }, { mode: "window", viewport: { width, height: 800 }, query: { demo: "home" }, cfg: cfg(part, wx, part === "lead" ? "2027-12-23" : "2027-12-24"), timeout: 60000 });
 
   h.test("no cards on a phone, dusk: the round never hides the man on the path", async (p) => {
     await install(p);

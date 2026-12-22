@@ -337,32 +337,47 @@ function plan(ctx) {
 }
 
 // ---- standing things on the cards
+// How bad a place card c is for decoration d, where it would end up on it →
+// { fits (side px left and right of it are on the card), rank (smaller is
+// better, in this order): names, icons and controls under it, in steps of a
+// twentieth of it; a card low on the screen; the same under the figures
+// beside it; all that is drawn under it, graphs and pictures too }.
+function coverOn(c, d, side = [0, 0]) {
+  const up = d.h - d.sink, lo = c.left + d.inset, hi = c.left + c.width - d.inset - d.w, { x } = quietX(c, d.zone === "top-left" ? lo : hi, d.w, up, lo, hi);
+  const words = { top: c.top, free: c.free, room: c.room, ink: Array.isArray(c.ink) ? c.ink.filter((q) => q.k >= 1) : c.ink };
+  const share = (from, w) => (w ? Math.round((20 * inkCost(words, from, w, up)) / (w * up)) : 0);
+  return {
+    fits: x - side[0] >= c.left && x + d.w + side[1] <= c.left + c.width,
+    rank: [share(x, d.w), c.top < innerHeight * 0.75 ? 0 : 1, share(x - side[0], side[0]) + share(x + d.w, side[1]), inkCost(c, x, d.w, up)],
+  };
+}
 // One picture on one card, the card kept while it lasts. o: zone, inset,
-// minW (card width), room (px above the card), frame(), more(box) (HTML
-// after it), drawn(box). Another of ours keeps to another card where it can.
+// minW (card width), room (px above the card), side ([left, right]: px the
+// figures of its scene need beside it), drawn(box). Another of ours keeps to
+// another card where it can.
 function stand(run, id, sp, o = {}) {
   const kept = run.ozCards || (run.ozCards = {}), all = run.ozStood || (run.ozStood = {});
   if (propLive(all[id])) return all[id];
   const d = run.decorate({
     id, zone: o.zone || "top-right", w: sp.w, h: sp.h, inset: o.inset != null ? o.inset : 8, sink: 2, data: { f: 0, ...o.data },
-    pick: (cards) => {
+    pick: (cards, d2) => {
       const need = Math.max(sp.w + (o.pad != null ? o.pad : 16), o.minW || 0), up = o.room || sp.h - 2;
       const fits = (c) => c.width >= need && (c.room == null || c.room >= up);
       let c = cards.find((k) => k.el === kept[id] && fits(k));
       if (!c) {
-        // the card whose space above holds the least of what is drawn (#81),
-        // one that none of ours stands on where there is one
-        const taken = Object.keys(kept).filter((k) => k !== id).map((k) => kept[k]);
-        const all = cards.filter((k) => fits(k) && k.top >= 0 && k.top < innerHeight * 0.75), free = all.filter((k) => !taken.includes(k.el));
-        const list = free.length ? free : all, need2 = { w: sp.w, up, inset: 1 };
-        c = blankFirst(list.slice().sort((a, b) => blankCost(a, need2) - blankCost(b, need2) || a.top - b.top), need2)[0];
+        // one that none of ours stands on, with room for the scene, where
+        // there is one; of those the least bad place (#81)
+        const taken = Object.keys(kept).filter((k) => k !== id).map((k) => kept[k]), spot = spotNeed(d2);
+        const prefer = (list, ok) => { const l = list.filter(ok); return l.length ? l : list; };
+        const at = new Map(cards.filter(fits).map((k) => [k, coverOn(k, d2, o.side)]));
+        const list = prefer(prefer([...at.keys()], (k) => !taken.includes(k.el)), (k) => at.get(k).fits);
+        c = blankFirst(list.sort((a, b) => at.get(a).rank.reduce((r, v, i) => r || v - at.get(b).rank[i], 0) || a.top - b.top), spot)[0];
       }
       if (c) kept[id] = c.el;
       return c ? [c] : [];
     },
     draw: (box) => {
       box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { attrs: "data-spot" });
-      if (o.more) box.el.insertAdjacentHTML("beforeend", o.more(box));
       if (o.drawn) o.drawn(box);
     },
     grow: fadeIn,
@@ -390,7 +405,7 @@ function smokeInto(run, host, P) {
   }
 }
 // The mountain on a card, its smoke and, once he has started down, the man at
-// his place on the path (data.man: 0 not yet, 1 at the foot; data.P: the
+// his place on the path (data.man: 0 not yet, 1 at its foot; data.P: the
 // weather it is drawn for), so a redraw after a scroll keeps him there.
 function mountain(run, P) {
   const f = P.snow ? 1 : 0, d = stand(run, "mendi", sprites().mountain, {
@@ -405,15 +420,14 @@ function mountain(run, P) {
 }
 // The mountain for one scene: on its card, or on the screen's bottom edge
 // where no card holds it. → { d, host, right (its right edge on the screen's
-// bottom, 0 on a card), done() } or null once the run ended.
+// bottom, 0 on a card) } or null once the run ended.
 async function hill(run, P) {
   const d = mountain(run, P);
   if (!(await boxed(run, d))) return null;
   const box = boxOf(d);
-  if (box) return { d, host: box.el, right: 0, done: () => {} };
-  const S = sprites(), el = stage(run, S.mountain, 8, P.snow ? 1 : 0);
-  smokeInto(run, el, P);
-  return { d: null, host: el, right: 8 + S.mountain.w, done: () => unstage(run, el) };
+  if (box) { unstage(run, "mendi"); return { d, host: box.el, right: 0 }; }
+  const S = sprites(), el = stage(run, "mendi", S.mountain, 8, P.snow ? 1 : 0, (e) => smokeInto(run, e, P));
+  return { d: null, host: el, right: 8 + S.mountain.w };
 }
 // The path by its length: at u (0 the top, 1 the foot) → { x, y (the top left
 // of his box, his feet on the path), back (going left) }.
@@ -461,31 +475,40 @@ async function boxed(run, d) {
   run.ozBare = !boxOf(d) && !(DECOR.forPass(run.owner) || []).length;
   return true;
 }
-// A picture on the screen's bottom edge for one scene, where no card holds it.
-function stage(run, sp, x, f) {
+// A picture on the screen's bottom edge, where no card holds it: it stays
+// from one sequence to the next until the scene or the screen changes. made:
+// what is added to a new one.
+function stage(run, id, sp, x, f, made) {
+  const all = run.ozStage || (run.ozStage = {}), key = [innerWidth, innerHeight, Math.round(x)].join(), had = all[id];
+  if (had && had.key === key && had.el.isConnected) { setFrame(had.el.querySelector("[data-spot]"), sp, f); return had.el; }
+  unstage(run, id);
   const el = document.createElement("div");
   el.dataset.sfStageProp = "";
   el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${innerHeight - sp.h}px;width:${sp.w}px;height:${sp.h}px`;
   el.innerHTML = frameHtml(sp, f, 0, 0, { attrs: "data-spot" });
   run.stage.appendChild(el);
+  if (made) made(el);
   run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
+  all[id] = { el, key };
   return el;
 }
-const unstage = (run, el) => {
-  if (!el) return;
-  const a = run.dead ? null : run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" });
+function unstage(run, id) {
+  const had = (run.ozStage || {})[id];
+  if (!had) return;
+  delete run.ozStage[id];
+  const { el } = had, a = run.dead ? null : run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" });
   if (a && a.finished) a.finished.then(() => el.remove(), () => el.remove()); else el.remove();
-};
+}
 // The place of a scene at a standing picture: its card's leg and the
 // picture's left edge, or a stage on the bottom edge (o.from: no further left
-// than that where the screen allows). → { d, sp, x, L, el, set(f) }
+// than that where the screen allows). → { d, x, L, set(f) }
 async function place(run, id, sp, o) {
   const d = stand(run, id, sp, o);
   if (!(await boxed(run, d))) return null;
   const box = boxOf(d);
-  if (box) return { d, sp, x: box.x, L: cardLeg(box.card, 1, 4), el: null, set: (f) => setSpot(d, sp, f) };
-  const x = Math.round(Math.min(innerWidth - sp.w - 4, Math.max(innerWidth * 0.62, o.from || 0))), el = stage(run, sp, x, o.data ? o.data.f || 0 : 0);
-  return { d: null, sp, x, L: null, el, set: (f) => setFrame(el.querySelector("[data-spot]"), sp, f) };
+  if (box) { unstage(run, id); return { d, x: box.x, L: cardLeg(box.card, 1, 4), set: (f) => setSpot(d, sp, f) }; }
+  const x = Math.round(Math.min(innerWidth - sp.w - 4, Math.max(innerWidth * 0.62, o.from || 0))), el = stage(run, id, sp, x, o.data.f);
+  return { d: null, x, L: null, set: (f) => setFrame(el.querySelector("[data-spot]"), sp, f) };
 }
 
 // ---- the figures
@@ -513,13 +536,15 @@ function note(run, a, x, y) {
 }
 
 // ---- the scenes
+// The house of the round: the litter and the knocker stand left of it.
+const DOOR = { zone: "top-right", minW: 250, room: 78, inset: 14, side: [104, 0] };
 // The round at a door: the knocker ahead, the litter behind; knock, the door
 // opens, the song, something into the basket, and on their way. right: the
 // mountain's right edge on the bottom of the screen, which they keep clear of.
 // → false when a halt or the window's end cut it short.
 async function round(run, ctx, P, right = 0) {
   const S = sprites(), look = LOOKS.of(ctx), shut = houseLook(P);
-  const H = await place(run, "etxe", S.house, { zone: "top-right", minW: 250, room: 78, data: { f: shut }, inset: 14, from: right && right + 160 });
+  const H = await place(run, "etxe", S.house, { ...DOOR, data: { f: shut }, from: right && right + 160 });
   if (!H) return false;
   H.set(shut);
   const speed = P.hurry ? 78 : 46, kx = H.x, gap = S.knocker.w / 2 + S.litter.w / 2 - 4, lx = kx - gap;
@@ -562,73 +587,66 @@ async function round(run, ctx, P, right = 0) {
     });
   } finally {
     H.set(shut); // also when a halt cut the visit short
-    unstage(run, H.el);
   }
 }
 // Dusk: the round goes on with the lamp while, high up, he starts down. A
 // halted round stops him too: both go on in the next sequence.
 async function dusk(run, ctx, P) {
-  const H = stand(run, "etxe", sprites().house, { zone: "top-right", minW: 250, room: 78, data: { f: houseLook(P) }, inset: 14 });
+  const H = stand(run, "etxe", sprites().house, { ...DOOR, data: { f: houseLook(P) } });
   if (!(await boxed(run, H))) return false;
   const M = await hill(run, P);
   if (!M) return false;
-  try {
-    await Promise.all([round(run, ctx, P, M.right).then((ok) => { if (!ok) M.stop = true; }), comeDown(run, M, P, P.hurry ? 7000 : 13000)]);
-  } finally {
-    M.done();
-  }
+  await Promise.all([round(run, ctx, P, M.right).then((ok) => { if (!ok) M.stop = true; }), comeDown(run, M, P, P.hurry ? 7000 : 13000)]);
   return true;
 }
 // The 23rd: two children stuff the figure and set the big beret on its head.
 async function stuff(run, ctx, P) {
   const S = sprites(), look = LOOKS.of(ctx), D = diaryOf(run, "ozDate", {}), over = P.sheet ? 3 : 0;
-  const done = !!D.st.beret;
-  const M = await place(run, "lasto", S.making, { zone: "top-right", inset: 44, minW: 190, room: 68, data: { f: over + (done ? 2 : 0) } });
+  const done = !!D.st.beret, first = done ? 2 : D.st.full ? 1 : 0;
+  const M = await place(run, "lasto", S.making, { zone: "top-right", inset: 44, minW: 190, room: 68, side: [34, 34], data: { f: over + first } });
   if (!M) return false;
-  M.set(over + (done ? 2 : 0));
+  M.set(over + first);
   const far = await hill(run, P);
   if (!far) return false;
   const speed = P.hurry ? 84 : 52, ax = M.x - 8, bx = M.x + S.making.w + 8, y = M.L ? M.L.y : innerHeight - 2;
-  try {
-    await castPass(run, { side: 1, legs: M.L ? [M.L] : null, speed, cycle: P.hurry ? 340 : 500 }, async (C) => {
-      const a = kid(run, C, "k1", look), b = kid(run, C, "k2", look), g = M.L || { y, x0: 0, x1: innerWidth };
-      a.stand = b.stand = KF.stand;
-      const from = M.L ? Math.max(M.L.c.l + 14, ax - 110) : Math.max(ax - 140, Math.min(ax, far.right + 16));
-      await Promise.all([routeStepIn({ C }, a, from, 1, 500, y, KF.stand), routeStepIn({ C }, b, bx + 2, -1, 500, y, KF.stand)]);
-      await $(C.walk(a, g, ax));
-      C.pose(a, KF.stand, 1); C.pose(b, KF.stand, -1);
-      const tuck = async (n) => {
-        for (let i = 0; i < n; i++) {
-          C.pose(a, i % 2 ? KF.stand : KF.stuff, 1); C.pose(b, i % 2 ? KF.stuff : KF.stand, -1);
-          puff(run, i % 2 ? M.x + 40 : M.x + 14, y - 24, { n: 4, colour: "#e8c24a", spread: 14 });
-          await $(C.wait(420));
-        }
-      };
-      if (!done) {
+  await castPass(run, { side: 1, legs: M.L ? [M.L] : null, speed, cycle: P.hurry ? 340 : 500 }, async (C) => {
+    const a = kid(run, C, "k1", look), b = kid(run, C, "k2", look), g = M.L || { y, x0: 0, x1: innerWidth };
+    a.stand = b.stand = KF.stand;
+    const from = M.L ? Math.max(M.L.c.l + 14, ax - 110) : Math.max(ax - 140, Math.min(ax, far.right + 16));
+    await Promise.all([routeStepIn({ C }, a, from, 1, 500, y, KF.stand), routeStepIn({ C }, b, bx + 2, -1, 500, y, KF.stand)]);
+    await $(C.walk(a, g, ax));
+    C.pose(a, KF.stand, 1); C.pose(b, KF.stand, -1);
+    const tuck = async (n) => {
+      for (let i = 0; i < n; i++) {
+        C.pose(a, i % 2 ? KF.stand : KF.stuff, 1); C.pose(b, i % 2 ? KF.stuff : KF.stand, -1);
+        puff(run, i % 2 ? M.x + 40 : M.x + 14, y - 24, { n: 4, colour: "#e8c24a", spread: 14 });
+        await $(C.wait(420));
+      }
+    };
+    if (!done) {
+      if (!first) {
         await tuck(6);
         M.set(over + 1);
-        await tuck(4);
-        C.pose(b, KF.stand, -1);
-        C.pose(a, KF.up, 1);
-        const beret = wearFrame(a.el, S.beret, 12, -3, "beret", 0);
-        await $(C.wait(900));
-        beret.remove();
-        await $(C.toss(S.beret, 0, { x: a.x + 10, y: a.y - 34 }, { x: M.x + 24, y: y - S.making.h + 16 }, 18, 800, { attrs: "data-sf-beret" }));
-        diaryMark(D, "beret");
-        M.set(over + 2);
-        await $(C.wait(300));
-      } else await tuck(5);
-      C.pose(a, KF.cheer, 1); C.pose(b, KF.cheer, -1);
-      await $(C.wait(1800));
-      C.pose(a, KF.stand, 1); C.pose(b, KF.stand, -1);
-      await $(C.wait(2200));
-      await $(C.walk(a, g, from));
-      await $(Promise.all([vanish(C, a), vanish(C, b)]).then((r) => r.every(Boolean)));
-    });
-  } finally {
-    unstage(run, M.el);
-    far.done();
-  }
+        diaryMark(D, "full");
+      }
+      await tuck(4);
+      C.pose(b, KF.stand, -1);
+      C.pose(a, KF.up, 1);
+      const beret = wearFrame(a.el, S.beret, 12, -3, "beret", 0);
+      await $(C.wait(900));
+      beret.remove();
+      await $(C.toss(S.beret, 0, { x: a.x + 10, y: a.y - 34 }, { x: M.x + 24, y: y - S.making.h + 16 }, 18, 800, { attrs: "data-sf-beret" }));
+      diaryMark(D, "beret");
+      M.set(over + 2);
+      await $(C.wait(300));
+    } else await tuck(5);
+    C.pose(a, KF.cheer, 1); C.pose(b, KF.cheer, -1);
+    await $(C.wait(1800));
+    C.pose(a, KF.stand, 1); C.pose(b, KF.stand, -1);
+    await $(C.wait(2200));
+    await $(C.walk(a, g, from));
+    await $(Promise.all([vanish(C, a), vanish(C, b)]).then((r) => r.every(Boolean)));
+  });
   return true;
 }
 // Small hours, dawn and the night of the 23rd: the mountain, its smoke, a cat.
@@ -642,45 +660,41 @@ async function smoke(run, ctx, P) {
     dress: (el) => LOOKS.dress(run, el, { ...look, acc: null, sweat: false }, { glow: 46 }),
   });
   await run.sleep(1800);
-  M.done();
   return true;
 }
 // The night of the 24th: two houses asleep, on the cards or, without any, on
 // the bottom edge; he walks from one to the next and stands a moment beside
 // the first he comes to.
 async function comes(run, ctx, P) {
-  const S = sprites(), look = LOOKS.of(ctx), dark = P.snow ? 5 : 1, on = [], edge = [];
+  const S = sprites(), look = LOOKS.of(ctx), dark = P.snow ? 5 : 1, on = [];
   for (const [id, zone] of [["etxe", "top-right"], ["auzo", "top-left"]]) {
     const d = stand(run, id, S.house, { zone, inset: 14, data: { f: dark } });
     if (!(await boxed(run, d))) return false;
     setSpot(d, S.house, dark);
     if (boxOf(d)) on.push(boxOf(d));
   }
-  if (!on.length) for (const u of [0.1, 0.62]) edge.push(stage(run, S.house, Math.min(innerWidth - S.house.w - 4, innerWidth * u), dark));
+  if (!on.length) for (const [id, u] of [["etxe", 0.62], ["auzo", 0.1]]) stage(run, id, S.house, Math.min(innerWidth - S.house.w - 4, innerWidth * u), dark);
+  else for (const id of ["etxe", "auzo"]) unstage(run, id);
   const side = (run.ozSide = -(run.ozSide || -1));
   const legs = on.length ? routeVia(run, { side, room: 56, max: 3, want: new Set(on.map((b) => b.card.el)) }) || [cardLeg(on[0].card, side)] : null;
-  try {
-    await castPass(run, { side, legs, speed: P.hurry ? 72 : 36, cycle: P.hurry ? 340 : 620, stand: 6 }, async (C, rl) => {
-      const a = olentzero(run, C, P, look);
-      if (!rl) return C.stroll(a, side, P.hurry ? 7000 : 14000);
-      let rested = false;
-      await $(C.drop(a, rl[0], rl[0].x0, legDir(rl[0])));
-      for (let i = 0; i < rl.length; i++) {
-        const g = rl[i], d = legDir(g), box = on.find((b) => b.card.el === g.c.el);
-        if (i) await $(legHop(C, a, g, 4));
-        if (box && !rested) {
-          rested = true;
-          await $(C.walk(a, g, onLeg(g, d > 0 ? box.x - a.w / 2 : box.x + S.house.w + a.w / 2)));
-          C.pose(a, 6, d);
-          await $(C.wait(P.hurry ? 300 : 1500));
-        }
-        await $(C.walk(a, g, g.x1));
+  await castPass(run, { side, legs, speed: P.hurry ? 72 : 36, cycle: P.hurry ? 340 : 620, stand: 6 }, async (C, rl) => {
+    const a = olentzero(run, C, P, look);
+    if (!rl) return C.stroll(a, side, P.hurry ? 7000 : 14000);
+    let rested = false;
+    await $(C.drop(a, rl[0], rl[0].x0, legDir(rl[0])));
+    for (let i = 0; i < rl.length; i++) {
+      const g = rl[i], d = legDir(g), box = on.find((b) => b.card.el === g.c.el);
+      if (i) await $(legHop(C, a, g, 4));
+      if (box && !rested) {
+        rested = true;
+        await $(C.walk(a, g, onLeg(g, d > 0 ? box.x - a.w / 2 : box.x + S.house.w + a.w / 2)));
+        C.pose(a, 6, d);
+        await $(C.wait(P.hurry ? 300 : 1500));
       }
-      await $(C.exit(a, legDir(rl[rl.length - 1])));
-    });
-  } finally {
-    edge.forEach((el) => unstage(run, el));
-  }
+      await $(C.walk(a, g, g.x1));
+    }
+    await $(C.exit(a, legDir(rl[rl.length - 1])));
+  });
   await run.sleep(900);
   return true;
 }
@@ -694,6 +708,7 @@ async function play(run, ctx) {
   if (run.ozScene && run.ozScene !== P.scene) {
     for (const d of Object.values(run.ozStood || {})) if (propLive(d)) await DECOR.retire(d);
     run.ozStood = {}; run.ozCards = {};
+    for (const id of Object.keys(run.ozStage || {})) unstage(run, id);
   }
   run.ozScene = P.scene;
   await PLAY[P.scene](run, ctx, P);
