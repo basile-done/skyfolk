@@ -9,8 +9,13 @@
 Rain: a sheet over the figure, umbrellas at the door | olentzero-fr:day:0,rainy,afternoon,cool,7
 Snow: snow on the roof, the berets and the heads at the door | olentzero-fr:day:0,snowy,morning,freezing,-3
 Snow at dusk: he comes down through it | olentzero-fr:day:0,snowy,dusk,freezing,-2
-Wind at night: the beret pulled low, the smoke leaning | olentzero-fr:day:0,windy,night,rising:0,cool,6
+Wind at night: he comes with the beret pulled low | olentzero-fr:day:0,windy,night,rising:0,cool,6
 Storm: the sheet, a hurry | olentzero-fr:day:0,lightning-rainy,dusk,cool,9
 Fog: the lamp on the litter by day | olentzero-fr:day:0,fog,morning,cold,3
 Freezing clear night: breath shows | olentzero-fr:day:0,clear-night,night,rising:0,freezing,-7
 Heat: a midsummer 24 December | olentzero-fr:day:0,sunny,afternoon,hot,33
+24 Dec, small hours: the mountain, its smoke and a cat | olentzero-fr:day:0,clear-night,night,rising:1,cold,0
+Rain at night: he comes all the same | olentzero-fr:day:0,rainy,night,rising:0,cool,6
+23 Dec in rain: the sheet over the figure, umbrellas for the two children | olentzero-fr:lead:0,rainy,morning,cool,7
+23 Dec in snow: snow on the mountain and the children's heads | olentzero-fr:lead:0,snowy,afternoon,freezing,-2
+23 Dec, dusk in fog: a soft light with the children | olentzero-fr:lead:0,fog,dusk,cold,3
