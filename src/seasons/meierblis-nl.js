@@ -1,4 +1,4 @@
-// meierblis-nl: Meierblis, the May bonfires of Texel, 30 April (the 29th when the 30th is a Sunday), two lead-up days (islanders carry wood to the stack, a trailer tips a last load on the second; on the day children build a hut, the tall stack is lit at dusk, people sit and stand round it, children roast potatoes at a small fire of their own, and it sinks to a red heap)
+// meierblis-nl: Meierblis, the May bonfires of Texel, 30 April (the 29th when the 30th is a Sunday), two lead-up days (islanders carry wood to the stack, a trailer tips a last load on the second; on the day children build a hut, the tall stack is lit at dusk, people sit and stand round it, children roast potatoes at a small fire of their own, and late in the evening it sinks to a red heap)
 //
 // One tall stack of wood stands on one card, at the edge of a village by the
 // sea (the houses and the sea stand on a second card where there is one). The
@@ -10,9 +10,10 @@
 // lights the stack is back in place before it catches.
 //
 // What the date has seen is kept (the diary): how high the stack stands, the
-// trailer's load, whether the stack was lit and how often the evening by the
-// fire has been shown. A storm, strong wind or wild weather keeps an unlit
-// stack unlit, and lets a burning one sink to embers.
+// trailer's load, whether the stack was lit, since when it has burned in the
+// dark, whether rain has made it fall in and whether it has burned down:
+// what has burned does not come back. A storm, strong wind or wild weather
+// keeps an unlit stack unlit, and lets a burning one sink to embers for good.
 
 // ---- art
 const MB_PAL = {
@@ -75,7 +76,8 @@ function peopleFrames(who) {
 
 // The stack, 32 × 56: 0-3 four heights of branches, pallets and stumps
 // (unlit), 4 catching at the foot, 5-7 burning (three shapes in turn that
-// differ a little), 8 burning low (rain), 9 burned down to a red heap.
+// differ a little), 8 fallen in and burning low (rain), 9 burned down to a
+// red heap, 10 fallen in and burning well (once the rain is over).
 const SW = 32, SH = 56, TOPS = [40, 30, 19, 8];
 const hsh = (x, y, k = 0) => {
   let n = Math.imul(x + 11, 73856093) ^ Math.imul(y + 7, 19349663) ^ Math.imul(k + 3, 83492791);
@@ -118,12 +120,18 @@ function heapArt(top) {
 // [x, top row, base row, half width]
 const TONGUES = [[15, 0, 17, 2], [10, 11, 27, 1], [20, 7, 24, 1], [7, 25, 39, 1], [25, 22, 37, 2], [15, 23, 39, 2], [11, 36, 47, 1], [21, 33, 46, 1], [3, 40, 53, 1], [29, 42, 54, 1],
   [8, 41, 55, 3], [23, 40, 55, 3], [16, 43, 55, 4]];
-function burning(k, low) {
-  const g = grid(SW, SH), top = TOPS[3];
+// The stack fallen in: lower, blunt and uneven, its flames standing out over
+// the wood: LOW a few of them (rain), FELL more.
+const FELL_TOP = 25;
+const LOW = [[14, 14, 35, 2], [7, 26, 41, 1], [23, 22, 42, 2], [28, 36, 50, 1], [3, 40, 53, 1], [16, 42, 55, 3]];
+const FELL = [[15, 9, 34, 2], [8, 20, 40, 2], [22, 15, 38, 2], [27, 30, 47, 1], [3, 35, 51, 1], [12, 28, 45, 1], [18, 31, 46, 2], [9, 42, 55, 3], [23, 41, 55, 3], [16, 43, 55, 3]];
+const inFallen = (x, y) => y >= FELL_TOP + [0, 1, 3, 2][(x >> 2) % 4] + (x < 12 ? 2 : 0) && inStack(x, y, FELL_TOP - 6);
+function burning(k, tongues = TONGUES, fallen = false) {
+  const g = grid(SW, SH), top = fallen ? FELL_TOP : TOPS[3], wood = fallen ? inFallen : (x, y) => inStack(x, y, top);
   // the stack, charred, dark against the flames
-  for (let y = top; y < SH; y++) for (let x = 0; x < SW; x++) if (inStack(x, y, top)) px(g, x, y, "ccka"[hsh(x, y, 2) % 4]);
-  TONGUES.forEach(([x, t0, base, w], i) => {
-    const t = low ? Math.round(t0 + (base - t0) * 0.5) : t0 + [0, 2, -1][(i + k) % 3];
+  for (let y = top; y < SH; y++) for (let x = 0; x < SW; x++) if (wood(x, y)) px(g, x, y, "ccka"[hsh(x, y, 2) % 4]);
+  tongues.forEach(([x, t0, base, w], i) => {
+    const t = fallen ? t0 : t0 + [0, 2, -1][(i + k) % 3];
     for (let y = Math.max(0, t); y <= base; y++) {
       const u = (y - t) / Math.max(1, base - t), half = Math.round(w * Math.sin(Math.PI * Math.min(0.85, u * 0.85 + 0.03)));
       const mid = x + Math.round(Math.sin(u * 4 + i + k) * 1.4);
@@ -132,8 +140,11 @@ function burning(k, low) {
     }
   });
   // embers in the wood, then charred branches and a pallet across the fire, so the stack still reads
-  for (let y = top + 8; y < SH; y++) for (let x = 0; x < SW; x++) if (inStack(x, y, top) && hsh(x, y, 14) % 23 === 0) px(g, x, y, "E");
-  for (const [x, y, xx, yy] of [[2, 53, 17, 42], [12, 55, 29, 47], [4, 45, 24, 53], [8, 29, 23, 40], [12, 40, 22, 26], [1, 55, 30, 55], [9, 19, 20, 31]]) { line(g, x, y, xx, yy, "k"); line(g, x, y - 1, xx, yy - 1, "c"); }
+  for (let y = top + 8; y < SH; y++) for (let x = 0; x < SW; x++) if (wood(x, y) && hsh(x, y, 14) % 23 === 0) px(g, x, y, "E");
+  for (const [x, y, xx, yy] of [[2, 53, 17, 42], [12, 55, 29, 47], [4, 45, 24, 53], [8, 29, 23, 40], [12, 40, 22, 26], [1, 55, 30, 55], [9, 19, 20, 31]]) {
+    if (fallen && Math.min(y, yy) < top + 4) continue;
+    line(g, x, y, xx, yy, "k"); line(g, x, y - 1, xx, yy - 1, "c");
+  }
   hl(g, 9, 19, 48, "a"); hl(g, 9, 19, 51, "a"); for (const x of [9, 14, 19]) { px(g, x, 49, "k"); px(g, x, 50, "k"); }
   return out(g);
 }
@@ -156,8 +167,8 @@ function redHeap() {
   line(g, 7, 53, 16, 46, "k"); line(g, 15, 47, 25, 54, "k");
   return out(g);
 }
-const stackFrames = () => [...TOPS.map(heapArt), catching(), burning(0), burning(1), burning(2), burning(0, true), redHeap()];
-const STATES = { s0: 0, s1: 1, s2: 2, full: 3, catch: 4, flames: [5, 3], low: 8, heap: 9 };
+const stackFrames = () => [...TOPS.map(heapArt), catching(), burning(0), burning(1), burning(2), burning(0, LOW, true), redHeap(), burning(0, FELL, true)];
+const STATES = { s0: 0, s1: 1, s2: 2, full: 3, catch: 4, flames: [5, 3], low: 8, heap: 9, fell: 10 };
 
 // The children's fire, knee-high, 14 × 9: two flames in turn, embers with
 // three potatoes, embers.
@@ -237,38 +248,50 @@ const sprites = lazyArt(ART);
 
 // ---- the plan (pure; the unit tests pin it down)
 // st: what this date has seen: stage (the stack's height, 0-3), tipped (the
-// trailer's load), lit, rounds (times the evening by the fire was shown).
+// trailer's load), hut, lit, night (when it was first seen burning in the
+// dark, ms), old (play's: that is SINK_AFTER ago), fell (rain has made it
+// fall in), down (burned down to the red heap), rounds (times the evening by
+// the fire was shown).
+const FOG_GLOW = 170; // px, the glow in fog: as wide as the stack's box has height for
 const stackName = (stage) => ["s0", "s1", "s2", "full"][stage];
-const HEAP_AFTER = 2;
+const SINK_AFTER = 2 * 36e5; // it burns through dusk and two hours of the dark, then sinks at the end of a turn
 const FINE = (ctx) => (ctx.family === "clear" || ctx.family === "partly") && (ctx.band === "mild" || ctx.band === "warm");
 function plan(ctx, st = {}) {
   st = st || {};
   const f = ctx.family, small = smallHours(ctx), eve = evening(ctx), ph = ctx.phase;
   const rough = WILD(f) || windOf(ctx) >= 2, rain = f === "rain" || f === "storm";
+  const burn = rain ? "low" : st.fell ? "fell" : "flames";
   const p = {
     stage: 3, stack: "full", kid: "none", grow: false, hurry: WILD(f), slow: rain || (ctx.wet || 0) > 0 && f !== "snow",
-    more: FINE(ctx) && !rough, back: ctx.band === "hot" ? 16 : 0, warm: ctx.band === "freezing" || ctx.band === "cold",
-    snow: f === "snow", glow: f === "fog" ? 170 : rain ? 90 : 126, haze: f === "fog", burn: rough ? "heap" : rain ? "low" : "flames",
+    more: FINE(ctx) && !rough, back: ctx.band === "hot" ? 16 : 0, wet: rain, warm: ctx.band === "freezing" || ctx.band === "cold",
+    snow: f === "snow", glow: f === "fog" ? FOG_GLOW : rain ? 100 : 126, haze: f === "fog", burn,
     view: f === "fog" ? 3 : small || ph === "night" ? 2 : ph === "dusk" || ph === "dawn" ? 1 : 0,
   };
   if (ctx.part === "lead") {
-    const last = (ctx.daysToDay || 2) < 2, base = last ? 2 : 0, limit = last ? 3 : 2;
-    const late = !small && (ph === "dusk" || ph === "night");
-    const stage = Math.min(limit, Math.max(st.stage == null ? base : st.stage, late ? limit : base));
-    const out = { ...p, stage, stack: stackName(stage), limit };
+    // on the second day the stack waits, not quite full, for the trailer (or
+    // the evening, should the trailer not have come)
+    const last = (ctx.daysToDay || 2) < 2, base = last ? 2 : 0, late = !small && (ph === "dusk" || ph === "night"), full = last ? 3 : 2;
+    const stage = Math.min(full, Math.max(st.stage == null ? base : st.stage, late ? full : base));
+    const out = { ...p, stage, stack: stackName(stage) };
     if (small) return { ...out, scene: "quiet" };
+    if (WILD(f)) return { ...out, scene: "held" };
     if (late) return { ...out, scene: "look" };
-    return { ...out, scene: "carry", grow: stage < limit, ...(last && ph === "afternoon" && !st.tipped ? { opener: "trailer" } : {}) };
+    return { ...out, scene: "carry", grow: stage < 2, ...(last && ph === "afternoon" && !st.tipped ? { opener: "trailer" } : {}) };
   }
   // the day: the small hours and the morning come before the lighting
   if (!eve) {
-    const after = !!st.lit && !small;
+    const after = !!st.lit && !small, wood = ph === "afternoon" && !after;
     if (small) return { ...p, scene: "quiet" };
-    return { ...p, stack: after ? "heap" : "full", scene: ph === "afternoon" && !after ? "huts" : "look", kid: ph === "afternoon" && !after ? (st.hut ? "hut2" : "hut1") : "none" };
+    if (WILD(f)) return { ...p, stack: after ? "heap" : "full", scene: "held", kid: wood && st.hut ? "hut2" : "none" };
+    return { ...p, stack: after ? "heap" : "full", scene: wood ? "huts" : "look", kid: wood ? (st.hut ? "hut2" : "hut1") : "none" };
   }
   if (!st.lit) return rough ? { ...p, scene: "held" } : { ...p, scene: "round", opener: "lighting" };
-  const down = rough || (st.rounds || 0) >= HEAP_AFTER;
-  return { ...p, scene: "round", stack: down ? "heap" : p.burn, kid: down ? "embers" : st.potato ? "potato" : "fire", down };
+  const down = rough || !!st.down;
+  // every other turn a potato goes into the children's fire; the next turn it is fed again
+  return {
+    ...p, scene: rough ? "held" : "round", stack: down ? "heap" : burn, kid: down ? "embers" : "fire", down,
+    roast: !down && (st.rounds || 0) % 2 === 0, sink: !down && ph === "night" && !!st.old,
+  };
 }
 const sequenceOf = (p) => p.opener || p.scene;
 
@@ -314,12 +337,17 @@ function extras(box) {
 }
 function drawnStack(run, box) {
   const g = box.el.querySelector(".ember-g .glow");
-  if (g) { g.style.animation = "none"; g.style.opacity = box.data.haze ? "0.7" : "0.85"; }
+  if (g) {
+    g.style.animation = "none";
+    g.style.opacity = "0.85";
+    // in fog the light is spread evenly, a disc with a soft rim
+    if (box.data.haze) g.style.background = "radial-gradient(circle,rgba(255,200,120,.5) 0%,rgba(255,190,105,.42) 45%,rgba(255,180,90,0) 70%)";
+  }
   const img = box.el.querySelector(".mb-small img"), S = sprites();
   if (img && box.data.kid === "fire") run.loop(img, S.small.w, 1800, 2, 0);
 }
 const stackOf = (run) => propLive(run.mb && run.mb.d);
-function dressStage(run, S, P) {
+function dressStage(run, S, P, D) {
   const B = run.mb;
   if (!B.el) return;
   const card = DECOR.forDecor(run.owner).find((c) => c.el === B.el);
@@ -327,7 +355,7 @@ function dressStage(run, S, P) {
     const scale = card.width < 260 ? 0.8 : 1;
     B.d = emberFire(run, card, {
       id: "meierblis", sprite: S.stack, frames: STATES, lit: ART.stack.frames, state: P.stack, at: 0.5, w: Math.max(S.stack.w + 8, Math.min(BOX_W, Math.floor(card.width) - 12)),
-      step: 700, scale, glow: P.glow, glowMax: 170, glowAt: [S.stack.w / 2, S.stack.h - 34], smokeAt: [S.stack.w / 2, 14],
+      step: 700, scale, glow: P.glow, glowMax: FOG_GLOW, glowAt: [S.stack.w / 2, S.stack.h - 34], smokeAt: [S.stack.w / 2, 14],
       data: { kid: P.kid, snow: P.snow, haze: P.haze }, more: extras, drawn: (box) => drawnStack(run, box),
       grow: (box) => fadeIn(box, 1200), leave: fadeOut,
     });
@@ -337,6 +365,8 @@ function dressStage(run, S, P) {
     propSet(run, d, { glow: P.glow, snow: P.snow, haze: P.haze }, false);
     setKid(run, P.kid);
     emberSet(run, d, P.stack, 2500);
+    if (P.stack === "low") diaryMark(D, "fell");
+    if (P.down) diaryMark(D, "down");
   }
   village(run, S, P);
 }
@@ -406,11 +436,19 @@ function ground(X) {
 // place clear of the fires does not come: nobody is ever pushed towards one.
 const ADULT_AT = [[-1, 76], [-1, 106], [1, FIRE_AT + 102], [-1, 138], [1, FIRE_AT + 132]];
 const CHILD_AT = [[1, FIRE_AT + 40], [1, FIRE_AT + 70]];
+// Under umbrellas (40 px wide) they stand further apart, one child by its fire.
+const ADULT_WET = [[-1, 76], [-1, 118], [1, FIRE_AT + 102], [-1, 160], [1, FIRE_AT + 144]];
+const CHILD_WET = [[1, FIRE_AT + 40]];
 const NARROW_AT = 56; // the one place on a card too narrow for the others
-function places(X, G, list, back = 0) {
-  const out = list.map(([side, n]) => [side, n + (side < 0 ? back : 0)]).filter(([side, n]) => G.fits(G.x(side, n)));
-  if (!out.length && list === ADULT_AT && G.fits(G.x(-1, NARROW_AT))) out.push([-1, NARROW_AT]);
-  return out;
+// back: in the heat the grown-ups on each side stand that much further out,
+// or as far as the card lets the outermost of them.
+function places(X, G, who, back = 0) {
+  const list = who === "adult" ? (X.P.wet ? ADULT_WET : ADULT_AT) : X.P.wet ? CHILD_WET : CHILD_AT;
+  const out = list.filter(([side, n]) => G.fits(G.x(side, n)));
+  if (!out.length && who === "adult" && G.fits(G.x(-1, NARROW_AT))) out.push([-1, NARROW_AT]);
+  if (!back) return out;
+  const move = (side) => Math.max(0, Math.min(back, Math.abs(G.end(side) - G.cx) - Math.max(...out.filter(([s]) => s === side).map(([, n]) => n))));
+  return out.map(([side, n]) => [side, n + move(side)]);
 }
 // Down onto its place, or (walk) in from its own end of the card. Each
 // figure faces the stack.
@@ -437,10 +475,12 @@ async function raise(X, stage) {
   const d = stackOf(X.run);
   if (d) await emberSet(X.run, d, stackName(stage), 1500);
 }
+// the fire's time in the dark counts from when it is first seen burning at night
+const burnsAtNight = (X) => { if (X.ctx.phase === "night" && !X.D.st.night) diaryMark(X.D, "night", Date.now()); };
 const SCENES = {
   // the small hours: one islander comes to look at the dark stack
   async quiet(X) {
-    const G = ground(X), at = places(X, G, ADULT_AT)[0];
+    const G = ground(X), at = places(X, G, "adult")[0];
     if (!at) return $(X.C.wait(3000));
     const [side, n] = at, a = person(X, "oude", { speed: 46 });
     await arrive(X, G, a, side, n, true);
@@ -498,7 +538,7 @@ const SCENES = {
   // the stack stands; an islander and a child stop to look up at it
   async look(X) {
     const G = ground(X);
-    const at = places(X, G, ADULT_AT, X.P.back), pa = at[0], pk = at[1];
+    const at = places(X, G, "adult"), pa = at[0], pk = at[1];
     if (!pa) return $(X.C.wait(3000));
     const a = person(X, "vrouw", { speed: 56 }), k = pk && person(X, "kind", { speed: 70 });
     await Promise.all([safe(arrive(X, G, a, ...pa, true)), k && safe(async () => { await $(X.C.wait(700)); return arrive(X, G, k, ...pk, true); })]);
@@ -532,7 +572,7 @@ const SCENES = {
   // back, and only then does the stack catch
   async lighting(X) {
     const G = ground(X), { C, P, D, run } = X;
-    const at = places(X, G, ADULT_AT, P.back), pa = at[0], pb = at[1], pk = places(X, G, CHILD_AT)[0];
+    const at = places(X, G, "adult", P.back), pa = at[0], pb = at[1], pk = places(X, G, "child")[0];
     const a = pa && person(X, "mem", { speed: 58 }), b = pb && person(X, "oude", { speed: 58 }), k = pk && person(X, "kind", { speed: 64 });
     await Promise.all([
       b && safe(arrive(X, G, b, ...pb)),
@@ -550,7 +590,9 @@ const SCENES = {
       C.pose(a, STAND, Math.sign(G.cx - a.x) || 1);
     }
     diaryMark(D, "lit");
+    burnsAtNight(X);
     const d = stackOf(run);
+    if (P.burn === "low") diaryMark(D, "fell");
     if (d) {
       await emberSet(run, d, "catch", P.slow ? 4500 : 2500);
       emberSet(run, d, P.burn, 4000);
@@ -566,11 +608,12 @@ const SCENES = {
     return allHome(X, G, [k && [k, pk[0]], a && [a, pa[0]], b && [b, pb[0]]].filter(Boolean));
   },
   // the evening round the fire: islanders stand and sit, talking; children
-  // roast potatoes at their own fire; after a while the stack is a red heap
+  // roast potatoes at their own fire; late in the evening the stack sinks to
+  // a red heap
   async round(X) {
     const G = ground(X), { C, P, D, S, run } = X, phone = phoneOf();
-    const n = (D.st.rounds || 0) + 1;
-    const at = places(X, G, ADULT_AT, P.back), kids = places(X, G, CHILD_AT);
+    burnsAtNight(X);
+    const at = places(X, G, "adult", P.back), kids = places(X, G, "child");
     const pa = at[0], pb = at[1], pc = P.more && !phone ? at[2] : null;
     if (!pa) return $(C.wait(3000));
     const pk = kids[0], pk2 = !phone && !P.down ? kids[1] : null;
@@ -580,26 +623,27 @@ const SCENES = {
     await Promise.all(all.map(([p, where]) => safe(arrive(X, G, p, ...where))));
     if (b) X.C.pose(b, SIT, Math.sign(G.cx - b.x) || 1);
     if (k2) X.C.pose(k2, SIT, Math.sign(G.cx - k2.x) || 1);
-    // a turns to the one sitting, talking
-    const back = b ? Math.sign(b.x - a.x) || -1 : Math.sign(G.cx - a.x) || 1;
+    // a turns to the one sitting, talking (under umbrellas both face the
+    // fire: turned to each other the umbrellas would meet)
+    const back = b && !P.wet ? Math.sign(b.x - a.x) || -1 : Math.sign(G.cx - a.x) || 1;
     await $(C.hold([[a, [REACH, STAND], back]], 1800, 500));
     if (b) nod(run, b);
-    if (!P.down && k) {
+    if (P.roast && k) {
       await hold(X, k, REACH, 500);
       await $(C.toss(S.potato, 0, onActor(k, [18, 14]), { x: G.x(1, FIRE_AT), y: X.L.y - 4 }, 16, 700));
-      diaryMark(D, "potato");
       setKid(run, "potato");
       run.wear(k.el, S.stick, 18, 16, "stick");
       await hold(X, k, REACH, 1200);
       propDrop(k, "stick");
-    }
+    } else if (k) await hold(X, k, REACH, 1500);
     const face = Math.sign(G.cx - a.x) || 1;
     if (P.warm) await hold(X, a, REACH, 1500, face);
     else await hold(X, a, UP, 1200, face);
     await $(C.hold([[a, [STAND, REACH], back], ...(k ? [[k, SIT, k.d]] : [])], 2400, 600));
-    diaryMark(D, "rounds", n);
-    if (n >= HEAP_AFTER && !P.down) {
+    diaryMark(D, "rounds", (D.st.rounds || 0) + 1);
+    if (P.sink) {
       const d = stackOf(run);
+      diaryMark(D, "down");
       if (d) await emberSet(run, d, "heap", 4000);
       setKid(run, "embers");
     }
@@ -607,16 +651,17 @@ const SCENES = {
     await $(C.wait(1800));
     return allHome(X, G, all.map(([p, [side]]) => [p, side]).reverse());
   },
-  // storm or strong wind: the stack stays unlit; two stand by it and go home
+  // storm or strong wind (from the evening; by day a storm or wild weather):
+  // the stack stays unlit, or has sunk to embers; two stand by it and go home
   async held(X) {
     const G = ground(X);
-    const at = places(X, G, ADULT_AT), pa = at[0], pk = at[1];
+    const at = places(X, G, "adult"), pa = at[0], pk = at[1];
     if (!pa) return $(X.C.wait(3000));
     const a = person(X, "mem", { speed: 62 }), k = pk && person(X, "kind", { speed: 72 });
     await Promise.all([safe(arrive(X, G, a, ...pa, true)), k && safe(async () => { await $(X.C.wait(500)); return arrive(X, G, k, ...pk, true); })]);
     await hold(X, a, REACH, 1500);
-    await hold(X, a, UP, 1400);
-    if (k) await hold(X, k, UP, 900);
+    await hold(X, a, X.P.down ? STAND : UP, 1400);
+    if (k) await hold(X, k, X.P.down ? REACH : UP, 900);
     nod(X.run, a);
     await $(X.C.wait(1200));
     a.speed *= 1.3;
@@ -638,8 +683,8 @@ async function play(run, ctx) {
   const S = sprites(), D = diaryOf(run, "mbDate");
   if (!(await run.settle(1500))) return;
   const B = pickStage(run, D);
-  const P = plan(ctx, D.st), scene = sequenceOf(P), look = LOOKS.of(ctx);
-  dressStage(run, S, P);
+  const P = plan(ctx, { ...D.st, old: !!D.st.night && Date.now() - D.st.night >= SINK_AFTER }), scene = sequenceOf(P), look = LOOKS.of(ctx);
+  dressStage(run, S, P, D);
   const X0 = { run, S, ctx, P, D, look };
   const card = stackCards(run).find((c) => c.el === B.el);
   if (!card) { await stroll(run, X0); return run.sleep(1200); }
@@ -665,5 +710,5 @@ defineSeason({
     actor: { name: "a child", select: '[data-sf-actor="child"]' },
     decor: { name: "the wood stack", id: "meierblis", min: 1 },
   },
-  internals: { ART, MB_PAL, PEOPLE, STATES, SCENES, TOPS, SW, SH, BOX_W, FIRE_AT, HEAP_AFTER, plan, sequenceOf, stackName, sideOf },
+  internals: { ART, MB_PAL, PEOPLE, STATES, SCENES, TOPS, SW, SH, BOX_W, FIRE_AT, SINK_AFTER, FOG_GLOW, plan, sequenceOf, stackName, sideOf },
 });

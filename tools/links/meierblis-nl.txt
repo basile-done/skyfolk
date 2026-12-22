@@ -6,10 +6,11 @@
 30 April, afternoon: children build a hut and a tower | meierblis-nl:day,sunny,afternoon,10
 30 April, dusk: the lighting, the adult back in place before the stack catches | meierblis-nl:day,sunny,dusk,13
 30 April, evening: round the fire, the children's small fire with potatoes | meierblis-nl:day,clear-night,night,rising:0,9
-30 April, evening, rain: two tries, lower flames, umbrellas | meierblis-nl:day,rainy,night,rising:0,12
+30 April, evening, rain: two tries, the stack fallen in with a few flames, umbrellas apart | meierblis-nl:day,rainy,night,rising:0,12
 30 April, evening, pouring storm: the stack stays unlit | meierblis-nl:day,lightning-rainy,night,rising:0,8
 30 April, evening, strong wind: unlit, two stand by and go home | meierblis-nl:day,windy,night,rising:0,9
 30 April, dusk, fog: the glow a soft disc | meierblis-nl:day,fog,dusk,14
 30 April, dusk, snow: snow on the unlit stack and on heads | meierblis-nl:day,snowy,dusk,freezing,-3,4
-30 April, evening, hot: people further back, sweating | meierblis-nl:day,clear-night,night,rising:0,hot,31
+30 April, evening, hot: people sweat, no sunglasses, the grown-ups a little further back | meierblis-nl:day,clear-night,night,rising:0,hot,31
 30 April, evening, frost: breath, hands to the fire | meierblis-nl:day,clear-night,night,rising:0,freezing,-4
+30 April, afternoon, thunderstorm: no hut is built, two stand by and go home | meierblis-nl:day,lightning-rainy,afternoon,11

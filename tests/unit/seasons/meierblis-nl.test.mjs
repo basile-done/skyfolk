@@ -1,8 +1,9 @@
 // Meierblis (Texel, 30 April, the 29th when the 30th is a Sunday, two
 // lead-up days): the dates; one scene for each time of day; the stack's
 // height over the lead-up and the trailer on its second afternoon; the
-// lighting, the evening round the fire and the red heap; a storm or strong
-// wind keeping the stack unlit; and the sprite rules (one size per sprite,
+// lighting, the evening round the fire and, late, the red heap; a storm or
+// strong wind keeping the stack unlit; what has burned not coming back; and
+// the sprite rules (one size per sprite,
 // no fire colour off the fire, the stack several times a person's height).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -72,29 +73,60 @@ describe("the story", () => {
     assert.deepEqual(cells(second).map((p) => p.stage), [2, 2, 2, 2, 3, 3]);
     assert.equal(I.plan(ctx({ ...first, phase: "morning" }), { stage: 1 }).stage, 1);
     assert.equal(I.plan(ctx({ ...first, phase: "morning" }), { stage: 2 }).grow, false);
-    assert.equal(I.plan(ctx({ ...second, phase: "morning" }), { stage: 3 }).grow, false);
+    for (const phase of ["dawn", "morning", "afternoon"]) assert.equal(I.plan(ctx({ ...second, phase })).grow, false, `${phase}: the second day waits for the trailer`);
     for (const p of cells()) assert.equal(p.stack, "full");
     assert.deepEqual([0, 1, 2, 3].map(I.stackName), ["s0", "s1", "s2", "full"]);
+  });
+  test("the trailer finds a stack that still lacks its load, also when the card was seen that morning", () => {
+    const st = {}, seen = (phase) => { const p = I.plan(ctx({ ...second, phase }), st); if (p.grow) st.stage = p.stage + 1; return p; };
+    seen("dawn"); seen("morning"); seen("morning");
+    const p = seen("afternoon");
+    assert.deepEqual([I.sequenceOf(p), p.stack], ["trailer", "s2"]);
+    const after = I.plan(ctx({ ...second, phase: "afternoon" }), { stage: 3, tipped: true });
+    assert.deepEqual([I.sequenceOf(after), after.stack, after.grow], ["carry", "full", false]);
   });
   test("the children: a hut in the afternoon, then their own fire once the stack is lit, never before", () => {
     assert.deepEqual(cells().map((p) => p.kid), ["none", "none", "none", "hut1", "none", "none"]);
     assert.equal(I.plan(ctx(), { hut: true }).kid, "hut2");
     assert.equal(I.plan(ctx(eve), { lit: true }).kid, "fire");
-    assert.equal(I.plan(ctx(eve), { lit: true, potato: true }).kid, "potato");
     for (const p of [...cells(first), ...cells(second)]) assert.equal(p.kid, "none");
   });
-  test("after two turns by the fire the stack is a red heap", () => {
+  test("the stack burns on turn after turn, at dusk however long; it sinks at the end of a turn late in the dark, and stays a red heap", () => {
+    const at = (st, phase = "night") => I.plan(ctx({ ...eve, phase }), { lit: true, ...st });
+    for (const rounds of [0, 1, 2, 3, 50, 300]) for (const phase of ["dusk", "night"]) assert.deepEqual([at({ rounds }, phase).stack, at({ rounds }, phase).kid, at({ rounds }, phase).sink], ["flames", "fire", false], `${phase} ${rounds}`);
+    assert.equal(at({ old: true }, "dusk").sink, false, "never at dusk");
+    assert.deepEqual([at({ old: true }).sink, at({ old: true }).stack], [true, "flames"], "burning until that turn ends");
+    const down = at({ old: true, down: true });
+    assert.deepEqual([down.scene, down.stack, down.kid, down.sink, down.roast], ["round", "heap", "embers", false, false]);
+    assert.ok(I.SINK_AFTER >= 36e5, "an hour of the dark at least");
+  });
+  test("the children's fire is fed again between the potatoes", () => {
     const at = (rounds) => I.plan(ctx(eve), { lit: true, rounds });
-    assert.deepEqual([0, 1, 2, 3].map((n) => at(n).stack), ["flames", "flames", "heap", "heap"]);
-    assert.equal(at(2).kid, "embers");
-    assert.equal(I.HEAP_AFTER, 2);
+    assert.deepEqual([0, 1, 2, 3].map((n) => at(n).roast), [true, false, true, false]);
+    assert.ok([0, 1, 2, 3].every((n) => at(n).kid === "fire"));
+  });
+  test("what has burned does not come back: a heap after a storm, a fallen stack after rain", () => {
+    for (const phase of ["dusk", "night"]) for (const f of Object.keys(FAMILIES)) {
+      const p = I.plan(ctx({ ...eve, phase, family: f, condition: FAMILIES[f] }), { lit: true, down: true, rounds: 1 });
+      assert.deepEqual([p.stack, p.kid], ["heap", "embers"], `${phase} ${f}`);
+    }
+    assert.equal(I.plan(ctx(eve), { lit: true, fell: true }).stack, "fell");
+    assert.equal(I.plan(ctx({ ...eve, family: "rain", condition: "rainy" }), { lit: true, fell: true }).stack, "low");
+  });
+  test("in a storm or wild weather nobody builds or carries wood by day: two stand by and go home, the hut left as it is", () => {
+    for (const f of ["storm", "exceptional"]) for (const phase of ["dawn", "morning", "afternoon"]) {
+      const w = { family: f, condition: FAMILIES[f], phase };
+      for (const part of [first, second, {}]) assert.equal(I.sequenceOf(I.plan(ctx({ ...part, ...w }))), "held", `${f} ${phase}`);
+      if (phase === "afternoon") assert.deepEqual([{}, { hut: true }].map((st) => I.plan(ctx(w), st).kid), ["none", "hut2"]);
+    }
   });
   test("a storm, strong wind or wild weather keeps the stack unlit; a lit one sinks to embers", () => {
     const rough = [{ family: "storm", condition: "lightning-rainy" }, { family: "exceptional", condition: "exceptional" }, { family: "clear", condition: "windy" }, { family: "cloudy", condition: "windy-variant" }];
     for (const w of rough) for (const phase of ["dusk", "night"]) {
       const p = I.plan(ctx({ ...eve, ...w, phase }));
       assert.deepEqual([p.scene, p.opener, p.stack, p.kid], ["held", undefined, "full", "none"], w.condition);
-      assert.equal(I.plan(ctx({ ...eve, ...w, phase }), { lit: true }).stack, "heap", w.condition);
+      const lit = I.plan(ctx({ ...eve, ...w, phase }), { lit: true });
+      assert.deepEqual([lit.scene, lit.stack, lit.kid], ["held", "heap", "embers"], w.condition);
     }
     for (const f of ["clear", "partly", "cloudy", "rain", "snow", "fog"]) assert.equal(I.plan(ctx({ ...eve, family: f, condition: FAMILIES[f] })).opener, "lighting", f);
   });
@@ -108,7 +140,7 @@ describe("the story", () => {
     assert.equal(I.plan(ctx({ ...eve, family: "rain", condition: "rainy" })).more, false);
   });
   test("every weather, band and time of day has a written scene and a stack state", () => {
-    for (const part of [first, second, {}]) for (const [f, cond] of Object.entries(FAMILIES)) for (const band of BANDS) for (const st of [{}, { stage: 3, tipped: true, hut: true, lit: true, potato: true, rounds: 3 }]) for (const p of cells({ ...part, family: f, condition: cond, band }, st)) {
+    for (const part of [first, second, {}]) for (const [f, cond] of Object.entries(FAMILIES)) for (const band of BANDS) for (const st of [{}, { stage: 3, tipped: true, hut: true, lit: true, rounds: 3 }, { lit: true, fell: true, old: true }, { lit: true, down: true }]) for (const p of cells({ ...part, family: f, condition: cond, band }, st)) {
       assert.ok(I.SCENES[I.sequenceOf(p)], `${f} ${band}`);
       assert.ok(I.STATES[p.stack] != null, `${f} ${band}: ${p.stack}`);
     }
@@ -134,8 +166,18 @@ describe("the pictures", () => {
   });
   test("only the fires hold fire colours: the unlit stack, the hut and the people none", () => {
     const lit = (f) => /[EF]/.test(f.join(""));
-    assert.deepEqual(FR("stack").map(lit), [false, false, false, false, true, true, true, true, true, true]);
+    assert.deepEqual(FR("stack").map(lit), [false, false, false, false, true, true, true, true, true, true, true]);
     for (const n of ["hut", "bundle", "pallet", "potato", "trailer", "village", "grass", ...Object.keys(I.PEOPLE)]) assert.ok(!FR(n).some(lit), n);
+  });
+  test("in rain the stack has fallen in, and its flames stand out over the wood", () => {
+    const top = (f, re) => f.findIndex((r) => re.test(r)), fs = FR("stack");
+    for (const k of [I.STATES.low, I.STATES.fell]) {
+      const wood = top(fs[k], /[ckat]/), flame = top(fs[k], /[EF]/);
+      assert.ok(wood >= top(fs[3], /[ckat]/) + 10, `${k}: lower, ${wood}`);
+      assert.ok(flame <= wood - 6, `${k}: flames over the wood, ${flame} against ${wood}`);
+    }
+    const lit = (f) => f.join("").replace(/[^EF]/g, "").length;
+    assert.ok(lit(fs[I.STATES.low]) < lit(fs[I.STATES.fell]));
   });
   test("the burning frames differ only a little from one another, so the fire stands steady", () => {
     const fs = FR("stack"), all = fs[5].join("").replace(/\./g, "").length;
