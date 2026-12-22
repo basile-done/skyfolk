@@ -4,11 +4,13 @@
 // straw hat. The green is one decoration on a card: the pile, the fire, the
 // ring of dancers, the ash ring, the garden and the door. Everyone who walks
 // (bundles, the lighting, the jump, herbs, ashes) is an actor on that card's
-// top. The ring is drawn inside the decoration so that dancers pass behind
-// and in front of the fire: each dancer and each pair of joined hands has a
-// copy behind the fire and one in front, and only the one on its side of the
-// ring is shown. No saint, priest or blessing is drawn; nothing is ever on
-// the fire, and the jump is over low embers only.
+// top, or on the green at the fire's own level for the jump. The ring is
+// drawn inside the decoration, seen from a little above and deep enough that
+// the dancers at the back stand clear above the flames and those in front
+// clear below them: nobody ever overlaps the fire. No saint, priest or
+// blessing is drawn; nobody is ever on the fire, and the jump is over low
+// embers only. What the date has seen (how high the pile is, the fire lit or
+// burned down, the bunch hung) is kept from one window to the next.
 
 // ---- art
 const SJ = {
@@ -19,7 +21,7 @@ const SJ = {
   m: "#6fae45", z: "#d9ccb0", Z: "#b7a98c", // leaves, wall stone and its shade
   x: "#8c8880", X: "#b9b4ab", // ash
 };
-const W0 = 14, H0 = 20;
+const W0 = 14, H0 = 17;
 // One villager, facing right: H hair, J top, L skirt or trousers, Y hat,
 // B its band. o: skirt, hat, plait, arm, legs.
 function person(o) {
@@ -33,17 +35,17 @@ function person(o) {
   if (o.hat) { H(5, 8, y - 2, "Y"); H(4, 9, y - 1, "B"); H(2, 11, y, "Y"); }
   // body
   const t = 7 + top;
-  for (let k = 0; k < 5; k++) H(4, 9, t + k, "J");
-  const hem = t + 5;
-  if (o.skirt) { H(4, 9, hem, "L"); H(3, 10, hem + 1, "L"); H(3, 10, hem + 2, "L"); if (!top) H(2, 11, hem + 3, "L"); } else { H(4, 9, hem, "L"); H(4, 9, hem + 1, "L"); }
-  const ly = o.skirt ? 16 : 14, F = H0 - 1;
+  for (let k = 0; k < 4; k++) H(4, 9, t + k, "J");
+  const hem = t + 4;
+  H(4, 9, hem, "L");
+  if (o.skirt && !top) { H(3, 10, hem + 1, "L"); H(2, 11, hem + 2, "L"); }
+  const ly = o.skirt ? 14 : 12, F = H0 - 1;
   const leg = (a, b, sh) => { for (let k = ly; k < F; k++) { const f = (k - ly + 1) / (F - ly + 1); H(5 + Math.round(a * f), 6 + Math.round(a * f), k, o.skirt ? "s" : "L"); H(8 + Math.round(b * f), 8 + Math.round(b * f), k, o.skirt ? "s" : "L"); } if (sh) { H(5 + a, 7 + a, F, "k"); H(8 + b, 9 + b, F, "k"); } };
   if (o.legs === "tuck") { // a leap: one leg reaching forward, one trailing
-    const c = o.skirt ? "s" : "L", y0 = o.skirt ? 16 : 14;
-    if (!o.skirt) { H(4, 5, 14, c); H(8, 9, 14, c); P(3, 15, c); P(10, 15, c); }
-    P(4, y0, c); P(3, y0 + 1, c); H(1, 2, y0 + 1, "k"); H(9, 11, y0 === 16 ? 16 : 15, c); H(12, 13, y0 === 16 ? 16 : 15, "k");
-  }
-  else if (o.legs === "crouch") { H(3, 11, 17, "L"); H(3, 11, 18, "L"); H(3, 5, 19, "k"); H(9, 11, 19, "k"); }
+    const c = o.skirt ? "s" : "L", y0 = o.skirt ? 14 : 12, y1 = o.skirt ? 14 : 13;
+    if (!o.skirt) { H(4, 5, 12, c); H(8, 9, 12, c); P(3, 13, c); P(10, 13, c); }
+    P(4, y0, c); P(3, y0 + 1, c); H(1, 2, y0 + 1, "k"); H(9, 11, y1, c); H(12, 13, y1, "k");
+  } else if (o.legs === "crouch") { H(3, 11, F - 1, "L"); H(3, 5, F, "k"); H(9, 11, F, "k"); }
   else { const [a, b] = o.legs || [0, 0]; leg(a, b, true); }
   // arms
   const s = t + 1;
@@ -51,19 +53,28 @@ function person(o) {
     case "up": P(10, s, "J"); P(3, s, "J"); for (let k = s - 1; k >= s - 5; k--) { P(11, k, "s"); P(2, k, "s"); } break;
     case "carry": P(10, s + 1, "J"); H(10, 12, s + 2, "s"); break;
     case "fwd": P(10, s, "J"); H(11, 12, s, "s"); P(13, s - 1, "s"); break;
+    case "hang": P(10, s, "J"); P(11, s - 1, "s"); P(12, s - 2, "s"); P(13, s - 3, "s"); P(3, s, "J"); P(3, s + 2, "s"); break;
+    // hand in hand: the one in front gives the hand back, the one behind reaches forward
+    case "lead": P(3, s, "J"); H(0, 2, s + 1, "s"); P(10, s, "J"); for (let k = 1; k <= 3; k++) P(11, s - k, "s"); break;
+    case "led": P(10, s, "J"); H(11, 13, s + 1, "s"); P(3, s, "J"); for (let k = 1; k <= 3; k++) P(2, s - k, "s"); break;
     case "low": P(10, s + 1, "J"); P(11, s + 2, "s"); P(12, s + 3, "s"); P(12, s + 4, "s"); break;
     case "swing": P(10, s, "J"); P(11, s + 1, "s"); P(11, s + 2, "s"); P(3, s, "J"); P(2, s + 2, "s"); break;
     default: P(10, s, "J"); P(10, s + 1, "s"); P(10, s + 2, "s"); P(3, s, "J"); P(3, s + 2, "s");
   }
   return out(g);
 }
-// Frames: walk 0-3, jump 4, stand 5, arms up 6, carry 7-8, crouch 9, reach 10.
-const F = { jump: 4, stand: 5, up: 6, carry: 7, crouch: 9, reach: 10 };
+// Frames: walk 0-3, jump 4, stand 5, arms up 6, carry 7-8, crouch 9, reach 10,
+// an armful held 11, a hand up to hang something 12; the couple, one in front
+// (lead) and one behind (led): running 13-14 and 15-16, leaping 17 and 18,
+// standing 19 and 20.
+const F = { jump: 4, stand: 5, up: 6, carry: 7, crouch: 9, reach: 10, hold: 11, hang: 12, run: { lead: 13, led: 15 }, leap: { lead: 17, led: 18 }, pair: { lead: 19, led: 20 } };
 function framesOf(o) {
-  const w = [{ legs: [-2, 2], arm: "swing" }, {}, { legs: [2, -2], arm: "swing" }, {}];
-  return [...w, { legs: "tuck", arm: "up" }, {}, { arm: "up" }, { legs: [-2, 2], arm: "carry" }, { legs: [2, -2], arm: "carry" }, { low: 4, legs: "crouch", arm: "low" }, { arm: "fwd" }].map((p) => person({ ...o, ...p }));
+  const a = [-2, 2], b = [2, -2];
+  const w = [{ legs: a, arm: "swing" }, {}, { legs: b, arm: "swing" }, {}, { legs: "tuck", arm: "up" }, {}, { arm: "up" }, { legs: a, arm: "carry" }, { legs: b, arm: "carry" }, { low: 3, legs: "crouch", arm: "low" }, { arm: "fwd" }, { arm: "carry" }, { arm: "hang" },
+    { legs: a, arm: "lead" }, { legs: b, arm: "lead" }, { legs: a, arm: "led" }, { legs: b, arm: "led" }, { legs: "tuck", arm: "lead" }, { legs: "tuck", arm: "led" }, { arm: "lead" }, { arm: "led" }];
+  return w.map((p) => person({ ...o, ...p }));
 }
-// A ring dancer, 16 × 20, seen from the front (face) or the back (hair),
+// A ring dancer, 16 × 17, seen from the front (face) or the back (hair),
 // arms down and out to the two hands at x 0 and 15; two steps.
 function dancer(o, back, step) {
   const g = grid(16, H0), [P, H] = pen(g);
@@ -72,11 +83,12 @@ function dancer(o, back, step) {
   if (!back) { P(6, 4, "k"); P(9, 4, "k"); H(7, 8, 6, "s"); } else H(7, 8, 6, "H");
   if (o.plait) { if (back) for (let y = 7; y <= 10; y++) P(8, y, "H"); else { P(5, 6, "H"); P(5, 7, "H"); } }
   if (o.hat) { H(6, 9, 0, "Y"); H(5, 10, 1, "B"); H(3, 12, 2, "Y"); }
-  for (let y = 7; y <= 11; y++) H(5, 10, y, "J");
+  for (let y = 7; y <= 10; y++) H(5, 10, y, "J");
   for (const [x, y] of [[4, 8], [3, 9], [2, 10]]) { P(x, y, "J"); P(15 - x, y, "J"); }
   P(1, 11, "s"); P(14, 11, "s"); P(0, 11, "s"); P(15, 11, "s");
-  if (o.skirt) { H(5, 10, 12, "L"); H(4, 11, 13, "L"); H(4, 11, 14, "L"); H(3, 12, 15, "L"); } else { for (let y = 12; y <= 14; y++) H(5, 10, y, "L"); }
-  const top = o.skirt ? 16 : 15, leg = (x, up) => { for (let y = top; y < H0 - 1 - up; y++) H(x, x + 1, y, o.skirt ? "s" : "L"); H(x, x + 1, H0 - 1 - up, "k"); };
+  H(5, 10, 11, "L");
+  if (o.skirt) { H(4, 11, 12, "L"); H(3, 12, 13, "L"); } else H(5, 10, 12, "L");
+  const top = o.skirt ? 14 : 13, leg = (x, up) => { for (let y = top; y < H0 - 1 - up; y++) H(x, x + 1, y, o.skirt ? "s" : "L"); H(x, x + 1, H0 - 1 - up, "k"); };
   leg(5, step ? 1 : 0); leg(9, step ? 0 : 1);
   return out(g);
 }
@@ -105,11 +117,11 @@ const ALL_WALK = framesOf({ hat: true, skirt: true });
 
 // A fagot: a tied bundle of sticks, 13 × 5.
 const BUNDLE = ["..ttqtttqtt..", "tqtttqttttqtt", "qqtqrqqqtrqqq", "tttqrtttqrttq", ".qtt..qtt.qt."];
-// The pile, 30 × 32: rows of fagots and long poles leaning to the middle.
-// stage 1-3: it grows; 4: the last bundle on top.
-const PW = 30, PHG = 32;
-function pileArt(stage) {
-  const g = grid(PW, PHG), heights = [0, 11, 19, 26, 26], h = heights[stage];
+// The pile, 30 × 32: rows of fagots and long poles leaning to the middle. It
+// grows with every bundle (levels 1-8); 9: the last bundle on top.
+const PW = 30, PHG = 32, PILE_ROWS = [8, 11, 13, 16, 18, 21, 23, 26, 26], CROWNED = 9;
+function pileArt(level) {
+  const g = grid(PW, PHG), h = PILE_ROWS[level - 1];
   for (let y = PHG - 1; y >= PHG - h; y--) {
     const half = Math.round(3 + 11 * (y - (PHG - 27)) / 26);
     for (let x = 15 - half; x <= 14 + half; x++) {
@@ -117,75 +129,98 @@ function pileArt(stage) {
       px(g, x, y, band === 4 ? "q" : (x + Math.floor((PHG - 1 - y) / 5) * 3) % 7 === 0 ? "r" : (x * 3 + y) % 5 === 0 ? "q" : "t");
     }
   }
-  if (stage >= 2) for (const [x0, x1] of [[2, 14], [27, 15], [8, 16]]) line(g, x0, PHG - 1, x1, PHG - h - 2, "a");
-  if (stage === 4) {
+  if (level >= 4) for (const [x0, x1] of [[2, 14], [27, 15], [8, 16]]) line(g, x0, PHG - 1, x1, PHG - h - 2, "a");
+  if (level === CROWNED) {
     const y0 = PHG - h - 5;
     BUNDLE.forEach((r, i) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, 8 + x, y0 + i, ch); }));
   }
   return out(g);
 }
-const PILE = [pileArt(1), pileArt(2), pileArt(3), pileArt(4)];
-// The fire, 22 × 30: two shapes of the same small flames over crossed logs.
-// lean -1/0/1: the wind.
-const TONGUES = [[[5, 12, 3], [11, 2, 5], [17, 9, 3], [8, 7, 2]], [[4, 9, 3], [11, 3, 5], [16, 13, 3], [14, 7, 2]]];
-function flame(k, lean, low) {
-  const g = grid(22, 30), base = 27;
-  for (const [cx, top0, w] of TONGUES[k]) {
-    const top = low ? base - Math.round((base - top0) * 0.45) : top0;
-    for (let y = top; y <= base; y++) {
-      const t = (y - top) / (base - top || 1), half = Math.max(0, Math.round(w * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.05))));
-      const mid = cx + Math.round(lean * (1 - t) * 4);
-      for (let x = mid - half; x <= mid + half; x++) px(g, x, y, t > 0.55 && Math.abs(x - mid) < half - 0.4 ? "F" : t > 0.8 ? "R" : "E");
-    }
+const PILE = PILE_ROWS.map((_, i) => pileArt(i + 1));
+// One tongue of flame on grid g: its foot at (cx, base), its tip on row top,
+// w cells to each side at the widest; lean: how far the wind carries the tip.
+function tongue(g, cx, base, top, w, lean) {
+  for (let y = top; y <= base; y++) {
+    const t = (y - top) / (base - top || 1), half = Math.max(0, Math.round(w * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.05)))), mid = cx + Math.round(lean * (1 - t));
+    for (let x = mid - half; x <= mid + half; x++) px(g, x, y, t > 0.55 && Math.abs(x - mid) < half - 0.4 ? "F" : t > 0.8 ? "R" : "E");
   }
-  line(g, 2, 25, 19, 29, "q"); line(g, 2, 29, 19, 25, "a"); line(g, 1, 28, 20, 28, "q");
+}
+// The fire of the ring, 15 × 12: small flames over crossed logs, in two
+// mirrored shapes, so that the light holds steady as they take turns.
+// Frames 0-3 and 4-7: upright, blown to the right, low (rain), small (heat).
+const TONGUES = [[3, 5, 2], [7, 0, 2], [11, 3, 2]], LOOK = { up: 0, wind: 1, low: 2, small: 3 };
+function flame(mirrored, lean, size) {
+  const g = grid(15, 12), base = 10;
+  for (const [cx, top, w] of TONGUES) tongue(g, mirrored ? 14 - cx : cx, base, base - Math.round((base - top) * size), w, lean);
+  line(g, 1, 9, 13, 11, "q"); line(g, 1, 11, 13, 9, "a"); hl(g, 1, 13, 11, "q");
   return out(g);
 }
-const FIRE = [0, 1].flatMap((k) => [flame(k, 0), flame(k, -1), flame(k, 1), flame(k, 0, true)]);
-// Low embers, 22 × 7, and the grey ring they leave, 34 × 9.
+const FIRE = [false, true].flatMap((m) => [flame(m, 0, 1), flame(m, 3, 1), flame(m, 0, 0.45), flame(m, 0, 0.8)]);
+// The pile alight, the wood still in the picture: 1 the first small flame at
+// the foot she lit (on the left; mirrored when she comes from the right),
+// 2 along the foot, 3 all over. Two shapes, for each lean of the wind.
+const BURNS = [
+  [[[4, 25, 2]], [[5, 25, 2]]],
+  [[[5, 19, 3], [13, 23, 2], [22, 25, 2]], [[5, 21, 3], [13, 21, 2], [22, 24, 2]]],
+  [[[5, 15, 3], [11, 7, 2], [18, 3, 3], [24, 17, 2]], [[24, 15, 3], [18, 7, 2], [11, 3, 3], [5, 17, 2]]],
+];
+const LEANS = [0, 4, -4];
+const BURN = [0, 1].flatMap((k) => BURNS.flatMap((shapes) => LEANS.map((lean) => {
+  const g = pileArt(CROWNED).map((r) => [...r]);
+  for (const [cx, top, w] of shapes[k]) tongue(g, cx, PHG - 1, top, w, lean);
+  return out(g);
+})));
+const burnFrame = (stage, lean) => (stage - 1) * 3 + LEANS.indexOf(lean);
+// Low embers, 14 × 4, and the grey ring they leave, 20 × 7: soft ash inside a
+// thin scorched rim with gaps.
 const EMBERS = (() => {
-  const g = grid(22, 7);
-  for (let y = 2; y < 7; y++) for (let x = 0; x < 22; x++) {
-    if (Math.abs(x - 10.5) > 5 + (y - 2) * 1.6) continue;
-    px(g, x, y, (x * 7 + y * 5) % 9 === 0 ? "F" : (x * 3 + y * 7) % 4 === 0 ? "E" : (x + y) % 3 ? "q" : "R");
-  }
+  const g = grid(14, 4);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 14; x++) if (Math.abs(x - 6.5) <= 4 + y) px(g, x, y, (x * 7 + y * 5) % 9 === 0 ? "F" : (x * 3 + y * 7) % 4 === 0 ? "E" : (x + y) % 3 ? "q" : "R");
   return out(g);
 })();
 const ASH = (() => {
-  const g = grid(34, 9);
-  for (let y = 0; y < 9; y++) for (let x = 0; x < 34; x++) {
-    const d = ((x - 16.5) / 16.5) ** 2 + ((y - 4) / 4.2) ** 2;
-    if (d > 1) continue;
-    // a dark scorched rim, soft grey ash inside, a few charred ends
-    px(g, x, y, d > 0.6 ? "k" : d > 0.4 ? "x" : "X");
+  const g = grid(22, 8);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 22; x++) {
+    const d = ((x - 10.5) / 10.8) ** 2 + ((y - 3.5) / 3.8) ** 2;
+    if (d <= 1) px(g, x, y, d > 0.72 ? ((x * 5 + y * 3) % 7 < 4 ? "q" : "x") : (x * 3 + y * 5) % 7 < 2 ? "x" : "X");
   }
-  for (const [x, y] of [[9, 3], [10, 3], [11, 4], [19, 5], [20, 5], [21, 4], [15, 6], [23, 3], [14, 2]]) px(g, x, y, "q");
+  for (const [x, y] of [[6, 3], [7, 3], [13, 5], [14, 4], [10, 2]]) px(g, x, y, "k");
   return out(g);
 })();
-// A small wooden bowl heaped with ash.
-const BOWL = ["..xXXx..", ".XxXXxX.", "tttttttt", ".qqqqqq.", "..qqqq.."];
-// Canvas over the pile (dusk, rain) and a canvas roof on two posts (night, rain).
+// A small wooden bowl heaped with ash (0) that empties (3), and a pinch of it.
+const BOWL = [["..xXXx..", ".XxXXxX."], ["........", ".XxXXxX."], ["........", "..xXXx.."], ["........", "........"]].map((top) => [...top, "tttttttt", ".qqqqqq.", "..qqqq.."]);
+const PINCH = ["Xx.", "xXx", ".X."];
+// Canvas over the pile (dusk, rain), and a low strip of it on two posts over
+// the low fire (night, rain).
 const TARP = (() => {
   const g = grid(34, 33);
   for (let y = 0; y < 33; y++) { const half = Math.round(4 + 13 * Math.sqrt(y / 32)); for (let x = 17 - half; x < 17 + half; x++) px(g, x, y, (x + y * 2) % 9 === 0 || y > 30 ? "p" : "c"); }
   return out(g);
 })();
 const ROOF = (() => {
-  const g = grid(48, 34);
-  for (let y = 0; y < 6; y++) for (let x = 6 - y; x < 42 + y; x++) px(g, x, y, y === 5 ? "p" : "c");
-  for (const x of [1, 46]) for (let y = 6; y < 34; y++) px(g, x, y, "a");
+  const g = grid(24, 14);
+  for (let y = 0; y < 4; y++) hl(g, 3 - y, 20 + y, y, y === 3 ? "p" : "c");
+  for (const x of [1, 22]) for (let y = 4; y < 14; y++) px(g, x, y, "a");
   return out(g);
 })();
-// Herbs in the grass (yellow and white flowers), the tied bunch, the garden
-// bed (two rows of greens in soil) and a house door in a stone front.
-const TUFT = [".y.....n..", "yey...nen.", ".y..y..n..", ".e.yey.e..", "..e.y..e.y", "m.e.e.meye", "mm.eeem.e.", ".mmeeemem.", "..mmmmmm.."];
-const BUNCH = [".y.n.y.", "ynyeyny", ".eeyee.", "..eee..", "..rrr..", "..eee..", "..e.e.."];
-const BED = (() => {
-  const g = grid(30, 11);
-  for (let y = 6; y < 11; y++) for (let x = 0; x < 30; x++) px(g, x, y, y % 2 ? "a" : "q");
-  for (let k = 0; k < 6; k++) { const x = 2 + k * 5; [".mm.", "mmem", "emme"].forEach((r, i) => [...r].forEach((ch, d) => { if (ch !== ".") px(g, x + d, 4 + i - (k % 2), ch); })); }
+// Herbs in the grass (yellow and white flowers; 1: after the picking), the
+// bunch as it grows in the hand (0-2, loose stems) and tied (3), the garden
+// bed (two rows of greens in soil; 1-3: grey with ash, a third at a time) and
+// a house door in a stone front.
+const TUFT = [[".y.....n..", "yey...nen.", ".y..y..n..", ".e.yey.e..", "..e.y..e.y", "m.e.e.meye", "mm.eeem.e.", ".mmeeemem.", "..mmmmmm.."],
+  ["..........", "..........", "..........", "....y.....", "...yey....", "m...e.m...", "mm.eeem.m.", ".mmeeemem.", "..mmmmmm.."]];
+const BUNCH = [
+  [".........", "....y....", "...yey...", "....e....", "....e....", "....ee...", "....e....", "....e...."],
+  ["..y......", ".yey..n..", "..e..nyn.", "..e...e..", "...e.e...", "...eee...", "....e....", "...e.e..."],
+  ["..y...n..", ".yey.nyn.", "..e.y.e.y", "n.eyeyeye", "nye.y.ey.", ".ee.eee..", "..eeee...", ".e..e..e."],
+  ["..y..n...", ".yeynyny.", "nyeyeeyey", ".eeyeyee.", "..eeeee..", "...rrr...", "...eee...", "..e.e.e.."],
+];
+const BED = [0, 1, 2, 3].map((ashed) => {
+  const g = grid(26, 11);
+  for (let y = 6; y < 11; y++) for (let x = 0; x < 26; x++) px(g, x, y, x < ashed * 9 && (x * 7 + y * y * 3) % 5 < 3 ? (x + y) % 2 ? "X" : "x" : y % 2 ? "a" : "q");
+  for (let k = 0; k < 5; k++) { const x = 1 + k * 5; [".mm.", "mmem", "emme"].forEach((r, i) => [...r].forEach((ch, d) => { if (ch !== ".") px(g, x + d, 4 + i - (k % 2), ashed * 9 > x + 4 && ch === "m" && (d + i) % 3 === 0 ? "X" : ch); })); }
   return out(g);
-})();
+});
 const DOOR = (() => {
   const g = grid(26, 34);
   for (let y = 7; y < 34; y++) for (let x = 2; x < 24; x++) px(g, x, y, (y % 4 === 0 || (x + (y >> 2) * 3) % 7 === 0) ? "Z" : "z");
@@ -195,7 +230,8 @@ const DOOR = (() => {
   return out(g);
 })();
 const NOTE = ["..kk.", "..k.k", "..k..", "kkk..", "kkk.."];
-const SPILL = ["q.......", ".q......", "..q.....", "...q....", "....q...", ".....R..", ".....EF.", "......F."];
+const SPILL = [".......F.", ".......EF", "..qqqqqRE", "qq......."];
+const LANTERN = [".k.", "kkk", "yFy", "yyy", "kkk"];
 
 const sj = (frames, o = {}) => ({ frames, pal: SJ, ...o });
 const over = (frames) => sj(frames, { ring: false });
@@ -205,8 +241,8 @@ const ART = {
   snow: over(snowTop(ALL_WALK, { rel: true })), shades: over(shadesOn(ALL_WALK, shadesAt([9], true))), hood: over(HOOD(ALL_WALK)),
   ...Object.fromEntries(CAST.map((p) => [`${p.id}Hood`, over(HOOD(RAW[p.id]))])),
   ...Object.fromEntries(CAST.map((p) => [`${p.id}Snow`, over(snowTop(DANCE[p.id], { rel: true }))])),
-  bundle: sj([BUNDLE]), pile: sj(PILE), pileSnow: over(snowTop(PILE, { rel: true, maxRow: 12 })), fire: sj(FIRE), embers: sj([EMBERS]), ash: sj([ASH]),
-  tarp: sj([TARP]), roof: sj([ROOF]), tuft: sj([TUFT]), bunch: sj([BUNCH]), bowl: sj([BOWL]), bed: sj([BED]), door: sj([DOOR]), note: sj([NOTE], { scale: 2 }), spill: sj([SPILL]),
+  bundle: sj([BUNDLE]), pile: sj(PILE), pileSnow: over(snowTop(PILE, { rel: true, maxRow: 12 })), fire: sj(FIRE), burn: sj(BURN), embers: sj([EMBERS]), ash: over([ASH]),
+  tarp: sj([TARP]), roof: sj([ROOF]), tuft: sj(TUFT), bunch: sj(BUNCH), bowl: sj(BOWL), pinch: over([PINCH]), lantern: sj([LANTERN]), bed: sj(BED), door: sj([DOOR]), note: sj([NOTE], { scale: 2 }), spill: sj([SPILL]),
 };
 const sprites = lazyArt(ART);
 
@@ -219,31 +255,50 @@ function sceneOf(ctx) {
   if (!ctx.dayIndex) return ["stands", "crown", "crown", "crown", "light", "dance"][c];
   return ["embers", "herbs", "ashes", "door", "door", "door"][c];
 }
+// How high the pile stands as this part of the day begins and how far it
+// grows in it: [from, to], never lower than the part of the day before.
+function pileAt(ctx) {
+  const c = cell(ctx);
+  if (ctx.part === "lead") return [[1, 1], [1, 3], [3, 5], [5, 7], [7, 8], [8, 8]][c];
+  return ctx.dayIndex || c > 3 ? [CROWNED, CROWNED] : c ? [8, CROWNED] : [8, 8];
+}
 // The story's choices for one sequence.
 function plan(ctx) {
   const scene = sceneOf(ctx), wet = ctx.family === "rain" || ctx.family === "storm", wind = windOf(ctx) >= 2;
   const hot = ctx.band === "hot", fog = ctx.family === "fog";
   return {
     scene, wet, storm: WILD(ctx.family), snow: ctx.family === "snow", hot, cold: ctx.band === "freezing" || ctx.band === "cold", wind, fog,
-    // the pile is kept under canvas until the evening; in the night the fire burns low under a canvas roof
-    cover: wet && scene === "light", roof: wet && scene === "dance",
-    lamps: lampsLit(ctx), glow: fog ? 96 : hot ? 64 : 82, revMs: hot ? 24000 : ctx.family === "storm" ? 11000 : 17000,
-    dancers: wind ? 5 : 8, water: ctx.family === "snow" || ctx.band === "freezing" ? "frost" : wet ? "rain" : "dew",
-    // the pile as the sequence starts: stage 1-4
-    stage: { watch: 2, gather: ctx.phase === "dawn" ? 1 : 2, stands: 4, crown: 3, light: 4 }[scene] || 4,
+    // the pile is kept under canvas until the evening; in the night the fire burns low under a strip of canvas
+    cover: wet && scene === "light", roof: wet && scene === "dance", fire: wet ? "low" : wind ? "wind" : hot ? "small" : "up",
+    lamps: lampsLit(ctx), glow: wet ? 52 : fog ? 92 : hot ? 56 : 72, revMs: hot ? 24000 : ctx.family === "storm" ? 11000 : 17000,
+    water: ctx.family === "snow" || ctx.band === "freezing" ? "frost" : wet ? "rain" : "dew",
+    pile: pileAt(ctx),
   };
 }
+
+// ---- the green: one decoration
+const H = 116, SINK = 4, GROUND = H - SINK; // GROUND: the card's top edge in the box
+// The ring's middle, how deep it is, and the line the fire stands on: a
+// dancer is 38 px tall, so at the back the feet stay above the flames' tips
+// and in front the head stays below the fire's foot.
+const RY = 36, CY = GROUND - RY, HEARTH = CY - 4;
+const UP = GROUND - HEARTH; // how far the fire's line lies above the card's top
+// Where the fire stands: in the middle, a little to leeward in wind.
+const fireX = (w, p) => Math.round(w / 2) + (p.wind && w > 170 ? 18 : 0);
+const ringRx = (w, p) => (p && p.wind ? fireX(w, p) - 20 : Math.min(70, (w - 44) / 2));
+const dancersOf = (w, p) => (!p.wind ? 8 : w > 170 ? 4 : 3);
 
 // ---- the ring (pure)
 // Where dancer i of n stands at angle turn: around an ellipse rx × ry, the
 // front half (y > 0) nearer the viewer. Without wind a closed ring; with wind
 // an open curve on the windward side (dir: the way the flames lean), swaying.
+// The hop is still where a dancer passes behind or in front of the fire.
 function ringSpot(i, n, turn, rx, ry, dir = 0) {
-  const a = dir ? (dir > 0 ? Math.PI : 0) + ((i - (n - 1) / 2) * 40 * Math.PI) / 180 + 0.14 * Math.sin(turn) : turn + (2 * Math.PI * i) / n;
-  const s = Math.sin(a);
-  return { x: rx * Math.cos(a), y: ry * s, front: s >= 0, hop: -2 * Math.abs(Math.sin(4 * turn + i)) };
+  const a = dir ? (dir > 0 ? Math.PI : 0) + ((i - (n - 1) / 2) * 33 * Math.PI) / 180 + 0.1 * Math.sin(turn) : turn + (2 * Math.PI * i) / n;
+  const s = Math.sin(a), c = Math.cos(a);
+  return { x: rx * c, y: ry * s, front: s >= 0, hop: -2 * Math.abs(Math.sin(4 * turn + i)) * c * c };
 }
-const HANDS = { x: 14, y: -17 }; // a dancer's hands from the feet (px)
+const HANDS = { x: 14, y: -11 }; // a dancer's hands from the feet (px)
 // The link between the hands of two neighbours: from a to b → { x, y, len, deg }.
 function handLink(a, b) {
   const s = Math.max(-1, Math.min(1, (b.x - a.x) / (2 * HANDS.x)));
@@ -251,16 +306,13 @@ function handLink(a, b) {
   return { x: x0, y: y0, len: Math.hypot(x1 - x0, y1 - y0), deg: (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI, front: a.y + b.y >= 0 };
 }
 
-// ---- the green: one decoration
-const H = 92, SINK = 4, GROUND = H - SINK; // GROUND: the card's top edge in the box
-const ringRx = (w) => Math.min(70, (w - 44) / 2);
-const RY = 17, CY = 66;
 const pos = (x, y, inner, cls = "", style = "") => `<div${cls ? ` class="${cls}"` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;${style}">${inner}</div>`;
 const at = (sp, cx, foot, f = 0, o) => frameHtml(sp, f, cx - sp.w / 2, foot - sp.h, o);
 const grass = (w, top, height) => `<div style="position:absolute;left:4px;width:${w - 8}px;top:${top}px;height:${height}px;border-radius:50%;background:radial-gradient(ellipse,rgba(112,168,72,.92) 0%,rgba(96,150,62,.85) 62%,rgba(96,150,62,0) 72%)"></div>`;
-// The ring's dancers: two copies each, behind and in front of the fire.
-function ringHtml(S, v, p, cx, w, layer) {
-  const rx = ringRx(w), n = p.dancers;
+// The ring's dancers: two copies each, the far half of the ring and the near
+// half (the near ones over the far ones); only the one on its half is shown.
+function ringHtml(S, p, cx, w, layer) {
+  const n = dancersOf(w, p);
   let h = "";
   for (let i = 0; i < n - (p.wind ? 1 : 0); i++) h += `<div data-link="${i}" data-layer="${layer}" style="position:absolute;left:0;top:0;width:100px;height:4px;transform-origin:0 50%;background:linear-gradient(#33201f 0 1px,#f3c39c 1px 3px,#33201f 3px 4px)"></div>`;
   for (let i = 0; i < n; i++) {
@@ -272,81 +324,95 @@ function ringHtml(S, v, p, cx, w, layer) {
   }
   return `<div class="sj-ring sj-${layer}" style="position:absolute;left:${Math.round(cx)}px;top:${CY}px;width:0;height:0">${h}</div>`;
 }
-// Animate the ring: translate and opacity only, one turn per revMs.
+// Animate the ring: translate and opacity only, one turn per revMs. A dancer
+// changes copy in one step, never half see-through.
 function ringMove(run, box, p, w) {
-  const rx = ringRx(w), n = p.dancers, K = 48, dir = p.wind ? 1 : 0, ms = p.revMs;
+  const rx = ringRx(w, p), n = dancersOf(w, p), K = 48, dir = p.wind ? 1 : 0, ms = p.revMs;
   const steps = Array.from({ length: K + 1 }, (_, k) => Array.from({ length: n }, (_, i) => ringSpot(i, n, (2 * Math.PI * k) / K, rx, RY, dir)));
-  const delay = -(performance.now() % ms);
-  const go = (el, kf) => run.fx(el, kf, { duration: ms, iterations: Infinity, delay });
+  const o = { duration: ms, iterations: Infinity, delay: -(performance.now() % ms) };
+  const go = (el, kf, on) => { run.fx(el, kf, o); run.fx(el, steps.map((s, k) => ({ opacity: on(s, k) ? 1 : 0, easing: "steps(1,end)" })), o); };
   for (const el of box.el.querySelectorAll("[data-dancer]")) {
     const i = +el.dataset.dancer, front = el.dataset.layer === "front", spH = parseFloat(el.style.height), spW = parseFloat(el.style.width);
-    go(el, steps.map((s) => ({ transform: `translate(${Math.round(s[i].x - spW / 2)}px,${Math.round(s[i].y + s[i].hop - spH + 2)}px)`, opacity: s[i].front === front ? 1 : 0 })));
+    go(el, steps.map((s) => ({ transform: `translate(${Math.round(s[i].x - spW / 2)}px,${Math.round(s[i].y + s[i].hop - spH + 2)}px)` })), (s) => s[i].front === front);
     for (const img of el.querySelectorAll("img")) {
-      const fw = spW, base = front ? 2 : 0;
-      run.fx(img, [{ transform: `translateX(${-base * fw}px)` }, { transform: `translateX(${-(base + 2) * fw}px)` }], { duration: p.hot ? 1100 : 760, easing: "steps(2)", iterations: Infinity, delay: -i * 170 });
+      const base = front ? 2 : 0;
+      run.fx(img, [{ transform: `translateX(${-base * spW}px)` }, { transform: `translateX(${-(base + 2) * spW}px)` }], { duration: p.hot ? 1100 : 760, easing: "steps(2)", iterations: Infinity, delay: -i * 170 });
     }
   }
   for (const el of box.el.querySelectorAll("[data-link]")) {
-    const i = +el.dataset.link, front = el.dataset.layer === "front";
+    const i = +el.dataset.link, front = el.dataset.layer === "front", links = steps.map((s) => handLink(s[i], s[(i + 1) % n]));
     // unwrap the angle, so a link never spins the long way round between two keys
     let prev = null;
-    go(el, steps.map((s) => {
-      const l = handLink(s[i], s[(i + 1) % n]);
-      let deg = l.deg;
-      if (prev != null) while (deg - prev > 180) deg -= 360;
-      if (prev != null) while (deg - prev < -180) deg += 360;
-      prev = deg;
-      return { transform: `translate(${l.x.toFixed(1)}px,${(l.y - 2).toFixed(1)}px) rotate(${deg.toFixed(1)}deg) scaleX(${(l.len / 100).toFixed(3)})`, opacity: l.front === front ? 1 : 0 };
-    }));
+    for (const l of links) {
+      if (prev != null) while (l.deg - prev > 180) l.deg -= 360;
+      if (prev != null) while (l.deg - prev < -180) l.deg += 360;
+      prev = l.deg;
+    }
+    go(el, links.map((l) => ({ transform: `translate(${l.x.toFixed(1)}px,${(l.y - 2).toFixed(1)}px) rotate(${l.deg.toFixed(1)}deg) scaleX(${(l.len / 100).toFixed(3)})` })), (_, k) => links[k].front === front);
   }
 }
-function fireHtml(S, v, p, cx, lean) {
-  if (!v.fire) return "";
+// The ring's fire, or its embers, with a glow that never changes.
+function fireHtml(S, v, p, cx) {
   const glow = (y, size) => steadyGlowHtml(size, cx, y, { opacity: 0.85 });
-  if (v.fire === "embers") return glow(CY - 8, 48) + at(S.embers, cx, CY + 4, 0, { cls: "sj-embers" });
-  // frames 0-3 and 4-7: upright, leaning left, leaning right, low
-  const k = p.roof ? 3 : lean < 0 ? 1 : lean > 0 ? 2 : 0;
-  return glow(CY - 22, p.roof ? 60 : p.glow) + at(S.fire, cx, CY + 5, k, { cls: "sj-fire", attrs: `data-from="${k}"`, style: p.hot ? "transform-origin:50% 100%;transform:scale(.85)" : "" });
+  if (v.fire === "embers") return glow(HEARTH - 6, 44) + at(S.embers, cx, HEARTH, 0, { cls: "sj-embers" });
+  const k = LOOK[p.fire];
+  return glow(HEARTH - 12, p.glow) + at(S.fire, cx, HEARTH, k, { cls: "sj-fire", attrs: `data-from="${k}"` });
 }
+// Two shapes of the same flames take turns (frame k and k + half the sheet).
+function flicker(run, el, sp) {
+  const from = +el.dataset.from, x = (f) => ({ transform: `translateX(${-f * sp.w}px)`, easing: "steps(1,end)" });
+  run.fx(el.querySelector("img"), [x(from), { ...x(from + sp.n / 2), offset: 0.5 }, x(from)], { duration: 900, iterations: Infinity });
+}
+// Where things stand on the 24th, all day long: the grey ring where the fire
+// was, and on side s of it the herbs, the garden bed or the house.
+function layout(w, s) {
+  const half = w / 2;
+  return { ash: half, bed: half + s * (half - 28), door: half + s * (half - 27), tufts: [0, 1, 2].map((k) => half + s * (half - 14 - (k * (half - 50)) / 2)) };
+}
+// The side of the green with more of the card beside it.
+const roomier = (box) => (box.x - box.card.left > box.card.left + box.card.width - box.x - box.w ? -1 : 1);
 // What stands on the green in scene data v.
 function drawGreen(run, box) {
-  const v = box.data.v, p = v.p, S = sprites(), w = box.w, cx = w / 2;
-  let h = "";
-  const ringing = !!v.ring, lean = p.wind ? 1 : 0;
-  h += ringing || v.fire ? grass(w, CY - RY - 8, GROUND - (CY - RY - 8)) : grass(w, GROUND - 17, 20);
-  if (p.roof && v.fire) h += at(S.roof, cx, CY + 10);
-  if (v.ash) h += at(S.ash, v.ash, GROUND - 1, 0, { cls: "sj-ash" });
-  if (ringing) h += ringHtml(S, v, p, cx, w, "back");
-  h += fireHtml(S, v, p, cx, lean);
-  if (ringing) h += ringHtml(S, v, p, cx, w, "front");
-  if (v.stage) {
-    h += at(S.pile, cx, GROUND - 3, v.stage - 1, { cls: "sj-pile", attrs: `data-stage="${v.stage}"` });
-    if (p.snow) h += at(S.pileSnow, cx, GROUND - 3, v.stage - 1);
+  const v = box.data.v, p = v.p, D = v.D, S = sprites(), w = box.w, cx = w / 2, fx = fireX(w, p);
+  if (!D.side) D.side = roomier(box);
+  const s = D.side, G = layout(w, s);
+  let h = v.fire ? grass(w, CY - RY - 8, GROUND - (CY - RY - 8)) : grass(w, GROUND - 17, 20);
+  if (v.ash) h += at(S.ash, G.ash, GROUND, 0, { cls: "sj-ash" });
+  if (v.ring) h += ringHtml(S, p, fx, w, "back");
+  if (v.fire) h += fireHtml(S, v, p, fx);
+  // the canvas is only over the flames: once they are embers it is gone
+  if (p.roof && v.fire === "fire") h += at(S.roof, fx, CY - 1, 0, { cls: "sj-roof" });
+  if (v.ring) h += ringHtml(S, p, fx, w, "front");
+  if (v.burn) {
+    // from the foot she lit: on her side (v.from), the flames leaning with the wind
+    const flip = v.burn < 3 && v.from < 0, f = burnFrame(v.burn, p.wind ? (flip ? -4 : 4) : 0);
+    h += steadyGlowHtml([28, 56, 92][v.burn - 1], v.burn === 1 ? cx - v.from * 20 : cx, GROUND - [10, 18, 28][v.burn - 1], { opacity: 0.85 }) + at(S.burn, cx, GROUND - 3, f, { cls: "sj-burn", flip, attrs: `data-from="${f}" data-burn="${v.burn}"` });
+  } else if (v.level) {
+    h += at(S.pile, cx, GROUND - 3, v.level - 1, { cls: "sj-pile", attrs: `data-level="${v.level}"` });
+    if (p.snow) h += at(S.pileSnow, cx, GROUND - 3, v.level - 1);
   }
   if (v.tarp) h += at(S.tarp, cx, GROUND - 3, 0, { cls: "sj-tarp" });
-  for (let i = 0; i < (v.spare || 0); i++) h += at(S.bundle, cx + (i % 2 ? 1 : -1) * (30 + 12 * (i >> 1)), GROUND - 1, 0, { cls: "sj-spare" });
-  if (v.bed) h += at(S.bed, v.bed, GROUND, 0, { cls: "sj-bed" });
+  for (let i = 0; i < (v.spare || 0); i++) h += at(S.bundle, cx + (i % 2 ? 1 : -1) * 46, GROUND - 1 - 10 * (i >> 1), 0, { cls: "sj-spare" });
+  if (v.bed) h += at(S.bed, G.bed, GROUND - 4, D.ashed, { cls: "sj-bed", flip: s < 0, attrs: `data-ashed="${D.ashed}"` });
   if (v.door) {
-    h += at(S.door, v.door, GROUND, 0, { cls: "sj-door" });
-    if (v.hung) h += at(S.bunch, v.door, GROUND - 32, 0, { cls: "sj-hung" });
-    if (p.lamps) h += steadyGlowHtml(30, v.door + 17, GROUND - 34, { opacity: 0.8 }) + pos(v.door + 14, GROUND - 37, "", "", "width:6px;height:6px;border-radius:2px;background:#ffd98a;box-shadow:0 0 0 1px #33201f");
+    h += at(S.door, G.door, GROUND, 0, { cls: "sj-door" });
+    if (D.st.hung) h += at(S.bunch, G.door, GROUND - HUNG, 3, { cls: "sj-hung" });
+    if (p.lamps) h += steadyGlowHtml(30, G.door + 17, GROUND - 34, { opacity: 0.8 }) + pos(G.door + 14, GROUND - 37, "", "", "width:6px;height:6px;border-radius:2px;background:#ffd98a;box-shadow:0 0 0 1px #33201f");
   }
-  if (v.tufts) v.tufts.forEach((t) => {
-    if (t.picked) return;
-    h += at(S.tuft, t.x, GROUND, 0, { cls: "sj-tuft" });
+  if (v.tufts) G.tufts.forEach((x, i) => {
+    h += at(S.tuft, x, GROUND, D.cut[i] ? 1 : 0, { cls: `sj-tuft${D.cut[i] ? " sj-cut" : ""}` });
+    if (D.cut[i]) return;
     const c = p.water === "frost" ? "#ffffff" : "#d6efff";
-    for (const [dx, dy] of [[-6, -13], [5, -15], [1, -9]]) h += pos(t.x + dx, GROUND + dy, "", "sj-dew", `width:3px;height:3px;border-radius:50%;background:${c};box-shadow:0 0 0 1px rgba(60,110,160,.55)`);
+    for (const [dx, dy] of [[-6, -13], [5, -15], [1, -9]]) h += pos(x + dx, GROUND + dy, "", "sj-dew", `width:3px;height:3px;border-radius:50%;background:${c};box-shadow:0 0 0 1px rgba(60,110,160,.55)`);
   });
-  box.el.innerHTML = h;
-  const fire = box.el.querySelector(".sj-fire img");
-  if (fire) {
-    // two shapes of the same flames take turns (frames k and k + 4): the light holds steady
-    const from = +box.el.querySelector(".sj-fire").dataset.from, fw = S.fire.w;
-    run.fx(fire, [{ transform: `translateX(${-from * fw}px)`, easing: "steps(1,end)" }, { transform: `translateX(${-(from + 4) * fw}px)`, easing: "steps(1,end)", offset: 0.5 }, { transform: `translateX(${-from * fw}px)` }], { duration: 900, iterations: Infinity });
-  }
-  if (ringing) ringMove(run, box, p, w);
+  // the picture before, held under the new one while that fades in (growOver)
+  const under = box.data.under;
+  box.data.under = null;
+  box.el.innerHTML = under ? `<div class="sj-under">${under.replace(/class="sj-[^"]*"/g, "")}</div><div class="sj-now">${h}</div>` : h;
+  for (const [cls, sp] of [[".sj-fire", S.fire], [".sj-burn", S.burn]]) { const el = box.el.querySelector(cls); if (el) flicker(run, el, sp); }
+  if (v.ring) ringMove(run, box, p, w);
 }
-const keyOf = (v) => [v.p.scene, v.stage, v.fire, !!v.ring, !!v.tarp, v.p.wet, v.p.snow, v.p.wind, v.p.hot, v.p.lamps, v.p.fog].join();
+const keyOf = (v, ring = v.ring) => [v.p.scene, v.level, v.burn, v.fire, !!ring, !!v.tarp, v.p.wet, v.p.snow, v.p.wind, v.p.hot, v.p.lamps, v.p.fog].join();
 // The card for the green: of the cards wide enough, the one where it would
 // cover least of what is drawn above (#81), the top-most of equals. The
 // narrow green (148) where it covers less than half of what the wide one would.
@@ -361,15 +427,31 @@ function greenCard(cards, own) {
   const wide = best(188), narrow = best(148);
   return wide && !(narrow && narrow.cost < wide.cost / 2) ? wide : narrow;
 }
+// The pile grows or takes fire: the new picture fades in over the old one,
+// which stays whole beneath it, so the wood never goes see-through.
+function growOver(run, d, v, ms) {
+  const was = firstBox(d);
+  if (was && DECOR.state === "shown" && !was.el.querySelector(".sj-under")) d.data.under = was.el.innerHTML;
+  d.data.v = v;
+  DECOR.redraw(d);
+  const el = firstBox(d) && firstBox(d).el, now = el && el.querySelector(".sj-now");
+  if (!now) return Promise.resolve(true);
+  return run.fx(now, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out" }).finished.then(() => { const u = el.querySelector(".sj-under"); if (u) u.remove(); return !run.dead; }, () => !run.dead);
+}
 // The decoration on its card, set to scene data v: made once, then a
-// cross-fade when the scene changes (never a cut), a redraw otherwise.
-function setGreen(run, st, v) {
+// cross-fade when the scene changes (never a cut), a redraw otherwise. When
+// only the ring joins the fire, the ring alone fades in: the fire holds still.
+function setGreen(run, st, v, ms = 1600) {
   const d = st.green;
   if (d && !d.dead) {
-    if (keyOf(d.data.v) !== keyOf(v)) return fadeFrame(run, d, v, 1600, "v");
+    const was = d.data.v;
+    if (!d.fading && was.p.scene === v.p.scene && (was.level || was.burn) && (v.level || v.burn) && (was.level !== v.level || was.burn !== v.burn) && !v.tarp) return growOver(run, d, v, ms);
+    if (keyOf(was) !== keyOf(v) && !(v.ring && keyOf(was, true) === keyOf(v))) return fadeFrame(run, d, v, ms, "v");
     d.data.v = v;
     DECOR.redraw(d);
-    return Promise.resolve(true);
+    if (!v.ring || was.ring) return Promise.resolve(true);
+    const box = firstBox(d), rings = box ? [...box.el.querySelectorAll(".sj-ring")] : [];
+    return Promise.all(rings.map((el) => run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out" }).finished)).then(() => true, () => !run.dead);
   }
   const own = ownCard(run), cards = DECOR.forDecor(run.owner).filter((c) => c.room >= H - SINK);
   const spot = greenCard(cards, own);
@@ -399,11 +481,31 @@ function villager(X, id) {
   a.id = id;
   return a;
 }
-const hand = (a, sp, x, y, look = "held") => wearFrame(a.el, sp, x, y, look);
+const hand = (a, sp, x, y, look = "held", f = 0) => wearFrame(a.el, sp, x, y, look, f);
+const HELD = [18, 8]; // where the bunch is held (px in the figure's box, as below)
+const RAISED = 0, HUNG = 16; // its top with the hand up, and its foot above the ground there: where it hangs at the door
 const hold = async (X, a, f, ms, d = a.d) => { X.C.pose(a, f, d); return $(X.C.wait(ms)); };
-const walkTo = (X, a, x, speed) => { a.carry = a.load ? F.carry : null; return $(X.C.walk(a, X.L, x, speed || a.speed)); };
-const enter = async (X, a, x, d, y = X.L.y) => routeStepIn(X, a, x, d, 500, y, F.stand);
+const holdAll = async (X, list, ms) => { list.forEach(([a, f, d]) => X.C.pose(a, f, d)); return $(X.C.wait(ms)); };
+const walkTo = (X, a, x, speed) => $(X.C.walk(a, X.L, onLeg(X.L, x), speed || a.speed));
+const enter = async (X, a, x, d, y = X.L.y) => routeStepIn(X, a, onLeg(X.L, x), d, 500, y, F.stand);
 const goOff = (X, a, d) => routeStepOut({ C: X.C, L: X.L }, a, d, 20);
+// A walk that also goes up or down the green (to the fire's own line and back).
+async function cross(X, a, x, y, speed = a.speed) {
+  const { C } = X, x0 = a.x, y0 = a.y, d = Math.sign(x - x0) || a.d;
+  C.pose(a, -1, d);
+  a.x = x; a.y = y;
+  await $(C.move(a.el, [C.at(a, x0, y0), C.at(a, x, y)], (Math.hypot(x - x0, y - y0) / speed) * 1000));
+  C.pose(a, F.stand, d);
+}
+// How far the card reaches from the middle of the scene (o) towards d.
+const roomOn = (X, d, o = X.cx) => (d > 0 ? X.L.x1 - o : o - X.L.x0);
+// Watchers on side d of the pile, facing it: as many of the places (px from
+// the middle) as the card has room for. The first always finds one.
+async function watchers(X, ids, d, places) {
+  const list = ids.filter((_, i) => !i || places[i] <= roomOn(X, d)).map((id) => villager(X, id));
+  await Promise.all(list.map((a, i) => enter(X, a, X.cx + d * places[i], -d)));
+  return list;
+}
 // A bundle in the arms (the carry pose).
 function load(a, S) { a.load = hand(a, S.bundle, 10, 17, "bundle"); a.carry = F.carry; }
 const unload = (a) => { if (a.load) a.load.remove(); a.load = null; a.carry = null; };
@@ -411,217 +513,301 @@ const stale = (X) => X.run.ctx() && key(X.run.ctx()) !== X.key;
 const key = (ctx) => [ctx.part, ctx.dayIndex, ctx.phase, ctx.rising, ctx.condition, ctx.band].join();
 
 // ---- the scenes (each: what the green shows, and what the villagers do)
-const dataOf = (X, extra) => ({ p: X.p, stage: 0, spare: 0, fire: null, ring: false, ...extra });
-const pileData = (X) => dataOf(X, { stage: X.st.stage, spare: X.st.spare });
-// The bundles tossed up onto the pile (the last one on the 23rd).
-async function toss(X, a) {
-  const { C, S, st } = X, topY = X.L.y - 3 - [22, 38, 52, 64][st.stage - 1];
-  X.C.pose(a, F.up, a.d);
-  const from = { x: a.x + a.d * 8, y: a.y - 36 };
+const dataOf = (X, extra) => ({ p: X.p, D: X.D, level: 0, spare: 0, burn: 0, fire: null, ring: false, ...extra });
+const pile = (X) => ({ level: X.D.level, spare: X.D.spare });
+const show = (X, extra, ms) => setGreen(X.run, X.st, dataOf(X, extra), ms);
+// The green as each scene starts, from what the date has seen.
+const OPENING = {
+  gather: pile, watch: pile, stands: pile, crown: pile,
+  light: (X) => (X.D.st.lit ? { burn: 3 } : { level: CROWNED, tarp: !!(X.p.cover && X.D.st.covered) }),
+  dance: (X) => (X.D.st.low ? { fire: "embers" } : { fire: "fire", ring: true }),
+  embers: () => ({ fire: "embers" }),
+  herbs: () => ({ ash: true, tufts: true }), ashes: () => ({ ash: true, bed: true }), door: () => ({ ash: true, door: true }),
+};
+// A bundle tossed up onto the pile, which is the bigger for it.
+async function toss(X, a, level) {
+  const { C, S, D } = X, from = { x: a.x + a.d * 8, y: a.y - 30 };
+  C.pose(a, F.up, a.d);
   unload(a);
-  await $(C.toss(S.bundle, 0, from, { x: X.cx, y: topY + 8 }, 26, 800));
-  if (st.stage < X.cap) st.stage++;
-  else st.spare = Math.min(3, st.spare + 1);
-  setGreen(X.run, st, pileData(X));
+  await $(C.toss(S.bundle, 0, from, { x: X.cx, y: X.L.y - 3 - 2 * PILE_ROWS[D.level - 1] }, 22, 800));
+  D.level = Math.max(D.level, level);
+  show(X, pile(X), 700);
   return hold(X, a, F.stand, 500);
 }
 const SCENES = {
-  // 22 June: neighbours bring their bundles one by one.
+  // 22 June: neighbours bring their bundles one by one, from both sides, each
+  // gone before the next comes on that side. A bundle goes on the pile until
+  // it is as high as this part of the day has it, then beside it (four at the
+  // most); after that they come and look, with empty hands.
   async gather(X) {
-    const d = X.side, who = [["me", 0], ["p3", 1], ["p2", 2]];
-    const list = who.map(([id]) => villager(X, id));
-    await Promise.all(list.map(async (a, i) => {
-      await $(X.C.wait(i * 2600));
-      if (stale(X)) return;
-      load(a, X.S);
-      await enter(X, a, onLeg(X.L, X.cx - d * (100 + i * 6)), d);
-      await walkTo(X, a, X.cx - d * 40);
-      await toss(X, a);
-      await walkTo(X, a, X.cx - d * (58 + i * 22));
-      X.C.pose(a, F.stand, d);
-    }));
-    await $(X.C.wait(1500));
-    await Promise.all(list.map((a) => goOff(X, a, -d)));
+    const { D, p, C } = X, [, cap] = p.pile, d0 = X.side;
+    const bring = async (id, d) => {
+      const a = villager(X, id), up = D.level < cap, down = !up && D.spare < 4;
+      if (up || down) load(a, X.S);
+      await enter(X, a, X.cx - d * 110, d);
+      if (up) {
+        await walkTo(X, a, X.cx - d * 50);
+        await toss(X, a, D.level + 1);
+      } else if (down) {
+        // laid at the foot by hand, on the side it is drawn
+        await walkTo(X, a, X.cx - d * 64);
+        await hold(X, a, F.crouch, 700, d);
+        unload(a);
+        D.spare++;
+        await show(X, pile(X), 300);
+      } else {
+        await walkTo(X, a, X.cx - d * 50);
+        await hold(X, a, F.reach, 1200, d);
+      }
+      await walkTo(X, a, X.cx - d * 72);
+      await hold(X, a, F.stand, 1800, d);
+      await goOff(X, a, -d);
+    };
+    // the spare bundles lie left, right, left, right
+    const left = D.spare % 2 ? -1 : 1, d = D.level >= cap && D.spare < 4 ? left : d0;
+    const other = (async () => { await $(C.wait(3000)); if (!stale(X)) await bring("p3", -d); })();
+    await Promise.all([bring("me", d), other]);
+    if (!stale(X)) await bring("p2", d);
   },
-  // Evening and small hours of the 22nd: she looks the growing pile over.
+  // The evening and the small hours of the 22nd: she looks the pile over.
   async watch(X) {
     const d = X.side, a = villager(X, "me");
-    await enter(X, a, onLeg(X.L, X.cx - d * 80), d);
-    await walkTo(X, a, X.cx - d * 38);
+    if (X.p.lamps) hand(a, X.S.lantern, 19, 22, "lantern");
+    await enter(X, a, X.cx - d * 84, d);
+    await walkTo(X, a, X.cx - d * 48);
     await hold(X, a, F.reach, 2600, d);
-    await walkTo(X, a, X.cx - d * 62);
+    await walkTo(X, a, X.cx - d * 64);
     await hold(X, a, F.stand, 3500, d);
     await goOff(X, a, -d);
   },
-  // The small hours of the 23rd: the finished pile; she goes by with her lantern.
+  // The small hours of the 23rd: the pile stands ready; she goes by with her lantern.
   async stands(X) {
     const d = X.side, a = villager(X, "me");
-    await enter(X, a, onLeg(X.L, X.cx - d * 90), d);
-    await walkTo(X, a, X.cx - d * 40, 34);
-    await hold(X, a, F.stand, 1800, d);
-    await hold(X, a, F.up, 1200, d);
-    await hold(X, a, F.stand, 1800, d);
+    if (X.p.lamps) hand(a, X.S.lantern, 19, 22, "lantern");
+    await enter(X, a, X.cx - d * 90, d);
+    await walkTo(X, a, X.cx - d * 48, 34);
+    await hold(X, a, F.stand, 4000, d);
     await walkTo(X, a, X.cx + d * 70, 34);
     await goOff(X, a, d);
   },
-  // 23 June by day: the last bundle goes on top.
+  // 23 June by day: the last bundle goes on top; later they only come and look.
   async crown(X) {
-    const d = X.side, a = villager(X, "me"), b = villager(X, "him"), c = villager(X, "p4");
-    await Promise.all([enter(X, b, onLeg(X.L, X.cx + d * 52), -d), enter(X, c, onLeg(X.L, X.cx + d * 74), -d)]);
-    if (!X.st.crowned) { load(a, X.S); X.st.stage = 3; setGreen(X.run, X.st, pileData(X)); }
-    await enter(X, a, onLeg(X.L, X.cx - d * 92), d);
-    await walkTo(X, a, X.cx - d * 40);
-    if (!X.st.crowned) { await toss(X, a); X.st.crowned = true; }
-    await Promise.all([hold(X, a, F.up, 1800, d), hold(X, b, F.up, 1800, -d), hold(X, c, F.up, 1800, -d)]);
-    await Promise.all([hold(X, a, F.stand, 2500, d), hold(X, b, F.stand, 2500, -d), hold(X, c, F.stand, 2500, -d)]);
-    await Promise.all([goOff(X, a, -d), goOff(X, b, d), goOff(X, c, d)]);
+    const d = X.side, first = !X.D.st.crowned, a = villager(X, "me");
+    const two = await watchers(X, ["him", "p4"], d, [54, 82]);
+    if (first) load(a, X.S);
+    await enter(X, a, X.cx - d * 92, d);
+    await walkTo(X, a, X.cx - d * 50);
+    if (first) {
+      await toss(X, a, CROWNED);
+      diaryMark(X.D, "crowned");
+      await holdAll(X, [[a, F.up, d], ...two.map((b) => [b, F.up, -d])], 1800);
+    } else await hold(X, a, F.reach, 1500, d);
+    await holdAll(X, [[a, F.stand, d], ...two.map((b) => [b, F.stand, -d])], 3000);
+    await Promise.all([goOff(X, a, -d), ...two.map((b) => goOff(X, b, d))]);
   },
-  // 23 June at dusk: she lights the foot of the pile and steps back.
+  // 23 June at dusk: she holds a burning spill to the foot of the pile; a
+  // small flame there, then along the foot, then all over the wood.
   async light(X) {
-    const d = X.side, a = villager(X, "me"), b = villager(X, "him"), c = villager(X, "p6");
-    await Promise.all([enter(X, b, onLeg(X.L, X.cx + d * 60), -d), enter(X, c, onLeg(X.L, X.cx + d * 82), -d)]);
-    await enter(X, a, onLeg(X.L, X.cx - d * 88), d);
-    if (X.p.cover) { // the rain: the pile goes under canvas; it is lit late
-      await walkTo(X, a, X.cx - d * 40);
-      await hold(X, a, F.reach, 900, d);
-      X.st.covered = true;
-      await setGreen(X.run, X.st, dataOf(X, { stage: 4, tarp: true }));
-      await hold(X, a, F.up, 1200, d);
-      await walkTo(X, a, X.cx - d * 58);
-      await hold(X, a, F.stand, 6000, d);
-    } else if (!X.st.lit) {
-      await walkTo(X, a, X.cx - d * 40);
+    const d = X.side, a = villager(X, "me"), two = await watchers(X, ["him", "p6"], d, [62, 88]);
+    const all = (f, ms) => holdAll(X, [[a, f, d], ...two.map((b) => [b, f, -d])], ms);
+    await enter(X, a, X.cx - d * 90, d);
+    if (X.p.cover && !X.D.st.lit) { // the rain: the pile goes under canvas; it is lit late
+      if (!X.D.st.covered) {
+        await walkTo(X, a, X.cx - d * 52);
+        await hold(X, a, F.reach, 900, d);
+        diaryMark(X.D, "covered");
+        await show(X, { level: CROWNED, tarp: true });
+      }
+      await walkTo(X, a, X.cx - d * 62);
+      await all(F.stand, 6000);
+    } else if (!X.D.st.lit) {
+      await walkTo(X, a, X.cx - d * 56);
       X.C.pose(a, F.crouch, d);
-      const spill = hand(a, X.S.spill, 24, 30, "spill");
-      await $(X.C.wait(1400));
-      puff(X.run, X.cx - d * 14, X.L.y - 12, { n: 4, spread: 10, colour: EMBER.E });
+      const spill = hand(a, X.S.spill, 24, 24, "spill");
+      await $(X.C.wait(1300));
+      diaryMark(X.D, "lit");
+      await $(show(X, { burn: 1, from: d }, 900));
+      await $(X.C.wait(700));
       spill.remove();
-      await walkTo(X, a, X.cx - d * 62);
+      await walkTo(X, a, X.cx - d * 70);
       X.C.pose(a, F.stand, d);
-      X.st.lit = true;
-      await $(setGreen(X.run, X.st, dataOf(X, { fire: "tall" })));
-      await Promise.all([hold(X, a, F.up, 2200, d), hold(X, b, F.up, 2200, -d), hold(X, c, F.up, 2200, -d)]);
-      await Promise.all([hold(X, a, F.stand, 2500, d), hold(X, b, F.stand, 2500, -d), hold(X, c, F.stand, 2500, -d)]);
+      await $(show(X, { burn: 2, from: d }));
+      await $(show(X, { burn: 3 }));
+      await all(F.up, 2200);
+      await all(F.stand, 2500);
     } else {
-      await walkTo(X, a, X.cx - d * 62);
-      await Promise.all([hold(X, a, F.stand, 5000, d), hold(X, b, F.stand, 5000, -d), hold(X, c, F.stand, 5000, -d)]);
+      await walkTo(X, a, X.cx - d * 68);
+      await all(F.stand, 6000);
     }
-    await Promise.all([goOff(X, a, -d), goOff(X, b, d), goOff(X, c, d)]);
+    await Promise.all([goOff(X, a, -d), ...two.map((b) => goOff(X, b, d))]);
   },
-  // 23 June in the evening: the ring round the fire, then the jump.
+  // 23 June in the evening: the ring round the fire; it burns down and two of
+  // them jump the embers. When the date has seen that, a neighbour lays a
+  // bundle on the embers first, and the ring goes round the new flames.
   async dance(X) {
-    const { run, st, p, S } = X;
-    st.lit = true;
-    await $(setGreen(run, st, dataOf(X, { fire: "tall", ring: true })));
-    for (let t = 0; t < 30; t++) { // about 15 s of dancing, singing
+    const { run, st, p, S, D } = X;
+    if (D.st.low) {
+      await feed(X);
+      diaryMark(D, "low", false);
+      await $(show(X, { fire: "fire", ring: true }));
+    }
+    for (let t = 0; t < 28; t++) { // about 14 s of dancing, singing
       if (stale(X)) return;
       await $(run.sleep(500));
       const box = boxOf(st);
       if (!box) continue;
-      if (t % 5 === 1 && !p.wet) rise(run, box.el, S.note, box.w / 2 + (t % 2 ? 40 : -40), CY - 40, { up: 14, dx: 10, ms: 1800 });
-      if (p.cold && t % 6 === 3) puff(run, box.x + box.w / 2 + (t % 4 ? 50 : -50), box.y + CY - 36, { n: 2, spread: 6, colour: "#eef3fb", parent: st.green.g });
+      if (t % 5 === 1 && !p.wet) rise(run, box.el, S.note, box.w / 2 + (t % 2 ? 62 : -62), 34, { up: 14, dx: 8, ms: 1800 });
+      if (p.cold && t % 6 === 3) puff(run, X.fx + (t % 4 ? 56 : -56), box.y + CY - 30, { n: 2, spread: 6, colour: "#eef3fb", parent: st.green.g });
     }
-    // the fire burns down, the ring lets go and two of them take a run
-    await $(setGreen(run, st, dataOf(X, { fire: "embers" })));
-    await jumpPair(X, [["p4", 84, -1], ["p6", 104, -1]]);
+    diaryMark(D, "low");
+    await $(show(X, { fire: "embers" }));
+    await jumpPair(X);
   },
-  // The small hours of the 24th: what is left of the fire; one more jump.
+  // The small hours of the 24th: what is left of the fire; one more jump, then they stand by.
   async embers(X) {
-    X.st.lit = true;
-    await $(setGreen(X.run, X.st, dataOf(X, { fire: "embers" })));
-    await jumpPair(X, [["p4", 86, -1]]);
+    if (!X.D.st.jumped) return jumpPair(X);
+    const d = X.side, me = villager(X, "me"), him = villager(X, "him");
+    const x = Math.min(roomOn(X, -d, X.fx), 84);
+    await Promise.all([enter(X, him, X.fx - d * x, d), enter(X, me, X.fx - d * (x - LEAP.gap), d)]);
+    await holdAll(X, [[me, F.pair.lead, d], [him, F.pair.led, d]], 7000);
+    return Promise.all([goOff(X, him, -d), goOff(X, me, -d)]);
   },
-  // 24 June at dawn: herbs picked in the dew, tied in a bunch.
+  // 24 June at dawn: herbs picked in the dew, a few stems from each tuft, then
+  // tied in a bunch. The neighbours come for theirs after her.
   async herbs(X) {
-    const d = X.side, half = X.w / 2;
-    const tufts = [-0.72, -0.38, -0.04].map((k) => ({ x: half + d * k * (half - 14), picked: false }));
-    await $(setGreen(X.run, X.st, dataOf(X, { ash: half + d * (half - 34), tufts })));
-    const a = villager(X, "me");
-    await enter(X, a, onLeg(X.L, X.cx - d * (half - 4)), d);
+    const { D, S, C } = X, s = D.side, d = -s, G = layout(X.w, s), at0 = X.cx - X.w / 2;
+    const a = villager(X, ["me", "p4", "p6"][D.pass++ % 3]);
+    await enter(X, a, at0 + G.tufts[0] + s * 40, d);
+    a.carry = F.carry;
     let bunch = null;
-    for (const t of tufts) {
-      if (stale(X)) return;
-      await walkTo(X, a, X.cx - half + t.x - d * 14);
-      await hold(X, a, F.crouch, 900, d);
-      puff(X.run, X.cx - half + t.x, X.L.y - 10, { n: 3, spread: 10, colour: X.p.water === "frost" ? "#ffffff" : "#cfe6ff" });
-      t.picked = true;
-      redraw(X.st);
-      if (!bunch) bunch = hand(a, X.S.bunch, 18, 16, "bunch");
-      await hold(X, a, F.stand, 400, d);
-    }
-    await hold(X, a, F.reach, 1400, d); // tied
-    bunch.style.top = "-6px";
-    await hold(X, a, F.up, 1600, d);
-    bunch.style.top = "16px";
-    await hold(X, a, F.stand, 1200, d);
-    await walkTo(X, a, X.cx - d * (half + 6));
-    await goOff(X, a, -d);
-  },
-  // 24 June in the morning: cold ash from the ring, scattered on the garden.
-  async ashes(X) {
-    const d = X.side, half = X.w / 2, ash = half - d * (half - 36), bed = half + d * (half - 34);
-    await $(setGreen(X.run, X.st, dataOf(X, { ash, bed })));
-    const a = villager(X, "me"), ax = X.cx - half + ash, bx = X.cx - half + bed;
-    await enter(X, a, onLeg(X.L, ax - d * 26), d);
-    await walkTo(X, a, ax - d * 8);
-    await hold(X, a, F.crouch, 1600, d);
-    const cup = hand(a, X.S.bowl, 16, 20, "ash");
-    puff(X.run, ax, X.L.y - 6, { n: 4, spread: 12, colour: "#b9b4ab" });
-    await walkTo(X, a, bx - d * 26);
     for (let i = 0; i < 3; i++) {
-      await hold(X, a, F.stand, 350, d);
-      X.C.pose(a, F.reach, d);
-      puff(X.run, a.x + d * 18, a.y - 20, { n: 6, spread: 18, colour: i % 2 ? "#8c8880" : "#b9b4ab", ms: 900, dy: 14, dx: d * 8 });
-      await $(X.C.wait(900));
+      if (stale(X)) return;
+      const x = at0 + G.tufts[i];
+      await walkTo(X, a, x + s * 16);
+      if (bunch) bunch.style.top = `${HELD[1] + 6}px`;
+      await hold(X, a, F.crouch, 900, d);
+      puff(X.run, x, X.L.y - 10, { n: 3, spread: 10, colour: X.p.water === "frost" ? "#ffffff" : "#cfe6ff" });
+      D.cut[i] = true;
+      redraw(X.st);
+      if (bunch) { setFrame(bunch, S.bunch, i); bunch.style.top = `${HELD[1]}px`; } else bunch = hand(a, S.bunch, ...HELD, "bunch", 0);
+      await hold(X, a, F.hold, 500, d);
     }
-    cup.remove();
-    await hold(X, a, F.stand, 2000, d);
-    await walkTo(X, a, bx - d * 60);
-    await goOff(X, a, -d);
+    await hold(X, a, F.hold, 700, d);
+    nod(X.run, a);
+    setFrame(bunch, S.bunch, 3); // tied
+    await $(C.wait(1200));
+    bunch.style.top = `${RAISED}px`;
+    await hold(X, a, F.hang, 1800, d);
+    bunch.style.top = `${HELD[1]}px`;
+    await hold(X, a, F.hold, 900, d);
+    await walkTo(X, a, at0 + G.tufts[0] + s * 30);
+    await goOff(X, a, s);
   },
-  // Later on the 24th: the bunch hung at a door; the grey ring stays.
-  async door(X) {
-    const d = X.side, half = X.w / 2, door = half + d * (half - 26), ash = half - d * (half - 40);
-    const at0 = (hung) => dataOf(X, { door, ash, hung });
-    await $(setGreen(X.run, X.st, at0(!!X.st.hung)));
-    const a = villager(X, "me"), x = X.cx - half + door;
-    const bunch = X.st.hung ? null : hand(a, X.S.bunch, 18, 16, "bunch");
-    await enter(X, a, onLeg(X.L, x - d * 100), d);
-    await walkTo(X, a, x - d * 14);
-    if (bunch) {
-      await hold(X, a, F.up, 1100, d);
-      bunch.remove();
-      X.st.hung = true;
-      setGreen(X.run, X.st, at0(true));
+  // 24 June in the morning: cold ash gathered from the ring, then thrown over
+  // the garden handful by handful, a step along the bed each time.
+  async ashes(X) {
+    const { D, S, C } = X, s = D.side, a = villager(X, "me"), half = X.w / 2, step = X.w > 170 ? 16 : 7;
+    await enter(X, a, X.cx + s * (half + 14), -s);
+    await walkTo(X, a, X.cx + s * 36);
+    await hold(X, a, F.crouch, 900, -s);
+    puff(X.run, X.cx + s * 14, X.L.y - 6, { n: 4, spread: 12, colour: "#b9b4ab" });
+    await hold(X, a, F.crouch, 700, -s);
+    const bowl = hand(a, S.bowl, 19, 14, "ash");
+    a.carry = F.carry;
+    for (let i = 0; i < 3; i++) {
+      if (i) await walkTo(X, a, X.cx + s * (36 + step * i));
+      await hold(X, a, F.hold, 500, s);
+      C.pose(a, F.reach, s);
+      setFrame(bowl, S.bowl, i + 1);
+      const end = half - 8, from = { x: a.x + s * 14, y: a.y - 20 };
+      const falls = [0, 1, 2, 3, 4, 5, 6].map((k) => C.toss(S.pinch, 0, from, { x: X.cx + s * Math.min(end - (k % 2) * 4, (a.x - X.cx) * s + 14 + k * 5), y: X.L.y - 6 - (k % 3) * 3 }, 12 + (k % 3) * 4, 650 + k * 70));
+      await Promise.all(falls.map((f) => $(f)));
+      if (D.ashed <= i) { D.ashed = i + 1; redraw(X.st); }
     }
-    await hold(X, a, F.stand, 800, d);
-    await walkTo(X, a, x - d * 40);
-    await hold(X, a, F.stand, 5000, d);
-    await walkTo(X, a, x - d * 110);
-    await goOff(X, a, -d);
+    await hold(X, a, F.hold, 2000, s);
+    a.carry = null;
+    bowl.style.top = "20px";
+    await walkTo(X, a, X.cx + s * (half + 14));
+    await goOff(X, a, s);
+  },
+  // Later on the 24th: she reaches up and hangs the bunch at the door; the
+  // grey ring stays. Once it hangs she comes to set it straight.
+  async door(X) {
+    const { D, S } = X, s = D.side, x = X.cx - X.w / 2 + layout(X.w, s).door, a = villager(X, "me");
+    const bunch = D.st.hung ? null : hand(a, S.bunch, ...HELD, "bunch", 3);
+    if (bunch) a.carry = F.carry;
+    await enter(X, a, x + s * 60, -s);
+    await walkTo(X, a, x - s * 13);
+    if (bunch) {
+      await hold(X, a, F.hold, 500, s);
+      bunch.style.top = `${RAISED}px`;
+      await hold(X, a, F.hang, 1200, s);
+      bunch.remove();
+      a.carry = null;
+      diaryMark(D, "hung");
+      redraw(X.st);
+    }
+    await hold(X, a, F.hang, 1200, s);
+    await hold(X, a, F.stand, 6000, s);
+    await walkTo(X, a, x + s * 50);
+    await goOff(X, a, s);
   },
 };
-// She and her partner take a run, hand in hand, and clear the embers well
-// above them; the others watch from the side.
-async function jumpPair(X, watchers) {
-  const { C, p } = X, y = X.L.y - 1, d = X.side;
-  const look = watchers.map(([id, dx, face]) => ({ a: villager(X, id), dx: dx * d, face: face * d }));
-  await Promise.all(look.map((w) => enter(X, w.a, onLeg(X.L, X.cx + w.dx), w.face)));
-  const me = villager(X, "me"), him = villager(X, "him");
-  await Promise.all([enter(X, me, onLeg(X.L, X.cx - d * 62), d), enter(X, him, onLeg(X.L, X.cx - d * 84), d)]);
+// The jump, px from the middle of the embers: the one behind lands and the
+// one in front takes off at a, clear of them; gap: between the two, their
+// inner hands joined; lift: at the highest. The feet leave the ground
+// steeply, so they are above the embers before they are over them.
+const LEAP = { a: 44, gap: 26, lift: 36, ms: 1000, n: 16 };
+const leapPath = (x0, d) => Array.from({ length: LEAP.n + 1 }, (_, i) => {
+  const t = i / LEAP.n;
+  return { x: x0 + d * t * (2 * LEAP.a + LEAP.gap), up: LEAP.lift * (1 - Math.abs(2 * t - 1) ** 3) };
+});
+// She and her partner take a run up the green, hand in hand, and clear the
+// embers well above them, from the side with more room for the run; a
+// neighbour or two watch from beyond, where there is room for them.
+async function jumpPair(X) {
+  const { C, L, p } = X, d = roomOn(X, -1, X.fx) >= roomOn(X, 1, X.fx) ? 1 : -1, y = L.y - UP;
+  const look = [["p4", 88], ["p6", 114]].filter(([, x]) => x <= roomOn(X, d, X.fx)).map(([id, x]) => ({ a: villager(X, id), x }));
+  await Promise.all(look.map((w) => enter(X, w.a, X.fx + d * w.x, -d)));
+  const back = Math.min(140, roomOn(X, -d, X.fx)), two = [["me", "lead", 0], ["him", "led", LEAP.gap]].map(([id, how, k]) => ({ a: villager(X, id), how, k }));
+  const pose = (what, dir = d) => two.forEach((q) => C.pose(q.a, F[what][q.how], dir));
+  await Promise.all(two.map((q) => enter(X, q.a, X.fx - d * (back - LEAP.gap + q.k), d)));
+  pose("pair");
   await $(C.wait(900));
   if (stale(X)) return;
-  const takeOff = X.cx - d * 30, land = X.cx + d * 52;
-  await Promise.all([walkTo(X, me, takeOff, p.storm ? 140 : 110), walkTo(X, him, takeOff - d * 18, p.storm ? 140 : 110)]);
-  await Promise.all([$(C.jump(me, land, y, 44, F.jump, 900)), $(C.jump(him, land - d * 18, y, 44, F.jump, 900))]);
-  C.land(me, X.L);
-  C.land(him, X.L);
-  look.forEach((w) => C.pose(w.a, F.up, w.face));
-  await hold(X, me, F.up, 1000, -d);
-  look.forEach((w) => C.pose(w.a, F.stand, w.face));
-  C.pose(him, F.stand, -d);
-  await hold(X, me, F.stand, 3200, -d);
-  await Promise.all([goOff(X, me, d), goOff(X, him, d), ...look.map((w) => goOff(X, w.a, Math.sign(w.dx)))]);
+  two.forEach((q) => { q.a.carry = F.run[q.how]; });
+  await Promise.all(two.map((q) => cross(X, q.a, X.fx - d * (LEAP.a + q.k), y, p.storm ? 140 : 110)));
+  pose("leap");
+  if (p.scene === "embers") diaryMark(X.D, "jumped");
+  await Promise.all(two.map((q) => {
+    const path = leapPath(q.a.x, d);
+    q.a.x = path[LEAP.n].x;
+    return $(C.move(q.a.el, path.map((k) => C.at(q.a, k.x, y - k.up)), LEAP.ms));
+  }));
+  two.forEach((q) => { q.a.carry = null; C.land(q.a, null); });
+  pose("pair");
+  look.forEach((w) => C.pose(w.a, F.up, -d));
+  await $(C.wait(1400));
+  look.forEach((w) => C.pose(w.a, F.stand, -d));
+  await $(C.wait(2600));
+  await Promise.all(look.map((w) => goOff(X, w.a, d)));
+  await Promise.all(two.map((q) => goOff(X, q.a, d)));
+}
+// The embers of the evening get a new bundle, tossed from beside them; the
+// flames come up again and the neighbour is gone before the ring forms.
+async function feed(X) {
+  const { C, S, L } = X, d = roomOn(X, -1, X.fx) >= roomOn(X, 1, X.fx) ? 1 : -1, y = L.y - UP, a = villager(X, "p5");
+  load(a, S);
+  await enter(X, a, X.fx - d * 110, d);
+  await cross(X, a, X.fx - d * 54, y);
+  await hold(X, a, F.hold, 500, d);
+  C.pose(a, F.reach, d);
+  unload(a);
+  await $(C.toss(S.bundle, 0, { x: a.x + d * 24, y: a.y - 14 }, { x: X.fx, y: y - 2 }, 12, 600));
+  await $(show(X, { fire: "fire" }));
+  await hold(X, a, F.stand, 800, d);
+  await cross(X, a, onLeg(L, X.fx - d * 90), L.y);
+  await goOff(X, a, -d);
 }
 // Without a card for the green: she strolls along the bottom of the screen
 // with what the day calls for.
@@ -629,31 +815,30 @@ async function stroll(run, p, side) {
   const S = sprites(), look = LOOKS.of(run.ctx());
   await castPass(run, { side, legs: null }, async (C) => {
     const a = villager({ C, S, run, look, p }, "me");
-    if (p.scene === "gather" || p.scene === "crown") { hand(a, S.bundle, 10, 17, "bundle"); a.carry = F.carry; }
-    else if (p.scene === "herbs" || p.scene === "door") hand(a, S.bunch, 18, 16, "bunch");
+    if (p.scene === "gather" || p.scene === "crown") load(a, S);
+    else if (p.scene === "herbs" || p.scene === "door") { hand(a, S.bunch, ...HELD, "bunch", 3); a.carry = F.carry; }
     await $(C.stroll(a, side, Math.min(16000, ((innerWidth + 2 * a.w) / 55) * 1000)));
   });
 }
 
 // ---- one sequence
 async function play(run, ctx) {
-  const S = sprites(), st = run.sjf || (run.sjf = { seq: 0, stage: 0, spare: 0, dir: Math.random() < 0.5 ? 1 : -1 });
-  const seq = st.seq++, p = plan(ctx), look = LOOKS.of(ctx), side = (seq % 2 ? -1 : 1) * st.dir;
+  const S = sprites(), st = run.sjf || (run.sjf = { seq: 0, dir: Math.random() < 0.5 ? 1 : -1 });
+  const p = plan(ctx), side = (st.seq++ % 2 ? -1 : 1) * st.dir;
   if (!(await run.settle(1500))) return;
-  if (st.scene !== p.scene) Object.assign(st, { scene: p.scene, stage: p.stage, spare: 0, lit: p.scene === "dance" || p.scene === "embers", crowned: false, hung: false, covered: false });
-  const data = { p, stage: 0, spare: 0, fire: null, ring: false };
-  // the green as this scene starts
-  const first = p.scene === "gather" || p.scene === "watch" || p.scene === "stands" || p.scene === "crown" ? { ...data, stage: st.stage, spare: st.spare }
-    : p.scene === "light" ? (st.lit ? { ...data, fire: "tall" } : { ...data, stage: 4, tarp: p.cover && st.covered })
-      : p.scene === "dance" ? { ...data, fire: "tall", ring: true }
-        : p.scene === "embers" ? { ...data, fire: "embers" } : null;
-  if (first) await setGreen(run, st, first);
-  else if (!st.green || st.green.dead) await setGreen(run, st, { ...data, ash: 60 });
+  // what this date has seen: the pile's level and the bundles at its foot,
+  // the herbs cut, the ash on the garden, the side things stand on; and the
+  // marks: crowned, covered, lit, low (the evening's fire burned down),
+  // jumped (after midnight), hung
+  const D = diaryOf(run, `sjf-${ctx.part}-${ctx.dayIndex}`, { level: 0, spare: 0, cut: [], ashed: 0, side: 0, pass: 0 });
+  D.level = Math.max(D.level, p.pile[0]);
+  const X0 = { run, S, p, st, D };
+  await setGreen(run, st, dataOf(X0, OPENING[p.scene](X0)));
   const box = boxOf(st);
   if (!box) { await stroll(run, p, side); await run.sleep(1000); return; }
   const card = box.card, y = card.top - (card.cap ? 2 : 0);
-  const L = { c: card, x0: card.left + 12, x1: card.left + card.width - 12, y };
-  const X = { run, S, p, st, side, look, key: key(ctx), cap: p.scene === "gather" ? 3 : 4, w: box.w, cx: box.x + box.w / 2 };
+  const L = { c: card, x0: card.left + 8, x1: card.left + card.width - 8, y };
+  const X = { ...X0, side, look: LOOKS.of(ctx), key: key(ctx), w: box.w, cx: box.x + box.w / 2, fx: box.x + fireX(box.w, p) };
   await castPass(run, { side, legs: [L], stand: F.stand }, async (C, legs) => SCENES[p.scene]({ ...X, C, L: legs[0] }));
   await run.sleep(1200);
 }
@@ -675,5 +860,5 @@ defineSeason({
     weather: { condition: "clear-night", phase: "night" },
     decor: { name: "the bonfire and the ring of dancers", id: "feu", min: 1 },
   },
-  internals: { ART, CAST, FIRE, PILE, sprites, sceneOf, plan, ringSpot, handLink, HANDS, ringRx, RY, CY, H, GROUND },
+  internals: { ART, CAST, FIRE, BURN, PILE, LOOK, F, sprites, sceneOf, plan, pileAt, ringSpot, handLink, HANDS, ringRx, dancersOf, fireX, layout, LEAP, leapPath, RY, CY, HEARTH, UP, H, GROUND },
 });
