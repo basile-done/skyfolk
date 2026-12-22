@@ -1,0 +1,17 @@
+6 Jan, dawn: the three children at a door, song, verse, chalk, coin | sternsinger-de:day:0,sunny,dawn,cold,2
+6 Jan, morning: the whole beat at a bare door | sternsinger-de:day:0,sunny,morning,cool,6
+6 Jan, afternoon: two doors already chalked, the third is written | sternsinger-de:day:0,cloudy,afternoon,cool,7
+6 Jan, dusk: lit panes at the doors | sternsinger-de:day:0,partlycloudy,dusk,cold,5
+6 Jan, evening: the children walk home with a grown-up and a lantern | sternsinger-de:day:0,clear-night,night,rising:0,cold,3
+6 Jan, small hours: a neighbour with a lantern looks up at the chalk | sternsinger-de:day:0,clear-night,night,rising:1,cold,3
+5 Jan, afternoon: on the way, a song and a coin at one door | sternsinger-de:lead:0,cloudy,afternoon,cool,6
+5 Jan, evening: walking home | sternsinger-de:lead:0,clear-night,night,rising:0,cold,2
+7 Jan, morning: the chalk stays, a child points up | sternsinger-de:after:0,sunny,morning,cool,4
+7 Jan, evening: a neighbour looks up at the chalk | sternsinger-de:after:0,clear-night,night,rising:0,cold,1
+Rain: umbrellas, the chalk under the eave | sternsinger-de:day:0,rainy,afternoon,cool,7
+Snow: snow on the crowns and the eave | sternsinger-de:day:0,snowy,morning,freezing,-3
+Freezing morning: breath shows, hands rubbed before the chalk | sternsinger-de:day:0,sunny,morning,freezing,-7
+Wind: the chalk dust blows sideways | sternsinger-de:day:0,windy,morning,cool,6
+Storm: one door, a hurry | sternsinger-de:day:0,lightning-rainy,afternoon,cool,9
+Fog: lamps at the doors | sternsinger-de:day:0,fog,morning,cold,3
+Heat: the door ajar | sternsinger-de:day:0,sunny,afternoon,hot,33

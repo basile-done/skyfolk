@@ -1,0 +1,12 @@
+Small hours: the farmer plaits the horse's mane by lantern light, the chapel on its hill | leonhardifahrt-de:day,clear-night,night,rising,2
+Dawn: the bells hung on the collar, a woman knots the tail | leonhardifahrt-de:day,sunny,dawn,rising,4
+Morning: four horses draw the box wagon over the cards, up the hill, behind the chapel and down, the hand braking | leonhardifahrt-de:day,sunny,morning,7
+Morning, phone: the wagon and its four horses climb the hill | leonhardifahrt-de:day,partlycloudy,morning,6
+Morning, snow: blankets on the horses, the hill white, snow on the wagon, a slower climb | leonhardifahrt-de:day,snowy,morning,-3
+Morning, rain: blankets on the horses, the ride goes on | leonhardifahrt-de:day,rainy,morning,6
+Morning, fog: the wagon's lantern lit, the bells before the horses | leonhardifahrt-de:day,fog,morning,3
+Afternoon: men crack whips in rhythm on a card away from the horse, the parked wagon | leonhardifahrt-de:day,cloudy,afternoon,8
+Afternoon, storm: one round of whip-cracking | leonhardifahrt-de:day,lightning-rainy,afternoon,7
+Dusk: the farmer brings hay, the bells come off, the wagon's lamp lit | leonhardifahrt-de:day,partlycloudy,dusk,5
+Evening: the blanket laid over the horse, it dozes | leonhardifahrt-de:day,clear-night,night,rising:0,1
+Evening, freezing: the horse's breath, the farmer's lantern | leonhardifahrt-de:day,clear-night,night,rising:0,-6

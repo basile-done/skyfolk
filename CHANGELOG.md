@@ -30,6 +30,19 @@ More of the Germany calendar:
   laid at sunrise, the procession crossing it) and **Friedensfest**
   (Augsburg in Bavaria; 8 August: the long table on the square, the food
   shared, the children's living peace sign).
+- **Sternsinger** (6 January, the day before and the day after: the star
+  singers at each door, the year and C+M+B chalked over it), **Erntedank**
+  (the first Sunday of October and the day before: the harvest crown
+  bound, the wagon, the procession and the gifts) and **Nikolaus**
+  (6 December and its eve: the boots polished and filled, St Nicholas
+  calling with his book). Nationwide.
+- Regional: **Mariä Himmelfahrt** (Bavaria and Saarland; 15 August, the
+  day before and the day after: the herb bundle bound, blessed at church
+  and hung up to dry), **Leonhardifahrt** (Upper Bavaria; 6 November: the
+  painted wagons and their horses round St Leonard's chapel, the whips
+  cracked) and **Rummelpottlaufen** (Schleswig-Holstein and Lower Saxony;
+  the evening of 31 December: masked children at the doors with the
+  Rummelpott, singing for sweets).
 - **Eisheilige** (11 to 15 May, and the 16th): the show of the Dutch
   IJsheiligen on the German dates. Nationwide.
 - Regional: **Kindertag** (1 June; the eastern states) and
@@ -43,7 +56,7 @@ More of the Germany calendar:
   once. If a calendar file is missing, that calendar's holidays do not
   play (one line in the browser console); the sky and the everyday shows
   carry on.
-- Manual install: ten new show files and thirteen about files
+- Manual install: sixteen new show files and nineteen about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js`), and the seven new
   calendar files (`skyfolk-calendar-<calendar>.js`: france, germany,
   netherlands, portugal, romania, serbia, usa). Copy every `.js` file of

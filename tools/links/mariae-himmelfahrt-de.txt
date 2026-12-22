@@ -1,0 +1,15 @@
+Morning of the day: the bundles carried to the church, the queue by the priest, in and out | mariae-himmelfahrt-de:day,sunny,morning,warm,22
+Dawn of the day: the first walkers go in, the priest stays at the door | mariae-himmelfahrt-de:day,partlycloudy,dawn,mild,14
+Afternoon of the day: home, the bundles into the jug inside the door | mariae-himmelfahrt-de:day,sunny,afternoon,hot,31
+Evening of the day: the blessed bundles in the jug, the lamp lit | mariae-himmelfahrt-de:day,clear-night,night,rising:0,mild,17
+Rain on the day: umbrellas on the way to church | mariae-himmelfahrt-de:day,rainy,morning,mild,16
+Small hours before: the empty basket set inside the door | mariae-himmelfahrt-de:lead,clear-night,night,rising:1,cool,11
+Dawn before: the first herbs picked from the tufts | mariae-himmelfahrt-de:lead,sunny,dawn,mild,13
+Morning before: the gathering, the basket fills | mariae-himmelfahrt-de:lead,sunny,morning,hot,30
+Afternoon before: the bundle bound round the mullein in her hands by the table | mariae-himmelfahrt-de:lead,partlycloudy,afternoon,warm,25
+Windy morning before: the tufts sway | mariae-himmelfahrt-de:lead,windy,morning,mild,18
+Morning after: the bundle hung up blossoms down | mariae-himmelfahrt-de:after,sunny,morning,mild,20
+Afternoon after: the bundles drying on the rail | mariae-himmelfahrt-de:after,cloudy,afternoon,mild,19
+Thunderstorm after: a pinch of the dried herbs into the hearth | mariae-himmelfahrt-de:after,lightning-rainy,afternoon,mild,18
+Snow on the day: snow on the heads, the walk goes on | mariae-himmelfahrt-de:day,snowy,morning,freezing,-2
+Fog on the day: the glow | mariae-himmelfahrt-de:day,fog,morning,cool,9

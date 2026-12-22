@@ -1,0 +1,42 @@
+{
+  "id": "sternsinger-de",
+  "summary": "The Sternsinger, the star singers, are children who go from door to door around 6 January, the feast of the Three Kings, dressed as kings in crowns and robes and carrying a star. They sing, say a verse, collect money for children in need and write a blessing over the door in chalk: the year and the letters C+M+B, read as the kings' initials and as the Latin for Christ bless this house. The custom goes back to the Middle Ages and has been a nationwide campaign since 1959.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "5 January: on the way",
+      "phases": { "small": "lookup", "dawn": "walk", "morning": "walk", "afternoon": "walk", "dusk": "walk", "night": "home" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "6 January: the Three Kings' day (Heilige Drei Könige)",
+      "phases": { "small": "lookup", "dawn": "visit", "morning": "visit", "afternoon": "visit", "dusk": "visit", "night": "home" }
+    },
+    {
+      "match": { "part": "after" },
+      "title": "7 January: the blessing stays",
+      "phases": { "all": "lookup" }
+    }
+  ],
+  "scenes": {
+    "lookup": "A neighbour, with a lantern in the dark and in fog, walks to a door that has the chalk blessing over it, points up at the letters and nods, then goes on. On 7 January, in the morning and the afternoon, a child of the house comes along and points up at the chalk. The letters stay over the door after the children have gone. The neighbour and the hours are the show's own.",
+    "walk": "Three children in crowns of gold card and plain robes, one carrying a star on a pole and one a collecting tin, walk from door to door. At a door they sing, and a coin drops into the tin. Groups on their way in the days before 6 January are named in two sources; the time of day is the show's own.",
+    "visit": "At a door the three children sing. The door opens and they say their verse, one child stepping a little forward. Then a child reaches up and writes the blessing over the door in chalk: the year, a star and C+M+B with small crosses, and a coin drops into the collecting tin. Then they go on: each visit is at a door with no chalk yet, and once every door is chalked a new house comes into the street and a chalked one gives way to it. The hour of the rounds is the show's own.",
+    "home": "In the evening the children walk home with a grown-up and a lantern along the street; on 6 January every door they pass carries the chalk blessing. This quiet end to the day is the show's own; no source says when the groups stop."
+  },
+  "weather": {
+    "rain": "In rain the children with the star and the tin carry umbrellas and the song is shorter; on 6 January the chalk is written under the eave and stays. The show's own.",
+    "storm": "In a storm everybody hurries and the song is short; on 6 January the chalk is still written. The show's own.",
+    "exceptional": "In wild weather everybody hurries and the song is short; on 6 January the chalk is still written. The show's own.",
+    "snow": "In snow a little snow lies on the eaves over the doors and on the children's crowns; the chalk is written below it. The show's own.",
+    "fog": "In fog every doorway has a soft lamp and the windows are lit. The show's own.",
+    "freezing": "When it is freezing, on 6 January the children rub their hands before they write the chalk. The show's own.",
+    "cold": "When it is cold, on 6 January the children rub their hands before they write the chalk. The show's own.",
+    "hot": "When it is hot the door stands ajar. The show's own."
+  },
+  "sources": [
+    { "publisher": "evangelisch.de / epd", "title": "Fest der Heiligen Drei Könige: Segen bringen und Spenden sammeln (5 Jan 2025)", "url": "https://www.evangelisch.de/inhalte/237884/05-01-2025/fest-der-heiligen-drei-koenige-segen-bringen-und-spenden-sammeln" },
+    { "publisher": "Wikipedia", "title": "Sternsinger", "url": "https://de.wikipedia.org/wiki/Sternsinger" },
+    { "publisher": "Kindermissionswerk 'Die Sternsinger'", "title": "So geht Sternsingen! (children's magazine, special issue, 2019)", "url": "https://www.sternsinger.de/fileadmin/bildung/Dokumente/kinder/2019_05_sternsinger-magazin_spezial_so_geht_sternsingen_ES.pdf" }
+  ]
+}

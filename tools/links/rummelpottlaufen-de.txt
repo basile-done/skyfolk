@@ -1,0 +1,12 @@
+Dusk: the troop comes to a lit house, the pot is rubbed and growls, the song, sweets into the bag, the wish | rummelpottlaufen-de:day,sunny,dusk,cool,6
+After dark: four children, the pole of lids, two houses on two cards, the troop off at the side opposite the one it came on at | rummelpottlaufen-de:day,partlycloudy,night,mild,8
+After dark, clear and cold: the full round at one of the houses | rummelpottlaufen-de:day,clear-night,night,cold,3
+Small hours of the 31st: the door shut, the troop only walking away | rummelpottlaufen-de:day,sunny,night,rising,cool,5
+Morning: nothing plays | rummelpottlaufen-de:day,sunny,morning,cool,9
+Rain: hoods up with the reed and hand in sight, one umbrella, a one-line growl | rummelpottlaufen-de:day,rainy,dusk,cool,8
+Storm: a short rub and song, the door ajar, a hurry | rummelpottlaufen-de:day,lightning-rainy,night,mild,9
+Snow: snow on the heads, footprints | rummelpottlaufen-de:day,snowy,night,freezing,-2
+Frost, dry: breath and one slip on the walk in | rummelpottlaufen-de:day,sunny,dusk,freezing,-5
+Wind: scarf ends blowing, marks drift | rummelpottlaufen-de:day,windy,night,cool,7
+Fog: the marks fainter | rummelpottlaufen-de:day,fog,dusk,cool,6
+Heat: the children sweat a little | rummelpottlaufen-de:day,sunny,dusk,hot,31
