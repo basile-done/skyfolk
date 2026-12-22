@@ -85,8 +85,41 @@ describe("the story", () => {
     assert.equal(I.plan(ctx({ band: "warm" })).fan, false);
     const all = (o) => new Set(Array.from({ length: 40 }, (_, t) => [0, 1, 2].map((i) => I.ringFrame(t, i, o))).flat());
     assert.deepEqual([...all({ umbrella: true })].sort(), [7, 8]);
-    assert.ok(all({ fan: true }).has(5) && all({ fan: true }).has(6) && all({ fan: true }).has(2));
-    assert.deepEqual([...all({})].sort(), [0, 1, 2]);
+    assert.deepEqual([...all({ fan: true })].sort(), [0, 1, 2, 3, 5, 6]);
+    assert.deepEqual([...all({})].sort(), [0, 1, 2, 3]);
+  });
+  test("call and answer: the ring rests or sways while the singer calls, then everybody claps together", () => {
+    for (let t = 0; t < 40; t++) {
+      const now = [0, 1, 2, 3, 4, 5].map((i) => I.ringFrame(t, i));
+      if (t % 8 < 4) assert.ok(now.every((f) => f === 0 || f === 3), `beat ${t}: ${now}`);
+      else { assert.equal(new Set(now).size, 1, `beat ${t}`); assert.equal(now[0], 1 + (t % 2), `beat ${t}: hands together, then apart`); }
+    }
+  });
+  // Card tops of one width, one below the other or side by side, walked in turn.
+  const tiles = (w, n, y = 0) => Array.from({ length: n }, (_, k) => ({ c: {}, x0: k * (w + 8) + 26, x1: (k + 1) * (w + 8) - 34, y: 200 + (k % 2) * y }));
+  const spots = (legs, { leg, x }, n, gap) => Array.from({ length: n }, (_, i) => {
+    let g = leg, back = i * gap, pos = x;
+    while (back > Math.abs(pos - legs[g].x0) + 0.01) { back -= Math.abs(pos - legs[g].x0); assert.ok(g > 0, `person ${i} has no room: ${back} px`); g--; pos = legs[g].x1; }
+    return [pos - back * Math.sign(legs[g].x1 - legs[g].x0), legs[g].y];
+  });
+  test("the parade stops only where everybody has a place of their own; three people where six have none, no stop where three have none", () => {
+    const gap = 38 * I.SPACING, seen = new Set();
+    for (const w of [80, 95, 113, 146, 175, 288, 384]) for (const n of [1, 2, 3]) for (const back of [false, true]) {
+      const L0 = tiles(w, n), legs = back ? L0.map((L) => ({ ...L, x0: -L.x0, x1: -L.x1 })) : L0, { cast, stop } = I.paradePlan(legs, false, true, gap);
+      seen.add(`${cast.length}${stop ? " stop" : ""}`);
+      if (!stop) { assert.equal(cast.length, 3); assert.equal(I.paradeStop(legs, 3, gap), null); continue; }
+      const at = spots(legs, stop, cast.length, gap);
+      for (const a of at) for (const b of at) if (a !== b) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) >= 40, `${n} cards of ${w} px: ${at.map((q) => Math.round(q[0]))}`);
+      if (cast.length === 3) assert.equal(I.paradeStop(legs, 6, gap), null, "six only where six have room");
+    }
+    assert.deepEqual([...seen].sort(), ["3", "3 stop", "6 stop"]);
+  });
+  test("no stop in wild weather, all six walk on; three on a phone, with a stop", () => {
+    const legs = tiles(384, 3), gap = 38 * I.SPACING;
+    assert.deepEqual([I.paradePlan(legs, false, false, gap).cast.length, I.paradePlan(legs, false, false, gap).stop], [6, null]);
+    assert.equal(I.paradePlan(legs, true, true, gap).cast.length, 3);
+    assert.ok(I.paradePlan(legs, true, true, gap).stop);
+    assert.ok(I.SPACING >= 1.2, "seconds apart: the hop off a card is over before the next one comes");
   });
 });
 
@@ -175,6 +208,23 @@ describe("the ring", () => {
     assert.equal(I.sizeFor(390, 370), "narrow");
     assert.equal(I.sizeFor(390, 135), null);
   });
+  test("the floor: one drawn oval per layout, as wide as the ring", () => {
+    for (const size of SIZES) {
+      const F = I.kabarLayout(size).floor, [f] = I.ART[`floor_${size}`].frames;
+      assert.deepEqual([f[0].length * 2, f.length * 2], [F.w, F.h], size);
+      assert.ok(f[0].startsWith(".") && /^[QD]/.test(f[Math.floor(f.length / 2)]), `${size}: an oval`);
+    }
+  });
+  test("umbrellas stay inside the box of the ring and of the stalls; every taster has one, the child's lower", () => {
+    // figHtml: 38 px wide, 8 px right of the sheet's edge in the ring, 10 px left of it behind a taster
+    const span = (it, dx) => { const w = (I.ART[it.sp].frames[0][0].length + 2) * 2, l = it.x - w / 2, u = it.flip ? l + w - dx - 38 : l + dx; return [u, u + 38]; };
+    for (const size of SIZES) {
+      for (const [L, list, dx] of [[I.kabarLayout(size), I.kabarLayout(size).list.filter((it) => it.umbrella), 8], [I.stallLayout(size), I.stallLayout(size).tasters, -10]]) {
+        for (const it of list) { const [a, b] = span(it, dx); assert.ok(a >= 0 && b <= L.w, `${size}, ${it.sp}: ${a} to ${b} of ${L.w}`); }
+      }
+      for (const it of I.stallLayout(size).tasters) assert.equal(!!it.child, !!person(it.sp).child, it.sp);
+    }
+  });
   test("nobody twice at the stalls or in the parade", () => {
     for (const size of SIZES) { const L = I.stallLayout(size), n = [...L.stalls.map((s) => s.cook), ...L.tasters.map((x) => x.sp)].map(who); assert.equal(new Set(n).size, n.length, size); }
     for (const narrow of [false, true]) { const n = I.paradeCast(narrow).map((c) => who(c[1])); assert.equal(new Set(n).size, n.length); }
@@ -260,7 +310,7 @@ describe("the sprites", () => {
       const p = I.PEOPLE[who(name).replace(/Fan$|Hold$/, "")];
       d.frames.forEach((f, i) => {
         if (i !== 4) assert.ok(/a/.test(f[18]), `${name} ${i}: shoes on the last row`);
-        if (p.lower === "dress") assert.ok(f.slice(15, 16).every((r) => r.includes(p.bottom.repeat(7))), `${name} ${i}: the skirt`);
+        if (p.lower === "dress") assert.ok(f.slice(/shake/.test(name) ? 15 : 13, 16).every((r) => r.includes(p.bottom.repeat(7))), `${name} ${i}: the skirt, every row the rattle leaves in sight`);
         if (p.lower === "trousers" && i !== 4) assert.ok(!f[15].includes(p.skin) && !f[16].includes(p.skin), `${name} ${i}: long trousers`);
       });
     }
@@ -281,8 +331,49 @@ describe("the sprites", () => {
       assert.ok([7, 8, 9].some((y) => f[y][col] === skin), `${name}: the hand`);
     }
   });
-  test("in a strong wind skirts and long hair blow to one side", () => {
-    for (const n of ["front_singer", "front_ring2", "front_ring4", "side_side2"]) assert.notDeepEqual(I.ART[n].frames[0], I.ART[n].frames[I.RING_FRAMES], n);
-    for (const n of ["dance_dancer1", "dance_dancer2"]) assert.notDeepEqual(I.ART[n].frames[1], I.ART[n].frames[1 + I.DANCE_FRAMES], n);
+  test("in a strong wind skirts and long hair stream the same way for everybody, by enough to see", () => {
+    const L = I.kabarLayout("wide");
+    for (const n of ["front_singer", "front_ring2", "front_ring4", "side_side2", "dance_dancer1", "dance_dancer2"]) {
+      const N = n.startsWith("dance") ? I.DANCE_FRAMES : I.RING_FRAMES, flip = !!L.list.find((it) => it.sp === n).flip;
+      const [a, b] = [I.ART[n].frames[1], I.ART[n].frames[1 + N]].map((f) => (flip ? f.map((r) => [...r].reverse().join("")) : f));
+      const right = (f) => f.map((r) => r.search(/\.*$/));
+      const moved = a.reduce((k, r, y) => k + [...r].filter((c, x) => c !== b[y][x]).length, 0);
+      assert.ok(moved >= 5, `${n}: ${moved} pixels`);
+      assert.ok(a.some((r, y) => right(b)[y] - right(a)[y] >= 2), `${n}: two pixels out to the right`);
+      assert.ok(a.every((r, y) => right(b)[y] >= right(a)[y]), `${n}: nothing to the left`);
+    }
+    for (const size of SIZES) for (const it of I.kabarLayout(size).list) if (/^(front|side)_/.test(it.sp)) assert.equal(!!it.flip, I.MIRRORED.has(who(it.sp)), it.sp);
+  });
+  test("the awning's edge blows down and along: two rows of screen pixels and more", () => {
+    const [a, b] = I.AWNING, low = (f) => f.findLastIndex((r) => /[CT]/.test(r));
+    assert.ok(low(b) - low(a) >= 2);
+  });
+  test("the answer: clapping in front of the chest, no hand at or above the head, clearly not the pose at rest", () => {
+    for (const [n, d] of Object.entries(I.ART)) {
+      if (!/^(front|side|back)_/.test(n) || n.endsWith("Snow")) continue;
+      const skin = person(n).skin, rest = d.frames[0], head = (f) => f.slice(0, 6).map((r) => r.replace(/M/g, skin));
+      for (const k of [1, 2, 4]) {
+        assert.deepEqual(head(d.frames[k]), head(rest), `${n} ${k}: nothing beside or on the head`);
+        const diff = d.frames[k].slice(6).reduce((s, r, y) => s + [...r].filter((c, x) => c !== rest[y + 6][x]).length, 0);
+        assert.ok(diff >= 6, `${n} ${k}: ${diff} pixels away from rest`);
+      }
+      const width = (f) => Math.max(...f.slice(6, 10).map((r) => r.trimEnd().search(/\.*$/) - r.search(/[^.]/)));
+      if (!n.startsWith("side")) for (const k of [1, 2]) assert.ok(width(d.frames[k]) >= width(rest) + 2, `${n} ${k}: elbows out`);
+      // clapping, not arms held out: the hands stay between the elbows
+      if (n.startsWith("front")) for (const k of [1, 2]) for (const r of d.frames[k].slice(6, 11)) if (r.includes(skin)) assert.ok(r.indexOf(skin) >= 3 && r.lastIndexOf(skin) <= 11, `${n} ${k}: ${r}`);
+      assert.notDeepEqual(d.frames[1], d.frames[2], n);
+      if (!n.startsWith("back")) for (const k of [1, 2, 4, 8]) assert.ok(d.frames[k][4].includes("M"), `${n} ${k}: the mouth open`);
+      assert.ok(!d.frames[0].join("").includes("M"), n);
+    }
+  });
+  test("hair, hats and an open mouth stand out from the skin beside them, and from the eyes", () => {
+    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), dist = (a, b) => Math.hypot(...rgb(I.KF_PAL[a]).map((v, i) => v - rgb(I.KF_PAL[b])[i]));
+    for (const [n, p] of Object.entries(I.PEOPLE)) for (const c of [p.hair === "hat" ? "E" : p.grey ? "h" : "H"]) { // (the hat's band touches the straw only)
+      const d = dist(c, p.skin);
+      assert.ok(d >= 60, `${n}: ${c} on ${p.skin} ${Math.round(d)}`);
+      assert.ok(p.hair !== "hat" || Object.entries(I.ART).some(([k, a]) => who(k) === n && !k.endsWith("Snow") && a.frames.every((f) => f.join("").includes("EEEEEE"))), `${n} wears the hat`);
+    }
+    for (const s of I.SKINS) assert.ok(dist("M", s) >= 60, `a mouth on ${s}: ${Math.round(dist("M", s))}`);
+    assert.ok(dist("M", "j") >= 100, "a mouth is no third eye");
   });
 });

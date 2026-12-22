@@ -12,7 +12,8 @@
 //                      the barrel drum on its side on a low stand, its
 //                      seated player's hands on the skin, the flat rattle
 //                      shaken from side to side in both hands, and dancers.
-//                      The singer sings, then the whole ring answers.
+//                      The singer sings with one arm open, then the whole
+//                      ring answers, clapping in front of the chest.
 //                      Fewer people on a narrow card, fewer still on a
 //                      small one (136 to 171 px).
 // The day is a memorial and a feast: nothing is played for laughs, nothing
@@ -22,17 +23,20 @@
 // Weather: in rain and storms umbrellas at the back of the ring, over the
 // tasters and the walkers with free hands (the others go without); snow on
 // heads and on the drum; hand fans in the heat; breath in a frost; a steady
-// glow at night and in fog; in the wind skirts, long hair and the stall
-// awnings blow.
+// glow at night and in fog; in the wind skirts, long hair and the stalls'
+// awnings blow to one side.
 
 // ---- palette
 const KF_PAL = {
   ...PAL,
   x: "#c98d62", z: "#b0744f", m: "#965f41", q: "#7e4f36", // skins (with s)
-  j: "#120b0b", // eyes and an open mouth: darker than hair, to be read on every skin
+  j: "#120b0b", // eyes: darker than hair, to be read on every skin
+  M: "#8a1414", // an open mouth
   R: "#c0503f", T: "#2a8c82", Y: "#e8b23c", C: "#efe3c2", B: "#3f6ea8", G: "#5d8a4a", V: "#9a6aa8", O: "#d9783a", N: "#33415f", K: "#45424a", W: "#f4f4f0", P: "#d77f8f",
   H: "#2e2a2a", h: "#a9a49e", // hair: dark, grey
   c: "#f0d795", i: "#b8904c", // dry stems and straw: light and shade
+  E: "#f0dc9c", F: "#8a3b2e", // a straw hat, lighter than any skin, and its band
+  D: "#deb274", Q: "#78522a", // the dancing floor and its edge
   f: "#eadcbc", // ox skin
   p: "#e58a34", // food
 };
@@ -45,14 +49,14 @@ const HEAD = {
   long: ["....HHH....", "...HHHHH...", "..HHxxxHH..", "..HxjxjxH..", "..HxxxxxH..", "..H.xxx.H.."],
   bun: ["....HH.....", "...HHHHH...", "...HxxxH...", "...xjxjx...", "...xxxxx...", "....xxx...."],
   curls: ["...HHHHH...", "..HHHHHHH..", "..HHxxxHH..", "..HxjxjxH..", "...xxxxx...", "....xxx...."],
-  hat: ["...lllll...", "...lllll...", ".lllllllll.", "...xjxjx...", "...xxxxx...", "....xxx...."],
+  hat: ["...EEEEE...", "...FFFFF...", ".EEEEEEEEE.", "...xjxjx...", "...xxxxx...", "....xxx...."],
 };
 const BACKHEAD = {
   short: ["....HHH....", "...HHHHH...", "...HHHHH...", "...HHHHH...", "...xHHHx...", "....xxx...."],
   long: ["....HHH....", "...HHHHH...", "..HHHHHHH..", "..HHHHHHH..", "..HHHHHHH..", "..H.HHH.H.."],
   bun: ["....HH.....", "...HHHHH...", "...HHHHH...", "...HHHHH...", "...xxxxx...", "....xxx...."],
   curls: ["...HHHHH...", "..HHHHHHH..", "..HHHHHHH..", "..HHHHHHH..", "...xHHHx...", "....xxx...."],
-  hat: ["...lllll...", "...lllll...", ".lllllllll.", "...HHHHH...", "...xHHHx...", "....xxx...."],
+  hat: ["...EEEEE...", "...FFFFF...", ".EEEEEEEEE.", "...HHHHH...", "...xHHHx...", "....xxx...."],
 };
 // In profile, looking right.
 const SIDEHEAD = {
@@ -60,7 +64,7 @@ const SIDEHEAD = {
   long: ["....HHH....", "...HHHHH...", "..HHHxxx...", "..HHHxjx...", "..HHHxxx...", "..HH.xx...."],
   bun: ["...HHHH....", ".HHHHHHH...", ".HHHHxxx...", "...HHxjx...", "...HHxxx...", ".....xx...."],
   curls: ["...HHHHH...", "..HHHHHH...", "..HHHxxx...", "..HHHxjx...", "...HHxxx...", ".....xx...."],
-  hat: ["...lllll...", "...lllll...", ".lllllllll.", "...HHxjx...", "...HHxxx...", ".....xx...."],
+  hat: ["...EEEEE...", "...FFFFF...", ".EEEEEEEEE.", "...HHxjx...", "...HHxxx...", ".....xx...."],
 };
 // torso rows 6–10 by arms
 const ARMS = {
@@ -72,10 +76,14 @@ const ARMS = {
   fan: ["..JJJJJJJxx", ".JJJJJJJJJ.", ".J.JJJJJ...", ".x.JJJJJ...", ".x.JJJJJ..."], // one hand up beside the head
   hold: ["..JJJJJJJ..", ".JJJJJJJJJ.", ".J.JJJJJ.xx", ".x.JJJJJ..x", ".x.JJJJJ..."], // one hand out at the side: an umbrella
 };
-// The answer: both hands lifted beside the head, open (rows 3–10).
-// The call: one arm out (rows 0–5, 6–10).
-const ANSWER = ["x.........x", "J.........J", ".J.......J.", ".JJJJJJJJJ.", "..JJJJJJJ..", "...JJJJJ...", "...JJJJJ...", "...JJJJJ..."];
-const CALLING = ["..........x", ".........xJ", ".........J.", ".........J.", "........JJ.", "........J..", "..JJJJJJJ..", ".JJJJJJJ...", ".J.JJJJJ...", ".x.JJJJJ...", ".x.JJJJJ..."];
+// The answer: clapping in front of the chest, the elbows out: hands together,
+// then a little apart, never higher than the shoulders. The call: one arm open to
+// the side. Rows 6–10 of a sheet 15 wide.
+const CLAP = [
+  ["....JJJJJJJ....", "..JJJJxxxJJJJ..", "..JJxxxxxxxJJ..", ".....JJJJJ.....", ".....JJJJJ....."],
+  ["....JJJJJJJ....", "..JJJxJJJxJJJ..", "..JJxxJJJxxJJ..", ".....JJJJJ.....", ".....JJJJJ....."],
+];
+const CALLING = ["....JJJJJJJ..xx", "...JJJJJJJJJJx.", "...J.JJJJJ.JJ..", "...x.JJJJJ.....", "...x.JJJJJ....."];
 const LOWER = {
   trousers: ["...TTTTT...", "...TTTTT...", "...TT.TT...", "...TT.TT...", "...TT.TT...", "...TT.TT...", "...TT.TT...", "..SSS.SSS.."],
   shorts: ["...TTTTT...", "...TTTTT...", "...TT.TT...", "...TT.TT...", "...xx.xx...", "...xx.xx...", "...xx.xx...", "..SSS.SSS.."],
@@ -101,29 +109,27 @@ const SWING = {
 };
 SWING.R = mirror(SWING.L);
 const over = (f, at, rows) => f.map((r, y) => (y < at || y >= at + rows.length ? r : rows[y - at]));
-const merge = (f, at, rows) => f.map((r, y) => (y < at || y >= at + rows.length ? r : [...r].map((ch, x) => (rows[y - at][x] !== "." ? rows[y - at][x] : ch)).join("")));
 const wide = (f) => f.map((r) => `..${r}..`);
 // A round straw hand fan on its short handle, tilted one way and the other.
 const FANS = [[".cic.", "cicic", "cicic", ".ccc.", "..a..", ".xx.."], [".cic.", "cicic", "cicic", ".ccc."]];
 const fanned = (f, k) => stamp(f, FANS[k], 10, k ? 2 : 0);
 const body = (who, heads = HEAD) => [...heads[who.hair], ...ARMS.down, ...LOWER[who.lower]];
 // Everyone of the ring, whichever way they stand or sit, has the same nine
-// frames: 0 at rest, 1 clapping, 2 the answer (hands lifted, mouth open), 3
-// singing, 4 the call (one arm out), 5–6 a hand fan, 7–8 one hand at an
-// umbrella (8 singing).
+// frames: 0 at rest, 1 the answer with the hands together, 2 with the hands
+// apart (mouth open in both), 3 swaying to one side, 4 the call (one arm
+// open), 5–6 a hand fan, 7–8 one hand at an umbrella (8 singing).
 const RING_FRAMES = 9;
+const swayed = (f) => f.map((r, y) => (y < 13 ? `.${r}`.slice(0, r.length) : r));
 function frontFrames(who) {
-  const f = body(who), long = who.hair === "long";
-  const mouth = (g) => over(g, 4, [`${g[4].slice(0, 5)}j${g[4].slice(6)}`]);
-  const raised = over(merge(f, 3, ANSWER.slice(0, 3)), 6, ANSWER.slice(3)), call = over(merge(f, 0, CALLING.slice(0, 6)), 6, CALLING.slice(6));
-  const fan = over(f, 6, ARMS.fan), hold = over(f, 6, ARMS.hold);
-  return [f, over(f, 6, ARMS.clap), mouth(raised), mouth(f), mouth(call), fan, fan, hold, mouth(hold)].map(wide).map((g, i) => (i === 5 || i === 6 ? fanned(g, i - 5) : g));
+  const f = body(who), w = wide(f), mouth = (g) => over(g, 4, [`${g[4].slice(0, 7)}M${g[4].slice(8)}`]);
+  const fan = wide(over(f, 6, ARMS.fan)), hold = wide(over(f, 6, ARMS.hold));
+  return [w, mouth(over(w, 6, CLAP[0])), mouth(over(w, 6, CLAP[1])), swayed(w), mouth(over(w, 6, CALLING)), fanned(fan, 0), fanned(fan, 1), hold, mouth(hold)];
 }
 // The sides of the ring, in profile, looking in (to the right).
 const SIDEARMS = {
   down: ["....JJJJ...", "...JJJJJ...", "...JJJJJ...", "...JJJJxx..", "...JJJJJ..."],
-  clap: ["....JJJJ...", "...JJJJJJx.", "...JJJJxxx.", "...JJJJJ...", "...JJJJJ..."],
-  up: ["....JJJJJ..", "...JJJJJ...", "...JJJJJ...", "...JJJJJ...", "...JJJJJ..."],
+  clap: ["....JJJJ...", "...JJJJJJ..", "...JJJJJxxx", "...JJJJJxx.", "...JJJJJ..."],
+  apart: ["....JJJJ...", "...JJJJJJxx", "...JJJJJ..x", "...JJJJJ...", "...JJJJJxxx"],
   fan: ["....JJJJ.x.", "...JJJJJJx.", "...JJJJJ...", "...JJJJJ...", "...JJJJJ..."],
 };
 const SIDELOWER = {
@@ -132,19 +138,18 @@ const SIDELOWER = {
   dress: ["...TTTTT...", "...TTTTT...", "..TTTTTTT..", "..TTTTTTT..", "..TTTTTTT..", "....xxx....", "....xx.....", "....SSSS..."],
 };
 function sideFrames(who) {
-  const f = [...SIDEHEAD[who.hair], ...SIDEARMS.down, ...SIDELOWER[who.lower]];
-  const mouth = (g) => over(g, 4, [`${g[4].slice(0, 7)}j${g[4].slice(8)}`]);
-  const up = over(merge(f, 2, ["..........x", ".........xJ", ".........J.", "........JJ."]), 6, SIDEARMS.up), fan = over(f, 6, SIDEARMS.fan);
-  return [f, over(f, 6, SIDEARMS.clap), mouth(up), mouth(f), mouth(up), fan, fan, f, mouth(f)].map(wide).map((g, i) => (i === 5 || i === 6 ? fanned(g, i - 5) : g));
+  const f = [...SIDEHEAD[who.hair], ...SIDEARMS.down, ...SIDELOWER[who.lower]], arms = (k) => wide(over(f, 6, SIDEARMS[k]));
+  const w = wide(f), mouth = (g) => over(g, 4, [`${g[4].slice(0, 9)}M${g[4].slice(10)}`]), apart = mouth(arms("apart"));
+  return [w, mouth(arms("clap")), apart, swayed(w), apart, fanned(arms("fan"), 0), fanned(arms("fan"), 1), w, mouth(w)];
 }
-// The near side of the ring: sitting on the ground, seen from behind, 15 × 12.
+// The near side of the ring: sitting on the ground, seen from behind, 15 × 12:
+// at rest the arms hang; in the answer the elbows come out.
 function backFrames(who) {
-  const head = BACKHEAD[who.hair].map((r) => `..${r}..`);
-  const sit = (arms) => [...head, ...arms, "..TTTTTTTTTTT..", ".SSTTTTTTTTTSS."];
+  const head = BACKHEAD[who.hair].map((r) => `..${r}..`), sit = (arms) => [...head, ...arms, "..TTTTTTTTTTT..", ".SSTTTTTTTTTSS."];
   const f = sit(["....JJJJJJJ....", "...JJJJJJJJJ...", "...J.JJJJJ.J...", "...x.JJJJJ.x..."]);
-  const clap = sit(["....JJJJJJJ....", "...JJJJJJJJJ...", "...JJJJJJJJJ...", ".....JJJJJ....."]);
-  const up = over(merge(f, 3, ANSWER.slice(0, 3).map((r) => `..${r}..`)), 6, ["...JJJJJJJJJ...", "....JJJJJJJ....", ".....JJJJJ.....", ".....JJJJJ....."]);
-  return [f, clap, up, f, up, f, f, f, f];
+  const clap = sit(["....JJJJJJJ....", "..JJJJJJJJJJJ..", ".JJJJJJJJJJJJJ.", ".....JJJJJ....."]), apart = sit(["....JJJJJJJ....", "..JJJJJJJJJJJ..", "..JJ.JJJJJ.JJ..", ".....JJJJJ....."]);
+  const sway = f.map((r, y) => (y < 10 ? `.${r}`.slice(0, r.length) : r));
+  return [f, clap, apart, sway, apart, f, f, f, f];
 }
 // A dancer's four steps: hips and arms to one side, up, to the other, up.
 function danceFrames(who) {
@@ -153,9 +158,22 @@ function danceFrames(who) {
 }
 const DANCE_FRAMES = 4;
 // In a strong wind (the frames after a sheet's own): the skirt's hem and long
-// hair blown to one side.
-const blown = (f, y0) => f.map((r, y) => (y >= y0 && y < y0 + 3 && /T{6}/.test(r) ? `.${r}`.slice(0, r.length) : r.replace(/H\.(xxx|HHH)\.H\./, ".H$1..H")));
-const withWind = (frames) => [...frames, ...frames.map((f) => blown(f, 13))];
+// hair stream to one side, up to three pixels; dir -1: a sheet that is drawn
+// mirrored, so that the wind comes from one side for everybody.
+const streamed = (r, ch, from, to) => {
+  const g = [...r], a = g.indexOf(ch), b = g.lastIndexOf(ch);
+  for (let x = a; x < a + from; x++) g[x] = ".";
+  for (let x = b + 1; x <= b + to && x < g.length; x++) if (g[x] === ".") g[x] = ch;
+  return g.join("");
+};
+function blown(f, dir) {
+  if (dir < 0) return mirror(blown(mirror(f), 1));
+  const long = f[5].includes("H");
+  return f.map((r, y) => (y >= 13 && y < 16 && /T{6}/.test(r) ? streamed(r, "T", y - 13, y - 12) : long && (y === 4 || y === 5) ? streamed(r, "H", y - 4, y - 2) : r));
+}
+const withWind = (frames, dir = 1) => [...frames, ...frames.map((f) => blown(f, dir))];
+// Who is always drawn mirrored in the ring.
+const MIRRORED = new Set(["ring3", "ring4", "side2"]);
 // Walkers: 0–3 walk, 4 jump, 5 slip, 6 stand, 7–8 clapping on the spot.
 // hand: "fan" (the heat) or "hold" (an umbrella): one hand is busy all along.
 function walkFrames(who, hand) {
@@ -167,7 +185,7 @@ function walkFrames(who, hand) {
 }
 // A child is shorter: four rows of the figure left out, the feet on the same line.
 const child = (f) => [...blank(f[0].length, 4), ...f.filter((r, y) => ![8, 11, 14, 16].includes(y))];
-const dress = (frames, p) => tint(frames, { H: p.grey ? "h" : "H", J: p.top, T: p.bottom, L: p.bottom, S: "a" }, "").map((f) => f.map((r) => r.replace(/x/g, p.skin)));
+const dress = (frames, p) => tint(frames, { H: p.grey ? "h" : "H", J: p.top, T: p.bottom, L: p.bottom, S: "a" }, true).map((f) => f.map((r) => r.replace(/x/g, p.skin)));
 
 // The people of the day: hair, clothes, skin, age. Each one a different
 // person; the skin tones are spread over every role, the darker ones in the
@@ -269,12 +287,12 @@ function drumWalk(who) {
 }
 
 // ---- the stall, 26 × 30: two posts and a striped awning (two frames: still,
-// stirred by the wind); its table with three dishes is drawn in front of the
+// its edge blown down and along by the wind); its table with three dishes is drawn in front of the
 // cook. 26 × 11.
 function awning(f) {
   const g = grid(26, 30), [P, H, V] = pen(g);
   for (const x of [1, 24]) V(x, 5, 29, "a");
-  for (let x = 0; x < 26; x++) { const ch = (x >> 2) % 2 ? "C" : "T"; V(x, x < 2 || x > 23 ? 2 : 0, 4, ch); if ((x + f * 2) % 4 < 2) P(x, 5, ch); }
+  for (let x = 0; x < 26; x++) { const ch = (x >> 2) % 2 ? "C" : "T"; V(x, x < 2 || x > 23 ? 2 : 0, 4, ch); if (f || x % 4 < 2) P(x, 5, ch); if (f && x > 4 && (x + 2) % 4 < 2) { P(x, 6, ch); if (x > 14) P(x, 7, ch); } }
   return out(g);
 }
 const AWNING = [awning(0), awning(1)];
@@ -304,15 +322,15 @@ const A = (frames, o = {}) => ({ frames, pal: KF_PAL, ...o });
 const strip = (frames) => A(frames, { ring: false });
 const ART = {};
 // Snow on the hair or the hat only (not on a lifted hand): a cap over its top.
-const HAIR = "Hhl";
+const HAIR = "HhE";
 const snowCap = (frames) => snowTop(frames, { on: HAIR });
 function add(kind, id, make, o = {}) {
   const p = PEOPLE[id], f = dress(make(p), p), frames = p.child ? f.map(child) : f, name = `${kind}_${id}${o.as || ""}`;
   ART[name] = A(frames);
   if (!o.as) ART[`${name}Snow`] = strip(snowCap(frames));
 }
-for (const id of ["singer", "ring1", "ring2", "ring3", "ring4", "cook1", "cook2"]) add("front", id, (p) => withWind(frontFrames(p)));
-for (const id of ["side1", "side2"]) add("side", id, (p) => withWind(sideFrames(p)));
+for (const id of ["singer", "ring1", "ring2", "ring3", "ring4", "cook1", "cook2"]) add("front", id, (p) => withWind(frontFrames(p), MIRRORED.has(id) ? -1 : 1));
+for (const id of ["side1", "side2"]) add("side", id, (p) => withWind(sideFrames(p), MIRRORED.has(id) ? -1 : 1));
 for (const id of ["back1", "back2", "back3"]) add("back", id, (p) => withWind(backFrames(p)));
 for (const id of ["dancer1", "dancer2"]) add("dance", id, (p) => withWind(danceFrames(p)));
 add("play", "shaker", rattleFrames);
@@ -330,6 +348,12 @@ ART.drumSnow = strip(snowTop(DRUM, { maxRow: 1 }));
 ART.awning = A(AWNING);
 ART.awningSnow = strip(snowTop(AWNING, { maxRow: 3 }));
 ART.table = A([TABLE]);
+// The dancing floor of each layout: an oval of light ground with a dark edge.
+function oval(w, h) {
+  const inside = (x, y) => ((x + 0.5 - w / 2) / (w / 2)) ** 2 + ((y + 0.5 - h / 2) / (h / 2)) ** 2 <= 1;
+  return Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => (!inside(x, y) ? "." : [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => inside(x + a, y + b)) ? "D" : "Q")).join(""));
+}
+for (const size of ["wide", "narrow", "small"]) { const F = kabarLayout(size).floor; ART[`floor_${size}`] = strip([oval(F.w / 2, F.h / 2)]); }
 const sprites = lazyArt(ART);
 
 // ---- the story (pure; unit-tested)
@@ -363,35 +387,35 @@ function kabarLayout(size) {
   const at = (role, sp, x, d, o = {}) => ({ role, sp, x, d, ...o }), U = { umbrella: true };
   const players = (x, d) => [at("drum", "drum", x + 23, d), at("drummer", "play_drummer", x, d)];
   const L = {
-    wide: { w: 236, h: 86, list: [
-      at("ring", "front_ring1", 36, 33, U), at("ring", "front_ring2", 68, 39, U), at("singer", "front_singer", 101, 42), at("ring", "front_ring3", 138, 41, { ...U, flip: true }), at("ring", "front_ring4", 196, 34, { ...U, flip: true }),
+    wide: { w: 236, h: 80, list: [
+      at("ring", "front_ring1", 36, 27, U), at("ring", "front_ring2", 68, 33, U), at("singer", "front_singer", 101, 36), at("ring", "front_ring3", 138, 35, { ...U, flip: true }), at("ring", "front_ring4", 196, 28, { ...U, flip: true }),
       at("ring", "side_side1", 15, 14), at("ring", "side_side2", 221, 14, { flip: true }),
       ...players(52, 13),
       at("dancer", "dance_dancer1", 124, 9), at("dancer", "dance_dancer2", 153, 14), at("rattle", "play_shaker", 190, 11),
       at("front", "back_back1", 40, 1), at("front", "back_back2", 97, 0), at("front", "back_back3", 164, 0),
     ] },
-    narrow: { w: 166, h: 84, list: [
-      at("ring", "front_ring2", 33, 35, U), at("singer", "front_singer", 69, 40), at("ring", "front_ring3", 103, 39, { ...U, flip: true }), at("ring", "front_ring4", 134, 35, { ...U, flip: true }),
+    narrow: { w: 166, h: 78, list: [
+      at("ring", "front_ring2", 33, 29, U), at("singer", "front_singer", 69, 34), at("ring", "front_ring3", 103, 33, { ...U, flip: true }), at("ring", "front_ring4", 134, 29, { ...U, flip: true }),
       at("ring", "side_side2", 151, 11, { flip: true }),
       ...players(25, 14),
       at("dancer", "dance_dancer1", 86, 8), at("rattle", "play_shaker", 119, 11),
       at("front", "back_back1", 16, 0), at("front", "back_back3", 64, 0),
     ] },
-    small: { w: 130, h: 78, list: [
-      at("ring", "front_ring2", 24, 30, U), at("singer", "front_singer", 57, 34), at("ring", "front_ring3", 108, 31, { ...U, flip: true }),
+    small: { w: 130, h: 74, list: [
+      at("ring", "front_ring2", 24, 26, U), at("singer", "front_singer", 57, 30), at("ring", "front_ring3", 108, 27, { ...U, flip: true }),
       ...players(20, 13),
       at("dancer", "dance_dancer1", 74, 5), at("rattle", "play_shaker", 104, 7),
       at("front", "back_back1", 15, 0),
     ] },
   }[size];
-  return { ...L, size, floor: { l: 12, w: L.w - 24, h: Math.max(...L.list.map((it) => it.d)) + 2 }, list: L.list.sort((a, b) => b.d - a.d) };
+  return { ...L, size, floor: { l: 12, w: L.w - 24, h: 2 * Math.ceil(Math.max(...L.list.map((it) => it.d)) / 2) + 2 }, list: L.list.sort((a, b) => b.d - a.d) };
 }
 // The stalls: the box, the stalls' centres and who tastes where.
 function stallLayout(size) {
   return { size, h: 66, ...{
-    wide: { w: 218, stalls: [{ x: 62, cook: "front_cook1" }, { x: 156, cook: "front_cook2" }], tasters: [{ sp: "taste_taste1", x: 17 }, { sp: "taste_taste2", x: 110 }, { sp: "taste_taste3", x: 201, flip: true }] },
+    wide: { w: 236, stalls: [{ x: 71, cook: "front_cook1" }, { x: 164, cook: "front_cook2" }], tasters: [{ sp: "taste_taste1", x: 27 }, { sp: "taste_taste2", x: 119, child: true }, { sp: "taste_taste3", x: 209, flip: true }] },
     narrow: { w: 154, stalls: [{ x: 77, cook: "front_cook1" }], tasters: [{ sp: "taste_taste1", x: 30 }, { sp: "taste_taste3", x: 124, flip: true }] },
-    small: { w: 130, stalls: [{ x: 32, cook: "front_cook1" }], tasters: [{ sp: "taste_taste3", x: 78, flip: true }, { sp: "taste_taste2", x: 108, flip: true }] },
+    small: { w: 130, stalls: [{ x: 32, cook: "front_cook1" }], tasters: [{ sp: "taste_taste3", x: 74, flip: true }, { sp: "taste_taste2", x: 102, flip: true, child: true }] },
   }[size] };
 }
 
@@ -413,15 +437,15 @@ function figHtml(S, k, it, look, floor, o = {}) {
   if (extra) h = h.replace(/<\/div><\/div>$/, `${imgHtml(extra, 0, 0, { attrs: 'data-look="snow"', style: `transform:translateX(${-(o.frame || 0) * sp.w}px)` })}</div></div>`);
   if (o.hand == null) return h;
   const u = sharedArt().umbrella, dx = (o.hand + 1) * 2 - 18;
-  return imgHtml(u, it.flip ? x + sp.w - dx - u.w : x + dx, y - 16, { attrs: 'data-look="umbrella"' }) + h;
+  return imgHtml(u, it.flip ? x + sp.w - dx - u.w : x + dx, y - (it.child ? 8 : 16), { attrs: 'data-look="umbrella"' }) + h;
 }
 // The frame each figure rests in between sequences.
 const REST = { rattle: 1 };
 function drawKabar(box) {
   const S = sprites(), d = box.data, L = d.layout, look = LOOKS.of(box.ctx), floor = box.h, left = Math.round((box.w - L.w) / 2);
   let h = "";
-  // the dancing floor: an oval of light ground the people stand and sit round
-  h += `<div data-floor style="position:absolute;left:${left + L.floor.l}px;top:${floor - L.floor.h - 1}px;width:${L.floor.w}px;height:${L.floor.h}px;border-radius:50%;background:rgba(222,178,116,.62);border:2px solid rgba(120,82,44,.75);box-sizing:border-box"></div>`;
+  // the dancing floor the people stand and sit round
+  h += imgHtml(S[`floor_${L.size}`], left + L.floor.l, floor - L.floor.h - 1, { attrs: "data-floor", style: "opacity:.7" });
   if (look.glow) h += [0.3, 0.7].map((q) => steadyGlowHtml(64, left + L.w * q, floor - 30, { opacity: 0.75, attrs: "data-glow" })).join("");
   L.list.forEach((it, k) => { h += figHtml(S, k, { ...it, x: left + it.x }, look, floor, { frame: d.frames[k] || 0, hand: look.acc === "umbrella" && it.umbrella ? 12 : null }); });
   box.el.innerHTML = h;
@@ -437,7 +461,7 @@ function drawStalls(box) {
     h += figHtml(S, `c${i}`, { role: "cook", sp: s.cook, x: left + s.x, d: 4 }, look, floor, { bare: true, frame: d.cook || 0 });
     h += frameHtml(S.table, 0, left + s.x - S.table.w / 2, floor - S.table.h, { attrs: "data-table" });
   });
-  L.tasters.forEach((t, i) => { h += figHtml(S, i, { role: "taster", d: 0, ...t, x: left + t.x }, look, floor, { frame: d.frames[i] || 0, hand: look.acc === "umbrella" && !t.sp.endsWith("taste2") ? 3 : null }); });
+  L.tasters.forEach((t, i) => { h += figHtml(S, i, { role: "taster", d: 0, ...t, x: left + t.x }, look, floor, { frame: d.frames[i] || 0, hand: look.acc === "umbrella" ? 3 : null }); });
   box.el.innerHTML = h;
 }
 // How far a scene reaches above its box: umbrellas, or a small hop.
@@ -449,7 +473,8 @@ function sceneCard(run, layoutOf, reach) {
   const need = (c) => { const L = layoutOf(sizeFor(innerWidth, c.width)); return { w: L.w, up: L.h - 3 }; };
   const all = DECOR.forDecor(run.owner), cards = all.filter((c) => sizeFor(innerWidth, c.width) && c.top < innerHeight * 0.8 && (all.standIn || c.room >= need(c).up + reach));
   const cost = new Map(cards.map((c) => [c, blankCost(c, spotNeed(need(c)))]));
-  return blankFirst(cards.sort((p, q) => cost.get(p) - cost.get(q) || q.width - p.width), cards.length ? need(cards[0]) : null)[0] || null;
+  // each card measured for its own box, a blank one (cost 0) first: no spot of one size for all
+  return blankFirst(cards.sort((p, q) => cost.get(p) - cost.get(q) || q.width - p.width), null)[0] || null;
 }
 // The decoration of a scene (one a window, made again when the weather's look
 // changes or its card has left the view: after a scroll the scene goes on on
@@ -492,20 +517,21 @@ const TICK = 420;
 // What the drummer and the drum show on beat t: both hands on the skin, then
 // one lifted, both, the other.
 const beatOf = (t) => [1, 0, 2, 0][t % 4];
-// What somebody of the ring does on beat t (i: which one): claps, fans
-// themselves (every second one, in the heat), holds an umbrella; then answers.
+// What somebody of the ring does on beat t (i: which one). While the singer
+// calls: sways, fans themselves (every second one, in the heat) or holds an
+// umbrella. Then all answer and clap together, or sing under the umbrella.
 function ringFrame(t, i, o = {}) {
   const call = t % 8 < 4;
   if (o.umbrella) return call ? 7 : 8;
   if (o.fan && i % 2 === 0 && call) return 5 + (t % 2);
-  return call ? (t + i) % 2 : 2;
+  return call ? ((t + i) % 2 ? 3 : 0) : 1 + (t % 2);
 }
 async function kabar(X) {
   const { run, ctx, P } = X, d = sceneDecor(X, "kabar", kabarLayout, drawKabar);
   if (!d) return quiet(X);
   const list = d.data.layout.list, keys = (role) => list.map((it, k) => (it.role === role ? k : -1)).filter((k) => k >= 0);
   const singer = keys("singer")[0], ring = keys("ring"), front = keys("front"), dancers = keys("dancer"), drummer = keys("drummer")[0], drum = keys("drum")[0], rattle = keys("rattle")[0];
-  const look = LOOKS.of(ctx), slow = P.umbrella || !P.stop;
+  const look = LOOKS.of(ctx), slow = !P.stop;
   for (let t = 0; t < 40; t++) {
     // a gust: skirts and long hair blow for three beats of five
     const g = P.wind >= 2 && t % 5 < 3, gust = (f, n) => f + (g ? n : 0), phrase = t % 8, call = phrase < 4;
@@ -530,7 +556,7 @@ async function stalls(X) {
   if (!d) return quiet(X);
   const n = d.data.layout.tasters.length, flutter = P.wind >= 2 ? 1 : 0;
   for (let t = 0; t < 28; t++) {
-    d.data.layout.tasters.forEach((it, i) => setFig(d, i, P.umbrella && !it.sp.endsWith("taste2") ? 3 : [0, 1, 1, 0, 2, 0, 0][(t + i * 2) % 7]));
+    d.data.layout.tasters.forEach((it, i) => setFig(d, i, P.umbrella ? 3 : [0, 1, 1, 0, 2, 0, 0][(t + i * 2) % 7]));
     if (P.fan) { d.data.cook = 5 + (t % 2); for (const box of boxesOf(d)) box.el.querySelectorAll('[data-role="cook"]').forEach((el) => pose(el, d.data.cook)); }
     if (flutter || t % 6 === 0) {
       d.data.flap = flutter ? t % 2 : 0;
@@ -556,25 +582,48 @@ function walker(X, C, kind, name) {
 }
 const ROOM = 60; // a figure and its umbrella
 const speeds = (look, v) => ({ speed: v * (look.hurry ? LOOKS.HURRY : 1), cycle: look.hurry ? 340 : 520 });
+// The parade walks SPACING seconds apart, at any speed (a hop off the last
+// card is over before the next one comes). Its stop needs that much route
+// behind the leader for everybody else, or they would stand on one spot.
+const SPACING = 1.25;
+// Where the whole parade can stand spread out: the first place, from 80 % of
+// the second leg on, with (n - 1) × gap px of route before it → { leg, x } or
+// null: this route is too short for n people.
+function paradeStop(legs, n, gap) {
+  const need = (n - 1) * gap, len = (L) => Math.abs(L.x1 - L.x0);
+  let before = 0;
+  for (let g = 0; g < legs.length; g++) {
+    const L = legs[g], at = Math.max(len(L) * 0.8, need - before);
+    if (g >= Math.min(1, legs.length - 1) && at <= len(L)) return { leg: g, x: L.x0 + legDir(L) * at };
+    before += len(L);
+  }
+  return null;
+}
+// Who walks, and where they stop: all six; three on a phone or where only
+// three have room to stand; no stop where not even they have.
+function paradePlan(legs, phone, stop, gap) {
+  const [few, all] = [paradeCast(true), paradeCast(false)];
+  if (!stop) return { cast: phone ? few : all, stop: null };
+  const spot = phone ? null : paradeStop(legs, all.length, gap);
+  return spot ? { cast: all, stop: spot } : { cast: few, stop: paradeStop(legs, few.length, gap) };
+}
 async function parade(X) {
-  const { run, P, side, phone, look } = X, cast = paradeCast(phone);
-  const legs = routeVia(run, { side, room: ROOM, max: 3 });
-  return castPass(run, { side, legs, ...speeds(look, P.speed) }, async (C) => {
+  X.walked = true;
+  const { run, P, side, phone, look } = X, V = speeds(look, P.speed), gap = V.speed * SPACING;
+  const legs = routeVia(run, { side, room: ROOM, max: 3 }), { cast, stop } = paradePlan(legs || [edgeLeg(side)], phone, P.stop, gap);
+  return castPass(run, { side, legs, ...V }, async (C) => {
     const M = cast.map(([kind, name]) => ({ kind, a: walker(X, C, kind, name) }));
-    const stops = [];
-    if (P.stop) {
-      const g = legs ? Math.min(1, legs.length - 1) : 0, L = legs && legs[g];
-      // they stop, strike and shake on the spot, then move off
-      stops.push({ leg: g, x: L ? onLeg(L, L.x0 + legDir(L) * Math.abs(L.x1 - L.x0) * 0.8) : innerWidth * 0.6, action: () => C.hold(M.map((m) => [m.a, m.kind === "walker" ? (look.acc === "umbrella" ? 6 : [7, 8]) : [7, 8]]), 2600, 380) });
-    }
+    // they stop, strike and shake on the spot, then move off
+    const stops = stop ? [{ ...stop, action: () => C.hold(M.map((m) => [m.a, m.kind === "walker" ? (look.acc === "umbrella" ? 6 : [7, 8]) : [7, 8]]), 2600, 380) }] : [];
     await groupPass(C, legs, M, {
-      side, gap: phone ? 44 : 48, stops, stand: 6,
+      side, gap, stops, stand: 6,
       slip: look.slip && { leg: 0, frame: 5, who: (m) => m.kind === "walker" },
     });
   });
 }
 // One person, unhurried: across the cards with one pause.
 async function quiet(X) {
+  X.walked = true;
   const { run, P, side, look } = X;
   const legs = routeVia(run, { side, room: ROOM, max: 3 });
   return castPass(run, { side, legs, ...speeds(look, P.speed) }, async (C) => {
@@ -595,7 +644,7 @@ async function play(run, ctx) {
   // a scene left from another time of day goes
   if (propLive(W.decor) && !W.key.startsWith(`${P.scene}:`)) { DECOR.retire(W.decor); W.decor = null; }
   await PLAY_OF[P.scene](X);
-  await run.sleep(P.scene === "kabar" || P.scene === "stalls" ? 200 : 1200 + Math.random() * 800);
+  await run.sleep(!X.walked ? 200 : 1200 + Math.random() * 800);
 }
 
 defineSeason({
@@ -614,5 +663,5 @@ defineSeason({
     weather: { condition: "clear-night", phase: "night" },
     decor: { name: "the kabar", id: "kf-kabar", min: 1 },
   },
-  internals: { ART, KF_PAL, SKINS, PEOPLE, SCENES, DRUM, RATTLE, TABLE, AWNING, RING_FRAMES, DANCE_FRAMES, sprites, plan, sceneOf, paradeCast, kabarLayout, stallLayout, sizeFor, beatOf, ringFrame, onView },
+  internals: { ART, KF_PAL, SKINS, PEOPLE, SCENES, DRUM, RATTLE, TABLE, AWNING, RING_FRAMES, DANCE_FRAMES, sprites, plan, sceneOf, paradeCast, paradeStop, paradePlan, SPACING, MIRRORED, kabarLayout, stallLayout, sizeFor, beatOf, ringFrame, onView },
 });

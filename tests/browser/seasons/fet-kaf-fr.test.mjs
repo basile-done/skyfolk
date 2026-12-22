@@ -2,8 +2,10 @@
 // the rattle shaken, the singer's call and the ring's answer), on a phone
 // and on small tiles with fewer people, in rain, storm, snow, heat and wind;
 // after a scroll the kabar and the stalls on a card in view; the parade in
-// the morning; the stalls in the afternoon; one quiet walker at dawn; the
-// real date. Dialogs, keep-clear and teardown: the conformance suites.
+// the morning, its people always apart, also on tiles of 95 px; the stalls in
+// the afternoon; one quiet walker at dawn, in the small hours and where no
+// card has room for the ring; fog, frost and exceptional weather; the real
+// date. Dialogs, keep-clear and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -43,7 +45,7 @@ describe("fet-kaf-fr", () => {
     assert.ok(n.ring >= 6 && n.front >= 3, JSON.stringify(n));
     const seen = await watch(p, 8000);
     assert.ok(seen.singer.includes(4) && seen.singer.includes(0), `the singer calls and rests: ${seen.singer}`);
-    assert.ok(seen.ring.includes(2), `the ring answers: ${seen.ring}`);
+    assert.ok(seen.ring.includes(1) && seen.ring.includes(2) && seen.ring.includes(0), `the ring rests, then answers with claps: ${seen.ring}`);
     assert.deepEqual(seen.rattle, [0, 2], "the rattle shaken from side to side");
     assert.deepEqual(seen.drummer, [0, 1, 2], "both hands on the skin, one lifted, then the other");
     // the player is painted over the drum, both people at the sides look in
@@ -63,7 +65,7 @@ describe("fet-kaf-fr", () => {
     assert.equal(off, 0);
   }, { mode: "window", viewport: PHONE, cfg: cfg(NIGHT), timeout: 90000 });
 
-  h.test("on tiles of about 146 px: the small ring, inside its card; the stall too", async (p) => {
+  h.test("on tiles of about 146 px: the small ring, inside its card", async (p) => {
     await install(p);
     await until(p, () => __figs("singer").length === 1, null, 20000);
     const n = await count(p);
@@ -71,6 +73,24 @@ describe("fet-kaf-fr", () => {
     const w = await p.evaluate(() => T.decor("kf-kabar").map((b) => b.getBoundingClientRect().width));
     assert.ok(w[0] <= 140, `${w}`);
   }, { mode: "window", query: { stack: "0" }, cfg: cfg(NIGHT), timeout: 90000 });
+
+  h.test("on tiles of about 146 px, afternoon: one stall, its cook and two people, inside the card", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("kf-stalls").length === 1, null, 20000);
+    const r = await p.evaluate(() => { const b = T.decor("kf-stalls")[0], q = (s) => b.querySelectorAll(s), o = b.getBoundingClientRect(); return { n: [q("[data-table]").length, q('[data-role="cook"]').length, q('[data-role="taster"]').length], w: o.width, out: [...q("[data-role], [data-look], [data-awning], [data-table]")].filter((e) => { const k = __rect(e); return k.left < o.left - 1 || k.right > o.right + 1; }).length }; });
+    assert.deepEqual(r.n, [1, 1, 2]);
+    assert.ok(r.w <= 140, `${r.w}`);
+    assert.equal(r.out, 0, "figures and umbrellas inside the box");
+  }, { mode: "window", query: { stack: "0" }, cfg: cfg({ condition: "rainy", phase: "afternoon", rising: false }), timeout: 90000 });
+
+  for (const [phase, id] of [["night", "kf-kabar"], ["afternoon", "kf-stalls"]]) {
+    h.test(`on tiles of about 95 px, ${phase}: no card has room, one walker comes instead`, async (p) => {
+      await install(p);
+      await until(p, () => __seen("walker").length === 1, null, 30000);
+      assert.equal(await p.evaluate((id) => T.decor(id).length, id), 0);
+      assert.equal(await p.evaluate(() => __seen("drummer").length), 0);
+    }, { mode: "window", query: { stack: "0", cols: "3" }, cfg: cfg({ condition: "partlycloudy", phase, rising: false }), timeout: 90000 });
+  }
 
   // The card the scene stands on is scrolled out of view: the scene goes on on another one.
   for (const [what, id, role, wx] of [["the kabar", "kf-kabar", "singer", NIGHT], ["the stalls", "kf-stalls", "cook", { condition: "partlycloudy", phase: "afternoon", rising: false }]]) {
@@ -151,6 +171,39 @@ describe("fet-kaf-fr", () => {
     assert.equal(await p.evaluate(() => T.decor("kf-kabar").length + T.decor("kf-stalls").length), 0);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), timeout: 120000 });
 
+  // Over ms: the least distance between two people of the parade in the
+  // picture (of those whose feet are on a card), the most of them seen at
+  // once, and how many frames of beating and shaking on the spot were seen.
+  const apart = (p, ms) => p.evaluate(async (ms) => {
+    const kinds = ["drummer", "rattle", "walker"], on = (r) => r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top > 0, r = { min: 1e9, most: 0, still: 0, at: "" }, old = new Map();
+    for (let t = 0; t < ms; t += 100) {
+      const all = kinds.flatMap((k) => __seen(k).map((el) => ({ k, el, r: __rect(el) }))).filter((a) => on(a.r)).map((a) => ({ ...a, x: (a.r.left + a.r.right) / 2, y: a.r.bottom }));
+      r.most = Math.max(r.most, all.length);
+      for (const a of all) for (const b of all) if (a !== b) { const d = Math.hypot(a.x - b.x, a.y - b.y); if (d < r.min) { r.min = d; r.at = `${a.k} and ${b.k} at ${t} ms, x ${Math.round(a.x)} and ${Math.round(b.x)}`; } }
+      // everybody in the picture standing still, two or more
+      if (all.length > 1 && all.every((a) => { const q = old.get(a.el); return q && Math.abs(q.x - a.x) < 1 && Math.abs(q.y - a.y) < 1; })) r.still++;
+      old.clear(); all.forEach((a) => old.set(a.el, a));
+      await __sleep(100);
+    }
+    return r;
+  }, ms);
+  for (const [what, query, wx, most, stop] of [
+    ["tiles of about 95 px", { stack: "0", cols: "3" }, { condition: "sunny" }, 3, null],
+    ["tiles of about 146 px", { stack: "0" }, { condition: "sunny" }, 3, null],
+    ["a single wide card among tiles", { cols: "4" }, { condition: "sunny" }, 3, null],
+    ["wide cards", { demo: "home" }, { condition: "sunny" }, 6, true],
+    ["wide cards in exceptional weather", { demo: "home" }, { condition: "exceptional" }, 4, false],
+    ["wide cards in a storm", { demo: "home" }, { condition: "lightning-rainy" }, 4, false],
+  ]) h.test(`morning, ${what}: nobody of the parade stands on another${stop ? "; they stop and play on the spot" : stop === false ? "; they hurry on without a stop" : ""}`, async (p) => {
+    await install(p);
+    await until(p, () => __seen("drummer").length > 0, null, 30000);
+    const r = await apart(p, 34000);
+    assert.ok(r.min >= 20, `${Math.round(r.min)} px: ${r.at}`);
+    assert.ok(r.most >= most, `${r.most} seen at once`);
+    if (stop) assert.ok(r.still >= 15, `standing for ${r.still} looks`);
+    if (stop === false) assert.ok(r.still < 5, `standing for ${r.still} looks`);
+  }, { mode: "window", query, viewport: { width: 1280, height: 800 }, cfg: cfg({ phase: "morning", rising: true, ...wx }), timeout: 120000 });
+
   h.test("afternoon: the stalls with their cooks, and people tasting", async (p) => {
     await install(p);
     await until(p, () => T.decor("kf-stalls").length === 1, null, 20000);
@@ -168,6 +221,31 @@ describe("fet-kaf-fr", () => {
     await until(p, () => __seen("walker").length === 1, null, 30000);
     assert.equal(await p.evaluate(() => T.decor("kf-kabar").length + T.decor("kf-stalls").length), 0);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", rising: true, temperature: 22 }), timeout: 90000 });
+
+  h.test("small hours: one person walks with a glow, no kabar", async (p) => {
+    await install(p);
+    await until(p, () => __seen("walker").length === 1 && __seen("walker")[0].querySelector(".glow"), null, 30000);
+    assert.equal(await p.evaluate(() => T.decor("kf-kabar").length + T.decor("kf-stalls").length + __seen("drummer").length), 0);
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
+
+  h.test("fog in the afternoon: a steady glow at the stalls", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("kf-stalls").length === 1, null, 20000);
+    assert.equal(await p.evaluate(() => T.decor("kf-stalls")[0].querySelectorAll("[data-glow]").length), 2);
+  }, { mode: "window", cfg: cfg({ condition: "fog", phase: "afternoon", rising: false, temperature: 14 }), timeout: 90000 });
+
+  h.test("freezing at night: breath as the ring answers", async (p) => {
+    await install(p);
+    await until(p, () => __figs("singer").length === 1, null, 20000);
+    const n = await p.evaluate(async () => {
+      let n = 0;
+      const seen = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((e) => { if (e.nodeType === 1 && !e.dataset.role && e.closest('[data-sf-decor="kf-kabar"]')) n++; })));
+      seen.observe(document.body, { childList: true, subtree: true });
+      for (let t = 0; t < 8000 && n < 6; t += 100) await __sleep(100);
+      return n;
+    });
+    assert.ok(n >= 6, `${n} puffs`);
+  }, { mode: "window", cfg: cfg({ ...NIGHT, temperature: -4 }), timeout: 90000 });
 
   h.test("on its real date: 20 December 2027", async (p) => {
     await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);
