@@ -85,12 +85,13 @@ describe("the scene comes from the part and the time of day", () => {
 describe("the wreath, the wheat and the weather", () => {
   const at = (part, phase, rising, o = {}) => I.plan(ctx({ part, phase, rising, ...o }));
   test("last year's dry wreath until the morning, fresh on the day, drier each day after, drier still in the heat", () => {
-    assert.equal(at("lead", "morning", true).level, 3);
-    assert.equal(at("day", "night", true).level, 3, "the small hours");
-    assert.equal(at("day", "morning", true).level, 3, "before it is hung");
+    assert.equal(at("lead", "morning", true).level, I.OLD);
+    assert.equal(at("day", "night", true).level, I.OLD, "the small hours");
+    assert.equal(at("day", "morning", true).level, I.OLD, "before it is hung");
     assert.equal(at("day", "afternoon", false).level, 0);
     assert.deepEqual([0, 1].map((d) => at("after", "morning", true, { dayIndex: d }).level), [1, 2]);
     assert.deepEqual([0, 1].map((d) => at("after", "morning", true, { dayIndex: d, band: "hot" }).level), [2, 3]);
+    assert.ok(I.OLD > 3, "a year is more than two hot days");
   });
   test("the pot: none before the sowing, grains on the eve, the first green after", () => {
     assert.equal(at("lead", "night", true).pot, -1);
@@ -153,8 +154,8 @@ describe("the sprites", () => {
     const garlic = new Set(I.GARLIC.join(""));
     assert.ok(garlic.has("n") && garlic.has("Q"));
   });
-  test("four dryness palettes; the thread stays red, the leaves turn from green", () => {
-    assert.equal(I.DRY.length, 4);
+  test("five dryness palettes; the thread stays red, the leaves turn from green", () => {
+    assert.deepEqual([I.DRY.length, I.OLD], [5, 4]);
     const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     for (const p of I.DRY) { const [r, g, b] = rgb(p.r); assert.ok(r > 140 && g < 90 && b < 90, p.r); }
     const green = (p) => { const [r, g] = rgb(p.G); return g - r; };
