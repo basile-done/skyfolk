@@ -1,8 +1,9 @@
 // Fèt Kaf on the mock dashboard: the kabar at night (the ring, the drum,
 // the rattle shaken, the singer's call and the ring's answer), on a phone
-// with fewer people, under umbrellas in rain; the parade in the morning; the
-// stalls in the afternoon; one quiet walker at dawn; the real date.
-// Scrolling, dialogs, keep-clear and teardown: the conformance suites.
+// and on small tiles with fewer people, in rain, storm, snow, heat and wind;
+// after a scroll the kabar and the stalls on a card in view; the parade in
+// the morning; the stalls in the afternoon; one quiet walker at dawn; the
+// real date. Dialogs, keep-clear and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -17,6 +18,8 @@ const install = (p) => p.evaluate(() => {
   window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter((a) => +getComputedStyle(a).opacity > 0.5);
   window.__sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   window.__figs = (role) => T.decor("kf-kabar").flatMap((b) => [...b.querySelectorAll(`[data-role="${role}"]`)]);
+  // the boxes of a decoration that stand whole on the screen, shown, with their figures
+  window.__inView = (id) => T.decor(id).filter((b) => { const r = b.getBoundingClientRect(), root = document.getElementById(b.closest("[id]").id); return r.top > 0 && r.bottom < innerHeight && +getComputedStyle(root).opacity > 0.9 && b.querySelectorAll("[data-role]").length >= 3; });
   // the frame a figure shows now
   window.__frame = (el) => Math.round(-new DOMMatrixReadOnly(getComputedStyle(el.querySelector("img")).transform).m41 / parseFloat(el.style.width));
 });
@@ -37,12 +40,14 @@ describe("fet-kaf-fr", () => {
     await until(p, () => __figs("singer").length === 1, null, 20000);
     const n = await count(p);
     assert.deepEqual([n.drum, n.drummer, n.rattle, n.singer, n.dancer], [1, 1, 1, 1, 2]);
-    assert.ok(n.ring >= 6 && n.front >= 2, JSON.stringify(n));
+    assert.ok(n.ring >= 6 && n.front >= 3, JSON.stringify(n));
     const seen = await watch(p, 8000);
     assert.ok(seen.singer.includes(4) && seen.singer.includes(0), `the singer calls and rests: ${seen.singer}`);
     assert.ok(seen.ring.includes(2), `the ring answers: ${seen.ring}`);
     assert.deepEqual(seen.rattle, [0, 2], "the rattle shaken from side to side");
-    assert.deepEqual(seen.drummer, [1, 2], "one hand, then the other");
+    assert.deepEqual(seen.drummer, [0, 1, 2], "both hands on the skin, one lifted, then the other");
+    // the player is painted over the drum, both people at the sides look in
+    assert.ok(await p.evaluate(() => !!(__figs("drum")[0].compareDocumentPosition(__figs("drummer")[0]) & Node.DOCUMENT_POSITION_FOLLOWING)));
     assert.ok(seen.dancer.length >= 3, `the dancers step: ${seen.dancer}`);
     assert.ok(await p.evaluate(() => T.decor("kf-kabar").every((b) => b.querySelector("[data-glow]") && b.querySelector("[data-floor]"))));
   }, { mode: "window", cfg: cfg(NIGHT), timeout: 90000 });
@@ -58,13 +63,41 @@ describe("fet-kaf-fr", () => {
     assert.equal(off, 0);
   }, { mode: "window", viewport: PHONE, cfg: cfg(NIGHT), timeout: 90000 });
 
-  h.test("rain at night: umbrellas over the ring, none over the singer, the players or the dancers", async (p) => {
+  h.test("on tiles of about 146 px: the small ring, inside its card; the stall too", async (p) => {
+    await install(p);
+    await until(p, () => __figs("singer").length === 1, null, 20000);
+    const n = await count(p);
+    assert.deepEqual([n.drum, n.drummer, n.rattle, n.singer, n.dancer, n.ring, n.front], [1, 1, 1, 1, 1, 2, 1]);
+    const w = await p.evaluate(() => T.decor("kf-kabar").map((b) => b.getBoundingClientRect().width));
+    assert.ok(w[0] <= 140, `${w}`);
+  }, { mode: "window", query: { stack: "0" }, cfg: cfg(NIGHT), timeout: 90000 });
+
+  // The card the scene stands on is scrolled out of view: the scene goes on on another one.
+  for (const [what, id, role, wx] of [["the kabar", "kf-kabar", "singer", NIGHT], ["the stalls", "kf-stalls", "cook", { condition: "partlycloudy", phase: "afternoon", rising: false }]]) {
+    h.test(`${what} after a scroll: again on a card that can be seen, and it plays`, async (p) => {
+      await install(p);
+      await until(p, (id) => __inView(id).length === 1, id, 30000);
+      for (let round = 0; round < 2; round++) {
+        await p.evaluate(() => { window.__old = [...document.querySelectorAll('[data-sf-decor^="kf-"] .db')]; window.scrollBy(0, innerHeight); });
+        await until(p, (id) => __inView(id).length === 1 && !__old.some((b) => b.isConnected), id, 15000);
+      }
+      const n = await p.evaluate(async ([id, role]) => {
+        const seen = new Set();
+        for (let t = 0; t < 6000; t += 150) { const b = __inView(id)[0]; if (b) for (const e of b.querySelectorAll(role === "cook" ? '[data-role="taster"]' : `[data-role="${role}"]`)) seen.add(__frame(e)); await __sleep(150); }
+        return seen.size;
+      }, [id, role]);
+      assert.ok(n >= 2, `it plays on: ${n} frames`);
+    }, { mode: "window", viewport: PHONE, cfg: cfg(wx), timeout: 120000 });
+  }
+
+  h.test("rain at night: umbrellas at the back of the ring, none over the singer, the players or the dancers", async (p) => {
     await install(p);
     await until(p, () => __figs("singer").length === 1, null, 20000);
     const r = await p.evaluate(() => T.decor("kf-kabar").map((b) => ({ u: b.querySelectorAll('[data-look="umbrella"]').length, inside: b.querySelectorAll('[data-role] [data-look="umbrella"]').length })));
-    const n = await count(p);
-    assert.equal(r[0].u, n.ring + n.front);
+    assert.equal(r[0].u, 4);
     assert.equal(r[0].inside, 0);
+    // each hangs over one of the ring, its shaft beside the head
+    assert.ok(await p.evaluate(() => T.decor("kf-kabar")[0].querySelectorAll('[data-look="umbrella"]').length === [...T.decor("kf-kabar")[0].querySelectorAll('[data-look="umbrella"]')].filter((u) => u.nextElementSibling.dataset.role === "ring" && Math.abs(__rect(u).left + 19 - (__rect(u.nextElementSibling).left + 17)) >= 8).length));
   }, { mode: "window", cfg: cfg({ ...NIGHT, condition: "rainy", temperature: 22 }), timeout: 90000 });
 
   h.test("snow at night: snow on the heads and on the drum", async (p) => {
@@ -72,6 +105,36 @@ describe("fet-kaf-fr", () => {
     await until(p, () => __figs("drum").length === 1, null, 20000);
     assert.ok(await p.evaluate(() => ["drum", "singer", "drummer"].every((r) => __figs(r)[0].querySelector('[data-look="snow"]'))));
   }, { mode: "window", cfg: cfg({ ...NIGHT, condition: "snowy", temperature: -2 }), timeout: 90000 });
+
+  h.test("storm at dusk: umbrellas, the ring still answers", async (p) => {
+    await install(p);
+    await until(p, () => __figs("singer").length === 1, null, 20000);
+    assert.equal(await p.evaluate(() => T.decor("kf-kabar")[0].querySelectorAll('[data-look="umbrella"]').length), 4);
+    const seen = await watch(p, 6000), n = 9; // the frames blown by the wind follow the nine others
+    assert.ok(seen.ring.some((f) => f % n === 8) && seen.ring.some((f) => f % n === 7), `they sing under them: ${seen.ring}`);
+  }, { mode: "window", cfg: cfg({ condition: "lightning-rainy", phase: "dusk", rising: false, temperature: 22 }), timeout: 90000 });
+
+  h.test("hot at night: hand fans in the ring, nothing over anybody's eyes", async (p) => {
+    await install(p);
+    await until(p, () => __figs("singer").length === 1, null, 20000);
+    const seen = await watch(p, 5000);
+    assert.ok(seen.ring.includes(5) && seen.ring.includes(6), `they fan themselves: ${seen.ring}`);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-look="shades"]').length), 0);
+  }, { mode: "window", cfg: cfg({ ...NIGHT, temperature: 34, humidity: 60 }), timeout: 90000 });
+
+  h.test("hot at dawn: the walker with a fan", async (p) => {
+    await install(p);
+    await until(p, () => __seen("walker").some((a) => "kfFan" in a.dataset), null, 30000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-look="shades"]').length), 0);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", rising: true, temperature: 34 }), timeout: 90000 });
+
+  h.test("windy at dusk: skirts and hair blow, then hang again", async (p) => {
+    await install(p);
+    await until(p, () => __figs("singer").length === 1, null, 20000);
+    const seen = await watch(p, 5000);
+    assert.ok(seen.singer.some((f) => f >= 9) && seen.singer.some((f) => f < 9), `${seen.singer}`);
+    assert.ok(seen.dancer.some((f) => f >= 4) && seen.dancer.some((f) => f < 4), `${seen.dancer}`);
+  }, { mode: "window", cfg: cfg({ condition: "windy", phase: "dusk", rising: false, temperature: 24 }), timeout: 90000 });
 
   h.test("morning: the parade, a drummer first, then the flat rattles; no kabar", async (p) => {
     await install(p);

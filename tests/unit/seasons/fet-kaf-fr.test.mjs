@@ -1,7 +1,9 @@
 // Fèt Kaf (La Réunion): 20 December, one day; the scene per time of day
 // (one quiet walker, the parade, the stalls, the kabar); the ring's layout
-// (a far and a near side, drum, rattle, singer and dancers inside, fewer
-// people when narrow); what is left out; every frame a story step asks for.
+// (a far side, the sides looking in, a near side sitting; drum, rattle, singer
+// and dancers inside; fewer people when narrow or small), painted figure over
+// figure to see that hands and faces stay in sight; every frame a story step
+// asks for.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -14,6 +16,27 @@ const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
 const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "warm", phase: "night", rising: false, date: new Date(2027, 11, 20), ...extra });
 const role = (L, r) => L.list.filter((it) => it.role === r);
+const SIZES = ["wide", "narrow", "small"];
+const who = (sp) => sp.replace(/^[^_]*_/, "");
+const person = (sp) => I.PEOPLE[who(sp)];
+// The frame every figure of the ring shows on beat t.
+const beatFrames = (L, t, o = {}) => L.list.map((it) => {
+  const n = role(L, it.role).indexOf(it);
+  return { singer: t % 8 < 4 ? 4 : 0, drum: I.beatOf(t), drummer: I.beatOf(t), rattle: t % 2 ? 2 : 0, dancer: (t + n * 2) % 4, front: I.ringFrame(t, n), ring: I.ringFrame(t, n, { ...o, umbrella: o.umbrella && it.umbrella }) }[it.role];
+});
+// The ring painted as on the card, figure over figure: every pixel (2 px of
+// the screen, outline left out) → for figure k its [x, y, colour, seen].
+function painted(L, frames) {
+  const own = L.list.map((it, k) => {
+    const f = I.ART[it.sp].frames[frames[k]], w = f[0].length, left = it.x - (w + 2), top = L.h - it.d - (f.length + 2) * 2, px = [];
+    f.forEach((r, y) => [...r].forEach((c, x) => { if (c !== ".") px.push({ x: left + 2 * ((it.flip ? w - 1 - x : x) + 1), y: top + 2 * (y + 1), c, col: x, row: y }); }));
+    return px;
+  });
+  const at = new Map();
+  own.forEach((list, k) => list.forEach((p) => { for (const dx of [0, 1]) for (const dy of [0, 1]) at.set(`${p.x + dx},${p.y + dy}`, k); }));
+  own.forEach((list, k) => list.forEach((p) => { p.seen = [0, 1].every((dx) => [0, 1].every((dy) => at.get(`${p.x + dx},${p.y + dy}`) === k)); }));
+  return own;
+}
 
 describe("Fèt Kaf on the calendar", () => {
   test("2027 to 2031: 20 December, one day, nothing before or after", () => {
@@ -57,58 +80,120 @@ describe("the story", () => {
     }
     assert.ok(I.paradeCast(true).length < I.paradeCast(false).length);
   });
+  test("hand fans when it is hot and dry, never with umbrellas or in snow; an umbrella in one hand: nobody claps or lifts both arms", () => {
+    for (const family of FAMILIES) assert.equal(I.plan(ctx({ family, band: "hot" })).fan, !["rain", "storm", "snow"].includes(family), family);
+    assert.equal(I.plan(ctx({ band: "warm" })).fan, false);
+    const all = (o) => new Set(Array.from({ length: 40 }, (_, t) => [0, 1, 2].map((i) => I.ringFrame(t, i, o))).flat());
+    assert.deepEqual([...all({ umbrella: true })].sort(), [7, 8]);
+    assert.ok(all({ fan: true }).has(5) && all({ fan: true }).has(6) && all({ fan: true }).has(2));
+    assert.deepEqual([...all({})].sort(), [0, 1, 2]);
+  });
 });
 
 describe("the ring", () => {
-  for (const narrow of [false, true]) {
-    test(`${narrow ? "narrow" : "wide"}: one drum with its player, one flat rattle, one singer, dancers, a far and a near side`, () => {
-      const L = I.kabarLayout(narrow);
+  for (const size of SIZES) {
+    const L = I.kabarLayout(size);
+    test(`${size}: one drum with its player, one flat rattle, one singer, dancers, a far and a near side`, () => {
       for (const r of ["drum", "drummer", "rattle", "singer"]) assert.equal(role(L, r).length, 1, r);
       assert.ok(role(L, "dancer").length >= 1);
       const [singer] = role(L, "singer"), front = role(L, "front"), ring = role(L, "ring");
-      assert.ok(front.length >= 2 && ring.length >= 4);
-      // the singer is at the far side, the backs we see at the near side, the dancers and the drum between
-      for (const it of [...role(L, "dancer"), ...role(L, "drum")]) {
-        assert.ok(it.d < singer.d && front.every((f) => it.d > f.d), it.role);
-        assert.ok(it.x > Math.min(...front.map((f) => f.x)) && it.x < Math.max(...front.map((f) => f.x)), `${it.role} inside the ring`);
-      }
-      // the sides step down from the far side to the near one
-      const xs = [...ring, singer, ...front].map((it) => it.x);
-      assert.ok(Math.min(...xs) < 25 && Math.max(...xs) > L.w - 25);
+      assert.ok(front.length >= { wide: 3, narrow: 2, small: 1 }[size] && ring.length >= { wide: 6, narrow: 4, small: 2 }[size]);
+      // the singer is at the far side, the near side sits lowest, the dancers and the players between
+      for (const it of ["dancer", "drum", "drummer", "rattle"].flatMap((r) => role(L, r))) assert.ok(it.d < singer.d - 15 && front.every((f) => it.d > f.d), it.role);
+      // the near side sits: low, so that what is inside the ring shows over it
+      for (const f of front) assert.ok(I.ART[f.sp].frames[0].length <= 12, `${f.sp} sits`);
     });
-    test(`${narrow ? "narrow" : "wide"}: drawn from far to near, inside its box, no two of the ring on one spot`, () => {
-      const L = I.kabarLayout(narrow);
+    test(`${size}: drawn from far to near, inside its box, no two of the ring on one spot`, () => {
       for (let i = 1; i < L.list.length; i++) assert.ok(L.list[i - 1].d >= L.list[i].d);
       for (const it of L.list) {
         const f = I.ART[it.sp].frames[0], w = (f[0].length + 2) * 2, h = (f.length + 2) * 2;
-        assert.ok(it.x - w / 2 >= -2 && it.x + w / 2 <= L.w + 2, `${it.sp} across`);
+        assert.ok(it.x - w / 2 >= -3 && it.x + w / 2 <= L.w + 3, `${it.sp} across`);
         assert.ok(it.d + h <= L.h, `${it.sp} up`);
       }
       const people = L.list.filter((it) => it.role !== "drum");
       for (const a of people) for (const b of people) if (a !== b) assert.ok(Math.abs(a.x - b.x) >= 20 || Math.abs(a.d - b.d) >= 10, `${a.sp} and ${b.sp}`);
+      const i = L.list.findIndex((it) => it.role === "drum");
+      assert.ok(L.list.findIndex((it) => it.role === "drummer") > i, "the drummer is painted over the drum");
+    });
+    test(`${size}: nobody twice, the darker skins in the leading places`, () => {
+      const names = L.list.filter((it) => it.role !== "drum").map((it) => who(it.sp));
+      assert.equal(new Set(names).size, names.length);
+      for (const n of names) assert.ok(I.PEOPLE[n] || n === "drummer", n);
+      for (const n of ["singer", "drummer", "dancer1", "shaker"]) assert.ok(["m", "q"].includes(I.PEOPLE[n].skin), n);
+    });
+    test(`${size}: on every beat both hands of the drummer are in sight, one at least on the ox skin, both on it every other beat`, () => {
+      const k = L.list.findIndex((it) => it.role === "drummer"), dk = L.list.findIndex((it) => it.role === "drum");
+      for (let t = 0; t < 8; t++) {
+        const own = painted(L, beatFrames(L, t)), skin = I.PEOPLE.drummer.skin;
+        const ox = new Set(own[dk].filter((p) => "fi".includes(p.c) && p.col <= 6 && p.row <= 9).map((p) => `${p.x},${p.y}`));
+        // the last two columns of each arm: its hand
+        const hands = [own[k].filter((p) => p.c === skin && p.col >= 11 && p.row <= 8), own[k].filter((p) => p.c === skin && p.col >= 11 && p.row > 8)];
+        const both = t % 2 === 1, on = hands.map((h) => h.filter((p) => p.seen && ox.has(`${p.x},${p.y}`)).length >= 2);
+        const seen = own[k].filter((p) => p.c === skin && p.col >= 9 && p.seen).length;
+        assert.ok(seen >= 6, `beat ${t}: ${seen} pixels of arms and hands in sight`);
+        if (both) assert.deepEqual(on, [true, true], `beat ${t}: both hands on the skin`);
+        else assert.ok(on.some(Boolean), `beat ${t}: a hand on the skin`);
+      }
+    });
+    test(`${size}: the flat rattle in sight on every beat, both hands on it, the drum's barrel too`, () => {
+      const k = L.list.findIndex((it) => it.role === "rattle"), dk = L.list.findIndex((it) => it.role === "drum");
+      for (let t = 0; t < 8; t++) {
+        const own = painted(L, beatFrames(L, t)), share = (l) => l.filter((p) => p.seen).length / l.length;
+        assert.ok(share(own[k].filter((p) => "cia".includes(p.c) && p.row >= 10 && p.row <= 14)) >= 0.9, `beat ${t}: the rattle`);
+        const hands = own[k].filter((p) => p.c === I.PEOPLE.shaker.skin && (p.row === 10 || p.row === 11));
+        for (const side of [(p) => p.col < 12, (p) => p.col > 12]) assert.ok(share(hands.filter(side)) >= 0.75, `beat ${t}: a hand hidden`);
+        assert.ok(share(own[dk].filter((p) => p.row <= 9 && p.col > 6)) >= 0.9, `beat ${t}: the barrel`);
+      }
+    });
+    test(`${size}: every face that looks out of the ring is in sight, the singer nearly whole`, () => {
+      for (const o of [{}, { fan: true }, { umbrella: true }]) for (let t = 0; t < 8; t++) {
+        const own = painted(L, beatFrames(L, t, o));
+        L.list.forEach((it, k) => { if (it.role !== "front" && it.role !== "drum") for (const p of own[k]) if (p.c === "j") assert.ok(p.seen, `${it.sp}, beat ${t}: an eye hidden`); });
+        const s = own[L.list.findIndex((it) => it.role === "singer")];
+        assert.ok(s.filter((p) => p.seen).length / s.length > (size === "small" ? 0.75 : 0.9), `beat ${t}: the singer`);
+      }
     });
   }
-  test("a narrow card has fewer people and fits half a phone", () => {
-    assert.ok(I.kabarLayout(true).list.length < I.kabarLayout(false).list.length);
-    assert.ok(I.kabarLayout(true).w <= 169 && I.stallLayout(true).w <= 169);
-    assert.equal(I.isNarrow(390, 370), true);
-    assert.equal(I.isNarrow(1280, 188), true);
-    assert.equal(I.isNarrow(1280, 383), false);
+  test("the sides look in: in profile, the left one to the right, the right one to the left", () => {
+    for (const size of ["wide", "narrow"]) {
+      const L = I.kabarLayout(size), sides = L.list.filter((it) => it.sp.startsWith("side_"));
+      assert.ok(sides.length >= (size === "wide" ? 2 : 1), size);
+      for (const it of sides) {
+        assert.equal(!!it.flip, it.x > L.w / 2, it.sp);
+        const row = I.ART[it.sp].frames[0].find((r) => r.includes("j")), eyes = [...row].filter((c) => c === "j").length;
+        assert.equal(eyes, 1, `${it.sp}: one eye, a profile`);
+      }
+    }
+  });
+  test("fewer people on a narrow card, fewer still on a small one; each fits its card", () => {
+    const n = SIZES.map((s) => I.kabarLayout(s).list.length);
+    assert.ok(n[0] > n[1] && n[1] > n[2], n.join());
+    for (const [size, from, to] of [["small", 136, 171], ["narrow", 172, 241], ["wide", 242, 500]]) {
+      for (const w of [from, to]) assert.equal(I.sizeFor(1280, w), size, `${w}`);
+      assert.ok(I.kabarLayout(size).w <= from - 6 && I.stallLayout(size).w <= from - 6, size);
+    }
+    assert.equal(I.sizeFor(390, 370), "narrow");
+    assert.equal(I.sizeFor(390, 135), null);
+  });
+  test("nobody twice at the stalls or in the parade", () => {
+    for (const size of SIZES) { const L = I.stallLayout(size), n = [...L.stalls.map((s) => s.cook), ...L.tasters.map((x) => x.sp)].map(who); assert.equal(new Set(n).size, n.length, size); }
+    for (const narrow of [false, true]) { const n = I.paradeCast(narrow).map((c) => who(c[1])); assert.equal(new Set(n).size, n.length); }
   });
 });
 
 describe("the sprites", () => {
   test("every sheet has the frames the story sets", () => {
-    const n = (name) => I.ART[name].frames.length;
-    for (const narrow of [false, true]) for (const it of I.kabarLayout(narrow).list) {
-      assert.equal(n(it.sp), { ring: 5, singer: 5, front: 5, dancer: 4, drum: 3, drummer: 3, rattle: 3 }[it.role], it.sp);
-      for (const extra of ["Snow", "Shades"]) if (I.ART[it.sp + extra]) assert.equal(n(it.sp + extra), n(it.sp), it.sp + extra);
+    const n = (name) => I.ART[name].frames.length, R = I.RING_FRAMES * 2;
+    for (const size of SIZES) {
+      for (const it of I.kabarLayout(size).list) {
+        assert.equal(n(it.sp), { ring: R, singer: R, front: R, dancer: I.DANCE_FRAMES * 2, drum: 3, drummer: 3, rattle: 3 }[it.role], it.sp);
+        assert.equal(n(`${it.sp}Snow`), n(it.sp), `${it.sp}Snow`);
+      }
+      for (const t of I.stallLayout(size).tasters) assert.equal(n(t.sp), 4, t.sp);
+      for (const s of I.stallLayout(size).stalls) assert.equal(n(s.cook), R, s.cook);
     }
-    for (const narrow of [false, true]) {
-      for (const [, name] of I.paradeCast(narrow)) assert.equal(n(name), 9, name);
-      for (const t of I.stallLayout(narrow).tasters) assert.equal(n(t.sp), 3, t.sp);
-    }
-    assert.equal(n("walkA"), 9);
+    for (const narrow of [false, true]) for (const [kind, name] of I.paradeCast(narrow)) for (const as of kind === "walker" ? ["", "Snow", "Fan", "Hold"] : ["", "Snow"]) assert.equal(n(name + as), 9, name + as);
+    for (const as of ["", "Snow", "Fan", "Hold"]) assert.equal(n(`walk_walkA${as}`), 9);
     assert.equal(n("awning"), 2);
   });
   test("every frame of a sheet has one size and only colours the palette knows", () => {
@@ -120,16 +205,84 @@ describe("the sprites", () => {
       }
     }
   });
-  test("several skin tones in the ring, children and older people among them, every person different", () => {
-    assert.ok(new Set(I.PEOPLE.slice(0, 11).map((p) => p.skin)).size === I.SKINS.length);
-    assert.ok(I.PEOPLE.some((p) => p.child) && I.PEOPLE.some((p) => p.grey));
-    assert.equal(new Set(I.PEOPLE.map((p) => `${p.hair} ${p.lower} ${p.top} ${p.bottom} ${p.skin}`)).size, I.PEOPLE.length);
+  test("several skin tones, children and older people among them, every person different", () => {
+    const P = Object.values(I.PEOPLE);
+    for (const names of [I.kabarLayout("wide").list.filter((it) => it.role !== "drum").map((it) => who(it.sp)), Object.keys(I.PEOPLE)]) {
+      assert.equal(new Set(names.map((n) => I.PEOPLE[n].skin)).size, I.SKINS.length);
+      assert.ok(names.filter((n) => I.PEOPLE[n].skin === "s").length <= names.length / 5, "the lightest tone is one among five");
+    }
+    assert.ok(P.some((p) => p.child) && P.some((p) => p.grey));
+    const kabar = I.kabarLayout("wide").list.filter((it) => it.role !== "drum").map((it) => person(it.sp));
+    assert.equal(new Set(kabar.map((p) => `${p.hair} ${p.top} ${p.bottom} ${p.skin}`)).size, kabar.length);
   });
-  test("the drum lies on its side: wider than tall, its skin end at the left, on a stand", () => {
+  test("eyes can be read on every skin tone, and no bar ever lies over them", () => {
+    const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    for (const s of I.SKINS) assert.ok((lum(I.KF_PAL[s]) + 0.05) / (lum(I.KF_PAL.j) + 0.05) >= 2.4, s);
+    assert.ok(!Object.keys(I.ART).some((n) => /shades/i.test(n)), "no dark glasses");
+    for (const [name, d] of Object.entries(I.ART)) {
+      if (!/^(front|side|dance|play|walk|taste)_/.test(name)) continue;
+      for (const f of d.frames) {
+        if (name.endsWith("Snow")) { assert.ok(f.findLastIndex((r) => /n/.test(r)) - f.findIndex((r) => /n/.test(r)) <= 1, `${name}: snow on the hair only`); continue; }
+        const eyes = f.find((r) => r.includes("j"));
+        assert.ok(eyes, name);
+        assert.ok(!/jj/.test(eyes), `${name}: a bar over the eyes`);
+      }
+    }
+  });
+  test("the drum lies on its side: wider than tall, its ox skin at the left, on a stand", () => {
     for (const f of I.DRUM) {
       assert.ok(f[0].length > f.length);
-      assert.ok(f.some((r) => r.indexOf("f") >= 0 && r.indexOf("f") < 4));
+      for (const y of [3, 4, 5, 6]) assert.ok(f[y].slice(1, 6).split("").filter((c) => c === "f").length >= 3, "the ox skin");
       assert.equal([...f[f.length - 2]].filter((c) => c === "a").length, 4, "the stand's feet");
     }
+  });
+  test("the flat rattle: thin, at the waist, both hands and forearms in the picture in every frame, chest and legs in sight", () => {
+    for (const name of ["play_shaker", "walk_shakeA", "walk_shakeB"]) {
+      const p = person(name), F = I.ART[name].frames;
+      for (const [i, f] of F.entries()) {
+        const raft = f.map((r, y) => (/[ci]{3}/.test(r) ? y : -1)).filter((y) => y >= 0), c = 12, label = `${name} ${i}`;
+        assert.ok(raft.length === 5 && raft[0] === 10, `${label}: thin, at the waist`);
+        for (const [side, ok] of [["left", (x) => x < c - 2], ["right", (x) => x > c + 2]]) {
+          const skin = (rows) => rows.flatMap((y) => [...f[y]].map((ch, x) => [ch, x])).filter(([ch, x]) => ch === p.skin && ok(x)).length;
+          assert.ok(skin([10, 11]) >= 4, `${label}: the ${side} hand on it`);
+          assert.ok(skin([8, 9]) >= 1, `${label}: the ${side} forearm`);
+        }
+        assert.ok(f.slice(6, 10).join("").split(p.top).length > 15, `${label}: the chest in sight`);
+        assert.ok(/[^.]/.test(f[16]) || i === 4, `${label}: the legs in sight`);
+      }
+      const x = (f) => f[10].search(/[^.]/);
+      assert.ok(Math.abs(x(F[name === "play_shaker" ? 0 : 7]) - x(F[name === "play_shaker" ? 2 : 8])) >= 4, `${name}: shaken from side to side`);
+    }
+  });
+  test("a walker keeps the same clothes, walking and standing, and the feet on the ground", () => {
+    for (const [name, d] of Object.entries(I.ART)) {
+      if (!name.startsWith("walk_") || name.endsWith("Snow")) continue;
+      const p = I.PEOPLE[who(name).replace(/Fan$|Hold$/, "")];
+      d.frames.forEach((f, i) => {
+        if (i !== 4) assert.ok(/a/.test(f[18]), `${name} ${i}: shoes on the last row`);
+        if (p.lower === "dress") assert.ok(f.slice(15, 16).every((r) => r.includes(p.bottom.repeat(7))), `${name} ${i}: the skirt`);
+        if (p.lower === "trousers" && i !== 4) assert.ok(!f[15].includes(p.skin) && !f[16].includes(p.skin), `${name} ${i}: long trousers`);
+      });
+    }
+  });
+  test("people who taste: the same bowl of food in every frame, a light spoon at the mouth in one", () => {
+    for (const n of ["taste_taste1", "taste_taste2", "taste_taste3"]) {
+      const food = I.ART[n].frames.map((f) => f.join("").split("p").length - 1);
+      assert.deepEqual(food, [3, 3, 3, 3], n);
+      const [a, b] = I.ART[n].frames.map((f) => f.join("").split("n").length - 1);
+      assert.ok(a === 0 && b >= 2, `${n}: the spoon`);
+    }
+  });
+  test("an umbrella's shaft stands clear of the face, a hand on it", () => {
+    // the shaft: column 12 of a sheet that faces us (figHtml, LOOKS.dress), column 3 behind a taster
+    for (const [name, col, frames] of [["front_ring1", 12, [7, 8]], ["front_ring4", 12, [7, 8]], ["walk_walkAHold", 12, [0, 6]], ["taste_taste1", 3, [3]], ["taste_taste3", 3, [3]]]) for (const i of frames) {
+      const f = I.ART[name].frames[i], skin = I.PEOPLE[who(name).replace("Hold", "")].skin;
+      for (const y of [3, 4]) assert.notEqual(f[y][col], skin, `${name}: over the face`);
+      assert.ok([7, 8, 9].some((y) => f[y][col] === skin), `${name}: the hand`);
+    }
+  });
+  test("in a strong wind skirts and long hair blow to one side", () => {
+    for (const n of ["front_singer", "front_ring2", "front_ring4", "side_side2"]) assert.notDeepEqual(I.ART[n].frames[0], I.ART[n].frames[I.RING_FRAMES], n);
+    for (const n of ["dance_dancer1", "dance_dancer2"]) assert.notDeepEqual(I.ART[n].frames[1], I.ART[n].frames[1 + I.DANCE_FRAMES], n);
   });
 });
