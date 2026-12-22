@@ -742,7 +742,10 @@ async function walk(run, ctx, D) {
     const notes = async (m) => {
       for (let i = 0; i < 4; i++) {
         const at = onActor(M[0].a, [M[0].a.w - 4, 12]);
-        rise(run, run.stage, S.note, at.x, at.y, { dx: M[0].a.d * (6 + i * 3), up: 24, ms: 1500, clear: true });
+        // (moved by its place on the screen, as the overlay's own things are, so it starts at the pipe)
+        const e = frameEl(S.note, 0, 0, 0, { attrs: "data-note" }), d = M[0].a.d, go = (dx, up) => ({ transform: `translate(${Math.round(at.x + d * dx - S.note.w / 2)}px,${Math.round(at.y - up - S.note.h)}px)` });
+        run.stage.appendChild(e);
+        run.fx(e, [{ ...go(0, 0), opacity: 0 }, { ...go(3, 8), opacity: 1, offset: 0.25 }, { ...go(8 + i * 3, 24), opacity: 0 }], { duration: 1500, easing: "ease-out", fill: "both" }).finished.then(() => e.remove(), () => e.remove());
         if (!(await C.wait(450))) return false;
       }
       return true;

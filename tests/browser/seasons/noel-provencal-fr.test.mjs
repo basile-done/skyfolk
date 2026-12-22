@@ -166,6 +166,12 @@ describe(ID, () => {
     }, { mode: "window", viewport: { width: vw, height: 800 }, cfg: cfg("day", "rainy", "night"), ...(demo ? { query: { demo } } : {}), timeout: 120000 });
   }
 
+  h.test("the notes rise from the piper's pipe", async (p) => {
+    await until(p, () => { const n = document.querySelector("#skyfolk-show [data-note]"); return n && +getComputedStyle(n).opacity > 0.6; }, null, 60000);
+    const [dx, dy] = await p.evaluate(() => { const n = T.rect(document.querySelector("#skyfolk-show [data-note]")), a = T.rect(document.querySelector('#skyfolk-show [data-sf-actor="piper"]')); return [Math.abs(n.x - a.x), n.b - a.t]; });
+    assert.ok(dx < 60 && dy < 24 && dy > -40, `beside his head: ${dx}, ${dy}`);
+  }, { mode: "window", cfg: cfg("day", "clear-night", "night"), timeout: 90000 });
+
   h.test("on its real dates (24 Dec 2027 is the first day)", async (p) => {
     await until(p, () => T.stage(), null, 10000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "day", 0]);
