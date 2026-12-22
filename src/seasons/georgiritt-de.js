@@ -11,12 +11,12 @@
 //   morning      the ride up the hill path to the church.
 //   afternoon    the sword dance on a patch of paving, without the hill.
 //   dusk         the horses are led home.
-//   night        one last horse is led home with a lantern; then the cards
-//                stay empty for the rest of the window.
+//   night        one last horse is led home with a lantern; then nobody is
+//                left for the rest of the window, only the church.
 // Weather: blankets on the horses in rain, a storm, snow and exceptional
 // weather; the dancers under an arcade in rain, storms and exceptional
 // weather; a slower climb on a white hill; breath in the cold; lanterns at
-// night and in fog; a lit church window from dusk and in fog. Nothing stops
+// night and in fog; the church's windows lit from dusk and in fog. Nothing stops
 // the ride.
 
 // ---- art
@@ -28,18 +28,22 @@ const GR_PAL = {
   M: "#2b1d14", // mane and tail
   J: "#e8d9b0", // the plaits
   P: "#e86a8a", // pink flowers
-  K: "#454c5c", Q: "#343945", // dark coats; hats
+  K: "#525a6e", Q: "#3b4152", // dark coats; hats
   j: "#626877", // trousers
   G: "#d9a520", S: "#cfd6df", // the sword: guard, blade
   N: "#3d5a48", E: "#2c4035", // a wool blanket
   B: "#9a6a3a", W: "#6d4a28", // the wagon's planks and rails
-  U: "#efe6d2", V: "#9a4a32", C: "#f0cd62", L: "#ffe38a", // the church: walls, roofs, cross, lit window
+  U: "#efe6d2", V: "#9a4a32", C: "#f0cd62", L: "#ffa81f", // the church: walls, roofs, cross, lit windows
   F: "#4f8a45", H: "#6ea855", I: "#dbe3ee", T: "#d8c092", // the hill behind, in front, the path
   Z: "#d6cdbd", z: "#b9ae9b", // the stone of the arcade and the paving
   Y: "#fff2b0", // lantern light
 };
 const A = (frames, o = {}) => ({ frames, pal: GR_PAL, ...o });
 const strip = (frames) => A(frames, { ring: false });
+// The hill and its church from dusk to dawn: every colour of theirs dimmed
+// towards the night's blue, but the lit windows.
+const dimmed = (hex) => "#" + [1, 3, 5].map((i, k) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.5 + [22, 30, 62][k] * 0.5).toString(16).padStart(2, "0")).join("");
+const DUSK_PAL = Object.fromEntries(Object.entries(GR_PAL).map(([k, v]) => [k, k === "L" ? v : dimmed(v)]));
 
 // ---- horses (26 × 18, facing right)
 const HORSE_TOP = [
@@ -240,12 +244,12 @@ const PRIEST = [
 ];
 
 // ---- the sword dancers
-// Six dancers in one picture (112 × 34), each holding the hilt of a sword in
+// Six dancers in one picture (112 × 32), each holding the hilt of a sword in
 // one hand, the point of the next one's in the other: a chain, or closed to
 // a ring. The ring is a long track, two straight sides with round ends, and
 // the dancers keep the same distance along it: at the ends one stands a whole
 // figure behind the other, never on top of him.
-const DANCE = { w: 112, h: 34, n: 6, side: 36, r: 9, gap: 19 };
+const DANCE = { w: 112, h: 32, n: 6, side: 36, r: 8, gap: 19 };
 const TRACK = 4 * DANCE.side + 2 * Math.PI * DANCE.r, RING_GAP = TRACK / DANCE.n;
 const DANCER = [
   "..QQQQQ..", "..QQQQQ..", ".QQQQQQQ.", "..sksks..", "..sssss..", "...nnn...", ".KKKnKKK.",
@@ -332,15 +336,18 @@ const hatSnow = (frames) => frames.map((f) => {
   return out(g);
 });
 
-// ---- the church on its hill (112 × 45): a knoll behind with the small
+// ---- the church on its hill (112 × 50): a knoll behind with the small
 // church (the plain cross on its tower), a lower bank in front with the path
 // the horses walk, a branch of it going up to the church door.
-const HILL = { w: 112, h: 45, path: 6, ramp: 30, knoll: 17, church: [58, 34, 28], porch: 50, priest: 52 };
+const HILL = { w: 112, h: 50, path: 6, ramp: 30, knoll: 22, church: [58, 34, 28], porch: 50, priest: 52 };
 // The path's height over the card (art px) at column x of the hill.
 const pathHeight = (x) => (x <= 0 || x >= HILL.w ? 0 : HILL.path * Math.min(1, x / HILL.ramp, (HILL.w - x) / HILL.ramp));
 // The knoll's height: flat under the priest and the church.
 const knollHeight = (x) => (x < 14 || x > HILL.w ? 0 : x < 48 ? (HILL.knoll * Math.sin(((x - 14) / 34) * (Math.PI / 2))) : x <= 96 ? HILL.knoll : HILL.knoll * Math.cos(((x - 96) / (HILL.w - 96)) * (Math.PI / 2)));
-// o: snow, lit (a window of the church), priest (he stands by the door).
+// The church's lit windows, from its top-left corner [x, y, w, h]: the
+// belfry's opening and four of the nave's.
+const WINDOWS = [[3, 11, 3, 3], ...[9, 13, 17, 21].map((x) => [x, 21, 2, 4])];
+// o: snow, lit (the church's windows), priest (he stands by the door).
 function hillRows(o = {}) {
   const g = grid(HILL.w, HILL.h), [cx0, cw, ch] = HILL.church, base = HILL.h - HILL.knoll;
   const grass = o.snow ? ["I", "I"] : ["F", "H"], path = o.snow ? "n" : "T";
@@ -348,7 +355,8 @@ function hillRows(o = {}) {
     const k = Math.round(knollHeight(x + 0.5));
     for (let y = HILL.h - k; y < HILL.h; y++) px(g, x, y, grass[0]);
   }
-  let church = churchRows(cw, ch, { nave: 8, lit: o.lit ? 1 : undefined });
+  let church = churchRows(cw, ch, { nave: 8 });
+  if (o.lit) church = dots(church, WINDOWS.flatMap(([x, y, w, h]) => Array.from({ length: w * h }, (_, i) => [x + (i % w), y + Math.floor(i / w), "L"])));
   if (o.snow) church = roofSnow(church, "V", 3);
   church.forEach((r, y) => [...r].forEach((c, x) => c !== "." && px(g, cx0 + x, base - ch + y, c)));
   // the porch over the door, on the tower's near side: a roof on a post;
@@ -372,35 +380,37 @@ const hillFrame = (snow, lit, priest) => (snow ? 4 : 0) + (lit ? 2 : 0) + (pries
 const HILLS = [];
 for (const snow of [false, true]) for (const lit of [false, true]) for (const priest of [false, true]) HILLS[hillFrame(snow, lit, priest)] = hillRows({ snow, lit, priest });
 
-// ---- the square: a patch of paving the ring stands on (120 × 23), seen from
-// the front, a little narrower at the back (straight: under the arcade); and the arcade over it (120 ×
-// 50), three wide arches on slender pillars under a tiled roof, their tops over every hat
-const SQUARE = { w: 120, h: 23 };
+// ---- the square: a patch of paving the ring stands on (120 × 21), seen from
+// the front, a little narrower at the back (straight: under the arcade).
+// Over it, when it is wet, the arcade (120 × 38): a tiled roof just above the
+// hats on four slender pillars, open between them, so that it covers little
+// more than the dancers do.
+const SQUARE = { w: 120, h: 21 };
 function pavingRows(snow, straight) {
   const g = grid(SQUARE.w, SQUARE.h);
   // rows of slabs deeper towards the front, their joints running together
   // towards the back, so that it lies flat
-  const joints = [0, 3, 8, 14, 22], c = (SQUARE.w - 1) / 2, back = 0.72;
+  const joints = [0, 3, 7, 13, 20], c = (SQUARE.w - 1) / 2, back = 0.72;
   const inset = (y) => (straight ? 0 : Math.round((SQUARE.h - 1 - y) * 0.6));
   for (let y = 0; y < SQUARE.h; y++) for (let x = inset(y); x < SQUARE.w - inset(y); x++) px(g, x, y, snow ? "n" : "Z");
   for (const y of joints) for (let x = inset(y); x < SQUARE.w - inset(y); x++) if (!snow || x % 7 < 2) px(g, x, y, snow ? "I" : "z");
   for (let k = straight ? -6 : -4; k <= (straight ? 6 : 4) && !snow; k++) line(g, c + (k + 0.5) * 13 * back, 0, c + (k + 0.5) * 13, SQUARE.h - 1, "z");
   return out(g);
 }
-const ARCADE = { w: SQUARE.w, h: 50, pillars: [[0, 3], [39, 40], [79, 80], [116, 119]], top: 9, spring: 14 };
+const ARCADE = { w: SQUARE.w, h: 38, pillars: [[1, 3], [39, 40], [79, 80], [116, 118]], top: 5, spring: 8 };
 function arcadeRows() {
   const { w, h, pillars, top, spring } = ARCADE, g = grid(w, h);
-  for (let y = 0; y < 5; y++) hl(g, 4 - y, w - 5 + y, y, y % 2 ? "d" : "V");
-  hl(g, 0, w - 1, 5, "z");
-  for (let y = 6; y < h; y++) hl(g, 0, w - 1, y, "Z");
+  for (let y = 0; y < 3; y++) hl(g, 2 - y, w - 3 + y, y, y % 2 ? "d" : "V");
+  hl(g, 1, w - 2, 3, "z");
+  for (let y = 4; y < h; y++) hl(g, 1, w - 2, y, "Z");
   for (let i = 0; i < 3; i++) {
     const a = pillars[i][1] + 1, b = pillars[i + 1][0] - 1, c = (a + b) / 2, half = (b - a + 1) / 2;
     for (let x = a; x <= b; x++) {
-      const y0 = Math.round(spring - (spring - top) * Math.sqrt(Math.max(0, 1 - ((x - c) / half) ** 2)));
+      const y0 = Math.round(spring - (spring - top) * Math.sqrt(Math.max(0, 1 - ((x - c) / half) ** 4)));
       for (let y = y0; y < h; y++) px(g, x, y, ".");
     }
   }
-  for (const [x0, x1] of pillars) for (const y of [spring, spring + 1, h - 2, h - 1]) hl(g, x0, x1, y, "z");
+  for (const [x0, x1] of pillars) for (const y of [spring, h - 2, h - 1]) hl(g, x0, x1, y, "z");
   return out(g);
 }
 
@@ -425,7 +435,7 @@ const ART = {
   wagon: A([0, 1, 2, 3].map(wagonRows)), wagonSnow: strip(snowTop([0, 1, 2, 3].map(wagonRows), { maxRow: 19 })),
   ...Object.fromEntries(Object.entries(COATS).map(([name, [coat, far]]) => [`stand_${name}`, A(standRows(coat, far))])),
   dancers: A(DANCERS), dancersSnow: strip(hatSnow(DANCERS)),
-  hill: A(HILLS), arcade: A([arcadeRows()]), paving: A([pavingRows(false), pavingRows(true), pavingRows(false, true)]), lantern: A(LANTERN),
+  hill: A(HILLS), hillDusk: A(HILLS, { pal: DUSK_PAL }), arcade: A([arcadeRows()]), paving: A([pavingRows(false), pavingRows(true), pavingRows(false, true)]), lantern: A(LANTERN),
 };
 const sprites = lazyArt(ART);
 
@@ -445,6 +455,7 @@ function plan(ctx) {
     hill: scene !== "dance" && scene !== "plait",
     priest: scene === "ride",
     lit: lampsLit(ctx),
+    dim: ctx.phase === "dusk" || ctx.phase === "night",
     lantern: ctx.phase === "night" || fam === "fog",
     arcade: scene === "dance" && wet,
     snow,
@@ -455,8 +466,8 @@ const sceneOf = (ctx) => plan(ctx).scene;
 // width in px; the team draws the wagon, its traces over the wagon's pole.
 const member = (name, key, w) => ({ name, key, w });
 const TRAIN = [
-  { name: "leader", key: "led_bay", w: 78 }, { name: "rider", key: "rider_chestnut", w: 56 }, { name: "rider", key: "rider_brown", w: 56 },
-  { name: "team", key: "team", w: 76 }, { name: "wagon", key: "wagon", w: 64 },
+  member("leader", "led_bay", 78), member("rider", "rider_chestnut", 56), member("rider", "rider_brown", 56),
+  member("team", "team", 76), member("wagon", "wagon", 64),
 ];
 // How far behind the leader's centre each follows, px: half of each width and
 // a gap; the wagon up to its team.
@@ -495,17 +506,36 @@ function journey(l, r, hx, d, tail, P) {
 }
 
 // ---- decorations
+// The card for a decoration d (its spec): the one it is on already, else of
+// those that fit (ok) the one where it covers least of what is drawn above
+// (nothing, on a blank spot), the top ones first among equals; low down on
+// the screen only when no other fits. → [card] or []
+function quietPick(cards, d, ok) {
+  const chosen = d.data.cards, was = cards.find((c) => chosen.has(c.el));
+  if (was) return [was];
+  const fit = byTop(cards, ok), up = fit.filter((c) => c.top < innerHeight * 0.85), need = spotNeed(d);
+  const list = (up.length ? up : fit).map((c) => ({ c, cost: Math.round(blankCost(c, need) / 100) }));
+  const c = blankFirst(list.sort((p, q) => p.cost - q.cost).map((x) => x.c), d)[0];
+  if (!c) return [];
+  chosen.clear();
+  chosen.add(c.el);
+  return [c];
+}
 const cardOfDecor = (d) => { const b = propLive(d) && firstBox(d); return b ? b.card.el : null; };
 function hillDecor(run, X) {
   const sp = X.S.hill;
   return run.decorate({
     id: "gr-hill", zone: "centre-top", at: 0.62, w: sp.w, h: sp.h, inset: 8, sink: 2,
-    data: { cards: new Set(), f: 0 },
+    data: { cards: new Set(), f: 0, dim: false },
     pick: (cards, d) => {
-      const r = keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 90);
-      return r.length ? r : keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 16);
+      const r = quietPick(cards, d, (c) => c.width >= sp.w + 90);
+      return r.length ? r : quietPick(cards, d, (c) => c.width >= sp.w + 16);
     },
-    draw: (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { attrs: "data-hill" }); },
+    draw: (box) => {
+      const { f, dim } = box.data, [cx, , ch] = HILL.church, y0 = HILL.h - HILL.knoll - ch;
+      box.el.innerHTML = frameHtml(dim ? X.S.hillDusk : sp, f, 0, 0, { attrs: "data-hill" })
+        + (f & 2 ? steadyGlowHtml(76, (cx + 17) * 2, (y0 + 23) * 2, { opacity: 0.5, attrs: "data-window-glow" }) + steadyGlowHtml(36, (cx + 5) * 2, (y0 + 13) * 2, { opacity: 0.5 }) : "");
+    },
     grow: fadeIn,
     keep: () => plan(run.ctx()).hill,
   });
@@ -519,8 +549,8 @@ function standDecor(run, X) {
     data: { cards: new Set(), deck: 0, pair: 0, blanket: false, doze: false },
     pick: (cards, d) => {
       const hill = cardOfDecor(X.W.hill);
-      const r = keepChoice(cards, d.data.cards, 1, (c) => c.el !== hill && c.width >= w + 20);
-      return r.length ? r : keepChoice(cards, d.data.cards, 1, (c) => c.width >= w);
+      const r = quietPick(cards, d, (c) => c.el !== hill && c.width >= w + 20);
+      return r.length ? r : quietPick(cards, d, (c) => c.width >= w);
     },
     draw: (box) => {
       const D = box.data, f = standFrame(D.doze ? null : D.deck, D.blanket);
@@ -537,8 +567,8 @@ function squareDecor(run, X, wet) {
     id: wet ? "gr-arcade" : "gr-square", zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: 4, sink: 2,
     data: { cards: new Set(), snow: X.P.snow },
     pick: (cards, d) => {
-      const r = keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 120);
-      return r.length ? r : keepChoice(cards, d.data.cards, 1, (c) => c.width >= sp.w + 8);
+      const r = quietPick(cards, d, (c) => c.width >= sp.w + 120);
+      return r.length ? r : quietPick(cards, d, (c) => c.width >= sp.w + 8);
     },
     draw: (box) => {
       box.el.innerHTML = frameHtml(pave, wet ? 2 : box.data.snow ? 1 : 0, 0, sp.h - pave.h, { attrs: "data-paving" }) + (wet ? frameHtml(sp, 0, 0, 0, { attrs: "data-arcade" }) : "");
@@ -602,7 +632,9 @@ async function process(X, C, list, c, d, hb) {
   });
   const el = c ? c.l : -100, er = c ? c.r : innerWidth + 100, top = c ? c.top : innerHeight - 2;
   const [l, r] = walkway(el, er, hb ? hb.x : null), hx = hb ? hb.x : 0, onHill = (x) => !!hb && x > hx && x < hx + HILL.w * 2;
-  const ground = (x) => top - (onHill(x) ? Math.round(pathHeight((x - hx) / 2) * 2) : 0);
+  // the ground under a picture w px wide: the lower of its two ends, so that
+  // no hoof hangs over the slope
+  const path = (x) => (onHill(x) ? Math.round(pathHeight((x - hx) / 2) * 2) : 0), ground = (x, w) => top - Math.min(path(x - w * 0.35), path(x + w * 0.35));
   // gone at the ends of the way, solid 14 px further in at a card's end, 40
   // px where the way ends before the card does
   const inL = l > el ? 40 : 14, inR = r < er ? 40 : 14;
@@ -611,7 +643,7 @@ async function process(X, C, list, c, d, hb) {
   const T = ts[n - 1];
   const moves = M.map(({ a, w, off }) => {
     C.pose(a, -1, d);
-    const kf = xs.map((x, i) => { const cx = x - d * off; return { ...C.at(a, cx, ground(cx)), opacity: Math.round(vis(cx, w) * 100) / 100, offset: ts[i] / T }; });
+    const kf = xs.map((x, i) => { const cx = x - d * off; return { ...C.at(a, cx, ground(cx, w)), opacity: Math.round(vis(cx, w) * 100) / 100, offset: ts[i] / T }; });
     a.x = X1 - d * off;
     return C.move(a.el, kf, T * 1000);
   });
@@ -631,8 +663,8 @@ async function column(X, list, c, d, hb) {
 // ---- the scenes
 function rideScene(X) {
   const { run, W } = X, hb = propLive(W.hill) && firstBox(W.hill);
-  const c = hb ? DECOR.forPass(run.owner).find((k) => k.el === hb.card.el) : widestCard(run, X, 200);
-  return column(X, TRAIN, c || null, 1, c ? hb : null);
+  const c = hb && DECOR.forPass(run.owner).find((k) => k.el === hb.card.el);
+  return column(X, TRAIN, c || widestCard(run, X, 200), 1, c ? hb : null);
 }
 const HOME = [member("leader", "led_bay", 78), member("leader", "led_chestnut", 78)];
 function homeScene(X) {
@@ -743,7 +775,7 @@ async function play(run, ctx) {
   if (P.hill) {
     const f = hillFrame(P.snow, P.lit, P.priest);
     if (!propLive(W.hill, true)) W.hill = hillDecor(run, X);
-    propSet(run, W.hill, { f }, false);
+    propSet(run, W.hill, { f, dim: P.dim }, false);
   }
   if (P.scene === "plait" || P.scene === "doze") {
     const doze = P.scene === "doze";
@@ -758,7 +790,7 @@ async function play(run, ctx) {
   }
   if (!(await run.settle(1500))) return;
   await SCENE_FN[P.scene](X);
-  // after the last horse the cards stay empty (to the end of a window)
+  // after the last horse nobody comes (to the end of a window)
   await run.sleep(P.scene === "late" ? 45000 : 1200);
 }
 
@@ -773,7 +805,6 @@ defineSeason({
   // One day: the inviting round has no named day, and Easter Sunday is the
   // Easter show's.
   parts: { lead: { days: 0 }, after: { days: 0 } },
-  snowCaps: true,
   play,
   art: ART,
   selftest: {
@@ -784,7 +815,7 @@ defineSeason({
     decor: { name: "the church on its hill", id: "gr-hill", min: 1 },
   },
   internals: {
-    GR_PAL, ART, sprites, SCENES, HILL, DANCE, DANCE_AT, DF, RING_GAP, ARCADE, TRAIN, FR, DECKED, PAIRS, MUZZLE, DANCER, PRIEST, MAN, WOMAN,
-    plan, sceneOf, offsets, nextDeck, dawnStart, walkway, journey, pathHeight, knollHeight, dancePlaces, onHead, swordsOf, danceRows, horseRows, riderRows, ledRows, teamRows, wagonRows, hillRows, hillFrame, standFrame, arcadeRows, pavingRows,
+    GR_PAL, DUSK_PAL, GROOM, ART, sprites, SCENES, HILL, DANCE, DANCE_AT, DF, RING_GAP, ARCADE, TRAIN, FR, DECKED, PAIRS, MUZZLE, DANCER, PRIEST, MAN, WOMAN,
+    plan, sceneOf, offsets, nextDeck, dawnStart, walkway, journey, pathHeight, knollHeight, dancePlaces, onHead, swordsOf, danceRows, horseRows, riderRows, ledRows, teamRows, wagonRows, hillRows, hillFrame, standFrame, arcadeRows, WINDOWS, dimmed, pavingRows,
   },
 });
