@@ -364,7 +364,7 @@ async function arrive(X, a, x, d) {
   return C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], 500);
 }
 // And goes: a little hop where it stands, fading.
-const leave = (X, a) => X.C.move(a.el, [{ ...X.C.at(a, a.x, a.y), opacity: 1 }, { ...X.C.at(a, a.x, a.y - 12), opacity: 0 }], 600, "ease-out");
+const hopAway = (X, a) => X.C.move(a.el, [{ ...X.C.at(a, a.x, a.y), opacity: 1 }, { ...X.C.at(a, a.x, a.y - 12), opacity: 0 }], 600, "ease-out");
 const walk = (X, a, x) => X.C.walk(a, X.L, x);
 // One comes in from the inland end and stops at its place.
 async function comeIn(X, a, place) {
@@ -389,7 +389,7 @@ async function waiting(X) {
   }
   await $(C.hold([[a, LOOK, v]], 2600));
   await $(C.hold([[a, SIT, v]], 6000));
-  await $(leave(X, a));
+  await $(hopAway(X, a));
 }
 // Both push their discs into the embers, then the thrower takes his to the
 // stone. In the evening the heater readies the next while it flies.
@@ -436,8 +436,8 @@ async function throwing(X) {
   } else {
     await $(C.hold([[t, REACH, -v], [h, REACH, v], [k, rest, v]], 6000));
   }
-  await $(leave(X, k));
-  await $(Promise.all([leave(X, h), leave(X, t)]));
+  await $(hopAway(X, k));
+  await $(Promise.all([hopAway(X, h), hopAway(X, t)]));
 }
 
 // ---- one sequence
