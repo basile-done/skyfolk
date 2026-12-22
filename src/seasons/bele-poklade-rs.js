@@ -382,7 +382,7 @@ function setHeap(X, state, ms = 2000) {
 }
 // Where a thing stands now: { leg, x(u): screen x of u px from its closed
 // end, open, mid }; null when it does not stand.
-function spotOf(X, k) {
+function thingAt(X, k) {
   const { run, M } = X;
   if (X.edge) {
     const e = M.e[k];
@@ -397,10 +397,10 @@ function spotOf(X, k) {
 }
 
 // ---- the people
-const NAMES = { "child-a": "child-a", "child-b": "child-b", "child-c": "child-c" };
+const KID_ACTORS = { "child-a": { name: "child-a" }, "child-b": { name: "child-b" }, "child-c": { name: "child-c" } };
 function person(X, who) {
-  const { C, S, run, look } = X, kid = who in NAMES, k = look.hurry ? LOOKS.HURRY : 1;
-  return C.actor(S[who], who, {
+  const { C, S, run, look } = X, kid = who in KID_ACTORS, k = look.hurry ? LOOKS.HURRY : 1;
+  return C.actor(S[who], kid ? KID_ACTORS[who].name : who, {
     speed: 70 * k, cycle: 480 / k,
     dress: (el) => LOOKS.dress(run, el, look, {
       umbrella: kid ? [-14, -20] : [-12, -20], strips: { snow: kid ? S.kidSnow : /man|father|grandfather/.test(who) ? S.manSnow : S.grownSnow },
@@ -417,7 +417,7 @@ async function enter(X, a, T, x, d) {
   X.C.pose(a, a.stand, d);
   return X.C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], 500);
 }
-const leave = (X, a, d) => (X.edge ? X.C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 500) : X.C.exit(a, d));
+const goOff = (X, a, d) => (X.edge ? X.C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 500) : X.C.exit(a, d));
 const pose = (X, a, f, d = a.d) => X.C.pose(a, f, d);
 function carry(X, a, what, f, x, y) {
   uncarry(a, what);
@@ -456,7 +456,7 @@ async function visitorsIn(X, T, o = {}) {
 // ...and gone again, the outermost first.
 async function visitorsOut(X, T, kids) {
   for (let i = kids.length - 1; i >= 0; i--) {
-    await $(leave(X, kids[i], T.open));
+    await $(goOff(X, kids[i], T.open));
   }
 }
 
@@ -516,7 +516,7 @@ const SCENES = {
         if (i === 0) await $(X.C.walk(f, H.leg, H.x(178)));
       }
       await $(X.C.wait(1500));
-      await $(leave(X, f, H.open));
+      await $(goOff(X, f, H.open));
     }
     await $(X.C.wait(1500));
     if (m) await $(fadeAway(X, m));
@@ -543,7 +543,7 @@ const SCENES = {
       await $(X.C.wait(1200));
       await visitorsOut(X, T, kids);
     }
-    if (f) { pose(X, f, AF.stand); await $(leave(X, f, S2.open)); }
+    if (f) { pose(X, f, AF.stand); await $(goOff(X, f, S2.open)); }
   },
   // Afternoon: the visit at the gate, the swing beside it, and every other
   // sequence a son-in-law asking forgiveness.
@@ -559,7 +559,7 @@ const SCENES = {
           pose(X, p, i % 2 ? AF.stand : AF.hold, -S2.open);
           await $(X.C.wait(1300));
         }
-        await $(leave(X, p, S2.open));
+        await $(goOff(X, p, S2.open));
       }));
     }
     if (H && X.seq % 2) {
@@ -575,8 +575,8 @@ const SCENES = {
         pose(X, son, AF.stand, H.open);
         pose(X, old, AF.hand, -H.open);
         await $(X.C.wait(1800));
-        await $(leave(X, old, H.open));
-        await $(leave(X, son, H.open));
+        await $(goOff(X, old, H.open));
+        await $(goOff(X, son, H.open));
       }));
     }
     if (T) {
@@ -606,7 +606,9 @@ const SCENES = {
     const H = X.T.heap, T = X.T.yard;
     if (!H) return;
     if (!X.D.st.lit) {
-      await $(X.C.wait(2200));
+      // straw that still stands dry catches first, low
+      await $(setHeap(X, "flames", 1200));
+      await $(X.C.wait(1400));
       await $(setHeap(X, "embers", 2000));
       diaryMark(X.D, "lit");
     } else await $(setHeap(X, "embers", 800));
@@ -624,7 +626,7 @@ const SCENES = {
       await $(X.C.jump(a, toU(50), H.leg.y, 62, AF.jump, 850));
       X.C.land(a, H.leg);
       await $(X.C.walk(a, H.leg, toU(76), 90));
-      await $(leave(X, a, d));
+      await $(goOff(X, a, d));
     }
     await watch;
   },
@@ -682,7 +684,7 @@ async function play(run, ctx) {
   await run.sleep(400);
   await castPass(run, { legs: edge ? null : [], stand: AF.stand }, async (C) => {
     X.C = C;
-    X.T = { yard: spotOf(X, "yard"), heap: spotOf(X, "heap"), swing: spotOf(X, "swing") };
+    X.T = { yard: thingAt(X, "yard"), heap: thingAt(X, "heap"), swing: thingAt(X, "swing") };
     await SCENES[P.scene](X);
   });
   await run.sleep(1500);
