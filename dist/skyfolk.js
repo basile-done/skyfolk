@@ -1196,13 +1196,16 @@ const DATE = {
   },
   // A fixed month/day, moved `by` days in a year when it falls on `weekday`
   // (King's Day: 27 April, the 26th when the 27th is a Sunday:
-  // fixedMoved(4, 27, 0, -1)), `days` long.
-  fixedMoved(m, d, weekday, by, days = 1) {
-    return rule(`${d}.${m}, ${by > 0 ? "+" : ""}${by} on weekday ${weekday}`, (y) => {
-      let s = DAY.num(y, m, d);
-      if (DAY.weekday(s) === weekday) s += by;
+  // fixedMoved(4, 27, 0, -1)), `days` long. also: more weekdays it moves
+  // on, each [weekday, by] (Helston's Flora Day: 8 May, the Saturday before
+  // when the 8th is a Sunday or a Monday: fixedMoved(5, 8, 0, -1, 1, [[1, -2]])).
+  // It moves once, by the weekday of m/d itself.
+  fixedMoved(m, d, weekday, by, days = 1, also = null) {
+    const moves = [[weekday, by], ...(also || [])];
+    return rule(`${d}.${m}, ${moves.map(([w, k]) => `${k > 0 ? "+" : ""}${k} on weekday ${w}`).join(", ")}`, (y) => {
+      const n = DAY.num(y, m, d), move = moves.find(([w]) => w === DAY.weekday(n)), s = n + (move ? move[1] : 0);
       return [{ start: s, end: s + days - 1 }];
-    }, ["fixedMoved", m, d, weekday, by, days]);
+    }, ["fixedMoved", m, d, weekday, by, days, ...(also && also.length ? [also] : [])]);
   },
   // The nths weekdays (0 = Sunday) strictly before m/d, each `days` long:
   // Materice is weekdaysBefore(1, 7, 0, [3, 2, 1]), the third, second and
@@ -4745,12 +4748,14 @@ function fillEntries(s) {
 // docs/DECISIONS.md, "Show files") and adds with addFacts. The one-file
 // build for dev/preview.html (dev/build.mjs --single) writes every show's
 // facts here instead and sets CALENDARS_INLINE: it has no calendar files,
-// and asks for none.
+// and asks for none. EMPTY_CALENDARS, written by the build too: the
+// calendars of CULTURES' list with no holiday in this build (withHolidays).
 const SHOW_FACTS = [
   {"id":"fireflies","name":"Fireflies","weather":{"condition":["clear-night","sunny","partlycloudy"],"band":["mild","warm","hot"],"phase":["night"],"phaseBy":["sun"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.2.1"},
   {"id":"snowman","name":"Snowman","weather":{"family":["snow"]},"parts":{"lead":{"days":0},"day":{},"after":{"days":0}},"defaultOn":true,"snowCaps":true,"since":"0.1.0"},
 ];
 const CALENDARS_INLINE = false;
+const EMPTY_CALENDARS = ["uk"];
 // Add calendar facts (a calendar file's list) to SEASONS: a show already
 // known (a holiday in two calendars, whose facts are in both files, or a
 // show whose code came first) is kept as it is, so it is known and plays
@@ -4779,16 +4784,20 @@ addFacts(SHOW_FACTS);
 // "<calendar>" (the whole country: its national and its regional holidays,
 // now and later), "<calendar>/national" and "<calendar>/regional". Regions
 // are not selected, stored or filtered by: `region` is a fact for people.
+// A calendar with no holiday in this build is not there for anyone: not
+// offered, not a home's calendar, no file. It appears with its
+// first show (docs/DECISIONS.md, "An empty calendar is not offered").
+const withHolidays = (m) => Object.freeze(Object.fromEntries(Object.entries(m).filter(([c]) => !EMPTY_CALENDARS.includes(c))));
 // The calendars a show can name, with their names for people. Their order
 // here is the order the stored shows.cultures is written in (groupsText).
-const CULTURES = Object.freeze({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States" });
+const CULTURES = withHolidays({ romania: "Romania", france: "France", germany: "Germany", netherlands: "Netherlands", portugal: "Portugal", serbia: "Serbia", usa: "United States", uk: "United Kingdom" });
 // The order people are offered the calendars in (the editor's "Add a
 // calendar"; the README's calendar table follows it): every key of
 // CULTURES, once.
-const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia"]);
+const CALENDAR_ORDER = Object.freeze(["netherlands", "germany", "usa", "romania", "france", "portugal", "serbia", "uk"].filter((c) => !EMPTY_CALENDARS.includes(c)));
 // The country (Home Assistant's hass.config.country, an ISO 3166 code) each
 // calendar belongs to.
-const CULTURE_COUNTRY = Object.freeze({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US" });
+const CULTURE_COUNTRY = withHolidays({ romania: "RO", france: "FR", germany: "DE", netherlands: "NL", portugal: "PT", serbia: "RS", usa: "US", uk: "GB" });
 // ---- the home's calendar (docs/DECISIONS.md, "Choosing shows")
 // A card without shows.cultures follows the calendar of its home's country
 // when Skyfolk has one, else no calendar (the everyday shows still play);

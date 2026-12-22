@@ -232,13 +232,16 @@ const DATE = {
   },
   // A fixed month/day, moved `by` days in a year when it falls on `weekday`
   // (King's Day: 27 April, the 26th when the 27th is a Sunday:
-  // fixedMoved(4, 27, 0, -1)), `days` long.
-  fixedMoved(m, d, weekday, by, days = 1) {
-    return rule(`${d}.${m}, ${by > 0 ? "+" : ""}${by} on weekday ${weekday}`, (y) => {
-      let s = DAY.num(y, m, d);
-      if (DAY.weekday(s) === weekday) s += by;
+  // fixedMoved(4, 27, 0, -1)), `days` long. also: more weekdays it moves
+  // on, each [weekday, by] (Helston's Flora Day: 8 May, the Saturday before
+  // when the 8th is a Sunday or a Monday: fixedMoved(5, 8, 0, -1, 1, [[1, -2]])).
+  // It moves once, by the weekday of m/d itself.
+  fixedMoved(m, d, weekday, by, days = 1, also = null) {
+    const moves = [[weekday, by], ...(also || [])];
+    return rule(`${d}.${m}, ${moves.map(([w, k]) => `${k > 0 ? "+" : ""}${k} on weekday ${w}`).join(", ")}`, (y) => {
+      const n = DAY.num(y, m, d), move = moves.find(([w]) => w === DAY.weekday(n)), s = n + (move ? move[1] : 0);
       return [{ start: s, end: s + days - 1 }];
-    }, ["fixedMoved", m, d, weekday, by, days]);
+    }, ["fixedMoved", m, d, weekday, by, days, ...(also && also.length ? [also] : [])]);
   },
   // The nths weekdays (0 = Sunday) strictly before m/d, each `days` long:
   // Materice is weekdaysBefore(1, 7, 0, [3, 2, 1]), the third, second and

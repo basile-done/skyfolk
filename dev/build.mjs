@@ -29,7 +29,8 @@
 // Three lines of the core are generated: the calendar facts of the shows
 // that belong to no calendar, the everyday shows (SHOW_FACTS,
 // core/80-seasons.js), taken by running each season file's defineSeason in
-// a Node sandbox (seasonFacts), the toolkit handed to show
+// a Node sandbox (seasonFacts), with the calendars that have no holiday yet
+// (EMPTY_CALENDARS), the toolkit handed to show
 // and helper files (kit, core/85-loader.js) and the one handed to the editor
 // file (editorKit, card/30-editor.js), and the one handed to the "what's on
 // today" card's file (todayKit, card/40-today.js).
@@ -76,7 +77,7 @@
 // file, its facts after the shows', its own about file (the build fails
 // without it; a test-only entry, --entries, needs none).
 // Calendar files: the facts of every holiday, one module per key of CULTURES
-// (skyfolk-calendar-<calendar>.js: its version, its calendar, the facts as
+// with a holiday (skyfolk-calendar-<calendar>.js: its version, its calendar, the facts as
 // the default export; splitFacts), a holiday in two calendars in both. The
 // core loads them when it needs them (CALENDARS, core/85-loader.js).
 import crypto from "node:crypto";
@@ -523,33 +524,35 @@ const builtBy = (ch) => (n) => !!ch && (isShowFile(n, SHOW_PREFIX[ch]) || isHelp
 const mine = (files) => builtBy(files[0] && files[0].channel);
 
 // The calendar facts of a build split between the core and the calendar
-// files (docs/DECISIONS.md, "Show files") → { core, calendars }: core, the
+// files (docs/DECISIONS.md, "Show files") → { core, calendars, empty }: core, the
 // facts of the shows that name no calendar (the everyday shows; test-only
 // holidays without one), in file order; calendars, one list per calendar
-// (every key of CULTURES, an empty list too, in CULTURES' order) of the
-// holidays that name it, in file order. A holiday in two calendars is in
+// (every key of CULTURES, in CULTURES' order) of the holidays that name it,
+// in file order; empty, the calendars no holiday names: they get no file,
+// and the core leaves them out (EMPTY_CALENDARS). A holiday in two calendars is in
 // both files: a card loads only the files of the calendars it follows, and
 // the holiday must be there for either; the core adds it once (addFacts).
 // An entry's show is added to the entry's file when it is in no file of the
 // entry's calendars, so that the entry's code can be found (its show's file).
 export function splitFacts(facts, cultures) {
-  const core = facts.filter((f) => !f.cultures), calendars = {};
+  const core = facts.filter((f) => !f.cultures), calendars = {}, empty = [];
   for (const c of Object.keys(cultures)) {
     const own = facts.filter((f) => (f.cultures || []).includes(c));
+    if (!own.length) { empty.push(c); continue; }
     for (const e of own.filter((f) => f.show)) {
       const show = facts.find((f) => f.id === e.show);
       if (show && show.cultures && !own.includes(show)) own.push(show);
     }
     calendars[c] = own;
   }
-  return { core, calendars };
+  return { core, calendars, empty };
 }
 
 // The files of a build, as text: [{ name, text, channel?, id?, editor?,
 // today?, family?, about?, calendar? }], the core first (its channel: "release" or "dev"), then the
 // editor file (editor: true), the today file (today: true), then one show file per season (sorted, with
 // its id), then one helper file per family (sorted, with its family), then one about file per
-// show (sorted, about: the show's id), then one calendar file per key of CULTURES (in its
+// show (sorted, about: the show's id), then one calendar file per calendar with a holiday (in CULTURES'
 // order, calendar: its key). extra: more season folders (tests); dev:
 // the dev build (stamp: its "+commit", default from git); single: one file
 // with every season inside, and every calendar fact (no show or calendar
@@ -599,7 +602,7 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
   const edSrc = edRaw.replace(akaLine, () => `const SHOW_AKA = ${JSON.stringify(facts.aka)};\n`), edNames = namesUsed(edSrc, core), tdSrc = todaySource(), tdNames = namesUsed(tdSrc, core);
   const fill = {
     // (the one-file build: every show's facts, no calendar files)
-    "core/80-seasons.js": ["const SHOW_FACTS = [];\nconst CALENDARS_INLINE = false;\n", `const SHOW_FACTS = [\n${(single ? facts : split.core).map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\nconst CALENDARS_INLINE = ${single};\n`],
+    "core/80-seasons.js": ["const SHOW_FACTS = [];\nconst CALENDARS_INLINE = false;\nconst EMPTY_CALENDARS = [];\n", `const SHOW_FACTS = [\n${(single ? facts : split.core).map((f) => `  ${JSON.stringify(f)},\n`).join("")}];\nconst CALENDARS_INLINE = ${single};\nconst EMPTY_CALENDARS = ${JSON.stringify(split.empty)};\n`],
     "core/85-loader.js": ["const kit = () => ({});\n", `const kit = () => ({ ${kitNames.join(", ")} });\n`],
     "card/30-editor.js": ["const editorKit = () => ({});\n", `const editorKit = () => ({ ${edNames.join(", ")} });\n`],
     "card/40-today.js": ["const todayKit = () => ({});\n", `const todayKit = () => ({ ${tdNames.join(", ")} });\n`],

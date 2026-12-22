@@ -35,7 +35,8 @@ deterministic) writes the shipped files into `dist/`:
   show ids. Four lines are written by the build: `SHOW_FACTS`
   (`core/80-seasons.js`), the calendar facts of the shows of no calendar,
   the everyday shows (dev/SEASONS.md, "Date rules"; every holiday's are in
-  its calendar file), `kit()` (`core/85-loader.js`), the core names the show
+  its calendar file) with `EMPTY_CALENDARS` (the calendars no holiday
+  names yet), `kit()` (`core/85-loader.js`), the core names the show
   and helper files use, `editorKit()` (`card/30-editor.js`), the core
   names the editor uses, `todayKit()` (`card/40-today.js`), the core
   names the "what's on today" card uses.
@@ -64,7 +65,8 @@ deterministic) writes the shipped files into `dist/`:
   has one, the core keeps no list of them.
   Left-over about files are deleted like show files.
 - `dist/skyfolk-calendar-<calendar>.js` for every key of `CULTURES`
-  (`core/80-seasons.js`; an empty list for a calendar with no holiday yet):
+  (`core/80-seasons.js`) that a holiday names (a calendar with none gets no
+  file and is left out of the core's lists, `EMPTY_CALENDARS`):
   a module stating the version and its calendar, the calendar facts of the
   holidays that name it as its default export, in file order (the shows',
   then the entries'), plus the show of an entry of it that is in another

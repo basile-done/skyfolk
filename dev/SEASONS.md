@@ -389,6 +389,10 @@ DATE.weekdayOnOrAfter(11, 27, 0, 1, -1) // … with an offset in days (here the 
 DATE.weekdayOnOrAfter(4, 17, 6, 1, 0, [-1, -7]) // the first Saturday on or after 17 Apr, 7 days earlier when
                                  //   it is Western Easter −1 (Holy Saturday): the Bollenstreek flower parade
 DATE.fixedMoved(4, 27, 0, -1)    // 27 Apr, moved a day earlier when it is a Sunday (King's Day)
+DATE.fixedMoved(5, 8, 0, -1, 1, [[1, -2]]) // 8 May, the Saturday before when it is a Sunday (−1) or a Monday (−2):
+                                 //   Helston's Flora Day; [[weekday, by], …] after the day count
+DATE.weekdayOnOrAfter(8, 24, 1, 2) // the last Tuesday of August and the Monday before it: a month's last weekday
+                                 //   falls in its last 7 days (25–31 Aug), so its eve is the first Monday from 24 Aug
 DATE.weekdaysBefore(1, 7, 0, [3, 2, 1])  // the 3rd, 2nd and 1st Sunday strictly before 7 Jan (Materice: Detinjci,
                                  //   Materice, Oci), each with ctx.which = 3, 2, 1; [..., days] as everywhere
 DATE.hebrew(9, 25, 8)            // 25 Kislev, 8 days (Hanukkah): months from Nisan = 1, Tishri 7, Kislev 9,
