@@ -38,15 +38,15 @@
     "enfeitar": "A neighbour and a child hang swags of bulbs along the cards. The streets of each quarter are lit for the feast; the hanging of them here is the show's own scene.",
     "mesa": "A table with a jug and a grill is set out at a door for the evening, and a child looks on. Tables at the doors belong to the night; setting this one out is the show's own scene.",
     "acender": "The lights are on, and at a door with a table and a grill a neighbour hands a sardine on bread to one passer and then another. By custom the tables stand at the doors and grilled sardines are offered to whoever passes. Far down the street stands a lit stand with flowers: each quarter builds a throne to Saint Peter, and the look of this one is the show's own.",
-    "noitada": "Couples dance in file, the women in lace blouses, worked aprons and striped stockings, the young men with lit arches, supporters in scarves behind. Sardines are handed out at a door and one grown-up at a time jumps the small embers, while people go on until dawn. The teal and gold, one pair for everyone, are the show's own.",
+    "noitada": "Couples dance in file, the women in lace blouses and worked aprons, the young men with lit arches, supporters in scarves behind. Sardines are handed out at a door and one grown-up at a time jumps the small embers, while people go on until dawn. The teal and gold, one pair for everyone, are the show's own.",
     "amanhecer": "A last couple walks home with a lit arch while a neighbour takes in the grill and the embers die to ash. The night is said to last until dawn; this walk home is the show's own scene.",
     "varrer": "A neighbour sweeps the cards with a broom, and the cold ash goes too. The sweeping is the show's own scene of the morning after.",
     "tarde": "A neighbour and a child stroll over to the stand, look for a moment and walk on; its cloth, flowers and candles are the show's own. The lights are still up. The stroll is the show's own scene.",
     "roda": "A smaller round of dancers in file with lit arches, followed by a supporter in a scarf, past the lit swags. It is the show's own echo of the night before, in its own teal and gold."
   },
   "weather": {
-    "rain": "In rain, the show's own touch: everyone but the dancers carries an umbrella, a table at a door gets an awning, any embers glow lower, and nothing is called off.",
-    "storm": "In a storm, the show's own touch: everyone hurries, all but the dancers under umbrellas, a table at a door gets an awning, and nothing is called off.",
+    "rain": "In rain, the show's own touch: the supporters behind the dancers and the people at the table carry umbrellas, a table at a door gets an awning, any embers glow lower, and nothing is called off.",
+    "storm": "In a storm, the show's own touch: everyone hurries, the supporters behind the dancers and the people at the table under umbrellas, a table at a door gets an awning, and nothing is called off.",
     "exceptional": "In wild weather, the show's own touch: everyone hurries, a table at a door gets an awning, and nothing is called off.",
     "snow": "In snow, the show's own touch: snow settles on heads and on the cards, and nothing is called off.",
     "fog": "In fog, the show's own touch: whatever lights are up glow by day too.",

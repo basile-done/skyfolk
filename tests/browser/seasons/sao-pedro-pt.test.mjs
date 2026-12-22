@@ -21,6 +21,26 @@ const install = (p) => p.evaluate(() => {
   window.__has = (sel) => !!document.querySelector(sel);
 });
 const mid = (r) => (r.left + r.right) / 2;
+// The couples' step: a dancer and her partner standing still, face to face,
+// for 1.5 s at least (sampled every 100 ms for up to 45 s).
+const step = (p) => p.evaluate(async () => {
+  const face = (el) => (el.fl && /scaleX\(-1\)/.test(el.fl.style.transform) ? -1 : 1), since = new Map(), last = new Map();
+  for (let t = 0; t < 45000; t += 100) {
+    const now = performance.now(), at = (a) => { const r = __rect(a); return (r.left + r.right) / 2; };
+    for (const a of [...__seen("tricana"), ...__seen("rapaz")]) {
+      const x = at(a);
+      if (!last.has(a) || Math.abs(last.get(a) - x) >= 1) since.set(a, now);
+      last.set(a, x);
+    }
+    for (const w of __seen("tricana")) {
+      if (now - since.get(w) < 1500) continue;
+      const x = at(w);
+      if (__seen("rapaz").some((m) => now - since.get(m) >= 1500 && Math.abs(at(m) - x) < 50 && face(m) === Math.sign(x - at(m)) && face(w) === Math.sign(at(m) - x))) return true;
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return false;
+});
 
 describe("São Pedro", () => {
   h.test("the night: swags, the table, the stand, dancers in file with lit arches", async (p) => {
@@ -30,6 +50,21 @@ describe("São Pedro", () => {
     assert.ok(await p.evaluate(() => __seen("rapaz").every((r) => r.querySelector('[data-look="arco"] .glow, [data-look="arco"] [style*="radial"]'))), "lit arches");
     await until(p, () => __seen("adepto").length + __seen("adepta").length >= 1, null, 40000);
   }, { mode: "window", cfg: cfg(`${ID}:day`, night()), timeout: 90000 });
+
+  h.test("the night: the file halts and each couple does its step, face to face", async (p) => {
+    await install(p);
+    assert.ok(await step(p), "a couple stood face to face for its step");
+  }, { mode: "window", cfg: cfg(`${ID}:day`, night()), timeout: 90000 });
+
+  h.test("the night at a phone's width: the couples' step", async (p) => {
+    await install(p);
+    assert.ok(await step(p), "a couple stood face to face for its step");
+  }, { mode: "window", viewport: PHONE, cfg: cfg(`${ID}:day`, night()), timeout: 90000 });
+
+  h.test("the smaller round of the 29th: the couples' step", async (p) => {
+    await install(p);
+    assert.ok(await step(p), "a couple stood face to face for its step");
+  }, { mode: "window", viewport: { width: 800, height: 900 }, cfg: cfg(`${ID}:day:1`, night()), timeout: 90000 });
 
   h.test("the night: a sardine is handed at the door", async (p) => {
     await install(p);

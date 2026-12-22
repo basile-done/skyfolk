@@ -365,13 +365,14 @@ const goOff = (X, m, d) => { put(m); return X.C.exit(m.a, d); };
 
 // The route of the street: the cards without the fire; without the table
 // while two or more others are left, and without the stand (far down the
-// street) while any other is.
+// street) while any other is; the longest of a few routes over up to four
+// cards, so that the whole file has room to stand for its step.
 function streetLegs(run, st, side) {
   let cards = DECOR.forPass(run.owner).filter((c) => c.el !== ownCard(run) && c.room >= 72);
   if (st.d.fogo) cards = cards.filter((c) => c.el !== st.fogo);
   for (const [el, keep] of [[st.d.mesa && st.mesa, 1], [st.d.trono && st.trono, 0]]) if (el && cards.filter((c) => c.el !== el).length > keep) cards = cards.filter((c) => c.el !== el);
   if (!cards.length) return null;
-  const legs = (cards.length > 1 && routeVia(run, { side, cards, max: 3 })) || [cardLeg(cards[0], side)];
+  const legs = (cards.length > 1 && routeVia(run, { side, cards, max: 4, score: (g) => g.reduce((n, L) => n + Math.abs(L.x1 - L.x0), 0), enough: Infinity })) || [cardLeg(cards[0], side)];
   return besideThings(st, legs);
 }
 // A leg on a card that holds the stand or the table keeps to the longer side
@@ -409,6 +410,7 @@ async function atTable(X, guests) {
     pose(X, server, F.stand);
     give(g, X.S, "sardinha");
     await wait(X, 1100);
+    give(g, X.S, "sardinha", F.stand); // at the hand of the standing frame as it turns away
     pose(X, g, F.stand, T.d);
     await $(X.C.exit(g.a, T.d));
   }
@@ -459,14 +461,47 @@ async function file(X, legs) {
     arch1(X, add("rapaz", j * 80 + 34, { pair: true, walkFrame: F.stand }));
   }
   for (let j = 0; j < P.fans; j++) add(j % 2 ? "adepto" : "adepta", P.pairs * 80 + j * 36);
-  const LL = legs || [edgeLeg(side, 24)], k = LL.reduce((b, L, i) => (Math.abs(L.x1 - L.x0) > Math.abs(LL[b].x1 - LL[b].x0) ? i : b), 0), S0 = LL[k], d = legDir(S0);
-  M.forEach((m) => { m.d = d; });
-  const mid = legs ? (S0.x0 + S0.x1) / 2 : innerWidth / 2;
-  const last = offs[offs.length - 1], x = onLeg(S0, mid + (d * last) / 2);
-  // the file halts for its step only where it can stand in line behind the stop
-  const room = LL.slice(0, k).reduce((n, L) => n + Math.abs(L.x1 - L.x0), Math.abs(x - S0.x0));
-  const stops = P.scene === "amanhecer" || room < last ? [] : [{ leg: k, x, action: () => figureOf(X, M) }];
-  return groupPass(C, LL, M, { side, edge: 24, stops, beat: "all", stand: F.stand, spot: (s, m, i) => trailSpot(LL, s.leg, s.x, offs[i]), lag: (i) => (offs[i] / speed) * 1000 });
+  const LL = legs || [edgeLeg(side, 24)];
+  M.forEach((m) => { m.d = legDir(LL[0]); });
+  // the file halts once for its step: at the end of the first card leg with
+  // room behind it for the whole file standing (closer when it must), each
+  // couple on one leg; without cards in the middle of the screen
+  let stop = null;
+  if (P.scene !== "amanhecer") {
+    const at = legs ? LL.map((L, k) => [k, L.x1]) : [[0, onLeg(LL[0], innerWidth / 2 + (legDir(LL[0]) * offs[offs.length - 1]) / 2)]];
+    for (const tight of [false, true]) {
+      for (const [k, x] of at) { const spots = fileSpots(LL, k, x, M, tight); if (spots) { stop = { leg: k, x, spots }; break; } }
+      if (stop) break;
+    }
+  }
+  // each couple turns to each other along the leg it stands on
+  if (stop) M.forEach((m, i) => { m.d = legDir(LL[stop.spots[i].leg]); });
+  const stops = stop ? [{ ...stop, action: () => figureOf(X, M) }] : [];
+  return groupPass(C, LL, M, { side, edge: 24, stops, beat: "all", stand: F.stand, lag: (i) => (offs[i] / speed) * 1000 });
+}
+// Where the file stands for its step, the leader at x on leg k and the others
+// behind along the route: a couple 34 px apart on one leg, 46 px (30 tight)
+// to the next, the crowd 36 px (30 tight) apart. → { leg, x } each, or null
+// when the route behind is too short.
+function fileSpots(LL, k, x, M, tight) {
+  const out = [];
+  let g = k, pos = onLeg(LL[k], x);
+  const back = (n) => {
+    for (;;) {
+      const L = LL[g], room = Math.abs(pos - L.x0);
+      if (n <= room) { pos -= legDir(L) * n; return true; }
+      if (!g) return false;
+      n -= room; g--; pos = LL[g].x1;
+    }
+  };
+  for (let i = 0; i < M.length; i++) {
+    const m = M[i], p = M[i - 1];
+    if (i && !back(m.kind === "rapaz" ? 34 : p.kind === "rapaz" ? (tight ? 30 : 46) : tight ? 30 : 36)) return null;
+    // a young man stands on his partner's leg: she steps back to the leg before when there is no room
+    if (m.kind === "tricana" && M[i + 1] && Math.abs(pos - LL[g].x0) < 34) { if (!g) return null; g--; pos = LL[g].x1; }
+    out.push({ leg: g, x: pos });
+  }
+  return out;
 }
 
 // ---- the daytime scenes: a neighbour, and on some a child
@@ -499,8 +534,10 @@ const SCENES = {
     await Promise.all([dropIn(X, m, legs[0], legs[0].x0 + 40, d), kid && X.C.wait(700).then(() => dropIn(X, kid, legs[0], legs[0].x0, d))]);
     for (let i = 0; i < legs.length; i++) {
       const L = legs[i], mid = (L.x0 + L.x1) / 2;
-      if (i) { await $(legHop(X.C, m.a, L, F.jump)); if (kid) await $(legHop(X.C, kid.a, L, F.jump)); }
-      await Promise.all([walkTo(X, m, L, mid + 20), kid && walkTo(X, kid, L, mid - 20)]);
+      // on to the next card she goes first; the child hops after her once she
+      // is a figure's width and more ahead, and walks on behind her
+      if (i) await $(legHop(X.C, m.a, L, F.jump));
+      await Promise.all([walkTo(X, m, L, mid + 20), kid && (i ? X.C.wait(900).then(async () => { await $(legHop(X.C, kid.a, L, F.jump)); return walkTo(X, kid, L, mid - 20); }) : walkTo(X, kid, L, mid - 20))]);
       if (i && i + 1 > (+X.D.st.hung || 0)) {
         pose(X, m, F.up, d);
         await wait(X, 800);
@@ -590,11 +627,18 @@ const SCENES = {
     if (!c) return false;
     // side: the side of the stand with more card
     const L = cardLeg(c, 1, 16), side = b.x + b.w / 2 > c.left + c.width / 2 ? -1 : 1, near = (side < 0 ? b.x : b.x + b.w) + side * 32;
-    const m = member(X, "vizinha"), kid = X.P.child ? member(X, "miudo") : null;
-    await dropIn(X, m, L, near + side * 60, -side);
+    // as far as the card (or the table on it) leaves room: the neighbour 32 px
+    // out from the stand's box, the child 36 px beyond her, or no child
+    const t = X.st.mesa === X.st.trono && propLive(X.st.d.mesa) && firstBox(X.st.d.mesa);
+    let lim = side > 0 ? Math.max(L.x0, L.x1) : Math.min(L.x0, L.x1);
+    if (t && (t.x + t.w / 2 - near) * side > 0) lim = side > 0 ? Math.min(lim, t.x - 16) : Math.max(lim, t.x + t.w + 16);
+    if ((lim - near) * side < 0) return false;
+    const m = member(X, "vizinha"), kid = X.P.child && (lim - near - side * 36) * side >= 0 ? member(X, "miudo") : null;
+    const upTo = (v) => (side > 0 ? Math.min(lim, v) : Math.max(lim, v));
+    await dropIn(X, m, L, upTo(near + side * 60), -side);
     await walkTo(X, m, L, near);
     if (kid) {
-      await dropIn(X, kid, L, near + side * 80, -side);
+      await dropIn(X, kid, L, upTo(near + side * 80), -side);
       await walkTo(X, kid, L, near + side * 36);
     }
     await wait(X, 1800);
