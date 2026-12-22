@@ -219,7 +219,10 @@ function spotsBeside(cx, w, lo, hi, gap = 32) {
 // The trunk rests lifted on its trestles only while it lies flat.
 const liftOf = (deg) => (deg <= 0 ? -10 : 0);
 // A pole from (x0, y0) to (x1, y1) in the floor box, as a 100 px bar's transform.
-const poleTf = (x0, y0, x1, y1) => `translate(${Math.round(x0)}px,${Math.round(y0)}px) rotate(${((Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI).toFixed(1)}deg) scaleX(${(Math.hypot(x1 - x0, y1 - y0) / 100).toFixed(3)})`;
+// Its angle in -90…270: a pole pointing left (a pusher right of the trunk)
+// never crosses ±180, so an animated pole turns the short way, not round.
+const poleDeg = (dx, dy) => { const a = (Math.atan2(dy, dx) * 180) / Math.PI; return a < -90 ? a + 360 : a; };
+const poleTf = (x0, y0, x1, y1) => `translate(${Math.round(x0)}px,${Math.round(y0)}px) rotate(${poleDeg(x1 - x0, y1 - y0).toFixed(1)}deg) scaleX(${(Math.hypot(x1 - x0, y1 - y0) / 100).toFixed(3)})`;
 // Two props under a leaning trunk (it leans to the left): from the ground
 // beyond the point they hold, up to 0.45 and 0.6 of its length.
 function propTransforms(w, h, deg) {
@@ -313,6 +316,7 @@ async function layFloor(run, W, S, data) {
     W.fixed.dataset.sfFixed = "";
     W.fixed.dataset.kw = "floor";
     run.stage.appendChild(W.fixed);
+    fadeFixed(run, W, "fixed");
   }
   const el = W.fixed;
   el.style.cssText = `position:absolute;left:${cx - w / 2}px;top:${y - h}px;width:${w}px;height:${h}px`;
@@ -321,6 +325,32 @@ async function layFloor(run, W, S, data) {
     cx, y, w, h, lo: 16, hi: innerWidth - 16, bottom: true, leg: null, el: () => el,
     set: (patch) => { Object.assign(full, patch); el.innerHTML = floorHtml(S, full); },
   };
+}
+// Something fixed to the bottom of the screen (W[key]) fades in now and out
+// when the window ends, instead of being cut in and out.
+function fadeFixed(run, W, key, ms = 500) {
+  const el = W[key];
+  run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms });
+  run.atEnd(() => {
+    if (!el.isConnected) return true;
+    if (W[key] === el) W[key] = null;
+    return run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
+  });
+}
+// At the bottom of the screen the tower stands on the bottom edge well to one
+// side, beyond where the people come in, where the screen is wide enough.
+function towerFixed(run, W, S, F, want) {
+  const T = S.tower, out = F.w / 2 + 140 + 36 + T.w / 2;
+  const x = want && F.bottom ? [1, -1].map((s) => Math.round(F.cx + s * out)).find((c) => c - T.w / 2 >= 8 && c + T.w / 2 <= innerWidth - 8) : undefined;
+  if (x == null) { if (W.towerFixed) { W.towerFixed.remove(); W.towerFixed = null; } return; }
+  if (W.towerFixed && W.towerFixed.isConnected) return;
+  const el = (W.towerFixed = document.createElement("div"));
+  el.dataset.sfFixed = "";
+  el.dataset.kw = "tower";
+  el.style.cssText = `position:absolute;left:${x - T.w / 2}px;top:${F.y - T.h}px;width:${T.w}px;height:${T.h}px`;
+  el.innerHTML = frameHtml(T, 0, 0, 0);
+  run.stage.appendChild(el);
+  fadeFixed(run, W, "towerFixed");
 }
 // The tower, far off on another card: scenery only.
 function layTower(run, W, S, want) {
@@ -439,9 +469,11 @@ async function raise(Y) {
     diaryMark(D, "tied");
     const tree = el.querySelector('[data-kw="tree"]'), poles = el.querySelectorAll('[data-kw="pole"]');
     const tf = (deg) => `translateY(${liftOf(deg)}px) rotate(${deg - 90}deg)`;
-    run.fx(tree, [{ transform: tf(p.angle) }, { transform: tf(p.target) }], { duration: ms, fill: "forwards" });
-    const to = poleTransforms(F, hands, p.target);
-    poles.forEach((l, i) => run.fx(l, [{ transform: l.style.transform }, { transform: to[i] }], { duration: ms, fill: "forwards" }));
+    // in steps of at most 5 degrees, so each pole's end stays on the trunk
+    const n = Math.max(1, Math.ceil((p.target - p.angle) / 5)), degs = Array.from({ length: n + 1 }, (_, i) => p.angle + ((p.target - p.angle) * i) / n);
+    run.fx(tree, degs.map((deg) => ({ transform: tf(deg) })), { duration: ms, fill: "forwards" });
+    const at = degs.map((deg) => poleTransforms(F, hands, deg));
+    poles.forEach((l, i) => run.fx(l, at.map((t) => ({ transform: t[i] })), { duration: ms, fill: "forwards" }));
     await $(C.wait(ms));
   }
   F.set({ angle: p.target, poles: p.target < 90 ? poleTransforms(F, hands, p.target) : [] });
@@ -492,6 +524,7 @@ async function ringScene(Y, o) {
     await $(C.wait(2600));
     for (const m of pairs.slice(first)) { show(m); await $(C.wait(1400)); }
   }
+  await $(C.wait(600)); // every couple faded in before the first step
   let holder = 0, bunch = null;
   const flowers = (m, high) => {
     if (bunch) bunch.remove();
@@ -694,6 +727,7 @@ async function play(run, ctx) {
     clock: p.scene === "ring" ? 1 : 0, crate: p.buried ? 2 : 0, roof: 0,
   });
   layTower(run, W, S, p.tower && !F.bottom);
+  towerFixed(run, W, S, F, p.tower);
   const spots = spotsBeside(F.cx, F.w, endOf(F, -1), endOf(F, 1), p.wet ? 40 : 32); // umbrellas keep apart
   // the roof goes on the side with more room for the dance; people keep to the other
   const roofSide = p.wet && /ring|gather|monRing/i.test(p.scene) ? (spots.length && spots[0].side > 0 ? -1 : 1) : 0;

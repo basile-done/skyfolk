@@ -32,7 +32,10 @@ describe("Kirchweih", () => {
     await until(p, () => __angle() === 0, null, 15000);
     await until(p, () => !!__q('[data-kw="pole"]'), null, 20000);
     assert.equal(await p.evaluate(() => __onFloor(["lad", "girl", "child"]).length), 0, "nobody where the trunk lies");
+    // every pole stays between the hands and the trunk: never above the floor box
+    await p.evaluate(() => { window.__over = 0; setInterval(() => { const b = __box(); if (!b) return; const top = b.getBoundingClientRect().top; for (const l of b.querySelectorAll('[data-kw="pole"]')) __over = Math.max(__over, top - l.getBoundingClientRect().top); }, 50); });
     await until(p, () => __angle() === 45, null, 30000);
+    assert.ok(await p.evaluate(() => __over) <= 4, "no pole swings up over the floor");
     // left alone it stays propped, standing on its foot
     await until(p, () => !__q('[data-kw="pole"]') && __q('[data-kw="prop"]'), null, 30000);
     assert.equal(await p.evaluate(() => __q('[data-kw="tree"]').style.transform.startsWith("translateY(0px)")), true, "on its foot");
@@ -69,10 +72,13 @@ describe("Kirchweih", () => {
     }), { card: onCard, hit: [], low: true });
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "afternoon", rising: false }), query: { gap }, timeout: 90000 });
 
-  h.test("the demo, its cards close under each other: the tree and the dance at the bottom of the screen, not over a card's text", async (p) => {
+  h.test("the demo, its cards close under each other: the tree and the dance at the bottom of the screen, the tower beside them", async (p) => {
     await install(p);
     await until(p, () => __seen("couple").length >= 2, null, 30000);
     assert.deepEqual(await p.evaluate(() => [T.decor("kw-tree").length, Math.abs(__box().getBoundingClientRect().bottom - innerHeight) < 8]), [0, true]);
+    // the tower on the bottom edge, clear of the floor and of where the people come in
+    await until(p, () => !!document.querySelector('#skyfolk-show [data-kw="tower"]'), null, 10000);
+    assert.ok(await p.evaluate(() => { const t = document.querySelector('#skyfolk-show [data-kw="tower"]').getBoundingClientRect(), f = __box().getBoundingClientRect(); return t.left > f.right + 140 || t.right < f.left - 140; }), "well to one side");
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "afternoon", rising: false }), query: { demo: "home" }, timeout: 90000 });
 
   h.test("the Sunday afternoon: couples in the ring, the clock shakes and rings, a tower with its cloth", async (p) => {
