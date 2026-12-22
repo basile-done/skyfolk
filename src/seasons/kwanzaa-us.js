@@ -17,7 +17,8 @@
 //     evening "light".
 // The date remembers the flames shown (lit), the parcels handed over
 // (given), what was added to the table (corn, fruit), the drum carried in
-// (drum) and the feast seen (feast). Weather: the shared looks on the way to
+// (drum) and the feast seen (feast). The dishes of the feast steam below
+// the warm band. Weather: the shared looks on the way to
 // the table; at the table the family is indoors.
 
 // ---- art
@@ -83,13 +84,15 @@ const KID = kid(KID_TOP);
 // a girl's two puffs of hair
 const GIRL_KID = kid(fr(KID_TOP, { 0: "..HH..HH..", 1: "..HHHHHH.." }));
 const F = { jump: 4, stand: 5, reach: 6, sit: 7, cheer: 8 };
-const PEOPLE = {
-  mother: tint(ADULT, { H: "3", S: "1", E: "5", C: "8", L: "u", F: "a" }),
-  father: tint(ADULT, { H: "3", S: "2", E: "5", C: "7", L: "a", F: "D" }),
-  grandmother: tint(ELDER, { H: "4", S: "2", E: "5", C: "6", L: "8", F: "a" }),
-  girl: tint(GIRL_KID, { H: "3", S: "1", E: "5", C: "6", L: "7", F: "a" }),
-  boy: tint(KID, { H: "3", S: "2", E: "5", C: "9", L: "u", F: "a" }),
-};
+// each one's body and colours (H hair, S skin, E eyes, C top, L legs, F shoes)
+const FAMILY = [
+  { name: "mother", body: ADULT, look: { H: "3", S: "1", E: "5", C: "8", L: "u", F: "a" } },
+  { name: "father", body: ADULT, look: { H: "3", S: "2", E: "5", C: "7", L: "a", F: "D" } },
+  { name: "grandmother", body: ELDER, look: { H: "4", S: "2", E: "5", C: "6", L: "8", F: "a" } },
+  { name: "girl", body: GIRL_KID, look: { H: "3", S: "1", E: "5", C: "6", L: "7", F: "a" } },
+  { name: "boy", body: KID, look: { H: "3", S: "2", E: "5", C: "9", L: "u", F: "a" } },
+];
+const PEOPLE = Object.fromEntries(FAMILY.map((p) => [p.name, tint(p.body, p.look)]));
 // sunglasses over the eyes of every frame (on the ringed sheet's grid)
 const shadesOf = (frames) => frames.map((f) => {
   const g = grid(f[0].length + 2, f.length + 2), [P] = pen(g);
@@ -267,6 +270,15 @@ function showDrum(X) {
 // free at each end of a card that has them, so there is a place beside both.
 const NEED = 170, WIDE = 250, ROOM = 36;
 const widthOf = (S, day) => S.table.w + (day === 5 ? S.drum.w : 0);
+// Of the cards at least need px wide (never the weather card), the one with
+// the least drawn above it where the table (w px) and the family would stand;
+// the topmost of those as good.
+function cardFor(run, need, w) {
+  const own = ownCard(run), spot = spotNeed({ w: w + 2 * ROOM, up: 44 });
+  const fit = byTop(DECOR.forDecor(run.owner), (c) => c.width >= need && c.el !== own && c.top >= 0 && c.top < innerHeight * 0.75);
+  const cost = (c) => +blankCost(c, spot) || 0;
+  return fit.reduce((best, c) => (!best || cost(c) < cost(best) ? c : best), null);
+}
 function stand(run, S, P, data) {
   const H = run.kw, w = widthOf(S, P.day);
   if (H.table && !H.table.dead && firstBox(H.table) && H.w === w) {
@@ -276,8 +288,7 @@ function stand(run, S, P, data) {
   }
   if (H.table && !H.table.dead) DECOR.retire(H.table);
   H.table = null;
-  const cards = DECOR.forDecor(run.owner), o = { own: ownCard(run), room: 60, spot: { w: w + 2 * ROOM, up: 44 } };
-  const card = pickCard(cards, WIDE + w - S.table.w, o) || pickCard(cards, NEED + w - S.table.w, o);
+  const card = cardFor(run, w + WIDE - S.table.w, w) || cardFor(run, w + NEED - S.table.w, w);
   if (!card) return null;
   H.el = card.el;
   H.w = w;
@@ -379,10 +390,11 @@ async function talk(X) {
   return C.wait(2200);
 }
 async function drumBeat(X) {
-  const { C, M } = X, dad = M.father, dancer = M[X.cast[0]] && M[X.cast[4]] ? M[X.cast[4]] : M[X.cast[0]];
+  const { C, M, run, ctx } = X, dad = M.father, hot = ctx.band === "warm" || ctx.band === "hot", dancer = M[X.cast[0]] && M[X.cast[4]] ? M[X.cast[4]] : M[X.cast[0]];
   for (let i = 0; i < 20; i++) {
     if (dad) C.pose(dad, i % 2 ? F.reach : F.stand);
     if (dancer && i % 2 === 0) C.pose(dancer, i % 4 ? F.cheer : F.stand, i % 8 < 4 ? 1 : -1);
+    if (!hot && i % 4 === 0) for (const x of [19, 69]) { const p = onTable(X, x, 34); puff(run, p.x, p.y, { n: 2, spread: 8, colour: "#f2efe8", ms: 900 }); } // the dishes steam
     if (!(await C.wait(320))) return false;
   }
   if (dancer) C.pose(dancer, F.stand);
