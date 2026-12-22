@@ -47,8 +47,13 @@ describe("Pfingsten on the calendar", () => {
 describe("the story", () => {
   test("Saturday: carried by day, ribbons tied in the afternoon, stood by the door at night", () => {
     assert.equal(I.plan(ctx("lead", 0, "morning")).scene, "carry");
-    assert.equal(I.plan(ctx("lead", 0, "afternoon")).scene, "tie");
-    assert.equal(I.plan(ctx("lead", 0, "dusk")).scene, "tie");
+    for (const c of ["afternoon", "dusk"]) {
+      assert.deepEqual(sceneList(I.plan(ctx("lead", 0, c))), ["tie", "carry"], c);
+      assert.equal(I.plan(ctx("lead", 0, c)).stand, true);
+      const later = I.plan(ctx("lead", 0, c), { tied: true });
+      assert.deepEqual(sceneList(later), ["carry"], `${c}: tied once, the ribbons stay`);
+      assert.equal(later.stand, true, "its birch still stands");
+    }
     assert.deepEqual(sceneList(I.plan(ctx("lead", 0, "night"))), ["fasten", "admire"]);
     for (const c of ["small", "dawn", "morning", "afternoon", "dusk"]) assert.equal(I.plan(ctx("lead", 0, c)).birch, "none", `${c}: no birch at the door yet`);
     assert.equal(I.plan(ctx("lead", 0, "night")).birch, "fasten");
@@ -58,7 +63,20 @@ describe("the story", () => {
     for (const c of ["dawn", "morning", "afternoon", "dusk", "night"]) assert.equal(I.plan(ctx("day", 0, c)).birch, "stands", c);
     for (const c of Object.keys(CELLS)) assert.equal(I.plan(ctx("day", 1, c)).birch, "stands", `Monday ${c}`);
   });
-  test("the ox is Sunday's one beat, the Pfingstl Monday's: once a window, never both, never on Saturday", () => {
+  test("once the birch was seen put up it stands for the rest of the night: nobody carries another", () => {
+    for (const [part, c] of [["lead", "night"], ["day", "small"]]) {
+      const p = I.plan(ctx(part, 0, c), { birch: true });
+      assert.deepEqual([p.scene, p.opener, p.birch], ["admire", null, "stands"], `${part} ${c}`);
+    }
+    assert.equal(I.plan(ctx("lead", 0, "night"), { tied: true }).opener, "fasten", "the afternoon's ribbons do not count for it");
+  });
+  test("the ox and the Pfingstl play until they were seen, once a morning and once an afternoon", () => {
+    for (const [i, k] of [[0, "ox"], [1, "pfingstl"]]) for (const [c, other] of [["morning", "afternoon"], ["afternoon", "morning"]]) {
+      assert.equal(I.plan(ctx("day", i, c), { [I.markOf(k, c)]: true }).opener, null, `${k} ${c}: seen`);
+      assert.equal(I.plan(ctx("day", i, c), { [I.markOf(k, other)]: true }).opener, k, `${k} ${c}: only the ${other}'s was seen`);
+    }
+  });
+  test("the ox is Sunday's one beat, the Pfingstl Monday's: never both, never on Saturday", () => {
     for (const [part, i] of BEATS) for (const c of Object.keys(CELLS)) {
       const p = I.plan(ctx(part, i, c));
       assert.ok(!["ox", "pfingstl"].includes(p.scene), `${part} ${i} ${c}: only ever an opener`);
@@ -79,14 +97,20 @@ describe("weather and temperature", () => {
   test("no cloth on the grass in rain, storm, snow, exceptional weather or a freeze", () => {
     const af = (extra) => I.plan(ctx("day", 0, "afternoon", extra)).scene;
     assert.equal(af({}), "picnic");
-    assert.equal(af({ band: "hot" }), "picnic");
     for (const f of ["rain", "storm", "snow", "exceptional"]) assert.equal(af({ family: f, condition: FAMILIES[f] }), "walk", f);
     assert.equal(af({ band: "freezing" }), "walk");
   });
-  test("walkers shelter at the door in rain and storm, rest in the shade in the heat", () => {
+  test("in the heat of the day the two rest in the birch's shade, on both days, not on a cloth in the sun", () => {
+    for (const i of [0, 1]) for (const c of ["morning", "afternoon"]) {
+      const p = I.plan(ctx("day", i, c, { band: "hot" }));
+      assert.deepEqual([p.scene, p.way], ["walk", "shade"], `day ${i} ${c}`);
+    }
+    for (const c of ["dawn", "dusk"]) assert.equal(I.walkWay(ctx("day", 0, c, { band: "hot" })), "stroll", `${c}: the sun is low`);
+    for (const f of ["snow", "exceptional"]) assert.equal(I.walkWay(ctx("day", 0, "afternoon", { band: "hot", family: f, condition: FAMILIES[f] })), "stroll", f);
+  });
+  test("walkers shelter at the door in rain and storm", () => {
     assert.equal(I.walkWay(ctx("day", 0, "dusk")), "stroll");
     for (const f of ["rain", "storm"]) assert.equal(I.walkWay(ctx("day", 0, "dusk", { family: f, condition: FAMILIES[f] })), "shelter");
-    assert.equal(I.walkWay(ctx("day", 0, "dusk", { band: "hot" })), "shade");
   });
   test("leaves: snow on them, limp in a late freeze, fresh otherwise; the roof and the window follow", () => {
     assert.equal(I.leafOf(ctx("day", 0)), 0);
@@ -99,11 +123,48 @@ describe("weather and temperature", () => {
   test("the ribbons answer the wind: every level draws differently", () => {
     const f = [0, 1, 2, 3].map((wind) => I.birch({ wind }).join("\n"));
     assert.equal(new Set(f).size, 4);
+    // strong wind takes the ribbons out to the free side, whole: each colour
+    // at least its ribbon's length, clear of the leaves, none cut at the edge
+    for (const wind of [2, 3]) for (const flip of [0, 1]) {
+      const art = I.birch({ wind, flip });
+      for (const [, , len, ch] of I.RIBBONS) {
+        const cells = art.flatMap((r, y) => [...r].flatMap((c, x) => (c === ch ? [[x, y]] : [])));
+        assert.ok(cells.length >= len * 1.5, `wind ${wind}: ${ch} ${cells.length} px of a ribbon ${len} long`);
+        const xs = cells.map(([x]) => x);
+        assert.ok(Math.max(...xs) - Math.min(...xs) >= (wind === 3 ? len - 1 : len * 0.5), `wind ${wind}: ${ch} streams`);
+      }
+    }
     assert.notEqual(I.birch({ wind: 1, flip: 0 }).join("\n"), I.birch({ wind: 1, flip: 1 }).join("\n"), "they stir");
   });
 });
 
 describe("sprite data", () => {
+  test("dark glasses: on every frame of the lad, the lass and the farmer, over the eyes; none on the ox", () => {
+    for (const [name, body] of [["ladShades", I.LAD], ["lassShades", I.LASS], ["oxledShades", I.LED]]) I.ART[name].frames.forEach((f, i) => {
+      const dark = f.flatMap((r, y) => [...r].flatMap((c, x) => (c === "." ? [] : [[x - 1, y - 1]])));
+      assert.ok(dark.length >= 4, `${name} ${i}: ${dark.length} px`);
+      assert.equal(dark.filter(([x, y]) => body[i][y][x] === "k").length, 2, `${name} ${i}: over both eyes`);
+      for (const [x, y] of dark) { assert.ok("sk".includes(body[i][y][x]), `${name} ${i}: on the face`); if (name === "oxledShades") assert.ok(x >= 30, "the farmer's, not the ox's"); }
+    });
+  });
+  test("the front door is taller than a figure; the birch beside it no taller than the house; the carried birch is the same size of tree", () => {
+    const door = I.HOUSE[0].filter((r) => r[5] === "D" || r[5] === "d").length;
+    assert.ok(door >= I.LAD[0].length, `${door} rows`);
+    assert.ok(I.BIRCH[0].length <= I.HOUSE[0].length + 2);
+    const px = (f, set) => f.join("").split("").filter((c) => set.includes(c)).length, bare = I.birch({ rib: 0 });
+    assert.ok(px(I.CARRIED[0], "GJL") > 0.7 * px(bare, "GJL"), "the whole crown");
+    for (const ch of ["r", "O", "u", "P"]) { assert.equal(px(I.CARRIED[0], ch), 0); assert.ok(px(I.CARRIED[1], ch) >= 5, ch); }
+    assert.ok(!/[rOuP]/.test(I.CARRIED[1].slice(0, 8).join("")), "the ribbons hang from under the crown");
+  });
+  test("looking up: the head goes back, the eyes a row higher", () => {
+    const eyes = (f) => f.findIndex((r) => r.includes("sksk"));
+    for (const fs of [I.LAD, I.LASS]) assert.equal(eyes(fs[I.FR.look]), eyes(fs[I.FR.stand]) - 1);
+  });
+  test("limp leaves are dull and hang lower than fresh ones", () => {
+    const low = (f) => f.findLastIndex((r) => /[GJLB]/.test(r)), fresh = I.birch({ rib: 0 }), limp = I.birch({ rib: 0, leaf: 1 });
+    assert.ok(low(limp) >= low(fresh) + 3);
+    assert.ok(!/[JL]/.test(limp.join("")) && limp.join("").includes("B"));
+  });
   const size = (f) => [f[0].length, f.length];
   test("every frame of every sprite the same size; only palette colours", () => {
     for (const [name, d] of Object.entries(I.ART)) {
@@ -124,7 +185,7 @@ describe("sprite data", () => {
     assert.ok(!I.birch().join("").includes("y"), "no wreath of flowers: not a maypole");
   });
   test("figures: the walk, jump and pose frames they are used with; the farmer and his ox are one picture", () => {
-    for (const fs of [I.LAD, I.LASS, I.FARMER]) for (const v of Object.values(I.FR)) assert.ok(v < fs.length);
+    for (const fs of [I.LAD, I.LADEN, I.LASS, I.FARMER]) for (const v of Object.values(I.FR)) assert.ok(v < fs.length);
     assert.equal(I.PFINGSTL.length, 8);
     assert.equal(I.OX.length, 4);
     assert.equal(I.LED.length, 6, "walk, jump, slip");
