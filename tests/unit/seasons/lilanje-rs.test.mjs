@@ -1,13 +1,14 @@
 // Lilanje: its dates, the scene of every part and phase, how weather changes
 // the line, and the rules the pictures keep (the flame at the stick's end,
-// forward of and above the head; steady flame frames).
+// forward of the face and above every head; steady flame frames), and the
+// route of the line (its gaps, the pen on the way).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const ID = "lilanje-rs";
 const S = T.season(ID), I = S.internals;
-const { ART, LL_PAL, LILA, LILA_FR, HEAD, GRIP, HUB, KIDS, SMALL, kidFrames, handOf, FIRE, FIRE_FRAMES, PEN, lineOf, sceneOf, plan } = I;
+const { ART, LL_PAL, LILA, LILA_FR, HEAD, GRIP, HUB, KIDS, SMALL, kidFrames, handOf, BURNT, FIRE, FIRE_FRAMES, PEN, ROOM, GAP, TAIL, PAD, PEN_W, whirlPath, lineRoute, fireCast, STEP, stickFrame, lineOf, sceneOf, plan } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const base = { family: "clear", band: "warm", condition: "sunny", rising: null, wet: 0, daysToDay: 0, daysFromDay: 0 };
 const ctx = (part, phase, o = {}) => ({ ...base, part, phase, ...o });
@@ -38,6 +39,11 @@ describe("lilanje-rs on the calendar", () => {
     assert.deepEqual(resolve("2027-07-09"), [ID, "lead"]);
     assert.deepEqual(resolve("2027-07-11"), [ID, "day"]);
     assert.deepEqual(resolve("2027-07-12"), [ID, "after"]);
+    // the day keeps to dusk and night: nothing by day on 11 July
+    const at = (phase, date = "2027-07-11") => { const el = card({ ...only(ID), preview: { date } }); el._sc = { condition: "sunny", band: "warm", phase, rising: false }; const b = T.beatNow(el); return b && b.id; };
+    for (const phase of ["dawn", "morning", "afternoon"]) assert.equal(at(phase), null, phase);
+    for (const phase of ["dusk", "night"]) assert.equal(at(phase), ID, phase);
+    for (const phase of ["morning", "afternoon"]) for (const date of ["2027-07-10", "2027-07-12"]) assert.equal(at(phase, date), ID, date);
     assert.equal(resolve("2027-07-11", { seasons: { ...only(ID).seasons, [ID]: false } }), null);
   });
 });
@@ -64,6 +70,10 @@ describe("lilanje-rs: the story", () => {
     assert.deepEqual([390, 800, 1280].map((w) => plan(ctx("day", "dusk"), w).kids), [3, 4, 5]);
     for (const n of [2, 3, 4, 5]) { const l = lineOf(n); assert.equal(l.length, n); assert.ok(l[n - 1] in SMALL); assert.ok(l.slice(0, -1).every((w) => w in KIDS)); }
   });
+  test("the burnt sticks: two until the morning, one from then on", () => {
+    const f = (phase, rising = null, took) => stickFrame(ctx("after", phase, { rising }), took);
+    assert.deepEqual([f("night", true), f("dawn"), f("morning"), f("morning", null, true), f("afternoon"), f("dusk"), f("night", false)], [1, 1, 1, 2, 2, 2, 2]);
+  });
   test("weather: rain and snow shorten the line and bring a porch; wind lifts the sticks; still heat lifts the smoke", () => {
     const at = (o) => plan(ctx("day", "dusk", o));
     for (const family of ["rain", "storm", "snow"]) { const p = at({ family }); assert.deepEqual([p.kids, p.porch, p.hiss, p.pen], [2, true, true, false], family); }
@@ -89,32 +99,121 @@ describe("lilanje-rs: the pictures", () => {
       }
     }
   });
-  test("the lila's head is four rings with open middles, the same after a quarter turn", () => {
+  test("the lila's head: four strips two pixels wide, bent the same way round and dark inside, on a hub", () => {
     assert.equal(HEAD.length, 15);
-    assert.deepEqual(HEAD.map((r, y) => [...r].map((_, x) => (HEAD[14 - x][y] === "." ? "." : "#")).join("")), HEAD.map((r) => r.replace(/[^.]/g, "#")));
-    for (const [x, y] of [[8, 3], [11, 8], [6, 11], [3, 6]]) assert.equal(HEAD[y][x], ".", `open inside a ring at ${x},${y}`);
+    // the same after a quarter turn, but not mirrored: sails, not petals
+    const shape = (rows) => rows.map((r) => r.replace(/[^.]/g, "#"));
+    assert.deepEqual(HEAD.map((r, y) => [...r].map((_, x) => (HEAD[14 - x][y] === "." ? "." : "#")).join("")), shape(HEAD));
+    assert.notDeepEqual(shape(HEAD.map((r) => [...r].reverse().join(""))), shape(HEAD));
+    assert.ok(count(HEAD, "i") >= 4 * 8 && count(HEAD, "P") >= 4 * 2 && HEAD[7][7] === "Z", "shaded inside, marked across, a hub");
+    // no hole in a sail that the card shows through: every clear pixel is open to the outside
+    const seen = new Set(), todo = HEAD.flatMap((r, y) => [...r].map((c, x) => [x, y])).filter(([x, y]) => !x || !y || x === 14 || y === 14);
+    while (todo.length) {
+      const [x, y] = todo.pop();
+      if (!HEAD[y] || HEAD[y][x] !== "." || seen.has(`${x},${y}`)) continue;
+      seen.add(`${x},${y}`);
+      todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    assert.equal(seen.size, count(HEAD, "."));
+    const left = BURNT.join("").replace(/\./g, "").length;
+    assert.ok(left < HEAD.join("").replace(/\./g, "").length * 0.6, "burnt: broken stubs only");
   });
   test("an unlit or burnt lila has no flame; burning frames come in pairs of the same size", () => {
     for (const i of [LILA_FR.off, LILA_FR.burnt]) assert.equal(count(LILA[i], "EF"), 0);
     for (const i of [LILA_FR.lit, LILA_FR.wind, LILA_FR.low]) assert.ok(Math.abs(count(LILA[i], "EFO") - count(LILA[i + 1], "EFO")) <= 4, `frames ${i}, ${i + 1}`);
     assert.ok(count(LILA[LILA_FR.low], "EFO") < count(LILA[LILA_FR.lit], "EFO"));
   });
-  test("a raised lila keeps flame and head ahead of the child's face, for every child and arm", () => {
-    const flameRows = [LILA_FR.lit, LILA_FR.wind, LILA_FR.low].flatMap((i) => [LILA[i], LILA[i + 1]]);
-    for (const [who, small] of [...Object.keys(KIDS).map((k) => [k, false]), ...Object.keys(SMALL).map((k) => [k, true])]) for (const arm of ["high", "top"]) {
-      const body = kidFrames(arm, small)[6], right = Math.max(...body.slice(0, 6).flatMap((r) => [...r].map((c, x) => (c === "." ? -1 : x))));
-      const [hx] = handOf(arm, small), x0 = hx + 1 - GRIP[0];
-      for (const f of flameRows) {
-        const left = Math.min(...f.flatMap((r) => [...r].map((c, x) => ("EFO".includes(c) ? x : 99))));
-        assert.ok(x0 + left > right + 1 + 2, `${who} ${arm}: the flame starts clear ahead of the head`);
+  // Heights in art pixels above the ground; a figure's feet stand on row 0.
+  const kidH = (small) => kidFrames("carry", small)[6].length, TALLEST = kidH(false) + 1; // with the outline
+  const holds = [...Object.keys(KIDS).map((k) => [k, false]), ...Object.keys(SMALL).map((k) => [k, true])].flatMap(([who, small]) => ["high", "top"].map((arm) => [who, small, arm]));
+  const handUp = (arm, small) => kidH(small) - 0.5 - handOf(arm, small)[1];
+  test("a raised lila burns forward of the bearer's face and above every child's head, at rest and whirled", () => {
+    for (const [who, small, arm] of holds) {
+      const [hx] = handOf(arm, small), up = handUp(arm, small);
+      assert.ok(up + (GRIP[1] - HUB[1]) - 8.5 > TALLEST, `${who} ${arm}: the bark passes above a child's head`);
+      for (const k of whirlPath()) {
+        assert.ok(up + k.y / 2 - 8.5 > TALLEST, `${who} ${arm}: also in the whirl`);
+        assert.ok(hx + k.x / 2 > 9, `${who} ${arm}: the hub stays forward of the head`);
       }
-      assert.ok(HUB[1] < GRIP[1] - 10, "the head is well above the hand");
+    }
+  });
+  test("the whirl is a full circle, wide enough to see, and the torch stays in the hand and under the room it asks for", () => {
+    const path = whirlPath(), range = (k) => Math.max(...path.map((q) => q[k])) - Math.min(...path.map((q) => q[k]));
+    assert.ok(range("x") >= 16 && range("y") >= 9, `${range("x")} x ${range("y")} px`);
+    // it goes round: all four quarters seen from its middle
+    const mx = Math.min(...path.map((q) => q.x)) + range("x") / 2, my = Math.min(...path.map((q) => q.y)) + range("y") / 2;
+    assert.equal(new Set(path.filter((q) => Math.abs(q.x - mx) > 1 && Math.abs(q.y - my) > 1).map((q) => `${q.x > mx},${q.y > my}`)).size, 4);
+    assert.ok(Math.max(...path.map((q) => Math.hypot(q.dx, q.dy))) < 14, "slid through the hand, never out of it");
+    for (const [who, small, arm] of holds) assert.ok(2 * handUp(arm, small) + Math.max(...path.map((q) => q.y)) + 28 <= ROOM + 4, `${who} ${arm}`);
+  });
+  test("no torch reaches the head of the child in front: the gap is wider than the torch is long", () => {
+    for (const [who, small, arm] of holds) {
+      const reach = 2 * (handOf(arm, small)[0] - 6) + Math.max(...whirlPath().map((k) => k.x)) + 17; // from the bearer's middle to the bark's front
+      assert.ok(GAP - reach > 11, `${who} ${arm}: ${GAP} px apart, the torch reaches ${reach.toFixed(0)}`);
     }
   });
   test("the crossroads fire: two shapes of one blaze, then embers; the cows wear wreaths", () => {
     const [a, b] = FIRE;
     assert.equal(count(a, "EF"), count(b, "EF"));
     assert.ok(count(FIRE[FIRE_FRAMES.embers], "EF") > 0 && count(FIRE[FIRE_FRAMES.embers], "EF") < count(a, "EF") / 3);
+    // the cows' horns stay under the bark of the torches carried past
+    for (const rows of PEN) for (const [who, small, arm] of holds) assert.ok(rows.length < handUp(arm, small) + (GRIP[1] - HUB[1]) - 8.5, `${who} ${arm} over the pen`);
     for (const c of ["r", "y", "G"]) assert.ok(count(PEN[0], c) > 0, `wreath colour ${c}`);
+  });
+});
+
+describe("lilanje-rs: the route of the line", () => {
+  const C = (l, w, top) => ({ el: `${l},${top}`, l, r: l + w, top });
+  const route = (cards, want, o = {}) => lineRoute(cards, want, { rnd: () => 0.5, pen: true, side: 1, ...o });
+  const desk = [C(32, 384, 237), C(32, 384, 365), C(448, 384, 237), C(864, 384, 237), C(448, 188, 558), C(644, 188, 558)];
+  const phone = [C(8, 374, 237), C(8, 374, 365), C(8, 374, 558)];
+  test("three columns: five children, lit on the first card, the pen on the second, on to the third; either way round", () => {
+    for (const side of [1, -1]) {
+      const r = route(desk, 5, { side });
+      assert.equal(r.kids, 5);
+      assert.equal(r.pen, 1);
+      assert.deepEqual(r.cards.map((c) => c.l), side > 0 ? [32, 448, 864] : [864, 448, 32]);
+      assert.ok(r.cards.every((c) => c.top === 237));
+    }
+  });
+  test("one column (a phone): three children on one card, the pen beyond the leader", () => {
+    const r = route(phone, 3);
+    assert.deepEqual([r.kids, r.pen, r.cards.length], [3, 0, 1]);
+    const leader = r.cards[0].l + PAD + TAIL + (r.kids - 1) * GAP;
+    assert.ok(leader + 8 < r.cards[0].r - 8 - PEN_W, "the leader waits before the pen");
+  });
+  test("narrow cards take children away, never the gap; too narrow ones are left out", () => {
+    for (const w of [200, 240, 300, 330, 384, 700]) for (const pen of [true, false]) {
+      const r = route([C(0, w, 200)], 5, { pen });
+      if (r) assert.ok(r.kids >= 2 && 2 * PAD + TAIL + (r.kids - 1) * GAP <= w, `${w}`);
+    }
+    assert.equal(route([C(0, 120, 200)], 5), null);
+    assert.equal(route([C(0, 300, 200)], 3).kids, 2);
+    assert.equal(route([], 5), null);
+  });
+  test("the way only ever goes forward, and keeps to the card where the pen already stands", () => {
+    const mixed = [C(0, 400, 200), C(408, 190, 260), C(606, 190, 200), C(0, 400, 420), C(408, 388, 420)];
+    for (const side of [1, -1]) {
+      const r = route(mixed, 4, { side });
+      r.cards.slice(1).forEach((c, i) => assert.ok(side > 0 ? c.l >= r.cards[i].r : c.r <= r.cards[i].l));
+    }
+    const r = route(mixed, 4, { penEl: "408,420" });
+    assert.equal(r.cards[r.pen].el, "408,420");
+    assert.equal(route(mixed, 4, { penEl: "gone" }), null);
+  });
+});
+
+describe("lilanje-rs: the crossroads fire", () => {
+  test("wherever the fire stands on its card: dancers and a child, nobody close to it, all in their place", () => {
+    const near = 72;
+    for (const [w, l, vw, kids] of [[384, 448, 1280, 2], [384, 864, 1280, 2], [374, 8, 390, 1], [700, 40, 780, 2]]) for (let cx = l + 74; cx <= l + w - 74; cx += 6) {
+      const free = { [-1]: [cx - l - 14, cx - 54], 1: [l + w - 14 - cx, vw - 54 - cx] }, list = fireCast(near, free, kids), at = `${w}, fire at ${cx - l}`;
+      const dancers = list.filter(([who]) => ["woman", "man", "girl"].includes(who)), young = list.find(([who]) => who === "young");
+      assert.ok(dancers.length >= 1 && young, at);
+      assert.ok(list.every(([, , out]) => out >= 0), `${at}: nobody nearer than the edge of the fire's place`);
+      assert.ok(dancers.every(([, s, out]) => near + out + 2 * STEP <= free[s][0] + 1), `${at}: room to dance`);
+      assert.ok(near + young[2] <= Math.min(...free[young[1]]), `${at}: the torch stays on the screen`);
+      for (const [who, s, out] of dancers) if (s === young[1]) assert.ok(young[2] - out - 2 * STEP >= 30, `${at}: ${who} keeps clear of the child`);
+    }
   });
 });
