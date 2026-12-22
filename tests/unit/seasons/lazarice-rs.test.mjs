@@ -9,7 +9,7 @@ import { T } from "../env.mjs";
 const ID = "lazarice-rs";
 const S = T.season(ID);
 const I = S.internals;
-const { plan, sceneOf, SCENES, CAST, SPOTS, BASKETS, ART, LZ_PAL, FR, YW, YH, girlFrame, yardFrame, basketFrame, bowlFrame, dressFrame } = I;
+const { plan, sceneOf, SCENES, CAST, SPOTS, GATE_SIDE, PORCH, SPOT, yardCards, BASKETS, ART, LZ_PAL, FR, YW, YH, girlFrame, yardFrame, basketFrame, bowlFrame, dressFrame } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
 const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
@@ -29,7 +29,7 @@ describe("lazarice-rs on the calendar", () => {
       }
     }
   });
-  test("its facts: the rule, one day, a regional holiday of Serbia, its other names", () => {
+  test("its facts: the rule, one day, a regional holiday in the Serbian calendar, its other names", () => {
     assert.equal(S.name, "Lazarice");
     assert.equal(S.since, "0.3.4");
     assert.deepEqual(S.cultures, ["serbia"]);
@@ -50,28 +50,32 @@ describe("lazarice-rs: the scene of each phase", () => {
     }
     assert.deepEqual([...new Set(CELLS.map(([s]) => s))], SCENES);
   });
-  test("the girls sing to a host by day; in the evening and at night they only go home, and nobody sings or is given anything before dawn", () => {
+  test("the girls sing to a host by day; no girl is outdoors in the dark", () => {
     assert.deepEqual(CAST.round, ["a", "s1", "s2", "b", "host"]);
     assert.deepEqual(CAST.onward, CAST.round);
     assert.deepEqual(CAST.ready, ["mother"]);
     assert.deepEqual(CAST.dress.slice(0, 2), ["mother", "daughter"]);
-    assert.deepEqual(CAST.rest, ["daughter", "mother"]);
-    assert.equal(plan(ctx("night")).basket, null);
+    assert.deepEqual(CAST.rest, ["mother"]);
+    assert.ok(CAST.home.includes("mother"), "someone waits at dusk");
+    assert.equal(plan(ctx("night", { rising: true })).basket, null);
   });
   test("the basket fills on the round and is emptied into the bowl at dusk; the eggs wait there in the evening", () => {
     assert.deepEqual(plan(ctx("morning")).basket, BASKETS.round);
     assert.ok(BASKETS.onward[0] >= BASKETS.round[1], "the afternoon starts fuller");
-    assert.deepEqual(plan(ctx("dusk")).basket, [4, 0]);
+    assert.deepEqual(plan(ctx("dusk")).basket, BASKETS.home);
+    assert.equal(BASKETS.home[0], BASKETS.onward[1], "dusk brings what the afternoon gathered");
     assert.equal(plan(ctx("dusk")).bowl, 0);
-    assert.equal(plan(ctx("night")).bowl, 1);
+    assert.equal(plan(ctx("night")).bowl, 2);
     assert.equal(plan(ctx("morning")).bowl, null);
   });
-  test("the weather: under the porch in rain and storm; a short song and no passing in a storm; wind, blossom, snow, breath, the lamp", () => {
+  test("the weather: under the porch and no passing in rain and storm; a short song; wind, blossom, snow, breath, the lamp", () => {
     for (const family of FAMILIES) {
       const p = plan(ctx("morning", { family, condition: COND[family] }));
       assert.equal(p.wet, family === "rain" || family === "storm", family);
-      assert.equal(p.spots, p.wet ? "porch" : "open", family);
-      assert.equal(p.pass, !["storm", "exceptional"].includes(family), family);
+      assert.equal(p.pass, !["rain", "storm", "exceptional"].includes(family), family);
+      assert.equal(p.spots, p.wet ? "porch" : p.pass ? "pass" : "open", family);
+      assert.equal(p.song < 3000, ["rain", "storm", "exceptional"].includes(family), family);
+      assert.equal(plan(ctx("dusk", { family, condition: COND[family] })).spots, "home", family);
       assert.equal(p.blossom, family === "clear" || family === "partly", family);
       assert.equal(p.snow, family === "snow", family);
       assert.equal(p.lit, family === "fog" || family === "storm", family);
@@ -84,27 +88,49 @@ describe("lazarice-rs: the scene of each phase", () => {
     for (const phase of ["night", "dusk"]) assert.equal(plan(ctx(phase)).lit, true, phase);
     assert.equal(plan(ctx("afternoon", { band: "mild" })).pass, false, "the passing is the morning's small beat");
   });
-  test("the places are inside the yard, the porch ones under the porch", () => {
-    for (const set of Object.values(SPOTS)) for (const x of Object.values(set)) assert.ok(x > I.GATE_X + 8 && x < I.DOOR_X, `${x}`);
-    for (const [who, x] of Object.entries(SPOTS.porch)) assert.ok(x >= 40, who);
+  test("the places are inside the yard, no two in a scene closer than 9; the porch ones under its roof", () => {
+    const sets = { ...SPOTS, across: { ...SPOTS.pass, ...GATE_SIDE } };
+    for (const [name, set] of Object.entries(sets)) {
+      const xs = Object.values(set).sort((a, b) => a - b);
+      for (const x of xs) assert.ok(x >= I.GATE_X && x < YW - 8, `${name} ${x}`);
+      for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] >= 9, `${name}: ${xs}`);
+    }
+    for (const who of ["a", "s1", "s2", "b"]) assert.ok(SPOTS.porch[who] - 6 >= PORCH[0] && SPOTS.porch[who] + 6 <= PORCH[1], who);
+  });
+  test("the small girls pass between the older two: on one side of both, then on the other", () => {
+    const { a, b, s1, s2 } = SPOTS.pass;
+    assert.ok(a < b && Math.min(s1, s2) > b && Math.max(GATE_SIDE.s1, GATE_SIDE.s2) < a);
+    assert.equal(plan(ctx("afternoon")).pass, false, "the morning's only");
+  });
+  test("the yard's cards: never one too low or too narrow for it; the least covered first; a much worse second is left out", () => {
+    const card = (o) => ({ el: {}, l: 0, left: 0, width: 200, r: 200, top: 300, height: 56, room: 200, free: 200, ink: [], ...o });
+    const ink = (h) => [{ l: 0, r: 200, t: 300 - h, b: 300, k: 1 }];
+    const low = card({ room: SPOT.up - 3 }), narrow = card({ width: I.MIN_W - 1 }), clear = card(), some = card({ ink: ink(20) }), more = card({ ink: ink(22) }), full = card({ ink: ink(70) });
+    globalThis.innerHeight = 800;
+    try {
+      assert.deepEqual(yardCards([low, narrow]), []);
+      assert.deepEqual(yardCards([low, some, clear]), [clear]);
+      assert.deepEqual(yardCards([full, more, some]), [some, more]);
+      assert.deepEqual(yardCards([full, some]), [some]);
+    } finally { delete globalThis.innerHeight; }
   });
 });
 
 describe("lazarice-rs: sprites and content", () => {
   test("sizes and frame counts", () => {
-    for (const k of ["big", "bigWind", "bare", "sashed"]) for (const f of ART[k].frames) assert.deepEqual([f.length, f[0].length], [20, 12], k);
+    for (const k of ["big", "bigWind", "bare", "sashed", "sashedWind"]) for (const f of ART[k].frames) assert.deepEqual([f.length, f[0].length], [20, 12], k);
     for (const k of ["small", "smallWind"]) for (const f of ART[k].frames) assert.deepEqual([f.length, f[0].length], [15, 10], k);
-    for (const k of ["big", "small", "host", "mother"]) assert.equal(ART[k].frames.length, 10, k);
+    for (const k of ["big", "small", "host", "mother"]) assert.equal(ART[k].frames.length, 9, k);
     for (const f of ART.host.frames) assert.deepEqual([f.length, f[0].length], [23, 13]);
     assert.equal(ART.yard.frames.length, 8);
     for (const f of ART.yard.frames) assert.deepEqual([f.length, f[0].length], [YH, YW]);
-    assert.equal(ART.basket.frames.length, 5);
+    assert.equal(ART.basket.frames.length, 8);
   });
   test("every character of every sprite has a colour", () => {
     for (const [k, a] of Object.entries(ART)) for (const ch of used(a.frames)) if (ch !== ".") assert.ok(a.pal[ch], `${k}: ${ch}`);
   });
   test("the costume: white with red at the waist and a headscarf, on every frame", () => {
-    for (const size of ["big", "small"]) for (let f = 0; f < 10; f++) {
+    for (const size of ["big", "small"]) for (let f = 0; f < 9; f++) {
       const g = girlFrame(size, f), waist = size === "big" ? 12 : 9;
       assert.ok(g[waist].includes("RRRR"), `${size} ${f}: the red`);
       assert.ok(g[waist - 1].includes("w") && g[waist + 3].includes("w"), `${size} ${f}: white above and below`);
@@ -119,10 +145,13 @@ describe("lazarice-rs: sprites and content", () => {
     assert.ok(n(girlFrame("big", FR.sing), "D") > n(girlFrame("big", FR.stand), "D"));
     assert.ok(girlFrame("big", FR.stand, { wind: true })[12].startsWith("R"));
     assert.ok(!girlFrame("big", FR.stand)[12].startsWith("R"));
+    for (const f of ART.sashedWind.frames) assert.ok(f[12].startsWith("R"), "the daughter's too, as soon as it is tied on");
   });
   test("the eggs are plain: white and their shade only, in the hand and in the bowl", () => {
     assert.deepEqual([...used(ART.eggs.frames)].sort(), [".", "J", "j"]);
-    assert.ok(used([bowlFrame(true)]).has("j") && !used([bowlFrame(false)]).has("j"));
+    const eggs = [0, 1, 2, 3].map((n) => bowlFrame(n).join("").split("j").length - 1);
+    assert.equal(eggs[0], 0);
+    for (let n = 1; n < 4; n++) assert.ok(eggs[n] > eggs[n - 1], `the bowl fills: ${eggs}`);
   });
   test("no blue in any sprite", () => {
     const blue = (hex) => {
@@ -136,7 +165,8 @@ describe("lazarice-rs: sprites and content", () => {
   });
   test("the basket fills step by step, the dress gets its red, the gate and the door open", () => {
     const filled = (n) => basketFrame(n).join("").replace(/[.iI]/g, "").length;
-    for (let n = 1; n < 5; n++) assert.ok(filled(n) > filled(n - 1), `${n}`);
+    for (let n = 1; n < 7; n++) assert.ok(filled(n) > filled(n - 1), `${n}`);
+    assert.ok(!basketFrame(7).join("").includes("j") && basketFrame(7).join("").includes("y"), "at dusk the eggs are out, the sweets stay hers");
     const red = (g) => g.join("").split("R").length - 1;
     assert.ok(red(dressFrame(1)) > red(dressFrame(0)) + 10);
     assert.notDeepEqual(yardFrame(0, 0, 0), yardFrame(1, 0, 0));

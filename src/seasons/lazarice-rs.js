@@ -1,4 +1,4 @@
-// lazarice-rs: Lazarice (the Serbs of Sirinićka Župa, Lazarus Saturday, Orthodox Easter − 8): girls in white with red at the waist come through a yard gate, sing to the household and are given eggs, sweets and coins; at dawn a mother dresses her daughter, at dusk the eggs go into a bowl, in the evening the girls are home
+// lazarice-rs: Lazarice (the Serbs of Sirinićka Župa, Lazarus Saturday, Orthodox Easter − 8): girls in white with red at the waist come through a yard gate, sing to the household and are given eggs, sweets and coins; at dawn a mother dresses her daughter, at dusk the eggs go into a bowl, in the evening they wait there
 //
 // Only what the research entry records: on Lazarus Saturday the girls go from
 // house to house in costume and sing to the household (the heart), the hosts
@@ -11,32 +11,36 @@
 // bowl, the small hours, dusk and evening, and everything the weather does.
 //
 // Left out: Lazarus (nobody plays him), any church or service, willow and
-// bells (the national Vrbica of the same day has them), the words of any song.
+// bells (Vrbica, of the same day, has them), the words of any song.
 //
 // The scene comes from the phase of the day only (plan(ctx)); every sequence
 // is complete alone and nothing is remembered but which yard was last.
-//   small hours  ready   the mother hangs the white dress by the door and
-//                        ties the red sash to it
+//   small hours  ready   the mother carries the white dress out, hangs it on
+//                        the porch and ties the red sash to it
 //   dawn         dress   on the porch she ties the red at her daughter's
 //                        waist and puts the headscarf on; friends come to the
 //                        gate and they go out together
 //   morning      round   in at the gate, the lady of the house comes out, the
-//                        song, the passing of the two small girls, eggs,
-//                        sweets and coins, out by the gate
+//                        song, the two small girls pass three times between
+//                        the older two, eggs, sweets and coins, out again
 //   afternoon    onward  the same without the passing, the basket fuller
-//   dusk         home    the eggs go from the basket into a bowl; the girls go
-//   evening      rest    one girl comes in at the gate and goes indoors, the
-//                        plain eggs waiting in the bowl
-// Weather: rain and storm: under the porch, the headscarves shaken at the
-// gate; a storm or the exceptional: a quicker walk, a short song, no passing;
-// wind: the red ends stream and petals blow; frost: breath; snow on heads and
-// roofs; clear or partly: the tree in blossom; fog and storm: the window lit.
+//   dusk         home    the mother waits; the eggs go from the basket into
+//                        a bowl; the friends go, the daughter stays with her
+//   evening      rest    the girls are home; the mother shuts the gate and
+//                        lays the last eggs in the bowl
+// No girl is outdoors in the dark, and none is in the yard without a grown-up
+// but for the moment before the door opens to the singers.
+// Weather: rain and storm: under the porch, without the passing, the older
+// two shake their headscarves at the gate; a storm or the exceptional: a
+// quicker walk and a short song; wind: the red ends stream and petals blow;
+// frost: breath; snow on heads, roofs, gate and tree; clear or partly: the
+// tree in blossom; fog and storm: the window lit.
 
 // ---- palette: PAL plus the show's own colours (red is the only strong one;
 // no blue anywhere)
 const LZ_PAL = {
   ...PAL,
-  C: "#ece3cc", // the headscarf
+  C: "#eee3c6", // the headscarf
   H: "#c9c3b2", // the shade of white cloth
   R: "#c4262c", // the red at the waist
   D: "#8c1a20", // its shade and the stitching
@@ -50,6 +54,11 @@ const LZ_PAL = {
   z: "#5d5248", // an unlit window
   Z: "#ffd98a", // a lit one
   Y: "#6fbf5a", // new leaves
+  G: "#5c8a47", // the hedge
+  E: "#4a7339", // its shade
+  M: "#b5cf8e", // the lane beyond the open gate
+  P: "#a2764a", // the porch's back wall
+  S: "#8a623b", // its seams
   j: "#f3ead5", // an egg
   J: "#c9b995", // its shade
   m: "#3d2b20", // the dark indoors
@@ -59,19 +68,19 @@ const LZ_PAL = {
 };
 
 // ---- the girls: older 12 × 20, small 10 × 15, facing right.
-// Frames: walk 0–3, jump 4, slip 5, stand 6, sing 7, wave 8, reach 9.
-const FR = { jump: 4, slip: 5, stand: 6, sing: 7, wave: 8, reach: 9 };
+// Frames: walk 0–3, jump 4, stand 5, sing 6, wave 7, reach 8.
+const FR = { jump: 4, stand: 5, sing: 6, wave: 7, reach: 8 }, FRAMES = 9;
 const LEGS = {
   big: [
     ["...ww..ww...", "..kk....kkk."], ["....wwww....", "....kkkk...."], ["...ww..ww...", "..kkk..kk..."], ["....wwww....", "....kkk....."],
-    ["..ww....ww..", ".kk......kk."], [".ww......ww.", "kk........kk"], ["...ww..ww...", "...kk..kkk.."],
+    ["..ww....ww..", ".kk......kk."], ["...ww..ww...", "...kk..kkk.."],
   ],
   small: [
     ["..ww..ww..", ".kk...kkk."], ["...wwww...", "...kkkk..."], ["..ww..ww..", ".kkk..kk.."], ["...wwww...", "...kkk...."],
-    [".ww....ww.", "kk......kk"], [".ww....ww.", "kk......kk"], ["..ww..ww..", "..kk..kk.."],
+    [".ww....ww.", "kk......kk"], ["..ww..ww..", "..kk..kk.."],
   ],
 };
-const legsOf = (size, f) => LEGS[size][f < 6 ? f : 6];
+const legsOf = (size, f) => LEGS[size][Math.min(f, FR.stand)];
 // o: scarf, sash (both default true), wind (the red ends stream behind).
 // pose: the frame's arm and mouth.
 function girlFrame(size, f, o = {}) {
@@ -82,14 +91,13 @@ function girlFrame(size, f, o = {}) {
   const ox = big ? 0 : -1;
   H(4 + ox, 7 + ox, 0, scarf ? "C" : "a");
   H(3 + ox, 8 + ox, 1, scarf ? "C" : "a");
-  if (scarf) { H(3 + ox, 8 + ox, 1, "C"); H(6 + ox, 8 + ox, 2, "D"); }
-  const faceTop = 2, faceH = big ? 4 : 4;
+  const faceTop = 2, faceH = 4;
   for (let y = faceTop; y < faceTop + faceH; y++) {
     H(3 + ox, 5 + ox, y, scarf ? "C" : "a");
     H(6 + ox, 9 + ox, y, "s");
   }
-  if (scarf) { H(6 + ox, 8 + ox, 2, "a"); P(9 + ox, 2, "s"); H(3 + ox, 4 + ox, 5, "a"); P(2 + ox, 5, "C"); P(2 + ox, 6, "C"); }
-  else { H(6 + ox, 8 + ox, 2, "a"); }
+  H(6 + ox, 8 + ox, 2, "a");
+  if (scarf) { P(9 + ox, 2, "s"); P(2 + ox, 5, "C"); P(2 + ox, 6, "D"); }
   P(8 + ox, 3, "k");
   if (sing) { P(8 + ox, 5, "D"); P(9 + ox, 5, "D"); } else P(9 + ox, 5, "s");
   H(6 + ox, 7 + ox, 6, "s"); // the chin and neck
@@ -101,12 +109,13 @@ function girlFrame(size, f, o = {}) {
   const top = 7, waist = big ? 12 : 9;
   for (let y = top; y < waist; y++) H(4 + ox, 8 + ox, y, "w");
   P(4 + ox, top, "a");
+  if (scarf) { P(6 + ox, top - 1, "C"); H(6 + ox, 7 + ox, top, "C"); P(6 + ox, top + 1, "D"); } // knotted under the chin, a red edge at its ends
   // the arm
   const cuff = (x, y) => { P(x, y, "D"); };
   if (f === FR.reach) { H(7 + ox, 9 + ox, top + 1, "H"); cuff(10 + ox, top + 1); P(W - 1, top + 1, "s"); }
   else if (sing) { P(7 + ox, top + 1, "H"); P(8 + ox, top + 2, "H"); cuff(9 + ox, top + 2); P(9 + ox, top + 1, "s"); }
-  else if (f === FR.wave) { P(8 + ox, top, "H"); P(9 + ox, top - 1, "H"); cuff(10 + ox, top - 2); P(10 + ox, top - 3, "s"); }
-  else if (f === FR.jump || f === FR.slip) { H(8 + ox, 9 + ox, top, "H"); P(10 + ox, top - 1, "s"); P(2 + ox, top, "H"); P(1 + ox, top - 1, "s"); }
+  else if (f === FR.wave) { P(9 + ox, top + 1, "H"); P(10 + ox, top, "H"); cuff(W - 1, top - 1); P(W - 1, top - 2, "s"); P(W - 1, top - 3, "s"); }
+  else if (f === FR.jump) { H(8 + ox, 9 + ox, top, "H"); P(10 + ox, top - 1, "s"); P(2 + ox, top, "H"); P(1 + ox, top - 1, "s"); }
   else { V(7 + ox, top + 1, waist - 2, "H"); cuff(7 + ox, waist - 1); P(7 + ox, waist, "s"); }
   // the red at the waist
   const belt = big ? 2 : 1;
@@ -118,28 +127,30 @@ function girlFrame(size, f, o = {}) {
   } else {
     for (let y = waist; y < waist + belt; y++) H(4 + ox, 8 + ox, y, "w");
   }
-  // the skirt, flaring, a line of red stitching near the hem
+  // the skirt, flaring, a running stitch in red near the hem
   const s0 = waist + belt, s1 = (big ? 20 : 15) - 3;
   for (let y = s0; y <= s1; y++) {
     const spread = Math.min(2, Math.floor((y - s0 + 1) / 2));
     const x0 = 4 + ox - spread, x1 = 8 + ox + spread;
-    for (let x = x0; x <= x1; x++) if (g[y][x] !== "R" && g[y][x] !== "D") P(x, y, y === s1 - 1 && x % (big ? 2 : 3) === 0 ? "R" : x === x0 ? "H" : "w");
+    for (let x = x0; x <= x1; x++) if (g[y][x] !== "R" && g[y][x] !== "D") P(x, y, y === s1 - 1 && (x - x0) % 3 !== 2 ? "D" : x === x0 ? "H" : "w");
   }
   legsOf(size, f).forEach((row, i) => [...row].forEach((c, x) => { if (c !== ".") P(x, s1 + 1 + i, c); }));
   return out(g);
 }
-const girlSheet = (size, o) => Array.from({ length: 10 }, (_, f) => girlFrame(size, f, o));
+const girlSheet = (size, o) => Array.from({ length: FRAMES }, (_, f) => girlFrame(size, f, o));
 
 // ---- the grown women, 13 × 23, facing right: the lady of the house and the
 // mother, in plain village clothes. Role letters: K headscarf, W blouse,
 // Q skirt, A apron. Frames as the girls'.
 function womanFrame(f) {
   const g = grid(13, 23), [P, H, V] = pen(g);
+  for (let y = 7; y <= 12; y++) H(3, 9, y, "W");
   H(4, 8, 0, "K"); H(3, 9, 1, "K");
   for (let y = 2; y <= 5; y++) { H(3, 5, y, "K"); H(6, 9, y, "s"); }
   H(6, 8, 2, "a"); P(9, 2, "s"); P(8, 3, "k"); P(9, 4, "s");
   P(2, 5, "K"); P(2, 6, "K"); H(3, 4, 6, "K"); H(6, 7, 6, "s");
-  for (let y = 7; y <= 12; y++) H(3, 9, y, "W");
+  P(5, 1, "w"); P(8, 1, "w"); P(4, 3, "w"); P(3, 5, "w"); // a spotted cloth, not hair
+  P(6, 6, "K"); H(6, 7, 7, "K"); P(7, 8, "K"); // knotted under the chin
   if (f === FR.reach) { H(8, 11, 9, "H"); P(12, 9, "s"); H(8, 10, 10, "H"); }
   else if (f === FR.wave) { P(9, 8, "H"); P(10, 7, "H"); P(11, 6, "H"); P(11, 5, "s"); P(11, 4, "s"); }
   else if (f === FR.sing) { P(8, 9, "H"); P(9, 10, "H"); P(9, 9, "s"); P(10, 9, "s"); }
@@ -151,76 +162,83 @@ function womanFrame(f) {
     if (y <= 19) H(6, 8, y, "A");
   }
   const legs = [["..kk....kk...", ".kkk....kkk.."], ["....kkkk.....", "....kkkk....."], ["...kk...kk...", "...kkk..kkk.."], ["....kkk......", "....kkkk....."],
-    ["..kk.....kk..", ".kk.......kk."], [".kk.......kk.", "kk.........kk"], ["...kk..kk....", "...kkk.kkk..."]][f < 6 ? f : 6];
+    ["..kk.....kk..", ".kk.......kk."], ["...kk..kk....", "...kkk.kkk..."]][Math.min(f, FR.stand)];
   legs.forEach((row, i) => [...row].forEach((c, x) => { if (c !== ".") P(x, 21 + i, c); }));
   return out(g);
 }
-const WOMAN = Array.from({ length: 10 }, (_, f) => womanFrame(f));
-const HOST_PAL = { ...LZ_PAL, K: "#4f7a4a", W: "#e8dcc4", Q: "#5f6b3c", A: "#3a3230" };
+const WOMAN = Array.from({ length: FRAMES }, (_, f) => womanFrame(f));
+const HOST_PAL = { ...LZ_PAL, K: "#3f7a5a", W: "#e8dcc4", Q: "#5f6b3c", A: "#3a3230" };
 const MOTHER_PAL = { ...LZ_PAL, K: "#8a4a6a", W: "#e8dcc4", Q: "#4a3a34", A: "#8a6a3a" };
 
-// ---- the yard: gate, fence, a tree behind it, the house with its porch. 120
-// × 44 art px (240 × 88 on screen). The gate is at the left, the house at the
-// right (mirrored when the girls come from the right).
-const YW = 120, YH = 44;
-const GATE_X = 10, DOOR_X = 94, WINDOW_X = 109; // art px, the middles
+// ---- the yard: a gate, a hedge with a tree in it, a porch, the house with
+// its door. 84 × 36 art px (172 × 76 on screen), small enough for a
+// half-width tile; closed at the back all along, so the words of the card
+// above never read through between the figures. The gate is at the left, the
+// house at the right (mirrored when the girls come from the right).
+const YW = 84, YH = 36;
+const GATE_X = 7, DOOR_X = 69; // art px, the middles
+const PORCH = [22, 62]; // what its roof covers
+const PANE_AT = [78, 18], BOWL_X = 52, DRESS_X = 36;
 function yardFrame(open, door, blossom) {
   const g = grid(YW, YH), [P, H, V] = pen(g);
-  // the tree behind the fence
-  for (let y = 18; y < YH - 1; y++) H(31, 34, y, y % 7 === 3 ? "X" : "x");
-  P(30, 24, "x"); P(29, 23, "x"); P(35, 28, "x"); P(36, 27, "x");
+  const n12 = (x, y) => Math.abs(Math.imul((x >> 1) * 73856093 ^ (y >> 1) * 19349663, 2654435761) >> 24) % 12; // clumps of two pixels, scattered
+  // the hedge, and three pickets before it
+  for (let y = 11; y < YH; y++) for (let x = 14; x <= 25; x++) P(x, y, n12(x, y) < 4 ? "E" : "G");
+  for (const x of [15, 19, 23]) V(x, 29, YH - 1, "l");
+  H(14, 23, 31, "x");
+  // the tree
+  V(20, 10, 16, "x"); V(21, 10, 16, "X");
   const crown = (cx, cy, rx, ry) => {
     for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
       if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1) continue;
-      // clumps of two pixels, scattered (no stripes)
-      const n = Math.abs(Math.imul((x >> 1) * 73856093 ^ (y >> 1) * 19349663, 2654435761) >> 24) % 12;
+      const n = n12(x, y);
       P(x, y, blossom ? (n < 3 ? "n" : n === 3 ? "e" : "p") : n < 2 ? "Y" : "e");
     }
   };
-  crown(26, 14, 9, 8); crown(39, 12, 10, 9); crown(32, 9, 9, 8);
-  // the fence: low pickets and two rails
-  for (let x = 21; x <= 79; x += 6) { P(x, 33, "l"); for (let y = 34; y < YH; y++) { P(x, y, "l"); P(x + 1, y, "i"); } }
-  H(19, 81, 36, "x"); H(19, 81, 41, "x");
-  // the gate: two posts with caps, a leaf of pickets that swings open
-  for (const x of [1, 17]) for (let y = 15; y < YH; y++) { P(x, y, "x"); P(x + 1, y, "x"); P(x + 2, y, "X"); }
-  // a little roof over the gate
-  H(0, 20, 14, "Q"); H(1, 19, 13, "V"); H(3, 17, 12, "V"); H(6, 14, 11, "Q");
-  for (let x = 2; x <= 18; x += 3) P(x, 13, "Q");
-  if (!open) {
-    for (let x = 5; x <= 14; x += 3) { P(x, 27, "i"); for (let y = 28; y < YH - 1; y++) { P(x, y, "i"); P(x + 1, y, "l"); } }
-    H(4, 16, 31, "X"); H(4, 16, 39, "X"); line(g, 4, 38, 16, 32, "X");
-  } else {
-    for (let y = 29; y < YH - 1; y++) { P(4, y, "i"); P(5, y, "l"); }
-    H(4, 5, 31, "X"); H(4, 5, 39, "X");
-  }
-  // the house: whitened ochre wall, tiled roof, a porch over the yard side
-  for (let y = 15; y < YH; y++) { H(82, 118, y, y >= YH - 3 ? "T" : "t"); P(118, y, "T"); }
-  for (let y = 3; y <= 14; y++) H(92 - (y - 3), Math.min(119, 108 + (y - 3)), y, y % 3 === 0 ? "Q" : "V");
-  H(78, 119, 15, "Q");
-  V(106, 1, 4, "Q"); V(107, 1, 5, "Q"); H(105, 108, 1, "X"); // the chimney
-  for (let x = 40; x <= 81; x++) { const y = 14 + Math.floor((81 - x) / 16); V(x, y, y + 2, x % 4 === 0 ? "Q" : "V"); P(x, y + 3, "X"); }
-  V(43, 20, YH - 1, "x"); V(44, 20, YH - 1, "X"); // the porch post
+  crown(15, 7, 5, 4); crown(26, 7, 6, 4); crown(20, 5, 7, 5);
+  // the porch: its back wall, a post, a tiled roof
+  for (let y = 13; y < YH; y++) for (let x = PORCH[0] + 2; x < PORCH[1]; x++) P(x, y, x % 6 === 5 ? "S" : "P");
+  V(PORCH[0] + 1, 13, YH - 1, "x"); V(PORCH[0] + 2, 13, YH - 1, "X");
+  for (let x = PORCH[0]; x <= PORCH[1]; x++) { const y = 8 + Math.floor((PORCH[1] - x) / 20); V(x, y, y + 2, x % 4 === 0 ? "Q" : "V"); V(x, y + 3, 13, "X"); }
+  // the house: an ochre wall, a tiled roof, a chimney
+  for (let y = 10; y < YH; y++) { H(62, 82, y, y >= YH - 3 ? "T" : "t"); P(82, y, "T"); }
+  V(76, 0, 3, "Q"); V(77, 0, 3, "Q");
+  for (let y = 2; y <= 9; y++) H(67 - (y - 2), Math.min(83, 78 + (y - 2)), y, y % 3 === 1 ? "Q" : "V");
+  H(60, 83, 10, "Q");
   // the door
-  H(87, 101, 17, "X"); V(87, 17, YH - 1, "X"); V(101, 17, YH - 1, "X");
-  for (let y = 18; y < YH; y++) H(88, 100, y, door ? "m" : "x");
-  if (!door) { V(91, 19, YH - 2, "X"); V(95, 19, YH - 2, "X"); V(98, 19, YH - 2, "X"); P(90, 31, "y"); }
-  else V(100, 18, YH - 1, "x");
+  H(63, 75, 11, "X"); V(63, 11, YH - 1, "X"); V(75, 11, YH - 1, "X");
+  for (let y = 12; y < YH; y++) H(64, 74, y, door ? "m" : "x");
+  if (!door) { V(67, 13, YH - 2, "X"); V(71, 13, YH - 2, "X"); P(65, 25, "y"); } else V(74, 12, YH - 1, "x");
   // the window
-  H(104, 115, 21, "X"); H(103, 116, 33, "x");
-  for (let y = 22; y <= 32; y++) { P(104, y, "X"); P(115, y, "X"); H(105, 114, y, "z"); }
-  V(109, 22, 32, "X"); H(105, 114, 27, "X");
+  const [wx, wy] = PANE_AT;
+  for (let y = wy - 1; y <= wy + 7; y++) H(wx - 1, wx + 4, y, "X");
+  for (let y = wy; y < wy + 7; y++) H(wx, wx + 3, y, y === wy + 3 ? "X" : "z");
+  // the gate: two posts under a little roof, a leaf of planks that swings
+  // open on the lane
+  for (let y = 13; y < YH; y++) H(2, 11, y, open ? (y > 27 ? "l" : "M") : "E");
+  for (const x of [0, 12]) { V(x, 12, YH - 1, "x"); V(x + 1, 12, YH - 1, "X"); }
+  H(0, 13, 11, "V"); H(0, 13, 12, "Q"); H(2, 11, 10, "V");
+  if (!open) {
+    for (let x = 2; x <= 11; x += 2) { V(x, 20, YH - 2, "i"); V(x + 1, 21, YH - 2, "l"); }
+    H(2, 11, 23, "X"); H(2, 11, 31, "X");
+  } else { V(2, 20, YH - 2, "i"); V(3, 21, YH - 2, "X"); }
   return out(g);
 }
 const YARD = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => yardFrame(f & 1, f & 2, f & 4));
 const yardIndex = (gate, door, blossom) => (gate ? 1 : 0) + (door ? 2 : 0) + (blossom ? 4 : 0);
-// the lit panes (over the window) and the snow lying on roofs, caps and rails
-const PANES = [Array.from({ length: 11 }, (_, y) => (y === 5 ? "XXXXXXXXXX" : "ZZZZXZZZZZ"))];
+// the lit panes (over the window) and the snow lying on the roofs, the gate,
+// the tree and the pickets
+const PANES = [Array.from({ length: 7 }, (_, y) => (y === 3 ? "XXXX" : "ZZZZ"))];
 function yardSnow() {
   const rows = yardFrame(0, 0, 0), g = grid(YW, YH), [P] = pen(g);
   for (let x = 0; x < YW; x++) {
-    if (x >= 18 && x <= 50) continue; // the tree keeps its crown
-    for (let y = 0; y < YH; y++) if (rows[y][x] !== ".") { P(x, y, "n"); if (rows[y][x] === "V" || rows[y][x] === "Q") P(x, y + 1, "n"); break; }
+    const y = rows.findIndex((r) => r[x] !== ".");
+    if (y < 0) continue;
+    P(x, y, "n");
+    if (x % 5 !== 2) P(x, y + 1, "n");
   }
+  for (const [x, y] of [[14, 6], [17, 9], [23, 5], [28, 6], [19, 4], [25, 8]]) { P(x, y, "n"); P(x + 1, y, "n"); P(x + 2, y, "n"); }
+  for (const x of [15, 19, 23]) P(x, 29, "n");
   return out(g);
 }
 
@@ -228,28 +246,33 @@ function yardSnow() {
 const EGGS = [".jj...jj.", "jjjj.jjjj", "jjjJ.jjjJ", ".JJ...JJ."];
 const SWEET = ["R.yyyy.R", "RRyRyyRR", "R.yyyy.R"];
 const COINS = [".yy....", "yyyy.yy", "yIIy.yy", ".yy...."];
-// The basket, 9 × 9: 0 empty, 1 eggs, 2 and sweets, 3 and coins, 4 heaped.
+// The basket, 9 × 9: 0 empty, 1 eggs, 2 and sweets, 3 and coins; 4 to 6 the
+// same once more on top (the afternoon); 7 the eggs taken out.
 function basketFrame(n) {
   const g = grid(9, 9), [P, H] = pen(g);
   H(3, 5, 0, "I"); P(2, 1, "I"); P(6, 1, "I"); P(1, 2, "I"); P(7, 2, "I"); P(1, 3, "I"); P(7, 3, "I");
   for (let y = 5; y <= 8; y++) for (let x = y > 6 ? 2 : 1; x <= (y > 6 ? 6 : 7); x++) P(x, y, (x + y) % 2 ? "i" : "I");
   H(0, 8, 4, "I");
+  if (n === 7) { H(4, 6, 3, "R"); P(5, 2, "y"); P(3, 3, "y"); P(7, 3, "y"); return out(g); }
   if (n >= 1) { H(1, 2, 3, "j"); P(2, 2, "j"); H(3, 4, 3, "j"); }
   if (n >= 2) { H(5, 6, 3, "R"); P(5, 2, "y"); }
   if (n >= 3) { P(7, 3, "y"); P(4, 2, "y"); }
-  if (n >= 4) { H(3, 4, 1, "j"); H(5, 6, 2, "j"); P(6, 1, "R"); P(3, 2, "j"); }
+  if (n >= 4) { H(3, 4, 1, "j"); P(3, 2, "j"); }
+  if (n >= 5) { P(5, 1, "R"); P(6, 2, "R"); }
+  if (n >= 6) { P(4, 0, "y"); P(6, 1, "y"); P(1, 2, "y"); }
   return out(g);
 }
-const BASKET = [0, 1, 2, 3, 4].map(basketFrame);
-// The bowl on its stool, 14 × 16: 0 empty, 1 with plain eggs.
-function bowlFrame(full) {
+const BASKET = [0, 1, 2, 3, 4, 5, 6, 7].map(basketFrame);
+// The bowl on its stool, 14 × 16: 0 empty, 1 to 3 more and more plain eggs.
+const BOWL_EGGS = [[4, 3], [7, 3], [10, 3], [2, 2], [5, 1], [8, 1], [3, 0], [6, 0]];
+function bowlFrame(n) {
   const g = grid(14, 16), [P, H, V] = pen(g);
   H(1, 12, 8, "l"); H(1, 12, 9, "x"); V(2, 10, 15, "x"); V(11, 10, 15, "x"); H(3, 10, 13, "X");
   H(1, 12, 4, "q"); H(2, 11, 5, "q"); H(3, 10, 6, "q"); H(4, 9, 7, "q"); H(2, 11, 6, "q");
-  if (full) { for (const [x, y] of [[2, 2], [5, 1], [8, 2], [4, 3], [7, 3], [10, 3]]) { H(x, x + 1, y, "j"); H(x, x + 1, y + 1, "j"); P(x + 1, y + 1, "J"); } }
+  { for (const [x, y] of BOWL_EGGS.slice(0, [0, 3, 6, 8][n]).reverse()) { H(x, x + 1, y, "j"); H(x, x + 1, y + 1, "j"); P(x + 1, y + 1, "J"); } }
   return out(g);
 }
-const BOWL = [0, 1].map(bowlFrame);
+const BOWL = [0, 1, 2, 3].map(bowlFrame);
 // The white dress hung out, 13 × 20: 0 without the red, 1 with it tied on.
 function dressFrame(sash) {
   const g = grid(13, 20), [P, H, V] = pen(g);
@@ -257,23 +280,33 @@ function dressFrame(sash) {
   for (let y = 4; y <= 7; y++) H(3, 9, y, "w");
   for (const x of [1, 11]) { V(x, 4, 9, "w"); P(x, 9, "R"); }
   H(2, 2, 4, "w"); H(10, 10, 4, "w");
-  for (let y = 8; y <= 19; y++) { const s = Math.min(3, Math.floor((y - 7) / 3)); H(4 - s, 8 + s, y, y === 17 ? "H" : "w"); if (y === 17) for (let x = 4 - s; x <= 8 + s; x += 2) P(x, y, "R"); }
+  for (let y = 8; y <= 19; y++) { const s = Math.min(3, Math.floor((y - 7) / 3)); H(4 - s, 8 + s, y, y === 17 ? "H" : "w"); if (y === 17) for (let x = 4 - s; x <= 8 + s; x++) if ((x - 4 + s) % 3 !== 2) P(x, y, "D"); }
   P(6, 4, "R"); P(6, 6, "R");
   if (sash) { H(2, 10, 9, "R"); H(3, 9, 10, "R"); V(4, 11, 15, "R"); P(4, 16, "D"); V(7, 11, 13, "D"); }
   return out(g);
 }
 const DRESS = [0, 1].map(dressFrame);
-const SASH = ["RRRRRRR", "R.....R", "R.....D", "D......"];
+const SASH = ["RRRRRRRRR", "RDRRRRRDR", "R.......R"];
+const BREATH = [".nn..", "nnnnn", ".nnn."];
+// The notes: dark, with a light edge all round, to read on any card.
+const halo = (rows) => {
+  const g = grid(rows[0].length + 2, rows.length + 2), at = (x, y) => (rows[y] && rows[y][x]) || ".";
+  g.forEach((r, y) => r.forEach((_, x) => {
+    if (at(x - 1, y - 1) !== ".") r[x] = at(x - 1, y - 1);
+    else for (let dy = -2; dy <= 0; dy++) for (let dx = -2; dx <= 0; dx++) if (at(x + dx, y + dy) !== ".") r[x] = "n";
+  }));
+  return out(g);
+};
 const NOTE = [
-  ["...yy.", "...y.y", "...y..", "...y..", ".yyy..", "yyyy..", ".yy..."],
-  [".yyyyy", ".y...y", ".y...y", ".y...y", "yy..yy", "yy..yy", "......"],
-];
+  ["...kk...", "...kkk..", "...k.kk.", "...k..k.", "...k....", ".kkk....", "kkkk....", "kkkk....", ".kk....."],
+  ["..kkkkkk", "..kkkkkk", "..k....k", "..k....k", "..k....k", ".kk...kk", "kkk..kkk", "kkk..kkk", ".k....k."],
+].map(halo);
 
-const snowOf = (frames, pal) => ({ frames: snowTop(frames, { rel: true, maxRow: 2 }), ring: false, pal });
+const snowOf = (frames, pal) => ({ frames: snowTop(frames, { rel: true, maxRow: 2, thick: 2 }), ring: false, pal });
 const SHEETS = {
   big: girlSheet("big", {}), bigWind: girlSheet("big", { wind: true }),
   small: girlSheet("small", {}), smallWind: girlSheet("small", { wind: true }),
-  bare: girlSheet("big", { scarf: false, sash: false }), sashed: girlSheet("big", { scarf: false }),
+  bare: girlSheet("big", { scarf: false, sash: false }), sashed: girlSheet("big", { scarf: false }), sashedWind: girlSheet("big", { scarf: false, wind: true }),
 };
 const ART = {
   ...Object.fromEntries(Object.entries(SHEETS).map(([k, frames]) => [k, { frames, pal: LZ_PAL }])),
@@ -289,63 +322,73 @@ const ART = {
   basket: { frames: BASKET, pal: LZ_PAL },
   bowl: { frames: BOWL, pal: LZ_PAL },
   dress: { frames: DRESS, pal: LZ_PAL },
-  sash: { frames: [SASH], pal: LZ_PAL },
-  note0: { frames: [NOTE[0]], pal: LZ_PAL }, note1: { frames: [NOTE[1]], pal: LZ_PAL },
+  sash: { frames: [SASH], pal: LZ_PAL }, breath: { frames: [BREATH], ring: false, pal: LZ_PAL },
+  note0: { frames: [NOTE[0]], ring: false, pal: LZ_PAL }, note1: { frames: [NOTE[1]], ring: false, pal: LZ_PAL },
 };
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
 const SCENES = ["ready", "dress", "round", "onward", "home", "rest"];
-// The cast of a scene: lead (an older girl who goes furthest in), two small
-// ones, the other older one; a grown woman.
-const CAST = { ready: ["mother"], dress: ["mother", "daughter", "a", "s1"], round: ["a", "s1", "s2", "b", "host"], onward: ["a", "s1", "s2", "b", "host"], home: ["a", "s1", "s2", "b", "mother"], rest: ["daughter", "mother"] };
-// Where a girl stands in the yard (art px from the gate end): in the open
-// yard, or under the porch in the rain; the host comes to host.
+// The cast of a scene: a and b the older girls (b carries the basket), s1 and
+// s2 the small ones; a grown woman.
+const CAST = { ready: ["mother"], dress: ["mother", "daughter", "a", "s1"], round: ["a", "s1", "s2", "b", "host"], onward: ["a", "s1", "s2", "b", "host"], home: ["a", "s1", "s2", "b", "mother"], rest: ["mother"] };
+// Where each stands in the yard (art px from the gate end), never two closer
+// than 9: open, for a song; pass, with room between the older two and the
+// small ones on the house side; porch, under its roof; home, at the bowl.
 const SPOTS = {
-  open: { a: 26, s1: 37, s2: 48, b: 64, host: 79 },
-  porch: { a: 45, s1: 54, s2: 63, b: 73, host: 89 },
+  open: { a: 19, s1: 28, s2: 37, b: 47, host: 63 },
+  pass: { a: 26, b: 46, s1: 56, s2: 65, host: 74 },
+  porch: { a: 29, s1: 38, s2: 47, b: 56, host: 72 },
+  home: { a: 14, s1: 23, s2: 32, b: 41, mother: 64 },
 };
-const BASKETS = { round: [0, 3], onward: [3, 4], home: [4, 0] };
+const GATE_SIDE = { s1: 8, s2: 17 }; // the small two once across
+const BASKETS = { round: [0, 3], onward: [3, 6], home: [6, 7], rest: [1, 0] };
 function sceneOf(ctx) {
   return ["ready", "dress", "round", "onward", "home", "rest"][cell(ctx)];
 }
 function plan(ctx) {
   const scene = sceneOf(ctx), f = ctx.family, wild = WILD(f), wet = f === "rain" || f === "storm";
-  const look = LOOKS.of(ctx);
+  const look = LOOKS.of(ctx), pass = scene === "round" && !wild && !wet;
   return {
-    scene, cast: CAST[scene], spots: wet ? "porch" : "open", wet,
-    pass: scene === "round" && !wild, // the two small girls pass between the older two
+    scene, cast: CAST[scene], spots: scene === "home" ? "home" : wet ? "porch" : pass ? "pass" : "open", wet,
+    pass, // the two small girls pass between the older two
     song: wild || f === "rain" ? 2200 : 3600,
     wind: windOf(ctx) >= 2, blossom: f === "clear" || f === "partly",
     lit: scene === "ready" || scene === "home" || scene === "rest" || f === "fog" || f === "storm",
     snow: f === "snow", breath: ctx.band === "freezing",
     speed: Math.round(70 * (look.hurry ? LOOKS.HURRY : 1) * (ctx.band === "hot" ? 0.85 : 1)),
     basket: BASKETS[scene] || null,
-    bowl: scene === "rest" ? 1 : scene === "home" ? 0 : null,
+    bowl: scene === "rest" ? 2 : scene === "home" ? 0 : null,
   };
 }
 
 // ---- the yard on a card
 const YARDS = { id: "yard" }; // data-sf-decor
 const W_PX = (YW + 2) * 2, SPOT = { w: W_PX, up: (YH + 2) * 2 };
-const MIN_W = W_PX + 16;
+const MIN_W = W_PX + 12;
 // Extra pictures in the yard: a box's left and top are the yard sprite's.
-// art (x, y) → px in the box, mirrored with the yard.
+// art (x, y) → px in the box, mirrored with the yard: put centres a picture
+// on art x, lay puts one drawn on the yard's own grid at (x, y).
 const atArt = (s, x, w) => (s.flip ? W_PX - 2 * (x + 1) - w / 2 : 2 * (x + 1) - w / 2);
 function yardExtras(S, s, left, top) {
   let html = "";
-  const put = (sp, f, x, y, attrs, o) => { html += frameHtml(sp, f, left + atArt(s, x, sp.w), top + 2 * y, { attrs, flip: s.flip, ...o }); };
-  if (s.snow) put(S.yardSnow, 0, (YW - 1) / 2, 0, "data-snow");
-  if (s.lit) { put(S.panes, 0, WINDOW_X, 22, "data-pane"); html += steadyGlowHtml(46, left + atArt(s, WINDOW_X, 0), top + 2 * 28, { opacity: 0.5 }); }
-  if (s.bowl != null) put(S.bowl, s.bowl, 76, 28, `data-bowl="${s.bowl}"`);
-  if (s.dress != null) put(S.dress, s.dress, 70, 18, `data-dress="${s.dress}"`);
-  return html;
+  const put = (sp, f, x, y, attrs) => { html += frameHtml(sp, f, left + atArt(s, x, sp.w), top + 2 * y, { attrs, flip: s.flip }); };
+  const lay = (sp, x, y, attrs) => { html += frameHtml(sp, 0, left + (s.flip ? W_PX - 2 * (x + 1) - sp.w : 2 * (x + 1)), top + 2 * (y + 1), { attrs, flip: s.flip }); };
+  if (s.snow) lay(S.yardSnow, 0, 0, "data-snow");
+  if (s.lit) { lay(S.panes, ...PANE_AT, "data-pane"); html += steadyGlowHtml(34, left + atArt(s, PANE_AT[0] + 1.5, 0), top + 2 * (PANE_AT[1] + 4), { opacity: 0.5 }); }
+  if (s.bowl != null) put(S.bowl, s.bowl, BOWL_X, 20, `data-bowl="${s.bowl}"`);
+  if (s.dress != null) put(S.dress, s.dress, DRESS_X, 13, `data-dress="${s.dress}"`);
+  return `<div data-extras style="position:absolute;inset:0">${html}</div>`;
 }
 const spotOfBox = (box) => box.data.spots.find((k) => k.el === box.card.el) || {};
 function drawYard(run, S, s) {
   return cardSpots(run, YARDS.id, [s], {
     h: (YH + 2) * 2, sink: 2, sprite: () => S.yard,
-    drawn: (box, sp) => { box.el.insertAdjacentHTML("beforeend", yardExtras(S, spotOfBox(box), sp.x0 - box.x, box.h - (YH + 2) * 2)); },
+    drawn: (box, sp) => {
+      box.el.insertAdjacentHTML("beforeend", yardExtras(S, spotOfBox(box), sp.x0 - box.x, box.h - (YH + 2) * 2));
+      // the yard grows in from its foot first, and only then what stands or lies in it
+      if (box.first) run.fx(box.el.lastElementChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 540, fill: "backwards" });
+    },
   });
 }
 // The yard's handle: change what shows (gate, door, bowl, dress) and where
@@ -365,26 +408,36 @@ function yardOf(run, st, S, s, stage) {
     y: (ya) => s.y0 + 2 * (ya + 1),
   };
 }
-// The yard for a window: on one of the two best cards, turn and turn about
-// (the next house, the second one mirrored); else along the bottom edge. A
-// yard already on the chosen card stays where it is.
-function placeYard(run, st, S, p) {
-  const cards = blankFirst(upperCards(DECOR.forPass(run.owner), MIN_W, 0.9), SPOT);
-  const list = keepChoice(cards, new Set(), 2, () => true, SPOT);
-  const i = list.length ? st.n % list.length : 0, card = list[i] || null, flip = i === 1;
-  const s = { el: card && card.el, frac: flip ? 0 : 1, flip, gate: false, door: false, blossom: p.blossom, lit: p.lit, snow: p.snow, bowl: p.bowl, dress: p.scene === "ready" ? 0 : null };
-  s.frame = yardIndex(false, false, p.blossom);
+// The yard's cards, at most two: those with the height for it under the
+// keep-clear line, the ones where it covers least first (a card with an
+// empty spot above it, else the least bad place), then the top rows. The
+// second only when it is about as good as the first: else the next house
+// stands where the first one did, the other way round.
+function yardCards(cards) {
+  const cost = new Map(cards.map((c) => [c, blankCost(c, SPOT)]));
+  const list = blankFirst(upperCards(cards.filter((c) => c.room == null || c.room >= SPOT.up - 2), MIN_W, 0.96).sort((a, b) => cost.get(a) - cost.get(b)), SPOT);
+  return list.slice(0, 2).filter((c) => cost.get(c) <= cost.get(list[0]) * 1.5);
+}
+// The yard for a window: turn and turn about on its two cards (the next
+// house, mirrored); without a card, along the bottom edge. A yard already on
+// the chosen card, the same way round, stays where it is; any other is gone
+// before the new one is drawn (it would push the new one aside, and the next
+// redraw would let it slide back under the figures' feet).
+async function placeYard(run, st, S, p) {
+  const list = yardCards(DECOR.forPass(run.owner)), flip = st.n % 2 === 1, card = (flip && list[1]) || list[0] || null;
+  const s = { el: card && card.el, frac: flip ? 0 : 1, flip, gate: p.scene === "rest", door: false, blossom: p.blossom, lit: p.lit, snow: p.snow, bowl: p.bowl, dress: null };
+  s.frame = yardIndex(s.gate, false, p.blossom);
   const old = st.yard && !st.yard.dead ? st.yard.data.spots[0] : null;
   if (old && card && old.el === card.el && old.flip === flip) {
     Object.assign(old, s);
     DECOR.redraw(st.yard);
     return { card, s: old };
   }
-  if (st.yard && !st.yard.dead) DECOR.retire(st.yard);
+  if (st.yard && !st.yard.dead) await DECOR.retire(st.yard);
   st.yard = card ? drawYard(run, S, s) : null;
   return { card, s };
 }
-// Without a card wide enough: the yard stands on the screen's bottom edge.
+// Without a card wide and free enough: the yard stands on the screen's bottom edge.
 function stageYard(run, S, s) {
   const el = document.createElement("div");
   el.dataset.sfStageYard = "";
@@ -405,9 +458,10 @@ function figure(X, who) {
   const art = girl ? S[kind + (P.wind ? "Wind" : "")] : S[kind];
   const a = C.actor(art, ACTOR[who].name, {
     speed: girl ? P.speed : P.speed * 0.9,
-    dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S[girl ? (kind === "small" ? "smallSnow" : "bigSnow") : "womanSnow"] }, mouth: [6, girl && kind === "small" ? 8 : 11] }),
+    dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S[girl ? (kind === "small" ? "smallSnow" : "bigSnow") : "womanSnow"] }, mouth: [14, 12] }),
   });
   a.el.dataset.who = who;
+  if (kind === "small") a.el.style.zIndex = "2"; // before a basket and the older ones
   return { a, who, kind, girl };
 }
 const stand = (X, m, d = m.a.d) => X.C.pose(m.a, FR.stand, d);
@@ -415,7 +469,12 @@ const stand = (X, m, d = m.a.d) => X.C.pose(m.a, FR.stand, d);
 function note(X, m, f) {
   const a = m.a, sp = X.S[`note${f}`], at = actorAt(a.el);
   const up = Math.max(4, Math.min(24, at ? at.top - sp.h - KEEP.y - 2 : 24));
-  rise(X.run, a.el, sp, a.w / 2 + 4, 6, { cls: "lz-note", up, ms: 1500, dx: (Math.random() - 0.3) * 10 });
+  rise(X.run, a.el, sp, a.w / 2 + 4, 6, { cls: "lz-note", up, ms: 1700, dx: (Math.random() - 0.3) * 10 });
+}
+// A singer's breath in a frost, out in front of her face.
+function breathOut(X, m) {
+  const a = m.a, sp = X.S.breath;
+  rise(X.run, a.el, sp, a.w / 2 + a.d * 16, 18, { cls: "lz-breath", up: 6, ms: 1100, dx: a.d * 14, op: 0.9 });
 }
 // The song: the singers' mouths open and close, notes rise, they sway.
 async function sing(X, list, ms) {
@@ -424,7 +483,7 @@ async function sing(X, list, ms) {
     list.forEach((m, i) => C.pose(m.a, (k + i) % 3 === 2 ? FR.stand : FR.sing, m.a.d));
     list.forEach((m, i) => bob(run, m.a, [0, -2, 0], { duration: step, delay: i * 40 }));
     note(X, list[k % list.length], k % 2);
-    if (X.P.breath) breath(run, list[k % list.length].a.x + list[k % list.length].a.d * 8, list[k % list.length].a.y - list[k % list.length].a.h + 14, X.C.tied ? undefined : { fixed: true });
+    if (X.P.breath) for (const i of [k, k + 2]) breathOut(X, list[i % list.length]);
     if (!(await C.wait(step))) return false;
   }
   list.forEach((m) => stand(X, m));
@@ -434,14 +493,14 @@ async function sing(X, list, ms) {
 // ---- the walking
 // Girls in from the gate end to their spots, the one going furthest first.
 async function comeIn(X, list, spots, stagger = 450) {
-  const { C, Y, L, d } = X;
+  const { C, Y, L, d } = X, gate = onLeg(L, Y.x(GATE_X) - d * 18);
   const order = list.slice().sort((m, n) => spots[n.who] - spots[m.who]);
   let opened = false;
   const done = await Promise.all(order.map((m, i) => C.wait(i * stagger).then(async (go) => {
     if (!go) return false;
     if (!(await (X.P.drop ? C.drop(m.a, L, L.x0, d) : C.move(m.a.el, [{ ...C.at(m.a, L.x0, L.y), opacity: 0 }, { ...C.at(m.a, L.x0, L.y), opacity: 1 }], 300).then((ok) => { if (ok) C.place(m.a, L.x0, L.y, d); return ok; })))) return false;
     C.place(m.a, L.x0, L.y, d);
-    if (!(await C.walk(m.a, L, Y.x(GATE_X) - d * 18))) return false;
+    if (!(await C.walk(m.a, L, gate))) return false;
     if (!opened) { opened = true; Y.set({ gate: true }); }
     if (!(await C.walk(m.a, L, Y.x(spots[m.who])))) return false;
     stand(X, m, d);
@@ -449,32 +508,43 @@ async function comeIn(X, list, spots, stagger = 450) {
   })));
   return done.every(Boolean);
 }
-// Out by the gate the way they came, nearest the gate first.
-async function goOut(X, list, spots, o = {}) {
-  const { C, Y, L, d } = X;
+// Out by the gate the way they came, nearest the gate first. In the wet the
+// older ones stop there to shake out their headscarves, the next waiting
+// under the porch meanwhile.
+async function goOut(X, list, spots) {
+  const { C, Y, L, d } = X, wet = X.P.wet, big = (m) => wet && m.kind === "big";
   const order = list.slice().sort((m, n) => spots[m.who] - spots[n.who]);
-  const done = await Promise.all(order.map((m, i) => C.wait(i * 420).then(async (go) => {
-    if (!go) return false;
-    if (!(await C.walk(m.a, L, Y.x(GATE_X) - d * 6))) return false;
-    if (o.shake) await shake(X, m);
-    if (!(await C.walk(m.a, L, L.x0))) return false;
-    if (!L.c) return C.move(m.a.el, [{ ...C.at(m.a, m.a.x, m.a.y), opacity: 1 }, { ...C.at(m.a, m.a.x - d * 20, m.a.y), opacity: 0 }], 350);
-    return routeStepOut({ C, L }, m.a, -d, 0);
-  })));
+  let at = 0;
+  const done = await Promise.all(order.map((m) => {
+    const start = at;
+    at += big(m) ? 1500 : 420;
+    return C.wait(start).then(async (go) => {
+      if (!go) return false;
+      if (!(await C.walk(m.a, L, onLeg(L, Y.x(GATE_X) - d * 2)))) return false;
+      if (big(m) && !(await shake(X, m))) return false;
+      if (!(await C.walk(m.a, L, L.x0))) return false;
+      if (!L.c) return C.move(m.a.el, [{ ...C.at(m.a, m.a.x, m.a.y), opacity: 1 }, { ...C.at(m.a, m.a.x - d * 20, m.a.y), opacity: 0 }], 350);
+      return routeStepOut({ C, L }, m.a, -d, 0);
+    });
+  }));
   return done.every(Boolean);
 }
-// The wet headscarf shaken at the gate: a wriggle and a few drops.
+// The wet headscarf shaken out at the gate: an arm up, a wriggle, drops.
 async function shake(X, m) {
   const { C, run } = X;
   C.pose(m.a, FR.wave, m.a.d);
-  bob(run, m.a, [0, -3, 3, -3, 3, 0], 420, "X");
-  puff(run, m.a.x, m.a.y - m.a.h + 8, { n: 5, spread: 16, colour: "#dfe8ee", ms: 520, ...(C.tied ? {} : { fixed: true }) });
-  return C.wait(380);
+  m.a.el.dataset.shake = "";
+  bob(run, m.a, [0, -4, 4, -4, 4, -3, 3, 0], 900, "X");
+  for (let i = 0; i < 3; i++) {
+    puff(run, m.a.x, m.a.y - m.a.h + 10, { n: 10, spread: 48, colour: i % 2 ? "#ffffff" : "#7f979e", ms: 700, ...(C.tied ? {} : { fixed: true }) });
+    if (!(await C.wait(300))) return false;
+  }
+  return true;
 }
-// A grown woman comes out of the door to a spot, or goes back in.
+// Someone comes out of the door to a spot, or goes in and shuts it.
 async function comeOut(X, m, xa) {
   const { C, Y, L, d } = X;
-  Y.set({ door: true });
+  if (!Y.s.door) Y.set({ door: true });
   C.place(m.a, Y.x(DOOR_X), L.y, -d);
   if (!(await throughDoor(C, m.a, Y.x(DOOR_X), true, { d: -d, stand: FR.stand }))) return false;
   return C.walk(m.a, L, Y.x(xa)).then((ok) => { if (ok) stand(X, m, -d); return ok; });
@@ -492,159 +562,182 @@ async function give(X, host, girl, sp) {
   C.pose(host.a, FR.reach, host.a.d);
   C.pose(girl.a, FR.reach, girl.a.d);
   const ok = await C.toss(sp, 0, { x: hand.x, y: hand.y + sp.h / 2 }, { x: basket.x, y: basket.y }, 14, 520, { wait: 560, attrs: "data-sf-gift" });
-  if (ok && girl.basket) { girl.bf = Math.min(4, girl.bf + 1); setFrame(girl.basket, X.S.basket, girl.bf); }
+  if (ok && girl.basket) { girl.bf += 1; setFrame(girl.basket, X.S.basket, girl.bf); }
   stand(X, host);
   return ok;
 }
 const BASKET_X = 16; // px in her box: in front of her
-function basketOn(X, m, f) {
+function basketOn(X, m, f) { // f: basketFrame's
   m.bf = f;
-  m.basket = wearFrame(m.a.el, X.S.basket, BASKET_X, 18, "basket", f);
+  m.basket = wearFrame(m.a.el, X.S.basket, BASKET_X, m.girl ? 18 : 24, "basket", f);
 }
 
 // ---- the scenes (each a script on the yard; false once halted)
-const roundScene = async (X, M, pass) => {
+// The two small girls pass three times between the older two, who sing
+// facing each other: both across the whole gap, one after the other, a
+// short stand after each time.
+async function passing(X, { a, b, s1, s2 }, spots) {
+  const { C, L, Y, P, d } = X, small = [s1, s2];
+  stand(X, a, d); stand(X, b, -d);
+  for (let i = 0; i < 3; i++) {
+    const to = i % 2 ? SPOTS.pass : GATE_SIDE, first = i % 2 ? s2 : s1;
+    note(X, i % 2 ? b : a, i % 2);
+    C.pose(a.a, FR.sing, d); C.pose(b.a, FR.sing, -d);
+    const both = await Promise.all(small.map((m) => C.wait(m === first ? 0 : 480).then(async (go) => {
+      if (!go || !(await C.walk(m.a, L, Y.x(to[m.who]), P.speed * 1.35))) return false;
+      stand(X, m, i % 2 ? -d : d);
+      return true;
+    })));
+    if (!both.every(Boolean)) return false;
+    stand(X, i % 2 ? a : b);
+    note(X, i % 2 ? a : b, 1 - (i % 2));
+    if (!(await C.wait(420))) return false;
+  }
+  Object.assign(spots, GATE_SIDE);
+  stand(X, a, d); stand(X, b, d);
+  b.basket.style.left = `${BASKET_X}px`;
+  return true;
+}
+const roundScene = async (X, M) => {
   const { C, P, Y } = X, host = M.find((m) => m.who === "host"), girls = M.filter((m) => m.girl);
   const by = Object.fromEntries(M.map((m) => [m.who, m])), spots = { ...SPOTS[P.spots] };
   basketOn(X, by.b, P.basket[0]);
+  if (P.pass) by.b.basket.style.left = "-10px"; // on her far side until the small ones have passed
   if (!(await comeIn(X, girls, spots))) return false;
   if (!(await comeOut(X, host, spots.host))) return false;
   C.pose(host.a, FR.sing, host.a.d); // listening, a hand to her heart
   if (!(await sing(X, girls, P.song))) return false;
-  if (pass) {
-    const { a, b, s1, s2 } = by, L = X.L, d = X.d;
-    stand(X, a, d); stand(X, b, -d);
-    b.basket.style.left = "-10px"; // behind her while the small ones pass
-    let at1 = spots.s1, at2 = spots.s2;
-    for (let i = 0; i < 3; i++) { // the two small ones pass three times between the older two
-      [at1, at2] = [at2, at1];
-      s1.a.el.style.zIndex = "2";
-      note(X, a, i % 2); note(X, b, (i + 1) % 2);
-      C.pose(a.a, FR.sing, d); C.pose(b.a, FR.sing, -d);
-      const both = await Promise.all([C.walk(s1.a, L, Y.x(at1), 46), C.walk(s2.a, L, Y.x(at2), 46)]);
-      if (!both.every(Boolean)) return false;
-    }
-    stand(X, a, d); stand(X, b, d);
-    b.basket.style.left = `${BASKET_X}px`;
-    stand(X, s1, d); stand(X, s2, d);
-    spots.s1 = at1;
-    spots.s2 = at2;
-  }
+  if (P.pass && !(await passing(X, by, spots))) return false;
   // the lady of the house steps up to the girl with the basket
-  if (!(await C.walk(host.a, X.L, Y.x(spots.b + 17)))) return false;
+  if (!(await C.walk(host.a, X.L, Y.x(spots.b + 16)))) return false;
   stand(X, host, -X.d);
   stand(X, by.b, X.d);
   for (const sp of [X.S.eggs, X.S.sweet, X.S.coins]) {
     if (!(await give(X, host, by.b, sp))) return false;
     if (!(await C.wait(120))) return false;
   }
-  girls.forEach((m) => C.pose(m.a, FR.wave, m.a.d));
+  girls.forEach((m) => C.pose(m.a, FR.wave, X.d));
   C.pose(host.a, FR.wave, -X.d);
-  if (!(await C.wait(600))) return false;
-  if (!(await goOut(X, girls, spots, { shake: P.wet }))) return false;
+  if (!(await C.wait(700))) return false;
+  if (!(await goOut(X, girls, spots))) return false;
   Y.set({ gate: false });
-  if (!(await C.walk(host.a, X.L, Y.x(DOOR_X - 9)))) return false;
   return goIn(X, host);
 };
 const BEATS = {
-  // the small hours: the dress is hung by the door and the red tied to it
+  // the small hours: the dress is carried out and hung on the porch, the red
+  // tied to it
   async ready(X, M) {
-    const { C, S, Y, d } = X, [mother] = M;
-    if (!(await comeOut(X, mother, 81))) return false;
-    stand(X, mother, -d);
+    const { C, S, Y, L, d } = X, [mother] = M;
+    const held = wearFrame(mother.a.el, S.dress, 10, 6, "dress", 0);
+    if (!(await comeOut(X, mother, DRESS_X + 10))) return false;
     C.pose(mother.a, FR.reach, -d);
-    if (!(await C.wait(1600))) return false;
+    if (!(await C.wait(700))) return false;
+    held.remove();
+    Y.set({ dress: 0 });
+    if (!(await C.wait(900))) return false;
     stand(X, mother, -d);
     if (!(await C.wait(700))) return false;
-    const hand = onActor(mother.a, [28, 22]), to = { x: Y.x(70), y: Y.y(29) };
+    // she smooths it, then holds the red out and ties it on
     C.pose(mother.a, FR.reach, -d);
-    if (!(await C.toss(S.sash, 0, hand, to, 8, 600, { wait: 800 }))) return false;
-    Y.set({ dress: 1 });
+    if (!(await C.wait(900))) return false;
     stand(X, mother, -d);
-    if (!(await C.wait(1900))) return false;
-    if (!(await C.walk(mother.a, X.L, Y.x(DOOR_X - 9)))) return false;
+    if (!(await C.wait(500))) return false;
+    C.pose(mother.a, FR.reach, -d);
+    if (!(await C.toss(S.sash, 0, onActor(mother.a, [28, 22]), { x: Y.x(DRESS_X), y: Y.y(25) }, 8, 600, { wait: 1000 }))) return false;
+    Y.set({ dress: 1 });
+    if (!(await C.wait(900))) return false;
+    // a step back to look at it
+    if (!(await C.walk(mother.a, L, Y.x(DRESS_X + 21)))) return false;
+    C.pose(mother.a, FR.sing, -d);
+    if (!(await C.wait(2600))) return false;
+    stand(X, mother, -d);
+    if (!(await C.wait(500))) return false;
     return goIn(X, mother);
   },
-  // dawn: the red at her daughter's waist, the headscarf, friends at the gate
+  // dawn: the mother dresses her daughter on the porch; friends come; out together
   async dress(X, M) {
-    const { C, S, Y, L, d } = X, [mother, girl, a, s1] = M;
+    const { C, S, Y, L, d } = X, wind = X.P.wind;
+    const [mother, girl, a, s1] = M;
     C.swap(girl.a, S.bare);
-    Y.set({ door: true });
-    C.place(girl.a, Y.x(DOOR_X), L.y, -d);
-    if (!(await throughDoor(C, girl.a, Y.x(DOOR_X), true, { d: -d, stand: FR.stand }))) return false;
-    if (!(await C.walk(girl.a, L, Y.x(58)))) return false;
-    stand(X, girl, d);
-    if (!(await comeOut(X, mother, 78))) return false;
-    stand(X, mother, -d);
+    if (!(await comeOut(X, mother, 45))) return false;
+    stand(X, mother, d);
+    if (!(await comeOut(X, girl, 60))) return false;
     if (!(await C.wait(400))) return false;
     // the red at the waist, held out and tied on
-    C.pose(mother.a, FR.reach, -d);
+    C.pose(mother.a, FR.reach, d);
     if (!(await C.toss(S.sash, 0, onActor(mother.a, [28, 22]), { x: girl.a.x, y: girl.a.y - 14 }, 10, 560, { wait: 900, attrs: "data-sf-gift" }))) return false;
-    C.swap(girl.a, S.sashed);
-    stand(X, mother, -d);
+    C.swap(girl.a, S[wind ? "sashedWind" : "sashed"]);
+    stand(X, mother, d);
     if (!(await C.wait(600))) return false;
-    C.pose(mother.a, FR.reach, -d);
+    C.pose(mother.a, FR.reach, d);
     if (!(await C.wait(900))) return false;
-    C.swap(girl.a, S.big);
-    stand(X, mother, -d);
-    C.pose(girl.a, FR.wave, d);
+    C.swap(girl.a, S[wind ? "bigWind" : "big"]);
+    stand(X, mother, d);
+    C.pose(girl.a, FR.wave, -d);
     if (!(await C.wait(700))) return false;
     stand(X, girl, -d);
-    if (!(await comeIn(X, [a, s1], { a: 27, s1: 39 }, 500))) return false;
+    stand(X, mother, -d);
+    if (!(await comeIn(X, [a, s1], { a: 15, s1: 24 }, 500))) return false;
     C.pose(a.a, FR.wave, d); C.pose(s1.a, FR.wave, d);
-    if (!(await C.walk(girl.a, L, Y.x(49)))) return false;
-    stand(X, girl, -d);
-    if (!(await C.wait(500))) return false;
-    C.pose(mother.a, FR.wave, -d);
-    if (!(await goOut(X, [girl, a, s1], { daughter: 49, a: 27, s1: 39 }, { shake: X.P.wet }))) return false;
-    Y.set({ gate: false });
-    if (!(await C.walk(mother.a, L, Y.x(DOOR_X - 9)))) return false;
-    return goIn(X, mother);
-  },
-  round: (X, M) => roundScene(X, M, X.P.pass),
-  onward: (X, M) => roundScene(X, M, false),
-  // dusk: the eggs out of the basket into the bowl; the girls go home
-  async home(X, M) {
-    const { C, S, Y, L, P, d } = X, girls = M.filter((m) => m.girl), mother = M.find((m) => m.who === "mother");
-    const by = Object.fromEntries(M.map((m) => [m.who, m])), spots = SPOTS[P.spots];
-    basketOn(X, by.b, P.basket[0]);
-    if (!(await comeOut(X, mother, 89))) return false;
-    if (!(await comeIn(X, girls, spots))) return false;
-    C.pose(mother.a, FR.wave, -d);
-    if (!(await C.walk(by.b.a, L, Y.x(63)))) return false;
-    stand(X, by.b, d);
-    stand(X, mother, -d);
-    const bowl = { x: Y.x(76), y: Y.y(33) };
-    for (let i = 0; i < 3; i++) {
-      C.pose(by.b.a, FR.reach, d);
-      if (!(await C.toss(S.eggs, 0, onActor(by.b.a, [22, 22]), bowl, 16, 560, { wait: 350, attrs: "data-sf-gift" }))) return false;
-      by.b.bf = Math.max(0, by.b.bf - 2);
-      setFrame(by.b.basket, S.basket, by.b.bf);
-      Y.set({ bowl: 1 });
-    }
-    stand(X, by.b, -d);
-    girls.forEach((m) => C.pose(m.a, FR.wave, m.a.d));
-    if (!(await C.wait(700))) return false;
-    if (!(await goOut(X, girls, { ...spots, b: 63 }, { shake: P.wet }))) return false;
-    Y.set({ gate: false });
-    if (!(await C.walk(mother.a, L, Y.x(DOOR_X - 9)))) return false;
-    return goIn(X, mother);
-  },
-  // the evening: a girl comes in and goes indoors; the eggs wait in the bowl
-  async rest(X, M) {
-    const { C, Y, L, d } = X, [girl, mother] = M;
-    if (!(await comeIn(X, [girl], { daughter: 56 }))) return false;
-    if (!(await comeOut(X, mother, 86))) return false;
-    C.pose(mother.a, FR.wave, -d);
-    C.pose(girl.a, FR.wave, d);
-    if (!(await C.wait(900))) return false;
-    Y.set({ gate: false });
+    if (!(await C.walk(girl.a, L, Y.x(34)))) return false;
     stand(X, girl, d);
-    if (!(await C.wait(500))) return false;
-    if (!(await throughDoor(C, girl.a, Y.x(DOOR_X), false, { L, stand: FR.stand }))) return false;
+    if (!(await C.wait(700))) return false;
+    C.pose(mother.a, FR.wave, -d);
+    if (!(await goOut(X, [girl, a, s1], { daughter: 34, a: 15, s1: 24 }))) return false;
+    Y.set({ gate: false });
+    return goIn(X, mother);
+  },
+  round: roundScene,
+  onward: roundScene,
+  // dusk: the mother waits; the eggs out of the basket into the bowl; the
+  // friends go home and the daughter goes in with her
+  async home(X, M) {
+    const { C, S, Y, P, d } = X, girls = M.filter((m) => m.girl), mother = M.find((m) => m.who === "mother");
+    const b = M.find((m) => m.who === "b"), friends = girls.filter((m) => m !== b), spots = SPOTS[P.spots];
+    basketOn(X, b, P.basket[0]);
+    if (!(await comeOut(X, mother, spots.mother))) return false;
+    C.pose(mother.a, FR.wave, -d);
+    if (!(await comeIn(X, girls, spots))) return false;
     stand(X, mother, -d);
-    if (!(await C.wait(1500))) return false;
-    if (!(await C.walk(mother.a, L, Y.x(DOOR_X - 9)))) return false;
+    for (const [frame, bowl] of [[3, 1], [P.basket[1], 2]]) {
+      C.pose(b.a, FR.reach, d);
+      if (!(await C.toss(S.eggs, 0, onActor(b.a, [32, 26]), { x: Y.x(BOWL_X), y: Y.y(23) }, 16, 600, { wait: 500, attrs: "data-sf-gift" }))) return false;
+      setFrame(b.basket, S.basket, (b.bf = frame));
+      Y.set({ bowl });
+      if (!(await C.wait(500))) return false;
+    }
+    C.pose(b.a, FR.wave, -d);
+    C.pose(mother.a, FR.wave, -d);
+    friends.forEach((m) => C.pose(m.a, FR.wave, d));
+    if (!(await C.wait(800))) return false;
+    if (!(await goOut(X, friends, spots))) return false;
+    Y.set({ gate: false });
+    stand(X, mother, -d);
+    if (!(await C.wait(500))) return false;
+    if (!(await throughDoor(C, b.a, Y.x(DOOR_X), false, { L: X.L, stand: FR.stand }))) return false;
+    return goIn(X, mother);
+  },
+  // the evening: the girls are home; the mother shuts the gate and lays the
+  // last eggs from the basket in the bowl
+  async rest(X, M) {
+    const { C, S, Y, L, P, d } = X, [mother] = M;
+    basketOn(X, mother, P.basket[0]);
+    if (!(await comeOut(X, mother, 22))) return false;
+    C.pose(mother.a, FR.reach, -d);
+    if (!(await C.wait(700))) return false;
+    Y.set({ gate: false });
+    if (!(await C.wait(600))) return false;
+    if (!(await C.walk(mother.a, L, Y.x(BOWL_X - 13)))) return false;
+    C.pose(mother.a, FR.reach, d);
+    if (!(await C.toss(S.eggs, 0, onActor(mother.a, [27, 24]), { x: Y.x(BOWL_X), y: Y.y(22) }, 12, 600, { wait: 700, attrs: "data-sf-gift" }))) return false;
+    setFrame(mother.basket, S.basket, (mother.bf = P.basket[1]));
+    Y.set({ bowl: 3 });
+    stand(X, mother, d);
+    if (!(await C.wait(700))) return false;
+    C.pose(mother.a, FR.sing, d);
+    if (!(await C.wait(2600))) return false;
+    stand(X, mother, d);
+    if (!(await C.wait(400))) return false;
     return goIn(X, mother);
   },
 };
@@ -653,27 +746,39 @@ const BEATS = {
 async function play(run, ctx) {
   const S = sprites(), P = plan(ctx), st = run.lr || (run.lr = { n: 0 });
   if (!(await run.settle(1500))) return;
-  const { card, s } = placeYard(run, st, S, P);
+  let { card, s } = await placeYard(run, st, S, P);
+  if (run.dead) return;
   const side = s.flip ? -1 : 1;
   st.n++;
-  let stage = null;
-  if (!card) stage = stageYard(run, S, s);
-  else {
+  if (card) {
     for (let i = 0; i < 20 && s.cx == null; i++) if (!(await run.sleep(100))) return;
-    if (s.cx == null) return;
+    if (s.cx == null) { // not drawn: the cards are away (a scroll, a dialog), or this one cannot take it after all
+      if (DECOR.state !== "shown") return;
+      DECOR.retire(st.yard);
+      st.yard = card = null;
+    }
   }
+  const stage = card ? null : stageYard(run, S, s), vw = innerWidth, vh = innerHeight;
   const Y = yardOf(run, st, S, s, stage);
   if (stage) Y.set({});
-  // the girls come in from the card's end beside the gate; on the bottom edge, from just before it
+  // the girls come in from the card's end beside the gate, at most 90 px
+  // before it; on the bottom edge, from just before it
   const d = side, L = card
     ? cardLeg(card, side, 14)
-    : { c: null, x0: Y.x(GATE_X) - d * 60, x1: Y.x(DOOR_X), y: innerHeight - 2 };
+    : { c: null, x0: Y.x(GATE_X) - d * 60, x1: Y.x(YW - 4), y: innerHeight - 2 };
+  if (card) L.x0 = onLeg(L, Y.x(GATE_X) - d * 90);
   try {
     await castPass(run, { side, legs: card ? [L] : null, speed: P.speed, stand: FR.stand }, async (C) => {
+      // a yard on the bottom edge does not move with a turned screen: the scene ends there
+      if (stage) for (const k of ["wait", "walk"]) {
+        const f = C[k];
+        C[k] = async (...args) => { const ok = await f(...args); if (ok && (innerWidth !== vw || innerHeight !== vh)) C.halt(); return ok && !C.halted; };
+      }
       const X = { run, ctx, S, P: { ...P, drop: !!card }, C, Y, L, d, look: LOOKS.of(ctx) };
       const M = P.cast.map((who) => figure(X, who));
-      if (P.wind) puff(run, Y.x(40), Y.y(12), { n: 7, spread: 60, colour: "#ffd9e6", ms: 1200, dx: -40 * d });
-      else if (P.blossom) puff(run, Y.x(40), Y.y(14), { n: 3, spread: 24, colour: "#ffd9e6", ms: 1400, dy: 26 });
+      const fixed = card ? {} : { fixed: true };
+      if (P.wind) puff(run, Y.x(20), Y.y(9), { n: 7, spread: 50, colour: P.blossom ? "#f4a9c4" : "#6fbf5a", ms: 1200, dx: -40 * d, ...fixed });
+      else if (P.blossom) puff(run, Y.x(20), Y.y(11), { n: 3, spread: 24, colour: "#f4a9c4", ms: 1400, dy: 26, ...fixed });
       await BEATS[P.scene](X, M);
     });
   } finally {
@@ -705,7 +810,7 @@ defineSeason({
     decor: { name: "the yard", id: "yard", min: 1 },
   },
   internals: {
-    LZ_PAL, ART, FR, SCENES, CAST, SPOTS, BASKETS, YW, YH, W_PX, MIN_W, GATE_X, DOOR_X,
+    LZ_PAL, ART, FR, SCENES, CAST, SPOTS, BASKETS, GATE_SIDE, YW, YH, W_PX, MIN_W, SPOT, GATE_X, DOOR_X, PORCH, yardCards,
     sceneOf, plan, girlFrame, womanFrame, yardFrame, yardIndex, basketFrame, bowlFrame, dressFrame, sprites,
   },
 });
