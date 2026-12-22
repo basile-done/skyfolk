@@ -4,7 +4,7 @@
 // group on a card (there at once) and a sequence that plays:
 //   Saturday  small hours  a dozing horse by the stable door; the stableman strokes it
 //             dawn         the horse is brushed; a garland is hung on the wagon
-//             morning      the parade: the Kindl on horseback, the teams, the wagon;
+//             morning      the parade along one card: the Kindl, the teams, the wagon;
 //                          in turn a flower carriage with a horn and a drum
 //             afternoon    the team draws the wagon home; in turn a couple strolls
 //             dusk         the driver leads the horse away from the wagon, in turn back
@@ -121,7 +121,7 @@ const FLAGS = [0, 1, 2].map((v) => {
   for (let y = 0; y < 19; y++) px(g, 13, y, "a");
   if (v === 2) { for (let y = 1; y < 12; y++) hl(g, 11, 12, y, y % 3 ? "Q" : "C"); return out(g); }
   for (let x = 0; x < 13; x++) {
-    const dy = v ? (x < 4 ? 1 : x < 8 ? 0 : -0) : (x < 4 ? 0 : x < 8 ? 1 : 0);
+    const dy = v ? (x < 4 ? 1 : 0) : (x >= 4 && x < 8 ? 1 : 0);
     for (let y = 0; y < 11; y++) { const r = Math.max(Math.abs(x - 6), Math.abs(y - 5)); px(g, x, y + dy, r < 2 ? "P" : r < 4 ? "C" : "Q"); }
   }
   return out(g);
@@ -162,6 +162,8 @@ const A = (f, o) => ({ frames: f, pal: FM_PAL, ...o });
 const bare = (f) => A(f, { ring: false });
 const ART = {
   horse: A(HORSE), pair: A(PAIR), kindl: A(KINDL), wagon: A(WAGON), carriage: A(CARRIAGE), flag: A(FLAGS), door: A(DOOR), wheel: A(WHEEL),
+  // the flag as it is seen in the hand of a thrower facing left: tossed from there
+  flagLeft: A(FLAGS.map((g) => g.map((r) => [...r].reverse().join("")))),
   ...Object.fromEntries(Object.keys(WHO).map((k) => [k, A(person(k))])),
   ...Object.fromEntries(Object.keys(THINGS).map((k) => [k, A([THINGS[k]])])),
   sheet: bare(HORSE.map(() => pad1(SHEET))), habit: bare(KINDL.map(() => pad1(CAPE_K))), cover: bare(COVER), wagonSnow: bare(WSNOW),
@@ -183,6 +185,8 @@ function plan(ctx, st = {}) {
     pace: f === "exceptional" || ctx.band === "hot" ? 0.8 : f === "storm" ? 1.25 : 1,
     toss: f === "exceptional" ? 0.15 : f === "storm" ? 0.3 : wind >= 2 ? 0.55 : 1, flag: wind === 0 ? 0 : 1,
     turn: f === "storm" ? 6000 : 3600,
+    // what the date has seen at the stable, and who has left the hour's group
+    hay: !!st.hay, collar: !!st.collar, gone: [...((st.gone && st.gone[SCENES[day][c]]) || [])],
   };
 }
 const sceneOf = (ctx, st) => plan(ctx, st).scene;
@@ -219,7 +223,8 @@ function facesRight(x, w, l, r, side) {
 // Who walks in a moving scene, leader first (a horse ahead of what it pulls); without cards (edge) also who
 // stands for the hour.
 function walkers(scene, phone, n) {
-  const team = phone ? ["pair", "wagon"] : ["pair", "pair", "wagon", "driver"];
+  // the driver sits on the wagon's box: two pairs fit one card with the wagon
+  const team = phone ? ["pair", "wagon"] : ["pair", "pair", "wagon"];
   if (scene === "einzug") return n % 2 ? (phone ? ["horse", "carriage", "horn"] : ["horse", "carriage", "horn", "drum"]) : ["kindl", ...team];
   if (scene === "homeward") return n % 2 ? ["man", "woman"] : team;
   if (scene === "column") return phone ? ["horn", "woman", "man", "thrower"] : ["horn", "drum", "woman", "man", "maid", "lad", "thrower"];
@@ -233,7 +238,10 @@ function walkers(scene, phone, n) {
 // ---- what a figure wears
 const BEASTS = { horse: 1, pair: 1, kindl: 1 };
 const PEOPLE = (k) => !!WHO[k];
-const UMBRELLA_AT = [-10, -22], FLAG_AT = [-18, -14];
+// The flag's box on the thrower (facing right): held, its pole in the back
+// hand (column 2); raised, its pole in the raised hand (column 10, frame 6),
+// the cloth above his hat.
+const UMBRELLA_AT = [-10, -22], FLAG_AT = [-22, -14], RAISED_AT = [-6, -24];
 function dress(X, el, kind, o = {}) {
   const { run, S, P, look } = X, sp = S[kind];
   if (kind === "kindl") { // she rides at a walk, hood up: no hurry, no slip
@@ -241,7 +249,7 @@ function dress(X, el, kind, o = {}) {
     if (P.snow) run.wear(el, S.kindlSnow, null, null, "snow");
     LOOKS.dress(run, el, { ...look, acc: null, sweat: false, breath: false }, { glow: 70 });
   } else if (kind === "horse" || kind === "pair") {
-    if (kind === "horse" && P.wet) run.wear(el, S.sheet, null, null, "sheet");
+    if (kind === "horse" && P.wet && !o.pass) run.wear(el, S.sheet, null, null, "sheet"); // the stable sheet: not in harness
     if (P.snow) run.wear(el, S[kind + "Snow"], null, null, "snow");
   } else if (kind === "wagon") {
     if (P.wet) run.wear(el, S.cover, null, null, "cover");
@@ -259,12 +267,15 @@ function dress(X, el, kind, o = {}) {
 }
 // The pairs of horses are the actor the self-test looks for.
 const TEAM = { name: "team" };
-// One walking figure of the cast. name: its data-sf-actor.
+// One walking figure of the cast (its data-sf-actor: its kind, "team" for a
+// pair). o: pass (in a passing line: a horse in harness wears no stable
+// sheet), speed (px/s: the walk cycles follow it; a wheel's two frames are
+// an eighth of a turn apart, 5.5 px of rolling on its 44 px rim).
 function figure(X, C, kind, o = {}) {
   const { S } = X, who = kind, plays = kind === "horn" ? "horn" : kind === "drum" ? "drum" : null;
-  const sp = S[who], wheels = who === "wagon" || who === "carriage";
-  const name = o.name || (who === "pair" ? TEAM.name : who);
-  return C.actor(sp, name, { n: wheels ? 2 : 4, cycle: wheels ? 500 : BEASTS[who] ? 760 : 520, dress: (el) => dress(X, el, who, { plays }) });
+  const sp = S[who], wheels = who === "wagon" || who === "carriage", k = 66 / (o.speed || 66);
+  const cycle = wheels ? Math.round((11 / (o.speed || 66)) * 1000) : Math.round((BEASTS[who] ? 760 : 520) * k);
+  return C.actor(sp, who === "pair" ? TEAM.name : who, { n: wheels ? 2 : 4, cycle, dress: (el) => dress(X, el, who, { plays, pass: o.pass }) });
 }
 
 // ---- decorations
@@ -360,8 +371,8 @@ function stage(X) {
 
 // ---- the sequences
 // A piece of the group comes alive where it stands.
-function take(X, C, G, k, o = {}) {
-  const { it, x } = G.spot(k), a = figure(X, C, k === "horn" ? "horn" : it.sp, o);
+function take(X, C, G, k) {
+  const { it, x } = G.spot(k), a = figure(X, C, k === "horn" ? "horn" : it.sp);
   C.place(a, x, G.y, G.dir);
   C.pose(a, it.f, G.dir);
   a.el.style.opacity = "1";
@@ -401,23 +412,39 @@ function hold(X, a, what) {
   if (what === "lantern") X.run.glow(a.el, 30, 27, 28);
   return el;
 }
-// The flag thrown straight up from the thrower's hand and caught.
+// The flag thrown straight up from the thrower's raised hand and caught: the
+// held flag goes up with the arm (pole in the raised hand), leaves from
+// there and comes back there, the way it was seen (mirrored facing left).
 async function toss(X, C, a, c) {
-  const pin = a.el.querySelector('[data-look="flag"]'), at = onActor(a, [FLAG_AT[0] + X.S.flag.w / 2, FLAG_AT[1] + X.S.flag.h]);
-  const lift = Math.round(Math.max(6, Math.min(46, c ? c.room - 66 : 46)) * X.P.toss);
+  const { S, P } = X, pin = a.el.querySelector('[data-look="flag"]');
+  const lift = Math.round(Math.max(6, Math.min(46, c ? c.room - 66 : 46)) * P.toss);
+  const up = wearFrame(a.el, S.flag, RAISED_AT[0], RAISED_AT[1], "raised", P.flag);
+  if (P.flutter) X.run.loop(up.querySelector("img"), S.flag.w, 700, 2, 0);
   C.pose(a, 6);
-  await $(C.wait(250));
   if (pin) pin.style.visibility = "hidden";
-  await $(C.toss(X.S.flag, X.P.flag, at, at, lift, 1100, { attrs: `data-sf-tied="" data-flag="${a.d}"` }));
-  if (pin) pin.style.visibility = "";
-  C.pose(a, 3);
-  return await $(C.wait(300));
+  try {
+    await $(C.wait(250));
+    const at = onActor(a, [RAISED_AT[0] + S.flag.w / 2, RAISED_AT[1] + S.flag.h]);
+    up.style.visibility = "hidden";
+    await $(C.toss(a.d > 0 ? S.flag : S.flagLeft, P.flag, at, at, lift, 1100, { attrs: `data-sf-tied="" data-flag="${a.d}"` }));
+    up.style.visibility = "";
+    await $(C.wait(300));
+  } finally {
+    up.remove();
+    if (pin) pin.style.visibility = "";
+    C.pose(a, 3);
+  }
+  return true;
 }
-// The cards a walk goes over: not the wheel's, when there is another.
+// The card element a decoration stands on now, or null.
+const cardOf = (d) => { const b = propLive(d) && firstBox(d); return b ? b.card.el : null; };
+// The cards a walk of people goes over: not the group's or the wheel's,
+// while there are others.
 function passRoute(X) {
   const all = DECOR.forPass(X.run.owner).filter((c) => c.r - c.l >= 160);
-  const w = firstBox(X.W.wheel), free = all.filter((c) => !w || c.el !== w.card.el), cards = free.length ? free : all;
-  if (!cards.length) return null;
+  const g = cardOf(X.W.group), w = cardOf(X.W.wheel);
+  const cards = [all.filter((c) => c.el !== g && c.el !== w), all.filter((c) => c.el !== w), all].find((l) => l.length);
+  if (!cards) return null;
   const long = (legs) => legs.reduce((n, L) => n + Math.abs(L.x1 - L.x0), 0); // the longest of a few: wide cards first
   const legs = cards.length > 1 ? routeVia(X.run, { cards, side: X.W.side, max: 2, room: 44, tries: 8, enough: Infinity, score: long }) : null;
   return legs || [cardLeg(cards[0], X.W.side, 26)];
@@ -435,47 +462,126 @@ function fadeBack(run, g) {
   g.style.opacity = "";
   run.fx(g, [{ opacity: 0 }, { opacity: 1 }], { duration: 700 });
 }
-// A line of walkers, one after another, over the cards or along the bottom.
-// The standing group fades out before they set off (and the wheel, when
-// the route crosses its card), and fades back in after.
+// The standing group and the wheel fade out only when a pass goes over their
+// card (els: the card elements it uses). → a function that brings them back,
+// or null when a scroll or a dialog came during the fade (no pass now).
+async function clearFor(X, els) {
+  const { run, W } = X, on = (d) => (els.includes(cardOf(d)) ? d : null), g = on(W.group), w = on(W.wheel);
+  await Promise.all([g && fadeAway(run, g.g), w && fadeAway(run, w.g)]);
+  const back = () => {
+    if (w && propLive(w)) fadeBack(run, w.g);
+    if (g) { setHide(X, ""); if (propLive(W.group)) fadeBack(run, W.group.g); }
+  };
+  if (run.dead || !run.calm()) { back(); return null; }
+  if (g) setHide(X, GROUPS[X.P.scene].map((it) => it[0]).join(" "));
+  return back;
+}
+// How far behind the leader each of a line walks, centre to centre (a wagon
+// or carriage close behind the horses that pull it, its pole at them), and
+// the whole line end to end, px. S: sprite sizes. → { backs, span }.
+function lineOf(S, kinds) {
+  let back = 0;
+  const backs = kinds.map((k, i) => {
+    if (!i) return 0;
+    const p = kinds[i - 1], w = S[k].w;
+    back += (S[p].w + w) / 2 + (p === k && k === "pair" ? -2 : k === "wagon" ? -2 : k === "carriage" ? -10 : PEOPLE(k) || w < 34 ? 12 : 8);
+    return back;
+  });
+  return { backs, span: back + S[kinds[0]].w / 2 + S[kinds[kinds.length - 1]].w / 2 };
+}
+// A line with horses or wheels in it rolls along one card and never jumps.
+const rolls = (kinds) => kinds.some((k) => BEASTS[k] || k === "wagon" || k === "carriage");
+const ROLL_ROOM = 80; // px the whole line walks at the least
+// The card such a line rolls along: the widest that holds it whole with
+// ROLL_ROOM to walk, off the group's and the wheel's cards while another
+// will do. → the card, or null.
+function rollCard(X, span) {
+  const cards = DECOR.forPass(X.run.owner).filter((c) => c.r - c.l - 12 >= span + ROLL_ROOM);
+  const g = cardOf(X.W.group), w = cardOf(X.W.wheel);
+  const list = [cards.filter((c) => c.el !== g && c.el !== w), cards.filter((c) => c.el !== w), cards].find((l) => l.length);
+  if (!list) return null;
+  const most = list.reduce((m, c) => Math.max(m, c.r - c.l), 0), widest = list.filter((c) => c.r - c.l === most);
+  return widest[Math.floor(X.n / 2) % widest.length];
+}
+// Notes rise from the horn and the drum while they walk.
+function music(X, C, list) {
+  return (async () => {
+    for (;;) {
+      if (!(await C.wait(1500)) || C.done) return;
+      for (const m of list) {
+        if ((m.kind !== "horn" && m.kind !== "drum") || !m.moving) continue;
+        const at = onActor(m.a, [m.a.w + (X.P.fog ? 14 : 2), 10]);
+        C.toss(X.S.note, 0, at, { x: at.x + m.a.d * 16, y: at.y - 12 }, 4, 1100, { attrs: 'data-sf-tied="" data-note' });
+      }
+    }
+  })();
+}
+// The whole line fades in on its card, the Kindl or the horse ahead and what
+// they draw close behind, walks half the card, halts a moment, walks on to
+// its end and fades out there: seen together all the way. → null when no
+// card holds it.
+async function rollPast(X, kinds, o) {
+  const { run, S, P, W } = X, line = lineOf(S, kinds), c = rollCard(X, line.span);
+  if (!c) return null;
+  const speed = 48 * (o.calm ? Math.min(1, P.pace) : P.pace), d = W.side, L = cardLeg(c, d, 6), half = S[kinds[0]].w / 2;
+  const lead0 = L.x0 + d * (line.span - half), lead1 = L.x1 - d * half, mid = Math.round((lead0 + lead1) / 2);
+  const back = await clearFor(X, [c.el]);
+  if (!back) return false;
+  const all = (r) => r.every(Boolean);
+  const ok = await castPass(run, { side: d, legs: [L], speed }, async (C) => {
+    const list = kinds.map((kind, i) => ({ kind, i, back: line.backs[i], a: figure(X, C, kind, { pass: true, speed }) }));
+    const stand = (m) => C.pose(m.a, PEOPLE(m.kind) ? 3 : 0, d);
+    const fade = (from, to) => Promise.all(list.map((m) => C.move(m.a.el, [{ ...C.at(m.a, m.a.x, L.y), opacity: from }, { ...C.at(m.a, m.a.x, L.y), opacity: to }], 600))).then(all);
+    list.forEach((m) => { m.a.el.style.opacity = "0"; C.place(m.a, lead0 - d * m.back, L.y, d); stand(m); });
+    await $(fade(0, 1));
+    list.forEach((m) => { m.a.el.style.opacity = "1"; });
+    const tune = music(X, C, list);
+    const go = async (x) => {
+      list.forEach((m) => { m.moving = true; });
+      const r = all(await Promise.all(list.map((m) => C.walk(m.a, L, x - d * m.back, speed))));
+      list.forEach((m) => { m.moving = false; if (r) stand(m); });
+      return r;
+    };
+    try {
+      await $(go(mid));
+      await $(C.wait(1800));
+      await $(go(lead1));
+      await $(C.wait(400));
+      await $(fade(1, 0));
+      list.forEach((m) => { m.a.el.style.opacity = "0"; });
+    } finally {
+      C.done = true;
+      await tune;
+    }
+    return true;
+  });
+  back();
+  return ok;
+}
+// A line of walkers, one after another: with horses or wheels along one card
+// (rollPast); people over the cards; along the bottom without cards.
 async function procession(X, kinds, o = {}) {
-  const { run, P, W } = X, legs = o.edge ? null : passRoute(X);
-  const speed = 66 * (o.calm ? Math.min(1, P.pace) : P.pace);
-  const wheel = W.wheel, wb = propLive(wheel) && firstBox(wheel);
-  const through = wb && legs && legs.some((L) => L.c.el === wb.card.el);
-  const group = propLive(W.group) && W.group.g;
-  await Promise.all([fadeAway(run, group), through && fadeAway(run, wheel.g)]);
-  if (run.dead || !run.calm()) { // a scroll or a dialog came during the fade: no pass now
-    if (through && propLive(wheel)) fadeBack(run, wheel.g);
-    if (propLive(W.group)) fadeBack(run, W.group.g);
-    return false;
+  if (!o.edge && rolls(kinds)) {
+    const r = await rollPast(X, kinds, o);
+    if (r !== null) return r;
+    o = { ...o, edge: true };
   }
-  setHide(X, GROUPS[P.scene].map((g) => g[0]).join(" "));
+  const { run, S, P, W } = X, legs = o.edge ? null : passRoute(X);
+  const speed = 66 * (o.calm ? Math.min(1, P.pace) : P.pace), line = lineOf(S, kinds);
+  const back = await clearFor(X, legs ? legs.map((L) => L.c.el) : []);
+  if (!back) return false;
   const ok = await castPass(run, { side: W.side, legs, speed, jump: 1 }, async (C) => {
-    let back = 0, prev = null;
     const list = kinds.map((kind, i) => {
-      const a = figure(X, C, kind);
+      const a = figure(X, C, kind, { pass: true });
       if (kind === "thrower") hold(X, a, o.furled ? "furled" : "flag");
-      // a wagon or carriage close behind the horses that pull it, its pole at them
-      if (prev) back += (prev.w + a.w) / 2 + (prev.sp === a.sp && kind === "pair" ? -2 : kind === "wagon" ? -2 : kind === "carriage" ? -10 : PEOPLE(a.kind) || a.w < 34 ? 12 : 8);
-      prev = a;
-      return { a, kind, i, lag: (back / speed) * 1000 };
+      return { a, kind, i, lag: (line.backs[i] / speed) * 1000 };
     });
     // one not yet on its way is not yet seen
     for (const m of list) {
       m.a.el.style.visibility = "hidden";
       C.wait(m.lag + 90).then((go) => { if (go) m.a.el.style.visibility = ""; });
     }
-    const notes = (async () => {
-      for (;;) {
-        if (!(await C.wait(1500)) || C.done) return;
-        for (const m of list) {
-          if ((m.kind !== "horn" && m.kind !== "drum") || !m.moving) continue;
-          const at = onActor(m.a, [m.a.w + (P.fog ? 14 : 2), 10]);
-          C.toss(X.S.note, 0, at, { x: at.x + m.a.d * 16, y: at.y - 12 }, 4, 1100, { attrs: 'data-sf-tied="" data-note' });
-        }
-      }
-    })();
+    const tune = music(X, C, list);
     const toPass = legs || [], stops = o.toss ? (legs ? toPass.map((L, k) => ({ leg: k, x: (L.x0 + L.x1) / 2 })) : [{ leg: 0, x: innerWidth / 2 }]) : [];
     stops.forEach((s) => Object.assign(s, {
       who: (m) => m.kind === "thrower",
@@ -486,20 +592,24 @@ async function procession(X, kinds, o = {}) {
       slip: X.look.slip && o.slip ? { who: (m) => m.kind === "woman" || m.kind === "man", frame: 0, by: 12 } : null,
     });
     C.done = true;
-    await notes;
+    await tune;
     return done;
   });
-  if (through && propLive(wheel)) fadeBack(run, wheel.g);
-  setHide(X, "");
-  if (propLive(W.group)) fadeBack(run, W.group.g);
+  back();
   return ok;
 }
 // Without a card for the group: the hour's figures along the bottom edge.
-const edge = (X) => procession(X, walkers(X.P.scene, X.phone, X.n), { edge: true, furled: X.P.scene === "brushing" || X.P.scene === "goinghome" });
+const edge = (X) => procession(X, walkers(X.P.scene, X.phone, X.n), { edge: true, furled: X.P.scene === "brushing" || X.P.scene === "goinghome", toss: X.P.scene === "column" || X.P.scene === "flags" });
 
+// Who has left the hour's group now: kept in W and in the diary at once, so
+// that a new window carries on from it.
+function setGone(X, list) {
+  X.W.gone = list;
+  diaryMark(X.D, "gone", { ...(X.D.st.gone || {}), [X.P.scene]: [...list] });
+}
 // Pieces of the group leave along the card, the front one first; the rest
-// stay. Who has left stays away (W.gone) until the next repeat brings them
-// back walking in.
+// stay. Who has left stays away (W.gone, the diary's "gone") until the next
+// repeat brings them back walking in.
 function goOff(X, keys, o = {}) {
   const { W } = X;
   if (keys.every((k) => W.gone.includes(k))) return comeBack(X, keys, o);
@@ -512,7 +622,7 @@ function goOff(X, keys, o = {}) {
       const stop = G.end - (G.dir * a.w) / 2;
       if ((stop - a.x) * G.dir > 2) await $(C.walk(a, G.leg, stop, 60 * X.P.pace));
       await $(C.exit(a, G.dir));
-      W.gone.push(keys[i]);
+      setGone(X, [...W.gone, keys[i]]);
     }));
     await $(C.wait(1200));
   });
@@ -534,8 +644,8 @@ function comeBack(X, keys, o = {}) {
       await $(C.drop(a, G.leg, x0, -G.dir));
       if (Math.abs(x0 - x) > 2) await $(C.walk(a, G.leg, x, 60 * X.P.pace));
       C.pose(a, it.f, G.dir);
+      setGone(X, W.gone.filter((g) => g !== k)); // back in its place
     }));
-    W.gone = W.gone.filter((k) => !keys.includes(k));
     await $(C.wait(1500));
   });
 }
@@ -581,13 +691,21 @@ const PLAY = {
     const a = take(X, C, G, "man");
     setHide(X, "man");
     await $(C.wait(800));
-    await $(C.hold([[a, [4, 3], -G.dir]], 2800, 500));
-    X.W.hay = true;
-    redraw(X.W.group);
-    await $(C.hold([[a, 3, -G.dir]], 1600));
-    await $(C.hold([[a, 6, -G.dir]], 1200));
-    X.W.collar = true;
-    redraw(X.W.group);
+    // what is done stays done: once hay and collar are out he strokes the horse
+    if (X.W.hay && X.W.collar) await $(C.hold([[a, [4, 3], -G.dir]], 5000, 700));
+    if (!X.W.hay) {
+      await $(C.hold([[a, [4, 3], -G.dir]], 2800, 500));
+      X.W.hay = true;
+      redraw(X.W.group);
+      diaryMark(X.D, "hay");
+      await $(C.hold([[a, 3, -G.dir]], 1600));
+    }
+    if (!X.W.collar) {
+      await $(C.hold([[a, 6, -G.dir]], 1200));
+      X.W.collar = true;
+      redraw(X.W.group);
+      diaryMark(X.D, "collar");
+    }
     await $(C.hold([[a, 3, G.dir]], 2500));
   }),
   brushing: (X) => onStage(X, async (C, G) => {
@@ -645,10 +763,11 @@ async function play(run, ctx) {
   const W = run.fm || (run.fm = { n: 0, turn: 0, gone: [] });
   if (W.scene !== P.scene) {
     if (W.group) await DECOR.retire(W.group);
-    Object.assign(W, { scene: P.scene, n: 0, group: null, hay: false, collar: false, decked: false, gone: [] });
+    // a new window carries on from what the date has seen
+    Object.assign(W, { scene: P.scene, n: 0, group: null, hay: P.hay, collar: P.collar, decked: false, gone: P.gone });
   }
   W.side = P.scene === "homeward" ? -1 : W.turn++ % 2 ? -1 : 1;
-  const X = { run, S, ctx, P, D, W, n: W.n++, phone: innerWidth < 600, look: LOOKS.of(ctx) };
+  const X = { run, S, P, D, W, n: W.n++, phone: innerWidth < 600, look: LOOKS.of(ctx) };
   W.X = X;
   const key = [P.wet, P.snow, P.hot, P.warm, P.lamps, P.lit, P.turn, P.decked].join();
   if (!propLive(W.group)) W.group = groupDecor(X);
@@ -677,5 +796,5 @@ defineSeason({
     actor: { name: "the team", select: '[data-sf-actor="team"]' },
     decor: { name: "the big wheel", id: "fm-wheel", min: 1 },
   },
-  internals: { ART, sprites, plan, sceneOf, SCENES, GROUPS, WHO, layout, facesRight, walkers },
+  internals: { ART, sprites, plan, sceneOf, SCENES, GROUPS, WHO, layout, facesRight, walkers, lineOf, rolls, ROLL_ROOM, FLAG_AT, RAISED_AT },
 });

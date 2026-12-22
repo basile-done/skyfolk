@@ -1,5 +1,5 @@
 // festzug-muenchen-de on the mock dashboard: Saturday's parade with the Kindl
-// ahead and the wagon behind the teams; the garland hung at dawn; the horse
+// ahead and the wagon behind the teams, all on one card; the garland hung at dawn; the horse
 // led off at dusk; Sunday's column and the flag tossed; the standing groups
 // and the wheel; one column on a phone; the walk along the bottom without
 // cards; the real date.
@@ -77,21 +77,58 @@ describe("festzug-muenchen-de", () => {
     assert.equal(r, "ok");
   }, { mode: "window", cfg: cfg(0, "partlycloudy", "dusk", { temperature: 15 }), timeout: 120000 });
 
-  h.test("Saturday morning: the standing team fades out before the parade sets off", async (p) => {
+  // The Kindl, both teams and the wagon on one card at once, in that order,
+  // on the ground, for seconds on end; the standing team stays meanwhile.
+  const together = async (p, teams) => {
     await standing(p);
-    const r = await p.evaluate(async () => {
+    return p.evaluate(async (teams) => {
       const shown = (el) => { let o = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
-      let last = 1;
-      for (const t0 = performance.now(); performance.now() - t0 < 40000;) {
-        const g = T.decor("fm-group")[0];
-        if (!g.querySelector('[data-k="wagon"]')) return last;
-        last = shown(g);
+      const box = (s) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${s}"]`)].filter((a) => shown(a) > 0.9 && getComputedStyle(a).visibility !== "hidden").map((a) => a.getBoundingClientRect());
+      let run = 0, best = 0, groupLow = 1, prev = performance.now();
+      for (const t0 = performance.now(); performance.now() - t0 < 50000 && best < 2500;) {
+        const k = box("kindl"), t = box("team"), w = box("wagon"), now = performance.now();
+        const all = [...k, ...t, ...w], d = k.length && w.length ? Math.sign(k[0].left - w[0].left) : 0;
+        const ok = k.length === 1 && t.length === teams && w.length === 1 && all.every((r) => Math.abs(r.bottom - all[0].bottom) < 2)
+          && t.every((r) => (r.left - w[0].left) * d > 0 && (k[0].left - r.left) * d > 0);
+        run = ok ? run + (now - prev) : 0;
+        best = Math.max(best, run);
+        if (ok) groupLow = Math.min(groupLow, shown(T.decor("fm-group")[0]));
+        prev = now;
+        await new Promise((res) => setTimeout(res, 50));
+      }
+      return { best, groupLow };
+    }, teams);
+  };
+  h.test("Saturday morning: the whole parade walks one card together, the standing team stays", async (p) => {
+    const r = await together(p, 2);
+    assert.ok(r.best >= 2500, `together ${Math.round(r.best)} ms`);
+    assert.ok(r.groupLow > 0.9, `the standing group at ${r.groupLow}`);
+  }, { mode: "window", cfg: morning, timeout: 90000 });
+
+  h.test("a phone: the Kindl, the team and the wagon walk one card together", async (p) => {
+    const r = await together(p, 1);
+    assert.ok(r.best >= 2500, `together ${Math.round(r.best)} ms`);
+  }, { mode: "window", viewport: { width: 390, height: 800 }, cfg: morning, timeout: 90000 });
+
+  h.test("Sunday afternoon: the flag leaves from where it is raised and comes down there", async (p) => {
+    const r = await p.evaluate(async () => {
+      for (const t0 = performance.now(); performance.now() - t0 < 60000;) {
+        const f = document.querySelector("#skyfolk-show [data-flag]");
+        if (f) {
+          const a = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="thrower"]')].find((x) => x.querySelector('[data-look="raised"]'));
+          const up = a && a.querySelector('[data-look="raised"]');
+          if (up) {
+            const q = up.getBoundingClientRect(), g = f.getBoundingClientRect();
+            return { dx: Math.abs((q.left + q.right) / 2 - (g.left + g.right) / 2) };
+          }
+        }
         await new Promise((res) => setTimeout(res, 30));
       }
-      return -1;
+      return null;
     });
-    assert.ok(r >= 0 && r < 0.35, `the group at ${r} just before it went`);
-  }, { mode: "window", cfg: morning, timeout: 90000 });
+    assert.ok(r, "a toss");
+    assert.ok(r.dx <= 2, `the flag leaves ${r.dx} px from the raised one`);
+  }, { mode: "window", cfg: cfg(1, "sunny", "afternoon", { temperature: 21 }), timeout: 120000 });
 
   h.test("Sunday morning: the column, and the flag tossed above its thrower", async (p) => {
     await seen(p, actor("thrower"), 40000);
