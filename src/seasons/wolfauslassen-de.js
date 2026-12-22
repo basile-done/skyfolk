@@ -248,7 +248,7 @@ async function arrive(X, a, x, d) {
   else { C.place(a, leg.x0, leg.y, d); a.el.style.opacity = ""; }
   await $(C.walk(a, leg, x));
 }
-async function leave(X, a, d) {
+async function goOn(X, a, d) {
   const { C, leg } = X;
   await $(C.walk(a, leg, leg.x0));
   if (C.tied) await $(C.exit(a, -d));
@@ -320,7 +320,7 @@ async function round(X) {
     const go = async (m, i) => {
       await $(C.wait((i * 60000) / P.speed));
       m.there = false;
-      await leave(X, m.a, d);
+      await goOn(X, m.a, d);
       m.in = false;
     };
     await Promise.all([...X.M.slice().reverse(), h].map(go));
@@ -336,7 +336,7 @@ async function wait(X) {
   await arrive(X, a, spot.hirte, d);
   C.pose(a, 6, d);
   await $(C.wait(4500));
-  await leave(X, a, d);
+  await goOn(X, a, d);
 }
 
 // ---- one sequence
