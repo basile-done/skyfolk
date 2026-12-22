@@ -1,6 +1,6 @@
 // Ouwe Sunderklaas: 12 and 13 December (no lead-up, one day after), the scene
 // of every phase, the weather's choices, where the stage puts everybody, and
-// the sprite rules (no skin on a masked face, one paper cap, no words).
+// the sprite rules (no skin on a masked face, one paper cap).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -13,8 +13,10 @@ const FAMILIES = { clear: "sunny", partly: "partlycloudy", cloudy: "cloudy", rai
 const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
 const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", phase: "night", rising: false, dark: false, ...extra });
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
+// Every family with its usual condition, and the wind with and without clouds.
+const SKIES = [...Object.entries(FAMILIES), ["clear", "windy"], ["cloudy", "windy-variant"]];
 const all = [];
-for (const part of ["day", "after"]) for (const family of Object.keys(FAMILIES)) for (const band of BANDS) for (const [phase, rising] of CELLS) all.push(ctx({ part, family, condition: FAMILIES[family], band, phase, rising }));
+for (const part of ["day", "after"]) for (const [family, condition] of SKIES) for (const band of BANDS) for (const [phase, rising] of CELLS) all.push(ctx({ part, family, condition, band, phase, rising }));
 
 describe("Ouwe Sunderklaas on the calendar", () => {
   test("2027 to 2031: the 12th is the day, the 13th the day after; nothing on the 11th or the 14th", () => {
@@ -54,12 +56,13 @@ describe("the story", () => {
     for (const c of all) {
       const p = I.plan(c);
       if (p.indoor) assert.deepEqual([p.wet, p.windy, p.fog, p.snow, p.hurry, p.awning], [false, false, false, false, false, false], p.scene);
+      if (p.indoor) assert.equal(p.lamp, c.phase === "dusk" || c.phase === "night", `the room's lamp: ${c.phase} ${c.family}`);
     }
   });
   test("wind: the board held with both hands and the cap lost, in the evening play alone", () => {
     for (const c of all) {
-      const p = I.plan(c), want = p.scene === "playing" && (c.family === "storm");
-      if (c.family === "storm" || p.scene !== "playing") assert.deepEqual([p.hold, p.capLost], [want, want], `${p.scene} ${c.family}`);
+      const p = I.plan(c), want = p.scene === "playing" && (c.family === "storm" || c.condition.startsWith("windy"));
+      assert.deepEqual([p.hold, p.capLost], [want, want], `${p.scene} ${c.condition}`);
     }
     const w = I.plan(ctx({ condition: "windy" }));
     assert.deepEqual([w.hold, w.capLost], [true, true]);
@@ -90,6 +93,24 @@ describe("where everybody stands", () => {
     assert.equal(I.layout("playing", 600, true).house, null);
     assert.equal(I.layout("playing", 150), null);
   });
+  test("wind: the same stage with 60 px or more free right of the last player for the cap, no house", () => {
+    for (const avail of [268, 300, 340, 600]) for (const wet of [false, true]) {
+      const L = I.layout("playing", avail, wet, true, true);
+      assert.ok(L.W - L.players.at(-1) - widthOf("old") / 2 >= 60 && L.house === null, `${avail}: ${L.W}`);
+    }
+  });
+  test("no card width gives a stage wider than the card, in any scene and weather; each scene has a least width and every width above it plays", () => {
+    for (const scene of new Set([...I.DAY_SCENES, ...I.AFTER_SCENES])) for (const wet of [false, true]) for (const open of [false, true]) for (const gust of [false, true]) {
+      let least = null;
+      for (let avail = 100; avail <= 700; avail++) {
+        const L = I.layout(scene, avail, wet, open, gust);
+        assert.ok(L === null ? least === null : L.W <= avail, `${scene} ${avail}: ${L && L.W}`);
+        if (L && least === null) least = avail;
+      }
+      // the bottom edge of a narrow phone (320 px) is wide enough for every scene
+      assert.ok(least <= 312, `${scene}: ${least}`);
+    }
+  });
   test("every scene fits a phone's card", () => {
     for (const scene of [...I.DAY_SCENES, ...I.AFTER_SCENES]) for (const wet of [false, true]) {
       const L = I.layout(scene, 360, wet);
@@ -101,24 +122,46 @@ describe("where everybody stands", () => {
 describe("the art", () => {
   const A = I.ART;
   test("every sheet of a player has the same size, masked and bare, so they can swap", () => {
-    for (const w of I.PLAYERS) for (const n of [w, `${w}Bare`]) assert.deepEqual([A[n].frames.length, A[n].frames[0][0].length, A[n].frames[0].length], [12, 16, 26], n);
-    assert.deepEqual([A.oldNoCap.frames.length, A.oldNoCap.frames[0].length], [12, 26]);
+    for (const w of I.PLAYERS) for (const n of [w, `${w}Bare`]) assert.deepEqual([A[n].frames.length, A[n].frames[0][0].length, A[n].frames[0].length], [15, 16, 26], n);
+    assert.deepEqual([A.oldNoCap.frames.length, A.oldNoCap.frames[0].length], [15, 26]);
   });
   test("no skin on a masked face (every face is covered), and no dark face", () => {
     for (const [who, rows] of Object.entries(I.MASKS)) {
       assert.ok(!rows.join("").includes("s"), who);
     }
-    for (const w of I.PLAYERS) for (const [i, f] of A[w].frames.entries()) if (i !== 9) assert.ok(!f.slice(6, 14).join("").includes("s") || i === 7 || i === 4 || i === 11, `${w} ${i}`);
+    // the head's own columns and rows, frame by frame (a raised hand beside the head is no skin on the face)
+    for (const w of I.PLAYERS) for (const [i, f] of A[w].frames.entries()) {
+      const bow = i === I.KF.bow ? 2 : 0;
+      assert.ok(!f.slice(6 + bow, 14 + bow).some((r) => r.slice(4, 12).includes("s")), `${w} ${i}`);
+      assert.ok(A[`${w}Bare`].frames[i].slice(6 + bow, 14 + bow).some((r) => r.slice(4, 12).includes("s")), `${w} bare ${i}`);
+    }
   });
   test("one figure alone wears the tall paper cap", () => {
     const capped = I.PLAYERS.filter((w) => A[w].frames[6].slice(0, 6).join("").replace(/\./g, "").length);
     assert.deepEqual(capped, ["old"]);
     assert.equal(A.oldNoCap.frames[6].slice(0, 6).join("").replace(/\./g, ""), "");
   });
-  test("the boards: three painted, one under a cloth; the cloth hides the paint", () => {
-    assert.equal(A.board.frames.length, 4);
-    assert.equal(new Set(A.board.frames.slice(0, 3).map((f) => f.join(""))).size, 3);
-    assert.doesNotMatch(A.board.frames[3].join(""), /[yrue]/);
+  test("the boards: three painted; the one under a cloth shows no paint, standing or carried", () => {
+    assert.equal(A.board.frames.length, 3);
+    assert.equal(new Set(A.board.frames.map((f) => f.join(""))).size, 3);
+    assert.doesNotMatch(A.covered.frames[0].join(""), /[yrue]/);
+    // the carried board covers its bearer from the chin to the knees: only the arm lies over it
+    for (const f of A.laden.frames) assert.doesNotMatch(f.slice(8, 17).map((r) => r.slice(9, 23)).join(""), /[yrue]/);
+  });
+  test("a player has both hands on the board's edge as he carries or braces it", () => {
+    for (const w of I.PLAYERS) for (const n of [w, `${w}Bare`]) for (const i of [I.KF.laden, I.KF.laden + 1, I.KF.brace]) {
+      const rows = A[n].frames[i].flatMap((r, y) => (r[15] === "s" ? [y] : []));
+      assert.deepEqual(rows, [14, 15, 20, 21], `${n} ${i}`);
+    }
+  });
+  test("no sack or bag has paired points on top (nothing like ears)", () => {
+    const runs = (r) => r.split(/\.+/).filter(Boolean).length;
+    for (const rows of [I.MASKS.sack, I.KIDS.bag.head]) assert.equal(runs(rows[0]), 1);
+  });
+  test("by day the shut curtain is not lit and shows no shadow", () => {
+    const H = A.house.frames;
+    for (const f of [1, 2, 7]) assert.doesNotMatch(H[I.HOUSE_DAY + f].slice(13, 25).join(""), /z/);
+    assert.deepEqual(H[I.HOUSE_DAY + 1], H[I.HOUSE_DAY + 7]);
   });
   test("all sprite rows are of one width and every colour is in the palette", () => {
     for (const [n, a] of Object.entries(A)) for (const f of a.frames) for (const r of f) {

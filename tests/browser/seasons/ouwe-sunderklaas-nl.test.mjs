@@ -21,17 +21,28 @@ const install = (p) => p.evaluate(() => {
   window.__names = new Set();
   window.__sheets = { "box-player": new Set(), "cap-player": new Set() };
   window.__balloons = new Set();
+  window.__x = {}; // name → [least, most] left edge seen
   setInterval(() => {
-    for (const el of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) if (__seen(el.dataset.sfActor).includes(el)) window.__names.add(el.dataset.sfActor);
+    for (const el of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) if (__seen(el.dataset.sfActor).includes(el)) {
+      const n = el.dataset.sfActor, l = __rect(el).left, x = __x[n] || (__x[n] = [l, l]);
+      window.__names.add(n);
+      __x[n] = [Math.min(x[0], l), Math.max(x[1], l)];
+    }
     for (const n of Object.keys(__sheets)) for (const a of __seen(n)) __sheets[n].add(a.querySelector("img").src);
     for (const k of ["say", "guess"]) if (document.querySelector(`#skyfolk-show .os-${k}`)) __balloons.add(k);
   }, 40);
 });
 const setUp = async (p) => {
   await install(p);
-  await p.evaluate(() => { window.__set = (sel) => T.decor("osk-set").map((b) => b.querySelector(sel)).find(Boolean) || null; });
+  await p.evaluate(() => { 
+    window.__set = (sel) => T.decor("osk-set").map((b) => b.querySelector(sel)).find(Boolean) || null;
+    // the house's frame now, or -1 without a house
+    window.__house = () => { const img = __set(".os-house img"); return img ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / img.parentElement.offsetWidth) : -1; };
+  });
   await until(p, () => T.decor("osk-set").length === 1, null, 20000);
 };
+// __spr: the show's painted sheets, to tell which one an actor shows.
+const sheets = (p) => p.evaluate((id) => { window.__spr = sfTest.season(id).internals.sprites(); }, ID);
 const PLAYERS = ["sheet-player", "box-player", "sack-player", "cap-player"];
 
 describe("Ouwe Sunderklaas", () => {
@@ -39,7 +50,10 @@ describe("Ouwe Sunderklaas", () => {
     await setUp(p);
     await until(p, (names) => names.every((n) => __seen(n).length) && __seen("board").length && __seen("neighbour").length === 2, PLAYERS, 30000);
     await until(p, () => __balloons.has("say") && __balloons.has("guess"), null, 30000);
-    await until(p, () => __sheets["box-player"].size === 2, null, 40000);
+    // then without the mask: the bare sheet itself, on every player
+    await sheets(p);
+    await until(p, () => [["sheet-player", "sheetBare"], ["box-player", "boxBare"], ["sack-player", "sackBare"], ["cap-player", "oldBare"]]
+      .every(([n, s]) => { const a = __seen(n)[0]; return a && a.querySelector("img").src === __spr[s].url; }), null, 40000);
     await until(p, () => __seen("box-player").length === 0, null, 40000);
   }, { mode: "window", cfg: cfg(NIGHT), timeout: 150000 });
 
@@ -61,14 +75,52 @@ describe("Ouwe Sunderklaas", () => {
 
   h.test("dawn: the curtain half open on somebody sewing", async (p) => {
     await setUp(p);
-    await until(p, () => { const img = __set(".os-house img"); if (!img) return false; const m = new DOMMatrixReadOnly(getComputedStyle(img).transform); return [3, 4].includes(Math.round(-m.m41 / img.parentElement.offsetWidth)); }, null, 30000);
+    await until(p, () => [3, 4].includes(__house()), null, 30000);
     assert.equal(await p.evaluate(() => __seen("sheet-player").length), 0);
   }, { mode: "window", cfg: cfg({ condition: "cloudy", phase: "dawn", rising: true }), timeout: 60000 });
 
-  h.test("morning: a neighbour carries the board home under its cloth", async (p) => {
+  h.test("morning: a neighbour carries the board home under its cloth and leaves it standing by the house", async (p) => {
     await setUp(p);
-    await until(p, () => __seen("carrier").length && __seen("board").length, null, 30000);
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), timeout: 60000 });
+    await sheets(p);
+    await until(p, () => __seen("carrier").some((a) => a.querySelector("img").src === __spr.laden.url) && !__set(".os-cloth"), null, 30000);
+    await until(p, () => !!__set(".os-cloth"), null, 30000);
+    await until(p, () => !__seen("carrier").length, null, 30000);
+    assert.ok(await p.evaluate(() => !!__set(".os-cloth")), "the board stays when he has gone");
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), timeout: 90000 });
+
+  h.test("the small hours: the sewer's shadow on the lit curtain, the board under its cloth", async (p) => {
+    await setUp(p);
+    await until(p, () => [1, 2].includes(__house()) && !!__set(".os-cloth"), null, 20000);
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 60000 });
+
+  h.test("the afternoon: a masked face at the window by daylight, and a passer-by", async (p) => {
+    await setUp(p);
+    await until(p, () => __house() === sfTest.season("ouwe-sunderklaas-nl").internals.HOUSE_DAY + 5, null, 30000);
+    await until(p, () => __seen("passer-by").length === 1, null, 30000);
+  }, { mode: "window", cfg: cfg({ condition: "cloudy", phase: "afternoon", rising: false }), timeout: 90000 });
+
+  h.test("the small hours of the 13th in rain: two players walk home, the masks off, under umbrellas", async (p) => {
+    await setUp(p);
+    await until(p, () => ["sack-player", "box-player"].every((n) => __seen(n).length && __seen(n)[0].querySelector('[data-look="umbrella"]')), null, 30000);
+    await sheets(p);
+    assert.ok(await p.evaluate(() => __seen("sack-player")[0].querySelector("img").src === __spr.sackBare.url));
+  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "night", rising: true }, "after"), timeout: 60000 });
+
+  h.test("dawn on the 13th: a neighbour before the pegs, with no table lamp lit", async (p) => {
+    await setUp(p);
+    await until(p, () => __seen("neighbour").length === 1, null, 30000);
+    assert.ok(await p.evaluate(() => !__set(".os-tablelamp") && !__set(".os-house")));
+  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "dawn", rising: true }, "after"), timeout: 60000 });
+
+  h.test("fog: the bank in the evening, no house, and the players come out of it", async (p) => {
+    await setUp(p);
+    await until(p, () => !!__set(".os-fog") && !__set(".os-house") && __seen("sheet-player").length && __seen("board").length, null, 30000);
+  }, { mode: "window", cfg: cfg({ condition: "fog", phase: "night", rising: false }), timeout: 60000 });
+
+  h.test("snow at dusk: it lies on the children and on their board", async (p) => {
+    await setUp(p);
+    await until(p, () => ["board", "kid-plate", "neighbour"].every((n) => __seen(n).length && __seen(n)[0].querySelector('[data-look="snow"]')), null, 30000);
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "dusk", rising: false }), timeout: 60000 });
 
   h.test("the 13th: two neighbours at the table under the masks on their pegs", async (p) => {
     await setUp(p);
@@ -76,11 +128,19 @@ describe("Ouwe Sunderklaas", () => {
     assert.equal(await p.evaluate(() => sfTest.SHOW.run.ctx().part), "after");
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", rising: true }, "after"), timeout: 60000 });
 
-  h.test("wind: the paper cap blows off and its wearer goes after it", async (p) => {
+  h.test("wind: one player keeps both hands on the board; the paper cap blows off and its wearer goes after it", async (p) => {
     await setUp(p);
-    await until(p, () => __names.has("paper-cap"), null, 40000);
-    await until(p, () => __sheets["cap-player"].size >= 2, null, 10000);
-  }, { mode: "window", cfg: cfg({ condition: "windy", phase: "night", rising: false }), timeout: 90000 });
+    await until(p, () => __balloons.has("say"), null, 40000);
+    // his hands reach the frame of the board
+    assert.ok(await p.evaluate(() => { const a = __rect(__seen("box-player")[0]), b = __rect(__seen("board")[0]); return a.left < b.right && a.right > b.right; }));
+    await until(p, () => __seen("paper-cap").length === 1, null, 40000);
+    const x0 = await p.evaluate(() => __rect(__seen("cap-player")[0]).left);
+    await p.evaluate(() => { delete __x["cap-player"]; });
+    await until(p, () => !__seen("paper-cap").length, null, 15000);
+    const [, most] = await p.evaluate(() => __x["cap-player"]);
+    assert.ok(most - x0 >= 40, `he ran ${most - x0} px`);
+    assert.equal(await p.evaluate(() => __sheets["cap-player"].size), 2);
+  }, { mode: "window", cfg: cfg({ condition: "windy", phase: "night", rising: false }), timeout: 120000 });
 
   h.test("rain: the players under an awning, umbrellas over the neighbours alone", async (p) => {
     await setUp(p);
@@ -102,7 +162,18 @@ describe("Ouwe Sunderklaas", () => {
     assert.equal(await p.evaluate(() => T.decor("osk-set").length), 0);
   }, { mode: "window", cfg: cfg(NIGHT), query: { tiles: "0", stack: "0" }, timeout: 90000 });
 
-  h.test("on its real dates (this show alone): the evening of 12 December 2027, and nothing on the 14th", async (p) => {
+  // Two tile columns on phones of every width: cards from about 175 to 235 px, where a scene is just too wide for
+  // the card or just fits it. Each scene plays, on a card or on the bottom edge.
+  const M = { condition: "sunny", phase: "morning", rising: true }, SMALL = { condition: "clear-night", phase: "night", rising: true };
+  for (const [scene, part, wx, name, widths] of [
+    ["carrying", "day", M, "carrier", [390, 410, 430]], ["naklazen", "after", M, "eater", [410, 430]], ["home", "after", SMALL, "sack-player", [360, 410]],
+    ["children", "day", { condition: "cloudy", phase: "dusk", rising: false }, "kid-plate", [410, 507]], ["playing", "day", NIGHT, "sheet-player", [410, 470]],
+  ]) for (const width of widths) h.test(`narrow cards, ${width} px wide: ${scene} plays`, async (p) => {
+    await install(p);
+    await until(p, (n) => __seen(n).length && (T.decor("osk-set").length === 1 || !!document.querySelector("#skyfolk-show .os-edge")), name, 25000);
+  }, { mode: "window", viewport: { width, height: 800 }, cfg: cfg(wx, part), query: { stack: "0" }, timeout: 60000 });
+
+  h.test("on its real dates (this show alone): the evening of 12 December 2027", async (p) => {
     await until(p, () => T.stage(), null, 10000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.phase]; }), [ID, "day", "night"]);
   }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-12-12", ...NIGHT } }, timeout: 60000 });

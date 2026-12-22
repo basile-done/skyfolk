@@ -10,28 +10,37 @@
     {
       "match": { "part": "after" },
       "title": "13 December: naklazen, the day after",
-      "phases": { "small": "home", "dawn": "peg", "morning": "naklazen", "afternoon": "naklazen", "dusk": "lastbites", "night": "lastbites" }
+      "phases": { "small": "home", "dawn": "peg", "morning": "naklazen", "afternoon": "naklazen", "dusk": "lastbites", "night": "lastbites" },
+      "weather": {
+        "rain": "Indoors the rain changes nothing; the two who walk home in the small hours hold umbrellas.",
+        "storm": "Indoors the storm changes nothing; the two who walk home in the small hours hold umbrellas and hurry.",
+        "exceptional": "Indoors nothing changes; the two who walk home in the small hours hurry.",
+        "snow": "Indoors nothing changes; snow lies on the two who walk home in the small hours, and on the lamp.",
+        "fog": "Indoors nothing changes; the two who walk home in the small hours come out of the fog.",
+        "freezing": "Indoors nothing changes; the breath of the two who walk home in the small hours shows as small clouds.",
+        "hot": "The two who walk home and the neighbours in the room sweat a little."
+      }
     }
   ],
   "scenes": {
     "lamp": "A house stands on a card with a lamp beside it and a board under a cloth. On the drawn curtain the shadow of somebody sewing moves. Groups prepare their act in secret in the weeks before; this late night at the window is the show's own.",
     "sewing": "The curtain stands a little open: somebody sews a costume, the needle going in and out, while the board waits outside under its cloth. That the acts are prepared in secret is sourced; the early hour and the window are the show's own.",
-    "carrying": "A neighbour carries a painted board to the house under a cloth, so that nobody sees what is on it, leans it there and goes off. The players tell nothing of their subject beforehand; this errand is the show's own.",
+    "carrying": "A neighbour carries a painted board to the house under a cloth, so that nobody sees what is on it, stands it beside the wall and goes off. The players tell nothing of their subject beforehand; this errand is the show's own.",
     "peeking": "The curtain opens and a face in a paper mask looks out. A passer-by stops and wonders who it is, and the curtain closes again. The scene is the show's own, after the custom of keeping the act a secret.",
     "children": "As it gets dark three children in home-made masks, a paper plate, a little box and a paper bag, act a scene of their own beside a small painted board while two grown-ups watch and clap. The children play first, at the end of the afternoon.",
     "playing": "In the dark street, grown-ups hidden in a bedsheet, a box, a sack and an old costume of white trousers, rags and a tall paper cap act a scene beside a painted board, in strange voices. Neighbours guess who is inside. Then the masks come off. The disguises are the show's own, except the old costume, which one source gives for the past. Whom or what a scene mocks is not shown.",
-    "home": "Late at night two players walk home under the lamp with their masks in their hands. Once the playing is over the masks come off and people go on together; this walk home is the show's own.",
+    "home": "Late at night two players walk home past the street lamp with their masks in their hands. Once the playing is over the masks come off and people go on together; this walk home is the show's own.",
     "peg": "Indoors the masks hang on pegs and the painted boards lean against the wall, and a neighbour comes to look and stretches. The quiet morning is the show's own.",
     "naklazen": "Two neighbours stand at a table and finish what was left over, while the masks hang on their pegs and the boards lean against the wall. The day after is for naklazen: finishing together what was left. The room is the show's own.",
-    "lastbites": "Toward evening the table is nearly bare and the two neighbours take the last bites under the pegs with the masks. Finishing what was left belongs to the day after; the evening of it is the show's own."
+    "lastbites": "Toward evening the table is nearly bare and the two neighbours take the last bites by a small lamp, beside the pegs with the masks. Finishing what was left belongs to the day after; the evening of it is the show's own."
   },
   "weather": {
-    "rain": "The players and the children act under a plain awning, and the grown-ups who watch hold umbrellas.",
-    "storm": "They play under an awning, one holds the board with both hands, the watchers hold umbrellas, and the scene is shorter and hurried.",
-    "exceptional": "In exceptional weather the scene is shorter and everybody hurries.",
-    "snow": "Snow lies on the disguises, the board and the house roof.",
-    "fog": "The players come out of the fog one by one.",
-    "freezing": "The breath of those outdoors shows as small clouds.",
+    "rain": "At dusk and in the evening they play under a plain awning. Neighbours out of doors hold umbrellas.",
+    "storm": "The play is shorter and under an awning. In the evening one player holds the board with both hands and another runs after his paper cap. Neighbours out of doors hold umbrellas.",
+    "exceptional": "In exceptional weather everybody hurries, and the play at dusk and in the evening is shorter.",
+    "snow": "Snow lies on everybody out of doors, on the boards, the street lamp and the roof of the house.",
+    "fog": "Whoever comes along the street comes out of the fog, one by one.",
+    "freezing": "The breath of those out of doors shows as small clouds.",
     "hot": "Those out of doors sweat a little."
   },
   "sources": [
