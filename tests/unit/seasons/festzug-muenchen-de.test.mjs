@@ -1,0 +1,74 @@
+// festzug-muenchen-de: the two days on the calendar; a scene for every time
+// of day on each; what the date has seen; who walks and in what order; the
+// standing groups apart from each other and facing the free side.
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { T } from "../env.mjs";
+
+const ID = "festzug-muenchen-de";
+const S = T.season(ID);
+const I = S.internals;
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", phase: "morning", rising: false, ...extra });
+const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
+const at = (c, extra, st) => I.plan(ctx({ phase: CELLS[c][0], rising: CELLS[c][1], ...extra }), st);
+
+describe("Münchner Festzug on the calendar", () => {
+  test("2027 to 2031: the Saturday after 15 September and the Sunday, nothing around them", () => {
+    for (const [y, d] of [[2027, 18], [2028, 16], [2029, 22], [2030, 21], [2031, 20]]) {
+      assert.deepEqual(beat(y, 9, d), [ID, "day", 0], `${y} Saturday`);
+      assert.deepEqual(beat(y, 9, d + 1), [ID, "day", 1], `${y} Sunday`);
+      assert.equal(beat(y, 9, d - 1), null, `${y} Friday`);
+      assert.equal(beat(y, 9, d + 2), null, `${y} Monday`);
+    }
+  });
+  test("the facts: Germany, Bavaria, 0.3.3, no lead-up or afterglow, no other names", () => {
+    assert.deepEqual(S.cultures, ["germany"]);
+    assert.deepEqual(S.region, ["Bavaria"]);
+    assert.equal(S.since, "0.3.3");
+    assert.equal(S.parts.lead.days, 0);
+    assert.equal(S.parts.after.days, 0);
+    assert.ok(!S.aka || !S.aka.length);
+  });
+});
+
+describe("the story", () => {
+  test("a scene of its own for every time of day, on both days", () => {
+    assert.deepEqual(CELLS.map((_, c) => at(c).scene), ["asleep", "dress", "einzug", "homeward", "unharness", "stable"]);
+    assert.deepEqual(CELLS.map((_, c) => at(c, { dayIndex: 1 }).scene), ["brushing", "gather", "column", "flags", "goinghome", "lights"]);
+  });
+  test("the garland is on from the morning, and at dawn once it has been hung", () => {
+    assert.equal(at(1).decked, false);
+    assert.equal(at(1, {}, { decked: true }).decked, true);
+    for (let c = 2; c < 6; c++) assert.equal(at(c).decked, true, `cell ${c}`);
+  });
+  test("the wheel is lit in the dark hours and never turns faster than in fair weather", () => {
+    assert.deepEqual(CELLS.map((_, c) => at(c).lit), [true, true, false, false, true, true]);
+    for (const family of ["rain", "storm", "snow", "fog", "exceptional"]) assert.ok(at(2, { family }).turn >= at(2).turn, family);
+  });
+  test("the Kindl leads Saturday's parade; two teams on a desktop, one on a phone; in turn the carriage", () => {
+    assert.deepEqual(I.walkers("einzug", false, 0), ["kindl", "pair", "pair", "wagon", "driver"]);
+    assert.deepEqual(I.walkers("einzug", true, 0), ["kindl", "pair", "wagon"]);
+    assert.equal(I.walkers("einzug", false, 1)[0], "carriage");
+    assert.ok(!I.walkers("homeward", false, 0).includes("kindl"));
+    assert.equal(I.walkers("column", false, 0).at(-1), "thrower", "the flag thrower last: nobody behind the flag");
+  });
+  test("every hour has someone to walk along the bottom, and everybody is grown up", () => {
+    for (const scene of I.SCENES.flat()) assert.ok(I.walkers(scene, true, 0).length, scene);
+    assert.ok(!Object.keys(I.ART).some((k) => /child|kid/.test(k)));
+    for (const k of Object.keys(I.WHO)) assert.equal(I.ART[k].frames[0].length, 18, `${k} is a grown figure`);
+  });
+  test("the pieces of a standing group do not overlap, and it faces the side with room", () => {
+    // each sprite at its painted size: scale 2, one art pixel of outline round it
+    const sp = Object.fromEntries(Object.entries(I.ART).map(([k, a]) => [k, { w: (a.frames[0][0].length + 2) * 2, h: (a.frames[0].length + 2) * 2 }]));
+    for (const scene of I.SCENES.flat()) {
+      const L = I.layout(sp, scene);
+      L.items.forEach((it, i) => { if (i) assert.ok(it.x >= L.items[i - 1].x + L.items[i - 1].w - 4, `${scene}: ${it.k}`); });
+      assert.ok(L.w <= 260, `${scene}: ${L.w} px fits a phone's card`);
+    }
+    assert.equal(I.facesRight(10, 100, 0, 400, -1), true, "at the left end");
+    assert.equal(I.facesRight(290, 100, 0, 400, 1), false, "at the right end");
+    assert.equal(I.facesRight(150, 100, 0, 400, 1), true, "in the middle: the way of the next walk");
+    assert.equal(I.facesRight(150, 100, 0, 400, -1), false);
+  });
+});
