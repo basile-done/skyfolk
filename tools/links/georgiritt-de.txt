@@ -6,11 +6,12 @@ Morning, fog: the lantern and the lit church windows | georgiritt-de:day,fog,mor
 Afternoon: the dancers come as a sword chain, close into a ring on the paving and turn | georgiritt-de:day,sunny,afternoon,11
 Afternoon, rain: the dancers under the low arcade, its pillars before them | georgiritt-de:day,rainy,afternoon,7
 Afternoon, snow: snow on the dancers' hats and on the paving | georgiritt-de:day,snowy,afternoon,-2
-Dawn: two people behind the horses plait the loose manes, then the flowers go in, the tails last | georgiritt-de:day,sunny,dawn,rising,4
+Dawn: two people standing beside the horses plait the loose manes, then the flowers go in, the tails last | georgiritt-de:day,sunny,dawn,rising,4
 Dusk: the horses led home, the church dim, its windows lit | georgiritt-de:day,partlycloudy,dusk,7
 Evening: one last horse led home with a lantern, then only the church with its lit windows | georgiritt-de:day,clear-night,night,rising:0,4
 Small hours: a horse dozes, its mane loose, the church on its hill | georgiritt-de:day,clear-night,night,rising,-5
 Afternoon, storm: the ring under the arcade | georgiritt-de:day,lightning-rainy,afternoon,12
-Dawn, rain: blankets on the horses, umbrellas behind the people plaiting | georgiritt-de:day,rainy,dawn,rising,6
+Dawn, rain: blankets on the horses, the umbrellas put down while the people plait | georgiritt-de:day,rainy,dawn,rising,6
 Morning, exceptional weather: blankets, the ride goes on | georgiritt-de:day,exceptional,morning,8
+Dawn, snow: blankets and snow on the horses, snow on hats | georgiritt-de:day,snowy,dawn,rising,-3
 Dusk, rain: umbrellas over the people who lead the horses home | georgiritt-de:day,rainy,dusk,6

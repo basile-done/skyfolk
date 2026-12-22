@@ -10,15 +10,15 @@
   ],
   "scenes": {
     "doze": "A horse dozes on a card, its mane still loose, and the small church stands on its hill. This quiet scene before dawn is the show's own.",
-    "plait": "Two people step up behind two horses, plait their loose manes and put flowers in, then plait the tails; after them come the next two horses. The horses of the ride are decorated; this dawn scene and the way it is done are the show's own.",
+    "plait": "Two people stand beside two horses, plait their loose manes and put flowers in, then plait the tails; after them come the next two horses. The horses of the ride are decorated; this dawn scene and the way it is done are the show's own.",
     "ride": "A man leads a horse with a flower-decked mane, riders follow, then a team with a wagon, up the hill path to the small church, where a priest stands under the porch by the door. The ride goes from Traunstein to the Ettendorf church, in the morning as one source says, and horses and riders are blessed there; the show does not act the blessing. The clothes, the wagon and the look of the flowers are the show's own, kept plain.",
     "dance": "Back in town, dancers come with swords held point to hilt in a chain, close into a ring, turn and open again. A historical sword dance is performed on the town square after the ride; one source says it is danced in the morning and again in the afternoon. The steps, the paving, the clothes and the plain swords are the show's own.",
     "home": "At dusk the horses are led home along a card, their manes still decorated; on another card the small church stands on its hill, its windows lit. This scene is the show's own.",
     "late": "At night one last horse is led home with a lantern, and after that nobody is out for a while; only the small church is left on its hill, its windows lit. This scene is the show's own."
   },
   "weather": {
-    "rain": "The horses wear blankets, people on foot beside them carry umbrellas, and the sword dance moves under an arcade (the show's own).",
-    "storm": "The horses wear blankets, people on foot beside them carry umbrellas, and the sword dance moves under an arcade; nothing stops the ride (the show's own).",
+    "rain": "The horses wear blankets, people on foot beside them carry umbrellas unless their hands are busy, and the sword dance moves under an arcade (the show's own).",
+    "storm": "The horses wear blankets, people on foot beside them carry umbrellas unless their hands are busy, the sword dance moves under an arcade, and nothing stops the ride (the show's own).",
     "snow": "Snow settles on hats, horses, hill and paving, the horses wear blankets and climb more slowly (the show's own).",
     "fog": "Whoever leads a horse carries a lantern, and where the church stands its windows are lit (the show's own).",
     "exceptional": "The horses wear blankets and the sword dance moves under an arcade; nothing stops the ride (the show's own).",

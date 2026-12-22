@@ -5,7 +5,7 @@
 // The cell of the day:
 //   small hours  one horse dozes at its place, its mane still loose, the
 //                church on its hill.
-//   dawn         two people stand up behind two horses, plait the manes and
+//   dawn         two people stand beside two horses, plait the manes and
 //                put the flowers in, then the tails; the next sequence has
 //                the next two horses.
 //   morning      the ride up the hill path to the church.
@@ -38,6 +38,7 @@ const GR_PAL = {
   Z: "#d6cdbd", z: "#b9ae9b", // the stone of the arcade and the paving
   Y: "#fff2b0", // lantern light
 };
+const SMOCK_PAL = { ...GR_PAL, K: "#d9cfb6", j: "#6f7890" };
 const A = (frames, o = {}) => ({ frames, pal: GR_PAL, ...o });
 const strip = (frames) => A(frames, { ring: false });
 // The hill and its church from dusk to dawn: every colour of theirs dimmed
@@ -75,7 +76,7 @@ const GAIT = [
 // at the ears, 2 the mane plaited, 3 to 5 a flower more in it, 6 the tail
 // plaited too, with its own flower.
 const DECKED = 6;
-const FLOWERS = [[11, 6, "P"], [14, 4, "n"], [17, 1, "r"]];
+const FLOWERS = [[17, 1, "r"], [14, 4, "n"], [11, 6, "P"]]; // the ears' end first
 // The plaits: light bands across the mane, the ears' end first.
 const PLAITS = [[17, 1], [15, 3], [13, 5]];
 // A loose mane hangs ragged over the neck: [x, first row, last row].
@@ -97,11 +98,10 @@ const HORSE_DOZE = [
 ];
 const LOOSE_DOZE = [[14, 6, 7], [15, 6, 9], [16, 6, 7], [17, 7, 9], [18, 7, 8], [19, 8, 10], [20, 8, 9]];
 // One horse. o: gait (0–3 walk, 4 stand), deck (0–6), blanket, coat (near,
-// far), doze (head hung, the eye shut, the mane loose), block (the step the
-// people stand on, behind it).
+// far), doze (head hung, the eye shut, the mane loose), snow (on its back
+// and its blanket).
 function horseRows(o = {}) {
   const g = grid(26, 18), coat = o.coat || "c", far = o.far || "D", deck = o.doze ? 0 : o.deck || 0;
-  if (o.block) { hl(g, 6, 12, 14, "B"); hl(g, 6, 12, 15, "W"); for (const x of [6, 12]) for (const y of [16, 17]) px(g, x, y, "W"); }
   const legs = GAIT[o.gait == null ? 4 : o.gait];
   legs.forEach(([hx, fx, lift], k) => {
     const ch = k < 2 ? far : coat, foot = 17 - lift;
@@ -121,16 +121,18 @@ function horseRows(o = {}) {
   if (o.blanket) { for (let y = 6; y <= 10; y++) hl(g, 4, 12, y, "N"); hl(g, 4, 12, 11, "E"); }
   // the eye shut
   if (o.doze) px(g, 22, 9, "M");
+  if (o.snow) for (let x = 3; x < 13; x++) px(g, x, g.findIndex((row) => row[x] !== "."), "n");
   return out(g);
 }
-// The horse at its place: deck 0–6 with the step behind it, or dozing (deck
-// null); with or without a blanket.
-const standFrame = (deck, blanket) => (deck == null ? DECKED + 1 : deck) * 2 + (blanket ? 1 : 0);
+// The horse at its place: deck 0–6, or dozing (deck null); cover: 0 none, 1
+// a blanket, 2 a blanket and snow.
+const standFrame = (deck, cover) => (deck == null ? DECKED + 1 : deck) * 3 + (cover | 0);
 function standRows(coat, far) {
   const f = [];
-  for (const blanket of [false, true]) {
-    for (let deck = 0; deck <= DECKED; deck++) f[standFrame(deck, blanket)] = horseRows({ coat, far, deck, blanket, block: true });
-    f[standFrame(null, blanket)] = horseRows({ coat, far, doze: true, blanket });
+  for (const cover of [0, 1, 2]) {
+    const o = { coat, far, blanket: cover > 0, snow: cover > 1 };
+    for (let deck = 0; deck <= DECKED; deck++) f[standFrame(deck, cover)] = horseRows({ ...o, deck });
+    f[standFrame(null, cover)] = horseRows({ ...o, doze: true });
   }
   return f;
 }
@@ -174,16 +176,17 @@ const LEGS = {
   jump: ["..jj..jj..", ".jj....jj.", ".kk....kk.", "..........", ".........."],
 };
 const SKIRT = ["..KKKKKK..", ".KKKKKKK..", ".KKKKKKKK.", "...j..j...", "...kk.kk.."];
-// Frames: 0–3 walk, 4 jump, 5 slip, 6 stand; at the horse: 7 and 8 the hands
-// at the mane, higher and lower, 9 at the tail.
+// Frames: 0–3 walk, 4 jump, 5 stand; at the horse: 6 and 7 both hands at the
+// mane, higher and lower, 8 at the tail.
 function personRows(head, legs) {
-  const H = (l, body = BODY) => [...head, ...body, ...legs(l)];
-  const up = fr(BODY, { 1: "..KKKKKKss", 4: "..KKKKK..." }), low = fr(BODY, { 3: "..KKKKKss.", 4: "..KKKKK..." }), tail = fr(BODY, { 3: "..KKKKKKss", 4: "..KKKKK..." });
-  return [H("a"), H("b"), H("a"), H("b"), H("jump"), H("a"), H("b"), H("b", up), H("b", low), H("b", tail)];
+  const H = (l, body = BODY, top = head) => [...top, ...body, ...legs(l)], hands = { 4: "..KKKKK..." };
+  const up = fr(BODY, { ...hands, 0: "..KKnKKK..", 1: "..KKKKKK.." }), reach = fr(head, { 5: `${head[5].slice(0, 9)}s`, 6: "....ss..Ks" });
+  const low = fr(BODY, { ...hands, 0: "..KKnKKKss", 1: "..KKKKKK.." }), tail = fr(BODY, { ...hands, 3: "..KKKKKKss" });
+  return [H("a"), H("b"), H("a"), H("b"), H("jump"), H("b"), H("b", up, reach), H("b", low), H("b", tail)];
 }
 const MAN = personRows(HEAD_M, (l) => LEGS[l]);
 const WOMAN = personRows(HEAD_W, (l) => (l === "a" ? fr(SKIRT, { 3: "..j....j..", 4: "..kk...kk." }) : SKIRT));
-const FR = { jump: 4, slip: 5, stand: 6, up: 7, low: 8, tail: 9 };
+const FR = { jump: 4, stand: 5, up: 6, low: 7, tail: 8 };
 // A man leading a horse (38 × 19): the horse behind, the man at its head,
 // the rein in the hand he holds back. Frames 0–3 walk, 4 stand.
 function ledRows(gait, coat, far, blanket) {
@@ -427,9 +430,11 @@ for (const [name, [coat, far]] of Object.entries(COATS)) for (const b of [0, 1])
 }
 for (const b of [0, 1]) RIGS[`team${b}`] = GAITS.map((k) => teamRows(k, !!b));
 const ART = {
-  man: A(MAN), woman: A(WOMAN),
+  // at dawn in plain light work smocks, so that the whole figure, down to
+  // the feet, stands out before the horse
+  man: A(MAN, { pal: SMOCK_PAL }), woman: A(WOMAN, { pal: SMOCK_PAL }),
   manSnow: strip(hatSnow(MAN)), womanSnow: strip(hatSnow(WOMAN)),
-  manShades: strip(shadesOn(MAN, (f, i) => [4, 5, 6])), womanShades: strip(shadesOn(WOMAN, (f, i) => [4, 4, 6])),
+  manShades: strip(shadesOn(MAN, () => [4, 5, 6])), womanShades: strip(shadesOn(WOMAN, () => [4, 4, 6])),
   ...Object.fromEntries(Object.entries(RIGS).map(([k, f]) => [k, A(f)])),
   riderSnow: strip(snowTop(RIGS.rider_bay0, { maxRow: 22 })), ledSnow: strip(snowTop(RIGS.led_bay0, { maxRow: 18 })), teamSnow: strip(snowTop(RIGS.team0, { maxRow: 19 })),
   wagon: A([0, 1, 2, 3].map(wagonRows)), wagonSnow: strip(snowTop([0, 1, 2, 3].map(wagonRows), { maxRow: 19 })),
@@ -449,6 +454,7 @@ function plan(ctx) {
   return {
     scene,
     blanket: wet || snow,
+    cover: snow ? 2 : wet ? 1 : 0, // of a horse at its place (standFrame)
     breath: band === "freezing" || band === "cold",
     speed: band === "hot" ? 28 : 34,
     climb: snow ? 0.55 : 0.8,
@@ -546,14 +552,14 @@ function standDecor(run, X) {
   const sp = X.S.stand_bay, w = STAND_AT[1] + sp.w;
   return run.decorate({
     id: "gr-stand", zone: "centre-top", at: 0.35, w, h: sp.h, inset: 8, sink: 2,
-    data: { cards: new Set(), deck: 0, pair: 0, blanket: false, doze: false },
+    data: { cards: new Set(), deck: 0, pair: 0, cover: 0, doze: false },
     pick: (cards, d) => {
       const hill = cardOfDecor(X.W.hill);
       const r = quietPick(cards, d, (c) => c.el !== hill && c.width >= w + 20);
       return r.length ? r : quietPick(cards, d, (c) => c.width >= w);
     },
     draw: (box) => {
-      const D = box.data, f = standFrame(D.doze ? null : D.deck, D.blanket);
+      const D = box.data, f = standFrame(D.doze ? null : D.deck, D.cover);
       box.el.innerHTML = STAND_AT.slice(0, D.doze ? 1 : 2).map((x, i) => frameHtml(X.S[`stand_${PAIRS[D.pair % PAIRS.length][i]}`], f, x, 0, { attrs: "data-horse" })).join("");
     },
     grow: fadeIn,
@@ -675,46 +681,42 @@ function lateScene(X) {
   const c = widestCard(X.run, X, 160);
   return column({ ...X, P: { ...X.P, speed: X.P.speed * 0.75 } }, [member("leader", "led_brown", 78)], c, X.side, null);
 }
-// Dawn: two people walk in behind the horses, step up at the neck, plait the
-// mane and put its flowers in, then get down, plait the tail and go. From a
-// pair already begun they go on where the date left it.
-const GROOM = { neck: 22, tail: -6, up: 10, touch: 1500 };
+// Dawn: two people walk in before the horses, stand at their shoulders, both
+// feet on the card, plait the mane and put its flowers in, then go to the
+// tail, plait it and leave. From a pair already begun they go on where the
+// date left it. Their umbrellas are down while their hands work.
+const GROOM = { neck: 20, tail: -6, touch: 1500 };
 async function plaitScene(X) {
   const { run, S, W, D, P } = X, b = propLive(W.stand) && firstBox(W.stand);
   const c = b && DECOR.forPass(run.owner).find((k) => k.el === b.card.el);
   if (!c) return column(X, [member("leader", "led_bay", 78)], widestCard(run, X, 100), X.side, null);
-  const L = cardLeg(c, 1, 6), front = [];
-  const uncover = () => { for (const el of front) el.remove(); front.length = 0; };
-  return castPass(run, { side: 1, legs: [L], stand: FR.stand, halt: uncover }, async (C) => {
+  const L = cardLeg(c, 1, 6);
+  return castPass(run, { side: 1, legs: [L], stand: FR.stand }, async (C) => {
     const who = ["woman", "man"].map((kind) => C.actor(S[kind], "groom", { dress: (el) => dressPerson(X, el, kind) }));
-    const sheets = PAIRS[D.st.pair % PAIRS.length].map((coat) => S[`stand_${coat}`]);
-    STAND_AT.forEach((x, i) => front.push(inFront(X, sheets[i], standFrame(D.st.deck, P.blanket), b, x, "data-horse-front")));
     const each = (f) => Promise.all(who.map((a, i) => f(a, b.x + STAND_AT[i], i)));
-    const lift = (a, dy) => { const y = a.y; a.y = y - dy; return C.move(a.el, [C.at(a, a.x, y), C.at(a, a.x, a.y)], 300, "ease-out"); };
+    const umbrellas = (up) => who.forEach((a) => a.el.querySelectorAll('[data-look="umbrella"]').forEach((u) => { u.style.visibility = up ? "" : "hidden"; }));
     const breathe = () => { if (P.breath) STAND_AT.forEach((x) => breath(run, b.x + x + MUZZLE.stand[0], b.y + MUZZLE.stand[1], { dx: 2 })); };
-    // one more step of the decoration, on the horses and in front
+    // one more step of the decoration
     const touch = () => {
       const deck = nextDeck(D.st.deck);
       diaryMark(D, "deck", deck);
       if (propLive(W.stand)) propSet(run, W.stand, { deck }, false);
-      front.forEach((el, i) => setFrame(el, sheets[i], standFrame(deck, P.blanket)));
       breathe();
     };
-    try {
-      // the far one goes first, so nobody walks through the other
-      await each((a, x, i) => C.wait(i ? 0 : 900).then((go) => go && C.drop(a, L, L.x0, 1)).then((go) => go && C.walk(a, L, x + GROOM.neck)).then((go) => go && lift(a, GROOM.up)));
-      while ((D.st.deck | 0) < DECKED - 1) {
-        await $(C.hold(who.map((a, i) => [a, i ? [FR.low, FR.up] : [FR.up, FR.low], 1]), GROOM.touch, 380));
-        touch();
-      }
-      await $(C.hold(who.map((a) => [a, FR.stand, 1]), 500));
-      await each((a) => lift(a, -GROOM.up));
-      await each((a, x) => C.walk(a, L, x + GROOM.tail));
-      await $(C.hold(who.map((a) => [a, [FR.tail, FR.low], 1]), GROOM.touch, 380));
+    // the far one goes first, so nobody walks through the other
+    await each((a, x, i) => C.wait(i ? 0 : 900).then((go) => go && C.drop(a, L, L.x0, 1)).then((go) => go && C.walk(a, L, x + GROOM.neck)));
+    umbrellas(false);
+    while ((D.st.deck | 0) < DECKED - 1) {
+      await $(C.hold(who.map((a, i) => [a, i ? [FR.low, FR.up] : [FR.up, FR.low], 1]), GROOM.touch, 380));
       touch();
-      await $(C.hold(who.map((a) => [a, FR.stand, 1]), 1300));
-      await each((a, x, i) => C.wait(i ? 0 : 500).then((go) => go && C.walk(a, L, L.x1)).then((go) => go && C.exit(a, 1)));
-    } finally { uncover(); }
+    }
+    await $(C.hold(who.map((a) => [a, FR.stand, 1]), 500));
+    await each((a, x) => C.walk(a, L, x + GROOM.tail));
+    await $(C.hold(who.map((a) => [a, [FR.tail, FR.low], 1]), GROOM.touch, 380));
+    touch();
+    umbrellas(true);
+    await $(C.hold(who.map((a) => [a, FR.stand, 1]), 1300));
+    await each((a, x, i) => C.wait(i ? 0 : 500).then((go) => go && C.walk(a, L, L.x1)).then((go) => go && C.exit(a, 1)));
   });
 }
 // The small hours: nothing but the horse dozing; it breathes in the cold.
@@ -780,7 +782,7 @@ async function play(run, ctx) {
   if (P.scene === "plait" || P.scene === "doze") {
     const doze = P.scene === "doze";
     if (!doze) for (const [k, v] of Object.entries(dawnStart(D.st))) diaryMark(D, k, v);
-    const data = { deck: doze ? 0 : D.st.deck, pair: doze ? 0 : D.st.pair, blanket: P.blanket, doze };
+    const data = { deck: doze ? 0 : D.st.deck, pair: doze ? 0 : D.st.pair, cover: P.cover, doze };
     if (!propLive(W.stand, true)) W.stand = standDecor(run, X);
     propSet(run, W.stand, data);
   }
