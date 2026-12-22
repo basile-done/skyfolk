@@ -21,7 +21,8 @@
 const MS_PAL = {
   ...PAL, H: "#2b4a8a", C: "#c0392b", c: "#8d2a20", T: "#f2c14e", F: "#3a2a22", L: "#4a3a2a",
   B: "#a8553f", m: "#c98a6a", R: "#7a3b2e", G: "#3f6b4a", t: "#9a9a92", W: "#efe6d2",
-  V: "#ffd76a", v: "#3d4660", Y: "#ffe48a", A: "#fff0b0", q: "#d9902b", z: "#8a2233", Z: "#b23a48", j: "#6a7f4a",
+  V: "#ffd76a", v: "#3d4660", Y: "#ffe48a", A: "#fff0b0", q: "#d9902b", Z: "#b23a48", j: "#6a7f4a",
+  x: "#efe0b4", X: "#c9a35c",
   O: "#e8913a", Q: "#b8651f",
 };
 const COATS = { red: { C: "#c0392b", c: "#8d2a20", H: "#2b4a8a" }, blue: { C: "#2f6db5", c: "#214c80", H: "#b8332c" }, green: { C: "#3d8b4f", c: "#2a6137", H: "#d6a12a" } };
@@ -67,14 +68,16 @@ const KID = [
 // The lanterns. Paper: round (yellow) and drum (red-orange), 8 × 9.
 const ROUND = ["..kkkk..", "..OqqO..", ".YYqYYY.", "YYqYYqYY", "YAqAYqYY", "YYqYYqYY", ".YYqYYY.", "..OqqO..", "..kkkk.."];
 const DRUM = ["kkkkkkkk", ".CCCCCC.", "COOqOOOC", "CYOqOYOC", "CYOqOYOC", "COOqOOOC", ".CCCCCC.", "kkkkkkkk", "...kk..."];
-// The beet lantern, 10 × 13: a round dark-red beet with green stalks and a
-// root tip; frame 0 unlit (its face dim), 1 its friendly face glowing: two
+// The beet lantern, 10 × 13: a hollowed sugar beet, cream with ochre
+// shading, broad shoulders tapering to a root point, green stalks; frame 0
+// unlit (its face dim), 1 its friendly face glowing warm through it: two
 // round eyes and a small soft smile.
+const BEET_ROWS = [[3, 2, 7], [4, 1, 8], [5, 0, 9], [6, 0, 9], [7, 0, 9], [8, 1, 8], [9, 2, 7], [10, 3, 6], [11, 4, 5]];
 function beet(lit) {
   const g = grid(10, 13), [P, H] = pen(g);
   P(3, 0, "e"); P(4, 1, "e"); P(5, 0, "j"); P(6, 1, "e"); P(7, 0, "e"); P(4, 2, "j"); P(5, 2, "e");
-  H(3, 6, 3, "Z"); H(1, 8, 4, "Z"); for (let y = 5; y <= 9; y++) H(0, 9, y, "z"); H(1, 8, 10, "z"); H(3, 6, 11, "z"); P(4, 12, "z"); P(5, 12, "z");
-  H(1, 2, 5, "Z"); P(0, 6, "Z"); P(1, 4, "Z");
+  for (const [y, l, r] of BEET_ROWS) { H(l, r, y, "x"); P(r, y, "X"); if (y >= 9) P(l, y, "X"); }
+  H(5, 8, 8, "X"); P(4, 12, "X");
   const f = lit ? "A" : "R";
   for (const x of [2, 6]) { H(x, x + 1, 6, f); H(x, x + 1, 7, f); }
   P(3, 9, f); P(6, 9, f); H(4, 5, 10, f);
@@ -86,7 +89,7 @@ const HAND = [".ss.", "ssss", "ss..", "...."];
 // Treats, 4 × 4: a wrapped sweet, a biscuit, a red apple, a nut.
 const TREAT = [["y..y", "yZZy", "yZZy", "y..y"], [".ll.", "llal", "lall", ".ll."], ["..e.", ".rr.", "rnrr", ".rr."], [".bb.", "blbb", "bblb", ".bb."]];
 // What shows over the top of a bag: nothing, a few, heaped.
-const HEAP = [["......", "......", "......"], ["......", "......", ".rl.y."], ["..y...", ".rlr..", "lrlyrl"]];
+const HEAP = [["......", "......", "......"], ["......", "...y..", ".rlrl."], ["..y...", ".rlr..", "lrlyrl"]];
 const NOTE = ["..kk.", "..k.k", "..k..", "..k..", "kkk..", "kk..."];
 const PALE = ["..AA.", "..A.A", "..A..", "..A..", "AAA..", "AA..."];
 const DROP = ["v.", "v."];
@@ -151,7 +154,7 @@ const doorName = (paint, light) => `door_${paint}_${light}`;
 const ART = {
   ...Object.fromEntries(COAT_NAMES.map((n) => [`kid_${n}`, art(KID, { pal: { ...MS_PAL, ...COATS[n] } })])),
   ...Object.fromEntries(COAT_NAMES.map((n) => [`snow_${n}`, over(snowTop(KID, { rel: true, maxRow: 2 }))])),
-  round: art([ROUND]), drum: art([DRUM]), beet: art(BEET), stick: art([STICK], { ring: false }), hand: art([HAND]),
+  round: art([ROUND]), drum: art([DRUM]), beet: art(BEET, { pal: { ...MS_PAL, A: "#f5a030" } }), stick: art([STICK], { ring: false }), hand: art([HAND]),
   treat: art(TREAT), heap: art(HEAP, { ring: false }), note: art([NOTE], { ring: false }), notePale: art([PALE], { ring: false }), drop: art([DROP], { ring: false }),
   ...Object.fromEntries(Object.entries(DOOR_PAINTS).flatMap(([p, G]) => Object.entries(DOOR_LIGHT).map(([l, c]) => [doorName(p, l), art(DOOR, { pal: { ...MS_PAL, G, ...c } })]))),
   ...Object.fromEntries(Object.entries(DOOR_PAINTS).map(([p, G]) => [`step_${p}`, art([STEP], { pal: { ...MS_PAL, G, ...DOOR_LIGHT.dark } })])),
@@ -167,14 +170,15 @@ const HALF = 16;
 function plan(ctx, st = {}) {
   const f = ctx.family, small = smallHours(ctx), evening = ctx.phase === "night" && !small;
   const scene = small ? "sleep" : ctx.phase === "dusk" || ctx.phase === "night" ? "doors" : "none";
-  const wind = windOf(ctx) >= 2 && f !== "storm", rain = f === "rain" || f === "storm";
+  const rain = f === "rain" || f === "storm";
+  // held close (rain, storm, wind): the front arm raised, its hand round the lantern
   const hold = rain ? "rain" : windOf(ctx) >= 2 ? "wind" : "stick";
   const hurry = f === "storm" || f === "exceptional";
   return {
     scene,
     fill: Math.min(2, Math.max(evening ? 1 : 0, st.fill || 0)),
-    hold, shield: hold === "wind" || wind,
-    gap: hold === "stick" ? 36 : 40, d0: hold === "stick" ? 18 : 24,
+    hold, shield: hold !== "stick",
+    gap: hold === "stick" ? 36 : 40, d0: hold === "stick" ? 18 : 28,
     halo: Math.round((evening ? 42 : 30) * (f === "fog" ? 1.3 : 1)),
     door: ctx.band === "warm" || ctx.band === "hot" ? 1 : 0,
     song: hurry ? 1600 : 3600, hurry,
@@ -285,13 +289,13 @@ function kid(X, i) {
   // where the lantern hangs: over the head on its stick, or held close in
   // front of the chest, clear of the face and above the bag and its heap
   const close = P.hold !== "stick";
-  const x = close ? 22 : isBeet ? -1 : 1, y = close ? (isBeet ? -4 : -2) : -sp.h;
+  const x = close ? 22 : isBeet ? -1 : 1, y = close ? (isBeet ? -10 : -2) : -sp.h;
   a.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(P.halo, x + sp.w / 2, y + sp.h * (isBeet ? 0.6 : 0.5), { attrs: "data-halo" }));
   if (!close) run.wear(a.el, S.stick, 2, -2, "stick");
   // the beet glows from inside: its lit frame
   if (isBeet) wearFrame(a.el, sp, x, y, "beet", 1);
   else run.wear(a.el, sp, x, y, "lantern");
-  if (P.hold === "wind") run.wear(a.el, S.hand, x + sp.w - 6, y + sp.h - 8, "hand");
+  if (close) run.wear(a.el, S.hand, x + sp.w - 6, y + sp.h - 8, "hand");
   const m = { a, coat, heap: null, fill: P.fill, i };
   m.heap = wearFrame(a.el, S.heap, 20, 20, "heap", m.fill);
   return m;
@@ -502,7 +506,8 @@ async function doorsScene(X) {
 
 // ---- the small hours
 // The cat by the step: it breathes, wakes, stretches, goes a few steps and
-// back, and curls up again. On the bottom edge it walks along.
+// back, and curls up again; in the cold and the wet, and on the bottom edge,
+// it only breathes.
 async function sleepScene(X) {
   const { run, P, S } = X, d = doorsFor(X);
   const frameOf = (f) => {
@@ -521,8 +526,8 @@ async function sleepScene(X) {
     for (let k = 0; k < 10; k++) { setFrame(el, S.cat, P.curl ? 2 : 2 + (k % 2)); if (!(await run.sleep(1100))) return; }
     return;
   }
-  // in the cold and the wet it stays curled up
-  if (P.curl) { frameOf(2); await run.sleep(9000); return; }
+  // in the cold and the wet it stays curled up, breathing
+  if (P.curl) { for (let k = 0; k < 8; k++) { frameOf(2 + (k % 2)); if (!(await run.sleep(1100))) return; } return; }
   for (let k = 0; k < 6; k++) { frameOf(2 + (k % 2)); if (!(await run.sleep(1100))) return; }
   const c = frameOf(4);
   if (!c || !(await run.sleep(1500))) return;

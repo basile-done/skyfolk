@@ -73,7 +73,14 @@ describe("Martinisingen", () => {
     await until(p, () => __open().some((f) => f === 3), null, 40000);
     await until(p, () => __treats() > 0, null, 15000);
     await until(p, () => __kids().length === 3 && __heaps().every((f) => f >= 1), null, 20000);
-  }, { mode: "window", cfg: cfg(dusk), timeout: 120000 });
+    // then on to the second doorway, which opens too, and the bags fill further
+    await until(p, () => {
+      const o = __open(), seen = (window.__opened = window.__opened || new Set());
+      if (o.length >= 2) o.forEach((f, i) => { if (f === 3) seen.add(i); });
+      return seen.size >= 2;
+    }, null, 40000);
+    await until(p, () => __kids().length === 3 && __heaps().every((f) => f >= 2), null, 20000);
+  }, { mode: "window", cfg: cfg(dusk), timeout: 150000 });
 
   h.test("the evening: the bags come already begun", async (p) => {
     await install(p);
@@ -81,20 +88,21 @@ describe("Martinisingen", () => {
     assert.ok((await p.evaluate(() => __heaps())).every((f) => f >= 1));
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 60000 });
 
-  h.test("wind: a hand round each lantern, held clear of the bag, and no halo moves", async (p) => {
+  h.test("wind: a hand round each lantern, the lantern above the bag, and the glow does not pulse", async (p) => {
     await install(p);
     await until(p, () => __kids().length === 3, null, 30000);
     const r = await p.evaluate(() => __kids().map((a) => {
       const g = a.querySelector("[data-halo]"), lamp = __rect(a.querySelector('[data-look="lantern"], [data-look="beet"]')), heap = __rect(a.querySelector('[data-look="heap"]'));
-      return { hand: !!a.querySelector('[data-look="hand"]'), still: getComputedStyle(g).animationName === "none" && g.getAnimations().length === 0, bag: lamp.bottom <= heap.bottom + 0.5 };
+      return { hand: !!a.querySelector('[data-look="hand"]'), still: getComputedStyle(g).animationName === "none" && g.getAnimations().length === 0, bag: lamp.bottom <= heap.top + 0.5 };
     }));
     assert.deepEqual(r, Array(3).fill({ hand: true, still: true, bag: true }));
   }, { mode: "window", cfg: cfg({ condition: "windy", phase: "dusk" }), timeout: 60000 });
 
-  h.test("rain: three umbrellas, drips from the gables", async (p) => {
+  h.test("rain: three umbrellas, each lantern held close by a hand, drips from the gables", async (p) => {
     await install(p);
     await until(p, () => __kids().length === 3, null, 30000);
     assert.equal(await p.evaluate(() => __kids().filter((a) => a.querySelector('[data-look="umbrella"]')).length), 3);
+    assert.equal(await p.evaluate(() => __kids().filter((a) => a.querySelector('[data-look="hand"]') && !a.querySelector('[data-look="stick"]')).length), 3);
     await until(p, () => __doors().some((d) => d.querySelector("[data-drip]")), null, 10000);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "dusk" }), timeout: 60000 });
 
@@ -130,7 +138,7 @@ describe("Martinisingen", () => {
     assert.ok(w.path <= 2, JSON.stringify(w));
   }, { mode: "window", cfg: cfg(dusk), viewport: PHONE, timeout: 90000 });
 
-  h.test("small hours in the rain: the cat stays curled", async (p) => {
+  h.test("small hours in the rain: the cat stays curled, breathing", async (p) => {
     await install(p);
     await until(p, () => __doors().some((d) => d.querySelector('[data-ms="cat"]')), null, 30000);
     const seen = await p.evaluate(async () => {
@@ -138,7 +146,7 @@ describe("Martinisingen", () => {
       for (let t = 0; t < 10000; t += 100) { f.add(__frame(__doors()[0].querySelector('[data-ms="cat"]'))); await new Promise((r) => setTimeout(r, 100)); }
       return [...f];
     });
-    assert.deepEqual(seen, [2]);
+    assert.deepEqual(seen.sort(), [2, 3]);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "night", rising: true }), timeout: 60000 });
 
   // no cards, and one row of narrow cards (none wide enough for a door and the line)

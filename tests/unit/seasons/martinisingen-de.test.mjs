@@ -47,6 +47,10 @@ describe("the story", () => {
     assert.equal(p({ condition: "windy", family: "partly" }).hold, "wind");
     assert.equal(p({ condition: "windy", family: "partly" }).shield, true);
     assert.equal(p({ condition: "rainy", family: "rain" }).hold, "rain");
+    // held close, the lantern is held by the raised front hand in rain and storm as in wind
+    assert.equal(p({ condition: "rainy", family: "rain" }).shield, true);
+    assert.equal(p({ condition: "lightning-rainy", family: "storm" }).shield, true);
+    assert.equal(p({}).shield, false);
     assert.ok(p({ condition: "lightning-rainy", family: "storm" }).song < p({}).song);
     assert.equal(p({ band: "freezing" }).slip, true);
     assert.equal(p({ band: "freezing", family: "snow", condition: "snowy" }).slip, false);
@@ -60,7 +64,7 @@ describe("the story", () => {
   test("by a door at either end or the middle of a card the children stand beside it, apart, on the card", () => {
     const c = { l: 0, r: 320 };
     for (const x0 of [6, 132, 258]) for (const prefer of [1, -1]) for (const gap of [36, 40]) {
-      const line = I.lineFor(c, x0, 56, prefer, gap, gap === 36 ? 18 : 24);
+      const line = I.lineFor(c, x0, 56, prefer, gap, gap === 36 ? 18 : 28);
       assert.ok(line, `${x0} ${prefer} ${gap}`);
       const xs = line.xs;
       for (const x of xs) {
@@ -81,6 +85,17 @@ describe("the sprites", () => {
     // each eye a 2 × 2 block; the smile two corners and a 2-px bottom, narrower than the eyes' span
     const eyes = ["2,6", "3,6", "2,7", "3,7", "6,6", "7,6", "6,7", "7,7"], smile = ["3,9", "6,9", "4,10", "5,10"];
     assert.deepEqual(face(lit).sort(), [...eyes, ...smile].sort());
+  });
+  test("the beet is a pale sugar beet tapering to a root point, not a red one", () => {
+    for (const rows of I.BEET) {
+      const body = rows.join("");
+      assert.ok(!/[zrd]/.test(body), "no red in the beet");
+      assert.ok(body.split("x").length > 30, "a cream body");
+      assert.equal(rows[12].replace(/\./g, "").length, 1, "one root tip");
+      const wide = (y) => rows[y].replace(/[.ej]/g, "").length;
+      assert.ok(wide(5) > wide(9) && wide(9) > wide(11), "shoulders broader than the root");
+    }
+    assert.equal(I.ART.beet.pal.x, "#efe0b4");
   });
   test("every posed frame is in the child's sheet", () => {
     for (const f of Object.values(I.KF)) assert.ok(f < I.KID.length, `${f}`);
