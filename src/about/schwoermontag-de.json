@@ -1,6 +1,6 @@
 {
   "id": "schwoermontag-de",
-  "summary": "Schwörmontag is Ulm's city holiday on the second-to-last Monday of July. In the morning the lord mayor renews an oath on the city's constitution of 1397; in the afternoon a parade of boats and home-made rafts drifts down the Danube. The oath was abolished after 1802, brought back in an altered form by the National Socialists in 1933 and reintroduced as a civic custom in 1949.",
+  "summary": "Schwörmontag is Ulm's city holiday on the second-to-last Monday of July. In the morning the lord mayor renews an oath on the city's constitution of 1397; in the afternoon a parade of boats and home-made rafts drifts down the Danube.",
   "days": [
     {
       "match": {
@@ -19,7 +19,7 @@
   "scenes": {
     "build": "Before sunrise a raft lies half built on one card under a lamp, two people at work on it, and someone passes with a plank. These hours are the show's own: a raft being got ready for the afternoon.",
     "ready": "At dawn the raft is finished, with a pump and a spare ring beside it, and someone carries a barrel past. The dawn is the show's own picture of the last preparations.",
-    "square": "A plain house front with a balcony, and people beside it quietly looking up; a latecomer hurries along and stops to look up too. In the morning the lord mayor renews the city's oath of 1397 from the balcony of the Schwörhaus. The show leaves the balcony empty.",
+    "square": "A plain house front with a balcony, and people beside it quietly looking up; a latecomer hurries along and stops to look up too. In the morning the lord mayor renews the city's oath of 1397 from the balcony of the Schwörhaus. The show leaves the balcony empty. The oath was abolished after 1802, brought back in an altered form by the National Socialists in 1933 and reintroduced as a civic custom in 1949.",
     "nabada": "Home-made rafts, a tub, an inflatable boat and a raft with a horn drift along the bottom of the screen, their crews waving and splashing, while people on a card wave back. This is the Nabada, Swabian for bathing down: a parade on the Danube of themed boats, bands on rafts and home-made craft. The show keeps its rafts plain. It grew out of young people drifting downriver around 1800.",
     "ashore": "At dusk the raft is pulled up on a card, two people shaking the water off, a towel hung up, and someone walks by with a paddle. The evening on the bank is the show's own.",
     "dry": "In the evening the raft dries under a lamp with a towel over it, one person sits beside it and someone carries a swim ring home. This quiet end is the show's own."
