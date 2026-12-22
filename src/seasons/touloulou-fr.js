@@ -19,13 +19,13 @@
 // lamp at dusk, night and fog. The ball, the cake and the dress are indoors.
 
 // ---- art
-const TL_PAL = { ...PAL, P: "#d9608a", Q: "#545866", C: "#efe3c4", x: "#c68a5e", z: "#8a5a3c", M: "#2e2a2a", G: "#e3b53c", R: "#c0602f", T: "#2f8f8a" };
+const TL_PAL = { ...PAL, P: "#d9608a", Q: "#545866", C: "#efe3c4", x: "#c68a5e", z: "#8a5a3c", M: "#2e2a2a", G: "#e3b53c", R: "#c0602f", T: "#2f8f8a", i: "#eea3bd", j: "#8b8f9c" };
 const SKINS = ["s", "x", "z"];
 const WALK = 0, ACT = 4, SPECIAL = 5, STAND = 6, HOLD = 7;
 
 // The Touloulou, 18 × 24, facing right: hood, half mask, veil, long gloves,
 // a wide dress, feet under the hem. c: { H hood, D dress, T tiers, G gloves,
-// V veil }. 0–3 walk, 4 a gloved hand held out, 5 the back of the hood (a
+// V and L the veil's lace }. 0–3 walk, 4 a gloved hand held out, 5 the back of the hood (a
 // turn), 6 stand, 7 the hand forward and low (held).
 function lady(c, f) {
   const g = grid(18, 24), sway = f < 4 ? [0, 1, 0, -1][f] : 0;
@@ -34,8 +34,8 @@ function lady(c, f) {
   if (f === 5) { for (const y of [4, 5, 6]) dress(5, 12, y, c.H); }
   else {
     for (const y of [4, 5, 6]) dress(5, 7, y, c.H);
-    dress(8, 12, 4, "M"); px(g, 10, 4, c.V);
-    dress(8, 12, 5, c.V); dress(8, 11, 6, c.V);
+    dress(8, 12, 4, "M");
+    for (const [y, x1] of [[5, 12], [6, 11]]) for (let x = 8; x <= x1; x++) px(g, x, y, (x + y) % 2 ? c.V : c.L); // the lace veil, two near tones
     px(g, 13, 4, c.H); px(g, 13, 5, c.H);
   }
   dress(6, 11, 7, c.H);
@@ -57,9 +57,9 @@ function lady(c, f) {
   return out(g);
 }
 const DRESS = {
-  pink: { H: "P", D: "P", T: "n", G: "n", V: "C" },
-  red: { H: "r", D: "r", T: "M", G: "M", V: "d" },
-  bw: { H: "Q", D: "Q", T: "n", G: "n", V: "n" },
+  pink: { H: "P", D: "P", T: "n", G: "n", V: "P", L: "i" },
+  red: { H: "r", D: "r", T: "M", G: "M", V: "d", L: "r" },
+  bw: { H: "Q", D: "Q", T: "n", G: "n", V: "Q", L: "j" },
 };
 const sheet = (draw, n = 8) => Array.from({ length: n }, (_, f) => draw(f));
 const LADY = { pink: sheet((f) => lady(DRESS.pink, f)), red: sheet((f) => lady(DRESS.red, f)), bw: sheet((f) => lady(DRESS.bw, f)) };
@@ -134,9 +134,9 @@ function vaval(f, low) {
   const put = (rows, x, y) => rows.forEach((r, j) => [...r].forEach((ch, i) => ch !== "." && px(g, x + i, y + j, ch)));
   put(a, 0, 10);
   put(a, 28, 10);
-  for (let y = 9 + dy; y <= 24; y++) hl(g, 22, 23, y, "b");
-  hl(g, 17, 22, 20, "n"); hl(g, 24, 29, 20, "n"); // their gloves on the pole
-  const doll = ["..G.G.G..", "..GGGGG..", "..CCCCC..", "..CCCCC..", "..CCCCC..", "...CCC...", "CRRRyTTTC", ".RRRyTTT.", "..RyyRT..", "..eeeuu..", "..eeeuu..", "..e...u..", "..a...a.."];
+  for (let y = 9 + dy; y <= 25; y++) hl(g, 22, 23, y, "b");
+  for (const [x0, x1] of [[13, 21], [31, 24]]) { line(g, x0, 19, x1, 23, "Q"); line(g, x0, 20, x1, 24, "Q"); px(g, x1, 23, "n"); px(g, x1, 24, "n"); } // gloved hands on the pole
+  const doll = ["..G.G.G..", "..GGGGG..", "..CCCCC..", "..CCCCC..", "..CCCCC..", "...CCC...", "..RRyTT..", ".RRRyTTT.", "R.RyyRT.T", "C.eeeuu.C", "..eeeuu..", "..e...u..", "..a...a.."];
   put(doll, 18, dy);
   return out(g);
 }
@@ -149,8 +149,8 @@ const LAMP = [["..kkk..", ".kyyyk.", ".kyyyk.", "..kkk..", "...k...", "...k...",
 function pennants(wind, cols) {
   const g = grid(12, 18);
   for (let y = 0; y < 18; y++) px(g, 1, y, "a");
-  const ends = [[2, 9], [5, 8], [9, 5], [11, 3]][wind];
-  cols.forEach((ch, k) => { const y0 = k * 4 + 1; for (let w = 0; w < 3; w++) line(g, 2, y0 + w, ends[0], Math.min(17, y0 + ends[1] - 1), ch); });
+  const [tx, drop] = [[3, 4], [7, 3], [10, 2], [11, 0]][wind];
+  cols.forEach((ch, k) => { const y0 = k * 6 + 1; for (let w = 0; w < 3; w++) line(g, 2, y0 + w, tx, y0 + 1 + drop, ch); });
   return out(g);
 }
 const PENNANTS = { mix: [0, 1, 2, 3].map((w) => pennants(w, ["y", "e", "P"])), red: [0, 1, 2, 3].map((w) => pennants(w, ["r", "M", "r"])), bw: [0, 1, 2, 3].map((w) => pennants(w, ["n", "M", "n"])) };
@@ -594,7 +594,7 @@ async function walkScene(X) {
       return true;
     } }];
     if (kinds.some((q) => q.name === "horn")) (async () => { while (!C.done && !C.halted && !run.dead) { notes(X, M.filter((m, i) => kinds[i].name === "horn").map((m) => m.a)); if (!(await run.sleep(900))) return; } })();
-    await groupPass(C, legs, M, { side, stops, stand: STAND, formation: "trail", gap: 52, wait: 20000 });
+    await groupPass(C, legs, M, { side, stops, stand: STAND, formation: "trail", gap: 56, wait: 20000 });
   });
 }
 

@@ -98,7 +98,7 @@
   ],
   "scenes": {
     "band": "A drummer stands on a card beside a post with three pennants, and a horn player walks up to play a short tune with him. A dance band plays for the carnival balls; this street meeting is the show's own, also on Friday night and on Monday by day.",
-    "cake": "Two people share a kings' cake at a table: a slice is cut, the second finds the charm and gets a paper crown. One source says the cake is shared on Fridays all season, at home, at work and at school, and that the finder brings the next one.",
+    "cake": "Two people share a kings' cake at a table: a slice is cut, the second finds the charm and gets a paper crown, the show's own touch. One source says the cake is shared on Fridays all season, at home, at work and at school, and that the finder brings the next one.",
     "arrive": "A Touloulou in her hood, mask, veil, long gloves and wide dress walks up to a lamp where a drummer waits, and goes in. The dance halls open for the weekend; her walk there is the show's own picture.",
     "home": "A covered Touloulou leaves the lamp where the drummer stays and walks away over the card. The walk home is the show's own picture; who she is stays her secret.",
     "ball": "A Touloulou holds out her gloved hand to a man in a white shirt; he takes it, she leads him onto the floor for slow turns, and they part with a small bow. At the masked ball, the bal paré-masqué, the women invite and lead, and the men may not refuse.",
@@ -110,13 +110,13 @@
     "vaval": "Two Touloulous in black and white carry King Vaval, a patched rag doll with a small crown, on a pole over the cards and away. Ash Wednesday is a day of mourning in black and white, when his reign ends. The crown is the show's own."
   },
   "weather": {
-    "rain": "The show's own: walkers and those standing outdoors take umbrellas, and the pennants hang.",
+    "rain": "The show's own: Touloulous, Jé farin and the children take umbrellas, and the pennants hang.",
     "storm": "The show's own: walkers hurry, the cart stays away and Vaval is carried lower.",
     "snow": "The show's own: snow settles on hoods, hats and heads outdoors.",
-    "fog": "The show's own: the lamp is lit and the walkers glow.",
-    "clear": "The show's own: a lamp lights at dusk and night.",
-    "freezing": "The show's own: bare faces breathe white outdoors.",
-    "hot": "The show's own: dark glasses on bare faces outdoors, and drops of sweat."
+    "fog": "The show's own: figures out of doors have a soft glow.",
+    "clear": "The show's own: at dusk and night the lamp where a Touloulou arrives or leaves is lit.",
+    "freezing": "The show's own: grown-ups' bare faces breathe white outdoors.",
+    "hot": "The show's own: dark glasses on grown-ups' bare faces outdoors, and drops of sweat."
   },
   "sources": [
     {
