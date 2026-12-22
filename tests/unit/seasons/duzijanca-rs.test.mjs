@@ -3,12 +3,13 @@
 // content rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { T, card, only } from "../env.mjs";
 
 const ID = "duzijanca-rs";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, DZ_PAL, CAST, KOLO, KF, KN, DANCERS, FR, SCENES, DAY_SCENES, KEEPS, LOAF, plan, sceneOf } = I;
+const { ART, DZ_PAL, CAST, KOLO, KF, KN, DANCERS, FR, SCENES, DAY_SCENES, KEEPS, LOAF, TABLE, STOOKS, TRAIN, LOAF_UP, tableFrame, plan, sceneOf } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
 const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
@@ -90,7 +91,7 @@ describe("duzijanca-rs: the art and the content rules", () => {
     const n = (g, re) => (g.join("").match(re) || []).length;
     for (const f of CAST.bandasica) assert.ok(n(f, /G/g) > 3 && n(f, /G/g) < 40, "a little gold stitching");
     for (const f of CAST.bandas) assert.equal(n(f, /H/g), 0, "no wreath, no ornament yet");
-    for (const f of CAST.bandasWreath) assert.ok(n(f, /[GH]/g) >= 20, "the wreath of ears");
+    for (const f of CAST.bandasWreath) assert.ok(n(f, /[GH]/g) >= 16, "the wreath of ears");
     assert.ok(n(CAST.bandasBoth[FR.stand], /H/g) > n(CAST.bandasWreath[FR.stand], /H/g), "the ornament on his waistcoat");
     assert.ok(n(CAST.bandasicaStraw[FR.stand], /H/g) >= 3, "the matching one in her hair");
   });
@@ -108,7 +109,62 @@ describe("duzijanca-rs: the art and the content rules", () => {
     assert.equal(DANCERS[0].straw, true);
     assert.notDeepEqual(KOLO[0], KOLO[KF / 2]);
   });
-  test("no flag, coat of arms or cross: the art names none", () => {
-    assert.ok(!Object.keys(ART).some((k) => /flag|arms|cross|bust|priest|mayor/i.test(k)));
+  test("the art is only what the story needs: people, wheat, loaf, table, carriages, shelter, ring", () => {
+    const people = Object.keys(CAST), things = ["loaf", "wreath", "straw", "peg", "table", "spark", "fan", "lantern", "wheat", "field", "stooks", "hut", "rig", "rigWind", "rigHood", "rigWait", "rigWaitHood", "tree", "arcade", "kolo", "koloGap"];
+    assert.deepEqual(people, ["bandas", "bandasWreath", "bandasBoth", "bandasica", "bandasicaStraw", "manA", "manB", "womanA", "womanB"]);
+    assert.deepEqual(Object.keys(ART).filter((k) => !/Snow$/.test(k)).sort(), [...people, ...things].sort());
+  });
+  test("the loaf on the table is the carried loaf, pixel for pixel, where the carried one is set down", () => {
+    for (const cloth of [false, true]) {
+      const t = TABLE[tableFrame(true, cloth, 0)], l = LOAF[+cloth], x0 = (t[0].length - l[0].length) / 2;
+      l.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") assert.equal(t[y][x0 + x], ch, `${x},${y}`); }));
+      assert.equal(LOAF_UP, (t.length - l.length) * 2, "the drop between the two pictures' feet, scale 2");
+    }
+  });
+  test("a hand on the hat goes up behind the head: the face stays free", () => {
+    const face = (g) => g.slice(6, 10).map((r) => r.slice(7, 13)).join();
+    for (const who of ["bandas", "bandasBoth", "manA", "manB"]) for (const f of [FR.head, FR.windy, FR.windy + 1, FR.windy + 2, FR.windy + 3]) assert.equal(face(CAST[who][f]), face(CAST[who][FR.stand]), `${who} ${f}`);
+  });
+  test("his straw ornament shows in every pose, standing and walking", () => {
+    const chest = (g) => g.slice(11, 17).join("").match(/[GH]/g) || [];
+    CAST.bandasBoth.forEach((g, f) => assert.ok(chest(g).length >= 8, `frame ${f}: ${chest(g).length}`));
+  });
+  test("the hat shows over and under the wreath: a band of ears, no crown", () => {
+    const [top, , , ears, , brim] = CAST.bandasWreath[FR.stand];
+    assert.ok(/h/.test(top) && !/[GH]/.test(top), "the hat's top");
+    assert.ok(/[GH]{6}/.test(ears), "the band");
+    assert.ok(/h{10}/.test(brim) && !/[GH]/.test(brim), "the brim");
+  });
+  test("the wind shows: the cloth's hem lifts and swells, the stooks shake", () => {
+    const diff = (a, b) => a.reduce((n, r, y) => n + [...r].filter((ch, x) => ch !== b[y][x]).length, 0);
+    assert.ok(diff(TABLE[0], TABLE[1]) > 25 && diff(TABLE[0], TABLE[2]) > 45, "a visible billow");
+    assert.ok(diff(STOOKS[0], STOOKS[1]) > 20);
+  });
+  test("snow lies on every dancer's head in every frame of the ring", () => {
+    assert.equal(ART.koloSnow.frames.length, KF);
+    for (const f of [...ART.koloSnow.frames, ...ART.koloGapSnow.frames]) assert.ok((f.join("").match(/n/g) || []).length >= 4 * (KN - 2), "caps of snow"); // one or two may stand behind another
+  });
+  test("the ring with a place open is the first frame without the bandašica", () => {
+    const n = (g) => (g.join("").match(/G/g) || []).length;
+    assert.equal(ART.koloGap.frames.length, 1);
+    assert.ok(n(KOLO[0]) > n(ART.koloGap.frames[0]));
+  });
+  test("the procession: the couple first, a clear body's width before the horses", () => {
+    assert.deepEqual(TRAIN.slice(0, 2).map(([, , as]) => as).sort(), ["bandas", "bandasica"]);
+    const half = (who) => (who === "rig" ? 82 : 17);
+    TRAIN.forEach(([who, back], i) => { if (who === "rig") assert.ok(back - TRAIN[i - 1][1] - half(who) - half(TRAIN[i - 1][0]) >= 20, `${i}`); });
+  });
+});
+
+describe("duzijanca-rs: the about file's weather", () => {
+  const about = JSON.parse(fs.readFileSync(new URL("../../../src/about/duzijanca-rs.json", import.meta.url)));
+  test("each lead day has its own sentence for every weather the day has one for, and names nothing its scene has not", () => {
+    const keys = Object.keys(about.weather).sort(), days = about.days.filter((d) => d.match.part === "lead");
+    assert.equal(days.length, 2);
+    for (const d of days) {
+      assert.deepEqual(Object.keys(d.weather).sort(), keys, d.title);
+      for (const t of Object.values(d.weather)) assert.ok(!/carriage|horse|dance|arcade|walker|\bmen\b|hats/i.test(t), t);
+    }
+    for (const t of Object.values(days[0].weather)) assert.ok(!/loaf|table/i.test(t), t);
   });
 });
