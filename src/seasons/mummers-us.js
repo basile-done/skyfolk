@@ -63,7 +63,7 @@ const INSTRUMENT = {
   },
 };
 const player = (kind) => STEPS.map((l, f) => sheet(16, 20, (g) => { put(g, [...UPPER, ...LEGS[l]], 0, 0); INSTRUMENT[kind](g, f); }));
-const PLAYERS = ["banjo", "sax", "accordion"];
+const PLAYERS = [{ name: "banjo" }, { name: "sax" }, { name: "accordion" }].map((p) => p.name);
 const PLAYER_SKIN = { banjo: "s", sax: "x", accordion: "z" };
 const dressed = (frames, skin) => frames.map((f) => f.map((row) => row.replace(/s/g, skin)));
 
@@ -228,7 +228,8 @@ function standOn(X) {
     pick: (cards, d) => {
       if (!cards.some((c) => c.el === d.data.el)) {
         const fit = cards.filter((c) => c.room >= 56 && c.width >= STAND_W + 20 && c.top < innerHeight - 90).sort((a, b) => b.top - a.top || a.left - b.left);
-        d.data.el = fit[0] ? fit[0].el : null;
+        const best = blankFirst(fit, { w: STAND_W, up: STAND_H - 2 })[0];
+        d.data.el = best ? best.el : null;
       }
       return cards.filter((c) => c.el === d.data.el);
     },
@@ -260,7 +261,8 @@ function farOn(X, legs) {
   const { run, S, W, D } = X;
   if (propLive(W.far)) return;
   const stand = W.stand && W.stand.data.el, used = new Set([stand, ...(legs || []).map((L) => L.c && L.c.el)]);
-  const card = DECOR.forPass(run.owner).filter((c) => !used.has(c.el) && c.room >= 48 && c.width >= 80).sort((a, b) => a.top - b.top)[0];
+  const free = DECOR.forPass(run.owner).filter((c) => !used.has(c.el) && c.room >= 48 && c.width >= 80).sort((a, b) => a.top - b.top);
+  const card = blankFirst(free, { w: S.far.w, up: S.far.h - 2 })[0];
   if (!card) return;
   W.far = run.decorate({
     id: "mm-far", zone: "top-right", w: S.far.w, h: S.far.h, inset: 10, sink: 2, data: { el: card.el },
@@ -367,7 +369,7 @@ async function cover(X) {
     W.cover = run.decorate({
       id: "mm-cover", zone: "centre-top", at: 0.5, w: COVER_W, h: COVER_H, inset: 6, sink: 2, data: { ...data, el: null },
       pick: (cards, d) => {
-        if (!cards.some((c) => c.el === d.data.el)) { const fit = cards.filter(fits).sort((a, b) => b.width - a.width || a.top - b.top); d.data.el = fit[0] ? fit[0].el : null; }
+        if (!cards.some((c) => c.el === d.data.el)) { const best = blankFirst(cards.filter(fits).sort((a, b) => b.width - a.width || a.top - b.top), { w: COVER_W, up: COVER_H - 2 })[0]; d.data.el = best ? best.el : null; }
         return cards.filter((c) => c.el === d.data.el);
       },
       draw: (box) => {
