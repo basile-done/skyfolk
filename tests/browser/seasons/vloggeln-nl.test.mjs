@@ -13,14 +13,23 @@ const install = (p) => p.evaluate(() => {
     return { x: r.left + r.width / 2, y: r.bottom, o: +getComputedStyle(a).opacity };
   }).filter((q) => q.o > 0.9 && q.x > 0 && q.x < innerWidth);
 });
-const opt = (c) => ({ mode: "window", cfg: c, timeout: 120000 });
+// The demo dashboard: its cards are as wide as a real section's (374 and 384 px at
+// 1280), the plain tiles of the mock (146 px, a stack of 300) are narrower than any
+// scene takes (CARD), so there the show plays on the bottom edge (the last two tests).
+const opt = (c, o = {}) => ({ mode: "window", cfg: c, timeout: 120000, query: { demo: "home" }, ...o });
+
+const roundTest = async (p) => {
+  await install(p);
+  await until(p, () => T.decor("kerk").length === 1 && __seen("poaskearl").length === 8, null, 30000);
+  assert.equal(await p.evaluate(() => __seen("child").length), 0);
+  // behind the church, then all eight back on the card (not one lost on the way)
+  await until(p, () => __seen("poaskearl").length === 0, null, 30000);
+  await until(p, () => __seen("poaskearl").length === 8, null, 30000);
+};
 
 describe("vloggeln-nl", () => {
-  h.test("small hours: eight men beside the church, no child", async (p) => {
-    await install(p);
-    await until(p, () => T.decor("kerk").length === 1 && __seen("poaskearl").length === 8, null, 30000);
-    assert.equal(await p.evaluate(() => __seen("child").length), 0);
-  }, opt(cfg("night", { condition: "clear-night", rising: true })));
+  h.test("small hours: eight men beside the church, round behind it and all eight out again; no child", roundTest, opt(cfg("night", { condition: "clear-night", rising: true })));
+  h.test("small hours on a phone: all eight out again after the round", roundTest, opt(cfg("night", { condition: "clear-night", rising: true }), { viewport: { width: 390, height: 800 } }));
 
   h.test("morning: a wagon at a low pile, which rises; no child", async (p) => {
     await install(p);
@@ -33,13 +42,23 @@ describe("vloggeln-nl", () => {
 
   h.test("afternoon: the eight take hands and townsfolk link on behind, one unbroken pitch", async (p) => {
     await install(p);
-    await until(p, () => __seen("poaskearl").length >= 4 && __seen("townsfolk").length >= 2, null, 40000);
-    const gaps = await p.evaluate(() => {
-      const all = [...__seen("poaskearl"), ...__seen("townsfolk")], rows = {};
-      for (const q of all) (rows[Math.round(q.y / 8)] ||= []).push(q.x);
-      return Object.values(rows).flatMap((xs) => xs.sort((a, b) => a - b).slice(1).map((x, i) => x - xs[i]));
+    // all eight by the pile before anyone else is in sight
+    await until(p, () => __seen("poaskearl").length === 8 && __seen("townsfolk").length === 0, null, 40000);
+    await p.evaluate(() => {
+      window.__gaps = () => {
+        const all = [...__seen("poaskearl"), ...__seen("townsfolk")], rows = {};
+        for (const q of all) (rows[Math.round(q.y / 8)] ||= []).push(q.x);
+        return Object.values(rows).flatMap((xs) => xs.sort((a, b) => a - b).slice(1).map((x, i) => x - xs[i]));
+      };
     });
-    assert.ok(gaps.length >= 4 && gaps.every((g) => Math.abs(g - 24) <= 2), `gaps: ${gaps.map(Math.round)}`);
+    // once the eight beyond the pile have closed up, hand in hand: one pitch all along, and it holds
+    await until(p, () => __seen("poaskearl").length >= 4 && __seen("townsfolk").length >= 2 && __gaps().length >= 4 && __gaps().every((g) => Math.abs(g - 24) <= 2), null, 40000);
+    const gaps = await p.evaluate(async () => {
+      const out = [];
+      for (let i = 0; i < 10; i++) { out.push(...__gaps()); await T.sleep(150); }
+      return out;
+    });
+    assert.ok(gaps.length >= 20 && gaps.every((g) => Math.abs(g - 24) <= 2), `gaps: ${gaps.map(Math.round)}`);
     assert.ok(await p.evaluate(() => T.decor("poort-a").length === 1 && T.decor("stapel").length === 1));
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]').length), 0);
   }, opt(cfg("afternoon")));
@@ -85,4 +104,15 @@ describe("vloggeln-nl", () => {
     await install(p);
     await until(p, () => __seen("poaskearl").length >= 2 && __seen("poaskearl").every((q) => q.y > innerHeight - 12), null, 40000);
   }, { ...opt(cfg("afternoon")), query: { tiles: "0", stack: "0" } });
+
+  h.test("cards narrower than a scene takes (the mock's tiles): the wagons on the bottom edge, nothing on the cards", async (p) => {
+    await install(p);
+    await until(p, () => __seen("wagon").length === 1 && __seen("forker").length === 1, null, 40000);
+    const on = await p.evaluate(async () => {
+      let n = 0;
+      for (let i = 0; i < 30; i++) { n += [...__seen("wagon"), ...__seen("forker")].filter((q) => q.y <= innerHeight - 12).length + T.decor("stapel").length; await T.sleep(60); }
+      return n;
+    });
+    assert.equal(on, 0);
+  }, { ...opt(cfg("morning", { rising: true })), query: {} });
 });

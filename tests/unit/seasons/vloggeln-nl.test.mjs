@@ -6,7 +6,11 @@ import { T, only } from "../env.mjs";
 
 const ID = "vloggeln-nl";
 const S = T.season(ID);
-const { plan, sides, places, round, lineUp, square, levelOf, PITCH, FAM, KID, LIFT, TOP, F, PEOPLE, KIDS, WAGON, PILE, CHURCH, HOUSE } = S.internals;
+const { plan, sides, places, pairs, round, lineUp, standRow, eightAt, square, yard, levelOf, PITCH, FAM, KID, LIFT, TOP, F, PEOPLE, KIDS, WAGON, PILE, CHURCH, HOUSE, CARD, CROSS, ROLL } = S.internals;
+// The demo's measures (the card the scenes stand on, 4 px in from each end):
+// at 1280 px a card 36-412 with the church at 173 (72 wide); at 390 px one
+// 8-382 with the church at 144; the pile at 157 and the house at 364.
+const DEMO = { l: 40, r: 408, church: { x: 173, w: 72 } }, PHONE = { l: 12, r: 378, church: { x: 144, w: 72 } };
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const base = { family: "clear", band: "mild", condition: "sunny", part: "day", rising: null };
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
@@ -70,39 +74,88 @@ describe("vloggeln-nl: places", () => {
       assert.ok(fx.every((q) => fx.every((r) => r === q || Math.abs(r - q) >= FAM)));
     }
     assert.deepEqual([square(0, 400, { x: 356, w: 44 }).xs.length, square(0, 400, { x: 356, w: 44 }).fx.length], [8, 3]);
-    // a short card: fewer of the eight, room for two families
-    for (const x of [0, 120, 248]) { const q = square(0, 292, { x, w: 44 }); assert.ok(q.fx.length >= 2 && q.xs.length >= 4, `${x}: ${q.xs.length} ${q.fx.length}`); }
+    // the narrowest card a scene takes: all eight and a family, the house anywhere on it
+    for (let x = 0; x <= CARD - 8 - 48; x += 4) { const q = square(0, CARD - 8, { x, w: 48 }); assert.ok(q.xs.length === 8 && q.fx.length >= 1, `${x}: ${q.xs.length} ${q.fx.length}`); }
   });
-  test("round the church: in behind one flank, out of the other, in the same order, the church left, middle or right", () => {
-    for (const x of [0, 60, 166, 270, 332]) {
-      const box = { x, w: 68 }, men = places(0, 400, box, 8), to = round(0, 400, box, men);
-      assert.equal(to.length, 8);
-      men.forEach((m, i) => assert.equal(to[i].s, -m.s, `${x}: man ${i} comes out on the other side`));
+  test("a scene takes only a card that holds its cast: 188, 280 and 320 px cards go to the bottom edge", () => {
+    for (const w of [188, 280, 320]) assert.ok(w < CARD, `${w}`);
+    // on the narrowest card it takes, the eight find room beside the church wherever it stands
+    for (let x = 0; x <= CARD - 8 - 72; x += 4) assert.equal(pairs(0, CARD - 8, { x, w: 72 }, 8).length, 8, `${x}`);
+    // the man and a wagon beside the pile: clear of each other and of the pile, on the card, with room to roll;
+    // where the pile leaves no such room (null) the wagons come along the bottom edge
+    const half = 46, bottom = yard(8, 312, null, half);
+    assert.ok(bottom && (bottom.start - bottom.stop) * bottom.s >= ROLL, "the bottom edge of a 320 px screen");
+    let fit = 0;
+    for (let x = 0; x <= CARD - 8 - 72; x += 4) {
+      const box = { x, w: 72 }, Y = yard(0, CARD - 8, box, half);
+      if (!Y) continue;
+      fit++;
+      const { s, edge, stop, start } = Y, man = [edge + s * 12 - 12, edge + s * 12 + 12], wagon = (c) => [c - half, c + half];
+      assert.ok(man[0] >= box.x + box.w + 8 || man[1] <= box.x - 8, `${x}: the man on the pile`);
+      for (const c of [stop, start]) {
+        const [a, b] = wagon(c);
+        assert.ok(a >= 0 && b <= CARD - 8, `${x}: the wagon off the card at ${c}`);
+        assert.ok(b <= man[0] || a >= man[1], `${x}: the wagon on the man at ${c}`);
+      }
+      assert.ok((start - stop) * s >= ROLL, `${x}: rolls ${(start - stop) * s}`);
+    }
+    assert.ok(fit > 0);
+    // the demo: the pile at 157
+    assert.ok(yard(DEMO.l, DEMO.r, { x: 157, w: 72 }, half));
+  });
+  test("round the church: in behind one flank, out of the other, in the same order; all eight on the card again", () => {
+    const check = (l, r, box, swap) => {
+      const mid = box.x + box.w / 2, men = pairs(l, r, box, 8), to = round(l, r, box, men), tag = `${l}-${r} ${box.x}`;
+      assert.equal(men.length, 8, tag);
+      assert.equal(to.length, 8, tag);
+      if (swap) men.forEach((m, i) => assert.equal(to[i].s, -m.s, `${tag}: man ${i} comes out on the other side`));
       for (const s of [-1, 1]) {
         const file = men.map((m, i) => i).filter((i) => men[i].s === s).sort((i, j) => to[i].k - to[j].k);
         // the order out is the order in: the nearest to the church first
-        const dist = file.map((i) => Math.abs(men[i].x - (x + 34)));
-        assert.deepEqual(dist, [...dist].sort((a, b) => a - b), `${x} ${s}`);
-        const stay = file.filter((i) => !to[i].fade);
-        for (const i of stay) assert.ok(to[i].s < 0 ? to[i].x + 12 <= x - 8 && to[i].x - 12 >= 0 : to[i].x - 12 >= x + 76 && to[i].x + 12 <= 400, `${x}: ${to[i].x}`);
-        // the first out walks furthest, the faded ones at the card's end
-        const far = file.map((i) => Math.abs(to[i].x - (x + 34)));
-        assert.deepEqual(far, [...far].sort((a, b) => b - a), `${x} ${s}: ${far}`);
-        for (const i of file.filter((i) => to[i].fade)) assert.equal(to[i].x, to[i].s < 0 ? 0 : 400);
+        const dist = file.map((i) => Math.abs(men[i].x - mid));
+        assert.deepEqual(dist, [...dist].sort((a, b) => a - b), `${tag} ${s}`);
+        // the first out walks furthest
+        const far = file.map((i) => Math.abs(to[i].x - mid));
+        assert.deepEqual(far, [...far].sort((a, b) => b - a), `${tag} ${s}: ${far}`);
       }
-      const xs = to.filter((q) => !q.fade).map((q) => q.x);
-      assert.ok(xs.every((a, i) => xs.every((b, j) => i === j || Math.abs(a - b) >= PITCH)), `${x}: ${xs}`);
+      // every one on the card, clear of the church and of each other
+      for (const q of to) assert.ok(q.s < 0 ? q.x + 12 <= box.x - 8 + 4 && q.x - 12 >= l : q.x - 12 >= box.x + box.w + 8 - 4 && q.x + 12 <= r, `${tag}: ${q.x}`);
+      const xs = to.map((q) => q.x);
+      assert.ok(xs.every((a, i) => xs.every((b, j) => i === j || Math.abs(a - b) >= PITCH)), `${tag}: ${xs}`);
+    };
+    // the demo at 1280 and at 390 px: four and four, each side holds the other's four
+    for (const D of [DEMO, PHONE]) {
+      const men = pairs(D.l, D.r, D.church, 8);
+      assert.deepEqual([men.filter((m) => m.s < 0).length, men.filter((m) => m.s > 0).length], [4, 4]);
+      check(D.l, D.r, D.church, true);
     }
-    // the church in the middle: all eight find a place on the other side
-    assert.equal(round(0, 400, { x: 166, w: 68 }, places(0, 400, { x: 166, w: 68 }, 8)).filter((q) => q.fade).length, 0);
+    // the church anywhere on the narrowest card a scene takes, and on a wider one
+    for (const r of [CARD - 8, 400]) for (let x = 0; x <= r - 72; x += 6) check(0, r, { x, w: 72 }, false);
   });
-  test("the chain: one pitch from link to link, the late ones behind the last", () => {
+  test("the chain: one pitch from link to link once all walk, the late ones behind the last", () => {
     for (const d of [1, -1]) {
-      const line = lineUp(100, d, 5, 12);
-      // where each is once it has walked s px: standing ones at once, the others after their wait
-      const at = line.map((m) => m.x + d * (600 - m.wait));
-      for (let i = 1; i < at.length; i++) assert.equal((at[i - 1] - at[i]) * d, PITCH, `${d} ${i}`);
+      // one row, and two rows with the pile between them
+      for (const xs of [standRow(100 + d * 96, 100, d, 5), [...standRow(100 + d * 72, 100, d, 4), ...standRow(100 - d * 112, 0, d, 4)]]) {
+        const line = lineUp(xs, d, 12);
+        assert.ok(line.every((m) => m.wait >= 0) && line.slice(0, xs.length).some((m) => m.wait === 0));
+        // where each is once all have set off (walked past every wait)
+        const W = Math.max(...line.map((m) => m.wait)) + 10, at = line.map((m) => m.x + d * (W - m.wait));
+        for (let i = 1; i < at.length; i++) assert.equal((at[i - 1] - at[i]) * d, PITCH, `${d} ${i}`);
+        // nobody walks back, and the late ones come in at the last one's place
+        line.slice(xs.length).forEach((m) => assert.equal(m.x, xs[xs.length - 1]));
+      }
     }
+  });
+  test("the eight stand by the pile on the demo card: a row to the house, the rest beyond the pile", () => {
+    const pb = { x: 157, w: 72 }, xs = eightAt(DEMO.l, DEMO.r, pb, pb.x + pb.w + 20, 364, 1);
+    assert.equal(xs.length, 8, `${xs}`);
+    for (const x of xs) assert.ok((x + 12 <= pb.x - 8 || x - 12 >= pb.x + pb.w + 8) && x - 12 >= DEMO.l && x + 12 <= 364 - 8, `${x}`);
+    assert.ok(xs.every((a, i) => i === 0 || xs[i - 1] - a >= PITCH), `${xs}`);
+    // the same mirrored
+    const ys = eightAt(DEMO.l, DEMO.r, { x: 219, w: 72 }, 199, 84, -1);
+    assert.equal(ys.length, 8, `${ys}`);
+    assert.ok(ys.every((a, i) => i === 0 || a - ys[i - 1] >= PITCH), `${ys}`);
+    for (const x of ys) assert.ok((x + 12 <= 219 - 8 || x - 12 >= 219 + 72 + 8) && x + 12 <= DEMO.r && x - 12 >= 84 + 8, `${x}`);
   });
 });
 
@@ -113,6 +166,14 @@ describe("vloggeln-nl: sprites", () => {
     assert.equal(KIDS.red.length, 2);
     assert.equal(WAGON.length, 8);
     assert.deepEqual([PILE.length, CHURCH.length, HOUSE.length], [6, 4, 4]);
+  });
+  test("the church carries the plain cross on its tower, bare in the snow too", () => {
+    for (const f of CHURCH) {
+      assert.deepEqual(f.slice(0, CROSS).map((row) => row.slice(6, 9)), [".k.", "kkk", ".k."]);
+      assert.ok(f.slice(0, CROSS).every((row) => row.replace(/k/g, ".") === ".".repeat(row.length)), "nothing else above the roof");
+      assert.ok(/[Vn]/.test(f[CROSS].slice(7, 9)), "the roof right under it");
+    }
+    assert.ok(CHURCH.slice(2).every((f) => f.some((row) => row.includes("n"))), "snow on the roofs");
   });
   test("linked hands reach both edges of the sprite", () => {
     for (const f of [0, 1, 2, 3, F.hands]) assert.ok(PEOPLE.poaskearl[f][10 + TOP][0] === "s" && PEOPLE.poaskearl[f][10 + TOP][11] === "s", `frame ${f}`);

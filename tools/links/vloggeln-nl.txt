@@ -10,5 +10,3 @@ Morning, fog | vloggeln-nl:day,fog,morning,rising,6
 Dusk, windy | vloggeln-nl:day,windy,dusk,12
 Evening, rain: umbrellas | vloggeln-nl:day,rainy,night,rising:0,8
 Afternoon, hot | vloggeln-nl:day,sunny,afternoon,hot,29
-One row of cards under the strip (mock sections=4, tiles=2, stack=0; the browser test "one row" plays it): the chain on the bottom edge | vloggeln-nl:day,sunny,afternoon,14
-No cards (mock tiles=0; the browser test "no cards" plays it): the chain on the bottom edge | vloggeln-nl:day,sunny,afternoon,13

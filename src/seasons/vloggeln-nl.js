@@ -11,7 +11,7 @@ const VL_PAL = {
   ...PAL, C: "#cdb58c", q: "#a8906a", h: "#4a3526", H: "#2b1f18", // coat, its shade, hat, hat band
   B: "#a8553a", c: "#7d3e2c", V: "#4d5564", U: "#b98a6a", L: "#ffd98a", K: "#2b2b33", // brick, roofs, walls, windows
   m: "#6a4a2a", t: "#8b6238", p: "#c99a63", M: "#4a3320", E: "#ead3a4", // wood, a cut end
-  z: "#7a4b2b", Z: "#3a2416", G: "#3f7a4a", j: "#c7ccd4", // horse, cart
+  z: "#7a4b2b", Z: "#3a2416", G: "#3f7a4a", // horse, cart
   f: "#4f8a5b", i: "#7a4a78", x: "#b5623a", // jackets
 };
 
@@ -129,10 +129,13 @@ function pile(level) {
 }
 const piles = [0, 1, 2].map(pile);
 const PILE = [...piles, ...piles.map((r) => roofSnow(r, "mtMpE"))];
-// The church, 34 × 36: a tower with a pointed roof and a nave. Frames: unlit,
-// lit, then both with snow.
+// The church, 34 × 39: a tower with a pointed roof, the plain cross every
+// church carries on top of it (plainCross, three rows), and a nave. Frames:
+// unlit, lit, then both with snow on the roofs under the cross.
+const CROSS = 3;
 function church(lit) {
-  const g = grid(34, 36), [P, H] = pen(g), w = lit ? "L" : "K";
+  const g = grid(34, 36 + CROSS), [, h] = pen(g), w = lit ? "L" : "K", H = (a, b, y, ch) => h(a, b, y + CROSS, ch);
+  plainCross(g, 7, 0, "k");
   for (let y = 0; y <= 10; y++) H(7 - Math.round(y / 2), 8 + Math.round(y / 2), y, "V");
   for (let y = 11; y < 36; y++) H(3, 12, y, "U");
   for (const y of [14, 15, 16, 17]) H(6, 9, y, w);
@@ -142,7 +145,7 @@ function church(lit) {
   for (const x of [15, 21, 27]) for (let y = 26; y <= 31; y++) H(x, x + 2, y, w);
   return out(g);
 }
-const CHURCH = [church(false), church(true), roofSnow(church(false), "V"), roofSnow(church(true), "V")];
+const CHURCH = [church(false), church(true), roofSnow(church(false), "V", CROSS), roofSnow(church(true), "V", CROSS)];
 // A gable house with an open door, 22 × 30; frames as the church's.
 function house(lit) {
   const g = grid(22, 30), [, H] = pen(g);
@@ -195,44 +198,70 @@ function places(l, r, box, n, pitch = PITCH) {
   for (const { s, iv } of list) for (let k = 0; res.length < n && (k + 1) * pitch <= iv[1] - iv[0]; k++) res.push({ x: s < 0 ? iv[1] - pitch * (k + 0.5) : iv[0] + pitch * (k + 0.5), s });
   return res;
 }
+// The eight by the church: half on each side of it, from the church outwards,
+// where each side holds half (so that each half finds room on the other side
+// after the round); else as places() puts them.
+function pairs(l, r, box, n, pitch = PITCH) {
+  const z = sides(l, r, box), cap = (iv) => Math.floor((iv[1] - iv[0]) / pitch), h = Math.ceil(n / 2);
+  if (!box || cap(z.left) < h || cap(z.right) < h) return places(l, r, box, n, pitch);
+  const res = [];
+  for (let k = 0; res.length < n; k++) for (const s of [1, -1]) if (res.length < n && (s > 0 ? k < h : k < n - h)) res.push({ x: s < 0 ? z.left[1] - pitch * (k + 0.5) : z.right[0] + pitch * (k + 0.5), s });
+  return res;
+}
 // The round of the church (box): each of men [{ x, s }] goes in behind the
 // flank on its own side and comes out of the other, the file of each side in
-// the order it went in (the nearest to the church first). The first out
-// walks furthest: to a place on that side from the church outwards, or, where
-// no place is left for it there, on to the card's end (l or r), fading.
-// → per man { s (the side it comes out on), k (its place in its file), x, fade }.
+// the order it went in (the nearest to the church first); where a side
+// cannot take the file of the other, everyone comes back out of the flank it
+// went in at. The first out walks furthest: to a place from the church
+// outwards. → per man { s (the side it comes out on), k (its place in its
+// file), x }.
 function round(l, r, box, men, pitch = PITCH) {
-  const z = sides(l, r, box), mid = box.x + box.w / 2, res = [];
+  const z = sides(l, r, box), mid = box.x + box.w / 2, res = [], iv = (s) => (s < 0 ? z.left : z.right);
+  const cap = (s) => Math.floor((iv(s)[1] - iv(s)[0]) / pitch), count = (s) => men.filter((m) => m.s === s).length;
+  const swap = cap(-1) >= count(1) && cap(1) >= count(-1);
   for (const s of [-1, 1]) {
-    const t = -s, iv = t < 0 ? z.left : z.right, cap = Math.floor((iv[1] - iv[0]) / pitch);
+    const t = swap ? -s : s, v = iv(t);
     const file = men.map((m, i) => i).filter((i) => men[i].s === s).sort((i, j) => Math.abs(men[i].x - mid) - Math.abs(men[j].x - mid));
     file.forEach((i, j) => {
       const k = file.length - 1 - j;
-      res[i] = k < cap ? { s: t, k: j, x: t < 0 ? iv[1] - pitch * (k + 0.5) : iv[0] + pitch * (k + 0.5), fade: false } : { s: t, k: j, x: t < 0 ? l : r, fade: true };
+      res[i] = { s: t, k: j, x: t < 0 ? v[1] - pitch * (k + 0.5) : v[0] + pitch * (k + 0.5) };
     });
   }
   return res;
 }
-// The chain's line: k stand in a row from `start` in direction d (the leader
-// furthest), the rest come on behind at `start`, one pitch of walking apart.
-// → per member: { x, delay (s of walking, in px) }.
-function lineUp(start, d, k, n, pitch = PITCH) {
-  return Array.from({ length: n }, (_, i) => (i < k ? { x: start + d * pitch * (k - 1 - i), wait: 0 } : { x: start, wait: pitch * (i - k + 1) }));
+// The chain's line: the standing ones at xs (the leader first, each further
+// back against direction d: a row, or two rows with a gap, as on both sides
+// of the pile), the rest come on behind the last of them at its place. Each
+// waits so that, once all walk, they are one pitch apart (the front of a row
+// with a gap behind it waits for the back to close up).
+// → per member: { x, wait (px of walking before it sets off) }.
+function lineUp(xs, d, n, pitch = PITCH) {
+  const last = xs[xs.length - 1], list = Array.from({ length: n }, (_, i) => ({ x: i < xs.length ? xs[i] : last }));
+  // where each would be at walk 0 in one even line: the leader's place, a pitch back each
+  list.forEach((m, i) => { m.wait = d * (m.x - (xs[0] - d * pitch * i)); });
+  const lo = Math.min(...list.map((m) => m.wait));
+  list.forEach((m) => { m.wait -= lo; });
+  return list;
 }
+// A row of up to n from x0 against direction d (x0 the first, nearest the
+// way the chain goes), one pitch apart, its last no further than x1.
+const standRow = (x0, x1, d, n, pitch = PITCH) => Array.from({ length: Math.max(0, Math.min(n, Math.floor(((x0 - x1) * d) / pitch) + 1)) }, (_, i) => x0 - d * pitch * i);
 
 // ---- on the cards
 const phoneOf = () => innerWidth < 600;
 const legY = (c) => c.top - (c.cap ? 2 : 0);
 // The card the scene's figures stand on (its decorations go on the same
-// card): only from the platforms for characters; none (the bottom edge of the
-// screen) when there are none.
+// card): only from the platforms for characters, and only one that holds a
+// scene's whole cast (CARD px: the eight beside the church, the house or the
+// pile; the pile, the man and a wagon with room to roll); none (the bottom
+// edge of the screen) when there is none.
+const CARD = 340;
 function homeCard(run) {
-  const W = run.vl, all = DECOR.forPass(run.owner), kept = W.home && all.find((c) => c.el === W.home);
+  const W = run.vl, all = DECOR.forPass(run.owner), kept = W.home && all.find((c) => c.el === W.home && c.width >= CARD);
   if (kept) return kept;
-  const up = upperCards(all, 150), own = ownCard(run);
-  // a card wide enough for the eight beside a house or the pile, else any
-  const wide = up.filter((q) => q.width >= 340 && q.room >= 70 && q.el !== own);
-  const c = blankFirst(wide, { w: 300, up: 40 })[0] || pickCard(up, 150, { room: 64, own });
+  const up = upperCards(all, 150).filter((q) => q.width >= CARD), own = ownCard(run);
+  const wide = up.filter((q) => q.room >= 70 && q.el !== own);
+  const c = blankFirst(wide, { w: 300, up: 40 })[0] || pickCard(up, CARD, { room: 64, own });
   W.home = c ? c.el : null;
   return c;
 }
@@ -311,13 +340,13 @@ const centred = (G, n, pitch) => { const m = Math.min(n, Math.floor((G.r - G.l) 
 async function kerkgang(X) {
   const { run, p, S } = X, c = homeCard(run), G = ground(c);
   const box = c ? boxOf(decor(X, "kerk", c, S.church, houseFrame(p), { at: 0.5 })) : null;
-  const at = box ? places(G.l, G.r, box, EIGHT) : centred(G, EIGHT, PITCH + 2);
+  const at = box ? pairs(G.l, G.r, box, EIGHT) : centred(G, EIGHT, PITCH + 2);
   return stage(X, legOf(G), async (C) => {
     const M = at.map((q) => ({ ...q, a: figure(X, C, "poaskearl") }));
     const face = (m) => (box ? -m.s : 1);
     await $(Promise.all(M.map((m) => show(C, m.a, m.x, G.y, F.stand, face(m)))));
     const sing = async () => {
-      const notes = M.filter((m, i) => i % 3 === 1 && !m.gone).map((m) => {
+      const notes = M.filter((m, i) => i % 3 === 1).map((m) => {
         const img = run.wear(m.a.el, S.song, m.a.w - 8, 2 * TOP - 8, "song");
         run.fx(img, [{ opacity: 0 }, { opacity: 1 }, { opacity: 1 }, { opacity: 0 }], { duration: 2600, fill: "both" });
         return img;
@@ -337,10 +366,14 @@ async function kerkgang(X) {
     const flank = (s) => (s < 0 ? box.x + 6 : box.x + box.w - 6);
     const to = round(G.l, G.r, box, M);
     // into the flank on its side, all at once: the nearest gets there first,
-    // the others a pitch after each other; each fades as it gets there
+    // the others a pitch after each other; each fades over its last steps,
+    // going in behind the wall
+    const fade = (18 / speed) * 1000;
     await $(Promise.all(M.map(async (m) => {
-      await $(go(C, m.a, flank(m.s), speed));
-      return vanish(C, m.a, 250);
+      const dist = Math.abs(flank(m.s) - m.a.x), walk = go(C, m.a, flank(m.s), speed);
+      await $(C.wait(Math.max(0, (dist / speed) * 1000 - fade)));
+      await $(vanish(C, m.a, fade));
+      return walk;
     })));
     await $(C.wait(700));
     // out of the other flank, each file in the order it went in
@@ -349,44 +382,56 @@ async function kerkgang(X) {
       await $(C.wait(q.k * step));
       await $(show(C, m.a, flank(q.s), G.y, F.stand, q.s, 250));
       m.s = q.s;
-      if (!q.fade) {
-        await $(go(C, m.a, q.x, speed));
-        C.pose(m.a, F.stand, face(m));
-        return true;
-      }
-      // no place left on this side: on along it, fading out before the card's end
-      const walk = go(C, m.a, q.x, speed), fade = 30 / speed * 1000;
-      await $(C.wait(Math.max(0, Math.abs(q.x - flank(q.s)) / speed * 1000 - fade)));
-      await $(vanish(C, m.a, fade));
-      m.gone = true;
-      return walk;
+      await $(go(C, m.a, q.x, speed));
+      C.pose(m.a, F.stand, face(m));
+      return true;
     })));
     await $(sing());
-    return Promise.all(M.filter((m) => !m.gone).map((m) => vanish(C, m.a)));
+    return Promise.all(M.map((m) => vanish(C, m.a)));
   });
 }
 
 // Three wagons, one after another, each forked onto the pile.
+// Where the man and a wagon stand beside the pile (box) on [l, r]: the man
+// next to the pile on its wider side, the wagon 6 px past him, and the stretch
+// it rolls in on from the card's end (or, with no pile, from the right).
+// → { s, edge, stop, start }; null when the side cannot hold the man and a
+// wagon with ROLL px to roll (half: half the wagon's width).
+const ROLL = 40;
+function yard(l, r, box, half) {
+  const z = sides(l, r, box), s = box ? (z.right[1] - z.right[0] >= z.left[1] - z.left[0] ? 1 : -1) : 1;
+  const edge = box ? (s > 0 ? z.right[0] : z.left[1]) : (l + r) / 2 - 80;
+  const stop = edge + s * (24 + 6 + half), start = (s > 0 ? r : l) - s * half;
+  return (start - stop) * s >= ROLL ? { s, edge, stop, start } : null;
+}
 async function houtwagens(X) {
-  const { run, p, S, D } = X, c = homeCard(run), G = ground(c);
-  const d = c ? decor(X, "stapel", c, S.pile, p.pile + (p.snow ? 3 : 0), { at: 0.1 }) : null, box = boxOf(d);
-  const z = sides(G.l, G.r, box), s = box ? (z.right[1] - z.right[0] >= z.left[1] - z.left[0] ? 1 : -1) : 1;
-  const edge = box ? (s > 0 ? z.right[0] : z.left[1]) : (G.l + G.r) / 2 - 80, far = s > 0 ? G.r : G.l;
-  const clamp = (x) => Math.min(G.r - 30, Math.max(G.l + 30, x));
+  const { run, p, S, D } = X, half = S.wagon.w / 2;
+  let c = homeCard(run), G = ground(c);
+  let d = c ? decor(X, "stapel", c, S.pile, p.pile + (p.snow ? 3 : 0), { at: 0.1 }) : null, box = boxOf(d);
+  let Y = yard(G.l, G.r, box, half);
+  if (!Y) {
+    // the pile left no room on this card: the wagons come along the bottom edge
+    if (d) run.vl.want.delete("stapel");
+    c = null; G = ground(null); d = null; box = null;
+    Y = yard(G.l, G.r, null, half);
+  }
+  const { s, edge, stop, start } = Y;
   return stage(X, legOf(G), async (C) => {
     const man = figure(X, C, "a", "forker");
     await $(show(C, man, edge + s * 12, G.y, F.stand, s));
     const speed = 62 * p.pace;
     for (let i = 0; i < 3; i++) {
+      // in from the card's end, fading in as it rolls
       const w = C.actor(S.wagon, "wagon");
       w.el.style.opacity = "0";
-      const stop = clamp(edge + s * (28 + 46)), from = clamp(far - s * 46);
-      const start = (from - stop) * s > 20 ? from : stop;
-      await $(show(C, w, i ? start : stop + (start - stop) * 0.3, G.y, 1, -s, 400));
+      C.place(w, start, G.y, -s);
+      C.pose(w, 1, -s);
       C.cycle(w, 0, 4, (WHEEL / speed) * 1000, -s);
-      const x0 = w.x;
       w.x = stop;
-      await $(C.move(w.el, [C.at(w, x0, G.y), C.at(w, stop, G.y)], Math.max(300, (Math.abs(stop - x0) / speed) * 1000)));
+      await $(Promise.all([
+        C.move(w.el, [{ opacity: 0 }, { opacity: 1 }], 500),
+        C.move(w.el, [C.at(w, start, G.y), C.at(w, stop, G.y)], (Math.abs(start - stop) / speed) * 1000),
+      ]));
       C.pose(w, 1, -s);
       for (let k = 0; k < 2; k++) {
         C.pose(man, F.lift, s);
@@ -400,16 +445,32 @@ async function houtwagens(X) {
       if (X.D.st.wagons === undefined || i + 1 > X.D.st.wagons) diaryMark(D, "wagons", i + 1);
       if (d) fadeFrame(run, d, levelOf(D.st.wagons) + (p.snow ? 3 : 0));
       await $(C.wait(300));
+      // back the way it came, fading out over the last of it
       C.cycle(w, 4, 4, (WHEEL / speed) * 1000, s);
       w.x = start;
-      await $(C.move(w.el, [C.at(w, stop, G.y), C.at(w, start, G.y)], Math.max(300, (Math.abs(start - stop) / speed) * 1000)));
-      await $(vanish(C, w, 300));
+      const back = (Math.abs(start - stop) / speed) * 1000;
+      await $(Promise.all([
+        C.move(w.el, [C.at(w, stop, G.y), C.at(w, start, G.y)], back),
+        C.move(w.el, [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], back),
+      ]));
       w.el.remove();
     }
     return vanish(C, man);
   });
 }
 
+// Where the eight stand by the pile (pb, or null) on [l, r] before the chain
+// sets off in direction d: a row from `start` (the last, 8 px clear of the
+// pile) to its leader 8 px clear of `stop` (the house, or the card's end);
+// those it cannot hold stand on the far side of the pile, the first 8 px
+// clear of it, and close up as the chain sets off (lineUp). → their x, the
+// leader first.
+function eightAt(l, r, pb, start, stop, d) {
+  const room = Math.max(0, (stop - start) * d - 12 - 8);
+  const front = standRow(start + d * PITCH * Math.min(EIGHT - 1, Math.floor(room / PITCH)), start, d, EIGHT);
+  const back = pb ? standRow(d > 0 ? pb.x - 20 : pb.x + pb.w + 20, d > 0 ? l + 12 : r - 12, d, EIGHT - front.length) : [];
+  return [...front, ...back];
+}
 // The chain: the eight join hands by the pile and set off; townsfolk link on
 // behind; in at one door and, in the same order, out of the next.
 async function sliert(X) {
@@ -437,10 +498,8 @@ async function sliert(X) {
     const x0 = doorB.x + doorB.w / 2, x1 = x0 - passB.l > passB.r - x0 ? passB.l + 10 : passB.r - 10;
     B = { x0, x1, y: passB.y, d: Math.sign(x1 - x0) || 1 };
   }
-  // the standing row: its leader 8 px clear of the house (or the card's end)
   const stop = db ? (d > 0 ? db.x : db.x + db.w) : end;
-  const n = EIGHT + (phoneOf() ? 3 : 8), room = Math.max(0, (stop - start) * d - 12 - 8);
-  const k = Math.min(EIGHT, Math.max(1, Math.floor(room / PITCH) + 1)), line = lineUp(start, d, k, n);
+  const n = EIGHT + (phoneOf() ? 3 : 8), xs = eightAt(G.l, G.r, pb, start, stop, d), k = xs.length, line = lineUp(xs, d, n);
   const speed = SPEED * p.pace;
   return stage(X, legOf(G), async (C) => {
     const M = line.map((q, i) => ({ ...q, a: figure(X, C, i < EIGHT ? "poaskearl" : "abcd"[i % 4], i < EIGHT ? "poaskearl" : "townsfolk") }));
@@ -451,7 +510,9 @@ async function sliert(X) {
     M.slice(0, k).forEach((m) => C.pose(m.a, F.hands, d));
     await $(C.wait(1400));
     // one step for all: one speed, one pitch
-    M.forEach((m) => C.cycle(m.a, F.walk, 4, 560 / p.pace, d));
+    // (a standing one that waits for the others to close up steps off when they reach it)
+    const step = (m) => C.cycle(m.a, F.walk, 4, 560 / p.pace, d);
+    M.forEach((m, i) => (i < k && m.wait > 0 ? C.wait((m.wait / speed) * 1000).then((ok) => ok && step(m)) : step(m)));
     await $(Promise.all(M.map((m, i) => walkChain(C, run, m, i < k, { d, y: G.y, end, B, speed }))));
     return true;
   });
@@ -483,16 +544,18 @@ function walkChain(C, run, m, standing, o) {
 // side from the house outwards (any that do not fit there on the other), and
 // up to three families (FAM px each: a grown-up KID px left of the middle,
 // its child KID px right of it) where room is left, the other side first.
-// On a short card fewer of the eight stand there (four at least), so that
-// two families find room. → { xs, fx } (their middles).
+// All eight wherever a family finds room beside them (the scene's card is at
+// least CARD px); only on a shorter stretch fewer of the eight (four at
+// least), so that two families find room. → { xs, fx } (their middles).
 const FAM = 40, KID = 8;
 // A lifted child's feet over the ground: at its grown-up's head top (36 px
 // with the outline), its waist at the raised hands; HIGH: px a family needs
 // free above its card for the lifted child (to its top, outline included).
 const LIFT = 36, HIGH = LIFT + 28;
 function square(l, r, box) {
-  let best = null;
-  for (let n = EIGHT; n >= 4; n--) {
+  let best = squareOf(l, r, box, EIGHT);
+  if (best.xs.length === EIGHT && best.fx.length >= 1) return best;
+  for (let n = EIGHT - 1; n >= 4; n--) {
     const q = squareOf(l, r, box, n);
     if (!best || q.fx.length > best.fx.length) best = q;
     if (q.fx.length >= 2) break;
@@ -519,8 +582,8 @@ async function optillen(X) {
   const { run, p, S } = X, own = ownCard(run);
   // a card with room up to the card above for a lifted child, if any (a
   // wide one first); else the scene's own card, the lift as high
-  const roomy = upperCards(DECOR.forPass(run.owner), 150).filter((q) => q.el !== own && q.free >= HIGH && q.room >= HIGH);
-  const c = roomy.find((q) => q.width >= 300) || roomy[0] || homeCard(run), G = ground(c);
+  const roomy = upperCards(DECOR.forPass(run.owner), 150).filter((q) => q.el !== own && q.width >= CARD && q.free >= HIGH && q.room >= HIGH);
+  const c = roomy[0] || homeCard(run), G = ground(c);
   const box = c ? boxOf(decor(X, "plein-a", c, S.house, houseFrame(p), { at: 0.95 })) : null;
   const { xs, fx } = square(G.l, G.r, box);
   return stage(X, legOf(G), async (C) => {
@@ -591,7 +654,7 @@ async function play(run, ctx) {
   const D = diaryOf(run, "vlDate", {}), p = plan(ctx, D.st);
   const before = W.want;
   W.want = new Set();
-  const X = { run, ctx, p, D, S: sprites(), look: LOOKS.of(ctx) };
+  const X = { run, p, D, S: sprites(), look: LOOKS.of(ctx) };
   // what the last scene stood on the cards stays until this one has asked for its own
   if (W.scene === p.scene) before.forEach((id) => W.want.add(id));
   W.scene = p.scene;
@@ -616,5 +679,5 @@ defineSeason({
     actor: { name: "a man at the head of the chain", select: '[data-sf-actor="poaskearl"]' },
     decor: { name: "the wood pile", id: "stapel", min: 1 },
   },
-  internals: { ART, VL_PAL, F, TOP, PEOPLE, KIDS, WAGON, PILE, CHURCH, HOUSE, SCENES, PITCH, FAM, KID, LIFT, plan, sides, places, round, lineUp, square, levelOf },
+  internals: { ART, VL_PAL, F, TOP, PEOPLE, KIDS, WAGON, PILE, CHURCH, HOUSE, SCENES, PITCH, FAM, KID, LIFT, CARD, CROSS, ROLL, plan, sides, places, pairs, round, lineUp, standRow, eightAt, square, yard, levelOf },
 });
