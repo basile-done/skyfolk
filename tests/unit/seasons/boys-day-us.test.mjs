@@ -130,4 +130,26 @@ describe("the sprites", () => {
       assert.ok(P.slots[2] + 2 * (I.CARP[2].h + 2) < 2 * P.h, "the lowest streams clear of the card");
     }
   });
+  test("hanging, each carp's head and eye show above the next one down (painted over it), dry and wet", () => {
+    // rows of a frame that hold pixel ch, or any pixel; on the screen a
+    // sprite row r is 2 px at 2 * (r + 1) from its top (one outline row)
+    const rows = (fr, ch) => fr.map((r, y) => (ch ? r.includes(ch) : /[^.]/.test(r)) ? y : -1).filter((y) => y >= 0);
+    for (const [name, P] of Object.entries(I.POLES)) for (const f of [I.HANG, I.WET]) for (let i = 0; i < 2; i++) {
+      const eye = P.slots[i] + 2 * (Math.max(...rows(I.ART[`carp${i}`].frames[f], "k")) + 2);
+      const next = P.slots[i + 1] + 2 * Math.min(...rows(I.ART[`carp${i + 1}`].frames[f]));
+      assert.ok(eye <= next, `${name} frame ${f}: carp ${i}'s eye ends at ${eye}, carp ${i + 1} starts at ${next}`);
+    }
+  });
+  test("every figure has its eye on the face in every frame, looking up too, and the dark glasses lie on it", () => {
+    for (const k of ["father", "mother", "elder", "little"]) I.ART[k].frames.forEach((fr, i) => {
+      const eyes = [];
+      fr.slice(0, 5).forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "k") eyes.push([x, y]); }));
+      assert.equal(eyes.length, 1, `${k} ${i}`);
+      const [x, y] = eyes[0];
+      assert.equal(fr[y][x - 1], "s", `${k} ${i}: skin beside the eye`);
+      const sh = I.ART[`${k}Shades`].frames[i];
+      assert.equal(sh[y + 1][x + 1], "k", `${k} ${i}: the glasses on the eye`);
+      sh.forEach((r, Y) => [...r].forEach((ch, X) => { if (ch === "k") assert.ok("sk".includes(fr[Y - 1][X - 1]), `${k} ${i}: glasses at ${X - 1},${Y - 1} on the face`); }));
+    });
+  });
 });

@@ -26,7 +26,9 @@ function person(h, torso, long) {
     V(3, 2, long ? 7 : 3, "H");
     if (long) V(2, 3, 7, "H");
     for (let y = 2; y <= 4; y++) Hl(4, y === 4 ? 7 : 8, y, "s");
-    P(7, up ? 1 : 2, "k"); if (up) P(8, 1, "s");
+    // the eye; looking up, it moves to the front of the face and the brow
+    // above it shows skin
+    P(up ? 8 : 7, 2, "k"); if (up) P(8, 1, "s");
     for (let y = 5; y < legTop; y++) Hl(3, 8, y, "T");
     const legs = f < 4 ? STRIDE[f] : f === F.jump ? [2, 7] : f >= F.carry ? STRIDE[f === F.carry ? 0 : 2] : [3, 6];
     for (const x of legs) { for (let y = legTop; y < h - 1; y++) Hl(x, x + 1, y, y < legTop + 2 ? "J" : "s"); Hl(x, x + 2, h - 1, "k"); }
@@ -47,8 +49,8 @@ const PEOPLE = {
   elder: { frames: person(15, 5), pal: { ...BD_PAL, T: "#f2c230", J: "#4a5a7a" } },
   little: { frames: person(13, 4), pal: { ...BD_PAL, T: "#7ac4ee", J: "#8a5a3a" } },
 };
-// dark glasses: the eye row (higher when looking up)
-const eyeRow = (f, i) => [i === F.up ? 1 : 2, 5, 8];
+// dark glasses: on the eye row, which is the same in every frame
+const eyeRow = () => [2, 5, 8];
 
 // ---- the carp: mouth at the pole (left), tail away; frames 0 hang, 1 half
 // lifted, 2–3 stream (a ripple), 4 hang wet
@@ -166,7 +168,9 @@ const restOf = (wind) => (wind === "wet" ? WET : wind === "out" || wind === "har
 function paintPole(run, S, el, D) {
   const P = D.short ? POLES.short : POLES.long, sp = D.short ? S.poleShort : S.poleLong, H = sp.h;
   let carps = "";
-  for (let i = D.n - 1; i >= 0; i--) {
+  // the father's carp first, each smaller one over it, so every head shows
+  // down the pole when they hang
+  for (let i = 0; i < D.n; i++) {
     const c = S[`carp${i}`], y = P.slots[i];
     carps += `<div class="bd-carp" data-k="${i}" style="position:absolute;left:6px;top:${y}px;width:${c.w}px;height:${c.h}px;transform-origin:2px ${CARP[i].h}px">${frameHtml(c, D.k[i], 0, 0)}${D.snow ? frameHtml(S[`carpSnow${i}`], D.k[i], 0, 0) : ""}</div>`;
   }
@@ -193,7 +197,9 @@ function standPole(run, S, st, P) {
   const own = ownCard(run), fits = (room) => pass.filter((c) => c.room >= room && c.width >= 190 && c.el !== own);
   const list = fits(96).length ? fits(96) : fits(80), short = !fits(96).length;
   const kept = list.find((c) => c.el === st.card);
-  const card = kept || pickCard(list.filter((c) => c.width >= 230), 230, { own }) || pickCard(list, 190, { own });
+  // cards with a blank band over them first (the pole's height and more)
+  const room = short ? 80 : 96;
+  const card = kept || pickCard(list.filter((c) => c.width >= 230), 230, { own, room }) || pickCard(list, 190, { own, room });
   if (card) {
     // a pole that will be tipped declares its reach when it is made; one
     // made without it (earlier in the window) is not tipped
@@ -339,7 +345,9 @@ async function gather(X, names) {
 }
 // The two boys' carp go from the basket (its box on the screen, from) to
 // their tie points on the pole tipped by tip degrees: each starts at the
-// basket and slides to its place in the pole's own (turned, mirrored) frame.
+// basket and slides to its place in the pole's own (turned, mirrored) frame,
+// the elder's first, the younger's when it is on (it waits at the basket).
+const HAND_MS = 1600, HAND_GAP = 2000;
 function handUp(X, from, tip) {
   const { B, run } = X, P = B.data.short ? POLES.short : POLES.long, H = B.H, s = B.data.s;
   const boxEl = B.d ? firstBox(B.d)?.el : B.fixed;
@@ -356,7 +364,7 @@ function handUp(X, from, tip) {
       dx = vx * cs + vy * sn;
       dy = -vx * sn + vy * cs;
     }
-    for (const part of el.children) run.fx(part, [{ transform: `translate(${Math.round(dx)}px,${Math.round(dy)}px)` }, { transform: "none" }], { duration: 1200, easing: "ease-out" });
+    for (const part of el.children) run.fx(part, [{ transform: `translate(${Math.round(dx)}px,${Math.round(dy)}px)` }, { transform: "none" }], { duration: HAND_MS, delay: (i - 1) * HAND_GAP, easing: "ease-out", fill: "backwards" });
   }
 }
 const look = (X, list, f) => { for (const a of list) X.C.pose(a, a.holding ? F.hold : f, -X.G.fam); };
@@ -388,8 +396,9 @@ const SCENES = {
     look(X, list, F.stand);
     await goOff(X, list);
   },
-  // the morning: the pole tipped away, the boys' carp handed up from the
-  // mother's basket to their tie points, the pole raised again
+  // the morning: the family by the pole with only the father's carp, the
+  // pole tipped away, the boys' carp handed up from the mother's basket to
+  // their tie points one after the other, the pole raised again
   raise: async (X) => {
     const { C, B, D, run, S } = X, list = await gather(X, castOf("raise", X.seats));
     const [dad] = list, mum = list.find((a) => a.who === "mother");
@@ -407,6 +416,7 @@ const SCENES = {
       repaint(B, run, S);
     };
     try {
+      await $(C.wait(1500));
       if (tip) await turn(0, TIP, 1700);
       await $(C.wait(400));
       // where the basket is now, before the carp leave it
@@ -416,7 +426,7 @@ const SCENES = {
       if (mum.basket) setFrame(mum.basket, S.basket, 1);
       diaryMark(D, "raised");
       handUp(X, from, tip ? TIP : 0);
-      await $(C.wait(1700));
+      await $(C.wait(HAND_GAP + HAND_MS + 300));
       if (tip) await turn(TIP, 0, 2000);
     } finally {
       if (B.data.tip) { B.data.tip = 0; repaint(B, run, S); }

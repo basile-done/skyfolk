@@ -45,7 +45,7 @@ describe("Boys' Day", () => {
     await until(p, () => __seen("father").length === 1 && __carp().length === 1, null, 20000);
     assert.equal(await p.evaluate(() => __seen().length), 1);
     assert.equal(await p.evaluate(() => __seen("father")[0].querySelectorAll('[data-look="lantern"]').length), 1);
-    assert.equal(await p.evaluate(() => !!__pole().querySelector(".bd-basket")), false);
+    assert.equal(await p.evaluate(() => !!__pole().querySelector('[data-look="basket"]')), false);
     await until(p, () => __frames()[0] >= 2, null, 20000);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
 
@@ -124,6 +124,8 @@ describe("Boys' Day", () => {
     await install(p);
     await until(p, () => __seen().length >= 2 && __carp().length === 3, null, 20000);
     assert.deepEqual(await p.evaluate(() => __frames()), [4, 4, 4]);
+    // the smaller carp painted over the larger, so each head shows down the pole
+    assert.deepEqual(await p.evaluate(() => __carp().map((c) => +c.dataset.k)), [0, 1, 2]);
     assert.ok(await p.evaluate(() => __seen().every((a) => a.querySelector('[data-look="umbrella"]'))));
   }, { mode: "window", cfg: at("afternoon", { condition: "rainy" }), timeout: 90000 });
 

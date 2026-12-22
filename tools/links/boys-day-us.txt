@@ -1,6 +1,6 @@
 small hours: the father with a lantern, his carp alone on the pole, filling and swimming | boys-day-us:day,clear-night,night,rising,mild,20
-dawn: the basket with two folded carp at the pole's foot, the mother and the elder boy | boys-day-us:day,sunny,dawn,rising,20
-morning: the pole tipped, the two carp tied on, raised; the family watches the three swim | boys-day-us:day,sunny,morning,24
+dawn: the mother brings the basket with two folded carp to the pole, the elder boy with her | boys-day-us:day,sunny,dawn,rising,20
+morning: the family by the one-carp pole; tipped where there is room, the elder's carp goes up, then the younger's; the three swim | boys-day-us:day,sunny,morning,24
 morning, windy: the three carp streaming straight out | boys-day-us:day,windy,morning,24
 afternoon: the mother hands a leaf-wrapped rice cake to each boy under the swimming carp | boys-day-us:day,partlycloudy,afternoon,26
 afternoon, rain: the carp hang heavy and drip, umbrellas | boys-day-us:day,rainy,afternoon,21
@@ -10,4 +10,3 @@ morning, fog: the carp hang, one stirs at a time | boys-day-us:day,fog,morning,1
 morning, snow: snow on heads and on the carp | boys-day-us:day,snowy,morning,freezing,-3
 afternoon, hot: dark glasses | boys-day-us:day,sunny,afternoon,hot,34
 dusk, storm: umbrellas, the carp stream hard | boys-day-us:day,lightning-rainy,dusk,18
-5 May, no cards (mock tiles=0; the browser test "no cards" plays it): the pole and the family on the bottom edge | boys-day-us:day,sunny,dusk
