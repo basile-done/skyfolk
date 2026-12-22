@@ -764,23 +764,21 @@ function actor(C, run, ctx, name, as = name, fit = FIT) {
 // up in rain (wet), a hand on the hat in wind (hat).
 const rest = (p, wet, hat) => (wet && p.wet ? FR.offer : hat && p.windy ? FR.head : FR.stand);
 const gang = (p, wet, hat) => (wet && p.wet ? FR.brolly : hat && p.windy ? FR.windy : FR.walk);
+// The bandaš's actor name, in the form the self-test descriptor looks for.
+const BANDAS = { name: "bandas" };
 // A figure changes its sheet (the wreath on his hat, the straw in her hair).
 function become(C, a, name) {
   C.swap(a, sprites()[name]);
   a.kind = name;
 }
-// Put a where it starts (faded out) and fade it in.
-function appear(C, a, x, y, d, f = FR.stand) {
-  C.place(a, x, y, d);
-  C.pose(a, f, d);
-  return C.move(a.el, [{ ...C.at(a, x, y), opacity: 0 }, { ...C.at(a, x, y), opacity: 1 }], 500);
-}
+// a fades in where it starts: at (x, y), in frame f, facing d.
+const arrive = (C, a, x, y, d, f = FR.stand) => routeStepIn({ C }, a, x, d, 500, y, f);
 const vanish = (C, ...list) => Promise.all(list.filter(Boolean).map((a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], 500))).then((r) => r.every(Boolean));
 const both = (...list) => Promise.all(list).then((r) => r.every(Boolean));
 // A thing of the scene at the foot of the screen, where it cannot be a decoration.
 async function thing(C, run, ctx, name, x, y, f = 0, d = 1) {
   const a = actor(C, run, ctx, name);
-  await $(appear(C, a, x, y, d, f));
+  await $(arrive(C, a, x, y, d, f));
   return a;
 }
 // Walk to x over ms, facing d (also backwards), the legs stepping from frame
@@ -824,7 +822,7 @@ async function plait(run, ctx, p) {
       if (p.wet) props.push(await thing(C, run, ctx, "hut", x, L.y));
     }
     const g = actor(C, run, ctx, "bandasica", "girl", BUSY), from = Math.min(hi - 6, x + (p.wet ? 70 : 130)); // in rain clear of the stooks
-    await $(appear(C, g, from, L.y, -1));
+    await $(arrive(C, g, from, L.y, -1));
     await $(walkTo(C, g, x));
     C.pose(g, FR.held, -1);
     let w = null;
@@ -868,7 +866,7 @@ async function cooling(run, ctx, p) {
     // she comes on the side of the table away from the peg
     const side = qx > cx ? -1 : 1, beside = cx + side * 50, from = side > 0 ? Math.min(hi - 6, cx + 130) : Math.max(lo + 6, cx - 130);
     const g = actor(C, run, ctx, "bandasica", "girl");
-    await $(appear(C, g, from, L.y, -side, rest(p, true)));
+    await $(arrive(C, g, from, L.y, -side, rest(p, true)));
     await $(walkTo(C, g, beside, 46, gang(p, true), rest(p, true)));
     C.pose(g, rest(p, true), -side);
     if (p.hot && hung) glint(run, hung, RING_AT);
@@ -897,7 +895,7 @@ async function cooling(run, ctx, p) {
 // horses: both fade in. d: the way they face. → { rig, tree }
 async function resting(C, run, ctx, p, x, y, d, as) {
   const tree = p.hot ? actor(C, run, ctx, "tree") : null, rig = actor(C, run, ctx, p.wet ? "rigWaitHood" : "rigWait", as);
-  await $(both(tree ? appear(C, tree, x + d * TREE_AT, y, d, 0) : true, appear(C, rig, x, y, d, 5)));
+  await $(both(tree ? arrive(C, tree, x + d * TREE_AT, y, d, 0) : true, arrive(C, rig, x, y, d, 5)));
   return { rig, tree };
 }
 // Before dawn: the carriage and pair wait, the horses' heads low; a man with
@@ -913,7 +911,7 @@ async function stable(run, ctx, p) {
     // the lantern hangs from the hand he holds out before him
     pin(man, S.lantern, 25, 30, 0, "lantern");
     run.glow(man.el.fl, 90, 32, 38);
-    await $(appear(C, man, hi - 8, L.y, -1, FR.held));
+    await $(arrive(C, man, hi - 8, L.y, -1, FR.held));
     await $(walkTo(C, man, Math.min(hi - 8, rx + half + 20), 46, FR.carry, FR.held));
     // the near horse lifts its head to him and lowers it again
     C.pose(rig, 4, 1);
@@ -943,7 +941,7 @@ async function peg(run, ctx, p) {
       hung = props[1].el.fl;
     }
     const g = actor(C, run, ctx, "bandasica", "girl"), from = Math.min(hi - 6, x + 200);
-    await $(appear(C, g, from, L.y, -1, rest(p, true)));
+    await $(arrive(C, g, from, L.y, -1, rest(p, true)));
     await $(walkTo(C, g, Math.min(x + 38, hi - 10), 40, gang(p, true), rest(p, true)));
     await $(C.wait(900));
     if (!p.wet) C.pose(g, FR.reach, -1); // in rain that hand holds the umbrella
@@ -968,12 +966,12 @@ async function wreath(run, ctx, p) {
   await onGround(run, G, async (C) => {
     let mid = G.mid, arc = null;
     if (p.wet) { if (G.el) mid = (spot(run.dz.arcade) || { x: mid }).x; else arc = await thing(C, run, ctx, "arcade", mid, L.y); }
-    const him = actor(C, run, ctx, "bandas", "bandas", BUSY), her = actor(C, run, ctx, "bandasica", "bandasica", BUSY);
-    await $(appear(C, him, Math.max(lo + 14, mid - 60), L.y, 1));
+    const him = actor(C, run, ctx, "bandas", BANDAS.name, BUSY), her = actor(C, run, ctx, "bandasica", "bandasica", BUSY);
+    await $(arrive(C, him, Math.max(lo + 14, mid - 60), L.y, 1));
     await $(walkTo(C, him, mid - 15));
     const start = Math.min(hi - 8, mid + 90);
     let w = pin(her, S.wreath, 22, 20, 3);
-    await $(appear(C, her, start, L.y, -1, FR.held));
+    await $(arrive(C, her, start, L.y, -1, FR.held));
     await $(walkTo(C, her, mid + 15, 42, FR.carry, FR.held));
     // he bends his head (a hand holds the hat down in wind)
     C.pose(him, p.windy ? FR.head : FR.bow, 1);
@@ -1022,7 +1020,7 @@ async function wreath(run, ctx, p) {
 // heat a carriage first waits in a tree's shade and is gone before they come.
 // [who, how far behind the front, its name]: a clear body's width between the
 // horses and whoever walks before them.
-const TRAIN = [["bandasicaStraw", 0, "bandasica"], ["bandasBoth", 32, "bandas"], ["rig", 168, "rig"], ["womanA", 272, "guest"], ["manB", 304, "guest"], ["rig", 440, "rig"], ["womanB", 544, "guest"], ["manA", 576, "guest"]];
+const TRAIN = [["bandasicaStraw", 0, "bandasica"], ["bandasBoth", 32, BANDAS.name], ["rig", 168, "rig"], ["womanA", 272, "guest"], ["manB", 304, "guest"], ["rig", 440, "rig"], ["womanB", 544, "guest"], ["manA", 576, "guest"]];
 async function procession(run, ctx, p) {
   if (!(await run.settle(1500))) return;
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, d = run.dzSide, speed = 66 * k;
@@ -1059,7 +1057,7 @@ async function frontTable(C, run, ctx, p, t, loaf, lone) {
   const look = (on) => tableFrame(on, p.wet, p.windy ? 1 : 0);
   a.show = (on) => { const f = look(on); a.el.dataset.table = on ? (p.wet ? "covered" : "loaf") : "empty"; C.pose(a, p.windy ? { from: f, n: 2, ms: BILLOW } : f, 1); };
   if (lone && p.lit) a.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(TABLE_LAMP.size, a.w / 2, a.h - TABLE_LAMP.up, { opacity: TABLE_LAMP.opacity }));
-  if (lone) await $(appear(C, a, t.x, t.y - 2, 1, look(loaf)));
+  if (lone) await $(arrive(C, a, t.x, t.y - 2, 1, look(loaf)));
   else C.place(a, t.x, t.y - 2, 1);
   a.show(loaf);
   return a;
@@ -1090,7 +1088,7 @@ async function handing(run, ctx, p) {
     const start = d > 0 ? Math.max(lo + HALF + 6, cx - 170) : Math.min(hi - HALF - 6, cx + 170);
     // he always on the left, she on the right, the loaf between; the table is
     // drawn in front of them, the loaf in front of all
-    const him = actor(C, run, ctx, "bandasBoth", "bandas", BUSY), her = actor(C, run, ctx, "bandasicaStraw", "bandasica", BUSY);
+    const him = actor(C, run, ctx, "bandasBoth", BANDAS.name, BUSY), her = actor(C, run, ctx, "bandasicaStraw", "bandasica", BUSY);
     front = await frontTable(C, run, ctx, p, t, false, !table);
     lay(true);
     const loaf = actor(C, run, ctx, "loaf"), lf = p.wet ? 1 : 0;
@@ -1107,7 +1105,7 @@ async function handing(run, ctx, p) {
       loaf.y = y;
       return both(C.move(loaf.el, [C.at(loaf, loaf.x, y0), C.at(loaf, loaf.x, y)], ms), C.wait(ms / 2).then((ok) => { if (ok) pair(f); return ok; }));
     };
-    await $(both(appear(C, him, start - HALF, L.y, 1, FR.held), appear(C, her, start + HALF, L.y, -1, FR.held), appear(C, loaf, start, L.y - CARRY_UP, 1, lf)));
+    await $(both(arrive(C, him, start - HALF, L.y, 1, FR.held), arrive(C, her, start + HALF, L.y, -1, FR.held), arrive(C, loaf, start, L.y - CARRY_UP, 1, lf)));
     await $(C.wait(400));
     // they stop short of the table and hold it out, high between them
     const before = d > 0 ? Math.max(start, cx - 100) : Math.min(start, cx + 100);
@@ -1160,15 +1158,15 @@ async function kolo(run, ctx, p) {
     ring.el.style.opacity = "0";
     C.place(ring, mid, L.y + 2, 1);
     C.pose(ring, 0, 1);
-    await $(appear(C, gap, mid, L.y + 2, 1, 0));
+    await $(arrive(C, gap, mid, L.y + 2, 1, 0));
     // one looks on, on the side she does not come from
     let man = null;
     if (hi - mid > S.kolo.w / 2 + 24) {
       man = actor(C, run, ctx, "manB", "man");
-      await $(appear(C, man, mid + S.kolo.w / 2 + 18, L.y, -1, rest(p, true, true)));
+      await $(arrive(C, man, mid + S.kolo.w / 2 + 18, L.y, -1, rest(p, true, true)));
     }
     const lead = actor(C, run, ctx, "bandasicaStraw", "bandasica", BUSY), from = Math.max(lo + 8, mid - 150);
-    await $(appear(C, lead, from, L.y, 1));
+    await $(arrive(C, lead, from, L.y, 1));
     await $(walkTo(C, lead, mid, 46));
     // she is in her place: from here the ring is drawn with her in it
     const inRing = (on) => { ring.el.style.opacity = on ? "1" : "0"; for (const a of [gap, lead]) a.el.style.opacity = on ? "0" : "1"; };
