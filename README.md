@@ -1,15 +1,26 @@
 # Skyfolk
 
-Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
-behind the whole dashboard: the colours and the animated layers (clouds, rain,
-snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 136 small pixel-art shows
-play on the dashboard cards themselves: presents by the tree at Christmas,
-the ball dropping at New Year, trick-or-treating at Halloween, the egg hunt
-at Easter. Characters walk on the card tops, jump from card to card and
-leave things behind. There are seven calendars of holidays, national and
-regional ones, plus a snowman for snowy days and fireflies for clear, mild
-nights without a holiday. More calendars are planned.
+**A living sky behind your Home Assistant dashboard, and little pixel-art
+people who celebrate the holidays on top of your cards.**
+
+[![Open your Home Assistant and show Skyfolk in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=basile-done&repository=skyfolk&category=plugin)
+
+Skyfolk is in the Home Assistant Marketplace, free and open source. New
+here? Go to the [Quick start](#quick-start).
+
+<p align="center"><img src="docs/images/christmas-night.webp" width="100%" alt="Christmas night in the snow on a desktop dashboard: snow falls over snow-capped cards, the sleigh crosses the top of the view, a tree and gifts stand on a card, the porch camera shows the night"></p>
+
+- **The sky is your real weather.** Clouds, rain, snow, fog, stars and storms
+  follow your weather entity, the temperature and the time of day.
+- **Holidays come to life.** Around holidays, 136 small pixel-art shows
+  play on the dashboard cards: presents by the tree at Christmas, the ball
+  dropping at New Year, trick-or-treating at Halloween, the egg hunt at
+  Easter. There is also a snowman for snowy days, and fireflies for clear,
+  mild nights.
+- **Your cards keep working.** Characters walk along the card tops and jump
+  from card to card, but every tap still reaches the card underneath.
+- **You choose the holidays.** Follow one calendar or several, and switch off
+  any show you do not want.
 
 | Calendar | Holiday shows | Regional shows |
 | --- | --- | --- |
@@ -21,91 +32,123 @@ nights without a holiday. More calendars are planned.
 | Portugal (`portugal`) | 21 | 12 |
 | Serbia (`serbia`) | 11 | 2 |
 
+<details>
+<summary>How the table counts</summary>
+
 "Holiday shows" counts every holiday of the calendar, national and
 regional; "Regional shows" is how many of them are customs of one region
 or community (every one is listed under [The shows](#the-shows)). The
 lantern walk of Martinstag is in both the German and the Dutch calendar,
 and Serbia's Ramazanski bajram is listed twice, by the Novi Pazar and the
 Belgrade calendar, with one show. Any show of any calendar can be turned
-on, wherever you live.
+on, wherever you live. More calendars are planned.
 
-<p align="center"><img src="docs/images/christmas-night.webp" width="100%" alt="Christmas night in the snow on a desktop dashboard: snow falls over snow-capped cards, the sleigh crosses the top of the view, a tree and gifts stand on a card, the porch camera shows the night"></p>
+</details>
 
 ## Quick start
 
-> **Installed it? Nothing shows until you add the cards to a dashboard.**
-> Installing only puts the files in place. The steps below take about a
-> minute, all in Home Assistant's dashboard editor.
+You need Home Assistant 2026.11 or later and an administrator account. There
+is no YAML to write.
 
-1. **Install** from the Marketplace: **Settings → Marketplace → Add from
-   link**, enter `https://github.com/basile-done/skyfolk`, open
-   **Skyfolk**, select **Install**, then reload the browser. (A manual
-   install and the details are under [Install](#install).)
-2. **Open your dashboard for editing:** select the pencil (**Edit
-   dashboard**) in the upper-right corner. If Home Assistant made the
-   dashboard for you, it asks you to **Take control** first: accept.
-3. **Add the Skyfolk card:** select **Add card**, type **Skyfolk** in the
-   search box and pick **Skyfolk**. Put it at the top of the view; it takes
-   the full width by itself and paints the sky behind the whole view. On
-   the dashboard the card itself is the slim weather strip at the top. A
-   background image set in the view's own settings hides the sky: see
-   [A view's background image hides the sky](#a-views-background-image-hides-the-sky).
-4. **Set Skyfolk up:** while the dashboard is still in edit mode, select
-   **Edit** on the Skyfolk card (the weather strip). Its settings open (if
-   YAML appears instead of the form, select **Show visual editor**). Pick
-   your weather entity, add a calendar (its national and regional
-   holidays), tick or untick single holidays, and try any show with its ▶
-   button.
-5. **Save**, then **Done**. To change the settings later, edit the
-   Skyfolk card again. Every setting lives in the Skyfolk card.
-6. **Optional: add the "what's on today" card.** Select **Add card**
-   again, type **Skyfolk** and pick **Skyfolk: what's on today**. Place it
-   anywhere on the same view. It names today's show and, tapped, tells what
-   each one is about. It has no settings of its own: its editor only says
-   where the Skyfolk card is.
+> **Installing is only half of it.** Nothing changes on your screen until you
+> add the Skyfolk card to a dashboard (steps 2 and 3).
 
-A new Skyfolk card follows the calendar of your home (the country set in
-Home Assistant's **Settings → System → General**) when Skyfolk has one, until you choose
-calendars in its editor; a change to the calendars or the holidays there
-writes them down. A card
-set up before 0.3.1 with holidays ticked or unticked in its YAML but no
-calendars written keeps Romania's. Where Skyfolk has no calendar for the
-home, none is followed: no
-holiday plays, the everyday shows still come with their weather, and the
-Skyfolk card's editor and the "what's on today" card say there is no
-calendar for your country yet ("No calendar for Congo - Kinshasa yet", the
-name in your language; "No calendar for this home yet" when no country is
-known). Any other calendar can still be followed: add it
-in the Skyfolk card's editor. If the
-weather strip says "No weather entity", see
-[Requirements](#requirements). Everything else is optional; every option
-is under [Configuration](#configuration).
+### 1. Install Skyfolk
 
-**Dashboards kept in YAML** have no card editor in Home Assistant: see
-[Setup for YAML dashboards](#setup-for-yaml-dashboards) at the end.
+1. In Home Assistant, open **Settings → Marketplace**. The first time, it
+   shows a warning about community projects that you have to accept.
+2. Search for **Skyfolk** and open it. (The button at the top of this page
+   takes you to the same place.)
+3. Select **Install**, then **Install** again to confirm.
+4. Reload your browser. If Home Assistant asks for a restart under
+   **Settings → System → Repairs**, do that first.
 
-## Requirements
+### 2. Open a dashboard you can edit
 
-- **Home Assistant 2026.11 or later.**
-- **The Sun integration** (`sun.sun`): its elevation sets the time of day
-  (night, dawn, morning, afternoon, dusk) and the date of the shows, which
-  changes at the sun's lowest point. Most installs have it; if yours does
-  not, add it under **Settings → Devices & services → Add integration →
-  Sun**. Without it (or while it is unavailable) the card works out the
-  sun's position in the browser from the home's location (**Settings →
-  System → General**). With no location set there (none, or 0, 0), the
-  sky follows a fixed day, the same everywhere: sunrise at 07:00, sunset
-  at 19:00 on the browser's clock (dawn from about 06:30, dusk until about
-  19:30, the day of the shows changing at 01:00), with or without the Sun
-  integration, which then works its sun out for 0° N 0° E instead of the
-  home; set the location under **Settings → System → General** for the
-  real one.
-- **A weather entity** (any `weather.*`, for example from the Met.no or
-  Open-Meteo integration: **Settings → Devices & services → Add
-  integration**). Without one the card plays a clear sky and its strip says
-  "No weather entity".
+The **Overview** that Home Assistant opens with cannot hold added cards, from
+Skyfolk or anyone else. Use a dashboard of your own:
 
-The visual editor warns when the sun entity is missing, unavailable or unknown, and when the weather entity is missing (none at all, or the one you set).
+- **You already have one:** open it and go to step 3.
+- **You want to start empty:** open **Settings → Dashboards → Add
+  dashboard**, choose **New dashboard from scratch**, give it a title and
+  select **Create**.
+- **You want Home Assistant to fill it with your devices first:** choose
+  **Overview (Legacy)** in that same dialog. Open the new dashboard, select
+  **Edit dashboard** (the pencil), then **⋮ → Take control**, and confirm. From
+  then on that dashboard is yours to edit, and Home Assistant no longer adds
+  new devices to it by itself. This cannot be undone, but you can always
+  create another one.
+
+### 3. Add the Skyfolk card
+
+1. On your dashboard, select **Edit dashboard** (the pencil at the top right;
+   on a phone it may be in the **⋮** menu).
+2. Select **Add card** and switch to the **By card** tab first (the tab it
+   opens on, **By entity**, only finds devices). Search for **Skyfolk** and
+   pick **Skyfolk**.
+3. Choose your weather entity and the holiday calendars you like. The ▶
+   button next to a holiday lets you try its show: in the preview beside the
+   settings or, on a phone, on the dashboard once you close the dialog.
+4. Select **Save**. A new card may land at the bottom: move it to the top of
+   the page. Then select **Done**.
+
+The card itself is only a slim weather strip, as wide as the section or
+column it sits in. The sky fills the whole page
+behind your other cards, and the shows play on top of those cards, so
+Skyfolk looks best on a page that has a few.
+
+### 4. Optional: add "what's on today"
+
+Add a second card the same way: **Skyfolk: what's on today**. It names
+today's show, and a tap tells the story behind the holiday. Place it anywhere
+on the same page. It has no settings of its own.
+
+### Changing something later
+
+Select **Edit dashboard**, then **Edit** on the weather strip. All of
+Skyfolk's settings are there. If you see YAML instead of a form, select
+**Show visual editor**.
+
+## Something not right?
+
+| What you see | What to do |
+| --- | --- |
+| Nothing changed after installing | Installing only adds the files. Add the card to a dashboard: [step 2](#2-open-a-dashboard-you-can-edit) and [step 3](#3-add-the-skyfolk-card). |
+| There is no **Add card** button | You are probably on the automatic **Overview**. Use a dashboard of your own: [step 2](#2-open-a-dashboard-you-can-edit). |
+| Searching for Skyfolk says "No entity matches your search" | You are on the **By entity** tab. Switch to **By card** and search again. |
+| Skyfolk is not under **By card** | Reload the browser. In the phone app, close the app fully and open it again. |
+| The strip says "No weather entity" | Add a weather integration, such as Met.no, under **Settings → Devices & services**, then pick it in the card's settings. |
+| The strip is there but no sky | The page has a background image that covers it: [what to do](#a-views-background-image-hides-the-sky). |
+| The sky is there but no characters | There may be no holiday today: try one with ▶ in the card's settings. If ▶ works but shows never play by themselves, your device is probably set to reduce motion or turn animations off, and Skyfolk respects that. The card's settings say so when it is the case. |
+| No calendar for your country | Pick any other calendar in the card's settings. More are planned. |
+| You want the shows without the sky | Switch off **Sky and weather** in the card's settings. |
+| You want the sky without the shows | Switch the shows off in the card's settings. |
+
+Still stuck? [Open an issue](https://github.com/basile-done/skyfolk/issues)
+and say which Home Assistant version and which browser or device you use.
+
+**Updating:** new versions appear under **Settings → Updates**. Install the
+update, then reload the browser.
+
+**Removing:** delete the Skyfolk cards from your dashboards, then open
+Skyfolk in the Marketplace and select **⋮ → Uninstall**.
+
+## Pictures
+
+<p align="center"><img src="docs/images/sf-ilie-storm.webp" width="100%" alt="A summer thunderstorm on the Outside view: rain over the sky and the cards while Sf. Ilie's chariot of fire crosses the dashboard"></p>
+
+<p align="center">
+  <img src="docs/images/phone-koningsdag.png" width="32%" alt="King's Day on a phone: a street market in orange on the card tops">
+  <img src="docs/images/phone-halloween.png" width="32%" alt="Halloween at dusk on a phone: children in costume go from jack-o'-lantern to jack-o'-lantern">
+  <img src="docs/images/phone-martinstag.webp" width="32%" alt="Martinstag night on a phone: St Martin on the white horse leads the lantern walk across the cards, a goose in front">
+</p>
+
+<p align="center">
+  <img src="docs/images/new-year-midnight.png" width="49%" alt="New Year's Eve at midnight: neighbours in paper hats on a card top by the lit ball, a firework bursting over the next card">
+  <img src="docs/images/junii-ride.png" width="49%" alt="The Junii of Brașov ride past a small gate along the card tops, a banner at their head">
+</p>
+
+The pictures come from the project's demo dashboard (an invented home with drawn camera pictures), at 1920×1080 on a desktop and 390×844 on a phone; the moving ones are short loops.
 
 ## What you see
 
@@ -163,21 +206,6 @@ to that line offers the two ways out:
      Assistant then shows the picture in full).
   5. Select **Save**, then **Done**.
 
-<p align="center"><img src="docs/images/sf-ilie-storm.webp" width="100%" alt="A summer thunderstorm on the Outside view: rain over the sky and the cards while Sf. Ilie's chariot of fire crosses the dashboard"></p>
-
-<p align="center">
-  <img src="docs/images/phone-koningsdag.png" width="32%" alt="King's Day on a phone: a street market in orange on the card tops">
-  <img src="docs/images/phone-halloween.png" width="32%" alt="Halloween at dusk on a phone: children in costume go from jack-o'-lantern to jack-o'-lantern">
-  <img src="docs/images/phone-martinstag.webp" width="32%" alt="Martinstag night on a phone: St Martin on the white horse leads the lantern walk across the cards, a goose in front">
-</p>
-
-<p align="center">
-  <img src="docs/images/new-year-midnight.png" width="49%" alt="New Year's Eve at midnight: neighbours in paper hats on a card top by the lit ball, a firework bursting over the next card">
-  <img src="docs/images/junii-ride.png" width="49%" alt="The Junii of Brașov ride past a small gate along the card tops, a banner at their head">
-</p>
-
-The pictures come from the project's demo dashboard (an invented home with drawn camera pictures), at 1920×1080 on a desktop and 390×844 on a phone; the moving ones are short loops.
-
 ## What makes it different
 
 - **The cards are the stage.** Characters use your dashboard's cards as
@@ -192,46 +220,46 @@ The pictures come from the project's demo dashboard (an invented home with drawn
   sunglasses in the heat, a slip on ice. The aim is that every show works in
   every weather, in either hemisphere; a few gaps remain (see Known limits).
 
+## Requirements
+
+- **Home Assistant 2026.11 or later.**
+- **The Sun integration** (`sun.sun`): its elevation sets the time of day
+  (night, dawn, morning, afternoon, dusk) and the date of the shows, which
+  changes at the sun's lowest point. Most installs have it; if yours does
+  not, add it under **Settings → Devices & services → Add integration →
+  Sun**. Without it (or while it is unavailable) the card works out the
+  sun's position in the browser from the home's location (**Settings →
+  System → General**). With no location set there (none, or 0, 0), the
+  sky follows a fixed day, the same everywhere: sunrise at 07:00, sunset
+  at 19:00 on the browser's clock (dawn from about 06:30, dusk until about
+  19:30, the day of the shows changing at 01:00), with or without the Sun
+  integration, which then works its sun out for 0° N 0° E instead of the
+  home; set the location under **Settings → System → General** for the
+  real one.
+- **A weather entity** (any `weather.*`, for example from the Met.no or
+  Open-Meteo integration: **Settings → Devices & services → Add
+  integration**). Without one the card plays a clear sky and its strip says
+  "No weather entity".
+
+The visual editor warns when the sun entity is missing, unavailable or unknown, and when the weather entity is missing (none at all, or the one you set).
+
 ## Install
 
-Skyfolk is a set of JavaScript files that live together in one folder: the
-card itself, `skyfolk.js`, loaded as a dashboard resource; one file per
-calendar, `skyfolk-calendar-<calendar>.js`, the dates and facts of that
-calendar's holidays, which the card loads from its own folder when it
-follows that calendar (and all of them when you open the visual editor);
-one file per show, `skyfolk-show-<id>.js`, which the card loads from its
-own folder when that show is due; a few `skyfolk-helpers-<name>.js` files, shared pieces that
-only some shows use, loaded once with the first show that needs one;
-`skyfolk-editor.js`, the visual editor, loaded only when you
-open the card's editor; `skyfolk-today.js`, the optional "what's on today"
-card, loaded only where that card is placed; `skyfolk-about-<id>.js` files,
-the text that card shows about each show, loaded only when you open it on
-the show's day (or open that holiday's row in the visual editor); and `skyfolk-selftest.js`, loaded only when you run
-the live self-test. Install every `.js` file of a release, always all of them
-together: the card plays no show from a file of another version.
+Most people only need the [Quick start](#quick-start). This section has the
+details, and the manual way.
 
-### From the Marketplace (custom repository)
+### From the Marketplace
 
-Needs Home Assistant 2026.11 or later, where the Marketplace is built in, and
-an administrator account.
-
-1. In Home Assistant, open **Settings → Marketplace**, select **Add from
-   link** (upper-right corner), enter `https://github.com/basile-done/skyfolk`
-   under **GitHub link** and select **Add**. The first time, the Marketplace
-   asks you to connect GitHub; custom repositories need that connection.
-2. Open **Skyfolk** and select **Install**. The Marketplace puts every
-   file of the release into `www/community/skyfolk/` (from 2026.12 it takes
-   them in one download, the release's `skyfolk.zip`) and adds the dashboard
-   resource `/local/community/skyfolk/skyfolk.js` for you, with a version
-   tag that changes on every update.
-3. Reload the browser, then add the card to a dashboard (below).
+Follow the [Quick start](#quick-start). Skyfolk is in the default catalog, so
+there is no link to add and no GitHub account to connect. The Marketplace puts
+every file of the release into `www/community/skyfolk/` (from 2026.12 it takes
+them in one download, the release's `skyfolk.zip`) and adds the dashboard
+resource `/local/community/skyfolk/skyfolk.js` for you, with a version tag
+that changes on every update. Updates need nothing more than a browser reload.
 
 If you manage dashboard resources in YAML, the Marketplace cannot add the
 resource itself: the install dialog shows the entry to add to your
 configuration (type `module`).
-
-Updates from the Marketplace need nothing more: it takes every file of the
-new release and changes the version tag itself.
 
 ### Manual
 
@@ -258,10 +286,33 @@ copy every `.js` file of the release next to your existing `skyfolk.js` (in
 
 The Marketplace adds its own version tag; for a manual install bump `?v=`.
 
+### The files
+
+Skyfolk is a set of JavaScript files that live together in one folder: the
+card itself, `skyfolk.js`, loaded as a dashboard resource; one file per
+calendar, `skyfolk-calendar-<calendar>.js`, the dates and facts of that
+calendar's holidays, which the card loads from its own folder when it
+follows that calendar (and all of them when you open the visual editor);
+one file per show, `skyfolk-show-<id>.js`, which the card loads from its
+own folder when that show is due; a few `skyfolk-helpers-<name>.js` files, shared pieces that
+only some shows use, loaded once with the first show that needs one;
+`skyfolk-editor.js`, the visual editor, loaded only when you
+open the card's editor; `skyfolk-today.js`, the optional "what's on today"
+card, loaded only where that card is placed; `skyfolk-about-<id>.js` files,
+the text that card shows about each show, loaded only when you open it on
+the show's day (or open that holiday's row in the visual editor); and `skyfolk-selftest.js`, loaded only when you run
+the live self-test. Install every `.js` file of a release, always all of them
+together: the card plays no show from a file of another version.
+
 ## Configuration
 
-Add the card at the top of a view, full width (it asks for the full width
-itself). The minimal configuration:
+Everything here is optional, and nearly all of it can be set in the card's
+editor without YAML. Dashboards kept in YAML files have no card editor: see
+[Setup for YAML dashboards](#setup-for-yaml-dashboards).
+
+Add the card at the top of a view. In a sections view it fills the width of
+its section; in the older column layout it is one column wide. The sky fills
+the whole view either way. The minimal configuration:
 
 ```yaml
 type: custom:skyfolk-card
@@ -284,6 +335,19 @@ reduced motion). The editor only hands its own card's settings to Home
 Assistant's dialog; Home Assistant saves them when you select Save. The editor writes only what
 differs from the defaults; options it has no control for (`bands`,
 `preview`) are kept and listed under "Advanced".
+
+**Which calendar a new card follows.** It follows the calendar of your home
+(the country set in Home Assistant's **Settings → System → General**) when
+Skyfolk has one, until you choose calendars in its editor; a change to the
+calendars or the holidays there writes them down. A card set up before 0.3.1 with holidays ticked or unticked in its YAML but no
+calendars written keeps Romania's. Where Skyfolk has no calendar for the
+home, none is followed: no
+holiday plays, the everyday shows still come with their weather, and the
+Skyfolk card's editor and the "what's on today" card say there is no
+calendar for your country yet ("No calendar for Congo - Kinshasa yet", the
+name in your language; "No calendar for this home yet" when no country is
+known). Any other calendar can still be followed: add it
+in the Skyfolk card's editor.
 
 **The cards.** The release has two cards, both in the card picker:
 
@@ -370,6 +434,9 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 
 **Netherlands** (`netherlands`):
 
+<details>
+<summary>Show the list</summary>
+
 | Id | Show | When |
 | --- | --- | --- |
 | `driekoningen-nl` | Driekoningen zingen (Noord-Brabant): three children in paper crowns behind a star go from door to door with a rommelpot, then sing for a jury and its egg cakes, one with the bean | 6 Jan |
@@ -393,7 +460,12 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `kerst-nl` | Kerst: the Christmas box from work, the long family dinner on the first day, visits on the second, the tree carried out afterwards | 24–28 Dec (days 25–26 Dec) |
 | `oud-en-nieuw-nl` | Oud en Nieuw: the queue at the oliebollen stall, the plate on the table, the clock striking twelve, the New Year's dive into the sea | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
 
+</details>
+
 **Germany** (`germany`; the regional shows name their region):
+
+<details>
+<summary>Show the list</summary>
 
 | Id | Show | When |
 | --- | --- | --- |
@@ -423,7 +495,12 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `rummelpottlaufen-de` | Rummelpottlaufen (Schleswig-Holstein and Lower Saxony): masked children go from door to door, growl the Rummelpott, sing, and are thanked with sweets | 31 Dec, at dusk and at night only |
 | `silvester-de` | Silvester: lucky charms set out, doughnuts with one filled with mustard, metal pouring, glasses raised and small fireworks at midnight, a quiet first of January | 31 Dec – 1 Jan |
 
+</details>
+
 **United States** (`usa`):
+
+<details>
+<summary>Show the list</summary>
 
 | Id | Show | When |
 | --- | --- | --- |
@@ -458,11 +535,16 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `christmas-us` | Christmas: baking, house lights on at dusk, stockings by the fireplace, cookies and milk for Santa, presents by the tree in the morning | 23–25 Dec (day 25 Dec) |
 | `new-year-us` | New Year: a crowd in winter coats watches the ball slide down its pole, paper hats, horns, confetti and fireworks at midnight | 31 Dec – 1 Jan |
 
+</details>
+
 **Romania** (`romania`). Until
 0.3.0 these ids had no `-ro` (`christmas` for Crăciun, `paste`, `rusalii`,
 …); the old ids still work wherever you give an id (`shows:`, `seasons:`,
 `seasonal_preview`, preview links), and the visual editor writes the new
 ones when you save.
+
+<details>
+<summary>Show the list</summary>
 
 | Id | Show | When |
 | --- | --- | --- |
@@ -493,7 +575,12 @@ ones when you save.
 | `sf-ilie-ro` | Sfântul Ilie: bees and hives, a fire chariot across the sky with a dark driver, the first honey | 18–22 Jul (day 20 Jul) |
 | `sf-maria-ro` | Sfânta Maria and Navy Day: pilgrims with lanterns walk to a small white monastery and set candles by its gate, flag bunting, a brig with sailors | 13–17 Aug (day 15 Aug) |
 
+</details>
+
 **France** (`france`):
+
+<details>
+<summary>Show the list</summary>
 
 | Id | Show | When |
 | --- | --- | --- |
@@ -506,7 +593,12 @@ ones when you save.
 | `noel-fr` | Noël: an Advent window a day, the long supper of the 24th ending with the bûche, shoes by the tree filled by Père Noël with his basket on his back | 22–26 Dec (days 24–25 Dec) |
 | `jour-de-l-an-fr` | Jour de l'An: mistletoe over the door, the long supper and the kiss at midnight, the postal worker's calendar and good wishes in the street | 31 Dec – 2 Jan (days 31 Dec – 1 Jan) |
 
+</details>
+
 **Portugal** (`portugal`; the regional shows name their region):
+
+<details>
+<summary>Show the list</summary>
 
 | Id | Show | When |
 | --- | --- | --- |
@@ -532,7 +624,12 @@ ones when you save.
 | `a-festa-pt` | A Festa (Madeira): music on the church steps before dawn, the market stall, the stepped nativity, visits with a covered dish | 22–28 Dec (days 24–26 Dec) |
 | `passagem-de-ano-pt` | Passagem de Ano: the twelve raisins at the twelve strokes, the step into the year with the right foot, a few soft rockets | 31 Dec – 1 Jan |
 
+</details>
+
 **Serbia** (`serbia`):
+
+<details>
+<summary>Show the list</summary>
 
 | Id | Show | When |
 | --- | --- | --- |
@@ -548,12 +645,19 @@ ones when you save.
 | `ramazanski-bajram-novi-pazar-rs` | Ramazanski bajram, Novi Pazar calendar (Muslim communities): the rugs aired, the baklava, children coming for bajramluk, guests at the table | The two days before and the three days from 1 Shawwal (it moves through the year) |
 | `ramazanski-bajram-beograd-rs` | Ramazanski bajram, Belgrade calendar (Muslim communities): the same show, listed by the Belgrade calendar | The two days before and the three days from 1 Shawwal |
 
+</details>
+
 **Everyday shows:**
+
+<details>
+<summary>Show the list</summary>
 
 | Id | Show | When |
 | --- | --- | --- |
 | `snowman` | A snowman, built step by step on a card | While it snows on a date without a holiday |
 | `fireflies` | Fireflies, and a cat that watches them | On a clear or partly cloudy night that feels warmer than 16 °C, on a date without a holiday |
+
+</details>
 
 ## The host stays idle
 
