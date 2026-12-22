@@ -1,14 +1,15 @@
 // Flama del Canigó: its dates (two days before 23 June, 23 and 24 June), a
 // scene for every part and phase, the weather's choices, the way up the path
 // and the relay's hand-overs, and the art: clear ground between the ring and
-// the fire, no red, the path on the mountain, one bearer from gate to top.
+// the fire, no red, the path on the mountain, one bearer from gate to top, the
+// mist over the summit; and what a thing the scene can do without may cover.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const ID = "flamme-du-canigou-fr";
 const S = T.season(ID), I = S.internals;
-const { ART, FC_PAL, PATH, HEAD, PEOPLE, FIRE_X, FIRE_Y, FIRE_FOOT, FIRES, HAND, topAt, plan, pathFrames, handOvers } = I;
+const { ART, FC_PAL, PATH, HEAD, PEOPLE, FIRE_X, FIRE_Y, FIRE_FOOT, FIRES, HAND, topAt, plan, pathFrames, handOvers, coversInk } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const base = { family: "clear", band: "mild", condition: "sunny", rising: null, temperature: 20 };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk", "night"];
@@ -44,13 +45,14 @@ describe(`${ID}: the story`, () => {
     assert.deepEqual(day("day", { dayIndex: 0 }), ["summit", "light", "relay", "relay", "tower", "bonfire"]);
     assert.deepEqual(day("day", { dayIndex: 1 }), ["embers", "herbs", "herbs", "home", "home", "window"]);
   });
-  test("the flame comes through every weather: a cape, a cupped hand, a small late fire", () => {
+  test("the flame comes through every weather: a cape, a cupped hand, a shoulder to the wind, a small late fire", () => {
     const p = (o) => plan({ ...base, part: "day", phase: "night", dayIndex: 0, ...o });
     const dry = p({}), rain = p({ family: "rain", condition: "rainy" }), windy = p({ condition: "windy" });
     assert.deepEqual([dry.cape, dry.shield, dry.small, dry.late], [false, false, false, 0]);
     assert.deepEqual([rain.cape, rain.shield, rain.small], [true, true, true]);
     assert.ok(rain.late > 0);
-    assert.deepEqual([windy.cape, windy.shield], [false, true]);
+    assert.deepEqual([windy.cape, windy.shield, windy.brace], [false, true, true]);
+    assert.deepEqual([dry.brace, rain.brace, p({ family: "storm", condition: "lightning-rainy" }).brace], [false, false, true]);
     assert.equal(p({ family: "fog" }).mist, true);
     assert.equal(p({ family: "snow" }).snow, true);
     assert.equal(p({ band: "hot" }).shimmer, true);
@@ -97,18 +99,19 @@ describe(`${ID}: the art`, () => {
       }
     }
   });
-  test("no red in any colour drawn, so no red and yellow stripes", () => {
+  test("no red in any colour drawn, nor red-orange but in the tower's brick: no red and yellow stripes", () => {
     const hsv = (hex) => {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), v = Math.max(r, g, b), c = v - Math.min(r, g, b);
       const h = !c ? 0 : v === r ? ((g - b) / c) * 60 : v === g ? 120 + ((b - r) / c) * 60 : 240 + ((r - g) / c) * 60;
       return [(h + 360) % 360, v ? c / v : 0, v / 255];
     };
-    // (brick is a dull brown-red of hue 13 and up; the outline and the darks are below the brightness)
-    const red = (hex) => { const [h, s, v] = hsv(hex); return (h <= 11 || h >= 345) && s > 0.45 && v > 0.35; };
-    assert.ok(red("#d63a33") && red("#8e2320") && red("#c8102e"), "the test knows red");
+    // up to orange-red (skin, hair, wood and flame are of hue 27 and up; the darks are below the brightness)
+    const red = (hex) => { const [h, s, v] = hsv(hex); return (h <= 24 || h >= 345) && s > 0.35 && v > 0.35; };
+    const BRICK = { tower: "BmI", runAWindow: "m", runBWindow: "m" }; // (the wall behind the window)
+    for (const c of ["#d63a33", "#8e2320", "#c8102e", "#c8421e", "#e0562a"]) assert.ok(red(c), `the test knows ${c}`);
     for (const [name, a] of Object.entries(ART)) {
       const pal = { ...FC_PAL, ...a.pal };
-      for (const ch of new Set(a.frames.flat().join(""))) if (ch !== ".") assert.ok(!red(pal[ch]), `${name}: ${ch} ${pal[ch]}`);
+      for (const ch of new Set(a.frames.flat().join(""))) if (ch !== "." && !(BRICK[name] || "").includes(ch)) assert.ok(!red(pal[ch]), `${name}: ${ch} ${pal[ch]}`);
     }
     for (const c of Object.values(PEOPLE)) for (const k of ["H", "J", "P"]) assert.ok(!red(c[k]));
   });
@@ -139,17 +142,39 @@ describe(`${ID}: the art`, () => {
     assert.equal(n.length, 4);
     assert.ok(n.every((v, i) => !i || v > n[i - 1]), n.join());
   });
-  test("the mist keeps to the mountain's outline, in no straight bars", () => {
-    rows("mist")[0].forEach((r, y) => {
-      [...r].forEach((ch, x) => { if (ch !== ".") assert.ok(y - HEAD >= topAt(x) - 1, `${x},${y}`); });
-      assert.ok(!/[^.]{24}/.test(r), `row ${y}`);
-    });
+  test("the mist lies over the summit and the whole heap, and lower down keeps to the mountain's outline", () => {
+    const m = rows("mist")[0], full = rows("heap")[3], left = 39, top = HEAD + 8 - full.length + 1;
+    full.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") assert.notEqual(m[top + y][left + x], ".", `heap ${x},${y}`); }));
+    m.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== "." && y > HEAD + 12) assert.ok(y - HEAD >= topAt(x) - 1, `${x},${y}`); }));
+    // rounded banks, no bars and no chequer: every pixel has a neighbour beside it
+    assert.ok(new Set(m.slice(0, HEAD + 12).map((r) => r.replace(/\./g, "").length)).size > 6, "a rounded bank");
+    for (const r of m) assert.ok(!/(^|\.)[^.](?=\.|$)/.test(r), r);
   });
   test("the fire's states: laid without flame, flames, a smaller wet fire, embers", () => {
     const lit = (f) => f.join("").replace(/[^EF]/g, "").length;
     assert.equal(lit(FIRES[0]), 0);
     assert.ok(lit(FIRES[1]) > lit(FIRES[3]) && lit(FIRES[3]) > 0);
     assert.ok(lit(FIRES[5]) > 0);
+  });
+  test("the embers are burnt low: a flat mound, one lick of flame, no fire", () => {
+    const high = FIRES[5].filter((r) => /[^.]/.test(r)).length, licks = FIRES[5][FIRE_FOOT - 3].replace(/\./g, "");
+    assert.ok(high <= 4, `${high} rows`);
+    assert.equal(licks, "E");
+    assert.ok(!FIRES[5].join("").includes("F"), "no bright flame");
+  });
+  test("in the wind every runner bends, the head further forward than the feet, the lantern hand where it was", () => {
+    const left = (r) => r.search(/[^.]/);
+    for (const k of ["runA", "runB", "runC"]) {
+      const calm = rows(`${k}Hold`), wind = rows(`${k}Wind`);
+      assert.equal(wind.length, calm.length);
+      assert.ok(left(wind[6][0]) >= left(calm[6][0]) + 3, k);
+      assert.equal(wind[6][18], calm[6][18], `${k}: the feet`);
+      assert.equal(wind[6][6][16], calm[6][6][16], `${k}: the hand`);
+    }
+  });
+  test("a small figure in rain has a cape over the lantern", () => {
+    const has = (n) => rows(n).every((f) => f.join("").includes("Z"));
+    assert.ok(has("miniCape") && !has("mini") && rows("miniCape")[0].join("").includes("F"));
   });
   test("the path climbs from the foot to the summit, on the mountain", () => {
     assert.equal(PATH[0][1], 45);
@@ -160,5 +185,17 @@ describe(`${ID}: the art`, () => {
     for (const n of ["lantern", "mini", "runAWindow", "runBWindow", "runBTop"]) assert.ok(rows(n)[0].join("").includes("F"), n);
     const ribbons = rows("bundle").map((f) => [...new Set(f.join(""))].find((c) => "unteqp".includes(c)));
     assert.ok(new Set(ribbons).size >= 4);
+  });
+});
+
+describe(`${ID}: what a thing beside the scene may cover`, () => {
+  const at = (ink) => ({ left: 0, l: 0, r: 300, width: 300, top: 400, room: 300, free: 0, ink });
+  const wall = (k) => [{ l: 0, r: 300, t: 300, b: 330, k }];
+  test("no text and no control; a picture or a graph at worst", () => {
+    assert.equal(coversInk(at([]), "mountain", 172, 124), false);
+    assert.equal(coversInk(at(wall(1)), "mountain", 172, 124), true, "a slider");
+    assert.equal(coversInk(at(wall(0.3)), "mountain", 172, 124), false, "a graph");
+    assert.equal(coversInk(at([{ l: 0, r: 100, t: 300, b: 330, k: 1 }]), "mountain", 172, 124), false, "it slides off a button");
+    assert.equal(coversInk(at(null), "mountain", 172, 124), true, "not known what is drawn: only an empty gap will do");
   });
 });

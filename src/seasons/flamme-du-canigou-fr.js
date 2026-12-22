@@ -24,13 +24,15 @@ const FC_PAL = {
 // A figure, facing right, 18 × 19. arm: "down" | "out" (the hand that holds
 // the lantern, at (16, 6)) | "both" (both arms reaching to it) | "carry" (a
 // load in the arms) | "up". legs [back, front]: how far each foot is out.
+// brace: bent into the wind, the near shoulder up before the chin.
 function figure(c, o) {
-  const g = grid(18, 19), [P, H] = pen(g), x = o.lean || 0;
+  const g = grid(18, 19), [P, H] = pen(g), x = o.brace ? 3 : o.lean || 0;
   H(4 + x, 8 + x, 0, "H"); H(3 + x, 9 + x, 1, "H"); P(3 + x, 2, "H"); P(3 + x, 3, "H"); P(3 + x, 4, "H");
   if (c.long) { P(3 + x, 5, "H"); P(3 + x, 6, "H"); P(2 + x, 3, "H"); P(2 + x, 4, "H"); P(2 + x, 5, "H"); }
   H(4 + x, 8 + x, 2, "s"); H(4 + x, 8 + x, 3, "s"); H(4 + x, 8 + x, 4, "s"); H(5 + x, 7 + x, 5, "s");
   P(5 + x, 3, "k"); P(7 + x, 3, "k");
-  for (let y = 6; y <= 11; y++) H(4 + x, 8 + x, y, "J");
+  for (let y = 6; y <= 11; y++) { const w = o.brace ? 3 - ((y - 6) >> 1) : x; H(4 + w, 8 + w, y, "J"); }
+  if (o.brace) { H(7 + x, 9 + x, 5, "J"); H(6 + x, 9 + x, 6, "J"); }
   H(4, 8, 12, "P");
   const [a, b] = o.legs || [0, 0];
   for (let y = 13; y <= 17; y++) {
@@ -51,10 +53,10 @@ function figure(c, o) {
 }
 const STEPS = [[-3, 3], [-1, 1], [1, -1], [0, 0]];
 // Frames: 0-3 walk, 4 jump, 5 slip, 6 stand, 7 a hand raised.
-const framesOf = (c, arm, lean = 0) => [
-  ...STEPS.map((legs) => figure(c, { legs, arm, lean })), figure(c, { legs: [-3, 3], arm: arm === "out" ? "out" : "up" }),
-  figure(c, { legs: [-3, 3], arm: arm === "out" ? "out" : "up" }),
-  figure(c, { arm }), figure(c, { arm: arm === "out" ? "both" : "up" }),
+const framesOf = (c, arm, lean = 0, brace = false) => [
+  ...STEPS.map((legs) => figure(c, { legs, arm, lean, brace })), figure(c, { legs: [-3, 3], arm: arm === "out" ? "out" : "up", brace }),
+  figure(c, { legs: [-3, 3], arm: arm === "out" ? "out" : "up", brace }),
+  figure(c, { arm, brace }), figure(c, { arm: arm === "out" ? "both" : "up", brace }),
 ];
 const PEOPLE = {
   runA: { H: PAL.a, J: PAL.u, P: PAL.k }, runB: { H: PAL.k, J: PAL.e, P: PAL.k, long: true },
@@ -62,7 +64,7 @@ const PEOPLE = {
   walkB: { H: PAL.k, J: PAL.w, P: PAL.u, long: true }, walkC: { H: "#9a9a9a", J: PAL.v, P: PAL.a },
 };
 const palOf = (c) => ({ ...FC_PAL, H: c.H, J: c.J, P: c.P });
-const BASE = framesOf({}, "down"), BASE_LONG = framesOf({ long: true }, "down");
+const BASE = framesOf({}, "down"), BASE_LONG = framesOf({ long: true }, "down"), BASE_WIND = framesOf({}, "out", 0, true);
 
 // The hand lantern, 9 × 11: a ring, a brass roof and foot, pale glass between
 // two dark posts and the flame.
@@ -87,15 +89,17 @@ const CAPE = [
   "Z..............",
 ];
 const SHIELD = [".ss.", "sss.", "ss..", "ss..", ".s.."];
-// A bundle of sticks tied with a ribbon (its ends hanging), 14 × 8.
-function bundle(ribbon) {
-  const g = grid(14, 8);
-  line(g, 0, 1, 13, 0, "l"); line(g, 1, 2, 13, 2, "b"); line(g, 0, 3, 12, 3, "a"); line(g, 1, 4, 13, 4, "l"); line(g, 0, 5, 12, 5, "b");
-  px(g, 3, 0, "b"); px(g, 11, 1, "a");
-  for (let y = 1; y <= 5; y++) { px(g, 6, y, ribbon); px(g, 7, y, ribbon); }
-  px(g, 5, 6, ribbon); px(g, 4, 7, ribbon); px(g, 8, 6, ribbon); px(g, 9, 7, ribbon);
-  return out(g);
-}
+// A small bundle of sticks, 12 × 6: their ends uneven, a ribbon (r) round the
+// middle with its ends hanging.
+const STICKS = [
+  ".l..l..l..a.",
+  "blaabrrblal.",
+  "lbbllrrllbbl",
+  ".aablrrbaab.",
+  ".b..arr..b..",
+  "....r..r....",
+];
+const bundle = (ribbon) => STICKS.map((q) => q.replace(/r/g, ribbon));
 const BUNDLES = ["u", "p", "n", "t", "q", "e"].map(bundle);
 
 // The mountain, 84 × 60: the top 14 rows are clear for the summit fire.
@@ -132,16 +136,20 @@ function mountain(snow) {
   if (snow) for (let x = 0; x < 84; x++) { const y = topAt(x); if (y < 26) { px(g, x, y + HEAD, "n"); if (y < 16) px(g, x, y + HEAD + 1, "n"); } }
   return out(g);
 }
-// Mist round the summit, 84 × 44 (laid over the mountain's upper rows, half
-// clear): a thin veil on the rock and small rounded banks, all of it inside
-// the mountain's outline (a row or two over its edge at most).
-const BANKS = [[39, 10, 7, 2], [54, 12, 7, 2], [31, 20, 7, 3], [51, 18, 8, 3], [67, 24, 6, 2], [22, 30, 8, 2], [43, 28, 9, 2], [66, 29, 7, 2]];
+// Mist, 84 × 44 (laid over the mountain's upper rows): a rounded bank over the
+// summit and all that is on it, lit from above, and small loose banks lower
+// down, which keep inside the mountain's outline (a row over its edge at most).
+const CAP = [[46, 0, 6, 5], [39, 2, 7, 5], [54, 1, 6, 5], [47, 6, 13, 6], [35, 8, 7, 4], [60, 8, 6, 4]];
+const BANKS = [[31, 20, 7, 3], [51, 20, 8, 2], [67, 24, 6, 2], [22, 30, 8, 2], [43, 28, 9, 2], [66, 30, 7, 2]];
 const MIST = (() => {
   const g = grid(84, 44);
-  for (let x = 0; x < 84; x++) for (let y = topAt(x); y < 27; y++) if ((x + y) % 2) px(g, x, y + HEAD, "X");
-  for (const [cx, cy, rx, ry] of BANKS) for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
-    if (y >= topAt(x) - 1 && ((x - cx) / (rx + 0.5)) ** 2 + ((y - cy) / (ry + 0.5)) ** 2 <= 1) px(g, x, y + HEAD, y < cy ? "x" : "X");
-  }
+  const bank = ([cx, cy, rx, ry], free) => {
+    for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
+      if ((free || y >= topAt(x) - 1) && ((x - cx) / (rx + 0.5)) ** 2 + ((y - cy) / (ry + 0.5)) ** 2 <= 1) px(g, x, y + HEAD, y < cy ? "x" : "X");
+    }
+  };
+  BANKS.forEach((q) => bank(q));
+  CAP.forEach((q) => bank(q, true));
   return out(g);
 })();
 // The bundles heaped on the summit, 18 × 11, their ribbons plain to see:
@@ -172,7 +180,7 @@ function blaze(w, h, k) {
 }
 const PEAKFIRE = [blaze(13, 15, 0), blaze(13, 15, 1)];
 // The village bonfire, 14 × 13, its foot on the last row. 0 laid, 1-2
-// flames, 3-4 the small fire of a wet night, 5 the embers with one low flame.
+// flames, 3-4 the small fire of a wet night, 5 the embers, burnt low.
 const FIRE_FOOT = 12;
 function fire(f) {
   const g = grid(14, FIRE_FOOT + 1), F = FIRE_FOOT;
@@ -181,9 +189,9 @@ function fire(f) {
   if (f === 1 || f === 2) { logs(); return stamp(out(g), blaze(12, 11, f - 1), 1, F - 11); }
   if (f === 3 || f === 4) { logs(); return stamp(out(g), blaze(8, 8, f - 3), 3, F - 8); }
   if (f === 5) {
-    for (let y = F - 4; y <= F; y++) for (let x = 5 - (y - F + 4); x <= 8 + (y - F + 4); x++) px(g, x, y, ["E", "a", "E", "F", "A", "E", "a"][(x * 3 + y * 5) % 7]);
-    line(g, 0, F, 4, F - 3, "a"); line(g, 13, F, 9, F - 3, "a");
-    return stamp(out(g), blaze(5, 6, 0), 4, F - 8);
+    // a low mound of ash and charred ends, the embers in it, one lick of flame
+    for (let y = F - 2; y <= F; y++) for (let x = 5 - 2 * (y - F + 2); x <= 8 + 2 * (y - F + 2); x++) px(g, x, y, ["A", "a", "E", "A", "a", "A", "k"][(x * 3 + y * 5) % 7]);
+    hl(g, 0, 2, F, "a"); hl(g, 11, 13, F, "b"); px(g, 7, F - 3, "E");
   }
   return out(g);
 }
@@ -215,7 +223,8 @@ function ring(k, snow) {
   // the joined hands first, so each dancer stands in front of the arms
   list.forEach((d, j) => {
     const e = list[(j + 1) % RING_N], mx = Math.round((d.x + e.x) / 2), my = Math.round((d.y + e.y) / 2) - 6;
-    line(g, d.x, d.y - 7, mx, my, "s"); line(g, mx, my, e.x, e.y - 7, "s");
+    // each arm in its own sleeve as far as the elbow, so two arms are seen
+    for (const q of [d, e]) { line(g, q.x, q.y - 7, mx, my, "s"); line(g, q.x, q.y - 7, Math.round(q.x + (mx - q.x) * 0.6), Math.round(q.y - 7 + (my - q.y + 7) * 0.6), q.look[0]); }
   });
   for (const d of [...list].sort((a, b) => a.y - b.y)) {
     const [J, P, H] = d.look, x = d.x, y = d.y, step = (k + d.i) % 2;
@@ -284,7 +293,8 @@ function onTop(long) {
 
 // Small figures far off on the mountain, 14 × 12, facing right, the body's
 // middle on column 4: two steps, with a bundle or with the lantern (a brass
-// roof and foot, pale glass, the flame: large enough to be told from it).
+// roof and foot, pale glass, the flame: large enough to be told from it), in
+// rain under a cape.
 const MINI_X = 4;
 function mini(load, step) {
   const g = grid(14, 12), y0 = 1;
@@ -293,10 +303,11 @@ function mini(load, step) {
   hl(g, 3, 5, y0 + 7, "P");
   for (const x of [3 - step, 5 + step]) { px(g, x, y0 + 8, "P"); px(g, x, y0 + 9, "s"); px(g, x, y0 + 10, "k"); }
   if (load === "bundle") { hl(g, 0, 7, y0 + 3, "l"); hl(g, 0, 6, y0 + 4, "a"); hl(g, 1, 7, y0 + 5, "b"); px(g, 1, y0 + 3, "n"); px(g, 1, y0 + 4, "n"); px(g, 1, y0 + 5, "n"); }
-  if (load === "lantern") {
+  if (load === "lantern" || load === "cape") {
     line(g, 5, y0 + 4, 9, y0 + 2, "s"); px(g, 10, 1, "k"); hl(g, 9, 11, 2, "j"); hl(g, 8, 12, 3, "j");
     for (const [y, r] of [[4, "YFFFY"], [5, "YFEFY"], [6, "FEEEF"], [7, "YEEEY"]]) [...r].forEach((ch, i) => px(g, 8 + i, y, ch));
     hl(g, 8, 12, 8, "j");
+    if (load === "cape") { hl(g, 3, 6, 4, "Z"); hl(g, 3, 9, 3, "Z"); hl(g, 5, 12, 2, "Z"); hl(g, 7, 13, 1, "Z"); hl(g, 12, 13, 3, "Z"); px(g, 3, 5, "Z"); }
   }
   return out(g);
 }
@@ -339,13 +350,14 @@ const ART = {
     [k, art(framesOf(c, "down"), { pal: palOf(c) })],
     [`${k}Hold`, art(framesOf(c, "out", k.startsWith("run") ? 1 : 0), { pal: palOf(c) })],
     [`${k}Load`, art(framesOf(c, "carry"), { pal: palOf(c) })],
+    ...(k.startsWith("run") ? [[`${k}Wind`, art(framesOf(c, "out", 1, true), { pal: palOf(c) })]] : []),
   ])),
   snow: over(snowTop(BASE, { rel: true, maxRow: 1 })), snowLong: over(snowTop(BASE_LONG, { rel: true, maxRow: 1 })),
-  shades: over(shadesOn(BASE, shadesAt([]))),
+  shades: over(shadesOn(BASE, shadesAt([]))), shadesWind: over(shadesOn(BASE_WIND, shadesAt([]))),
   lantern: art([LANTERN]), cape: art([CAPE]), shield: art([SHIELD]),
   bundle: art(BUNDLES),
   mountain: art([mountain(false), mountain(true)]), mist: over([MIST]), heap: art(HEAPS), peakfire: art(PEAKFIRE),
-  mini: art([mini("lantern", 0), mini("lantern", 1)], { pal: palOf(PEOPLE.runA) }),
+  mini: art([mini("lantern", 0), mini("lantern", 1)], { pal: palOf(PEOPLE.runA) }), miniCape: art([mini("cape", 0), mini("cape", 1)], { pal: palOf(PEOPLE.runA) }),
   ...Object.fromEntries(["walkA", "walkB", "walkC"].map((k) => [`${k}Mini`, art([mini("bundle", 0), mini("bundle", 1)], { pal: palOf(PEOPLE[k]) })])),
   fire: art(FIRES), green: art([green(false), green(true)]), ring: art([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ring(k, false))), ringSnow: art([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ring(k, true))),
   tower: art([tower(false), tower(true)]), ...Object.fromEntries(["runA", "runB"].flatMap((k) => [
@@ -371,9 +383,9 @@ function plan(ctx) {
   const f = ctx.family, wet = f === "rain" || f === "storm" || f === "exceptional", wind = windOf(ctx);
   return {
     scene: sceneOf(ctx), wet, cape: f === "rain" || f === "storm", shield: wind >= 2 || f === "rain" || f === "storm",
-    mist: f === "fog", snow: f === "snow", shimmer: ctx.band === "hot" && !wet, wind,
+    brace: wind >= 2, mist: f === "fog", snow: f === "snow", shimmer: ctx.band === "hot" && !wet, wind,
     // a wet night: the village fire is lit late and stays small
-    late: wet ? 2400 : 0, small: wet,
+    late: wet ? 5000 : 0, small: wet,
   };
 }
 
@@ -408,8 +420,9 @@ function handOvers(run, next = 0) {
 }
 
 // ---- the things that stand on the cards
-const SIZE = { mountain: [172, 124], tower: [64, 120], fire: [180, 112], embers: [60, 44], door: [106, 76] };
+const SIZE = { mountain: [172, 124], tower: [64, 120], fire: [180, 112], embers: [60, 32], door: [106, 76] };
 const MIRRORED = new Set(["mountain", "door"]); // drawn mirrored when the card is longer on their right
+const AT = { mountain: 1, door: 0.9 }; // where along the card each would stand (else its middle)
 const FADE = 600;
 const midX = (b) => b.x + b.w / 2;
 const edges = (b) => [b.card.l + 20, b.card.r - 20];
@@ -441,11 +454,13 @@ function bearerAt(b) {
 // both at once (the new one is up before the old one is gone), and leaves
 // the rest alone. A box drawn afresh (after a scroll) shows the data as it is.
 const group = (html, attrs = "") => `<div ${attrs} style="position:absolute;left:0;top:0">${html}</div>`;
+// Someone with the lantern in hand: in a wind, a shoulder turned to it.
+const holdOf = (spec, P) => sprites()[spec + (P.brace && ART[`${spec}Wind`] ? "Wind" : "Hold")];
 // A figure standing with the lantern, as member() dresses the same one: its
 // middle at x, its feet on the card's edge.
 function bearerHtml(box, spec, x, d) {
-  const S = sprites(), { P, look } = box.data, sp = S[`${spec}Hold`], long = PEOPLE[spec].long;
-  const over = look.acc === "snow" ? (long ? S.snowLong : S.snow) : look.acc === "shades" ? S.shades : null;
+  const S = sprites(), { P, look } = box.data, sp = holdOf(spec, P), long = PEOPLE[spec].long;
+  const over = look.acc === "snow" ? (long ? S.snowLong : S.snow) : look.acc === "shades" ? (P.brace ? S.shadesWind : S.shades) : null;
   const top = box.h - sp.h - (box.card.cap ? 2 : 0);
   return `<div data-bearer data-flame style="position:absolute;left:${Math.round(x - sp.w / 2)}px;top:${top}px;width:${sp.w}px;height:${sp.h}px${d < 0 ? ";transform:scaleX(-1)" : ""}">`
     + frameHtml(sp, 6) + (over ? frameHtml(over, 6) : "") + steadyGlowHtml(46, 23 + S.lantern.w / 2, 29) + frameHtml(S.lantern, 0, 23, 12)
@@ -461,9 +476,9 @@ function bearerLayer(box) {
 const flicker = (box, sp, ms, n, from = 0) => (el) => { box.data.run.loop(el.querySelector("img"), sp.w, ms, n, from).currentTime = performance.now() % ms; };
 // A small figure on the path: it walks from its point `from` to `to` in ms
 // from its t0 on, read off the clock, so a box drawn again shows it where it is.
-function miniLayer(m) {
-  const sp = sprites()[m.look], kf = pathFrames(m.from, m.to), lit = m.id === "flame";
-  const html = `<div class="fdc-mini" data-id="${m.id}" data-t="${m.from}-${m.to}-${Math.round(m.t0 || 0)}"${lit ? " data-flame" : ""} style="position:absolute;left:0;top:0">`
+function miniLayer(m, P) {
+  const look = m.look === "mini" && P.cape ? "miniCape" : m.look, sp = sprites()[look], kf = pathFrames(m.from, m.to), lit = m.id === "flame";
+  const html = `<div class="fdc-mini" data-id="${m.id}" data-sprite="${look}" data-t="${m.from}-${m.to}-${Math.round(m.t0 || 0)}"${lit ? " data-flame" : ""} style="position:absolute;left:0;top:0">`
     + `<div style="position:absolute;left:0;top:0;transform:${kf[kf.length - 1].transform}">` + (lit ? steadyGlowHtml(46, 14, -12) : "") + frameHtml(sp, 0, -PX(MINI_X) - 1, -sp.h + 2) + "</div></div>";
   return [`mini-${m.id}`, html, (el) => {
     if (!m.ms) return;
@@ -472,16 +487,18 @@ function miniLayer(m) {
     el.querySelector("img").animate([{ transform: "translateX(0px)" }, { transform: `translateX(${-2 * sp.w}px)` }], { duration: 500, easing: "steps(2)", iterations: Math.round(m.ms / 500) }).currentTime = at;
   }];
 }
-const wave = (el) => el.querySelectorAll(".fdc-heat").forEach((n, i) => n.animate([{ transform: "translateY(0)", opacity: 0.15 }, { transform: "translateY(-5px)", opacity: 0.55 }], { duration: 1700, delay: i * 400, direction: "alternate", iterations: Infinity, easing: "ease-in-out" }));
+const wave = (run) => (el) => el.querySelectorAll(".fdc-heat").forEach((n, i) => run.fx(n, [{ transform: "translateY(0)", opacity: 0.15 }, { transform: "translateY(-5px)", opacity: 0.55 }], { duration: 1700, delay: i * 400, direction: "alternate", iterations: Infinity, easing: "ease-in-out" }));
 const LAYERS = {
   mountain(box) {
     const S = sprites(), d = box.data, { P } = d, fx = PX(48), fy = PX(HEAD + 5), L = [["rock", frameHtml(S.mountain, P.snow ? 1 : 0, 0, 0)]];
     if (d.heap) L.push(["heap", frameHtml(S.heap, d.heap - 1, PX(39), PX(HEAD + 8) - S.heap.h + 2, { attrs: `data-heap="${d.heap}"` })]);
     if (d.lit) L.push(["fire", frameHtml(S.peakfire, 0, fx - S.peakfire.w / 2, fy - S.peakfire.h, { attrs: "data-peakfire", style: P.mist ? "opacity:0" : "" }), flicker(box, S.peakfire, 1400, 2)]);
-    if (P.mist) L.push(["mist", frameHtml(S.mist, 0, 0, 0, { attrs: "data-mist", style: "opacity:.6" })]);
+    // thick over the burning summit, where only the glow is seen; else the heap shows through
+    if (P.mist) L.push(["mist", frameHtml(S.mist, 0, 0, 0, { attrs: "data-mist", style: `opacity:${d.lit ? 0.94 : 0.6}` })]);
     if (d.lit) L.push(["glow", steadyGlowHtml(P.mist ? 70 : 46, fx, fy - 12, { attrs: "data-peakglow", bg: P.mist ? "radial-gradient(circle,rgba(255,150,50,.95) 0,rgba(255,170,70,.55) 25%,rgba(255,190,100,0) 65%)" : undefined })]);
-    for (const m of d.minis) L.push(miniLayer(m));
-    if (P.shimmer) L.push(["heat", group([[26, 88], [70, 70], [44, 108]].map(([x, y]) => frameHtml(S.shimmer, 0, x, y, { cls: "fdc-heat", style: "opacity:.3" })).join("")), wave]);
+    else if (d.kindled) L.push(["glow", steadyGlowHtml(30, fx - 10, fy + 2, { attrs: "data-kindled" })]);
+    for (const m of d.minis) L.push(miniLayer(m, P));
+    if (P.shimmer) L.push(["heat", group([[26, 88], [70, 70], [44, 108]].map(([x, y]) => frameHtml(S.shimmer, 0, x, y, { cls: "fdc-heat", style: "opacity:.3" })).join("")), wave(d.run)]);
     return [...L, ...bearerLayer(box)];
   },
   tower(box) {
@@ -500,7 +517,7 @@ const LAYERS = {
   },
   embers(box) {
     const S = sprites(), x = box.w / 2;
-    return [["glow", steadyGlowHtml(48, x, box.h - 14, { opacity: 0.8, attrs: "data-fireglow" })], ["fire", frameHtml(S.fire, 5, x - S.fire.w / 2, box.h - S.fire.h, { attrs: 'data-fire="5"' })]];
+    return [["glow", steadyGlowHtml(30, x, box.h - 7, { opacity: 0.7, attrs: "data-fireglow" })], ["fire", frameHtml(S.fire, 5, x - S.fire.w / 2, box.h - S.fire.h, { attrs: 'data-fire="5"' })]];
   },
   door(box) {
     const S = sprites(), d = box.data, y = box.h - S.door.h, L = [["door", frameHtml(S.door, 0, 4, y, { attrs: "data-door" })]];
@@ -549,22 +566,32 @@ function set(d, data, ms = FADE) {
   if (b) show(b, ms);
 }
 
+const EXTRA = "extra"; // a thing the scene can do without
+// Would a w × h thing, slid along card c to where the core puts it, cover
+// text, an icon or a control there? (Pictures and graphs weigh less than 1.)
+function coversInk(c, kind, w, h) {
+  const lo = c.left + 4, hi = c.left + c.width - 4 - w, up = h - 2;
+  if (!Array.isArray(c.ink)) return (c.free != null ? c.free : c.room) < up;
+  const x = quietX(c, Math.min(hi, Math.max(lo, c.left + c.width * (AT[kind] || 0.5) - w / 2)), w, up, lo, hi).x;
+  return inkCost({ top: c.top, ink: c.ink.filter((q) => q.k >= 1) }, x, w, up) > up; // (a px of rounding)
+}
 // The card a thing stands on, asked again at every fresh measurement: the
 // one it has while that is in view with room for it, else the one with the
 // least drawn where it would stand. Never the card of a thing that stood
-// before it: with one card free, the second thing is left out. o.any: for
-// the scene's first thing, at worst any card wide enough.
-function cardFor(run, st, kind, cards, any) {
+// before it: with one card free, the second thing is left out. first: the
+// scene's first thing, at worst on any card wide enough. EXTRA: a thing the
+// scene can do without, only where it covers no text and no control.
+function cardFor(run, st, kind, cards, first) {
   const [w, h] = SIZE[kind], own = ownCard(run), i = st.order.indexOf(kind), wide = (c) => c.width >= w + 8, fits = (c) => wide(c) && c.room >= h - 2;
   const held = (k) => (k !== kind && propLive(st[k]) ? st.cards[k] : null);
-  const first = st.order.slice(0, i < 0 ? undefined : i), before = first.map(held), after = i < 0 ? [] : st.order.slice(i + 1).map(held);
+  const ahead = st.order.slice(0, i < 0 ? undefined : i), before = ahead.map(held), after = i < 0 ? [] : st.order.slice(i + 1).map(held);
   // clear of the band above their cards too: cards close under each other would put one thing over the other
-  const bands = first.filter((k) => k !== kind).map((k) => boxOf(st[k])).filter(Boolean), meets = (c) => bands.some((b) => c.l < b.card.r && c.r > b.card.l && c.top - h < b.y + b.h + 8 && c.top > b.y - 8);
-  const free = cards.filter((c) => c.el !== own && !before.includes(c.el) && !meets(c)), kept = free.find((c) => c.el === st.cards[kind]);
+  const bands = ahead.filter((k) => k !== kind).map((k) => boxOf(st[k])).filter(Boolean), meets = (c) => bands.some((b) => c.l < b.card.r && c.r > b.card.l && c.top - h < b.y + b.h + 8 && c.top > b.y - 8);
+  const free = cards.filter((c) => c.el !== own && !before.includes(c.el) && !meets(c) && (first !== EXTRA || (fits(c) && !coversInk(c, kind, w, h)))), kept = free.find((c) => c.el === st.cards[kind]);
   if (kept && fits(kept)) return kept;
   const open = free.filter(fits), spare = open.filter((c) => !after.includes(c.el)), need = spotNeed({ zone: "centre-top", w, h, inset: 4, sink: 2 });
   return (spare.length ? spare : open).reduce((best, q) => (!best || blankCost(q, need) < blankCost(best, need) ? q : best), null)
-    || (any && ((kept && wide(kept) && kept) || pickCard(free.filter(wide), w, { own }))) || null;
+    || (first === true && ((kept && wide(kept) && kept) || pickCard(free.filter(wide), w, { own }))) || null;
 }
 function takeDown(st, kind) {
   const d = st[kind];
@@ -574,44 +601,50 @@ function takeDown(st, kind) {
   return propLive(d) ? DECOR.retire(d) : Promise.resolve();
 }
 // The thing `kind` standing on a card with this data (changed softly when it
-// stands already). first: the scene's first thing, which takes the only card
-// from another. → the decoration, or null when there is no card for it.
+// stands already). first: true for the scene's first thing, which takes the
+// only card from another; false for its second; EXTRA for a thing beside it. → the decoration, or null when there is no card for it.
 function stand(X0, kind, data, first = false) {
   const { run, st, P, look } = X0, had = propLive(st[kind], true), more = { P, look, ...data };
-  if (had) { set(had, more); return had; }
+  if (had) {
+    st.rank[kind] = first;
+    if (first === true && !boxOf(had)) DECOR.redraw(had); // left out while it was an extra
+    set(had, more);
+    return had;
+  }
   if (st[kind]) takeDown(st, kind);
-  const pick = (cards) => { const c = cardFor(run, st, kind, cards, first); if (c) st.cards[kind] = c.el; return c ? [c] : []; };
+  st.rank[kind] = first;
+  const pick = (cards) => { const c = cardFor(run, st, kind, cards, st.rank[kind]); if (c) st.cards[kind] = c.el; return c ? [c] : []; };
   if (!pick(DECOR.forDecor(run.owner)).length) {
-    if (!first || !st.order.length) return null;
+    if (first !== true || !st.order.length) return null;
     for (const k of st.order.slice()) takeDown(st, k);
     if (!pick(DECOR.forDecor(run.owner)).length) return null;
   }
   const [w, h] = SIZE[kind];
   st.order = [...st.order, kind];
   return (st[kind] = run.decorate({
-    id: `fdc-${kind}`, zone: "centre-top", at: { mountain: 1, door: 0.9 }[kind] || 0.5, pick, w, h, inset: 4, sink: 2,
+    id: `fdc-${kind}`, zone: "centre-top", at: AT[kind] || 0.5, pick, w, h, inset: 4, sink: 2,
     data: { run, kind, ...more }, grow: (b) => fadeIn(b, st.road ? 300 : 1200), leave: (g) => fadeOut(g, 1200), draw: (box) => show(box),
   }));
 }
-const mountainOf = (X0, data, first = true) => stand(X0, "mountain", { heap: HEAP_FULL, lit: false, minis: [], bearer: null, ...data }, first);
+const mountainOf = (X0, data, first = true) => stand(X0, "mountain", { heap: HEAP_FULL, lit: false, kindled: false, minis: [], bearer: null, ...data }, first);
 const towerOf = (X0, data, first = true) => stand(X0, "tower", { window: null, top: null, bearer: null, ...data }, first);
 const WAITING = { id: "flame", look: "mini", from: TOP, to: TOP }; // the bearer beside the heap
 const BELOW = { ...WAITING, from: 4, to: 4 }; // on the path well below the summit, once the fire there burns
 
 // ---- the cast
-function dressFor(run, look, spec, carrier) {
+function dressFor(run, look, spec, carrier, brace) {
   const S = sprites(), long = PEOPLE[spec].long;
   const l = carrier && look.acc === "umbrella" ? { ...look, acc: null } : look;
-  return (el) => LOOKS.dress(run, el, l, { umbrella: [-2, -16], strips: { snow: long ? S.snowLong : S.snow, shades: S.shades }, mouth: [5, 10] });
+  return (el) => LOOKS.dress(run, el, l, { umbrella: [-2, -16], strips: { snow: long ? S.snowLong : S.snow, shades: brace ? S.shadesWind : S.shades }, mouth: [5, 10] });
 }
 // An actor of the cast. load: "" | "lantern" | "bundle" | "herbs".
 function member(X, spec, name, load = "", k = 0) {
-  const { C, S, run, look } = X, sheet = load === "lantern" ? `${spec}Hold` : load ? `${spec}Load` : spec;
+  const { C, S, run, look, P } = X, carrier = load === "lantern" || name === "runner", sheet = load === "lantern" ? holdOf(spec, P) : S[load ? `${spec}Load` : spec];
   const speed = (name === "runner" ? 84 : 56) * (look.hurry ? LOOKS.HURRY : 1);
-  const a = C.actor(S[sheet], name, { speed, cycle: name === "runner" ? 360 : 520, dress: dressFor(run, look, spec, load === "lantern" || name === "runner") });
+  const a = C.actor(sheet, name, { speed, cycle: name === "runner" ? 360 : 520, dress: dressFor(run, look, spec, carrier, carrier && P.brace) });
   const m = { a, spec, X };
   if (load === "lantern") takeLantern(m);
-  if (load === "bundle") m.load = wearFrame(a.el, S.bundle, 8, 14, "bundle", k % BUNDLES.length);
+  if (load === "bundle") m.load = wearFrame(a.el, S.bundle, 12, 15, "bundle", k % BUNDLES.length);
   if (load === "herbs") m.load = wearFrame(a.el, S.herbs, 16, 6, "herbs");
   return m;
 }
@@ -702,7 +735,7 @@ function heatOver(X, L) {
     const el = frameEl(X.S.shimmer, 0, L.x0 + (L.x1 - L.x0) * t - 12, L.y - 12, { cls: "fdc-heat", style: "opacity:.3" });
     el.dataset.sfFixed = "";
     X.run.stage.appendChild(el);
-    el.animate([{ transform: "translateY(0)", opacity: 0.15 }, { transform: "translateY(-6px)", opacity: 0.55 }], { duration: 1700, delay: i * 400, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
+    X.run.fx(el, [{ transform: "translateY(0)", opacity: 0.15 }, { transform: "translateY(-6px)", opacity: 0.55 }], { duration: 1700, delay: i * 400, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
     return el;
   });
 }
@@ -714,18 +747,19 @@ async function inHeat(X, L, f) {
 
 // ---- the scenes
 // Someone comes by, stops near the thing of decoration d (or half way along
-// leg L), looks up and goes on. load: what they carry.
+// leg L), looks up and goes on; from the foot of the mountain, back the way
+// they came (as tall as its trees, they never cross it). load: what they carry.
 async function passer(X0, d, spec, load = "", k = 0, name = "neighbour", leg) {
   return scene(X0, d, async (X) => {
     const { C, L, b } = X, m = member(X, spec, name, load, k);
-    const x = b ? seenX(b) : (L.x0 + L.x1) / 2, way = b ? Math.sign(x - farX(b, x)) || 1 : X0.side, at = onLeg(L, x - way * 34);
+    const x = b ? seenX(b) : (L.x0 + L.x1) / 2, up = !!b && b.data.kind === "mountain", way = up ? -awayOf(b) : b ? Math.sign(x - farX(b, x)) || 1 : X0.side, at = onLeg(L, x - way * 34);
     await stepIn(X, m, onLeg(L, at - way * 90), way);
     await $(C.walk(m.a, L, at));
     pose(X, m, load ? 6 : 7, way);
     await $(C.wait(2200));
     pose(X, m, 6, way);
     await $(C.wait(500));
-    await $(C.walk(m.a, L, onLeg(L, at + way * 100)));
+    await $(C.walk(m.a, L, onLeg(L, at + (up ? -way : way) * 100)));
     await vanish(X, m);
   }, leg);
 }
@@ -737,7 +771,7 @@ const UP_MS = 6200;
 async function climbScene(X0) {
   const { run, D, seq } = X0, heaped = () => D.st.heap || 1;
   const M = mountainOf(X0, { heap: heaped() }), climbs = [];
-  towerOf(X0, { window: "runA" }, false);
+  towerOf(X0, { window: "runA" }, EXTRA);
   if (!(await run.sleep(1200))) return false;
   await scene(X0, M, (X) => inHeat(X, X.L, async () => {
     const { C, L, b } = X, foot = b ? footX(b) : innerWidth / 2, off = b ? awayOf(b) : -1;
@@ -768,7 +802,7 @@ async function heapScene(X0) {
   const { D, ctx, seq } = X0;
   if (cell(ctx)) diaryMark(D, "heap", HEAP_FULL);
   const M = mountainOf(X0, { heap: D.st.heap || 1 });
-  towerOf(X0, { window: "runA" }, false);
+  towerOf(X0, { window: "runA" }, EXTRA);
   return passer(X0, M, "walkC", "bundle", seq + 3, "walker");
 }
 // The flame kept in the tower's window, in someone's hand.
@@ -781,7 +815,7 @@ async function sendScene(X0) {
   const { run, st, D } = X0, onPath = () => ({ id: "flame", look: "mini", from: 0, to: TOP, t0: D.st.sent, ms: FLAME_UP_MS });
   if (D.st.sent) {
     const M = mountainOf(X0, { minis: [onPath()] });
-    towerOf(X0, {}, false);
+    towerOf(X0, {}, EXTRA);
     return passer(X0, M, "walkC");
   }
   let T = st.road ? null : towerOf(X0, { window: "runA" }), M = mountainOf(X0, { bearer: st.road ? "runA" : null }, !!st.road);
@@ -852,21 +886,25 @@ async function sendScene(X0) {
 }
 // The flame waits at the summit beside the heaped bundles.
 const summitScene = (X0) => passer(X0, mountainOf(X0, { minis: [WAITING] }), "walkA");
-// 23 June at dawn: the bundles are lit from the flame, and it starts down.
+// 23 June at dawn: the bundles are lit from the flame; when the fire is up,
+// the flame starts down.
 async function lightScene(X0) {
   const { run, st, D } = X0, foot = propLive(st.mountain) && st.mountain.data.bearer; // halted on its way: from the foot
   const M = mountainOf(X0, foot ? { lit: !!D.st.summit, bearer: foot } : { lit: !!D.st.summit, minis: [D.st.summit ? BELOW : WAITING] });
   if (!(await run.sleep(1800))) return false;
   if (!foot) {
-    // it is on its way down as the fire comes up behind it
-    const ms = D.st.summit ? 5400 : 7000;
-    set(M, { minis: [{ id: "flame", look: "mini", from: D.st.summit ? BELOW.from : TOP, to: 0, t0: performance.now(), ms }] }, 0);
+    const walk = (from, to, ms) => { set(M, { minis: [{ id: "flame", look: "mini", from, to, t0: performance.now(), ms }] }, 0); return run.sleep(ms); };
     if (!D.st.summit) {
-      if (!(await run.sleep(1500))) return false;
+      // the lantern to the bundles: a first glow in them; the bearer steps
+      // back down the path and waits there, clear of it, as the fire comes up
+      set(M, { kindled: true }, 900);
+      if (!(await run.sleep(1500)) || !(await walk(TOP, BELOW.from, 1700))) return false;
       diaryMark(D, "summit");
-      set(M, { lit: true }, 1400);
-      if (!(await run.sleep(ms - 1500))) return false;
-    } else if (!(await run.sleep(ms))) return false;
+      set(M, { minis: [BELOW] }, 0);
+      set(M, { lit: true, kindled: false }, 1400);
+      if (!(await run.sleep(2200))) return false;
+    }
+    if (!(await walk(BELOW.from, 0, 5400))) return false;
     set(M, { minis: [], bearer: "runA" });
     if (!(await run.sleep(FADE + 400))) return false;
   }
@@ -902,7 +940,7 @@ async function relayScene(X0) {
     for (let i = 0; i < spots.length; i++) {
       const [k, px0] = spots[i], leg = legs[k], x = leg.x0 + d * px0, b2 = member(X, order[i + 1], "runner", "");
       // the next one waits, both hands out
-      C.swap(b2.a, X.S[`${order[i + 1]}Hold`]);
+      C.swap(b2.a, holdOf(order[i + 1], X.P));
       await stepIn(X, b2, x + d * HAND, -d, 500, leg.L);
       pose(X, b2, 7, -d);
       if (k > g) {
@@ -978,7 +1016,7 @@ async function towerScene(X0) {
 async function bonfireScene(X0) {
   const { run, P, D } = X0, lit = P.small ? 3 : 1, was = !!D.st.village;
   const d = stand(X0, "fire", { f: was ? lit : 0, ring: was, bearer: was ? null : "runC" }, true);
-  mountainOf(X0, { lit: true }, false);
+  mountainOf(X0, { lit: true }, EXTRA);
   if (was) return run.sleep(9000);
   if (!(await run.sleep(1500 + P.late))) return false;
   await scene(X0, d, async (X) => {
@@ -1010,7 +1048,7 @@ async function embersScene(X0) {
 // stands by with the lantern; the embers on another card, if one is free.
 async function herbsScene(X0) {
   const { run, D } = X0, door = stand(X0, "door", { herbs: !!D.st.herbs }, true);
-  stand(X0, "embers", {});
+  stand(X0, "embers", {}, EXTRA);
   if (D.st.herbs) return passer(X0, door, "walkA");
   if (!(await run.sleep(1500))) return false;
   await scene(X0, door, async (X) => {
@@ -1054,7 +1092,7 @@ const USES = {
 };
 
 async function play(run, ctx) {
-  const st = run.fdc || (run.fdc = { cards: {}, order: [], seq: 0, road: false });
+  const st = run.fdc || (run.fdc = { cards: {}, rank: {}, order: [], seq: 0, road: false });
   const seq = st.seq++, P = plan(ctx);
   if (!(await run.settle(1500))) return;
   if (st.scene !== P.scene) {
@@ -1083,5 +1121,5 @@ defineSeason({
     actor: { name: "runner", select: '[data-sf-actor="runner"]' },
     decor: { name: "the mountain", id: "fdc-mountain", min: 1 },
   },
-  internals: { ART, FC_PAL, PEOPLE, PATH, HEAD, HEAPS, FIRES, FIRE_X, FIRE_Y, FIRE_FOOT, HAND, topAt, sceneOf, plan, pathFrames, handOvers },
+  internals: { coversInk, holdOf, ART, FC_PAL, PEOPLE, PATH, HEAD, HEAPS, FIRES, FIRE_X, FIRE_Y, FIRE_FOOT, HAND, topAt, sceneOf, plan, pathFrames, handOvers },
 });
