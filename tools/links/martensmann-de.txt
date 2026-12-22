@@ -1,0 +1,21 @@
+9 Nov small hours: the coach and the barrel wait, the lantern | martensmann-de:day:0,clear-night,night,rising:1,9,9
+9 Nov dawn: the pair is put to | martensmann-de:day:0,sunny,dawn,7,9
+9 Nov morning: the barrel rolled up the plank | martensmann-de:day:0,sunny,morning,9,16
+9 Nov afternoon: the coach on the road | martensmann-de:day:0,sunny,afternoon,8,12
+9 Nov dusk: the road, two waving | martensmann-de:day:0,partlycloudy,dusk,9
+9 Nov evening: the night's halt | martensmann-de:day:0,clear-night,night,rising:0,8
+10 Nov small hours: the halt, the driver dozing | martensmann-de:day:1,clear-night,night,rising:1,9
+10 Nov dawn: setting out | martensmann-de:day:1,sunny,dawn,8,13
+10 Nov morning: children with caps | martensmann-de:day:1,sunny,morning,11,17
+10 Nov dusk: townspeople round the coach | martensmann-de:day:1,cloudy,dusk,11,17
+10 Nov evening: two stay by the coach | martensmann-de:day:1,clear-night,night,rising:0,9
+11 Nov small hours: the watch | martensmann-de:day:2,clear-night,night,rising:1,9
+11 Nov morning: the coach arrives | martensmann-de:day:2,sunny,morning,11,16
+11 Nov afternoon: the handing over | martensmann-de:day:2,sunny,afternoon,9,16
+11 Nov dusk: the horses taken out | martensmann-de:day:2,clear-night,dusk,8,13
+11 Nov evening: the empty coach | martensmann-de:day:2,clear-night,night,rising:0,8
+Rain: a cloth on the barrel, umbrellas | martensmann-de:day:1,rainy,morning,12
+Snow: the slow coach | martensmann-de:day:1,snowy,morning,freezing,-2,14
+Fog: the lantern walks ahead | martensmann-de:day:1,fog,afternoon,9
+Heat: the bucket, sunglasses | martensmann-de:day:2,sunny,afternoon,hot,32,11
+Freezing: blankets and breath | martensmann-de:day:1,clear-night,night,rising:0,freezing,-6,9
