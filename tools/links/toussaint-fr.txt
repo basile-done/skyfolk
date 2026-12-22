@@ -1,0 +1,14 @@
+Morning: a family with pots walks along the wall to the gate | toussaint-fr:day,cloudy,morning,cool,9
+Dawn: two older people with pots | toussaint-fr:day,partlycloudy,dawn,cold,5
+Afternoon: a pot set down and turned, heads bowed | toussaint-fr:day,cloudy,afternoon,cool,11
+Dusk: a candle lit, the hand round it | toussaint-fr:day,cloudy,dusk,cool,9
+Evening: two by the flowers and lights | toussaint-fr:day,clear-night,night,rising:0,cool,8
+Small hours: flowers and two lights, gate shut | toussaint-fr:day,clear-night,night,rising,cold,5
+Rain: umbrellas | toussaint-fr:day,rainy,morning,cool,9
+Wind: both hands round the flame | toussaint-fr:day,windy,dusk,cool,10
+Storm: three people, umbrellas | toussaint-fr:day,lightning-rainy,morning,cool,10
+Snow: snow on wall, gate and flowers | toussaint-fr:day,snowy,morning,freezing,-2
+Frost: rimed flowers | toussaint-fr:day,sunny,afternoon,freezing,-3
+Fog: wider candle light | toussaint-fr:day,fog,dusk,cool,7
+Heat: nothing changes | toussaint-fr:day,sunny,afternoon,hot,33
+Sunny morning | toussaint-fr:day,sunny,morning,mild,16
