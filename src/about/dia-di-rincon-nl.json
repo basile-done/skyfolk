@@ -5,13 +5,13 @@
     { "match": { "part": "day" }, "title": "30 April: Dia di Rincon", "phases": { "small": "setup", "dawn": "gather", "morning": ["pennant", "stalls"], "afternoon": ["simadan", "stage"], "dusk": ["simadan", "stage"], "night": "lamps" } }
   ],
   "scenes": {
-    "setup": "Someone carries a crate to a bare stall by lamplight and sets it down there, and another comes to look, while the pennant pole is still bare. This hour before the day is the show's own: nothing read tells what happens in Rincon then.",
+    "setup": "Someone carries a crate to a bare stall by lamplight and sets it down there, and another comes to look, while the pennant pole is still bare. This hour before the day is the show's own.",
     "gather": "A few people and a drummer gather by the bare pole, and the jug and cups are set out on the stall. The dawn gathering is the show's own, a quiet wait for the day to begin.",
     "pennant": "A pennant is pulled up the pole while people clap, and a drum, a scraper and a conch shell play. By one account the day opens with the raising of Rincon's own flag; the plain one-colour pennant is the show's stand-in for it. The instruments are the show's choice for the scene.",
     "stalls": "Visitors and a child walk up to a stall, and one takes away a pastry. On the day stalls sell island food, such as pastechi, which are filled pastries, and tamarind juice.",
     "simadan": "Lines of dancers move along the street, forward and back, behind musicians: this is the Simadan parade, which marks the end of the harvest. The villagers parade in colourful traditional dress; the plain bright clothes, the arm-in-arm lines and the instruments here are a simple drawing of the show's own.",
-    "stage": "Two players play on a small stage while people dance in pairs. Bands and folk groups play on stages around the centre of the village during the day.",
-    "lamps": "Under lamps the players go on, people dance with a child among them, and someone fetches a pastry from the stall. The evening with its lamps is the show's own picture of the music on the day."
+    "stage": "Two players play on a small stage while people dance in pairs; where no stage is in view, a drummer and a scraper play beside them. Bands and folk groups play on stages around the centre of the village during the day.",
+    "lamps": "Under lamps by the stalls, the stage and the pole the players go on, people dance with a child among them, and someone fetches a pastry from the stall. The evening with its lamps is the show's own picture of the music on the day."
   },
   "weather": {
     "rain": "In the rain the pennant hangs wet and the onlookers hold umbrellas; the lines of dancers splash on. This is the show's own.",
@@ -19,7 +19,7 @@
     "snow": "Snow lies on heads, the awning and the stage, and the day goes on. This is the show's own.",
     "fog": "In fog the lamps are lit by day. This is the show's own.",
     "clear": "Under a clear sky the pennant moves in a light breeze, and more if it is windy. This is the show's own.",
-    "hot": "In the heat people sweat and some wear dark glasses. This is the show's own.",
+    "hot": "In the heat some people wear dark glasses and the others sweat; the musicians and the lines of dancers wear dark glasses. This is the show's own.",
     "freezing": "In freezing air breath shows. This is the show's own."
   },
   "sources": [

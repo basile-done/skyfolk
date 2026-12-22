@@ -105,6 +105,18 @@ describe("sprites", () => {
     }
     for (const n of ["adult0", "kid0", "line0", "drum", "wiri", "conch"]) assert.ok(I.ART[n].frames.length >= 7, n);
   });
+  test("in the heat every body and every line wears dark glasses or sweats, whatever its skin", () => {
+    for (const n of I.BODIES) {
+      const sh = I.ART[`${n}Shades`];
+      if (I.SWEAT.includes(n)) { assert.equal(sh, undefined, `${n}: sweats, so no glasses`); continue; }
+      assert.ok(sh, `${n}: glasses`);
+      sh.frames.forEach((f, i) => assert.ok(f.join("").includes("k"), `${n}, frame ${i}: the glasses are blank and no sweat comes instead`));
+    }
+    assert.equal(I.ART.line0Shades.frames[0].join("").split("k").length - 1, 18, "three faces in a line, three glasses");
+    const skins = (list) => new Set(list.map((n) => I.ART[n].frames[5].join("").match(/[sxz]/)[0]));
+    assert.equal(skins(I.SWEAT).size, 3, "sweat on every skin");
+    assert.equal(skins(["adult0", "adult2", "adult4"]).size, 3, "glasses on every skin");
+  });
   test("the pennant has one colour in every frame", () => {
     assert.deepEqual([...new Set(I.PENNANT.flat().join("").replace(/\./g, ""))], ["A"]);
     assert.equal(I.PENNANT.length, 5);

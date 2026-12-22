@@ -5,7 +5,7 @@
 // teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -28,7 +28,7 @@ const run = (name, wx, fn, more = {}) => h.test(name, async (p) => { await insta
 describe("dia-di-rincon-nl", () => {
   run("small hours: a crate carried to the bare stall, the pole bare, no child, no stage", { phase: "night", rising: true, condition: "clear-night" }, async (p) => {
     await until(p, () => __seen("helper").some((a) => a.querySelector('[data-look="crate"]')), null, 30000);
-    assert.deepEqual(await p.evaluate(() => [T.decor("rn-stall").map((b) => b.querySelector("[data-stall]").dataset.stall), T.decor("rn-stage").length, __any("child"), T.decor("rn-pole").some((b) => b.querySelector("[data-pennant]"))]), [["0"], 0, 0, false]);
+    assert.deepEqual(await p.evaluate(() => [[...new Set(T.decor("rn-stall").map((b) => b.querySelector("[data-stall]").dataset.stall))], T.decor("rn-stage").length, __any("child"), T.decor("rn-pole").some((b) => b.querySelector("[data-pennant]"))]), [["0"], 0, 0, false]);
   });
 
   run("small hours: the crate is set down by the stall and stays while the helper is there", { phase: "night", rising: true, condition: "clear-night" }, async (p) => {
@@ -86,12 +86,14 @@ describe("dia-di-rincon-nl", () => {
 
   run("evening: the stage played, four dancers and a child, nobody in the things or on each other", { phase: "night", rising: false, condition: "clear-night" }, async (p) => {
     await until(p, () => __seen("dancer").length === 4 && __seen("child").length === 1, null, 30000);
-    await until(p, () => T.decor("rn-stage")[0]?.querySelector("[data-stage]")?.dataset.stage !== "0", null, 10000);
+    await until(p, () => T.decor("rn-stage")[0]?.querySelector("[data-stage]")?.dataset.stage === "2", null, 10000);
     const r = await p.evaluate(() => {
       const xs = __seen("dancer").map((a) => a.getBoundingClientRect()).sort((a, b) => a.left - b.left);
-      return { inside: __inThings(), over: xs.slice(1).filter((b, i) => b.left < xs[i].right - 4 && Math.abs(b.top - xs[i].top) < 20).length, lamp: T.decor("rn-lamp").length };
+      const card = (el) => el.getBoundingClientRect().bottom; // a box's foot: its card's top
+      const stageTop = card(T.decor("rn-stage")[0]);
+      return { inside: __inThings(), over: xs.slice(1).filter((b, i) => b.left < xs[i].right - 4 && Math.abs(b.top - xs[i].top) < 20).length, lamps: T.decor("rn-lamp").length > 1, byStage: T.decor("rn-lamp").some((b) => Math.abs(card(b) - stageTop) < 6), stalls: T.decor("rn-stall").length > 1 };
     });
-    assert.deepEqual(r, { inside: 0, over: 0, lamp: 1 });
+    assert.deepEqual(r, { inside: 0, over: 0, lamps: true, byStage: true, stalls: true });
   });
 
   run("evening: each note over the stage rises and fades out in full while the players play on", { phase: "night", rising: false, condition: "clear-night" }, async (p) => {
@@ -109,6 +111,18 @@ describe("dia-di-rincon-nl", () => {
     await until(p, () => __seen("watcher").length >= 1 && __seen("drummer").length === 1, null, 30000);
     assert.deepEqual(await p.evaluate(() => [!!__seen("watcher")[0].querySelector('[data-look="umbrella"]'), !!__seen("drummer")[0].querySelector('[data-look="umbrella"]')]), [true, false]);
   });
+
+  h.test("two cards, no stage: in the evening a drummer and a scraper play beside the dancers", async (p) => {
+    await install(p);
+    await until(p, () => __seen("dancer").length >= 2 && __seen("drummer").length === 1 && __seen("scraper").length === 1, null, 40000);
+    assert.deepEqual(await p.evaluate(() => [T.decor("rn-stage").length, T.decor("rn-pole").length, T.decor("rn-stall").length, __inThings()]), [0, 1, 1, 0]);
+  }, { mode: "window", viewport: PHONE, cfg: cfg({ phase: "night", rising: false, condition: "clear-night" }), query: { sections: "1", tiles: "2", cols: "1", stack: "0", gap: "72" }, timeout: 150000 });
+
+  h.test("one row of cards: the pennant climbs its pole and no second one is carried", async (p) => {
+    await install(p);
+    await until(p, () => __seen("puller").length === 1 && +(T.decor("rn-pole")[0]?.querySelector("[data-pennant]")?.dataset.h || 0) > 0, null, 40000);
+    assert.equal(await p.evaluate(() => __seen("puller").some((a) => a.querySelector('[data-look="handpole"]'))), false);
+  }, { mode: "window", cfg: cfg(morning), query: { sections: "1", tiles: "2", stack: "0" }, timeout: 150000 });
 
   h.test("no cards: the pennant is carried along the bottom, figures apart", async (p) => {
     await install(p);

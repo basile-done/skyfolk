@@ -72,7 +72,7 @@ function lineFrame(step, lift) {
     H(x + 1, x + 8, 10, T); H(x + 1, x + 8, 11, T);
     const a = step > 0 ? 1 : 0, b = step < 0 ? 1 : 0;
     for (const [col, out, gone] of [[x + 2, -a, a], [x + 6, b, b]]) {
-      H(col, col + 1, 12, T); H(col + out, col + out + 1, 13, gone ? T : s); H(col + out, col + out + 1, 14, s); H(col + out - (out < 0 ? 1 : 0), col + out + 1 + (out > 0 ? 1 : 0), 15 - (lift && !gone ? 0 : 0), "k");
+      H(col, col + 1, 12, T); H(col + out, col + out + 1, 13, gone ? T : s); H(col + out, col + out + 1, 14, s); H(col + out - (out < 0 ? 1 : 0), col + out + 1 + (out > 0 ? 1 : 0), 15, "k");
     }
   }
   // the linked arms
@@ -181,11 +181,21 @@ Object.assign(ART, {
   pole: art([POLE], { ring: false }), pennant: art(PENNANT), stall: art(STALL), stage: art(STAGE_ART), sorghum: art([SORGHUM]), lamp: art([LAMP]),
   handpole: art([HANDPOLE]), crate: art([CRATE]), pastry: art([PASTRY]), note: art([NOTE], { scale: 2 }),
 });
-// the weather's overlays, one pair per body sheet
+// the weather's overlays, one pair per body sheet. In the heat these wear dark
+// glasses and the others sweat (each group of every skin). The glasses are
+// found on any skin (eyesOf reads "s"); a line has three faces.
 const BODIES = Object.keys(ART).filter((n) => /^(adult|kid|line|drum|wiri|conch)/.test(n));
+const SWEAT = ["adult1", "adult3", "adult5"];
+const anySkin = (f) => f.map((r) => r.replace(/[xz]/g, "s"));
+const lineShades = (frames) => frames.map((f) => {
+  const g = grid(f[0].length + 2, f.length + 2);
+  for (let i = 0; i < 3; i++) hl(g, 3 + i * 12 + 1, 8 + i * 12 + 1, 4, "k");
+  return out(g);
+});
 for (const n of BODIES) {
   ART[`${n}Snow`] = art(snowTop(ART[n].frames, { rel: true }), { ring: false });
-  if (!n.startsWith("line")) ART[`${n}Shades`] = art(shadesOn(ART[n].frames, shadesAt([])), { ring: false });
+  if (SWEAT.includes(n)) continue;
+  ART[`${n}Shades`] = art(n.startsWith("line") ? lineShades(ART[n].frames) : shadesOn(ART[n].frames, (f, i) => shadesAt([])(anySkin(f), i)), { ring: false });
 }
 const sprites = lazyArt(ART);
 
@@ -264,7 +274,13 @@ function cardsFor(run) {
   const stall = rest.find((k) => k.width >= 240) || rest.find((k) => k.width >= 180) || pole;
   const others = rest.filter((k) => k !== stall);
   const stage = others.find((k) => k.width >= 270) || others.find((k) => k.width >= 180) || (pole.width >= 420 ? pole : null);
-  return { pole, stall, stage };
+  // a street of stalls: a second one on the card nearest the first, else
+  // beside it on a wide card that holds no dance (a stage stands elsewhere);
+  // one where neither has room
+  const near = (k) => Math.abs(k.top - stall.top) + Math.abs(k.left - stall.left);
+  const spare = others.filter((k) => k !== stage && k.width >= 180).sort((p, q) => near(p) - near(q));
+  const stall2 = stall === pole ? null : spare[0] || (stage && stall.width >= 340 ? stall : null);
+  return { pole, stall, stage, stall2 };
 }
 function thing(run, name, card, spec, draw, data) {
   const W = run.rnDecor || (run.rnDecor = {});
@@ -293,15 +309,21 @@ function drawPole(box) {
 function dress(run, P) {
   const S = sprites(), C = cardsFor(run), snow = P.snow ? 3 : 0;
   const pole = thing(run, "pole", C.pole, { zone: "centre-top", at: 0.12, w: 28, h: S.pole.h }, drawPole, { h: P.hoist, wind: P.wind });
-  const stall = thing(run, "stall", C.stall, { zone: "centre-top", at: C.stall === C.pole ? 0.85 : 0.2, w: S.stall.w, h: S.stall.h },
-    (box) => { box.el.innerHTML = frameHtml(S.stall, box.data.f, 0, 0, { attrs: `data-stall="${box.data.f}"` }); }, { f: P.stall + snow });
+  const drawStall = (box) => { box.el.innerHTML = frameHtml(S.stall, box.data.f, 0, 0, { attrs: `data-stall="${box.data.f}"` }); };
+  const stall = thing(run, "stall", C.stall, { zone: "centre-top", at: C.stall === C.pole ? 0.85 : 0.2, w: S.stall.w, h: S.stall.h }, drawStall, { f: P.stall + snow });
+  thing(run, "stall2", C.stall2, { id: "rn-stall", zone: "centre-top", at: C.stall2 && C.stall2 === C.stall ? 0.2 + (S.stall.w + 16) / C.stall.width : 0.5, w: S.stall.w, h: S.stall.h }, drawStall, { f: P.stall + snow });
   const stage = thing(run, "stage", P.stage === null ? null : C.stage, { zone: "centre-top", at: C.stage === C.pole ? 0.5 : 0.75, w: S.stage.w, h: S.stage.h },
     (box) => { box.el.innerHTML = frameHtml(S.stage, box.data.f, 0, 0, { attrs: `data-stage="${box.data.f}"` }); }, { f: (P.stage || 0) + snow });
   thing(run, "sorghum", C.stall && C.stall.width >= 300 ? C.stall : null, { zone: "top-right", w: S.sorghum.w, h: S.sorghum.h },
     (box) => { box.el.innerHTML = frameHtml(S.sorghum, 0, 0, 0); if (box.data.wind > 0) sway(box.el.firstChild, box.data.wind, { k: 0.6, origin: "50% 100%" }); }, { wind: P.wind });
-  const lampCard = P.lamps ? C.stall || C.stage : null;
-  thing(run, "lamp", lampCard, { zone: "top-left", w: S.lamp.w, h: S.lamp.h },
-    (box) => { box.el.innerHTML = steadyGlowHtml(18, S.lamp.w / 2, 5, { opacity: 0.6 }) + frameHtml(S.lamp, 0, 0, 0); }, {});
+  // lamps along the street: one on each card of the stalls, the stage and the
+  // pole; on the stage's and the pole's at the right, clear of the dancers
+  const lit = [...new Set([C.stall, C.stall2, P.stage === null ? null : C.stage, C.pole])].filter(Boolean);
+  for (let i = 0; i < 4; i++) {
+    const k = P.lamps ? lit[i] || null : null;
+    thing(run, `lamp${i}`, k, { id: "rn-lamp", zone: k === C.stall || k === C.stall2 ? "top-left" : "top-right", w: S.lamp.w, h: S.lamp.h },
+      (box) => { box.el.innerHTML = steadyGlowHtml(18, S.lamp.w / 2, 5, { opacity: 0.6 }) + frameHtml(S.lamp, 0, 0, 0); }, {});
+  }
   return { pole, stall, stage };
 }
 
@@ -447,23 +469,24 @@ async function pennant(X, C) {
     ["adult0", "puller", { hands: true }], ["drum", "drummer", { hands: true }], ["kid1", "child"], ["wiri", "scraper", { hands: true }], ["adult3", WATCH.name], ["conch", "conch", { hands: true }],
   ]);
   const crowd = [kid, w1].filter(Boolean), band = [drum, wiri, conch];
-  if (!G.c) run.wear(puller.a.el, X.S.handpole, puller.a.w / 2 - 2, -14, "handpole");
+  // no pole standing: the pennant comes on a hand pole (one on a card climbs there)
+  if (!propLive(D3.pole)) run.wear(puller.a.el, X.S.handpole, puller.a.w / 2 - 2, -14, "handpole");
   await $(C.wait(ms(X, 800)));
   if (!up) {
     // from where it was seen last (a hoist cut short by a scroll goes on)
     for (let h = X.P.hoist + 1; h <= HOISTS; h++) {
       C.pose(puller.a, h % 2 ? UP_F : CLAP_F);
       if (propLive(D3.pole)) { propSet(run, D3.pole, { h }, false); if (h < HOISTS) diaryMark(D, "h", h); }
+      // seen at the top: marked as it is drawn, not when the beat ends
+      if (h === HOISTS) { diaryMark(D, "raised"); diaryMark(D, "last", "pennant"); }
       await $(C.wait(ms(X, 430)));
     }
-    diaryMark(D, "raised");
-  }
+  } else diaryMark(D, "last", "pennant");
   C.pose(puller.a, STAND_F);
   await $(Promise.all([
     C.hold(crowd.map((m) => [m.a, m.n === "kid1" ? [6, 5] : [CLAP_F, STAND_F]]), ms(X, 3000), 420),
     playing(X, C, band, ms(X, 6500)),
   ]));
-  diaryMark(D, "last", "pennant");
   await $(C.wait(ms(X, 800)));
   await goOff(C, [puller, ...crowd, ...band]);
 }
@@ -505,7 +528,8 @@ async function stalls(X, C) {
 async function dancing(X, C, name) {
   const { run, D, D3, P } = X, on = stageOn(X, D3.stage), G = stageBy(run, D3.stage || D3.stall);
   const pairs = [["adult0", "dancer"], ["adult3", "dancer"], ["adult2", "dancer"], ["adult5", "dancer"]].slice(0, P.pairs * 2);
-  const music = G.c ? [] : [["drum", "drummer", { hands: true }]];
+  // no stage standing, or the dance away from it: two players play beside the dancers
+  const music = G.c && propLive(D3.stage) ? [] : [["drum", "drummer", { hands: true }], ["wiri", "scraper", { hands: true }]];
   const cast = [...music, ...pairs, ...(name === "lamps" ? [["kid2", "child"]] : [])];
   const list = await company(X, C, G, cast);
   const here = list.filter(Boolean);
@@ -523,12 +547,12 @@ async function dancing(X, C, name) {
     const mates = row.filter((o) => o.spot.lo === m.spot.lo && o.spot.hi === m.spot.hi), i = mates.indexOf(m);
     facing.set(m, i % 2 ? -1 : i + 1 < mates.length ? 1 : mates.length > 1 ? -1 : m.spot.d);
   }
-  const kid = here.find((m) => m.n.startsWith("kid")), drum = here.find((m) => m.n === "drum");
+  const kid = here.find((m) => m.n.startsWith("kid")), band = here.filter((m) => m.n === "drum" || m.n === "wiri");
   for (let t = 0; t < 14; t++) {
     on(1 + (t % 2));
     if (t === 4) diaryMark(D, "last", name); // the dancing has been seen
     row.forEach((m, i) => C.pose(m.a, DANCE[(t + i) % 2], facing.get(m)));
-    if (drum) C.pose(drum.a, 5 + (t % 2));
+    band.forEach((m, i) => C.pose(m.a, 5 + ((t + i) % 2)));
     if (kid) C.pose(kid.a, t % 2 ? 6 : STAND_F);
     if (t % 4 === 1 && D3.stage) notes(X, D3.stage, t % 8 === 1 ? 30 : 66);
     if (buyer[0] && t === 8) {
@@ -616,5 +640,5 @@ defineSeason({
     actor: { name: "someone watching", select: '[data-sf-actor="watcher"]' },
     decor: { name: "the pennant pole", id: "rn-pole", min: 1 },
   },
-  internals: { ART, sprites, RN_PAL, ADULT, KID, LINE, PENNANT, STALL, STAGE_ART, SCENES, SETUP_CAST, LOOKS_OF, HOISTS, STEP_MS, plan, sceneOf, freeOf, placeAt, stepX, procession, penY },
+  internals: { ART, sprites, RN_PAL, BODIES, SWEAT, ADULT, KID, LINE, PENNANT, STALL, STAGE_ART, SCENES, SETUP_CAST, LOOKS_OF, HOISTS, STEP_MS, plan, sceneOf, freeOf, placeAt, stepX, procession, penY },
 });
