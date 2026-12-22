@@ -10,7 +10,8 @@
 // while the page scrolls, never reaches the weather strip, and taps pass
 // through it. Where the strip sits too low for it, the water and two rafts
 // stand on a card instead. In a storm the river is empty and the rafts lie on
-// the bank with their crews beside them. In the heat more people swim.
+// the bank with their crews beside them. In the heat more people swim, and
+// halfway through each sequence every crew jumps in beside its craft.
 
 // ---- art
 const SW_PAL = {
@@ -112,22 +113,31 @@ const SWIMMER = [
   ["....aaaa....", "...aassss.s.", "...asssks.s.", "....ssss.s..", "....sssss...", ".rrrnrrrnrr.", "rrnrrrnrrrnr", ".zzzzzzzzzz.", ".n..n..n..n."],
 ];
 
-// The front, 36 wide: a gable, a door, windows and a railed balcony with an
-// open door and nobody on it. tall: the lower floor's windows too.
+// Where a craft's crew swims in the heat, px from the left of its 68 px box:
+// in front of the empty hull, one ring for each of them.
+const CREW_AT = { barrel: [30], dinghy: [6, 36], tub: [22], band: [4, 38] };
+
+// The front, 36 wide: a gable, a door, windows and a balcony with an open
+// door and nobody on it: a grey balustrade with dark gaps over the dark door,
+// its floor jutting out on two brackets, a storey of wall under it before the
+// ground door. tall: the lower floor's windows too.
 function front(tall) {
   const h = tall ? 44 : 32, g = grid(36, h), [P, H, V] = pen(g);
   for (let y = 0; y < 9; y++) H(17 - y * 2, 18 + y * 2, y, "V");
   for (let y = 9; y < h; y++) H(2, 33, y, "F");
   H(0, 35, 9, "V");
   const win = (x, y) => { for (let k = 0; k < 6; k++) H(x, x + 3, y + k, "K"); H(x, x + 3, y + 2, "F"); };
-  const b = tall ? 24 : 19; // the balcony's floor
-  for (let y = b - 11; y < b; y++) H(14, 21, y, "K"); // the open door
-  V(13, b - 12, b - 1, "D"); V(22, b - 12, b - 1, "D"); H(13, 22, b - 12, "D");
-  H(9, 26, b - 6, "I"); for (let x = 9; x <= 26; x += 3) V(x, b - 5, b - 1, "I"); // the rail
-  H(8, 27, b, "D"); H(9, 26, b + 1, "X");
+  const b = tall ? 24 : 20, top = b - 10; // the balcony's floor, its door's lintel
+  for (let y = top + 1; y < b; y++) H(14, 21, y, "K"); // the open door
+  V(13, top, b - 1, "D"); V(22, top, b - 1, "D"); H(13, 22, top, "D");
+  H(9, 26, b - 5, "D"); // the balustrade's rail
+  for (let x = 9; x <= 26; x++) V(x, b - 4, b - 1, (x - 9) % 3 === 2 ? "I" : "X");
+  H(7, 28, b, "D"); H(8, 27, b + 1, "I"); // the floor and its shadow
+  for (const [x, i] of [[10, 1], [25, -1]]) { V(x, b + 2, b + 3, "D"); P(x + i, b + 2, "D"); } // brackets
   win(4, b - 9); win(28, b - 9);
   if (tall) { win(4, b + 5); win(28, b + 5); }
-  for (let y = h - 11; y < h; y++) H(14 + (y === h - 11 ? 1 : 0), 21 - (y === h - 11 ? 1 : 0), y, "D");
+  const d0 = tall ? h - 11 : b + 4; // the ground door
+  for (let y = d0; y < h - 1; y++) H(14 + (y === d0 ? 1 : 0), 21 - (y === d0 ? 1 : 0), y, "D");
   P(19, h - 6, "y");
   H(2, 33, h - 1, "X");
   return out(g);
@@ -153,7 +163,7 @@ const DROP = [".z.", "zqz", ".q."];
 const NOTE = ["..kk", "..k.", "..k.", "kkk.", "kk.."];
 
 const one = (rows, o = {}) => ({ frames: [rows], pal: SW_PAL, ...o });
-const PEOPLE = { manA: dressed("a", "r", "u"), manB: dressed("b", "e", "a"), manC: dressed("k", "v", "b") };
+const PEOPLE = { manA: dressed("a", "r", "u"), manB: dressed("b", "e", "a"), manC: dressed("k", "v", "b"), manD: dressed("o", "y", "k"), manE: dressed("l", "d", "b") };
 const ART = {
   ...Object.fromEntries(Object.entries(PEOPLE).map(([k, frames]) => [k, { frames, pal: SW_PAL }])),
   manSnow: { frames: snowTop(ADULT, { rel: true }), ring: false, pal: SW_PAL },
@@ -172,15 +182,15 @@ const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
 const CARRY = { build: "plank", ready: "barrelOne", square: null, nabada: null, wait: null, ashore: "paddle", dry: "ring" };
-// → { scene, moored (the rafts lie on the bank), swim (more people in the
-// water), drip (rain on the crews on the river), lamp, carry (the walker's load) }
+// → { scene, moored (the rafts lie on the bank), swim (the heat: the crews
+// jump in and more people swim between the craft), drip (rain on the crews on the river), lamp, carry (the walker's load) }
 function plan(ctx) {
   const c = cell(ctx), wild = WILD(ctx.family);
   const scene = c === 3 ? (wild ? "wait" : "nabada") : ["build", "ready", "square", "", "ashore", "dry"][c];
   return {
     scene, moored: scene === "wait", swim: scene === "nabada" && ctx.band === "hot",
     drip: ctx.family === "rain" && scene === "nabada",
-    lamp: lampsLit(ctx) || c === 0, carry: CARRY[scene],
+    lamp: lampsLit(ctx), carry: CARRY[scene],
   };
 }
 // How many things drift on a river w px wide: craft and swim rings in equal
@@ -204,20 +214,25 @@ function beside(box, card, side) {
 // ---- the scene on a card (or fixed at the bottom corner): one box, the
 // thing and the people at fixed places, never over each other.
 const UMB_AT = [4, -24];
-const LOW_ROOM = 90; // a card with less room takes the low front
+const crowd = (o) => (o.narrow ? 2 : o.wide ? 4 : 3);
+// The sizes of a scene's box, largest first: the square tries the tall front
+// with four people, three, then the low front with four and three, and only
+// then two; the other scenes four people, three, two.
+const TRIES = { square: [{ wide: true }, {}, { low: true, wide: true }, { low: true }, { low: true, narrow: true }], other: [{ wide: true }, {}, { narrow: true }] };
 // → { w, h, things: [{ sp, x, f }], men: [{ who, x, f, flip }], lamp, towel }
-// x from the box's left, everything standing on the box's floor.
+// x from the box's left, everything standing on the box's floor. o: low (the
+// low front), wide (one person more in the crowds), narrow (one fewer).
 function layout(S, scene, o = {}) {
   const man = (who, x, f, flip = false) => ({ who, x, f, flip });
   const mw = S.manA.w, gap = 2;
   if (scene === "square") {
-    const fr = o.low ? S.frontLow : S.front, n = o.narrow ? 2 : 3, x0 = fr.w + 4;
+    const fr = o.low ? S.frontLow : S.front, n = crowd(o), x0 = fr.w + 4;
     return { w: x0 + n * mw + (n - 1) * gap, h: fr.h, things: [{ sp: o.low ? "frontLow" : "front", x: 0, f: 0 }],
-      men: ["manA", "manB", "manC"].slice(0, n).map((who, i) => man(who, x0 + i * (mw + gap), AF.up, true)) };
+      men: ["manA", "manB", "manD", "manE"].slice(0, n).map((who, i) => man(who, x0 + i * (mw + gap), AF.up, true)) };
   }
   if (scene === "nabada") {
-    const n = o.narrow ? 2 : 3;
-    return { w: n * mw + (n - 1) * gap, h: S.manA.h, things: [], men: ["manB", "manA", "manC"].slice(0, n).map((who, i) => man(who, i * (mw + gap), AF.stand)) };
+    const n = crowd(o);
+    return { w: n * mw + (n - 1) * gap, h: S.manA.h, things: [], men: ["manB", "manA", "manD", "manE"].slice(0, n).map((who, i) => man(who, i * (mw + gap), AF.stand)) };
   }
   if (scene === "water") {
     return { w: S.barrel.w + 8 + S.dinghy.w, h: S.barrel.h + 4, water: true, men: [],
@@ -288,23 +303,28 @@ function sceneOn(run, S, st, ctx, P, scene) {
   }
   if (st.d) { DECOR.retire(st.d); st.d = null; st.L = null; }
   if (!cards.length) return null;
-  // a blank spot for the whole box, then one for the smaller box, then the
-  // least bad card that holds either
-  const full = layout(S, scene), least = layout(S, scene, { low: true, narrow: true });
+  // a blank spot for the largest box that has one, then the least bad card
+  // that holds any box; the box then as large as that card takes
+  const tries = (TRIES[scene] || TRIES.other).map((o) => layout(S, scene, o));
   const holds = (L) => byTop(cards, (c) => c.r - c.l >= L.w + 8 && c.room >= L.h - 2 && c.top < innerHeight * 0.85);
   const blankFor = (L) => { const need = spotNeed({ w: L.w, up: L.h }); return holds(L).find((c) => !need || !blankCost(c, need)); };
   const fits = (L) => blankFirst(holds(L), { w: L.w, up: L.h })[0];
-  let card = blankFor(full), small = false;
-  if (!card && (card = blankFor(least))) small = true;
-  card = card || fits(full) || fits(least) || byTop(cards, (c) => c.r - c.l >= least.w).sort((a, b) => b.room - a.room)[0];
+  const least = tries[tries.length - 1];
+  let card = null, i = tries.findIndex((L) => (card = blankFor(L)));
+  if (!card) i = tries.findIndex((L) => (card = fits(L)));
+  if (!card) { i = tries.length - 1; card = byTop(cards, (c) => c.r - c.l >= least.w).sort((a, b) => b.room - a.room)[0]; }
   if (!card) return null;
-  const L = layout(S, scene, { low: scene === "square" && (small || card.room < LOW_ROOM), narrow: small || card.r - card.l < full.w + 8 });
+  const o = (TRIES[scene] || TRIES.other).slice(i).find((x, j) => {
+    const L = tries[i + j];
+    return j === tries.length - 1 - i || (card.r - card.l >= L.w + 8 && card.room >= L.h - 2);
+  });
+  const L = layout(S, scene, o);
   st.L = L; st.scene = scene;
   st.d = run.decorate({
     id: "schwoer", zone: "centre-top", at: 0.5, w: L.w, h: L.h, inset: 6, sink: 2,
     reach: boxReach(S, L, scene, look),
     pick: (list) => { const same = list.filter((c) => c.el === card.el); return same.length ? same : blankFirst(list.filter((c) => c.r - c.l >= L.w), { w: L.w, up: L.h }).slice(0, 1); },
-    data: { look, lamp: P.lamp, f: {}, scene },
+    data: { look, lamp: P.lamp, f: {} },
     draw: (box) => { box.el.innerHTML = boxHtml(S, L, 0, L.h, box.data); },
     grow: fadeIn, leave: fadeOut,
   });
@@ -330,7 +350,7 @@ function cornerOn(run, S, st, ctx, P) {
 const cornerOff = (st) => { if (st.corner) st.corner.el.remove(); st.corner = null; };
 
 // ---- the walker: one person across the cards (or the bottom edge)
-function walker(run, S, look, ctx, o) {
+function walker(run, S, look, o) {
   // nobody sets off while a dialog is open or the page is scrolling
   if (run.dead || !run.calm()) return Promise.resolve(true);
   const k = look.hurry ? LOOKS.HURRY : 1;
@@ -348,7 +368,7 @@ function walker(run, S, look, ctx, o) {
   }
   return castPass(run, { side: o.side, legs, stand: AF.stand, jump: AF.jump }, async (C) => {
     const a = C.actor(S[o.who || "manC"], o.name || "walker", {
-      speed: (o.speed || 55) * k, cycle: 480 / k,
+      speed: (o.speed || 55) * k, cycle: (480 * 55) / (o.speed || 55) / k, // the same step at any speed
       dress: (el) => {
         LOOKS.dress(run, el, look, { umbrella: UMB_AT, strips: { snow: S.manSnow, shades: S.manShades }, glow: 80, mouth: [8, 9] });
         if (o.carry) {
@@ -409,7 +429,7 @@ function fixedDiv(run, css, html) {
   return el;
 }
 function riverOn(run, S, st, ctx, P) {
-  const vw = innerWidth, key = `${P.moored}|${P.swim}|${ctx.family}|${ctx.phase}|${ctx.band === "freezing"}|${vw}|${innerHeight}`;
+  const vw = innerWidth, key = `${P.moored}|${P.swim}|${ctx.family}|${ctx.phase}|${vw}|${innerHeight}`;
   if (st.river && st.river.key === key && st.river.all.every((el) => el.isConnected)) return st.river;
   riverOff(run, st);
   const look = LOOKS.of(ctx), snow = look.acc === "snow", fog = ctx.family === "fog";
@@ -434,13 +454,16 @@ function riverOn(run, S, st, ctx, P) {
     const list = fleet(vw, P.swim), box = S.barrel.w, span = vw + box, ms = (span / DRIFT) * 1000;
     list.forEach((kind, i) => {
       const sp = kind === "swimmer" ? S.swimmer : S[kind], H = sp.h + LIFT;
-      const inner = frameHtml(sp, 0, (box - sp.w) / 2, 0) + (snow && S[`${kind}Snow`] ? frameHtml(S[`${kind}Snow`], 0, (box - sp.w) / 2, 0) : "");
+      const jumped = P.swim && CREW_AT[kind] ? `<div data-sm="jumped" style="position:absolute;inset:0;opacity:0">${frameHtml(S.hulls, KINDS.indexOf(kind), (box - S.hulls.w) / 2, sp.h - S.hulls.h)}`
+        + `${CREW_AT[kind].map((x) => frameHtml(S.swimmer, 0, x, sp.h - S.swimmer.h, { attrs: "data-sw" })).join("")}</div>` : "";
+      const inner = frameHtml(sp, 0, (box - sp.w) / 2, 0) + (snow && S[`${kind}Snow`] ? frameHtml(S[`${kind}Snow`], 0, (box - sp.w) / 2, 0) : "") + jumped;
       const el = fixedDiv(run, `width:${box}px;height:${sp.h}px`, `<div style="position:absolute;inset:0">${inner}</div>`);
       el.dataset.sm = kind;
       const at = (x) => `translate(${x}px,calc(100vh - ${H}px))`;
       run.fx(el, [{ transform: at(-box) }, { transform: at(vw) }], { duration: ms, delay: -((i + 0.5) / list.length) * ms, iterations: Infinity });
       run.fx(el.firstChild, [{ transform: "translateY(0)" }, { transform: `translateY(${windOf(ctx) >= 2 ? -4 : -2}px)` }], { duration: windOf(ctx) >= 2 ? 500 : 900, delay: -i * 170, iterations: Infinity, direction: "alternate" });
       if (kind === "swimmer") cycleSwimmer(run, el.firstChild.firstChild, sp, i);
+      el.querySelectorAll("[data-sw]").forEach((w, j) => cycleSwimmer(run, w, S.swimmer, i + j + 1));
       all.push(el);
       items.push({ el, inner: el.firstChild, kind, sp });
     });
@@ -453,7 +476,15 @@ function riverOn(run, S, st, ctx, P) {
 const cycleSwimmer = (run, frame, sp, i) => run.fx(frame.querySelector("img"), [{ transform: "translateX(0)" }, { transform: `translateX(${-2 * sp.w}px)` }], { duration: 900, delay: -i * 230, iterations: Infinity, easing: "steps(2)" });
 
 // The crew of craft it in pose f (in its inner box, not the glow before it).
-const poseCraft = (it, f) => { if (it.kind !== "swimmer") for (const w of it.inner.children) setFrame(w, it.sp, f); };
+const poseCraft = (it, f) => { if (it.kind !== "swimmer") for (const w of it.inner.children) if (w.dataset.sm !== "jumped") setFrame(w, it.sp, f); };
+// In the heat: the crew of craft it in the water beside the empty hull (on),
+// or back aboard.
+function jump(it, on) {
+  const j = it.inner.querySelector('[data-sm="jumped"]');
+  if (!j) return false;
+  for (const w of it.inner.children) w.style.opacity = (w === j) === on ? "1" : "0";
+  return true;
+}
 // Water thrown from (x, y) of parent towards the side dx; screen-fixed only
 // in a screen-fixed parent. mark: drop, or drip for the rain.
 function splash(run, S, parent, x, y, dx, n = 5, mark = "drop") {
@@ -477,19 +508,22 @@ async function nabada(run, S, st, ctx, P) {
   const d = sceneOn(run, S, st, ctx, P, river ? "nabada" : "water");
   if (!river && !d) { // no card and no room for the water: the rafters go by on foot
     const look = LOOKS.of(ctx);
-    await Promise.all([walker(run, S, look, ctx, { side: st.side, who: "manA", name: "rafter", carry: "ring" }),
-      run.sleep(1600).then((ok) => ok && walker(run, S, look, ctx, { side: st.side, who: "manB", name: "rafter", carry: "paddle" }))]);
+    await Promise.all([walker(run, S, look, { side: st.side, who: "manA", name: "rafter", carry: "ring" }),
+      run.sleep(1600).then((ok) => ok && walker(run, S, look, { side: st.side, who: "manB", name: "rafter", carry: "paddle" }))]);
     return;
   }
   const craftNow = () => (R ? R.items.filter((it) => it.kind !== "swimmer") : []);
   const seen = () => craftNow().filter((it) => { const r = it.el.getBoundingClientRect(); return r.left > 0 && r.right < innerWidth; });
   const onCard = (k) => (d && propLive(d) ? boxesOf(d).flatMap((b) => [...b.el.querySelectorAll(`[data-t="${k}"]`)]) : []);
   const cardPose = (k, f) => poseBox(d, S, `t${k}`, f);
+  craftNow().forEach((it) => jump(it, false));
   for (let beat = 0; beat < 8; beat++) {
     if (!(await run.sleep(1100))) return;
     const list = seen(), pick = list.length ? list[(beat + run.pass) % list.length] : null;
     const other = pick && list.length > 1 ? list[(beat + run.pass + 1) % list.length] : null;
     const act = beat % 4; // 0 wave, 1 splash, 2 the horn's notes, 3 splash
+    // the heat: halfway through, every crew jumps in and swims beside its craft
+    if (P.swim && beat === 4) for (const it of craftNow()) if (jump(it, true) && list.includes(it)) splash(run, S, it.el, S.barrel.w / 2, SPLASH_Y + 6, beat % 2 ? 1 : -1, 3);
     if (act === 0) { craftNow().forEach((it) => poseCraft(it, 1)); cardPose(0, 1); cardPose(1, 1); }
     if (act === 1 || act === 3) {
       for (const [it, dx] of [[pick, 1], [other, -1]]) {
@@ -499,10 +533,11 @@ async function nabada(run, S, st, ctx, P) {
       }
       if (!R) { cardPose(0, 2); onCard(0).slice(0, 1).forEach((el) => splash(run, S, el.parentNode, el.offsetLeft + 56, el.offsetTop + SPLASH_Y, 1, 4)); }
     }
-    if (act === 2 && R) for (const it of seen().filter((x) => x.kind === "band")) rise(run, it.el, S.note, 46, NOTE_Y, { up: NOTE_UP, ms: 1400 });
+    if (act === 2 && R && !(P.swim && beat >= 4)) for (const it of seen().filter((x) => x.kind === "band")) rise(run, it.el, S.note, 46, NOTE_Y, { up: NOTE_UP, ms: 1400 });
     if (P.drip) for (const it of list) splash(run, S, it.el, 28, DRIP_Y, beat % 2 ? 1 : -1, 2, "drip");
     if (R && d) for (let k = 0; k < st.L.men.length; k++) poseBox(d, S, k, act === 1 || act === 2 ? (k % 2 ? AF.waveA : AF.waveB) : AF.stand);
     if (!(await run.sleep(900))) return;
+    if (act === 0) continue; // the wave held through the next beat
     craftNow().forEach((it) => poseCraft(it, 0));
     cardPose(0, 0); cardPose(1, 0);
   }
@@ -513,11 +548,11 @@ async function wait(run, S, st, ctx, P) {
   const river = riverRoom(run, S);
   if (river) riverOn(run, S, st, ctx, P); else riverOff(run, st);
   const d = sceneOn(run, S, st, ctx, P, "nabada");
+  if (!river && !d) { await walker(run, S, LOOKS.of(ctx), { side: st.side, name: "rafter", stop: AF.up }); return; }
   for (let i = 0; i < 4; i++) {
     if (d) for (let k = 0; k < st.L.men.length; k++) poseBox(d, S, k, (k + i) % 3 === 0 ? AF.stand : AF.up);
     if (!(await run.sleep(3200))) return;
   }
-  if (!river && !d) await walker(run, S, LOOKS.of(ctx), ctx, { side: st.side, name: "rafter", stop: AF.up });
 }
 // Every other time: the scene on a card (or at the bottom corner) and one
 // person passing.
@@ -552,7 +587,7 @@ async function still(run, S, st, ctx, P) {
     const o = { side: st.side, d, carry: P.carry, until: corner ? corner.L.w + 8 + 20 : null };
     if (corner) o.side = -1;
     if (P.scene === "square") Object.assign(o, { speed: 90, stop: AF.up, wait: 6000, name: "latecomer" });
-    await walker(run, S, look, ctx, o);
+    await walker(run, S, look, o);
   };
   await Promise.all([act(), go()]);
 }
@@ -591,5 +626,5 @@ defineSeason({
     weather: { condition: "sunny", phase: "morning" },
     decor: { name: "the scene on a card", id: "schwoer", min: 1 },
   },
-  internals: { ART, ADULT, AF, CREW, KINDS, SW_PAL, sprites, plan, fleet, beside, layout, front, riverReach, boxReach },
+  internals: { ART, ADULT, AF, KINDS, CREW_AT, TRIES, plan, fleet, beside, layout, front, riverReach, boxReach },
 });

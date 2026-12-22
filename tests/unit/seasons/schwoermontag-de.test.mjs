@@ -73,7 +73,7 @@ describe("the story", () => {
   test("inside a scene no figure stands in another or in a thing it does not hold", () => {
     const A = sizes();
     for (const scene of ["build", "ready", "square", "nabada", "ashore", "dry"]) {
-      for (const o of [{}, { low: true, narrow: true }]) {
+      for (const o of [{}, { wide: true }, { low: true }, { low: true, wide: true }, { low: true, narrow: true }]) {
         const L = I.layout(A, scene, o), men = L.men.map((m) => [m.x, m.x + A[m.who].w]);
         assert.ok(men.length >= 2, scene);
         men.forEach(([a, b], i) => {
@@ -88,6 +88,28 @@ describe("the story", () => {
   test("the morning crowd looks up", () => {
     for (const m of I.layout(sizes(), "square").men) assert.equal(m.f, I.AF.up);
   });
+  test("the morning crowd keeps three people with the low front; two only on the narrowest box", () => {
+    const A = sizes(), n = (o) => I.layout(A, "square", o).men.length;
+    assert.equal(n({}), 3);
+    assert.equal(n({ low: true }), 3);
+    assert.equal(n({ wide: true }), 4);
+    const low = I.layout(A, "square", { low: true });
+    assert.deepEqual([low.w, low.h], [76 + 4 + 3 * 28 + 2 * 2, 68]);
+    // the sizes tried go from the largest box to the smallest, and only the last has two people
+    const tries = I.TRIES.square.map((o) => I.layout(A, "square", o));
+    tries.forEach((L, i) => { if (i) assert.ok(L.w * L.h <= tries[i - 1].w * tries[i - 1].h, `${i}`); });
+    assert.deepEqual(tries.map((L) => L.men.length), [4, 3, 4, 3, 2]);
+  });
+  test("the heat: every craft has a ring in the water for each of its crew, inside its box", () => {
+    const A = sizes();
+    for (const k of I.KINDS) {
+      assert.ok(I.CREW_AT[k].length >= 1, k);
+      I.CREW_AT[k].forEach((x, i) => {
+        assert.ok(x >= 0 && x + A.swimmer.w <= A.barrel.w, `${k} ${i}`);
+        if (i) assert.ok(x >= I.CREW_AT[k][i - 1] + A.swimmer.w, `${k} ${i}: rings apart`);
+      });
+    }
+  });
   test("the river runs only with room for the highest thing it draws", () => {
     const A = sizes(), r = I.riverReach(A), top = A.barrel.h + 8;
     assert.ok(r >= top + A.note.h + 10, "the horn's notes: from 8 px under the box's top, rising 18");
@@ -100,6 +122,18 @@ describe("the story", () => {
   });
   test("the balcony is empty: the front holds only the house's own colours", () => {
     for (const tall of [true, false]) for (const row of I.front(tall)) assert.match(row, /^[VFKDIXy.]+$/, row);
+  });
+  test("the balcony stands out: a light balustrade over the dark door, its floor on brackets, wall between it and the ground door", () => {
+    for (const tall of [true, false]) {
+      const g = I.front(tall), at = (x, y) => g[y][x];
+      const b = g.findIndex((r) => r.slice(7, 29) === "D".repeat(22)); // the floor, jutting past the balustrade
+      assert.ok(b > 0, `${tall}`);
+      assert.equal(at(17, b - 6), "K", "the open door behind the balustrade");
+      for (let y = b - 4; y < b; y++) assert.equal(at(16, y), "X", "the light balustrade in the door's opening");
+      assert.equal(at(8, b + 1), "I", "the shadow under the floor");
+      assert.equal(at(10, b + 3), "D", "a bracket");
+      for (let y = b + 2; y < b + 4; y++) assert.equal(at(17, y), "F", `${tall}: wall between the balcony and the ground door`);
+    }
   });
   test("every posed frame exists in the adult sheet", () => {
     for (const [k, f] of Object.entries(I.AF)) assert.ok(f + (k === "carry" ? 1 : 0) < I.ADULT.length, k);
