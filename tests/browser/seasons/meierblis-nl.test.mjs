@@ -2,9 +2,11 @@
 // grows; the trailer on the second afternoon), the day (the hut in the
 // afternoon; at dusk the lighting, with nobody near the stack as it catches;
 // the evening round the fire with the children's small fire and nobody on
-// either fire; the red heap late in the dark), rain, a storm keeping the
-// stack unlit and one that comes once it burns, and a phone. Scrolling,
-// dialogs, keep-clear and teardown: the conformance suites.
+// either fire; one more on a fine evening; the red heap late in the dark),
+// rain, snow, strong wind and a storm keeping the stack unlit, a storm that
+// comes once it burns, a phone, one row of cards (nobody can walk on them:
+// the stack goes on with the story), and a scroll that takes the stack's card
+// away. Dialogs, keep-clear and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -30,6 +32,17 @@ const install = (p) => p.evaluate(() => {
   window.__posed = (name, f) => __seen(name).filter((a) => { const i = a.querySelector("img.st"); return i && Math.round(-new DOMMatrix(getComputedStyle(i).transform).m41 / a.offsetWidth) === f; }).length;
   // the date's marks, more of them set by hand
   window.__mark = (st) => { const d = sfTest.SHOW.run.owner.mbDate; d.st = { ...d.st, ...st }; };
+  // of the figures standing on a card, how many are on the stack's and how
+  // many on another (feet at the card's top edge)
+  window.__where = () => {
+    const b = __box(), c = b && b.getBoundingClientRect(), out = { by: 0, off: 0 };
+    for (const a of __seen()) {
+      const q = a.getBoundingClientRect(), x = (q.left + q.right) / 2;
+      const on = T.cards().some((k) => Math.abs(q.bottom - k.t) <= 4 && x >= k.l && x <= k.r);
+      if (on) out[c && Math.abs(c.bottom - q.bottom) <= 8 ? "by" : "off"]++;
+    }
+    return out;
+  };
   window.__sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // the smallest gap (px, sideways) between a figure standing on the card and
   // a fire: the stack's picture, and the children's small fire
@@ -67,7 +80,8 @@ describe("Meierblis", () => {
         if (!b && seen) break;
         if (!a || !b) continue;
         const r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
-        if (Math.abs(r.bottom - q.bottom) > 2) continue; // hopping on or off
+        const floor = __box().getBoundingClientRect().bottom;
+        if (Math.abs(r.bottom - floor) > 6 || Math.abs(q.bottom - floor) > 6) continue; // hopping on or off
         seen++;
         most = Math.max(most, Math.abs((r.left + r.right) / 2 - (q.left + q.right) / 2));
       }
@@ -87,6 +101,7 @@ describe("Meierblis", () => {
     await install(p);
     await until(p, () => __box() && __seen().length >= 2, null, 30000);
     assert.equal(await p.evaluate(() => __fire()), 3, "unlit at first");
+    await until(p, () => __posed("islander", 12) === 1 && __fire() === 3, null, 30000); // one kneels at its foot
     await until(p, () => __fire() >= 4, null, 40000);
     const r = await p.evaluate(async () => {
       let gap = 999;
@@ -104,23 +119,31 @@ describe("Meierblis", () => {
     await install(p);
     await until(p, () => __marks().lit && __kid() === "fire", null, 60000);
     const r = await p.evaluate(async () => {
-      let gap = 999, sat = 0;
+      let gap = 999, sat = 0, grown = 0;
       const kids = [], fires = new Set();
-      for (let t = 0; t < 110000 && (__marks().rounds || 0) < 3; t += 100, await __sleep(100)) {
+      for (let t = 0; t < 150000 && kids.length < 4; t += 100, await __sleep(100)) {
         gap = Math.min(gap, __gap());
         sat = Math.max(sat, __posed("islander", 11));
+        grown = Math.max(grown, __seen("islander").length);
         const k = __kid();
         if (k !== null && k !== kids[kids.length - 1]) kids.push(k);
         if (__fire() >= 0) fires.add(__fire());
       }
-      return { gap, sat, kids, fires: [...fires], rounds: __marks().rounds };
+      return { gap, sat, grown, kids, fires: [...fires] };
     });
-    assert.equal(r.rounds, 3, "three turns");
+    assert.equal(r.grown, 3, "a fine evening, 9 °C: one more than two");
     assert.ok(r.gap >= 4, `nobody on a fire: ${r.gap}`);
     assert.ok(r.sat >= 1, "one sits by the fire");
     assert.deepEqual(r.kids.slice(0, 4), ["fire", "potato", "fire", "potato"]);
     assert.ok(r.fires.every((f) => f >= 4 && f <= 7), `burning all along: ${r.fires}`);
-  }, { mode: "window", cfg: cfg("day", EVE), timeout: 240000 });
+  }, { mode: "window", query: { cols: "1" }, cfg: cfg("day", EVE), timeout: 240000 });
+
+  h.test("the day, evening, a grey sky: two grown-ups, no third", async (p) => {
+    await install(p);
+    await until(p, () => __marks().lit && __kid() === "potato", null, 90000);
+    const most = await p.evaluate(async () => { let n = 0; for (let t = 0; t < 4000; t += 100) { n = Math.max(n, __seen("islander").length); await __sleep(100); } return n; });
+    assert.equal(most, 2);
+  }, { mode: "window", query: { cols: "1" }, cfg: cfg("day", { ...EVE, condition: "cloudy" }), timeout: 150000 });
 
   h.test("the day, late in the evening: at the end of a turn the stack sinks to a red heap, and stays one", async (p) => {
     await install(p);
@@ -132,13 +155,13 @@ describe("Meierblis", () => {
     assert.deepEqual(await p.evaluate(() => __watch(6000)), { fire: [9], kid: ["embers"] });
   }, { mode: "window", cfg: cfg("day", EVE), timeout: 240000 });
 
-  h.test("the day, evening, rain: the stack falls in and burns low, never high; after the rain it burns up, still fallen in", async (p) => {
+  h.test("the day, evening, rain: the stack still stands and burns low, never high; after the rain it burns up", async (p) => {
     await install(p);
     await until(p, () => __fire() === 8 && __kid() === "fire", null, 60000);
     const r = await p.evaluate(async () => {
       let close = 999, was = "";
       const fires = new Set();
-      for (let t = 0; t < 40000 && !(__marks().rounds >= 1); t += 100, await __sleep(100)) {
+      for (let t = 0; t < 40000 && !(__marks().potato && !__seen().length); t += 100, await __sleep(100)) {
         if (__fire() >= 0) fires.add(__fire());
         const u = __seen().map((a) => a.querySelector('[data-look="umbrella"]')).filter(Boolean).map((e) => e.getBoundingClientRect()).sort((a, b) => a.left - b.left);
         const now = u.map((b) => Math.round(b.left)).join(), still = now === was;
@@ -150,7 +173,7 @@ describe("Meierblis", () => {
     assert.deepEqual(r.fires, [8]);
     assert.ok(r.close >= 0 && r.close < 999, `umbrellas apart: ${r.close}`);
     await p.evaluate((w) => wb.setPreview(w), { date: "2026-06-01", temperature: 9, ...EVE });
-    await until(p, () => __fire() === 10, null, 60000);
+    await until(p, () => __fire() >= 5 && __fire() <= 7, null, 60000);
   }, { mode: "window", cfg: cfg("day", { ...EVE, condition: "rainy" }), timeout: 200000 });
 
   h.test("the day, evening: a storm once it burns: it sinks to embers, two come and go; in the calm after, still a red heap", async (p) => {
@@ -181,4 +204,67 @@ describe("Meierblis", () => {
     assert.ok(most <= 3, `people: ${most}`);
     assert.equal(await p.evaluate(() => T.decor("meierblis").length + T.decor("village").length), 1);
   }, { mode: "window", viewport: PHONE, cfg: cfg("day", EVE), timeout: 120000 });
+
+  h.test("the day, evening, strong wind: the stack stays unlit, two come and go", async (p) => {
+    await install(p);
+    await until(p, () => __seen("child").length === 1, null, 30000);
+    assert.deepEqual(await p.evaluate(() => __watch(10000)), { fire: [3], kid: ["none"] });
+    assert.ok(!(await p.evaluate(() => __marks().lit)));
+  }, { mode: "window", cfg: cfg("day", { ...EVE, condition: "windy" }), timeout: 90000 });
+
+  h.test("the day, dusk, snow: a white cap on the unlit stack, faded before it is gone", async (p) => {
+    await install(p);
+    await until(p, () => __fire() === 3 && __box().querySelector(".mb-snow"), null, 30000);
+    const least = await p.evaluate(async () => {
+      let least = 1;
+      for (let t = 0; t < 40000; t += 30, await __sleep(30)) {
+        const e = __box() && __box().querySelector(".mb-snow");
+        if (e) least = Math.min(least, +getComputedStyle(e).opacity);
+        else if (__fire() >= 4) return least;
+      }
+      return -1;
+    });
+    assert.ok(least >= 0 && least < 0.3, `the cap's last opacity: ${least}`);
+  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "dusk", temperature: 0 }), timeout: 90000 });
+
+  const ROW = { tiles: "2", cols: "2" };
+  h.test("one row of cards, evening: nobody on the cards, and the stack is lit all the same, burns on and sinks late", async (p) => {
+    await install(p);
+    await until(p, () => __box() && __fire() === 3 && __seen().length >= 1, null, 30000);
+    await until(p, () => __marks().lit && __marks().night && __fire() >= 5 && __fire() <= 7 && __kid() === "fire", null, 40000);
+    assert.deepEqual(await p.evaluate(() => __where()), { by: 0, off: 0 });
+    await p.evaluate((ms) => __mark({ night: Date.now() - ms }), await p.evaluate(() => sfTest.season("meierblis-nl").internals.SINK_AFTER));
+    await until(p, () => __fire() === 9 && __kid() === "embers" && __marks().down, null, 60000);
+  }, { mode: "window", query: ROW, cfg: cfg("day", EVE), timeout: 180000 });
+
+  h.test("one row of cards, the second lead-up afternoon: the last load still comes onto the stack", async (p) => {
+    await install(p);
+    await until(p, () => __box() && __fire() === 2, null, 30000);
+    await until(p, () => __marks().tipped && __marks().stage === 3 && __fire() === 3, null, 40000);
+  }, { mode: "window", query: ROW, cfg: cfg("lead:1", { condition: "partlycloudy", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("a scroll takes the stack's card away before the lighting: nobody plays without the stack, and the lighting is seen", async (p) => {
+    await install(p);
+    await until(p, () => __box() && __seen().length >= 1, null, 30000);
+    await p.evaluate(() => {
+      // the scroll far enough that the stack's card is out of view
+      window.__first = sfTest.SHOW.run.owner.mbDate.el;
+      return T.scrollBy(__first.getBoundingClientRect().top + 40);
+    });
+    assert.ok(await p.evaluate(() => __first.getBoundingClientRect().top < 0), "its card is out of view");
+    await p.waitForTimeout(600); // those on their way hop off
+    const r = await p.evaluate(async () => {
+      const out = { by: 0, off: 0, blind: 0 };
+      let on = 0; // samples in a row with somebody on another card (a hop may pass one)
+      for (let t = 0; t < 45000; t += 100, await __sleep(100)) {
+        const w = __where();
+        out.by = Math.max(out.by, w.by);
+        out.off = Math.max(out.off, (on = w.off ? on + 1 : 0));
+        if (__marks().lit) { if (__fire() < 4) out.blind++; else if (__fire() >= 5) break; }
+      }
+      return { ...out, fire: __fire(), moved: sfTest.SHOW.run.owner.mbDate.el !== __first };
+    });
+    assert.ok(r.off < 5, `on a card without the stack: ${JSON.stringify(r)}`);
+    assert.ok(r.by >= 1 && r.moved && r.fire >= 5 && r.fire <= 7 && r.blind <= 1, JSON.stringify(r));
+  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "dusk" }), timeout: 150000 });
 });

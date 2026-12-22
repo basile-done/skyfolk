@@ -11,9 +11,15 @@
 //
 // What the date has seen is kept (the diary): how high the stack stands, the
 // trailer's load, whether the stack was lit, since when it has burned in the
-// dark, whether rain has made it fall in and whether it has burned down:
-// what has burned does not come back. A storm, strong wind or wild weather
-// keeps an unlit stack unlit, and lets a burning one sink to embers for good.
+// dark and whether it has burned down: what has burned does not come back.
+// A storm, strong wind or wild weather keeps an unlit stack unlit; a burning
+// one burns on in plain wind, and a storm or wild weather lets it sink to
+// embers for good.
+//
+// The story plays only where its stack can be seen. When a scroll takes the
+// stack's card away, the stack moves to a card in view before anybody comes;
+// where nobody can walk on the cards (one row of them) its steps come all
+// the same while the people stroll past below.
 
 // ---- art
 const MB_PAL = {
@@ -294,24 +300,29 @@ const sequenceOf = (p) => p.opener || p.scene;
 
 // ---- the stage: the stack's card, its box (the small fire, the hut and the
 // grass in it) and the village on a second card
-const BOX_W = 196, FIRE_AT = 80, ROOM = 126;
+const BOX_W = 196, BOX_MIN = 84, FIRE_AT = 80, ROOM = 126;
 const phoneOf = () => innerWidth < 600;
 const stackCards = (run) => DECOR.forPass(run.owner);
-// The stack's card: the one the date chose while it still stands there, else
-// one with height enough under the keep-clear line, wide ones and those with
-// an empty spot above them first; failing that, the lowest card.
+// The stack's card: the one the date chose while the stack can stand on it
+// where it is now, else one with height enough under the keep-clear line,
+// wide ones and those with an empty spot above them first; failing that, the
+// lowest such card. A stack whose card a scroll took away goes with the
+// choice (and the village with it), so nobody plays round an empty place.
 const tallAbove = (c) => c.top - KEEP.y >= ROOM;
 function pickStage(run, D) {
-  const B = run.mb || (run.mb = {});
-  const pass = stackCards(run), decor = DECOR.forDecor(run.owner);
-  if (B.el && decor.some((c) => c.el === B.el)) return B;
-  let card = D.el && decor.find((c) => c.el === D.el);
+  const B = run.mb || (run.mb = {}), decor = DECOR.forDecor(run.owner);
+  // one row of cards: the stack is lowered into its card (DECOR), any will do
+  const ok = decor.filter((c) => c.width >= BOX_MIN && (decor.standIn || tallAbove(c)));
+  let card = ok.find((c) => c.el === B.el) || ok.find((c) => c.el === D.el);
   if (!card) {
     const own = ownCard(run), spot = { w: BOX_W, up: ROOM };
-    const at = (list, minW) => blankFirst(upperCards(list, minW).filter((c) => c.el !== own && tallAbove(c)), spot)[0];
-    card = at(pass, 300) || at(pass, 200) || at(decor, 130) || blankFirst(decor.slice().sort((a, b) => b.top - a.top), spot)[0];
+    const at = (minW) => blankFirst(upperCards(ok, minW).filter((c) => c.el !== own), spot)[0];
+    card = at(300) || at(200) || at(130) || blankFirst(ok.slice().sort((a, b) => b.top - a.top), spot)[0];
   }
-  if (card) B.el = D.el = card.el;
+  const el = card ? card.el : null;
+  if (B.el && B.el !== el) for (const k of ["d", "village"]) { if (propLive(B[k])) DECOR.retire(B[k]); B[k] = null; }
+  B.el = el;
+  if (el) D.el = el;
   return B;
 }
 // The side of the stack with more of its card: the children's.
@@ -344,6 +355,8 @@ function drawnStack(run, box) {
   if (img && box.data.kid === "fire") run.loop(img, S.small.w, 1800, 2, 0);
 }
 const stackOf = (run) => propLive(run.mb && run.mb.d);
+// its box on its card, or null while it is not drawn in view
+const stackBox = (run) => { const d = stackOf(run); return (d && firstBox(d)) || null; };
 function dressStage(run, S, P, D) {
   const B = run.mb;
   if (!B.el) return;
@@ -362,8 +375,7 @@ function dressStage(run, S, P, D) {
     propSet(run, d, { glow: P.glow, snow: P.snow, haze: P.haze }, false);
     setKid(run, P.kid);
     emberSet(run, d, P.stack, 2500);
-    if (P.stack === "low") diaryMark(D, "fell");
-    if (P.down) diaryMark(D, "down");
+    if (P.down && firstBox(d)) diaryMark(D, "down");
   }
   village(run, S, P);
 }
@@ -447,6 +459,25 @@ function places(X, G, who, back = 0) {
   const move = (side) => Math.max(0, Math.min(back, Math.abs(G.end(side) - G.cx) - Math.max(...out.filter(([s]) => s === side).map(([, n]) => n))));
   return out.map(([side, n]) => [side, n + move(side)]);
 }
+// On a fine evening one more comes, where there is a place left.
+const third = (X, at) => (X.P.more && !phoneOf() ? at[2] : null);
+// An islander and a child at the stack that does not burn: the child's place
+// is beside the grown-up, further out, or, where the card ends, nearer (never
+// so by embers), else the next place. → [the grown-up's, the child's]
+const NEAR_AT = 50;
+function pairPlaces(X, G) {
+  const at = places(X, G, "adult"), pa = at[0], gap = X.P.wet ? 42 : 26;
+  if (!pa) return [];
+  const [side, n] = pa;
+  if (G.fits(G.x(side, n + gap))) return [pa, [side, n + gap]];
+  return n - gap >= NEAR_AT && X.P.stack !== "heap" ? [pa, [side, n - gap]] : [pa, at[1]];
+}
+// They come and go one behind the other: who stands nearer the stack comes
+// first and leaves last (homeFrom), so neither walks through the other.
+async function pairComes(X, G, a, k, pa, pk, ms) {
+  const first = k && pk[1] < pa[1], later = (go, who, where) => safe(async () => { if (go) await $(X.C.wait(ms)); return arrive(X, G, who, ...where, true); });
+  await Promise.all([later(first, a, pa), k && later(!first, k, pk)]);
+}
 // Down onto its place, or (walk) in from its own end of the card. Each
 // figure faces the stack.
 async function arrive(X, G, a, side, n, walk) {
@@ -464,6 +495,8 @@ async function goHome(X, G, a, side) {
   return $(X.C.exit(a, side * G.s));
 }
 const allHome = (X, G, list) => Promise.all(list.filter(Boolean).map(([a, side], i) => safe(async () => { await $(X.C.wait(i * 350)); return goHome(X, G, a, side); })));
+// Home from their places ([figure, place], none left out): the outermost first.
+const homeFrom = (X, G, list) => allHome(X, G, list.filter(([p]) => p).sort((p, q) => q[1][1] - p[1][1]).map(([p, [side]]) => [p, side]));
 
 // ---- the scenes (each inside one castPass on the stack's card)
 // the stack stands a step higher (marked as it shows)
@@ -474,6 +507,30 @@ async function raise(X, stage) {
 }
 // the fire's time in the dark counts from when it is first seen burning at night
 const burnsAtNight = (X) => { if (X.ctx.phase === "night" && !X.D.st.night) diaryMark(X.D, "night", Date.now()); };
+// the trailer's load is on
+const tipped = (X) => { diaryMark(X.D, "tipped"); return raise(X, 3); };
+// the children's hut is built
+const built = (X) => { diaryMark(X.D, "hut"); setKid(X.run, "hut2"); };
+// the wood smokes and does not catch at once
+const smoulder = (X) => { const d = stackOf(X.run); if (d) emberSmoke(X.run, d, { n: 4, spread: 14, up: 10 }); };
+// the stack catches, slowly, and goes on to burn
+async function ignite(X) {
+  const { run, P, D } = X, d = stackOf(run), ms = P.slow ? 4500 : 2500;
+  diaryMark(D, "lit");
+  burnsAtNight(X);
+  if (!d) return;
+  // the snow on it melts away as it catches
+  for (const b of boxesOf(d)) { const el = b.el.querySelector(".mb-snow"); if (el) run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }); }
+  await emberSet(run, d, "catch", ms);
+  emberSet(run, d, P.burn, 4000);
+}
+// late in the evening the stack sinks to a red heap
+async function sink(X) {
+  const d = stackOf(X.run);
+  diaryMark(X.D, "down");
+  if (d) await emberSet(X.run, d, "heap", 4000);
+  setKid(X.run, "embers");
+}
 const SCENES = {
   // the small hours: one islander comes to look at the dark stack
   async quiet(X) {
@@ -524,8 +581,7 @@ const SCENES = {
     for (let i = 0; i < 2; i++) await $(C.toss(S.bundle, 0, { x: stop, y: L.y - 12 }, G.crown(), 34, 700, { mid: true }));
     t.still = 2;
     C.pose(t, 2, dir);
-    diaryMark(X.D, "tipped");
-    await raise(X, 3);
+    await tipped(X);
     await $(C.wait(900));
     // on along the card, past the unlit stack, and off
     const to = G.end(1);
@@ -535,20 +591,20 @@ const SCENES = {
   // the stack stands; an islander and a child stop to look up at it
   async look(X) {
     const G = ground(X);
-    const at = places(X, G, "adult"), pa = at[0], pk = at[1];
+    const [pa, pk] = pairPlaces(X, G);
     if (!pa) return $(X.C.wait(3000));
     const a = person(X, "vrouw", { speed: 56 }), k = pk && person(X, "kind", { speed: 70 });
-    await Promise.all([safe(arrive(X, G, a, ...pa, true)), k && safe(async () => { await $(X.C.wait(700)); return arrive(X, G, k, ...pk, true); })]);
+    await pairComes(X, G, a, k, pa, pk, 700);
     await hold(X, a, UP, 1400);
     if (k) await hold(X, k, REACH, 1200);
     await hold(X, a, REACH, 900);
     nod(X.run, a);
     await $(X.C.wait(1500));
-    return allHome(X, G, [[a, pa[0]], k && [k, pk[0]]].filter(Boolean));
+    return homeFrom(X, G, [[a, pa], [k, pk]]);
   },
   // the afternoon: children carry wood and build a hut, then a tower
   async huts(X) {
-    const G = ground(X), { C, S, D } = X;
+    const G = ground(X), { C, S } = X;
     const hutAt = () => ({ x: G.x(1, FIRE_AT), y: X.L.y - 14 });
     const a = person(X, "kind", { carry: "bundle", speed: 72 }), b = person(X, "meisje", { speed: 66 });
     await arrive(X, G, a, 1, FIRE_AT + 34, true);
@@ -557,8 +613,7 @@ const SCENES = {
     await $(C.toss(S.bundle, 0, onActor(a, [12, 14]), hutAt(), 18, 650, { mid: true }));
     await arrive(X, G, b, 1, FIRE_AT + 62, false);
     await hold(X, b, REACH, 700);
-    diaryMark(D, "hut");
-    setKid(X.run, "hut2");
+    built(X);
     await $(C.wait(1500));
     await hold(X, a, UP, 1200);
     await hold(X, b, SIT, 1800);
@@ -568,32 +623,26 @@ const SCENES = {
   // towards nightfall: an islander kneels at the foot of the stack, walks
   // back, and only then does the stack catch
   async lighting(X) {
-    const G = ground(X), { C, P, D, run } = X;
-    const at = places(X, G, "adult", P.back), pa = at[0], pb = at[1], pk = places(X, G, "child")[0];
-    const a = pa && person(X, "mem", { speed: 58 }), b = pb && person(X, "oude", { speed: 58 }), k = pk && person(X, "kind", { speed: 64 });
+    const G = ground(X), { C, P, run } = X;
+    const at = places(X, G, "adult", P.back), pa = at[0], pb = at[1], pc = third(X, at), pk = places(X, G, "child")[0];
+    const a = pa && person(X, "mem", { speed: 58 }), b = pb && person(X, "oude", { speed: 58 }), c = pc && person(X, "vrouw"), k = pk && person(X, "kind", { speed: 64 });
     await Promise.all([
       b && safe(arrive(X, G, b, ...pb)),
+      c && safe(arrive(X, G, c, ...pc)),
       k && safe(arrive(X, G, k, ...pk)),
       a && safe(arrive(X, G, a, -1, 40, true)),
     ]);
     for (let i = 0; a && i < (P.slow ? 2 : 1); i++) {
       await hold(X, a, KNEEL, 1300);
-      const d = stackOf(run);
-      if (P.slow && d) emberSmoke(run, d, { n: 4, spread: 14, up: 10 });
+      if (P.slow) smoulder(X);
       await hold(X, a, STAND, 500);
     }
     if (a) {
       await $(C.walk(a, X.L, onLeg(X.L, G.x(...pa))));
       C.pose(a, STAND, Math.sign(G.cx - a.x) || 1);
     }
-    diaryMark(D, "lit");
-    burnsAtNight(X);
-    const d = stackOf(run);
-    if (P.burn === "low") diaryMark(D, "fell");
-    if (d) {
-      await emberSet(run, d, "catch", P.slow ? 4500 : 2500);
-      emberSet(run, d, P.burn, 4000);
-    }
+    await $(C.wait(200));
+    await ignite(X);
     if (k) await hold(X, k, UP, 1600);
     setKid(run, "fire");
     if (b) await hold(X, b, REACH, 1000);
@@ -602,7 +651,7 @@ const SCENES = {
       nod(run, a);
     }
     await $(C.wait(1500));
-    return allHome(X, G, [k && [k, pk[0]], a && [a, pa[0]], b && [b, pb[0]]].filter(Boolean));
+    return homeFrom(X, G, [[k, pk], [a, pa], [c, pc], [b, pb]]);
   },
   // the evening round the fire: islanders stand and sit, talking; children
   // roast potatoes at their own fire; late in the evening the stack sinks to
@@ -610,8 +659,9 @@ const SCENES = {
   async round(X) {
     const G = ground(X), { C, P, D, S, run } = X, phone = phoneOf();
     burnsAtNight(X);
+    if (!P.roast) diaryMark(D, "potato", false); // fed again: burning as they come
     const at = places(X, G, "adult", P.back), kids = places(X, G, "child");
-    const pa = at[0], pb = at[1], pc = P.more && !phone ? at[2] : null;
+    const pa = at[0], pb = at[1], pc = third(X, at);
     if (!pa) return $(C.wait(3000));
     const pk = kids[0], pk2 = !phone && !P.down ? kids[1] : null;
     const a = person(X, "vrouw"), b = pb && person(X, "oude"), c = pc && person(X, "mem");
@@ -628,6 +678,7 @@ const SCENES = {
     if (P.roast && k) {
       await hold(X, k, REACH, 500);
       await $(C.toss(S.potato, 0, onActor(k, [18, 14]), { x: G.x(1, FIRE_AT), y: X.L.y - 4 }, 16, 700));
+      diaryMark(D, "potato");
       setKid(run, "potato");
       run.wear(k.el, S.stick, 18, 16, "stick");
       await hold(X, k, REACH, 1200);
@@ -637,56 +688,68 @@ const SCENES = {
     if (P.warm) await hold(X, a, REACH, 1500, face);
     else await hold(X, a, UP, 1200, face);
     await $(C.hold([[a, [STAND, REACH], back], ...(k ? [[k, SIT, k.d]] : [])], 2400, 600));
-    diaryMark(D, "rounds", (D.st.rounds || 0) + 1);
-    if (P.sink) {
-      const d = stackOf(run);
-      diaryMark(D, "down");
-      if (d) await emberSet(run, d, "heap", 4000);
-      setKid(run, "embers");
-    }
+    if (P.sink) await sink(X);
     nod(run, a);
     await $(C.wait(1800));
-    return allHome(X, G, all.map(([p, [side]]) => [p, side]).reverse());
+    return homeFrom(X, G, all);
   },
-  // storm or strong wind (from the evening; by day a storm or wild weather):
-  // the stack stays unlit, or has sunk to embers; two stand by it and go home
+  // storm or strong wind at an unlit stack (by day a storm or wild weather
+  // only): it stays unlit; a storm once it burned: it has sunk to embers. Two
+  // stand by it and go home
   async held(X) {
     const G = ground(X);
-    const at = places(X, G, "adult"), pa = at[0], pk = at[1];
+    const [pa, pk] = pairPlaces(X, G);
     if (!pa) return $(X.C.wait(3000));
     const a = person(X, "mem", { speed: 62 }), k = pk && person(X, "kind", { speed: 72 });
-    await Promise.all([safe(arrive(X, G, a, ...pa, true)), k && safe(async () => { await $(X.C.wait(500)); return arrive(X, G, k, ...pk, true); })]);
+    await pairComes(X, G, a, k, pa, pk, 500);
     await hold(X, a, REACH, 1500);
     await hold(X, a, X.P.down ? STAND : UP, 1400);
     if (k) await hold(X, k, X.P.down ? REACH : UP, 900);
-    if (!P.roast) diaryMark(D, "potato", false); // fed again: burning as they come
     nod(X.run, a);
     await $(X.C.wait(1200));
     a.speed *= 1.3;
     if (k) k.speed *= 1.3;
-    return allHome(X, G, [k && [k, pk[0]], [a, pa[0]]].filter(Boolean));
+    return homeFrom(X, G, [[a, pa], [k, pk]]);
   },
 };
 
+// The scenes' steps with nobody on the cards: what the stack itself does, and
+// the date remembers, as each scene has it.
+const STEPS = {
+  carry: (X) => X.P.grow && raise(X, X.P.stage + 1),
+  trailer: tipped,
+  huts: built,
+  async lighting(X) {
+    if (X.P.slow) { smoulder(X); if (!(await X.run.sleep(1800))) return; }
+    await ignite(X);
+    setKid(X.run, "fire");
+  },
+  round: (X) => { burnsAtNight(X); return X.P.sink && sink(X); },
+};
 // No card to walk on: an islander and a child along the bottom of the screen.
-function stroll(run, X0) {
-  return castPass(run, { side: 1, legs: null }, async (C) => {
+// The stack, where one stands in view, goes on with the story behind them.
+function stroll(run, X0, scene) {
+  const step = async () => {
+    if (!(await run.sleep(4000)) || !stackBox(run) || DECOR.state !== "shown") return;
+    if (STEPS[scene]) await STEPS[scene](X0);
+  };
+  const pass = castPass(run, { side: 1, legs: null }, async (C) => {
     const X = { ...X0, C }, a = person(X, "mem", { speed: 46 }), k = person(X, "kind", { speed: 46 });
     await Promise.all([C.stroll(a, 1, 12000), C.wait(900).then((go) => go && C.stroll(k, 1, 11500))]);
   });
+  return Promise.all([pass, step()]);
 }
 
 // ---- one sequence
 async function play(run, ctx) {
-      diaryMark(D, "potato");
   const S = sprites(), D = diaryOf(run, "mbDate");
   if (!(await run.settle(1500))) return;
   const B = pickStage(run, D);
   const P = plan(ctx, { ...D.st, old: !!D.st.night && Date.now() - D.st.night >= SINK_AFTER }), scene = sequenceOf(P), look = LOOKS.of(ctx);
   dressStage(run, S, P, D);
   const X0 = { run, S, ctx, P, D, look };
-  const card = stackCards(run).find((c) => c.el === B.el);
-  if (!card) { await stroll(run, X0); return run.sleep(1200); }
+  const card = stackBox(run) && stackCards(run).find((c) => c.el === B.el);
+  if (!card) { await stroll(run, X0, scene); return run.sleep(1200); }
   const L = cardLeg(card, 1, 16);
   await castPass(run, { side: 1, legs: [L], stand: STAND }, (C) => SCENES[scene]({ ...X0, C, L }));
   await run.sleep(1200);
@@ -709,5 +772,5 @@ defineSeason({
     actor: { name: "a child", select: '[data-sf-actor="child"]' },
     decor: { name: "the wood stack", id: "meierblis", min: 1 },
   },
-  internals: { ART, MB_PAL, PEOPLE, STATES, SCENES, TOPS, SW, SH, BOX_W, FIRE_AT, SINK_AFTER, FOG_GLOW, plan, sequenceOf, stackName, sideOf },
+  internals: { ART, MB_PAL, PEOPLE, STATES, SCENES, STEPS, TOPS, SW, SH, BOX_W, FIRE_AT, SINK_AFTER, FOG_GLOW, plan, sequenceOf, stackName, sideOf },
 });
