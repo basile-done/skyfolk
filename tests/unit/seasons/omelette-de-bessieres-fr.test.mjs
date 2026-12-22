@@ -53,8 +53,11 @@ describe("the story", () => {
   });
   test("no weather cancels the custom", () => {
     for (const family of ["rain", "storm", "snow", "fog", "exceptional"]) assert.equal(I.plan(ctx(2, { family })).scene, "cook", family);
-    assert.ok(I.plan(ctx(2, { condition: "windy", family: "partly" })).lean > I.plan(ctx(2)).lean, "wind leans the steam");
-    assert.ok(I.plan(ctx(2, { band: "cold" })).steam > I.plan(ctx(2)).steam);
+    assert.ok(I.plan(ctx(2, { condition: "windy", family: "partly" })).wind > I.plan(ctx(2)).wind, "wind leans the steam");
+    assert.ok(I.plan(ctx(2, { family: "storm", condition: "lightning-rainy" })).wind > I.plan(ctx(2, { condition: "windy", family: "partly" })).wind);
+    for (const band of ["cool", "cold", "freezing"]) assert.equal(I.plan(ctx(2, { band })).thick, true, band);
+    assert.equal(I.plan(ctx(2, { family: "fog", condition: "fog" })).thick, true, "fog");
+    assert.equal(I.plan(ctx(2)).thick, false);
   });
 });
 
@@ -89,8 +92,23 @@ describe("the sprites", () => {
     assert.match(vol.join(""), /y/);
     assert.match(vol.join(""), /n/);
   });
+  test("a later morning's table keeps the bowl the eggs go into, beside the plates", () => {
+    const bowl = (f) => I.TABLE[f].slice(2, 5).map((r) => r.slice(9, 17)).join("/");
+    assert.equal(bowl(8), bowl(3));
+    assert.match(I.TABLE[8].join(""), /N/, "plates of omelette");
+  });
+  test("the steam: upright, leaning and blown flat, thin and thick, each a different picture, all of it pale", () => {
+    assert.equal(I.STEAM.length, 6);
+    assert.equal(new Set(I.STEAM.map((f) => f.join("/"))).size, 6);
+    const reach = (f) => Math.max(...f.map((r) => r.lastIndexOf("Q")));
+    assert.ok(reach(I.STEAM[0]) < reach(I.STEAM[1]) && reach(I.STEAM[1]) < reach(I.STEAM[2]), "leans further with the wind");
+    for (let k = 0; k < 3; k++) assert.ok(I.STEAM[k + 3].join("").replace(/\./g, "").length > I.STEAM[k].join("").replace(/\./g, "").length * 1.3, "thicker");
+    for (const f of I.STEAM) assert.match(f.join(""), /^[.Qq]+$/);
+  });
   test("each pan filling and each heap stage is a different picture", () => {
-    assert.equal(new Set(I.PAN.map((f) => f.join("/"))).size, 6);
+    assert.equal(new Set(I.PAN.map((f) => f.join("/"))).size, 10);
+    // a later bowl: a pale patch of raw egg on each golden filling
+    for (let f = 2; f <= 5; f++) assert.ok(I.PAN[I.RAW + f].join("").split("Y").length > I.PAN[f].join("").split("Y").length + 20, `raw patch on ${f}`);
     assert.equal(new Set(I.HEAP.map((f) => f.join("/"))).size, 7, "the empty heap has no snow");
   });
 });

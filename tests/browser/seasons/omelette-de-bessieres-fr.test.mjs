@@ -29,6 +29,15 @@ describe("L'omelette géante de Bessières", () => {
     await until(p, () => __seen("guest").some((g) => g.querySelector('[data-look="prop"]')), null, 30000);
   }, { mode: "window", cfg: cfg({ phase: "morning", rising: true }), timeout: 150000 });
 
+  h.test("a later morning: the bowl still on the table beside the plates, the next bowl seen poured into the golden pan", async (p) => {
+    await install(p);
+    await until(p, () => __tab().table === 8, null, 60000);
+    await until(p, () => __pan().fill >= 6 && __tab().table === 8, null, 60000);
+    const patch = await p.evaluate(() => __pan().fill);
+    await until(p, () => __pan().fill >= 3 && __pan().fill <= 5, null, 20000);
+    assert.ok(patch >= 6 && patch <= 9, "a raw patch on the golden, not a raw pan");
+  }, { mode: "window", cfg: cfg({ phase: "morning", rising: true }), timeout: 150000 });
+
   h.test("the afternoon: the omelette stirred, a wedge more gone, a free plate", async (p) => {
     await install(p);
     await until(p, () => __pan().fill === 3 && __tab().heap === 3, null, 30000);
