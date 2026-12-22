@@ -1,0 +1,11 @@
+Dusk: the stairway, the crowd, the goat climbs | geissbock-de:day,sunny,dusk,mild,18
+Afternoon: at the foot of the empty stairway | geissbock-de:day,sunny,afternoon,warm,23
+Morning: the walk over the cards | geissbock-de:day,sunny,morning,mild,15
+Dawn: the edge of the wood, two in old uniform | geissbock-de:day,partlycloudy,dawn,cool,10
+Before dawn: setting out with a lantern | geissbock-de:day,clear-night,night,rising,cool,9
+Evening: the goat eats hay beside its new owner | geissbock-de:day,clear-night,night,mild,14
+Rain at dusk: umbrellas below the stairway | geissbock-de:day,rainy,dusk,mild,13
+Rain on the walk: the goat lies down and is coaxed | geissbock-de:day,rainy,morning,mild,12
+Snow at dusk | geissbock-de:day,snowy,dusk,freezing,-4
+Hot walk | geissbock-de:day,sunny,morning,hot,33
+Fog at dawn | geissbock-de:day,fog,dawn,cold,4
