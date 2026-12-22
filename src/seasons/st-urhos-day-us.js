@@ -15,7 +15,7 @@
 //   dusk                  soup, shout
 // The vine stands from dawn to dusk. Weather (all the show's own): snow lying
 // (snow, the freezing band) → hop-marks where grasshoppers take off
-// and land; a thaw (rain, storm, wet ground, mild or warmer) → splashes; wind
+// and land; a thaw (rain, storm, wet ground, the mild band) → splashes; wind
 // → scarves stream and the shout carries further; sunny or partly cloudy and
 // mild or warmer → the grapes shine (still pixels, nothing blinks); rain →
 // umbrellas, put away at the table; the rest is the shared looks.
@@ -28,7 +28,8 @@ const UR_PAL = {
   Q: "#b9c2cc", q: "#77818e", t: "#4a4a55", T: "#6b7486", J: "#8a6d52", // metal, trousers, plain coats
   L: "#66d430", D: "#2f8a1a", // the grasshoppers' bright green
   C: "#efe6cf", Z: "#e6d9a8", X: "#c99a5a", // cream, pale soup, flat bread
-  V: "#8b4bc4", W: "#d8c4f0", // grapes and their shine
+  V: "#6f37a8", v: "#8d55c9", W: "#e2d2f7", // grapes, their light side and their shine
+  R: "#e8780c", // the sound of the shout
 };
 const solid = (g, x0, x1, y0, y1, ch) => { for (let y = y0; y <= y1; y++) hl(g, x0, x1, y, ch); };
 const oval = (g, cx, cy, rx, ry, ch) => {
@@ -39,8 +40,9 @@ const oval = (g, cx, cy, rx, ry, ch) => {
 // Nile green cap, a purple belted tunic, trousers and boots, and a pitchfork
 // held upright in his front hand (vertical in every frame).
 // Frames: walk 0-3, jump 4, slip 5, stand 6, plant 7, shout 8 and 9, pleased 10.
+// wet: the free back hand raised in every frame, to hold the umbrella.
 const FORK_X = 19;
-function urhoFrame(f) {
+function urhoFrame(f, wet = false) {
   const g = grid(23, 30), [P, H, V] = pen(g);
   const shout = f === 8 || f === 9, plant = f === 7;
   // the pitchfork: three tines, a crossbar, the long wooden shaft
@@ -64,7 +66,8 @@ function urhoFrame(f) {
   solid(g, 3, 14, 22, 24, "P"); H(3, 14, 24, "p"); V(8, 22, 24, "p");
   // the arms: the front one to the shaft, the back one free
   H(14, 17, 17, "P"); H(14, 17, 18, "p"); P(18, 17, "s"); P(19, 17, "s"); P(18, 18, "s"); P(19, 18, "s");
-  if (shout) { H(0, 3, 16, "P"); H(0, 3, 17, "p"); P(0, 14, "s"); P(1, 14, "s"); P(0, 15, "s"); P(1, 15, "s"); }
+  if (wet) { solid(g, 1, 3, 15, 17, "P"); H(1, 3, 18, "p"); solid(g, 2, 3, 13, 14, "s"); }
+  else if (shout) { H(0, 3, 16, "P"); H(0, 3, 17, "p"); P(0, 14, "s"); P(1, 14, "s"); P(0, 15, "s"); P(1, 15, "s"); }
   else if (f === 4 || f === 5) { H(0, 3, 15, "P"); P(0, 14, "s"); P(1, 14, "s"); }
   else if (f === 10) { V(2, 17, 19, "P"); H(2, 5, 20, "P"); P(5, 21, "s"); P(4, 21, "s"); }
   else { V(2, 17, 21, "P"); V(3, 18, 21, "p"); P(2, 22, "s"); P(3, 22, "s"); }
@@ -86,7 +89,7 @@ function urhoFrame(f) {
   } else if (f === 10) { H(9, 13, 11, "n"); H(10, 12, 12, "d"); } else H(10, 13, 11, "M");
   return out(g);
 }
-const URHO = Array.from({ length: 11 }, (_, f) => urhoFrame(f));
+const URHO = Array.from({ length: 11 }, (_, f) => urhoFrame(f)), URHO_WET = URHO.map((_, f) => urhoFrame(f, true));
 const PLANT = 7, SHOUT = 8, PLEASED = 10;
 // The mouth of a shout frame, px from the sprite's centre (towards the way he faces) and its top.
 const MOUTH_AT = [2, 25];
@@ -163,6 +166,9 @@ const A_LEGS = {
 };
 const A_UP = { 5: "...s..sssss..s..", 6: "...s.JJJJJJ.s...", 7: "....JJJJJJJJ....", 10: ".....JJJJJJ....." };
 const ADULT = [["a"], ["b"], ["c"], ["b"], ["tuck", A_UP], ["wide"], ["stand"], ["stand", A_UP]].map(([l, arms]) => [...fr(A_TOP, arms || {}), ...A_LEGS[l]]);
+// With an umbrella: the back hand stays at the side round its shaft, only the front arm goes up.
+const A_UP_WET = { 5: "......sssss..s..", 6: ".....JJJJJJ.s...", 7: "....JJJJJJJJ....", 10: "....sJJJJJJ....." };
+const ADULT_WET = ADULT.map((f, i) => (i === 4 || i === 7 ? [...fr(A_TOP, A_UP_WET), ...f.slice(A_TOP.length)] : f));
 const CHEER = 7;
 const overlay = (frames, list) => frames.map((f) => dots(blank(f[0].length + 2, f.length + 2), list, 1, 1));
 const row = (x0, x1, y, ch) => Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, y, ch]);
@@ -180,8 +186,8 @@ const OUTFITS = [["scarfP", "hatG"], ["scarfG", "hatP"], ["jacketP", "scarfG", "
 
 // A child beating a pot with a spoon, 11 × 15, facing right: a purple knit
 // hat, a Nile green coat. Walk 0-3 (the spoon up and down), jump 4, slip 5,
-// stand 6.
-function kidFrame(f) {
+// stand 6. wet: the pot hangs on a strap, the back hand is for the umbrella.
+function kidFrame(f, wet = false) {
   const g = grid(13, 16), [P, H, V] = pen(g);
   H(3, 6, 0, "n"); H(2, 7, 1, "P"); H(2, 7, 2, "p");
   P(2, 3, "a"); H(3, 7, 3, "s"); P(6, 3, "k"); H(3, 7, 4, "s"); H(4, 6, 5, "s");
@@ -189,32 +195,40 @@ function kidFrame(f) {
   const beat = f === 0 || f === 2;
   H(7, 8, 8, "G"); P(9, 8, "s");
   solid(g, 8, 11, 9, 11, "Q"); H(8, 11, 9, "q"); P(12, 10, "q");
+  if (wet) { line(g, 3, 6, 8, 8, "a"); solid(g, 1, 2, 7, 9, "E"); P(1, 10, "s"); P(2, 10, "s"); }
   H(7, 8, 7, "G"); P(9, beat ? 7 : 5, "s"); line(g, 9, beat ? 7 : 5, 11, beat ? 9 : 3, "l");
   const l = f === 0 ? [2, 7] : f === 2 ? [3, 6] : [4, 5];
   if (f === 4) { H(2, 3, 11, "T"); H(6, 7, 11, "T"); H(1, 2, 12, "k"); H(7, 8, 12, "k"); }
   else { for (const x of l) { V(x, 11, 13, "T"); H(x, x + 1, 14, "k"); } }
   return out(g);
 }
-const KID = [0, 1, 2, 3, 4, 1, 1].map(kidFrame);
+const KID = [0, 1, 2, 3, 4, 1, 1].map((f) => kidFrame(f)), KID_WET = [0, 1, 2, 3, 4, 1, 1].map((f) => kidFrame(f, true));
 
-// The vine, 32 × 28: two posts and a bar, bare twisted canes, three big
-// bunches of dark grapes. 0 plain, 1 with snow, 2 shining.
-function bunch(g, x, y, shine) {
-  px(g, x + 3, y - 1, "a");
-  const rows = [[0, 6], [0, 6], [0, 6], [1, 5], [1, 5], [2, 4], [3, 3]];
-  rows.forEach(([a, b], i) => hl(g, x + a, x + b, y + i, "V"));
-  for (const [dx, dy] of [[2, 0], [5, 1], [1, 2], [4, 2], [3, 3], [2, 4], [4, 4], [3, 5]]) px(g, x + dx, y + dy, "p");
-  for (const [dx, dy] of shine ? [[1, 0], [1, 1], [2, 1], [4, 0], [3, 4]] : [[1, 0]]) px(g, x + dx, y + dy, shine ? "n" : "W");
+// The vine, 34 × 28: two posts and a bar, bare twisted canes, three bunches of
+// dark grapes of unequal length, each of round berries. 0 plain, 1 with snow,
+// 2 shining.
+function berry(g, x, y, shine) {
+  hl(g, x + 1, x + 2, y, "v"); hl(g, x, x + 3, y + 1, "V"); hl(g, x, x + 3, y + 2, "V"); hl(g, x + 1, x + 2, y + 3, "p");
+  px(g, x, y + 1, "v"); px(g, x + 3, y + 2, "p");
+  px(g, x + 1, y + 1, "W");
+  if (shine) { px(g, x + 1, y, "n"); px(g, x + 1, y + 1, "n"); px(g, x + 2, y + 1, "W"); }
+}
+// rows: the x of each berry of a row, px from the bunch's left; 3 px a row.
+function bunch(g, x, y, stalk, rows, shine) {
+  for (let i = y - 3; i < y; i++) px(g, x + stalk, i, "l");
+  rows.forEach((list, i) => list.forEach((dx, j) => berry(g, x + dx, y + i * 3, shine && (i + j) % 2 === 0)));
 }
 function vineFrame(f) {
-  const g = grid(32, 28), [P, H, V] = pen(g);
-  for (const x of [2, 28]) { V(x, 4, 27, "b"); V(x + 1, 4, 27, "a"); }
-  H(0, 31, 6, "b"); H(0, 31, 7, "a");
+  const g = grid(34, 28), [P, H, V] = pen(g);
+  for (const x of [1, 31]) { V(x, 3, 27, "b"); V(x + 1, 3, 27, "a"); }
+  H(0, 33, 5, "b"); H(0, 33, 6, "a");
   // the twisted bare canes
-  line(g, 4, 27, 6, 18, "a"); line(g, 6, 18, 4, 11, "a"); line(g, 4, 11, 9, 4, "a"); line(g, 9, 4, 16, 7, "a");
-  line(g, 16, 5, 23, 3, "a"); line(g, 23, 3, 29, 9, "a"); line(g, 6, 18, 9, 16, "a"); line(g, 27, 9, 26, 3, "a"); line(g, 9, 4, 8, 1, "a");
-  bunch(g, 5, 10, f === 2); bunch(g, 13, 9, f === 2); bunch(g, 20, 11, f === 2);
-  if (f === 1) { H(0, 31, 5, "n"); H(2, 3, 4, "n"); H(28, 29, 3, "n"); H(9, 15, 3, "n"); H(20, 24, 2, "n"); }
+  line(g, 3, 27, 5, 25, "a"); line(g, 3, 23, 3, 13, "a"); line(g, 3, 12, 8, 3, "a"); line(g, 8, 3, 17, 6, "a");
+  line(g, 17, 4, 25, 2, "a"); line(g, 25, 2, 32, 8, "a"); line(g, 8, 3, 7, 0, "a"); line(g, 28, 4, 30, 1, "a");
+  bunch(g, 4, 10, 4, [[2, 5], [0, 3, 6], [0, 3, 6], [1, 5], [3]], f === 2);
+  bunch(g, 15, 9, 3, [[1, 3], [0, 3], [1]], f === 2);
+  bunch(g, 23, 10, 3, [[2], [0, 3], [0, 3], [2]], f === 2);
+  if (f === 1) { H(0, 33, 4, "n"); H(1, 2, 2, "n"); H(31, 32, 2, "n"); H(9, 15, 3, "n"); H(20, 25, 1, "n"); }
   return out(g);
 }
 const VINE = [0, 1, 2].map(vineFrame);
@@ -239,56 +253,71 @@ function townFrame(f) {
 const TOWN = [0, 1].map(townFrame);
 
 // The long table in the hall, 48 × 15: a cloth edged purple and green, three
-// bowls of pale fish soup, rounds of flat bread. Nothing to drink.
+// bowls of pale fish soup, two piles of flat bread. Nothing to drink.
+const BOWLS = [2, 20, 38];
 function tableFrame() {
   const g = grid(48, 16), [P, H, V] = pen(g);
   H(0, 47, 7, "C"); H(0, 47, 8, "n"); H(0, 47, 9, "n"); H(0, 47, 10, "P"); for (let x = 1; x < 47; x += 3) P(x, 10, "G");
   for (const x of [3, 4, 43, 44]) V(x, 11, 15, "b");
-  for (const x of [4, 20, 36]) {
-    H(x, x + 8, 3, "n"); H(x + 1, x + 7, 3, "Z"); P(x + 3, 3, "n"); P(x + 6, 3, "l");
-    H(x, x + 8, 4, "g"); H(x + 1, x + 7, 5, "g"); H(x + 2, x + 6, 6, "v");
+  for (const x of BOWLS) {
+    H(x, x + 7, 3, "Z"); P(x + 2, 3, "n"); P(x + 5, 3, "l");
+    H(x, x + 7, 4, "g"); H(x + 1, x + 6, 5, "g"); H(x + 2, x + 5, 6, "q");
   }
-  for (const x of [15, 31]) { oval(g, x, 5.5, 2.5, 1.2, "X"); P(x, 5, "l"); P(x - 1, 6, "b"); }
+  // three rounds of flat bread to a pile, wider than they are high
+  for (const x of [10, 28]) {
+    H(x + 1, x + 7, 1, "X"); H(x, x + 8, 2, "X"); H(x + 1, x + 7, 3, "b"); P(x + 3, 1, "b"); P(x + 6, 2, "b"); P(x + 1, 2, "l"); P(x + 5, 1, "l");
+    H(x, x + 8, 4, "X"); H(x + 1, x + 7, 5, "b"); H(x, x + 8, 6, "X"); P(x + 2, 4, "l"); P(x + 6, 6, "l");
+  }
   return out(g);
 }
 const TABLE = [tableFrame()];
-// The peg rail on its two posts with the purple scarf looped over a peg,
-// 24 x 26 (the scarf blows to the left): 0 limp, 1 a breeze, 2 streaming.
+// The peg rail on its two posts with the scarf looped over a peg, purple with
+// green stripes and a fringe, 32 x 26 (it blows to the left): 0 limp, 1 a
+// breeze, 2 streaming.
 function pegFrame(w) {
-  const g = grid(24, 26), [P, H, V] = pen(g);
-  for (const x of [1, 21]) { V(x, 2, 25, "b"); V(x + 1, 2, 25, "a"); }
-  solid(g, 0, 23, 3, 4, "b"); H(0, 23, 5, "a");
-  solid(g, 13, 14, 6, 8, "l");
-  // the loop over the peg
-  solid(g, 10, 17, 7, 9, "P"); H(11, 16, 6, "P"); H(11, 16, 9, "p");
-  const fringe = (x, y) => { for (const dx of [0, 2]) V(x + dx, y, y + 1, "V"); };
-  if (w === 0) {
-    solid(g, 9, 12, 10, 21, "P"); solid(g, 15, 18, 10, 18, "P"); V(12, 10, 21, "p"); V(18, 10, 18, "p");
-    H(9, 12, 17, "G"); H(9, 12, 18, "G"); H(15, 18, 14, "G"); H(15, 18, 15, "G"); fringe(9, 22); fringe(15, 19);
-  } else if (w === 1) {
-    for (let i = 0; i < 11; i++) H(9 - (i >> 2), 12 - (i >> 2), 10 + i, i === 7 || i === 8 ? "G" : "P");
-    for (let i = 0; i < 8; i++) H(14 - (i >> 2), 17 - (i >> 2), 10 + i, i === 4 || i === 5 ? "G" : "P");
-    fringe(7, 21); fringe(13, 18);
+  const g = grid(32, 26), [P, H, V] = pen(g), x0 = w === 2 ? 23 : 13;
+  for (const x of [1, 29]) { V(x, 2, 25, "b"); V(x + 1, 2, 25, "a"); }
+  solid(g, 0, 31, 3, 4, "b"); H(0, 31, 5, "a");
+  // the back end, shorter and in shade, shows beside or under the front end
+  const stripe = (i, len) => [4, 5, 8, 9].includes(len - i);
+  if (w === 2) {
+    // both ends out on the wind, waving together
+    const end = (x1, len, y0, slope, c, stripeC) => {
+      const yAt = (i) => Math.round(y0 + i * slope + Math.sin(i / 2.2) * 0.9);
+      for (let i = 0; i < len; i++) V(x1 - i, yAt(i), yAt(i) + 4, stripe(i, len) ? stripeC : c);
+      for (const dy of [0, 2, 4]) H(x1 - len - 2, x1 - len, yAt(len) + dy, "v");
+    };
+    end(x0 + 2, 17, 10, 0.55, "p", "E");
+    end(x0 + 1, 20, 7, 0.02, "P", "G");
+    solid(g, x0 + 1, x0 + 4, 6, 11, "P"); V(x0 + 5, 7, 10, "p"); H(x0 + 2, x0 + 4, 12, "p"); line(g, x0 + 1, 11, x0 + 3, 8, "p");
   } else {
-    for (let i = 0; i < 9; i++) { const x = 10 - i, y = 7 + (i > 2 && i < 6 ? 1 : 0); V(x, y, y + 3, i === 5 || i === 6 ? "G" : "P"); }
-    for (let i = 0; i < 8; i++) { const x = 14 - i, y = 13 + (i > 1 && i < 5 ? 1 : 0); V(x, y, y + 2, i === 4 || i === 5 ? "G" : "P"); }
-    for (const y of [8, 10]) H(0, 0, y, "V"); for (const y of [13, 15]) H(5, 6, y, "V");
+    const end = (x, y0, len, c, stripeC) => {
+      const a = (i) => x - (w ? (i * i) >> 6 : 0);
+      for (let i = 0; i < len; i++) H(a(i), a(i) + 5, y0 + i, stripe(i, len) ? stripeC : c);
+      for (const dx of [0, 2, 4]) V(a(len) + dx, y0 + len, y0 + len + 2, "v");
+    };
+    end(x0 + 2, 9, 9, "p", "E"); end(x0 - 1, 9, 12, "P", "G");
+    H(x0, x0 + 6, 8, "P"); H(x0 + 1, x0 + 5, 7, "P"); H(x0 + 1, x0 + 4, 6, "P"); V(x0 + 2, 9, 11, "p");
   }
+  // the peg, its round end over the loop
+  solid(g, x0 + 2, x0 + 3, 5, 8, "l"); H(x0 + 2, x0 + 3, 8, "a");
   return out(g);
 }
 const PEG = [0, 1, 2].map(pegFrame);
-// The sound of the shout: an arc, 6 × 13 (no letters).
-const RING = ["yy....", ".yy...", "..yy..", "...yy.", "...yy.", "....yy", "....yy", "....yy", "...yy.", "...yy.", "..yy..", ".yy...", "yy...."];
+// The sound of the shout: a thin arc, 4 × 17 (no letters), a slice of a circle
+// RING_R px round the mouth; it grows as it travels.
+const RING = ["R...", "RR..", ".RR.", ".RR.", "..RR", "..RR", "..RR", "...R", "...R", "...R", "..RR", "..RR", "..RR", ".RR.", ".RR.", "RR..", "R..."];
+const RING_R = 26;
 // A hop-mark in the snow, 9 × 3.
 const MARK = [["qq...qq..", ".qq...qq.", "........."]];
 const STEAM = [[".n.", "n..", ".n.", "..n", ".n."]];
 
 const A = (frames, o = {}) => ({ frames, pal: UR_PAL, ...o }), O = (frames) => A(frames, { ring: false });
 const ART = {
-  urho: A(URHO), hopper: A(HOPPER), float: A(FLOAT), truck: A(TRUCK), kid: A(KID), adult: A(ADULT),
+  urho: A(URHO), urhoWet: A(URHO_WET), adultWet: A(ADULT_WET), kidWet: A(KID_WET), hopper: A(HOPPER), float: A(FLOAT), truck: A(TRUCK), kid: A(KID), adult: A(ADULT),
   urhoSnow: O(snowTop(URHO, { rel: true, maxRow: 4, skip: "Qql" })), adultSnow: O(snowTop(ADULT, { rel: true })), kidSnow: O(snowTop(KID, { rel: true })),
   ...Object.fromEntries(Object.entries(WEAR).map(([k, list]) => [k, O(overlay(ADULT, list))])),
-  vine: A(VINE), town: A(TOWN), table: A(TABLE), peg: A(PEG), ring: A([RING]), mark: O(MARK), steam: O(STEAM),
+  vine: A(VINE), town: A(TOWN), table: A(TABLE), peg: A(PEG), ring: O([RING]), mark: O(MARK), steam: O(STEAM),
 };
 const sprites = lazyArt(ART);
 
@@ -307,34 +336,42 @@ const sceneAt = (ctx, n = 0) => { const list = sceneOf(ctx); return list[(n > 0 
 const VINE_PHASES = ["dawn", "morning", "afternoon", "dusk"];
 const snowLies = (ctx) => ctx.family === "snow" || ctx.band === "freezing";
 const mildUp = (ctx) => ctx.band === "mild" || ctx.band === "warm" || ctx.band === "hot";
-const thawOf = (ctx) => !snowLies(ctx) && (ctx.family === "rain" || ctx.family === "storm" || (ctx.wet || 0) > 0 || mildUp(ctx));
+const thawOf = (ctx) => !snowLies(ctx) && (ctx.family === "rain" || ctx.family === "storm" || (ctx.wet || 0) > 0 || ctx.band === "mild");
 const shineOf = (ctx) => (ctx.family === "clear" || ctx.family === "partly") && mildUp(ctx);
 const vineFrameOf = (ctx) => (ctx.family === "snow" ? 1 : shineOf(ctx) ? 2 : 0);
 // How far a ring of the shout travels, px.
-const reachOf = (ctx) => (windOf(ctx) >= 2 ? 96 : 54);
+const reachOf = (ctx) => (windOf(ctx) >= 2 ? 112 : 62);
 const pegFrameOf = (ctx) => Math.min(2, windOf(ctx));
 const wearOf = (item, ctx) => (item.startsWith("scarf") && windOf(ctx) >= 2 ? `${item}w` : item);
 // Where the shout stands on a card { l, r } with the vine centred at vx: he
-// faces the side with more room, his back to the vine; the grasshoppers sit n
-// ahead of him, never closer than MIN_GAP px to his middle.
-const MIN_GAP = 62;
+// faces the side with more room, his back to the vine; up to n grasshoppers,
+// as many as fit side by side, sit ahead of him, never closer than MIN_GAP px
+// to his middle.
+const MIN_GAP = 62, STEP = 42;
 function shoutAt(c, vx, vineW, n) {
-  const d = vx < (c.l + c.r) / 2 ? 1 : -1, lo = c.l + 16, hi = c.r - 16, cl = (v) => Math.min(hi, Math.max(lo, v));
-  const man = cl(vx + d * (vineW / 2 + 10));
-  const room = d > 0 ? hi - man : man - lo, step = n > 1 ? Math.max(20, Math.min(38, (room - MIN_GAP) / (n - 1))) : 0;
-  return { d, man, hoppers: Array.from({ length: n }, (_, i) => cl(man + d * (MIN_GAP + i * step))) };
+  const d = vx < (c.l + c.r) / 2 ? 1 : -1, lo = c.l + 16, hi = c.r - 16, end = d > 0 ? hi : lo;
+  // 20 px clear of the vine; closer by up to 28 px when only that makes room for a second one
+  const beside = vineW / 2 + 20, room = Math.abs(end - vx) - MIN_GAP;
+  const off = room - STEP < beside && room - STEP >= beside - 28 ? room - STEP : Math.min(beside, room);
+  const man = Math.round(Math.min(hi, Math.max(lo, vx + d * off)));
+  const fit = Math.max(1, Math.min(n, 1 + Math.floor((Math.abs(end - man) - MIN_GAP) / STEP)));
+  return { d, man, hoppers: Array.from({ length: fit }, (_, i) => man + d * (MIN_GAP + i * STEP)) };
 }
 
 // ---- decorations on the cards
+// One decoration on a card at least need px wide, where there is a blank spot
+// of its own size above the card: on a card with none of the show's others,
+// but rather beside one of them than over a card's text.
 const spot = (run, key, id, need, spec) => {
   if (propLive(run[key])) return run[key];
-  const sp = sprites()[spec.art];
+  const sp = sprites()[spec.art], box = { zone: spec.zone || "top-left", w: sp.w, h: sp.h, inset: 10, sink: 2 };
   const taken = ["urVine", "urTown", "urTable", "urPeg"].map((k) => propLive(run[k]) && run[k].data.el).filter(Boolean);
-  const all = DECOR.forDecor(run.owner), o = { room: sp.h };
-  const c = pickCard(all, need, { ...o, avoid: taken }) || pickCard(all, need, o);
+  const all = DECOR.forDecor(run.owner), o = { room: Math.max(sp.h, spec.room || 0), spot: box }, blank = (c) => c && !blankCost(c, spotNeed(box));
+  let c = pickCard(all, need, { ...o, avoid: taken });
+  if (!blank(c)) { const any = pickCard(all, need, o); if (!c || blank(any)) c = any; }
   if (!c) return null;
   return (run[key] = run.decorate({
-    id, zone: spec.zone || "top-left", w: sp.w, h: sp.h, inset: 10, sink: 2,
+    id, ...box,
     data: { el: c.el },
     keep: () => spec.keep(run.ctx()),
     pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
@@ -345,22 +382,24 @@ const spot = (run, key, id, need, spec) => {
     grow: (box) => fadeIn(box, 600),
   }));
 };
-const vineOn = (run) => spot(run, "urVine", "vine", 230, { art: "vine", frame: vineFrameOf, keep: (c) => VINE_PHASES.includes(c.phase) });
+const vineOn = (run) => spot(run, "urVine", "vine", 230, { art: "vine", room: sprites().urho.h, frame: vineFrameOf, keep: (c) => VINE_PHASES.includes(c.phase) });
 const townOn = (run) => spot(run, "urTown", "town", 130, { art: "town", frame: (c) => (snowLies(c) ? 1 : 0), keep: (c) => c.phase === "dawn" });
 const tableOn = (run) => spot(run, "urTable", "table", 210, { art: "table", zone: "centre-top", keep: (c) => c.phase === "dusk" });
 const pegOn = (run) => spot(run, "urPeg", "peg", 200, { art: "peg", frame: pegFrameOf, lamp: true, keep: (c) => c.phase === "night" });
 
 // ---- the cast
 const FOLK = { name: "townsperson" };
+// The umbrella's top-left on each: its shaft ends in the back hand of the wet frames.
+const UMBRELLA_AT = { urho: [-10, -8], adult: [-8, -14], kid: [-14, -14] };
 const HEADS = { urho: [8, 22], adult: [4, 10], kid: [5, 10] };
 // An actor in its looks: urho, a townsperson or a child.
 function person(X, C, kind, name, o = {}) {
-  const { run, S, look } = X, sp = S[kind], k = look.hurry ? LOOKS.HURRY : 1;
+  const { run, S, look } = X, sp = S[look.acc === "umbrella" ? `${kind}Wet` : kind], k = look.hurry ? LOOKS.HURRY : 1;
   return C.actor(sp, name, {
     speed: (o.speed || 62) * k, cycle: (o.cycle || 520) / k,
     dress: (el) => {
-      for (const item of o.wear || []) run.wear(el, S[wearOf(item, X.ctx)], null, null, item);
-      LOOKS.dress(run, el, look, { umbrella: [Math.round(sp.w / 2) - (kind === "urho" ? 27 : 19), kind === "urho" ? -28 : -24], strips: { snow: S[`${kind}Snow`] }, glow: 70, mouth: HEADS[kind] });
+      for (const item of o.wear || []) run.wear(el, S[wearOf(item, X.ctx)], null, null, wearOf(item, X.ctx));
+      LOOKS.dress(run, el, look, { umbrella: UMBRELLA_AT[kind], strips: { snow: S[`${kind}Snow`] }, glow: 70, mouth: HEADS[kind] });
     },
   });
 }
@@ -379,27 +418,31 @@ function trace(X, x, y) {
   X.bits.add(el);
   run.fx(el, [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 3200, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
-// One ring of the shout from the mouth (x, y), towards d.
+// One ring of the shout from the mouth (x, y), towards d: a thin arc round the
+// mouth, growing as it goes; the next ones follow while it is still on its way.
+const RING_MS = 900, RING_EVERY = 230;
 function ring(X, x, y, d) {
   const { run, S, ctx } = X, sp = S.ring, far = reachOf(ctx), el = frameEl(sp, 0, 0, 0, { attrs: 'data-ring' });
   el.dataset.sfTied = "";
-  const at = (dx, s) => `translate(${Math.round(x + d * dx - sp.w / 2)}px,${Math.round(y - sp.h / 2)}px) scale(${d * s},${s})`;
-  el.style.transform = at(6, 0.6);
+  const at = (q, o) => ({ opacity: o, transform: `translate(${Math.round(x + d * q - sp.w / 2)}px,${Math.round(y - sp.h / 2)}px) scale(${d * Math.min(1.9, q / RING_R)},${Math.min(1.9, q / RING_R)})` });
+  Object.assign(el.style, at(14, 0));
   run.stage.appendChild(el);
   X.bits.add(el);
-  run.fx(el, [{ transform: at(6, 0.6), opacity: 1 }, { transform: at(far * 0.7, 1.1), opacity: 1, offset: 0.65 }, { transform: at(far, 1.3), opacity: 0 }], { duration: 750, easing: "ease-out", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
+  run.fx(el, [at(14, 1), { ...at(14 + (far - 14) * 0.75, 1), offset: 0.75 }, at(far, 0)], { duration: RING_MS, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
 // A cast scene: o as castPass takes it; the show's bits (marks, rings) go on a halt.
 const scene = (X, o, script) => castPass(X.run, { side: X.side, stand: SIT, halt: () => { for (const el of X.bits) el.remove(); X.bits.clear(); }, ...o }, script);
 
 // ---- the scenes
-// The tale: the grasshoppers gather before the grapes; the man comes, plants
-// his pitchfork and shouts; they hop away, not one of them touched.
+// The tale: the grasshoppers gather before the grapes; the man lands beside the
+// vine, looks at the grapes, turns, plants his pitchfork and shouts until the
+// last of them has hopped off the card, the farthest first, none touched.
+const HOP = 36;
 async function shout(X) {
   const { run, S } = X, d0 = X.side, vine = vineOn(run), box = vine && firstBox(vine);
   const card = box && DECOR.forPass(run.owner).find((c) => c.el === box.card.el && c.room >= S.urho.h);
   const n = innerWidth < 600 ? 2 : 3;
-  const at = card ? shoutAt(card, box.x + S.vine.w / 2, S.vine.w, n) : { d: d0, man: innerWidth / 2 - d0 * 90, hoppers: Array.from({ length: n }, (_, i) => innerWidth / 2 - d0 * 90 + d0 * (MIN_GAP + i * 44)) };
+  const at = card ? shoutAt(card, box.x + S.vine.w / 2, S.vine.w, n) : { d: d0, man: innerWidth / 2 - d0 * 90, hoppers: Array.from({ length: n }, (_, i) => innerWidth / 2 - d0 * 90 + d0 * (MIN_GAP + i * STEP)) };
   const d = at.d, L = card ? cardLeg(card, d, 16) : edgeLeg(d);
   await scene(X, { legs: card ? [L] : null }, async (C) => {
     const hoppers = at.hoppers.map(() => hopperActor(X, C));
@@ -407,10 +450,11 @@ async function shout(X) {
     for (const p of landed) await $(p);
     await $(C.wait(700));
     const man = person(X, C, "urho", "urho", { speed: 55, cycle: 600 });
-    const from = d > 0 ? Math.max(L.c ? L.c.l + 16 : -40, at.man - 46) : Math.min(L.c ? L.c.r - 16 : innerWidth + 40, at.man + 46);
-    await $(C.tied ? C.drop(man, L, from, d) : routeStepIn({ C, L }, man, from, d, 500, L.y, SIT));
+    await $(enter(C, man, L, at.man, d));
+    C.pose(man, SIT, -d);
+    await $(C.wait(800));
     C.pose(man, SIT, d);
-    await $(C.walk(man, L, at.man));
+    await $(C.wait(300));
     // he plants the pitchfork
     C.pose(man, PLANT, d);
     await $(C.wait(420));
@@ -419,28 +463,33 @@ async function shout(X) {
     puff(run, man.x + d * 18, man.y - 2, { n: 5, spread: 12, colour: "#c99a63" });
     await $(C.wait(650));
     const mouth = () => [man.x + d * MOUTH_AT[0], man.y - man.h + MOUTH_AT[1]];
-    // the shout: the mouth wide open, ring after ring
+    // each starts up, then hurries off in short hops and one long leap off the card's end
+    const far = at.hoppers.length - 1, edge = L.c && (d > 0 ? L.c.r - 12 : L.c.l + 12);
+    let left = 0;
     const flee = async (h, i) => {
-      await $(C.wait(500 + i * 240));
-      C.pose(h, 1, -d);
-      await $(C.wait(260));
-      for (let k = 0; k < 2; k++) {
-        const to = h.x + d * 46;
-        if (L.c && (to > L.c.r - 8 || to < L.c.l + 8)) break;
-        trace(X, h.x, L.y);
-        await $(C.jump(h, to, L.y, 30, LEAP, 420));
+      await $(C.wait(450 + (far - i) * 420));
+      await $(C.jump(h, h.x, L.y, 14, LEAP, 240));
+      for (let k = 0; k < 5; k++) {
         C.pose(h, 1, d);
+        await $(C.wait(90));
+        const to = h.x + d * HOP;
+        if (edge != null ? (edge - to) * d < 0 : k > 2) break;
+        trace(X, h.x, L.y);
+        await $(C.jump(h, to, L.y, 22, LEAP, 290));
         trace(X, to, L.y);
-        await $(C.wait(120));
       }
       trace(X, h.x, L.y);
-      await $(C.jump(h, d > 0 ? innerWidth + h.w : -h.w, L.y + 70, 90, LEAP, 900));
+      C.pose(h, LEAP, d);
+      const end = { x: (edge != null ? edge : h.x) + d * 74, y: L.y + 34 };
+      await $(C.move(h.el, arcFrames(h, end, 52, (x, y) => ({ ...C.at(h, x, y), opacity: Math.min(1, Math.max(0, (end.x - x) * d) / 26) })), 640));
+      left++;
     };
+    // the shout: the mouth wide open, arc after arc, until they are gone
     const call = async () => {
-      for (let k = 0; k < 11; k++) {
-        C.pose(man, SHOUT + (k % 2), d);
-        if (k % 2 === 0) ring(X, ...mouth(), d);
-        await $(C.wait(330));
+      for (let k = 0; left <= far || k < 8; k++) {
+        if (k % 2 === 0) C.pose(man, SHOUT + ((k / 2) % 2), d);
+        ring(X, ...mouth(), d);
+        await $(C.wait(RING_EVERY));
       }
     };
     await Promise.all([safe(call), ...hoppers.map((h, i) => safe(() => flee(h, i)))]);
@@ -448,7 +497,8 @@ async function shout(X) {
     await $(C.hold([[man, PLEASED, d]], 1500));
     bob(run, man, [0, -3, 0, -3, 0], 700);
     await $(C.wait(800));
-    await $(C.exit(man, -d));
+    // off the way they went: a few steps from the vine and a hop down
+    await $(routeStepOut({ C, L }, man, d, 34));
   });
 }
 // Morning: in their winter clothes, they put on purple and green.
@@ -466,7 +516,7 @@ async function colours(X) {
         for (const m of M) {
           const item = m.items[i];
           if (!item) continue;
-          C.wear(m.a, S[wearOf(item, ctx)], item);
+          C.wear(m.a, S[wearOf(item, ctx)], wearOf(item, ctx));
           bob(run, m.a, [0, -6, 0], 320);
           puff(run, m.a.x, m.a.y - m.a.h + 14, { n: 4, spread: 12, colour: item.includes("P") ? "#b98be6" : "#a6dc8e" });
           if (!(await C.wait(380))) return false;
@@ -498,12 +548,14 @@ async function vineScene(X) {
 async function parade(X) {
   const { run, S, look } = X, phone = innerWidth < 600;
   const need = S.float.h, cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
-  const card = blankFirst(cards.sort((a, b) => b.width - a.width || a.top - b.top), { w: S.float.w, up: S.float.h })[0];
+  // not the vine's card while there is another wide enough
+  const vine = propLive(run.urVine) && run.urVine.data.el, others = cards.filter((c) => c.el !== vine && c.width >= 160);
+  const card = blankFirst((others.length ? others : cards).sort((a, b) => b.width - a.width || a.top - b.top), { w: S.float.w, up: S.float.h })[0];
   const L = card ? cardLeg(card, X.side, 14) : edgeLeg(X.side, 40), d = legDir(L), k = look.hurry ? LOOKS.HURRY : 1;
   await scene(X, { legs: card ? [L] : null }, async (C) => {
     const truck = C.actor(S.truck, "truck", { speed: 82 * k, cycle: 300, n: 2 });
     const float = C.actor(S.float, "giant-grasshopper", { speed: 82 * k, cycle: 300, n: 2 });
-    const kids = Array.from({ length: phone ? 1 : 3 }, () => person(X, C, "kid", "kid", { speed: 82, cycle: 400 }));
+    const kids = Array.from({ length: phone ? 2 : 3 }, () => person(X, C, "kid", "kid", { speed: 82, cycle: 400 }));
     const list = [truck, float, ...kids];
     let back = 0;
     const lags = list.map((a, i) => { if (i) back += (list[i - 1].w + a.w) / 2 - (i === 1 ? 6 : 2); return (back / (82 * k)) * 1000; });
@@ -524,7 +576,7 @@ async function soup(X) {
   if (box) (async () => {
     while (st.on) {
       const b = firstBox(table);
-      if (b) rise(run, b.el, S.steam, [18, 50, 82][Math.floor(Math.random() * 3)], 8, { up: 16, ms: 1500, clear: true });
+      if (b) rise(run, b.el, S.steam, (BOWLS[Math.floor(Math.random() * 3)] + 5) * 2, 8, { up: 16, ms: 1500, clear: true });
       if (!(await run.sleep(550))) return;
     }
   })();
@@ -609,5 +661,5 @@ defineSeason({
     actor: { name: "a townsperson", select: '[data-sf-actor="townsperson"]' },
     decor: { name: "the vine", id: "vine", min: 1 },
   },
-  internals: { ART, sceneOf, sceneAt, snowLies, thawOf, shineOf, vineFrameOf, reachOf, pegFrameOf, wearOf, shoutAt, MIN_GAP, URHO, HOPPER, PLANT, SHOUT, PLEASED, FORK_X, OUTFITS },
+  internals: { ART, sceneOf, sceneAt, snowLies, thawOf, shineOf, vineFrameOf, reachOf, pegFrameOf, wearOf, shoutAt, MIN_GAP, STEP, URHO, URHO_WET, ADULT_WET, KID_WET, UMBRELLA_AT, HOPPER, CRANE, LEAP, PLANT, SHOUT, PLEASED, FORK_X, OUTFITS },
 });

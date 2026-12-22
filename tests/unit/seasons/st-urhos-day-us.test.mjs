@@ -67,7 +67,7 @@ describe("St. Urho's Day: the scenes", () => {
 });
 
 describe("St. Urho's Day: the weather", () => {
-  test("hop-marks where snow lies, splashes in a thaw, never both", () => {
+  test("hop-marks where snow lies, splashes in a thaw and never on dry ground in the heat, never both", () => {
     for (const family of ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"])
       for (const band of ["freezing", "cold", "cool", "mild", "warm", "hot"]) for (const wet of [0, 3]) {
         const c = at("morning", { family, band, wet });
@@ -76,7 +76,10 @@ describe("St. Urho's Day: the weather", () => {
     assert.ok(I.snowLies(at("morning", { family: "snow", band: "cool" })));
     assert.ok(I.thawOf(at("morning", { family: "rain" })));
     assert.ok(I.thawOf(at("morning", { band: "mild" })));
-    assert.ok(!I.thawOf(at("morning", { band: "cool" })));
+    assert.ok(I.thawOf(at("morning", { wet: 2 })));
+    assert.ok(I.thawOf(at("morning", { family: "rain", band: "hot" })));
+    for (const band of ["cool", "warm", "hot"]) assert.ok(!I.thawOf(at("morning", { family: "clear", band })), band);
+    assert.ok(I.snowLies(at("morning", { family: "rain", band: "freezing" })), "freezing rain leaves hop-marks");
   });
   test("the grapes shine on a mild sunny day and carry snow while it snows", () => {
     assert.equal(I.vineFrameOf(at("morning", { family: "clear", band: "mild" })), 2);
@@ -97,9 +100,15 @@ describe("St. Urho's Day: the weather", () => {
 
 describe("St. Urho's Day: nobody is touched", () => {
   test("the grasshoppers sit ahead of him, on the card, never closer than the gap", () => {
-    for (const w of [240, 300, 360, 480, 640]) for (const frac of [0.05, 0.4, 0.6, 0.95]) for (const n of [2, 3]) {
-      const c = { l: 20, r: 20 + w }, r = I.shoutAt(c, c.l + frac * w, 68, n);
+    for (const w of [230, 240, 300, 360, 480, 640]) for (const frac of [0.05, 0.4, 0.49, 0.6, 0.95]) for (const n of [2, 3]) {
+      const c = { l: 20, r: 20 + w }, r = I.shoutAt(c, c.l + frac * w, 72, n);
       assert.equal(r.d, frac < 0.5 ? 1 : -1, "he faces the side with room");
+      assert.ok(r.hoppers.length >= 1 && r.hoppers.length <= n);
+      if (w >= 360 && (frac < 0.1 || frac > 0.9)) {
+        assert.equal(r.hoppers.length, n, "all of them where there is room");
+        assert.ok((r.man - (c.l + frac * w)) * r.d >= 50, "he stands clear of the grapes");
+      }
+      r.hoppers.forEach((x, i) => { if (i) assert.ok((x - r.hoppers[i - 1]) * r.d >= 42, "side by side, none on another"); });
       for (const x of r.hoppers) {
         assert.ok(x >= c.l && x <= c.r, `on the card: ${x}`);
         assert.ok((x - r.man) * r.d >= I.MIN_GAP, `ahead of him by ${I.MIN_GAP}: ${w} ${frac} ${x} ${r.man}`);
@@ -107,15 +116,23 @@ describe("St. Urho's Day: nobody is touched", () => {
     }
   });
   test("the pitchfork stands upright in every frame", () => {
-    for (const [i, f] of I.URHO.entries()) {
+    for (const [i, f] of [...I.URHO, ...I.URHO_WET].entries()) {
       const x = I.FORK_X;
       const shaft = f.map((row) => row[x]).filter((ch) => ch === "l").length;
       assert.ok(shaft >= 18, `frame ${i}: the shaft is one column, ${shaft} px long`);
     }
   });
+  test("every umbrella's shaft ends in a hand", () => {
+    // both sprites are painted at 2 px a pixel with a 1-pixel border; the shaft is column 8, its last row 16
+    for (const [kind, frames] of [["urho", I.URHO_WET], ["adult", I.ADULT_WET], ["kid", I.KID_WET]]) {
+      const [x, y] = I.UMBRELLA_AT[kind], col = x / 2 + 8, end = y / 2 + 16;
+      for (const [i, f] of frames.entries()) assert.ok([f[end], f[end + 1]].some((row) => row[col] === "s"), `${kind} frame ${i}: ${col}, ${end}`);
+    }
+  });
   test("the mouth is wide open when he shouts, and closed otherwise", () => {
     const open = (f) => f.join("").split("").filter((ch) => ch === "d" || ch === "r" || ch === "o").length;
-    for (const [i, f] of I.URHO.entries()) {
+    for (const [k, f] of [...I.URHO, ...I.URHO_WET].entries()) {
+      const i = k % I.URHO.length;
       const n = f.slice(10, 19).map((r) => r.slice(8, 17)).join("").split("").filter((ch) => ch === "d" || ch === "r").length;
       if (i === I.SHOUT || i === I.SHOUT + 1) assert.ok(n >= 20, `frame ${i}: ${n}`);
       else assert.ok(n <= 4, `frame ${i}: ${n}`);
