@@ -300,7 +300,8 @@ export function helperNames(core = coreNames()) {
 // top level (its own, which shadows the helper's): a family costs a request.
 export const familiesUsed = (src, helpers = helperNames()) => {
   const code = src.replace(/^[ \t]*\/\/.*$/gm, ""), own = [...declaredIn(src), ...[...src.matchAll(/^let\s+([A-Za-z_$][\w$]*)/gm)].map((m) => m[1])];
-  return Object.keys(helpers).filter((f) => namesUsed(code, helpers[f].filter((n) => !own.includes(n))).length);
+  const used = new Set(namesUsed(code, Object.values(helpers).flat().filter((n) => !own.includes(n)))); // one search for all the families
+  return Object.keys(helpers).filter((f) => helpers[f].some((n) => used.has(n)));
 };
 // The core names a show's source uses (a word in a comment counts too: an
 // unused name costs nothing).
@@ -592,7 +593,8 @@ export function buildFiles({ extra = [], dev = false, stamp, single = false, abo
   const facts = Object.defineProperty([...shown, ...listed], "aka", { value: { ...shown.aka, ...listed.aka } });
   const split = splitFacts(facts, sandbox().real.CULTURES);
   const words = [...core, ...Object.values(helpers).flat()];
-  const kitNames = core.filter((n) => [...seasons, ...hfiles].some((s) => namesUsed(read(s.file), [n]).length));
+  // (each file read once, not once a name: that was most of a build's time, and it grew with every show)
+  const kitUsed = new Set([...seasons, ...hfiles].flatMap((s) => namesUsed(read(s.file), core))), kitNames = core.filter((n) => kitUsed.has(n));
   // and one of the editor file: the shows' other names (editor/20-config.js)
   const edRaw = editorSource(), akaLine = "const SHOW_AKA = {};\n";
   if (edRaw.split(akaLine).length !== 2) throw new Error(`build: expected exactly one "${akaLine.trim()}" in src/editor/`);
