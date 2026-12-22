@@ -1,0 +1,15 @@
+14 Feb morning: the loaf carried between the rows and set on the cloth, a grower bends and prunes the vine, wine is poured over it, heads shaken at the clear sky | sveti-trifun-rs:day,sunny,morning,cool,5
+14 Feb morning, snow: snow on the vines and the growers, they nod, pleased | sveti-trifun-rs:day,snowy,morning,freezing,-3
+14 Feb morning, rain: the work goes on, they nod | sveti-trifun-rs:day,rainy,morning,cool,6
+14 Feb morning, wind: stones hold the cloth, the far vines sway | sveti-trifun-rs:day,windy,morning,cool,7
+14 Feb morning, fog: the far rows fade | sveti-trifun-rs:day,fog,morning,cool,3
+14 Feb morning, warm: nothing changes but the sky | sveti-trifun-rs:day,partlycloudy,morning,warm,22
+14 Feb morning, heat: still works | sveti-trifun-rs:day,sunny,morning,hot,32
+14 Feb afternoon: glasses among the vines, a player by the stone wall, on to the cellar | sveti-trifun-rs:day,cloudy,afternoon,cool,6
+14 Feb afternoon, clear: heads shaken at the sky | sveti-trifun-rs:day,sunny,afternoon,cool,8
+14 Feb afternoon, rain: umbrellas, nodding | sveti-trifun-rs:day,rainy,afternoon,cool,6
+14 Feb afternoon, snow | sveti-trifun-rs:day,snowy,afternoon,freezing,-2
+14 Feb dawn: the vineyard empty, the pruned vine | sveti-trifun-rs:day,partlycloudy,dawn,cold,0
+14 Feb dusk: the pruned vine with its fresh cuts | sveti-trifun-rs:day,cloudy,dusk,cold,2
+14 Feb night: empty vineyard | sveti-trifun-rs:day,clear-night,night,rising:0,cold,-1
+14 Feb small hours, snow: empty vineyard under snow | sveti-trifun-rs:day,snowy,night,rising:1,freezing,-6
