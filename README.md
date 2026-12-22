@@ -3,7 +3,7 @@
 Skyfolk is a dashboard card for Home Assistant. It paints a living weather sky
 behind the whole dashboard: the colours and the animated layers (clouds, rain,
 snow, fog, stars, a storm's lightning) follow the current weather, the
-temperature and the time of day. Around holidays, 128 small pixel-art shows
+temperature and the time of day. Around holidays, 130 small pixel-art shows
 play on the dashboard cards themselves: presents by the tree at Christmas,
 the ball dropping at New Year, trick-or-treating at Halloween, the egg hunt
 at Easter. Characters walk on the card tops, jump from card to card and
@@ -14,7 +14,7 @@ nights without a holiday. More calendars are planned.
 | Calendar | Holiday shows | Regional shows |
 | --- | --- | --- |
 | Netherlands (`netherlands`) | 20 | 10 |
-| Germany (`germany`) | 17 | 8 |
+| Germany (`germany`) | 19 | 10 |
 | United States (`usa`) | 30 | 20 |
 | Romania (`romania`) | 26 | 8 |
 | France (`france`) | 8 | 0 |
@@ -409,7 +409,9 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `vatertag-de` | Vatertag, Father's Day on Ascension Day: an outing with a handcart, a picnic in the green and the way home by lantern | Ascension Day (Western Easter + 39) |
 | `eisheilige-de` | Eisheilige: a gardener reads the thermometer each morning and covers the pots on a frosty night; the plants go out after Cold Sophie (the same show as the Dutch IJsheiligen) | 11–16 May (days 11–15 May) |
 | `kindertag-de` | Kindertag, Children's Day (the eastern states): a kite, bubbles, hopscotch, balloons (the same show as the Romanian 1 Iunie) | 1 Jun |
+| `fronleichnam-de` | Fronleichnam, Corpus Christi (Baden-Württemberg, Bavaria, Hesse, North Rhine-Westphalia, Rhineland-Palatinate and Saarland): petals plucked and sorted by colour the day before, a carpet of flowers laid at sunrise between young birches, the procession under its canopy crossing it | The day before and Corpus Christi, the day at dawn and in the morning only (day Western Easter + 60) |
 | `siebenschlaefer-de` | Siebenschläfertag: a dormouse lays today's sky out as a seven-week forecast | 27 Jun |
+| `friedensfest-de` | Friedensfest (Augsburg in Bavaria): the long table carried onto the square before dawn, the city sharing the food it brought, the children's living peace sign in the afternoon, the table cleared and carried away | 8 Aug |
 | `weltkindertag-de` | Weltkindertag, World Children's Day (the western states and Thuringia): the same show as Kindertag | 20 Sep |
 | `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk, the bonfire where he shares his cloak, bread men (also in the Dutch calendar) | 10–11 Nov (day 11 Nov) |
 | `weihnachten-de` | Weihnachten: the Advent wreath and calendar, baking, the tree dressed on the 24th, children waiting at the closed door until the candles are lit, the goose on the 25th | 22–26 Dec (days 24–26 Dec) |
