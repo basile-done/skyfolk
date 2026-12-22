@@ -369,13 +369,14 @@ function setKid(run, kid) {
 // ---- the people
 const GROWN = { name: "islander" }, CHILD = { name: "child" };
 const WHO = { mem: GROWN, vrouw: GROWN, oude: GROWN, kind: CHILD, meisje: CHILD };
-// A person (o.carry: "bundle" or "pallet" on the walk).
+// A person (o.carry: "bundle" or "pallet" on the walk). In the heat
+// sunglasses by daylight only: round the fire they sweat instead.
 function person(X, who, o = {}) {
   const { C, S, run, look } = X, kid = PEOPLE[who][0];
   const lk = o.carry && look.acc === "umbrella" ? { ...look, acc: null } : look;
   const a = C.actor(S[who], WHO[who].name, {
     speed: (o.speed || 62) * (X.P.hurry ? LOOKS.HURRY : 1), cycle: 480 / (X.P.hurry ? LOOKS.HURRY : 1),
-    dress: (el) => LOOKS.dress(run, el, lk, { umbrella: kid ? [2, -18] : [4, -16], strips: { snow: S[`${who}Snow`], shades: S[`${who}Shades`] }, glow: 70, mouth: kid ? [4, 9] : [6, 10] }),
+    dress: (el) => LOOKS.dress(run, el, lk, { umbrella: kid ? [2, -18] : [4, -16], strips: { snow: S[`${who}Snow`], ...(lampsLit(X.ctx) ? {} : { shades: S[`${who}Shades`] }) }, glow: 70, mouth: kid ? [4, 9] : [6, 10] }),
   });
   if (o.carry) {
     run.wear(a.el, S[o.carry], o.carry === "pallet" ? 4 : 6, o.carry === "pallet" ? 14 : 12, o.carry);
