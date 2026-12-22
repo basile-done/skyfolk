@@ -220,7 +220,7 @@ function figure(X, C, who, name, o = {}) {
     dress: (el) => {
       LOOKS.dress(run, el, look, {
         strips: { snow: man ? S.snow : S.snowFolk }, mouth: [6, 12], brow: [5, 8],
-        umbrella: o.brolly ? [-2, -20] : null,
+        umbrella: o.brolly ? [4, -14] : null,
       });
       if (p.wet && !(o.brolly && look.acc === "umbrella")) run.wear(el, S.drops, null, null, "drops");
     },
