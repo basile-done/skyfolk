@@ -574,12 +574,14 @@ function stand(run, id, p) {
   const come = besideW(p.scene === "reading" ? 0 : 1);
   const leader = (id === "grill" || id === "reading") && standingDecor(st.D.table) ? st.D.table : null;
   const beside = leader && cards.find((c) => leader.data.cards.has(c.el) && c.width >= leader.w + sp.w + 30 + come);
+  // the reading keeps close to the table, 10 px off
+  const at = beside && id === "reading" ? AT.table + ((leader.w + sp.w) / 2 + 10) / beside.width : AT[id];
   const taken = () => new Set(Object.entries(st.D).filter(([k, d]) => k !== id && !(beside && k === "table") && standingDecor(d)).flatMap(([, d]) => [...d.data.cards]));
   // where every card is only just wide enough, the picture keeps to one end,
   // so that those who come have the other
   const n = comes(id, p), tight = n > 0 && !cards.some((c) => fitsOn(id, p, sp)(c) && c.width >= needs(id, p, sp) + besideW(n, AWAY[id]));
   return (st.D[id] = run.decorate({
-    id, zone: "centre-top", at: tight ? (id === "table" ? 0 : 1) : AT[id], w: sp.w, h: sp.h, inset: 6, sink: 2,
+    id, zone: "centre-top", at: tight ? (id === "table" ? 0 : 1) : at, w: sp.w, h: sp.h, inset: 6, sink: 2,
     ...(look.sprite === "grill" && p.scene === "cookout" ? { reach: 10 } : {}), // the smoke, higher than the cook
     ...(tight ? { slide: false } : {}),
     ...(beside ? { follow: leader } : {}),
