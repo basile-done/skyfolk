@@ -193,6 +193,14 @@ describe("johannistag-de: where people stand", () => {
     assert.equal(ok(c("above", 20, 370, 270)), true);
     assert.equal(I.clearOfHill([hill], null, 90).length, 1, "no hill by day");
   });
+  test("the asparagus' bearer stops clear of the well, on the side with room", () => {
+    for (const [x0, x1, cx, d] of [[26, 574, 300, 1], [574, 26, 300, -1], [364, 26, 330, -1], [26, 364, 60, 1]]) {
+      const { past, stop } = I.bearerAt({ x0, x1 }, cx, d);
+      assert.ok(Math.abs(stop - cx) >= 60, `${stop} by ${cx}`);
+      assert.equal(past, (stop - cx) * d > 0);
+      assert.equal(past, Math.abs(x0 - cx) < 60, "past it only with no room before it");
+    }
+  });
   test("a place that falls off the card moves to a free one, or is left out", () => {
     const spots = [-52, 52, -80, 80, -108, 108];
     assert.deepEqual(fitSpots([-52, 52], 300, 0, 600, spots), [-52, 52]);

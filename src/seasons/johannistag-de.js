@@ -348,6 +348,12 @@ function fitSpots(wishes, cx, x0, x1, spots, gap = 24, held = []) {
 }
 // The same by the fire: in wind the left side only.
 const fireSpots = (wishes, cx, x0, x1, windy, held) => fitSpots(wishes, cx, x0, x1, windy ? BY_FIRE.filter((d) => d < 0) : BY_FIRE, 24, held);
+// Where the asparagus' bearer stops by the well (its middle cx) on leg L, his
+// way d: before it, or past it where the leg starts at the well.
+function bearerAt(L, cx, d) {
+  const before = onLeg(L, cx - d * 74), past = Math.abs(before - cx) < 60;
+  return { past, stop: past ? onLeg(L, cx + d * 64) : before };
+}
 // The hill's height (screen px, above the card) dx px from the fire.
 const riseAt = (dx) => Math.max(0, Math.round(hillH(dx / 2) * 2) - 1);
 
@@ -628,16 +634,17 @@ const SCENES = {
   schmuecken: kranz,
   auffrischen: kranz,
   // the last white asparagus is carried past the well: its bearer stops clear
-  // of the stone, before it or, with no room there, past it, for somebody to
-  // see; then she goes, and he carries it on
+  // of the stone, before it or, where the route has no room before it, dropped
+  // in on its far side, for somebody to see; then she goes, and he carries it on
   spargel: (X) => {
     const specs = [{ who: "bauer", carry: ["spargel"] }, { who: "frau" }];
     return atDecor(X, wellOf(X.W), specs, async (Y) => {
-      const { C, L, cx, d } = Y, before = onLeg(L, cx - d * 74), past = Math.abs(before - cx) < 60, stop = past ? onLeg(L, cx + d * 64) : before, least = past ? 104 : 52;
+      const { C, L, cx, d } = Y, { past, stop } = bearerAt(L, cx, d), least = past ? 104 : 52;
       const b = member(Y, specs[0]), [f] = byWell(Y, [{ who: "frau", dx: d * (past ? 112 : 52) }]).filter((m) => m.dx * d >= least);
       seenNow(Y, "carried");
       const watcher = f && safe(() => arrive(Y, f, f.dx, false));
-      await $(walkRoute(C, Y.legs, b, Y.k, stop));
+      await $(past ? C.drop(b.a, L, stop, d) : walkRoute(C, Y.legs, b, Y.k, stop));
+      C.pose(b.a, CARRY, d);
       await watcher;
       await $(C.hold([[b.a, CARRY, d], ...(f ? [[f.a, STAND, -d]] : [])], 2600));
       if (f) {
@@ -775,6 +782,6 @@ defineSeason({
   },
   internals: {
     ART, JT_PAL, sprites, PEOPLE, people, FIRE, STATES, HILL, HILL_SNOW, FIRE_SNOW, WELL, WELL_SNOW, DECK, RIBBON, FLAMES, PILE, plan, marksOf, fireOf, WATCH, BURNING,
-    ringSpots, fitSpots, fireSpots, ringCast, riseAt, hillH, glowOf, STAND, REACH, UP, CARRY, PALM, NEAR, HILL_MIN, JUMP_AT, HELD, GLOW_MAX, clearOfHill,
+    ringSpots, fitSpots, fireSpots, ringCast, riseAt, hillH, glowOf, STAND, REACH, UP, CARRY, PALM, NEAR, HILL_MIN, JUMP_AT, HELD, GLOW_MAX, clearOfHill, bearerAt,
   },
 });

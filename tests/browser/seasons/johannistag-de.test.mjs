@@ -96,6 +96,17 @@ describe("johannistag-de", () => {
     assert.equal(await p.evaluate(() => __bare), 0, "never bare again");
   }, { mode: "window", viewport: { width: 700, height: 800 }, cfg: cfg("sunny", "dawn", { rising: true }), timeout: 180000 });
 
+  h.test("on a phone by day: after the flowers the asparagus comes, its bearer never out of the well; then people stop to look", async (p) => {
+    await install(p);
+    await until(p, () => __seen("farmer").length === 1, null, 90000);
+    const at = await p.evaluate(() => { const w = __box("brunnen").getBoundingClientRect(), q = __seen("farmer")[0].getBoundingClientRect(); return { gap: Math.abs((q.left + q.right - w.left - w.right) / 2), carries: !!__seen("farmer")[0].querySelector('[data-look="spargel"]') }; });
+    assert.ok(at.carries, "the asparagus");
+    assert.ok(at.gap >= 40, `he comes in ${at.gap} px from the well's middle`);
+    await until(p, () => wb.jtDate.st.carried && __seen().length === 0, null, 60000);
+    await until(p, () => __seen("elder").length + __seen("child").length === 2, null, 60000);
+    assert.equal(await p.evaluate(() => __seen("farmer").length), 0, "once");
+  }, { mode: "window", viewport: PHONE, query: { demo: "home" }, cfg: cfg("sunny", "morning", { rising: true }), timeout: 260000 });
+
   h.test("dusk: a man lights the pile alone; nobody near the flames or on another through the whole scene; only transform and opacity move", async (p) => {
     await install(p);
     await until(p, () => __box("johannisfeuer") && __seen().length >= 1, null, 30000);
