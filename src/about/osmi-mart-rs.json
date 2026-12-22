@@ -1,0 +1,55 @@
+{
+  "id": "osmi-mart-rs",
+  "summary": "On 8 March, International Women's Day (Osmi mart), flowers are given to women: stalls are heaped with bouquets, the streets are full of them, and roses are bought most. The red carnation was long the flower of the day. The day's workplace celebrations come from socialist times. The day stands for women's equal rights.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "8 March: Osmi mart",
+      "phases": {
+        "small": "night",
+        "dawn": "give",
+        "morning": "give",
+        "afternoon": "give",
+        "dusk": "give",
+        "night": "night"
+      }
+    }
+  ],
+  "scenes": {
+    "give": "Flowers grow on the cards and open through the day. A woman waits on one card, a different one each time: one in a shawl, one in a coat, one with a book. A child brings her flowers and a drawing, there is one hug and one heart, and she holds a tulip. Flowers are given to women on this day; the child and the drawing are the show's own scene.",
+    "night": "After dark the flowers on the cards close. A jar of flowers and a drawing wait on a card in a soft glow, and a child tiptoes past. This night scene is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the child carries an umbrella, and drops sparkle on the flowers.",
+    "storm": "In a storm the child carries an umbrella.",
+    "snow": "In snow each flower wears a small cap of snow.",
+    "freezing": "In a frost the bouquet is wrapped in paper and the child's breath shows.",
+    "hot": "In heat the open flowers droop until the child waters them.",
+    "clear": "On a bright day that is mild or warmer, bees visit the open flowers.",
+    "partly": "On a bright day that is mild or warmer, bees visit the open flowers."
+  },
+  "sources": [
+    {
+      "publisher": "N1",
+      "title": "Zašto je običaj da se karanfil poklanja za 8. mart?",
+      "url": "https://n1info.rs/magazin/lifestyle/zasto-je-obicaj-da-se-karanfil-poklanja-za-8-mart/"
+    },
+    {
+      "publisher": "N1",
+      "title": "Osmi mart: ulice pune cveća i diskriminacije na tržištu rada",
+      "url": "https://n1info.rs/vesti/a576086-Osmi-mart-Ulice-pune-cveca-i-diskriminacije-na-trzistu-rada/"
+    },
+    {
+      "publisher": "Kurir",
+      "title": "Dan žena u Beogradu 2026: cene buketa, najtraženije ruže",
+      "url": "https://biznis.kurir.rs/novcanik/9933892/dan-zena-u-beogradu-2026-cene-buketa-najtrazenije-ruze-i-luksuzni-aranzmani"
+    },
+    {
+      "publisher": "Danas",
+      "title": "Danas se obeležava 8. mart, Dan žena",
+      "url": "https://www.danas.rs/vesti/drustvo/danas-se-obelezava-8-mart-dan-zena/"
+    }
+  ]
+}

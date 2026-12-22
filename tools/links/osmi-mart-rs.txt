@@ -1,0 +1,7 @@
+Entry (Serbia), afternoon: flowers on the cards, a flower and a drawing for a woman, bees | osmi-mart-rs:day,sunny,afternoon,18
+The day, rain | osmi-mart-rs:day,rainy,afternoon
+The day, snow: flowers with snow hats | osmi-mart-rs:day,snowy,morning,freezing,-8
+The day, wind: petals | osmi-mart-rs:day,windy,afternoon
+The day, heat: watering can | osmi-mart-rs:day,sunny,afternoon,hot,33
+The day, night: flowers closed | osmi-mart-rs:day,clear-night,night
+The real date (8 March 2027, a Monday) | osmi-mart-rs,2027-03-08,sunny,afternoon
