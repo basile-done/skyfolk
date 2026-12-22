@@ -1,0 +1,68 @@
+{
+  "id": "sainte-catherine-fr",
+  "summary": "On 25 November, Saint Catherine's Day, a young woman of twenty-five may be fêted as a \"catherinette\": friends or workmates make her an extravagant yellow and green hat, which she wears all day. The custom belongs above all to the fashion houses, has faded, and is kept with a smile. Gardeners know the day for a proverb, \"À la Sainte-Catherine, tout bois prend racine\": every wood takes root, so it is the time to plant trees, unless it is freezing.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "24 November: the hat is made",
+      "phases": {
+        "small": "rest",
+        "dawn": "setout",
+        "morning": "make",
+        "afternoon": "make",
+        "dusk": "finish",
+        "night": "finish"
+      }
+    },
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "25 November: la Sainte-Catherine",
+      "phases": {
+        "small": "wait",
+        "dawn": "early",
+        "morning": "crown",
+        "afternoon": "plant",
+        "dusk": "evening",
+        "night": "evening"
+      }
+    }
+  ],
+  "scenes": {
+    "rest": "In the small hours a half-made hat of yellow and green stands on a table of card, ribbons and paper flowers, a cat asleep beside it, and a young tree waits by a door with its roots wrapped. The show's own quiet scene.",
+    "setout": "At dawn a friend brings ribbons to the table where the hat is begun. Friends or workmates make the catherinette's hat beforehand. No source says on which day, so giving it the eve is the show's own choice.",
+    "make": "Round a table of card, ribbons and paper flowers two friends build a tall hat in yellow and green, laughing, and another brings more trimmings. Yellow and green are the traditional colours; no source lists the trimmings, so the flowers and the little bird are the show's own.",
+    "finish": "By lamplight the friends finish the hat and the little bird goes on top. The hat is made to be as showy as can be. When it is made is not recorded: the show puts it on the day before.",
+    "wait": "In the small hours the hat rests on its stand by the window, a cat asleep near it, and the young tree waits by the door with its roots wrapped and the spade beside it. The show's own quiet scene.",
+    "early": "At dawn a friend looks in on the young tree by the door, the spade against the wall, while the hat waits on its stand. The show's own scene before the day begins.",
+    "crown": "A friend sets the towering yellow and green hat on the young woman's head and she wears it with a smile; another friend brings her flowers, as one source says workmates do. In later passes she walks by with her friends, the hat still on: it is meant to be worn all day.",
+    "plant": "A young tree goes into the ground: one friend digs with a spade, another brings the tree, and the woman in the hat comes out to tread the earth down with them, as the gardeners' proverb has it that every wood takes root today. In frost or snow it stays by the door, roots wrapped.",
+    "evening": "The hat sits on its stand by the window, and the young woman and a friend go to look at the new tree in the lamplight. If it froze, the tree is still by the door, waiting. The evening is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the planting goes ahead in the soft earth, unless it freezes, and the hat gets an umbrella of its own.",
+    "storm": "In a storm she holds the hat on with both hands.",
+    "snow": "In snow the tree is not planted: it waits by the door, roots wrapped, the spade against the wall. Gardeners do not plant in a freeze.",
+    "freezing": "When it is freezing the tree is not planted: it waits by the door, roots wrapped, the spade against the wall. Gardeners do not plant in a freeze."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Catherinette",
+      "url": "https://fr.wikipedia.org/wiki/Catherinette"
+    },
+    {
+      "publisher": "The Connexion",
+      "title": "St Catherine's Day: are there still Catherinettes in France today?",
+      "url": "https://www.connexionfrance.com/news/st-catherines-day-are-there-still-catherinettes-in-france-today/418733"
+    },
+    {
+      "publisher": "Futura",
+      "title": "Quand planter un arbre ?",
+      "url": "https://www.futura-sciences.com/maison/questions-reponses/jardinage-planter-arbre-7088/"
+    }
+  ]
+}

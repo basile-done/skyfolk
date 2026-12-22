@@ -1,0 +1,23 @@
+25 November, morning: the hat is set on her head among friends, flowers | sainte-catherine-fr:day,sunny,morning,cool,11
+25 November, afternoon, mild and grey: the young tree is planted and trodden in | sainte-catherine-fr:day,cloudy,afternoon,cool,11
+25 November, dusk: the hat on its stand, the new tree in lamplight | sainte-catherine-fr:day,partlycloudy,dusk,cool,9
+25 November, night: she and a friend by the tree in lamplight | sainte-catherine-fr:day,clear-night,night,cool,7
+25 November, small hours: the hat waits, the cat asleep, the tree by the door | sainte-catherine-fr:day,clear-night,night,rising,cool,5
+25 November, dawn: a friend looks in on the young tree, the spade on the wall | sainte-catherine-fr:day,sunny,dawn,cool,6
+24 November, small hours: the half-made hat, the cat | sainte-catherine-fr:lead,clear-night,night,rising,cool,5
+24 November, dawn: a friend brings ribbons to the table | sainte-catherine-fr:lead,partlycloudy,dawn,cool,6
+24 November, morning: two friends round the table build the hat | sainte-catherine-fr:lead,cloudy,morning,cool,9
+24 November, afternoon: the hat grows | sainte-catherine-fr:lead,sunny,afternoon,cool,12
+24 November, dusk: the little bird goes on | sainte-catherine-fr:lead,partlycloudy,dusk,cool,9
+24 November, night: the finished hat by lamplight | sainte-catherine-fr:lead,clear-night,night,cool,7
+Rain, morning: the hat has an umbrella of its own | sainte-catherine-fr:day,rainy,morning,cool,9
+Rain, afternoon: the planting goes ahead | sainte-catherine-fr:day,rainy,afternoon,cool,10
+Wind, morning: both hands on the hat | sainte-catherine-fr:day,windy,morning,mild,15
+Snow, afternoon: no planting, the tree waits by the door | sainte-catherine-fr:day,snowy,afternoon,freezing,-2
+Freezing without snow, afternoon: no planting | sainte-catherine-fr:day,sunny,afternoon,freezing,-4
+Freezing, dusk: the tree still by the door, the hat on its stand | sainte-catherine-fr:day,clear-night,dusk,freezing,-3
+Snow, morning: snow on the hat and the friends | sainte-catherine-fr:day,snowy,morning,freezing,-1
+Fog, afternoon: the planting with a soft glow | sainte-catherine-fr:day,fog,afternoon,cool,8
+Storm: she holds the hat with both hands | sainte-catherine-fr:day,lightning-rainy,morning,cool,10
+Heat: shades, the hat as tall as ever | sainte-catherine-fr:day,sunny,morning,hot,32
+Exceptional weather, afternoon | sainte-catherine-fr:day,exceptional,afternoon,mild,14
