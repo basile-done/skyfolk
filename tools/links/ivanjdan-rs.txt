@@ -1,4 +1,4 @@
-6 July, small hours: the old dry wreath over the door, no pot yet, a quiet look up | ivanjdan-rs:lead,clear-night,night,rising,cool,12
+6 July, small hours: the old dry wreath over the door, no pot yet, a quiet stop | ivanjdan-rs:lead,clear-night,night,rising,cool,12
 6 July, morning: the girl sows wheat in the pot on the sill, the old wreath above the door | ivanjdan-rs:lead,sunny,morning,mild,19
 6 July, afternoon, heat: shades while she sows | ivanjdan-rs:lead,sunny,afternoon,hot,33
 6 July, dusk: the fire on the hilltop, people dance and sing at the foot of the hill, well apart | ivanjdan-rs:lead,partlycloudy,dusk,mild,18
@@ -19,3 +19,6 @@
 9 July, morning: drier still, the wheat a little taller | ivanjdan-rs:after:1,sunny,morning,mild,22
 9 July, heat: the wreath drier still | ivanjdan-rs:after:1,sunny,afternoon,hot,34
 8 July, night: a quiet stop under the wreath | ivanjdan-rs:after,clear-night,night,rising:0,cool,15
+7 July, stormy morning: the wreath changed under the eaves, umbrellas down, everyone in a hurry | ivanjdan-rs:day,lightning-rainy,morning,cool,14
+6 July, exceptional weather at dusk: the fire, everyone in a hurry | ivanjdan-rs:lead,exceptional,dusk,mild,17
+9 July, night: a quiet stop, the wreath drier, the wheat taller | ivanjdan-rs:after:1,clear-night,night,rising:0,cool,14
