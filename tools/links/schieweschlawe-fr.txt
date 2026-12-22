@@ -1,0 +1,11 @@
+Small hours: laid wood, stone, one villager making a rod ready | schieweschlawe-fr:day,clear-night,night,rising:1,4
+Dusk: the fire burns, two heat their discs, the child watches | schieweschlawe-fr:day,clear-night,dusk,6
+Evening: a disc is struck off the stone and glides | schieweschlawe-fr:day,clear-night,night,rising:0,5
+Evening on white cards | schieweschlawe-fr:day,sunny,night,rising:0,7
+Evening rain: low fire, umbrellas | schieweschlawe-fr:day,rainy,night,rising:0,7
+Evening wind: smoke leans and the glide bends | schieweschlawe-fr:day,windy,night,rising:0,8
+Evening snow and frost | schieweschlawe-fr:day,snowy,night,rising:0,freezing,-3
+Evening fog | schieweschlawe-fr:day,fog,night,rising:0,5
+Evening heat: smaller fire | schieweschlawe-fr:day,clear-night,night,rising:0,hot,31
+Small hours in snow | schieweschlawe-fr:day,snowy,night,rising:1,-2
+Dusk on a phone | schieweschlawe-fr:day,clear-night,dusk,6
