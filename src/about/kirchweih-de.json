@@ -1,0 +1,46 @@
+{
+  "id": "kirchweih-de",
+  "summary": "Kirchweih is the feast of a church's dedication and Bavaria's autumn village festival; Kirta, Kirwa and Kerwa are its names by region. The common date, the third Sunday in October and the Monday, was set in 1866, but many villages keep their own older date. The unmarried young people raise a decorated tree and dance round it, and at the end the fair is \"buried\".",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "The Saturday before: the tree goes up",
+      "phases": { "small": "watch", "dawn": "tie", "morning": "raiseHalf", "afternoon": "raiseUp", "dusk": "admire", "night": "admire" }
+    },
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "Kirchweih Sunday",
+      "phases": { "small": "watch", "dawn": "sweep", "morning": "gather", "afternoon": "ring", "dusk": "ringLamp", "night": "ringLamp" }
+    },
+    {
+      "match": { "part": "day", "day": 1 },
+      "title": "Kirchweih Monday",
+      "phases": { "small": "watch", "dawn": "sweep", "morning": "monRing", "afternoon": "monRing", "dusk": "sorrow", "night": "burial" }
+    }
+  ],
+  "scenes": {
+    "watch": "In the quiet of the night one of the young men comes by the tree with his lantern, looks up at it and stays a while. This watch is the show's own.",
+    "tie": "At first light a young man and a young woman tie the green wreath to the trunk, which lies on trestles. The tree's decoration here, a single wreath below a green top, is the show's own drawing.",
+    "raiseHalf": "Young men standing well clear push the trimmed trunk up with long poles, halfway for now, while a woman and a child watch. On the Saturday the young people of the village raise the Kirchweih tree; the hour is the show's own.",
+    "raiseUp": "With a steady push of the poles the Kirchweih tree comes upright, and the onlookers clap. Raising the tree is the young people's work on the Saturday before the fair.",
+    "admire": "The tree stands with its wreath and green top, and people of the village walk up to look at it. This quiet visit is the show's own.",
+    "sweep": "A young woman sweeps the ground by the tree while a young man waits with a bunch of flowers. These preparations are the show's own.",
+    "gather": "The couples arrive at the foot of the tree in simple festive clothes and try a first turn of the dance. A small red and white cloth hangs on a church tower, something one source describes. The gathering itself is the show's own.",
+    "ring": "Couples dance in a ring round the tree and pass a bunch of flowers on until an alarm clock rings; the pair holding it throw up their arms and laugh. The dance is the heart of the fair. The flowers and the clock, like the red and white cloth on the tower, are told by one source.",
+    "ringLamp": "By lamplight the couples go on dancing slowly round the tree, with no alarm clock. The evening dance is the show's own.",
+    "monRing": "On the Monday the couples dance round the tree again, passing the flowers along. The show keeps the alarm clock for the Sunday.",
+    "sorrow": "As the light goes, a few young people gather with a small plain crate and sob loudly into their handkerchiefs. The fair is nearly over; the exaggerated grief is part of the fun.",
+    "burial": "The young people carry a small plain crate in a slow line with big comic sobs, set it down at the foot of the tree, cover it with fallen leaves, pat it, cheer up and walk off: the fair is \"buried\" until next year. It is the fair that is mourned, not a person. The crate and the leaves are the show's own way of showing it."
+  },
+  "weather": {
+    "rain": "In rain the couples dance under a roof's edge beside the tree.",
+    "storm": "In a storm the couples keep under a roof's edge and the walkers hurry.",
+    "snow": "Snow settles on the tree and on the dancers, and the fair goes on.",
+    "exceptional": "The couples stay close by the tree and sway."
+  },
+  "sources": [
+    { "publisher": "Bistum Eichstätt", "url": "https://www.bistum-eichstaett.de/fileadmin/kirchenzeitung/leseproben/kirchweih-kiz-42_20-14_15.pdf" },
+    { "publisher": "Bayerisches Staatsministerium der Finanzen und für Heimat", "url": "https://www.ike.bayern.de/verzeichnis/000544/index.html" },
+    { "publisher": "Wikipedia", "url": "https://de.wikipedia.org/wiki/Kirchweih" }
+  ]
+}

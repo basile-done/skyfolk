@@ -1,0 +1,16 @@
+Saturday small hours: the trunk on trestles, a lad with a lantern | kirchweih-de:lead,clear-night,night,rising,8
+Saturday dawn: a lad and a girl tie the wreath on | kirchweih-de:lead,sunny,dawn,10
+Saturday morning: poles push the tree halfway | kirchweih-de:lead,sunny,morning,13
+Saturday afternoon: the tree comes upright | kirchweih-de:lead,partlycloudy,afternoon,15
+Saturday dusk: villagers look up at the tree | kirchweih-de:lead,partlycloudy,dusk,rising:0,12
+Sunday small hours: the watch | kirchweih-de:day,clear-night,night,rising,8
+Sunday dawn: sweeping | kirchweih-de:day,sunny,dawn,10
+Sunday morning: couples gather | kirchweih-de:day,sunny,morning,12
+Sunday afternoon: the ring, flowers, the alarm clock | kirchweih-de:day,sunny,afternoon,18
+Sunday evening: the slow ring by lamplight | kirchweih-de:day,clear-night,night,rising:0,11
+Sunday afternoon rain: dancing under the roof | kirchweih-de:day,rainy,afternoon,12
+Sunday afternoon windy: leaves through the ring | kirchweih-de:day,windy,afternoon,14
+Sunday afternoon snow: snow on tree and dancers | kirchweih-de:day,snowy,afternoon,-2
+Monday morning: the ring again | kirchweih-de:day:1,sunny,morning,13
+Monday dusk: mourners gather with the crate | kirchweih-de:day:1,partlycloudy,dusk,rising:0,12
+Monday evening: the fair is buried | kirchweih-de:day:1,clear-night,night,rising:0,10
