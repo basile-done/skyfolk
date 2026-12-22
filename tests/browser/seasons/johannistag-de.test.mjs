@@ -27,6 +27,8 @@ const install = (p) => p.evaluate(() => {
   };
   // flames: the high and the low ones, by clear sky and in fog
   window.__flames = () => { const f = __frame(); return (f >= 2 && f <= 6) || (f >= 10 && f <= 14); };
+  // how far (px, signed) somebody stands from the well's middle
+  window.__side = (name) => { const w = __box("brunnen").getBoundingClientRect(), q = __seen(name)[0].getBoundingClientRect(); return (q.left + q.right - w.left - w.right) / 2; };
   window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor${name ? `="${name}"` : ""}]`)].filter((a) => {
     const r = a.getBoundingClientRect();
     return +getComputedStyle(a).opacity > 0.5 && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0;
@@ -89,6 +91,11 @@ describe("johannistag-de", () => {
     await install(p);
     await until(p, () => __box("johannisfeuer") && __box("brunnen") && __box("brunnen").querySelector(".jt-deck"), null, 30000);
     assert.equal(await p.evaluate(() => __frame()), 8, "ash");
+    // the dawn's scene: one woman by the well, looking at it from beside it
+    await until(p, () => __seen("woman").length === 1 && Math.abs(__side("woman")) < 60, null, 30000);
+    const side = await p.evaluate(() => Math.abs(__side("woman")));
+    assert.ok(side >= 46, `beside the well, not on it: ${side} px`);
+    assert.equal(await p.evaluate(() => __seen().length), 1);
     await p.evaluate(() => { window.__bare = 0; setInterval(() => { const b = __box("brunnen"); if (b && b.firstChild && !b.querySelector(".jt-deck")) __bare++; }, 50); });
     await sky(p, { condition: "sunny", phase: "morning", rising: true });
     await until(p, () => T.decor("johannisfeuer").length === 0, null, 40000);
@@ -102,7 +109,7 @@ describe("johannistag-de", () => {
   h.test("on a phone by day: after the flowers the asparagus comes, its bearer never out of the well; then people stop to look", async (p) => {
     await install(p);
     await until(p, () => __seen("farmer").length === 1, null, 90000);
-    const at = await p.evaluate(() => { const w = __box("brunnen").getBoundingClientRect(), q = __seen("farmer")[0].getBoundingClientRect(); return { gap: Math.abs((q.left + q.right - w.left - w.right) / 2), carries: !!__seen("farmer")[0].querySelector('[data-look="spargel"]') }; });
+    const at = await p.evaluate(() => ({ gap: Math.abs(__side("farmer")), carries: !!__seen("farmer")[0].querySelector('[data-look="spargel"]') }));
     assert.ok(at.carries, "the asparagus");
     assert.ok(at.gap >= 40, `he comes in ${at.gap} px from the well's middle`);
     await until(p, () => wb.jtDate.st.carried && __seen().length === 0, null, 60000);
@@ -139,8 +146,11 @@ describe("johannistag-de", () => {
     await install(p);
     await until(p, () => __box("johannisfeuer"), null, 30000);
     assert.ok(await p.evaluate(() => __flames()), "burning at once");
-    await until(p, () => __seen().length >= 2, null, 30000);
-    await p.waitForTimeout(40000);
+    // two watches, come and gone
+    for (let i = 0; i < 2; i++) {
+      await until(p, () => __seen().length >= 2, null, 60000);
+      await until(p, () => __seen().length === 0, null, 60000);
+    }
     const rec = await record(p);
     assert.ok(rec.every((r) => r.flames), "burning all the while");
     assert.ok(rec.filter((r) => r.people.length).length > rec.length * 0.6, "mostly with people round it");
@@ -243,7 +253,7 @@ describe("johannistag-de", () => {
   h.test("on a phone at dusk: one fire, one well, at most four walkers", async (p) => {
     await install(p);
     await until(p, () => __box("johannisfeuer") && __seen().length >= 1, null, 40000);
-    await p.waitForTimeout(25000);
+    await until(p, () => __seen().length === 0, null, 60000);
     const most = Math.max(...(await record(p)).map((r) => r.people.length));
     assert.ok(most <= 4, `walkers: ${most}`);
     assert.equal(await p.evaluate(() => T.decor("johannisfeuer").length + T.decor("brunnen").length), 2);
