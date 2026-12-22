@@ -17,3 +17,4 @@
 26 December: eight dishes | noel-provencal-fr:after:0,sunny,morning,cool,6
 27 December, hot: four dishes | noel-provencal-fr:after:1,sunny,afternoon,hot,31
 27 December, evening | noel-provencal-fr:after:1,partlycloudy,dusk,cool,7
+24 December, evening, storm: the shepherds hurry, cloaks and ribbons blown back | noel-provencal-fr:day:0,lightning-rainy,night,cool,6
