@@ -566,7 +566,7 @@ function cardFor(run, st, kind, cards, any) {
   return (spare.length ? spare : open).reduce((best, q) => (!best || blankCost(q, need) < blankCost(best, need) ? q : best), null)
     || (any && ((kept && wide(kept) && kept) || pickCard(free.filter(wide), w, { own }))) || null;
 }
-function drop(st, kind) {
+function takeDown(st, kind) {
   const d = st[kind];
   st[kind] = null;
   delete st.cards[kind];
@@ -579,11 +579,11 @@ function drop(st, kind) {
 function stand(X0, kind, data, first = false) {
   const { run, st, P, look } = X0, had = propLive(st[kind], true), more = { P, look, ...data };
   if (had) { set(had, more); return had; }
-  if (st[kind]) drop(st, kind);
+  if (st[kind]) takeDown(st, kind);
   const pick = (cards) => { const c = cardFor(run, st, kind, cards, first); if (c) st.cards[kind] = c.el; return c ? [c] : []; };
   if (!pick(DECOR.forDecor(run.owner)).length) {
     if (!first || !st.order.length) return null;
-    for (const k of st.order.slice()) drop(st, k);
+    for (const k of st.order.slice()) takeDown(st, k);
     if (!pick(DECOR.forDecor(run.owner)).length) return null;
   }
   const [w, h] = SIZE[kind];
@@ -820,7 +820,7 @@ async function sendScene(X0) {
       } else {
         hold();
         st.road = true;
-        const gone = drop(st, "tower");
+        const gone = takeDown(st, "tower");
         T = null;
         await $(C.wait(400));
         await gone;
@@ -1058,7 +1058,7 @@ async function play(run, ctx) {
   const seq = st.seq++, P = plan(ctx);
   if (!(await run.settle(1500))) return;
   if (st.scene !== P.scene) {
-    for (const k of st.order.slice()) if (!USES[P.scene].includes(k)) drop(st, k);
+    for (const k of st.order.slice()) if (!USES[P.scene].includes(k)) takeDown(st, k);
     st.road = false;
   }
   st.scene = P.scene;
