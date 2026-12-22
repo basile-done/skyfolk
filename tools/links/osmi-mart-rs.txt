@@ -1,7 +1,12 @@
-Entry (Serbia), afternoon: flowers on the cards, a flower and a drawing for a woman, bees | osmi-mart-rs:day,sunny,afternoon,mild,18
-The day, rain | osmi-mart-rs:day,rainy,afternoon,mild,18
-The day, snow: flowers with snow hats | osmi-mart-rs:day,snowy,morning,freezing,-8
-The day, wind: petals | osmi-mart-rs:day,windy,afternoon,mild,18
-The day, heat: watering can | osmi-mart-rs:day,sunny,afternoon,hot,33
-The day, night: flowers closed | osmi-mart-rs:day,clear-night,night
-The real date (8 March 2027, a Monday) | osmi-mart-rs,2027-03-08,sunny,afternoon,mild,18
+Small hours: the seller carries a bucket to the stall | osmi-mart-rs:day,clear-night,night,rising,mild,8
+Dawn: the last bucket and the first buyer | osmi-mart-rs:day,sunny,dawn,cool,9
+Morning: a bouquet is bought and carried home | osmi-mart-rs:day,sunny,morning,mild,18
+Afternoon: the fullest hour | osmi-mart-rs:day,sunny,afternoon,mild,18
+Dusk: the stall sells down under its lamp | osmi-mart-rs:day,sunny,dusk,mild,14
+Evening: the stall shut, the lit window | osmi-mart-rs:day,clear-night,night,rising:0,mild,10
+Rain: umbrellas and drops on the awning | osmi-mart-rs:day,rainy,afternoon,mild,12
+Snow and frost | osmi-mart-rs:day,snowy,morning,freezing,-8
+Wind: the awning flaps and petals drift | osmi-mart-rs:day,windy,afternoon,mild,18
+Heat: water over the buckets | osmi-mart-rs:day,sunny,afternoon,hot,33
+Fog: the lamp is lit | osmi-mart-rs:day,fog,morning,cool,6
+The real date | osmi-mart-rs,2027-03-08,sunny,morning,mild,18
