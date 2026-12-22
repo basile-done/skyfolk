@@ -1,15 +1,15 @@
-16 March, small hours: the scarf on its peg by lantern light; a grasshopper hops off, turns and looks back | st-urhos-day-us:day,clear-night,night,rising,cool,6
+16 March, small hours: the scarf on its peg by lantern light; a grasshopper hops off, turns, looks back and leaps off the end of its card | st-urhos-day-us:day,clear-night,night,rising,cool,6
 16 March, dawn: the small town, the vine with only its grapes, an early riser in purple and green | st-urhos-day-us:day,sunny,dawn,rising,cool,5
-16 March, morning: people put on purple and green (first), then the man lands by the vine, turns from the grapes and shouts until the last grasshopper has hopped off (from about 16 s) | st-urhos-day-us:day,sunny,morning,12
+16 March, morning: people put on purple and green (first), then the man lands by the vine, turns from the grapes and shouts until the last grasshopper has hopped off (from about 20 s) | st-urhos-day-us:day,sunny,morning,12
 16 March, afternoon: truck, giant grasshopper and children with pots cross one card; then the shout (from about 12 s) | st-urhos-day-us:day,partlycloudy,afternoon,12
-16 March, dusk: the long table with pale fish soup and flat bread; townspeople in purple and green, no drink | st-urhos-day-us:day,sunny,dusk,8
+16 March, dusk: the long table with pale fish soup and flat bread; townspeople in purple and green, no drink; then the shout | st-urhos-day-us:day,sunny,dusk,8
 16 March, evening: the scarf on the peg and the grasshopper looking back, cloudy | st-urhos-day-us:day,cloudy,night,rising:0,5
-16 March, morning, snow: hop-marks behind the grasshoppers, snow on heads, vine and caps | st-urhos-day-us:day,snowy,morning,freezing,-6
+16 March, morning, snow: hop-marks behind the grasshoppers, snow on hats, vine and caps | st-urhos-day-us:day,snowy,morning,freezing,-6
 16 March, morning, rain: umbrellas held in the hand, splashes where the grasshoppers land | st-urhos-day-us:day,rainy,morning,8
 16 March, morning, windy: scarves stream and the shout carries further | st-urhos-day-us:day,windy,morning,8
 16 March, afternoon, mild and sunny: the grapes shine, splashes in the thaw | st-urhos-day-us:day,sunny,afternoon,mild,15
 16 March, afternoon, storm: everyone hurries | st-urhos-day-us:day,lightning-rainy,afternoon,8
-16 March, afternoon, fog: lantern glows | st-urhos-day-us:day,fog,afternoon,6
+16 March, afternoon, fog: a soft glow with the children, none round the hero | st-urhos-day-us:day,fog,afternoon,6
 16 March, afternoon, hot: the parade and the shout on dry ground (no splashes), everyone sweats | st-urhos-day-us:day,sunny,afternoon,hot,31
 16 March, dawn, snow: snow on the roofs and the vine | st-urhos-day-us:day,snowy,dawn,rising,freezing,-8
 16 March, night, windy: the scarf streams on its peg | st-urhos-day-us:day,windy,night,rising:0,cool,6
