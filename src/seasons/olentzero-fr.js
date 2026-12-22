@@ -82,11 +82,17 @@ function olenFrame(legs, arm, low) {
 }
 const olen = (low) => [...[0, 1, 2, 3, 4].map((l) => olenFrame(l, "down", low)), olenFrame(5, "up", low), olenFrame(6, "down", low)];
 
-// Him far off on the mountain path, 11 x 14: the same beret, pipe, sack and coat. Two steps.
-const FAR = [
-  ["....BBB....", "..BBBBBBB..", "...asss....", "...asksbb..", "JJJ.sss....", "JJJJCCCC...", "JjJJCCCCC..", "JJJJCCCCCs.", "JjJ.CCCCC..", ".JJ.cccc...", "....PPPP...", "...PP..PP..", "...PP...PP.", "..aaa...aaa"],
-  ["....BBB....", "..BBBBBBB..", "...asss....", "...asksbb..", "JJJ.sss....", "JJJJCCCC...", "JjJJCCCCC..", "JJJJCCCCCs.", "JjJ.CCCCC..", ".JJ.cccc...", "....PPPP...", "....PPPP...", ".....PP....", "....aaaa..."],
+// Him far off on the mountain path, 11 x 14: the same beret, pipe, sack and
+// coat. Two steps each: 0 as he is, 2 the beret pulled low in wind, 4 snow on
+// the beret and the sack.
+const FAR_WALK = [["....PPPP...", "...PP..PP..", "...PP...PP.", "..aaa...aaa"], ["....PPPP...", "....PPPP...", ".....PP....", "....aaaa..."]];
+const FAR_TOP = [
+  ["....BBB....", "..BBBBBBB..", "...asss....", "...asksbb..", "JJJ.sss....", "JJJJCCCC..."],
+  ["...........", "....BBB....", "..BBBBBBB..", "...asksbb..", "JJJ.sss....", "JJJJCCCC..."],
+  ["....nnn....", "..nnBBBnn..", "...asss....", "...asksbb..", "nnn.sss....", "JJJnCCCC..."],
 ];
+const FAR = FAR_TOP.flatMap((top) => FAR_WALK.map((legs) => [...top, "JjJJCCCCC..", "JJJJCCCCCs.", "JjJ.CCCCC..", ".JJ.cccc...", ...legs]));
+const farLook = (P) => (P.snow ? 4 : P.low ? 2 : 0);
 
 // A child, 12 wide, facing right. Frames: walk 0-3, jump 4, slip 5, stand 6,
 // knock 7, sing 8, stuff 9 (both arms out), up 10 (an arm raised), cheer 11.
@@ -127,7 +133,7 @@ const KIDS = {
   k1: { A: "a", S: "r", C: "u", D: "c" },
   k2: { A: "X", S: "v", C: "Y", D: "D" },
 };
-// The four bearers, two near and two behind them: hair and coat.
+// The four bearers, two behind and two near: hair and coat.
 const BEARERS = [{ A: "X", C: "c", D: "K" }, { A: "a", C: "j", D: "a" }, { A: "a", C: "u", D: "c", long: true }, { A: "k", C: "J", D: "j" }];
 
 // The straw figure of him, sitting, drawn at (ox, oy) on a grid: 20 wide, 17
@@ -185,15 +191,16 @@ function bearer(g, x, y, k, step, mouth) {
   V(x + 2, y + 6, y + 12, k.D); P(x + 6, y + 8, "s"); P(x + 5, y + 8, k.D); P(x + 5, y + 9, k.D);
   for (const [c, dx, dy] of GAIT[step]) { if (c === "P") { V(x + dx, y + 13, y + 14, "P"); P(x + dx + 1, y + 13, "P"); } else H(x + dx, x + dx + 1, y + 14 + dy, "a"); }
 }
+// Where each bearer stands, art px: the two behind, then the two near.
+const BEARER_AT = [[6, 21], [37, 21], [1, 22], [33, 22]];
 function litterFrame(step, o = {}) {
   const g = grid(46, 38), [P, H, V] = pen(g), top = 22;
-  bearer(g, 6, top - 1, BEARERS[0], (step + 1) % 4, o.mouth); // behind
-  bearer(g, 37, top - 1, BEARERS[1], (step + 3) % 4, o.mouth);
+  const carry = (i, s) => bearer(g, ...BEARER_AT[i], BEARERS[i], s % 4, o.mouth);
+  carry(0, step + 1); carry(1, step + 3);
   litterBox(g, 11, top + 3);
   figure(g, 12, top - 14, 2);
   H(3, 43, top + 7, "X"); H(3, 43, top + 6, "W"); // the near pole, on their shoulders
-  bearer(g, 1, top, BEARERS[2], step, o.mouth);
-  bearer(g, 33, top, BEARERS[3], (step + 2) % 4, o.mouth);
+  carry(2, step); carry(3, step + 2);
   H(3, 9, top + 7, "X"); H(3, 9, top + 6, "W"); H(35, 43, top + 7, "X"); H(35, 43, top + 6, "W");
   if (o.lamp) { // the hand lamp, hung under the front of the near pole
     P(29, top + 8, "k"); H(28, 30, top + 9, "k"); for (let y = 10; y <= 12; y++) H(28, 30, top + y, "Q"); P(29, top + 11, "n"); H(28, 30, top + 13, "k");
@@ -254,30 +261,30 @@ function houseFrame(f, snow) {
 const HOUSE = [0, 1].flatMap((snow) => [0, 1, 2, 3].map((f) => houseFrame(f, snow)));
 const DOOR_X = 12; // the door's middle, art px from the house frame's left
 
-// The mountain, 92 x 54: two shoulders and a summit, a charcoal burner's stack
+// The mountain, 68 x 42: two shoulders and a summit, a charcoal burner's stack
 // (an earth-covered heap, smoke from its top) on the left one, and the path
 // down from beside it. Frames: 0, 1 with snow on the heights.
-const PATH = [[31, 27], [45, 31], [55, 33], [43, 38], [35, 41], [51, 45], [66, 48], [74, 52]];
+const PATH = [[24, 21], [35, 24], [42, 26], [31, 30], [25, 32], [38, 35], [49, 37], [55, 40]];
 function mountainFrame(snow) {
-  const g = grid(92, 54), [P, H, V] = pen(g);
-  const ridge = [[0, 53], [10, 40], [17, 29], [32, 29], [40, 22], [52, 10], [56, 12], [64, 21], [70, 24], [80, 36], [91, 53]];
-  const topAt = (x) => { for (let i = 1; i < ridge.length; i++) if (x <= ridge[i][0]) { const [a, b] = [ridge[i - 1], ridge[i]]; return Math.round(a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])); } return 53; };
-  for (let x = 0; x < 92; x++) {
+  const g = grid(68, 42), [P, H, V] = pen(g);
+  const ridge = [[0, 41], [7, 31], [12, 22], [24, 22], [30, 17], [38, 7], [41, 9], [47, 16], [52, 19], [60, 29], [67, 41]];
+  const topAt = (x) => { for (let i = 1; i < ridge.length; i++) if (x <= ridge[i][0]) { const [a, b] = [ridge[i - 1], ridge[i]]; return Math.round(a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])); } return 41; };
+  for (let x = 0; x < 68; x++) {
     const t = topAt(x);
-    V(x, t, 53, "m"); P(x, t, "q");
-    if (x > 53) V(x, Math.max(t + 1, Math.round(10 + (x - 52) * 1.5)), 53, "I");
-    if (snow) V(x, t, Math.min(53, t + (t < 24 ? 4 : 1) + (x % 3 === 0 ? 1 : 0)), "n");
+    V(x, t, 41, "m"); P(x, t, "q");
+    if (x > 39) V(x, Math.max(t + 1, Math.round(7 + (x - 38) * 1.5)), 41, "I");
+    if (snow) V(x, t, Math.min(41, t + (t < 18 ? 3 : 1) + (x % 3 === 0 ? 1 : 0)), "n");
   }
-  for (const [x, y] of [[8, 49], [14, 45], [22, 38], [27, 47], [60, 30], [70, 40], [81, 47], [46, 26], [18, 51], [58, 50]]) { P(x, y, "I"); H(x - 1, x + 1, y + 1, "I"); P(x, y + 2, "a"); }
+  for (const [x, y] of [[7, 37], [13, 33], [18, 28], [20, 37], [45, 23], [53, 31], [60, 36], [33, 20], [44, 38]]) { P(x, y, "I"); H(x - 1, x + 1, y + 1, "I"); P(x, y + 2, "a"); }
   for (let i = 1; i < PATH.length; i++) { const [a, b] = [PATH[i - 1], PATH[i]]; line(g, a[0], a[1], b[0], b[1], "p"); line(g, a[0], a[1] + 1, b[0], b[1] + 1, "p"); }
   // the stack on its level ground
-  H(18, 31, 28, "X"); H(20, 29, 27, "a"); H(20, 29, 26, "D"); H(21, 28, 25, "D"); H(22, 27, 24, "a"); H(23, 26, 23, "D");
-  H(21, 23, 26, "X"); H(25, 27, 25, "X"); P(24, 22, "K"); P(25, 22, "K");
-  if (snow) { H(18, 19, 28, "n"); H(30, 31, 28, "n"); }
+  H(12, 24, 21, "X"); H(14, 22, 20, "a"); H(14, 22, 19, "D"); H(15, 21, 18, "D"); H(16, 20, 17, "a"); H(17, 19, 16, "D");
+  H(15, 17, 19, "X"); H(19, 20, 18, "X"); P(18, 15, "K");
+  if (snow) { H(12, 13, 21, "n"); H(23, 24, 21, "n"); }
   return out(g);
 }
 const MOUNTAIN = [mountainFrame(false), mountainFrame(true)];
-const SMOKE_AT = [25, 21]; // art px of the stack's top
+const SMOKE_AT = [18, 14]; // art px of the stack's top
 
 // The cat, 14 x 9, facing right: walk 0-3, jump 4, slip 5, sit 6.
 function catFrame(legs, sit) {
@@ -377,58 +384,76 @@ function smokeInto(run, host, P) {
       { duration: 4200, delay: -i * 1400, iterations: Infinity, easing: "linear" });
   }
 }
-// The mountain on a card (data.man: the man has come down to the foot of the
-// path, kept for redraws).
-const mountain = (run, P) => stand(run, "mendi", sprites().mountain, {
-  zone: "top-left", inset: 1, pad: 2, data: { f: P.snow ? 1 : 0 },
-  drawn: (box) => {
-    smokeInto(run, box.el, P);
-    if (box.data.man === 1) box.el.appendChild(farMan(PATH[PATH.length - 1], 1));
-  },
-});
+// The mountain on a card, its smoke and, once he has started down, the man at
+// his place on the path (data.man: 0 not yet, 1 at the foot; data.P: the
+// weather it is drawn for), so a redraw after a scroll keeps him there.
+function mountain(run, P) {
+  const f = P.snow ? 1 : 0, d = stand(run, "mendi", sprites().mountain, {
+    zone: "top-left", inset: 1, pad: 2, data: { f, P },
+    drawn: (box) => {
+      smokeInto(run, box.el, box.data.P);
+      if (box.data.man) box.el.appendChild(farMan(box.data.man, box.data.P));
+    },
+  });
+  if (d && !d.dead && (d.data.f !== f || d.data.P.wind !== P.wind)) { Object.assign(d.data, { f, P }); DECOR.redraw(d); }
+  return d;
+}
 // The mountain for one scene: on its card, or on the screen's bottom edge
-// where no card holds it. → { d, host, done() } or null once the run ended.
+// where no card holds it. → { d, host, right (its right edge on the screen's
+// bottom, 0 on a card), done() } or null once the run ended.
 async function hill(run, P) {
   const d = mountain(run, P);
   if (!(await boxed(run, d))) return null;
   const box = boxOf(d);
-  if (box) return { d, host: box.el, done: () => {} };
-  const el = stage(run, sprites().mountain, 8, P.snow ? 1 : 0);
+  if (box) return { d, host: box.el, right: 0, done: () => {} };
+  const S = sprites(), el = stage(run, S.mountain, 8, P.snow ? 1 : 0);
   smokeInto(run, el, P);
-  return { d: null, host: el, done: () => unstage(run, el) };
+  return { d: null, host: el, right: 8 + S.mountain.w, done: () => unstage(run, el) };
 }
-// The top left of the far man's box for a place on the path (his feet on it).
-const farAt = (p) => [p[0] * 2 - 11, p[1] * 2 - 26];
-function farMan(p, dir) {
-  const [x, y] = farAt(p);
-  return frameEl(sprites().far, 0, x, y, { attrs: "data-far-man", flip: dir < 0 });
+// The path by its length: at u (0 the top, 1 the foot) → { x, y (the top left
+// of his box, his feet on the path), back (going left) }.
+const PATH_AT = PATH.reduce((r, p, i) => [...r, i ? r[i - 1] + Math.hypot(p[0] - PATH[i - 1][0], p[1] - PATH[i - 1][1]) : 0], []);
+const PATH_U = PATH_AT.map((v) => v / PATH_AT[PATH_AT.length - 1]);
+function pathAt(u) {
+  const i = Math.max(1, PATH_U.findIndex((v) => v > u && v > 0)), k = u >= 1 ? PATH.length - 1 : i;
+  const a = PATH[k - 1], b = PATH[k], t = Math.min(1, (u - PATH_U[k - 1]) / (PATH_U[k] - PATH_U[k - 1]));
+  return { x: (a[0] + (b[0] - a[0]) * t) * 2 - 11, y: (a[1] + (b[1] - a[1]) * t) * 2 - 26, back: b[0] < a[0] };
 }
-// He starts down: along the path, turning with it, stepping as he goes.
-async function comeDown(run, M, ms) {
-  M.host.querySelectorAll("[data-far-man]").forEach((el) => el.remove());
-  if (M.d) M.d.data.man = 0;
-  const S = sprites(), el = farMan(PATH[0], 1), [x0, y0] = farAt(PATH[0]);
+function farMan(u, P) {
+  const p = pathAt(u);
+  return frameEl(sprites().far, farLook(P), p.x, p.y, { attrs: "data-far-man", flip: p.back });
+}
+// He walks down the path, turning with it, from the top or from where a halt
+// left him; the whole path takes ms. Ends early when the mountain is redrawn
+// under him or M.stop is set: he then stands at the place he had reached.
+async function comeDown(run, M, P, ms) {
+  M.host.querySelectorAll("[data-far-man]").forEach((e) => e.remove());
+  const S = sprites(), keep = (u) => { if (M.d) M.d.data.man = u; };
+  const u0 = M.d && M.d.data.man < 1 ? M.d.data.man : 0, el = farMan(u0, P), from = pathAt(u0), total = ms * (1 - u0), f = farLook(P);
   M.host.appendChild(el);
-  const legs = PATH.length - 1, kf = [];
-  for (let i = 0; i < legs; i++) {
-    const a = farAt(PATH[i]), b = farAt(PATH[i + 1]), back = b[0] < a[0];
-    for (const [p, at] of [[a, i / legs], [b, (i + 1) / legs]]) kf.push({ transform: `translate(${p[0] - x0}px,${p[1] - y0}px)`, offset: at });
-    run.later((ms * i) / legs, () => { const w = el.firstElementChild; if (w) w.style.transform = back ? "scaleX(-1)" : ""; });
+  keep(Math.max(u0, 0.001));
+  const kf = [u0, ...PATH_U.filter((v) => v > u0)].map((u) => { const p = pathAt(u); return { transform: `translate(${p.x - from.x}px,${p.y - from.y}px)`, offset: (u - u0) / (1 - u0) }; });
+  if (!u0) run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 });
+  const walk = run.fx(el, kf, { duration: total, fill: "forwards", easing: "linear" }), t0 = performance.now();
+  for (let i = 1; ; i++) {
+    if (!(await run.sleep(160))) return false;
+    const u = Math.min(1, u0 + ((performance.now() - t0) / total) * (1 - u0));
+    if (!el.isConnected) return false;
+    keep(u);
+    if (u >= 1 || M.stop) break;
+    setFrame(el, S.far, f + (i >> 1) % 2);
+    el.firstElementChild.style.transform = pathAt(u).back ? "scaleX(-1)" : "";
   }
-  run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 });
-  const walk = run.fx(el, kf, { duration: ms, fill: "forwards", easing: "linear" });
-  for (let t = 0; t < ms; t += 320) {
-    if (!(await run.sleep(320))) return false;
-    setFrame(el, S.far, (t / 320) % 2 ? 1 : 0);
-  }
-  await walk.finished.catch(() => {});
-  if (M.d) M.d.data.man = 1;
-  return !run.dead;
+  walk.cancel();
+  el.replaceWith(farMan(M.stop && M.d ? M.d.data.man : 1, P));
+  return !M.stop;
 }
 
-// Wait until a decoration has its box on a card (or give up).
+// Wait until a decoration has its box on a card (or give up; soon, once the
+// page was found to have no card at all).
 async function boxed(run, d) {
-  for (let t = 0; d && !d.dead && !boxOf(d) && t < 1500; t += 100) if (!(await run.sleep(100))) return false;
+  for (let t = 0, max = run.ozBare ? 100 : 1500; d && !d.dead && !boxOf(d) && t < max; t += 100) if (!(await run.sleep(100))) return false;
+  run.ozBare = !boxOf(d) && !(DECOR.forPass(run.owner) || []).length;
   return true;
 }
 // A picture on the screen's bottom edge for one scene, where no card holds it.
@@ -447,13 +472,14 @@ const unstage = (run, el) => {
   if (a && a.finished) a.finished.then(() => el.remove(), () => el.remove()); else el.remove();
 };
 // The place of a scene at a standing picture: its card's leg and the
-// picture's left edge, or a stage on the bottom edge. → { d, sp, x, L, el, set(f) }
+// picture's left edge, or a stage on the bottom edge (o.from: no further left
+// than that where the screen allows). → { d, sp, x, L, el, set(f) }
 async function place(run, id, sp, o) {
   const d = stand(run, id, sp, o);
   if (!(await boxed(run, d))) return null;
   const box = boxOf(d);
   if (box) return { d, sp, x: box.x, L: cardLeg(box.card, 1, 4), el: null, set: (f) => setSpot(d, sp, f) };
-  const x = Math.round(Math.min(innerWidth - sp.w - 4, innerWidth * 0.62)), el = stage(run, sp, x, o.data ? o.data.f || 0 : 0);
+  const x = Math.round(Math.min(innerWidth - sp.w - 4, Math.max(innerWidth * 0.62, o.from || 0))), el = stage(run, sp, x, o.data ? o.data.f || 0 : 0);
   return { d: null, sp, x, L: null, el, set: (f) => setFrame(el.querySelector("[data-spot]"), sp, f) };
 }
 
@@ -483,16 +509,18 @@ function note(run, a, x, y) {
 
 // ---- the scenes
 // The round at a door: the knocker ahead, the litter behind; knock, the door
-// opens, the song, something into the basket, and on their way.
-async function round(run, ctx, P) {
+// opens, the song, something into the basket, and on their way. right: the
+// mountain's right edge on the bottom of the screen, which they keep clear of.
+// → false when a halt or the window's end cut it short.
+async function round(run, ctx, P, right = 0) {
   const S = sprites(), look = LOOKS.of(ctx), snow = P.snow ? 4 : 0, shut = snow;
-  const H = await place(run, "etxe", S.house, { zone: "top-right", minW: 250, room: 78, data: { f: shut }, inset: 14 });
+  const H = await place(run, "etxe", S.house, { zone: "top-right", minW: 250, room: 78, data: { f: shut }, inset: 14, from: right && right + 160 });
   if (!H) return false;
   H.set(shut);
   const speed = P.hurry ? 78 : 46, kx = H.x, gap = S.knocker.w / 2 + S.litter.w / 2 - 4, lx = kx - gap;
-  const y = H.L ? H.L.y : innerHeight - 2, from = H.L ? Math.max(H.L.c.l + S.litter.w / 2 - 6, lx - 130) : Math.max(S.litter.w / 2, lx - 180);
+  const y = H.L ? H.L.y : innerHeight - 2, from = H.L ? Math.max(H.L.c.l + S.litter.w / 2 - 6, lx - 130) : Math.min(lx, Math.max(right + S.litter.w / 2, lx - 180));
   try {
-    await castPass(run, { side: 1, legs: H.L ? [H.L] : null, speed, cycle: P.hurry ? 360 : 520 }, async (C) => {
+    return await castPass(run, { side: 1, legs: H.L ? [H.L] : null, speed, cycle: P.hurry ? 360 : 520 }, async (C) => {
       const lit = bearers(run, C, P, look), kn = kid(run, C, KNOCKER.name, look), g = H.L || { y, x0: from, x1: innerWidth };
       kn.stand = KF.stand; lit.stand = LF.stand;
       await Promise.all([routeStepIn({ C }, lit, from, 1, 500, y, LF.stand), routeStepIn({ C }, kn, from + gap, 1, 500, y, KF.stand)]);
@@ -528,18 +556,19 @@ async function round(run, ctx, P) {
       await $(Promise.all([vanish(C, lit), vanish(C, kn)]).then((r) => r.every(Boolean)));
     });
   } finally {
+    H.set(shut); // also when a halt cut the visit short
     unstage(run, H.el);
   }
-  return true;
 }
-// Dusk: the round goes on with the lamp while, high up, he starts down.
+// Dusk: the round goes on with the lamp while, high up, he starts down. A
+// halted round stops him too: both go on in the next sequence.
 async function dusk(run, ctx, P) {
   const H = stand(run, "etxe", sprites().house, { zone: "top-right", minW: 250, room: 78, data: { f: P.snow ? 4 : 0 }, inset: 14 });
   if (!(await boxed(run, H))) return false;
   const M = await hill(run, P);
   if (!M) return false;
   try {
-    await Promise.all([round(run, ctx, P), comeDown(run, M, P.hurry ? 7000 : 13000)]);
+    await Promise.all([round(run, ctx, P, M.right).then((ok) => { if (!ok) M.stop = true; }), comeDown(run, M, P, P.hurry ? 7000 : 13000)]);
   } finally {
     M.done();
   }
@@ -559,7 +588,7 @@ async function stuff(run, ctx, P) {
     await castPass(run, { side: 1, legs: M.L ? [M.L] : null, speed, cycle: P.hurry ? 340 : 500 }, async (C) => {
       const a = kid(run, C, "k1", look), b = kid(run, C, "k2", look), g = M.L || { y, x0: 0, x1: innerWidth };
       a.stand = b.stand = KF.stand;
-      const from = M.L ? Math.max(M.L.c.l + 14, ax - 110) : ax - 140;
+      const from = M.L ? Math.max(M.L.c.l + 14, ax - 110) : Math.max(ax - 140, Math.min(ax, far.right + 16));
       await Promise.all([routeStepIn({ C }, a, from, 1, 500, y, KF.stand), routeStepIn({ C }, b, bx + 2, -1, 500, y, KF.stand)]);
       await $(C.walk(a, g, ax));
       C.pose(a, KF.stand, 1); C.pose(b, KF.stand, -1);
@@ -684,5 +713,5 @@ defineSeason({
     actor: { name: "the child who knocks", select: '[data-sf-actor="knocker"]' },
     decor: { name: "the house", id: "etxe", min: 1 },
   },
-  internals: { ART, sprites, SCENES, BY_CELL, sceneOf, plan, KF, LF, OLEN, BODY, LITTER, MAKING, HOUSE, MOUNTAIN, PATH, DOOR_X, SMOKE_AT, FAR, KIDS, BEARERS },
+  internals: { ART, sprites, SCENES, BY_CELL, sceneOf, plan, KF, LF, OLEN, BODY, LITTER, MAKING, HOUSE, MOUNTAIN, PATH, DOOR_X, SMOKE_AT, FAR, KIDS, BEARERS, BEARER_AT, farLook },
 });

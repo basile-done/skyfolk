@@ -1,8 +1,8 @@
 // Olentzero: 24 December and the day before (2027 to 2031, nothing on 22 or
 // 25 December), the scene of every part and time of day, what the weather
 // changes, and the sprite rules (soot only as smudges on an ordinary face, no
-// red and no white beard on him, the figure's straw, no
-// fire anywhere).
+// red and no white beard on him, the figure's straw, four children under the
+// litter, snow and wind on everyone out in it, no fire anywhere).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -83,9 +83,28 @@ describe("the art", () => {
       assert.equal(c.has("B"), stage === 2, `${i}: the beret`);
     }
   });
-  test("the round: four children under the figure in every frame", () => {
-    for (const f of I.LITTER) assert.ok(chars(f).has("s") && chars(f).has("B"));
-    assert.equal(I.BEARERS.length, 4);
+  test("the round: four children, face, eye and feet, carry the litter in every frame", () => {
+    assert.equal(I.BEARER_AT.length, 4);
+    assert.equal(new Set(I.BEARER_AT.map(([x]) => x)).size, 4);
+    for (const [n, f] of I.LITTER.entries()) for (const [x, y] of I.BEARER_AT) {
+      assert.equal(f[y + 3][x + 5], "k", `frame ${n}, child at ${x}: the eye`);
+      assert.equal(f[y + 3][x + 6], "s", `frame ${n}, child at ${x}: the face`);
+      assert.ok(/[aP]/.test(f[y + 14].slice(x, x + 8)), `frame ${n}, child at ${x}: legs`);
+      assert.ok(/W/.test(f[28].slice(x, x + 8)), `frame ${n}, child at ${x}: the pole on the shoulder`);
+    }
+  });
+  test("the far man: the beret as it is, pulled low in wind, or with snow; two steps of each", () => {
+    const look = (extra) => I.farLook(I.plan(ctx({ phase: "dusk", ...extra })));
+    const beret = (f) => I.FAR[f].findIndex((r) => r.includes("B"));
+    assert.equal(I.FAR.length, 6);
+    assert.equal(beret(look({ condition: "windy" })), beret(look({})) + 1, "a row lower in wind");
+    assert.equal(beret(look({ family: "storm", condition: "lightning" })), 1, "and in a storm");
+    const snow = look({ family: "snow", condition: "snowy" });
+    for (const k of [0, 1]) {
+      assert.ok(I.FAR[snow + k].join("").includes("nnn"), "snow on him");
+      assert.ok(!I.FAR[look({}) + k].join("").includes("n"), "none without it");
+      assert.ok(I.FAR[look({ condition: "windy" }) + k].join("").includes("b"), "the pipe still shows");
+    }
   });
   test("no fire: no hearth, no ember, no warming pose; he has seven frames", () => {
     assert.deepEqual(Object.keys(I.ART).filter((n) => /room|hearth|fire|log|ember/i.test(n)), []);
