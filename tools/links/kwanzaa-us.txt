@@ -1,7 +1,7 @@
 First evening, dusk: a child lights the black candle | kwanzaa-us:day:0,clear-night,dusk,rising:0,8
 Second evening: the black candle and the outermost red | kwanzaa-us:day:1,clear-night,night,rising:0,8
 Fourth evening: four flames | kwanzaa-us:day:3,partlycloudy,dusk,rising:0,10
-Seventh evening: all seven flames, the children with their toys | kwanzaa-us:day:6,clear-night,night,rising:0,5
+Seventh evening: all seven flames, a child with a toy | kwanzaa-us:day:6,clear-night,night,rising:0,5
 Small hours: a grown-up at the table, nothing lit | kwanzaa-us:day:2,clear-night,night,rising,2
 Morning: an ear of corn and a fruit for the mat | kwanzaa-us:day:1,sunny,morning,rising,8
 Afternoon: the children bring fruit | kwanzaa-us:day:3,cloudy,afternoon,10

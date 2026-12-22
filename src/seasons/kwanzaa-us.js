@@ -64,8 +64,9 @@ const adult = (top) => [
 ];
 const ADULT = adult(AD_TOP);
 // The grandmother: grey hair in a bun, a long skirt over the legs.
+// A blouse and a plain skirt in another colour, not one garment.
 const ELDER = adult(fr(AD_TOP, { 0: ".HH.HHHH....", 1: ".HHHHHHHH...", 12: "...CCCCCC..." })).map((f, i) =>
-  (i === 7 || i === 4 ? f : fr(f, { 13: "..CCCCCCCC..", 14: "..CCCCCCCC..", 15: "..CCCCCCCC.." })));
+  (i === 7 || i === 4 ? f : fr(f, { 13: "..LLLLLLLL..", 14: "..LLLLLLLL..", 15: "..LLLLLLLL.." })));
 // Children 10 x 14, the same frames.
 const KID_TOP = ["..........", "...HHHH...", "..HHHHHH..", "..HHSSSS..", "..HSSSESS.", "...SSSS...", "..CCCCCC..", "..CCCCCC..", ".SCCCCCCS.", "...LLLL..."];
 const KID_LEGS = [
@@ -212,9 +213,9 @@ function flameHtml(S, i, day, ctx) {
   const w = wickOf(i, shortened(i, day));
   return `<div data-flame="${i}" style="position:absolute;left:0;top:0">${steadyGlowHtml(ctx.phase === "night" ? 26 : 18, w.x - 1, w.y - 3, { opacity: 0.34 })}${frameHtml(S.flame, 0, w.x - 2, w.y - 7)}</div>`;
 }
-const BOWL_AT = [{ x: 12, y: 36 }, { x: 62, y: 36 }]; // the feast's dishes
-function extraHtml(S, key, D) {
-  const at = (sp, x, y, f = 0, a = "") => frameHtml(sp, f, x, y, { attrs: `data-extra="${key}"${a}` });
+const BOWL_AT = [{ x: 12, y: 30 }, { x: 62, y: 30 }]; // the feast's dishes, standing on the mat
+function extraHtml(S, key) {
+  const at = (sp, x, y, f = 0) => frameHtml(sp, f, x, y, { attrs: `data-extra="${key}"` });
   if (key === "corn") return at(S.corn, 2, 16);
   if (key === "fruit") return at(S.fruit, 78, 14);
   if (key === "drum") return at(S.drum, S.table.w, S.table.h - S.drum.h);
@@ -229,7 +230,7 @@ function tableHtml(S, D, ctx) {
     h += frameHtml(S.candle, COLOURS[i] + (shortened(i, D.day) ? 3 : 0), p.x, p.y, { attrs: `data-candle="${i}"` });
   }
   for (const i of ORDER.slice(0, D.lit)) h += flameHtml(S, i, D.day, ctx);
-  for (const key of ["corn", "fruit", "bowls", "drum"]) if (D[key]) h += extraHtml(S, key, D);
+  for (const key of ["corn", "fruit", "bowls", "drum"]) if (D[key]) h += extraHtml(S, key);
   // the second parcel is the first to go
   for (let n = 0; n < D.parcels; n++) h += frameHtml(S.parcel, n, PARCEL_AT[n].x, PARCEL_AT[n].y, { attrs: `data-parcel="${n}"` });
   return h;
@@ -255,7 +256,7 @@ function lightOne(X, i) {
 function addExtra(X, key, fade) {
   if (X.data[key]) return;
   setData(X, key, true);
-  addTo(X, extraHtml(X.S, key, X.data), `[data-extra="${key}"]`, fade);
+  addTo(X, extraHtml(X.S, key), `[data-extra="${key}"]`, fade);
 }
 function takeParcel(X, n) {
   setData(X, "parcels", n);
@@ -280,6 +281,9 @@ function cardFor(run, need, w) {
 }
 function stand(run, S, P, data) {
   const H = run.kw, w = widthOf(S, P);
+  // one row of cards under the strip (stand-ins): the family cannot stand on
+  // them, so the table goes along the bottom edge with them, never on a card
+  if (DECOR.forDecor(run.owner).standIn) { if (H.table && !H.table.dead) DECOR.retire(H.table); H.table = null; return null; }
   if (H.table && !H.table.dead && firstBox(H.table) && H.w === w) {
     // the date's state (a new date, another hour): redraw only what changed
     if (Object.keys(data).some((k) => H.table.data[k] !== data[k])) { Object.assign(H.table.data, data); DECOR.redraw(H.table); }
@@ -431,10 +435,11 @@ async function drumBeat(X) {
   for (let i = 0; i < 20; i++) {
     if (dad) C.pose(dad, i % 2 ? F.reach : F.stand);
     if (dancer && i % 2 === 0) C.pose(dancer, i % 4 ? F.cheer : F.stand, i % 8 < 4 ? 1 : -1);
-    if (!hot && i % 4 === 0) for (const x of [19, 69]) { const p = onTable(X, x, 34); puff(run, p.x, p.y, { n: 2, spread: 8, colour: "#f2efe8", ms: 900 }); } // the dishes steam
+    if (!hot && i % 4 === 0) for (const x of [19, 69]) { const p = onTable(X, x, 28); puff(run, p.x, p.y, { n: 2, spread: 8, colour: "#f2efe8", ms: 900 }); } // the dishes steam
     if (!(await C.wait(320))) return false;
   }
   if (dancer) C.pose(dancer, F.stand);
+  if (dad) C.pose(dad, F.stand);
   return true;
 }
 async function poemBeat(X) {
@@ -604,6 +609,7 @@ async function show(run, ctx) {
   // wait for the table's box: the core shows decorations a moment after a scroll
   for (let t = 0; stood && !firstBox(H.table) && t < 2000; t += 100) if (!(await run.sleep(100))) return;
   const box = stood && firstBox(H.table), card = box && DECOR.forPass(run.owner).find((c) => c.el === box.card.el);
+  if (!card && H.table) { if (!H.table.dead) DECOR.retire(H.table); H.table = null; } // one table only: the fixed one below
   if (card) {
     if (H.fixed) { fadeGone(run, H.fixed); H.fixed = null; }
     X.card = { l: card.l, r: card.r };

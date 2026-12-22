@@ -1,5 +1,6 @@
 // Kwanzaa on the mock dashboard: the table and its candles; the lighting in
-// order; the small hours; the feast; the gifts; the narrow view; rain.
+// order; the small hours; the feast; the gifts; the narrow view; rain; no
+// cards; one row of cards.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -102,4 +103,19 @@ describe("Kwanzaa", () => {
     assert.equal(await p.evaluate(() => __dim), 1);
     assert.ok((await p.evaluate(() => __flames().length)) >= 1);
   }, { mode: "window", cfg: cfg(1, EVE), query: { tiles: "0", stack: "0" }, timeout: 120000 });
+
+  h.test("one row of cards under the strip: one table only, along the bottom, its flames lit there with the family beside it", async (p) => {
+    await install(p);
+    await p.evaluate(() => {
+      window.__most = 0;
+      const watch = () => { window.__most = Math.max(__most, document.querySelectorAll('[data-sf-decor="table"], [data-sf-actor="table"]').length); requestAnimationFrame(watch); };
+      watch();
+    });
+    await until(p, () => __flames() && __flames().length === 3 && __seen("mother").length === 1, null, 60000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="table"]').length), 0);
+    assert.equal(await p.evaluate(() => !!__box().closest('[data-sf-actor="table"]')), true);
+    assert.deepEqual(await p.evaluate(() => __flames()), [3, 0, 1]);
+    assert.equal(await p.evaluate(() => __most), 1);
+    assert.deepEqual(await p.evaluate(() => __overlaps()), []);
+  }, { mode: "window", cfg: cfg(2, EVE), query: { sections: "4", tiles: "1", cols: "1", stack: "0" }, timeout: 120000 });
 });
