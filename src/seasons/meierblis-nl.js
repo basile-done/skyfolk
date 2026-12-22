@@ -76,8 +76,7 @@ function peopleFrames(who) {
 
 // The stack, 32 × 56: 0-3 four heights of branches, pallets and stumps
 // (unlit), 4 catching at the foot, 5-7 burning (three shapes in turn that
-// differ a little), 8 fallen in and burning low (rain), 9 burned down to a
-// red heap, 10 fallen in and burning well (once the rain is over).
+// differ a little), 8 burning low in the rain, 9 burned down to a red heap.
 const SW = 32, SH = 56, TOPS = [40, 30, 19, 8];
 const hsh = (x, y, k = 0) => {
   let n = Math.imul(x + 11, 73856093) ^ Math.imul(y + 7, 19349663) ^ Math.imul(k + 3, 83492791);
@@ -120,18 +119,15 @@ function heapArt(top) {
 // [x, top row, base row, half width]
 const TONGUES = [[15, 0, 17, 2], [10, 11, 27, 1], [20, 7, 24, 1], [7, 25, 39, 1], [25, 22, 37, 2], [15, 23, 39, 2], [11, 36, 47, 1], [21, 33, 46, 1], [3, 40, 53, 1], [29, 42, 54, 1],
   [8, 41, 55, 3], [23, 40, 55, 3], [16, 43, 55, 4]];
-// The stack fallen in: lower, blunt and uneven, its flames standing out over
-// the wood: LOW a few of them (rain), FELL more.
-const FELL_TOP = 25;
-const LOW = [[14, 14, 35, 2], [7, 26, 41, 1], [23, 22, 42, 2], [28, 36, 50, 1], [3, 40, 53, 1], [16, 42, 55, 3]];
-const FELL = [[15, 9, 34, 2], [8, 20, 40, 2], [22, 15, 38, 2], [27, 30, 47, 1], [3, 35, 51, 1], [12, 28, 45, 1], [18, 31, 46, 2], [9, 42, 55, 3], [23, 41, 55, 3], [16, 43, 55, 3]];
-const inFallen = (x, y) => y >= FELL_TOP + [0, 1, 3, 2][(x >> 2) % 4] + (x < 12 ? 2 : 0) && inStack(x, y, FELL_TOP - 6);
-function burning(k, tongues = TONGUES, fallen = false) {
-  const g = grid(SW, SH), top = fallen ? FELL_TOP : TOPS[3], wood = fallen ? inFallen : (x, y) => inStack(x, y, top);
+// In rain: few flames and lower ones, most of them low down or licking out
+// past the flanks, so the stack still stands and still reads as a fire.
+const DAMP = [[13, 5, 19, 2], [4, 27, 43, 2], [27, 21, 39, 2], [2, 41, 54, 1], [9, 37, 55, 3], [23, 39, 55, 3], [16, 34, 55, 4]];
+function burning(k, tongues = TONGUES) {
+  const g = grid(SW, SH), top = TOPS[3];
   // the stack, charred, dark against the flames
-  for (let y = top; y < SH; y++) for (let x = 0; x < SW; x++) if (wood(x, y)) px(g, x, y, "ccka"[hsh(x, y, 2) % 4]);
+  for (let y = top; y < SH; y++) for (let x = 0; x < SW; x++) if (inStack(x, y, top)) px(g, x, y, "ccka"[hsh(x, y, 2) % 4]);
   tongues.forEach(([x, t0, base, w], i) => {
-    const t = fallen ? t0 : t0 + [0, 2, -1][(i + k) % 3];
+    const t = t0 + [0, 2, -1][(i + k) % 3];
     for (let y = Math.max(0, t); y <= base; y++) {
       const u = (y - t) / Math.max(1, base - t), half = Math.round(w * Math.sin(Math.PI * Math.min(0.85, u * 0.85 + 0.03)));
       const mid = x + Math.round(Math.sin(u * 4 + i + k) * 1.4);
@@ -140,9 +136,8 @@ function burning(k, tongues = TONGUES, fallen = false) {
     }
   });
   // embers in the wood, then charred branches and a pallet across the fire, so the stack still reads
-  for (let y = top + 8; y < SH; y++) for (let x = 0; x < SW; x++) if (wood(x, y) && hsh(x, y, 14) % 23 === 0) px(g, x, y, "E");
+  for (let y = top + 8; y < SH; y++) for (let x = 0; x < SW; x++) if (inStack(x, y, top) && hsh(x, y, 14) % 23 === 0) px(g, x, y, "E");
   for (const [x, y, xx, yy] of [[2, 53, 17, 42], [12, 55, 29, 47], [4, 45, 24, 53], [8, 29, 23, 40], [12, 40, 22, 26], [1, 55, 30, 55], [9, 19, 20, 31]]) {
-    if (fallen && Math.min(y, yy) < top + 4) continue;
     line(g, x, y, xx, yy, "k"); line(g, x, y - 1, xx, yy - 1, "c");
   }
   hl(g, 9, 19, 48, "a"); hl(g, 9, 19, 51, "a"); for (const x of [9, 14, 19]) { px(g, x, 49, "k"); px(g, x, 50, "k"); }
@@ -167,8 +162,8 @@ function redHeap() {
   line(g, 7, 53, 16, 46, "k"); line(g, 15, 47, 25, 54, "k");
   return out(g);
 }
-const stackFrames = () => [...TOPS.map(heapArt), catching(), burning(0), burning(1), burning(2), burning(0, LOW, true), redHeap(), burning(0, FELL, true)];
-const STATES = { s0: 0, s1: 1, s2: 2, full: 3, catch: 4, flames: [5, 3], low: 8, heap: 9, fell: 10 };
+const stackFrames = () => [...TOPS.map(heapArt), catching(), burning(0), burning(1), burning(2), burning(0, DAMP), redHeap()];
+const STATES = { s0: 0, s1: 1, s2: 2, full: 3, catch: 4, flames: [5, 3], low: 8, heap: 9 };
 
 // The children's fire, knee-high, 14 × 9: two flames in turn, embers with
 // three potatoes, embers.
@@ -260,7 +255,7 @@ function plan(ctx, st = {}) {
   st = st || {};
   const f = ctx.family, small = smallHours(ctx), eve = evening(ctx), ph = ctx.phase;
   const rough = WILD(f) || windOf(ctx) >= 2, rain = f === "rain" || f === "storm";
-  const burn = rain ? "low" : st.fell ? "fell" : "flames";
+  const burn = rain ? "low" : "flames";
   const p = {
     stage: 3, stack: "full", kid: "none", grow: false, hurry: WILD(f), slow: rain || (ctx.wet || 0) > 0 && f !== "snow",
     more: FINE(ctx) && !rough, back: ctx.band === "hot" ? 16 : 0, wet: rain, warm: ctx.band === "freezing" || ctx.band === "cold",
