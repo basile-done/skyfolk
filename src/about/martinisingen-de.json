@@ -1,6 +1,6 @@
 {
   "id": "martinisingen-de",
-  "summary": "Martinisingen is the lantern evening of Germany's Protestant north, held on 10 November, Martin Luther's birthday. Children go from door to door at dusk with lanterns, sing, and are given sweets, biscuits or fruit.",
+  "summary": "Martinisingen is the lantern evening of East Frisia, Bremen and the Protestant north of Germany, held on 10 November, Martin Luther's birthday. Children go from door to door at dusk with lanterns, sing, and are given sweets, biscuits or fruit.",
   "days": [
     {
       "match": {},
@@ -25,11 +25,12 @@
     "snow": "Snow settles on heads and gables. This is the show's own.",
     "fog": "In fog the lanterns have a wider halo. This is the show's own.",
     "freezing": "In frost the children's breath shows, and one may slip. This is the show's own.",
+    "warm": "In warm weather the doors stand ajar. This is the show's own.",
     "hot": "In heat the children sweat a little and the doors stand ajar. This is the show's own."
   },
   "sources": [
     { "publisher": "Wikipedia (German)", "title": "Martinisingen", "url": "https://de.wikipedia.org/wiki/Martinisingen" },
-    { "publisher": "leinetal24", "url": "https://www.leinetal24.de/verbraucher/martinssingen-2026-an-welchem-tag-geht-man-von-tuer-zu-tuer-zr-94582122.html" },
+    { "publisher": "leinetal24 (Ippen.Media)", "title": "Martinssingen am 10. oder 11. November? Welcher Tag in Ihrer Region gilt (10 November 2026)", "url": "https://www.leinetal24.de/verbraucher/martinssingen-2026-an-welchem-tag-geht-man-von-tuer-zu-tuer-zr-94582122.html" },
     { "publisher": "Landeshauptstadt Hannover", "title": "Warum und wie Hannover den Martinstag feiert", "url": "https://www.hannover.de/Service/Presse-Medien/Hannover.de/Aktuelles/Gut-zu-wissen/Glossar-Feste-und-Feiertage/Warum-und-wie-Hannover-den-Martinstag-feiert" }
   ]
 }

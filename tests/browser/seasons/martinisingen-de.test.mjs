@@ -1,8 +1,9 @@
 // Martinisingen on the mock dashboard: at dusk three children, one with the
-// beet lantern, reach a doorway, a treat flies into each bag; in wind a hand
-// round each lantern; in rain umbrellas; the small hours' cat and unlit beet
-// with no child; the doorway on the bottom edge without cards; the standing
-// places and the paths on a phone. Scrolling, dialogs and teardown: the
+// beet lantern, reach a doorway and sing, the notes rising from their heads,
+// a treat flies into each bag; in wind a hand round each lantern, held clear
+// of the bag; in rain umbrellas; the small hours' cat and unlit beet with no
+// child; the doorway on the bottom edge without cards and on one row of
+// cards; the standing places and the paths on a phone. Scrolling, dialogs and teardown: the
 // conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -50,7 +51,7 @@ const install = (p) => p.evaluate(() => {
 });
 
 describe("Martinisingen", () => {
-  h.test("dusk: doorways; three children, one with the lit beet lantern; the door opens; a treat lands in each bag", async (p) => {
+  h.test("dusk: doorways; three children, one with the lit beet lantern; notes rise from a singer's head; the door opens; a treat lands in each bag", async (p) => {
     await install(p);
     await until(p, () => __doors().length >= 1, null, 15000);
     await until(p, () => __kids().length === 3, null, 30000);
@@ -62,6 +63,13 @@ describe("Martinisingen", () => {
     assert.equal(got.filter((g) => g.lamp).length, 2);
     assert.ok(got.every((g) => g.halo));
     assert.ok((await p.evaluate(() => __heaps())).every((f) => f === 0));
+    // a note starts just over a child's head (its bottom at most 30 px above the head, never below it)
+    await until(p, () => !!document.querySelector("#skyfolk-show .ms-note"), null, 30000);
+    const note = await p.evaluate(() => {
+      const r = __rect(document.querySelector("#skyfolk-show .ms-note"));
+      return __kids().map(__rect).map((k) => ({ over: Math.min(r.right, k.right) - Math.max(r.left, k.left), up: Math.round(k.top - r.bottom) }));
+    });
+    assert.ok(note.some((k) => k.over > 0 && k.up >= -6 && k.up <= 30), JSON.stringify(note));
     await until(p, () => __open().some((f) => f === 3), null, 40000);
     await until(p, () => __treats() > 0, null, 15000);
     await until(p, () => __kids().length === 3 && __heaps().every((f) => f >= 1), null, 20000);
@@ -73,14 +81,14 @@ describe("Martinisingen", () => {
     assert.ok((await p.evaluate(() => __heaps())).every((f) => f >= 1));
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 60000 });
 
-  h.test("wind: a hand round each lantern, and no halo moves", async (p) => {
+  h.test("wind: a hand round each lantern, held clear of the bag, and no halo moves", async (p) => {
     await install(p);
     await until(p, () => __kids().length === 3, null, 30000);
     const r = await p.evaluate(() => __kids().map((a) => {
-      const g = a.querySelector("[data-halo]");
-      return { hand: !!a.querySelector('[data-look="hand"]'), still: getComputedStyle(g).animationName === "none" && g.getAnimations().length === 0 };
+      const g = a.querySelector("[data-halo]"), lamp = __rect(a.querySelector('[data-look="lantern"], [data-look="beet"]')), heap = __rect(a.querySelector('[data-look="heap"]'));
+      return { hand: !!a.querySelector('[data-look="hand"]'), still: getComputedStyle(g).animationName === "none" && g.getAnimations().length === 0, bag: lamp.bottom <= heap.bottom + 0.5 };
     }));
-    assert.deepEqual(r, Array(3).fill({ hand: true, still: true }));
+    assert.deepEqual(r, Array(3).fill({ hand: true, still: true, bag: true }));
   }, { mode: "window", cfg: cfg({ condition: "windy", phase: "dusk" }), timeout: 60000 });
 
   h.test("rain: three umbrellas, drips from the gables", async (p) => {
@@ -93,14 +101,21 @@ describe("Martinisingen", () => {
   h.test("small hours: a dark doorway, the unlit beet and the cat beside it, and no child", async (p) => {
     await install(p);
     await until(p, () => __doors().some((d) => d.querySelector('[data-ms="cat"]')), null, 30000);
-    const r = await p.evaluate(() => {
-      const d = __doors()[0], rc = (s) => __rect(d.querySelector(s)), door = rc("[data-spot]"), beet = rc('[data-ms="step-beet"]'), cat = rc('[data-ms="cat"]');
-      const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left);
-      return { beet: __frame(d.querySelector('[data-ms="step-beet"]')), over: Math.max(over(door, beet), over(door, cat), over(beet, cat)), doors: __doors().length };
+    await p.evaluate(() => {
+      window.__step = () => {
+        const d = __doors()[0], rc = (s) => __rect(d.querySelector(s)), door = rc("[data-spot]"), beet = rc('[data-ms="step-beet"]'), cat = rc('[data-ms="cat"]');
+        // the beet and the cat stand inside the door's measured spot, either side of the door (26 art px, 52 px, between them)
+        const inside = (a) => a.left >= door.left - 0.5 && a.right <= door.right + 0.5;
+        return { beet: __frame(d.querySelector('[data-ms="step-beet"]')), inside: inside(beet) && inside(cat), gap: Math.round(cat.left - beet.right), doors: __doors().length, door: [door.left, door.right], b: [beet.left, beet.right], c: [cat.left, cat.right] };
+      };
     });
+    // once the doorway has settled in from its foot
+    await until(p, () => __step().inside, null, 5000).catch(() => {});
+    const r = await p.evaluate(() => __step());
     assert.equal(r.beet, 0);
     assert.equal(r.doors, 1);
-    assert.ok(r.over <= 0, `${r.over}`);
+    assert.ok(r.inside, JSON.stringify(r));
+    assert.ok(r.gap >= 52, JSON.stringify(r));
     await until(p, () => __frame(__doors()[0].querySelector('[data-ms="cat"]')) === 5, null, 30000);
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="kid"]').length), 0);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
@@ -126,13 +141,20 @@ describe("Martinisingen", () => {
     assert.deepEqual(seen, [2]);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "night", rising: true }), timeout: 60000 });
 
-  h.test("without cards: the doorway on the bottom edge, the children beside it", async (p) => {
-    await install(p);
-    await until(p, () => !!document.querySelector('#skyfolk-show [data-ms="screen-door"]'), null, 30000);
-    await until(p, () => __open().some((f) => f === 3), null, 40000);
-    const r = await p.evaluate(() => ({ kids: __kids().map((a) => Math.round(innerHeight - __rect(a).bottom)), decor: (T.decor("doors") || []).length }));
-    assert.equal(r.kids.length, 3);
-    assert.ok(r.kids.every((b) => b >= 0 && b < 8), `${r.kids}`);
-    assert.equal(r.decor, 0);
-  }, { mode: "window", cfg: cfg(dusk), query: { tiles: "0", stack: "0" }, timeout: 90000 });
+  // no cards, and one row of narrow cards (none wide enough for a door and the line)
+  for (const [name, query] of [["without cards", { tiles: "0", stack: "0" }], ["on one row of cards", { sections: "4", tiles: "2", stack: "0" }]]) {
+    h.test(`${name}: the doorway on the bottom edge, the children beside it, apart`, async (p) => {
+      await install(p);
+      await until(p, () => !!document.querySelector('#skyfolk-show [data-ms="screen-door"]'), null, 30000);
+      await until(p, () => __open().some((f) => f === 3), null, 40000);
+      const r = await p.evaluate(() => {
+        const k = __kids().map(__rect).sort((a, b) => a.left - b.left);
+        return { kids: k.map((a) => Math.round(innerHeight - a.bottom)), apart: k.every((a, i) => !i || a.left >= k[i - 1].right - 2), decor: (T.decor("doors") || []).length };
+      });
+      assert.equal(r.kids.length, 3);
+      assert.ok(r.kids.every((b) => b >= 0 && b < 8), `${r.kids}`);
+      assert.ok(r.apart, JSON.stringify(r));
+      assert.equal(r.decor, 0);
+    }, { mode: "window", cfg: cfg(dusk), query, timeout: 90000 });
+  }
 });

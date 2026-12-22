@@ -68,15 +68,16 @@ const KID = [
 const ROUND = ["..kkkk..", "..OqqO..", ".YYqYYY.", "YYqYYqYY", "YAqAYqYY", "YYqYYqYY", ".YYqYYY.", "..OqqO..", "..kkkk.."];
 const DRUM = ["kkkkkkkk", ".CCCCCC.", "COOqOOOC", "CYOqOYOC", "CYOqOYOC", "COOqOOOC", ".CCCCCC.", "kkkkkkkk", "...kk..."];
 // The beet lantern, 10 × 13: a round dark-red beet with green stalks and a
-// root tip; frame 0 unlit (two dim eyes), 1 its friendly face glowing.
+// root tip; frame 0 unlit (its face dim), 1 its friendly face glowing: two
+// round eyes and a small soft smile.
 function beet(lit) {
   const g = grid(10, 13), [P, H] = pen(g);
   P(3, 0, "e"); P(4, 1, "e"); P(5, 0, "j"); P(6, 1, "e"); P(7, 0, "e"); P(4, 2, "j"); P(5, 2, "e");
   H(3, 6, 3, "Z"); H(1, 8, 4, "Z"); for (let y = 5; y <= 9; y++) H(0, 9, y, "z"); H(1, 8, 10, "z"); H(3, 6, 11, "z"); P(4, 12, "z"); P(5, 12, "z");
   H(1, 2, 5, "Z"); P(0, 6, "Z"); P(1, 4, "Z");
   const f = lit ? "A" : "R";
-  P(2, 6, f); P(3, 6, f); P(6, 6, f); P(7, 6, f);
-  P(2, 8, f); P(7, 8, f); H(3, 6, 9, f);
+  for (const x of [2, 6]) { H(x, x + 1, 6, f); H(x, x + 1, 7, f); }
+  P(3, 9, f); P(6, 9, f); H(4, 5, 10, f);
   return out(g);
 }
 const BEET = [beet(false), beet(true)];
@@ -115,6 +116,11 @@ function door(f) {
   return out(g);
 }
 const DOOR = [0, 1, 2, 3, 4].map(door);
+// The small hours' doorway, shut, with room on its left for the beet lantern
+// and on its right for the cat (art px), so that the spot the core measures
+// holds all three.
+const STEP_L = 13, STEP_R = 19;
+const STEP = DOOR[0].map((row) => ".".repeat(STEP_L) + row + ".".repeat(STEP_R));
 
 // The cat, 16 × 11, facing right: 0-1 walk, 2 curled, 3 curled breathing, 4
 // awake, 5 stretching.
@@ -148,7 +154,8 @@ const ART = {
   round: art([ROUND]), drum: art([DRUM]), beet: art(BEET), stick: art([STICK], { ring: false }), hand: art([HAND]),
   treat: art(TREAT), heap: art(HEAP, { ring: false }), note: art([NOTE], { ring: false }), notePale: art([PALE], { ring: false }), drop: art([DROP], { ring: false }),
   ...Object.fromEntries(Object.entries(DOOR_PAINTS).flatMap(([p, G]) => Object.entries(DOOR_LIGHT).map(([l, c]) => [doorName(p, l), art(DOOR, { pal: { ...MS_PAL, G, ...c } })]))),
-  doorSnow: over(snowTop([DOOR[0]], { maxRow: 3, thick: 2 })),
+  ...Object.fromEntries(Object.entries(DOOR_PAINTS).map(([p, G]) => [`step_${p}`, art([STEP], { pal: { ...MS_PAL, G, ...DOOR_LIGHT.dark } })])),
+  doorSnow: over(snowTop([DOOR[0]], { maxRow: 3, thick: 2 })), stepSnow: over(snowTop([STEP], { maxRow: 3, thick: 2 })),
   cat: art(CAT),
 };
 const sprites = lazyArt(ART);
@@ -164,7 +171,7 @@ function plan(ctx, st = {}) {
   const hold = rain ? "rain" : windOf(ctx) >= 2 ? "wind" : "stick";
   const hurry = f === "storm" || f === "exceptional";
   return {
-    scene, visit: evening ? "evening" : "dusk",
+    scene,
     fill: Math.min(2, Math.max(evening ? 1 : 0, st.fill || 0)),
     hold, shield: hold === "wind" || wind,
     gap: hold === "stick" ? 36 : 40, d0: hold === "stick" ? 18 : 24,
@@ -195,30 +202,28 @@ const lightOf = (ctx) => (smallHours(ctx) ? "dark" : ctx.phase === "night" ? "ni
 const PAINTS = Object.keys(DOOR_PAINTS);
 // The cards a child can stand on at a door, top first.
 const roomy = (run) => DECOR.forPass(run.owner).filter((c) => c.room >= 66 && c.r - c.l >= 165);
-function weatherOnDoor(X, box, s, sp) {
-  const c = box.ctx || X.ctx, left = s.x0 - box.x, top = box.h - sp.h;
-  if (!smallHours(c)) box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(c.family === "fog" ? 44 : 34, left + (s.flip ? sp.w - 35 : 35), top + 26, { opacity: 0.8, attrs: "data-lamp" }));
-  if (c.family === "snow") box.el.insertAdjacentHTML("beforeend", frameHtml(X.S.doorSnow, 0, left, top, { attrs: "data-snow", flip: s.flip }));
-  if (c.family === "rain" || c.family === "storm") for (const [i, dx] of [4, sp.w - 6].entries()) {
-    const d = frameEl(X.S.drop, 0, left + dx, top + 16, { attrs: "data-drip" });
+// The lamp's glow by the door, x in the box: on the lamp, mirrored with the door.
+const lampX = (box, s, sp) => s.x0 - box.x + (s.flip ? sp.w - 35 : 35);
+// small: the small hours' wide spot (STEP), the door STEP_L art px in from its left.
+function weatherOnDoor(X, box, s, sp, small) {
+  const c = box.ctx || X.ctx, left = s.x0 - box.x, top = box.h - sp.h, off = small ? STEP_L * 2 : 0, w = small ? X.S[doorName("green", "dark")].w : sp.w;
+  if (!small) box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(c.family === "fog" ? 44 : 34, lampX(box, s, sp), top + 26, { opacity: 0.8, attrs: "data-lamp" }));
+  if (c.family === "snow") box.el.insertAdjacentHTML("beforeend", frameHtml(small ? X.S.stepSnow : X.S.doorSnow, 0, left, top, { attrs: "data-snow", flip: s.flip }));
+  if (c.family === "rain" || c.family === "storm") for (const [i, dx] of [4, w - 6].entries()) {
+    const d = frameEl(X.S.drop, 0, left + off + dx, top + 16, { attrs: "data-drip" });
     box.el.appendChild(d);
     X.run.fx(d, [{ transform: "translateY(0px)", opacity: 0.9 }, { transform: `translateY(${sp.h - 22}px)`, opacity: 0 }], { duration: 900, delay: i * 420, iterations: Infinity });
   }
 }
-// The small hours' step: the beet lantern and the cat beside the door.
+// The small hours' step, inside the wide spot: the beet lantern left of the
+// door, the cat on its right.
 function doorstep(X, box, s, sp) {
-  const left = s.x0 - box.x, lo = s.card.l - box.x, hi = s.card.r - box.x, S = X.S;
-  const bw = S.beet.w, cw = S.cat.w, gap = 2;
-  const roomL = left - lo, roomR = hi - (left + sp.w);
-  let beetX, catX, away;
-  if (roomL >= bw + gap && roomR >= cw + gap) { beetX = left - gap - bw; catX = left + sp.w + gap; away = 1; }
-  else if (roomR >= roomL) { beetX = left + sp.w + gap; catX = beetX + bw + gap; away = 1; }
-  else { beetX = left - gap - bw; catX = beetX - gap - cw; away = -1; }
-  const top = box.h - S.beet.h;
-  box.el.insertAdjacentHTML("beforeend", frameHtml(S.beet, 0, beetX, top, { attrs: 'data-ms="step-beet"' })
-    + frameHtml(S.cat, s.cat != null ? s.cat : 2, catX, box.h - S.cat.h, { attrs: 'data-ms="cat"', flip: away < 0 }));
-  s.catAway = away;
-  s.catRoom = away > 0 ? hi - (catX + cw) : catX - lo;
+  const left = s.x0 - box.x, hi = s.card.r - box.x, S = X.S;
+  const beetX = left, catX = left + sp.w - S.cat.w;
+  box.el.insertAdjacentHTML("beforeend", frameHtml(S.beet, 0, beetX, box.h - S.beet.h, { attrs: 'data-ms="step-beet"' })
+    + frameHtml(S.cat, s.cat != null ? s.cat : 2, catX, box.h - S.cat.h, { attrs: 'data-ms="cat"' }));
+  s.catAway = 1;
+  s.catRoom = hi - (catX + S.cat.w);
 }
 function doorsFor(X) {
   const { run, S, ms, P } = X, small = P.scene === "sleep", light = lightOf(X.ctx);
@@ -239,13 +244,15 @@ function doorsFor(X) {
   // so that the children stand, and hop on, between the two
   const mid = (c) => (c.l + c.r) / 2;
   const end = (c, i) => { const o = picked[1 - i]; return !o || mid(o) === mid(c) ? (i ? 0 : 1) : mid(o) > mid(c) ? 0 : 1; };
-  ms.doors = cardSpots(run, DOOR_DECOR.id, picked.map((c, i) => ({ el: c.el, frac: end(c, i), frame: 0, paint: PAINTS[i % 2] })), {
+  // the small hours' door is the wide one that holds the beet and the cat; in heat the doors start ajar
+  const spriteOf = (s) => S[small ? `step_${s.paint}` : doorName(s.paint, ms.light)];
+  ms.doors = cardSpots(run, DOOR_DECOR.id, picked.map((c, i) => ({ el: c.el, frac: end(c, i), frame: small ? 0 : P.door, paint: PAINTS[i % 2] })), {
     h, sink: 2,
-    sprite: (box) => S[doorName(box.data.spots.find((k) => k.el === box.card.el).paint, ms.light)],
+    sprite: (box) => spriteOf(box.data.spots.find((k) => k.el === box.card.el)),
     drawn: (box, s) => {
-      const sp = S[doorName(s.paint, ms.light)];
+      const sp = spriteOf(s);
       s.card = box.card;
-      weatherOnDoor(X, box, s, sp);
+      weatherOnDoor(X, box, s, sp, small);
       if (small) doorstep(X, box, s, sp);
     },
   });
@@ -267,7 +274,6 @@ function screenDoor(X) {
 }
 
 // ---- the children
-const onKid = (a, p) => onActor(a, p);
 function kid(X, i) {
   const { C, S, run, look, P } = X, coat = COAT_NAMES[i];
   const a = C.actor(S[`kid_${coat}`], KID_ACTOR.name, { dress: (el) => {
@@ -276,9 +282,10 @@ function kid(X, i) {
     LOOKS.dress(run, el, look, { umbrella: [-11, -22], strips: { snow: S[`snow_${coat}`] }, mouth: [8, 14] });
   } });
   const isBeet = i === 2, sp = isBeet ? S.beet : i ? S.drum : S.round;
-  // where the lantern hangs: over the head on its stick, or held close in front
+  // where the lantern hangs: over the head on its stick, or held close in
+  // front of the chest, clear of the face and above the bag and its heap
   const close = P.hold !== "stick";
-  const x = close ? (isBeet ? 16 : 18) : isBeet ? -1 : 1, y = close ? (isBeet ? 6 : 10) : -sp.h;
+  const x = close ? 22 : isBeet ? -1 : 1, y = close ? (isBeet ? -4 : -2) : -sp.h;
   a.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(P.halo, x + sp.w / 2, y + sp.h * (isBeet ? 0.6 : 0.5), { attrs: "data-halo" }));
   if (!close) run.wear(a.el, S.stick, 2, -2, "stick");
   // the beet glows from inside: its lit frame
@@ -304,10 +311,14 @@ async function walkTo(X, m, g, x) {
   C.pose(m.a, standF(X));
   return true;
 }
-// Notes rising from the singers.
+// A note rising from a singer's head: on the child's own (unmirrored) body
+// layer, in its box's px, so it starts just over the head wherever the child
+// stands, and rises no higher than the keep-clear line.
 function note(X, m) {
-  const sp = X.ctx.dark ? X.S.notePale : X.S.note, p = onKid(m.a, [20, 10]);
-  rise(X.run, X.run.stage, sp, p.x, p.y - 14, { clear: true, up: 18, ms: 1400, dx: m.a.d * 5, cls: "ms-note" });
+  const sp = X.ctx.dark ? X.S.notePale : X.S.note, a = m.a, y = -4;
+  const up = Math.min(18, Math.floor(a.y - a.h + 2 + y - sp.h - KEEP.y - 2));
+  if (up < 4) return;
+  rise(X.run, a.el.sq, sp, a.d > 0 ? 20 : a.w - 20, y, { up, ms: 1400, dx: a.d * 5, cls: "ms-note" });
 }
 async function sing(X, M) {
   const { C, P } = X, f = P.shield ? [KF.singShield, KF.shield] : [KF.sing, KF.stand];
@@ -325,7 +336,7 @@ async function sing(X, M) {
 }
 // One treat in a low arc from the bowl into a child's bag.
 async function treat(X, bowl, m) {
-  const { C, S, D } = X, to = onKid(m.a, [24, 28]);
+  const { C, S, D } = X, to = onActor(m.a, [24, 28]);
   C.pose(m.a, KF.reach, m.a.d);
   await $(C.toss(S.treat, Math.floor(Math.random() * 4), bowl, { x: to.x, y: to.y + 6 }, 18, 620, { attrs: 'data-ms="treat"' }));
   setFill(X, m, Math.min(2, m.fill + 1));
@@ -363,14 +374,40 @@ async function visit(X, M, D0) {
 // The door of spot s as a visit needs it, the children standing on side.
 function cardDoor(X, d, s, side) {
   const c = s.card, sp = X.S[doorName(s.paint, X.ms.light)], flip = side > 0;
-  s.flip = flip;
   spotFrame(d, s, X.P.door, flip);
+  // the lamp's glow and the gable's snow mirror with the door
+  const box = !d.dead && d.boxes.get(s.el), lamp = box && box.el.querySelector("[data-lamp]"), snow = box && box.el.querySelector("[data-snow]");
+  if (lamp) lamp.style.left = `${Math.round(lampX(box, s, sp) - parseFloat(lamp.style.width) / 2)}px`;
+  if (snow) snow.firstChild.style.transform = flip ? "scaleX(-1)" : "";
   return {
     face: -side,
     frame: (f) => spotFrame(d, s, f, flip),
     ring: () => { const el = spotFrame(d, s, s.frame, flip); if (el) X.run.fx(el, [{ transform: "translateX(0px)" }, { transform: "translateX(1px)" }, { transform: "translateX(0px)" }], { duration: 220, iterations: 2 }); },
     bowl: { x: s.x0 + (flip ? sp.w - 8 : 8), y: c.top - 14 },
   };
+}
+// Off the screen in d as C.exit does (90 px lift, landing 100 px lower), but
+// so that the feet pass over each doorway on the way ({ l, r, t }: its
+// picture's left, right and top): the arc raised, and where the keep-clear
+// line does not allow that, landing less low.
+function exitOver(C, a, d, doors) {
+  const x1 = d > 0 ? C.vw + a.w : -a.w, n = 8;
+  // the feet along the jump as it is played: arcFrames' n + 1 keyframes, straight between them
+  const footAt = (dy, lift, t) => {
+    const i = Math.min(n - 1, Math.floor(t * n)), y = (u) => a.y + dy * u - lift * 4 * u * (1 - u);
+    return y(i / n) + (y((i + 1) / n) - y(i / n)) * (t * n - i);
+  };
+  const fits = (dy, lift) => {
+    for (let k = 0; k <= 40; k++) if (footAt(dy, lift, k / 40) - a.h + 2 < KEEP.y + 2) return false;
+    for (const b of doors) for (let x = b.l - HALF; x <= b.r + HALF; x += 2) {
+      const t = (x - a.x) / (x1 - a.x);
+      if (t > 0 && t < 1 && footAt(dy, lift, t) > b.t - 6) return false;
+    }
+    return true;
+  };
+  for (const dy of [100, 50, 0, -30, -60]) for (let lift = 90; lift <= 200; lift += 10) if (fits(dy, lift)) return C.jump(a, x1, a.y + dy, lift);
+  for (const dy of [0, -30, -60]) for (let lift = 80; lift >= 30; lift -= 10) if (fits(dy, lift)) return C.jump(a, x1, a.y + dy, lift);
+  return C.exit(a, d);
 }
 async function cardVisits(X, d) {
   const { run, P, S, ms } = X;
@@ -406,9 +443,11 @@ async function cardVisits(X, d) {
     }
     const last = stops[stops.length - 1].line.side;
     const out = [...order].sort((m, n) => (n.a.x - m.a.x) * last);
+    // the doorways passed on the way off (all but the last), as boxes on the screen
+    const pass = stops.slice(0, -1).map(({ s }) => ({ l: s.x0, r: s.x0 + w, t: s.y0 }));
     await Promise.all(out.map(async (m, i) => {
       if (i) await $(C.wait(450 * i));
-      await $(C.exit(m.a, last));
+      await $(exitOver(C, m.a, last, pass));
       return true;
     }));
   });

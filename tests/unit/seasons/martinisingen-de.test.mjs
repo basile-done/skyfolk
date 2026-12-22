@@ -33,7 +33,6 @@ describe("Martinisingen on the calendar", () => {
 describe("the story", () => {
   test("small hours: the cat; dusk and evening: the doors; other times: nothing", () => {
     assert.deepEqual(CELLS.map(([phase, rising]) => I.plan(ctx({ phase, rising })).scene), ["sleep", "none", "none", "none", "doors", "doors"]);
-    assert.equal(I.plan(ctx({ phase: "night", rising: null })).visit, "evening");
   });
   test("bags: empty at dusk, begun in the evening, never emptied by a later look, two at most", () => {
     assert.equal(I.plan(ctx()).fill, 0);
@@ -54,6 +53,8 @@ describe("the story", () => {
     assert.equal(p({ phase: "night", rising: true }).stroll, true);
     assert.equal(p({ phase: "night", rising: true, family: "rain", condition: "rainy" }).stroll, false);
     assert.equal(p({ band: "hot" }).door, 1);
+    assert.equal(p({ band: "warm" }).door, 1);
+    assert.equal(p({}).door, 0);
     assert.ok(p({ family: "fog", condition: "fog" }).halo > p({}).halo);
   });
   test("by a door at either end or the middle of a card the children stand beside it, apart, on the card", () => {
@@ -73,11 +74,13 @@ describe("the story", () => {
 });
 
 describe("the sprites", () => {
-  test("the lit beet has a face the unlit one has not; no teeth or brows: two eyes and a smile only", () => {
+  test("the lit beet has a face the unlit one has not: two round eyes and a small smile, no teeth or brows", () => {
     const [dark, lit] = I.BEET;
     const face = (rows) => rows.flatMap((r, y) => [...r].map((c, x) => (c === "A" ? `${x},${y}` : null))).filter(Boolean);
     assert.equal(face(dark).length, 0);
-    assert.deepEqual(face(lit).sort(), ["2,6", "3,6", "6,6", "7,6", "2,8", "7,8", "3,9", "4,9", "5,9", "6,9"].sort());
+    // each eye a 2 × 2 block; the smile two corners and a 2-px bottom, narrower than the eyes' span
+    const eyes = ["2,6", "3,6", "2,7", "3,7", "6,6", "7,6", "6,7", "7,7"], smile = ["3,9", "6,9", "4,10", "5,10"];
+    assert.deepEqual(face(lit).sort(), [...eyes, ...smile].sort());
   });
   test("every posed frame is in the child's sheet", () => {
     for (const f of Object.values(I.KF)) assert.ok(f < I.KID.length, `${f}`);
