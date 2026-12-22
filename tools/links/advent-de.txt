@@ -1,0 +1,10 @@
+First Sunday, morning: the one candle lit, then a door opened | advent-de:day,cloudy,morning,rising,2,2028-12-03
+Fourth Sunday, evening: three flames, then the fourth | advent-de:day,clear-night,night,rising:0,0,2027-12-19
+Second Sunday, small hours: one flame, the grown-up alone lights the second | advent-de:day,clear-night,night,rising,0,2027-12-05
+Third Sunday, dawn, snow outside the pane | advent-de:day,snowy,dawn,rising,-6,2027-12-12
+Third Sunday, afternoon, rain on the pane, no frost | advent-de:day,rainy,afternoon,7,2027-12-12
+Fourth Sunday, dusk, fog | advent-de:day,fog,dusk,rising:0,1,2027-12-19
+Second Sunday, morning, a storm | advent-de:day,lightning-rainy,morning,rising,5,2027-12-05
+First Sunday in November, morning: no door opens | advent-de:day,sunny,morning,rising,4,2027-11-28
+Third Sunday, afternoon, heat: the window open | advent-de:day,sunny,afternoon,34,2027-12-12
+Fourth Sunday, evening, freezing: frost, the child warms its hands | advent-de:day,clear-night,night,rising:0,-12,2027-12-19

@@ -1,0 +1,29 @@
+{
+  "id": "lambertusfest-de",
+  "summary": "The Lambertusfest is a children's lantern evening in Münster and the Münsterland on 17 September. Children hang lanterns in a pyramid of green branches, dance round it singing play songs, and end with the Low German farmer's song.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "17 September: the lantern evening",
+      "phases": { "small": "small", "dusk": "dusk", "night": "evening" }
+    }
+  ],
+  "scenes": {
+    "dusk": "A pointed pyramid dressed with green branches and late flowers stands on a card, and children dance round it in a ring, hand in hand. One child runs along another card calling the others out, and two children hang the last two lanterns. By tradition children call their friends out to join. Neighbourhoods and schools also sing on other evenings around the 17th.",
+    "evening": "All the lanterns are lit. A farmer in a blue smock and wooden shoes, a basket on his back, walks inside the ring and beckons, and a child follows him a few steps. Then he shares out apples, as at the end of the last song. Where the custom comes from is not known; one explanation is that craftsmen marked the evening from which they worked by lamplight.",
+    "small": "A scene of the show's own for the first hours of the 17th, before the evening: the dressed pyramid stands ready with no lanterns yet, and the farmer, alone, sees that all is in order, setting his basket down for a moment."
+  },
+  "weather": {
+    "rain": "Hoods go up, the lanterns wear little caps and at dusk the child who calls takes an umbrella.",
+    "storm": "Hoods go up, the ring holds tighter, leaning in with quicker, smaller steps, and the capped lanterns swing hard in among the branches.",
+    "snow": "Snow settles on the branches, on the children's heads and on the farmer's cap.",
+    "fog": "The lanterns' halos grow wide and soft.",
+    "freezing": "Scarves come out and breath shows in the cold.",
+    "cold": "The children wear scarves.",
+    "hot": "The dancers slow down and sweat a little."
+  },
+  "sources": [
+    { "publisher": "U.S. Army Garrison Benelux", "title": "Bits of the Benelux: Münsterland keeps historic traditions alive with Lambertusfest (7 September 2023)", "url": "https://www.army.mil/article/269716/bits_of_the_benelux_munsterland_keeps_historic_traditions_alive_with_lambertusfest" },
+    { "publisher": "Wikipedia (German)", "title": "Lambert von Lüttich (section Brauchtum)", "url": "https://de.wikipedia.org/wiki/Lambert_von_L%C3%BCttich" }
+  ]
+}

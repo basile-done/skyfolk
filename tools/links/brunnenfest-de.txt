@@ -1,0 +1,19 @@
+Saturday, small hours: bare fountains, water running, tubs of flowers; the neighbour sets an armful down | brunnenfest-de:day,clear-night,night,rising,13
+Saturday, dawn: two neighbours wind the green garland round the basin and the pillar | brunnenfest-de:day,sunny,dawn,rising,12
+Saturday, morning: flowers tied into the garland, a child holding blooms up | brunnenfest-de:day,sunny,morning,17
+Saturday, afternoon: the wreath goes on top, the small lamps are set along the rim | brunnenfest-de:day,partlycloudy,afternoon,21
+Saturday, dusk: the lamps come on one by one, then three musicians arrive and play | brunnenfest-de:day,sunny,dusk,18
+Saturday, evening: lit fountains, the musicians play at one and walk on to the next | brunnenfest-de:day,clear-night,night,rising:0,15
+Saturday, evening in rain: glass hoods on the lamps, the musicians under a stone gateway | brunnenfest-de:day,rainy,night,rising:0,14
+Saturday, evening in a storm: everyone hurries, ribbons blown | brunnenfest-de:day,lightning-rainy,night,rising:0,16
+Saturday, afternoon, heat: fuller water, hands cooled at the basin | brunnenfest-de:day,sunny,afternoon,hot,33
+Saturday, evening, snow: snow on the wreath, the rim and heads | brunnenfest-de:day,snowy,night,rising:0,-2
+Saturday, morning, snow: snow on the pillar's cap and the rim, a child with flowers | brunnenfest-de:day,snowy,morning,-2
+Saturday, dusk, fog: wider halos round the lamps | brunnenfest-de:day,fog,dusk,11
+Saturday, evening, freezing and windy: icicles, breath, ribbons leaning | brunnenfest-de:day,windy,night,rising:0,freezing,-6
+Sunday, small hours: lamps still lit, a musician with his case walks home | brunnenfest-de:after,clear-night,night,rising,13
+Sunday, dawn: the neighbour puts the lamps out one by one | brunnenfest-de:after,sunny,dawn,rising,12
+Sunday, morning: the neighbour waters the flowers, an old man looks | brunnenfest-de:after,sunny,morning,17
+Sunday, afternoon: visitors stop at one fountain and walk on to the next | brunnenfest-de:after,sunny,afternoon,22
+Sunday, dusk: a couple strolls from fountain to fountain, lamps unlit | brunnenfest-de:after,partlycloudy,dusk,18
+Sunday, evening: the neighbour and an old man look at the dressed fountain | brunnenfest-de:after,clear-night,night,rising:0,15

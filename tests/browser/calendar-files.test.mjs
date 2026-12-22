@@ -107,6 +107,7 @@ describe("calendar files: start-up", () => {
     assert.equal(await p.evaluate(() => sfTest.SHOW.run), null, "no window yet");
   }, base({ clock: "2026-12-25T12:00:00", wx: SNOWY, cfg: { shows: { everyday: { snowman: false } } } }));
 
+  // Martensmann (regional, 9 to 11 November) is switched off: only Martinstag is due.
   h.test("11 Nov, a card following Germany and the Netherlands: both files once; Martinstag, in both, is known and plays once", async (p) => {
     await until(p, () => sfTest.CALENDARS.facts.has("germany") && sfTest.CALENDARS.facts.has("netherlands"));
     assert.deepEqual(calendars(p).sort(), ["germany", "netherlands"]);
@@ -116,7 +117,7 @@ describe("calendar files: start-up", () => {
     assert.deepEqual(await run(p), { id: "martinstag-de", part: "day" });
     assert.equal(await p.evaluate(() => sfTest.SHOW.run.pick.turns), undefined, "it does not take turns with itself");
     assert.deepEqual(files(p).filter((f) => f.startsWith("show:") && !/^show:(snowman|fireflies)$/.test(f)), ["show:martinstag-de"], "one holiday file (and the everyday shows')");
-  }, base({ clock: "2026-11-11T12:00:00", cfg: { shows: { cultures: ["germany", "netherlands"] } } }));
+  }, base({ clock: "2026-11-11T12:00:00", cfg: { shows: { cultures: ["germany", "netherlands"], holidays: { "martensmann-de": false } } } }));
 });
 
 describe("calendar files: a show of another calendar", () => {

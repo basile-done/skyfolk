@@ -1,0 +1,12 @@
+small hours: a raft half built under a lamp, two at it, one passes with a plank | schwoermontag-de:day,clear-night,night,rising,16
+dawn: the raft finished, a spare ring, a pump, one passes with a barrel | schwoermontag-de:day,sunny,dawn,rising,15
+morning: a quiet crowd looks up at the empty balcony, a latecomer stops too | schwoermontag-de:day,sunny,morning,mild,20
+afternoon: rafts across the bottom of the screen, waving and splashing | schwoermontag-de:day,sunny,afternoon,mild,23
+afternoon, hot: swimmers between the rafts | schwoermontag-de:day,sunny,afternoon,34
+afternoon, rain: the rafts go anyway, drips and splashes, umbrellas on the bank | schwoermontag-de:day,rainy,afternoon,cool,16
+afternoon, storm: the river empty, the rafts on the bank, crews beside them | schwoermontag-de:day,lightning-rainy,afternoon,mild,19
+dusk: rafts pulled up wet, a towel, one passes with a paddle | schwoermontag-de:day,sunny,dusk,19
+evening: the raft dry, one sitting, a lamp, one passes with a ring | schwoermontag-de:day,clear-night,night,16
+morning, rain: umbrellas in front of the balcony | schwoermontag-de:day,rainy,morning,cool,15
+morning, snow: snow on heads | schwoermontag-de:day,snowy,morning,freezing,-6
+afternoon, fog: pale rafts on grey water | schwoermontag-de:day,fog,afternoon,cool,12

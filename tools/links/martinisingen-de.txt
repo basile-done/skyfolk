@@ -1,0 +1,11 @@
+Dusk: three children with their lanterns, one a beet, sing at a lit doorway | martinisingen-de:day,sunny,dusk,cool,8
+Evening: brighter lamps, the bags already filled a little | martinisingen-de:day,clear-night,night,rising:0,cool,6
+Small hours: the cat asleep beside the unlit beet at a dark door | martinisingen-de:day,clear-night,night,rising:1,cool,4
+Wind: a hand round each lantern, the glow steady | martinisingen-de:day,windy,dusk,cool,8
+Rain: umbrellas, lanterns held close | martinisingen-de:day,rainy,dusk,cool,8
+Storm: a quick visit | martinisingen-de:day,lightning-rainy,dusk,cool,9
+Snow: snow on heads and gables | martinisingen-de:day,snowy,dusk,freezing,-2
+Fog: wider halos | martinisingen-de:day,fog,dusk,cool,6
+Frost: breath and one slip | martinisingen-de:day,sunny,dusk,freezing,-4
+Heat: doors already ajar, sweat | martinisingen-de:day,sunny,dusk,hot,31
+Small hours in rain: the cat stays curled | martinisingen-de:day,rainy,night,rising:1,cool,5

@@ -1,0 +1,32 @@
+{
+  "id": "sommertagszug-de",
+  "summary": "The Sommertagszug is a children's parade of the old Electoral Palatinate, around Heidelberg, Mannheim, the Palatinate, Rheinhessen and the Bergstraße. On Laetare Sunday, three weeks before Easter, children carry decorated sticks with a pretzel on top, and a straw figure for Winter meets a green one for Summer.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Sommertag: Laetare Sunday",
+      "phases": { "small": "pretzel", "dawn": "winding", "morning": "topping", "afternoon": "parade", "dusk": "home", "night": "doorstep" }
+    }
+  ],
+  "scenes": {
+    "pretzel": "This hour is the show's own. A grown-up winds coloured paper round a stick by a lit door and sets a pretzel on its tip. The straw cone and the green cone stand by, quiet and still.",
+    "winding": "This hour is the show's own. A child winds coloured paper round a stick and puts a sweet pretzel and a blown egg on top. According to one account, children paste the paper on their sticks themselves. The two cones wait.",
+    "topping": "This hour is the show's own. Two children set sweet pretzels on their summer-day sticks, the Sommertagsstecken, and try a few steps with them held high. The straw cone and the green cone stand waiting.",
+    "parade": "A brass band walks ahead, here a drum, with a trumpet where there is room, and children follow with sticks wound in coloured paper and ribbons, a pretzel on each tip. With them go the Butzen: a straw cone for Winter and a fir cone for Summer, with someone inside. They dance, Summer wins, and Winter walks off. In one town a pretzel is handed out to the children; here the drummer tosses one to a child.",
+    "home": "This hour is the show's own. A child comes home and stands the stick by the door, its pretzel already bitten, then nibbles a piece. Only the green cone is still there: Summer has had the better of Winter.",
+    "doorstep": "This hour is the show's own. A child takes a last bite of pretzel beside the sticks by the door, where little but the ribbons and eggs is left, and waves good night to the green cone."
+  },
+  "weather": {
+    "rain": "In rain the walkers with sticks hold umbrellas and the straw and fir darken; in the afternoon parade the straw cone holds out longer. This is the show's own.",
+    "storm": "In a storm everyone hurries; in the afternoon parade wisps of straw blow off Winter and it gives ground late. This is the show's own.",
+    "snow": "In snow the cones carry white tips, and in the afternoon parade Winter holds out longer before it walks off. This is the show's own.",
+    "clear": "Under a clear sky Summer wins the afternoon parade's dance at once, unless the day is cold: then Winter holds out longer. This is the show's own.",
+    "freezing": "In the freezing cold Winter gives ground late in the afternoon parade. This is the show's own.",
+    "cold": "On a cold day Winter holds out longer in the afternoon parade before Summer wins. This is the show's own.",
+    "hot": "In the heat the walkers wear shades, and in the afternoon parade the cones pause for breath as they dance. This is the show's own."
+  },
+  "sources": [
+    { "publisher": "Wikipedia (German)", "title": "Sommertagszug", "url": "https://de.wikipedia.org/wiki/Sommertagszug" },
+    { "publisher": "Stadt Heidelberg", "title": "Heidelberg vertreibt den Winter: Sommertagszüge in den Stadtteilen (5 March 2026)", "url": "https://www.heidelberg.de/sommertagszuege2026" }
+  ]
+}

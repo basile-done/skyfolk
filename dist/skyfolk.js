@@ -73,38 +73,42 @@
  * Shows of this release, each in its own file next to this one
  * (skyfolk-show-<id>.js, loaded only when it is due; what each one plays is
  * on the first line of its code, "// <id>: …"):
- *   a-festa-pt, anul-nou-ro, april-fools-day-us, armindeni-ro,
+ *   a-festa-pt, advent-de, anul-nou-ro, april-fools-day-us, armindeni-ro,
  *   bevrijdingsdag-nl, biikebrennen-de, bloemencorso-bollenstreek-nl,
  *   bloemencorso-zundert-nl, boboteaza-ro, bonfires-on-the-levee-us, bozic-rs,
- *   caloianul-ro, caretos-pt, carnaval-nl, chandeleur-fr, christmas-us,
- *   craciun-ro, cucii-ro, dauwtrappen-nl, dia-da-espiga-pt, dierendag-nl,
- *   djurdjevdan-rs, dragobete-ro, driekoningen-nl, dyngus-day-us, easter-us,
- *   een-april-brielle-nl, erntedank-de, erster-mai-de, espirito-santo-pt,
- *   farolitos-us, fastnacht-day-us, fastnacht-de, festa-da-coca-pt,
+ *   brunnenfest-de, caloianul-ro, caretos-pt, carnaval-nl, chandeleur-fr,
+ *   christmas-us, craciun-ro, cucii-ro, dauwtrappen-nl, dia-da-espiga-pt,
+ *   dierendag-nl, djurdjevdan-rs, dragobete-ro, driekoningen-nl,
+ *   dyngus-day-us, easter-us, een-april-brielle-nl, erntedank-de,
+ *   erster-mai-de, espirito-santo-pt, farolitos-us, fastnacht-day-us,
+ *   fastnacht-de, festa-da-coca-pt, festzug-muenchen-de,
  *   fete-de-la-musique-fr, fireflies, florii-ro, fogaceiras-pt,
- *   friedensfest-de, fronleichnam-de, funkenfeuer-de, groundhog-day-us,
- *   guadalupe-us, halloween-us, hanukkah-us, ignat-ro, ijsheiligen-nl,
- *   independence-day-us, jour-de-l-an-fr, junii-brasovului-ro, karneval-de,
- *   kerst-nl, koningsdag-nl, labor-day-carnival-us, lazarelul-ro, lei-day-us,
- *   leidens-ontzet-nl, leonhardifahrt-de, luilak-nl, lunar-new-year-us,
- *   madeiro-pt, maias-pt, maine-maple-sunday-us, maios-pt, mardi-gras-us,
- *   mariae-himmelfahrt-de, martinstag-de, martisor-ro, maslenita-ro,
- *   midwinterhoorn-nl, mos-nicolae-ro, natal-pt, new-year-us, nicolinas-pt,
- *   nikolaus-de, nikoljdan-rs, noche-de-san-juan-us, noel-fr, nova-godina-rs,
- *   opt-martie-ro, osterbrunnen-de, ostern-de, osterraederlauf-de,
- *   oud-en-nieuw-nl, paasvuren-nl, pao-por-deus-pt, paparuda-ro, paques-fr,
- *   pascha-us, pascoa-pt, pasen-nl, passagem-de-ano-pt, passover-us, paste-ro,
- *   poisson-d-avril-fr, premier-mai-fr, prvi-maj-rs, purim-us,
- *   quatorze-juillet-fr, ramazanski-bajram-novi-pazar-rs, reis-pt,
- *   rosh-hashanah-us, rummelpottlaufen-de, rusalii-ro, sambra-oilor-ro,
- *   santo-amaro-pt, santo-antonio-pt, sanziene-ro, sao-joao-pt,
- *   sao-martinho-pt, senhora-da-agonia-pt, sf-andrei-ro, sf-ilie-ro,
+ *   friedensfest-de, fronleichnam-de, funkenfeuer-de, geissbock-de,
+ *   groundhog-day-us, guadalupe-us, halloween-us, hanukkah-us, ignat-ro,
+ *   ijsheiligen-nl, independence-day-us, jour-de-l-an-fr, junii-brasovului-ro,
+ *   karneval-de, kerst-nl, kirchweih-de, koningsdag-nl, labor-day-carnival-us,
+ *   lambertusfest-de, lazarelul-ro, lei-day-us, leidens-ontzet-nl,
+ *   leonhardifahrt-de, luilak-nl, lunar-new-year-us, madeiro-pt, maias-pt,
+ *   maine-maple-sunday-us, maios-pt, mardi-gras-us, mariae-himmelfahrt-de,
+ *   martensmann-de, martinisingen-de, martinstag-de, martisor-ro,
+ *   maslenita-ro, midwinterhoorn-nl, mos-nicolae-ro, natal-pt, new-year-us,
+ *   nicolinas-pt, nikolaus-de, nikoljdan-rs, noche-de-san-juan-us, noel-fr,
+ *   nova-godina-rs, opt-martie-ro, osterbrunnen-de, ostern-de,
+ *   osterraederlauf-de, oud-en-nieuw-nl, paasvuren-nl, pao-por-deus-pt,
+ *   paparuda-ro, paques-fr, pascha-us, pascoa-pt, pasen-nl,
+ *   passagem-de-ano-pt, passover-us, paste-ro, poisson-d-avril-fr,
+ *   premier-mai-fr, prvi-maj-rs, purim-us, quatorze-juillet-fr,
+ *   ramazanski-bajram-novi-pazar-rs, reis-pt, rosh-hashanah-us,
+ *   rummelpottlaufen-de, rusalii-ro, sambra-oilor-ro, santo-amaro-pt,
+ *   santo-antonio-pt, sanziene-ro, sao-joao-pt, sao-martinho-pt,
+ *   schwoermontag-de, senhora-da-agonia-pt, sf-andrei-ro, sf-ilie-ro,
  *   sf-maria-ro, siebenschlaefer-de, silvester-de, sinterklaas-nl, snowman,
- *   sretenje-rs, st-josephs-day-us, st-nicholas-day-us, st-patricks-day-us,
- *   sternsinger-de, sukkot-us, sveti-sava-rs, tanjaua-ro, thanksgiving-us,
- *   three-kings-day-us, unu-iunie-ro, valentines-day-us, vaskrs-rs,
- *   vatertag-de, vierdaagse-nl, vinte-e-cinco-de-abril-pt, vogelhochzeit-de,
- *   vrbica-rs, weihnachten-de, ziua-nationala-ro
+ *   sommertagszug-de, sretenje-rs, st-josephs-day-us, st-nicholas-day-us,
+ *   st-patricks-day-us, sternsinger-de, sukkot-us, sveti-sava-rs, tanjaua-ro,
+ *   thanksgiving-us, three-kings-day-us, unu-iunie-ro, valentines-day-us,
+ *   vaskrs-rs, vatertag-de, vierdaagse-nl, vinte-e-cinco-de-abril-pt,
+ *   vogelhochzeit-de, vrbica-rs, weihnachten-de, wolfauslassen-de,
+ *   ziua-nationala-ro
  * Things placed on cards (characters, decorations such as snow caps, things
  * that landed there) fade out while the page scrolls or a dialog is open and
  * come back re-measured once scrolling stops; a character on the cards hops
@@ -5224,7 +5228,7 @@ const helperUrl = (moduleUrl, family, attempt = 0) => showUrl(moduleUrl, null, a
 // The core names show and helper files use, handed to each as its toolkit.
 // The build writes the list (dev/build.mjs, namesUsed over every show and
 // helper file of the build).
-const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HELD_K, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, glowOver, grid, headroom, hl, hopOut, imgHtml, inkCost, innermost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puddlesOn, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotNeed, stamp, steadyGlowHtml, sweat, tint, turnReach, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
+const kit = () => ({ $, ARC, ARC_SLOPE, CALENDAR, CAPS, CLAY_JUG, CSS, DATE, DAY, DAY_PHASES, DECOR, FIREFLY, GLOW_PULSE, GLOW_R, HELD_K, ICONS, KEEP, KF, LOOKS, NAMES, PAL, PARTS, PIXEL_IMG, PLATFORM_ROOM, SEASONS, SF, SHOW, STOP, ShowRun, TURN, UMBRELLA, WILD, actorAt, actorNamed, arcFrames, basilPot, better, blank, blankCost, blankFirst, bob, boxesOf, breath, breather, byTop, cardPass, cast, castPass, cell, clearPath, defineSeason, dots, dropOnCards, evening, eyesOf, fadeFrame, fadeIn, fadeOut, firstBox, flyby, follow, footsteps, fr, frameEl, frameHtml, glowHtml, glowOver, grid, headroom, hl, hopOut, imgHtml, inkCost, innermost, keepChoice, keepClear, kit, lampsLit, lazyArt, line, mirror, nod, onActor, onCardEl, orthodoxEaster, out, ownCard, padTo, paint, particle, pen, perches, pickCard, pinOn, platforms, puddlesOn, puff, px, quietX, rise, route, rule, safe, seasonFor, setDecor, setFrame, settleIn, shadesAt, shadesOn, sharedArt, shown, skyFlash, skyLook, smallHours, snowTop, snowdrops, spotNeed, stamp, steadyGlowHtml, sweat, tint, turnReach, upperCards, wearFrame, westernEaster, wetOf, windOf, zoneBox });
 
 const LOADER = {
   RETRY: [60000, 5 * 60000, 15 * 60000], // the gap after the 1st, 2nd and 3rd failure; after the 4th: the next day

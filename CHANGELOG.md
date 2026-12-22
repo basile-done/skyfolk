@@ -51,6 +51,32 @@ More of the Germany calendar:
   cracked) and **Rummelpottlaufen** (Schleswig-Holstein and Lower Saxony;
   the evening of 31 December: masked children at the doors with the
   Rummelpott, singing for sweets).
+- **Advent** (the four Sundays before Christmas: one more candle lit on
+  the wreath each Sunday). Nationwide.
+- Regional, in spring and summer: **Sommertagszug** (the old Electoral
+  Palatinate, in Baden-Württemberg, Rhineland-Palatinate and Hesse;
+  Laetare Sunday: the sticks with a pretzel on top, the children's parade,
+  the straw Winter and the green Summer), **Geißbockversteigerung**
+  (Lambrecht and Deidesheim in Rhineland-Palatinate; Whit Tuesday: the
+  billy goat brought by the newest married couple, sold at auction from
+  the town hall stairway), **Brunnenfest** (Wunsiedel in Bavaria; the
+  Saturday before St John's Day and the Sunday: the fountains dressed with
+  flowers and lamps, lit at nightfall, the musicians' serenades) and
+  **Schwörmontag** (Ulm in Baden-Württemberg; the second-to-last Monday of
+  July: the morning of the oath, the Nabada of rafts down the Danube).
+- Regional, in autumn: **Lambertusfest** (Münster and the Münsterland in
+  North Rhine-Westphalia; the evening of 17 September: the lantern
+  pyramid, the ring dance, the farmer's apples), **Münchner Festzug**
+  (Munich in Bavaria; the Saturday after 15 September and the Sunday: the
+  horse teams and barrel wagons, then the costume parade) and
+  **Kirchweih** (Bavaria; the third Sunday of October, the day before and
+  the Monday: the tree raised, the dance round it, the fair buried).
+- Regional, in November: **Martensmann** (Schleswig-Holstein and
+  Mecklenburg-Vorpommern; 9 to 11 November: the barrel of red wine taken
+  by coach from Lübeck to Schwerin), **Martinisingen** (Lower Saxony and
+  Bremen; the evening of 10 November: lantern singing at the doors) and
+  **Wolfauslassen** (the Bavarian Forest in Bavaria; the evening of
+  10 November: the cowbells rung from house to house).
 - **Eisheilige** (11 to 15 May, and the 16th): the show of the Dutch
   IJsheiligen on the German dates. Nationwide.
 - Regional: **Kindertag** (1 June; the eastern states) and
@@ -64,7 +90,7 @@ More of the Germany calendar:
   once. If a calendar file is missing, that calendar's holidays do not
   play (one line in the browser console); the sky and the everyday shows
   carry on.
-- Manual install: sixteen new show files and nineteen about files
+- Manual install: twenty-seven new show files and thirty about files
   (`skyfolk-show-<id>.js` and `skyfolk-about-<id>.js`), and the seven new
   calendar files (`skyfolk-calendar-<calendar>.js`: france, germany,
   netherlands, portugal, romania, serbia, usa). Copy every `.js` file of

@@ -1,0 +1,49 @@
+{
+  "id": "brunnenfest-de",
+  "summary": "On the Saturday before St John's Day, the Upper Franconian town of Wunsiedel decorates its 35 or so fountains with flowers and lights, each cared for by its own fellowship. At nightfall they are lit and singers and musicians walk from fountain to fountain. Legend says the custom gives thanks for water that returned after a drought. The town's festival goes on on the Sunday.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Saturday, the fountains are dressed",
+      "phases": { "small": "bring", "dawn": "greens", "morning": "flowers", "afternoon": "lamps", "dusk": "lighting", "night": "serenade" }
+    },
+    {
+      "match": { "part": "after" },
+      "title": "Sunday, the dressed fountains",
+      "phases": { "small": "homeward", "dawn": "snuff", "morning": "fresh", "afternoon": "visit", "dusk": "evening-walk", "night": "quiet" },
+      "weather": {
+        "rain": "In rain the lamps keep their small glass hoods and people carry umbrellas.",
+        "storm": "In a storm everyone hurries; the hooded lamps and the water stay as they are.",
+        "exceptional": "In exceptional weather everyone hurries and the lamps wear glass hoods."
+      }
+    }
+  ],
+  "scenes": {
+    "bring": "A neighbour sets down an armful of flowers by a bare stone fountain and sprinkles water from the basin. The fellowships pick flowers and prepare their fountains beforehand; one source says so. The hour and the figure are the show's own.",
+    "greens": "Two neighbours wind a green garland round the basin and the pillar of the fountain while the water runs, and a third does the same at the second fountain. The fountains are decorated by fellowships of neighbours and others; the garland's design is the show's own.",
+    "flowers": "Neighbours and a child tie flowers into the garland, one more neighbour at the second fountain. Decorating the fountain with flowers is the heart of the custom; who does what here, and the child, are the show's own.",
+    "lamps": "A neighbour steps up to the pillar and the wreath goes on top; then a helper walks along the rim and sets small lamps one after another, still dark. The town dresses its fountains with flowers and lights; the kind of lamps and the plain wreath are the show's own.",
+    "lighting": "A neighbour walks along the basin and each small lamp comes on as her hand reaches it, and stays steady; another does the same at the second fountain. Three musicians arrive and play a short serenade. At nightfall Wunsiedel's fountains are lit and musicians play at them.",
+    "serenade": "Three musicians stand by a lit fountain and play, then walk on to the next and play again, or leave after the first where only one fountain fits. At nightfall singers and musicians walk from fountain to fountain. Which instruments they carry is the show's own.",
+    "homeward": "In the night after the serenades the lamps still glow; a musician with a cased guitar and a neighbour pause by the fountain and go home. This quiet moment is the show's own.",
+    "snuff": "As day comes a neighbour walks along the basin and puts out the small lamps one by one, another at the second fountain, and the fountains stay dressed. The town festival goes on on Sunday; this scene is the show's own.",
+    "fresh": "A neighbour waters the flowers from a can while an old man comes to look. The fountains stay dressed for the Sunday of the town festival; these two figures are the show's own.",
+    "visit": "Visitors stop at a dressed fountain, point at it and go on to the next. The festival continues on the Sunday; the visitors are the show's own.",
+    "evening-walk": "A couple strolls slowly from one dressed fountain to the next, the lamps dark. A quiet walk of the show's own.",
+    "quiet": "A neighbour and an old man look at the dressed fountain together, the lamps dark, and go. A quiet end of the show's own."
+  },
+  "weather": {
+    "rain": "In rain the lamps get small glass hoods, people carry umbrellas, and where it fits the musicians play under a stone gateway.",
+    "storm": "In a storm everyone hurries and the serenade is shorter; hooded lamps stay steady and the water keeps running.",
+    "exceptional": "In exceptional weather everyone hurries and plays more briefly; the lamps wear glass hoods.",
+    "snow": "In snow it settles on the top of the fountain, its rim and people's heads, and the water still runs.",
+    "fog": "In fog the lamps have wider halos and a soft glow goes with everyone.",
+    "freezing": "When it is freezing, small icicles hang from the rim and breath shows.",
+    "hot": "In heat the water runs fuller, hands are cooled at the basin and a child splashes. Legend tells of a hot summer when the fountains ran dry."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Wunsiedler Brunnenfest", "url": "https://de.wikipedia.org/wiki/Wunsiedler_Brunnenfest" },
+    { "publisher": "Bavarian State Ministry of Finance and for Regional Identity (Intangible Cultural Heritage Bavaria)", "title": "Wunsiedler Brunnenfest", "url": "https://www.ike.bayern.de/verzeichnis/000191/index.html" },
+    { "publisher": "German Commission for UNESCO", "title": "Wunsiedler Brunnenfest", "url": "https://www.unesco.de/staette/wunsiedler-brunnenfest/" }
+  ]
+}
