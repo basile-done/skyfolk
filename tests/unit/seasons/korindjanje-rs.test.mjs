@@ -1,0 +1,126 @@
+// Korinđanje: 6 January 2027 to 2031 and nothing on the days beside it, the
+// scene of every time of day (no children in the small hours), the bag that
+// only fills, the places beside a gate at the left end, the middle and the
+// right end of a card, the weather's plan and the sprite rules.
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { T, card } from "../env.mjs";
+
+const ID = "korindjanje-rs";
+const S = T.season(ID);
+const I = S.internals;
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
+const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
+const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "cool", phase: "dusk", rising: false, ...extra });
+const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
+const all = FAMILIES.flatMap((family) => BANDS.flatMap((band) => CELLS.map(([phase, rising]) => ctx({ family, band, phase, rising }))));
+
+describe("Korinđanje on the calendar", () => {
+  test("6 January 2027 to 2031, and nothing on the 5th or the 7th", () => {
+    for (let y = 2027; y <= 2031; y++) {
+      assert.equal(beat(y, 1, 5), null, `${y}`);
+      assert.deepEqual(beat(y, 1, 6), [ID, "day", 0], `${y}`);
+      assert.equal(beat(y, 1, 7), null, `${y}`);
+    }
+  });
+  test("the facts: Serbia, Vojvodina, no lead-up or afterglow, the day from the afternoon on", () => {
+    assert.deepEqual(S.date.how, ["fixed", 1, 6, 1, 6]);
+    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [0, 0]);
+    assert.deepEqual(S.parts.day.phases, ["afternoon", "dusk", "night"]);
+    assert.deepEqual(S.cultures, ["serbia"]);
+    assert.deepEqual(S.region, ["Vojvodina"]);
+    assert.equal(S.name, "Korinđanje");
+    assert.equal(S.since, "0.3.4");
+  });
+  test("seasonal_preview picks the day", () => {
+    const b = T.seasonFor(card({ seasonal_preview: `${ID}:day`, preview: { date: "2026-12-01" } }));
+    assert.deepEqual([b.id, b.part], [ID, "day"]);
+  });
+});
+
+describe("the story by time of day", () => {
+  test("a scene for the small hours, the afternoon, dusk and the evening; none at dawn or in the morning", () => {
+    assert.deepEqual(CELLS.map(([phase, rising]) => I.plan(ctx({ phase, rising })).scene), ["ready", null, null, "setout", "gate", "next"]);
+  });
+  test("no children in the small hours, in any weather", () => {
+    for (const c of all.filter((c) => c.phase === "night" && c.rising)) {
+      const p = I.plan(c);
+      assert.deepEqual([p.scene, p.kids], ["ready", 0]);
+    }
+    assert.equal(I.plan(ctx({ phase: "afternoon" })).kids, 4);
+  });
+  test("the bag only fills: from one time of day to the next, and never below what the date has seen", () => {
+    const seq = ["afternoon", "dusk", "night"].map((phase) => I.plan(ctx({ phase })));
+    assert.deepEqual(seq.map((p) => [p.from, p.to]), [[0, 1], [1, 2], [2, 3]]);
+    for (const phase of ["afternoon", "dusk", "night"]) for (let fill = 0; fill <= 3; fill++) {
+      const p = I.plan(ctx({ phase }), { fill });
+      assert.ok(p.from >= fill && p.to >= p.from && p.to <= 3, `${phase} ${fill}`);
+    }
+  });
+  test("home once seen stays seen in the evening", () => {
+    assert.equal(I.plan(ctx({ phase: "night" })).home, false);
+    assert.equal(I.plan(ctx({ phase: "night" }), { home: true }).home, true);
+    assert.equal(I.plan(ctx({ phase: "dusk" }), { home: true }).home, false);
+  });
+});
+
+describe("the places beside a gate", () => {
+  const card0 = { l: 20, r: 400 }, gw = 116;
+  test("at the left end, the middle and the right end: on the roomier side, facing the gate, clear of it and of each other", () => {
+    const want = [[26, 1, -1], [152, -1, 1], [278, -1, 1]]; // gate x, side, walking direction
+    for (const [gx, side, dir] of want) {
+      for (const gap of [30, 38]) {
+        const p = I.standing(card0.l, card0.r, gx, gw, gap);
+        assert.deepEqual([p.side, p.dir], [side, dir], `${gx}`);
+        assert.ok(p.xs.length >= 2, `${gx} ${gap}: ${p.xs.length}`);
+        for (let i = 0; i < p.xs.length; i++) {
+          const x = p.xs[i];
+          assert.ok(x + 14 <= gx || x - 14 >= gx + gw, `${gx}: ${x} stands on the gate`);
+          assert.ok(x + side * I.STEP >= card0.l && x + side * I.STEP <= card0.r, `${gx}: ${x} drops in off the card`);
+          if (i) assert.equal(Math.abs(x - p.xs[i - 1]), gap);
+        }
+      }
+    }
+  });
+  test("the narrowest card takes three; a wide one four", () => {
+    assert.equal(I.standing(0, I.MIN_W, I.MIN_W - 122, gw, 30).xs.length, 3);
+    assert.equal(I.standing(0, 370, 370 - 122, gw, 38).xs.length, 4);
+  });
+});
+
+describe("the weather", () => {
+  test("rain and storm: wider places and a shorter song", () => {
+    const dry = I.plan(ctx()), wet = I.plan(ctx({ family: "rain" }));
+    assert.ok(wet.gap > dry.gap && wet.song < dry.song && wet.wet);
+    assert.ok(I.plan(ctx({ family: "storm" })).hurry);
+  });
+  test("exceptional weather: one gate and a short song, the gifts still given", () => {
+    const p = I.plan(ctx({ family: "exceptional" }));
+    assert.equal(p.gates, 1);
+    assert.ok(p.song < I.plan(ctx()).song);
+    assert.equal(p.gifts.length, 4);
+  });
+  test("the window is lit at dusk and in fog, not on a clear afternoon or in the small hours", () => {
+    assert.ok(I.plan(ctx()).lit);
+    assert.ok(I.plan(ctx({ phase: "afternoon", family: "fog" })).lit);
+    assert.ok(!I.plan(ctx({ phase: "afternoon" })).lit);
+    assert.ok(!I.plan(ctx({ phase: "night", rising: true })).lit);
+  });
+  test("the gate is left open when warm; hands are rubbed in the cold", () => {
+    assert.deepEqual(BANDS.map((band) => I.plan(ctx({ band })).open), [false, false, false, false, true, true]);
+    assert.deepEqual(BANDS.map((band) => I.plan(ctx({ band })).cold), [true, true, false, false, false, false]);
+  });
+});
+
+describe("the pictures", () => {
+  test("every child has the same frames, and every pose the scene names exists", () => {
+    for (const frames of Object.values(I.BODY)) assert.ok(frames.length > Math.max(...Object.values(I.FR)));
+  });
+  test("four bags, eight gates, each different from the next", () => {
+    for (const [list, n] of [[I.BAG, 4], [I.GATE, 8]]) {
+      assert.equal(list.length, n);
+      assert.equal(new Set(list.map((f) => f.join("\n"))).size, n);
+    }
+  });
+});

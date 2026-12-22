@@ -1,0 +1,33 @@
+{
+  "id": "korindjanje-rs",
+  "summary": "Korinđanje is the Christmas Eve round of Vojvodina, best kept in Banat. At dusk on 6 January children, called korinđaši, go from door to door in small groups, sing short comic verses and wish the house a happy Christmas. They are given walnuts, dried plums, fruit and sweets.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "6 January: Badnji dan, Christmas Eve",
+      "phases": { "small": "ready", "dawn": null, "morning": null, "afternoon": "setout", "dusk": "gate", "night": "next" }
+    }
+  ],
+  "scenes": {
+    "ready": "A gate stands shut and a householder with a lantern puts walnuts into a bowl, then looks up at the sky. This quiet moment before the day is the show's own, not a custom: the round itself starts in the afternoon.",
+    "setout": "Children in winter clothes come to a gate with a cloth bag. It opens, they sing, a householder drops a few walnuts into the bag and they go on. The round goes from house to house, from about four in the afternoon until supper.",
+    "gate": "At the lit gate the children sing, shown as notes only, and hold out the bag. Walnuts, dried plums, an apple and a sweet go in. By one account the louder they sing, the more luck they bring to the house.",
+    "next": "The children sing at one more gate, then go to their own, set down the full bag, tip out a heap of walnuts and hop. Coming home with full bags is part of the custom; how the show draws the homecoming is its own."
+  },
+  "weather": {
+    "rain": "The children go round under umbrellas and sing a shorter song; by one account they used to go whatever the weather.",
+    "storm": "The children hurry and sing a short song; by one account they used to go whatever the weather.",
+    "snow": "Snow lies on the hats and the roofs, and the round goes on; by one account children used to go whatever the weather.",
+    "fog": "The window of the house is lit by day.",
+    "exceptional": "Only one gate stands, the children hurry and the song is short.",
+    "freezing": "Their breath shows and they rub their hands at the gate.",
+    "cold": "They rub their hands at the gate.",
+    "warm": "The gate is left open.",
+    "hot": "The gate is left open and the children wear sunglasses and walk more slowly."
+  },
+  "sources": [
+    { "publisher": "N1", "title": "Korinđanje: veseli, stari božićni običaj", "url": "https://n1info.rs/magazin/lifestyle/sta-je-korindjanje-veseli-stari-bozicni-obicaj-u-srbiji/" },
+    { "publisher": "Danas", "title": "Korinđanje, stari običaj za Badnje veče u Vojvodini", "url": "https://www.danas.rs/zivot/korindjanje-obicaj-u-vojvodini/" },
+    { "publisher": "BBC News na srpskom / 021.rs", "title": "Deda Mraz i Srbija", "url": "https://www.021.rs/story/BBC/262163/Deda-Mraz-i-Srbija-Od-Svetog-Nikole-i-Bozic-Bate-do-zarumenelog-deke-u-crvenom-kaputu.html" }
+  ]
+}

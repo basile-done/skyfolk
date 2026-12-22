@@ -1,0 +1,127 @@
+// Korinđanje on the mock dashboard: the small hours' shut gate, the
+// afternoon's visit, the song and the gifts at dusk, the evening's way home,
+// the weather, a phone and no cards. Scrolling, dialogs and teardown: the
+// conformance suites.
+import { describe } from "node:test";
+import assert from "node:assert/strict";
+import { harness, PHONE } from "../lib/browser.mjs";
+import { until, only } from "../lib/helpers.mjs";
+
+const h = harness();
+const ID = "korindjanje-rs";
+const cfg = (wx = {}, date = "2027-01-06") => ({ ...only(ID), seasonal_preview: `${ID}:day`, preview: { date, temperature: 5, ...wx } });
+const KIDS = ["bearer", "singerA", "singerB", "singerC"];
+const install = (p) => p.evaluate((kids) => {
+  window.__kids = kids;
+  window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].find((a) => {
+    const r = __rect(a);
+    return +getComputedStyle(a).opacity > 0.9 && r.left < innerWidth && r.right > 0 && r.top < innerHeight;
+  });
+  window.__frame = (el) => {
+    const img = el && (el.tagName === "IMG" ? el : el.querySelector("img"));
+    if (!img) return null;
+    const m = new DOMMatrixReadOnly(getComputedStyle(img).transform);
+    return Math.round(-m.m41 / img.parentElement.offsetWidth) || 0;
+  };
+  window.__gates = () => [...T.decor("gates"), ...document.querySelectorAll("#skyfolk-show [data-sf-stage-gate]")].map((b) => b.querySelector("[data-spot]"));
+  window.__look = (name, look) => __seen(name) && __seen(name).querySelector(`[data-look="${look}"]`);
+  window.__all = () => __kids.slice(0, 3).every((n) => __seen(n)) && [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].every((a) => __seen(a.dataset.sfActor));
+  // the children apart from each other and from every gate, by their boxes less the 2 px ring
+  window.__apart = () => {
+    const box = (el) => __rect(el), hit = (a, b) => a.left < b.right - 3 && b.left < a.right - 3 && a.top < b.bottom - 3 && b.top < a.bottom - 3;
+    const list = __kids.map(__seen).filter(Boolean).map(box);
+    return list.every((a, i) => list.every((b, j) => i === j || !hit(a, b)) && __gates().every((g) => !hit(a, box(g))));
+  };
+}, KIDS);
+const still = (p) => p.evaluate(() => new Promise((ok) => {
+  const at = () => __kids.map((n) => { const a = __seen(n); return a ? Math.round(__rect(a).left) : ""; }).join();
+  const was = at(); setTimeout(() => ok(was === at()), 250);
+}));
+
+describe("Korinđanje", () => {
+  h.test("the small hours: a shut gate, the householder with the lantern filling the bowl, no children", async (p) => {
+    await install(p);
+    await until(p, () => __gates().length >= 1, null, 15000);
+    await until(p, () => __frame(__gates()[0]) === 5, null, 15000);
+    await until(p, () => __frame(__gates()[0]) === 6, null, 15000);
+    await until(p, () => __frame(__gates()[0]) === 7, null, 20000);
+    assert.ok(await p.evaluate(() => document.querySelector("[data-lamp]")));
+    assert.equal(await p.evaluate(() => __kids.some((n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`))), false);
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
+
+  h.test("the afternoon: the children with a bag come to a gate, it opens, walnuts go in, and they go on", async (p) => {
+    await install(p);
+    await until(p, () => __all(), null, 30000);
+    assert.equal(await p.evaluate(() => __frame(__look("bearer", "bag"))), 0);
+    await until(p, () => __gates().some((g) => __frame(g) >= 1 && __frame(g) <= 4), null, 20000);
+    await until(p, () => document.querySelector("#skyfolk-show [data-sf-gift]"), null, 30000);
+    await until(p, () => __frame(__look("bearer", "bag")) === 1, null, 20000);
+    await until(p, () => !__kids.some((n) => __seen(n)), null, 30000);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon" }), timeout: 120000 });
+
+  h.test("dusk: the lit gate, notes of two colours and one size, the householder's hand out, the bag fuller; nobody overlaps", async (p) => {
+    await install(p);
+    await until(p, () => __all(), null, 30000);
+    await until(p, () => document.querySelector("[data-pane]"), null, 10000);
+    await until(p, () => document.querySelector("#skyfolk-show .sf-note"), null, 20000);
+    assert.equal(await p.evaluate(() => new Set([...document.querySelectorAll("#skyfolk-show .sf-note")].map((n) => n.offsetWidth + "x" + n.offsetHeight)).size), 1);
+    assert.equal(await still(p), true);
+    assert.equal(await p.evaluate(() => __apart()), true);
+    await until(p, () => __gates().some((g) => __frame(g) === 3), null, 30000);
+    await until(p, () => __frame(__look("bearer", "bag")) === 2, null, 30000);
+    await until(p, () => __gates().some((g) => __frame(g) === 4), null, 20000);
+  }, { mode: "window", cfg: cfg({ condition: "partlycloudy", phase: "dusk" }), timeout: 120000 });
+
+  h.test("the evening: a lantern, one more gate, then home with the full bag set down beside a heap of walnuts", async (p) => {
+    await install(p);
+    await until(p, () => __all(), null, 30000);
+    assert.ok(await p.evaluate(() => __look("singerA", "lantern")));
+    assert.equal(await p.evaluate(() => !!document.querySelector("#skyfolk-show [data-sf-heap]")), false);
+    await until(p, () => document.querySelector("#skyfolk-show [data-sf-heap]") && document.querySelector("#skyfolk-show [data-sf-homebag]"), null, 60000);
+    await until(p, () => __all() && !__look("bearer", "bag"), null, 10000);
+    const [bag, heap] = await p.evaluate(() => ["homebag", "heap"].map((k) => __rect(document.querySelector(`#skyfolk-show [data-sf-${k}]`))));
+    assert.ok(bag.right <= heap.left + 3 || heap.right <= bag.left + 3, "the heap beside the bag, not over it");
+    assert.equal(await p.evaluate(() => __apart()), true);
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
+
+  h.test("rain: an umbrella over every child", async (p) => {
+    await install(p);
+    await until(p, () => __all(), null, 30000);
+    assert.equal(await p.evaluate(() => __kids.filter(__seen).every((n) => !!__look(n, "umbrella"))), true);
+  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "dusk" }), timeout: 90000 });
+
+  h.test("snow: snow on every hat and on the gate's roofs", async (p) => {
+    await install(p);
+    await until(p, () => __all(), null, 30000);
+    assert.equal(await p.evaluate(() => __kids.filter(__seen).every((n) => !!__look(n, "snow"))), true);
+    assert.ok(await p.evaluate(() => document.querySelector("[data-snow]")));
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "dusk", temperature: -4, band: "freezing" }), timeout: 90000 });
+
+  h.test("the heat: the gate stands open and the children wear sunglasses", async (p) => {
+    await install(p);
+    await until(p, () => __gates().length && __gates().every((g) => __frame(g) === 1), null, 15000);
+    await until(p, () => __all(), null, 30000);
+    assert.ok(await p.evaluate(() => __look("singerB", "shades")));
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon", temperature: 33, band: "hot" }), timeout: 90000 });
+
+  h.test("a phone, in rain: every child beside the gate, none on it or on another", async (p) => {
+    await install(p);
+    await until(p, () => __all(), null, 40000);
+    await until(p, () => document.querySelector("#skyfolk-show .sf-note"), null, 20000);
+    assert.equal(await still(p), true);
+    assert.equal(await p.evaluate(() => __apart()), true);
+  }, { mode: "window", viewport: PHONE, cfg: cfg({ condition: "rainy", phase: "dusk" }), timeout: 90000 });
+
+  h.test("no cards: the gate stands on the bottom edge and the children stand apart before it", async (p) => {
+    await install(p);
+    await until(p, () => document.querySelector("#skyfolk-show [data-sf-stage-gate]"), null, 30000);
+    await until(p, () => __all() && __kids.filter(__seen).every((n) => Math.abs(__rect(__seen(n)).bottom - innerHeight) <= 4), null, 30000);
+    await until(p, () => document.querySelector("#skyfolk-show .sf-note"), null, 20000);
+    assert.equal(await p.evaluate(() => __apart()), true);
+    assert.equal(await p.evaluate(() => T.decor("gates").length), 0);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dusk" }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
+
+  h.test("on 6 January 2027 the show plays", async (p) => {
+    await until(p, () => sfTest.SHOW.run && sfTest.SHOW.run.ctx().season === "korindjanje-rs", null, 20000);
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-01-06", phase: "dusk", condition: "sunny", temperature: 3 } }, timeout: 60000 });
+});
