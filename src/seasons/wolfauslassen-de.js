@@ -174,7 +174,7 @@ function plan(ctx) {
     silence: wild ? 3000 : 4200, // ms the bells hang still
     before: f === "exceptional" ? 1200 : 2000, // ms of ringing before the door
     dull, markEvery: dull ? 3 : 2, // ticks between sound marks
-    windy: wind >= 2, drift: wind >= 2 ? 6 : 0, // the marks blow back past a row leaning into the wind
+    windy: wind >= 2, drift: wind >= 2 ? 6 : 0, // the wind holds the marks back: they drift less far ahead of the row
     drops: f === "rain" || f === "storm",
     warm: ctx.band === "warm",
     lit: scene === "round", night: ctx.phase === "night",
@@ -245,11 +245,11 @@ async function ringers(X) {
 const WHO = { hirte: { name: "hirte" }, ringers: { name: "ringers" } };
 function herdsman(X) {
   const { C, S, run, look } = X;
-  return C.actor(S.hirte, WHO.hirte.name, { speed: X.P.speed, cycle: 34000 / X.P.speed, dress: (el) => LOOKS.dress(run, el, look, { umbrella: [-12, 2], strips: { snow: S.hirteSnow, shades: S.hirteShades }, glow: 64, mouth: [6, 40], sweat: false }) });
+  return C.actor(S.hirte, WHO.hirte.name, { speed: X.P.speed, cycle: 34000 / X.P.speed, dress: (el) => LOOKS.dress(run, el, look, { umbrella: [-12, 2], strips: { snow: S.hirteSnow, shades: S.hirteShades }, glow: 64, mouth: [6, 30], sweat: false }) });
 }
 function pair(X, i) {
   const { C, S, run, look, P } = X, sp = S[`${P.windy ? "wind" : "pair"}${i % 2 ? "B" : "A"}`];
-  return C.actor(sp, WHO.ringers.name, { speed: P.speed, cycle: 34000 / P.speed, dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.pairSnow }, glow: 64, mouth: [20, 16], sweat: false }) });
+  return C.actor(sp, WHO.ringers.name, { speed: P.speed, cycle: 34000 / P.speed, dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.pairSnow }, glow: 64, mouth: [8, 18], sweat: false }) });
 }
 // A walk to x on the one clock of the steps (X.t0): whoever walks, whenever
 // they set off, shows the same walk frame at the same moment, so the bells
@@ -290,7 +290,7 @@ async function round(X) {
   const clock = ringers(X);
   // in: the herdsman first, the pairs one after another
   const come = async (m, x, i) => {
-    await $(C.wait((i * 80000) / P.speed));
+    await $(C.wait(i * (80000 / P.speed + 350))); // 80 px of walking and the drop-in, so no pair drops onto the one in front
     m.in = true;
     await arrive(X, m.a, x, d);
     m.there = true;
@@ -375,43 +375,47 @@ async function play(run, ctx) {
   const max = Math.min(P.pairs, innerWidth < 600 ? 2 : 3);
   const first = P.scene === "round" ? 1 : 0;
   let spot = null, deco = null, box = null, card = null;
-  // in the small hours the standing bells are part of the same picture as the house
+  // in the small hours the standing bells are part of the same picture as
+  // the house, on the side the herdsman comes from (hd: the way he walks in)
   const bellsW = solo ? S.bells.w + 4 : 0, w = house.w + bellsW;
-  const houseX = side > 0 ? bellsW : 0, bellsX = side > 0 ? 0 : house.w + 4;
-  const doorX = (fl) => houseX + (fl ? house.w - 37 : 37); // the lit door, for the glow
-  // the house on card c, where the core puts it → { c, deco, spot }, or null
-  const place = (c) => {
-    const dc = run.decorate({
-      ...BOX, at: side > 0 ? 0.92 : 0.08, w, h: house.h, pick: onCardEl(c.el), data: { f: first },
-      draw: (b) => {
-        b.el.innerHTML = (P.lit && P.night ? steadyGlowHtml(30, doorX(b.data.flip), house.h - 16, { opacity: 0.35 }) : "") + frameHtml(house, b.data.f, houseX, 0, { flip: b.data.flip })
-          + (solo ? frameHtml(S.bells, 0, bellsX, house.h - S.bells.h, { attrs: 'data-bells=""' }) : "");
-      },
-    });
-    const b0 = firstBox(dc), sp = b0 && layout({ l: c.l, r: c.r, L: b0.x, R: b0.x + b0.w, max, prefer: side, solo });
-    if (sp) return { c, deco: dc, spot: sp };
-    DECOR.retire(dc);
-    return null;
-  };
-  // the cards to try, widest need first, the one used last time after the
-  // others; the first that holds two pairs (one on a card too short for
-  // two) wins, else the one that holds the most
+  let hd = side;
+  const houseX = () => (hd > 0 ? bellsW : 0), bellsX = () => (hd > 0 ? 0 : house.w + 4);
+  const doorX = (fl) => houseX() + (fl ? house.w - 37 : 37); // the lit door, for the glow
+  const spec = (c) => ({ ...BOX, at: side > 0 ? 0.92 : 0.08, w, h: house.h, pick: onCardEl(c.el) });
+  const hold = (c, b) => b && layout({ l: c.l, r: c.r, L: b.x, R: b.x + b.w, max, prefer: side, solo });
+  // Every usable card is measured without drawing anything: zoneBox gives
+  // the house's box after the core's slide. The cards pickCard offers come
+  // first, the one used last time after the others, then every other card
+  // wide enough; the first that holds two pairs (one on a card too short for
+  // two) wins, else the one that holds the most. Only the winner is drawn.
   const cands = [];
   for (const n of NEEDS) for (const av of [st.last ? [st.last] : [], []]) { const c = pickAt(n, av); if (c && !cands.includes(c)) cands.push(c); }
+  const rest = all.filter((c) => !cands.includes(c) && pickCard([c], NEEDS[NEEDS.length - 1], o));
+  rest.sort((a, b) => (a.el === st.last) - (b.el === st.last));
   const want = solo ? 0 : Math.min(2, max);
   let best = null;
-  for (const c of cands) {
-    const t = place(c);
-    if (!t) continue;
-    if (!best || t.spot.pairs.length > best.spot.pairs.length) { if (best) DECOR.retire(best.deco); best = t; }
-    else DECOR.retire(t.deco);
-    if (best.spot.pairs.length >= want) break;
+  for (const c of [...cands, ...rest]) {
+    const sp = hold(c, zoneBox(spec(c), c));
+    if (sp && (!best || sp.pairs.length > best.spot.pairs.length)) best = { c, spot: sp };
+    if (best && best.spot.pairs.length >= want) break;
   }
   if (best) {
-    ({ c: card, deco, spot } = best);
-    st.last = card.el;
-    things.push(deco);
-    box = () => { const b = firstBox(deco); return { x: b.x + houseX, y: b.y, w: house.w, h: house.h }; };
+    hd = best.spot.d;
+    const dc = run.decorate({
+      ...spec(best.c), data: { f: first, flip: doorFlip(best.spot.d) },
+      draw: (b) => {
+        b.el.innerHTML = (P.lit && P.night ? steadyGlowHtml(30, doorX(b.data.flip), house.h - 16, { opacity: 0.35 }) : "") + frameHtml(house, b.data.f, houseX(), 0, { flip: b.data.flip })
+          + (solo ? frameHtml(S.bells, 0, bellsX(), house.h - S.bells.h, { attrs: 'data-bells=""' }) : "");
+      },
+    });
+    // where it really stands (another decoration on the card may have moved it)
+    const sp = hold(best.c, firstBox(dc));
+    if (sp) {
+      card = best.c; deco = dc; spot = sp; hd = sp.d;
+      st.last = card.el;
+      things.push(deco);
+      box = () => { const b = firstBox(deco); return { x: b.x + houseX(), y: b.y, w: house.w, h: house.h }; };
+    } else DECOR.retire(dc);
   }
   let fixed = null, pic = null; // pic: the house picture at the foot of the screen
   // the house (and bells) at the foot of the screen fade out over 500 ms,
@@ -422,14 +426,15 @@ async function play(run, ctx) {
     const hx = Math.round(side > 0 ? innerWidth - 40 - w : 40), y = innerHeight - 2;
     spot = layout({ l: -60, r: innerWidth + 60, L: hx, R: hx + w, max, prefer: side, solo });
     if (!spot) return run.sleep(1000);
+    hd = spot.d;
     spot.start = spot.d > 0 ? -40 : innerWidth + 40;
     const put = (sp, x) => { const el = frameEl(sp, 0, x, y - sp.h + 2, { attrs: 'data-haus=""' }); run.stage.appendChild(el); run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 }); return el; };
-    fixed = [put(house, hx + houseX)];
-    if (solo) fixed.push(put(S.bells, hx + bellsX));
+    fixed = [put(house, hx + houseX())];
+    if (solo) fixed.push(put(S.bells, hx + bellsX()));
     pic = fixed[0];
     setFrame(pic, house, first);
     run.atEnd(fadeFixed); // the window's end fades them too
-    box = () => ({ x: hx + houseX, y: y - house.h + 2, w: house.w, h: house.h });
+    box = () => ({ x: hx + houseX(), y: y - house.h + 2, w: house.w, h: house.h });
   }
   // the door faces the group, and the hand reaches out of it towards them
   const flip = doorFlip(spot.d);

@@ -1,8 +1,8 @@
-Dusk: the herdsman and the pairs come to the farmhouse ringing, the stick goes up, the coin is passed | wolfauslassen-de:day,sunny,dusk,3
-Night: the same with the window and door lit | wolfauslassen-de:day,clear-night,night,3
+Dusk: the herdsman and the pairs come to the farmhouse ringing, the stick goes up, the coin is passed | wolfauslassen-de:day,sunny,dusk,7
+Night: the same with the window and door lit | wolfauslassen-de:day,clear-night,night,7
 Night, rain: the herdsman under an umbrella, drops off the bells | wolfauslassen-de:day,rainy,night,6
 Night, snow: snow on heads and bells, paler marks | wolfauslassen-de:day,snowy,night,freezing,-3
-Dusk, fog: fewer grey marks | wolfauslassen-de:day,fog,dusk,4
+Dusk, fog: fewer grey marks | wolfauslassen-de:day,fog,dusk,7
 Dusk, windy: the row bent into the wind | wolfauslassen-de:day,windy,dusk,8
 Dusk, storm: two pairs, a hurry, a shorter silence | wolfauslassen-de:day,lightning-rainy,dusk,7
 Dusk, frost: breath, one slip | wolfauslassen-de:day,sunny,dusk,freezing,-6

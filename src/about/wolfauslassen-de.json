@@ -17,7 +17,9 @@
     "storm": "Two pairs hurry through, and the silence is shorter.",
     "snow": "Snow settles on heads and bells, and the sound marks are paler.",
     "fog": "The sound marks are few and grey.",
-    "freezing": "Breath hangs in the air."
+    "freezing": "Breath hangs in the air.",
+    "hot": "On a hot evening the herdsman wears sunglasses and the group walks more slowly.",
+    "warm": "On a warm evening a sash of the farmhouse window stands open."
   },
   "sources": [
     { "publisher": "Bayerisches Staatsministerium der Finanzen und für Heimat (Immaterielles Kulturerbe Bayern)", "title": "Wolfauslassen im Bayerischen Wald", "url": "https://www.ike.bayern.de/verzeichnis/001032/index.html" },

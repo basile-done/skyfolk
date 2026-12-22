@@ -28,6 +28,11 @@ const install = (p) => p.evaluate(() => {
     }
     return n;
   };
+  // the most farmhouse boxes seen at once while the herdsman is out (a box
+  // counts from 15 % opacity, its group's fade included)
+  const op = (e) => { let o = 1; for (let x = e; x && x !== document.body; x = x.parentElement) o *= +getComputedStyle(x).opacity; return o; };
+  window.__houses = 0;
+  setInterval(() => { if (__seen("hirte").length) window.__houses = Math.max(window.__houses, T.decor("haus").filter((b) => op(b) > 0.15).length); }, 50);
 });
 // the silence: the stick up (frame 6), the herdsman speaking (8) or reaching for the coin (9)
 const silent = () => { const a = __seen("hirte")[0]; return !!a && [6, 8, 9].includes(__frame(a)); };
@@ -44,29 +49,54 @@ describe("Wolfauslassen", () => {
     await until(p, () => __seen("hirte").length === 1 && __seen("ringers").length >= 2 && __marks() > 0, null, 20000);
     await until(p, () => __seen("ringers").filter((a) => __frame(a) <= 3).length >= 2, null, 20000);
     const steps = await walkSteps(p);
+    assert.ok(steps.some((s) => s.length >= 2), `never two pairs walking: ${JSON.stringify(steps)}`);
     assert.ok(steps.every((s) => s.every((f) => f === s[0])), `walking pairs on different frames: ${JSON.stringify(steps)}`);
     await until(p, silent, null, 30000);
-    await p.waitForTimeout(500);
-    const still = () => p.evaluate(() => ({ silent: (() => { const a = __seen("hirte")[0]; return !!a && [6, 8, 9].includes(__frame(a)); })(), marks: __marks(), frames: __seen("ringers").map(__frame), over: __overlaps() }));
-    const s1 = await still();
-    assert.equal(s1.marks, 0);
-    assert.ok(s1.frames.length >= 2 && s1.frames.every((f) => f === 7), JSON.stringify(s1.frames));
-    assert.equal(s1.over, 0, "nobody on the house or on another");
-    // later in the same silence: still no marks, the bells still hanging
-    await p.waitForTimeout(1500);
-    const s2 = await still();
-    assert.ok(s2.silent, "still the silence");
-    assert.equal(s2.marks, 0);
-    assert.ok(s2.frames.length >= 2 && s2.frames.every((f) => f === 7), JSON.stringify(s2.frames));
-    await until(p, () => __house() === 4, null, 15000);
+    // sampled through the whole silence until the stick comes down: no
+    // marks, the bells hanging, nobody on the house or on another (the
+    // first 250 ms are the marks' fade)
+    const quiet = await p.evaluate(async () => {
+      const out = [], t0 = performance.now();
+      for (;;) {
+        const a = __seen("hirte")[0];
+        if (!a || ![6, 8, 9].includes(__frame(a)) || performance.now() - t0 > 20000) break;
+        if (performance.now() - t0 > 250) out.push({ house: __house(), marks: __marks(), frames: __seen("ringers").map(__frame), over: __overlaps() });
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return { ms: performance.now() - t0, out };
+    });
+    assert.ok(quiet.ms > 1500, `the silence lasted ${quiet.ms} ms`);
+    for (const s of quiet.out) {
+      assert.equal(s.marks, 0);
+      assert.ok(s.frames.length >= 2 && s.frames.every((f) => f === 7), JSON.stringify(s.frames));
+      assert.equal(s.over, 0, "nobody on the house or on another");
+    }
+    assert.ok(quiet.out.some((s) => s.house === 4), "the coin at the door in the silence");
     await until(p, () => __marks() > 0 && __seen("ringers").some((a) => __frame(a) !== 7), null, 15000);
   }, { mode: "window", cfg: cfg(DUSK), timeout: 90000 });
+
+  h.test("only the farmhouse the scene uses is ever drawn: never two at once, over two sequences", async (p) => {
+    await install(p);
+    await until(p, () => __seen("hirte").length === 1, null, 20000);
+    await until(p, () => !__seen("hirte").length, null, 40000);
+    await until(p, () => __seen("hirte").length === 1, null, 20000);
+    await until(p, silent, null, 30000);
+    assert.equal(await p.evaluate(() => window.__houses), 1);
+  }, { mode: "window", cfg: cfg(DUSK), timeout: 120000 });
 
   h.test("the small hours: the dark house, the bells standing beside it, the herdsman alone, no ringing", async (p) => {
     await install(p);
     await until(p, () => __house() === 0 && !!T.decor("haus")[0].querySelector("[data-bells]") && __seen("hirte").length === 1, null, 20000);
-    await p.waitForTimeout(2500);
-    assert.deepEqual(await p.evaluate(() => [__seen("ringers").length, __marks(), __overlaps()]), [0, 0, 0]);
+    // sampled until the herdsman has gone again: never a ringer or a mark
+    const seen = await p.evaluate(async () => {
+      const out = new Set(), t0 = performance.now();
+      while (__seen("hirte").length && performance.now() - t0 < 30000) {
+        out.add(JSON.stringify([__seen("ringers").length, __marks(), __overlaps()]));
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return [...out];
+    });
+    assert.deepEqual(seen, ["[0,0,0]"]);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 60000 });
 
   h.test("a phone: the herdsman and at least one pair beside the house, apart", async (p) => {
