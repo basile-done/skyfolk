@@ -115,6 +115,15 @@ describe("St. Urho's Day: nobody is touched", () => {
       }
     }
   });
+  test("on the bottom edge the whole shout fits a phone, and keeps to the middle of a wide screen", () => {
+    for (const vw of [320, 390, 1280]) for (const side of [1, -1]) {
+      const e = I.edgeStage(vw), r = I.shoutAt(e, side > 0 ? e.l + 46 : e.r - 46, 72, 2);
+      assert.ok(e.l >= 0 && e.r <= vw && Math.abs(e.l + e.r - vw) <= 1, `${vw}: ${e.l} to ${e.r}`);
+      assert.equal(r.d, side);
+      assert.equal(r.hoppers.length, 2);
+      for (const x of [r.man, ...r.hoppers]) assert.ok(x > e.l && x < e.r, `${vw}: ${x}`);
+    }
+  });
   test("the pitchfork stands upright in every frame", () => {
     for (const [i, f] of [...I.URHO, ...I.URHO_WET].entries()) {
       const x = I.FORK_X;

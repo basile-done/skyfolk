@@ -7,13 +7,16 @@
 //
 // The scene of a sequence comes from sceneOf(ctx); a cell with two scenes
 // takes turns, from the first in each window:
-//   small hours, evening  peek: a grasshopper hops off, turns at the edge of
-//                         the card, looks back at the scarf, hops away
+//   small hours, evening  peek: a grasshopper hops off, turns, looks back at
+//                         the scarf, hops away off the end of the card
 //   dawn                  vine: an early riser stops by the vine
 //   morning               colours, shout
 //   afternoon             parade, shout
 //   dusk                  soup, shout
-// The vine stands from dawn to dusk. Weather (all the show's own): snow lying
+// The vine stands from dawn to dusk. Where no card is wide enough for a
+// scene (narrow columns, no cards), its thing (the vine, the table, the peg)
+// stands on the bottom edge of the screen for the scene, the figures with it,
+// and the parade goes along that edge. Weather (all the show's own): snow lying
 // (snow, the freezing band) → hop-marks where grasshoppers take off
 // and land; a thaw (rain, storm, wet ground, the mild band) → splashes; wind
 // → scarves stream and the shout carries further; sunny or partly cloudy and
@@ -184,7 +187,7 @@ const WEAR = {
 // Who wears what: purple and green together on each.
 const OUTFITS = [["scarfP", "hatG"], ["scarfG", "hatP"], ["jacketP", "scarfG", "hatG"]];
 
-// A child beating a pot with a spoon, 11 × 15, facing right: a purple knit
+// A child beating a pot with a spoon, 13 × 16, facing right: a purple knit
 // hat, a Nile green coat. Walk 0-3 (the spoon up and down), jump 4, slip 5,
 // stand 6. wet: the pot hangs on a strap, the back hand is for the umbrella.
 function kidFrame(f, wet = false) {
@@ -260,7 +263,7 @@ function tableFrame() {
   H(0, 47, 7, "C"); H(0, 47, 8, "n"); H(0, 47, 9, "n"); H(0, 47, 10, "P"); for (let x = 1; x < 47; x += 3) P(x, 10, "G");
   for (const x of [3, 4, 43, 44]) V(x, 11, 15, "b");
   for (const x of BOWLS) {
-    H(x, x + 7, 3, "Z"); P(x + 2, 3, "n"); P(x + 5, 3, "l");
+    H(x + 1, x + 6, 2, "Z"); H(x, x + 7, 3, "Z"); P(x, 3, "g"); P(x + 7, 3, "g"); P(x + 2, 2, "n"); P(x + 5, 2, "X"); P(x + 3, 3, "l"); P(x + 5, 3, "n");
     H(x, x + 7, 4, "g"); H(x + 1, x + 6, 5, "g"); H(x + 2, x + 5, 6, "q");
   }
   // three rounds of flat bread to a pile, wider than they are high
@@ -383,9 +386,23 @@ const spot = (run, key, id, need, spec) => {
   }));
 };
 const vineOn = (run) => spot(run, "urVine", "vine", 230, { art: "vine", room: sprites().urho.h, frame: vineFrameOf, keep: (c) => VINE_PHASES.includes(c.phase) });
-const townOn = (run) => spot(run, "urTown", "town", 130, { art: "town", frame: (c) => (snowLies(c) ? 1 : 0), keep: (c) => c.phase === "dawn" });
+const townOn = (run) => spot(run, "urTown", "town", 100, { art: "town", frame: (c) => (snowLies(c) ? 1 : 0), keep: (c) => c.phase === "dawn" });
 const tableOn = (run) => spot(run, "urTable", "table", 210, { art: "table", zone: "centre-top", keep: (c) => c.phase === "dusk" });
 const pegOn = (run) => spot(run, "urPeg", "peg", 200, { art: "peg", frame: pegFrameOf, lamp: true, keep: (c) => c.phase === "night" });
+
+// ---- where no card can hold a scene
+// The part of the screen's bottom edge a scene plays on, as a card's { l, r }:
+// all of a phone's width, the middle of a wider screen.
+const edgeStage = (vw = innerWidth) => { const w = Math.min(vw, 460), l = Math.round((vw - w) / 2); return { l, r: l + w }; };
+// The scene's thing (vine, table, peg) at x on the bottom edge for as long as
+// the scene lasts: an actor of it, faded in; propOff fades it out.
+async function propOn(X, C, art, x, frame = 0) {
+  const sp = X.S[art], a = C.actor(sp, art);
+  if (art === "peg") X.run.glow(a.el, 56, sp.w * 0.75, sp.h * 0.3);
+  await routeStepIn({ C }, a, x, 1, 600, edgeLeg().y, frame);
+  return a;
+}
+const propOff = (C, a) => $(C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 600));
 
 // ---- the cast
 const FOLK = { name: "townsperson" };
@@ -399,7 +416,8 @@ function person(X, C, kind, name, o = {}) {
     speed: (o.speed || 62) * k, cycle: (o.cycle || 520) / k,
     dress: (el) => {
       for (const item of o.wear || []) run.wear(el, S[wearOf(item, X.ctx)], null, null, wearOf(item, X.ctx));
-      LOOKS.dress(run, el, look, { umbrella: UMBRELLA_AT[kind], strips: { snow: S[`${kind}Snow`] }, glow: 70, mouth: HEADS[kind] });
+      // no glow behind the hero: nothing round him that could pass for a halo
+      LOOKS.dress(run, el, look, { umbrella: UMBRELLA_AT[kind], strips: { snow: S[`${kind}Snow`] }, glow: kind === "urho" ? 0 : 70, mouth: HEADS[kind] });
     },
   });
 }
@@ -430,6 +448,26 @@ function ring(X, x, y, d) {
   X.bits.add(el);
   run.fx(el, [at(14, 1), { ...at(14 + (far - 14) * 0.75, 1), offset: 0.75 }, at(far, 0)], { duration: RING_MS, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
+// A grasshopper goes: short hops to the end of its card (end: the last x it
+// lands on; at most five, longer on a wide card), then one leap off it, faded
+// out in the air beside it.
+const HOP = 36;
+async function hopOff(X, C, h, L, d, end) {
+  const hop = Math.max(HOP, Math.abs(end - h.x) / 5);
+  for (let k = 0; k < 5; k++) {
+    C.pose(h, 1, d);
+    await $(C.wait(90));
+    const to = h.x + d * hop;
+    if ((end - to) * d < -0.5) break;
+    trace(X, h.x, L.y);
+    await $(C.jump(h, to, L.y, 22, LEAP, 290));
+    trace(X, to, L.y);
+  }
+  trace(X, h.x, L.y);
+  C.pose(h, LEAP, d);
+  const off = { x: end + d * 74, y: L.y + 34 };
+  await $(C.move(h.el, arcFrames(h, off, 52, (x, y) => ({ ...C.at(h, x, y), opacity: Math.min(1, Math.max(0, (off.x - x) * d) / 26) })), 640));
+}
 // A cast scene: o as castPass takes it; the show's bits (marks, rings) go on a halt.
 const scene = (X, o, script) => castPass(X.run, { side: X.side, stand: SIT, halt: () => { for (const el of X.bits) el.remove(); X.bits.clear(); }, ...o }, script);
 
@@ -437,14 +475,14 @@ const scene = (X, o, script) => castPass(X.run, { side: X.side, stand: SIT, halt
 // The tale: the grasshoppers gather before the grapes; the man lands beside the
 // vine, looks at the grapes, turns, plants his pitchfork and shouts until the
 // last of them has hopped off the card, the farthest first, none touched.
-const HOP = 36;
 async function shout(X) {
   const { run, S } = X, d0 = X.side, vine = vineOn(run), box = vine && firstBox(vine);
   const card = box && DECOR.forPass(run.owner).find((c) => c.el === box.card.el && c.room >= S.urho.h);
   const n = innerWidth < 600 ? 2 : 3;
-  const at = card ? shoutAt(card, box.x + S.vine.w / 2, S.vine.w, n) : { d: d0, man: innerWidth / 2 - d0 * 90, hoppers: Array.from({ length: n }, (_, i) => innerWidth / 2 - d0 * 90 + d0 * (MIN_GAP + i * STEP)) };
+  const on = card || edgeStage(), vx = card ? box.x + S.vine.w / 2 : d0 > 0 ? on.l + S.vine.w / 2 + 10 : on.r - S.vine.w / 2 - 10, at = shoutAt(on, vx, S.vine.w, n);
   const d = at.d, L = card ? cardLeg(card, d, 16) : edgeLeg(d);
   await scene(X, { legs: card ? [L] : null }, async (C) => {
+    const prop = card ? null : await propOn(X, C, "vine", vx, vineFrameOf(X.ctx));
     const hoppers = at.hoppers.map(() => hopperActor(X, C));
     const landed = hoppers.map((h, i) => C.wait(i * 280).then((ok) => ok && enter(C, h, L, at.hoppers[i], -d)).then((ok) => { if (ok) { C.pose(h, SIT, -d); trace(X, at.hoppers[i], L.y); } return ok; }));
     for (const p of landed) await $(p);
@@ -463,25 +501,13 @@ async function shout(X) {
     puff(run, man.x + d * 18, man.y - 2, { n: 5, spread: 12, colour: "#c99a63" });
     await $(C.wait(650));
     const mouth = () => [man.x + d * MOUTH_AT[0], man.y - man.h + MOUTH_AT[1]];
-    // each starts up, then hurries off in short hops and one long leap off the card's end
-    const far = at.hoppers.length - 1, edge = L.c && (d > 0 ? L.c.r - 12 : L.c.l + 12);
+    // each starts up, then hurries off
+    const far = at.hoppers.length - 1, edge = d > 0 ? on.r - 12 : on.l + 12;
     let left = 0;
     const flee = async (h, i) => {
       await $(C.wait(450 + (far - i) * 420));
       await $(C.jump(h, h.x, L.y, 14, LEAP, 240));
-      for (let k = 0; k < 5; k++) {
-        C.pose(h, 1, d);
-        await $(C.wait(90));
-        const to = h.x + d * HOP;
-        if (edge != null ? (edge - to) * d < 0 : k > 2) break;
-        trace(X, h.x, L.y);
-        await $(C.jump(h, to, L.y, 22, LEAP, 290));
-        trace(X, to, L.y);
-      }
-      trace(X, h.x, L.y);
-      C.pose(h, LEAP, d);
-      const end = { x: (edge != null ? edge : h.x) + d * 74, y: L.y + 34 };
-      await $(C.move(h.el, arcFrames(h, end, 52, (x, y) => ({ ...C.at(h, x, y), opacity: Math.min(1, Math.max(0, (end.x - x) * d) / 26) })), 640));
+      await hopOff(X, C, h, L, d, edge);
       left++;
     };
     // the shout: the mouth wide open, arc after arc, until they are gone
@@ -499,6 +525,7 @@ async function shout(X) {
     await $(C.wait(800));
     // off the way they went: a few steps from the vine and a hop down
     await $(routeStepOut({ C, L }, man, d, 34));
+    if (prop) await propOff(C, prop);
   });
 }
 // Morning: in their winter clothes, they put on purple and green.
@@ -517,6 +544,8 @@ async function colours(X) {
           const item = m.items[i];
           if (!item) continue;
           C.wear(m.a, S[wearOf(item, ctx)], wearOf(item, ctx));
+          const snow = m.a.el.querySelector('[data-look="snow"]');
+          if (snow) snow.parentNode.appendChild(snow); // it lies on the hat, not under it
           bob(run, m.a, [0, -6, 0], 320);
           puff(run, m.a.x, m.a.y - m.a.h + 14, { n: 4, spread: 12, colour: item.includes("P") ? "#b98be6" : "#a6dc8e" });
           if (!(await C.wait(380))) return false;
@@ -532,24 +561,27 @@ async function vineScene(X) {
   const { run, S } = X, vine = vineOn(run);
   townOn(run);
   const box = vine && firstBox(vine), to = box && routeToCard(run, box.card.el, X.side, { room: 48 });
-  await scene(X, { legs: to ? to.legs : undefined }, async (C, legs) => {
+  await scene(X, { legs: to ? to.legs : null }, async (C, legs) => {
     const R = legs || [edgeLeg(X.side)], k = to ? to.k : 0, L = R[k], d = legDir(L);
-    const x = to ? onLeg(L, box.x + S.vine.w / 2 - d * (S.vine.w / 2 + 8)) : innerWidth / 2;
+    const vx = to ? box.x + S.vine.w / 2 : innerWidth / 2, x = onLeg(L, vx - d * (S.vine.w / 2 + 8));
+    const prop = to ? null : await propOn(X, C, "vine", vx, vineFrameOf(X.ctx));
     const M = [{ a: person(X, C, "adult", FOLK.name, { wear: OUTFITS[0], speed: 48 }) }];
     await groupPass(C, legs, M, { side: X.side, stand: SIT, stops: [{ leg: k, x, action: async () => {
       if (!(await C.wait(2200))) return false;
       bob(run, M[0].a, [0, -4, 0], 380);
       return C.hold([[M[0].a, CHEER]], 800);
     } }] });
+    if (prop) await propOff(C, prop);
   });
 }
 // The parade: a truck in purple and green, the giant grasshopper on its
 // trolley and children beating pots, along one card, over almost at once.
+const PARADE_W = 160; // px a card needs; narrower: along the bottom edge
 async function parade(X) {
   const { run, S, look } = X, phone = innerWidth < 600;
-  const need = S.float.h, cards = DECOR.forPass(run.owner).filter((c) => c.room >= need);
-  // not the vine's card while there is another wide enough
-  const vine = propLive(run.urVine) && run.urVine.data.el, others = cards.filter((c) => c.el !== vine && c.width >= 160);
+  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= S.float.h && c.width >= PARADE_W);
+  // not the vine's card while there is another
+  const vine = propLive(run.urVine) && run.urVine.data.el, others = cards.filter((c) => c.el !== vine);
   const card = blankFirst((others.length ? others : cards).sort((a, b) => b.width - a.width || a.top - b.top), { w: S.float.w, up: S.float.h })[0];
   const L = card ? cardLeg(card, X.side, 14) : edgeLeg(X.side, 40), d = legDir(L), k = look.hurry ? LOOKS.HURRY : 1;
   await scene(X, { legs: card ? [L] : null }, async (C) => {
@@ -572,16 +604,17 @@ async function parade(X) {
 // Dusk: in the hall, bowls of pale fish soup and flat bread on a long table.
 async function soup(X) {
   const { run, S } = X, table = tableOn(run), box = table && firstBox(table), to = box && routeToCard(run, box.card.el, X.side, { room: 48 });
-  const st = { on: true };
-  if (box) (async () => {
+  const st = { on: true, prop: null };
+  (async () => {
     while (st.on) {
-      const b = firstBox(table);
+      const b = to ? firstBox(table) : st.prop;
       if (b) rise(run, b.el, S.steam, (BOWLS[Math.floor(Math.random() * 3)] + 5) * 2, 8, { up: 16, ms: 1500, clear: true });
       if (!(await run.sleep(550))) return;
     }
   })();
-  await scene(X, { legs: to ? to.legs : undefined }, async (C, legs) => {
+  await scene(X, { legs: to ? to.legs : null }, async (C, legs) => {
     const R = legs || [edgeLeg(X.side)], k = to ? to.k : 0, L = R[k], d = legDir(L);
+    if (!to) st.prop = await propOn(X, C, "table", innerWidth / 2);
     const M = OUTFITS.slice(0, innerWidth < 600 ? 2 : 3).map((wear) => ({ a: person(X, C, "adult", FOLK.name, { wear }) }));
     // one at each end of the table and a third beyond the far end
     const left = to ? box.x - 14 : innerWidth / 2 - 62, right = to ? box.x + S.table.w + 14 : innerWidth / 2 + 62;
@@ -596,19 +629,20 @@ async function soup(X) {
       }
       return true;
     } }] });
+    if (st.prop) await propOff(C, st.prop);
   });
   st.on = false;
 }
-// Night: the scarf on its peg; a grasshopper hops off, turns at the card's
-// edge and cranes to look back in, then hops away.
+// Night: the scarf on its peg; a grasshopper hops off, turns and cranes to
+// look back in, then hops away off the end of the card.
 async function peek(X) {
   const { run, S } = X, peg = pegOn(run), box = peg && firstBox(peg);
-  const card = box && DECOR.forPass(run.owner).find((c) => c.el === box.card.el && c.room >= S.hopper.h);
-  const px0 = card ? box.x + S.peg.w / 2 : innerWidth / 2;
-  const d = card ? (px0 < (card.l + card.r) / 2 ? 1 : -1) : X.side;
-  const L = card ? cardLeg(card, d, 16) : edgeLeg(d);
+  const card = box && DECOR.forPass(run.owner).find((c) => c.el === box.card.el && c.room >= S.hopper.h), on = card || edgeStage();
+  const px0 = card ? box.x + S.peg.w / 2 : X.side > 0 ? on.l + S.peg.w / 2 + 10 : on.r - S.peg.w / 2 - 10;
+  const d = px0 < (on.l + on.r) / 2 ? 1 : -1, L = card ? cardLeg(card, d, 16) : edgeLeg(d);
   await scene(X, { legs: card ? [L] : null }, async (C) => {
-    const h = hopperActor(X, C), cl = (v) => (card ? Math.min(card.r - 16, Math.max(card.l + 16, v)) : v);
+    const prop = card ? null : await propOn(X, C, "peg", px0, pegFrameOf(X.ctx));
+    const h = hopperActor(X, C), cl = (v) => Math.min(on.r - 16, Math.max(on.l + 16, v));
     const start = cl(px0 + d * 44);
     await $(enter(C, h, L, start, d));
     C.pose(h, SIT, d);
@@ -628,8 +662,8 @@ async function peek(X) {
     await $(C.wait(3200));
     C.pose(h, SIT, -d);
     await $(C.wait(900));
-    trace(X, h.x, L.y);
-    await $(C.jump(h, d > 0 ? innerWidth + h.w : -h.w, L.y + 70, 80, LEAP, 1000));
+    await hopOff(X, C, h, L, d, d > 0 ? on.r - 12 : on.l + 12);
+    if (prop) { await $(C.wait(700)); await propOff(C, prop); }
   });
   await run.sleep(1500);
 }
@@ -661,5 +695,5 @@ defineSeason({
     actor: { name: "a townsperson", select: '[data-sf-actor="townsperson"]' },
     decor: { name: "the vine", id: "vine", min: 1 },
   },
-  internals: { ART, sceneOf, sceneAt, snowLies, thawOf, shineOf, vineFrameOf, reachOf, pegFrameOf, wearOf, shoutAt, MIN_GAP, STEP, URHO, URHO_WET, ADULT_WET, KID_WET, UMBRELLA_AT, HOPPER, CRANE, LEAP, PLANT, SHOUT, PLEASED, FORK_X, OUTFITS },
+  internals: { ART, sceneOf, sceneAt, snowLies, thawOf, shineOf, vineFrameOf, reachOf, pegFrameOf, wearOf, shoutAt, edgeStage, MIN_GAP, STEP, URHO, URHO_WET, ADULT_WET, KID_WET, UMBRELLA_AT, HOPPER, CRANE, LEAP, PLANT, SHOUT, PLEASED, FORK_X, OUTFITS },
 });
