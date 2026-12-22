@@ -1,0 +1,19 @@
+morning: two carry the sapling in, three dig in turns with the tall spade, the teacher sets it in, all gather round | arbor-day-us:day,sunny,morning,16
+morning, windy: the sapling held, then tied to a stake | arbor-day-us:day,windy,morning,14
+morning, rain: hoods, drops on the leaves, nobody waters | arbor-day-us:day,rainy,morning,10
+morning, snow: hard earth, chips from the spade, a blanket of leaves, snow on heads | arbor-day-us:day,snowy,morning,freezing,-3
+morning, frost under a clear sky: a blanket of leaves, no water | arbor-day-us:day,sunny,morning,freezing,-2
+morning, hot: the watering can comes twice | arbor-day-us:day,sunny,morning,hot,33
+morning, fog: a soft glow | arbor-day-us:day,fog,morning,9
+morning, storm: hoods, a quicker step | arbor-day-us:day,lightning-rainy,morning,14
+afternoon: a reader with a sheet of paper, a tree planted, a seedling handed to a child | arbor-day-us:day,sunny,afternoon,18
+afternoon, rain: hoods, no water | arbor-day-us:day,rainy,afternoon,11
+afternoon, windy: the tree tied | arbor-day-us:day,windy,afternoon,15
+dusk: the seedling planted by the doorstep under the lamp | arbor-day-us:day,sunny,dusk,15
+dusk, snow: snow on the eave, hard earth, leaves round the seedling | arbor-day-us:day,snowy,dusk,freezing,-3
+evening: the new tree alone, asleep, a bird tries the top twig | arbor-day-us:day,clear-night,night,rising:0,11
+dawn: the new tree glad, the bird settles | arbor-day-us:day,sunny,dawn,rising,8
+small hours, rain: the tree alone with drops | arbor-day-us:day,rainy,night,rising,8
+dawn, windy: the tree tied to its stake | arbor-day-us:day,windy,dawn,rising,10
+evening, snow: the blanket of leaves round the stem | arbor-day-us:day,snowy,night,rising:0,freezing,-4
+evening, hot: the watering can set down beside it | arbor-day-us:day,clear-night,night,rising:0,hot,32
