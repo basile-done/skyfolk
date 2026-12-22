@@ -234,6 +234,16 @@ function stopSpot(legs, need) {
   return null;
 }
 
+// ---- where a standing thing goes
+// The cards with a blank spot for { w, up } above them first (#81), then the
+// others by how much their least bad spot covers, each in the order given:
+// when no card is blank, the one that hides least, not the first in order.
+// (Each pick wraps it in blankFirst, which then keeps that order.)
+function leastFirst(cards, spot) {
+  const need = spotNeed(spot), cost = new Map(cards.map((c) => [c, need ? blankCost(c, need) : 0]));
+  return cards.slice().sort((a, b) => cost.get(a) - cost.get(b));
+}
+
 // ---- the watchers' stand (and the rack), on a card of its own
 const STAND_W = 96, STAND_H = 52;
 function standOn(X) {
@@ -246,7 +256,7 @@ function standOn(X) {
     pick: (cards, d) => {
       if (!cards.some((c) => c.el === d.data.el)) {
         const fit = cards.filter((c) => c.room >= 56 && c.width >= STAND_W + 20 && c.top < innerHeight - 90).sort((a, b) => b.top - a.top || a.left - b.left);
-        const best = blankFirst(fit, { w: STAND_W, up: STAND_H - 2 })[0];
+        const spot = { w: STAND_W, up: STAND_H - 2 }, best = blankFirst(leastFirst(fit, spot), spot)[0];
         d.data.el = best ? best.el : null;
       }
       return cards.filter((c) => c.el === d.data.el);
@@ -282,7 +292,7 @@ function farOn(X) {
   if (propLive(W.far)) return;
   const stand = W.stand && W.stand.data.el;
   const free = DECOR.forPass(run.owner).filter((c) => c.el !== stand && c.room >= 48 && c.width >= 80 && c.top < innerHeight - 90).sort((a, b) => a.top - b.top);
-  const card = blankFirst(free, { w: S.far.w, up: S.far.h - 2 })[0];
+  const spot = { w: S.far.w, up: S.far.h - 2 }, card = blankFirst(leastFirst(free, spot), spot)[0];
   if (!card) return;
   W.far = run.decorate({
     id: "mm-far", zone: "top-right", w: S.far.w, h: S.far.h, inset: 10, sink: 2, data: { el: card.el },
@@ -398,7 +408,10 @@ async function cover(X) {
     W.cover = run.decorate({
       id: "mm-cover", zone: "centre-top", at: 0.5, w: COVER_W, h: H, inset: 6, sink: 2, data: { ...data, tall: P.comic, el: null },
       pick: (cards, d) => {
-        if (!cards.some((c) => c.el === d.data.el)) { const best = blankFirst(cards.filter(fits).sort((a, b) => b.width - a.width || a.top - b.top), { w: COVER_W, up: H - 2 })[0]; d.data.el = best ? best.el : null; }
+        if (!cards.some((c) => c.el === d.data.el)) {
+          const spot = { w: COVER_W, up: H - 2 }, best = blankFirst(leastFirst(cards.filter(fits).sort((a, b) => b.width - a.width || a.top - b.top), spot), spot)[0];
+          d.data.el = best ? best.el : null;
+        }
         return cards.filter((c) => c.el === d.data.el);
       },
       draw: (box) => {
@@ -491,5 +504,5 @@ defineSeason({
     actor: { name: "the banjo player", select: '[data-sf-actor="banjo"]' },
     decor: { name: "the watchers", id: "mm-stand", min: 1 },
   },
-  internals: { ART, MM_PAL, SKINS, SCENES, PLAYERS, PLAYER_SKIN, UPPER, WATCHER, CHILD, FAN, FAN_SNOW, COMIC_FACE, sprites, plan, sceneOf, hits, stopSpot, underRoof, coverH },
+  internals: { ART, MM_PAL, SKINS, SCENES, PLAYERS, PLAYER_SKIN, UPPER, WATCHER, CHILD, FAN, FAN_SNOW, COMIC_FACE, sprites, plan, sceneOf, hits, stopSpot, underRoof, coverH, leastFirst },
 });

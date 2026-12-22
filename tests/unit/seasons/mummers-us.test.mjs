@@ -84,6 +84,13 @@ describe("the story", () => {
     assert.deepEqual(I.stopSpot(legs, 170), { leg: 1, x: 400 });
     assert.equal(I.stopSpot(legs, 900), null);
   });
+  test("with no blank spot, a standing thing takes the card whose least bad spot hides least, not the first in order", () => {
+    const at = (name, top, ink) => ({ name, top, left: 0, l: 0, r: 400, width: 400, room: 200, ink });
+    const text = (t, b, k) => ({ l: 0, r: 400, t, b, k }), spot = { w: 220, up: 94 };
+    const tiles = at("under two tiles and a heading", 235, [text(150, 235, 1)]), graph = at("under a graph", 747, [text(700, 747, 0.3)]), blank = at("blank", 900, []);
+    assert.deepEqual(I.leastFirst([tiles, graph], spot).map((c) => c.name), [graph.name, tiles.name]);
+    assert.deepEqual(I.leastFirst([tiles, graph, blank], spot).map((c) => c.name), [blank.name, graph.name, tiles.name]);
+  });
 });
 
 describe("the sprites", () => {
