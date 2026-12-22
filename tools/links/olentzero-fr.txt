@@ -1,0 +1,16 @@
+24 Dec, morning: the litter at a door, the bigger child knocks, the song | olentzero-fr:day:0,sunny,morning,cool,6
+24 Dec, afternoon: the round, something into the basket | olentzero-fr:day:0,cloudy,afternoon,cool,7
+24 Dec, dusk: the hand lamp on the litter, the man starts down the path | olentzero-fr:day:0,partlycloudy,dusk,cold,4
+24 Dec, night: he walks between the sleeping houses and warms his hands at a hearth | olentzero-fr:day:0,clear-night,night,rising:0,cold,2
+24 Dec, dawn: the mountain and one thread of smoke | olentzero-fr:day:0,sunny,dawn,cold,1
+23 Dec, morning: two children stuff the figure and set the beret on it | olentzero-fr:lead:0,sunny,morning,cool,6
+23 Dec, afternoon: the figure made | olentzero-fr:lead:0,cloudy,afternoon,cool,7
+23 Dec, night: the mountain's smoke and a cat | olentzero-fr:lead:0,clear-night,night,rising:0,cold,1
+Rain: a sheet over the figure, umbrellas at the door | olentzero-fr:day:0,rainy,afternoon,cool,7
+Snow: snow on the roof, the berets and the heads at the door | olentzero-fr:day:0,snowy,morning,freezing,-3
+Snow at dusk: he comes down through it | olentzero-fr:day:0,snowy,dusk,freezing,-2
+Wind at night: the beret pulled low, the smoke leaning | olentzero-fr:day:0,windy,night,rising:0,cool,6
+Storm: the sheet, a hurry | olentzero-fr:day:0,lightning-rainy,dusk,cool,9
+Fog: the lamp on the litter by day | olentzero-fr:day:0,fog,morning,cold,3
+Freezing clear night: breath shows | olentzero-fr:day:0,clear-night,night,rising:0,freezing,-7
+Heat: a midsummer 24 December | olentzero-fr:day:0,sunny,afternoon,hot,33
