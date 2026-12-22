@@ -45,6 +45,7 @@ describe("the story", () => {
     assert.equal(I.plan(ctx(0), { crate: true }).table, 6);
     assert.equal(I.plan(ctx(4), { stacked: true }).table, 5);
     assert.equal(I.plan(ctx(1), { bowls: true }).table, 3);
+    assert.equal(I.plan(ctx(2), { served: true }).table, 8, "a later morning opens with the plates still on the table");
     assert.deepEqual([I.plan(ctx(2), { poured: true, heap: 2 }).fill, I.plan(ctx(2), { poured: true, heap: 2 }).heap], [2, 2]);
     assert.equal(I.plan(ctx(2), { poured: true, level: 1 }).fill, 3);
     assert.equal(I.plan(ctx(3), { level: 3 }).fill, 5);
@@ -65,6 +66,20 @@ describe("the sprites", () => {
       assert.ok(x * 2 - (I.SPOT_A + 14) >= 28, `ember at ${x * 2}`);
       assert.ok(I.SPOT_B - 14 - (x * 2 + 2) >= 28, `ember at ${x * 2}`);
       assert.ok(x * 2 >= 34 && x * 2 <= 138, "under the pan");
+    }
+  });
+  test("every ember pixel is hidden by the pan's silhouette, none below its foot", () => {
+    const sh = I.STAND[0].length * 2, h = I.PAN_H;
+    for (const pan of I.PAN) {
+      // the painted pan: one ring pixel round the art, 2 px a pixel, its foot PAN_FOOT above the box's
+      const at = (x, y) => (pan[y] && pan[y][x] && pan[y][x] !== "." ? 1 : 0);
+      const solid = (c, k) => at(c - 1, k - 1) || at(c - 2, k - 1) || at(c, k - 1) || at(c - 1, k - 2) || at(c - 1, k);
+      const top = h - I.PAN_FOOT - (pan.length + 2) * 2;
+      I.STAND.forEach((f, i) => f.forEach((r, y) => [...r].forEach((ch, x) => {
+        if (!/[EF]/.test(ch)) return;
+        const c = (x * 2 - I.PAN_AT) / 2, k = (h - sh + y * 2 - top) / 2;
+        assert.ok(Number.isInteger(c) && Number.isInteger(k) && solid(c, k), `ember ${x},${y} of fire frame ${i} shows beyond the pan`);
+      })));
     }
   });
   test("the cook's tall white hat; the volunteers bare-headed in yellow and white", () => {

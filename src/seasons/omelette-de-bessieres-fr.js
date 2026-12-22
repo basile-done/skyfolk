@@ -103,19 +103,25 @@ function pan(f) {
 }
 const PAN = [0, 1, 2, 3, 4, 5].map(pan);
 // The stand and the fire under the pan, 98 × 9, no ring: two iron legs and,
-// between them, the embers. Frames: 0 laid (cold wood), 1 embers, 2 dying,
-// 3 ash. Only 1 and 2 hold ember colours.
+// between them, the fire. Frames: 0 laid (cold wood), 1 embers, 2 dying,
+// 3 ash. The pan rests on the stand with its foot 2 px above the box's
+// (PAN_FOOT), so its dark underside covers rows 5 and 6 between x 29 and 56:
+// the ember colours lie there only, hidden by the pan, and what shows at its
+// foot is the steady glow and the bed of wood or ash in rows 7 and 8.
 const STAND = [0, 1, 2, 3].map((f) => {
   const g = grid(98, 9), [P, H, V] = pen(g);
   for (const x of [22, 23, 62, 63]) V(x, 1, 8, "i");
   H(29, 56, 8, f === 3 ? "A" : "a");
   if (f === 0) { H(32, 53, 7, "b"); H(36, 49, 6, "a"); }
-  if (f === 1) { H(31, 54, 7, "E"); for (let x = 33; x <= 52; x += 3) P(x, 7, "F"); H(36, 49, 6, "E"); for (let x = 39; x <= 47; x += 4) P(x, 6, "F"); }
-  if (f === 2) { H(33, 52, 7, "A"); for (let x = 35; x <= 50; x += 4) P(x, 7, "E"); }
+  if (f === 1) { H(31, 54, 7, "a"); H(30, 55, 6, "E"); for (let x = 32; x <= 53; x += 3) P(x, 6, "F"); H(33, 52, 5, "E"); for (let x = 36; x <= 50; x += 4) P(x, 5, "F"); }
+  if (f === 2) { H(33, 52, 7, "A"); H(33, 52, 6, "A"); for (let x = 35; x <= 50; x += 4) P(x, 6, "E"); }
   if (f === 3) { H(33, 52, 7, "A"); for (let x = 36; x <= 49; x += 3) P(x, 7, "H"); }
   return out(g);
 });
 const FIRE = { laid: 0, embers: 1, dying: 2, ash: 3 };
+// the fire's steady glow: its size and where it sits (stand px), at the pan's foot
+const GLOW = 30, GLOW_Y = 14;
+const litOf = (f) => (LIT.test(STAND[f].join("")) ? 1 : 0);
 // The long pole, 26 × 5: from the hands forward and a little down, a flat
 // paddle at its end; two frames of the stirring.
 const POLE = [0, 3].map((dx) => {
@@ -125,9 +131,10 @@ const POLE = [0, 3].map((dx) => {
   return out(g);
 });
 // The long table, 26 × 14: a white cloth on four legs. Frames: 0 bare, 1 one
-// egg crate, 2 three crates, 3 crates and bowls, 4 plates of omelette, 5 the
-// empty crates stacked, 6 two crates, 7 one empty crate left out.
-const TABLE = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => {
+// egg crate, 2 three crates, 3 the three crates (two stacked) and a bowl, 4
+// plates of omelette, 5 the empty crates stacked, 6 two crates, 7 one empty
+// crate left out, 8 the three crates and two plates set down in the bowl's place.
+const TABLE = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((f) => {
   const g = grid(26, 14), [P, H, V] = pen(g);
   H(0, 25, 5, "n"); H(0, 25, 6, "n"); H(0, 25, 7, "n"); H(1, 24, 8, "G");
   for (const x of [2, 3, 22, 23]) V(x, 9, 13, "m");
@@ -135,7 +142,9 @@ const TABLE = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => {
   if (f === 1) crate(9, 2, true);
   if (f === 6) { crate(3, 2, true); crate(15, 2, true); }
   if (f === 2) { crate(1, 2, true); crate(10, 2, true); crate(19, 2, true); }
-  if (f === 3) { crate(1, 2, true); crate(18, 2, true); H(9, 16, 4, "w"); H(10, 15, 3, "y"); H(11, 14, 2, "Y"); }
+  if (f === 3 || f === 8) { crate(1, 2, true); crate(18, 2, true); crate(18, -1, true); }
+  if (f === 3) { H(9, 16, 4, "w"); H(10, 15, 3, "y"); H(11, 14, 2, "Y"); }
+  if (f === 8) for (const x of [9, 13]) { H(x, x + 3, 4, "n"); H(x + 1, x + 2, 3, "N"); P(x + 3, 4, "."); }
   if (f === 4) for (const x of [2, 10, 18]) { H(x, x + 5, 4, "n"); H(x + 1, x + 4, 3, "N"); H(x + 2, x + 3, 2, "Y"); }
   if (f === 5) { crate(10, 2, false); crate(10, -1, false); }
   if (f === 7) crate(10, 2, false);
@@ -155,13 +164,16 @@ const HEAP = [...SHELLS, ...SHELLS.map(snowed)];
 const BOWL = [["..yyyy..", "nnnnnnnn", "nwwwwwwn", ".nwwwwn.", "..nnnn.."]];
 const TRAY = [[".NY.NY.NY.", "nnnnnnnnnn", "mmmmmmmmmm"]];
 const PLATE = [["..NYN.", "nnnnnn", ".nnnn."]];
-const CRATE = [["w.w.w.w.", "CwCwCwCw", "mmmmmmmm", "mmmmmmmm"]];
+// an egg crate, full (0) or empty (1)
+const CRATE = [["w.w.w.w.", "CwCwCwCw", "mmmmmmmm", "mmmmmmmm"], ["........", "maaaaaam", "mmmmmmmm", "mmmmmmmm"]];
 const CLOTH = [["nnnnnn", "nGnGnn", ".nnnn."], [".nnnnn", "nnGnGn", "nnnnn."]];
 const BROOM = [["m....", "m....", ".m...", ".m...", "..m..", "..m..", "...m.", "...m.", "..CCC", ".CCCC", "CCCCC"]];
 const art = (frames, o) => ({ frames, pal: OB_PAL, ...o }), over = (frames) => art(frames, { ring: false });
+// Snow on the white toque: a grey line under the snow, so it shows on the hat.
+const edged = (frames) => frames.map((f) => f.map((r, y) => [...r].map((ch, x) => (ch === "." && y > 0 && f[y - 1][x] === "n" ? "G" : ch)).join("")));
 const ART = {
   cook: art(PEOPLE.cook), volunteer: art(PEOPLE.volunteer), guest: art(PEOPLE.guest), child: art(PEOPLE.child),
-  cookSnow: over(snowTop(PEOPLE.cook, { rel: true })), volunteerSnow: over(snowTop(PEOPLE.volunteer, { rel: true })),
+  cookSnow: over(edged(snowTop(PEOPLE.cook, { rel: true, thick: 2 }))), volunteerSnow: over(snowTop(PEOPLE.volunteer, { rel: true })),
   guestSnow: over(snowTop(PEOPLE.guest, { rel: true })), childSnow: over(snowTop(PEOPLE.child, { rel: true })),
   guestShades: over(shades(PEOPLE.guest)), childShades: over(shades(PEOPLE.child)),
   pan: art(PAN), stand: over(STAND), pole: art(POLE), table: art(TABLE), heap: art(HEAP),
@@ -171,8 +183,9 @@ const sprites = lazyArt(ART);
 
 // ---- the layout (CSS px)
 // The pan's box: cook spot A, the pan with its handle, spot B. The embers lie
-// between x 58 and 114 of the box, 30 px from spot A's figure.
-const PAN_W = 196, PAN_H = 40, PAN_AT = 32, SPOT_A = 14, SPOT_B = 182, PAN_MID = 86;
+// between x 58 and 114 of the box, 30 px from spot A's figure, under the
+// pan, whose foot is PAN_FOOT px above the box's.
+const PAN_W = 196, PAN_H = 40, PAN_AT = 32, PAN_FOOT = 2, SPOT_A = 14, SPOT_B = 182, PAN_MID = 86;
 // The table's box: the shell heap, spot L, the table, spot R.
 const TAB_W = 144, TAB_H = 34, HEAP_AT = 0, SPOT_L = 44, TABLE_AT = 56, SPOT_R = 128;
 
@@ -185,20 +198,21 @@ function plan(ctx, st) {
   const s = obj(st), c = cell(ctx), f = ctx.family, scene = SCENE_OF[c];
   const level = Math.min(3, Math.max(s.level | 0, c === 3 ? 1 : 0));
   return {
-    scene, cell: c,
+    scene,
     fire: ["laid", "embers", "embers", "embers", "dying", "ash"][c],
     fill: c === 2 ? (s.poured ? 2 + (s.level | 0) : 0) : c === 3 ? 2 + level : 0,
     level,
     heap: c >= 3 ? 3 : c === 2 ? s.heap | 0 : 0,
-    table: [s.crate ? 6 : 1, s.bowls ? 3 : 2, 3, 4, s.stacked ? 5 : 7, 5][c],
-    wet: f === "rain" || f === "storm", snow: f === "snow", wild: f === "storm" || f === "exceptional",
+    table: [s.crate ? 6 : 1, s.bowls ? 3 : 2, s.served ? 8 : 3, 4, s.stacked ? 5 : 7, 5][c],
+    wet: f === "rain" || f === "storm", snow: f === "snow",
     lean: EMBER_LEAN[windOf(ctx)], steam: f === "fog" || ctx.band === "cold" || ctx.band === "cool" || ctx.band === "freezing" ? 4 : 2,
   };
 }
 
 // ---- the pan and the table, on cards or along the bottom edge
+const panY = (S, h) => h - PAN_FOOT - S.pan.h;
 function panHtml(S, D, h) {
-  return frameHtml(S.pan, D.fill, PAN_AT, h - 10 - S.pan.h, { attrs: "data-pan" });
+  return frameHtml(S.pan, D.fill, PAN_AT, panY(S, h), { attrs: "data-pan" });
 }
 function tableHtml(S, D, h) {
   return frameHtml(S.heap, D.heap + (D.snow ? 4 : 0), HEAP_AT, h - S.heap.h, { attrs: "data-heap" })
@@ -215,7 +229,7 @@ function panOn(X) {
   if (!c) return (H.pan = null);
   H.pan = emberFire(run, c, {
     id: "pan", sprite: S.stand, frames: FIRE, lit: STAND, state: P.fire, w: PAN_W, h: PAN_H, zone: "top-left", sink: 2,
-    glow: 34, glowAt: [PAN_MID, 16], smoke: false, grow: fadeIn, leave: fadeOut,
+    glow: GLOW, glowAt: [PAN_MID, GLOW_Y], smoke: false, grow: fadeIn, leave: fadeOut,
     data: { fill: P.fill }, more: (box) => panHtml(S, box.data, box.h),
   });
   return H.pan;
@@ -249,35 +263,73 @@ function edgeOn(X) {
   el.dataset.sfFixed = "";
   const E = (H.edge = { el, D: { fill: P.fill, fire: FIRE[P.fire], table: P.table, heap: P.heap, snow: P.snow }, x, tx: both ? x + PAN_W + 12 : null });
   const y = innerHeight - 2;
-  E.draw = () => {
-    const D = E.D, pan = `<div data-edge="pan" style="position:absolute;left:${E.x}px;top:${y + 2 - PAN_H}px;width:${PAN_W}px;height:${PAN_H}px">`
-      + (LIT.test(STAND[D.fire].join("")) ? steadyGlowHtml(34, PAN_MID, PAN_H - 2) : "")
-      + frameHtml(S.stand, D.fire, 0, PAN_H - S.stand.h) + panHtml(S, D, PAN_H) + "</div>";
-    const tab = E.tx == null ? "" : `<div data-edge="table" style="position:absolute;left:${E.tx}px;top:${y + 2 - TAB_H}px;width:${TAB_W}px;height:${TAB_H}px">${tableHtml(S, D, TAB_H)}</div>`;
-    el.innerHTML = pan + tab;
-  };
-  E.draw();
+  // the pan with its stand and glow; the glow and the stand's frame are
+  // cross-faded by setFire, the filling by setPan
+  const pan = `<div data-edge="pan" style="position:absolute;left:${E.x}px;top:${y + 2 - PAN_H}px;width:${PAN_W}px;height:${PAN_H}px">`
+    + `<div data-edge-glow style="position:absolute;inset:0;opacity:${litOf(E.D.fire)}">${steadyGlowHtml(GLOW, PAN_MID, PAN_H - S.stand.h + GLOW_Y)}</div>`
+    + frameHtml(S.stand, E.D.fire, 0, PAN_H - S.stand.h, { cls: "ob-f" }) + panHtml(S, E.D, PAN_H) + "</div>";
+  const tab = E.tx == null ? "" : `<div data-edge="table" style="position:absolute;left:${E.tx}px;top:${y + 2 - TAB_H}px;width:${TAB_W}px;height:${TAB_H}px"></div>`;
+  el.innerHTML = pan + tab;
+  // the table and the heap: a plain redraw
+  E.drawTable = () => { const t = el.querySelector('[data-edge="table"]'); if (t) t.innerHTML = tableHtml(S, E.D, TAB_H); };
+  E.drawTable();
   run.stage.appendChild(el);
   run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 });
   return E;
 }
-// Set the pan's fill, the table's frame or the heap's stage: the new pan
-// filling fades in over the old, the rest is a plain redraw.
+// The new pan filling fades in over the old ones in host (900 ms), which go
+// when it is in; alive() says whether the host still stands.
+function fadePan(run, S, host, fill, y, alive) {
+  const olds = [...host.querySelectorAll("[data-pan],[data-pan-new]")], last = olds[olds.length - 1];
+  if (!last) return false;
+  last.insertAdjacentHTML("afterend", frameHtml(S.pan, fill, PAN_AT, y, { attrs: "data-pan-new" }));
+  const nu = last.nextElementSibling;
+  run.fx(nu, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, fill: "forwards" }).finished.then(() => {
+    if (!alive() || !nu.isConnected) return;
+    for (const o of olds) o.remove();
+    nu.setAttribute("data-pan", ""); nu.removeAttribute("data-pan-new");
+  }, () => {});
+  return true;
+}
+// Set the pan's fill, on a card or along the edge: the new filling fades in
+// over the old.
 function setPan(X, fill) {
   const { run, S, G } = X;
-  if (G.edge) { if (G.edge.D.fill !== fill) { G.edge.D.fill = fill; G.edge.draw(); } return; }
-  const d = X.run.ob.pan, b = propLive(d) && firstBox(d);
-  if (!b || d.data.fill === fill) return;
-  const old = b.el.querySelector("[data-pan]");
+  if (G.edge) {
+    const E = G.edge, host = E.el.querySelector('[data-edge="pan"]');
+    if (E.D.fill === fill) return;
+    E.D.fill = fill;
+    fadePan(run, S, host, fill, panY(S, PAN_H), () => E.el.isConnected);
+    return;
+  }
+  const d = run.ob.pan;
+  if (!propLive(d) || d.data.fill === fill) return;
   d.data.fill = fill;
-  if (!old) return void DECOR.redraw(d);
-  old.insertAdjacentHTML("afterend", frameHtml(S.pan, fill, PAN_AT, b.h - 10 - S.pan.h, { attrs: "data-pan-new" }));
-  const nu = old.nextElementSibling;
-  run.fx(nu, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, fill: "forwards" }).finished.then(() => { if (!d.dead && nu.isConnected) { nu.setAttribute("data-pan", ""); nu.removeAttribute("data-pan-new"); old.remove(); } }, () => {});
+  const b = firstBox(d);
+  if (b && !fadePan(run, S, b.el, fill, panY(S, b.h), () => !d.dead)) DECOR.redraw(d);
 }
+// The fire along the edge to frame f: the stand's frames and the glow
+// cross-fade over 2 s, as emberSet does on a card.
+function setFire(X, f) {
+  const { run, S, G } = X, E = G.edge;
+  if (!E || E.D.fire === f) return;
+  const from = E.D.fire, host = E.el.querySelector('[data-edge="pan"]'), olds = [...host.querySelectorAll(".ob-f")], last = olds[olds.length - 1];
+  const gw = host.querySelector("[data-edge-glow]"), o = { duration: 2000, easing: "ease-in-out", fill: "forwards" };
+  E.D.fire = f;
+  last.insertAdjacentHTML("afterend", frameHtml(S.stand, f, 0, PAN_H - S.stand.h, { cls: "ob-f", style: "opacity:0" }));
+  const nu = last.nextElementSibling;
+  run.fx(last, [{ opacity: 1 }, { opacity: 0 }], o);
+  run.fx(gw, [{ opacity: litOf(from) }, { opacity: litOf(f) }], o);
+  run.fx(nu, [{ opacity: 0 }, { opacity: 1 }], o).finished.then(() => {
+    if (!nu.isConnected) return;
+    nu.style.opacity = "1"; gw.style.opacity = String(litOf(f));
+    for (const e of olds) e.remove();
+  }, () => {});
+}
+// The table's frame or the heap's stage: a plain redraw.
 function setTable(X, o) {
   const { G, run } = X;
-  if (G.edge) { Object.assign(G.edge.D, o); if (G.edge.tx != null) G.edge.draw(); return; }
+  if (G.edge) { Object.assign(G.edge.D, o); G.edge.drawTable(); return; }
   const d = run.ob.table;
   if (propLive(d)) for (const [k, v] of Object.entries(o)) setDecor(d, k, v);
 }
@@ -330,26 +382,36 @@ async function enter(X, a, k) {
   C.pose(a, F.stand, d);
   return a;
 }
-// A high jump to spot k, over whoever and whatever stands between.
+// To spot k: a high jump over whoever and whatever stands between when it is
+// on the same row and near; to another card or far along it, a hop out and
+// in again at k (what it holds goes with it), never a leap over the cards.
 async function hopTo(X, a, k) {
   const { C } = X, s = spot(X, k);
   if (!s) throw STOP;
+  if (Math.abs(s.g.y - a.y) > 24 || Math.abs(s.x - a.x) > 200) {
+    await hopOff(X, a, -a.d);
+    a.el.style.opacity = "";
+    await enter(X, a, k);
+    return true;
+  }
   await $(C.jump(a, s.x, s.g.y, 64, F.jump));
   C.pose(a, F.stand, FACE[k]);
   return true;
 }
-// Out: a small hop away from the pan or the table, faded out.
-async function hopAway(X, a, k) {
-  const { C } = X, d = -FACE[k];
+// Out: a small hop away (d), faded out.
+async function hopOff(X, a, d) {
+  const { C } = X;
   C.pose(a, F.jump, d);
   await $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + d * 10, a.y - 10), opacity: 0.6, offset: 0.5 }, { ...C.at(a, a.x + d * 18, a.y + 6), opacity: 0 }], 520));
   a.el.style.opacity = "0";
 }
+// Out from spot k, away from the pan or the table.
+const hopAway = (X, a, k) => hopOff(X, a, -FACE[k]);
 // a figure puts down what it holds (data-look: prop, pole or rag)
 const shed = (a, look = "prop") => { for (const e of a.el.querySelectorAll(`[data-look="${look}"]`)) e.remove(); };
 // The pole in a cook's hands, and the stirring of it.
 function takePole(X, a) {
-  const { S, run } = X, el = wearFrame(a.el, S.pole, 22, 20, "pole", 0);
+  const { S, run } = X, el = wearFrame(a.el, S.pole, 22, 28, "pole", 0);
   run.loop(el.querySelector("img"), S.pole.w, 720, 2);
 }
 const stirring = (X, list, ms) => $(X.C.hold(list.map(([a, k]) => [a, [F.a, F.b], FACE[k]]), ms, 360));
@@ -360,12 +422,12 @@ function steam(X, ms) {
   for (let i = 0; i * 700 < ms; i++) C.wait(i * 700).then((ok) => {
     const s = ok && spots(X).pan;
     if (!s) return;
-    puff(run, s.x + PAN_MID, s.g.y - 34, { n: P.steam, spread: 40, colour: "#f4f1ea", dy: -14, dx: P.lean, ms: 1400 });
+    puff(run, s.x + PAN_MID, s.g.y - 26, { n: P.steam, spread: 40, colour: "#f4f1ea", dy: -14, dx: P.lean, ms: 1400 });
     if (P.wet || P.snow) puff(run, s.x + PAN_MID, s.g.y - 3, { n: 2, spread: 30, colour: "#e4e6ea", dy: -6, dx: P.lean, ms: 1200 });
   });
 }
 const wipe = async (X, a, ms, k) => {
-  const rag = wearFrame(a.el, X.S.cloth, 22, 28, "rag", 0);
+  const rag = wearFrame(a.el, X.S.cloth, 22, 32, "rag", 0);
   X.run.loop(rag.querySelector("img"), X.S.cloth.w, 600, 2);
   await $(X.C.hold([[a, [F.out, F.low], FACE[k]]], ms, 300));
   shed(a, "rag");
@@ -382,29 +444,33 @@ async function cracking(X, L, R, ms) {
     setTable(X, { heap });
   }
 }
-// Cook B (or a volunteer) sets the plates on the table: carried over, back.
-async function serveTray(X, cook, home) {
+// Cook B sets the plates on the table (frame: the table with them; marked
+// "served" as they show): carried over, back.
+async function serveTray(X, cook, home, frame) {
   wearFrame(cook.el, X.S.tray, 14, 26, "prop", 0);
   shed(cook, "pole");
   await hopTo(X, cook, "R");
   await wait(X, 300);
-  setTable(X, { table: 4 });
+  diaryMark(X.D, "served");
+  setTable(X, { table: frame });
   shed(cook);
   await wait(X, 400);
   await hopTo(X, cook, home);
 }
-// A guest comes to the table, takes a plate from the volunteer and goes.
+// A guest comes to the table, takes a plate from the volunteer, holds it a
+// while and tastes, then goes: the plate is in sight about 3 s.
 async function guest(X, kind, L) {
   const a = person(X, kind);
   await enter(X, a, "R");
   const plate = L && wearFrame(L.el, X.S.plate, 18, 16, "prop", 0);
   if (L) X.C.pose(L, F.out, FACE.L);
-  await wait(X, 500);
+  await wait(X, 600);
   if (plate) plate.remove();
   wearFrame(a.el, X.S.plate, kind === "child" ? 12 : 18, kind === "child" ? 14 : 16, "prop", 0);
   X.C.pose(a, F.out, FACE.R);
   if (L) X.C.pose(L, F.stand, FACE.L);
-  await wait(X, 700);
+  await wait(X, 1000);
+  await hold(X, a, [F.a, F.out], 1800, FACE.R, 450);
   await hopAway(X, a, "R");
 }
 
@@ -462,15 +528,13 @@ const SCENES = {
       R = person(X, "volunteer");
       await Promise.all([enter(X, L, "L"), C.wait(300).then((ok) => ok && enter(X, R, "R"))]);
     }
-    const A = person(X, "cook"), side = C.wait(900).then((ok) => ok && enter(X, A, "A"));
     if (t) await cracking(X, L, R, 4200);
-    await side;
-    // the bowl to the pan
+    // the bowl to the pan, poured from spot A (B lies past the handle)
     const carrier = t ? R : person(X, "volunteer");
     wearFrame(carrier.el, S.bowl, 18, 12, "prop", 0);
-    if (t) await hopTo(X, carrier, "B");
-    else await enter(X, carrier, "B");
-    C.pose(carrier, F.out, FACE.B);
+    if (t) await hopTo(X, carrier, "A");
+    else await enter(X, carrier, "A");
+    C.pose(carrier, F.out, FACE.A);
     await wait(X, 700);
     if (!D.st.poured) {
       diaryMark(D, "poured");
@@ -478,9 +542,9 @@ const SCENES = {
     }
     await wait(X, 800);
     shed(carrier);
-    await hopAway(X, carrier, "B");
-    const B = person(X, "cook");
-    await enter(X, B, "B");
+    await hopAway(X, carrier, "A");
+    const A = person(X, "cook"), B = person(X, "cook");
+    await Promise.all([enter(X, A, "A"), C.wait(250).then((ok) => ok && enter(X, B, "B"))]);
     takePole(X, A);
     takePole(X, B);
     steam(X, 7000);
@@ -491,7 +555,7 @@ const SCENES = {
     if (t) {
       diaryMark(D, "level", Math.max(1, D.st.level | 0));
       setPan(X, 2 + D.st.level);
-      await serveTray(X, B, "B");
+      await serveTray(X, B, "B", 8);
       await guest(X, "guest", L);
     } else {
       diaryMark(D, "level", Math.max(1, D.st.level | 0));
@@ -517,7 +581,7 @@ const SCENES = {
     setPan(X, 2 + level);
     C.pose(A, F.stand, FACE.A);
     if (t) {
-      await serveTray(X, B, "B");
+      await serveTray(X, B, "B", 4);
       await guest(X, "guest", L);
       if (!X.narrow) await guest(X, "child", L);
     } else {
@@ -527,19 +591,23 @@ const SCENES = {
       await enter(X, g, "B");
       wearFrame(g.el, X.S.plate, 18, 16, "prop", 0);
       await hold(X, g, F.out, 1200, FACE.B);
+      await hold(X, g, [F.a, F.out], 1800, FACE.B, 450);
       await hopAway(X, g, "B");
     }
     await Promise.all([hopAway(X, A, "A"), ...(t ? [hopAway(X, L, "L"), hopAway(X, B, "B")] : [])]);
   },
-  // dusk: the empty pan wiped, the crates stacked, a last guest waves
+  // dusk: the empty pan wiped (from A) and scraped with the pole (from B,
+  // past the handle), the crates stacked, a last guest waves
   empty: async (X) => {
     const { C } = X, A = person(X, "cook"), B = person(X, "cook"), t = hasTable(X);
     await Promise.all([enter(X, A, "A"), C.wait(250).then((ok) => ok && enter(X, B, "B"))]);
-    const wiping = Promise.all([wipe(X, A, 7000, "A"), wipe(X, B, 7000, "B")]);
+    takePole(X, B);
+    const scraping = stirring(X, [[B, "B"]], 7000).then(() => { shed(B, "pole"); C.pose(B, F.stand, FACE.B); });
+    const wiping = Promise.all([wipe(X, A, 7000, "A"), scraping]);
     wiping.catch(() => {});
     if (t) {
       const L = person(X, "volunteer");
-      wearFrame(L.el, X.S.crate, 14, 16, "prop", 0);
+      wearFrame(L.el, X.S.crate, 14, 16, "prop", 1);
       await enter(X, L, "L");
       await hold(X, L, F.out, 1500, FACE.L);
       shed(L);
@@ -590,9 +658,12 @@ async function show(run, ctx) {
     setPan(X, P.fill);
     setTable(X, { table: P.table, heap: P.heap, snow: P.snow });
   } else {
+    // along the edge, kept for the window: what changed since the last
+    // sequence fades over as on a card
     X.G.edge = edgeOn(X);
-    Object.assign(X.G.edge.D, { fill: P.fill, fire: FIRE[P.fire], table: P.table, heap: P.heap, snow: P.snow });
-    X.G.edge.draw();
+    setFire(X, FIRE[P.fire]);
+    setPan(X, P.fill);
+    setTable(X, { table: P.table, heap: P.heap, snow: P.snow });
   }
   await castPass(run, { legs: pan ? [spots(X).pan.g] : null, stand: F.stand }, async (C) => SCENES[P.scene]({ ...X, C }));
   return run.sleep(1200);
@@ -616,7 +687,7 @@ defineSeason({
     decor: { name: "the pan", id: "pan", min: 1 },
   },
   internals: {
-    ART, sprites, PEOPLE, F, PAN, STAND, TABLE, HEAP, FIRE, SCENES, SCENE_OF, PAN_W, PAN_MID, SPOT_A, SPOT_B, TAB_W, SPOT_L, SPOT_R,
+    ART, sprites, PEOPLE, F, PAN, STAND, TABLE, HEAP, FIRE, SCENES, SCENE_OF, PAN_W, PAN_H, PAN_AT, PAN_FOOT, PAN_MID, SPOT_A, SPOT_B, TAB_W, SPOT_L, SPOT_R,
     plan,
   },
 });

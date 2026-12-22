@@ -25,7 +25,7 @@ describe("L'omelette géante de Bessières", () => {
     await until(p, () => __pan().fill === 1, null, 20000);
     await until(p, () => __seen("cook").filter((c) => c.querySelector('[data-look="pole"]')).length === 2, null, 20000);
     await until(p, () => __pan().fill >= 2, null, 20000);
-    await until(p, () => __tab().table === 4, null, 30000);
+    await until(p, () => __tab().table === 8, null, 30000);
     await until(p, () => __seen("guest").some((g) => g.querySelector('[data-look="prop"]')), null, 30000);
   }, { mode: "window", cfg: cfg({ phase: "morning", rising: true }), timeout: 150000 });
 
@@ -60,6 +60,44 @@ describe("L'omelette géante de Bessières", () => {
     await until(p, () => __seen("guest").some((g) => g.querySelector('[data-look="umbrella"]')), null, 60000);
     assert.equal(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="cook"] [data-look="umbrella"]')].length), 0);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "afternoon", rising: false, temperature: 9 }), timeout: 150000 });
+
+  h.test("with no cards to stand on: the pan and the table once along the bottom edge, the cooks at their spots, the filling fading in", async (p) => {
+    await install(p);
+    await p.evaluate(() => {
+      window.__twice = [];
+      window.__edge = () => (__ob().edge ? __ob().edge.D : {});
+      const n = (s) => document.querySelectorAll(s).length;
+      setInterval(() => {
+        if (n('[data-edge="pan"]') > 1 || n('[data-edge="table"]') > 1 || n('[data-edge="pan"] [data-pan]') > 1 || T.decor("pan").length || T.decor("eggtable").length) __twice.push(Date.now());
+      }, 100);
+    });
+    await until(p, () => document.querySelectorAll('[data-edge="pan"]').length === 1 && document.querySelectorAll('[data-edge="table"]').length === 1, null, 30000);
+    await until(p, () => __edge().fill === 1 && document.querySelector('[data-edge="pan"] [data-pan-new]'), null, 40000);
+    await until(p, () => {
+      const box = document.querySelector('[data-edge="pan"]').getBoundingClientRect(), I = sfTest.season("omelette-de-bessieres-fr").internals;
+      const mid = (e) => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; };
+      const at = __seen("cook").filter((c) => c.querySelector('[data-look="pole"]')).map(mid).sort((a, b) => a - b);
+      return at.length === 2 && Math.abs(at[0] - box.left - I.SPOT_A) < 4 && Math.abs(at[1] - box.left - I.SPOT_B) < 4;
+    }, null, 30000);
+    await until(p, () => __edge().fill >= 2, null, 20000);
+    await until(p, () => __seen("guest").some((g) => g.querySelector('[data-look="prop"]')), null, 40000);
+    assert.deepEqual(await p.evaluate(() => __twice), [], "the pan or the table shown twice");
+  }, { mode: "window", cfg: cfg({ phase: "morning", rising: true }), viewport: { width: 1280, height: 230 }, timeout: 150000 });
+
+  h.test("a guest holds the free plate in sight for at least 2.5 s", async (p) => {
+    await install(p);
+    await p.evaluate(() => {
+      window.__held = [];
+      const since = new Map();
+      setInterval(() => {
+        const now = Date.now(), on = new Set(__seen("guest").filter((g) => g.querySelector('[data-look="prop"]')));
+        for (const g of on) if (!since.has(g)) since.set(g, now);
+        for (const [g, t] of since) if (!on.has(g)) { __held.push(now - t); since.delete(g); }
+      }, 50);
+    });
+    await until(p, () => __held.length >= 1, null, 60000);
+    assert.ok((await p.evaluate(() => __held[0])) >= 2500, "the plate held long enough to be seen");
+  }, { mode: "window", cfg: cfg({ phase: "afternoon", rising: false }), timeout: 120000 });
 
   h.test("the two cooks and two volunteers stand apart from each other and from the embers", async (p) => {
     await install(p);
