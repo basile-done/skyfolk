@@ -1,10 +1,11 @@
 // Ivanjdan: the window on the calendar (the eve 6 July, the day 7 July, two
 // after days, nothing on 5 or 10 July), the scene of each part and time of
 // day (plan), how the wreath dries and the wheat comes up, what the weather
-// changes, and the sprite rules (mixed flowers in the wreath, never one
+// changes and what the about text says of it, and the sprite rules (mixed flowers in the wreath, never one
 // colour; its red thread and garlic; no figure drawn into the hill).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { T, card, only } from "../env.mjs";
 
 const ID = "ivanjdan-rs";
@@ -67,9 +68,17 @@ describe("the scene comes from the part and the time of day", () => {
     const P = I.plan(ctx(), { hung: true });
     assert.deepEqual([P.scene, P.level], ["home", 0]);
   });
+  test("once the date has seen the wheat sown, it stays sown: the eve's later visits are a look at it", () => {
+    for (const [phase, rising] of CELLS.slice(1, 4)) {
+      const c = ctx({ part: "lead", phase, rising });
+      assert.deepEqual([I.plan(c).scene, I.plan(c).pot], ["sow", 0]);
+      assert.deepEqual([I.plan(c, { sown: true }).scene, I.plan(c, { sown: true }).pot], ["look", 1]);
+    }
+    assert.equal(I.plan(ctx({ part: "lead", phase: "dusk", rising: false }), { sown: true }).scene, "fire");
+  });
   test("an empty context still gives a scene; every scene can come", () => {
     assert.ok(I.SCENES.includes(I.plan({}).scene));
-    assert.deepEqual([...new Set([...every()].map((c) => I.plan(c).scene))].sort(), [...I.SCENES].sort());
+    assert.deepEqual([...new Set([...every()].flatMap((c) => [I.plan(c).scene, I.plan(c, { sown: true }).scene]))].sort(), [...I.SCENES].sort());
   });
 });
 
@@ -101,6 +110,27 @@ describe("the wreath, the wheat and the weather", () => {
     }
     assert.equal(at("day", "afternoon", false, { condition: "windy", family: "partly" }).flutter, true);
     assert.equal(at("day", "afternoon", false).flutter, false);
+  });
+});
+
+describe("the about text's weather lines hold on the day they are shown", async () => {
+  const { aboutWeather } = (await T.TODAY.load()).pure;
+  const about = JSON.parse(fs.readFileSync(new URL("../../../src/about/ivanjdan-rs.json", import.meta.url), "utf8"));
+  const line = (part, family, band = "mild") => aboutWeather(about, { family, band }, about.days.find((d) => d.match.part === part));
+  test("the dancing sun and the picking only on the day, the fire only on the eve", () => {
+    for (const part of ["lead", "day", "after"]) for (const family of Object.keys(FAMILIES)) for (const band of BANDS) {
+      const t = line(part, family, band);
+      if (/sun's rim|dancing sun|picking/.test(t)) assert.equal(part, "day", t);
+      if (/hill fire/.test(t)) assert.equal(part, "lead", t);
+      if (/dries faster/.test(t)) assert.equal(part, "after", t);
+    }
+    assert.match(line("day", "clear"), /sun's rim/);
+    assert.match(line("lead", "rain"), /hill fire/);
+  });
+  test("the heat and the frost are told where no family line stands before them", () => {
+    for (const f of ["clear", "partly", "cloudy"]) assert.match(line("after", f, "hot"), /dries faster/);
+    assert.match(line("lead", "clear", "hot"), /sunglasses/);
+    assert.match(line("lead", "clear", "freezing"), /breath/);
   });
 });
 
