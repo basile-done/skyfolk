@@ -14,6 +14,16 @@
         "afternoon": "pin",
         "dusk": "pin",
         "night": "ledge"
+      },
+      "weather": {
+        "rain": "On the 10th the ramonda lies dried in every weather.",
+        "storm": "On the 10th the ramonda lies dried in every weather.",
+        "clear": "On the 10th the ramonda lies dried in every weather; in frost rime lies on it.",
+        "partly": "On the 10th the ramonda lies dried in every weather; in frost rime lies on it.",
+        "cloudy": "On the 10th the ramonda lies dried in every weather; in frost rime lies on it.",
+        "fog": "On the 10th the ramonda lies dried in every weather; in frost rime lies on it.",
+        "exceptional": "On the 10th the ramonda lies dried in every weather; in frost rime lies on it.",
+        "snow": "On the 10th the ramonda lies dried in every weather; now snow lies on it and on the rock."
       }
     },
     {
@@ -33,23 +43,22 @@
   ],
   "scenes": {
     "ledge": "On a ledge of rock the rosette of a ramonda lies dried, brown and curled up. The plant can dry out until it looks dead and turn green again when water comes, and that is why it stands for Armistice Day.",
-    "pin": "A person in an autumn coat stands in a doorway and pins a small purple flower to the lapel, while the dried ramonda waits on its rock. By tradition the badge is worn in the week before the day and on the day itself. The show draws the flower alone, without the ribbon of the badge.",
+    "pin": "In the open front door of a house a person in an autumn coat pins a small purple flower to the lapel, while the dried ramonda waits on its rock. The badge with the flower is worn in the week before the day and on the day itself. The house is the show's own.",
     "before": "Before dawn on 11 November the ramonda is on its rock, still dried unless rain is already waking it. It was chosen as the emblem as a picture of a country and an army that rose again after terrible losses in the First World War.",
-    "dew": "At dawn the ramonda is still dried, or in rain and fog already opening. In dry and grey weather dew beads on it. The plant was found in the 1880s and is named for Queen Natalija.",
-    "water": "Water reaches the dried rosette and its leaves open and turn green: from rain, fog, melting snow or frost, or the drops of a passing cloud. In dry sun or wind it stays dried until the afternoon. This is the story of the emblem; when and how it happens is the show's own.",
-    "green": "The rosette is green on its rock and, as the emblem shows it, stands in flower. Once that evening the person with the badge walks by, stops at the plant with head bowed and goes on. The walk past is the show's own.",
-    "night": "In the evening the green ramonda stands on its rock under the sky, with the purple flower of the emblem. Nothing else happens: the day is one of remembrance."
+    "dew": "At dawn the ramonda is still dried, or in rain, in fog or under a grey sky already stirring. In dry and grey weather dew beads on it, unless it is freezing. The plant was found in the 1880s and is named for Queen Natalija.",
+    "water": "Water reaches the dried rosette and its leaves open and turn green: from rain, fog, melting snow or frost, or the drops of a passing cloud. In dry sun or wind it stays dried until the afternoon. This is the story of the emblem; the times of day are the show's own.",
+    "green": "The rosette is green on its rock and, as the emblem shows it, stands in flower. Once that evening a person with the badge walks by, stops by the plant and goes on. The walk past is the show's own.",
+    "night": "In the evening the green ramonda stands on its rock under the sky, with the purple flower of the emblem. On a dashboard first opened in the evening, it turns green then. The day is one of remembrance."
   },
   "weather": {
-    "clear": "Under a clear sky the plant stays dried the longest: a passing cloud's drops start it in the afternoon and the evening dew finishes it.",
-    "partly": "Dew at dawn and a passing cloud's shadow and drops revive the plant through the day.",
-    "cloudy": "Dew at dawn and a passing cloud's shadow and drops revive the plant through the day.",
-    "rain": "Rain falls on the rosette and it revives early in the day. On the 10th it still lies dried.",
-    "storm": "Rain falls on the rosette and it revives early in the day. On the 10th it still lies dried.",
-    "snow": "Snow lies on the rock and the dried leaves. The plant holds through it, as the ramonda endures hard frost, and turns green as the snow melts.",
-    "fog": "Wisps of fog pass over the rock and give the plant its water.",
-    "exceptional": "Dew at dawn and a passing cloud's drops revive the plant through the day.",
-    "freezing": "Frost lies on the dried leaves until it melts."
+    "clear": "Under a clear sky the plant stays dried the longest, until a passing cloud's drops in the afternoon; in frost it waits until the rime melts.",
+    "partly": "Dew and a passing cloud's drops revive the plant through the day; in a dry wind it waits until the afternoon, and in frost it waits until the rime melts.",
+    "cloudy": "Dew at dawn and a passing cloud's drops revive the plant through the day; in frost it waits until the rime melts.",
+    "rain": "Rain falls on the rosette and it revives early in the day.",
+    "storm": "Rain falls on the rosette and it revives early in the day.",
+    "snow": "Snow lies on the rock and the dried leaves, and the plant turns green as it melts. One source says the ramonda endures hard frost.",
+    "fog": "Wisps of fog pass over the rock and wet the plant; in frost it waits until the rime melts.",
+    "exceptional": "Dew at dawn and a passing cloud's drops revive the plant through the day; in frost it waits until the rime melts."
   },
   "sources": [
     {

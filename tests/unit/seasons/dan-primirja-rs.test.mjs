@@ -50,19 +50,20 @@ describe("how far the plant has come", () => {
     const WANT = {
       rainy: [1, 2, 3, 4, 4, 4], "lightning-rainy": [1, 2, 3, 4, 4, 4],
       fog: [0, 1, 2, 4, 4, 4], cloudy: [0, 1, 2, 4, 4, 4], partlycloudy: [0, 1, 2, 4, 4, 4], exceptional: [0, 1, 2, 4, 4, 4],
-      snowy: [0, 0, 1, 3, 4, 4], sunny: [0, 0, 0, 2, 4, 4],
+      snowy: [0, 0, 1, 3, 4, 4], sunny: [0, 0, 0, 3, 4, 4],
     };
     for (const [family, condition] of Object.entries(FAMILIES)) assert.deepEqual(course({ family, condition }), WANT[condition], condition);
     assert.deepEqual(course({ family: "clear", condition: "clear-night" }), WANT.sunny);
-    assert.deepEqual(course({ family: "cloudy", condition: "windy-variant" }), WANT.sunny, "dry wind holds it as sun does");
+    assert.deepEqual(course({ family: "partly", condition: "windy" }), WANT.sunny, "dry wind holds it as sun does");
+    assert.deepEqual(course({ family: "partly", condition: "windy-variant" }), WANT.sunny);
     assert.deepEqual(course({ family: "clear", condition: "sunny", band: "freezing" }), WANT.snowy, "a dry frost holds it as snow does");
     assert.deepEqual(course({ family: "rain", condition: "rainy", band: "freezing" }), WANT.rainy);
   });
-  test("it never goes back within a day of one weather, and every weather ends green, also where no dusk or night comes", () => {
+  test("it never goes back within a day of one weather, and every weather ends green, also where no dusk or night comes (a polar day) or no day (a polar night)", () => {
     for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) {
       const c = course({ family, condition, band });
       for (let i = 1; i < c.length; i++) assert.ok(c[i] >= c[i - 1], `${condition} ${band} ${c}`);
-      assert.ok(c[3] >= 2, `${condition} ${band}: greening by the afternoon (a polar day)`);
+      assert.ok(c[3] >= 3, `${condition} ${band}: green by the afternoon, a polar day's last phase`);
       assert.equal(c[4], 4, `${condition} ${band}: dusk`);
       assert.equal(c[5], 4, `${condition} ${band}: evening`);
     }
@@ -75,6 +76,12 @@ describe("how far the plant has come", () => {
     assert.deepEqual(w({ family: "cloudy", condition: "cloudy" }), ["none", "dew", "cloud", "cloud", "dew", "dew"]);
     assert.deepEqual(w({}), ["none", "dew", "none", "cloud", "dew", "dew"]);
   });
+  test("rain and mist are seen all the while, also in a freezing fog; the water that stays beads the leaves", () => {
+    const p = (o) => I.plan(at(2, o));
+    assert.deepEqual([p({ family: "rain" }).falling, p({ family: "storm" }).falling, p({ family: "fog" }).falling, p({ family: "fog", band: "freezing" }).falling], ["rain", "rain", "mist", "mist"]);
+    for (const family of ["clear", "partly", "cloudy", "snow", "exceptional"]) assert.equal(p({ family }).falling, null, family);
+    assert.deepEqual([p({ family: "rain" }).beads, p({ family: "fog" }).beads, I.plan(at(4)).beads, I.plan(at(4, { band: "freezing" })).beads, p({}).beads], [true, true, true, false, false]);
+  });
   test("snow and frost lie on it: snow under any snow sky, frost in a dry freeze", () => {
     assert.equal(I.plan(ctx({ family: "snow" })).cover, "snow");
     assert.equal(I.plan(ctx({ band: "freezing" })).cover, "frost");
@@ -86,6 +93,7 @@ describe("how far the plant has come", () => {
       const p = I.plan(at(i, { family, condition, part: "lead" }));
       assert.equal(p.stage, 0);
       assert.equal(p.water, "none");
+      assert.equal(p.falling, null);
       const night = CELLS[i][0] === "night";
       assert.equal(p.pin, !night, `${condition} ${i}`);
       assert.equal(p.scene, night ? "ledge" : "pin");
@@ -102,28 +110,34 @@ describe("how far the plant has come", () => {
 
 describe("the art", () => {
   const colours = (rows) => new Set(rows.join(""));
-  test("the plant: five stages of one size; brown and narrow when dried, wide and green when open; the flower last", () => {
+  const cells = (rows) => rows.flatMap((r, y) => [...r].map((c, x) => (c === "." ? null : [x, y, c])).filter(Boolean));
+  const size = (rows) => { const at = cells(rows), xs = at.map((c) => c[0]), ys = at.map((c) => c[1]); return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1]; };
+  test("the plant: a low, flat rosette at every stage, wider and wider; brown when dried, green when open; the flower last", () => {
     assert.equal(I.PLANT.length, 5);
-    for (const f of I.PLANT) { assert.equal(f.length, 24); for (const r of f) assert.equal(r.length, 36); }
-    const width = (f) => { const xs = f.slice(0, 16).flatMap((r) => [...r].map((c, x) => (c === "." ? null : x)).filter((x) => x != null)); return Math.max(...xs) - Math.min(...xs) + 1; };
-    assert.ok(width(I.PLANT[0]) * 1.7 < width(I.PLANT[3]), "the dried tuft is far narrower than the open rosette");
+    const W = I.PLANT.slice(0, 4).map(size);
+    for (const [i, [w, t]] of W.entries()) assert.ok(w >= 2 * t, `stage ${i}: ${w} wide, ${t} tall`);
+    for (let i = 1; i < 4; i++) assert.ok(W[i][0] > W[i - 1][0], `stage ${i} is wider: ${W.map((x) => x[0])}`);
     for (const ch of "GHD") assert.ok(!colours(I.PLANT[0]).has(ch), `no green on the dried plant (${ch})`);
     for (const ch of "BTM") assert.ok(!colours(I.PLANT[3]).has(ch), `no brown on the green one (${ch})`);
     for (let f = 0; f < 4; f++) assert.ok(!colours(I.PLANT[f]).has("p"), `no flower at stage ${f}`);
     assert.ok(colours(I.PLANT[4]).has("p"));
   });
-  test("the person: the badge is on every frame, in the hand before it is on the lapel, and never dropped", () => {
-    assert.equal(I.PERSON.length, 10);
-    for (const [i, f] of I.PERSON.entries()) {
-      const at = f.flatMap((r, y) => [...r].map((c, x) => (c === "p" || c === "P" ? [x, y] : null)).filter(Boolean));
-      assert.equal(at.length, 5, `frame ${i}: the whole flower`);
-      assert.ok(Math.max(...at.map((p) => p[1])) < 16, `frame ${i}: no lower than the hand`);
-    }
-    const top = (i) => I.PERSON[i].findIndex((r) => r.includes("p"));
-    assert.ok(top(I.F.hold) > top(I.F.raise) && top(I.F.raise) > top(I.F.pin));
-    assert.equal(top(I.F.pin), top(I.F.stand));
+  test("the rock: a broken ledge, wide and low, its top not level", () => {
+    const [w, t] = size(I.ROCK), top = [...I.ROCK[0]].map((_, x) => I.ROCK.findIndex((r) => r[x] !== "."));
+    assert.ok(w >= 4 * t, `${w} wide, ${t} tall`);
+    assert.ok(new Set(top).size >= 5, `the heights along its top: ${top}`);
   });
-  test("no cross on the doorway and no letters: stone, a door, a dark inside", () => {
-    for (const ch of colours(I.DOORWAY)) assert.ok(".WwIEey".includes(ch), ch);
+  test("the person: the whole badge on every frame, in the hand, raised, at the lapel, and pinned where the hand put it", () => {
+    assert.equal(I.PERSON.length, 9);
+    for (const [i, f] of I.PERSON.entries()) assert.equal(cells(f).filter((c) => "pP".includes(c[2])).length, 5, `frame ${i}`);
+    const top = (i) => I.PERSON[i].findIndex((r) => r.includes("p"));
+    assert.ok(top(I.F.hold) > top(I.F.raise), "lifted out of the hand's rest");
+    for (const i of [0, 1, 2, 3, I.F.stand, I.F.look]) assert.equal(top(i), top(I.F.pin), `frame ${i}: on the lapel`);
+  });
+  test("the doorway: the front door of a house (tiles, plaster, a wooden frame, a lit hall), wider than the person by half, nothing black in it", () => {
+    const c = colours(I.HOUSE);
+    for (const ch of "EWLIA") assert.ok(c.has(ch), ch);
+    assert.ok(!c.has("k"));
+    assert.ok(size(I.HOUSE)[0] >= 1.5 * size(I.PERSON[I.F.stand])[0]);
   });
 });

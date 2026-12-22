@@ -1,18 +1,18 @@
-10 Nov, morning: dried rosette on its rock; a person in a doorway pins the badge on | dan-primirja-rs:lead,sunny,morning,cool,8
+10 Nov, morning: dried rosette on its rock; a person at the front door pins the badge on | dan-primirja-rs:lead,sunny,morning,cool,8
 10 Nov, evening: the dried plant alone | dan-primirja-rs:lead,clear-night,night,rising:0,cold,2
 11 Nov, small hours, clear: still dried | dan-primirja-rs:day,clear-night,night,rising,cold,1
 11 Nov, dawn, clear: dew beads on the dried plant | dan-primirja-rs:day,sunny,dawn,cold,3
 11 Nov, morning, rain: water, and the rosette turns green | dan-primirja-rs:day,rainy,morning,cool,8
 11 Nov, morning, sun: still dried | dan-primirja-rs:day,sunny,morning,cool,8
 11 Nov, afternoon, cloudy: a cloud passes, green and in flower | dan-primirja-rs:day,cloudy,afternoon,mild,11
-11 Nov, afternoon, sun: a cloud's drops, half open | dan-primirja-rs:day,sunny,afternoon,mild,12
-11 Nov, dusk, sun: evening dew, flower, the person passes | dan-primirja-rs:day,sunny,dusk,cool,9
+11 Nov, afternoon, sun: a cloud's drops, dried to green | dan-primirja-rs:day,sunny,afternoon,mild,12
+11 Nov, dusk, sun: evening dew, flower, the person passes, stops and goes on | dan-primirja-rs:day,sunny,dusk,cool,9
 11 Nov, dusk, rain: the person passes under an umbrella | dan-primirja-rs:day,rainy,dusk,cool,8
 11 Nov, evening: the green rosette and its flower | dan-primirja-rs:day,clear-night,night,rising:0,cool,4
 11 Nov, morning, snow: the dried plant under snow | dan-primirja-rs:day,snowy,morning,freezing,-3
 11 Nov, afternoon, snow: green as the snow melts | dan-primirja-rs:day,snowy,afternoon,freezing,-2
 11 Nov, dawn, hard frost: rime on the dried leaves | dan-primirja-rs:day,sunny,dawn,freezing,-8
-11 Nov, morning, fog: wisps, half open | dan-primirja-rs:day,fog,morning,cool,4
-11 Nov, morning, wind: dried, trembling | dan-primirja-rs:day,windy,morning,cool,7
+11 Nov, morning, fog: wisps pass, half open | dan-primirja-rs:day,fog,morning,cool,4
+11 Nov, morning, wind: still dried | dan-primirja-rs:day,windy,morning,cool,7
 11 Nov, dusk, heat: the flower, the person in the warmth | dan-primirja-rs:day,sunny,dusk,hot,31
 11 Nov, afternoon, storm: green early | dan-primirja-rs:day,lightning-rainy,afternoon,mild,10

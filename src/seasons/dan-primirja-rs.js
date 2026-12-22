@@ -1,122 +1,127 @@
-// dan-primirja-rs: Dan primirja (Serbia, 11 November): Natalie's ramonda lies dried on a rock ledge the day before, while a person in a doorway pins on the flower badge; on the day water brings it back to green, by the real weather, and at dusk it stands in flower as the emblem
+// dan-primirja-rs: Dan primirja (Serbia, 11 November): Natalie's ramonda lies dried on a rock ledge the day before, while a person at the door of a house pins on the flower badge; on the day water brings it back to green, by the real weather, and at dusk it stands in flower as the emblem
 //
-// A quiet show: the plant is the character. No soldiers, graves, wreaths,
-// flags or ribbon, nothing cheerful or comic; the badge is a small plain
-// purple flower, on the coat from the moment it is pinned.
+// A quiet show by decision (its research entry, "sensitivity"): the plant is
+// the character, everything is slow, and the badge is a small plain purple
+// flower, in the hand until it is pinned and on the coat from then on.
 //
 // How far the plant has come is a pure table of phase and weather
 // (plan(ctx)): 0 dried, 1 stirring, 2 half open, 3 green, 4 green with the
-// emblem's flower. Rain revives it early, fog and a passing cloud later,
-// snow and frost hold it until they melt, dry sun and wind hold it longest;
-// every day's way ends green. The card keeps for the date how far it was
-// seen (it never dries again) and that the person has passed at dusk.
+// emblem's flower. Rain revives it early, fog, dew and a passing cloud
+// through the day, snow and frost hold it until they melt, dry sun and wind
+// hold it until the afternoon's cloud; it is green in every afternoon, so
+// also where the sun does not set. The card keeps for the date how far it
+// was seen (it never dries again) and that the person has passed at dusk.
+//
+// The plant and the doorway are decorations on the cards. Without a card
+// for them they stand at the bottom of the screen instead (stand()), and
+// everything below plays there in the same way.
 
 // ---- palette: PAL plus the show's own colours
 const DP_PAL = {
   ...PAL,
-  G: "#2f6a3c", H: "#4f9150", D: "#1f4a30", // leaf, midrib, the shaded edge
-  O: "#7d7a3a", Q: "#a09a52", // a leaf half revived
-  B: "#8a5f38", T: "#b08355", M: "#5c3d24", // dried: brown, its ridge, its fold
-  R: "#8f8b84", S: "#b8b3a9", K: "#625e59", // rock, its lit top, its cleft
+  G: "#2f6a3c", H: "#5a9a58", D: "#1b442a", // leaf, midrib, the shaded edge
+  O: "#76783a", Q: "#a3a052", N: "#4b4a22", // a leaf half revived
+  B: "#8a5f38", T: "#bd8f5c", M: "#54371f", // dried: brown, its ridge, its fold
+  R: "#8f8b84", S: "#bcb7ac", K: "#5c5852", // rock, its lit top, its clefts
   p: "#8a55c8", P: "#c09ae8", // the flower
-  C: "#9aa3ad", c: "#c4cbd3", // the cloud
-  J: "#8b6f4c", j: "#6c5439", t: "#46474f", h: "#4a3426", // coat, its shade, trousers, hair
-  W: "#a8a296", w: "#c9c3b6", I: "#2c2522", E: "#6b4a30", e: "#54391f", // doorway stone, lit stone, inside, door, its shade
+  C: "#9aa3ad", c: "#c4cbd3", // cloud and mist
+  J: "#3f7078", j: "#2b525a", f: "#ead9b0", F: "#cdb582", h: "#6a4128", t: "#3a3440", // coat, its shade, scarf, its fold, hair, stockings
+  W: "#e6d8bb", w: "#cbb891", E: "#c06a45", e: "#93492f", // the house: plaster, its shade, roof tiles
+  L: "#7a5232", l: "#a87a4c", I: "#f1d596", i: "#d9ad6b", A: "#557f63", q: "#3f624b", m: "#8b6a4a", // door frame, the lit hall and its panelling, the door, the mat
 };
 
-// ---- the plant on its ledge, 36 × 24 (76 × 52 px with its outline)
-const PW = 36, PH = 24;
-const ROCK = [
-  "......SSSS.......SSSSSS.............",
-  "..SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS....",
-  ".SRRRRRRRRRRRKKRRRRRRRRRRRRRRRRSSS..",
-  "SRRRRRRRRRRRRRKKRRRRRRRRRRRRRRRRRRR.",
-  ".RRRRKRRRRRRRRRKRRRRRRRRRRRKRRRRRRRR",
-  ".KRRRRKRRRRRRRRKRRRRRRRRRKKRRRRRRRK.",
-  "..KKRRRRRRRRRKKRRRRRKRRRRRRRRRRKKK..",
-  "....KKKKRRKKKKK...KKKKKKKKKKKKKK....",
+// ---- the plant on its ledge, 40 × 19 (84 × 42 px with its outline)
+const PW = 40, PH = 19, ROCK_Y = 10;
+// A low step of natural rock, broken along its top, with the cleft the
+// plant grows from.
+const ROCK = stamp(blank(PW, PH), [
+  "....SSSS................................",
+  "...SRRRRS.....................SSS.......",
+  "..SRRRKRRSSS..............SSSSRRRS......",
+  "..RRRRKRRRRRSS...KK....SSSRRRRKRRRSS....",
+  ".SRRRRKKRRRRRRSSRKKRSSSRRRRRRRKKRRRRS...",
+  "SRRRRRRKRRRRRRRRRRKKRRRRRRRRRRRKRRRRKSSS",
+  "RRSSSRRRRRSSSSRRRRRKRRRRSSSSRRRRRRRKKRRR",
+  "KKRRRKKKKKRRRRKKKRRKKKKKRRRRKKKKRRKKRRRK",
+  "RRRRKK..KKRRRRRKKRRRK.KKRRRRRKKRRRRRKKRR",
+], 0, ROCK_Y);
+// The rosette seen a little from above, the same leaves round one
+// heart at every stage: dried, short, thin and rolled in; stirring, their
+// ends lifting; half open; green, broad and flat out over the rock. A leaf
+// is drawn once a stage, its tip to the left: `side`, `back`, `mid`,
+// `front`, `fore` (a body, b midrib, c rim).
+const LEAF = [
+  {
+    side: [".ab.....", "a..b....", "ba..aabb", ".cabbaac", "...ccc.."],
+    back: [".ba..", "a..b.", "ca.b.", "..ab.", "...ab", "...ca"],
+    front: ["....abb", ".aabbac", "ab.cc..", "ba.....", ".ca...."],
+    mid: ["ab...", ".ba..", ".cab.", ".aab.", "..ba."],
+    fore: [".ab.", ".ba.", "ab.b", "caa."],
+  }, {
+    side: ["aa........", "aba.......", ".abbaaaaa.", "..aabbbbba", "...ccccccc"],
+    back: ["aa....", "aba...", ".aba..", ".cabba", "..caba"],
+    front: [".....aabb", "..aabbaa.", "aabbaacc.", "aaacc....", ".c......."],
+    mid: [".aa..", ".aba.", ".aba.", "..ba.", "..ba."],
+    fore: ["aba.", "aba.", "abaa", ".aa."],
+  }, {
+    side: [".aaa.........", "aabbaaaaa....", ".aaabbbbbaaa.", "..caaaaabbbba", "....ccccccccc"],
+    back: [".aaa...", "aabaa..", "aabbaa.", ".caabba", "..ccaba"],
+    front: [".......aaabb", "...aaabbbaac", ".aabbbaaacc.", ".aaaaacc....", "..ccc......."],
+    mid: [".aaa.", "aabaa", "aabaa", ".aba.", ".cbc."],
+    fore: ["aabaa", "aabaa", "aabaa", ".aaa."],
+  }, {
+    side: ["..aaaaaaa......", ".abbbaaaaaaaa..", "aaaabbbbbaaaaa.", ".aaaaaaabbbbbba", "..ccaaaaaaaaaac", ".....cccccccc.."],
+    back: ["..aaaa...", ".aabbaaa.", ".aaabbaaa", "..caabbaa", "....caabb"],
+    front: [".......aaaabb", "....aaaabbbaa", "..aaabbbaaaac", ".aabbaaaaacc.", ".aaaaaacc....", "..cccc......."],
+    mid: ["..aaa..", ".aabaa.", "aaabaaa", ".aabaa.", "..cbc..", "..cbc.."],
+    fore: ["aabaac", "aabbaa", ".aabaa", ".aaba.", "..aa.."],
+  },
 ];
-const ROCK_Y = PH - ROCK.length; // 16
-// The dried tuft: leaves curled in and up, brown, half the width of the rosette.
-const DRIED = [
-  "....M.....T.....",
-  "...MT...M.BM....",
-  ".T.BM..TBMMB.M..",
-  "MTMBBT.BMTBM.BT.",
-  ".MBTMBTMBBMTMBM.",
-  "MBMTBBMBTMBBTMBM",
-  ".MMBMTBBMBTMBMM.",
-  "...MMMBMMMBMM...",
+// The leaves of a stage, the hindmost first: [leaf, mirrored, x, y, colours].
+const DRY = "BTM", HALF = "OQN", FRESH = "GHD";
+const LAID = [
+  [["mid", 0, 17, 8, DRY], ["back", 0, 12, 7, DRY], ["back", 1, 22, 6, DRY], ["side", 0, 7, 9, DRY], ["side", 1, 24, 10, DRY], ["front", 1, 21, 12, DRY], ["front", 0, 11, 12, DRY], ["fore", 0, 18, 12, DRY]],
+  [["mid", 0, 17, 8, HALF], ["back", 0, 10, 6, HALF], ["back", 1, 23, 6, DRY], ["side", 0, 6, 8, HALF], ["side", 1, 23, 9, HALF], ["front", 1, 21, 12, HALF], ["front", 0, 9, 12, DRY], ["fore", 0, 18, 13, HALF]],
+  [["mid", 0, 17, 8, FRESH], ["back", 0, 10, 6, FRESH], ["back", 1, 22, 7, HALF], ["side", 0, 4, 8, HALF], ["side", 1, 22, 9, FRESH], ["front", 1, 21, 12, FRESH], ["front", 0, 7, 12, FRESH], ["fore", 0, 17, 13, HALF]],
+  [["mid", 0, 16, 7, FRESH], ["back", 0, 9, 6, FRESH], ["back", 1, 22, 7, FRESH], ["side", 0, 2, 8, FRESH], ["side", 1, 22, 9, FRESH], ["front", 1, 22, 12, FRESH], ["front", 0, 6, 12, FRESH], ["fore", 0, 16, 13, FRESH]],
 ];
-// A leaf from the plant's heart (18, 15): its tip at (x, y), r wide; spoon-shaped.
-const HEART = [18, 15.5], LEAF_INK = ["G", "H", "D", "O", "Q", "B", "T", "M"];
-function leaf(g, x, y, r, body, rib, edge) {
-  const [cx, cy] = HEART, n = 24;
-  const cells = new Map();
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, px_ = cx + (x - cx) * t, py = cy + (y - cy) * t, w = r * Math.sin(Math.PI * (0.18 + 0.72 * t));
-    for (let yy = Math.floor(py - w); yy <= Math.ceil(py + w); yy++) for (let xx = Math.floor(px_ - w - 1); xx <= Math.ceil(px_ + w + 1); xx++) {
-      const d = Math.hypot((xx + 0.5 - px_) * 0.8, yy + 0.5 - py);
-      if (d <= w) cells.set(`${xx},${yy}`, [xx, yy]);
+function rosette(list, stage) {
+  const g = grid(PW, PH), clear = (x, y) => !g[y] || (g[y][x] || ".") === ".";
+  for (const [name, turned, x0, y0, ink] of list) {
+    const rows = turned ? mirror(LEAF[stage][name]) : LEAF[stage][name], on = (x, y) => (rows[y] || "")[x] > ".";
+    // a shaded rim where it lies over another leaf keeps the two apart
+    for (let y = -1; y <= rows.length; y++) for (let x = -1; x <= rows[0].length; x++) {
+      if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) && !clear(x + x0, y + y0)) px(g, x + x0, y + y0, ink[2]);
     }
+    rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, x + x0, y + y0, ink["abc".indexOf(ch)]); }));
   }
-  // its rim is shaded where it lies over another leaf, so the leaves stay apart
-  const over = (xx, yy) => !cells.has(`${xx},${yy}`) && LEAF_INK.indexOf(String(g[yy] && g[yy][xx])) >= 0;
-  for (const [xx, yy] of cells.values()) px(g, xx, yy, !cells.has(`${xx},${yy + 1}`) || over(xx - 1, yy) || over(xx + 1, yy) || over(xx, yy - 1) ? edge : body);
-  for (let i = 3; i <= n - 5; i++) {
-    const t = i / n;
-    px(g, Math.floor(cx + (x - cx) * t), Math.floor(cy + (y - cy) * t), rib);
-  }
-}
-// The rosettes, back leaves first: [tip x, tip y, half width, colours 0 | 1 | 2]
-const C3 = [["G", "H", "D"], ["O", "Q", "M"], ["B", "T", "M"]];
-const LEAVES = {
-  stir: [[14, 9, 1.8, 2], [22, 9, 1.8, 2], [10, 11, 2, 2], [26, 11, 2, 2], [11, 15, 2.2, 1], [25, 15, 2.2, 1], [18, 10, 2, 1], [15, 17, 2, 1], [21, 17, 2, 1]],
-  half: [[12, 8, 2.2, 1], [24, 8, 2.2, 1], [6, 12, 2.3, 1], [30, 12, 2.3, 1], [18, 8, 2.2, 0], [7, 17, 2.3, 0], [29, 17, 2.3, 0], [13, 19, 2.3, 0], [23, 19, 2.3, 0]],
-  green: [[10, 8, 2.5, 0], [26, 8, 2.5, 0], [18, 7, 2.5, 0], [3, 12, 2.5, 0], [33, 12, 2.5, 0], [3, 17, 2.6, 0], [33, 17, 2.6, 0], [10, 20, 2.7, 0], [26, 20, 2.7, 0], [18, 20.5, 2.6, 0]],
-};
-function rosette(kind) {
-  const g = grid(PW, PH);
-  stamp(g, ROCK, 0, ROCK_Y).forEach((r, y) => [...r].forEach((ch, x) => px(g, x, y, ch)));
-  for (const [x, y, r, c] of LEAVES[kind]) leaf(g, x, y, r, ...C3[c]);
   return out(g);
 }
-// The emblem's flowers: flat, five-petalled, on two thin stalks.
-const BLOOM = [
-  "..PP...",
-  "PPpppPP",
-  "Pppypp.",
-  ".ppppp.",
-  "PPp.pPP",
-  ".P...P.",
-];
-const SMALL = [".PpP.", "ppypp", ".ppp.", ".P.P."];
+// The emblem's flowers: flat, open to the sky, close over the leaves.
+const BLOOM = [".pp.pp.", "pPPpPPp", ".ppyyp.", "pPPpPPp", ".pp.pp."];
+const SMALL = [".p.p.", "pPpPp", ".pyp.", "pP.Pp"];
 function flowered(base) {
   const g = base.map((r) => [...r]);
-  line(g, 17, 15, 14, 6, "H");
-  line(g, 19, 15, 23, 8, "H");
-  for (const [bloom, x, y] of [[BLOOM, 11, 1], [SMALL, 21, 5]]) bloom.forEach((r, dy) => [...r].forEach((ch, dx) => { if (ch !== ".") px(g, x + dx, y + dy, ch); }));
-  return out(g);
+  line(g, 18, 12, 15, 6, "H");
+  line(g, 20, 12, 25, 7, "H");
+  line(g, 19, 13, 20, 9, "H");
+  return stamp(stamp(stamp(out(g), SMALL, 23, 4), BLOOM, 11, 2), SMALL, 18, 6);
 }
-const DRY_FRAME = stamp(stamp(blank(PW, PH), ROCK, 0, ROCK_Y), DRIED, 10, ROCK_Y - 6);
-const GREEN = rosette("green");
-const PLANT = [DRY_FRAME, rosette("stir"), rosette("half"), GREEN, flowered(GREEN)];
-const BARE = stamp(blank(PW, PH), ROCK, 0, ROCK_Y);
-// Overlays on the plant's outlined grid (one pixel more each side): snow on
-// all of it or only on the rock, frost on its upper edges, water drops on
-// the leaves.
-const pad1 = (rows) => stamp(blank(PW + 2, PH + 2), rows, 1, 1);
-const SNOW_ALL = snowTop(PLANT.slice(0, 3), { maxRow: PH - 1, thick: 2 });
-// the snow left on the rock once the leaves are out: only where rock still shows
-const SNOW_ROCK = snowTop([BARE], { maxRow: PH - 1 })[0];
-const SNOW_LEFT = PLANT.map((rows) => SNOW_ROCK.map((r, y) => [...r].map((ch, x) => (ch !== "." && "RSK.".indexOf((rows[y - 1] && rows[y - 1][x - 1]) || ".") >= 0 ? ch : ".")).join("")));
-const frostOn = (rows) => pad1(rows.map((r, y) => [...r].map((ch, x) => (ch !== "." && (y === 0 || rows[y - 1][x] === ".") ? (x % 3 ? "n" : "g") : ch !== "." && Math.imul(x * 97 + y * 389 + x * x * y + 1, 0x9e3779b1) >>> 28 === 0 ? "g" : ".")).join("")));
-const FROST = PLANT.map(frostOn);
-const DROPS = PLANT.map((rows, f) => {
-  const g = blank(PW + 2, PH + 2).map((r) => [...r]), spots = [];
-  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (y > 2 && "GHOQBT".includes(ch) && (x * 5 + y * 11 + f) % 19 === 0) spots.push([x, y]); }));
-  for (const [x, y] of spots.slice(0, 7)) { px(g, x + 1, y + 1, "v"); px(g, x + 1, y, "n"); }
-  return g.map((r) => r.join(""));
+const OPEN = LAID.map(rosette);
+const PLANT = [...OPEN, flowered(OPEN[3])];
+
+// Overlays on the outlined grid (one pixel more each side): snow and frost
+// on the dried plant and its rock, the snow left on the rock once the
+// leaves come through it, and the beads of water on the leaves.
+const DRIED = stamp(ROCK, PLANT[0]);
+const SNOW_ROCK = snowTop([ROCK], { maxRow: PH - 1 })[0];
+const SNOW = PLANT.map((rows, f) => (f ? SNOW_ROCK.map((r, y) => [...r].map((ch, x) => ((rows[y - 1] || "")[x - 1] || ".") === "." ? ch : ".").join("")) : snowTop([DRIED], { maxRow: PH - 1, thick: 2 })[0]));
+const FROST = stamp(blank(PW + 2, PH + 2), DRIED.map((r, y) => [...r].map((ch, x) => (ch === "." || (y && DRIED[y - 1][x] !== ".") ? "." : x % 3 ? "n" : "g")).join("")), 1, 1);
+const BEADS = PLANT.map((rows) => {
+  const g = grid(PW + 2, PH + 2), at = [];
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== "." && "GHBTOQ".includes(ch) && !at.some(([a, b]) => Math.hypot(a - x, (b - y) * 2) < 6) && (x * 7 + y * 3) % 5 === 0) at.push([x, y]); }));
+  for (const [x, y] of at.slice(0, 9)) { px(g, x + 1, y + 1, "g"); px(g, x + 1, y, "n"); }
+  return out(g);
 });
 const CLOUD = [
   "......cccc........",
@@ -125,105 +130,111 @@ const CLOUD = [
   "CccccccccccccccccC",
   ".CCCCCCCCCCCCCCCC.",
 ];
-const SHADOW = ["....kkkkkkkkkkkkkkkkkkkk....", ".kkkkkkkkkkkkkkkkkkkkkkkkkk.", "....kkkkkkkkkkkkkkkkkkkk...."];
-const WISP = ["...nnnnnnnn.......", "nnnnnnnnnnnnnnn...", ".....nnnnnnnnnnnnn"];
-const DROP = ["v.", "v.", "u."];
+const SHADOW = ["....kkkkkkkkkkkkkk....", ".kkkkkkkkkkkkkkkkkkkk.", "kkkkkkkkkkkkkkkkkkkkkk", ".kkkkkkkkkkkkkkkkkkkk.", "...kkkkkkkkkkkkkkkk..."];
+const WISP = ["....cccccccc..........", ".ccccccccccccccc......", "...CCccccccccccccccc..", ".......CCCCccccccccccc", "............CCCC......"];
+const DROP = ["g.", "v.", "v."];
 
-// ---- the person, 14 × 23, front view turned a little to the right, in an
-// autumn coat. The badge (p, a little P at its middle) is in the hand or on
-// the lapel. Frames: 0–3 walk, 4 jump, 5 stand, 6 the badge in the hand,
-// 7 the hand raised, 8 pinning at the lapel, 9 the head bowed. 10 = 5.
+// ---- the person, 14 × 23, in an autumn coat and a scarf, turned a little
+// to the right. The badge (p round a pale P) is in the hand or on the lapel.
+// Frames: F below.
 const HEAD = [
-  "....hhhhh.....",
-  "...hhhhhhh....",
-  "...hhsssss....",
-  "...hsskssk....",
-  "...hssssss....",
-  "....sssss.....",
-  ".....sss......",
+  "....hhhhhh....",
+  "...hhhhhhhh...",
+  "...hhhssssh...",
+  "...hhsssssh...",
+  "...hhsksksh...",
+  "...hhsssssh...",
+  "...hhhsssh....",
 ];
-const BOWED = [
-  "..............",
-  "....hhhhh.....",
-  "...hhhhhhh....",
-  "...hhhhhhh....",
-  "...hhsssss....",
-  "...hsskksk....",
-  "....sssss.....",
+// turned to what stands beside the way
+const TURNED = [
+  "....hhhhhh....",
+  "...hhhhhhhh...",
+  "...hhhhhss....",
+  "...hhhhsks....",
+  "...hhhhssss...",
+  "...hhhhsss....",
+  "...hhhhss.....",
 ];
-// the coat: a collar and two lapels in its shade, buttons down the front
 const TORSO = [
-  "...JjJsJjJ....",
-  "..JJjJjJjJJ...",
-  "..JjJjJjJjJ...",
-  "..JjJJjJJjJ...",
-  "..JjJJJJJjJ...",
-  "..JjJJjJJjJ...",
-  "..sjJJJJJjs...",
-  "...JJJjJJJ....",
-  "...JJJJJJJ....",
-  "..JJJJjJJJJ...",
+  "...ffffffF....",
+  "..JJJFffJJJ...",
+  "..JjJJfJJJjJ..",
+  "..JjJJjJJJjJ..",
+  "..JjJJjJJJjJ..",
+  "..JjJJjJJJjJ..",
+  "..JjJJjJJJjJ..",
+  "..sjJJjJJJjs..",
+  "...JJJjJJJJ...",
+  "...JJJjJJJJ...",
+  "..JJJJjJJJJJ..",
+  "..jjjjjjjjjj..",
 ];
 const LEGS = {
-  stand: ["....tt.tt.....", "....tt.tt.....", "....tt.tt.....", "....tt.tt.....", "....tt.tt.....", "...kkk.kkk...."],
-  a: ["....tt.tt.....", "...tt...tt....", "...tt...tt....", "..tt.....tt...", "..tt.....tt...", ".kkk.....kkk.."],
-  b: ["....tttt......", "....tttt......", ".....ttt......", ".....ttt......", ".....ttt......", ".....kkkk....."],
-  jump: ["....tt.tt.....", "...tt...tt....", "..tt.....tt...", "..kk.....kk...", "..............", ".............."],
+  stand: ["....tt.tt.....", "....tt.tt.....", "....tt.tt.....", "....LLLLLL...."],
+  a: ["....tt.tt.....", "...tt...tt....", "...tt...tt....", "...LLL..LLL..."],
+  b: [".....ttt......", ".....ttt......", ".....ttt......", ".....LLLL....."],
 };
-// The badge: a small purple flower, four petals round a pale middle.
 const BADGE = [".p.", "pPp", ".p."];
 // the hand with the badge: held low, raised, then at the lapel
 const HANDS = {
-  low: { badge: [8, 11], skin: [[7, 13], [8, 13], [9, 13]] },
-  up: { badge: [9, 9], skin: [[9, 11], [10, 11], [10, 12]] },
-  pin: { badge: [7, 8], skin: [[10, 10], [10, 11], [9, 11]] },
+  low: { badge: [8, 11], skin: [[7, 14], [8, 14], [9, 14], [10, 14]] },
+  up: { badge: [9, 8], skin: [[9, 11], [10, 11], [10, 12]] },
+  pin: { badge: [8, 9], skin: [[10, 12], [9, 12], [11, 11]] },
 };
-const body = (legs, o = {}) => {
-  const rows = [...(o.head || HEAD), ...TORSO, ...LEGS[legs]];
-  const hand = o.hand && HANDS[o.hand], [bx, by] = hand ? hand.badge : [7, 8];
-  const g = rows.map((r) => [...r]);
-  if (hand) for (const [x, y] of hand.skin) g[y][x] = "s";
-  BADGE.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") g[by + y][bx + x] = ch; }));
-  return g.map((r) => r.join(""));
-};
-const F = { jump: 4, stand: 5, hold: 6, raise: 7, pin: 8, bow: 9 };
+function figure(legs, o = {}) {
+  const hand = HANDS[o.hand], [bx, by] = hand ? hand.badge : HANDS.pin.badge;
+  const g = [...(o.head || HEAD), ...TORSO, ...LEGS[legs]].map((r) => [...r]);
+  if (hand) for (const [x, y] of hand.skin) px(g, x, y, "s");
+  return stamp(out(g), BADGE, bx, by);
+}
+const F = { stand: 4, look: 5, hold: 6, raise: 7, pin: 8 };
 const PERSON = [
-  body("a"), body("stand"), body("b"), body("stand"), body("jump"), body("stand"),
-  body("stand", { hand: "low" }), body("stand", { hand: "up" }), body("stand", { hand: "pin" }),
-  body("stand", { head: BOWED }),
+  figure("a"), figure("stand"), figure("b"), figure("stand"),
+  figure("stand"), figure("stand", { head: TURNED }),
+  figure("stand", { hand: "low" }), figure("stand", { hand: "up" }), figure("stand", { hand: "pin" }),
 ];
 const PERSON_SNOW = snowTop(PERSON, { rel: true });
 
-// ---- the doorway, 24 × 30: a stone frame, a wooden door standing open
-function doorwayRows() {
-  const g = grid(24, 30);
-  for (let y = 0; y < 28; y++) hl(g, y < 2 ? 3 - y : 1, y < 2 ? 20 + y : 22, y, "W");
-  for (let y = 4; y < 28; y++) hl(g, 4, 19, y, "I");
-  hl(g, 6, 17, 3, "I");
-  hl(g, 2, 21, 1, "w");
-  for (const y of [6, 12, 18, 24]) { hl(g, 1, 3, y, "w"); hl(g, 20, 22, y + 2, "w"); }
-  for (let y = 4; y < 28; y++) { hl(g, 4, 6, y, "E"); px(g, 7, y, "e"); }
-  px(g, 6, 16, "y");
-  hl(g, 0, 23, 28, "w"); hl(g, 0, 23, 29, "W");
+// ---- the front door of a house, 34 × 30: a tiled eave, a plastered wall,
+// a wooden frame, the door open into the lit hall, a mat on the step
+const HOUSE = (() => {
+  const g = grid(34, 30), rows = (y0, y1, x0, x1, ch) => { for (let y = y0; y <= y1; y++) hl(g, x0, x1, y, ch); };
+  rows(3, 28, 1, 32, "W");
+  for (let x = 0; x < 34; x++) { px(g, x, 0, x % 4 === 3 ? "e" : "E"); px(g, x, 1, x % 4 === 1 ? "e" : "E"); px(g, x, 2, "e"); }
+  hl(g, 1, 32, 3, "w");
+  rows(26, 28, 1, 32, "w");
+  for (const [x, y] of [[2, 9], [3, 9], [30, 13], [31, 13], [3, 19], [2, 20], [30, 22]]) px(g, x, y, "w");
+  rows(5, 28, 6, 27, "L");
+  hl(g, 5, 28, 5, "L"); hl(g, 5, 28, 6, "L"); hl(g, 6, 27, 5, "l");
+  rows(7, 28, 8, 25, "I");
+  rows(19, 27, 8, 25, "i");
+  hl(g, 8, 25, 19, "l"); hl(g, 8, 25, 28, "m");
+  hl(g, 21, 24, 10, "L"); // a rail of pegs in the hall, a scarf on it
+  rows(11, 15, 23, 24, "E");
+  rows(7, 27, 8, 10, "A");
+  for (let y = 7; y <= 27; y++) px(g, 10, y, "q");
+  hl(g, 8, 9, 12, "q"); hl(g, 8, 9, 19, "q");
+  px(g, 9, 17, "y");
+  hl(g, 4, 29, 29, "R"); hl(g, 10, 23, 29, "m");
   return out(g);
-}
-const DOORWAY = doorwayRows();
-const DOORWAY_SNOW = snowTop([DOORWAY], { maxRow: 2, thick: 2 });
+})();
+const HOUSE_SNOW = snowTop([HOUSE], { maxRow: 1, thick: 2 });
 
 const ART = {
+  rock: { frames: [ROCK], pal: DP_PAL },
   plant: { frames: PLANT, pal: DP_PAL },
-  snowAll: { frames: SNOW_ALL, ring: false },
-  snowRock: { frames: SNOW_LEFT, ring: false },
-  frost: { frames: FROST, ring: false },
-  drops: { frames: DROPS, ring: false },
+  snow: { frames: SNOW, ring: false },
+  frost: { frames: [FROST], ring: false },
+  beads: { frames: BEADS, ring: false },
   cloud: { frames: [CLOUD], pal: DP_PAL, ring: false },
   shadow: { frames: [SHADOW], pal: DP_PAL, ring: false },
-  wisp: { frames: [WISP], ring: false },
+  wisp: { frames: [WISP], pal: DP_PAL, ring: false },
   drop: { frames: [DROP], ring: false },
   person: { frames: PERSON, pal: DP_PAL },
   personSnow: { frames: PERSON_SNOW, ring: false },
-  doorway: { frames: [DOORWAY], pal: DP_PAL },
-  doorwaySnow: { frames: DOORWAY_SNOW, ring: false },
+  house: { frames: [HOUSE], pal: DP_PAL },
+  houseSnow: { frames: HOUSE_SNOW, ring: false },
 };
 const sprites = lazyArt(ART);
 
@@ -234,7 +245,7 @@ const COURSE = {
   fog: [0, 1, 2, 4, 4, 4],
   grey: [0, 1, 2, 4, 4, 4],
   frozen: [0, 0, 1, 3, 4, 4],
-  dry: [0, 0, 0, 2, 4, 4],
+  dry: [0, 0, 0, 3, 4, 4],
 };
 function skyClass(ctx) {
   const f = ctx.family;
@@ -244,7 +255,7 @@ function skyClass(ctx) {
   if (f === "clear" || ctx.condition === "windy" || ctx.condition === "windy-variant") return "dry";
   return "grey";
 }
-// The water seen at a time: rain, mist, melt, cloud, dew, or none
+// The water that reaches it at a time: rain, mist, melt, a cloud, dew, or none
 function waterOf(sky, col) {
   if (sky === "wet") return "rain";
   if (sky === "fog") return "mist";
@@ -257,223 +268,228 @@ const SCENE = ["before", "dew", "water", "water", "green", "night"];
 function plan(ctx) {
   const c = ctx || {}, col = cell(c), sky = skyClass(c);
   const lead = c.part === "lead", dark = c.phase === "night";
+  const water = lead ? "none" : waterOf(sky, col);
   return {
     scene: lead ? (dark ? "ledge" : "pin") : SCENE[col],
     stage: lead ? 0 : COURSE[sky][col],
-    water: lead ? "none" : waterOf(sky, col),
-    cover: c.family === "snow" ? "snow" : c.band === "freezing" && c.family !== "rain" && c.family !== "storm" ? "frost" : null,
+    water,
+    falling: lead ? null : sky === "wet" ? "rain" : c.family === "fog" ? "mist" : null, // seen all the while
+    beads: ["rain", "mist", "dew"].includes(water), // water stays on the leaves
+    cover: c.family === "snow" ? "snow" : sky === "frozen" ? "frost" : null,
     pin: lead && !dark,
     pass: !lead && c.phase === "dusk",
-    evening: col === 5,
   };
 }
 
-// ---- the plant's decoration (one for the window)
+// ---- where things stand: a decoration on a card or, without a card for
+// it, the same thing at the bottom of the screen (vw: its middle), drawn by
+// the same draw and used the same way (d.data, d.boxes)
+function stand(run, spec, vw) {
+  const el = document.createElement("div"), { w, h } = spec, foot = KEEP.floor < Infinity ? `${KEEP.floor}px` : "100vh";
+  el.dataset.sfFixed = "";
+  el.dataset.stand = spec.id;
+  el.style.cssText = `position:absolute;left:calc(${vw}vw - ${w / 2}px);top:calc(${foot} - ${h}px);width:${w}px;height:${h}px`;
+  run.stage.appendChild(el);
+  const box = { el, card: null, w, h, data: spec.data };
+  spec.draw(box);
+  fadeIn(box, 1200);
+  run.atEnd(() => (el.isConnected ? fadeOut(el, 900) : null));
+  return { data: spec.data, boxes: new Map([[null, box]]), dead: false, stand: el };
+}
+function place(run, spec, card, vw) {
+  if (card) {
+    const d = run.decorate({ inset: 8, sink: 2, zone: "centre-top", grow: (b) => fadeIn(b, 1200), leave: (g) => fadeOut(g, 900), ...spec,
+      pick: (cs) => { const on = cs.filter((k) => k.el === card.el); return on.length ? on : cs.filter((k) => k.width >= spec.w + 16).slice(0, 1); } });
+    if (!d.dead && (d.boxes.size || DECOR.state !== "shown")) return d;
+    DECOR.remove(d, false);
+  }
+  return stand(run, spec, vw);
+}
+// It goes, fading.
+function leave(d) {
+  if (!d.stand) return DECOR.retire(d);
+  return fadeOut(d.stand, 900).then(() => { d.dead = true; d.stand.remove(); }, () => {});
+}
+
+// ---- the plant
 const PL_W = (PW + 2) * 2, PL_H = (PH + 2) * 2;
-const CLOUD_UP = 12; // how far the cloud and the drops reach above the box
+const CLOUD_UP = 22; // how far the cloud and the rain reach above its box
+// where a drop lands: the top of the plant and its rock in each column, px
+const TOPS = PLANT.map((rows) => { const all = stamp(ROCK, rows); return [...all[0]].map((_, x) => (all.findIndex((r) => r[x] !== ".") + 1) * 2); });
+function plantHtml({ f, cover, beads }) {
+  const S = sprites(), at = (sp, k, name) => frameHtml(sp, k, 0, 0, { attrs: `data-${name}` });
+  return `<div data-pic style="position:absolute;left:0;top:0">${at(S.plant, f, "plant")}${cover === "snow" ? at(S.snow, f, "snow") : cover === "frost" && !f ? at(S.frost, 0, "frost") : ""}${beads ? at(S.beads, f, "beads") : ""}</div>`;
+}
 function drawPlant(box) {
-  const S = sprites(), d = box.data, f = d.f;
-  let h = frameHtml(S.plant, f, 0, 0, { attrs: "data-plant" });
-  if (d.cover === "snow") h += f < 3 ? frameHtml(S.snowAll, f, 0, 0, { attrs: "data-snow" }) : frameHtml(S.snowRock, f, 0, 0, { attrs: "data-snow" });
-  if (d.cover === "frost" && f < 3) h += frameHtml(S.frost, f, 0, 0, { attrs: "data-frost" });
-  if (d.drops) h += frameHtml(S.drops, f, 0, 0, { attrs: "data-drops" });
-  box.el.innerHTML = h;
-  box.el.dataset.frame = f;
-  if (f === 0 && d.wind >= 2) sway(box.el.firstChild, d.wind, { k: 0.12, origin: "50% 100%" });
+  box.el.innerHTML = frameHtml(sprites().rock, 0) + plantHtml(box.data);
+  box.el.dataset.frame = box.data.f;
 }
-const fadeIn900 = (box) => fadeIn(box, 900);
-// → the decoration, or null without any card (then the plant stands at the bottom of the screen)
 function ledge(run, st, data) {
-  if (st.plant && !st.plant.dead) { Object.assign(st.plant.data, data, { f: st.plant.data.f }); DECOR.redraw(st.plant); return st.plant; }
-  const cards = DECOR.forDecor(run.owner);
-  if (!cards.length) return null;
-  const c = pickCard(cards, 200, { own: ownCard(run), room: PL_H + CLOUD_UP }) || pickCard(cards, PL_W + 12, { room: PL_H }) || cards[0];
-  const el = c.el;
-  st.plant = run.decorate({
-    id: "ramonda", zone: "centre-top", at: 0.62, w: PL_W, h: PL_H, inset: 8, sink: 2, reach: { t: CLOUD_UP, l: 0, r: 0 },
-    data: { ...data },
-    pick: (cs, d) => { const on = cs.filter((k) => k.el === el); return on.length ? on : cs.slice(0, 1); },
-    draw: drawPlant,
-    grow: fadeIn900,
-  });
-  return st.plant.dead ? null : st.plant;
+  if (st.plant && !st.plant.dead) return st.plant;
+  const cards = DECOR.forDecor(run.owner), room = PL_H + CLOUD_UP - 2;
+  const card = pickCard(cards, 200, { own: ownCard(run), room }) || pickCard(cards, PL_W + 16, { room });
+  return (st.plant = place(run, { id: "ramonda", at: 0.62, w: PL_W, h: PL_H, reach: { t: CLOUD_UP, l: 0, r: 0 }, data, draw: drawPlant }, card, 34));
+}
+// The plant to another look (its stage f, cover, beads), slowly: the new
+// picture comes up over the old one in the live box, so that what moves in
+// the box (rain, the cloud, mist) goes on. → false once the window ended
+function turnTo(run, d, to, ms = 2000) {
+  Object.assign(d.data, to);
+  for (const b of boxesOf(d)) {
+    const old = [...b.el.querySelectorAll("[data-pic]")], last = old[old.length - 1];
+    if (!last) continue;
+    last.insertAdjacentHTML("afterend", plantHtml(d.data));
+    b.el.dataset.frame = d.data.f;
+    run.fx(last.nextElementSibling, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out" });
+    for (const e of old) run.fx(e, [{ opacity: 1 }, { opacity: 0 }], { duration: ms * 0.4, delay: ms, fill: "both" }).finished.then(() => e.remove(), () => e.remove());
+  }
+  return run.sleep(ms * 1.4);
 }
 
-// ---- water on the plant
-// drops falling onto the rosette from y0 (px above the box)
-function fallingDrops(run, d, n, y0, gap = 180) {
-  const sp = sprites().drop;
-  for (const b of boxesOf(d)) for (let i = 0; i < n; i++) {
-    const e = frameEl(sp, 0, 14 + ((i * 29) % (PL_W - 30)), y0, { attrs: "data-rain", style: "opacity:0" });
-    b.el.appendChild(e);
-    const fall = 22 + ((i * 7) % 14) - y0;
-    run.fx(e, [{ transform: "translateY(0)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translateY(${fall}px)`, opacity: 0.9 }], { duration: 650, delay: i * gap, easing: "ease-in", fill: "both" }).finished.then(() => e.remove(), () => e.remove());
-  }
+// ---- water, in the plant's box
+// el moves by [x0, y0] → [x1, y1] px, shown at op between its two ends, then goes
+function drift(run, b, el, from, to, ms, op, ends = 0.18, easing = "linear") {
+  const at = ([x, y], k) => ({ transform: `translate(${x}px,${y}px)`, opacity: k });
+  const mid = (u) => [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u];
+  b.el.appendChild(el);
+  run.fx(el, [at(from, 0), { ...at(mid(ends), op), offset: ends }, { ...at(mid(1 - ends), op), offset: 1 - ends }, at(to, 0)], { duration: ms, easing, fill: "both" })
+    .finished.then(() => el.remove(), () => el.remove());
 }
-// an element that drifts across the box and fades, then goes
-function drift(run, box, el, x0, x1, ms, op, delay = 0) {
-  box.el.appendChild(el);
-  run.fx(el, [{ transform: `translateX(${x0}px)`, opacity: 0 }, { opacity: op, offset: 0.3 }, { opacity: op, offset: 0.7 }, { transform: `translateX(${x1}px)`, opacity: 0 }], { duration: ms, delay, easing: "linear", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-}
-function water(run, d, kind) {
+// one drop falling at x (px in the box) from y to the leaf or rock under it
+function drop(run, d, x, y = -CLOUD_UP) {
   const S = sprites();
-  if (kind === "rain") fallingDrops(run, d, 14, -CLOUD_UP);
-  if (kind === "melt") for (const b of boxesOf(d)) for (let i = 0; i < 6; i++) run.later(i * 500, () => puff(run, b.x + 12 + ((i * 23) % (PL_W - 24)), b.y + PL_H - 14, { parent: d.g, n: 2, spread: 4, colour: DP_PAL.v, dy: 12, ms: 700 }));
-  if (kind === "mist") for (const b of boxesOf(d)) for (let i = 0; i < 3; i++) drift(run, b, frameEl(S.wisp, 0, 8 + i * 8, 6 + i * 11, { attrs: "data-mist" }), i % 2 ? 14 : -14, i % 2 ? -14 : 14, 4200, 0.75, i * 500);
-  if (kind === "cloud") {
-    for (const b of boxesOf(d)) {
-      drift(run, b, frameEl(S.shadow, 0, 10, PL_H - 20, { attrs: "data-shade" }), -26, 26, 4600, 0.28);
-      drift(run, b, frameEl(S.cloud, 0, 20, -CLOUD_UP, { attrs: "data-cloud" }), -22, 22, 4600, 0.95);
-    }
-    run.later(1500, () => { if (!d.dead) fallingDrops(run, d, 7, -4, 200); });
+  for (const b of boxesOf(d)) drift(run, b, frameEl(S.drop, 0, x, y, { attrs: "data-drop" }), [0, 0], [0, TOPS[d.data.f][Math.min(PW - 1, Math.max(0, Math.round(x / 2) - 1))] - y - 2], 800, 1, 0.12, "ease-in");
+}
+// a cloud passes over the plant, with its shadow and a few drops
+const CLOUD_MS = 14000;
+async function cloud(run, d) {
+  const S = sprites(), x0 = -2, x1 = PL_W - S.cloud.w + 2;
+  for (const b of boxesOf(d)) {
+    drift(run, b, frameEl(S.shadow, 0, -4, PL_H - 24, { attrs: "data-shade" }), [x0, 0], [x1, 0], CLOUD_MS, 0.42);
+    drift(run, b, frameEl(S.cloud, 0, 0, -CLOUD_UP, { attrs: "data-cloud" }), [x0, 0], [x1, 0], CLOUD_MS, 1);
+  }
+  const t0 = performance.now();
+  if (!(await run.sleep(CLOUD_MS * 0.16))) return;
+  for (let i = 0, u; (u = (performance.now() - t0) / CLOUD_MS) < 0.78; i++) {
+    drop(run, d, x0 + (x1 - x0) * u + 5 + ((i * 11) % 24), S.cloud.h - CLOUD_UP - 2);
+    if (!(await run.sleep(380))) return;
   }
 }
-// The plant comes on, one stage at a time, to goal. → false once the window ended
+// drops running off the melting snow, down the rock
+async function melt(run, d) {
+  const S = sprites();
+  for (let i = 0; i < 14; i++) {
+    for (const b of boxesOf(d)) { const x = 8 + ((i * 31) % (PL_W - 18)); drift(run, b, frameEl(S.drop, 0, x, 24, { attrs: "data-drop" }), [0, 0], [0, PL_H - 32], 1100, 1, 0.12, "ease-in"); }
+    if (!(await run.sleep(520))) return;
+  }
+}
+// The rain or the mist for as long as the window lasts and the weather
+// (st.falling, set by each sequence) holds.
+async function falling(run, st) {
+  const S = sprites();
+  for (let i = 0; ; i++) {
+    const kind = DECOR.state === "faded" && !st.plant.stand ? null : st.falling;
+    if (kind === "rain") drop(run, st.plant, 4 + ((i * 37) % (PL_W - 12)));
+    if (kind === "mist") for (const b of boxesOf(st.plant)) drift(run, b, frameEl(S.wisp, 0, 14, 2 + ((i * 11) % 22), { attrs: "data-mist" }), [i % 2 ? 26 : -26, 0], [i % 2 ? -26 : 26, 0], 6500, 0.9, 0.3);
+    if (!(await run.sleep(kind === "rain" ? 170 : kind === "mist" ? 2300 : 600))) return;
+  }
+}
+// The plant comes on, one stage at a time, to goal, once the water is on
+// it. A stage is noted for the date as its change begins.
+const WAIT = { rain: 1500, mist: 2600, cloud: 3200, melt: 1200, dew: 0, none: 0 };
 async function revive(run, d, D, goal, kind) {
-  if (kind !== "none") {
-    water(run, d, kind);
-    if (!(await run.sleep(kind === "cloud" ? 2000 : 1100))) return false;
-    d.data.drops = true;
-    DECOR.redraw(d);
-    if (!(await run.sleep(900))) return false;
-  }
+  if (kind === "cloud") cloud(run, d);
+  if (kind === "melt") melt(run, d);
+  if (!(await run.sleep(WAIT[kind])) || !(await turnTo(run, d, { beads: kind !== "none" }, 1400))) return false;
   while (!d.dead && d.data.f < goal) {
-    const next = d.data.f + 1;
-    diaryMark(D, "stage", next);
-    if (kind === "rain" || kind === "melt") water(run, d, kind);
-    if (!(await fadeFrame(run, d, next, 1000))) return false;
-    if (!(await run.sleep(800))) return false;
+    diaryMark(D, "stage", d.data.f + 1);
+    if (!(await turnTo(run, d, { f: d.data.f + 1 })) || !(await run.sleep(400))) return false;
   }
-  return true;
+  return !d.dead;
 }
 
-// ---- the person
-const WHO = { name: "person" }; // data-sf-actor
-const UMBRELLA_AT = [6, -10];
-function dressOf(run, look, walking) {
-  const S = sprites();
-  return (el) => LOOKS.dress(run, el, look, { umbrella: walking ? UMBRELLA_AT : null, strips: { snow: S.personSnow }, mouth: [12, 12] });
-}
-// The one pass at dusk: along the plant's card, a halt by it, the head bowed, on.
-async function pass(run, st, D, look, side) {
-  const S = sprites(), cards = DECOR.forPass(run.owner), b = firstBox(st.plant);
-  const c = b && cards.find((k) => k.el === b.card.el);
-  const k = c || pickCard(cards, 150, { room: 56 });
-  const legs = k ? [cardLeg(k, side)] : null;
-  await castPass(run, { side, legs, speed: 36, cycle: 720, stand: F.stand }, async (C) => {
-    const a = C.actor(S.person, WHO.name, { dress: dressOf(run, look, true) });
-    if (!legs) return C.stroll(a, side, 14000);
-    const L = legs[0], at = c && b ? b.x + (side > 0 ? -12 : b.w + 12) : (L.x0 + L.x1) / 2;
-    if (!(await C.drop(a, L, L.x0, side))) return;
-    if (!(await C.walk(a, L, onLeg(L, at)))) return;
-    diaryMark(D, "passed");
-    C.pose(a, F.stand, side);
-    if (!(await C.wait(700))) return;
-    C.pose(a, F.bow);
-    if (!(await C.wait(3200))) return;
-    C.pose(a, F.stand);
-    if (!(await C.wait(700))) return;
-    if (!(await C.walk(a, L, L.x1))) return;
-    await C.exit(a, side);
-  });
-}
-
-// ---- the lead day: the badge pinned on in a doorway
-const DOOR_W = 52, DOOR_H = 64;
+// ---- the lead day: the badge pinned on at the front door
+const DOOR_W = 72, DOOR_H = 64;
 function drawDoor(box) {
   const S = sprites();
-  box.el.innerHTML = frameHtml(S.doorway, 0, 0, 0, { attrs: "data-doorway" }) + (box.data.snow ? frameHtml(S.doorwaySnow, 0, 0, 0) : "");
+  box.el.innerHTML = frameHtml(S.house, 0) + (box.data.snow ? frameHtml(S.houseSnow, 0) : "") + frameHtml(S.person, box.data.f, 20, 10, { attrs: "data-person" });
+  box.el.dataset.frame = box.data.f;
 }
-function doorway(run, st, snow) {
-  if (st.door && !st.door.dead) { setDecor(st.door, "snow", snow); return st.door; }
-  const cards = DECOR.forDecor(run.owner), b = firstBox(st.plant);
-  const taken = b ? [b.card.el] : [];
-  const c = pickCard(cards, DOOR_W + 24, { own: ownCard(run), avoid: taken, room: DOOR_H }) || pickCard(cards, 200, { room: DOOR_H });
-  if (!c) return null;
-  const el = c.el;
-  st.door = run.decorate({
-    id: "doorway", zone: "centre-top", at: 0.3, w: DOOR_W, h: DOOR_H, inset: 8, sink: 2,
-    data: { snow },
-    pick: (cs) => cs.filter((k) => k.el === el),
-    draw: drawDoor,
-    grow: fadeIn900,
-  });
-  return st.door.dead ? null : st.door;
+// The person is part of the doorway's picture, at home and so without
+// anything for the weather, on whatever card the doorway stands.
+async function pin(run, st, ctx) {
+  const cards = DECOR.forDecor(run.owner), b = firstBox(st.plant), avoid = b && b.card ? [b.card.el] : [], room = DOOR_H - 2;
+  const card = pickCard(cards, DOOR_W + 16, { own: ownCard(run), avoid, room }) || pickCard(cards, PL_W + DOOR_W + 40, { room });
+  const d = place(run, { id: "doorway", at: 0.3, w: DOOR_W, h: DOOR_H, data: { f: F.hold, snow: ctx.family === "snow" }, draw: drawDoor }, card, 72);
+  const pose = (f) => { d.data.f = f; for (const x of boxesOf(d)) drawDoor(x); };
+  if (!(await run.beats(3200, () => pose(F.raise), 1500, () => pose(F.pin), 2400, () => pose(F.stand)))) return;
+  st.pinned = true;
+  if (await run.sleep(15000)) await leave(d);
 }
-async function pin(run, st, ctx, look) {
-  const S = sprites(), snow = ctx.family === "snow";
-  const d = doorway(run, st, snow), b = d && firstBox(d);
-  const cards = DECOR.forPass(run.owner), c = b && cards.find((k) => k.el === b.card.el);
-  const legs = c ? [cardLeg(c, 1, 8)] : null;
-  if (!(await run.sleep(1200))) return;
-  await castPass(run, { side: 1, legs, speed: 36, cycle: 720, stand: F.stand }, async (C) => {
-    const a = C.actor(S.person, WHO.name, { dress: dressOf(run, look, false) });
-    const x = legs ? b.x + b.w / 2 + 3 : innerWidth / 2;
-    const y = legs ? legs[0].y - 2 : innerHeight - 2;
-    if (legs) {
-      a.el.style.opacity = "0";
-      C.place(a, x, y, 1);
-      C.pose(a, F.hold);
-      if (!(await C.move(a.el, [C.at(a, x, y), C.at(a, x, y)].map((k, i) => ({ ...k, opacity: i })), 900))) return;
-      a.el.style.opacity = "1";
-    } else {
-      const L = edgeLeg(1);
-      C.place(a, L.x0, y, 1);
-      if (!(await C.walk(a, L, x))) return;
-    }
-    for (const [f, ms] of [[F.hold, 1800], [F.raise, 1400], [F.pin, 2200]]) {
-      C.pose(a, f, 1);
+
+// ---- dusk: the person with the badge walks by once, stops beside the
+// plant, looks at it and goes on behind it (a copy of the plant stands in
+// front meanwhile, so nobody treads on it); where no card can be walked on,
+// along the bottom of the screen
+async function pass(run, st, D, look) {
+  const S = sprites(), b = firstBox(st.plant), c = b && b.card && DECOR.forPass(run.owner).find((k) => k.el === b.card.el);
+  if (!b) return;
+  const r = b.card ? b : b.el.getBoundingClientRect(), mid = r.x + PL_W / 2, l = c ? c.l : 0, right = c ? c.r : innerWidth;
+  const side = mid - l > right - mid ? 1 : -1; // from where there is more way
+  const beside = c || !b.card, front = document.createElement("div");
+  front.dataset[c ? "sfTied" : "sfFixed"] = "";
+  front.dataset.front = "";
+  front.style.cssText = `position:absolute;left:${r.x}px;top:${r.y}px;width:${PL_W}px;height:${PL_H}px`;
+  front.innerHTML = frameHtml(S.rock, 0) + plantHtml(st.plant.data);
+  const L = c ? cardLeg(c, side, 14) : edgeLeg(side, -14), by = PL_W / 2 + 14;
+  const [x0, at, x1] = [-by - 130, -by, by + 80].map((dx) => onLeg(L, mid + side * dx));
+  await castPass(run, { side, legs: c ? [L] : null, speed: 36, cycle: 720, stand: F.stand, halt: () => front.remove() }, async (C) => {
+    const a = C.actor(S.person, "person", { dress: (el) => LOOKS.dress(run, el, look, { umbrella: [10, -10], strips: { snow: S.personSnow }, mouth: [8, 14] }) });
+    const fade = (o) => C.move(a.el, [{ opacity: 1 - o }, { opacity: o }], 1200);
+    if (beside) run.stage.appendChild(front);
+    a.el.style.opacity = "0";
+    C.place(a, x0, L.y, side);
+    fade(1);
+    if (!(await C.walk(a, L, at))) return;
+    diaryMark(D, "passed");
+    for (const [f, ms] of [[F.stand, 700], [beside ? F.look : F.stand, 2600], [F.stand, 600]]) {
+      C.pose(a, f, side);
       if (!(await C.wait(ms))) return;
     }
-    C.pose(a, F.stand, 1);
-    st.pinned = true;
-    if (!(await C.wait(4000))) return;
-    if (legs) await C.move(a.el, [C.at(a, x, y), C.at(a, x, y)].map((k, i) => ({ ...k, opacity: 1 - i })), 900);
-    else await C.walk(a, edgeLeg(1), edgeLeg(1).x1);
+    if (!(await C.walk(a, L, x1 - side * 43))) return;
+    await Promise.all([C.walk(a, L, x1), fade(0)]);
   });
+  front.remove();
 }
 
 // ---- one sequence
 async function play(run, ctx) {
-  const P = plan(ctx), look = LOOKS.of(ctx), st = run.dp || (run.dp = { n: 0 });
-  st.n++;
-  const D = diaryOf(run, "dpSeen");
-  // where the date left the plant; the first sight of a day starts it dried (the evening: green already)
-  const seen = D.st.stage != null ? D.st.stage : P.evening ? P.stage : 0;
-  const lead = ctx.part === "lead";
-  const from = lead ? 0 : seen, goal = lead ? 0 : Math.max(P.stage, seen);
+  const P = plan(ctx), st = run.dp || (run.dp = {}), D = diaryOf(run, "dpSeen"), lead = ctx.part === "lead";
   if (!(await run.settle(1500))) return;
-  const data = { f: from, cover: P.cover, wind: windOf(ctx), drops: from > 0 && (P.water === "rain" || P.water === "mist") };
-  const d = ledge(run, st, data);
-  if (d && d.data.f < from) { d.data.f = from; DECOR.redraw(d); }
-  if (!lead) diaryMark(D, "stage", d ? d.data.f : goal);
-  if (!d) {
-    // no card at all: the plant at the bottom of the screen for this sequence
-    const sp = sprites().plant, e = frameEl(sp, goal, 16, innerHeight - sp.h - 2, { attrs: 'data-sf-actor="ramonda" data-sf-fixed' });
-    run.stage.appendChild(e);
-    if (P.pin && !st.pinned) await pin(run, st, ctx, look);
-    else await run.sleep(9000);
-    e.remove();
-    return;
+  // the first look at the day finds it dried, whatever the hour; from then on where the date left it
+  const from = lead ? 0 : D.st.stage || 0, goal = lead ? 0 : Math.max(P.stage, from);
+  st.falling = P.falling;
+  const d = ledge(run, st, { f: from, cover: P.cover, beads: from > 0 && P.beads });
+  if (!st.sky) { st.sky = true; falling(run, st); }
+  if (d.data.cover !== P.cover && !(await turnTo(run, d, { cover: P.cover }))) return;
+  if (P.pin && !st.pinned) {
+    if (!(await run.sleep(1500))) return;
+    await pin(run, st, ctx);
   }
-  if (lead) {
-    if (P.pin && !st.pinned) await pin(run, st, ctx, look);
-    else await run.sleep(9000);
-    return;
-  }
-  if (!(await run.sleep(1600))) return;
+  if (lead) { await run.sleep(7000); return; }
+  diaryMark(D, "stage", from);
+  if (!(await run.sleep(2200))) return;
   if (d.data.f < goal) {
     if (!(await revive(run, d, D, goal, P.water))) return;
-  } else if (P.water === "rain" || (st.n % 3 === 1 && P.water !== "melt")) {
-    // it stands as it came: a little water now and then
-    if (P.water !== "none") {
-      water(run, d, P.water);
-      d.data.drops = true;
-      DECOR.redraw(d);
-    }
+  } else {
+    // it stands as it came; a cloud still passes now and then
+    const over = P.water === "cloud" && !st.cloud;
+    if (over) cloud(run, d);
+    if (d.data.beads !== (P.beads || over) && !(await turnTo(run, d, { beads: P.beads || over }))) return;
   }
-  if (P.pass && d.data.f >= 3 && !D.st.passed) await pass(run, st, D, look, st.n % 2 ? 1 : -1);
-  await run.sleep(7000);
+  st.cloud = true;
+  if (P.pass && !D.st.passed) await pass(run, st, D, LOOKS.of(ctx));
+  await run.sleep(9000);
 }
 
 defineSeason({
@@ -492,5 +508,5 @@ defineSeason({
     weather: { condition: "rainy", phase: "morning" },
     decor: { name: "the ramonda on its rock", id: "ramonda", min: 1 },
   },
-  internals: { ART, PLANT, PERSON, DOORWAY, COURSE, F, plan, skyClass, waterOf },
+  internals: { ART, PLANT, ROCK, PERSON, HOUSE, COURSE, F, plan, skyClass, waterOf },
 });
