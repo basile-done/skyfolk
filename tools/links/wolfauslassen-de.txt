@@ -6,5 +6,6 @@ Dusk, fog: fewer grey marks | wolfauslassen-de:day,fog,dusk,4
 Dusk, windy: the row bent into the wind | wolfauslassen-de:day,windy,dusk,8
 Dusk, storm: two pairs, a hurry, a shorter silence | wolfauslassen-de:day,lightning-rainy,dusk,7
 Dusk, frost: breath, one slip | wolfauslassen-de:day,sunny,dusk,freezing,-6
-Dusk, hot: sunglasses, a sash open | wolfauslassen-de:day,sunny,dusk,hot,31
+Dusk, hot: sunglasses, a slower walk | wolfauslassen-de:day,sunny,dusk,hot,31
+Dusk, warm: a sash of the window open | wolfauslassen-de:day,sunny,dusk,warm,27
 Small hours: the house dark, the bells standing, the herdsman with a lantern | wolfauslassen-de:day,clear-night,night,rising,2

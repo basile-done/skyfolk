@@ -74,11 +74,12 @@ function pairFrames(rear, front, windy) {
   });
 }
 // The herdsman, 16 × 30: a brimmed dark hat, a stick taller than he is.
-// Frames: 0-3 walk, 4 jump, 5 slip, 6 stand, 7 the stick raised, 8 raised
-// and speaking, 9 raised, the other hand out for the coin.
+// Frames: 0-3 walk, 4 jump, 5 slip, 6 the stick raised, 7 stand (the pairs'
+// stand is 7 too: the frame castPass ends every walk with), 8 raised and
+// speaking, 9 raised, the other hand out for the coin.
 const HIRTE_POSES = [
   { legs: "a" }, { legs: "stand" }, { legs: "b" }, { legs: "stand" }, { legs: "tuck" }, { legs: "slip" },
-  { legs: "stand" }, { legs: "stand", up: true }, { legs: "stand", up: true, talk: true }, { legs: "stand", up: true, reach: true },
+  { legs: "stand", up: true }, { legs: "stand" }, { legs: "stand", up: true, talk: true }, { legs: "stand", up: true, reach: true },
 ];
 function hirte(o) {
   const g = grid(16, 30), [P, H, V] = pen(g), y = 8;
@@ -101,32 +102,37 @@ function hirte(o) {
   return out(g);
 }
 const HIRTE = HIRTE_POSES.map(hirte);
-// Snow on the heads (and on the bells of a pair); sunglasses for the herdsman.
-const bellTops = (p) => [[3, 0], [13, 4]].flatMap(([x, y]) => [0, 1, 2, 3].map((i) => [x + 7 + p.swing + i, y + 10 - (p.swing > 1 ? 1 : 0)]));
-const pairSnow = (frames) => snowTop(frames, { rel: true }).map((f, i) => dots(f, bellTops(PAIR_POSES[i]).map(([x, y]) => [x, y, "n"]), 1, 1));
+// Snow on both heads of a pair (the front one starts at row 4) and on the
+// front bell (the rear bell's top sits by the front ringer's chin, where
+// snow would read as a bar across the face); sunglasses for the herdsman.
+const bellTops = (p) => [[13, 4]].flatMap(([x, y]) => [0, 1, 2, 3].map((i) => [x + 7 + p.swing + i, y + 10 - (p.swing > 1 ? 1 : 0)]));
+const pairSnow = (frames) => snowTop(frames, { rel: true, maxRow: 5 }).map((f, i) => dots(f, bellTops(PAIR_POSES[i]).map(([x, y]) => [x, y, "n"]), 1, 1));
 const HIRTE_SHADES = HIRTE_POSES.map(() => dots(blank(18, 32), [[8, 12, "k"], [9, 12, "k"], [10, 12, "k"], [11, 12, "k"]].map(([x, y, c]) => [x, y + 1, c])));
 
-// The farmhouse, 24 × 24: a dark gable, pale walls, a window, the door.
-// Frames: 0 dark and shut, 1 lamp lit, 2 the door ajar, 3 open with the
-// householder, 4 the hand out with a coin, 5 a wave. The arm reaches left.
+// The farmhouse, 26 × 24 (the house 24 wide, two columns on the right for
+// the hand): a dark gable, pale walls, a window on the left, the door at the
+// right end. Frames: 0 dark and shut, 1 lamp lit, 2 the door ajar, 3 open
+// with the householder, 4 the hand out of the door with a coin, 5 a wave.
+// Drawn for a group on the right; mirrored (doorFlip) for one on the left,
+// so the door always faces the group and the arm reaches straight out of it.
 function house(state, warm) {
-  const g = grid(24, 24), [P, H, V] = pen(g);
+  const g = grid(26, 24), [P, H, V] = pen(g);
   for (let r = 0; r <= 8; r++) { H(11 - Math.round(r * 1.35), 12 + Math.round(r * 1.35), r, "X"); if (r > 1) H(13 - Math.round(r * 1.35), 10 + Math.round(r * 1.35), r, "R"); }
   for (let r = 9; r <= 23; r++) H(1, 22, r, "W");
   H(0, 23, 9, "X"); H(1, 22, 23, "X"); V(1, 9, 23, "X"); V(22, 9, 23, "X");
   for (let r = 12; r <= 17; r++) H(3, 8, r, state ? "G" : "B");
   V(5, 12, 17, "X"); H(3, 8, 14, "X"); H(2, 9, 18, "X");
   if (warm) { V(2, 12, 17, "D"); H(6, 8, 15, "B"); H(6, 8, 16, "B"); H(6, 8, 17, "B"); } // a sash open
-  for (let r = 11; r <= 22; r++) H(12, 20, r, "X");
+  for (let r = 11; r <= 22; r++) H(14, 22, r, "X");
   const door = state < 2 ? "D" : "G";
-  for (let r = 12; r <= 22; r++) H(13, 19, r, state === 2 ? "D" : door);
-  if (state < 2) { P(18, 17, "y"); V(16, 12, 22, "a"); }
-  if (state === 2) V(13, 12, 22, "G");
+  for (let r = 12; r <= 22; r++) H(15, 21, r, state === 2 ? "D" : door);
+  if (state < 2) { P(16, 17, "y"); V(18, 12, 22, "a"); }
+  if (state === 2) V(21, 12, 22, "G"); // ajar on the hinge side away from the group
   if (state >= 3) {
-    H(15, 17, 13, "H"); H(14, 18, 14, "H"); H(15, 17, 15, "s"); H(15, 17, 16, "s"); P(15, 15, "k"); P(17, 15, "k");
-    for (let r = 17; r <= 22; r++) { H(14, 18, r, "u"); if (r > 18) H(15, 17, r, "A"); }
-    if (state === 4) { H(10, 13, 18, "u"); P(9, 18, "s"); P(8, 18, "s"); }
-    if (state === 5) { V(13, 14, 17, "u"); P(13, 13, "s"); P(12, 13, "s"); }
+    H(17, 19, 13, "H"); H(16, 20, 14, "H"); H(17, 19, 15, "s"); H(17, 19, 16, "s"); P(17, 15, "k"); P(19, 15, "k");
+    for (let r = 17; r <= 22; r++) { H(16, 20, r, "u"); if (r > 18) H(17, 19, r, "A"); }
+    if (state === 4) { H(21, 23, 18, "u"); P(24, 18, "s"); P(25, 18, "s"); } // out of the door, past the jamb
+    if (state === 5) { V(21, 14, 17, "u"); P(21, 13, "s"); P(22, 13, "s"); }
   }
   return out(g);
 }
@@ -168,7 +174,7 @@ function plan(ctx) {
     silence: wild ? 3000 : 4200, // ms the bells hang still
     before: f === "exceptional" ? 1200 : 2000, // ms of ringing before the door
     dull, markEvery: dull ? 3 : 2, // ticks between sound marks
-    windy: wind >= 2, drift: wind >= 2 ? 14 : 0,
+    windy: wind >= 2, drift: wind >= 2 ? 6 : 0, // the marks blow back past a row leaning into the wind
     drops: f === "rain" || f === "storm",
     warm: ctx.band === "warm",
     lit: scene === "round", night: ctx.phase === "night",
@@ -177,7 +183,9 @@ function plan(ctx) {
 }
 
 // ---- where they stand (pure)
-const PAIR_GAP = 62, PAIR_HALF = 30, HIRTE_OFF = 24, ONE_PAIR = 108;
+const PAIR_GAP = 62, HIRTE_OFF = 24, ONE_PAIR = 108;
+// the house is drawn for a group on its right: mirrored for one on the left
+const doorFlip = (d) => d > 0;
 const pairsIn = (room, max) => (room >= ONE_PAIR ? Math.min(max, 1 + Math.floor((room - ONE_PAIR) / PAIR_GAP)) : 0);
 // l, r: the card's edges; L, R: the edges of what stands on it. → the side the
 // group comes from (d: the way it walks in), how many pairs, everyone's x
@@ -205,7 +213,7 @@ function ring(X, a) {
     const el = frameEl(S.mark, P.dull ? 1 : 0, x, by * 2 - 24, { flip: d < 0, attrs: 'data-mark=""' });
     a.el.appendChild(el);
     X.marks.add(el);
-    const dx = d * (P.dull ? 8 : 14) + P.drift;
+    const dx = d * ((P.dull ? 8 : 14) - P.drift);
     const an = run.fx(el, [{ transform: "translate(0px,0px)", opacity: 0 }, { transform: `translate(${dx / 2}px,-4px)`, opacity: P.dull ? 0.6 : 0.95, offset: 0.4 }, { transform: `translate(${dx}px,-9px)`, opacity: 0 }], { duration: 1100, fill: "both" });
     an.finished.then(() => { el.remove(); X.marks.delete(el); }, () => {});
   }
@@ -232,7 +240,9 @@ async function ringers(X) {
 }
 
 // ---- the people
-const WHO = { hirte: { name: "hirte" }, ringers: { name: "ringers" } }; // data-sf-actor
+// data-sf-actor names; written as `name: "…"` because the conformance suite
+// finds the self-test's actor in the source that way
+const WHO = { hirte: { name: "hirte" }, ringers: { name: "ringers" } };
 function herdsman(X) {
   const { C, S, run, look } = X;
   return C.actor(S.hirte, WHO.hirte.name, { speed: X.P.speed, cycle: 34000 / X.P.speed, dress: (el) => LOOKS.dress(run, el, look, { umbrella: [-12, 2], strips: { snow: S.hirteSnow, shades: S.hirteShades }, glow: 64, mouth: [6, 40], sweat: false }) });
@@ -241,32 +251,42 @@ function pair(X, i) {
   const { C, S, run, look, P } = X, sp = S[`${P.windy ? "wind" : "pair"}${i % 2 ? "B" : "A"}`];
   return C.actor(sp, WHO.ringers.name, { speed: P.speed, cycle: 34000 / P.speed, dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.pairSnow }, glow: 64, mouth: [20, 16], sweat: false }) });
 }
+// A walk to x on the one clock of the steps (X.t0): whoever walks, whenever
+// they set off, shows the same walk frame at the same moment, so the bells
+// swing in step on the way too.
+function stride(X, a, x) {
+  const go = X.C.walk(a, X.leg, x);
+  for (const an of a.walk) an.startTime = X.t0;
+  return go;
+}
 // a comes in from the edge of the card (or of the screen) and walks to x
 async function arrive(X, a, x, d) {
   const { C, leg } = X;
   if (C.tied) await $(C.drop(a, leg, leg.x0, d));
   else { C.place(a, leg.x0, leg.y, d); a.el.style.opacity = ""; }
-  await $(C.walk(a, leg, x));
+  await $(stride(X, a, x));
 }
 async function goOn(X, a, d) {
   const { C, leg } = X;
-  await $(C.walk(a, leg, leg.x0));
+  await $(stride(X, a, leg.x0));
   if (C.tied) await $(C.exit(a, -d));
   else a.el.style.opacity = "0";
 }
 
-// ---- the house: a decoration on a card, or (no cards) a picture at the foot
-// of the screen. set(f): the frame.
-// the herdsman's umbrella (in rain) put down and taken up again
-const umbrella = (a, up) => { const w = a.el.querySelector('[data-look="umbrella"]'); if (w) w.style.visibility = up ? "" : "hidden"; };
-
-const setHouse = (X, f) => X.set(f);
+// the herdsman's umbrella (in rain) lowered and raised again: it fades over
+// 400 ms, never cut
+const umbrella = (X, a, up) => {
+  const w = a.el.querySelector('[data-look="umbrella"]');
+  if (!w) return;
+  if (w.fade) w.fade.cancel();
+  w.fade = X.run.fx(w, [{ opacity: up ? 0 : 1 }, { opacity: up ? 1 : 0 }], { duration: 400, fill: "forwards" });
+};
 
 async function round(X) {
-  const { C, P, S, run, spot } = X, d = spot.d;
+  const { C, P, S, spot } = X, d = spot.d;
   const h = { a: herdsman(X), d, in: false, there: false };
   X.M = spot.pairs.map((x, i) => ({ a: pair(X, i), x, d, in: false, there: false }));
-  X.marks = new Set(); X.ringing = true; X.over = false;
+  X.marks = new Set(); X.ringing = true; X.over = false; X.t0 = document.timeline.currentTime;
   const clock = ringers(X);
   // in: the herdsman first, the pairs one after another
   const come = async (m, x, i) => {
@@ -282,40 +302,41 @@ async function round(X) {
       C.pose(a, 5, d);
       a.x += d * 16;
       await $(C.move(a.el, [C.at(a, a.x - d * 16, a.y), C.at(a, a.x, a.y)], 500, "ease-out"));
-      await $(C.walk(a, X.leg, spot.hirte));
+      await $(stride(X, a, spot.hirte));
     } else await arrive(X, h.a, spot.hirte, d);
-    C.pose(h.a, 6, d);
+    C.pose(h.a, 7, d);
   })();
   try {
     await Promise.all([lead, ...X.M.map((m, i) => come(m, m.x, i + 1))]);
     await $(C.wait(P.before / 2));
-    setHouse(X, 2);
+    X.set(2);
     await $(C.wait(300));
-    setHouse(X, 3);
+    X.set(3);
     await $(C.wait(P.before / 2));
     // the stick goes up: silence
     hush(X);
     for (const m of X.M) C.pose(m.a, 7, d);
-    C.pose(h.a, 7, d);
-    umbrella(h.a, false); // lowered while the stick is up, so the stick reads
+    C.pose(h.a, 6, d);
+    umbrella(X, h.a, false); // lowered while the stick is up, so the stick reads
     for (const m of [h, ...X.M]) m.a.el.dataset.sfIndoor = ""; // no breath in the silence (the toolkit's indoor mark)
     await $(C.wait(500));
-    for (let i = 0; i < 5; i++) { C.pose(h.a, i % 2 ? 7 : 8, d); await $(C.wait((P.silence - 2000) / 5)); }
+    for (let i = 0; i < 5; i++) { C.pose(h.a, i % 2 ? 6 : 8, d); await $(C.wait((P.silence - 2000) / 5)); }
     C.pose(h.a, 9, d);
-    setHouse(X, 4);
+    X.set(4);
     // the coin, hand to hand
-    const b = X.box(), from = { x: d > 0 ? b.x + 18 : b.x + b.w - 18, y: b.y + 42 };
+    // the householder's hand, out of the door on the group's side (art x 24-25, row 18)
+    const b = X.box(), from = { x: d > 0 ? b.x + 2 : b.x + b.w - 2, y: b.y + 42 };
     await $(C.toss(S.coin, 0, from, { x: h.a.x + d * 14, y: h.a.y - 22 }, 2, 800, { wait: 400 }));
-    setHouse(X, 3);
+    X.set(3);
     await $(C.wait(300));
     // the stick drops and the bells start again
-    C.pose(h.a, 6, d);
+    C.pose(h.a, 7, d);
     for (const m of [h, ...X.M]) delete m.a.el.dataset.sfIndoor;
-    umbrella(h.a, true);
+    umbrella(X, h.a, true);
     X.ringing = true;
-    setHouse(X, 5);
+    X.set(5);
     await $(C.wait(1800));
-    setHouse(X, 1);
+    X.set(1);
     // on to the next house the way they came: the last pair first
     const go = async (m, i) => {
       await $(C.wait((i * 60000) / P.speed));
@@ -332,9 +353,10 @@ async function round(X) {
 }
 async function wait(X) {
   const { C, S, run, spot } = X, d = spot.d, a = herdsman(X);
+  X.t0 = document.timeline.currentTime;
   run.wear(a.el, S.lantern, 26, 34, "lantern");
   await arrive(X, a, spot.hirte, d);
-  C.pose(a, 6, d);
+  C.pose(a, 7, d);
   await $(C.wait(4500));
   await goOn(X, a, d);
 }
@@ -348,61 +370,82 @@ async function play(run, ctx) {
   if (!(await run.settle(1500))) return;
   const all = DECOR.forPass(run.owner), o = { room: 68, own: ownCard(run) };
   const pickAt = (need, avoid) => pickCard(all, need, { ...o, avoid });
-  let card = null;
-  for (const n of NEEDS) if ((card = pickAt(n, st.last ? [st.last] : []) || pickAt(n, []))) break;
   const solo = P.scene === "wait", things = [];
   const house = P.warm ? S.hausWarm : S.haus;
   const max = Math.min(P.pairs, innerWidth < 600 ? 2 : 3);
   const first = P.scene === "round" ? 1 : 0;
-  let spot = null, deco = null, box = null;
+  let spot = null, deco = null, box = null, card = null;
   // in the small hours the standing bells are part of the same picture as the house
   const bellsW = solo ? S.bells.w + 4 : 0, w = house.w + bellsW;
   const houseX = side > 0 ? bellsW : 0, bellsX = side > 0 ? 0 : house.w + 4;
-  if (card) {
-    st.last = card.el;
-    deco = run.decorate({
-      ...BOX, at: side > 0 ? 0.92 : 0.08, w, h: house.h, pick: onCardEl(card.el), data: { f: first },
+  const doorX = (fl) => houseX + (fl ? house.w - 37 : 37); // the lit door, for the glow
+  // the house on card c, where the core puts it → { c, deco, spot }, or null
+  const place = (c) => {
+    const dc = run.decorate({
+      ...BOX, at: side > 0 ? 0.92 : 0.08, w, h: house.h, pick: onCardEl(c.el), data: { f: first },
       draw: (b) => {
-        b.el.innerHTML = (P.lit && P.night ? steadyGlowHtml(30, house.w / 2 + (side > 0 ? 8 : -8), house.h - 16, { opacity: 0.35 }) : "") + frameHtml(house, b.data.f, houseX, 0, { flip: b.data.flip })
+        b.el.innerHTML = (P.lit && P.night ? steadyGlowHtml(30, doorX(b.data.flip), house.h - 16, { opacity: 0.35 }) : "") + frameHtml(house, b.data.f, houseX, 0, { flip: b.data.flip })
           + (solo ? frameHtml(S.bells, 0, bellsX, house.h - S.bells.h, { attrs: 'data-bells=""' }) : "");
       },
     });
-    things.push(deco);
-    const b0 = firstBox(deco);
-    if (b0) {
-      spot = layout({ l: card.l, r: card.r, L: b0.x, R: b0.x + b0.w, max, prefer: side, solo });
-      box = () => { const b = firstBox(deco); return { x: b.x + houseX, y: b.y, w: house.w, h: house.h }; };
-    }
-    if (!spot) { DECOR.retire(deco); things.length = 0; deco = null; card = null; }
+    const b0 = firstBox(dc), sp = b0 && layout({ l: c.l, r: c.r, L: b0.x, R: b0.x + b0.w, max, prefer: side, solo });
+    if (sp) return { c, deco: dc, spot: sp };
+    DECOR.retire(dc);
+    return null;
+  };
+  // the cards to try, widest need first, the one used last time after the
+  // others; the first that holds two pairs (one on a card too short for
+  // two) wins, else the one that holds the most
+  const cands = [];
+  for (const n of NEEDS) for (const av of [st.last ? [st.last] : [], []]) { const c = pickAt(n, av); if (c && !cands.includes(c)) cands.push(c); }
+  const want = solo ? 0 : Math.min(2, max);
+  let best = null;
+  for (const c of cands) {
+    const t = place(c);
+    if (!t) continue;
+    if (!best || t.spot.pairs.length > best.spot.pairs.length) { if (best) DECOR.retire(best.deco); best = t; }
+    else DECOR.retire(t.deco);
+    if (best.spot.pairs.length >= want) break;
   }
-  let fixed = null;
+  if (best) {
+    ({ c: card, deco, spot } = best);
+    st.last = card.el;
+    things.push(deco);
+    box = () => { const b = firstBox(deco); return { x: b.x + houseX, y: b.y, w: house.w, h: house.h }; };
+  }
+  let fixed = null, pic = null; // pic: the house picture at the foot of the screen
+  // the house (and bells) at the foot of the screen fade out over 500 ms,
+  // never cut: at the end of the sequence and at the window's end
+  const fadeFixed = () => Promise.all((fixed || []).splice(0).map((el) => run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove())));
   if (!card) {
     // along the foot of the screen: the house a picture there
     const hx = Math.round(side > 0 ? innerWidth - 40 - w : 40), y = innerHeight - 2;
     spot = layout({ l: -60, r: innerWidth + 60, L: hx, R: hx + w, max, prefer: side, solo });
     if (!spot) return run.sleep(1000);
     spot.start = spot.d > 0 ? -40 : innerWidth + 40;
-    const put = (sp, x) => { const el = frameEl(sp, 0, x, y - sp.h + 2, {}); run.stage.appendChild(el); run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 }); return el; };
+    const put = (sp, x) => { const el = frameEl(sp, 0, x, y - sp.h + 2, { attrs: 'data-haus=""' }); run.stage.appendChild(el); run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 }); return el; };
     fixed = [put(house, hx + houseX)];
     if (solo) fixed.push(put(S.bells, hx + bellsX));
-    setFrame(fixed[0], house, first);
+    pic = fixed[0];
+    setFrame(pic, house, first);
+    run.atEnd(fadeFixed); // the window's end fades them too
     box = () => ({ x: hx + houseX, y: y - house.h + 2, w: house.w, h: house.h });
   }
-  // the hand reaches towards the group
-  const flip = spot.d < 0;
+  // the door faces the group, and the hand reaches out of it towards them
+  const flip = doorFlip(spot.d);
   if (deco) { deco.data.flip = flip; DECOR.redraw(deco); }
-  else { const inner = fixed[0].firstChild; inner.style.transform = flip ? "scaleX(-1)" : ""; }
-  const set = (f) => (deco ? propSet(run, deco, { f }, false) : setFrame(fixed[0], house, f));
+  else { const inner = pic.firstChild; inner.style.transform = flip ? "scaleX(-1)" : ""; }
+  const set = (f) => (deco ? propSet(run, deco, { f }, false) : setFrame(pic, house, f));
   const leg = card ? { c: card, x0: spot.start, x1: spot.hirte, y: card.top - (card.cap ? 2 : 0) } : { c: null, x0: spot.start, x1: spot.hirte, y: innerHeight - 2 };
   try {
     await castPass(run, { side: spot.d, legs: card ? [leg] : null, speed: P.speed, stand: 7 }, async (C) => {
-      const X = { run, ctx, S, P, C, look, spot, leg, set, box, slip: P.slip };
+      const X = { run, S, P, C, look, spot, leg, set, box, slip: P.slip };
       await (solo ? wait(X) : round(X));
     });
     await run.sleep(900);
   } finally {
     for (const x of things) if (propLive(x)) DECOR.retire(x);
-    if (fixed) for (const el of fixed) el.remove();
+    await fadeFixed();
   }
 }
 
@@ -423,5 +466,5 @@ defineSeason({
     actor: { name: "the herdsman", select: '[data-sf-actor="hirte"]' },
     decor: { name: "the farmhouse", id: "haus", min: 1 },
   },
-  internals: { ART, sprites, plan, layout, PAIR_GAP, PAIR_HALF, HIRTE_OFF, ONE_PAIR, PAIR_POSES, HIRTE_POSES },
+  internals: { ART, sprites, plan, layout, doorFlip, PAIR_GAP, HIRTE_OFF, ONE_PAIR, PAIR_POSES, HIRTE_POSES },
 });

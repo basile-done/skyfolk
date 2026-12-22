@@ -10,7 +10,7 @@
   ],
   "scenes": {
     "wait": "Before the evening the great bells stand beside a dark farmhouse, and the herdsman, the Hirte, comes alone with a lantern to look at them. This quiet scene is the show's own.",
-    "round": "Young people walk in a double row with great bells at their hips, swinging them in step behind the herdsman. At a farmhouse door he raises his stick, the bells fall silent, he speaks, and a hand at the door gives him the herdsman's money. Then the ringing starts again and the group goes on. The money is the old herdsman's wage. The dark work clothes and the farmhouse are the show's own."
+    "round": "Young people walk in a double row with great bells at their hips, swinging them in step behind the herdsman. At a farmhouse door he raises his stick, the bells fall silent, he speaks, and a hand at the door gives him the herdsman's money. Then the ringing starts again and the group goes on. The money is the old herdsman's wage. The dark work clothes are the show's own."
   },
   "weather": {
     "rain": "The herdsman walks under an umbrella and drops fly off the bells.",
@@ -20,8 +20,8 @@
     "freezing": "Breath hangs in the air."
   },
   "sources": [
-    { "publisher": "Bayerisches Staatsministerium der Finanzen und für Heimat", "title": "Wolfauslassen im Bayerischen Wald", "url": "https://www.ike.bayern.de/verzeichnis/001032/index.html" },
-    { "publisher": "Wikipedia", "title": "Wolfauslassen", "url": "https://de.wikipedia.org/wiki/Wolfauslassen" },
-    { "publisher": "Regensburger Nachrichten", "title": "Lautstarkes Bayerwald-Spektakel in Rinchnach", "url": "https://www.regensburger-nachrichten.de/kultur-und-szene/91987-lautstarkes-bayerwald-spektakel-in-rinchnach" }
+    { "publisher": "Bayerisches Staatsministerium der Finanzen und für Heimat (Immaterielles Kulturerbe Bayern)", "title": "Wolfauslassen im Bayerischen Wald", "url": "https://www.ike.bayern.de/verzeichnis/001032/index.html" },
+    { "publisher": "Wikipedia (German)", "title": "Wolfauslassen", "url": "https://de.wikipedia.org/wiki/Wolfauslassen" },
+    { "publisher": "Regensburger Nachrichten", "title": "Lautstarkes Bayerwald-Spektakel in Rinchnach (13 October 2022)", "url": "https://www.regensburger-nachrichten.de/kultur-und-szene/91987-lautstarkes-bayerwald-spektakel-in-rinchnach" }
   ]
 }

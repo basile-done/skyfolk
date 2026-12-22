@@ -29,19 +29,35 @@ const install = (p) => p.evaluate(() => {
     return n;
   };
 });
-// the silence: the stick up, the herdsman speaking or reaching for the coin
-const silent = () => { const a = __seen("hirte")[0]; return !!a && __frame(a) >= 7 && __frame(a) <= 9; };
+// the silence: the stick up (frame 6), the herdsman speaking (8) or reaching for the coin (9)
+const silent = () => { const a = __seen("hirte")[0]; return !!a && [6, 8, 9].includes(__frame(a)); };
+// the walk frames (0-3) of the pairs walking now, sampled every 90 ms for a second
+const walkSteps = (p) => p.evaluate(async () => {
+  const out = [];
+  for (let i = 0; i < 12; i++) { out.push(__seen("ringers").map(__frame).filter((f) => f <= 3)); await new Promise((r) => setTimeout(r, 90)); }
+  return out;
+});
 
 describe("Wolfauslassen", () => {
-  h.test("dusk: they ring to the farmhouse; at the raised stick the marks go and the bells hang still; the coin; then the ringing again", async (p) => {
+  h.test("dusk: they ring to the farmhouse, the pairs walking in step; at the raised stick the marks go and the bells hang still; the coin; then the ringing again", async (p) => {
     await install(p);
     await until(p, () => __seen("hirte").length === 1 && __seen("ringers").length >= 2 && __marks() > 0, null, 20000);
+    await until(p, () => __seen("ringers").filter((a) => __frame(a) <= 3).length >= 2, null, 20000);
+    const steps = await walkSteps(p);
+    assert.ok(steps.every((s) => s.every((f) => f === s[0])), `walking pairs on different frames: ${JSON.stringify(steps)}`);
     await until(p, silent, null, 30000);
     await p.waitForTimeout(500);
-    const still = await p.evaluate(() => ({ marks: __marks(), frames: __seen("ringers").map(__frame), over: __overlaps() }));
-    assert.equal(still.marks, 0);
-    assert.ok(still.frames.length >= 2 && still.frames.every((f) => f === 7), JSON.stringify(still.frames));
-    assert.equal(still.over, 0, "nobody on the house or on another");
+    const still = () => p.evaluate(() => ({ silent: (() => { const a = __seen("hirte")[0]; return !!a && [6, 8, 9].includes(__frame(a)); })(), marks: __marks(), frames: __seen("ringers").map(__frame), over: __overlaps() }));
+    const s1 = await still();
+    assert.equal(s1.marks, 0);
+    assert.ok(s1.frames.length >= 2 && s1.frames.every((f) => f === 7), JSON.stringify(s1.frames));
+    assert.equal(s1.over, 0, "nobody on the house or on another");
+    // later in the same silence: still no marks, the bells still hanging
+    await p.waitForTimeout(1500);
+    const s2 = await still();
+    assert.ok(s2.silent, "still the silence");
+    assert.equal(s2.marks, 0);
+    assert.ok(s2.frames.length >= 2 && s2.frames.every((f) => f === 7), JSON.stringify(s2.frames));
     await until(p, () => __house() === 4, null, 15000);
     await until(p, () => __marks() > 0 && __seen("ringers").some((a) => __frame(a) !== 7), null, 15000);
   }, { mode: "window", cfg: cfg(DUSK), timeout: 90000 });
@@ -67,6 +83,14 @@ describe("Wolfauslassen", () => {
     const s = await p.evaluate(() => [__seen("ringers").length, T.decor("haus").length, __overlaps(), __seen("hirte").every((a) => __rect(a).bottom > innerHeight - 20)]);
     assert.ok(s[0] >= 2, `${s[0]}`);
     assert.deepEqual(s.slice(1), [0, 0, true]);
+    // at the end of the sequence the house fades out, never cut
+    await p.evaluate(() => { window.__mid = false; });
+    await until(p, () => {
+      const e = document.querySelector("#skyfolk-show [data-haus]"), o = e ? +getComputedStyle(e).opacity : 0;
+      if (o > 0.05 && o < 0.95) window.__mid = true;
+      return !e;
+    }, null, 30000);
+    assert.equal(await p.evaluate(() => window.__mid), true, "the house went without fading");
   }, { mode: "window", cfg: cfg(DUSK), query: { tiles: "0", stack: "0" }, timeout: 90000 });
 
   h.test("on 10 November, switched on, at night: the round plays", async (p) => {

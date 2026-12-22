@@ -48,23 +48,25 @@ describe("the plan", () => {
 });
 
 describe("where they stand", () => {
-  // a card 0..540 with a house 52 px wide at its left end, middle and right end
-  const card = { l: 0, r: 540 };
-  const at = { left: 4, middle: 244, right: 484 };
-  const spots = (p) => [[p.hirte - 18, p.hirte + 18], ...p.pairs.map((x) => [x - I.PAIR_HALF, x + I.PAIR_HALF])];
+  // a card 0..540 with the house (its sprite's width) at its left end, middle
+  // and right end; the herdsman and the pairs as wide as their sprites
+  const half = (name) => I.ART[name].frames[0][0].length; // 2 px an art pixel: half the width in px
+  const HW = 2 * half("haus"), card = { l: 0, r: 540 };
+  const at = { left: 4, middle: 244, right: 536 - HW };
+  const spots = (p) => [[p.hirte - half("hirte"), p.hirte + half("hirte")], ...p.pairs.map((x) => [x - half("pairA"), x + half("pairA")])];
   for (const [where, x] of Object.entries(at)) {
     test(`the house at the ${where}: nobody on it, on another or off the card, from the side with room`, () => {
       for (const prefer of [1, -1]) {
-        const p = I.layout({ ...card, L: x, R: x + 52, prefer });
+        const p = I.layout({ ...card, L: x, R: x + HW, prefer });
         assert.ok(p && p.pairs.length >= 2, `${where}: ${JSON.stringify(p)}`);
         if (where === "left") assert.equal(p.d, -1);
         if (where === "right") assert.equal(p.d, 1);
         if (where === "middle") assert.equal(p.d, prefer);
-        const all = [[x, x + 52], ...spots(p)].sort((a, b) => a[0] - b[0]);
+        const all = [[x, x + HW], ...spots(p)].sort((a, b) => a[0] - b[0]);
         for (let i = 1; i < all.length; i++) assert.ok(all[i][0] >= all[i - 1][1], `${where}: ${JSON.stringify(all)}`);
         assert.ok(all[0][0] >= card.l && all[all.length - 1][1] <= card.r, JSON.stringify(all));
         // they walk in from the far end of that side and never pass the house
-        for (const s of [p.start, p.hirte, ...p.pairs]) assert.ok((x + 26 - s) * p.d > 0, `${where}: ${s}`);
+        for (const s of [p.start, p.hirte, ...p.pairs]) assert.ok((x + HW / 2 - s) * p.d > 0, `${where}: ${s}`);
       }
     });
   }
@@ -96,8 +98,25 @@ describe("the sprites", () => {
     assert.notDeepEqual(I.ART.pairA.frames[5], I.ART.pairA.frames[6]);
     assert.notDeepEqual(I.ART.pairA.frames[5], I.ART.pairA.frames[7]);
   });
-  test("the herdsman's raised stick stands higher than his hat", () => {
+  test("the herdsman's raised stick stands higher than his hat; frame 7, the stand every walk ends with, has it down", () => {
     const top = (f) => f.findIndex((r) => /[PQ]/.test(r)), hat = (f) => f.findIndex((r) => r.includes("k"));
-    assert.ok(top(I.ART.hirte.frames[7]) < hat(I.ART.hirte.frames[7]) - 5);
+    for (const i of [6, 8, 9]) assert.ok(top(I.ART.hirte.frames[i]) < hat(I.ART.hirte.frames[i]) - 5, `${i}`);
+    assert.ok(top(I.ART.hirte.frames[7]) > hat(I.ART.hirte.frames[7]));
+  });
+  test("the door faces the group: drawn on the right, mirrored for a group on the left; the coin hand comes straight out of it", () => {
+    const f3 = I.ART.haus.frames[3], f4 = I.ART.haus.frames[4], mid = 15, arm = 18; // rows: the window's and door's middle, the arm
+    const win = f3[mid].indexOf("G"), door = f3[mid].lastIndexOf("G");
+    assert.ok(win < 10 && door > 18, f3[mid]);
+    // in frame 4 the hand (skin) is outside the house's right wall; over the wall and the window nothing changes
+    const hand = [...f4[arm]].map((c, x) => (c === "s" ? x : -1)).filter((x) => x >= 0);
+    assert.ok(hand.length && Math.min(...hand) >= 24, f4.join("\n"));
+    assert.equal(f4[arm].slice(0, 15), f3[arm].slice(0, 15), "nothing crosses the wall to the window");
+    assert.deepEqual([I.doorFlip(1), I.doorFlip(-1)], [true, false]);
+  });
+  test("snow on both heads of a pair", () => {
+    for (const f of I.ART.pairSnow.frames) {
+      assert.ok(f.slice(0, 4).some((r) => /n/.test(r.slice(0, 12))), "the rear head");
+      assert.ok(f.slice(4, 8).some((r) => /n/.test(r.slice(14))), "the front head");
+    }
   });
 });
