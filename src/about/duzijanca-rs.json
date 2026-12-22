@@ -4,7 +4,7 @@
   "days": [
     {
       "match": { "part": "lead", "toDay": 2 },
-      "title": "13 August: the wreath",
+      "title": "13 August",
       "phases": { "all": "plait" },
       "weather": {
         "partly": "When the wind is up, the ears on the stooks shake. The show's own.",
@@ -17,7 +17,7 @@
     },
     {
       "match": { "part": "lead", "toDay": 1 },
-      "title": "14 August: the new loaf",
+      "title": "14 August",
       "phases": { "all": "cooling" },
       "weather": {
         "partly": "When the wind is up, the table cloth billows under the loaf. The show's own.",

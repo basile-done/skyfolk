@@ -9,7 +9,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "duzijanca-rs";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, DZ_PAL, CAST, KOLO, KF, KN, DANCERS, FR, SCENES, DAY_SCENES, KEEPS, LOAF, TABLE, STOOKS, TRAIN, LOAF_UP, tableFrame, plan, sceneOf } = I;
+const { ART, DZ_PAL, CAST, RIGS, WREATH, KOLO, KF, KN, DANCERS, FR, SCENES, DAY_SCENES, KEEPS, LOAF, TABLE, STOOKS, TRAIN, LOAF_UP, tableFrame, plan, sceneOf } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
 const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
@@ -89,11 +89,31 @@ describe("duzijanca-rs: the art and the content rules", () => {
   });
   test("the costume: the girl in white with a little gold, bareheaded; the wreath and the straw ornaments only where set", () => {
     const n = (g, re) => (g.join("").match(re) || []).length;
-    for (const f of CAST.bandasica) assert.ok(n(f, /G/g) > 3 && n(f, /G/g) < 40, "a little gold stitching");
+    for (const f of CAST.bandasica) assert.ok(n(f, /G/g) >= 8 && n(f, /[Gq]/g) <= 20, "a little gold stitching");
     for (const f of CAST.bandas) assert.equal(n(f, /H/g), 0, "no wreath, no ornament yet");
     for (const f of CAST.bandasWreath) assert.ok(n(f, /[GH]/g) >= 16, "the wreath of ears");
     assert.ok(n(CAST.bandasBoth[FR.stand], /H/g) > n(CAST.bandasWreath[FR.stand], /H/g), "the ornament on his waistcoat");
     assert.ok(n(CAST.bandasicaStraw[FR.stand], /H/g) >= 3, "the matching one in her hair");
+  });
+  test("no flags: beside the white shirts nobody wears red, blue or green; his waistcoat alone is navy", () => {
+    // a colour's name by its hue, "" for a grey, a brown or a muted one
+    const hue = (hex) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+      if (d === 0 || d / max < 0.4) return "";
+      const h = (60 * (max === r ? (g - b) / d + 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4)) % 360;
+      return h < 12 || h > 345 ? "red" : h > 190 && h < 260 ? "blue" : h > 75 && h < 170 ? "green" : "";
+    };
+    assert.deepEqual(["#d63a33", "#8e2320", "#2d5ea8", "#2c3150", "#2f6b31", "#4f8a3c", "#ffffff", "#8b5a2e"].map(hue), ["red", "red", "blue", "blue", "green", "green", "", ""], "it knows a flag's colours");
+    DANCERS.forEach((who, i) => { for (const k of ["top", "skirt", "vest", "trim"]) if (who[k]) assert.equal(hue(DZ_PAL[who[k]]), i === 1 && k === "vest" ? "blue" : "", `dancer ${i}'s ${k}`); });
+    const letters = (frames, but = "") => [...new Set(frames.flat().join(""))].filter((ch) => ch !== "." && ch !== "o" && !but.includes(ch));
+    for (const k of ["manA", "manB", "womanA", "womanB", "bandasica", "bandasicaStraw"]) for (const ch of letters(CAST[k])) assert.equal(hue(DZ_PAL[ch]), "", `${k}: ${ch}`);
+    for (const [k, frames] of Object.entries(RIGS)) for (const ch of letters(frames, "R")) assert.equal(hue(DZ_PAL[ch]), "", `${k}: ${ch}`); // R: the carriage's seat and trim
+  });
+  test("the wreath in her hands is no wider than the band and brim it goes on, and a ring", () => {
+    const [ring] = WREATH.slice(-1), wide = Math.max(...ring.map((r) => r.replace(/^\.+|\.+$/g, "").length));
+    const band = CAST.bandasWreath[FR.stand][3].match(/[GH]+/)[0].length;
+    assert.ok(wide <= band + 2, `${wide} over a band of ${band}`);
+    assert.ok(ring.some((r) => /[GH]\.{3,}[GH]/.test(r)), "open in the middle");
   });
   test("the loaf: a round golden loaf on a white napkin, covered or not; no knife, no cut", () => {
     assert.equal(LOAF.length, 2);
@@ -101,6 +121,7 @@ describe("duzijanca-rs: the art and the content rules", () => {
     const n = (g, re) => (g.join("").match(re) || []).length;
     assert.ok(n(LOAF[0], /[MNOP]/g) > 90, "crust");
     assert.ok(n(LOAF[0], /n/g) > 20, "napkin");
+    assert.doesNotMatch(LOAF[1].slice(0, 7).join(""), /[rRd]/, "no red on the cloth over it, which would read as a cut");
     assert.ok(n(LOAF[1], /[MNOP]/g) > 40 && n(LOAF[1], /n/g) > n(LOAF[0], /n/g), "under a cloth, the crust still showing");
   });
   test("the ring turns a full round, seven dancers, the bandašica among them", () => {

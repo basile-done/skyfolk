@@ -70,6 +70,26 @@ describe("duzijanca-rs", () => {
     assert.equal(r.umbrella, false);
   }, { mode: "window", cfg: cfg("lead", { condition: "rainy", phase: "afternoon" }), timeout: 60000 });
 
+  h.test("13 August in heat: the glint stays on the wreath she holds up", async (p) => {
+    await tools(p);
+    const r = await p.evaluate(async () => {
+      let n = 0, off = 0, top = 0;
+      await Z.film((v) => n > 60 && !v.lit, 40000, () => {
+        const g = Z.see("girl"), s = g && g.el.querySelector("[data-glint]"), lit = s ? +getComputedStyle(s).opacity : 0;
+        if (lit > 0.05) {
+          const w = g.el.querySelector('[data-look="held"]'), a = s.getBoundingClientRect(), b = w && w.getBoundingClientRect();
+          n++;
+          top = Math.max(top, lit);
+          if (!b || Math.hypot((a.left + a.right - b.left - b.right) / 2, (a.top + a.bottom - b.top - b.bottom) / 2) > 3) off++;
+        }
+        return { lit: lit > 0.05 };
+      });
+      return { n, off, top };
+    });
+    assert.ok(r.n > 60 && r.top > 0.7, JSON.stringify(r));
+    assert.equal(r.off, 0, `loose from the wreath in ${r.off} of ${r.n} frames`);
+  }, { mode: "window", cfg: cfg("lead", { condition: "sunny", phase: "afternoon", ...HOT }), timeout: 60000 });
+
   h.test("14 August: the loaf cools on the cloth, the wreath on its peg", async (p) => {
     await until(p, () => T.decor("table").length === 1 && T.decor("peg").length === 1, null, 20000);
     assert.equal(await p.evaluate(() => document.querySelector('[data-sf-decor="table"] [data-table]').dataset.table), "loaf");
@@ -104,12 +124,20 @@ describe("duzijanca-rs", () => {
     assert.ok(last < 0.3, `last seen at opacity ${last}`);
   }, day("clear-night", "night", { rising: true }));
 
-  h.test("dawn: standing wheat bowing in the wind, the wreath on its peg; the girl comes to look", async (p) => {
+  for (const [where, viewport] of [["", undefined], [" on a phone", PHONE]]) h.test(`before dawn in heat${where}: the tree stands in the middle of the foot of the screen, on no card`, async (p) => {
+    await tools(p);
+    await until(p, () => Z.see("tree") && Z.see("rig") && Z.see("man"), null, 30000);
+    const r = await p.evaluate(() => ["tree", "rig", "man"].map((n) => { const a = Z.see(n); return { n, up: innerHeight - a.b, fixed: a.el.dataset.sfFixed !== undefined }; }));
+    for (const a of r) assert.ok(a.fixed && a.up >= 0 && a.up <= 10, JSON.stringify(r));
+    assert.ok(await p.evaluate(() => Math.abs(Z.see("tree").x - innerWidth / 2) < 20), "in the middle");
+  }, { ...day("clear-night", "night", { rising: true, temperature: 34 }), viewport });
+
+  h.test("dawn: standing wheat bowing in the wind, the wreath on its peg; the girl comes right up to it", async (p) => {
     await tools(p);
     await until(p, () => T.decor("peg").length === 1 && T.decor("wheat").length >= 1, null, 20000);
     const lean = await p.evaluate(() => { const i = Z.decor("wheat").querySelector("img"); return Math.round(-new DOMMatrix(getComputedStyle(i).transform).m41 / Z.S.wheat.w); });
     assert.equal(lean, 1, "the wheat bows");
-    await until(p, () => { const g = Z.see("girl"), d = Z.decor("peg").getBoundingClientRect(); return g && g.x > d.right - 10 && g.x - d.right < 40; }, null, 30000);
+    await until(p, () => { const g = Z.see("girl"), d = Z.decor("peg").getBoundingClientRect(); return g && g.x > d.right - 10 && g.x - d.right < 16; }, null, 30000);
   }, day("windy", "dawn"));
 
   h.test("the morning: the wreath on his hat, a straw ornament in her hand, then on his waistcoat and one in her hair", async (p) => {
@@ -170,12 +198,11 @@ describe("duzijanca-rs", () => {
   // The heart, frame by frame: one loaf, between their hands, held out high,
   // lowered onto the cloth and left where the table's own is drawn.
   const LAYOUTS = [["on a card", {}], ["on a phone", { viewport: PHONE }], ["with one row of cards", { query: ONE_ROW }], ["with narrow cards", { query: NARROW }], ["in rain, the loaf under a cloth", { cfg: cfg("day", { condition: "rainy", phase: "dusk", ...DUSK }), loaf: "covered" }]];
-  for (const [where, o] of LAYOUTS) h.test(`the dusk ${where}: the couple hold the loaf out and lower it onto the table; one loaf throughout, nobody receives it`, async (p) => {
+  for (const [where, o] of LAYOUTS) h.test(`the dusk ${where}: the couple hold the loaf out and lower it onto the table; one loaf throughout, nobody receives it, nobody crosses it`, async (p) => {
     await tools(p);
     const film = await p.evaluate(() => {
       const box = (a) => a && { l: a.l, t: a.t, r: a.r, b: a.b, x: a.x }, vis = (e) => e && getComputedStyle(e).visibility !== "hidden";
-      return Z.film((v, all) => all.length > 200 && v.t.state !== "empty" && !v.loaf && ++window.still > 60, 60000, () => {
-        window.still = window.still || 0;
+      return Z.film((v, all) => all.length > 200 && v.t.state !== "empty" && !v.loaf && !v.him && !v.her, 60000, () => {
         const loaf = Z.see("loaf"), f = Z.see("table"), d = document.querySelector('[data-sf-decor="table"] [data-table]');
         if (!loaf && !window.begun) return null;
         window.begun = true;
@@ -190,6 +217,8 @@ describe("duzijanca-rs", () => {
       assert.equal(v.two, false, "one table drawn");
       assert.equal(v.t.state, v.loaf ? "empty" : o.loaf || "loaf", "one loaf: in their hands or on the table");
     }
+    for (const v of set) assert.ok((!v.him || v.him.x < v.t.x - 26) && (!v.her || v.her.x > v.t.x + 26), `each stays and leaves on their own side of it: ${JSON.stringify(v)}`);
+    assert.ok(set.some((v) => v.him && v.him.r < v.t.l) && set.some((v) => v.her && v.her.l > v.t.r), "they walk away");
     const rise = (v) => v.him.b - v.loaf.b; // the loaf's foot over theirs
     for (const v of carried) {
       assert.ok(v.him && v.her, "never without them");

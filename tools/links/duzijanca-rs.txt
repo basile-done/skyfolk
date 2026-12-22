@@ -1,4 +1,4 @@
-13 August: stubble and stooks, the girl plaits the wreath of wheat | duzijanca-rs:lead,sunny,afternoon,27
+13 August: stubble and stooks, the girl plaits the wreath of wheat | duzijanca-rs:lead,sunny,afternoon,24
 14 August: the loaf of new flour cooling on a cloth, the wreath on its peg | duzijanca-rs:lead:1,partlycloudy,morning,22
 14 August, evening: the cooling loaf by lamplight | duzijanca-rs:lead:1,clear-night,night,rising:0,18
 15 August, small hours: the carriage and pair wait, a man with a lantern | duzijanca-rs:day,clear-night,night,rising,16
@@ -27,3 +27,6 @@ Small hours, heat: the horses wait under the tree | duzijanca-rs:day,clear-night
 13 August, rain: she plaits under a straw roof | duzijanca-rs:lead,rainy,afternoon,19
 14 August, rain: the loaf covered, she holds an umbrella by it | duzijanca-rs:lead:1,rainy,morning,19
 Evening, snow: snow on every head in the ring | duzijanca-rs:day,snowy,night,rising:0,-2
+13 August, heat: the wreath shines as she holds it up | duzijanca-rs:lead,sunny,afternoon,hot,33
+14 August, heat: the wreath shines on its peg | duzijanca-rs:lead:1,sunny,afternoon,hot,33
+14 August, storm: the loaf covered, the cloth billows, she holds an umbrella | duzijanca-rs:lead:1,lightning-rainy,afternoon,19
