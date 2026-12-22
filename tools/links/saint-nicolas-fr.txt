@@ -1,0 +1,16 @@
+5 Dec, morning: the baker sets gingerbread in the window | saint-nicolas-fr:lead,sunny,morning
+5 Dec, dusk: the child sets shoes, milk, oats and carrot by the door | saint-nicolas-fr:lead,cloudy,dusk
+5 Dec, night: the donkey eats the carrot, the bishop behind | saint-nicolas-fr:lead,clear-night,night,rising:0
+6 Dec, snowy small hours: hoof prints to the door, a cap on the carrot | saint-nicolas-fr:day,snowy,night,rising,freezing,-5
+5 Dec, rainy night: shoes just inside, the donkey shakes itself | saint-nicolas-fr:lead,rainy,night,rising:0
+6 Dec, frosty small hours: ice on the milk, breath | saint-nicolas-fr:day,clear-night,night,rising,freezing,-6
+6 Dec, windy small hours: the bishop holds his mitre | saint-nicolas-fr:day,windy,night,rising
+6 Dec, dawn: gingerbread bishop and orange where the carrot was | saint-nicolas-fr:day,cloudy,dawn,rising
+6 Dec, morning: the find, then the brioche men | saint-nicolas-fr:day,sunny,morning
+6 Dec, afternoon: St Nicholas and his donkey at the door | saint-nicolas-fr:day,sunny,afternoon
+6 Dec, windy afternoon: a hand on the mitre | saint-nicolas-fr:day,windy,afternoon
+6 Dec, snowy afternoon: the visit in snow | saint-nicolas-fr:day,snowy,afternoon,freezing,-4
+6 Dec, hot afternoon: the child in sunglasses | saint-nicolas-fr:day,sunny,afternoon,hot,31
+6 Dec, stormy afternoon: everyone walks faster | saint-nicolas-fr:day,lightning-rainy,afternoon
+6 Dec, dusk: shoes on the rack, peel, hoof prints | saint-nicolas-fr:day,cloudy,dusk
+6 Dec, foggy night: the lamp lit | saint-nicolas-fr:day,fog,night,rising:0
