@@ -504,8 +504,9 @@ async function play(run, ctx) {
     if (n) await standScene(run, X, scene, n);
     else await walkScene(run, X, scene, null);
   } else {
-    // along the widest card with room above it; else along the bottom of the screen
-    const c = DECOR.forPass(run.owner).filter((k) => k.room >= 56 && k.r - k.l >= RIDE_MIN).sort((p, q) => q.r - q.l - (p.r - p.l))[0];
+    // along the widest card with room above it (a blank one first); else
+    // along the bottom of the screen
+    const c = blankFirst(DECOR.forPass(run.owner).filter((k) => k.room >= 56 && k.r - k.l >= RIDE_MIN).sort((p, q) => q.r - q.l - (p.r - p.l)), { w: RIDE_MIN, up: 56 })[0];
     await walkScene(run, X, "thuis", c ? [cardLeg(c, side)] : null);
   }
   await run.sleep(1200);
