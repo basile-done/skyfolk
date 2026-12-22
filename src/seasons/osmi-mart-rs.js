@@ -27,11 +27,11 @@ const OM_PAL = {
 // style, apron, bag. Frames: walk 0-3, jump 4, stand 5, hand out 6, arms
 // round a bunch 7, bend 8, hand raised 9, hands rubbed 10.
 const WHO = {
-  seller: { h: "a", j: "I", k: "i", t: "F", style: "bun", apron: "G" },
-  young: { h: "k", j: "Q", k: "q", t: "E", style: "pony" },
-  colleague: { h: "H", j: "J", k: "j", t: "a", style: "bob", bag: true },
-  older: { h: "L", j: "V", k: "z", t: "F", style: "bun" },
-  man: { h: "k", j: "X", k: "x", t: "F", style: "short" },
+  seller: { name: "seller", h: "a", j: "I", k: "i", t: "F", style: "bun", apron: "G" },
+  young: { name: "young", h: "k", j: "Q", k: "q", t: "E", style: "pony" },
+  colleague: { name: "colleague", h: "H", j: "J", k: "j", t: "a", style: "bob", bag: true },
+  older: { name: "older", h: "L", j: "V", k: "z", t: "F", style: "bun" },
+  man: { name: "man", h: "k", j: "X", k: "x", t: "F", style: "short" },
 };
 const LEGS = [[[4, 5], [8, 9]], [[6, 7], [6, 7]], [[3, 4], [9, 10]], [[6, 7], [7, 8]]];
 function figure(p, f) {
@@ -150,7 +150,7 @@ function windowArt(snow) {
   return out(g);
 }
 const WINDOW = [windowArt(false), windowArt(true)];
-const PETAL = [["PP.", ".PP"]], BEE = [[".gg.", "YkYk", ".YkY"]], DROP = [["g", "v"]];
+const PETAL = [["PP.", ".PP"]], BEE = [[".gg.", "YkYk", ".YkY"]], DROP = [["g.", "gv", "vv"]];
 
 const art = (frames, o) => ({ frames, pal: OM_PAL, ...o });
 const ART = {
@@ -294,7 +294,7 @@ function windowOn(run, S, ctx) {
 function person(X, C, kind) {
   const { run, S, look } = X, k = look.hurry ? LOOKS.HURRY : 1;
   const dress = (el) => LOOKS.dress(run, el, look, { umbrella: [-2, -16], strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] }, glow: 60, mouth: [7, 10] });
-  return C.actor(S[kind], kind, { speed: 58 * k, cycle: 480 / k, dress });
+  return C.actor(S[kind], WHO[kind].name, { speed: 58 * k, cycle: 480 / k, dress });
 }
 const BUNCH = [14, 12], STEM = [22, 0], PAIL_AT = [14, 22];
 // What a figure holds (one thing at a time), and putting it down.
@@ -539,8 +539,8 @@ const legOf = (c) => ({ c, x0: c.l + 18, x1: c.r - 18, y: c.top - (c.cap ? 2 : 0
 // a passer-by.
 function waysOn(cards, V, c0, open) {
   const free = cards.filter((c) => c.el !== V.el && c.el !== V.winEl && c.top < innerHeight * 0.9 && c.r - c.l >= 100 && (c.room == null || c.room >= 44));
-  const next = free.filter((c) => c.top - c0.top > 50 || (open > 0 ? c.l >= c0.r - 10 : c.r <= c0.l + 10))
-    .sort((a, b) => Math.abs(a.top - c0.top) - Math.abs(b.top - c0.top) || Math.abs(a.l - c0.l) - Math.abs(b.l - c0.l))[0] || null;
+  const next = blankFirst(free.filter((c) => c.top - c0.top > 50 || (open > 0 ? c.l >= c0.r - 10 : c.r <= c0.l + 10))
+    .sort((a, b) => Math.abs(a.top - c0.top) - Math.abs(b.top - c0.top) || Math.abs(a.l - c0.l) - Math.abs(b.l - c0.l)), { w: 32, up: 44 })[0] || null;
   const other = free.find((c) => c !== next) || null;
   return { next: next && legOf(next), other: other && legOf(other) };
 }
