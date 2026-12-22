@@ -3,7 +3,7 @@
 // changes, and the sprite rules (soot only as smudges on an ordinary face, no
 // red and no white beard on him, the figure's straw, four children under the
 // litter, snow and wind on everyone out in it, the house's window lit only when
-// lamps are).
+// lamps are), and his way down the path, one stop a sequence.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -64,6 +64,16 @@ describe("the story", () => {
     }
     assert.equal(I.plan(ctx({ condition: "windy", family: "clear" })).low, true, "the beret pulled low in wind");
     assert.equal(I.plan(ctx({ family: "fog", condition: "fog" })).lamp, true);
+  });
+});
+
+describe("the way down", () => {
+  test("a sequence takes him one stop on, from beside the stack to the foot in three, and never back up", () => {
+    let u = I.STOPS[0];
+    for (let i = 0; i < 3; i++) { const v = I.nextStop(u); assert.ok(v > u); u = v; }
+    assert.equal(u, 1);
+    assert.equal(I.nextStop(1), 1);
+    for (let v = I.STOPS[0]; v <= 1; v += 0.01) assert.ok(I.nextStop(v) >= v, `${v}`);
   });
 });
 

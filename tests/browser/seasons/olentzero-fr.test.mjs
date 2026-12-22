@@ -172,16 +172,16 @@ describe("Olentzero", () => {
     assert.deepEqual(await p.evaluate(covers), []);
   }, { mode: "window", viewport: { width, height: 800 }, query: { demo: "home" }, cfg: cfg(part, wx, part === "lead" ? "2027-12-23" : "2027-12-24"), timeout: 60000 });
 
-  h.test("no cards on a phone, dusk: the round never hides the man on the path", async (p) => {
+  h.test("no cards on a phone, dusk: the round never hides the man on the path, and he only ever goes down it", async (p) => {
     await install(p);
     await until(p, () => __ozn("[data-far-man]") === 1 && __seen("litter").length && __seen("knocker").length, null, 30000);
     const r = await p.evaluate(async () => {
-      const o = { n: 0, over: 0, low: 0 }, t0 = performance.now(), path = document.querySelector("[data-far-man]").parentNode.getBoundingClientRect();
-      while (performance.now() - t0 < 20000) {
+      const o = { n: 0, over: 0, low: 0, up: 0 }, t0 = performance.now(), path = document.querySelector("[data-far-man]").parentNode.getBoundingClientRect();
+      while (performance.now() - t0 < 52000 && document.querySelector("[data-far-man]")) {
         const man = document.querySelector("[data-far-man]"), them = [...__seen("litter"), ...__seen("knocker")];
-        if (!man || !them.length) break;
         const m = __rect(man);
-        o.n++;
+        if (them.length) o.n++;
+        if (m.bottom - path.top < o.low - 3) o.up++;
         o.low = Math.max(o.low, m.bottom - path.top);
         if (them.some((a) => { const b = __rect(a); return b.left < m.right && b.right > m.left && b.top < m.bottom && b.bottom > m.top; })) o.over++;
         await new Promise((r) => setTimeout(r, 100));
@@ -189,6 +189,7 @@ describe("Olentzero", () => {
       return { ...o, h: path.height };
     });
     assert.ok(r.n > 20 && r.low > r.h * 0.8, `watched to the foot of the path: ${JSON.stringify(r)}`);
+    assert.equal(r.up, 0, `back up the path: ${JSON.stringify(r)}`);
     assert.equal(r.over, 0, `in his way: ${JSON.stringify(r)}`);
   }, { mode: "window", viewport: PHONE, query: { tiles: "0", stack: "0" }, cfg: cfg("day", { condition: "sunny", phase: "dusk" }), timeout: 90000 });
 

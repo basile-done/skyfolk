@@ -438,33 +438,40 @@ function pathAt(u) {
   const a = PATH[k - 1], b = PATH[k], t = Math.min(1, (u - PATH_U[k - 1]) / (PATH_U[k] - PATH_U[k - 1]));
   return { x: (a[0] + (b[0] - a[0]) * t) * 2 - 11, y: (a[1] + (b[1] - a[1]) * t) * 2 - 26, back: b[0] < a[0] };
 }
+// A sequence of dusk takes him from one of these places to the next: from
+// beside the stack to the foot in three, and there he stands until night.
+const STOPS = [0.12, 0.42, 0.7, 1];
+const nextStop = (u) => STOPS.find((v) => v > u + 0.08) || 1;
 function farMan(u, P) {
   const p = pathAt(u);
-  return frameEl(sprites().far, farLook(P), p.x, p.y, { attrs: "data-far-man", flip: p.back });
+  return frameEl(sprites().far, farLook(P) + 1, p.x, p.y, { attrs: "data-far-man", flip: p.back });
 }
-// He walks down the path, turning with it, from the top or from where a halt
-// left him; the whole path takes ms. Ends early when the mountain is redrawn
-// under him or M.stop is set: he then stands at the place he had reached.
+// He walks on down the path, turning with it, from where the date last saw
+// him (the diary's down: a halt or a new window never puts him back up) to
+// the next stop; the whole path takes ms. Ends early when the mountain is
+// redrawn under him or M.stop is set: he stands at the place he had reached.
 async function comeDown(run, M, P, ms) {
   M.host.querySelectorAll("[data-far-man]").forEach((e) => e.remove());
-  const S = sprites(), keep = (u) => { if (M.d) M.d.data.man = u; };
-  const u0 = M.d && M.d.data.man < 1 ? M.d.data.man : 0, el = farMan(u0, P), from = pathAt(u0), total = ms * (1 - u0), f = farLook(P);
+  const S = sprites(), D = diaryOf(run, "ozDate", {}), seen = D.st.down, u0 = seen || STOPS[0], u1 = nextStop(u0);
+  const keep = (u) => { diaryMark(D, "down", u); if (M.d) M.d.data.man = u; };
+  const el = farMan(u0, P), from = pathAt(u0), total = ms * (u1 - u0), f = farLook(P);
   M.host.appendChild(el);
-  keep(Math.max(u0, 0.001));
-  const kf = [u0, ...PATH_U.filter((v) => v > u0)].map((u) => { const p = pathAt(u); return { transform: `translate(${p.x - from.x}px,${p.y - from.y}px)`, offset: (u - u0) / (1 - u0) }; });
-  if (!u0) run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 });
+  keep(u0);
+  if (!seen) run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 });
+  if (u0 >= 1) return true; // at the foot already
+  const kf = [u0, ...PATH_U.filter((v) => v > u0 && v < u1), u1].map((u) => { const p = pathAt(u); return { transform: `translate(${p.x - from.x}px,${p.y - from.y}px)`, offset: (u - u0) / (u1 - u0) }; });
   const walk = run.fx(el, kf, { duration: total, fill: "forwards", easing: "linear" }), t0 = performance.now();
   for (let i = 1; ; i++) {
     if (!(await run.sleep(160))) return false;
-    const u = Math.min(1, u0 + ((performance.now() - t0) / total) * (1 - u0));
+    const u = Math.min(u1, u0 + (performance.now() - t0) / ms);
     if (!el.isConnected) return false;
     keep(u);
-    if (u >= 1 || M.stop) break;
-    setFrame(el, S.far, f + (i >> 1) % 2);
+    if (u >= u1 || M.stop) break;
+    setFrame(el, S.far, f + (i >> 2) % 2);
     el.firstElementChild.style.transform = pathAt(u).back ? "scaleX(-1)" : "";
   }
   walk.cancel();
-  el.replaceWith(farMan(M.stop && M.d ? M.d.data.man : 1, P));
+  el.replaceWith(farMan(D.st.down, P));
   return !M.stop;
 }
 
@@ -596,7 +603,7 @@ async function dusk(run, ctx, P) {
   if (!(await boxed(run, H))) return false;
   const M = await hill(run, P);
   if (!M) return false;
-  await Promise.all([round(run, ctx, P, M.right).then((ok) => { if (!ok) M.stop = true; }), comeDown(run, M, P, P.hurry ? 7000 : 13000)]);
+  await Promise.all([round(run, ctx, P, M.right).then((ok) => { if (!ok) M.stop = true; }), comeDown(run, M, P, P.hurry ? 12000 : 24000)]);
   return true;
 }
 // The 23rd: two children stuff the figure and set the big beret on its head.
@@ -733,5 +740,5 @@ defineSeason({
     actor: { name: "the child who knocks", select: '[data-sf-actor="knocker"]' },
     decor: { name: "the house", id: "etxe", min: 1 },
   },
-  internals: { ART, sprites, SCENES, BY_CELL, sceneOf, plan, KF, LF, OLEN, BODY, LITTER, MAKING, HOUSE, MOUNTAIN, PATH, houseLook, SMOKE_AT, FAR, KIDS, BEARERS, BEARER_AT, LITTER_SNOW, farLook },
+  internals: { ART, sprites, SCENES, BY_CELL, sceneOf, plan, KF, LF, OLEN, BODY, LITTER, MAKING, HOUSE, MOUNTAIN, PATH, houseLook, STOPS, nextStop, SMOKE_AT, FAR, KIDS, BEARERS, BEARER_AT, LITTER_SNOW, farLook },
 });
