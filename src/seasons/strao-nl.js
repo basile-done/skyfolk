@@ -8,10 +8,11 @@
 //               the cakes (koek) in turn.
 // What the date has seen is kept on the card, so nothing goes back. The
 // standing scenes are one decoration each, horses, people and water inside
-// it. Weather: ribbons hang in rain and stream in wind; umbrellas for the
-// jurors and the villagers, snow on caps and backs, breath in the cold,
-// shades and sweat in the heat. Without cards everyone walks along the
-// bottom of the screen, the surf with them.
+// it. Weather: ribbons hang in rain and stream in wind; umbrellas out of
+// doors, snow on caps and backs, breath in the cold, shades in the heat;
+// the cakes go round indoors (only sweat in the heat). Without cards
+// everyone walks along the bottom of the screen at the horses' walk, the
+// surf with them; the jurors stop once to look the horses over.
 
 // ---- art
 const ST_PAL = {
@@ -141,7 +142,8 @@ const ROUGH = tile(["nnnn..nn.nnnn.nn", "VnnVnnnnVVnnnnnn", "TTnTVTTnnTTnTVTT", 
 // Two soft sound arcs.
 const ARCS = [["...C..", "C...C.", ".C..C.", ".C..C.", "C...C.", "...C.."]];
 const FOLK = { juror: ["K", "k"], juror2: ["G", "q"], guest: ["G", "D"], guest2: ["K", "a"] };
-const eyes = () => [3, 6, 9], bandEyes = () => [3, 6, 9];
+// the shades on the eye row, across the face (columns 5–7), a row lower on the nod
+const eyes = (f) => [f[0][5] === "." ? 4 : 3, 5, 7];
 const A = (frames, o) => ({ frames, pal: ST_PAL, ...o });
 const bare = (frames) => A(frames, { ring: false });
 const snowOf = (frames, maxRow = 3) => bare(snowTop(frames, { rel: true, maxRow, skip: "CQl" }));
@@ -155,7 +157,7 @@ for (const [k, [coat, hat]] of Object.entries(FOLK)) {
 }
 for (const k of BAND) {
   const f = bandFrames(k);
-  ART[k] = A(f); ART[`${k}Snow`] = snowOf(f); ART[`${k}Shades`] = bare(shadesOn(f, bandEyes));
+  ART[k] = A(f); ART[`${k}Snow`] = snowOf(f); ART[`${k}Shades`] = bare(shadesOn(f, eyes));
 }
 for (let w = 0; w < 3; w++) COATS.forEach((coat, i) => {
   const horse = horseFrames(coat, w), ridden = riddenFrames(coat, w, CLOTH[i], false), lead = riddenFrames(coat, w, CLOTH[i], true);
@@ -188,9 +190,24 @@ function weatherOf(ctx) {
   return {
     ribbons: wind === 0 ? 0 : wind >= 2 ? 2 : 1, water: wind >= 3 || ctx.family === "exceptional" ? "rough" : "water",
     roll: wind >= 2 ? 1100 : 2200, breath: cold, fog: ctx.family === "fog", umbrella: look.acc === "umbrella",
-    snow: look.acc === "snow", shades: look.acc === "shades", walk: look.hurry ? 1.2 : 1,
+    snow: look.acc === "snow", shades: look.acc === "shades", walk: look.hurry ? 1.2 : 1, sweat: false,
   };
 }
+// What the people of a standing scene wear: the cakes go round indoors
+// (docs/DECISIONS.md, "Indoors"), so there nothing for the weather outside,
+// only sweat in the hot band; the judging is out of doors.
+function dressOf(ctx, kind, P) {
+  if (kind !== "koek") return P;
+  const look = LOOKS.of(ctx, { indoor: true });
+  return { ...P, umbrella: false, snow: false, shades: false, breath: false, walk: 1, sweat: look.sweat };
+}
+// One speed for a whole group (px/s): a group with horses keeps the horses'
+// walk; only people walking on their own step faster in a hurry.
+const paceOf = (kind, P) => (kind === "koek" ? 40 * P.walk : 40);
+// The bottom edge reaches EDGE px past each side, so the widest figure (a
+// horse, 52 px, placed by its middle) is wholly off the screen at both ends;
+// the longest a walk along it may take at a speed, so that groupPass keeps it.
+const EDGE = 30, edgeMs = (width, speed) => Math.ceil(((width + 2 * EDGE) * 1000) / speed);
 // The standing scenes' layouts, facing right: n horses (1–3). → { w, horses:
 // [x…] (the last leads), people: [x…] }
 function layout(kind, n) {
@@ -233,7 +250,7 @@ function paintBox(run, box, kind, P) {
   if (kind === "zee") {
     const w = S[P.water];
     html.push(`<div data-water style="position:absolute;left:0;top:${BOX_H - w.h}px;width:${box.w}px;height:${w.h}px;overflow:hidden"><div style="position:absolute;left:0;top:0;width:${box.w + w.w}px;height:${w.h}px;background:url(${w.url}) repeat-x 0 0/${w.w}px ${w.h}px;image-rendering:pixelated"></div></div>`);
-    html.push(`<div data-arcs style="position:absolute;left:${right ? box.w - 14 : 2}px;top:0;width:${S.arcs.w}px;height:${S.arcs.h}px;opacity:0${right ? "" : ";transform:scaleX(-1)"}">${frameHtml(S.arcs)}</div>`);
+    html.push(`<div data-arcs style="position:absolute;left:${right ? box.w - S.arcs.w : 0}px;top:0;width:${S.arcs.w}px;height:${S.arcs.h}px;opacity:0${right ? "" : ";transform:scaleX(-1)"}">${frameHtml(S.arcs)}</div>`);
   }
   box.el.innerHTML = html.join("");
   const sea = box.el.querySelector("[data-water]");
@@ -246,7 +263,7 @@ function sceneDecor(run, X, kind, n) {
     id: "st-scene", zone: "centre-top", at: 0.5, w, h: BOX_H, inset: 4, sink: 2,
     data: { cards: new Set(), kind, n, fr: {}, fl: {}, right: X.side > 0, sp: {} },
     pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= w + 8),
-    draw: (box) => paintBox(run, box, kind, X.W.P),
+    draw: (box) => paintBox(run, box, kind, dressOf(run.ctx(), kind, X.W.P)),
     grow: (box) => fadeIn(box, 800),
     leave: (g) => fadeOut(g, 600),
   });
@@ -282,6 +299,17 @@ async function decorBreath(run, d, until) {
       breath(run, flip ? r.left + 2 : r.right - 2, r.bottom - 32, { dx: flip ? -2 : 2 });
     }
     if (!(await run.sleep(2200))) return;
+  }
+}
+// Sweat from the brows of the people at the cakes in the hot band (indoors).
+async function decorSweat(run, d, until) {
+  while (!until.done && !run.dead && propLive(d)) {
+    for (const b of boxesOf(d)) for (const el of b.el.querySelectorAll('[data-p^="p"]')) {
+      if (el.dataset.p.includes("~") || DECOR.state !== "shown") continue;
+      const r = el.getBoundingClientRect(), flip = /scaleX\(-1\)/.test(el.firstChild.style.transform);
+      sweat(run, flip ? r.right - 14 : r.left + 14, r.top + 6);
+    }
+    if (!(await run.sleep(1600))) return;
   }
 }
 // The beats of each standing scene: [ms to wait, what then].
@@ -320,6 +348,7 @@ async function standScene(run, X, kind, n) {
   }
   const until = { done: false };
   if (W.P.breath) decorBreath(run, d, until);
+  if (dressOf(run.ctx(), kind, W.P).sweat) decorSweat(run, d, until);
   for (const [ms, act] of BEATS[kind](run, d, D)) {
     if (!(await run.sleep(ms)) || !propLive(d)) { until.done = true; return false; }
     act();
@@ -359,7 +388,7 @@ function lags(widths, speed) {
   return widths.map((w, i) => (i ? (t += ((widths[i - 1] + w) / 2 + 10) / speed * 1000) : 0));
 }
 async function walkScene(run, X, kind, legs) {
-  const { S, D, W, side } = X, P = W.P, look = LOOKS.of(run.ctx()), speed = 40;
+  const { S, D, W, side } = X, P = W.P, look = LOOKS.of(run.ctx()), speed = paceOf(kind, P);
   if (!(await clearBox(run, W))) return false;
   // fog: the horn is heard before anyone is seen
   if (kind === "thuis" && P.fog) {
@@ -376,7 +405,7 @@ async function walkScene(run, X, kind, legs) {
     const list = walkers(kind, P), M = list.map((m) => {
       const horse = !!m.horse;
       const a = C.actor(S[m.key], m.name, {
-        speed: horse ? speed : speed * P.walk, cycle: horse ? 800 : 560,
+        speed, cycle: horse ? 800 : 560,
         dress: (el) => {
           if (!horse) return dressPerson(run, el, m.key, look, m.umbrella);
           if (P.snow) run.wear(el, S[`${m.key.replace(/\d$/, "")}Snow`], null, null, "snow");
@@ -389,7 +418,7 @@ async function walkScene(run, X, kind, legs) {
     });
     if (!legs && kind === "zee") {
       // no cards: the surf along the bottom, over the horses' feet
-      sea = seaOn(run, run.ctx(), S, { ms: P.roll * 0.7, cls: "st-sea" });
+      sea = seaOn(run, run.ctx(), { waves: S[P.water], wavesNight: S.wavesNight, wavesFog: S.wavesFog }, { ms: P.roll * 0.7, cls: "st-sea" });
     }
     const blow = async () => {
       const lead = M.find((m) => m.key.startsWith("lead"));
@@ -410,9 +439,22 @@ async function walkScene(run, X, kind, legs) {
       if (kind === "thuis") { diaryMark(D, "thuis"); diaryMark(D, "last", "thuis"); } else if (kind === "koek") diaryMark(D, "last", "koek"); else diaryMark(D, kind);
     });
     const starts = lags(M.map((m) => m.a.w), speed);
-    // the lead halts on the way through the surf and blows the horn
-    const stops = !legs && kind === "zee" ? [{ leg: 0, x: innerWidth * (side > 0 ? 0.75 : 0.25), action: () => blow() }] : [];
-    await groupPass(C, legs, M, { side, lag: (i) => starts[i], gap: 62, stops, stand: (m) => (m.horse ? H_FR.stand : 1) });
+    // no cards: the lead halts in the surf and blows the horn; in the
+    // judging the juror ahead turns to the horses behind him and nods
+    const judge = async () => {
+      const j = M[0].a;
+      C.pose(j, 1, -side);
+      if (!(await C.wait(1400))) return false;
+      C.pose(j, 2, -side);
+      if (!(await C.wait(1600))) return false;
+      C.pose(j, 1, -side);
+      if (!(await C.wait(1400))) return false;
+      C.pose(j, 1, side);
+      return true;
+    };
+    const at = innerWidth * (side > 0 ? 0.75 : 0.25);
+    const stops = legs ? [] : kind === "zee" ? [{ leg: 0, x: at, action: () => blow() }] : kind === "keuring" ? [{ leg: 0, x: at, action: judge }] : [];
+    await groupPass(C, legs, M, { side, lag: (i) => starts[i], gap: 62, stops, maxMs: edgeMs(innerWidth, speed), edge: EDGE, stand: (m) => (m.horse ? H_FR.stand : 1) });
     await mark;
   });
   if (sea) await sea.remove();
@@ -461,5 +503,5 @@ defineSeason({
     weather: { condition: "sunny", phase: "morning" },
     decor: { name: "the horses", id: "st-scene", min: 1 },
   },
-  internals: { ART, ST_PAL, sprites, sceneOf, nextScene, weatherOf, layout, fits, lags, walkers, horseRows, riddenRows, H_FR, BOX_H },
+  internals: { ART, ST_PAL, sprites, sceneOf, nextScene, weatherOf, dressOf, paceOf, edgeMs, EDGE, layout, fits, lags, walkers, horseRows, riddenRows, H_FR, BOX_H },
 });

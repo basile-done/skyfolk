@@ -4,7 +4,7 @@
 // screen without cards; the real date.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -22,6 +22,17 @@ const frame = (p, key, f, timeout = 30000) => until(p, ([k, n]) => {
   const e = T.decor("st-scene")[0]?.querySelector(`[data-p="${k}"]`), img = e && e.querySelector("img");
   return !!img && img.style.transform === `translateX(${-n * parseFloat(e.style.width)}px)`;
 }, [key, f], timeout);
+
+// sampled for n × 200 ms: the most two figures on one line overlap, in px
+const overlap = (p, n = 60) => p.evaluate(async (n) => {
+  let worst = 0;
+  for (let i = 0; i < n; i++) {
+    const all = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.5).map((a) => a.getBoundingClientRect()).filter((r) => r.right > 0 && r.left < innerWidth && r.bottom > 0);
+    for (const a of all) for (const b of all) if (a !== b && a.left <= b.left && Math.abs(a.bottom - b.bottom) < 4 && a.right - b.left > worst) { worst = a.right - b.left; globalThis.__w = [i, a.left, a.right, b.left, b.right, innerWidth]; }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  return worst;
+}, n);
 
 describe("strao-nl", () => {
   h.test("morning: three horses and two villagers in a row, apart", async (p) => {
@@ -54,24 +65,31 @@ describe("strao-nl", () => {
     assert.equal(await p.evaluate(() => T.decor("st-scene").length), 0, "the surf has gone");
     assert.equal(await p.evaluate((s) => document.querySelectorAll(s).length, actor("band")), 3);
     // sampled while they walk: two figures on one card line never overlap
-    const worst = await p.evaluate(async () => {
-      let worst = 0;
-      for (let i = 0; i < 60; i++) {
-        const all = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.5).map((a) => a.getBoundingClientRect()).filter((r) => r.right > 0 && r.left < innerWidth && r.bottom > 0);
-        for (const a of all) for (const b of all) if (a !== b && a.left <= b.left && Math.abs(a.bottom - b.bottom) < 4) worst = Math.max(worst, a.right - b.left);
-        await new Promise((r) => setTimeout(r, 200));
-      }
-      return worst;
-    });
+    const worst = await overlap(p);
     assert.ok(worst <= 2, `${worst} px over each other`);
   }, { mode: "window", cfg: cfg("cloudy", "afternoon", { temperature: 8 }), timeout: 150000 });
 
   h.test("no cards: the riders pass along the bottom of the screen through the water", async (p) => {
+    // the lead, on the screen and walking, goes at the horses' walk (40 px/s), not faster
+    await until(p, (s) => { const a = document.querySelector(s); return !!a && +getComputedStyle(a).opacity > 0.5 && a.getBoundingClientRect().left > 0; }, actor("horse"), 40000);
+    const pace = await p.evaluate(async (s) => {
+      const a = document.querySelector(s), x0 = a.getBoundingClientRect().left, t0 = performance.now();
+      await new Promise((r) => setTimeout(r, 1500));
+      return ((a.getBoundingClientRect().left - x0) * 1000) / (performance.now() - t0);
+    }, actor("horse"));
+    assert.ok(Math.abs(pace) > 30 && Math.abs(pace) < 50, `${pace} px/s`);
     await until(p, (s) => [...document.querySelectorAll(s)].filter((a) => +getComputedStyle(a).opacity > 0.5).length === 3, actor("horse"), 40000);
     assert.ok(await p.evaluate((s) => [...document.querySelectorAll(s)].every((a) => Math.abs(a.getBoundingClientRect().bottom - innerHeight) < 8), actor("horse")));
     assert.ok(await p.evaluate(() => !!document.querySelector("#skyfolk-show .st-sea")), "the water");
     assert.equal(await p.evaluate(() => T.decor("st-scene").length), 0);
   }, { mode: "window", cfg: cfg("sunny", "afternoon", { noon: true, temperature: 6 }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
+
+  h.test("no cards, a storm in the morning, 390 px: the jurors and the horses walk at one speed, nobody on another", async (p) => {
+    await until(p, (s) => [...document.querySelectorAll(s)].filter((a) => +getComputedStyle(a).opacity > 0.5).length === 2, actor("villager"), 60000);
+    assert.equal(await p.evaluate(() => T.decor("st-scene").length), 0);
+    const worst = await overlap(p, 75);
+    assert.ok(worst <= 2, `${worst} px over each other ${JSON.stringify(await p.evaluate(() => globalThis.__w))}`);
+  }, { mode: "window", viewport: PHONE, cfg: cfg("lightning-rainy", "morning", { temperature: 6 }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
 
   h.test("on its real date: 12 February 2028", async (p) => {
     await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 15000);

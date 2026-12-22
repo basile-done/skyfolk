@@ -67,6 +67,30 @@ describe("the story", () => {
     assert.equal(w({ family: "fog" }).fog, true);
     assert.ok(w({ family: "storm" }).walk > 1);
   });
+  test("the cakes go round indoors: nothing for the weather outside there, only sweat in the heat; the judging is out of doors", () => {
+    for (const o of [{ family: "rain", condition: "rainy" }, { family: "snow", condition: "snowy", band: "freezing" }, { band: "hot" }, { family: "storm", condition: "lightning-rainy" }]) {
+      const c = ctx(o), P = I.dressOf(c, "koek", I.weatherOf(c));
+      assert.deepEqual([P.umbrella, P.snow, P.shades, P.breath, P.walk], [false, false, false, false, 1], JSON.stringify(o));
+      assert.equal(P.sweat, o.band === "hot");
+    }
+    const rain = ctx({ family: "rain" });
+    assert.equal(I.dressOf(rain, "keuring", I.weatherOf(rain)).umbrella, true);
+  });
+  test("one speed for every member of a group, the horses at a walk of 40 px/s, in every weather", () => {
+    for (const family of ["clear", "storm", "exceptional", "rain"]) {
+      const P = I.weatherOf(ctx({ family }));
+      for (const kind of ["keuring", "zee", "thuis"]) assert.equal(I.paceOf(kind, P), 40, `${kind} ${family}`);
+    }
+    assert.ok(I.paceOf("koek", I.weatherOf(ctx({ family: "storm" }))) > 40, "only people on their own hurry");
+  });
+  test("along the bottom edge the walk keeps its speed at 1280 and 390 px, and starts and ends wholly off the screen", () => {
+    assert.ok(I.EDGE >= (I.ART.horse_c0.frames[0][0].length + 2), "half the widest figure");
+    // groupPass walks an edge leg at max(speed, leg length / maxMs)
+    for (const w of [1280, 390, 2560]) for (const speed of [40, 48]) {
+      const len = w + 2 * I.EDGE, ms = I.edgeMs(w, speed);
+      assert.ok(Math.max(speed, (len * 1000) / ms) <= speed + 1e-9, `${w} px at ${speed}`);
+    }
+  });
 });
 
 describe("the pictures", () => {
@@ -95,6 +119,14 @@ describe("the pictures", () => {
     for (const [k, a] of Object.entries(I.ART)) if (/^(horse|rider|lead)/.test(k)) assert.equal(a.frames.length, top + 1, k);
     for (const k of ["juror", "juror2", "guest", "guest2"]) assert.equal(I.ART[k].frames.length, 4, k);
     for (const kind of ["thuis", "zee", "keuring", "koek"]) for (const m of I.walkers(kind, { ribbons: 1 })) assert.ok(I.ART[m.key], `${kind}: ${m.key}`);
+  });
+  test("the shades lie on the face, on the eye row, nod or not", () => {
+    for (const k of ["juror", "juror2", "guest", "guest2", "bearer", "drum", "horn", "tuba"]) {
+      const body = I.ART[k].frames, shades = I.ART[`${k}Shades`].frames;
+      shades.forEach((f, i) => f.forEach((r, y) => [...r].forEach((c, x) => {
+        if (c === "k") assert.ok("sk".includes((body[i][y - 1] || [])[x - 1]), `${k} frame ${i} at ${x},${y}`);
+      })));
+    }
   });
   test("the ride home: three in the band ahead of two horses", () => {
     assert.deepEqual(I.walkers("thuis", { ribbons: 1 }).map((m) => m.name), ["band", "band", "band", "horse", "horse"]);
