@@ -5,7 +5,16 @@
     {
       "match": { "part": "lead" },
       "title": "The day before: carving the beet",
-      "phases": { "small": "beets", "dawn": "carving", "morning": "carving", "afternoon": "carving", "dusk": "windowsill", "night": "windowsill" }
+      "phases": { "small": "beets", "dawn": "carving", "morning": "carving", "afternoon": "carving", "dusk": "windowsill", "night": "windowsill" },
+      "weather": {
+        "rain": "Outside, the child at the window puts up a hood.",
+        "storm": "The child at the window puts up a hood and hurries; the carving indoors keeps its pace.",
+        "exceptional": "In exceptional weather the child at the window puts up a hood and hurries; the carving indoors keeps its pace.",
+        "snow": "Snow settles on the cat and on the child at the window, never on the child carving indoors.",
+        "fog": "The lantern on the windowsill glows as a wider, softer disc.",
+        "freezing": "The breath of the child at the window shows in small clouds.",
+        "hot": "The child sweats a little."
+      }
     },
     {
       "match": { "part": "day" },
@@ -14,20 +23,20 @@
     }
   ],
   "scenes": {
-    "beets": "Before dawn a few whole beets wait on a card, leaves and all, and a cat comes to nose at them. This quiet scene is the show's own. The beets are fodder beets, which children hollow out and carve into lanterns for the Saint-Martin walk.",
+    "beets": "Before dawn a few whole beets wait on a card, leaves and all, and a cat comes and sits down beside them. This quiet scene is the show's own. The beets are fodder beets, which children hollow out and carve into lanterns for the Saint-Martin walk.",
     "carving": "A child stands at a table and hollows out a beet, then cuts shapes into it, a stage further from dawn to afternoon. Lanterns for the walk are carved from fodder beets, and towns show them and pick the best. Carving on the day before, and the table, are the show's own.",
     "windowsill": "One finished beet lantern glows on a windowsill, and a child comes to look at it. The lantern's light is a steady glow. This evening before the walk is the show's own.",
-    "doorsteps": "In the small hours lanterns burned low stand on a doorstep, and a cat comes to sit by them. This is the show's own quiet scene, with no custom behind it.",
-    "row": "By daylight the carved beet lanterns stand in a row, each cut with a different shape, and two children come to look. Towns in French Flanders put the lanterns on show and give prizes for the best ones. The show draws only the looking, with no judging.",
-    "walk": "A line of children comes holding up lanterns carved from beets. They search, and find a plain grey donkey behind a dune; a neighbour hands each a sweet bun, and they lead the donkey home. The walk recalls the legend of Saint Martin, who lost his donkey in the dunes. The buns, folards or voolaeren, recall his thanks. The donkey's look, the neighbour and the single round bun are the show's own; one source describes three balls of brioche joined."
+    "doorsteps": "In the small hours three lanterns burned low stand on a doorstep, and a cat comes to sit by them. This is the show's own quiet scene, with no custom behind it.",
+    "row": "By daylight the carved beet lanterns stand in a row, each cut with a different shape, and two children come to look (one where there is little room). Towns in French Flanders put the lanterns on show and give prizes for the best ones. The show draws only the looking, with no judging.",
+    "walk": "Children come in a line, holding up lanterns carved from beets, an arm round them in wind. They search, and a plain grey donkey comes out from behind a dune. A neighbour hands each a sweet bun, and a child leads the donkey home. It recalls the legend of Saint Martin, who lost his donkey in the dunes; the buns, folards or voolaeren, recall his thanks. The donkey's look, its rope, the neighbour and the round bun are the show's own; one source describes three joined balls."
   },
   "weather": {
-    "rain": "The children put up their hoods and the walk goes on.",
-    "storm": "Hoods go up and everyone hurries; the children skip the search with raised lanterns and find the donkey at once.",
-    "exceptional": "In exceptional weather hoods go up and everyone hurries, and the donkey is found without a search.",
-    "snow": "Snow lies on the dunes and on heads.",
-    "fog": "The lanterns glow as wide soft discs, and the children search longer before the donkey shows.",
-    "freezing": "The children's breath shows in small clouds.",
+    "rain": "The children put up their hoods; the evening walk goes on.",
+    "storm": "Hoods go up and everyone hurries; on the evening walk the children skip the search and the donkey shows itself at once.",
+    "exceptional": "In exceptional weather hoods go up and everyone hurries; on the evening walk the donkey shows itself without a search.",
+    "snow": "Snow lies on heads, and on the dune of the evening walk.",
+    "fog": "The lit lanterns glow as wide soft discs, and on the evening walk the children search twice before the donkey shows.",
+    "freezing": "The children's breath shows in small clouds, and when it is dry one of them slips on the ice.",
     "hot": "The children sweat a little."
   },
   "sources": [
