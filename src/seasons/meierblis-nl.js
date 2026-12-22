@@ -340,13 +340,15 @@ function dressStage(run, S, P) {
   }
   village(run, S, P);
 }
-// The houses and the sea behind them, on another card, where one has room.
+// The houses and the sea behind them, on another card: only where nothing is
+// drawn above it, and not close under the fire.
 function village(run, S, P) {
   const B = run.mb;
   if (propLive(B.village)) return propSet(run, B.village, P.view, false);
   if (phoneOf()) return;
-  const cards = upperCards(DECOR.forDecor(run.owner), 140).filter((c) => c.el !== B.el && c.el !== ownCard(run));
-  const card = blankFirst(cards, { w: S.village.w, up: S.village.h })[0];
+  const all = DECOR.forDecor(run.owner), fire = all.find((c) => c.el === B.el), need = spotNeed({ w: S.village.w, up: S.village.h });
+  const under = (c) => fire && c.l < fire.r && c.r > fire.l && c.top > fire.top - 8 && c.top - fire.top < 170;
+  const card = upperCards(all, 140).find((c) => c.el !== B.el && c.el !== ownCard(run) && !under(c) && !blankCost(c, need));
   if (!card) return;
   B.village = run.decorate({
     id: "village", zone: "top-left", w: S.village.w, h: S.village.h, inset: 8, sink: 2, data: { f: P.view }, pick: onCardEl(card.el),
