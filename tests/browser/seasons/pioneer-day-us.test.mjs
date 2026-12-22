@@ -45,6 +45,27 @@ describe("Pioneer Day", () => {
     assert.ok(await clear(p, "float"));
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", rising: true }), timeout: 120000 });
 
+  h.test("dawn after the small hours of the same date: the grown-ups stand at the float, only the child runs up and joins them", async (p) => {
+    await parked(p, false);
+    await p.evaluate(() => wb.setPreview({ date: "2026-01-15", condition: "sunny", phase: "dawn", rising: true }));
+    await onCard(p, "child", 60000);
+    assert.equal(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="cart"]')].filter((e) => +getComputedStyle(e).opacity > 0.5).length), 0, "the handcart is not walked in again");
+    assert.equal(await p.evaluate(() => T.decor("float")[0].querySelector(".parked").dataset.child), "0", "the grown-ups wait at the float");
+    await parked(p, true);
+  }, { mode: "window", cfg: { ...cfg({ condition: "clear-night", phase: "night", rising: true }), breaks: true, play_minutes: 3 }, timeout: 180000 });
+
+  h.test("a pose of the parked group changes its frame only: the lantern's glow and the float are not drawn anew", async (p) => {
+    await parked(p, false);
+    const r = await p.evaluate(async () => {
+      const box = T.decor("float")[0], glow = box.querySelector(".parked .glow"), img = box.querySelector(".parked [data-sp] img"), seen = new Set();
+      const t0 = performance.now();
+      while (performance.now() - t0 < 6000) { seen.add(img.style.transform); await T.sleep(100); }
+      return { poses: seen.size, same: box.querySelector(".parked .glow") === glow && box.querySelector(".parked [data-sp] img") === img };
+    });
+    assert.ok(r.poses >= 2, `${r.poses} poses seen`);
+    assert.equal(r.same, true, "the same glow and picture all along");
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 120000 });
+
   h.test("morning: the family with the handcart leads; then drummer, horn, float and a wagon, apart", async (p) => {
     await onCard(p, "cart");
     assert.equal(await p.evaluate(() => [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((e) => e.dataset.sfActor !== "cart" && +getComputedStyle(e).opacity > 0.5).length), 0, "nobody before the cart is whole");

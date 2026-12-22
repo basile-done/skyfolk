@@ -57,6 +57,20 @@ describe("the story", () => {
     assert.equal(I.bloomClear(150, 120, q), true);
     assert.equal(I.bloomClear(300, 230, q), true);
   });
+  test("the place a bloom opens is clear of every figure's rect, or there is none", () => {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const K = { y: 100, floor: 900 }, left = { l: 0, r: 640, t: 0, b: 400 };
+    let found = 0;
+    for (let i = 0; i < 200; i++) {
+      const at = I.bloomSpot(K, [left], 1280, 900, rnd);
+      if (!at) continue;
+      found++;
+      assert.ok(I.bloomClear(at[0], at[1], left), `${at}`);
+    }
+    assert.ok(found > 100, `${found} found`);
+    assert.equal(I.bloomSpot(K, [{ l: 0, r: 1280, t: 0, b: 900 }], 1280, 900, rnd), null, "the whole sky taken: none");
+  });
   test("the handcart's place is on the side of the card with more room", () => {
     const card = { l: 0, r: 600 };
     assert.equal(I.slotSide(card, 20, 200), "R");
@@ -98,5 +112,32 @@ describe("sprites", () => {
     }
     assert.equal(I.mouthsOf("cart").length, 3);
     assert.equal(I.mouthsOf("cartEarly").length, 2);
+  });
+  test("snow on every hat (the child's too), the bundle, the drum, the cover: the top of each such column", () => {
+    for (const k of ["cart", "cartEarly", "child", "drummer", "horn", "rider", "lope", "floatRig", "floatSet", "wagon", "table"]) {
+      const a = I.ART[k].frames, o = I.ART[k + "Snow"].frames;
+      a.forEach((f, i) => {
+        for (let x = 0; x < f[0].length; x++) {
+          const y = f.findIndex((r) => r[x] !== ".");
+          if (y >= 0 && "hW".includes(f[y][x])) assert.equal(o[i][y + 1][x + 1], "n", `${k} frame ${i}, column ${x}`);
+        }
+      });
+    }
+    // the bundle's top and the child's hat in the handcart group
+    const f = I.CART[0], o = I.ART.cartSnow.frames[0], top = (x) => f.findIndex((r) => r[x] !== ".");
+    assert.equal(f[top(20)][20], "W");
+    assert.equal(o[top(20) + 1][21], "n", "the bundle");
+    assert.equal(f[top(I.CART_AT.child + 3)][I.CART_AT.child + 3], "h");
+    assert.equal(o[top(I.CART_AT.child + 3) + 1][I.CART_AT.child + 4], "n", "the child's hat");
+  });
+  test("a horse wears no glasses and does not sweat: only the rider's eyes", () => {
+    for (const k of ["rider", "lope"]) for (const f of I.ART[k + "Shades"].frames) assert.equal(f.join("").split("k").length - 1, 3, k);
+    assert.equal(I.mouthsOf("rider").length, 1);
+    for (const k of ["wagon"]) assert.equal(I.ART[k + "Shades"], undefined, k);
+  });
+  test("in rain the child in the handcart group has an umbrella too", () => {
+    assert.equal(I.HEADS.cart.length, 3);
+    assert.ok(I.HEADS.cart.some(([x]) => x >= I.CART_AT.child && x < I.CART_AT.child + 8), "over the child");
+    assert.equal(I.HEADS.cartEarly.length, 2);
   });
 });

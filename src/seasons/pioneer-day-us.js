@@ -108,9 +108,10 @@ function wheel(d) {
   return out(g);
 }
 
-// A horse in profile (18 × 13), legs: 0–3 walk, "stand".
+// A horse in profile (18 × 13), legs: 0–3 walk, "stand". Its eye is "k", not
+// the people's "q": no glasses, breath or sweat on a horse.
 const HORSE_TOP = [
-  "..............cc..", ".............mccc.", "............mcccqc", "............mccccc",
+  "..............cc..", ".............mccc.", "............mccckc", "............mccccc",
   "..mmccccccccccc...", ".mmcccccccccccc...", ".m.cccccccccccc...", ".m.ccccccccccc....",
 ];
 const HORSE_LEGS = {
@@ -204,8 +205,12 @@ function fenceRows() {
 }
 const FENCE = [fenceRows()];
 
-// Overlays and places read off the pictures: snow on hats, bundle and cover;
-// dark glasses over every eye ("q").
+// Overlays and places read off the pictures: snow on the top pixel of every
+// column that is a hat, the bundle, the drum's head, the cover or the float's
+// hill ("hWn"), each figure of a group its own; dark glasses over every eye
+// ("q"). A sprite with nothing to snow on or no eyes has no such overlay.
+const SNOWS_ON = "hWn";
+const snowOn = (frames) => snowTop(frames, { maxRow: 99, skip: [...new Set(frames.flat().join(""))].filter((c) => c !== "." && !SNOWS_ON.includes(c)).join("") });
 const eyes = (rows) => rows.flatMap((r, y) => [...r].flatMap((ch, x) => (ch === "q" ? [[x, y]] : [])));
 const glasses = (frames) => frames.map((f) => {
   const g = grid(f[0].length + 2, f.length + 2);
@@ -216,8 +221,8 @@ const PEOPLE = { cart: CART, cartEarly: CART_EARLY, child: CHILD, drummer: DRUMM
 const ART = {
   ...Object.fromEntries(Object.entries(PEOPLE).flatMap(([k, f]) => [
     [k, art(f)],
-    [`${k}Snow`, art(snowTop(f, { on: "hWn" }), { ring: false })],
-    [`${k}Shades`, art(glasses(f), { ring: false })],
+    ...(f.some((r) => r.some((row) => /[hWn]/.test(row))) ? [[`${k}Snow`, art(snowOn(f), { ring: false })]] : []),
+    ...(f.some((r) => eyes(r).length) ? [[`${k}Shades`, art(glasses(f), { ring: false })]] : []),
   ])),
   wheelBig: art([wheel(12)]), wheelMid: art([wheel(8)]), wheelSmall: art([wheel(6)]),
   penY: art(pennantRows("y")), penT: art(pennantRows("t")), penF: art(pennantRows("F")),
@@ -240,7 +245,7 @@ function plan(ctx, st = {}) {
     childComes: scene === "gather" && arrived && !st.childAtFloat,
     dressed: scene !== "early",
     blooms: scene === "supper" ? bloomCount(ctx, 2) : scene === "fireworks" ? bloomCount(ctx, 4) : 0,
-    lamp: ctx.phase === "dusk" || ctx.phase === "night" || ctx.family === "fog",
+    lamp: lampsLit(ctx),
   };
 }
 // Blooms of one sequence: none in wild weather, half as many in rain.
@@ -254,15 +259,19 @@ const lags = (ws, speed) => ws.reduce((l, w, i) => (i ? [...l, l[i - 1] + (((ws[
 const PARADE_SPEED = 55;
 
 // ---- what a figure or a group wears
-// Where the grown-ups' heads are (art x), for the umbrellas.
-const HEADS = { cart: [CART_AT.pusher + 4, CART_AT.puller + 4], cartEarly: [CART_AT.pusher + 4, CART_AT.puller + 4], child: [3], drummer: [4], horn: [4], rider: [6] };
+// Where each head is, for its umbrella: [art x, the umbrella's top in px];
+// the child in the handcart group stands 5 art px lower than the grown-ups,
+// and its umbrella is drawn first, behind theirs.
+const GROWN = [[CART_AT.pusher + 4, -20], [CART_AT.puller + 4, -20]];
+const HEADS = { cart: [[CART_AT.child + 3, -10], ...GROWN], cartEarly: GROWN, child: [[3, -20]], drummer: [[4, -20]], horn: [[4, -20]], rider: [[6, -20]] };
 const mouthsOf = (kind) => {
   const rows = PEOPLE[kind][Math.min(6, PEOPLE[kind].length - 1)], w = (rows[0].length + 2) * 2;
   return eyes(rows).map(([x, y]) => [(x + 1) * 2 + 2 - w / 2, (y + 3) * 2]);
 };
 function dress(run, el, look, S, kind) {
-  if (look.acc === "umbrella") for (const hx of HEADS[kind] || []) run.wear(el, sharedArt().umbrella, (hx + 1) * 2 - 19, -20, "umbrella");
-  else if (look.acc) run.wear(el, S[kind + (look.acc === "snow" ? "Snow" : "Shades")], null, null, look.acc);
+  const acc = look.acc && S[kind + (look.acc === "snow" ? "Snow" : "Shades")];
+  if (look.acc === "umbrella") for (const [hx, hy] of HEADS[kind] || []) run.wear(el, sharedArt().umbrella, (hx + 1) * 2 - 19, hy, "umbrella");
+  else if (acc) run.wear(el, acc, null, null, look.acc);
   const mouths = mouthsOf(kind);
   if (look.breath && mouths.length) follow(run, el, breather(run, mouths, { every: 900 }), 150);
   if (look.sweat && look.acc !== "shades" && mouths.length) follow(run, el, breather(run, mouths.map(([x, y]) => [x, y - 6]), { every: 1200, fx: sweat }), 150);
@@ -282,12 +291,14 @@ function wheels(run, el, sp, list, o = {}) {
     if (o.dust && step > 2 && ++n % 7 === 0) puff(run, p.x - p.d * (p.w / 4), p.y, { n: 3, spread: 10, colour: "#c9a878", ms: 600, fixed: "sfFixed" in el.dataset });
   }, 80);
 }
-// Pennants on their pole, stirring with the wind.
+// Pennants on their pole, stirring with the wind, in step with the page's
+// clock (pennants drawn anew go on where the last ones were).
 function flutter(run, imgs, wind) {
   const deg = [1, 4, 12, 18][wind], ms = [2400, 1500, 600, 420][wind], droop = wind ? 0 : 60;
   imgs.forEach((img, i) => {
     img.style.transformOrigin = "0 50%";
-    run.fx(img, [{ transform: `rotate(${droop - deg}deg)` }, { transform: `rotate(${droop + deg}deg)` }], { duration: ms + i * 90, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+    const t = ms + i * 90;
+    run.fx(img, [{ transform: `rotate(${droop - deg}deg)` }, { transform: `rotate(${droop + deg}deg)` }], { duration: t, iterations: Infinity, direction: "alternate", easing: "ease-in-out", delay: -((document.timeline.currentTime || 0) % (2 * t)) });
   });
 }
 
@@ -312,7 +323,9 @@ function drawSet(run, S, id, box) {
   const D = box.data, ctx = box.ctx || run.ctx(), look = LOOKS.of(ctx), slot = box.w >= SET_W[id] + GAP + CART_PX;
   D.side = slotSide(box.card, box.x, box.w);
   const setX = slot && D.side === "L" ? CART_PX + GAP : 0, H = box.h;
-  const over = (kind, f, x, y) => (look.acc === "snow" ? frameHtml(S[`${kind}Snow`], f, x, y) : look.acc === "shades" ? frameHtml(S[`${kind}Shades`], f, x, y) : "");
+  // a picture that changes with the pose names its sprite (data-sp): showPose
+  const frame = (k, f, x, y, cls) => (S[k] ? frameHtml(S[k], f, x, y, cls ? { cls, attrs: `data-sp="${k}"` } : {}) : "");
+  const over = (kind, f, x, y, cls) => (look.acc === "snow" || look.acc === "shades" ? frame(kind + (look.acc === "snow" ? "Snow" : "Shades"), f, x, y, cls) : "");
   let html = "";
   if (id === "float") {
     const f = D.dressed ? 1 : 0, y = H - S.floatSet.h;
@@ -324,18 +337,18 @@ function drawSet(run, S, id, box) {
     html += `<div class="rider" style="position:absolute;left:${setX + 4}px;top:${y}px;width:${S.lope.w}px;height:${S.lope.h}px">${frameHtml(S.lope, 0, 0, 0)}${over("lope", 0, 0, 0)}${look.acc === "umbrella" ? imgHtml(sharedArt().umbrella, 14 - 19, -18, { cls: "umbrella" }) : ""}</div>`;
     html += imgHtml(S.fence, setX, H - S.fence.h);
   } else {
-    const y = H - S.table.h, f = D.f === 7 || D.f === 8 ? 1 : 0;
+    const y = H - S.table.h, f = tableFrame(D.f);
     if (look.acc === "umbrella") html += `<div style="position:absolute;left:${setX + 35}px;top:${y - 8}px;width:2px;height:${S.table.h}px;background:#6a4a2a"></div>`;
-    html += frameHtml(S.table, f, setX, y) + over("table", f, setX, y);
+    html += frame("table", f, setX, y, "tbl") + over("table", f, setX, y, "tbl");
     if (look.acc === "umbrella") html += imgHtml(S.brolly, setX + 4, y - 14, { cls: "brolly" });
     if (plan(ctx).lamp) html += steadyGlowHtml(44, setX + 24, y + 21, { opacity: 0.8 });
   }
   if (slot && D.parked) {
     const kind = D.child ? "cart" : "cartEarly", sp = S[kind], x = D.side === "L" ? 0 : SET_W[id] + GAP;
-    let g = frameHtml(sp, D.f, 0, 0) + over(kind, D.f, 0, 0);
+    let g = frame(kind, D.f, 0, 0, "pose") + over(kind, D.f, 0, 0, "pose");
     g += imgHtml(S.wheelBig, CART_AT.wheel[0] * 2, CART_AT.wheel[1] * 2);
-    if (look.acc === "umbrella") for (const hx of HEADS[kind]) g += imgHtml(sharedArt().umbrella, (hx + 1) * 2 - 19, -20, { cls: "umbrella" });
-    if (!D.child && look.glow) g += glowHtml(56, (CART_AT.lantern[0] + 2) * 2, (CART_AT.lantern[1] + 3) * 2);
+    if (look.acc === "umbrella") for (const [hx, hy] of HEADS[kind]) g += imgHtml(sharedArt().umbrella, (hx + 1) * 2 - 19, hy, { cls: "umbrella" });
+    if (!D.child && look.glow) g += inStep(glowHtml(56, (CART_AT.lantern[0] + 2) * 2, (CART_AT.lantern[1] + 3) * 2), GLOW_MS);
     // mirrored when the set is on its left, so that it faces it
     html += `<div class="parked" data-child="${D.child ? 1 : 0}" style="position:absolute;left:${x}px;top:${H - sp.h}px;width:${sp.w}px;height:${sp.h}px;${D.side === "R" ? "transform:scaleX(-1)" : ""}">${g}</div>`;
   }
@@ -343,12 +356,27 @@ function drawSet(run, S, id, box) {
   if (id === "float") flutter(run, box.el.querySelectorAll("img.pennant"), windOf(ctx));
   if (id === "arena") lope(run, S, box.el.querySelector(".rider"));
 }
+// The table's frame for a pose of the group: the child waves with it.
+const tableFrame = (f) => (f === 7 || f === 8 ? 1 : 0);
+// A pose of the parked group (and the table's child): only the frames
+// change, nothing is drawn anew, so the lantern's glow and the pennants go
+// on as they were (a redraw would start them again).
+function showPose(S, d, f) {
+  if (!propLive(d) || d.data.f === f) return;
+  d.data.f = f;
+  for (const box of d.boxes.values()) for (const el of box.el.querySelectorAll("[data-sp]")) setFrame(el, S[el.dataset.sp], el.classList.contains("tbl") ? tableFrame(f) : f);
+}
+// A breathing glow (the decor layer's, GLOW_MS long) in step with the page's
+// clock, so that one drawn anew (a scroll, the child joining) goes on where
+// the last one was.
+const GLOW_MS = 2600;
+const inStep = (html, ms) => html.replace('style="', `style="animation-delay:-${Math.round((document.timeline.currentTime || 0) % ms)}ms;`);
 // The rider lopes to and fro along the rail, turning at each end.
 function lope(run, S, el) {
   const far = SET_W.arena - S.lope.w - 8, to = (x, d) => ({ transform: `translateX(${x}px) scaleX(${d})` });
   run.loop(el.querySelector("img"), S.lope.w, 640, 2);
   run.fx(el, [to(0, 1), { ...to(far, 1), offset: 0.48 }, { ...to(far, -1), offset: 0.5 }, { ...to(0, -1), offset: 0.98 }, to(0, 1)],
-    { duration: 7000, iterations: Infinity });
+    { duration: 7000, iterations: Infinity, delay: -((document.timeline.currentTime || 0) % 7000) });
 }
 // Breath and sweat of those who stand in a decoration, while it is shown.
 function setLife(run, d, id) {
@@ -360,7 +388,10 @@ function setLife(run, d, id) {
       const at = [], left = box.data.side === "L" && box.w > SET_W[id];
       if (id === "table") { const x = box.x + (left ? CART_PX + GAP : 0); at.push([x + 16, box.y + box.h - 30], [x + 62, box.y + box.h - 30]); }
       const el = box.el.querySelector(".parked");
-      if (el) { const x = box.x + parseFloat(el.style.left); for (const hx of HEADS.cart) at.push([x + (box.data.side === "R" ? CART_PX - (hx + 2) * 2 : (hx + 2) * 2), box.y + box.h - 30]); }
+      if (el) {
+        const mid = box.x + parseFloat(el.style.left) + CART_PX / 2, top = box.y + box.h - el.offsetHeight, d = box.data.side === "R" ? -1 : 1;
+        for (const [mx, my] of mouthsOf(box.data.child ? "cart" : "cartEarly")) at.push([mid + d * mx, top + my]);
+      }
       if (!at.length) continue;
       const [x, y] = at[n % at.length];
       if (look.breath) breath(run, x, y, { parent: d.g });
@@ -474,7 +505,7 @@ async function gathering(run, ctx, S, d, p, D) {
   } else stands(p.child);
   if (run.dead || run.halted) return false;
   const beats = p.scene === "early" ? [[5, 2200], [6, 3000], [5, 2200], [6, 3000]] : [[7, 1800], [6, 1600], [5, 2000], [6, 1600], [7, 1800], [6, 1500]];
-  const set = (f) => { propSet(run, d, { f }, false); return !d.dead && !run.halted; };
+  const set = (f) => { showPose(S, d, f); return !d.dead && !run.halted; };
   await Promise.all([poses(set, (ms) => run.sleep(ms), beats), p.blooms ? blooms(run, ctx, p.blooms, [d]) : true]);
 }
 // No place beside the set (no cards, one row, narrow cards): along the bottom
@@ -522,15 +553,19 @@ const BLOOMS = [["#e8423f", "#ffc94a"], ["#4aa3e8", "#9ad0ff"], ["#3fae5a", "#ff
 const BLOOM_R = 30;
 // Is a bloom at (x, y), its fall included, clear of rect q?
 const bloomClear = (x, y, q) => x + BLOOM_R + 8 <= q.l || x - BLOOM_R - 8 >= q.r || y + BLOOM_R + 18 <= q.t || y - BLOOM_R - 8 >= q.b;
+// Where a bloom opens: a spot in the band under the strip (K: keepClear's)
+// on a screen vw × vh, clear of every rect in avoid; null after 12 tries.
+function bloomSpot(K, avoid, vw, vh, rnd = Math.random) {
+  for (let t = 0; t < 12; t++) {
+    const x = vw * (0.12 + rnd() * 0.76), y = K.y + BLOOM_R + 12 + rnd() * 60;
+    if (y + BLOOM_R < Math.min(vh, K.floor) && avoid.every((q) => bloomClear(x, y, q))) return [x, y];
+  }
+  return null;
+}
 async function blooms(run, ctx, n, keepOff) {
   for (let i = 0; i < n; i++) {
     if (!(await run.sleep(i ? 500 : 1200))) return false;
-    const K = keepClear(run.owner), avoid = fwRects(keepOff, { pad: 16, up: 40 });
-    let at = null;
-    for (let t = 0; t < 12 && !at; t++) {
-      const x = innerWidth * (0.12 + Math.random() * 0.76), y = K.y + BLOOM_R + 12 + Math.random() * 60;
-      if (y + BLOOM_R < Math.min(innerHeight, K.floor) && avoid.every((q) => bloomClear(x, y, q))) at = [x, y];
-    }
+    const at = bloomSpot(keepClear(run.owner), fwRects(keepOff, { pad: 16, up: 40 }), innerWidth, innerHeight);
     if (!at) continue;
     const colours = BLOOMS[i % BLOOMS.length];
     await (ctx.family === "fog" ? fwGlow(run, at[0], at[1], { colours })
@@ -554,7 +589,8 @@ async function play(run, ctx) {
   }
   if (p.scene === "parade") await parade(run, ctx, run.pass % 2 ? 1 : -1);
   else {
-    if (!(await run.sleep(900))) return;
+    // the set's box is drawn (a new decoration is measured first), then the family comes
+    for (let t = 0; t < 9 && propLive(d) && !firstBox(d); t++) if (!(await run.sleep(100))) return;
     if (p.scene === "rodeo") await rodeo(run, ctx, S, d);
     else await gathering(run, ctx, S, d, p, D);
   }
@@ -579,6 +615,6 @@ defineSeason({
     actor: { name: "the family with the handcart", select: '[data-sf-actor="cart"]' },
   },
   internals: {
-    ART, plan, bloomCount, slotSide, lags, mouthsOf, SCENES, SETS, SET_W, CART_PX, GAP, CART, CART_EARLY, CART_AT, HEADS, BLOOMS, BLOOM_R, bloomClear, PARADE_SPEED,
+    ART, plan, bloomCount, slotSide, lags, mouthsOf, SCENES, SETS, SET_W, CART_PX, GAP, CART, CART_EARLY, CART_AT, HEADS, BLOOMS, BLOOM_R, bloomClear, bloomSpot, PARADE_SPEED,
   },
 });
