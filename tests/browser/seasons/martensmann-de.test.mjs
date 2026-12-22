@@ -54,8 +54,9 @@ describe("Martensmann", () => {
     await until(p, () => __frame(__layer("load")) === 1 && __frame(__layer("tail")) === 0, null, 30000);
     const x0 = await p.evaluate(() => __rect(__actors("coach")[0]).left);
     await until(p, (x) => __actors("coach").length && Math.abs(__rect(__actors("coach")[0]).left - x) > 40, x0, 30000);
-    // the next sequence does not load again
-    await until(p, () => !__actors("coach").length, null, 40000);
+    // the next sequence does not load again: once the coach has driven on
+    // and stands as the decoration again
+    await until(p, () => !__actors("coach").length && __frame(__layer("load")) != null, null, 40000);
     assert.equal(await p.evaluate(() => __frame(__layer("load"))), 1);
     assert.equal(await p.evaluate(() => __frame(__layer("tail"))), 0);
   }, { mode: "window", cfg: cfg(0, { condition: "sunny", phase: "morning" }), timeout: 120000 });
@@ -136,6 +137,15 @@ describe("Martensmann", () => {
     assert.ok(w.pair <= 0, `${w.pair}`);
     assert.equal(w.off, 0);
   }, { mode: "window", viewport: PHONE, cfg: cfg(1, { condition: "cloudy", phase: "dusk" }), timeout: 90000 });
+
+  h.test("without cards the children come after the coach along the bottom edge, never under it", async (p) => {
+    await install(p);
+    await p.evaluate(() => __watch());
+    await until(p, () => __actors("child").length >= 1 && __actors("child").every((k) => __frame(k) === 7), null, 40000);
+    const w = await p.evaluate(() => ({ coach: __worst.coach, pair: __worst.pair, h: innerHeight, kid: __rect(__actors("child")[0]).bottom }));
+    assert.ok(w.coach <= 0 && w.pair <= 0, JSON.stringify(w));
+    assert.ok(w.h - w.kid < 12, JSON.stringify(w));
+  }, { mode: "window", query: { tiles: 0 }, cfg: cfg(1, { condition: "sunny", phase: "morning" }), timeout: 90000 });
 
   h.test("without cards the coach and the people pass along the bottom edge", async (p) => {
     await install(p);

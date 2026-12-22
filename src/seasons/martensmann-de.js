@@ -326,17 +326,27 @@ function standing(P, d) {
 const loadOf = (P) => (P.tarp ? (P.snow ? 4 : 2) : P.snow ? 3 : 1);
 
 // ---- the decorations of the window
-function rigDecor(run, S, W, v) {
+// Where on a card cw px wide a coach w px wide facing d asks to stand: room
+// behind it for three people (REAR px) first, then in front of it room for
+// the driver at the horses' heads and a stretch to roll before it leaves
+// (36 px, and half of what is left, at most 72 px). → `at` (its centre).
+const REAR = 110, FRONT = 36;
+function atFor(cw, w, d) {
+  if (!(cw > 0)) return d > 0 ? 0.75 : 0.25;
+  const free = cw - w - 6, F = Math.round(free >= REAR + FRONT ? Math.min(72, FRONT + (free - REAR - FRONT) / 2) : Math.max(0, free - REAR));
+  const x = d > 0 ? cw - 3 - F - w / 2 : 3 + F + w / 2;
+  return x / cw;
+}
+function rigDecor(run, S, W, v, cw) {
   return run.decorate({
-    id: "mm-rig", zone: "centre-top", at: SPOT.at != null ? SPOT.at : v.d > 0 ? 0.75 : 0.25, w: rigWidth(v.tail), h: RH, inset: 3, sink: SINK, data: { v, hidden: false },
+    id: "mm-rig", zone: "centre-top", at: SPOT.at != null ? SPOT.at : atFor(cw, rigWidth(v.tail), v.d), w: rigWidth(v.tail), h: RH, inset: 3, sink: SINK, data: { v, hidden: true },
     pick: (cards) => cards.filter((c) => c.el === W.cardEl),
     draw: (b) => { b.el.innerHTML = b.data.hidden ? "" : rigParts(b.data.v, S); },
     grow: (b) => fadeIn(b, 600),
   });
 }
-// Where on its card the coach asks to stand (null: towards the front end of
-// the way it first faces, so the people behind it have room) and the way it
-// asks to face (0: the other one each sequence).
+// Where on its card the coach asks to stand (null: atFor) and the way it
+// asks to face when it comes on view (0: the other one each time).
 const SPOT = { at: null, side: 0 };
 const TW = 56, TH = 60;
 function townDecor(run, S, W, f) {
@@ -357,13 +367,18 @@ function setup(run, S, W, P, side) {
     W.cardEl = c ? c.el : null;
   }
   if (W.rig && (W.rig.dead || W.rig.w !== rigWidth(P.tail) || !W.cardEl)) { if (!W.rig.dead) DECOR.retire(W.rig); W.rig = null; }
-  let v = standing(P, W.d || side);
+  // a coach that stands on view keeps the way it faces; only one that comes
+  // anew (made hidden: the actor fades or rolls it in) picks its way
+  const fresh = !!W.cardEl && !W.rig;
+  let v = standing(P, fresh || !W.d ? side : W.d);
+  W.fresh = fresh;
   if (W.cardEl) {
-    if (!W.rig) W.rig = rigDecor(run, S, W, v);
-    const c = cards.find((k) => k.el === W.cardEl), b = firstBox(W.rig);
-    if (b && c) v = standing(P, faceOf(c, b, side, P.adults || P.kids ? 104 : 34));
+    const c = cards.find((k) => k.el === W.cardEl);
+    if (fresh) W.rig = rigDecor(run, S, W, v, c && c.width);
+    const b = firstBox(W.rig);
+    if (fresh && b && c) v = standing(P, faceOf(c, b, side, P.adults || P.kids ? 104 : 34));
     W.rig.data.v = v;
-    W.rig.data.hidden = false;
+    W.rig.data.hidden = fresh;
     DECOR.redraw(W.rig);
   }
   W.d = v.d;
@@ -435,6 +450,7 @@ function show(X, patch) {
   Object.assign(X.v, patch);
   X.rig.el.fl.innerHTML = rigParts(X.v, X.S);
   if (X.W.rig && !X.W.rig.dead) X.W.rig.data.v = X.v;
+  if (X.respin) X.respin(); // rolling: the wheels and legs of the new picture turn on
 }
 // Its centre when it stands: its box's place.
 const spotX = (X) => X.bx.x + X.rig.w / 2;
@@ -442,17 +458,24 @@ const spotX = (X) => X.bx.x + X.rig.w / 2;
 // the returned stop: a wheel 69 px round turns an eighth a frame, the pair's
 // legs step at a matching rate.
 function rolling(X, speed) {
-  const { run, S } = X, el = X.rig.el.fl, v = Math.max(15, speed);
-  const wheels = el.querySelector('[data-l="cart"] img'), team = el.querySelector('[data-l="team"] img');
-  const loops = [run.loop(wheels, S.cart.w, Math.max(120, (2 * 69 * 1000) / 8 / v), 2)];
-  if (X.v.team) loops.push(run.loop(team, S.team.w, Math.max(200, (620 * 52) / v), 2, 2));
-  return () => loops.forEach((l) => l.cancel());
+  const { run, S } = X, v = Math.max(15, speed);
+  const start = () => {
+    const el = X.rig.el.fl, wheels = el.querySelector('[data-l="cart"] img'), team = el.querySelector('[data-l="team"] img');
+    const loops = [run.loop(wheels, S.cart.w, Math.max(120, (2 * 69 * 1000) / 8 / v), 2)];
+    if (X.v.team) loops.push(run.loop(team, S.team.w, Math.max(200, (620 * 52) / v), 2, 2));
+    return loops;
+  };
+  let loops = start();
+  X.respin = () => { loops.forEach((l) => l.cancel()); loops = start(); };
+  return () => { loops.forEach((l) => l.cancel()); X.respin = null; };
 }
-async function roll(X, x1, speed, fade) {
+// To x1 at speed (px/s); fade "in" over its first quarter, "out" over its
+// last part (from `from`, 0.75).
+async function roll(X, x1, speed, fade, from = 0.75) {
   const { C, rig } = X, x0 = rig.x, ms = Math.min(7000, (Math.abs(x1 - x0) / speed) * 1000);
   const stop = rolling(X, Math.abs(x1 - x0) / (Math.max(700, ms) / 1000));
   const kf = [C.at(rig, x0, rig.y), C.at(rig, x1, rig.y)];
-  if (fade === "out") { kf[0].opacity = 1; kf.splice(1, 0, { ...C.at(rig, x0 + (x1 - x0) * 0.75, rig.y), opacity: 1, offset: 0.75 }); kf[2].opacity = 0; }
+  if (fade === "out") { kf[0].opacity = 1; kf.splice(1, 0, { ...C.at(rig, x0 + (x1 - x0) * from, rig.y), opacity: 1, offset: from }); kf[2].opacity = 0; }
   if (fade === "in") { kf[0].opacity = 0; kf.splice(1, 0, { ...C.at(rig, x0 + (x1 - x0) * 0.25, rig.y), opacity: 1, offset: 0.25 }); kf[2].opacity = 1; }
   rig.x = x1;
   const ok = await C.move(rig.el, kf, Math.max(700, ms));
@@ -466,12 +489,18 @@ function ends(X) {
   return d > 0 ? { rear: lo, front: hi } : { rear: hi, front: lo };
 }
 // Out past the front end of its road, between() (the figures that go), and in
-// again from the rear end to where it stands. o: walkers after the coach;
-// in fog the Martensmann walks ahead of the pair with his lantern.
+// again from the rear end to where it stands. On a card it rolls on over its
+// front end a little, fading only once it is past it. A coach not yet on
+// view (X.fresh) only comes in. o: walkers after the coach; in fog the
+// Martensmann walks ahead of the pair with his lantern.
 async function drive(X, o = {}) {
   const { C, P, d, L } = X, speed = 52 * P.slow, E = ends(X), spot = spotX(X);
-  await roll(X, E.front, speed, "out");
-  if (o.between) await o.between();
+  if (!X.fresh) {
+    const over = X.edge ? 0 : Math.min(40, Math.round(X.rig.w * 0.25)), stretch = Math.abs(E.front - spot);
+    await roll(X, E.front + d * over, speed, "out", X.edge ? 0.75 : Math.max(0.5, stretch / (stretch + over)));
+    if (o.between) await o.between();
+  }
+  X.fresh = false;
   C.place(X.rig, E.rear, X.rig.y);
   // his place ahead of the horses, and the farthest his centre may go on the road
   const ahead = (x) => x + d * (X.rig.w / 2 + 24), lim = d > 0 ? X.road.r - 21 : X.road.l + 21;
@@ -608,7 +637,7 @@ const SCENES = {
     if (dr) await $(X.C.hold([[dr, 7]], 900));
     show(X, { team: X.P.blankets ? 5 : 1, bucket: X.P.bucket ? 1 : 0 });
     const el = X.rig.el.fl.querySelector('[data-l="team"]');
-    await $(X.C.move(el, [{ opacity: 0, transform: `translateX(16px)` }, { opacity: 1, transform: "translateX(0px)" }], 1200));
+    await $(X.C.move(el, [{ opacity: 0, transform: `translateX(6px)` }, { opacity: 1, transform: "translateX(0px)" }], 1200));
     diaryMark(X.D, "hitched");
     if (m) await $(X.C.hold([[m, 8]], 1800));
     await $(X.C.wait(1500));
@@ -660,7 +689,15 @@ const SCENES = {
         await Promise.all(kids.map(async (a, i) => {
           await $(C.wait((1000 * (a.w + 14)) / speed + i * 900));
           a.el.style.opacity = "";
-          if (X.edge) return arrive(X, a, at[i], way, d);
+          if (X.edge) {
+            // from past the screen's edge, where the coach's rear came from,
+            // after it at its pace: never in its way
+            const E = ends(X);
+            C.place(a, E.rear - (d * X.rig.w) / 2 + (d * a.w) / 2, L.y, d);
+            await $(C.walk(a, null, at[i], speed));
+            C.pose(a, 6, d);
+            return true;
+          }
           const end = way < 0 ? L.c.l + a.w / 2 + 2 : L.c.r - a.w / 2 - 2;
           await $(C.drop(a, L, end, d));
           if (Math.abs(end - at[i]) > 1) await $(C.walk(a, L, at[i], speed));
@@ -732,10 +769,11 @@ const SCENES = {
     await disperse(X, folks, -d);
   },
   // The Martensmann gets down between two townspeople, bows, shakes hands with
-  // each, gets up again; the barrel comes down and they roll it away.
+  // each, gets up again; the barrel rolls down the plank into the townsman's
+  // hands and he draws it away.
   async handover(X) {
     const { C, L, S, run, d } = X, way = -d, B = barrelSpots(X);
-    const at = places(X.road, X.bx, d, "rear", [28, 32, 28]);
+    const at = places(X.road, X.bx, d, "rear", [FIG.man.w, FIG.mm.w, FIG.woman.w]);
     const n = at.length;
     const man = n >= 1 ? figure(X, "man") : null, woman = n >= 3 ? figure(X, "woman") : null;
     let m = null;
@@ -764,25 +802,36 @@ const SCENES = {
     C.place(barrel, B.bed, B.by, d);
     show(X, { load: 0 });
     diaryMark(X.D, "handed");
-    let stop = run.loop(barrel.el.querySelector("img.st"), S.barrel.w, 360, 2);
-    await $(C.move(barrel.el, [C.at(barrel, B.bed, B.by), C.at(barrel, B.bed + (B.ground - B.bed) * 0.55, B.by), C.at(barrel, B.ground, B.gy)], 2200));
-    barrel.x = B.ground;
-    barrel.y = B.gy;
-    // the two go first, the barrel after them
-    const off = X.edge ? (way > 0 ? innerWidth + 40 : -40) : way > 0 ? L.c.r - 20 : L.c.l + 20;
-    const speed = 55, going = [];
-    for (const [a, wait] of [[woman, 0], [man, 500]]) {
-      if (a) going.push((async () => { await $(C.wait(wait)); await $(C.walk(a, X.edge ? null : L, off, speed)); return goOff(X, a, way); })());
-    }
-    going.push((async () => {
-      await $(C.wait(1100));
-      const ms = Math.max(900, (Math.abs(off - barrel.x) / speed) * 1000);
-      await $(C.move(barrel.el, [{ ...C.at(barrel, barrel.x, barrel.y), opacity: 1 }, { ...C.at(barrel, barrel.x + (off - barrel.x) * 0.85, barrel.y), opacity: 1, offset: 0.85 }, { ...C.at(barrel, off, barrel.y), opacity: 0 }], ms));
-      barrel.el.remove();
-      return true;
-    })());
-    await Promise.all(going);
-    stop.cancel();
+    // it rolls down the plank and off its foot into the townsman's hands
+    // (his reaching hand 29 px from the barrel's centre); he draws it away,
+    // stepping back, after the townswoman
+    const foot = man ? man.x + d * 29 : B.ground;
+    if (man) C.pose(man, 7, d);
+    const stop = run.loop(barrel.el.querySelector("img.st"), S.barrel.w, 360, 2);
+    try {
+      await $(C.move(barrel.el, [C.at(barrel, B.bed, B.by), { ...C.at(barrel, B.bed + (B.ground - B.bed) * 0.55, B.by), offset: 0.5 }, { ...C.at(barrel, B.ground, B.gy), offset: 0.9 }, C.at(barrel, foot, B.gy)], 2400));
+      barrel.x = foot;
+      barrel.y = B.gy;
+      const speed = 55, going = [];
+      if (woman) {
+        const off = X.edge ? (way > 0 ? innerWidth + 40 : -40) : way > 0 ? L.c.r - 20 : L.c.l + 20;
+        going.push((async () => { await $(C.walk(woman, X.edge ? null : L, off, speed)); return goOff(X, woman, way); })());
+      }
+      if (man) {
+        // he ends at the card's end (past the screen's edge along the bottom), fading
+        const end = X.edge ? (way > 0 ? innerWidth + 20 : -20) : way > 0 ? L.c.r - 16 : L.c.l + 16;
+        const dist = Math.max(0, (end - man.x) * way), ms = Math.max(900, (dist / speed) * 1000);
+        const kf = (a) => [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + way * dist * 0.85, a.y), opacity: 1, offset: 0.85 }, { ...C.at(a, a.x + way * dist, a.y), opacity: 0 }];
+        going.push((async () => {
+          await $(C.wait(500));
+          C.pose(man, -1, d);
+          await Promise.all([$(C.move(man.el, kf(man), ms)), $(C.move(barrel.el, kf(barrel), ms))]);
+          return true;
+        })());
+      } else going.push($(C.move(barrel.el, [{ opacity: 1 }, { opacity: 0 }], 900))); // nobody to take it: it is gone from the ground
+      await Promise.all(going);
+    } finally { stop.cancel(); }
+    barrel.el.remove();
     show(X, { ground: 0 });
     await $(C.wait(1200));
   },
@@ -853,7 +902,8 @@ async function play(run, ctx) {
   const P = plan(ctx, D.st, W.seq), side = SPOT.side || (W.side = -W.side);
   if (!(await run.settle(1500))) return;
   W.seq++;
-  const v = setup(run, S, W, P, side);
+  const v = setup(run, S, W, P, side), fresh = W.fresh;
+  W.fresh = false;
   const spot = W.rig && propLeg(run, W.rig, RH);
   const onCard = !!(spot && spot.box);
   const look = LOOKS.of(ctx);
@@ -862,20 +912,28 @@ async function play(run, ctx) {
     const bx = edge ? { x: Math.round(innerWidth / 2 - w / 2 + d * Math.min(30, innerWidth * 0.05)), y: innerHeight - RH, w, h: RH } : { x: spot.box.x, y: spot.box.y, w, h: RH };
     const L = edge ? { c: null, x0: 0, x1: innerWidth, y: innerHeight - 2 } : legs[0];
     const road = edge ? { l: 0, r: innerWidth } : L.c;
-    const X = { run, C, S, ctx, P, D, W, look, L, edge, bx, d, road, v: { ...v } };
+    // a coach not on view yet comes in: along the bottom edge it rolls in, on
+    // its card it fades in where it stands or, in a scene that starts by
+    // driving, rolls in from the rear end of its road (drive)
+    const drives = ["road", "children", "square", "arrive"].includes(P.now);
+    const X = { run, C, S, P, D, W, look, L, edge, bx, d, road, v: { ...v }, fresh: edge || fresh };
     X.rig = C.actor(S.blank, FIG.coach.name, {});
     X.rig.el.style.width = `${w}px`;
     X.rig.w = w;
     X.rig.el.fl.style.cssText += `;width:${w}px;height:${RH}px`;
     show(X, {});
     C.place(X.rig, bx.x + w / 2, bx.y + RH - 2, 1);
-    if (edge) {
-      const E = ends(X);
-      C.place(X.rig, E.rear, X.rig.y);
-      await roll(X, spotX(X), 110, "in");
-    } else if (W.rig) {
+    if (X.fresh) X.rig.el.style.opacity = "0";
+    if (!edge && W.rig) {
       W.rig.data.hidden = true;
       DECOR.redraw(W.rig);
+    }
+    if (X.fresh && !drives) {
+      if (edge) {
+        C.place(X.rig, ends(X).rear, X.rig.y);
+        await roll(X, spotX(X), 110, "in");
+      } else await $(C.move(X.rig.el, [{ ...C.at(X.rig, X.rig.x, X.rig.y), opacity: 0 }, { ...C.at(X.rig, X.rig.x, X.rig.y), opacity: 1 }], 600));
+      X.fresh = false;
     }
     await SCENES[P.now](X);
     if (edge) await roll(X, ends(X).front, 110, "out");
@@ -906,5 +964,5 @@ defineSeason({
     actor: { name: "the coach", select: '[data-sf-actor="coach"]' },
     decor: { name: "the coach standing", id: "mm-rig", min: 1 },
   },
-  internals: { ART, SPOT, TABLE, plan, sceneOf, standing, places, rearRoom, faceOf, pair, crewOf, rigWidth, sprites },
+  internals: { ART, SPOT, TABLE, plan, sceneOf, standing, places, rearRoom, faceOf, pair, crewOf, rigWidth, atFor, sprites },
 });

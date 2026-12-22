@@ -105,6 +105,15 @@ describe("places beside the coach", () => {
     }
     assert.ok(both > 0 && same > 0 && one > 0, `${both} ${same} ${one}`);
   });
+  test("on the demo card (384 px) and a phone's (374 px) the driver has room at the horses' heads and three people behind", () => {
+    for (const cw of [374, 384, 480]) for (const w of [132, 176]) for (const d of [1, -1]) {
+      const x = Math.min(cw - 3 - w, Math.max(3, cw * I.atFor(cw, w, d) - w / 2)), front = d > 0 ? cw - x - w : x, rear = cw - w - front;
+      assert.ok(front >= 4 + 28 + 2 + 20, `front ${cw} ${w} ${d}: ${front}`);
+      assert.ok(rear >= 4 + 28 + 4 + 38 + 4 + 28 + 2, `rear ${cw} ${w} ${d}: ${rear}`);
+      const X = { road: { l: 0, r: cw }, bx: { x, w }, d };
+      assert.equal(I.pair(X, "front").dr[1], "front", `${cw} ${w} ${d}`);
+    }
+  });
   test("the coach faces the way that leaves room behind it", () => {
     const c = { l: 0, r: 500 };
     assert.equal(I.faceOf(c, { x: 3, w: 176 }, 1, 68), -1);
