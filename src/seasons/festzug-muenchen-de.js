@@ -472,7 +472,7 @@ async function procession(X, kinds, o = {}) {
 const edge = (X) => procession(X, walkers(X.P.scene, X.phone, X.n), { edge: true, furled: X.P.scene === "brushing" || X.P.scene === "goinghome" });
 
 // Pieces of the group leave along the card, the front one first; the rest stay.
-function leave(X, keys, o = {}) {
+function goOff(X, keys, o = {}) {
   return onStage(X, async (C, G) => {
     const list = keys.map((k) => take(X, C, G, k));
     if (o.furled) list.forEach((a, i) => keys[i] === "thrower" && hold(X, a, "furled"));
@@ -523,7 +523,7 @@ const PLAY = {
   }),
   einzug: (X) => procession(X, walkers("einzug", X.phone, X.n), { calm: true }),
   homeward: (X) => procession(X, walkers("homeward", X.phone, X.n), { calm: !(X.n % 2) }),
-  unharness: (X) => leave(X, ["man", "horse"]),
+  unharness: (X) => goOff(X, ["man", "horse"]),
   stable: (X) => onStage(X, async (C, G) => {
     const a = take(X, C, G, "man");
     setHide(X, "man");
@@ -567,7 +567,7 @@ const PLAY = {
     pair.forEach((m) => C.pose(m, 3, G.dir));
     await $(C.wait(800));
   })),
-  goinghome: (X) => leave(X, ["horn", "man", "woman", "thrower"], { furled: true }),
+  goinghome: (X) => goOff(X, ["horn", "man", "woman", "thrower"], { furled: true }),
   lights: (X) => onStage(X, async (C, G) => {
     const pair = ["woman", "man"].map((k) => take(X, C, G, k));
     setHide(X, "woman man");
