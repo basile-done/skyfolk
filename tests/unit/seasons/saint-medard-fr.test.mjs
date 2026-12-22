@@ -99,6 +99,6 @@ describe("the art", () => {
     assert.ok(!I.HOUSE[0].join("").includes("n") && I.HOUSE[4].join("").includes("n"), "snow on the tiles");
   });
   test("small pictures are rectangles", () => {
-    for (const f of [I.FOLDED, I.TUCKED, ...I.DROPS, ...I.FAN]) assert.equal(new Set(f.map((r) => r.length)).size, 1);
+    for (const f of [I.FOLDED, I.TUCKED, ...I.DROPS, ...I.FLAKES, ...I.FAN]) assert.equal(new Set(f.map((r) => r.length)).size, 1);
   });
 });
