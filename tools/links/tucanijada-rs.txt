@@ -1,0 +1,17 @@
+The day before, morning: tapping eggs on his teeth, the hen looks on | tucanijada-rs:lead,sunny,morning,mild,15
+The day before, evening: the one egg by the lamp, the hen asleep | tucanijada-rs:lead,clear-night,night,cool,9
+The day before, small hours: hen asleep by the basket | tucanijada-rs:lead,clear-night,night,rising,cool,8
+The day before in rain: under the porch | tucanijada-rs:lead,rainy,afternoon,cool,11
+The day, small hours: hen asleep by the boxed egg | tucanijada-rs:day,clear-night,night,rising,cool,8
+The day, dawn: the hen and one fresh egg | tucanijada-rs:day,sunny,dawn,cool,9
+The day, morning: players arrive with one egg each | tucanijada-rs:day,sunny,morning,mild,14
+Morning in rain: porch, the egg under a hat | tucanijada-rs:day,rainy,morning,cool,10
+Morning in snow: snow on hats | tucanijada-rs:day,snowy,morning,freezing,-4
+Afternoon: the eggs end to end, the judge bends close | tucanijada-rs:day,sunny,afternoon,mild,18
+Afternoon in rain: the contest under a porch | tucanijada-rs:day,rainy,afternoon,cool,11
+Afternoon in wind: the judge holds his hat | tucanijada-rs:day,windy,afternoon,cool,12
+Cold snap: the players warm the egg | tucanijada-rs:day,cloudy,afternoon,freezing,-6
+Hot: sweat and a dust bath | tucanijada-rs:day,sunny,afternoon,hot,31
+Fog: the lantern lit | tucanijada-rs:day,fog,afternoon,cool,8
+Dusk: the small cup, then the egg cut in two | tucanijada-rs:day,sunny,dusk,mild,15
+Evening: shells in a bowl, the hen asleep | tucanijada-rs:day,clear-night,night,cool,10
