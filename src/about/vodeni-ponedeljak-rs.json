@@ -18,9 +18,9 @@
   "scenes": {
     "rest": "Before it is light the hostess carries a small glass jug out to the well and leaves it on the rim, ready for the visitors. This quiet moment is the show's own.",
     "lay": "At dawn the hostess spreads a white cloth on the table in the yard and a girl lays flowers, decorated eggs and cakes on it. One account from a farmstead near Subotica tells of the gifts waiting on white cloths from early in the morning; the figures and their steps are the show's own.",
-    "sprinkle": "Harness bells are heard and an open carriage pulls up. A young man steps down and, by custom, sprinkles a few drops of water on the girl, who laughs. She pins a fresh flower on his lapel and gives him a decorated egg. The small glass jug, the well and the cakes come from one account, from near Subotica. The girls wear plain festive dress here, not a costume.",
-    "round": "The round goes on all day, from farm to farm: the carriage arrives again, the jug is tipped, a flower is pinned on, and after a short round dance in the yard come the egg and the cakes. One source tells of the dance.",
-    "buckets": "An older man comes with a full bucket to the hostess on her doorstep and douses her, a joke between neighbours of one age. She laughs and gives as good as she gets: a flower on his lapel and an egg. By custom older men bring whole buckets for the women of the house.",
+    "sprinkle": "Harness bells are heard and an open carriage pulls up. A young man steps down and, by custom, sprinkles a few drops of water on the girl, who laughs. She pins a fresh flower on his lapel and gives him a decorated egg. The bells, the small glass jug, the well and the cakes come from one account, from near Subotica. The girls wear plain festive dress here, not a costume.",
+    "round": "The round goes on all day, from farm to farm: the carriage arrives again, the jug is tipped, a flower is pinned on, and the egg and the cakes are given. One source tells of a round dance in the yard at the end of a visit; here a short one comes before the egg.",
+    "buckets": "An older man comes with a full bucket to the hostess on her doorstep and douses her, a joke between neighbours of one age. By custom older men bring whole buckets for the women of the house; one account sets it on the doorstep. She laughs and gives as good as she gets: her flower and egg for him are the show's own, after the girls' gifts to the young men.",
     "home": "In the evening the carriage drives home with its bells, every young man wearing a flower, and a girl waves from the yard. The drive home at this hour is the show's own."
   },
   "weather": {
@@ -33,7 +33,6 @@
   },
   "sources": [
     { "publisher": "Danas", "title": "Stari bunjevački običaji ili vodeni ponedeljak na subotičkom salašu", "url": "https://www.danas.rs/vesti/drustvo/stigli-momci-da-vodom-polivaju-devojke-stari-bunjevacki-obicaji-ili-vodeni-ponedeljak-na-subotickom-salasu/" },
-    { "publisher": "Zavod za kulturu vojvođanskih Hrvata", "title": "Uskrsni običaji srijemskih Hrvata", "url": "https://www.zkvh.org.rs/storage/app/uploads/public/61a/0dd/38d/61a0dd38d1db0790165239.pdf" },
-    { "publisher": "Večernje novosti", "title": "Danas je Vaskršnji ponedeljak", "url": "https://www.novosti.rs/drustvo/vesti/1596448/danas-vaskrsnji-ponedeljak-ovi-stari-obicaji-jos-uvek-postuju-jedan-posebno-veze-mlade-momke-devojke" }
+    { "publisher": "Zavod za kulturu vojvođanskih Hrvata", "title": "Uskrsni običaji srijemskih Hrvata", "url": "https://www.zkvh.org.rs/storage/app/uploads/public/61a/0dd/38d/61a0dd38d1db0790165239.pdf" }
   ]
 }

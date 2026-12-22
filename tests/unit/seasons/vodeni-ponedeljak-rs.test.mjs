@@ -115,7 +115,7 @@ describe("the story", () => {
   });
   test("what stands in the yard: the table laid by day, bare before dawn, carried in from dusk; the doorstep for the buckets; the jug on the rim at the end", () => {
     const at = (o, n, end) => I.yardAt(I.beatOf(ctx(o), n), end);
-    assert.deepEqual([at({}).side, at({ phase: "dusk", rising: false }).side, at({ phase: "afternoon" }, 1).side], ["table", "none", "door"]);
+    assert.deepEqual([at({}).side, at({ phase: "dusk", rising: false }).side, at({ phase: "afternoon" }, 1).side], ["table", "home", "door"]);
     assert.equal(at({}).table, I.tableFrame(2, false, false));
     assert.equal(at({ phase: "dawn" }).table, I.tableFrame(0, false, false));
     assert.equal(at({ phase: "dawn" }, 0, true).table, I.tableFrame(2, false, false));
@@ -198,9 +198,31 @@ describe("where they stand", () => {
     assert.ok(Math.abs(held[0] - stands[0]) <= 8, `${held} by ${stands}`);
   });
   test("the hostess is wetted before her own door, the older man a bucket's throw away", () => {
-    for (const w of [I.LEAST, I.STAGE]) { const p = I.placesOf(w); assert.ok(Math.abs(p.door - p.side) <= 10 && p.door - p.older >= 34 && p.older > 60, JSON.stringify(p)); }
+    for (const w of [I.LEAST, I.STAGE]) { const p = I.placesOf(w, "door"); assert.ok(!p.table && Math.abs(p.door - p.side) <= 10 && p.door - p.older >= 34 && p.older > 60, JSON.stringify(p)); }
   });
-  test("a narrow yard drops the table and keeps everybody inside; the dancers stand side by side", () => {
+  // what a picture covers of the yard, its ink from left to right
+  const ink = (name, f, x, d = 1) => spanX(put(x, d, name, name, f));
+  test("from dusk: the carriage, the girl and the well stand in this order from the left, clear of each other, on a wide and a narrow yard", () => {
+    for (const w of [I.LEAST, 260, I.STAGE]) {
+      const p = I.placesOf(w, "home"), at = I.wellFrame(true, "full", false);
+      assert.equal(I.sideOf("home"), "home");
+      assert.equal(p.table, 0, "the table is carried in");
+      for (const k of [0, 1, 2, 3, 4]) assert.ok(ink("cart2fm", k, p.cart, -1)[1] < p.girl - 20, `the carriage's back to her: ${w}`);
+      assert.ok(p.cart - 54 >= 0, "it starts on the yard, and drives off to the left");
+      const well = ink("well", at, p.well);
+      assert.ok(well[0] >= p.girl + 12 && well[1] <= w, `the well behind her: ${well} on ${w}`);
+    }
+  });
+  test("before the carriage comes there is a table on every yard, clear of the well, and room to stand at it", () => {
+    for (const w of [I.LEAST, 260, 291, 292, I.STAGE]) for (const scene of ["rest", "lay"]) {
+      const p = I.placesOf(w, I.sideOf(scene));
+      assert.ok(p.table, `a table: ${scene}, ${w}`);
+      const t = ink("table", I.tableFrame(2, false, false), p.table), well = ink("well", 0, p.well), x = p.table - Math.sign(p.table - p.well) * 46;
+      assert.ok(t[0] >= 0 && t[1] <= w && (t[1] < well[0] - 30 || t[0] > well[1] + 30), `${t} by the well ${well}: ${w}`);
+      assert.ok(x > 14 && x < w - 14 && p.out <= w - 14, `she stands in the yard: ${x}`);
+    }
+  });
+  test("a narrow yard drops the table by day and keeps everybody inside; the dancers stand side by side", () => {
     assert.ok(q.table && !I.placesOf(I.LEAST).table);
     const p = I.placesOf(I.LEAST);
     assert.ok(p.cart < p.well && p.well < p.bucket && p.bucket < p.man && p.man < p.girl && p.stand < I.LEAST - 14);
@@ -216,7 +238,7 @@ describe("the content and the pictures", () => {
     assert.ok(letters(I.ART.host.frames).has("u"), "the hostess's kerchief");
   });
   test("nothing to drink, no car, no perfume, no siphon: the pictures are these and no others", () => {
-    const known = /^(lad|girl|host|older|herBrolly|cart\d?|well|table|door|bucket|drop|heart|note|bell)([A-Z][a-z]+|[fcm]*)?\d?$/;
+    const known = /^(lad|girl|host|older|herBrolly|cart\d?|well|table|door|bucket|drop|heart|note|bell)([A-Z][a-z]+|[lfcm]*)?\d?$/;
     for (const k of Object.keys(I.ART)) { assert.match(k, known); assert.doesNotMatch(k, /wine|glass$|bottle|perfume|siphon|^car$|orange/i); }
   });
   test("the text: both community names together every time, the water's reason not stated, nobody drinking", () => {
@@ -227,16 +249,28 @@ describe("the content and the pictures", () => {
     // told by one source only (the jug and the well, the cloths, the dance): said so
     for (const k of ["sprinkle", "lay"]) assert.match(about.scenes[k], /one account/i, k);
     assert.match(about.scenes.round, /one source/i);
+    assert.match(about.scenes.sprinkle, /bells[^.]* one account/i);
+    assert.match(about.scenes.buckets, /one account sets it on the doorstep/i);
+    // what the research does not tell: said to be the show's own
+    assert.match(about.scenes.buckets, /flower and egg for him are the show's own/);
+    assert.match(about.scenes.round, /at the end of a visit; here .* before the egg/);
     for (const k of ["storm", "freezing"]) assert.match(about.weather[k], /older man .*by hand/, k);
+  });
+  test("the sources are the two the text rests on, both of the western Easter Monday", () => {
+    assert.deepEqual(about.sources.map((x) => x.publisher), ["Danas", "Zavod za kulturu vojvođanskih Hrvata"]);
   });
   test("the flower, the egg and the cakes are laid over the young man's poses; the egg is an egg", () => {
     const n = (frames, ch) => (chars(frames[I.M.gifts]).match(new RegExp(ch, "g")) || []).length;
     assert.ok(n(I.ART.ladFlower.frames, "f") >= 6, "a flower on the lapel");
     assert.ok(n(I.ART.ladCake.frames, "C") >= 6 && n(I.ART.ladCake.frames, "c") >= 6, "cakes on a plate");
     assert.ok(!letters(I.ART.lad.frames).has("f") && !letters(I.ART.lad.frames).has("E"), "none before she gives them");
-    // taller than wide, narrow at the top, widest below the middle, with an outline
+    // on the way to the next farm only the young man wears one; the musician too from dusk
+    const reds = (name) => (chars(I.ART[name].frames[0]).match(/f/g) || []).length;
+    assert.ok(reds("cart2m") === 0 && reds("cart2lm") >= 6 && reds("cart2fm") === 2 * reds("cart2lm"), "flowers in the carriage");
+    // taller than wide, narrow at the top, widest below the middle, with an outline; no bigger than a head
     const rows = I.ART.ladEgg.frames[I.M.gifts].map((r) => (r.match(/[Eyn]/g) || []).length).filter(Boolean), widest = Math.max(...rows);
     assert.ok(rows.length > widest, `${rows}`);
+    assert.ok(widest <= 4 && rows.length <= 6, `${rows}`);
     assert.ok(rows[0] <= widest / 2 && rows.lastIndexOf(widest) >= rows.length / 2, `${rows}`);
     assert.ok(n(I.ART.ladEgg.frames, "o") >= 10, "outlined");
   });
@@ -248,7 +282,7 @@ describe("the content and the pictures", () => {
     assert.ok(!letters(I.ART.lad.frames).has("G"));
   });
   test("as many riders as came: the young man and the musician, then the musician alone", () => {
-    const hats = (name) => I.ART[name].frames[0][3].match(/k+/g).length;
+    const hats = (name) => I.ART[name].frames[0][4].match(/k+/g).length;
     assert.deepEqual([hats("cart2m"), hats("cart1m")], [2, 1]);
   });
   test("the jug: a small glass jug dipped, raised and tipped; the bucket only in the older man's poses", () => {

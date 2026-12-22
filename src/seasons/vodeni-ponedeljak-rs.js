@@ -9,7 +9,8 @@
 // sprinkles the girl and is given a flower, an egg and cakes, all in one
 // scene; in the afternoon the round goes on, with a short round dance, and
 // an older man brings a bucket to the hostess's doorstep, who gives him
-// gifts back; from dusk the carriage drives home, flowers on every lapel.
+// gifts back; from dusk the carriage drives home, flowers on every lapel,
+// away from the girl and the well, which stand at the yard's right end.
 // Rain: each under an umbrella, and the same few drops; frost: the jug
 // breaks a skin of ice; heat: the girl asks for more; cold or wind: collars
 // up, hats held, and a dance to warm up; a storm: no music and no dance, and
@@ -39,8 +40,8 @@ function jugTipped(P, H, x, y) {
   H(x + 1, x + 2, y, "I"); H(x, x + 3, y + 1, "I"); P(x + 1, y + 1, "n"); H(x, x + 4, y + 2, "q"); H(x + 1, x + 4, y + 3, "q"); H(x + 3, x + 4, y + 4, "Q");
   P(x + 5, y + 3, "n"); P(x + 5, y + 4, "n");
 }
-// a decorated egg, 6 × 8: narrow at the top, a wavy band
-const EGG = ["..EE..", ".EnEE.", ".EEEE.", "EEEEEE", "yEyyEy", "EyEEyE", "EEEEEE", ".EEEE."];
+// a decorated egg, 4 × 6: narrow at the top, a wavy band; no bigger than a head
+const EGG = [".EE.", "EnEE", "EEEE", "yEyE", "EyEy", ".EE."];
 const eggAt = (P, x, y) => EGG.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") P(x + i, y + j, ch); }));
 // a white plate of cakes, 9 × 4
 function plateAt(P, H, x, y) {
@@ -107,7 +108,7 @@ function man(p = {}, x = {}, who = "lad") {
   if (p.hold === "bucket" || p.hold === "empty") bucketHeld(P, H, hx - 1, hy + 1, p.hold === "bucket");
   if (p.hold === "swing") bucketHeld(P, H, bx - 3, by + 1);
   if (p.hold === "fling") bucketTipped(P, H, hx + 1, hy);
-  if (x.egg) eggAt(P, hx - 1, hy - 8);
+  if (x.egg) eggAt(P, hx - 1, hy - EGG.length);
   if (x.pail) bucketHeld(P, H, bx - 3, by + 1, x.pail === "full");
   if (x.cake) plateAt(P, H, bx - 5, by - 4);
   if (x.flower) { H(9, 10, 11 + dy, "f"); H(8, 11, 12 + dy, "f"); P(9, 12 + dy, "y"); H(9, 10, 13 + dy, "f"); P(9, 14 + dy, "e"); P(8, 14 + dy, "e"); P(9, 15 + dy, "e"); }
@@ -133,6 +134,7 @@ function outlined(f) {
     return ch !== "." ? ch : at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1) !== "...." ? "o" : ".";
   }).join(""));
 }
+const bared = (f) => f.slice(1, -1).map((r) => r.slice(1, -1).replace(/o/g, "."));
 // Only what an overlay adds to a pose, its outline included.
 const added = (with_, without) => with_.map((f, i) => { const a = outlined(f), b = outlined(without[i]); return a.map((r, y) => [...r].map((ch, k) => (ch !== b[y][k] ? ch : ".")).join("")); });
 const BARE = mans("lad");
@@ -169,10 +171,11 @@ function woman(p = {}, x = {}, who = "girl") {
   if (x.brolly) arm([7, 9], WARM.brolly); else if (p.back) arm([7, 9], WARM[p.back]);
   const [hx, hy] = arm([9, 9], WARM[p.arm || "down"]);
   if (p.hold === "flower") { H(hx + 1, hx + 2, hy - 3, "f"); H(hx, hx + 3, hy - 2, "f"); P(hx + 1, hy - 2, "y"); H(hx + 1, hx + 2, hy - 1, "f"); P(hx + 1, hy, "e"); P(hx + 1, hy + 1, "e"); }
-  if (p.hold === "egg") eggAt(P, hx - 1, hy - 8);
+  if (p.hold === "egg") eggAt(P, hx - 1, hy - EGG.length);
   if (p.hold === "plate") plateAt(P, H, hx - 2, hy - 4);
-  if (p.hold === "tray") { H(hx - 2, hx + 6, hy, "l"); eggAt(P, hx, hy - 8); }
-  if (p.hold === "cloth") { for (let k = 0; k < 4; k++) H(hx, hx + 3, hy + k, k % 2 ? "c" : "n"); }
+  if (p.hold === "tray") { H(hx - 1, hx + 9, hy, "l"); eggAt(P, hx + 1, hy - EGG.length); eggAt(P, hx + 6, hy - EGG.length); }
+  // the cloth hangs folded over her arm, longer at the back
+  if (p.hold === "cloth") { H(hx - 3, hx + 2, hy - 1, "n"); for (let k = 0; k < 6; k++) for (let c = -3; c <= 3; c++) if (k < 5 || c < 1) P(hx + c, hy + k, c === -1 || c === 2 ? "c" : "n"); }
   if (p.hold === "jug") jugAt(P, H, hx, hy - 2);
   if (x.wet) { P(6, 1 + dy, "q"); P(9, 1 + dy, "q"); P(8, 2 + dy, "I"); P(4, 3 + dy, "q"); P(5, 5 + dy, "q"); P(3, 9 + dy, "q"); }
   return out(g);
@@ -191,8 +194,8 @@ const womans = (who, x = {}) => WPOSE.map((p) => woman(p, x, who));
 const shadesOf = (poses, row, x0, x1, dx, dy) => (f, i) => [row + (poses[i].dy || 0) + dy, x0 + dx, x1 + dx];
 
 // ---- the open carriage and its horse, facing right, 52 × 28. The musician
-// always rides behind, with his accordion (music); lad: the young man beside
-// him; flower: on every lapel; collar: turned up, a hand on the hat. k: 0-3
+// always rides behind, with his accordion (music); lad: the young man in front,
+// who drives; flower: "lad", on his lapel, or "all", on both; collar: turned up, a hand on the hat. k: 0-3
 // the step of the horse and the wheels, 4 standing, the bellows drawn out.
 function wheel(gr, cx, cy, r, turn) {
   const [P] = pen(gr);
@@ -200,7 +203,16 @@ function wheel(gr, cx, cy, r, turn) {
   for (let t = 1; t < r; t++) for (const [sx, sy] of turn ? [[1, 1], [-1, 1], [1, -1], [-1, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]]) P(cx + sx * (turn ? Math.round(t * 0.75) : t), cy + sy * (turn ? Math.round(t * 0.75) : t), "l");
   P(cx, cy, "y");
 }
-function carriage({ lad = true, flower = false, collar = false, music = true } = {}, k = 0) {
+// the accordion before his chest, 6 rows, its left top (x, y): white keys, a
+// green end, the bellows' folds (drawn out: open), the other green end
+function accordion(P, V, x, y, open) {
+  const w = open ? 5 : 3, e = x + 3 + w;
+  V(x, y, y + 5, "n"); V(x + 1, y, y + 5, "n"); for (const k of [1, 3, 4]) P(x + 1, y + k, "k"); V(x + 2, y, y + 5, "t");
+  for (let b = 0; b < w; b++) V(x + 3 + b, y + (b % 2), y + 5 - (b % 2), b % 2 ? "k" : "y");
+  V(e, y, y + 5, "t"); V(e + 1, y, y + 5, "t"); P(e, y + 1, "n"); P(e, y + 4, "n");
+  P(x + 2, y + 2, "s"); P(e + 1, y + 2, "s"); P(e + 1, y + 3, "s");
+}
+function carriage({ lad = true, flower = "", collar = false, music = true } = {}, k = 0) {
   const gr = grid(52, 28), [P, H, V] = pen(gr);
   // the riders, seated, above the side of the carriage
   [[11, "x"], [21, "m"]].slice(0, lad ? 2 : 1).forEach(([x, suit], n) => {
@@ -211,18 +223,13 @@ function carriage({ lad = true, flower = false, collar = false, music = true } =
     V(x + 3, 10, 13, "n");
     if (collar) { const c = n ? "j" : "K"; V(x - 2, 8, 10, c); V(x - 1, 7, 10, c); P(x, 10, c); P(x + 5, 9, c); V(x + 4, 9, 10, c); }
     if (collar && n) { V(x + 6, 8, 11, suit); P(x + 5, 11, suit); P(x + 6, 7, "s"); P(x + 5, 6, "s"); }
-    if (flower) { H(x, x + 1, 10, "f"); H(x - 1, x + 2, 11, "f"); P(x, 11, "y"); H(x, x + 1, 12, "f"); P(x, 13, "e"); }
-    if (music && !n) {
-      // the accordion: two red ends and the bellows, wider on the pull
-      const w = k === 4 || k === 2 || k === 3 ? 2 : 0, y0 = flower ? 12 : 11;
-      for (let y = y0; y <= y0 + 3; y++) { P(x + 1, y, "r"); for (let b = 0; b <= w + 1; b++) P(x + 2 + b, y, b % 2 ? "x" : "c"); H(x + 4 + w, x + 5 + w, y, "r"); }
-      P(x + 5 + w, y0 + 1, "s"); P(x + 1, y0 + 1, "s");
-    }
+    if (flower === "all" || (flower && n)) { H(x, x + 1, 10, "f"); H(x - 1, x + 2, 11, "f"); P(x, 11, "y"); H(x, x + 1, 12, "f"); P(x, 13, "e"); }
   });
   // the open body: a high curled back, the low side, the footboard
   V(4, 9, 16, "a"); H(5, 6, 9, "a"); V(5, 10, 16, "R");
   for (let y = 14; y <= 19; y++) H(6, 29, y, y === 14 ? "P" : y === 19 ? "a" : "R");
   H(9, 25, 16, "P"); V(30, 16, 19, "a"); H(30, 32, 16, "a");
+  if (music) accordion(P, V, 8, flower === "all" ? 13 : 10, k >= 2);
   wheel(gr, 10, 22, 5, k % 2 === 1); wheel(gr, 27, 23, 4, k % 2 === 1);
   // the shaft
   H(30, 37, 19, "a");
@@ -235,6 +242,9 @@ function carriage({ lad = true, flower = false, collar = false, music = true } =
   H(44, 50, 6, "h"); H(45, 51, 7, "h"); H(45, 51, 8, "h"); H(48, 51, 9, "H"); P(48, 7, "k");
   P(45, 4, "h"); P(45, 5, "h"); P(47, 5, "H");
   V(42, 6, 9, "H"); V(41, 9, 12, "H"); P(43, 5, "H"); P(44, 5, "H");
+  // the rein: from the young man's hand, or hung on the front while he is down
+  // (a thin line, so it is drawn once the picture has its outline)
+  if (lad) P(26, 12, "s");
   // the legs: the near hind and fore leg, the far ones (darker) out in step
   const step = (x, to, y0, y1, w, ch) => { for (let y = y0; y <= y1; y++) { const at = x + Math.round(to * (y - y0) / (y1 - y0)); H(at, at + w - 1, y, ch); } };
   const [[near], [far]] = legs;
@@ -244,11 +254,13 @@ function carriage({ lad = true, flower = false, collar = false, music = true } =
   // the harness: the collar and the back strap, with their bells
   line(gr, 41, 11, 45, 17, "k"); line(gr, 39, 12, 39, 20, "k"); H(32, 39, 16, "k"); H(47, 50, 9, "k");
   for (const [x, y] of [[42, 15], [44, 18], [39, 21], [46, 11]]) { P(x, y, "y"); P(x + 1, y, "y"); P(x, y + 1, "P"); P(x + 1, y + 1, "y"); }
-  return out(gr);
+  const all = outlined(out(gr)).map((r) => [...r]);
+  line(all, lad ? 28 : 31, lad ? 13 : 16, 48, 10, "k");
+  return out(all);
 }
 const carriages = (o) => [0, 1, 2, 3, 4].map((k) => carriage(o, k));
-const CART_KEYS = [false, true].flatMap((lad) => [false, true].flatMap((flower) => [false, true].flatMap((collar) => [false, true].map((music) => ({ lad, flower, collar, music })))));
-const cartName = ({ lad, flower, collar, music }) => `cart${lad ? 2 : 1}${flower ? "f" : ""}${collar ? "c" : ""}${music ? "m" : ""}`;
+const CART_KEYS = [false, true].flatMap((lad) => (lad ? ["", "lad", "all"] : ["", "all"]).flatMap((flower) => [false, true].flatMap((collar) => [false, true].map((music) => ({ lad, flower, collar, music })))));
+const cartName = ({ lad, flower, collar, music }) => `cart${lad ? 2 : 1}${{ lad: "l", all: "f" }[flower] || ""}${collar ? "c" : ""}${music ? "m" : ""}`;
 
 // ---- the yard: the well, the table, the house door
 // The well (26 × 22): two posts and a beam, a low stone curb, the bucket on
@@ -300,14 +312,14 @@ function door(snow) {
   for (let y = 9; y <= 27; y++) H(6, 17, y, "a");
   H(6, 17, 8, "W"); V(5, 8, 27, "W"); V(18, 8, 27, "W");
   V(9, 10, 27, "b"); V(14, 10, 27, "b"); P(15, 18, "y");
-  H(19, 20, 12, "u"); H(19, 20, 13, "u"); H(3, 4, 12, "u"); H(3, 4, 13, "u");
   H(3, 20, 28, "z"); H(1, 22, 29, "Z");
   if (snow) { H(3, 20, 0, "n"); H(1, 3, 1, "n"); H(20, 22, 1, "n"); }
   return out(gr);
 }
 const DOORS = [door(false), door(true)];
-// The older man's bucket set down: full, or empty.
-const BUCKETS_DOWN = [true, false].map((full) => { const g = grid(5, 7), [P, H] = pen(g); bucketHeld(P, H, 0, 1, full); return out(g); });
+// The older man's bucket set down: full, or empty (its dark inside to be
+// seen), the handle hung down at its side.
+const BUCKETS_DOWN = ["q", "k"].map((c) => [".iiiii.", `i${c.repeat(5)}i`, "WiiiiiW", "WWWWWWx", "xxxxxxx", ".WWWWx.", ".WWWWW."]);
 
 // ---- the umbrellas: each is held up behind its owner's back, its shaft clear
 // of both faces and its canopy clear of the jug (the numbers: UMBRELLAS)
@@ -335,8 +347,8 @@ const ART = {
   ladBrolly: art([BROLLY]), herBrolly: art([HERS]),
   ladSnow: over(snowTop(LAD, { on: "k", rel: true })), olderSnow: over(snowTop(mans("older"), { on: "k" })), girlSnow: SNOW(GIRL), hostSnow: SNOW(HOST),
   ladShades: over(shadesOn(LAD, shadesOf(MPOSE, 6, 8, 10, 8, 3))), girlShades: over(shadesOn(GIRL, shadesOf(WPOSE, 4, 7, 11, 4, 0))),
-  ...Object.fromEntries(CART_KEYS.map((k) => [cartName(k), art(carriages(k))])),
-  cartSnow1: SNOW(carriages({ lad: false })), cartSnow2: SNOW(carriages({ lad: true })),
+  ...Object.fromEntries(CART_KEYS.map((k) => [cartName(k), over(carriages(k))])),
+  cartSnow1: SNOW(carriages({ lad: false }).map(bared)), cartSnow2: SNOW(carriages({ lad: true }).map(bared)),
   well: art(WELLS), table: art(TABLES), door: art(DOORS), bucket: art(BUCKETS_DOWN),
   drop: over(DROP), heart: art(HEART), note: art(NOTE), bell: art(BELL),
 };
@@ -378,22 +390,32 @@ function beatOf(ctx, n = 0) {
     flap: wind >= 2,
   };
 }
+// What stands in the yard beside the well: "door", the house's doorstep;
+// "home", nothing, and the well at the other end; "early", the table before
+// anyone comes; "table", the table by day.
+const sideOf = (scene) => ({ buckets: "door", home: "home", rest: "early", lay: "early" }[scene] || "table");
 // The yard's places, px from its left, on a stage w wide. The girl waits an
 // arm's length from the man (reach): his jug ends over her hair, her face
 // free; she comes near only to pin the flower. The dancers stand hand in hand.
-function placesOf(w) {
-  const man = 170, side = w - 30;
-  return { cart: 54, down: 118, well: 136, bucket: man - 13, man, girl: man + 28, pin: man + 18, stand: man + 35, side, table: w >= 292, door: side - 6, older: side - 48, dance: [man - 8, man + 20, man + 48] };
+// table: its middle, or 0: on a narrow yard it has no room beside the visit,
+// but before the carriage comes it stands where that will. For the drive home
+// the carriage, the girl and the well stand in this order from the left, so
+// that it passes neither.
+function placesOf(w, side = "table") {
+  const man = 170, end = w - 30, home = side === "home", laid = side === "early" || side === "table";
+  return {
+    cart: home ? w - 142 : 54, down: 62, well: home ? w - 28 : 136, bucket: man - 13, man, girl: home ? w - 70 : man + 28, pin: man + 18, stand: man + 35, side: end,
+    table: !laid ? 0 : w >= 292 ? end : side === "early" ? 36 : 0, door: end - 6, older: end - 48, out: Math.min(man + 62, w - 16), dance: [man - 8, man + 20, man + 48],
+  };
 }
 const STAGE = 296, LEAST = 236;
 
 // ---- the yard (a decoration for the window)
-// What stands there when a scene opens and once it is over: side (the table,
-// the doorstep or nothing), the well's and the table's frame.
+// What stands there when a scene opens and once it is over: side (sideOf), the well's and the table's frame.
 function yardAt(P, end) {
   const { scene, flap, snow } = P;
   return {
-    side: scene === "buckets" ? "door" : scene === "home" ? "none" : "table", snow,
+    side: sideOf(scene), snow,
     well: wellFrame(scene !== "rest" || !!end, end && P.frost && P.beats.includes("ice") ? "cracked" : P.well, snow),
     table: scene === "rest" || (scene === "lay" && !end) ? tableFrame(0, false, snow) : tableFrame(2, flap, snow),
   };
@@ -413,10 +435,10 @@ function yardOn(run, S, P, card, w) {
     data: { el: card.el, w, ...at, key: yardKey(at) },
     pick: onCardEl(card.el),
     draw(box) {
-      const q = placesOf(box.w), [side, wellF, tableF, snow] = box.data.key.split("|"), put = (sp, f, cx, cls) => frameHtml(sp, +f, cx - sp.w / 2, box.h - sp.h, { cls, foot: true });
+      const [side, wellF, tableF, snow] = box.data.key.split("|"), q = placesOf(box.w, side), put = (sp, f, cx, cls) => frameHtml(sp, +f, cx - sp.w / 2, box.h - sp.h, { cls, foot: true });
       // the doorstep has the door alone; from dusk the table is carried in
       box.el.innerHTML = side === "door" ? put(S.door, snow, q.side, "vp-door")
-        : put(S.well, wellF, q.well, "vp-well") + (side === "table" && q.table ? put(S.table, tableF, q.side, "vp-table") : "");
+        : put(S.well, wellF, q.well, "vp-well") + (q.table ? put(S.table, tableF, q.table, "vp-table") : "");
     },
     grow: (box) => fadeIn(box, 600),
   }));
@@ -429,6 +451,20 @@ function setYard(run, d, o, ms = 0) {
   if (ms) return fadeFrame(run, d, key, ms, "key");
   setDecor(d, "key", key);
   return Promise.resolve(true);
+}
+// The same from a beat: the yard on the card, or, with no card, the things
+// that stand along the bottom edge (X.props).
+function yardTo(X, o) {
+  if (X.yard) setYard(X.run, X.yard, o);
+  for (const k of ["well", "table"]) if (X.props[k] && k in o) X.C.pose(X.props[k], o[k], 1);
+}
+// with no card: the well and the table, or the doorstep, as in the yard
+function standProps(X) {
+  const at = yardAt(X.P), { q, C, S } = X;
+  const stand = (k, x, f) => { const a = (X.props[k] = C.actor(S[k], k, {})); C.place(a, X.at(x), X.y, 1); C.pose(a, f, 1); };
+  if (at.side === "door") return stand("door", q.side, at.snow ? 1 : 0);
+  stand("well", q.well, at.well);
+  if (q.table) stand("table", q.table, at.table);
 }
 
 // ---- the people
@@ -577,10 +613,11 @@ const VISIT = {
   },
   down: async (X) => {
     const { C, q } = X, s = seat(X);
-    const lad = X.lad = actor(X, "lad", "young-man", { brolly: true });
+    const lad = X.lad = actor(X, "lad", "young-man", { speed: 60, brolly: true });
     C.place(lad, s.x, s.y, 1);
     swapCart(X, false);
-    await $(C.jump(lad, X.at(q.down), X.y, 18, M.jump, 520));
+    // down on the near side, and round in front of the horse
+    await $(C.jump(lad, X.at(q.down), X.y, 8, M.jump, 420));
     C.pose(lad, standing(X), 1);
   },
   greet: async (X) => {
@@ -595,18 +632,18 @@ const VISIT = {
     X.C.pose(girl, G.stand, -1);
   },
   ice: async (X) => {
-    setYard(X.run, X.yard, { well: wellFrame(false, "ice", X.P.snow) });
+    await takeJug(X, "ice");
     await carryTo(X, X.lad, X.at(X.q.bucket), M.carry);
     await rest(X, 200);
     X.C.pose(X.lad, M.dip, -1);
-    setYard(X.run, X.yard, { well: wellFrame(false, "cracked", X.P.snow) });
+    yardTo(X, { well: wellFrame(false, "cracked", X.P.snow) });
     puff(X.run, X.at(X.q.well + 2), X.y - 24, { n: 5, spread: 12, colour: "#e6f5fd", fixed: X.fixed });
     await rest(X, 450);
     X.C.pose(X.lad, M.carry, -1);
     await rest(X, 250);
   },
   dip: async (X) => {
-    setYard(X.run, X.yard, { well: wellFrame(false, X.P.frost ? "cracked" : "full", X.P.snow) });
+    if (!X.P.frost) await takeJug(X, "full"); // (in frost he has it already)
     await carryTo(X, X.lad, X.at(X.q.bucket), M.carry, -1);
     X.C.pose(X.lad, M.dip, -1);
     water(X, X.at(X.q.well + 2), 3);
@@ -656,7 +693,7 @@ const VISIT = {
     C.wear(lad, S.ladFlower, "flower");
     C.pose(girl, G.laugh, -1);
     await rest(X, 700);
-    X.flowered = true;
+    X.flowered = "lad";
     await stepBack(X, girl, q.girl);
   },
   // the round dance: hand in hand, to one side and back again
@@ -705,7 +742,7 @@ const VISIT = {
     C.pose(X.girl, G.wave, -1);
     await carryTo(X, lad, X.at(q.down), M.gifts);
     const s = seat(X);
-    await $(C.jump(lad, s.x, s.y, 18, M.gifts, 480));
+    await $(C.jump(lad, s.x, s.y, 8, M.gifts, 420));
     swapCart(X, true);
     lad.el.style.opacity = "0";
   },
@@ -717,12 +754,20 @@ const VISIT = {
     await fade(X, X.girl, 1, 0, 500);
   },
 };
+// he turns to the well and reaches for the jug: it leaves the rim as it comes
+// into his hand
+async function takeJug(X, water) {
+  X.C.pose(X.lad, M.reach, -1);
+  await rest(X, 250);
+  yardTo(X, { well: wellFrame(false, water, X.P.snow) });
+  X.C.pose(X.lad, M.carry, -1);
+}
 // he turns and sets the jug back on the rim
 function putJug(X) {
   X.C.pose(X.lad, M.carry, -1);
   X.run.later(350, () => {
     if (X.C.halted || X.C.done) return;
-    setYard(X.run, X.yard, { well: wellFrame(true, X.P.frost ? "cracked" : "full", X.P.snow) });
+    yardTo(X, { well: wellFrame(true, X.P.frost ? "cracked" : "full", X.P.snow) });
     X.C.pose(X.lad, M.stand, -1);
   });
 }
@@ -829,16 +874,16 @@ async function setBucket(X, f) {
   C.pose(older, M.stand, f ? 1 : -1);
 }
 const HOME = {
-  // the carriage stands ready beside the girl, on the right, so that it
-  // drives away from her and never past her
+  // the carriage stands ready to the left of the girl and the well, so that
+  // it drives away from both and never past them
   bells: async (X) => {
-    const from = X.at(X.w - 90);
-    X.flowered = true;
+    const from = X.at(X.q.cart);
+    X.flowered = "all";
     X.cart = newCart(X, -1);
     const girl = X.girl = actor(X, "girl", "girl", { brolly: true });
     X.C.place(X.cart, from, X.y, -1);
     X.C.pose(X.cart, 0, -1);
-    await Promise.all([fade(X, X.cart, 0, 1, 600), comeOut(X, girl, X.at(X.w - 14), -1, G.stand, 600)]);
+    await Promise.all([fade(X, X.cart, 0, 1, 600), comeOut(X, girl, X.at(X.q.girl), -1, G.stand, 600)]);
     if (X.P.music) { X.music = true; X.playing = play(X); }
   },
   farewell: async (X) => {
@@ -847,7 +892,7 @@ const HOME = {
   },
   drive: async (X) => {
     const wave = async () => { for (let i = 0; i < 9; i++) { X.C.pose(X.girl, i % 2 ? G.wave : G.laugh, -1); await rest(X, 450); } };
-    await Promise.all([roll(X, X.w - 90, -40, -1, { out: true, speed: 38 }), ring(X, 14), wave()]);
+    await Promise.all([roll(X, X.q.cart, -40, -1, { out: true, speed: 38 }), ring(X, 14), wave()]);
     X.music = false;
     await fade(X, X.girl, 1, 0, 500);
   },
@@ -855,12 +900,12 @@ const HOME = {
 const YARD = {
   out: async (X) => {
     const host = X.host = actor(X, "host", "hostess", { speed: 30, brolly: true });
-    await comeOut(X, host, X.at(X.q.girl + 34), -1, G.jug, 700);
+    await comeOut(X, host, X.at(X.q.out), -1, G.jug, 700);
     await carryTo(X, host, X.at(X.q.man + 4), G.jug);
   },
   jug: async (X) => {
     await rest(X, 500);
-    setYard(X.run, X.yard, { well: wellFrame(true, X.P.well, X.P.snow) });
+    yardTo(X, { well: wellFrame(true, X.P.well, X.P.snow) });
     X.C.pose(X.host, G.stand, -1);
   },
   look: async (X) => {
@@ -872,31 +917,32 @@ const YARD = {
     await rest(X, 1400);
   },
   in: async (X) => {
-    await walk(X, X.host, X.at(X.q.girl + 34), G.stand);
+    await walk(X, X.host, X.at(X.q.out), G.stand);
     await fade(X, X.host, 1, 0, 700);
   },
   // dawn: the hostess spreads the white cloth, the girl brings the gifts
   cloth: async (X) => {
     const host = X.host = actor(X, "host", "hostess", { speed: 34, brolly: true });
-    const x = X.at(X.q.table ? X.q.side - 46 : X.q.man + 34);
-    await comeOut(X, host, x - 40, 1, G.cloth);
+    // (the table to her right, or on a narrow yard to her left)
+    const d = X.d = X.q.table > X.q.well ? 1 : -1, x = X.at(X.q.table - d * 46);
+    await comeOut(X, host, x - d * (d > 0 ? 40 : 20), d, G.cloth);
     await carryTo(X, host, x, G.cloth);
     await rest(X, 900);
-    setYard(X.run, X.yard, { table: tableFrame(1, X.P.flap, X.P.snow) });
-    X.C.pose(host, G.stand, 1);
+    yardTo(X, { table: tableFrame(1, X.P.flap, X.P.snow) });
+    X.C.pose(host, G.stand, d);
     await rest(X, 500);
   },
   gifts: async (X) => {
-    // the hostess makes room at the well; the girl comes from the left
-    const { C, host, q } = X, girl = X.girl = actor(X, "girl", "girl", { speed: 34, brolly: true }), x = host.x;
-    await walk(X, host, X.at(q.man + 8), G.stand, 1);
-    await comeOut(X, girl, x - 6, 1, G.tray);
+    // the hostess makes room, beyond the well; the girl comes with the gifts
+    const { C, host, q, d } = X, girl = X.girl = actor(X, "girl", "girl", { speed: 34, brolly: true }), x = host.x;
+    await walk(X, host, X.at(q.man + 8), G.stand, d);
+    await comeOut(X, girl, x - d * (d > 0 ? 6 : 20), d, G.tray);
     await carryTo(X, girl, x, G.tray);
     await rest(X, 800);
-    setYard(X.run, X.yard, { table: tableFrame(2, X.P.flap, X.P.snow) });
-    C.pose(girl, G.laugh, 1);
+    yardTo(X, { table: tableFrame(2, X.P.flap, X.P.snow) });
+    C.pose(girl, G.laugh, d);
     await rest(X, 1200);
-    C.pose(girl, G.stand, 1);
+    C.pose(girl, G.stand, d);
   },
   away: async (X) => { await Promise.all([fade(X, X.girl, 1, 0, 600), fade(X, X.host, 1, 0, 600)]); },
 };
@@ -925,13 +971,8 @@ async function show(run, ctx) {
   const y = card ? card.top : innerHeight - 2;
   const L = { c: card || null, x0: left, x1: left + w, y };
   await castPass(run, { side: 1, legs: card ? [L] : null }, async (C) => {
-    const X = { run, S, C, P, L, q: placesOf(w), w, y, look, yard: card ? yard : null, fixed: !card, at: (x) => left + x, flowered: false, music: false };
-    // without a card the well stands along the bottom edge too
-    if (!card && P.scene !== "buckets") {
-      const at = C.actor(S.well, "well", {});
-      C.place(at, X.at(X.q.well), y, 1);
-      C.pose(at, wellFrame(true, P.well, P.snow), 1);
-    }
+    const X = { run, S, C, P, L, q: placesOf(w, sideOf(P.scene)), w, y, look, yard: card ? yard : null, fixed: !card, at: (x) => left + x, flowered: "", music: false, props: {} };
+    if (!card) standProps(X);
     try {
       for (const beat of P.beats) {
         if (run.dead || C.halted) return false;
@@ -962,7 +1003,7 @@ defineSeason({
     decor: { name: "the yard with its well", id: "vp-yard", min: 1 },
   },
   internals: {
-    ART, sprites, VP_PAL, CYCLE, STAGE, LEAST, FEW, UMBRELLAS, M, G, MPOSE, WPOSE, wellFrame, tableFrame, cartName, placesOf,
+    ART, sprites, VP_PAL, CYCLE, STAGE, LEAST, FEW, UMBRELLAS, M, G, MPOSE, WPOSE, wellFrame, tableFrame, cartName, placesOf, sideOf,
     sceneOf, beatOf, yardAt, BEATS: Object.fromEntries(Object.entries(BEATS).map(([k, v]) => [k, Object.keys(v)])),
   },
 });

@@ -25,6 +25,8 @@ const install = (p) => p.evaluate(() => {
   // every drop of water the show makes, counted as it is made
   window.__drops = 0;
   new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.dataset && n.dataset.vp === "drop") __drops++; }).observe(document.body, { childList: true, subtree: true });
+  // a sheet's frame now, in the yard (or, with no card, its actor's)
+  window.__prop = (k) => { const a = __seen(k)[0]; if (a) return __frame(a); const b = document.querySelector(`.vp-${k}`), i = b && b.querySelector("img"); return i ? Math.round(-new DOMMatrix(i.style.transform).e / parseFloat(b.style.width)) : null; };
   // the well's frame (wellFrame in the show: 2 ice, 4 cracked)
   window.__well = () => { const b = document.querySelector(".vp-well"), i = b && b.querySelector("img"); return i ? Math.round(-new DOMMatrix(i.style.transform).e / parseFloat(b.style.width)) : null; };
   // An actor's pictures (the body alone, or all it wears) painted as they
@@ -51,7 +53,7 @@ const install = (p) => p.evaluate(() => {
   // figure, what it carries, an umbrella or a drop lies over.
   window.__face = (girl) => {
     const G = __box(girl), l = G.x - 14, t = G.b - 42, w = 28, h = 20, own = __paint(girl, l, t, w, h, true);
-    const over = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => a !== girl && +getComputedStyle(a).opacity > 0.3 && !/^(well|carriage)$/.test(a.dataset.sfActor)).map((a) => __paint(a, l, t, w, h));
+    const over = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => a !== girl && +getComputedStyle(a).opacity > 0.3 && !/^(well|table|door|carriage)$/.test(a.dataset.sfActor)).map((a) => __paint(a, l, t, w, h));
     // (her own umbrella, over her body or not: what is worn, less the body)
     const worn = __paint(girl, l, t, w, h), drops = [...document.querySelectorAll('#skyfolk-show [data-vp="drop"]')].map(__box);
     let face = 0, hidden = 0;
@@ -73,13 +75,18 @@ const install = (p) => p.evaluate(() => {
   // the girl's face while the jug is tipped, the bells
   window.__watch = async (ms) => {
     const names = ["young-man", "girl", "older-man", "hostess", "carriage"];
-    const out = { frames: Object.fromEntries(names.map((n) => [n, []])), looks: [], most: {}, pours: [], bells: [], carts: [], passed: [], from: __drops };
+    const out = { frames: Object.fromEntries(names.map((n) => [n, []])), looks: [], most: {}, pours: [], bells: [], carts: [], passed: [], well: [], table: [], from: __drops };
     for (let t = 0; t < ms; t += 100) {
       const lad = __seen("young-man")[0], girl = __seen("girl")[0];
       if (lad && girl && [10, 11].includes(__frame(lad))) out.pours.push({ ...__face(girl), tip: __frame(lad) === 11, near: __box(girl).x - __box(lad).x });
       out.bells.push(...__bells());
       const cart = __seen("carriage")[0];
       if (cart && girl && __box(cart).l < __box(girl).x + 8 && __box(cart).r > __box(girl).x - 8) out.passed.push([__box(cart), __box(girl)]);
+      // (the well's own box is a little wider than its picture: 1 px of outline each side)
+      const well = __box(__seen("well")[0] || document.querySelector(".vp-well"));
+      if (cart && well && __box(cart).r > well.l + 2 && __box(cart).l < well.r - 2) out.well.push([__box(cart), well]);
+      const laid = __prop("table");
+      if (laid !== null && out.table.at(-1) !== laid) out.table.push(laid);
       out.buckets = out.buckets || __seen("bucket").length;
       for (const n of names) {
         const list = __seen(n);
@@ -120,6 +127,26 @@ async function wellByHim(p) {
 const M = { stand: 6, hat: 7, carry: 8, dip: 9, raise: 10, tip: 11, reach: 12, gifts: 13, swing: 16, fling: 17, stoop: 19, flick: 20, dance: 21 };
 const G = { laugh: 7, pin: 8, egg: 9, plate: 10, wave: 11, up: 12, jug: 15, sprinkled: 18 };
 const MORNING = { condition: "sunny", phase: "morning", rising: true };
+// the table's frames of a dawn (tableFrame: 0 bare, 4 the cloth, 8 the gifts)
+// and the two women at it: who stands near it when it changes
+async function tableLaid(p) {
+  await until(p, () => __seen("hostess").length === 1 && __prop("table") === 0, null, 30000);
+  const at = [];
+  for (const [f, who] of [[4, "hostess"], [8, "girl"]]) {
+    await until(p, (f) => __prop("table") === f, f, 20000);
+    at.push(await p.evaluate((who) => ({ who: __box(__seen(who)[0]), table: __box(__seen("table")[0] || document.querySelector(".vp-table")), well: __box(__seen("well")[0] || document.querySelector(".vp-well")), h: innerHeight }), who));
+  }
+  for (const a of at) {
+    const gap = Math.abs(a.who.x - a.table.x);
+    assert.ok(gap >= 36 && gap <= 56, `she stands at the table: ${JSON.stringify(a)}`);
+    assert.ok(Math.abs(a.who.b - a.table.b) <= 4 && (a.table.l >= a.well.r || a.table.r <= a.well.l), JSON.stringify(a));
+  }
+  return at[1];
+}
+// A card of 300 px and more has the wide yard (292 px and more), a narrower
+// one the narrow yard: one column of tiles, or a small screen.
+const WIDE = { query: { cols: "1" } }, NARROW = { viewport: { width: 312, height: 800 } };
+const cardWide = (p) => p.evaluate(() => { const c = sfTest.SHOW.run.vp.card; return c && Math.round(c.getBoundingClientRect().width); });
 const AFTERNOON = { condition: "partlycloudy", phase: "afternoon", rising: false };
 
 describe("Vodeni ponedeljak", () => {
@@ -127,7 +154,7 @@ describe("Vodeni ponedeljak", () => {
     await install(p);
     await until(p, () => __seen("carriage").length === 1, null, 20000);
     assert.equal(await p.evaluate(() => T.decor("vp-yard").filter((b) => b.querySelector(".vp-well")).length), 1, "the well stands on a card");
-    const w = await p.evaluate(() => __watch(16000));
+    const w = await p.evaluate(() => __watch(19000));
     bellsOverCarriage(w);
     facesFree(w);
     for (const f of [M.carry, M.dip, M.raise, M.tip, M.reach, M.gifts]) assert.ok(w.frames["young-man"].includes(f), `frame ${f} in ${w.frames["young-man"]}`);
@@ -155,7 +182,8 @@ describe("Vodeni ponedeljak", () => {
     assert.ok(!w.most.girl, "the girl is not at the buckets");
   }, { mode: "window", cfg: cfg(AFTERNOON), timeout: 120000 });
 
-  h.test("dusk: the carriage drives home, flowers on the young men, a girl waves", async (p) => {
+  for (const [name, phase, condition, opts] of [["dusk", "dusk", "partlycloudy", WIDE], ["evening", "night", "clear-night", WIDE], ["dusk on a narrow card", "dusk", "partlycloudy", NARROW]])
+  h.test(`${name}: the carriage drives home, flowers on the young men, a girl waves`, async (p) => {
     await install(p);
     await until(p, () => __seen("carriage").length === 1 && __seen("girl").length === 1, null, 20000);
     assert.equal(await p.evaluate(() => __seen("carriage")[0].dataset.vpCart), "cart2fm", "flowers on every lapel");
@@ -165,8 +193,12 @@ describe("Vodeni ponedeljak", () => {
     bellsOverCarriage(w);
     assert.ok(w.frames.girl.includes(G.wave), "she waves");
     assert.deepEqual(w.passed, [], "the carriage never drives over her");
+    assert.deepEqual(w.well, [], "nor over the well");
+    const well = await p.evaluate(() => __box(document.querySelector(".vp-well")));
+    assert.ok(well, "the well stands in the yard");
+    assert.equal((await cardWide(p)) < 300, opts === NARROW, "the card is as wide as the test means");
     assert.ok(!w.most["young-man"], "nobody gets down");
-  }, { mode: "window", cfg: cfg({ condition: "partlycloudy", phase: "dusk", rising: false }), timeout: 90000 });
+  }, { mode: "window", cfg: cfg({ condition, phase, rising: false }), ...opts, timeout: 90000 });
 
   h.test("small hours: the hostess brings the jug to the well; no carriage", async (p) => {
     await install(p);
@@ -176,17 +208,19 @@ describe("Vodeni ponedeljak", () => {
     assert.ok(!w.most.carriage && !w.most["young-man"]);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
 
-  h.test("dawn: the hostess spreads the cloth and the girl brings the gifts", async (p) => {
-    await install(p);
-    await until(p, () => __seen("girl").length === 1, null, 30000);
-    assert.equal(await p.evaluate(() => __seen("hostess").length), 1);
-    assert.equal(await p.evaluate(() => __seen("carriage").length), 0);
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", rising: true }), timeout: 90000 });
+  for (const [name, opts] of [["on a card", WIDE], ["on a narrow card", NARROW], ["with no card", { query: { tiles: "0", stack: "0" } }]])
+    h.test(`dawn, ${name}: the hostess spreads the cloth on the table and the girl lays the gifts on it`, async (p) => {
+      await install(p);
+      const at = await tableLaid(p);
+      if (opts === WIDE || opts === NARROW) assert.equal((await cardWide(p)) < 300, opts === NARROW, "the card is as wide as the test means");
+      else assert.ok(at.table.b >= at.h - 6, `on the bottom edge: ${JSON.stringify(at)}`);
+      assert.equal(await p.evaluate(() => __seen("carriage").length), 0);
+    }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dawn", rising: true }), ...opts, timeout: 90000 });
 
   h.test("rain: each under an umbrella clear of her face, the same few drops, no dance", async (p) => {
     await install(p);
     await until(p, () => __look("young-man", "umbrella") && __look("girl", "umbrella"), null, 25000);
-    const w = await p.evaluate(() => __watch(14000));
+    const w = await p.evaluate(() => __watch(17000));
     facesFree(w);
     assert.equal(w.drops, 5);
     assert.ok(w.looks.includes("young-man:egg") && !w.frames["young-man"].includes(M.dance));
@@ -195,7 +229,7 @@ describe("Vodeni ponedeljak", () => {
   h.test("heat: she asks for more, and the two pours together are still a few drops", async (p) => {
     await install(p);
     await until(p, () => __seen("girl").length === 1, null, 25000);
-    const w = await p.evaluate(() => __watch(13000));
+    const w = await p.evaluate(() => __watch(15000));
     assert.ok(w.frames.girl.includes(G.up), `${w.frames.girl}`);
     assert.equal(w.drops, 5);
     facesFree(w, 12);
@@ -214,7 +248,7 @@ describe("Vodeni ponedeljak", () => {
   h.test("storm: no music and no dance, the sprinkling and the gifts all the same", async (p) => {
     await install(p);
     await until(p, () => __seen("carriage").length === 1, null, 20000);
-    const w = await p.evaluate(() => __watch(14000));
+    const w = await p.evaluate(() => __watch(17000));
     assert.ok(w.carts.length && w.carts.every((c) => !c.endsWith("m")), `no accordion: ${w.carts}`);
     assert.ok(!w.frames["young-man"].includes(M.dance));
     assert.ok(w.looks.includes("young-man:flower"), `${w.looks}`);
@@ -227,10 +261,34 @@ describe("Vodeni ponedeljak", () => {
     assert.ok(r.b.every((b) => b >= r.h - 40), JSON.stringify(r));
   }, { mode: "window", cfg: cfg(MORNING), query: { tiles: "0", stack: "0" }, timeout: 90000 });
 
+  h.test("no cards, afternoon: the hostess is wetted before her door, on the bottom edge", async (p) => {
+    await install(p);
+    await until(p, () => __seen("older-man").some((a) => [16, 17].includes(__frame(a))), null, 60000);
+    const at = await p.evaluate(() => ({ door: __box(__seen("door")[0]), host: __box(__seen("hostess")[0]), h: innerHeight }));
+    assert.ok(at.door, "a doorstep");
+    assert.ok(Math.abs(at.door.x - at.host.x) <= 14 && at.door.b >= at.h - 6, JSON.stringify(at));
+  }, { mode: "window", cfg: cfg(AFTERNOON), query: { tiles: "0", stack: "0" }, timeout: 120000 });
+
+  h.test("no cards: the jug leaves the well for his hand and is set back on it", async (p) => {
+    await install(p);
+    await until(p, () => __prop("well") === 6 && __seen("young-man").length === 1, null, 30000);
+    await until(p, () => __prop("well") === 0 && [8, 9].includes(__frame(__seen("young-man")[0])), null, 20000);
+    await until(p, () => __prop("well") === 6, null, 20000);
+  }, { mode: "window", cfg: cfg(MORNING), query: { tiles: "0", stack: "0" }, timeout: 90000 });
+
+  for (const [name, wx, seen] of [
+    ["wind: collars up, the hat held, the cloth flaps", { condition: "windy", temperature: 7 }, () => __look("young-man", "collar") && __prop("table") === 10 && __frame(__seen("young-man")[0]) === 7],
+    ["snow: on their heads and on the well", { condition: "snowy", temperature: 0 }, () => __look("young-man", "snow") && __prop("well") % 2 === 1],
+    ["fog: a lantern's glow by day", { condition: "fog", temperature: 8 }, () => __seen("young-man").some((a) => a.querySelector(".glow"))],
+  ]) h.test(name, async (p) => {
+    await install(p);
+    await until(p, seen, null, 40000);
+  }, { mode: "window", cfg: cfg({ ...MORNING, ...wx }), ...WIDE, timeout: 90000 });
+
   h.test("phone: the jug and the gifts on a narrow card", async (p) => {
     await install(p);
     await until(p, () => __seen("carriage").length === 1, null, 25000);
-    const w = await p.evaluate(() => __watch(17000));
+    const w = await p.evaluate(() => __watch(19000));
     assert.ok(w.frames["young-man"].includes(M.tip) && w.looks.includes("young-man:egg"), `${w.looks}`);
     facesFree(w);
   }, { mode: "window", cfg: cfg(MORNING), viewport: PHONE, timeout: 90000 });
