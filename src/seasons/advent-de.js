@@ -291,13 +291,17 @@ function besideCal(box) {
   const c = box.card, right = box.x + box.w + KW / 2 + 2, left = box.x - KW / 2 - 2;
   return right + KW / 2 <= c.left + c.width ? right : left - KW / 2 >= c.left ? left : null;
 }
-const CARD_ROOM = 86, GROUP_W = 194;
+// TABLE_MIN_W: on a card this wide the two find places beside the table
+// wherever the core slides it (6 px in at least): 60 px on one side, or 32
+// and 26 on the two, with 6 px to spare for a card at the screen's edge.
+const CARD_ROOM = 86, GROUP_W = 194, TABLE_MIN_W = 164;
 function things(run, H, P, side, flip) {
+  if (H.bare) return false; // the window's table stands at the bottom of the screen
   if (propLive(H.table) && firstBox(H.table)) return true;
   if (H.table) DECOR.retire(H.table);
   if (H.cal) DECOR.retire(H.cal);
   H.table = H.cal = null;
-  const own = ownCard(run), all = DECOR.forPass(run.owner).filter((c) => c.room >= CARD_ROOM && c.width >= 144 && c.top < innerHeight * 0.95);
+  const own = ownCard(run), all = DECOR.forPass(run.owner).filter((c) => c.room >= CARD_ROOM && c.width >= TABLE_MIN_W && c.top < innerHeight * 0.95);
   const list = all.some((c) => c.el !== own) ? all.filter((c) => c.el !== own) : all;
   // the card that covers least: the table and the calendar together where
   // that is as clear as the table alone
@@ -474,7 +478,7 @@ async function advent(run, ctx) {
   const D = diaryOf(run, "adDate"), side = H.seq++ % 2 ? -1 : 1;
   if (!(await run.settle(1500))) return;
   // what the table and the calendar standing in this window show
-  const old = H.table && propLive(H.table) && H.table.data;
+  const old = H.bare ? H.ground && H.ground.el.isConnected && H.ground.data : H.table && propLive(H.table) && H.table.data;
   const shown = old && old.n === sundayOf(ctx) ? { lit: old.lit, doors: H.cal && propLive(H.cal) ? H.cal.data.open : null } : null;
   const P = plan(ctx, D.st, shown), look = LOOKS.of(ctx, { indoor: true }), bright = lampsLit(ctx);
   H.pane = paneOf(ctx);
@@ -509,34 +513,57 @@ async function advent(run, ctx) {
       }
     }
   }
-  if (!legs) return onTheGround(run, X, side, bright);
+  if (!legs) {
+    // no places beside the table on its card: it goes before the one at
+    // the bottom of the screen comes, so the wreath is never shown twice
+    await Promise.all([H.table && DECOR.retire(H.table), H.cal && DECOR.retire(H.cal)]);
+    H.table = H.cal = null;
+    H.bare = true;
+    return onTheGround(run, X, side, bright);
+  }
   await castPass(run, { side, legs, stand: F.stand, speed: 55, cycle: 480, halt: () => { const b = X.board.el(); if (b) b.querySelectorAll(".ad-match").forEach((m) => m.remove()); } }, async (C) => {
     await SCENES[P.scene]({ ...X, C });
   });
   return run.sleep(1500);
 }
 // Without a card for the table: the table and the window stand at the bottom
-// of the screen, the two beside it, and the same candle is lit.
-async function onTheGround(run, X, side, bright) {
-  const { P, H } = X, x = Math.round(innerWidth / 2 - BOX_W / 2), y = innerHeight - BOX_H - 2;
-  const el = document.createElement("div"), data = { n: P.n, lit: P.lit, m: side, pane: H.pane, bright, fresh: null };
+// of the screen for the whole window, the two beside it, and the same candle
+// is lit. Made once; between sequences it stands as it was left (the side
+// of its candles too) and it fades out when the window ends.
+function groundTable(run, H, P, side, bright) {
+  if (H.ground && H.ground.el.isConnected) return H.ground;
+  const el = document.createElement("div");
   el.dataset.sfFixed = "";
   el.dataset.adTable = "";
-  el.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${BOX_W}px;height:${BOX_H}px;image-rendering:pixelated`;
-  paintTable(run, el, data);
+  el.style.cssText = `position:fixed;left:50%;bottom:2px;margin-left:-${BOX_W / 2}px;width:${BOX_W}px;height:${BOX_H}px;image-rendering:pixelated`;
+  const G = (H.ground = { el, data: { n: P.n, lit: P.lit, m: side, pane: H.pane, bright, fresh: null, settled: false }, key: null });
   run.stage.appendChild(el);
-  const card = { l: 0, r: innerWidth, el: null }, box = { x, y, w: BOX_W };
-  const at = places(box, card, null, side);
-  const leg = { c: null, x0: 0, x1: innerWidth, y: innerHeight - 2 };
   run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700 });
-  try {
-    if (!at) return run.sleep(4000);
-    data.m = at.parent.s;
-    paintTable(run, el, data);
-    Object.assign(X, { at, card, cal: null, leg, board: { data, x, y, el: () => el, redraw: () => paintTable(run, el, data) } });
-    await castPass(run, { side, legs: null, stand: F.stand, speed: 55, cycle: 480 }, async (C) => SCENES[P.scene]({ ...X, C }));
-    await run.sleep(1000);
-  } finally { el.remove(); }
+  run.atEnd(() => run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove()));
+  return G;
+}
+// Paint the ground table only when what it shows has changed.
+function paintGround(run, G) {
+  const d = G.data, key = JSON.stringify([d.n, d.lit, d.m, d.pane, d.bright]);
+  if (key === G.key && d.fresh == null) return;
+  G.key = key;
+  paintTable(run, G.el, d);
+}
+async function onTheGround(run, X, side, bright) {
+  const { P, H } = X, G = groundTable(run, H, P, side, bright), { el, data } = G;
+  const r = el.getBoundingClientRect(), x = Math.round(r.left), y = Math.round(r.top);
+  const card = { l: 0, r: innerWidth, el: null }, box = { x, y, w: BOX_W };
+  const at = places(box, card, null, data.settled ? data.m : side);
+  if (at && !data.settled) Object.assign(data, { m: at.parent.s, settled: true });
+  Object.assign(data, { n: P.n, lit: P.lit, pane: H.pane, bright });
+  paintGround(run, G);
+  if (!at) return run.sleep(4000);
+  // pushed to the other side: no match over the flames
+  if (at.parent.s !== data.m) X.P = { ...P, light: false };
+  const leg = { c: null, x0: 0, x1: innerWidth, y: innerHeight - 2 };
+  Object.assign(X, { at, card, cal: null, leg, board: { data, x, y, el: () => (el.isConnected ? el : null), redraw: () => paintGround(run, G) } });
+  await castPass(run, { side, legs: null, stand: F.stand, speed: 55, cycle: 480, halt: () => el.querySelectorAll(".ad-match").forEach((m) => m.remove()) }, async (C) => SCENES[P.scene]({ ...X, C }));
+  return run.sleep(1000);
 }
 
 defineSeason({
@@ -556,5 +583,5 @@ defineSeason({
     actor: { name: "the grown-up", select: '[data-sf-actor="parent"]' },
     decor: { name: "the table at the window", id: "advent", min: 1 },
   },
-  internals: { ART, F, HEIGHTS, DOOR_ORDER, flipFor, plan, paneOf, places, entryOf, heightOf, candleAt, flamePos, sundayOf, decemberDay, calendarRows },
+  internals: { TABLE_MIN_W, BOX_W, ART, F, HEIGHTS, DOOR_ORDER, flipFor, plan, paneOf, places, entryOf, heightOf, candleAt, flamePos, sundayOf, decemberDay, calendarRows },
 });

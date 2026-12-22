@@ -183,6 +183,19 @@ describe("where the two stand", () => {
     }
     assert.ok(placed > 20);
   });
+  test("every card the table takes, the box slid anywhere on it (6 px in or more), also at the screen's edge: the two have places", () => {
+    for (let w = I.TABLE_MIN_W; w <= 240; w++) for (const left of [100, 0]) {
+      const card = { l: Math.max(4, left), r: left + w };
+      for (let o = 6; o <= w - 6 - I.BOX_W; o++) {
+        const box = { x: left + o, w: I.BOX_W };
+        for (const runSide of [1, -1]) {
+          const at = I.places(box, card, null, runSide), why = JSON.stringify({ w, left, o, runSide });
+          assert.ok(at, why);
+          for (const p of [at.parent, at.kid]) assert.ok(p.x - p.w / 2 >= card.l && p.x + p.w / 2 <= card.r, why);
+        }
+      }
+    }
+  });
   test("a narrow card: one on each side of the table; too narrow: nobody", () => {
     const at = I.places({ x: 134, w: 72 }, { l: 100, r: 240 }, null, 1);
     assert.equal(at.parent.s, -at.kid.s);

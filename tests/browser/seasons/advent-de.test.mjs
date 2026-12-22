@@ -22,10 +22,13 @@ const install = (p) => p.evaluate(() => {
   const visible = (e) => { for (let n = e; n && n.nodeType === 1; n = n.parentElement) if (+getComputedStyle(n).opacity < 0.5) return false; return true; };
   const tables = () => [...T.decor("advent"), ...document.querySelectorAll("#skyfolk-show [data-ad-table]")];
   const actors = (n) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${n}"]`)].filter(visible);
-  const W = (window.__w = { flames: [], doors: [], kid: 0, parent: 0, hits: [], match: false, max: 0, feet: [], opening: null });
+  const W = (window.__w = { flames: [], doors: [], kid: 0, parent: 0, hits: [], match: false, max: 0, feet: [], opening: null, kidNow: 0, kidLeft: 0, came: 0, parentNow: 0, nodes: 0, at0: [] });
   const tick = () => {
     const t = tables()[tables().length - 1];
     if (t) {
+      if (!t.__adSeen) { t.__adSeen = true; W.nodes++; }
+      const f0 = t.querySelector('[data-flame="0"]');
+      if (f0) { const x = Math.round(box(f0).left); if (!W.at0.includes(x)) W.at0.push(x); }
       const n = t.querySelectorAll("[data-flame]").length;
       if (W.flames[W.flames.length - 1] !== n) W.flames.push(n);
       W.max = Math.max(W.max, n);
@@ -41,6 +44,10 @@ const install = (p) => p.evaluate(() => {
       const a = box(K[0]), b = box(c[c.length - 1]);
       W.opening = { kid: [a.left, a.right], cal: [b.left, b.right], col: +door.dataset.doorCol };
     }
+    if (P.length && !W.parentNow) W.came++;
+    if (!K.length && W.kidNow) W.kidLeft++;
+    W.parentNow = P.length;
+    W.kidNow = K.length;
     W.parent = Math.max(W.parent, P.length);
     W.kid = Math.max(W.kid, K.length);
     const things = [...P, ...K, ...tables(), ...c];
@@ -96,8 +103,7 @@ describe("Advent", () => {
   h.test("on a phone nobody stands on the table, the calendar or the other", async (p) => {
     await install(p);
     await lit(p, 2);
-    await until(p, () => window.__w.parent === 1 && window.__w.kid === 1, null, 30000);
-    await p.waitForTimeout(6000);
+    await until(p, () => window.__w.kidLeft >= 1, null, 45000);
     assert.deepEqual((await W(p)).hits, []);
   }, { mode: "window", viewport: PHONE, cfg: cfg("2027-12-05", DAWN), timeout: 120000 });
 
@@ -115,7 +121,7 @@ describe("Advent", () => {
   h.test("the first Sunday in November: the doors stay shut", async (p) => {
     await install(p);
     await lit(p, 1);
-    await p.waitForTimeout(6000);
+    await until(p, () => window.__w.kidLeft >= 1, null, 45000);
     assert.deepEqual((await W(p)).doors, [0]);
   }, { mode: "window", cfg: cfg("2027-11-28", DAWN), timeout: 120000 });
 
@@ -138,6 +144,18 @@ describe("Advent", () => {
     assert.ok(w.feet.length && w.feet.some((y) => y > 700));
     assert.deepEqual(w.hits, []);
   }, { mode: "window", cfg: cfg("2027-12-05", DAWN), query: { tiles: "0", stack: "0" }, timeout: 120000 });
+
+  h.test("no cards, two sequences: one table stands through both, its flames where the first left them, none lit twice", async (p) => {
+    await install(p);
+    await lit(p, 2);
+    await until(p, () => window.__w.came >= 2 && window.__w.kidLeft >= 2 && window.__w.parentNow === 0, null, 60000);
+    const w = await W(p);
+    assert.equal(w.nodes, 1, "one table, never made anew");
+    assert.equal(w.at0.length, 1, `the first flame at one x: ${w.at0}`);
+    assert.deepEqual(w.flames, [1, 2]);
+    assert.equal(w.max, 2);
+    assert.equal(await p.evaluate(() => document.querySelectorAll("#skyfolk-show [data-ad-table]").length), 1);
+  }, { mode: "window", cfg: cfg("2027-12-05", DAWN), query: { tiles: "0", stack: "0" }, timeout: 150000 });
 
   h.test("on its real date, switched on: 12 December 2027, the third Sunday", async (p) => {
     await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.ctx); }, null, 30000);
