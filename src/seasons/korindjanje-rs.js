@@ -292,9 +292,12 @@ function gatesFor(run, k, S, P, ctx) {
   });
   return k.d;
 }
+// The bottom edge the stage gate and its children stand on: the screen's,
+// or the floor over a weather strip low on the dashboard.
+const groundY = () => Math.min(innerHeight, KEEP.floor);
 // A gate on the screen's bottom edge (no card for one), kept for the window.
 function stageGate(run, k, S, P, ctx) {
-  const W = innerWidth, x0 = Math.round(W < 600 ? W - S.gate.w - 8 : W / 2), y0 = innerHeight - S.gate.h + 2;
+  const W = innerWidth, x0 = Math.round(W < 600 ? W - S.gate.w - 8 : W / 2), y0 = groundY() - S.gate.h + 2;
   let el = k.stage;
   if (!el || !el.isConnected) {
     el = k.stage = document.createElement("div");
@@ -348,7 +351,10 @@ async function depart(X) {
   const { C } = X, n = X.M.length;
   await Promise.all(X.M.map(async (m, i) => {
     await $(C.wait((n - 1 - i) * 380));
-    await $(routeStepOut({ C, L: X.leg }, m.a, X.side, STEP - 4));
+    if (X.leg.c) return $(routeStepOut({ C, L: X.leg }, m.a, X.side, STEP - 4));
+    // on the bottom edge (or the floor over a low strip): a few steps away, fading where it is, no hop down
+    await $(C.walk(m.a, X.leg, m.a.x + X.side * (STEP - 4)));
+    await $(C.move(m.a.el, [{ opacity: 1 }, { opacity: 0 }], 520));
   }));
 }
 // A note rising over a singer, every one the same size; in the wind it
@@ -472,7 +478,7 @@ async function play(run, ctx) {
   const place = (g) => {
     const c = g.stage ? null : walkable(run, g.el), l = c ? c.l : 0, r = c ? c.r : innerWidth;
     const at = standing(l, r, g.x0, g.w, P.gap, P.kids);
-    const leg = c ? { c, x0: c.l + END, x1: c.r - END, y: c.top - (c.cap ? 2 : 0) } : { c: null, x0: 0, x1: innerWidth, y: innerHeight - 2 };
+    const leg = c ? { c, x0: c.l + END, x1: c.r - END, y: c.top - (c.cap ? 2 : 0) } : { c: null, x0: 0, x1: innerWidth, y: groundY() - 2 };
     return { ...at, leg: at.side < 0 ? leg : { ...leg, x0: leg.x1, x1: leg.x0 }, gate: g, frame: frameOf(g), rest: gateRest(P, gates.indexOf(g)) };
   };
   // only a gate with room for a group beside it plays (MIN_W makes that every gate; this keeps it so)
