@@ -1,7 +1,7 @@
 24 Dec, morning: the litter at a door, the bigger child knocks, the song | olentzero-fr:day:0,sunny,morning,cool,6
 24 Dec, afternoon: the round, something into the basket | olentzero-fr:day:0,cloudy,afternoon,cool,7
 24 Dec, dusk: the hand lamp on the litter, the man starts down the path | olentzero-fr:day:0,partlycloudy,dusk,cold,4
-24 Dec, night: he walks between the sleeping houses and warms his hands at a hearth | olentzero-fr:day:0,clear-night,night,rising:0,cold,2
+24 Dec, night: he walks between the sleeping houses | olentzero-fr:day:0,clear-night,night,rising:0,cold,2
 24 Dec, dawn: the mountain and one thread of smoke | olentzero-fr:day:0,sunny,dawn,cold,1
 23 Dec, morning: two children stuff the figure and set the beret on it | olentzero-fr:lead:0,sunny,morning,cool,6
 23 Dec, afternoon: the figure made | olentzero-fr:lead:0,cloudy,afternoon,cool,7

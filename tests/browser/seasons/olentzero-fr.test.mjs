@@ -1,8 +1,8 @@
 // Olentzero on the mock dashboard: the 23rd (two children stuff the figure and
 // set the beret on it, under the mountain), the round on the 24th (the litter
 // and the knocker at a door that opens, something into the basket), dusk (the
-// lamp and the man on the path), night (he walks, and warms his hands well
-// away from the hearth), the quiet hours, the weather and no cards.
+// lamp and the man on the path), night (he walks past the
+// sleeping houses), the small hours and rain.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -53,16 +53,16 @@ describe("Olentzero", () => {
     await until(p, (y) => { const m = document.querySelector("[data-far-man]"); return m && __rect(m).top > y + 20; }, a, 30000);
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "dusk" }), timeout: 90000 });
 
-  h.test("the 24th, night: he walks, and at the hearth his hands stay well short of the log", async (p) => {
+  h.test("the 24th, night: he walks past the sleeping houses; no mountain, no litter, no fire", async (p) => {
     await install(p);
-    await until(p, () => __seen("olentzero").length && T.decor("sutondo").length === 1, null, 30000);
-    await until(p, () => __seen("olentzero").some((a) => __frame(a) === 7), null, 60000);
-    const gap = await p.evaluate(() => {
-      const man = __rect(__seen("olentzero")[0]), room = __rect(T.decor("sutondo")[0]);
-      return room.left + 64 - man.right; // the hearth opens 64 px into the room
-    });
-    assert.ok(gap >= 6, `${gap} px between him and the hearth`);
-    assert.equal(await p.evaluate(() => __seen("litter").length), 0, "the straw figure is nowhere near");
+    await until(p, () => __seen("olentzero").length && T.decor("etxe").length === 1 && T.decor("auzo").length === 1, null, 30000);
+    assert.deepEqual(await p.evaluate(() => [__spot("etxe"), __spot("auzo")]), [1, 1], "both houses dark, their doors shut");
+    // he passes in front of one of them, his feet on its card
+    await until(p, () => __seen("olentzero").some((a) => ["etxe", "auzo"].some((id) => {
+      const m = __rect(a), b = __rect(T.decor(id)[0]);
+      return m.left > b.left && m.right < b.right && Math.abs(m.bottom - b.bottom) < 6;
+    })), null, 60000);
+    assert.deepEqual(await p.evaluate(() => [T.decor("mendi").length, __seen("litter").length, __ozn("[data-log-glow]")]), [0, 0, 0]);
   }, { mode: "window", cfg: cfg("day", { condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
 
   h.test("the small hours: the mountain and a cat, nobody else", async (p) => {

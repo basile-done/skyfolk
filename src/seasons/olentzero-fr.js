@@ -1,4 +1,4 @@
-// olentzero-fr: Olentzero in the French Basque Country, 24 Dec (23 Dec: smoke from a charcoal stack high on the mountain while children stuff a straw figure and set a big beret on it; 24 Dec by day: four children carry the figure on a litter from door to door, a bigger one knocks, a householder puts something in the basket; at dusk the round goes on with a hand lamp and a stout man with a sack starts down the mountain path; at night he walks between the sleeping houses and, at one hearth, warms his hands; small hours and dawn: the mountain and one thread of smoke)
+// olentzero-fr: Olentzero in the French Basque Country, 24 Dec (23 Dec: smoke from a charcoal stack high on the mountain while children stuff a straw figure and set a big beret on it; 24 Dec by day: four children carry the figure on a litter from door to door, a bigger one knocks, a householder puts something in the basket; at dusk the round goes on with a hand lamp and a stout man with a sack starts down the mountain path; at night he walks between the sleeping houses; small hours and dawn: the mountain and one thread of smoke)
 //
 // What the research entry "olentzero" records: a charcoal burner who comes
 // down from the mountain on the night of 24 December, stout, in dark working
@@ -6,17 +6,17 @@
 // his back; a figure of him made of straw and rags carried on shoulders from
 // house to house, sung at each door, for money or food for the Christmas meal;
 // four children carrying it like a bed and a bigger one knocking, with laurel
-// leaves and a hand lamp (one account); the log in the hearth (one source).
-// The show's own: the lead day, the basket, the cat, the hours and every
-// weather. The soot is smudges on an ordinary face, the pipe is never lit, the
-// figure is never near a fire and nothing of the news he brings is drawn.
+// leaves and a hand lamp (one account). The show's own: the lead day, the
+// basket, the cat, the sleeping houses, the hours and every weather. The soot is
+// smudges on an ordinary face, the pipe is never lit, there is no fire near
+// him or his figure, and nothing of the news he brings is drawn.
 //
 // plan() picks the scene per part and time of day:
 //   smoke  the mountain with the charcoal stack, and a cat (small hours, dawn, the night of the 23rd);
 //   stuff  23 Dec by day: two children stuff the figure and set the beret on it;
 //   round  24 Dec, morning and afternoon: the litter goes to a door;
 //   lamp   24 Dec, dusk: the round with a hand lamp, the man on the mountain path;
-//   comes  24 Dec, night: he walks between the houses; one window in two, a hearth.
+//   comes  24 Dec, night: he walks between the sleeping houses.
 
 // ---- art
 const OZ_PAL = {
@@ -37,7 +37,7 @@ const OZ_PAL = {
   R: "#a65f45", V: "#84472f", // roof tiles
   D: "#5f4129", U: "#47301d", // timber
   S: "#8f9096", N: "#6d6e75", // stone
-  E: "#e8702a", Q: "#ffb347", // embers
+  Q: "#ffb347", // lamplight
   A: "#cfd2d8", // ash, smoke
   m: "#5f7360", I: "#4a5c4d", q: "#788b72", // the mountain
   p: "#cbb68c", // the path
@@ -46,7 +46,7 @@ const OZ_PAL = {
 
 // Olentzero, 20 x 25, facing right: a sack of charcoal on his back, a big head
 // under a big beret, an unlit pipe, a wide old coat over a stout belly.
-// Frames: walk 0-3, jump 4, slip 5, stand 6, warm 7 (hands held out).
+// Frames: walk 0-3, jump 4, slip 5, stand 6.
 const LEGS = [
   ["...PP.....PP...", "..PP.......PP..", ".aaa.......aaaa"], [".....PPPP......", ".....PP.PP.....", ".....aaa.aaa..."],
   ["....PP...PP....", "...PP.....PP...", "..aaa.....aaaa."], [".....PPPP......", "......PPPP.....", "......aaaaa...."],
@@ -75,13 +75,12 @@ function olenFrame(legs, arm, low) {
   const b = low ? 1 : 0;
   H(9, 14, 1 + b, "B"); H(7, 16, 2 + b, "B"); H(5, 17, 3 + b, "B"); H(6, 17, 4 + b, "B"); P(11, 0 + b, "B");
   // the near arm and its sooty hand
-  if (arm === "out") { H(12, 14, 14, "c"); H(13, 17, 15, "c"); P(18, 14, "s"); P(18, 15, "M"); P(19, 14, "s"); }
-  else if (arm === "up") { P(12, 14, "c"); P(14, 13, "c"); P(15, 12, "c"); P(13, 14, "c"); P(16, 11, "s"); }
+  if (arm === "up") { P(12, 14, "c"); P(14, 13, "c"); P(15, 12, "c"); P(13, 14, "c"); P(16, 11, "s"); }
   else { V(11, 14, 17, "c"); V(12, 14, 17, "c"); P(11, 18, "s"); P(12, 18, "M"); }
   LEGS[legs].forEach((row, i) => [...row].forEach((ch, x) => { if (ch !== ".") P(x + 3, 21 + i, ch); }));
   return out(g);
 }
-const olen = (low) => [...[0, 1, 2, 3, 4].map((l) => olenFrame(l, "down", low)), olenFrame(5, "up", low), olenFrame(6, "down", low), olenFrame(6, "out", low)];
+const olen = (low) => [...[0, 1, 2, 3, 4].map((l) => olenFrame(l, "down", low)), olenFrame(5, "up", low), olenFrame(6, "down", low)];
 
 // Him far off on the mountain path, 11 x 14: the same beret, pipe, sack and coat. Two steps.
 const FAR = [
@@ -255,28 +254,6 @@ function houseFrame(f, snow) {
 const HOUSE = [0, 1].flatMap((snow) => [0, 1, 2, 3].map((f) => houseFrame(f, snow)));
 const DOOR_X = 12; // the door's middle, art px from the house frame's left
 
-// The room seen from outside with its front away, 50 x 36: the sleeping house,
-// a stone hearth at the right and in it the big log, glowing steadily. Embers
-// only: no flame.
-function roomFrame(snow) {
-  const g = grid(50, 36), [P, H, V] = pen(g);
-  for (let y = 0; y <= 6; y++) { const w = 6 + y * 3; H(Math.max(0, 24 - w), Math.min(49, 25 + w), y, y % 2 ? "R" : "V"); }
-  for (let y = 7; y <= 33; y++) H(2, 47, y, "O");
-  H(2, 47, 7, "D"); H(2, 47, 8, "U"); V(2, 7, 33, "D"); V(3, 7, 33, "U"); V(47, 7, 33, "D"); V(46, 7, 33, "U");
-  H(1, 48, 34, "X"); H(1, 48, 35, "U");
-  // the hearth: hood, mantel, jambs
-  for (let y = 9; y <= 17; y++) H(33 - Math.floor((y - 9) / 4), 42 + Math.floor((y - 9) / 4), y, "N");
-  H(28, 46, 18, "S"); H(28, 46, 19, "N");
-  for (let y = 20; y <= 33; y++) { H(29, 31, y, y % 4 ? "S" : "N"); H(43, 45, y, y % 4 ? "S" : "N"); H(32, 42, y, "K"); }
-  H(33, 41, 29, "D"); H(32, 42, 30, "X"); H(32, 42, 31, "D"); P(32, 30, "W"); P(42, 30, "W");
-  for (const x of [34, 37, 40]) P(x, 30, "E"); for (const x of [35, 36, 39]) P(x, 31, "E"); H(33, 41, 32, "E"); for (const x of [34, 36, 39]) P(x, 32, "Q"); H(33, 41, 33, "A");
-  // a shelf with a plate
-  H(8, 17, 17, "D"); H(10, 13, 14, "f"); H(9, 14, 15, "F"); H(10, 13, 16, "f");
-  if (snow) { H(18, 31, 0, "n"); H(15, 17, 1, "n"); H(32, 34, 1, "n"); }
-  return out(g);
-}
-const ROOM = [roomFrame(false), roomFrame(true)];
-
 // The mountain, 92 x 54: two shoulders and a summit, a charcoal burner's stack
 // (an earth-covered heap, smoke from its top) on the left one, and the path
 // down from beside it. Frames: 0, 1 with snow on the heights.
@@ -327,7 +304,7 @@ const ART = {
   litterSnow: snowOn(LITTER, 2),
   making: art(MAKING), beret: art(BERET), straw: art(STRAW),
   bread: art(BREAD), coin: art(COIN), note: art(NOTE), smoke: art(PUFFS, { ring: false }),
-  house: art(HOUSE), room: art(ROOM), mountain: art(MOUNTAIN), cat: art(CAT),
+  house: art(HOUSE), mountain: art(MOUNTAIN), cat: art(CAT),
 };
 const sprites = lazyArt(ART);
 
@@ -634,48 +611,42 @@ async function smoke(run, ctx, P) {
   M.done();
   return true;
 }
-// The night of the 24th: the houses asleep; he walks between them, and one
-// time in two stops in one to warm his hands, well away from the glowing log.
+// The night of the 24th: two houses asleep, on the cards or, without any, on
+// the bottom edge; he walks from one to the next and stands a moment beside
+// the first he comes to.
 async function comes(run, ctx, P) {
-  const S = sprites(), look = LOOKS.of(ctx), snow = P.snow ? 1 : 0;
-  const n = run.ozN || 0;
-  run.ozN = n + 1;
-  const R = stand(run, "sutondo", S.room, {
-    zone: "top-right", inset: 14, minW: 150, data: { f: snow },
-    more: () => steadyGlowHtml(46, 74, 62, { opacity: 0.55, attrs: "data-log-glow" }),
-  });
-  if (!(await boxed(run, R))) return false;
-  setSpot(R, S.room, snow);
-  const H = stand(run, "etxe", S.house, { zone: "top-left", inset: 14, data: { f: snow * 4 + 1 } });
-  setSpot(H, S.house, snow * 4 + 1);
-  if (!(await boxed(run, H))) return false;
-  const M = await hill(run, P);
-  if (!M) return false;
-  const box = boxOf(R), hearth = n % 2 === 0 && box;
-  const speed = P.hurry ? 72 : 36;
-  const to = hearth ? routeToCard(run, box.card.el, 1, {}) : null;
-  const legs = to ? to.legs : routeVia(run, { side: n % 4 < 2 ? 1 : -1, room: 56, max: 3 });
-  await castPass(run, { side: 1, legs, speed, cycle: P.hurry ? 340 : 620, stand: 6 }, async (C, rl) => {
-    const a = olentzero(run, C, P, look), side = rl && rl[0] ? Math.sign(rl[0].x1 - rl[0].x0) || 1 : 1;
-    if (!rl) return C.stroll(a, side, 9000);
-    await $(C.drop(a, rl[0], rl[0].x0, side));
-    for (let i = 0; i < rl.length; i++) {
-      const g = rl[i], d = Math.sign(g.x1 - g.x0) || 1;
-      if (i) await $(legHop(C, a, g, 4));
-      if (to && i === to.k) {
-        const x = box.x + 24; // the log starts 40 px further on than his hands reach
-        await $(C.walk(a, g, x));
-        C.pose(a, 6, 1);
-        await $(C.wait(300));
-        await $(LOOKS.within([a.el], () => C.hold([[a, 7, 1]], P.hurry ? 1600 : 3400)));
-        C.pose(a, 6, 1);
-        await $(C.wait(400));
+  const S = sprites(), look = LOOKS.of(ctx), dark = P.snow ? 5 : 1, on = [], edge = [];
+  for (const [id, zone] of [["etxe", "top-right"], ["auzo", "top-left"]]) {
+    const d = stand(run, id, S.house, { zone, inset: 14, data: { f: dark } });
+    if (!(await boxed(run, d))) return false;
+    setSpot(d, S.house, dark);
+    if (boxOf(d)) on.push(boxOf(d));
+  }
+  if (!on.length) for (const u of [0.1, 0.62]) edge.push(stage(run, S.house, Math.min(innerWidth - S.house.w - 4, innerWidth * u), dark));
+  const side = (run.ozSide = -(run.ozSide || -1));
+  const legs = on.length ? routeVia(run, { side, room: 56, max: 3, want: new Set(on.map((b) => b.card.el)) }) || [cardLeg(on[0].card, side)] : null;
+  try {
+    await castPass(run, { side, legs, speed: P.hurry ? 72 : 36, cycle: P.hurry ? 340 : 620, stand: 6 }, async (C, rl) => {
+      const a = olentzero(run, C, P, look);
+      if (!rl) return C.stroll(a, side, P.hurry ? 7000 : 14000);
+      let rested = false;
+      await $(C.drop(a, rl[0], rl[0].x0, legDir(rl[0])));
+      for (let i = 0; i < rl.length; i++) {
+        const g = rl[i], d = legDir(g), box = on.find((b) => b.card.el === g.c.el);
+        if (i) await $(legHop(C, a, g, 4));
+        if (box && !rested) {
+          rested = true;
+          await $(C.walk(a, g, onLeg(g, d > 0 ? box.x - a.w / 2 : box.x + S.house.w + a.w / 2)));
+          C.pose(a, 6, d);
+          await $(C.wait(P.hurry ? 300 : 1500));
+        }
+        await $(C.walk(a, g, g.x1));
       }
-      await $(C.walk(a, g, g.x1));
-    }
-    await $(C.exit(a, side));
-  });
-  M.done();
+      await $(C.exit(a, legDir(rl[rl.length - 1])));
+    });
+  } finally {
+    edge.forEach((el) => unstage(run, el));
+  }
   await run.sleep(900);
   return true;
 }
@@ -713,5 +684,5 @@ defineSeason({
     actor: { name: "the child who knocks", select: '[data-sf-actor="knocker"]' },
     decor: { name: "the house", id: "etxe", min: 1 },
   },
-  internals: { ART, sprites, SCENES, BY_CELL, sceneOf, plan, KF, LF, OLEN, BODY, LITTER, MAKING, HOUSE, ROOM, MOUNTAIN, PATH, DOOR_X, SMOKE_AT, FAR, KIDS, BEARERS },
+  internals: { ART, sprites, SCENES, BY_CELL, sceneOf, plan, KF, LF, OLEN, BODY, LITTER, MAKING, HOUSE, MOUNTAIN, PATH, DOOR_X, SMOKE_AT, FAR, KIDS, BEARERS },
 });

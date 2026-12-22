@@ -1,8 +1,8 @@
 // Olentzero: 24 December and the day before (2027 to 2031, nothing on 22 or
 // 25 December), the scene of every part and time of day, what the weather
 // changes, and the sprite rules (soot only as smudges on an ordinary face, no
-// red and no white beard on him, a pipe with no smoke, the figure's straw, no
-// flame in the hearth).
+// red and no white beard on him, the figure's straw, no
+// fire anywhere).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -87,9 +87,9 @@ describe("the art", () => {
     for (const f of I.LITTER) assert.ok(chars(f).has("s") && chars(f).has("B"));
     assert.equal(I.BEARERS.length, 4);
   });
-  test("the hearth holds embers and no flame sprite that changes: one frame for each look, the man never drawn in it", () => {
-    assert.equal(I.ROOM.length, 2);
-    for (const f of I.ROOM) assert.ok(chars(f).has("E") && !chars(f).has("s"));
+  test("no fire: no hearth, no ember, no warming pose; he has seven frames", () => {
+    assert.deepEqual(Object.keys(I.ART).filter((n) => /room|hearth|fire|log|ember/i.test(n)), []);
+    assert.equal(I.OLEN.length, 7);
   });
   test("every frame of a sprite has one size, and every character has a colour", () => {
     for (const [n, a] of Object.entries(I.ART)) for (const f of a.frames) {
