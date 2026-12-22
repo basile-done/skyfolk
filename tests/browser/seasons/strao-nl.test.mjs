@@ -40,7 +40,7 @@ describe("strao-nl", () => {
     const list = await parts(p);
     assert.deepEqual(list.map((q) => q[0]).sort(), ["h0", "h1", "h2", "p0", "p1"]);
     assert.ok(apart(list), JSON.stringify(list));
-    await frame(p, "p0", 1);
+    await frame(p, "p0", 5); // a hand out
   }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: 6 }), timeout: 90000 });
 
   h.test("the noon hour: the riders in the surf; the horn goes up and comes down; the water at the feet only", async (p) => {
@@ -60,14 +60,42 @@ describe("strao-nl", () => {
     await until(p, () => T.decor("st-scene")[0]?.querySelectorAll('[data-p$="~um"]').length === 2, null, 20000);
   }, { mode: "window", cfg: cfg("rainy", "morning", { temperature: 6 }), timeout: 90000 });
 
-  h.test("the afternoon: after the surf the band and then the horses walk, nobody on another", async (p) => {
+  h.test("the afternoon: after the surf the band and then the horses walk, nobody on another, the horses' feet on the card", async (p) => {
+    // every 100 ms: how far a shown horse's feet have left the line they came on at
+    await p.evaluate((s) => {
+      const first = new Map();
+      globalThis.__off = 0; globalThis.__seen = 0;
+      setInterval(() => {
+        for (const a of document.querySelectorAll(s)) {
+          if (+getComputedStyle(a).opacity < 0.02) continue;
+          const y = a.getBoundingClientRect().bottom;
+          if (!first.has(a)) first.set(a, y);
+          globalThis.__seen++;
+          globalThis.__off = Math.max(globalThis.__off, Math.abs(y - first.get(a)));
+        }
+      }, 100);
+    }, actor("horse"));
     await until(p, (s) => [...document.querySelectorAll(s)].some((a) => +getComputedStyle(a).opacity > 0.5), actor("horse"), 60000);
     assert.equal(await p.evaluate(() => T.decor("st-scene").length), 0, "the surf has gone");
     assert.equal(await p.evaluate((s) => document.querySelectorAll(s).length, actor("band")), 3);
     // sampled while they walk: two figures on one card line never overlap
     const worst = await overlap(p);
     assert.ok(worst <= 2, `${worst} px over each other`);
+    const feet = await p.evaluate(() => [globalThis.__off, globalThis.__seen]);
+    assert.ok(feet[1] > 20, "horses seen");
+    assert.ok(feet[0] <= 1, `a horse's feet ${feet[0]} px off its card line`);
   }, { mode: "window", cfg: cfg("cloudy", "afternoon", { temperature: 8 }), timeout: 150000 });
+
+  h.test("the cakes: the bearer turns to the guest on the left before that guest reaches out", async (p) => {
+    // the date has seen the surf and the ride home: the cakes come next
+    await until(p, () => { const r = sfTest.SHOW.run; return !!(r && r.owner && r.day != null); }, null, 15000);
+    await p.evaluate(() => { const r = sfTest.SHOW.run; r.owner.stDate = { day: r.day, st: { zee: true, thuis: true, last: "thuis" } }; });
+    await until(p, () => !!T.decor("st-scene")[0]?.querySelector('[data-p="p1"]') && !T.decor("st-scene")[0].querySelector("[data-water]"), null, 60000);
+    const flipped = (k) => p.evaluate((k) => /scaleX\(-1\)/.test(T.decor("st-scene")[0].querySelector(`[data-p="${k}"]`).firstChild.style.transform), k);
+    assert.equal(await flipped("p1"), false, "the bearer faces the guest on the right first");
+    await frame(p, "p0", 5, 30000);
+    assert.equal(await flipped("p1"), true, "the bearer faces the guest on the left as that guest reaches out");
+  }, { mode: "window", cfg: cfg("cloudy", "afternoon", { temperature: 8 }), timeout: 120000 });
 
   h.test("no cards: the riders pass along the bottom of the screen through the water", async (p) => {
     // the lead, on the screen and walking, goes at the horses' walk (40 px/s), not faster

@@ -8,11 +8,13 @@
 //               the cakes (koek) in turn.
 // What the date has seen is kept on the card, so nothing goes back. The
 // standing scenes are one decoration each, horses, people and water inside
-// it. Weather: ribbons hang in rain and stream in wind; umbrellas out of
-// doors, snow on caps and backs, breath in the cold, shades in the heat;
-// the cakes go round indoors (only sweat in the heat). Without cards
-// everyone walks along the bottom of the screen at the horses' walk, the
-// surf with them; the jurors stop once to look the horses over.
+// it. Weather: ribbons hang in rain and stream in wind; umbrellas for the
+// jurors and guests out of doors, snow on caps and backs, breath in the
+// cold, shades for the people on foot in the heat; the cakes go round
+// indoors (only sweat in the heat). The ride home walks one card, faded in
+// and out at its ends. Without cards everyone walks along the bottom of the
+// screen at the horses' walk, the surf with them; the jurors stop once to
+// look the horses over.
 
 // ---- art
 const ST_PAL = {
@@ -111,15 +113,19 @@ function personRows(o) {
   if (o.more) o.more(body);
   return out(body);
 }
-// The people who stand: 0 stand, 1 a hand out, 2 a nod, 3 (villagers) a cake
-// in hand.
+// The people on foot: 0–3 walk, 4 stand, 5 a hand out, 6 a nod, 7
+// (villagers) a cake in hand.
+const P_FR = { stand: 4, out: 5, nod: 6, cake: 7 };
+const walkOf = (o) => ["a", "s", "a", "s"].map((legs) => personRows({ ...o, legs }));
 const cake = (g) => { hl(g, 10, 11, 7, "t"); px(g, 11, 8, "L"); };
-const standing = (coat, hat) => [personRows({ coat, hat }), personRows({ coat, hat, arm: "out" }), personRows({ coat, hat, arm: "nod" }), personRows({ coat, hat, arm: "out", more: cake })];
-// The bearer of the plate: a wide white plate of flat brown cakes held out.
+const standing = (coat, hat) => [...walkOf({ coat, hat }), personRows({ coat, hat }), personRows({ coat, hat, arm: "out" }), personRows({ coat, hat, arm: "nod" }), personRows({ coat, hat, arm: "out", more: cake })];
+// The bearer of the plate: a wide white plate of flat brown cakes held out
+// (the frames as P_FR: the plate is always held out, so 5 is 4).
 const plate = (g) => {
   hl(g, 8, 17, 10, "P"); hl(g, 9, 16, 11, "n"); hl(g, 10, 15, 12, "q"); hl(g, 9, 11, 9, "t"); hl(g, 13, 15, 9, "t"); hl(g, 11, 13, 8, "L"); px(g, 7, 10, "s");
 };
-const BEARER = [personRows({ coat: "D", hat: "a", wide: 18, more: plate }), personRows({ coat: "D", hat: "a", wide: 18, arm: "nod", more: plate })];
+const BEARER_O = { coat: "D", hat: "a", wide: 18, more: plate };
+const BEARER = [...walkOf(BEARER_O), personRows(BEARER_O), personRows(BEARER_O), personRows({ ...BEARER_O, arm: "nod" })];
 // The band (16 wide): 0–3 walk, 4 jump.
 const BAND_MORE = {
   drum: (g) => {
@@ -217,6 +223,8 @@ function layout(kind, n) {
 }
 const fits = (kind, width) => (kind === "koek" ? (width >= 120 ? 1 : 0) : [3, 2, 1].find((n) => width >= layout(kind, n).w + 8) || 0);
 const BOX_H = 60;
+// The shortest card the ride home walks (px): room to be seen at a walk.
+const RIDE_MIN = 160;
 
 // ---- the standing scenes (one decoration each)
 // What a box holds: [key, sprite, x, y, flipped] for a scene facing right.
@@ -245,7 +253,7 @@ function paintBox(run, box, kind, P) {
     const um = q.key.endsWith("~um"), flip = !!(D.fl[q.key.split("~")[0]] ?? q.flip) !== !right;
     // the umbrella's shaft before the face, whichever way the person looks
     const at = um ? q.x + (flip === !right ? 5 : -15) : q.x, x = right ? at : box.w - at - q.sp.w;
-    return frameHtml(q.sp, um ? 0 : D.fr[um ? "" : q.of || q.key] ?? (q.key[0] === "h" ? H_FR.stand : 0), x, q.y, { attrs: `data-p="${q.key}"`, flip });
+    return frameHtml(q.sp, um ? 0 : D.fr[q.of || q.key] ?? (q.key[0] === "h" ? H_FR.stand : P_FR.stand), x, q.y, { attrs: `data-p="${q.key}"`, flip });
   });
   if (kind === "zee") {
     const w = S[P.water];
@@ -256,12 +264,13 @@ function paintBox(run, box, kind, P) {
   const sea = box.el.querySelector("[data-water]");
   if (sea) run.fx(sea.firstChild, [{ transform: "translateX(0)" }, { transform: `translateX(${-S[P.water].w}px)` }], { duration: P.roll, iterations: Infinity });
   D.sp = Object.fromEntries(list.map((q) => [q.key, q.sp]));
+  D.drawn = Object.fromEntries(list.filter((q) => !q.of).map((q) => [q.key, q.flip]));
 }
 function sceneDecor(run, X, kind, n) {
   const { w } = layout(kind, n);
   return run.decorate({
     id: "st-scene", zone: "centre-top", at: 0.5, w, h: BOX_H, inset: 4, sink: 2,
-    data: { cards: new Set(), kind, n, fr: {}, fl: {}, right: X.side > 0, sp: {} },
+    data: { cards: new Set(), kind, n, fr: {}, fl: {}, right: X.side > 0, sp: {}, drawn: {} },
     pick: (cards, d) => keepChoice(cards, d.data.cards, 1, (c) => c.width >= w + 8),
     draw: (box) => paintBox(run, box, kind, dressOf(run.ctx(), kind, X.W.P)),
     grow: (box) => fadeIn(box, 800),
@@ -277,10 +286,10 @@ function pose(d, key, f) {
     if (el && d.data.sp[k]) setFrame(el, d.data.sp[k], f);
   }
 }
-// A person turns round.
+// A person turns round, from the way it faces now (at first: as drawn).
 function turn(d, key) {
   if (!propLive(d)) return;
-  d.data.fl[key] = !(d.data.fl[key] ?? (key === "p1"));
+  d.data.fl[key] = !(d.data.fl[key] ?? !!d.data.drawn[key]);
   DECOR.redraw(d);
 }
 // The two arcs come and go, softly.
@@ -315,11 +324,11 @@ async function decorSweat(run, d, until) {
 // The beats of each standing scene: [ms to wait, what then].
 const BEATS = {
   keuring: (run, d, D) => [
-    [1600, () => pose(d, "p0", 1)], [1400, () => pose(d, "h0", H_FR.swish)], [900, () => pose(d, "h0", H_FR.stand)],
-    [600, () => { pose(d, "p0", 2); pose(d, "p1", 1); diaryMark(D, "keuring"); }], [1600, () => pose(d, "h1", H_FR.low)],
-    [1400, () => { pose(d, "p0", 0); turn(d, "p0"); pose(d, "p1", 2); }], [1400, () => { pose(d, "h1", H_FR.stand); pose(d, "p0", 1); }],
-    [1600, () => { turn(d, "p1"); pose(d, "p1", 1); pose(d, "p0", 2); }], [1600, () => pose(d, "h2", H_FR.swish)],
-    [1000, () => { pose(d, "h2", H_FR.stand); pose(d, "p0", 0); pose(d, "p1", 0); }],
+    [1600, () => pose(d, "p0", P_FR.out)], [1400, () => pose(d, "h0", H_FR.swish)], [900, () => pose(d, "h0", H_FR.stand)],
+    [600, () => { pose(d, "p0", P_FR.nod); pose(d, "p1", P_FR.out); diaryMark(D, "keuring"); }], [1600, () => pose(d, "h1", H_FR.low)],
+    [1400, () => { pose(d, "p0", P_FR.stand); turn(d, "p0"); pose(d, "p1", P_FR.nod); }], [1400, () => { pose(d, "h1", H_FR.stand); pose(d, "p0", P_FR.out); }],
+    [1600, () => { turn(d, "p1"); pose(d, "p1", P_FR.out); pose(d, "p0", P_FR.nod); }], [1600, () => pose(d, "h2", H_FR.swish)],
+    [1000, () => { pose(d, "h2", H_FR.stand); pose(d, "p0", P_FR.stand); pose(d, "p1", P_FR.stand); }],
   ],
   zee: (run, d, D) => {
     const lead = `h${d.data.n - 1}`, other = d.data.n > 1 ? "h0" : lead;
@@ -330,11 +339,12 @@ const BEATS = {
       [1200, blow], [2200, () => pose(d, lead, H_FR.stand)], [1500, () => pose(d, "h1", H_FR.swish)], [900, () => pose(d, "h1", H_FR.stand)],
     ];
   },
+  // the bearer faces p2 first, turns to p0, then back to p2
   koek: (run, d, D) => [
-    [1800, () => pose(d, "p2", 1)], [1500, () => { pose(d, "p2", 3); pose(d, "p1", 1); diaryMark(D, "last", "koek"); }],
-    [1600, () => { pose(d, "p1", 0); pose(d, "p2", 2); }], [1200, () => { turn(d, "p1"); pose(d, "p2", 3); }],
-    [1400, () => pose(d, "p0", 1)], [1500, () => { pose(d, "p0", 3); pose(d, "p1", 1); }], [1600, () => { pose(d, "p1", 0); pose(d, "p0", 2); }],
-    [1600, () => { turn(d, "p1"); pose(d, "p0", 3); }], [1500, () => pose(d, "p2", 2)],
+    [1800, () => pose(d, "p2", P_FR.out)], [1500, () => { pose(d, "p2", P_FR.cake); pose(d, "p1", P_FR.nod); diaryMark(D, "last", "koek"); }],
+    [1600, () => { pose(d, "p1", P_FR.stand); pose(d, "p2", P_FR.nod); }], [1200, () => { turn(d, "p1"); pose(d, "p2", P_FR.cake); }],
+    [1400, () => pose(d, "p0", P_FR.out)], [1500, () => { pose(d, "p0", P_FR.cake); pose(d, "p1", P_FR.nod); }], [1600, () => { pose(d, "p1", P_FR.stand); pose(d, "p0", P_FR.nod); }],
+    [1600, () => { turn(d, "p1"); pose(d, "p0", P_FR.cake); }], [1500, () => pose(d, "p2", P_FR.nod)],
   ],
 };
 async function standScene(run, X, kind, n) {
@@ -387,6 +397,21 @@ function lags(widths, speed) {
   let t = 0;
   return widths.map((w, i) => (i ? (t += ((widths[i - 1] + w) / 2 + 10) / speed * 1000) : 0));
 }
+// On a card the ride home keeps its walk: each figure fades in at the card's
+// start as it walks on, along it, and fades out at its end, never in the air
+// (the brief: the horses are calm, no leaping).
+const FADE_PX = 24;
+async function calmLeg(C, L, a, speed) {
+  const d = legDir(L), xa = L.x0 + d * FADE_PX, xb = L.x1 - d * FADE_PX, ms = (FADE_PX * 1000) / speed;
+  C.place(a, L.x0, L.y, d);
+  C.pose(a, -1, d);
+  if (!(await C.move(a.el, [{ ...C.at(a, L.x0, L.y), opacity: 0 }, { ...C.at(a, xa, L.y), opacity: 1 }], ms))) return false;
+  a.x = xa;
+  if (!(await C.walk(a, L, xb, speed))) return false;
+  C.pose(a, -1, d);
+  a.x = L.x1;
+  return C.move(a.el, [{ ...C.at(a, xb, L.y), opacity: 1 }, { ...C.at(a, L.x1, L.y), opacity: 0 }], ms);
+}
 async function walkScene(run, X, kind, legs) {
   const { S, D, W, side } = X, P = W.P, look = LOOKS.of(run.ctx()), speed = paceOf(kind, P);
   if (!(await clearBox(run, W))) return false;
@@ -412,8 +437,7 @@ async function walkScene(run, X, kind, legs) {
           if (P.breath) follow(run, el, breather(run, [24, el.style.height === "58px" ? 26 : 16], { every: 2000 }), 200);
         },
       });
-      if (!horse && !m.band) a.still = 0;
-      if (!legs) a.el.style.opacity = "0"; // not there until its turn comes
+      a.el.style.opacity = "0"; // not there until its turn comes
       return { a, ...m };
     });
     if (!legs && kind === "zee") {
@@ -443,18 +467,19 @@ async function walkScene(run, X, kind, legs) {
     // judging the juror ahead turns to the horses behind him and nods
     const judge = async () => {
       const j = M[0].a;
-      C.pose(j, 1, -side);
+      C.pose(j, P_FR.out, -side);
       if (!(await C.wait(1400))) return false;
-      C.pose(j, 2, -side);
+      C.pose(j, P_FR.nod, -side);
       if (!(await C.wait(1600))) return false;
-      C.pose(j, 1, -side);
+      C.pose(j, P_FR.out, -side);
       if (!(await C.wait(1400))) return false;
-      C.pose(j, 1, side);
+      C.pose(j, P_FR.stand, side);
       return true;
     };
     const at = innerWidth * (side > 0 ? 0.75 : 0.25);
     const stops = legs ? [] : kind === "zee" ? [{ leg: 0, x: at, action: () => blow() }] : kind === "keuring" ? [{ leg: 0, x: at, action: judge }] : [];
-    await groupPass(C, legs, M, { side, lag: (i) => starts[i], gap: 62, stops, maxMs: edgeMs(innerWidth, speed), edge: EDGE, stand: (m) => (m.horse ? H_FR.stand : 1) });
+    if (legs) await Promise.all(M.map((m, i) => C.wait(starts[i]).then((go) => go && calmLeg(C, legs[0], m.a, speed))));
+    else await groupPass(C, null, M, { side, lag: (i) => starts[i], gap: 62, stops, maxMs: edgeMs(innerWidth, speed), edge: EDGE, stand: (m) => (m.horse ? H_FR.stand : m.band ? 1 : P_FR.stand) });
     await mark;
   });
   if (sea) await sea.remove();
@@ -479,9 +504,9 @@ async function play(run, ctx) {
     if (n) await standScene(run, X, scene, n);
     else await walkScene(run, X, scene, null);
   } else {
-    // over two cards with room above them; else along the bottom of the screen
-    const legs = routeVia(run, { side, room: 56, max: 2 });
-    await walkScene(run, X, "thuis", legs);
+    // along the widest card with room above it; else along the bottom of the screen
+    const c = DECOR.forPass(run.owner).filter((k) => k.room >= 56 && k.r - k.l >= RIDE_MIN).sort((p, q) => q.r - q.l - (p.r - p.l))[0];
+    await walkScene(run, X, "thuis", c ? [cardLeg(c, side)] : null);
   }
   await run.sleep(1200);
 }
@@ -503,5 +528,5 @@ defineSeason({
     weather: { condition: "sunny", phase: "morning" },
     decor: { name: "the horses", id: "st-scene", min: 1 },
   },
-  internals: { ART, ST_PAL, sprites, sceneOf, nextScene, weatherOf, dressOf, paceOf, edgeMs, EDGE, layout, fits, lags, walkers, horseRows, riddenRows, H_FR, BOX_H },
+  internals: { ART, P_FR, RIDE_MIN, ST_PAL, sprites, sceneOf, nextScene, weatherOf, dressOf, paceOf, edgeMs, EDGE, layout, fits, lags, walkers, horseRows, riddenRows, H_FR, BOX_H },
 });

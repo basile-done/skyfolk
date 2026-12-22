@@ -11,13 +11,13 @@
     { "match": { "part": "day" }, "phases": { "small": null, "dawn": null, "morning": ["keuring", "zee"], "afternoon": ["zee", "thuis", "koek"], "dusk": null, "night": null }, "noon": "zee" }
   ],
   "weather": {
-    "rain": "Here the ribbons hang and the people out of doors hold umbrellas; the ride goes on. All weather in the show is its own.",
+    "rain": "Here the ribbons hang and the jurors and guests out of doors hold umbrellas; the ride goes on. All weather in the show is its own.",
     "storm": "Here ribbons stream and the foam grows, with the water no deeper; the horses keep their walk. All weather in the show is its own.",
     "snow": "Here snow lies on caps and on the horses' backs. All weather in the show is its own.",
     "fog": "Here the horn's sound is seen before the ride home comes into view. All weather in the show is its own.",
     "freezing": "Here the horses breathe white, and so do the people walking. All weather in the show is its own.",
     "cold": "Here the horses breathe white. All weather in the show is its own.",
-    "hot": "Here the people out of doors wear shades and those at the cakes indoors sweat; the horses stand calm. All weather in the show is its own."
+    "hot": "Here the people on foot out of doors wear shades and those at the cakes indoors sweat; the horses stand calm. All weather in the show is its own."
   },
   "sources": [
     { "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland", "title": "Strao rijden", "url": "https://www.immaterieelerfgoed.nl/nl/straorijden" },

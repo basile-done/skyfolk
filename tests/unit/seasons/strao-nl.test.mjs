@@ -114,11 +114,20 @@ describe("the pictures", () => {
   test("walkers start apart by half their widths and 10 px", () => {
     assert.deepEqual(I.lags([36, 36, 52], 40), [0, 1150, 2500]);
   });
-  test("every posed frame is there: eight for each horse, four for each person who stands", () => {
+  test("every posed frame is there: eight for each horse, eight for each villager, seven for the bearer", () => {
     const top = Math.max(...Object.values(I.H_FR));
     for (const [k, a] of Object.entries(I.ART)) if (/^(horse|rider|lead)/.test(k)) assert.equal(a.frames.length, top + 1, k);
-    for (const k of ["juror", "juror2", "guest", "guest2"]) assert.equal(I.ART[k].frames.length, 4, k);
+    for (const k of ["juror", "juror2", "guest", "guest2"]) assert.equal(I.ART[k].frames.length, I.P_FR.cake + 1, k);
+    assert.equal(I.ART.bearer.frames.length, I.P_FR.nod + 1);
     for (const kind of ["thuis", "zee", "keuring", "koek"]) for (const m of I.walkers(kind, { ribbons: 1 })) assert.ok(I.ART[m.key], `${kind}: ${m.key}`);
+  });
+  test("the people on foot walk: their legs part and close in frames 0 to 3, and stand together after", () => {
+    for (const k of ["juror", "juror2", "guest", "guest2", "bearer"]) {
+      const f = I.ART[k].frames, legs = (i) => f[i].slice(-6).join("|");
+      assert.notEqual(legs(0), legs(1), `${k}: the walk`);
+      assert.equal(legs(1), legs(I.P_FR.stand), `${k}: the stand`);
+      assert.notEqual(legs(0), legs(I.P_FR.stand), k);
+    }
   });
   test("the shades lie on the face, on the eye row, nod or not", () => {
     for (const k of ["juror", "juror2", "guest", "guest2", "bearer", "drum", "horn", "tuba"]) {
