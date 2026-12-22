@@ -1,0 +1,12 @@
+Morning: the children carry their bundles to the church, the priest at the door | palmsonntag-de:day,sunny,morning,mild,13
+Rain in the morning: under an adult's umbrella | palmsonntag-de:day,rainy,morning,cool,9
+Snow in the morning: the bundles held higher | palmsonntag-de:day,snowy,morning,freezing,-2
+Windy morning: the ribbons stream | palmsonntag-de:day,windy,morning,mild,12
+Fog in the morning: the glow | palmsonntag-de:day,fog,morning,cool,7
+Afternoon: a twig behind the wall cross, then the stick to a grandparent | palmsonntag-de:day,sunny,afternoon,mild,16
+Rain in the afternoon: the child at the door under an umbrella | palmsonntag-de:day,rainy,afternoon,cool,10
+Dawn: the bundle leaning by the door, a child looks up at it | palmsonntag-de:day,partlycloudy,dawn,cool,8
+Small hours: the bundle by the door, the lamp lit | palmsonntag-de:day,clear-night,night,rising:1,cold,3
+Dusk: the twig behind the cross in the lamp light | palmsonntag-de:day,partlycloudy,dusk,mild,11
+Evening: the twig behind the cross, the lamp lit | palmsonntag-de:day,clear-night,night,rising:0,cool,8
+Windy afternoon: the leaning bundle sways | palmsonntag-de:day,windy,afternoon,mild,14
