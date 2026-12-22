@@ -1,0 +1,15 @@
+Small hours: the three players try the march without tall feather pieces, rack of two, one watcher | mummers-us:day,clear-night,night,rising,2
+Dawn: the band sets off with the feather pieces, one spare on the rack | mummers-us:day,sunny,dawn,rising,4
+Morning: banjo, saxophone and accordion march and stop to play, two watchers wave | mummers-us:day,sunny,morning,6
+Morning, phone: the band one after another | mummers-us:day,sunny,morning,6
+Afternoon: the band, then the comic under the tiered umbrella; the huge costume far off | mummers-us:day,partlycloudy,afternoon,8
+Dusk: the last band passes, warm glow | mummers-us:day,sunny,dusk,3
+Evening: the last band by lamplight | mummers-us:day,clear-night,night,rising:0,1
+Rain, afternoon: under the awning with the comic | mummers-us:day,rainy,afternoon,6
+Rain, small hours: under the awning with the rack | mummers-us:day,pouring,night,rising,4
+Storm, morning: under the awning | mummers-us:day,lightning-rainy,morning,6
+Windy afternoon: no tall feather pieces, a low umbrella of two canopies | mummers-us:day,windy,afternoon,6
+Snow, morning: snow on caps, feathers and watchers | mummers-us:day,snowy,morning,-4
+Freezing afternoon: breath and stamping | mummers-us:day,sunny,afternoon,freezing,-9
+Hot afternoon: dark glasses for the watchers | mummers-us:day,sunny,afternoon,hot,34
+Fog, morning: steady glows | mummers-us:day,fog,morning,3
