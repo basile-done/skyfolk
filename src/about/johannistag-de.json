@@ -17,8 +17,8 @@
   },
   "weather": {
     "rain": "People wear hoods; on the evening the fire is slow to catch and stays low, and nobody jumps.",
-    "storm": "On the evening the pile stays covered and unlit; a fire already burning dies down to ash, and is lit anew once the storm is over.",
-    "exceptional": "On the evening the pile stays covered and unlit; a fire already burning dies down to ash, and is lit anew later.",
+    "storm": "On the evening, in the small hours and at dawn the pile on the hill is covered and unlit; a fire already burning dies down to ash, and is lit anew once the storm is over.",
+    "exceptional": "On the evening, in the small hours and at dawn the pile on the hill is covered and unlit; a fire already burning dies down to ash, and is lit anew later.",
     "snow": "Snow lies on the well; on the evening it lies on the hill too, the pile is brushed off before it is lit, and nobody jumps.",
     "fog": "On the evening the flames are pale and the fire stands in a soft glow.",
     "cold": "By the evening's fire people hold their hands to it.",

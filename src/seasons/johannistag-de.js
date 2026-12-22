@@ -24,7 +24,7 @@
 //     from then on it burns for the rest of the evening.
 // Weather, all the show's own: rain: hoods, two tries, a low fire, no jump;
 // wind: smoke leans right, the ring stands left; storm: the pile covered and
-// unlit, a burning fire dies to ash and is laid and lit anew afterwards; fog:
+// unlit, in the small hours and at dawn too, a burning fire dies to ash and is laid and lit anew afterwards; fog:
 // pale flames in a soft glow; snow: the pile is brushed off; cold: hands to
 // the fire; heat: the ring stands further back.
 
@@ -618,7 +618,7 @@ const SCENES = {
       await arriveAll(Y, M, true);
       await faceFire(Y, M, 2600);
       M.forEach((m) => nod(Y.run, m.a));
-      emberSmoke(Y.run, hillOf(Y.W), { n: 2, up: 26 });
+      if (Y.p.hill === "glut") emberSmoke(Y.run, hillOf(Y.W), { n: 2, up: 26 }); // none from a covered pile
       await $(Y.C.wait(1600));
       await leaveAll(Y, M);
     });
