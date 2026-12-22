@@ -1,0 +1,17 @@
+13 Jan small hours: a quiet winter street, a lit house, a lamp post, one passer-by | srpska-nova-godina-rs:lead,clear-night,night,rising:1,cold,-2
+13 Jan morning: the stage goes up, two people carry planks | srpska-nova-godina-rs:lead,cloudy,morning,cold,1
+13 Jan afternoon: the stage goes up | srpska-nova-godina-rs:lead,sunny,afternoon,cool,4
+13 Jan dusk: the crowd gathers on the square, lamps lit, players on the stage | srpska-nova-godina-rs:lead,partlycloudy,dusk,cold,0
+13 Jan night: the crowd under the lamps, breath in the cold | srpska-nova-godina-rs:lead,clear-night,night,rising:0,cold,-3
+13 Jan night, snow: the square fills all the same, halos round the lamps | srpska-nova-godina-rs:lead,snowy,night,rising:0,freezing,-6
+13 Jan night, rain: umbrellas over the crowd | srpska-nova-godina-rs:lead,rainy,night,rising:0,cool,4
+13 Jan night, hard frost: people stamp their feet | srpska-nova-godina-rs:lead,clear-night,night,rising:0,freezing,-12
+13 Jan night, wind: the lamps swing | srpska-nova-godina-rs:lead,windy,night,rising:0,cold,0
+13 Jan night, storm | srpska-nova-godina-rs:lead,lightning-rainy,night,rising:0,cool,5
+13 Jan dusk, fog | srpska-nova-godina-rs:lead,fog,dusk,cold,-1
+14 Jan small hours: midnight on the square, embraces; a family still up, the clock past twelve | srpska-nova-godina-rs:day,clear-night,night,rising:1,cold,-3
+14 Jan dawn: the tray comes out of the oven | srpska-nova-godina-rs:day,partlycloudy,dawn,cold,-2
+14 Jan morning: small round breads on a tray set on the table | srpska-nova-godina-rs:day,sunny,morning,cool,2
+14 Jan afternoon: the breads on the table; the oak ends on the embers | srpska-nova-godina-rs:day,cloudy,afternoon,cool,3
+14 Jan dusk: the square empty, the stage coming down | srpska-nova-godina-rs:day,partlycloudy,dusk,cold,0
+14 Jan evening: the square empty, one lamp | srpska-nova-godina-rs:day,clear-night,night,rising:0,cold,-2

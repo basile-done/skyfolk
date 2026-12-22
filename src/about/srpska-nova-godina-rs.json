@@ -1,0 +1,32 @@
+{
+  "id": "srpska-nova-godina-rs",
+  "summary": "The Serbian New Year is 14 January, which is 1 January by the Julian calendar, thirteen days after the civil New Year. It is welcomed on the evening of 13 January in squares, restaurants and homes. The day is also called Little Christmas and St Basil's Day: small round breads called vasilica are baked, and the Christmas season ends. It is not a public holiday.",
+  "days": [
+    { "match": { "part": "lead" }, "title": "13 January: the welcome", "phases": { "small": "street", "dawn": "setup", "morning": "setup", "afternoon": "setup", "dusk": "welcome", "night": "welcome" } },
+    { "match": { "part": "day" }, "title": "14 January: Little Christmas, St Basil's Day", "phases": { "small": "midnight", "dawn": "bake", "morning": "bake", "afternoon": "table", "dusk": "takedown", "night": "takedown" } }
+  ],
+  "scenes": {
+    "street": "Before dawn on the 13th a street is quiet: a house with a lit window, a lamp post, and one person passing. A winter scene of the show's own.",
+    "setup": "Two people carry planks and poles across a card and a stage goes up. In the evening a concert is held on the square; how the stage is built is the show's own.",
+    "welcome": "A crowd in winter coats fills the square under strings of steady lamps, with three players on a stage and lit houses on the cards around, while late arrivals walk in. On the evening of 13 January people gather in squares, restaurants and homes to welcome the Serbian New Year; in Belgrade a concert is held on the square.",
+    "midnight": "At midnight many on the square embrace under the lamps. On another card, where there is one, a family is still up in a lit room with a clock just past twelve: one source says the new year should be met awake. The embraces are the show's own.",
+    "bake": "A woman takes a tray of small round breads out of the oven and sets it on the table. On 14 January small breads called vasilica are baked, named after St Basil the Great, whose day it is. Their look is the show's own.",
+    "table": "The breads are on the table and one is handed to a child. On another card, where there is one, the last ends of the oak branch settle on the embers: in some regions what is left of the badnjak, the Christmas oak, is burned on this day.",
+    "takedown": "The square is empty again. The lamps of the welcome are gone and two people carry the stage away: the day closes the Christmas season. Taking the stage down is the show's own."
+  },
+  "weather": {
+    "rain": "In rain umbrellas open over the crowd and the walkers.",
+    "storm": "In a storm umbrellas open, the walkers hurry and the lamps swing hard.",
+    "snow": "In snow the square fills all the same: snow lies on heads and the lamps wear halos.",
+    "fog": "In fog the lamps are lit by day, each in a wider halo.",
+    "freezing": "In a hard frost people stamp their feet and their breath shows.",
+    "cold": "In the cold you can see the breath of the crowd."
+  },
+  "sources": [
+    { "publisher": "021.rs / RTS", "title": "Danas doček Nove godine po julijanskom kalendaru, ovo su običaji (13 Jan 2025)", "url": "https://www.021.rs/info/srbija/398651/danas-docek-nove-godine-po-julijanskom-kalendaru-ovo-su-obicaji" },
+    { "publisher": "N1 Srbija", "title": "Danas se obeležava Mali Božić (14 Jan 2025)", "url": "https://n1info.rs/magazin/lifestyle/danas-se-obelezava-mali-bozic-koji-obicaji-se-vezuju-za-ovaj-praznik/" },
+    { "publisher": "Večernje novosti" },
+    { "publisher": "Wikipedia", "title": "Serbian Christmas traditions", "url": "https://en.wikipedia.org/wiki/Serbian_Christmas_traditions" },
+    { "publisher": "Kurir", "title": "Danas slavimo Svetog Vasilija Velikog (14 Jan 2018)", "url": "https://www.kurir.rs/vesti/drustvo/2975685/sutra-slavimo-svetog-vasilija-velikog-na-mali-bozic-odmah-uzmite-kasiku-meda-a-ponoc-obavezno-docekajte-budni" }
+  ]
+}
