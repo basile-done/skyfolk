@@ -6,10 +6,14 @@
 // n - 1 candles alight and the grown-up lights the n-th with a long match;
 // never more than n flames, also while it is lit (the match flame stands
 // exactly where the wick's flame then is, and the two are exchanged in one
-// step). A candle that has served more Sundays is shorter.
+// step). The first candle stands farthest from the grown-up and each new one
+// nearer, so the match never passes a burning flame. A candle that has served
+// more Sundays is shorter. On a table already standing the count of flames and
+// of open doors changes only by a hand (plan() reads what it shows).
 //
 // By time of day (plan() decides; the unit tests pin it):
-//   small hours: no flame; the grown-up alone sets a bow straight and goes.
+//   small hours: the grown-up alone lights the candle (or, once it is lit,
+//     sets a bow straight) and goes.
 //   dawn, morning: the candle, then the child opens the day's door.
 //   afternoon, dusk, evening: the candle; the day's door stands open and the
 //     child points at it.
@@ -98,11 +102,11 @@ function fallRows(k) {
   }
   return out(g);
 }
-// frost grown into the corners: all four when freezing, the two lower ones when cold
-function frostRows(k) {
-  const g = grid(PANE_W, PANE_H), n = k ? 5 : 7;
+// frost grown into the four corners, when freezing
+function frostRows() {
+  const g = grid(PANE_W, PANE_H), n = 7;
   for (let y = 0; y < PANE_H; y++) for (let x = 0; x < PANE_W; x++) {
-    const dx = Math.min(x, PANE_W - 1 - x), dy = k ? PANE_H - 1 - y : Math.min(y, PANE_H - 1 - y);
+    const dx = Math.min(x, PANE_W - 1 - x), dy = Math.min(y, PANE_H - 1 - y);
     if (dx + dy < n && (dx + dy < n - 4 || (x + y) % 2 === 0)) g[y][x] = "n";
   }
   return out(g);
@@ -112,7 +116,11 @@ const TWIG = [".......a", "..a...a.", "...a.a..", "....a...", "aa..a.a.", "..aaa
 
 // the calendar on its post: 22 × 28, 4 × 6 doors; frame n: n doors open
 const DOOR_ORDER = [9, 2, 20, 13, 7, 17, 0, 22, 11, 4, 15, 19, 5, 23, 1, 14, 8, 21, 3, 16, 10, 6, 18, 12];
-function calendarRows(open) {
+// Turned (its columns the other way round), the calendar's doors open in the
+// mirrored order. flipFor: turned or not, so that day d's door is in the half
+// on the child's side s (-1 left, 1 right).
+const flipFor = (d, s) => (DOOR_ORDER[d - 1] % 4 < 2) !== (s < 0);
+function calendarRows(open, flip = false) {
   const g = grid(22, 28), [P, H, V] = pen(g);
   P(10, 0, "o"); P(11, 0, "o"); // the nail, the string
   for (let i = 1; i < 4; i++) { P(10 - 2 * i, i, "Z"); P(11 - 2 * i, i, "Z"); P(10 + 2 * i, i, "Z"); P(11 + 2 * i, i, "Z"); }
@@ -121,7 +129,7 @@ function calendarRows(open) {
   for (const x of [5, 16]) { V(x, 25, 27, "W"); V(x + 1, 25, 27, "Z"); }
   const isOpen = new Set(DOOR_ORDER.slice(0, open));
   for (let i = 0; i < 24; i++) {
-    const x = 3 + (i % 4) * 4, y = 6 + Math.floor(i / 4) * 3;
+    const x = 3 + (flip ? 3 - (i % 4) : i % 4) * 4, y = 6 + Math.floor(i / 4) * 3;
     if (isOpen.has(i)) { P(x, y, "R"); P(x, y + 1, "D"); H(x + 1, x + 3, y, "E"); H(x + 1, x + 3, y + 1, "E"); P(x + 3, y, "I"); P(x + 3, y + 1, "I"); }
     else { H(x, x + 2, y, "R"); H(x, x + 2, y + 1, "D"); P(x + 2, y, "H"); }
   }
@@ -129,8 +137,9 @@ function calendarRows(open) {
 }
 
 // the people, facing right. Frames: walk 0-3, jump 4, stand 5, reach 6,
-// point 7, sitting on the heels 8.
-const F = { walk: 0, jump: 4, stand: 5, reach: 6, point: 7, sit: 8 };
+// point 7, sitting on the heels 8; the child also 9, the hands together at
+// the chest.
+const F = { walk: 0, jump: 4, stand: 5, reach: 6, point: 7, sit: 8, warm: 9 };
 const BIG = ["....aaaa....", "...aaaaaa...", "...aassss...", "...aasskss..", "...aassss...", ".....ss.....", "...UUVVUU...", "..UUUUUUUU..", "..UUUUUUUU..", "..sUUUUUUs..", "...UUUUUU...", "...UUUUUU...", "...TTTTTT..."];
 const BIG_LEGS = [
   ["...TT..TT...", "..TT....TT..", "..TT....TT..", ".TT......TT.", ".kk......kkk"],
@@ -159,6 +168,7 @@ const KID = [
   small(5, { 6: ".MMMMMMMs", 7: ".sMMMM..." }),
   small(5, { 5: "..MNNM..s", 6: ".MMMMMMM.", 7: ".sMMMM..." }),
   [".........", ".........", ".........", ...SMALL, "kkTTTTkk."],
+  small(5, { 6: ".MMMMss..", 7: ".MMMMMM.." }),
 ];
 const CHOC = ["ab", "aa"];
 const ART = {
@@ -168,9 +178,9 @@ const ART = {
   window: { frames: [frameRows()], pal: AD_PAL, ring: false },
   weather: { frames: Array.from({ length: 10 }, (_, k) => weatherRows(k)), pal: PANE_PAL, ring: false },
   fall: { frames: [0, 1, 2].map(fallRows), pal: PANE_PAL, ring: false },
-  frost: { frames: [frostRows(0), frostRows(1)], pal: PANE_PAL, ring: false },
+  frost: { frames: [frostRows()], pal: PANE_PAL, ring: false },
   leaf: { frames: [LEAF], pal: AD_PAL, ring: false }, twig: { frames: [TWIG], pal: AD_PAL, ring: false },
-  calendar: { frames: Array.from({ length: 25 }, (_, n) => calendarRows(n)), pal: AD_PAL },
+  calendar: { frames: Array.from({ length: 50 }, (_, k) => calendarRows(k % 25, k >= 25)), pal: AD_PAL }, // 25-49 turned
   choc: { frames: [CHOC], pal: AD_PAL },
 };
 const sprites = lazyArt(ART);
@@ -179,25 +189,24 @@ const sprites = lazyArt(ART);
 const sundayOf = (ctx) => 5 - (ctx.which >= 1 && ctx.which <= 4 ? ctx.which : 4);
 const decemberDay = (ctx) => (ctx.date && ctx.date.getMonth() === 11 ? ctx.date.getDate() : 0);
 // st: what the date has seen (lit: tonight's candle, door: today's door).
+// shown: what the table and the calendar standing in this window show
+// ({ lit, doors }), or null when they are new and fade in as a whole; on a
+// standing one nothing changes but by a hand.
 // n: the Sunday's number; lit: candles alight as the sequence starts; light:
 // the n-th is lit in it; doors: open as it starts; door: the child opens one.
-function plan(ctx, st = {}) {
+function plan(ctx, st = {}, shown = null) {
   const n = sundayOf(ctx), dec = decemberDay(ctx), small = smallHours(ctx), early = ctx.phase === "dawn" || (ctx.phase === "morning");
-  const before = Math.max(0, dec - 1);
-  return {
-    n, dec, scene: small && !st.lit ? "quiet" : "light",
-    lit: st.lit ? n : small ? 0 : n - 1,
-    light: !small && !st.lit,
-    doors: st.door ? dec : small || early ? before : dec,
-    door: early && !st.door && dec > 0,
-  };
+  const lit = Math.min(n, Math.max(st.lit ? n : n - 1, shown ? shown.lit : 0));
+  const doors = st.door ? dec : shown && shown.doors != null ? Math.min(dec, shown.doors) : small || early ? Math.max(0, dec - 1) : dec;
+  return { n, dec, scene: small ? "quiet" : "light", lit, light: lit < n, doors, door: !small && !st.door && dec > 0 && doors < dec };
 }
 // How tall candle i stands on Sunday n: one that has served more Sundays is shorter.
 const heightOf = (i, n) => 10 - 2 * Math.max(0, n - 1 - i);
-// Candle i (0 lit first) in box art px: the first nearest the grown-up, who
-// stands right of the table (m 1) or left of it (m -1).
+// Candle i (0 lit first) in box art px: the first farthest from the grown-up,
+// each new one nearer, so the match never passes a burning flame; the
+// grown-up stands right of the table (m 1) or left of it (m -1).
 const CANDLE_AT = [[29, 31], [22, 29], [14, 29], [7, 31]]; // [middle x, the row under it], from the right
-const candleAt = (i, m) => CANDLE_AT[m < 0 ? 3 - i : i];
+const candleAt = (i, m) => CANDLE_AT[m < 0 ? i : 3 - i];
 // The weather in the pane: the sky's frame, what is in it, what falls, the frost and the open leaf.
 function paneOf(ctx) {
   const sky = { night: 0, dawn: 1, morning: 2, afternoon: 3, dusk: 4 }[ctx.phase];
@@ -205,8 +214,8 @@ function paneOf(ctx) {
   return {
     sky: sky == null ? 3 : sky,
     over: f === "clear" ? (night ? 2 : 1) : { partly: 3, cloudy: 4, rain: 5, storm: 6, snow: 7, fog: 8, exceptional: 9 }[f] || 0,
-    fall: f === "rain" ? (windOf(ctx) >= 2 ? 1 : 0) : f === "storm" ? 1 : f === "snow" ? 2 : -1,
-    frost: ctx.band === "freezing" ? 0 : ctx.band === "cold" ? 1 : -1,
+    fall: f === "rain" ? 0 : f === "storm" ? 1 : f === "snow" ? 2 : -1,
+    frost: ctx.band === "freezing" ? 0 : -1,
     open: (ctx.band === "warm" || ctx.band === "hot") && f !== "rain" && f !== "storm" && f !== "snow",
     twig: f === "storm" || f === "exceptional" || windOf(ctx) >= 2,
   };
@@ -275,8 +284,15 @@ function paintTable(run, el, d) {
 }
 
 // ---- the things on the cards, made once a window
+const calFrame = (open, flip) => open + (flip ? 25 : 0);
+// Where the child stands beside a calendar on another card (box), the right
+// side first: its middle x, or null when neither side is on the card.
+function besideCal(box) {
+  const c = box.card, right = box.x + box.w + KW / 2 + 2, left = box.x - KW / 2 - 2;
+  return right + KW / 2 <= c.left + c.width ? right : left - KW / 2 >= c.left ? left : null;
+}
 const CARD_ROOM = 86, GROUP_W = 194;
-function things(run, H, P, side) {
+function things(run, H, P, side, flip) {
   if (propLive(H.table) && firstBox(H.table)) return true;
   if (H.table) DECOR.retire(H.table);
   if (H.cal) DECOR.retire(H.cal);
@@ -298,14 +314,14 @@ function things(run, H, P, side) {
     at = (start + (side > 0 ? 36 : 146)) / card.width;
     calAt = (start + (side > 0 ? 160 : 22)) / card.width;
   }
-  const data = { n: P.n, lit: P.lit, m: 1, pane: null, bright: false, fresh: null, el: card.el };
+  const data = { n: P.n, lit: P.lit, m: 1, pane: null, bright: false, fresh: null };
   H.table = run.decorate({
     id: "advent", zone: "centre-top", at, inset: 6, sink: 2, w: BOX_W, h: BOX_H, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut, data: { ...data, pane: H.pane },
     draw: (box) => paintTable(run, box.el, box.data),
   });
   const calSpec = (el, o) => ({
-    id: "calendar", zone: "centre-top", inset: 6, sink: 2, w: CAL_W, h: CAL_H, pick: onCardEl(el), grow: fadeIn, leave: fadeOut, data: { el, open: P.doors }, ...o,
-    draw: (box) => { box.el.innerHTML = frameHtml(sprites().calendar, box.data.open, -2, -2, { attrs: `data-doors="${box.data.open}"` }); },
+    id: "calendar", zone: "centre-top", inset: 6, sink: 2, w: CAL_W, h: CAL_H, pick: onCardEl(el), grow: fadeIn, leave: fadeOut, data: { open: P.doors, flip }, ...o,
+    draw: (box) => { box.el.innerHTML = frameHtml(sprites().calendar, calFrame(box.data.open, box.data.flip), -2, -2, { attrs: `data-doors="${box.data.open}"` }); },
   });
   if (calAt != null) H.cal = run.decorate(calSpec(card.el, { at: calAt, follow: H.table }));
   else {
@@ -338,7 +354,7 @@ async function goOut(X, a, p) {
 // The long match from the grown-up's hand to wick n, alight; there its flame
 // becomes the candle's in one step, so the flames go up by one and no more.
 async function lightCandle(X, parent, p) {
-  const { C, run, S, board } = X, d = board.data, i = d.n - 1;
+  const { C, S, board } = X, d = board.data, i = d.n - 1;
   C.pose(parent, F.reach, -p.s);
   await $(C.wait(300));
   const el = board.el();
@@ -371,21 +387,28 @@ async function openDoor(X, kid, face) {
   if (!box) return false;
   C.pose(kid, F.reach, face);
   await $(C.wait(700));
-  box.el.insertAdjacentHTML("beforeend", frameHtml(S.calendar, P.dec, -2, -2, { cls: "ad-door" }));
+  const flip = !!H.cal.data.flip, col = DOOR_ORDER[P.dec - 1] % 4;
+  box.el.insertAdjacentHTML("beforeend", frameHtml(S.calendar, calFrame(P.dec, flip), -2, -2, { cls: "ad-door", attrs: `data-door-col="${flip ? 3 - col : col}"` }));
   await $(C.move(box.el.lastElementChild, [{ opacity: 0 }, { opacity: 1 }], 700));
   H.cal.data.open = P.dec;
   DECOR.redraw(H.cal);
+  X.D.flip = flip; // the date's calendar keeps this picture
   diaryMark(X.D, "door");
   run.wear(kid.el, S.choc, Math.round(kid.w / 2) + 6, Math.round(kid.h * 0.55), "choc");
   await $(C.wait(900));
   return true;
 }
+// The small hours: the grown-up alone lights the candle, or once it is lit
+// sets a bow straight.
 async function quiet(X) {
-  const { C, S, at } = X, parent = actorOf(X, S.parent, "parent");
+  const { C, S, at, P } = X, parent = actorOf(X, S.parent, "parent");
   await enter(X, parent, at.parent);
   await $(C.wait(700));
-  C.pose(parent, F.reach, -at.parent.s); // a bow set straight
-  await $(C.wait(1400));
+  if (P.light) await $(lightCandle(X, parent, at.parent));
+  else {
+    C.pose(parent, F.reach, -at.parent.s); // a bow set straight
+    await $(C.wait(1400));
+  }
   C.pose(parent, F.stand, -at.parent.s);
   await $(C.wait(2600));
   nod(X.run, parent);
@@ -399,10 +422,13 @@ async function light(X) {
   await enter(X, parent, a);
   await enter(X, kid, k);
   await $(C.wait(700));
-  if (P.light) {
-    if (X.ctx.band === "freezing") { await $(C.hold([[kid, [F.reach, F.stand], -k.s]], 900, 220)); C.pose(kid, F.stand, -k.s); }
-    await $(lightCandle(X, parent, a));
-  } else {
+  if (X.ctx.band === "freezing") { // the child warms its hands at its chest
+    C.pose(kid, F.warm, -k.s);
+    await $(C.wait(1400));
+    C.pose(kid, F.stand, -k.s);
+  }
+  if (P.light) await $(lightCandle(X, parent, a));
+  else {
     C.pose(parent, F.sit, -a.s);
     C.pose(kid, F.sit, -k.s);
     await $(C.wait(2600));
@@ -429,8 +455,7 @@ async function calendarBeat(X, kid, k) {
     face = box.x + box.w / 2 > kid.x ? 1 : -1;
     if (Math.abs(box.x + box.w / 2 - kid.x) > box.w / 2 + 30) return true; // it is across the table: no walk through
   } else {
-    const c = box.card, right = box.x + box.w + KW / 2 + 2, left = box.x - KW / 2 - 2;
-    const x = right + KW / 2 <= c.left + c.width ? right : left - KW / 2 >= c.left ? left : null;
+    const x = besideCal(box);
     if (x == null) return true;
     face = x > box.x ? -1 : 1;
     await $(C.jump(kid, x, box.y + box.h - 2, 40));
@@ -448,20 +473,34 @@ async function advent(run, ctx) {
   const S = sprites(), H = run.ad || (run.ad = { seq: 0, table: null, cal: null, pane: null });
   const D = diaryOf(run, "adDate"), side = H.seq++ % 2 ? -1 : 1;
   if (!(await run.settle(1500))) return;
-  const P = plan(ctx, D.st), look = LOOKS.of(ctx, { indoor: true }), bright = lampsLit(ctx);
+  // what the table and the calendar standing in this window show
+  const old = H.table && propLive(H.table) && H.table.data;
+  const shown = old && old.n === sundayOf(ctx) ? { lit: old.lit, doors: H.cal && propLive(H.cal) ? H.cal.data.open : null } : null;
+  const P = plan(ctx, D.st, shown), look = LOOKS.of(ctx, { indoor: true }), bright = lampsLit(ctx);
   H.pane = paneOf(ctx);
   const X = { run, ctx, S, H, P, D, look };
   let legs = null;
-  if (things(run, H, P, side)) {
+  if (things(run, H, P, side, !!D.flip)) {
     const l = propLeg(run, H.table, CARD_ROOM - 30), box = l && l.box;
     if (box) {
       const c = box.card, card = { l: c.l, r: c.r, el: c.el };
       const cb = H.cal && firstBox(H.cal), cal = cb && cb.card.el === c.el ? { x: cb.x, w: cb.w } : null;
-      const at = places(box, card, cal, side);
+      const d = H.table.data;
+      // the candles' order is settled with the side the grown-up stands on,
+      // and the grown-up keeps to that side for the window
+      const at = places(box, card, cal, d.settled ? d.m : side);
       if (at) {
-        const d = H.table.data;
-        // the candles' order is settled with the side the grown-up stands on
         if (!d.settled) Object.assign(d, { m: at.parent.s, settled: true });
+        // pushed to the other side (the card changed): no match over the flames
+        if (at.parent.s !== d.m) X.P = { ...P, light: false };
+        // a calendar new in this window, before it is seen: turned so that
+        // the day's door is on the side the child will stand at
+        if (cb && !H.cal.data.turned) {
+          H.cal.data.turned = true;
+          const mid = cb.x + cb.w / 2, bx = cal ? (Math.abs(mid - at.kid.x) <= cb.w / 2 + 30 ? at.kid.x : null) : besideCal(cb);
+          const flip = !D.st.door && P.dec > 0 && bx != null ? flipFor(P.dec, bx < mid ? -1 : 1) : !!D.flip;
+          if (flip !== !!H.cal.data.flip) { H.cal.data.flip = flip; DECOR.redraw(H.cal); }
+        }
         Object.assign(d, { n: P.n, lit: P.lit, pane: H.pane, bright });
         DECOR.redraw(H.table);
         if (H.cal && H.cal.data.open !== P.doors) { H.cal.data.open = P.doors; DECOR.redraw(H.cal); }
@@ -517,5 +556,5 @@ defineSeason({
     actor: { name: "the grown-up", select: '[data-sf-actor="parent"]' },
     decor: { name: "the table at the window", id: "advent", min: 1 },
   },
-  internals: { ART, F, HEIGHTS, DOOR_ORDER, plan, paneOf, places, entryOf, heightOf, candleAt, flamePos, sundayOf, decemberDay, calendarRows },
+  internals: { ART, F, HEIGHTS, DOOR_ORDER, flipFor, plan, paneOf, places, entryOf, heightOf, candleAt, flamePos, sundayOf, decemberDay, calendarRows },
 });

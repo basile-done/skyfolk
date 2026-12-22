@@ -8,16 +8,15 @@
     { "match": { "part": "day", "which": 1 }, "title": "The fourth Sunday of Advent: four candles", "phases": { "small": "quiet", "dawn": "light", "morning": "light", "afternoon": "light", "dusk": "light", "night": "light" } }
   ],
   "scenes": {
-    "quiet": "Before dawn the Advent wreath stands on the table at the window with no candle alight. A grown-up comes by, sets a bow straight and goes again, a quiet beat of the show's own.",
-    "light": "A grown-up lights one more candle on the wreath of fir with a long match while a child watches: one flame on the first Sunday, two on the second, three on the third, four on the last. The order here is the show's own: the first candle stands nearest the grown-up, then the next in the row, and a candle that has burned on more Sundays is shorter. At dawn and in the morning in December the child then opens a little door in the calendar; later that door already stands open."
+    "quiet": "Before dawn a grown-up comes to the Advent wreath on the table at the window alone, lights one more candle with a long match beside those of the Sundays before and goes again; once it is lit, the grown-up only sets a bow straight. A quiet beat of the show's own.",
+    "light": "A grown-up lights one more candle on the wreath of fir with a long match while a child watches: one flame on the first Sunday, two on the second, three on the third, four on the last. The order here is the show's own: the first candle stands farthest from the grown-up, each new one nearer, and a candle that has burned on more Sundays is shorter. At dawn and in the morning in December the child then opens a little door in the calendar; later that door already stands open."
   },
   "weather": {
     "rain": "Rain runs down the window pane; indoors the candle flames stay as they are.",
     "storm": "A dark sky and a bare twig bending outside the window; the flames indoors stay still.",
     "snow": "Snow falls past the window and lies outside it; the wreath and its flames are indoors.",
     "fog": "The window pane turns grey with fog.",
-    "freezing": "Frost grows in the corners of the pane, and the child warms its hands before watching.",
-    "cold": "A little frost shows at the foot of the pane.",
+    "freezing": "Frost grows in the corners of the pane, and the child holds its hands together at its chest to warm them.",
     "warm": "One leaf of the window stands open.",
     "hot": "A window leaf stands open and the two feel the heat; the flames stay the same."
   },
@@ -25,6 +24,7 @@
     { "publisher": "Wikipedia (German)", "title": "Adventskranz", "url": "https://de.wikipedia.org/wiki/Adventskranz" },
     { "publisher": "Wikipedia (German)", "title": "Advent", "url": "https://de.wikipedia.org/wiki/Advent" },
     { "publisher": "Wikipedia (German)", "title": "Adventskalender", "url": "https://de.wikipedia.org/wiki/Adventskalender" },
-    { "publisher": "evangelisch.de", "title": "Der Adventskranz wurde vor den Toren Hamburgs erfunden", "url": "https://www.evangelisch.de/inhalte/97067/23-11-2009" }
+    { "publisher": "evangelisch.de", "title": "Der Adventskranz wurde vor den Toren Hamburgs erfunden", "url": "https://www.evangelisch.de/inhalte/97067/23-11-2009" },
+    { "publisher": "Planet Wissen (WDR/SWR/ARD-alpha)", "title": "Weihnachtsbräuche: Advent", "url": "https://www.planet-wissen.de/kultur/brauchtum/weihnachtsbraeuche/weihnachtsbraeuche-advent-100.html" }
   ]
 }

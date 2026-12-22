@@ -52,8 +52,7 @@ describe("the count of flames", () => {
         assert.equal(p.n, n, at);
         assert.ok(p.lit <= n && after <= n, at);
         if (p.light) assert.equal(after - p.lit, 1, `${at}: one more`);
-        const small = phase === "night" && rising;
-        assert.equal(after, small && !st.lit ? 0 : n, at);
+        assert.equal(after, n, at);
         if (st.lit) assert.equal(p.light, false, `${at}: not lit again`);
       }
     });
@@ -63,9 +62,41 @@ describe("the count of flames", () => {
     assert.deepEqual([0, 1, 2, 3].map((i) => I.heightOf(i, 4)), [4, 6, 8, 10]);
     assert.ok(I.HEIGHTS.includes(I.heightOf(0, 4)));
   });
-  test("the first candle stands nearest the grown-up, on either side", () => {
-    assert.ok(I.candleAt(0, 1)[0] > I.candleAt(3, 1)[0]);
-    assert.ok(I.candleAt(0, -1)[0] < I.candleAt(3, -1)[0]);
+  test("on a table already standing, pass after pass through the day (a lighting halted or not): the flames change only by the one lit, one at a time", () => {
+    for (const y of Object.keys(SUNDAYS)) for (let k = 0; k < 4; k++) for (let done = 0; done <= CELLS.length; done++) {
+      const st = {};
+      let shown = null;
+      CELLS.forEach(([phase, rising], j) => {
+        const p = I.plan(ctxFor(+y, k, phase, rising), st, shown), at = `${y} ${k + 1} ${phase} ${rising} from ${done}`;
+        if (shown) assert.equal(p.lit, shown.lit, `${at}: as it stands`);
+        assert.ok(p.lit >= k && p.lit <= k + 1, at);
+        let end = p.lit;
+        if (p.light && j >= done) { end = p.lit + 1; st.lit = true; }
+        assert.ok(end <= k + 1, at);
+        if (p.door && j >= done) st.door = true;
+        if (shown && shown.doors != null) assert.equal(p.doors, shown.doors, `${at}: the doors as they stand`);
+        shown = { lit: end, doors: p.door && j >= done ? p.dec : p.doors };
+      });
+    }
+  });
+  test("tonight's candle stands nearest the grown-up, on either side; the match never passes a burning flame", () => {
+    assert.ok(I.candleAt(3, 1)[0] > I.candleAt(0, 1)[0]);
+    assert.ok(I.candleAt(3, -1)[0] < I.candleAt(0, -1)[0]);
+    // the hand: 12 px in from the grown-up's middle, 4 px off the table (72 wide), about 61 px down the box
+    const inFlame = (x, y, f) => x >= f.x && x < f.x + 10 && y >= f.y && y < f.y + 12;
+    for (const m of [1, -1]) for (let n = 2; n <= 4; n++) for (let hy = 54; hy <= 66; hy += 2) {
+      const hx = m > 0 ? 72 + 4 + 14 - 12 : -4 - 14 + 12, t = I.flamePos(n - 1, n, m), lit = [];
+      for (let i = 0; i < n - 1; i++) lit.push(I.flamePos(i, n, m));
+      for (let u = 0; u <= 1.0001; u += 0.02) {
+        const at = `m ${m} n ${n} hy ${hy} u ${u.toFixed(2)}`;
+        // a point of the stick, and the match flame's box where it is then
+        const sx = hx + (t.wx - hx) * u, sy = hy + (t.wy - hy) * u, fx = t.x + (hx - t.wx) * (1 - u), fy = t.y + (hy - t.wy) * (1 - u);
+        for (const f of lit) {
+          if (u < 1) assert.ok(!inFlame(sx, sy, f), `${at}: the stick`);
+          assert.ok(fx + 10 <= f.x || fx >= f.x + 10 || fy + 12 <= f.y || fy >= f.y + 12, `${at}: the match flame`);
+        }
+      }
+    }
   });
 });
 
@@ -74,7 +105,7 @@ describe("the calendar and the time of day", () => {
     everySunday((ctx) => {
       const p = I.plan(ctx), dec = ctx.date.getMonth() === 11 ? ctx.date.getDate() : 0;
       const early = ctx.phase === "dawn" || ctx.phase === "morning";
-      assert.equal(p.door, early && dec > 0);
+      assert.equal(p.door, early && dec > 0, "a door opens");
       assert.equal(p.doors, ctx.phase === "night" && ctx.rising || early ? Math.max(0, dec - 1) : dec);
     });
     for (let k = 0; k < 6; k++) {
@@ -92,10 +123,32 @@ describe("the calendar and the time of day", () => {
   test("the small hours are quiet, every other time the lighting scene", () => {
     everySunday((ctx) => assert.equal(I.plan(ctx).scene, ctx.phase === "night" && ctx.rising ? "quiet" : "light"));
   });
-  test("each picture of the calendar has its number of doors open", () => {
-    const shut = I.calendarRows(0).join("").split("R").length;
-    for (let n = 1; n <= 24; n++) assert.ok(I.calendarRows(n).join("").split("R").length < shut, `${n}`);
+  // the open doors of a picture, as [row, column] in the grid of 6 × 4
+  const openOf = (n, flip) => {
+    const g = I.calendarRows(n, flip), list = [];
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) if (g[6 + r * 3][3 + c * 4 + 1] === "E") list.push(`${r},${c}`);
+    return list;
+  };
+  test("each picture of the calendar, turned or not, has exactly its number of doors open, and the doors of the one before", () => {
+    for (const flip of [false, true]) {
+      let before = [];
+      for (let n = 0; n <= 24; n++) {
+        const now = openOf(n, flip);
+        assert.equal(now.length, n, `${n} ${flip}`);
+        assert.ok(before.every((i) => now.includes(i)), `${n} ${flip}`);
+        before = now;
+      }
+    }
     assert.equal(new Set(I.DOOR_ORDER).size, 24);
+    assert.equal(I.ART.calendar.frames.length, 50);
+  });
+  test("the day's door is in the half of the calendar on the child's side, left or right", () => {
+    for (let d = 1; d <= 24; d++) for (const side of [-1, 1]) {
+      const flip = I.flipFor(d, side), was = openOf(d - 1, flip), fresh = openOf(d, flip).filter((k) => !was.includes(k));
+      assert.equal(fresh.length, 1, `${d} ${side}`);
+      const mid = 3 + +fresh[0].split(",")[1] * 4 + 1.5; // its middle in the 22 px wide picture
+      assert.ok(side < 0 ? mid < 11 : mid > 11, `${d} ${side}`);
+    }
   });
 });
 
@@ -139,10 +192,11 @@ describe("where the two stand", () => {
 
 describe("the window pane", () => {
   const P = (family, extra = {}) => I.paneOf({ family, condition: family, band: "mild", phase: "morning", rising: true, ...extra });
-  test("the weather shows in the pane: rain and snow fall, fog greys it, frost in a frost, the leaf open in the heat", () => {
+  test("the weather shows in the pane: rain and snow fall, fog greys it, frost only in a frost, the leaf open in the heat", () => {
     assert.deepEqual([P("rain").fall, P("snow").fall, P("clear").fall, P("storm").fall], [0, 2, -1, 1]);
     assert.equal(P("fog").over, 8);
     assert.equal(P("clear", { band: "freezing" }).frost, 0);
+    for (const band of ["cold", "cool", "mild", "warm", "hot"]) assert.equal(P("rain", { band }).frost, -1, band);
     assert.equal(P("clear", { band: "hot" }).open, true);
     assert.equal(P("rain", { band: "hot" }).open, false);
     assert.equal(P("storm").twig, true);

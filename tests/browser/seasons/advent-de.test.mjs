@@ -1,7 +1,8 @@
 // Advent on the mock dashboard: the table at the window and the calendar on
 // a card; the lit flames counted on the first and the fourth Sunday (never
 // more than the Sunday's number, one more at one moment); the calendar's
-// door; the quiet small hours; rain only in the pane; nobody on a thing or
+// door, opened from the side it is on; the grown-up alone in the small hours;
+// rain only in the pane, and no frost above freezing; nobody on a thing or
 // on another; without cards at the bottom of the screen.
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
@@ -21,7 +22,7 @@ const install = (p) => p.evaluate(() => {
   const visible = (e) => { for (let n = e; n && n.nodeType === 1; n = n.parentElement) if (+getComputedStyle(n).opacity < 0.5) return false; return true; };
   const tables = () => [...T.decor("advent"), ...document.querySelectorAll("#skyfolk-show [data-ad-table]")];
   const actors = (n) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${n}"]`)].filter(visible);
-  const W = (window.__w = { flames: [], doors: [], kid: 0, parent: 0, hits: [], match: false, max: 0, feet: [] });
+  const W = (window.__w = { flames: [], doors: [], kid: 0, parent: 0, hits: [], match: false, max: 0, feet: [], opening: null });
   const tick = () => {
     const t = tables()[tables().length - 1];
     if (t) {
@@ -34,6 +35,12 @@ const install = (p) => p.evaluate(() => {
     const img = c.length && c[c.length - 1].querySelectorAll("[data-doors]");
     if (img && img.length) { const d = +img[img.length - 1].dataset.doors; if (W.doors[W.doors.length - 1] !== d) W.doors.push(d); }
     const P = actors("parent"), K = actors("kid");
+    // where the child and the calendar are as a door opens
+    const door = c.length && c[c.length - 1].querySelector("[data-door-col]");
+    if (!W.opening && door && K.length) {
+      const a = box(K[0]), b = box(c[c.length - 1]);
+      W.opening = { kid: [a.left, a.right], cal: [b.left, b.right], col: +door.dataset.doorCol };
+    }
     W.parent = Math.max(W.parent, P.length);
     W.kid = Math.max(W.kid, K.length);
     const things = [...P, ...K, ...tables(), ...c];
@@ -57,7 +64,7 @@ const lit = async (p, n) => {
 };
 
 describe("Advent", () => {
-  h.test("the first Sunday: no flame, then one, and never two; the grown-up and the child; the day's door opens", async (p) => {
+  h.test("the first Sunday: no flame, then one, and never two; the grown-up and the child; the day's door opens, the child beside its half", async (p) => {
     await install(p);
     await lit(p, 1);
     await until(p, () => window.__w.doors[window.__w.doors.length - 1] === 3, null, 30000);
@@ -65,6 +72,13 @@ describe("Advent", () => {
     assert.deepEqual(w.flames, [0, 1]);
     assert.equal(w.max, 1);
     assert.deepEqual(w.doors, [2, 3]);
+    // the new door is in the calendar's half on the child's side, within reach
+    const o = w.opening;
+    assert.ok(o, "seen as it opens");
+    const mid = (o.cal[0] + o.cal[1]) / 2, at = o.cal[0] + (3 + o.col * 4 + 1.5) * 2 - 2;
+    const left = o.kid[1] <= mid;
+    assert.ok(left ? at < mid : at > mid, JSON.stringify(o));
+    assert.ok(Math.abs((left ? o.kid[1] : o.kid[0]) - at) < 30, JSON.stringify(o));
     assert.deepEqual([w.parent, w.kid], [1, 1]);
     assert.deepEqual(w.hits, []);
   }, { mode: "window", cfg: cfg("2028-12-03", DAWN), timeout: 120000 });
@@ -87,12 +101,13 @@ describe("Advent", () => {
     assert.deepEqual((await W(p)).hits, []);
   }, { mode: "window", viewport: PHONE, cfg: cfg("2027-12-05", DAWN), timeout: 120000 });
 
-  h.test("the small hours: no flame, no child; the grown-up alone", async (p) => {
+  h.test("the small hours: one flame, then two; no child, the grown-up alone lights the candle", async (p) => {
     await install(p);
-    await until(p, () => window.__w.parent === 1, null, 30000);
-    await p.waitForTimeout(8000);
+    await lit(p, 2);
     const w = await W(p);
-    assert.equal(w.max, 0);
+    assert.deepEqual(w.flames, [1, 2]);
+    assert.equal(w.max, 2);
+    assert.equal(w.parent, 1);
     assert.equal(w.kid, 0);
     assert.deepEqual(w.doors, [4]);
   }, { mode: "window", cfg: cfg("2027-12-05", SMALL), timeout: 90000 });
@@ -104,11 +119,12 @@ describe("Advent", () => {
     assert.deepEqual((await W(p)).doors, [0]);
   }, { mode: "window", cfg: cfg("2027-11-28", DAWN), timeout: 120000 });
 
-  h.test("rain: drops in the pane, no umbrella on the two, the flames as ever", async (p) => {
+  h.test("rain at 7 °C: drops in the pane and no frost, no umbrella on the two, the flames as ever", async (p) => {
     await install(p);
     await until(p, () => !!document.querySelector("[data-fall='0']") || T.decor("advent").some((b) => b.querySelector("[data-fall='0']")), null, 30000);
     await lit(p, 3);
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-look="umbrella"]').length), 0);
+    assert.equal(await p.evaluate(() => !!document.querySelector("[data-frost]") || T.decor("advent").some((b) => b.querySelector("[data-frost]"))), false);
     assert.equal((await W(p)).max, 3);
   }, { mode: "window", cfg: cfg("2027-12-12", { ...DAWN, condition: "rainy" }), timeout: 120000 });
 
