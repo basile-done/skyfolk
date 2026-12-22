@@ -411,8 +411,9 @@ function drawHome(box) {
   const S = sprites(), D = box.data, s = D.s, L = D.place.L, x0 = box.w - L.w, y = (sp) => box.h - sp.h;
   const small = tableIsSmall(s.table), top = small ? S.server : S.table, f = small ? serverOf(s.table) : frameOf(s.table);
   const snow = s.door && (box.ctx || {}).family === "snow";
-  // the lamp's glow behind it; without the lamp, the lit room in the doorway
-  const glow = !s.lit ? "" : steadyGlowHtml(64, x0 + (s.lamp ? L.lamp + S.lamp.w / 2 : L.doorway), box.h - (s.lamp ? S.lamp.h - 14 : 46), { opacity: 0.85, attrs: "data-lamp-glow" });
+  // the lamp's glow behind it, falling from the shade and never above the box
+  // (it may stand right under the keep-clear line); without the lamp, the lit room in the doorway
+  const glow = !s.lit ? "" : steadyGlowHtml(52, x0 + (s.lamp ? L.lamp + S.lamp.w / 2 : L.doorway), box.h - (s.lamp ? S.lamp.h - 26 : 46), { opacity: 0.85, attrs: "data-lamp-glow" });
   box.el.innerHTML = (s.lamp ? glow : "")
     + (s.door ? frameHtml(S.door, s.f, x0 + L.door, y(S.door), { attrs: `data-door="${s.f}"` }) + (!s.lamp && s.f ? glow : "") : "")
     + (snow ? frameHtml(S.doorSnow, 0, x0 + L.door, y(S.door), { attrs: "data-snow" }) : "")
