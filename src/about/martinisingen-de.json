@@ -1,0 +1,35 @@
+{
+  "id": "martinisingen-de",
+  "summary": "Martinisingen is the lantern evening of Germany's Protestant north, held on 10 November, Martin Luther's birthday. Children go from door to door at dusk with lanterns, sing, and are given sweets, biscuits or fruit.",
+  "days": [
+    {
+      "match": {},
+      "title": "10 November: lantern singing at the doors",
+      "phases": {
+        "small": "sleep",
+        "dawn": null,
+        "morning": null,
+        "afternoon": null,
+        "dusk": "doors",
+        "night": "doors"
+      }
+    }
+  ],
+  "scenes": {
+    "sleep": "A dark doorway with a beet lantern on its step, not yet lit, and a cat asleep beside it. Lanterns were once hollowed from beets. The cat and this quiet hour are the show's own.",
+    "doors": "Three children with glowing lanterns, one of them a beet with a friendly face, sing at a lit doorway, and a hand passes sweets, biscuits, apples and nuts into their bags. In wind they hold a hand round their lanterns. Then they go on to the next door. Nuts and apples were the old gifts. Where the cards give no room, the doorway stands at the bottom of the screen."
+  },
+  "weather": {
+    "rain": "In rain the children walk under umbrellas with their lanterns held close. This is the show's own.",
+    "storm": "In a storm the visit is quick. This is the show's own.",
+    "snow": "Snow settles on heads and gables. This is the show's own.",
+    "fog": "In fog the lanterns have a wider halo. This is the show's own.",
+    "freezing": "In frost the children's breath shows, and one may slip. This is the show's own.",
+    "hot": "In heat the children sweat a little and the doors stand ajar. This is the show's own."
+  },
+  "sources": [
+    { "publisher": "Wikipedia (German)", "title": "Martinisingen", "url": "https://de.wikipedia.org/wiki/Martinisingen" },
+    { "publisher": "leinetal24", "url": "https://www.leinetal24.de/verbraucher/martinssingen-2026-an-welchem-tag-geht-man-von-tuer-zu-tuer-zr-94582122.html" },
+    { "publisher": "Landeshauptstadt Hannover", "title": "Warum und wie Hannover den Martinstag feiert", "url": "https://www.hannover.de/Service/Presse-Medien/Hannover.de/Aktuelles/Gut-zu-wissen/Glossar-Feste-und-Feiertage/Warum-und-wie-Hannover-den-Martinstag-feiert" }
+  ]
+}
