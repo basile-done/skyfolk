@@ -16,16 +16,16 @@
     }
   ],
   "scenes": {
-    "rest": "A grill stands cold with its lid closed, and a parent walks by with a lantern. This quiet moment before the day is the show's own.",
-    "setup": "A parent brings the cloth and lays it on the table. Setting out early in the morning is the show's own quiet scene.",
-    "graves": "A grandmother, a parent and a child come to two plain stones and stand while she tells them stories, then go. Many families visit the graves of their forebears on Juneteenth and tell their stories.",
-    "cookout": "The family sits at a table with strawberries, a red velvet cake and a jug of red hibiscus tea, beside a grill, a neighbour brings a dish and a child plays ball. Barbecue is the centre of the meal and red food belongs on the table: the red stands for the blood shed by enslaved people and for their resilience. Baseball has been part of the day since its early times.",
-    "reading": "One of the family reads aloud from a sheet of paper while the others listen, with the red table close by. On Juneteenth the Emancipation Proclamation is read aloud, and songs and works by African American writers follow; the show does not act out their words.",
-    "lamps": "Lamps hang over the table where the family sits, and far off there is a small festival in a park. Towns hold Juneteenth parades and festivals, most often in a park; the lamps are the show's own."
+    "rest": "A round grill stands cold with its lid closed, and a parent comes by with a lantern. This quiet moment before the day is the show's own.",
+    "setup": "A parent lays the cloth on the bare table, then comes again with glasses and with a bowl, and smooths the cloth. Setting out early in the morning is the show's own quiet scene.",
+    "graves": "A grandmother, a parent and a child come up beside two plain stones; they stand while she tells, then go back the way they came. Many families visit the graves of their forebears on Juneteenth and tell their stories.",
+    "cookout": "Two elders sit at a table with strawberries, a red velvet cake and a jug of red hibiscus tea; beside a closed grill the cook sees to a platter of barbecued meat, a neighbour brings a dish and a child plays ball. Barbecue is the centre of the meal and red food belongs on the table: the red stands for the blood shed by enslaved people and for their resilience. Baseball has been part of the day since its early times.",
+    "reading": "One of the family reads aloud from a sheet of paper while a grandmother and a child listen, with the red table close by. On Juneteenth the Emancipation Proclamation is read aloud, and so are works by African American writers; songs are sung too. The show does not act out their words.",
+    "lamps": "Lamps hang over the table where two elders still sit, a neighbour comes by, and far off there is a small festival in a park. Towns hold Juneteenth parades and festivals, most often in a park; the lamps and the late visit are the show's own."
   },
   "weather": {
-    "rain": "In rain clear covers go over the food, the people at the table and on the cards hold umbrellas, and the ball game is left out.",
-    "storm": "In a storm the food is covered, people hold umbrellas and the ball game is left out.",
+    "rain": "In rain clear covers go over the food, the people stand and sit under umbrellas, and the ball game is left out.",
+    "storm": "In a storm the food is covered, the tablecloth flutters, people are under umbrellas and the ball game is left out.",
     "snow": "In snow the food is covered, snow settles on heads and things, and there is no ball game.",
     "fog": "In fog the lamps over the table are lit in the afternoon too.",
     "hot": "In the heat the people sweat.",

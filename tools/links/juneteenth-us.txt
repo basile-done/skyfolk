@@ -1,9 +1,9 @@
-Afternoon: the red table and the grill, the neighbour with a dish, the ball game | juneteenth-us:day,sunny,afternoon,27
+Afternoon: the red table and the grill with its platter of meat, the neighbour with a dish, the ball game | juneteenth-us:day,sunny,afternoon,27
 Morning: grandmother, parent and child at the two stones | juneteenth-us:day,sunny,morning,22
 Dusk: one reads from a sheet of paper, the red table by | juneteenth-us:day,clear-night,dusk,22
-Night: lamps over the table, the park festival far off | juneteenth-us:day,clear-night,night,rising:0,21
+Night: lamps over the table, a neighbour comes by, the park festival far off | juneteenth-us:day,clear-night,night,rising:0,21
 Small hours: the cold grill, a parent with a lantern | juneteenth-us:day,clear-night,night,rising,17
-Dawn: a parent brings the cloth to the table | juneteenth-us:day,sunny,dawn,16
+Dawn: a parent lays the cloth, then brings glasses and a bowl; what is laid stays | juneteenth-us:day,sunny,dawn,16
 Afternoon, rain: covers on the food, umbrellas in hand, no ball game | juneteenth-us:day,rainy,afternoon,18
 Dusk, rain: the reading under umbrellas | juneteenth-us:day,rainy,dusk,17
 Morning, rain: umbrellas at the stones | juneteenth-us:day,pouring,morning,16
