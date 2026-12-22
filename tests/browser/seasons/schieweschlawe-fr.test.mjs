@@ -1,8 +1,10 @@
-// Le Schieweschlawe on the mock dashboard: the small-hours watch, one disc at
-// a time and never brighter, through open air only (never over text, a
-// control, another card, a decoration or a figure), faded out on a scroll,
-// figures clear of the fire and of each other, no cards and phone width
-// along the bottom edge.
+// Le Schieweschlawe on the mock dashboard: the small-hours watch, the discs
+// lit by a fade, one disc at a time and never brighter, its halo coming up
+// as it leaves the rod; through open air where the dashboard has it (never
+// over text, a control, another card or a figure), and on the demo, which
+// has none, still struck and flown, never over a figure; faded out on a
+// scroll, figures clear of the fire and of each other, no cards and phone
+// width along the bottom edge.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE, snap } from "../lib/browser.mjs";
@@ -21,7 +23,7 @@ const install = (p) => p.evaluate(() => {
   window.__discs = () => [...document.querySelectorAll('[data-sw="disc"]')];
   window.__rect = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
   window.__fire = () => T.decor("fire")[0]?.querySelector(".ember-f") || document.querySelector('[data-sw="fire"]');
-  window.__log = { plays: 0, most: 0, rose: 0, seen: 0, cut: 0, over: [], near: [], touch: [] };
+  window.__log = { plays: 0, most: 0, rose: 0, seen: 0, cut: 0, whirl: 0, heatMid: 0, bare: 0, halo0: 0, over: [], hit: [], near: [], touch: [] };
   // what the disc must never meet: text and controls anywhere but the strip and the show, every card's body
   const ours = (n) => n.closest && n.closest("#skyfolk-show, #skyfolk-decor, #skyfolk-layer");
   const range = document.createRange(), drawn = [], cards = [];
@@ -35,23 +37,32 @@ const install = (p) => p.evaluate(() => {
     if (e.localName === "ha-card") { const q = e.getBoundingClientRect(); if (q.width > 1) cards.push(q); }
   }
   const meets = (a, q) => a.left < q.right && a.right > q.left && a.top < q.bottom && a.bottom > q.top;
-  let last = null, lastOp = 1, lastT = null;
+  let last = null, lastOp = 1, lastT = null, lastW = null;
   const tick = () => {
     const d = __discs();
     __log.most = Math.max(__log.most, d.length);
     if (last && !last.isConnected && lastOp > 0.25) __log.cut++;
     if (d[0]) {
       const op = +getComputedStyle(d[0]).opacity;
-      if (d[0] !== last) { last = d[0]; lastOp = op; __log.seen++; }
+      const halo = d[0].firstElementChild, ho = +getComputedStyle(halo).opacity;
+      if (d[0] !== last) { last = d[0]; lastOp = op; __log.seen++; __log.halo0 = Math.max(__log.halo0, ho); }
       if (op > lastOp + 0.001) __log.rose++;
       lastOp = op;
-      // its halo as seen (the outer quarter is clear)
-      const r = d[0].firstElementChild.getBoundingClientRect(), k = r.width * 0.14, a = { left: r.left + k, right: r.right - k, top: r.top + k, bottom: r.bottom - k };
+      // its halo as seen (the outer quarter is clear), the disc alone while the halo is faint
+      const r = (ho >= 0.3 ? halo : d[0].lastElementChild).getBoundingClientRect(), k = ho >= 0.3 ? r.width * 0.14 : 0, a = { left: r.left + k, right: r.right - k, top: r.top + k, bottom: r.bottom - k };
       if (op > 0.02) {
         for (const x of drawn) if (meets(a, x.q)) __log.over.push(x.what);
         for (const q of cards) if (a.left < q.right && a.right > q.left && a.top < q.bottom && a.bottom > q.top + 1) __log.over.push("a card");
-        for (const f of __seen()) if (meets(a, f.getBoundingClientRect())) __log.over.push(f.dataset.sfActor);
+        for (const f of __seen()) if (meets(a, f.getBoundingClientRect())) __log.hit.push(f.dataset.sfActor);
       }
+    }
+    const w = document.querySelector('#skyfolk-show [data-look="whirl"]');
+    if (w && w !== lastW) { lastW = w; __log.whirl++; }
+    // a disc takes its glow by a fade, over the cold one, which stays till then
+    for (const img of document.querySelectorAll('#skyfolk-show img[data-sw="hot"]')) {
+      const o = +getComputedStyle(img).opacity;
+      if (o > 0.05 && o < 0.95) __log.heatMid++;
+      if (o < 0.98 && ![...img.parentNode.querySelectorAll('img[data-look="rod"]')].some((c) => c !== img)) __log.bare++;
     }
     const th = document.querySelector('[data-sf-actor="thrower"]');
     if (th && th !== lastT) { lastT = th; __log.plays++; }
@@ -69,20 +80,23 @@ const install = (p) => p.evaluate(() => {
   requestAnimationFrame(tick);
 });
 const log = (p) => p.evaluate(() => __log);
-const assertStage = (l, flies = true) => {
-  if (flies) assert.equal(l.most, 1, "exactly one disc at a time");
-  else assert.ok(l.most <= 1, "never two discs at a time");
+const assertStage = (l, open = true) => {
+  assert.equal(l.most, 1, "exactly one disc at a time");
   assert.equal(l.rose, 0, "the disc never brightens");
   assert.equal(l.cut, 0, "a disc is never taken away lit");
-  assert.deepEqual([...new Set(l.over)], [], "the disc meets nothing drawn");
+  assert.ok(l.halo0 < 0.3, `the halo comes up as the disc leaves the rod (${l.halo0})`);
+  assert.equal(l.bare, 0, "the cold disc stays until the glowing one is fully there");
+  if (open) assert.deepEqual([...new Set(l.over)], [], "the disc meets nothing drawn");
+  assert.deepEqual([...new Set(l.hit)], [], "the disc never passes over a figure");
   assert.deepEqual([...new Set(l.near)], [], "figures keep clear of the fire");
   assert.deepEqual([...new Set(l.touch)], [], "figures keep apart");
 };
 
 describe("schieweschlawe-fr", () => {
-  h.test("the evening, cards with open sky: fire, three figures and one disc at a time through open air, never brighter", async (p) => {
+  h.test("the evening, cards with open sky: fire, three figures, the discs lit by a fade and one disc at a time through open air, never brighter", async (p) => {
     await install(p);
     await until(p, () => T.decor("fire").length === 1 && __seen("thrower").length && __seen("heater").length && __seen("child").length, null, 40000);
+    await until(p, () => __log.heatMid > 0, null, 40000);
     await until(p, () => __discs().length === 1, null, 40000);
     await until(p, () => !__discs().length, null, 20000);
     await until(p, () => __log.seen >= 2, null, 60000);
@@ -109,12 +123,19 @@ describe("schieweschlawe-fr", () => {
     assertStage(l);
   }, { cfg: cfg("night", "clear-night", { rising: false }), query: AIRY });
 
-  h.test("the demo dashboard, no open sky: the disc never meets text, a control, another card or a figure", async (p) => {
-    await install(p);
-    await until(p, () => T.decor("fire").length === 1 && __seen("thrower").length, null, 40000);
-    await until(p, () => __log.plays >= 3, null, 90000);
-    assertStage(await log(p), false);
-  }, { mode: "window", cfg: cfg("night", "clear-night", { rising: false }), query: { demo: "home" }, timeout: 150000 });
+  for (const [name, viewport] of [["1280", undefined], ["phone", PHONE]]) {
+    h.test(`the demo dashboard at ${name}, no open sky: the thrower still whirls and strikes, one disc glides away, never over a figure`, async (p) => {
+      await install(p);
+      await until(p, () => T.decor("fire").length === 1 && __seen("thrower").length, null, 40000);
+      await until(p, () => __log.whirl >= 1 && __log.seen >= 1, null, 60000);
+      await until(p, () => !__discs().length, null, 20000);
+      await until(p, () => __log.whirl >= 2 && __log.seen >= 2, null, 60000);
+      await until(p, () => !__discs().length, null, 20000);
+      const l = await log(p);
+      assert.ok(l.heatMid > 0, "the discs take their glow by a fade");
+      assertStage(l, false);
+    }, { mode: "window", viewport, cfg: cfg("night", "clear-night", { rising: false }), query: { demo: "home" }, timeout: 150000 });
+  }
 
   h.test("the small hours: unlit wood, one watcher, the rod left by the stone, no child", async (p) => {
     await install(p);

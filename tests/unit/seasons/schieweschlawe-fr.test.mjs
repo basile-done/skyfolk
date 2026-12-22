@@ -106,7 +106,14 @@ describe("the disc's flight", () => {
     assert.equal(chooseFlight({ x: 1250, y: 260 }, 1, { vw: 1280, line: 120 }), null, "no room towards the edge");
     assert.equal(chooseFlight({ x: 600, y: 260 }, 1, { vw: 1280, line: 230 }), null, "no room under the strip");
   });
-  test("it flies only through open air: around what is drawn, or not at all", () => {
+  test("a wind towards the valley shortens the glide: it never slides along the screen's edge", () => {
+    for (const bend of [84, 120, 200]) {
+      const path = chooseFlight({ x: 966, y: 300 }, 1, { vw: 1280, line: 60, bend });
+      assert.ok(path);
+      for (let i = 1; i < path.length; i++) if (path[i].op > 0.02) assert.ok(path[i].x > path[i - 1].x && path[i].x < 1266, `${bend}: ${path[i].x} at ${i}`);
+    }
+  });
+  test("open air where there is any, else the flight that passes over least, never over a figure", () => {
     const free = chooseFlight(p0, 1, { vw: 1280, line: 60, rects: [] });
     const text = [{ l: 520, t: 380, r: 900, b: 450, k: 1 }];
     assert.ok(covered(free, text) > 0, "the widest flight would cross the text");
@@ -115,8 +122,22 @@ describe("the disc's flight", () => {
     assert.equal(covered(round, text), 0);
     // a line of text across the sky over the stone: every flight would cross it
     for (const band of [[{ l: 0, t: 430, r: 1280, b: 482 }], [{ l: 470, t: 0, r: 1280, b: 486, k: 0.3 }]]) {
-      assert.equal(chooseFlight(p0, 1, { vw: 1280, line: 60, rects: band }), null);
-      assert.equal(chooseFlight(p0, 1, { vw: 1280, line: 60, bend: 80, reach: 0.7, rects: band }), null);
+      for (const o of [{}, { bend: 80, reach: 0.7 }]) {
+        const opts = { vw: 1280, line: 60, rects: band, ...o };
+        assert.equal(chooseFlight(p0, 1, { ...opts, strict: true }), null, "strict: open air or nothing");
+        const least = chooseFlight(p0, 1, opts);
+        assert.ok(least && least.cost > 0, "the disc still flies");
+        assert.equal(least.cost, covered(least, band));
+        for (const h of [1, 0.75]) assert.ok(covered(flight(p0, 1, 420 * (o.reach || 1), 78 * h, o.bend || 0), band) >= least.cost, "no tried flight passes over less");
+      }
     }
+    // a figure in the way of every flight: no launch
+    assert.equal(chooseFlight(p0, 1, { vw: 1280, line: 60, rects: [{ l: 480, t: 0, r: 1280, b: 490, hard: true }] }), null);
+    // a figure in the way of the high flights only: a low one, over no figure
+    const fig = [{ l: 600, t: 400, r: 640, b: 460, hard: true }];
+    assert.ok(covered(flight(p0, 1, 420, 78, 0), fig) > 0);
+    const low = chooseFlight(p0, 1, { vw: 1280, line: 60, rects: fig });
+    assert.ok(low);
+    assert.equal(covered(low, fig), 0);
   });
 });

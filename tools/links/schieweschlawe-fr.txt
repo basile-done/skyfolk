@@ -1,9 +1,9 @@
 Small hours: laid wood, stone, one villager leaves a rod by it | schieweschlawe-fr:day,clear-night,night,rising:1,4
 Dusk: the big fire, two heat their discs, the child watches | schieweschlawe-fr:day,clear-night,dusk,6
-Evening: discs heated, a disc flies only through open sky | schieweschlawe-fr:day,clear-night,night,rising:0,5
+Evening: a disc whirled and struck off the stone glides away | schieweschlawe-fr:day,clear-night,night,rising:0,5
 Evening on white cards | schieweschlawe-fr:day,sunny,night,rising:0,7
 Evening rain: low fire, umbrellas | schieweschlawe-fr:day,rainy,night,rising:0,7
-Evening wind: the smoke leans | schieweschlawe-fr:day,windy,night,rising:0,8
+Evening wind: the glide bends | schieweschlawe-fr:day,windy,night,rising:0,8
 Evening snow and frost | schieweschlawe-fr:day,snowy,night,rising:0,freezing,-3
 Evening fog | schieweschlawe-fr:day,fog,night,rising:0,5
 Evening heat: smaller fire | schieweschlawe-fr:day,clear-night,night,rising:0,hot,31

@@ -7,11 +7,11 @@
 // unlit and one villager makes a rod ready. Dusk always has the big fire;
 // late in the evening (an hour after the date first saw the evening) it
 // sinks to embers and stays so. Everything in the fire changes by slow
-// fades only. Never more than one disc is in the air; it flies only through
-// open air (no card, text, control, decoration, figure or the strip under
-// it), dims all the way and is gone before it comes down. The clearing is a
-// card with open air above it, else the bottom of the screen when the air
-// is open there; with neither the discs stay on the rods.
+// fades only, a glowing disc too. Never more than one disc is in the air; it
+// takes the flight that passes over least (open air where there is any;
+// never over a figure or the strip), dims all the way and is gone before it
+// comes down. The clearing is a card with open air above it, else the bottom
+// of the screen when the air is open there, else the best wide card.
 
 // ---- art
 const SW_PAL = {
@@ -49,9 +49,10 @@ const K_TOP = ["...HHHH...", "..HHHHHH..", "..sssss...", "..sssks...", "...ssss.
 const K_STAND = ["..aa..aa..", "..aa..aa..", "..kk..kk..", ".kkk..kkk."];
 const K_WALK = [["..aa..aa..", ".aa....aa.", ".kk....kk.", "kkk....kkk"], ["...aaa....", "...aa.....", "...kk.....", "..kkk....."], ["..aa..aa..", "..aa...aa.", "..kk...kk.", ".kkk..kkk."], ["...aaa....", "....aa....", "....kk....", "...kkk...."]];
 const K_REACH = { 6: "..KKKKzzss", 7: "..KKKKK..." };
+const K_WARM = { 7: "..KKKss..." };
 const CHILD = (() => {
   const f = (legs, arms) => [...fr(K_TOP, arms || {}), ...legs];
-  return [f(K_WALK[0]), f(K_WALK[1]), f(K_WALK[2]), f(K_WALK[3]), f(K_WALK[0]), f(K_STAND, K_REACH), f(K_STAND), f(K_STAND, K_REACH), f(K_STAND), f(K_STAND), f(K_STAND)];
+  return [f(K_WALK[0]), f(K_WALK[1]), f(K_WALK[2]), f(K_WALK[3]), f(K_WALK[0]), f(K_STAND, K_REACH), f(K_STAND), f(K_STAND, K_REACH), f(K_STAND), f(K_STAND), f(K_STAND, K_WARM)];
 })();
 const REACH = 5, STAND = 6, UP = 7, LOOK = 8, SIT = 9, WARM = 10;
 const PEOPLE = {
@@ -87,9 +88,8 @@ const SLAB = [
   "................", "SSS.............", "tttSSSS.........", "TttttttSSSS.....", "TTTtttttttSSSS..", ".TTTTTtttttttSSS",
   "..TT..TTTTTtttTT", "..TT......TTTTTT", ".TTTT.....TTTT..", ".TTTT....TTTTTT.",
 ];
-const flip = (rows) => rows.map((r) => r.split("").reverse().join(""));
 const capped = (rows) => rows.map((r, y) => r.split("").map((ch, x) => (ch !== "." && (y === 0 || rows[y - 1][x] === ".") ? "n" : ch)).join(""));
-const STONE = [SLAB, flip(SLAB), capped(SLAB), capped(flip(SLAB))];
+const STONE = [SLAB, mirror(SLAB), capped(SLAB), capped(mirror(SLAB))];
 
 // The bonfire, 30 × 24: the wood laid, burning, low, sunk to embers.
 const FW = 30, FH = 24;
@@ -138,7 +138,7 @@ function village(lit) {
     for (let y = eave; y < 14; y++) for (let x = x0 + 1; x < x0 + w - 1; x++) px(g, x, y, x === x0 + 1 || x === x0 + w - 2 || y === eave ? "c" : "W");
     line(g, x0 + 2, 13, x0 + 4, eave + 1, "c");
   }
-  for (const [x, y, on] of [[6, 10, lit > 0], [17, 8, true], [28, 11, lit > 0]]) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) px(g, x + i, y + j, on && lit >= 0 ? "Y" : "a");
+  for (const [x, y, on] of [[6, 10, lit > 0], [17, 8, true], [28, 11, lit > 0]]) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) px(g, x + i, y + j, on ? "Y" : "a");
   return out(g);
 }
 const VILLAGE = [village(1), village(0)];
@@ -200,35 +200,46 @@ function flight(p0, v, len, high, bend, n = 24) {
   return out;
 }
 // The disc's visible half (its halo), px, and how far above the card top
-// it leaves the stone.
-const HALF = 14, LIFT = 16;
+// it leaves the stone (where the disc on the struck rod is).
+const HALF = 14, LIFT = 8;
 // How much of the rects the disc (half px to each side) would pass over
-// while it can be seen at all.
-function covered(path, rects, half = HALF) {
+// while it can be seen at all; hard: only the rects marked hard (figures).
+function covered(path, rects, half = HALF, hard = false) {
   let s = 0;
   for (const p of path) {
     if (p.op < 0.02) continue;
     for (const q of rects) {
+      if (hard && !q.hard) continue;
       const ox = Math.min(p.x + half, q.r) - Math.max(p.x - half, q.l), oy = Math.min(p.y + half, q.b) - Math.max(p.y - half, q.t);
       if (ox > 0 && oy > 0) s += ox * oy * (q.k || 1) * p.op;
     }
   }
   return s;
 }
-// A flight through open air only: the widest and highest that the screen
-// and the strip (o.line) allow, then lower and shorter ones, the first that
-// passes over none of o.rects; null when every one would (no launch then).
+// The flight: the widest and highest that the screen and the strip (o.line)
+// allow, then lower and shorter ones; the first that passes over none of
+// o.rects, else the one that passes over least of them (path.cost), never one
+// over a hard rect (a figure). o.strict: open air or null. null too when no
+// flight fits under the strip and on the screen. A wind towards the valley
+// shortens the glide so that it ends on the screen.
 function chooseFlight(p0, v, o) {
-  const edge = v > 0 ? o.vw - 14 - p0.x : p0.x - 14;
+  const edge = v > 0 ? o.vw - 14 - p0.x : p0.x - 14, bend = o.bend || 0;
   const len = Math.min(420, edge) * (o.reach || 1);
   const high = Math.min(78, (p0.y - o.line - HALF) / 0.9);
+  const rects = o.rects || [];
+  let best = null;
   for (const h of [1, 0.75, 0.55, 0.4]) for (const l of [1, 0.75, 0.55]) {
-    if (high * h < 18 || len * l < 70) continue;
-    const path = flight(p0, v, len * l, high * h, o.bend || 0);
+    let L = len * l;
+    if (v > 0 && L + Math.min(bend, L * 0.6) > edge) L = Math.max(edge - bend, edge / 1.6);
+    if (high * h < 18 || L < 70) continue;
+    const path = flight(p0, v, L, high * h, bend);
     path.forEach((p) => { p.x = Math.max(14, Math.min(o.vw - 14, p.x)); });
-    if (covered(path, o.rects || []) === 0) return path;
+    if (covered(path, rects, HALF, true) > 0) continue;
+    path.cost = covered(path, rects);
+    if (path.cost === 0) return path;
+    if (!best || path.cost < best.cost) best = path;
   }
-  return null;
+  return o.strict ? null : best;
 }
 
 // ---- the stage
@@ -349,15 +360,15 @@ function airRects(run, cards, own, skip) {
     if (!Array.isArray(c.ink)) { out.push({ l: c.left - 48, t: c.top - 128, r: c.left + c.width + 48, b: c.top }); continue; }
     for (const q of c.ink) if (!(own && q.t >= own.top - 4 && q.b <= own.top + 4 && q.r > own.left && q.l < own.left + own.width)) out.push(q);
   }
-  for (const d of DECOR.list || []) if (!d.dead && !d.weather && !d.under && !d.all && d !== skip) for (const b of d.boxes.values()) out.push({ l: b.x, t: b.y, r: b.x + b.w, b: b.y + b.h });
-  for (const a of run.stage.querySelectorAll("[data-sf-actor]")) { const r = a.getBoundingClientRect(); if (r.width) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom }); }
+  for (const d of DECOR.list || []) if (!d.dead && !d.weather && !d.under && !d.all && d !== skip) for (const b of d.boxes.values()) out.push({ l: b.x, t: b.y, r: b.x + b.w, b: b.y + b.h, k: 4 });
+  for (const a of run.stage.querySelectorAll("[data-sf-actor]")) { const r = a.getBoundingClientRect(); if (r.width) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, hard: true }); }
   return out;
 }
 // The flight from a stone whose fire's box stands at x on a card top (or
-// the ground) at y, through open air, or null.
-function airFrom(run, p, x, y, rects) {
+// the ground) at y: through open air only when strict, else the least bad.
+function airFrom(run, p, x, y, rects, strict = false) {
   const v = valleyOf(x, BOX_W, innerWidth);
-  return chooseFlight({ x: x + BOX_W / 2 + v * PLACE.launch, y: y - LIFT }, v, { vw: innerWidth, line: keepClear(run.owner).y, reach: p.reach, bend: p.bend, rects });
+  return chooseFlight({ x: x + BOX_W / 2 + v * PLACE.launch, y: y - LIFT }, v, { vw: innerWidth, line: keepClear(run.owner).y, reach: p.reach, bend: p.bend, rects, strict });
 }
 // Where the fire's box asks to stand on card c (as the core places a box
 // that covers nothing: it does not slide then).
@@ -366,21 +377,21 @@ const boxX = (c) => Math.min(c.left + c.width - 6 - BOX_W, Math.max(c.left + 6, 
 // The clearing, kept for the date (D.el: a card, or "ground" for the bottom
 // of the screen): a wide card where the box covers nothing and the disc has
 // open air (pickCard's order); else the bottom of the screen when it is
-// open there; else the best wide card, where no disc will fly. → a card, or
-// null for the bottom of the screen.
+// open there; else the best wide card, where the disc takes the flight that
+// passes over least. → a card, or null for the bottom of the screen.
 function clearing(run, D, p) {
   const all = DECOR.forPass(run.owner).filter((c) => c.width >= BOX_W + 8 && c.room >= 92);
   if (D.el === "ground") return null;
   const kept = D.el && all.find((c) => c.el === D.el);
   if (kept) return kept;
   const cards = perches(run.owner, true);
-  const air = all.filter((c) => inkCost(c, boxX(c), BOX_W, 69) === 0 && airFrom(run, p, boxX(c), c.top, airRects(run, cards, c)));
+  const air = all.filter((c) => inkCost(c, boxX(c), BOX_W, 69) === 0 && airFrom(run, p, boxX(c), c.top, airRects(run, cards, c), true));
   const pick = (list) => pickCard(upperCards(list, BOX_W + 8), BOX_W + 8, { room: 96, tall: 80, own: ownCard(run) }) || pickCard(list, BOX_W + 8, { own: ownCard(run) }) || list[0] || null;
   let card = pick(air);
   if (!card) {
     const f = fixedAt(run), rects = airRects(run, cards, null);
     const stage = { l: f.x - 8, t: f.y - 72, r: f.x + BOX_W + 8, b: f.y }, free = rects.every((q) => !(q.l < stage.r && q.r > stage.l && q.t < stage.b && q.b > stage.t));
-    const open = !cards.length || (free && !!airFrom(run, p, f.x, f.y, rects));
+    const open = !cards.length || (free && !!airFrom(run, p, f.x, f.y, rects, true));
     card = open ? null : pick(all);
   }
   D.el = card ? card.el : "ground";
@@ -389,24 +400,39 @@ function clearing(run, D, p) {
 
 // ---- the disc
 const discUp = (run) => !!run.stage.querySelector('[data-sw="disc"]');
-// The flight from this clearing now, through open air, or null.
+// The flight from this clearing now, the least bad, or null (no room).
 function flightFor(X) {
   const { run, p, W } = X, cards = perches(run.owner, true), own = X.box ? cards.find((c) => c.el === X.box.card.el) || X.box.card : null;
   return airFrom(run, p, X.mid - BOX_W / 2, X.y, airRects(run, cards, own, W.fire));
 }
+// The disc on the struck rod, as drawn now: its middle on screen, or null.
+// (art: the small disc's 6 px at 8, 2 of the 14 × 8 rod, 2 px to an art px)
+function rodDisc(a) {
+  const img = a && a.el.querySelector('img[data-look="rod"]');
+  if (!img) return null;
+  const r = img.getBoundingClientRect(), right = !/scaleX\(-1\)/.test(a.el.fl.style.transform);
+  if (!r.width) return null;
+  return { x: right ? r.left + 22 : r.right - 22, y: r.top + 10 };
+}
+// The flying disc starts as the disc on the rod (12 of its 16 px), and its
+// halo comes up over the first moments of the glide; nothing is lit at once.
+const DISC_K = 0.75, HALO_IN = 1500;
 // One disc off the stone along path, dimming all the way, gone in mid-air;
-// on a halt it fades out where it is.
-async function launch(X, path) {
+// on a halt it fades out where it is. from: the disc on the rod it takes
+// over from (the path is moved to start there).
+async function launch(X, path, from) {
   const { C, run, S } = X;
   if (discUp(run)) return false;
+  if (from) { const dx = from.x - path[0].x, dy = from.y - path[0].y; path = path.map((q) => ({ ...q, x: q.x + dx, y: q.y + dy })); }
   const el = document.createElement("div"), size = S.disc.w;
   el.dataset.sw = "disc";
   el.dataset[X.box ? "sfTied" : "sfFixed"] = "";
   el.style.cssText = `position:absolute;left:0;top:0;width:${size}px;height:${size}px`;
-  el.innerHTML = `<div style="position:absolute;left:${size / 2 - 18}px;top:${size / 2 - 18}px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle,rgba(255,190,80,.75) 0,rgba(255,140,40,.4) 40%,rgba(60,30,10,.16) 58%,rgba(60,30,10,0) 72%)"></div>${frameHtml(S.disc, 0, 0, 0)}`;
-  const kf = path.map((q) => ({ transform: `translate(${Math.round(q.x - size / 2)}px,${Math.round(q.y - size / 2)}px) scale(${q.k.toFixed(3)})`, opacity: q.op }));
+  el.innerHTML = `<div data-sw="halo" style="position:absolute;left:${size / 2 - 18}px;top:${size / 2 - 18}px;width:36px;height:36px;border-radius:50%;opacity:0;background:radial-gradient(circle,rgba(255,190,80,.75) 0,rgba(255,140,40,.4) 40%,rgba(60,30,10,.16) 58%,rgba(60,30,10,0) 72%)"></div>${frameHtml(S.disc, 0, 0, 0)}`;
+  const kf = path.map((q) => ({ transform: `translate(${Math.round(q.x - size / 2)}px,${Math.round(q.y - size / 2)}px) scale(${(q.k * DISC_K).toFixed(3)})`, opacity: q.op }));
   Object.assign(el.style, kf[0]);
   run.stage.appendChild(el);
+  run.fx(el.firstElementChild, [{ opacity: 0 }, { opacity: 1 }], { duration: HALO_IN, easing: "ease-in", fill: "forwards" });
   let ok = false;
   try { return (ok = await C.move(el, kf, 6000)); } finally {
     const op = ok ? 0 : +getComputedStyle(el).opacity || 0;
@@ -431,15 +457,35 @@ function figure(X, who, name = who) {
 }
 // Put a rod into the hand of actor a (its art frames face right).
 const HAND_AT = [24, 20];
+const dropRods = (a) => { for (const img of a.el.querySelectorAll('img[data-look="rod"]')) img.remove(); };
+const wearRod = (X, a, kind) => { const r = RODS[kind]; return X.run.wear(a.el, X.S[`rod_${kind}`], HAND_AT[0] - (r.hand[0] + 1) * 2, HAND_AT[1] - (r.hand[1] + 1) * 2, "rod"); };
 function hold(X, a, kind) {
-  const r = RODS[kind], sp = X.S[`rod_${kind}`];
-  propDrop(a, "rod");
-  return X.run.wear(a.el, sp, HAND_AT[0] - (r.hand[0] + 1) * 2, HAND_AT[1] - (r.hand[1] + 1) * 2, "rod");
+  dropRods(a);
+  return wearRod(X, a, kind);
+}
+// The disc on the rod takes its glow: the glowing rod (the same picture at
+// the same place) comes up over the cold one, which goes only then.
+const HEAT = 2400;
+function heat(X, a) {
+  const old = [...a.el.querySelectorAll('img[data-look="rod"]')], img = wearRod(X, a, "hot");
+  img.dataset.sw = "hot";
+  img.style.opacity = "0";
+  const gone = () => old.forEach((o) => o.remove());
+  return X.run.fx(img, [{ opacity: 0 }, { opacity: 1 }], { duration: HEAT, easing: "ease-in-out", fill: "forwards" }).finished.then(() => { gone(); return true; }, () => { gone(); return false; });
+}
+// A rod put away by a fade, never a glowing disc taken away at once.
+function putAway(X, a) {
+  for (const img of a.el.querySelectorAll('img[data-look="rod"]')) {
+    img.dataset.look = "away";
+    delete img.dataset.sw;
+    const gone = () => img.remove();
+    X.run.fx(img, [{ opacity: +getComputedStyle(img).opacity || 1 }, { opacity: 0 }], { duration: 1200, fill: "forwards" }).finished.then(gone, gone);
+  }
 }
 // The rod circling the hand: one rig turned through the run.
 function whirl(X, a) {
   const { run, C, S } = X, r = RODS.whirl, rig = document.createElement("div");
-  propDrop(a, "rod");
+  dropRods(a);
   rig.dataset.look = "whirl";
   rig.style.cssText = `position:absolute;left:${HAND_AT[0]}px;top:${HAND_AT[1]}px;width:0;height:0`;
   rig.innerHTML = `<img alt="" src="${S.rod_whirl.url}" width="${S.rod_whirl.w}" height="${S.rod_whirl.h}" style="position:absolute;left:${-(r.hand[0] + 1) * 2}px;top:${-(r.hand[1] + 1) * 2}px">`;
@@ -485,7 +531,7 @@ async function waiting(X) {
 // Both push their discs into the embers, then the thrower takes his to the
 // stone. In the evening the heater readies the next while it flies.
 async function throwing(X) {
-  const { C, p, v, at, W } = X, late = p.scene === "throwing";
+  const { C, p, v, at, W } = X, evening = p.scene === "throwing";
   W.n = (W.n || 0) + 1;
   const turn = (W.n - 1) % p.every === 0;
   const t = figure(X, "thrower"), h = figure(X, "heater"), k = figure(X, "child");
@@ -502,9 +548,9 @@ async function throwing(X) {
   C.pose(h, REACH, v);
   C.pose(k, rest, v);
   await $(C.wait(1600));
-  hold(X, t, "hot");
-  hold(X, h, "hot");
-  await $(C.wait(late ? 1400 : 2800));
+  heat(X, t);
+  await $(heat(X, h));
+  await $(C.wait(evening ? 600 : 1600));
   // a disc flies only through open air from this clearing
   const path = turn ? flightFor(X) : null;
   if (path) {
@@ -515,14 +561,15 @@ async function throwing(X) {
     hold(X, t, "strike");
     C.pose(t, REACH, v);
     await $(C.wait(300));
+    const from = rodDisc(t);
     hold(X, t, "spent");
-    C.pose(h, p.warm && !late ? WARM : STAND, v);
-    if (!late) propDrop(h, "rod");
-    const gone = launch(X, path);
+    C.pose(h, p.warm && !evening ? WARM : STAND, v);
+    if (!evening) putAway(X, h);
+    const gone = launch(X, path, from);
     await $(C.wait(1200));
-    propDrop(t, "rod");
+    putAway(X, t);
     C.pose(t, LOOK, v);
-    if (late) { C.pose(h, REACH, v); hold(X, h, "cold"); }
+    if (evening) { C.pose(h, REACH, v); hold(X, h, "cold"); }
     C.pose(k, REACH, v);
     await gone;
     await $(C.wait(600));
