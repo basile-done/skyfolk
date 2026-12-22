@@ -1,0 +1,33 @@
+{
+  "id": "mladenci-rs",
+  "summary": "Mladenci, on 22 March, is the day of couples in their first year of marriage in Serbia. Early in the morning the young wife bakes forty small buns, the mladenčići, and brushes them with honey so that married life will be sweet; family, godparents and friends call with presents for the new home. The church keeps the day as the feast of the Forty Martyrs, which gave the number of the buns.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "22 March: Mladenci",
+      "phases": { "small": "knead", "dawn": "rounds", "morning": "honey", "afternoon": "gifts", "dusk": "shelf", "night": "rest" }
+    }
+  ],
+  "scenes": {
+    "knead": "A lamp is on in one kitchen, and the young wife kneads the dough, lays a cloth over it and watches it rise. On Mladenci she gets up early to bake; the hour before dawn and the way she goes about it are the show's own.",
+    "rounds": "She cuts round buns from the risen dough and lays them on the tray, a row of eight at a time, five rows, forty in all, then takes them to the cooker. There are forty buns, the mladenčići, made from wheat flour. One recipe page says the rounds are cut with a drinking glass and pricked on top.",
+    "honey": "She brushes the baked buns with honey, row by row, until all forty shine; the honey is so that married life will be sweet. Then a boy and a girl come to the door and each is given a bun. The buns are offered to children and to everyone who comes to the house.",
+    "gifts": "The godmother and godfather arrive with wrapped presents, and the husband sets a vase and a pot on the shelf. Family, godparents and friends bring things for the new home on this day. The sheep and the chicken on the tray are buns in shapes, which one source mentions. Nothing with meat is served: the day falls in Lent.",
+    "shelf": "The tray is nearly empty. The wife and her husband set the pot and the vase on the shelf beside the plates, then stand and look at them. The presents help a young couple set up house; this evening moment is the show's own.",
+    "rest": "The lamp is lit, the presents stand on the shelf and only a few buns are left. The wife takes one across to her husband, and he eats it. A quiet end to the day, the show's own."
+  },
+  "weather": {
+    "clear": "In the morning a child at the door eats its bun, face turned to the March sun.",
+    "partly": "In the morning a child at the door eats its bun, face turned to the March sun.",
+    "rain": "In rain the callers come under umbrellas and shake off the drops on the step.",
+    "storm": "In a storm the callers shake off on the step and the wife holds the door.",
+    "snow": "In snow the callers brush the snow off on the step.",
+    "freezing": "When it is freezing the callers stamp their feet on the step and their breath shows."
+  },
+  "sources": [
+    { "publisher": "BBC News na srpskom / Danas", "title": "Mladenci: praznik ljubavi, kolačića i poklona (22 Mar 2019)", "url": "https://www.danas.rs/bbc-news-serbian/mladenci-praznik-ljubavi-kolacica-i-poklona/" },
+    { "publisher": "Danas", "title": "Danas se proslavljaju Mladenci (22 Mar 2024)", "url": "https://www.danas.rs/zivot/danas-se-proslavljaju-mladenci-ovo-su-obicaji-koji-se-vezuju-za-danasnji-praznik/" },
+    { "publisher": "Bread Connects (Tastes of Danube)", "title": "Mladenčići – Newlywed sweet buns", "url": "https://bread-connects.tastes-of-danube.eu/2018/04/10/mladencici-newlywed-sweet-buns/" },
+    { "publisher": "Wikipedia", "title": "Младенци", "url": "https://sr.wikipedia.org/wiki/Младенци" }
+  ]
+}
