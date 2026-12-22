@@ -2,16 +2,17 @@
 // and Oci, the third, second and first Sunday before 7 January, one day each,
 // nothing between, no lead-up or afterglow) with which one each is; the
 // scene each plays by the phase of the day; the neighbour's snow and
-// umbrella; and the sprite rules (every frame of a sprite the same size,
-// known palette letters, the cord only on the tied frames, the tied one
-// holding the gift).
+// umbrella; the sprite rules (every frame of a sprite the same size, known
+// palette letters); the scarf on the tied frames only, and the whole gift in
+// every one of them; a gift in a hand before the body, never behind it; the
+// dishes of the meatless lunch; and the furniture inside its box.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const ID = "materice-rs";
 const S = T.season(ID);
-const { ART, F, K, SCENES, plan } = S.internals;
+const { ART, F, K, TIED, HAND, LUNCH_ON, ROOM, ROOM_H, SCENES, plan, tableFrame } = S.internals;
 const iso = (s) => T.DAY.num(...s.split("-").map(Number));
 const beat = (s) => { const b = T.resolveDate(iso(s), [S]); return b && [b.id, b.part, b.which]; };
 const plus = (s, n) => { const [y, m, d] = T.DAY.ymd(iso(s) + n); return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; };
@@ -82,12 +83,12 @@ describe("materice-rs: the story", () => {
     assert.deepEqual(at("night", { rising: false }), [true, true]);
     assert.deepEqual(at("night", { rising: true }), [true, false]);
   });
-  test("weather never changes a scene; the neighbour brings snow in snow or frost, an umbrella in rain and storm", () => {
+  test("weather never changes a scene; the neighbour brings an umbrella in rain and storm, else snow in snow or frost", () => {
     for (const family of ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"]) for (const band of ["freezing", "cold", "cool", "mild", "warm", "hot"]) {
-      const p = plan(ctx(2, "morning", { family, band })), snow = family === "snow" || band === "freezing";
+      const p = plan(ctx(2, "morning", { family, band })), wet = family === "rain" || family === "storm", snow = !wet && (family === "snow" || band === "freezing");
       assert.equal(p.scene, "mother", `${family} ${band}`);
       assert.equal(p.snow, snow, `${family} ${band}`);
-      assert.equal(p.umbrella, !snow && (family === "rain" || family === "storm"), `${family} ${band}`);
+      assert.equal(p.umbrella, wet, `${family} ${band}`);
       assert.ok(SCENES.includes(p.scene));
     }
   });
@@ -101,22 +102,70 @@ describe("materice-rs: the art", () => {
       for (const ch of new Set(f.join(""))) assert.ok(ch === "." || v.pal[ch], `${k}: ${ch}`);
     }
   });
-  const red = (g) => g.join("").includes("c");
-  test("the cord is on the tied frames only", () => {
-    for (const who of ["mother", "father"]) {
-      const tied = [F.surprised, F.offer, F.offer2, F.freeLaugh, F.door, F.door2, F.scold];
-      ART[who].frames.forEach((f, i) => assert.equal(red(f), tied.includes(i), `${who} ${i}`));
+  const SCARF = /[cCh]/;
+  // where the picture `rows` lies on frame f, all of it but `hidden` pixels (a hand over its corner), or null
+  const find = (f, rows, hidden = 0) => {
+    for (let y = 0; y + rows.length <= f.length; y++) for (let x = 0; x + rows[0].length <= f[0].length; x++) {
+      let miss = 0;
+      rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== "." && f[y + j][x + i] !== ch) miss++; }));
+      if (miss <= hidden) return [x, y];
     }
-    for (const who of ["girl", "boy"]) ART[who].frames.forEach((f, i) => assert.equal(red(f), [K.tied, K.offer, K.offer2].includes(i), `${who} ${i}`));
+    return null;
+  };
+  test("the scarf is on the tied frames only, low on the legs, never at the hands", () => {
+    const of = { mother: TIED.grownUp, father: TIED.grownUp, neighbour: TIED.grownUp, girl: TIED.child, boy: TIED.child };
+    for (const [who, tied] of Object.entries(of)) ART[who].frames.forEach((f, i) => {
+      const rows = f.flatMap((r, y) => (SCARF.test(r) ? [y] : []));
+      assert.equal(rows.length > 0, tied.includes(i), `${who} ${i}`);
+      if (!rows.length) return;
+      assert.ok(rows.at(-1) >= f.length - 4, `${who} ${i}: round the ankles`);
+      assert.ok(rows[0] >= f.length / 2 - 2, `${who} ${i}: a bow at the feet only`);
+    });
+    assert.ok(TIED.grownUp.includes(F.scold) && TIED.grownUp.includes(F.door2));
   });
-  test("the one about to be tied already holds the gift, and holds it out once tied", () => {
-    const apple = (g) => g.join("").includes("r");
-    for (const i of [F.sit, F.away, F.surprised, F.offer, F.offer2]) assert.ok(apple(ART.mother.frames[i]), `the plate ${i}`);
-    for (const i of [F.sit, F.away, F.surprised, F.offer, F.offer2]) assert.ok(ART.father.frames[i].join("").includes("y"), `the parcel ${i}`);
-    for (const i of [K.sit, K.tied, K.offer, K.offer2]) assert.ok(ART.girl.frames[i].join("").includes("p"), `the treat ${i}`);
+  test("the frames the browser test takes for tied", () => assert.deepEqual([[...TIED.grownUp].sort((a, b) => a - b), TIED.child], [[11, 12, 13, 16, 17, 18], [10, 11, 12]]));
+  test("the tied one has the whole gift in every tied frame, the scolding father too, and before being tied", () => {
+    const [plate, parcel, treat] = [ART.plate, ART.parcel, ART.sweets].map((a) => a.frames[0]);
+    for (const i of [F.sit, F.away, F.asleep, F.free, ...TIED.grownUp]) {
+      assert.ok(find(ART.mother.frames[i], plate, 2), `the plate ${i}`);
+      assert.ok(find(ART.father.frames[i], parcel, 2), `the parcel ${i}`);
+    }
+    for (const who of ["girl", "boy"]) for (const i of [K.sit, K.freeOffer, ...TIED.child]) assert.ok(find(ART[who].frames[i], treat, 1), `${who} the treat ${i}`);
   });
-  test("the lunch is meatless and no glass: bread, a pot, plain bowls", () => {
-    const used = new Set(ART.lunch.frames[0].join(""));
-    for (const ch of ["m", "i", "n"]) assert.ok(used.has(ch), ch);
+  test("the children who tie have nothing in hand until it is given to them", () => {
+    const treat = ART.sweets.frames[0];
+    for (const who of ["girl", "boy"]) for (const i of [K.walk, K.stand, K.hands, K.kneel, K.cheer, K.hold, K.holdLaugh, K.free, K.rest, K.asleep]) {
+      assert.equal(find(ART[who].frames[i], treat, 4), null, `${who} ${i}`);
+      assert.ok(!/[pn]{2}/.test(ART[who].frames[i].slice(6).join("|")), `${who} ${i}: no sweets, no bowl`);
+    }
+  });
+  test("what is carried sits in the hand, before the body", () => {
+    const mid = { reach: ART.mother, stand: ART.mother, kneel: ART.mother, hold: ART.girl, small: ART.girl, tie: ART.girl };
+    for (const [k, [x]] of Object.entries(HAND)) assert.ok(x > mid[k].frames[0][0].length / 2 + 3, `${k}: ${x}`);
+    const skin = (f, [x, y]) => [-1, 0, 1].some((dx) => [1, 2].some((dy) => f[y + dy][x + dx] === "s"));
+    for (const i of [F.reach, F.reachLaugh]) assert.ok(skin(ART.mother.frames[i], HAND.reach), `the hand under the gift, ${i}`);
+    for (const i of [K.hold, K.holdLaugh]) assert.ok(skin(ART.girl.frames[i], HAND.hold), `the child's hand under the gift, ${i}`);
+  });
+  test("the lunch: only bread, a pot and plain bowls, one for each of the four", () => {
+    const on = LUNCH_ON.map(([dish]) => dish).sort();
+    assert.deepEqual(on, ["bowl", "bowl", "bowl", "bowl", "loaf", "pot"]);
+    const pot = ART.pot.frames[0], faces = (f) => f.join("|").match(/ksk/g).length;
+    assert.equal(find(ART.lunch.frames[0], pot), null, "the pot is not there before it is brought");
+    for (const i of [1, 2, 3]) assert.ok(find(ART.lunch.frames[i], pot), `the pot ${i}`);
+    assert.deepEqual(ART.lunch.frames.map(faces), [3, 3, 4, 4], "the mother sits down with the others");
+  });
+  test("the furniture fits its box, and every place is inside its room", () => {
+    for (const k of ["door", "table", "lunch"]) assert.ok((ART[k].frames[0].length + 2) * 2 <= ROOM_H, k);
+    for (const [scene, at] of Object.entries(ROOM)) for (const [k, x] of Object.entries(at)) if (k !== "w") {
+      const half = ART[k] && ["door", "table", "lunch"].includes(k) ? ART[k].frames[0][0].length + 2 : 12;
+      assert.ok(x - half >= 0 && x + half <= at.w, `${scene} ${k}`);
+    }
+  });
+  test("the table: its Sunday's gift, one scarf or two, the lamp", () => {
+    const all = [3, 2, 1].flatMap((w) => [0, 1, 2].flatMap((cord) => [false, true].flatMap((lamp) => [false, true].map((gifts) => tableFrame(w, { cord, gifts, lamp })))));
+    assert.deepEqual([...all].sort((a, b) => a - b), ART.table.frames.map((_, i) => i));
+    for (const [w, gift] of [[2, ART.plate], [1, ART.parcel]]) assert.ok(find(ART.table.frames[tableFrame(w, { gifts: true })], gift.frames[0]), `${w}`);
+    assert.ok(!SCARF.test(ART.table.frames[tableFrame(3, { gifts: true, lamp: true })].join("")));
+    assert.ok(SCARF.test(ART.table.frames[tableFrame(1, { cord: 1 })].join("")));
   });
 });

@@ -14,8 +14,8 @@
       "weather": {
         "rain": "In rain the neighbour who calls in the morning arrives with an umbrella and puts it away at the door.",
         "storm": "In a storm the neighbour who calls in the morning arrives with an umbrella and puts it away at the door.",
-        "snow": "In snow the neighbour who calls in the morning comes in with snow on her shoulders and is tied at the door.",
-        "freezing": "On a freezing morning the neighbour comes in with snow on her shoulders and is tied at the door."
+        "snow": "In snow the neighbour who calls in the morning comes in with snow on her headscarf and shoulders and is tied at the door.",
+        "freezing": "On a freezing morning the neighbour comes in with snow on her headscarf and shoulders and is tied at the door."
       }
     },
     {
@@ -25,13 +25,13 @@
     }
   ],
   "scenes": {
-    "ready": "Before dawn someone brings the cord to the table: a child with saved sweets on Detinjci, the mother with cakes and an apple on Materice, and the mother with the cord alone on Oci. The cord and the gifts are got ready beforehand; this quiet moment is the show's own.",
-    "creep": "At dawn the ones who will do the tying tiptoe with the cord towards the ones who will be tied, and stop short, not making a sound. On Materice the children get up early to do it; the tiptoe at dawn is the show's own.",
-    "children": "The parents loop a cord loosely round their children's ankles. The children laugh, hold out the sweets they saved and buy themselves free. On Detinjci the parents tie the children in the morning, and the children pay with a small treat.",
-    "mother": "The children creep up and tie their mother's feet with a loose bow. She looks surprised, they wish her a happy feast, and she buys her freedom with cakes, sweets and an apple she has ready. A neighbour is tied at the door the same way and pays with cakes, as aunts and grandmothers do.",
-    "father": "The children, helped by their mother, tie their father's feet while he dozes. He scolds for show, then laughs and gives them presents to be let go. One source says fathers were best caught asleep; the chair and the parcels are the show's own.",
-    "lunch": "The mother brings a pot to the table, where bread and plain bowls wait and the family sits together. The festive lunch of Materice has no meat, because the fast before Christmas is still being kept. No dishes are recorded, so the pot and the bread are the show's own.",
-    "rest": "The cord lies on the table beside the sweets or presents while the family rests; in the evening the lamp is lit and the children doze. Nothing is recorded for these hours, so this quiet time is the show's own."
+    "ready": "Before dawn, by lamplight, two of the family lay things out on the table: a gift, then the scarf that will be used for the tying. The gift is the child's saved sweets on Detinjci, the mother's plate of cakes, sweets and an apple on Materice, a parcel from the father on Oci. That things are got ready beforehand is recorded; this quiet moment is the show's own.",
+    "creep": "At dawn the ones who will do the tying tiptoe with the scarf towards the ones who will be tied, and stop short, not making a sound. On Materice the children get up early to do it; the tiptoe at dawn is the show's own.",
+    "children": "The parents tie a scarf in a loose bow round their children's feet. The children laugh and hold out the sweets they saved; the bows come off and the sweets are handed over. On Detinjci the parents tie the children in the morning, and the children buy themselves free with a small treat.",
+    "mother": "The children creep up and tie a scarf in a loose bow round their mother's feet. She looks surprised, they wish her a happy feast, and she buys her freedom with cakes, sweets and an apple she has ready. A neighbour is tied at the door the same way and pays with cakes; so are aunts and grandmothers.",
+    "father": "The mother hands over the scarf and helps the children tie their father's feet while he dozes. He scolds for show, then laughs and gives them presents to be let go. One source says fathers were best caught asleep and scolded for show; the parcels are the show's own.",
+    "lunch": "The mother brings a pot to the table, where bread and plain bowls wait, and sits down with the family. The festive lunch of Materice has no meat, because the fast before Christmas is still being kept. No dishes are recorded, so the pot and the bread are the show's own.",
+    "rest": "The scarf lies on the table beside the sweets or a present while the family rests; from dusk the lamp is lit, and in the evening the children doze under blankets. Nothing is recorded for these hours, so this quiet time is the show's own."
   },
   "weather": {
     "hot": "In the heat the people indoors sweat a little."
@@ -41,6 +41,8 @@
     { "publisher": "RTS", "title": "Danas su Materice - da li znate koji su običaji", "url": "https://www.rts.rs/lat/vesti/drustvo/3791292/danas-su-materice---da-li-znate-koji-su-obicaji.html" },
     { "publisher": "Večernje novosti", "title": "Danas su Materice, jedan od najlepših porodičnih praznika", "url": "https://www.novosti.rs/drustvo/vesti/1559738/danas-materice-jedan-najlepsih-porodicnih-praznika-ove-obicaje-treba-ispostovati-ljubav-blagostanje" },
     { "publisher": "Wikipedia", "title": "Serbian Christmas traditions", "url": "https://en.wikipedia.org/wiki/Serbian_Christmas_traditions" },
-    { "publisher": "Telegraf", "title": "Oci: deco, ranom zorom po kanape (2 Jan 2022)", "url": "https://www.telegraf.rs/vesti/srbija/3439921-deco-ranom-zorom-po-kanape-danas-je-jedini-praznik-kada-valja-da-vas-ocevi-izgrde" }
+    { "publisher": "Telegraf", "title": "Materice, dan kad deca vezuju majke", "url": "https://www.telegraf.rs/vesti/srbija/4028460-danas-slavimo-najveci-hriscanski-praznik-majki-i-zena" },
+    { "publisher": "Wikipedia (sr)", "title": "Детињци", "url": "https://sr.wikipedia.org/wiki/Детињци" },
+    { "publisher": "Telegraf", "title": "Oci: deco, ranom zorom po kanape", "url": "https://www.telegraf.rs/vesti/srbija/3439921-deco-ranom-zorom-po-kanape-danas-je-jedini-praznik-kada-valja-da-vas-ocevi-izgrde" }
   ]
 }
