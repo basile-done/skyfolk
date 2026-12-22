@@ -29,7 +29,7 @@ const install = (p) => p.evaluate(() => {
   window.__body = (a) => __frame(a.querySelector("img.st"), parseFloat(a.style.width));
   const meet = (x, y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom;
   // body boxes (the art without what is carried or held over it)
-  window.__bad = { overlap: [], gate: [], flames: 0, low: [], kids: 0, worn: [], held: [], swingYard: 0, posts: 0, mothers: 0 };
+  window.__bad = { overlap: [], gate: [], flames: 0, low: [], near: [], kids: 0, worn: [], held: [], swingYard: 0, posts: 0, mothers: 0 };
   let mother = false;
   const tick = () => {
     const people = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.9);
@@ -67,6 +67,15 @@ const install = (p) => p.evaluate(() => {
       // the embers' visible top is 12 px above the art's foot
       if (mid > q.left && mid < q.right && x.bottom > q.bottom - 32) __bad.low.push(Math.round(q.bottom - x.bottom));
     }
+    // nobody but the two jumpers ever comes within 30 px of the lit heap,
+    // walking, dropping in or leaving
+    const f = __heap();
+    if (art && f >= 3 && f <= 5) for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) {
+      if (/young/.test(a.dataset.sfActor) || +getComputedStyle(a).opacity < 0.1) continue;
+      const x = R(a), q = R(art);
+      const dx = Math.max(0, q.left - x.right, x.left - q.right), dy = Math.max(0, q.top - x.bottom, x.top - q.bottom);
+      if (dx < 30 && dy < 30) __bad.near.push(`${a.dataset.sfActor} f${f}`);
+    }
     setTimeout(tick, 40);
   };
   tick();
@@ -91,7 +100,8 @@ describe("Bele poklade", () => {
     await until(p, () => __a("youngman"), null, 30000);
     await until(p, () => __a("youngwoman"), null, 30000);
     await until(p, () => !__a("youngwoman"), null, 30000);
-    assert.deepEqual(await p.evaluate(() => [__bad.flames, __bad.low]), [0, []]);
+    await until(p, () => !__kids().length, null, 30000);
+    assert.deepEqual(await p.evaluate(() => [__bad.flames, __bad.low, [...new Set(__bad.near)]]), [0, [], []]);
   }, opts(cfg("dusk", { condition: "clear-night" })));
 
   h.test("morning: the masks leave the fence and the children turn round masked, with baskets", async (p) => {
@@ -129,7 +139,7 @@ describe("Bele poklade", () => {
     // the second sequence: the children come home hooded, faces turned away
     await until(p, () => __bad.mothers >= 2 && __kids().length === 3, null, 40000);
     await until(p, () => !__a("mother") && !__kids().length, null, 40000);
-    assert.deepEqual(await p.evaluate(() => [...new Set(__bad.worn)]), []);
+    assert.deepEqual(await p.evaluate(() => [[...new Set(__bad.worn)], [...new Set(__bad.near)]]), [[], []]);
     await clean(p);
   }, opts(cfg("night", { condition: "clear-night" })));
 
@@ -143,7 +153,7 @@ describe("Bele poklade", () => {
     await install(p);
     await until(p, () => __a("youngwoman"), null, 30000);
     await until(p, () => !__a("youngwoman"), null, 30000);
-    assert.deepEqual(await p.evaluate(() => [__bad.posts > 0, __bad.swingYard]), [true, 0]);
+    assert.deepEqual(await p.evaluate(() => [__bad.posts > 0, __bad.swingYard, [...new Set(__bad.near)]]), [true, 0, []]);
   }, opts(cfg("dusk", { condition: "clear-night" }), { viewport: PHONE, query: { demo: "home" } }));
 
   h.test("a phone: two visitors and the mother, apart from each other and the gate", async (p) => {

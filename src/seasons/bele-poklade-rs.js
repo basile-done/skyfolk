@@ -288,6 +288,9 @@ const WANT = { yard: (P) => ({ fence: P.fence, basket: P.basket, open: 0 }), swi
 const boxSpec = (w, h) => ({ zone: "centre-top", w, h, inset: 6, sink: 2 });
 // Is card c right above card h, where a jump over h passes?
 const underArc = (c, h) => c.l < h.r && c.r > h.l && c.top < h.top && c.top > h.top - 180;
+// Is card c right above or below card h, so close that figures on it would
+// stand within 30 px of the embers?
+const nearHeap = (c, h) => c.el !== h.el && c.l < h.r && c.r > h.l && Math.abs(c.top - h.top) < 90;
 // The cards of the window: heap (room for a jump), yard, swing; null without
 // them (then everything stands along the bottom edge).
 function cardsFor(run, P) {
@@ -297,14 +300,14 @@ function cardsFor(run, P) {
   const heapC = pick(SIZE.heap[0] + 8, 110, []);
   if (!heapC) return null;
   // nothing stands where a jumper's arc passes, over the heap's card
-  const free = all.filter((c) => !underArc(c, heapC));
-  const yard = pick(yw + 8, 66, [heapC.el], free) || pick(yw + 8, 66, [heapC.el]);
+  const free = all.filter((c) => !underArc(c, heapC) && !nearHeap(c, heapC)), apart = all.filter((c) => !nearHeap(c, heapC));
+  const yard = pick(yw + 8, 66, [heapC.el], free) || pick(yw + 8, 66, [heapC.el], apart);
   if (!yard) return null;
   const swing = pick(SIZE.swing[0] + 8, 68, [heapC.el, yard.el], free);
   if (swing) return { heap: heapC, yard, swing };
   // no card of its own: one box with the yard on a card wide enough for
   // both, else the swing is left out
-  const both = pick(yw + SHARED + 12, 68, [heapC.el], free) || pick(yw + SHARED + 12, 68, [heapC.el]);
+  const both = pick(yw + SHARED + 12, 68, [heapC.el], free) || pick(yw + SHARED + 12, 68, [heapC.el], apart);
   return { heap: heapC, yard: both || yard, swing: both };
 }
 function deco(run, S, id, card, w, h, data, html, more) {
@@ -325,7 +328,7 @@ function layCards(run, S, P, M) {
   if (!propLive(M.d.heap)) {
     M.d.heap = emberFire(run, c.heap, {
       id: "bele-poklade-heap", sprite: S.heap, frames: HEAP_STATES, lit: HEAPS, state: P.heap, glow: P.glow, glowMax: 58,
-      glowAt: [11, 11], smokeAt: [11, 8], w: SIZE.heap[0], h: SIZE.heap[1], at: 0.5, grow: (b) => fadeIn(b, 900), leave: fadeOut,
+      glowAt: HEAP_GLOW(S), smokeAt: HEAP_SMOKE(S), w: SIZE.heap[0], h: SIZE.heap[1], at: 0.5, grow: (b) => fadeIn(b, 900), leave: fadeOut,
     });
   }
   const move = (el, d) => swingMove(run, el, d), yw = yardW(P.visitors);
@@ -340,6 +343,9 @@ function layCards(run, S, P, M) {
   }
   return true;
 }
+// The glow on the embers' middle, the smoke from their top (painted px of
+// the heap's sprite), the same on a card and along the bottom edge.
+const HEAP_GLOW = (S) => [S.heap.w / 2, S.heap.h * 0.8], HEAP_SMOKE = (S) => [S.heap.w / 2, S.heap.h * 0.6];
 // Along the bottom edge: what this scene needs, side by side, each a fixed
 // element on the stage drawn like its box.
 const NEEDS = { masks: ["yard", "heap", "swing"], straw: ["yard", "heap", "swing"], dress: ["yard", "heap", "swing"], visit: ["yard", "swing", "heap"], jump: ["heap", "yard", "swing"], home: ["yard", "heap", "swing"] };
@@ -388,7 +394,7 @@ function drawEdge(run, S, k, e) {
   if (k === "yard") e.el.innerHTML = yardHtml(S, d, e.w, e.h, open);
   else if (k === "swing") { e.el.innerHTML = swingHtml(S, d, e.w, e.h, open); swingMove(run, e.el, d); }
   else {
-    e.el.innerHTML = `<div class="ember-g" style="position:absolute;left:0;top:0;width:${S.heap.w}px;height:${S.heap.h}px;transform:translate(${(e.w - S.heap.w) / 2}px,${e.h - S.heap.h}px);opacity:${litOf(d.f)}">${glowHtml(d.glow, S.heap.w / 2, S.heap.h * 0.7)}</div>${frameHtml(S.heap, d.f, (e.w - S.heap.w) / 2, e.h - S.heap.h, { cls: "ember-f" })}`;
+    e.el.innerHTML = `<div class="ember-g" style="position:absolute;left:0;top:0;width:${S.heap.w}px;height:${S.heap.h}px;transform:translate(${(e.w - S.heap.w) / 2}px,${e.h - S.heap.h}px);opacity:${litOf(d.f)}">${glowHtml(d.glow, ...HEAP_GLOW(S))}</div>${frameHtml(S.heap, d.f, (e.w - S.heap.w) / 2, e.h - S.heap.h, { cls: "ember-f" })}`;
   }
 }
 // Set data of the yard or the swing, wherever it stands.
@@ -455,11 +461,18 @@ function person(X, who) {
 // A child with its hood up and its face turned away (its mask is on the
 // fence): it walks, lands and leaves in those frames only.
 const hood = (a, on) => { a.hood = on; a.carry = on ? CF.hood : null; a.stand = on ? CF.back : CF.stand; };
+// Would a fall from the top of the screen to x on T pass the heap (its box
+// above T's leg, within 30 px of x either side)?
+function overHeap(X, T, x) {
+  const H = X.T && X.T.heap;
+  if (!H || H === T || H.leg.y >= T.leg.y) return false;
+  return Math.abs(x - H.mid) < SIZE.heap[0] / 2 + 30 + CW;
+}
 // An actor comes onto its place: a drop from above on the cards, a fade in
 // along the bottom edge. → false once halted.
 async function enter(X, a, T, x, d) {
   const to = Math.max(T.lo, Math.min(T.hi, x));
-  if (!X.edge) {
+  if (!X.edge && !overHeap(X, T, to)) {
     const p = X.C.drop(a, T.leg, to, d);
     if (a.hood) pose(X, a, a.stand, d); // not the masked jump frame
     return p;
@@ -504,10 +517,17 @@ async function visitorsIn(X, T, o = {}) {
   }
   return kids;
 }
-// ...and gone again, the outermost first.
+// ...and gone again, the outermost first: a few steps along the yard's own
+// card, away from the gate, and they fade there. Never a jump off the
+// screen, which could pass over the heap on another card.
 async function visitorsOut(X, T, kids) {
   for (let i = kids.length - 1; i >= 0; i--) {
-    await $(goOff(X, kids[i], T.open));
+    const a = kids[i];
+    if (!X.edge) {
+      await $(X.C.walk(a, T.leg, Math.max(T.lo, Math.min(T.hi, a.x + 18 * T.open))));
+      pose(X, a, a.stand); // a hooded child stays turned away
+    }
+    await $(X.C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 500));
   }
 }
 
