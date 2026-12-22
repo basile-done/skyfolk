@@ -1,0 +1,17 @@
+Friday morning: chalk marks on the pavement, boxes carried out | braderie-de-lille-fr:lead,sunny,morning,17
+Friday evening: a first stall by lamplight | braderie-de-lille-fr:lead,clear-night,night,rising:0,15
+Friday small hours: only her pocket lamp | braderie-de-lille-fr:lead,clear-night,night,rising,12
+Saturday dawn: first at the stall with a pocket lamp | braderie-de-lille-fr:day,sunny,dawn,13
+Saturday morning: a shrug, a smile and off with a floor lamp | braderie-de-lille-fr:day,sunny,morning,18
+Saturday afternoon: pot of mussels, cone of chips, the first shells | braderie-de-lille-fr:day,sunny,afternoon,21
+Saturday evening: the stall open by lamplight | braderie-de-lille-fr:day,clear-night,night,rising:0,16
+Sunday morning: a chair and a birdcage more | braderie-de-lille-fr:day:1,sunny,morning,18
+Sunday afternoon: the shell heap taller than the diners | braderie-de-lille-fr:day:1,sunny,afternoon,22
+Sunday dusk: the stall packed up, the heap stays | braderie-de-lille-fr:day:1,sunny,dusk,19
+Sunday evening: home past the heap, loaded | braderie-de-lille-fr:day:1,clear-night,night,rising:0,16
+Sunday, rain: sheets on the stall, a lampshade for a hat | braderie-de-lille-fr:day:1,rainy,afternoon,16
+Sunday, wind: pages flutter, the cloth flaps | braderie-de-lille-fr:day:1,windy,morning,17
+Sunday, heat: a parasol up, the chips wait | braderie-de-lille-fr:day:1,sunny,afternoon,hot,32
+Sunday, snow: snow on the heap and the sheet | braderie-de-lille-fr:day:1,snowy,afternoon,freezing,-3
+Saturday, fog: lamps lit by day | braderie-de-lille-fr:day,fog,morning,11
+Saturday, storm: sheets and hurry | braderie-de-lille-fr:day,lightning-rainy,afternoon,14

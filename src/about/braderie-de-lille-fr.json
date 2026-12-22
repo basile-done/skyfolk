@@ -1,0 +1,95 @@
+{
+  "id": "braderie-de-lille-fr",
+  "summary": "The Braderie de Lille is a giant flea market that fills the streets of Lille on the weekend of the first Sunday of September, from Saturday morning to Sunday evening without a break; the city sets the date each year. People hunt for bargains along more than fifty kilometres of stalls, then stop for mussels and chips. Restaurants heap the empty mussel shells outside their door and compete for the biggest pile.",
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "title": "Friday: before the market",
+      "phases": {
+        "small": "quiet",
+        "dawn": "mark",
+        "morning": "mark",
+        "afternoon": "mark",
+        "dusk": "early",
+        "night": "early"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "le samedi de la Braderie: Saturday",
+      "phases": {
+        "small": "keen",
+        "dawn": "keen",
+        "morning": "rummage",
+        "afternoon": "mussels",
+        "dusk": "lamps",
+        "night": "lamps"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "le dimanche de la Braderie: Sunday",
+      "phases": {
+        "small": "lamps",
+        "dawn": "finds",
+        "morning": "finds",
+        "afternoon": "heap",
+        "dusk": "fold",
+        "night": "home"
+      }
+    }
+  ],
+  "scenes": {
+    "quiet": "Before dawn on Friday the pavement on the cards is still bare. A woman who hunts bargains passes with her pocket lamp. She and this quiet hour are the show's own.",
+    "mark": "A stallholder carries boxes out to marks chalked on the pavement, and the bargain hunter stops to look. The official market starts only on Saturday morning; the chalk and the boxes are the show's own picture of getting ready.",
+    "early": "A first stall trades by lamplight and the hunter looks it over. One source says some bargains are already struck unofficially on the Friday evening.",
+    "keen": "The bargain hunter is at the stall in the half dark with a pocket lamp. One guide says the keenest are up before dawn and know the good corners.",
+    "rummage": "She rummages at a pavement stall, shrugs, smiles, pays and carries off a floor lamp. Visitors stroll, rummage and haggle along the stalls; the lamp and the other things on this one are the show's own examples.",
+    "mussels": "A pot of mussels and a cone of chips stand on a table in the street, and a cook tips the first empty shells by the door. Mussels and chips are the dish of the Braderie, and restaurants heap the shells outside. The table and its serving are the show's own.",
+    "lamps": "The stall and the table are lit by lamps and the hunter keeps looking. The market runs through the night from Saturday to Sunday without closing; how it is lit is the show's own.",
+    "finds": "Two stalls are out. The hunter arrives with her lamp, takes a chair and a birdcage as well, and goes off with all three. The stalls line the pavements until Sunday evening; her three finds are the show's own.",
+    "heap": "The heap of black mussel shells now stands far taller than the diners, and the loaded hunter stops beneath it to look up. Restaurants throw the empty shells outside their door and compete for the biggest pile. The size drawn here is the show's own.",
+    "fold": "The stall is packed into a box while the shell heap stays by the door. The market closes on Sunday evening; the packing up is the show's own picture of it.",
+    "home": "The hunter walks home past the heap with her lamp, chair and birdcage. Nothing is recorded for after the market has closed, so this evening is the show's own."
+  },
+  "weather": {
+    "rain": "In rain plastic sheets go over the stalls, a parasol goes up over the diners, and once the hunter has her lamp she wears its shade as a hat.",
+    "storm": "In a storm the stalls go under sheets, the hunter wears her lampshade as a hat and everyone hurries.",
+    "snow": "In snow the stalls go under sheets and snow lies on the shell heap.",
+    "fog": "In fog the lamps are lit by day.",
+    "exceptional": "In wild weather the stalls go under sheets and everyone hurries.",
+    "hot": "When it is hot a parasol goes up at the stall, the diners fan themselves and the chips wait.",
+    "cold": "When it is cold more steam rises from the pot of mussels.",
+    "freezing": "When it is freezing breath shows and more steam rises from the pot of mussels."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Braderie de Lille",
+      "url": "https://fr.wikipedia.org/wiki/Braderie_de_Lille"
+    },
+    {
+      "publisher": "Office de Tourisme de Lille",
+      "title": "Braderie de Lille 2026: info, map",
+      "url": "https://en.lilletourism.com/explore/hello-culture/major-events/lille-flea-market/"
+    },
+    {
+      "publisher": "iCalendrier",
+      "title": "Braderie de Lille 2026, 2027 et 2028",
+      "url": "https://icalendrier.fr/evenements/braderie-lille"
+    },
+    {
+      "publisher": "Le Routard",
+      "title": "Braderie de Lille",
+      "url": "https://www.routard.com/fr/agenda/a/braderie-de-lille"
+    }
+  ]
+}
