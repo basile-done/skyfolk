@@ -27,55 +27,68 @@ const LL_PAL = {
   ...PAL, ...EMBER,
   R: "#93402a", // cherry bark
   q: "#c8754a", // its lighter side
+  P: "#e6b890", // the pale marks across it
+  i: "#4e2119", // the shade inside a bent strip
   Z: "#a0814e", // hazel
   O: "#ef6a2c", // the flame's edge
   z: "#8d939b", // grey hair
   c: "#cfc6b4", // cloth, cover
   G: "#3f7d45", // leaves
+  T: "#d8c39a", // a trodden track
+  t: "#b39b6d", // its edge
+  S: "#ccd4dd", // steam
 };
 
 // An outline round the outside of a drawing only, so the holes inside the
-// bark rings stay open (paint it with ring: false; leave a clear margin).
-function rim(rows) {
+// bark rings stay open (paint it with ring: false; leave a clear margin), or filled with `fill`.
+function rim(rows, fill) {
   const H = rows.length, W = rows[0].length, out1 = new Set(), todo = [];
   const clear = (x, y) => x >= 0 && y >= 0 && x < W && y < H && rows[y][x] === ".";
   const see = (x, y) => { if (clear(x, y) && !out1.has(y * W + x)) { out1.add(y * W + x); todo.push([x, y]); } };
   for (let x = 0; x < W; x++) { see(x, 0); see(x, H - 1); }
   for (let y = 0; y < H; y++) { see(0, y); see(W - 1, y); }
   while (todo.length) { const [x, y] = todo.pop(); see(x - 1, y); see(x + 1, y); see(x, y - 1); see(x, y + 1); }
-  const full = (x, y) => y >= 0 && y < H && x >= 0 && x < W && rows[y][x] !== ".";
-  return rows.map((r, y) => [...r].map((c, x) => (c === "." && out1.has(y * W + x) && (full(x - 1, y) || full(x + 1, y) || full(x, y - 1) || full(x, y + 1)) ? "o" : c)).join(""));
+  const full = (x, y) => y >= 0 && y < H && x >= 0 && x < W && !".o".includes(rows[y][x]);
+  return rows.map((r, y) => [...r].map((c, x) => (c === "." && out1.has(y * W + x) && (full(x - 1, y) || full(x + 1, y) || full(x, y - 1) || full(x, y + 1)) ? "o" : c === "." && fill && !out1.has(y * W + x) ? fill : c)).join(""));
 }
-// The lila, 21 × 30: its head (15 × 15, four long bark rings turned like the
-// sails of a windmill) on a slanting hazel stick; the grip is at GRIP, the
-// hub at HUB. Frames: 0 unlit, 1–2 burning, 3–4 burning in wind (the flames
-// lean away from whoever holds it), 5–6 burning low, 7 burnt out.
-// One ring of bark, from the hub upwards; the other three are it turned by a
-// quarter each.
-const SAIL = [[0, -1], [0, -2], [-1, -3], [-1, -4], [-1, -5], [0, -6], [1, -7], [2, -7], [3, -6], [3, -5], [3, -4], [2, -3], [1, -2], [1, -1]];
-const HEAD = (() => {
+// The lila, 21 × 34: its head (15 × 15) on a slanting hazel stick; the grip
+// is at GRIP, the hub at HUB. Frames: 0 unlit, 1–2 burning, 3–4 burning in
+// wind (the flames lean away from whoever holds it), 5–6 burning low, 7
+// burnt out.
+// The head: four flat strips of bark two pixels wide, each bent into a ring
+// with a straight side and square corners, dark inside, all leaning the same
+// way round like the sails of a windmill. SAIL is the upper one, standing on
+// the hub; the others are it turned by a quarter each.
+const SAIL = ["qqPqqR", "qqiiiR", "PqiiR.", "qqiiR.", "qqiR..", "PqR...", "qR...."];
+// Burnt: what is left of each strip, broken off at a different length.
+const STUBS = [["......", "kk..k.", "akakk.", "kakk..", "aAk...", "ak....", "kk...."], ["......", "......", "......", "k.k...", "akk...", "kA....", "ak...."],
+  ["......", "......", "k..k..", "akkk..", "kaak..", "Ak....", "ka...."], ["......", "a.....", "kk....", "ak....", "ka....", "kk....", "ak...."]];
+function headOf(sails) {
   const g = grid(15, 15);
-  let ring = SAIL;
-  for (let turn = 0; turn < 4; turn++) {
-    ring.forEach(([x, y], i) => px(g, 7 + x, 7 + y, i > 7 ? "R" : "q"));
-    ring = ring.map(([x, y]) => [-y, x]);
-  }
+  sails.forEach((rows, turn) => rows.forEach((r, j) => [...r].forEach((c, i) => {
+    let x = i, y = j - 7;
+    for (let k = 0; k < turn; k++) [x, y] = [-y, x];
+    if (c !== ".") px(g, 7 + x, 7 + y, c);
+  })));
   px(g, 7, 7, "Z");
   return out(g);
-})();
-const LW = 21, LH = 30, GRIP = [1, 28], HUB = [11, 15];
+}
+const HEAD = headOf([SAIL, SAIL, SAIL, SAIL]), BURNT = headOf(STUBS);
+const LW = 21, LH = 34, GRIP = [2, 30], HUB = [10, 15];
+// The stick runs a little past the hand; a twine binds the head to it.
+function stick(g) {
+  line(g, GRIP[0] - 1, GRIP[1] + 2, HUB[0], HUB[1], "Z");
+  px(g, 5, 24, "c"); px(g, 6, 24, "c"); px(g, 6, 23, "c");
+}
 // Flame tongues as [x, top, bottom, half width]; `lean` moves the tips forward.
-const TONGUES = [[11, 2, 10, 2], [8, 6, 10, 0], [14, 5, 10, 0]];
+const TONGUES = [[10, 2, 10, 2], [7, 6, 10, 0], [13, 5, 10, 0]];
 function lilaFrame(kind, flip = false, lean = 0) {
-  const g = grid(LW, LH);
-  line(g, GRIP[0], GRIP[1], HUB[0], HUB[1], "Z");
-  const burnt = kind === "burnt", low = kind === "low";
-  HEAD.forEach((r, y) => [...r].forEach((c, x) => {
-    if (c === ".") return;
-    const ch = burnt ? (y < 8 ? "k" : "a") : kind === "full" && y < 3 ? "E" : low && y < 3 ? "E" : c;
-    px(g, x + HUB[0] - 7, y + HUB[1] - 7, ch);
+  const g = grid(LW, LH), burning = kind === "full" || kind === "low", low = kind === "low";
+  stick(g);
+  (kind === "burnt" ? BURNT : HEAD).forEach((r, y) => [...r].forEach((c, x) => {
+    if (c !== ".") px(g, x + HUB[0] - 7, y + HUB[1] - 7, burning && y < 3 ? "E" : c);
   }));
-  if (kind === "full" || low) {
+  if (burning) {
     for (const [cx, top, base, w] of TONGUES) {
       const t0 = low ? Math.round((top + base) / 2) : top, h = base - t0;
       for (let y = t0; y <= base; y++) {
@@ -85,12 +98,32 @@ function lilaFrame(kind, flip = false, lean = 0) {
       }
     }
   }
-  if (burnt) { px(g, HUB[0], HUB[1] - 3, "A"); px(g, HUB[0] + 3, HUB[1], "A"); px(g, HUB[0], HUB[1], "A"); }
-  return rim(out(g));
+  return rim(out(g), burning ? "O" : undefined);
 }
 const LILA = [lilaFrame("off"), lilaFrame("full"), lilaFrame("full", true), lilaFrame("full", false, 3), lilaFrame("full", true, 3),
   lilaFrame("low"), lilaFrame("low", true), lilaFrame("burnt")];
 const LILA_FR = { off: 0, lit: 1, wind: 3, low: 5, burnt: 7 };
+// The unlit lila in two parts, so that its head can turn: the stick alone,
+// and the head with a pixel of room for its outline.
+const STICK = (() => { const g = grid(LW, LH); stick(g); return rim(out(g)); })();
+const TURNING = rim(stamp(blank(17, 17), HEAD, 1, 1));
+// Over a burning torch: smoke of a still evening, a thin column straight up,
+// and the steam of a hissing one, small puffs at both sides of the flame.
+// Pale with a grey edge, so that they read on a white card and on the sky.
+const SMOKE = [0, 1].map((k) => Array.from({ length: 13 }, (_, y) => (y < 2 ? (k ? "..H.." : ".H...") : (y + 3 * k) % 6 < 3 ? ".zHH." : "zHHz.")));
+const STEAM = (() => {
+  const puff1 = (g, x, y, big) => {
+    const [, H] = pen(g), w = big ? 4 : 3;
+    H(x + 1, x + w - 1, y, "z"); H(x + 1, x + w - 1, y + w, "z");
+    for (let j = 1; j < w; j++) { H(x, x + w, y + j, "S"); px(g, x, y + j, "z"); px(g, x + w, y + j, "z"); }
+    px(g, x + 1, y + 1, "n");
+  };
+  return [[[0, 6, 0], [15, 8, 0]], [[1, 3, 1], [14, 5, 1]], [[0, 0, 0], [16, 1, 0]]].map((list) => {
+    const g = grid(20, 12);
+    for (const [x, y, big] of list) puff1(g, x, y, big);
+    return out(g);
+  });
+})();
 // One short sheet for each state: the windmill turns on its stick with its
 // whole sheet, so a sheet is no longer than the two pictures it swaps.
 const LILA_SHEETS = { lilaOff: [0], lilaLit: [1, 2], lilaWind: [3, 4], lilaLow: [5, 6], lilaBurnt: [7] };
@@ -100,8 +133,8 @@ const lilaAt = (f) => { for (const [key, list] of Object.entries(LILA_SHEETS)) i
 // Figures facing right. Children, 12 × 16 (the youngest 12 × 13), in
 // everyday summer clothes: H hair, J shirt, L shorts or skirt, B shoes.
 // Frames: 0–3 run, 4 jump, 5 slip, 6 stand. The near arm is drawn per sheet:
-// "carry" (the hand before the chest), "high" (up and forward) or "top"
-// (higher still, for a windy evening).
+// "carry" (the hand before the chest), "high" (stretched up and forward) or
+// "top" (higher still, for a windy evening).
 const KID_TOP = [
   "...HHHH.....", "..HHHHHH....", "..HHssss....", "..Hsskss....", "..Hsssss....", "....ss......",
   "...JJJJ.....", "..JJJJJJ....", "..JJJJJJ....", "..JJJJJJ....", "..sJJJJ.....",
@@ -115,19 +148,24 @@ const KID_LEGS = {
 };
 const ARM = {
   carry: [[8, 8, "J"], [9, 9, "J"], [10, 9, "s"]],
-  high: [[8, 7, "J"], [9, 7, "J"], [10, 6, "s"]],
-  top: [[8, 7, "J"], [9, 6, "J"], [10, 5, "s"], [10, 4, "s"]],
+  high: [[8, 7, "J"], [9, 6, "J"], [9, 5, "J"], [10, 4, "J"], [10, 3, "J"], [10, 2, "s"]],
+  top: [[8, 7, "J"], [9, 6, "J"], [9, 5, "J"], [9, 4, "J"], [10, 3, "J"], [10, 2, "J"], [10, 1, "s"]],
+  reach: [[8, 7, "J"], [9, 6, "J"], [9, 5, "J"], [9, 4, "J"], [10, 3, "J"], [10, 2, "J"], [10, 1, "J"], [10, 0, "s"]],
 };
-const HAND = { carry: [10, 9], high: [10, 6], top: [10, 4] };
+const HAND = { carry: [10, 9], high: [10, 2], top: [10, 1], reach: [10, 0] };
+// The youngest are shorter and stretch the arm further, so that their
+// torches pass over the others' heads too.
+const armOf = (arm, small) => (small && arm !== "carry" ? "reach" : arm);
 function kidFrames(arm, small) {
   return ["stride", "stand", "stride", "stand", "tuck", "splay", "stand"].map((legs) => {
     // the youngest: a shorter body and legs, the same head
     const body = small ? [...KID_TOP.slice(0, 9), KID_TOP[10], KID_HIPS[0], ...KID_LEGS[legs].slice(1)] : [...KID_TOP, ...KID_HIPS, ...KID_LEGS[legs]];
-    const pts = small && arm === "carry" ? ARM.carry.map(([x, y, c]) => [x, y - 1, c]) : ARM[arm];
+    const pts = small && arm === "carry" ? ARM.carry.map(([x, y, c]) => [x, y - 1, c]) : ARM[armOf(arm, small)];
     return dots(body, pts);
   });
 }
-const handOf = (arm, small) => (small && arm === "carry" ? [10, 8] : HAND[arm]);
+const ARMS = ["carry", "high", "top"];
+const handOf = (arm, small) => (small && arm === "carry" ? [10, 8] : HAND[armOf(arm, small)]);
 const KIDS = {
   kidA: { H: "a", J: "r", L: "u", B: "k" }, kidB: { H: "b", J: "e", L: "a", B: "k" },
   kidC: { H: "y", J: "u", L: "l", B: "a" }, kidD: { H: "k", J: "y", L: "d", B: "a" },
@@ -135,7 +173,8 @@ const KIDS = {
 const SMALL = { young: { H: "b", J: "v", L: "r", B: "a" }, young2: { H: "a", J: "w", L: "e", B: "k" } };
 
 // Grown-ups, 13 × 20. Frames: 0–3 walk, 4 jump, 5 slip, 6 stand, 7 an arm
-// up, 8 both arms out (the dance).
+// up, 8 both arms up, 9–10 the dance: hands held out to the neighbours', the
+// feet stepping.
 const MAN_TOP = [
   "....HHHH.....", "...HHHHHH....", "...Hssss.....", "...Hsskss....", "....ssss.....", ".....ss......",
   "...JJJJJ.....", "..JJJJJJJ....", "..JJJJJJJ....", "..JJJJJJJ....", "..JJJJJJJ....", "..sJJJJJs....",
@@ -150,19 +189,23 @@ function adultFrames(woman) {
     const rows = dots([...top, ...hips, ...L[legs], legs === "stride" ? ".BB.....BB..." : "...BB.BBB...."], cut);
     return dots(rows, extra);
   };
+  const held = [[9, 7, "J"], [10, 8, "J"], [11, 9, "J"], [12, 9, "s"], [1, 7, "J"], [1, 8, "J"], [0, 9, "s"]];
+  const dance = (legs) => dots(make(legs, held), [[2, 11, "."], [8, 11, "."]]);
   const up = [[9, 8, "J"], [10, 7, "J"], [11, 6, "J"], [11, 5, "s"]];
   return [make("stride"), make("stand"), make("stride"), make("stand"), make("stride"), make("stride"), make("stand"),
-    make("stand", up), make("stand", [...up, [1, 8, "J"], [0, 7, "J"], [0, 6, "J"], [0, 5, "s"]])];
+    make("stand", up), make("stand", [...up, [1, 8, "J"], [0, 7, "J"], [0, 6, "J"], [0, 5, "s"]]), dance("stand"), dance("stride")];
 }
 const ADULTS = {
   granny: [true, { H: "z", J: "e", L: "a", B: "k" }], grandpa: [false, { H: "z", J: "l", L: "a", B: "k" }],
   seller: [false, { H: "a", J: "w", L: "u", B: "k" }], woman: [true, { H: "a", J: "r", L: "u", B: "k" }],
-  man: [false, { H: "b", J: "g", L: "a", B: "k" }],
+  man: [false, { H: "b", J: "g", L: "a", B: "k" }], girl: [true, { H: "k", J: "y", L: "e", B: "a" }],
 };
 const ELDERS = ["granny", "grandpa"];
+const DANCE = 9; // the first of the two dance frames
 
 // Cows with a wreath of flowers round the neck, behind a plank fence.
-// 26 × 19; `up`: the head lifted.
+// 26 × 19; `up`: the head lifted. They stand low behind it, so that a torch
+// carried past goes over their horns.
 function cow(up, hide, patch) {
   const g = grid(26, 19), [P, H] = pen(g);
   for (let y = 6; y <= 12; y++) H(y === 6 || y === 12 ? 3 : 2, 16, y, hide);
@@ -170,7 +213,7 @@ function cow(up, hide, patch) {
   P(1, 7, "a"); P(1, 8, "a"); P(1, 9, "a"); P(1, 10, "a"); P(1, 11, "k"); P(0, 11, "k");
   for (const x of [3, 6, 12, 15]) for (let y = 13; y <= 18; y++) { P(x, y, y === 18 ? "k" : hide); P(x + 1, y, y === 18 ? "k" : hide); }
   P(8, 13, "s"); P(9, 13, "s");
-  const dy = up ? -2 : 0;
+  const dy = up ? -1 : 0;
   for (let y = 6; y <= 9; y++) H(15, 18, y + dy, hide);
   for (let y = 3; y <= 9; y++) H(18, 23, y + dy, hide);
   H(21, 25, 8 + dy, "s"); H(21, 25, 9 + dy, "s"); H(21, 24, 10 + dy, "s"); P(24, 8 + dy, "k");
@@ -180,46 +223,51 @@ function cow(up, hide, patch) {
   return out(g);
 }
 function penFrame(up) {
-  let g = stamp(blank(60, 21), cow(false, "b", "w"), 2, 1);
+  let g = stamp(blank(60, 18), cow(false, "b", "w"), 2, 1);
   g = stamp(g, mirror(cow(up, "w", "k")), 32, 1);
   const G = g.map((r) => [...r]), [, H, V] = pen(G);
-  H(0, 59, 15, "l"); H(0, 59, 16, "a"); H(0, 59, 19, "l");
-  for (const x of [0, 29, 58]) { V(x, 12, 20, "l"); V(x + 1, 12, 20, "a"); }
+  H(0, 59, 12, "l"); H(0, 59, 13, "a"); H(0, 59, 16, "l");
+  for (const x of [0, 29, 58]) { V(x, 9, 17, "l"); V(x + 1, 9, 17, "a"); }
   return out(G);
 }
 const PEN = [penFrame(false), penFrame(true)];
 
-// The stall, 100 × 37: a plank counter with a tied bundle of lilas standing at
-// each end. Frames: 0 bare, 1 two lilas in a bundle (the 10th), 2 three (the
-// 9th), 3 covered with a cloth.
-const headAt = (g, hx, hy, ink = (c) => c) => HEAD.forEach((r, y) => [...r].forEach((c, x) => c !== "." && px(g, hx + x, hy + y, ink(c, y))));
+// The stall, 74 × 27: a low plank counter with a tied bundle of lilas leaning
+// on each end of it. Frames: 0 bare, 1 two lilas in a bundle (the 10th), 2
+// three (the 9th), 3 covered with a cloth.
+const headAt = (g, hx, hy, head = HEAD) => {
+  // each head with its own outline, so that one in front of another reads
+  rim(stamp(blank(17, 17), head, 1, 1)).forEach((r, y) => [...r].forEach((c, x) => c !== "." && px(g, hx + x - 1, hy + y - 1, c)));
+};
 function bundle(g, x, n) {
-  const [P] = pen(g);
-  const heads = n === 3 ? [[0, 12], [19, 12], [10, 0]] : [[2, 9], [17, 5]];
-  for (const [hx, hy] of heads) line(g, x + 16, 35, x + hx + 7, hy + 7, "Z");
+  const heads = n === 3 ? [[7, 1], [1, 6], [12, 6]] : [[2, 3], [11, 5]];
+  for (const [hx, hy] of heads) line(g, x + 14, 26, x + hx + 7, hy + 7, "Z");
   for (const [hx, hy] of heads) headAt(g, x + hx, hy);
-  for (let i = 14; i <= 18; i++) P(x + i, 31, "y");
+  for (let i = 12; i <= 16; i++) px(g, x + i, 23, "c");
 }
 function stallFrame(n) {
-  const g = grid(100, 37), [, H, V] = pen(g);
+  const g = grid(74, 27), [, H, V] = pen(g);
+  H(24, 49, 15, "l"); H(24, 49, 16, "a");
+  for (let y = 17; y <= 22; y++) H(27, 46, y, y % 3 === 0 ? "a" : "b");
+  for (const x of [26, 46]) { V(x, 17, 26, "a"); V(x + 1, 17, 26, "a"); }
   if (n === 3) {
-    for (let y = 20; y <= 33; y++) H(35 + (y < 22 ? 3 : 0), 64 - (y < 22 ? 3 : 0), y, y % 5 === 4 ? "g" : "c");
-    H(42, 57, 19, "c");
-  } else { H(37, 62, 25, "l"); H(37, 62, 26, "a"); for (let y = 27; y <= 32; y++) H(40, 59, y, y % 3 === 0 ? "a" : "b"); }
-  for (const x of [39, 59]) { V(x, 27, 36, "a"); V(x + 1, 27, 36, "a"); }
-  if (n === 1 || n === 2) { bundle(g, 1, n + 1); bundle(g, 65, n + 1); }
+    H(29, 44, 11, "c");
+    for (let y = 12; y <= 21; y++) H(y < 14 ? 27 : 24, y < 14 ? 46 : 49, y, y % 4 === 1 ? "g" : "c");
+  }
+  if (n === 1 || n === 2) { bundle(g, 0, n + 1); bundle(g, 46, n + 1); }
   return rim(out(g));
 }
 const STALL = [stallFrame(0), stallFrame(1), stallFrame(2), stallFrame(3)];
 
-// A porch, 60 × 48: a tiled roof on two tall posts, open below, well above
-// any raised flame.
+// A porch, 40 × 49: a tiled roof on two posts, just wide enough for a child
+// with a raised torch, the flame well under the roof.
 function porchArt() {
-  const g = grid(60, 48), [P, H, V] = pen(g);
-  for (let y = 0; y < 6; y++) for (let x = 7 - y; x <= 52 + y; x++) P(x, y, y === 5 ? "d" : (x + (y >> 1) * 2) % 5 === 0 ? "d" : "R");
-  H(2, 57, 6, "a");
-  for (const x of [3, 54]) { V(x, 7, 47, "l"); V(x + 1, 7, 47, "b"); V(x + 2, 7, 47, "a"); }
-  H(6, 9, 9, "a"); H(50, 53, 9, "a");
+  const g = grid(40, 49), [P, H, V] = pen(g);
+  for (let y = 0; y < 4; y++) for (let x = 3 - y; x <= 36 + y; x++) P(x, y, y === 3 ? "d" : (x + (y >> 1) * 2) % 5 === 0 ? "d" : "R");
+  H(1, 38, 4, "a");
+  for (const x of [2, 36]) { V(x, 5, 48, "l"); V(x + 1, 5, 48, "a"); }
+  for (let i = 0; i < 4; i++) { P(4 + i, 8 - i, "a"); P(35 - i, 8 - i, "a"); }
+  H(0, 39, 48, "a");
   return out(g);
 }
 const PORCH = porchArt();
@@ -232,13 +280,13 @@ function doorFrame(n) {
   for (let y = 5; y < 34; y++) H(3, 21, y, "w");
   for (let y = 10; y < 33; y++) H(7, 18, y, y % 7 === 3 ? "a" : "b");
   H(7, 18, 9, "a"); V(6, 9, 32, "a"); V(19, 9, 32, "a"); P(16, 22, "y"); H(2, 22, 33, "c");
-  const stick = (x, top, burnt) => {
+  const lean = (x, top, burnt) => {
     line(g, x - 2, 34, x + 9, top + 7, "Z");
-    headAt(g, x + 2, top, burnt ? (c, y) => (y < 8 ? "k" : "a") : undefined);
+    headAt(g, x + 2, top, burnt ? BURNT : HEAD);
   };
-  if (n === 0) { stick(24, 9, false); stick(39, 14, false); }
-  if (n === 1 || n === 2) stick(24, 12, true);
-  if (n === 1) stick(39, 16, true);
+  if (n === 0) { lean(24, 9, false); lean(39, 14, false); }
+  if (n === 1 || n === 2) lean(24, 12, true);
+  if (n === 1) lean(39, 16, true);
   return rim(out(g));
 }
 const DOOR = [doorFrame(0), doorFrame(1), doorFrame(2)];
@@ -270,6 +318,18 @@ const SIGN = (() => {
   H(4, 9, 29, "a");
   return out(g);
 })();
+// The two roads that cross under the fire: one along the card's top edge,
+// the other, wider as it comes nearer, down from it.
+const TRACKS = (() => {
+  const W = 60, H = 9, g = grid(W, H), mid = W / 2;
+  for (let x = 1; x < W - 1; x++) { px(g, x, 0, "T"); px(g, x, 1, "T"); px(g, x, 2, "t"); }
+  for (let y = 0; y < H; y++) {
+    const w = 9 + Math.round(y * 1.3);
+    hl(g, mid - w, mid + w - 1, y, "T");
+    if (y > 1) { px(g, mid - w, y, "t"); px(g, mid + w - 1, y, "t"); px(g, mid - 5 - (y >> 1), y, "t"); px(g, mid + 4 + (y >> 1), y, "t"); }
+  }
+  return out(g);
+})();
 const NOTE = ["...kk", "...kn", "...k.", "...k.", ".kkk.", "kkkk.", ".kk.."];
 const COIN = [["yy", "yy"]];
 
@@ -277,8 +337,8 @@ const sheet = (frames) => ({ frames, pal: LL_PAL });
 const over = (frames) => ({ frames, pal: LL_PAL, ring: false });
 const figures = () => {
   const art = {};
-  for (const [who, map] of Object.entries(KIDS)) for (const arm of Object.keys(ARM)) art[`${who}_${arm}`] = sheet(tint(kidFrames(arm, false), map));
-  for (const [who, map] of Object.entries(SMALL)) for (const arm of Object.keys(ARM)) art[`${who}_${arm}`] = sheet(tint(kidFrames(arm, true), map));
+  for (const [who, map] of Object.entries(KIDS)) for (const arm of ARMS) art[`${who}_${arm}`] = sheet(tint(kidFrames(arm, false), map));
+  for (const [who, map] of Object.entries(SMALL)) for (const arm of ARMS) art[`${who}_${arm}`] = sheet(tint(kidFrames(arm, true), map));
   for (const [who, [woman, map]] of Object.entries(ADULTS)) art[who] = sheet(tint(adultFrames(woman), map));
   return art;
 };
@@ -290,12 +350,14 @@ const ART = {
   ])),
   ...Object.fromEntries(Object.entries(LILA_SHEETS).map(([key, list]) => [key, over(list.map((i) => LILA[i]))])),
   pen: sheet(PEN), stall: over(STALL), porch: sheet([PORCH]), door: over(DOOR),
-  fire: sheet(FIRE), sign: sheet([SIGN]), note: over([NOTE]), coin: sheet(COIN),
+  fire: sheet(FIRE), sign: sheet([SIGN]), tracks: over([TRACKS]), stick: over([STICK]), turning: over([TURNING]), smoke: over(SMOKE), steam: over(STEAM), note: over([NOTE]), coin: sheet(COIN),
 };
 const sprites = lazyArt(ART);
 const lookKey = (who) => (who in SMALL ? "young" : who in KIDS ? "kid" : ADULTS[who][0] ? "woman" : "man");
 
 // ---- the story's choices (pure; unit-tested)
+// Room a child with a raised lila needs over a card (px).
+const ROOM = 100;
 function sceneOf(ctx) {
   const ph = ctx.phase, small = smallHours(ctx);
   if (ctx.part === "lead") return small ? "rest" : ph === "dawn" ? "setup" : ph === "night" ? "home" : "buy";
@@ -318,15 +380,87 @@ function plan(ctx, width = 1280) {
     porch: scene === "run" && wet,
     pen: scene === "run" && !short,
     bundles: ctx.daysToDay >= 2 ? 2 : 1, // bundles on each side of the stall
+    room: ctx.band === "hot" ? 118 : ROOM, // px free over a card: the smoke needs more
     glow: f === "fog" ? 62 : 44,
     fireScale: ctx.band === "hot" ? 0.85 : f === "rain" ? 0.85 : 1,
     back: ctx.band === "hot" ? 14 : 0,
   };
 }
 
+// The line. Every child keeps GAP px behind the one before it on one route
+// that only ever goes forward, so no torch reaches the head in front, in a
+// hop either; on level ground the torches are above every child's head too.
+const GAP = 70, TAIL = 34, PAD = 18; // px: child to child; the grown-up behind the youngest; in from a card's end
+const PEN_W = 124; // the pen with its outline
+// Which cards the line runs over (pure): from side to side along cards that
+// lie one after another the same way. The torches are lit on the first card
+// and the pen stands on the second, so the whole line passes it with every
+// torch lit; with one card in reach (a phone) the pen stands at its far end
+// and the line, made shorter if it must be, waits before it.
+// cards { el, l, r, top }, the ones with an empty spot first; want: how many children; o: side, pen (wanted),
+// penEl, firstEl (the cards the pen or the porch already stand on), rnd.
+// → { cards, kids, pen (the index of its card, -1: none) } or null.
+function lineRoute(cards, want, o = {}) {
+  const side = o.side || 1, rnd = o.rnd || Math.random, wide = (c) => c.r - c.l;
+  const ahead = (a, b) => (side > 0 ? b.l - a.r : a.l - b.r);
+  const fit = (c, extra = 0) => Math.min(want, Math.floor((wide(c) - 2 * PAD - TAIL - extra) / GAP) + 1);
+  let best = null, top = -Infinity;
+  for (const first of cards) {
+    if (o.firstEl && first.el !== o.firstEl) continue;
+    const chain = [first];
+    while (chain.length < 3) {
+      const at = chain[chain.length - 1];
+      let next = null, step = Infinity; // the nearest card ahead, across and up or down
+      for (const c of cards) {
+        const across = ahead(at, c), up = Math.abs(c.top - at.top);
+        if (wide(c) >= 150 && across >= -2 && across <= 90 && up <= 130 && across + up < step) { next = c; step = across + up; }
+      }
+      if (!next) break;
+      chain.push(next);
+    }
+    let kids = fit(first), pen = -1;
+    if (o.pen) {
+      if (chain.length > 1 && wide(chain[1]) >= PEN_W + 80) pen = 1;
+      else {
+        chain.length = 1;
+        const n = fit(first, PEN_W + 14 - PAD);
+        if (n >= 2) { kids = n; pen = 0; }
+      }
+      if (o.penEl && (pen < 0 || chain[pen].el !== o.penEl)) continue;
+    }
+    if (kids < 2) continue;
+    const score = kids * 1000 + (pen >= 0 ? 1500 : 0) + chain.length * 200 - first.top * 1.5 + rnd() * 120 - cards.indexOf(chain[Math.max(0, pen)]) * 15
+      - chain.reduce((t, c, i) => t + (i ? Math.abs(c.top - chain[i - 1].top) : 0), 0);
+    if (score > top) { top = score; best = { cards: chain, kids, pen, side }; }
+  }
+  return best;
+}
+
+// Who stands where at the crossroads fire (pure): nobody nearer than `near`
+// px to its middle. The dancers in a row on the side with more room; on the
+// other the grandmother, then the children with their torches, turned away.
+// Where one side is too narrow (the fire stands off the card's middle), the
+// child stands beyond the dancers on the other.
+// free: { [-1]: [px to the card's end, px to where a torch would leave the
+// screen], 1: … } → [[who, side, px out from `near`]]
+const STEP = 14, APART = 26; // px: a dance step; dancer to dancer, hand in hand
+function fireCast(near, free, kids) {
+  const wide = free[1][0] >= free[-1][0] ? 1 : -1, end = (s) => Math.min(...free[s]);
+  const row = (side, room) => {
+    const n = Math.max(1, Math.min(3, Math.floor((room - near - 2 * STEP) / APART) + 1));
+    return ["woman", "man", "girl"].slice(0, n).map((who, i) => [who, side, i * APART]);
+  };
+  const last = (list) => list[list.length - 1][2] + 2 * STEP + 32;
+  if (end(-wide) < near) {
+    let list = row(wide, end(wide) - 32);
+    while (list.length > 1 && near + last(list) > end(wide)) list = list.slice(0, -1);
+    return [...list, ["young", wide, last(list)]];
+  }
+  const at = Math.min(34, end(-wide) - near);
+  return [...row(wide, free[wide][0]), ...(at >= 30 ? [["granny", -wide, 0]] : []), ["young", -wide, at], ...(kids > 1 ? [["kidB", -wide, at + 62]] : [])];
+}
+
 // ---- figures and their lilas
-// Room a child with a raised lila needs over a card (px).
-const ROOM = 96;
 const px2 = (v) => 2 * v;
 const CHILD = { name: "child" }; // the actor the self-test looks for
 
@@ -358,11 +492,17 @@ function giveLila(X, m, f = LILA_FR.off) {
 }
 const isLit = (f) => f >= LILA_FR.lit && f < LILA_FR.burnt;
 function lilaHtml(X, f) {
-  const [key, i] = lilaAt(f), sp = X.S[key];
-  return `<div class="ll-t" style="position:absolute;inset:0">${isLit(f) ? steadyGlowHtml(f >= LILA_FR.low ? X.P.glow - 12 : X.P.glow, HUB_PX[0], HUB_PX[1] - 6, { opacity: 0.85 }) : ""}${frameHtml(sp, i, 0, 0)}</div>`;
+  const { S, P } = X, [key, i] = lilaAt(f), sp = S[key], lit = isLit(f), dy = f >= LILA_FR.low ? 8 : 0;
+  const over1 = !lit ? "" : P.hiss ? frameHtml(S.steam, 0, HUB_PX[0] - S.steam.w / 2, dy - 6, { cls: "ll-steam" })
+    : P.smoke ? frameHtml(S.smoke, 0, HUB_PX[0] - S.smoke.w / 2, dy + 4 - S.smoke.h, { cls: "ll-smoke" }) : "";
+  return `<div class="ll-t" style="position:absolute;inset:0">${lit ? steadyGlowHtml(f >= LILA_FR.low ? P.glow - 12 : P.glow, HUB_PX[0], HUB_PX[1] - 6, { opacity: 0.85 }) : ""}${frameHtml(sp, i, 0, 0, { cls: "ll-l" })}${over1}</div>`;
 }
 function animateLila(X, el, f) {
-  if (isLit(f)) X.run.loop(el.querySelector("img"), X.S[lilaAt(f)[0]].w, 1500, 2, 0);
+  if (!isLit(f)) return;
+  const { run, S } = X, img = (cls) => el.querySelector(`.${cls} img`);
+  run.loop(img("ll-l"), S[lilaAt(f)[0]].w, 1500, 2, 0);
+  if (img("ll-steam")) run.loop(img("ll-steam"), S.steam.w, 1800, 3);
+  if (img("ll-smoke")) run.loop(img("ll-smoke"), S.smoke.w, 1600, 2);
 }
 function drawLila(X, m, f) {
   m.f = f;
@@ -388,31 +528,42 @@ function raise(X, m, arm) {
   X.C.swap(m.a, X.S[`${m.who}_${arm}`]);
   if (m.rig) { const [x, y] = rigAt(m, arm); m.rig.style.left = `${x}px`; m.rig.style.top = `${y}px`; }
 }
-// The stick waved gently (wide: whirled), always forward of the face.
+// The stick waved gently (hardly at all on a still evening, whose smoke
+// stands straight up), or whirled: the head goes round in a circle forward
+// of the face, turned at the hand and slid through it (whirlPath, pure), and
+// never lower than it is held at rest.
+const WHIRL = { r: 9, up: 5 }; // half the circle's width and height, px
+function whirlPath(n = 12) {
+  const bx = px2(HUB[0] - GRIP[0]), by = px2(GRIP[1] - HUB[1]), len = Math.hypot(bx, by), rest1 = Math.atan2(bx, by);
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = (i / n) * 2 * Math.PI, x = bx - 2 + WHIRL.r * Math.sin(t), y = by + WHIRL.up * (1 + Math.cos(t));
+    const turn = ((Math.atan2(x, y) - rest1) * 180) / Math.PI, out1 = Math.hypot(x, y) - len;
+    return { x, y, turn, dx: (out1 * bx) / len, dy: (-out1 * by) / len };
+  });
+}
 function wave(X, m, wide = false) {
   if (!m.rig) return;
   if (m.anim) m.anim.cancel();
-  const kf = wide
-    ? [{ transform: "translate(0px,0px) rotate(-6deg)" }, { transform: "translate(4px,-3px) rotate(4deg)" }, { transform: "translate(6px,1px) rotate(14deg)" }, { transform: "translate(2px,3px) rotate(6deg)" }, { transform: "translate(0px,0px) rotate(-6deg)" }]
-    : [{ transform: "rotate(-4deg)" }, { transform: "rotate(7deg)" }, { transform: "rotate(-4deg)" }];
-  m.anim = X.run.fx(m.rig, kf, { duration: wide ? 900 : 1300, iterations: Infinity, easing: wide ? "linear" : "ease-in-out" });
+  const still = X.P.smoke ? 0.4 : 1;
+  const kf = wide ? whirlPath().map((k) => ({ transform: `rotate(${k.turn.toFixed(2)}deg) translate(${k.dx.toFixed(2)}px,${k.dy.toFixed(2)}px)` }))
+    : [-6, 2, -6].map((v) => ({ transform: `rotate(${v * still}deg)` }));
+  if (wide) m.a.el.dataset.sfReach = String(Math.max(+m.a.el.dataset.sfReach || 0, X.P.room - 36));
+  m.anim = X.run.fx(m.rig, kf, { duration: wide ? 1100 : 1300, iterations: Infinity, easing: wide ? "linear" : "ease-in-out" });
 }
-// Steam from a hissing torch, or a thin straight thread of pale smoke.
-function fumes(X, m) {
-  const { run, P } = X;
-  if (!P.hiss && !P.smoke) return;
-  let n = 0;
-  follow(run, m.a.el, (at) => {
-    if (!at || !m.rig || !isLit(m.f) || !shown(m.a.el) || n++ % 2) return;
-    const p = onActor(at, [parseFloat(m.rig.style.left) + HUB_PX[0], parseFloat(m.rig.style.top) + 8]);
-    puff(run, p.x, p.y, P.hiss ? { n: 3, spread: 8, colour: "#cdd5df", dy: -9, ms: 900 } : { n: 2, spread: 1, colour: "#c9c4bc", dx: 0, dy: -18, ms: 1400 });
-  }, P.hiss ? 350 : 500);
+// The unlit lila's head turned on its stick like a windmill, for ms.
+async function turnHead(X, m, ms) {
+  if (!m.rig) return true;
+  const { S, run } = X, sp = S.turning;
+  m.rig.innerHTML = frameHtml(S.stick, 0, 0, 0) + `<div class="ll-turn" style="position:absolute;left:${HUB_PX[0] + 1 - sp.w / 2}px;top:${HUB_PX[1] + 1 - sp.h / 2}px;width:${sp.w}px;height:${sp.h}px">${frameHtml(sp, 0, 0, 0)}</div>`;
+  run.fx(m.rig.lastElementChild, [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 1300, iterations: Infinity });
+  const ok = await X.C.wait(ms);
+  if (ok) drawLila(X, m, LILA_FR.off);
+  return ok;
 }
 async function light(X, m) {
   if (!m.rig) return true;
   const ok = await lilaTo(X, m, LILA_FR[X.P.flame]);
   wave(X, m);
-  fumes(X, m);
   return ok;
 }
 
@@ -424,10 +575,10 @@ function roomy(run, need, room = ROOM) {
 function stand(X, key, sp, o = {}) {
   const { run, st } = X;
   if (propLive(st[key])) return st[key];
-  const c = roomy(run, o.need || sp.w + 60, o.room || Math.max(ROOM, sp.h));
+  const c = o.card || roomy(run, o.need || sp.w + 60, o.room || Math.max(ROOM, sp.h));
   if (!c) return null;
   st[key] = run.decorate({
-    id: `lile-${key}`, zone: "centre-top", at: o.at, w: sp.w, h: sp.h, inset: 8, sink: 2, pick: onCardEl(c.el),
+    id: `lile-${key}`, zone: "centre-top", at: o.at, slide: o.slide, w: sp.w, h: sp.h, inset: 8, sink: 2, pick: onCardEl(c.el),
     data: { f: o.f || 0, ...o.data }, grow: fadeIn, leave: fadeOut,
     draw: o.draw ? (box) => o.draw(box) : (box) => { box.el.innerHTML = frameHtml(sp, box.data.f, 0, 0, { cls: `ll-${key}` }); },
   });
@@ -445,7 +596,7 @@ async function boxed(X, d) {
 }
 // The route through the card a thing stands on (or any route with room).
 function routeFor(X, d, o = {}) {
-  const b = firstBox(d);
+  const b = d && firstBox(d);
   const r = b && routeToCard(X.run, b.card.el, X.side, { room: ROOM, whole: o.whole });
   if (r) return { legs: r.legs, k: r.k, box: b };
   const legs = routeVia(X.run, { side: X.side, room: ROOM, max: 3 });
@@ -527,9 +678,7 @@ async function home(X) {
     giveLila(Y, kid);
     const g = legs ? legs[0] : null, len = g ? Math.abs(g.x1 - g.x0) : innerWidth;
     const stops = [{ leg: 0, x: g ? g.x0 + legDir(g) * len * 0.6 : innerWidth / 2, action: async () => {
-      wave(Y, kid, true); // the unlit head turning like a little windmill
-      await C.wait(2600);
-      wave(Y, kid);
+      await turnHead(Y, kid, 3000);
     } }];
     await groupPass(C, legs, [kid, gran], { side, gap: 34, stops, stand: 6 });
   });
@@ -539,7 +688,8 @@ async function rest(X) {
   const d = stand(X, "stall", sp, { need: sp.w + 70, at: side > 0 ? 0.6 : 0.4, f: 3 });
   if (d) { d.data.seller = false; propSet(run, d, 3, false); }
   if (!(await boxed(X, d))) return;
-  const { legs } = routeFor(X, d, { whole: true });
+  // along the whole card, so that he passes all of the stall
+  const b = d && firstBox(d), legs = b ? [cardLeg(b.card, side, 14)] : routeFor(X, null).legs;
   return scene(X, legs, 40, async (Y) => {
     const m = member(Y, "grandpa", { speed: 40 });
     await groupPass(Y.C, legs, [m], { side, stand: 6 });
@@ -551,58 +701,77 @@ const LINE = ["kidA", "kidB", "kidC", "kidD"];
 // The line, biggest first, the youngest last with a grandparent close behind.
 const lineOf = (n) => [...LINE.slice(0, n - 1), "young"];
 async function runLine(X) {
-  const { run, S, P, side } = X;
-  const pen = P.pen ? stand(X, "pen", S.pen, { need: S.pen.w + 80, at: 0.5 }) : null;
-  const porch = P.porch ? stand(X, "porch", S.porch, { need: S.porch.w + 80, at: side > 0 ? 0.6 : 0.4 }) : null;
-  const thing = porch || pen;
-  if (!(await boxed(X, thing))) return;
-  let route = routeFor(X, thing, { whole: true });
-  // The lighting is at the porch, so the whole short line stays on its card;
-  // without one, on the first card of the route.
-  if (porch && route.box) route = { ...route, legs: [cardLeg(route.box.card, side, 14)], k: 0 };
-  const legs = route.legs, speed = P.short ? 70 : 92;
-  if (pen && !run.llPen) {
-    run.llPen = true;
-    run.later(5000, () => propLive(pen) && propSet(run, pen, 1, false));
+  const { run, S, P, st } = X;
+  const cards = blankFirst(DECOR.forPass(run.owner).filter((c) => c.room >= P.room && c.top < innerHeight - 20), { w: S.pen.w, up: S.pen.h });
+  const old = propLive(st.pen) || propLive(st.porch), o = { pen: P.pen };
+  // The way back only where the pen stands between two other cards; never past
+  // the porch, where the torches are lit first.
+  let R = null;
+  for (const side of old ? (st.three && P.pen ? [X.side, -X.side] : [st.way]) : [X.side, -X.side]) {
+    const r = lineRoute(cards, P.kids, { ...o, side, [P.pen ? "penEl" : "firstEl"]: old && old.data.on });
+    if (r && (!R || r.kids > R.kids)) R = r;
   }
-  return scene(X, legs, speed, async (Y) => {
-    const { C } = Y, g = legs ? legs[0] : null, len = g ? Math.abs(g.x1 - g.x0) : innerWidth * 0.8;
-    const n = Math.max(2, Math.min(P.kids, Math.floor((len - 60) / 46) + 1));
-    const gap = Math.max(44, Math.min(54, (len - 50) / n));
+  if (!R && old) { DECOR.retire(old); st.pen = st.porch = null; R = lineRoute(cards, P.kids, { ...o, side: X.side }); }
+  const side = R ? R.side : X.side, d = side, c0 = R && R.cards[0];
+  if (R) { st.way = side; st.three = R.cards.length > 2 && c0.r - c0.l < R.cards[2].r - R.cards[2].l + 30; }
+  // One card for all: the pen at its far end. Else where its card has a blank place.
+  const pen = R && R.pen >= 0 ? stand(X, "pen", S.pen, { card: R.cards[R.pen], data: { on: R.cards[R.pen].el }, ...(R.pen ? { at: 0.5 } : { at: d > 0 ? 1 : 0, slide: false }) }) : null;
+  // The porch: room behind it for the youngest and the grown-up to wait.
+  const wait1 = PAD + TAIL + GAP + 15;
+  const porch = P.porch && c0 ? stand(X, "porch", S.porch, { card: c0, data: { on: c0.el }, at: (d > 0 ? wait1 : c0.r - c0.l - wait1) / (c0.r - c0.l) }) : null;
+  if (!(await boxed(X, porch || pen))) return;
+  const legs = R ? R.cards.map((c) => cardLeg(c, side, PAD)) : null, speed = P.short ? 80 : 100;
+  return scene({ ...X, side }, legs, speed, async (Y) => {
+    const { C } = Y, g = legs ? legs[0] : edgeLeg(side), len = Math.abs(g.x1 - g.x0);
+    const n = R ? R.kids : Math.max(2, Math.min(P.kids, Math.floor((innerWidth - 120) / GAP) + 1));
     const M = lineOf(n).map((who) => member(Y, who, { speed, cycle: 340 }));
     M.forEach((m) => giveLila(Y, m));
     const gran = member(Y, "grandpa", { speed, cycle: 340 });
-    const d0 = g ? legDir(g) : side;
-    let lx = g ? g.x0 + d0 * Math.min(len - 8, (n - 1) * gap + 56) : innerWidth / 2 + d0 * 60;
-    if (porch && route.box) lx = onLeg(g, route.box.x + route.box.w / 2 - d0 * 14);
-    const whirlLeg = legs ? Math.min(legs.length - 1, 1) : 0, wl = legs && legs[whirlLeg];
-    const stops = [{ leg: 0, x: lx, action: async () => {
-      for (const m of M) {
+    // how far behind the leader each one is
+    const back = (i) => (i < n ? i * GAP : (n - 1) * GAP + TAIL), whole1 = back(n);
+    // a torch held up stays on the screen where the line stands
+    const inside = (x) => Math.max(d > 0 ? 0 : 58, Math.min(d > 0 ? innerWidth - 58 : innerWidth, x));
+    const start = g.x0 + (legs ? 0 : d * 40), b = porch && firstBox(porch);
+    const whirl = async () => {
+      M.forEach((m) => wave(Y, m, true));
+      const ok = await C.wait(3300);
+      M.forEach((m) => wave(Y, m));
+      return ok;
+    };
+    const set = async (list) => {
+      for (const m of list) {
         raise(Y, m, P.arm);
         light(Y, m);
-        if (!(await C.wait(280))) return;
+        if (!(await C.wait(260))) return false;
       }
-      await C.wait(1300);
-    } }];
-    const wx = wl ? (whirlLeg ? wl.x0 + legDir(wl) * Math.min(Math.abs(wl.x1 - wl.x0) - 8, (n - 1) * gap + 60) : wl.x1 - legDir(wl) * 20) : innerWidth * (side > 0 ? 0.8 : 0.2);
-    if (!P.short && (!wl || Math.abs(wx - (whirlLeg ? wl.x0 : lx)) > 40)) stops.push({ leg: whirlLeg, x: wx, action: async () => {
-      M.forEach((m) => wave(Y, m, true));
-      await C.wait(2600);
-      M.forEach((m) => wave(Y, m));
+      return C.wait(1100);
+    };
+    const stops = [], last = legs ? legs.length - 1 : 0, away = last > 0 && last !== R.pen && !P.short;
+    if (b) { // one after the other under the porch
+      const x = onLeg(g, b.x + b.w / 2 - d * 15);
+      stops.push({ leg: 0, x, action: () => set([M[0]]) }, { leg: 0, x: onLeg(g, x + d * GAP), action: async () => (await set(M.slice(1))) && C.wait(1500) });
+    } else stops.push({ leg: 0, x: inside(onLeg(g, start + d * whole1)), action: async () => {
+      if (!(await set(M))) return false;
+      if (propLive(pen)) propSet(run, pen, 1, false); // a cow looks up
+      return away || P.short || whirl();
     } });
-    await groupPass(C, legs, [...M, gran], { side, gap, stops, stand: 6,
-      // the grown-up stays right at the youngest's back
-      lag: (i) => ((i === n ? 34 : gap) / speed) * 1000 });
+    if (away) {
+      const L = legs[last];
+      stops.push({ leg: last, x: inside(onLeg(L, L.x0 + d * Math.min(Math.abs(L.x1 - L.x0), whole1 + 20))), action: whirl });
+    }
+    await groupPass(C, legs, [...M, gran], { side, gap: GAP, stops, stand: 6, wait: 20000, lift: 14, // low hops: nobody rises into the torch behind
+      spot: (s, m, i) => trailSpot(legs || [g], s.leg, s.x, back(i)), lag: (i) => (back(i) / speed) * 1000 });
+    if (propLive(pen)) propSet(run, pen, 0, false);
   });
 }
 async function crossroads(X) {
-  const { run, S, P, st, side } = X, fire = S.fire, sign = S.sign, w = fire.w + 2 * (sign.w + 2);
+  const { run, S, P, st } = X, fire = S.fire, sign = S.sign, tracks = S.tracks, w = fire.w + 2 * (sign.w + 2);
   if (!propLive(st.fire)) {
-    const c = roomy(run, w + 150) || roomy(run, w + 80);
+    const c = roomy(run, w + 220, P.room) || roomy(run, w + 80, P.room);
     if (c) st.fire = emberFire(run, c, {
       id: "lile-fire", sprite: fire, frames: FIRE_FRAMES, lit: FIRE, state: "flames", w, h: Math.max(sign.h, fire.h + 24), glow: 84, scale: P.fireScale,
       glowAt: [fire.w / 2, fire.h * 0.7], smokeAt: [fire.w / 2, 8], grow: fadeIn, leave: fadeOut, step: 900,
-      more: (box) => frameHtml(sign, 0, 0, box.h - sign.h, { cls: "ll-sign" }),
+      more: (box) => frameHtml(tracks, 0, (w - tracks.w) / 2, box.h - 4, { cls: "ll-tracks" }) + frameHtml(sign, 0, 0, box.h - sign.h, { cls: "ll-sign" }),
     });
   }
   if (!(await boxed(X, st.fire))) return;
@@ -610,19 +779,18 @@ async function crossroads(X) {
   const c = b && b.card;
   const legs = c ? [cardLeg(c, 1, 14)] : null;
   return scene(X, legs, 55, async (Y) => {
-    const { C } = Y, cx = b ? b.x + b.w / 2 : 0;
-    // Places beside the fire and its signpost, never close to the flames:
-    // the dancers inner, the grown-ups next, the children with their torches
-    // outermost and turned away, so no flame is held towards anybody.
-    const cast = [["woman", -1, 0], ["man", 1, 0], ["granny", -1, 40], ["young", -1, 76], ["kidB", 1, 46]].filter(([who]) => (P.kids > 1 || who !== "kidB"));
+    const { C } = Y, cx = b ? b.x + b.w / 2 : innerWidth / 2, L = c ? c.l + 14 : 14, Rt = c ? c.r - 14 : innerWidth - 14;
+    const near = w / 2 + 12 + P.back;
+    const free = (s) => (s > 0 ? [Rt - cx, innerWidth - 54 - cx] : [cx - L, cx - 54]);
+    const cast = fireCast(near, { [-1]: free(-1), 1: free(1) }, P.kids);
     const M = [];
     for (const [who, s, out1] of cast) {
-      const x = legs ? cx + s * (w / 2 + 10 + P.back + out1) : innerWidth / 2 + s * (70 + out1);
-      if (c && (x < c.l + 12 || x > c.r - 12)) continue;
-      const m = member(Y, who, { speed: 55, arm: who in KIDS || who in SMALL ? P.arm : undefined });
+      const x = cx + s * (near + out1), kid = who in KIDS || who in SMALL;
+      if (x < L || x > Rt || (kid && (x + s * 54 < 0 || x + s * 54 > innerWidth))) continue;
+      const m = member(Y, who, { speed: 55, arm: kid ? P.arm : undefined });
       m.side = s;
       m.x = x;
-      if (m.kid) { giveLila(Y, m, LILA_FR[P.flame]); wave(Y, m); fumes(Y, m); }
+      if (kid) { giveLila(Y, m, LILA_FR[P.flame]); wave(Y, m); }
       M.push(m);
     }
     if (!M.length) return;
@@ -632,7 +800,7 @@ async function crossroads(X) {
     // each child comes down at its own place, turned away from the fire.
     const enter = async (m, i) => {
       const face = m.kid ? m.side : -m.side;
-      if (!(await C.wait(m.kid ? 2600 + i * 200 : i * 350))) return false;
+      if (!(await C.wait(m.kid ? 2600 + i * 200 : i * 450))) return false;
       if (m.kid) {
         if (g) { if (!(await C.drop(m.a, g, m.x, face))) return false; } else C.place(m.a, m.x, ys, face);
       } else {
@@ -645,26 +813,33 @@ async function crossroads(X) {
     };
     if (!(await Promise.all(M.map(enter))).every(Boolean)) return;
     const dancers = M.filter((m) => !m.kid && !ELDERS.includes(m.who)), kids = M.filter((m) => m.kid);
-    for (let beat = 0; beat < 10; beat++) {
-      for (const m of dancers) {
-        C.pose(m.a, beat % 2 ? 8 : 7, -m.side);
-        bob(run, m.a, [0, beat % 2 ? 5 : -5, 0], 800, "X");
-        if (beat % 2 === 0) rise(run, run.stage, S.note, m.a.x, m.a.y - m.a.h - 2, { clear: true, up: 24, dx: -m.side * 10, ms: 1500 });
-      }
-      if (beat === 4) kids.forEach((m) => lilaTo(Y, m, LILA_FR.low, 1500));
-      if (beat === 8) kids.forEach((m) => lilaTo(Y, m, LILA_FR.burnt, 1800));
-      if (!(await C.wait(850))) return;
+    // Hand in hand, a few steps out from the fire and back, never nearer to
+    // it than where they stood.
+    const at = [1, 2, 1, 0];
+    for (let beat = 0; beat < 12; beat++) {
+      const steps = dancers.map((m) => {
+        const x0 = m.a.x, x1 = m.x + m.side * STEP * at[beat % 4];
+        C.cycle(m.a, DANCE, 2, 400, -m.side);
+        m.a.x = x1;
+        return C.move(m.a.el, [C.at(m.a, x0, m.a.y), C.at(m.a, x1, m.a.y)], 800);
+      });
+      // the notes rise in the fire's group, whose place the core knows
+      if (beat % 2 === 0 && propLive(st.fire)) dancers.forEach((m, i) => (beat / 2 + i) % 2 === 0 && rise(run, st.fire.g, S.note, m.a.x, m.a.y - m.a.h - 2, { cls: "ll-note", up: 22, dx: m.side * 8, ms: 1500 }));
+      if (beat === 5) kids.forEach((m) => lilaTo(Y, m, LILA_FR.low, 1500));
+      if (beat === 9) kids.forEach((m) => lilaTo(Y, m, LILA_FR.burnt, 1800));
+      if (!(await Promise.all([C.wait(850), ...steps])).every(Boolean)) return;
     }
+    dancers.forEach((m) => C.pose(m.a, 6, -m.side));
     if (!(await C.wait(900))) return;
     await Promise.all(M.map(async (m, i) => {
-      if (!(await C.wait(m.kid ? 0 : 900 + i * 150))) return false;
+      if (!(await C.wait(m.kid ? (M.length - i) * 300 : 1500 + i * 150))) return false;
       return C.exit(m.a, m.side);
     }));
   });
 }
 // The door: the lilas waiting, or the burnt sticks.
 function doorStand(X, f) {
-  const d = stand(X, "door", X.S.door, { need: X.S.door.w + 120, at: X.side > 0 ? 0.3 : 0.7 });
+  const d = stand(X, "door", X.S.door, { need: X.S.door.w + 120, at: X.side > 0 ? 0.2 : 0.8 });
   if (d) propSet(X.run, d, f, false);
   return d;
 }
@@ -687,15 +862,18 @@ const ready = (X) => atDoor(X, 0, "granny", async (Y, m, d0) => {
   nod(Y.run, m.a);
   return Y.C.wait(2400);
 });
-// The morning after: one burnt stick is carried off.
+// The day after: in the morning one of the two burnt sticks is carried off;
+// from then on one is left.
+const stickFrame = (ctx, took) => (took || ["afternoon", "dusk"].includes(ctx.phase) || (ctx.phase === "night" && !smallHours(ctx)) ? 2 : 1);
 const sticks = (X) => {
-  const tidyUp = X.ctx.phase === "dawn" || X.ctx.phase === "morning";
-  return atDoor(X, 1, tidyUp ? "granny" : "grandpa", async (Y, m, d0, d) => {
+  const tidyUp = X.ctx.phase === "morning" && !X.st.took;
+  return atDoor(X, stickFrame(X.ctx, X.st.took), tidyUp ? "granny" : "grandpa", async (Y, m, d0, d) => {
     if (!tidyUp) { nod(Y.run, m.a); return Y.C.wait(2200); }
     Y.C.pose(m.a, 7, d0);
     if (!(await Y.C.wait(900))) return false;
     propSet(Y.run, d, 2);
-    wearFrame(m.a.el, Y.S.lilaBurnt, px2(11 - GRIP[0]), px2(10 - GRIP[1]), "stick");
+    Y.st.took = true;
+    wearFrame(m.a.el, Y.S.lilaBurnt, px2(11 - GRIP[0]), px2(HAND.carry[1] + 1 - GRIP[1]), "stick");
     Y.C.pose(m.a, 6, d0);
     return Y.C.wait(1200);
   });
@@ -703,25 +881,28 @@ const sticks = (X) => {
 // The evening after, at dusk: the youngest light what was kept back, out in
 // front of the door, the grandmother between them and the house.
 async function again(X) {
-  const { P, side } = X, d = doorStand(X, 1);
+  const { P, side } = X, d = doorStand(X, stickFrame(X.ctx));
   if (!(await boxed(X, d))) return;
   const { legs, k, box } = routeFor(X, d);
   const door = box && legs && legs[k].c.el === box.card.el;
   return scene(X, door ? [cardLeg(box.card, side, 14)] : legs, 50, async (Y, walked) => {
-    const { C } = Y, who = ["young", "young2"].slice(0, P.kids);
+    const { C } = Y;
+    // Out on the side of the door with more room, on the card and with the
+    // torches on the screen; as many children as stand there, 58 px apart
+    // (all on level ground, the torches above every head).
+    const apart = 58, L = door && walked ? walked[0] : null, room1 = (s, from) => (s < 0 ? from - Math.max(box.card.l + 14, 58) : Math.min(box.card.r - 14, innerWidth - 58) - from);
+    const left = L ? box.x + DOOR_X : 0, right = L ? box.x + box.w - 12 : 0;
+    const out1 = L && room1(-1, left) >= room1(1, right) ? -1 : 1, from = out1 < 0 ? left : right, room = L ? room1(out1, from) : Infinity;
+    const who = ["young", "young2"].slice(0, Math.max(1, Math.min(P.kids, Math.floor((room - TAIL) / apart))));
     const M = who.map((w) => member(Y, w, { speed: 50 })), gran = member(Y, "granny", { speed: 50 });
     M.forEach((m) => giveLila(Y, m));
-    if (!walked || !door) {
-      for (const m of M) { raise(Y, m, P.arm); drawLila(Y, m, LILA_FR[P.flame]); wave(Y, m); fumes(Y, m); }
-      await Promise.all([...M, gran].map((m, i) => C.wait(i * 900).then((ok) => ok && C.stroll(m.a, side, 13000))));
+    if (!L) {
+      for (const m of M) { raise(Y, m, P.arm); drawLila(Y, m, LILA_FR[P.flame]); wave(Y, m); }
+      await Promise.all([...M, gran].map((m, i) => C.wait(i * 1500).then((ok) => ok && C.stroll(m.a, side, 13000))));
       return;
     }
-    // Out to the left of the door where the card has room, else to the right
-    // of the burnt sticks.
-    const L = walked[0], dx = box.x + DOOR_X, need = 60 + 58 * M.length;
-    const out1 = dx - need > box.card.l + 14 ? -1 : 1, from = out1 < 0 ? dx : box.x + box.w - 12;
-    const X0 = { C, L }, spot = (i) => onLeg(L, from + out1 * (34 + i * 58));
-    const all = [...M, gran], spots = [...M.map((m, i) => spot(M.length - i)), spot(0)];
+    const X0 = { C, L }, spot = (i) => onLeg(L, from + out1 * (TAIL + i * apart));
+    const all = [...M, gran], spots = [...M.map((m, i) => spot(M.length - i)), spot(1 - 36 / apart)]; // the grandmother close to the youngest
     const come = await Promise.all(all.map(async (m, i) => {
       await routeStepIn(X0, m.a, onLeg(L, from), out1, 700);
       if (!(await C.wait(i * 300))) return false;
@@ -738,9 +919,9 @@ async function again(X) {
     M.forEach((m) => wave(Y, m, true));
     if (!(await C.wait(3000))) return;
     M.forEach((m) => wave(Y, m));
-    if (!P.short) { // a few running steps on
-      const go = async (step) => (await Promise.all(all.map((m) => C.walk(m.a, L, onLeg(L, m.a.x + out1 * step))))).every(Boolean);
-      if (!(await go(60))) return;
+    const step = Math.min(60, room - TAIL - M.length * apart);
+    if (!P.short && step > 20) { // a few steps on, all together
+      if (!(await Promise.all(all.map((m) => C.walk(m.a, L, m.a.x + out1 * step)))).every(Boolean)) return;
       if (!(await C.wait(1500))) return;
     }
     await Promise.all(M.map((m) => lilaTo(Y, m, LILA_FR.burnt, 1800)));
@@ -776,5 +957,5 @@ defineSeason({
     weather: { condition: "clear-night", phase: "dusk" },
     actor: { name: "a child with a lila", select: '[data-sf-actor="child"]' },
   },
-  internals: { ART, LL_PAL, rim, LILA, LILA_FR, HEAD, GRIP, HUB, KIDS, SMALL, ADULTS, kidFrames, handOf, HAND, FIRE, FIRE_FRAMES, PEN, STALL, DOOR, PORCH, SIGN, ROOM, KEEPS, lineOf, sceneOf, plan },
+  internals: { ART, LL_PAL, rim, LILA, LILA_FR, HEAD, BURNT, GRIP, HUB, KIDS, SMALL, ADULTS, kidFrames, handOf, HAND, FIRE, FIRE_FRAMES, PEN, STALL, DOOR, PORCH, SIGN, ROOM, GAP, TAIL, PAD, PEN_W, KEEPS, whirlPath, lineRoute, fireCast, STEP, stickFrame, lineOf, sceneOf, plan },
 });
