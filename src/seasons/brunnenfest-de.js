@@ -248,30 +248,33 @@ function slots(box, card) {
   };
   return { left: list("left"), right: list("right") };
 }
-// n figures who come from side `from`, and the neighbour on the other side
-// when there is room there, else in the place nearest the fountain.
+// n figures who come from side `from`, and the neighbour: all n on one side
+// (their own first) and she across, or she nearest and they beyond her on one
+// side. With fewer places the players take theirs first and she what is left.
 // arch: { x (left edge), side }: the group's places under it.
 // → { nb: { x, face, side } | null, group: [{ x, face, side }] }
 function arrange(box, card, from, n, o = {}) {
-  const S = slots(box, card), spot = (x, side) => ({ x, side, face: faceOf(side) });
-  let nb = null;
-  if (o.nb !== false) {
-    const s = o.arch ? other(o.arch.side) : S[other(from)].length ? other(from) : from;
-    if (S[s].length) nb = spot(S[s].shift(), s);
-  }
+  const S = slots(box, card), spot = (x, side) => ({ x, side, face: faceOf(side) }), on = (s, xs) => xs.map((x) => spot(x, s));
+  const want = o.nb !== false;
   if (o.arch) {
-    const at = ARCH_AT.map((d) => o.arch.x + d);
+    const s = other(o.arch.side), at = ARCH_AT.map((d) => o.arch.x + d);
     if (o.arch.side === "left") at.reverse();
-    return { nb, group: at.slice(0, n).map((x) => spot(x, o.arch.side)) };
+    return { nb: want && S[s].length ? spot(S[s][0], s) : null, group: on(o.arch.side, at.slice(0, n)) };
   }
-  let group;
-  if (S[from].length >= n) group = S[from].slice(0, n).map((x) => spot(x, from));
-  else if (S[other(from)].length >= n) group = S[other(from)].slice(0, n).map((x) => spot(x, other(from)));
+  if (want) {
+    for (const s of [from, other(from)]) if (S[s].length >= n && S[other(s)].length) return { nb: spot(S[other(s)][0], other(s)), group: on(s, S[s].slice(0, n)) };
+    for (const s of [from, other(from)]) if (S[s].length > n) return { nb: spot(S[s][0], s), group: on(s, S[s].slice(1, n + 1)) };
+  }
+  let group, rest;
+  if (S[from].length >= n) { group = on(from, S[from].slice(0, n)); rest = { [from]: S[from].slice(n), [other(from)]: S[other(from)] }; }
+  else if (S[other(from)].length >= n) { group = on(other(from), S[other(from)].slice(0, n)); rest = { [from]: S[from], [other(from)]: S[other(from)].slice(n) }; }
   else {
-    const a = S[from].map((x) => spot(x, from));
-    group = a.concat(S[other(from)].slice(0, n - a.length).map((x) => spot(x, other(from))));
+    const k = n - S[from].length;
+    group = on(from, S[from]).concat(on(other(from), S[other(from)].slice(0, k)));
+    rest = { [from]: [], [other(from)]: S[other(from)].slice(k) };
   }
-  return { nb, group };
+  const s = [other(from), from].find((t) => rest[t].length);
+  return { nb: want && s ? spot(rest[s][0], s) : null, group };
 }
 // Where the rain arch stands beside box: side `from` first, else the other,
 // always with a place left for the neighbour across the fountain; null without room.
@@ -493,6 +496,7 @@ const stand = (G, list) => list.filter(Boolean).forEach((w) => G.C.pose(w.a, 6, 
 // Notes rise from the players.
 async function notes(G, list, ms) {
   const t0 = performance.now(), note = sprites().note;
+  if (!list.length) return true;
   for (let k = 0; performance.now() - t0 < ms; k++) {
     const w = list[k % list.length];
     const x = w.a.x + w.face * 6, y = w.a.y - 38;
@@ -502,6 +506,7 @@ async function notes(G, list, ms) {
   return true;
 }
 const playAt = async (G, list, ms) => {
+  if (!list.length) return;
   const r = await Promise.all([G.C.hold(list.map((w) => [w.a, [7, 8], w.face]), ms, 420), notes(G, list, ms)]);
   if (!r[0] || !r[1]) throw STOP;
   stand(G, list);
@@ -587,7 +592,7 @@ function besideB(G) {
 // Members at the first fountain's spots and, with a place there, one at the second's; together.
 async function comeBoth(G, members, spots, second, o = {}) {
   const b2 = second && besideB(G);
-  const [list, [w2]] = await Promise.all([come(G, members, spots, G.pl[0], o), b2 ? come(G, [second], [b2], G.pl[1], o) : [[]]]);
+  const [list, [w2]] = await Promise.all([come(G, members, spots, G.pl[0], o), b2 ? come(G, [second], [b2], G.pl[1], o) : []]);
   return [list, w2 ? { ...w2, k: 1 } : null];
 }
 const HAND = 8; // the reaching hand, in front of a figure's centre
@@ -637,13 +642,17 @@ const SCENE = {
   async greens(G) {
     const [a, b] = sides(G, 2);
     if (!a) return;
-    const [list, w2] = await comeBoth(G, [{ key: "nbCoil", name: "neighbour" }, { key: "hpCoil", name: "helper" }], [a, b].filter(Boolean), { key: "wmCoil", name: "neighbour2" });
+    // the coils only while the garland is not yet on; after, they come to tend it
+    const coils = G.st.list.some((F) => F.data.stage < 1);
+    const [list, w2] = await comeBoth(G, [{ key: coils ? "nbCoil" : "nb", name: "neighbour" }, { key: coils ? "hpCoil" : "hp", name: "helper" }], [a, b].filter(Boolean), { key: coils ? "wmCoil" : "woman", name: "neighbour2" });
     const all = list.concat(w2 || []);
-    await act(G, all, 4200, 600);
-    dress(G, 1);
-    await act(G, all, 3000, 600);
-    list.forEach((w, i) => G.C.swap(w.a, sprites()[i ? "hp" : "nb"]));
-    if (w2) G.C.swap(w2.a, sprites().woman);
+    if (coils) {
+      await act(G, all, 4200, 600);
+      dress(G, 1);
+      await act(G, all, 3000, 600);
+      list.forEach((w, i) => G.C.swap(w.a, sprites()[i ? "hp" : "nb"]));
+      if (w2) G.C.swap(w2.a, sprites().woman);
+    } else await act(G, all, 2400, 600);
     stand(G, all);
     await $(G.C.wait(2000));
     await goBoth(G, list, w2);
@@ -651,11 +660,15 @@ const SCENE = {
   async flowers(G) {
     const spots = sides(G, 3);
     if (!spots.length) return;
-    const [list, w2] = await comeBoth(G, [{ key: "nbBasket", name: "neighbour" }, { key: "hp", name: "helper" }, { key: "child", name: "child", o: { kid: true } }], spots, { key: "wmBasket", name: "neighbour2" });
+    // the baskets only while the flowers are not yet in; after, they come to tend them
+    const blooms = G.st.list.some((F) => F.data.stage < 2);
+    const [list, w2] = await comeBoth(G, [{ key: blooms ? "nbBasket" : "nb", name: "neighbour" }, { key: "hp", name: "helper" }, { key: "child", name: "child", o: { kid: true } }], spots, { key: blooms ? "wmBasket" : "woman", name: "neighbour2" });
     const [nb, hp, kid] = list;
-    await act(G, [kid || nb, nb, hp, w2], 3600);
-    dress(G, 2);
-    await act(G, [nb, hp, kid, w2], 3200);
+    if (blooms) {
+      await act(G, [kid || nb, nb, hp, w2], 3600);
+      dress(G, 2);
+      await act(G, [nb, hp, kid, w2], 3200);
+    } else await act(G, [nb, hp, kid, w2], 2400);
     await coolOff(G, nb, kid);
     stand(G, list.concat(w2 || []));
     await $(G.C.wait(1500));
@@ -664,13 +677,19 @@ const SCENE = {
   async lamps(G) {
     const spots = sides(G, 3);
     if (!spots.length) return;
-    const [list, w2] = await comeBoth(G, [{ key: "nbWreath", name: "neighbour" }, { key: "hpCrate", name: "helper" }, { key: "child", name: "child", o: { kid: true } }], spots, { key: "wmWreath", name: "neighbour2" });
-    const [nb, hp, kid] = list, S = sprites();
-    await act(G, [nb, w2], 1400, 600);
-    // the wreath goes on as she holds it up at the pillar; at the second fountain the same
-    if (G.st.list.some((F) => F.data.stage < 3)) await toPillar(G, [nb, w2].filter(Boolean), () => dress(G, 3));
-    G.C.swap(nb.a, S.nb);
-    if (w2) G.C.swap(w2.a, S.wmCrate);
+    // the wreath only while it is not yet on; after, she comes with plain hands
+    const S = sprites(), wreath = G.st.list.some((F) => F.data.stage < 3);
+    const [list, w2] = await comeBoth(G, [{ key: wreath ? "nbWreath" : "nb", name: "neighbour" }, { key: "hpCrate", name: "helper" }, { key: "child", name: "child", o: { kid: true } }], spots, { key: wreath ? "wmWreath" : "wmCrate", name: "neighbour2" });
+    const [nb, hp, kid] = list;
+    if (wreath) {
+      await act(G, [nb, w2], 1400, 600);
+      // she holds it up at the pillar and it leaves her hands as it goes on; at the second fountain the same
+      await toPillar(G, [nb, w2].filter(Boolean), () => {
+        dress(G, 3);
+        G.C.swap(nb.a, S.nb);
+        if (w2) G.C.swap(w2.a, S.wmCrate);
+      });
+    }
     // the lamps are set one by one where the hands put them, still dark
     const from = Math.min(...G.st.list.map((F) => F.data.set));
     if (from < 6) {
@@ -717,7 +736,7 @@ const SCENE = {
     let band = await come(G, playersFor(group.length, { dry: !!G.arch }), group, A, { slip: G.P.slip });
     await playAt(G, band, G.P.first);
     await coolOff(G, nb, kid);
-    if (G.pl[1]) {
+    if (G.pl[1] && band.length) {
       if (G.arch) for (const w of band) if (G.look.acc === "umbrella") G.run.wear(w.a.el, sharedArt().umbrella, UMBRELLA_AT[0], UMBRELLA_AT[1], "umbrella");
       band = await onward(G, band, kid || nb);
       if (band.length) await playAt(G, band, G.P.second);
@@ -813,7 +832,8 @@ async function play(run, ctx) {
   const pl = st.list.map(placeOf).filter(Boolean);
   if (!pl.length) return;
   const G0 = { pl, n, P };
-  const arch = archOn(run, st, P, st.list[0], sideAt(G0));
+  // the gateway only where the musicians play under it
+  const arch = archOn(run, st, { ...P, arch: P.arch && (P.scene === "lighting" || P.scene === "serenade") }, st.list[0], sideAt(G0));
   await castPass(run, { legs: pl[0].card.el ? pl.map(legOf) : null, stand: 6 }, async (C) => {
     await SCENE[P.scene]({ ...G0, C, run, D, st, arch, look: LOOKS.of(ctx) });
   });

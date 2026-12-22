@@ -10,7 +10,12 @@
     {
       "match": { "part": "after" },
       "title": "Sunday, the dressed fountains",
-      "phases": { "small": "homeward", "dawn": "snuff", "morning": "fresh", "afternoon": "visit", "dusk": "evening-walk", "night": "quiet" }
+      "phases": { "small": "homeward", "dawn": "snuff", "morning": "fresh", "afternoon": "visit", "dusk": "evening-walk", "night": "quiet" },
+      "weather": {
+        "rain": "In rain the lamps keep their small glass hoods and people carry umbrellas.",
+        "storm": "In a storm everyone hurries; the hooded lamps and the water stay as they are.",
+        "exceptional": "In exceptional weather everyone hurries and the lamps wear glass hoods."
+      }
     }
   ],
   "scenes": {

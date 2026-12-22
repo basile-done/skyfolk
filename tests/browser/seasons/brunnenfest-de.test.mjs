@@ -109,6 +109,15 @@ describe("Brunnenfest", () => {
     for (const n of BAND) assert.ok(r.near.includes(`${n}:0`), `${n}: ${r.near}`);
   }, { mode: "window", viewport: PHONE, cfg: cfg("day", EVENING), query: { stack: "0" }, timeout: 120000 });
 
+  h.test("a phone with no cards, Saturday morning: one fountain, and the flowers are still tied in", async (p) => {
+    await install(p);
+    await until(p, () => __founts().length >= 1, null, 20000);
+    assert.equal(await p.evaluate(() => __founts().length), 1);
+    await until(p, () => __seen("child").length === 1 && __seen("neighbour").length === 1, null, 20000);
+    await until(p, () => __stage().every((s) => s === 2), null, 30000);
+    assert.equal(await p.evaluate(() => __seen("neighbour2").length), 0);
+  }, { mode: "window", viewport: PHONE, cfg: cfg("day", { condition: "sunny", phase: "morning", rising: true }), query: { tiles: "0", stack: "0" }, timeout: 120000 });
+
   h.test("no cards: the fountain stands at the bottom of the screen and the musicians walk up to it", async (p) => {
     await install(p);
     await until(p, () => __founts().length >= 1, null, 20000);

@@ -110,6 +110,24 @@ describe("Brunnenfest's places", () => {
     assert.equal(r.group.length, 2);
     assert.deepEqual(r.group.map((s) => s.side).sort(), ["left", "right"]);
   });
+  test("a narrow card, as the scenes ask (with the neighbour): the musicians take the places first", () => {
+    const narrow = { l: 0, r: 200 };
+    // one place: a musician stands in it and no neighbour
+    const one = I.arrange({ x: 70, w: I.BOX_W }, narrow, "left", 3);
+    assert.equal(one.group.length, 1);
+    assert.equal(one.nb, null);
+    // two places: two musicians, no squeeze
+    const two = I.arrange({ x: 58, w: I.BOX_W }, narrow, "left", 3);
+    assert.equal(two.group.length, 2);
+    assert.equal(two.nb, null);
+    // none: nobody, without an error
+    assert.deepEqual(I.arrange({ x: 0, w: 200 }, narrow, "left", 3), { nb: null, group: [] });
+  });
+  test("three places on one side and two on the other: the trio keeps together, the neighbour across", () => {
+    const r = I.arrange({ x: 150, w: I.BOX_W }, { l: 0, r: 360 }, "right", 3);
+    assert.deepEqual(r.group.map((s) => s.side), ["left", "left", "left"]);
+    assert.equal(r.nb.side, "right");
+  });
   test("the rain gateway stands clear of the fountain with the players under it, the neighbour on the other side", () => {
     const box = { x: places.middle + 50, w: I.BOX_W }, wide = { l: 0, r: 700 };
     const a = I.archFor(box, wide, "left"), r = I.arrange(box, wide, a.side, 3, { arch: a });
