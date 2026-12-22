@@ -182,6 +182,17 @@ describe("johannistag-de: where people stand", () => {
       for (const d of got) for (const p of [-JUMP_AT, JUMP_AT]) assert.ok(Math.abs(d - p) >= 23 + 12 + 12, `${w} px: ${got.join()}`);
     }
   });
+  test("the well's cards: never the hill's, nor one so near it above or below that the pictures would meet", () => {
+    const c = (el, l, r, top) => ({ el, l, r, top }), hill = c("hill", 20, 370, 374);
+    const ok = (k) => I.clearOfHill([k], hill, 90).length === 1;
+    assert.equal(ok(hill), false);
+    assert.equal(ok(c("under", 20, 370, 424)), false, "the next card of a stack");
+    assert.equal(ok(c("over", 20, 370, 300)), false, "the hill's box reaches it");
+    assert.equal(ok(c("beside", 380, 700, 374)), true);
+    assert.equal(ok(c("below", 20, 370, 474)), true);
+    assert.equal(ok(c("above", 20, 370, 270)), true);
+    assert.equal(I.clearOfHill([hill], null, 90).length, 1, "no hill by day");
+  });
   test("a place that falls off the card moves to a free one, or is left out", () => {
     const spots = [-52, 52, -80, 80, -108, 108];
     assert.deepEqual(fitSpots([-52, 52], 300, 0, 600, spots), [-52, 52]);

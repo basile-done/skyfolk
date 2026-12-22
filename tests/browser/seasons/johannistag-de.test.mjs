@@ -5,7 +5,8 @@
 // moment; once it has burned down a couple jumps over flat embers, lands clear
 // of everybody, and fresh wood makes the fire burn again; a storm covers the
 // pile, or puts the fire out until it is laid anew; fog leaves the hill solid;
-// wind, snow, the small hours; narrow cards; on a phone at most four walkers.
+// wind, snow, the small hours; narrow cards; on a phone at most four walkers;
+// the hill's and the well's boxes never meet, whatever cards there are.
 // Scrolling, dialogs, keep-clear and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -30,6 +31,18 @@ const install = (p) => p.evaluate(() => {
     const r = a.getBoundingClientRect();
     return +getComputedStyle(a).opacity > 0.5 && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0;
   });
+  // the hill's and the well's boxes, once both are drawn: do they meet now?
+  window.__meets = 0;
+  setInterval(() => {
+    const [a, b] = ["johannisfeuer", "brunnen"].map((id) => { const e = __box(id); return e && e.firstChild && e.getBoundingClientRect(); });
+    if (a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) __meets++;
+  }, 50);
+  // the card under the hill: its width, null without one
+  window.__hillCard = () => {
+    const b = __box("johannisfeuer"), q = b && b.getBoundingClientRect();
+    const c = q && T.cards().find((k) => Math.abs(k.t + 3 - q.bottom) < 3 && k.l <= (q.left + q.right) / 2 && k.r >= (q.left + q.right) / 2);
+    return c ? c.r - c.l : null;
+  };
   // a record of the fire and the people every 100 ms: x from the fire's
   // middle, half width, the feet's height over the hill's foot
   window.__rec = [];
@@ -55,6 +68,7 @@ const judge = (rec) => {
 const record = (p) => p.evaluate(() => __rec);
 const fine = async (p, least = 1) => {
   const j = judge(await record(p));
+  assert.equal(await p.evaluate(() => __meets), 0, "the hill and the well keep clear of each other");
   assert.ok(j.gap === null || j.gap > 20, `nearest to the flames: ${j.gap} px`);
   assert.deepEqual(j.same, [], "nobody stands on another");
   assert.ok(j.most >= least, `people at the hill: ${j.most}`);
@@ -80,7 +94,7 @@ describe("johannistag-de", () => {
     await until(p, () => T.decor("johannisfeuer").length === 0, null, 40000);
     await until(p, () => __box("brunnen") && __box("brunnen").querySelector(".jt-fresh"), null, 40000);
     assert.equal(await p.evaluate(() => __bare), 0, "never bare again");
-  }, { mode: "window", cfg: cfg("sunny", "dawn", { rising: true }), timeout: 120000 });
+  }, { mode: "window", viewport: { width: 700, height: 800 }, cfg: cfg("sunny", "dawn", { rising: true }), timeout: 180000 });
 
   h.test("dusk: a man lights the pile alone; nobody near the flames or on another through the whole scene; only transform and opacity move", async (p) => {
     await install(p);
@@ -187,14 +201,28 @@ describe("johannistag-de", () => {
     assert.equal(await p.evaluate(() => __seen().length), 1);
   }, { mode: "window", cfg: cfg("clear-night", "night", { rising: true }), timeout: 90000 });
 
-  for (const width of [390, 600, 700]) h.test(`half-width tiles on a ${width} px screen: whoever comes stands clear of the flames and of the others`, async (p) => {
+  // half-width tiles: at 390 and 700 px the two cards of the stack, one right
+  // under the other, are the only wide ones; at 650 px the tiles are too
+  // narrow for the well too, so the hill stands alone
+  for (const width of [390, 600, 650, 700]) h.test(`half-width tiles on a ${width} px screen: the hill and the well apart, whoever comes clear of the flames and of the others`, async (p) => {
     await install(p);
-    await until(p, () => __seen().length >= 1, null, 60000);
-    await p.waitForTimeout(25000);
-    const wide = await p.evaluate(() => { const b = __box("johannisfeuer"); return b ? T.cards().some((c) => c.r - c.l >= 172) : true; });
-    assert.ok(wide, "no hill on a card without a place beside it");
-    await fine(p, 0);
-  }, { mode: "window", viewport: { width, height: 800 }, cfg: cfg("clear-night", "dusk"), timeout: 120000 });
+    await until(p, () => __box("johannisfeuer") && __seen().length >= 1, null, 60000);
+    assert.equal(await p.evaluate(() => T.decor("brunnen").length), width === 650 ? 0 : 1, "the well");
+    assert.ok((await p.evaluate(() => __hillCard())) >= 172, "the hill on a card with a place beside it");
+    await until(p, () => __seen().length === 0, null, 60000);
+    assert.ok(await p.evaluate(() => __flames()), "lit");
+    await fine(p, 1);
+  }, { mode: "window", viewport: { width, height: 800 }, cfg: cfg("clear-night", "dusk"), timeout: 160000 });
+
+  h.test("day into dusk where only two stacked cards fit: the well makes room for the hill", async (p) => {
+    await install(p);
+    await until(p, () => __box("brunnen") && __box("brunnen").querySelector(".jt-deck"), null, 60000);
+    await sky(p, { phase: "dusk" });
+    await until(p, () => __box("johannisfeuer"), null, 60000);
+    await until(p, () => __flames(), null, 60000);
+    assert.equal(await p.evaluate(() => T.decor("brunnen").length), 0);
+    await fine(p, 1);
+  }, { mode: "window", viewport: { width: 650, height: 800 }, cfg: cfg("sunny", "morning", { rising: true }), timeout: 200000 });
 
   h.test("on a phone at dusk: one fire, one well, at most four walkers", async (p) => {
     await install(p);

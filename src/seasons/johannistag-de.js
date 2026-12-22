@@ -4,7 +4,8 @@
 // hours to dawn and from dusk on, a grass hill with a plain pile of wood on
 // another. The pile is one ember fire (helper family embers): a steady glow,
 // states changed by slow cross-fades, nothing on it. The hill is a still
-// picture behind it. Nobody ever stands nearer to flames than NEAR: a place
+// picture behind it. The two never touch: where the only cards that fit lie
+// right under one another, the hill wins and the well is left out. Nobody ever stands nearer to flames than NEAR: a place
 // that a card has no room for is left out, and somebody comes close only to
 // unlit wood, ash or embers.
 //
@@ -353,10 +354,18 @@ const riseAt = (dx) => Math.max(0, Math.round(hillH(dx / 2) * 2) - 1);
 // ---- the decorations
 // HILL_MIN, WELL_MIN: the narrowest card with a place beside the fire or the
 // well (26 px of the card stay free at each end).
-const BERG_W = 2 * (HW + 2), BERG_H = 2 * (HH + 2), WELL_W_PX = 2 * (WW + 2), WELL_H_PX = 2 * (WH + 2), HILL_MIN = 2 * (NEAR + 28), WELL_MIN = 160;
+const BERG_W = 2 * (HW + 2), BERG_H = 2 * (HH + 2), WELL_W_PX = 2 * (WW + 2), WELL_H_PX = 2 * (WH + 2), HILL_MIN = 2 * (NEAR + 28), WELL_MIN = 2 * (52 + 26);
 const phoneOf = () => innerWidth < 600;
+// The hill's box is higher than its picture: the glow stays inside it.
+const FIRE_FOOT = 26, hillUp = () => emberHeight(sprites().feuer, BERG_H, GLOW_MAX, FIRE_FOOT);
+// Would the pictures on cards a and b, ah and bh px high, meet? (One card,
+// or two that overlap sideways, the lower one within a picture's height.)
+const meet = (a, ah, b, bh) => a.l < b.r && b.l < a.r && a.top - ah < b.top && b.top - bh < a.top;
+// The cards where the well keeps clear of the hill on card c (null: no hill, all).
+const clearOfHill = (cards, c, up) => (c ? cards.filter((k) => k.el !== c.el && !meet(k, WELL_H_PX, c, up)) : cards);
 // The hill's card: with no blank spot of its size (it is wide), one of those
-// where it covers the least of the card above, not any of them.
+// where it covers the least of the card above, not any of them; one clear of
+// a well that stands already, if there is one.
 function hillCard(run, W) {
   const all = DECOR.forDecor(run.owner), kept = W.hillEl && all.find((c) => c.el === W.hillEl);
   if (kept) return kept;
@@ -366,7 +375,9 @@ function hillCard(run, W) {
     const cost = list.map((k) => blankCost(k, spot)), least = Math.min(...cost);
     return list.filter((k, i) => cost[i] <= least * 1.2);
   };
-  const pick = (w) => pickCard(calm(w), w, { room: BERG_H + 2, own, spot }), c = pick(BERG_W + 100) || pick(BERG_W) || pick(HILL_MIN);
+  const well = wellOf(W) && all.find((c) => c.el === W.wellEl);
+  const apart = (list) => { const l = well ? list.filter((k) => k.el !== well.el && !meet(well, WELL_H_PX, k, hillUp())) : []; return l.length ? l : list; };
+  const pick = (w) => pickCard(apart(calm(w)), w, { room: BERG_H + 2, own, spot }), c = pick(BERG_W + 100) || pick(BERG_W) || pick(HILL_MIN);
   if (c) W.hillEl = c.el;
   return c;
 }
@@ -397,16 +408,25 @@ function drawHill(box) {
 const hillOf = (W) => propLive(W.hill, true);
 const stateIn = (ctx, s) => (ctx.family === "fog" && STATES[`${s}Nebel`] ? `${s}Nebel` : s);
 const setFire = (X, s, ms) => { const d = hillOf(X.W); return d ? emberSet(X.run, d, stateIn(X.ctx, s), ms) : true; };
+// What is in the way goes first: by day the small hours' and dawn's hill,
+// else a well that would touch the hill. → Promise
+async function makeRoom(X) {
+  const { run, p, W } = X, hill = hillOf(W), well = wellOf(W);
+  if (p.hill == null) return hill && DECOR.retire(hill);
+  const c = hillCard(run, W), k = well && DECOR.forDecor(run.owner).filter((q) => q.el === W.wellEl);
+  if (!k || !k.length || clearOfHill(k, c, hillUp()).length) return;
+  W.well = null;
+  return DECOR.retire(well);
+}
 function layHill(X) {
   const { run, ctx, p, W, S } = X, snow = ctx.family === "snow", d = hillOf(W);
-  // by day there is none: the small hours' and dawn's fades away
-  if (p.hill == null) return d && DECOR.retire(d);
+  if (p.hill == null) return;
   if (evening(ctx)) diaryMark(X.D, "fire", fireOf(p.hill));
   if (d) return refit(run, d, { glow: p.glow, ...(d.data.snow !== snow ? { snow, pileSnow: snow } : {}) }).then((ok) => ok && emberSet(run, d, stateIn(ctx, p.hill), 2500));
   const card = hillCard(run, W);
   if (card) W.hill = emberFire(run, card, {
     id: "johannisfeuer", sprite: S.feuer, frames: STATES, lit: FIRE, state: stateIn(ctx, p.hill), glow: p.glow, glowMax: GLOW_MAX,
-    glowAt: [S.feuer.w / 2, 26], smokeAt: [S.feuer.w / 2, 8], w: BERG_W, h: BERG_H, step: 700, grow: fadeIn, leave: fadeOut,
+    glowAt: [S.feuer.w / 2, FIRE_FOOT], smokeAt: [S.feuer.w / 2, 8], w: BERG_W, h: BERG_H, step: 700, grow: fadeIn, leave: fadeOut,
     data: { snow, pileSnow: snow }, drawn: drawHill,
   });
 }
@@ -426,9 +446,11 @@ function layWell(X) {
   const d = wellOf(W);
   if (d) refit(run, d, data);
   else {
-    const all = DECOR.forDecor(run.owner), own = ownCard(run), spot = { w: WELL_W_PX, up: WELL_H_PX }, avoid = W.hillEl ? [W.hillEl] : [];
-    const c = pickCard(all, WELL_W_PX + 150, { room: WELL_H_PX + 2, own, avoid, spot }) || pickCard(all, WELL_MIN, { own, avoid, spot }) || pickCard(all, WELL_MIN, { own, spot });
+    const all = DECOR.forDecor(run.owner), own = ownCard(run), spot = { w: WELL_W_PX, up: WELL_H_PX };
+    const free = clearOfHill(all, hillOf(W) && all.find((c) => c.el === W.hillEl), hillUp());
+    const c = pickCard(free, WELL_W_PX + 150, { room: WELL_H_PX + 2, own, spot }) || pickCard(free, WELL_MIN, { own, spot });
     if (!c) return;
+    W.wellEl = c.el;
     W.well = run.decorate({
       id: "brunnen", zone: "centre-top", at: 0.5, w: WELL_W_PX, h: WELL_H_PX, inset: 8, sink: 3, data,
       pick: onCardEl(c.el), draw: (box) => drawWell(run, box), grow: fadeIn, leave: fadeOut,
@@ -725,6 +747,8 @@ async function play(run, ctx) {
   if (!(await run.settle(1500))) return;
   const D = diaryOf(run, "jtDate"), p = plan(ctx, D.st);
   const X = { run, ctx, p, D, W, S: sprites(), side: W.side, look: LOOKS.of(ctx) };
+  await makeRoom(X);
+  if (run.dead) return;
   layHill(X);
   layWell(X);
   await SCENES[p.beat](X);
@@ -751,6 +775,6 @@ defineSeason({
   },
   internals: {
     ART, JT_PAL, sprites, PEOPLE, people, FIRE, STATES, HILL, HILL_SNOW, FIRE_SNOW, WELL, WELL_SNOW, DECK, RIBBON, FLAMES, PILE, plan, marksOf, fireOf, WATCH, BURNING,
-    ringSpots, fitSpots, fireSpots, ringCast, riseAt, hillH, glowOf, STAND, REACH, UP, CARRY, PALM, NEAR, HILL_MIN, JUMP_AT, HELD, GLOW_MAX,
+    ringSpots, fitSpots, fireSpots, ringCast, riseAt, hillH, glowOf, STAND, REACH, UP, CARRY, PALM, NEAR, HILL_MIN, JUMP_AT, HELD, GLOW_MAX, clearOfHill,
   },
 });
