@@ -1,7 +1,7 @@
 // Tucanijada: the window on the calendar (Orthodox Easter Sunday and the day
 // before), the scene each part and phase plays, what the weather changes, and
 // the sprite and content rules (two eggs meet end to end under the judge's
-// face; mixed plain dyes; nothing written).
+// eyes; mixed plain dyes; nothing written), and the one egg that lasts the story.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
@@ -58,6 +58,10 @@ describe("tucanijada-rs: the story", () => {
     assert.ok(!day("afternoon").gale);
     for (const band of ["cold", "freezing"]) assert.ok(day("afternoon", { band }).cold, band);
     assert.ok(day("afternoon").dust);
+    for (const condition of ["windy", "windy-variant"]) for (const phase of ["morning", "afternoon"]) {
+      const p = day(phase, { family: "partly", condition });
+      assert.ok(p.gale && !p.dust, `${condition}, ${phase}: ruffled, no dust bath`);
+    }
     for (const o of [{ family: "rain" }, { family: "snow" }, { family: "cloudy" }]) assert.ok(!day("afternoon", o).dust, o.family);
     assert.ok(day("night").lamp);
     assert.ok(day("morning", { family: "fog" }).lamp);
@@ -67,23 +71,79 @@ describe("tucanijada-rs: the story", () => {
 
 describe("tucanijada-rs: pictures and content", () => {
   test("the two eggs held out meet end to end, under the judge's face", () => {
-    const l = I.held("man", 0, 0), r = I.held("woman", 1, 1);
-    assert.equal(l.y, r.y, "level");
-    assert.ok(r.flip && !l.flip, "pointed ends towards each other");
-    // on screen: 2 px an art pixel, 2 px of outline at each edge; the pointed end is the art's right end
-    const rows = I.EGG_FRAMES[0], w = (rows[0].length + 2) * 2;
+    const rows = I.EGG_FRAMES[I.E_HELD], w = (rows[0].length + 2) * 2;
+    // on screen: 2 px an art pixel, 2 px of outline at each edge; the narrow end is the art's right end
     const tip = (Math.max(...rows.map((row) => row.replace(/\.+$/, "").length)) + 1) * 2;
-    assert.equal(l.x + tip, r.x + w - tip, "tip to tip");
-    assert.ok(Math.abs(l.x + tip - I.C) <= 2, "in the middle");
+    for (const [a, b] of [["man", "woman"], ["uncle", "man"], ["girl", "boy"]]) {
+      const l = I.held(a, 0), r = I.held(b, 1);
+      assert.equal(l.y, r.y, "level");
+      assert.ok(r.flip && !l.flip, "narrow ends towards each other");
+      assert.equal(l.x + tip, r.x + w - tip, "tip to tip");
+      assert.ok(Math.abs(l.x + tip - I.C) <= 2, "in the middle");
+    }
     assert.ok(Math.abs(I.PL.judge + (I.JUDGE[0][0].length + 2) - I.C) <= 2, "the judge's face over them");
+  });
+  test("a held egg has a blunt narrow end, and fingers under it", () => {
+    for (const f of [I.E_LIE, I.E_HELD]) {
+      const rows = I.EGG_FRAMES[f], end = Math.max(...rows.map((r) => r.replace(/\.+$/, "").length)) - 1;
+      assert.ok(rows.filter((r) => r[end] !== ".").length >= 3, "no single pixel for a tip");
+      assert.ok(rows.filter((r) => r[0] !== ".").length >= 3, "a round big end");
+    }
+    for (const f of [I.E_HELD, I.E_SPLIT, I.E_UPRIGHT]) assert.ok(I.EGG_FRAMES[f].some((r) => r.includes("s")), "fingers");
+    for (const f of [I.E_LIE, I.E_BROKE, I.E_BOXED, I.E_STAND]) assert.ok(!I.EGG_FRAMES[f].some((r) => r.includes("s")), "no hand on an egg nobody holds");
+  });
+  test("the judge stoops and looks down at the eggs, lower still in the wind", () => {
+    const top = (f) => I.JUDGE[f].findIndex((r) => /[^.]/.test(r));
+    assert.ok(top(I.J_LOOK) - top(I.J_STAND) >= 4, "well down");
+    assert.ok(top(I.J_GALE) > top(I.J_LOOK), "lower in the wind");
+    for (const f of [I.J_LOOK, I.J_GALE]) {
+      // the whites under the lids, the pupils on the row below them
+      const y = I.JUDGE[f].findIndex((r) => r.includes("snnssnns"));
+      assert.ok(y > 0 && I.JUDGE[f][y + 1].includes("snksskns"), "eyes down");
+    }
   });
   test("mixed plain dyes; the cracked egg differs from the whole one", () => {
     assert.ok(I.TC_DYE.length >= 4 && new Set(I.TC_DYE).size === I.TC_DYE.length);
-    assert.notDeepEqual(I.EGG_FRAMES[I.E_BROKE], I.EGG_FRAMES[0]);
-    for (const f of I.EGG_FRAMES) assert.ok(f.every((r) => /^[.Enkblp]+$/.test(r)), "one shell colour, no pattern");
+    assert.notDeepEqual(I.EGG_FRAMES[I.E_BROKE], I.EGG_FRAMES[I.E_LIE]);
+    assert.notDeepEqual(I.EGG_FRAMES[I.E_SPLIT], I.EGG_FRAMES[I.E_HELD]);
+    // E the shell and S its shade; the rest is the shine, a crack, the box and its straw, the fingers
+    for (const f of I.EGG_FRAMES) assert.ok(f.every((r) => /^[.ESnklzhbs]+$/.test(r)), "one shell colour, no pattern");
+    for (const f of [I.E_LIE, I.E_STAND]) assert.ok(I.EGG_FRAMES[f].every((r) => !/E.*S.*E/.test(r)), "the shade only at the edge");
   });
-  test("players and children have the same frames for every pose", () => {
-    assert.ok(I.ADULT.length > I.KID.length && I.KID.length > I.MOUTH);
+  test("players and children have the same frames for every pose; the four look different", () => {
+    assert.equal(I.WOMAN.length, I.ADULT.length);
+    assert.equal(I.GIRL.length, I.BOY.length);
+    assert.ok(I.ADULT.length > I.BOY.length && I.BOY.length > I.MOUTH);
     assert.equal(I.JUDGE.length, I.J_TASTE + 1);
+    const shape = (f) => f.map((r) => r.replace(/[^.]/g, "#")).join("\n");
+    assert.notEqual(shape(I.WOMAN[I.HOLD]), shape(I.ADULT[I.HOLD]), "the woman is no man in a cap");
+    assert.notEqual(shape(I.GIRL[I.HOLD]), shape(I.BOY[I.HOLD]), "the girl is not the boy");
+  });
+});
+
+describe("tucanijada-rs: one trusted egg", () => {
+  test("the egg kept the day before is the last he tries, once, and is his alone", () => {
+    for (const turn of [1, -1]) {
+      const eggs = I.tried(turn);
+      assert.equal(eggs.at(-1), I.TRUSTED);
+      assert.equal(eggs.indexOf(I.TRUSTED), eggs.length - 1);
+      assert.equal(new Set(eggs).size, eggs.length);
+    }
+    assert.equal(I.EGG_OF[I.HERO], I.TRUSTED);
+    assert.equal(new Set(Object.values(I.EGG_OF)).size, Object.keys(I.WHO).length, "a dye for each player");
+  });
+  test("the trusted egg wins every grown-ups' bout, whichever side he stands on; then a child's bout, always won by the same egg", () => {
+    const sides = new Set();
+    for (const turn of [1, -1]) {
+      const list = I.bouts(turn), last = list.pop();
+      assert.ok(list.length >= 2);
+      for (const b of list) assert.equal(b.win, I.HERO);
+      assert.equal(new Set(list.map((b) => b.side)).size, 1, "the winner stays where he is");
+      assert.equal(new Set(list.map((b) => b.lose)).size, list.length, "a new challenger each time");
+      assert.deepEqual([last.win, last.lose], [I.CHILD, "boy"]);
+      assert.equal(I.held(I.HERO, list[0].side).c, I.TRUSTED);
+      sides.add(list[0].side);
+    }
+    assert.equal(sides.size, 2, "the sides take turns");
   });
 });
