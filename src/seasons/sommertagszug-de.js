@@ -210,6 +210,7 @@ function spotsFor(l, r, boxes, n = 1) {
 }
 
 // ---- the figures
+const LEADER = { name: "sommertag" }; // the leading figure of every scene (the self-test)
 const HAND = { stick: [10, -29], umb: [-7, -10] };
 function dress(run, a, look, kind) {
   const S = sprites(), adult = kind !== "kid";
@@ -346,7 +347,7 @@ async function visit(run, ctx, P, look) {
     const work = (a, ms) => C.hold([[a, [8, 6]]], ms, 320);
     if (P.scene === "pretzel" || P.scene === "winding") {
       const made = st[P.scene], grown = P.scene === "pretzel";
-      const a = holder(C, look, P, grown ? "grown" : "kid0", "sommertag", made ? "topped" : "bare");
+      const a = holder(C, look, P, grown ? "grown" : "kid0", LEADER.name, made ? "topped" : "bare");
       await enter(a, spot.xs[0]);
       if (!made) {
         for (const s of ["half", "wound", "topped"]) { await $(work(a, 2200)); hold(a, s, P.wind); }
@@ -357,7 +358,7 @@ async function visit(run, ctx, P, look) {
       await $(fade(C, a));
     } else if (P.scene === "topping") {
       const made = st.topping;
-      const kids = spot.xs.map((x, i) => holder(C, look, P, `kid${i}`, i ? "kid" : "sommertag", made ? "topped" : "wound"));
+      const kids = spot.xs.map((x, i) => holder(C, look, P, `kid${i}`, i ? "kid" : LEADER.name, made ? "topped" : "wound"));
       for (let i = 0; i < kids.length; i++) await enter(kids[i], spot.xs[i]);
       if (!made) {
         for (const a of kids) { await $(work(a, 1500)); hold(a, "topped", P.wind); }
@@ -369,7 +370,7 @@ async function visit(run, ctx, P, look) {
       await $(Promise.all(kids.map((a) => fade(C, a))).then((r) => r.every(Boolean)));
     } else if (P.scene === "home") {
       const stood = st.stood;
-      const a = holder(C, look, P, "kid1", "sommertag", stood ? null : "bitten");
+      const a = holder(C, look, P, "kid1", LEADER.name, stood ? null : "bitten");
       await enter(a, spot.xs[0]);
       if (!stood) {
         await $(C.hold([[a, 6]], 1500));
@@ -382,7 +383,7 @@ async function visit(run, ctx, P, look) {
       for (let i = 0; i < (stood ? 3 : 1); i++) { bite(a); await $(C.hold([[a, 6]], 1200)); unbite(a); await $(C.hold([[a, 6]], 900)); }
       await $(fade(C, a));
     } else {
-      const a = holder(C, look, P, "kid2", "sommertag", null);
+      const a = holder(C, look, P, "kid2", LEADER.name, null);
       await enter(a, spot.xs[0]);
       if (!st.eaten) { bite(a); await $(C.hold([[a, 6]], 2500)); unbite(a); diaryMark(D, "eaten"); }
       const cone = z && propLive(z.cones) && firstBox(z.cones);
@@ -436,7 +437,7 @@ async function parade(run, ctx, P, look) {
     let kids = 0;
     const M = line.map((s, i) => {
       let a;
-      if (s.kind === "kid") { a = holder(C, look, P, `kid${kids % 3}`, i ? "kid" : "sommertag", "topped"); kids++; }
+      if (s.kind === "kid") { a = holder(C, look, P, `kid${kids % 3}`, i ? "kid" : LEADER.name, "topped"); kids++; }
       else if (s.kind === "winter" || s.kind === "summer") {
         a = C.actor(S[P.wet ? `${s.kind}Wet` : s.kind], s.kind, { n: 2, cycle: 520, speed });
         if (P.snow) C.wear(a, S[`${s.kind}Snow`], "snow");
@@ -444,7 +445,7 @@ async function parade(run, ctx, P, look) {
         a.still = null;
         a.carry = 1;
       } else {
-        a = C.actor(S[s.kind], i ? s.kind : "sommertag", { n: 4, speed });
+        a = C.actor(S[s.kind], i ? s.kind : LEADER.name, { n: 4, speed });
         LOOKS.dress(run, a.el, look, { strips: { snow: S.grownSnow, shades: S.grownShades }, glow: 64, mouth: [5, 10] });
       }
       return { ...s, a };
