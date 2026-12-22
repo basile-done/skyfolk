@@ -1,8 +1,10 @@
 // flamme-du-canigou-fr: Flama del Canigó (Roussillon, 23–24 Jun; 21 Jun: walkers take ribboned bundles of sticks up the mountain; 22 Jun: the flame leaves the brick gate tower in a hand lantern for the summit; 23 Jun: a fire on the summit, a relay of runners handing the flame on, the climb up the tower at dusk, the village bonfire and a ring of dancers holding hands; 24 Jun: embers, a bunch of four herbs on a door, the lantern back in the tower window)
 //
-// One small flame, always in a hand: it comes down from the mountain from
-// runner to runner and lights the fires of the plain. No flag and no flag
-// colours anywhere; nobody is ever on or over a fire.
+// One small flame, always held: at any moment of a scene one hand, window
+// or small figure on the path has the lantern (data-flame), and the next has
+// it before the last lets go. It comes down from the mountain from runner to
+// runner and lights the fires of the plain. No flag and no flag colours
+// anywhere; nobody is ever on or over a fire.
 
 // ---- art
 const FC_PAL = {
@@ -130,27 +132,31 @@ function mountain(snow) {
   if (snow) for (let x = 0; x < 84; x++) { const y = topAt(x); if (y < 26) { px(g, x, y + HEAD, "n"); if (y < 16) px(g, x, y + HEAD + 1, "n"); } }
   return out(g);
 }
-// Mist round the summit, 84 × 44 (laid over the mountain's upper rows): a
-// thin veil on the rock, so its shape still shows, and long wisps across it.
+// Mist round the summit, 84 × 44 (laid over the mountain's upper rows, half
+// clear): a thin veil on the rock and small rounded banks, all of it inside
+// the mountain's outline (a row or two over its edge at most).
+const BANKS = [[39, 10, 7, 2], [54, 12, 7, 2], [31, 20, 7, 3], [51, 18, 8, 3], [67, 24, 6, 2], [22, 30, 8, 2], [43, 28, 9, 2], [66, 29, 7, 2]];
 const MIST = (() => {
   const g = grid(84, 44);
-  for (let x = 0; x < 84; x++) for (let y = topAt(x); y < 30; y++) if ((x + y) % 2 || y < 16) px(g, x, y + HEAD, (x + 2 * y) % 5 ? "x" : "X");
-  for (const [y, x0, x1] of [[9, 36, 50], [14, 45, 66], [17, 18, 44], [22, 40, 74], [27, 6, 34], [33, 30, 62], [38, 52, 80]]) {
-    hl(g, x0 + 3, x1 - 4, y - 1, "x"); hl(g, x0, x1, y, "x"); hl(g, x0 + 5, x1 + 3, y + 1, "X");
+  for (let x = 0; x < 84; x++) for (let y = topAt(x); y < 27; y++) if ((x + y) % 2) px(g, x, y + HEAD, "X");
+  for (const [cx, cy, rx, ry] of BANKS) for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
+    if (y >= topAt(x) - 1 && ((x - cx) / (rx + 0.5)) ** 2 + ((y - cy) / (ry + 0.5)) ** 2 <= 1) px(g, x, y + HEAD, y < cy ? "x" : "X");
   }
   return out(g);
 })();
 // The bundles heaped on the summit, 18 × 11, their ribbons plain to see:
-// 0 a few, 1 the whole heap.
-function heap(full) {
+// from 1 (the first few) to HEAP_FULL, one more with every step.
+const HEAP_FULL = 4;
+function heap(n) {
   const g = grid(18, 11);
   const stick = (x, y, w, ch, rib) => { const m = x + (w >> 1); hl(g, x, x + w, y - 1, "l"); hl(g, x, x + w, y, ch); hl(g, m, m + 1, y - 1, rib); hl(g, m, m + 1, y, rib); };
   stick(0, 10, 7, "a", "u"); stick(9, 10, 8, "b", "q");
-  if (!full) stick(4, 8, 8, "a", "n");
-  else { stick(2, 8, 6, "b", "n"); stick(10, 8, 6, "a", "e"); stick(4, 6, 8, "a", "t"); line(g, 1, 10, 9, 1, "a"); line(g, 16, 10, 9, 1, "b"); stick(5, 4, 7, "b", "p"); }
+  if (n > 1) stick(2, 8, 6, "b", "n");
+  if (n > 2) { stick(10, 8, 6, "a", "e"); stick(4, 6, 8, "a", "t"); }
+  if (n > 3) { line(g, 1, 10, 9, 1, "a"); line(g, 16, 10, 9, 1, "b"); stick(5, 4, 7, "b", "p"); }
   return out(g);
 }
-const HEAPS = [heap(false), heap(true)];
+const HEAPS = [1, 2, 3, 4].map(heap);
 // A fire's flames, w × h: two shapes to step between, slowly.
 function blaze(w, h, k) {
   const g = grid(w, h), mid = (w - 1) / 2;
@@ -165,28 +171,40 @@ function blaze(w, h, k) {
   return out(g);
 }
 const PEAKFIRE = [blaze(13, 15, 0), blaze(13, 15, 1)];
-// The village bonfire, 14 × 30: its foot on row 14 (from the top), clear
-// rows below for the near side of the ring. 0 laid, 1-2 flames, 3-4 the
-// small fire of a wet night, 5 embers.
+// The village bonfire, 14 × 13, its foot on the last row. 0 laid, 1-2
+// flames, 3-4 the small fire of a wet night, 5 the embers with one low flame.
+const FIRE_FOOT = 12;
 function fire(f) {
-  const g = grid(14, 30), F = 14;
+  const g = grid(14, FIRE_FOOT + 1), F = FIRE_FOOT;
   const logs = () => { line(g, 1, F, 12, F - 2, "a"); line(g, 1, F - 2, 12, F, "b"); };
   if (f === 0) { line(g, 3, F, 7, F - 9, "b"); line(g, 10, F, 6, F - 9, "a"); line(g, 6, F, 7, F - 8, "l"); line(g, 8, F, 6, F - 7, "a"); logs(); }
-  if (f === 1 || f === 2) { logs(); return out(g).map((r, y) => { const s = stamp(blank(14, 30), blaze(12, 13, f - 1), 1, 1)[y]; return [...r].map((ch, x) => (s[x] !== "." ? s[x] : ch)).join(""); }); }
-  if (f === 3 || f === 4) { logs(); return stamp(out(g), blaze(8, 8, f - 3), 3, 6); }
+  if (f === 1 || f === 2) { logs(); return stamp(out(g), blaze(12, 11, f - 1), 1, F - 11); }
+  if (f === 3 || f === 4) { logs(); return stamp(out(g), blaze(8, 8, f - 3), 3, F - 8); }
   if (f === 5) {
     for (let y = F - 4; y <= F; y++) for (let x = 5 - (y - F + 4); x <= 8 + (y - F + 4); x++) px(g, x, y, ["E", "a", "E", "F", "A", "E", "a"][(x * 3 + y * 5) % 7]);
     line(g, 0, F, 4, F - 3, "a"); line(g, 13, F, 9, F - 3, "a");
+    return stamp(out(g), blaze(5, 6, 0), 4, F - 8);
   }
   return out(g);
 }
 const FIRES = [0, 1, 2, 3, 4, 5].map(fire);
 
-// The ring: ten dancers hand in hand round the fire, seen a little from
-// above. The far side passes above the flames and the near side below the
-// foot of the fire, so no dancer is ever over it. 8 frames turn it two
-// places (the two looks alternate).
-const RING_W = 88, RING_H = 44, RING_CX = 43.5, RING_CY = 28, RING_RX = 39, RING_RY = 15, RING_N = 10;
+// The village green and the ring: ten dancers hand in hand round the fire,
+// seen a little from above, on an oval of grass. The fire stands in its
+// middle (its foot on row FIRE_Y); the far side passes well above the flames
+// and the near side well below the foot, with clear ground all round it.
+// 8 frames turn the ring two places (the two looks alternate).
+const RING_W = 88, RING_H = 54, RING_CX = 43.5, RING_CY = 32, RING_RX = 39, RING_RY = 20, RING_N = 10;
+const FIRE_Y = 31, FIRE_X = (RING_W - 14) / 2;
+function green(snow) {
+  const g = grid(RING_W, RING_H);
+  for (let y = 0; y < RING_H; y++) for (let x = 0; x < RING_W; x++) {
+    const r = ((x - RING_CX) / 43.5) ** 2 + ((y - RING_CY) / 21) ** 2, n = noise(x, y);
+    if (r > 1 || (r > 0.94 && (x + y) % 2)) continue;
+    px(g, x, y, snow && n < 9 ? "n" : n === 6 || n === 13 ? "D" : "G");
+  }
+  return out(g);
+}
 const DANCERS = [["u", "k", "a"], ["n", "b", "k"], ["p", "k", "b"], ["t", "a", "a"]];
 function ring(k, snow) {
   const g = grid(RING_W, RING_H);
@@ -236,43 +254,52 @@ function tower(snow) {
   if (snow) hl(g, 1, 28, 13, "n");
   return out(g);
 }
-// In the window, 10 × 12: someone's head and hand holding the lantern.
-const AT_WINDOW = (() => {
+// In the window, 10 × 12: someone's head and hand holding the lantern
+// (long: long hair, as the bearer who went in at the gate).
+function atWindow(long) {
   const g = grid(10, 12);
   for (let y = 0; y < 12; y++) hl(g, 0, 9, y, y < 1 ? "a" : "m");
   hl(g, 0, 2, 2, "H"); hl(g, 0, 3, 3, "H"); hl(g, 1, 3, 4, "s"); hl(g, 1, 3, 5, "s"); px(g, 2, 4, "k"); hl(g, 0, 2, 6, "s");
   for (let y = 7; y < 12; y++) hl(g, 0, 3, y, "J");
+  px(g, 0, 4, "H"); if (long) for (let y = 4; y <= 8; y++) px(g, 0, y, "H");
   // the lantern
   hl(g, 6, 7, 2, "k"); hl(g, 5, 8, 3, "k");
   for (let y = 4; y <= 8; y++) { px(g, 4, y, "k"); px(g, 9, y, "k"); hl(g, 5, 8, y, "Y"); }
   px(g, 6, 5, "F"); px(g, 7, 5, "F"); hl(g, 6, 7, 6, "E"); hl(g, 5, 8, 7, "E"); hl(g, 6, 7, 8, "F"); hl(g, 4, 9, 9, "k");
   line(g, 3, 8, 6, 2, "J"); px(g, 6, 2, "s"); px(g, 7, 2, "s");
-  return g.map((r) => r.join(""));
-})();
-// Up among the merlons, 22 × 14: a bearer holding the lantern up.
-const ON_TOP = (() => {
+  return out(g);
+}
+// Up among the merlons, 22 × 14: the same bearer holding the lantern up.
+function onTop(long) {
   const g = grid(22, 14);
   hl(g, 4, 8, 2, "H"); hl(g, 3, 9, 3, "H"); for (let y = 4; y <= 6; y++) hl(g, 4, 8, y, "s"); px(g, 3, 4, "H"); px(g, 5, 5, "k"); px(g, 7, 5, "k");
   for (let y = 7; y < 14; y++) hl(g, 3, 9, y, "J");
+  if (long) for (let y = 4; y <= 9; y++) hl(g, 2, 3, y, "H");
   line(g, 9, 8, 13, 5, "J"); line(g, 12, 6, 14, 3, "s");
   const l = [".kkk.", "kkkkk", "kYFYk", "kFEFk", "kEEEk", "kkkkk"];
   l.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, 13 + x, 3 + y, ch); }));
   px(g, 14, 2, "s"); px(g, 15, 2, "s");
   return out(g);
-})();
+}
 
-// Small figures far off on the mountain, 11 × 11, facing right: frames 0-1
-// a walker with a bundle, 2-3 the bearer with the lantern, 4-5 a walker.
+// Small figures far off on the mountain, 14 × 12, facing right, the body's
+// middle on column 4: two steps, with a bundle or with the lantern (a brass
+// roof and foot, pale glass, the flame: large enough to be told from it).
+const MINI_X = 4;
 function mini(load, step) {
-  const g = grid(11, 11);
-  hl(g, 3, 5, 0, "H"); px(g, 2, 1, "H"); hl(g, 3, 5, 1, "s"); hl(g, 3, 5, 2, "s"); px(g, 5, 1, "k");
-  for (let y = 3; y <= 6; y++) hl(g, 3, 5, y, "J");
-  hl(g, 3, 5, 7, "P"); px(g, 3 - step, 8, "P"); px(g, 5 + step, 8, "P"); px(g, 3 - step, 9, "s"); px(g, 5 + step, 9, "s"); px(g, 3 - step, 10, "k"); px(g, 5 + step, 10, "k");
-  if (load === "bundle") { hl(g, 0, 7, 3, "l"); hl(g, 0, 6, 4, "a"); hl(g, 1, 7, 5, "b"); px(g, 1, 3, "n"); px(g, 1, 4, "n"); px(g, 1, 5, "n"); }
-  if (load === "lantern") { line(g, 5, 4, 8, 3, "s"); hl(g, 7, 9, 3, "k"); for (let y = 4; y <= 6; y++) { px(g, 7, y, "Y"); px(g, 8, y, "F"); px(g, 9, y, "Y"); } px(g, 8, 6, "E"); hl(g, 7, 9, 7, "k"); }
+  const g = grid(14, 12), y0 = 1;
+  hl(g, 3, 5, y0, "H"); px(g, 2, y0 + 1, "H"); hl(g, 3, 5, y0 + 1, "s"); hl(g, 3, 5, y0 + 2, "s"); px(g, 5, y0 + 1, "k");
+  for (let y = 3; y <= 6; y++) hl(g, 3, 5, y0 + y, "J");
+  hl(g, 3, 5, y0 + 7, "P");
+  for (const x of [3 - step, 5 + step]) { px(g, x, y0 + 8, "P"); px(g, x, y0 + 9, "s"); px(g, x, y0 + 10, "k"); }
+  if (load === "bundle") { hl(g, 0, 7, y0 + 3, "l"); hl(g, 0, 6, y0 + 4, "a"); hl(g, 1, 7, y0 + 5, "b"); px(g, 1, y0 + 3, "n"); px(g, 1, y0 + 4, "n"); px(g, 1, y0 + 5, "n"); }
+  if (load === "lantern") {
+    line(g, 5, y0 + 4, 9, y0 + 2, "s"); px(g, 10, 1, "k"); hl(g, 9, 11, 2, "j"); hl(g, 8, 12, 3, "j");
+    for (const [y, r] of [[4, "YFFFY"], [5, "YFEFY"], [6, "FEEEF"], [7, "YEEEY"]]) [...r].forEach((ch, i) => px(g, 8 + i, y, ch));
+    hl(g, 8, 12, 8, "j");
+  }
   return out(g);
 }
-const MINIS = [mini("bundle", 0), mini("bundle", 1), mini("lantern", 0), mini("lantern", 1), mini("", 0), mini("", 1)];
 
 // A house door, 26 × 36, and the bunch of four herbs, 13 × 15: St John's
 // wort (yellow flowers), immortelle, stonecrop and a walnut leaf, with dew.
@@ -318,9 +345,12 @@ const ART = {
   lantern: art([LANTERN]), cape: art([CAPE]), shield: art([SHIELD]),
   bundle: art(BUNDLES),
   mountain: art([mountain(false), mountain(true)]), mist: over([MIST]), heap: art(HEAPS), peakfire: art(PEAKFIRE),
-  mini: art(MINIS, { pal: { ...FC_PAL, H: PAL.a, J: PAL.u, P: PAL.k } }),
-  fire: art(FIRES), ring: art([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ring(k, false))), ringSnow: art([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ring(k, true))),
-  tower: art([tower(false), tower(true)]), atWindow: art([AT_WINDOW], { pal: { ...FC_PAL, H: PAL.a, J: PAL.e } }), onTop: art([ON_TOP], { pal: { ...FC_PAL, H: PAL.a, J: PAL.u } }),
+  mini: art([mini("lantern", 0), mini("lantern", 1)], { pal: palOf(PEOPLE.runA) }),
+  ...Object.fromEntries(["walkA", "walkB", "walkC"].map((k) => [`${k}Mini`, art([mini("bundle", 0), mini("bundle", 1)], { pal: palOf(PEOPLE[k]) })])),
+  fire: art(FIRES), green: art([green(false), green(true)]), ring: art([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ring(k, false))), ringSnow: art([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ring(k, true))),
+  tower: art([tower(false), tower(true)]), ...Object.fromEntries(["runA", "runB"].flatMap((k) => [
+    [`${k}Window`, art([atWindow(PEOPLE[k].long)], { pal: palOf(PEOPLE[k]) })], [`${k}Top`, art([onTop(PEOPLE[k].long)], { pal: palOf(PEOPLE[k]) })],
+  ])),
   door: art([DOOR]), herbs: art([HERBS]), shimmer: over([SHIMMER]),
 };
 const sprites = lazyArt(ART);
@@ -347,135 +377,226 @@ function plan(ctx) {
   };
 }
 
-// ---- the things that stand on the cards
+// ---- where things are (pure; unit-tested)
 const PX = (v) => (v + 1) * 2; // an art pixel of an outlined sprite, on screen
-const miniAt = ([x, y]) => [PX(x), PX(y + HEAD)];
-const SUMMIT_BEARER = PATH[PATH.length - 1];
-const SIZE = { mountain: [172, 124], tower: [64, 120], fire: [180, 92], door: [56, 76] };
-
-function drawMountain(box) {
-  const S = sprites(), d = box.data;
-  let h = frameHtml(S.mountain, d.snow ? 1 : 0, 0, 0, { attrs: "data-mountain" });
-  if (d.heap) h += frameHtml(S.heap, d.heap - 1, PX(39), PX(HEAD + 8) - S.heap.h + 2, { attrs: "data-heap" });
-  const fx = PX(48), fy = PX(HEAD + 5);
-  if (d.lit) h += frameHtml(S.peakfire, 0, fx - S.peakfire.w / 2, fy - S.peakfire.h, { attrs: "data-peakfire", style: d.mist ? "opacity:0" : "" });
-  if (d.mist) h += frameHtml(S.mist, 0, 0, 0, { attrs: "data-mist", style: "opacity:.85" });
-  if (d.lit) h += steadyGlowHtml(d.mist ? 70 : 46, fx, fy - 12, { attrs: "data-peakglow", bg: d.mist ? "radial-gradient(circle,rgba(255,150,50,.95) 0,rgba(255,170,70,.55) 25%,rgba(255,190,100,0) 65%)" : undefined });
-  for (const m of d.minis) {
-    const [x, y] = miniAt(m.at);
-    h += `<div class="fdc-mini" data-id="${m.id}" style="position:absolute;left:0;top:0;transform:translate(${x}px,${y}px) scaleX(${m.d})">`
-      + (m.kind === 2 ? steadyGlowHtml(34, 7, -12) : "") + frameHtml(S.mini, m.kind, -S.mini.w / 2, -S.mini.h + 2) + "</div>";
-  }
-  if (d.shimmer) h += [[26, 88], [70, 70], [44, 108]].map(([x, y]) => frameHtml(S.shimmer, 0, x, y, { cls: "fdc-heat", style: "opacity:.3" })).join("");
-  box.el.innerHTML = h;
-  if (d.lit) box.run.loop(box.el.querySelector("[data-peakfire] img"), S.peakfire.w, 1400, 2);
-  breathe(box.el);
-}
-function drawTower(box) {
-  const S = sprites(), d = box.data, x = (box.w - S.tower.w) / 2, y = box.h - S.tower.h;
-  let h = frameHtml(S.tower, d.snow ? 1 : 0, x, y, { attrs: "data-tower" });
-  if (d.window) h += frameHtml(S.atWindow, 0, x + PX(10) - 2, y + PX(21) - 2, { attrs: "data-window" }) + steadyGlowHtml(34, x + PX(16), y + PX(27));
-  if (d.top) h += frameHtml(S.onTop, 0, x + PX(5), y + 0, { attrs: "data-top" }) + steadyGlowHtml(38, x + PX(20), y + PX(6));
-  box.el.innerHTML = h;
-}
-const FIRE_Y = 28; // the bonfire's foot, in the ring's rows
-function drawFire(box) {
-  const S = sprites(), d = box.data, sp = d.snow ? S.ringSnow : S.ring;
-  const left = (box.w - S.fire.w) / 2, top = box.h - S.ring.h, fy = top + PX(FIRE_Y) - PX(14);
-  const lit = d.f > 0 && d.f < 5 ? 1 : d.f === 5 ? 0.6 : 0;
-  let h = lit ? steadyGlowHtml(d.f > 2 ? 48 : 74, box.w / 2, fy + 18, { opacity: lit, attrs: "data-fireglow" }) : "";
-  h += frameHtml(S.fire, d.f, left, fy, { attrs: "data-fire" });
-  if (d.ring) h += frameHtml(sp, 0, (box.w - sp.w) / 2, top, { attrs: "data-ring" });
-  box.el.innerHTML = h;
-  const img = box.el.querySelector("[data-fire] img");
-  if (d.f === 1 || d.f === 3) box.run.loop(img, S.fire.w, 1400, 2, d.f);
-  if (d.ring) box.run.loop(box.el.querySelector("[data-ring] img"), sp.w, 3600, 8);
-}
-function drawDoor(box) {
-  const S = sprites(), d = box.data, x = (box.w - S.door.w) / 2, y = box.h - S.door.h;
-  box.el.innerHTML = frameHtml(S.door, 0, x, y, { attrs: "data-door" }) + (d.herbs ? frameHtml(S.herbs, 0, x + PX(6), y + PX(8), { attrs: "data-herbs" }) : "");
-}
-function breathe(el) {
-  el.querySelectorAll(".fdc-heat").forEach((n, i) => n.animate([{ transform: "translateY(0)", opacity: 0.15 }, { transform: "translateY(-5px)", opacity: 0.55 }], { duration: 1700, delay: i * 400, direction: "alternate", iterations: Infinity, easing: "ease-in-out" }));
-}
-const DRAW = { mountain: drawMountain, tower: drawTower, fire: drawFire, door: drawDoor };
-
-// A card with room for the thing, kept for the window; other things' cards
-// are left to them when there are enough.
-function cardFor(run, st, kind) {
-  const [w, h] = SIZE[kind], all = DECOR.forDecor(run.owner), fits = (c) => c.width >= w - 8 && c.room >= h - 8;
-  const kept = st.cards[kind] && all.find((c) => c.el === st.cards[kind] && fits(c));
-  if (kept) return kept;
-  const own = ownCard(run), taken = Object.values(st.cards), need = spotNeed({ zone: "centre-top", w, h, inset: 4, sink: 2 });
-  const open = all.filter((c) => fits(c) && c.el !== own);
-  const free = open.filter((c) => !taken.includes(c.el));
-  // the card with the least drawn where the thing would stand
-  const c = (free.length ? free : open).reduce((best, q) => (!best || blankCost(q, need) < blankCost(best, need) ? q : best), null)
-    || pickCard(all.filter((q) => q.width >= w - 8), w, { own });
-  if (c) st.cards[kind] = c.el;
-  return c;
-}
-function stand(run, st, kind, data) {
-  const had = propLive(st[kind]);
-  if (had) { Object.assign(had.data, data); DECOR.redraw(had); return had; }
-  const c = cardFor(run, st, kind);
-  if (!c) return null;
-  const [w, h] = SIZE[kind];
-  st[kind] = run.decorate({
-    id: `fdc-${kind}`, zone: "centre-top", pick: onCardEl(c.el), w, h, inset: 4, sink: 2,
-    data: { ...data }, grow: (b) => fadeIn(b, 1200), leave: fadeOut, draw: (box) => { box.run = run; DRAW[kind](box); },
+const TOP = PATH.length - 1;
+// The keyframes of a small figure's walk along the path, from point `from`
+// to point `to` (the same one: standing there), on the mountain as drawn.
+function pathFrames(from, to) {
+  const step = to >= from ? 1 : -1, pts = [];
+  for (let i = from; i !== to + step; i += step) pts.push(PATH[i]);
+  const at = ([x, y], face) => `translate(${PX(x)}px,${PX(y + HEAD)}px) scaleX(${face})`;
+  if (pts.length < 2) return [{ offset: 0, transform: at(pts[0], 1) }, { offset: 1, transform: at(pts[0], 1) }];
+  const lens = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), total = lens.reduce((a, b) => a + b, 0), kf = [];
+  let done = 0;
+  lens.forEach((len, i) => {
+    const face = pts[i + 1][0] >= pts[i][0] ? 1 : -1;
+    kf.push({ offset: done / total, transform: at(pts[i], face) });
+    done += len;
+    kf.push({ offset: Math.min(1, done / total), transform: at(pts[i + 1], face) });
   });
-  return st[kind];
+  return kf;
 }
-function change(run, d, data, sel) {
-  if (!propLive(d)) return;
-  Object.assign(d.data, data);
-  DECOR.redraw(d);
-  const b = firstBox(d);
-  if (b && sel) for (const el of b.el.querySelectorAll(sel)) run.fx(el, [{ opacity: 0 }, { opacity: el.style.opacity || 1 }], { duration: 1400, easing: "ease-in" });
+// The relay's hand-overs as [leg, px from where the leg is entered]: `run` px
+// from the foot of the path to the end of its card, `next` px along the card
+// after it (0: none). The receiver waits HAND px further on, so every one of
+// them takes the flame further from the mountain.
+const HAND = 30, SHORT_RUN = 130;
+function handOvers(run, next = 0) {
+  if (next) return [[0, Math.max(0, Math.min(run * 0.55, run - HAND - 10))], [1, Math.min(next * 0.5, next - HAND - 10)]];
+  return run >= SHORT_RUN ? [[0, run * 0.15], [0, run * 0.68]] : [[0, Math.max(0, run - HAND - 20)]];
+}
+
+// ---- the things that stand on the cards
+const SIZE = { mountain: [172, 124], tower: [64, 120], fire: [180, 112], embers: [60, 44], door: [106, 76] };
+const MIRRORED = new Set(["mountain", "door"]); // drawn mirrored when the card is longer on their right
+const FADE = 600;
+const midX = (b) => b.x + b.w / 2;
+const edges = (b) => [b.card.l + 20, b.card.r - 20];
+// The foot of the path, and the way that leads off from it: away from the mountain.
+const footX = (b) => (b.flip ? b.x + b.w - PX(PATH[0][0]) : b.x + PX(PATH[0][0]));
+const awayOf = (b) => (b.flip ? 1 : -1);
+// Where a runner sets out: at the foot, or before it on a card too short.
+function setOutX(b) {
+  const d = awayOf(b), [lo, hi] = edges(b), end = d > 0 ? hi : lo;
+  return Math.abs(end - footX(b)) >= SHORT_RUN ? footX(b) : Math.min(hi, Math.max(lo, end - d * SHORT_RUN));
+}
+// The place `reach` px off x along the box's card, on its longer side.
+function farX(b, x, reach = 150) {
+  const [lo, hi] = edges(b);
+  return hi - x >= x - lo ? Math.min(hi, x + reach) : Math.max(lo, x - reach);
+}
+const doorX = (b) => (b.flip ? b.x + b.w - 32 : b.x + 32);
+// The middle of the thing in a box, for who comes to see it.
+const seenX = (b) => (b.data.kind === "mountain" ? footX(b) : b.data.kind === "door" ? doorX(b) : midX(b));
+// Where the bearer of a decoration stands, and the way they face.
+function bearerAt(b) {
+  if (b.data.kind === "mountain") return [setOutX(b), awayOf(b)];
+  const x = farX(b, midX(b));
+  return [x, Math.sign(midX(b) - x) || 1];
+}
+
+// What a decoration shows is a list of layers, [key, html, start(el)?], made
+// from its data: show() puts in the new ones and takes out the old, ms of
+// both at once (the new one is up before the old one is gone), and leaves
+// the rest alone. A box drawn afresh (after a scroll) shows the data as it is.
+const group = (html, attrs = "") => `<div ${attrs} style="position:absolute;left:0;top:0">${html}</div>`;
+// A figure standing with the lantern, as member() dresses the same one: its
+// middle at x, its feet on the card's edge.
+function bearerHtml(box, spec, x, d) {
+  const S = sprites(), { P, look } = box.data, sp = S[`${spec}Hold`], long = PEOPLE[spec].long;
+  const over = look.acc === "snow" ? (long ? S.snowLong : S.snow) : look.acc === "shades" ? S.shades : null;
+  const top = box.h - sp.h - (box.card.cap ? 2 : 0);
+  return `<div data-bearer data-flame style="position:absolute;left:${Math.round(x - sp.w / 2)}px;top:${top}px;width:${sp.w}px;height:${sp.h}px${d < 0 ? ";transform:scaleX(-1)" : ""}">`
+    + frameHtml(sp, 6) + (over ? frameHtml(over, 6) : "") + steadyGlowHtml(46, 23 + S.lantern.w / 2, 29) + frameHtml(S.lantern, 0, 23, 12)
+    + (P.shield ? frameHtml(S.shield, 0, 38, 22) : "") + (P.cape ? frameHtml(S.cape, 0, 10, 14) : "") + "</div>";
+}
+// (a mirrored box mirrors the figure with it, so it is placed as if unmirrored)
+function bearerLayer(box) {
+  if (!box.data.bearer) return [];
+  const [x, d] = bearerAt(box), in0 = x - box.x;
+  return [["bearer", box.flip ? bearerHtml(box, box.data.bearer, box.w - in0, -d) : bearerHtml(box, box.data.bearer, in0, d)]];
+}
+// Two frames of a fire in turn, on the page's clock (redrawn, it goes on).
+const flicker = (box, sp, ms, n, from = 0) => (el) => { box.data.run.loop(el.querySelector("img"), sp.w, ms, n, from).currentTime = performance.now() % ms; };
+// A small figure on the path: it walks from its point `from` to `to` in ms
+// from its t0 on, read off the clock, so a box drawn again shows it where it is.
+function miniLayer(m) {
+  const sp = sprites()[m.look], kf = pathFrames(m.from, m.to), lit = m.id === "flame";
+  const html = `<div class="fdc-mini" data-id="${m.id}" data-t="${m.from}-${m.to}-${Math.round(m.t0 || 0)}"${lit ? " data-flame" : ""} style="position:absolute;left:0;top:0">`
+    + `<div style="position:absolute;left:0;top:0;transform:${kf[kf.length - 1].transform}">` + (lit ? steadyGlowHtml(46, 14, -12) : "") + frameHtml(sp, 0, -PX(MINI_X) - 1, -sp.h + 2) + "</div></div>";
+  return [`mini-${m.id}`, html, (el) => {
+    if (!m.ms) return;
+    const at = performance.now() - m.t0;
+    el.firstChild.animate(kf, { duration: m.ms, fill: "both" }).currentTime = at;
+    el.querySelector("img").animate([{ transform: "translateX(0px)" }, { transform: `translateX(${-2 * sp.w}px)` }], { duration: 500, easing: "steps(2)", iterations: Math.round(m.ms / 500) }).currentTime = at;
+  }];
+}
+const wave = (el) => el.querySelectorAll(".fdc-heat").forEach((n, i) => n.animate([{ transform: "translateY(0)", opacity: 0.15 }, { transform: "translateY(-5px)", opacity: 0.55 }], { duration: 1700, delay: i * 400, direction: "alternate", iterations: Infinity, easing: "ease-in-out" }));
+const LAYERS = {
+  mountain(box) {
+    const S = sprites(), d = box.data, { P } = d, fx = PX(48), fy = PX(HEAD + 5), L = [["rock", frameHtml(S.mountain, P.snow ? 1 : 0, 0, 0)]];
+    if (d.heap) L.push(["heap", frameHtml(S.heap, d.heap - 1, PX(39), PX(HEAD + 8) - S.heap.h + 2, { attrs: `data-heap="${d.heap}"` })]);
+    if (d.lit) L.push(["fire", frameHtml(S.peakfire, 0, fx - S.peakfire.w / 2, fy - S.peakfire.h, { attrs: "data-peakfire", style: P.mist ? "opacity:0" : "" }), flicker(box, S.peakfire, 1400, 2)]);
+    if (P.mist) L.push(["mist", frameHtml(S.mist, 0, 0, 0, { attrs: "data-mist", style: "opacity:.6" })]);
+    if (d.lit) L.push(["glow", steadyGlowHtml(P.mist ? 70 : 46, fx, fy - 12, { attrs: "data-peakglow", bg: P.mist ? "radial-gradient(circle,rgba(255,150,50,.95) 0,rgba(255,170,70,.55) 25%,rgba(255,190,100,0) 65%)" : undefined })]);
+    for (const m of d.minis) L.push(miniLayer(m));
+    if (P.shimmer) L.push(["heat", group([[26, 88], [70, 70], [44, 108]].map(([x, y]) => frameHtml(S.shimmer, 0, x, y, { cls: "fdc-heat", style: "opacity:.3" })).join("")), wave]);
+    return [...L, ...bearerLayer(box)];
+  },
+  tower(box) {
+    const S = sprites(), d = box.data, L = [["walls", frameHtml(S.tower, d.P.snow ? 1 : 0)]];
+    if (d.window) L.push(["window", group(frameHtml(S[`${d.window}Window`], 0, PX(10) - 2, PX(21) - 2) + steadyGlowHtml(34, PX(16), PX(27)), `data-window="${d.window}" data-flame`)]);
+    if (d.top) L.push(["top", group(frameHtml(S[`${d.top}Top`], 0, PX(5), 0) + steadyGlowHtml(38, PX(20), PX(6)), `data-top="${d.top}" data-flame`)]);
+    return [...L, ...bearerLayer(box)];
+  },
+  fire(box) {
+    const S = sprites(), d = box.data, sp = d.P.snow ? S.ringSnow : S.ring, fy = PX(FIRE_Y) + 4, lit = d.f > 0;
+    const L = [["green", frameHtml(S.green, d.P.snow ? 1 : 0, 0, 0, { attrs: "data-green" })]];
+    if (lit) L.push(["glow", steadyGlowHtml(d.f > 2 ? 48 : 74, box.w / 2, fy - 12, { attrs: "data-fireglow" })]);
+    L.push(["fire", frameHtml(S.fire, d.f, PX(FIRE_X) - 2, fy - S.fire.h, { attrs: `data-fire="${d.f}"` }), lit ? flicker(box, S.fire, 1400, 2, d.f) : null]);
+    if (d.ring) L.push(["ring", frameHtml(sp, 0, 0, 0, { attrs: "data-ring" }), flicker(box, sp, 3600, 8)]);
+    return [...L, ...bearerLayer(box)];
+  },
+  embers(box) {
+    const S = sprites(), x = box.w / 2;
+    return [["glow", steadyGlowHtml(48, x, box.h - 14, { opacity: 0.8, attrs: "data-fireglow" })], ["fire", frameHtml(S.fire, 5, x - S.fire.w / 2, box.h - S.fire.h, { attrs: 'data-fire="5"' })]];
+  },
+  door(box) {
+    const S = sprites(), d = box.data, y = box.h - S.door.h, L = [["door", frameHtml(S.door, 0, 4, y, { attrs: "data-door" })]];
+    if (d.herbs) L.push(["herbs", frameHtml(S.herbs, 0, 4 + PX(6), y + PX(8), { attrs: "data-herbs" })]);
+    return [...L, ["bearer", bearerHtml(box, "runA", 84, -1)]];
+  },
+};
+function show(box, ms = 0) {
+  const d = box.data, run = d.run;
+  if (!box.host) {
+    box.flip = MIRRORED.has(d.kind) && box.card.r - box.x - box.w > box.x - box.card.l;
+    box.el.innerHTML = `<div data-thing="${d.kind}" style="position:absolute;inset:0${box.flip ? ";transform:scaleX(-1)" : ""}"></div>`;
+    box.host = box.el.firstChild;
+    box.now = new Map();
+  }
+  const next = new Map();
+  let last = null;
+  for (const [k, html, start] of LAYERS[d.kind](box)) {
+    const had = box.now.get(k);
+    let el = had && had.html === html ? had.el : null;
+    if (!el) {
+      const t = document.createElement("template");
+      t.innerHTML = html;
+      el = t.content.firstChild;
+      box.host.insertBefore(el, last ? last.nextSibling : box.host.firstChild);
+      if (start) start(el);
+      if (ms) run.fx(el, [{ opacity: 0 }, { opacity: el.style.opacity || 1 }], { duration: ms, easing: "ease-out" });
+    }
+    next.set(k, { el, html });
+    last = el;
+  }
+  for (const [k, { el }] of box.now) {
+    if (next.has(k) && next.get(k).el === el) continue;
+    const gone = () => el.remove();
+    if (ms) run.fx(el, [{ opacity: el.style.opacity || 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in", fill: "forwards" }).finished.then(gone, gone);
+    else gone();
+  }
+  box.now = next;
 }
 const boxOf = (d) => (propLive(d) ? firstBox(d) : null);
+// A decoration's data changed, and seen to change over ms.
+function set(d, data, ms = FADE) {
+  if (!propLive(d)) return;
+  Object.assign(d.data, data);
+  const b = firstBox(d);
+  if (b) show(b, ms);
+}
 
-// ---- the small figures on the mountain
-const miniOf = (d, id) => (d ? d.data.minis.find((m) => m.id === id) : null);
-function putMini(run, d, m) {
-  if (!propLive(d)) return;
-  d.data.minis = [...d.data.minis.filter((q) => q.id !== m.id), m];
-  DECOR.redraw(d);
+// The card a thing stands on, asked again at every fresh measurement: the
+// one it has while that is in view with room for it, else the one with the
+// least drawn where it would stand. Never the card of a thing that stood
+// before it: with one card free, the second thing is left out. o.any: for
+// the scene's first thing, at worst any card wide enough.
+function cardFor(run, st, kind, cards, any) {
+  const [w, h] = SIZE[kind], own = ownCard(run), i = st.order.indexOf(kind), wide = (c) => c.width >= w + 8, fits = (c) => wide(c) && c.room >= h - 2;
+  const held = (k) => (k !== kind && propLive(st[k]) ? st.cards[k] : null);
+  const first = st.order.slice(0, i < 0 ? undefined : i), before = first.map(held), after = i < 0 ? [] : st.order.slice(i + 1).map(held);
+  // clear of the band above their cards too: cards close under each other would put one thing over the other
+  const bands = first.filter((k) => k !== kind).map((k) => boxOf(st[k])).filter(Boolean), meets = (c) => bands.some((b) => c.l < b.card.r && c.r > b.card.l && c.top - h < b.y + b.h + 8 && c.top > b.y - 8);
+  const free = cards.filter((c) => c.el !== own && !before.includes(c.el) && !meets(c)), kept = free.find((c) => c.el === st.cards[kind]);
+  if (kept && fits(kept)) return kept;
+  const open = free.filter(fits), spare = open.filter((c) => !after.includes(c.el)), need = spotNeed({ zone: "centre-top", w, h, inset: 4, sink: 2 });
+  return (spare.length ? spare : open).reduce((best, q) => (!best || blankCost(q, need) < blankCost(best, need) ? q : best), null)
+    || (any && ((kept && wide(kept) && kept) || pickCard(free.filter(wide), w, { own }))) || null;
 }
-function dropMini(d, id) {
-  if (!propLive(d)) return;
-  d.data.minis = d.data.minis.filter((m) => m.id !== id);
-  DECOR.redraw(d);
+function drop(st, kind) {
+  const d = st[kind];
+  st[kind] = null;
+  delete st.cards[kind];
+  st.order = st.order.filter((k) => k !== kind);
+  return propLive(d) ? DECOR.retire(d) : Promise.resolve();
 }
-// The small figure walks the path from point `from` to point `to`.
-async function climb(run, d, id, from, to, ms) {
-  const m = miniOf(d, id);
-  if (!m) return run.sleep(ms);
-  const step = to > from ? 1 : -1, pts = [];
-  for (let i = from; i !== to + step; i += step) pts.push(PATH[i]);
-  const lens = pts.map((p, i) => (i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0));
-  const total = lens.reduce((a, b) => a + b, 0);
-  const kf = [];
-  let at = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const face = pts[i][0] >= pts[i - 1][0] ? 1 : -1;
-    for (const [p, l] of [[pts[i - 1], at], [pts[i], at + lens[i]]]) {
-      const [x, y] = miniAt(p);
-      kf.push({ offset: Math.min(1, l / total), transform: `translate(${x}px,${y}px) scaleX(${face})` });
-    }
-    at += lens[i];
-    m.d = face;
+// The thing `kind` standing on a card with this data (changed softly when it
+// stands already). first: the scene's first thing, which takes the only card
+// from another. → the decoration, or null when there is no card for it.
+function stand(X0, kind, data, first = false) {
+  const { run, st, P, look } = X0, had = propLive(st[kind], true), more = { P, look, ...data };
+  if (had) { set(had, more); return had; }
+  if (st[kind]) drop(st, kind);
+  const pick = (cards) => { const c = cardFor(run, st, kind, cards, first); if (c) st.cards[kind] = c.el; return c ? [c] : []; };
+  if (!pick(DECOR.forDecor(run.owner)).length) {
+    if (!first || !st.order.length) return null;
+    for (const k of st.order.slice()) drop(st, k);
+    if (!pick(DECOR.forDecor(run.owner)).length) return null;
   }
-  m.at = PATH[to];
-  const b = boxOf(d), el = b && b.el.querySelector(`.fdc-mini[data-id="${id}"]`);
-  if (!el) return run.sleep(ms);
-  const img = el.querySelector("img"), sp = sprites().mini;
-  const steps = img.animate([{ transform: `translateX(${-m.kind * sp.w}px)` }, { transform: `translateX(${-(m.kind + 2) * sp.w}px)` }], { duration: 500, easing: "steps(2)", iterations: Infinity });
-  const ok = await run.move(el, kf, ms, "linear");
-  steps.cancel();
-  return ok;
+  const [w, h] = SIZE[kind];
+  st.order = [...st.order, kind];
+  return (st[kind] = run.decorate({
+    id: `fdc-${kind}`, zone: "centre-top", at: { mountain: 1, door: 0.9 }[kind] || 0.5, pick, w, h, inset: 4, sink: 2,
+    data: { run, kind, ...more }, grow: (b) => fadeIn(b, st.road ? 300 : 1200), leave: (g) => fadeOut(g, 1200), draw: (box) => show(box),
+  }));
 }
+const mountainOf = (X0, data, first = true) => stand(X0, "mountain", { heap: HEAP_FULL, lit: false, minis: [], bearer: null, ...data }, first);
+const towerOf = (X0, data, first = true) => stand(X0, "tower", { window: null, top: null, bearer: null, ...data }, first);
+const WAITING = { id: "flame", look: "mini", from: TOP, to: TOP }; // the bearer beside the heap
+const BELOW = { ...WAITING, from: 4, to: 4 }; // on the path well below the summit, once the fire there burns
 
 // ---- the cast
 function dressFor(run, look, spec, carrier) {
@@ -485,14 +606,13 @@ function dressFor(run, look, spec, carrier) {
 }
 // An actor of the cast. load: "" | "lantern" | "bundle" | "herbs".
 function member(X, spec, name, load = "", k = 0) {
-  const { C, S, run, look, P } = X, sheet = load === "lantern" ? `${spec}Hold` : load ? `${spec}Load` : spec;
+  const { C, S, run, look } = X, sheet = load === "lantern" ? `${spec}Hold` : load ? `${spec}Load` : spec;
   const speed = (name === "runner" ? 84 : 56) * (look.hurry ? LOOKS.HURRY : 1);
   const a = C.actor(S[sheet], name, { speed, cycle: name === "runner" ? 360 : 520, dress: dressFor(run, look, spec, load === "lantern" || name === "runner") });
   const m = { a, spec, X };
   if (load === "lantern") takeLantern(m);
   if (load === "bundle") m.load = wearFrame(a.el, S.bundle, 8, 14, "bundle", k % BUNDLES.length);
   if (load === "herbs") m.load = wearFrame(a.el, S.herbs, 16, 6, "herbs");
-  if (load === "lantern" && P.shield) m.shield = true;
   return m;
 }
 // The lantern in the hand, with its steady light; a cape over it in rain, the
@@ -500,6 +620,7 @@ function member(X, spec, name, load = "", k = 0) {
 function takeLantern(m) {
   const { S, P } = m.X;
   const box = wearFrame(m.a.el, S.lantern, 23, 12, "lantern");
+  box.dataset.flame = "";
   box.insertAdjacentHTML("afterbegin", steadyGlowHtml(46, S.lantern.w / 2, 17));
   const extra = [];
   if (P.shield) extra.push(wearFrame(m.a.el, S.shield, 38, 22, "shield"));
@@ -511,388 +632,437 @@ function giveUp(m) {
   m.lantern = null;
 }
 const pose = (X, m, f, d) => X.C.pose(m.a, f, d != null ? d : m.a.d);
-// Where a route stands without cards: along the bottom edge.
-const yOf = (L) => (L ? L.y : innerHeight - 2);
-const xIn = (L, x) => (L ? onLeg(L, x) : x);
-
-// Faded in where it stands (the shared routeStepIn, on a leg or the screen's foot).
-const stepIn = (X, m, x, L, d, ms = 700) => routeStepIn(X, m.a, x, d, ms, yOf(L));
-async function vanish(X, m, ms = 600) {
+// Faded in where it stands (the shared routeStepIn, on the scene's leg).
+const stepIn = (X, m, x, d, ms = 500, L = X.L) => routeStepIn(X, m.a, x, d, ms, L.y);
+// Faded out where it stands, slowly at first: what takes its place is up by then.
+async function vanish(X, m, ms = FADE) {
   const { C } = X, a = m.a;
-  return $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], ms).then((ok) => { if (ok) a.el.style.opacity = "0"; return ok; }));
+  return $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], ms, "ease-in").then((ok) => { if (ok) a.el.style.opacity = "0"; return ok; }));
 }
-// A route over the cards to x on the card of element el; null when there is none.
-function legsTo(run, el, side) {
-  const r = el && routeToCard(run, el, side, { room: 46 });
-  return r && { legs: r.legs, k: r.k };
+// Walk in a straight line to (x, y): over the green, off the card's edge.
+function stride(X, m, x, y) {
+  const { C } = X, a = m.a, x0 = a.x, y0 = a.y;
+  C.pose(a, -1, Math.sign(x - x0) || a.d);
+  a.x = x; a.y = y;
+  return $(C.move(a.el, [C.at(a, x0, y0), C.at(a, x, y)], (Math.hypot(x - x0, y - y0) / a.speed) * 1000));
 }
-// A short visit along one card (or the bottom edge): a leg across it.
-function stripOf(run, el, side) {
-  const c = el && DECOR.forPass(run.owner).find((q) => q.el === el);
-  return c ? cardLeg(c, side, 20) : null;
+// The leg along the card a box stands on, left to right; where there is no
+// card to walk on, the bottom edge of the screen (c null).
+const FLOOR = () => ({ c: null, x0: 20, x1: innerWidth - 20, y: innerHeight - 2 });
+function legOf(run, b) {
+  const c = b && DECOR.forPass(run.owner).find((q) => q.el === b.card.el);
+  return c ? cardLeg(c, 1, 20) : FLOOR();
 }
-// Any card with room for a passer-by, keeping off the village fire's.
-function freeLeg(run, st, side) {
-  const own = ownCard(run), cards = DECOR.forPass(run.owner).filter((c) => c.el !== own && c.el !== st.cards.fire && c.room >= 50 && c.width >= 150);
+// Any card with room for a passer-by, keeping off the cards of what stands.
+function freeLeg(run, st) {
+  const own = ownCard(run), taken = Object.values(st.cards), cards = DECOR.forPass(run.owner).filter((c) => c.el !== own && !taken.includes(c.el) && c.room >= 50 && c.width >= 150);
   const c = pickCard(cards, 150, { room: 50, own }) || cards[0];
-  return c ? cardLeg(c, side, 20) : null;
+  return c ? cardLeg(c, 1, 20) : FLOOR();
 }
-function scene(X0, L, script) {
-  const { run, side } = X0;
-  return castPass(run, { side, legs: L ? [L] : null, stand: 6 }, async (C) => {
-    const X = { ...X0, C, L };
-    try { await script(X); } catch (e) { if (e !== STOP) throw e; }
-  });
+// The nearest card further on the way d from the end of leg L, close enough
+// for a hop; → its leg from the near end to the far one, or null.
+function legAfter(run, L, d) {
+  const own = ownCard(run), end = d > 0 ? L.x1 : L.x0, gap = (c) => (d > 0 ? c.l - end : end - c.r), far = (c) => gap(c) + Math.abs(c.top - L.y);
+  const c = DECOR.forPass(run.owner).filter((q) => q.el !== L.c.el && q.el !== own && q.room >= 56 && q.r - q.l >= 130 && gap(q) >= 0 && gap(q) <= 110 && Math.abs(q.top - L.y) <= 200)
+    .reduce((best, q) => (!best || far(q) < far(best) ? q : best), null);
+  return c ? cardLeg(c, d, 20) : null;
 }
-// Where a leg (or the screen's bottom) starts and ends the way `side` goes.
-const ends = (L, side) => (L ? [L.x0, L.x1] : side > 0 ? [-30, innerWidth + 30] : [innerWidth + 30, -30]);
+// A scene with actors by decoration d (on its card, or leg L), once nothing
+// scrolls and the decorations are drawn. X.hold(d, data): what a decoration
+// shows of the flame should the actor who has it have to hop off (a scroll,
+// a dialog); X.hold(): nothing, the flame is where it should be.
+// → true if it ended, false once halted.
+async function scene(X0, d, script, leg) {
+  const { run } = X0;
+  for (let k = 0; !run.calm() || (DECOR.on && DECOR.state !== "shown"); k++) if (k > 80 || !(await run.sleep(50))) return false;
+  const b = leg ? null : boxOf(d), L = leg || legOf(run, b);
+  let kept = null;
+  const hold = (deco, data) => { kept = deco ? [deco, data] : null; };
+  return castPass(run, { legs: L.c ? [L] : null, stand: 6, halt: () => { if (kept) Object.assign(kept[0].data, kept[1]); } }, (C) => script({ ...X0, C, L, b, hold }));
+}
+// The bearer drawn in decoration d becomes actor m, in the same place in the
+// same step (from the bottom edge: the one fades in as the other goes).
+async function takeUp(X, d, m) {
+  const { C, L, b } = X, [x, dir] = b ? bearerAt(b) : [L.x0 + 40, 1], spec = d && d.data.bearer;
+  if (d) X.hold(d, { bearer: spec });
+  if (b && L.c) {
+    C.place(m.a, x, L.y, dir);
+    C.pose(m.a, 6, dir);
+    set(d, { bearer: null }, 0);
+  } else {
+    set(d, { bearer: null });
+    await stepIn(X, m, onLeg(L, x), dir, FADE);
+  }
+}
 
 // Heat over the card's top while a runner or a walker goes by.
 function heatOver(X, L) {
   if (!X.P.shimmer) return [];
-  const [x0, x1] = ends(L, X.side), y = yOf(L);
   return [0.3, 0.55, 0.8].map((t, i) => {
-    const el = frameEl(X.S.shimmer, 0, x0 + (x1 - x0) * t - 12, y - 12, { cls: "fdc-heat", style: "opacity:.3" });
+    const el = frameEl(X.S.shimmer, 0, L.x0 + (L.x1 - L.x0) * t - 12, L.y - 12, { cls: "fdc-heat", style: "opacity:.3" });
     el.dataset.sfFixed = "";
     X.run.stage.appendChild(el);
     el.animate([{ transform: "translateY(0)", opacity: 0.15 }, { transform: "translateY(-6px)", opacity: 0.55 }], { duration: 1700, delay: i * 400, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
     return el;
   });
 }
-
-// ---- the scenes
-// Someone comes by, stops near the thing at x (or the middle), looks up and
-// goes on. load: what they carry.
-async function passer(X0, L, x, spec, load = "", k = 0, name = "neighbour") {
-  return scene(X0, L, async (X) => {
-    const { C } = X, m = member(X, spec, name, load, k), [x0, x1] = ends(L, X.side), d = Math.sign(x1 - x0) || 1;
-    const at = xIn(L, x != null ? x - d * 34 : (x0 + x1) / 2);
-    await stepIn(X, m, xIn(L, at - d * 90), L, d);
-    await $(C.walk(m.a, L, at));
-    pose(X, m, load ? 6 : 7, d);
-    await $(C.wait(2200));
-    pose(X, m, 6, d);
-    await $(C.wait(500));
-    await $(C.walk(m.a, L, xIn(L, at + d * 100)));
-    await vanish(X, m);
-  });
+// f() with the heat over leg L, taken away after it.
+async function inHeat(X, L, f) {
+  const heat = heatOver(X, L);
+  try { return await f(); } finally { heat.forEach((el) => el.remove()); }
 }
 
-// 21 June: walkers bring their bundles to the foot of the path; up they go.
+// ---- the scenes
+// Someone comes by, stops near the thing of decoration d (or half way along
+// leg L), looks up and goes on. load: what they carry.
+async function passer(X0, d, spec, load = "", k = 0, name = "neighbour", leg) {
+  return scene(X0, d, async (X) => {
+    const { C, L, b } = X, m = member(X, spec, name, load, k);
+    const x = b ? seenX(b) : (L.x0 + L.x1) / 2, way = b ? Math.sign(x - farX(b, x)) || 1 : X0.side, at = onLeg(L, x - way * 34);
+    await stepIn(X, m, onLeg(L, at - way * 90), way);
+    await $(C.walk(m.a, L, at));
+    pose(X, m, load ? 6 : 7, way);
+    await $(C.wait(2200));
+    pose(X, m, 6, way);
+    await $(C.wait(500));
+    await $(C.walk(m.a, L, onLeg(L, at + way * 100)));
+    await vanish(X, m);
+  }, leg);
+}
+
+// 21 June: walkers bring their bundles to the foot of the path; up they go,
+// each the whole way, and each leaves one more on the heap. Where a second
+// card has room, the flame waits in the tower's window.
+const UP_MS = 6200;
 async function climbScene(X0) {
-  const { run, st, side, P, seq } = X0;
-  const M = stand(run, st, "mountain", { snow: P.snow, mist: P.mist, shimmer: P.shimmer, lit: false, heap: 1, minis: [] });
-  const b = boxOf(M), r = b && legsTo(run, st.cards.mountain, side);
-  const L = r ? r.legs[r.k] : stripOf(run, st.cards.mountain, side);
-  const foot = b ? b.x + PX(12) : innerWidth / 2;
-  const heat = heatOver(X0, L);
-  const climbs = [];
-  await scene(X0, L, async (X) => {
-    const { C } = X, names = [["walkA", 0], ["walkB", 1], ["walkC", 2]].slice(0, innerWidth < 600 ? 2 : 3);
-    const d = Math.sign(xIn(L, foot) - ends(L, side)[0]) || side;
-    await Promise.all(names.map(async ([spec, i]) => {
-      if (!(await C.wait(i * 2600))) return;
+  const { run, D, seq } = X0, heaped = () => D.st.heap || 1;
+  const M = mountainOf(X0, { heap: heaped() }), climbs = [];
+  towerOf(X0, { window: "runA" }, false);
+  if (!(await run.sleep(1200))) return false;
+  await scene(X0, M, (X) => inHeat(X, X.L, async () => {
+    const { C, L, b } = X, foot = b ? footX(b) : innerWidth / 2, off = b ? awayOf(b) : -1;
+    await Promise.all(["walkA", "walkB", "walkC"].map((spec, i) => safe(async () => {
+      await $(C.wait(i * 2600));
       const m = member(X, spec, "walker", "bundle", i + seq);
-      const from = xIn(L, foot - d * 150);
-      await stepIn(X, m, from, L, d);
-      await $(C.walk(m.a, L, xIn(L, foot)));
-      pose(X, m, 6, d);
-      await $(C.wait(500));
-      if (!boxOf(M)) return;
+      await stepIn(X, m, onLeg(L, foot + off * 150), -off);
+      await $(C.walk(m.a, L, onLeg(L, foot)));
+      pose(X, m, 6, -off);
+      await $(C.wait(400));
+      if (boxOf(M)) {
+        const up = { id: `w${i}`, look: `${spec}Mini`, from: 0, to: TOP, t0: performance.now() + 400, ms: UP_MS };
+        set(M, { minis: [...M.data.minis, up] }, 500);
+        climbs.push(run.sleep(400 + UP_MS).then((ok) => {
+          if (!ok) return;
+          diaryMark(D, "heap", Math.min(HEAP_FULL, heaped() + 1));
+          set(M, { heap: heaped(), minis: M.data.minis.filter((q) => q !== up) });
+        }));
+      }
       await vanish(X, m, 500);
-      const id = `w${i}`;
-      putMini(run, M, { id, kind: 0, at: PATH[0], d: 1 });
-      climbs.push(climb(run, M, id, 0, 6, 6200).then((ok) => { if (!ok) return; dropMini(M, id); change(run, M, { heap: 2 }); }));
-    }));
-  });
+    })));
+  }));
   await Promise.all(climbs);
-  heat.forEach((el) => el.remove());
   return run.sleep(1200);
 }
 // The bundles lie heaped on the summit; someone looks up at them.
 async function heapScene(X0) {
-  const { run, st, side, P, ctx } = X0, small = cell(ctx) === 0;
-  const M = stand(run, st, "mountain", { snow: P.snow, mist: P.mist, shimmer: false, lit: false, heap: small ? 1 : 2, minis: [] });
-  const b = boxOf(M);
-  return passer(X0, stripOf(run, st.cards.mountain, side), b && b.x + PX(12), "walkC", "bundle", X0.seq + 3, "walker");
+  const { D, ctx, seq } = X0;
+  if (cell(ctx)) diaryMark(D, "heap", HEAP_FULL);
+  const M = mountainOf(X0, { heap: D.st.heap || 1 });
+  towerOf(X0, { window: "runA" }, false);
+  return passer(X0, M, "walkC", "bundle", seq + 3, "walker");
 }
 // The flame kept in the tower's window, in someone's hand.
-async function windowScene(X0) {
-  const { run, st, side, P } = X0;
-  const T = stand(run, st, "tower", { snow: P.snow, window: true, top: false });
-  const b = boxOf(T);
-  return passer(X0, stripOf(run, st.cards.tower, side), b && b.x + b.w / 2, "walkB");
-}
+const windowScene = (X0) => passer(X0, towerOf(X0, { window: "runA" }), "walkB");
 // 22 June: the flame comes out of the gate in a hand lantern, goes to the
-// mountain and up the path to the summit.
+// mountain and up the path to the summit. With one card for the two, the
+// keeper waits with it while the mountain takes the tower's place.
+const FLAME_UP_MS = 8000;
 async function sendScene(X0) {
-  const { run, st, side, P } = X0;
-  const M = stand(run, st, "mountain", { snow: P.snow, mist: P.mist, shimmer: P.shimmer, lit: false, heap: 2, minis: (propLive(st.mountain) && st.mountain.data.minis) || [] });
-  const T = stand(run, st, "tower", { snow: P.snow, window: false, top: false });
-  if (st.sent) {
-    putMini(run, M, { id: "flame", kind: 2, at: SUMMIT_BEARER, d: 1 });
-    const b = boxOf(T);
-    return passer(X0, stripOf(run, st.cards.tower, side), b && b.x + b.w / 2, "walkC");
+  const { run, st, D } = X0, onPath = () => ({ id: "flame", look: "mini", from: 0, to: TOP, t0: D.st.sent, ms: FLAME_UP_MS });
+  if (D.st.sent) {
+    const M = mountainOf(X0, { minis: [onPath()] });
+    towerOf(X0, {}, false);
+    return passer(X0, M, "walkC");
   }
-  if (!(await run.sleep(900))) return false;
-  const tb = boxOf(T), mb = boxOf(M);
-  const r = tb && mb && st.cards.tower !== st.cards.mountain ? legsTo(run, st.cards.mountain, side) : null;
-  const L = stripOf(run, st.cards.tower, side), gate = tb ? tb.x + tb.w / 2 : innerWidth / 2;
-  const d = L ? Math.sign(L.x1 - L.x0) : side;
-  let up = null;
-  const heat = heatOver(X0, L);
-  // out of the gate, along its card, then on to the foot of the path
-  await castPass(run, { side, legs: L ? [L, ...(r ? [r.legs[r.k]] : [])] : null, stand: 6 }, async (C, legs) => {
-    const X = { ...X0, C, L };
-    try {
-      const m = member(X, "runA", "keeper", "lantern");
-      await stepIn(X, m, xIn(L, gate), L, d, 900);
-      await $(C.wait(900));
-      const foot = mb ? mb.x + PX(12) : null;
-      if (legs && legs[1]) {
-        await $(C.walk(m.a, legs[0], legs[0].x1));
-        await $(C.jump(m.a, legs[1].x0, legs[1].y, 34, 4, 800));
-        C.land(m.a, legs[1]);
-        await $(C.walk(m.a, legs[1], onLeg(legs[1], foot)));
-      } else await $(C.walk(m.a, L, xIn(L, gate + d * 90)));
-      pose(X, m, 6);
-      await $(C.wait(600));
-      // (the flame shows on the path before it leaves the road)
-      if (boxOf(M)) {
-        putMini(run, M, { id: "flame", kind: 2, at: PATH[0], d: 1 });
-        up = climb(run, M, "flame", 0, 6, 8000).then((ok) => ok && change(run, M, {}));
-      }
+  let T = st.road ? null : towerOf(X0, { window: "runA" }), M = mountainOf(X0, { bearer: st.road ? "runA" : null }, !!st.road);
+  if (!(await run.sleep(1500))) return false;
+  await scene(X0, T || M, (X) => inHeat(X, X.L, async () => {
+    const { C, b, hold } = X, m = member(X, "runA", "keeper", "lantern");
+    let L = X.L;
+    // to the mountain's card: the bearer drawn there is up before this one goes
+    const cutTo = async () => {
+      set(M, { bearer: "runA" });
+      hold(M, { bearer: "runA" });
       await vanish(X, m);
-      st.sent = true;
-    } catch (e) { if (e !== STOP) throw e; }
-  });
-  if (up) await up;
-  heat.forEach((el) => el.remove());
-  return run.sleep(1500);
+      const mb = boxOf(M);
+      if (!mb) throw STOP;
+      X.L = L = legOf(run, mb);
+      m.a.el.style.opacity = "";
+      C.place(m.a, setOutX(mb), L.y, awayOf(mb));
+      set(M, { bearer: null }, 0);
+    };
+    if (T) {
+      const gate = b ? midX(b) : (L.x0 + L.x1) / 2, mb = boxOf(M), aside = b ? farX(b, gate) : L.x1;
+      const to = mb ? onLeg(L, setOutX(mb)) : aside;
+      hold(T, { window: "runA" });
+      set(T, { window: null });
+      await stepIn(X, m, onLeg(L, gate), Math.sign(to - gate) || 1, FADE);
+      await $(C.wait(800));
+      await $(C.walk(m.a, L, to));
+      if (mb) {
+        const Lm = legOf(run, mb), x = onLeg(Lm, to);
+        if (Lm.c && L.c && Math.hypot(x - to, Lm.y - L.y) <= 300) {
+          await $(C.jump(m.a, x, Lm.y, 34, 4, 800));
+          C.land(m.a, Lm);
+          X.L = L = Lm;
+          hold(M, { bearer: "runA" });
+        } else await cutTo();
+      } else {
+        hold();
+        st.road = true;
+        const gone = drop(st, "tower");
+        T = null;
+        await $(C.wait(400));
+        await gone;
+        M = mountainOf(X, {});
+        if (!M) { st.road = false; throw STOP; }
+        hold(M, { bearer: "runA" });
+        await $(C.wait(1400));
+        if (!L.c) await cutTo();
+      }
+    } else await takeUp(X, M, m);
+    const mb = boxOf(M);
+    if (!mb) throw STOP;
+    await $(C.walk(m.a, L, onLeg(L, footX(mb))));
+    pose(X, m, 6, -awayOf(mb));
+    await $(C.wait(500));
+    // seen on the path: from here on the date has sent it up
+    diaryMark(D, "sent", performance.now() + 400);
+    st.road = false;
+    hold();
+    set(M, { minis: [onPath()] });
+    await vanish(X, m);
+  }));
+  if (!D.st.sent) {
+    // halted while neither stood: the bearer is at the foot as soon as the scroll ends
+    if (st.road && !propLive(st.mountain) && (await run.settle(4000))) mountainOf(X0, { bearer: "runA" });
+    return false;
+  }
+  return run.sleep(Math.max(0, D.st.sent + FLAME_UP_MS - performance.now()) + 1500);
 }
 // The flame waits at the summit beside the heaped bundles.
-async function summitScene(X0) {
-  const { run, st, side, P } = X0;
-  const M = stand(run, st, "mountain", { snow: P.snow, mist: P.mist, shimmer: false, lit: false, heap: 2, minis: [{ id: "flame", kind: 2, at: SUMMIT_BEARER, d: 1 }] });
-  const b = boxOf(M);
-  return passer(X0, stripOf(run, st.cards.mountain, side), b && b.x + PX(14), "walkA");
-}
+const summitScene = (X0) => passer(X0, mountainOf(X0, { minis: [WAITING] }), "walkA");
 // 23 June at dawn: the bundles are lit from the flame, and it starts down.
 async function lightScene(X0) {
-  const { run, st, side, P, D } = X0, was = !!D.st.summit;
-  const M = stand(run, st, "mountain", { snow: P.snow, mist: P.mist, shimmer: false, lit: was, heap: 2, minis: [] });
-  putMini(run, M, { id: "flame", kind: 2, at: SUMMIT_BEARER, d: 1 });
+  const { run, st, D } = X0, foot = propLive(st.mountain) && st.mountain.data.bearer; // halted on its way: from the foot
+  const M = mountainOf(X0, foot ? { lit: !!D.st.summit, bearer: foot } : { lit: !!D.st.summit, minis: [D.st.summit ? BELOW : WAITING] });
   if (!(await run.sleep(1800))) return false;
-  if (!was) {
-    change(run, M, { lit: true }, "[data-peakfire],[data-peakglow]");
-    diaryMark(D, "summit");
-    if (!(await run.sleep(2600))) return false;
+  if (!foot) {
+    // it is on its way down as the fire comes up behind it
+    const ms = D.st.summit ? 5400 : 7000;
+    set(M, { minis: [{ id: "flame", look: "mini", from: D.st.summit ? BELOW.from : TOP, to: 0, t0: performance.now(), ms }] }, 0);
+    if (!D.st.summit) {
+      if (!(await run.sleep(1500))) return false;
+      diaryMark(D, "summit");
+      set(M, { lit: true }, 1400);
+      if (!(await run.sleep(ms - 1500))) return false;
+    } else if (!(await run.sleep(ms))) return false;
+    set(M, { minis: [], bearer: "runA" });
+    if (!(await run.sleep(FADE + 400))) return false;
   }
-  if (boxOf(M) && !(await climb(run, M, "flame", 6, 0, 7000))) return false;
-  const b = boxOf(M), L = stripOf(run, st.cards.mountain, side), foot = b ? b.x + PX(12) : null;
-  dropMini(M, "flame");
-  await scene(X0, L, async (X) => {
-    const { C } = X, m = member(X, "runA", "runner", "lantern"), [, x1] = ends(L, side);
-    const from = xIn(L, foot != null ? foot : innerWidth / 2), d = Math.sign(x1 - from) || side;
-    await stepIn(X, m, from, L, d, 500);
+  await scene(X0, M, async (X) => {
+    const { C, L, b } = X, m = member(X, "runA", "runner", "lantern"), d = b ? awayOf(b) : 1;
+    await takeUp(X, M, m);
     await $(C.wait(500));
-    await $(C.walk(m.a, L, x1));
-    await $(C.exit(m.a, d));
+    await $(C.walk(m.a, L, d > 0 ? L.x1 : L.x0));
+    await $(C.wait(700));
+    // the next one is ready on the path
+    X.hold(M, { minis: [BELOW] });
+    set(M, { minis: [BELOW] });
+    await vanish(X, m);
   });
   return run.sleep(800);
 }
-// 23 June, the heart: one runner hands the flame to the next, and so on.
+// 23 June, the heart: from the foot of the path one runner hands the flame
+// to the next, and so on, always away from the mountain.
 async function relayScene(X0) {
-  const { run, st, side, P, seq } = X0;
-  stand(run, st, "mountain", { snow: P.snow, mist: P.mist, shimmer: P.shimmer, lit: true, heap: 2, minis: [] });
-  const own = ownCard(run);
-  const legs = routeVia(run, { side, room: 56, max: 3, cards: DECOR.forPass(run.owner).filter((c) => c.el !== own && c.width >= 130), start: st.cards.mountain });
-  const specs = ["runA", "runB", "runC"], order = [0, 1, 2].map((i) => specs[(i + seq) % 3]);
-  const heat = (legs || [null]).slice(0, 2).flatMap((g) => heatOver(X0, g));
-  await castPass(run, { side, legs, stand: 6 }, async (C, L) => {
-    const X = { ...X0, C };
-    const two = !!L && L.length > 1;
-    // where each hand-over happens: [leg, x, the way the runners go]
-    const spot = (g, t) => {
-      const [x0, x1] = L ? [L[g].x0, L[g].x1] : ends(null, side);
-      const lo = Math.min(x0, x1), hi = Math.max(x0, x1), d = Math.sign(x1 - x0) || 1;
-      return { g, d, x: Math.max(lo + 32, Math.min(hi - 32, x0 + (x1 - x0) * t)) - d * 15, x0, x1 };
-    };
-    const spots = two ? [spot(0, 0.6), spot(1, 0.6)] : [spot(0, 0.4), spot(0, 0.75)];
-    const legOf = (i) => (L ? L[spots[i].g] : null);
-    try {
-      let a = member(X, order[0], "runner", "lantern");
-      await stepIn(X, a, spots[0].x - spots[0].d * Math.min(150, Math.abs(spots[0].x - spots[0].x0)), legOf(0), spots[0].d, 500);
-      for (let i = 0; i < 2; i++) {
-        const s = spots[i], g = legOf(i);
-        const b = member(X, order[i + 1], "runner", "");
-        // the next one waits, both hands out
-        C.swap(b.a, X.S[`${order[i + 1]}Hold`]);
-        await stepIn(X, b, s.x + s.d * 30, g, -s.d, 500);
-        pose(X, b, 7, -s.d);
-        await $(C.walk(a.a, g, s.x));
-        pose(X, a, 7, s.d);
-        await $(C.wait(1400));
-        // both hold it; then it is the other's
-        giveUp(a);
-        takeLantern(b);
-        for (const el of b.lantern) if (el.dataset.look !== "lantern") el.style.visibility = "hidden";
-        await $(C.wait(900));
-        for (const el of b.lantern) el.style.visibility = "";
-        C.swap(a.a, X.S[order[i]]);
-        pose(X, a, 6, s.d);
-        pose(X, b, 6, s.d);
-        const old = a;
-        a = b;
-        old.done = (async () => {
-          await $(C.wait(500));
-          pose(X, old, 7, s.d);
-          await $(C.wait(1200));
-          await vanish(X, old);
-        })().catch((e) => { if (e !== STOP) throw e; });
-        await $(C.wait(350));
-        if (i === 0 && two) {
-          await $(C.walk(a.a, g, s.x1));
-          await $(C.jump(a.a, L[1].x0, L[1].y, 30 + Math.abs(L[1].x0 - a.a.x) * 0.15, 4));
-          C.land(a.a, L[1]);
-        }
-        if (i === 1) {
-          await $(C.walk(a.a, g, ends(g, side)[1]));
-          await $(C.exit(a.a, s.d));
-        }
-        await old.done;
+  const { run, st, seq } = X0, specs = ["runA", "runB", "runC"];
+  const first = (propLive(st.mountain) && st.mountain.data.bearer) || specs[seq % 3], order = [0, 1, 2].map((i) => specs[(specs.indexOf(first) + i) % 3]);
+  const M = mountainOf(X0, { lit: true, bearer: first });
+  if (!(await run.sleep(1500))) return false;
+  await scene(X0, M, (X) => inHeat(X, X.L, async () => {
+    const { C, L, b } = X, d = b ? awayOf(b) : 1, from = b ? setOutX(b) : L.x0 + 40, end = d > 0 ? L.x1 : L.x0, next = L.c && legAfter(run, L, d);
+    const legs = [{ L, x0: from, x1: end }, ...(next ? [{ L: next, x0: next.x0, x1: next.x1 }] : [])];
+    const spots = handOvers(Math.abs(end - from), next ? Math.abs(next.x1 - next.x0) : 0);
+    let a = member(X, order[0], "runner", "lantern"), g = 0;
+    await takeUp(X, M, a);
+    X.hold(M, { bearer: first });
+    await $(C.wait(300));
+    const old = [];
+    for (let i = 0; i < spots.length; i++) {
+      const [k, px0] = spots[i], leg = legs[k], x = leg.x0 + d * px0, b2 = member(X, order[i + 1], "runner", "");
+      // the next one waits, both hands out
+      C.swap(b2.a, X.S[`${order[i + 1]}Hold`]);
+      await stepIn(X, b2, x + d * HAND, -d, 500, leg.L);
+      pose(X, b2, 7, -d);
+      if (k > g) {
+        await $(C.walk(a.a, legs[g].L, legs[g].x1));
+        await $(C.jump(a.a, leg.x0, leg.L.y, 30 + Math.abs(leg.x0 - a.a.x) * 0.15, 4));
+        C.land(a.a, leg.L);
+        g = k;
       }
-    } catch (e) { if (e !== STOP) throw e; }
-  });
-  heat.forEach((el) => el.remove());
+      await $(C.walk(a.a, leg.L, x));
+      pose(X, a, 7, d);
+      await $(C.wait(1400));
+      // both hold it; then it is the other's
+      giveUp(a);
+      takeLantern(b2);
+      for (const el of b2.lantern) if (el.dataset.look !== "lantern") el.style.visibility = "hidden";
+      await $(C.wait(900));
+      for (const el of b2.lantern) el.style.visibility = "";
+      C.swap(a.a, X.S[order[i]]);
+      pose(X, a, 6, d);
+      pose(X, b2, 6, d);
+      const giver = a;
+      a = b2;
+      old.push(safe(async () => {
+        await $(C.wait(500));
+        pose(X, giver, 7, d);
+        await $(C.wait(1200));
+        await vanish(X, giver);
+      }));
+      await $(C.wait(350));
+    }
+    await $(C.walk(a.a, legs[g].L, legs[g].x1));
+    await Promise.all(old);
+    await $(C.wait(900));
+    // the next one sets out from the foot of the path
+    X.hold(M, { bearer: order[1] });
+    set(M, { bearer: order[1] });
+    await vanish(X, a);
+  }));
   return run.sleep(600);
+}
+// A bearer comes along the tower's card to the gate and goes in: the same
+// one is at the window before the lantern is gone from the gate.
+async function gateScene(X0, T, spec, name, mark) {
+  if (!(await X0.run.sleep(1500))) return false;
+  await scene(X0, T, (X) => inHeat(X, X.L, async () => {
+    const { C, L, b } = X, m = member(X, spec, name, "lantern"), gate = b ? midX(b) : (L.x0 + L.x1) / 2;
+    await takeUp(X, T, m);
+    await $(C.wait(400));
+    const way = Math.sign(gate - m.a.x) || 1;
+    await $(C.walk(m.a, L, onLeg(L, gate - way * 6)));
+    pose(X, m, 6, way);
+    await $(C.wait(700));
+    X.hold();
+    diaryMark(X.D, mark);
+    set(T, { window: spec });
+    await vanish(X, m);
+  }));
+  return !!X0.D.st[mark] && !X0.run.dead;
 }
 // Dusk: the flame reaches the gate and is carried up the tower.
 async function towerScene(X0) {
-  const { run, st, side, P } = X0;
-  const T = stand(run, st, "tower", { snow: P.snow, window: false, top: !!st.up });
-  const tb = boxOf(T);
-  if (st.up) return passer(X0, stripOf(run, st.cards.tower, side), tb && tb.x + tb.w / 2, "walkA");
-  await gateScene(X0, T, "runB", "runner", async () => {
-    change(run, T, { window: true }, "[data-window]");
-    if (!(await run.sleep(2400))) return;
-    change(run, T, { window: false, top: true }, "[data-top]");
-    st.up = true;
-  });
-  return run.sleep(2500);
-}
-// A bearer comes along the tower's card to the gate and goes in; then().
-async function gateScene(X0, T, spec, name, then) {
-  const { run, st, side } = X0, tb = boxOf(T), L = stripOf(run, st.cards.tower, side);
-  const gate = tb ? tb.x + tb.w / 2 : innerWidth / 2, heat = heatOver(X0, L);
-  let inside = false;
-  await scene(X0, L, async (X) => {
-    const { C } = X, m = member(X, spec, name, "lantern");
-    const [x0, x1] = ends(L, side), d = Math.sign(x1 - x0) || 1;
-    // from the side of the gate with the longer way
-    const from = L ? (Math.abs(gate - x0) >= Math.abs(x1 - gate) ? x0 : x1) : x0, way = Math.sign(gate - from) || d;
-    await stepIn(X, m, xIn(L, from), L, way, 500);
-    await $(C.walk(m.a, L, xIn(L, gate - way * 6)));
-    pose(X, m, 6, way);
-    await $(C.wait(700));
-    await vanish(X, m, 700);
-    inside = true;
-  });
-  heat.forEach((el) => el.remove());
-  if (inside) await then();
+  const { run, D } = X0;
+  if (D.st.up) return passer(X0, towerOf(X0, { top: "runB" }), "walkA");
+  const T = towerOf(X0, D.st.gate ? { window: "runB" } : { bearer: "runB" });
+  if (!D.st.gate && !(await gateScene(X0, T, "runB", "runner", "gate"))) return false;
+  if (!(await run.sleep(2400))) return false;
+  diaryMark(D, "up");
+  set(T, { window: null, top: "runB" }, 900);
+  return run.sleep(3000);
 }
 // The night of the 23rd: the village bonfire is lit from the flame, and the
 // ring turns round it.
 async function bonfireScene(X0) {
-  const { run, st, side, P, D } = X0, was = !!D.st.village, lit = P.small ? 3 : 1;
-  const d = stand(run, st, "fire", { snow: P.snow, f: was ? lit : 0, ring: was });
-  stand(run, st, "mountain", { snow: P.snow, mist: P.mist, shimmer: false, lit: true, heap: 2, minis: [] });
+  const { run, P, D } = X0, lit = P.small ? 3 : 1, was = !!D.st.village;
+  const d = stand(X0, "fire", { f: was ? lit : 0, ring: was, bearer: was ? null : "runC" }, true);
+  mountainOf(X0, { lit: true }, false);
   if (was) return run.sleep(9000);
-  const b = boxOf(d), L = stripOf(run, st.cards.fire, side);
-  const cx = b ? b.x + b.w / 2 : innerWidth / 2;
-  if (!(await run.sleep(900 + P.late))) return false;
-  await scene(X0, L, async (X) => {
-    const { C } = X, m = member(X, "runC", "runner", "lantern");
-    const [x0, x1] = ends(L, side), way = Math.sign(x1 - x0) || 1, from = xIn(L, cx - way * 150);
-    await stepIn(X, m, from, L, way, 500);
-    await $(C.walk(m.a, L, xIn(L, cx - way * 46)));
+  if (!(await run.sleep(1500 + P.late))) return false;
+  await scene(X0, d, async (X) => {
+    const { C, L, b } = X, m = member(X, "runC", "runner", "lantern");
+    await takeUp(X, d, m);
+    const from = m.a.x, mid = b ? midX(b) : (L.x0 + L.x1) / 2, way = Math.sign(mid - from) || 1;
+    // over the green to the wood, level with its foot
+    await stride(X, m, onLeg(L, mid - way * 46), b && L.c ? b.y + PX(FIRE_Y) + 2 : L.y);
     pose(X, m, 7, way);
     await $(C.wait(1500));
-    change(run, d, { f: lit }, "[data-fire],[data-fireglow]");
     diaryMark(D, "village");
-    await $(C.wait(1800));
+    X.hold();
+    set(d, { f: lit }, 1400);
+    await $(C.wait(500)); // and away, before it is up
     pose(X, m, 6, way);
-    await $(C.walk(m.a, L, from));
+    await stride(X, m, from, L.y);
     await vanish(X, m);
   });
   if (!D.st.village) return false;
-  change(run, d, { ring: true }, "[data-ring]");
+  set(d, { ring: true }, 1400);
   return run.sleep(7000);
 }
-// The 24th: what is left of the fire; on the door, the four herbs in the dew.
-function emberFireOf(X) {
-  return stand(X.run, X.st, "fire", { snow: X.P.snow, f: 5, ring: false });
-}
+// The 24th, before dawn: what is left of the fire, and someone at a distance.
 async function embersScene(X0) {
-  emberFireOf(X0);
-  return passer(X0, freeLeg(X0.run, X0.st, X0.side), null, "walkC");
+  stand(X0, "embers", {}, true);
+  return passer(X0, null, "walkC", "", 0, "neighbour", freeLeg(X0.run, X0.st));
 }
+// The morning: the four herbs in the dew go up on a door, while the keeper
+// stands by with the lantern; the embers on another card, if one is free.
 async function herbsScene(X0) {
-  const { run, st, side, D } = X0;
-  emberFireOf(X0);
-  const door = stand(run, st, "door", { herbs: !!D.st.herbs });
-  const b = boxOf(door);
-  if (D.st.herbs) return passer(X0, stripOf(run, st.cards.door, side), b && b.x + b.w / 2, "walkA");
-  const L = stripOf(run, st.cards.door, side), x = b ? b.x + b.w / 2 : innerWidth / 2;
-  if (!(await run.sleep(900))) return false;
-  await scene(X0, L, async (X) => {
-    const { C } = X, m = member(X, "walkB", "walker", "herbs");
-    const [x0, x1] = ends(L, side), way = Math.sign(x1 - x0) || 1;
-    await stepIn(X, m, xIn(L, x - way * 130), L, way, 500);
-    await $(C.walk(m.a, L, xIn(L, x - way * 34)));
+  const { run, D } = X0, door = stand(X0, "door", { herbs: !!D.st.herbs }, true);
+  stand(X0, "embers", {});
+  if (D.st.herbs) return passer(X0, door, "walkA");
+  if (!(await run.sleep(1500))) return false;
+  await scene(X0, door, async (X) => {
+    const { C, L, b } = X, m = member(X, "walkB", "walker", "herbs"), x = b ? doorX(b) : (L.x0 + L.x1) / 2, from = b ? farX(b, x, 130) : L.x0, way = Math.sign(x - from) || 1;
+    await stepIn(X, m, onLeg(L, from), way);
+    await $(C.walk(m.a, L, onLeg(L, x - way * 34)));
     pose(X, m, 6, way);
     await $(C.wait(1500));
+    // on the door before it is out of the hands
+    diaryMark(D, "herbs");
+    set(door, { herbs: true });
+    const bunch = run.fx(m.load, [{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: "ease-in", fill: "forwards" });
+    await $(C.wait(FADE));
+    bunch.cancel();
     m.load.remove();
     C.swap(m.a, X.S.walkB);
     pose(X, m, 7, way);
-    change(run, door, { herbs: true }, "[data-herbs]");
-    diaryMark(D, "herbs");
     await $(C.wait(1500));
     pose(X, m, 6, way);
-    await $(C.walk(m.a, L, xIn(L, x - way * 130)));
+    await $(C.walk(m.a, L, onLeg(L, from)));
     await vanish(X, m);
   });
   return run.sleep(1500);
 }
+// The afternoon: the lantern goes back into the tower.
 async function homeScene(X0) {
-  const { run, st, side, P } = X0;
-  const T = stand(run, st, "tower", { snow: P.snow, window: !!st.home, top: false });
-  const tb = boxOf(T);
-  if (st.home) return passer(X0, stripOf(run, st.cards.tower, side), tb && tb.x + tb.w / 2, "walkC");
-  await gateScene(X0, T, "runA", "keeper", async () => {
-    change(run, T, { window: true }, "[data-window]");
-    st.home = true;
-  });
-  return run.sleep(2500);
+  const { D } = X0, T = towerOf(X0, D.st.home ? { window: "runA" } : { bearer: "runA" });
+  if (D.st.home) return passer(X0, T, "walkC");
+  if (!(await gateScene(X0, T, "runA", "keeper", "home"))) return false;
+  return X0.run.sleep(2500);
 }
 
 const SCENES = {
   climb: climbScene, heap: heapScene, window: windowScene, send: sendScene, summit: summitScene, light: lightScene,
   relay: relayScene, tower: towerScene, bonfire: bonfireScene, embers: embersScene, herbs: herbsScene, home: homeScene,
 };
+// What each scene has on the cards; the rest goes when the scene changes.
+const USES = {
+  climb: ["mountain", "tower"], heap: ["mountain", "tower"], window: ["tower"], send: ["tower", "mountain"], summit: ["mountain"], light: ["mountain"],
+  relay: ["mountain"], tower: ["tower"], bonfire: ["fire", "mountain"], embers: ["embers"], herbs: ["door", "embers"], home: ["tower"],
+};
 
 async function play(run, ctx) {
-  const st = run.fdc || (run.fdc = { cards: {}, seq: 0 });
+  const st = run.fdc || (run.fdc = { cards: {}, order: [], seq: 0, road: false });
   const seq = st.seq++, P = plan(ctx);
   if (!(await run.settle(1500))) return;
-  // what another scene left standing goes
-  if (st.scene && st.scene !== P.scene) {
-    for (const k of Object.keys(DRAW)) { if (propLive(st[k])) DECOR.retire(st[k]); st[k] = null; }
-    st.cards = {}; st.sent = st.up = st.home = false;
+  if (st.scene !== P.scene) {
+    for (const k of st.order.slice()) if (!USES[P.scene].includes(k)) drop(st, k);
+    st.road = false;
   }
   st.scene = P.scene;
-  const D = diaryOf(run, "fdcDate");
-  await SCENES[P.scene]({ run, ctx, P, st, D, seq, S: sprites(), look: LOOKS.of(ctx), side: seq % 2 ? -1 : 1 });
+  await SCENES[P.scene]({ run, ctx, P, st, D: diaryOf(run, "fdcDate"), seq, S: sprites(), look: LOOKS.of(ctx), side: seq % 2 ? -1 : 1 });
 }
 
 defineSeason({
@@ -913,5 +1083,5 @@ defineSeason({
     actor: { name: "runner", select: '[data-sf-actor="runner"]' },
     decor: { name: "the mountain", id: "fdc-mountain", min: 1 },
   },
-  internals: { ART, FC_PAL, PEOPLE, PATH, FIRE_Y, FIRES, topAt, sceneOf, plan },
+  internals: { ART, FC_PAL, PEOPLE, PATH, HEAD, HEAPS, FIRES, FIRE_X, FIRE_Y, FIRE_FOOT, HAND, topAt, sceneOf, plan, pathFrames, handOvers },
 });
