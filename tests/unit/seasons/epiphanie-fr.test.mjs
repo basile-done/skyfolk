@@ -9,7 +9,7 @@ import { T, card, only } from "../env.mjs";
 
 const S = T.season("epiphanie-fr");
 const I = S.internals;
-const { ART, TABLE, SHOP, RING, CHARM, CROWN, sceneOf, plan, windowOf, shopOf, PAPER, WHOLE, CUT, ASIDE, SERVED, AFTER, SETTING, FULL } = I;
+const { ART, TABLE, SHOP, RING, CHARM, CROWN, GALETTE, SLICE, FOUND, MINI, SLICES, CALLED, CALLS, CAKE_X, CAKE_Y, SIDE_X, sceneOf, plan, windowOf, shopOf, PAPER, WHOLE, CUT, ASIDE, SERVED, AFTER, SETTING, FULL, SOLD } = I;
 const beat = (y, m, d, list = [S]) => { const b = T.resolveDate(T.DAY.num(y, m, d), list); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const ctx = (phase, o = {}) => ({ part: "day", phase, family: "clear", band: "cool", condition: "sunny", rising: null, dayIndex: 0, ...o });
@@ -73,15 +73,16 @@ describe("epiphanie-fr: the scene per phase", () => {
     assert.equal(plan(ctx("night"), 0, { crowned: "partner" }).crowned, "partner");
   });
   test("the window: the sky by phase, the weather in it", () => {
-    assert.deepEqual(windowOf(ctx("afternoon")), { sky: "day", on: "sun" });
-    assert.deepEqual(windowOf(ctx("night")), { sky: "night", on: "stars" });
-    assert.deepEqual(windowOf(ctx("dusk", { family: "cloudy" })), { sky: "dusk", on: "none" });
-    assert.deepEqual(windowOf(ctx("afternoon", { family: "partly" })), { sky: "day", on: "cloud" });
-    assert.deepEqual(windowOf(ctx("morning", { family: "snow", band: "freezing" })), { sky: "grey", on: "snow" });
+    assert.deepEqual(windowOf(ctx("afternoon")), { sky: "day", on: "sun", frost: false });
+    assert.deepEqual(windowOf(ctx("night")), { sky: "night", on: "stars", frost: false });
+    assert.deepEqual(windowOf(ctx("dusk", { family: "cloudy" })), { sky: "dusk", on: "none", frost: false });
+    assert.deepEqual(windowOf(ctx("afternoon", { family: "partly" })), { sky: "day", on: "cloud", frost: false });
+    assert.deepEqual(windowOf(ctx("morning", { family: "snow", band: "freezing" })), { sky: "grey", on: "snow", frost: true });
     for (const family of ["rain", "storm"]) assert.equal(windowOf(ctx("morning", { family })).on, "rain");
     assert.equal(windowOf(ctx("morning", { family: "fog" })).on, "fog");
-    assert.equal(windowOf(ctx("morning", { band: "freezing" })).on, "frost");
-    assert.deepEqual(windowOf(ctx("afternoon", { family: "exceptional", band: "hot" })), { sky: "grey", on: "none" });
+    assert.equal(windowOf(ctx("night", { family: "fog" })).on, "fognight");
+    assert.deepEqual(windowOf(ctx("morning", { band: "freezing" })), { sky: "day", on: "sun", frost: true }, "a clear frost: the sun too");
+    assert.deepEqual(windowOf(ctx("afternoon", { family: "exceptional", band: "hot" })), { sky: "grey", on: "none", frost: false });
   });
   test("the shop front and the paper bag in the weather", () => {
     assert.deepEqual(["rain", "storm", "snow", "fog", "clear"].map((family) => shopOf(ctx("dawn", { family }))), ["rain", "rain", "snow", "fog", "none"]);
@@ -100,21 +101,57 @@ describe("epiphanie-fr: sprites and content", () => {
         for (const ch of r) if (ch !== ".") assert.ok(ch === "o" || ch in I.EF_PAL, `${k}: ${ch}`);
       }
     }
-    assert.deepEqual([TABLE.length, SHOP.length, ART.under.frames.length, ART.pane.frames.length, ART.view.frames.length], [6, 3, 5, I.SKIES.length, I.ONS.length]);
+    assert.deepEqual([TABLE.length, SHOP.length, ART.under.frames.length, ART.pane.frames.length, ART.view.frames.length], [8, 3, 5, I.SKIES.length, I.ONS.length]);
   });
-  test("the table: cut after whole, one slice then on its own plate at the right; the crown gone at the end", () => {
-    const plate = (g) => g[9].slice(28, 39);
-    for (const f of [PAPER, WHOLE, CUT]) assert.notEqual(plate(TABLE[f]), "n".repeat(11), `${f}`);
-    for (const f of [ASIDE, SERVED, AFTER]) assert.equal(plate(TABLE[f]), "n".repeat(11), `${f}`);
-    assert.notDeepEqual(TABLE[CUT], TABLE[ASIDE]);
-    const left = (g) => g.slice(0, 9).map((r) => r.slice(0, 12)).join("");
-    assert.ok(left(TABLE[SERVED]).includes("y") && !left(TABLE[AFTER]).includes("y"));
+  // the quarters of the cake seen on the table, read from the picture
+  const quarters = (g) => [[5, 2], [16, 2], [5, 7], [16, 7]].filter(([x, y]) => "LGQa".includes(g[CAKE_Y + y][CAKE_X + x])).length;
+  test("the slices add up: one for each person called and one more; the cake empties one by one", () => {
+    assert.deepEqual([...CALLED].sort(), ["child", "parent", "partner"]);
+    assert.equal(SLICES[CUT], CALLED.length + 1);
+    assert.equal(SLICES[ASIDE], CALLED.length);
+    assert.deepEqual(SLICES.slice(ASIDE, SERVED + 1), [3, 2, 1, 0]);
+    for (let f = CUT; f <= AFTER; f++) assert.equal(quarters(TABLE[f]), SLICES[f], `frame ${f}`);
+    assert.equal(quarters(TABLE[WHOLE]), 4, "whole");
+  });
+  test("the extra slice lies on a plate that shows below it, untouched to the end", () => {
+    const side = (g) => g.slice(CAKE_Y + 2, 19).map((r) => r.slice(SIDE_X + 1));
+    const plate = (g) => g.slice(16, 19).map((r) => r.slice(SIDE_X)).join("").split("n").length - 1;
+    for (const f of [PAPER, WHOLE, CUT]) assert.equal(plate(TABLE[f]), 0, `${f}`);
+    for (let f = ASIDE; f <= AFTER; f++) {
+      assert.ok(plate(TABLE[f]) >= 12, `${f}: ${plate(TABLE[f])}`);
+      assert.deepEqual(side(TABLE[f]), side(TABLE[ASIDE]), `${f}`);
+    }
+  });
+  test("a flat round, scored on top; nothing see-through where slices are gone", () => {
+    assert.ok(GALETTE[0].length >= 2 * GALETTE.length, "flat");
+    const wide = GALETTE.map((r) => r.replace(/\./g, "").length);
+    assert.ok(wide[0] < wide[4] && wide[8] < wide[4], "round");
+    assert.ok(GALETTE.join("").split("Q").length > 20, "scored");
+    assert.ok(SLICE.join("").includes("c"), "its cream shows");
+    for (const g of TABLE) for (const r of g.slice(14, 21)) assert.ok(!r.includes("."), r);
+  });
+  test("the crown on the table until it is given", () => {
+    const left = (g) => g.slice(8, 15).map((r) => r.slice(0, 11)).join("");
+    for (let f = WHOLE; f <= SERVED; f++) assert.ok(left(TABLE[f]).includes("y"), `${f}`);
+    assert.ok(!left(TABLE[AFTER]).includes("y"));
+  });
+  test("the baker's shelves are full but for one place, which the carried cake fills; one is sold", () => {
+    const area = (a, b) => { const xs = [], ys = []; a.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== b[y][x]) { xs.push(x); ys.push(y); } })); return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1]; };
+    for (const f of [SETTING, SOLD]) assert.deepEqual(area(SHOP[f], SHOP[FULL]), [MINI[0].length, MINI.length]);
+    assert.notDeepEqual(SHOP[SETTING], SHOP[SOLD]);
+  });
+  test("a call shows the head of the one it names, from either side", () => {
+    assert.equal(CALLS.length, 2 * CALLED.length);
+    assert.equal(new Set(CALLS.map((g) => g.join())).size, CALLS.length);
   });
   test("room under the table: nothing between the legs", () => {
-    for (const g of TABLE) for (const r of g.slice(15, 23)) assert.match(r.slice(5, 35), /^\.+$/);
+    for (const g of TABLE) for (const r of g.slice(21)) assert.match(r.slice(5, 41), /^\.+$/);
   });
-  test("the charm is a plain white bean in two fingers; the crown is gold", () => {
-    assert.ok(CHARM.slice(0, 3).join("").includes("n") && CHARM.join("").includes("s"));
+  test("the charm is a small plain bean in two fingers, first seen in a slice; the crown is gold", () => {
+    assert.ok(CHARM.length <= 5 && CHARM[0].length <= 5, "smaller than a head");
+    const beans = CHARM.join("").match(/n/g).length;
+    assert.ok(beans >= 4 && beans <= 8 && CHARM.join("").includes("s"));
+    assert.ok(FOUND.join("").includes("nn") && !SLICE.join("").includes("n"));
     assert.ok(CROWN.every((r) => /^[yq.]+$/.test(r)));
   });
   test("the brioche ring with its candied fruit stands once, in the shop window only", () => {
