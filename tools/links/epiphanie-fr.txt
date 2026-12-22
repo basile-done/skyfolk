@@ -1,0 +1,11 @@
+Before dawn: the baker sets a galette in the shop window | epiphanie-fr:day,clear-night,night,rising,cold,1
+Dawn: a grown-up stops at the window and leaves with a paper bag | epiphanie-fr:day,partlycloudy,dawn,cool,4
+Morning, sun: the cake in its paper, the crown folded on top; the child reaches up | epiphanie-fr:day,sunny,morning,cold,3
+Afternoon, sun: cut, a slice aside, the child under the table, the charm held up, the crown | epiphanie-fr:day,sunny,afternoon,cool,7
+Dusk: the crown stays on, the extra slice and crumbs on the table | epiphanie-fr:day,cloudy,dusk,cool,5
+Night: the same by lamplight, stars in the window | epiphanie-fr:day,clear-night,night,cold,1
+Rain, dawn: a wet paper bag carried home under an umbrella | epiphanie-fr:day,rainy,dawn,cool,6
+Snow, afternoon: snow on the sill of the window | epiphanie-fr:day,snowy,afternoon,freezing,-3
+Fog, morning: a pale pane behind the cake | epiphanie-fr:day,fog,morning,cold,2
+Frost, dawn: frost on the shop window, breath, a slip | epiphanie-fr:day,sunny,dawn,freezing,-6
+Heat, afternoon: the window bright, sweat at the table | epiphanie-fr:day,sunny,afternoon,hot,31

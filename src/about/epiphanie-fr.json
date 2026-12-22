@@ -1,0 +1,58 @@
+{
+  "id": "epiphanie-fr",
+  "summary": "In France Epiphany is kept on the Sunday after 1 January, and families share the kings' cake on that Sunday or on 6 January. In most of the country it is a galette of puff pastry with almond cream; in Provence and the south it is a ring of orange-blossom brioche with candied fruit. A charm, the fève, is hidden inside, and whoever finds it is king or queen for the day. The feast recalls the visit of the three kings.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Epiphany, the Sunday after 1 January",
+      "phases": {
+        "small": "baking",
+        "dawn": "bakery",
+        "morning": "waiting",
+        "afternoon": "sharing",
+        "dusk": "evening",
+        "night": "evening"
+      }
+    }
+  ],
+  "scenes": {
+    "baking": "Before dawn a baker carries a galette to the shop window and sets it beside the rows of cakes and paper crowns. Bakeries in France sell the cakes for Epiphany. The baker and this early hour are the show's own.",
+    "bakery": "A grown-up stops at the lit shop window and walks on with a paper bag. In the window stand flat galettes, paper crowns and, once, the ring of brioche with candied fruit that is the cake of Provence and the south. The walk home at dawn is the show's own.",
+    "waiting": "The cake waits on the table in its paper with a gold paper crown folded on top, and a child reaches up to look. In most of France it is a galette, a flat round of puff pastry filled with almond cream, with a small charm hidden inside. The morning wait is the show's own.",
+    "sharing": "The cake is cut into one slice more than there are people, and the extra one is set aside on its own plate: the share of the poor, once kept for the first needy caller. A child goes under the table and calls who gets each slice, so that nobody can pick the one with the charm. Whoever finds the fève, a bean or a small figure, is king or queen for the day, wears a gold paper crown and may crown someone else instead.",
+    "evening": "The crown stays on through the evening, the extra slice still waits on its plate and crumbs are left on the table. The custom gives no fixed time of day for the cake, so this quiet end of the day is the show's own."
+  },
+  "weather": {
+    "clear": "A low winter sun stands in the window and glints on the paper crown; at night the window shows stars.",
+    "partly": "A cloud shows in the window behind the table.",
+    "rain": "Rain spots the window panes, walkers carry umbrellas and the paper bag from the baker is spotted with rain.",
+    "storm": "Rain streaks the windows, walkers hurry under umbrellas and the paper bag gets wet.",
+    "snow": "Snow falls past the window and lies on the sill and on the shop's awning.",
+    "fog": "The window and the shop glass are misted with fog.",
+    "freezing": "Frost gathers in the corners of the windows, and walkers outside show their breath."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipédia (fr)",
+      "title": "Galette des rois",
+      "url": "https://fr.wikipedia.org/wiki/Galette_des_rois"
+    },
+    {
+      "publisher": "iCalendrier",
+      "title": "Date et origine de l'Épiphanie",
+      "url": "https://icalendrier.fr/religion/fetes-catholiques/epiphanie/"
+    },
+    {
+      "publisher": "Provence Tourisme (MyProvence)",
+      "title": "Le gâteau des rois",
+      "url": "https://www.myprovence.fr/article/le-gateau-des-rois"
+    },
+    {
+      "publisher": "Diocèse de Paris",
+      "title": "Épiphanie",
+      "url": "https://dioceseparis.fr/epiphanie-2762"
+    }
+  ]
+}
