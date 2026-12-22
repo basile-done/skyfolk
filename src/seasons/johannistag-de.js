@@ -569,6 +569,7 @@ function feuer(X) {
       if (d) d.data.pileSnow = false; // fresh wood, nothing to brush off
       await hold(C, m, REACH, 700, toward(cx, m));
       propDrop(m.a, "scheite");
+      diaryMark(Y.D, "fire", "pile"); // laid: from now on it only wants a light
       await $(setFire(Y, from === "glut" ? "neu" : "holz", 1200));
     }
     for (let i = 0; i < p.tries; i++) {

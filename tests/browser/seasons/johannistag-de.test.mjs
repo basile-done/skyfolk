@@ -173,7 +173,9 @@ describe("johannistag-de", () => {
     await until(p, () => __frame() === 8, null, 60000);
     await sky(p, {});
     await p.evaluate(() => { __rec.length = 0; });
-    await until(p, () => __flames(), null, 90000);
+    await until(p, () => __frame() === 0, null, 90000);
+    assert.equal(await p.evaluate(() => wb.jtDate.st.fire), "pile", "the wood laid stays laid, whatever comes between");
+    await until(p, () => __flames(), null, 60000);
     const frames = [...new Set((await record(p)).map((r) => r.f))];
     assert.deepEqual(frames.slice(0, 2), [8, 0], `ash, then fresh wood, then flames: ${frames}`);
     await fine(p);
