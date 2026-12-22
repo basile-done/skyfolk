@@ -330,7 +330,7 @@ async function enter(X, a, p) {
   X.C.pose(a, F.stand, -p.s);
   return true;
 }
-async function leave(X, a, p) {
+async function goOut(X, a, p) {
   const x1 = a.x === p.x ? entryOf(p, X.card, X.cal) : a.x;
   if (x1 !== a.x) await $(X.C.walk(a, X.leg, x1));
   return $(X.C.move(a.el, hopOut(a.el, 1), 350));
@@ -390,7 +390,7 @@ async function quiet(X) {
   await $(C.wait(2600));
   nod(X.run, parent);
   await $(C.wait(900));
-  await leave(X, parent, at.parent);
+  await goOut(X, parent, at.parent);
   return $(C.wait(2500));
 }
 async function light(X) {
@@ -414,8 +414,8 @@ async function light(X) {
   C.pose(kid, F.stand, -k.s);
   await $(C.wait(500));
   await $(calendarBeat(X, kid, k));
-  await leave(X, kid, k);
-  await leave(X, parent, a);
+  await goOut(X, kid, k);
+  await goOut(X, parent, a);
   return true;
 }
 // Beside the calendar, the child opens a door (mornings) or looks at it; a
