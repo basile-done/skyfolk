@@ -395,6 +395,9 @@ DATE.hebrew(9, 25, 8)            // 25 Kislev, 8 days (Hanukkah): months from Ni
                                  //   Adar 12 (Adar I in a leap year), Adar II 13 (Adar in a common year)
 DATE.lunarNewYear()              // the Chinese New Year (a table for 1990–2100, then the browser's calendar);
                                  //   DATE.lunarNewYear(-1, 2): its eve and the day
+DATE.midAutumn()                 // the Mid-Autumn Festival, 15th day of the 8th Chinese month (the same: a table, then the browser)
+DATE.diwali()                    // Diwali's main night by the Indian almanacs' rule for New Delhi (a table for 1990–2100, then none);
+                                 //   both take (offset, days) like lunarNewYear
 DATE.islamic(10, 1, 3, { "2027": "2027-03-09", "2033": ["2033-01-02", "2033-12-23"] })
                                  // 1 Shawwal, 3 days: the table's years as published (a year it leaves out
                                  //   inside its span has none), any other year the browser's Umm al-Qura calendar
@@ -418,7 +421,7 @@ file runs, its facts must equal the core's (both come from the same build).
 So they must be plain values: a date rule from any `DATE` rule above but
 `DATE.custom` (each records how it was made; `DATE.custom` is code and
 fails the build; docs/DECISIONS.md, "Calendar", says how `weekdaysBefore`,
-`hebrew`, `lunarNewYear` and `islamic` are computed and where their dates
+`hebrew`, `lunarNewYear`, `midAutumn`, `diwali` and `islamic` are computed and where their dates
 come from), a `weather` condition as data (`{ family: "snow" }`, not a
 function), and a boolean `defaultOn`. The top level of a season file runs
 in that sandbox too: it may build art and call `fr`, `lazyArt`, `DATE`, but
