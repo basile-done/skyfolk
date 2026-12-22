@@ -1,0 +1,73 @@
+{
+  "id": "sao-pedro-pt",
+  "summary": "On the night of 28 June the fishing town of Póvoa de Varzim stays up for Saint Peter, the fishermen's saint. Each of its six rival quarters sends out a rusga, a parade of couples dancing in the quarter's colours, builds a throne to the saint, lights fires in the street and grills sardines for whoever passes. The 29th is the town's holiday, with a procession in the afternoon.",
+  "days": [
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "title": "28 June: the night of the quarters",
+      "phases": {
+        "small": "fios",
+        "dawn": "fios",
+        "morning": "enfeitar",
+        "afternoon": "mesa",
+        "dusk": "acender",
+        "night": "noitada"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "title": "29 June: the town's holiday",
+      "phases": {
+        "small": "noitada",
+        "dawn": "amanhecer",
+        "morning": "varrer",
+        "afternoon": "tarde",
+        "dusk": "roda",
+        "night": "roda"
+      }
+    }
+  ],
+  "scenes": {
+    "fios": "Before the lights go up, a neighbour brings a coil of wire and bulbs and leaves it on a card for the morning. A quiet scene of the show's own.",
+    "enfeitar": "A neighbour and a child hang swags of bulbs along the cards. The streets of each quarter are lit for the feast; the hanging of them here is the show's own scene.",
+    "mesa": "A table with a jug and a grill is set out at a door for the evening, and a child looks on. Tables at the doors belong to the night; setting this one out is the show's own scene.",
+    "acender": "The lights are on, and at a door with a table and a grill a neighbour hands a sardine on bread to one passer and then another. By custom the tables stand at the doors and grilled sardines are offered to whoever passes. Far down the street is a lit stand with flowers: each quarter builds a throne to Saint Peter.",
+    "noitada": "Couples dance in file, the women in lace blouses, worked aprons and striped stockings, the young men with lit arches, supporters in scarves behind. Sardines are handed out at a door and one grown-up at a time jumps the small embers, while people go on until dawn. The teal and gold, one pair for everyone, are the show's own.",
+    "amanhecer": "A last couple walks home with a lit arch while a neighbour takes in the grill and the embers die to ash. The night is said to last until dawn; this walk home is the show's own scene.",
+    "varrer": "A neighbour sweeps the cards with a broom, and the cold ash goes too. The sweeping is the show's own scene of the morning after.",
+    "tarde": "A neighbour and a child stroll over to the stand with its cloth, flowers and lights, look for a moment and walk on. The lights are still up. The stroll is the show's own scene.",
+    "roda": "A smaller round of dancers in file with lit arches, followed by a supporter in a scarf, past the lit swags. It is the show's own echo of the night before, in its own teal and gold."
+  },
+  "weather": {
+    "rain": "Rain brings umbrellas and an awning over the table; the embers burn low and steam, and the dancers and the fire go on.",
+    "storm": "In a storm everyone hurries, umbrellas and the awning come out, and the night still goes on.",
+    "exceptional": "In wild weather everyone hurries, and the night still goes on.",
+    "snow": "Snow settles on the dancers and the cards, and nothing is called off.",
+    "fog": "In fog the lights glow by day too.",
+    "cloudy": "Under a grey sky the neighbour at the table shrugs, and carries on.",
+    "hot": "In the heat there are dark glasses, and the embers glow less."
+  },
+  "sources": [
+    {
+      "publisher": "Câmara Municipal da Póvoa de Varzim",
+      "title": "Milhares de pessoas na rua para a grande Noitada de São Pedro!",
+      "url": "https://www.cm-pvarzim.pt/comunicacao/noticias/milhares-de-pessoas-na-rua-para-a-grande-noitada-de-sao-pedro/"
+    },
+    {
+      "publisher": "Jornal de Notícias",
+      "title": "S. Pedro da Póvoa de Varzim. \"Esperamos o ano inteiro por este dia\"",
+      "url": "https://www.jn.pt/pais/artigo/s-pedro-da-povoa-de-varzim-esperamos-o-ano-inteiro-por-este-dia/17752454"
+    },
+    {
+      "publisher": "A Voz da Póvoa",
+      "title": "Numa festa como esta nem o São Pedro se vai deitar",
+      "url": "https://www.vozdapovoa.com/noticias/local/numa-festa-como-esta-nem-o-sao-pedro-se-vai-deitar"
+    }
+  ]
+}
