@@ -26,7 +26,9 @@ const OM_PAL = {
 
 // A grown-up, 14 × 20, facing right. p: hair, coat, shade (arms), legs,
 // style, apron, bag. Frames: walk 0-3, jump 4, stand 5, hand out 6, arms
-// round a bunch 7, bend 8, hand raised 9, hands rubbed 10.
+// round a bunch 7, bend 8, hand raised 9, hands rubbed 10, walking with the
+// hand raised 11-12 (a stem held up). wet: in walk and stand the front hand
+// is held forward at the chest (an umbrella's shaft ends in it).
 const WHO = {
   seller: { name: "seller", h: "a", j: "I", k: "i", t: "F", style: "bun", apron: "G" },
   young: { name: "young", h: "k", j: "Q", k: "q", t: "E", style: "pony" },
@@ -35,9 +37,10 @@ const WHO = {
   man: { name: "man", h: "k", j: "X", k: "x", t: "F", style: "short" },
 };
 const LEGS = [[[4, 5], [8, 9]], [[6, 7], [6, 7]], [[3, 4], [9, 10]], [[6, 7], [7, 8]]];
-function figure(p, f) {
+function figure(p, f, wet = false) {
   const g = grid(14, 20), [P, H] = pen(g);
   const bend = f === 8, ox = bend ? 2 : 0, oy = bend ? 2 : 0;
+  const up = f === 9 || f === 11 || f === 12, legs = f === 11 ? 0 : f === 12 ? 2 : f;
   const h = (x0, x1, y, ch) => H(x0 + ox, x1 + ox, y + oy, ch), dot = (x, y, ch) => P(x + ox, y + oy, ch);
   // head
   h(5, 8, 0, p.h); h(4, 9, 1, p.h); h(4, 9, 2, p.h);
@@ -57,10 +60,10 @@ function figure(p, f) {
   if (f === 4) { for (let y = 15; y <= 16; y++) { H(3, 5, y, p.t); H(8, 10, y, p.t); } H(2, 4, 17, "k"); H(9, 11, 17, "k"); }
   else if (bend) { for (let y = 17; y <= 18; y++) { H(4, 5, y, p.t); H(8, 9, y, p.t); } H(6, 9, 16, p.t); H(4, 6, 19, "k"); H(8, 10, 19, "k"); }
   else {
-    const [a, b] = LEGS[f < 4 ? f : 3];
+    const [a, b] = LEGS[legs < 4 ? legs : 3];
     for (let y = 15; y <= 18; y++) {
-      const up = y < 17;
-      for (const [x0, x1] of [a, b]) { const x = up ? Math.round((x0 + 6) / 2) : x0; H(x, x + (x1 - x0), y, p.t); }
+      const hip = y < 17;
+      for (const [x0, x1] of [a, b]) { const x = hip ? Math.round((x0 + 6) / 2) : x0; H(x, x + (x1 - x0), y, p.t); }
     }
     H(a[0], a[1] + 1, 19, "k"); H(b[0], b[1] + 1, 19, "k");
   }
@@ -69,8 +72,9 @@ function figure(p, f) {
   else if (f === 6) { h(6, 10, 10, p.k); h(6, 7, 9, p.k); h(11, 12, 10, "s"); }
   else if (f === 7) { for (let y = 9; y <= 11; y++) h(6, 7, y, p.k); h(7, 9, 11, p.k); h(10, 11, 11, "s"); }
   else if (bend) { h(6, 7, 9, p.k); h(7, 8, 10, p.k); h(8, 9, 11, p.k); for (let y = 12; y <= 13; y++) h(9, 9, y, p.k); h(9, 10, 14, "s"); }
-  else if (f === 9) { h(6, 7, 10, p.k); h(8, 9, 9, p.k); h(10, 10, 8, p.k); h(11, 12, 8, "s"); }
+  else if (up) { h(6, 7, 10, p.k); h(8, 9, 9, p.k); h(10, 10, 8, p.k); h(11, 12, 8, "s"); }
   else if (f === 10) { h(6, 7, 9, p.k); h(7, 9, 10, p.k); h(10, 11, 10, "s"); h(10, 10, 9, "s"); }
+  else if (wet) { h(6, 7, 9, p.k); h(6, 10, 10, p.k); P(11, 9, "s"); P(11, 10, "s"); }
   else {
     const sw = f === 0 ? 1 : f === 2 ? -1 : 0;
     for (let y = 9; y <= 13; y++) h(6 + (y > 11 ? sw : 0), 7 + (y > 11 ? sw : 0), y, p.k);
@@ -78,8 +82,9 @@ function figure(p, f) {
   }
   return out(g);
 }
-const F = { jump: 4, stand: 5, offer: 6, cradle: 7, bend: 8, raise: 9, rub: 10 };
-const PEOPLE = Object.fromEntries(Object.entries(WHO).map(([k, p]) => [k, Array.from({ length: 11 }, (_, f) => figure(p, f))]));
+const F = { jump: 4, stand: 5, offer: 6, cradle: 7, bend: 8, raise: 9, rub: 10, upWalk: 11, upWalk2: 12 };
+const PEOPLE = Object.fromEntries(Object.entries(WHO).map(([k, p]) => [k, Array.from({ length: 13 }, (_, f) => figure(p, f))]));
+const WET = Object.fromEntries(Object.entries(WHO).map(([k, p]) => [k, Array.from({ length: 13 }, (_, f) => figure(p, f, true))]));
 
 // The stall, 40 × 28: a striped awning on two posts, a low table, zinc
 // buckets on it and under it. level 0 shut (awning rolled, a cloth over the
@@ -150,14 +155,16 @@ function windowArt(snow) {
   return out(g);
 }
 const WINDOW = [windowArt(false), windowArt(true)];
+// The stall's lamp, hung under the awning.
+const LAMP = [["..a..", ".aaa.", "aWWWa", "WWWWW", ".WWW."]];
 const PETAL = [["PP.", ".PP"]], BEE = [[".gg.", "YkYk", ".YkY"]], DROP = [["g.", "gv", "vv"]];
 
 const art = (frames, o) => ({ frames, pal: OM_PAL, ...o });
 const ART = {
   ...Object.fromEntries(Object.entries(PEOPLE).flatMap(([k, f]) => [
-    [k, art(f)], [`${k}Snow`, art(snowTop(f, { rel: true }), { ring: false })], [`${k}Shades`, art(shadesOn(f, shadesAt([], true)), { ring: false })],
+    [k, art(f)], [`${k}Wet`, art(WET[k])], [`${k}Snow`, art(snowTop(f, { rel: true }), { ring: false })], [`${k}Shades`, art(shadesOn(f, shadesAt([], true)), { ring: false })],
   ])),
-  stall: art(STALL), bouquet: art(BOUQUET), carnation: art(CARNATION), pail: art(PAIL), window: art(WINDOW),
+  stall: art(STALL), bouquet: art(BOUQUET), carnation: art(CARNATION), pail: art(PAIL), window: art(WINDOW), lamp: art(LAMP),
   shade: art([UMBRELLA]), petal: art(PETAL, { ring: false }), bee: art(BEE), drop: art(DROP, { ring: false }),
 };
 const sprites = lazyArt(ART);
@@ -172,7 +179,7 @@ const LEVELS = [1, 2, 3, 3, 2, 0];
 function plan(ctx, st = {}) {
   const c = cell(ctx), s = st || {};
   const level = c <= 1 ? Math.min(3, Math.max(LEVELS[c], s.level || 0)) : LEVELS[c];
-  return { scene: SCENE_NAMES[c], level, lamp: ctx.phase === "dusk" || ctx.phase === "night" || ctx.family === "fog", gone: c === 5 && !!s.gone };
+  return { scene: SCENE_NAMES[c], level, lamp: lampsLit(ctx), gone: c === 5 && !!s.gone };
 }
 // Where the figures stand beside the stall's box (stall and seller) on its
 // card: the open side is the one with more room (equal: right). → { open (1
@@ -200,13 +207,18 @@ function boxHtml(S, d) {
   const open = d.open, sx = open > 0 ? SELLER_X : 0, tx = open > 0 ? 0 : STALL_X;
   let h = d.lamp ? steadyGlowHtml(54, tx + 42, 22, { opacity: 0.75 }) : "";
   h += frameHtml(S.stall, stallFrame(d.level, d.v, false), tx, BOX_H - S.stall.h, { attrs: `data-level="${d.level}" data-stall` });
+  // the lamp itself under the awning, its light in front of the flowers
+  if (d.lamp) h += steadyGlowHtml(30, tx + 42, 18, { opacity: 0.6 }) + frameHtml(S.lamp, 0, tx + 35, 9, { attrs: "data-lamp" });
   if (d.seller) {
-    const y = BOX_H - S.seller.h, o = { flip: open < 0, attrs: "data-seller" };
-    h += frameHtml(S.seller, d.pose, sx, y, o);
-    if (d.v === 2) h += frameHtml(S.sellerSnow, d.pose, sx, y, { flip: open < 0, attrs: "data-snow" });
+    // she faces the open side; bent over the stems she turns to the stall
+    // and steps in to the buckets
+    const bend = d.pose === F.bend, flip = bend ? open > 0 : open < 0, x = sx - (bend ? open * 18 : 0), y = BOX_H - S.seller.h;
+    h += frameHtml(d.v === 1 ? S.sellerWet : S.seller, d.pose, x, y, { flip, attrs: "data-seller" });
+    if (d.v === 2) h += frameHtml(S.sellerSnow, d.pose, x, y, { flip, attrs: "data-snow" });
     // under her umbrella (kept up through a hand-over) no dark glasses
-    if (d.hot && d.v !== 1) h += frameHtml(S.sellerShades, d.pose, sx, y, { flip: open < 0, attrs: "data-shades" });
-    if (d.v === 1) h += frameHtml(S.shade, 0, sx - 3, 0, { attrs: "data-umbrella" });
+    if (d.hot && d.v !== 1) h += frameHtml(S.sellerShades, d.pose, x, y, { flip, attrs: "data-shades" });
+    // the shaft in front of her face, down to her hand
+    if (d.v === 1) h += frameHtml(S.shade, 0, flip ? x - 12 : x + 6, y - 14, { attrs: "data-umbrella" });
   }
   return h;
 }
@@ -238,10 +250,13 @@ function restock(run, S, d, data, ms = 2000) {
     draw(run, S, d.el, d.data);
     const o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
     run.fx(d.el, [{ opacity: 0 }, { opacity: 1 }], o);
-    const gone = () => { old.remove(); return true; };
-    return run.fx(old, [{ opacity: 1 }, { opacity: 0 }], o).finished.then(gone, gone);
+    const gone = () => { old.remove(); d.fading = null; return !run.dead; };
+    return (d.fading = run.fx(old, [{ opacity: 1 }, { opacity: 0 }], o).finished.then(gone, gone));
   }
-  Object.assign(d.data, data);
+  // the new look is written by the fade itself (written first, it would
+  // find nothing to change)
+  const { look: _, ...rest } = data;
+  Object.assign(d.data, rest);
   return fadeFrame(run, d, look, ms, "look");
 }
 // The card for the stall: the widest with room over it for it and a buyer
@@ -259,13 +274,16 @@ function stallCard(cards) {
   return c ? { card: c, slide: false } : null;
 }
 function stallOn(run, S, ctx, p) {
-  const V = run.om, data = stallData(ctx, p);
+  // only on a card the figures walk on (never a stand-in of one row of
+  // cards: the figures play at the foot of the screen then, and so does it)
+  const V = run.om, data = stallData(ctx, p), cards = DECOR.forPass(run.owner);
   let d = propLive(V.stall);
+  if (d && !cards.some((c) => c.el === V.el)) { DECOR.retire(d); V.stall = d = null; return null; }
   if (d) {
     restock(run, S, d, { ...data, seller: !V.gone, pose: F.stand });
     return d;
   }
-  const pick = stallCard(DECOR.forDecor(run.owner));
+  const pick = stallCard(cards);
   if (!pick) return null;
   V.el = pick.card.el;
   d = V.stall = run.decorate({
@@ -279,7 +297,8 @@ function stallOn(run, S, ctx, p) {
   });
   return d;
 }
-// Without a card for it, the stall stands at the bottom left of the screen.
+// Without a card for it, the stall stands at the bottom left of the screen:
+// it fades in on its first draw and out as the window ends.
 function stallStage(run, S, ctx, p) {
   const V = run.om;
   if (!V.still || !V.still.el.isConnected) {
@@ -288,6 +307,8 @@ function stallStage(run, S, ctx, p) {
     el.dataset.sfStill = "stall";
     run.stage.appendChild(el);
     V.still = { el, data: {} };
+    run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
+    run.atEnd(() => (el.isConnected ? run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: "forwards" }).finished : true));
   }
   const data = { ...stallData(ctx, p), seller: !V.gone, pose: F.stand, open: 1 };
   if (V.still.data.look == null) { Object.assign(V.still.data, data); draw(run, S, V.still.el, V.still.data); }
@@ -322,15 +343,20 @@ function windowOn(run, S, ctx) {
 // ---- the figures
 function person(X, C, kind) {
   const { run, S, look } = X, k = look.hurry ? LOOKS.HURRY : 1;
-  const dress = (el) => LOOKS.dress(run, el, look, { umbrella: [-2, -16], strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] }, glow: 60, mouth: [7, 10] });
-  return C.actor(S[kind], WHO[kind].name, { speed: 58 * k, cycle: 480 / k, dress });
+  // under an umbrella the front hand is held forward and the shaft, in
+  // front of the face, ends in it
+  const wet = look.acc === "umbrella";
+  const dress = (el) => LOOKS.dress(run, el, look, { umbrella: [6, -14], strips: { snow: S[`${kind}Snow`], shades: S[`${kind}Shades`] }, glow: 60, mouth: [7, 10] });
+  return C.actor(S[wet ? `${kind}Wet` : kind], WHO[kind].name, { speed: 58 * k, cycle: 480 / k, dress });
 }
-const BUNCH = [14, 12], STEM = [22, 0], PAIL_AT = [14, 22];
+const BUNCH = [14, 12], STEM = [18, 0], PAIL_AT = [14, 22];
 // What a figure holds (one thing at a time), and putting it down.
 const hold = (a, sp, at, f = 0) => (a.held = wearFrame(a.el, sp, at[0], at[1], "prop", f));
-const letGo = (a) => { if (a.held) a.held.remove(); a.held = null; };
 const pinBunch = (X, a, f) => hold(a, X.S.bouquet, BUNCH, f);
-const pinStem = (X, a) => hold(a, X.S.carnation, STEM);
+// The stem is held up in the raised hand, standing (F.raise), walking
+// (a.carry: F.upWalk) and in a hop (the jump's hand is there too).
+const pinStem = (X, a) => { a.carry = F.upWalk; return hold(a, X.S.carnation, STEM); };
+const letGo = (a) => { if (a.held) a.held.remove(); a.held = null; a.carry = null; };
 // Off the screen (or faded out on a card) and gone at once: a figure that has
 // left does not wait out the scene unseen.
 const away = async (C, a, d) => { await $(C.exit(a, d)); a.el.remove(); return true; };
@@ -455,7 +481,8 @@ const SCENES = {
   },
   async home(X, C, main) {
     if (main) return both(X, C, () => buy(X, C, "young", 2), () => passer(X, C, "older", 0).then(() => passer(X, C, "colleague", 1)));
-    if (X.P.room >= 86 && X.seq % 2) return carnation(X, C);
+    // the carnation once a window, and a bouquet carried by meanwhile
+    if (!X.V.carn && X.P.room >= 86) { X.V.carn = true; return both(X, C, () => carnation(X, C), () => passer(X, C, "colleague", 1, X.other ? 2500 : 0)); }
     return both(X, C, () => buy(X, C, "colleague", 0), () => passer(X, C, "young", 1, X.other ? 2500 : 0));
   },
   async last(X, C, main) {

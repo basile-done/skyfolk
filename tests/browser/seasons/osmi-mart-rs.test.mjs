@@ -75,7 +75,33 @@ describe("Osmi mart", () => {
     await install(p);
     await until(p, () => __seen("young").some((a) => { const i = a.querySelector('[data-look="prop"]'); return i && parseFloat(i.style.width) < 16; }), null, 60000);
     await until(p, () => __seen("older").some((a) => { const i = a.querySelector('[data-look="prop"]'); return i && parseFloat(i.style.width) < 16; }), null, 60000);
+    // a bouquet goes by in the same sequence, and the carnation comes once a window
+    await until(p, () => __holds("colleague"), null, 30000);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run.om.carn), true);
   }, { mode: "window", cfg: cfg({ phase: "afternoon" }), timeout: 120000 });
+
+  h.test("a new time of day in a running window: the stall's level and lamp cross-fade, never a cut", async (p) => {
+    await install(p);
+    await until(p, () => __level() === 3 && T.decor("stall").length === 1, null, 15000);
+    await p.evaluate(() => wb.setPreview({ ...wb._preview, phase: "dusk" }));
+    // both pictures in the stall's group at once, the old one fading out over the new
+    const r = await p.evaluate(async () => {
+      const ok = await T.until(() => T.decor("stall").length === 2, 60000, 20);
+      const els = T.decor("stall");
+      return { ok: !!ok, levels: els.map((e) => +e.querySelector("[data-stall]").dataset.level), fading: els.every((e) => e.getAnimations().some((a) => a.effect.getKeyframes().some((k) => +k.opacity === 0))) };
+    });
+    assert.deepEqual(r, { ok: true, levels: [3, 2], fading: true });
+    await until(p, () => T.decor("stall").length === 1 && __level() === 2 && __stall().querySelector("[data-lamp]"), null, 5000);
+  }, { mode: "window", cfg: cfg(), timeout: 120000 });
+
+  h.test("one row of cards: the stall and its seller at the foot of the screen with the figures, the bunch handed over there", async (p) => {
+    await install(p);
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-still="stall"] [data-seller]'), null, 15000);
+    assert.deepEqual(await p.evaluate(() => [!!sfTest.platforms(sfTest.perches(wb)).standIn, T.decor("stall").length]), [true, 0], "the cards stand in; no stall on them");
+    await clearUntil(p, () => __holds("young"));
+    const r = await p.evaluate(() => ({ s: __rect(__stall()).bottom, a: __rect(__seen("young")[0]).bottom, h: innerHeight }));
+    assert.ok(r.s > r.h - 20 && r.a > r.h - 20, JSON.stringify(r));
+  }, { mode: "window", cfg: cfg(), query: { sections: "4", tiles: "1", cols: "1", stack: "0" }, timeout: 90000 }); // one row of cards some 300 px wide
 
   h.test("morning, a later sequence: a man buys a bunch and hands it to the colleague, once in the window", async (p) => {
     await install(p);
@@ -115,8 +141,13 @@ describe("Osmi mart", () => {
     await until(p, () => __seen("young").some((a) => a.querySelector('[data-look="umbrella"]')), null, 20000);
   }, { mode: "window", cfg: cfg({ condition: "rainy" }), timeout: 90000 });
 
-  h.test("no cards: the stall stands at the foot of the screen and the buyer walks to it", async (p) => {
+  h.test("no cards: the stall fades in at the foot of the screen and the buyer walks to it", async (p) => {
     await install(p);
+    const first = await p.evaluate(async () => {
+      const el = await T.until(() => document.querySelector('#skyfolk-show [data-sf-still="stall"]'), 15000, 10);
+      return el ? +getComputedStyle(el).opacity : null;
+    });
+    assert.ok(first != null && first < 1, `fading in: ${first}`);
     await until(p, () => document.querySelector('#skyfolk-show [data-sf-still="stall"] [data-seller]'), null, 15000);
     await clearUntil(p, () => __holds("young"));
     const r = await p.evaluate(() => ({ s: __rect(__stall()).bottom, a: __rect(__seen("young")[0]).bottom, h: innerHeight }));

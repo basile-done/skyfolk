@@ -11,16 +11,16 @@
   "scenes": {
     "setup": "Before dawn a seller carries a bucket to her flower stall and sorts the stems. The stall's striped awning and its buckets, the seller and this early hour are the show's own.",
     "open": "At dawn the last bucket goes on the stall and a young woman carries home the first bouquet; later a woman passes with flowers. This early hour and the seller are the show's own.",
-    "buy": "The stall is heaped with roses and tulips. A young woman takes a bouquet home while others pass with flowers, and now and then a man buys a bouquet and gives it to a woman who carries a shoulder bag. On this day flowers are given to women.",
-    "home": "The fullest hour: women walk home with bouquets past the heaped stall. Now and then a young woman hands an older one a single red carnation, by one account the older flower of the day.",
-    "last": "At dusk the stall sells down under its lamp: a bunch of roses goes home with one woman, then an older woman takes tulips.",
+    "buy": "The stall is heaped with roses and tulips. A young woman takes a bouquet home while another woman passes with flowers, and now and then a man buys a bouquet and gives it to a woman who carries a shoulder bag. On this day flowers are given to women.",
+    "home": "The fullest hour: women walk home with bouquets past the heaped stall. Once in a while a young woman hands an older one a single red carnation, by one account the older flower of the day, while another woman passes with a bouquet.",
+    "last": "At dusk the stall sells down under its lamp: a bunch of roses goes home with one woman while a young woman passes with a mixed bunch, then an older woman takes tulips.",
     "close": "In the evening the awning is rolled up and the seller carries off a last bucket. A woman walks home with flowers past a lit window with a vase of them. The evening, the window and the seller are the show's own."
   },
   "weather": {
     "rain": "In rain the walkers and the seller hold umbrellas and drops hang from the awning. All weather touches are the show's own.",
     "storm": "In a storm the walkers hurry under umbrellas and the awning flaps. All weather touches are the show's own.",
     "snow": "In snow the awning and the figures wear a little snow. All weather touches are the show's own.",
-    "fog": "In fog the lamp of the stall stays lit. All weather touches are the show's own.",
+    "fog": "In fog the lamp under the stall's awning stays lit. All weather touches are the show's own.",
     "freezing": "In a frost the figures' breath shows, and before dawn the seller rubs her hands. All weather touches are the show's own.",
     "cold": "In the cold the seller rubs her hands before dawn. All weather touches are the show's own.",
     "hot": "In heat the walkers and the seller wear dark glasses, and on a still day, while the stall is open, the seller sprinkles water over the buckets. All weather touches are the show's own.",
