@@ -153,6 +153,9 @@ describe("lilanje-rs", () => {
   h.test("day at dusk in the wind: the leaning flames keep the same rules", (p) => line(p, 5),
     { mode: "window", query: demo, cfg: dusk({ condition: "windy" }) });
 
+  h.test("day at dusk on a very wide screen in the wind: the same, the grown-up by the youngest to the end", (p) => line(p, 5),
+    { mode: "window", viewport: { width: 1920, height: 800 }, query: demo, cfg: dusk({ condition: "windy" }) });
+
   h.test("day in the evening: the crossroads fire, people beside it and nobody on it", async (p) => {
     await until(p, () => T.decor("lile-fire").length === 1, null, LATER);
     await actor(p, "villager", 2);

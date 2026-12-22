@@ -404,7 +404,7 @@ function lineRoute(cards, want, o = {}) {
   for (const first of cards) {
     if (o.firstEl && first.el !== o.firstEl) continue;
     const chain = [first];
-    while (chain.length < 3) {
+    while (chain.length < 4) { // on a very wide screen too the line runs out at its edge
       const at = chain[chain.length - 1];
       let next = null, step = Infinity; // the nearest card ahead, across and up or down
       for (const c of cards) {
@@ -741,7 +741,11 @@ async function runLine(X) {
   if (!(await boxed(X, porch || pen))) return;
   const legs = R ? R.cards.map((c) => cardLeg(c, side, PAD)) : null, speed = P.short ? 80 : 100;
   return scene({ ...X, side }, legs, speed, async (Y) => {
-    const { C } = Y, g = legs ? legs[0] : edgeLeg(side), len = Math.abs(g.x1 - g.x0);
+    const { C } = Y;
+    // They land without the toolkit's squat, which would dip a torch to the
+    // height of the heads in front.
+    C.land = (a, L) => { if (L && L.c && L.c.cap) puff(run, a.x, a.y); C.pose(a, 6); };
+    const g = legs ? legs[0] : edgeLeg(side), len = Math.abs(g.x1 - g.x0);
     const n = R ? R.kids : Math.max(2, Math.min(P.kids, Math.floor((innerWidth - 120) / GAP) + 1));
     const M = lineOf(n).map((who) => member(Y, who, { speed, cycle: 340 }));
     M.forEach((m) => giveLila(Y, m));
@@ -778,7 +782,7 @@ async function runLine(X) {
       const L = legs[last];
       stops.push({ leg: last, x: inside(onLeg(L, L.x0 + d * Math.min(Math.abs(L.x1 - L.x0), whole1 + 20))), action: whirl });
     }
-    await groupPass(C, legs, [...M, gran], { side, gap: GAP, stops, stand: 6, wait: 20000, lift: 14, // low hops: nobody rises into the torch behind
+    await groupPass(C, legs, [...M, gran], { side, gap: GAP, stops, stand: 6, wait: 20000, lift: 0, // hardly a hop: nobody rises into the torch behind
       spot: (s, m, i) => trailSpot(legs || [g], s.leg, s.x, back(i)), lag: (i) => (back(i) / speed) * 1000 });
     if (propLive(pen)) propSet(run, pen, 0, false);
   });

@@ -193,6 +193,13 @@ describe("lilanje-rs: the route of the line", () => {
       assert.ok(r.cards.every((c) => c.top === 237));
     }
   });
+  test("four columns: the line runs on to the last one, so nobody leaps far off the screen", () => {
+    for (const side of [1, -1]) {
+      const r = route([32, 504, 976, 1448].map((l) => C(l, 440, 237)), 5, { side });
+      assert.equal(r.cards.at(-1).l, side > 0 ? 1448 : 32);
+      assert.deepEqual([r.kids, r.pen], [5, 1]);
+    }
+  });
   test("one column (a phone): three children on one card, the pen beyond the leader", () => {
     const r = route(phone, 3);
     assert.deepEqual([r.kids, r.pen, r.cards.length], [3, 0, 1]);
