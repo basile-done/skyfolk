@@ -24,8 +24,8 @@
 const OS_PAL = {
   ...PAL,
   i: "#c9aee0", I: "#8f6fb4", c: "#d9ad6c", C: "#b0844a", j: "#d8c49a", J: "#ad9468", O: "#ee8a2e", p: "#f2a0ac", m: "#f6ead0", M: "#d9c49a",
-  t: "#2f7f7a", T: "#215c58", q: "#4a6a3c", Q: "#35502c", x: "#a9573f", X: "#8a4332", G: "#8d8a85", z: "#ffd98a", h: "#6b4a32", H: "#c58a4a", F: "#b9c9dc", N: "#565a70",
-}; // i/I lilac sheet, c/C cardboard, j/J sacking, O paper nose, p cheeks, m/M paper, t/T teal, q/Q green, x/X brick, G grey, z lit window, h dark wood, H wood, F pale cloth, N a room by day
+  t: "#2f7f7a", T: "#215c58", q: "#4a6a3c", Q: "#35502c", x: "#a9573f", X: "#8a4332", G: "#8d8a85", z: "#ffd98a", h: "#6b4a32", H: "#c58a4a", F: "#b9c9dc", N: "#565a70", S: "#8496b2",
+}; // i/I lilac sheet, c/C cardboard, j/J sacking, O paper nose, p cheeks, m/M paper, t/T teal, q/Q green, x/X brick, G grey, z lit window, h dark wood, H wood, F/S pale cloth, N a room by day
 
 const W16 = 16, H26 = 26;
 // Legs (12 wide, three rows): 0-3 walk, 4 jump, 5 slip, 6 stand.
@@ -167,17 +167,14 @@ function folk(who, f, hat) {
   return out(g);
 }
 const folkFrames = (who, hat) => Array.from({ length: 13 }, (_, f) => folk(who, f, hat));
-// A neighbour walking with the covered board under the arm: the head above it, the legs below (0-6 as folk).
+// A neighbour walking with the covered board upright before him, both hands on its edge (0-6 as folk).
+const LADEN_W = 30, LADEN_BOARD = 12; // the board stands from this column on
 function laden(who, f) {
-  const g = grid(24, 20), [P, H, V] = pen(g), k = FOLK[who];
-  stampRows(g, folk(who, f, true), 1, 0);
-  for (let y = 7; y <= 16; y++) H(y === 7 ? 4 : 3, y === 7 ? 21 : 22, y, "j");
-  H(5, 20, 8, "m");
-  for (const x of [5, 11, 16, 21]) line(g, x, 9, x + (x < 12 ? -1 : 1), 16, "J");
-  for (let x = 3; x <= 22; x++) if (x % 5 === 1) P(x, 16, "H"); // the frame's foot between the folds
-  // the near arm over it, the hand under its edge; the other hand on top
-  V(7, 8, 13, k.J); V(8, 8, 13, k.J); V(6, 8, 10, k.J2); H(7, 8, 14, "s"); H(7, 8, 15, "s");
-  P(11, 7, "s"); P(12, 7, "s");
+  const g = grid(LADEN_W, 25), [P, H] = pen(g), k = FOLK[who];
+  stampRows(g, [...folk(who, NF.stand, true).slice(0, 17), ...folk(who, f, true).slice(17)], 0, 5); // only the legs move
+  stampRows(g, covered().slice(0, 23), LADEN_BOARD, 0); // off the ground: its feet end two rows up
+  P(9, 17, k.J);
+  H(9, 11, 15, k.J); H(12, 13, 15, "s"); H(9, 11, 18, k.J); H(12, 13, 18, "s");
   return out(g);
 }
 
@@ -205,19 +202,10 @@ function kid(who, f) {
 }
 const kidFrames = (who) => Array.from({ length: 12 }, (_, f) => kid(who, f));
 
-// The painted boards on two legs: 0-2 shapes and wavy lines (no writing), 3 under a cloth (the preparing days' board).
+// The painted boards on two legs: 0-2 shapes and wavy lines (no writing).
 function board(w, h, f) {
   const g = grid(w, h), [P, H, V] = pen(g), top = 0, bot = h - 6;
   for (const x of [3, w - 4]) V(x, bot, h - 1, "h");
-  if (f === 3) { // a drab cloth draped over it: the foot of the frame and the legs show
-    H(1, w - 2, bot, "H"); H(2, w - 3, bot - 1, "m");
-    for (let y = 0; y <= bot - 3; y++) { const d = y === 0 ? 4 : y === 1 ? 2 : y < 4 ? 1 : 0; H(d, w - 1 - d, y, "j"); }
-    // the hanging edge in folds, and the creases from the top corners
-    for (let x = 0; x < w; x++) V(x, bot - 2, bot - 3 + [0, 1, 2, 1, 0, 0][x % 6], "j");
-    line(g, 4, 2, 2, bot - 3, "J"); line(g, 6, 3, 9, bot - 2, "J"); line(g, w - 5, 2, w - 3, bot - 3, "J"); line(g, w - 8, 4, w - 9, bot - 2, "J");
-    H(5, w - 6, 1, "m");
-    return out(g);
-  }
   for (let y = top; y <= bot; y++) H(0, w - 1, y, y === top || y === bot ? "H" : "m");
   V(0, top, bot, "H"); V(w - 1, top, bot, "H");
   const mid = Math.floor(w / 2);
@@ -234,6 +222,16 @@ function board(w, h, f) {
     for (let x = 4; x <= w - 4; x += 4) { P(x, bot - 6, "O"); P(x + 1, bot - 6, "O"); }
     wave(3, w - 6, bot - 3, "u");
   }
+  return out(g);
+}
+// The board of the preparing hours: flat and upright, a cloth hung straight over it; a bare corner of the frame shows at its foot.
+function covered() {
+  const w = 18, bot = 20, g = grid(w, 25), [P, H, V] = pen(g);
+  for (const x of [3, w - 4]) V(x, bot, 24, "h");
+  for (let y = 0; y <= bot; y++) { H(1, w - 2, y, y === bot ? "H" : "m"); P(1, y, "H"); P(w - 2, y, "H"); }
+  for (let x = 0; x < w; x++) V(x, 0, x < 11 ? 17 + [0, 1, 1, 0][x % 4] : 27 - x, "F");
+  for (const [x, y] of [[3, 17], [7, 17], [11, 15], [14, 12]]) V(x, 4, y, "S");
+  H(1, w - 2, 1, "w");
   return out(g);
 }
 const boardFrames = (w, h) => [0, 1, 2].map((f) => board(w, h, f));
@@ -266,9 +264,10 @@ function house(n) {
   if (f === 1 || f === 2) {
     curtain(8, 23, "z", "M");
     // the shadow on the curtain: somebody bent over the sewing, the cloth across the lap, the needle hand up or down
-    stampRows(g, ["....XXX.....", "...XXXXX....", "...XXXXX....", "....XXXX....", "..XXXXX.....", ".XXXXXXX....", ".XXXXXXXX...", ".XXXXXXXXXXX", "XXXXXXXXXXXX", "XXXXXXXXXXX.", ".XX....XX..."], 10, 14);
-    const hy = f === 1 ? 18 : 20;
-    P(19, hy, "X"); P(20, hy, "X"); P(20, hy - 1, "X"); P(21, hy - 2, "k");
+    stampRows(g, ["...hhh....", ".hhhhhh...", ".hhhhhh...", "...hhhhh..", "...hhhh...", "....hh....", "..hhhhh...", ".hhhhhhh..", ".hhhhhhh..", ".hhhhhhhhh", "hhhhhhhhhhhh"], 9, 14);
+    // the arm from the shoulder: up with the thread drawn long, or down at the cloth
+    for (const [x, y] of f === 1 ? [[17, 20], [18, 19], [19, 18], [20, 17], [20, 16]] : [[17, 21], [18, 21], [19, 21], [20, 21]]) { P(x, y, "h"); P(x, y + 1, "h"); }
+    if (f === 1) V(21, 17, 23, "X");
     return out(g);
   }
   if (f === 7) { curtain(8, 23, "z", "M"); return out(g); }
@@ -279,15 +278,17 @@ function house(n) {
     const hy = f === 3 ? 19 : 21;
     P(19, hy, "s"); P(20, hy - 1, "G"); P(21, hy - 2, "G"); P(12, 21, "s");
   } else if (f === 5) {
-    stampRows(g, ["...wwww...", "..wwwwww..", ".wwkwwkww.", ".wwwwOOOw.", ".wpwkkwpw.", "..wwwwww..", "...tttt...", "..tttttt.."], 11, 16);
-    H(12, 19, 24, "t");
+    stampRows(g, MASKS.box, 11, 14); // the evening's cardboard box, held on with both hands
+    H(10, 21, 23, "t"); H(10, 21, 24, "t");
+    for (const x of [10, 21]) { P(x, 20, "s"); P(x, 21, "s"); P(x, 22, "t"); }
   }
   return out(g);
 }
-// The awning the players act under in rain: a striped canvas on two poles.
+// The awning the players act under in rain: a striped canvas on two poles, high enough for the tall cap.
+const AWNING_H = 34;
 function awning(w) {
-  const g = grid(w, 30), [P, , V] = pen(g), stripe = (x) => (Math.floor(x / 5) % 2 ? "w" : "e");
-  V(1, 6, 29, "h"); V(w - 2, 6, 29, "h");
+  const g = grid(w, AWNING_H), [P, , V] = pen(g), stripe = (x) => (Math.floor(x / 5) % 2 ? "w" : "e");
+  V(1, 6, AWNING_H - 1, "h"); V(w - 2, 6, AWNING_H - 1, "h");
   for (let x = 0; x < w; x++) {
     for (let y = x < 2 || x > w - 3 ? 1 : 0; y <= 4; y++) P(x, y, stripe(x));
     if (x % 5 > 0 && x % 5 < 4) P(x, 5, stripe(x));
@@ -332,12 +333,17 @@ function table(f) {
 }
 // The lamp on the table, in the evening.
 const TABLE_LAMP = [".z.", "zzz", "zzz", ".z.", "kkk", ".k.", "kkk"];
-// The banks of fog the figures come out of: a low wide one along the ground, higher at one end.
+// The banks of fog the figures come out of: low along the ground, higher at one end, every edge ragged.
 function fog(w) {
-  const g = grid(w, 20);
-  const blob = (cx, cy, rx, ry) => { for (let y = 0; y < 20; y++) for (let x = 0; x < w; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) px(g, x, y, "F"); };
-  for (let x = 13, i = 0; x < w - 12; x += 9, i++) blob(x, 17 - (i % 3), 10, 3 + (i % 2));
-  blob(w - 11, 12, 10, 7); blob(w - 21, 9, 9, 8); blob(w - 31, 13, 8, 6);
+  const g = grid(w, 22);
+  const blob = (cx, cy, rx, ry) => {
+    for (let y = 0; y < 22; y++) for (let x = 0; x < w; x++) {
+      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+      if (d <= 0.55 || (d <= 1 && (x + y) % 2)) px(g, x, y, "F");
+    }
+  };
+  for (let x = 11, i = 0; x < w - 14; x += 11, i++) blob(x, 16 - (i % 3) * 2, 10, 4 + (i % 2));
+  blob(w - 12, 13, 11, 8); blob(w - 22, 10, 9, 8); blob(w - 31, 14, 8, 6);
   return out(g);
 }
 // The strange voices (coloured zigzags and waves in a small balloon) and what a neighbour guesses (some face or other).
@@ -370,14 +376,14 @@ const ART = {
   oldNoCap: art(PF.old.nocap),
   ...Object.fromEntries(Object.entries(FF).flatMap(([n, f]) => [[n, art(f)], [`${n}Snow`, snowOf(f)]])),
   ...Object.fromEntries(Object.entries(KF_ALL).flatMap(([n, f]) => [[n, art(f)], [`${n}Snow`, snowOf(f)]])),
-  laden: art(LADEN), ladenSnow: snowOf(LADEN),
+  laden: art(LADEN), ladenSnow: over(snowTop(LADEN, { rel: true, maxRow: 8 })),
   board: art(boardFrames(22, 24)), boardSnow: snowOf(boardFrames(22, 24)), kidboard: art(boardFrames(16, 18)), kidboardSnow: snowOf(boardFrames(16, 18)),
-  covered: art([board(20, 18, 3)]), coveredSnow: snowOf([board(20, 18, 3)]),
+  covered: art([covered()]), coveredSnow: snowOf([covered()]),
   lamp: art([lamp(false), lamp(true)]), lampSnow: snowOf([lamp(false)]),
   house: art(Array.from({ length: 2 * HOUSE_DAY }, (_, f) => house(f))), houseSnow: over(snowTop([house(0)], { maxRow: 10 })),
   awning: art([awning(94)]), awningSmall: art([awning(78)]),
   wall: art([wall()]), table: art([table(0), table(1), table(2)]), tablelamp: art([TABLE_LAMP]),
-  fog: art([fog(88)], { ring: false }),
+  fog: art([fog(88)], { ring: false }), fogSmall: art([fog(42)], { ring: false }),
   say: art(SAY), guess: art(GUESS), cap: art(CAPFLY),
 };
 const sprites = lazyArt(ART);
@@ -404,32 +410,34 @@ function plan(ctx) {
 
 // The stage (pure): how wide each scene is and where everything stands, from the left edge (px; centres).
 // avail: the widest the stage may be. → { W, lamp, house, folk, players, board, ... } with W <= avail, or null
-// (too narrow). open: no house; gust: room kept free right of the last player for the cap to blow into.
+// (too narrow). open: no house (wind, fog, a phone: the stage covers less of its small screen); gust: room kept free right of the last player for the cap to blow into.
 const GUST = 80, REACH = 34, LIFT = 6; // REACH: from a player to the board in both hands; LIFT: how high it is carried
 function layout(scene, avail, wet = false, open = false, gust = false) {
+  const aside = wet ? 10 : 0;
   if (scene === "playing") {
-    // four players and two neighbours, else fewer
+    // four players and two neighbours, else fewer; in rain the neighbours stand clear of the board with their umbrellas
     for (const [n, two] of [[4, true], [3, true], [3, false]]) {
       const first = two ? 150 : 120, last = first + (n - 1) * 34, W = last + (gust ? GUST : 20);
       if (W > avail) continue;
       const house = !wet && !open && !gust && avail >= W + 66 ? W + 34 : null;
       return {
-        W: house != null ? W + 66 : W, lamp: 10, folk: two ? [36, 66] : [36], board: first - 40, players: Array.from({ length: n }, (_, i) => first + i * 34), house,
+        W: house != null ? W + 66 : W, lamp: 10, folk: (two ? [36, 66] : [36]).map((x) => x - aside), board: first - 40, players: Array.from({ length: n }, (_, i) => first + i * 34), house,
         awning: wet ? { x: first - 62, small: n < 4 } : null,
       };
     }
     return null;
   }
-  const L = scene === "children" ? { W: 224, lamp: 10, folk: [36, 66], board: 108, kids: [142, 172, 202], awning: wet ? { x: 68, small: true } : null }
+  const L = scene === "children" ? { W: 224, lamp: 10, folk: [36 - aside, 66 - aside], board: 108, kids: [142, 172, 202], awning: wet ? { x: 68, small: true } : null }
     : scene === "home" ? { W: 180, lamp: 12, walk: [116, 154] }
       : INDOOR.has(scene) ? { W: 184, wall: 36, eaters: [90, 164], table: 127, peg: 82 }
         : { W: 180, house: 36, board: 94, stand: 138, lamp: 170 };
   return L.W <= avail ? L : null;
 }
-const STAGE_H = 66, SINK = 2;
+const SINK = 2, stageH = (P) => (P.awning ? 2 * AWNING_H + 4 : 66);
 
 // ---- the set: one picture of the scene's props
 function setHtml(S, P, L, st) {
+  const STAGE_H = stageH(P);
   const at = (sp, f, cx, o) => frameHtml(sp, f, Math.round(cx - sp.w / 2), STAGE_H - sp.h - (o && o.up || 0), o);
   const snowy = (name, f, cx, o) => at(S[name], f, cx, o) + (P.snow ? at(S[`${name}Snow`], 0, cx) : "");
   let h = "";
@@ -445,16 +453,20 @@ function setHtml(S, P, L, st) {
     const sp = S[L.awning.small ? "awningSmall" : "awning"];
     h += frameHtml(sp, 0, L.awning.x, STAGE_H - sp.h, { cls: "os-awning" });
   }
-  if (P.fog) h += frameHtml(S.fog, 0, L.W - S.fog.w, STAGE_H - S.fog.h, { cls: "os-fog", style: "opacity:.6" });
+  if (P.fog) { // where the walkers come from, clear of the house
+    const sp = L.house != null ? S.fogSmall : S.fog;
+    h += frameHtml(sp, 0, L.W - sp.w, STAGE_H - sp.h, { cls: "os-fog", style: "opacity:.6" });
+  }
   return h;
 }
 // The set stands on one card (kept while the scene does not change); where no card has the room, on the bottom
 // edge of the screen. → { x, y, L, leg, root, redraw() } (root: the set's element; leg: null on the edge), or null.
 function stage(run, S, P, st) {
+  const STAGE_H = stageH(P);
   const mine = (L) => ({ ...L, ...(st.cloth ? { cloth: L.board } : {}) });
   const cards = DECOR.forPass(run.owner);
   const roomy = cards.length >= 2 ? cards.filter((c) => c.room >= STAGE_H - SINK) : [];
-  const fits = (scene, avail) => layout(scene, avail, P.wet, P.windy || P.fog, P.capLost);
+  const fits = (scene, avail) => layout(scene, avail, P.wet, P.windy || P.fog || innerWidth < 500, P.capLost);
   const L = roomy.length ? fits(P.scene, Math.max(...roomy.map((c) => c.width - 12))) : null;
   if (L) {
     const key = [P.scene, L.W, L.house != null, P.awning, P.fog, P.snow, P.lamp, st.cloth].join();
@@ -561,9 +573,12 @@ async function goOff(X, a, to) {
 }
 // A small balloon over a figure: held a while, then gone; never over the keep-clear line.
 function balloon(X, name, a, f, ms = 1100, dx = 0) {
-  const { run, S } = X;
+  const { run, S, P } = X;
   if (!a || !a.el.isConnected || a.x < -500) return;
-  const sp = S[name], x = Math.round(a.x + dx - sp.w / 2), y = Math.round(Math.max(KEEP.y + 2, a.y - a.h - sp.h + (a.h > 44 ? 10 : 2)));
+  // under the awning a grown-up's voice shows above the canvas, a child's below it
+  const sp = S[name], tall = a.h > 44, roof = name === "say" && P.awning;
+  const up = !roof ? a.h + sp.h - (tall ? 10 : 2) : tall ? S.awning.h + sp.h - 6 : S.awning.h - 16;
+  const x = Math.round(a.x + dx - sp.w / 2), y = Math.round(Math.max(KEEP.y + 2, a.y - up));
   const el = frameEl(sp, f, 0, 0, { cls: `os-${name}` });
   run.stage.appendChild(el);
   run.fx(el, [
@@ -620,7 +635,7 @@ async function playing(X) {
   // the masks come off, one after another
   for (const [i, a] of cast.entries()) {
     C.swap(a, S[`${kinds[i]}Bare`]);
-    a.el.querySelectorAll('[data-look="snow"]').forEach((s) => s.remove());
+    a.el.querySelectorAll('[data-look="snow"]').forEach((s) => { s.src = S[`${kinds[i]}BareSnow`].url; });
     C.pose(a, P.hold && a === first ? KF.brace : KF.wide, -1);
     puff(run, a.x, a.y - a.h / 2, { n: 4, spread: 20, colour: "#f6ead0" });
     await $(C.wait(P.hurry ? 200 : 380));
@@ -651,13 +666,13 @@ async function carryOff(X, a, b) {
 // The wind takes the tall paper cap: it tumbles off down the street, slips away again as its wearer bends for it,
 // and he catches it at last and puts it back on. The layout keeps GUST px free for it, right of him.
 async function capChase(X, a) {
-  const { C, S, at } = X, home = a.x, y = at.y, leg = at.leg || { x0: home, x1: home + GUST, y }, tumble = { from: 0, n: 4, ms: 480 };
+  const { C, S, P, at } = X, home = a.x, y = at.y, leg = at.leg || { x0: home, x1: home + GUST, y }, tumble = { from: 0, n: 4, ms: 480 };
   C.swap(a, S.oldNoCap);
   C.pose(a, KF.jump, 1);
   const cap = C.actor(S.cap, "paper-cap");
   C.place(cap, home, y - a.h + cap.h, 1);
   C.pose(cap, tumble);
-  if (!(await C.lob(cap, home + 36, y, 12, { up: 300, down: 450 }))) return false;
+  if (!(await C.lob(cap, home + 36, y, P.awning ? 0 : 12, { up: 300, down: 450 }))) return false;
   C.pose(cap, 1);
   if (!(await C.walk(a, leg, home + 16))) return false;
   C.pose(a, KF.bow, 1);
@@ -736,12 +751,12 @@ async function carrying(X) {
     if (old) await $(C.move(old, [{ opacity: 1 }, { opacity: 0 }], 700));
     L.cloth = null; at.redraw();
   }
-  const a = dressed(X, "laden", "carrier", "ladenSnow", { umbrella: [6, -14], mouth: [6, 14] });
+  const a = dressed(X, "laden", "carrier", "ladenSnow", { mouth: [-12, 24] }); // both hands full: no umbrella until the board stands
   a.speed = P.hurry ? 70 : 42;
-  await $(arrive(X, a, L.board, -1, 1, { far: 60 }));
+  await $(arrive(X, a, L.board + 12, -1, 1, { far: 60 }));
   // set down where it stands, and the carrier straightens up beside it
   const n = neighbour(X, "green", "carrier");
-  C.place(n, at.x + L.board + 26, at.y, -1);
+  C.place(n, at.x + L.board + 30, at.y, -1);
   C.pose(n, NF.stoop, -1);
   a.el.remove();
   L.cloth = L.board; at.redraw();
@@ -869,5 +884,5 @@ defineSeason({
     actor: { name: "the player in the sheet", select: '[data-sf-actor="sheet-player"]' },
     decor: { name: "the village street", id: "osk-set", min: 1 },
   },
-  internals: { ART, OS_PAL, MASKS, KIDS, PLAYERS, KF, NF, HOUSE_DAY, GUST, REACH, DAY_SCENES, AFTER_SCENES, NAMES, sceneOf, plan, layout, sprites },
+  internals: { ART, OS_PAL, MASKS, KIDS, PLAYERS, KF, NF, HOUSE_DAY, GUST, REACH, DAY_SCENES, AFTER_SCENES, NAMES, LADEN_BOARD, sceneOf, plan, layout, stageH, sprites },
 });

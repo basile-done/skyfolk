@@ -64,6 +64,11 @@ describe("the story", () => {
       const p = I.plan(c), want = p.scene === "playing" && (c.family === "storm" || c.condition.startsWith("windy"));
       assert.deepEqual([p.hold, p.capLost], [want, want], `${p.scene} ${c.condition}`);
     }
+    // by name: a windy evening, a cloudy windy one and a storm, at dusk nothing
+    for (const c of [{ condition: "windy" }, { family: "cloudy", condition: "windy-variant" }, { family: "storm", condition: "lightning-rainy" }]) {
+      const p = I.plan(ctx(c)), d = I.plan(ctx({ ...c, phase: "dusk" }));
+      assert.deepEqual([p.hold, p.capLost, d.hold, d.capLost], [true, true, false, false], c.condition);
+    }
     const w = I.plan(ctx({ condition: "windy" }));
     assert.deepEqual([w.hold, w.capLost], [true, true]);
     assert.deepEqual([I.plan(ctx()).hold, I.plan(ctx()).capLost], [false, false]);
@@ -79,8 +84,9 @@ describe("the story", () => {
   });
 });
 
+const widthOf = (n) => (I.ART[n].frames[0][0].length + 2) * 2; // a sprite with its outline, px
+
 describe("where everybody stands", () => {
-  const widthOf = (n) => (I.ART[n].frames[0][0].length + 2) * 2;
   const apart = (list) => { const l = [...list].sort((a, b) => a[0] - b[0]); for (let i = 1; i < l.length; i++) assert.ok(l[i][0] - l[i][1] / 2 >= l[i - 1][0] + l[i - 1][1] / 2 - 4, JSON.stringify(l)); };
   test("the play: neighbours, the board, three or four players, side by side; the house only with room and calm weather", () => {
     for (const avail of [220, 250, 280, 370, 600]) {
@@ -92,6 +98,14 @@ describe("where everybody stands", () => {
     assert.equal(I.layout("playing", 600, false, true).house, null);
     assert.equal(I.layout("playing", 600, true).house, null);
     assert.equal(I.layout("playing", 150), null);
+  });
+  test("rain: the neighbours' umbrellas stand clear of the board", () => {
+    for (const [scene, avail, board] of [["playing", 600, "board"], ["playing", 260, "board"], ["playing", 210, "board"], ["children", 300, "kidboard"]]) {
+      const L = I.layout(scene, avail, true);
+      // the umbrella: 38 px wide, from 4 px into the neighbour's sprite
+      assert.ok(Math.max(...L.folk) - widthOf("red") / 2 + 4 + 38 <= L.board - widthOf(board) / 2 + 4, `${scene} ${avail}`);
+      assert.ok(Math.min(...L.folk) - widthOf("red") / 2 >= 0, `${scene} ${avail}`);
+    }
   });
   test("wind: the same stage with 60 px or more free right of the last player for the cap, no house", () => {
     for (const avail of [268, 300, 340, 600]) for (const wet of [false, true]) {
@@ -145,8 +159,45 @@ describe("the art", () => {
     assert.equal(A.board.frames.length, 3);
     assert.equal(new Set(A.board.frames.map((f) => f.join(""))).size, 3);
     assert.doesNotMatch(A.covered.frames[0].join(""), /[yrue]/);
-    // the carried board covers its bearer from the chin to the knees: only the arm lies over it
-    for (const f of A.laden.frames) assert.doesNotMatch(f.slice(8, 17).map((r) => r.slice(9, 23)).join(""), /[yrue]/);
+    // the carried one, all of it from its near edge on: no paint there, only the bearer's hands
+    for (const f of A.laden.frames) {
+      const ahead = f.map((r) => r.slice(I.LADEN_BOARD)).join("");
+      assert.doesNotMatch(ahead, /[yrue]/);
+      assert.match(ahead, /s/);
+    }
+  });
+  test("the covered board keeps the board's flat shape: upright, square top corners, straight sides, on its legs, the frame's corner bare", () => {
+    const f = A.covered.frames[0], w = f[0].length;
+    assert.ok(f.length > w);
+    for (const r of f.slice(0, 11)) assert.doesNotMatch(r, /\./);
+    assert.match(f[20], /H/);
+    assert.equal(f.at(-1).replace(/\./g, ""), "hh");
+    // carried, it is the same picture off the ground
+    for (const l of A.laden.frames) for (let y = 0; y < 14; y++) assert.equal(l[y].slice(I.LADEN_BOARD), f[y], `${y}`);
+  });
+  test("the awning clears the tall cap in every pose, over all the players, in both sizes", () => {
+    for (const n of ["awning", "awningSmall"]) {
+      const f = A[n].frames[0], w = f[0].length;
+      // the lowest row of the canvas and its scallops, counted from the ground (the poles stand at the two ends)
+      const last = f.findLastIndex((r) => r.slice(3, w - 3).replace(/\./g, ""));
+      const under = f.length - 1 - last;
+      for (const s of [...I.PLAYERS, ...I.PLAYERS.map((x) => `${x}Bare`)]) for (const [i, p] of A[s].frames.entries()) {
+        const top = p.length - p.findIndex((r) => r.replace(/\./g, ""));
+        assert.ok(under >= top + 2, `${n} ${s} ${i}: ${under} ${top}`); // both outlines between them
+      }
+    }
+    for (const [avail, gust] of [[260, false], [600, false], [280, true], [600, true]]) {
+      const L = I.layout("playing", avail, true, true, gust), w = widthOf(L.awning.small ? "awningSmall" : "awning");
+      for (const x of L.players) assert.ok(x - 14 > L.awning.x && x + 14 < L.awning.x + w, `${avail}: ${x}`);
+    }
+    const st = I.stageH(I.plan(ctx({ family: "storm", condition: "lightning-rainy" })));
+    assert.ok(st >= (A.awning.frames[0].length + 2) * 2, "the stage has the awning's height");
+  });
+  test("at the window: the evening's box mask, no bare face", () => {
+    for (const f of [5, I.HOUSE_DAY + 5]) {
+      const rows = A.house.frames[f];
+      I.MASKS.box.forEach((r, y) => [...r].forEach((c, x) => { if (c !== ".") assert.equal(rows[14 + y][11 + x], c); }));
+    }
   });
   test("a player has both hands on the board's edge as he carries or braces it", () => {
     for (const w of I.PLAYERS) for (const n of [w, `${w}Bare`]) for (const i of [I.KF.laden, I.KF.laden + 1, I.KF.brace]) {

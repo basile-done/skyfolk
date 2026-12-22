@@ -149,6 +149,36 @@ describe("Ouwe Sunderklaas", () => {
     assert.deepEqual(r, [false, true]);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "night", rising: false }), timeout: 90000 });
 
+  h.test("a storm: one player holds the board with no umbrella, nobody's head reaches the awning, and the cap is chased", async (p) => {
+    await setUp(p);
+    await until(p, () => __balloons.has("say") && !!__set(".os-awning"), null, 40000);
+    const r = await p.evaluate((names) => {
+      const a = __rect(__seen("box-player")[0]), b = __rect(__seen("board")[0]), roof = __rect(__set(".os-awning"));
+      return {
+        hands: a.left < b.right && a.right > b.right,
+        umbrellas: names.filter((n) => __seen(n).some((x) => x.querySelector('[data-look="umbrella"]'))),
+        tops: names.flatMap((n) => __seen(n).map((x) => __rect(x).top)), canvas: roof.top + 14,
+      };
+    }, PLAYERS);
+    assert.ok(r.hands, "his hands reach the frame");
+    assert.deepEqual(r.umbrellas, []);
+    assert.ok(r.tops.length >= 3 && Math.min(...r.tops) >= r.canvas - 2, JSON.stringify(r));
+    await until(p, () => __seen("paper-cap").length === 1, null, 40000);
+    await until(p, () => __seen("cap-player").length === 1 && !__seen("paper-cap").length, null, 15000);
+    // and the masks come off under it as on any night
+    await sheets(p);
+    await until(p, () => { const a = __seen("cap-player")[0]; return a && a.querySelector("img").src === __spr.oldBare.url; }, null, 20000);
+  }, { mode: "window", cfg: cfg({ condition: "lightning-rainy", phase: "night", rising: false }), timeout: 120000 });
+
+  h.test("the morning in rain: no umbrella while both hands hold the board, one once it stands", async (p) => {
+    await setUp(p);
+    await sheets(p);
+    const laden = () => p.evaluate(() => __seen("carrier").filter((a) => a.querySelector("img").src === __spr.laden.url).map((a) => !!a.querySelector('[data-look="umbrella"]')));
+    await until(p, () => __seen("carrier").some((a) => a.querySelector("img").src === __spr.laden.url), null, 30000);
+    assert.deepEqual(await laden(), [false]);
+    await until(p, () => !!__set(".os-cloth") && __seen("carrier").some((a) => a.querySelector("img").src === __spr.green.url && a.querySelector('[data-look="umbrella"]')), null, 30000);
+  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "morning", rising: true }), timeout: 90000 });
+
   h.test("a phone: the players and the neighbours fit on the screen", async (p) => {
     await setUp(p);
     await until(p, () => __seen("sheet-player").length && __seen("neighbour").length && __balloons.has("say"), null, 40000);
