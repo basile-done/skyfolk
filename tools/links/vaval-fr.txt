@@ -1,0 +1,21 @@
+Sunday afternoon: the giant king on his bearers above dancers and drummers, a few bright onlookers | vaval-fr:day,sunny,afternoon,27,warm
+Sunday dusk: the king again, no glow or lamp | vaval-fr:day,partlycloudy,dusk,26
+Sunday morning: drummers and dancers walk in, no king | vaval-fr:day,sunny,morning,25
+Sunday evening: the band and the dancers | vaval-fr:day,clear-night,night,rising:0,24
+Monday before sunrise: neighbours in pyjamas dance in and wake one more | vaval-fr:day:1,clear-night,night,rising,23
+Monday dawn: the pyjama parade | vaval-fr:day:1,sunny,dawn,rising,22
+Monday morning: a few walk home in pyjamas | vaval-fr:day:1,sunny,morning,26
+Monday afternoon: the small wedding, veil and bouquet, the groom with long hair | vaval-fr:day:1,sunny,afternoon,28
+Tuesday morning: a few in red | vaval-fr:day:2,sunny,morning,26
+Tuesday afternoon: everyone in red, on the street and on the cards | vaval-fr:day:2,sunny,afternoon,28,warm
+Tuesday evening: the red crowd | vaval-fr:day:2,clear-night,night,rising:0,24
+Wednesday morning: mourners in black and white, no king | vaval-fr:day:3,partlycloudy,morning,25
+Wednesday afternoon: the king and behind him black and white | vaval-fr:day:3,sunny,afternoon,27
+Wednesday dusk: the slow walk, the show's last | vaval-fr:day:3,partlycloudy,dusk,25
+Wednesday evening: an empty street, paper scraps | vaval-fr:day:3,clear-night,night,rising:0,23
+Sunday afternoon in rain: umbrellas in free hands, the king still carried | vaval-fr:day,rainy,afternoon,21
+Sunday afternoon in snow: snow on heads and on the king | vaval-fr:day,snowy,afternoon,freezing,-2
+Tuesday afternoon, windy: the crowd in red | vaval-fr:day:2,windy,afternoon,25
+Tuesday afternoon, hot: dark glasses | vaval-fr:day:2,sunny,afternoon,hot,34
+Wednesday afternoon in a storm: the king hurried, no pause | vaval-fr:day:3,lightning-rainy,afternoon,22
+Monday afternoon in fog: the wedding, no glow | vaval-fr:day:1,fog,afternoon,20

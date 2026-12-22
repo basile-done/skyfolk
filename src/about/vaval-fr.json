@@ -1,0 +1,52 @@
+{
+  "id": "vaval-fr",
+  "summary": "Martinique's carnival ends in four \"fat days\", from Dimanche gras to Ash Wednesday. On Sunday the giant carnival king, Vaval, is presented; Monday has pyjama parades before sunrise and burlesque weddings; on Tuesday everyone wears red; on Wednesday people dress in black and white and follow Vaval to the end of his reign. Through it all run the vidés, crowds dancing behind a band on foot.",
+  "days": [
+    {
+      "match": { "part": "day", "day": 0 },
+      "title": "Dimanche gras: Vaval is presented",
+      "phases": { "small": "gather", "dawn": "gather", "morning": "gather", "afternoon": "king", "dusk": "king", "night": "vide" }
+    },
+    {
+      "match": { "part": "day", "day": 1 },
+      "title": "Lundi gras: pyjamas and burlesque weddings",
+      "phases": { "small": "pyjamas", "dawn": "pyjamas", "morning": "home", "afternoon": "wedding", "dusk": "wedding", "night": "wedding" }
+    },
+    {
+      "match": { "part": "day", "day": 2 },
+      "title": "Mardi gras: everyone in red",
+      "phases": { "small": "early", "dawn": "early", "morning": "early", "afternoon": "red", "dusk": "red", "night": "red" }
+    },
+    {
+      "match": { "part": "day", "day": 3 },
+      "title": "Ash Wednesday: in black and white",
+      "phases": { "small": "street", "dawn": "mourners", "morning": "mourners", "afternoon": "farewell", "dusk": "farewell", "night": "street" }
+    }
+  ],
+  "scenes": {
+    "gather": "Drummers and dancers make their way down the street before the king appears. A crowd dancing behind a band on foot is called a vidé, and vidés run through all four days. The sources tell nothing particular of these hours on Sunday, so this quiet start is the show's own.",
+    "king": "Vaval, the carnival king, is carried in above the crowd: a giant figure, with dancers and a band on foot around him. On Dimanche gras, the Sunday, he is presented to the public. His reign lasts until Ash Wednesday.",
+    "vide": "The band walks down the street and the dancers follow it. This is the vidé, a crowd dancing behind a band on foot, which runs through all four days of the carnival. The sources tell nothing particular of Sunday evening.",
+    "pyjamas": "Neighbours dance through the street in their pyjamas behind a drum, and wake one who is still asleep. On Lundi gras the day starts before sunrise: neighbours go through the streets in their pyjamas and wake everyone up.",
+    "home": "A few neighbours, still in their pyjamas, walk quietly home after the early parade. The sources tell of pyjamas before sunrise and of weddings in the afternoon; nothing is told of the morning between them, and this walk home is the show's own.",
+    "wedding": "A small wedding party passes behind a drum: the bride is a man, with veil and bouquet, and the groom is a woman. These burlesque weddings, with the roles turned round, are the custom of Monday afternoon. The veil and bouquet are told by one source.",
+    "early": "A few people dressed in red are already out. Mardi gras, the Tuesday, is the red day of the carnival. The sources do not give an hour for the first of them, so this early start is the show's own.",
+    "red": "Everyone is out in red: dancers follow the band down the street and more people in red stand about. On Mardi gras the carnival-goers wear red and follow the vidé.",
+    "mourners": "A few people in black and white walk slowly. On Ash Wednesday Martinique wears these colours, the colours of mourning, for Vaval. The sources tell of the walk later in the day; this quiet one earlier on is the show's own.",
+    "farewell": "Vaval passes once more and people in black and white follow behind him. On Ash Wednesday, when Lent has begun, they walk with him through the streets to say goodbye, for his reign is ending. The carnival ends that evening, when Vaval is burned.",
+    "street": "The street is empty, with only scraps of black and white paper lying about. Vaval's reign ends at the close of Ash Wednesday. The empty street and the scraps are the show's own quiet ending, not a custom told by the sources."
+  },
+  "weather": {
+    "rain": "In rain the dancers and the onlookers take umbrellas, those with their hands free.",
+    "storm": "In a storm everyone hurries and the street does not stop to dance.",
+    "snow": "In snow there is snow on heads and on the king.",
+    "exceptional": "In exceptional weather everyone hurries through without stopping.",
+    "freezing": "When it is freezing you can see people's breath.",
+    "hot": "When it is hot people wear dark glasses."
+  },
+  "sources": [
+    { "publisher": "Wikipédia (fr)", "title": "Carnaval de Martinique", "url": "https://fr.wikipedia.org/wiki/Carnaval_de_Martinique" },
+    { "publisher": "Lonely Planet France", "title": "Le Carnaval 2026 de la Martinique : programme et dates", "url": "https://www.lonelyplanet.fr/article/le-carnaval-2026-de-la-martinique" },
+    { "publisher": "RCI Martinique", "url": "https://www.rci.fm/martinique/infos/Culture/Le-Mardi-Gras-et-ses-emblematiques-Diables-Rouges" }
+  ]
+}
