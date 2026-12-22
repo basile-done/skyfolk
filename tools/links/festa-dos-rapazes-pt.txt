@@ -1,0 +1,12 @@
+Small hours: two lads by the lit house put their masks on, the piper last | festa-dos-rapazes-pt:day,clear-night,night,rising,cool,5
+Dawn: a leap, then the piper leads out from the house with the bare pole | festa-dos-rapazes-pt:day,sunny,dawn,cold,3
+Morning: the round at a door, a gift for the pole | festa-dos-rapazes-pt:day,sunny,morning,cool,9
+Afternoon: the long leap and the sketch for the neighbours | festa-dos-rapazes-pt:day,sunny,afternoon,cool,11
+Dusk: the party arrives at the embers | festa-dos-rapazes-pt:day,cloudy,dusk,cool,7
+Evening: round the embers, the piper playing | festa-dos-rapazes-pt:day,clear-night,night,cool,5
+Snow: snow on the heads at the door | festa-dos-rapazes-pt:day,snowy,morning,freezing,-4
+Rain: umbrellas for the neighbours, limp rags | festa-dos-rapazes-pt:day,rainy,afternoon,cool,8
+Storm: the neighbour keeps to the doorway, the walled embers | festa-dos-rapazes-pt:day,lightning-rainy,night,mild,12
+Wind: rags stream | festa-dos-rapazes-pt:day,windy,morning,cool,9
+Fog at dusk: lit lamps | festa-dos-rapazes-pt:day,fog,dusk,cool,6
+Heat: a slower walk | festa-dos-rapazes-pt:day,sunny,afternoon,hot,34
