@@ -14,7 +14,7 @@
 //         black and white carry King Vaval, a patched rag doll, and take him off.
 // A Touloulou is covered: hood, half mask, veil and long gloves. Figures stand on one card (the stage) in fixed
 // places; walks use the free side of that card or the other cards.
-// Weather: umbrellas and snow on heads outdoors, dark glasses on bare faces in
+// Weather: umbrellas (at the hand, beside the head) and snow on heads outdoors, dark glasses on bare faces in
 // the heat, pennants by the wind, breath from bare faces in a frost, a lit
 // lamp at dusk, night and fog. The ball, the cake and the dress are indoors.
 
@@ -96,19 +96,25 @@ const MEN = { man: { A: "a", J: "n", L: "M" }, manRed: { A: "a", J: "r", L: "M" 
 const withDrum = (frames) => frames.map((f, i) => stamp(f, ["a.....", ".CCCC.", "rrrrrr", "ryryry", "rrrrrr"].map((r, y) => (y === 0 && i === 4 ? ".....a" : r)), 6, 8));
 const withHorn = (frames) => frames.map((f) => stamp(f, ["...G", "GGGG", "...G"], 8, 3));
 
-// Jé farin, 14 × 28, all white, covered: a tall cone, hood, mask with eye
-// slits, an apron with its flour pocket. 4 a wave, 5 a bow.
+// Jé farin, 14 × 28, all white, the baker: a tall cone hat with a gold band
+// and a brim wider than his head, a round hood, a pale mask with a dot eye,
+// a large cream apron with a flour pocket. 4 the hand raised (a wave; in the
+// rain it holds the umbrella), 5 a bow.
 function jefarin(f) {
   const g = grid(14, 28), bow = f === 5 ? 1 : 0, dx = f === 5 ? 2 : 0;
-  for (let y = 0; y < 8; y++) hl(g, 6 - (y >> 2) + dx, 7 + (y >> 2) + dx, y + bow, y === 7 ? "C" : "n");
-  for (let y = 8; y <= 12; y++) hl(g, 4 + dx, 9 + dx, y + bow, "n");
-  hl(g, 6 + dx, 9 + dx, 9 + bow, "C"); hl(g, 6 + dx, 9 + dx, 10 + bow, "C"); px(g, 7 + dx, 9 + bow, "M"); px(g, 9 + dx, 9 + bow, "M");
+  const H = (x0, x1, y, ch) => hl(g, x0 + dx, x1 + dx, y + bow, ch);
+  [[7, 7], [7, 7], [6, 8], [6, 8], [5, 9], [5, 9]].forEach(([a, b], y) => H(a, b, y, "n")); // the cone
+  H(5, 9, 6, "G"); H(3, 11, 7, "n"); // the band, the brim
+  H(4, 9, 8, "n"); for (const y of [9, 10, 11]) H(4, 10, y, "n"); H(5, 9, 12, "n"); // the hood
+  for (const y of [9, 10, 11]) H(7, 10, y, "C"); // the pale mask
+  H(9, 9, 9, "k"); // the eye
   for (let y = 13 + bow; y <= 21; y++) hl(g, 3, 10, y, "n");
-  for (let y = 15; y <= 21; y++) hl(g, 5, 9, y, "C");
-  hl(g, 6, 8, 18, "a"); px(g, 6, 19, "C"); px(g, 8, 19, "C");
-  if (f === 4) { px(g, 11, 13, "n"); px(g, 12, 12, "n"); px(g, 12, 11, "n"); px(g, 12, 10, "n"); }
+  hl(g, 5, 8, 14, "C"); hl(g, 5, 8, 15, "C"); hl(g, 3, 10, 16, "G"); // the bib and the apron's tie
+  for (let y = 17; y <= 21; y++) hl(g, 4, 9, y, "C");
+  hl(g, 5, 8, 19, "b"); hl(g, 6, 7, 18, "n"); px(g, 4, 17, "n"); px(g, 9, 21, "n"); // the pocket of flour
+  if (f === 4) { px(g, 11, 14, "n"); px(g, 12, 13, "n"); px(g, 12, 12, "n"); px(g, 12, 11, "n"); px(g, 12, 10, "n"); px(g, 12, 9, "C"); px(g, 13, 9, "C"); }
   else { px(g, 11, 14, "n"); px(g, 11, 15, "n"); px(g, 11, 16, "n"); px(g, 11, 17, "C"); }
-  px(g, 2, 14, "n"); px(g, 2, 15, "n"); px(g, 2, 16, "C");
+  px(g, 2, 14, "n"); px(g, 2, 15, "n"); px(g, 2, 16, "n"); px(g, 2, 17, "C");
   const feet = [[4, 8], [5, 7], [4, 8], [5, 7]][f < 4 ? f : 0];
   for (const x of feet) { for (let y = 22; y <= 26; y++) hl(g, x, x + 1, y, "n"); hl(g, x, x + 2, 27, "C"); }
   return out(g);
@@ -180,10 +186,18 @@ function cart(f) {
   const g = grid(26, 16);
   hl(g, 3, 22, 6, "G"); for (let y = 7; y <= 10; y++) hl(g, 2, 23, y, y < 9 ? "P" : "T");
   for (const x of [5, 11, 17]) { hl(g, x, x + 2, 4, "y"); hl(g, x, x + 2, 5, "e"); px(g, x + 1, 3, "r"); }
-  for (const cx of [6, 19]) { for (let y = 11; y <= 15; y++) hl(g, cx - 2, cx + 2, y, "k"); px(g, cx + (f % 2 ? 1 : 0), 13 - (f % 2 ? 1 : 0), "l"); px(g, cx - (f % 2 ? 1 : 0), 13 + (f % 2 ? 1 : 0), "l"); }
+  // the wheels: a spoke through the hub, turned an eighth of a turn a frame
+  const [sx, sy] = [[0, 1], [1, 1], [1, 0], [1, -1]][f % 4];
+  for (const cx of [6, 19]) {
+    hl(g, cx - 1, cx + 1, 11, "k"); for (let y = 12; y <= 14; y++) hl(g, cx - 2, cx + 2, y, "k"); hl(g, cx - 1, cx + 1, 15, "k");
+    px(g, cx, 13, "l"); px(g, cx + sx, 13 - sy, "l"); px(g, cx - sx, 13 + sy, "l");
+  }
   return out(g);
 }
 const CART = sheet(cart);
+// The walk cycle (four frames) is half a turn of the spoke: half the wheel's
+// round (5 art px across, 10 px on screen: about 16 px) a cycle.
+const CART_CYCLE = Math.round((Math.PI * 10 / 2 / 46) * 1000);
 const NOTE = [["...k.", "...kk", "...k.", ".kkk.", "kkkk.", ".kk.."]];
 
 const A = (frames, o = {}) => ({ frames, pal: TL_PAL, ...o });
@@ -255,6 +269,9 @@ function layout(P, st) {
   }
 }
 const STAGE_H = 60;
+// A visit's card: the stage plus room beside it for a Touloulou (40 px) and
+// 12 px, on one side at least wherever the stage slides (8 px insets).
+const VISIT_ROOM = 120;
 const snowOf = (r) => (r.je ? "jeSnow" : r.kid ? "kidSnow" : "manSnow");
 // The stage as a decoration: the props, then the figures not taken up by a
 // scene (data.away), in the weather's look (indoors: none).
@@ -267,19 +284,24 @@ function drawStage(box, S, ctx) {
     if (p.lamp && lampsLit(ctx)) html += steadyGlowHtml(36, (flip ? W - p.lx : p.lx), STAGE_H - sp.h + 8, { opacity: 0.55, attrs: "data-lamp-glow" });
     html += frameHtml(sp, f, x(p.lx, sp.w), STAGE_H - (p.floor ? 4 : sp.h), { flip, attrs: `data-prop="${p.sp}"` });
   }
+  const wet = look.acc === "umbrella", rest = (r) => (r.je && wet ? ACT : STAND);
   for (const r of L.res) {
     if (d.away[r.key]) continue;
     const sp = S[r.sp], left = x(r.lx, sp.w), mirrored = (r.d < 0) !== flip;
-    html += frameHtml(sp, STAND, left, STAGE_H - sp.h, { flip: mirrored, attrs: `data-res="${r.key}"` });
+    html += frameHtml(sp, rest(r), left, STAGE_H - sp.h, { flip: mirrored, attrs: `data-res="${r.key}"` });
   }
   box.el.innerHTML = html;
   for (const r of L.res) {
     const win = box.el.querySelector(`[data-res="${r.key}"] > div`);
     if (!win) continue;
-    const sp = S[r.sp], left = x(r.lx, sp.w), add = (s) => win.insertAdjacentHTML("beforeend", imgHtml(s, 0, 0, { style: `transform:translateX(${-STAND * s.w}px)` }));
+    const sp = S[r.sp], left = x(r.lx, sp.w), add = (s) => win.insertAdjacentHTML("beforeend", imgHtml(s, 0, 0, { style: `transform:translateX(${-rest(r) * s.w}px)` }));
     if (look.acc === "snow") add(S[snowOf(r)]);
     if (look.acc === "shades" && !r.je && !r.kid) add(S.manShades);
-    if (look.acc === "umbrella" && r.je) box.el.insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, left - 2, STAGE_H - sp.h - 22, { attrs: 'data-res-umbrella=""' }));
+    const u = wet && (r.je || r.kid) && umbOf(r.sp);
+    if (u) { // Jé farin and the child under umbrellas, as when they act
+      const um = sharedArt().umbrella, mirrored = (r.d < 0) !== flip;
+      box.el.insertAdjacentHTML("beforeend", imgHtml(um, mirrored ? left + sp.w - u[0] - um.w : left + u[0], STAGE_H - sp.h + u[1], { attrs: 'data-res-umbrella=""' }));
+    }
   }
 }
 // The stage of this sequence: kept while its scene and its look hold,
@@ -300,7 +322,9 @@ async function stageFor(X) {
   if (old) await DECOR.retire(old);
   W.stage = null;
   const wet = !indoor && LOOKS.of(ctx).acc === "umbrella" && P.stage === "jefarin";
-  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= STAGE_H + (wet ? 22 : 0) && c.width >= L.W + 24);
+  // a visit walks beside the stage: a card with room for her on one side
+  const visit = P.now === "arrive" || P.now === "home" || P.now === "band";
+  const cards = DECOR.forPass(run.owner).filter((c) => c.room >= STAGE_H + (wet ? 22 : 0) && c.width >= L.W + (visit ? VISIT_ROOM : 24));
   const c = cards.length && pickCard(cards, L.W, { room: STAGE_H, rnd: () => 0 });
   if (!c) return { d: null, L };
   const d = run.decorate({
@@ -331,21 +355,37 @@ function place(d, L, at = 0) {
   return { box: null, M: 1, y: innerHeight - 2, sx: (lx) => x0 + lx };
 }
 // A scene on the stage: castPass with one leg under the stage (tied), or at
-// the bottom edge (fixed). script(C, at, leg): at.take(key) gives a figure
-// standing there as an actor (the decoration's picture goes).
+// the bottom edge (fixed). script(C, at, leg): at.take(key, look, f) gives a
+// figure standing there as an actor (the decoration's picture goes), in frame
+// f (STAND). Without cards the stage's things (the table, the dress on its
+// stand, the curtain, the lamp, the pennants, the floor) stand along the
+// bottom edge as pictures of their own at their places; at.frame(sp, f) sets
+// a thing's frame on the stage or there.
 async function onStage(X, script, o = {}) {
-  const { run } = X, { d, L } = await stageFor(X);
+  const { run, S } = X, { d, L } = await stageFor(X);
   const P0 = place(d, L, o.at);
   const card = P0.box && P0.box.card;
   const leg = card ? { c: card, x0: card.l + 8, x1: card.r - 8, y: P0.y } : null;
   const taken = [];
   try {
     return await castPass(run, { legs: leg ? [leg] : null, stand: STAND, speed: X.speed, cycle: X.cycle }, async (C) => {
-      const at = { ...P0, L, C, leg, d };
-      at.take = (key, look) => {
+      const at = { ...P0, L, C, leg, d }, things = {};
+      if (!at.box) for (const p of L.props) {
+        const lit = p.lamp && lampsLit(X.ctx), t = C.actor(S[p.sp], p.sp, { dress: (el) => { if (lit) el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(36, S[p.sp].w / 2, 8, { opacity: 0.55, attrs: "data-lamp-glow" })); } });
+        C.place(t, at.sx(p.lx), at.y, 1);
+        C.pose(t, p.wind ? X.P.wind : p.key === "dress" ? (X.st.ribbon ? 1 : 0) : p.f || 0, 1);
+        things[p.sp] = t;
+      }
+      at.frame = (sp, f) => {
+        if (!at.box) { if (things[sp]) C.pose(things[sp], f, 1); return; }
+        if (sp === "dress") d.data.dressF = f;
+        else for (const lay of [L, d.data.lay]) { const p = lay.props.find((q) => q.sp === sp); if (p) p.f = f; }
+        DECOR.redraw(d);
+      };
+      at.take = (key, look, f = STAND) => {
         const r = L.res.find((q) => q.key === key), a = figure(X, C, r.sp, { name: nameOf(r), look: look || (X.P.indoor ? X.inLook : X.look) });
         C.place(a, at.sx(r.lx), at.y, r.d * at.M);
-        C.pose(a, STAND, r.d * at.M);
+        C.pose(a, f, r.d * at.M);
         if (at.box) { taken.push(key); d.data.away[key] = true; DECOR.redraw(d); }
         return a;
       };
@@ -361,16 +401,28 @@ const nameOf = (r) => (r.je ? "jefarin" : r.kid ? "child" : r.key);
 
 // ---- the figures
 const speeds = (look, v) => { const k = look.hurry ? LOOKS.HURRY : 1; return { speed: v * k, cycle: 480 / k }; };
+// Where the shared umbrella goes on a figure, [x, y] in px from its top left
+// (one art px is 2 px; both pictures have the same 1 px ring): its shaft
+// (the umbrella's column 8) runs down beside the head, never over it, and
+// ends at the front hand. The Touloulou: column 15, ending by her glove and
+// bag (13–14, rows 13–15); Jé farin: column 13, ending in the hand he raises
+// (frame 4), the canopy above his cone; a child: column 9, ending by the
+// front hand (8, 7); a grown-up: column 1, by the hand at 2, 11. Musicians
+// and Vaval's bearers have their hands full: none.
+const UMB = { lady: [14, -6], jefarin: [10, -16], kid: [2, -20], adult: [-14, -14] };
+const umbOf = (kind) => (kind.startsWith("drum") || kind.startsWith("horn") || kind.startsWith("vaval") || kind === "cart" ? null
+  : kind.startsWith("lady") ? UMB.lady : kind === "jefarin" ? UMB.jefarin : kind === "k0" || kind === "k1" ? UMB.kid : UMB.adult);
 // One actor in the weather's look. kind: a sprite name; o.name, o.look.
 function figure(X, C, kind, o = {}) {
   const { run, S } = X, sp = S[kind], look = o.look || X.look, covered = kind.startsWith("lady") || kind === "jefarin" || kind.startsWith("vaval");
-  const kid = kind === "k0" || kind === "k1", cart = kind === "cart", musician = kind.startsWith("drum") || kind.startsWith("horn");
+  const kid = kind === "k0" || kind === "k1", cart = kind === "cart";
   const snow = kind.startsWith("lady") ? "ladySnow" : kind === "jefarin" ? "jeSnow" : kind.startsWith("vaval") ? "vavalSnow" : kid ? "kidSnow" : "manSnow";
   return C.actor(sp, o.name || kind, {
+    ...(cart ? { cycle: CART_CYCLE / (look.hurry ? LOOKS.HURRY : 1) } : {}),
     dress: (el) => {
       if (cart) return;
       LOOKS.dress(run, el, look, {
-        umbrella: musician || kind.startsWith("vaval") ? null : kind.startsWith("lady") ? [4, -20] : kind === "jefarin" ? [-2, -22] : kid ? [-12, -16] : [-8, -14],
+        umbrella: umbOf(kind),
         strips: { snow: S[snow], shades: covered || kid ? null : S.manShades },
         glow: 60, mouth: covered || kid ? null : [4, 10],
       });
@@ -427,13 +479,12 @@ async function cakeScene(X) {
   const { run, S, D } = X;
   return onStage(X, async (C, at) => {
     const { sx, y, M } = at, host = at.take("host", X.inLook);
-    if (!at.box) wearFrame(host.el, S.table, -30, 34, "table");
     const g = figure(X, C, "guest2", { name: "guest", look: X.inLook });
     C.place(g, sx(116), y, -M);
     C.pose(g, STAND, -M);
     await $(C.move(g.el, [{ ...C.at(g, g.x, y), opacity: 0 }, { ...C.at(g, g.x, y), opacity: 1 }], 700));
     await $(C.hold([[host, [ACT, STAND]]], 1500, 350));
-    if (at.box) { at.L.props[0].f = 1; at.d.data.lay.props[0].f = 1; DECOR.redraw(at.d); }
+    at.frame("table", 1);
     diaryMark(D, "cake"); // the slice is cut where it can be seen
     const slice = wearFrame(g.el, S.slice, 20, 22, "slice");
     C.pose(g, ACT, -M);
@@ -454,13 +505,12 @@ async function dressScene(X) {
   const { run, D } = X;
   return onStage(X, async (C, at) => {
     const { M, sx, y } = at, s = at.take("seam", X.inLook);
-    if (!at.box) wearFrame(s.el, X.S.dress, -34, -4, "dress");
     for (let i = 0; i < 6; i++) {
       C.pose(s, i % 2 ? STAND : ACT, -M);
       if (i % 2) puff(run, sx(52), y - 34, { n: 1, spread: 4, colour: TL_PAL.G, ms: 500 });
       await $(C.wait(550));
     }
-    const set = (f) => { if (at.box) { at.d.data.dressF = f; DECOR.redraw(at.d); } };
+    const set = (f) => at.frame("dress", f);
     set(1);
     diaryMark(D, "ribbon");
     await $(C.wait(900));
@@ -486,10 +536,8 @@ async function visitScene(X) {
     if (box) {
       const c = box.card, left = box.x - c.l, right = c.r - (box.x + box.w);
       side = right >= left ? 1 : -1; // the side of the stage with the most card
-      near = side > 0 ? box.x + box.w + half : box.x - half;
-      far = side > 0 ? c.r - half : c.l + half;
-      if ((side > 0 ? right : left) < a.w + 12) far = near;
-      if (side > 0) near = Math.min(near, c.r - half); else near = Math.max(near, c.l + half);
+      near = side > 0 ? box.x + box.w + half : box.x - half; // always beside the stage, never in it
+      far = side > 0 ? Math.max(near, c.r - half) : Math.min(near, c.l + half);
     } else {
       side = 1;
       near = at.sx(at.L.W) + half;
@@ -532,21 +580,23 @@ async function visitScene(X) {
   });
 }
 
-// ---- Jé farin and the children: they hop beside him and never touch him
+// ---- Jé farin and the children: they hop beside him and never touch him.
+// In the rain he keeps his hand raised, holding his umbrella (no wave, no bow).
 async function jefarinScene(X) {
   return onStage(X, async (C, at) => {
-    const { sx, y, M } = at, je = at.take("je"), k0 = at.take("kid0"), k1 = figure(X, C, "k1", { name: "child" });
+    const wet = X.look.acc === "umbrella";
+    const { sx, y, M } = at, je = at.take("je", null, wet ? ACT : STAND), k0 = at.take("kid0"), k1 = figure(X, C, "k1", { name: "child" });
     C.place(k1, sx(112), y, -M);
     C.pose(k1, STAND, -M);
     await $(C.move(k1.el, [{ ...C.at(k1, k1.x, y), opacity: 0 }, { ...C.at(k1, k1.x, y), opacity: 1 }], 600));
     for (let i = 0; i < 5; i++) {
-      C.pose(je, i % 2 ? STAND : ACT, M);
+      C.pose(je, i % 2 && !wet ? STAND : ACT, M);
       C.pose(k0, i % 2 ? STAND : ACT, M);
       C.pose(k1, i % 2 ? ACT : STAND, -M);
       bob(X.run, i % 2 ? k1 : k0, [0, -10, 0], 600);
       await $(C.wait(1000));
     }
-    C.pose(je, SPECIAL, M);
+    C.pose(je, wet ? ACT : SPECIAL, M);
     C.pose(k0, STAND, M);
     C.pose(k1, STAND, -M);
     await $(C.wait(1500));
@@ -590,7 +640,8 @@ async function walkScene(X) {
     const stops = [{ leg: k, x: legs ? onLeg(L, (L.x0 + L.x1) / 2 + legDir(L) * 30) : innerWidth / 2, action: async () => {
       const dir = legDir(L);
       if (P.now === "vaval") return C.wait(2500);
-      for (const f of [SPECIAL, STAND]) if (!(await C.hold(M.filter((m) => m.a.el.dataset.sfActor !== "float").map((m) => [m.a, f, dir]), 900))) return false;
+      // the Touloulous turn; the horn player keeps his horn up and stands
+      for (const f of [SPECIAL, STAND]) if (!(await C.hold(M.filter((m) => m.a.el.dataset.sfActor !== "float").map((m) => [m.a, m.a.el.dataset.sfActor === "horn" ? STAND : f, dir]), 900))) return false;
       return true;
     } }];
     if (kinds.some((q) => q.name === "horn")) (async () => { while (!C.done && !C.halted && !run.dead) { notes(X, M.filter((m, i) => kinds[i].name === "horn").map((m) => m.a)); if (!(await run.sleep(900))) return; } })();
@@ -627,5 +678,5 @@ defineSeason({
     actor: { name: "a Touloulou", select: '[data-sf-actor="touloulou"]' },
     decor: { name: "the stage", id: "tl-stage", min: 1 },
   },
-  internals: { ART, TL_PAL, SCENES, LADY, JE, VAVAL, DRESS, WALK, ACT, SPECIAL, STAND, HOLD, sprites, plan, sceneOf, rowOf, layout, walkersOf },
+  internals: { ART, TL_PAL, SCENES, LADY, JE, VAVAL, DRESS, UMB, umbOf, WALK, ACT, SPECIAL, STAND, HOLD, sprites, plan, sceneOf, rowOf, layout, walkersOf },
 });
