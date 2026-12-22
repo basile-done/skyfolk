@@ -1,0 +1,13 @@
+# Pioneer Day
+small hours: two adults pull the cart to the bare float with a lantern | pioneer-day-us:day,clear-night,night,rising:1
+dawn: the float with pennants, the family with the child comes to it | pioneer-day-us:day,sunny,dawn,rising:1
+morning: the procession, family first | pioneer-day-us:day,sunny,morning
+afternoon: the arena rider, the family stops and waves | pioneer-day-us:day,sunny,afternoon
+dusk: the family pulls in beside the table, small blooms | pioneer-day-us:day,partlycloudy,dusk
+evening: table, lamp and four blooms | pioneer-day-us:day,clear-night,night,rising:0
+morning in snow | pioneer-day-us:day,snowy,morning,freezing,-6
+morning in rain, umbrellas | pioneer-day-us:day,rainy,morning
+morning windy and hot | pioneer-day-us:day,windy,morning,hot,34
+evening in rain: umbrella over the table | pioneer-day-us:day,rainy,night,rising:0
+evening in fog: soft glows | pioneer-day-us:day,fog,night,rising:0
+dusk in a storm: no blooms | pioneer-day-us:day,lightning-rainy,dusk
