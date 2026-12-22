@@ -15,33 +15,44 @@
     {
       "match": { "part": "day" },
       "title": "Meierblis: the fire",
-      "phases": { "small": "quiet", "dawn": "look", "morning": "look", "afternoon": "huts", "dusk": ["lighting", "round"], "night": ["lighting", "round"] }
+      "phases": { "small": "quiet", "dawn": "look", "morning": "look", "afternoon": "huts", "dusk": ["lighting", "round"], "night": ["lighting", "round"] },
+      "weather": {
+        "rain": "In rain umbrellas go up. The lighting takes two tries, and the stack falls in and burns lower, with only a few flames.",
+        "storm": "In a storm the children build nothing and the stack is left unlit: two people stand by it and go home. A fire already burning sinks to embers.",
+        "exceptional": "In exceptional weather nothing is built or lit: two people stand by the stack and go home. A fire already burning sinks to embers.",
+        "snow": "In snow the unlit stack is capped white and snow settles on heads; the lighting goes ahead.",
+        "fog": "In fog the fire's glow spreads into a wide, soft disc.",
+        "clear": "On a fine, mild evening one more islander comes to the fire, where the card has room.",
+        "partly": "On a fine, mild evening one more islander comes to the fire, where the card has room.",
+        "hot": "In the heat people wear sunglasses by day; round the fire they sweat, and the grown-ups stand a little further back.",
+        "freezing": "When it is freezing breath shows, and in the evening hands go out to the fire."
+      }
     }
   ],
   "scenes": {
     "quiet": "Before dawn the stack stands dark in its field on a card. One islander comes to look up at it and goes again. A quiet moment of the show's own.",
-    "carry": "One islander brings a bundle of prunings and another a pallet; both loads go up onto the stack, which grows a step higher. Islanders build the stacks through April from clean waste wood and prunings.",
-    "trailer": "A car trailer heaped with prunings is brought to the stack and tipped, and the load goes up onto the top. The stack now stands at its full height, several times as tall as the person beside it. The day given to this load is the show's own.",
+    "carry": "One islander brings a bundle of prunings and another a pallet; both loads go up onto the stack, which grows a step at a time until only the last load is missing. Islanders build the stacks through April from clean waste wood and prunings. That they do so on just these two days is the show's own.",
+    "trailer": "An islander brings a car trailer heaped with prunings and tips it, and the load goes up onto the top. The stack now stands at its full height, about three times that of a grown-up. One source tells of a last load tipped from a trailer on the afternoon of 30 April itself; bringing it a day early, and pulling the trailer by hand, are the show's own.",
     "look": "An islander and a child stop to look up at the stack, the child points and they go home. The visit is the show's own.",
-    "huts": "In the afternoon two children carry wood beside the stack and build a small hut of branches with a tower. It is gone when the evening comes and their own small fire is lit there.",
-    "lighting": "Towards nightfall an islander kneels at the foot of the stack, walks well back, and only then does it catch, slowly, into a steady blaze. A grown-up and a child stand by at a distance. The name Meierblis is probably from mei, May, and blis, an old word for fire. In a storm or strong wind the stack stays dark.",
-    "round": "Islanders in coats stand and sit round the fire and talk, while children keep a small fire of their own at a safe distance and toss potatoes into it. People gather round the fires to talk and eat until late, and children tend small fires of their own. After a while the big stack has burned down to a red heap, the show's own end to the evening."
+    "huts": "In the afternoon two children carry wood beside the stack and build a small hut of branches with a tower. This is a custom of the day: children take wood from the stack and build huts and towers with it. By evening the hut has made way for a small fire of their own.",
+    "lighting": "Towards nightfall an islander kneels at the foot of the stack, walks well back, and only then does it catch, slowly, into a steady blaze. A grown-up and a child stand by. The name is probably from mei, May, and blis, an old word for fire. In dangerous weather, above all drought, the fires are called off. A card cannot tell a drought, so here the stack stays dark in a storm or strong wind: the show's own rule.",
+    "round": "Islanders in coats stand and sit round the fire and talk; people come to meet and talk, and stay late. Beside it burns a small fire of the children's own, as is the custom, and now and then a child tosses a potato into it: potatoes are roasted in the fires. After some two hours of the dark the big stack sinks to a red heap, the show's own end to the evening."
   },
   "weather": {
-    "rain": "In rain umbrellas go up, the lighting takes two tries and the fire burns lower.",
-    "storm": "In a storm the stack is left unlit: two people stand by it, look up and go home.",
-    "exceptional": "In exceptional weather the stack is left unlit and everyone goes home.",
-    "snow": "In snow the unlit stack is capped white and snow settles on heads.",
-    "fog": "In fog the fire's glow spreads into a soft disc.",
-    "clear": "On a fine, mild evening one more islander comes to the fire.",
-    "partly": "On a fine, mild evening one more islander comes to the fire.",
-    "hot": "On a hot evening everyone stands further from the fire and sweats.",
-    "freezing": "When it is freezing breath shows and hands go out to the fire."
+    "rain": "In rain those who come to look bring umbrellas; the ones who carry wood have their hands full.",
+    "storm": "In a storm nobody brings wood by day: two people stand by the stack and go home.",
+    "exceptional": "In exceptional weather nobody brings wood by day: two people stand by the stack and go home.",
+    "snow": "In snow the stack is capped white and snow settles on heads.",
+    "fog": "In fog everyone out of doors carries a soft glow.",
+    "hot": "In the heat people wear sunglasses by day and sweat in the evening.",
+    "freezing": "When it is freezing breath shows."
   },
   "sources": [
     { "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland", "title": "Meierblis op Texel", "url": "https://www.immaterieelerfgoed.nl/nl/meierblis" },
     { "publisher": "Gemeente Texel", "title": "Meierblis", "url": "https://www.texel.nl/direct-regelen/toerisme-en-recreeren/recreeren/meierblis/" },
     { "publisher": "NH Nieuws", "title": "Texelse meierblissen populairder dan ooit", "url": "https://www.nhnieuws.nl/nieuws/335395/texelse-meierblissen-populairder-dan-ooit-volksfeest-gaat-tot-in-de-late-uurtjes-door" },
-    { "publisher": "NH Nieuws", "title": "Texelse vreugdevuren op losse schroeven door natuurbrandrisico", "url": "https://www.nhnieuws.nl/nieuws/359151/texelse-vreugdevuren-volgende-week-op-losse-schroeven-door-natuurbrandrisico" }
+    { "publisher": "NH Nieuws", "title": "Texelse vreugdevuren op losse schroeven door natuurbrandrisico", "url": "https://www.nhnieuws.nl/nieuws/359151/texelse-vreugdevuren-volgende-week-op-losse-schroeven-door-natuurbrandrisico" },
+    { "publisher": "NH Nieuws", "title": "Opa Jan en kleinzoon Jan steken vanavond traditioneel vreugdevuur aan", "url": "https://www.nhnieuws.nl/nieuws/348135/opa-jan-en-kleinzoon-jan-steken-vanavond-traditioneel-vreugdevuur-aan" },
+    { "publisher": "NH Nieuws", "title": "Texelse meierblissen trekken veel publiek", "url": "https://www.nhnieuws.nl/nieuws/318253/texelse-meierblissen-trekken-veel-publiek-wordt-steeds-moeilijker-om-het-door-te-laten-gaan" }
   ]
 }
