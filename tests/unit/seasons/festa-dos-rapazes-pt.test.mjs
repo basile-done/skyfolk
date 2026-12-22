@@ -46,6 +46,11 @@ describe("Festa dos Rapazes plan", () => {
     assert.equal(I.plan(ctx("morning", true), { gifts: 2 }).gifts, 2);
     assert.equal(I.plan(ctx("morning", true), { gifts: 9 }).gifts, 3);
   });
+  test("the masks: bare until the date has seen them go on, then on for the rest of the date", () => {
+    const small = ctx("night", true);
+    assert.deepEqual([{}, { masks: 1 }, { masks: 2 }, { masks: 5 }].map((st) => I.plan(small, st).masks), [0, 1, 2, 2]);
+    for (const [p, r] of CELLS.slice(1)) assert.equal(I.plan(ctx(p, r), {}).masks, 2);
+  });
   test("weather: wet rags and low embers in rain, neighbours indoors in a storm, frost only when cold and dry", () => {
     const at = (f, band) => I.plan(ctx("dusk", false, f, band), {});
     assert.equal(at("rain", "mild").sheet, "Wet");
@@ -93,7 +98,32 @@ describe("Festa dos Rapazes places", () => {
   });
 });
 
+describe("Festa dos Rapazes ways off", () => {
+  const W = 1280;
+  test("a leap card beside the stage card leaves by the edge away from it", () => {
+    assert.deepEqual(I.waysOff(448, 832, [{ l: 32, r: 416 }], W), [1]);
+    assert.deepEqual(I.waysOff(32, 416, [{ l: 448, r: 832 }], W), [-1]);
+  });
+  test("no way off over a stage card, nor from a card above or under one", () => {
+    assert.deepEqual(I.waysOff(448, 832, [{ l: 32, r: 416 }, { l: 864, r: 1248 }], W), []);
+    assert.deepEqual(I.waysOff(32, 416, [{ l: 200, r: 500 }], W), []);
+  });
+  test("with no stage card in the way, the nearer edge first", () => {
+    assert.deepEqual(I.waysOff(900, 1200, [], W), [1, -1]);
+    assert.deepEqual(I.waysOff(40, 340, [], W), [-1, 1]);
+  });
+});
+
 describe("Festa dos Rapazes sprites", () => {
+  test("opening the door changes the door only: the window and the lamp keep their light", () => {
+    const H = I.ART.house.frames, light = (f) => [13, 14, 15, 16, 17, 18, 19].map((y) => H[f][y].slice(2, 8) + H[f][y].slice(20, 23)).join("|");
+    for (const [f, i] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
+      const o = I.openF(f, i);
+      assert.equal(light(o), light(f), `frame ${f} opens as ${o}`);
+      assert.notEqual(H[o].join(""), H[f].join(""), "the door opens");
+    }
+    assert.notEqual(light(0), light(1));
+  });
   const size = (f) => `${f[0].length}x${f.length}`;
   test("every sheet's frames are one size, and each figure has the frames it is posed in", () => {
     for (const [name, a] of Object.entries(I.ART)) assert.equal(new Set(a.frames.map(size)).size, 1, name);
