@@ -20,8 +20,10 @@
     "storm": "A darker window with slanting rain; nothing flashes.",
     "snow": "Snow falls past the window and lies on the sill.",
     "fog": "The window pane turns milky.",
-    "freezing": "Frost grows in the corners of the window.",
-    "hot": "The window stands open and everyone but Lucia feels the warmth."
+    "freezing": "Frost lies in the corners of the window.",
+    "cold": "Frost lies in the corners of the window.",
+    "warm": "The window stands open.",
+    "hot": "The window stands open, and small drops of sweat show on every brow but Lucia's."
   },
   "sources": [
     { "publisher": "Minnesota Public Radio News", "title": "Minnesota Now and Then: Santa Lucia", "url": "https://www.mprnews.org/episode/2024/12/11/minnesota-now-and-then-santa-lucia" },

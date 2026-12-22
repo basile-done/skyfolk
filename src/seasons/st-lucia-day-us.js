@@ -219,11 +219,14 @@ const COMPANY = { 3: ["lucia", "star", "carrier"], 4: ["lucia", "att", "star", "
 const company = (n) => COMPANY[n] || [];
 // The tray round for n figures when k buns are already taken: it starts with
 // the carrier at the back, who takes the first, and goes forward from hand
-// to hand to Lucia, who takes the last. → { held: who holds one from the
-// start, takes: who takes one in this round, in order, tray: buns on it }.
+// to hand to Lucia, who takes the last. A round cut off midway goes on from
+// its count; a finished one is finished, and the next entrance brings a new
+// round with a full tray. → { held: who holds one from the start, takes: who
+// takes one in this round, in order, tray: buns on it }.
 function round(n, k) {
   const order = Array.from({ length: n }, (_, j) => n - 1 - j);
-  k = Math.max(0, Math.min(n, k));
+  k = Math.max(0, Math.floor(+k) || 0);
+  if (k >= n) k = 0;
   return { held: order.slice(0, k), takes: order.slice(k), tray: n - k };
 }
 // Where each figure holds a bun (sprite px), and the height of the tray's

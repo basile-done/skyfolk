@@ -61,20 +61,25 @@ describe("the story", () => {
   test("a morning that goes on from the buns already taken hands out no bun twice, and in the end everyone holds one", () => {
     for (const n of [3, 4, 5]) {
       // a round halted after each bun, each next morning planned from the date's count
-      let held = new Set(), k = 0;
-      for (;;) {
+      const held = new Set();
+      for (let k = 0; k < n; k++) {
         const R = I.round(n, I.plan(ctx({ phase: "morning" }), { served: k }).served);
         assert.deepEqual([...R.held].sort(), [...held].sort(), `${n} ${k}: the ones who took a bun hold it`);
         assert.equal(R.tray, n - k, `${n} ${k}: the tray holds the rest`);
         assert.equal(R.held.length + R.takes.length, n);
         for (const i of R.takes) assert.ok(!held.has(i), `${n} ${k}: ${i} takes a second bun`);
-        if (!R.takes.length) break;
         held.add(R.takes[0]);
-        k++;
       }
       assert.equal(held.size, n, "everyone, the carrier too");
-      assert.equal(I.round(n, I.plan(ctx({ phase: "morning" }), { served: true }).served).tray, 0);
       assert.deepEqual(I.round(n, 0).takes, Array.from({ length: n }, (_, j) => n - 1 - j), "from the carrier at the back to Lucia");
+    }
+  });
+  test("after a full round the next morning has a full tray, whatever the company's size", () => {
+    for (const n of [3, 4, 5]) {
+      for (const served of [true, n, 5]) {
+        const R = I.round(n, I.plan(ctx({ phase: "morning" }), { served }).served);
+        assert.deepEqual([R.tray, R.held.length, R.takes.length], [n, 0, n], `${n} ${served}`);
+      }
     }
   });
   test("every weather and band has a plan with a pane in the sheet; the window carries the weather", () => {

@@ -28,6 +28,11 @@ const install = (p) => p.evaluate(() => {
     return { b: [b.left, b.right], f: f.map((a) => ({ name: a.name, l: a.r.left, r: a.r.right, moving: a.el.getAnimations().length > 0 })) };
   };
 });
+// How many the sequence brings: all are made at once, so wait until there are three or more.
+const cast = async (p) => (await until(p, () => {
+  const n = document.querySelectorAll("#skyfolk-show [data-sf-actor]").length;
+  return n >= 3 && n;
+}, null, 5000)).jsonValue();
 // Everyone at rest beside the room: nobody on another, nobody on the room.
 async function assertStanding(p, count) {
   const v = await (await until(p, (n) => {
@@ -45,7 +50,7 @@ describe("St. Lucia Day", () => {
     await install(p);
     await until(p, () => __who("lucia").length === 1, null, 20000);
     assert.equal(await p.evaluate(() => __who().length), 1, "Lucia first out");
-    await assertStanding(p, await p.evaluate(() => new Promise((ok) => setTimeout(() => ok(document.querySelectorAll("#skyfolk-show [data-sf-actor]").length), 200))));
+    await assertStanding(p, await cast(p));
     assert.equal(await p.evaluate(() => !!__who("lucia")[0].el.querySelector('[data-look="halo"]')), true);
     await until(p, () => document.querySelectorAll("#skyfolk-show .sl-note").length > 0, null, 15000);
   }, { mode: "window", cfg: cfg(DAWN), timeout: 120000 });
@@ -59,7 +64,10 @@ describe("St. Lucia Day", () => {
       return all.length > 2 && all.every((a) => a.querySelectorAll('[data-look="bun"]').length === 1)
         && !document.querySelector('#skyfolk-show [data-look="tray"]');
     }, null, 45000);
-  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), timeout: 120000 });
+    // the round was finished: the next entrance brings a full tray again, nobody holding a bun yet
+    await until(p, () => !!document.querySelector('#skyfolk-show [data-look="tray"]')
+      && !document.querySelector('#skyfolk-show [data-look="bun"]'), null, 45000);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), timeout: 180000 });
 
   h.test("small hours: the plate stands askew until the grown-up, her hand at it, sets it straight", async (p) => {
     await install(p);
@@ -95,7 +103,7 @@ describe("St. Lucia Day", () => {
   h.test("a phone: one card holds the room and the company", async (p) => {
     await install(p);
     await until(p, () => __who("lucia").length === 1, null, 20000);
-    const n = await p.evaluate(() => new Promise((ok) => setTimeout(() => ok(document.querySelectorAll("#skyfolk-show [data-sf-actor]").length), 200)));
+    const n = await cast(p);
     assert.ok(n >= 3, `${n}`);
     await assertStanding(p, n);
   }, { mode: "window", cfg: cfg(DAWN), viewport: { width: 390, height: 800 }, timeout: 120000 });
@@ -103,7 +111,7 @@ describe("St. Lucia Day", () => {
   h.test("no cards: the room stands on the screen's bottom edge, the company apart beside it", async (p) => {
     await install(p);
     await until(p, () => !!document.querySelector("#skyfolk-show [data-sf-room]") && __who("lucia").length === 1, null, 20000);
-    const n = await p.evaluate(() => new Promise((ok) => setTimeout(() => ok(document.querySelectorAll("#skyfolk-show [data-sf-actor]").length), 200)));
+    const n = await cast(p);
     await assertStanding(p, n);
     assert.ok(await p.evaluate(() => __who("lucia")[0].r.bottom > innerHeight - 8));
   }, { mode: "window", cfg: cfg(DAWN), query: { tiles: "0", stack: "0" }, timeout: 120000 });
