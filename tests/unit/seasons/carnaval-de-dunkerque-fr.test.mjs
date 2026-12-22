@@ -58,11 +58,12 @@ describe("the story", () => {
   test("the three days are told alike", () => {
     for (const [p, r] of PHASES) for (const i of [1, 2]) assert.equal(I.plan(ctx("day", p, r, { dayIndex: i })).scene, I.plan(ctx("day", p, r)).scene);
   });
-  test("in the afternoon the march and the herrings take turns, the march first", () => {
+  test("in the afternoon the march and the herrings both play in one sequence, the march first, every other time the herrings first", () => {
     const P = I.plan(ctx("day"));
     assert.equal(P.opener, "march");
-    assert.deepEqual([0, 1, 2, 3].map((n) => I.plan(ctx("day"), n).play), ["march", "herrings", "march", "herrings"]);
+    assert.deepEqual([0, 1, 2, 3].map((n) => I.plan(ctx("day"), n).play), [["march", "herrings"], ["herrings", "march"], ["march", "herrings"], ["herrings", "march"]]);
     assert.equal(I.plan(ctx("day", "dusk")).opener, undefined);
+    assert.deepEqual(I.plan(ctx("day", "dusk")).play, ["rigodon"]);
   });
   test("the weather: umbrellas when wet, hats held in a wind, steam in the cold, fewer herrings in a storm", () => {
     const w = (family, band = "mild", condition = "sunny") => I.plan(ctx("day", "afternoon", false, { family, band, condition }));
@@ -80,16 +81,107 @@ describe("the story", () => {
 });
 
 describe("the sprites", () => {
-  test("faces are one plain skin tone; the only colour on one is a small dab on a cheek", () => {
-    for (const w of I.KD_WHO) assert.ok(!w.cheek || ["p", "r"].includes(w.cheek), w.cheek);
+  const H = 41, block = (role, n, pose, o) => I.kdBlock(role, n, pose, o);
+  const POSES = { hold: ["walk", "walk2", "brace", "hit", "stand"], push: ["walk", "walk2", "push", "push2", "stand"] };
+  const SHEETS = Object.entries(POSES).flatMap(([role, poses]) => [2, 3, 4].flatMap((n) => [{}, { wet: true }, { wind: true }].flatMap((o) => poses.map((p) => ({ role, n, p, o, f: block(role, n, p, o) })))));
+  const faces = (f) => f.flatMap((r, y) => [...r.matchAll(/sksks/g)].map((m) => [m.index + 2, y]));
+
+  test("every face is plain skin, two eyes and at most a dab of colour on one cheek, and nobody in a row is without one", () => {
     assert.equal(S.art.rev0.pal.s, "#f3c39c");
+    const plain = (f, [x, y], who) => {
+      for (const dy of [-1, 0, 1]) for (let dx = -2; dx <= 2; dx++) {
+        const ch = f[y + dy][x + dx], eye = !dy && Math.abs(dx) === 1, cheek = dy === 1 && dx === -2;
+        assert.ok(eye ? ch === "k" : ch === "s" || (cheek && ["p", "r"].includes(ch)), `${who}: ${ch} at ${dx},${dy}`);
+      }
+    };
+    for (const w of I.KD_WHO) for (const legs of ["stand", "kneel"]) for (const arms of ["down", "up", "one", "hat"]) {
+      const f = I.kdFig(w, { legs, arms }), at = faces(f);
+      assert.equal(at.length, 1);
+      plain(f, at[0], `${w.H} ${legs} ${arms}`);
+    }
+    for (const { role, n, p, f } of SHEETS) assert.equal(faces(f).length, 2 * n - 1, `${role}${n} ${p}`);
+    for (const f of I.kdSong(6)) assert.equal(faces(f).length, 6);
+    for (const f of I.kdReach(5)) assert.equal(faces(f).length, 5);
+    for (const f of I.kdRow(false)) assert.equal(faces(f).length, 3);
   });
-  test("the ranks: walking, pushing, kneeling and reaching are all different pictures", () => {
-    const f = (pose, o = {}) => I.kdBlock(6, pose, o).join("\n");
-    const all = [f("link"), f("push"), f("hands"), f("kneel"), f("kneelUp"), f("up"), f("reach", { alt: 0 })];
-    assert.equal(new Set(all).size, all.length);
+  test("nobody hangs in the air: under every face there is a body down to the ground", () => {
+    for (const { role, n, p, f } of SHEETS) {
+      assert.equal(f.length, H);
+      if (["brace", "hit", "push", "push2"].includes(p)) continue; // leaning: the same people over their feet
+      for (const [x, y] of faces(f)) for (let yy = y; yy < H - 5; yy++) assert.notEqual(f[yy][x], ".", `${role}${n} ${p}: a gap under the face at ${x},${y}`);
+    }
+    // the front rank's boots stand on the last row but one, the outline's
+    for (const { role, n, p, f } of SHEETS) assert.ok(f[H - 2].includes("kk"), `${role}${n} ${p}`);
+  });
+  test("arm in arm: between two neighbours the sleeves meet in a hand, in the band and in the morning's row", () => {
+    const linked = (f, name) => {
+      const front = faces(f).filter(([, y]) => y > H - 14);
+      for (let i = 0; i + 1 < front.length; i++) {
+        const [x0, y] = front[i], x1 = front[i + 1][0], arm = f.slice(y + 3, y + 7).map((r) => r.slice(x0, x1 + 1));
+        assert.ok(arm.some((r) => !r.includes(".") && !r.includes("o") && r.includes("s")), `${name}: ${arm.join(" / ")}`);
+      }
+      return front.length;
+    };
+    for (const { role, n, p, o, f } of SHEETS) if (p === "stand" || p.startsWith("walk")) assert.equal(linked(f, `${role}${n} ${p} ${JSON.stringify(o)}`), n);
+    for (const f of [...I.kdRow(false), ...I.kdRow(true)]) assert.equal(linked(f, "row"), 3);
+  });
+  test("the push: the front rows keep their feet where they are and lean back, the rows behind lean into them", () => {
+    for (const n of [2, 3, 4]) {
+      const [brace, hit] = ["brace", "hit"].map((p) => block("hold", n, p));
+      assert.deepEqual(brace.slice(-2), hit.slice(-2), "the same feet");
+      const mean = (f) => { const l = faces(f); return l.reduce((a, [x]) => a + x, 0) / l.length; };
+      assert.ok(mean(hit) < mean(block("hold", n, "stand")) - 3, "back");
+      assert.ok(mean(block("push", n, "push")) > mean(block("push", n, "stand")) + 3, "forward");
+    }
+  });
+  test("the last song: kneeling is lower than standing, with a knee out in front; the clasped arms end above the hats", () => {
+    const [hands, kneel, kneelUp, up] = I.kdSong(6), top = (f) => f.findIndex((r) => /[^.]/.test(r));
+    const face = (f) => faces(f)[0][1];
+    assert.equal(face(kneel), face(hands) + 3);
+    assert.equal(top(kneel), top(hands) + 3);
+    for (const [low, high] of [[kneel, kneelUp], [hands, up]]) assert.ok(top(high) < top(low) - 1, "the hands over the hats");
+    assert.ok(/sss/.test(kneelUp[top(kneelUp) + 1]) && /sss/.test(up[top(up) + 1]), "hands clasped at the top");
+    // the thigh reaches out past the coat on the row over the shin
+    for (const w of I.KD_WHO) { const f = I.kdFig(w, { legs: "kneel", arms: "none" }); assert.equal(f[17][11], w.skirt || w.T); assert.equal(f[19][11], "k"); }
+  });
+  test("the hats are loaded with feathers, flowers and, on most, a soft toy with two eyes", () => {
+    const load = (w, k) => I.kdFig(w, { load: k }).slice(0, 9).join("");
+    const count = (t, ch) => t.split(ch).length - 1;
+    for (const w of I.KD_WHO) {
+      for (const c of w.f) assert.ok(count(load(w, 1), c) > count(load(w, 0), c), "a feather");
+      assert.notEqual(load(w, 2), load(w, 1), "flowers");
+      if (w.toy) { assert.ok(I.KD_TOYS[w.toy], w.toy); assert.ok(I.kdFig(w).slice(0, 9).some((r) => /k.k/.test(r)), "a toy's eyes"); }
+    }
+    assert.ok(I.KD_WHO.filter((w) => w.toy).length >= 5);
+    assert.ok(S.art.dresser.frames[10].slice(0, 9).some((r) => /k.k/.test(r)), "the one dressing gets a toy too");
+  });
+  test("umbrellas are held high: the handle ends in a fist, the canopy stands clear above the hats; more of them in the rain", () => {
+    const poles = (f) => { const y = f.findIndex((r, i) => i > 6 && /oao/.test(r)); return y < 0 ? 0 : [...f[y].matchAll(/oao/g)].length; };
+    for (const role of ["hold", "push"]) for (const n of [3, 4]) assert.ok(poles(block(role, n, "stand", { wet: true })) > poles(block(role, n, "stand")), `${role}${n}`);
+    assert.ok(poles(I.kdReach(5, true)[0]) > poles(I.kdReach(5)[0]));
+    assert.ok(poles(I.kdRow(true)[6]) > poles(I.kdRow(false)[6]));
+    for (const f of [I.kdRow(false)[6], I.kdReach(5)[0], block("hold", 3, "stand"), block("push", 3, "stand")]) {
+      const y0 = f.findIndex((r, i) => i > 6 && /oao/.test(r)), x = f[y0].indexOf("oao") + 1;
+      let y = y0;
+      while (f[y][x] === "a") y++;
+      assert.equal(f[y].slice(x - 1, x + 2), "sss", "the fist at the handle's end");
+      assert.ok(faces(f)[0][1] - y0 >= 7, "the canopy far above the face");
+    }
+  });
+  test("the balcony shows hands and sleeves only: no face; each arm holds a herring, is empty, or is down", () => {
+    const F = S.art.hands.frames;
+    assert.equal(F.length, 9);
+    for (const f of F) assert.ok(!f.some((r) => /sk+s/.test(r)), "no eyes");
+    assert.ok(!S.art.hall.frames[0].join("").includes("s"), "nobody in the doorway");
+    const fish = (f) => f.join("").split("G").length;
+    assert.ok(fish(F[0]) > fish(F[1]) && fish(F[1]) > fish(F[4]), "one fewer after each throw");
+    assert.ok(F[4].join("").includes("s"));
+    assert.ok(!/[^.]/.test(F[8].join("")), "both down");
   });
   test("every frame of a sheet has the same size", () => {
     for (const [k, d] of Object.entries(S.art)) for (const f of d.frames) assert.deepEqual([f.length, f[0].length], [d.frames[0].length, d.frames[0][0].length], k);
+  });
+  test("the snow on a crowd lies on its own grid", () => {
+    for (const k of ["hold3", "push3", "song6", "reach5", "row"]) assert.deepEqual([S.art[`${k}Snow`].frames[0].length, S.art[`${k}Snow`].frames[0][0].length], [S.art[k].frames[0].length, S.art[k].frames[0][0].length], k);
   });
 });
