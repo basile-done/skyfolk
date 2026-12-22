@@ -5,12 +5,14 @@
 // the lit windows, the glasses behind the panes in rain, the first candle
 // after the sky clears (once), the weather turning during the show with no
 // light coming or going at a stroke, the relight in the wind, the brushed
-// ledge, the discs in fog, a phone, and the real date.
+// ledge, the discs in fog, a phone, the real date; what the date has seen
+// (a second window of the show opens lit, or with the bag home), dusk turning
+// to night, and the dashboards where no card has room for a row of houses.
 // Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness, PHONE } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { harness, DESKTOP, PHONE } from "../lib/browser.mjs";
+import { until, only, LATER } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "fete-des-lumieres-fr";
@@ -41,8 +43,8 @@ const install = (p) => p.evaluate(() => {
   });
   // a figure's picture: the frame its strip is moved to
   window.__frame = (a) => { const i = a.querySelector("img.st"), m = new DOMMatrix(getComputedStyle(i).transform); return Math.round(-m.m41 / __rect(a).width); };
-  // the street a figure stands under: on the same card, between its ends
-  window.__under = (a) => T.decor("lyon-street").find((b) => { const r = __rect(a), s = __rect(b), x = (r.left + r.right) / 2; return x > s.left && x < s.right && Math.abs(r.bottom - s.bottom) < 8; });
+  // the street a figure stands under or right before: on the same card
+  window.__under = (a) => T.decor("lyon-street").find((b) => { const r = __rect(a), s = __rect(b), x = (r.left + r.right) / 2; return x > s.left - 60 && x < s.right + 60 && Math.abs(r.bottom - s.bottom) < 8; });
   window.__came = {};
   window.__jumps = [];
   // how bright each glass burns now, the fading picture of its window over the new one
@@ -77,6 +79,13 @@ const install = (p) => p.evaluate(() => {
   };
   frame();
 });
+// Another window of the show on the same date. Asked for by hand it cuts the
+// one before short, lights and all; what counts is what follows.
+const again = async (p, part) => {
+  await p.evaluate(({ id, part }) => { __came = {}; wb.playSeasonal(`${id}:${part}`); }, { id: ID, part });
+  await until(p, () => !__windows(), null, LATER);
+  await until(p, () => __windows() > 0 && !(__jumps.length = 0), null, LATER);
+};
 const calm = async (p) => assert.deepEqual(await p.evaluate(() => __jumps), [], "no light comes or goes at a stroke");
 
 describe("Le 8 décembre", () => {
@@ -92,6 +101,16 @@ describe("Le 8 décembre", () => {
     assert.deepEqual(await p.evaluate(() => [__came.carrier, __lit()]), [1, 0]);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "morning", rising: true }, "lead"), timeout: 120000 });
 
+  h.test("7 December, at night, the next window of the show: the glasses stand there, no second bag, a passer looks up", async (p) => {
+    await install(p);
+    await until(p, () => __full() && __res() === 0, null, 60000);
+    await again(p, "lead");
+    assert.equal(await p.evaluate(() => __full()), true, "the ledges are full from the start");
+    await until(p, () => __seen("passer").length === 1, null, LATER);
+    await until(p, () => __res() === 1, null, 60000);
+    assert.deepEqual(await p.evaluate(() => [__came.carrier, __lit()]), [undefined, 0]);
+  }, { mode: "window", cfg: cfg(NIGHT, "lead"), timeout: 180000 });
+
   h.test("7 December in rain: the neighbour under an umbrella, the glasses unlit behind the panes", async (p) => {
     await install(p);
     await until(p, () => __seen("carrier").some((a) => a.querySelector('[data-look="umbrella"]')), null, 20000);
@@ -105,6 +124,12 @@ describe("Le 8 décembre", () => {
     await until(p, (up) => __seen("passer").some((a) => __frame(a) === up && __under(a)), up, 40000);
     assert.deepEqual(await p.evaluate(() => [__full(), __lit(), __panes()]), [true, 0, 0]);
   }, { mode: "window", cfg: cfg({ ...NIGHT, rising: true }), timeout: 90000 });
+
+  h.test("the small hours in rain: full ledges behind the panes, someone looks out, nobody in the street", async (p) => {
+    await install(p);
+    await until(p, () => __res() === 1, null, LATER);
+    assert.deepEqual(await p.evaluate(() => [__full(), __panes() === __windows(), __lit(), __came]), [true, true, 0, {}]);
+  }, { mode: "window", cfg: cfg({ ...NIGHT, condition: "rainy", rising: true }), timeout: 90000 });
 
   h.test("dusk: a glass, its candle, its light, one by one; then window after window", async (p) => {
     await install(p);
@@ -132,6 +157,49 @@ describe("Le 8 décembre", () => {
     await calm(p);
   }, { mode: "window", cfg: cfg(NIGHT), timeout: 90000 });
 
+  // a street already lit opens lit in the next window of the show, and
+  // stays lit but for the one candle that is renewed
+  for (const [when, wx] of [["dusk", DUSK], ["night", NIGHT]]) h.test(`${when}, the next window of the show: the street comes back lit, and a candle that has burned down is renewed`, async (p) => {
+    await install(p);
+    await until(p, () => __full() && __lit() === __glasses() && __res() === 0, null, 60000);
+    await again(p, "day");
+    assert.deepEqual(await p.evaluate(() => [__full(), __lit() === __glasses()]), [true, true], "lit from its first frame");
+    await until(p, () => __lit() === __glasses() - 1, null, LATER);
+    await until(p, () => __res() === 1 && __empty() === 1, null, LATER);
+    await until(p, () => __lit() === __glasses() && __res() === 0, null, LATER);
+    await until(p, () => Object.values(__lights()).every((v) => v > 0.99));
+    await calm(p);
+  }, { mode: "window", cfg: cfg(wx), timeout: 180000 });
+
+  h.test("dusk turns to night: the lit street stays as it is and the family comes", async (p) => {
+    await install(p);
+    await until(p, () => __full() && __lit() === __glasses() && __res() === 0, null, 60000);
+    await p.evaluate((w) => { window.__least = Infinity; const f = () => { __least = Math.min(__least, __lit()); if (!__came.mother) requestAnimationFrame(f); }; f(); wb.setPreview(w); }, { ...PRE, ...NIGHT });
+    await until(p, () => __came.mother === 1 && __came.child === 1, null, 40000);
+    assert.equal(await p.evaluate(() => __least === __glasses()), true, "no candle went out");
+    await calm(p);
+  }, { mode: "window", cfg: cfg(DUSK), timeout: 150000 });
+
+  // dashboards where at most one card has room for a house with nothing
+  // drawn above it, or none for a row: window after window all the same
+  for (const demo of ["outside", "gallery"]) for (const viewport of [DESKTOP, PHONE]) h.test(`the ${demo} dashboard at ${viewport.width} px: more than one window lights up, no words covered`, async (p) => {
+    await install(p);
+    await until(p, () => __lit() === 3 && __windows() >= 2, null, LATER);
+    await until(p, () => __lit() === __glasses() && __full(), null, LATER);
+    const covered = await p.evaluate(() => {
+      const range = document.createRange(), ours = (n) => n.closest && n.closest(`#${sfTest.ids.SHOW_ID}, #${sfTest.ids.DECOR_ID}, #${sfTest.ids.LAYER_ID}`), out = [];
+      const B = T.decor("lyon-street").map((b) => __rect(b));
+      for (const e of T.deepAll((n) => !ours(n))) for (const t of e.childNodes) if (t.nodeType === 3 && /\S/.test(t.data) && !/^(style|script)$/.test(e.localName)) {
+        range.selectNodeContents(t);
+        const q = range.getBoundingClientRect();
+        if (q.width > 1 && B.some((b) => Math.min(b.right, q.right) - Math.max(b.left, q.left) > 1 && Math.min(b.bottom - 2, q.bottom) - Math.max(b.top, q.top) > 1)) out.push(t.data.trim());
+      }
+      return out;
+    });
+    assert.deepEqual(covered, []);
+    await calm(p);
+  }, { mode: "window", cfg: cfg(DUSK), viewport, query: { demo }, timeout: 90000 });
+
   h.test("phone, night: the family looks up at the lit windows", lookUp, { mode: "window", cfg: cfg(NIGHT), viewport: PHONE, timeout: 90000 });
 
   h.test("dusk in rain: the glasses wait unlit behind the panes, someone looks out, the street empty", async (p) => {
@@ -157,9 +225,9 @@ describe("Le 8 décembre", () => {
     await until(p, () => Object.values(__lights()).every((v) => v > 0.99));
     await calm(p);
     // another window of the show the same evening, the cards still wet
-    await p.evaluate((id) => { __jumps.length = 0; wb.playSeasonal(`${id}:day`); }, ID);
-    await until(p, () => __windows() >= 2 && __lit() === 0, null, 20000);
-    assert.equal(await p.evaluate(() => __panes()), 0, "the lit street is not back behind the panes");
+    await again(p, "day");
+    assert.deepEqual(await p.evaluate(() => [__panes(), __lit() === __glasses()]), [0, true], "the lit street is not back behind the panes");
+    await calm(p);
   }, { mode: "window", cfg: cfg({ ...DUSK, puddles: 3 }), timeout: 150000 });
 
   h.test("rain comes over the lit street at dusk: the lights die away slowly, behind the panes", async (p) => {
@@ -203,6 +271,12 @@ describe("Le 8 décembre", () => {
     const r = await p.evaluate(() => T.decor("lyon-street").flatMap((b) => [...b.querySelectorAll('.ly-u:not(.ly-old) .ly-g[data-s="2"]')]).map((g) => [+getComputedStyle(g.querySelector(".ly-b")).opacity, g.querySelectorAll(".ly-l img").length, g.querySelectorAll(".ly-l .glow").length > 0]));
     assert.ok(r.every(([glass, pictures, disc]) => glass < 0.02 && !pictures && disc), JSON.stringify(r));
   }, { mode: "window", cfg: cfg({ ...NIGHT, condition: "fog" }), timeout: 90000 });
+
+  h.test("no card for a street: someone passes along the bottom, in rain too, under an umbrella", async (p) => {
+    await install(p);
+    await until(p, () => __seen("passer").some((a) => a.querySelector('[data-look="umbrella"]')), null, LATER);
+    assert.equal(await p.evaluate(() => __windows()), 0);
+  }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "dusk" }), viewport: { width: 1280, height: 130 }, timeout: 60000 });
 
   h.test("phone: the lighting at dusk", async (p) => {
     await install(p);

@@ -71,13 +71,25 @@ describe("the story", () => {
     assert.equal(I.afterChange({ ...u, inside: true }, I.plan(ctx({ wet: 3 }))).inside, true, "behind the panes until the clearing brings them out");
   });
   test("what stands on the ledges when the street appears", () => {
-    const of = (extra, main) => I.unitAt(I.plan(ctx(extra)), 0, 0, 0, main);
-    assert.deepEqual(of({}, true).glass, [0, 0, 0], "the resident's ledge is filled on view");
-    assert.deepEqual(of({}, false).glass, [1, 1, 1]);
-    assert.deepEqual(of({ phase: "night" }, false).glass, [2, 2, 2]);
-    assert.deepEqual([of({ wet: 3 }, true).inside, of({ wet: 3 }, true).glass], [true, [1, 1, 1]], "cleared at dusk: unlit behind the panes");
-    assert.deepEqual([of({ wet: 3, phase: "night" }, true).inside, of({ wet: 3, phase: "night" }, true).glass], [true, [2, 2, 2]], "cleared at night: they burned indoors");
-    assert.equal(of({ family: "snow" }, true).sill, true);
+    const of = (extra, n) => I.unitAt(I.plan(ctx(extra)), 0, 0, 0, n);
+    assert.deepEqual(of({}, 0).glass, [0, 0, 0], "the resident's ledge is filled on view");
+    assert.deepEqual(of({}, 1).glass, [1, 1, 1]);
+    assert.deepEqual(of({ phase: "night" }, 1).glass, [2, 2, 2]);
+    assert.deepEqual([of({ wet: 3 }, 0).inside, of({ wet: 3 }, 0).glass], [true, [1, 1, 1]], "cleared at dusk: unlit behind the panes");
+    assert.deepEqual([of({ wet: 3, phase: "night" }, 0).inside, of({ wet: 3, phase: "night" }, 0).glass], [true, [2, 2, 2]], "cleared at night: they burned indoors");
+    assert.equal(of({ family: "snow" }, 0).sill, true);
+    assert.deepEqual(of({ phase: "night", rising: true }, 0).glass, [1, 1, 1], "the small hours: every ledge is full");
+  });
+  test("what the date has seen: the windows lit stay lit, the rest still to light, the glasses set out stand there, the bag is home", () => {
+    const of = (extra, n, seen) => { const c = ctx(extra), P = I.plan(c, seen), u = I.unitAt(P, 0, 0, 0, n, seen); return [u.glass[0], u.sill]; };
+    assert.deepEqual([0, 1, 2, 3].map((n) => of({}, n, { lit: 2 })[0]), [2, 2, 1, 1], "dusk, two windows lit so far");
+    assert.deepEqual([0, 1].map((n) => of({ phase: "night" }, n, { lit: 1 })[0]), [2, 2], "night, already lit");
+    assert.deepEqual([0, 1].map((n) => of({ family: "rain", phase: "night" }, n, { lit: 2 })[0]), [2, 2], "indoors too");
+    assert.deepEqual([0, 1].map((n) => of({ family: "rain" }, n, { lit: 2 })[0]), [0, 1], "rain at dusk: nothing burns");
+    assert.deepEqual(of({ family: "rain" }, 0, { set: true })[0], 1);
+    assert.deepEqual(of({ part: "lead", family: "snow" }, 0, { set: true }), [1, false], "no snow on a ledge already filled");
+    assert.equal(I.plan(ctx({ part: "lead" }), { home: true }).street, "passer", "the bag comes home once");
+    assert.equal(I.plan(ctx({ part: "lead", family: "rain", condition: "rainy" }), { home: true }).street, null);
   });
   test("wind, snow and fog", () => {
     assert.equal(I.plan(ctx({ condition: "windy", family: "partly" })).wind, true);
@@ -98,12 +110,9 @@ describe("the story", () => {
       assert.ok(["ready", "waiting", "lighting", "evening", "none"].includes(P.scene));
     }
   });
-  test("one to five house fronts, never wider than the card", () => {
-    for (const w of [90, 150, 210, 370, 900]) {
-      const n = I.unitsFor(w);
-      assert.ok(n >= 1 && n <= 5);
-      assert.ok(I.streetW(n) <= Math.max(w, I.streetW(1)));
-    }
+  test("as many house fronts as fit the card with its margins, one to five", () => {
+    assert.deepEqual([81, 90, 149, 150, 188, 217, 218, 384, 900].map(I.unitsFor), [1, 1, 1, 2, 2, 2, 3, 5, 5]);
+    for (let w = 82; w < 900; w++) assert.ok(I.streetW(I.unitsFor(w)) + 12 <= w, `${w}`);
   });
 });
 
@@ -132,21 +141,37 @@ describe("the pictures", () => {
   });
   test("the window: a glass in each light, no bar across a glass or the face", () => {
     for (const x of I.SLOT_X) assert.ok(x > 0 && x + 6 < 28 && I.BARS.every((b) => b < x || b > x + 6), `glass at ${x}`);
-    const face = I.RESIDENT[I.R_FRAME.stand].slice(0, 7).flatMap((r) => [...r].flatMap((ch, x) => (ch === "." ? [] : [x])));
-    assert.ok(I.BARS.every((b) => b < Math.min(...face) || b > Math.max(...face)));
+    for (const f of [I.R_FRAME.stand, I.R_FRAME.over]) assert.ok(I.RESIDENT[f].slice(0, 7).every((r) => I.BARS.every((b) => r[b] === ".")), `face ${f}`);
   });
-  test("the hands: never over the face, and never a flame at it", () => {
+  test("a face over the glasses: eyes and mouth above their rims, on the ledge and behind the pane", () => {
+    const { over, left, right, overAside, stand, aside } = I.R_FRAME;
+    for (const f of [over, left, right, overAside]) {
+      const rows = I.RESIDENT[f].map((r) => (r.match(/[kp]/g) || []).join(""));
+      assert.deepEqual(rows.map((r, y) => (r ? [y, r] : null)).filter(Boolean), [[2, "kk"], [3, "p"]], `picture ${f}`); // a rim, with its outline, starts at row 4 behind the pane
+      assert.ok(I.RESIDENT[f].slice(5).every((r) => !/[^.]/.test(r)), `picture ${f}: nothing over a flame`);
+    }
+    assert.notDeepEqual(I.RESIDENT[left], I.RESIDENT[right]);
+    // the plain figure only where no glass stands before it
+    assert.deepEqual([[0, 0, 0], [2, 0, 0], [1, 1, 0], [1, 1, 1]].map((g) => [0, 1, 2].map((j) => I.bustFor(g, j))),
+      [[stand, aside, stand], [stand, aside, stand], [over, aside, over], [over, overAside, over]]);
+  });
+  test("no picture but a lit glass holds a flame: every other one changes at a stroke", () => {
+    for (const [name, frames] of Object.entries({ hands: I.HANDS, resident: I.RESIDENT, houses: I.HOUSES, pane: I.PANE, door: I.DOOR })) for (const [k, f] of frames.entries()) assert.doesNotMatch(chars(f), /[fIi]/, `${name} ${k}`);
+  });
+  test("the hands: never over the face", () => {
     const { hold, put, taper, shield } = I.H_FRAME;
     const check = (f, j) => {
-      const bust = I.RESIDENT[I.BUST_X[j] === 14 ? I.R_FRAME.stand : I.R_FRAME.aside];
-      I.HANDS[f].slice(0, 7).forEach((r, y) => [...r].forEach((ch, x) => assert.ok(ch === "." || !/[skp]/.test(bust[y][x]), `picture ${f} at ${x}, ${y}`)));
+      for (const g of [0, 1]) {
+        const bust = I.RESIDENT[I.bustFor([g, g, g], j)];
+        I.HANDS[f].slice(0, 7).forEach((r, y) => [...r].forEach((ch, x) => assert.ok(ch === "." || !/[skp]/.test(bust[y][x]), `picture ${f} at ${x}, ${y}`)));
+      }
     };
     for (const j of [0, 1, 2]) for (const k of [hold, put, taper]) check(k + j, j);
     check(shield, 1);
   });
   test("the house fronts: three walls, dark, warm and open, with and without snow", () => {
     assert.equal(I.HOUSES.length, 18);
-    assert.ok(I.HOUSES.every((h) => h.length === 31 && h.every((r) => r.length === 33)));
+    assert.ok(I.HOUSES.every((h) => h.length === 29 && h.every((r) => r.length === 33)));
     for (const t of [0, 1, 2]) for (const face of [0, 1, 2]) {
       assert.doesNotMatch(chars(I.HOUSES[I.houseFrame(t, face, false)]), /n/);
       assert.match(chars(I.HOUSES[I.houseFrame(t, face, true)]), /n/);
@@ -165,7 +190,7 @@ describe("the pictures", () => {
       const stand = frames[I.W_FRAME.stand], up = frames[I.W_FRAME.up];
       assert.ok(eye(up) < eye(stand), name);
       assert.match(up[0], /s/, `${name}: the face is turned up`);
-      assert.ok(stand.length <= 15, `${name}: under the ledge, whose stone starts 15 rows up`);
+      assert.ok(stand.length <= 15, `${name}: no taller than the street up to the foot of a glass`);
     }
     const kid = I.WALKERS.child[0][I.W_FRAME.point];
     assert.match(kid[1], /s\.*$/, "the child points up");

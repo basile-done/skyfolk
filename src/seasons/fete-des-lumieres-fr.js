@@ -1,15 +1,17 @@
 // fete-des-lumieres-fr: Le 8 décembre, Lyon (lead: 7 Dec the candles are brought home and the glasses lined up unlit; day, 8 Dec at dusk and night: small candles in glasses lit along the window ledges, window after window, and a family strolling and looking up)
 //
-// Stretches of street stand on the card tops: house fronts side by side, each
-// with a street door and, above the heads of the people who pass, a tall
-// window with a stone ledge. Three lumignons (a short fluted candle in a
-// thick glass, clear or coloured) stand on each ledge. The windows stand for
-// the whole window of the show, so a lit glass stays lit. The founding story
-// is a clearing sky, so rain and storm keep the glasses behind the panes and
-// the street empty; once the sky has cleared and the cards are still wet, one
-// candle comes out first and the rest follow, once for each clearing (the
-// card keeps that for the date). Nothing flickers: a light comes up or dies
-// away over two seconds, also when the weather changes.
+// Stretches of street stand on the card tops: house fronts side by side, or
+// single houses across the dashboard where no card has room for a row, each
+// with a street door and, above it, a tall window with a stone ledge. Three
+// lumignons (a short fluted candle in a thick glass, clear or coloured) stand
+// on each ledge. The card keeps what the date has seen (the bag brought home,
+// the glasses set out, how many windows are lit), so a street already lit
+// comes back lit in the next window of the show. The founding story is a
+// clearing sky, so rain and storm keep the glasses behind the panes and the
+// street empty; once the sky has cleared and the cards are still wet, one
+// candle comes out first and the rest follow, once for each clearing. Nothing
+// flickers: a light comes up or dies away over two seconds, also when the
+// weather changes.
 
 // ---- art
 const LY_PAL = {
@@ -52,7 +54,9 @@ function glassRows(colour, kind) {
 const GLASSES = GLASS_COLOURS.flatMap((_, c) => [G_EMPTY, G_UNLIT, G_LIT].map((k) => glassRows(c, k)));
 const glassFrame = (c, kind) => c * 3 + kind;
 
-// ---- a house front (33 × 31): the window and its ledge over a street door
+// ---- a house front (33 × 29): the window and its ledge over a street door.
+// No taller: with its outline it stays under the top edge of a tile above
+// it, so it finds a place beside the words of one.
 const WALLS = [["A", "B", "U"], ["C", "D", "Y"], ["E", "G", "q"]]; // wall, shade, door and shutters
 const DOOR_X = [4, 22, 4]; // where each house's door is (art columns; 7 wide)
 const FACES = { dark: 0, warm: 1, open: 2 };
@@ -64,35 +68,34 @@ function bars(H, V, x, y, w, h, ch) {
   H(x, x + BARS[0], y + 4, ch); H(x + BARS[1], x + w - 1, y + 4, ch);
 }
 function houseRows(tint, face, snow) {
-  const [wall, shade, wood] = WALLS[tint], g = grid(33, 31), [P, H, V] = pen(g);
-  for (let y = 0; y <= 28; y++) H(0, 32, y, wall);
-  V(0, 1, 28, shade); V(32, 1, 28, shade);
+  const [wall, shade, wood] = WALLS[tint], g = grid(33, 29), [P, H, V] = pen(g);
+  for (let y = 0; y <= 27; y++) H(0, 32, y, wall);
+  V(0, 1, 27, shade); V(32, 1, 27, shade);
   H(0, 32, 0, snow ? "n" : "z");
   // the window: its surround, the opening
-  for (let y = 1; y <= 15; y++) H(1, 31, y, "T");
-  for (let y = 2; y <= 15; y++) H(2, 30, y, face === FACES.dark ? "P" : "W");
+  V(1, 1, 14, "T"); V(31, 1, 14, "T");
+  for (let y = 1; y <= 14; y++) H(2, 30, y, face === FACES.dark ? "P" : "W");
   if (face === FACES.open) {
-    H(2, 30, 2, "Z");
+    H(2, 30, 1, "Z");
     // the two casements swung in, seen at an angle
-    for (const x of [2, 29]) for (let y = 2; y <= 15; y++) H(x, x + 1, y, y % 5 ? "F" : "t");
+    for (const x of [2, 29]) for (let y = 1; y <= 14; y++) H(x, x + 1, y, y % 5 ? "F" : "t");
   } else {
-    if (face === FACES.warm) for (let y = 2; y <= 8; y++) H(2, 30, y, "h");
-    else for (const [x, y] of [[5, 5], [6, 4], [15, 8], [16, 7], [17, 6], [18, 5], [25, 5], [26, 4]]) P(x, y, "Q");
-    V(2, 2, 15, "F"); V(30, 2, 15, "F"); H(2, 30, 2, "F");
-    bars(H, V, 2, 2, 29, 14, "F");
+    if (face === FACES.warm) for (let y = 1; y <= 7; y++) H(2, 30, y, "h");
+    else for (const [x, y] of [[5, 4], [6, 3], [15, 7], [16, 6], [17, 5], [18, 4], [25, 4], [26, 3]]) P(x, y, "Q");
+    V(2, 1, 14, "F"); V(30, 1, 14, "F"); H(2, 30, 1, "F");
+    bars(H, V, 2, 1, 29, 14, "F");
   }
   // the ledge
-  H(0, 32, 16, "T"); H(0, 32, 17, "t"); H(1, 31, 18, shade);
+  H(0, 32, 15, "T"); H(0, 32, 16, "t"); H(1, 31, 17, shade);
   // the street: the door under its stone arch, a window with its shutters closed
   const d = DOOR_X[tint], s = d < 12 ? 17 : 6;
-  for (let y = 20; y <= 28; y++) { P(d - 1, y, "T"); P(d + 7, y, "T"); H(d, d + 6, y, wood); }
-  H(d, d + 6, 19, "T");
-  H(d + 1, d + 5, 21, "P"); V(d + 3, 22, 28, "Z"); P(d + 5, 25, "y");
-  for (let y = 20; y <= 26; y++) H(s, s + 8, y, y % 2 ? wood : "Z");
-  V(s + 4, 20, 26, "Z"); H(s - 1, s + 9, 27, "T");
+  for (let y = 19; y <= 27; y++) { P(d - 1, y, "T"); P(d + 7, y, "T"); H(d, d + 6, y, wood); }
+  H(d, d + 6, 18, "T");
+  H(d + 1, d + 5, 20, "P"); V(d + 3, 21, 27, "Z"); P(d + 5, 24, "y");
+  for (let y = 19; y <= 25; y++) H(s, s + 8, y, y % 2 ? "Z" : wood);
+  V(s + 4, 19, 25, "Z"); H(s - 1, s + 9, 26, "T");
   // the pavement
-  H(0, 32, 29, "z"); H(0, 32, 30, "Z");
-  if (snow) H(0, 32, 29, "n");
+  H(0, 32, 28, snow ? "n" : "z");
   return out(g);
 }
 const HOUSES = WALLS.flatMap((_, t) => [0, 1, 2].flatMap((face) => [houseRows(t, face, false), houseRows(t, face, true)]));
@@ -116,24 +119,34 @@ const SILL_SNOW = [["...nnnnnn.....nnnnnnn....nnnn..", "nnnnnnnnnnnnnnnnnnnnnnnn
 // and shoulders, and over the glasses what the hands do
 const SLOT_X = [1, 11, 21]; // the three glasses, in the opening's columns
 const BUST_X = [14, 23, 14]; // where the resident stands for each: never behind that glass
-const R_FRAME = { stand: 0, look: 1, aside: 2 };
-const bustFor = (j) => (BUST_X[j] === 14 ? R_FRAME.stand : R_FRAME.aside);
-function residentRows(cx, look) {
-  const g = grid(29, 14), [P, H] = pen(g), y0 = look ? -1 : 0;
+// stand, aside: behind a ledge with no glass there yet. over: the face alone,
+// above the rims of the glasses in front of it, looking ahead or to a side.
+const R_FRAME = { stand: 0, aside: 1, over: 2, left: 3, right: 4, overAside: 5 };
+function residentRows(cx, over, gaze = 0) {
+  const g = grid(29, 14), [P, H] = pen(g), eyes = over ? 2 : 3;
   H(cx - 2, cx + 2, 0, "a");
-  if (!look) H(cx - 3, cx + 3, 1, "a");
-  for (let y = 2 + y0; y <= 4 + y0; y++) { H(cx - 3, cx + 3, y, "s"); P(cx - 3, y, "a"); P(cx + 3, y, "a"); }
-  P(cx - 1, 3 + y0, "k"); P(cx + 1, 3 + y0, "k");
-  H(cx - 2, cx + 2, 5 + y0, "s"); P(cx, 5 + y0, "p");
-  H(cx - 1, cx + 1, 6 + y0, "s"); if (look) H(cx - 1, cx + 1, 6, "s");
+  if (!over) H(cx - 3, cx + 3, 1, "a");
+  for (let y = over ? 1 : 2; y <= (over ? 3 : 4); y++) { H(cx - 3, cx + 3, y, "s"); P(cx - 3, y, "a"); P(cx + 3, y, "a"); }
+  P(cx - 1 + gaze, eyes, "k"); P(cx + 1 + gaze, eyes, "k");
+  if (over) { P(cx + gaze, 3, "p"); H(cx - 2, cx + 2, 4, "s"); return out(g); }
+  H(cx - 2, cx + 2, 5, "s"); P(cx, 5, "p");
+  H(cx - 1, cx + 1, 6, "s");
   H(cx - 2, cx + 2, 7, "y");
   H(cx - 3, cx + 3, 8, "u");
   for (let y = 9; y <= 13; y++) H(cx - 4, cx + 4, y, "u");
   return out(g);
 }
-const RESIDENT = [residentRows(14, false), residentRows(14, true), residentRows(23, false)];
+const RESIDENT = [residentRows(14), residentRows(23), residentRows(14, true), residentRows(14, true, -1), residentRows(14, true, 1), residentRows(23, true)];
+// the resident at glass j (none: in the middle), the face over whatever
+// glass stands before it
+function bustFor(glass, j = 0) {
+  const aside = BUST_X[j] !== 14;
+  return glass[aside ? 2 : 1] ? (aside ? R_FRAME.overAside : R_FRAME.over) : aside ? R_FRAME.aside : R_FRAME.stand;
+}
 // Hands, per glass: hold it, put the candle in, touch the taper to it, wipe
 // it (two steps); then cup it, shield it while the taper lights it, brush (two).
+// No flame is drawn in any of them: the hands change at a stroke, a light
+// never does (the candle's own comes up under the taper).
 const H_FRAME = { hold: 0, put: 3, taper: 6, wipe: 9, cup: 15, shield: 16, brush: 17 };
 function handRows(kind, j, step) {
   const g = grid(29, 14), [P, H, V] = pen(g);
@@ -162,13 +175,13 @@ function handRows(kind, j, step) {
     else { P(e - d, y, "s"); P(e + d, y + 1, "p"); }
     return out(g);
   }
-  // from above: the candle, or the taper with its small flame at the wick
+  // from above: the candle, or the taper held to the wick
   sleeve(sx, 9, c + d * 5, 4);
   H(Math.min(c + d * 4, c + d * 5), Math.max(c + d * 4, c + d * 5), 3, "s"); H(Math.min(c + d * 4, c + d * 5), Math.max(c + d * 4, c + d * 5), 4, "s");
   if (kind === "put") {
     H(c - 2, c + 2, 3, "K"); for (let i = -2; i <= 2; i++) P(c + i, 4, i % 2 ? "c" : "K");
     P(c, 2, "k"); P(c + d * 3, 4, "s"); P(c + d * 3, 3, "s");
-  } else { line(g, c + d * 4, 4, c + d, 7, "F"); P(c, 8, "f"); P(c, 7, "I"); P(c, 6, "f"); }
+  } else { line(g, c + d * 4, 4, c + d, 7, "F"); P(c + d, 7, "k"); }
   return out(g);
 }
 const HANDS = [
@@ -178,7 +191,7 @@ const HANDS = [
 ];
 
 // ---- the people in the street, facing right: nearer than the houses, their
-// heads just under the ledges, so the windows are above them
+// heads at the ledges, so the windows are above them
 // Frames: walk 0-3, jump 4, slip 5, stand 6, head raised 7, pointing up 8,
 // from behind 9. H hat or hair, R coat, X its shade, S scarf, J legs.
 const LEG = [[-2, 2], [-1, 1], [0, 0], [-1, 1]];
@@ -251,7 +264,8 @@ function sceneOf(ctx) {
   return ctx.phase === "dusk" ? "lighting" : ctx.phase === "night" ? "evening" : "none";
 }
 const CLEAR_SKY = ["clear", "partly", "cloudy"]; // no rain, no snow, no fog: the sky can have cleared
-// seen: what the date has seen (seen.cleared: this clearing has been played)
+// seen: what the date has seen: home (the bag), set (the glasses set out),
+// lit (how many windows, in the order they are lit), cleared (this clearing)
 function plan(ctx, seen = {}) {
   const scene = sceneOf(ctx), f = ctx.family, inside = f === "rain" || WILD(f);
   const lit = scene === "evening" || (scene === "lighting" && !inside);
@@ -263,8 +277,8 @@ function plan(ctx, seen = {}) {
     snow: f === "snow",
     fog: f === "fog",
     // who is out in the street: the neighbour with the bag, the late passer, the family
-    street: scene === "ready" ? "carrier" : inside ? null
-      : scene === "waiting" ? "passer" : scene === "evening" ? "family" : null,
+    street: scene === "ready" && !seen.home ? "carrier" : inside ? null
+      : scene === "ready" || scene === "waiting" ? "passer" : scene === "evening" ? "family" : null,
   };
 }
 // What a window shows after a change of the sky: the glasses taken in or put
@@ -277,16 +291,16 @@ function afterChange(u, P) {
 }
 
 // ---- the street: house fronts on the cards
-const UNIT = 68, BOX_H = 66, SINK = 2, LIGHT_MS = 2200; // a light takes 2 s at least to come or go
+const UNIT = 68, BOX_H = 62, SINK = 2, LIGHT_MS = 2200; // a light takes 2 s at least to come or go
 const STREET_MAX = 5;
 const unitsFor = (w) => Math.max(1, Math.min(STREET_MAX, Math.floor((w - 14) / UNIT)));
 const streetW = (n) => n * UNIT + 2;
 // the colour of each glass, window by window: clear and coloured mixed
 const colourOf = (row, k, j) => [0, 1, 0, 4, 0, 2, 3, 0, 1, 0, 4, 2][(row * 5 + k * 3 + j) % 12];
 const PX = (n) => (n + 1) * 2; // an art column or row of a house front in its box, px
-const OPEN = [PX(2), PX(2)]; // the window opening's corner
+const OPEN = [PX(2), PX(1)]; // the window opening's corner
 const gx = (j) => PX(SLOT_X[j] + 2) - 2;
-const gy = (inside) => PX(8 - (inside ? 1 : 0)) - 2;
+const gy = (inside) => PX(7 - (inside ? 1 : 0)) - 2;
 // The glowing glass before a warm light on the wall; in fog a soft round
 // disc, tinted by its glass, which itself is not seen any more (FOG_GLASS).
 const FOG_GLASS = { unlit: 0.7, lit: 0 };
@@ -303,19 +317,20 @@ function glassHtml(S, P, u, j) {
     + `${frameHtml(S.glass, glassFrame(c, s === 3 ? G_EMPTY : G_UNLIT), 0, 0, { cls: "ly-b", style: P.fog ? `opacity:${s === 2 ? FOG_GLASS.lit : FOG_GLASS.unlit}` : "" })}${s === 2 ? litHtml(S, P, c) : ""}</div>`;
 }
 const at = (sp, f, x, y, z, cls, style = "") => frameHtml(sp, f, x, y, { cls, style: `z-index:${z};${style}` });
+const resZ = (f) => (f >= R_FRAME.over ? 3 : 1); // a face over the rims is before the lights, never washed out by them
 const faceOf = (u) => (u.open ? FACES.open : u.inside && u.glass.includes(2) ? FACES.warm : FACES.dark);
 function unitHtml(S, P, u, k) {
   let h = at(S.house, houseFrame(u.tint, faceOf(u), P.snow), 0, 0, 0, "ly-h");
-  if (u.res != null) h += at(S.resident, u.res, ...OPEN, 1, "ly-r");
+  if (u.res != null) h += at(S.resident, u.res, ...OPEN, resZ(u.res), "ly-r");
   u.glass.forEach((s, j) => { if (s) h += glassHtml(S, P, u, j); });
   if (u.hands != null) h += at(S.hands, u.hands, ...OPEN, 3, "ly-c");
   if (u.inside) h += at(S.pane, P.inside ? 1 : 0, ...OPEN, 4, "ly-p", "background:rgba(150,180,225,.14)");
-  if (u.sill) h += at(S.sillSnow, 0, PX(1), PX(14), 5, "ly-s");
+  if (u.sill) h += at(S.sillSnow, 0, PX(1), PX(13), 5, "ly-s");
   return `<div class="ly-u" data-u="${k}" style="position:absolute;isolation:isolate;left:${k * UNIT}px;top:0;width:${S.house.w}px;height:${S.house.h}px">${h}</div>`;
 }
 const boxOf = (row) => (propLive(row.d) ? firstBox(row.d) : null);
 const unitEl = (w) => { const b = boxOf(w.row); return b && b.el.querySelector(`[data-u="${w.k}"]`); };
-const drop = (el, an) => { const off = () => el.remove(); an.finished.then(off, off); };
+const goneAfter = (el, an) => { const off = () => el.remove(); an.finished.then(off, off); };
 
 // ---- one window of the street: its changes, on view and kept for redraws
 // w: { row, k, u }. Each changes the unit's state and then what is on view.
@@ -328,10 +343,10 @@ function turnInto(X, w, now, ms) {
   el.insertAdjacentHTML("beforebegin", unitHtml(X.S, w.row.P, w.u, w.k));
   delete el.dataset.u;
   el.classList.add("ly-old");
-  drop(el, X.run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }));
+  goneAfter(el, X.run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }));
 }
 const SHUT_MS = 700;
-const comeToWindow = async (X, w) => { turnInto(X, w, { open: !w.u.inside, res: R_FRAME.stand }, SHUT_MS); await z(X, SHUT_MS); };
+const comeToWindow = async (X, w) => { turnInto(X, w, { open: !w.u.inside, res: bustFor(w.u.glass) }, SHUT_MS); await z(X, SHUT_MS); };
 const leaveWindow = async (X, w) => { turnInto(X, w, { open: false, res: null, hands: null }, SHUT_MS); await z(X, SHUT_MS); };
 // the resident's pose at the window, and what the hands do (null: nothing)
 function pose(X, w, res, hands = null) {
@@ -339,7 +354,9 @@ function pose(X, w, res, hands = null) {
   w.u.res = res;
   w.u.hands = hands;
   if (!el) return;
-  setFrame(el.querySelector(".ly-r"), X.S.resident, res);
+  const r = el.querySelector(".ly-r");
+  setFrame(r, X.S.resident, res);
+  if (r) r.style.zIndex = resZ(res);
   const c = el.querySelector(".ly-c");
   if (hands == null) { if (c) c.remove(); } else if (had != null && c) setFrame(c, X.S.hands, hands);
   else el.insertAdjacentHTML("beforeend", at(X.S.hands, hands, ...OPEN, 3, "ly-c"));
@@ -354,29 +371,46 @@ function setGlass(X, w, j) {
   el.insertAdjacentHTML("beforeend", glassHtml(X.S, w.row.P, w.u, j));
   X.run.fx(el.lastElementChild, [{ transform: "translateY(-4px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 350, easing: "ease-in" });
 }
-// the candle in its glass
-function setCandle(X, w, j) {
-  if (w.u.glass[j] !== 3) return;
-  w.u.glass[j] = 1;
+// the candle in its glass (on: false, out of it: 3 is a glass with none)
+function setCandle(X, w, j, on = true) {
+  if (w.u.glass[j] !== (on ? 3 : 1)) return;
+  w.u.glass[j] = on ? 1 : 3;
   const g = glassEl(w, j);
   if (!g) return;
-  g.dataset.s = 1;
-  setFrame(g.querySelector(".ly-b"), X.S.glass, glassFrame(w.u.colours[j], G_UNLIT));
+  g.dataset.s = w.u.glass[j];
+  setFrame(g.querySelector(".ly-b"), X.S.glass, glassFrame(w.u.colours[j], on ? G_UNLIT : G_EMPTY));
+}
+// in fog the glass itself is not seen while it burns
+function fogGlass(X, w, g, from, to) {
+  if (!w.row.P.fog) return;
+  const b = g.querySelector(".ly-b");
+  b.style.opacity = to;
+  X.run.fx(b, [{ opacity: from }, { opacity: to }], { duration: LIGHT_MS, easing: "ease-in-out" });
 }
 function lightGlass(X, w, j) {
   if (w.u.glass[j] === 2) return;
   w.u.glass[j] = 2;
+  // the windows lit so far, in their order: the date keeps the most
+  const n = X.windows.findIndex((v) => v.u.glass.some((s) => s !== 2)), lit = n < 0 ? X.windows.length : n;
+  if (lit > (X.D.st.lit || 0)) diaryMark(X.D, "lit", lit);
   const g = glassEl(w, j);
   if (!g) return;
   g.dataset.s = 2;
   g.insertAdjacentHTML("beforeend", litHtml(X.S, w.row.P, w.u.colours[j]));
   X.run.fx(g.lastElementChild, [{ opacity: 0 }, { opacity: 1 }], { duration: LIGHT_MS, easing: "ease-in-out" });
-  if (w.row.P.fog) {
-    const b = g.querySelector(".ly-b");
-    b.style.opacity = FOG_GLASS.lit;
-    X.run.fx(b, [{ opacity: FOG_GLASS.unlit }, { opacity: FOG_GLASS.lit }], { duration: LIGHT_MS, easing: "ease-in-out" });
-  }
+  fogGlass(X, w, g, FOG_GLASS.unlit, FOG_GLASS.lit);
   if (w.u.inside) setFrame(unitEl(w).querySelector(".ly-h"), X.S.house, houseFrame(w.u.tint, faceOf(w.u), w.row.P.snow));
+}
+// a flame dies down → false when that glass has none
+async function dieDown(X, w, j) {
+  const g = glassEl(w, j), l = g && g.querySelector(".ly-l");
+  if (!l || w.u.glass[j] !== 2) return false;
+  w.u.glass[j] = 1;
+  g.dataset.s = 1;
+  goneAfter(l, X.run.fx(l, [{ opacity: 1 }, { opacity: 0 }], { duration: LIGHT_MS, easing: "ease-in-out", fill: "forwards" }));
+  fogGlass(X, w, g, FOG_GLASS.lit, FOG_GLASS.unlit);
+  await z(X, LIGHT_MS + 200);
+  return true;
 }
 
 // ---- the scenes
@@ -389,48 +423,47 @@ async function atWindow(X, w, light, from = 0, to = 3) {
   await z(X, 300);
   if (w.u.sill) {
     for (let i = 0; i < 4; i++) {
-      pose(X, w, R_FRAME.stand, H_FRAME.brush + (i % 2));
+      pose(X, w, bustFor(w.u.glass), H_FRAME.brush + (i % 2));
       const b = boxOf(w.row);
-      if (b) puff(X.run, b.x + w.k * UNIT + (i % 2 ? 48 : 22), b.y + PX(15), { n: 5, spread: 12, colour: "#eef3fb", ms: 600 });
+      if (b) puff(X.run, b.x + w.k * UNIT + (i % 2 ? 48 : 22), b.y + PX(14), { n: 5, spread: 12, colour: "#eef3fb", ms: 600 });
       await z(X, 420);
     }
     w.u.sill = false;
     const el = unitEl(w), s = el && el.querySelector(".ly-s");
-    if (s) drop(s, X.run.fx(s, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" }));
+    if (s) goneAfter(s, X.run.fx(s, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" }));
   }
   let last = false;
   for (let j = from; j < to; j++) {
     const s = w.u.glass[j];
     if (s === 2 || (!light && s === 1)) continue;
     if (!s) {
-      pose(X, w, bustFor(j), H_FRAME.hold + j);
+      pose(X, w, bustFor(w.u.glass, j), H_FRAME.hold + j);
       setGlass(X, w, j);
       await z(X, 600);
     }
     if (s !== 1) {
-      pose(X, w, bustFor(j), H_FRAME.put + j);
+      pose(X, w, bustFor(w.u.glass, j), H_FRAME.put + j);
       await z(X, 450);
       setCandle(X, w, j);
       await z(X, 100);
     }
     if (light) {
-      pose(X, w, bustFor(j), H_FRAME.taper + j);
+      pose(X, w, bustFor(w.u.glass, j), H_FRAME.taper + j);
       await z(X, 450);
       lightGlass(X, w, j);
       last = true;
       await z(X, 800);
     }
   }
-  pose(X, w, R_FRAME.stand);
+  pose(X, w, bustFor(w.u.glass));
   await z(X, last ? LIGHT_MS - 700 : 400); // the last light is up before anything else changes
 }
-// someone looks out, up at the sky or along the street
+// someone looks out over the glasses, one way along the street and the other
 async function lookOut(X, w, ms) {
   await comeToWindow(X, w);
   await z(X, ms * 0.2);
-  pose(X, w, R_FRAME.look);
-  await z(X, ms * 0.6);
-  pose(X, w, R_FRAME.stand);
+  for (const f of [R_FRAME.left, R_FRAME.right]) { pose(X, w, f); await z(X, ms * 0.3); }
+  pose(X, w, bustFor(w.u.glass));
   await z(X, ms * 0.2);
   await leaveWindow(X, w);
 }
@@ -438,10 +471,20 @@ async function lookOut(X, w, ms) {
 async function wipe(X, w) {
   await comeToWindow(X, w);
   for (const j of [0, 1]) {
-    for (let i = 0; i < 4; i++) { pose(X, w, bustFor(j), H_FRAME.wipe + j * 2 + (i % 2)); await z(X, 380); }
+    for (let i = 0; i < 4; i++) { pose(X, w, bustFor(w.u.glass, j), H_FRAME.wipe + j * 2 + (i % 2)); await z(X, 380); }
   }
-  pose(X, w, R_FRAME.look);
+  pose(X, w, R_FRAME.right);
   await z(X, 1500);
+  await leaveWindow(X, w);
+}
+// a candle has burned down: a new one in its glass, and lit
+async function renew(X, w, j) {
+  if (!(await dieDown(X, w, j))) return;
+  await comeToWindow(X, w);
+  pose(X, w, bustFor(w.u.glass, j), H_FRAME.hold + j);
+  await z(X, 700);
+  setCandle(X, w, j, false);
+  await atWindow(X, w, true, j, j + 1);
   await leaveWindow(X, w);
 }
 // window after window lights up along the street (its neighbours' hands unseen)
@@ -457,20 +500,16 @@ async function lightOthers(X, list) {
 // the wind takes one flame: it dies down, two hands close round the glass,
 // one stays to shield it from the wind while it is lit again
 async function relight(X, w) {
-  const j = 1, g = glassEl(w, j), l = g && g.querySelector(".ly-l");
-  if (!l || w.u.glass[j] !== 2) return;
-  w.u.glass[j] = 1;
-  g.dataset.s = 1;
-  drop(l, X.run.fx(l, [{ opacity: 1 }, { opacity: 0 }], { duration: LIGHT_MS, easing: "ease-in-out", fill: "forwards" }));
-  await z(X, LIGHT_MS + 200);
+  const j = 1;
+  if (!(await dieDown(X, w, j))) return;
   await comeToWindow(X, w);
-  pose(X, w, R_FRAME.stand, H_FRAME.cup);
+  pose(X, w, bustFor(w.u.glass), H_FRAME.cup);
   await z(X, 1000);
-  pose(X, w, R_FRAME.aside, H_FRAME.shield);
+  pose(X, w, bustFor(w.u.glass, 1), H_FRAME.shield);
   await z(X, 700);
   lightGlass(X, w, j);
   await z(X, 900);
-  pose(X, w, R_FRAME.stand, H_FRAME.cup);
+  pose(X, w, bustFor(w.u.glass), H_FRAME.cup);
   await z(X, LIGHT_MS);
   await leaveWindow(X, w);
 }
@@ -485,7 +524,7 @@ async function clearing(X) {
   await z(X, ms);
   await atWindow(X, first, true, 1, 2);
   diaryMark(X.D, "cleared");
-  pose(X, first, R_FRAME.look);
+  pose(X, first, R_FRAME.right);
   await z(X, 1800);
   await atWindow(X, first, true);
   await leaveWindow(X, first);
@@ -529,7 +568,9 @@ function stroll(X) {
     for (const row of legs ? st.rows : []) {
       const leg = legOnCard(legs, row.el), b = boxOf(row);
       if (leg < 0 || !b || stops.length > 1) continue;
-      const L = legs[leg], d = legDir(L), x = b.x + b.w / 2;
+      const L = legs[leg], d = legDir(L), before = b.x + b.w / 2 - d * (b.w / 2 + 16);
+      // under a row of houses; before a single one, not to hide it, where the card has the room
+      const x = row.units.length === 1 && before - 60 > L.c.l && before + 60 < L.c.r ? before : b.x + b.w / 2;
       stretchLeg(L, x - d * 60, x + d * 8, 16);
       stops.push({ leg, x: onLeg(L, x), action: () => lookUp(row) });
     }
@@ -553,7 +594,7 @@ function bringHome(X) {
     await $(C.hold([[a, W_FRAME.up, side]], 900));
     const el = unitEl(w);
     if (!el) return;
-    el.insertAdjacentHTML("beforeend", at(X.S.door, 0, PX(DOOR_X[w.u.tint]), PX(20), 6, "ly-d"));
+    el.insertAdjacentHTML("beforeend", at(X.S.door, 0, PX(DOOR_X[w.u.tint]), PX(19), 6, "ly-d"));
     const d = el.lastElementChild;
     run.fx(d, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
     try {
@@ -561,49 +602,74 @@ function bringHome(X) {
       await $(C.wait(350));
       await $(C.move(a.el.sq, [{ transform: "scale(1)", opacity: 1 }, { transform: "translateY(-4px) scale(.72)", opacity: 0 }], 700, "ease-in"));
     } finally {
-      drop(d, run.fx(d, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }));
+      goneAfter(d, run.fx(d, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }));
     }
   });
 }
 
 // ---- the streets of this window of the show
-const unitAt = (P, tint, row, k, main) => {
-  // what stands on the ledge when the street appears: the resident's own
-  // ledge is empty; the others have their glasses, burning by night
-  const out = P.inside || P.clearing, lit = P.scene === "evening", full = P.clearing || !main;
+// n: which window of the street it is, in the order they are lit (0: the
+// resident's own). What stands on its ledge when the street appears follows
+// from what the date has seen; the first time, the resident's is empty.
+const unitAt = (P, tint, row, k, n, seen = {}) => {
+  const out = P.inside || P.clearing, bare = n === 0 && !seen.set && !P.clearing && P.scene !== "waiting";
+  const s = P.clearing ? (P.scene === "evening" ? 2 : 1)
+    : P.lit && (n < (seen.lit || 0) || (n && P.scene === "evening")) ? 2 : bare ? 0 : 1;
   return {
     tint, res: null, hands: null, open: false, inside: out,
     colours: [0, 1, 2].map((j) => colourOf(row, k, j)),
-    glass: [0, 0, 0].map(() => (!full ? 0 : lit ? 2 : 1)),
-    sill: P.snow && main && !P.inside,
+    glass: [s, s, s],
+    sill: P.snow && !s && !P.inside,
   };
 };
-function layStreets(run, P, st) {
-  const cards = DECOR.forDecor(run.owner), own = ownCard(run), max = innerWidth < 600 ? 2 : 3;
-  const chosen = [], sizes = [], spot = (n) => ({ w: streetW(n), up: BOX_H - SINK, inset: 6 });
-  while (chosen.length < max) {
-    const rest = cards.filter((c) => !chosen.includes(c) && c.el !== own), first = !chosen.length;
-    let card = null, n = 0;
-    // the longest stretch that finds a place with nothing drawn above it; a
-    // single house is no street, so only the first may be one
-    for (let k = STREET_MAX; k >= (first ? 1 : 2) && !card; k--) {
-      const free = rest.filter((c) => unitsFor(c.width) >= k && !blankCost(c, spot(k)));
-      card = upperCards(free, streetW(k), first ? 0.75 : 0.85)[0] || null;
-      n = k;
+// Where the houses stand: [{ card, n }], n houses on each. First the longest
+// row that finds a place with nothing drawn above its card, then more rows of
+// two or more. Where no card has room for a row, single houses are the
+// street, window after window across the dashboard: a small tile above (or
+// the open sky) comes first, for in a taller card the core's measure sees a
+// button's sign and a slider's knob, not the plain face beside them. The
+// street is one house only where nothing else can be had: a short row
+// over a picture (never over words) comes before that.
+const FEW = 3, TILE = 64;
+function streetsFor(run) {
+  const cards = DECOR.forDecor(run.owner), own = ownCard(run), all = perches(run.owner);
+  const max = innerWidth < 600 ? 2 : 3, up = BOX_H - SINK, spot = (n) => ({ w: streetW(n), up, inset: 6 }), got = [];
+  const small = (c) => all.every((a) => a.el === c.el || a.height <= TILE || a.top >= c.top - 2 || a.top + a.height <= c.top - up || a.r <= c.l || a.l >= c.r);
+  const overPicture = (c, n) => {
+    if (!Array.isArray(c.ink)) return false;
+    const w = streetW(n), lo = c.left + 6, hi = c.left + c.width - 6 - w, { x } = quietX(c, (lo + hi) / 2, w, up, lo, hi);
+    return !inkCost({ top: c.top, ink: c.ink.filter((q) => q.k >= 1) }, x, w, up);
+  };
+  const count = () => got.reduce((s, g) => s + g.n, 0);
+  // the longest of from … to houses on a card that is ok (blank, if not said)
+  const add = (from, to, below, o = {}) => {
+    if (got.length >= max) return false;
+    const ok = o.ok || ((c, n) => !blankCost(c, spot(n))), rest = cards.filter((c) => c.el !== own && !got.some((g) => g.card === c));
+    for (let n = from; n >= to; n--) {
+      const list = upperCards(rest.filter((c) => unitsFor(c.width) >= n && ok(c, n)), streetW(n) + 12, below), quiet = list.filter(small);
+      const card = (o.small || quiet.length ? quiet : list)[0];
+      if (card) return got.push({ card, n });
     }
-    if (!card && first && rest.length) {
-      // the resident's own stretch is always there, at the least bad place
-      n = Math.min(3, unitsFor(rest[0].width));
-      card = pickCard(rest, streetW(n), { own, room: BOX_H - SINK, spot: spot(n) }) || rest[0];
-      n = Math.min(3, unitsFor(card.width));
-    }
-    if (!card) break;
-    chosen.push(card);
-    sizes.push(n);
+    return false;
+  };
+  add(STREET_MAX, 2, 0.75) || add(1, 1, 0.85, { small: true }) || add(1, 1, 0.75);
+  if (!got.length) {
+    // the resident's own stretch is always there, at the least bad place
+    const rest = cards.filter((c) => c.el !== own);
+    if (!rest.length) return got;
+    const n = Math.min(3, unitsFor(rest[0].width)), card = pickCard(rest, streetW(n), { own, room: up, spot: spot(n) }) || rest[0];
+    got.push({ card, n: Math.min(3, unitsFor(card.width)) });
   }
-  chosen.forEach((card, i) => {
-    const n = sizes[i], mid = i ? -1 : Math.floor(n / 2);
-    const row = { el: card.el, P, units: Array.from({ length: n }, (_, k) => unitAt(P, (i + k) % 3, i, k, k === mid)), mid };
+  while (add(STREET_MAX, 2, 0.85));
+  while (count() < FEW && add(1, 1, 0.85, { small: true }));
+  if (count() < 2) add(1, 1, 0.85) || add(FEW - count(), 1, 1, { ok: overPicture });
+  return got;
+}
+function layStreets(run, P, st, seen) {
+  let others = 1;
+  streetsFor(run).forEach(({ card, n }, i) => {
+    const mid = i ? -1 : Math.floor(n / 2);
+    const row = { el: card.el, P, units: Array.from({ length: n }, (_, k) => unitAt(P, (i + k) % 3, i, k, k === mid ? 0 : others++, seen)), mid };
     st.rows.push(row);
     row.d = run.decorate({
       id: "lyon-street", zone: "centre-top", at: [0.5, 0.3, 0.7][i], w: streetW(n), h: BOX_H, sink: SINK, inset: 6, data: { row },
@@ -635,38 +701,47 @@ async function weatherIn(X) {
 }
 
 async function show(run, ctx) {
-  const S = sprites(), look = LOOKS.of(ctx), D = diaryOf(run, "lumignonsDate");
+  const S = sprites(), look = LOOKS.of(ctx), D = diaryOf(run, ctx.part === "lead" ? "lumignonsEve" : "lumignonsDate");
   const st = run.ly || (run.ly = { rows: [], seq: 0 });
-  // more rain: the next clearing plays again
-  if (plan(ctx).inside && D.st.cleared) diaryMark(D, "cleared", false);
+  // more rain: the next clearing plays again, and at dusk it puts the candles out
+  if (plan(ctx).inside) {
+    if (D.st.cleared) diaryMark(D, "cleared", false);
+    if (D.st.lit && !plan(ctx).lit) diaryMark(D, "lit", 0);
+  }
   const P = plan(ctx, D.st);
   if (P.scene === "none") return;
   const side = st.seq % 2 ? -1 : 1, seq = st.seq++;
   if (!(await run.settle(1500))) return;
-  if (st.rows.some((row) => !propLive(row.d))) st.rows = [];
+  st.rows = st.rows.filter((row) => propLive(row.d));
   // glasses that already stand outside never go back in for the clearing
   if (P.clearing && st.rows.some((row) => row.units.some((u) => !u.inside))) { P.clearing = false; diaryMark(D, "cleared"); }
+  if (P.clearing && P.scene === "lighting") diaryMark(D, "lit", 0); // the weather has kept them in and unlit
   const fresh = !st.rows.length;
-  if (fresh) layStreets(run, P, st);
+  if (fresh) {
+    st.again = (D.st.lit || 0) > 0; // lit in an earlier window of the show
+    layStreets(run, P, st, D.st);
+  }
   const X = { run, S, P, D, st, look, side, family2: seq % 2 === 1, windows: windowsOf(st) };
   if (!X.windows.length) {
-    // no card for a street: someone passes along the bottom of the screen
-    await castPass(run, { side, legs: null }, (C) => C.stroll(walker(X, C, P.street === "family" ? "mother" : "passer", 50), side, 9000));
+    // no card for a street: someone passes along the bottom of the screen, in
+    // rain too (under an umbrella), so that the show always has a figure
+    const who = P.street === "family" ? LEADER.name : P.street || "passer";
+    await castPass(run, { side, legs: null }, (C) => C.stroll(walker(X, C, who, 50), side, 9000));
     return;
   }
   const [main, ...others] = X.windows, next = X.windows[seq % X.windows.length];
-  const fill = async (light) => { await atWindow(X, main, light); await leaveWindow(X, main); };
+  const fill = async (light) => { await atWindow(X, main, light); if (!light) diaryMark(D, "set"); await leaveWindow(X, main); };
   await safe(async () => {
     if (!fresh) await weatherIn(X);
     const full = !main.u.glass.some((s) => !s || s === 3);
     if (P.scene === "ready") {
-      // the bag comes home once; then the glasses; then small things at a window
-      if (!st.home) { st.home = true; await bringHome(X); }
+      // the bag comes home once; then the glasses; then a passer and small things at a window
+      if (P.street === "carrier") { diaryMark(D, "home"); await bringHome(X); }
       if (!full) await fill(false);
+      else if (P.street === "passer" && !st.passed) { st.passed = true; await stroll(X); }
       else if (seq % 2) await wipe(X, next);
       else await lookOut(X, next, 5000);
     } else if (P.scene === "waiting") {
-      if (!full) await fill(false);
       if (P.street && !st.passed) { st.passed = true; await stroll(X); } else await lookOut(X, next, 7000);
     } else if (!P.lit) {
       // rain or storm at dusk: the glasses wait, unlit, behind the panes
@@ -679,7 +754,12 @@ async function show(run, ctx) {
       if (dark) await fill(true);
       await lightOthers(X, rest);
       if (P.wind) await relight(X, main);
-      else if (!dark && !rest.length && !P.clearing) await lookOut(X, next, 5000);
+      else if (!dark && !rest.length && !P.clearing) {
+        // all lit: someone looks out; where they have burned a while, a new candle now and then
+        if (fresh) await z(X, LIGHT_MS + 800);
+        if (st.again && !(seq % 2)) await renew(X, next, (seq / 2) % 3);
+        else await lookOut(X, next, 5000);
+      }
       await walk;
     }
     await z(X, 2500);
@@ -704,7 +784,7 @@ defineSeason({
     decor: { name: "the house fronts and their candles", id: "lyon-street", min: 1 },
   },
   internals: {
-    ART, sprites, LY_PAL, GLASSES, glassFrame, HOUSES, PANE, RESIDENT, HANDS, WALKERS, SLOT_X, BUST_X, BARS, R_FRAME, H_FRAME, W_FRAME,
-    sceneOf, plan, afterChange, unitAt, unitsFor, streetW, houseFrame,
+    ART, sprites, LY_PAL, GLASSES, glassFrame, HOUSES, PANE, DOOR, RESIDENT, HANDS, WALKERS, SLOT_X, BUST_X, BARS, R_FRAME, H_FRAME, W_FRAME,
+    sceneOf, plan, afterChange, bustFor, unitAt, unitsFor, streetW, houseFrame,
   },
 });
