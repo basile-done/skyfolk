@@ -1,11 +1,21 @@
 {
   "id": "fete-des-lumieres-fr",
-  "summary": "Le 8 décembre, also called the Fête des Lumières or Les Illuminations, is Lyon's evening of lights. At nightfall people set lumignons, small candles in glasses, along their window ledges and go out to walk through the lit city. It began in 1852: bad weather nearly cancelled the unveiling of a statue of the Virgin Mary on the hill of Fourvière, then the sky cleared and residents lit their windows of their own accord. The window custom had been fading in places. Since 1999 the city has added a festival of light installations.",
+  "summary": "Le 8 décembre, also called the Fête des Lumières or Les Illuminations, is Lyon's evening of lights. At nightfall people set lumignons, small candles in glasses, along their window ledges and go out to walk through the lit city. It began in 1852: bad weather nearly cancelled the unveiling of a statue of the Virgin Mary on the hill of Fourvière, then the sky cleared and residents lit their windows of their own accord. One source says the window custom had been fading in places. Since 1999 the city has added a festival of light installations.",
   "days": [
     {
       "match": { "part": "lead" },
       "title": "7 December: getting the glasses out",
-      "phases": { "all": "ready" }
+      "phases": { "all": "ready" },
+      "weather": {
+        "clear": "No candle burns yet: the first evening, in 1852, when the sky cleared, is told on the 8th.",
+        "partly": "No candle burns yet: the first evening, in 1852, when the sky cleared, is told on the 8th.",
+        "cloudy": "No candle burns yet: the first evening, in 1852, when the sky cleared, is told on the 8th.",
+        "rain": "In rain the neighbour comes home under an umbrella and the glasses are lined up behind the panes, unlit. This is the show's own.",
+        "storm": "In a storm the neighbour hurries home under an umbrella and the glasses are lined up behind the panes, unlit. This is the show's own.",
+        "exceptional": "In exceptional weather the neighbour hurries home and the glasses are lined up behind the panes, unlit. This is the show's own.",
+        "fog": "In fog the unlit glasses look a little paler.",
+        "freezing": "When it is freezing the neighbour's breath shows."
+      }
     },
     {
       "match": { "part": "day" },
@@ -21,20 +31,20 @@
     }
   ],
   "scenes": {
-    "ready": "Stretches of street with tall windows and stone ledges stand on the cards. A neighbour comes home with a bag of candles, and someone at a window lines the glasses up on the ledge, unlit. The candles and sets of glasses are sold in shops from November. Which day people buy them or take them out is not fixed, so this scene on the 7th is the show's own.",
+    "ready": "Stretches of street stand on the cards, with tall windows and stone ledges over the street doors. A neighbour comes home with a bag of candles, and someone at a window lines up the glasses on the ledge, a candle in each, unlit. The candles and sets of glasses are sold in shops from November. Which day people buy them or take them out is not fixed, so this scene on the 7th is the show's own.",
     "waiting": "Before the evening the glasses stand unlit on the ledges, and one late passer looks up at them and walks on. This quiet scene is the show's own.",
-    "lighting": "At dusk someone opens a window, puts short fluted candles in thick glasses, some coloured, lights them and lines them up along the ledge. Then window after window lights up along the street. It repeats what the people of Lyon did on the first evening in 1852.",
-    "evening": "The little flames glow in rows along the ledges, and a family walks through the street, stopping to look up. After lighting their own windows, people go out to see the city lit. The city's festival artworks and the procession up the hill are not drawn."
+    "lighting": "At dusk someone opens a window, sets thick glasses along the ledge, some coloured, puts a short fluted candle in each and lights it. Then window after window lights up along the street. It repeats what the people of Lyon did on the first evening in 1852.",
+    "evening": "The little flames glow in rows along the ledges, and families walk through the street and stop to look up at the windows, a child pointing. After lighting their own windows, people go out to see the city lit. The city's festival artworks and the procession up the hill are not drawn."
   },
   "weather": {
-    "rain": "The story of 1852 begins in bad weather, so the glasses stay behind the panes and the street is empty: unlit at dusk, lit indoors after dark. Staying indoors like this is the show's own.",
-    "storm": "In a storm the glasses stay behind the panes and the street is empty: they wait unlit at dusk and are lit indoors after dark. This is the show's own.",
-    "exceptional": "In exceptional weather the glasses stay behind the panes and the street is empty, unlit at dusk and lit indoors after dark. This is the show's own.",
-    "clear": "If the cards are still wet from rain, one candle comes out and is lit first and the others follow, as on the evening of 1852 when the sky cleared.",
-    "partly": "If the cards are still wet from rain, one candle comes out and is lit first and the others follow, as in 1852. In wind a flame dies down, a hand shields it and it is lit again.",
-    "cloudy": "If the cards are still wet from rain, one candle comes out and is lit first and the others follow, as on the evening of 1852 when the sky cleared.",
+    "clear": "On the evening of the 8th, while the cards are still wet from rain, one candle comes out first and the others follow, as in 1852 when the sky cleared.",
+    "partly": "On the evening of the 8th, on wet cards, one candle comes out first, as when the sky cleared in 1852. In wind a flame dies down; hands shield it and it is lit again.",
+    "cloudy": "On the evening of the 8th, while the cards are still wet from rain, one candle comes out first and the others follow, as in 1852 when the sky cleared.",
+    "rain": "The story of 1852 begins in bad weather: the glasses stay behind the panes, unlit through dusk and burning indoors on the night of the 8th, and the street is empty. Staying in is the show's own.",
+    "storm": "In a storm the glasses stay behind the panes, unlit through dusk and burning indoors on the night of the 8th, and the street is empty. This is the show's own.",
+    "exceptional": "In exceptional weather the glasses stay behind the panes, unlit through dusk and burning indoors on the night of the 8th, and the street is empty. This is the show's own.",
     "snow": "Snow lies on the roofs, and a ledge is brushed clear before its glasses go out. This is the show's own.",
-    "fog": "In fog each little light shows as a soft disc.",
+    "fog": "In fog each lit candle shows as a soft round disc. This is the show's own.",
     "freezing": "When it is freezing the walkers' breath shows, and without snow someone slips once on the ice.",
     "hot": "In the heat the walkers sweat a little."
   },
