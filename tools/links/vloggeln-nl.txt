@@ -1,0 +1,12 @@
+Small hours: the eight by the church | vloggeln-nl:day,clear-night,night,rising,8
+Dawn: round the church, singing | vloggeln-nl:day,partlycloudy,dawn,rising,8
+Morning: the wagons bring wood | vloggeln-nl:day,sunny,morning,rising,11
+Afternoon: the eight take hands, the chain through the house | vloggeln-nl:day,sunny,afternoon,15
+Dusk: children lifted on the square | vloggeln-nl:day,clear-night,dusk,10
+Evening: the quiet walk home | vloggeln-nl:day,clear-night,night,rising:0,7
+Afternoon, rain: drops on hats, the chain unbroken | vloggeln-nl:day,rainy,afternoon,9
+Afternoon, snow | vloggeln-nl:day,snowy,afternoon,freezing,-2
+Morning, fog | vloggeln-nl:day,fog,morning,rising,6
+Dusk, windy | vloggeln-nl:day,windy,dusk,12
+Evening, rain: umbrellas | vloggeln-nl:day,rainy,night,rising:0,8
+Afternoon, hot | vloggeln-nl:day,sunny,afternoon,hot,29
