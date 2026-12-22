@@ -1,12 +1,13 @@
 // Pfingsten on the mock dashboard: the Saturday (the birch carried home,
-// ribbons tied on, stood by the door at night), Whit Sunday (she finds it,
+// ribbons tied on, stood by the door at night), Whit Sunday (she finds it once,
 // the garlanded ox, the cloth on the grass, the shelter in the rain, the
 // shade in the heat) and Whit Monday (the Pfingstl); what a date has seen
-// stays for its next windows. Scrolling, dialogs and teardown: the
+// stays for its next windows, a change of light or weather shows inside one,
+// and a page of narrow cards has its birch. Scrolling, dialogs and teardown: the
 // conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
-import { harness } from "../lib/browser.mjs";
+import { harness, PHONE } from "../lib/browser.mjs";
 import { until, only } from "../lib/helpers.mjs";
 
 const h = harness();
@@ -22,6 +23,8 @@ const install = (p) => p.evaluate(() => {
   window.__birch = (id = "pfingsten-door") => birchOf(id).length;
   // frames 24 and up of the birch have its ribbons
   window.__ribboned = (id) => birchOf(id).some((b) => frame(b.querySelector("img"), parseFloat(b.style.width)) >= 24);
+  // the ribbons hang straight (wind 0: frames 0 and 1 of each eight)
+  window.__limp = (id) => birchOf(id).length === 1 && birchOf(id).every((b) => frame(b.querySelector("img"), parseFloat(b.style.width)) % 8 < 2);
   window.__houseFrame = () => { const b = T.decor("pfingsten-door")[0].querySelector(".house"); return frame(b.querySelector("img"), parseFloat(b.style.width)); };
   // the frame an actor on view holds (9 sits, 6 stands), -1 not there
   window.__pose = (name) => { const a = __seen(name)[0]; return a ? frame(a.querySelector("img.st"), parseFloat(a.style.width)) : -1; };
@@ -100,7 +103,43 @@ describe("Pfingsten", () => {
     assert.ok(first.door > 4 && first.door < 34, `first seen in the doorway: ${first.door} px into the house`);
     // she looks up at it (frame 11) from beside it
     await until(p, () => __pose("lass") === 11 && __x(__seen("lass")[0]) < __rect(T.decor("pfingsten-door")[0].querySelector(".house")).left, null, 30000);
-  }, { mode: "window", cfg: cfg(`${ID}:day`, { phase: "dawn" }), timeout: 90000 });
+    // found once: after that the two walk by, the door stays shut
+    await until(p, () => __seen("lass").length === 1 && __seen("lad").length === 1, null, 60000);
+    assert.ok(await p.evaluate(() => __houseFrame() < 4));
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { phase: "dawn" }), timeout: 150000 });
+
+  h.test("Sunday afternoon turning to night and then to rain in one window: the lamp lights, the cloth goes, the ribbons hang", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("pfingsten-cloth").length === 1, null, 90000);
+    assert.ok(await p.evaluate(() => __houseFrame() < 1), "by day the lamp is out");
+    await p.evaluate(() => { window.__run = sfTest.SHOW.run; __run.endsAt += 240000; wb.setPreview({ date: "2026-12-01", temperature: 17, phase: "night", condition: "clear-night" }); });
+    await until(p, () => T.decor("pfingsten-door").length === 1 && __houseFrame() === 1 && !T.decor("pfingsten-cloth").length, null, 60000);
+    assert.equal(await p.evaluate(() => __limp("pfingsten-door")), false, "a breeze still");
+    await p.evaluate(() => wb.setPreview({ date: "2026-12-01", temperature: 17, phase: "night", condition: "rainy" }));
+    await until(p, () => __limp("pfingsten-door") && __limp("pfingsten-village"), null, 60000);
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run === __run), true, "the same window");
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { phase: "afternoon" }), timeout: 240000 });
+
+  h.test("Sunday's dusk in snow, as the live self-test asks: the walkers come back after a scroll", async (p) => {
+    await install(p);
+    for (let k = 0; k < 2; k++) {
+      await until(p, () => __seen("lass").length === 1, null, 45000);
+      await p.evaluate(() => { window.dispatchEvent(new Event("scroll")); });
+      await until(p, () => __seen("lass").length === 0, null, 10000);
+    }
+    await until(p, () => __seen("lass").length === 1, null, 45000);
+  }, { mode: "window", cfg: cfg(`${ID}:day`, { phase: "dusk", condition: "snowy" }), timeout: 180000 });
+
+  // every card of the page about 114 px wide, then about 84
+  for (const [cols, house] of [["3", true], ["4", false]]) h.test(`narrow cards, ${cols} to a row: ${house ? "the house and" : "no room for the house,"} the birch he stands there at night`, async (p) => {
+    await install(p);
+    await until(p, () => T.decor("pfingsten-door").length === 1, null, 15000);
+    assert.equal(await p.evaluate(() => !!T.decor("pfingsten-door")[0].querySelector(".house")), house);
+    assert.equal(await p.evaluate(() => __birch()), 0);
+    await until(p, () => __birch() === 1, null, 60000);
+    const at = await p.evaluate(() => { const r = __rect(T.decor("pfingsten-door")[0]); return [r.left, r.right]; });
+    assert.ok(at[0] >= 0 && at[1] <= 390, at.join(" "));
+  }, { mode: "window", viewport: PHONE, query: { cols, stack: "0" }, cfg: cfg(`${ID}:lead`, { phase: "night", condition: "clear-night" }), timeout: 120000 });
 
   h.test("Sunday morning: a scroll before the ox was seen does not use it up; once seen it is not led by again", async (p) => {
     await install(p);
@@ -142,12 +181,13 @@ describe("Pfingsten", () => {
     assert.equal(await count(p, "pfingsten-cloth"), 0);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { phase: "afternoon", temperature: 32 }), timeout: 150000 });
 
-  h.test("Sunday afternoon in the rain: no cloth, the two stand at the door under umbrellas", async (p) => {
+  h.test("Sunday afternoon in the rain: no cloth, the two stand on both sides of the door under umbrellas", async (p) => {
     await install(p);
     await until(p, () => {
       if (__pose("lass") !== 6 || __pose("lad") !== 6 || !__has("lass", "umbrella") || !__has("lad", "umbrella")) return false;
-      const r = __rect(T.decor("pfingsten-door")[0].querySelector(".house"));
-      return ["lass", "lad"].every((n) => { const x = __x(__seen(n)[0]); return x > r.left && x < r.right + 4; });
+      const r = __rect(T.decor("pfingsten-door")[0].querySelector(".house")), x = (n) => __x(__seen(n)[0]);
+      // the door (its middle 17 px into the house) is free between them
+      return x("lass") > r.left - 40 && x("lass") < r.left + 2 && x("lad") > r.left + 40 && x("lad") < r.right + 30;
     }, null, 120000);
     assert.equal(await count(p, "pfingsten-cloth"), 0);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "rainy", phase: "afternoon" }), timeout: 150000 });

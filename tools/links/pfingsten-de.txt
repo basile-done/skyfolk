@@ -9,11 +9,11 @@ Sunday, dusk: a walk past the house and its ribboned birch | pfingsten-de:day,cl
 Sunday, night: a walk with a lantern past the birch, lamp and window lit | pfingsten-de:day,clear-night,night,rising:0,13,2027-05-16
 Monday, morning: the Pfingstl walks through the village | pfingsten-de:day:1,sunny,morning,rising:1,17,2027-05-17
 Monday, afternoon: the Pfingstl, then the cloth on the grass | pfingsten-de:day:1,partlycloudy,afternoon,rising:0,20,2027-05-17
-Sunday, rain: ribbons limp, umbrellas, shelter at the door | pfingsten-de:day,rainy,dusk,rising:0,11,puddles:2,2027-05-16
+Sunday, rain: ribbons limp, umbrellas, shelter on both sides of the door | pfingsten-de:day,rainy,dusk,rising:0,11,puddles:2,2027-05-16
 Sunday, storm: ribbons streaming out sideways, hurrying to the door | pfingsten-de:day,lightning-rainy,dusk,rising:0,13,2027-05-16
 Saturday, windy: ribbons flying over the tying | pfingsten-de:lead,windy,afternoon,rising:0,15,2027-05-15
 Sunday, snow: caps, snow on birch, roof and heads; the ox walks on | pfingsten-de:day,snowy,morning,freezing,-2,rising:1,2027-05-16
-Sunday, late cold snap: the leaves hanging limp and dull, no cloth on the grass | pfingsten-de:day,sunny,afternoon,freezing,-3,rising:0,2027-05-16
+Sunday, late cold snap: the leaves hanging in limp, dull strands, no cloth on the grass | pfingsten-de:day,sunny,afternoon,freezing,-3,rising:0,2027-05-16
 Sunday, heat: the farmer and the walkers in dark glasses, the walkers resting in the birch's shade | pfingsten-de:day,sunny,afternoon,hot,31,rising:0,2027-05-16
 Sunday, fog: the lamp by the door lit | pfingsten-de:day,fog,morning,rising:1,10,2027-05-16
 Monday, night: a quiet walk by the birches | pfingsten-de:day:1,clear-night,night,rising:0,13,2027-05-17

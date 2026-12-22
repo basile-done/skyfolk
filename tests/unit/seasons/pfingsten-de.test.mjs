@@ -70,6 +70,15 @@ describe("the story", () => {
     }
     assert.equal(I.plan(ctx("lead", 0, "night"), { tied: true }).opener, "fasten", "the afternoon's ribbons do not count for it");
   });
+  test("Whit Sunday's dawn: she finds the birch once, then people walk", () => {
+    assert.deepEqual(sceneList(I.plan(ctx("day", 0, "dawn"))), ["greet", "walk"]);
+    assert.deepEqual(sceneList(I.plan(ctx("day", 0, "dawn"), { [I.markOf("greet")]: true })), ["walk"]);
+  });
+  test("the live self-test's actor walks in every sequence of its beat: no opener there, whatever was seen", () => {
+    const { part, weather, actor } = S.selftest, p = I.plan(ctx(part, 0, weather.phase, { family: "snow", condition: weather.condition }));
+    assert.deepEqual([p.scene, p.opener], ["walk", null]);
+    assert.ok(actor.select.includes('"lass"'), "one of the walkers");
+  });
   test("the ox and the Pfingstl play until they were seen, once a morning and once an afternoon", () => {
     for (const [i, k] of [[0, "ox"], [1, "pfingstl"]]) for (const [c, other] of [["morning", "afternoon"], ["afternoon", "morning"]]) {
       assert.equal(I.plan(ctx("day", i, c), { [I.markOf(k, c)]: true }).opener, null, `${k} ${c}: seen`);
@@ -120,6 +129,16 @@ describe("weather and temperature", () => {
     assert.equal(I.houseFrame(ctx("day", 0, "night")), 1);
     assert.equal(I.houseFrame(ctx("day", 0, "night", { family: "snow", condition: "snowy" })), 3);
   });
+  test("another weather or light is another look of the house and the birches; the same one is not", () => {
+    const base = ctx("day", 0, "afternoon"), at = (c, extra) => ctx("day", 0, c, extra);
+    assert.equal(I.doorLook(at("morning")), I.doorLook(base), "still day");
+    assert.equal(I.birchLook(at("night")), I.birchLook(base), "a birch has no lamp");
+    for (const x of [at("night"), at("afternoon", { family: "fog", condition: "fog" })]) assert.notEqual(I.doorLook(x), I.doorLook(base), "the lamp");
+    for (const x of [{ family: "rain", condition: "rainy" }, { condition: "windy" }, { family: "snow", condition: "snowy" }, { band: "freezing" }]) {
+      assert.notEqual(I.doorLook(at("afternoon", x)), I.doorLook(base), JSON.stringify(x));
+      assert.notEqual(I.birchLook(at("afternoon", x)), I.birchLook(base), JSON.stringify(x));
+    }
+  });
   test("the ribbons answer the wind: every level draws differently", () => {
     const f = [0, 1, 2, 3].map((wind) => I.birch({ wind }).join("\n"));
     assert.equal(new Set(f).size, 4);
@@ -160,9 +179,12 @@ describe("sprite data", () => {
     const eyes = (f) => f.findIndex((r) => r.includes("sksk"));
     for (const fs of [I.LAD, I.LASS]) assert.equal(eyes(fs[I.FR.look]), eyes(fs[I.FR.stand]) - 1);
   });
-  test("limp leaves are dull and hang lower than fresh ones", () => {
+  test("limp leaves are dull, thinner and hang lower than fresh ones", () => {
     const low = (f) => f.findLastIndex((r) => /[GJLB]/.test(r)), fresh = I.birch({ rib: 0 }), limp = I.birch({ rib: 0, leaf: 1 });
-    assert.ok(low(limp) >= low(fresh) + 3);
+    assert.ok(low(limp) >= low(fresh) + 2, `${low(limp)}, fresh ${low(fresh)}`);
+    // strands with air between: open gaps from side to side of the crown
+    const gaps = (f) => f.slice(10, 16).join("\n").match(/[GB]\.(?=[GB])/g) || [];
+    assert.ok(gaps(limp).length >= 12, `${gaps(limp).length} gaps`);
     assert.ok(!/[JL]/.test(limp.join("")) && limp.join("").includes("B"));
   });
   const size = (f) => [f[0].length, f.length];
@@ -182,7 +204,13 @@ describe("sprite data", () => {
     for (const ch of ["n", "k", "J", "L", "r", "O", "u", "P"]) assert.ok(art.includes(ch), ch);
     assert.ok(!/[rOuP]/.test(I.birch({ rib: 0 }).join("")));
     for (const row of I.birch({ rib: 0 }).slice(24, 32)) assert.ok((row.match(/[nwk]/g) || []).length <= 4, "a thin trunk");
-    assert.ok(!I.birch().join("").includes("y"), "no wreath of flowers: not a maypole");
+    // not a maypole: nothing but bark, leaves and their outlines above the
+    // ribbons, so no wreath of any colour, and no more colours than the ribbons'
+    for (const leaf of [0, 1]) {
+      assert.match(I.birch({ rib: 0, leaf }).join(""), /^[.nwkaqmGJLB]+$/);
+      assert.match(I.birch({ leaf }).slice(0, 14).join(""), /^[.nwkaqmGJLB]+$/);
+      assert.match(I.birch({ leaf }).join(""), /^[.nwkaqmGJLBrOuP]+$/);
+    }
   });
   test("figures: the walk, jump and pose frames they are used with; the farmer and his ox are one picture", () => {
     for (const fs of [I.LAD, I.LADEN, I.LASS, I.FARMER]) for (const v of Object.values(I.FR)) assert.ok(v < fs.length);

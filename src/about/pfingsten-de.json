@@ -19,7 +19,7 @@
       "title": "Pfingstsonntag (Whit Sunday)",
       "phases": {
         "small": ["fasten", "admire"],
-        "dawn": "greet",
+        "dawn": ["greet", "walk"],
         "morning": ["ox", "walk"],
         "afternoon": ["ox", "picnic"],
         "dusk": "walk",
@@ -45,15 +45,15 @@
     "fasten": "A young man stands a small birch with coloured ribbons beside a front door. One source says that in some country places young men still fasten decorated birch branches, the Pfingstmaien, to a girlfriend's house in the night before Whit Sunday, as a sign of affection.",
     "admire": "The young man comes by the birch at the door once more, looks up at it and waves. The show's own quiet moment.",
     "greet": "A young woman comes out of the front door, finds the birch with its ribbons and is glad. The birch at the house is the custom; her finding it in the morning is the show's own.",
-    "walk": "Two people stroll over the cards past the house and its ribboned birch. One source says that people in Hannover like best to spend Whitsun out of doors. That they wait at the door in the rain and sit in the birch's shade in the heat of the day is the show's own.",
+    "walk": "Two people stroll over the cards past the house and its ribboned birch. One source says that people in Hannover like best to spend Whitsun out of doors. That they wait by the door in the rain and sit in the birch's shade in the heat of the day is the show's own.",
     "lantern": "After dark someone walks by the front door with a lantern in the hand and stops there for a moment. The show's own night scene.",
     "ox": "A farmer leads an ox with a garland down the street. One source says a decorated Pfingstochse, the Whitsun ox, is still led in procession, mainly in the Alpine region.",
     "picnic": "A cloth with a basket and a loaf lies on the grass, and two people sit down on it for a while. One source says that people in Hannover like best to spend Whitsun out of doors; this cloth and basket are the show's own.",
     "pfingstl": "A boy covered from head to foot in fresh leaves walks through and shakes them. One source says that at Bischofsmais in the Bavarian Forest the Pfingstl walks the streets on Whit Monday as a sign that summer begins."
   },
   "weather": {
-    "rain": "In rain the birch's ribbons hang straight down, and walkers stop at the door under their umbrellas.",
-    "storm": "In a storm the ribbons stream out sideways, and walkers hurry and shelter at the door.",
+    "rain": "In rain the birch's ribbons hang straight down, and walkers stop by the door under their umbrellas.",
+    "storm": "In a storm the ribbons stream out sideways, and walkers hurry and shelter by the door.",
     "snow": "Snow settles on the birch, the roof and the heads, and nobody sits on the grass.",
     "freezing": "In a late cold snap the birch's leaves hang limp and dull, and nobody sits on the grass.",
     "hot": "People wear dark glasses, and in the heat of the day the walkers sit and rest in the birch's shade.",
