@@ -1,7 +1,7 @@
 // Patriots' Day: the third Monday of April with one lead-up day, the scene by
 // part and sun (sceneOf), what the weather changes, the way past a decoration
 // (wayPast), and what the art can be held to: the figures in long coats all
-// alike, bare-headed and in neutral darks, the fife close to the face, no
+// alike, bare-headed, with empty hands and in neutral darks, the fife close to the face, no
 // numbers on the runners.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -54,6 +54,7 @@ describe("the scene of a sequence", () => {
     assert.deepEqual(at("day", "night", true), ["gathering"]);
     assert.deepEqual(at("day", "dawn", true), ["green"]);
     assert.deepEqual(at("day", "morning", true), ["rider", "breakfast", "parade"]);
+    for (const family of ["cloudy", "rain", "storm", "snow", "fog"]) assert.deepEqual(I.sceneOf(ctx({ family })), ["parade", "rider", "breakfast"], `${family}: the parade first`);
     assert.deepEqual(at("day", "afternoon", false), ["runners"]);
     assert.deepEqual(at("day", "dusk", false), ["vigil"]);
     assert.deepEqual(at("day", "night", false), ["vigil"]);
@@ -69,8 +70,8 @@ describe("the scene of a sequence", () => {
 
 describe("what the weather changes", () => {
   const w = (o) => I.weatherOf(ctx(o));
-  test("umbrellas and splashes in rain and storms only", () => {
-    for (const family of ["rain", "storm"]) assert.deepEqual([w({ family }).umbrellas, w({ family }).splash], [true, true], family);
+  test("umbrellas in rain and storms only", () => {
+    for (const family of ["rain", "storm"]) assert.equal(w({ family }).umbrellas, true, family);
     for (const family of ["clear", "cloudy", "snow", "fog"]) assert.equal(w({ family }).umbrellas, false, family);
   });
   test("frost on the green in a cold dawn, when freezing and in snow; breath in the cool and colder", () => {
@@ -98,6 +99,7 @@ describe("the art", () => {
     const side = (flip) => I.FAR.filter((p) => p[2] === flip).map((p) => p[0]).sort();
     assert.equal(side(true).length, 2);
     assert.deepEqual(side(true), side(false), "the same coats on both sides: they are not told apart");
+    assert.ok(I.FAR.every((p) => /^coat\d$/.test(p[0])));
     assert.ok(I.FAR.every((p) => p[1] + 24 <= I.CROWD_W));
   });
   test("the sizes of the sprites: walkers 10 × 18, the players, the rider, the runners, the lanterns side by side", () => {
@@ -120,6 +122,20 @@ describe("the art", () => {
       const rgb = [1, 3, 5].map((i) => parseInt(I.PD_PAL[k].slice(i, i + 2), 16));
       assert.ok(Math.max(...rgb) <= 0x60 && Math.max(...rgb) - Math.min(...rgb) <= 24, `${k}: ${I.PD_PAL[k]} is dark and no colour`);
     }
+  });
+  test("the figures in long coats hold and wear nothing: each frame is this drawing, in the coat's two tones", () => {
+    // C the coat, D its fold and the near sleeve, h hair, a legs, k the eye and the shoes, s skin
+    const HEAD = ["..........", "...hhhh...", "...hhhh...", "...hssk...", "...hsss..."], DOWN = [...HEAD, "...hsss...", "....ss....", "..CCCCCC..", "..CCDCCC..", "..CCDDCC..", "..CCDDCC..", "..CCDDCC..", "..CCsDCC.."];
+    const UP = [...HEAD, "...hsss.s.", "....ss..D.", "..CCCCCD..", "..CCCCDC..", "..CCCDCC..", "..CCCDCC..", "..CCCDCC..", "..CCCDCC.."];
+    const HEM = ["..CCCDCC..", "..CCCDCC..", ".CCCCDCCC."], STAND = ["....aa....", "....kkk..."], STRIDE = ["..a....a..", ".kk....kk."], WIDE = ["...a..a...", ".kkk..kkk."];
+    const want = [[DOWN, STRIDE], [DOWN, STAND], [DOWN, STRIDE], [DOWN, STAND], [UP, WIDE], [DOWN, STAND], [DOWN, STAND], [UP, STAND]].map(([body, legs]) => [...body, ...HEM, ...legs]);
+    I.COATS.forEach((frames, n) => {
+      const { coat, shade, hair } = I.TONES[n];
+      frames.forEach((f, i) => assert.deepEqual(f.map((row, y) => [...row].map((c) => (c === coat ? "C" : c === shade ? "D" : c === hair && y < 7 ? "h" : c)).join("")), want[i], `coat${n}, frame ${i}`));
+    });
+  });
+  test("the hosts at the doors have empty hands: no bowl, no tray", () => {
+    for (const f of I.HOUSE) assert.doesNotMatch(f.join(""), /l/);
   });
   test("the fife stays close to the face: nothing reaches more than three pixels ahead of it", () => {
     for (const f of I.FIFER) for (const r of f.slice(0, 13)) assert.ok(r.replace(/\.+$/, "").length <= 9, r);
@@ -171,9 +187,20 @@ describe("who stands on the green", () => {
       for (const [name, x] of folk) assert.ok(tops.some((u) => Math.abs(u + 18 - (x + 12)) <= 10), name);
     }
   });
-  test("the sun has a stretch of the green to itself", () => {
-    const { x, w } = I.SUN_BOX, mid = x + w / 2;
-    for (const [name, left] of [...I.CROWD, ...I.FAR]) assert.ok(left + 20 <= mid - 16 || left + 4 >= mid + 16, `${name} at ${left}`);
+  test("the sun is a round disc over the hills beyond the last figure, never on the grass nor between the people", () => {
+    const [x, y] = I.SUN_AT, sun = I.SUN[0], hills = I.HILLS[0], S = 2, ridge = I.CROWD_H - 6 - hills.length * S;
+    for (const [name, left] of [...I.CROWD, ...I.FAR]) assert.ok(left + 21 <= x, `${name} at ${left} is before it`);
+    assert.ok(x + sun[0].length * S <= I.CROWD_W);
+    sun.forEach((r, i) => assert.equal(r, sun[sun.length - 1 - i], "round"));
+    assert.deepEqual([...new Set(sun.join(""))].sort(), [".", "4", "5"], "the disc and its rim, no rays");
+    let seen = 0, all = 0, low = 0;
+    sun.forEach((r, j) => [...r].forEach((c, i) => {
+      if (c === ".") return;
+      const at = (hills[Math.floor((y + j * S - ridge) / S)] || "")[(x + i * S - I.HILLS_X) >> 1] || ".";
+      all++; if (at === ".") { seen++; low = Math.max(low, y + j * S + S); }
+    }));
+    assert.ok(low <= I.CROWD_H - 8 - 8, `its lowest visible edge, ${low}, stays well over the grass, ${I.CROWD_H - 8}`);
+    assert.ok(seen / all > 0.6 && seen / all < 0.95, `${seen} of ${all} over the hills`);
   });
 });
 
@@ -193,6 +220,19 @@ describe("the way past a decoration's card", () => {
     assert.deepEqual(xs(I.wayPast(col, col[0], 1, { ...o, after: 1, walk: 100 })), [[58, 390], [474, 574]]);
     assert.deepEqual(xs(I.wayPast([col[0], card(448, 560, 384, 40)], col[0], 1, { ...o, after: 2 })), [[58, 390]]);
     assert.deepEqual(xs(I.wayPast([col[0], card(448, 100)], col[0], 1, { ...o, after: 2 })), [[58, 390]]);
+  });
+  test("it ends before a card where something else stands, and can begin beside a thing on the card", () => {
+    assert.deepEqual(xs(I.wayPast(col, col[1], 1, { ...o, before: 3, after: 3, wall: [col[0].el] })), [[474, 806], [890, 1222]]);
+    assert.deepEqual(xs(I.wayPast(col, col[0], 1, { ...o, before: 3, after: 3, wall: [col[1].el] })), [[58, 390]]);
+    const go = I.wayPast(col, col[1], 1, { ...o, before: 3, after: 3, start: 600 });
+    assert.deepEqual([go.k, xs(go)], [0, [[600, 806], [890, 1222]]]);
+  });
+  test("with the table and the doors on one card the rider begins between them and rides away from the table", () => {
+    const c = { el: "c", l: 32, r: 416 }, other = { el: "d", l: 448, r: 832 }, T = (x, card = c) => ({ x, w: 96, card }), D = (x, card = c) => ({ x, w: 100, card });
+    assert.deepEqual(I.clearOf(T(42), D(306)), { side: 1, start: 178 });
+    assert.deepEqual(I.clearOf(T(310), D(42)), { side: -1, start: 270 });
+    assert.equal(I.clearOf(T(42), D(500, other)), null);
+    assert.equal(I.clearOf(null, D(42)), null);
   });
   test("visitors come up on the side with more room and stop beside the thing, never on it", () => {
     const box = { x: 306, w: 100, card: { l: 32, r: 416 } }, other = { x: 42, w: 96, card: { l: 32, r: 416 } };

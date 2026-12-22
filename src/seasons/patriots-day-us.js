@@ -14,13 +14,14 @@
 //          onlookers; dusk and night: two lanterns side by side in the
 //          steeple.
 //   day    small hours: a few early neighbours already wait on the green;
-//          dawn: the crowd lines the green, the sun comes up; morning: the
+//          dawn: the crowd lines the green, and under a clear or partly
+//          clear sky the sun comes up over the hills beyond it; morning: the
 //          rider, the breakfast table and the parade in turns; afternoon:
 //          the runners and the onlookers; dusk and night: the lantern walk.
 // Weather: rain and storms put umbrellas over everyone who stands and most who
 // walk (the runners splash on, the players go without; in a storm all who walk
 // or ride hurry); snow lies on heads, on the green and on the roofs; in a cold
-// or freezing dawn frost whitens the green; breath shows in the cool and cold;
+// or freezing dawn frost whitens the green; breath shows in the cool and colder;
 // wind swings the lanterns, in the steeple and in the hand; in the heat there
 // are more cups of water; fog widens the glows.
 
@@ -31,9 +32,10 @@ const PD_PAL = {
   q: "#4b4849", Q: "#363435", i: "#54483e", I: "#3f352d", f: "#55544d", F: "#403f39", // the long coats and the cloak: three neutral darks, no colour of a side
   H: "#cfd4da", h: "#e8e3d4", x: "#5a5f70", X: "#474b59", // church shade, clapboard, roofs
   m: "#8a5a5f", M: "#6e474c", z: "#6f7a5e", Z: "#566047", j: "#5b6f8c", J: "#475871", t: "#a98a5c", T: "#8a7048", // muted coats
-  c: "#d9d2c0", E: "#2f7a3c", G: "#5fae58", L: "#ffd27a", A: "#f08a2c", K: "#ffe27a", p: "#e7b86a", P: "#c28f45", V: "#6a4a30",
+  c: "#d9d2c0", E: "#2f7a3c", G: "#5fae58", L: "#ffd27a", p: "#e7b86a", P: "#c28f45", V: "#6a4a30",
+  0: "#a9bcc4", 1: "#86a096", 2: "#eef3f6", 3: "#c9d6da", 4: "#f2b632", 5: "#ffd95e", // the hills far off (and under snow), the sun
 };
-const DARK_PAL = { ...PD_PAL, o: "#a5a19c" };
+const DARK_PAL = { ...PD_PAL, o: "#918c87" };
 const HOUSE_PAL = { ...PD_PAL, ...DOOR_PAL.portaVerde, X: "#474b59", x: "#5a5f70", h: "#e8e3d4", H: "#cbc5b4", B: "#9a968c", G: "#f6f6f2", D: "#3f6b4a", t: "#8a8a86", l: "#c99a63", v: "#9ad0ff" };
 const HOUSE_PAL2 = { ...HOUSE_PAL, ...DOOR_PAL.portaCastanha, h: "#c9a58a", H: "#b08f76", G: "#f6f6f2" };
 
@@ -70,13 +72,12 @@ function person(o = {}) {
   else if (arm === "out") { H(5, 7, 9, D); P(8, 9, "s"); P(4, 8, D); }
   else if (arm === "lift") { H(5, 7, 7, D); P(8, 7, "s"); }
   else if (arm === "up") { P(6, 8, D); P(7, 7, D); P(8, 6, D); P(8, 5, "s"); }
-  else if (arm === "wide") { H(0, 2, 9, D); H(7, 9, 9, D); P(0, 8, "s"); P(9, 8, "s"); }
   return out(g);
 }
-// Walk 0–3, jump 4, slip 5, stand 6, wave 7.
+// Walk 0–3, jump 4, 5 and 6 stand (5 is the core's slip: nobody slips here), wave 7.
 const walker = (o) => [
   person({ ...o, legs: "stride" }), person({ ...o, legs: "pass" }), person({ ...o, legs: "stride" }), person({ ...o, legs: "pass" }),
-  person({ ...o, legs: "wide", arm: "up" }), person({ ...o, legs: "wide", arm: "wide" }),
+  person({ ...o, legs: "wide", arm: "up" }), person({ ...o, legs: "pass" }),
   person({ ...o, legs: "pass" }), person({ ...o, legs: "pass", arm: "up" }),
 ];
 const FOLK = [
@@ -85,16 +86,16 @@ const FOLK = [
 ];
 // The re-enactors: bare heads, long plain coats in three neutral darks. The
 // tone says nothing: one silhouette for all, nobody in a uniform.
-const TONES = [{ coat: "q", shade: "Q", hair: "k" }, { coat: "i", shade: "I", hair: "a" }, { coat: "f", shade: "F", hair: "k" }];
+const TONES = [{ coat: "q", shade: "Q", hair: "a" }, { coat: "i", shade: "I", hair: "l" }, { coat: "f", shade: "F", hair: "b" }];
 const COATS = TONES.map((o) => walker({ ...o, long: true }));
 // A child, 10 × 14: the adult without four rows of coat and legs.
 const child = (frames) => frames.map((f) => f.filter((r, y) => ![9, 11, 14, 16].includes(y)));
-const KID = child(walker({ coat: "r", shade: "d", hair: "a" }));
+const KID = child(walker({ coat: "p", shade: "P", hair: "a" }));
 // The lantern walk's people: a walker with one hand held out for the lantern
 // (the child's higher, so that it clears the ground).
 const bearer = (o) => ["stride", "pass", "stride", "pass", "wide", "wide", "pass", "pass"].map((legs) => person({ arm: "out", ...o, legs }));
 const BEARERS = [bearer({ ...TONES[0], long: true }), bearer({ coat: "m", shade: "M", hair: "k" }),
-  child(bearer({ coat: "r", shade: "d", hair: "a", arm: "lift" })), bearer({ coat: "t", shade: "T", hair: "l" })];
+  child(bearer({ coat: "p", shade: "P", hair: "a", arm: "lift" })), bearer({ coat: "t", shade: "T", hair: "l" })];
 
 // Onlookers, 12 × 18: an adult with a paper cup of water held out (frame 0)
 // or lifted in a cheer (1); frames 2, 3: a second cup in the other hand (heat).
@@ -229,6 +230,7 @@ function church(lit) {
   // the belfry: white, with the high window
   for (let y = 15; y <= 24; y++) { H(2, 14, y, "w"); P(14, y, "H"); }
   for (let y = 16; y <= 22; y++) H(4, 12, y, lit ? "V" : "k");
+  if (lit) H(4, 12, 16, "l"); // the beam the lanterns hang from
   H(4, 12, 15, "H"); H(3, 13, 23, "H");
   H(1, 15, 25, "X");
   // the tower's foot and the door
@@ -245,8 +247,9 @@ function church(lit) {
 }
 const CHURCH = [church(false), church(true)];
 const CHURCH_SNOW = snowTop([church(false)], { maxRow: 34, thick: 2 });
-// A signal lantern, 3 × 6 (hung by its ring): iron frame, a warm pane.
-const LANTERN = [[".k.", "kkk", "LyL", "yLy", "LyL", "kkk"]];
+// A signal lantern, 3 × 6, hung by its cord from the beam: iron frame, a warm
+// pane. No outline: the two keep a clear space between them.
+const LANTERN = [[".c.", ".c.", "kkk", "yLy", "yLy", "kkk"]];
 // A candle lantern carried in the hand, 3 × 5: its ring, a bright pane.
 const HANDLAMP = [[".k.", "yny", "yny", "LyL", "kkk"]];
 
@@ -284,8 +287,7 @@ function table(f) {
   g = stamp(g, POT, 20, 8);
   const cloth = [0, 1, 2, 3, 4].map((y) => Array.from({ length: 46 }, (_, x) => (y === 0 ? "n" : (Math.floor(x / 3) + y) % 2 ? "r" : "n")).join(""));
   g = stamp(g, cloth, 0, 13);
-  const [rows] = [["..aa".padEnd(42, ".") + "aa..", "..aa".padEnd(42, ".") + "aa..", "..aa".padEnd(42, ".") + "aa..", "..aa".padEnd(42, ".") + "aa.."]];
-  return stamp(g, rows, 0, 18);
+  return stamp(g, Array(4).fill("..aa".padEnd(42, ".") + "aa.."), 0, 18);
 }
 const TABLE = [table(0), table(1)];
 
@@ -305,26 +307,27 @@ const grass = (W, frost) => [0, 1, 2, 3].map((y) => Array.from({ length: W }, (_
 }).join(""));
 const GREEN_W = 95; // no wider: this much finds a spot with nothing drawn above it on more cards
 const GREEN = [grass(GREEN_W, false), grass(GREEN_W, true)];
-// The sun coming up, 29 × 15: a half disc on the grass, its rays above it.
-const SUN = [(() => {
-  const g = grid(29, 15);
-  for (let y = 0; y < 15; y++) for (let x = 0; x < 29; x++) {
-    const dx = x - 14, dy = 14.5 - y, R = Math.hypot(dx, dy), a = (Math.atan2(dy, dx) * 180) / Math.PI;
-    if (R <= 10.4) px(g, x, y, R <= 5.6 ? "K" : R <= 8.4 ? "y" : "A");
-    else if (R >= 12 && R <= 14.6 && [12, 42, 90, 138, 168].some((q) => Math.abs(a - q) < 3.4)) px(g, x, y, "A");
+// The country beyond the far end of the green, 48 × 11: two lines of low hills
+// far off, frame 1 under snow. The sun comes up behind them.
+const HILLS = [["0", "1"], ["2", "3"]].map(([far, near]) => {
+  const g = grid(48, 11), [, , V] = pen(g);
+  for (let x = 0; x < 48; x++) {
+    const a = Math.round(11 - 8 * Math.sin((x / 47) * 2.6) ** 0.8), b = Math.round(10.6 - 4.6 * Math.max(0, Math.sin((x - 10) / 13.5)) ** 0.8);
+    if (a <= 10) V(x, a, 10, far);
+    if (b <= 10) V(x, b, 10, near);
   }
   return out(g);
-})()];
+});
+// The sun, 15 × 15: a plain round disc, gold with a darker rim. No rays.
+const SUN = [Array.from({ length: 15 }, (_, y) => Array.from({ length: 15 }, (_, x) => { const R = Math.hypot(x - 7, y - 7); return R > 7.3 ? "." : R > 6.2 ? "4" : "5"; }).join(""))];
 // A note of the fife, 5 × 6.
 const NOTE = [["..kk.", "..k.k", "..k..", "kkk..", "kkk..", "....."]];
 
 // Snow on a head, inside the outline: white over the outline would leave its
 // corners standing like horns on a white card.
 const FOLK_SNOW = (frames, maxRow = 2) => snowTop(frames, { maxRow, rel: true });
-const EYES = (frames) => shadesOn(frames, (f) => { const y = f.findIndex((r) => /s+ks/.test(r)); return y < 0 ? null : [y, f[y].indexOf("k") - 2, f[y].indexOf("k") + 1]; });
 const actorArt = (name, frames, pal = PD_PAL) => ({
   [name]: { frames, pal }, [`${name}Snow`]: { frames: FOLK_SNOW(frames), ring: false, pal },
-  [`${name}Shades`]: { frames: EYES(frames), ring: false, pal },
 });
 const ART = {
   ...actorArt("folk0", FOLK[0]), ...actorArt("folk1", FOLK[1]), ...actorArt("folk2", FOLK[2]), ...actorArt("folk3", FOLK[3]),
@@ -338,12 +341,12 @@ const ART = {
   ...Object.fromEntries(LOOKERS.flatMap((f, i) => [[`look${i}`, { frames: f, pal: PD_PAL }], [`look${i}Snow`, { frames: FOLK_SNOW(f), ring: false, pal: PD_PAL }]])),
   ...Object.fromEntries(WATCH.flatMap((f, i) => [[`watch${i}`, { frames: f, pal: PD_PAL }], [`watch${i}Snow`, { frames: FOLK_SNOW(f), ring: false, pal: PD_PAL }]])),
   church: { frames: CHURCH, pal: DARK_PAL }, churchSnow: { frames: CHURCH_SNOW, ring: false, pal: PD_PAL },
-  lantern: { frames: LANTERN, pal: PD_PAL }, handlamp: { frames: HANDLAMP, pal: PD_PAL },
+  lantern: { frames: LANTERN, ring: false, pal: PD_PAL }, handlamp: { frames: HANDLAMP, pal: PD_PAL },
   bridge: { frames: BRIDGE, pal: PD_PAL }, bridgeSnow: { frames: BRIDGE_SNOW, ring: false, pal: PD_PAL },
   table: { frames: TABLE, pal: PD_PAL },
   houseA: { frames: HOUSE, pal: HOUSE_PAL },
   houseB: { frames: HOUSE, pal: HOUSE_PAL2 },
-  green: { frames: GREEN, ring: false, pal: PD_PAL }, sun: { frames: SUN, ring: false, pal: PD_PAL },
+  green: { frames: GREEN, ring: false, pal: PD_PAL }, sun: { frames: SUN, ring: false, pal: PD_PAL }, hills: { frames: HILLS, ring: false, pal: PD_PAL },
   note: { frames: NOTE, pal: { ...PD_PAL, o: "#f6f6f2" } },
 };
 const sprites = lazyArt(ART);
@@ -352,7 +355,8 @@ const sprites = lazyArt(ART);
 const wet = (ctx) => ctx.family === "rain" || ctx.family === "storm";
 const SCENES = ["church", "sunday", "lanterns", "gathering", "green", "rider", "breakfast", "parade", "runners", "vigil"];
 // The scenes of a sequence, from the part and the sun; in the morning the
-// three take turns.
+// three take turns, the rider first under a clear or partly clear sky, the
+// parade first under any other.
 function sceneOf(ctx) {
   const c = ctx || {}, ph = c.phase, small = ph === "night" && c.rising === true;
   if (c.part === "lead") {
@@ -361,7 +365,7 @@ function sceneOf(ctx) {
   }
   if (small) return ["gathering"];
   if (ph === "dawn") return ["green"];
-  if (ph === "morning") return ["rider", "breakfast", "parade"];
+  if (ph === "morning") return !c.family || c.family === "clear" || c.family === "partly" ? ["rider", "breakfast", "parade"] : ["parade", "rider", "breakfast"];
   return [ph === "afternoon" ? "runners" : "vigil"];
 }
 // The decorations standing on the cards for this context (all of its scenes).
@@ -371,26 +375,25 @@ const decorsOf = (ctx) => [...new Set(sceneOf(ctx).flatMap((s) => DECORS[s]))];
 function weatherOf(ctx) {
   const c = ctx || {}, b = c.band, f = c.family, small = c.phase === "night" && c.rising === true;
   return {
-    umbrellas: wet(c),
+    umbrellas: wet(c), // over who stands; the runners splash
     frost: f === "snow" || b === "freezing" || (b === "cold" && (c.phase === "dawn" || small)),
     breath: b === "freezing" || b === "cold" || b === "cool",
     sun: c.phase === "dawn" && (f === "clear" || f === "partly"),
     cups: b === "hot" ? 2 : 1,
     onlookers: b === "hot" ? 4 : 3,
-    splash: wet(c),
     swing: windOf(c),
     glow: f === "fog" ? 1.4 : 1,
   };
 }
 
-// ---- the crowd on the green: neighbours on the near side, then an open
-// stretch where the sun comes up, then figures in long coats at the far end,
-// two looking each way, the same coats on both sides. [sprite, x px, mirrored]
-const CROWD = [["folk0", 0, false], ["folk1", 13, false], ["kid", 25, false], ["folk2", 36, false], ["folk3", 49, false], ["folk1", 62, false]];
-const FAR = [["coat0", 126, false], ["coat1", 138, false], ["coat1", 154, true], ["coat0", 166, true]];
+// ---- the crowd on the green: neighbours at the near side, figures in long
+// coats at the far end, two looking each way, the same coats on both sides;
+// beyond them low hills, and the sun over the hills. [sprite, x px, mirrored]
+const CROWD = [["folk0", 0, false], ["folk1", 12, false], ["kid", 23, false], ["folk2", 34, false], ["folk3", 46, false], ["folk1", 58, false]];
+const FAR = [["coat0", 98, false], ["coat1", 110, false], ["coat1", 124, true], ["coat0", 136, true]];
 const EARLY = [0, 2, 3, 5]; // the neighbours who are there in the small hours
 const CROWD_W = GREEN_W * 2, LIFT = 16, PH = 40, KID_H = 32, STILL = 6, CROWD_H = PH + LIFT + 2;
-const SUN_BOX = { x: 84, w: 44, h: 30, view: 84, grass: CROWD_H - 7 }; // the disc between the crowd and the coats; its glow cut off at the grass
+const HILLS_X = 94, SUN_AT = [157, 18]; // the hills' left edge; the sun's top left: past the last figure, its lower third behind the hills
 // Who is on the green now: [sprite, x, mirrored, "crowd" or "coat"].
 const onGreen = (ctx) => [...CROWD.filter((p, i) => !smallHours(ctx) || EARLY.includes(i)).map((p) => [...p, "crowd"]), ...FAR.map((p) => [...p, "coat"])];
 const topOf = (name) => CROWD_H - 4 - (name === "kid" ? KID_H - 1 : PH);
@@ -405,10 +408,9 @@ function shelter(xs) {
 function drawGreen(box) {
   const S = sprites(), ctx = box.ctx || {}, w = weatherOf(ctx), snow = ctx.family === "snow", folk = onGreen(ctx);
   let h = "";
-  if (w.sun) {
-    const G = SUN_BOX, x0 = G.x + G.w / 2 - G.view / 2;
-    h += `<div style="position:absolute;left:${x0}px;top:0;width:${G.view}px;height:${G.grass}px;overflow:hidden">${steadyGlowHtml(G.view, G.view / 2, G.grass - 8, { opacity: 0.8 })}${imgHtml(S.sun, (G.view - S.sun.w) / 2, G.grass - S.sun.h, { attrs: "data-sun" })}</div>`;
-  }
+  // steady, from far to near: the sun, the hills before it, the grass, the people
+  if (w.sun) h += imgHtml(S.sun, SUN_AT[0], SUN_AT[1], { attrs: "data-sun" });
+  h += frameHtml(S.hills, snow ? 1 : 0, HILLS_X, CROWD_H - 6 - S.hills.h, { attrs: "data-hills" });
   h += frameHtml(S.green, w.frost ? 1 : 0, 0, CROWD_H - S.green.h, { attrs: `data-grass="${w.frost ? "frost" : "grass"}"` });
   // the umbrellas first: the shafts stay behind the people
   if (w.umbrellas) for (const x of shelter(folk.map((p) => p[1]))) h += imgHtml(sharedArt().umbrella, x, topOf("folk0") - 10, { cls: "umbrella", attrs: "data-umbrella" });
@@ -433,7 +435,7 @@ function breathing(run, d) {
 // ---- the church: the lanterns (lit in the "lanterns" scene) hang in the
 // steeple's high window and swing with the wind.
 const CH_W = 64, CH_H = 96, WIN = { x: 10, y: 34, w: 18, h: 14 }; // the window in the painted church
-const LAMPS_AT = [10, 20];
+const LAMPS_AT = [11, 21];
 function drawChurch(box) {
   const S = sprites(), ctx = box.ctx || {}, w = weatherOf(ctx), lit = box.data.lit;
   let h = "";
@@ -445,11 +447,18 @@ function drawChurch(box) {
   for (const l of box.el.querySelectorAll("[data-lamp]")) sway(l, w.swing, { k: w.swing > 1 ? 0.8 : 0.3, origin: "50% 0" });
 }
 
+// Frame f of a decoration's one moving part (sel, painted by sprite name), kept for the next drawing.
+function step(d, sel, name, f) {
+  if (!d || d.dead) return;
+  d.data.frame = f;
+  for (const b of boxesOf(d)) setFrame(b.el.querySelector(sel), sprites()[name], f);
+}
+
 // ---- the old wooden bridge
 const BR_W = 108, BR_H = 38;
 function drawBridge(box) {
   const S = sprites(), ctx = box.ctx || {};
-  box.el.innerHTML = frameHtml(S.bridge, box.data.frame, 0, 0) + (ctx.family === "snow" ? frameHtml(S.bridgeSnow, 0, 0, 0) : "");
+  box.el.innerHTML = frameHtml(S.bridge, box.data.frame, 0, 0, { attrs: "data-bridge" }) + (ctx.family === "snow" ? frameHtml(S.bridgeSnow, 0, 0, 0) : "");
 }
 
 // ---- the breakfast table (indoors: nothing for the weather outside)
@@ -478,33 +487,39 @@ async function answer(run, d, i) {
 }
 
 // ---- the onlookers: with cups of water (the day) or just watching (Sunday)
-const LOOK_GAP = 22;
+const LOOK_GAP = 22, REST = -1;
+const lookerOf = (cups, i) => `${cups ? "look" : "watch"}${i % (cups ? 4 : 3)}`;
+const lookFrame = (box, i) => (box.data.cups && weatherOf(box.ctx).cups > 1 ? 2 : 0) + (box.data.frame === REST ? 0 : (box.data.frame + i) % 2);
 function drawOnlookers(box) {
   const S = sprites(), ctx = box.ctx || {}, w = weatherOf(ctx), cups = box.data.cups, snow = ctx.family === "snow";
   const n = cups ? w.onlookers : 3;
   let h = "";
   if (w.umbrellas) for (let i = 0; i < n; i++) h += imgHtml(sharedArt().umbrella, i * LOOK_GAP - 8, LIFT - 10, { cls: "umbrella", attrs: "data-umbrella" });
   for (let i = 0; i < n; i++) {
-    const name = `${cups ? "look" : "watch"}${i % (cups ? 4 : 3)}`, sp = S[name];
-    const wave = box.data.frame === REST ? 0 : (box.data.frame + i) % 2, f = (cups && w.cups > 1 ? 2 : 0) + wave;
-    h += `<div data-onlooker style="position:absolute;left:${i * LOOK_GAP}px;top:${LIFT}px;width:${sp.w}px;height:${sp.h}px">${frameHtml(sp, f, 0, 0, { attrs: "data-f" })}`
-      + (snow ? frameHtml(S[`${name}Snow`], f, 0, 0, { attrs: "data-f" }) : "") + "</div>";
+    const name = lookerOf(cups, i), sp = S[name], f = lookFrame(box, i);
+    h += `<div data-onlooker style="position:absolute;left:${i * LOOK_GAP}px;top:${LIFT}px;width:${sp.w}px;height:${sp.h}px">${frameHtml(sp, f, 0, 0)}`
+      + (snow ? frameHtml(S[`${name}Snow`], f, 0, 0) : "") + "</div>";
   }
   box.el.innerHTML = h;
 }
 // The onlookers wave (their arms go up and down) while someone of the pass is
 // near them, and only then; the watch ends with the pass, or when it halts.
-const REST = -1, NEAR = 150;
+const NEAR = 150;
+function waving(d, f) {
+  if (!d || d.dead || d.data.frame === f) return;
+  d.data.frame = f;
+  for (const b of boxesOf(d)) b.el.querySelectorAll("[data-onlooker]").forEach((el, i) => { for (const q of el.children) setFrame(q, sprites()[lookerOf(d.data.cups, i)], lookFrame(b, i)); });
+}
 async function cheering(run, d, C, M) {
   if (!d || d.dead) return;
   d.data.pass = C;
   for (let f = 0; !C.done && !C.halted && !run.dead && !d.dead && !d.leaving; f++) {
     const box = firstBox(d), mid = box && box.x + box.w / 2;
     const near = box && M.some((m) => { const p = shown(m.a.el) && actorAt(m.a.el); return p && Math.abs(p.x - mid) < NEAR && Math.abs(p.y - (box.y + box.h)) < 8; });
-    setDecor(d, "frame", near ? f % 2 : REST);
+    waving(d, near ? f % 2 : REST);
     if (!(await run.sleep(400))) return;
   }
-  if (d.data.pass === C) setDecor(d, "frame", REST);
+  if (d.data.pass === C) waving(d, REST);
 }
 
 // ---- decorations: one of each, on its own card, kept while the context has it
@@ -537,7 +552,7 @@ function placed(run, id) {
         for (const el of x.data.cards) taken.add(el);
       }
       const doors = id === "table" && st.decor.doors && !st.decor.doors.dead ? st.decor.doors.data.cards : null;
-      const fits = (c) => c.width >= spec.w + 16 + (doors && doors.has(c.el) ? DOORS_W + 68 : 0);
+      const fits = (c) => c.width >= spec.w + 16 + (doors && doors.has(c.el) ? DOORS_W + 96 : 0);
       const free = (c) => fits(c) && !taken.has(c.el), roomy = (c) => free(c) && c.width >= spec.w + (spec.need || 0) && !(c.room < (spec.room || 0));
       const ok = [roomy, free].find((f) => cards.some(f)) || fits;
       return keepChoice(cards, dd.data.cards, 1, ok);
@@ -554,17 +569,19 @@ function dress(run, look, S, name, o = {}) {
   return (el) => {
     LOOKS.dress(run, el, look, {
       ...(o.umbrella === false ? {} : { umbrella: o.umbrella || [2, -10] }),
-      strips: { ...(S[`${name}Snow`] ? { snow: S[`${name}Snow`] } : {}), ...(S[`${name}Shades`] ? { shades: S[`${name}Shades`] } : {}) },
-      glow: o.glow === false ? 0 : 80, mouth: [6, 9],
+      strips: { ...(S[`${name}Snow`] ? { snow: S[`${name}Snow`] } : {}) },
+      mouth: [6, 9], // no glow: only the lanterns of the lantern walk shine
     });
   };
 }
 // A way along the tops of the cards past card c, towards side: all of c, up
 // to o.before cards behind it and o.after ahead, each the nearest beside the
-// last, walked whole (the last one after c at most o.walk px). cards: the
-// platforms, with o.room px above them. → { legs, k: the leg on c }
+// last, walked whole (the last one after c at most o.walk px). It ends before
+// a card of o.wall (elements: other things stand there). o.start: he comes
+// down at this x on c instead, with no card before it. cards: the platforms,
+// with o.room px above them. → { legs, k: the leg on c }
 function wayPast(cards, c, side, o = {}) {
-  const PAD = 26, used = new Set([c]), vw = o.vw || innerWidth, vh = o.vh || innerHeight;
+  const PAD = 26, wall = o.wall || [], used = new Set([c]), vw = o.vw || innerWidth, vh = o.vh || innerHeight;
   const list = cards.filter((q) => q.width >= 100 && !(q.room < (o.room || 56)));
   const next = (q, dir) => { // the nearest card beside q, dir 1 ahead, -1 behind
     const east = side * dir > 0;
@@ -574,12 +591,14 @@ function wayPast(cards, c, side, o = {}) {
       if (used.has(n) || dx < -8 || dx > Math.max(300, vw * 0.5) || dy > Math.max(200, vh * 0.45) || k >= cost) continue;
       best = n; cost = k;
     }
-    if (best) used.add(best);
+    if (!best || wall.includes(best.el)) return null;
+    used.add(best);
     return best;
   };
-  const legs = [cardLeg(c, side, PAD)];
+  const legs = [cardLeg(c, side, PAD)], begun = o.start != null;
+  if (begun) legs[0].x0 = o.start;
   let q = c, k = 0;
-  for (let i = 0; i < (o.before || 0) && (q = next(q, -1)); i++, k++) legs.unshift(cardLeg(q, side, PAD));
+  for (let i = 0; i < (begun ? 0 : o.before || 0) && (q = next(q, -1)); i++, k++) legs.unshift(cardLeg(q, side, PAD));
   q = c;
   for (let i = 0; i < (o.after || 0) && (q = next(q, 1)); i++) legs.push(cardLeg(q, side, PAD));
   const L = legs[legs.length - 1];
@@ -592,17 +611,18 @@ const roomySide = (box) => (box.x - box.card.l >= box.card.r - (box.x + box.w) ?
 const beside = (box, side, off) => (side > 0 ? box.x - off : box.x + box.w + off);
 // A company walking the cards: list = [[sprite name, actor name, extras]].
 // o: speed, cycle, gap, lag, via (a decoration: the way goes past it; none: a
-// card with an empty top), before, after, walk, room (wayPast), stops(C, M,
+// card with an empty top), before, after, walk, room, start (wayPast), stops(C, M,
 // leg, k, box, legs), started(C, M). Whoever ends in the middle of the screen walks
 // off into a fade; only a way that ends near the screen's edge ends in a jump.
 async function company(run, ctx, side, list, o = {}) {
   // never a new pass under a dialog or a scroll (some begin after a pause)
   if (!(await run.settle(1500))) return false;
   const S = sprites(), look = o.look || LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, box = firstBox(o.via);
-  const cards = DECOR.forPass(run.owner), held = (c) => Object.values(run.patriots.decor).some((d) => !d.dead && d.data.cards.has(c.el));
-  const card = box ? cards.find((c) => c.el === box.card.el) : pickCard(cards, 150, { room: 56, avoid: cards.filter(held).map((c) => c.el) });
-  const way = card && wayPast(cards, card, side, o);
-  return castPass(run, { side, legs: way ? way.legs : undefined, speed: (o.speed || 50) * k, cycle: (o.cycle || 560) / k }, async (C, route) => {
+  // the cards where something else than o.via stands: nobody walks through it
+  const cards = DECOR.forPass(run.owner), wall = Object.values(run.patriots.decor).filter((d) => !d.dead && d !== o.via).flatMap((d) => boxesOf(d).map((b) => b.card.el));
+  const card = box ? cards.find((c) => c.el === box.card.el) : pickCard(cards, 150, { room: 56, avoid: wall });
+  const way = card && wayPast(cards, card, side, { ...o, wall });
+  return castPass(run, { side, cards: cards.filter((c) => !wall.includes(c.el)), legs: way ? way.legs : undefined, speed: (o.speed || 50) * k, cycle: (o.cycle || 560) / k }, async (C, route) => {
     const M = list.map(([sp, name, x = {}]) => {
       const a = C.actor(S[sp], name, { dress: (el) => { dress(run, look, S, sp, x)(el); if (x.wear) x.wear(el, S); } });
       return { a, x };
@@ -653,28 +673,37 @@ function parade(run, ctx, side, d, sunday) {
 const PACK = [[0, 0], [1, 260], [2, 560], [3, 2000], [4, 2300], [5, 2520], [1, 4100], [3, 4380], [0, 4720]]; // [runner, ms after the first]
 function running(run, ctx, side, d) {
   const look = LOOKS.of(ctx), w = weatherOf(ctx);
-  return company(run, ctx, side, PACK.map(([i]) => [`runner${i}`, "runner", { umbrella: false, glow: false }]), {
+  return company(run, ctx, side, PACK.map(([i]) => [`runner${i}`, "runner", { umbrella: false }]), {
     look, speed: 112, cycle: 320, lag: (i) => PACK[i][1], via: d, before: 6, after: 6,
     started: (C, M) => {
       cheering(run, d, C, M);
-      if (w.splash) for (const m of M) follow(run, m.a.el, (p) => { if (shown(m.a.el)) puff(run, p.x, p.y - 2, { n: 4, spread: 16, colour: PAL.v, ms: 420, dy: -4 }); }, 300);
+      if (w.umbrellas) for (const m of M) follow(run, m.a.el, (p) => { if (shown(m.a.el)) puff(run, p.x, p.y - 2, { n: 4, spread: 16, colour: PAL.v, ms: 420, dy: -4 }); }, 300);
     },
   });
 }
 
-// The warning ride: the rider trots over the cards, reins in beside the doors
-// (clear of the breakfast table), turns to them and calls with a hand raised;
-// the doors open and the neighbours come out to wave.
+// The warning ride: the rider trots over the cards, reins in beside the doors,
+// turns to them and calls with a hand raised; the doors open and the
+// neighbours come out to wave; he rides on. Where the breakfast table stands
+// on the doors' card he comes down between the two and rides away from it.
 const CALL_AT = [35, -19]; // the call's box on the rider: ahead of the mouth, over the horse's head
-function ride(run, ctx, side, doors) {
+const HALF = 36; // half the rider, px
+// The table and the doors when both stand on one card: → { side (away from the table), start }, else null.
+function clearOf(table, doors) {
+  if (!table || !doors || table.card.el !== doors.card.el) return null;
+  const side = table.x < doors.x ? 1 : -1;
+  return { side, start: beside(table, -side, HALF + 4) };
+}
+function ride(run, ctx, side, doors, table) {
+  const apart = clearOf(firstBox(table), firstBox(doors));
   let call = null;
   const wear = (el, S) => { call = wearFrame(el, S.call, CALL_AT[0], CALL_AT[1], "call"); call.style.visibility = "hidden"; };
-  return company(run, ctx, side, [["rider", "rider", { umbrella: false, glow: false, wear }]], {
-    speed: 105, cycle: 420, via: doors, before: 6, after: 6, room: RIDER_ROOM,
+  return company(run, ctx, apart ? apart.side : side, [["rider", "rider", { umbrella: false, wear }]], {
+    speed: 105, cycle: 420, via: doors, before: 6, after: 6, room: RIDER_ROOM, start: apart ? apart.start : null,
     stops: (C, M, L, k, box, legs) => {
-      let at = roomySide(box), leg = k, x = onLeg(L, beside(box, at, 36));
+      let at = apart ? apart.side : roomySide(box), leg = k, x = onLeg(L, beside(box, at, HALF));
       // no room on the doors' own card: at the end of the card before it, or the start of the next
-      if (Math.abs(x - beside(box, at, 36)) > 8) {
+      if (!apart && Math.abs(x - beside(box, at, HALF)) > 8) {
         const g = [k - 1, k + 1].find((i) => legs[i] && Math.abs(legs[i].y - L.y) < 8);
         if (g != null) { leg = g; x = g < k ? legs[g].x1 : legs[g].x0; at = Math.sign(box.x - x); }
       }
@@ -709,7 +738,7 @@ function vigil(run, ctx, d) {
     el.dataset.sfReach = "0"; // it swings from the hand: never above the walker's own top
   };
   const box = firstBox(d), side = box ? roomySide(box) : 1;
-  const list = [0, 1, 2, 3].map((i) => [`bearer${i}`, "vigil", { glow: false, umbrella: [-13, -10], wear: wear(i === 2 ? 16 : 20) }]);
+  const list = [0, 1, 2, 3].map((i) => [`bearer${i}`, "vigil", { umbrella: [-13, -10], wear: wear(i === 2 ? 16 : 20) }]);
   return company(run, ctx, side, list, {
     speed: 34, gap: 26, cycle: 680, via: d,
     stops: (C, M, L, k, b) => [arrive(C, M, k, L, beside(b, side, 14), 4500)],
@@ -722,10 +751,11 @@ function joining(run, ctx, d) {
   });
 }
 // Another neighbour comes over to the breakfast table and greets the sitters.
-function guest(run, ctx, d) {
-  const box = firstBox(d), side = box ? roomySide(box) : -1;
+// From the doors, where they stand on the same card.
+function guest(run, ctx, d, doors) {
+  const box = firstBox(d), from = firstBox(doors), near = clearOf(box, from), side = near ? -near.side : box ? roomySide(box) : -1;
   return company(run, ctx, side, [["folk0", NEIGHBOUR.name]], {
-    speed: 40, via: d, stops: (C, M, L, k, b) => [arrive(C, M, k, L, beside(b, side, 14), 2500, { indoor: true, beat: () => C.hold([[M[0].a, [7, 6]]], 2000, 500) })],
+    speed: 40, via: d, start: near ? beside(from, -side, 14) : null, stops: (C, M, L, k, b) => [arrive(C, M, k, L, beside(b, side, 14), 2500, { indoor: true, beat: () => C.hold([[M[0].a, [7, 6]]], 2000, 500) })],
   });
 }
 
@@ -760,12 +790,12 @@ async function play(run, ctx) {
     return void (await run.sleep(3000));
   }
   if (scene === "rider") {
-    await ride(run, ctx, side, decor("doors"));
+    await ride(run, ctx, side, decor("doors"), decor("table"));
     return void (await run.sleep(1200));
   }
   if (scene === "breakfast") {
-    const eat = async () => { for (let i = 0; i < 16; i++) { setDecor(decor("table"), "frame", i % 2); if (!(await run.sleep(650))) return; } };
-    await Promise.all([eat(), run.sleep(1500).then((ok) => ok && guest(run, ctx, decor("table")))]);
+    const eat = async () => { for (let i = 0; i < 16; i++) { step(decor("table"), "[data-table]", "table", i % 2); if (!(await run.sleep(650))) return; } };
+    await Promise.all([eat(), run.sleep(1500).then((ok) => ok && guest(run, ctx, decor("table"), decor("doors")))]);
     return void (await run.sleep(600));
   }
   if (scene === "parade") {
@@ -777,7 +807,7 @@ async function play(run, ctx) {
     return void (await run.sleep(1200));
   }
   // the lantern walk; the water moves under the bridge
-  const water = async () => { for (let i = 0; i < 16; i++) { setDecor(decor("bridge"), "frame", i % 2); if (!(await run.sleep(900))) return; } };
+  const water = async () => { for (let i = 0; i < 16; i++) { step(decor("bridge"), "[data-bridge]", "bridge", i % 2); if (!(await run.sleep(900))) return; } };
   await Promise.all([water(), vigil(run, ctx, decor("bridge"))]);
 }
 
@@ -802,6 +832,6 @@ defineSeason({
   },
   internals: {
     PD_PAL, DARK_PAL, ART, sprites, SCENES, sceneOf, decorsOf, weatherOf, DECORS, CROWD, FAR, EARLY, CROWD_W, CROWD_H,
-    person, FOLK, COATS, TONES, BEARERS, KID, LOOKERS, WATCH, FIFER, DRUMMER, RUNNERS, RIDER, CALL, CHURCH, LANTERN, HANDLAMP, BRIDGE, TABLE, GREEN, SUN, NOTE, SUN_BOX, onGreen, mouthsOf, shelter, wayPast, roomySide, beside, PACK, CALL_AT, SPECS,
+    person, FOLK, COATS, TONES, BEARERS, KID, LOOKERS, WATCH, FIFER, DRUMMER, RUNNERS, RIDER, CALL, CHURCH, LANTERN, HANDLAMP, BRIDGE, TABLE, GREEN, SUN, HILLS, NOTE, HOUSE, HILLS_X, SUN_AT, clearOf, onGreen, mouthsOf, shelter, wayPast, roomySide, beside, PACK, CALL_AT, SPECS,
   },
 });
