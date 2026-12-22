@@ -7,12 +7,13 @@
 // on a clear dawn the sun's rim moves up and down three times, gently.
 //
 // The show's own (no source): the quiet small hours, the pot on the window
-// sill, the two after days' visits, and all the weather does (a shawl for the
-// picking in rain, the wreath dripping, its thread blowing in wind, a drier
-// wreath in heat, a low fire in rain).
+// sill and the second look at it, the two after days' visits, and all the
+// weather does (a shawl for the picking in rain, the wreath dripping, its
+// thread blowing in wind, a drier wreath in heat, a low fire in rain).
 //
-// plan(ctx, st) picks the scene from the part and the time of day; st.hung
-// (what the date has seen) keeps the new wreath up once it has gone up.
+// plan(ctx, st) picks the scene from the part and the time of day; what the
+// date has seen (st) keeps the new wreath up once it has gone up (hung) and
+// the wheat in its pot once it is sown (sown).
 
 // ---- palette
 const IV_PAL = {
@@ -81,7 +82,10 @@ function wreathRows(k) {
   for (const a of [-1.55, 0.02, 3.12]) line(g, Math.round(7 + 4 * Math.cos(a)), Math.round(7 + 4 * Math.sin(a)), Math.round(7 + 7 * Math.cos(a)), Math.round(7 + 7 * Math.sin(a)), "r");
   for (const x of [3, 11]) {
     P(x, 12, "r"); P(x, 13, "r");
-    line(g, x, 13, x + [x < 7 ? -1 : 1, 3, 4][k], [17, 17, 15][k], "r");
+    // blown to the right: the left end shows below the garlic
+    const [kx, ky, ex, ey] = (x < 7 ? [[3, 13, 2, 17], [3, 15, 7, 18], [4, 16, 10, 17]] : [[11, 13, 12, 17], [11, 15, 14, 18], [12, 14, 14, 15]])[k];
+    line(g, x, 13, kx, ky, "r");
+    line(g, kx, ky, ex, ey, "r");
   }
   return stamp(out(g), GARLIC, 4, 9);
 }
@@ -113,7 +117,7 @@ const HOUSE = [houseRows()];
 const POT_BODY = ["CCCCCCC", ".CCCCC.", ".CCCCC.", "..CCC.."];
 const POT = [
   [".......", ".......", ".......", ".......", ".zzzzz.", ...POT_BODY],
-  [".......", ".......", ".......", ".......", ".zlzlz.", ...POT_BODY],
+  [".......", ".......", ".......", ".y.y.y.", ".zyzyz.", ...POT_BODY],
   [".......", ".......", "..G.G..", ".G.G.G.", ".zGzGz.", ...POT_BODY],
   ["..G..G.", ".G.GG..", ".G.G.G.", "..GGGG.", ".zGzGz.", ...POT_BODY],
 ];
@@ -147,9 +151,10 @@ const HERBS = [
 ];
 const POSY = [".n.y.", "nynqn", ".nVn.", ".GeG.", "..r..", "..e..", "..e.."];
 const POUCH = [".aa.", "bbbb", "bybb", ".bb."];
+const GRAIN = [".y", "yy"];
 const NOTE = ["..nn.", "..n.n", "..n..", "nnn..", "nnn.."];
-// the rising sun, a half disc with short rays
-const SUN = [["........y........", "..y.....y.....y..", "...y.........y...", ".....yyyyyyy.....", "....yyFFFFFyy....", "yy.yyFFFFFFFyy.yy", "...yFFFFFFFFFy...", "..yyFFFFFFFFFyy.."]];
+// the rising sun, a half disc with short rays; its last rows stay under the edge
+const SUN = [["........y........", "..y.....y.....y..", "...y.........y...", ".....yyyyyyy.....", "....yyFFFFFyy....", "yy.yyFFFFFFFyy.yy", "...yFFFFFFFFFy...", "..yyFFFFFFFFFyy..", "...yFFFFFFFFFy...", "...yFFFFFFFFFy..."]];
 
 const snowOf = (f) => snowTop(f, { rel: true, maxRow: 2 });
 const shadesOf = (f) => shadesOn(f, shadesAt([], true));
@@ -161,13 +166,13 @@ const ART = {
   ...Object.fromEntries(DRY.map((pal, i) => [`wreath${i}`, { frames: WREATH, pal }])),
   house: { frames: HOUSE, pal: IV_PAL }, houseSnow: { frames: snowTop(HOUSE, { maxRow: 7 }), ring: false },
   pot: { frames: POT, pal: IV_PAL }, hill: { frames: HILL, pal: IV_PAL }, herbs: { frames: HERBS, pal: IV_PAL },
-  posy: { frames: [POSY], pal: IV_PAL }, pouch: { frames: [POUCH], pal: IV_PAL }, note: { frames: [NOTE], pal: IV_PAL },
+  posy: { frames: [POSY], pal: IV_PAL }, pouch: { frames: [POUCH], pal: IV_PAL }, grain: { frames: [GRAIN], pal: IV_PAL }, note: { frames: [NOTE], pal: IV_PAL },
   sun: { frames: SUN, pal: IV_PAL },
 };
 const sprites = lazyArt(ART);
 
 // ---- the plan of one sequence (pure)
-const SCENES = ["wait", "sow", "fire", "pick", "hang", "home", "sprout", "rest"];
+const SCENES = ["wait", "sow", "look", "fire", "pick", "hang", "home", "sprout", "rest"];
 // by cell: small hours, dawn, morning, afternoon, dusk, evening
 const BY_CELL = {
   lead: ["wait", "sow", "sow", "sow", "fire", "fire"],
@@ -179,6 +184,7 @@ function plan(ctx, st) {
   const c = ctx || {}, part = BY_CELL[c.part] ? c.part : "day", k = cell(c);
   let scene = BY_CELL[part][k];
   if (scene === "hang" && st && st.hung) scene = "home";
+  if (scene === "sow" && st && st.sown) scene = "look";
   // the wreath over the door: last year's until the new one goes up, then a
   // little drier on each after day, and drier still in the heat
   let level = 0;
@@ -203,14 +209,20 @@ function plan(ctx, st) {
 // ---- the stage
 const ID = { door: "ivanjdan-door", meadow: "ivanjdan-meadow", hill: "ivanjdan-hill", sun: "ivanjdan-sun" };
 const HOUSE_W = 72, HOUSE_H = 80, HILL_W = 124, HILL_H = 64, SUN_W = 38, SUN_H = 20;
-const SMALL_K = 0.7, SMALL = `scale(${SMALL_K})`, CARRIED = [24, 10]; // a wreath in the hand, drawn smaller than on the door
+// a wreath in the hand, drawn smaller than on the door: [x, y, scale] in
+// front, in the hand behind, and in the child's hands
+const CARRIED = [27, 1, 0.7], BEHIND = [-3, 2, 0.6], IN_KID = [18, -3, 0.55];
 const DOOR_X = 24, WREATH_AT = [8, 10], POT_AT = [46, 44];
-function stageOf(run) {
+// what stands on the stage card, for a card whose space above it is empty:
+// the house keeps room at both sides for those who stop beside it
+const DOOR_SPOT = { zone: "centre-top", w: HOUSE_W, h: HOUSE_H, inset: 30, sink: 2 };
+const SPOT = { fire: { zone: "centre-top", w: HILL_W, h: HILL_H, inset: 6, sink: 2 }, pick: { zone: "centre-top", w: 180, h: 22, inset: 6, sink: 2 } };
+function stageOf(run, P) {
   const W = run.iv || (run.iv = { d: {}, side: Math.random() < 0.5 ? 1 : -1 });
   const cards = DECOR.forPass(run.owner);
   if (!W.el || !cards.some((k) => k.el === W.el)) {
-    const own = ownCard(run);
-    const c = pickCard(cards, 270, { own, room: 84 }) || pickCard(cards, 260, { own }) || pickCard(cards, 150, { own });
+    const own = ownCard(run), spot = SPOT[P.scene] || DOOR_SPOT;
+    const c = pickCard(cards, 260, { own, room: 84, spot }) || pickCard(cards, 150, { own, spot });
     W.el = c ? c.el : null;
   }
   return W;
@@ -221,7 +233,7 @@ function deco(run, key, o) {
   if (propLive(W.d[key], true)) return W.d[key];
   if (!W.el) return null;
   return (W.d[key] = run.decorate({
-    id: ID[key], zone: o.zone || "centre-top", at: o.at, w: o.w, h: o.h, inset: 6, sink: 2,
+    id: ID[key], zone: o.zone || "centre-top", at: o.at, w: o.w, h: o.h, inset: o.inset || 6, sink: 2,
     data: o.data, pick: onCardEl(W.el), draw: o.draw, grow: (b) => fadeIn(b, 700), leave: fadeOut, keep: o.keep,
   }));
 }
@@ -239,10 +251,10 @@ function houseOn(run, P) {
   const d0 = propLive(run.iv.d.door, true);
   if (d0) { refresh(run, d0, want); return d0; }
   const d = deco(run, "door", {
-    at: 0.5, w: HOUSE_W, h: HOUSE_H, data: want, keep: scenesKeep(run, "wait", "sow", "hang", "home", "sprout", "rest"),
+    at: 0.5, w: HOUSE_W, h: HOUSE_H, inset: DOOR_SPOT.inset, data: want, keep: scenesKeep(run, "wait", "sow", "look", "hang", "home", "sprout", "rest"),
     draw: (box) => {
       const S = sprites(), dt = box.data;
-      box.el.innerHTML = frameHtml(S.house, 0, 0, 0) + (dt.snow ? frameHtml(S.houseSnow, 0, 0, 0) : "")
+      box.el.innerHTML = frameHtml(S.house, 0, 0, 0) + (dt.snow ? frameHtml(S.houseSnow, 0, 0, 0, { attrs: "data-snow" }) : "")
         + (dt.level >= 0 ? frameHtml(S[`wreath${dt.level}`], 0, WREATH_AT[0], WREATH_AT[1], { attrs: `data-wreath="${dt.level}"` }) : "")
         + (dt.pot >= 0 ? frameHtml(S.pot, dt.pot, POT_AT[0], POT_AT[1], { attrs: `data-pot="${dt.pot}"` }) : "");
       // in wind the thread's loose ends blow; the wreath itself holds still
@@ -298,24 +310,30 @@ function smoke(run, d) {
 function sunOn(run, P) {
   if (!P.sun) { if (propLive(run.iv.d.sun, true)) { DECOR.retire(run.iv.d.sun); run.iv.d.sun = null; } return null; }
   if (propLive(run.iv.d.sun, true)) return run.iv.d.sun;
-  return deco(run, "sun", {
+  const d = deco(run, "sun", {
     zone: run.iv.side > 0 ? "top-right" : "top-left", w: SUN_W, h: SUN_H, data: {}, keep: () => plan(run.ctx()).sun,
-    draw: (box) => { box.el.innerHTML = frameHtml(sprites().sun, 0, 0, 0, { attrs: "data-sun" }); },
+    // behind the card's edge: a window the disc stands in, its foot below it
+    draw: (box) => { box.el.innerHTML = `<div style="position:absolute;inset:0;overflow:hidden">${frameHtml(sprites().sun, 0, 0, 0, { attrs: "data-sun", style: `transform:translateY(${SUN_REST}px)` })}</div>`; },
   });
+  // it comes up slowly while the flowers are picked
+  if (d) moveSun(run, [SUN_LOW, SUN_REST], 9000, "ease-out");
+  return d;
+}
+// How far down in its window the sun stands: just showing, risen, and at the
+// top of a dance (its foot, 24 px down, always stays below the edge).
+const SUN_LOW = 16, SUN_REST = 5, SUN_TOP = 1;
+function moveSun(run, ys, duration, easing = "ease-in-out") {
+  const b = propLive(run.iv.d.sun, true) && firstBox(run.iv.d.sun), el = b && b.el.querySelector("[data-sun]");
+  if (el) run.fx(el, ys.map((y) => ({ transform: `translateY(${y}px)` })), { duration, easing });
 }
 // "The sun is said to stop or dance three times": three small, slow rises of its rim.
-function tremble(run) {
-  const b = propLive(run.iv.d.sun, true) && firstBox(run.iv.d.sun), el = b && b.el.querySelector("[data-sun]");
-  if (!el) return;
-  const kf = [0, -3, 0, -3, 0, -3, 0].map((y) => ({ transform: `translateY(${y}px)` }));
-  run.fx(el, kf, { duration: 4200, easing: "ease-in-out" });
-}
+const tremble = (run) => moveSun(run, [SUN_REST, SUN_TOP, SUN_REST, SUN_TOP, SUN_REST, SUN_TOP, SUN_REST], 4800);
 
 // ---- the people
 const WHO = {
-  girl: { name: "girl", umbrella: [4, -16], mouth: [5, 9], glow: 76, hand: [20, 18], up: [27, -12] },
+  girl: { name: "girl", umbrella: [4, -16], mouth: [5, 9], glow: 76, hand: [20, 18], up: [27, -1] },
   girl2: { name: "friend", umbrella: [4, -16], mouth: [5, 9], glow: 76, hand: [20, 18] },
-  woman: { name: "woman", umbrella: [4, -16], mouth: [5, 9], glow: 76, hand: [20, 18], up: [27, -12] },
+  woman: { name: "woman", umbrella: [4, -16], mouth: [5, 9], glow: 76, hand: [20, 18] },
   man: { name: "man", umbrella: [4, -16], mouth: [5, 9], glow: 76, hand: [20, 18] },
   kid: { name: "child", umbrella: [0, -18], mouth: [4, 8], glow: 64, hand: [16, 14] },
 };
@@ -330,12 +348,42 @@ function actor(run, C, look, who, extra) {
 }
 // a picture pinned on an actor, its top at (x, y) px, centred on x
 const inHand = (a, key, f, [x, y], look = key.replace(/\d$/, "")) => { const sp = sprites()[key]; return wearFrame(a.el, sp, x - sp.w / 2, y, look, f); };
-const moveTo = (el, [x, y]) => { el.style.left = `${Math.round(x - parseFloat(el.style.width) / 2)}px`; el.style.top = `${Math.round(y)}px`; };
+const moveTo = (el, [x, y, k]) => { el.style.left = `${Math.round(x - parseFloat(el.style.width) / 2)}px`; el.style.top = `${Math.round(y)}px`; if (k) el.style.transform = `scale(${k})`; };
+// the same place taken over ms, from where it is (or `from`), never a jump
+function slideTo(run, el, to, ms, from) {
+  if (from) moveTo(el, from);
+  const x = parseFloat(el.style.left), y = parseFloat(el.style.top), was = el.style.transform || "scale(1)";
+  moveTo(el, to);
+  run.fx(el, [{ transform: `translate(${x - parseFloat(el.style.left)}px,${y - parseFloat(el.style.top)}px) ${was}` }, { transform: `translate(0px,0px) ${el.style.transform || "scale(1)"}` }], { duration: ms, easing: "ease-in-out" });
+}
 const clampX = (L, x) => Math.max(L.x0, Math.min(L.x1, x));
 const nearX = (L, s) => (s > 0 ? L.x0 : L.x1);
 const dropIn = async (C, a, L, s) => { a.el.style.opacity = ""; return C.drop(a, L, nearX(L, s), s); };
 const onward = async (C, a, L, s) => (await $(C.walk(a, L, s > 0 ? L.x1 : L.x0))) && C.exit(a, s);
 const later = (C, ms, fn) => C.wait(ms).then((ok) => ok && fn());
+// in, on to x, and there facing `face`
+async function comeTo(C, a, L, s, x, face) {
+  await $(dropIn(C, a, L, s));
+  await $(C.walk(a, L, clampX(L, x)));
+  C.pose(a, 0, face);
+}
+// Under the eaves the umbrella is down (it would hide the wreath); up again on the way.
+const eaves = (els, on = true) => els.forEach((a) => a.el.querySelectorAll('[data-look="umbrella"]').forEach((u) => { u.style.visibility = on ? "hidden" : ""; }));
+// Two at the door, `left` and `right` of each other ([actor, x, facing]):
+// whoever goes further comes first and leaves first, so nobody hides another.
+const inOrder = (s, left, right) => (s > 0 ? [right, left] : [left, right]);
+async function bothCome(C, L, s, left, right) {
+  const come = ([a, x, face]) => comeTo(C, a, L, s, x, face).then(() => { eaves([a]); return true; }), [one, two] = inOrder(s, left, right);
+  const ok = await Promise.all([come(one), later(C, 900, () => come(two))]);
+  await $(ok[1]);
+}
+async function bothGo(C, L, s, left, right) {
+  const go = ([a]) => { eaves([a], false); return onward(C, a, L, s); }, [one, two] = inOrder(s, left, right);
+  await Promise.all([go(one), later(C, 900, () => go(two))]);
+}
+// A singer's note: in the scene's decoration group, beside the head on the
+// side sung to, lower under an umbrella (on the show's own stage it would be held down over the card).
+const sing = (run, d, a, face, up = 26) => { if (propLive(d, true)) rise(run, d.g, sprites().note, a.x + face * 20, a.y - up, { up: up - 10, dx: face * 4, ms: 1500, cls: "iv-note" }); };
 
 // A scene on the stage card: the figures `who`, then go(C, A, L, s); without
 // the card, a stroll along the bottom edge with what they carry.
@@ -358,36 +406,48 @@ const doorX = (d, L) => { const b = propLive(d, true) && firstBox(d); return b ?
 
 // ---- the scenes
 // Small hours (the show's own): someone of the house comes to the door and
-// looks up at the wreath. At night after the day, the same quiet visit.
+// stops under the wreath. At night after the day, the same quiet visit.
 async function visit(run, ctx, P) {
   const d = houseOn(run, P);
   await scene(run, ctx, ["woman"], [], async (C, [a], L, s) => {
-    await $(dropIn(C, a, L, s));
-    await $(C.walk(a, L, clampX(L, doorX(d, L) - s * 26)));
-    C.pose(a, 0, s);
+    await comeTo(C, a, L, s, doorX(d, L) - 30, 1);
+    eaves([a]);
     await $(C.wait(3200));
+    eaves([a], false);
     await onward(C, a, L, s);
   });
 }
-// The eve by day: a few grains of wheat sown in the pot on the sill.
+// where a girl at the pot stands: beyond it, turned back to it, so that the
+// pot, the door and the wreath stay in view
+const potX = (d, L) => { const b = propLive(d, true) && firstBox(d); return b ? b.x + POT_AT[0] + 9 : (L.x0 + L.x1) / 2; };
+// The eve by day: a few grains of wheat sown in the pot on the sill. Sown is
+// marked as the first grains lie in it; from then on they stay.
 async function sow(run, ctx, P) {
-  const d = houseOn(run, P);
+  const d = houseOn(run, P), D = diaryOf(run, "ivDay"), S = sprites();
   let pouch = null;
   await scene(run, ctx, ["girl"], [(el, a) => { pouch = inHand(a, "pouch", 0, WHO.girl.hand); }], async (C, [a], L, s) => {
-    await $(dropIn(C, a, L, s));
-    const b = propLive(d, true) && firstBox(d), px = b ? b.x + POT_AT[0] + 9 : (L.x0 + L.x1) / 2;
-    await $(C.walk(a, L, clampX(L, px - s * 16)));
-    C.pose(a, F.OUT, s);
-    moveTo(pouch, [26, 12]);
+    const px = potX(d, L);
+    await comeTo(C, a, L, s, px + 21, -1);
+    eaves([a]);
+    C.pose(a, F.UP, -1);
+    slideTo(run, pouch, WHO.girl.up, 400);
     await $(C.wait(600));
     for (let i = 0; i < 3; i++) {
-      puff(run, px, L.y - 34, { n: 2, spread: 4, colour: IV_PAL.y, dy: 8, ms: 600 });
+      const b = propLive(d, true) && firstBox(d);
+      if (b) [0, 1, 2].forEach((k) => {
+        const x = px + 6 - 4 * k, y = b.y + POT_AT[1] - 8, el = frameEl(S.grain, 0, x - S.grain.w / 2, y, { attrs: "data-grain" });
+        d.g.appendChild(el);
+        run.fx(el, [{ transform: "translate(0px,0px)", opacity: 0 }, { transform: "translate(0px,2px)", opacity: 1, offset: 0.15 }, { transform: `translate(${-2 * (k - 1)}px,16px)`, opacity: 1 }],
+          { duration: 650, delay: k * 130, easing: "ease-in", fill: "both" }).finished.then(() => el.remove(), () => el.remove());
+      });
       await $(C.wait(700));
+      if (!i) { setDecor(d, "pot", 1); diaryMark(D, "sown"); }
+      await $(C.wait(450));
     }
-    if (propLive(d, true)) { d.data.pot = 1; DECOR.redraw(d); }
-    await $(C.wait(900));
-    C.pose(a, 0, s);
-    moveTo(pouch, WHO.girl.hand);
+    C.pose(a, 0, -1);
+    slideTo(run, pouch, WHO.girl.hand, 300);
+    await $(C.wait(1400));
+    eaves([a], false);
     await onward(C, a, L, s);
   });
 }
@@ -404,15 +464,15 @@ async function fire(run, ctx, P) {
       if (x === undefined) return; // no room beside the hill: this one stays away
       a.el.style.opacity = "";
       if (!(await C.drop(a, L, x, face))) return;
-      const sing = (async () => {
-        for (let k = 0; k < 4 && (await C.wait(600 + i * 250)); k++) { rise(run, run.stage, sprites().note, a.x + face * 8, a.y - 40, { up: 18, ms: 1400 }); if (!(await C.wait(1200))) return; }
+      const song = (async () => {
+        for (let k = 0; k < 4 && (await C.wait(600 + i * 250)); k++) { sing(run, d, a, face, P.lowFire ? 20 : 26); if (!(await C.wait(1200))) return; }
       })();
       for (let k = 0; k < 8; k++) {
         C.pose(a, k % 2 ? 0 : F.UP, face);
         bob(run, a, [0, -5, 0], 700);
         if (!(await C.wait(850))) return;
       }
-      await sing;
+      await song;
       C.pose(a, 0, -face);
       await C.exit(a, -face);
     })));
@@ -423,10 +483,11 @@ async function fire(run, ctx, P) {
 async function pick(run, ctx, P) {
   const meadow = meadowOn(run, P);
   sunOn(run, P);
-  const S = sprites(), held = [];
+  const held = [];
   const props = [0, 1].map((i) => (el, a) => {
-    if (P.shawl) run.wear(el, S.shawl, null, null, "shawl");
+    if (P.shawl) run.wear(el, sprites().shawl, null, null, "shawl");
     held[i] = inHand(a, "posy", 0, WHO.girl.hand);
+    held[i].style.visibility = "hidden"; // empty hands until the first flowers
   });
   const look = P.shawl ? (l) => ({ ...l, acc: null }) : null; // under the shawl, no umbrella
   await scene(run, ctx, ["girl", "girl2"], props, async (C, A, L, s) => {
@@ -439,6 +500,7 @@ async function pick(run, ctx, P) {
         C.pose(a, F.CROUCH, s);
         await $(C.wait(700));
         if (propLive(meadow, true)) { meadow.data.picked += h; DECOR.redraw(meadow); }
+        held[i].style.visibility = "";
         C.pose(a, 0, s);
         await $(C.wait(250));
       }
@@ -451,10 +513,10 @@ async function pick(run, ctx, P) {
       C.pose(a, F.SIT, s);
       const w = inHand(a, "wreath0", 0, [28, 16]);
       w.style.transform = "scale(.4)";
-      for (const k of [0.5, 0.6, SMALL_K]) {
+      for (const k of [0.5, 0.6, CARRIED[2]]) {
         await $(C.hold([[a, [F.SIT, F.SIT2], s]], 1300, 420));
         w.style.transform = `scale(${k})`;
-        rise(run, run.stage, S.note, a.x + s * 6, a.y - 34, { up: 18, ms: 1400 });
+        sing(run, meadow, a, s);
       }
       await $(C.hold([[a, [F.SIT, F.SIT2], s]], 900, 420));
       C.pose(a, 0, s);
@@ -464,73 +526,82 @@ async function pick(run, ctx, P) {
     await Promise.all([sit(A[0], 0), later(C, 500, () => sit(A[1], 1))]);
   }, { look });
 }
-// The morning of the day: last year's dry wreath comes down, the new one goes up.
+// The morning of the day: last year's dry wreath comes down, into the woman's
+// hand and on to the child, and the new one goes up in its place. Whatever
+// cuts it short, the door is left with a wreath.
 async function hang(run, ctx, P) {
   const d = houseOn(run, P), D = diaryOf(run, "ivDay");
-  let held = null;
-  await scene(run, ctx, ["woman", "kid"], [(el, a) => { held = inHand(a, "wreath0", 0, CARRIED); held.style.transform = SMALL; }], async (C, [w, k], L, s) => {
-    const dx = doorX(d, L);
-    await $(dropIn(C, w, L, s));
-    const child = later(C, 800, () => dropIn(C, k, L, s).then((ok) => ok && C.walk(k, L, clampX(L, dx - s * 44))));
-    await $(C.walk(w, L, clampX(L, dx - s * 14)));
-    await $(child);
-    await $(C.wait(600));
-    // down with the old one, into the child's hands
-    C.pose(w, F.UP, s);
-    moveTo(held, [20, 0]);
-    held.style.transform = "";
-    await $(C.wait(700));
-    if (propLive(d, true)) { d.data.level = -1; DECOR.redraw(d); }
-    inHand(k, "wreath3", 0, [16, 4]).style.transform = SMALL;
-    await $(C.wait(800));
-    moveTo(held, WHO.woman.up);
-    await $(C.wait(800));
-    held.remove();
-    if (propLive(d, true)) { d.data.level = 0; DECOR.redraw(d); }
-    diaryMark(D, "hung");
-    C.pose(w, 0, s);
-    await $(C.wait(1600));
-    await Promise.all([onward(C, k, L, s), later(C, 600, () => onward(C, w, L, s))]);
+  let fresh = null;
+  await scene(run, ctx, ["woman", "kid"], [(el, a) => { fresh = inHand(a, "wreath0", 0, CARRIED); moveTo(fresh, CARRIED); }], async (C, [w, k], L, s) => {
+    const dx = doorX(d, L), at = [[w, dx - 24, 1], [k, dx + 34, -1]];
+    try {
+      await bothCome(C, L, s, ...at);
+      slideTo(run, fresh, BEHIND, 500); // the new one waits in the other hand
+      await $(C.wait(700));
+      // where the wreath on the wall is, on her: her hand takes it there
+      const b = propLive(d, true) && firstBox(d), onDoor = [14 + dx - w.x, b ? b.y + WREATH_AT[1] - (w.y - 38) : -30, 1];
+      C.pose(w, F.UP, 1);
+      await $(C.wait(500));
+      const old = inHand(w, `wreath${P.level}`, 0, onDoor);
+      moveTo(old, onDoor);
+      setDecor(d, "level", -1);
+      await $(C.wait(350));
+      slideTo(run, old, CARRIED, 800);
+      await $(C.wait(1000));
+      C.pose(w, F.OUT, 1);
+      C.pose(k, F.OUT, -1);
+      old.remove();
+      slideTo(run, inHand(k, `wreath${P.level}`, 0, IN_KID), IN_KID, 600, [11 + k.x - (w.x + CARRIED[0] - 14), CARRIED[1] - 10, CARRIED[2]]);
+      await $(C.wait(800));
+      C.pose(w, F.UP, 1);
+      slideTo(run, fresh, onDoor, 1000);
+      await $(C.wait(1050));
+      setDecor(d, "level", 0);
+      diaryMark(D, "hung");
+      fresh.remove();
+      await $(C.wait(500));
+      C.pose(w, 0, 1);
+      C.pose(k, 0, -1);
+      await $(C.wait(1600));
+      await bothGo(C, L, s, ...at);
+    } finally {
+      if (d && d.data.level < 0) setDecor(d, "level", D.st.hung ? 0 : P.level);
+    }
   });
 }
 // Under the wreath: the household comes and goes by the door.
 async function home(run, ctx, P) {
   const d = houseOn(run, P);
   await scene(run, ctx, ["woman", "kid"], [], async (C, [w, k], L, s) => {
-    const dx = doorX(d, L);
-    await $(dropIn(C, w, L, s));
-    const child = later(C, 700, async () => {
-      await $(dropIn(C, k, L, s));
-      await $(C.walk(k, L, clampX(L, dx - s * 6)));
-      C.pose(k, F.UP, s);
-      await $(C.wait(1800));
-      C.pose(k, 0, s);
-    });
-    await $(C.walk(w, L, clampX(L, dx - s * 36)));
-    await $(child);
+    const dx = doorX(d, L), at = [[w, dx - 36, 1], [k, dx - 5, 1]];
+    await bothCome(C, L, s, ...at);
+    C.pose(k, F.UP, 1);
+    await $(C.wait(1800));
+    C.pose(k, 0, 1);
     await $(C.wait(1200));
-    await Promise.all([onward(C, k, L, s), later(C, 500, () => onward(C, w, L, s))]);
+    await bothGo(C, L, s, ...at);
   });
 }
-// The days after, by day: a look at the pot; the first green.
+// The days after, by day: a look at the pot, the first green in it. On the
+// eve, once the wheat is sown, the same look at the grains.
 async function sprout(run, ctx, P) {
   const d = houseOn(run, P);
   await scene(run, ctx, ["girl"], [], async (C, [a], L, s) => {
-    await $(dropIn(C, a, L, s));
-    const b = propLive(d, true) && firstBox(d), px = b ? b.x + POT_AT[0] + 9 : (L.x0 + L.x1) / 2;
-    await $(C.walk(a, L, clampX(L, px - s * 16)));
-    C.pose(a, F.OUT, s);
+    await comeTo(C, a, L, s, potX(d, L) + 21, -1);
+    eaves([a]);
+    C.pose(a, F.OUT, -1);
     await $(C.wait(2600));
-    C.pose(a, 0, s);
+    C.pose(a, 0, -1);
     await $(C.wait(500));
+    eaves([a], false);
     await onward(C, a, L, s);
   });
 }
-const PLAY = { wait: visit, sow, fire, pick, hang, home, sprout, rest: visit };
+const PLAY = { wait: visit, sow, look: sprout, fire, pick, hang, home, sprout, rest: visit };
 
 async function play(run, ctx) {
   const D = diaryOf(run, "ivDay"), P = plan(ctx, D.st);
-  stageOf(run);
+  stageOf(run, P);
   if (P.scene !== "pick") sunOn(run, P);
   await PLAY[P.scene](run, ctx, P);
   await run.sleep(1200);
