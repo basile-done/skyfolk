@@ -244,13 +244,14 @@ const sprites = lazyArt(ART);
 // ---- the plan (pure; the unit tests pin it down)
 // st: what this date has seen: stage (the stack's height, 0-3), tipped (the
 // trailer's load), hut, lit, night (when it was first seen burning in the
-// dark, ms), old (play's: that is SINK_AFTER ago), fell (rain has made it
-// fall in), down (burned down to the red heap), rounds (times the evening by
-// the fire was shown).
+// dark, ms), old (play's: that is SINK_AFTER ago), down (burned down to the
+// red heap), potato (one lies in the children's fire, not yet fed again).
 const FOG_GLOW = 170; // px, the glow in fog: as wide as the stack's box has height for
 const stackName = (stage) => ["s0", "s1", "s2", "full"][stage];
 const SINK_AFTER = 2 * 36e5; // it burns through dusk and two hours of the dark, then sinks at the end of a turn
-const FINE = (ctx) => (ctx.family === "clear" || ctx.family === "partly") && (ctx.band === "mild" || ctx.band === "warm");
+// a fine evening is one with a clear or partly clear sky, short of a frost:
+// at the end of April it is seldom warm by the North Sea
+const FINE = (ctx) => (ctx.family === "clear" || ctx.family === "partly") && ctx.band !== "freezing";
 function plan(ctx, st = {}) {
   st = st || {};
   const f = ctx.family, small = smallHours(ctx), eve = evening(ctx), ph = ctx.phase;
@@ -281,11 +282,12 @@ function plan(ctx, st = {}) {
     return { ...p, stack: after ? "heap" : "full", scene: wood ? "huts" : "look", kid: wood ? (st.hut ? "hut2" : "hut1") : "none" };
   }
   if (!st.lit) return rough ? { ...p, scene: "held" } : { ...p, scene: "round", opener: "lighting" };
-  const down = rough || !!st.down;
+  // a breeze reported as "windy" does not put out what burns: a storm does
+  const down = WILD(f) || !!st.down;
   // every other turn a potato goes into the children's fire; the next turn it is fed again
   return {
-    ...p, scene: rough ? "held" : "round", stack: down ? "heap" : burn, kid: down ? "embers" : "fire", down,
-    roast: !down && (st.rounds || 0) % 2 === 0, sink: !down && ph === "night" && !!st.old,
+    ...p, scene: WILD(f) ? "held" : "round", stack: down ? "heap" : burn, kid: down ? "embers" : "fire", down,
+    roast: !down && !st.potato, sink: !down && ph === "night" && !!st.old,
   };
 }
 const sequenceOf = (p) => p.opener || p.scene;
@@ -657,6 +659,7 @@ const SCENES = {
     await hold(X, a, REACH, 1500);
     await hold(X, a, X.P.down ? STAND : UP, 1400);
     if (k) await hold(X, k, X.P.down ? REACH : UP, 900);
+    if (!P.roast) diaryMark(D, "potato", false); // fed again: burning as they come
     nod(X.run, a);
     await $(X.C.wait(1200));
     a.speed *= 1.3;
@@ -675,6 +678,7 @@ function stroll(run, X0) {
 
 // ---- one sequence
 async function play(run, ctx) {
+      diaryMark(D, "potato");
   const S = sprites(), D = diaryOf(run, "mbDate");
   if (!(await run.settle(1500))) return;
   const B = pickStage(run, D);
