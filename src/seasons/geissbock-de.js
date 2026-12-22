@@ -164,8 +164,8 @@ function plan(ctx) {
   const scene = ph === "night" ? (ctx.rising === true ? "setout" : "supper") : GB_SCENE[ph] || "arrive";
   const rain = f === "rain" || f === "storm", wild = f === "storm" || f === "exceptional";
   return {
-    scene, rain, wild, snow: f === "snow", fog: f === "fog", hot: b === "hot", warm: b === "warm", freezing: b === "freezing",
-    shelter: rain || wild || b === "hot", hop: f === "clear" && (scene === "road"), child: scene === "auction",
+    scene, hot: b === "hot", warm: b === "warm",
+    shelter: rain || wild || b === "hot", hop: f === "clear" && (scene === "road"),
     speed: 46 * (wild ? LOOKS.HURRY : b === "cool" || b === "cold" ? 1.15 : 1), gap: f === "fog" ? 32 : 36,
   };
 }
@@ -173,29 +173,33 @@ function plan(ctx) {
 // ---- the stage: one box per scene. Local coords: the visitors' side on the
 // right, x of a figure its centre, floors in px up from the card's top.
 const GB_H = 86, GB_FLOOR = GB_H - 2, GB_NEED = 112;
-// The width of a scene's box; narrow: the crowd is one person.
+// The width of a scene's box; narrow: the crowd is one person and the bidder.
 function boxW(scene, narrow) {
-  return { setout: 76, handover: 108, road: 104, arrive: 152, auction: narrow ? 156 : 212, supper: 116 }[scene];
+  return { setout: 76, handover: 108, road: 104, arrive: 152, auction: narrow ? 180 : 236, supper: 116 }[scene];
 }
+// At dusk: where the stairway starts (local x); the crowd stands left of it.
+const gbC = (narrow) => (narrow ? 52 : 108);
 // The people and things of a box: [key, sprite, x, up, facing, frame]
 function layout(scene, narrow) {
-  const C = narrow ? 28 : 84;
+  const C = gbC(narrow);
   if (scene === "setout") return [["door", "doorway", 22, 0, 1, 0], ["neighbour", "townsman", 62, 0, 1, 6]];
   if (scene === "handover") return [["soldier", "soldier", 58, 0, 1, 6], ["warden", "warden", 92, 0, 1, 6]];
   if (scene === "road") return [["stone", "stone", 62, 0, 1, 0], ["walker", "townsman", 88, 0, 1, 6]];
   if (scene === "arrive") return [["stair", "stair", 64, 0, 1, 0], ["auctioneer", "auctioneer", 54, 24, 1, 6], ["tub", "tub", 140, 0, 1, 0]];
   if (scene === "supper") return [["rack", "rack", 20, 0, 1, 0], ["goat", "goat", 60, 0, -1, 7], ["owner", "owner", 98, 0, -1, 6]];
-  const crowd = narrow ? [["a", "townswoman", 14, 0, 1, 6]] : [["a", "townswoman", 14, 0, 1, 6], ["b", "townsman", 42, 0, 1, 6], ["child", "child", 68, 0, 1, 0]];
-  return [["stair", "stair", C + 64, 0, 1, 0], ...crowd, ["auctioneer", "auctioneer", C + 54, 24, 1, 6], ["winner", "owner", C + 6, 10, 1, 6]];
+  const crowd = narrow ? [["a", "townswoman", 14, 0, 1, 6]] : [["a", "townswoman", 14, 0, 1, 6], ["b", "townsman", 40, 0, 1, 6], ["child", "child", 66, 0, 1, 0]];
+  // the bidder who wins stands at the crowd's edge by the flight, on the floor
+  return [["stair", "stair", C + 64, 0, 1, 0], ...crowd, ["auctioneer", "auctioneer", C + 54, 24, 1, 6], ["winner", "owner", C - 12, 0, 1, 6]];
 }
-const WINNER_UP = 24, winnerTop = (narrow) => (narrow ? 28 : 84) + 26; // where the winner shakes hands
+// His way up the flight to the landing, where he shakes hands: [local x from his place, up, at].
+const WINNER_PATH = [[0, 0, 0], [10, 0, 0.25], [32, 24, 0.8], [38, 24, 1]];
 const PEOPLE = new Set(["husband", "wife", "auctioneer", "owner", "townsman", "townswoman", "warden", "soldier", "child"]);
 const gbOpenLeft = (box) => !!box.card && box.x - box.card.l > box.card.r - (box.x + box.w);
 // The box's picture, from its data (mirror: the visitors' side on the left).
 function stageHtml(S, D, mirror) {
   const W = boxW(D.scene, D.narrow), look = D.look, X = (x) => (mirror ? W - x : x);
   const fig = (key, name, x, up, face, frame) => {
-    const win = key === "winner" && D.won, sp = S[name], lx = win ? winnerTop(D.narrow) : x, y = GB_FLOOR - (win ? WINNER_UP : up);
+    const sp = S[name], lx = x, y = GB_FLOOR - up;
     const f = D.fr[key] != null ? D.fr[key] : frame, flip = (face < 0) !== mirror, left = Math.round(X(lx) - sp.w / 2), top = y - sp.h + 2;
     const strip = [];
     if (look.snow && name === "stair") strip.push(S.snowStair);
@@ -205,9 +209,10 @@ function stageHtml(S, D, mirror) {
     let h = frameHtml(sp, f, left, top, { attrs: `data-gb="${key}"`, flip, foot: true });
     // overlays share the sprite's origin and are mirrored with it
     for (const s of strip) h += frameHtml(s, f, left, top, { attrs: `data-gb-over="${key}"`, flip, foot: true });
-    // an umbrella over every person of the box in rain, but not on the landing (under the hood)
-    if (look.rain && PEOPLE.has(name) && !win && key !== "auctioneer") h += imgHtml(sharedArt().umbrella, Math.round(X(lx) - 17), top - 20, { attrs: 'data-gb-umbrella=""' });
-    return h;
+    // an umbrella over every person of the box in rain, but not under the hood
+    if (look.rain && PEOPLE.has(name) && key !== "auctioneer") h += imgHtml(sharedArt().umbrella, Math.round(X(lx) - 17), top - 20, { attrs: 'data-gb-umbrella=""' });
+    // the winner walks up and down: he and what he wears move as one
+    return key === "winner" ? `<div data-gb-fig="${key}" style="position:absolute;left:0;top:0">${h}</div>` : h;
   };
   let html = "";
   const tree = (x, attr) => {
@@ -219,12 +224,13 @@ function stageHtml(S, D, mirror) {
   if (D.scene === "handover") html += tree(22, "wood");
   if (D.scene === "road") html += tree(26, "linden");
   if (look.glow && D.scene === "setout") html += steadyGlowHtml(46, X(22), GB_FLOOR - 24, { opacity: 0.8 });
-  if (look.glow && (D.scene === "auction" || D.scene === "arrive")) html += steadyGlowHtml(48, X((D.scene === "arrive" ? 0 : D.narrow ? 28 : 84) + 68), GB_FLOOR - 44, { opacity: 0.6 });
+  if (look.glow && (D.scene === "auction" || D.scene === "arrive")) html += steadyGlowHtml(48, X((D.scene === "arrive" ? 0 : gbC(D.narrow)) + 68), GB_FLOOR - 44, { opacity: 0.6 });
   for (const e of layout(D.scene, D.narrow)) html += fig(...e);
   if (D.scene === "auction" || D.scene === "arrive") {
-    const C = D.scene === "arrive" ? 0 : D.narrow ? 28 : 84;
+    const C = D.scene === "arrive" ? 0 : gbC(D.narrow);
     html += `<div data-gb="bell" style="position:absolute;left:${Math.round(X(C + 98) - S.bell.w / 2)}px;top:${GB_FLOOR - 76}px;width:${S.bell.w}px;height:${S.bell.h}px;transform-origin:50% 0">${frameHtml(S.bell)}</div>`;
-    if (D.hammer) html += frameHtml(S.hammer, 0, Math.round(X(C + 66) - S.hammer.w / 2), GB_FLOOR - 24 - (D.hammer > 1 ? 24 : 40), { attrs: 'data-gb="hammer"', flip: mirror });
+    // the hammer stands on the landing by the auctioneer until he takes it up
+    if (D.scene === "auction") html += frameHtml(S.hammer, 0, Math.round(X(C + 66) - S.hammer.w / 2), GB_FLOOR - 22 - S.hammer.h, { attrs: 'data-gb="hammer"', flip: mirror });
   }
   return html;
 }
@@ -275,12 +281,15 @@ async function stage(run, ctx, P, side) {
   const S = sprites(), lk = LOOKS.of(ctx);
   const look = { rain: lk.acc === "umbrella", snow: lk.acc === "snow", hot: P.hot, glow: lk.glow };
   const fit = gbCardFor(run, P.scene), narrow = fit ? fit.narrow : innerWidth < boxW(P.scene) + GB_NEED + 16;
-  const data = { scene: P.scene, narrow, look, wind: windOf(ctx), fr: {}, won: false, hammer: 0 };
+  const data = { scene: P.scene, narrow, look, wind: windOf(ctx), fr: {}, moved: false };
   let s = run.gbStage;
   if (s && (s.scene !== P.scene || (s.d && (s.d.dead || !fit || s.el !== fit.card.el)) || (!s.d && fit))) { retireStage(run); s = null; }
   if (s) {
-    Object.assign(s.data, { look, wind: data.wind, fr: {}, won: false, hammer: 0 });
-    if (s.d) DECOR.redraw(s.d);
+    // a sale cut short leaves its figures moved: the box is drawn anew under a cross-fade
+    const moved = s.data.moved;
+    Object.assign(s.data, { look, wind: data.wind, fr: {}, moved: false });
+    if (s.d && moved) fadeFrame(run, s.d, (s.data.n || 0) + 1, 600, "n");
+    else if (s.d) DECOR.redraw(s.d);
   } else if (fit) {
     s = run.gbStage = { scene: P.scene, el: fit.card.el, data, d: stageSpec(run, P.scene, fit.card, narrow, data, true), edge: null };
   } else s = run.gbStage = { scene: P.scene, data, d: null, edge: edgeBox(run, P.scene, data, side) };
@@ -316,10 +325,30 @@ function pose(G, key, sp, f) {
   if (!el) return;
   for (const n of el.querySelectorAll(`[data-gb="${key}"], [data-gb-over="${key}"]`)) setFrame(n, sp, f);
 }
-function redraw(G) {
-  if (G.s.d) DECOR.redraw(G.s.d);
-  else if (G.s.edge) G.s.edge.innerHTML = stageHtml(sprites(), G.s.data, G.mirror);
+// Turn one figure of the box, its overlays with it, to the local facing f.
+function face(G, key, f) {
+  const el = boxEl(G), flip = (f < 0) !== !!G.mirror;
+  if (el) for (const n of el.querySelectorAll(`[data-gb="${key}"], [data-gb-over="${key}"]`)) n.firstChild.style.transform = flip ? "scaleX(-1)" : "";
 }
+// The winner walks along WINNER_PATH (back: down it again), his legs stepping.
+async function winnerWalk(C, G, sp, back) {
+  const el = boxEl(G), w = el && el.querySelector('[data-gb-fig="winner"]'), s = G.mirror ? -1 : 1, ms = 1600;
+  if (!w) return C.wait(ms);
+  const kf = WINNER_PATH.map(([x, up, at]) => ({ transform: `translate(${x * s}px,${-up}px)`, offset: back ? 1 - at : at }));
+  if (back) kf.reverse();
+  face(G, "winner", back ? -1 : 1);
+  const legs = (async () => {
+    for (let i = 0; i < ms / 250 - 1; i++) { pose(G, "winner", sp, i % 4); if (!(await C.wait(250))) return; }
+  })();
+  const ok = await C.move(w, kf, ms);
+  await legs;
+  pose(G, "winner", sp, 6);
+  face(G, "winner", 1);
+  return ok;
+}
+// The bell's swing: up, six strokes, and still again (its last stroke at SWING_LAST ms).
+const SWING = [0, 16, -16, 16, -16, 16, -16, 16, 0], SWING_MS = 6300, SWING_LAST = 5850;
+const SWING_KF = SWING.map((r, i) => ({ transform: `rotate(${r}deg)`, offset: i === 0 ? 0 : i === SWING.length - 1 ? 1 : (450 + (i - 1) * 900) / SWING_MS, easing: "ease-in-out" }));
 
 // ---- the couple and the goat
 const lxAt = (G, lx) => G.x + (G.mirror ? G.W - lx : lx); // local x → screen
@@ -340,7 +369,7 @@ function actors(X, C, who) {
 function rope(X, a, ahead) {
   const old = a.el.querySelector('img[data-look="rope"]');
   if (old) old.remove();
-  if (ahead != null) X.run.wear(a.el, X.S.rope, ahead ? 24 : -12, 28, "rope");
+  if (ahead != null) X.run.wear(a.el, X.S.rope, ahead ? 24 : -12, 24, "rope");
 }
 // Drop in one after another at local places lx (names in that order), facing d.
 async function arrive(C, G, leg, list, d) {
@@ -355,6 +384,22 @@ async function arrive(C, G, leg, list, d) {
   return (await Promise.all(all)).every(Boolean);
 }
 const walkAll = async (C, leg, list) => (await Promise.all(list.map(([a, x]) => C.walk(a, leg, x, a.speed)))).every(Boolean);
+const lxOf = (G, x) => (G.mirror ? G.W - (x - G.x) : x - G.x); // screen x → local
+// Away from the box along the card and off it, the outermost first (list:
+// from the box outwards). The husband's rope turns with him (ahead: the goat
+// now walks before him) and goes with the first of its two ends to leave.
+async function walkOff(X, C, G, leg, list, husband, ahead) {
+  const d = -toBox(G), outer = list[list.length - 1], by = lxAt(G, farEnd(G, lxOf(G, outer.x))) - outer.x;
+  if (ahead != null) rope(X, husband, ahead);
+  await $(walkAll(C, leg, list.map((a) => [a, a.x + by])));
+  const order = [...list].reverse();
+  for (const a of order) {
+    if (ahead != null && (a === husband || a.sp === X.S.goat)) { rope(X, husband, null); ahead = null; }
+    if (a === order[order.length - 1]) return $(C.exit(a, d));
+    C.exit(a, d);
+    await $(C.wait(420));
+  }
+}
 // The far end of the visitors' side (local x), room for the party kept.
 function farEnd(G, least) {
   if (!G.card) return least + 40;
@@ -433,7 +478,9 @@ const SCENE = {
     C.pose(wife, 7);
     await $(C.wait(1500));
     C.pose(wife, 6);
-    await $(C.wait(2500));
+    await $(C.wait(1200));
+    // on towards the town
+    await walkOff(X, C, G, leg, [husband, goat, wife], husband, true);
   },
   // afternoon: at the foot of the stairway, the goat samples the flowers
   async arrive(X, C, G, leg) {
@@ -455,11 +502,14 @@ const SCENE = {
     C.pose(wife, 6);
     if (X.P.shelter) { C.pose(goat, 9); await $(C.wait(2400)); await $(coax(X, C, goat, husband)); }
     else await $(graze(C, goat, 1800));
-    await $(C.wait(2500));
+    await $(C.wait(1200));
+    // they wait for the evening out of sight
+    await walkOff(X, C, G, leg, [goat, husband, wife], husband, false);
   },
-  // dusk: the sale, whole in every sequence
+  // dusk: the sale, whole in every sequence. Nothing of the box is redrawn
+  // while it runs: its figures are posed, turned and moved where they stand.
   async auction(X, C, G, leg) {
-    const d = toBox(G), S = X.S, narrow = G.s.data.narrow, W = boxW("auction", narrow), c = narrow ? 28 : 84;
+    const d = toBox(G), S = X.S, narrow = G.s.data.narrow, W = boxW("auction", narrow), c = gbC(narrow);
     const { goat, husband, wife } = actors(X, C, ["goat", "husband", "wife"]);
     const at = [[goat, W + 24], [husband, W + 62], [wife, W + 92]], far = farEnd(G, W + 92 + 30), by = far - (W + 92);
     rope(X, husband, true);
@@ -471,9 +521,9 @@ const SCENE = {
     await $(C.jump(goat, lxAt(G, c + 116), G.floor - 12, 10, 4, 700));
     await $(C.jump(goat, lxAt(G, c + 90), G.floor - 24, 10, 5, 700));
     C.pose(goat, 10, d);
-    // the small bell swings, slowly
-    const bell = part(G, "bell");
-    if (bell) X.run.fx(bell, [{ transform: "rotate(16deg)" }, { transform: "rotate(-16deg)" }], { duration: 900, iterations: 7, direction: "alternate", easing: "ease-in-out" });
+    // the small bell swings, slowly; the hammer falls with its last stroke
+    const bell = part(G, "bell"), hammer = part(G, "hammer"), t0 = performance.now();
+    if (bell) X.run.fx(bell, SWING_KF, { duration: SWING_MS });
     await $(C.wait(700));
     const bids = narrow ? [["a", S.townswoman], ["winner", S.owner]] : [["a", S.townswoman], ["b", S.townsman], ["winner", S.owner]];
     for (const [key, sp] of bids) {
@@ -481,37 +531,41 @@ const SCENE = {
       await $(C.wait(1000));
       if (key !== "winner") { pose(G, key, sp, 6); await $(C.wait(300)); }
     }
-    await $(C.wait(700));
-    G.s.data.hammer = 1;
-    pose(G, "auctioneer", S.auctioneer, 7);
-    redraw(G);
-    await $(C.wait(800));
-    G.s.data.hammer = 2;
+    // the hammer taken up to his hand (16 px up), raised (32), down with the last stroke, set down
+    G.s.data.moved = true;
+    const lift = (from, to, ms, easing) => (hammer ? C.move(hammer, [{ transform: `translateY(${-from}px)` }, { transform: `translateY(${-to}px)` }], ms, easing) : C.wait(ms));
     pose(G, "auctioneer", S.auctioneer, 8);
-    redraw(G);
-    await $(C.wait(800));
+    await $(lift(0, 16, 400, "ease-out"));
+    pose(G, "auctioneer", S.auctioneer, 7);
+    await $(lift(16, 32, 400, "ease-out"));
+    await $(C.wait(Math.max(0, SWING_LAST - (performance.now() - t0))));
+    pose(G, "auctioneer", S.auctioneer, 8);
+    await $(lift(32, 16, 160, "ease-in"));
+    pose(G, "winner", S.owner, 6);
+    await $(C.wait(600));
+    await $(lift(16, 0, 400, "ease-in-out"));
+    pose(G, "auctioneer", S.auctioneer, 6);
     // the new owner steps up: a handshake
-    G.s.data.hammer = 0;
-    G.s.data.won = true;
-    G.s.data.fr.winner = 6;
-    redraw(G);
-    const w = part(G, "winner"), from = (c + 6 - winnerTop(narrow)) * (G.mirror ? -1 : 1);
-    if (w) X.run.fx(w, [{ transform: `translate(${from}px,14px)` }, { transform: "translate(0,0)" }], { duration: 800, easing: "ease-out" });
-    await $(C.wait(900));
+    await $(winnerWalk(C, G, S.owner, false));
     pose(G, "winner", S.owner, 8);
-    G.s.data.fr.auctioneer = 8;
-    const au = part(G, "auctioneer");
-    if (au) au.firstChild.style.transform = G.mirror ? "" : "scaleX(-1)";
+    face(G, "auctioneer", -1);
     pose(G, "auctioneer", S.auctioneer, 8);
     await $(C.wait(1800));
     pose(G, "winner", S.owner, 6);
     pose(G, "auctioneer", S.auctioneer, 6);
+    face(G, "auctioneer", 1);
     C.pose(goat, 8);
     C.pose(wife, 7);
     await $(C.wait(1100));
     C.pose(goat, 10);
     C.pose(wife, 6);
-    await $(C.wait(1600));
+    await $(C.wait(700));
+    // the couple go home; the goat fades from the landing as its new owner walks down
+    await walkOff(X, C, G, leg, [husband, wife]);
+    const g = C.at(goat, goat.x, goat.y);
+    await $(Promise.all([C.move(goat.el, [{ ...g, opacity: 1 }, { ...g, opacity: 0 }], 900), winnerWalk(C, G, S.owner, true)]).then((r) => r.every(Boolean)));
+    G.s.data.moved = false;
+    await $(C.wait(600));
   },
   // evening: the couple say goodbye and go; the goat eats on
   async supper(X, C, G, leg) {
@@ -526,10 +580,13 @@ const SCENE = {
       await $(walkAll(C, leg, at.map(([a, x]) => [a, lxAt(G, x)])));
       C.pose(husband, 7);
       C.pose(wife, 7);
+      // he turns to the couple for the wave, then back to the goat
+      face(G, "owner", 1);
       pose(G, "owner", S.owner, 7);
       diaryMark(X.D, "bye");
       await $(C.wait(1800));
       pose(G, "owner", S.owner, 6);
+      face(G, "owner", -1);
       // she is outermost: she leaves first
       await $(walkAll(C, leg, [[wife, lxAt(G, far)], [husband, lxAt(G, far - 34)]]));
       C.exit(wife, -d);
@@ -573,7 +630,7 @@ async function road(X, side, G) {
     // it stops under the edge of another card where there is one
     let stops;
     if (legs) {
-      const under = legs.findIndex((L) => L.c && L.c.room < 70), k = under >= 0 ? under : Math.min(1, legs.length - 1);
+      const under = legs.findIndex((L) => L.c && L.c.free != null && L.c.free < 70), k = under >= 0 ? under : Math.min(1, legs.length - 1);
       stops = [{ leg: k, x: (legs[k].x0 + legs[k].x1) / 2 + legDir(legs[k]) * 30, action: eat }];
     } else stops = [{ leg: 0, x: innerWidth / 2, action: eat }];
     // the rope is off while one of its two ends is between cards
@@ -628,5 +685,5 @@ defineSeason({
     actor: { name: "the goat", select: '[data-sf-actor="goat"]' },
     decor: { name: "the stairway", id: "gb-stage", min: 1 },
   },
-  internals: { ART, GB_PAL, GOAT, GB_MAN, GB_WOMAN, WARDEN, SOLDIER, CHILD, STAIR, ROPE, GB_H, GB_NEED, plan, layout, boxW, sprites },
+  internals: { ART, GB_PAL, GOAT, GB_MAN, GB_WOMAN, WARDEN, SOLDIER, CHILD, STAIR, ROPE, GB_H, GB_NEED, plan, layout, boxW, gbC, WINNER_PATH, SWING_KF, SWING_LAST, sprites },
 });

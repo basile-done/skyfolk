@@ -61,12 +61,30 @@ describe("Geißbockversteigerung: the plan", () => {
     assert.ok(!names("setout").includes("child"));
     assert.ok(names("auction").includes("child"));
   });
-  test("the crowd stands clear of the flights, and nobody on another", () => {
+  test("the crowd and the bidder who wins stand on the floor clear of the flights, and nobody on another", () => {
     for (const narrow of [false, true]) {
-      const c = narrow ? 28 : 84, crowd = I.layout("auction", narrow).filter((e) => ["a", "b", "child"].includes(e[0]));
-      for (const e of crowd) assert.ok(e[2] + (e[1] === "child" ? 9 : 12) <= c, `${e[0]} clear of the flight (narrow ${narrow})`);
+      const c = I.gbC(narrow), crowd = I.layout("auction", narrow).filter((e) => ["a", "b", "child", "winner"].includes(e[0]));
+      assert.ok(crowd.some((e) => e[0] === "winner"), `the winner is in the crowd (narrow ${narrow})`);
+      for (const e of crowd) {
+        assert.ok(e[2] + (e[1] === "child" ? 9 : 12) <= c, `${e[0]} clear of the flight (narrow ${narrow})`);
+        assert.equal(e[3], 0, `${e[0]} on the floor (narrow ${narrow})`);
+      }
       for (let i = 1; i < crowd.length; i++) assert.ok(crowd[i][2] - crowd[i - 1][2] >= 24, `${crowd[i][0]} beside ${crowd[i - 1][0]}`);
     }
+  });
+  test("the winner's way up ends on the landing, where the auctioneer stands", () => {
+    for (const narrow of [false, true]) {
+      const L = I.layout("auction", narrow), w = L.find((e) => e[0] === "winner"), au = L.find((e) => e[0] === "auctioneer"), [x, up] = I.WINNER_PATH.at(-1);
+      assert.equal(up, au[3], "on the landing's floor");
+      assert.ok(au[2] - (w[2] + x) >= 24, "beside the auctioneer, not on him");
+    }
+  });
+  test("the bell's swing ends still, and its last stroke comes after the bids", () => {
+    const kf = I.SWING_KF, rot = (k) => +/rotate\((-?\d+)deg\)/.exec(k.transform)[1];
+    assert.equal(rot(kf[0]), 0);
+    assert.equal(rot(kf.at(-1)), 0);
+    assert.ok(kf.every((k, i) => i === 0 || k.offset > kf[i - 1].offset));
+    assert.ok(I.SWING_LAST > 700 + 3 * 1000 + 2 * 300 + 400, "after the three bids and the raised hammer");
   });
 });
 

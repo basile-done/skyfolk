@@ -20,8 +20,38 @@ const INIT = () => {
   // while the three stand: the closest two come, and whether one stands in front of a figure of the box
   window.__bad = [];
   window.__seen = {};
-  let last = {};
+  // what is cut: an actor removed while seen, the bell redrawn mid-swing, the
+  // hammer shown or hidden at once (or redrawn so), the winner moved at once (in the stairway's px)
+  window.__cut = [];
+  window.__gone = 0;
+  const ever = new Map();
+  let shown = new Map(), bell = null, bellA = 0, hamBox = null, hamOp = 0, win = null;
+  const angle = (e) => { const t = getComputedStyle(e).transform, m = new DOMMatrixReadOnly(t === "none" ? undefined : t); return (Math.atan2(m.b, m.a) * 180) / Math.PI; };
+  // actors every frame: one that leaves is off the screen or faded out in the frame before
+  const actorsSeen = () => {
+    for (const [e, n] of shown) if (!e.isConnected) __cut.push(`${n} gone while seen`);
+    for (const [e] of ever) if (!e.isConnected) { ever.delete(e); __gone++; }
+    shown = new Map();
+    for (const n of ["goat", "husband", "wife"]) for (const e of __vis(n)) { shown.set(e, n); ever.set(e, n); }
+    requestAnimationFrame(actorsSeen);
+  };
+  requestAnimationFrame(actorsSeen);
   setInterval(() => {
+    const b = document.querySelector('[data-gb="bell"]');
+    if (bell && bell !== b && Math.abs(bellA) > 2) __cut.push("the bell redrawn mid-swing");
+    bell = b;
+    bellA = b ? angle(b) : 0;
+    const h = document.querySelector('[data-gb="hammer"]'), op = h ? +getComputedStyle(h).opacity : 0;
+    const B = b && b.parentElement; // the box the stairway's pictures are drawn in
+    if (Math.abs(op - hamOp) > 0.5 && B && B === hamBox) __cut.push("the hammer cut");
+    hamBox = B;
+    hamOp = op;
+    const w = __box("winner")[0], st = __box("stair")[0];
+    if (w && st) {
+      const r = w.getBoundingClientRect(), q = st.getBoundingClientRect(), now = { x: ((r.left - q.left) / q.width) * 128, y: ((r.bottom - q.bottom) / q.height) * 80 };
+      if (win && (Math.abs(now.x - win.x) > 10 || Math.abs(now.y - win.y) > 12)) __cut.push("the winner moved at once");
+      win = now;
+    } else win = null;
     const now = {}, still = [];
     for (const n of ["goat", "husband", "wife"]) {
       const a = __vis(n)[0];
@@ -47,6 +77,11 @@ const opts = (wx, extra = {}) => ({ mode: "window", cfg: cfg(wx), init: INIT, ti
 const seen = (p, n, timeout = 30000) => until(p, (n) => __vis(n).length === 1, n, timeout);
 const box = (p, k, timeout = 30000) => until(p, (k) => __box(k).length === 1, k, timeout);
 const clean = async (p) => assert.deepEqual(await p.evaluate(() => [...new Set(__bad)]), []);
+// the three have left the card (n removed) and nothing was cut
+const uncut = async (p, n = 3, timeout = 60000) => {
+  await until(p, (n) => __gone >= n, n, timeout);
+  assert.deepEqual(await p.evaluate(() => [...new Set(__cut)]), []);
+};
 
 describe("Geißbockversteigerung", () => {
   h.test("dusk: the goat climbs to the landing, hands go up, the new owner shakes hands", async (p) => {
@@ -65,11 +100,23 @@ describe("Geißbockversteigerung", () => {
     await clean(p);
   }, opts({ phase: "dusk" }));
 
+  h.test("dusk: nothing is cut, the couple walk off, the goat fades, the bell swings out and the new owner walks down again", async (p) => {
+    await box(p, "auctioneer");
+    await seen(p, "goat");
+    await until(p, () => __box("winner").some((e) => __frame(e) === 7), null, 30000);
+    await uncut(p);
+    // the next sale starts from the box as it was: the owner back in the crowd
+    await seen(p, "goat");
+    assert.deepEqual(await p.evaluate(() => [...new Set(__cut)]), []);
+    await clean(p);
+  }, opts({ phase: "dusk" }));
+
   h.test("dawn: the warden and the soldier at the wood, and the three apart", async (p) => {
     await box(p, "warden");
     await box(p, "soldier");
     await seen(p, "goat");
     await until(p, () => __box("warden").some((e) => __frame(e) === 8), null, 30000);
+    await uncut(p);
     await clean(p);
   }, opts({ phase: "dawn" }));
 
@@ -85,6 +132,7 @@ describe("Geißbockversteigerung", () => {
     await box(p, "tub");
     await until(p, () => __vis("goat").some((a) => __frame(a.querySelector(".fr")) === 7), null, 40000);
     assert.equal(await p.evaluate(() => __box("a").length), 0);
+    await uncut(p);
     await clean(p);
   }, opts({ phase: "afternoon" }));
 
