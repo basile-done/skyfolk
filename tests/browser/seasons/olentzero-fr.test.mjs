@@ -37,6 +37,20 @@ describe("Olentzero", () => {
     await until(p, () => __spot("lasto") === 2, null, 40000);
   }, { mode: "window", cfg: cfg("lead", { condition: "sunny", phase: "morning" }, "2027-12-23"), timeout: 90000 });
 
+  h.test("a scroll between stuffing the figure and the beret: it stays stuffed, and the beret still goes on", async (p) => {
+    await install(p);
+    await until(p, () => __spot("lasto") === 1, null, 30000);
+    await p.evaluate(() => {
+      window.__made = [];
+      window.__box = T.decor("lasto")[0];
+      T.scrollBy(60);
+      setInterval(() => { const f = __spot("lasto"); if (f != null && f !== __made[__made.length - 1]) __made.push(f); }, 50);
+    });
+    await until(p, () => { const b = T.decor("lasto")[0]; return b && b !== __box; }, null, 10000); // drawn anew
+    await until(p, () => __spot("lasto") === 2, null, 40000);
+    assert.deepEqual(await p.evaluate(() => __made), [1, 2], "never half stuffed again");
+  }, { mode: "window", cfg: cfg("lead", { condition: "sunny", phase: "morning" }, "2027-12-23"), timeout: 90000 });
+
   h.test("the 24th, morning: the litter behind, the bigger child ahead; the door opens and something goes into the basket", async (p) => {
     await install(p);
     await until(p, () => __seen("litter").length && __seen("knocker").length, null, 20000);
