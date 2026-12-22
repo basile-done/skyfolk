@@ -51,15 +51,20 @@ describe("the story", () => {
     assert.deepEqual(cells().map((c) => I.plan(c).table), [0, 0, 2, 2, 2, 2]);
     assert.equal(I.plan(cells()[1], { laid: true }).table, 2);
   });
-  test("only the visit and the fair are out of doors", () => {
-    assert.deepEqual(Object.keys(I.SCENES).filter((s) => !I.WALKS[s]).sort(), ["fair", "visit"]);
-    assert.equal(I.plan(cells()[3]).outdoors, true);
-    assert.equal(I.plan(cells()[0]).outdoors, false);
+  test("without a house each scene at home has a walk past of its own; the visit and the fair have none", () => {
+    for (const s of Object.keys(I.SCENES)) assert.equal(!!I.WALKS[s], !I.AWAY.has(s), s);
+    assert.deepEqual([...I.AWAY].sort(), ["fair", "visit"]);
   });
-  test("every weather and time of day has a written scene", () => {
-    for (const [family, condition] of Object.entries(FAMILIES)) for (const band of ["freezing", "cold", "cool", "mild", "warm", "hot"]) for (const c of cells()) {
-      assert.ok(I.SCENES[I.plan({ ...c, family, condition, band }).scene], `${family} ${band} ${c.phase}`);
+  test("the window is lit in rain, storm, snow and fog, by lamplight and before the day; dark on a clear day", () => {
+    const day = ctx({ phase: "afternoon" });
+    for (const [family, condition] of Object.entries(FAMILIES)) {
+      assert.equal(I.plan({ ...day, family, condition }).lit, ["rain", "storm", "snow", "fog"].includes(family), family);
     }
+    assert.deepEqual(cells().map((c) => I.plan(c).lit), [true, true, false, false, true, true]);
+  });
+  test("a visit goes to the aunt's house, then the uncle's; every other scene to the family's own", () => {
+    assert.deepEqual([0, 1, 2].map((n) => I.whoFor({ now: "visit" }, n)), [1, 2, 1]);
+    for (const now of Object.keys(I.SCENES).filter((s) => s !== "visit")) assert.equal(I.whoFor({ now }, 1), 0, now);
   });
 });
 
@@ -80,6 +85,23 @@ describe("the pictures", () => {
     assert.ok(!has(I.HOUSE[I.houseFrame(false, false, false, false)], "O"));
     assert.ok(has(I.HOUSE[I.houseFrame(false, true, false, false)], "L"));
     assert.ok(!has(I.HOUSE[0], "L"));
+  });
+  test("the relatives' houses share no roof, wall or door colour with the family's, and have no outfit by the door", () => {
+    const home = I.HOUSE[I.houseFrame(false, false, 0, false)];
+    for (const who of [1, 2]) {
+      const theirs = I.HOUSE[I.houseFrame(false, false, who, true)];
+      for (const ch of ["R", "Q", "W", "H", "D"]) assert.ok(has(home, ch) && !has(theirs, ch), `${who} ${ch}`);
+      assert.ok(!has(theirs, "O"), `${who}: no outfit`);
+    }
+    assert.ok(has(I.HOUSE[I.houseFrame(false, false, 1, false)], "M") && has(I.HOUSE[I.houseFrame(false, false, 2, false)], "X"));
+  });
+  test("every hug wears two pairs of sunglasses in the heat", () => {
+    for (const k of Object.keys(I.HUG)) {
+      const g = I.ART[k + "Shades"];
+      assert.ok(g, k);
+      assert.equal(g.frames[0].join("").split("k").length - 1, 8, k);
+      assert.equal(g.frames[0].filter((r) => r.includes("k")).length, k === "hugKid" ? 2 : 1, k);
+    }
   });
   test("the table: cloth and covered plate, then cookies with sugar, then the child behind, then the gift", () => {
     assert.ok(!has(I.TABLE[0], "p") && has(I.TABLE[2], "p") && has(I.TABLE[2], "q"));

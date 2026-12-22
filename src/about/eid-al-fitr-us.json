@@ -24,13 +24,13 @@
     "home": "The family sits at the table by the lit window, the child's wrapped gift on it. This evening at home is the show's own."
   },
   "weather": {
-    "rain": "In rain those out walking carry umbrellas, and the window of the house is lit; this is the show's own.",
+    "rain": "In rain those out of doors carry umbrellas, put away at the table, and the window of the house is lit; this is the show's own.",
     "storm": "In a storm the walkers hurry under umbrellas; this is the show's own.",
     "exceptional": "In exceptional weather the walkers hurry; this is the show's own.",
-    "snow": "In snow it settles on those out walking and on the cards; this is the show's own.",
+    "snow": "In snow it settles on those out of doors and on the cards; this is the show's own.",
     "fog": "In fog the window of the house is lit; this is the show's own.",
     "freezing": "When it is freezing, breath shows in the air outdoors; this is the show's own.",
-    "hot": "In the heat those out walking wear sunglasses; this is the show's own."
+    "hot": "In the heat those out of doors wear sunglasses; this is the show's own."
   },
   "sources": [
     { "publisher": "Voice of America", "title": "American Muslims Mark End of Ramadan", "url": "https://www.voanews.com/a/american-muslims-mark-end-of-ramadan/1726401.html" },

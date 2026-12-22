@@ -1,6 +1,7 @@
 // Eid al-Fitr on the mock dashboard: what stands on the cards and what plays
-// at each time of day, the visit with its embrace and gift, no figure on the
-// house, the umbrellas, and the walk along the bottom without cards.
+// at each time of day, the visit with its embrace and gift at a relative's
+// house, the visitors' paths, no figure on the house, the umbrellas out of
+// doors and put away at the table, and the walk along the bottom without cards.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -17,10 +18,35 @@ const install = (p) => p.evaluate((id) => {
   });
   window.__body = (a) => { const i = a.querySelector("img.st"); return Math.round(-new DOMMatrixReadOnly(getComputedStyle(i).transform).m41 / i.parentElement.offsetWidth); };
   window.__flying = (name) => [...document.querySelectorAll("#skyfolk-show img")].some((i) => i.getAttribute("src") === __I.sprites()[name].url);
+  window.__look = (a, k) => { const w = a.querySelector(`[data-look="${k}"]`); return w ? getComputedStyle(w).visibility !== "hidden" : null; };
+  // the house picture itself (not its glow), and the frame it shows
+  window.__houseImg = () => { const b = T.decor("eid-house")[0]; return b ? [...b.querySelectorAll("img")].find((i) => i.getAttribute("src") === __I.sprites().house.url) : null; };
+  window.__house = () => { const i = __houseImg(); return i ? __rect(i.parentElement.parentElement) : null; };
+  window.__houseFrame = () => { const i = __houseImg(); return i ? Math.round(-new DOMMatrixReadOnly(getComputedStyle(i).transform).m41 / i.parentElement.offsetWidth) : -1; };
+  // Every visitor, while shown, from the first one seen until the relative
+  // has gone in again: how far from the house; it never grows (→ the steps
+  // that went away from it).
+  window.__paths = () => new Promise((done) => {
+    const far = new Map(), bad = [], t0 = performance.now();
+    let met = false;
+    const tick = () => {
+      const hr = __house();
+      if (hr) for (const n of ["mum", "dad", "child"]) for (const a of __seen(n)) {
+        const r = __rect(a), x = Math.abs((r.left + r.right) / 2 - (hr.left + hr.right) / 2), was = far.get(a);
+        if (was != null && x > was + 2) bad.push(`${n} ${Math.round(was)} -> ${Math.round(x)}`);
+        far.set(a, x);
+      }
+      const rel = __seen("relative").length > 0;
+      met = met || rel;
+      if ((met && !rel) || performance.now() - t0 > 70000) return done(met ? bad : ["no relative seen"]);
+      setTimeout(tick, 40);
+    };
+    tick();
+  });
 }, ID);
 // no standing figure reaches into the house or the table beside another
 const clear = (p) => p.evaluate(() => {
-  const b = T.decor("eid-house")[0], house = b && __rect(b.querySelector("div[style*='width']"));
+  const house = __house();
   const bad = [];
   for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) {
     if (+getComputedStyle(a).opacity <= 0.5 || getComputedStyle(a).visibility === "hidden") continue;
@@ -34,8 +60,18 @@ describe("Eid al-Fitr", () => {
   h.test("small hours: the house, the mother alone, no child", async (p) => {
     await install(p);
     await until(p, () => __seen("mum").length === 1 && !!T.decor("eid-house")[0], null, 25000);
-    assert.equal(await p.evaluate(() => __seen("child").length), 0);
     assert.deepEqual(await clear(p), []);
+    // over the whole scene, until the mother has gone in
+    const kids = await p.evaluate(() => new Promise((done) => {
+      let n = 0;
+      const t0 = performance.now(), tick = () => {
+        n = Math.max(n, document.querySelectorAll('#skyfolk-show [data-sf-actor="child"]').length);
+        if (!__seen("mum").length || performance.now() - t0 > 30000) return done(n);
+        setTimeout(tick, 100);
+      };
+      tick();
+    }));
+    assert.equal(kids, 0);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
 
   h.test("dawn: the child in morning clothes, then the new dress and the embrace", async (p) => {
@@ -50,13 +86,17 @@ describe("Eid al-Fitr", () => {
     await until(p, () => ["mum", "dad"].every((n) => __seen(n).some((a) => __body(a) === __I.GF.sit)), null, 30000);
   }, { mode: "window", query: { cols: "1" }, cfg: cfg({ condition: "sunny", phase: "morning", rising: true }), timeout: 90000 });
 
-  h.test("afternoon: the family walks in, embraces, the child gets the gift", async (p) => {
+  h.test("afternoon: the family walks towards a relative's house, embraces, the child gets the gift", async (p) => {
     await install(p);
-    await until(p, () => __seen("mum").length === 1 && __seen("dad").length === 1 && __seen("child").length === 1, null, 30000);
+    await p.evaluate(() => { window.__walked = __paths(); });
+    await until(p, () => __seen("mum").length === 1 && __seen("child").length === 1, null, 30000);
     await until(p, () => __seen("hug").length === 1, null, 30000);
+    assert.ok(await p.evaluate(() => __houseFrame() >= 8), "the relative's house, not the family's");
     await until(p, () => __flying("gift"), null, 30000);
     await until(p, () => __seen("child").some((a) => a.querySelector('[data-look="satchel"]')), null, 20000);
+    await until(p, () => __seen("dad").length === 1, null, 20000);
     assert.deepEqual(await clear(p), []);
+    assert.deepEqual(await p.evaluate(() => window.__walked), []);
   }, { mode: "window", cfg: cfg({ condition: "partlycloudy", phase: "afternoon" }), timeout: 120000 });
 
   h.test("evening: the visit comes first, by a lit window", async (p) => {
@@ -74,6 +114,7 @@ describe("Eid al-Fitr", () => {
   h.test("evening, after the visit: the family at the table, the child's gift on it", async (p) => {
     await install(p);
     await until(p, () => ["mum", "dad"].every((n) => __seen(n).some((a) => __body(a) === __I.GF.sit)), null, 80000);
+    assert.ok(await p.evaluate(() => __houseFrame() >= 0 && __houseFrame() < 8), "the family's own house");
     assert.ok(await p.evaluate(() => [...T.decor("eid-house")[0].querySelectorAll("img")].some((i) => i.getAttribute("src") === __I.sprites().table.url && new DOMMatrixReadOnly(getComputedStyle(i).transform).m41 === -4 * i.parentElement.offsetWidth)));
   }, { mode: "window", query: { cols: "1" }, cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 150000 });
 
@@ -81,6 +122,12 @@ describe("Eid al-Fitr", () => {
     await install(p);
     await until(p, () => __seen("mum").some((a) => a.querySelector('[data-look="umbrella"]')), null, 30000);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("rain: the umbrella is out at the door and put away at the table", async (p) => {
+    await install(p);
+    await until(p, () => __seen("mum").some((a) => __body(a) !== __I.GF.sit && __look(a, "umbrella") === true), null, 30000);
+    await until(p, () => __seen("mum").some((a) => __body(a) === __I.GF.sit && __look(a, "umbrella") === false), null, 30000);
+  }, { mode: "window", query: { cols: "1" }, cfg: cfg({ condition: "rainy", phase: "morning", rising: true }), timeout: 90000 });
 
   h.test("no cards: the family walks along the bottom and embraces; no house", async (p) => {
     await install(p);

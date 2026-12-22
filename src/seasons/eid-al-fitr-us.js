@@ -1,7 +1,9 @@
 // eid-al-fitr-us: Eid al-Fitr (USA, 1 Shawwal by the Umm al-Qura calendar, the day only: a family in new clothes visits relatives, with an embrace and a wrapped gift for the child, a breakfast table with sugared cookies, a balloon fair in the afternoon, lit windows from dusk)
 //
-// Family customs only. One house stands on one card with a breakfast table
-// beside it; the family walks over the cards to it. plan() picks the scene
+// Family customs only. One house stands on one card: the family's own, with
+// a breakfast table beside it; for a visit it fades into a relative's house
+// (the aunt's or the uncle's, roof, walls and door their own) before the
+// family walks over the cards to it. plan() picks the scene
 // from the time of day and what the date has already seen:
 //   small hours   ready: the mother looks at the child's new outfit by the
 //                 door and the covered plate; no children
@@ -25,7 +27,9 @@ const EA_PAL = {
   J: "#8fa0b4", // morning clothes
   M: "#8a3f7a", E: "#3f8f4a", z: "#b9b9b9", // the aunt, the uncle, grey hair
   R: "#b0553a", Q: "#86402e", W: "#f2e6c8", H: "#d2c4a0", F: "#8f6a46", // the house
-  D: "#2e5f9e", X: "#3f7a46", // its two doors
+  D: "#2e5f9e", X: "#3f7a46", // the family's door, the uncle's door
+  A: "#5b6f86", I: "#465a70", N: "#efd9c9", P: "#d3b9a6", // the aunt's house: slate roof, peach walls (her door is plum)
+  U: "#7a5a3a", Y: "#5e4329", Z: "#d7e3f0", K: "#b3c3d6", // the uncle's house: brown roof, pale blue walls
   V: "#9fc4d8", L: "#ffd98a", // the window by day, lit
   p: "#d9a04a", q: "#fff6e0", // cookie and its sugar
   j: "#c4794a", // the clay jug and bread
@@ -122,32 +126,37 @@ function hug(a, b, ca, cb, dy = 0) {
   H(9, 14, 13, cb); P(8, 13, "s");
   return out(g);
 }
+// Where the two pairs of eyes are in each hug ([row, x0, x1] for shadesOn).
+const HUG_EYES = { hugAunt: [[3, 7, 10], [3, 14, 17]], hugUncle: [[3, 7, 10], [3, 14, 17]], hugKid: [[3, 7, 10], [8, 13, 16]] };
+const hugShades = (k, f) => { const [p, q] = HUG_EYES[k], b = shadesOn(f, () => q); return shadesOn(f, () => p).map((g, i) => stamp(g, b[i])); };
 const HUG = {
   hugAunt: [hug(SHEETS.mum.frames[GF.stand], SHEETS.aunt.frames[GF.stand], "T", "M")],
   hugUncle: [hug(SHEETS.dad.frames[GF.stand], SHEETS.uncle.frames[GF.stand], "B", "E")],
   hugKid: [hug(SHEETS.dad.frames[GF.stand], SHEETS.child.frames[KF.stand], "B", "O", 5)],
 };
 
-// The house, 28 × 30. Frame: door open (1) + window lit (2) + the green door
-// (4) + the child's outfit hung beside the door (8).
+// The house, 28 × 30. Frame: door open (1) + window lit (2) + the child's
+// outfit hung beside the door (4, the family's only) + whose house × 8 (0 the
+// family's, 1 the aunt's, 2 the uncle's: roof, walls and door all their own).
 const WIN = [16, 13];
+const HOMES = [{ roof: "RQ", wall: "W", side: "H", door: "D" }, { roof: "AI", wall: "N", side: "P", door: "M" }, { roof: "UY", wall: "Z", side: "K", door: "X" }];
 function house(f) {
-  const g = grid(28, 30), [P, H, V] = pen(g), open = f & 1, lit = f & 2, door = f & 4 ? "X" : "D";
-  [[9, 18], [7, 20], [5, 22], [3, 24], [1, 26], [0, 27]].forEach(([a, b], y) => { for (let x = a; x <= b; x++) P(x, y + 1, (x + y) % 3 ? "R" : "Q"); });
-  H(0, 27, 7, "Q");
-  for (let y = 8; y <= 28; y++) { H(1, 25, y, "W"); P(26, y, "H"); }
+  const g = grid(28, 30), [P, H, V] = pen(g), open = f & 1, lit = f & 2, who = f >> 3, K = HOMES[who], door = K.door;
+  [[9, 18], [7, 20], [5, 22], [3, 24], [1, 26], [0, 27]].forEach(([a, b], y) => { for (let x = a; x <= b; x++) P(x, y + 1, K.roof[(x + y) % 3 ? 0 : 1]); });
+  H(0, 27, 7, K.roof[1]);
+  for (let y = 8; y <= 28; y++) { H(1, 25, y, K.wall); P(26, y, K.side); }
   for (let y = 15; y <= 28; y++) H(3, 9, y, open ? "k" : door);
   V(2, 14, 28, "F"); V(10, 14, 28, "F"); H(2, 10, 14, "F");
   if (open) { V(3, 15, 28, door); if (lit) for (let y = 19; y <= 28; y++) H(6, 8, y, "L"); }
   else P(8, 22, "G");
-  if (f & 8) { P(13, 14, "a"); H(12, 14, 15, "a"); H(12, 14, 16, "O"); for (let y = 17; y <= 22; y++) H(y > 19 ? 11 : 12, y > 19 ? 15 : 14, y, y === 19 ? "G" : "O"); }
+  if (f & 4 && !who) { P(13, 14, "a"); H(12, 14, 15, "a"); H(12, 14, 16, "O"); for (let y = 17; y <= 22; y++) H(y > 19 ? 11 : 12, y > 19 ? 15 : 14, y, y === 19 ? "G" : "O"); }
   const [wx, wy] = WIN;
   for (let y = wy; y <= wy + 8; y++) H(wx, wx + 8, y, y === wy || y === wy + 8 || y === wy + 4 ? "F" : lit ? "L" : "V");
   V(wx, wy, wy + 8, "F"); V(wx + 4, wy, wy + 8, "F"); V(wx + 8, wy, wy + 8, "F");
-  H(0, 27, 29, "H");
+  H(0, 27, 29, K.side);
   return out(g);
 }
-const HOUSE = [...Array(16).keys()].map(house);
+const HOUSE = [...Array(24).keys()].map(house);
 // The table, 36 × 24, a white cloth and a stool at each end. Frames: 0 the
 // cloth and a covered plate; 1 half laid; 2 full; 3 full with the child
 // sitting behind it; 4 the same with the child's wrapped gift.
@@ -187,7 +196,7 @@ const looks = (k, sh, x0) => ({
 const ART = {
   ...looks("mum", SHEETS.mum, 7), ...looks("dad", SHEETS.dad, 7), ...looks("aunt", SHEETS.aunt, 7), ...looks("uncle", SHEETS.uncle, 7),
   ...looks("child", SHEETS.child, 6), ...looks("childpj", SHEETS.childpj, 6),
-  ...Object.fromEntries(Object.entries(HUG).flatMap(([k, f]) => [[k, art(f)], [k + "Snow", over(snowTop(f, { rel: true }))]])),
+  ...Object.fromEntries(Object.entries(HUG).flatMap(([k, f]) => [[k, art(f)], [k + "Snow", over(snowTop(f, { rel: true }))], [k + "Shades", over(hugShades(k, f))]])),
   house: art(HOUSE), table: art(TABLE),
   ...Object.fromEntries(Object.entries(PROPS).map(([k, f]) => [k, art(f)])),
 };
@@ -206,7 +215,9 @@ function sceneOf(ctx, st = {}) {
     default: return st.turn === "visit" ? "home" : "visit";
   }
 }
-const OUTDOORS = new Set(["visit", "fair"]);
+// The scenes away from the family's door and table: no walk past stands in
+// for them without a house.
+const AWAY = new Set(["visit", "fair"]);
 // What each scene leaves seen.
 const AFTER = { dress: { dressed: true }, lay: { laid: true }, breakfast: { breakfast: true }, visit: { turn: "visit" }, fair: { turn: "fair" }, home: { turn: "home" } };
 // now: the scene to play; opener, scene: it and the one that follows once it
@@ -214,24 +225,28 @@ const AFTER = { dress: { dressed: true }, lay: { laid: true }, breakfast: { brea
 function plan(ctx, st = {}) {
   const now = sceneOf(ctx, st), next = sceneOf(ctx, { ...st, ...AFTER[now] }), c = cell(ctx);
   return {
-    now, opener: next === now ? undefined : now, scene: next, outdoors: OUTDOORS.has(now),
+    now, opener: next === now ? undefined : now, scene: next,
     outfit: c <= 1 && !st.dressed,
     table: c >= 2 || st.laid ? 2 : 0,
     lit: lampsLit(ctx) || c <= 1 || ["rain", "storm", "snow"].includes(ctx.family),
     wind: windOf(ctx),
   };
 }
-const houseFrame = (open, lit, alt, outfit) => (open ? 1 : 0) + (lit ? 2 : 0) + (alt ? 4 : 0) + (outfit ? 8 : 0);
+const houseFrame = (open, lit, who, outfit) => (open ? 1 : 0) + (lit ? 2 : 0) + (outfit ? 4 : 0) + (who || 0) * 8;
+// Whose house stands for a scene: on a visit the relative's (n: the aunt,
+// then the uncle, by turns), else the family's own.
+const whoFor = (P, n) => (P.now === "visit" ? 1 + (n % 2) : 0);
 
 // ---- the house on one card, the table beside it on the far side from where
 // the visitors come (the side of the card with more room)
 const GAP = 12, ROOM = 146; // px between house and table; free card the visitors need
+const IN = 22; // px in from the card's end where the visitors step on (a grown-up's half and 4)
 const widthOf = (S, withTable) => S.house.w + (withTable ? GAP + S.table.w : 0);
-function setDecor1(run, S, card, at, withTable, P, slide) {
+function setDecor1(run, S, card, at, withTable, P, slide, who) {
   const W = widthOf(S, withTable), h = S.house.h;
   return run.decorate({
     id: "eid-house", zone: "centre-top", at, slide, w: W, h, inset: 4, sink: 2, pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut,
-    data: { open: 0, lit: P.lit, alt: false, outfit: P.outfit, f: P.table, table: withTable },
+    data: { open: 0, lit: P.lit, who, outfit: P.outfit, f: P.table, table: withTable },
     draw: (box) => {
       const D = box.data, c = box.card;
       D.fwd = box.x - c.left >= c.left + c.width - box.x - box.w;
@@ -239,8 +254,8 @@ function setDecor1(run, S, card, at, withTable, P, slide) {
       D.hx = hx; D.tx = tx;
       const winX = hx + (D.fwd ? (WIN[0] + 5.5) * 2 : S.house.w - (WIN[0] + 5.5) * 2);
       box.el.innerHTML = (D.lit ? steadyGlowHtml(46, winX, (WIN[1] + 5) * 2, { opacity: 0.55 }) : "")
-        + frameHtml(S.house, houseFrame(D.open, D.lit, D.alt, D.outfit), hx, 0, { flip: !D.fwd })
-        + (D.table ? frameHtml(S.table, D.f, tx, h - S.table.h, { flip: !D.fwd }) : "");
+        + frameHtml(S.house, houseFrame(D.open, D.lit, D.who, D.outfit), hx, 0, { flip: !D.fwd })
+        + (D.table && !D.who ? frameHtml(S.table, D.f, tx, h - S.table.h, { flip: !D.fwd }) : "");
     },
   });
 }
@@ -250,7 +265,7 @@ const roomOf = (d) => { const b = firstBox(d); return b ? Math.max(b.x - b.card.
 // above, never the weather card. Where the core would set it too near the
 // middle for the visitors, it stays at the card's end. → the decoration, or
 // null.
-function setHouse(run, S, P, seq) {
+function setHouse(run, S, P, seq, who) {
   const cards = DECOR.forDecor(run.owner), own = ownCard(run), at = seq % 2 ? 1 : 0;
   for (const withTable of [true, false]) {
     const need = widthOf(S, withTable) + ROOM + 6;
@@ -259,7 +274,7 @@ function setHouse(run, S, P, seq) {
     const list = blankFirst(roomy.length ? roomy : fit, { w: widthOf(S, withTable), up: S.house.h }).slice(0, 4);
     for (const slide of [true, false]) {
       for (const c of list) {
-        const d = setDecor1(run, S, c, at, withTable, P, slide);
+        const d = setDecor1(run, S, c, at, withTable, P, slide, who);
         if (roomOf(d) >= ROOM) return d;
         if (d && !d.dead) DECOR.retire(d);
       }
@@ -305,6 +320,24 @@ const walkIn = (X, a, back) => (X.legs
 // Each after the one before, so nobody drops onto another.
 const walkInAll = (X, list) => $(Promise.all(list.map(([a, back], i) => X.C.wait(i * 800).then((ok) => ok && walkIn(X, a, back)))));
 const umbrellaShown = (a, on) => { const u = a.el.querySelector('[data-look="umbrella"]'); if (u) u.style.visibility = on ? "" : "hidden"; };
+// In a hug picture the half facing d is drawn 8 px behind its centre and the
+// other half 6 px ahead, 14 px apart: the one who comes to embrace walks up
+// to HUG_GAP px further from the house than the one met.
+const HUG_GAP = 14;
+// a (facing X.d) and b (facing it) embrace: the hug picture kind takes their
+// places in one frame, at full strength, held ms, and gives them back the
+// same way. Both stand where their halves are drawn.
+async function embrace(X, kind, a, b, ms) {
+  const h = actor(X, kind), both = [a, b];
+  X.C.pose(a, GF.stand, X.d); X.C.pose(b, KF.stand, -X.d); // the same frame for both sheets
+  X.C.place(h, a.x + X.d * 8, X.y, X.d); X.C.pose(h, 0, X.d);
+  both.forEach((p) => { p.el.style.visibility = "hidden"; });
+  try { await hold(X, [[h, 0, X.d]], ms); } finally {
+    both.forEach((p) => { p.el.style.visibility = ""; });
+    h.el.remove();
+  }
+  return true;
+}
 
 // ---- the scenes
 const SCENES = {
@@ -330,42 +363,40 @@ const SCENES = {
     await fadeInAt(X, pj, spot(X, 24), -X.d, KF.stand);
     await hold(X, [[pj, KF.reach, X.d], [dad, GF.stand, X.d]], 1600);
     await goIn(X, pj, 700);
-    house1(X, { outfit: false });
-    await $(X.C.wait(900));
+    if (X.h) await $(fadeFrame(X.run, X.h, false, 600, "outfit")); // taken in
+    await $(X.C.wait(500));
     const kid1 = actor(X, "child");
     await fadeInAt(X, kid1, spot(X, 24), -X.d, KF.stand, 900);
     diaryMark(X.D, "dressed");
     for (let i = 0; i < 2; i++) { await hold(X, [[kid1, KF.twirl, X.d]], 500); await hold(X, [[kid1, KF.twirl, -X.d]], 500); }
     await hold(X, [[kid1, KF.stand, -X.d], [dad, GF.wave, X.d]], 900);
-    const h = actor(X, "hugKid");
-    kid1.el.style.visibility = dad.el.style.visibility = "hidden";
-    await fadeInAt(X, h, spot(X, 46), X.d, 0, 250);
-    await hold(X, [[h, 0, X.d]], 2400);
-    await goIn(X, h, 300);
-    kid1.el.style.visibility = dad.el.style.visibility = "";
+    await $(X.C.walk(dad, X.L, spot(X, 24 + HUG_GAP)));
+    await embrace(X, "hugKid", dad, kid1, 2400);
     await hold(X, [[kid1, KF.stand, -X.d], [dad, GF.stand, X.d]], 900);
     await $(Promise.all([goIn(X, kid1), goIn(X, dad)]));
     house1(X, { open: 0 });
     return X.C.wait(2000);
   },
-  // the table laid, the cookies last
+  // the table laid, the cookies last; the child watches from the door
   async lay(X) {
     const mum = actor(X, "mum"), dad = actor(X, "dad"), kid1 = actor(X, "child");
     house1(X, { open: 1 });
     await fadeInAt(X, kid1, spot(X, 24), X.d, KF.stand);
-    await fadeInAt(X, mum, stoolX(X.h, 0), X.d);
-    await fadeInAt(X, dad, stoolX(X.h, 1), -X.d);
-    await hold(X, [[mum, GF.bend, X.d], [dad, GF.stand, -X.d]], 1800);
-    await $(tableTo(X, 1));
-    await hold(X, [[mum, GF.stand, X.d], [dad, GF.bend, -X.d]], 1800);
-    await $(tableTo(X, 2));
-    diaryMark(X.D, "laid");
-    await hold(X, [[mum, GF.stand, X.d], [dad, GF.stand, -X.d], [kid1, KF.up, X.d]], 1800);
-    await $(Promise.all([goIn(X, mum), goIn(X, dad), goIn(X, kid1)]));
+    await LOOKS.within([mum.el, dad.el], async () => { // at the table
+      await fadeInAt(X, mum, stoolX(X.h, 0), X.d);
+      await fadeInAt(X, dad, stoolX(X.h, 1), -X.d);
+      await hold(X, [[mum, GF.bend, X.d], [dad, GF.stand, -X.d]], 1800);
+      await $(tableTo(X, 1));
+      await hold(X, [[mum, GF.stand, X.d], [dad, GF.bend, -X.d]], 1800);
+      await $(tableTo(X, 2));
+      diaryMark(X.D, "laid");
+      await hold(X, [[mum, GF.stand, X.d], [dad, GF.stand, -X.d], [kid1, KF.up, X.d]], 1800);
+      await $(Promise.all([goIn(X, mum), goIn(X, dad), goIn(X, kid1)]));
+    });
     house1(X, { open: 0 });
     return X.C.wait(3000);
   },
-  // the family in new clothes comes out, then sits at the full table
+  // the family in new clothes comes out of the door, then sits at the full table
   async breakfast(X) {
     const mum = actor(X, "mum"), dad = actor(X, "dad"), kid1 = actor(X, "child");
     house1(X, { open: 1 });
@@ -376,35 +407,36 @@ const SCENES = {
     await $(Promise.all([mum, dad].map((p) => opacity(X, p, 1, 0)).concat(goIn(X, kid1)))); // the parents come back, to their stools
     house1(X, { open: 0 });
     await $(tableTo(X, 3));
-    await fadeInAt(X, mum, stoolX(X.h, 0), X.d, GF.sit);
-    await fadeInAt(X, dad, stoolX(X.h, 1), -X.d, GF.sit);
-    await hold(X, [[mum, GF.sit, X.d], [dad, GF.sit, -X.d]], 1500);
-    for (let i = 0; i < 2; i++) { nod(X.run, mum); await $(X.C.wait(900)); nod(X.run, dad); await $(X.C.wait(900)); }
-    diaryMark(X.D, "breakfast");
-    await $(X.C.wait(1500));
-    await $(Promise.all([goIn(X, mum), goIn(X, dad)]));
+    await LOOKS.within([mum.el, dad.el], async () => { // at the table
+      await fadeInAt(X, mum, stoolX(X.h, 0), X.d, GF.sit);
+      await fadeInAt(X, dad, stoolX(X.h, 1), -X.d, GF.sit);
+      diaryMark(X.D, "breakfast");
+      await hold(X, [[mum, GF.sit, X.d], [dad, GF.sit, -X.d]], 1500);
+      for (let i = 0; i < 2; i++) { nod(X.run, mum); await $(X.C.wait(900)); nod(X.run, dad); await $(X.C.wait(900)); }
+      await $(X.C.wait(1500));
+      await $(Promise.all([goIn(X, mum), goIn(X, dad)]));
+    });
     await $(tableTo(X, 2));
     return X.C.wait(800);
   },
-  // the visit: walk over the cards, an embrace, a wrapped gift for the child
+  // the visit: over the cards to a relative's house, an embrace, a wrapped
+  // gift for the child. The lead and the child walk in; the last comes on
+  // once the child has gone up to the door, so all wait inside the card.
   async visit(X) {
     const n = X.n % 2, rel = n ? "uncle" : "aunt", lead = actor(X, n ? "dad" : "mum"), kid1 = actor(X, "child"), last = actor(X, n ? "mum" : "dad");
-    house1(X, { alt: !!n });
-    await walkInAll(X, [[lead, 66], [kid1, 108], [last, 148]].map(([a, b]) => [a, X.legs ? b : b + 8]));
+    const far = (b) => (X.legs ? b : b + 8);
+    await walkInAll(X, [[lead, far(66)], [kid1, far(104)]]);
     house1(X, { open: 1 });
     const host = actor(X, rel);
     await fadeInAt(X, host, spot(X, 24), -X.d, GF.wave);
     await hold(X, [[host, GF.wave, -X.d], [lead, GF.wave, X.d]], 900);
-    const h = actor(X, n ? "hugUncle" : "hugAunt");
-    lead.el.style.visibility = host.el.style.visibility = "hidden";
-    await fadeInAt(X, h, spot(X, 34), X.d, 0, 250);
-    await hold(X, [[h, 0, X.d]], 2600);
-    await goIn(X, h, 300);
-    host.el.style.visibility = "";
-    host.el.style.opacity = "1";
     X.C.pose(host, GF.stand, -X.d);
-    lead.el.remove(); // shown in
+    await $(X.C.walk(lead, X.L, spot(X, 24 + HUG_GAP)));
+    await embrace(X, n ? "hugUncle" : "hugAunt", lead, host, 2600);
+    await hold(X, [[lead, GF.stand, X.d], [host, GF.stand, -X.d]], 500);
+    await goIn(X, lead, 700); // shown in
     await $(X.C.walk(kid1, X.L, spot(X, 62)));
+    const lastIn = X.C.wait(300).then((ok) => ok && walkIn(X, last, far(100)));
     for (const d of [-X.d, X.d]) await hold(X, [[kid1, KF.twirl, d]], 450);
     await hold(X, [[kid1, KF.reach, X.d], [host, GF.reach, -X.d]], 500);
     umbrellaShown(kid1, false);
@@ -416,6 +448,7 @@ const SCENES = {
     propDrop(kid1, "gift");
     if (!X.D.st.gift) satchel(X, kid1);
     diaryMark(X.D, "gift");
+    await $(lastIn);
     await hold(X, [[kid1, KF.stand, X.d], [host, GF.wave, -X.d], [last, GF.wave, X.d]], 900);
     umbrellaShown(kid1, true);
     await goIn(X, kid1);
@@ -451,72 +484,87 @@ const SCENES = {
   async home(X) {
     const mum = actor(X, "mum"), dad = actor(X, "dad");
     await $(tableTo(X, 4));
-    await fadeInAt(X, mum, stoolX(X.h, 0), X.d, GF.sit);
-    await fadeInAt(X, dad, stoolX(X.h, 1), -X.d, GF.sit);
-    for (let i = 0; i < 3; i++) { nod(X.run, i % 2 ? dad : mum); await $(X.C.wait(1700)); }
-    diaryMark(X.D, "turn", "home");
-    await $(Promise.all([goIn(X, mum), goIn(X, dad)]));
+    await LOOKS.within([mum.el, dad.el], async () => { // at the table
+      await fadeInAt(X, mum, stoolX(X.h, 0), X.d, GF.sit);
+      await fadeInAt(X, dad, stoolX(X.h, 1), -X.d, GF.sit);
+      for (let i = 0; i < 3; i++) { nod(X.run, i % 2 ? dad : mum); await $(X.C.wait(1700)); }
+      diaryMark(X.D, "turn", "home");
+      await $(Promise.all([goIn(X, mum), goIn(X, dad)]));
+    });
     await $(tableTo(X, 2));
     return X.C.wait(3000);
   },
 };
 // Without a house (no card to stand on), a scene at home is its people
-// walking by: who, and what the mother carries.
+// walking by: who, and what the mother carries. At dawn the child walks by
+// in the new dress, so the dress is seen.
 const WALKS = {
-  ready: [["mum"], GF.outfit], dress: [["dad", "childpj"], null], lay: [["mum", "dad", "child"], GF.plate],
+  ready: [["mum"], GF.outfit], dress: [["dad", "child"], null], lay: [["mum", "dad", "child"], GF.plate],
   breakfast: [["mum", "child", "dad"], GF.plate], home: [["mum", "child", "dad"], GF.plate],
 };
 const MARKS = { dress: "dressed", lay: "laid", breakfast: "breakfast" };
+// ms after a walk past starts by which its last walker is well in view
+const SEEN_MS = 2500;
 async function walkBy(X) {
   const [kinds, carry] = WALKS[X.P.now];
   const list = kinds.map((k) => actor(X, k));
   if (carry != null && !(carry === GF.outfit && !X.P.outfit)) list[0].carry = carry; // once worn, not carried again
+  const mark = MARKS[X.P.now] || (X.P.now === "home" ? "turn" : null);
+  const seen = mark ? X.C.wait((list.length - 1) * 800 + SEEN_MS).then((ok) => ok && (mark === "turn" ? diaryMark(X.D, "turn", "home") : diaryMark(X.D, mark))) : null;
   await $(Promise.all(list.map((a, i) => X.C.wait(i * 800).then((ok) => ok && X.C.stroll(a, X.d, 11000)))));
-  if (MARKS[X.P.now]) diaryMark(X.D, MARKS[X.P.now]);
-  if (X.P.now === "home") diaryMark(X.D, "turn", "home");
+  await seen;
   return X.C.wait(1200);
 }
 
-// The legs a visit walks: a card on the visitors' side or above, then the
-// house's card as far as the house.
-function legsTo(run, d, box) {
+// The legs a visit walks: a card above the house's card or level with it,
+// with room for a figure (need px) up to the card right above it, on the
+// visitors' side of where they step onto the house's card, so that every
+// step and hop goes towards the house; then the house's card as far as the
+// house. Without such a card they drop straight onto the house's card.
+function legsTo(run, d, box, need) {
   const c = box.card, e = d > 0 ? box.x : box.x + box.w, room = d > 0 ? e - c.left : c.left + c.width - e;
   const all = DECOR.forPass(run.owner), card = all.find((k) => k.el === c.el) || c;
   const y = card.top - (card.cap ? 2 : 0);
-  const L = { c: card, x0: e - d * Math.min(room - 12, 170), x1: e - d * 4, y };
-  const others = all.filter((k) => k.el !== c.el && k.room >= 56 && k.top <= card.top + 8)
-    .map((k) => ({ k, far: Math.hypot(k.left + k.width / 2 - L.x0, (k.top - card.top) * 2) }))
+  const L = { c: card, x0: e - d * Math.min(room - IN, 170), x1: e - d * 4, y };
+  const earlier = all.filter((k) => k.el !== c.el && (k.free != null ? k.free : k.room) >= need && k.top <= card.top + 8)
+    .map((k) => {
+      const P = cardLeg(k, d, 26);
+      if ((P.x1 - L.x0) * d > 0) P.x1 = L.x0; // ends before the step onto the house's card
+      if ((P.x1 - P.x0) * d > 150) P.x0 = P.x1 - d * 150;
+      return { P, far: Math.hypot(P.x1 - L.x0, (k.top - card.top) * 2) };
+    })
+    .filter((q) => (q.P.x1 - q.P.x0) * d >= 60)
     .sort((a, b) => a.far - b.far);
-  if (!others.length) return [L];
-  const P = cardLeg(others[0].k, d, 26);
-  if (Math.abs(P.x1 - P.x0) > 150) P.x0 = P.x1 - d * 150;
-  return [P, L];
+  return earlier.length ? [earlier[0].P, L] : [L];
 }
 
 // ---- one sequence: one scene
 async function show(run, ctx) {
   const S = sprites(), st = run.eid || (run.eid = { seq: 0, n: 0, h: null });
   if (!(await run.settle(1500))) return;
-  const D = diaryOf(run, "eidDate"), P = plan(ctx, D.st), seq = st.seq++;
-  if (!propLive(st.h)) st.h = setHouse(run, S, P, seq);
+  const D = diaryOf(run, "eidDate"), P = plan(ctx, D.st), seq = st.seq++, who = whoFor(P, st.n);
+  if (!propLive(st.h)) st.h = setHouse(run, S, P, seq, who);
   const h = st.h && firstBox(st.h) ? st.h : null;
   if (h) {
-    propSet(run, h, { lit: P.lit, outfit: P.outfit, open: 0 }, false);
-    if (h.data.f !== P.table) await fadeFrame(run, h, P.table, 700);
+    // before anyone comes on: whose house, the window, the outfit and the
+    // table, each cross-faded (at once while the decorations are hidden)
+    propSet(run, h, { open: 0 }, false);
+    for (const [k, v] of [["who", who], ["lit", P.lit], ["outfit", P.outfit], ["f", P.table]]) if (h.data[k] !== v) await fadeFrame(run, h, v, 900, k);
   }
-  const look = LOOKS.of(ctx, { indoor: !!h && !P.outdoors });
+  // Out of doors everywhere (the door, the street, the cards); the beats at
+  // the table step in (LOOKS.within).
+  const look = LOOKS.of(ctx);
   const d = h ? (h.data.fwd ? 1 : -1) : seq % 2 ? -1 : 1;
   const box = h && firstBox(h);
   const needsTable = P.now === "lay" || P.now === "breakfast" || P.now === "home";
-  const walks = !OUTDOORS.has(P.now) && (!h || (needsTable && !h.data.table));
-  const legs = h && !walks ? legsTo(run, d, box) : null;
+  const walks = !AWAY.has(P.now) && (!h || (needsTable && !h.data.table));
+  const legs = h && !walks ? legsTo(run, d, box, S.mum.h + (look.acc === "umbrella" ? 22 : 0)) : null;
   // e: the house's edge (without one, a meeting place mid screen)
   const L = legs ? legs[legs.length - 1] : edgeLeg(d, 24);
   const e = h ? edgeOf(h) : innerWidth / 2 + d * 70;
   const tied = !!h && !walks;
   await castPass(run, { legs: tied ? legs : null, stand: GF.stand, speed: 66, cycle: 480, side: d }, async (C, got) => {
-    const lookNow = walks || !h ? LOOKS.of(ctx) : look;
-    const X = { run, S, C, D, P, ctx, h, d, L, e, y: tied ? L.y : innerHeight - 2, legs: got, look: lookNow, n: st.n };
+    const X = { run, S, C, D, P, ctx, h, d, L, e, y: tied ? L.y : innerHeight - 2, legs: got, look, n: st.n };
     await (walks ? walkBy(X) : SCENES[P.now](X));
     if (P.now === "visit") st.n++;
   });
@@ -541,5 +589,5 @@ defineSeason({
     actor: { name: "the mother", select: '[data-sf-actor="mum"]' },
     decor: { name: "the house", id: "eid-house", min: 1 },
   },
-  internals: { ART, sprites, GF, KF, SHEETS, HOUSE, TABLE, HUG, PROPS, WALKS, SCENES, sceneOf, plan, houseFrame, ROOM },
+  internals: { ART, sprites, GF, KF, SHEETS, HOUSE, TABLE, HUG, PROPS, WALKS, SCENES, AWAY, sceneOf, plan, houseFrame, whoFor, ROOM, IN },
 });
