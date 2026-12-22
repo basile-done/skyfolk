@@ -1,0 +1,133 @@
+// Memorial Day (United States): the one day on the calendar, what each phase
+// plays, where the pole's flag stands as the date goes on (half-staff before
+// noon, the top from noon, never dropped again), and the sprite rules (the
+// flag is independence-day-us's, never on the ground; nothing on a stone).
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { T, card, only } from "../env.mjs";
+
+const ID = "memorial-day-us";
+const S = T.season(ID);
+const I = S.internals;
+// Resolved with this season alone: other holidays must not change this test.
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
+const ctx = (phase, o = {}) => ({ phase, noon: false, rising: phase === "dawn" || phase === "morning", part: "day", dayIndex: 0, family: "clear", band: "mild", ...o });
+
+describe("Memorial Day on the calendar: the last Monday in May, one day", () => {
+  test("the research's sample dates 2027–2031; nothing the day before or after", () => {
+    for (const [y, d] of [[2027, 31], [2028, 29], [2029, 28], [2030, 27], [2031, 26]]) {
+      assert.deepEqual(beat(y, 5, d), [ID, "day", 0], `${y}-05-${d}`);
+      assert.equal(beat(y, 5, d - 1), null, `the day before, ${y}`);
+      const next = new Date(Date.UTC(y, 4, d + 1));
+      assert.equal(beat(y, next.getUTCMonth() + 1, next.getUTCDate()), null, `the day after, ${y}`);
+    }
+  });
+  test("no other US show on the day or beside it in those years (pascha-us included)", () => {
+    const us = T.SEASONS.filter((s) => (s.cultures || []).includes("usa"));
+    assert.ok(us.some((s) => s.id === "pascha-us"));
+    for (const [y, d] of [[2027, 31], [2028, 29], [2029, 28], [2030, 27], [2031, 26]]) {
+      for (const off of [-1, 0, 1]) assert.deepEqual(T.resolveAll(T.DAY.num(y, 5, d) + off, us).map((b) => b.id).filter((id) => id !== ID), [], `${y} ${off}`);
+    }
+  });
+  test("calendar facts: the usa calendar, nationwide, the older name", () => {
+    assert.deepEqual([...S.cultures], ["usa"]);
+    assert.deepEqual([...S.region], ["nationwide"]);
+    assert.equal(S.name, "Memorial Day");
+    assert.deepEqual([...S.aka], ["Decoration Day"]);
+    assert.equal(S.since, "0.3.4");
+  });
+  test("through the card on its date", () => {
+    const b = T.seasonFor(card({ ...only(ID), shows: { cultures: ["usa"] }, preview: { date: "2028-05-29" } }));
+    assert.deepEqual(b && [b.id, b.part], [ID, "day"]);
+  });
+});
+
+describe("the story", () => {
+  test("what each phase plays", () => {
+    assert.deepEqual(I.plan(ctx("night")), { scene: "flowers" });
+    assert.deepEqual(I.plan(ctx("dawn")), { opener: "lowering", scene: "visit" });
+    assert.deepEqual(I.plan(ctx("morning")), { opener: "tend", scene: "visit" });
+    assert.deepEqual(I.plan(ctx("afternoon")), { opener: "raise", scene: "pause" });
+    assert.deepEqual(I.plan(ctx("dusk")), { opener: "lower", scene: "visit" });
+    assert.deepEqual(I.plan(ctx("morning", { noon: true })), { opener: "raise", scene: "visit" });
+    for (const fam of ["rain", "storm", "snow", "fog"]) for (const ph of PHASES) assert.deepEqual(I.plan(ctx(ph, { family: fam })), I.plan(ctx(ph)), `${ph} ${fam}`);
+  });
+  test("a page opened at any moment: half-staff all morning, the top in the afternoon, no flag at night", () => {
+    assert.equal(I.flagAt(ctx("night"), undefined), "none");
+    assert.equal(I.flagAt(ctx("night", { rising: true }), undefined), "none");
+    assert.equal(I.flagAt(ctx("morning"), undefined), "half");
+    assert.equal(I.flagAt(ctx("morning", { noon: null }), undefined), "half", "no noon known");
+    assert.equal(I.flagAt(ctx("afternoon"), undefined), "top", "opened after the noon hour: already at the top");
+    assert.equal(I.flagAt(ctx("afternoon", { noon: null }), "half"), "top", "the noon hour was missed: at the top, no late raising");
+    assert.equal(I.flagAt(ctx("dusk"), undefined), "top");
+    assert.equal(I.flagAt(ctx("dusk"), "gone"), "none");
+  });
+  test("dawn: the flag is run up once a date, then stands at half", () => {
+    assert.equal(I.flagAt(ctx("dawn"), undefined), "none", "carried to the pole first");
+    assert.equal(I.beatOf(ctx("dawn"), {}, false), "lowering");
+    assert.equal(I.beatOf(ctx("dawn"), { at: "half" }, false), "visit");
+    assert.equal(I.flagAt(ctx("dawn"), "half"), "half");
+  });
+  test("noon: from half to the top once, and a repeated sequence never drops it", () => {
+    for (const ph of ["morning", "afternoon"]) {
+      const noon = ctx(ph, { noon: true });
+      assert.equal(I.flagAt(noon, "half"), "half", "where the raising starts");
+      assert.equal(I.beatOf(noon, { at: "half" }, true), "raise");
+      assert.equal(I.beatOf(noon, {}, true), "raise", "a page opened in the noon hour sees it too");
+      assert.equal(I.flagAt(noon, "top"), "top");
+      assert.equal(I.beatOf(noon, { at: "top" }, true), "visit", "once");
+    }
+    assert.notEqual(I.beatOf(ctx("afternoon"), { at: "half" }, true), "raise", "never later than the noon hour");
+  });
+  test("morning tends once a window; the afternoon pauses once a date, not in the noon hour; dusk takes the flag down once", () => {
+    assert.equal(I.beatOf(ctx("morning"), { at: "half" }, false), "tend");
+    assert.equal(I.beatOf(ctx("morning"), { at: "half" }, true), "visit");
+    assert.equal(I.beatOf(ctx("afternoon"), { at: "top" }, true), "pause");
+    assert.equal(I.beatOf(ctx("afternoon"), { at: "top", paused: true }, true), "visit");
+    assert.equal(I.beatOf(ctx("dusk"), { at: "top" }, true), "lower");
+    assert.equal(I.beatOf(ctx("dusk"), { at: "gone" }, true), "visit");
+    assert.equal(I.beatOf(ctx("night"), { at: "top" }, true), "flowers");
+  });
+  test("the layout on narrow and wide cards: the visitor's places never reach the flag or a stone", () => {
+    assert.equal(I.layout(150), null);
+    for (const w of [156, 160, 180, 200, 230, 240, 300, 600]) {
+      const L = I.layout(w);
+      assert.ok(L.w + 8 <= w, `${w}`);
+      assert.equal(L.stones, w >= 240 ? 3 : 2);
+      const flagRight = I.POLE_X + 18, spot = I.graveSpot(L), rest = spot - 6;
+      assert.ok(rest - 8 >= flagRight - 2, `${w}: the visitor at the stones is clear of the pole's flag`);
+      assert.ok(rest + 12 <= I.stickX(L, 0), `${w}: and, standing back, of the grave flag`);
+      assert.ok(I.stickX(L, L.stones - 1) + 34 <= L.w, `${w}: the last stone is inside the box`);
+    }
+  });
+});
+
+describe("the sprites", () => {
+  const P = (name) => I.ART[name].frames;
+  test("every frame of a sprite is one size", () => {
+    for (const [k, a] of Object.entries(I.ART)) for (const f of a.frames) {
+      assert.equal(f.length, a.frames[0].length, k);
+      for (const r of f) assert.equal(r.length, a.frames[0][0].length, k);
+    }
+  });
+  test("the flag is the one independence-day-us draws, upright, and never reaches the ground", () => {
+    const ID_FLAG = T.season("independence-day-us").internals;
+    assert.deepEqual([...I.FLAG], [...ID_FLAG.FLAG]);
+    assert.deepEqual([...I.HAND_FLAG], [...ID_FLAG.HAND_FLAG]);
+    assert.deepEqual([I.MD_PAL.R, I.MD_PAL.B, I.MD_PAL.W], ["#b22234", "#3c3b6e", "#f2f2f2"]);
+    assert.ok(I.AT.down - 2 * I.FLAG.length > 0, "its lowest place is over the ground");
+    assert.ok(I.AT.top > I.AT.half && I.AT.half > I.AT.down);
+    const pole = 2 * P("pole")[0].length;
+    assert.ok(Math.abs(I.AT.half - I.FLAG.length - pole / 2) <= 2, "half-staff: its middle halfway up the pole");
+  });
+  test("a headstone carries nothing: stone, its shade and grass", () => {
+    assert.match(I.STONE.join(""), /^[.Hhe]+$/);
+    assert.equal(I.ART.stone.frames.length, 1);
+  });
+  test("the walk never bobs, so what is pinned on stays in the hand", () => {
+    const head = (f) => f.findIndex((r) => r.includes("b"));
+    for (let i = 0; i < 6; i++) assert.equal(head(I.VISITOR[i]), 0, `frame ${i}`);
+    assert.ok(head(I.VISITOR[I.F.BOW]) > 1, "the bowed head is lower");
+  });
+});
