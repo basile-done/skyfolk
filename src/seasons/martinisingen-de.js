@@ -88,7 +88,7 @@ const TREAT = [["y..y", "yZZy", "yZZy", "y..y"], [".ll.", "llal", "lall", ".ll."
 const HEAP = [["......", "......", "......"], ["......", "......", ".rl.y."], ["..y...", ".rlr..", "lrlyrl"]];
 const NOTE = ["..kk.", "..k.k", "..k..", "..k..", "kkk..", "kk..."];
 const PALE = ["..AA.", "..A.A", "..A..", "..A..", "AAA..", "AA..."];
-const DROP = ["v", "v"];
+const DROP = ["v.", "v."];
 
 // The doorway, 26 × 26, its arm towards the left (mirrored for the right):
 // 0 shut, 1 ajar, 2 open, 3 a forearm with a bowl, 4 a hand waving.
