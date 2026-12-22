@@ -5,7 +5,7 @@
     { "match": { "part": "day" }, "title": "30 April: Dia di Rincon", "phases": { "small": "setup", "dawn": "gather", "morning": ["pennant", "stalls"], "afternoon": ["simadan", "stage"], "dusk": ["simadan", "stage"], "night": "lamps" } }
   ],
   "scenes": {
-    "setup": "Someone carries a crate to a bare stall by lamplight and another comes to look, while the pennant pole is still bare. This hour before the day is the show's own: nothing read tells what happens in Rincon then.",
+    "setup": "Someone carries a crate to a bare stall by lamplight and sets it down there, and another comes to look, while the pennant pole is still bare. This hour before the day is the show's own: nothing read tells what happens in Rincon then.",
     "gather": "A few people and a drummer gather by the bare pole, and the jug and cups are set out on the stall. The dawn gathering is the show's own, a quiet wait for the day to begin.",
     "pennant": "A pennant is pulled up the pole while people clap, and a drum, a scraper and a conch shell play. By one account the day opens with the raising of Rincon's own flag; the plain one-colour pennant is the show's stand-in for it. The instruments are the show's choice for the scene.",
     "stalls": "Visitors and a child walk up to a stall, and one takes away a pastry. On the day stalls sell island food, such as pastechi, which are filled pastries, and tamarind juice.",

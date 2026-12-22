@@ -45,10 +45,17 @@ describe("the story", () => {
     for (const c of [0, 1]) assert.equal(I.plan(ctx(c), { raised: true }).pennantUp, false, "bare before the morning");
     for (const c of [3, 4, 5]) assert.equal(I.plan(ctx(c)).pennantUp, true);
   });
+  test("a hoist cut short goes on from where it was seen; up is up, bare is bare", () => {
+    assert.equal(I.plan(ctx(2)).hoist, 0);
+    assert.equal(I.plan(ctx(2), { h: 6 }).hoist, 6);
+    assert.equal(I.plan(ctx(2), { h: 6, raised: true }).hoist, I.HOISTS);
+    for (const c of [0, 1]) assert.equal(I.plan(ctx(c), { h: 6 }).hoist, 0);
+    for (const c of [3, 4, 5]) assert.equal(I.plan(ctx(c)).hoist, I.HOISTS);
+  });
   test("the stall fills and the stage is played later in the day; no child in the small hours", () => {
     assert.deepEqual(CELLS.map((_, c) => I.plan(ctx(c)).stall), [0, 1, 2, 2, 2, 2]);
     assert.deepEqual(CELLS.map((_, c) => I.plan(ctx(c)).stage), [null, 0, 0, 1, 1, 1]);
-    assert.deepEqual(CELLS.map((_, c) => I.plan(ctx(c)).kids), [false, true, true, true, true, true]);
+    assert.ok(I.SETUP_CAST.length >= 1 && I.SETUP_CAST.every(([n]) => n.startsWith("adult")), "the small hours' cast: adults only");
   });
   test("weather changes how, never whether", () => {
     for (const condition of ["rainy", "lightning-rainy", "snowy", "exceptional", "fog", "windy"]) {

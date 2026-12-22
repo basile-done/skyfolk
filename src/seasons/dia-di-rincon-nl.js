@@ -42,7 +42,6 @@ const KID_UP = { 3: ".s.sssss..", 4: ".J..ss....", 5: "..JJJJJJ..", 6: "..JJJJJJ
 const KID = [fr(KID_BASE, KID_APART), KID_BASE, fr(KID_BASE, KID_APART), KID_BASE, fr(KID_BASE, KID_APART), KID_BASE, fr(KID_BASE, KID_UP)];
 
 // the players, side on, 15 x 16: an instrument drawn before the body
-const hand = (rows, list) => { const g = rows.map((r) => [...r.padEnd(15, ".")]); for (const [x, y, ch] of list) g[y][x] = ch; return g.map((r) => r.join("")); };
 const DRUM = [];
 for (let x = 7; x <= 13; x++) { DRUM.push([x, 8, "c"]); for (let y = 9; y <= 12; y++) DRUM.push([x, y, (x === 7 || x === 13) && y === 12 ? "." : x % 3 === 0 ? "a" : "t"]); }
 const WIRI = [];
@@ -55,7 +54,7 @@ const PLAYER_HANDS = {
 };
 // frames: 0–3 walk and play, 4 jump, 5 and 6 standing, the hand moving
 function playerFrames(thing, list) {
-  const at = (body, k) => hand(hand(body, list), PLAYER_HANDS[thing][k]);
+  const at = (body, k) => dots(dots(padTo(body, 15), list), PLAYER_HANDS[thing][k]);
   const step = fr(BASE, APART);
   return [at(step, 0), at(BASE, 1), at(step, 0), at(BASE, 1), at(step, 0), at(BASE, 0), at(BASE, 1)];
 }
@@ -98,9 +97,7 @@ const PENNANT = [
 const POLE_H = 36;
 const POLE = (() => { const g = grid(4, POLE_H), [P, , V] = pen(g); V(1, 1, POLE_H - 1, "b"); V(2, 1, POLE_H - 1, "a"); V(3, 3, POLE_H - 8, "w"); P(1, 0, "l"); P(2, 0, "l"); return out(g); })();
 
-// a picture drawn onto a grid in place
-const put = (g, rows, dx, dy) => rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, x + dx, y + dy, ch); }));
-
+const PASTRY = [".YY.", "YYYY", "tttt"];
 // the stall, 32 x 27: 0 bare, 1 the jug and cups set out, 2 open (pastries and
 // its keeper); 3–5 the same with snow on the awning
 function stallFrame(k, snow) {
@@ -109,7 +106,6 @@ function stallFrame(k, snow) {
   for (let y = 1; y <= 4; y++) H(4 - y, 27 + y, y, "C");
   for (let x = 1; x < 31; x += 4) H(x, x + 1, 5, "C");
   if (snow) { H(3, 28, 0, "n"); H(2, 29, 1, "n"); }
-  if (k === 2) put(g, BASE.slice(0, 10).map((r) => r.replace(/J/g, "E").replace(/H/g, "a")), 8, 8);
   for (let y = 18; y <= 26; y++) H(1, 30, y, y === 18 ? "l" : "b");
   for (let x = 6; x <= 26; x += 5) V(x, 20, 26, "a");
   if (k >= 1) { // juice: the jug and two cups
@@ -117,8 +113,10 @@ function stallFrame(k, snow) {
     H(23, 27, 11, "W"); P(28, 13, "W"); P(28, 14, "W"); P(28, 15, "W");
     for (const x of [19, 21]) { P(x, 16, "q"); P(x, 17, "q"); }
   }
-  if (k === 2) for (const x of [3, 7, 11, 15]) { H(x + 1, x + 2, 15, "Y"); H(x, x + 3, 16, "Y"); H(x, x + 3, 17, "t"); }
-  return out(g);
+  // the keeper behind the counter, then the pastries in front
+  if (k !== 2) return out(g);
+  const keeper = stamp(out(g), BASE.slice(0, 10).map((r) => r.replace(/J/g, "E").replace(/H/g, "a")), 8, 8);
+  return [3, 7, 11, 15].reduce((rows, x) => stamp(rows, PASTRY, x, 15), keeper);
 }
 const STALL = [0, 1, 2].map((k) => stallFrame(k, false)).concat([0, 1, 2].map((k) => stallFrame(k, true)));
 
@@ -128,20 +126,19 @@ const UPRIGHT = ["..aa..", "..bb..", "..aa..", "..aa..", "..aa..", ".bbbb.", "bb
 const TRIANGLE = ["...m...", "..m.m..", ".m...m.", "m......", "mmmmmmm"];
 function stageFrame(k, snow) {
   const g = grid(44, 24), [P, H, V] = pen(g);
-  if (k) {
-    const who = (j, t) => BASE.map((r) => r.replace(/J/g, j).replace(/T/g, t).replace(/H/g, "a").replace(/S/g, "k"));
-    put(g, fr(who("G", "F"), k === 2 ? { 8: "..GGGGGGGGs." } : {}), 6, 3);
-    put(g, fr(who("B", "D"), k === 2 ? { 14: "...ss.ss....", 15: "..kkk.kkk..." } : {}), 25, 3);
-    put(g, GUITAR, 11, k === 2 ? 9 : 10);
-    V(36, 6, 8, "k"); put(g, TRIANGLE, 33, 9); P(k === 2 ? 39 : 41, k === 2 ? 11 : 9, "m"); P(k === 2 ? 40 : 40, 10, "m");
-  } else {
-    put(g, UPRIGHT, 11, 6);
-    V(29, 7, 18, "a"); V(39, 7, 18, "a"); H(29, 39, 7, "a"); V(34, 8, 9, "k"); put(g, TRIANGLE, 31, 10);
-  }
+  // the floor, the triangle's stand or striker and the stand: nothing drawn over them
   H(1, 42, 19, "l"); H(1, 42, 20, "b"); H(1, 42, 21, "a");
   for (const x of [2, 14, 29, 41]) V(x, 22, 23, "a");
   if (snow) H(1, 42, 19, "n");
-  return out(g);
+  if (k) {
+    V(36, 6, 8, "k"); P(k === 2 ? 39 : 41, k === 2 ? 11 : 9, "m"); P(40, 10, "m");
+    const who = (j, t) => BASE.map((r) => r.replace(/J/g, j).replace(/T/g, t).replace(/H/g, "a").replace(/S/g, "k"));
+    const one = stamp(out(g), fr(who("G", "F"), k === 2 ? { 8: "..GGGGGGGGs." } : {}), 6, 3);
+    const two = stamp(one, fr(who("B", "D"), k === 2 ? { 14: "...ss.ss....", 15: "..kkk.kkk..." } : {}), 25, 3);
+    return stamp(stamp(two, GUITAR, 11, k === 2 ? 9 : 10), TRIANGLE, 33, 9);
+  }
+  V(29, 7, 18, "a"); V(39, 7, 18, "a"); H(29, 39, 7, "a"); V(34, 8, 9, "k");
+  return stamp(stamp(out(g), UPRIGHT, 11, 6), TRIANGLE, 31, 10);
 }
 const STAGE_ART = [0, 1, 2].map((k) => stageFrame(k, false)).concat([0, 1, 2].map((k) => stageFrame(k, true)));
 const SORGHUM = (() => {
@@ -156,7 +153,6 @@ const SORGHUM = (() => {
 const LAMP = (() => { const g = grid(5, 19), [P, H, V] = pen(g); H(1, 3, 0, "k"); for (let y = 1; y <= 3; y++) H(1, 3, y, "y"); H(1, 3, 4, "k"); V(2, 5, 18, "k"); P(1, 18, "k"); P(3, 18, "k"); return out(g); })();
 const HANDPOLE = ["lAAAA....", "bAAAAAAA.", "bAAAA....", "bAA......", "b........", "b........", "b........", "b........", "b........", "b........", "b........", "b........", "b........", "b........", "b........", "b........"];
 const CRATE = ["aaaaaaaa", "abbabbab", "aaaaaaaa", "abbabbab", "aaaaaaaa"];
-const PASTRY = [".YY.", "YYYY", "tttt"];
 const NOTE = ["..kk", "..k.", "..k.", "kkk.", "kkk."];
 
 // the clothes: each figure in one of these, and each line of dancers in one
@@ -196,19 +192,22 @@ const sprites = lazyArt(ART);
 // ---- the plan (pure)
 // The scenes by the time of day (cell): a pair takes turns, the first opening.
 const SCENES = ["setup", "gather", ["pennant", "stalls"], ["simadan", "stage"], ["simadan", "stage"], "lamps"];
-// st: what the date has seen ({ raised: the pennant went up, last: the scene seen last })
+// st: what the date has seen ({ raised: the pennant went up, h: how far up it was
+// seen on its way, last: the scene seen last })
 function plan(ctx, st) {
   st = st || {};
   const c = cell(ctx), v = SCENES[c], f = ctx.family, look = LOOKS.of(ctx), wind = windOf(ctx);
   // a pair: the opener, and the other once the opener has been seen
   const pair = Array.isArray(v), opener = pair ? v[0] : null, scene = pair ? v[1] : v;
   const seen = c === 2 ? !!st.raised && st.last === "pennant" : st.last === "simadan";
+  const pennantUp = c >= 3 || (c === 2 && !!st.raised);
   return {
-    cell: c, opener, scene, now: pair && !seen ? opener : scene, wind,
-    pennantUp: c >= 3 || (c === 2 && !!st.raised),
+    opener, scene, now: pair && !seen ? opener : scene, wind, pennantUp,
+    // how far up the pennant is when the scene starts: a hoist cut short goes on from there
+    hoist: pennantUp ? HOISTS : c === 2 ? Math.min(HOISTS - 1, Math.max(0, st.h | 0)) : 0,
     stall: c === 0 ? 0 : c === 1 ? 1 : 2,
     stage: c === 0 ? null : c <= 2 ? 0 : 1,
-    lamps: lampsLit(ctx), kids: c !== 0,
+    lamps: lampsLit(ctx),
     snow: f === "snow", rain: f === "rain" || f === "storm", pairs: WILD(f) ? 1 : 2, k: look.hurry ? LOOKS.HURRY : 1,
   };
 }
@@ -293,7 +292,7 @@ function drawPole(box) {
 }
 function dress(run, P) {
   const S = sprites(), C = cardsFor(run), snow = P.snow ? 3 : 0;
-  const pole = thing(run, "pole", C.pole, { zone: "centre-top", at: 0.12, w: 28, h: S.pole.h }, drawPole, { h: P.pennantUp ? HOISTS : 0, wind: P.wind });
+  const pole = thing(run, "pole", C.pole, { zone: "centre-top", at: 0.12, w: 28, h: S.pole.h }, drawPole, { h: P.hoist, wind: P.wind });
   const stall = thing(run, "stall", C.stall, { zone: "centre-top", at: C.stall === C.pole ? 0.85 : 0.2, w: S.stall.w, h: S.stall.h },
     (box) => { box.el.innerHTML = frameHtml(S.stall, box.data.f, 0, 0, { attrs: `data-stall="${box.data.f}"` }); }, { f: P.stall + snow });
   const stage = thing(run, "stage", P.stage === null ? null : C.stage, { zone: "centre-top", at: C.stage === C.pole ? 0.5 : 0.75, w: S.stage.w, h: S.stage.h },
@@ -379,34 +378,56 @@ const goOff = (C, list) => Promise.all(list.filter(Boolean).map((m, i) => C.wait
 const ms = (X, t) => Math.round(t / X.P.k);
 // the players' hands move for t ms
 const playing = (X, C, band, t) => C.hold(band.filter(Boolean).map((m, i) => [m.a, i % 2 ? [5, 6] : [6, 5]]), t, ms(X, 380));
-const stageOn = (X, d) => (on) => { if (d) propSet(X.run, d, { f: on + (X.P.snow ? 3 : 0) }, false); };
+// The players' frame on the stage, swapped in place: a redraw would replace the
+// box and cut off the notes rising in it.
+const stageOn = (X, d) => (on) => {
+  const f = on + (X.P.snow ? 3 : 0);
+  if (!propLive(d) || d.data.f === f) return;
+  d.data.f = f;
+  for (const b of boxesOf(d)) {
+    const el = b.el.querySelector("[data-stage]");
+    if (el) { setFrame(el, X.S.stage, f); el.dataset.stage = String(f); }
+  }
+};
 function notes(X, d, at) {
   const b = firstBox(d);
   if (b) rise(X.run, b.el, X.S.note, at, 10, { up: 16, ms: 1400 });
 }
 
 // ---- the scenes
-// the small hours: the stall made ready; a crate carried to it, then someone to watch
+// the small hours: the stall made ready; a crate carried to it, then someone to
+// watch (adults only: [sheet, name] each)
+const SETUP_CAST = [["adult5", "helper"], ["adult1", WATCH.name]];
+const CRATE_AT = 17; // the crate's top in the helper's arms, px
 async function setup(X, C) {
   const { run, S } = X, G = stageBy(run, X.D3.stall);
-  const sizes = [S.adult5.w, S.adult1.w], spots = placeAt(G.l, G.r, G.boxes, G.box ? G.box.x : G.anchor, sizes);
+  // the helper's place holds the crate too, set down on the stall's side of them
+  const room = S.crate.w + 4, sizes = SETUP_CAST.map(([n], i) => S[n].w + (i ? 0 : room));
+  const spots = placeAt(G.l, G.r, G.boxes, G.box ? G.box.x : G.anchor, sizes);
   if (!spots[0]) return;
-  const one = { a: figure(X, C, "adult5", "helper", { hands: true }), spot: spots[0] };
-  run.wear(one.a.el, S.crate, one.a.w / 2 - 8, 17, "crate");
+  const at = spots[0], one = { a: figure(X, C, SETUP_CAST[0][0], SETUP_CAST[0][1], { hands: true }), spot: { ...at, x: at.x - (at.d * room) / 2 } };
+  run.wear(one.a.el, S.crate, one.a.w / 2 - 8, CRATE_AT, "crate");
   await $(walkIn(X, C, G, one));
   C.pose(one.a, CARRY_F);
   let two = null;
   if (spots[1]) {
-    two = { a: figure(X, C, "adult1", WATCH.name), spot: spots[1] };
+    two = { a: figure(X, C, SETUP_CAST[1][0], SETUP_CAST[1][1]), spot: spots[1] };
     await $(enter(X, C, two.a, G, two.spot));
     C.pose(two.a, STAND_F, two.spot.d);
   }
   await $(C.wait(ms(X, 2500)));
+  // the crate is set down beside the helper, on the stall's side, and stays to the end
   propDrop(one.a, "crate");
-  await $(C.hold([[one.a, [UP_F, STAND_F]]], ms(X, 3000), 900));
-  if (two) await $(C.hold([[two.a, [UP_F, STAND_F]]], ms(X, 2400), 800));
-  await $(C.wait(ms(X, 3000)));
-  await goOff(C, [one, two]);
+  const crate = await C.toss(S.crate, 0, onActor(one.a, [one.a.w / 2 + 2, CRATE_AT + S.crate.h]), { x: at.x + at.d * (at.w - S.crate.w) / 2, y: G.y }, 6, 500, { keep: true, attrs: "data-rn-crate" });
+  if (!crate) throw STOP;
+  C.pose(one.a, STAND_F, one.spot.d);
+  try {
+    await $(C.hold([[one.a, [UP_F, STAND_F]]], ms(X, 3000), 900));
+    if (two) await $(C.hold([[two.a, [UP_F, STAND_F]]], ms(X, 2400), 800));
+    await $(C.wait(ms(X, 3000)));
+    const t = crate.style.transform;
+    await Promise.all([goOff(C, [one, two]), C.move(crate, [{ transform: t, opacity: 1 }, { transform: t, opacity: 0 }], 600)]);
+  } finally { crate.remove(); }
 }
 // dawn: people and the drummer gather by the bare pole
 async function gather(X, C) {
@@ -429,9 +450,10 @@ async function pennant(X, C) {
   if (!G.c) run.wear(puller.a.el, X.S.handpole, puller.a.w / 2 - 2, -14, "handpole");
   await $(C.wait(ms(X, 800)));
   if (!up) {
-    for (let h = 1; h <= HOISTS; h++) {
+    // from where it was seen last (a hoist cut short by a scroll goes on)
+    for (let h = X.P.hoist + 1; h <= HOISTS; h++) {
       C.pose(puller.a, h % 2 ? UP_F : CLAP_F);
-      if (propLive(D3.pole)) propSet(run, D3.pole, { h }, false);
+      if (propLive(D3.pole)) { propSet(run, D3.pole, { h }, false); if (h < HOISTS) diaryMark(D, "h", h); }
       await $(C.wait(ms(X, 430)));
     }
     diaryMark(D, "raised");
@@ -493,18 +515,29 @@ async function dancing(X, C, name) {
     H.boxes = H.boxes.concat(here.map((m) => ({ x: m.a.x - m.a.w / 2, w: m.a.w })));
     if (placeAt(H.l, H.r, H.boxes, H.anchor, [X.S.adult4.w])[0]) buyer = await company(X, C, H, [["adult4", WATCH.name]]);
   }
-  // partners face each other: by twos from the left
+  // partners face each other: by twos from the left within each free stretch, so
+  // no pair has the stage between them; one left over faces their neighbour
   const row = here.filter((m) => m.n.startsWith("adult")).sort((p, q) => p.a.x - q.a.x);
+  const facing = new Map();
+  for (const m of row) {
+    const mates = row.filter((o) => o.spot.lo === m.spot.lo && o.spot.hi === m.spot.hi), i = mates.indexOf(m);
+    facing.set(m, i % 2 ? -1 : i + 1 < mates.length ? 1 : mates.length > 1 ? -1 : m.spot.d);
+  }
   const kid = here.find((m) => m.n.startsWith("kid")), drum = here.find((m) => m.n === "drum");
   for (let t = 0; t < 14; t++) {
     on(1 + (t % 2));
     if (t === 4) diaryMark(D, "last", name); // the dancing has been seen
-    row.forEach((m, i) => C.pose(m.a, DANCE[(t + i) % 2], i % 2 ? -1 : i + 1 < row.length ? 1 : m.spot.d));
+    row.forEach((m, i) => C.pose(m.a, DANCE[(t + i) % 2], facing.get(m)));
     if (drum) C.pose(drum.a, 5 + (t % 2));
     if (kid) C.pose(kid.a, t % 2 ? 6 : STAND_F);
     if (t % 4 === 1 && D3.stage) notes(X, D3.stage, t % 8 === 1 ? 30 : 66);
-    if (buyer[0] && t === 8) { C.pose(buyer[0].a, CARRY_F); run.wear(buyer[0].a.el, X.S.pastry, buyer[0].a.w / 2, 18, "pastry"); }
-    await $(C.wait(ms(X, 700)));
+    if (buyer[0] && t === 8) {
+      // handed over from the stall, as at the stalls by day
+      const b = buyer[0], y = b.a.y;
+      C.pose(b.a, CARRY_F);
+      await $(C.toss(X.S.pastry, 0, { x: b.spot.x + b.spot.d * 30, y: y - 22 }, { x: b.spot.x + b.spot.d * 8, y: y - 10 }, 10, ms(X, 700)));
+      run.wear(b.a.el, X.S.pastry, b.a.w / 2, 18, "pastry");
+    } else await $(C.wait(ms(X, 700)));
   }
   on(1);
   await goOff(C, [...here, ...buyer]);
@@ -583,5 +616,5 @@ defineSeason({
     actor: { name: "someone watching", select: '[data-sf-actor="watcher"]' },
     decor: { name: "the pennant pole", id: "rn-pole", min: 1 },
   },
-  internals: { ART, sprites, RN_PAL, ADULT, KID, LINE, PENNANT, STALL, STAGE_ART, SCENES, LOOKS_OF, HOISTS, STEP_MS, plan, sceneOf, freeOf, placeAt, stepX, procession, penY },
+  internals: { ART, sprites, RN_PAL, ADULT, KID, LINE, PENNANT, STALL, STAGE_ART, SCENES, SETUP_CAST, LOOKS_OF, HOISTS, STEP_MS, plan, sceneOf, freeOf, placeAt, stepX, procession, penY },
 });

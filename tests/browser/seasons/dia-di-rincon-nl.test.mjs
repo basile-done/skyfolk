@@ -31,6 +31,22 @@ describe("dia-di-rincon-nl", () => {
     assert.deepEqual(await p.evaluate(() => [T.decor("rn-stall").map((b) => b.querySelector("[data-stall]").dataset.stall), T.decor("rn-stage").length, __any("child"), T.decor("rn-pole").some((b) => b.querySelector("[data-pennant]"))]), [["0"], 0, 0, false]);
   });
 
+  run("small hours: the crate is set down by the stall and stays while the helper is there", { phase: "night", rising: true, condition: "clear-night" }, async (p) => {
+    await until(p, () => !!document.querySelector("[data-rn-crate]"), null, 40000);
+    const r = await p.evaluate(async () => {
+      let seen = 0, gone = 0;
+      for (let t = 0; t < 40; t++) {
+        const h = __seen("helper")[0];
+        if (!h) break;
+        seen++;
+        if (!document.querySelector("[data-rn-crate]") && !h.querySelector('[data-look="crate"]')) gone++;
+        await new Promise((res) => setTimeout(res, 100));
+      }
+      return { seen: seen > 5, gone };
+    });
+    assert.deepEqual(r, { seen: true, gone: 0 });
+  });
+
   run("dawn: the drummer and others gather; the stage waits", { phase: "dawn", rising: true }, async (p) => {
     await until(p, () => __seen("drummer").length === 1 && __seen("watcher").length >= 1 && __seen("child").length === 1, null, 30000);
     assert.deepEqual(await p.evaluate(() => T.decor("rn-stage").map((b) => b.querySelector("[data-stage]").dataset.stage)), ["0"]);
@@ -76,6 +92,17 @@ describe("dia-di-rincon-nl", () => {
       return { inside: __inThings(), over: xs.slice(1).filter((b, i) => b.left < xs[i].right - 4 && Math.abs(b.top - xs[i].top) < 20).length, lamp: T.decor("rn-lamp").length };
     });
     assert.deepEqual(r, { inside: 0, over: 0, lamp: 1 });
+  });
+
+  run("evening: each note over the stage rises and fades out in full while the players play on", { phase: "night", rising: false, condition: "clear-night" }, async (p) => {
+    await until(p, () => !!(window.__note = [...(T.decor("rn-stage")[0]?.children || [])].find((c) => !c.hasAttribute("data-stage"))), null, 40000);
+    const last = await p.evaluate(async () => {
+      const el = window.__note;
+      let op = 1;
+      for (let t = 0; t < 80 && el.isConnected; t++) { op = +getComputedStyle(el).opacity; await new Promise((r) => setTimeout(r, 40)); }
+      return op;
+    });
+    assert.ok(last < 0.25, `the note went at opacity ${last}`);
   });
 
   run("rain: an umbrella over a watcher, none for the drummer", { ...morning, condition: "rainy" }, async (p) => {
