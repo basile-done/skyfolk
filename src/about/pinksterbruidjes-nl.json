@@ -1,0 +1,42 @@
+{
+  "id": "pinksterbruidjes-nl",
+  "summary": "Pinksterbruidjes, the Whit brides, dance through Borne, a town in Twente in Overijssel, on Whit Sunday, seven weeks after Easter. About a hundred girls in white go through the neighbourhoods in groups, each with an arch of greenery and flowers and a girl called Rosa in a long white dress. They ring at doors, sing and dance in a ring, and at midday dance together under the Whitsun crown. The origin is unknown; in Borne it is kept as a feast of spring and new life.",
+  "days": [
+    { "match": { "part": "lead", "toDay": 2 },
+      "title": "Friday: the arches and the crown are made ready",
+      "phases": { "small": "bare", "dawn": "bare", "morning": "bare", "afternoon": "bare", "dusk": "bind", "night": "bind" } },
+    { "match": { "part": "lead", "toDay": 1 },
+      "title": "Saturday: the rehearsal",
+      "phases": { "small": "ready", "dawn": "ready", "morning": "practice", "afternoon": "ready", "dusk": "ready", "night": "ready" } },
+    { "match": { "part": "day" },
+      "title": "Whit Sunday: the Pinksterbruidjes",
+      "phases": { "small": "ready", "dawn": "flowers", "morning": "street", "afternoon": ["row", "square"], "dusk": "crown", "night": "crown" } }
+  ],
+  "scenes": {
+    "bare": "Small bare iron arches and the hoop of the crown wait on a card beside a heap of conifer branches, with a cat sitting by. The quiet Friday and the cat are the show's own.",
+    "bind": "Indoors, two grown-ups wind conifer branches round a small iron arch and the big hoop of the Whitsun crown. According to one source, members of the folklore group do this on the Friday evening.",
+    "practice": "In a hall, girls in everyday clothes practise the ring dance, hand in hand, while notes rise. One girl tries on a white dress beside a rack of them. On the Saturday the girls practise the song and the dance, the groups are made up and dresses are tried on. The hall as drawn is the show's own.",
+    "ready": "Green arches, the green hoop of the crown and a rack of white dresses stand ready, with a cat sitting by. No one is about. This quiet moment is the show's own.",
+    "flowers": "Two grown-ups put flowers into a green arch and into the crown, and hang blown eggs on the crown. According to one source this is done early on Whit Sunday. The green, the flowers and the eggs stand for new life.",
+    "street": "Girls in white with flowers in their hair dance hand in hand in a ring, beside a flowered arch that two of them carry over the Rosa, in a long white dress. At a house the bell rings, a neighbour comes out, and afterwards gives them sweets, fruit and coins. Their song is known as Rosa, Rosa, bloemen op je hoed. In wind the two hold the arch with both hands.",
+    "row": "The arch with the Rosa leads and the girls follow hand in hand in a long row along the cards, notes rising. Around midday the groups walk to the central square like this, singing as loudly as they can. In heat the row is shown resting under a tree, the show's own.",
+    "square": "Under the great crown of greenery, flowers and blown eggs, the girls dance in one big ring while a player with an accordion plays. At the last dance grown-ups from the crowd join the ring, as the public may in Borne. In wind the eggs on the crown swing.",
+    "crown": "The flowered crown with its blown eggs hangs over the empty square, and a cat sits below. The quiet evening is the show's own."
+  },
+  "weather": {
+    "rain": "In rain the girls wear ponchos over their white dresses and the ring in the street dances under a roof after waiting a little. The girls in Borne do wear ponchos and wait out showers.",
+    "storm": "In a storm the girls in ponchos only wait: under a roof in the street, standing on the square, and no row walks. This is the show's own.",
+    "exceptional": "In exceptional weather the ring stands still and waits, and no row walks. This is the show's own.",
+    "snow": "In snow the girls wear warm capes over their dresses, with snow on their heads.",
+    "freezing": "In the cold the girls wear warm capes over their white dresses, as they do in Borne.",
+    "cold": "In the cold the girls wear warm capes over their white dresses, as they do in Borne.",
+    "hot": "In heat the row rests in the shade of a tree and the grown-ups wear sunglasses. This is the show's own.",
+    "fog": "In fog the grown-ups have a soft glow. This is the show's own."
+  },
+  "sources": [
+    { "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland", "title": "Pinksterbruidjes in Borne", "url": "https://www.immaterieelerfgoed.nl/nl/pinksterbruidjes" },
+    { "publisher": "Stichting Folkloregroep Borne", "title": "Pinksterbruidjes", "url": "https://www.folkloregroepborne.nl/pinksterbruidjes/" },
+    { "publisher": "BorneBoeit", "title": "Dansen tussen de buien door", "url": "https://www.borneboeit.nl/171911/nieuws/dansen-tussen-de-buien-door" },
+    { "publisher": "RTV Oost", "title": "Pinksterbruidjes in Borne op camera vastgelegd voor immaterieel erfgoed", "url": "https://www.oost.nl/nieuws/2107513/pinksterbruidjes-in-borne-op-camera-vastgelegd-voor-immaterieel-erfgoed" }
+  ]
+}
