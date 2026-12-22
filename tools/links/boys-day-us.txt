@@ -10,3 +10,4 @@ morning, fog: the carp hang, one stirs at a time | boys-day-us:day,fog,morning,1
 morning, snow: snow on heads and on the carp | boys-day-us:day,snowy,morning,freezing,-3
 afternoon, hot: dark glasses | boys-day-us:day,sunny,afternoon,hot,34
 dusk, storm: umbrellas, the carp stream hard | boys-day-us:day,lightning-rainy,dusk,18
+5 May, no cards (mock tiles=0; the browser test "no cards" plays it): the pole and the family on the bottom edge | boys-day-us:day,sunny,dusk

@@ -53,9 +53,36 @@ describe("the story", () => {
     const given = day({ cakeElder: true, cakeLittle: true })[3];
     assert.deepEqual([given.opener, given.scene, given.elderCake, given.littleCake], [undefined, "swim", true, true]);
   });
-  test("the basket holds the boys' carp at dawn and in the morning until they are on the pole, and is never out in the small hours or from the afternoon", () => {
+  test("the mother carries the boys' carp in the basket at dawn and in the morning until they are on the pole, and never in the small hours or from the afternoon", () => {
     assert.deepEqual(day({}).map((x) => x.basket), [null, "full", "full", null, null, null]);
-    assert.deepEqual(day({ raised: true }).map((x) => x.basket), [null, "empty", "empty", null, null, null]);
+    assert.deepEqual(day({ raised: true }).map((x) => x.basket), [null, null, null, null, null, null]);
+  });
+  test("in the raising the father stands at the foot and the mother, with the basket, beside him, whatever the card's room", () => {
+    for (let seats = 2; seats <= 4; seats++) assert.deepEqual(I.castOf("raise", seats).slice(0, 2), ["father", "mother"], `${seats}`);
+  });
+  test("a narrow card keeps a parent and a boy under the boys' carp; in the evening the mother and the younger boy, who go first", () => {
+    for (const scene of ["swim", "dusk"]) {
+      const c = I.castOf(scene, 2);
+      assert.ok(c.some((w) => w === "father" || w === "mother") && c.some((w) => w === "elder" || w === "little"), `${scene}: ${c}`);
+    }
+    assert.deepEqual(I.castOf("night", 2).sort(), ["little", "mother"]);
+    for (const k of Object.keys(I.CAST)) {
+      assert.deepEqual(I.castOf(k, 4), I.CAST[k].slice(0, 4), k);
+      for (let seats = 2; seats <= 4; seats++) {
+        const c = I.castOf(k, seats);
+        assert.equal(c.length, Math.min(seats, I.CAST[k].length), `${k} ${seats}`);
+        assert.deepEqual(c, I.CAST[k].filter((w) => c.includes(w)), `${k} ${seats}: the places keep their order`);
+      }
+    }
+  });
+  test("the tipped pole declares its reach on both sides, for it tips away from the family on either", () => {
+    for (const P of Object.values(I.POLES)) {
+      const R = I.poleReach(2 * P.h), h = 2 * P.h, a = (40 * Math.PI) / 180;
+      // the far top corner of the box, turned about the pole's foot
+      const far = 5 + (I.POLE_W - 5) * Math.cos(a) + h * Math.sin(a) - I.POLE_W;
+      assert.equal(R.l, R.r);
+      assert.ok(R.r >= Math.ceil(far - 1e-9) && R.r > 0, JSON.stringify(R));
+    }
   });
   test("no children in the small hours; a lantern then, a lamp at the pole from dusk", () => {
     assert.deepEqual(I.CAST.lamp, ["father"]);

@@ -3,8 +3,9 @@
 // One pole stands on one card, and a family by it, on the side with more
 // room; the carp stream to the other side. Each sequence is one scene, by
 // the time of day: before it is light the father looks to the pole with a
-// lantern, only his carp on it; at dawn the two boys' carp wait in a
-// basket; in the morning the pole is tipped, the two are tied on and it is
+// lantern, only his carp on it; at dawn the mother brings the two boys'
+// carp in a basket; in the morning the pole is tipped away from the family,
+// she hands the two up from the basket beside the father and it is
 // raised; in the afternoon the rice cakes are handed over; at dusk and in
 // the evening the family looks up. The wind is the weather's: the carp
 // hang and then fill in a breeze, stream out in wind and storm, hang heavy
@@ -12,7 +13,7 @@
 
 // ---- art: the people (facing right), 12 wide
 const BD_PAL = {
-  ...PAL, H: "#2a1c14", s: "#c68a5e", T: "#3f8a4a", J: "#b59a6a",
+  ...PAL, H: "#2a1c14", s: "#c68a5e",
 };
 // frames: 0–3 walk, 4 jump, 5 stand, 6 look up, 7 reach, 8 hold out, 9 point, 10–11 walk holding
 const F = { jump: 4, stand: 5, up: 6, reach: 7, hold: 8, point: 9, carry: 10 };
@@ -41,6 +42,7 @@ function person(h, torso, long) {
 }
 const PEOPLE = {
   father: { frames: person(19, 7), pal: { ...BD_PAL, T: "#3f8a4a", J: "#b59a6a" } },
+  // name: the self-test's actor, as the conformance test reads it
   mother: { name: "mother", frames: person(18, 7, true), pal: { ...BD_PAL, T: "#e8705a", J: "#3a5a9a", H: "#1a100c" } },
   elder: { frames: person(15, 5), pal: { ...BD_PAL, T: "#f2c230", J: "#4a5a7a" } },
   little: { frames: person(13, 4), pal: { ...BD_PAL, T: "#7ac4ee", J: "#8a5a3a" } },
@@ -80,7 +82,7 @@ const darker = (hex) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice
 const carpFrames = (c) => [carp(c, 80, 0, 0), carp(c, 36, 0.6, 0), carp(c, 0, 1.3, 0), carp(c, 0, 1.3, 3.14), carp(c, 84, 0, 0, true)];
 const carpPal = (c) => ({ ...PAL, C: c.C, S: c.S, B: c.B, F: c.F, c: darker(c.C), s: darker(c.S), b: darker(c.B), f: darker(c.F) });
 
-// ---- the pole (plain bamboo), dry and with rime; the basket with the two boys' carp folded; the cake; the plate; the lantern
+// ---- the pole (plain bamboo), dry and with rime; the basket the mother carries, with the two boys' carp folded; the cake; the plate; the lantern
 const POLE_PAL = { ...PAL, P: "#c9a85a", q: "#7a5c2a", i: "#eef6ff" };
 function pole(h) {
   return [false, true].map((rime) => {
@@ -130,24 +132,37 @@ function plan(ctx, st = {}) {
   const n = raised || c >= 3 ? 3 : 1;
   return {
     scene, opener, n, wind,
-    basket: c === 1 ? (n === 1 ? "full" : "empty") : c === 2 ? (raised ? "empty" : "full") : null,
+    // the basket in the mother's hands until the carp are on the pole
+    basket: (c === 1 || c === 2) && !raised ? "full" : null,
     lamp: c >= 4, lantern: c === 0,
     elderCake: !!st.cakeElder || c >= 4, littleCake: !!st.cakeLittle || c >= 4,
     rime: ctx.band === "freezing", snow: ctx.family === "snow",
   };
 }
-// who stands where, from the pole outward, by scene
+// who stands where, from the pole outward, by scene; in raise the father at
+// the foot and the mother beside him with the basket
 const CAST = {
-  lamp: ["father"], ready: ["mother", "elder"], raise: ["father", "elder", "little", "mother"], swim: ["father", "mother", "elder", "little"],
+  lamp: ["father"], ready: ["mother", "elder"], raise: ["father", "mother", "elder", "little"], swim: ["father", "mother", "elder", "little"],
   cake: ["elder", "mother", "little", "father"], dusk: ["father", "elder", "little", "mother"], night: ["father", "elder", "little", "mother"],
 };
+// who stays when the card has fewer places than the cast (the rest keep
+// their places' order): a parent and a boy first; in the evening the
+// mother and the younger boy, who go first
+const KEEP = { swim: ["father", "elder", "mother", "little"], dusk: ["father", "elder", "mother", "little"], night: ["mother", "little", "father", "elder"] };
+const castOf = (scene, seats) => {
+  const keep = (KEEP[scene] || CAST[scene]).slice(0, seats);
+  return CAST[scene].filter((w) => keep.includes(w));
+};
 const POLE_W = 56, BODY = 28, TIP = 40;
+// How far the tipped pole reaches past its box: it tips away from the
+// family, to the right or (mirrored) to the left, so both sides are declared.
+const poleReach = (h) => { const R = turnReach(POLE_W, h, [TIP], { origin: [5, h] }), w = Math.max(R.l, R.r); return { t: R.t, l: w, r: w }; };
 // the carp's frame at rest, by wind
 const restOf = (wind) => (wind === "wet" ? WET : wind === "out" || wind === "hard" ? OUT : HANG);
 
 // ---- the pole's picture (in its decoration box, or fixed to the screen)
 // data: s (1 the carp to the right, -1 mirrored), short, n, k (each carp's
-// frame), tip (degrees), wind, snow, rime, basket, lamp
+// frame), tip (degrees), wind, snow, rime, lamp
 function paintPole(run, S, el, D) {
   const P = D.short ? POLES.short : POLES.long, sp = D.short ? S.poleShort : S.poleLong, H = sp.h;
   let carps = "";
@@ -156,7 +171,6 @@ function paintPole(run, S, el, D) {
     carps += `<div class="bd-carp" data-k="${i}" style="position:absolute;left:6px;top:${y}px;width:${c.w}px;height:${c.h}px;transform-origin:2px ${CARP[i].h}px">${frameHtml(c, D.k[i], 0, 0)}${D.snow ? frameHtml(S[`carpSnow${i}`], D.k[i], 0, 0) : ""}</div>`;
   }
   el.innerHTML = `<div class="bd-face" style="position:absolute;left:0;top:0;width:${POLE_W}px;height:${H}px${D.s < 0 ? ";transform:scaleX(-1)" : ""}">`
-    + (D.basket ? `<div class="bd-basket">${frameHtml(S.basket, D.basket === "full" ? 0 : 1, 24, H - S.basket.h)}</div>` : "")
     + `<div class="bd-tilt" style="position:absolute;left:0;top:0;width:${POLE_W}px;height:${H}px;transform-origin:5px ${H}px;transform:rotate(${D.tip || 0}deg)">${frameHtml(sp, D.rime ? 1 : 0, 0, 0)}${carps}</div>`
     + (D.lamp ? `<div class="bd-lamp">${steadyGlowHtml(44, 16, H - 10, { opacity: 0.9 })}${frameHtml(S.lantern, 0, 11, H - S.lantern.h)}</div>` : "")
     + "</div>";
@@ -181,11 +195,13 @@ function standPole(run, S, st, P) {
   const kept = list.find((c) => c.el === st.card);
   const card = kept || pickCard(list.filter((c) => c.width >= 230), 230, { own }) || pickCard(list, 190, { own });
   if (card) {
-    const sp = short ? S.poleShort : S.poleLong, reach = { r: turnReach(POLE_W, sp.h, [TIP], { origin: [5, sp.h] }).r };
+    // a pole that will be tipped declares its reach when it is made; one
+    // made without it (earlier in the window) is not tipped
+    const sp = short ? S.poleShort : S.poleLong, reach = P.opener === "raise" && !short ? poleReach(sp.h) : null;
     const data = { s: 1, short, n: P.n, k: [0, 0, 0].map(() => restOf(P.wind)), tip: 0, wind: P.wind };
     const d = run.decorate({
       id: "carp-pole", zone: "centre-top", at: 0.66, w: POLE_W, h: sp.h, sink: 2, inset: 4, data,
-      ...(P.opener === "raise" && !short ? { reach } : {}),
+      ...(reach ? { reach } : {}),
       pick: onCardEl(card.el), draw: (box) => paintPole(run, S, box.el, box.data), grow: (box) => fadeIn(box, 700), leave: fadeOut,
     });
     const box = firstBox(d);
@@ -195,7 +211,7 @@ function standPole(run, S, st, P) {
       DECOR.redraw(d);
       st.card = card.el;
       if (B && B.fixed) B.fixed.remove();
-      return (run.bd = { d, cardEl: card.el, data, H: sp.h });
+      return (run.bd = { d, cardEl: card.el, data, H: sp.h, reach: !!reach });
     }
     DECOR.retire(d);
   }
@@ -212,17 +228,18 @@ function standPole(run, S, st, P) {
 }
 
 // Where the pole and the family are now: { x (the pole box's left), fam
-// (the family's side of it), room (px for them), end (where they leave), y }
+// (the family's side of it), room (px for them), outer (px beyond the pole),
+// end (where they leave), y, g (the leg) }
 function ground(B) {
   if (!B.d) {
     const y = innerHeight;
-    return { x: 140, fam: -1, room: 140, end: 14, y, g: { y, c: {} }, card: null };
+    return { x: 140, fam: -1, room: 140, y, g: { y, c: {} } };
   }
   const box = firstBox(B.d);
   if (!box) return null;
   const c = box.card, fam = -B.data.s, l = c.left, r = c.left + c.width;
   const y = c.top - (c.cap ? 2 : 0);
-  return { x: box.x, fam, room: fam < 0 ? box.x - l : r - box.x - POLE_W, outer: fam < 0 ? r - box.x - POLE_W : box.x - l, end: fam < 0 ? l + 16 : r - 16, y, g: { c, x0: l + 14, x1: r - 14, y }, card: c };
+  return { x: box.x, fam, room: fam < 0 ? box.x - l : r - box.x - POLE_W, outer: fam < 0 ? r - box.x - POLE_W : box.x - l, end: fam < 0 ? l + 16 : r - 16, y, g: { c, x0: l + 14, x1: r - 14, y } };
 }
 
 // ---- the scenes
@@ -276,6 +293,12 @@ function makeActor(X, who) {
     a.el.fl.insertAdjacentHTML("beforeend", steadyGlowHtml(34, 18, a.h - 12, { opacity: 0.85 }));
   }
   if ((who === "elder" && P.elderCake) || (who === "little" && P.littleCake)) holdCake(X, a);
+  // the mother brings the boys' carp folded in a basket, at dawn and to the raising
+  if (who === "mother" && P.basket) {
+    a.basket = wearFrame(a.el, X.S.basket, 10, a.h - 26, "basket", 0);
+    a.holding = true;
+    a.carry = F.carry;
+  }
   return a;
 }
 // a cake in the hands: held out, also while walking
@@ -310,16 +333,38 @@ async function goOff(X, list) {
 }
 // the family in its places, coming in one after another
 async function gather(X, names) {
-  const list = names.slice(0, X.seats).map((w) => makeActor(X, w));
+  const list = names.map((w) => makeActor(X, w));
   await Promise.all(list.map(async (a, i) => { await $(X.C.wait(i * 250)); await $(arrive(X, a, i)); }));
   return list;
+}
+// The two boys' carp go from the basket (its box on the screen, from) to
+// their tie points on the pole tipped by tip degrees: each starts at the
+// basket and slides to its place in the pole's own (turned, mirrored) frame.
+function handUp(X, from, tip) {
+  const { B, run } = X, P = B.data.short ? POLES.short : POLES.long, H = B.H, s = B.data.s;
+  const boxEl = B.d ? firstBox(B.d)?.el : B.fixed;
+  if (!boxEl) return;
+  const o = boxEl.getBoundingClientRect(), r = (tip * Math.PI) / 180, cs = Math.cos(r), sn = Math.sin(r);
+  for (const el of carpEls(B)) {
+    const i = +el.dataset.k;
+    if (!i) continue;
+    // the tie point (the carp's mouth) in the face, turned about the foot
+    const px = 8 - 5, py = P.slots[i] + CARP[i].h - H, fx = 5 + px * cs - py * sn, fy = H + px * sn + py * cs;
+    let dx = 0, dy = 20 + 20 * (2 - i);
+    if (from) {
+      const vx = (from.left + from.width / 2 - (o.left + (s > 0 ? fx : POLE_W - fx))) * s, vy = from.top + from.height / 2 - (o.top + fy);
+      dx = vx * cs + vy * sn;
+      dy = -vx * sn + vy * cs;
+    }
+    for (const part of el.children) run.fx(part, [{ transform: `translate(${Math.round(dx)}px,${Math.round(dy)}px)` }, { transform: "none" }], { duration: 1200, easing: "ease-out" });
+  }
 }
 const look = (X, list, f) => { for (const a of list) X.C.pose(a, a.holding ? F.hold : f, -X.G.fam); };
 
 const SCENES = {
   // before it is light: the father alone, a lantern in his hand
   lamp: async (X) => {
-    const { C } = X, [a] = await gather(X, CAST.lamp);
+    const { C } = X, [a] = await gather(X, castOf("lamp", X.seats));
     C.pose(a, F.reach);
     await $(C.wait(1200));
     C.pose(a, F.stand);
@@ -330,10 +375,9 @@ const SCENES = {
     await $(C.wait(600));
     await goOff(X, [a]);
   },
-  // dawn: the basket with the boys' carp at the pole's foot
+  // dawn: the mother brings the basket with the boys' carp to the pole
   ready: async (X) => {
-    const { C } = X, list = await gather(X, CAST.ready), [m, b] = list;
-    C.pose(m, F.reach);
+    const { C } = X, list = await gather(X, castOf("ready", X.seats)), [, b] = list;
     await $(C.wait(1200));
     const s = swim(X);
     await $(C.wait(700));
@@ -344,14 +388,18 @@ const SCENES = {
     look(X, list, F.stand);
     await goOff(X, list);
   },
-  // the morning: the pole tipped away, the boys' carp tied on, raised again
+  // the morning: the pole tipped away, the boys' carp handed up from the
+  // mother's basket to their tie points, the pole raised again
   raise: async (X) => {
-    const { C, B, D, run, S } = X, list = await gather(X, CAST.raise);
+    const { C, B, D, run, S } = X, list = await gather(X, castOf("raise", X.seats));
     const [dad] = list, mum = list.find((a) => a.who === "mother");
     C.pose(dad, F.reach);
     const tilt = () => carpEls(B)[0]?.parentNode;
-    // tipped only where the card has room for it beyond the pole; else the carp run up it on a cord
-    const tip = B.d && !B.data.short && X.G.outer >= 50;
+    // tipped only where the pole declared that reach (its spot was measured
+    // for it) and the card has room for it beyond the pole, where the pole
+    // stands now; else the carp run up it on a cord
+    const now = X.at();
+    const tip = (B.tipped = !!(B.d && B.reach && !B.data.short && now && now.outer >= 50));
     const turn = async (from, to, ms) => {
       const el = tilt();
       if (el) await $(C.move(el, [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }], ms, "ease-in-out"));
@@ -360,19 +408,15 @@ const SCENES = {
     };
     try {
       if (tip) await turn(0, TIP, 1700);
-      if (mum) C.pose(mum, F.reach);
       await $(C.wait(400));
+      // where the basket is now, before the carp leave it
+      const from = mum.basket && mum.basket.isConnected ? mum.basket.getBoundingClientRect() : null;
       B.data.n = 3;
-      B.data.basket = B.data.basket && "empty";
       repaint(B, run, S);
+      if (mum.basket) setFrame(mum.basket, S.basket, 1);
       diaryMark(D, "raised");
-      for (const el of carpEls(B)) {
-        const i = +el.dataset.k;
-        if (!i) continue;
-        const up = `translateY(${i === 1 ? 40 : 20}px)`;
-        for (const part of el.children) run.fx(part, tip ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: up }, { opacity: 1, transform: "none" }], { duration: tip ? 700 : 1600, easing: "ease-out" });
-      }
-      await $(C.wait(tip ? 1100 : 1700));
+      handUp(X, from, tip ? TIP : 0);
+      await $(C.wait(1700));
       if (tip) await turn(TIP, 0, 2000);
     } finally {
       if (B.data.tip) { B.data.tip = 0; repaint(B, run, S); }
@@ -386,7 +430,7 @@ const SCENES = {
   },
   // the carp swim and the family looks on; the little one steps out and points
   swim: async (X) => {
-    const { C, G } = X, list = await gather(X, CAST.swim);
+    const { C, G } = X, list = await gather(X, castOf("swim", X.seats));
     const s = swim(X);
     await $(C.wait(800));
     look(X, list, F.up);
@@ -405,7 +449,7 @@ const SCENES = {
   // the afternoon: a leaf-wrapped rice cake handed to each boy
   cake: async (X) => {
     const { C, S, D, G } = X;
-    const wide = X.seats >= 3, list = await gather(X, wide ? CAST.cake : ["mother", "elder"]);
+    const wide = X.seats >= 3, list = await gather(X, wide ? castOf("cake", X.seats) : ["mother", "elder"]);
     const mum = list.find((a) => a.who === "mother");
     let left = (D.st.cakeElder ? 0 : 1) + (D.st.cakeLittle ? 0 : 1);
     const plate = wearFrame(mum.el, S.plate, 12, mum.h - 26, "plate", left);
@@ -442,7 +486,7 @@ const SCENES = {
   },
   // dusk: all four look up, the lamp lit at the foot
   dusk: async (X) => {
-    const list = await gather(X, CAST.dusk), s = swim(X);
+    const list = await gather(X, castOf("dusk", X.seats)), s = swim(X);
     await $(X.C.wait(900));
     look(X, list, F.up);
     await $(s);
@@ -451,7 +495,7 @@ const SCENES = {
   },
   // the evening: a last look; the mother and the little one go first
   night: async (X) => {
-    const list = await gather(X, CAST.night), s = swim(X);
+    const list = await gather(X, castOf("night", X.seats)), s = swim(X);
     await $(X.C.wait(900));
     look(X, list, F.up);
     await $(s);
@@ -467,7 +511,7 @@ async function play(run, ctx) {
   if (!(await run.settle(1500))) return;
   const P = plan(ctx, D.st), name = P.opener || P.scene, wx = LOOKS.of(ctx);
   const B = standPole(run, S, D, P);
-  Object.assign(B.data, { n: name === "raise" ? 1 : P.n, k: [0, 0, 0].map(() => restOf(P.wind)), tip: 0, wind: P.wind, snow: P.snow, rime: P.rime, basket: P.basket, lamp: P.lamp });
+  Object.assign(B.data, { n: name === "raise" ? 1 : P.n, k: [0, 0, 0].map(() => restOf(P.wind)), tip: 0, wind: P.wind, snow: P.snow, rime: P.rime, lamp: P.lamp });
   repaint(B, run, S);
   const G = ground(B);
   if (!G) return run.sleep(500);
@@ -500,5 +544,5 @@ defineSeason({
     actor: { name: "the mother", select: '[data-sf-actor="mother"]' },
     decor: { name: "the carp pole", id: "carp-pole", min: 1 },
   },
-  internals: { ART, F, CARP, POLES, CAST, SCENES, SCENE_OF, HANG, HALF, OUT, WET, POLE_W, plan, restOf, person, carp, sprites },
+  internals: { ART, F, CARP, POLES, CAST, KEEP, castOf, poleReach, SCENES, SCENE_OF, HANG, HALF, OUT, WET, POLE_W, plan, restOf, person, carp, sprites },
 });

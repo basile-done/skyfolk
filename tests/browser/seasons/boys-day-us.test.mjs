@@ -23,6 +23,10 @@ const install = (p) => p.evaluate(() => {
     return m ? Math.round(-m[1] / parseFloat(img.parentNode.parentNode.style.width)) : 0;
   });
   window.__tilt = () => { const t = __pole() && __pole().querySelector(".bd-tilt"); if (!t) return 0; const m = new DOMMatrix(getComputedStyle(t).transform); return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI); };
+  // the figures seen, nearest the pole first
+  window.__order = () => { const q = __rect(__pole().querySelector(".bd-tilt > div")), x = (q.left + q.right) / 2; return __seen().map((a) => { const r = __rect(a); return [Math.abs((r.left + r.right) / 2 - x), a.dataset.sfActor]; }).sort((a, b) => a[0] - b[0]).map((e) => e[1]); };
+  // the basket's frame in the mother's hands (0 full, 1 empty), or -1
+  window.__basket = () => { const b = __seen("mother")[0]?.querySelector('[data-look="basket"]'); if (!b) return -1; const img = b.querySelector("img"), m = /matrix\(1, 0, 0, 1, (-?[\d.]+), 0\)/.exec(getComputedStyle(img).transform); return m ? Math.abs(Math.round(m[1] / parseFloat(b.style.width))) : 0; };
   window.__cakes = (name) => __seen(name).filter((a) => a.querySelector('[data-look="cake"]')).length;
   // figures that stand on the pole or on one another
   window.__overlaps = () => {
@@ -45,22 +49,45 @@ describe("Boys' Day", () => {
     await until(p, () => __frames()[0] >= 2, null, 20000);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
 
-  h.test("dawn: one carp, the basket, the mother and the elder boy", async (p) => {
+  h.test("dawn: one carp, the mother with the basket, and the elder boy", async (p) => {
     await install(p);
-    await until(p, () => __seen("mother").length === 1 && __seen("elder").length === 1 && !!__pole().querySelector(".bd-basket"), null, 20000);
+    await until(p, () => __seen("mother").length === 1 && __seen("elder").length === 1 && !!__seen("mother")[0].querySelector('[data-look="basket"]'), null, 20000);
     assert.equal(await p.evaluate(() => __carp().length), 1);
     assert.equal(await p.evaluate(() => __seen("little").length), 0);
   }, { mode: "window", cfg: at("dawn"), timeout: 90000 });
 
-  h.test("morning: the pole is tipped, the two carp go on, it stands up again and the three swim; nobody on the pole or on another", async (p) => {
+  h.test("morning: the mother beside the father hands the two carp up from her basket; the pole is tipped away from the family where the card has room beyond it, else not; it stands again and the three swim; nobody on the pole or on another", async (p) => {
     await install(p);
     await until(p, () => __seen().length === 4 && __carp().length === 1, null, 20000);
     assert.deepEqual(await p.evaluate(() => __overlaps()), []);
-    await until(p, () => __tilt() >= 30, null, 20000);
-    await until(p, () => __carp().length === 3, null, 10000);
-    await until(p, () => __tilt() === 0, null, 10000);
-    await until(p, () => __frames().every((f) => f >= 2), null, 20000);
-    assert.equal(await p.evaluate(() => sfTest.SHOW.run.owner.bdDate.st.raised), true);
+    assert.deepEqual((await p.evaluate(() => __order())).slice(0, 2), ["father", "mother"]);
+    assert.equal(await p.evaluate(() => __basket()), 0, "the basket full");
+    // the largest tilt seen, sampled in the page from here on, and how far
+    // the tipped pole's middle then lies from its foot, towards the carp side
+    // (away from the family: positive)
+    await p.evaluate(() => {
+      window.__most = 0; window.__lean = null;
+      const t = setInterval(() => {
+        const k = Math.abs(__tilt()), s = sfTest.SHOW.run.bd.data.s;
+        if (k > __most) {
+          __most = k;
+          const q = __rect(__pole().querySelector(".bd-tilt > div")), b = __rect(__pole());
+          __lean = Math.round(((q.left + q.right) / 2 - (s > 0 ? b.left + 3 : b.right - 3)) * s);
+        }
+        if (__carp().length === 3 && k === 0 && __most) clearInterval(t);
+      }, 50);
+    });
+    await until(p, () => __carp().length === 3, null, 20000);
+    assert.equal(await p.evaluate(() => __basket()), 1, "the basket empty as the carp go on");
+    await until(p, () => __tilt() === 0 && __frames().every((f) => f >= 2), null, 20000);
+    const r = await p.evaluate(() => {
+      const bd = sfTest.SHOW.run.bd, q = __rect(__pole()), c = __rect(bd.cardEl);
+      // the room on the carp side of the pole's box
+      return { tipped: bd.tipped, most: __most, lean: __lean, beyond: bd.data.s > 0 ? c.right - q.right : q.left - c.left, raised: sfTest.SHOW.run.owner.bdDate.st.raised };
+    });
+    assert.equal(r.tipped, r.beyond >= 50, JSON.stringify(r));
+    assert.ok(r.tipped ? r.most >= 30 && r.lean >= 15 : r.most === 0, JSON.stringify(r));
+    assert.equal(r.raised, true);
   }, { mode: "window", query: { demo: "home" }, cfg: at("morning"), timeout: 120000 });
 
   h.test("afternoon: a rice cake to each boy, and marked", async (p) => {
@@ -87,7 +114,10 @@ describe("Boys' Day", () => {
 
   h.test("windy: the carp stream out from the start", async (p) => {
     await install(p);
-    await until(p, () => __carp().length === 3 && __frames().every((f) => f === 2 || f === 3), null, 20000);
+    await until(p, () => __carp().length === 3, null, 20000);
+    assert.ok((await p.evaluate(() => __frames())).every((f) => f === 2 || f === 3), "streaming when first seen");
+    await until(p, () => __seen().length >= 2, null, 20000);
+    assert.ok((await p.evaluate(() => __frames())).every((f) => f === 2 || f === 3), "still streaming with the family there");
   }, { mode: "window", cfg: at("afternoon", { condition: "windy" }), timeout: 90000 });
 
   h.test("rain: the carp hang wet, umbrellas over the family", async (p) => {
