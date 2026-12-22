@@ -90,7 +90,7 @@ const COUPLE = [0, 1, 2, 3].map((k) => [0, 1, 2, 3].map((s) => couple(k, "dance"
 // The tree: a plain peeled trunk, a pointed green top and one hoop wreath seen
 // side-on on two cords. Frames: bare, with wreath, bare snowy, wreath snowy.
 const TREE_W = 18;
-function treeArt(h, wreath, snow) {
+function trunkArt(h, wreath, snow) {
   const g = grid(TREE_W, h), tuft = Math.round(h * 0.24), wy = h - Math.round(h * 0.68);
   for (let y = tuft - 1; y < h; y++) { px(g, 7, y, "c"); px(g, 8, y, "c"); px(g, 9, y, "c"); px(g, 10, y, "C"); }
   for (let y = 0; y < tuft; y++) {
@@ -111,7 +111,7 @@ function treeArt(h, wreath, snow) {
   return out(g);
 }
 const TREE_H = [52, 40, 29];
-const treeFrames = (h) => [treeArt(h, false, false), treeArt(h, true, false), treeArt(h, false, true), treeArt(h, true, true)];
+const trunkFrames = (h) => [trunkArt(h, false, false), trunkArt(h, true, false), trunkArt(h, false, true), trunkArt(h, true, true)];
 
 const CLOCK = [0, 1].map((ring) => {
   const rows = [".rr.....rr.", "rrr.kkk.rrr", "...rrrrr...", "..rnnknnr..", ".rnnnknnnr.", ".rnnnkkknr.", ".rnnnnnnnr.", "..rnnnnnr..", "...rrrrr...", "..k.....k.."];
@@ -164,7 +164,7 @@ const ART = {
   ...Object.fromEntries(Object.keys(DRESS).map((w) => [w, KW(tint(baseOf(w), DRESS[w]))])),
   ...Object.fromEntries([["lad", LAD], ["girl", GIRL], ["child", CHILD]].flatMap(([n, f]) => [[`${n}Snow`, over(snowTop(f, { rel: true }))], [`${n}Shades`, over(shadesOn(f, EYES))]])),
   ...Object.fromEntries(COUPLE.flatMap((f, k) => [[`couple${k}`, KW(f)], [`couple${k}Snow`, over(snowTop(f, { rel: true }))]])),
-  ...Object.fromEntries(TREE_H.map((h, i) => [`tree${i}`, KW(treeFrames(h))])),
+  ...Object.fromEntries(TREE_H.map((h, i) => [`tree${i}`, KW(trunkFrames(h))])),
   clock: KW(CLOCK), flowers: KW(FLOWERS), crate: KW(CRATE), leaves: KW(LEAVES), leaf: KW(LEAF), lantern: KW(LANTERN),
   trestle: KW(TRESTLE), accordion: KW(ACCORDION), broom: KW(BROOM), roofWide: KW([roofArt(48, false), roofArt(48, true)]),
   roofSmall: KW([roofArt(27, false), roofArt(27, true)]), tower: KW([towerArt()]),
@@ -324,7 +324,7 @@ function figure(Y, who, name = who === "child" ? "child" : kindOf(who) === "girl
   return a;
 }
 // Faded in where it stands.
-function appear(Y, a, x, dir, frame = 6, ms = 400) {
+function fadeUp(Y, a, x, dir, frame = 6, ms = 400) {
   const { C, run, F } = Y;
   C.place(a, x, F.y, dir);
   C.pose(a, frame, dir);
@@ -336,7 +336,7 @@ const faceTree = (Y, a) => (a.x < Y.F.cx ? 1 : -1);
 async function walkIn(Y, a, spot, lag = 0) {
   const { C, F, look } = Y, side = spot.side, from = side > 0 ? F.hi : F.lo;
   await $(C.wait(lag));
-  appear(Y, a, from, -side);
+  fadeUp(Y, a, from, -side);
   if (look.slip && !Y.slipped && !a.carry && Math.abs(from - spot.x) > 30) {
     Y.slipped = true;
     await $(C.walk(a, F.leg, from - side * 20));
@@ -434,18 +434,18 @@ async function ringScene(Y, o) {
     a.y = F.y;
     return { a, i, k: i };
   });
-  const show = (m) => { appear(Y, m.a, F.cx + places[m.k], 1); };
+  const show = (m) => { fadeUp(Y, m.a, F.cx + places[m.k], 1); };
   const extras = [];
   const spots = Y.spots.slice();
   if (o.player && spots.length && !p.calm) {
     const spot = spots.shift(), a = figure(Y, "lad2", "player", { dry: true }); // both hands on the accordion
-    appear(Y, a, spot.x, -spot.side, 7);
+    fadeUp(Y, a, spot.x, -spot.side, 7);
     run.wear(a.el, S.accordion, a.w - 16, 18, "accordion");
     extras.push({ a, spot, player: true });
   }
   for (const who of o.watchers.slice(0, spots.length)) {
     const spot = spots.shift(), a = figure(Y, who);
-    appear(Y, a, spot.x, -spot.side);
+    fadeUp(Y, a, spot.x, -spot.side);
     extras.push({ a, spot });
   }
   const first = o.gather ? Math.ceil(pairs.length / 2) : pairs.length;
@@ -603,7 +603,7 @@ const ACT = {
     const crate = run.wear(bearer.el, S.crate, bearer.w / 2 - 4, 12, "crate");
     await Promise.all(line.map(async (m) => {
       await $(C.wait(m.i * 900));
-      appear(Y, m.a, from, -side);
+      fadeUp(Y, m.a, from, -side);
       if (Math.abs(from - m.x) > 2) {
         if (m.i) C.pose(m.a, -1, -side);
         await $(C.walk(m.a, F.leg, m.x));
