@@ -55,18 +55,20 @@ const cap = (frames) => frames.map((f) => fr(f, { 0: BAND_PEAK[0], 1: BAND_PEAK[
 // The pretzel stick, 15 wide: states bare, half wound, wound, topped (pretzel
 // and egg), bitten, eaten (egg only), half a pretzel; × 4 ribbon winds. The
 // pretzel is thin strands: the crossed ends on top, two open loops below.
+// The ribbons fly on the side away from the holder (columns 9-14; the hand
+// holds the pole at columns 7-8 and the face is behind it); limp in no wind.
 const PRETZEL = ["....PP...PP....", ".....PQ.QP.....", "......PQP......", ".....PQ.QP.....", "..PPPP...PPPP..", ".PQ..P...P..QP.", "PQ....P.P....QP", "PQ.....P.....QP", ".PQ...P.P...QP.", "..PPPP...PPPP.."];
 const STATE = { bare: 0, half: 1, wound: 2, topped: 3, bitten: 4, eaten: 5, halfP: 6 };
 function stick(state, wind) {
   let f = blank(15, 28);
-  const d = [], on = state >= 1;
+  const d = [];
   for (let y = 8; y < 28; y++) {
     const wound = state >= 2 || (state === 1 && y >= 18), c = wound ? "ryu"[Math.floor(y / 2) % 3] : "b";
     d.push([7, y, c], [8, y, wound ? "ryu"[Math.floor((y + 1) / 2) % 3] : "a"]);
   }
   f = dots(f, d);
-  if (on && state >= 2) {
-    const r = { 0: [[6, 16], [6, 17], [6, 18], [6, 19], [6, 20]], 1: [[6, 15], [5, 16], [5, 17], [4, 18], [3, 19]], 2: [[6, 15], [5, 15], [4, 16], [3, 16], [2, 15], [1, 16]], 3: [[6, 15], [5, 14], [4, 14], [3, 13], [2, 12], [1, 13]] }[wind];
+  if (state >= 2) {
+    const r = { 0: [[6, 16], [6, 17], [6, 18], [6, 19], [6, 20]], 1: [[9, 15], [10, 16], [10, 17], [11, 18], [12, 19]], 2: [[9, 15], [10, 15], [11, 16], [12, 16], [13, 15], [14, 16]], 3: [[9, 15], [10, 14], [11, 14], [12, 13], [13, 12], [14, 13]] }[wind];
     f = dots(f, [...r.map(([x, y]) => [x, y, "C"]), ...r.map(([x, y]) => [x + (wind ? 0 : 3), y + (wind ? 2 : 0), "v"])]);
   }
   if (state >= 3) f = stamp(f, [".www.", "wwwww", "wwwww", ".www."], 5, 11);
@@ -232,14 +234,21 @@ function unbite(a) { const e = a.el.querySelector('[data-look="bite"]'); if (e) 
 const fade = (C, a) => C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 500);
 
 // ---- what stands on the cards: the door with its sticks, the resting cones
-const DOOR_W = 136, DOOR_H = 62, STICK_AT = [34, 68, 102]; // the pretzels (32 px with their outline) apart
+// Slot i of the rack is STICK_AT[i] px out from the house's side (the
+// pretzels, 32 px with their outline, apart): slot 0 by the house, slot 2 the
+// outermost, next to whoever stands beside the rack. On a card the house
+// stands at the box's right end and the rack runs left of it, towards the
+// card's open stretch (the door is placed top-right); along the bottom edge
+// the house is at the left and the rack runs right.
+const DOOR_W = 136, DOOR_H = 62, STICK_AT = [34, 68, 102];
 const CONES_W = { both: 92, summer: 44 }, CONE_H = 62;
+const slotX = (i) => DOOR_W - STICK_AT[i] - sprites().stick.w; // in the card's box
 function drawDoor(box) {
-  const S = sprites(), D = box.data;
-  box.el.innerHTML = (D.lit ? steadyGlowHtml(40, 10, 34, { opacity: 0.8 }) : "")
-    + frameHtml(S.door, D.lit ? 1 : 0, 0, box.h - S.door.h)
-    + D.sticks.map((s, i) => frameHtml(S.stick, stickFrame(s, D.wind), STICK_AT[i], box.h - S.stick.h, { attrs: `data-stick="${s}"` })).join("")
-    + (D.basket ? imgHtml(S.basket, 2, box.h - S.basket.h) : "") + (D.rolls ? imgHtml(S.rolls, 2, box.h - S.rolls.h) : "");
+  const S = sprites(), D = box.data, hx = DOOR_W - S.door.w;
+  box.el.innerHTML = (D.lit ? steadyGlowHtml(40, hx + 10, 34, { opacity: 0.8 }) : "")
+    + frameHtml(S.door, D.lit ? 1 : 0, hx, box.h - S.door.h)
+    + D.sticks.map((s, i) => (s ? frameHtml(S.stick, stickFrame(s, D.wind), slotX(i), box.h - S.stick.h, { attrs: `data-stick="${s}"` }) : "")).join("")
+    + (D.basket ? imgHtml(S.basket, hx + 2, box.h - S.basket.h) : "") + (D.rolls ? imgHtml(S.rolls, hx + 2, box.h - S.rolls.h) : "");
 }
 function drawCones(box) {
   const S = sprites(), D = box.data;
@@ -248,17 +257,20 @@ function drawCones(box) {
     return frameHtml(sp, CF.still, x, y, { attrs: `data-cone="${k}"` }) + (D.snow ? frameHtml(S[`${k}Snow`], CF.still, x, y) : "");
   }).join("");
 }
+// The rack per scene, slot by slot (null: an empty slot). At dusk the child
+// stands its stick in the outermost slot, the one next to it.
 const RACKS = {
   pretzel: { sticks: ["topped", "bare", "bare"] },
-  winding: { sticks: ["topped", "wound"], rolls: true },
+  winding: { sticks: ["topped", "wound", "bare"], rolls: true },
   topping: { sticks: ["topped", "topped", "wound"], basket: true },
-  home: { sticks: ["bitten"] },
-  doorstep: { sticks: ["eaten", "eaten", "halfP"] },
+  home: { sticks: [null, "bitten"] },
+  doorstep: { sticks: [null, "eaten", "halfP"] },
 };
+const HOME_SLOT = 2;
 const coneKinds = (scene) => (scene === "home" || scene === "doorstep" ? ["summer"] : ["winter", "summer"]);
 function rackOf(scene, st) {
   const R = RACKS[scene];
-  return scene === "home" && st.stood ? ["bitten", "bitten"] : R.sticks;
+  return scene === "home" && st.stood ? [null, "bitten", "bitten"] : R.sticks;
 }
 // The cards the two stand on (kept by element), and the decorations made once
 // per scene; an older scene's go.
@@ -285,21 +297,38 @@ function scenery(run, P, st) {
   return z;
 }
 
-// Without cards: the door with its sticks and the cones stand once each along
-// the bottom edge, fixed to the screen.
-function edgeScenery(C, run, P, st) {
-  const S = sprites(), y = innerHeight - 2;
+// Without cards: the door with its sticks and the cones stand along the
+// bottom edge, fixed to the screen, and fade in and out with the visit. The
+// figures stand between the rack and the cones; when the screen has no room
+// for both, the cones stay away. → { kinds (the cones drawn), spot }
+const EDGE_DOOR = 24; // the house's centre
+function edgeLayout(P, n) {
+  const S = sprites(), rackL = EDGE_DOOR - S.door.w / 2, rack = { x: rackL, w: STICK_AT[2] + 2 + S.stick.w };
+  const kinds = coneKinds(P.scene), conesL = innerWidth - 30 - (kinds.length - 1) * 46 - S.winter.w / 2;
+  const spot = spotsFor(0, conesL - 2, [rack], n);
+  if (spot) return { kinds, spot };
+  const bare = spotsFor(0, innerWidth, [rack], n);
+  return { kinds: [], spot: bare || { from: innerWidth / 2, d: -1, xs: [innerWidth / 2] } };
+}
+function edgeScenery(C, P, st, kinds) {
+  const S = sprites(), y = innerHeight - 2, shown = [];
+  const show = (a, x) => {
+    C.place(a, x, y);
+    shown.push(a);
+    C.move(a.el, [{ ...C.at(a, x, y), opacity: 0 }, { ...C.at(a, x, y), opacity: 1 }], 500);
+  };
   const dr = C.actor(S.door, "doorstep");
-  C.place(dr, 24, y);
+  const slot = (i, s) => wearFrame(dr.el, S.stick, STICK_AT[i] + 2, dr.h - S.stick.h, "rack", stickFrame(s, P.wind));
+  const rack = rackOf(P.scene, st).map((s, i) => (s ? slot(i, s) : null));
+  show(dr, EDGE_DOOR);
   C.pose(dr, P.lit ? 1 : 0, 1);
-  const sticks = rackOf(P.scene, st).map((s, i) => wearFrame(dr.el, S.stick, STICK_AT[i] + 2, dr.h - S.stick.h, "rack", stickFrame(s, P.wind)));
-  coneKinds(P.scene).forEach((k, i) => {
+  kinds.forEach((k, i) => {
     const a = C.actor(S[P.wet ? `${k}Wet` : k], "butz");
     if (P.snow) C.wear(a, S[`${k}Snow`], "snow");
-    C.place(a, innerWidth - 30 - i * 46, y);
+    show(a, innerWidth - 30 - i * 46);
     C.pose(a, CF.still, 1);
   });
-  return sticks;
+  return { dr, rack, slot, shown };
 }
 
 // ---- the quiet hours: one visit to the door
@@ -317,22 +346,29 @@ async function visit(run, ctx, P, look) {
     const card = cards.find((c) => c.el === box.card.el && c.room >= 64);
     if (card) {
       const cbox = propLive(z.cones) && firstBox(z.cones);
-      spot = spotsFor(card.l, card.r, [box, ...(cbox && cbox.card.el === card.el ? [cbox] : [])], two ? 2 : 1);
+      const others = cbox && cbox.card.el === card.el ? [cbox] : [];
+      // at dusk the child stands on the rack's side, next to its free slot
+      if (P.scene === "home") spot = spotsFor(card.l, box.x + box.w, [box, ...others.filter((b) => b.x + b.w <= box.x)], 1);
+      if (!spot) spot = spotsFor(card.l, card.r, [box, ...others], two ? 2 : 1);
       if (spot) leg = { c: card, x0: card.l, x1: card.r, y: card.top - (card.cap ? 2 : 0) };
     }
   }
+  const E = leg ? null : edgeLayout(P, two ? 2 : 1);
   if (!leg) { // the bottom edge of the screen, beside the door
-    const mid = Math.min(innerWidth - 150, Math.max(200, innerWidth * 0.45));
     leg = { c: null, x0: 0, x1: innerWidth, y: innerHeight - 2 };
-    spot = { from: mid + 60, d: -1, xs: two ? [mid, mid + APART] : [mid] };
+    spot = E.spot;
   }
   await castPass(run, { legs: leg.c ? [leg] : null, cards, speed: P.speed }, async (C) => {
     const $ = async (p) => { if ((await p) === false) throw STOP; };
-    const rack = !door ? edgeScenery(C, run, P, st) : null;
+    const edge = !door ? edgeScenery(C, P, st, E.kinds) : null;
     const setRack = (sticks) => {
-      if (rack) sticks.forEach((s, i) => { if (rack[i]) setFrame(rack[i], S.stick, stickFrame(s, P.wind)); });
+      if (edge) sticks.forEach((s, i) => { if (s && edge.rack[i]) setFrame(edge.rack[i], S.stick, stickFrame(s, P.wind)); else if (s) edge.rack[i] = edge.slot(i, s); });
       else propSet(run, door, { sticks }, false);
     };
+    // the foot of rack slot i on the stage (none for a door on a card away from the figure)
+    const slotAt = (i) => (edge ? { x: edge.dr.x - edge.dr.w / 2 + STICK_AT[i] + 2 + S.stick.w / 2, y: leg.y } : leg.c ? { x: box.x + slotX(i) + S.stick.w / 2, y: leg.y } : null);
+    // the figures fade, and with them the door and the cones along the bottom edge
+    const leave = (...as) => $(Promise.all([...as, ...(edge ? edge.shown : [])].map((a) => fade(C, a))).then((r) => r.every(Boolean)));
     const enter = async (a, x) => {
       // along the bottom edge nobody falls through the screen: it fades in there
       if (leg.c) await $(C.drop(a, leg, spot.from, spot.d));
@@ -355,7 +391,7 @@ async function visit(run, ctx, P, look) {
       }
       await $(wave(a, 2000));
       await $(C.hold([[a, 6]], made ? 6000 : 2500));
-      await $(fade(C, a));
+      await leave(a);
     } else if (P.scene === "topping") {
       const made = st.topping;
       const kids = spot.xs.map((x, i) => holder(C, look, P, `kid${i}`, i ? "kid" : LEADER.name, made ? "topped" : "wound"));
@@ -367,7 +403,7 @@ async function visit(run, ctx, P, look) {
       // a few steps to try it, back from the door and to it again, together
       for (const dx of [-spot.d * 14, 0]) await $(Promise.all(kids.map((a, i) => C.walk(a, leg, spot.xs[i] + dx, 30))).then((r) => r.every(Boolean)));
       await $(C.hold(kids.map((a) => [a, [7, 6], spot.d]), made ? 6000 : 3500, 420));
-      await $(Promise.all(kids.map((a) => fade(C, a))).then((r) => r.every(Boolean)));
+      await leave(...kids);
     } else if (P.scene === "home") {
       const stood = st.stood;
       const a = holder(C, look, P, "kid1", LEADER.name, stood ? null : "bitten");
@@ -375,13 +411,16 @@ async function visit(run, ctx, P, look) {
       if (!stood) {
         await $(C.hold([[a, 6]], 1500));
         await $(work(a, 1300));
+        // the stick goes from the hand down into the slot beside the child
+        const from = onActor(a, [HAND.stick[0] + S.stick.w / 2, HAND.stick[1] + S.stick.h]), to = slotAt(HOME_SLOT);
         a.stick.remove();
-        setRack(["bitten", "bitten"]);
+        if (to) await $(C.toss(S.stick, stickFrame("bitten", P.wind), from, to, 6, 450));
+        setRack(rackOf("home", { stood: true }));
         diaryMark(D, "stood");
         await $(wave(a, 2600));
       }
       for (let i = 0; i < (stood ? 3 : 1); i++) { bite(a); await $(C.hold([[a, 6]], 1200)); unbite(a); await $(C.hold([[a, 6]], 900)); }
-      await $(fade(C, a));
+      await leave(a);
     } else {
       const a = holder(C, look, P, "kid2", LEADER.name, null);
       await enter(a, spot.xs[0]);
@@ -391,7 +430,7 @@ async function visit(run, ctx, P, look) {
       await $(C.hold([[a, 6]], 2000));
       await $(wave(a, 2600));
       await $(C.hold([[a, 6]], 2500));
-      await $(fade(C, a));
+      await leave(a);
     }
   });
 }
@@ -440,11 +479,13 @@ async function parade(run, ctx, P, look) {
     const $ = async (p) => { if ((await p) === false) throw STOP; };
     const road = legs || [edgeLeg(side)], stage = road[k], d = legDir(stage), speed = P.speed;
     let kids = 0;
+    // data-sprite: the picture each walker is drawn from (the browser tests read it)
     const M = line.map((s, i) => {
-      let a;
-      if (s.kind === "kid") { a = holder(C, look, P, `kid${kids % 3}`, i ? "kid" : LEADER.name, "topped"); kids++; }
+      let a, key = s.kind;
+      if (s.kind === "kid") { key = `kid${kids % 3}`; a = holder(C, look, P, key, i ? "kid" : LEADER.name, "topped"); kids++; }
       else if (s.kind === "winter" || s.kind === "summer") {
-        a = C.actor(S[P.wet ? `${s.kind}Wet` : s.kind], s.kind, { n: 2, cycle: 520, speed });
+        key = P.wet ? `${s.kind}Wet` : s.kind;
+        a = C.actor(S[key], s.kind, { n: 2, cycle: 520, speed });
         if (P.snow) C.wear(a, S[`${s.kind}Snow`], "snow");
         // walking is frames 1–2
         a.still = null;
@@ -453,6 +494,7 @@ async function parade(run, ctx, P, look) {
         a = C.actor(S[s.kind], i ? s.kind : LEADER.name, { n: 4, speed });
         LOOKS.dress(run, a.el, look, { strips: { snow: S.grownSnow, shades: S.grownShades }, glow: 64, mouth: [5, 10] });
       }
+      a.el.dataset.sprite = key;
       return { ...s, a };
     });
     const by = (kind) => M.find((m) => m.kind === kind);
@@ -525,6 +567,7 @@ async function parade(run, ctx, P, look) {
         bite(to);
       }
       await $(C.hold([...kidM.map((m) => [m.a, [7, 6]]), [summer.a, [CF.fore, CF.stand]]], 1600, 400));
+      if (drum && kidM.length) unbite(kidM[0].a); // eaten
       // Winter is off the card before the others move on, so nobody meets it;
       // its walk along the bottom edge goes on while they walk off
       await $(gone.off);
@@ -556,5 +599,5 @@ defineSeason({
   play,
   art: ART,
   selftest: { part: "day", actor: { name: "the leading figure", select: '[data-sf-actor="sommertag"]' } },
-  internals: { ART, STICK, STATE, WINTER, SUMMER, CHILD, sprites, sceneOf, plan, contest, lineOf, rosterFor, spotsFor, rackOf, coneKinds, HW, APART, EDGE, STAGE_MIN },
+  internals: { ART, STICK, STATE, WINTER, SUMMER, CHILD, SZ_PAL, SZ_WET, sprites, sceneOf, plan, contest, lineOf, rosterFor, spotsFor, rackOf, coneKinds, HAND, HW, APART, EDGE, STAGE_MIN, DOOR_W, STICK_AT, HOME_SLOT },
 });

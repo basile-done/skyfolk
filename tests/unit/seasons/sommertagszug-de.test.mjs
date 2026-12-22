@@ -38,6 +38,14 @@ describe("the story", () => {
     assert.deepEqual([of("night", true), of("dawn"), of("morning"), of("afternoon"), of("dusk"), of("night", false)],
       ["pretzel", "winding", "topping", "parade", "home", "doorstep"]);
   });
+  test("rain and storm: the cones are drawn darker", () => {
+    for (const family of ["rain", "storm"]) assert.equal(I.plan(ctx({ family })).wet, true, family);
+    for (const family of ["clear", "cloudy", "snow", "fog"]) assert.equal(I.plan(ctx({ family })).wet, false, family);
+    assert.equal(I.ART.winterWet.pal, I.SZ_WET);
+    assert.equal(I.ART.summerWet.pal, I.SZ_WET);
+    const lum = (hex) => [1, 3, 5].reduce((s, i) => s + parseInt(hex.slice(i, i + 2), 16), 0);
+    for (const k of ["S", "T", "H", "E", "F", "L"]) assert.ok(lum(I.SZ_WET[k]) < lum(I.SZ_PAL[k]), k);
+  });
   test("a cold, snowy or wet day: Winter holds out for three bouts and pushes back", () => {
     for (const w of [{ family: "rain" }, { family: "storm" }, { family: "snow" }, { band: "cold" }, { band: "freezing" }, { family: "clear", band: "freezing" }]) {
       const p = I.plan(ctx(w));
@@ -64,9 +72,11 @@ describe("the story", () => {
   test("the sticks only go forward: one pretzel by night, then more, then bitten, then eaten", () => {
     const n = (scene, st = {}) => I.rackOf(scene, st).filter((k) => k === "topped").length;
     assert.ok(n("pretzel") === 1 && n("winding") >= n("pretzel") && n("topping") > n("winding"));
-    assert.deepEqual(I.rackOf("home", {}), ["bitten"]);
-    assert.deepEqual(I.rackOf("home", { stood: true }), ["bitten", "bitten"]);
-    assert.ok(I.rackOf("doorstep", {}).every((k) => k === "eaten" || k === "halfP"));
+    assert.deepEqual(I.rackOf("home", {}), [null, "bitten"]);
+    assert.deepEqual(I.rackOf("home", { stood: true }), [null, "bitten", "bitten"], "the child's stick goes in the outermost slot");
+    assert.equal(I.rackOf("home", { stood: true })[I.HOME_SLOT], "bitten");
+    assert.ok(I.rackOf("doorstep", {}).every((k) => k === null || k === "eaten" || k === "halfP"));
+    assert.equal(I.rackOf("doorstep", {}).filter(Boolean).length, I.rackOf("home", { stood: true }).filter(Boolean).length, "the evening has the sticks dusk left");
   });
 });
 
@@ -99,7 +109,7 @@ describe("places beside the door and the cones", () => {
     if (s.xs.length > 1) assert.ok(Math.abs(s.xs[0] - s.xs[1]) >= I.APART);
     return s;
   };
-  const door = 122;
+  const door = I.DOOR_W;
   test("door at the left end: figures on the right, walking left", () => {
     const s = check(0, 400, [{ x: 4, w: door }], 2);
     assert.equal(s.d, -1);
@@ -128,6 +138,16 @@ describe("the pictures", () => {
     assert.equal(I.STICK.length, 7 * 4);
     const pretzel = (state) => I.STICK[I.STATE[state] * 4 + 1].slice(0, 8).join("").includes("P");
     assert.deepEqual(["bare", "half", "wound", "topped", "bitten", "eaten", "halfP"].map(pretzel), [false, false, false, true, true, false, true]);
+  });
+  test("the ribbons of a held stick stay clear of the holder's head, in every wind", () => {
+    const head = Math.max(...I.CHILD[6].slice(0, 6).map((r) => Math.max(r.lastIndexOf("h"), r.lastIndexOf("s"), r.lastIndexOf("k"))));
+    const headRight = 2 + 2 * (head + 1); // px in the figure's box (2 px a pixel, a 2 px outline)
+    for (let w = 0; w < 4; w++) {
+      const f = I.STICK[I.STATE.topped * 4 + w];
+      const cols = f.flatMap((r) => [...r].map((c, x) => (c === "C" || c === "v" ? x : -1)).filter((x) => x >= 0));
+      assert.ok(cols.length > 0, `wind ${w}: ribbons`);
+      for (const x of cols) assert.ok(I.HAND.stick[0] + 2 + 2 * x >= headRight + 2, `wind ${w}: column ${x} over the face`);
+    }
   });
   test("the cones have no face: straw and green only, and feet only when they walk", () => {
     assert.ok(!/[sk]/.test(I.WINTER.map((f) => f.slice(0, -2).join("")).join("")));
