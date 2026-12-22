@@ -1,0 +1,36 @@
+{
+  "id": "saint-jean-fr",
+  "summary": "On the evening of 23 June, the eve of Saint John's Day, villages across France light a bonfire at nightfall. People gather, sing, dance round it in a ring and jump over it once it has burned low. On the morning of the 24th herbs are picked in the dew, and ashes or embers are gathered to protect house and field.",
+  "days": [
+    { "match": { "part": "lead" }, "title": "22 June: wood for the pile", "phases": { "all": "gather", "small": "watch", "night": "watch" } },
+    { "match": { "part": "day", "day": 0 }, "title": "23 June: the fire", "phases": { "small": "stands", "dawn": "crown", "morning": "crown", "afternoon": "crown", "dusk": "light", "night": "dance" } },
+    { "match": { "part": "day", "day": 1 }, "title": "24 June: herbs and ashes", "phases": { "small": "embers", "dawn": "herbs", "morning": "ashes", "afternoon": "door", "dusk": "door", "night": "door" } }
+  ],
+  "scenes": {
+    "gather": "Villagers bring bundles of sticks to a card and toss them on a pile that grows. In the days before the fire the pyre is built, and in places each person brings a bundle, so that everyone has a part in the common fire. The story's villager is the young woman in the coral dress and straw hat.",
+    "watch": "The villager looks over the half-built pile by her lantern. The wood is gathered in the days before the fire; this quiet visit is the show's own.",
+    "stands": "The pile stands finished on the green and the villager passes it with her lantern. This quiet hour before the day is the show's own.",
+    "crown": "The last bundle is tossed onto the top of the pile and the neighbours raise their arms. The pyre is built of bundles of many kinds of wood, such as twigs, vine shoots and broom. Saving one bundle for the top is the show's own.",
+    "light": "At nightfall the villager lights the foot of the pile with a long spill, steps back, and the flames rise. The fire is lit as night falls on 23 June; it was held to purify and to protect the crops. Who lights it here is the show's own choice.",
+    "dance": "A ring of dancers, hand in hand, circles the fire and sings. When the fire has burned low, the villager and her partner take a run and jump the embers. People dance round the fire and jump it, which was said to cleanse and protect; it is also said that lovers who jump stay in love all year.",
+    "embers": "After midnight the fire is a bed of low embers, and the villager and her partner jump it once more. Jumping the fire once it is low belongs to the evening; this late jump is the show's own.",
+    "herbs": "At dawn the villager picks herbs still wet with dew, ties them in a bunch and holds it up. On the morning of the 24th herbs are picked in the dew, before the sun is up, when they are thought to be at their strongest. The grey ring of last night's fire lies behind.",
+    "ashes": "In the morning the villager gathers cold ash from the ring and scatters it on the garden. Ashes or embers are collected to protect home and garden, and the cold ash is said to guard fields against lightning and fire.",
+    "door": "The villager hangs the bunch of herbs at a door, with the grey ring of the fire still on the green. Herbs gathered that morning are kept in the house; in Roussillon, by one account, until the next year. No second fire is lit: the door scene is the show's own."
+  },
+  "weather": {
+    "clear": "On a fair dawn there is still dew on the grass for the herbs.",
+    "rain": "In rain the dancers wear hoods, the pile is kept under canvas at dusk and lit late, and it burns low under a canvas roof. These are the show's own.",
+    "storm": "In a storm the ring hurries in hoods. On the morning of the 24th the ash is scattered under the dark sky: it is said to guard against lightning.",
+    "snow": "In snow, white settles on hats and heads and on the pile. This is the show's own.",
+    "fog": "In fog the fire's glow spreads wider.",
+    "hot": "In the heat the fire is smaller and the dancers go round more slowly.",
+    "freezing": "In hard cold the dancers' breath shows."
+  },
+  "sources": [
+    { "publisher": "Wikipédia", "title": "Fête de la Saint-Jean", "url": "https://fr.wikipedia.org/wiki/F%C3%AAte_de_la_Saint-Jean" },
+    { "publisher": "UNESCO", "title": "Les fêtes du feu du solstice d'été dans les Pyrénées", "url": "https://ich.unesco.org/fr/RL/fetes-du-feu-du-solstice-d-ete-dans-les-pyrenees-01073" },
+    { "publisher": "Musée Casa Pairal, Ville de Perpignan", "title": "Les feux de la Saint-Jean", "url": "https://mairie-perpignan.fr/sites/default/files/documents/les-feux-de-la-saint-jean-musee-casa-pairal.pdf" },
+    { "publisher": "Aleteia", "title": "Lumière sur les feux de la Saint Jean", "url": "https://fr.aleteia.org/2017/06/20/lumiere-sur-les-feux-de-la-saint-jean/" }
+  ]
+}
