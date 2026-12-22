@@ -411,12 +411,12 @@ function archOn(run, st, P, F, from) {
 }
 
 // ---- the figures
-const UMBRELLA_AT = [4, -12];
+const UMBRELLA_AT = [12, -12], KID_UMBRELLA_AT = [8, -12]; // the shaft in the hand, not across the face
 function figure(G, key, name, o = {}) {
   const { C, run, look } = G, S = sprites();
   const a = C.actor(S[key], name, {
     speed: (o.speed || 80) * G.P.haste, cycle: o.cycle || 460,
-    dress: (el) => LOOKS.dress(run, el, look, { umbrella: o.dry ? null : UMBRELLA_AT, strips: { snow: S[`${key}Snow`], shades: S[`${key}Shades`] }, glow: 70, mouth: o.kid ? [5, 16] : [6, 14] }),
+    dress: (el) => LOOKS.dress(run, el, look, { umbrella: o.dry ? null : o.kid ? KID_UMBRELLA_AT : UMBRELLA_AT, strips: { snow: S[`${key}Snow`], shades: S[`${key}Shades`] }, glow: 70, mouth: o.kid ? [5, 16] : [6, 14] }),
   });
   a.el.style.opacity = 0; // unseen until it comes in
   return a;
