@@ -1,6 +1,8 @@
 // Patriots' Day: the third Monday of April with one lead-up day, the scene by
-// part and sun (sceneOf), what the weather changes, and the rules the art
-// keeps (no weapon, no flag, the figures in long coats all alike).
+// part and sun (sceneOf), what the weather changes, the way past a decoration
+// (wayPast), and what the art can be held to: the figures in long coats all
+// alike, bare-headed and in neutral darks, the fife close to the face, no
+// numbers on the runners.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
@@ -93,12 +95,13 @@ describe("the art", () => {
   test("the crowd on the green: neighbours, then four figures in long coats at the far end, two looking each way, all the same sprite", () => {
     assert.ok(I.CROWD.length >= 6);
     assert.ok(Math.max(...I.CROWD.map((p) => p[1])) < Math.min(...I.FAR.map((p) => p[1])));
-    assert.deepEqual([...new Set(I.FAR.map((p) => p[0]))], ["coat"], "the two sides are not told apart");
-    assert.deepEqual(I.FAR.map((p) => p[3]), [false, false, true, true]);
+    const side = (flip) => I.FAR.filter((p) => p[2] === flip).map((p) => p[0]).sort();
+    assert.equal(side(true).length, 2);
+    assert.deepEqual(side(true), side(false), "the same coats on both sides: they are not told apart");
     assert.ok(I.FAR.every((p) => p[1] + 24 <= I.CROWD_W));
   });
   test("the sizes of the sprites: walkers 10 × 18, the players, the rider, the runners, the lanterns side by side", () => {
-    for (const f of [...I.FOLK.flat(), ...I.COAT]) assert.deepEqual([f.length, f[0].length], [18, 10]);
+    for (const f of [...I.FOLK.flat(), ...I.COATS.flat()]) assert.deepEqual([f.length, f[0].length], [18, 10]);
     for (const f of I.KID) assert.equal(f.length, 14);
     assert.equal(I.FIFER.length, 8);
     assert.equal(I.DRUMMER.length, 8);
@@ -107,8 +110,26 @@ describe("the art", () => {
     assert.equal(I.LANTERN[0].length, 6);
     assert.equal(I.CHURCH.length, 2);
   });
-  test("the riders' call: only its two frames carry the yellow call marks", () => {
-    I.RIDER.forEach((f, i) => assert.equal(f.join("").includes("y"), i === 5 || i === 6, `frame ${i}`));
+  test("the figures in long coats: one silhouette, bare heads without a peak, neutral darks", () => {
+    const shape = (f) => f.map((r) => r.replace(/[^.]/g, "#")).join("\n");
+    for (const c of I.COATS) c.forEach((f, i) => {
+      assert.equal(shape(f), shape(I.COATS[0][i]));
+      for (const r of f.slice(0, 4)) assert.ok(r.replace(/\.+$/, "").length <= 7, `nothing sticks out over the face: ${r}`);
+    });
+    for (const t of I.TONES) for (const k of [t.coat, t.shade]) {
+      const rgb = [1, 3, 5].map((i) => parseInt(I.PD_PAL[k].slice(i, i + 2), 16));
+      assert.ok(Math.max(...rgb) <= 0x60 && Math.max(...rgb) - Math.min(...rgb) <= 24, `${k}: ${I.PD_PAL[k]} is dark and no colour`);
+    }
+  });
+  test("the fife stays close to the face: nothing reaches more than three pixels ahead of it", () => {
+    for (const f of I.FIFER) for (const r of f.slice(0, 13)) assert.ok(r.replace(/\.+$/, "").length <= 9, r);
+  });
+  test("the rider's call: a hand above the shoulder in its two frames only, the strokes clear of the horse", () => {
+    I.RIDER.forEach((f, i) => assert.equal(/s/.test(f[1].slice(0, 11)), i === 5 || i === 6, `frame ${i}`));
+    // the call's box on the rider's sprite (2 px a pixel, both outlined): its strokes over the horse's ears
+    const lowest = I.CALL.map((f) => f.findLastIndex((r) => r.includes("y")));
+    const ears = I.RIDER[5].findIndex((r) => /[^.]/.test(r.slice(22)));
+    for (const y of lowest) assert.ok(I.CALL_AT[1] + (y + 2) * 2 <= (ears + 1) * 2, `${y}, ${ears}`);
   });
   test("the runners carry no number: the singlet is one plain colour on every one", () => {
     for (const r of I.RUNNERS) for (const f of r) {
@@ -116,10 +137,69 @@ describe("the art", () => {
       assert.equal(new Set(singlet).size, 1, singlet);
     }
   });
+  test("snow lies on every walker's and runner's head, inside the outline", () => {
+    const names = Object.keys(I.ART).filter((k) => /^(folk|coat|bearer|kid|look|watch|runner|fifer|drummer|rider)\d?$/.test(k));
+    assert.ok(names.length >= 22, names.join());
+    for (const n of names) I.ART[`${n}Snow`].frames.forEach((g, i) => {
+      assert.ok(g.join("").includes("n"), `${n} ${i}`);
+      g.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "n") assert.notEqual((I.ART[n].frames[i][y - 1] || "")[x - 1] || ".", ".", `${n} ${i}: on the figure`); }));
+    });
+  });
   test("the church carries its plain cross", () => {
     const top = I.CHURCH[0].slice(0, 3);
     assert.ok(top.every((r) => r[8] === "l"));
     assert.equal(top[1].slice(7, 10), "lll");
+  });
+});
+
+describe("who stands on the green", () => {
+  const at = (o) => ctx({ phase: "dawn", ...o }), small = ctx({ phase: "night", rising: true });
+  test("breath comes from the people drawn, at each one's mouth, in the small hours too", () => {
+    for (const c of [at({}), small]) {
+      const folk = I.onGreen(c), mouths = I.mouthsOf(c);
+      assert.equal(mouths.length, folk.length);
+      mouths.forEach(([x, y], i) => {
+        const [name, left] = folk[i], top = I.CROWD_H - 4 - (name === "kid" ? 31 : 40);
+        assert.ok(x > left && x < left + 24 && y >= top + 10 && y <= top + 16, `${name}: ${[x, y]}`);
+      });
+    }
+    assert.equal(I.onGreen(small).filter((p) => p[3] === "crowd").length, 4);
+  });
+  test("in the rain everyone is under an umbrella", () => {
+    for (const c of [at({}), small]) {
+      const folk = I.onGreen(c), tops = I.shelter(folk.map((p) => p[1]));
+      for (const [name, x] of folk) assert.ok(tops.some((u) => Math.abs(u + 18 - (x + 12)) <= 10), name);
+    }
+  });
+  test("the sun has a stretch of the green to itself", () => {
+    const { x, w } = I.SUN_BOX, mid = x + w / 2;
+    for (const [name, left] of [...I.CROWD, ...I.FAR]) assert.ok(left + 20 <= mid - 16 || left + 4 >= mid + 16, `${name} at ${left}`);
+  });
+});
+
+describe("the way past a decoration's card", () => {
+  const card = (l, top, width = 384, room = 200) => ({ el: `${l},${top}`, l, r: l + width, left: l, top, width, room });
+  const col = [card(32, 560), card(448, 560), card(864, 560)], o = { vw: 1280, vh: 800 };
+  const xs = (w) => w.legs.map((L) => [L.x0, L.x1]);
+  test("all of the card, whole cards before and after it, to the screen's edge, both ways", () => {
+    const go = I.wayPast(col, col[0], 1, { ...o, before: 3, after: 3 });
+    assert.equal(go.k, 0);
+    assert.deepEqual(xs(go), [[58, 390], [474, 806], [890, 1222]]);
+    const back = I.wayPast(col, col[0], -1, { ...o, before: 3, after: 3 });
+    assert.equal(back.k, 2);
+    assert.deepEqual(xs(back), [[1222, 890], [806, 474], [390, 58]]);
+  });
+  test("a walk cut short after it; a card without room above or out of reach is left out", () => {
+    assert.deepEqual(xs(I.wayPast(col, col[0], 1, { ...o, after: 1, walk: 100 })), [[58, 390], [474, 574]]);
+    assert.deepEqual(xs(I.wayPast([col[0], card(448, 560, 384, 40)], col[0], 1, { ...o, after: 2 })), [[58, 390]]);
+    assert.deepEqual(xs(I.wayPast([col[0], card(448, 100)], col[0], 1, { ...o, after: 2 })), [[58, 390]]);
+  });
+  test("visitors come up on the side with more room and stop beside the thing, never on it", () => {
+    const box = { x: 306, w: 100, card: { l: 32, r: 416 } }, other = { x: 42, w: 96, card: { l: 32, r: 416 } };
+    assert.equal(I.roomySide(box), 1);
+    assert.equal(I.beside(box, 1, 14), 292);
+    assert.equal(I.roomySide(other), -1);
+    assert.equal(I.beside(other, -1, 14), 152);
   });
 });
 

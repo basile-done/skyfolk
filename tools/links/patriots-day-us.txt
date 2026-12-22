@@ -13,3 +13,7 @@ Monday afternoon, rain: the runners splash, umbrellas | patriots-day-us:day,rain
 Monday afternoon, heat: more cups | patriots-day-us:day,sunny,afternoon,hot,31
 Monday dusk: the lantern walk to the old bridge | patriots-day-us:day,sunny,dusk,cool,8
 Monday night, fog: the lantern walk, wider glows | patriots-day-us:day,fog,night,rising:0,cool,6
+Monday night, rain: the lantern walk, umbrella and lantern apart | patriots-day-us:day,rainy,night,rising:0,cool,7
+Monday night, windy: the lanterns swing in the hand | patriots-day-us:day,windy,night,rising:0,cool,7
+Monday afternoon, storm: the runners hurry, umbrellas | patriots-day-us:day,lightning-rainy,afternoon,cool,9
+Monday afternoon, snow: snow on the runners and the onlookers | patriots-day-us:day,snowy,afternoon,freezing,-2
