@@ -244,6 +244,7 @@ function doorDecor(run, card, lamp) {
 const dropDoor = (run) => { const d = run.hd.door; if (d && !d.dead) DECOR.remove(d, true); run.hd.door = null; };
 
 // ---- the scenes
+const DANCER = { name: "deerman" }; // the actor the self-test looks for
 async function play(run, ctx) {
   const S = sprites(), look = LOOKS.of(ctx), D = diaryOf(run, "hdDate"), p = plan(ctx, D.st), what = p.opener || p.scene;
   run.hd = run.hd || { pass: 0 };
@@ -271,8 +272,8 @@ async function play(run, ctx) {
       a.strips = a.el.querySelectorAll("img.st");
       return a;
     };
-    const horns = (suit) => make("deerman", (p.windy ? "lean" : "horns") + suit, "horns");
-    const plain = (suit) => make("deerman", "plain" + suit, "plain");
+    const horns = (suit) => make(DANCER.name, (p.windy ? "lean" : "horns") + suit, "horns");
+    const plain = (suit) => make(DANCER.name, "plain" + suit, "plain");
     const melodeon = () => make("melodeon", "melodeon", "melodeon", { shades: "melodeonShades" });
     const boy = () => make("triangle", "boy", "boy", { shades: "boyShades" });
     const horse = () => make("hobbyhorse", p.windy ? "horseWind" : "horse", "horse");
@@ -425,7 +426,7 @@ async function play(run, ctx) {
     const at = C.tied ? doorAt(tall()) : null, g = at ? at.g : G, out = at ? at.dir : side, face = -out;
 
     if (what === "wait") {
-      const a = make("deerman", "lantern", "lantern");
+      const a = make(DANCER.name, "lantern", "lantern");
       a.el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(34, a.w - 6, 22, { opacity: 0.85, attrs: "data-lantern" }));
       const x = at ? beside(at, a.w / 2) : (l + r) / 2;
       const x0 = Math.max(g.x0 + a.w / 2, Math.min(g.x1 - a.w / 2, x + out * 80));
