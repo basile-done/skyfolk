@@ -143,8 +143,9 @@ const VERSION = "0.3.2";
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
 // self-test file, its global and its panel ids, the show, helper, about and
 // calendar files' prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
-// "what's on today" card's element, picker entry and file, and the mark on
-// the editor's preview frame (framedPage).
+// "what's on today" card's element, picker entry and file, the ready-made
+// dashboard's type, element and entry (card/50-dashboard.js), and the mark
+// on the editor's preview frame (framedPage).
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -154,7 +155,8 @@ const VERSION = "0.3.2";
 // What stays shared on purpose: the sf_* address switches (each build acts
 // only on its own cards), the data-sf-perch marker that dashboards put on
 // elements (read-only), Home Assistant's CSS variables on <html> (see
-// SkyfolkCard._remove) and window.customCards (one entry each).
+// SkyfolkCard._remove) window.customCards and
+// window.customStrategies (one entry each per card and dashboard).
 const CHANNEL = "release";
 const BUILD_STAMP = "";
 const CHANNELS = {
@@ -169,6 +171,8 @@ const CHANNELS = {
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
     todayTag: "skyfolk-today-card", todayEditorTag: "skyfolk-today-card-editor", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
     todayDescription: "Tap it to read what the Skyfolk card plays on the dashboard today, phase by phase.",
+    dashboard: "skyfolk", dashboardTag: "ll-strategy-dashboard-skyfolk",
+    dashboardDescription: "Your rooms under a living weather sky, with the shows around holidays. Kept up to date with your home.",
     frame: "data-skyfolk-frame",
   },
   dev: {
@@ -182,6 +186,8 @@ const CHANNELS = {
     editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
     todayTag: "skyfolk-today-card-dev", todayEditorTag: "skyfolk-today-card-dev-editor", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
     todayDescription: "The dev build's \"what's on today\" card, for a test dashboard only.",
+    dashboard: "skyfolk-dev", dashboardTag: "ll-strategy-dashboard-skyfolk-dev",
+    dashboardDescription: "The dev build's ready-made dashboard, for testing only.",
     off: "Skyfolk (dev) is off: this view also has the release card",
     frame: "data-skyfolk-dev-frame",
   },
@@ -5871,6 +5877,9 @@ function sunOf(hass, id, at = Date.now()) {
   return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true, clock: !place };
 }
 
+// Is this card the live preview of a suggestion in the card picker?
+const inSuggestion = (card) => ancestors(card).some((n) => n.localName === "hui-suggestion-card");
+
 // Dev build: is a release card (`names`) in this card's view?
 function rivalOnView(card, names = NAMES.rivals) {
   if (!names.length) return false;
@@ -6113,6 +6122,14 @@ class SkyfolkCard extends HTMLElement {
   }
 
   connectedCallback() {
+    // Home Assistant's "By entity" picker shows the card it suggests live:
+    // there only the strip is drawn, no sky and no shows behind the dialog.
+    if (this._off === "picker") this._off = undefined;
+    if (inSuggestion(this)) {
+      this._connected = true;
+      this._off = "picker";
+      return;
+    }
     urlPreviewChanged(); // HA may have navigated to an address with a new sf_preview
     this._connected = true;
     if (NAMES.rivals.length) {
@@ -6441,6 +6458,8 @@ if (!framedPage() && !window.customCards.some((c) => c && c.type === NAMES.tag))
     description: NAMES.description,
     preview: false,
     documentationURL: "https://github.com/basile-done/skyfolk#configuration",
+    // Add card, "By entity": the card is offered for a weather entity.
+    getEntitySuggestion: (hass, id) => (String(id).startsWith("weather.") ? { config: { type: BACKGROUND_TYPES[0], entity: id } } : null),
   });
 }
 if (!framedPage()) console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);
@@ -6854,6 +6873,92 @@ const ABOUT = {
   },
 };
 
+// ==== card/50-dashboard.js ====
+// ---------------------------------------------------------------- the Skyfolk dashboard
+// A ready-made dashboard (docs/DECISIONS.md, "The Skyfolk dashboard"), listed
+// by Home Assistant under Add dashboard, "Community dashboards". Home
+// Assistant stores only its type and the settings; the views are worked out
+// here each time it opens (a dashboard strategy): the Skyfolk card and the
+// "what's on today" card on top, then a section of tiles per area. Nothing
+// is requested and nothing is saved: Home Assistant does both.
+
+// What gets a tile: the things of a home that somebody controls.
+const ROOM_DOMAINS = Object.freeze(["light", "switch", "climate", "cover", "fan", "media_player", "lock", "humidifier", "water_heater", "vacuum", "lawn_mower", "valve", "alarm_control_panel"]);
+
+// The rooms of the home → [{ name, badges, tiles }] in Home Assistant's own
+// order of areas; an area with nothing to show is left out. The entities in
+// no area come last, under `other`. Hidden, configuration and diagnostic
+// entities, and those without a state, get no tile.
+function dashboardRooms(hass, other = "Other") {
+  const h = hass || {}, states = h.states || {}, reg = h.entities || {}, devices = h.devices || {}, areas = h.areas || {};
+  const nameOf = (id) => String((states[id].attributes && states[id].attributes.friendly_name) || id);
+  const lang = (h.locale && h.locale.language) || undefined;
+  const by = new Map();
+  for (const id of Object.keys(states)) {
+    if (!ROOM_DOMAINS.includes(id.split(".")[0])) continue;
+    const e = reg[id] || {};
+    if (e.hidden || e.entity_category) continue;
+    const a = e.area_id || (devices[e.device_id] || {}).area_id, key = areas[a] ? a : null;
+    by.set(key, [...(by.get(key) || []), id]);
+  }
+  const tiles = (key) => (by.get(key) || []).sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang) || (a < b ? -1 : 1));
+  const out = [];
+  for (const [id, a] of Object.entries(areas)) {
+    const badges = [a.temperature_entity_id, a.humidity_entity_id].filter((x) => x && states[x]);
+    if (by.has(id) || badges.length) out.push({ name: a.name, badges, tiles: tiles(id) });
+  }
+  if (by.has(null)) out.push({ name: other, badges: [], tiles: tiles(null) });
+  return out;
+}
+
+// The dashboard's configuration for these settings (the Skyfolk card's own
+// options, next to the strategy's `type`). Without an `entity` none is
+// written: the card follows the first weather entity by id (weatherEntity),
+// as the editor says, and the same one each time this is worked out. No view title: Home Assistant shows the dashboard's name.
+function dashboardConfig(settings, hass) {
+  const { type, ...own } = isPlainMap(settings) ? settings : {};
+  const top = { type: "grid", column_span: 4, cards: [{ type: BACKGROUND_TYPES[0], ...own }, { type: TODAY_TYPE }] };
+  const other = hass && typeof hass.localize === "function" ? hass.localize("ui.panel.lovelace.strategy.entities.other") : "";
+  const rooms = dashboardRooms(hass, other || undefined).map((r) => ({
+    type: "grid",
+    cards: [
+      { type: "heading", heading: r.name, ...(r.badges.length ? { badges: r.badges.map((entity) => ({ type: "entity", entity })) } : {}) },
+      ...r.tiles.map((entity) => ({ type: "tile", entity })),
+    ],
+  }));
+  return { views: [{ path: "home", type: "sections", max_columns: 4, sections: [top, ...rooms] }] };
+}
+
+class SkyfolkDashboard extends HTMLElement {
+  static async generate(config, hass) {
+    return dashboardConfig(config, hass);
+  }
+
+  // Edit dashboard: the Skyfolk card's own editor. Its settings are kept
+  // next to the strategy's type, saved by Home Assistant's dialog.
+  static getConfigElement() {
+    return SkyfolkCard.getConfigElement();
+  }
+
+  static getCreateSuggestions() {
+    return { title: NAMES.title, icon: "mdi:weather-partly-cloudy" };
+  }
+}
+// Worked out again when one of these changes (a new device, a renamed area).
+SkyfolkDashboard.registryDependencies = Object.freeze(["entities", "devices", "areas"]);
+
+if (!customElements.get(NAMES.dashboardTag)) customElements.define(NAMES.dashboardTag, SkyfolkDashboard);
+window.customStrategies = window.customStrategies || [];
+if (!framedPage() && !window.customStrategies.some((s) => s && s.type === NAMES.dashboard)) {
+  window.customStrategies.push({
+    type: NAMES.dashboard,
+    strategyType: "dashboard",
+    name: NAMES.title,
+    description: NAMES.dashboardDescription,
+    documentationURL: "https://github.com/basile-done/skyfolk#a-ready-made-dashboard",
+  });
+}
+
 // ==== card/99-test-hook.js ====
 // ---------------------------------------------------------------- test hook
 // For the tests and the self-test only (HA never imports it). Not an API.
@@ -6873,6 +6978,7 @@ export const __test = Object.freeze({
   HALVES, holidayKind, parseGroup, groupsOf, followedGroups, groupHas, showsReadable, groupsText, showsCanonical, withShows, showsFollow, showsSet, showsClear, newIn, releaseOf, RELEASE_RE,
   EDITOR, editorUrl, editorKit, editorPreview, editorPicked, EDITOR_PICK, SkyfolkEditorShell,
   lazyModule, TODAY, todayKit, todaySource, SkyfolkTodayCard, SkyfolkTodayPointer, ownDialog,
+  ROOM_DOMAINS, dashboardRooms, dashboardConfig, SkyfolkDashboard, inSuggestion,
   ABOUT, aboutUrl,
   BACKGROUND_TYPES, TODAY_TYPE, HA_CARD_KEYS, viewCards, dashTarget, viewFromUrl, resetSettings, lovelaceOf, pageLovelace, dashReadOnly, VIEW_WALK,
   NO_PAINT, bgPaints, bgTextCovers, fullOpacity, viewHasBackground, bgCovers, viewBgRoot, viewBgEl, pageViewBackground, VIEW_BG, VIEW_COVER,

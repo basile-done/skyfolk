@@ -31,7 +31,8 @@ together in one release and are installed in one folder.
   4 hours of its weather entity's history, to know whether the ground is
   still wet. `puddles: false` turns this off.
 - It never saves the dashboard. The visual editor hands the card's settings
-  to Home Assistant's edit dialog, which writes them when you select Save.
+  to Home Assistant's edit dialog (the card's, or the ready-made
+  dashboard's), which writes them when you select Save.
 
 Anything that breaks one of these points is worth a report. Problems in Home
 Assistant itself belong to the Home Assistant project.

@@ -47,6 +47,9 @@ function sunOf(hass, id, at = Date.now()) {
   return { sun: { entity_id: id, state: a.elevation < 0 ? "below_horizon" : "above_horizon", attributes: a }, computed: true, clock: !place };
 }
 
+// Is this card the live preview of a suggestion in the card picker?
+const inSuggestion = (card) => ancestors(card).some((n) => n.localName === "hui-suggestion-card");
+
 // Dev build: is a release card (`names`) in this card's view?
 function rivalOnView(card, names = NAMES.rivals) {
   if (!names.length) return false;
@@ -289,6 +292,14 @@ class SkyfolkCard extends HTMLElement {
   }
 
   connectedCallback() {
+    // Home Assistant's "By entity" picker shows the card it suggests live:
+    // there only the strip is drawn, no sky and no shows behind the dialog.
+    if (this._off === "picker") this._off = undefined;
+    if (inSuggestion(this)) {
+      this._connected = true;
+      this._off = "picker";
+      return;
+    }
     urlPreviewChanged(); // HA may have navigated to an address with a new sf_preview
     this._connected = true;
     if (NAMES.rivals.length) {
@@ -617,6 +628,8 @@ if (!framedPage() && !window.customCards.some((c) => c && c.type === NAMES.tag))
     description: NAMES.description,
     preview: false,
     documentationURL: "https://github.com/basile-done/skyfolk#configuration",
+    // Add card, "By entity": the card is offered for a weather entity.
+    getEntitySuggestion: (hass, id) => (String(id).startsWith("weather.") ? { config: { type: BACKGROUND_TYPES[0], entity: id } } : null),
   });
 }
 if (!framedPage()) console.info(`${NAMES.banner} ${VERSION}${NAMES.stamp}`);

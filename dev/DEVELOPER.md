@@ -52,6 +52,9 @@ deterministic) writes the shipped files into `dist/`:
   its picker entry and the loader it shares with the editor
   (`lazyModule`), which fetches the file next to the card once per page when
   the card is first placed. The build warns above 32 KB.
+- The ready-made dashboard (`card/50-dashboard.js`, a Home Assistant
+  dashboard strategy, `docs/DECISIONS.md`, "The Skyfolk dashboard") has no
+  file of its own: Home Assistant looks for it as soon as the core loads.
 - `dist/skyfolk-about-<id>.js` for every `src/about/<id>.json`, a show's
   text for the today card's dialog (dev/SEASONS.md, "The about file";
   docs/DECISIONS.md, "About files"): a module stating the version and the
@@ -1124,7 +1127,8 @@ that build's prefix, so the other build's errors do not count.
 Shared on purpose: the `sf_*` address switches (each build acts only on its
 own cards, and the two never draw on one view, so `?sf_selftest=1` runs the
 self-test of whichever card is on the view); the `data-sf-perch` marker
-(only read); `window.customCards` (one entry each); Home Assistant's CSS
+(only read); `window.customCards` (one entry each) and `window.customStrategies`
+(one entry: the ready-made dashboard); Home Assistant's CSS
 variables on `<html>` (both set the same values; a build leaving the page
 does not remove them while the other build's sky layer is there).
 
