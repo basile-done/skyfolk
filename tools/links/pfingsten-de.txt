@@ -1,0 +1,19 @@
+Saturday, small hours: a lantern walk past the dark house | pfingsten-de:lead,clear-night,night,rising:1,9,2027-05-15
+Saturday, morning: the young birch carried home, she with ribbons | pfingsten-de:lead,sunny,morning,rising:1,16,2027-05-15
+Saturday, afternoon: ribbons tied on the standing birch | pfingsten-de:lead,partlycloudy,afternoon,rising:0,19,2027-05-15
+Saturday, night: the young man stands the birch by the door | pfingsten-de:lead,clear-night,night,rising:0,12,2027-05-15
+Sunday, dawn: she comes out of the door and finds her birch | pfingsten-de:day,sunny,dawn,rising:1,12,2027-05-16
+Sunday, morning: the garlanded ox led down the street | pfingsten-de:day,sunny,morning,rising:1,17,2027-05-16
+Sunday, afternoon: the ox, then the cloth on the grass | pfingsten-de:day,sunny,afternoon,rising:0,20,2027-05-16
+Sunday, dusk: a walk past the ribboned birches | pfingsten-de:day,clear-night,dusk,rising:0,16,2027-05-16
+Sunday, night: a lantern walk, the window lit | pfingsten-de:day,clear-night,night,rising:0,13,2027-05-16
+Monday, morning: the Pfingstl walks through the village | pfingsten-de:day:1,sunny,morning,rising:1,17,2027-05-17
+Monday, afternoon: the Pfingstl, then the cloth on the grass | pfingsten-de:day:1,partlycloudy,afternoon,rising:0,20,2027-05-17
+Sunday, rain: ribbons limp, umbrellas, shelter at the door | pfingsten-de:day,rainy,dusk,rising:0,11,puddles:2,2027-05-16
+Sunday, storm: ribbons streaming, hurrying to the door | pfingsten-de:day,lightning-rainy,dusk,rising:0,13,2027-05-16
+Saturday, windy: ribbons flying over the tying | pfingsten-de:lead,windy,afternoon,rising:0,15,2027-05-15
+Sunday, snow: caps, snow on birch, roof and heads; the ox walks on | pfingsten-de:day,snowy,morning,freezing,-2,rising:1,2027-05-16
+Sunday, late cold snap: the leaves limp, no cloth on the grass | pfingsten-de:day,sunny,afternoon,freezing,-3,rising:0,2027-05-16
+Sunday, heat: shades, resting in the birch's shade | pfingsten-de:day,sunny,dusk,hot,31,rising:0,2027-05-16
+Sunday, fog: a lamp by the door | pfingsten-de:day,fog,morning,rising:1,10,2027-05-16
+Monday, night: a quiet walk by the birches | pfingsten-de:day:1,clear-night,night,rising:0,13,2027-05-17
