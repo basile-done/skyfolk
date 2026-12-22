@@ -6,7 +6,7 @@ Dusk: the party arrives at the embers | festa-dos-rapazes-pt:day,cloudy,dusk,coo
 Evening: round the embers, the piper playing | festa-dos-rapazes-pt:day,clear-night,night,cool,5
 Snow: snow on the heads at the door | festa-dos-rapazes-pt:day,snowy,morning,freezing,-4
 Rain: umbrellas for the neighbours, limp rags | festa-dos-rapazes-pt:day,rainy,afternoon,cool,8
-Storm: the neighbour keeps to the doorway, the walled embers | festa-dos-rapazes-pt:day,lightning-rainy,night,mild,12
+Storm in the evening: the walled embers, no neighbours out | festa-dos-rapazes-pt:day,lightning-rainy,night,mild,12
 Wind: rags stream | festa-dos-rapazes-pt:day,windy,morning,cool,9
-Fog at dusk: lit lamps | festa-dos-rapazes-pt:day,fog,dusk,cool,6
+Fog at dusk: the embers in the fog | festa-dos-rapazes-pt:day,fog,dusk,cool,6
 Heat: a slower walk | festa-dos-rapazes-pt:day,sunny,afternoon,hot,34

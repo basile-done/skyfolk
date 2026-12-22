@@ -19,28 +19,35 @@ const install = (p) => p.evaluate(() => {
   window.__things = (id) => [...document.querySelectorAll(`[data-sf-decor="${id}"]`)].length ? T.decor(id) : [];
 });
 // Watch one scene for ms: every frame, no figure on a card top is over the
-// thing `id`, and no two figures stand on each other. → the faults, and how
-// many frames had a figure.
-const watch = (p, id, ms) => p.evaluate(async ([id, ms]) => {
+// thing (the decoration `id`'s boxes, or with no cards the thing along the
+// bottom of the screen, `prop`, and then over it in the air too), no two
+// figures stand on each other, and nobody on a neighbour's ground or in the
+// air over it comes within 42 px (centre to centre) of the neighbour. → the faults, and how many frames had a
+// figure.
+const watch = (p, id, ms, prop) => p.evaluate(async ([id, ms, prop]) => {
   const faults = [], t0 = performance.now();
   let frames = 0;
   while (performance.now() - t0 < ms) {
     await new Promise((r) => requestAnimationFrame(r));
-    const things = [...document.querySelectorAll(`[data-sf-decor="${id}"] .db`)].map((e) => __rect(e));
-    const who = ["careto", "vara", "gaiteiro", "vizinho"].flatMap((n) => __seen(n)).map((a) => __rect(a));
+    const things = prop ? [...document.querySelectorAll(`#skyfolk-show [data-fd-prop="${prop}"]`)].map((e) => __rect(e))
+      : [...document.querySelectorAll(`[data-sf-decor="${id}"] .db`)].map((e) => __rect(e));
+    const who = ["careto", "vara", "gaiteiro", "vizinho"].flatMap((n) => __seen(n).map((a) => ({ n, r: __rect(a) })));
     if (who.length) frames++;
-    for (const r of who) for (const t of things) {
-      // on the thing's card top (not in the air above it)
-      if (Math.abs(r.bottom - t.bottom) < 8 && Math.min(r.right, t.right) - Math.max(r.left, t.left) > 6) faults.push(["thing", Math.round(r.left), Math.round(t.left)]);
+    for (const { r } of who) for (const t of things) {
+      // on the thing's card top (not in the air above it); along the bottom of the screen not over it at all
+      if ((prop || Math.abs(r.bottom - t.bottom) < 8) && Math.min(r.right, t.right) - Math.max(r.left, t.left) > 0) faults.push(["thing", Math.round(r.left), Math.round(t.left)]);
     }
     for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) {
-      const a = who[i], b = who[j];
-      if (Math.abs(a.bottom - b.bottom) < 4 && Math.abs((a.left + a.right - b.left - b.right) / 2) < 24) faults.push(["pair", Math.round(a.left), Math.round(b.left)]);
+      const a = who[i].r, b = who[j].r, apart = Math.abs((a.left + a.right - b.left - b.right) / 2);
+      if (Math.abs(a.bottom - b.bottom) < 4 && apart < 24) faults.push(["pair", Math.round(a.left), Math.round(b.left)]);
+      // on the neighbour's ground, or in the air above it (a bound)
+      const [nb, o] = who[i].n === "vizinho" ? [a, b] : [b, a];
+      if ((who[i].n === "vizinho" || who[j].n === "vizinho") && o.bottom <= nb.bottom + 4 && o.bottom >= nb.bottom - 34 && apart < 42) faults.push(["neighbour", who[i].n, Math.round(a.left), who[j].n, Math.round(b.left)]);
     }
     if (faults.length > 3) break;
   }
   return { faults: faults.slice(0, 4), frames };
-}, [id, ms]);
+}, [id, ms, prop]);
 
 describe("Festa dos Rapazes", () => {
   h.test("morning: the house, the piper, the pole and the lads; a gift goes onto the pole; nobody on the house or on each other", async (p) => {
@@ -97,7 +104,7 @@ describe("Festa dos Rapazes", () => {
       const f = __rect(document.querySelector('[data-sf-decor="lume"] .db'));
       return Math.min(...["careto", "vara", "gaiteiro", "vizinho"].flatMap((n) => __seen(n)).map((a) => __rect(a)).filter((r) => Math.abs(r.bottom - f.bottom) < 8).map((r) => Math.max(f.left - r.right, r.left - f.right)));
     });
-    assert.ok(gap >= 24, `${gap}`);
+    assert.ok(gap >= 32, `${gap}`);
     await until(p, () => __seen("careto").some((a) => __actorFrame(a) === 4), null, 30000);
   }, { mode: "window", cfg: cfg({ phase: "night", rising: false, condition: "clear-night" }), timeout: 90000 });
 
@@ -113,6 +120,18 @@ describe("Festa dos Rapazes", () => {
     await until(p, () => __seen("gaiteiro").length === 1 && __seen("careto").length > 0, null, 30000);
     assert.equal(await p.evaluate(() => T.decor("portas").length), 0);
   }, { mode: "window", cfg: cfg({ phase: "morning" }), query: { tiles: "0", stack: "0" }, timeout: 60000 });
+
+  h.test("no cards in the evening: along the bottom of the screen nobody walks or leaps over the embers or comes near a neighbour", async (p) => {
+    await install(p);
+    await until(p, () => !!document.querySelector('#skyfolk-show [data-fd-prop="fire"]'), null, 20000);
+    const seen = watch(p, "lume", 26000, "fire");
+    await until(p, () => __seen("vizinho").length === 2, null, 30000);
+    await until(p, () => __seen("careto").some((a) => __actorFrame(a) === 4), null, 30000);
+    const r = await seen;
+    assert.ok(r.frames > 0);
+    assert.deepEqual(r.faults, []);
+    assert.equal(await p.evaluate(() => T.decor("lume").length), 0);
+  }, { mode: "window", cfg: cfg({ phase: "night", rising: false, condition: "clear-night" }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
 
   h.test("a 390 px phone: the round on a card top, nobody on the house", async (p) => {
     await install(p);

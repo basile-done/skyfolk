@@ -24,8 +24,9 @@ const LEGS = {
 const BELL = [".kk.", "kzmk", "kmmk", "kMMk", "kkkk"];
 // Rows drawn onto a grid in place ("." clear).
 const put = (g, rows, dx, dy) => rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") px(g, x + dx, y + dy, ch); }));
-// o: bare (a plain face, the mask in the hand), up (an arm raised), v (rag
-// variant), blow (strips stream back), limp (wet rags hang close).
+// o: bare (a plain face, the mask in the hand), up (the near arm swung up
+// and forward, for a bound), high (the far arm straight up over the head),
+// v (rag variant), blow (strips stream back), limp (wet rags hang close).
 function caretoFrame(legs, o = {}) {
   const g = grid(18, 24), [P, H] = pen(g), v = o.v || 0;
   SHAG.forEach(([a, b], y) => {
@@ -52,15 +53,16 @@ function caretoFrame(legs, o = {}) {
   // the near arm and its glove
   if (o.up) { for (const [x, y] of [[12, 10], [13, 9], [14, 8], [15, 7], [15, 6]]) { P(x, y, patch(x, y, v + 1)); P(x - 1, y, patch(x, y + 2, v + 1)); } P(15, 5, "h"); P(14, 5, "h"); }
   else { for (let y = 10; y <= 13; y++) H(12, 13, y, patch(12, y, v + 2)); H(12, 13, 14, "h"); }
+  if (o.high) { column(g, 0, 1, 9, "h"); column(g, 3, 1, 2, "h"); for (let y = 2; y <= 10; y++) H(1, 2, y, "G"); H(1, 2, 0, "h"); H(1, 2, 1, "h"); }
   if (o.bare) put(g, ["mm.", "kmm", "mmmm", ".M.."], 12, 13);
   H(3, 12, 14, "h");
   put(g, BELL, 1, 15); put(g, BELL, 6, 16); put(g, BELL, 11, 15);
   return out(g);
 }
 const WALKS = ["r0", "r1", "r2", "r3"];
-// frames: 0–3 walk, 4 leap, 5 land, 6 stand, 7 arm up (FR_F)
+// frames: 0–3 walk, 4 leap, 5 land, 6 stand, 7 an arm straight up (FR_F)
 const FR_F = { leap: 4, stand: 6, up: 7, play: 8 };
-const careto = (o = {}) => [...WALKS.map((l) => caretoFrame(l, o)), caretoFrame("leap", { ...o, up: !o.bare }), caretoFrame("land", o), caretoFrame("stand", o), caretoFrame("stand", { ...o, up: true })];
+const careto = (o = {}) => [...WALKS.map((l) => caretoFrame(l, o)), caretoFrame("leap", { ...o, up: !o.bare }), caretoFrame("land", o), caretoFrame("stand", o), caretoFrame("stand", { ...o, high: true })];
 // The piper: a smooth dark coat and brimmed hat, a cream bag under the arm,
 // the long drone over the shoulder, the chanter down.
 function piperFrame(legs, finger = 0) {
@@ -122,7 +124,7 @@ function houseFrame(f) {
   else { column(g, 12, 14, 28, "v"); P(14, 21, "y"); }
   for (let y = 14; y <= 19; y++) H(2, 7, y, lit ? "y" : "q");
   H(2, 7, 16, "X"); column(g, 5, 14, 19, "X");
-  if (f === 4) put(g, [".aa.", "asss", "asks", ".DD."], 2, 16);
+  if (f === 4) put(g, [".aa.", "asss", "asks", ".DD."], 4, 16);
   H(20, 22, 13, "k"); P(21, 12, "k"); for (let y = 14; y <= 16; y++) H(20, 22, y, lit ? "y" : "Q"); H(20, 22, 17, "k");
   return out(g);
 }
@@ -181,7 +183,6 @@ function plan(ctx, st) {
     lit: scene === "dress" || scene === "setOut" || lampsLit(ctx),
     glow: wet ? 0.45 : scene === "gather" ? 0.65 : 0.95,
     wall: storm, steam: wet,
-    big: f === "fog",
   };
 }
 
@@ -203,7 +204,8 @@ function places(x, w, l, r, clear, pref = 1) {
   return list;
 }
 // The leap's way on the stage card: away from the thing, starting beyond
-// everyone standing on that side → { x0, dir, n, len }.
+// everyone standing on that side → { x0, dir, n, len, lift, room } (room:
+// px from x0 to that end of the card, less HALF).
 function leapWay(x, w, l, r, clear, used, want, pref = 1) {
   const way = (s) => {
     const out = used.filter((u) => u.s === s).reduce((m, u) => Math.max(m, u.k + 1), 0);
@@ -213,13 +215,21 @@ function leapWay(x, w, l, r, clear, used, want, pref = 1) {
   const a = way(pref), b = way(-pref), best = b.room > a.room ? b : a;
   if (best.room < 20) return null;
   const n = Math.max(1, Math.min(want.n, Math.floor(best.room / want.len)));
-  return { x0: best.x0, dir: best.dir, n, len: Math.min(want.len, best.room), lift: want.lift };
+  return { x0: best.x0, dir: best.dir, n, len: Math.min(want.len, best.room), lift: want.lift, room: best.room };
 }
 
 // ---- the decorations
 const roomy = (c) => c.width >= 240 && c.top < innerHeight * 0.92;
-// Cards with room for the whole group round the thing come first.
-const wideFirst = (cards) => { const wide = cards.filter((c) => roomy(c) && c.width >= 360); return wide.length ? wide : cards.filter(roomy); };
+// The card for the embers: one with a blank band above it first, a wide one
+// (room for the whole group) first within each; the card chosen is kept.
+function fireCard(cards, chosen) {
+  const ok = cards.filter(roomy), best = blankFirst([...ok.filter((c) => c.width >= 360), ...ok.filter((c) => c.width < 360)], DECOR.picking)[0];
+  return keepChoice(ok.filter((c) => chosen.has(c.el) || c === best), chosen, 1);
+}
+// The house's frame: the face at the window in the small hours, else lit or dark.
+const houseF = (P) => (P.scene === "dress" ? 4 : P.lit ? 1 : 0);
+// The embers' look, one key for a cross-fade: the glow's strength, the wall.
+const fireK = (P) => `${P.glow}/${P.wall ? 1 : 0}`;
 function houseDecor(run, P) {
   const S = sprites(), st = run.fd;
   if (!propLive(st.house)) {
@@ -229,9 +239,9 @@ function houseDecor(run, P) {
       draw: (box) => {
         const d = box.data;
         box.el.innerHTML = frameHtml(S.house, d.open === box.card.el ? 2 + (box.i % 2) : d.f);
-        if (d.lit) box.el.insertAdjacentHTML("beforeend", steadyGlowHtml(22, 43, 31, { opacity: 0.55 }));
+        if (d.f > 0) box.el.insertAdjacentHTML("beforeend", steadyGlowHtml(22, 43, 31, { opacity: 0.55 }));
       },
-      grow: fadeIn, leave: fadeOut, data: { f: P.lit ? 1 : 0, lit: P.lit, open: null },
+      grow: fadeIn, leave: fadeOut, data: { f: houseF(P), open: null },
     });
   }
   return st.house;
@@ -241,13 +251,13 @@ function fireDecor(run, P) {
   if (!propLive(st.fire)) {
     st.fire = run.decorate({
       id: "lume", zone: "top-right", w: S.bed.w, h: S.bed.h, inset: 8, sink: 2,
-      pick: (cards) => keepChoice(wideFirst(cards), st.cards, 1, roomy),
+      pick: (cards) => fireCard(cards, st.cards),
       draw: (box) => {
         const d = box.data;
         box.el.innerHTML = steadyGlowHtml(64, S.bed.w / 2, S.bed.h - 10, { opacity: d.glow, bg: "radial-gradient(circle, rgba(255,170,60,.85) 0, rgba(255,120,30,.45) 40%, rgba(90,30,10,.16) 62%, transparent 72%)" })
           + frameHtml(S.bed, d.wall ? 1 : 0);
       },
-      grow: fadeIn, leave: fadeOut, data: { glow: P.glow, wall: P.wall },
+      grow: fadeIn, leave: fadeOut, data: { glow: P.glow, wall: P.wall, k: fireK(P) },
     });
   }
   return st.fire;
@@ -272,6 +282,7 @@ function stageOf(run, P, d, i) {
   const S = sprites(), sp = P.stage === "fire" ? S.bed : S.house, y = innerHeight - 2;
   const x = Math.round(innerWidth * 0.06), prop = frameEl(sp, P.stage === "fire" ? (P.wall ? 1 : 0) : P.lit ? 1 : 0, x, y - sp.h, { attrs: `data-fd-prop="${P.stage}"` });
   run.stage.appendChild(prop);
+  run.fx(prop, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out" });
   return { tied: false, g: null, y, l: 0, r: innerWidth, x, w: sp.w, el: null, prop };
 }
 
@@ -329,23 +340,45 @@ async function goOut(X, list) {
 function clang(X, a) {
   rise(X.run, a.el, X.S.clang, a.d > 0 ? 14 : a.w - 14, 30, { up: 16, ms: 800, cls: "fd-clang", dx: -a.d * 8 });
 }
-// One lad's leaping run: drop in, long bounds with the bells, off the screen.
-async function bounds(X, a, g, way) {
-  const C = X.C;
-  // along the bottom of the screen he walks in from the side: nothing falls
-  // past the weather strip
-  if (X.at.tied) { if (!(await C.drop(a, g, way.x0, way.dir))) return false; }
-  else {
-    C.place(a, way.dir > 0 ? -40 : innerWidth + 40, g.y, way.dir);
-    if (!(await C.walk(a, null, way.x0))) return false;
-  }
-  for (let i = 1; i <= way.n; i++) {
-    if (!(await C.jump(a, way.x0 + way.dir * way.len * i, g.y, way.lift, FR_F.leap, 520))) return false;
-    C.land(a, g);
+// n long bounds of len px from x0 the way dir goes, the bells at each landing.
+async function hops(X, a, g, x0, dir, n, len, lift) {
+  for (let i = 1; i <= n; i++) {
+    if (!(await X.C.jump(a, x0 + dir * len * i, g.y, lift, FR_F.leap, 520))) return false;
+    X.C.land(a, g);
     clang(X, a);
-    if (!(await C.wait(140))) return false;
+    if (!(await X.C.wait(140))) return false;
   }
-  return X.at.tied ? C.exit(a, way.dir) : C.walk(a, null, way.dir > 0 ? innerWidth + 40 : -40);
+  return true;
+}
+// One lad's leaping run on a card: drop in, long bounds with the bells, off the screen.
+async function bounds(X, a, g, way) {
+  if (!(await X.C.drop(a, g, way.x0, way.dir))) return false;
+  if (!(await hops(X, a, g, way.x0, way.dir, way.n, way.len, way.lift))) return false;
+  return X.C.exit(a, way.dir);
+}
+// Along the bottom of the screen nothing falls past the weather strip, and
+// the way in never crosses the thing or whoever stands by it: the lads walk
+// in from the far end of the way, one behind another, and bound back
+// towards the group, the first up to the first free place at the most, each
+// next one a place further out; then out the way they came, the outermost
+// first.
+async function boundsIn(X, runners, way) {
+  const C = X.C, g = ground(X), d = way.dir, far = d > 0 ? innerWidth + 40 : -40;
+  const list = way.room - (runners.length - 1) * GAP < 20 ? runners.slice(0, 1) : runners;
+  const room = way.room - (list.length - 1) * GAP, len = Math.min(way.len, room), n = Math.max(1, Math.min(way.n, Math.floor(room / len)));
+  const ins = list.map((a, i) => (async () => {
+    if (!(await C.wait(i * 650))) return false;
+    const from = way.x0 + d * (way.room - (list.length - 1 - i) * GAP);
+    C.place(a, far, g.y, -d);
+    if (!(await C.walk(a, null, from))) return false;
+    if (!(await hops(X, a, g, from, -d, n, len, way.lift))) return false;
+    C.pose(a, FR_F.stand, -d);
+    return true;
+  })());
+  if (!(await Promise.all(ins)).every(Boolean)) return false;
+  const lag = (GAP / X.P.speed) * 1000 + 150;
+  const outs = list.map((a, i) => C.wait((list.length - 1 - i) * lag).then((ok) => ok && C.walk(a, null, far)));
+  return (await Promise.all(outs)).every(Boolean);
 }
 // The heart of the day: on a card with nothing on it when there is one, else
 // on the stage card, away from the thing and from whoever stands by it.
@@ -359,7 +392,8 @@ function leapOn(X, used, runners) {
     }
   }
   const way = leapWay(at.x, at.w, at.l, at.r, CLEAR[P.stage], used, P.leap, X.side);
-  return way ? run2(X, runners, ground(X), way) : X.C.wait(1);
+  if (!way) return X.C.wait(1);
+  return at.tied ? run2(X, runners, ground(X), way) : boundsIn(X, runners, way);
 }
 // The runners one behind another on the same way.
 async function run2(X, runners, g, way) {
@@ -379,7 +413,6 @@ const SCENE_PLAY = {
       await $(C.move(m.a.el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(3px)" }, { transform: "translateY(0)" }], 500));
       C.swap(m.a, X.S[`careto${i}${X.P.sheet}`]);
       await $(C.wait(700));
-      clang(X, m.a);
     }
     const last = spots[2] && { p: spots[2], a: piper(X) };
     if (last) { await $(arrive(X, [last])); await $(C.hold([[last.a, [FR_F.play, FR_F.stand]]], 2400, 600)); }
@@ -412,10 +445,10 @@ const SCENE_PLAY = {
     const piping = party[0], pole = party[1];
     if (piping) C.pose(piping.a, FR_F.play);
     await $(C.wait(700));
-    if (pole) {
-      const k = Math.min(X.P.gifts, GIFTS_FULL - 1);
+    if (pole && X.P.gifts < GIFTS_FULL) {
+      const k = X.P.gifts;
       await $(C.toss(X.S.gift, k, mouth, { x: pole.a.x + pole.a.d * 10, y: pole.a.y - pole.a.h + 24 }, 46, 800, { attrs: 'data-fd="gift"' }));
-      const n = Math.min(GIFTS_FULL, X.P.gifts + 1);
+      const n = X.P.gifts + 1;
       C.swap(pole.a, X.S[`vara${n}${X.P.sheet}`]);
       diaryMark(X.D, "gifts", n);
     }
@@ -437,7 +470,6 @@ const SCENE_PLAY = {
     await $(arrive(X, lads));
     const actor = lads[0];
     if (actor) {
-      await $(C.walk(actor.a, X.at.g, actor.p.x - actor.p.s * 6, 30));
       await $(C.hold([[actor.a, FR_F.up, -actor.p.s]], 1400));
       C.pose(actor.a, FR_F.stand, -actor.p.s);
     }
@@ -506,8 +538,9 @@ async function play(run, ctx) {
   const other = P.stage === "fire" ? "house" : "fire";
   if (propLive(st[other])) { DECOR.retire(st[other]); st[other] = null; st.cards.clear(); }
   const deco = P.stage === "fire" ? fireDecor(run, P) : houseDecor(run, P);
-  if (P.stage === "fire") { if (propLive(deco)) { Object.assign(deco.data, { glow: P.glow, wall: P.wall }); DECOR.redraw(deco); } }
-  else propSet(run, deco, { f: P.scene === "dress" ? 4 : P.lit ? 1 : 0, lit: P.lit, open: null }, false);
+  // a change of light or weather cross-fades (fadeFrame), never a cut
+  if (P.stage === "fire") { if (propLive(deco) && deco.data.k !== fireK(P)) { Object.assign(deco.data, { glow: P.glow, wall: P.wall }); fadeFrame(run, deco, fireK(P), 2000, "k"); } }
+  else if (propLive(deco)) { if (deco.data.open) propSet(run, deco, { open: null }, false); fadeFrame(run, deco, houseF(P)); }
   frostDecor(run, P);
   const at = stageOf(run, P, deco, st.n - 1);
   const side = st.n % 2 ? 1 : -1;
@@ -518,7 +551,8 @@ async function play(run, ctx) {
       await SCENE_PLAY[P.scene](X, spots);
     });
   } finally {
-    if (at.prop) at.prop.remove();
+    const prop = at.prop;
+    if (prop) run.fx(prop, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: "forwards" }).finished.then(() => prop.remove(), () => prop.remove());
   }
   await run.sleep(800);
 }
