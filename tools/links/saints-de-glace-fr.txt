@@ -1,0 +1,11 @@
+Entry (France), 11 May, dusk, cold: the cover laid ready beside the pots | saints-de-glace-fr:day:0,partlycloudy,dusk,cold,5
+Entry (France), 12 May, morning: the pots watered, the seedlings behind the glass | saints-de-glace-fr:day:1,sunny,morning,mild,17
+Entry (France), 13 May, dawn, frost: rime on the cover, a corner lifted | saints-de-glace-fr:day:2,sunny,dawn,freezing,-2
+Entry (France), 13 May, evening, frost: the cover goes on by lantern | saints-de-glace-fr:day:2,clear-night,night,rising:0,freezing,-1
+Entry (France), 14 May, morning: the seedlings set in with the trowel | saints-de-glace-fr:after,sunny,morning,mild,16
+Entry (France), 14 May, dawn, frost: nothing planted, the tray stays in | saints-de-glace-fr:after,sunny,dawn,freezing,-2
+13 May, afternoon, rain: no watering, a palm held out | saints-de-glace-fr:day:2,rainy,afternoon,mild,12
+12 May, afternoon, heat: the leaves hang until watered | saints-de-glace-fr:day:1,sunny,afternoon,hot,31
+11 May, small hours, snow: the cover under snow | saints-de-glace-fr:day:0,snowy,night,rising:1,freezing,-1
+The real date (13 May 2027, a Thursday) | saints-de-glace-fr,2027-05-13,sunny,morning
+The real date (14 May 2027, the day after) | saints-de-glace-fr,2027-05-14,sunny,morning
