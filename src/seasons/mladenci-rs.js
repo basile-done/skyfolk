@@ -252,10 +252,10 @@ function grown(o, f) {
 }
 const sheet = (fn, o, n) => Array.from({ length: n }, (_, f) => fn(o, f));
 const PEOPLE = {
-  wife: { apron: true, pal: { H: "#4a2c1a", T: "#c8486a", U: "#9d3352", A: "#f2eee2", K: "#3f4f78", B: "#33221a" } },
-  husband: { man: true, pal: { H: "#2e2118", T: "#4c8a5a", U: "#356343", K: "#37476a", B: "#33221a" } },
-  kuma: { pal: { H: "#9a4a22", T: "#7b56a0", U: "#5b3d7c", K: "#4a4046", B: "#33221a" } },
-  kum: { man: true, tache: true, pal: { H: "#8f8a84", T: "#8a5a36", U: "#664023", K: "#3b3f4a", B: "#33221a" } },
+  wife: { name: "wife", apron: true, pal: { H: "#4a2c1a", T: "#c8486a", U: "#9d3352", A: "#f2eee2", K: "#3f4f78", B: "#33221a" } },
+  husband: { name: "husband", man: true, pal: { H: "#2e2118", T: "#4c8a5a", U: "#356343", K: "#37476a", B: "#33221a" } },
+  kuma: { name: "guest", pal: { H: "#9a4a22", T: "#7b56a0", U: "#5b3d7c", K: "#4a4046", B: "#33221a" } },
+  kum: { name: "guest", man: true, tache: true, pal: { H: "#8f8a84", T: "#8a5a36", U: "#664023", K: "#3b3f4a", B: "#33221a" } },
 };
 // A child (11 × 15), facing right: the same frames' numbers, and 14: the face
 // turned up to the sun, eyes shut, the bun held low.
@@ -281,11 +281,13 @@ function child(o, f) {
   return out(g);
 }
 const KIDS = {
-  boy: { pal: { H: "#6b4320", T: "#e6a82a", U: "#b07a14", K: "#2f5f98", B: "#3a2a1c" } },
-  girl: { girl: true, pal: { H: "#8a4a1c", T: "#3f9a86", U: "#2b7363", K: "#3f4f78", B: "#3a2a1c" } },
+  boy: { name: "child", pal: { H: "#6b4320", T: "#e6a82a", U: "#b07a14", K: "#2f5f98", B: "#3a2a1c" } },
+  girl: { name: "child", girl: true, pal: { H: "#8a4a1c", T: "#3f9a86", U: "#2b7363", K: "#3f4f78", B: "#3a2a1c" } },
 };
 const GROWN = Object.fromEntries(Object.entries(PEOPLE).map(([k, o]) => [k, sheet(grown, o, 15)]));
 const CHILD = Object.fromEntries(Object.entries(KIDS).map(([k, o]) => [k, sheet(child, o, 15)]));
+// What each is called on the stage.
+const nameOf = (who) => (PEOPLE[who] || KIDS[who]).name;
 // Each person's own colours over the show's palette.
 const inOwn = (frames, o) => ({ frames, pal: { ...ML_PAL, ...o.pal } });
 
@@ -473,11 +475,10 @@ const outdoor = (run, el, look, who) => LOOKS.dress(run, el, look, { ...(CHILD[w
 const hold = (el, name, kid = false, up = 0) => wearFrame(el, sprites().held, kid ? 9 : 16, (kid ? 3 : 6) - up, "held", HELD_NAMES.indexOf(name));
 // A bitten bun at the mouth, under the eye.
 const bite = (el, kid = false) => wearFrame(el, sprites().held, kid ? 9 : 11, kid ? -7 : -5, "held", HELD_NAMES.indexOf("bite"));
-const WIFE = "wife", GUEST = "guest", KID = "child", MAN = "husband";
 // Someone at home (the indoor look), or a caller (the weather's look and, in
 // a storm, its hurry).
-const atHomeActor = (C, run, who, tag, look) => C.actor(sprites()[who], tag, { dress: (el) => indoor(run, el, look) });
-const caller = (C, run, who, tag, look, speed) => C.actor(sprites()[who], tag, { speed: speed * (look.hurry ? LOOKS.HURRY : 1), dress: (el) => outdoor(run, el, look, who) });
+const atHomeActor = (C, run, who, look) => C.actor(sprites()[who], nameOf(who), { dress: (el) => indoor(run, el, look) });
+const caller = (C, run, who, look, speed) => C.actor(sprites()[who], nameOf(who), { speed: speed * (look.hurry ? LOOKS.HURRY : 1), dress: (el) => outdoor(run, el, look, who) });
 // Someone at home: fades in where they stand.
 async function comeIn(C, a, X, x, d, frame = 6) {
   a.el.style.opacity = "0";
@@ -503,16 +504,16 @@ function glint(run, x, y, delay = 0) {
 const onTray = (X, r, k) => [X.table + 8 + k * 100, X.foot - 72 + r * 10];
 
 // A scene: the group up, its people on the leg; with no card to walk on they
-// pass along the bottom of the screen instead (stroll: [[who, tag, thing in
-// the hand, a caller]]).
+// pass along the bottom of the screen instead (stroll: [[who, thing in the
+// hand, a caller]]).
 async function scene(run, ctx, p, stroll, beat, speed = 50) {
   const d = await homeOn(run, p);
   if (!(await run.settle(1400))) return;
   const X = floorOf(run, d), look = LOOKS.of(ctx), inside = LOOKS.of(ctx, { indoor: true });
   await castPass(run, { side: 1, legs: X ? [X.leg] : null, speed, stand: 6 }, async (C) => {
     if (X) return beat(C, X, look, inside);
-    await Promise.all(stroll.map(async ([who, tag, thing, out], i) => {
-      const a = out ? caller(C, run, who, tag, look, speed) : atHomeActor(C, run, who, tag, inside);
+    await Promise.all(stroll.map(async ([who, thing, out], i) => {
+      const a = out ? caller(C, run, who, look, speed) : atHomeActor(C, run, who, inside);
       if (thing) hold(a.el, thing, !!CHILD[who]);
       return (await C.wait(i * 900)) && C.stroll(a, 1, 9000);
     }));
@@ -522,8 +523,8 @@ async function scene(run, ctx, p, stroll, beat, speed = 50) {
 }
 
 // The night: the lamp on, the dough kneaded and covered to rise.
-const knead = (run, ctx, p) => scene(run, ctx, p, [["wife", WIFE]], async (C, X, _, inside) => {
-  const w = atHomeActor(C, run, "wife", WIFE, inside);
+const knead = (run, ctx, p) => scene(run, ctx, p, [["wife"]], async (C, X, _, inside) => {
+  const w = atHomeActor(C, run, "wife", inside);
   await comeIn(C, w, X, X.cook, 1);
   for (let k = 0; k < 5; k++) {
     C.pose(w, 9, 1);
@@ -547,8 +548,8 @@ const knead = (run, ctx, p) => scene(run, ctx, p, [["wife", WIFE]], async (C, X,
 // Dawn: the risen dough rolled out by her, the glass pressed into it row
 // after row, the rounds on the tray, forty; the tray carried to the cooker
 // and into the oven.
-const rounds = (run, ctx, p) => scene(run, ctx, p, [["wife", WIFE, "glass"]], async (C, X, _, inside) => {
-  const w = atHomeActor(C, run, "wife", WIFE, inside);
+const rounds = (run, ctx, p) => scene(run, ctx, p, [["wife", "glass"]], async (C, X, _, inside) => {
+  const w = atHomeActor(C, run, "wife", inside);
   await comeIn(C, w, X, X.cook, 1);
   await $(C.wait(600));
   C.pose(w, 8, 1);
@@ -626,8 +627,8 @@ async function arrive(C, X, a, x, look, first) {
 }
 // The morning: forty buns brushed with honey, row by row from the brush up;
 // then two children at the door, each given a bun.
-const honey = (run, ctx, p) => scene(run, ctx, p, [["wife", WIFE, "bun"], ["boy", KID, "bun", true], ["girl", KID, "bun", true]], async (C, X, look, inside) => {
-  const w = atHomeActor(C, run, "wife", WIFE, inside), windy = holds(ctx), sun = sunny(ctx);
+const honey = (run, ctx, p) => scene(run, ctx, p, [["wife", "bun"], ["boy", "bun", true], ["girl", "bun", true]], async (C, X, look, inside) => {
+  const w = atHomeActor(C, run, "wife", inside), windy = holds(ctx), sun = sunny(ctx);
   await comeIn(C, w, X, X.cook, 1);
   for (let r = 1; r <= ROWS; r++) {
     const high = r > 2, br = hold(w.el, "brush", false, high ? 12 : 0);
@@ -643,7 +644,7 @@ const honey = (run, ctx, p) => scene(run, ctx, p, [["wife", WIFE, "bun"], ["boy"
   [[0, 0.2], [2, 0.75], [4, 0.45]].forEach(([r, k], i) => glint(run, ...onTray(X, r, k), i * 350));
   await $(C.wait(1500));
   for (const [i, who] of ["boy", "girl"].entries()) {
-    const kid = caller(C, run, who, KID, look, 58), meet = X.doorway - 34;
+    const kid = caller(C, run, who, look, 58), meet = X.doorway - 34;
     const coming = safe(() => arrive(C, X, kid, meet, look, i === 0));
     // the bun at her hand, off the tray, and with it to the door
     C.pose(w, 8, 1);
@@ -697,10 +698,10 @@ const honey = (run, ctx, p) => scene(run, ctx, p, [["wife", WIFE, "bun"], ["boy"
 // The afternoon: the godmother and godfather with wrapped presents at the
 // door; the wife takes each in, her husband unwraps it and sets it on the
 // shelf beside the door.
-const gifts = (run, ctx, p) => scene(run, ctx, p, [["wife", WIFE], ["kuma", GUEST, "redGift", true], ["kum", GUEST, "tealGift", true]], async (C, X, look, inside) => {
-  const w = atHomeActor(C, run, "wife", WIFE, inside), man = atHomeActor(C, run, "husband", MAN, inside), windy = holds(ctx);
+const gifts = (run, ctx, p) => scene(run, ctx, p, [["wife"], ["kuma", "redGift", true], ["kum", "tealGift", true]], async (C, X, look, inside) => {
+  const w = atHomeActor(C, run, "wife", inside), man = atHomeActor(C, run, "husband", inside), windy = holds(ctx);
   man.el.style.opacity = "0";
-  const guests = [["kuma", "redGift", "vase", 2], ["kum", "tealGift", "pot", 4]].map(([who, gift, out, bit]) => ({ gift, out, bit, a: caller(C, run, who, GUEST, look, 56) }));
+  const guests = [["kuma", "redGift", "vase", 2], ["kum", "tealGift", "pot", 4]].map(([who, gift, out, bit]) => ({ gift, out, bit, a: caller(C, run, who, look, 56) }));
   for (const g of guests) { g.held = hold(g.a.el, g.gift); g.a.carry = 11; }
   const step = X.doorway - 34;
   const walkIn = guests.map((g, i) => safe(async () => {
@@ -762,8 +763,8 @@ const gifts = (run, ctx, p) => scene(run, ctx, p, [["wife", WIFE], ["kuma", GUES
 }, 56);
 // Dusk: the presents stand on the shelf; the couple look at them, and she
 // turns the vase a little.
-const shelfScene = (run, ctx, p) => scene(run, ctx, p, [["wife", WIFE], ["husband", MAN]], async (C, X, _, inside) => {
-  const w = atHomeActor(C, run, "wife", WIFE, inside), m = atHomeActor(C, run, "husband", MAN, inside);
+const shelfScene = (run, ctx, p) => scene(run, ctx, p, [["wife"], ["husband"]], async (C, X, _, inside) => {
+  const w = atHomeActor(C, run, "wife", inside), m = atHomeActor(C, run, "husband", inside);
   m.el.style.opacity = "0";
   await comeIn(C, w, X, X.cook, -1);
   await comeIn(C, m, X, X.tableEnd - 2, -1);
@@ -788,8 +789,8 @@ const shelfScene = (run, ctx, p) => scene(run, ctx, p, [["wife", WIFE], ["husban
 });
 // The evening: the presents on the shelf, three buns left; she takes one
 // across to her husband, and he eats it.
-const rest = (run, ctx, p) => scene(run, ctx, p, [["wife", WIFE, "bun"], ["husband", MAN]], async (C, X, _, inside) => {
-  const w = atHomeActor(C, run, "wife", WIFE, inside), m = atHomeActor(C, run, "husband", MAN, inside);
+const rest = (run, ctx, p) => scene(run, ctx, p, [["wife", "bun"], ["husband"]], async (C, X, _, inside) => {
+  const w = atHomeActor(C, run, "wife", inside), m = atHomeActor(C, run, "husband", inside);
   m.el.style.opacity = "0";
   await comeIn(C, w, X, X.cook, 1);
   await comeIn(C, m, X, X.tableEnd - 2, -1);
