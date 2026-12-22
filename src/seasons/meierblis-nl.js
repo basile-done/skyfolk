@@ -472,7 +472,7 @@ const SCENES = {
   async trailer(X) {
     const G = ground(X), { C, S, L } = X, dir = G.s;
     const a = person(X, "mem", { speed: 54 });
-    const t = C.actor(S.trailer, "trailer", { speed: 54, n: 1 });
+    const t = C.actor(S.trailer, "trailer", { speed: a.speed, n: 1 });
     t.still = 0;
     const from = G.end(-1), stop = onLeg(L, G.x(-1, 76)), lead = 36;
     await Promise.all([$(C.drop(t, L, from, dir)), $(C.drop(a, L, onLeg(L, from + dir * lead), dir))]);
