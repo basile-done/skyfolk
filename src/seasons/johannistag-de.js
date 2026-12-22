@@ -275,7 +275,7 @@ const HOLD = { spargel: [18, 0], scheite: [16, 14], laterne: [20, 16], licht: [-
 
 // ---- the plan (pure; the unit tests pin it down)
 // st: what this date has seen: dressed (the well), hung (the day's act at
-// it), carried, fire (this evening's: "pile" unlit, "lit", "embers", "ash";
+// it), fresh (flowers at its foot, which stay), carried, fire (this evening's: "pile" unlit, "lit", "embers", "ash";
 // not yet seen: at dusk still to be lit, in the evening burning since dusk),
 // the watches of WATCH seen in the evening, sprung.
 // → { scene, beat, act (what the ring does on this watch), slump (the fire
@@ -315,7 +315,8 @@ const fireOf = (hill) => (BURNING.includes(hill) ? "lit" : { holz: "pile", zu: "
 // (seenNow, below).
 function marksOf(p) {
   switch (p.beat) {
-    case "schmuecken": case "auffrischen": return { dressed: true, hung: true };
+    case "schmuecken": return { dressed: true, hung: true };
+    case "auffrischen": return { dressed: true, hung: true, fresh: true };
     case "spargel": return { carried: true };
     case "anzuenden": case "nachlegen": return { fire: "lit" };
     case "wachen": return { ...(p.act ? { [p.act]: true } : {}), ...(p.slump ? { fire: "embers" } : {}) };
@@ -448,7 +449,7 @@ function drawWell(run, box) {
 }
 const wellOf = (W) => propLive(W.well);
 function layWell(X) {
-  const { run, ctx, p, W } = X, data = { snow: ctx.family === "snow", wind: windOf(ctx), ...(p.dressed ? { deck: true } : {}) };
+  const { run, ctx, p, W } = X, data = { snow: ctx.family === "snow", wind: windOf(ctx), ...(p.dressed ? { deck: true } : {}), ...(X.D.st.fresh ? { fresh: true } : {}) };
   const d = wellOf(W);
   if (d) refit(run, d, data);
   else {
@@ -593,7 +594,7 @@ function feuer(X) {
 function kranz(X) {
   const layer = X.p.beat === "auffrischen" ? "fresh" : "deck";
   const specs = [{ who: "frau", carry: ["blumen"], dx: -52 }, { who: "kind", carry: [layer === "deck" ? "baender" : "blumen"], dx: 52 }, !phoneOf() && { who: "alte", dx: -80 }].filter(Boolean);
-  const dress = (Z) => { seenNow(Z, "dressed"); seenNow(Z, "hung"); const d = wellOf(Z.W); return d ? refit(Z.run, d, { [layer]: true }, 1600) : true; };
+  const dress = (Z) => { seenNow(Z, "dressed"); seenNow(Z, "hung"); seenNow(Z, "fresh"); const d = wellOf(Z.W); return d ? refit(Z.run, d, { [layer]: true }, 1600) : true; };
   return atDecor(X, wellOf(X.W), specs, async (Y) => {
     const M = byWell(Y, specs), first = M.slice(0, 2);
     await arriveAll(Y, M, false);

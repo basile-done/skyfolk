@@ -94,6 +94,9 @@ describe("johannistag-de", () => {
     await until(p, () => T.decor("johannisfeuer").length === 0, null, 40000);
     await until(p, () => __box("brunnen") && __box("brunnen").querySelector(".jt-fresh"), null, 40000);
     assert.equal(await p.evaluate(() => __bare), 0, "never bare again");
+    // the next sequence brings the asparagus: the fresh flowers still stand
+    await until(p, () => __seen("farmer").length === 1, null, 60000);
+    assert.equal(await p.evaluate(() => __box("brunnen").querySelectorAll(".jt-fresh").length), 1);
   }, { mode: "window", viewport: { width: 700, height: 800 }, cfg: cfg("sunny", "dawn", { rising: true }), timeout: 180000 });
 
   h.test("on a phone by day: after the flowers the asparagus comes, its bearer never out of the well; then people stop to look", async (p) => {

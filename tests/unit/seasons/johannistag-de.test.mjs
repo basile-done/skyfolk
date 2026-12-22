@@ -60,6 +60,7 @@ describe("johannistag-de: the scene per phase", () => {
       st = { dressed: true };
       st = { ...st, ...marksOf(at(o, st)) };
       assert.equal(at(o, st).beat, "spargel", "fresh flowers once");
+      assert.equal(st.fresh, true, "and they stay");
     }
     for (const o of [SMALL, { phase: "dawn" }, {}, EVENING]) assert.equal(at(o).dressed, true);
   });
