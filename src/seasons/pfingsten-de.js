@@ -36,7 +36,6 @@ const PF_PAL = {
   J: "#8fce45", // fresh birch leaf
   L: "#c3e66a", // the youngest leaf
   P: "#f06ca8", // a pink ribbon
-  p: "#8e5bd0", // a violet ribbon
   O: "#f08a1d", // an orange ribbon
   R: "#b8503a", // a roof tile
   X: "#8f3a2c", // a roof tile's shade
@@ -70,33 +69,36 @@ const hash = (x, y) => (x * 7 + y * 13 + ((x * y) % 5)) % 6;
 const BW = 17, BH = 32, ML = 10;
 // Leaf clusters [x, y, radius]: an open crown, gaps between.
 const CLUSTERS = [[8, 1, 1], [8, 3, 2], [5, 6, 2], [11, 5, 2], [3, 10, 2], [8, 8, 1], [13, 10, 2], [2, 14, 1], [11, 13, 2], [5, 13, 1], [14, 15, 1]];
+// The strands of limp leaves [x, y, length].
+const STRANDS = [[0, 10, 9], [2, 7, 6], [4, 5, 15], [6, 5, 4], [10, 4, 5], [12, 5, 13], [14, 7, 6], [16, 10, 11], [2, 15, 4], [14, 15, 6]];
 // Ribbons: [x of the knot, y, length, colour, how far it falls before a
 // strong wind takes it (each streams on rows of its own)].
 const RIBBONS = [[2, 15, 12, "r", 0], [5, 14, 13, "O", 6], [12, 15, 12, "u", 9], [15, 16, 11, "P", 11]];
 // A tree drawn on g (no outline) in a frame one pixel wider all round (left
 // free columns more at its left): dark green round the leaves, grey round
-// the bark. → the frame's grid
-function outlined(g, left = 0) {
+// the bark. airy: the gaps between two strands of leaves stay open. → the
+// frame's grid
+function outlined(g, left = 0, airy = false) {
   const w = g[0].length, h = g.length, framed = grid(w + 2 + left, h + 2), [Q] = pen(framed);
   const is = (x, y) => (g[y] && g[y][x]) || ".";
   for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) {
     let ch = is(x, y);
     if (ch === ".") {
       const near = is(x - 1, y) + is(x + 1, y) + is(x, y - 1) + is(x, y + 1);
+      if (airy && /[GB]/.test(is(x - 1, y)) && /[GB]/.test(is(x + 1, y))) continue;
       ch = /[GJLB]/.test(near) ? "q" : /[nwka]/.test(near) ? "m" : ".";
     }
     if (ch !== ".") Q(x + 1 + left, y + 1, ch);
   }
   return framed;
 }
-// One leaf cluster at (cx, cy): fresh, or thinner and dull with its sides
-// hanging (limp).
-function leaves(P, cx, cy, r, limp = false) {
+// One cluster of fresh leaves at (cx, cy).
+function leaves(P, cx, cy, r) {
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.abs(dx) + Math.abs(dy) > r) continue;
     const k = hash(cx + dx + 1, cy + dy + 2);
-    if (limp ? r > 1 && (cx + dx + cy + dy) % 2 : r > 1 && hash(cx + dx, cy + dy) === 0) continue;
-    P(cx + dx, cy + dy + (limp ? Math.abs(dx) : 0), limp ? (k < 3 ? "B" : "G") : k < 2 ? "G" : k < 5 ? "J" : "L");
+    if (r > 1 && hash(cx + dx, cy + dy) === 0) continue;
+    P(cx + dx, cy + dy, k < 2 ? "G" : k < 5 ? "J" : "L");
   }
 }
 function birch({ rib = 1, leaf = 0, wind = 1, flip = 0 } = {}) {
@@ -111,18 +113,22 @@ function birch({ rib = 1, leaf = 0, wind = 1, flip = 0 } = {}) {
   for (let y = 4; y < BH; y++) { P(8, y, "n"); if (y > 12) P(9, y, y > 24 ? "w" : "n"); }
   [[8, 11], [9, 17], [8, 20], [9, 20], [8, 24], [9, 27], [8, 28]].forEach(([x, y]) => P(x, y, "k"));
   P(7, 31, "w"); P(10, 31, "k"); P(8, 31, "a"); P(9, 30, "a");
-  // the leaves, each cluster with a hanging twig below it (long and slack when limp)
-  for (const [cx, cy, r] of CLUSTERS) {
-    const side = cx < 8 ? -1 : 1, y = cy + (limp && r > 1 ? 1 : 0);
-    leaves(P, cx, y, r, limp);
-    if (limp && cx !== 8) { V(cx + side * (r - 1), y + r, y + r + 4, "G"); P(cx + side * (r - 1), y + r + 5, "B"); if (r > 1) V(cx - side, y + r, y + r + 2, "B"); }
-    else if (!limp) P(cx + side * (r - 1), cy + r + 1, "G");
+  // the leaves, each cluster with a hanging twig below it; limp, the twigs
+  // hang down as slack strands from the arch of the branches, air between
+  if (limp) {
+    limb([[8, 5], [5, 3], [2, 6], [1, 9]]);
+    limb([[8, 5], [11, 3], [14, 6], [15, 9]]);
+    limb([[8, 4], [8, 1], [10, 1], [11, 3]]);
+    for (const [x, y, len] of STRANDS) for (let k = 0; k < len; k++) P(x, y + k, (k + x) % 3 ? "B" : "G");
+  } else for (const [cx, cy, r] of CLUSTERS) {
+    leaves(P, cx, cy, r);
+    P(cx + (cx < 8 ? -1 : 1) * (r - 1), cy + r + 1, "G");
   }
   if (leaf === 2) for (let x = 0; x < BW; x++) {
     const y = g.findIndex((row) => "GJL".includes(row[x]));
     if (y >= 0 && y < 18) P(x, y, "n");
   }
-  const framed = outlined(g, ML), [Q] = pen(framed), R = (x, y, c) => Q(x + 1 + ML, y + 1, c);
+  const framed = outlined(g, ML, limp), [Q] = pen(framed), R = (x, y, c) => Q(x + 1 + ML, y + 1, c);
   if (rib) RIBBONS.forEach(([x0, y0, len, ch, fall], i) => {
     R(x0, y0 - 1, ch);
     for (let k = 0; k < len; k++) {
@@ -240,7 +246,7 @@ function pfingstl(legs = [0, 0], shake = 0) {
       P(x, y, k < 2 ? "G" : k < 5 ? "J" : "L");
     }
   });
-  for (let y = 3; y < 19; y += 3) { P(0 + ((y + shake) % 2), y + 8 > 21 ? 19 : y + 8 > 19 ? 19 : y + 8, "J"); }
+  for (let y = 3; y < 19; y += 3) { P(0 + ((y + shake) % 2), Math.min(19, y + 8), "J"); }
   H(5, 9, 5, "s"); H(5, 9, 6, "s"); P(6, 5, "k"); P(8, 5, "k"); H(6, 8, 7, "s");
   H(4 + legs[0], 5 + legs[0], 20, "a"); H(8 + legs[1], 9 + legs[1], 20, "a");
   H(4 + legs[0], 6 + legs[0], 21, "k"); H(8 + legs[1], 10 + legs[1], 21, "k");
