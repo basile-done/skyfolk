@@ -1,0 +1,17 @@
+Night, the heart: four disguises and the painted board in the street, two neighbours guessing, then the masks off | ouwe-sunderklaas-nl:day,clear-night,night,cold,3
+Dusk: three masked children play with a small board, two grown-ups watching | ouwe-sunderklaas-nl:day,partlycloudy,dusk,cool,6
+Small hours of the 12th: the shadow of somebody sewing on the drawn curtain, the board under a cloth | ouwe-sunderklaas-nl:day,clear-night,night,rising,cold,2
+Dawn: a costume being sewn behind the half-open curtain | ouwe-sunderklaas-nl:day,cloudy,dawn,cool,5
+Morning: the board carried home under a cloth | ouwe-sunderklaas-nl:day,sunny,morning,cool,7
+Afternoon: a masked face peeks out and a passer-by wonders | ouwe-sunderklaas-nl:day,cloudy,afternoon,cool,7
+Night in wind: the board held with both hands, the paper cap blown off and chased | ouwe-sunderklaas-nl:day,windy,night,cool,7
+Night in rain: the awning, umbrellas over the neighbours | ouwe-sunderklaas-nl:day,rainy,night,cool,6
+Night in a storm: awning, a hurried scene | ouwe-sunderklaas-nl:day,lightning-rainy,night,mild,9
+Night in snow: snow on the disguises and the board | ouwe-sunderklaas-nl:day,snowy,night,freezing,-3
+Night in fog: the figures come out of it one by one | ouwe-sunderklaas-nl:day,fog,night,cool,4
+Dusk in rain: the children under the awning | ouwe-sunderklaas-nl:day,rainy,dusk,cool,6
+Night in heat: they still play, the neighbours sweat | ouwe-sunderklaas-nl:day,clear-night,night,hot,30
+Small hours of the 13th: two players walk home with their masks | ouwe-sunderklaas-nl:after,clear-night,night,rising,cold,2
+13th, dawn: masks on pegs, boards against the wall | ouwe-sunderklaas-nl:after,cloudy,dawn,cool,5
+13th, morning: neighbours finish what is left | ouwe-sunderklaas-nl:after,sunny,morning,cool,6
+13th, evening: the last bites | ouwe-sunderklaas-nl:after,clear-night,night,cold,3
