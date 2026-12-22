@@ -1,13 +1,13 @@
 Small hours: a horse dozes beside a lantern on a post | pfingstritt-de:day,clear-night,night,rising,9
 Dawn: a man ties ribbons and green to a horse's bridle | pfingstritt-de:day,sunny,dawn,rising,10
-Morning: the riders come by one after another behind the cross, the lantern and the priest, heads bowed; after about 45 s the return into the decorated town | pfingstritt-de:day,sunny,morning,16
+Morning: the riders come by one after another behind the cross, the lantern and the priest, heads bowed; after about 55 s the return into the decorated town | pfingstritt-de:day,sunny,morning,16
 Afternoon: the priest hands the young man the tiny wreath, a small close view over them; then the couple leads the lads under the garland | pfingstritt-de:day,partlycloudy,afternoon,19
 Dusk: the wreath on its cushion in a lit window, a young man stops to look | pfingstritt-de:day,sunny,dusk,16
 Night: the wreath in the window, the quiet street | pfingstritt-de:day,clear-night,night,rising:0,12
 Morning, rain: capes on the riders; then the return past wet pennants | pfingstritt-de:day,rainy,morning,11
 Morning, fog: the file closer together, the lantern glowing | pfingstritt-de:day,fog,morning,8
 Morning, snow: snow on the riders and the cross, capes; then the return past snowy roofs | pfingstritt-de:day,snowy,morning,-3
-Morning, hot: a slower file, a horse resting under a tree | pfingstritt-de:day,sunny,morning,32
+Morning, hot: a slower file, a horse resting under a tree on a card off their road | pfingstritt-de:day,sunny,morning,32
 Morning, freezing: the horses' breath drifts ahead of them | pfingstritt-de:day,sunny,morning,-6
 Afternoon, windy: the pennants and cloths stream | pfingstritt-de:day,windy,afternoon,14
 Afternoon, rain: umbrellas over the priest, the young man and the couple | pfingstritt-de:day,rainy,afternoon,12

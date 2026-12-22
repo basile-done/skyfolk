@@ -11,17 +11,20 @@
 //   morning      two scenes in turn: the ride out along a grass road; the
 //                return, from the other side, over the paving of the town
 //                square, past house fronts hung with pennants and cloths,
-//                where the file draws up and stands a while.
+//                where the file draws up and stands a while. Both along the
+//                row of cards with the least drawn above it, further apart
+//                where there is something to read behind them.
 //   afternoon    on the square the priest hands a young man the tiny wreath
 //                (a small close view shows it between their hands); then he
 //                and his bride walk at the head of the lads through the
 //                decorated town, under a garland.
 //   dusk, night  the wreath on its cushion in a window; a young man stops to
-//                look (the show's own).
+//                look (the show's own). Where no card can carry the
+//                window, it stands with him at the bottom of the screen.
 // Weather (the show's own): capes on the riders in rain, storm, snow and
 // exceptional weather; the file closer together and the lantern glowing in
-// fog; a slower file and a horse resting under a tree in the heat; breath in
-// the cold; the pennants stream in wind and hang wet in rain; snow on hats,
+// fog; a slower file and, off its road, a horse resting under a tree in the
+// heat; breath in the cold; the pennants stream in wind and hang wet in rain; snow on hats,
 // roofs and the cross.
 
 // ---- art
@@ -30,14 +33,15 @@ const PF_PAL = {
   c: "#9a5530", i: "#b8733a", z: "#a7a9b0", // bay, chestnut, grey coats
   m: "#4a3326", // mane and tail
   J: "#46527a", L: "#50694d", N: "#7d4c3c", // dark festive coats: blue, green, russet
-  H: "#5a5560", // hat crowns, lifted so that they read on a dark page
+  H: "#716b7a", // hat crowns, lifted so that they read on a dark page
   K: "#4a4354", // the priest's long robe
   S: "#dfe4ec", G: "#f6c945", // the silver and the gold wire
   X: "#3a2f36", // the dark edge round the tiny wreath
   E: "#e9f0f7", A: "#c3cfdc", q: "#8c97a8", x: "#d8941c", // the close view: its ground and rim, silver and gold on it
   C: "#57745c", // capes
   B: "#8fb6dc", D: "#6d93bd", // the bride's dress
-  I: "#5a3d30", // the window's inside
+  I: "#f0bd62", // the lit pane of the window
+  h: "#e08a2c", p: "#8a4f86", // orange and plum cloth
   Y: "#ffe9a0", // lantern light
   T: "#57505f", // trousers, lifted so that they read on a dark page
   F: "#2f7a3c", f: "#25632f", // leaves, leaves in shade
@@ -75,16 +79,18 @@ function headDown(rows, dy) {
   for (let y = 0; y <= 5; y++) for (let x = 19; x < 26; x++) if (src[y][x] !== "." && g[y + dy]) g[y + dy][x] = src[y][x];
   return out(g);
 }
-// Dozing: the neck slopes down from the withers, the head hangs, the eye is
-// shut.
+// Dozing: the neck level with the back, the head hanging at the height of the
+// knees, not down at the grass, the eye shut.
 const DOZE_BODY = [
-  ...blank(26, 6),
-  ".....@@@@@@@@@@@@@mm......",
-  "...m@@@@@@@@@@@@@@@@mm....",
-  "..mm@@@@@@@@@@@@@@@@@@m@..",
-  ".mm.@@@@@@@@@@@@@@.@@@@@..",
+  ...blank(26, 4),
+  "...................mm.@...",
+  ".................mm@@@@@..",
+  ".....@@@@@@@@@@@@m@@@@@@..",
+  "...m@@@@@@@@@@@@@@@@@kk@@.",
+  "..mm@@@@@@@@@@@@@@@.@@@@@.",
+  ".mm.@@@@@@@@@@@@@@...@@@@.",
 ];
-const DOZE_HEAD = ["..@@@@", "..@kk@", "...@@@", "...@@@", "...aaa", "....aa"]; // from (19, 10)
+const DOZE_HEAD = ["..@@@@", "..@@aa", "...aaa"]; // from (19, 10)
 // One horse. o.legs (s, a, b), coat, ribbons, green, pose (0 standing, 1 a
 // nod, 2 dozing).
 function horseRows(o = {}) {
@@ -122,8 +128,9 @@ const BARE_HEAD = [
   "..aasss.",
   "...sss..",
 ];
-function riderRows(kind, coat, legs, jacket = "J") {
-  const g = g2(stamp(blank(RW, RH), horseRows({ coat, legs, ribbons: true, green: true }), 0, 12));
+// horse false: the man alone and what he carries (for the snow on them).
+function riderRows(kind, coat, legs, jacket = "J", horse = true) {
+  const g = g2(horse ? stamp(blank(RW, RH), horseRows({ coat, legs, ribbons: true, green: true }), 0, 12) : blank(RW, RH));
   const priest = kind === "priest", j = priest ? "w" : jacket, H = (x0, x1, y, ch) => hl(g, x0, x1, y, ch);
   // what he carries stands behind his hands and his hat
   if (kind === "cross") { for (let y = 0; y <= 17; y++) px(g, 19, y, "b"); H(16, 22, 3, "b"); }
@@ -222,8 +229,9 @@ const COUPLE = [coupleRows(1), coupleRows(0), coupleRows(1), coupleRows(0), coup
 const WREATH = [["..XXX..", ".XGSGX.", "XG...SX", "XS...GX", "XG...SX", ".XGSGX.", "..XXX.."]];
 // A horse's breath in the cold.
 const STEAM = [["..qA..", "qAEEA.", "AEEEEq", ".qAAq."]];
-// A soft glint on the wire (it comes up and dies away slowly, GLINT_MS).
-const GLINT = [["..n..", "..n..", "nnYnn", "..n..", "..n.."]];
+// A soft glint on the wire (it comes up and dies away slowly, GLINT_MS): a
+// short slanting gleam, never a cross.
+const GLINT = [["..Y", ".n.", "Y.."]];
 // The close view (25 × 21): the wreath of twined wire, small gold flowers on
 // it, held between two hands, on a pale ground.
 function closeRows() {
@@ -245,28 +253,32 @@ function closeRows() {
   for (const y of [10, 11, 12, 13]) px(g, 3, y, "q");
   return out(g);
 }
-// The window (24 × 24): a wooden frame, a warm room, the tiny wreath lying
-// on a red cushion on the sill. Frame 1: snow on the sill and the top.
+// The window (24 × 24): green shutters folded back, a wooden frame, a warm
+// lit pane, the tiny wreath lying on a red cushion on the sill. Frame 1: snow
+// on the sill and the top.
 function windowRows(snow) {
   const g = grid(24, 24);
-  for (let y = 1; y < 21; y++) hl(g, 2, 21, y, y < 3 || y > 19 ? "b" : "I");
-  for (let y = 1; y < 21; y++) { hl(g, 2, 3, y, "b"); hl(g, 20, 21, y, "b"); }
-  hl(g, 2, 21, 0, "a"); hl(g, 1, 22, 21, "l"); hl(g, 0, 23, 22, "l"); hl(g, 1, 22, 23, "a");
+  for (let y = 2; y < 21; y++) { hl(g, 0, 2, y, y % 3 ? "L" : "f"); hl(g, 21, 23, y, y % 3 ? "L" : "f"); hl(g, 3, 20, y, "I"); px(g, 3, y, "b"); px(g, 20, y, "b"); }
+  hl(g, 2, 21, 0, "a"); hl(g, 3, 20, 1, "b"); hl(g, 1, 22, 21, "l"); hl(g, 0, 23, 22, "l"); hl(g, 1, 22, 23, "a");
   // the curtains drawn aside
-  for (let y = 3; y < 12; y++) { hl(g, 4, y < 7 ? 6 : 5, y, "w"); hl(g, y < 7 ? 17 : 18, 19, y, "w"); }
-  hl(g, 7, 16, 16, "r"); hl(g, 6, 17, 17, "r"); hl(g, 6, 17, 18, "r"); hl(g, 6, 17, 19, "d"); hl(g, 7, 16, 20, "d");
+  for (let y = 2; y < 11; y++) { hl(g, 4, y < 6 ? 6 : 5, y, "w"); hl(g, y < 6 ? 17 : 18, 19, y, "w"); }
+  hl(g, 8, 15, 11, "r");
+  for (let y = 12; y < 19; y++) hl(g, y < 13 ? 7 : 6, y < 13 ? 16 : 17, y, "r");
+  hl(g, 10, 13, 17, "d"); hl(g, 6, 17, 19, "d"); hl(g, 7, 16, 20, "d");
   for (const x of [5, 18]) px(g, x, 19, "y");
   for (const [x, y, ch] of WINDOW_WREATH) px(g, x, y, ch);
   if (snow) { hl(g, 2, 21, 0, "n"); hl(g, 0, 5, 21, "n"); hl(g, 18, 23, 21, "n"); }
   return out(g);
 }
-// The wreath lying on the cushion, seen a little from above (7 × 4).
+// The wreath lying on the cushion, seen a little from above (6 × 4).
 const WINDOW_WREATH = [[10, 13, "G"], [11, 13, "S"], [12, 13, "G"], [13, 13, "S"], [9, 14, "S"], [14, 14, "G"], [9, 15, "G"], [14, 15, "S"], [10, 16, "S"], [11, 16, "G"], [12, 16, "S"], [13, 16, "G"]];
 
 // ---- the decorated town
 // One plain pennant hanging from (x, y) on grid g. f: 0, 1 a flutter, 2
-// streaming in wind, 3 hanging wet.
-const PENNANT_COLOURS = ["r", "y", "e", "v", "w"];
+// streaming in wind, 3 hanging wet. Red, yellow, green, orange and plum: no
+// blue and no white anywhere in the town's cloth, so that in no order do the
+// state's colours come together.
+const PENNANT_COLOURS = Object.freeze(["r", "y", "e", "h", "p"]);
 function pennant(g, x, y, ch, f) {
   if (f === 2) { hl(g, x, x + 1, y, ch); hl(g, x, x + 3, y + 1, ch); hl(g, x + 2, x + 4, y + 2, ch); }
   else if (f === 3) { for (let k = 0; k < 4; k++) hl(g, x + 1, x + (k < 2 ? 2 : 1), y + k, ch); }
@@ -276,16 +288,16 @@ function pennant(g, x, y, ch, f) {
 // people walk under it. Frames as pennant's f.
 function garlandRows(f) {
   const g = grid(24, 32);
-  for (let y = 0; y < 32; y++) { px(g, 0, y, "a"); px(g, 23, y, "a"); }
+  for (let y = 0; y < 32; y++) { px(g, 0, y, "l"); px(g, 23, y, "l"); }
   const sag = (x) => 1 + Math.round(2 * Math.sin((Math.PI * x) / 23));
-  for (let x = 1; x < 23; x++) px(g, x, sag(x), "k");
+  for (let x = 1; x < 23; x++) px(g, x, sag(x), "l");
   [2, 7, 12, 17].forEach((x, i) => pennant(g, x, sag(x + 1) + 1, PENNANT_COLOURS[i], f));
   return out(g);
 }
 // A house front of the town (22 × 34): a gable roof, a string of pennants
 // under it, two windows with long plain cloths hung out, a door. k: one of
 // three. Frames as pennant's f.
-const HOUSES = [{ wall: "P", door: "b", cloth: ["r", "y"] }, { wall: "U", door: "a", cloth: ["v", "w"] }, { wall: "Q", door: "e", cloth: ["y", "e"] }];
+const HOUSES = [{ wall: "P", door: "b", cloth: ["r", "y"] }, { wall: "U", door: "a", cloth: ["p", "y"] }, { wall: "Q", door: "e", cloth: ["h", "e"] }];
 function houseRows(k, f) {
   const g = grid(22, 34), H = (x0, x1, y, ch) => hl(g, x0, x1, y, ch), o = HOUSES[k];
   for (let y = 10; y < 34; y++) H(2, 19, y, o.wall);
@@ -335,7 +347,7 @@ const ART = {
   r_cross: A(RIDER_FRAMES("cross", "c", "J")), r_lantern: A(RIDER_FRAMES("lantern", "i", "J")), r_priest: A(RIDER_FRAMES("priest", "z")),
   ...Object.fromEntries(RIDER_LOOKS.map(([coat, jacket], i) => [`r_rider${i}`, A(RIDER_FRAMES("rider", coat, jacket))])),
   cape: A(CAPE, { ring: false }),
-  ...Object.fromEntries(RIDER_KINDS.map((k) => [`${k}RideSnow`, A(snowTop(RIDER_FRAMES(k, "c"), { maxRow: 19 }), { ring: false })])),
+  ...Object.fromEntries(RIDER_KINDS.map((k) => [`${k}RideSnow`, A(snowTop(WALK.map((l) => riderRows(k, "c", l, "J", false)), { maxRow: 12 }), { ring: false })])),
   ...Object.fromEntries(COATS.map((c) => [`horse_${c}`, A(HORSE_FRAMES(c))])),
   ...Object.fromEntries([...LADS, "groom", "priest"].map((who) => [who, A(PERSON_FRAMES(who))])),
   ladSnow: SNOW(PERSON_FRAMES("lad")), priestSnow: SNOW(PERSON_FRAMES("priest")),
@@ -372,7 +384,7 @@ function plan(ctx, step = 0) {
   return {
     cell: c, scene, opener: OPENER[scene], play,
     town, road: town || play === "ride", max: town ? ROAD_MAX.town : ROAD_MAX.valley, room: play === "walk" ? ROOM.wreath : ROOM.ride,
-    gap: fog ? 58 : 68,
+    gap: fog ? 58 : 68, air: fog ? 20 : 36, // apart; and that much more where there is something to read behind them
     speed: hot ? 38 : 46,
     cape: CAPES(ctx),
     shade: hot && play === "ride",
@@ -385,9 +397,9 @@ function plan(ctx, step = 0) {
 const sceneOf = (ctx) => plan(ctx).scene;
 // The order of the file: the cross, the lantern, the priest, then riders.
 const fileOf = (n) => Array.from({ length: n }, (_, i) => RIDER_KINDS[Math.min(i, 3)]);
-// How many ride by on a road len px long: as many as pass in about 40 s,
+// How many ride by on a road len px long: as many as pass in about 46 s,
 // 8 to 12, however many of them the road holds at once.
-const RIDE_S = 40;
+const RIDE_S = 46;
 const ridersFor = (len, gap, speed) => Math.max(8, Math.min(12, Math.floor((RIDE_S * speed - len) / gap) + 1));
 // How many draw up on a square len px long, gap px apart: 1 to 7, all of
 // them on it. Their places, the first the furthest along (going d).
@@ -399,7 +411,7 @@ const EDGE = 34;
 const visAt = (line, x) => Math.max(0, Math.min(1, (Math.min(x - line.x0, line.x1 - x) - (EDGE - 20)) / 20));
 // The rows of cards a file can walk: cards with tops within 4 px and at most
 // 40 px apart make one road (the strip of the road bridges the gaps).
-// → [{ cards, l, r, top }], widest first.
+// → [{ cards, l, r, top }], from the top.
 const GAP_MAX = 40;
 function rowsOfCards(cards) {
   const rows = [];
@@ -411,19 +423,39 @@ function rowsOfCards(cards) {
     row.r = Math.max(row.r, c.r);
   }
   for (const w of rows) w.cards.sort((a, b) => a.l - b.l);
-  return rows.sort((a, b) => b.r - b.l - (a.r - a.l) || a.top - b.top);
+  return rows;
 }
-// The road: the widest row with room h px above it under the keep-clear line
-// y0 (else the lowest, with the most room), from its left over as many whole
-// cards as max px hold (one card longer than that is cut).
+// The road: a row with room h px above it under the keep-clear line y0 (else
+// the lowest, with the most room), from its left over as many whole cards as
+// max px hold (one card longer than that is cut). Of the rows at least LONG
+// of the longest one's length, the one the riders hide least on: those with
+// an empty spot a rider wide first (blankFirst), then the least drawn in the
+// band they ride through, then the longer, then the higher.
+// → { c (its first card), cards, x0, x1, y, ink (the share of that band
+// drawn on, 0 … 1) }.
+const BAND = 58, LONG = 0.6;
 function roadOf(cards, h, y0, vh, max = ROAD_MAX.valley) {
-  const rows = rowsOfCards(cards.filter((c) => c.top < vh - 4));
-  const low = Math.max(...rows.map((w) => w.top)); // the whole row is walked: not a spot on one card
-  const row = rows.find((w) => w.top - y0 >= h) || rows.find((w) => w.top === low);
+  const rows = rowsOfCards(cards.filter((c) => c.top < vh - 4)), low = Math.max(...rows.map((w) => w.top));
+  const roomy = rows.filter((w) => w.top - y0 >= h), all = (roomy.length ? roomy : rows.filter((w) => w.top === low)).map((w) => {
+    const on = w.cards.filter((c, i) => !i || c.r - w.l <= max), r = Math.min(on[on.length - 1].r, w.l + max), left = w.l, width = r - left;
+    // the row as one long card, for the empty-spot rule
+    const known = on.every((c) => Array.isArray(c.ink));
+    return {
+      cards: on, l: left, r, left, width, top: w.top, ink: known ? on.flatMap((c) => c.ink) : null, free: Math.min(...on.map((c) => (c.free != null ? c.free : c.room != null ? c.room : Infinity))),
+      share: on.reduce((t, c) => t + inkCost(c, c.l, Math.min(c.r, r) - c.l, BAND), 0) / (width * BAND),
+    };
+  });
+  const long = Math.max(...all.map((w) => w.width)) * LONG, step = (w) => Math.round(w.share * 20);
+  const row = blankFirst(all.filter((w) => w.width >= long).sort((a, b) => step(a) - step(b) || b.width - a.width || a.top - b.top), { w: RIDER_W, up: BAND })[0];
   if (!row) return null;
-  const on = row.cards.filter((c, i) => !i || c.r - row.l <= max), c = on[0];
-  return { c, cards: on, x0: row.l + 4, x1: Math.min(on[on.length - 1].r, row.l + max) - 4, y: c.top - (c.cap ? 2 : 0) };
+  const c = row.cards[0];
+  return { c, cards: row.cards, x0: row.l + 4, x1: row.r - 4, y: c.top - (c.cap ? 2 : 0), ink: row.share };
 }
+// How far apart the riders of a file are, px: with more air on a road where
+// a tenth or more of the band behind them is drawn on, so that a name can be
+// read between two horses.
+const RIDER_W = (RW + 2) * 2;
+const gapOf = (P, road) => P.gap + (road && road.ink >= 0.1 ? P.air : 0);
 // Where the houses and the garlands stand: both on a wide card, by turns on
 // narrow ones.
 const WIDE = 220;
@@ -453,14 +485,38 @@ const glint = (el, sp, x, y) => {
   el.appendChild(g);
   g.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.4 }, { opacity: 0, offset: 0.8 }, { opacity: 0 }], { duration: GLINT_MS, easing: "ease-in-out", iterations: Infinity });
 };
+const ON_WREATH = Object.freeze([30, 28]); // the glint's place on the window, px
+const windowGlow = (S) => steadyGlowHtml(96, S.window.w / 2, S.window.h / 2, { opacity: 0.5 });
+// A box lowered onto a card right under the strip: no glow, which would
+// reach over the strip.
+const lowered = (box) => box.y + box.h > Math.round(box.card.top) + 2;
+// Is card c clear of the file on the road: what stands on it nowhere near
+// the band the riders pass through?
+const OFF = 70;
+const offRoad = (road, c) => !road || Math.abs(c.top - road.y) >= OFF || c.l >= road.x1 || c.r <= road.x0;
 // What stands on the cards for this sequence. W.P is the plan of the
 // sequence playing: a thing it has no use for leaves.
 function setUp(run, P, W, S) {
   W.P = P;
   for (const k of ["road", "houses", "garland", "shade", "post", "window"]) if (propLive(W[k]) && !W[k].keep()) DECOR.retire(W[k]);
-  if (DECOR.forPass(run.owner).length < 1) return;
   const live = (k) => { const d = propLive(W[k]); return d && !d.leaving ? d : null; };
   const onRoad = (cards) => { const r = roadNow(W.P, cards); return r ? r.cards : []; };
+  // the evening's window and the small hours' lantern: on a card wherever
+  // there is one for a decoration, also where none can carry a walker
+  if (P.scene === "rest" && !live("post")) W.post = stand(run, "pf-post", S.post, {
+    at: 0.55, keep: () => W.P.scene === "rest", under: (box) => (lowered(box) ? "" : steadyGlowHtml(44, S.post.w / 2, 7, { opacity: 0.55 })),
+  });
+  if (P.scene === "window") {
+    const f = P.snow ? 1 : 0;
+    if (!live("window")) W.window = stand(run, "pf-window", S.window, {
+      at: 0.5, data: { f }, keep: () => W.P.scene === "window",
+      under: (box) => (lowered(box) ? "" : windowGlow(S)),
+      drawn: (box) => glint(box.el, S.glint, ...ON_WREATH),
+    });
+    else propSet(run, W.window, { f }, false);
+  }
+  // the rest belongs to the road
+  if (DECOR.forPass(run.owner).length < 1) return;
   // the road itself, over the gaps between its cards too
   if (P.road) {
     const f = P.town ? 1 : 0;
@@ -495,29 +551,21 @@ function setUp(run, P, W, S) {
   }
   if (P.shade && !live("shade")) W.shade = stand(run, "pf-shade", S.shade, {
     at: 0.8, keep: () => W.P.shade,
-    // at the roadside, on the card where it covers least; none where it would hide more than the end of a word
+    // on a card clear of the riders' way; none where it would hide more than the end of a word
     pick: (cards, d) => {
-      const cost = (c) => blankCost(c, spotNeed(d)), l = onRoad(cards).filter((c) => c.width >= S.shade.w + 30 && cost(c) < 260);
+      const road = roadNow(W.P, cards), l = cards.filter((c) => c.width >= S.shade.w + 30 && offRoad(road, c) && blankCost(c, spotNeed(d)) < 260);
       return keepChoice(l, d.data.cards, 1);
     },
   });
-  if (P.scene === "rest" && !live("post")) W.post = stand(run, "pf-post", S.post, {
-    at: 0.55, keep: () => W.P.scene === "rest", under: () => steadyGlowHtml(44, S.post.w / 2, 7, { opacity: 0.55 }),
-  });
-  if (P.scene === "window") {
-    const f = P.snow ? 1 : 0;
-    if (!live("window")) W.window = stand(run, "pf-window", S.window, {
-      at: 0.5, data: { f }, keep: () => W.P.scene === "window",
-      under: () => steadyGlowHtml(96, S.window.w / 2, S.window.h / 2, { opacity: 0.5 }),
-      drawn: (box) => glint(box.el, S.glint, 28, 30),
-    });
-    else propSet(run, W.window, { f }, false);
-  }
 }
 
 // ---- actors
-// The road for this plan; null without cards.
-const roadLeg = (run, P) => roadNow(P, DECOR.forPass(run.owner));
+// The road for this plan: along the strip that is drawn, else as roadNow has
+// it; null without cards.
+function roadLeg(run, P, W) {
+  const cards = DECOR.forPass(run.owner), on = boxesOf(W && propLive(W.road, true)).map((b) => b.card).filter((c) => cards.includes(c));
+  return roadNow(P, on.length ? on : cards);
+}
 // The line figures walk: the road, or, without cards, the bottom of the
 // screen from past one side to past the other.
 const lineOf = (road) => (road ? { x0: road.x0, x1: road.x1, y: road.y } : { x0: -64, x1: innerWidth + 64, y: innerHeight - 2 });
@@ -560,16 +608,18 @@ function dress(run, S, ctx, el, kind, o = {}) {
   });
 }
 // A horse's breath: a small cloud that starts ahead of the nose [dx, dy] and
-// drifts on the way the horse goes (d), so that the horse does not walk into it.
-function steam(run, x, y, d) {
+// drifts far px on the way the horse goes (d), so that a riding horse does not
+// walk into it; a standing one's stays close to it.
+function steam(run, x, y, d, far) {
   const sp = sprites().steam, e = frameEl(sp, 0, 0, 0, { attrs: "data-pf-steam" });
   const at = (dx, dy, opacity, offset) => ({ transform: `translate(${Math.round(x + d * dx - sp.w / 2)}px,${Math.round(y + dy - sp.h / 2)}px)`, opacity, offset });
   e.style.opacity = "0";
   run.stage.appendChild(e);
   const gone = () => e.remove();
-  run.fx(e, [at(8, 0, 0, 0), at(26, -2, 0.95, 0.25), at(68, -8, 0, 1)], { duration: 1500, fill: "both" }).finished.then(gone, gone);
+  run.fx(e, [at(8, 0, 0, 0), at(8 + (far - 8) * 0.3, -2, 0.95, 0.25), at(far, -8, 0, 1)], { duration: 1500, fill: "both" }).finished.then(gone, gone);
 }
-const breathe = (run, el, nose, d, every = 2400) => follow(run, el, breather(run, nose, { every, fx: (r, x, y) => steam(r, x, y, d) }), 200);
+const DRIFT = Object.freeze({ ride: 68, stand: 24 });
+const breathe = (run, el, nose, d, far = DRIFT.ride, every = 2400) => follow(run, el, breather(run, nose, { every, fx: (r, x, y) => steam(r, x, y, d, far) }), 200);
 
 // ---- the ride
 // The riders are the actors the self-test looks for.
@@ -596,23 +646,23 @@ function muster(run, C, ctx, P, S, line, n, d) {
 }
 const STANDS = 4;
 // Out along the valley: one after the other, the cross first, from one end
-// of the road to the other, gap px apart all the way.
+// of the road to the other, as far apart all the way (gapOf).
 async function rideScene(run, ctx, P, S, W, seen) {
-  const road = roadLeg(run, P), line = lineOf(road), d = 1, len = line.x1 - line.x0;
+  const road = roadLeg(run, P, W), line = lineOf(road), d = 1, len = line.x1 - line.x0, gap = gapOf(P, road);
   return castPass(run, { side: d, legs: road ? [road] : null }, async (C) => {
-    const M = muster(run, C, ctx, P, S, line, ridersFor(len, P.gap, P.speed), d);
+    const M = muster(run, C, ctx, P, S, line, ridersFor(len, gap, P.speed), d);
     C.wait((len / P.speed) * 600).then((ok) => ok && seen());
-    await $(all(M.map((a, i) => along(C, a, line, endOf(line, d), P.speed, ((i * P.gap) / P.speed) * 1000))));
+    await $(all(M.map((a, i) => along(C, a, line, endOf(line, d), P.speed, ((i * gap) / P.speed) * 1000))));
   });
 }
 // Back into the town: from the other side, over the square; there they draw
 // up, stand a while with bowed heads, and ride on one after the other.
 async function backScene(run, ctx, P, S, W, seen) {
-  const road = roadLeg(run, P), line = lineOf(road), d = -1, len = line.x1 - line.x0, close = P.gap - 6;
+  const road = roadLeg(run, P, W), line = lineOf(road), d = -1, len = line.x1 - line.x0, gap = gapOf(P, road), close = gap - 6;
   const n = standFor(len, close), at = standAt(line.x0, line.x1, n, close, d);
   return castPass(run, { side: d, legs: road ? [road] : null }, async (C) => {
     const M = muster(run, C, ctx, P, S, line, n, d);
-    await $(all(M.map((a, i) => along(C, a, line, at[i], P.speed, ((i * P.gap) / P.speed) * 1000).then((ok) => { if (ok) C.pose(a, STANDS, d); return ok; }))));
+    await $(all(M.map((a, i) => along(C, a, line, at[i], P.speed, ((i * gap) / P.speed) * 1000).then((ok) => { if (ok) C.pose(a, STANDS, d); return ok; }))));
     seen();
     await $(C.wait(4200));
     await $(all(M.map((a, i) => C.wait(i * 320).then((ok) => ok && along(C, a, line, endOf(line, d), P.speed)))));
@@ -620,26 +670,38 @@ async function backScene(run, ctx, P, S, W, seen) {
 }
 
 // ---- the wreath
-// Where the two meet on the road: where they and the close view (w px wide,
-// from up to up + h px above the road) cover the least of what is drawn
-// there, near the middle, the wreath not right before a house front (boxes).
+// Where the two meet on the road (x), and where the close view (w × h px)
+// goes: over them, from up px above the road (view "above", only with room
+// for it there), or beside them on it ("right", "left"), its middle at cx;
+// view null where it fits nowhere. The place where they and the view cover
+// the least of what is drawn there, both figures clear of the houses, the
+// view clear of roofs and garlands (things: [{ x, w, k }], k the weight),
+// near the middle.
 const PAIR = 20; // each stands this far from the middle
-function meetAt(road, line, w, up, h, boxes = []) {
-  const mid = (line.x0 + line.x1) / 2, half = Math.max(PAIR + 16, w / 2);
-  if (!road) return Math.round(mid);
-  let best = { x: mid, k: Infinity };
+function meetAt(road, line, w, h, up, room, things = []) {
+  const mid = Math.round((line.x0 + line.x1) / 2), half = PAIR + 16, side = PAIR + 24 + w / 2;
+  const views = [...(room ? [["above", 0, 0]] : []), ["right", side, 250], ["left", -side, 250], [null, 0, 4000]];
+  const over = (x, r) => things.reduce((t, b) => t + b.k * Math.max(0, Math.min(x + r, b.x + b.w) - Math.max(x - r, b.x)), 0);
+  if (!road) return { x: mid, cx: mid + (room ? 0 : side), view: room ? "above" : "right" };
+  let best = { x: mid, cx: mid, view: null, k: Infinity };
   for (const c of road.cards) for (let x = Math.max(c.l, line.x0) + half; x <= Math.min(c.r, line.x1) - half; x += 4) {
-    const k = inkCost(c, x - w / 2, w, up + h) - inkCost(c, x - w / 2, w, up) + inkCost(c, x - PAIR - 14, 2 * PAIR + 28, 44) / 2 + Math.abs(x - mid) / 8
-      + boxes.reduce((t, b) => t + 40 * Math.max(0, Math.min(x + 13, b.x + b.w) - Math.max(x - 13, b.x)), 0);
-    if (k < best.k) best = { x, k };
+    const pair = inkCost(c, x - PAIR - 14, 2 * PAIR + 28, 44) / 2 + Math.abs(x - mid) / 8 + over(x, PAIR + 13);
+    for (const [view, dx, more] of views) {
+      const cx = x + dx;
+      if (view && (cx - w / 2 < Math.max(c.l, line.x0) || cx + w / 2 > Math.min(c.r, line.x1))) continue;
+      const ink = view === "above" ? inkCost(c, cx - w / 2, w, up + h) - inkCost(c, cx - w / 2, w, up) : view ? inkCost(c, cx - w / 2, w, h) : 0;
+      const k = pair + more + ink + (view ? over(cx, w / 2) / 2 : 0);
+      if (k < best.k) best = { x: Math.round(x), cx: Math.round(cx), view, k };
+    }
   }
-  return Math.round(best.x);
+  return best;
 }
 async function wreathScene(run, ctx, P, S, W) {
-  const road = roadLeg(run, P), line = lineOf(road), y0 = Math.max(0, KEEP.y), wet = LOOKS.of(ctx).acc === "umbrella";
+  const road = roadLeg(run, P, W), line = lineOf(road), y0 = Math.max(0, KEEP.y), wet = LOOKS.of(ctx).acc === "umbrella";
   // over their heads, or over their umbrellas
-  const up = wet ? 62 : 46, h = S.close.h, above = line.y - up - h >= y0 + 2;
-  const mid = meetAt(road, line, S.close.w, up, above ? h : 0, boxesOf(W.houses));
+  const up = wet ? 62 : 46, h = S.close.h;
+  const things = [[W.houses, 60], [W.garland, 25]].flatMap(([d, k]) => boxesOf(d).map((b) => ({ x: b.x, w: b.w, k })));
+  const { x: mid, cx, view } = meetAt(road, line, S.close.w, h, up, line.y - up - h >= y0 + 2, things);
   return castPass(run, { side: 1, legs: road ? [road] : null, jump: PF_FR.jump }, async (C) => {
     const person = (kind, x, d) => {
       const a = C.actor(S[kind], kind, { cycle: 820, dress: (el) => { el.style.opacity = "0"; dress(run, S, ctx, el, kind); } });
@@ -657,16 +719,15 @@ async function wreathScene(run, ctx, P, S, W) {
     const w = C.actor(S.wreath, "wreath", { dress: (el) => {
       el.style.opacity = "0";
       el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(46, S.wreath.w / 2, S.wreath.h / 2, { opacity: 0.9 }));
-      glint(el.fl, S.glint, S.wreath.w - 3, 3);
+      glint(el.fl, S.glint, S.wreath.w - 4, 4);
     } });
     C.place(w, from, y, 1);
     await $(fadeTo(C, w, 1, 700));
-    // the close view, above them, else beside them where the road has room
-    const cx = above ? mid : mid + PAIR + 24 + S.close.w / 2;
+    // the close view, over them or beside them
     let close = null;
-    if (above || cx + S.close.w / 2 <= line.x1) {
+    if (view) {
       close = C.actor(S.close, "close", { dress: (el) => { el.style.opacity = "0"; glint(el.fl, S.glint, 38, 14); } });
-      C.place(close, cx, above ? line.y - up : line.y - 2, 1);
+      C.place(close, cx, view === "above" ? line.y - up : line.y - 2, 1);
       await $(fadeTo(C, close, 1, 1100));
     }
     await $(C.wait(1500));
@@ -686,8 +747,8 @@ async function wreathScene(run, ctx, P, S, W) {
 }
 // ---- the walk: the couple at the head, the lads behind, through the town
 const ladsFor = (len) => Math.max(3, Math.min(6, Math.floor(len / 100)));
-async function walkScene(run, ctx, P, S) {
-  const road = roadLeg(run, P), line = lineOf(road), d = 1, v = P.speed - 2, n = ladsFor(line.x1 - line.x0);
+async function walkScene(run, ctx, P, S, W) {
+  const road = roadLeg(run, P, W), line = lineOf(road), d = 1, v = P.speed - 2, n = ladsFor(line.x1 - line.x0);
   return castPass(run, { side: d, legs: road ? [road] : null, jump: PF_FR.jump }, async (C) => {
     const kinds = ["couple", ...Array.from({ length: n }, (_, i) => LADS[i % LADS.length])];
     let back = 0;
@@ -704,16 +765,16 @@ async function afternoonScene(run, ctx, P, S, W) {
   // cut short (a scroll), the wreath is handed over first the next time
   if (!(await wreathScene(run, ctx, P, S, W))) return false;
   if (!(await run.sleep(500)) || !(await run.settle(1500))) return false;
-  return walkScene(run, ctx, P, S);
+  return walkScene(run, ctx, P, S, W);
 }
 
 // ---- dawn: ribbons and green on the bridle
-async function deckScene(run, ctx, P, S) {
-  const road = roadLeg(run, P), line = lineOf(road);
+async function deckScene(run, ctx, P, S, W) {
+  const road = roadLeg(run, P, W), line = lineOf(road);
   const mid = Math.round(line.x0 + Math.min(line.x1 - line.x0 - 40, Math.max(90, (line.x1 - line.x0) * 0.45)));
   const coat = COATS[Math.floor(Math.random() * 2)];
   return castPass(run, { side: 1, legs: road ? [road] : null, jump: PF_FR.jump }, async (C) => {
-    const h = C.actor(S[`horse_${coat}`], "horse", { dress: (el) => { el.style.opacity = "0"; if (P.breath) breathe(run, el, [30, 14], 1, 1800); } });
+    const h = C.actor(S[`horse_${coat}`], "horse", { dress: (el) => { el.style.opacity = "0"; if (P.breath) breathe(run, el, [30, 14], 1, DRIFT.stand, 1800); } });
     C.place(h, mid, line.y, 1);
     C.pose(h, 0, 1);
     const m = C.actor(S.lad, "keeper", { dress: (el) => { el.style.opacity = "0"; dress(run, S, ctx, el, "lad", { umbrella: [-13, -16] }); } });
@@ -738,34 +799,53 @@ async function deckScene(run, ctx, P, S) {
     await $(fadeTo(C, h, 0, 800));
   });
 }
+// The road on the card a decoration's box b stands on; else (no box, or on a
+// card right under the strip, which carries no walker) the plan's own.
+function besideLeg(run, P, W, b) {
+  const c = b && DECOR.forPass(run.owner).find((k) => k.el === b.card.el);
+  return c ? { c, x0: c.l + 4, x1: c.r - 4, y: c.top - (c.cap ? 2 : 0) } : roadLeg(run, P, W);
+}
 // ---- the small hours: the horse dozes
+const TETHER = 48; // its middle this far from the lantern's post, its breath clear of it
 async function restScene(run, ctx, P, S, W) {
-  const b = propLive(W.post) && firstBox(W.post), card = b && b.card;
-  const road = card ? { c: card, x0: card.l + 4, x1: card.r - 4, y: card.top - (card.cap ? 2 : 0) } : roadLeg(run, P);
-  const line = lineOf(road);
-  const left = b && b.x - line.x0 >= 58;
-  const x = b ? (left ? b.x - 30 : b.x + b.w + 30) : (line.x0 + line.x1) / 2;
+  const box = propLive(W.post) && firstBox(W.post), road = besideLeg(run, P, W, box), line = lineOf(road), b = road && box;
+  const d = !b || b.x - line.x0 >= TETHER + 28 ? 1 : -1;
+  const x = b ? (d > 0 ? b.x - TETHER : b.x + b.w + TETHER) : (line.x0 + line.x1) / 2;
   return castPass(run, { side: 1, legs: road ? [road] : null }, async (C) => {
-    const h = C.actor(S.horse_c, "horse", { dress: (el) => { el.style.opacity = "0"; if (P.breath) breathe(run, el, [30, 32], !b || left ? 1 : -1, 2600); } });
-    C.place(h, x, line.y, !b || left ? 1 : -1);
+    const h = C.actor(S.horse_c, "horse", { dress: (el) => { el.style.opacity = "0"; if (P.breath) breathe(run, el, [25, 27], d, DRIFT.stand, 2600); } });
+    C.place(h, x, line.y, d);
     C.pose(h, 4);
     await $(fadeTo(C, h, 1, 1500));
     await $(C.wait(9000));
     await $(fadeTo(C, h, 0, 1500));
   });
 }
-// ---- dusk and night: a young man stops at the window
+// ---- dusk and night: a young man stops at the window. Where the window is
+// on a card that carries nobody he only walks by, along the bottom of the
+// screen; where no card has it, it stands down there with him for a while.
 async function windowScene(run, ctx, P, S, W) {
-  const b = propLive(W.window) && firstBox(W.window), card = b && b.card;
-  const road = card ? { c: card, x0: card.l + 4, x1: card.r - 4, y: card.top - (card.cap ? 2 : 0) } : roadLeg(run, P);
-  const line = lineOf(road);
-  // he comes from the side with more room and stops beside the window
-  const d = b && b.x - line.x0 < line.x1 - (b.x + b.w) ? -1 : 1;
-  const stop = b ? (d > 0 ? b.x - 14 : b.x + b.w + 14) : (line.x0 + line.x1) / 2;
-  const from = Math.min(line.x1 - 14, Math.max(line.x0 + 14, stop - d * 150));
+  const box = propLive(W.window) && firstBox(W.window), road = besideLeg(run, P, W, box), line = lineOf(road);
+  const passer = (C) => C.actor(S.groom, "groom", { dress: (el) => { el.style.opacity = "0"; dress(run, S, ctx, el, "groom"); } });
   if (!(await run.sleep(1500))) return;
+  if (box && !road) return castPass(run, { side: 1, legs: null }, async (C) => {
+    const m = passer(C);
+    m.el.style.opacity = "1";
+    await $(C.stroll(m, 1, Math.max(9000, innerWidth * 14)));
+  });
+  const w = S.window.w, mid = Math.round((line.x0 + line.x1) / 2), b = box || { x: mid - w / 2, w };
+  // he comes from the side with more room and stops beside the window
+  const d = b.x - line.x0 < line.x1 - (b.x + b.w) ? -1 : 1;
+  const stop = d > 0 ? b.x - 14 : b.x + b.w + 14;
+  const from = Math.min(line.x1 - 14, Math.max(line.x0 + 14, stop - d * 150));
   return castPass(run, { side: d, legs: road ? [road] : null, jump: PF_FR.jump }, async (C) => {
-    const m = C.actor(S.groom, "groom", { dress: (el) => { el.style.opacity = "0"; dress(run, S, ctx, el, "groom"); } });
+    let win = null;
+    if (!box) {
+      win = C.actor(S.window, "window", { dress: (el) => { el.style.opacity = "0"; el.fl.insertAdjacentHTML("afterbegin", windowGlow(S)); glint(el.fl, S.glint, ...ON_WREATH); } });
+      C.place(win, mid, line.y, 1);
+      C.pose(win, P.snow ? 1 : 0, 1);
+      await $(fadeTo(C, win, 1, 1500));
+    }
+    const m = passer(C);
     C.place(m, from, line.y, d);
     await $(amble(C, m, stop, 40, false));
     C.pose(m, PF_FR.stand, d);
@@ -775,6 +855,7 @@ async function windowScene(run, ctx, P, S, W) {
     C.pose(m, PF_FR.stand, -d);
     await $(C.wait(300));
     await $(amble(C, m, from, 40, true));
+    if (win) { await $(C.wait(3000)); await $(fadeTo(C, win, 0, 1500)); }
   });
 }
 
@@ -813,6 +894,6 @@ defineSeason({
   },
   internals: {
     PF_PAL, ART, sprites, SCENES, PF_FR, RIDER_KINDS, RIDER_LOOKS, LADS, ROAD_MAX, ROOM, EDGE, GLINT_MS, plan, sceneOf, fileOf, ridersFor, standFor, standAt, visAt, ladsFor,
-    rowsOfCards, roadOf, housesOn, garlandsOn, horseRows, riderRows, personRows, coupleRows, windowRows, garlandRows, houseRows,
+    rowsOfCards, roadOf, gapOf, offRoad, meetAt, HOUSES, PENNANT_COLOURS, HAT_HEAD, BARE_HEAD, housesOn, garlandsOn, horseRows, riderRows, personRows, coupleRows, windowRows, garlandRows, houseRows,
   },
 });

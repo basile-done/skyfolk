@@ -3,7 +3,7 @@
 // on a narrow card and after a scroll, then comes back into the decorated
 // town and draws up; in the afternoon the priest hands over the tiny wreath,
 // shown in a small close view, and the couple walks ahead of the lads; at
-// dusk the wreath lies in a window; ribbons at dawn, a dozing horse before
+// dusk the wreath lies in a window, also without a card to walk on; ribbons at dawn, a dozing horse before
 // it; the weather; no cards; the real date.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -30,13 +30,15 @@ const file = (p) => p.evaluate((s) => [...document.querySelectorAll(s)].filter((
 // seen with his middle off that road.
 const watchRide = (p) => p.evaluate(async (s) => {
   const M = new Map(), off = [], op = (a) => +getComputedStyle(a).opacity;
-  let most = 0, road = null, gone = 0, order = [];
+  let most = 0, road = null, gone = 0, order = [], apart = Infinity;
   const t0 = performance.now();
   while (performance.now() - t0 < 80000) {
     const all = [...document.querySelectorAll(s)], up = all.filter((a) => op(a) > 0.3);
     const strips = [...document.querySelectorAll('[data-sf-decor="pf-road"] .db, [data-pf-bridge]')].map((e) => e.getBoundingClientRect()).sort((a, b) => a.left - b.left);
     if (strips.length && !road) road = { l: strips[0].left, r: Math.max(...strips.map((r) => r.right)) };
     most = Math.max(most, up.length);
+    const mids = up.map((a) => { const r = a.getBoundingClientRect(); return (r.left + r.right) / 2; }).sort((x, y) => x - y);
+    for (let i = 1; i < mids.length; i++) apart = Math.min(apart, Math.round(mids[i] - mids[i - 1]));
     for (const a of up) {
       const r = a.getBoundingClientRect(), x = (r.left + r.right) / 2;
       if (!M.has(a)) { M.set(a, { kind: a.dataset.pfRole, x0: x, x1: x }); order.push(a.dataset.pfRole); }
@@ -47,11 +49,12 @@ const watchRide = (p) => p.evaluate(async (s) => {
     if (M.size && !all.length && ++gone > 2) break;
     await T.sleep(80);
   }
-  return { riders: [...M.values()], most, road, order, off: off.slice(0, 5) };
+  return { riders: [...M.values()], most, road, order, apart, off: off.slice(0, 5) };
 }, RIDER);
 const rodeAlong = (r) => {
   assert.deepEqual(r.off, [], "every rider on the road");
   assert.ok(r.riders.length >= 8, `a long file: ${r.riders.length}`);
+  assert.ok(r.riders.every((m) => ["cross", "lantern", "priest", "rider"].includes(m.kind)), "nobody but the men of the file");
   assert.deepEqual(r.order.slice(0, 3), ["cross", "lantern", "priest"], "they come in one after another, the cross first");
   const len = r.road.r - r.road.l;
   for (const m of r.riders) assert.ok(m.x1 - m.x0 > len - 90, `${m.kind} rode ${Math.round(m.x1 - m.x0)} of ${Math.round(len)} px`);
@@ -93,6 +96,16 @@ describe(ID, () => {
     const r = await watchRide(p);
     rodeAlong(r);
     assert.ok(r.road.r - r.road.l > 1000, `${Math.round(r.road.r - r.road.l)} px`);
+    // of the long rows, the one the riders hide least on; there is something
+    // to read behind them all the same, so they leave air between them
+    const at = await p.evaluate(() => {
+      const D = sfTest.DECOR, I = sfTest.season("pfingstritt-de").internals, road = I.roadOf(D.forPass(D.owner), I.ROOM.ride, 0, innerHeight);
+      const rows = I.rowsOfCards(D.forPass(D.owner).filter((c) => c.top < innerHeight - 4)).filter((w) => w.r - w.l > 1000);
+      return { top: document.querySelector('[data-sf-decor="pf-road"] .db').getBoundingClientRect().bottom - 2, y: road.y, ink: road.ink, shares: rows.map((w) => I.roadOf(w.cards, I.ROOM.ride, 0, innerHeight).ink) };
+    });
+    assert.ok(Math.abs(at.top - at.y) < 4, `the road at ${at.top}, chosen ${at.y}`);
+    assert.ok(at.shares.length >= 2 && at.shares.every((s) => at.ink <= s + 0.051), `${at.ink} of ${at.shares}`);
+    if (at.ink >= 0.1) assert.ok(r.apart >= 96, `${r.apart} px apart`);
   }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: 16 }), query: { demo: "home" }, timeout: 120000 });
 
   h.test("narrow cards far apart: nobody rides on air", async (p) => {
@@ -157,6 +170,43 @@ describe(ID, () => {
     for (const id of ["pf-houses", "pf-garland"]) assert.equal(await decor(p, id), 0, `no ${id} in the evening`);
   }, { mode: "window", cfg: cfg("sunny", "dusk", { temperature: 16 }), timeout: 90000 });
 
+  // a dashboard without a card anybody can walk on
+  const ONE = { sections: "1", tiles: "1", cols: "1", stack: "0" }, ROW = { ...ONE, tiles: "2", cols: "2" };
+  h.test("dusk with a single card: the window with the wreath stands at the bottom of the screen, and the young man stops beside it", async (p) => {
+    await seen(p, actor("window"));
+    assert.equal(await decor(p, "pf-window"), 0);
+    assert.ok(await p.evaluate((s) => !!document.querySelector(`${s} [data-pf-glint]`), actor("window")), "the wreath glints in it");
+    await until(p, ([m, w]) => {
+      const a = document.querySelector(m), b = document.querySelector(w);
+      if (!a || !b || !(+getComputedStyle(b).opacity > 0.8)) return false;
+      const q = a.getBoundingClientRect(), r = b.getBoundingClientRect();
+      return Math.min(Math.abs(q.left - r.right), Math.abs(r.left - q.right)) < 14 && Math.abs(q.bottom - r.bottom) < 6;
+    }, [actor("groom"), actor("window")], 30000);
+  }, { mode: "window", cfg: cfg("sunny", "dusk", { temperature: 16 }), query: ONE, timeout: 90000 });
+
+  h.test("dusk with one row of cards right under the strip: the window is on a card; the young man only walks by, he never bows to an empty place", async (p) => {
+    await until(p, () => T.decor("pf-window").length === 1, null, 20000);
+    await seen(p, actor("groom"));
+    const bowed = await p.evaluate(async (s) => {
+      let bow = false, x0 = null, x1 = null;
+      for (let m; (m = document.querySelector(s)) && !(x1 - x0 > 200);) {
+        if (new DOMMatrix(getComputedStyle(m.querySelector("img.st")).transform).e === -4 * m.offsetWidth) bow = true;
+        x1 = m.getBoundingClientRect().left;
+        if (x0 == null) x0 = x1;
+        await T.sleep(100);
+      }
+      return { bow, way: x1 - x0 };
+    }, actor("groom"));
+    assert.equal(bowed.bow, false);
+    assert.ok(bowed.way > 200, `he walks on: ${bowed.way} px`);
+    assert.equal(await count(p, "window"), 0, "one window, not two");
+  }, { mode: "window", cfg: cfg("sunny", "dusk", { temperature: 16 }), query: ROW, timeout: 90000 });
+
+  h.test("the small hours without a card to walk on: the lantern on a card where one can carry it, the horse dozes all the same", async (p) => {
+    await until(p, () => T.decor("pf-post").length === 1, null, 20000);
+    await seen(p, actor("horse"));
+  }, { mode: "window", cfg: cfg("clear-night", "night", { rising: true, temperature: 9 }), query: ROW, timeout: 90000 });
+
   h.test("dawn: the man ties the ribbons, then the green, to the horse's bridle", async (p) => {
     await seen(p, actor("horse"));
     await seen(p, actor("keeper"));
@@ -188,28 +238,34 @@ describe(ID, () => {
   }, { mode: "window", cfg: cfg("fog", "morning", { temperature: 8 }), timeout: 60000 });
 
   h.test("a freezing morning: the horses' breath comes out ahead of their noses", async (p) => {
-    // the little clouds on the stage while the file rides, as they start
-    const ahead = await p.evaluate(async (s) => {
-      const got = [], t0 = performance.now(), born = new Set();
-      while (got.length < 6 && performance.now() - t0 < 40000) {
-        for (const e of document.querySelectorAll("#skyfolk-show [data-pf-steam]")) {
-          if (born.has(e)) continue;
-          born.add(e);
-          const q = e.getBoundingClientRect(), x = (q.left + q.right) / 2;
-          got.push(Math.min(...[...document.querySelectorAll(s)].filter((a) => +getComputedStyle(a).opacity > 0.4).map((a) => { const r = a.getBoundingClientRect(); return x - r.right; }).filter((d) => d > -40).map((d) => Math.abs(d))));
+    // Each little cloud is looked at in the moment it is put on the stage
+    // (its path is set in the same step), so a slow machine changes nothing.
+    await p.evaluate((s) => {
+      window.__puffs = [];
+      const x = (t) => new DOMMatrix(t).e;
+      new MutationObserver((list) => {
+        for (const e of list.flatMap((m) => [...m.addedNodes])) {
+          if (!e.matches || !e.matches("[data-pf-steam]")) continue;
+          const kf = e.getAnimations()[0].effect.getKeyframes(), from = x(kf[0].transform), to = x(kf[kf.length - 1].transform), d = Math.sign(to - from), half = e.offsetWidth / 2;
+          const noses = [...document.querySelectorAll(s)].map((a) => { const r = a.getBoundingClientRect(); return d > 0 ? r.right : r.left; });
+          window.__puffs.push({ ahead: Math.min(...noses.map((n) => Math.abs(from + half - n))), way: (to - from) * d, d });
         }
-        await T.sleep(30);
-      }
-      return got;
+      }).observe(document.documentElement, { childList: true, subtree: true });
     }, RIDER);
-    assert.ok(ahead.length >= 6, `${ahead.length} puffs`);
-    assert.ok(ahead.every((d) => d <= 24), `px from the nose: ${ahead.map(Math.round)}`);
-  }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: -6 }), timeout: 90000 });
+    await until(p, () => window.__puffs.length >= 6, null, 60000);
+    const puffs = await p.evaluate(() => window.__puffs);
+    assert.ok(puffs.every((q) => q.ahead <= 24), `px from the nose: ${puffs.map((q) => Math.round(q.ahead))}`);
+    assert.ok(puffs.every((q) => q.d === 1 && q.way > 40), "each drifts on ahead of the horse");
+  }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: -6 }), timeout: 120000 });
 
-  h.test("a hot morning: a horse rests under a tree while the file rides", async (p) => {
-    await allSeen(p, 2);
-    await until(p, () => T.decor("pf-shade").length === 1, null, 10000);
-  }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: 32 }), timeout: 90000 });
+  h.test("a hot morning: a horse rests under a tree off the road, and no rider passes through it", async (p) => {
+    await until(p, () => T.decor("pf-shade").length === 1, null, 20000);
+    const r = await watchRide(p);
+    rodeAlong(r);
+    const t = await p.evaluate(() => { const q = T.decor("pf-shade")[0].getBoundingClientRect(), s = document.querySelector('[data-sf-decor="pf-road"] .db').getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom, road: s.bottom }; });
+    // the band the riders pass through: 62 px over the road, all of its length
+    assert.ok(t.b <= t.road - 62 || t.t >= t.road || t.r <= r.road.l || t.l >= r.road.r, JSON.stringify({ t, road: r.road }));
+  }, { mode: "window", cfg: cfg("sunny", "morning", { temperature: 32 }), query: { demo: "home" }, timeout: 150000 });
 
   // the frame the pennants on the house and the garland show, and whether they flutter
   const pennants = (p) => p.evaluate(() => ["pf-houses", "pf-garland"].map((id) => { const i = T.decor(id)[0].querySelector(`[data-${id}] img`), n = i.getAnimations().length; return n ? "flutter" : Math.round(-new DOMMatrix(getComputedStyle(i).transform).e / i.parentElement.offsetWidth); }));

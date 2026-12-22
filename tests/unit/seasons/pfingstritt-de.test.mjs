@@ -1,7 +1,8 @@
 // Pfingstritt (Germany, Bavaria): Whit Monday, no lead-up or afterglow; the
 // scene per time of day, the morning's ride out and return in turn; the
 // file's order and length; the cross in one piece, the bowed heads; only men
-// ride; the tiny wreath of gold and silver wire; the town; the weather.
+// ride; the tiny wreath of gold and silver wire; the town, no blue or white in
+// its cloth; the road with the least drawn above it; the weather.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T } from "../env.mjs";
@@ -112,13 +113,24 @@ describe("the weather", () => {
         f.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "n") assert.notEqual((b[y - 1] || "")[x - 1], ".", `${k}: snow on nothing at ${x},${y}`); }));
       });
     }
+    // none on the horse: not on its brow, muzzle, mane or back
+    const horse = I.horseRows({ legs: "a" });
+    for (const k of I.RIDER_KINDS) for (const f of I.ART[`${k}RideSnow`].frames) f.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "n") assert.ok(y - 1 <= 12 && (x - 1 <= 16 || ((horse[y - 13] || "")[x - 1] || ".") === "."), `${k}: snow on the horse at ${x},${y}`); }));
     const arms = I.ART.crossRideSnow.frames[0][4];
     assert.ok(width(arms, "n") >= 7, "on the cross's arms");
   });
 });
 
 describe("the pictures", () => {
-  test("only men ride: no rider picture has the bride's colours; the couple has them and a young man's", () => {
+  test("only men ride: in every saddle a man's short hair or a hat, a coat or the priest's white, and trousers or a robe; no other rider is drawn", () => {
+    assert.deepEqual(Object.keys(I.ART).filter((k) => /^r_/.test(k)).sort(), [...RIDERS].sort());
+    const head = (f) => f.slice(5, 11).map((r) => r.slice(9, 17));
+    const over = (f, h) => h.slice(0, 5).every((r, y) => [...r].every((ch, x) => ch === "." || head(f)[y][x] === ch));
+    for (const k of RIDERS) for (const f of I.ART[k].frames) assert.ok(over(f, k === "r_priest" ? I.BARE_HEAD : I.HAT_HEAD), k);
+    // nothing below the head but the coat, the hands and dark legs
+    for (const [i, [, jacket]] of I.RIDER_LOOKS.entries()) for (const f of I.ART[`r_rider${i}`].frames) for (const r of f.slice(11, 18)) assert.match(r.slice(8, 14), new RegExp(`^[.${jacket}n]+$`));
+  });
+  test("no rider picture has the bride's colours; the couple has them and a young man's", () => {
     for (const k of RIDERS) for (const f of I.ART[k].frames) assert.ok(!has(f, "B") && !has(f, "D"), k);
     for (const f of I.ART.couple.frames) assert.ok(has(f, "B") && has(f, "J"));
   });
@@ -167,21 +179,42 @@ describe("the pictures", () => {
   test("the garland hangs above the walkers' heads", () => {
     const people = I.ART.couple.frames[0].length + 2;
     for (const f of I.ART.garland.frames) {
-      const low = f.length - 1 - [...f].reverse().findIndex((r) => /[ryev]/.test(r));
+      const low = f.length - 1 - [...f].reverse().findIndex((r) => I.PENNANT_COLOURS.some((c) => r.includes(c)));
       assert.ok(f.length - low > people, `${f.length - low} rows clear`);
     }
   });
   test("the pennants are plain and of many colours", () => {
-    for (const f of I.ART.garland.frames) assert.ok(["r", "y", "e", "v"].every((c) => has(f, c)));
+    for (const f of I.ART.garland.frames) assert.ok(I.PENNANT_COLOURS.filter((c) => has(f, c)).length >= 4);
+  });
+  test("no blue and no white in any cloth or pennant, so in no order beside each other: the state's colours never hang in the town", () => {
+    const rgb = (ch) => [1, 3, 5].map((i) => parseInt(I.PF_PAL[ch].slice(i, i + 2), 16));
+    const blue = (ch) => { const [r, g, b] = rgb(ch); return b > r + 20 && b > g + 10; }, white = (ch) => Math.min(...rgb(ch)) > 200;
+    assert.ok(blue("v") && blue("u") && white("w") && white("n"), "the check sees blue and white");
+    const cloth = [...I.PENNANT_COLOURS, ...I.HOUSES.flatMap((h) => h.cloth)];
+    assert.ok(cloth.length >= 11);
+    for (const ch of cloth) assert.ok(!blue(ch) && !white(ch), ch);
+    // the same in the finished pictures, whatever draws there; the window panes (W) are the only blue-grey
+    for (const n of ["garland", ...I.HOUSES.map((_, k) => `house${k}`)]) for (const f of I.ART[n].frames) {
+      for (const ch of new Set(f.join("").replace(/[.W]/g, ""))) assert.ok(!blue(ch) && (!white(ch) || I.HOUSES.some((h) => h.wall === ch)), `${n}: ${ch}`);
+    }
+  });
+  test("the glint is a slanting gleam, no row or column of it three pixels long", () => {
+    const f = I.ART.glint.frames[0], cols = [...f[0]].map((_, x) => f.map((r) => r[x]).join(""));
+    for (const r of [...f, ...cols]) assert.ok(r.replace(/\./g, "").length <= 1, r);
+  });
+  test("the evening's window is lit: a pane much lighter than its frame", () => {
+    const light = (ch) => [1, 3, 5].reduce((t, i) => t + parseInt(I.PF_PAL[ch].slice(i, i + 2), 16), 0);
+    for (const f of I.ART.window.frames) assert.ok(f.join("").split("I").length > 60 && light("I") > light("b") + 150);
   });
   test("the lads wear different coats", () => {
     assert.equal(new Set(I.LADS.map((k) => I.ART[k].frames[0].join())).size, 3);
   });
-  test("dozing, the horse lets its neck down and hangs its head clear of its legs", () => {
+  test("dozing, the horse lets its neck down and hangs its head clear of its legs, at the height of its knees", () => {
     const doze = I.horseRows({ pose: 2 }), up = I.horseRows({ pose: 0 });
-    assert.ok(doze.slice(0, 6).every((r) => !/[^.]/.test(r)));
+    assert.ok(doze.slice(0, 4).every((r) => !/[^.]/.test(r)));
     assert.ok(up.slice(0, 4).some((r) => /[^.]/.test(r)));
-    for (const y of [12, 13, 14]) assert.match(doze[y].slice(17), /^.?\.{2,}[a-z@]/, `row ${y}: a gap before the head`);
+    for (const y of [10, 11, 12]) assert.match(doze[y].slice(17), /^.?\.{2,}[a-z@]/, `row ${y}: a gap before the head`);
+    for (const r of doze.slice(13)) assert.doesNotMatch(r.slice(20), /[^.]/, "not down at the grass");
   });
   test("the resting horse stands under the tree's crown", () => {
     const f = I.ART.shade.frames[0], crown = f.slice(0, 14).map((r) => [r.search(/[Fef]/), Math.max(r.lastIndexOf("F"), r.lastIndexOf("e"), r.lastIndexOf("f"))]).filter(([a]) => a >= 0);
@@ -192,6 +225,8 @@ describe("the pictures", () => {
 
 describe("the road", () => {
   const card = (l, r, top) => ({ l, r, top, width: r - l, el: {} });
+  // what is drawn above a card: a band from its top up, share of its width
+  const drawn = (c, share) => ({ ...c, left: c.l, room: 400, free: 400, ink: share ? [{ l: c.l, r: c.l + c.width * share, t: c.top - 58, b: c.top, k: 1 }] : [] });
   const cards = [card(32, 220, 173), card(228, 416, 173), card(448, 636, 173), card(32, 416, 600)];
   test("cards side by side make one road; cards far apart or lower do not", () => {
     const rows = I.rowsOfCards(cards);
@@ -199,7 +234,7 @@ describe("the road", () => {
     assert.deepEqual([rows[0].l, rows[0].r, rows[0].top], [32, 636, 173]);
     assert.equal(I.rowsOfCards([card(0, 100, 50), card(200, 300, 50)]).length, 2);
   });
-  test("the road is the widest row with the room asked for, over whole cards", () => {
+  test("the road is a row with the room asked for, the longest where nothing tells them apart, over whole cards", () => {
     const road = I.roadOf(cards, 52, 117, 800);
     assert.deepEqual([road.x0, road.x1, road.y, road.cards.length], [36, 632, 173, 3]);
     const town = I.roadOf(cards, 52, 117, 800, 500);
@@ -207,6 +242,40 @@ describe("the road", () => {
     assert.equal(I.roadOf(cards, 118, 117, 800).y, 600, "the wreath needs more room above");
     assert.equal(I.roadOf([card(0, 2000, 300)], 52, 100, 800).x1 + 4, I.ROAD_MAX.valley);
     assert.equal(I.roadOf([], 52, 100, 800), null);
+  });
+  test("of the long rows the file takes the one it hides least on; a short empty card does not win over them", () => {
+    const row = (top, share) => [drawn(card(0, 384, top), share), drawn(card(400, 784, top), share)];
+    assert.equal(I.roadOf([...row(240, 0.4), ...row(560, 0.1)], 62, 100, 800).y, 560, "less is drawn above the lower one");
+    assert.equal(I.roadOf([...row(240, 0.1), ...row(560, 0.4)], 62, 100, 800).y, 240);
+    assert.equal(I.roadOf([...row(240, 0.2), ...row(560, 0.2)], 62, 100, 800).y, 240, "alike: the higher");
+    assert.equal(I.roadOf([...row(240, 0.3), drawn(card(0, 384, 560), 0)], 62, 100, 800).y, 240, "under 0.6 of the length");
+    assert.equal(I.roadOf([...row(240, 1), ...row(560, 0.9)], 62, 100, 800).y, 560, "an empty spot first");
+    assert.ok(Math.abs(I.roadOf(row(240, 0.4), 62, 100, 800).ink - 0.4) < 0.03);
+  });
+  test("the riders leave more air where there is something to read behind them, enough for a horse and more; closer in fog all the same", () => {
+    const P = at(2), F = at(2, { family: "fog" }), rider = 2 * (I.ART.r_rider0.frames[0][0].length + 2);
+    assert.equal(I.gapOf(P, { ink: 0 }), P.gap);
+    assert.equal(I.gapOf(P, null), P.gap);
+    assert.ok(I.gapOf(P, { ink: 0.2 }) - rider >= 44, "air for a word");
+    assert.ok(I.gapOf(F, { ink: 0.2 }) < I.gapOf(P, { ink: 0.2 }));
+  });
+  test("the tree of the heat stands clear of the riders' way", () => {
+    const road = { x0: 36, x1: 632, y: 300 };
+    assert.equal(I.offRoad(road, card(32, 220, 300)), false, "on the road");
+    assert.equal(I.offRoad(road, card(32, 220, 350)), false, "just under it: they would ride through the crown");
+    assert.equal(I.offRoad(road, card(32, 220, 380)), true);
+    assert.equal(I.offRoad(road, card(700, 900, 300)), true, "past its end");
+  });
+  test("the handover: clear of the houses, its close view over them, or beside them where that hides less", () => {
+    const c = drawn(card(0, 800, 400), 0), road = { c, cards: [c], x0: 4, x1: 796, y: 400 }, line = { x0: 4, x1: 796, y: 400 };
+    const m = I.meetAt(road, line, 52, 44, 46, true, [{ x: 370, w: 48, k: 60 }]);
+    assert.equal(m.view, "above");
+    assert.ok(m.x + 33 <= 370 || m.x - 33 >= 418, `at ${m.x}`);
+    assert.equal(I.meetAt(road, line, 52, 44, 46, false).view, "right", "no room above");
+    const full = { ...c, ink: [{ l: 0, r: 800, t: 300, b: 354, k: 1 }] }, r2 = { ...road, c: full, cards: [full] };
+    assert.notEqual(I.meetAt(r2, line, 52, 44, 46, true).view, "above", "words all along above them");
+    const tiny = drawn(card(0, 90, 400), 0);
+    assert.equal(I.meetAt({ cards: [tiny], x0: 4, x1: 86 }, { x0: 4, x1: 86, y: 400 }, 52, 44, 46, false).view, null, "no room at all: no close view");
   });
   test("a house and a garland on each wide card; by turns on narrow ones", () => {
     const wide = [card(0, 380, 9), card(400, 780, 9)], small = [card(0, 180, 9), card(190, 370, 9), card(380, 560, 9)];
