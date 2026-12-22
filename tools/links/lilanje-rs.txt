@@ -1,0 +1,17 @@
+9 July dawn: the stall is set up, three lilas in each bundle | lilanje-rs:lead,sunny,dawn,rising,16,2027-07-09
+9 July morning: a grandmother buys a child a lila at the stall | lilanje-rs:lead,sunny,morning,rising,22,2027-07-09
+10 July afternoon: the stall with two lilas in each bundle | lilanje-rs:lead,partlycloudy,afternoon,26,2027-07-10
+9 July evening: the unlit lila carried home and spun like a windmill | lilanje-rs:lead,clear-night,night,rising:0,20,2027-07-09
+9 July small hours: the covered stall, a late walker | lilanje-rs:lead,clear-night,night,rising,15,2027-07-09
+11 July small hours: unlit lilas wait by the door | lilanje-rs:day,clear-night,night,rising,15
+11 July dusk: the lilas are lit, the line runs past the cow pen | lilanje-rs:day,sunny,dusk,22
+11 July dusk in rain: lit at a porch, a short line, steam | lilanje-rs:day,rainy,dusk,18
+11 July dusk in wind: the flames lean, the sticks higher | lilanje-rs:day,windy,dusk,20
+11 July dusk, hot and still: thin smoke stands straight up | lilanje-rs:day,sunny,dusk,hot,33
+11 July evening: the crossroads fire, dancing, the torches burn down | lilanje-rs:day,clear-night,night,rising:0,21
+11 July evening in rain | lilanje-rs:day,rainy,night,rising:0,17
+11 July evening in fog | lilanje-rs:day,fog,night,rising:0,14
+12 July morning: a burnt stick is carried off from the door | lilanje-rs:after,sunny,morning,rising,19
+12 July dusk: the youngest light the kept-back lilas | lilanje-rs:after,sunny,dusk,22
+12 July evening: burnt sticks by the door | lilanje-rs:after,clear-night,night,rising:0,19
+11 July dusk in snow (not July weather, but it must hold) | lilanje-rs:day,snowy,dusk,freezing,-2
