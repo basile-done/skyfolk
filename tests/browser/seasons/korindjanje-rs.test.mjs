@@ -84,6 +84,14 @@ describe("Korinđanje", () => {
     assert.equal(await p.evaluate(() => __apart()), true);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
 
+  h.test("a phone, in the evening: as many children come home as sang at the gate", async (p) => {
+    await install(p);
+    await until(p, () => __all(), null, 40000);
+    const n = await p.evaluate(() => __kids.filter(__seen).length);
+    await until(p, () => document.querySelector("#skyfolk-show [data-sf-heap]"), null, 60000);
+    await until(p, (k) => __all() && __kids.filter(__seen).length === k, n, 15000);
+  }, { mode: "window", viewport: PHONE, cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
+
   h.test("rain: an umbrella over every child", async (p) => {
     await install(p);
     await until(p, () => __all(), null, 30000);

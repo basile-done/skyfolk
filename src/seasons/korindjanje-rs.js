@@ -388,14 +388,17 @@ async function play(run, ctx) {
   if (P.scene === "ready") { await ready(run, frameOf(gates[0])); return run.sleep(1200); }
   // the gate of this scene: the afternoon takes them in turn; the evening ends at home, the last one
   const first = P.scene === "setout" ? gates[(k.pass - 1) % gates.length] : gates[0];
-  const home = gates[gates.length - 1];
+  let home = gates[gates.length - 1];
   const place = (g, pile = 0) => {
     const c = g.stage ? null : walkable(run, g.el), l = c ? c.l : 0, r = c ? c.r : innerWidth;
     const at = standing(l, r, g.x0 - pile, g.w + 2 * pile, P.gap, P.kids);
     const leg = c ? { c, x0: c.l + END, x1: c.r - END, y: c.top - (c.cap ? 2 : 0) } : { c: null, x0: 0, x1: innerWidth, y: innerHeight - 2 };
     return { ...at, leg: at.side < 0 ? leg : { ...leg, x0: leg.x1, x1: leg.x0 }, gate: g, frame: frameOf(g) };
   };
+  // in the evening the same children go on and come home: a second gate is their own only when all of them fit there
+  if (P.scene === "next" && place(home, PILE).xs.length < place(first, PILE).xs.length) home = first;
   const at = P.home ? place(home, PILE) : place(first);
+  if (P.scene === "next") at.xs = at.xs.slice(0, place(home, PILE).xs.length);
   if (!at.xs.length) return run.sleep(1500);
   const X = { run, ctx, S, P, D, look: LOOKS.of(ctx), M: [], things: [], ...at };
   try {
@@ -411,8 +414,7 @@ async function play(run, ctx) {
       // on to their own gate
       const to = place(home, PILE);
       if (!to.xs.length) return;
-      Object.assign(X, to);
-      X.M = X.M.slice(0, X.xs.length);
+      Object.assign(X, to, { xs: to.xs.slice(0, X.M.length) });
       if (X.M[0].bag) setFrame(X.M[0].bag, S.bag, 3);
       await arrive(X);
       await athome(X);
