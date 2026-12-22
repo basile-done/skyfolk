@@ -1,0 +1,15 @@
+Small hours: the mother comes out, hangs the white dress by the door and ties the red sash to it; the window lit | lazarice-rs:day,clear-night,night,rising,cool,6
+Dawn: the mother ties the red at her daughter's waist and puts on the headscarf; two friends come in at the gate; they go out | lazarice-rs:day,sunny,dawn,cool,8
+Morning: in at the gate, the song, the two small girls pass between the older two, eggs, sweets and coins, out again | lazarice-rs:day,sunny,morning,mild,14
+Afternoon: the round goes on, the basket fuller | lazarice-rs:day,partlycloudy,afternoon,mild,16
+Morning, rain: they sing under the porch and shake their scarves at the gate | lazarice-rs:day,rainy,morning,cool,10
+Morning, storm: a quicker walk, a short song, no passing, the window lit | lazarice-rs:day,lightning-rainy,morning,mild,14
+Morning, snow: snow on the roofs, the heads and the cards | lazarice-rs:day,snowy,morning,freezing,-2
+Morning, frost: breath as they sing | lazarice-rs:day,sunny,morning,freezing,-4
+Morning, wind: the red ends stream, petals blow | lazarice-rs:day,windy,morning,mild,15
+Morning, fog: the window lit | lazarice-rs:day,fog,morning,cool,7
+Morning, heat: a slower walk, sweat | lazarice-rs:day,sunny,morning,hot,31
+Morning, cloudy: the tree in leaf | lazarice-rs:day,cloudy,morning,cool,11
+Dusk: the girls come home, the eggs go into the bowl, they go | lazarice-rs:day,cloudy,dusk,cool,9
+Evening: one girl comes home and goes indoors, the plain eggs waiting in the bowl | lazarice-rs:day,clear-night,night,rising:0,cool,6
+Phone width, morning: the yard on a narrow screen | lazarice-rs:day,sunny,morning,mild,15

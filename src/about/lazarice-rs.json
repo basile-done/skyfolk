@@ -1,0 +1,45 @@
+{
+  "id": "lazarice-rs",
+  "summary": "On Lazarus Saturday, eight days before Orthodox Easter, the girls of Sirinićka Župa, the Serb villages round Štrpce, go from house to house in costume. They sing a song for each member of the household, and one on entering and one on leaving the yard. The hosts give eggs, sweets and coins. The round is believed to bring health and luck to every home.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Lazarus Saturday: the girls' round",
+      "phases": {
+        "small": "ready",
+        "dawn": "dress",
+        "morning": "round",
+        "afternoon": "onward",
+        "dusk": "home",
+        "night": "rest"
+      }
+    }
+  ],
+  "scenes": {
+    "ready": "Before dawn a mother comes out, hangs the white dress by the door and ties the red sash to it, ready for the morning. Mothers and grandmothers make or hand down the costumes; this quiet moment in the night is the show's own.",
+    "dress": "In the morning a mother ties the red at her daughter's waist and helps her into her headscarf; then friends come to the gate and they set out together. One report tells of mothers dressing their daughters. The doorway and the friends at the gate are the show's own.",
+    "round": "Girls in white with red at the waist come in at a yard gate and sing to the lady of the house, who gives them eggs, sweets and coins. The eggs are plain; one report says they are dyed later for Easter. The two small girls passing between the older two follow one source, the heritage register.",
+    "onward": "The round goes on through the village, the basket fuller: another yard, a song, and eggs, sweets and coins before the girls go on. The sources place the round in the morning; this afternoon scene is the show's own.",
+    "home": "At dusk the girls come in from their round and the eggs go from the basket into a bowl, still plain, to be dyed later for Easter. Then the girls go home. The bowl and this homecoming are the show's own.",
+    "rest": "In the evening one girl comes in at the gate and goes indoors, while the plain eggs wait in a bowl to be dyed for Easter. This quiet ending is the show's own."
+  },
+  "weather": {
+    "rain": "The girls sing under the porch and shake the rain off their headscarves at the gate.",
+    "storm": "A quicker walk and a short song under the porch.",
+    "snow": "Snow lies on the roofs and on their heads.",
+    "partly": "The tree is in blossom; on a windy day the ends of the red sashes fly.",
+    "clear": "The tree in the yard is in blossom.",
+    "freezing": "Their breath shows as they sing.",
+    "hot": "The girls walk a little slower, sweat on their brows.",
+    "fog": "The window of the house is lit."
+  },
+  "sources": [
+    {
+      "publisher": "Ethnographic Museum in Belgrade",
+      "title": "Lazarica processions from Sirinićka Župa",
+      "url": "https://nkns.etnografskimuzej.rs/en/popis-nkns/lazarica-processions-sirinicka-zupa-lazarice-u-sirinitshkoj-zhupi"
+    }
+  ]
+}
