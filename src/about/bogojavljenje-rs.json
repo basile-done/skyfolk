@@ -1,0 +1,40 @@
+{
+  "id": "bogojavljenje-rs",
+  "summary": "Bogojavljenje is Epiphany, on 19 January in Serbia, the feast of Christ's baptism. Water is blessed in the churches and taken home. In the early morning swimmers race through cold rivers and lakes to a cross set about 33 metres from the bank, one metre for each year of Christ's life. The swim was revived in recent decades. The eve, 18 January, is Krstovdan, a strict fast.",
+  "scenes": {
+    "gather": "Four winds come in over a bare hill and begin to circle, and the bare trees stir. It is said that on Krstovdan the winds meet, and the one that wins will blow most through the year. The show draws them as curls of air. At the end one wins when the weather is windy or stormy; otherwise they die down and the trees stand still.",
+    "wrestle": "The winds cross and wrestle over a bare hill while the trees lean one way and the other, and a person walks home with a bottle of water. It is said that the wind that wins will blow most through the year. In windy or stormy weather one wins and the trees stay leaning; otherwise the wrestle ends in stillness. Water blessed at this feast is kept at home.",
+    "settle": "The last bout of the winds over the bare hill, then the end of it: in windy or stormy weather one wind blows on and the trees stay bent; otherwise all is still. It is said that the winner will blow most through the year. A person carries a bottle of water home past the hill. Krstovdan is a fast day, so the show sets no table of food.",
+    "window": "A child at a lit window looks up at the night sky, and a small wish rises. It is said that at midnight before Epiphany the heavens open, and that a wish made then is granted. The child, the house and the little light are the show's own way of drawing it.",
+    "bank": "Dawn on a cold river bank: people wait, their breath steaming, and a small plain cross stands on the water some way out. It is where the swimmers will race for the Cross of Honour, set about 33 metres from the bank. The people waiting are the show's own.",
+    "swim": "Swimmers go into the cold river and race to the cross. The first to reach it lifts it with both hands and holds it still, then all wade back to blankets on the bank, the cross still in his hands. The swim was revived in recent decades. The cross is of ice in frost or snow, as in some towns, and of wood otherwise; the blankets are the show's own.",
+    "water": "People walk home with bottles of water. At Epiphany water is blessed in the churches and by rivers, and people take it home, where it is kept as healing. The blessing itself is not shown; only the carrying home is. The house at the end of the walk is the show's own.",
+    "empty": "The river is quiet and the bank trodden, after the day's swim. One late walker goes home with a bottle of water, which people keep through the year and believe to heal. The empty bank is the show's own way of ending the day."
+  },
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "18 January: Krstovdan, the eve",
+      "phases": { "small": "gather", "dawn": "gather", "morning": "wrestle", "afternoon": "wrestle", "dusk": "settle", "night": "settle" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "19 January: Bogojavljenje",
+      "phases": { "small": "window", "dawn": "bank", "morning": "swim", "afternoon": "water", "dusk": "empty", "night": "empty" },
+      "weather": {
+        "snow": "One source gives a saying: snow or hard frost at Epiphany means a fruitful year. Here the cross is of ice and the bank is white.",
+        "freezing": "One source gives a saying: hard frost or snow at Epiphany means a fruitful year. Here the cross is of ice and the bank is white.",
+        "clear": "One source gives a saying: a clear day at Epiphany means a dry year. The swim is held whatever the weather.",
+        "rain": "Rain does not stop the swim: it is held whatever the weather. Those on the bank put up umbrellas.",
+        "storm": "The swim is held whatever the weather. Those on the bank put up umbrellas and walkers hurry."
+      }
+    }
+  ],
+  "sources": [
+    { "publisher": "Ethnographic Museum in Belgrade", "title": "Swimming for the Epiphany Cross", "url": "https://nkns.etnografskimuzej.rs/en/popis-nkns/swimming-epiphany-cross" },
+    { "publisher": "N1", "title": "Običaji na Bogojavljenje i simbolika plivanja za Časni krst", "url": "https://n1info.rs/magazin/lifestyle/obicaji-na-bogojavljanje-i-simbolika-plivanja-za-casni-krst/" },
+    { "publisher": "N1", "title": "Krstovdan: običaji i verovanja", "url": "https://n1info.rs/magazin/lifestyle/krstovdan-obicaji-i-verovanja-koja-se-vezuju-za-praznik-koji-prethodi-bogojavljanju/" },
+    { "publisher": "Telegraf", "title": "Danas je Bogojavljenje", "url": "https://www.telegraf.rs/vesti/srbija/2928359-danas-je-bogojavljenje-svi-idemo-po-svetu-vodicu-ali-gresimo-u-jednoj-stvari-evo-sta-morate-da-uradite" },
+    { "publisher": "Wikipedia", "title": "Serbian Christmas traditions", "url": "https://en.wikipedia.org/wiki/Serbian_Christmas_traditions" }
+  ]
+}

@@ -1,0 +1,13 @@
+18 Jan, small hours: the winds gather over the bare hill | bogojavljenje-rs:lead,clear-night,night,rising:1,cold,2
+18 Jan, morning, windy: the winds wrestle, a bottle carried home | bogojavljenje-rs:lead,windy,morning,cold,3
+18 Jan, afternoon, calm: the wrestle ends in stillness | bogojavljenje-rs:lead,cloudy,afternoon,cool,9
+18 Jan, night, windy and frost: one wind has won | bogojavljenje-rs:lead,windy,night,rising:0,freezing,-6
+19 Jan, small hours: a child at the window, the heavens said to open | bogojavljenje-rs:day,clear-night,night,rising:1,freezing,-7
+19 Jan, dawn, frost: the cross of ice on the river, breath steaming | bogojavljenje-rs:day,sunny,dawn,freezing,-9
+19 Jan, morning, snow: the swim to the cross of ice | bogojavljenje-rs:day,snowy,morning,freezing,-6
+19 Jan, morning, thaw: the swim to the wooden cross | bogojavljenje-rs:day,sunny,morning,cool,8
+19 Jan, morning, rain: the swim goes on | bogojavljenje-rs:day,rainy,morning,cold,4
+19 Jan, afternoon: water carried home | bogojavljenje-rs:day,sunny,afternoon,cold,3
+19 Jan, dusk: the river empty, the bank trodden | bogojavljenje-rs:day,cloudy,dusk,cold,2
+19 Jan, night, snow: the empty white bank | bogojavljenje-rs:day,snowy,night,rising:0,freezing,-5
+19 Jan, morning, heat (another hemisphere): the swim | bogojavljenje-rs:day,sunny,morning,hot,33
