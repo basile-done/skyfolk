@@ -19,6 +19,7 @@ const KW_PAL = {
   G: "#24522c", E: "#3f7f3a", q: "#6fae4f", // greens
   i: "#2f3f66", m: "#d8a22c", t: "#2f8f86", h: "#8a3f74", // clothes
   x: "#c98b3a", // a dry leaf
+  p: "#b9ad96", // the tower's stone
 };
 
 // One person, 12 x 18, facing right. H hat or hair, J shirt or blouse, V
@@ -122,10 +123,10 @@ const CLOCK = [0, 1].map((ring) => {
 const FLOWERS = [[
   "..rr.yy...", ".rrrryyn..", ".rnrryrnn.", "..yyrrrrn.", "..yynrrr..", "...eeee...", "....ee....", "....bb....", "....ee....",
 ]];
-const CRATE = [[
-  "kkkkkkkkkkkkkk", "kllllllllllllk", "kbbbbbbbbbbbbk", "kllllllllllllk", "kllllllllllllk", "kllllllllllllk", "kbbbbbbbbbbbbk",
-  "kllllllllllllk", "kllllllllllllk", "kllllllllllllk", "kbbbbbbbbbbbbk", "kkkkkkkkkkkkkk",
-]];
+const CRATE = [["kkkkkkkkkk", "kllllllllk", "kbbbbbbbbk", "kllllllllk", "kllllllllk", "kbbbbbbbbk", "kllllllllk", "kllllllllk", "kkkkkkkkkk"]];
+const CRATE_AT = [12, 14]; // where a carrier holds it: its front edge at his hands
+// A brimmed hat against the rain, for one whose hands are full.
+const HAT = [["...kaaaak...", "..kaaaaaak..", "kkkkkkkkkkkk"]];
 const LEAVES = [[
   "......xx..yx......", "...yxxrxxxxxr.....", "..xxxyxxrxyxxxx...", ".rxxxxxxxxxxxyxx..", "....x.......x..x..",
 ]];
@@ -148,11 +149,11 @@ function towerArt() {
   const g = grid(16, 33);
   plainCross(g, 7, 0, "k");
   for (let y = 3; y < 11; y++) { const r = Math.floor((y - 1) / 2); hl(g, 7 - r, 7 + r, y, "d"); }
-  for (let y = 11; y < 33; y++) { hl(g, 3, 11, y, "w"); px(g, 3, y, "l"); px(g, 11, y, "l"); }
+  for (let y = 11; y < 33; y++) { hl(g, 3, 11, y, "p"); px(g, 3, y, "l"); px(g, 11, y, "l"); }
   hl(g, 2, 12, 11, "l");
   for (let y = 13; y < 17; y++) hl(g, 6, 8, y, "k");
-  for (let y = 16; y < 29; y++) { px(g, 7, y, "r"); px(g, 8, y, "r"); px(g, 9, y, "n"); px(g, 10, y, "n"); }
-  px(g, 7, 29, "r"); px(g, 10, 29, "n");
+  for (let y = 16; y < 29; y++) { px(g, 6, y, "l"); px(g, 7, y, "r"); px(g, 8, y, "r"); px(g, 9, y, "n"); px(g, 10, y, "n"); px(g, 11, y, "l"); }
+  px(g, 7, 29, "r"); px(g, 10, 29, "n"); px(g, 11, 29, "l");
   hl(g, 6, 8, 30, "w"); px(g, 7, 31, "b"); px(g, 7, 32, "b");
   return out(g);
 }
@@ -165,7 +166,7 @@ const ART = {
   ...Object.fromEntries([["lad", LAD], ["girl", GIRL], ["child", CHILD]].flatMap(([n, f]) => [[`${n}Snow`, over(snowTop(f, { rel: true }))], [`${n}Shades`, over(shadesOn(f, EYES))]])),
   ...Object.fromEntries(COUPLE.flatMap((f, k) => [[`couple${k}`, KW(f)], [`couple${k}Snow`, over(snowTop(f, { rel: true }))]])),
   ...Object.fromEntries(TREE_H.map((h, i) => [`tree${i}`, KW(trunkFrames(h))])),
-  clock: KW(CLOCK), flowers: KW(FLOWERS), crate: KW(CRATE), leaves: KW(LEAVES), leaf: KW(LEAF), lantern: KW(LANTERN),
+  clock: KW(CLOCK), flowers: KW(FLOWERS), crate: KW(CRATE), leaves: KW(LEAVES), leaf: KW(LEAF), lantern: KW(LANTERN), hat: KW(HAT),
   trestle: KW(TRESTLE), accordion: KW(ACCORDION), broom: KW(BROOM), roofWide: KW([roofArt(48, false), roofArt(48, true)]),
   roofSmall: KW([roofArt(27, false), roofArt(27, true)]), tower: KW([towerArt()]),
 };
@@ -184,7 +185,8 @@ function plan(ctx, st = {}) {
   let scene = BY_CELL[lead ? "lead" : monday ? "monday" : "sunday"][k];
   const angle = lead ? Math.max(LEAD_ANGLE[k], st.angle || 0) : 90;
   if (lead && k >= 1 && angle >= 90) scene = "admire";
-  const target = scene === "raiseHalf" ? Math.max(angle, 45) : scene === "raiseUp" ? 90 : angle;
+  // later morning sequences push on a few degrees with the poles, never past 69
+  const target = scene === "raiseHalf" ? (angle < 45 ? 45 : Math.max(angle, Math.min(angle + 8, 69))) : scene === "raiseUp" ? 90 : angle;
   const buried = monday && k >= 4 && !!st.buried;
   return {
     scene, cell: k, angle, target, buried,
@@ -214,42 +216,63 @@ function spotsBeside(cx, w, lo, hi, gap = 32) {
 }
 
 // ---- the floor: one box with the tree in its middle
+// The trunk rests lifted on its trestles only while it lies flat.
+const liftOf = (deg) => (deg <= 0 ? -10 : 0);
+// A pole from (x0, y0) to (x1, y1) in the floor box, as a 100 px bar's transform.
+const poleTf = (x0, y0, x1, y1) => `translate(${Math.round(x0)}px,${Math.round(y0)}px) rotate(${((Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI).toFixed(1)}deg) scaleX(${(Math.hypot(x1 - x0, y1 - y0) / 100).toFixed(3)})`;
+// Two props under a leaning trunk (it leans to the left): from the ground
+// beyond the point they hold, up to 0.45 and 0.6 of its length.
+function propTransforms(w, h, deg) {
+  const a = (deg * Math.PI) / 180, mid = w / 2;
+  return [0.45, 0.6].map((k) => {
+    const tx = mid - k * h * Math.cos(a), ty = h - k * h * Math.sin(a);
+    return poleTf(Math.max(2, tx - 0.5 * k * h), h - 2, tx, ty);
+  });
+}
 function floorHtml(S, d) {
   const h = d.h, T = S[`tree${d.tree}`], mid = d.w / 2;
   const at = (sp, x, y, f = 0, o) => frameHtml(sp, f, x - sp.w / 2, y - sp.h, o);
   let html = "";
   // the couple going round the far side, behind the trunk
-  html += frameHtml(S.couple0, 6, mid - S.couple0.w / 2, h - S.couple0.h, { attrs: 'data-kw="back"', style: "opacity:0;" });
+  html += frameHtml(S.couple0, 6, mid - S.couple0.w / 2, h - S.couple0.h, { attrs: 'data-kw="back"', style: "opacity:0;transform-origin:50% 100%;" });
   if (d.roof) {
     const R = d.w >= 232 ? S.roofWide : S.roofSmall, rx = d.roof > 0 ? mid + 17 : mid - 17 - R.w;
     html += frameHtml(R, d.snow ? 1 : 0, rx, h - R.h, { attrs: 'data-kw="roof"' });
   }
   if (d.angle < 90) html += d.angle === 0 ? [0.3, 0.72].map((k) => at(S.trestle, mid - T.h * k, h)).join("") : at(S.trestle, mid - T.h * 0.3, h);
-  const turn = d.angle - 90, lift = d.angle < 90 ? -10 : 0;
+  const turn = d.angle - 90, lift = liftOf(d.angle);
   html += `<div data-kw="tree" data-angle="${d.angle}" style="position:absolute;left:${Math.round(mid - T.w / 2)}px;top:${h - T.h}px;width:${T.w}px;height:${T.h}px;transform-origin:50% 100%;transform:translateY(${lift}px) rotate(${turn}deg)">${frameHtml(T, (d.wreath ? 1 : 0) + (d.snow ? 2 : 0), 0, 0)}</div>`;
-  if (d.lantern) html += `<div data-kw="lantern" style="position:absolute;left:${mid + 2}px;top:${h - 48}px;width:14px;height:16px;border-radius:50%;box-shadow:0 0 9px 4px rgba(255,205,90,.55)">${frameHtml(S.lantern, 0, 0, 0)}</div>`;
+  // the lantern hangs on the upright trunk; before that it stands on the ground at its foot
+  if (d.lantern) html += `<div data-kw="lantern" style="position:absolute;left:${d.angle < 90 ? mid + 8 : mid + 2}px;top:${d.angle < 90 ? h - 14 : h - 48}px;width:14px;height:16px;border-radius:50%;box-shadow:0 0 9px 4px rgba(255,205,90,.55)">${frameHtml(S.lantern, 0, 0, 0)}</div>`;
   if (d.clock) html += at(S.clock, mid, h - 14, d.clock > 1 ? 1 : 0, { attrs: 'data-kw="clock"' });
   if (d.crate) html += at(S.crate, mid, h, 0, { attrs: 'data-kw="crate"' });
-  if (d.crate > 1) html += at(S.leaves, mid, h - 18, 0, { attrs: 'data-kw="leaves"' });
-  for (const p of d.poles || []) html += `<div data-kw="pole" style="position:absolute;left:0;top:0;width:100px;height:3px;background:#8b5a2e;border-bottom:1px solid #33201f;transform-origin:0 50%;transform:${p}"></div>`;
+  if (d.crate > 1) html += at(S.leaves, mid, h - S.crate.h + 4, 0, { attrs: 'data-kw="leaves"' });
+  // a half-raised trunk left alone stays propped on two poles, their feet on the ground
+  const held = d.poles && d.poles.length, poles = held ? d.poles : d.angle > 0 && d.angle < 90 ? propTransforms(d.w, h, d.angle) : [];
+  for (const p of poles) html += `<div data-kw="${held ? "pole" : "prop"}" style="position:absolute;left:0;top:0;width:100px;height:3px;background:#8b5a2e;border-bottom:1px solid #33201f;transform-origin:0 50%;transform:${p}"></div>`;
   return html;
 }
 
-// ---- where the floor stands: a card with room for tree, floor and someone
-// beside it; else the bottom edge of the screen.
-function floorCard(run, W) {
+// ---- where the floor stands: a card with room for tree, floor and the
+// people beside it under the card above (#81: its whole width free as high
+// as the tree), the tallest tree first; else the bottom edge of the screen.
+// The px up to the card right above c (else to the keep-clear line).
+const freeOf = (c) => Math.min(c.room, c.free != null ? c.free : c.room);
+// → { c, w, tree } or null.
+function floorCard(run, W, S) {
   const all = DECOR.forPass(run.owner);
   if (all.length < 1) return null;
   for (const [w, min] of [[232, 300], [132, 200]]) {
-    const ok = (c) => c.r - c.l >= min && c.room >= 68;
-    const had = all.find((c) => c.el === W.card && ok(c));
-    if (had) return { c: had, w };
-    const list = blankFirst(byTop(all, ok), { w, up: 62 });
-    if (list.length) return { c: list[0], w };
+    for (const tree of [0, 1, 2]) {
+      const h = S[`tree${tree}`].h;
+      if (h > w / 2 + 4) continue;
+      const list = byTop(all, (c) => c.r - c.l >= min && freeOf(c) >= h + 6);
+      const c = list.find((q) => q.el === W.card) || blankFirst(list, { w, up: h })[0];
+      if (c) return { c, w, tree };
+    }
   }
   return null;
 }
-const treeFor = (S, w, room) => [0, 1, 2].find((i) => S[`tree${i}`].h <= Math.min(room - 6, w / 2 + 4));
 function clearFloor(W) {
   if (W.floor) { if (!W.floor.dead) DECOR.retire(W.floor); W.floor = null; }
   if (W.fixed) { W.fixed.remove(); W.fixed = null; }
@@ -257,9 +280,9 @@ function clearFloor(W) {
 // Lay (or update) the floor with data d. → { cx, y, w, h, lo, hi, bottom, c,
 // el() (its box element now), set(patch) }.
 async function layFloor(run, W, S, data) {
-  const pick = floorCard(run, W);
+  const pick = floorCard(run, W, S);
   if (pick) {
-    const { c, w } = pick, tree = treeFor(S, w, c.room) ?? 2, h = S[`tree${tree}`].h;
+    const { c, w, tree } = pick, h = S[`tree${tree}`].h;
     const full = { ...data, w, h, tree };
     let d = propLive(W.floor);
     if (d && (d.data.w !== w || d.data.tree !== tree || W.card !== c.el)) { clearFloor(W); d = null; }
@@ -301,7 +324,7 @@ async function layFloor(run, W, S, data) {
 }
 // The tower, far off on another card: scenery only.
 function layTower(run, W, S, want) {
-  const cards = want ? DECOR.forDecor(run.owner).filter((c) => c.el !== W.card && c.room >= S.tower.h + 4 && c.r - c.l >= 90) : [];
+  const T = S.tower, cards = want ? DECOR.forDecor(run.owner).filter((c) => c.el !== W.card && c.r - c.l >= 90 && freeOf(c) >= T.h + 4) : [];
   if (!want || !W.floor || !cards.length) { if (W.tower && !W.tower.dead) DECOR.retire(W.tower); W.tower = null; return; }
   if (propLive(W.tower)) return;
   const c = blankFirst(byTop(cards).reverse(), { w: S.tower.w, up: S.tower.h })[0];
@@ -315,10 +338,10 @@ function layTower(run, W, S, want) {
 const kindOf = (who) => (who === "child" ? "child" : who.startsWith("girl") ? "girl" : "lad");
 function figure(Y, who, name = who === "child" ? "child" : kindOf(who) === "girl" ? "girl" : "lad", o = {}) {
   const { C, run, S, look, F } = Y, k = kindOf(who);
-  const lk = o.dry && look.acc === "umbrella" ? { ...look, acc: null } : look;
+  const hat = o.dry && look.acc === "umbrella", lk = hat ? { ...look, acc: null } : look; // hands full: a hat brim instead
   const a = C.actor(S[who], name, {
     speed: (o.speed || 60) * (look.hurry ? 1.5 : 1), cycle: 520,
-    dress: (el) => { el.style.opacity = "0"; LOOKS.dress(run, el, lk, { umbrella: k === "child" ? [1, -18] : [2, -17], strips: { snow: S[`${k}Snow`], shades: S[`${k}Shades`] }, glow: 80, mouth: [6, k === "child" ? 9 : 11] }); },
+    dress: (el) => { el.style.opacity = "0"; LOOKS.dress(run, el, lk, { umbrella: k === "child" ? [1, -18] : [2, -17], strips: { snow: S[`${k}Snow`], shades: S[`${k}Shades`] }, glow: 80, mouth: [6, k === "child" ? 9 : 11] }); if (hat) run.wear(el, S.hat, 0, -4, "hat"); },
   });
   a.y = F.y;
   return a;
@@ -332,11 +355,14 @@ function fadeUp(Y, a, x, dir, frame = 6, ms = 400) {
   run.fx(a.el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms });
 }
 const faceTree = (Y, a) => (a.x < Y.F.cx ? 1 : -1);
+// Where people come in and go out on side: the card's end, or at the bottom
+// of the screen a short walk off the floor's edge.
+const endOf = (F, side) => (F.bottom ? Math.max(F.lo, Math.min(F.hi, Math.round(F.cx + side * (F.w / 2 + 140)))) : side > 0 ? F.hi : F.lo);
 // Walk in from the card's end on the spot's own side (never past the floor).
 async function walkIn(Y, a, spot, lag = 0) {
-  const { C, F, look } = Y, side = spot.side, from = side > 0 ? F.hi : F.lo;
+  const { C, F, look } = Y, side = spot.side, from = endOf(F, side);
   await $(C.wait(lag));
-  fadeUp(Y, a, from, -side);
+  fadeUp(Y, a, from, -side, a.carry || 6);
   if (look.slip && !Y.slipped && !a.carry && Math.abs(from - spot.x) > 30) {
     Y.slipped = true;
     await $(C.walk(a, F.leg, from - side * 20));
@@ -344,13 +370,13 @@ async function walkIn(Y, a, spot, lag = 0) {
     await $(C.wait(350));
   }
   await $(C.walk(a, F.leg, spot.x));
-  C.pose(a, 6, faceTree(Y, a));
+  C.pose(a, a.carry || 6, faceTree(Y, a));
 }
 // Back the way it came and away.
 async function walkOut(Y, a, side, lag = 0) {
   const { C, run, F } = Y;
   await $(C.wait(lag));
-  await $(C.walk(a, F.leg, side > 0 ? F.hi : F.lo));
+  await $(C.walk(a, F.leg, endOf(F, side)));
   run.fx(a.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" });
   await $(C.wait(350));
 }
@@ -358,6 +384,7 @@ async function walkOut(Y, a, side, lag = 0) {
 async function crowd(Y, whos, spots, o = {}) {
   const list = whos.slice(0, spots.length).map((who, i) => ({ who, spot: spots[i] }));
   for (const m of list) m.a = figure(Y, m.who, undefined, o);
+  if (o.first && list.length) o.first(list[0].a);
   await Promise.all(list.map((m) => walkIn(Y, m.a, m.spot, m.spot.i * 800 + (m.spot.side > 0 ? 0 : 200))));
   return list;
 }
@@ -366,9 +393,18 @@ function disperse(Y, list) {
   const last = (side) => Math.max(0, ...list.filter((m) => m.spot.side === side).map((m) => m.spot.i));
   return Promise.all(list.map((m) => walkOut(Y, m.a, m.spot.side, (last(m.spot.side) - m.spot.i) * 700)));
 }
+// Short walks across the floor, [{ a, to, face }]: the one in front (in the
+// way they walk) goes first, so nobody walks through another.
+function inTurn(Y, moves) {
+  const ahead = (m) => m.a.x * Math.sign(m.to - m.a.x);
+  return Promise.all(moves.slice().sort((p, q) => ahead(q) - ahead(p)).map(async (m, i) => {
+    await $(Y.C.wait(i * 600));
+    await $(Y.C.walk(m.a, Y.F.leg, m.to, 40));
+    Y.C.pose(m.a, 6, m.face);
+  }));
+}
 // Hold frames for ms; frame: a number or [f, g] stepped.
 const hold = (Y, list, frame, ms, every = 420) => $(Y.C.hold(list.map((m) => [m.a, frame, faceTree(Y, m.a)]), ms, every));
-const whenDry = (Y) => Y.p.wet || Y.p.calm;
 
 // Leaves through the ring in wind.
 function driftLeaves(Y) {
@@ -383,11 +419,8 @@ function driftLeaves(Y) {
 // ---- the raising
 function poleTransforms(F, hands, angle) {
   const a = (angle * Math.PI) / 180, T = F.h, mid = F.w / 2;
-  const tx = mid - 0.6 * T * Math.cos(a), ty = F.h - 10 - 0.6 * T * Math.sin(a);
-  return hands.map((hx) => {
-    const x = hx - (F.cx - mid), y = F.h - 17, len = Math.hypot(tx - x, ty - y);
-    return `translate(${Math.round(x)}px,${Math.round(y)}px) rotate(${((Math.atan2(ty - y, tx - x) * 180) / Math.PI).toFixed(1)}deg) scaleX(${(len / 100).toFixed(3)})`;
-  });
+  const tx = mid - 0.6 * T * Math.cos(a), ty = F.h + liftOf(angle) - 0.6 * T * Math.sin(a);
+  return hands.map((hx) => poleTf(hx - (F.cx - mid), F.h - 17, tx, ty));
 }
 async function raise(Y) {
   const { C, run, F, p, D, spots } = Y;
@@ -401,8 +434,11 @@ async function raise(Y) {
   await $(C.wait(700));
   if (p.target > p.angle) {
     const el = F.el(), ms = ((p.target - p.angle) / 45) * 6500;
+    // seen going up from here: a scroll or the window's end never lowers it again
+    diaryMark(D, "angle", p.target);
+    diaryMark(D, "tied");
     const tree = el.querySelector('[data-kw="tree"]'), poles = el.querySelectorAll('[data-kw="pole"]');
-    const tf = (deg) => `translateY(${deg < 90 ? -10 : 0}px) rotate(${deg - 90}deg)`;
+    const tf = (deg) => `translateY(${liftOf(deg)}px) rotate(${deg - 90}deg)`;
     run.fx(tree, [{ transform: tf(p.angle) }, { transform: tf(p.target) }], { duration: ms, fill: "forwards" });
     const to = poleTransforms(F, hands, p.target);
     poles.forEach((l, i) => run.fx(l, [{ transform: l.style.transform }, { transform: to[i] }], { duration: ms, fill: "forwards" }));
@@ -416,6 +452,8 @@ async function raise(Y) {
     await hold(Y, watchers, [12, 6], 2400);
   } else {
     await hold(Y, watchers, 13, 2400);
+    // the men set their poles down as props under the trunk and leave it propped
+    men.forEach((m) => C.pose(m.a, 6, faceTree(Y, m.a)));
     F.set({ poles: [] });
   }
   await disperse(Y, [...men, ...watchers]);
@@ -470,20 +508,23 @@ async function ringScene(Y, o) {
         const next = (m.k + 1) % K, x = F.cx + at[next];
         m.k = next;
         if (next === 0) {
-          // round the far side: a smaller picture passes behind the trunk
+          // round the far side: a smaller picture, its feet just behind the
+          // floor's front line, passes behind the trunk; the two cross-fade
           const back = F.el() && F.el().querySelector('[data-kw="back"]');
-          m.a.el.style.opacity = "0";
+          const gone = run.fx(m.a.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
           if (back) {
             setFrame(back, S[`couple${m.i}`], 6);
             back.querySelector("img").src = S[`couple${m.i}`].url;
-            const dx = (i) => at[i];
-            run.fx(back, [{ opacity: 1, transform: `translate(${dx(K - 1)}px,-12px) scale(.75)` }, { opacity: 1, transform: `translate(${dx(0)}px,-12px) scale(.75)` }], { duration: p.stepMs });
+            const tf = (i) => `translate(${at[i]}px,-3px) scale(.75)`;
+            run.fx(back, [{ opacity: 0, transform: tf(K - 1) }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0, transform: tf(0) }], { duration: p.stepMs });
           }
-          if (!(await C.wait(p.stepMs))) return false;
+          if (!(await C.wait(p.stepMs - 300))) return false;
           C.place(m.a, x, F.y, 1);
-          m.a.el.style.opacity = "";
           C.pose(m.a, 6, 1);
-          return true;
+          if (gone) gone.cancel();
+          m.a.el.style.opacity = "";
+          run.fx(m.a.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+          return C.wait(300);
         }
         C.pose(m.a, -1, 1);
         const x0 = m.a.x;
@@ -499,7 +540,7 @@ async function ringScene(Y, o) {
   if (o.alarm) {
     F.set({ clock: 2 });
     const clock = F.el() && F.el().querySelector('[data-kw="clock"]');
-    if (clock) run.fx(clock, [{ transform: "rotate(0deg)" }, { transform: "rotate(9deg)" }, { transform: "rotate(-9deg)" }, { transform: "rotate(0deg)" }], { duration: 500, iterations: 2 });
+    if (clock) run.fx(clock, [{ transform: "rotate(0deg)" }, { transform: "rotate(9deg)" }, { transform: "rotate(-9deg)" }, { transform: "rotate(0deg)" }], { duration: 700 });
     await $(C.wait(1100));
     F.set({ clock: 1 });
     const m = pairs[holder];
@@ -530,10 +571,21 @@ const ACT = {
     await disperse(Y, list);
   },
   async tie(Y) {
+    const { C, F } = Y;
     const list = await crowd(Y, ["lad1", "girl1"], Y.spots);
-    await hold(Y, list, [7, 6], 3200, 600);
-    Y.F.set({ wreath: true });
+    if (!list.length) return;
+    // onto the empty floor, one each side of the wreath's place on the lying
+    // trunk (its top lies to the left): the one further left takes the left
+    const wx = F.cx - Math.round(F.h * 0.68), by = list.slice().sort((a, b) => a.a.x - b.a.x);
+    by.forEach((m, i) => { m.at = by.length > 1 ? wx + (i ? 15 : -15) : wx + (m.a.x < wx ? -15 : 15); m.face = m.at < wx ? 1 : -1; });
+    await inTurn(Y, by.map((m) => ({ a: m.a, to: m.at, face: m.face })));
+    const at = (f) => $(C.hold(by.map((m) => [m.a, f, m.face]), f === 7 ? 3200 : 1600, 600));
+    await at([7, 6]);
+    F.set({ wreath: true });
     diaryMark(Y.D, "tied");
+    await at(7);
+    // back out to where they stood, the one nearer the way out first
+    await inTurn(Y, by.map((m) => ({ a: m.a, to: m.spot.x, face: m.spot.side > 0 ? -1 : 1 })));
     await hold(Y, list, [12, 6], 2600);
     await hold(Y, list, 13, 2000);
     await disperse(Y, list);
@@ -575,14 +627,15 @@ const ACT = {
   monRing: (Y) => ringScene(Y, { steps: 5, rest: 500, flowers: true, player: true, watchers: ["girl3", "child"] }),
   async sorrow(Y) {
     const { C, run, S } = Y;
-    const list = await crowd(Y, ["lad1", "girl2", "girl1"], Y.spots, { dry: true });
+    // the first carries the crate in (none once the fair is buried)
+    const load = Y.p.buried ? null : (a) => { a.carry = 9; run.wear(a.el, S.crate, ...CRATE_AT, "crate"); };
+    const list = await crowd(Y, ["lad1", "girl2", "girl1"], Y.spots, { dry: true, first: load });
     if (!list.length) return;
-    if (!Y.p.buried) run.wear(list[0].a.el, S.crate, list[0].a.w / 2 - 4, 12, "crate");
     for (let i = 0; i < 3; i++) {
       await hold(Y, list.slice(1), [11, 6], 1800, 450);
       await $(C.wait(300));
     }
-    await hold(Y, list, [11, 13], 2000, 500);
+    await hold(Y, load ? list.slice(1) : list, [11, 13], 2000, 500);
     await disperse(Y, list);
   },
   async burial(Y) {
@@ -596,14 +649,14 @@ const ACT = {
       return;
     }
     // a slow line from the side with room, the crate first
-    const side = Y.spots.length ? Y.spots[0].side : 1, from = side > 0 ? F.hi : F.lo;
+    const side = Y.spots.length ? Y.spots[0].side : 1, from = endOf(F, side);
     const line = ["lad1", "girl2", "girl1", "lad3"].slice(0, F.bottom || Math.abs(from - F.cx) > 130 ? 4 : 3).map((who, i) => ({ a: figure(Y, who, i ? "mourner" : "bearer", { speed: 34, dry: true }), x: F.cx + side * (20 + i * 30), i }));
     const bearer = line[0].a;
     bearer.carry = 9;
-    const crate = run.wear(bearer.el, S.crate, bearer.w / 2 - 4, 12, "crate");
+    const crate = run.wear(bearer.el, S.crate, ...CRATE_AT, "crate");
     await Promise.all(line.map(async (m) => {
       await $(C.wait(m.i * 900));
-      fadeUp(Y, m.a, from, -side);
+      fadeUp(Y, m.a, from, -side, m.a.carry || 6);
       if (Math.abs(from - m.x) > 2) {
         if (m.i) C.pose(m.a, -1, -side);
         await $(C.walk(m.a, F.leg, m.x));
@@ -616,13 +669,13 @@ const ACT = {
     crate.remove();
     bearer.carry = null;
     F.set({ crate: 1 });
+    diaryMark(D, "buried"); // the crate is down: a later sequence keeps it there
     C.pose(bearer, 6, -side);
     await $(C.hold(line.map((m) => [m.a, [11, 13], -side]), 2600, 450));
     C.pose(bearer, 7, -side);
     await $(C.wait(700));
     F.set({ crate: 2 });
     await $(C.hold([[bearer, [7, 6], -side]], 1800, 350));
-    diaryMark(D, "buried");
     await $(C.hold(line.map((m) => [m.a, [8, 12], -side]), 2200, 400));
     await Promise.all(line.map(async (m) => {
       await $(C.wait((line.length - 1 - m.i) * 700));
@@ -641,7 +694,7 @@ async function play(run, ctx) {
     clock: p.scene === "ring" ? 1 : 0, crate: p.buried ? 2 : 0, roof: 0,
   });
   layTower(run, W, S, p.tower && !F.bottom);
-  const spots = spotsBeside(F.cx, F.w, F.lo, F.hi, p.wet ? 40 : 32); // umbrellas keep apart
+  const spots = spotsBeside(F.cx, F.w, endOf(F, -1), endOf(F, 1), p.wet ? 40 : 32); // umbrellas keep apart
   // the roof goes on the side with more room for the dance; people keep to the other
   const roofSide = p.wet && /ring|gather|monRing/i.test(p.scene) ? (spots.length && spots[0].side > 0 ? -1 : 1) : 0;
   if (roofSide) F.set({ roof: roofSide });
@@ -666,7 +719,6 @@ defineSeason({
     part: "day",
     weather: { condition: "sunny", phase: "afternoon" },
     actor: { name: "a dancing couple", select: '[data-sf-actor="couple"]' },
-    decor: { name: "the fair tree", id: "kw-tree", min: 1 },
   },
   internals: { ART, SCENES, TREE_H, plan, stations, spotsBeside },
 });

@@ -54,7 +54,14 @@ describe("the story", () => {
       const p = I.plan(ctx({ ...LEAD, phase, rising }), { angle: 90 });
       assert.deepEqual([p.angle, p.target], [90, 90]);
     }
-    assert.equal(I.plan(ctx({ ...LEAD, phase: "morning", rising: true }), { angle: 45 }).target, 45);
+  });
+  test("a later morning sequence goes on pushing a few degrees, from where the last push got to, never past 69", () => {
+    const morning = ctx({ ...LEAD, phase: "morning", rising: true });
+    let st = {};
+    const seen = [];
+    for (let i = 0; i < 6; i++) { const p = I.plan(morning, st); seen.push([p.angle, p.target]); st = { angle: p.target }; }
+    assert.deepEqual(seen, [[0, 45], [45, 53], [53, 61], [61, 69], [69, 69], [69, 69]]);
+    assert.equal(I.plan(ctx({ ...LEAD, phase: "afternoon" }), { angle: 61 }).target, 90);
   });
   test("the wreath is tied from the morning, or once it was seen tied", () => {
     const small = ctx({ ...LEAD, phase: "night", rising: true });

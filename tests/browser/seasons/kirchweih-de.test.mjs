@@ -1,6 +1,7 @@
-// Kirchweih on the mock dashboard: the tree raised on Saturday, the ring with
-// the alarm clock on Sunday, the roof in rain, and the burial of the fair on
-// Monday evening. Scrolling, dialogs and teardown: the conformance suites.
+// Kirchweih on the mock dashboard: the tree raised on Saturday (never lowered
+// by a scroll), the ring with the alarm clock on Sunday, the roof in rain, the
+// burial of the fair on Monday evening, and where the floor may stand.
+// Dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -11,7 +12,8 @@ const ID = "kirchweih-de";
 const ON = { ...only(ID), shows: { cultures: ["germany"], holidays: { [ID]: true } } };
 const cfg = (part, wx, date = "2026-06-03") => ({ ...ON, seasonal_preview: `${ID}:${part}`, preview: { date, temperature: 16, ...wx } });
 const install = (p) => p.evaluate(() => {
-  window.__box = () => { const bs = T.decor("kw-tree"), b = bs[bs.length - 1]; return b || null; };
+  // the floor: on a card, or at the bottom of the screen
+  window.__box = () => { const bs = T.decor("kw-tree"), b = bs[bs.length - 1]; return b || document.querySelector('#skyfolk-show [data-kw="floor"]'); };
   window.__q = (s) => { const b = __box(); return b ? b.querySelector(s) : null; };
   window.__angle = () => { const t = __q('[data-kw="tree"]'); return t ? +t.dataset.angle : null; };
   window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter((a) => +getComputedStyle(a).opacity > 0.5);
@@ -31,7 +33,47 @@ describe("Kirchweih", () => {
     await until(p, () => !!__q('[data-kw="pole"]'), null, 20000);
     assert.equal(await p.evaluate(() => __onFloor(["lad", "girl", "child"]).length), 0, "nobody where the trunk lies");
     await until(p, () => __angle() === 45, null, 30000);
+    // left alone it stays propped, standing on its foot
+    await until(p, () => !__q('[data-kw="pole"]') && __q('[data-kw="prop"]'), null, 30000);
+    assert.equal(await p.evaluate(() => __q('[data-kw="tree"]').style.transform.startsWith("translateY(0px)")), true, "on its foot");
   }, { mode: "window", cfg: cfg("lead", { condition: "sunny", phase: "morning", rising: true }), timeout: 120000 });
+
+  h.test("a scroll in the middle of the push: the next sequence starts from the angle it was pushed to", async (p) => {
+    await install(p);
+    await until(p, () => __angle() === 0 && !!__q('[data-kw="pole"]'), null, 30000);
+    // the trunk is on its way up
+    await until(p, () => __q('[data-kw="tree"]').getAnimations().some((a) => a.playState === "running"), null, 10000);
+    await p.evaluate(() => T.scrollBy(120));
+    await until(p, () => !__q('[data-kw="pole"]'), null, 20000);
+    await until(p, () => !!__q('[data-kw="pole"]'), null, 40000);
+    assert.equal(await p.evaluate(() => __angle()), 45, "not lying again");
+  }, { mode: "window", cfg: cfg("lead", { condition: "sunny", phase: "morning", rising: true }), query: { gap: "120" }, timeout: 150000 });
+
+  // gap=120: room above every card; the plain mock's 8 px gaps: none above any
+  for (const [gap, onCard] of [["120", true], ["8", false]]) h.test(`${gap} px between the cards: the floor ${onCard ? "on a card, over no other card" : "at the bottom of the screen, on no card"}`, async (p) => {
+    await install(p);
+    await until(p, () => !!__box() && __seen("couple").length >= 2, null, 30000);
+    assert.deepEqual(await p.evaluate(() => {
+      const f = __box().getBoundingClientRect(), hit = [];
+      const walk = (n) => {
+        if (n.localName === "ha-card") {
+          const b = n.getBoundingClientRect(), under = b.top >= f.bottom - 12 && b.left <= f.left && b.right >= f.right; // the card it stands on, or a stack around it (its top a few px higher)
+          if (!under && b.width > 0 && Math.min(b.right, f.right) - Math.max(b.left, f.left) > 0 && Math.min(b.bottom, f.bottom - 4) - Math.max(b.top, f.top) > 0) hit.push([b.left, b.top].map(Math.round));
+        }
+        if (n.shadowRoot) [...n.shadowRoot.children].forEach(walk);
+        [...n.children].forEach(walk);
+      };
+      const card = T.decor("kw-tree").length > 0;
+      if (card) walk(document.body);
+      return { card, hit, low: card || Math.abs(f.bottom - innerHeight) < 8 };
+    }), { card: onCard, hit: [], low: true });
+  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "afternoon", rising: false }), query: { gap }, timeout: 90000 });
+
+  h.test("the demo, its cards close under each other: the tree and the dance at the bottom of the screen, not over a card's text", async (p) => {
+    await install(p);
+    await until(p, () => __seen("couple").length >= 2, null, 30000);
+    assert.deepEqual(await p.evaluate(() => [T.decor("kw-tree").length, Math.abs(__box().getBoundingClientRect().bottom - innerHeight) < 8]), [0, true]);
+  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "afternoon", rising: false }), query: { demo: "home" }, timeout: 90000 });
 
   h.test("the Sunday afternoon: couples in the ring, the clock shakes and rings, a tower with its cloth", async (p) => {
     await install(p);
@@ -41,7 +83,10 @@ describe("Kirchweih", () => {
     await until(p, () => !!T.decor("kw-tower").length, null, 10000);
     const before = await p.evaluate(() => __q('[data-kw="clock"] img').style.transform);
     await until(p, (b) => __q('[data-kw="clock"] img') && __q('[data-kw="clock"] img').style.transform !== b, before, 30000);
-  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "afternoon", rising: false }), timeout: 120000 });
+    // it shakes once
+    await until(p, () => __q('[data-kw="clock"]').getAnimations().length > 0, null, 5000);
+    assert.equal(await p.evaluate(() => __q('[data-kw="clock"]').getAnimations()[0].effect.getTiming().iterations), 1);
+  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "afternoon", rising: false }), query: { gap: "120" }, timeout: 120000 });
 
   h.test("the Sunday in rain: a roof's edge beside the tree, couples under it", async (p) => {
     await install(p);

@@ -39,8 +39,8 @@
     "exceptional": "The couples stay close by the tree and sway."
   },
   "sources": [
-    { "publisher": "Bistum Eichstätt", "url": "https://www.bistum-eichstaett.de/fileadmin/kirchenzeitung/leseproben/kirchweih-kiz-42_20-14_15.pdf" },
-    { "publisher": "Bayerisches Staatsministerium der Finanzen und für Heimat", "url": "https://www.ike.bayern.de/verzeichnis/000544/index.html" },
-    { "publisher": "Wikipedia", "url": "https://de.wikipedia.org/wiki/Kirchweih" }
+    { "publisher": "Bistum Eichstätt", "title": "Kirchweih (Kirchenzeitung 42/2020, pp. 14-15)", "url": "https://www.bistum-eichstaett.de/fileadmin/kirchenzeitung/leseproben/kirchweih-kiz-42_20-14_15.pdf" },
+    { "publisher": "Bayerisches Staatsministerium der Finanzen und für Heimat (Immaterielles Kulturerbe Bayern)", "title": "Kirwa im Amberg-Sulzbacher Land", "url": "https://www.ike.bayern.de/verzeichnis/000544/index.html" },
+    { "publisher": "Wikipedia (German)", "title": "Kirchweih", "url": "https://de.wikipedia.org/wiki/Kirchweih" }
   ]
 }
