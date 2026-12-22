@@ -5,7 +5,7 @@
 // (outside the window, not drawn) in three saucers on damp cotton, watered and
 // greener to the 24th; the crib of moss and thyme sprigs with santons, small
 // painted clay villagers (a shepherd with his sheep, a fishwife, a drummer,
-// the man with raised arms, a miller, a fisherman), the stable with the ox
+// the man with raised arms, a miller, a fisherman, a second shepherd), the stable with the ox
 // and the ass, the trumpet angel above; three white cloths, each smaller
 // than the one below, the saucers and three candles; the thirteen desserts
 // (flatbread, figs, raisins, almonds, walnuts, white and black nougat, dates,
@@ -59,6 +59,8 @@ const NP_PAL = {
   W: "#b3b5ae", // the shadow under a cloth's hem
   Y: "#d99a2b", // the glazed jug
   A: "#7d7d86", // the ass's mane and muzzle
+  "(": "#a9b3be", ")": "#7a8694", "[": "#343c50", // the hills in fog: day, dusk, night
+  "<": "#93a29f", ">": "#66747f", "]": "#2c3545", // the cypress in fog
 };
 const art = (frames, o) => ({ frames, pal: NP_PAL, ...o });
 const draw = (w, h, f) => { const g = grid(w, h); f(...pen(g), g); return out(g); };
@@ -78,33 +80,33 @@ const WHEAT = WHEAT_H.map((hh, k) => draw(16, 14, (P, H, V) => {
 }));
 const SAUCER = [["..wwwwwwwwwwww..", "TwwwwwwwwwwwwwwT", "TTTTTTTTTTTTTTTT", "..tttttttttttt.."]];
 
-// The window onto the village, 64 × 40: the sky by the time of day and the
-// weather (snow lying on the sill outside, rain beading the pane, fog), a
-// cypress that leans in the wind, the stone sill. Frame = light × 10 + sky × 2
-// + windy.
+// The window onto the village, 54 × 34: the sky by the time of day and the
+// weather (snow drifted against the pane, rain beading it, fog that pales the
+// hills and the cypress), a cypress that leans in the wind, the stone sill.
+// Frame = light × 10 + sky × 2 + windy.
 const SKY = { clear: 0, cloud: 1, rain: 2, snow: 3, fog: 4 };
+const DRIFT = 10; // rows of snow at the foot of the pane: over the rim of the saucers before it
 function windowArt(light, sky, windy) {
-  return draw(64, 40, (P, H, V) => {
-    const air = sky === SKY.clear ? "123"[light] : "456"[light], hill = "789"[light];
-    for (let y = 2; y < 36; y++) H(2, 61, y, air);
-    for (let x = 2; x <= 61; x++) V(x, 30 - Math.round(3 * Math.sin(x / 9)), 35, hill);
-    if (sky === SKY.clear && light < 2) for (let y = 0; y < 5; y++) H(8 + (y % 4 ? 0 : 1), 12 - (y % 4 ? 0 : 1), 5 + y, "y");
-    if (sky === SKY.clear && light === 2) [[7, 6], [17, 11], [28, 5], [37, 13], [46, 7], [12, 19]].forEach(([x, y]) => P(x, y, "n"));
-    if (sky === SKY.cloud || sky === SKY.rain) [[5, 6, 12], [27, 9, 14]].forEach(([x, y, w]) => { H(x, x + w, y, "H"); H(x + 3, x + w - 3, y - 1, "H"); });
+  return draw(54, 34, (P, H, V) => {
+    const fog = sky === SKY.fog, air = sky === SKY.clear ? "123"[light] : "456"[light], hill = fog ? "()["[light] : "789"[light];
+    for (let y = 2; y < 30; y++) H(2, 51, y, air);
+    for (let x = 2; x <= 51; x++) V(x, 24 - Math.round(3 * Math.sin(x / 8)), 29, hill);
+    if (sky === SKY.clear && light < 2) for (let y = 0; y < 5; y++) H(7 + (y % 4 ? 0 : 1), 11 - (y % 4 ? 0 : 1), 4 + y, "y");
+    if (sky === SKY.clear && light === 2) [[6, 5], [14, 10], [24, 4], [31, 11], [39, 6], [10, 16]].forEach(([x, y]) => P(x, y, "n"));
+    if (sky === SKY.cloud || sky === SKY.rain) [[4, 5, 11], [21, 8, 12]].forEach(([x, y, w]) => { H(x, x + w, y, "H"); H(x + 3, x + w - 3, y - 1, "H"); });
     // the cypress, bent by the mistral
-    for (let y = 8; y < 34; y++) { const lean = windy ? Math.round((34 - y) / 5) : 0, half = y < 11 ? 0 : y < 16 ? 1 : 2; H(53 + lean - half, 53 + lean + half, y, "c"); }
-    if (windy) [[6, 14, 9], [24, 20, 11], [33, 4, 8]].forEach(([x, y, w]) => H(x, x + w, y, "n"));
-    if (sky === SKY.rain) for (let i = 0; i < 34; i++) { const x = 3 + ((i * 17) % 58), y = 3 + ((i * 11) % 29); P(x, y, "g"); P(x, y + 1, i % 3 ? "v" : "g"); }
+    for (let y = 6; y < 28; y++) { const lean = windy ? Math.round((28 - y) / 4.5) : 0, half = y < 9 ? 0 : y < 13 ? 1 : 2; H(43 + lean - half, 43 + lean + half, y, fog ? "<>]"[light] : "c"); }
+    if (windy) [[5, 12, 8], [20, 16, 9], [27, 4, 7]].forEach(([x, y, w]) => H(x, x + w, y, "n"));
+    if (sky === SKY.rain) for (let i = 0; i < 30; i++) { const x = 3 + ((i * 17) % 48), y = 3 + ((i * 11) % 24); P(x, y, "g"); P(x, y + 1, i % 3 ? "v" : "g"); }
     if (sky === SKY.snow) {
-      for (let i = 0; i < 30; i++) P(3 + ((i * 23) % 58), 3 + ((i * 13) % 27), "n");
-      H(2, 61, 35, "n"); H(2, 61, 34, "n"); H(4, 16, 33, "n"); H(42, 57, 33, "n");
+      for (let i = 0; i < 26; i++) P(3 + ((i * 23) % 48), 3 + ((i * 13) % 20), "n");
+      for (let x = 2; x <= 51; x++) { const d = Math.min(...[1, 18, 35, 52].map((m) => Math.abs(x - m))), top = 30 - DRIFT + (d > 5 ? 2 : d > 2 ? 1 : 0); V(x, top, 29, "n"); P(x, top, "H"); }
     }
-    if (sky === SKY.fog) for (let y = 14; y < 36; y++) for (let x = 2; x <= 61; x++) if ((x + y) % (y < 24 ? 3 : 2) === 0) P(x, y, "h");
     // the frame and the sill
-    H(0, 63, 0, "b"); H(0, 63, 1, "l");
-    for (const x of [0, 1, 62, 63]) V(x, 0, 36, x === 1 || x === 62 ? "l" : "b");
-    for (const x of [21, 42]) V(x, 2, 35, "l");
-    H(0, 63, 36, "x"); H(0, 63, 37, "q"); H(1, 62, 38, "H"); H(3, 60, 39, "H");
+    H(0, 53, 0, "b"); H(0, 53, 1, "l");
+    for (const x of [0, 1, 52, 53]) V(x, 0, 30, x === 1 || x === 52 ? "l" : "b");
+    for (const x of [18, 35]) V(x, 2, 29, "l");
+    H(0, 53, 30, "x"); H(0, 53, 31, "q"); H(1, 52, 32, "H"); H(3, 50, 33, "H");
   });
 }
 const WINDOW = [0, 1, 2].flatMap((light) => [0, 1, 2, 3, 4].flatMap((sky) => [0, 1].map((w) => windowArt(light, sky, w))));
@@ -139,7 +141,7 @@ const SANTON_LIST = [
   ["ravi", santon(9, { hat: "n", top: "e", legs: "u", more: (P, H, V) => { P(2, 8, "e"); P(6, 8, "e"); V(1, 1, 5, "e"); V(7, 1, 5, "e"); P(2, 5, "e"); P(6, 5, "e"); P(1, 0, "s"); P(7, 0, "s"); H(0, 1, 1, "s"); H(7, 8, 1, "s"); } })],
   ["miller", santon(9, { hat: "n", top: "n", legs: "G", apron: "H", more: (P, H) => { H(0, 2, 3, "q"); H(0, 3, 4, "q"); H(0, 2, 5, "q"); P(1, 2, "a"); } })],
   ["fisherman", santon(9, { hat: "r", top: "v", legs: "m", more: (P, H, V) => { H(3, 5, 6, "n"); H(3, 5, 8, "n"); V(7, 6, 10, "q"); P(6, 10, "q"); P(8, 10, "q"); H(6, 8, 11, "G"); } })],
-  ["elder", santon(9, { hat: "Z", top: "m", skirt: "m", more: (P, H, V) => { H(3, 5, 4, "G"); V(7, 6, 11, "l"); P(6, 6, "l"); } })],
+  ["herder", santon(9, { hat: "Z", top: "l", skirt: "Z", more: (P, H, V) => { H(3, 5, 4, "x"); V(7, 2, 11, "b"); H(5, 7, 1, "b"); P(7, 7, "s"); } })],
 ];
 const SANTON_ORDER = SANTON_LIST.map(([n]) => n); // one more each lead day, in this order
 
@@ -173,22 +175,30 @@ const ANGEL = [draw(13, 9, (P, H, V) => {
 })];
 // A sprig of thyme for an olive tree, 7 × 11.
 const THYME = [["..zz...", ".zzzz..", "zzjzzz.", "zzzzjzz", ".zjzzz.", "..zzz..", "...a...", "..a.a..", "...a...", "...a...", "..aaa.."]];
+// The mossy hill behind the villagers, 95 × 11, dug out for the stable.
+const HILL = [draw(95, 11, (P, H, V) => {
+  for (let x = 0; x < 95; x++) {
+    const top = 2 + Math.max(0, 3 - Math.min(x, 94 - x)) - (Math.sin(x / 2.3) > 0.6 ? 1 : 0);
+    V(x, top, 10, "j"); if (Math.sin(x / 2.3) > 0) P(x, top + 1, "z");
+    for (let y = top + 3; y < 11; y += 3) if ((x * 5 + y * 3) % 7 === 0) P(x, y, "J");
+  }
+})];
 const MOSS = [draw(8, 3, (P, H) => { H(1, 6, 0, "j"); H(0, 7, 1, "j"); H(0, 7, 2, "J"); P(2, 1, "J"); P(5, 0, "J"); })];
 
-// The table, 104 × 37: its top seen a little from above and its front. The
+// The table, 78 × 37: its top seen a little from above and its front. The
 // bare wood is one picture; each of the three white cloths is another, laid
 // over it: each smaller than the one below, so all three hems show, a soft
 // shadow under each hem and no line down the sides of the upper two.
-const TABLE_TOP = 14, TABLE_FRONT = 26, TABLE_H = 37;
-const TABLE = [draw(104, TABLE_H, (P, H, V) => {
-  for (let y = TABLE_TOP; y < TABLE_FRONT; y++) H(2, 101, y, "l");
-  for (const x of [6, 9, 94, 97]) for (let y = TABLE_FRONT; y < TABLE_H; y++) H(x, x + 1, y, "a");
-  H(2, 101, TABLE_FRONT - 1, "b"); H(2, 101, TABLE_FRONT, "b"); H(2, 101, TABLE_FRONT + 1, "a");
+const TABLE_W = 78, TABLE_TOP = 14, TABLE_FRONT = 26, TABLE_H = 37;
+const TABLE = [draw(TABLE_W, TABLE_H, (P, H, V) => {
+  for (let y = TABLE_TOP; y < TABLE_FRONT; y++) H(2, 75, y, "l");
+  for (const x of [5, 8, 68, 71]) for (let y = TABLE_FRONT; y < TABLE_H; y++) H(x, x + 1, y, "a");
+  H(2, 75, TABLE_FRONT - 1, "b"); H(2, 75, TABLE_FRONT, "b"); H(2, 75, TABLE_FRONT + 1, "a");
 })];
-const CLOTHS = [[0, 35, "H"], [6, 32, "h"], [12, 29, "n"]]; // [inset, hem row, shade], the lowest first
-const CLOTH = CLOTHS.map(([inset, hem, ink], k) => draw(104, TABLE_H, (P, H, V) => {
-  for (let x = inset; x <= 103 - inset; x++) {
-    const edge = Math.min(x - inset, 103 - inset - x), low = hem - (Math.sin(x / 3.2 + k * 2) > 0.45 ? 1 : 0) - (edge < 1 ? 1 : 0);
+const CLOTHS = [[0, 35, "H"], [4, 32, "h"], [8, 29, "n"]]; // [inset, hem row, shade], the lowest first
+const CLOTH = CLOTHS.map(([inset, hem, ink], k) => draw(TABLE_W, TABLE_H, (P, H, V) => {
+  for (let x = inset; x <= TABLE_W - 1 - inset; x++) {
+    const edge = Math.min(x - inset, TABLE_W - 1 - inset - x), low = hem - (Math.sin(x / 3.2 + k * 2) > 0.45 ? 1 : 0) - (edge < 1 ? 1 : 0);
     V(x, TABLE_TOP + (edge < 2 ? 1 : 0), low, ink);
     if (k) P(x, low + 1, "W"); // its shadow on the cloth below
     else P(x, low, "W");
@@ -224,7 +234,7 @@ const DESSERTS = [
   ["oranges", dish(["........", ".yi..iy.", "yiiiyiii", "iiiiiiii"])],
 ];
 // Where each dish stands on the table (its left, its top): a back row of six, a front row of seven.
-const DISH_AT = [...[0, 1, 2, 3, 4, 5].map((i) => [22 + i * 10, 14]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => [17 + i * 10, 20])];
+const DISH_AT = [...[0, 1, 2, 3, 4, 5].map((i) => [12 + i * 9, 14]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => [8 + i * 9, 20])];
 // Which dishes are on the table when there are n of them (thinning after the day).
 const DISH_KEEP = { 13: DESSERTS.map((_, i) => i), 8: [0, 2, 3, 5, 7, 8, 10, 11], 4: [0, 8, 3, 11] };
 
@@ -322,7 +332,7 @@ const NOTE = [["...K.", "...KK", "...K.", "...K.", ".KKK.", ".KK.."]];
 
 const ART = {
   wheat: art(WHEAT, { ring: false }), saucer: art(SAUCER), window: art(WINDOW), stable: art(STABLE), angel: art(ANGEL),
-  thyme: art(THYME), moss: art(MOSS), table: art(TABLE), cloth0: art([CLOTH[0]]), cloth1: art([CLOTH[1]], { ring: false }), cloth2: art([CLOTH[2]], { ring: false }), folded: art(FOLDED), armful: art(ARMFUL), candle: art(CANDLE), cupboard: art(CUPBOARD),
+  thyme: art(THYME), moss: art(MOSS), hill: art(HILL), table: art(TABLE), cloth0: art([CLOTH[0]]), cloth1: art([CLOTH[1]], { ring: false }), cloth2: art([CLOTH[2]], { ring: false }), folded: art(FOLDED), armful: art(ARMFUL), candle: art(CANDLE), cupboard: art(CUPBOARD),
   jug: art(JUG), water: art(WATER, { ring: false }), plate: art(PLATE), note: art(NOTE),
   ...Object.fromEntries(SANTON_LIST.map(([n, f]) => [`santon-${n}`, art([f])])),
   ...Object.fromEntries(DESSERTS.map(([, f], i) => [`dessert${i}`, art([f], { ring: false })])),
@@ -372,7 +382,7 @@ function plan(ctx, st = {}, n = 0) {
     } else {
       p.scene = "ready";
       p.turn = st.angel && st.cloths ? ["look", "water", "pile"][n % 3] : n % 2 ? (st.cloths ? "water" : "cloths") : st.angel ? "look" : "angel";
-      p.cupboard = st.cloths ? 0 : 1;
+      p.cupboard = st.cloths ? null : 1; // once empty, it leaves
       p.table = bare(st.cloths ? 3 : 0);
     }
     return p;
@@ -392,40 +402,44 @@ function plan(ctx, st = {}, n = 0) {
 
 // ---- the home's things, each a decoration on a card of its own
 const bx = (x) => (x + 1) * 2; // art x (or y) inside an outlined sprite → px
-const WIN = { w: 132, h: 84 }, TAB = { w: 212, h: (TABLE_H + 2) * 2 }, CUP = { w: 48, h: 72 };
+const WIN = { w: 112, h: 72 }, TAB = { w: (TABLE_W + 2) * 2, h: (TABLE_H + 2) * 2 }, CUP = { w: 48, h: 72 };
 // The crib's places (art px from its left): the villagers either side of the
 // stable, filled from it outwards, so the next one's outer side is still
-// free: that is where the child stands to set it.
-const CRIB_X = { ravi: 0, drummer: 10, fishwife: 21, shepherd: 31, miller: 82, fisherman: 93, elder: 104 };
-const CRIB_STABLE_X = 47, CRIB = { w: 232, h: 76, ground: 72 }; // ground: px, where every base stands
-const THYME_AT = [12, 34, 54, 150, 182, 204]; // px; none behind the shepherd's sheep
+// free: that is where the child stands to set it. The drummer and the
+// fisherman stand higher, on the hill behind the others.
+const CRIB_X = { ravi: 1, drummer: 7, fishwife: 13, shepherd: 22, miller: 70, fisherman: 76, herder: 82 }, UP_HILL = { drummer: 8, fisherman: 8 };
+const CRIB_STABLE_X = 36, CRIB = { w: 194, h: 76, ground: 72 }; // ground: px, where every base stands
+const THYME_AT = [0, 36, 176]; // px: up on the hill, clear of the stable and of the shepherd's sheep
 // Every piece of a thing names its slot (data-k) and its look (data-v), so a
 // change fades in what is new and leaves the rest as it stands (change()).
 const slot = (k, v = "", more = "") => ({ attrs: `data-k="${k}" data-v="${v}" ${more}` });
 // A saucer of wheat at (x, y) px of its box: the saucer and, on its cotton, the shoots.
 const saucerHtml = (S, i, step, x, y) => frameHtml(S.saucer, 0, x, y, slot(`saucer${i}`, "", "data-saucer")) + frameHtml(S.wheat, step - 1, x + 2, y - 24, slot(`wheat${i}`, step, `data-wheat="${step}"`));
 function windowHtml(S, d) {
-  const sun = d.sun ? steadyGlowHtml(70, 66, 54, { opacity: 0.22, ...slot("sun") }) : "";
-  return frameHtml(S.window, d.frame, 0, 0, slot("window", d.frame, `data-window="${d.frame}"`)) + sun + (d.sill ? [5, 24, 43].map((x, i) => saucerHtml(S, i, d.step, bx(x) - 2, 64)).join("") : "");
+  // the mild sun on the wheat, kept inside the pane
+  const sun = d.sun ? `<div ${slot("sun").attrs} style="position:absolute;left:6px;top:6px;width:100px;height:58px;opacity:.4;background:radial-gradient(65px 65px at 50% 86%,#ffdf70cc,#ffe38a88 55%,#ffe38a00)"></div>` : "";
+  return frameHtml(S.window, d.frame, 0, 0, slot("window", d.frame, `data-window="${d.frame}"`)) + (d.sill ? [2, 19, 36].map((x, i) => saucerHtml(S, i, d.step, bx(x) - 2, 52)).join("") : "") + sun;
 }
 // The px a santon or the angel is drawn at in the crib's box: [left, top].
-const santonAt = (S, name) => [CRIB_X[name] * 2, CRIB.ground - S[`santon-${name}`].h];
+const santonAt = (S, name) => [CRIB_X[name] * 2, CRIB.ground - S[`santon-${name}`].h - 2 * (UP_HILL[name] || 0)];
 const ANGEL_AT = [CRIB_STABLE_X * 2 + 22, 6];
 function cribHtml(S, d) {
   let h = "";
   for (let x = 0; x < CRIB.w - 16; x += 16) h += frameHtml(S.moss, 0, x, CRIB.h - S.moss.h);
-  for (const x of THYME_AT) h += frameHtml(S.thyme, 0, x, CRIB.ground - S.thyme.h - 2, { attrs: "data-thyme" });
+  for (const x of THYME_AT) h += frameHtml(S.thyme, 0, x, CRIB.ground - S.thyme.h - 18, { attrs: "data-thyme" });
+  h += frameHtml(S.hill, 0, 0, CRIB.h - S.hill.h - 2);
+  const out = SANTON_ORDER.slice(0, d.santons), figure = (name) => frameHtml(S[`santon-${name}`], 0, ...santonAt(S, name), slot(name, "", `data-santon="${name}"`));
+  h += out.filter((name) => UP_HILL[name]).map(figure).join("");
   h += frameHtml(S.stable, d.infant ? 1 : 0, CRIB_STABLE_X * 2, CRIB.h - S.stable.h, slot("stable", +d.infant, `data-manger="${d.infant ? "filled" : "empty"}"`));
   if (d.angel) h += frameHtml(S.angel, 0, ...ANGEL_AT, slot("angel", "", "data-angel"));
-  for (const name of SANTON_ORDER.slice(0, d.santons)) h += frameHtml(S[`santon-${name}`], 0, ...santonAt(S, name), slot(name, "", `data-santon="${name}"`));
-  return h;
+  return h + out.filter((name) => !UP_HILL[name]).map(figure).join("");
 }
 function tableHtml(S, d) {
   let h = frameHtml(S.table, 0, 0, 0, slot("table", "", `data-cloths="${d.cloths}"`));
   for (let k = 0; k < d.cloths; k++) h += frameHtml(S[`cloth${k}`], 0, k && 2, k && 2, { ...slot(`cloth${k}`), style: `transform-origin:50% ${TABLE_TOP * 2}px;` });
-  if (d.pile) h += frameHtml(S.folded, d.pile - 1, 92, 26, slot("pile", d.pile, `data-folded="${d.pile}"`));
-  if (d.candles) [34, 64, 94].forEach((x, i) => { h += (d.lit ? steadyGlowHtml(30, bx(x) + 4, 6, { opacity: 0.4, ...slot(`glow${i}`) }) : "") + frameHtml(S.candle, d.lit ? 1 : 0, bx(x), 4, slot(`candle${i}`, "", `data-candle="${d.lit ? "lit" : "unlit"}"`)); });
-  if (d.wheat) [14, 44, 74].forEach((x, i) => { h += saucerHtml(S, i, d.step, bx(x), 22); });
+  if (d.pile) h += frameHtml(S.folded, d.pile - 1, 66, 26, slot("pile", d.pile, `data-folded="${d.pile}"`));
+  if (d.candles) [24, 48, 71].forEach((x, i) => { h += (d.lit ? steadyGlowHtml(30, bx(x) + 4, 6, { opacity: 0.4, ...slot(`glow${i}`) }) : "") + frameHtml(S.candle, d.lit ? 1 : 0, bx(x), 4, slot(`candle${i}`, "", `data-candle="${d.lit ? "lit" : "unlit"}"`)); });
+  if (d.wheat) [6, 30, 53].forEach((x, i) => { h += saucerHtml(S, i, d.step, bx(x), 22); });
   (DISH_KEEP[d.dishes] || DISH_KEEP[13].slice(0, d.dishes)).forEach((i) => {
     const [x, y] = DISH_AT[i];
     h += frameHtml(S[`dessert${i}`], 0, bx(x) - 2, bx(y), slot(`dish${i}`, "", `data-dish="${i}"`));
@@ -457,15 +471,26 @@ function change(run, id, data, cut) {
   }
   for (const [k, e] of was) if (!now.has(k)) { box.el.appendChild(e); gone(e, [{ opacity: 0, offset: 1 }], 400); }
 }
-// The thing id on a card of its own, kept for the window: a wide enough card
-// with room above it that holds no other thing of the home; else one shared.
+// Where the thing id stands (a card, or null): the card in view where it hides
+// least of what is drawn above it, one with room for a figure beside it and
+// none of the home's things on it before the others. Words and buttons count
+// fully (blankCost), pictures and graphs a sixth of the little they do there:
+// these things are wide, and a wide stretch of a graph is still less than a label.
+const FIGURE = 44; // px beside a thing for somebody to stand on its card
+function cardFor(run, id) {
+  const sz = SIZE[id], own = ownCard(run), used = Object.values(run.np.on), spot = { w: sz.w, up: sz.h - 2 };
+  const ok = byTop(DECOR.forDecor(run.owner), (c) => c.el !== own && c.width >= sz.w + 8 && c.top >= 0 && c.top < innerHeight - 24);
+  const harm = (c) => blankCost(Array.isArray(c.ink) ? { ...c, ink: c.ink.map((q) => (q.k < 1 ? { ...q, k: q.k / 6 } : q)) } : c, spot);
+  const cost = new Map(ok.map((c) => [c, harm(c) + (c.width < sz.w + FIGURE ? 2000 : 0) + ((c.room != null ? c.room : c.top - KEEP.y) < sz.h ? 1e5 : 0)]));
+  const best = (list) => blankFirst(list.sort((a, b) => cost.get(a) - cost.get(b)), spot)[0];
+  return best(ok.filter((c) => !used.includes(c.el))) || best(ok)
+    || blankFirst(byTop(DECOR.forDecor(run.owner), (c) => c.el !== own).sort((a, b) => b.width - a.width), spot)[0] || null;
+}
+// The thing id on its card, kept for the window.
 function thing(run, id, data) {
   const H = run.np;
   if (propLive(H[id])) { change(run, id, data); return H[id]; }
-  const S = sprites(), sz = SIZE[id], cards = DECOR.forDecor(run.owner), own = ownCard(run), used = Object.values(H.on);
-  const o = { own, room: sz.h, rnd: () => 0 };
-  const c = pickCard(cards, sz.w + 8, { ...o, avoid: used }) || pickCard(cards, sz.w + 8, o)
-    || blankFirst(byTop(cards, (k) => k.el !== own).sort((a, b) => b.width - a.width), { w: sz.w, up: sz.h })[0];
+  const S = sprites(), sz = SIZE[id], c = cardFor(run, id);
   if (!c) return null;
   H.on[id] = c.el;
   H[id] = run.decorate({
@@ -474,13 +499,15 @@ function thing(run, id, data) {
   });
   return H[id];
 }
+// The mild light on the wheat: under a clear sky until nightfall, while the saucers are on the sill.
+const sunOnWheat = (ctx, sill = true) => !!sill && (ctx.family === "clear" || ctx.family === "partly") && ctx.phase !== "night";
 // The home as the plan p has it; a thing of an earlier time of day that the
 // plan has no more (the cupboard, once it is dusk) leaves.
 function home(run, ctx, p) {
   const H = run.np, want = {
     table: p.table && { ...p.table, step: p.wheat },
     crib: { santons: p.santons, angel: p.angel, infant: p.infant },
-    window: { frame: windowFrame(ctx), sill: p.sill, step: p.wheat, sun: p.sill && (ctx.family === "clear" || ctx.family === "partly") && ctx.phase !== "night" },
+    window: { frame: windowFrame(ctx), sill: p.sill, step: p.wheat, sun: sunOnWheat(ctx, p.sill) },
     cupboard: p.cupboard != null && { open: p.cupboard },
   };
   for (const id of Object.keys(want)) {
@@ -700,7 +727,7 @@ async function bringCloths(run, ctx, D) {
 // the lamb. BACK: how far each keeps behind the piper, px. Cloaks and ribbons
 // blow in the wind; the weather's looks on the way.
 const ORDER = ["piper", "shepherd", "carter"], BACK = [0, 50, 118];
-const UMBRELLA_AT = { shepherd: [8, -20], carter: [48, -20] };
+const UMBRELLA_AT = { shepherd: [8, -20], carter: [20, -20] };
 // How often a walk along legs, its jumps and its leap off the screen pass in
 // front of a box of the home (pure): legs { x0, x1, y }, boxes { x, y, w, h },
 // a figure WIDE × TALL px about the point it walks on.
@@ -722,15 +749,16 @@ function crossings(legs, boxes, vw) {
 function wayOut(run, side) {
   const H = run.np, used = Object.values(H.on), boxes = Object.keys(HTML).map((id) => propLive(H[id]) && firstBox(H[id])).filter(Boolean), clear = (legs) => legs && !crossings(legs, boxes, innerWidth);
   const free = DECOR.forPass(run.owner).filter((c) => !used.includes(c.el) && c.room >= 66);
-  const legs = free.length > 1 && routeVia(run, { cards: free, side, max: 3, pad: 42, tries: 16, score: (l) => 3 - crossings(l, boxes, innerWidth), enough: 3 });
-  if (clear(legs)) return legs;
+  const via = (cards) => cards.length > 1 && routeVia(run, { cards, side, max: 3, pad: 42, tries: 16, score: (l) => 3 - crossings(l, boxes, innerWidth), enough: 3 });
+  // any of them; else only those that can be the last one, their leap off the screen clear too
+  for (const cards of [free, free.filter((c) => clear([cardLeg(c, side, 42)]))]) { const legs = via(cards); if (clear(legs)) return legs; }
   return byTop(free, (c) => c.width >= 260).map((c) => [cardLeg(c, side, 42)]).find(clear) || null;
 }
 async function walk(run, ctx, D) {
   if (!(await run.settle(1500))) return;
-  const S = sprites(), look = LOOKS.of(ctx), windy = windOf(ctx) >= 2 ? "Wind" : "", side = D.walks % 2 ? -1 : 1, k = look.hurry ? LOOKS.HURRY : 1, legs = wayOut(run, side);
-  D.walks = (D.walks || 0) + 1; // the next one comes from the other side
-  await castPass(run, { side, legs, speed: 40 * k, cycle: 640 / k, stand: 6 }, async (C, L) => {
+  const S = sprites(), look = LOOKS.of(ctx), windy = windOf(ctx) >= 2 ? "Wind" : "", side = windy || D.walks % 2 ? -1 : 1, k = look.hurry ? LOOKS.HURRY : 1, legs = wayOut(run, side);
+  D.walks = (D.walks || 0) + 1; // the next one comes from the other side (in wind always into it: the cypress leans to the right)
+  await castPass(run, { side, legs, speed: 40 * k, cycle: 640 / k, stand: 6, halt: () => run.stage.querySelectorAll("[data-note]").forEach((e) => e.remove()) }, async (C, L) => {
     const M = ORDER.map((who) => ({
       who,
       a: C.actor(S[who + windy], who, {
@@ -741,9 +769,11 @@ async function walk(run, ctx, D) {
     }));
     const notes = async (m) => {
       for (let i = 0; i < 4; i++) {
-        const at = onActor(M[0].a, [M[0].a.w - 4, 12]);
+        const now = shown(M[0].a.el) && actorAt(M[0].a.el); // where he is seen, in the air too
+        if (!now) { if (!(await C.wait(450))) return false; continue; }
+        const at = onActor(now, [M[0].a.w - 4, 12]);
         // (moved by its place on the screen, as the overlay's own things are, so it starts at the pipe)
-        const e = frameEl(S.note, 0, 0, 0, { attrs: "data-note" }), d = M[0].a.d, go = (dx, up) => ({ transform: `translate(${Math.round(at.x + d * dx - S.note.w / 2)}px,${Math.round(at.y - up - S.note.h)}px)` });
+        const e = frameEl(S.note, 0, 0, 0, { attrs: "data-note" }), d = now.d, go = (dx, up) => ({ transform: `translate(${Math.round(at.x + d * dx - S.note.w / 2)}px,${Math.round(at.y - up - S.note.h)}px)` });
         run.stage.appendChild(e);
         run.fx(e, [{ ...go(0, 0), opacity: 0 }, { ...go(3, 8), opacity: 1, offset: 0.25 }, { ...go(8 + i * 3, 24), opacity: 0 }], { duration: 1500, easing: "ease-out", fill: "both" }).finished.then(() => e.remove(), () => e.remove());
         if (!(await C.wait(450))) return false;
@@ -789,7 +819,7 @@ defineSeason({
     decor: { name: "the crib", id: "crib", min: 1 },
   },
   internals: {
-    ART, NP_PAL, WHEAT, WHEAT_H, SAUCER, SANTON_LIST, SANTON_ORDER, STABLE, ANGEL, TABLE, CLOTH, FOLDED, CANDLE, DESSERTS, DISH_AT, DISH_KEEP, CRIB_X, CRIB_STABLE_X, THYME_AT, BACK, ORDER, standAt, crossings,
-    CUPBOARD, PEOPLE, WALKERS, SKY, plan, wheatStep, santonCount, windowFrame, dishesAfter, SCENES: ["quiet", "lead", "ready", "lay", "supper", "return", "feast", "keep"],
+    ART, NP_PAL, WHEAT, WHEAT_H, SAUCER, SANTON_LIST, SANTON_ORDER, STABLE, ANGEL, TABLE, CLOTH, FOLDED, CANDLE, DESSERTS, DISH_AT, DISH_KEEP, CRIB_X, CRIB_STABLE_X, UP_HILL, THYME_AT, DRIFT, BACK, ORDER, standAt, crossings,
+    CUPBOARD, PEOPLE, WALKERS, SKY, plan, wheatStep, santonCount, windowFrame, sunOnWheat, dishesAfter, SCENES: ["quiet", "lead", "ready", "lay", "supper", "return", "feast", "keep"],
   },
 });

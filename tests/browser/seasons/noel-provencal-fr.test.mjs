@@ -172,6 +172,52 @@ describe(ID, () => {
     assert.ok(dx < 60 && dy < 24 && dy > -40, `beside his head: ${dx}, ${dy}`);
   }, { mode: "window", cfg: cfg("day", "clear-night", "night"), timeout: 90000 });
 
+  h.test("a scroll in the middle of a tune takes the notes off at once", async (p) => {
+    await until(p, () => document.querySelector("#skyfolk-show [data-note]"), null, 60000);
+    const left = await p.evaluate(async () => { window.dispatchEvent(new Event("scroll")); await T.frames(3); return document.querySelectorAll("#skyfolk-show [data-note]").length; });
+    assert.equal(left, 0);
+  }, { mode: "window", cfg: cfg("day", "clear-night", "night"), timeout: 90000 });
+
+  h.test("the walk in the mistral: into the wind, the cloaks and ribbons blown the way the cypress leans", async (p) => {
+    for (const who of ["piper", "shepherd", "carter"]) {
+      await until(p, (sel) => { const e = document.querySelector(sel); return e && +getComputedStyle(e).opacity > 0.5 && T.rect(e).x > 0 && T.rect(e).x < innerWidth; }, actor(who), 60000); // on its way, not still to come
+      const got = await p.evaluate(([sel, who]) => {
+        const e = document.querySelector(sel), S = sfTest.season("noel-provencal-fr").internals.ART, img = e.querySelector("img"), src = img && img.src, url = (k) => sfTest.lazyArt({ [k]: S[k] })()[k].url;
+        return { left: /-1/.test(e.querySelector(".fl").style.transform), wind: src === url(`${who}Wind`), calm: src === url(who) };
+      }, [actor(who), who]);
+      assert.deepEqual(got, { left: true, wind: true, calm: false }, who);
+    }
+    assert.equal(+(await attr(p, "window", "data-window")) % 2, 1, "the cypress bent");
+  }, { mode: "window", cfg: cfg("day", "windy", "night"), timeout: 120000 });
+
+  h.test("the walk in the snow: snow on every hat, no umbrella", async (p) => {
+    for (const who of ["piper", "shepherd", "carter"]) await seen(p, `${actor(who)} [data-look="snow"]`, 60000);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-look="umbrella"]').length), 0);
+  }, { mode: "window", cfg: cfg("day", "snowy", "night"), timeout: 90000 });
+
+  for (const condition of ["rainy", "snowy"]) h.test(`${condition}, indoors: the child at the crib wears nothing for the weather`, async (p) => {
+    await seen(p, actor("child"));
+    await counted(p, "crib", "[data-santon]", 4);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-look="umbrella"], #skyfolk-show [data-look="snow"]').length), 0);
+  }, { mode: "window", cfg: cfg("lead:3", condition, "morning"), timeout: 90000 });
+
+  // What the home's things hide on the demo dashboard: words and icons, px².
+  for (const vw of [1280, 390]) for (const [name, c] of [["a lead day", cfg("lead:6", "cloudy", "morning")], ["the 25th", cfg("day:1", "cloudy", "morning")]]) h.test(`${name} on the demo at ${vw} px: the home's things leave the labels readable`, async (p) => {
+    await until(p, () => T.decor("crib").length === 1 && T.decor("window").length === 1, null, 15000);
+    const hid = await p.evaluate(() => {
+      const texts = [], walk = (n) => { for (const k of n.childNodes) { if (k.nodeType === 3 && k.data.trim()) { const g = document.createRange(); g.selectNodeContents(k); texts.push([k.data.trim(), ...g.getClientRects()]); } else if (k.nodeType === 1 && !/^(style|script)$/i.test(k.tagName) && !/^skyfolk-/.test(k.id)) { if (k.shadowRoot) walk(k.shadowRoot); walk(k); } } };
+      walk(document.body);
+      const out = [];
+      for (const id of ["window", "crib", "table"]) for (const b of T.decor(id)) {
+        const q = b.getBoundingClientRect();
+        for (const [t, ...rs] of texts) for (const r of rs) { const w = Math.min(q.right, r.right) - Math.max(q.left, r.left), v = Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top); if (w > 0 && v > 0 && w * v > 0.1 * r.width * r.height) out.push(`${id} over ${t}`); }
+      }
+      return { out, texts: texts.length };
+    });
+    assert.ok(hid.texts > 20, `${hid.texts} texts read`);
+    assert.deepEqual(hid.out, []);
+  }, { mode: "window", viewport: { width: vw, height: 800 }, cfg: c, query: { demo: "home" }, timeout: 60000 });
+
   h.test("on its real dates (24 Dec 2027 is the first day)", async (p) => {
     await until(p, () => T.stage(), null, 10000);
     assert.deepEqual(await p.evaluate(() => { const c = sfTest.SHOW.run.ctx(); return [c.season, c.part, c.dayIndex]; }), [ID, "day", 0]);

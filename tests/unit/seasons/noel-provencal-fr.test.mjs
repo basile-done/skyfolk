@@ -132,7 +132,7 @@ describe(`${ID}: the story`, () => {
     const eve = plan(ctx("day", "night", D24), { dishes: 9 }, 1);
     assert.deepEqual([eve.turn, eve.table.dishes], ["serve", 9]);
     const day = plan(ctx("day", "morning", D24), { cloths: true });
-    assert.deepEqual([day.cupboard, day.table.pile], [0, 3], "out of the cupboard, on the table");
+    assert.deepEqual([day.cupboard, day.table.pile], [null, 3], "out of the cupboard, on the table");
   });
   test("a figure stands beside what it tends, on the other side where the card has no room", () => {
     const L = { x0: 24, x1: 366 }, box = { x: 246, w: 132 }, at = (s) => (s < 0 ? box.x - 18 : box.x + box.w + 18);
@@ -171,6 +171,43 @@ describe(`${ID}: the story`, () => {
   });
 });
 
+describe(`${ID}: the weather`, () => {
+  test("a storm: rain on the pane and the cypress bent; the wind alone bends it under a clear sky", () => {
+    const { SKY } = I, day = (o) => windowFrame(ctx("lead", "morning", o));
+    assert.equal(day({ family: "storm", condition: "lightning-rainy" }), SKY.rain * 2 + 1);
+    assert.equal(day({ family: "rain", condition: "rainy" }), SKY.rain * 2);
+    assert.equal(day({ family: "partly", condition: "windy" }), SKY.clear * 2 + 1);
+    assert.equal(day({ family: "clear" }), SKY.clear * 2);
+    const top = (f) => ART.window.frames[f].slice(6, 20).join("");
+    assert.notEqual(top(SKY.rain * 2 + 1), top(SKY.rain * 2), "the cypress stands another way");
+  });
+  test("fog pales the hills and the cypress in flat colours", () => {
+    const g = ART.window.frames[I.SKY.fog * 2].join("");
+    assert.ok(!/[c7h]/.test(g) && /\(/.test(g) && /</.test(g));
+  });
+  test("snow lies higher against the pane than the saucers before it", () => {
+    const g = ART.window.frames[I.SKY.snow * 2], rim = 30 - (ART.saucer.frames[0].length + 2);
+    for (const x of [2, 17, 20, 34, 37, 51]) assert.ok(/[nH]/.test(g[rim - 3][x]), `column ${x}`);
+  });
+  test("the light on the wheat: a clear or partly clear sky, until nightfall, only on the sill", () => {
+    const sun = (phase, family, sill) => I.sunOnWheat(ctx("lead", phase, { family }), sill);
+    for (const phase of ["dawn", "morning", "afternoon", "dusk"]) for (const family of ["clear", "partly"]) assert.equal(sun(phase, family), true, `${phase} ${family}`);
+    for (const family of ["cloudy", "rain", "storm", "snow", "fog", "exceptional"]) assert.equal(sun("morning", family), false, family);
+    assert.equal(sun("night", "clear"), false);
+    assert.equal(sun("morning", "clear", false), false, "the wheat is on the table");
+  });
+  test("the wind sheets: every cloak and the cart's ribbons blow, a standing figure too", () => {
+    for (const who of I.ORDER) {
+      const calm = ART[who].frames, wind = ART[`${who}Wind`].frames;
+      assert.equal(calm.length, wind.length, who);
+      calm.forEach((g, i) => assert.notEqual(g.slice(11, 19).join(""), wind[i].slice(11, 19).join(""), `${who} ${i}: the cloak`));
+      calm.forEach((g, i) => assert.equal(g.slice(0, 8).join(""), wind[i].slice(0, 8).join(""), `${who} ${i}: the head, and the lamb, stay`));
+    }
+    const ribbons = (g) => g.slice(13, 16).map((r) => r.slice(0, 4)).join("");
+    assert.notEqual(ribbons(ART.carter.frames[6]), ribbons(ART.carterWind.frames[6]));
+  });
+});
+
 describe(`${ID}: sprites and content`, () => {
   test("every frame of a sprite the same size, every letter in the palette", () => {
     for (const [k, v] of Object.entries(ART)) for (const f of v.frames) {
@@ -191,6 +228,13 @@ describe(`${ID}: sprites and content`, () => {
     const wide = (g) => Math.max(...g.map((r) => r.replace(/\./g, "").length));
     assert.ok(hem(CLOTH[0]) > hem(CLOTH[1]) && hem(CLOTH[1]) > hem(CLOTH[2]), "each hem higher than the one below");
     assert.ok(wide(CLOTH[0]) > wide(CLOTH[1]) && wide(CLOTH[1]) > wide(CLOTH[2]), "each narrower");
+  });
+  test("no thyme stands behind the stable; the seven santons fit beside it, those on the hill apart from the front row", () => {
+    const w = (ART.thyme.frames[0][0].length + 2) * 2, stable = [I.CRIB_STABLE_X * 2, (I.CRIB_STABLE_X + STABLE[0][0].length + 2) * 2];
+    for (const x of I.THYME_AT) assert.ok(x + w <= stable[0] || x >= stable[1], `thyme at ${x}`);
+    const front = SANTON_ORDER.filter((n) => !I.UP_HILL[n]).map((n) => [I.CRIB_X[n], I.CRIB_X[n] + ART[`santon-${n}`].frames[0][0].length]).sort((a, b) => a[0] - b[0]);
+    front.slice(1).forEach(([l], i) => assert.ok(l >= front[i][1], "the front row side by side"));
+    assert.ok(!SANTON_ORDER.includes("elder") && SANTON_ORDER.includes("herder"));
   });
   test("no thyme stands behind the shepherd's sheep", () => {
     const [l, r] = [(I.CRIB_X.shepherd + 8) * 2, (I.CRIB_X.shepherd + 16) * 2], w = (ART.thyme.frames[0][0].length + 2) * 2;

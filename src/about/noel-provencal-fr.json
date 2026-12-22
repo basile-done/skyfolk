@@ -8,7 +8,7 @@
       },
       "title": "17 to 23 December: the wheat grows and the crib fills",
       "weather": {
-        "clear": "A clear sky shows through the window, with the sun or the stars, and until dusk a mild light stands on the wheat."
+        "clear": "A clear sky shows through the window, with the sun or the stars, and until nightfall a mild light stands on the wheat."
       },
       "phases": {
         "small": "quiet",
@@ -26,12 +26,11 @@
       },
       "title": "24 December: the big supper",
       "weather": {
-        "clear": "A clear sky shows through the window, and by day a mild light stands on the wheat; in the evening the shepherds walk under the stars.",
+        "clear": "A clear sky shows through the window, and a mild light stands on the wheat while it is on the sill; in the evening the shepherds walk under the stars.",
         "partly": "The sky through the window is clear. When the mistral blows, the cypress bends, and in the evening it tugs at the shepherds' cloaks and the cart's ribbons.",
         "rain": "Rain beads the window pane, and in the evening the shepherds walk under umbrellas; the piper has both hands full.",
         "storm": "Rain beads the pane, the cypress bends, and in the evening the shepherds hurry, their cloaks and the cart's ribbons blown back.",
-        "snow": "Snow lies on the sill outside the window, and in the evening it settles on the shepherds' hats.",
-        "fog": "Fog greys the view from the window, and in the evening a soft glow goes with the piper and the shepherd."
+        "snow": "Snow lies on the sill outside the window, and in the evening it settles on the shepherds' hats."
       },
       "phases": {
         "small": "quiet",
@@ -74,10 +73,10 @@
   ],
   "scenes": {
     "quiet": "In the small hours a grandmother looks in on the home while the rest of the village sleeps. A still moment of the show's own.",
-    "lead": "Three saucers of wheat stand on the window sill, a step taller and greener each day, and a child waters them. Sown on damp cotton on 4 December, Saint Barbara's day, the shoots should be thick and green by Christmas Eve: it is said that they promise a good year. Beside them the crib of moss and thyme sprigs gains one santon a day, among them a shepherd with his sheep, a fishwife, a drummer and the ravi with raised arms. The order is the show's own.",
-    "ready": "A child hangs the trumpet angel above the stable, and a grandmother takes the folded white cloths from the cupboard to the table. Once both are done the child goes back to the crib and waters the wheat. The manger is still empty: one source says the infant is placed there after midnight. How this day is made ready, and the order of the santons, are the show's own.",
-    "lay": "Three white cloths are spread on the table one over another, each smaller than the one below, and the saucers of wheat are set on them with three candles. The three cloths stand for the Trinity and so, in one source, do the three candles. This is the table of the big supper, lou gros soupa, a meal without meat.",
-    "supper": "Thirteen small dishes cover the table: an olive-oil flatbread, figs, raisins, almonds, walnuts, white and black nougat, dates and fruit. The thirteen desserts are eaten on the return from midnight mass. Outside, shepherds walk with a newborn lamb lying in a little cart decked with greenery and ribbons, to a player of pipe and long drum, as they do in some villages. The mass itself is not shown.",
+    "lead": "Three saucers of wheat stand on the window sill, a step taller and greener each day, and a child waters them. Sown on damp cotton on 4 December, Saint Barbara's day, the shoots should be thick and green by Christmas Eve: it is said that they promise a good year. Beside them the crib of moss and thyme sprigs fills with santons: here one more each day, among them a shepherd with his sheep, a fishwife, a drummer and the ravi with raised arms. One a day, and their order, are the show's own.",
+    "ready": "A child hangs the trumpet angel above the stable, and a grandmother takes the folded white cloths from the cupboard to the table. Once both are done the child goes back to the crib and waters the wheat. The manger is still empty: one source says the infant is placed there after midnight. How this day is made ready is the show's own.",
+    "lay": "Three white cloths are spread on the table one over another, and the saucers of wheat are set on them. The three cloths stand for the Trinity. One source has each cloth smaller than the one below, and three candles on the table, also for the Trinity. This is the table of the big supper, lou gros soupa, a meal without meat.",
+    "supper": "Thirteen small dishes cover the table: an olive-oil flatbread, figs, raisins, almonds, walnuts, white and black nougat, dates and fruit. The thirteen desserts are eaten on the return from midnight mass. Outside, shepherds walk with a newborn lamb lying in a little cart, to a player of pipe and long drum, as they do in some villages; one source describes the cart decked with greenery and ribbons, as here. The mass itself is not shown.",
     "return": "It is past midnight and the home is quiet again. A small still figure now lies in the crib's manger, placed there after midnight as one source records. A child stands by the crib and the grandmother by the table with its thirteen desserts.",
     "feast": "All through the 25th the table is still laid, the green wheat among the dishes and the candles lit from dusk, and the crib stands beside it with the infant in the manger. One source says a meal with meat is eaten at midday, and the leftovers in the evening. The family's visits to the table and the crib are the show's own.",
     "keep": "The crib and the wheat stay, and the dishes on the table grow fewer, eight on the 26th and four on the 27th. A grandmother carries an empty plate away and a child looks at the crib. These two quiet days are the show's own."
