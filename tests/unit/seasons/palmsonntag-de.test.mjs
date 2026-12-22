@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("palmsonntag-de");
-const { ART, CROSS, CROSS_AT, TWIG, TWIG_AT, PRIEST, PRIEST_AT, CHURCH, DOORWAY, LEAN, BEAR_W, BEAR_H, WET_W, WET_H, MODES, KINDS, bundle, bear, child, plan, flipFor, wayTo, sheetOf } = S.internals;
+const { ART, CROSS, CROSS_AT, TWIG, TWIG_AT, PRIEST, PRIEST_AT, CHURCH, DOORWAY, LEAN, LEAN_OF, THIN, BEAR_W, BEAR_H, SNOW_H, WET_W, WET_H, MODES, KINDS, LOOK_TURNS, bundle, bear, bearTall, child, plan, afternoon, flipFor, wayTo, sheetOf } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const count = (f, ch) => f.join("").split(ch).length - 1;
 const top = (rows) => rows.findIndex((r) => /[^.]/.test(r));
@@ -46,6 +46,16 @@ describe("Palmsonntag: the scene of each part of the day", () => {
     assert.equal(scene("afternoon"), "home");
     assert.equal(scene("dusk"), "lamp");
     assert.equal(scene("night", false), "lamp");
+  });
+  test("the afternoon: the twig first, the visit once and never before it, then quiet looks at the twig by turns", () => {
+    assert.equal(afternoon({}), "tuck");
+    assert.equal(afternoon({ visit: true }), "tuck", "without the twig up, always the twig");
+    assert.equal(afternoon({ twig: true }), "visit");
+    const rest = Array.from({ length: 12 }, (_, i) => afternoon({ twig: true, visit: true }, i));
+    assert.ok(!rest.includes("visit") && !rest.includes("tuck"));
+    assert.deepEqual([...new Set(rest)], LOOK_TURNS);
+    assert.ok(LOOK_TURNS.length >= 3);
+    for (let i = 1; i < rest.length; i++) assert.notEqual(rest[i], rest[i - 1], "never the same look twice running");
   });
   test("a grown-up looks in during the small hours, a child at dawn", () => {
     assert.equal(plan(ctx({ phase: "night", rising: true })).who, "mother");
@@ -116,25 +126,45 @@ describe("Palmsonntag: sprites", () => {
       const f = bear(k, m, 5), col = m === "rain" ? 20 : 12, end = Math.max(...f.map((r, y) => (r[col] === "x" ? y : -1)));
       assert.ok(end < f.length - 3, `${k} ${m}: the pole's end above the ground`);
       assert.ok(f.length - f.findIndex((r) => /[QC]/.test(r)) >= 1.8 * tall, `${k} ${m}: high above the child`);
-      const hands = f.filter((r, y) => y > f.length - 14 && r[col] === "s").length;
+      const hands = f.filter((r, y) => y > f.length - 16 && r[col] === "s").length;
       assert.equal(hands, 2, `${k} ${m}: two hands on the pole`);
     }
   });
+  // (with the arms raised a sleeve is at the chin's height)
   test("no ribbon crosses the child's face", () => {
-    for (const k of KINDS) for (const m of ["calm", "ahead", "back", "snow"]) for (let f = 0; f < 7; f++) {
-      const face = bear(k, m, f).slice(-13, -10).map((r) => r.slice(7, 12)).join("");
+    for (const k of KINDS) for (const m of ["calm", "ahead", "back", "snow"]) for (let f = 0; f < (m === "snow" ? 10 : 7); f++) {
+      const face = bear(k, m, f).slice(-13, m === "snow" && f < 7 ? -11 : -10).map((r) => r.slice(7, 12)).join("");
       assert.ok(!/[uyhr]/.test(face.replaceAll("y", k === "lad" ? "" : "y")), `${k} ${m} ${f}`);
     }
   });
-  test("every walker's frames: one size per weather; snow lifts the bundle; rain brings the umbrella", () => {
+  test("every walker's frames: one size per weather; rain brings the umbrella", () => {
     for (const k of KINDS) for (const m of MODES) {
       const frames = ART[`${k}_${m}`].frames;
-      assert.equal(frames.length, m === "rain" ? 10 : 7);
-      for (const f of frames) assert.deepEqual([f[0].length, f.length], m === "rain" ? [WET_W, WET_H] : [BEAR_W, BEAR_H], `${k} ${m}`);
+      assert.equal(frames.length, m === "rain" || m === "snow" ? 10 : 7);
+      for (const f of frames) assert.deepEqual([f[0].length, f.length], m === "rain" ? [WET_W, WET_H] : [BEAR_W, m === "snow" ? SNOW_H : BEAR_H], `${k} ${m}`);
     }
-    const pole = (m) => { const f = bear("boy", m, 5); return Math.max(...f.map((r, y) => (r[12] === "x" ? y : -1))); };
-    assert.ok(pole("snow") < pole("calm"), "held higher in snow");
     assert.ok(count(bear("boy", "rain", 5).slice(0, 8), "u") > 40, "the umbrella over the bundle");
+  });
+  test("in snow the bundle is held up at arm's length, plainly higher than on a clear day, and lowered at the church door", () => {
+    // rows from the ground to the top of the bundle and to the pole's end
+    const high = (m, f) => { const g = bear("boy", m, f); return [g.length - top(g), g.length - Math.max(...g.map((r, y) => (r[12] === "x" ? y : -1)))]; };
+    const calm = high("calm", 5);
+    for (const f of [0, 1, 2, 3, 5]) { const [t, e] = high("snow", f); assert.ok(t >= calm[0] + 5 && e >= calm[1] + 5, `frame ${f}: ${t}, ${e} against ${calm}`); }
+    for (const f of [7, 8, 9]) assert.deepEqual(high("snow", f), calm, `frame ${f}: lowered`);
+  });
+  test("a grown-up carries the bundle as the children do: two hands, clear of the ground, nothing over the face", () => {
+    for (const m of ["calm", "ahead", "snow", "rain"]) for (let f = 0; f < 7; f++) {
+      const g = bearTall(m, f), head = g.length - 21;
+      assert.equal(g.filter((r, y) => y > head + 5 && r[12] === "s").length, 2, `${m} ${f}: two hands`);
+      assert.ok(Math.max(...g.map((r, y) => (r[12] === "x" ? y : -1))) < g.length - 5, `${m} ${f}: the pole's end above the ground`);
+      const face = g.slice(head + 2, head + 6).map((r) => r.slice(6, 11)).join("");
+      assert.ok(/^[sak.]+$/.test(face) && face.includes("k"), `${m} ${f}: the face is clear (${face})`);
+      assert.ok(g.slice(0, head).join("").match(/[Qn]/g).length > 40, `${m} ${f}: the bunch over the head`);
+    }
+  });
+  test("the bundle by the door: thinner once a twig is taken, in every weather, and no snow on it under the eaves", () => {
+    for (const m of ["calm", "wind", "rain", "snow"]) assert.ok(count(LEAN[LEAN_OF[m] + THIN], "n") < count(LEAN[LEAN_OF[m]], "n"), m);
+    assert.equal(LEAN_OF.snow, LEAN_OF.calm);
   });
   test("the umbrella is folded at the door", () => {
     for (const k of KINDS) assert.equal(count(bear(k, "rain", 9).slice(0, 7), "u"), 0, k);
@@ -142,7 +172,7 @@ describe("Palmsonntag: sprites", () => {
   test("the doorway takes a child with its bundle, the priest stands beside it", () => {
     const [a, b] = DOORWAY, open = CHURCH[0].filter((r) => r.slice(a + 4, b - 3) === "K".repeat(b - a - 7)).length;
     assert.ok(b - a + 1 >= child("boy")[0].length, "wide enough");
-    for (const m of ["calm", "snow"]) { const f = bear("boy", m, 5); assert.ok(open >= f.length - top(f), `high enough: ${m}`); }
+    for (const [m, i] of [["calm", 5], ["snow", 9]]) { const f = bear("boy", m, i); assert.ok(open >= f.length - top(f), `high enough: ${m}`); }
     assert.ok(PRIEST_AT > b + 1, "clear of the opening");
     assert.ok(CHURCH[0].slice(-20).every((r) => !r.slice(PRIEST_AT + 1, PRIEST_AT + 9).includes("K")), "and of the windows");
   });

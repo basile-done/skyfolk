@@ -1,4 +1,4 @@
-// palmsonntag-de: Palmsonntag (Western Easter − 7, one day: children carry tall bundles of willow catkins and box, bright with ribbons, along the cards to the church where the priest waits beside the door, walk in through the doorway and come out again; in the afternoon a green twig is tucked behind the plain wall cross at home and a child hands a decorated stick to a grandparent; at dawn the bundle leans by the door, at dusk and at night the twig stands behind the cross in the lamp light)
+// palmsonntag-de: Palmsonntag (Western Easter − 7, one day: children carry tall bundles of willow catkins and box, bright with ribbons, along the cards to the church where the priest waits beside the door, walk in through the doorway and come out again; in the afternoon a green twig is tucked behind the plain wall cross at home; at dawn the bundle leans by the door, at dusk and at night the twig stands behind the cross in the lamp light)
 //
 // The blessing happens inside the church and is not shown: the children go
 // in at the door and come out as they went in, and the priest only stands
@@ -7,15 +7,21 @@
 // by the door, a twig is taken from it, and nothing else happens to it. The
 // stick and the sweets go from hand to hand, never through the air.
 //
+// The afternoon, sequence by sequence (afternoon()): the twig goes up behind
+// the cross; then, once for the date, a short visit (a child hands a
+// decorated stick to a grandparent, a custom of the north); after that a
+// quiet look, by turns: a hand sets the twig straight, a child looks up at
+// it, somebody passes the bundle by the door on the way in to it.
+//
 // Card-tied: the church with the priest, the house (both run.decorate) and
 // every figure (castPass). The children pass in front of the near side of
 // the doorway and behind the far one (frontOf: that part of the church once
 // more, over the figures). The scene comes from the phase of the day
 // (plan(ctx)). Weather: rain (the children walk under an adult's umbrella,
-// folded at the door; the ribbons hang), snow (the bundles held higher, snow
-// on heads and roofs), wind (the ribbons stream the way it blows, there and
-// back, the bundles sway), a storm (the umbrella walk, hurried; the ribbons
-// are wet and hang, as in rain), freezing (breath), hot (sweat), night and
+// folded at the door; the ribbons hang), snow (the bundles held up high
+// and lowered at the church door, snow on heads and roofs), wind (the
+// ribbons stream the way it blows, there and back, the bundles sway), a storm
+// (the umbrella walk, hurried; the ribbons are wet and hang, as in rain), freezing (breath), hot (sweat), night and
 // fog (a lantern glow outdoors, the lamp in the room).
 
 // ---- art
@@ -73,14 +79,16 @@ const snowOn = (rows, down = 11) => {
   for (let x = 0; x < g[0].length; x++) { const y = g.findIndex((r) => r[x] !== "."); if (y >= 0 && y < down && g[y][x] !== "r") { g[y][x] = "n"; if (g[y + 1][x] === "Q" || g[y + 1][x] === "q") g[y + 1][x] = "n"; } }
   return out(g);
 };
-// The bundle by the door: 0 calm, 1–2 wind, 3 rain, 4 snow; 5–9 the same
-// with a twig taken from it.
-const LEAN = [false, true].flatMap((thin) => [bundle("calm", 0, thin), bundle("ahead", 0, thin, 0.6), bundle("ahead", 1, thin, 0.6), bundle("rain", 0, thin), snowOn(bundle("calm", 0, thin))]);
+// The bundle by the door: 0 calm (in snow too: it stands under the eaves),
+// 1–2 wind, 3 rain; 4–7 the same with a twig taken from it.
+const LEAN = [false, true].flatMap((thin) => [bundle("calm", 0, thin), bundle("ahead", 0, thin, 0.6), bundle("ahead", 1, thin, 0.6), bundle("rain", 0, thin)]);
 
 // A child, 10 × 15, facing right, in everyday spring clothes. Roles: H
 // hair, J jacket, P trousers or skirt, S socks. o: legs, arm (hold: both
-// hands on the pole, at (8, 6) and (8, 9); high: two rows up; swing, out),
+// hands on the pole, at (8, 6) and (8, 9); high: LIFT rows up, the arms
+// raised; swing, out),
 // up (face up).
+const LIFT = 6;
 function child(kind, o = {}) {
   const g = grid(10, 15), [P, H] = pen(g), eye = o.up ? 1 : 2, girl = kind === "girl";
   H(3, 6, 0, "H"); H(2, 7, 1, "H"); H(2, 3, 2, "H"); H(4, 7, 2, "s"); P(2, 3, "H"); H(3, 7, 3, "s"); H(4, 6, 4, "s"); P(6, eye, "k");
@@ -90,11 +98,16 @@ function child(kind, o = {}) {
   const [a, b] = o.legs || [0, 0];
   for (let y = 12; y <= 13; y++) { const t = y - 12; P(3 + a * t, y, girl ? "S" : "P"); P(6 + b * t, y, girl ? "S" : "P"); }
   H(3 + a - 1, 3 + a, 14, "a"); H(6 + b, 6 + b + 1, 14, "a");
-  if (o.arm === "hold" || o.arm === "high") {
-    const up = o.arm === "high" ? 2 : 0;
+  if (o.arm === "hold") {
     P(2, 6, "J");
-    P(7, 6 - up / 2, "J"); P(8, 6 - up, "s"); P(9, 6 - up, "s");
-    P(7, 8 - up / 2, "J"); P(7, 9 - up, "J"); P(8, 9 - up, "s"); P(9, 9 - up, "s");
+    P(7, 6, "J"); P(8, 6, "s"); P(9, 6, "s");
+    P(7, 8, "J"); P(7, 9, "J"); P(8, 9, "s"); P(9, 9, "s");
+    return out(g);
+  }
+  if (o.arm === "high") {
+    P(2, 6, "J");
+    P(8, 0, "s"); P(9, 0, "s"); P(9, 1, "J"); P(9, 2, "J");
+    P(7, 5, "J"); P(7, 4, "J"); P(8, 3, "s"); P(9, 3, "s");
     return out(g);
   }
   P(2, 6, "J"); P(2, 7, "J"); P(2, 8, "s");
@@ -115,7 +128,8 @@ const plainSheet = (kind) => tint(PLAIN_O.map((o) => child(kind, o)), CLOTHES[ki
 
 // An adult, 15 × 21, facing right. Roles: H hair, J coat, P skirt. o: legs,
 // arm (reach: up to the wall, out: a hand well forward, give: the same hand
-// higher and the other out below it, hold: a hand before the chest), up.
+// higher and the other out below it, hold: a hand before the chest, pole:
+// both hands on a pole at column 12), up.
 function adult(o = {}) {
   const g = grid(15, 21), [P0, H0] = pen(g), P = (x, y, c) => P0(x + 1, y, c), H = (a, b, y, c) => H0(a + 1, b + 1, y, c), eye = o.up ? 2 : 3;
   H(4, 8, 0, "H"); H(3, 9, 1, "H"); H(3, 4, 2, "H"); H(5, 9, 2, "s"); H(3, 4, 3, "H"); H(5, 9, 3, "s"); H(4, 8, 4, "s"); H(5, 7, 5, "s"); P(8, eye, "k");
@@ -128,6 +142,7 @@ function adult(o = {}) {
   if (o.arm === "reach") { P(9, 7, "J"); P(10, 6, "J"); P(10, 5, "J"); P(11, 4, "s"); P(11, 3, "s"); }
   else if (o.arm === "out") { P(9, 7, "J"); P(10, 8, "J"); P(11, 9, "J"); P(12, 9, "J"); P(13, 9, "s"); }
   else if (o.arm === "give") { P(9, 7, "J"); H(10, 12, 7, "J"); P(13, 7, "s"); P(9, 10, "J"); P(10, 11, "J"); P(11, 12, "J"); P(12, 13, "s"); P(13, 13, "s"); }
+  else if (o.arm === "pole") { P(9, 7, "J"); P(10, 7, "J"); P(11, 7, "s"); P(12, 7, "s"); P(9, 9, "J"); P(10, 10, "J"); P(11, 10, "s"); P(12, 10, "s"); }
   else if (o.arm === "hold") { P(9, 9, "J"); P(9, 10, "J"); P(10, 9, "s"); }
   else { const sw = o.sw || 0; P(9, 7, "J"); for (let y = 8; y <= 11; y++) P(9 + (y > 9 ? sw : 0), y, "J"); P(9 + sw, 12, "s"); }
   return out(g);
@@ -136,7 +151,8 @@ function adult(o = {}) {
 // hands out, 9–10 walk with something held, 11 stand with it.
 const GROWN_O = [...WALK, { arm: "reach", up: true }, {}, { arm: "out" }, { up: true }, { arm: "give" }, { legs: [-1, 1], arm: "hold" }, { legs: [1, -1], arm: "hold" }, { arm: "hold" }];
 const grownSheet = (map) => tint(GROWN_O.map((o) => adult(o)), map);
-const MOTHER = grownSheet({ H: "a", J: "e", P: "b" });
+const MOTHER_IN = { H: "a", J: "e", P: "b" };
+const MOTHER = grownSheet(MOTHER_IN);
 const GRAND = grownSheet({ H: "m", J: "d", P: "k" });
 // The three adults of the rain, one coat each.
 const RAINCOATS = { boy: { H: "a", J: "e", P: "b" }, girl: { H: "b", J: "y", P: "k" }, lad: { H: "k", J: "d", P: "a" } };
@@ -153,23 +169,25 @@ const CANOPY = (() => {
 
 // A walker with the bundle, one picture: the child behind the pole, both
 // hands round it, the pole's end clear of the ground. mode: calm, ahead and
-// back (the wind on the ribbons), snow (the bundle held higher, snow on it
-// and on the hair), rain (an adult beside, the big umbrella over both).
-// Frames: 0–3 walk, 4 jump, 5 stand, 6 stand (the bundle swaying); in rain
-// also 7–8 walk and 9 stand with the umbrella folded.
+// back (the wind on the ribbons), snow (the bundle held up at arm's length,
+// snow on it and on the hair), rain (an adult beside, the big umbrella over
+// both). Frames: 0–3 walk, 4 jump, 5 stand, 6 stand (the bundle swaying); in
+// rain and snow also 7–8 walk and 9 stand as they go in at the church door:
+// the umbrella folded, the bundle lowered.
 const BEAR_O = [...WALK, { legs: [-1, 1] }, {}, {}];
-const WET_O = [...BEAR_O, { legs: [-1, 1], shut: true }, { legs: [1, -1], shut: true }, { shut: true }];
+const DOOR_O = [...BEAR_O, { legs: [-1, 1], shut: true }, { legs: [1, -1], shut: true }, { shut: true }];
 const LEANS = [0, -1, 0, 1, -1, 0, -1];
-const BEAR_W = 26, BEAR_H = 32, WET_W = 30, WET_H = 40;
+const BEAR_W = 26, BEAR_H = 32, SNOW_H = BEAR_H + LIFT - 2, WET_W = 30, WET_H = 40;
 const windy = (mode) => mode === "ahead" || mode === "back";
+const heightOf = (mode) => (mode === "rain" ? WET_H : mode === "snow" ? SNOW_H : BEAR_H);
 function bear(kind, mode, f) {
-  const snow = mode === "snow", wet = mode === "rain", o = (wet ? WET_O : BEAR_O)[f];
-  const kid = tint([child(kind, { ...o, arm: snow ? "high" : "hold" })], CLOTHES[kind])[0];
+  const snow = mode === "snow", wet = mode === "rain", o = (wet || snow ? DOOR_O : BEAR_O)[f], up = snow && !o.shut;
+  const kid = tint([child(kind, { ...o, arm: up ? "high" : "hold" })], CLOTHES[kind])[0];
   let pole = bundle(snow ? "calm" : mode, f % 2);
   if (windy(mode) && LEANS[f]) pole = pole.map((r, y) => (y < 13 ? (LEANS[f] < 0 ? `${r.slice(1)}.` : `.${r.slice(0, -1)}`) : r));
   if (snow) pole = snowOn(pole);
-  const px0 = wet ? 8 : 0, kx = px0 + POLE - 8, ky = (wet ? WET_H : BEAR_H) - 15, by = ky - (snow ? 17 : 15);
-  let g = blank(wet ? WET_W : BEAR_W, wet ? WET_H : BEAR_H);
+  const px0 = wet ? 8 : 0, kx = px0 + POLE - 8, H = heightOf(mode), ky = H - 15, by = ky - 15 - (up ? LIFT : 0);
+  let g = blank(wet ? WET_W : BEAR_W, H);
   if (wet) {
     const tall = tint([adult({ ...o, arm: "hold" })], RAINCOATS[kind])[0], ty = WET_H - 21;
     if (o.shut) g = stamp(g, ["k", "u", "u", "uv", "uv", "uv", "uv", "u", "u", "k"].map((r) => r.padEnd(2, ".")), 11, ty + 7);
@@ -179,15 +197,28 @@ function bear(kind, mode, f) {
   g = stamp(g, pole, px0, by);
   g = stamp(g, kid, kx, ky);
   // the pole in the hands: it shows between them
-  const hy = ky + (snow ? 4 : 6), gg = g.map((r) => [...r]);
+  const hy = ky + (up ? 0 : 6), gg = g.map((r) => [...r]);
   for (const y of [hy + 1, hy + 2]) gg[y][px0 + POLE] = "x";
   g = out(gg);
   if (snow) g = stamp(g, [".nnnn.", "nn..nn"], kx + 2, ky - 1);
   return g;
 }
-const bearSheet = (kind, mode) => (mode === "rain" ? WET_O : BEAR_O).map((_, f) => bear(kind, mode, f));
+const bearSheet = (kind, mode) => (mode === "rain" || mode === "snow" ? DOOR_O : BEAR_O).map((_, f) => bear(kind, mode, f));
 const MODES = ["calm", "ahead", "back", "snow", "rain"];
 const KINDS = ["boy", "girl", "lad"];
+// A grown-up with the bundle, 26 × 36, held as the children hold it: upright
+// in both hands, the bunch over the head, the face clear. Frames as BEAR_O.
+function bearTall(mode, f) {
+  const o = BEAR_O[f], snow = mode === "snow", lean = windy(mode) ? LEANS[f] : 0;
+  let pole = bundle(snow ? "calm" : mode, f % 2);
+  if (lean) pole = pole.map((r, y) => (y < 13 ? (lean < 0 ? `${r.slice(1)}.` : `.${r.slice(0, -1)}`) : r));
+  if (snow) pole = snowOn(pole);
+  let g = stamp(stamp(blank(BEAR_W, 36), pole, 0, 0), tint([adult({ ...o, arm: "pole" })], MOTHER_IN)[0], 0, 15);
+  const gg = g.map((r) => [...r]);
+  for (const y of [23, 24]) gg[y][POLE] = "x";
+  g = out(gg);
+  return snow ? stamp(g, [".nnnnn.", "nn...nn"], 4, 14) : g;
+}
 
 // The priest, 9 × 20, facing right: a long plain robe, no face detail.
 const PRIEST = [(() => {
@@ -301,6 +332,7 @@ const art = (frames, o) => ({ frames, pal: PS_PAL, ...o });
 const ART = {
   ...Object.fromEntries(KINDS.flatMap((k) => MODES.map((m) => [`${k}_${m}`, art(bearSheet(k, m))]))),
   ...Object.fromEntries(KINDS.map((k) => [`${k}_plain`, art(plainSheet(k))])),
+  ...Object.fromEntries(["calm", "ahead", "snow", "rain"].map((m) => [`mother_${m}`, art(BEAR_O.map((_, f) => bearTall(m, f)))])),
   boy_white: art(snowTop(plainSheet("boy"), { rel: true, maxRow: 2 }), { ring: false }),
   mother: art(MOTHER), grand: art(GRAND), priest: art(PRIEST),
   church: { frames: CHURCH, pal: CH_PAL }, house: art(HOUSE), lean: art(LEAN), cross: art([CROSS], { ring: false }), twig: art([TWIG], { ring: false }), sprig: art([SPRIG], { ring: false }), lamp: art(LAMP), stick: art([STICK]), sweets: art([SWEETS]),
@@ -312,7 +344,7 @@ const sprites = lazyArt(ART);
 // 3 afternoon, 4 dusk, 5 the evening).
 const SCENE = ["waiting", "waiting", "church", "home", "lamp", "lamp"];
 const modeOf = (ctx) => (ctx.family === "rain" || ctx.family === "storm" ? "rain" : ctx.family === "snow" ? "snow" : windOf(ctx) >= 2 ? "wind" : "calm");
-const LEAN_OF = { calm: 0, wind: 1, rain: 3, snow: 4 }, THIN = 5;
+const LEAN_OF = { calm: 0, wind: 1, rain: 3, snow: 0 }, THIN = 4;
 const SPEED = 56;
 function plan(ctx) {
   const c = cell(ctx), scene = SCENE[c], mode = modeOf(ctx);
@@ -327,6 +359,11 @@ function plan(ctx) {
     speed: Math.round(SPEED * (LOOKS.of(ctx).hurry ? LOOKS.HURRY : 1)), indoors: SPEED,
   };
 }
+// What the next sequence of the afternoon plays: the twig goes up (tuck);
+// then the visit, once for the date; after that the quiet looks by turns.
+// seen: the date's marks, looks: how many looks it has had.
+const LOOK_TURNS = ["straighten", "child", "door"];
+const afternoon = (seen, looks = 0) => (!seen.twig ? "tuck" : !seen.visit ? "visit" : LOOK_TURNS[looks % LOOK_TURNS.length]);
 // Which way the church's door and the house's door face their callers: the
 // walkers come from the left unless the card has no room there.
 const flipFor = (box, l, r, need) => box.x - l < need && r - (box.x + box.w) > box.x - l;
@@ -363,7 +400,7 @@ const colX = (flip, ax, w = HOUSE_W) => (flip ? w - (ax + 1.5) * 2 : (ax + 1.5) 
 function layHouse(run, S, st, el, P) {
   st.house = run.decorate({
     id: "ps-house", zone: "centre-top", at: 0.6, w: HOUSE_W, h: HOUSE_H, inset: 6, sink: 2, pick: onCardEl(el), grow: (b) => fadeIn(b, 800),
-    data: { twig: false, bundle: P.bundle, lit: P.lit, snow: P.snow, mode: P.mode },
+    data: { twig: false, thin: false, bundle: P.bundle, lit: P.lit, snow: P.snow, mode: P.mode },
     draw: (box) => {
       const d = box.data, c = box.card;
       box.flip = flipFor(box, c.l, c.r, 90);
@@ -379,11 +416,11 @@ function layHouse(run, S, st, el, P) {
       h += put(S.lamp, d.lit ? 1 : 0, LAMP_AT[0] - 3, 25, "lamp");
       if (d.twig) h += on(S.twig, 0, TWIG_AT, "twig");
       h += on(S.cross, 0, CROSS_AT, "cross");
-      if (d.bundle) h += put(S.lean, LEAN_OF[d.mode] + (d.twig ? THIN : 0), LEAN_AT - POLE, HOUSE_ROWS - 27, "lean", { foot: true, style: `transform:rotate(${flip ? -7 : 7}deg)` });
+      if (d.bundle) h += put(S.lean, LEAN_OF[d.mode] + (d.thin ? THIN : 0), LEAN_AT - POLE, HOUSE_ROWS - 27, "lean", { foot: true, style: `transform:rotate(${flip ? -7 : 7}deg)` });
       box.el.innerHTML = h;
       // in the wind only its ribbons move
       const img = d.bundle && d.mode === "wind" && box.el.querySelector('[data-k="lean"] img');
-      if (img) run.loop(img, S.lean.w, 900, 2, LEAN_OF.wind + (d.twig ? THIN : 0));
+      if (img) run.loop(img, S.lean.w, 900, 2, LEAN_OF.wind + (d.thin ? THIN : 0));
     },
   });
 }
@@ -444,7 +481,7 @@ function setup(run, S, st, P) {
     // by dusk the twig is behind the cross; before church there is none
     const twig = P.scene === "lamp" || (P.scene === "home" && !!st.diary.st.twig);
     if (!propLive(st.house, true)) layHouse(run, S, st, el, P);
-    propSet(run, st.house, { twig, bundle: P.bundle, lit: P.lit, snow: P.snow, mode: P.mode }, false);
+    propSet(run, st.house, { twig, thin: twig, bundle: P.bundle, lit: P.lit, snow: P.snow, mode: P.mode }, false);
   }
 }
 // Where the house or church stands: its box, its card and a leg along it.
@@ -457,19 +494,33 @@ function siteOf(d) {
 
 // ---- the cast
 const NOROOM = Object.freeze({ noroom: true });
-const NAMES = { boy: { name: "boy" }, girl: { name: "girl" }, lad: { name: "lad" } };
+const NAMES = { boy: { name: "boy" }, girl: { name: "girl" }, lad: { name: "lad" }, mother: { name: "mother" } };
 // The sheet of a walker going d: the wind blows the way s (the way to
 // church) all the while, so on the way back the ribbons stream behind.
 const sheetOf = (P, kind, d, s) => `${kind}_${P.mode === "wind" ? (d === s ? "ahead" : "back") : P.mode}`;
-// A walker with its bundle.
+// Two drops of sweat from the brow at (x, y) of the picture, on the figure
+// itself: they go along with whoever walks.
+function sweatOn(run, el, x, y) {
+  for (const i of [0, 1]) {
+    const p = document.createElement("div");
+    p.dataset.look = "sweat";
+    p.style.cssText = `position:absolute;left:${Math.round(x) + i * 2}px;top:${Math.round(y) + i * 2}px;width:3px;height:3px;border-radius:50%;background:#9ad0ff;opacity:0`;
+    el.fl.appendChild(p);
+    run.fx(p, [{ transform: "translateY(0px)", opacity: 0 }, { transform: "translateY(1px)", opacity: 1, offset: 0.2 }, { transform: "translateY(9px)", opacity: 0.9, offset: 0.6 }, { transform: "translateY(12px)", opacity: 0, offset: 0.75 }, { transform: "translateY(12px)", opacity: 0 }], { duration: 1700, delay: i * 800, iterations: Infinity });
+  }
+}
+// A walker with its bundle: a child, or a grown-up (mother).
 function bearer(X, kind) {
   const { C, S, run, look, P } = X, wet = P.mode === "rain";
-  const sp = S[`${kind}_${P.mode === "wind" ? "ahead" : P.mode}`];
-  // the child's head: px from the picture's middle and top
-  const [hx, hy] = wet ? [5, 56] : [-4, 40];
+  const sp = S[`${kind}_${P.mode === "wind" ? "ahead" : P.mode}`], tall = kind === "mother";
+  // the head: px from the picture's middle and top
+  const hx = wet && !tall ? 5 : -4, hy = tall ? 38 : (heightOf(P.mode) - 14) * 2 + 4;
   const a = C.actor(sp, NAMES[kind].name, {
     speed: P.speed, cycle: look.hurry ? 340 : 480,
-    dress: (el) => LOOKS.dress(run, el, { ...look, acc: null }, { glow: 90, brow: [hx + 7, hy], mouth: [hx + 8, hy + 2] }),
+    dress: (el) => {
+      LOOKS.dress(run, el, { ...look, acc: null }, { glow: 90, sweat: false, mouth: [hx + 8, hy + 2] });
+      if (look.sweat) sweatOn(run, el, sp.w / 2 + hx, hy - 2);
+    },
   });
   a.kind = kind;
   return a;
@@ -512,20 +563,20 @@ async function toChurch(X) {
   const { C, S, P, st, run } = X, site = siteOf(st.church);
   if (!site) throw NOROOM;
   const flip = site.flip, s = flip ? -1 : 1, door = site.box.x + colX(flip, (DOORWAY[0] + DOORWAY[1]) / 2, CH_W);
-  const n = innerWidth < 600 ? 2 : 3, kids = KINDS.slice(0, n).map((k) => bearer(X, k)), wet = P.mode === "rain", w = kids[0].w;
+  const n = innerWidth < 600 ? 2 : 3, kids = KINDS.slice(0, n).map((k) => bearer(X, k)), shut = P.mode === "rain" || P.mode === "snow", w = kids[0].w;
   // inside: wholly behind the far side of the doorway; the step before it
   const inside = door + s * (12 + w / 2), step = door - s * (18 + w / 2);
   const card = DECOR.forPass(run.owner).find((c) => c.el === site.c.el) || site.c;
   const legs = wayTo(DECOR.forPass(run.owner), card, s, inside, kids[0].h + 4, innerWidth, innerHeight), k = legs.length - 1;
   frontOf(X, site);
-  // far enough apart that nobody runs up on the one folding the umbrella
-  const FOLD = 350, lag = (i) => i * Math.round(((w + 6) / P.speed) * 1000 + (wet ? FOLD : 0));
+  // far enough apart that nobody runs up on the one stopping at the door
+  const FOLD = 350, lag = (i) => i * Math.round(((w + 6) / P.speed) * 1000 + (shut ? FOLD : 0));
   // the ribbons turn with each leg of the way, and already on the hop to it
   const gust = (m, L) => { if (P.mode === "wind") C.swap(m.a, S[sheetOf(P, m.a.kind, legDir(L), s)]); return true; };
   const blow = (way) => ({ leg: gust, frame: (m) => { gust(m, way[m.g]); return 4; } });
-  // the umbrella folded at the door, or up again
+  // at the door the umbrella is folded or the high bundle lowered, or up again
   const fold = async (a, on, d) => {
-    if (!wet) return true;
+    if (!shut) return true;
     a.carry = on ? 7 : null;
     return holdAt(X, a, on ? 9 : STAND, FOLD, d);
   };
@@ -564,67 +615,94 @@ async function waiting(X) {
   await holdAt(X, a, STAND, 900);
   return goAway(X, a, d);
 }
-// The afternoon: a twig from the bundle goes behind the cross; then a child
-// hands a decorated stick to a grandparent at the door and is given sweets.
+// The afternoon: whatever of it is next (afternoon()).
 async function home(X) {
-  const { C, S, st, run } = X, site = siteOf(st.house);
+  const { st } = X, site = siteOf(st.house), D = st.diary;
   if (!site) throw NOROOM;
   X.L = site.L;
-  const flip = site.flip, d = flip ? -1 : 1, at = (ax) => site.box.x + colX(flip, ax), stem = STEM;
-  const mum = person(X, "mother", S.mother, X.indoor);
-  if (!st.diary.st.twig) {
-    // out at the door, a twig from the bundle, in again
-    await comeIn(X, mum, at(DOOR_AT), d);
-    await $(C.walk(mum, X.L, at(LEAN_AT - 4)));
-    await holdAt(X, mum, 4, 700, d);
-    const sprig = inHand(mum, S.sprig, "twig", REACH, stem);
-    await holdAt(X, mum, 4, 400, d);
-    sprig.to(HOLD, stem);
-    mum.carry = 9;
-    await holdAt(X, mum, 11, 500, d);
-    await $(C.walk(mum, X.L, at(DOOR_AT)));
-    await goAway(X, mum, -d, 11);
-    // in the room, up behind the cross
-    await comeIn(X, mum, at(STAND_AT), d, 11);
-    await holdAt(X, mum, 11, 500);
-    sprig.to(REACH, stem);
-    await holdAt(X, mum, 4, 450, d);
-    sprig.remove();
-    mum.carry = null;
-    propSet(run, st.house, { twig: true }, false);
-    diaryMark(st.diary, "twig");
-    await holdAt(X, mum, 4, 500, d);
-  } else await comeIn(X, mum, at(STAND_AT), d);
-  await holdAt(X, mum, 7, 1900, d);
-  await goAway(X, mum, d);
-  // the visit: the child along the card to the door
-  const gran = person(X, "grandparent", S.grand, X.indoor);
-  await comeIn(X, gran, at(DOOR_AT), -d);
-  const kid = person(X, "child", S.boy_plain, X.outdoor), door = gran.x - d * HANDS_PX;
-  const start = d > 0 ? Math.max(site.c.l + 16, door - 110) : Math.min(site.c.r - 16, door + 110);
+  const H = { site, d: site.flip ? -1 : 1, at: (ax) => site.box.x + colX(site.flip, ax) }, beat = afternoon(D.st, D.looks);
+  if (beat === "tuck") return tuck(X, H);
+  if (beat === "visit") return visit(X, H);
+  D.looks++;
+  return lookIn(X, H, beat);
+}
+// A twig from the bundle goes behind the cross.
+async function tuck(X, { d, at }) {
+  const { C, S, st, run } = X, mum = person(X, "mother", S.mother, X.indoor);
+  // out at the door, a twig from the bundle, in again
+  await comeIn(X, mum, at(DOOR_AT), d);
+  await $(C.walk(mum, X.L, at(LEAN_AT - 4)));
+  await holdAt(X, mum, 4, 700, d);
+  const sprig = inHand(mum, S.sprig, "twig", REACH, STEM);
+  propSet(run, st.house, { thin: true }, false);
+  await holdAt(X, mum, 4, 400, d);
+  sprig.to(HOLD, STEM);
+  mum.carry = 9;
+  await holdAt(X, mum, 11, 600, d);
+  await $(C.walk(mum, X.L, at(DOOR_AT)));
+  await goAway(X, mum, -d, 11);
+  // in the room, up behind the cross
+  await comeIn(X, mum, at(STAND_AT), d, 11);
+  await holdAt(X, mum, 11, 700);
+  sprig.to(REACH, STEM);
+  await holdAt(X, mum, 4, 600, d);
+  sprig.remove();
+  mum.carry = null;
+  propSet(run, st.house, { twig: true }, false);
+  diaryMark(st.diary, "twig");
+  await holdAt(X, mum, 4, 600, d);
+  await holdAt(X, mum, 7, 3200, d);
+  return goAway(X, mum, d);
+}
+// The visit, short: a child comes to the door, the stick goes from its hand
+// to the grandparent's and sweets come back.
+async function visit(X, { site, d, at }) {
+  const { C, S, st } = X, gran = person(X, "grandparent", S.grand, X.indoor), kid = person(X, "child", S.boy_plain, X.outdoor);
+  const door = at(DOOR_AT) - d * HANDS_PX, start = d > 0 ? Math.max(site.c.l + 16, door - 70) : Math.min(site.c.r - 16, door + 70);
   const stick = inHand(kid, S.stick, "stick", KID_OUT, [3, 13]);
   kid.carry = 8;
-  await comeIn(X, kid, start, d, 6);
+  await Promise.all([comeIn(X, gran, at(DOOR_AT), -d), comeIn(X, kid, start, d, 6)]);
+  diaryMark(st.diary, "visit");
   await $(C.walk(kid, X.L, door));
   // both hands on the stick, then only the grandparent's
   C.pose(kid, 6, d);
-  await holdAt(X, gran, 6, 900, -d);
+  await holdAt(X, gran, 6, 600, -d);
   stick.remove();
   const held = inHand(gran, S.stick, "stick", OUT, [3, 9]);
-  await holdAt(X, kid, STAND, 700, d);
+  await holdAt(X, kid, STAND, 300, d);
   // the stick up in one hand, the sweets out of the other
   held.to(UPPER, [3, 14]);
   const sweets = inHand(gran, S.sweets, "sweets", LOWER, [3, 4]);
-  await holdAt(X, gran, 8, 900, -d);
-  await holdAt(X, kid, 6, 500, d);
+  await holdAt(X, gran, 8, 400, -d);
+  await holdAt(X, kid, 6, 400, d);
   sweets.remove();
   inHand(kid, S.sweets, "sweets", KID_OUT, [3, 4]);
-  await holdAt(X, kid, 6, 1000, d);
+  await holdAt(X, kid, 6, 500, d);
   held.to(OUT, [3, 9]);
   C.pose(gran, 6, -d);
-  await $(C.walk(kid, X.L, start));
-  await goAway(X, kid, -d, 6);
-  return goAway(X, gran, -d, 6);
+  return Promise.all([goAway(X, gran, -d, 6), $(C.walk(kid, X.L, start)).then(() => goAway(X, kid, -d, 6))]);
+}
+// The rest of the afternoon: somebody of the house looks at the twig behind
+// the cross: a grown-up who sets it straight, a child, or a grown-up who has
+// first looked at the bundle by the door.
+async function lookIn(X, { d, at }, turn) {
+  const { C, S } = X, small = turn === "child", a = person(X, small ? "girl" : "mother", small ? S.girl_plain : S.mother, X.indoor);
+  if (turn === "door") {
+    await comeIn(X, a, at(DOOR_AT), d);
+    await $(C.walk(a, X.L, at(LEAN_AT - 6)));
+    await holdAt(X, a, 7, 2200, d);
+    await $(C.walk(a, X.L, at(DOOR_AT)));
+    await goAway(X, a, -d);
+  }
+  await comeIn(X, a, at(small ? STAND_AT + 1.5 : STAND_AT), d);
+  await holdAt(X, a, STAND, 700, d);
+  await holdAt(X, a, 7, small ? 5000 : 2400, d);
+  if (turn === "straighten") {
+    await holdAt(X, a, 4, 1300, d);
+    await holdAt(X, a, 7, 2600, d);
+  }
+  await holdAt(X, a, STAND, 700, d);
+  return goAway(X, a, d);
 }
 // Dusk and evening: the twig behind the cross in the lamp light.
 async function lamp(X) {
@@ -650,10 +728,11 @@ function stroll(X0) {
       await Promise.all(list.map((a, i) => C.wait(i * 1500).then((ok) => ok && C.stroll(a, side, ms))));
       return;
     }
-    const a = person(X, "mother", S.mother, { ...X0.outdoor, acc: null });
-    if (P.scene === "waiting") inHand(a, S.lean, "bundle", HOLD, [POLE, 20]);
-    else inHand(a, S.sprig, "twig", HOLD, STEM);
-    a.carry = 9;
+    const early = P.scene === "waiting", a = early ? bearer(X, "mother") : person(X, "mother", S.mother, { ...X0.outdoor, acc: null });
+    if (!early) {
+      inHand(a, S.sprig, "twig", HOLD, STEM);
+      a.carry = 9;
+    }
     await C.stroll(a, side, ms);
   });
 }
@@ -661,7 +740,7 @@ function stroll(X0) {
 // ---- one sequence
 async function play(run, ctx) {
   const S = sprites(), st = run.ps || (run.ps = { side: -1 });
-  st.diary = diaryOf(run, "psDate", {});
+  st.diary = diaryOf(run, "psDate", { looks: 0 });
   const side = (st.side = -st.side);
   if (!(await run.settle(1500))) return;
   const P = plan(ctx);
@@ -701,5 +780,5 @@ defineSeason({
     actor: { name: "the child carrying the palm bundle", select: '[data-sf-actor="boy"]' },
     decor: { name: "the church", id: "ps-church", min: 1 },
   },
-  internals: { ART, PS_PAL, CHURCH, DOORWAY, PRIEST, PRIEST_AT, CROSS, CROSS_AT, TWIG, TWIG_AT, SPRIG, STICK, LEAN, LEAN_OF, BEAR_W, BEAR_H, WET_W, WET_H, SCENE, MODES, KINDS, HANDS_PX, bundle, bear, child, plan, modeOf, flipFor, wayTo, sheetOf },
+  internals: { ART, PS_PAL, CHURCH, DOORWAY, PRIEST, PRIEST_AT, CROSS, CROSS_AT, TWIG, TWIG_AT, SPRIG, STICK, LEAN, LEAN_OF, THIN, BEAR_W, BEAR_H, SNOW_H, WET_W, WET_H, LIFT, SCENE, LOOK_TURNS, MODES, KINDS, HANDS_PX, bundle, bear, bearTall, child, plan, afternoon, modeOf, flipFor, wayTo, sheetOf },
 });

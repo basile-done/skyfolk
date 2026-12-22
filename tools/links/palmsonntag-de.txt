@@ -1,10 +1,10 @@
 Morning: the children carry their bundles in at the church door, the priest beside it | palmsonntag-de:day,sunny,morning,mild,13
 Rain in the morning: under an adult's umbrella | palmsonntag-de:day,rainy,morning,cool,9
-Snow in the morning: the bundles held higher | palmsonntag-de:day,snowy,morning,freezing,-2
+Snow in the morning: the bundles held up high, lowered at the church door | palmsonntag-de:day,snowy,morning,freezing,-2
 Windy morning: the ribbons stream one way, there and back | palmsonntag-de:day,windy,morning,mild,12
 Fog in the morning: the glow | palmsonntag-de:day,fog,morning,cool,7
-Afternoon: a twig behind the wall cross, then the stick to a grandparent | palmsonntag-de:day,sunny,afternoon,mild,16
-Rain in the afternoon: the twig, then (from about 12 s) the child under an umbrella | palmsonntag-de:day,rainy,afternoon,cool,10
+Afternoon: a twig goes behind the wall cross; once (from about 17 s) a child brings a stick to a grandparent; then quiet looks at the twig | palmsonntag-de:day,sunny,afternoon,mild,16
+Rain in the afternoon: the twig, then once (from about 17 s) the child under an umbrella | palmsonntag-de:day,rainy,afternoon,cool,10
 Dawn: the bundle leaning by the door, a child looks up at it | palmsonntag-de:day,partlycloudy,dawn,cool,8
 Small hours: the bundle by the door, the lamp lit | palmsonntag-de:day,clear-night,night,rising:1,cold,3
 Dusk: the twig behind the cross in the lamp light | palmsonntag-de:day,partlycloudy,dusk,mild,11
@@ -12,4 +12,4 @@ Evening: the twig behind the cross, the lamp lit | palmsonntag-de:day,clear-nigh
 Windy afternoon: the ribbons of the leaning bundle stream, its pole still | palmsonntag-de:day,windy,afternoon,mild,14
 Storm in the morning: hurried, under the umbrellas | palmsonntag-de:day,lightning-rainy,morning,cool,9
 Heat in the morning: sweat at the brow | palmsonntag-de:day,sunny,morning,hot,33
-Snowy afternoon: snow on the visiting child and the roof | palmsonntag-de:day,snowy,afternoon,freezing,-2
+Snowy afternoon: snow on the roof, and (from about 17 s) on the visiting child; none on the bundle under the eaves | palmsonntag-de:day,snowy,afternoon,freezing,-2
