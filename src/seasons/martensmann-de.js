@@ -380,6 +380,7 @@ function setup(run, S, W, P, side) {
 
 // ---- the actors
 const FIG = {
+  coach: { name: "coach" },
   mm: { name: "martensmann", w: 38, strips: "mm", speed: 52 },
   driver: { name: "driver", w: 28, strips: "driver", speed: 60 },
   man: { name: "townsman", w: 28, strips: "man", speed: 60 },
@@ -437,17 +438,19 @@ function show(X, patch) {
 }
 // Its centre when it stands: its box's place.
 const spotX = (X) => X.bx.x + X.rig.w / 2;
-// The wheels and the pair walking, until the returned stop.
-function rolling(X) {
-  const { run, S } = X, el = X.rig.el.fl;
+// The wheels and the pair walking at the pace the coach goes (px/s), until
+// the returned stop: a wheel 69 px round turns an eighth a frame, the pair's
+// legs step at a matching rate.
+function rolling(X, speed) {
+  const { run, S } = X, el = X.rig.el.fl, v = Math.max(15, speed);
   const wheels = el.querySelector('[data-l="cart"] img'), team = el.querySelector('[data-l="team"] img');
-  const loops = [run.loop(wheels, S.cart.w, 420, 2)];
-  if (X.v.team) loops.push(run.loop(team, S.team.w, 620, 2, 2));
+  const loops = [run.loop(wheels, S.cart.w, Math.max(120, (2 * 69 * 1000) / 8 / v), 2)];
+  if (X.v.team) loops.push(run.loop(team, S.team.w, Math.max(200, (620 * 52) / v), 2, 2));
   return () => loops.forEach((l) => l.cancel());
 }
 async function roll(X, x1, speed, fade) {
   const { C, rig } = X, x0 = rig.x, ms = Math.min(7000, (Math.abs(x1 - x0) / speed) * 1000);
-  const stop = rolling(X);
+  const stop = rolling(X, Math.abs(x1 - x0) / (Math.max(700, ms) / 1000));
   const kf = [C.at(rig, x0, rig.y), C.at(rig, x1, rig.y)];
   if (fade === "out") { kf[0].opacity = 1; kf.splice(1, 0, { ...C.at(rig, x0 + (x1 - x0) * 0.75, rig.y), opacity: 1, offset: 0.75 }); kf[2].opacity = 0; }
   if (fade === "in") { kf[0].opacity = 0; kf.splice(1, 0, { ...C.at(rig, x0 + (x1 - x0) * 0.25, rig.y), opacity: 1, offset: 0.25 }); kf[2].opacity = 1; }
@@ -470,17 +473,25 @@ async function drive(X, o = {}) {
   await roll(X, E.front, speed, "out");
   if (o.between) await o.between();
   C.place(X.rig, E.rear, X.rig.y);
-  const ahead = (x) => x + d * (X.rig.w / 2 + 24);
+  // his place ahead of the horses, and the farthest his centre may go on the road
+  const ahead = (x) => x + d * (X.rig.w / 2 + 24), lim = d > 0 ? X.road.r - 21 : X.road.l + 21;
+  const ms = Math.max(700, Math.min(7000, (Math.abs(spot - E.rear) / speed) * 1000)), real = Math.abs(spot - E.rear) / (ms / 1000);
   let lead = null;
-  if (P.fog && X.v.crew >= 2 && !X.edge && ahead(spot) > L.c.l + 21 && ahead(spot) < L.c.r - 21 && (spot - E.rear) * d >= 0) {
+  if (P.fog && X.v.crew >= 2 && (lim - ahead(E.rear)) * d > 30 && (spot - E.rear) * d > 30) {
     show(X, { crew: 1 });
     lead = figure(X, "mm", { busy: true });
     C.place(lead, ahead(E.rear), L.y, d);
     C.move(lead.el, [{ ...C.at(lead, lead.x, L.y), opacity: 0 }, { ...C.at(lead, lead.x, L.y), opacity: 1 }], 600);
   }
-  const ms = Math.max(700, Math.min(7000, (Math.abs(spot - E.rear) / speed) * 1000)), real = Math.abs(spot - E.rear) / (ms / 1000);
+  // he leads the coach in; where the road ends before its halt he stops
+  // there and climbs up as the horses come up to him
+  const to = lead && ((lim - ahead(spot)) * d >= 0 ? ahead(spot) : lim);
   const way = [roll(X, spot, speed, "in")];
-  if (lead) way.push($(C.walk(lead, L, ahead(spot), real)));
+  if (lead) way.push((async () => {
+    await $(C.walk(lead, X.edge ? null : L, to, real));
+    if (to !== ahead(spot)) { await $(fadeAway(X, lead)); show(X, { crew: 2 }); lead = null; }
+    return true;
+  })());
   if (o.after) way.push(o.after(Math.max(20, real)));
   await Promise.all(way);
   if (lead) {
@@ -502,16 +513,17 @@ async function gather(X, side, keys, o = {}) {
   }));
   return list;
 }
-// Down from the box: each fades in at its place beside the coach.
-async function alight(X, side, keys) {
-  const { C, L, d } = X, way = side === "rear" ? -d : d;
-  const at = places(X.road, X.bx, d, side, keys.map((k) => FIG[k].w));
-  const list = keys.slice(0, at.length).map((k) => figure(X, k));
-  await Promise.all(list.map((a, i) => {
-    C.place(a, at[i], L.y, -way);
+// Down from the box: each fades in at its place ([key, side, x], as spotFor
+// and pair give them) beside the coach, facing it.
+async function alight(X, spots) {
+  const { C, L, d } = X;
+  const list = spots.map(([k, side, x]) => {
+    const a = figure(X, k), way = side === "rear" ? -d : d;
+    C.place(a, x, L.y, -way);
     C.pose(a, 6, -way);
-    return $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 0 }, { ...C.at(a, a.x, a.y), opacity: 1 }], 500));
-  }));
+    return a;
+  });
+  await Promise.all(list.map((a) => $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 0 }, { ...C.at(a, a.x, a.y), opacity: 1 }], 500))));
   return list;
 }
 // Everybody off, the farthest from the coach first.
@@ -525,6 +537,36 @@ async function disperse(X, list, way) {
 function sideFor(X, key, first) {
   const other = first === "rear" ? "front" : "rear";
   return places(X.road, X.bx, X.d, first, [FIG[key].w]).length ? first : other;
+}
+const slots = (X, side, keys) => places(X.road, X.bx, X.d, side, keys.map((k) => FIG[k].w));
+// One figure's place: [key, side, x] on the side asked for, else the other; null: none.
+function spotFor(X, key, first) {
+  const side = sideFor(X, key, first), [x] = slots(X, side, [key]);
+  return x == null ? null : [key, side, x];
+}
+// The places of the two men: the driver on the side asked for (else the
+// other), the Martensmann on the driver's other side, or beyond him on his
+// side, both from one call so they never share a place; null: no place.
+function pair(X, first) {
+  const dr = spotFor(X, "driver", first);
+  if (!dr) return { dr: null, mm: spotFor(X, "mm", "rear") };
+  const other = dr[1] === "rear" ? "front" : "rear", [alone] = slots(X, other, ["mm"]);
+  if (alone != null) return { dr, mm: ["mm", other, alone] };
+  const [x, beyond] = slots(X, dr[1], ["driver", "mm"]);
+  return { dr: ["driver", dr[1], x], mm: beyond == null ? null : ["mm", dr[1], beyond] };
+}
+// Who stays on the box when these get down (crewArt's modes).
+const crewOf = (drDown, mmDown, doze) => (drDown ? (mmDown ? 0 : 5) : mmDown ? (doze ? 6 : 1) : doze ? 3 : 2);
+// The two walk in to their places, one side after the other; on one side
+// the nearest first (gather).
+async function gatherPair(X, at) {
+  const got = { driver: null, mm: null };
+  const sides = [at.dr, at.mm].filter(Boolean).map((q) => q[1]).filter((s, i, all) => all.indexOf(s) === i);
+  for (const side of sides) {
+    const keys = [at.dr, at.mm].filter((q) => q && q[1] === side).map((q) => q[0]);
+    (await gather(X, side, keys)).forEach((a, i) => { got[keys[i]] = a; });
+  }
+  return [got.driver, got.mm];
 }
 // The Martensmann (and the driver) down from the box, or up onto it.
 async function climbUp(X, list, mode = 2) {
@@ -561,9 +603,8 @@ const SCENES = {
   },
   // The driver comes to the front and the pair is put to; the Martensmann watches.
   async hitch(X) {
-    const front = sideFor(X, "driver", "front");
-    const [dr] = await gather(X, front, ["driver"]);
-    const [m] = front === "front" ? await gather(X, "rear", ["mm"]) : [];
+    const at = pair(X, "front"), front = at.dr ? at.dr[1] : "front";
+    const [dr, m] = await gatherPair(X, at);
     if (dr) await $(X.C.hold([[dr, 7]], 900));
     show(X, { team: X.P.blankets ? 5 : 1, bucket: X.P.bucket ? 1 : 0 });
     const el = X.rig.el.fl.querySelector('[data-l="team"]');
@@ -573,7 +614,7 @@ const SCENES = {
     await $(X.C.wait(1500));
     const all = [];
     if (dr) all.push(goOff(X, dr, front === "front" ? X.d : -X.d));
-    if (m) all.push(goOff(X, m, -X.d));
+    if (m) all.push(goOff(X, m, at.mm[1] === "front" ? X.d : -X.d));
     await Promise.all(all);
   },
   // Two townspeople roll the barrel up the plank; the coach sets out.
@@ -635,10 +676,12 @@ const SCENES = {
     await $(C.hold(kids.map((a) => [a, 8]), 900));
     await disperse(X, kids, way);
   },
+  // The two come and climb up (one with no place beside the coach sits on
+  // the box from the start), and the coach sets out.
   async setout(X) {
-    const { C } = X, front = sideFor(X, "driver", "front");
-    const [dr] = await gather(X, front, ["driver"]);
-    const [m] = front === "front" ? await gather(X, "rear", ["mm"]) : [];
+    const { C } = X, at = pair(X, "front");
+    show(X, { crew: crewOf(!!at.dr, !!at.mm) });
+    const [dr, m] = await gatherPair(X, at);
     if (m) await $(C.hold([[m, 8]], 900));
     else await $(C.wait(900));
     await climbUp(X, [dr, m].filter(Boolean));
@@ -648,20 +691,12 @@ const SCENES = {
   // A night's halt: the driver gets down to see to the horses' water and the
   // Martensmann keeps watch with the lantern.
   async night(X) {
-    const { C, P } = X;
-    let dr = null, m = null;
-    if (P.day !== 1) {
-      const front = sideFor(X, "driver", "front");
-      show(X, { crew: 5 });
-      [dr] = await alight(X, front, ["driver"]);
-      if (!dr) show(X, { crew: 2 });
-    }
-    const side = sideFor(X, "mm", "rear");
-    if (side === "rear" || !dr) {
-      show(X, { crew: P.day === 1 ? 6 : 0 });
-      [m] = await alight(X, side, ["mm"]);
-      if (!m) show(X, { crew: P.day === 1 ? 3 : 2 });
-    }
+    const { C, P } = X, doze = P.day === 1;
+    // on the 10th the driver dozes on the box; one with no place stays up there
+    const at = doze ? { dr: null, mm: spotFor(X, "mm", "rear") } : pair(X, "front");
+    show(X, { crew: crewOf(!!at.dr, !!at.mm, doze) });
+    const list = await alight(X, [at.dr, at.mm].filter(Boolean));
+    const dr = at.dr ? list[0] : null, m = at.mm ? list[list.length - 1] : null;
     if (dr) await $(C.hold([[dr, 9]], 1600));
     if (m) {
       await $(C.hold([[m, 8]], 2000));
@@ -669,7 +704,7 @@ const SCENES = {
       await $(C.hold([[m, 8]], 1600));
     }
     await $(C.wait(1500));
-    await climbUp(X, [dr, m].filter(Boolean), P.day === 1 ? 3 : 2);
+    await climbUp(X, [dr, m].filter(Boolean), doze ? 3 : 2);
   },
   async square(X) {
     const { C, d } = X;
@@ -709,16 +744,20 @@ const SCENES = {
     // the Martensmann's place
     if (man) await arrive(X, man, at[0], way, way);
     if (woman) await arrive(X, woman, at[2], way, d);
-    m = figure(X, "mm");
-    const mx = spot != null ? spot : (places(X.road, X.bx, d, sideFor(X, "mm", "front"), [38])[0] || X.bx.x + X.bx.w / 2);
-    C.place(m, mx, L.y, way);
-    show(X, { crew: 1 });
-    await $(C.move(m.el, [{ ...C.at(m, mx, L.y), opacity: 0 }, { ...C.at(m, mx, L.y), opacity: 1 }], 500));
-    await $(C.hold([[m, 9, d], ...(man ? [[man, 9]] : [])], 1100));
-    if (man) await $(C.hold([[m, 7, d], [man, 7, way]], 1500));
-    if (woman) await $(C.hold([[m, 7, way], [woman, 7, d], [man, 6]], 1500));
-    await $(C.hold([[m, 6]], 300));
-    await climbUp(X, [m]);
+    if (spot != null) {
+      m = figure(X, "mm");
+      C.place(m, spot, L.y, way);
+      show(X, { crew: 1 });
+      await $(C.move(m.el, [{ ...C.at(m, spot, L.y), opacity: 0 }, { ...C.at(m, spot, L.y), opacity: 1 }], 500));
+      await $(C.hold([[m, 9, d], ...(man ? [[man, 9]] : [])], 1100));
+      if (man) await $(C.hold([[m, 7, d], [man, 7, way]], 1500));
+      if (woman) await $(C.hold([[m, 7, way], [woman, 7, d], [man, 6]], 1500));
+      await $(C.hold([[m, 6]], 300));
+      await climbUp(X, [m]);
+    } else {
+      // no place for him between them: he greets from the box with his lantern
+      await Promise.all([lift(X, 1600), man ? $(C.hold([[man, 9]], 1100)) : true]);
+    }
     show(X, { ground: 1 });
     await $(C.wait(500));
     const barrel = C.actor(S.barrel, "barrel", { n: 2, cycle: 360 });
@@ -751,28 +790,31 @@ const SCENES = {
   // Martensmann strolls beside it.
   async done(X) {
     const { C, P, D, d } = X;
-    if (P.cell >= 4 && !D.st.unhitched && X.v.team) {
-      const front = sideFor(X, "driver", "front");
+    // the horses come out only when both men have a place to get down: the
+    // coach is then left empty for the night
+    const dAt = spotFor(X, "driver", "front");
+    if (P.cell >= 4 && !D.st.unhitched && X.v.team && dAt && spotFor(X, "mm", "rear")) {
+      const front = dAt[1];
       show(X, { crew: 5 });
-      const [dr] = await alight(X, front, ["driver"]);
-      if (dr) await $(C.hold([[dr, 7]], 900));
-      else show(X, { crew: 2 });
+      const [dr] = await alight(X, [dAt]);
+      await $(C.hold([[dr, 7]], 900));
       const el = X.rig.el.fl.querySelector('[data-l="team"]');
       await $(C.move(el, [{ opacity: 1, transform: "translateX(0px)" }, { opacity: 0, transform: "translateX(16px)" }], 1200));
       show(X, { team: 0, bucket: 0 });
       diaryMark(D, "unhitched");
-      if (dr) await goOff(X, dr, front === "front" ? d : -d);
+      await goOff(X, dr, front === "front" ? d : -d);
     }
-    const side = sideFor(X, "mm", "rear"), way = side === "rear" ? -d : d;
-    const down = X.v.crew >= 2;
-    if (down) show(X, { crew: X.v.crew === 5 ? 0 : 1 });
-    const [m] = down ? await alight(X, side, ["mm"]) : await gather(X, side, ["mm"]);
-    if (!m) { if (down) show(X, { crew: 2 }); return; }
+    const side = sideFor(X, "mm", "rear"), way = side === "rear" ? -d : d, was = X.v.crew;
+    const down = was >= 2, at = spotFor(X, "mm", "rear");
+    if (!at) return;
+    if (down) show(X, { crew: was === 5 ? 0 : 1 });
+    const [m] = down ? await alight(X, [at]) : await gather(X, side, ["mm"]);
     await $(C.hold([[m, 6]], 1600));
     await $(C.hold([[m, 9]], 900));
     await $(C.hold([[m, 8]], 1800));
     await $(C.hold([[m, 6, way]], 1200));
-    if (down) await climbUp(X, [m], 2);
+    // with the horses in he climbs up again; once they are out he goes
+    if (down && X.v.team) await climbUp(X, [m], 2);
     else await goOff(X, m, way);
   },
   async empty(X) {
@@ -821,7 +863,7 @@ async function play(run, ctx) {
     const L = edge ? { c: null, x0: 0, x1: innerWidth, y: innerHeight - 2 } : legs[0];
     const road = edge ? { l: 0, r: innerWidth } : L.c;
     const X = { run, C, S, ctx, P, D, W, look, L, edge, bx, d, road, v: { ...v } };
-    X.rig = C.actor(S.blank, ({ name: "coach" }).name, {});
+    X.rig = C.actor(S.blank, FIG.coach.name, {});
     X.rig.el.style.width = `${w}px`;
     X.rig.w = w;
     X.rig.el.fl.style.cssText += `;width:${w}px;height:${RH}px`;
@@ -864,5 +906,5 @@ defineSeason({
     actor: { name: "the coach", select: '[data-sf-actor="coach"]' },
     decor: { name: "the coach standing", id: "mm-rig", min: 1 },
   },
-  internals: { ART, SPOT, TABLE, plan, sceneOf, standing, places, rearRoom, faceOf, rigWidth, sprites },
+  internals: { ART, SPOT, TABLE, plan, sceneOf, standing, places, rearRoom, faceOf, pair, crewOf, rigWidth, sprites },
 });

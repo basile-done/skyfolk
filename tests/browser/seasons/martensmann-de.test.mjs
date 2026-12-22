@@ -120,6 +120,11 @@ describe("Martensmann", () => {
     await until(p, () => __actors("martensmann").length === 1, null, 30000);
     const g = await p.evaluate(() => [...__actors("martensmann")[0].querySelectorAll(".glow")].map((e) => getComputedStyle(e).animationName));
     assert.deepEqual(g, ["none"]);
+    // back on the box, the lantern there glows too, as still
+    await until(p, () => {
+      const a = __actors("coach")[0], d = T.decor("mm-rig")[0], e = (a || d)?.querySelector("[data-rig] .glow");
+      return !!e && __actors("martensmann").length === 0 && getComputedStyle(e).animationName === "none";
+    }, null, 40000);
   }, { mode: "window", cfg: cfg(0, { condition: "clear-night", phase: "night", rising: false }), timeout: 60000 });
 
   h.test("on a phone the people stay on the screen, apart", async (p) => {

@@ -19,7 +19,7 @@
     }
   ],
   "scenes": {
-    "wait": "The coach waits without its horses, and the Martensmann comes with his lantern to look it over. The Martensmann is a servant of the Lübeck council in historical dress. This quiet moment is the show's own.",
+    "wait": "The coach waits, and the Martensmann comes with his lantern to look it over. The Martensmann is a servant of the Lübeck council in historical dress. This quiet moment is the show's own.",
     "hitch": "A driver comes and the two horses are put to the coach, with a water bucket by them in the heat. By tradition the journey is made with a horse-drawn coach; this moment is the show's own.",
     "load": "Two townspeople roll one closed barrel up a plank onto the coach, and it sets out. In Lübeck the barrel is loaded on 9 November. How it is lifted aboard is the show's own.",
     "road": "The coach rolls along with its one barrel, the Martensmann beside the driver with his lantern. On some evenings two people wave from beside a house. The wine once went as a gift to the dukes of Mecklenburg at Schwerin.",
@@ -29,7 +29,7 @@
     "square": "The coach halts and townspeople gather to wave and look at the closed barrel. By tradition the coach is met with a fair at Schönberg and Rehna, and it reaches Schwerin on the evening of 10 November.",
     "square-night": "Two townspeople stay by the halted coach for a while and then go home. The evening welcome is the show's own picture of the arrival.",
     "arrive": "The coach rolls the last stretch and halts, and two townspeople come to meet it. The barrel reaches Schwerin on this journey to be handed over there.",
-    "handover": "The Martensmann gets down, bows and shakes hands with the townspeople; then the barrel comes down and they roll it away. The wine is handed over in Schwerin on 11 November. The manner of it is the show's own.",
+    "handover": "The Martensmann gets down, bows and shakes hands with the townspeople; then the barrel comes down and they roll it away. One source says the barrel is handed over in Schwerin on 11 November. The manner of it is the show's own.",
     "done": "The barrel is gone and the coach stands empty while the Martensmann stretches his legs beside it; from dusk the horses are taken out. The show's own quiet close of the day.",
     "empty": "The Martensmann looks at the empty coach, waves and goes. A quiet end of the show's own."
   },
@@ -37,12 +37,12 @@
     "rain": "In rain a cloth lies over the top of the barrel and people on foot put up umbrellas.",
     "storm": "In a storm the barrel is covered, people hurry and only one child runs behind.",
     "snow": "In snow the coach goes slowly, and snow lies on the barrel and on hats.",
-    "fog": "In fog the Martensmann walks ahead of the horses with his lantern when there is room on the road.",
+    "fog": "In fog the Martensmann walks ahead of the horses with his lantern as the coach comes along the road.",
     "freezing": "In hard frost the halted horses wear blankets and breath shows.",
     "hot": "In the heat a water bucket stands by the horses."
   },
   "sources": [
-    { "publisher": "Deutsche UNESCO-Kommission", "title": "Brauch des Martensmanns", "url": "https://www.unesco.de/staette/brauch-des-martensmanns/" },
+    { "publisher": "Deutsche UNESCO-Kommission (Bundesweites Verzeichnis Immaterielles Kulturerbe)", "title": "Brauch des Martensmanns", "url": "https://www.unesco.de/staette/brauch-des-martensmanns/" },
     { "publisher": "Wikipedia (German)", "title": "Martensmann", "url": "https://de.wikipedia.org/wiki/Martensmann" }
   ]
 }

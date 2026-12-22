@@ -91,6 +91,20 @@ describe("places beside the coach", () => {
     }
     assert.ok(placed > 30, `${placed}`);
   });
+  test("the driver and the Martensmann get places that never meet, or he stays on the box", () => {
+    let both = 0, same = 0, one = 0;
+    for (const w of [260, 300, 384, 500]) for (const x of [3, (w - 176) / 2, w - 179]) for (const d of [1, -1]) {
+      const X = { road: { l: 0, r: w }, bx: { x, w: 176 }, d };
+      const at = I.pair(X, "front");
+      const spans = [at.dr && [at.dr[2] - 14, at.dr[2] + 14], at.mm && [at.mm[2] - 19, at.mm[2] + 19]].filter(Boolean);
+      for (const [a, b] of spans) assert.ok(a >= 0 && b <= w && (b <= x || a >= x + 176), `${w} ${x} ${d}`);
+      if (spans.length === 2) { both++; if (at.dr[1] === at.mm[1]) same++; assert.ok(spans[0][1] <= spans[1][0] || spans[1][1] <= spans[0][0], `apart ${w} ${x} ${d}`); }
+      else if (at.dr) one++;
+      // who stays up there
+      assert.equal(I.crewOf(!!at.dr, !!at.mm), at.dr ? (at.mm ? 0 : 5) : at.mm ? 1 : 2);
+    }
+    assert.ok(both > 0 && same > 0 && one > 0, `${both} ${same} ${one}`);
+  });
   test("the coach faces the way that leaves room behind it", () => {
     const c = { l: 0, r: 500 };
     assert.equal(I.faceOf(c, { x: 3, w: 176 }, 1, 68), -1);
