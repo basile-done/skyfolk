@@ -1,0 +1,38 @@
+{
+  "id": "saint-martin-fr",
+  "summary": "La Saint-Martin is the children's lantern walk of Dunkirk and French Flanders, held around 10 November; each town sets its own evening. Legend says the children of the coast found Saint Martin's lost donkey in the dunes, and that he thanked them by turning its droppings into sweet buns. Children carve lanterns from beets, walk the streets with them after dark and are given the buns, called folards or voolaeren.",
+  "days": [
+    {
+      "match": { "part": "lead" },
+      "title": "The day before: carving the beet",
+      "phases": { "small": "beets", "dawn": "carving", "morning": "carving", "afternoon": "carving", "dusk": "windowsill", "night": "windowsill" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "10 November: the lantern walk",
+      "phases": { "small": "doorsteps", "dawn": "row", "morning": "row", "afternoon": "row", "dusk": "walk", "night": "walk" }
+    }
+  ],
+  "scenes": {
+    "beets": "Before dawn a few whole beets wait on a card, leaves and all, and a cat comes to nose at them. This quiet scene is the show's own. The beets are fodder beets, which children hollow out and carve into lanterns for the Saint-Martin walk.",
+    "carving": "A child stands at a table and hollows out a beet, then cuts shapes into it, a stage further from dawn to afternoon. Lanterns for the walk are carved from fodder beets, and towns show them and pick the best. Carving on the day before, and the table, are the show's own.",
+    "windowsill": "One finished beet lantern glows on a windowsill, and a child comes to look at it. The lantern's light is a steady glow. This evening before the walk is the show's own.",
+    "doorsteps": "In the small hours lanterns burned low stand on a doorstep, and a cat comes to sit by them. This is the show's own quiet scene, with no custom behind it.",
+    "row": "By daylight the carved beet lanterns stand in a row, each cut with a different shape, and two children come to look. Towns in French Flanders put the lanterns on show and give prizes for the best ones. The show draws only the looking, with no judging.",
+    "walk": "A line of children comes holding up lanterns carved from beets. They search, and find a plain grey donkey behind a dune; a neighbour hands each a sweet bun, and they lead the donkey home. The walk recalls the legend of Saint Martin, who lost his donkey in the dunes. The buns, folards or voolaeren, recall his thanks. The donkey's look, the neighbour and the single round bun are the show's own; one source describes three balls of brioche joined."
+  },
+  "weather": {
+    "rain": "The children put up their hoods and the walk goes on.",
+    "storm": "Hoods go up and everyone hurries; the children skip the search with raised lanterns and find the donkey at once.",
+    "exceptional": "In exceptional weather hoods go up and everyone hurries, and the donkey is found without a search.",
+    "snow": "Snow lies on the dunes and on heads.",
+    "fog": "The lanterns glow as wide soft discs, and the children search longer before the donkey shows.",
+    "freezing": "The children's breath shows in small clouds.",
+    "hot": "The children sweat a little."
+  },
+  "sources": [
+    { "publisher": "Wikipédia", "title": "Saint-Martin (fête)", "url": "https://fr.wikipedia.org/wiki/Saint-Martin_(f%C3%AAte)" },
+    { "publisher": "Ville de Coudekerque-Branche", "title": "Fête de la Saint Martin (2025 leaflet)", "url": "https://www.ville-coudekerque-branche.fr/wp-content/uploads/2025/09/depliant_st_martin_2025.pdf" },
+    { "publisher": "Mama Lisa's World", "title": "St. Martin's Day in Northern France", "url": "https://www.mamalisa.com/blog/st-martins-day-in-northern-france-its-all-about-the-lanterns-beets-and-a-donkey/" }
+  ]
+}
