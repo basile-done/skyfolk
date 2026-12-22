@@ -7,8 +7,8 @@
 // one source has players at the cellars of Rajac. Snow or rain on the day is
 // said to mean a fruitful year, clear weather a dry one.
 // The show's own: the shears, the plain clay jug, the winter working clothes,
-// the stakes, the loaf's braided rim, the stone wall and the fiddle, and the
-// empty vineyard outside the morning and the afternoon.
+// the stakes, the cloth, the loaf's braided rim, the stone wall and the
+// fiddle, and the empty vineyard outside the morning and the afternoon.
 // Left out: the saint (no image of him in the vineyard), the clergy, the
 // blessing and the cutting of the bread (a rite, not acted). Nobody drinks:
 // a glass stays at the waist and the wine goes onto the plant.
@@ -16,16 +16,17 @@
 // plan(ctx) decides: the morning → "pruning", the afternoon → "cellar",
 // every other time → "resting". The omen is read from the real sky: snow or
 // rain, the growers smile and nod; clear, they look up and shake their
-// heads; any other sky, no sign. The next sequence starts afresh, by a
-// cross-fade: in the morning an empty cloth and an uncut vine again.
+// heads; any other sky, no sign. The bread comes first: no cane is cut before
+// it lies on its cloth. The next sequence starts afresh, the old picture
+// fading out over the new one: an empty cloth and an uncut vine again.
 
 // ---- art
 // Each letter of PAL, and: p shears' blade, q their handle; W wine, V its
-// light; B bark, h bark lit, x the fresh cut, t stake; m loaf crust, M its
-// side, z glaze; E earth, F earth furrow; G stone, g is PAL's pale blue, I
+// light; B bark, h bark lit, x the fresh cut, t stake; d a smile; m loaf
+// crust, M its side, z glaze; E earth, F earth furrow; G stone, g is PAL's pale blue, I
 // stone shade, L mortar light.
 const ST_PAL = {
-  ...PAL, p: "#dfe4ea", q: "#c0392b", W: "#a3163a", V: "#d8405f", B: "#6e4a30", h: "#a57a50", x: "#f6e2a8", t: "#b59468",
+  ...PAL, p: "#dfe4ea", q: "#c0392b", W: "#8a2f6e", V: "#ad5590", d: "#b0604c", B: "#6e4a30", h: "#a57a50", x: "#f6e2a8", t: "#b59468",
   X: "#b0643a", Y: "#86492a", f: "#e9c38f", m: "#c87f37", M: "#8f5524", z: "#f0c57c", E: "#8a6440", F: "#6d4c30", G: "#a7a29a", I: "#77726c", L: "#c9c4bb",
 };
 // The cast's plain winter working clothes: H cap or scarf on the head, J
@@ -154,7 +155,7 @@ function vine(f) {
   if (f === WINED) { // the wine on the head of the stock, down the trunk, a little on the ground
     for (const [x, y] of [[10, 12], [11, 12], [12, 12], [13, 12], [11, 13], [12, 13], [13, 13], [14, 13], [15, 13], [12, 14], [12, 15], [13, 16], [12, 17], [12, 18], [12, 19], [9, 14], [14, 12], [15, 14]]) P(x, y, "W");
     P(12, 12, "V");
-    H(9, 16, 21, "W"); H(11, 14, 20, "W"); H(11, 12, 21, "V");
+    H(10, 14, 21, "W"); P(12, 20, "W"); H(11, 12, 21, "V");
   }
   return out(g);
 }
@@ -185,11 +186,12 @@ const LOAF = [
   ".MMMMMMMMMMMMMM.",
   "...MMMMMMMMMM...",
 ];
-// The cloth it is set on, 28 × 4: 0 lying, 1 in a wind, a stone on each
-// corner (clear of the loaf).
+// The cloth it is set on, 28 × 4: 0 lying; in a wind a pale stone near each
+// corner (clear of the loaf), the corners down (1) and blown up (2).
 const CLOTH = [
   ["............................", "............................", "..nnnnnnnnnnnnnnnnnnnnnnnn..", ".nqnnnnnnnnnnnnnnnnnnnnnnqn."],
-  [".GGG....................GGG.", "GIIIG..................GIIIG", "..nnnnnnnnnnnnnnnnnnnnnnnn..", ".nqnnnnnnnnnnnnnnnnnnnnnnqn."],
+  ["...LL..................LL...", "..LLLI................LLLI..", "..nnnnnnnnnnnnnnnnnnnnnnnn..", ".nqnnnnnnnnnnnnnnnnnnnnnnqn."],
+  ["n..LL..................LL..n", "nnLLLI................LLLInn", ".qnnnnnnnnnnnnnnnnnnnnnnnnq.", "...nnnnnnnnnnnnnnnnnnnnnn..."],
 ];
 // What a grower holds, drawn with the arm that holds it on the body's own
 // frame grid, one frame a pose: whatever the body does (walks, looks up,
@@ -298,9 +300,14 @@ const MIN_W = 150, MAX_W = 232, LONE_W = 56, INSET = 4;
 const ROOM = 72; // px over the card that a grower under an umbrella needs
 const geo = (W) => {
   if (W < MIN_W) return { W, vine: W / 2 };
-  const k = (W - MIN_W) / (MAX_W - MIN_W), vine = Math.round(116 + 42 * k), cloth = Math.round(44 + 18 * k);
+  const vine = Math.round(116 + (46 * (W - MIN_W)) / (MAX_W - MIN_W)), cloth = vine - 70;
   return { W, vine, cloth, host: cloth - 34, pruner: vine - 30, pourer: vine + 30 };
 };
+// The near row: a vine at the left end of the box, where it stands clear of
+// the host's place. None in a small vineyard, and none at the right end,
+// where the one with the jug works.
+const NEAR = 14, CLEAR = 20;
+const nearRow = (G) => (G.host - NEAR >= CLEAR ? [NEAR] : []);
 // The widest vineyard for a card, never wider than what the core can draw
 // on it (its insets left out); 0: none.
 const boxWidth = (cardW) => { const w = Math.min(MAX_W, Math.floor(cardW - 2 * INSET)); return w >= MIN_W ? w : w >= LONE_W ? LONE_W : 0; };
@@ -309,11 +316,15 @@ function farRow(W, vineX) {
   if (W >= MIN_W) for (let x = 2; x <= W - 26; x += 34) if (Math.abs(x + 12 - vineX) > 34) xs.push(x);
   return xs;
 }
+// A strip of earth (under snow) h px high along the foot of a box W × H px.
+function earthHtml(W, H, h, snow, opacity) {
+  const [a, b] = snow ? ["#f2f5fa", "#cfd8e6"] : [ST_PAL.E, ST_PAL.F];
+  return `<div data-earth style="position:absolute;left:0;top:${H - h}px;width:${W}px;height:${h}px;opacity:${opacity};border-radius:6px 6px 0 0;`
+    + `background:repeating-linear-gradient(180deg,${a} 0 3px,${b} 3px 5px)"></div>`;
+}
 function drawVineyard(box) {
   const S = sprites(), d = box.data, G = geo(d.W);
-  const earth = d.snow ? ["#f2f5fa", "#cfd8e6"] : [ST_PAL.E, ST_PAL.F];
-  let h = `<div data-earth style="position:absolute;left:0;top:${H - FAR}px;width:${d.W}px;height:${FAR}px;opacity:${d.fog ? 0.5 : 0.92};border-radius:6px 6px 0 0;`
-    + `background:repeating-linear-gradient(180deg,${earth[0]} 0 3px,${earth[1]} 3px 5px)"></div>`;
+  let h = earthHtml(d.W, H, FAR, d.snow, d.fog ? 0.5 : 0.92);
   h += `<div data-far style="position:absolute;inset:0;opacity:${d.fog ? 0.28 : 0.72}">`;
   farRow(d.W, G.vine).forEach((x, i) => {
     h += `<div data-farvine style="position:absolute;left:${x}px;top:${H - FAR - S.small.h + 2}px;width:${S.small.w}px;height:${S.small.h}px">`
@@ -321,13 +332,19 @@ function drawVineyard(box) {
   });
   h += "</div>";
   if (d.cloth != null) {
-    h += frameHtml(S.cloth, d.cloth, G.cloth - S.cloth.w / 2, H - S.cloth.h + 1, { attrs: `data-cloth="${d.cloth}"` });
+    const cloth = (f, attrs) => frameHtml(S.cloth, f, G.cloth - S.cloth.w / 2, H - S.cloth.h + 1, { attrs });
+    h += d.cloth ? cloth(1, 'data-cloth="1" data-flap') + cloth(2, "data-flap") : cloth(0, 'data-cloth="0"');
     if (d.loaf) h += frameHtml(S.loaf, 0, G.cloth - S.loaf.w / 2, H - S.loaf.h - 3, { attrs: "data-loaf" });
   }
   h += frameHtml(S.vine, d.f, G.vine - S.vine.w / 2, H - S.vine.h + 1, { attrs: `data-vine="${d.f}"` });
   if (d.snow) h += frameHtml(S.vineSnow, d.f, G.vine - S.vine.w / 2, H - S.vine.h + 1, { attrs: "data-vine-snow" });
+  nearRow(G).forEach((x, i) => {
+    h += frameHtml(S.small, i, x - S.small.w / 2, H - S.small.h + 2, { attrs: "data-nearvine" }) + (d.snow ? frameHtml(S.smallSnow, i, x - S.small.w / 2, H - S.small.h + 2) : "");
+  });
   box.el.innerHTML = h;
-  for (const v of box.el.querySelectorAll("[data-farvine]")) sway(v, d.wind, { k: 0.5, origin: "50% 100%" });
+  for (const v of box.el.querySelectorAll("[data-farvine]")) sway(v, d.wind, { k: d.wind >= 2 ? 1 : 0.5, origin: "50% 100%" });
+  // the wind lifts the cloth's corners between the stones: its two pictures by turns
+  box.el.querySelectorAll("[data-flap]").forEach((e, i) => e.animate([{ opacity: i ? 0 : 1 }, { opacity: i ? 1 : 0 }], { duration: 640, iterations: Infinity, easing: "steps(2, jump-none)" }));
 }
 // lone: the vine by itself, which nobody comes to work on: it is pruned.
 const dataOf = (p, W) => (W < MIN_W ? { W, f: Math.max(PRUNED, p.vine), cloth: null, loaf: false, snow: p.snow, fog: p.fog, wind: p.wind }
@@ -358,25 +375,25 @@ function standing(run, k) {
   return null;
 }
 const roomOver = (run, el, need) => DECOR.forPass(run.owner).find((c) => c.el === el && c.room >= need) || null;
-// The place for a new vineyard: one the growers can work in, else one for
-// the pruned vine alone.
-function vineyardSpot(run) {
+// The place for a new vineyard: one the growers can work in, else (unless
+// work: only such a one) one for the pruned vine alone.
+function vineyardSpot(run, work) {
   const own = ownCard(run), all = DECOR.forDecor(run.owner).filter((c) => c.el !== own && c.top < innerHeight * 0.85);
   const withRoom = (w, room) => all.filter((c) => boxWidth(c.width) >= w && (c.room == null || c.room >= room));
   return quietest(withRoom(MIN_W, ROOM), (c) => [boxWidth(c.width), Math.min(190, boxWidth(c.width)), MIN_W], H - 2, INSET)
-    || quietest(withRoom(LONE_W, H), () => [LONE_W], H - 2, INSET);
+    || (work ? null : quietest(withRoom(LONE_W, H), () => [LONE_W], H - 2, INSET));
 }
 // The vineyard: the one kept for the window, moved only when the growers
-// have no room on its card any more and there is another place.
+// have no room on its card any more and there is another place; a vine alone
+// makes way as soon as there is a place to work in.
 function vineyardOn(run, p) {
   const W = run.trifun, d = standing(run, "vineyard");
-  const fine = d && (d.data.W < MIN_W || DECOR.state !== "shown" || roomOver(run, W.home, ROOM)), spot = fine ? null : vineyardSpot(run);
+  const lone = d && d.data.W < MIN_W, fine = d && (DECOR.state !== "shown" || (!lone && roomOver(run, W.home, ROOM))), spot = fine ? null : vineyardSpot(run, lone);
   if (d && (!spot || (spot.card.el === W.home && spot.w === d.data.W))) {
     const want = dataOf(p, d.data.W);
-    if (Object.keys(want).some((k) => d.data[k] !== want[k])) { // the vine as this sequence starts, by a cross-fade
+    if (Object.keys(want).some((k) => d.data[k] !== want[k])) { // the vineyard as this sequence starts, the old picture fading out over it
       Object.assign(d.data, want);
-      DECOR.redraw(d);
-      for (const b of boxesOf(d)) run.fx(b.el, [{ opacity: 0.25 }, { opacity: 1 }], { duration: 700, easing: "ease-out" });
+      fadeFrame(run, d, (d.data.round || 0) + 1, 900, "round");
     }
     return;
   }
@@ -391,9 +408,10 @@ function vineyardOn(run, p) {
   standing(run, "vineyard");
 }
 // The plain stone wall on another card (the cellar's side of the story), with
-// room left of it for the player: WALL_W × BOX_H px. Only beside a vineyard
-// the growers can walk from.
-const PLAYER_AT = 26, WALL_AT = 46, WALL_W = 130, BOX_H = 46, WALL_INSET = 10;
+// room left of it for the player: WALL_W × BOX_H px. Both stand on the far
+// edge of a strip of earth, BACK px behind those who walk past. Only beside
+// a vineyard the growers can walk from.
+const BACK = 5, PLAYER_AT = 26, WALL_AT = 46, WALL_W = 130, BOX_H = 46, WALL_INSET = 10;
 function wallOn(run) {
   const W = run.trifun, sp = sprites().wall;
   if (standing(run, "wall")) return;
@@ -404,7 +422,8 @@ function wallOn(run) {
   W.wall = run.decorate({
     id: "cellar", zone: "top-right", w: WALL_W, h: BOX_H, inset: WALL_INSET, sink: 2, pick: onCardEl(spot.card.el), grow: (b) => fadeIn(b, 900), leave: fadeOut,
     draw: (box) => {
-      box.el.innerHTML = frameHtml(sp, 0, WALL_AT, BOX_H - sp.h) + ((box.ctx || {}).family === "snow" ? frameHtml(sprites().wallSnow, 0, WALL_AT, BOX_H - sp.h) : "");
+      const snow = (box.ctx || {}).family === "snow", y = BOX_H - sp.h - BACK;
+      box.el.innerHTML = earthHtml(WALL_W, BOX_H, 8, snow, 0.92) + frameHtml(sp, 0, WALL_AT, y) + (snow ? frameHtml(sprites().wallSnow, 0, WALL_AT, y) : "");
     },
   });
   standing(run, "wall");
@@ -428,22 +447,19 @@ function member(C, run, look, who, holds, o = {}) {
   } });
 }
 const heldBy = (a, look) => a.el.querySelector(`[data-look="${look}"]`);
-// Two near-row vines the walkers pass behind: figures of the scene, so that
-// they stand in front of those who walk the row. None in a small vineyard.
-function frontRow(C, run, L, at, p) {
-  const made = [], S = sprites(), lo = Math.min(L.x0, L.x1) - 20, hi = Math.max(L.x0, L.x1) + 20;
-  const xs = at.G.W < 190 ? [] : [at.b.x - 2, at.b.x + at.G.W - 10];
-  xs.filter((x) => x >= lo && x <= hi).forEach((x, i) => {
+// The near row again, as figures of the scene just where the vineyard draws
+// it, so that those who walk between the rows pass behind it. On a halt the
+// copies go at once (offRow): vines do not hop.
+function frontRow(C, run, at, p) {
+  const S = sprites();
+  nearRow(at.G).forEach((x, i) => {
     const a = C.actor(S.small, "front-vine");
-    C.pose(a, i % 3);
-    C.place(a, x, L.y + 2, 1);
+    C.pose(a, i);
+    C.place(a, at.b.x + x, at.b.y + H, 1);
     if (p.snow) run.wear(a.el, S.smallSnow, 0, 0, "snow");
-    run.fx(a.el, [{ ...C.at(a, x, L.y + 2), opacity: 0 }, { ...C.at(a, x, L.y + 2), opacity: p.fog ? 0.75 : 1 }], { duration: 600, fill: "backwards" });
-    if (p.fog) a.el.style.opacity = "0.75";
-    made.push(a);
   });
-  return () => Promise.all(made.map((a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: p.fog ? 0.75 : 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], 600)));
 }
+const offRow = (C) => { for (const a of C.actors) if (a.el.dataset.sfActor === "front-vine") a.el.remove(); };
 // The sky's sign: snow or rain and they smile and nod, pleased; a clear sky
 // and they look up and shake their heads; else no sign.
 async function sign(C, M, omen) {
@@ -483,14 +499,14 @@ async function pruning(run, ctx, p) {
   vineyardOn(run, p);
   if (!(await run.settle(1500))) return;
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, at = vineyardAt(run), L = at && at.L, S = sprites();
-  await castPass(run, { side: 1, legs: L ? [L] : null, speed: 68 * k, cycle: 480 / k, stand: F.STAND }, async (C) => {
+  await castPass(run, { side: 1, legs: L ? [L] : null, speed: 68 * k, cycle: 480 / k, stand: F.STAND, halt: offRow }, async (C) => {
     const host = member(C, run, look, "host", "Loaf"), pruner = member(C, run, look, "pruner", "Shears"), pourer = member(C, run, look, "pourer", "Jug");
     if (!L) { // no card to walk on: they pass along the bottom of the screen
       await Promise.all([host, pruner, pourer].map((a, i) => C.wait(i * 1700).then((ok) => ok && C.stroll(a, 1, 11000))));
       return;
     }
     const x = (v) => at.b.x + v, G = at.G, y = L.y;
-    const clearRow = frontRow(C, run, L, at, p);
+    frontRow(C, run, at, p);
     const hostIn = async () => {
       const L0 = wayIn(run, at);
       if (L0) {
@@ -518,9 +534,11 @@ async function pruning(run, ctx, p) {
       await $(C.drop(a, L, Math.min(L.x1, x(G.pourer) + 90), -1));
       return C.walk(a, L, onLeg(L, to));
     };
-    const prune = async () => {
+    const prune = async (bread) => {
       await $(C.wait(1500));
       await $(comeIn(pruner, x(G.pruner)));
+      await $(bread); // the bread first: he waits until it lies on its cloth
+      await $(C.wait(500));
       for (const [cut, dx] of [[1, 0], [2, 0], [3, 14], [4, 14]]) { // cane by cane; a step nearer for the two on the far arm
         if (pruner.x !== x(G.pruner) + dx) await $(C.walk(pruner, L, x(G.pruner) + dx));
         C.pose(pruner, F.OPEN, 1);
@@ -535,7 +553,8 @@ async function pruning(run, ctx, p) {
       C.pose(pruner, F.STAND, 1);
       return C.wait(200);
     };
-    await $(Promise.all([hostIn(), prune()]).then((r) => r.every(Boolean)));
+    const bread = hostIn();
+    await $(Promise.all([bread, prune(bread)]).then((r) => r.every(Boolean)));
     // the wine, over the vine that was cut
     await $(comeIn(pourer, x(G.pourer)));
     C.pose(pourer, F.POUR, -1);
@@ -560,7 +579,6 @@ async function pruning(run, ctx, p) {
     // off the way they came; the loaf stays on its cloth until the next sequence
     const leave = async (a, to, d, wait) => { await $(C.wait(wait)); await $(C.walk(a, L, to)); return C.exit(a, d); };
     await $(Promise.all([leave(pourer, L.x1, 1, 0), leave(pruner, L.x1, 1, 500), leave(host, L.x0, -1, 300)]).then((r) => r.every(Boolean)));
-    await clearRow();
   });
   await run.sleep(1500);
 }
@@ -568,6 +586,7 @@ async function pruning(run, ctx, p) {
 const STREAM_AT = [56, 18];
 
 // ---- the afternoon: among the vines with a glass, then on to the cellar wall
+const NOTE_MS = 1700;
 async function cellar(run, ctx, p) {
   vineyardOn(run, p);
   if (vineyardAt(run)) wallOn(run);
@@ -576,22 +595,28 @@ async function cellar(run, ctx, p) {
   if (!L && propLive(W.wall, true)) { DECOR.retire(W.wall); W.wall = null; } // no wall without a vineyard to walk from
   const look = LOOKS.of(ctx), k = look.hurry ? LOOKS.HURRY : 1, S = sprites();
   const wl = propLive(W.wall, true), wb = wl && firstBox(wl), wc = wb && roomOver(run, W.cellar, ROOM), L2 = wc ? cardLeg(wc, 1, 14) : null;
-  await castPass(run, { side: 1, legs: L ? (L2 ? [L, L2] : [L]) : null, speed: 64 * k, cycle: 480 / k, stand: F.STAND }, async (C) => {
+  await castPass(run, { side: 1, legs: L ? (L2 ? [L, L2] : [L]) : null, speed: 64 * k, cycle: 480 / k, stand: F.STAND, halt: offRow }, async (C) => {
+    // the player first: the others pass in front of him
+    const fiddler = L && L2 ? member(C, run, look, "fiddler", null, { snow: S.fiddlerSnow }) : null;
     const M = ["host", "pruner", "pourer"].map((w) => member(C, run, look, w, "Glass", { umbrella: true }));
     if (!L) {
       await Promise.all(M.map((a, i) => C.wait(i * 1500).then((ok) => ok && C.stroll(a, 1, 11000))));
       return;
     }
     const x = (v) => at.b.x + v, G = at.G;
-    const clearRow = frontRow(C, run, L, at, p);
-    let fiddler = null, playing = true;
-    if (L2) { // one player by the wall, turned to those who come, the music rising from the fiddle now and then
-      fiddler = member(C, run, look, "fiddler", null, { snow: S.fiddlerSnow });
-      const fx = wb.x + PLAYER_AT;
-      C.place(fiddler, fx, L2.y, -1);
+    frontRow(C, run, at, p);
+    let playing = true;
+    if (fiddler) { // one player by the wall, turned to those who come, the music rising from the fiddle now and then
+      const fx = wb.x + PLAYER_AT, fy = L2.y - BACK;
+      C.place(fiddler, fx, fy, -1);
       C.cycle(fiddler, 0, 2, 1100, -1);
-      C.move(fiddler.el, [{ ...C.at(fiddler, fx, L2.y), opacity: 0 }, { ...C.at(fiddler, fx, L2.y), opacity: 1 }], 900);
-      (async () => { while (playing && (await C.wait(1100))) { const b = firstBox(wl); if (b) rise(run, b.el, S.note, PLAYER_AT - col(18), 22, { up: 20, ms: 1700, dx: -4 - Math.random() * 8 }); } })();
+      C.move(fiddler.el, [{ ...C.at(fiddler, fx, fy), opacity: 0 }, { ...C.at(fiddler, fx, fy), opacity: 1 }], 900);
+      (async () => {
+        while ((await C.wait(1100)) && playing) {
+          const b = firstBox(wl);
+          if (b) rise(run, b.el, S.note, PLAYER_AT - col(18), 22 - BACK, { up: 20, ms: NOTE_MS, dx: -4 - Math.random() * 8, cls: "tune" });
+        }
+      })();
     }
     const spots = [G.vine + 34, G.vine - 34, G.vine - 80].map((v) => onLeg(L, x(v))), faces = [-1, 1, 1];
     await $(Promise.all(M.map(async (a, i) => {
@@ -621,8 +646,8 @@ async function cellar(run, ctx, p) {
       return C.exit(a, 1);
     })).then((r) => r.every(Boolean)));
     playing = false;
+    if (fiddler) await $(C.wait(NOTE_MS)); // his last note goes before he does
     if (fiddler) await $(C.move(fiddler.el, [{ ...C.at(fiddler, fiddler.x, fiddler.y), opacity: 1 }, { ...C.at(fiddler, fiddler.x, fiddler.y), opacity: 0 }], 900));
-    await clearRow();
   });
   await run.sleep(1500);
 }
@@ -659,5 +684,5 @@ defineSeason({
     actor: { name: "the grower with shears", select: '[data-sf-actor="pruner"]' },
     decor: { name: "the vineyard", id: "vineyard", min: 1 },
   },
-  internals: { ART, ST_PAL, PEOPLE, GROWER, VINE, SMALL, LOAF, CLOTH, GLASS, HELD, JUG, TIPPED, STREAM, CLAY_JUG, F, PRUNED, WINED, MIN_W, LONE_W, INSET, PAD, plan, sceneOf, omenOf, dataOf, geo, boxWidth, farRow, sprites },
+  internals: { ART, ST_PAL, PEOPLE, GROWER, VINE, SMALL, LOAF, CLOTH, GLASS, HELD, JUG, TIPPED, STREAM, CLAY_JUG, F, PRUNED, WINED, MIN_W, LONE_W, INSET, PAD, plan, sceneOf, omenOf, dataOf, geo, boxWidth, farRow, nearRow, CLEAR, sprites },
 });

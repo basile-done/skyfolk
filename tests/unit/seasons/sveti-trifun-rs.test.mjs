@@ -10,7 +10,7 @@ import { T, card, only } from "../env.mjs";
 
 const ID = "sveti-trifun-rs";
 const S = T.season(ID);
-const { ART, ST_PAL, PEOPLE, GROWER, VINE, SMALL, LOAF, CLOTH, GLASS, HELD, JUG, TIPPED, CLAY_JUG, F, PRUNED, WINED, MIN_W, LONE_W, INSET, PAD, plan, omenOf, dataOf, geo, boxWidth, farRow } = S.internals;
+const { ART, ST_PAL, PEOPLE, GROWER, VINE, SMALL, LOAF, CLOTH, GLASS, HELD, JUG, TIPPED, CLAY_JUG, F, PRUNED, WINED, MIN_W, LONE_W, INSET, PAD, plan, omenOf, dataOf, geo, boxWidth, farRow, nearRow, CLEAR } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
 const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
@@ -73,7 +73,8 @@ describe("sveti-trifun-rs: the story", () => {
   test("in wind the cloth is weighed down; fog and snow reach the vineyard", () => {
     assert.equal(plan(ctx("morning", { condition: "windy", family: "partly" })).cloth, 1);
     assert.equal(plan(ctx("morning")).cloth, 0);
-    assert.ok(count(CLOTH[1], "G") > 0 && count(CLOTH[0], "G") === 0, "the stones");
+    assert.deepEqual(CLOTH.map((g) => count(g, "I")), [0, 2, 2], "a stone near each corner, in a wind only");
+    assert.notDeepEqual(CLOTH[1], CLOTH[2], "the corners lift between two pictures");
     assert.equal(plan(ctx("morning", { family: "fog" })).fog, true);
     assert.equal(plan(ctx("morning", { family: "snow" })).snow, true);
   });
@@ -91,11 +92,16 @@ describe("sveti-trifun-rs: the story", () => {
       const far = farRow(G.W, G.vine);
       assert.ok(far.length >= 2);
       for (const x of far) assert.ok(Math.abs(x + 12 - G.vine) > 34, `far vine at ${x}`);
+      // the near vine stands before nobody: the places of the morning and of the afternoon
+      const near = nearRow(G), stand = [G.host, G.pruner, G.pourer, G.pourer + 12, G.vine + 34, G.vine - 34, G.vine - 80];
+      assert.equal(near.length, w >= 189 ? 1 : 0, `near vines in ${w} px`);
+      for (const x of near) for (const v of stand) assert.ok(Math.abs(x - v) >= CLEAR, `the near vine at ${x}, someone at ${v}`);
     }
   });
   test("a vine alone is a pruned one, without cloth, whatever the time of day", () => {
     for (const ph of PHASES) { const d = dataOf(plan(ctx(ph)), LONE_W); assert.ok(d.f >= PRUNED && d.cloth === null, ph); }
     assert.deepEqual(farRow(LONE_W, geo(LONE_W).vine), []);
+    assert.deepEqual(nearRow(geo(LONE_W)), []);
   });
 });
 

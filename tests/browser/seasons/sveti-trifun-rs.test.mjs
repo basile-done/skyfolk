@@ -1,11 +1,13 @@
 // sveti-trifun-rs on the mock dashboard. The morning: the loaf carried in on
-// moving legs and set on its cloth, nobody walking over it, the vine cut
-// cane by cane and given wine, heads shaken at a clear sky, a smile and nods
-// in snow and in rain; wind and fog. The afternoon: glasses in hand all the
-// while, a player by the stone wall, the growers walking on along the wall's
-// card; umbrellas in the rain. The rest of the day the vineyard stands empty
-// with its pruned vine. On a phone's two narrow columns the whole story, on
-// cards too narrow for it the pruned vine alone.
+// moving legs and set on its cloth before the shears open, nobody walking
+// over it, the vine cut cane by cane and given wine, heads shaken at a clear
+// sky, a smile and nods in snow and in rain, hurried in a thunderstorm; the
+// next sequence afresh, without a blink; wind and fog. The afternoon: glasses
+// in hand all the while, a player by the stone wall, the growers walking on
+// in front of him; umbrellas in the rain. The rest of the day the vineyard
+// stands empty with its pruned vine. On a phone's two narrow columns the
+// whole story, on cards too narrow for it the pruned vine alone, until there
+// is a card with room.
 // Scrolling, dialogs, keep-clear and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -19,37 +21,47 @@ const cfg = (preview) => ({ ...only(ID), seasonal_preview: `${ID}:day`, breaks: 
 const seen = (p, sel, timeout = 30000) => until(p, (s) => document.querySelector(s), sel, timeout);
 const vineyard = (p) => until(p, () => T.decor("vineyard").length === 1, null, 20000);
 const GROWERS = ["host", "pruner", "pourer"];
-// Watch until the growers have come and gone, or ms pass: every 50 ms who
+// Watch until the growers have come and gone (times: that often), and the
+// player and his notes with them, or ms pass: every 50 ms who
 // is on the screen (opacity over 0.5), by name: x the middle, feet, f the
-// frame, has the things in the hands that can be seen; and the rects of the
-// heart vine (f its frame), the cloth, the loaf on it, the wine in the air,
-// the vineyard, the wall and the cards they stand on.
-const watch = (p, ms) => p.evaluate(async (ms) => {
+// frame, n the drawing order, has the things in the hands that can be seen;
+// and the rects of the heart vine (f its frame), the cloth, the loaf on it,
+// the wine in the air, the vineyard (the newest of two while they change
+// over; shown: the opacity of all its pictures together) and the wall; the
+// number of notes in the air; pass: which visit it is.
+const watch = (p, ms, times = 1) => p.evaluate(async ([ms, times]) => {
   const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
   const q = (s) => document.querySelector(s), out = [], t0 = performance.now();
-  let came = false;
+  let came = false, pass = 0;
   while (performance.now() - t0 < ms) {
-    const s = { a: {} };
+    const s = { a: {}, t: performance.now() - t0 }, all = [...document.querySelectorAll('[data-sf-decor="vineyard"] .db')], db = all[all.length - 1];
+    const part = (sel) => (db ? db.querySelector(sel) : null);
+    let n = 0;
     for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) {
       const r = box(a), img = a.querySelector("img.st");
+      n++;
       if (+getComputedStyle(a).opacity <= 0.5 || r.r < 0 || r.l > innerWidth) continue;
-      s.a[a.dataset.sfActor] = { x: (r.l + r.r) / 2, feet: r.b - 2, f: Math.round(-new DOMMatrix(getComputedStyle(img).transform).m41 / (r.r - r.l)), has: [...a.querySelectorAll("[data-look]")].filter((e) => e.style.visibility !== "hidden").map((e) => e.dataset.look) };
+      s.a[a.dataset.sfActor] = { x: (r.l + r.r) / 2, feet: r.b - 2, n, f: Math.round(-new DOMMatrix(getComputedStyle(img).transform).m41 / (r.r - r.l)), has: [...a.querySelectorAll("[data-look]")].filter((e) => e.style.visibility !== "hidden").map((e) => e.dataset.look) };
     }
-    const v = q('[data-sf-decor="vineyard"] [data-vine]');
+    const v = part("[data-vine]");
     s.vine = v && { ...box(v), f: +v.dataset.vine };
-    s.cloth = box(q('[data-sf-decor="vineyard"] [data-cloth]'));
-    s.loaf = box(q('[data-sf-decor="vineyard"] [data-loaf]'));
+    s.cloth = box(part("[data-cloth]"));
+    s.loaf = box(part("[data-loaf]"));
     s.wine = box(q('#skyfolk-show [data-look="wine"]'));
-    s.box = box(q('[data-sf-decor="vineyard"] .db'));
+    s.box = box(db);
+    s.shown = all.reduce((sum, e) => sum + +getComputedStyle(e).opacity, 0);
+    s.notes = document.querySelectorAll('[data-sf-decor="cellar"] .tune').length;
     s.wall = box(q('[data-sf-decor="cellar"] .db'));
-    out.push(s);
     const here = ["host", "pruner", "pourer"].some((n) => s.a[n]);
-    if (came && !here) break;
-    came = came || here;
+    if (here && !came) pass++;
+    s.pass = pass;
+    out.push(s);
+    if (came && !here && pass >= times && !s.a.fiddler && !s.notes) break;
+    came = here;
     await T.sleep(50);
   }
   return { out, F: sfTest.season("sveti-trifun-rs").internals.F, cards: T.cards() };
-}, ms);
+}, [ms, times]);
 const steps = (w, name, ok = () => true) => w.out.filter((s) => s.a[name] && ok(s.a[name], s)).map((s) => ({ ...s.a[name], s }));
 const framesOf = (w, name) => new Set(steps(w, name).map((a) => a.f));
 const vines = (w) => w.out.filter((s) => s.vine).map((s) => s.vine.f).filter((f, i, all) => f !== all[i - 1]);
@@ -82,6 +94,13 @@ function loafCarried(w) {
     assert.ok(n === "host" ? a.x + 8 <= a.s.cloth.l + 4 : a.x - 12 >= a.s.cloth.r - 4, `${n} at ${a.x} treads on the cloth ${a.s.cloth.l}–${a.s.cloth.r}`);
   }
 }
+// The bread first, whatever the way in: the shears open over the vine only
+// once the loaf has lain on its cloth for a moment.
+function breadFirst(w) {
+  const laid = w.out.find((s) => s.loaf), open = w.out.find((s) => s.a.pruner && [w.F.OPEN, w.F.SNIP].includes(s.a.pruner.f));
+  assert.ok(laid && open, "a loaf on its cloth and shears at the vine");
+  assert.ok(open.t - laid.t >= 400, `the loaf on its cloth at ${Math.round(laid.t)} ms, the shears open at ${Math.round(open.t)} ms`);
+}
 // The shears at the vine, cane by cane, then wine out of the jug onto it.
 function prunedAndWatered(w) {
   assert.deepEqual(vines(w).slice(0, 6), [0, 1, 2, 3, 4, 5], "uncut, four canes one by one, wine");
@@ -107,6 +126,7 @@ describe("sveti-trifun-rs", () => {
     await vineyard(p);
     const w = await watch(p, 32000);
     loafCarried(w);
+    breadFirst(w);
     prunedAndWatered(w);
     worried(w);
     for (const n of GROWERS) legsMove(w, n);
@@ -117,23 +137,36 @@ describe("sveti-trifun-rs", () => {
     await vineyard(p);
     const w = await watch(p, 32000);
     pleased(w);
+    breadFirst(w);
     prunedAndWatered(w);
     for (const n of GROWERS) assert.equal(steps(w, n).every((a) => a.has.includes("snow")), condition === "snowy", `snow on the ${n}`);
     assert.equal(await p.evaluate(() => !!document.querySelector('[data-sf-decor="vineyard"] [data-vine-snow]')), condition === "snowy", "snow on the vine");
   }, { ...PAGE, cfg: cfg({ condition, phase: "morning", temperature }) });
+
+  h.test("the next sequence starts afresh, an empty cloth and an uncut vine, without a blink", async (p) => {
+    await vineyard(p);
+    const w = await watch(p, 70000, 2), next = w.out.filter((s) => s.pass === 2);
+    const from = w.out.findIndex((s) => s.pass === 1), last = w.out.findLastIndex((s) => s.pass === 1 && GROWERS.some((n) => s.a[n])), end = w.out[last];
+    assert.ok(end.loaf && end.vine.f === 5, "the loaf on its cloth and the wine on the vine to the end");
+    assert.ok(next.length && !next[0].loaf && !next[0].wine && next[0].vine.f === 0, "afresh");
+    breadFirst({ ...w, out: next });
+    const low = Math.min(...w.out.slice(from).map((s) => s.shown));
+    assert.ok(low > 0.9, `the old picture fades out over the new one: ${low} at the least`);
+  }, { ...PAGE, cfg: cfg({ condition: "cloudy", phase: "morning" }) });
 
   h.test("the morning in wind: stones on the cloth; in fog the far row fades", async (p) => {
     await vineyard(p);
     const look = () => p.evaluate(() => [document.querySelector("[data-cloth]").dataset.cloth, +getComputedStyle(document.querySelector("[data-far]")).opacity]);
     const [stones, near] = await look();
     assert.equal(stones, "1");
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-decor="vineyard"] [data-flap]').length), 2, "the corners of the cloth lift");
     await p.evaluate(() => wb.setPreview({ condition: "fog", phase: "morning" }));
     await until(p, () => document.querySelector("[data-cloth]") && document.querySelector("[data-cloth]").dataset.cloth === "0", null, 60000);
     const [, far] = await look();
     assert.ok(far < near / 2, `${far} in fog, ${near} in wind`);
   }, { ...PAGE, cfg: cfg({ condition: "windy", phase: "morning" }) });
 
-  h.test("the afternoon: glasses in hand all the while, a player by the stone wall, and on along the wall's card", async (p) => {
+  h.test("the afternoon: glasses in hand all the while, a player by the stone wall, and on along the wall's card in front of him", async (p) => {
     await until(p, () => T.decor("vineyard").length === 1 && T.decor("cellar").length === 1, null, 20000);
     const w = await watch(p, 32000);
     assert.equal(vines(w)[0], 5, "the vine pruned and given wine");
@@ -148,6 +181,9 @@ describe("sveti-trifun-rs", () => {
     }
     const played = steps(w, "fiddler", (a, s) => s.wall && a.x > s.wall.l && a.x < s.wall.r);
     assert.ok(played.length && new Set(played.map((a) => a.f)).size === 2, "the player draws the bow");
+    for (const n of GROWERS) for (const a of steps(w, n, (a, s) => s.a.fiddler && s.wall && a.f < 4 && Math.abs(a.feet - s.wall.b) < 6)) assert.ok(a.n > a.s.a.fiddler.n && a.feet - a.s.a.fiddler.feet >= 3, `the ${n} passes in front of the player`);
+    assert.ok(w.out.some((s) => s.notes), "music");
+    assert.ok(w.out.every((s) => !s.notes || s.a.fiddler), "no note without the player");
   }, { ...PAGE, cfg: cfg({ condition: "sunny", phase: "afternoon" }) });
 
   h.test("the afternoon in rain: under umbrellas, a smile and nods", async (p) => {
@@ -173,9 +209,23 @@ describe("sveti-trifun-rs", () => {
     await fits(p);
     const w = await watch(p, 32000);
     loafCarried(w);
+    breadFirst(w);
     prunedAndWatered(w);
     worried(w);
   }, { ...NARROW, cfg: cfg({ condition: "sunny", phase: "morning" }) });
+  h.test("a phone with narrow cards only, a thunderstorm with rain: the bread first though they hurry, a smile and nods", async (p) => {
+    await vineyard(p);
+    await fits(p);
+    const w = await watch(p, 32000);
+    loafCarried(w);
+    breadFirst(w);
+    prunedAndWatered(w);
+    pleased(w);
+  }, { ...NARROW, cfg: cfg({ condition: "lightning-rainy", phase: "morning", temperature: 6 }) });
+  h.test("a phone with one column: the bread first", async (p) => {
+    await vineyard(p);
+    breadFirst(await watch(p, 32000));
+  }, { ...PAGE, viewport: PHONE, cfg: cfg({ condition: "cloudy", phase: "morning" }) });
   h.test("a phone with narrow cards only: the pruned vine at night", async (p) => {
     await vineyard(p);
     await fits(p);
@@ -190,6 +240,19 @@ describe("sveti-trifun-rs", () => {
     assert.ok(w.out.every((s) => !s.cloth && !s.loaf), "no cloth without room");
     assert.ok(steps(w, "host").every((a) => a.has.includes("loaf")));
   }, { ...NARROW, query: { cols: 3, stack: 0 }, cfg: cfg({ condition: "sunny", phase: "morning" }) });
+
+  h.test("cards too narrow to work on, the afternoon: glasses along the bottom, no wall; given room, the vineyard and the wall", async (p) => {
+    await vineyard(p);
+    await fits(p);
+    await until(p, (s) => { const e = document.querySelector(s); return e && "sfFixed" in e.dataset && e.getBoundingClientRect().left > 0; }, actor("host"), 30000);
+    const w = await watch(p, 2000);
+    assert.deepEqual(vines(w), [5]);
+    assert.ok(w.out.every((s) => !s.wall && !s.a.fiddler), "no wall and no player without a vineyard to walk from");
+    assert.ok(steps(w, "host").every((a) => a.has.includes("glass")));
+    // the page laid out anew, a card to a row: the vine alone makes way
+    await p.evaluate(() => { for (const g of T.deepAll((n) => n.localName === "hui-grid-section")) g.shadowRoot.appendChild(Object.assign(document.createElement("style"), { textContent: ":host{grid-template-columns:1fr!important}" })); });
+    await until(p, () => { const b = T.decor("vineyard")[0]; return b && b.getBoundingClientRect().width >= 150 && T.decor("cellar").length === 1; }, null, 60000);
+  }, { ...NARROW, query: { cols: 3, stack: 0 }, cfg: cfg({ condition: "sunny", phase: "afternoon" }) });
 
   h.test("on its real date, 14 February 2027", async (p) => {
     await until(p, () => T.decor("vineyard").length === 1, null, 30000);
