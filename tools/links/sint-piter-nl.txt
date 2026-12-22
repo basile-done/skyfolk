@@ -6,7 +6,7 @@
 20 Feb, evening, frost: the shop window, breath | sint-piter-nl:lead:1,clear-night,night,rising:0,freezing,-4
 21 Feb, small hours, fog: the horse in the stable | sint-piter-nl:day,fog,night,rising,4
 21 Feb, dawn: the empty quay, a duck | sint-piter-nl:day,partlycloudy,dawn,rising,5
-21 Feb, morning: the school visit | sint-piter-nl:day,cloudy,morning,rising,7
+21 Feb, morning: the ride through the village | sint-piter-nl:day,cloudy,morning,rising,7
 21 Feb, afternoon, windy: balloons with name cards carried sideways, then the ride | sint-piter-nl:day,windy,afternoon,9
 21 Feb, dusk: he steps aboard at the quay, the children on one rope, the boat leaves | sint-piter-nl:day,partlycloudy,dusk,6
 21 Feb, dusk, fog: the boat's lamp a soft disc as it leaves | sint-piter-nl:day,fog,dusk,3
