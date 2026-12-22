@@ -146,4 +146,9 @@ describe("tucanijada-rs: one trusted egg", () => {
     }
     assert.equal(sides.size, 2, "the sides take turns");
   });
+  test("the shells in the bowl are of the eggs that lost", () => {
+    const lost = [...new Set(I.bouts(1).map((b) => I.TC_DYE[I.EGG_OF[b.lose]]))].sort(), pal = I.ART.bowl.pal;
+    const used = new Set(I.BOWL[0].join(""));
+    assert.deepEqual(["E", "F", "G"].filter((c) => used.has(c)).map((c) => pal[c]).sort(), lost);
+  });
 });

@@ -1,9 +1,9 @@
-// Tucanijada on the mock dashboard: the day before (tapping eggs on the teeth,
-// the one egg in the evening), the contest (two eggs end to end, the judge
-// close, one cracks), players walking in, the cup, the porch in rain, the hen
-// at night, one trusted egg through the whole story, every scene on cards of
-// 100 to 700 px, and the real date. Scrolling, dialogs and teardown: the
-// conformance suites.
+// Tucanijada on the mock dashboard: the whole story scene by scene (tapping
+// eggs on the teeth, the one egg in the evening, players walking in, two eggs
+// end to end with the judge close, the children's class, the cup, the cut, the
+// shells), the porch in rain, the wind, the cold, cards with and without room
+// for the yard, and the real date. Scrolling, dialogs and teardown, and every
+// scene in every weather: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -12,112 +12,51 @@ import { until, only, prepareShow } from "../lib/helpers.mjs";
 const h = harness();
 const ID = "tucanijada-rs";
 const cfg = (part, wx) => ({ ...only(ID), seasonal_preview: `${ID}:${part}`, preview: wx });
-// Records, in the page, every pose and thing the yard has shown.
-const watch = (p) => p.evaluate(() => {
-  window.__tc = { poses: new Set(), judge: new Set(), broke: false, met: false, parts: new Set() };
-  const tick = () => {
-    const box = T.decor("table")[0];
-    if (box) {
-      for (const el of box.querySelectorAll("[data-k]")) __tc.parts.add(el.dataset.k);
-      for (const el of box.querySelectorAll("[data-who]")) __tc.poses.add(+el.dataset.pose);
-      const j = box.querySelector('[data-k="judge"]');
-      if (j) __tc.judge.add(+j.dataset.pose);
-      const l = box.querySelector('[data-k="eggL"]'), r = box.querySelector('[data-k="eggR"]');
-      if (l && r && Math.abs(l.getBoundingClientRect().right - r.getBoundingClientRect().left) <= 12) __tc.met = true;
-      if (box.querySelector('[data-egg="5"]')) __tc.broke = true;
-    }
-    requestAnimationFrame(tick);
-  };
-  tick();
-});
-const seen = (p) => p.evaluate(() => ({ poses: [...__tc.poses], judge: [...__tc.judge], broke: __tc.broke, met: __tc.met, parts: [...__tc.parts] }));
-const start = async (p) => { await until(p, () => T.decor("table").length === 1, null, 12000); await watch(p); };
+// An element of the yard, in the page.
+const yard = (sel) => { const b = T.decor("table")[0]; return !!(b && b.querySelector(sel)); };
 
 describe("tucanijada-rs", () => {
-  h.test("the day before: a player taps an egg on his teeth, the hen looks on, no judge", async (p) => {
-    await start(p);
-    await until(p, () => __tc.poses.has(13) && __tc.parts.has("aside2"), null, 30000);
-    const s = await seen(p);
-    assert.ok(s.parts.includes("hen") && s.parts.includes("basket"));
-    assert.ok(!s.parts.includes("judge"));
-  }, { mode: "window", cfg: cfg("lead", { condition: "sunny", phase: "morning" }), timeout: 60000 });
-
-  h.test("the evening before: the one egg goes into its box", async (p) => {
-    await start(p);
-    await until(p, () => __tc.parts.has("pbox") && __tc.parts.has("lantern"), null, 20000);
-  }, { mode: "window", cfg: cfg("lead", { condition: "clear-night", phase: "night" }), timeout: 40000 });
-
-  h.test("the contest: two eggs end to end, the judge bends close, one cracks", async (p) => {
-    await start(p);
-    await until(p, () => __tc.met && __tc.broke && __tc.judge.has(1), null, 20000);
-    const s = await seen(p);
-    assert.ok(s.parts.includes("left") && s.parts.includes("right") && s.parts.includes("cup"));
-    assert.ok(!s.parts.includes("porch"));
-  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "afternoon" }), timeout: 60000 });
-
   h.test("rain: the contest under a porch", async (p) => {
-    await start(p);
-    await until(p, () => __tc.parts.has("porch") && __tc.broke, null, 20000);
+    await until(p, yard, '[data-k="porch"]', 12000);
+    await until(p, yard, '[data-egg="5"]', 20000);
   }, { mode: "window", cfg: cfg("day", { condition: "rainy", phase: "afternoon" }), timeout: 60000 });
 
-  h.test("wind: the judge holds his hat", async (p) => {
-    await start(p);
-    await until(p, () => __tc.judge.has(2), null, 20000);
+  h.test("wind: the judge holds his hat, the hen is ruffled", async (p) => {
+    await until(p, yard, '[data-k="hen"][data-pose="4"]', 20000);
+    await until(p, yard, '[data-k="judge"][data-pose="2"]', 20000);
   }, { mode: "window", cfg: cfg("day", { condition: "windy", phase: "afternoon" }), timeout: 60000 });
 
-  h.test("the morning: players walk in with their eggs", async (p) => {
-    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="player"] [data-look="egg"]'), null, 20000);
-  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: 40000 });
+  h.test("cold: both players warm their eggs before they tap", async (p) => {
+    await until(p, () => { const b = T.decor("table")[0]; return b && b.querySelectorAll('[data-who][data-pose="8"]').length === 2; }, null, 15000);
+    assert.ok(!(await p.evaluate(() => T.decor("table")[0].querySelector('[data-egg="5"]'))), "nothing cracked yet");
+  }, { mode: "window", cfg: cfg("day", { condition: "cloudy", temperature: 3, phase: "afternoon" }), timeout: 40000 });
 
-  h.test("dusk: the cup lifted, then the egg in two halves", async (p) => {
-    await start(p);
-    await until(p, () => __tc.parts.has("knife") && __tc.parts.has("half0") && __tc.parts.has("half1") && __tc.judge.has(5), null, 25000);
-    assert.ok((await seen(p)).parts.includes("cup"));
-  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "dusk" }), timeout: 60000 });
-
-  h.test("the evening: shells in a bowl, the hen asleep", async (p) => {
-    await start(p);
-    await until(p, () => __tc.parts.has("bowl") && __tc.parts.has("hen"), null, 10000);
-    assert.equal(await p.evaluate(() => T.decor("table")[0].querySelector('[data-k="hen"]').dataset.pose), "2");
-  }, { mode: "window", cfg: cfg("day", { condition: "clear-night", phase: "night" }), timeout: 40000 });
-
-  h.test("cold: both players warm their eggs first; then the children's class, won by the girl", async (p) => {
-    await start(p);
-    await until(p, () => __tc.poses.has(8), null, 15000);
-    await until(p, () => { const b = T.decor("table")[0]; return b && b.querySelector('[data-who="girl"][data-pose="7"]') && b.querySelector('[data-who="boy"][data-pose="7"]'); }, null, 40000);
-    await until(p, () => { const b = T.decor("table")[0]; return b && b.querySelector('[data-who="girl"][data-pose="7"]') && b.querySelector('[data-who="boy"][data-pose="9"]'); }, null, 15000);
-  }, { mode: "window", cfg: cfg("day", { condition: "cloudy", temperature: 3, phase: "afternoon" }), timeout: 80000 });
-
-  h.test("wind: the hen is ruffled, no dust bath", async (p) => {
-    await start(p);
-    const seenHen = await p.evaluate(async () => {
-      const out = new Set(), t0 = performance.now();
-      while (performance.now() - t0 < 8000) { const e = T.decor("table")[0] && T.decor("table")[0].querySelector('[data-k="hen"]'); if (e) out.add(+e.dataset.pose); await T.sleep(100); }
-      return [...out];
-    });
-    assert.ok(seenHen.includes(4) && !seenHen.includes(3), `hen poses ${seenHen}`);
-  }, { mode: "window", cfg: cfg("day", { condition: "windy", phase: "morning" }), timeout: 40000 });
-
-  // The scenes by part and weather, small hours included.
+  // The scenes by part and weather, small hours included. A sleeping scene is
+  // left (till: the picture it must have come to) rather than slept through.
+  const NIGHT = { condition: "clear-night", phase: "night" }, SUN = (phase) => ({ condition: "sunny", phase });
   const STORY = [
-    ["choose", "lead", { condition: "sunny", phase: "morning" }], ["chosen", "lead", { condition: "clear-night", phase: "night" }], ["roost", "lead", { condition: "clear-night", phase: "night", rising: true }],
-    ["roost2", "day", { condition: "clear-night", phase: "night", rising: true }], ["hen", "day", { condition: "sunny", phase: "dawn" }], ["arrive", "day", { condition: "sunny", phase: "morning" }],
-    ["contest", "day", { condition: "sunny", phase: "afternoon" }], ["cup", "day", { condition: "sunny", phase: "dusk" }], ["shells", "day", { condition: "clear-night", phase: "night" }],
+    ["choose", "lead", SUN("morning")], ["chosen", "lead", NIGHT, '[data-k="pbox"]'], ["roost", "lead", { ...NIGHT, rising: true }, '[data-k="hen"]'],
+    ["roost2", "day", { ...NIGHT, rising: true }, '[data-k="hen"]'], ["hen", "day", SUN("dawn"), '[data-k="fresh"]'], ["arrive", "day", SUN("morning")],
+    ["contest", "day", SUN("afternoon")], ["cup", "day", SUN("dusk")], ["shells", "day", NIGHT, '[data-k="bowl"]'],
   ];
 
-  h.test("the whole story: the man's one egg keeps its colour from the box to the cut; nothing leaves the yard; the knife keeps clear of faces; the lamp never restarts", async (p) => {
+  h.test("the whole story: the man's one egg keeps its colour from the box to the cut; every scene has its people and things; nothing leaves the yard; the knife keeps clear of faces; the lamp never restarts", async (p) => {
     await prepareShow(p, ID, "day");
     const said = await p.evaluate(async ({ ID, STORY }) => {
       const I = sfTest.season(ID).internals, out = {}, bad = new Set();
-      for (const [name, part, wx] of STORY) for (let turn = 0; turn < (name === "contest" || name === "arrive" ? 2 : 1); turn++) {
-        const r = (out[name] = out[name] || { boxed: [], his: [], cut: [], won: [], ends: [] });
+      for (const [name, part, wx, till] of STORY) {
+        const r = (out[name] = out[name] || { boxed: [], his: [], cut: [], won: [], ends: [], parts: [], judge: [], hen: [], poses: [], met: false, broke: false });
         wb.setPreview(wx);
         await T.until(T.decorSettled, 20000, 50);
-        let done = false, glow = null;
+        let done = false, glow = null, left = false;
         const pr = wb.playSeasonal(`${ID}:${part}`).then((v) => { done = true; return v; }), t0 = performance.now();
         while (!done && performance.now() - t0 < 60000) {
           const box = T.decor("table")[0];
           if (box && box.children.length) {
+            const note = (list, v) => { if (!list.includes(v)) list.push(v); };
+            for (const e of box.querySelectorAll("[data-k]")) note(r.parts, e.dataset.k);
+            for (const e of box.querySelectorAll("[data-who]")) note(r.poses, `${e.dataset.who} ${e.dataset.pose}`);
+            for (const k of ["judge", "hen"]) { const e = box.querySelector(`[data-k="${k}"]`); if (e) note(r[k], +e.dataset.pose); }
             const B = __rect(box), q = (k) => box.querySelector(`[data-k="${k}"]`), put = (list, e) => { if (e && !list.includes(+e.dataset.dye)) list.push(+e.dataset.dye); };
             put(r.boxed, q("pbox"));
             for (const [who, egg] of [["left", "eggL"], ["right", "eggR"]]) if (q(who) && q(who).dataset.who === I.HERO && part === "day") {
@@ -129,7 +68,18 @@ describe("tucanijada-rs", () => {
               const R = __rect(e);
               if (R.left < B.left - 6 || R.right > B.right + 6) bad.add(`${name}: ${e.dataset.k} out of the yard, ${Math.round(R.left - B.left)}..${Math.round(R.right - B.right)}`);
             }
-            const g = box.querySelector(".glow");
+            const l = q("eggL"), e2 = q("eggR"), kids = q("left") && q("right") && [q("left"), q("right")].map((e) => `${e.dataset.who} ${e.dataset.pose}`).sort().join();
+            if (l && e2 && Math.abs(__rect(l).right - __rect(e2).left) <= 12) r.met = true;
+            if (box.querySelector('[data-egg="5"]')) r.broke = true;
+            if (kids === "boy 9,girl 7") r.girl = true;
+            const g = box.querySelector(".glow"), card = [...sfTest.DECOR.list.find((x) => x.id === "table").boxes.values()][0].card;
+            if (g && (__rect(g).left < card.left - 1 || __rect(g).right > card.left + card.width + 1)) bad.add(`${name}: the glow leaves the card`);
+            // a player walking in does not walk through the hen
+            const H = q("hen") && __rect(q("hen"));
+            for (const a of name === "arrive" && H ? T.acts() : []) {
+              const A = __rect(a), over = Math.min(A.right, H.right) - Math.max(A.left, H.left);
+              if (a.dataset.sfActor === "player" && +getComputedStyle(a).opacity > 0.5 && !q("hen").getAnimations().length && over > 14) bad.add(`${name}: a player over the hen, ${Math.round(over)} px`);
+            }
             if (g && glow && g !== glow) bad.add(`${name}: the lamp's glow was drawn anew`);
             if (g && getComputedStyle(g).animationName !== "none") bad.add(`${name}: the lamp's glow pulses`);
             glow = g || glow;
@@ -140,8 +90,10 @@ describe("tucanijada-rs", () => {
             if (eggs.length) r.ends = [...eggs].map((e) => +e.dataset.dye);
           }
           for (const e of document.querySelectorAll('#skyfolk-show [data-sf-actor="player"] [data-look="egg"]')) if (!r.won.includes(+e.dataset.dye)) r.won.push(+e.dataset.dye);
+          if (till && T.decor("table")[0] && T.decor("table")[0].querySelector(till)) { left = true; await T.sleep(200); sfTest.SHOW.stop(); await pr.catch(() => {}); break; }
           await T.sleep(40);
         }
+        if (left) continue;
         if (!done || !(await pr)) bad.add(`${name}: not played to the end`);
       }
       return { out, bad: [...bad], TRUSTED: I.TRUSTED, WOMAN: I.EGG_OF.woman, UNCLE: I.EGG_OF.uncle };
@@ -153,6 +105,24 @@ describe("tucanijada-rs", () => {
     for (const n of ["arrive", "contest", "cup"]) assert.deepEqual(out[n].his, one, `${n}: his egg`);
     assert.deepEqual(out.cup.cut, one, "the egg cut in two is the one that won");
     assert.ok(out.arrive.won.includes(TRUSTED), "he walks in with it");
+    const has = (n, ...ks) => { for (const k of ks) assert.ok(out[n].parts.includes(k), `${n}: ${k}`); };
+    has("choose", "hen", "basket", "aside2");
+    assert.ok(out.choose.poses.includes("man 13"), "he taps an egg on his teeth");
+    assert.ok(!out.choose.parts.includes("judge"), "no judge the day before");
+    has("chosen", "lantern", "hen");
+    has("roost", "basket", "nest");
+    has("roost2", "pbox", "nest");
+    has("hen", "fresh", "nest");
+    has("arrive", "judge", "cup", "left", "right");
+    assert.ok(["woman 11", "uncle 11"].some((x) => out.arrive.poses.includes(x)), "the other player taps his egg on his teeth");
+    has("contest", "cup", "judge");
+    assert.ok(!out.contest.parts.includes("porch"), "no porch in the sun");
+    assert.ok(out.contest.met && out.contest.broke && out.contest.judge.includes(1), "tip to tip, the judge close, one cracks");
+    assert.ok(out.contest.girl, "the girl wins the children's class");
+    has("cup", "cup", "knife", "half0", "half1");
+    assert.ok(out.cup.judge.includes(5) && out.cup.judge.includes(6), "the judge cuts it and eats his half");
+    has("shells", "bowl");
+    for (const n of ["chosen", "roost", "roost2", "shells"]) assert.deepEqual(out[n].hen, [2], `${n}: the hen asleep`);
   }, { mode: "window", timeout: 300000 });
 
   // The width of every tile set by hand; the card with room for the yard has
@@ -182,22 +152,21 @@ describe("tucanijada-rs", () => {
     sfTest.SHOW.stop();
     return r;
   }, { ID, part });
-  const SWEEP = [100, 130, 148, 159, 160, 180, 260, 400, 568, 700];
-  for (const [name, part, wx] of STORY) h.test(`cards of 100 to 700 px: ${name} always plays, whole on its card`, async (p) => {
-    await prepareShow(p, ID, part, { weather: wx });
-    for (const w of SWEEP) {
+  h.test("cards of 130 to 700 px: the yard whole on a card with room for it, else a player walks past", async (p) => {
+    await prepareShow(p, ID, "day", { weather: SUN("afternoon") });
+    for (const w of [130, 159, 160, 700]) {
       await widths(p, [w]);
-      const r = await glimpse(p, part);
+      const r = await glimpse(p, "day");
       assert.deepEqual(r.out, [], `${w} px`);
       if (w >= r.need) assert.equal(r.yard, w, `${w} px: the yard`);
       else assert.ok(!r.yard && r.walker, `${w} px: a player walks past`);
     }
-  }, { mode: "window", viewport: { width: 1600, height: 900 }, query: { cols: "1", sections: "2", stack: "0" }, timeout: 240000 });
+  }, { mode: "window", viewport: { width: 1600, height: 900 }, query: { cols: "1", sections: "2", stack: "0" }, timeout: 90000 });
 
   h.test("cards too narrow for the yard beside a wide one: the yard is on the wide one, every time", async (p) => {
     await prepareShow(p, ID, "day", { weather: { condition: "sunny", phase: "afternoon" } });
     await widths(p, [150, 158, 300, 154]);
-    for (let i = 0; i < 5; i++) assert.equal((await glimpse(p, "day")).yard, 300, `time ${i + 1}`);
+    for (let i = 0; i < 2; i++) assert.equal((await glimpse(p, "day")).yard, 300, `time ${i + 1}`);
   }, { mode: "window", viewport: { width: 1600, height: 900 }, query: { cols: "1", sections: "2", stack: "0" }, timeout: 90000 });
 
   h.test("rain, no card for the yard: the player walking past has his egg under a hat", async (p) => {

@@ -174,6 +174,8 @@ const H_STAND = 0, H_PECK = 1, H_SLEEP = 2, H_BATH = 3, H_RUFFLE = 4;
 const EGG_LIE = [".EEEE..", "EnnEEEE", "EnEEEEE", "EEEEEES", ".SSSS.."];
 const EGG_BROKE = [".EEkE..", "EnnEkEE", "EEEkEkn", "EkkEEkS", ".SSkS.."];
 const EGG_STAND = [".EEE.", "EnEEE", "EnEEE", "EEEEE", "EEEES", ".SSS."];
+// One set aside: smaller, so the table behind it stays a table.
+const EGG_ASIDE = [".EE.", "EnEE", "EEEE", "EEES", ".SS."];
 const lower = (rows, n) => [...blank(rows[0].length, n), ...rows];
 const EGG_BOXED = ["...EEE...", "..EnEEE..", "..EnEEE..", "..EEEEE..", "lzzEEEzzl", "lzhzzzhzl", "lbbbbbbbl"];
 const flat = (rows) => [...rows.map((r) => r.padEnd(9, ".")), ...blank(9, 7 - rows.length)];
@@ -196,24 +198,26 @@ const NEST = ["..z.z..z.z...", ".zzczzzczzcz.", "zczzhzzczzhzz", ".hzzczzhzzzh."
 const CUP = [["zyyyyyyyz", "y.yynyy.y", "y.yynyy.y", ".yyynyyy.", "..yyyyy..", "...yyy...", "....y....", "...yyy...", "..hhhhh.."]];
 const PLATE = [["nnnnnnnnnnnnnn", ".gggggggggggg."]];
 const KNIFE = [[".jjjjjjaaa", "jgggggg..."]];
-const HALF = [[".nnnn.", "nnyynn", "EnnnnE", "EEEEEE", ".EEEE."]];
-// Big half shells, their broken edges up, heaped in a bowl.
+// The cut egg: a half with its cut face to us, a half lying on it.
+const HALF = [[".EEEE.", "EnnnnE", "EnyynE", "EnyynE", ".EEEE."], ["......", "..EEE.", ".EnEEE", "EEEEES", "nnnnnn"]];
+// Big half shells, their broken edges up, heaped in a bowl: the eggs that lost
+// (E the woman's, F the uncle's, G the boy's).
 const BOWL = [[
-  ".....n.nn.n.....", "p.pp.unnnnu.y.yy", "pppppuuuuuuyyyyy", "pnppppuuuuyynyyy", ".ppppuunuuuyyyy.", "cccccccccccccccc", ".cwwcccccccccch.", "..cccccccccchh..", "....cccccchh....",
+  ".....n.nn.n.....", "E.EE.FnnnnF.G.GG", "EEEEEFFFFFFGGGGG", "EnEEEFFFFFGGnGGG", ".EEEEFFnFFFGGGG.", "cccccccccccccccc", ".cwwcccccccccch.", "..cccccccccchh..", "....cccccchh....",
 ]];
 const LANTERN = [["..k..", ".kkk.", "kyyyk", "kynyk", "kyyyk", "kyyyk", ".kkk."]];
-const NOTE_LOW = [["..k.", "..k.", "..k.", "kkk.", "kk.."]];
-const NOTE_HIGH = [["..uu.uu", "..u..u.", "..u..u.", "uuuuuuu", "uu.uu.."]];
+const NOTE_LOW = [["..gg..", "..g.g.", "..g..g", "..g...", "ggg...", "ggg..."]];
+const NOTE_HIGH = [["..yyyyyy", "..yyyyyy", "..y....y", "..y....y", "yyy..yyy", "yyy..yyy"]];
 const CAP = [["...aaaa...", ".aaaaaaaa.", "aaaaaaaaaa"]];
-// The porch: a tiled roof on two posts.
+// The porch: a tiled roof on two posts, just over the hats.
 const PORCH = (() => {
-  const g = grid(74, 36);
+  const g = grid(74, 32);
   for (let x = 0; x < 74; x++) {
     px(g, x, 0, "a");
     for (let y = 1; y < 5; y++) px(g, x, y, (x + (y > 2 ? 2 : 0)) % 4 === 0 ? "d" : "m");
     px(g, x, 5, x % 4 < 2 ? "d" : ".");
   }
-  for (const x of [1, 72]) for (let y = 5; y < 36; y++) px(g, x, y, "a");
+  for (const x of [1, 72]) for (let y = 5; y < 32; y++) px(g, x, y, "a");
   return [out(g)];
 })();
 const snowy = (frames) => ({ frames: snowTop(frames, { rel: true }), ring: false, pal: TC_PAL });
@@ -222,11 +226,11 @@ const ART = {
   ...Object.fromEntries(Object.keys(WHO).flatMap((w) => [[w, { frames: dressed(w), pal: TC_PAL }], [`${w}Snow`, snowy(dressed(w))]])),
   judge: { frames: JUDGE, pal: TC_PAL }, judgeSnow: snowy(JUDGE),
   hen: { frames: HEN, pal: TC_PAL }, henSnow: snowy(HEN),
-  ...Object.fromEntries(eggPals.flatMap((pal, i) => [[`egg${i}`, { frames: EGG_FRAMES, pal }], [`half${i}`, { frames: HALF, pal }]])),
+  ...Object.fromEntries(eggPals.flatMap((pal, i) => [[`egg${i}`, { frames: EGG_FRAMES, pal }], [`half${i}`, { frames: HALF, pal }], [`aside${i}`, { frames: [EGG_ASIDE], pal }]])),
   fresh: { frames: FRESH, pal: TC_PAL },
   table: { frames: [TABLE, TABLE_WIND], pal: TC_PAL },
   stool: { frames: [STOOL], pal: TC_PAL }, nest: { frames: [NEST], pal: TC_PAL }, cup: { frames: CUP, pal: TC_PAL },
-  plate: { frames: PLATE, pal: TC_PAL }, knife: { frames: KNIFE, pal: TC_PAL }, bowl: { frames: BOWL, pal: TC_PAL },
+  plate: { frames: PLATE, pal: TC_PAL }, knife: { frames: KNIFE, pal: TC_PAL }, bowl: { frames: BOWL, pal: { ...TC_PAL, E: TC_DYE[1], F: TC_DYE[2], G: TC_DYE[4] } },
   lantern: { frames: LANTERN, pal: TC_PAL }, low: { frames: NOTE_LOW, pal: TC_PAL }, high: { frames: NOTE_HIGH, pal: TC_PAL },
   cap: { frames: CAP, pal: TC_PAL },
   porch: { frames: PORCH, ring: false, pal: TC_PAL },
@@ -251,8 +255,8 @@ function plan(ctx) {
 // ---- the yard: one decoration, drawn from its state
 // The box, and where things stand in it (px; x from the box's left, the
 // ground is its bottom). C: where the two eggs meet.
-const BOX_W = 148, BOX_H = 76, INSET = 6, C = 72;
-const TABLE_TOP = 14, PORCH_UNDER = 58; // the porch's eaves, px above the ground
+const BOX_W = 148, BOX_H = 64, INSET = 6, C = 72;
+const TABLE_TOP = 14, PORCH_UNDER = 52, GLOW = 34; // the porch's eaves, px above the ground
 const PL = { adultL: C - 42, adultR: C + 12, kidL: C - 40, kidR: C + 12, judge: C - 18, hen: BOX_W - 34 };
 // A frame at (x, y) with its snow (sprite snow, or none) inside it, so the two move as one.
 const snowed = (sp, snow, f, x, y, o) => {
@@ -268,9 +272,11 @@ function eggHtml(S, e, H, key) {
 function yardParts(D, H, S) {
   const P = D.P, bare = P.snow && !P.porch, list = [];
   const add = (html) => list.push(html), at = (sp, x, y, o) => add(frameHtml(sp, (o && o.f) || 0, x, H - y - sp.h, o));
-  const lamp = () => at(S.lantern, D.lampX, D.lampY, { attrs: 'data-k="lantern"' });
+  // the lantern on the ground or the table, or hung from the porch's eaves
+  const lampY = D.lampY || (P.porch ? PORCH_UNDER - S.lantern.h : 0);
+  const lamp = () => at(S.lantern, D.lampX, lampY, { attrs: 'data-k="lantern"' });
   if (P.porch) at(S.porch, 0, 0, { attrs: 'data-k="porch"' });
-  if (P.lamp) { add(steadyGlowHtml(44, D.lampX + 7, H - 8 - D.lampY, { opacity: 0.8 })); if (!D.lampY) lamp(); }
+  if (P.lamp) { add(steadyGlowHtml(GLOW, D.lampX + 7, H - 8 - lampY, { opacity: 0.8 })); if (!D.lampY) lamp(); }
   // the judge behind the table
   if (D.judge != null) add(snowed(S.judge, bare && S.judgeSnow, D.judge, PL.judge, H - S.judge.h - 6, { attrs: `data-k="judge" data-pose="${D.judge}"`, foot: true }));
   if (D.table != null) at(S.table, D.table, 0, { f: P.gale ? 1 : 0, attrs: 'data-k="table"' });
@@ -287,11 +293,11 @@ function yardParts(D, H, S) {
     const p = D[key];
     if (p) add(snowed(S[p.who], bare && S[`${p.who}Snow`], p.pose, p.x, H - S[p.who].h, { attrs: `data-k="${key}" data-who="${p.who}" data-pose="${p.pose}"`, flip: key === "right", foot: true }));
   }
-  for (const [i, c] of (D.aside || []).entries()) add(eggHtml(S, { c, f: E_STAND, x: C - 8 + i * 13, y: 0 }, H, `aside${i}`));
+  for (const [i, c] of (D.aside || []).entries()) at(S[`aside${c}`], C - 12 + i * 12, 0, { attrs: `data-k="aside${i}" data-dye="${c}"` });
   if (D.cupUp) at(S.cup, D.cupUp[0], D.cupUp[1], { attrs: 'data-k="cup"' });
   if (D.eggL) add(eggHtml(S, D.eggL, H, "eggL"));
   if (D.eggR) add(eggHtml(S, D.eggR, H, "eggR"));
-  for (const [i, h] of (D.halves || []).entries()) at(S[`half${h.c}`], h.x, h.y, { attrs: `data-k="half${i}" data-half="1" data-dye="${h.c}"` });
+  for (const [i, h] of (D.halves || []).entries()) at(S[`half${h.c}`], h.x, h.y, { f: h.f, attrs: `data-k="half${i}" data-half="1" data-dye="${h.c}"` });
   if (D.knife) at(S.knife, D.knife[0], D.knife[1], { attrs: 'data-k="knife"' });
   if (D.hen) add(snowed(S.hen, bare && S.henSnow, D.hen.f, D.hen.x, H - S.hen.h - (D.hen.y || 0), { attrs: `data-k="hen" data-pose="${D.hen.f}"`, foot: true, flip: D.hen.flip }));
   return list;
@@ -352,12 +358,16 @@ const nudge = (run, d, k, dx) => { const el = part(d, k); if (el) run.fx(el, [{ 
 const comeIn = (run, d, k) => { const el = part(d, k); if (el) run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 450 }); };
 const chips = (run, d, x, y, colour, n = 5) => { const b = firstBox(d); if (b) puff(run, b.x + x, b.y + b.h - y, { parent: d.g, n, spread: 18, colour }); };
 // A note floating up from (x, y above the ground), over the yard, not in it;
-// under the porch it stays below the roof.
-const note = (run, d, sp, x, y, o) => {
-  const b = firstBox(d), top = PORCH_UNDER - sp.h;
+// it stays below the porch's roof, or the top of the yard's box. It never
+// changes size and only fades in its last third, so it can be read.
+const note = (run, d, sp, x, y, o = {}) => {
+  const b = firstBox(d), top = (d.data.P.porch ? PORCH_UNDER : BOX_H) - sp.h;
   if (!b) return;
-  const y0 = d.data.P.porch ? Math.min(y, top) : y;
-  rise(run, d.g, sp, b.x + x, b.y + b.h - y0, { ...o, up: d.data.P.porch ? Math.max(1, Math.min(o.up, top - y0)) : o.up });
+  const y0 = Math.min(y, top), up = Math.min(o.up || 12, top - y0);
+  const el = frameEl(sp, 0, b.x + x - sp.w / 2, b.y + b.h - y0 - sp.h), at = (k) => `translate(${Math.round((o.dx || 0) * k)}px,${-Math.round(up * k)}px)`;
+  d.g.appendChild(el);
+  run.fx(el, [{ transform: at(0), opacity: 0 }, { transform: at(0.12), opacity: 1, offset: 0.12 }, { transform: at(0.67), opacity: 1, offset: 0.67 }, { transform: at(1), opacity: 0 }], { duration: o.ms || 1000, fill: "both" })
+    .finished.then(() => el.remove(), () => el.remove());
 };
 // The sleeping hen for ms: she breathes, slowly.
 async function snooze(run, d, ms) {
@@ -454,7 +464,7 @@ async function bout(run, d, { win, lose, side }) {
   if (!(await run.sleep(1000))) return false;
   // the winner hops, the loser shrugs and smiles
   set(d, { judge: J_SMILE, ...both([player(win, side), held(win, side, 6)], [player(lose, other, SHRUG), null]) });
-  note(run, d, sprites().high, side ? C + 30 : C - 30, isKid(win) ? 40 : 46, { up: 12, ms: 1000 });
+  note(run, d, sprites().high, side ? C + 54 : C - 54, 36, { up: 10, ms: 1000 }); // beside him, clear of the faces
   hop(run, d, key[side], 7);
   hop(run, d, egg[side], 7);
   return run.sleep(1300);
@@ -463,14 +473,14 @@ async function bout(run, d, { win, lose, side }) {
 // ---- the scenes
 // The hen asleep by the eggs: the basket the day before, the boxed egg on the day.
 async function roost(run, ctx, p, d) {
-  set(d, { table: C - 62, basket: p.day ? null : BASKET_FULL, basketX: C - 44, pbox: p.day ? TRUSTED : null, pboxX: C - 40, nest: C + 14, hen: { f: H_SLEEP, x: C + 12, y: 4 }, lampX: BOX_W - 16 });
+  set(d, { table: C - 62, basket: p.day ? null : BASKET_FULL, basketX: C - 44, pbox: p.day ? TRUSTED : null, pboxX: C - 40, nest: C + 14, hen: { f: H_SLEEP, x: C + 12, y: 4 }, lampX: BOX_W - 18 });
   await snooze(run, d, 12000);
 }
 // The day before: tapping eggs on his teeth, one after another, until one rings high.
 async function choose(run, ctx, p, d) {
   const st = { on: true }, eggs = tried(run.tcSide);
   const seat = PL.adultL - 2, who = HERO, sit = (pose) => ({ who, pose, x: seat });
-  set(d, { table: C - 30, stool: seat + 6, basket: BASKET_FULL, basketX: C - 14, pboxX: C + 12, left: sit(SIT), hen: { f: H_STAND, x: PL.hen }, aside: [], lampX: BOX_W - 14 });
+  set(d, { table: C - 30, stool: seat + 6, basket: BASKET_FULL, basketX: C - 14, pboxX: C + 12, left: sit(SIT), hen: { f: H_STAND, x: PL.hen }, aside: [], lampX: 4 });
   ambient(run, ctx, d, st);
   henLife(run, d, st);
   try {
@@ -483,10 +493,11 @@ async function choose(run, ctx, p, d) {
         set(d, { left: sit(SIT_MOUTH), eggL: { c, f: E_UPRIGHT, x: seat + 19, y: 15 } });
         if (!(await run.sleep(1100))) return;
       }
-      set(d, { left: sit(SIT_MOUTH), eggL: { c, f: E_HELD, x: seat + 14, y: 19, flip: true } });
+      set(d, { left: sit(SIT_MOUTH), eggL: { c, f: E_HELD, x: seat + 16, y: 17, flip: true } });
       for (let k = 0; k < 2; k++) {
         nudge(run, d, "eggL", -3);
-        note(run, d, sprites()[good ? "high" : "low"], seat + 34 + k * 8, good ? 42 + k * 6 : 38, { up: good ? 22 : 10, ms: 1100, dx: 6 });
+        // a dull one gives a single low note, the good one two high ones, side by side
+        if (good || !k) note(run, d, sprites()[good ? "high" : "low"], seat + 46 + k * 26, good ? 38 : 34, { up: good ? 10 : 6, ms: good ? 1500 : 1100, dx: 4 });
         if (!(await run.sleep(420))) return;
       }
       if (!(await run.sleep(500))) return;
@@ -526,7 +537,7 @@ async function chosen(run, ctx, p, d) {
 // Dawn: the hen gets up from her nest beside one fresh egg.
 async function henScene(run, ctx, p, d) {
   const nx = C - 2, x = nx + 34;
-  set(d, { table: C - 66, pbox: TRUSTED, pboxX: C - 40, nest: nx, hen: { f: H_SLEEP, x: nx - 2, y: 4 }, lampX: BOX_W - 16 });
+  set(d, { table: C - 66, pbox: TRUSTED, pboxX: C - 40, nest: nx, hen: { f: H_SLEEP, x: nx - 2, y: 4 }, lampX: C - 62, lampY: TABLE_TOP - 1 });
   if (!(await run.sleep(2000))) return;
   set(d, { hen: { f: H_STAND, x: nx - 2, y: 5 } });
   hop(run, d, "hen", 5);
@@ -545,7 +556,7 @@ async function henScene(run, ctx, p, d) {
   await run.sleep(1500);
 }
 // What stands in the yard on contest day.
-const yard = (d, o = {}) => set(d, { ...EMPTY, table: C - 32, cupAt: [16], judge: J_STAND, hen: { f: H_STAND, x: PL.hen }, lampX: 0, ...o });
+const yard = (d, o = {}) => set(d, { ...EMPTY, table: C - 32, cupAt: [18], judge: J_STAND, hen: { f: H_STAND, x: PL.hen }, lampX: 4, ...o });
 // A walker dressed for the weather, one egg in the hand or in a padded box;
 // in the rain it travels under a hat. o.glow: a glow of its own at night and in fog.
 const walkerDress = (run, look, who, boxed, o = {}) => (el) => {
@@ -557,12 +568,24 @@ const walkerDress = (run, look, who, boxed, o = {}) => (el) => {
 };
 // The egg of a player who has just come to the table, where the walker had it.
 const brought = (who, side, boxed) => ({ c: EGG_OF[who], f: boxed ? E_BOXED : E_UPRIGHT, flip: !!side, x: side ? PL.adultR - 10 : PL.adultL + 18, y: 12 });
-// A player walks in over the cards from his own side and stays at the table.
+// The egg against the teeth of a player standing at the table.
+const atTeeth = (who, side) => ({ c: EGG_OF[who], f: E_HELD, flip: !side, x: side ? PL.adultR - 8 : PL.adultL + 16, y: 19 });
+// The hen leaps to x, over the ground, facing o.flip's way.
+const leap = (run, d, x, flip) => {
+  const h = d.data.hen;
+  if (!h) return;
+  set(d, { hen: { ...h, f: H_STAND, x, flip } });
+  const el = part(d, "hen"), dx = h.x - x;
+  if (el) run.fx(el, [{ transform: `translate(${dx}px,0px)` }, { transform: `translate(${dx / 2}px,-12px)`, offset: 0.5 }, { transform: "translate(0px,0px)" }], { duration: 480, easing: "ease-in-out" });
+};
+// A player walks in over the cards from his own side and stays at the table;
+// the hen on the right gets out of his way, to the front of the table and back.
 // → false once a scroll or the window's end stopped him.
 async function walkIn(run, ctx, d, who, side, boxed) {
   const look = LOOKS.of(ctx), box = firstBox(d), sp = sprites()[who], at = player(who, side);
   let there = false;
-  const stay = () => { there = true; set(d, { judge: J_SMILE, [side ? "right" : "left"]: at, [side ? "eggR" : "eggL"]: brought(who, side, boxed) }); };
+  if (side) leap(run, d, C - 10, true);
+  const stay = () => { there = true; if (side) leap(run, d, PL.hen, false); set(d, { judge: J_SMILE, [side ? "right" : "left"]: at, [side ? "eggR" : "eggL"]: brought(who, side, boxed) }); };
   const r = box && (await eggVisit(run, {
     sprite: sp, name: "player", side: side ? -1 : 1, speed: 55 * (look.hurry ? LOOKS.HURRY : 1), frames: { walk: 4, jump: 4, stand: HOLD, slip: 5 }, look, reach: 0, dress: walkerDress(run, look, who, boxed),
   }, [{ el: box.card.el, x: box.x + at.x + sp.w / 2 }], async (t, a, V) => {
@@ -583,7 +606,9 @@ async function walkIn(run, ctx, d, who, side, boxed) {
   set(d, { judge: J_STAND });
   return true;
 }
-// Morning: the first two players arrive with one egg each, and stay.
+// Morning: the first two players arrive with one egg each, and stay; the
+// second taps his once on his teeth, as players do when they choose one (the
+// day before may be hidden by another holiday's main day).
 async function arrive(run, ctx, p, d) {
   const st = { on: true }, b = bouts(run.tcSide)[0];
   yard(d);
@@ -593,9 +618,15 @@ async function arrive(run, ctx, p, d) {
     if (!(await run.sleep(900)) || !(await run.settle(1500))) return;
     if (!(await walkIn(run, ctx, d, b.win, b.side, true))) return;
     if (!(await walkIn(run, ctx, d, b.lose, 1 - b.side, false))) return;
-    set(d, { judge: J_SMILE });
+    const k2 = b.side ? "left" : "right", e2 = b.side ? "eggL" : "eggR", side2 = 1 - b.side, had = [d.data[k2], d.data[e2]];
+    set(d, { [k2]: player(b.lose, side2, MOUTH), [e2]: atTeeth(b.lose, side2) });
+    if (!(await run.sleep(450))) return;
+    nudge(run, d, e2, side2 ? 3 : -3);
+    note(run, d, sprites().high, side2 ? C + 54 : C - 54, 36, { up: 10, ms: 1300 });
+    if (!(await run.sleep(1200))) return;
+    set(d, { judge: J_SMILE, [k2]: had[0], [e2]: had[1] });
     for (const [k, delay] of [["left", 0], ["eggL", 0], ["right", 180], ["eggR", 180]]) hop(run, d, k, 4, delay);
-    await run.sleep(2600);
+    await run.sleep(1800);
   } finally {
     st.on = false;
   }
@@ -617,7 +648,7 @@ async function contest(run, ctx, p, d) {
 async function cupScene(run, ctx, p, d) {
   const st = { on: true }, c = TRUSTED, S = sprites();
   const champ = (pose) => player(HERO, 0, pose), kid = (pose) => ({ ...player(CHILD, 1, pose), x: PL.kidR + 4 });
-  const lifted = [PL.adultL + 12, 37], egg = { c, f: E_LIE, x: C - 9, y: TABLE_TOP - 4 };
+  const lifted = [PL.adultL + 12, p.porch ? 33 : 37], egg = { c, f: E_LIE, x: C - 9, y: TABLE_TOP - 4 }, half = { c, f: 1, x: C + 2, y: 11 };
   yard(d, { judge: J_SMILE, left: champ(UP), right: kid(UP), cupUp: lifted, plate: true, eggL: egg, eggR: { c: EGG_OF[CHILD], f: E_UPRIGHT, x: PL.kidR - 1, y: 29 } });
   ambient(run, ctx, d, st);
   henLife(run, d, st);
@@ -628,7 +659,6 @@ async function cupScene(run, ctx, p, d) {
       hop(run, d, "left", h);
       hop(run, d, "right", 7, 150);
       hop(run, d, "eggR", 7, 150);
-      if (!p.porch) note(run, d, S.high, C + 6, 60, { up: 10, ms: 900 });
       if (!(await run.sleep(900))) return;
     }
     // the cup goes down; the judge holds the table knife over the egg, then cuts
@@ -637,10 +667,10 @@ async function cupScene(run, ctx, p, d) {
     set(d, { judge: J_THROUGH, knife: [C - 11, 16] });
     if (!(await run.sleep(600))) return;
     // two halves on the plate, the knife put away
-    set(d, { eggL: null, judge: J_STAND, knife: null, halves: [{ c, x: C - 15, y: TABLE_TOP }, { c, x: C - 1, y: TABLE_TOP }] });
+    set(d, { eggL: null, judge: J_STAND, knife: null, halves: [{ c, x: C - 16, y: 11 }, half] });
     chips(run, d, C, 22, "#f2c443", 5);
     if (!(await run.sleep(1500))) return;
-    set(d, { left: champ(HOLD), halves: [{ c, x: PL.adultL + 22, y: 14 }, { c, x: C + 2, y: 20 }] });
+    set(d, { left: champ(HOLD), halves: [{ c, x: PL.adultL + 22, y: 14 }, half] });
     if (!(await run.sleep(900))) return;
     set(d, { judge: J_TASTE, left: champ(MOUTH), halves: [{ c, x: PL.adultL + 20, y: 21 }, { c, x: C + 4, y: 26 }] });
     if (!(await run.sleep(1500))) return;
@@ -694,6 +724,6 @@ defineSeason({
   },
   internals: {
     ART, TC_DYE, ADULT, WOMAN, BOY, GIRL, JUDGE, HEN, EGG_FRAMES, WHO, dressed, plan, sprites, yardParts, EMPTY, SCENES, PL, C, BOX_W, BOX_H, INSET, PORCH_UNDER, player, held, bouts, tried, EGG_OF, HERO, TRUSTED, CHILD,
-    HOLD, WARM, SHRUG, UP, MOUTH, SIT_MOUTH, J_STAND, J_LOOK, J_GALE, J_SMILE, J_KNIFE, J_THROUGH, J_TASTE, H_STAND, H_PECK, H_SLEEP, H_BATH, H_RUFFLE, E_LIE, E_BROKE, E_BOXED, E_STAND, E_HELD, E_SPLIT, E_UPRIGHT,
+    HOLD, WARM, SHRUG, UP, MOUTH, SIT_MOUTH, J_STAND, J_LOOK, J_GALE, J_SMILE, J_KNIFE, J_THROUGH, J_TASTE, H_STAND, H_PECK, H_SLEEP, H_BATH, H_RUFFLE, E_LIE, E_BROKE, E_BOXED, E_STAND, E_HELD, E_SPLIT, E_UPRIGHT, BOWL, GLOW, atTeeth,
   },
 });
