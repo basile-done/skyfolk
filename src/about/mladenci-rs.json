@@ -10,18 +10,20 @@
   ],
   "scenes": {
     "knead": "A lamp is on in one kitchen, and the young wife kneads the dough, lays a cloth over it and watches it rise. On Mladenci she gets up early to bake; the hour before dawn and the way she goes about it are the show's own.",
-    "rounds": "She cuts round buns from the risen dough and lays them on the tray, a row of eight at a time, five rows, forty in all, then takes them to the cooker. There are forty buns, the mladenčići, made from wheat flour. One recipe page says the rounds are cut with a drinking glass and pricked on top.",
+    "rounds": "She presses a glass into the rolled dough again and again, and the rounds go onto the tray, a row of eight at a time, five rows, forty in all; then she carries the tray to the cooker and puts it in the oven. There are forty buns, the mladenčići, made from wheat flour. One recipe page says the rounds are cut with a drinking glass and pricked on top.",
     "honey": "She brushes the baked buns with honey, row by row, until all forty shine; the honey is so that married life will be sweet. Then a boy and a girl come to the door and each is given a bun. The buns are offered to children and to everyone who comes to the house.",
-    "gifts": "The godmother and godfather arrive with wrapped presents, and the husband sets a vase and a pot on the shelf. Family, godparents and friends bring things for the new home on this day. The sheep and the chicken on the tray are buns in shapes, which one source mentions. Nothing with meat is served: the day falls in Lent.",
-    "shelf": "The tray is nearly empty. The wife and her husband set the pot and the vase on the shelf beside the plates, then stand and look at them. The presents help a young couple set up house; this evening moment is the show's own.",
-    "rest": "The lamp is lit, the presents stand on the shelf and only a few buns are left. The wife takes one across to her husband, and he eats it. A quiet end to the day, the show's own."
+    "gifts": "The godmother and godfather arrive with wrapped presents. The wife takes them in at the door, and her husband unwraps them and sets a vase and a pot on the shelf beside the plates. Family, godparents and friends bring things for the new home on this day. The sheep and the chicken on the tray are buns in shapes, which one source mentions. Nothing with meat is served: the day falls in Lent.",
+    "shelf": "The tray is nearly empty, and the vase and the pot stand on the shelf. The couple look at them together, and she turns the vase a little. The presents help a young couple set up house; this evening moment is the show's own.",
+    "rest": "The lamp is lit, the presents stand on the shelf and only three buns are left. The wife takes one across to her husband, and he eats it. A quiet end to the day, the show's own."
   },
   "weather": {
-    "clear": "In the morning a child at the door eats its bun, face turned to the March sun.",
-    "partly": "In the morning a child at the door eats its bun, face turned to the March sun.",
+    "clear": "In the morning each child at the door eats some of its bun, then lifts its face to the March sun.",
+    "partly": "In the morning each child at the door lifts its face to the March sun, bun in hand; when it is windy, the wife holds the door open against the wind instead.",
     "rain": "In rain the callers come under umbrellas and shake off the drops on the step.",
-    "storm": "In a storm the callers shake off on the step and the wife holds the door.",
+    "storm": "In a storm the callers hurry in under umbrellas and shake off on the step, and the wife holds the door.",
     "snow": "In snow the callers brush the snow off on the step.",
+    "fog": "In fog a light shines in the doorway.",
+    "exceptional": "In wild weather the callers hurry to the door.",
     "freezing": "When it is freezing the callers stamp their feet on the step and their breath shows."
   },
   "sources": [
