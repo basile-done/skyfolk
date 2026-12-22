@@ -14,15 +14,18 @@
 // keep their places wherever on a card it stands; without a card that can hold
 // it the same group stands at the bottom of the screen.
 // Weather (the show's own): hoods in rain and storms (the caller takes an
-// umbrella), branches and lanterns sway in wind, wider halos in fog, snow on
-// heads and branches, scarves in the cold, sweat in the heat. Every lantern is
-// a steady glow: it is lit or not, and nothing flickers.
+// umbrella at dusk), in wind the ring holds tighter (smaller, lower steps) and
+// the lanterns swing, wider halos in fog, snow on heads and branches, scarves
+// in the cold, sweat in the heat. Every lantern is a steady glow: it is lit or
+// not, and nothing flickers. Without a card the group stays at the bottom of
+// the screen from one sequence to the next and fades out with the window.
 
 // ---- art
 const LF_PAL = { ...PAL, E: "#2f6b34", p: "#b068c8", O: "#ff9a2e", t: "#1f9a96", m: "#e0a81f", c: "#e2c48f", z: "#a8988a", q: "#4a78c4" };
 
-// The pyramid: a narrow pointed frame, two poles crossing at the top, dressed
-// with green branches and late flowers. 24 px wide.
+// The pyramid: a narrow pointed wooden frame, two poles crossing at the top
+// and running down its sides, dressed in tiers of green branches and late
+// flowers with the frame showing between them. 24 px wide.
 function pyramidRows(h) {
   const rows = [];
   for (let y = 0; y < h; y++) {
@@ -30,11 +33,11 @@ function pyramidRows(h) {
     if (y < 3) { r[11 - (2 - y)] = "l"; r[12 + (2 - y)] = "l"; if (y === 2) r[11] = r[12] = "b"; }
     else {
       const half = Math.min(12, 1 + Math.floor(((y - 3) * 11) / (h - 4)) + (y % 4 === 2 ? 1 : 0));
+      const gap = y > 6 && y < h - 3 && (y - 3) % 8 === 7;
       for (let x = 12 - half; x < 12 + half; x++) {
         const n = (x * 7 + y * 13) % 29;
-        r[x] = x === 12 - half || x === 11 + half ? "E" : n === 3 ? "y" : n === 17 ? "p" : (x + 2 * y) % 5 < 2 ? "E" : "e";
+        r[x] = x === 12 - half || x === 11 + half ? "b" : gap ? (x === 11 || x === 12 ? "b" : ".") : n === 3 ? "y" : n === 17 ? "p" : n === 9 || n === 24 ? "m" : (x + 2 * y) % 5 < 2 ? "E" : "e";
       }
-      if (y >= h - 2) { r[12 - half] = "b"; r[11 + half] = "b"; }
     }
     rows.push(r.join(""));
   }
@@ -83,24 +86,31 @@ const KID_PALS = [{ ...LF_PAL, Q: LF_PAL.r }, { ...LF_PAL, Q: LF_PAL.t }, { ...L
 // The farmer, 14 × 22, facing right: a dark flat cap, a red neckerchief, a
 // broad blue smock, pale wooden clogs with turned-up toes, a tall wicker
 // basket of apples on his back. Frames: 0 standing, 1–2 walking, 3 beckoning,
-// 4 reaching up, 5 standing without the basket.
+// 4 reaching up, 5 standing without the basket, 6 reaching up without it.
 const F_TOP = [
   "..............", ".rr.r.........", "rrrrrr........", "bbbbbb.kkkk...", "lblblb.kkkkkk.", "blblbl.ssss...", "lblblb.ssks...", "blblbl.ssss...",
 ];
 const F_MID = ["lblblbqrrrq...", "blblblqqrrqq..", "lblblqqqqqqq..", "blblbqqqqqqqq.", ".bbbbqqqqqqsq.", "....qqqqqqqss.", "....qqqqqqq...", "....qqqqqqq..."];
 const F_LEGS = {
-  stand: [".....kk.kk....", ".....kk.kk....", ".....kk.kk....", "..........c...", ".....cc.ccc...", "....ccc.cccc.."].filter((r) => r !== "..........c..."),
+  stand: [".....kk.kk....", ".....kk.kk....", ".....kk.kk....", ".....cc.ccc...", "....ccc.cccc.."],
   walk: [".....kk.kk....", "....kk...kk...", "...kk.....kk..", "...cc.....ccc.", "..ccc.....cccc"],
 };
 const farmer = (mid, legs, top = F_TOP) => [...top, ...mid, ...F_LEGS[legs], ".............."];
-const F_BARE = F_TOP.map((r, i) => (i < 3 ? ".............." : "......." + r.slice(7)));
+// Without the basket: its columns (0-5 of the head and body rows) cleared.
+const bare = (rows) => rows.map((r) => "......" + r.slice(6));
+const reachTop = fr(F_TOP, { 3: "bbbbbb.kkkk.s.", 4: "lblblb.kkkkkkq", 5: "blblbl.ssss.q.", 6: "lblblb.ssks.q.", 7: "blblbl.ssssqq." });
+const reachMid = fr(F_MID, { 0: "lblblbqrrrqqq.", 1: "blblblqqrrqq..", 4: ".bbbbqqqqqq...", 5: "....qqqqqqq..." });
+const bareMid = (mid) => mid.map((r, i) => (i < 2 ? "......" + r.slice(6) : "....." + r.slice(5)));
 const FARMER = [
   farmer(F_MID, "stand"), farmer(F_MID, "walk"), farmer(F_MID, "stand"),
   farmer(fr(F_MID, { 0: "lblblbqrrrq..s", 1: "blblblqqrrqqqq", 2: "lblblqqqqqqqq.", 4: ".bbbbqqqqqq...", 5: "....qqqqqqq..." }), "stand"),
-  farmer(fr(F_MID, { 0: "lblblbqrrrqqq.", 1: "blblblqqrrqq..", 4: ".bbbbqqqqqq...", 5: "....qqqqqqq..." }), "stand", fr(F_TOP, { 3: "bbbbbb.kkkk.s.", 4: "lblblb.kkkkkkq", 5: "blblbl.ssss.q.", 6: "lblblb.ssks.q.", 7: "blblbl.ssssqq." })),
-  farmer(F_MID.map((r) => "....." + r.slice(5)), "stand", F_BARE),
+  farmer(reachMid, "stand", reachTop),
+  farmer(bareMid(F_MID), "stand", bare(F_TOP)),
+  farmer(bareMid(reachMid), "stand", bare(reachTop)),
 ];
-const F_FR = { stand: 0, walk: 1, beckon: 3, reach: 4, bare: 5 };
+// reach: up to the pyramid with the basket on his back; reachBare: the same
+// while the basket stands on the ground beside him.
+const F_FR = { stand: 0, walk: 1, beckon: 3, reach: 4, bare: 5, reachBare: 6 };
 const BASKET = [".rr.r.", "rrrrrr", "bbbbbb", "lblblb", "blblbl", "lblblb", "blblbl", ".bbbb."];
 const APPLE = ["..e.", ".rr.", "rnrr", "rrrr", ".rr."];
 const NOTE = ["...kk", "...k.k", "...k..", ".kkk..", "kkkk..", ".kk..."].map((r) => r.padEnd(6, "."));
@@ -158,7 +168,7 @@ function sceneOf(ctx) {
 // st: what the date has seen (hung: the last two lanterns are up).
 function plan(ctx, st = {}) {
   const scene = sceneOf(ctx) || "evening", look = LOOKS.of(ctx), f = ctx.family, wind = windOf(ctx);
-  const storm = f === "storm", quick = look.hurry;
+  const storm = f === "storm", quick = look.hurry, tight = wind >= 2;
   return {
     scene,
     kids: scene !== "small",
@@ -168,7 +178,9 @@ function plan(ctx, st = {}) {
     snow: look.acc === "snow",
     scarves: ctx.band === "cold" || ctx.band === "freezing",
     stepMs: quick ? 420 : ctx.band === "hot" ? 800 : 620,
-    stepPx: storm ? 2 : 4,
+    // in wind (and storms) the ring holds tighter: smaller, lower steps
+    stepPx: tight ? 2 : 4,
+    hop: tight ? 1 : 3,
     stamp: ctx.band === "freezing",
     splash: f === "rain" || storm,
     sway: wind >= 2 ? wind : 0,
@@ -182,6 +194,7 @@ function plan(ctx, st = {}) {
 // ---- where everything stands (px in the group's box)
 const KW = 26, FW = 32, PW = 52, EDGE = 4, LANE = 40;
 const KID_H = 36, FARMER_H = 48;
+const STAGE_FADE = 2000; // the group without a card comes and goes over 2 s
 // The three sizes: children on each side of the pyramid.
 const TIERS = [3, 2, 1];
 const widthOf = (n) => 2 * (n * KW + LANE + EDGE) + PW;
@@ -203,7 +216,7 @@ const LAST = [1, 2]; // the two lanterns hung at dusk
 function fresh(n, h, p, lane = 1) {
   const L = layout(n);
   return {
-    n, h, p, lane, lit: p.lit, apples: false, basket: false, farmerFrame: F_FR.stand, face: -lane,
+    n, h, p, lane, lit: p.lit, held: {}, basket: false, farmerFrame: F_FR.stand, face: -lane,
     x: { farmer: L.farmerX(lane), ...Object.fromEntries(L.kids.map((k, j) => [`k${j}`, k.x])) },
     frame: {}, faces: {}, arms: [true, true],
   };
@@ -215,7 +228,8 @@ function html(S, data) {
   let out = "";
   // the joined hands running on behind the pyramid's foot
   if (p.kids) for (const [j, side] of [-1, 1].entries()) {
-    out += `<div data-lf="arm" data-i="${j}" style="position:absolute;left:${side < 0 ? C - PW / 2 - LANE : C + 12}px;top:${h - KID_H + 14}px;width:${LANE + PW / 2 - 12}px;height:0;border-top:2px dashed ${PAL.a};opacity:.75;visibility:${data.arms[j] ? "" : "hidden"}"></div>`;
+    // a step longer at the hand's end, so it reaches under the hand at every step
+    out += `<div data-lf="arm" data-i="${j}" style="position:absolute;left:${side < 0 ? C - PW / 2 - LANE - 4 : C + 12}px;top:${h - KID_H + 14}px;width:${LANE + PW / 2 - 12 + 4}px;height:0;border-top:2px dashed ${PAL.a};opacity:.75;visibility:${data.arms[j] ? "" : "hidden"}"></div>`;
   }
   out += `<div data-lf="pyramid" style="position:absolute;left:${C - pyr.w / 2}px;top:${h - pyr.h + 2}px;width:${pyr.w}px;height:${pyr.h}px;transform-origin:50% 100%;z-index:2">`
     + frameHtml(pyr, 0, 0, 0) + (p.snow ? frameHtml(snow, 0, 0, 0, { attrs: 'data-look="snow"' }) : "") + "</div>";
@@ -233,8 +247,10 @@ function html(S, data) {
   if (p.kids) L.kids.forEach((k, j) => {
     const key = `k${j}`, sp = S[`child${j % 3}`];
     const over = [p.hoods && ["hood", S.childHood], p.snow && ["snow", S.childSnow], p.scarves && ["scarf", S.childScarf]].filter(Boolean);
-    const apple = `<div data-lf="apple" style="position:absolute;left:${data.faces[key] < 0 ? 0 : 18}px;top:-2px;width:${S.apple.w}px;height:${S.apple.h}px;opacity:${data.apples ? 1 : 0}">${frameHtml(S.apple, 0, 0, 0)}</div>`;
-    out += figure(key, sp, data.x[key], h - KID_H + 2, data.frame[key] != null ? data.frame[key] : data.apples ? CHILD_FR.apple : CHILD_FR.stand, data.faces[key] || 1, over, "kid", apple);
+    const f = data.frame[key] != null ? data.frame[key] : CHILD_FR.stand;
+    // the apple is held up only in the apple frame
+    const apple = `<div data-lf="apple" style="position:absolute;left:${data.faces[key] < 0 ? 0 : 18}px;top:-2px;width:${S.apple.w}px;height:${S.apple.h}px;opacity:${data.held[key] && f === CHILD_FR.apple ? 1 : 0}">${frameHtml(S.apple, 0, 0, 0)}</div>`;
+    out += figure(key, sp, data.x[key], h - KID_H + 2, f, data.faces[key] || 1, over, "kid", apple);
   });
   if (p.farmer) {
     const over = [p.hoods && ["hood", S.farmerHood], p.snow && ["snow", S.farmerSnow]].filter(Boolean);
@@ -284,18 +300,37 @@ function sway_(run, root, p) {
   root.querySelectorAll('[data-lf="lantern"]').forEach((el, i) => run.fx(el, [{ transform: "rotate(-3deg)" }, { transform: "rotate(3deg)" }], { duration: s.ms, iterations: Infinity, direction: "alternate", delay: -i * 170, easing: "ease-in-out" }));
 }
 // The same group without a card: fixed at the bottom middle of the screen.
+// It is made once a window and kept from one sequence to the next (as the
+// decoration is), and fades out over 2 s when the window ends or a card for
+// the group turns up.
 function stageGroup(run, S, p) {
-  const n = TIERS.find((k) => widthOf(k) + 16 <= innerWidth) || 1, data = fresh(n, TALL, p);
-  const el = run.actor(S.pyramid, "ring-stage");
+  const n = TIERS.find((k) => widthOf(k) + 16 <= innerWidth) || 1, was = run.lfStage;
+  if (was && was.el.isConnected && was.data.n === n) return was;
+  if (was) stageGone(run, was);
+  const data = fresh(n, TALL, p), el = run.actor(S.pyramid, "ring-stage");
   el.dataset.sfFixed = "";
   el.style.width = `${widthOf(n)}px`;
   el.style.height = `${TALL}px`;
-  const x = Math.round((innerWidth - widthOf(n)) / 2), y = innerHeight - TALL - 2;
-  el.style.transform = `translate(${x}px,${y}px)`;
-  el.fl.innerHTML = html(S, data);
-  sway_(run, el, p);
-  run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 });
-  return { data, el, root: () => el, origin: () => ({ x, y, card: null }), redraw: () => { el.fl.innerHTML = html(S, data); sway_(run, el, p); } };
+  const at = () => ({ x: Math.round((innerWidth - widthOf(n)) / 2), y: innerHeight - TALL - 2 });
+  const place = () => { const { x, y } = at(); el.style.transform = `translate(${x}px,${y}px)`; };
+  const G = {
+    data, el, root: () => el, origin: () => ({ ...at(), card: null }),
+    redraw: () => { place(); el.fl.innerHTML = html(S, data); sway_(run, el, data.p); },
+  };
+  G.redraw();
+  run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: STAGE_FADE, easing: "ease-out" });
+  run.atEnd(() => stageGone(run, G));
+  return (run.lfStage = G);
+}
+function stageGone(run, G) {
+  if (run.lfStage === G) run.lfStage = null;
+  const el = G.el;
+  if (!el.isConnected || el.dataset.lfGone) return Promise.resolve(true);
+  el.dataset.lfGone = "1";
+  const o = +getComputedStyle(el).opacity;
+  el.getAnimations().forEach((a) => a.cancel());
+  el.style.opacity = String(o);
+  return run.fx(el, [{ opacity: o }, { opacity: 0 }], { duration: STAGE_FADE, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
 // One handle on the group wherever it stands: its data, its element now, its
 // place now.
@@ -314,6 +349,8 @@ function pose(G, key, f, face) {
   const fc = el.querySelector(".face");
   if (face) fc.style.transform = `scaleX(${face < 0 ? -1 : 1})`;
   for (const box of fc.children) box.querySelector("img").style.transform = `translateX(${-f * box.offsetWidth}px)`;
+  const apple = key === "farmer" ? null : el.querySelector('[data-lf="apple"]');
+  if (apple) Object.assign(apple.style, { left: `${(G.data.faces[key] || 1) < 0 ? 0 : 18}px`, opacity: G.data.held[key] && f === CHILD_FR.apple ? "1" : "0" });
 }
 // Figure key to x in ms, walking (frames cycle) or in one hop.
 async function go(run, G, key, x, ms, o = {}) {
@@ -340,7 +377,7 @@ async function ringSteps(run, G, p, steps) {
     const k = seq[s % 4], d = seq[s % 4] - seq[(s + 3) % 4] < 0 ? -1 : 1;
     kids.forEach((c) => pose(G, c.key, s % 2 ? CHILD_FR.hop : CHILD_FR.step, d));
     if (p.splash && s % 2 === 0) { const b = G.origin(); if (b) for (const c of kids) puff(run, b.x + G.data.x[c.key] + KW / 2, b.y + G.data.h - 2, { n: 2, spread: 8, colour: "#bcd8f5", fixed: !G.d }); }
-    const hop = p.stamp && s === 2 ? 7 : 3;
+    const hop = p.stamp && s === 2 ? 7 : p.hop;
     const moves = kids.map((c) => go(run, G, c.key, c.x + k * p.stepPx, p.stepMs, { hop }));
     if ((await Promise.all(moves)).includes(false)) return false;
   }
@@ -383,16 +420,16 @@ async function hangLanterns(run, S, G, D) {
   if ((await Promise.all(inner.map((c) => go(run, G, c.key, near(c), 900, { walk: CHILD_FR.step })))).includes(false)) return false;
   inner.forEach((c) => pose(G, c.key, CHILD_FR.up, -c.side));
   // each lantern goes from the child's hands to its own place, lit all the way
-  const lamp = S.lantern, moving = [];
+  const lamp = S.lantern;
   for (const [j, c] of inner.entries()) {
     const i = LAST[c.side < 0 ? 0 : 1], [dx, up] = HANG[tall ? "tall" : "low"][i];
-    const to = { x: C + dx - lamp.w / 2, y: G.data.h - up - lamp.h / 2 }, from = { x: near(c) + KW / 2 - lamp.w / 2 - c.side * 6, y: G.data.h - KID_H - 8 };
+    // aimed where html() draws it, in among the branches in a storm
+    const to = { x: C + dx * (G.data.p.tuck ? 0.7 : 1) - lamp.w / 2, y: G.data.h - up - lamp.h / 2 }, from = { x: near(c) + KW / 2 - lamp.w / 2 - c.side * 6, y: G.data.h - KID_H - 8 };
     const root = q(G, '[data-lf="group"]');
     if (!root) continue;
     root.insertAdjacentHTML("beforeend", `<div data-lf="carried" data-lit="1" style="position:absolute;left:0;top:0;width:${lamp.w}px;height:${lamp.h}px;z-index:6;transform:translate(${Math.round(from.x)}px,${Math.round(from.y)}px)">${steadyGlowHtml(G.data.p.halo, lamp.w / 2, lamp.h / 2, { opacity: 0.85 })}${frameHtml(lamp, (i % 3) + (G.data.p.caps ? 4 : 0), 0, 0)}</div>`);
     const el = root.lastElementChild;
     run.fx(el, [{ transform: `translate(${Math.round(from.x)}px,${Math.round(from.y)}px)` }, { transform: `translate(${Math.round(from.x)}px,${Math.round(from.y)}px)`, offset: 0.45 }, { transform: `translate(${Math.round(to.x)}px,${Math.round(to.y)}px)` }], { duration: 1600, delay: j * 200, fill: "forwards", easing: "ease-in-out" });
-    moving.push(el);
   }
   if (!(await run.sleep(2000))) return false;
   G.data.lit = 6;
@@ -436,37 +473,58 @@ async function beckon(run, G, p) {
   joinArms(G, true);
   return true;
 }
-// The basket set down, an apple to every child.
-async function apples(run, S, G) {
+// The basket comes off his back down to the ground beside him, and back up:
+// one basket all the way (on his back it stands BASKET_UP px higher).
+const BASKET_UP = 26;
+function basketDown(run, G) {
   G.data.basket = true;
   G.data.farmerFrame = F_FR.bare;
   G.redraw();
-  if (!(await run.sleep(700))) return false;
-  pose(G, "farmer", F_FR.reach);
-  const root = q(G, '[data-lf="group"]'), from = { x: G.data.x.farmer + (G.data.face > 0 ? 0 : FW - 16), y: G.data.h - 20 };
-  if (root) kidKeys(G).forEach((c, j) => {
-    const to = { x: G.data.x[c.key] + 18, y: G.data.h - KID_H };
-    const el = frameEl(S.apple, 0, 0, 0, { attrs: 'data-lf="toss"' });
-    root.appendChild(el);
-    el.style.zIndex = "6";
-    run.fx(el, arcFrames(from, to, 18, (x, y) => ({ transform: `translate(${Math.round(x)}px,${Math.round(y)}px)` }), 8), { duration: 700, delay: j * 220, fill: "both" }).finished.then(() => el.remove(), () => el.remove());
-  });
-  if (!(await run.sleep(800 + 220 * 2 * G.data.n))) return false;
-  G.data.apples = true;
-  for (const c of kidKeys(G)) pose(G, c.key, CHILD_FR.apple, 1);
-  if (G.root()) G.root().querySelectorAll('[data-lf="apple"]').forEach((a) => { a.style.opacity = "1"; });
-  if (!(await run.sleep(2800))) return false;
+  const b = q(G, '[data-lf="basket"]');
+  if (b) run.fx(b, [{ transform: `translateY(${-BASKET_UP}px)` }, { transform: "translateY(0px)" }], { duration: 500, easing: "ease-in", fill: "backwards" });
+}
+async function basketUp(run, G) {
+  const b = q(G, '[data-lf="basket"]');
+  if (b) run.fx(b, [{ transform: "translateY(0px)" }, { transform: `translateY(${-BASKET_UP}px)` }], { duration: 500, easing: "ease-out", fill: "forwards" });
+  if (!(await run.sleep(500))) return false;
   G.data.basket = false;
   G.data.farmerFrame = F_FR.stand;
   G.redraw();
+  return true;
+}
+// The basket set down, an apple to every child: each child holds its apple
+// up in the frame its own toss lands, where the toss ends.
+async function apples(run, S, G) {
+  basketDown(run, G);
+  if (!(await run.sleep(700))) return false;
+  pose(G, "farmer", F_FR.reachBare);
+  const root = q(G, '[data-lf="group"]'), from = { x: G.data.x.farmer + (G.data.face > 0 ? 0 : FW - 16), y: G.data.h - 20 };
+  kidKeys(G).forEach((c, j) => {
+    const to = { x: G.data.x[c.key] + 18, y: G.data.h - KID_H };
+    const caught = () => { G.data.held[c.key] = true; pose(G, c.key, CHILD_FR.apple, 1); };
+    if (!root) return void run.later(700 + j * 220, caught);
+    const el = frameEl(S.apple, 0, 0, 0, { attrs: 'data-lf="toss"' });
+    root.appendChild(el);
+    el.style.zIndex = "6";
+    run.fx(el, arcFrames(from, to, 18, (x, y) => ({ transform: `translate(${Math.round(x)}px,${Math.round(y)}px)` }), 8), { duration: 700, delay: j * 220, fill: "both" })
+      .finished.then(() => { caught(); el.remove(); }, () => el.remove());
+  });
+  if (!(await run.sleep(800 + 220 * 2 * G.data.n))) return false;
+  if (!(await run.sleep(2000))) return false;
+  if (!(await pocket(run, G))) return false;
+  if (!(await run.sleep(400))) return false;
+  if (!(await basketUp(run, G))) return false;
   return run.sleep(600);
 }
-// The apples of the last song go into the pockets.
-function pocket(G) {
-  if (!G.data.apples) return;
-  G.data.apples = false;
-  G.data.frame = {};
-  G.redraw();
+// The apples go into the pockets: they fade, then the children stand.
+async function pocket(run, G) {
+  const keys = Object.keys(G.data.held);
+  if (!keys.length) return true;
+  const r = G.root(), els = r ? [...r.querySelectorAll('[data-lf="apple"]')].filter((a) => a.style.opacity === "1") : [];
+  const ok = await Promise.all(els.map((a) => run.fx(a, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).finished.then(() => true, () => false)));
+  G.data.held = {};
+  for (const k of keys) pose(G, k, CHILD_FR.stand);
+  return !ok.includes(false) && !run.dead;
 }
 
 // ---- the child who calls the others out
@@ -521,21 +579,19 @@ async function play(run, ctx) {
   run.lfPass = (run.lfPass || 0) + 1;
   const side = run.lfPass % 2 ? 1 : -1;
   const d = groupOn(run, S, p);
+  if (d && run.lfStage) stageGone(run, run.lfStage);
   const G = d ? handle(run, d) : stageGroup(run, S, p);
-  try {
-    // the hour and the weather move on; what has been seen stays
-    const lane = G.data.lane, was = G.data.p;
-    if (was.scene !== p.scene) Object.assign(G.data, fresh(G.data.n, G.data.h, p, lane), { card: G.data.card });
-    else { pocket(G); G.data.p = p; G.data.lit = Math.max(G.data.lit, p.lit); }
-    G.redraw();
-    if (!(await run.sleep(600))) return;
-    breathe(run, G, ctx);
-    if (p.scene === "small") await night(run, G);
-    else if (p.scene === "dusk") await dusk(run, S, ctx, G, D, side);
-    else await evening(run, S, ctx, G);
-  } finally {
-    if (!d) G.el.remove();
-  }
+  // the hour and the weather move on; what has been seen stays
+  const lane = G.data.lane, was = G.data.p;
+  if (!(await pocket(run, G))) return;
+  if (was.scene !== p.scene) Object.assign(G.data, fresh(G.data.n, G.data.h, p, lane), { card: G.data.card });
+  else { G.data.p = p; G.data.lit = Math.max(G.data.lit, p.lit); }
+  G.redraw();
+  if (!(await run.sleep(600))) return;
+  breathe(run, G, ctx);
+  if (p.scene === "small") await night(run, G);
+  else if (p.scene === "dusk") await dusk(run, S, ctx, G, D, side);
+  else await evening(run, S, ctx, G);
 }
 async function dusk(run, S, ctx, G, D, side) {
   const p = G.data.p, legs = callLegs(run, G, side);
@@ -569,15 +625,11 @@ async function night(run, G) {
   const pyr = q(G, '[data-lf="pyramid"]');
   if (pyr) run.fx(pyr, [{ transform: "rotate(0deg)" }, { transform: "rotate(1.5deg)" }, { transform: "rotate(-1deg)" }, { transform: "rotate(0deg)" }], { duration: 1200, delay: 500 });
   if (!(await run.sleep(2200))) return;
-  G.data.basket = true;
-  G.data.farmerFrame = F_FR.bare;
-  G.redraw();
+  basketDown(run, G);
   if (!(await run.sleep(2400))) return;
-  pose(G, "farmer", F_FR.reach);
+  pose(G, "farmer", F_FR.reachBare);
   if (!(await run.sleep(2000))) return;
-  G.data.basket = false;
-  G.data.farmerFrame = F_FR.stand;
-  G.redraw();
+  if (!(await basketUp(run, G))) return;
   if (!(await run.sleep(1500))) return;
   await crossOver(run, G, 2600);
 }

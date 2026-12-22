@@ -1,6 +1,7 @@
 // Lambertusfest on the mock dashboard: the ring round the lantern pyramid at
 // dusk and in the evening, the farmer alone in the small hours, the group
-// without cards, and no child on another at three card sizes.
+// without cards (kept from one sequence to the next), and no child on another
+// at three card sizes.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -51,12 +52,32 @@ describe("Lambertusfest", () => {
     assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-actor="caller"]').length), 0);
   }, { mode: "window", cfg: SMALL, timeout: 60000 });
 
-  h.test("no cards: the same group stands at the bottom of the screen", async (p) => {
+  h.test("no cards: the same group stands at the bottom of the screen and stays there from one sequence to the next", async (p) => {
     await install(p);
     await until(p, () => __all('[data-lf="kid"]').length >= 2, null, 20000);
     const r = await p.evaluate(() => { const b = __group().getBoundingClientRect(); return { bottom: b.bottom, h: innerHeight, left: b.left, right: b.right, w: innerWidth }; });
     assert.ok(Math.abs(r.bottom - r.h) <= 6 && r.left >= 0 && r.right <= r.w, JSON.stringify(r));
-  }, { mode: "window", cfg: DUSK, query: { tiles: 0 }, timeout: 60000 });
+    await until(p, () => +getComputedStyle(__group().closest("[data-sf-actor]")).opacity > 0.99, null, 10000);
+    // the caller comes once a sequence: watch every frame until the second
+    // one comes, and the group must never leave or fade meanwhile
+    const k = await p.evaluate(() => new Promise((res) => {
+      const stage = __group().closest("[data-sf-actor]"), end = performance.now() + 80000;
+      let gone = 0, faded = 0, calls = 0, was = !!document.querySelector('[data-sf-actor="caller"]');
+      const tick = () => {
+        const g = __group();
+        if (!g || g.closest("[data-sf-actor]") !== stage || !stage.isConnected) gone++;
+        else if (+getComputedStyle(stage).opacity < 0.99) faded++;
+        const c = !!document.querySelector('[data-sf-actor="caller"]');
+        if (c && !was) calls++;
+        was = c;
+        if (calls >= 2 || performance.now() > end) res({ gone, faded, calls });
+        else requestAnimationFrame(tick);
+      };
+      tick();
+    }));
+    assert.ok(k.calls >= 2, `two sequences: ${JSON.stringify(k)}`);
+    assert.deepEqual([k.gone, k.faded], [0, 0], JSON.stringify(k));
+  }, { mode: "window", cfg: DUSK, query: { tiles: 0 }, timeout: 120000 });
 
   for (const [n, name, viewport, query] of [[3, "a phone's card", { width: 390, height: 844 }, { cols: 1 }], [2, "a narrower card", { width: 1280, height: 800 }, { cols: 2 }], [1, "the smallest size", { width: 220, height: 700 }, { tiles: 0 }]]) {
     h.test(`${name}, ${n} a side: no child's box on a neighbour's at any step`, async (p) => {

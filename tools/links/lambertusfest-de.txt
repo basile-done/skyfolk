@@ -3,9 +3,10 @@ Dusk, later: all six lanterns lit, the ring stepping | lambertusfest-de:day,part
 Evening: the farmer beckons, a child follows, apples for everyone | lambertusfest-de:day,clear-night,night,rising:0,12
 Small hours: the unlit pyramid and the farmer alone | lambertusfest-de:day,clear-night,night,rising,9
 Rain: hoods, capped lanterns, an umbrella for the caller | lambertusfest-de:day,rainy,dusk,rising:0,13
-Storm: quicker small steps, the lanterns in among the branches | lambertusfest-de:day,lightning-rainy,night,rising:0,14
-Windy evening: branches and lanterns sway | lambertusfest-de:day,windy,night,rising:0,12
+Storm: the ring holds tighter (quicker, small low steps), the lanterns in among the branches and swinging | lambertusfest-de:day,lightning-rainy,night,rising:0,14
+Windy evening: the ring holds tighter (small low steps), the lanterns swing | lambertusfest-de:day,windy,night,rising:0,12
 Fog at dusk: wide soft halos | lambertusfest-de:day,fog,dusk,rising:0,8
-Snow: white on branches, hoods and caps | lambertusfest-de:day,snowy,night,rising:0,-2
+Snow: white on the branches, the children's heads and the farmer's cap | lambertusfest-de:day,snowy,night,rising:0,-2
 Freezing dusk: scarves and breath | lambertusfest-de:day,sunny,dusk,rising:0,-8
 Hot evening: slower steps | lambertusfest-de:day,sunny,night,rising:0,34
+Dusk, no cards (mock tiles=0; the browser test "no cards" plays it): the same group on the bottom edge, kept from one sequence to the next | lambertusfest-de:day,sunny,dusk,rising:0,18

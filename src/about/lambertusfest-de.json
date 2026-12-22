@@ -14,16 +14,16 @@
     "small": "A scene of the show's own for the hours after midnight: the dressed pyramid stands unlit and the farmer, alone, sees that all is in order, setting his basket down for a moment."
   },
   "weather": {
-    "rain": "Hoods go up, the lanterns wear little caps and the child who calls takes an umbrella.",
-    "storm": "Hoods go up, the steps grow quicker and smaller, and the lanterns move in among the branches.",
-    "snow": "Snow settles on the branches, the hoods and the caps.",
+    "rain": "Hoods go up, the lanterns wear little caps and at dusk the child who calls takes an umbrella.",
+    "storm": "Hoods go up, the ring holds tighter with quicker, smaller and lower steps, and the lanterns swing in among the branches.",
+    "snow": "Snow settles on the branches, on the children's heads and on the farmer's cap.",
     "fog": "The lanterns' halos grow wide and soft.",
     "freezing": "Scarves come out and breath shows in the cold.",
     "cold": "The children wear scarves.",
     "hot": "The dancers slow down and sweat a little."
   },
   "sources": [
-    { "publisher": "U.S. Army Garrison Benelux", "title": "Bits of the Benelux: Münsterland keeps historic traditions alive with Lambertusfest", "url": "https://www.army.mil/article/269716/bits_of_the_benelux_munsterland_keeps_historic_traditions_alive_with_lambertusfest" },
+    { "publisher": "U.S. Army Garrison Benelux", "title": "Bits of the Benelux: Münsterland keeps historic traditions alive with Lambertusfest (7 September 2023)", "url": "https://www.army.mil/article/269716/bits_of_the_benelux_munsterland_keeps_historic_traditions_alive_with_lambertusfest" },
     { "publisher": "Wikipedia (German)", "title": "Lambert von Lüttich (section Brauchtum)", "url": "https://de.wikipedia.org/wiki/Lambert_von_L%C3%BCttich" }
   ]
 }

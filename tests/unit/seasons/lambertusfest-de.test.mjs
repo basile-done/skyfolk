@@ -52,6 +52,10 @@ describe("the scenes", () => {
     assert.equal(at("snow").snow, true);
     assert.equal(at("clear", { band: "freezing" }).scarves, true);
     assert.ok(at("clear", { band: "hot" }).stepMs > at("clear").stepMs);
+    // in wind the ring holds tighter: smaller and lower steps
+    const windy = at("partly", { condition: "windy" });
+    assert.ok(windy.stepPx < at("clear").stepPx && windy.hop < at("clear").hop, "windy");
+    assert.ok(at("storm").hop < at("clear").hop, "storm");
     for (const family of ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"]) assert.equal(at(family).kids, true, family);
   });
 });
@@ -92,6 +96,11 @@ describe("the sprites", () => {
     assert.ok(Math.max(...Object.values(I.CHILD_FR)) < I.CHILD.length);
     assert.ok(Math.max(...Object.values(I.F_FR)) < I.FARMER.length);
     assert.ok(I.RUNNER.length >= 7);
+  });
+  test("one basket: the farmer's frames for while it stands on the ground have none on his back", () => {
+    const wicker = (f) => f.some((r) => r.includes("l"));
+    assert.ok(wicker(I.FARMER[I.F_FR.reach]) && wicker(I.FARMER[I.F_FR.stand]), "on his back");
+    for (const k of ["bare", "reachBare"]) assert.ok(!wicker(I.FARMER[I.F_FR[k]]), k);
   });
   test("a child is shorter than either pyramid", () => {
     assert.ok(I.CHILD[0].length < I.PYRAMID_S.length && I.PYRAMID_S.length < I.PYRAMID.length);
