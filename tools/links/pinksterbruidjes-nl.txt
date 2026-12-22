@@ -1,16 +1,19 @@
 Friday afternoon: bare arches and the hoop wait | pinksterbruidjes-nl:lead:0,sunny,afternoon,mild,17
 Friday evening: conifer wound round the arches indoors | pinksterbruidjes-nl:lead:0,clear-night,night,mild,13
 Saturday morning: the rehearsal in the hall | pinksterbruidjes-nl:lead:1,sunny,morning,mild,17
-Saturday afternoon: arches and dresses ready | pinksterbruidjes-nl:lead:1,sunny,afternoon,mild,19
+Saturday afternoon: the arch and the dresses ready in the hall | pinksterbruidjes-nl:lead:1,sunny,afternoon,mild,19
 Whit Sunday dawn: flowers and eggs go on | pinksterbruidjes-nl:day,sunny,dawn,cool,10
-Whit Sunday morning: the ring, the Rosa under the arch, the door | pinksterbruidjes-nl:day,sunny,morning,mild,17
+Whit Sunday morning: the Rosa comes under her arch, the ring, the door | pinksterbruidjes-nl:day,sunny,morning,mild,17
 Whit Sunday afternoon: the row, then the great ring under the crown | pinksterbruidjes-nl:day,sunny,afternoon,mild,19
 Whit Sunday dusk: the crown over the empty square | pinksterbruidjes-nl:day,sunny,dusk,mild,15
 Whit Sunday night: the crown | pinksterbruidjes-nl:day,clear-night,night,cool,11
-Rain: ponchos, the ring under a roof | pinksterbruidjes-nl:day,rainy,morning,cool,12
+Rain: ponchos, all the girls under a roof | pinksterbruidjes-nl:day,rainy,morning,cool,12
 Cold: warm capes over the dresses | pinksterbruidjes-nl:day,cloudy,morning,cold,4
 Snow: capes, snow on the heads | pinksterbruidjes-nl:day,snowy,morning,freezing,-3
 Wind: the arch held with both hands | pinksterbruidjes-nl:day,windy,morning,mild,15
-Heat: the row rests in the shade | pinksterbruidjes-nl:day,sunny,afternoon,hot,33
+Heat: the row rests in the shade, then the ring | pinksterbruidjes-nl:day,sunny,afternoon,hot,33
 Storm: the girls only wait | pinksterbruidjes-nl:day,lightning-rainy,morning,cool,13
 Fog: the morning ring | pinksterbruidjes-nl:day,fog,morning,cool,9
+Rain on the square: a wait, then the great ring under a canvas | pinksterbruidjes-nl:day,rainy,afternoon,cool,12
+Snow on the square: capes, the grown-ups who join | pinksterbruidjes-nl:day,snowy,afternoon,freezing,-3
+Rain at dawn: the flowers go on indoors | pinksterbruidjes-nl:day,rainy,dawn,cool,9

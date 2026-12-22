@@ -4,39 +4,60 @@
   "days": [
     { "match": { "part": "lead", "toDay": 2 },
       "title": "Friday: the arches and the crown are made ready",
-      "phases": { "small": "bare", "dawn": "bare", "morning": "bare", "afternoon": "bare", "dusk": "bind", "night": "bind" } },
+      "phases": { "small": "bare", "dawn": "bare", "morning": "bare", "afternoon": "bare", "dusk": "bind", "night": "bind" },
+      "weather": {
+        "rain": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "storm": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "exceptional": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "snow": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "freezing": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "cold": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "hot": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "fog": "The weather outside changes nothing on the cards this day. This is the show's own."
+      } },
     { "match": { "part": "lead", "toDay": 1 },
       "title": "Saturday: the rehearsal",
-      "phases": { "small": "ready", "dawn": "ready", "morning": "practice", "afternoon": "ready", "dusk": "ready", "night": "ready" } },
+      "phases": { "small": "ready", "dawn": "ready", "morning": "practice", "afternoon": "ready", "dusk": "ready", "night": "ready" },
+      "weather": {
+        "rain": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "storm": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "exceptional": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "snow": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "freezing": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "cold": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "hot": "The weather outside changes nothing on the cards this day. This is the show's own.",
+        "fog": "The weather outside changes nothing on the cards this day. This is the show's own."
+      } },
     { "match": { "part": "day" },
       "title": "Whit Sunday: the Pinksterbruidjes",
       "phases": { "small": "ready", "dawn": "flowers", "morning": "street", "afternoon": ["row", "square"], "dusk": "crown", "night": "crown" } }
   ],
   "scenes": {
     "bare": "Small bare iron arches and the hoop of the crown wait on a card beside a heap of conifer branches, with a cat sitting by. The quiet Friday and the cat are the show's own.",
-    "bind": "Indoors, two grown-ups wind conifer branches round a small iron arch and the big hoop of the Whitsun crown. According to one source, members of the folklore group do this on the Friday evening.",
-    "practice": "In a hall, girls in everyday clothes practise the ring dance, hand in hand, while notes rise. One girl tries on a white dress beside a rack of them. On the Saturday the girls practise the song and the dance, the groups are made up and dresses are tried on. The hall as drawn is the show's own.",
-    "ready": "Green arches, the green hoop of the crown and a rack of white dresses stand ready, with a cat sitting by. No one is about. This quiet moment is the show's own.",
-    "flowers": "Two grown-ups put flowers into a green arch and into the crown, and hang blown eggs on the crown. According to one source this is done early on Whit Sunday. The green, the flowers and the eggs stand for new life.",
-    "street": "Girls in white with flowers in their hair dance hand in hand in a ring, beside a flowered arch that two of them carry over the Rosa, in a long white dress. At a house the bell rings, a neighbour comes out, and afterwards gives them sweets, fruit and coins. Their song is known as Rosa, Rosa, bloemen op je hoed. In wind the two hold the arch with both hands.",
-    "row": "The arch with the Rosa leads and the girls follow hand in hand in a long row along the cards, notes rising. Around midday the groups walk to the central square like this, singing as loudly as they can. In heat the row is shown resting under a tree, the show's own.",
-    "square": "Under the great crown of greenery, flowers and blown eggs, the girls dance in one big ring while a player with an accordion plays. At the last dance grown-ups from the crowd join the ring, as the public may in Borne. In wind the eggs on the crown swing.",
-    "crown": "The flowered crown with its blown eggs hangs over the empty square, and a cat sits below. The quiet evening is the show's own."
+    "bind": "Indoors, two grown-ups wind conifer branches round a small iron arch and the big hoop of the Whitsun crown, a stretch at a time, and once the green is on they tuck in the last twigs. According to one source, members of the folklore group do this on the Friday evening.",
+    "practice": "In a hall, girls in everyday clothes practise the ring dance, hand in hand, while notes rise, and one girl tries on a white dress beside a rack of them. On the Saturday the girls practise the song and the dance, the groups are made up and dresses can be tried on. The everyday clothes, the rack and the hall as drawn are the show's own.",
+    "ready": "In the hall a green arch, the green hoop of the crown and a rack of white dresses stand ready, with a cat sitting by. No one is about. This quiet moment is the show's own.",
+    "flowers": "In the hall two grown-ups put flowers into a green arch and into the crown, and hang blown eggs on the crown. According to one source this is done early on Whit Sunday. The green, the flowers and the eggs stand for new life. Doing it in the hall is the show's own.",
+    "street": "A girl called Rosa, in a long white dress, walks up to a house under a flowered arch that two others carry. Behind them girls in white with flowers in their hair join hands. They ring, a neighbour comes out, they sing and dance in a ring while the Rosa turns under her arch, and the neighbour hands them sweets, fruit and coins. Their song is known as Rosa, Rosa, bloemen op je hoed. The Rosa's turning, and both hands on the arch in wind, are the show's own.",
+    "row": "The Rosa under her arch leads and the girls follow close behind in one long row along the cards, notes rising from them. Around midday the groups walk to the central square in a long row, singing as loudly as they can. Holding hands on the way is the show's own.",
+    "square": "Under the great crown of greenery, flowers and blown eggs, the girls dance in one big ring to an accordion and a horn. At the last dance grown-ups from the crowd join the ring, as the public may in Borne. The two players are the show's own small band; the real dance has an accordion or a music group. The eggs swinging in wind are the show's own.",
+    "crown": "The flowered crown with its blown eggs hangs over the empty square, and a cat sits below. The quiet evening, and the eggs swinging in wind, are the show's own."
   },
   "weather": {
-    "rain": "In rain the girls wear ponchos over their white dresses and the ring in the street dances under a roof after waiting a little. The girls in Borne do wear ponchos and wait out showers.",
-    "storm": "In a storm the girls in ponchos only wait: under a roof in the street, standing on the square, and no row walks. This is the show's own.",
-    "exceptional": "In exceptional weather the ring stands still and waits, and no row walks. This is the show's own.",
-    "snow": "In snow the girls wear warm capes over their dresses, with snow on their heads.",
-    "freezing": "In the cold the girls wear warm capes over their white dresses, as they do in Borne.",
-    "cold": "In the cold the girls wear warm capes over their white dresses, as they do in Borne.",
-    "hot": "In heat the row rests in the shade of a tree and the grown-ups wear sunglasses. This is the show's own.",
+    "rain": "In rain the girls wear ponchos and wait out a shower before they dance; in Borne, a local paper says, they do so too. The roof in the street and the canvas over the square are the show's own.",
+    "storm": "In a storm the girls in ponchos only wait, under a roof in the street or a canvas over the square, and no row walks. This is the show's own.",
+    "exceptional": "In exceptional weather the girls only wait, under a roof or a canvas, and no row walks. This is the show's own.",
+    "snow": "In snow the girls wear warm capes over their dresses, and snow lies on their heads and on the grown-ups'. The snow is the show's own.",
+    "freezing": "In the cold the girls wear warm capes over their white dresses, as a local paper says they do in Borne.",
+    "cold": "In the cold the girls wear warm capes over their white dresses, as a local paper says they do in Borne.",
+    "hot": "In heat the girls first sit in the shade of a tree before they dance on the square, and the grown-ups wear sunglasses. This is the show's own.",
     "fog": "In fog the grown-ups have a soft glow. This is the show's own."
   },
   "sources": [
     { "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland", "title": "Pinksterbruidjes in Borne", "url": "https://www.immaterieelerfgoed.nl/nl/pinksterbruidjes" },
     { "publisher": "Stichting Folkloregroep Borne", "title": "Pinksterbruidjes", "url": "https://www.folkloregroepborne.nl/pinksterbruidjes/" },
     { "publisher": "BorneBoeit", "title": "Dansen tussen de buien door", "url": "https://www.borneboeit.nl/171911/nieuws/dansen-tussen-de-buien-door" },
+    { "publisher": "BorneBoeit", "title": "Pinksterbruidjes houden traditie springlevend", "url": "https://www.borneboeit.nl/189620/nieuws/pinksterbruidjes-houden-traditie-springlevend" },
     { "publisher": "RTV Oost", "title": "Pinksterbruidjes in Borne op camera vastgelegd voor immaterieel erfgoed", "url": "https://www.oost.nl/nieuws/2107513/pinksterbruidjes-in-borne-op-camera-vastgelegd-voor-immaterieel-erfgoed" }
   ]
 }
