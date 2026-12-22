@@ -47,19 +47,39 @@ describe("the story", () => {
     const dance = (family) => I.plan(ctx({ family, phase: "afternoon" })).arcade;
     assert.deepEqual(["clear", "rain", "storm", "exceptional", "snow"].map(dance), [false, true, true, true, false]);
     assert.ok(I.plan(ctx({ family: "snow" })).climb < I.plan(ctx()).climb);
-    assert.equal(I.plan(ctx({ band: "freezing" })).breath, true);
-    assert.equal(I.plan(ctx({ band: "mild" })).breath, false);
-    assert.equal(I.plan(ctx({ family: "fog" })).lantern, true);
+    assert.deepEqual(["freezing", "cold", "cool", "mild", "warm", "hot"].map((band) => I.plan(ctx({ band })).breath), [true, true, false, false, false, false]);
+  });
+  test("the leader's lantern at night and in fog, not at dusk; the church's windows lit from dusk and in fog, the hill dim from dusk to dawn", () => {
+    const of = (k) => CELLS.map(([phase, rising]) => I.plan(ctx({ phase, rising }))[k]);
+    assert.deepEqual(of("lantern"), [true, false, false, false, false, true]);
+    assert.deepEqual(of("lit"), [true, false, false, false, true, true]);
+    assert.deepEqual(of("dim"), [true, false, false, false, true, true]);
+    const fog = I.plan(ctx({ family: "fog" }));
+    assert.deepEqual([fog.lantern, fog.lit, fog.dim], [true, true, false]);
+  });
+  test("a horse at its place wears a blanket when it is wet, a blanket and snow when it snows, dozing or being plaited", () => {
+    for (const phase of ["dawn", "night"]) assert.deepEqual(["clear", "fog", "rain", "storm", "exceptional", "snow"].map((family) => I.plan(ctx({ phase, rising: true, family })).cover), [0, 0, 1, 1, 1, 2], phase);
+    for (const deck of [0, 3, 6, null]) {
+      const [bare, wet, snow] = [0, 1, 2].map((cover) => I.ART.stand_bay.frames[I.standFrame(deck, cover)]), has = (rows, ch) => rows.slice(4).some((r) => r.slice(3, 13).includes(ch));
+      assert.deepEqual([bare, wet, snow].map((r) => has(r, "N")), [false, true, true], `${deck}: the blanket`);
+      assert.deepEqual([bare, wet, snow].map((r) => /n{6}/.test(r.join("|"))), [false, false, true], `${deck}: the snow`);
+    }
+  });
+  test("ridden and led horses are slower in the heat, on the flat and on the hill, and slower on a white climb", () => {
+    const time = (extra, hx) => I.journey(0, 380, hx, 1, 300, I.plan(ctx(extra))).ts.at(-1);
+    for (const hx of [null, 80]) assert.ok(time({ band: "hot" }, hx) > time({}, hx) * 1.1, `the heat, ${hx}`);
+    assert.ok(time({ family: "snow" }, 80) > time({}, 80) + 0.5, "the climb");
+    assert.equal(time({ family: "snow" }, null), time({}, null), "not on the flat");
   });
   test("the manes are plaited step by step at dawn; a pair that is done makes room for the next, loose again", () => {
     assert.deepEqual([undefined, 0, 1, 2, 3, 4, 5, 6].map(I.nextDeck), [1, 1, 2, 3, 4, 5, 6, 6]);
     assert.deepEqual(I.dawnStart({}), { deck: 0, pair: 0 });
     assert.deepEqual(I.dawnStart({ deck: 3, pair: 1 }), { deck: 3, pair: 1 }, "a pair begun is finished");
     assert.deepEqual(I.dawnStart({ deck: 6, pair: 1 }), { deck: 0, pair: 2 });
-    for (const pair of I.PAIRS) for (const coat of pair) assert.equal(I.ART[`stand_${coat}`].frames.length, 16, coat);
+    for (const pair of I.PAIRS) for (const coat of pair) assert.equal(I.ART[`stand_${coat}`].frames.length, 24, coat);
     I.PAIRS.forEach((pair, i) => assert.notDeepEqual(pair, I.PAIRS[(i + 1) % I.PAIRS.length], "the next pair looks different"));
   });
-  test("the ride takes 15 to 30 s on a card of any width, in any weather", () => {
+  test("the ride takes 13 to 30 s on a card of any width, in any weather", () => {
     const tail = I.offsets(I.TRAIN).at(-1);
     for (const width of [300, 380, 620, 1240, 2500]) for (const extra of [{}, { band: "hot" }, { family: "snow", band: "freezing" }]) for (const at of [0.1, 0.5, 0.9]) {
       const hx = Math.max(8, (width - 224) * at), P = I.plan(ctx(extra)), [l, r] = I.walkway(0, width, hx), j = I.journey(l, r, hx, 1, tail, P);
@@ -88,7 +108,7 @@ describe("the pictures", () => {
   test("nobody has decorated the horse of the small hours; from the morning to the night every horse is", () => {
     const dozing = I.horseRows({ doze: true, deck: 6 });
     assert.deepEqual([flowers(dozing), count(dozing, "J")], [0, 0]);
-    assert.deepEqual(I.ART.stand_bay.frames[I.standFrame(null, false)], dozing);
+    assert.deepEqual(I.ART.stand_bay.frames[I.standFrame(null, 0)], dozing);
     for (const [name, a] of Object.entries(I.ART)) if (/^(led|rider|team)_?[a-z]*\d$/.test(name)) for (const f of a.frames) for (const ch of ["J", "r"]) assert.ok(count(f, ch) > 0, `${name}: ${ch}`);
   });
   // every frame of the dance that is drawn: [its places, its swords, its picture]
@@ -128,6 +148,36 @@ describe("the pictures", () => {
     first.slice(1).forEach((p, i) => assert.deepEqual(next[i], p));
     let was = first;
     for (const o of [...ring.slice(1), { ...ring[0], turn: 1 }]) { const at = I.dancePlaces(o); at.forEach((p, i) => assert.ok(Math.hypot(p.x - was[i].x, p.y - was[i].y) < 7)); was = at; }
+  });
+  test("the people at dawn stand on the ground beside the horse, whole, both hands at the mane, then at the tail", () => {
+    const horse = I.horseRows({ deck: 0 }), mane = (x, y) => [-1, 0, 1].some((dx) => (horse[y] || "")[x + dx] === "M");
+    for (const rows of [I.MAN, I.WOMAN]) {
+      const hand = (f, x) => rows[f].flatMap((r, y) => (r[x] === "s" ? [y] : []));
+      for (const f of [I.FR.up, I.FR.low]) {
+        assert.deepEqual([rows[f].length, /k/.test(rows[f].at(-1))], [horse.length, true], "as tall as the horse, his feet on its ground");
+        const x0 = I.GROOM.neck / 2 - 5, ys = hand(f, 9);
+        assert.ok(ys.length > 0 && ys.every((y) => mane(x0 + 9, y)), `frame ${f}: the hands at the mane`);
+        assert.ok(x0 + 9 < 18, "short of the horse's head");
+      }
+      const x0 = I.GROOM.tail / 2 - 5;
+      assert.ok(hand(I.FR.tail, 9).every((y) => horse[y].slice(0, x0 + 11).includes("M")) && hand(I.FR.tail, 9).length, "the hands at the tail");
+    }
+  });
+  test("lit windows are bright, in the tower and the nave, also on the dim hill; nothing else is that bright", () => {
+    const dark = I.hillRows({}), lit = I.hillRows({ lit: true });
+    assert.deepEqual([count(dark, "L"), count(lit, "L")], [0, I.WINDOWS.reduce((s, [, , w, h]) => s + w * h, 0)]);
+    assert.ok(count(lit, "L") >= 40);
+    const light = (hex) => [1, 3, 5].reduce((s, i) => s + parseInt(hex.slice(i, i + 2), 16), 0);
+    assert.equal(I.DUSK_PAL.L, I.GR_PAL.L);
+    for (const ch of new Set(lit.join("").replaceAll(".", "").replaceAll("L", ""))) assert.ok(light(I.DUSK_PAL[ch]) < light(I.DUSK_PAL.L), ch);
+    assert.deepEqual(I.ART.hillDusk.frames, I.ART.hill.frames);
+  });
+  test("the arcade is low: its roof right over the hats of the back row", () => {
+    const hat = Math.min(...DANCE.map(({ rows }) => rows.findIndex((r) => r.includes("Q"))));
+    assert.ok(I.ARCADE.h - I.DANCE.h + hat <= 8, "at most eight rows over the highest hat");
+    assert.ok(I.ARCADE.h <= 38, "it stays under a heading over the row of tiles above its card");
+    const rows = I.arcadeRows(), open = rows.slice(I.ARCADE.spring + 1).join("");
+    assert.ok([...open].filter((c) => c === ".").length > open.length * 0.85, "open between its pillars");
   });
   test("the arcade's roof and arches clear every hat, whatever the frame", () => {
     const rows = I.arcadeRows(), dx = (I.ARCADE.w - I.DANCE.w) / 2, dy = I.ARCADE.h - I.DANCE.h;
