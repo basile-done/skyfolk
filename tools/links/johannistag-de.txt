@@ -1,14 +1,14 @@
 24 June, small hours: the embers, a man with a lantern | johannistag-de:day,clear-night,night,rising,13
 24 June, dawn: last embers, a woman at the dressed well | johannistag-de:day,sunny,dawn,14
 24 June, morning: the well is hung with flowers and ribbons | johannistag-de:day,sunny,morning,19
-24 June, afternoon: the well, the last asparagus later | johannistag-de:day,partlycloudy,afternoon,24
-24 June, dusk: the pile laid, the fire lit, the ring | johannistag-de:day,clear-night,dusk,20
-24 June, evening: the fire, later the jump over the embers | johannistag-de:day,clear-night,night,rising:0,18
-24 June, evening, rain: hoods, two tries, a low fire | johannistag-de:day,rainy,night,rising:0,15
+24 June, afternoon: the well hung, the asparagus as the next sequence (from about 20 s) | johannistag-de:day,partlycloudy,afternoon,24
+24 June, dusk: the pile laid, lit after about 10 s, then the ring round the fire | johannistag-de:day,clear-night,dusk,20
+24 June, evening: the fire burns from the start (with play going on it burns down after about 105 s, the jump after about 120 s, fresh wood after about 130 s) | johannistag-de:day,clear-night,night,rising:0,18
+24 June, dusk, rain: hoods, two tries, a low fire | johannistag-de:day,rainy,dusk,15
 24 June, evening, storm: the pile covered and unlit | johannistag-de:day,lightning-rainy,night,rising:0,17
 24 June, evening, wind: smoke leans, the ring stands to the left | johannistag-de:day,windy,night,rising:0,17
-24 June, evening, snow: the pile brushed off, then lit | johannistag-de:day,snowy,night,rising:0,freezing,-2
-24 June, evening, fog: a soft glow | johannistag-de:day,fog,night,rising:0,13
+24 June, dusk, snow: the pile brushed off, then lit | johannistag-de:day,snowy,dusk,freezing,-2
+24 June, evening, fog: pale flames in a soft glow | johannistag-de:day,fog,night,rising:0,13
 24 June, evening, heat: further from the fire | johannistag-de:day,clear-night,night,rising:0,hot,31
 24 June, evening, frost: breath and hands to the fire | johannistag-de:day,clear-night,night,rising:0,freezing,-4
 24 June, morning, rain: hoods at the well | johannistag-de:day,rainy,morning,14
