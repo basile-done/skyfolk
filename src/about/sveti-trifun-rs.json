@@ -14,8 +14,8 @@
     "resting": "The vineyard stands empty. One vine shows its short spurs and pale fresh cuts, with the cut canes on the ground beside it. What the vineyard looks like at these hours is the show's own picture."
   },
   "weather": {
-    "rain": "Rain on the day is said to mean a fruitful year: the growers nod, pleased, and the work goes on.",
-    "snow": "Snow on the day is said to mean a fruitful year: the growers nod, pleased. One source has the work going ahead in snow.",
+    "rain": "Rain on the day is said to mean a fruitful year: the growers smile and nod, and the work goes on.",
+    "snow": "Snow on the day is said to mean a fruitful year: the growers smile and nod. One source has the work going ahead in snow.",
     "clear": "A clear, dry day is said to mean a dry year and a poor harvest: the growers look up and shake their heads.",
     "fog": "In fog the far rows of the vineyard fade.",
     "storm": "In a storm the growers hurry."
@@ -24,6 +24,7 @@
     { "publisher": "Wikipedia", "title": "Свети Трифун", "url": "https://sr.wikipedia.org/wiki/%D0%A1%D0%B2%D0%B5%D1%82%D0%B8_%D0%A2%D1%80%D0%B8%D1%84%D1%83%D0%BD" },
     { "publisher": "N1 Srbija", "title": "Sveti Trifun u Srbiji (13 Feb 2017)", "url": "https://n1info.rs/magazin/lifestyle/a227783-Sveti-Trifun-u-Srbiji/" },
     { "publisher": "Večernje novosti", "title": "Danas je Sveti Trifun", "url": "https://www.novosti.rs/drustvo/vesti/1460411/danas-sveti-trifun-jedno-verovanje-posebno-vezuje-ovaj-dan-evo-kakva-nas-godina-ceka" },
+    { "publisher": "Večernje novosti", "title": "Vinari po svecu mere godinu", "url": "https://www.novosti.rs/vesti/naslovna/reportaze/aktuelno.293.html:650083-Vinari-po-svecu-mere-godinu" },
     { "publisher": "Vreme", "title": "Praznik vina: Tradicija i kap tamjanike", "url": "https://vreme.com/mozaik/praznik-vina-tradicija-i-kap-tamjanike/" },
     { "publisher": "Danas", "title": "Sveti Trifun na Rajačkim pivnicama (12 Feb 2016)", "url": "https://www.danas.rs/vesti/drustvo/sveti-trifun-na-rajackim-pivnicama/" },
     { "publisher": "Večernje novosti", "title": "U Riđici kod Sombora obeležen Sveti Trifun", "url": "https://www.novosti.rs/srbija/vesti/1460681/proslavili-sveca-zastitnika-ridjici-kod-sombora-obelezen-sveti-trifun" }
