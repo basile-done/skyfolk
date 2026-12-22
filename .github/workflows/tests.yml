@@ -41,8 +41,8 @@
 # run test:full runs the same plan locally, cut into 300 shards; to repeat
 # one of these shards: npm run test:shard -- 3/20
 #
-# EXPECTED TIME: unit ~5-10 min (its longest shard, tests/unit/build.test.mjs
-# alone, ~4 min locally), then each shard ~2 min of setup and up to
+# EXPECTED TIME: unit ~3-5 min (its longest shard, pre-push.test.mjs
+# alone, ~3 min locally), then each shard ~2 min of setup and up to
 # ~21 min of tests as the plan estimates them on a local machine with 60
 # shows (~23 min with the 16 Portuguese ones; every part of every show plays
 # in every weather), in one round: ~35-60 min from push to result; ~710

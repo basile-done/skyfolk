@@ -5,7 +5,7 @@
 #
 # 20 shards (npm ci, dist/ is what src/ builds, its share of the unit
 # files from tests/tools/unit-shards.mjs: the files balanced by their
-# measured time, each heavy build file alone; npm run test:unit-shard --
+# measured time, each heavy file alone; npm run test:unit-shard --
 # 3/20 repeats one), all at once; every shard reports (fail-fast off). The
 # count and the limit are in tests/ci-config.json (unit.shards,
 # unit.shardMinutes) and written out below; tests/unit/shards.test.mjs

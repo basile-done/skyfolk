@@ -17,11 +17,12 @@
 //
 // The split: the files, longest first, each placed on the shard whose total
 // stays the lowest (ties to the lower shard number), timed by UNIT_SECONDS:
-// each file run alone on a local machine with the builds written before
-// (6 December 2026); a file the table does not name counts
-// DEFAULT_UNIT_SECONDS. Only the file list and the table decide the plan, so
-// a new file is placed with no change here; refresh the table when a file
-// grows a lot (the times on GitHub's runner are a few times longer).
+// each file in a process of its own on a four-core machine, three at a time,
+// with the builds written before (22 December 2026); a file the table does
+// not name counts DEFAULT_UNIT_SECONDS. Only the file list and the table
+// decide the plan, so a new file is placed with no change here; refresh the
+// table when a file grows a lot (GitHub's runner may take longer, and each
+// shard adds about a minute of setup there).
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -35,17 +36,21 @@ export const UNIT_DIR = path.join(ROOT, "tests", "unit");
 export const UNIT_COUNT = CI.unit.shards;
 export const DEFAULT_UNIT_SECONDS = 1;
 export const UNIT_SECONDS = {
-  "build.test.mjs": 234,
-  "pre-push.test.mjs": 180,
-  "show-files.test.mjs": 144,
-  "dev-build.test.mjs": 125,
-  "about.test.mjs": 80,
-  "editor.test.mjs": 79,
-  "today.test.mjs": 21,
-  "facts.test.mjs": 19,
+  "pre-push.test.mjs": 168,
+  "build.test.mjs": 35,
+  "heading-text.test.mjs": 28,
+  "show-files.test.mjs": 18,
+  "editor.test.mjs": 18,
+  "shards.test.mjs": 15,
+  "dev-build.test.mjs": 12,
   "puddles.test.mjs": 11,
-  "conformance.test.mjs": 3,
-  "shards.test.mjs": 40,
+  "conformance.test.mjs": 9,
+  "facts.test.mjs": 9,
+  "about.test.mjs": 8,
+  "frame.test.mjs": 8,
+  "quiet-reporter.test.mjs": 5,
+  "date-rules.test.mjs": 5,
+  "clock.test.mjs": 5,
 };
 
 // Every unit test file, as a path from the repository root with "/".
