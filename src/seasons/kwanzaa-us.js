@@ -11,13 +11,14 @@
 //   the small hours: "quiet", a grown-up at the table, candles unlit.
 //   26-30 December: dawn and morning "lay" (an ear of corn for the mat),
 //     afternoon "crops" (fruit), dusk and evening "light".
-//   31 December: dawn and morning "lay", afternoon "ready" (the drum carried
-//     in), dusk "light", evening "feast" (lighting, drum, poem, story).
+//   31 December: dawn and morning "lay", afternoon "ready" (the drum and
+//     the dishes carried in), dusk "light", evening "feast" (lighting, drum, poem, story).
 //   1 January: dawn "lay", morning "gifts", afternoon "enjoy", dusk and
 //     evening "light".
 // The date remembers the flames shown (lit), the parcels handed over
 // (given), what was added to the table (corn, fruit), the drum carried in
-// (drum) and the feast seen (feast). The dishes of the feast steam below
+// (drum), the dishes set (bowls), the feast seen (feast) and its beats begun
+// (turn). The dishes of the feast steam below
 // the warm band. Weather: the shared looks on the way to
 // the table; at the table the family is indoors.
 
@@ -162,13 +163,13 @@ function plan(ctx, st = {}) {
         : c < 3 ? "lay" : k === 5 ? "ready" : "crops";
   const given = Math.min(2, st.given || 0);
   return {
-    scene, day: k, target: k + 1, short: k,
+    scene, day: k, target: k + 1,
     lit: eve ? Math.min(k + 1, st.lit || 0) : 0,
     parcels: k < 6 || scene === "quiet" || scene === "lay" ? 2 : scene === "gifts" ? 2 - given : 0,
     given: scene === "gifts" ? given : 0,
     corn: c >= 3 || !!st.corn, fruit: c >= 4 || !!st.fruit,
     drum: (k === 5 && (c >= 4 || (c === 3 && !!st.drum))) || (k === 6 && c === 0),
-    bowls: k === 5 && c >= 4,
+    bowls: k === 5 && (c >= 4 || (c === 3 && !!st.bowls)),
     toys: k === 6 && (c >= 3 || (scene === "gifts" && given >= 2)),
   };
 }
@@ -211,12 +212,13 @@ function flameHtml(S, i, day, ctx) {
   const w = wickOf(i, shortened(i, day));
   return `<div data-flame="${i}" style="position:absolute;left:0;top:0">${steadyGlowHtml(ctx.phase === "night" ? 26 : 18, w.x - 1, w.y - 3, { opacity: 0.34 })}${frameHtml(S.flame, 0, w.x - 2, w.y - 7)}</div>`;
 }
+const BOWL_AT = [{ x: 12, y: 36 }, { x: 62, y: 36 }]; // the feast's dishes
 function extraHtml(S, key, D) {
   const at = (sp, x, y, f = 0, a = "") => frameHtml(sp, f, x, y, { attrs: `data-extra="${key}"${a}` });
   if (key === "corn") return at(S.corn, 2, 16);
   if (key === "fruit") return at(S.fruit, 78, 14);
   if (key === "drum") return at(S.drum, S.table.w, S.table.h - S.drum.h);
-  if (key === "bowls") return at(S.bowl, 12, 36) + at(S.bowl, 62, 36);
+  if (key === "bowls") return BOWL_AT.map((p) => at(S.bowl, p.x, p.y)).join("");
   return "";
 }
 const PARCEL_AT = [{ x: 18, y: 46 }, { x: 62, y: 46 }]; // under the table
@@ -234,10 +236,11 @@ function tableHtml(S, D, ctx) {
 }
 const hostsOf = (X) => (X.fixed ? [X.fixed] : boxesOf(X.W.table).map((b) => b.el));
 // add to what stands, with a fade, and keep it for the redraws
-function addTo(X, html, sel) {
+// (fade false: what lands there from the air, shown before the one in the air goes)
+function addTo(X, html, sel, fade = true) {
   for (const el of hostsOf(X)) {
     el.insertAdjacentHTML("beforeend", html);
-    for (const n of sel ? el.querySelectorAll(sel) : [el.lastElementChild]) X.run.fx(n, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-in" });
+    if (fade) for (const n of sel ? el.querySelectorAll(sel) : [el.lastElementChild]) X.run.fx(n, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-in" });
   }
 }
 function setData(X, k, v) {
@@ -249,27 +252,23 @@ function lightOne(X, i) {
   addTo(X, flameHtml(X.S, i, X.P.day, X.ctx), `[data-flame="${i}"]`);
   setData(X, "lit", ORDER.indexOf(i) + 1);
 }
-function addExtra(X, key) {
+function addExtra(X, key, fade) {
   if (X.data[key]) return;
   setData(X, key, true);
-  addTo(X, extraHtml(X.S, key, X.data), `[data-extra="${key}"]`);
+  addTo(X, extraHtml(X.S, key, X.data), `[data-extra="${key}"]`, fade);
 }
 function takeParcel(X, n) {
   setData(X, "parcels", n);
   for (const el of hostsOf(X)) for (const p of el.querySelectorAll(`[data-parcel="${n}"]`)) p.remove();
 }
-function showDrum(X) {
-  if (X.data.drum) return;
-  setData(X, "drum", true);
-  addTo(X, extraHtml(X.S, "drum", X.data), '[data-extra="drum"]');
-}
 
 // The table's card, kept for the window: wide enough for the family when
 // there is one, else for the table with a child and a grown-up. On 31
-// December the box is wider, the drum's place at its right end. ROOM px stay
-// free at each end of a card that has them, so there is a place beside both.
+// December, and whenever the drum stands there, the box is wider, the drum's
+// place at its right end. ROOM px stay free at each end of a card that has
+// them, so there is a place beside both.
 const NEED = 170, WIDE = 250, ROOM = 36;
-const widthOf = (S, day) => S.table.w + (day === 5 ? S.drum.w : 0);
+const widthOf = (S, P) => S.table.w + (P.day === 5 || P.drum ? S.drum.w : 0);
 // Of the cards at least need px wide (never the weather card), the one with
 // the least drawn above it where the table (w px) and the family would stand;
 // the topmost of those as good.
@@ -280,7 +279,7 @@ function cardFor(run, need, w) {
   return fit.reduce((best, c) => (!best || cost(c) < cost(best) ? c : best), null);
 }
 function stand(run, S, P, data) {
-  const H = run.kw, w = widthOf(S, P.day);
+  const H = run.kw, w = widthOf(S, P);
   if (H.table && !H.table.dead && firstBox(H.table) && H.w === w) {
     // the date's state (a new date, another hour): redraw only what changed
     if (Object.keys(data).some((k) => H.table.data[k] !== data[k])) { Object.assign(H.table.data, data); DECOR.redraw(H.table); }
@@ -298,20 +297,31 @@ function stand(run, S, P, data) {
   });
   return H;
 }
-// Along the bottom edge (no card can take the table): the same table, fixed.
+// Along the bottom edge (no card can take the table): the same table, fixed,
+// kept for the window like the card's (redrawn in place when the date's state
+// changes) and faded out when the window ends.
+function fadeGone(run, el, ms = 600) {
+  const a = run.fx(el, [{ opacity: +getComputedStyle(el).opacity }, { opacity: 0 }], { duration: ms, fill: "forwards" });
+  return a.finished.then(() => el.remove(), () => el.remove());
+}
 function fixedTable(X) {
-  const { run, S } = X, make = (x, sp, html, name) => {
-    const el = document.createElement("div");
-    el.dataset.sfActor = name;
+  const { run, S, W: H } = X, w = widthOf(S, X.P);
+  let el = H.fixed;
+  if (el && (!el.isConnected || H.fixedW !== w)) { fadeGone(run, el); el = null; }
+  if (!el) {
+    el = document.createElement("div");
+    el.dataset.sfActor = "table";
     el.dataset.sfFixed = "";
-    el.style.cssText = `position:fixed;left:0;top:0;width:${sp.w}px;height:${sp.h}px;transform:translate(${Math.round(x)}px,${Math.round(innerHeight - sp.h)}px)`;
-    el.innerHTML = html;
+    el.innerHTML = tableHtml(S, X.data, X.ctx);
     run.stage.appendChild(el);
     run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600 });
-    return el;
-  };
-  const w = widthOf(S, X.P.day);
-  X.fixed = make((innerWidth - w) / 2, { w, h: S.table.h }, tableHtml(S, X.data, X.ctx), "table");
+    H.fixed = el;
+    H.fixedW = w;
+    if (!H.fixedEnd) { H.fixedEnd = true; run.atEnd(() => H.fixed && fadeGone(run, H.fixed)); }
+  } else if (Object.keys(X.data).some((k) => H.fixedData[k] !== X.data[k])) el.innerHTML = tableHtml(S, X.data, X.ctx);
+  el.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${S.table.h}px;transform:translate(${Math.round((innerWidth - w) / 2)}px,${Math.round(innerHeight - S.table.h)}px)`;
+  H.fixedData = X.data; // what it shows now: lightOne and the rest write into it
+  X.fixed = el;
 }
 
 // ---- the family
@@ -348,28 +358,55 @@ async function arrive(X) {
 const handOf = (a, d = a.d) => ({ x: a.x + d * (a.w / 2 - 3), y: a.y - a.h + 2 + Math.round(a.h * 0.55) });
 const hold = (a, sp, f = 0, look = "prop") => wearFrame(a.el, sp, a.w - 4 - Math.round(sp.w / 2), Math.round(a.h * 0.55 - sp.h / 2), look, f);
 const letGo = (a, look = "prop") => a && a.el.querySelectorAll(`[data-look="${look}"]`).forEach((n) => n.remove());
+const putAway = (run, a, look) => a && a.el.querySelectorAll(`[data-look="${look}"]`).forEach((n) => fadeGone(run, n, 500));
 const tableBox = (X) => (X.fixed ? X.fixed : hostsOf(X)[0]).getBoundingClientRect();
 const onTable = (X, x, y) => { const r = tableBox(X); return { x: r.left + x, y: r.top + y }; };
-const nod = async (X, a) => { X.run.fx(a.el.sq, [{ transform: "translateY(0)" }, { transform: "translateY(2px)" }, { transform: "translateY(0)" }], { duration: 500, iterations: 2 }); };
+const NOD = { duration: 500, iterations: 2 }; // two nods (the toolkit's nod)
 
-// The child lights the day's candles, one by one, with a long thin taper.
+// The taper: one long thin rod from the child's hand, its tip lit the whole
+// time; between candles it turns and draws out from wick to wick, and at the
+// end it fades out.
+function taperAim(X, a, i) {
+  const h = handOf(a), r = tableBox(X), w = wickOf(i, shortened(i, X.P.day));
+  const hx = Math.round(h.x - r.left), hy = Math.round(h.y - r.top), dx = w.x - hx, dy = w.y - 3 - hy;
+  return { hx, hy, len: Math.round(Math.hypot(dx, dy)), deg: +((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(2) };
+}
+// the transforms of the taper, its rod and its tip
+const taperTf = (t) => [`translate(0px,0px) rotate(${t.deg}deg)`, `translate(0px,0px) scaleX(${t.len})`, `translate(${t.len}px,0px)`];
+function taperHtml(t) {
+  const [o, r, p] = taperTf(t);
+  return `<div data-taper style="position:absolute;left:${t.hx}px;top:${t.hy}px;width:0;height:0;transform:${o}">`
+    + `<div style="position:absolute;left:0;top:-1px;width:1px;height:2px;background:#b98a1c;transform-origin:0 50%;transform:${r}"></div>`
+    + `<div style="position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#ffb12e;transform:${p}"></div></div>`;
+}
+const TURN_MS = 450;
+function turnTaper(X, from, to) {
+  const a = taperTf(from), b = taperTf(to), o = { duration: TURN_MS, easing: "ease-in-out", fill: "forwards" };
+  for (const el of hostsOf(X)) for (const t of el.querySelectorAll("[data-taper]")) {
+    [t, t.children[0], t.children[1]].forEach((n, k) => { n.style.transform = b[k]; X.run.fx(n, [{ transform: a[k] }, { transform: b[k] }], o); });
+  }
+}
+function dropTaper(X, ms = 600) {
+  for (const el of hostsOf(X)) for (const t of el.querySelectorAll("[data-taper]")) if (!t.dataset.going) { t.dataset.going = ""; fadeGone(X.run, t, ms); }
+}
+// The child lights the day's candles, one by one, with the taper.
 async function lightUp(X, name) {
-  const { C, M, P, D, run } = X, a = M[name];
+  const { C, M, P, D } = X, a = M[name];
   if (D.st.lit >= P.target) return true;
   if (!a) return false;
   C.pose(a, F.reach);
+  let aim = null;
   for (let n = Math.min(P.target, D.st.lit || 0); n < P.target; n++) {
-    const i = ORDER[n], h = handOf(a), r = tableBox(X), w = wickOf(i, shortened(i, P.day));
-    const hx = h.x - r.left, hy = h.y - r.top, dx = w.x - hx, dy = w.y - 3 - hy;
-    const rod = `<div data-taper style="position:absolute;left:${hx}px;top:${hy - 1}px;width:${Math.round(Math.hypot(dx, dy))}px;height:2px;background:#b98a1c;transform-origin:0 50%;transform:rotate(${(Math.atan2(dy, dx) * 180) / Math.PI}deg)">`
-      + `<div style="position:absolute;right:-3px;top:-4px;width:6px;height:6px;border-radius:50% 50% 50% 50%;background:#ffb12e"></div></div>`;
-    addTo(X, rod, "[data-taper]");
+    const i = ORDER[n], next = taperAim(X, a, i);
+    if (aim) turnTaper(X, aim, next); else addTo(X, taperHtml(next), "[data-taper]");
+    aim = next;
     if (!(await C.wait(n ? 650 : 1400))) return false;
     lightOne(X, i);
     diaryMark(D, "lit", n + 1);
     if (!(await C.wait(n ? 450 : 900))) return false;
-    for (const el of hostsOf(X)) el.querySelectorAll("[data-taper]").forEach((t) => t.remove());
   }
+  dropTaper(X);
+  if (!(await C.wait(600))) return false;
   C.pose(a, F.stand);
   return true;
 }
@@ -383,10 +420,10 @@ async function talk(X) {
     C.pose(other, other === M.grandmother ? F.sit : F.stand, Math.sign(first.x - other.x));
   }
   for (let i = 0; i < 4; i++) {
-    for (const a of i % 2 && other ? [other] : [first]) nod(X, a);
+    for (const a of i % 2 && other ? [other] : [first]) nod(X.run, a, NOD);
     if (!(await C.wait(1600))) return false;
   }
-  for (const name of Object.keys(spot)) if (M[name]) nod(X, M[name]);
+  for (const name of Object.keys(spot)) if (M[name]) nod(X.run, M[name], NOD);
   return C.wait(2200);
 }
 async function drumBeat(X) {
@@ -404,8 +441,9 @@ async function poemBeat(X) {
   const { C, M, S } = X, a = M.mother || M[X.cast[0]];
   C.pose(a, F.reach);
   hold(a, S.paper, 0, "paper");
-  for (let i = 0; i < 4; i++) { nod(X, a); if (!(await C.wait(1100))) return false; }
-  letGo(a, "paper");
+  for (let i = 0; i < 4; i++) { nod(X.run, a, NOD); if (!(await C.wait(1100))) return false; }
+  putAway(X.run, a, "paper");
+  if (!(await C.wait(500))) return false;
   C.pose(a, F.stand);
   return true;
 }
@@ -413,20 +451,22 @@ async function storyBeat(X) {
   const { C, M } = X, g = M.grandmother || M.mother || M[X.cast[0]];
   C.pose(g, F.sit);
   for (const n of ["girl", "boy"]) if (M[n] && M[n] !== g) C.pose(M[n], F.sit, Math.sign(g.x - M[n].x) || M[n].d);
-  for (let i = 0; i < 4; i++) { nod(X, g); if (!(await C.wait(1200))) return false; }
+  for (let i = 0; i < 4; i++) { nod(X.run, g, NOD); if (!(await C.wait(1200))) return false; }
   return true;
 }
-// a small thing from one place to another, in a low arc
-const pass = (X, sp, f, from, to) => X.C.toss(sp, f, from, to, 18, 800, { mid: true });
+// a small thing from one place to another, in a low arc (→ the picture in
+// the air, kept until landed() has put the one that stays in its place)
+const pass = (X, sp, f, from, to) => X.C.toss(sp, f, from, to, 18, 800, { mid: true, keep: true });
+const landed = (el, put) => { if (!el) return false; put(); el.remove(); return true; };
 async function bring(X, name, sp, key, to) {
   const { C, M, D } = X, a = M[name];
   if (!a) return true;
   C.pose(a, F.reach);
   hold(a, sp);
   if (!(await C.wait(900))) return false;
+  const held = handOf(a);
   letGo(a);
-  if (!(await pass(X, sp, 0, handOf(a), onTable(X, to.x, to.y)))) return false;
-  addExtra(X, key);
+  if (!landed(await pass(X, sp, 0, held, onTable(X, to.x, to.y)), () => addExtra(X, key, false))) return false;
   diaryMark(D, key);
   C.pose(a, F.stand);
   return C.wait(700);
@@ -439,20 +479,20 @@ async function giveOne(X, n, name) {
   if (grown) C.pose(grown, F.reach, Math.sign(a.x - grown.x) || grown.d);
   const from = onTable(X, PARCEL_AT[n].x + S.parcel.w / 2, PARCEL_AT[n].y + S.parcel.h / 2);
   takeParcel(X, n);
+  const take = () => hold(a, S.parcel, n);
   if (grown) {
-    if (!(await pass(X, S.parcel, n, from, handOf(grown)))) return false;
-    hold(grown, S.parcel, n);
+    if (!landed(await pass(X, S.parcel, n, from, handOf(grown)), () => hold(grown, S.parcel, n))) return false;
     if (!(await C.wait(600))) return false;
+    const held = handOf(grown);
     letGo(grown);
     C.pose(grown, F.stand);
-    if (!(await pass(X, S.parcel, n, handOf(grown, grown.d), handOf(a)))) return false;
-  } else if (!(await pass(X, S.parcel, n, from, handOf(a)))) return false;
-  hold(a, S.parcel, n);
+    if (!landed(await pass(X, S.parcel, n, held, handOf(a)), take)) return false;
+  } else if (!landed(await pass(X, S.parcel, n, from, handOf(a)), take)) return false;
   diaryMark(D, "given", 2 - n);
   if (!(await C.wait(900))) return false;
   letGo(a);
   C.pose(a, F.cheer);
-  hold(a, S.toy, 0, "toy");
+  if (!a.el.querySelector('[data-look="toy"]')) hold(a, S.toy, 0, "toy");
   return C.wait(1500);
 }
 async function showToys(X) {
@@ -463,7 +503,7 @@ async function showToys(X) {
     if (!a) continue;
     if (!a.el.querySelector('[data-look="toy"]')) hold(a, X.S.toy, 0, "toy");
     C.pose(a, F.reach, g ? Math.sign(g.x - a.x) || a.d : a.d);
-    if (g) nod(X, g);
+    if (g) nod(X.run, g, NOD);
     if (!(await C.wait(2200))) return false;
     C.pose(a, F.cheer);
     if (!(await C.wait(900))) return false;
@@ -498,16 +538,28 @@ const SCENES = {
       C.pose(dad, F.reach);
       hold(dad, S.drum, 0, "drum");
       if (!(await C.wait(1200))) return;
+      const held = handOf(dad);
       letGo(dad, "drum");
-      showDrum(X);
+      if (!landed(await pass(X, S.drum, 0, held, onTable(X, S.table.w + S.drum.w / 2, S.table.h - S.drum.h / 2)), () => addExtra(X, "drum", false))) return;
       diaryMark(D, "drum");
       C.pose(dad, F.stand);
     }
-    for (const n of ["mother", X.cast[2]]) if (M[n]) {
-      C.pose(M[n], F.reach);
-      hold(M[n], S.bowl);
+    // the dishes, carried in and set on the table (each to the nearer place)
+    const bearers = ["mother", X.cast[2]].filter((n) => M[n]).map((n) => M[n]).sort((p, q) => p.x - q.x);
+    if (D.st.bowls || !bearers.length) {
+      for (const a of Object.values(M)) nod(X.run, a, NOD);
+      return void (await C.wait(4000));
     }
-    await C.wait(5000);
+    for (const a of bearers) { C.pose(a, F.reach); hold(a, S.bowl); }
+    if (!(await C.wait(1200))) return;
+    const to = (j) => onTable(X, BOWL_AT[j].x + S.bowl.w / 2, BOWL_AT[j].y + S.bowl.h / 2);
+    const moved = await Promise.all(bearers.map((a, j) => { const held = handOf(a); letGo(a); return pass(X, S.bowl, 0, held, to(bearers.length > 1 ? j : +(a.x > to(0).x + 25))); }));
+    if (!moved.every(Boolean)) return void moved.forEach((el) => el && el.remove());
+    addExtra(X, "bowls", false);
+    moved.forEach((el) => el.remove());
+    diaryMark(D, "bowls");
+    for (const a of bearers) C.pose(a, F.stand);
+    await C.wait(3500);
   },
   async light(X) {
     const toy = X.P.toys && X.M[X.cast[3]];
@@ -515,17 +567,23 @@ const SCENES = {
     if (!(await lightUp(X, X.cast[0]))) return;
     await talk(X);
   },
+  // the first time all three beats, then one in turn; each is marked as it
+  // starts, so a halt never plays a beat already seen again
   async feast(X) {
-    const { P, D } = X, all = [drumBeat, poemBeat, storyBeat];
+    const { D } = X, all = [drumBeat, poemBeat, storyBeat];
     if (!(await lightUp(X, X.cast[0]))) return;
-    const turn = D.st.turn || 0;
-    for (const beat of D.st.feast ? [all[turn % 3]] : all) if (!(await beat(X))) return;
-    if (P.scene === "feast") { diaryMark(D, "turn", turn + 1); diaryMark(D, "feast"); }
+    for (const j of D.st.feast ? [(D.st.turn || 0) % 3] : [0, 1, 2]) {
+      diaryMark(D, "feast");
+      diaryMark(D, "turn", (D.st.turn || 0) + 1);
+      if (!(await all[j](X))) return;
+    }
   },
   async gifts(X) {
     const { P, M } = X;
     if (!P.parcels) return void (await showToys(X));
-    const kids = ["girl", "boy"].filter((n) => M[n]);
+    const kids = ["girl", "boy"].filter((n) => M[n]), to = (n) => M[kids[(1 - n) % kids.length]];
+    // whoever already had a parcel holds the toy from the start
+    for (let n = P.parcels; n < 2 && kids.length; n++) hold(to(n), X.S.toy, 0, "toy");
     for (let n = P.parcels - 1; n >= 0; n--) {
       if (!(await giveOne(X, n, kids[(1 - n) % kids.length]))) return;
     }
@@ -547,6 +605,7 @@ async function show(run, ctx) {
   for (let t = 0; stood && !firstBox(H.table) && t < 2000; t += 100) if (!(await run.sleep(100))) return;
   const box = stood && firstBox(H.table), card = box && DECOR.forPass(run.owner).find((c) => c.el === box.card.el);
   if (card) {
+    if (H.fixed) { fadeGone(run, H.fixed); H.fixed = null; }
     X.card = { l: card.l, r: card.r };
     X.L = { c: card, x0: card.l, x1: card.r, y: card.top - (card.cap ? 2 : 0) };
     X.y = X.L.y;
@@ -556,7 +615,7 @@ async function show(run, ctx) {
     X.L = null;
     X.y = innerHeight - 2;
   }
-  const r = tableBox(X), block = { l: r.left, r: r.left + widthOf(S, P.day) };
+  const r = tableBox(X), block = { l: r.left, r: r.left + widthOf(S, P) };
   X.cast = castOf(P, seq);
   // the child who lights stands on the side the scene comes from; on 31
   // December the father stands by the drum, the child across from him
@@ -572,8 +631,7 @@ async function show(run, ctx) {
       await Promise.all(C.actors.map((a) => run.fx(a.el, hopOut(a.el, 1), { duration: 400, easing: "ease-out", fill: "forwards" }).finished.catch(() => {})));
     });
   } finally {
-    for (const el of X.fixed ? [] : hostsOf(X)) el.querySelectorAll("[data-taper]").forEach((t) => t.remove());
-    if (X.fixed) X.fixed.remove();
+    dropTaper(X, 400);
   }
   await run.sleep(1200);
 }
@@ -594,5 +652,5 @@ defineSeason({
     actor: { name: "the mother", select: '[data-sf-actor="mother"]' },
     decor: { name: "the table", id: "table", min: 1 },
   },
-  internals: { ART, sprites, PEOPLE, F, CANDLE, COLOURS, ORDER, SCENES, plan, castOf, places, table, shortened },
+  internals: { ART, sprites, PEOPLE, F, CANDLE, COLOURS, ORDER, SCENES, plan, castOf, places, table, shortened, widthOf, extraHtml },
 });

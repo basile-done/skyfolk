@@ -52,7 +52,7 @@ describe("the candles", () => {
     for (let k = 0; k < 7; k++) for (const c of [0, 1, 2, 3]) {
       const P = at(k, c, { lit: 7 });
       assert.equal(P.lit, 0, `day ${k}, cell ${c}`);
-      assert.deepEqual([0, 1, 2, 3, 4, 5, 6].filter((i) => I.shortened(i, P.short)).sort(), LIT[k].slice(0, -1).sort());
+      assert.deepEqual([0, 1, 2, 3, 4, 5, 6].filter((i) => I.shortened(i, P.day)).sort(), LIT[k].slice(0, -1).sort());
     }
   });
 });
@@ -86,6 +86,24 @@ describe("the story", () => {
     assert.equal(at(6, 0).drum, true);
     assert.equal(at(6, 1).drum, false);
     assert.equal(at(4, 5).drum, false);
+  });
+  test("wherever the drum stands, the table's box holds it", () => {
+    // painted sizes (art px and the outline, at scale 2), as sprites() gives them
+    const size = (a) => { const b = a.ring === false ? 0 : 2; return { w: (a.frames[0][0].length + b) * 2, h: (a.frames[0].length + b) * 2 }; };
+    const S = { table: size(I.ART.table), drum: size(I.ART.drum) };
+    for (let k = 0; k < 7; k++) for (let c = 0; c < 6; c++) for (const st of [{}, { drum: true }]) {
+      const P = at(k, c, st);
+      if (!P.drum) continue;
+      assert.equal(I.widthOf(S, P), S.table.w + S.drum.w, `day ${k}, cell ${c}`);
+      const x = +/left:(-?[\d.]+)px/.exec(I.extraHtml(S, "drum", P))[1];
+      assert.ok(x >= 0 && x + S.drum.w <= I.widthOf(S, P), `day ${k}, cell ${c}: the drum inside the box`);
+    }
+  });
+  test("the dishes: set on the mat in the afternoon of 31 December, there in the evening", () => {
+    assert.equal(at(5, 3).bowls, false);
+    assert.equal(at(5, 3, { bowls: true }).bowls, true);
+    for (const c of [4, 5]) assert.equal(at(5, c).bowls, true);
+    assert.equal(at(6, 0, { bowls: true }).bowls, false);
   });
 });
 

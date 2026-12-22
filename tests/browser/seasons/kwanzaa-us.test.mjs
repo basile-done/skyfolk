@@ -12,6 +12,7 @@ const cfg = (day, wx) => ({ ...ON, seasonal_preview: `${ID}:day:${day}`, preview
 const EVE = { condition: "clear-night", phase: "night", rising: false };
 const install = (p) => p.evaluate(() => {
   const box = () => [...document.querySelectorAll('[data-sf-decor="table"], [data-sf-actor="table"]')].pop();
+  window.__box = box;
   window.__flames = () => (box() ? [...box().querySelectorAll("[data-flame]")].map((e) => +e.dataset.flame) : null);
   window.__count = (sel) => (box() ? box().querySelectorAll(sel).length : -1);
   window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter((a) => +getComputedStyle(a).opacity > 0.9);
@@ -28,11 +29,19 @@ const install = (p) => p.evaluate(() => {
 });
 
 describe("Kwanzaa", () => {
-  h.test("the third evening: the black candle, then the outermost red, then the next; three flames stay", async (p) => {
+  h.test("the third evening: the black candle, then the outermost red, then the next, with one taper; three flames stay", async (p) => {
     await install(p);
     await until(p, () => __flames() && __flames().length === 1, null, 30000);
     assert.deepEqual(await p.evaluate(() => __flames()), [3]);
+    // one taper, lit throughout, from the first candle to the last
+    await p.evaluate(() => {
+      window.__taper = __box().querySelector("[data-taper]");
+      window.__tapers = new Set();
+      const watch = () => { __box().querySelectorAll("[data-taper]").forEach((t) => __tapers.add(t)); if (!__taper.isConnected || +getComputedStyle(__taper).opacity < 0.99) window.__out = true; if (!window.__stop) requestAnimationFrame(watch); };
+      watch();
+    });
     await until(p, () => __flames().length === 3, null, 20000);
+    assert.equal(await p.evaluate(() => { window.__stop = true; return !window.__out && __tapers.size === 1; }), true);
     assert.deepEqual(await p.evaluate(() => __flames()), [3, 0, 1]);
     assert.equal(await p.evaluate(() => __count("[data-candle]")), 7);
     assert.ok(await p.evaluate(() => __seen("mother").length === 1));
@@ -73,10 +82,24 @@ describe("Kwanzaa", () => {
     await until(p, () => { const u = document.querySelector('[data-sf-actor="mother"] [data-look="umbrella"]'); return u && u.style.visibility === "hidden"; }, null, 30000);
   }, { mode: "window", cfg: cfg(2, { condition: "rainy", phase: "dusk", rising: false }), timeout: 90000 });
 
-  h.test("no cards: the same table along the bottom, lit, with the family apart beside it", async (p) => {
+  h.test("no cards: the same table along the bottom, lit, with the family apart beside it, kept into the next sequence", async (p) => {
     await install(p);
     await until(p, () => __flames() && __flames().length === 2 && __seen("mother").length === 1, null, 40000);
     assert.equal(await p.evaluate(() => !!document.querySelector('[data-sf-actor="table"]')), true);
     assert.deepEqual(await p.evaluate(() => __overlaps()), []);
-  }, { mode: "window", cfg: cfg(1, EVE), query: { tiles: "0", stack: "0" }, timeout: 90000 });
+    // the table stays for the window: through the end of the sequence and
+    // into the next it is the same, fully shown, its flames burning
+    await p.evaluate(() => {
+      const t = document.querySelector('[data-sf-actor="table"]');
+      window.__dim = 1;
+      const watch = () => { window.__dim = Math.min(__dim, t.isConnected ? +getComputedStyle(t).opacity : 0); requestAnimationFrame(watch); };
+      window.__table = t;
+      watch();
+    });
+    await until(p, () => __seen("mother").length === 0, null, 40000);
+    await until(p, () => __seen("mother").length === 1, null, 20000);
+    assert.equal(await p.evaluate(() => document.querySelector('[data-sf-actor="table"]') === __table), true);
+    assert.equal(await p.evaluate(() => __dim), 1);
+    assert.ok((await p.evaluate(() => __flames().length)) >= 1);
+  }, { mode: "window", cfg: cfg(1, EVE), query: { tiles: "0", stack: "0" }, timeout: 120000 });
 });
