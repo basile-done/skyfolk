@@ -57,6 +57,42 @@ describe("festzug-muenchen-de", () => {
     await until(p, () => { const g = T.decor("fm-group")[0]; return !g.querySelector('[data-k="horse"]') && !!g.querySelector('[data-k="wagon"]'); }, null, 15000);
   }, { mode: "window", cfg: cfg(0, "partlycloudy", "dusk", { temperature: 15 }), timeout: 90000 });
 
+  h.test("Saturday dusk: the horse led off stays away until it walks back in", async (p) => {
+    await standing(p);
+    const r = await p.evaluate(async () => {
+      const inGroup = () => !!T.decor("fm-group")[0].querySelector('[data-k="horse"]');
+      const walking = () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="horse"]')].some((a) => { const q = a.getBoundingClientRect(); return getComputedStyle(a).visibility !== "hidden" && q.right > 0 && q.left < innerWidth && q.bottom > 0; });
+      let step = 0;
+      for (const t0 = performance.now(); performance.now() - t0 < 80000;) {
+        const g = inGroup(), w = walking();
+        if (step === 0 && w) step = 1; // led off
+        else if (step === 1 && !w && !g) step = 2; // gone
+        else if (step === 2 && g) return "back in its place without walking in";
+        else if (step === 2 && w) step = 3; // walking back
+        else if (step === 3 && g) return "ok";
+        await new Promise((res) => setTimeout(res, 50));
+      }
+      return `stuck at step ${step}`;
+    });
+    assert.equal(r, "ok");
+  }, { mode: "window", cfg: cfg(0, "partlycloudy", "dusk", { temperature: 15 }), timeout: 120000 });
+
+  h.test("Saturday morning: the standing team fades out before the parade sets off", async (p) => {
+    await standing(p);
+    const r = await p.evaluate(async () => {
+      const shown = (el) => { let o = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
+      let last = 1;
+      for (const t0 = performance.now(); performance.now() - t0 < 40000;) {
+        const g = T.decor("fm-group")[0];
+        if (!g.querySelector('[data-k="wagon"]')) return last;
+        last = shown(g);
+        await new Promise((res) => setTimeout(res, 30));
+      }
+      return -1;
+    });
+    assert.ok(r >= 0 && r < 0.35, `the group at ${r} just before it went`);
+  }, { mode: "window", cfg: morning, timeout: 90000 });
+
   h.test("Sunday morning: the column, and the flag tossed above its thrower", async (p) => {
     await seen(p, actor("thrower"), 40000);
     assert.ok(await count(p, actor("woman")) >= 1);

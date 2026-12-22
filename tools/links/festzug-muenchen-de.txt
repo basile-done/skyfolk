@@ -9,11 +9,11 @@ Sunday dawn: dancers and horn player greet the flag thrower | festzug-muenchen-d
 Sunday morning: the column with horn, drum, dancers and the flag tossed | festzug-muenchen-de:day:2,sunny,morning,17
 Sunday afternoon: the flag tossed and caught | festzug-muenchen-de:day:2,sunny,afternoon,21
 Sunday dusk: they walk home, the flag furled | festzug-muenchen-de:day:2,partlycloudy,dusk,15
-Sunday evening: a couple under the lit wheel | festzug-muenchen-de:day:2,clear-night,night,rising:0,12
+Sunday evening: a couple strolls, the wheel lit on its own card | festzug-muenchen-de:day:2,clear-night,night,rising:0,12
 Saturday morning, rain: capes, the cover on the garland | festzug-muenchen-de:day,rainy,morning,12
 Saturday morning, snow: snow on backs, barrels and hats | festzug-muenchen-de:day,snowy,morning,-3
 Sunday morning, rain: the column under umbrellas | festzug-muenchen-de:day:2,rainy,morning,12
-Sunday afternoon, windy: the flag flutters, tossed lower | festzug-muenchen-de:day:2,windy,afternoon,14
+Sunday afternoon, windy: the flag flutters as it is tossed and caught | festzug-muenchen-de:day:2,windy,afternoon,14
 Saturday dusk, fog: lanterns lit | festzug-muenchen-de:day,fog,dusk,8
-Saturday afternoon, hot: the team drawing home, slower | festzug-muenchen-de:day,sunny,afternoon,hot,33
+Saturday afternoon, hot: the team drawing home, slower, a water bucket by the horses | festzug-muenchen-de:day,sunny,afternoon,hot,33
 Saturday small hours, hot: a water bucket stands by the stable | festzug-muenchen-de:day,clear-night,night,rising,hot,31

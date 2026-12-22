@@ -49,9 +49,22 @@ describe("the story", () => {
   test("the Kindl leads Saturday's parade; two teams on a desktop, one on a phone; in turn the carriage", () => {
     assert.deepEqual(I.walkers("einzug", false, 0), ["kindl", "pair", "pair", "wagon", "driver"]);
     assert.deepEqual(I.walkers("einzug", true, 0), ["kindl", "pair", "wagon"]);
-    assert.equal(I.walkers("einzug", false, 1)[0], "carriage");
+    for (const phone of [false, true]) assert.deepEqual(I.walkers("einzug", phone, 1).slice(0, 2), ["horse", "carriage"], "a horse pulls the flower carriage");
     assert.ok(!I.walkers("homeward", false, 0).includes("kindl"));
     assert.equal(I.walkers("column", false, 0).at(-1), "thrower", "the flag thrower last: nobody behind the flag");
+  });
+  test("the big wheel is scenery: smaller than a pair of horses", () => {
+    const tall = (k) => I.ART[k].frames[0].length, wide = (k) => I.ART[k].frames[0][0].length;
+    assert.ok(tall("wheel") < tall("pair") && wide("wheel") < wide("pair"), `${wide("wheel")} × ${tall("wheel")}`);
+    assert.ok((tall("wheel") + 2) * 2 <= 48, "at most 48 px tall");
+  });
+  test("in the warmth every standing group with a horse has a bucket, away from the horse's head", () => {
+    for (const [scene, items] of Object.entries(I.GROUPS)) {
+      const keys = items.map((g) => g[1]), h = keys.findIndex((k) => k === "horse" || k === "pair");
+      if (h < 0) continue;
+      const b = keys.indexOf("bucket");
+      assert.ok(b >= 0 && b < h, `${scene}: the bucket behind the horse, not at its mouth`);
+    }
   });
   test("every hour has someone to walk along the bottom, and everybody is grown up", () => {
     for (const scene of I.SCENES.flat()) assert.ok(I.walkers(scene, true, 0).length, scene);
