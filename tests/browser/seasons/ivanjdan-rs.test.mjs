@@ -165,9 +165,11 @@ describe(ID, () => {
     await drops(p);
     await until(p, (d) => document.querySelector(`${d} [data-pot]`) && !document.querySelector(`${d} [data-wreath]`), DOOR, 30000);
     assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')].map((u) => getComputedStyle(u).visibility)), ["hidden", "hidden"]);
-    await scrolled(p);
-    // the wreath is back over the door as soon as the house is drawn again
-    await until(p, () => T.decorSettled(), null, 15000);
+    // a scroll so small that the house still fits where it stands: it fades
+    // out, and the wreath is back over the door before it shows again
+    await p.evaluate(() => T.scrollBy(4));
+    await until(p, () => T.capOpacity() < 0.05, null, 5000);
+    await until(p, () => T.decor("ivanjdan-door").length === 1 && T.capOpacity() > 0.1, null, 5000);
     assert.equal(await p.evaluate((d) => document.querySelectorAll(`${d} [data-wreath]`).length, DOOR), 1);
     // and the next pass hangs the new one, then the umbrellas come out again
     await wreathIs(p, 0);
