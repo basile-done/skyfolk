@@ -18,17 +18,17 @@
     }
   ],
   "scenes": {
-    "give": "Flowers grow on the cards and open through the day. A woman waits on one card, a different one each time: one in a shawl, one in a coat, one with a book. A child brings her flowers and a drawing, there is one hug and one heart, and she holds a tulip; then, except in heat, the child walks on along the cards with the bouquet. Flowers are given to women on this day; the child and the drawing are the show's own scene.",
-    "night": "After dark the flowers on the cards close. A jar of flowers and a drawing wait on a card in a soft glow, and a child tiptoes past. This night scene is the show's own."
+    "give": "Flowers grow on the cards and open through the day. A woman waits on one card, a different one each time: one in a shawl, one in a coat, one with a book. A child brings her a flower and a drawing, there is one hug and one heart, and she holds a tulip; then, except in heat, the child walks on along the cards with the bouquet. Flowers are given to women on this day; the child and the drawing are the show's own scene.",
+    "night": "At night the flowers on the cards are closed. A jar of flowers and a drawing wait on a card in a soft glow, and a child tiptoes past. This night scene is the show's own."
   },
   "weather": {
-    "rain": "In rain the child carries an umbrella, and drops sparkle on the flowers.",
+    "rain": "In rain the child carries an umbrella, and by day drops sparkle on the flowers.",
     "storm": "In a storm the child carries an umbrella.",
-    "snow": "In snow each flower wears a small cap of snow.",
-    "freezing": "In a frost the bouquet is wrapped in paper and the child's breath shows.",
+    "snow": "In snow the flowers wear small caps of snow.",
+    "freezing": "In a frost the child's breath shows, and by day the bouquet is wrapped in paper.",
     "hot": "In heat the open flowers droop until the child waters them.",
-    "clear": "On a clear day that is not cold, bees visit the open flowers, though not at dawn; in heat the flowers droop until the child waters them.",
-    "partly": "On a bright day that is mild or warmer, bees visit the open flowers, though not at dawn; in wind petals blow across the screen instead, and in heat the flowers droop until the child waters them."
+    "clear": "On a clear day that is not cold, a bee flies past, but not at dawn; in heat the flowers droop until the child waters them; in a frost the child's breath shows and by day the bouquet is wrapped.",
+    "partly": "On a bright day that is mild or warmer, a bee flies past, but not at dawn; in wind petals blow across the screen instead, in heat the flowers droop till watered, and in frost the child's breath shows."
   },
   "sources": [
     {
