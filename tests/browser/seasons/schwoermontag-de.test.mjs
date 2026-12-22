@@ -52,7 +52,7 @@ describe("Schwörmontag", () => {
     const before = await where();
     assert.ok(before.every(([t, b, vh]) => b <= vh && t > vh - 90), JSON.stringify(before));
     await p.evaluate(() => { window.scrollBy(0, 200); document.dispatchEvent(new Event("scroll")); });
-    await p.waitForTimeout(400);
+    await until(p, () => window.scrollY > 0, null, 5000);
     assert.ok((await where()).every(([, b, vh]) => b <= vh && b > vh - 20), "still at the bottom");
     assert.equal(await q(p, '[data-sm="moored"]'), 0);
     // nothing of the river reaches the weather strip
@@ -75,11 +75,21 @@ describe("Schwörmontag", () => {
     assert.ok((await q(p, '[data-sm="swimmer"]')) >= 4);
   }, { mode: "window", cfg: cfg("afternoon", { temperature: 34 }), timeout: 90000 });
 
-  h.test("rain: the rafts go, the people on the bank under umbrellas", async (p) => {
+  h.test("rain: the rafts go, drips on the crews, the people on the bank under umbrellas", async (p) => {
     await has(p, '[data-sm="barrel"]');
     await has(p, '[data-look="umbrella"]');
-    await has(p, '[data-sm="drop"]');
+    await has(p, '[data-sm="drip"]');
   }, { mode: "window", cfg: cfg("afternoon", { condition: "rainy" }), timeout: 90000 });
+
+  h.test("fog: every crew waves, the craft with a glow too", async (p) => {
+    await has(p, FLOAT, 3);
+    // each craft with a glow has had its crew out of frame 0 at least once
+    await until(p, (sel) => {
+      const lit = [...document.querySelectorAll(sel)].filter((e) => e.querySelector(":scope > .glow"));
+      for (const e of lit) if ([...e.querySelectorAll(":scope > div:not(.glow) img")].some((i) => !/translateX\(-?0px\)/.test(i.style.transform))) e.dataset.waved = "";
+      return lit.length > 0 && lit.every((e) => "waved" in e.dataset);
+    }, FLOAT, 40000);
+  }, { mode: "window", cfg: cfg("afternoon", { condition: "fog" }), timeout: 90000 });
 
   h.test("a phone, afternoon: craft on the river", async (p) => {
     await has(p, FLOAT, 3);

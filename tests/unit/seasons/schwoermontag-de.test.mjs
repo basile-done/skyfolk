@@ -88,6 +88,19 @@ describe("the story", () => {
   test("the morning crowd looks up", () => {
     for (const m of I.layout(sizes(), "square").men) assert.equal(m.f, I.AF.up);
   });
+  test("the river runs only with room for the highest thing it draws", () => {
+    const A = sizes(), r = I.riverReach(A), top = A.barrel.h + 8;
+    assert.ok(r >= top + A.note.h + 10, "the horn's notes: from 8 px under the box's top, rising 18");
+    assert.ok(r >= top + 7, "the drips: from 10 px under the box's top, rising 17");
+    assert.ok(r >= A.manA.h + 14 + 22, "the moored crews' umbrellas: 22 px over the bank's box");
+  });
+  test("the water card declares the splash over its top", () => {
+    const A = sizes(), L = I.layout(A, "water");
+    assert.ok(I.boxReach(A, L, "water", {}) >= 4);
+  });
+  test("the balcony is empty: the front holds only the house's own colours", () => {
+    for (const tall of [true, false]) for (const row of I.front(tall)) assert.match(row, /^[VFKDIXy.]+$/, row);
+  });
   test("every posed frame exists in the adult sheet", () => {
     for (const [k, f] of Object.entries(I.AF)) assert.ok(f + (k === "carry" ? 1 : 0) < I.ADULT.length, k);
   });
