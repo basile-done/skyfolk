@@ -28,6 +28,12 @@ const INIT = () => {
   window.__sheet = (name, sheets) => __vis(name).some((a) => sheets.some((k) => S()[k].url === a.querySelector("img.st").getAttribute("src")));
   // pictures of a sheet anywhere on the overlay
   window.__pics = (k) => [...document.querySelectorAll("#skyfolk-show img")].filter((i) => i.getAttribute("src") === S()[k].url);
+  // the pictures of these sheets put in the air so far (on the stage itself, not worn), each counted once
+  window.__air = { herring: 0, steam: 0 };
+  new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => {
+    if (n.nodeType !== 1 || !n.closest("#skyfolk-show") || n.closest(".a")) return;
+    for (const k of Object.keys(__air)) if ([n, ...n.querySelectorAll("img")].some((i) => i.getAttribute("src") === S()[k].url)) __air[k]++;
+  }))).observe(document, { childList: true, subtree: true });
   // the endless animations made so far that still run
   window.__endless = [];
   const animate = Element.prototype.animate;
@@ -105,34 +111,62 @@ describe("Carnaval de Dunkerque", () => {
     // one in the air (the stage's own child), out of the balcony's hands
     await until(p, () => __pics("herring").some((i) => !i.closest(".a")), null, 15000);
     await until(p, () => document.querySelectorAll('#skyfolk-show [data-sf-actor="kd-crowd"] [data-look="herring"]').length >= 2, null, 15000);
+    // the hall is no wider than its picture, and the crowd stands beside it, on the screen
+    const [hall, crowd, w, vw] = await p.evaluate(() => {
+      const x = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.right]; };
+      return [x(T.decor("carnaval")[0]), x(__vis("kd-crowd")[0]), sfTest.season("carnaval-de-dunkerque-fr").internals.sprites().hall.w, innerWidth];
+    });
+    assert.equal(Math.round(hall[1] - hall[0]), w);
+    assert.ok(crowd[0] >= hall[1] - 6 || crowd[1] <= hall[0] + 6, `${hall} ${crowd}`);
+    assert.ok(crowd[0] >= 0 && crowd[1] <= vw, String(crowd));
     await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="kd-catcher"] [data-look="herring"]'), null, 20000);
     // the last one is thrown: the balcony's hands are empty or down
     const f = await p.evaluate(() => { const i = document.querySelector("#skyfolk-decor .kd-hands img"), sp = sfTest.season("carnaval-de-dunkerque-fr").internals.sprites().hands; return -new DOMMatrixReadOnly(getComputedStyle(i).transform).m41 / sp.w; });
     assert.ok([4, 5, 7, 8].includes(Math.round(f)), `frame ${f}`);
   }, opts(`${ID}:day`, SUNNY, { timeout: 150000 }));
 
+  h.test("a scroll in the band: the herrings are next, then the band again", async (p) => {
+    await until(p, () => __pics("note").length > 0, null, 45000); // the push
+    await p.evaluate(() => window.scrollTo(0, 60));
+    await until(p, () => !__vis("kd-band").length, null, 3000);
+    await until(p, () => __vis("kd-band").length + __vis("kd-crowd").length > 0, null, 45000);
+    assert.equal(await p.evaluate(() => __vis("kd-band").length), 0);
+    await until(p, () => !__vis("kd-crowd").length, null, 30000);
+    await until(p, () => __vis("kd-band").length + __vis("kd-crowd").length > 0, null, 45000);
+    assert.equal(await p.evaluate(() => __vis("kd-crowd").length), 0);
+  }, opts(`${ID}:day`, SUNNY, { timeout: 200000 }));
+
   h.test("in the rain more umbrellas go up, over the band and under the balcony", async (p) => {
     await seen(p, "kd-band");
     assert.ok(await p.evaluate(() => __sheet("kd-band", ["hold4wet", "hold3wet", "hold2wet"]) && __sheet("kd-pushers", ["push4wet", "push3wet", "push2wet"])));
     await seen(p, "kd-crowd", 1, 60000);
-    assert.ok(await p.evaluate(() => __sheet("kd-crowd", ["reach5wet", "reach3wet"])));
+    assert.ok(await p.evaluate(() => __sheet("kd-crowd", ["reach5wet", "reach4wet", "reach3wet", "reach2wet"])));
   }, opts(`${ID}:day`, { condition: "rainy", phase: "afternoon" }, { timeout: 150000 }));
 
   h.test("in a wind hats are held and feathers fly", async (p) => {
     await seen(p, "kd-band");
-    assert.ok(await p.evaluate(() => __sheet("kd-band", ["hold4wind", "hold3wind", "hold2wind"])));
+    assert.ok(await p.evaluate(() => __sheet("kd-band", ["hold4wind", "hold3wind", "hold2wind"]) && __sheet("kd-drum-major", ["majorw"])));
     await until(p, () => __pics("bits").length > 0, null, 20000);
   }, opts(`${ID}:day`, { condition: "windy", phase: "afternoon" }, { timeout: 90000 }));
 
   h.test("in snow the rows go on, snow on their hats", async (p) => {
     await seen(p, "kd-band");
-    assert.ok(await p.evaluate(() => !!__vis("kd-band")[0].querySelector('[data-look="snow"]')));
+    // the overlay is that band's own (its white brims: the unit test), over it frame by frame
+    assert.ok(await p.evaluate(() => {
+      const a = __vis("kd-band")[0], snow = a.querySelector('[data-look="snow"]'), body = a.querySelector("img.st"), S = sfTest.season("carnaval-de-dunkerque-fr").internals.sprites();
+      const k = ["hold4", "hold3", "hold2"].find((n) => S[n].url === body.getAttribute("src"));
+      return !!snow && snow.getAttribute("src") === S[`${k}Snow`].url;
+    }));
   }, opts(`${ID}:day`, { condition: "snowy", phase: "afternoon" }, { timeout: 90000 }));
 
-  h.test("in a storm the band still comes, under its umbrellas", async (p) => {
+  h.test("in a storm the band hurries, under its umbrellas, and three herrings fly before the last one", async (p) => {
     await seen(p, "kd-drum-major");
     assert.ok(await p.evaluate(() => __sheet("kd-band", ["hold4wet", "hold3wet", "hold2wet"])));
-  }, opts(`${ID}:day`, { condition: "lightning-rainy", phase: "afternoon" }, { timeout: 90000 }));
+    // its step: quicker than the 520 ms of a calm day
+    await until(p, () => __vis("kd-band").some((a) => a.querySelector("img.st").getAnimations().some((n) => n.effect.getTiming().duration === 360)), null, 10000);
+    await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="kd-catcher"] [data-look="herring"]'), null, 60000);
+    assert.equal(await p.evaluate(() => __air.herring), 4);
+  }, opts(`${ID}:day`, { condition: "lightning-rainy", phase: "afternoon" }, { timeout: 120000 }));
 
   h.test("a day's dusk: the crowd turns round the bandstand, then hand in hand, kneeling, arms high; nothing left running", async (p) => {
     await stage(p, "kiosk");
@@ -142,12 +176,26 @@ describe("Carnaval de Dunkerque", () => {
     const lamps = () => p.evaluate(() => document.querySelectorAll("#skyfolk-decor .glow").length);
     const lit = await lamps();
     assert.ok(lit > 0, "the bandstand's lamps");
+    await until(p, () => __pics("steam").length > 0, null, 20000); // frost: steam over the crowd
+    // from here to the end of the song: the crowd is never gone, turning or singing
+    await p.evaluate(() => {
+      window.__least = 1;
+      const tick = () => {
+        const ring = document.querySelector("#skyfolk-decor .kd-ring"), song = document.querySelector('#skyfolk-show [data-sf-actor="kd-song"]');
+        if (ring) __least = Math.min(__least, Math.max(+getComputedStyle(ring).opacity, song ? +getComputedStyle(song).opacity : 0));
+        if (!window.__stop) requestAnimationFrame(tick);
+      };
+      tick();
+    });
     await seen(p, "kd-song");
     for (const f of [0, 1, 2, 3]) await until(p, (f) => __vis("kd-song").some((a) => __frame(a) === f), f, 15000);
-    // the round has faded away behind the song, the lamps are the same
+    // the round is behind the song's own crowd, out of sight; the lamps are the same
     assert.deepEqual(await round(), [0, 0]);
     assert.equal(await lamps(), lit);
     await until(p, () => !__vis("kd-song").length, null, 10000);
+    assert.deepEqual(await round(), [1, 1]);
+    const least = await p.evaluate(() => { window.__stop = true; return __least; });
+    assert.ok(least > 0.9, `the crowd stays for the last song: ${least}`);
     // a second start and a redraw after a scroll
     await seen(p, "kd-reveller");
     await p.evaluate(() => window.scrollTo(0, 60));
@@ -158,9 +206,23 @@ describe("Carnaval de Dunkerque", () => {
     assert.equal(left, 0, "endless animations of pictures that are gone");
   }, opts(`${ID}:day:1`, { condition: "sunny", phase: "dusk", band: "freezing" }, { timeout: 150000 }));
 
-  h.test("a day's evening: the lit hall and revellers going in", async (p) => {
+  h.test("a mild dusk: no steam over the round", async (p) => {
+    await until(p, () => __pics("note").length > 0, null, 45000);
+    await seen(p, "kd-song");
+    assert.equal(await p.evaluate(() => __air.steam), 0);
+  }, opts(`${ID}:day`, { condition: "sunny", phase: "dusk", band: "mild" }, { timeout: 90000 }));
+
+  h.test("a day's evening: the lit hall and revellers going in at its door", async (p) => {
     await stage(p, "ball");
     await seen(p, "kd-reveller", 2);
+    // one stands at the door (the middle of the hall) and fades there
+    await until(p, () => {
+      const hall = T.decor("carnaval")[0], b = hall && hall.getBoundingClientRect(), door = b && (b.left + b.right) / 2;
+      return b && [...document.querySelectorAll('#skyfolk-show [data-sf-actor="kd-reveller"]')].some((a) => {
+        const r = __rect(a), o = +getComputedStyle(a).opacity;
+        return Math.abs((r.left + r.right) / 2 - door) <= 3 && o > 0.05 && o < 0.7;
+      });
+    }, null, 30000);
   }, opts(`${ID}:day:2`, { condition: "clear-night", phase: "night", rising: false }, { timeout: 90000 }));
 
   h.test("a day's dawn: the door with the umbrella, a gull and nobody else", async (p) => {
@@ -178,9 +240,17 @@ describe("Carnaval de Dunkerque", () => {
     assert.equal(decor, 0);
   }, opts(`${ID}:day`, { condition: "sunny", phase, ...(phase === "night" ? { condition: "clear-night", rising: false } : {}) }, { query: NO_CARD, timeout: 120000 }));
 
-  h.test("on a phone the band still walks on a card, inside the screen", async (p) => {
+  h.test("on a phone the band pushes and the herrings are caught, all inside the screen", async (p) => {
+    const inside = async (names) => {
+      const r = await p.evaluate((names) => names.flatMap((n) => __vis(n).map((a) => { const b = __rect(a); return [n, Math.round(b.left), Math.round(b.right)]; })), names);
+      const vw = await p.evaluate(() => innerWidth);
+      assert.ok(r.length >= names.length, JSON.stringify(r));
+      for (const [n, a, b] of r) assert.ok(a >= 0 && b <= vw, `${n}: ${a} to ${b} of ${vw}`);
+    };
     await seen(p, "kd-band");
-    const r = await p.evaluate(() => { const b = __rect(__vis("kd-band")[0]); return [b.left, b.right, innerWidth]; });
-    assert.ok(r[0] >= 0 && r[1] <= r[2], String(r));
-  }, opts(`${ID}:day`, SUNNY, { viewport: PHONE, timeout: 90000 }));
+    await until(p, () => __vis("kd-band").some((a) => __frame(a) === 3), null, 20000);
+    await inside(["kd-band", "kd-pushers", "kd-drum", "kd-drum-major"]);
+    await until(p, () => !!document.querySelector('#skyfolk-show [data-sf-actor="kd-catcher"] [data-look="herring"]'), null, 60000);
+    await inside(["kd-crowd", "kd-catcher"]);
+  }, opts(`${ID}:day`, SUNNY, { viewport: PHONE, timeout: 120000 }));
 });
