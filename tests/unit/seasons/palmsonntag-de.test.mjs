@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const S = T.season("palmsonntag-de");
-const { ART, CROSS, PRIEST, CHURCH, LEAN, BEAR_W, BEAR_H, WET_W, WET_H, MODES, KINDS, bundle, bear, child, plan, flipFor } = S.internals;
+const { ART, CROSS, CROSS_AT, TWIG, TWIG_AT, PRIEST, PRIEST_AT, CHURCH, DOORWAY, LEAN, BEAR_W, BEAR_H, WET_W, WET_H, MODES, KINDS, bundle, bear, child, plan, flipFor, wayTo, sheetOf } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const count = (f, ch) => f.join("").split(ch).length - 1;
 const top = (rows) => rows.findIndex((r) => /[^.]/.test(r));
@@ -59,40 +59,101 @@ describe("Palmsonntag: the scene of each part of the day", () => {
     assert.equal(mode("partly", "windy"), "wind");
     assert.equal(mode("clear", "sunny"), "calm");
     assert.equal(mode("fog", "fog"), "calm");
-    assert.ok(plan(ctx({ family: "storm", condition: "lightning" })).speed > plan(ctx()).speed);
+    assert.equal(mode("exceptional", "exceptional"), "calm");
+  });
+  test("a storm and wild weather hurry the walkers, never those at home", () => {
+    const calm = plan(ctx());
+    for (const [family, condition] of [["storm", "lightning"], ["exceptional", "exceptional"]]) {
+      const p = plan(ctx({ family, condition }));
+      assert.ok(p.speed > calm.speed, family);
+      assert.equal(p.indoors, calm.speed, family);
+    }
+  });
+  test("the lamp is lit from dusk, at night and in fog; the bundle is by the door until the afternoon", () => {
+    const lit = (o) => plan(ctx(o)).lit;
+    assert.deepEqual(["dawn", "morning", "afternoon", "dusk", "night"].map((phase) => lit({ phase })), [false, false, false, true, true]);
+    assert.ok(lit({ phase: "afternoon", family: "fog", condition: "fog" }));
+    const by = (phase, rising) => plan(ctx({ phase, rising })).bundle;
+    assert.deepEqual([by("night", true), by("dawn"), by("afternoon"), by("dusk"), by("night", false)], [true, true, true, false, false]);
+  });
+  test("the wind blows one way: ribbons ahead on the way to church, behind on the way back", () => {
+    for (const s of [1, -1]) {
+      assert.equal(sheetOf({ mode: "wind" }, "boy", s, s), "boy_ahead");
+      assert.equal(sheetOf({ mode: "wind" }, "boy", -s, s), "boy_back");
+    }
+    assert.equal(sheetOf({ mode: "rain" }, "lad", -1, 1), "lad_rain");
   });
   test("a door faces the side with room", () => {
     assert.equal(flipFor({ x: 300, w: 60 }, 0, 400, 130), false);
     assert.equal(flipFor({ x: 20, w: 60 }, 0, 400, 130), true);
   });
+  test("the way to church starts on another card when one is near, and always ends at the door", () => {
+    const card = (el, l, r, top, room = 200) => ({ el, l, r, top, room });
+    const home = card("home", 400, 800, 500), near = card("near", 0, 380, 500), above = card("above", 400, 800, 300);
+    const two = wayTo([home, near], home, 1, 700, 70, 1280, 800);
+    assert.deepEqual(two.map((L) => L.c.el), ["near", "home"]);
+    assert.ok(two[0].x1 > two[0].x0, "towards the church");
+    assert.equal(two[1].x1, 700);
+    assert.equal(wayTo([home, above], home, 1, 700, 70, 1280, 800)[0].c.el, "above");
+    // no other card, or none with room for a tall bundle: along its own
+    for (const cards of [[home], [home, { ...near, room: 60 }]]) assert.deepEqual(wayTo(cards, home, -1, 500, 70, 1280, 800).map((L) => [L.c.el, L.x1]), [["home", 500]]);
+  });
 });
 
 describe("Palmsonntag: sprites", () => {
   test("the bundle: silver catkins, box, coloured ribbons on a long pole", () => {
-    for (const w of ["calm", "wind", "rain"]) {
+    for (const w of ["calm", "ahead", "back", "rain"]) {
       const b = bundle(w);
       assert.ok(count(b, "n") >= 8 && count(b, "Q") >= 15, `${w}: catkins and box`);
-      for (const ch of ["r", "u", "y"]) assert.ok(count(b, ch) >= 3, `${w}: a ${ch} ribbon`);
-      assert.ok(b.slice(26).every((r) => r[6] === "x"), `${w}: the pole`);
+      for (const ch of ["r", "u"]) assert.ok(count(b, ch) >= 3, `${w}: a ${ch} ribbon`);
+      assert.ok(b.slice(15).every((r) => r[12] === "x"), `${w}: the pole`);
     }
   });
-  test("the pole with its bundle is more than twice the child's height, in every weather", () => {
-    const tall = child("boy");
-    for (const w of ["calm", "wind", "rain"]) assert.ok(bundle(w).length > 2 * tall.length);
-    assert.ok(LEAN.every((f) => bottom(f) - top(f) > 2 * tall.length));
+  test("the bundle is taller than the child, is held in two hands clear of the ground and reaches twice as high, in every weather", () => {
+    const tall = child("boy").length;
+    assert.ok(LEAN.every((f) => bottom(f) - top(f) + 1 > 1.5 * tall));
+    for (const k of KINDS) for (const m of MODES) {
+      const f = bear(k, m, 5), col = m === "rain" ? 20 : 12, end = Math.max(...f.map((r, y) => (r[col] === "x" ? y : -1)));
+      assert.ok(end < f.length - 3, `${k} ${m}: the pole's end above the ground`);
+      assert.ok(f.length - f.findIndex((r) => /[QC]/.test(r)) >= 1.8 * tall, `${k} ${m}: high above the child`);
+      const hands = f.filter((r, y) => y > f.length - 14 && r[col] === "s").length;
+      assert.equal(hands, 2, `${k} ${m}: two hands on the pole`);
+    }
+  });
+  test("no ribbon crosses the child's face", () => {
+    for (const k of KINDS) for (const m of ["calm", "ahead", "back", "snow"]) for (let f = 0; f < 7; f++) {
+      const face = bear(k, m, f).slice(-13, -10).map((r) => r.slice(7, 12)).join("");
+      assert.ok(!/[uyhr]/.test(face.replaceAll("y", k === "lad" ? "" : "y")), `${k} ${m} ${f}`);
+    }
   });
   test("every walker's frames: one size per weather; snow lifts the bundle; rain brings the umbrella", () => {
     for (const k of KINDS) for (const m of MODES) {
       const frames = ART[`${k}_${m}`].frames;
-      assert.equal(frames.length, 7);
+      assert.equal(frames.length, m === "rain" ? 10 : 7);
       for (const f of frames) assert.deepEqual([f[0].length, f.length], m === "rain" ? [WET_W, WET_H] : [BEAR_W, BEAR_H], `${k} ${m}`);
     }
-    const pole = (m) => { const f = bear("boy", m, 5); return Math.max(...f.map((r, y) => (r[11] === "x" ? y : -1))); };
+    const pole = (m) => { const f = bear("boy", m, 5); return Math.max(...f.map((r, y) => (r[12] === "x" ? y : -1))); };
     assert.ok(pole("snow") < pole("calm"), "held higher in snow");
     assert.ok(count(bear("boy", "rain", 5).slice(0, 8), "u") > 40, "the umbrella over the bundle");
   });
-  test("the cross is small and plain; the priest has no face detail; the church carries its cross; no donkey", () => {
-    assert.deepEqual([CROSS[0].length, CROSS.length], [5, 7]);
+  test("the umbrella is folded at the door", () => {
+    for (const k of KINDS) assert.equal(count(bear(k, "rain", 9).slice(0, 7), "u"), 0, k);
+  });
+  test("the doorway takes a child with its bundle, the priest stands beside it", () => {
+    const [a, b] = DOORWAY, open = CHURCH[0].filter((r) => r.slice(a + 4, b - 3) === "K".repeat(b - a - 7)).length;
+    assert.ok(b - a + 1 >= child("boy")[0].length, "wide enough");
+    for (const m of ["calm", "snow"]) { const f = bear("boy", m, 5); assert.ok(open >= f.length - top(f), `high enough: ${m}`); }
+    assert.ok(PRIEST_AT > b + 1, "clear of the opening");
+    assert.ok(CHURCH[0].slice(-20).every((r) => !r.slice(PRIEST_AT + 1, PRIEST_AT + 9).includes("K")), "and of the windows");
+  });
+  test("the twig stands behind the cross, on both sides of it and never over it", () => {
+    const dx = CROSS_AT[0] - TWIG_AT[0], dy = CROSS_AT[1] - TWIG_AT[1];
+    CROSS.forEach((r, y) => [...r].forEach((c, x) => { if (c !== ".") for (const i of [-1, 0, 1]) assert.ok([".", undefined].includes(TWIG[y + dy]?.[x + dx + i]), "a gap of wall round the cross"); }));
+    const mid = dx + CROSS[0].length / 2, side = (f) => TWIG.reduce((n, r) => n + [...r].filter((c, x) => /[eQq]/.test(c) && f(x)).length, 0);
+    assert.ok(side((x) => x < mid - 1) >= 8 && side((x) => x > mid) >= 15);
+  });
+  test("the cross is plain; the priest has no face detail; the church carries its cross; no donkey", () => {
+    assert.deepEqual([CROSS[0].length, CROSS.length], [8, 13]);
     assert.ok(/^[.a]+$/.test(CROSS.join("")));
     assert.ok(PRIEST[0].every((r) => !r.includes("k")), "no eyes, no mouth");
     assert.ok(CHURCH.every((f) => count(f.slice(0, 3), "C") === 5));

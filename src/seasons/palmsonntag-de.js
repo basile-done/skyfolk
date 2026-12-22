@@ -1,66 +1,86 @@
-// palmsonntag-de: Palmsonntag (Western Easter − 7, one day: children carry tall bundles of willow catkins and box, bright with ribbons, along the cards to the church where the priest waits at the door, go in and come out again; in the afternoon a green twig is tucked behind the small wall cross at home and a child takes a decorated stick to a grandparent; at dawn the bundle leans by the door, at dusk and at night the twig stands behind the cross in the lamp light)
+// palmsonntag-de: Palmsonntag (Western Easter − 7, one day: children carry tall bundles of willow catkins and box, bright with ribbons, along the cards to the church where the priest waits beside the door, walk in through the doorway and come out again; in the afternoon a green twig is tucked behind the plain wall cross at home and a child hands a decorated stick to a grandparent; at dawn the bundle leans by the door, at dusk and at night the twig stands behind the cross in the lamp light)
 //
 // The blessing happens inside the church and is not shown: the children go
 // in at the door and come out as they went in, and the priest only stands
 // there. The wooden donkey with its figure of Christ is left out. The
-// bundle is a blessed object: it is carried upright, it leans by the door,
-// a twig is taken from it, and nothing else happens to it.
+// bundle is a blessed object: it is carried upright in both hands, it leans
+// by the door, a twig is taken from it, and nothing else happens to it. The
+// stick and the sweets go from hand to hand, never through the air.
 //
 // Card-tied: the church with the priest, the house (both run.decorate) and
-// every figure (castPass). The scene comes from the phase of the day
+// every figure (castPass). The children pass in front of the near side of
+// the doorway and behind the far one (frontOf: that part of the church once
+// more, over the figures). The scene comes from the phase of the day
 // (plan(ctx)). Weather: rain (the children walk under an adult's umbrella,
-// the ribbons hang), snow (the bundles held higher, snow on heads and
-// roofs), wind (the ribbons stream, the bundles sway), a storm (the walkers
-// hurry), freezing (breath), hot (sweat), night and fog (a lantern glow).
+// folded at the door; the ribbons hang), snow (the bundles held higher, snow
+// on heads and roofs), wind (the ribbons stream the way it blows, there and
+// back, the bundles sway), a storm (the umbrella walk, hurried; the ribbons
+// are wet and hang, as in rain), freezing (breath), hot (sweat), night and
+// fog (a lantern glow outdoors, the lamp in the room).
 
 // ---- art
-// Extra colours: t willow twig, C catkin (shade), Q box leaf, q light leaf,
+// Extra colours: t willow twig, c and C a catkin's shades, Q box leaf, q light leaf,
 // h dyed wood shaving, f paper flower, x pole, p the priest's robe, W
-// plaster, V the room's wall, R roof tiles, B wood, K a dark opening, I a
-// lit window.
+// plaster, V the room's wall (Z by lamp light), R roof tiles, B wood, K a
+// dark opening (D lit from inside), I lamp light, m glass or grey hair.
 const PS_PAL = {
   ...PAL,
-  t: "#8a3f2a", m: "#b4b4bc", C: "#c3ccd6", Q: "#2f6b3a", q: "#6fae4e", h: "#f0a330", f: "#f08cb4", x: "#b98a52",
-  p: "#4a4458", W: "#efe5cf", V: "#d8c39c", R: "#a2523a", B: "#8a5a32", K: "#3a2f2c", I: "#ffd98a",
+  t: "#7a4a30", m: "#b4b4bc", c: "#d5dbe3", C: "#a3afbd", Q: "#2f6b3a", q: "#6fae4e", h: "#f0a330", f: "#f08cb4", x: "#c08f55",
+  p: "#4a4458", W: "#efe5cf", V: "#e2cfa8", Z: "#c4a271", R: "#a2523a", B: "#8a5a32", K: "#3a2f2c", D: "#f2cd85", I: "#ffd98a",
 };
-const CH_PAL = { ...PAL, U: "#f1ece0", V: "#9b4a32", K: "#3b3030", L: "#ffd98a", C: "#6b5a48" };
+const CH_PAL = { ...PAL, U: "#f1ece0", V: "#9b4a32", K: "#3b3030", C: "#6b5a48", S: "#c9bda6" };
 
-// The palm bundle, 13 × 32: willow twigs with silver catkins over a bunch
-// of box, paper flowers and curled shavings, tied to a long pole with
-// ribbons. wind: "calm" the ribbons hang, "wind" they stream back, "rain"
-// they cling to the pole.
-function bundle(wind = "calm") {
-  const g = grid(13, 32), [P, H, V] = pen(g);
-  V(6, 14, 31, "x");
-  for (const [x, y] of [[1, 3], [4, 0], [8, 0], [11, 2], [0, 7], [12, 7], [6, 1]]) line(g, 6, 13, x, y, "t");
-  // box: a dense green bunch over the tie
-  [[4, 8], [3, 9], [2, 10], [2, 10], [3, 9], [4, 8]].forEach(([a, b], i) => H(a, b, 8 + i, "Q"));
-  for (const [x, y] of [[4, 8], [7, 8], [3, 10], [6, 9], [9, 10], [5, 11], [8, 12], [3, 12], [1, 11], [11, 11], [1, 9], [11, 9]]) { P(x, y, "q"); P(x, y - 1, "Q"); }
-  // catkins: silver tufts along the twigs
-  for (const [x, y] of [[1, 3], [4, 0], [8, 0], [11, 2], [0, 7], [12, 7], [3, 5], [9, 4], [6, 2], [6, 6]]) { P(x, y, "n"); P(x, y + 1, "C"); }
-  for (const [x, y] of [[2, 4], [5, 1], [7, 1], [10, 3], [1, 8], [11, 8], [4, 5], [8, 5]]) P(x, y, "n");
-  // paper flowers and shavings
-  for (const [x, y, c] of [[3, 9, "f"], [9, 8, "r"]]) { P(x, y - 1, c); P(x - 1, y, c); P(x + 1, y, c); P(x, y + 1, c); P(x, y, "y"); }
-  for (const [x, y] of [[6, 11], [7, 12], [2, 12], [10, 12], [5, 7]]) P(x, y, "h");
-  H(4, 8, 14, "r");
-  if (wind === "wind") {
-    line(g, 4, 14, 0, 13, "r"); line(g, 5, 15, 0, 16, "u"); line(g, 5, 16, 1, 18, "y"); line(g, 4, 15, 1, 15, "h");
-  } else if (wind === "rain") {
-    V(5, 15, 21, "r"); V(7, 15, 23, "u"); V(8, 15, 19, "y");
+// The palm bundle, 26 × 27 with room for its ribbons: a full bunch of box
+// and willow, oval silver catkins all over it and at the tips, paper flowers
+// and curled shavings at the tie, on a long pole (column POLE). ribbons:
+// "calm" they hang on the far side from the carrier, "ahead" and "back" they
+// stream that way (f: two flutter frames), "rain" they cling to the pole.
+// thin: a twig has been taken from it; reach: how far they stream.
+const POLE = 12;
+const CATKINS = [[6, 0], [2, 1], [10, 1], [0, 5], [12, 5], [4, 4], [8, 5], [2, 9], [10, 9], [6, 8]];
+// a catkin: a silver oval, 2 × 3, light above, its tip on column x
+const catkin = (P, x, y, d = 1) => { P(x, y, "n"); P(x, y + 1, "n"); P(x + d, y + 1, "c"); P(x, y + 2, "c"); P(x + d, y + 2, "C"); };
+function bundle(ribbons = "calm", f = 0, thin = false, reach = 1) {
+  const g = grid(26, 27), [P, H, V] = pen(g), x0 = POLE - 6;
+  V(POLE, 12, 26, "x");
+  // the green: an oval bunch, leaves light on dark, twigs showing between
+  [[6, 6], [3, 9], [2, 10], [2, 10], [1, 11], [1, 11], [1, 11], [1, 11], [2, 10], [3, 9], [4, 8]].forEach(([l, r], i) => H(x0 + l, x0 + r, 2 + i, "Q"));
+  for (const [x, y] of [[4, 3], [8, 4], [3, 5], [7, 4], [9, 6], [4, 7], [8, 9], [1, 7], [7, 8], [4, 10], [10, 7], [5, 9], [6, 10], [8, 7]]) P(x0 + x, y, "q");
+  for (const [x, y] of [[6, 4], [3, 6], [9, 5], [6, 8], [4, 9], [8, 10], [7, 3], [5, 4]]) P(x0 + x, y, "t");
+  for (const [x, y] of thin ? CATKINS.filter((c) => c[0] < 9 || c[1] > 8) : CATKINS) catkin(P, x0 + x, y, x > 6 ? -1 : 1);
+  // paper flowers, shavings and the tie
+  for (const [x, y, c] of [[4, 11, "f"], [8, 12, "r"]]) { P(x0 + x, y - 1, c); P(x0 + x - 1, y, c); P(x0 + x + 1, y, c); P(x0 + x, y + 1, c); P(x0 + x, y, "y"); }
+  P(x0 + 6, 12, "h"); P(x0 + 6, 13, "h"); P(x0 + 10, 11, "h"); P(x0 + 2, 11, "h");
+  H(x0 + 5, x0 + 7, 14, "r");
+  if (ribbons === "rain") { V(POLE + 1, 15, 22, "r"); V(POLE + 2, 15, 19, "y"); V(POLE - 1, 15, 17, "u"); }
+  else if (ribbons === "calm") {
+    // hanging side by side, their ends apart
+    const wave = [0, 0, 0, 1, 1, 1, 0, 0, 0, 1];
+    for (let i = 0; i < 10; i++) { const x = POLE + 1 + wave[i]; P(x, 15 + i, "r"); if (i < 8) P(x + 1, 14 + i, "h"); if (i < 6) P(x + 2 + (i > 3 ? 1 : 0), 14 + i, "u"); }
   } else {
-    line(g, 5, 15, 3, 19, "h"); line(g, 8, 15, 10, 21, "r"); line(g, 7, 15, 8, 24, "u"); line(g, 8, 14, 12, 18, "y");
+    // from the tie each its own way, so they never lie together as one cloth
+    const d = ribbons === "ahead" ? 1 : -1;
+    for (const [c, len, rise, ph] of d > 0 ? [["r", 13, 3, 0], ["y", 10, -2, 2], ["u", 12, -7, 1]] : [["r", 12, 6, 0], ["u", 11, 1, 2]]) for (let i = 1; i <= len * reach; i++) {
+      const y = 14 - rise * (i / len) + Math.sin(i / 1.9 + ph + f * 2) * 0.8;
+      P(POLE + d * i, Math.round(y), c);
+    }
   }
   return out(g);
 }
-// The bundle leaning on the wall, 18 × 32: its top tipped towards the wall.
-const tilted = (rows) => rows.map((r, y) => { const k = Math.floor((31 - y) / 6); return ".".repeat(k) + r + ".".repeat(5 - k); });
-const LEAN = ["calm", "wind", "rain"].map((w) => tilted(bundle(w)));
-const leanSnow = (rows) => rows.map((r, y) => (y > 2 ? r : [...r].map((c) => (c !== "." && c !== "t" ? "n" : c)).join("")));
-LEAN.push(leanSnow(LEAN[0]));
+// Snow on the top of the bundle: the uppermost pixels of each column.
+const snowOn = (rows, down = 11) => {
+  const g = rows.map((r) => [...r]);
+  for (let x = 0; x < g[0].length; x++) { const y = g.findIndex((r) => r[x] !== "."); if (y >= 0 && y < down && g[y][x] !== "r") { g[y][x] = "n"; if (g[y + 1][x] === "Q" || g[y + 1][x] === "q") g[y + 1][x] = "n"; } }
+  return out(g);
+};
+// The bundle by the door: 0 calm, 1–2 wind, 3 rain, 4 snow; 5–9 the same
+// with a twig taken from it.
+const LEAN = [false, true].flatMap((thin) => [bundle("calm", 0, thin), bundle("ahead", 0, thin, 0.6), bundle("ahead", 1, thin, 0.6), bundle("rain", 0, thin), snowOn(bundle("calm", 0, thin))]);
 
 // A child, 10 × 15, facing right, in everyday spring clothes. Roles: H
-// hair, J jacket, P trousers or skirt, S socks. o: legs, arm (hold: the
-// front hand at (8, 8), high: at (8, 5), swing, out), up (face up).
+// hair, J jacket, P trousers or skirt, S socks. o: legs, arm (hold: both
+// hands on the pole, at (8, 6) and (8, 9); high: two rows up; swing, out),
+// up (face up).
 function child(kind, o = {}) {
   const g = grid(10, 15), [P, H] = pen(g), eye = o.up ? 1 : 2, girl = kind === "girl";
   H(3, 6, 0, "H"); H(2, 7, 1, "H"); H(2, 3, 2, "H"); H(4, 7, 2, "s"); P(2, 3, "H"); H(3, 7, 3, "s"); H(4, 6, 4, "s"); P(6, eye, "k");
@@ -70,10 +90,15 @@ function child(kind, o = {}) {
   const [a, b] = o.legs || [0, 0];
   for (let y = 12; y <= 13; y++) { const t = y - 12; P(3 + a * t, y, girl ? "S" : "P"); P(6 + b * t, y, girl ? "S" : "P"); }
   H(3 + a - 1, 3 + a, 14, "a"); H(6 + b, 6 + b + 1, 14, "a");
+  if (o.arm === "hold" || o.arm === "high") {
+    const up = o.arm === "high" ? 2 : 0;
+    P(2, 6, "J");
+    P(7, 6 - up / 2, "J"); P(8, 6 - up, "s"); P(9, 6 - up, "s");
+    P(7, 8 - up / 2, "J"); P(7, 9 - up, "J"); P(8, 9 - up, "s"); P(9, 9 - up, "s");
+    return out(g);
+  }
   P(2, 6, "J"); P(2, 7, "J"); P(2, 8, "s");
-  if (o.arm === "hold") { P(7, 6, "J"); P(7, 7, "J"); P(8, 8, "s"); }
-  else if (o.arm === "high") { P(7, 6, "J"); P(8, 5, "J"); P(8, 4, "s"); }
-  else if (o.arm === "out") { P(7, 6, "J"); P(8, 7, "J"); P(9, 7, "s"); }
+  if (o.arm === "out") { P(7, 6, "J"); P(8, 7, "J"); P(9, 7, "s"); }
   else { const sw = o.sw || 0; P(7, 6, "J"); P(7 + sw, 7, "J"); P(7 + sw, 8, "s"); }
   return out(g);
 }
@@ -84,81 +109,84 @@ const CLOTHES = {
 };
 const WALK = [{ legs: [-1, 1], sw: 1 }, {}, { legs: [1, -1], sw: -1 }, {}];
 // The child's own frames (no bundle): 0–3 walk, 4 jump, 5 stand, 6 hand
-// out, 7 looking up.
-const PLAIN_O = [...WALK, { legs: [-1, 1], arm: "out" }, {}, { arm: "out" }, { up: true }];
+// out, 7 looking up, 8–9 walk with a hand out.
+const PLAIN_O = [...WALK, { legs: [-1, 1], arm: "out" }, {}, { arm: "out" }, { up: true }, { legs: [-1, 1], arm: "out" }, { legs: [1, -1], arm: "out" }];
 const plainSheet = (kind) => tint(PLAIN_O.map((o) => child(kind, o)), CLOTHES[kind]);
 
-// An adult, 12 × 21, facing right. Roles: H hair, J coat, P skirt or
-// trousers. o: legs, arm (reach: up to the wall, out: a hand forward,
-// hold: the umbrella's shaft), up.
+// An adult, 15 × 21, facing right. Roles: H hair, J coat, P skirt. o: legs,
+// arm (reach: up to the wall, out: a hand well forward, give: the same hand
+// higher and the other out below it, hold: a hand before the chest), up.
 function adult(o = {}) {
-  const g = grid(12, 21), [P, H] = pen(g), eye = o.up ? 2 : 3;
-  H(4, 8, 0, "H"); H(3, 9, 1, "H"); H(3, 4, 2, "H"); H(5, 9, 2, "s"); H(3, 4, 3, "H"); H(5, 9, 3, "s"); P(3, 4, "H"); H(4, 8, 4, "s"); H(5, 7, 5, "s"); P(8, eye, "k");
+  const g = grid(15, 21), [P0, H0] = pen(g), P = (x, y, c) => P0(x + 1, y, c), H = (a, b, y, c) => H0(a + 1, b + 1, y, c), eye = o.up ? 2 : 3;
+  H(4, 8, 0, "H"); H(3, 9, 1, "H"); H(3, 4, 2, "H"); H(5, 9, 2, "s"); H(3, 4, 3, "H"); H(5, 9, 3, "s"); H(4, 8, 4, "s"); H(5, 7, 5, "s"); P(8, eye, "k");
   for (let y = 6; y <= 12; y++) H(3, 8, y, "J");
-  for (let y = 13; y <= 17; y++) H(3, o.skirt ? 9 : 8, y, "P");
+  for (let y = 13; y <= 17; y++) H(3, 9, y, "P");
   const [a, b] = o.legs || [0, 0];
-  for (let y = 18; y <= 19; y++) { const t = y - 18; P(4 + a * t, y, o.skirt ? "s" : "P"); P(7 + b * t, y, o.skirt ? "s" : "P"); }
+  for (let y = 18; y <= 19; y++) { const t = y - 18; P(4 + a * t, y, "s"); P(7 + b * t, y, "s"); }
   H(4 + a - 1, 4 + a, 20, "a"); H(7 + b, 7 + b + 1, 20, "a");
-  for (let y = 7; y <= 11; y++) P(2, y, "J");
-  P(2, 12, "s");
+  if (o.arm !== "give") { for (let y = 7; y <= 11; y++) P(2, y, "J"); P(2, 12, "s"); }
   if (o.arm === "reach") { P(9, 7, "J"); P(10, 6, "J"); P(10, 5, "J"); P(11, 4, "s"); P(11, 3, "s"); }
-  else if (o.arm === "out") { P(9, 7, "J"); P(9, 8, "J"); P(10, 9, "J"); P(11, 9, "s"); }
+  else if (o.arm === "out") { P(9, 7, "J"); P(10, 8, "J"); P(11, 9, "J"); P(12, 9, "J"); P(13, 9, "s"); }
+  else if (o.arm === "give") { P(9, 7, "J"); H(10, 12, 7, "J"); P(13, 7, "s"); P(9, 10, "J"); P(10, 11, "J"); P(11, 12, "J"); P(12, 13, "s"); P(13, 13, "s"); }
   else if (o.arm === "hold") { P(9, 9, "J"); P(9, 10, "J"); P(10, 9, "s"); }
   else { const sw = o.sw || 0; P(9, 7, "J"); for (let y = 8; y <= 11; y++) P(9 + (y > 9 ? sw : 0), y, "J"); P(9 + sw, 12, "s"); }
   return out(g);
 }
-// Frames: 0–3 walk, 4 stand, 5 reach, 6 hand out, 7 looking up.
-const GROWN_O = [...WALK, {}, { arm: "reach", up: true }, { arm: "out" }, { up: true }];
-const grownSheet = (map, skirt) => tint(GROWN_O.map((o) => adult({ ...o, skirt })), map);
-const MOTHER = grownSheet({ H: "a", J: "e", P: "b" }, true);
-const GRAND = grownSheet({ H: "m", J: "d", P: "k" }, true);
+// Frames: 0–3 walk, 4 reach, 5 stand, 6 hand out, 7 looking up, 8 both
+// hands out, 9–10 walk with something held, 11 stand with it.
+const GROWN_O = [...WALK, { arm: "reach", up: true }, {}, { arm: "out" }, { up: true }, { arm: "give" }, { legs: [-1, 1], arm: "hold" }, { legs: [1, -1], arm: "hold" }, { arm: "hold" }];
+const grownSheet = (map) => tint(GROWN_O.map((o) => adult(o)), map);
+const MOTHER = grownSheet({ H: "a", J: "e", P: "b" });
+const GRAND = grownSheet({ H: "m", J: "d", P: "k" });
+// The three adults of the rain, one coat each.
+const RAINCOATS = { boy: { H: "a", J: "e", P: "b" }, girl: { H: "b", J: "y", P: "k" }, lad: { H: "k", J: "d", P: "a" } };
 
-// The big umbrella over child and bundle, 25 × 7 (the canopy only).
+// The big umbrella over child and bundle, 27 × 7 (the canopy only).
 const CANOPY = (() => {
-  const g = grid(25, 7), [P, H] = pen(g);
-  P(12, 0, "k");
-  [[9, 15], [6, 18], [3, 21], [1, 23], [0, 24]].forEach(([a, b], i) => H(a, b, i + 1, "u"));
-  for (let x = 0; x < 25; x += 4) { P(x, 6, "u"); P(x + 1, 6, "u"); }
-  for (const x of [8, 16]) for (let y = 2; y <= 5; y++) P(x, y, "v");
+  const g = grid(27, 7), [P, H] = pen(g);
+  P(13, 0, "k");
+  [[10, 16], [7, 19], [4, 22], [2, 24], [0, 26]].forEach(([a, b], i) => H(a, b, i + 1, "u"));
+  for (let x = 0; x < 27; x += 5) { P(x, 6, "u"); P(x + 1, 6, "u"); }
+  for (const x of [8, 18]) for (let y = 2; y <= 5; y++) P(x, y, "v");
   return out(g);
 })();
 
-// A walker with the bundle, one picture: the child in front of the pole's
-// hand. mode: calm, wind, snow (the bundle held higher, snow on it and on
-// the hair), rain (an adult beside, the big umbrella over both). Frames:
-// 0–3 walk, 4 jump, 5 stand, 6 stand (the bundle swaying).
+// A walker with the bundle, one picture: the child behind the pole, both
+// hands round it, the pole's end clear of the ground. mode: calm, ahead and
+// back (the wind on the ribbons), snow (the bundle held higher, snow on it
+// and on the hair), rain (an adult beside, the big umbrella over both).
+// Frames: 0–3 walk, 4 jump, 5 stand, 6 stand (the bundle swaying); in rain
+// also 7–8 walk and 9 stand with the umbrella folded.
 const BEAR_O = [...WALK, { legs: [-1, 1] }, {}, {}];
+const WET_O = [...BEAR_O, { legs: [-1, 1], shut: true }, { legs: [1, -1], shut: true }, { shut: true }];
 const LEANS = [0, -1, 0, 1, -1, 0, -1];
-const BEAR_W = 18, BEAR_H = 37, WET_W = 28, WET_H = 41;
+const BEAR_W = 26, BEAR_H = 32, WET_W = 30, WET_H = 40;
+const windy = (mode) => mode === "ahead" || mode === "back";
 function bear(kind, mode, f) {
-  const o = BEAR_O[f], snow = mode === "snow", wet = mode === "rain";
+  const snow = mode === "snow", wet = mode === "rain", o = (wet ? WET_O : BEAR_O)[f];
   const kid = tint([child(kind, { ...o, arm: snow ? "high" : "hold" })], CLOTHES[kind])[0];
-  let pole = bundle(mode === "wind" ? "wind" : wet ? "rain" : "calm");
-  if (mode === "wind" && LEANS[f]) pole = pole.map((r, y) => (y < 10 ? (LEANS[f] < 0 ? `${r.slice(1)}.` : `.${r.slice(0, -1)}`) : r));
-  if (snow) pole = leanSnow(pole);
-  const at = wet ? { kx: 12, ky: 26, by: 7 } : { kx: 3, ky: 22, by: snow ? 1 : 4 };
+  let pole = bundle(snow ? "calm" : mode, f % 2);
+  if (windy(mode) && LEANS[f]) pole = pole.map((r, y) => (y < 13 ? (LEANS[f] < 0 ? `${r.slice(1)}.` : `.${r.slice(0, -1)}`) : r));
+  if (snow) pole = snowOn(pole);
+  const px0 = wet ? 8 : 0, kx = px0 + POLE - 8, ky = (wet ? WET_H : BEAR_H) - 15, by = ky - (snow ? 17 : 15);
   let g = blank(wet ? WET_W : BEAR_W, wet ? WET_H : BEAR_H);
   if (wet) {
-    const tall = tint([adult({ ...o, arm: "hold", skirt: true })], { H: "a", J: "e", P: "b" })[0];
-    g = stamp(g, Array.from({ length: 29 }, (_, y) => (y ? "k" : ".")), 10, 6);
-    g = stamp(stamp(g, tall, 0, 20), CANOPY, 3, 0);
+    const tall = tint([adult({ ...o, arm: "hold" })], RAINCOATS[kind])[0], ty = WET_H - 21;
+    if (o.shut) g = stamp(g, ["k", "u", "u", "uv", "uv", "uv", "uv", "u", "u", "k"].map((r) => r.padEnd(2, ".")), 11, ty + 7);
+    else g = stamp(stamp(g, Array.from({ length: ty + 8 }, () => "k"), 11, 2), CANOPY, 2, 0);
+    g = stamp(g, tall, 0, ty);
   }
-  g = stamp(g, kid, at.kx, at.ky);
-  // in the wind two long ribbons stream out behind, fluttering
-  if (mode === "wind") {
-    const grid2 = g.map((r) => [...r]), flap = f % 2;
-    line(grid2, 10, at.by + 14, 5, at.by + 13 + flap, "r"); line(grid2, 5, at.by + 13 + flap, 0, at.by + 15 - flap, "r");
-    line(grid2, 10, at.by + 16, 6, at.by + 18 - flap, "u"); line(grid2, 6, at.by + 18 - flap, 1, at.by + 17 + flap, "u");
-    g = out(grid2);
-  }
-  g = stamp(g, pole, at.kx + 2, at.by);
-  // the hand closes round the pole
-  g = stamp(g, ["s"], at.kx + 8, at.ky + (snow ? 4 : 8));
-  if (snow) g = stamp(g, [".nnnn.", "nn..nn"], at.kx + 2, at.ky - 1);
+  g = stamp(g, pole, px0, by);
+  g = stamp(g, kid, kx, ky);
+  // the pole in the hands: it shows between them
+  const hy = ky + (snow ? 4 : 6), gg = g.map((r) => [...r]);
+  for (const y of [hy + 1, hy + 2]) gg[y][px0 + POLE] = "x";
+  g = out(gg);
+  if (snow) g = stamp(g, [".nnnn.", "nn..nn"], kx + 2, ky - 1);
   return g;
 }
-const bearSheet = (kind, mode) => BEAR_O.map((_, f) => bear(kind, mode, f));
-const MODES = ["calm", "wind", "snow", "rain"];
+const bearSheet = (kind, mode) => (mode === "rain" ? WET_O : BEAR_O).map((_, f) => bear(kind, mode, f));
+const MODES = ["calm", "ahead", "back", "snow", "rain"];
 const KINDS = ["boy", "girl", "lad"];
 
 // The priest, 9 × 20, facing right: a long plain robe, no face detail.
@@ -170,50 +198,100 @@ const PRIEST = [(() => {
   return out(g);
 })()];
 
-// The church (churchRows, helper family church: the plain cross on the
-// tower) with a door a child with a tall bundle goes in at. 0 plain, 1 snow.
-const CHURCH_W = 32, CHURCH_H = 46;
+// The church, 51 × 53, seen from the side: the tower with the plain cross
+// (plainCross, helper family church) and in it the open doorway, taller than
+// a child with a bundle, then the nave, its near bay of wall left plain for
+// the priest beside the door. 0 plain, 1 snow on the roofs.
+const CHURCH_W = 51, CHURCH_H = 53;
+const DOORWAY = [4, 18]; // its art columns
+const PRIEST_AT = 24; // his left art column
 const church0 = (() => {
-  const g = churchRows(CHURCH_W, CHURCH_H, { nave: 18 }).map((r) => [...r]);
-  for (let y = CHURCH_H - 14; y < CHURCH_H; y++) for (let x = 3; x <= 5; x++) if (y > CHURCH_H - 14 || x === 4) g[y][x] = "K";
+  const g = grid(CHURCH_W, CHURCH_H), [P, H, V] = pen(g), cx = 11, end = CHURCH_H - 1;
+  plainCross(g, cx, 0);
+  [0, 1, 2, 4, 6, 8, 10, 11].forEach((w, i) => H(cx - w, cx + w, 3 + i, "V"));
+  for (let y = 11; y <= end; y++) H(1, 21, y, "U");
+  for (const x of [7, 13]) { H(x, x + 2, 13, "K"); H(x, x + 2, 14, "K"); H(x, x + 2, 15, "K"); }
+  H(0, 22, 17, "V");
+  // the doorway: a round arch in a stone frame
+  const [a, b] = DOORWAY, top = end - 33;
+  for (let y = top - 1; y <= end; y++) { const k = Math.max(0, [5, 3, 2, 1, 1][y - top + 1] || 0); H(a - 1 + k, b + 1 - k, y, "S"); }
+  for (let y = top; y <= end; y++) { const k = [4, 2, 1, 1][y - top] || 0; H(a + k, b - k, y, "K"); }
+  // the nave
+  for (let i = 0; i < 8; i++) H(23, 45 + Math.ceil(i / 2), 21 + i, "V");
+  H(23, 50, 28, "V");
+  for (let y = 29; y <= end; y++) H(22, 48, y, "U");
+  for (const x of [37, 43]) { P(x + 1, 34, "K"); for (let y = 35; y <= 43; y++) H(x, x + 2, y, "K"); H(x - 1, x + 3, 44, "S"); }
+  H(22, 48, end, "S");
+  V(22, 29, end, "S");
   return out(g);
 })();
 const CHURCH = [church0, roofSnow(church0, "V", 3)];
-const DOOR_PX = 11; // the door's centre in the painted picture (px, unflipped)
 
-// The house, 48 × 36, cut open: the front wall with its door on the left,
-// the room on the right with the small plain cross on its wall and a lamp
-// on a bracket. 0 by day, 1 lamp lit; 2, 3 the same with snow on the roof.
-const CROSS_AT = [37, 14]; // the cross's top left (art px)
-const CROSS = ["..a..", "..a..", "aaaaa", "..a..", "..a..", "..a..", "..a.."];
+// The house, 60 × 40, cut open on one side: the front with its door and
+// blank wall where the bundle leans under the eaves, then the room with the
+// plain cross on its wall and a lamp on a chest. 0 by day, 1 lamp lit; 2, 3
+// the same with snow on the roof.
+const HOUSE_COLS = 60, HOUSE_ROWS = 40;
+const DOOR_AT = 8; // the door's middle (art px)
+const LEAN_AT = 19; // the foot of the leaning pole
+const CROSS_AT = [44, 12]; // the cross's top left
+const TWIG_AT = [41, 11]; // the twig's
+const LAMP_AT = [55, 27]; // the lamp's light
+const ROOM = [31, 9, 57, 38]; // the room inside: x0, y0, x1, y1
+const STAND_AT = 35.5; // where someone stands at the cross
+const CROSS = ["...aa...", "...aa...", "...aa...", "aaaaaaaa", "aaaaaaaa", "...aa...", "...aa...", "...aa...", "...aa...", "...aa...", "...aa...", "...aa...", "...aa..."];
 function house(lit) {
-  const g = grid(48, 36), [P, H] = pen(g);
-  for (let y = 0; y <= 5; y++) H(6 - y, 41 + y, y, "R");
-  for (let y = 6; y <= 35; y++) { H(1, 21, y, "W"); H(22, 46, y, "V"); P(22, y, "W"); P(47, y, "W"); }
-  H(3, 10, 14, "B"); for (let y = 15; y <= 35; y++) { P(2, y, "B"); P(11, y, "B"); H(3, 10, y, "K"); }
-    H(43, 46, 22, "B"); P(45, 21, "B");
-  P(45, 18, "y"); H(44, 46, 19, lit ? "I" : "y"); H(44, 46, 20, "k");
-  H(12, 46, 35, "a");
+  const g = grid(HOUSE_COLS, HOUSE_ROWS), [P, H, V] = pen(g), end = HOUSE_ROWS - 1;
+  for (let y = 0; y <= 8; y++) H(8 - y, HOUSE_COLS - 9 + y, y, "R");
+  for (let y = 9; y <= end; y++) { H(1, 28, y, "W"); H(29, 30, y, "B"); H(ROOM[0], ROOM[2], y, lit ? "Z" : "V"); P(ROOM[2] + 1, y, "B"); }
+  // the door, open
+  H(2, 14, 13, "B");
+  for (let y = 14; y <= end; y++) { P(2, y, "B"); P(14, y, "B"); H(3, 13, y, lit ? "D" : "K"); }
+  H(ROOM[0], ROOM[2], end, "B");
   return out(g);
 }
+// The chest with the lamp on it, 6 × 14, dark and lit: over the wall's light.
+const LAMP = [false, true].map((lit) => {
+  const g = grid(6, 14), [P, H, V] = pen(g);
+  H(0, 5, 7, "a"); for (let y = 8; y <= 13; y++) H(0, 5, y, "b"); H(2, 4, 10, "a");
+  H(2, 4, 6, "k"); V(3, 0, 5, lit ? "n" : "m"); for (let y = 1; y <= 4; y++) { P(2, y, lit ? "I" : "m"); P(4, y, lit ? "I" : "m"); }
+  P(3, 5, "k");
+  return out(g);
+});
 const HOUSE = [house(false), house(true)];
 HOUSE.push(roofSnow(HOUSE[0], "R"), roofSnow(HOUSE[1], "R"));
-// A green twig with catkins at its ends, 11 × 8, to go behind the cross.
-const TWIG = (() => {
-  const g = grid(11, 8), [P] = pen(g);
-  line(g, 0, 7, 10, 1, "Q");
-  for (const [x, y] of [[0, 5], [1, 5], [2, 7], [8, 0], [9, 0], [10, 3], [9, 3], [7, 1]]) P(x, y, "q");
-  for (const [x, y] of [[1, 4], [10, 0]]) { P(x, y, "n"); P(x, y + 1, "C"); }
+// A green twig with catkins, 17 × 16, its stem at the lower left. SPRIG as
+// it is held; TWIG as it stands behind the cross: a pixel of wall is left
+// free round the cross, so the two never run together.
+const SPRIG = (() => {
+  const g = grid(17, 16), [P] = pen(g);
+  line(g, 0, 15, 14, 2, "t");
+  // leaves in pairs along the stem, and catkins between them
+  for (let i = 3; i <= 14; i += 2) {
+    const x = i, y = 15 - Math.round((i * 13) / 14);
+    for (const [a, b, c] of [[1, 1, "e"], [1, 2, "e"], [2, 2, "Q"], [1, 3, "Q"], [2, 3, "e"], [2, 4, "q"]]) { P(x - a, y - b, c); P(x + b, y + a, c); }
+  }
+  for (const [x, y] of [[14, 0], [15, 5], [3, 5]]) catkin(P, x, y);
   return out(g);
 })();
-// The decorated stick a child carries to a grandparent, 7 × 15.
+const TWIG = (() => {
+  const g = SPRIG.map((r) => [...r]), dx = CROSS_AT[0] - TWIG_AT[0], dy = CROSS_AT[1] - TWIG_AT[1];
+  CROSS.forEach((r, y) => [...r].forEach((c, x) => {
+    if (c === ".") return;
+    for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) px(g, x + dx + i, y + dy + j, ".");
+  }));
+  // its stem's end is short of whoever stands there
+  for (let y = 12; y <= 15; y++) hl(g, 0, 2, y, ".");
+  return out(g);
+})();
+// The decorated stick a child takes to a grandparent, 7 × 15.
 const STICK = (() => {
   const g = grid(7, 15), [P, , V] = pen(g);
   V(3, 4, 14, "x");
   for (const [x, y] of [[1, 1], [3, 0], [5, 1]]) { line(g, 3, 5, x, y, "t"); P(x, y, "n"); P(x, y + 1, "C"); }
   for (const [x, y] of [[1, 3], [2, 4], [2, 3], [4, 4], [5, 3], [4, 3], [0, 4], [6, 4]]) P(x, y, "q");
   for (const [x, y] of [[2, 5], [3, 4], [4, 5]]) P(x, y, "Q");
-  line(g, 2, 6, 0, 10, "r"); line(g, 4, 6, 6, 9, "y"); P(2, 7, "u"); P(4, 8, "h");
+  P(2, 6, "r"); P(1, 7, "r"); P(1, 8, "r"); P(4, 6, "y"); P(5, 7, "y"); P(5, 8, "u"); P(3, 6, "r");
   return out(g);
 })();
 // Sweets in a hand, 6 × 4.
@@ -223,8 +301,9 @@ const art = (frames, o) => ({ frames, pal: PS_PAL, ...o });
 const ART = {
   ...Object.fromEntries(KINDS.flatMap((k) => MODES.map((m) => [`${k}_${m}`, art(bearSheet(k, m))]))),
   ...Object.fromEntries(KINDS.map((k) => [`${k}_plain`, art(plainSheet(k))])),
+  boy_white: art(snowTop(plainSheet("boy"), { rel: true, maxRow: 2 }), { ring: false }),
   mother: art(MOTHER), grand: art(GRAND), priest: art(PRIEST),
-  church: { frames: CHURCH, pal: CH_PAL }, house: art(HOUSE), lean: art(LEAN), cross: art([CROSS]), twig: art([TWIG]), stick: art([STICK]), sweets: art([SWEETS]),
+  church: { frames: CHURCH, pal: CH_PAL }, house: art(HOUSE), lean: art(LEAN), cross: art([CROSS], { ring: false }), twig: art([TWIG], { ring: false }), sprig: art([SPRIG], { ring: false }), lamp: art(LAMP), stick: art([STICK]), sweets: art([SWEETS]),
 };
 const sprites = lazyArt(ART);
 
@@ -233,76 +312,128 @@ const sprites = lazyArt(ART);
 // 3 afternoon, 4 dusk, 5 the evening).
 const SCENE = ["waiting", "waiting", "church", "home", "lamp", "lamp"];
 const modeOf = (ctx) => (ctx.family === "rain" || ctx.family === "storm" ? "rain" : ctx.family === "snow" ? "snow" : windOf(ctx) >= 2 ? "wind" : "calm");
-const LEAN_OF = { calm: 0, wind: 1, rain: 2, snow: 3 };
+const LEAN_OF = { calm: 0, wind: 1, rain: 3, snow: 4 }, THIN = 5;
+const SPEED = 56;
 function plan(ctx) {
   const c = cell(ctx), scene = SCENE[c], mode = modeOf(ctx);
   return {
     scene, cell: c, mode,
     // at home the small hours show a grown-up at the door, the dawn a child
     who: scene === "waiting" ? (c === 0 ? "mother" : "girl") : null,
-    lit: lampsLit(ctx), snow: ctx.family === "snow", sway: windOf(ctx),
-    speed: Math.round(54 * (LOOKS.of(ctx).hurry ? LOOKS.HURRY : 1)),
+    // the bundle by the door: until the day's work is done with it
+    bundle: scene === "waiting" || scene === "home",
+    lit: lampsLit(ctx), snow: ctx.family === "snow",
+    // walking pace: out of doors a storm hurries it, indoors nothing does
+    speed: Math.round(SPEED * (LOOKS.of(ctx).hurry ? LOOKS.HURRY : 1)), indoors: SPEED,
   };
 }
 // Which way the church's door and the house's door face their callers: the
 // walkers come from the left unless the card has no room there.
 const flipFor = (box, l, r, need) => box.x - l < need && r - (box.x + box.w) > box.x - l;
+// The way to the church's card c: the leg along it (from its near end, at
+// most WAY px, to x) and before it a stretch of another card with room px
+// above it, from which the hop down (or up) is short: the nearest, a longer
+// stretch first. dir: the way the last leg goes. No other card: that leg
+// alone.
+const WAY = 230, STRETCH = 170;
+function wayTo(cards, c, dir, x, room, vw, vh) {
+  const y = (k) => k.top - (k.cap ? 2 : 0), end = dir > 0 ? c.l + 26 : c.r - 26;
+  const land = Math.abs(x - end) > WAY ? x - dir * WAY : end, last = { c, x0: land, x1: x, y: y(c) };
+  let best = null, cost = Infinity;
+  for (const k of cards) {
+    if (k.el === c.el || k.room < room || k.top > vh - 4) continue;
+    const lo = Math.max(k.l + 26, 26), hi = Math.min(k.r - 26, vw - 26), e = Math.min(hi, Math.max(lo, land - dir * 24));
+    if (Math.abs(land - e) > Math.max(300, vw * 0.5) || Math.abs(y(k) - y(c)) > Math.max(200, vh * 0.45)) continue;
+    for (const d of [dir, -dir]) {
+      const len = Math.min(STRETCH, d > 0 ? e - lo : hi - e);
+      if (len < 60) continue;
+      const v = Math.hypot(land - e, y(k) - y(c)) + (STRETCH - len) + (d === dir ? 0 : 60);
+      if (v < cost) { cost = v; best = { c: k, x0: e - d * len, x1: e, y: y(k) }; }
+    }
+  }
+  return best ? [best, last] : [last];
+}
 
 // ---- the decorations
-const HOUSE_W = 100, HOUSE_H = 76;
-// px from the house box's left to art column ax (the picture mirrored when flipped)
-const colX = (flip, ax) => (flip ? HOUSE_W - (ax + 1.5) * 2 : (ax + 1.5) * 2);
+const HOUSE_W = (HOUSE_COLS + 2) * 2, HOUSE_H = (HOUSE_ROWS + 2) * 2;
+const CH_W = (CHURCH_W + 2) * 2, CH_PX = (CHURCH_H + 2) * 2;
+// px from a box's left to the middle of art column ax (the picture w px
+// wide, mirrored when flipped)
+const colX = (flip, ax, w = HOUSE_W) => (flip ? w - (ax + 1.5) * 2 : (ax + 1.5) * 2);
 function layHouse(run, S, st, el, P) {
   st.house = run.decorate({
-    id: "ps-house", zone: "centre-top", at: 0.6, w: HOUSE_W, h: HOUSE_H, inset: 8, sink: 2, pick: onCardEl(el), grow: (b) => fadeIn(b, 800),
-    data: { twig: false, lit: P.lit, snow: P.snow, mode: P.mode, sway: P.sway },
+    id: "ps-house", zone: "centre-top", at: 0.6, w: HOUSE_W, h: HOUSE_H, inset: 6, sink: 2, pick: onCardEl(el), grow: (b) => fadeIn(b, 800),
+    data: { twig: false, bundle: P.bundle, lit: P.lit, snow: P.snow, mode: P.mode },
     draw: (box) => {
       const d = box.data, c = box.card;
-      box.flip = flipFor(box, c.l, c.r, 60);
-      const flip = box.flip, put = (sp, f, ax, ay, k) => frameHtml(sp, f, flip ? HOUSE_W - ax * 2 - sp.w : ax * 2, ay * 2, { flip, attrs: `data-k="${k}"` });
+      box.flip = flipFor(box, c.l, c.r, 90);
+      const flip = box.flip, put = (sp, f, ax, ay, k, o) => frameHtml(sp, f, flip ? HOUSE_W - ax * 2 - sp.w : ax * 2, ay * 2, { flip, attrs: `data-k="${k}"`, ...o });
       let h = frameHtml(S.house, (d.snow ? 2 : 0) + (d.lit ? 1 : 0), 0, 0, { flip, attrs: 'data-k="house"' });
-      // the twig first, the small cross over it
-      if (d.twig) h += put(S.twig, 0, CROSS_AT[0] - 3, CROSS_AT[1], "twig");
-      h += put(S.cross, 0, CROSS_AT[0], CROSS_AT[1], "cross");
-      h += put(S.lean, LEAN_OF[d.mode], 11, 4, "lean");
-      if (d.lit) h += steadyGlowHtml(34, colX(flip, 45), 42, { opacity: 0.75 });
+      // the lamp's light stays in the room: on its wall, over cross and twig
+      if (d.lit) {
+        const [x0, y0, x1, y1] = ROOM, w = (x1 - x0 + 1) * 2, left = flip ? HOUSE_W - (x1 + 2) * 2 : (x0 + 1) * 2, lx = colX(flip, LAMP_AT[0]) - left, ly = (LAMP_AT[1] + 1.5) * 2 - (y0 + 1) * 2;
+        h += `<div data-k="light" style="position:absolute;overflow:hidden;left:${left}px;top:${(y0 + 1) * 2}px;width:${w}px;height:${(y1 - y0) * 2}px">${steadyGlowHtml(116, lx, ly, { opacity: 1, bg: "radial-gradient(circle,rgba(255,232,165,.9) 0%,rgba(255,226,150,.75) 45%,rgba(255,214,130,0) 72%)" })}</div>`;
+      }
+      // (sheets with no outline lie one art px further in)
+      const on = (sp, f, [ax, ay], k) => put(sp, f, ax + 1, ay + 1, k);
+      h += put(S.lamp, d.lit ? 1 : 0, LAMP_AT[0] - 3, 25, "lamp");
+      if (d.twig) h += on(S.twig, 0, TWIG_AT, "twig");
+      h += on(S.cross, 0, CROSS_AT, "cross");
+      if (d.bundle) h += put(S.lean, LEAN_OF[d.mode] + (d.twig ? THIN : 0), LEAN_AT - POLE, HOUSE_ROWS - 27, "lean", { foot: true, style: `transform:rotate(${flip ? -7 : 7}deg)` });
       box.el.innerHTML = h;
-      const b = box.el.querySelector('[data-k="lean"]');
-      if (b && d.sway >= 2) run.fx(b, [{ transform: "rotate(-2.5deg)" }, { transform: "rotate(2.5deg)" }], { duration: d.sway > 2 ? 800 : 1500, direction: "alternate", iterations: Infinity, easing: "ease-in-out" }), (b.style.transformOrigin = "50% 100%");
+      // in the wind only its ribbons move
+      const img = d.bundle && d.mode === "wind" && box.el.querySelector('[data-k="lean"] img');
+      if (img) run.loop(img, S.lean.w, 900, 2, LEAN_OF.wind + (d.twig ? THIN : 0));
     },
   });
 }
-const CH_W = (CHURCH_W + 2) * 2, CH_PX = (CHURCH_H + 2) * 2;
+// The church's pictures: the church with the priest beside the door.
+const churchHtml = (S, snow, flip) => {
+  const px0 = PRIEST_AT * 2;
+  return frameHtml(S.church, snow ? 1 : 0, 0, 0, { flip, attrs: 'data-k="church"' })
+    + frameHtml(S.priest, 0, flip ? CH_W - px0 - S.priest.w : px0, CH_PX - S.priest.h, { flip: !flip, attrs: 'data-k="priest" data-sf-figure="priest"' });
+};
 function layChurch(run, S, st, el, P) {
   st.church = run.decorate({
-    id: "ps-church", zone: "centre-top", at: 0.8, w: CH_W, h: CH_PX, inset: 8, sink: 2, pick: onCardEl(el), grow: (b) => fadeIn(b, 900),
+    id: "ps-church", zone: "centre-top", at: 0.75, w: CH_W, h: CH_PX, inset: 6, sink: 2, pick: onCardEl(el), grow: (b) => fadeIn(b, 900),
     data: { snow: P.snow, flip: null },
     draw: (box) => {
       const c = box.card, d = box.data;
       if (d.flip === null) d.flip = flipFor(box, c.l, c.r, 130);
       box.flip = d.flip;
-      // the priest waits just beside the door
-      const px0 = DOOR_PX + 12;
-      box.el.innerHTML = frameHtml(S.church, d.snow ? 1 : 0, 0, 0, { flip: d.flip, attrs: 'data-k="church"' })
-        + frameHtml(S.priest, 0, d.flip ? CH_W - px0 - S.priest.w : px0, CH_PX - S.priest.h, { flip: !d.flip, attrs: 'data-k="priest" data-sf-figure="priest"' });
+      box.el.innerHTML = churchHtml(S, d.snow, d.flip);
     },
   });
 }
+// The part of the church in front of whoever goes in: from the doorway's far
+// side on, drawn once more over the figures, exactly where it stands.
+function frontOf(X, site) {
+  const { S, run, P } = X, { box, flip } = site, cut = (DOORWAY[1] + 2) * 2, el = document.createElement("div");
+  el.dataset.k = "front";
+  el.style.cssText = `position:absolute;overflow:hidden;left:${Math.round(box.x) + (flip ? 0 : cut)}px;top:${Math.round(box.y)}px;width:${CH_W - cut}px;height:${CH_PX}px`;
+  el.innerHTML = `<div style="position:absolute;left:${flip ? 0 : -cut}px;top:0;width:${CH_W}px;height:${CH_PX}px">${churchHtml(S, P.snow, flip)}</div>`;
+  run.stage.appendChild(el);
+  X.air.push(el);
+}
 const unlay = (st, k) => { if (propLive(st[k], true)) DECOR.retire(st[k]); st[k] = null; };
-// The card the church or the house stands on: the first wide enough (not
-// the weather card), with blank space above it if there is one; kept.
-function homeCard(run, st) {
-  const cards = blankFirst(byTop(DECOR.forDecor(run.owner), (c) => c.width >= 180 && c.el !== ownCard(run)), { w: HOUSE_W, up: HOUSE_H });
+// The card the church or the house (w × h px) stands on, among those wide
+// enough, with that much room under the weather strip and well on the screen
+// (not the weather card): the first with blank space above it, a wide one
+// rather than a narrow; with none blank, the one where least is drawn
+// there; kept.
+function homeCard(run, st, w, h) {
+  const own = ownCard(run), need = { w, up: h - 2, l: 0, r: 0, inset: 6 }, cost = (c) => blankCost(c, need);
+  const fit = byTop(DECOR.forDecor(run.owner), (c) => c.width >= w + 60 && !(c.room < h) && c.el !== own), high = fit.filter((c) => c.top < innerHeight * 0.85);
+  const cards = blankFirst(high.length ? high : fit, { w, up: h - 2 });
   if (st.card && cards.some((c) => c.el === st.card)) return st.card;
   unlay(st, "house");
   unlay(st, "church");
-  // a wider card rather than the first one, if it is as blank above
-  const need = spotNeed({ w: HOUSE_W, up: HOUSE_H }), blank = (c) => !need || !blankCost(c, need);
-  const wide = cards.find((c) => c.width >= 300 && blank(c) === blank(cards[0]));
-  return (st.card = (wide || cards[0] || {}).el || null);
+  const best = cards.length ? cards.reduce((a, c) => (cost(c) < cost(a) ? c : a)) : null;
+  const pick = best && !cost(best) ? cards.find((c) => c.width >= 300 && !cost(c)) || best : best;
+  return (st.card = pick ? pick.el : null);
 }
 function setup(run, S, st, P) {
-  const el = homeCard(run, st), church = P.scene === "church";
+  const church = P.scene === "church", el = homeCard(run, st, church ? CH_W : HOUSE_W, church ? CH_PX : HOUSE_H);
   if (!el) return;
   if (church) {
     unlay(st, "house");
@@ -313,7 +444,7 @@ function setup(run, S, st, P) {
     // by dusk the twig is behind the cross; before church there is none
     const twig = P.scene === "lamp" || (P.scene === "home" && !!st.diary.st.twig);
     if (!propLive(st.house, true)) layHouse(run, S, st, el, P);
-    propSet(run, st.house, { twig, lit: P.lit, snow: P.snow, mode: P.mode, sway: P.sway }, false);
+    propSet(run, st.house, { twig, bundle: P.bundle, lit: P.lit, snow: P.snow, mode: P.mode }, false);
   }
 }
 // Where the house or church stands: its box, its card and a leg along it.
@@ -327,21 +458,29 @@ function siteOf(d) {
 // ---- the cast
 const NOROOM = Object.freeze({ noroom: true });
 const NAMES = { boy: { name: "boy" }, girl: { name: "girl" }, lad: { name: "lad" } };
+// The sheet of a walker going d: the wind blows the way s (the way to
+// church) all the while, so on the way back the ribbons stream behind.
+const sheetOf = (P, kind, d, s) => `${kind}_${P.mode === "wind" ? (d === s ? "ahead" : "back") : P.mode}`;
 // A walker with its bundle.
 function bearer(X, kind) {
   const { C, S, run, look, P } = X, wet = P.mode === "rain";
-  const sp = S[`${kind}_${P.mode}`];
-  return C.actor(sp, NAMES[kind].name, {
+  const sp = S[`${kind}_${P.mode === "wind" ? "ahead" : P.mode}`];
+  // the child's head: px from the picture's middle and top
+  const [hx, hy] = wet ? [5, 56] : [-4, 40];
+  const a = C.actor(sp, NAMES[kind].name, {
     speed: P.speed, cycle: look.hurry ? 340 : 480,
-    dress: (el) => LOOKS.dress(run, el, { ...look, acc: null }, { glow: 90, brow: wet ? [2, 56] : [-2, 50], mouth: wet ? [6, 64] : [2, 58] }),
+    dress: (el) => LOOKS.dress(run, el, { ...look, acc: null }, { glow: 90, brow: [hx + 7, hy], mouth: [hx + 8, hy + 2] }),
   });
+  a.kind = kind;
+  return a;
 }
-// Someone without a bundle: a grown-up, or a child at home.
-function person(X, name, sp, o = {}) {
-  const { C, S, run } = X, look = o.look || X.look, kid = sp.h < 40;
+// Someone without a bundle: at home (the indoor look: nothing for the
+// weather, no hurry; the lamp is the light) or a child out of doors.
+function person(X, name, sp, look) {
+  const { C, S, run, P } = X;
   return C.actor(sp, name, {
-    speed: X.P.speed,
-    dress: (el) => LOOKS.dress(run, el, look, { umbrella: kid ? [0, -16] : [2, -16], glow: o.glow === false ? 0 : 80, mouth: kid ? [6, 9] : [6, 9] }),
+    speed: look.indoor ? P.indoors : P.speed,
+    dress: (el) => LOOKS.dress(run, el, look, { umbrella: [-13, -18], strips: { snow: S.boy_white }, glow: look.indoor ? 0 : 80, mouth: [6, 9] }),
   });
 }
 const fadeAt = (X, a, x, y, d, f, from, to, ms = 700) => {
@@ -349,53 +488,65 @@ const fadeAt = (X, a, x, y, d, f, from, to, ms = 700) => {
   X.C.pose(a, f, d);
   return $(X.C.move(a.el, [{ ...X.C.at(a, x, y), opacity: from }, { ...X.C.at(a, x, y), opacity: to }], ms));
 };
-const comeIn = (X, a, x, d, f) => fadeAt(X, a, x, X.L.y, d, f, 0, 1);
-const goAway = (X, a, d = a.d, f = 5) => fadeAt(X, a, a.x, a.y, d, f, 1, 0);
+const STAND = 5;
+const comeIn = (X, a, x, d, f = STAND) => fadeAt(X, a, x, X.L.y, d, f, 0, 1);
+const goAway = (X, a, d = a.d, f = STAND) => fadeAt(X, a, a.x, a.y, d, f, 1, 0);
 const holdAt = async (X, a, f, ms, d) => { X.C.pose(a, f, d); return $(X.C.wait(ms)); };
-// A picture from one hand to another.
-// The thing is left where it lands (in X.air, taken away with the scene).
-async function pass(X, sp, from, to) {
-  const el = await X.C.toss(sp, 0, from, to, 14, 650, { keep: true });
-  if (!el) throw STOP;
-  X.air.push(el);
+// A thing held: sp pinned on a, its art px grip in the hand at art px hand
+// (both sheets with their outline).
+function inHand(a, sp, look, hand, grip) {
+  const el = wearFrame(a.el, sp, (hand[0] - grip[0]) * 2, (hand[1] - grip[1]) * 2, look);
+  el.to = (h, g) => { el.style.left = `${(h[0] - g[0]) * 2}px`; el.style.top = `${(h[1] - g[1]) * 2}px`; };
   return el;
 }
-// The way to the door over the cards: a route ending on the church's card
-// from side s (+1: walking rightwards), at most two legs, the last one
-// reaching the door.
-function wayTo(run, site, s, door) {
-  const cards = DECOR.forPass(run.owner), r = routeToCard(run, site.c.el, s, { cards, room: 80 });
-  if (!r) return null;
-  const legs = r.legs.slice(Math.max(0, r.k - 1), r.k + 1).map((L) => ({ ...L }));
-  const last = legs[legs.length - 1];
-  // the last leg starts at its card's far side and ends at the door
-  last.x0 = s > 0 ? last.c.l + 20 : last.c.r - 20;
-  last.x1 = door;
-  return legs;
-}
-// Children with their bundles along the cards to the church, in at the door
-// one by one, out again one by one, and back the way they came.
+// The hands (art px): a child's out; a grown-up's reaching up, before the
+// chest, out, and the two of the give frame (the upper, the lower).
+const KID_OUT = [9, 7], REACH = [12, 3], HOLD = [11, 9], OUT = [14, 9], UPPER = [14, 7], LOWER = [14, 13];
+// where the twig is held (its sheet has no outline)
+const STEM = [-1, 13];
+// px between a child and a grown-up whose hands meet on one stick
+const HANDS_PX = 23;
+// Children with their bundles over the cards to the church, in through the
+// doorway one by one, out again one by one, and back the way they came.
 async function toChurch(X) {
-  const { C, P, st, run } = X, site = siteOf(st.church);
+  const { C, S, P, st, run } = X, site = siteOf(st.church);
   if (!site) throw NOROOM;
-  const flip = site.flip, s = flip ? -1 : 1, door = site.box.x + (flip ? CH_W - DOOR_PX : DOOR_PX);
-  const legs = wayTo(run, site, s, door);
-  if (!legs) throw NOROOM;
-  const n = innerWidth < 600 ? 2 : 3, kids = KINDS.slice(0, n).map((k) => bearer(X, k));
-  const k = legs.length - 1, gap = P.mode === "rain" ? 72 : 52, lag = (i) => i * Math.round((gap / P.speed) * 1000);
-  const back = legs.slice().reverse().map((L) => ({ ...L, x0: L.x1, x1: L.x0 }));
-  await Promise.all(kids.map((a, i) => C.wait(lag(i)).then((w) => w && safe(async () => {
-    await $(walkRoute(C, legs, { a, g: null }, k, door, {}));
-    C.pose(a, 5, s);
-    await $(C.wait(250));
-    await goAway(X, a, s);
+  const flip = site.flip, s = flip ? -1 : 1, door = site.box.x + colX(flip, (DOORWAY[0] + DOORWAY[1]) / 2, CH_W);
+  const n = innerWidth < 600 ? 2 : 3, kids = KINDS.slice(0, n).map((k) => bearer(X, k)), wet = P.mode === "rain", w = kids[0].w;
+  // inside: wholly behind the far side of the doorway; the step before it
+  const inside = door + s * (12 + w / 2), step = door - s * (18 + w / 2);
+  const card = DECOR.forPass(run.owner).find((c) => c.el === site.c.el) || site.c;
+  const legs = wayTo(DECOR.forPass(run.owner), card, s, inside, kids[0].h + 4, innerWidth, innerHeight), k = legs.length - 1;
+  frontOf(X, site);
+  // far enough apart that nobody runs up on the one folding the umbrella
+  const FOLD = 350, lag = (i) => i * Math.round(((w + 6) / P.speed) * 1000 + (wet ? FOLD : 0));
+  // the ribbons turn with each leg of the way, and already on the hop to it
+  const gust = (m, L) => { if (P.mode === "wind") C.swap(m.a, S[sheetOf(P, m.a.kind, legDir(L), s)]); return true; };
+  const blow = (way) => ({ leg: gust, frame: (m) => { gust(m, way[m.g]); return 4; } });
+  // the umbrella folded at the door, or up again
+  const fold = async (a, on, d) => {
+    if (!wet) return true;
+    a.carry = on ? 7 : null;
+    return holdAt(X, a, on ? 9 : STAND, FOLD, d);
+  };
+  await Promise.all(kids.map((a, i) => C.wait(lag(i)).then((ok) => ok && safe(async () => {
+    await $(walkRoute(C, legs, { a, g: null }, k, step, blow(legs)));
+    await fold(a, true, s);
+    await $(C.walk(a, legs[k], inside));
+    a.el.style.opacity = "0";
+    a.in = true;
   }))));
-  if (kids.some((a) => Math.abs(a.x - door) > 3)) throw STOP;
+  if (kids.some((a) => !a.in)) throw STOP;
   // inside; the priest waits at the door
-  await $(C.wait(2600));
-  await Promise.all(kids.map((a, i) => C.wait(lag(i)).then((w) => w && safe(async () => {
-    await fadeAt(X, a, door, legs[k].y, -s, 5, 0, 1, 600);
-    await $(walkOff(C, back, { a, g: 0 }, {}));
+  await $(C.wait(2400));
+  const back = legs.slice().reverse().map((L) => ({ ...L, x0: L.x1, x1: L.x0 }));
+  await Promise.all(kids.map((a, i) => C.wait(lag(i)).then((ok) => ok && safe(async () => {
+    C.place(a, inside, legs[k].y, -s);
+    a.el.style.opacity = "1";
+    gust({ a }, back[0]);
+    await $(C.walk(a, back[0], step));
+    await fold(a, false, -s);
+    await $(walkOff(C, back, { a, g: 0 }, blow(back)));
   }))));
   return true;
 }
@@ -405,88 +556,105 @@ async function waiting(X) {
   const { P, S, st } = X, site = siteOf(st.house);
   if (!site) throw NOROOM;
   X.L = site.L;
-  const flip = site.flip, d = flip ? -1 : 1, x = site.box.x + colX(flip, 6), kid = P.who === "girl";
-  const a = person(X, P.who, kid ? S.girl_plain : S.mother, { look: X.indoor });
-  await comeIn(X, a, x, d, kid ? 5 : 4);
-  await holdAt(X, a, kid ? 5 : 4, 900);
+  const flip = site.flip, d = flip ? -1 : 1, x = site.box.x + colX(flip, DOOR_AT);
+  const a = person(X, P.who, P.who === "girl" ? S.girl_plain : S.mother, X.indoor);
+  await comeIn(X, a, x, d);
+  await holdAt(X, a, STAND, 900);
   await holdAt(X, a, 7, 2800);
-  await holdAt(X, a, kid ? 5 : 4, 900);
-  return goAway(X, a, d, kid ? 5 : 4);
+  await holdAt(X, a, STAND, 900);
+  return goAway(X, a, d);
 }
 // The afternoon: a twig from the bundle goes behind the cross; then a child
-// takes a decorated stick to a grandparent at the door and gets sweets.
+// hands a decorated stick to a grandparent at the door and is given sweets.
 async function home(X) {
   const { C, S, st, run } = X, site = siteOf(st.house);
   if (!site) throw NOROOM;
   X.L = site.L;
-  const flip = site.flip, d = flip ? -1 : 1, at = (ax) => site.box.x + colX(flip, ax);
-  const mum = person(X, "mother", S.mother, { look: X.indoor });
+  const flip = site.flip, d = flip ? -1 : 1, at = (ax) => site.box.x + colX(flip, ax), stem = STEM;
+  const mum = person(X, "mother", S.mother, X.indoor);
   if (!st.diary.st.twig) {
-    await comeIn(X, mum, at(7), d, 4);
-    await $(C.walk(mum, X.L, at(12)));
-    await holdAt(X, mum, 6, 900, d);
-    const sprig = wearFrame(mum.el, S.twig, mum.w / 2 + 2, 18, "twig");
-    await holdAt(X, mum, 6, 500, d);
-    await $(C.walk(mum, X.L, at(31)));
-    C.pose(mum, 5, d);
-    sprig.style.left = `${mum.w / 2 + 4}px`;
-    sprig.style.top = "0px";
-    await $(C.wait(800));
+    // out at the door, a twig from the bundle, in again
+    await comeIn(X, mum, at(DOOR_AT), d);
+    await $(C.walk(mum, X.L, at(LEAN_AT - 4)));
+    await holdAt(X, mum, 4, 700, d);
+    const sprig = inHand(mum, S.sprig, "twig", REACH, stem);
+    await holdAt(X, mum, 4, 400, d);
+    sprig.to(HOLD, stem);
+    mum.carry = 9;
+    await holdAt(X, mum, 11, 500, d);
+    await $(C.walk(mum, X.L, at(DOOR_AT)));
+    await goAway(X, mum, -d, 11);
+    // in the room, up behind the cross
+    await comeIn(X, mum, at(STAND_AT), d, 11);
+    await holdAt(X, mum, 11, 500);
+    sprig.to(REACH, stem);
+    await holdAt(X, mum, 4, 450, d);
     sprig.remove();
+    mum.carry = null;
     propSet(run, st.house, { twig: true }, false);
     diaryMark(st.diary, "twig");
-    await $(C.walk(mum, X.L, at(27)));
-    await holdAt(X, mum, 7, 1800, d);
-  } else {
-    await comeIn(X, mum, at(27), d, 4);
-    await holdAt(X, mum, 7, 2200, d);
-  }
-  await goAway(X, mum, d, 4);
+    await holdAt(X, mum, 4, 500, d);
+  } else await comeIn(X, mum, at(STAND_AT), d);
+  await holdAt(X, mum, 7, 1900, d);
+  await goAway(X, mum, d);
   // the visit: the child along the card to the door
-  const gran = person(X, "grandparent", S.grand, { look: X.indoor });
-  await comeIn(X, gran, at(7), -d, 4);
-  const kid = person(X, "child", S.boy_plain, { look: X.outdoor, glow: false });
-  const stick = wearFrame(kid.el, S.stick, kid.w / 2 + 2, 0, "stick");
-  const door = at(7) - d * 30, start = d > 0 ? Math.max(site.c.l + 16, door - 120) : Math.min(site.c.r - 16, door + 120);
-  C.place(kid, start, X.L.y, d);
-  await comeIn(X, kid, start, d, 5);
+  const gran = person(X, "grandparent", S.grand, X.indoor);
+  await comeIn(X, gran, at(DOOR_AT), -d);
+  const kid = person(X, "child", S.boy_plain, X.outdoor), door = gran.x - d * HANDS_PX;
+  const start = d > 0 ? Math.max(site.c.l + 16, door - 110) : Math.min(site.c.r - 16, door + 110);
+  const stick = inHand(kid, S.stick, "stick", KID_OUT, [3, 13]);
+  kid.carry = 8;
+  await comeIn(X, kid, start, d, 6);
   await $(C.walk(kid, X.L, door));
-  await holdAt(X, kid, 6, 600, d);
+  // both hands on the stick, then only the grandparent's
+  C.pose(kid, 6, d);
+  await holdAt(X, gran, 6, 900, -d);
   stick.remove();
-  const hand = (a, dir, dy) => ({ x: a.x + dir * 12, y: a.y - dy });
-  const held = await pass(X, S.stick, hand(kid, d, 8), hand(gran, -d, 14));
-  await holdAt(X, gran, 6, 1100, -d);
-  const sweets = await pass(X, S.sweets, hand(gran, -d, 24), hand(kid, d, 12));
-  await holdAt(X, kid, 7, 1500, d);
+  const held = inHand(gran, S.stick, "stick", OUT, [3, 9]);
+  await holdAt(X, kid, STAND, 700, d);
+  // the stick up in one hand, the sweets out of the other
+  held.to(UPPER, [3, 14]);
+  const sweets = inHand(gran, S.sweets, "sweets", LOWER, [3, 4]);
+  await holdAt(X, gran, 8, 900, -d);
+  await holdAt(X, kid, 6, 500, d);
   sweets.remove();
-  const got = wearFrame(kid.el, S.sweets, kid.w / 2 + 2, 14, "sweets");
-  C.pose(kid, -1, -d);
+  inHand(kid, S.sweets, "sweets", KID_OUT, [3, 4]);
+  await holdAt(X, kid, 6, 1000, d);
+  held.to(OUT, [3, 9]);
+  C.pose(gran, 6, -d);
   await $(C.walk(kid, X.L, start));
-  await goAway(X, kid, -d);
-  held.remove();
-  return goAway(X, gran, -d, 4);
+  await goAway(X, kid, -d, 6);
+  return goAway(X, gran, -d, 6);
 }
 // Dusk and evening: the twig behind the cross in the lamp light.
 async function lamp(X) {
   const { S, st } = X, site = siteOf(st.house);
   if (!site) throw NOROOM;
   X.L = site.L;
-  const flip = site.flip, d = flip ? -1 : 1;
-  const mum = person(X, "mother", S.mother, { look: X.indoor, glow: false });
-  await comeIn(X, mum, site.box.x + colX(flip, 27), d, 4);
+  const flip = site.flip, d = flip ? -1 : 1, mum = person(X, "mother", S.mother, X.indoor);
+  await comeIn(X, mum, site.box.x + colX(flip, STAND_AT), d);
   await holdAt(X, mum, 7, 6000);
-  await holdAt(X, mum, 4, 4000);
-  return goAway(X, mum, d, 4);
+  await holdAt(X, mum, STAND, 3000);
+  return goAway(X, mum, d);
 }
 const SCENES = { church: toChurch, waiting, home, lamp };
-// No cards (or none that will do): along the bottom edge, the children with
-// their bundles in the morning, one child otherwise.
+// No cards (or none that will do): along the bottom edge. In the morning
+// the children with their bundles, at dawn one child with a bundle, in the
+// small hours a grown-up with it, later a grown-up with a twig from it.
 function stroll(X0) {
-  const { run, P, side } = X0, n = P.scene === "church" ? (innerWidth < 600 ? 2 : 3) : 1;
+  const { run, P, S, side } = X0, ms = 11000 * (P.indoors / P.speed);
   return castPass(run, { side, legs: null }, async (C) => {
     const X = { ...X0, C, look: X0.outdoor };
-    const list = KINDS.slice(0, n).map((k) => bearer(X, k));
-    await Promise.all(list.map((a, i) => C.wait(i * 1500).then((ok) => ok && C.stroll(a, side, 11000))));
+    if (P.scene === "church" || P.cell === 1) {
+      const list = (P.cell === 1 ? ["girl"] : KINDS.slice(0, innerWidth < 600 ? 2 : 3)).map((k) => bearer(X, k));
+      await Promise.all(list.map((a, i) => C.wait(i * 1500).then((ok) => ok && C.stroll(a, side, ms))));
+      return;
+    }
+    const a = person(X, "mother", S.mother, { ...X0.outdoor, acc: null });
+    if (P.scene === "waiting") inHand(a, S.lean, "bundle", HOLD, [POLE, 20]);
+    else inHand(a, S.sprig, "twig", HOLD, STEM);
+    a.carry = 9;
+    await C.stroll(a, side, ms);
   });
 }
 
@@ -498,8 +666,8 @@ async function play(run, ctx) {
   if (!(await run.settle(1500))) return;
   const P = plan(ctx);
   setup(run, S, st, P);
-  const outdoor = LOOKS.of(ctx), indoor = LOOKS.of(ctx, { indoor: true });
-  const X0 = { run, S, P, st, side, outdoor, indoor, look: outdoor, air: [] };
+  const outdoor = LOOKS.of(ctx), indoor = LOOKS.of(ctx, { indoor: true }), air = [], clear = () => air.splice(0).forEach((el) => el.remove());
+  const X0 = { run, S, P, st, side, outdoor, indoor, look: outdoor, air };
   const site = P.scene === "church" ? st.church : st.house;
   if (!propLive(site, true) || !DECOR.forPass(run.owner).length) await stroll(X0);
   else {
@@ -507,12 +675,10 @@ async function play(run, ctx) {
     if (!(await run.sleep(700)) || !(await run.settle(1500))) return;
     let noroom = false;
     try {
-      await castPass(run, { side, legs: [], stand: 5, jump: 4 }, async (C) => {
+      await castPass(run, { side, legs: [], stand: STAND, jump: 4, halt: clear }, async (C) => {
         try { await SCENES[P.scene]({ ...X0, C }); } catch (e) { if (e === NOROOM) noroom = true; else throw e; }
       });
-    } finally {
-      X0.air.forEach((el) => el.remove());
-    }
+    } finally { clear(); }
     if (noroom) await stroll(X0);
   }
   await run.sleep(1500);
@@ -535,5 +701,5 @@ defineSeason({
     actor: { name: "the child carrying the palm bundle", select: '[data-sf-actor="boy"]' },
     decor: { name: "the church", id: "ps-church", min: 1 },
   },
-  internals: { ART, PS_PAL, CHURCH, PRIEST, CROSS, TWIG, STICK, LEAN, BEAR_W, BEAR_H, WET_W, WET_H, SCENE, MODES, KINDS, bundle, bear, child, plan, modeOf, flipFor },
+  internals: { ART, PS_PAL, CHURCH, DOORWAY, PRIEST, PRIEST_AT, CROSS, CROSS_AT, TWIG, TWIG_AT, SPRIG, STICK, LEAN, LEAN_OF, BEAR_W, BEAR_H, WET_W, WET_H, SCENE, MODES, KINDS, HANDS_PX, bundle, bear, child, plan, modeOf, flipFor, wayTo, sheetOf },
 });
