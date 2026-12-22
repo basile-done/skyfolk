@@ -26,13 +26,17 @@
 //
 // The story, by part and time of day (plan() decides; the unit tests pin it):
 //   lead, 17–23: "quiet" in the small hours, else "lead" (in turns: the day's
-//     santon is set, the wheat is watered).
+//     santon is set, once set the crib is looked at; the wheat is watered).
 //   24: small hours "quiet"; by day "ready" (in turns: the angel is hung, the
-//     cloths go from the cupboard to the table); dusk "lay"; evening "supper"
-//     (in turns: the dishes, the shepherds' walk).
+//     cloths go from the cupboard to the table; then the crib, the wheat and
+//     the pile of cloths); dusk "lay"; evening "supper" (the dishes, then the
+//     table and the shepherds' walk in turns).
 //   25: small hours "return"; else "feast" (in turns: the table, the crib).
 //   26–27: small hours "quiet"; else "keep" (in turns: a plate carried off,
-//     the wheat watered).
+//     the crib looked at).
+// What the date has seen is marked the moment it shows (each cloth, the wheat
+// moved, the candles, the dishes, the pile taken): a scroll or a resize in the
+// middle of a beat goes on from there.
 
 // ---- art
 const NP_PAL = {
@@ -52,6 +56,9 @@ const NP_PAL = {
   7: "#9d8fb8", 8: "#6d607f", 9: "#1a1f38", // the far hills: day, dusk, night
   C: "#a35a3a", Z: "#6e5a48", V: "#4f6d8f", // cloaks
   K: "#e58aa0", // the lamb's ear
+  W: "#b3b5ae", // the shadow under a cloth's hem
+  Y: "#d99a2b", // the glazed jug
+  A: "#7d7d86", // the ass's mane and muzzle
 };
 const art = (frames, o) => ({ frames, pal: NP_PAL, ...o });
 const draw = (w, h, f) => { const g = grid(w, h); f(...pen(g), g); return out(g); };
@@ -123,8 +130,8 @@ function santon(w, o) {
     if (o.more) o.more(P, H, V);
   });
 }
-// A sheep beside its shepherd: the woolly body, its dark face, two legs.
-const SHEEP = (P, H, x, y) => { H(x + 1, x + 4, y, "n"); H(x, x + 4, y + 1, "n"); H(x, x + 4, y + 2, "n"); H(x + 5, x + 6, y - 1, "k"); H(x + 5, x + 6, y, "k"); P(x + 5, y - 2, "n"); P(x + 1, y + 3, "k"); P(x + 3, y + 3, "k"); };
+// A sheep beside its shepherd: the woolly body, its bare pale face, the legs.
+const SHEEP = (P, H, x, y) => { H(x + 1, x + 4, y - 1, "n"); for (const k of [0, 1]) H(x, x + 5, y + k, "n"); H(x + 1, x + 4, y + 2, "h"); P(x + 2, y, "H"); P(x + 4, y + 1, "H"); H(x + 5, x + 6, y - 2, "n"); H(x + 5, x + 6, y - 1, "2"); H(x + 5, x + 6, y, "2"); P(x + 5, y - 1, "k"); for (const k of [1, 4]) for (const j of [3, 4]) P(x + k, y + j, "a"); };
 const SANTON_LIST = [
   ["shepherd", santon(15, { hat: "a", top: "C", more: (P, H, V) => { V(1, 2, 11, "l"); P(2, 1, "l"); SHEEP(P, H, 8, 7); H(1, 7, 12, "t"); H(7, 14, 12, "t"); H(8, 13, 13, "t"); } })],
   ["fishwife", santon(9, { hat: "n", top: "u", skirt: "r", apron: "x", more: (P, H) => { H(6, 8, 7, "l"); H(6, 8, 8, "b"); P(6, 6, "v"); P(8, 6, "G"); } })],
@@ -143,8 +150,8 @@ function stableArt(filled) {
   return draw(34, 23, (P, H, V) => {
     for (let y = 0; y < 6; y++) H(16 - 3 * y, 17 + 3 * y, y, y % 2 ? "q" : "y");
     for (let y = 6; y < 21; y++) { H(2, 31, y, "N"); H(2, 3, y, "b"); H(30, 31, y, "b"); }
-    // the ass (grey, long ears) and the ox (brown, horns)
-    V(9, 7, 10, "G"); V(12, 7, 10, "G"); H(9, 12, 11, "G"); H(9, 12, 12, "G"); H(10, 13, 13, "G"); H(12, 14, 14, "h"); P(10, 12, "k");
+    // the ass (grey: its neck and head, the dark muzzle high over the manger) and the ox (brown, horns)
+    V(8, 7, 8, "G"); V(10, 7, 8, "G"); H(8, 11, 9, "G"); H(8, 12, 10, "G"); H(9, 13, 11, "G"); H(12, 13, 10, "A"); H(12, 13, 11, "A"); P(10, 10, "k"); H(7, 7, 9, "A"); H(6, 9, 11, "G"); P(6, 10, "A"); H(4, 9, 12, "G"); H(4, 6, 13, "G"); H(4, 5, 14, "G");
     H(18, 19, 9, "x"); H(23, 24, 9, "x"); P(20, 10, "x"); P(22, 10, "x"); H(19, 23, 11, "C"); H(19, 23, 12, "C"); H(19, 23, 13, "C"); H(19, 22, 14, "q"); P(22, 12, "k");
     // Mary and Joseph
     H(7, 9, 13, "u"); H(7, 9, 14, "s"); P(9, 14, "u"); H(6, 10, 15, "u"); H(6, 10, 16, "u"); H(6, 10, 17, "v"); H(5, 11, 18, "v"); H(5, 11, 19, "v"); H(5, 11, 20, "t"); P(10, 17, "s");
@@ -168,27 +175,31 @@ const ANGEL = [draw(13, 9, (P, H, V) => {
 const THYME = [["..zz...", ".zzzz..", "zzjzzz.", "zzzzjzz", ".zjzzz.", "..zzz..", "...a...", "..a.a..", "...a...", "...a...", "..aaa.."]];
 const MOSS = [draw(8, 3, (P, H) => { H(1, 6, 0, "j"); H(0, 7, 1, "j"); H(0, 7, 2, "J"); P(2, 1, "J"); P(5, 0, "J"); })];
 
-// The table, 104 × 44: its top seen a little from above and its front, where
-// the cloths hang. Frames: 0 bare wood, 1–3 one, two, three white cloths, each
-// smaller than the one below: the first hangs lowest and widest, the second
-// shorter and narrower, the third shortest, so all three hems show.
-const CLOTHS = [[0, 40, "H"], [5, 36, "h"], [10, 32, "n"]]; // [inset, hem row, shade]
-function tableArt(n) {
-  return draw(104, 44, (P, H, V) => {
-    for (let y = 16; y <= 29; y++) H(2, 101, y, y < 29 ? "l" : "b");
-    for (let y = 30; y <= 43; y++) for (const x of [6, 9, 94, 97]) H(x, x + 1, y, "a");
-    H(2, 101, 30, "b"); H(2, 101, 31, "a");
-    CLOTHS.slice(0, n).forEach(([inset, hem, ink]) => {
-      const x0 = inset, x1 = 103 - inset;
-      for (let y = 16; y <= hem; y++) H(x0 + (y < 18 ? 2 : 0), x1 - (y < 18 ? 2 : 0), y, ink);
-      H(x0, x1, hem, "G"); V(x0, 18, hem, "G"); V(x1, 18, hem, "G");
-      for (let x = x0 + 6; x < x1 - 3; x += 12) V(x, hem - 2, hem - 1, "G"); // the folds of the drape
-    });
-  });
-}
-const TABLE = [0, 1, 2, 3].map(tableArt);
-// The three cloths folded, waiting (on the table, in the cupboard, carried).
-const FOLDED = [["...nnnnnnnn...", "...HHHHHHHH...", ".hhhhhhhhhhhh.", ".GGGGGGGGGGGG.", "nnnnnnnnnnnnnn", "HHHHHHHHHHHHHH"]];
+// The table, 104 × 37: its top seen a little from above and its front. The
+// bare wood is one picture; each of the three white cloths is another, laid
+// over it: each smaller than the one below, so all three hems show, a soft
+// shadow under each hem and no line down the sides of the upper two.
+const TABLE_TOP = 14, TABLE_FRONT = 26, TABLE_H = 37;
+const TABLE = [draw(104, TABLE_H, (P, H, V) => {
+  for (let y = TABLE_TOP; y < TABLE_FRONT; y++) H(2, 101, y, "l");
+  for (const x of [6, 9, 94, 97]) for (let y = TABLE_FRONT; y < TABLE_H; y++) H(x, x + 1, y, "a");
+  H(2, 101, TABLE_FRONT - 1, "b"); H(2, 101, TABLE_FRONT, "b"); H(2, 101, TABLE_FRONT + 1, "a");
+})];
+const CLOTHS = [[0, 35, "H"], [6, 32, "h"], [12, 29, "n"]]; // [inset, hem row, shade], the lowest first
+const CLOTH = CLOTHS.map(([inset, hem, ink], k) => draw(104, TABLE_H, (P, H, V) => {
+  for (let x = inset; x <= 103 - inset; x++) {
+    const edge = Math.min(x - inset, 103 - inset - x), low = hem - (Math.sin(x / 3.2 + k * 2) > 0.45 ? 1 : 0) - (edge < 1 ? 1 : 0);
+    V(x, TABLE_TOP + (edge < 2 ? 1 : 0), low, ink);
+    if (k) P(x, low + 1, "W"); // its shadow on the cloth below
+    else P(x, low, "W");
+    if (Math.sin(x / 3.2 + k * 2) < -0.9) V(x, TABLE_FRONT + 1, low - 1, k ? "H" : "W"); // a fold of the drape
+  }
+}));
+// The cloths folded, waiting on the table: frame n - 1 for n of them; and the
+// armful the grandmother carries.
+const PILE = [["nnnnnnnnnnnn", "WWWWWWWWWWWW"], ["hhhhhhhhhhhh", "WWWWWWWWWWWW"], ["HHHHHHHHHHHH", "WWWWWWWWWWWW"]];
+const FOLDED = [1, 2, 3].map((n) => [...Array(6 - 2 * n).fill("............"), ...PILE.slice(0, n).flat()]);
+const ARMFUL = [["nnnnnnnn", "WWWWWWWW", "hhhhhhhh", "WWWWWWWW", "HHHHHHHH"]];
 // A candle, 4 × 12: unlit, lit (a still flame).
 const CANDLE = [false, true].map((lit) => draw(4, 12, (P, H, V) => {
   V(1, 4, 10, "x"); V(2, 4, 10, "q"); H(0, 3, 11, "y"); P(1, 3, "k");
@@ -213,7 +224,7 @@ const DESSERTS = [
   ["oranges", dish(["........", ".yi..iy.", "yiiiyiii", "iiiiiiii"])],
 ];
 // Where each dish stands on the table (its left, its top): a back row of six, a front row of seven.
-const DISH_AT = [...[0, 1, 2, 3, 4, 5].map((i) => [22 + i * 10, 17]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => [17 + i * 10, 23])];
+const DISH_AT = [...[0, 1, 2, 3, 4, 5].map((i) => [22 + i * 10, 14]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => [17 + i * 10, 20])];
 // Which dishes are on the table when there are n of them (thinning after the day).
 const DISH_KEEP = { 13: DESSERTS.map((_, i) => i), 8: [0, 2, 3, 5, 7, 8, 10, 11], 4: [0, 8, 3, 11] };
 
@@ -229,23 +240,27 @@ const CUPBOARD = [0, 1, 2].map((k) => draw(22, 34, (P, H, V) => {
   if (k === 1) [[16, "n"], [17, "H"], [18, "n"], [19, "H"], [20, "n"], [21, "H"]].forEach(([y, c]) => H(6, 15, y - 9, c));
 }));
 
-// The family, 12 × 17, facing right: walk 0–3, jump 4, slip 5, stand 6, reach 7.
+// The family, facing right, the child 12 × 17 and the grandmother 12 × 21:
+// walk 0–3, jump 4, slip 5, stand 6, reach 7, walking with both arms out 8–9
+// (something carried), an arm held high 10.
 function person(o) {
-  const kid = !!o.kid, w = 12, hh = kid ? 14 : 17;
-  return [1, 0, 2, 0, 3, 3, 0, 4].map((p) => draw(w, hh, (P, H, V) => {
-    const waist = hh - 6, hem = hh - 4;
-    H(4, 7, 0, o.hair); H(3, 7, 1, o.hair); H(3, 4, 2, o.hair); H(3, 4, 3, o.hair); H(5, 7, 2, "s"); H(5, 7, 3, "s"); H(5, 7, 4, "s"); P(7, 2, "k"); P(3, 4, o.hair);
+  const [head, waist, hem] = o.kid ? [5, 9, 13] : [6, 11, 18], hh = hem + 4;
+  return ["step", "stand", "pace", "stand", "leap", "leap", "stand", "reach", "carry", "carry2", "high"].map((p) => draw(12, hh, (P, H, V) => {
+    H(4, 7, 0, o.hair); H(3, 7, 1, o.hair);
+    for (let y = 2; y < head; y++) { H(3, 4, y, o.hair); H(5, 7, y, "s"); }
+    P(7, head - 3, "k"); H(4, 5, head - 1, "s"); P(3, head - 1, o.hair);
     if (o.bun) { H(1, 2, 1, o.hair); H(1, 2, 2, o.hair); }
-    if (o.plait) { V(3, 4, 7, o.hair); P(3, 8, "r"); }
-    for (let y = 5; y <= hem; y++) { const wide = y > waist ? 1 : 0; H(4 - wide, 7 + wide, y, o.dress); }
-    if (o.apron) for (let y = waist; y <= hem; y++) H(6, 7, y, o.apron);
-    H(4, 7, 5, o.collar);
-    // the legs: together, a step, the other step, a jump
-    const feet = [[4, 6], [3, 7], [5, 5], [2, 8]][p === 4 ? 0 : p];
-    for (const x of feet) { V(x, hem + 1, hh - 2 - (p === 3 ? 1 : 0), "s"); H(x, x + 1, hh - 1 - (p === 3 ? 1 : 0), o.shoe); }
-    if (p === 4) { H(6, 9, 7, o.dress); H(10, 11, 7, "s"); }
-    else if (p === 3) { V(3, 3, 6, o.dress); P(3, 2, "s"); V(8, 3, 6, o.dress); P(8, 2, "s"); }
-    else { V(5, 6, waist - 1, o.sleeve); P(5 + (p === 1 ? 1 : p === 2 ? -1 : 0), waist, "s"); }
+    if (o.plait) { V(3, head - 1, head + 2, o.hair); P(3, head + 3, "r"); }
+    for (let y = head; y <= hem; y++) { const wide = y > waist + 3 ? 2 : y > waist ? 1 : 0; H(4 - wide, 7 + wide, y, o.dress); }
+    if (o.apron) { for (let y = waist; y < hem; y++) H(6, 8, y, o.apron); H(4, 7, waist, o.apron); }
+    H(4, 7, head, o.collar);
+    const feet = p === "step" || p === "carry" ? [3, 7] : p === "pace" ? [5, 6] : p === "leap" ? [2, 8] : p === "carry2" ? [5, 6] : [4, 7];
+    for (const x of feet) { V(x, hem + 1, hem + 2, "s"); H(x, x + 1, p === "leap" ? hem + 2 : hem + 3, o.shoe); }
+    const arm = head + 2;
+    if (p === "reach" || p === "carry" || p === "carry2") { H(5, 9, arm, o.sleeve); H(10, 11, arm, "s"); }
+    else if (p === "high") { P(7, head + 1, o.sleeve); P(8, head, o.sleeve); P(9, head - 1, o.sleeve); P(9, head - 2, o.sleeve); P(10, head - 3, "s"); P(10, head - 4, "s"); }
+    else if (p === "leap") { P(3, head + 1, o.sleeve); P(2, head, "s"); P(8, head + 1, o.sleeve); P(9, head, "s"); }
+    else { V(5, head + 1, waist - 1, o.sleeve); P(p === "step" ? 6 : p === "pace" ? 4 : 5, waist, "s"); }
   }));
 }
 const PEOPLE = {
@@ -298,14 +313,17 @@ const WALKERS = {
   carter: carter(false), carterWind: carter(true),
 };
 // Small things carried, and a note of the pipe.
-const JUG = [["..vvv...", "v.vvvvv.", ".vvvvv.v", "..vvvvvv", "..vvvv..", "..uuuu.."]]; // the spout ahead, the handle behind
-const PLATE = [["........", "TTTTTTTT", ".tttttt."]];
+// The jug of water: held upright (the handle to the hand) and tipped, its
+// spout down; the water falling from it, in two steps.
+const JUG = [[".YYY...", "Y.YYY.Y", "Y.YYYY.", "Y.TYYT.", ".TTTTT.", "..TTT.."], ["..YY...", ".Y.YY..", ".YYYYY.", "..TYYYY", "...TTYY", "....T.Y"]];
+const WATER = [["g.", "gn", "vg", "ng", "gv", "gn", "vg", "ng"], ["g.", "vg", "ng", "gv", "gn", "vg", "ng", "gv"]];
+const PLATE = [["........", "wwwwwwww", ".WWWWWW."]];
 const NOTE = [["...K.", "...KK", "...K.", "...K.", ".KKK.", ".KK.."]];
 
 const ART = {
   wheat: art(WHEAT, { ring: false }), saucer: art(SAUCER), window: art(WINDOW), stable: art(STABLE), angel: art(ANGEL),
-  thyme: art(THYME), moss: art(MOSS), table: art(TABLE), folded: art(FOLDED), candle: art(CANDLE), cupboard: art(CUPBOARD),
-  jug: art(JUG), plate: art(PLATE), note: art(NOTE),
+  thyme: art(THYME), moss: art(MOSS), table: art(TABLE), cloth0: art([CLOTH[0]]), cloth1: art([CLOTH[1]], { ring: false }), cloth2: art([CLOTH[2]], { ring: false }), folded: art(FOLDED), armful: art(ARMFUL), candle: art(CANDLE), cupboard: art(CUPBOARD),
+  jug: art(JUG), water: art(WATER, { ring: false }), plate: art(PLATE), note: art(NOTE),
   ...Object.fromEntries(SANTON_LIST.map(([n, f]) => [`santon-${n}`, art([f])])),
   ...Object.fromEntries(DESSERTS.map(([, f], i) => [`dessert${i}`, art([f], { ring: false })])),
   ...Object.fromEntries(Object.entries(PEOPLE).flatMap(([n, f]) => [[n, art(f)], [`${n}Snow`, art(snowTop(f, { rel: true }), { ring: false })]])),
@@ -323,36 +341,39 @@ const born = (ctx) => ctx.part === "after" || (ctx.part === "day" && ctx.dayInde
 // The dishes on the table after the day: eight on the 26th, four on the 27th.
 const dishesAfter = (ctx) => ((ctx.daysFromDay || 1) >= 2 ? 4 : 8);
 // What the sequence shows as it opens, and its scene. st: what the date has
-// seen (santon: the day's one set; angel: hung; cloths: brought to the table;
-// laid: the table laid; served: the dishes on it); n: the sequences since the
-// window began, for the turns.
+// seen (santon: the day's one set; angel: hung; cloths: the pile taken from
+// the cupboard; spread: how many cloths lie on the table; wheat: moved to it;
+// candles: set on it; dishes: how many stand there); n: the sequences since
+// the window began, for the turns.
 function plan(ctx, st = {}, n = 0) {
   const small = smallHours(ctx), dim = ctx.phase === "dusk" || ctx.phase === "night";
   const p = {
     scene: "quiet", turn: null, wheat: wheatStep(ctx), santons: santonCount(ctx, st), angel: !born(ctx) ? !!st.angel : true,
     infant: born(ctx), sill: true, table: null, cupboard: null,
   };
-  const table = (o) => ({ cloths: 3, folded: false, wheat: true, candles: true, lit: dim, dishes: 0, ...o });
+  const table = (o) => ({ cloths: 3, pile: 0, wheat: true, candles: true, lit: dim, dishes: 0, ...o });
+  const bare = (pile) => table({ cloths: 0, pile, wheat: false, candles: false, lit: false });
   if (ctx.part === "lead") {
     p.angel = false;
-    if (!small) { p.scene = "lead"; p.turn = n % 2 ? "water" : "santon"; }
+    if (!small) { p.scene = "lead"; p.turn = n % 2 ? "water" : st.santon ? "look" : "santon"; }
     return p;
   }
   if (ctx.part === "day" && !ctx.dayIndex) {
     if (small) return p;
     if (ctx.phase === "dusk") {
+      const spread = st.spread || 0;
       p.scene = "lay"; p.angel = true;
-      p.sill = !st.laid;
-      p.table = st.laid ? table({}) : table({ cloths: 0, folded: true, wheat: false, candles: false, lit: false });
+      p.sill = !st.wheat;
+      p.table = table({ cloths: spread, pile: 3 - spread, wheat: !!st.wheat, candles: !!st.candles, lit: !!st.candles });
     } else if (ctx.phase === "night") {
       p.scene = "supper"; p.angel = true; p.sill = false;
-      p.turn = st.served && n % 2 ? "shepherds" : "serve";
-      p.table = table({ dishes: st.served ? 13 : 0 });
+      p.turn = (st.dishes || 0) < 13 ? "serve" : n % 2 ? "shepherds" : "table";
+      p.table = table({ dishes: st.dishes || 0 });
     } else {
       p.scene = "ready";
-      p.turn = n % 2 ? "cloths" : "angel";
+      p.turn = st.angel && st.cloths ? ["look", "water", "pile"][n % 3] : n % 2 ? (st.cloths ? "water" : "cloths") : st.angel ? "look" : "angel";
       p.cupboard = st.cloths ? 0 : 1;
-      p.table = table({ cloths: 0, folded: !!st.cloths, wheat: false, candles: false, lit: false });
+      p.table = bare(st.cloths ? 3 : 0);
     }
     return p;
   }
@@ -364,53 +385,83 @@ function plan(ctx, st = {}, n = 0) {
     return p;
   }
   p.scene = small ? "quiet" : "keep";
-  p.turn = small ? null : n % 2 ? "water" : "tidy";
+  p.turn = small ? null : n % 2 ? "look" : "tidy";
   p.table = table({ dishes: dishesAfter(ctx), lit: dim && !small });
   return p;
 }
 
 // ---- the home's things, each a decoration on a card of its own
 const bx = (x) => (x + 1) * 2; // art x (or y) inside an outlined sprite → px
-const WIN = { w: 132, h: 84 }, TAB = { w: 212, h: 92 }, CUP = { w: 48, h: 72 };
-// The crib's places (art px from its left): the villagers either side of the stable.
-const CRIB_X = { shepherd: 0, fishwife: 15, drummer: 26, ravi: 37, miller: 82, fisherman: 93, elder: 104 };
-const CRIB_STABLE_X = 47, CRIB = { w: 232, h: 76 };
+const WIN = { w: 132, h: 84 }, TAB = { w: 212, h: (TABLE_H + 2) * 2 }, CUP = { w: 48, h: 72 };
+// The crib's places (art px from its left): the villagers either side of the
+// stable, filled from it outwards, so the next one's outer side is still
+// free: that is where the child stands to set it.
+const CRIB_X = { ravi: 0, drummer: 10, fishwife: 21, shepherd: 31, miller: 82, fisherman: 93, elder: 104 };
+const CRIB_STABLE_X = 47, CRIB = { w: 232, h: 76, ground: 72 }; // ground: px, where every base stands
+const THYME_AT = [12, 34, 54, 150, 182, 204]; // px; none behind the shepherd's sheep
+// Every piece of a thing names its slot (data-k) and its look (data-v), so a
+// change fades in what is new and leaves the rest as it stands (change()).
+const slot = (k, v = "", more = "") => ({ attrs: `data-k="${k}" data-v="${v}" ${more}` });
 // A saucer of wheat at (x, y) px of its box: the saucer and, on its cotton, the shoots.
-const saucerHtml = (S, step, x, y) => frameHtml(S.saucer, 0, x, y, { attrs: "data-saucer" }) + frameHtml(S.wheat, step - 1, x + 2, y - 24, { attrs: `data-wheat="${step}"` });
+const saucerHtml = (S, i, step, x, y) => frameHtml(S.saucer, 0, x, y, slot(`saucer${i}`, "", "data-saucer")) + frameHtml(S.wheat, step - 1, x + 2, y - 24, slot(`wheat${i}`, step, `data-wheat="${step}"`));
 function windowHtml(S, d) {
-  const sun = d.sun ? steadyGlowHtml(70, 66, 54, { opacity: 0.22 }) : "";
-  return frameHtml(S.window, d.frame, 0, 0, { attrs: `data-window="${d.frame}"` }) + sun + (d.sill ? [5, 24, 43].map((x) => saucerHtml(S, d.wheat, bx(x) - 2, 64)).join("") : "");
+  const sun = d.sun ? steadyGlowHtml(70, 66, 54, { opacity: 0.22, ...slot("sun") }) : "";
+  return frameHtml(S.window, d.frame, 0, 0, slot("window", d.frame, `data-window="${d.frame}"`)) + sun + (d.sill ? [5, 24, 43].map((x, i) => saucerHtml(S, i, d.step, bx(x) - 2, 64)).join("") : "");
 }
+// The px a santon or the angel is drawn at in the crib's box: [left, top].
+const santonAt = (S, name) => [CRIB_X[name] * 2, CRIB.ground - S[`santon-${name}`].h];
+const ANGEL_AT = [CRIB_STABLE_X * 2 + 22, 6];
 function cribHtml(S, d) {
-  const ground = 72; // px: where every base stands
   let h = "";
   for (let x = 0; x < CRIB.w - 16; x += 16) h += frameHtml(S.moss, 0, x, CRIB.h - S.moss.h);
-  for (const x of [12, 33, 77, 93, 104]) h += frameHtml(S.thyme, 0, x * 2 - 4, ground - S.thyme.h - 2, { attrs: "data-thyme" });
-  h += frameHtml(S.stable, d.infant ? 1 : 0, CRIB_STABLE_X * 2, CRIB.h - S.stable.h, { attrs: `data-manger="${d.infant ? "filled" : "empty"}"` });
-  if (d.angel) h += frameHtml(S.angel, 0, CRIB_STABLE_X * 2 + 22, 6, { attrs: "data-angel" });
-  for (const name of SANTON_ORDER.slice(0, d.santons)) { const sp = S[`santon-${name}`]; h += frameHtml(sp, 0, CRIB_X[name] * 2, ground - sp.h, { attrs: `data-santon="${name}"` }); }
+  for (const x of THYME_AT) h += frameHtml(S.thyme, 0, x, CRIB.ground - S.thyme.h - 2, { attrs: "data-thyme" });
+  h += frameHtml(S.stable, d.infant ? 1 : 0, CRIB_STABLE_X * 2, CRIB.h - S.stable.h, slot("stable", +d.infant, `data-manger="${d.infant ? "filled" : "empty"}"`));
+  if (d.angel) h += frameHtml(S.angel, 0, ...ANGEL_AT, slot("angel", "", "data-angel"));
+  for (const name of SANTON_ORDER.slice(0, d.santons)) h += frameHtml(S[`santon-${name}`], 0, ...santonAt(S, name), slot(name, "", `data-santon="${name}"`));
   return h;
 }
 function tableHtml(S, d) {
-  const t = d.table;
-  if (!t) return "";
-  let h = frameHtml(S.table, t.cloths, 0, 0, { attrs: `data-cloths="${t.cloths}"` });
-  if (t.folded) h += frameHtml(S.folded, 0, 90, 22, { attrs: "data-folded" });
-  if (t.candles) for (const x of [34, 64, 96]) h += (t.lit ? steadyGlowHtml(30, bx(x) + 4, 8, { opacity: 0.4 }) : "") + frameHtml(S.candle, t.lit ? 1 : 0, bx(x), 6, { attrs: `data-candle="${t.lit ? "lit" : "unlit"}"` });
-  if (t.wheat) for (const x of [14, 44, 74]) h += saucerHtml(S, d.wheat, bx(x), 24);
-  (DISH_KEEP[t.dishes] || DISH_KEEP[13].slice(0, t.dishes)).forEach((i) => {
+  let h = frameHtml(S.table, 0, 0, 0, slot("table", "", `data-cloths="${d.cloths}"`));
+  for (let k = 0; k < d.cloths; k++) h += frameHtml(S[`cloth${k}`], 0, k && 2, k && 2, { ...slot(`cloth${k}`), style: `transform-origin:50% ${TABLE_TOP * 2}px;` });
+  if (d.pile) h += frameHtml(S.folded, d.pile - 1, 92, 26, slot("pile", d.pile, `data-folded="${d.pile}"`));
+  if (d.candles) [34, 64, 94].forEach((x, i) => { h += (d.lit ? steadyGlowHtml(30, bx(x) + 4, 6, { opacity: 0.4, ...slot(`glow${i}`) }) : "") + frameHtml(S.candle, d.lit ? 1 : 0, bx(x), 4, slot(`candle${i}`, "", `data-candle="${d.lit ? "lit" : "unlit"}"`)); });
+  if (d.wheat) [14, 44, 74].forEach((x, i) => { h += saucerHtml(S, i, d.step, bx(x), 22); });
+  (DISH_KEEP[d.dishes] || DISH_KEEP[13].slice(0, d.dishes)).forEach((i) => {
     const [x, y] = DISH_AT[i];
-    h += frameHtml(S[`dessert${i}`], 0, bx(x) - 2, bx(y), { attrs: `data-dish="${i}"` });
+    h += frameHtml(S[`dessert${i}`], 0, bx(x) - 2, bx(y), slot(`dish${i}`, "", `data-dish="${i}"`));
   });
   return h;
 }
-const HTML = { window: windowHtml, crib: cribHtml, table: tableHtml, cupboard: (S, d) => frameHtml(S.cupboard, d.open, 0, 0, { attrs: `data-cupboard="${d.open}"` }) };
+const HTML = { window: windowHtml, crib: cribHtml, table: tableHtml, cupboard: (S, d) => frameHtml(S.cupboard, d.open, 0, 0, slot("cupboard", d.open, `data-cupboard="${d.open}"`)) };
 const SIZE = { window: WIN, crib: CRIB, table: TAB, cupboard: CUP };
+// The thing id set to data (flat fields, compared by value) and redrawn only
+// when something in it differs. Never a dip of the whole thing: a piece that
+// is new fades in (a cloth falls open), one that is gone fades out, a new look
+// comes up over the old one, and all else, the lit candles too, stays as it
+// stands. cut: a slot shown at once (the santon the child has just put down).
+function change(run, id, data, cut) {
+  const d = propLive(run.np[id]);
+  if (!d || Object.keys(data).every((k) => d.data[k] === data[k])) return;
+  const pieces = () => { const b = firstBox(d); return new Map(b ? [...b.el.querySelectorAll("[data-k]")].map((e) => [e.dataset.k, e]) : []); };
+  const was = pieces();
+  Object.assign(d.data, data);
+  DECOR.redraw(d);
+  const now = pieces(), box = firstBox(d);
+  if (!box || [...now].every(([k, e]) => was.get(k) === e)) return; // not on view: drawn when it is again
+  const gone = (e, kf, ms) => { for (const k of Object.keys(e.dataset)) delete e.dataset[k]; run.fx(e, kf, { duration: ms, fill: "forwards" }).finished.then(() => e.remove(), () => e.remove()); }; // no piece any more
+  for (const [k, e] of now) {
+    const old = was.get(k);
+    if (k === cut || (old && old.dataset.v === e.dataset.v)) continue;
+    if (old) { e.before(old); gone(old, [{ opacity: 1 }, { opacity: 1 }], 450); }
+    run.fx(e, [k.startsWith("cloth") ? { opacity: 0, transform: "scaleY(.35)", offset: 0 } : { opacity: 0, offset: 0 }], { duration: 400, easing: "ease-out" });
+  }
+  for (const [k, e] of was) if (!now.has(k)) { box.el.appendChild(e); gone(e, [{ opacity: 0, offset: 1 }], 400); }
+}
 // The thing id on a card of its own, kept for the window: a wide enough card
 // with room above it that holds no other thing of the home; else one shared.
 function thing(run, id, data) {
   const H = run.np;
-  if (propLive(H[id])) { propSet(run, H[id], data); return H[id]; }
+  if (propLive(H[id])) { change(run, id, data); return H[id]; }
   const S = sprites(), sz = SIZE[id], cards = DECOR.forDecor(run.owner), own = ownCard(run), used = Object.values(H.on);
   const o = { own, room: sz.h, rnd: () => 0 };
   const c = pickCard(cards, sz.w + 8, { ...o, avoid: used }) || pickCard(cards, sz.w + 8, o)
@@ -423,169 +474,264 @@ function thing(run, id, data) {
   });
   return H[id];
 }
-// The home as the plan p has it.
+// The home as the plan p has it; a thing of an earlier time of day that the
+// plan has no more (the cupboard, once it is dusk) leaves.
 function home(run, ctx, p) {
-  if (p.table) thing(run, "table", { table: p.table, wheat: p.wheat });
-  thing(run, "crib", { santons: p.santons, angel: p.angel, infant: p.infant });
-  thing(run, "window", { frame: windowFrame(ctx), sill: p.sill, wheat: p.wheat, sun: p.sill && (ctx.family === "clear" || ctx.family === "partly") && ctx.phase !== "night" });
-  if (p.cupboard != null) thing(run, "cupboard", { open: p.cupboard });
+  const H = run.np, want = {
+    table: p.table && { ...p.table, step: p.wheat },
+    crib: { santons: p.santons, angel: p.angel, infant: p.infant },
+    window: { frame: windowFrame(ctx), sill: p.sill, step: p.wheat, sun: p.sill && (ctx.family === "clear" || ctx.family === "partly") && ctx.phase !== "night" },
+    cupboard: p.cupboard != null && { open: p.cupboard },
+  };
+  for (const id of Object.keys(want)) {
+    if (want[id]) thing(run, id, want[id]);
+    else if (H[id]) { DECOR.retire(H[id]); delete H[id]; delete H.on[id]; }
+  }
 }
-const set = (run, id, data) => propSet(run, run.np[id], data);
-const setTable = (run, patch) => { const d = propLive(run.np.table); if (d) propSet(run, d, { table: { ...d.data.table, ...patch } }); };
 
 // ---- the family: indoors, each comes onto the thing's own card
+const FIG = 14, HAND = 18; // px: half a figure's width; where what it holds begins, from its back edge
 const WHO = { child: { name: "child" }, grandmother: { name: "grandmother" } }; // data-sf-actor
 const dress = (run, el, look, who) => LOOKS.dress(run, el, look, { strips: { snow: sprites()[`${who}Snow`] }, glow: 56 });
 // A leg along the card a thing stands on, with room for a figure; and the thing's box.
 function legAt(run, id) {
   const box = propLive(run.np[id]) && firstBox(run.np[id]);
-  const c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= 40);
+  const c = box && DECOR.forPass(run.owner).find((k) => k.el === box.card.el && k.room >= 48);
   return c ? { box, leg: { c, x0: c.l + 16, x1: c.r - 16, y: c.top - (c.cap ? 2 : 0) } } : null;
 }
-// The x beside a box on the side d (-1 left, 1 right), kept on the leg.
-const beside = (at, d, gap = 12) => onLeg(at.leg, d < 0 ? at.box.x - gap : at.box.x + at.box.w + gap);
-// One figure to a thing: it fades in on the thing's card, walks up beside it,
-// plays beat(C, a, d), and goes back the way it came. Without the card (no
-// room), beat is not run by a figure: it strolls along the bottom, and after()
-// puts the home as it would be.
-async function visit(run, ctx, o) {
+// Where a figure stands on the leg L for something it tends from x = at(s),
+// s the side of it it stands on (-1 left, 1 right): the wished side, or the
+// other one when the card has no room for it there (never on top of the thing
+// while there is a way round). → { s, x, turned }.
+function standAt(L, side, at) {
+  const l = Math.min(L.x0, L.x1) - 2, r = Math.max(L.x0, L.x1) + 2, over = (s) => Math.max(0, l - at(s), at(s) - r);
+  const s = over(side) <= over(-side) ? side : -side;
+  return { s, x: onLeg(L, at(s)), turned: s !== side };
+}
+const sideOf = (box, gap = FIG + 4) => (s) => (s < 0 ? box.x - gap : box.x + box.w + gap);
+// What a figure holds in its hands (one thing at a time): sprite sp, its top at y.
+const letGo = (a) => { const e = a.el.querySelector('[data-look="prop"]'); if (e) e.remove(); };
+const hold = (a, sp, y, x = HAND, f = 0) => { letGo(a); return wearFrame(a.el, sp, x, y, "prop", f); };
+// Figures at things of the home, in one scene: each fades in on the thing's
+// card at its end nearest the place, walks up to it, plays beat(C, a, d)
+// facing it and goes back the way it came. list: { who, at (the thing), side
+// (the wished one), spot(at) → a side's x, take(a, d) (what it brings), beat,
+// stay, after }. Two at one side stand one behind the other. Where no thing
+// has a card with room, the first strolls along the bottom of the screen, and
+// after() puts the home as it would be.
+async function visit(run, ctx, ...list) {
   if (!(await run.settle(1500))) return false;
-  const S = sprites(), who = o.who, at = legAt(run, o.at), side = o.side || run.npSide;
-  const look = LOOKS.of(ctx, { indoor: !!at });
-  return castPass(run, { side, legs: at ? [at.leg] : null, speed: 54, stand: 6 }, async (C, legs) => {
-    const a = C.actor(S[who], WHO[who].name, { dress: (el) => { dress(run, el, look, who); if (o.carry) run.wear(el, S[o.carry], 18, who === "child" ? 13 : 20, "prop"); } });
+  const S = sprites(), all = list.map((o) => ({ ...o, spot: o.spot || ((at) => sideOf(at.box)), at: legAt(run, o.at) })), here = all.filter((o) => o.at);
+  const cast = here.length ? here : all.slice(0, 1), look = LOOKS.of(ctx, { indoor: !!here.length }), side = run.npSide, stood = [];
+  return castPass(run, { side, legs: here.length ? here.map((o) => o.at.leg) : null, speed: 54, stand: 6 }, (C, legs) => Promise.all(cast.map((o) => safe(async () => {
+    const a = C.actor(S[o.who], WHO[o.who].name, { dress: (el) => dress(run, el, look, o.who) });
     if (!legs) { if (o.after) o.after(); await C.stroll(a, side, 7000); return; }
-    const d = side > 0 ? 1 : -1, from = d > 0 ? at.leg.x0 : at.leg.x1, x = beside(at, -d, o.gap);
-    // someone at home: fades in on the card and out again, never dropping across the room
-    const X = { C, L: at.leg };
-    await routeStepIn(X, a, from, d, 600);
-    if (!(await C.walk(a, at.leg, x))) return;
-    C.pose(a, 6, d);
-    if (o.beat && !(await o.beat(C, a, d))) return;
-    C.pose(a, 6, d);
-    if (!(await C.wait(o.stay || 900))) return;
-    if (!(await C.walk(a, at.leg, from))) return;
-    await routeStepOut(X, a, -d);
-  });
+    const L = o.at.leg, at = o.spot(o.at), near = standAt(L, o.side || -side, at);
+    const queue = stood.filter((q) => q.el === L.c.el && q.s === near.s && Math.abs(q.x - near.x) < 2 * FIG).length;
+    const x = onLeg(L, near.x + near.s * queue * (2 * FIG + 6)), d = -near.s, X = { C, L };
+    stood.push({ el: L.c.el, s: near.s, x });
+    // the end of the card on that side; a place in front of the thing is stepped up to where it is
+    const from = near.turned && o.inFront ? x : near.s < 0 ? L.x0 : L.x1;
+    if (o.take) { o.take(a, d); a.carry = 8; }
+    await routeStepIn(X, a, from, d, 600, L.y, o.take ? 7 : 6);
+    if (Math.abs(x - from) > 4) await $(C.walk(a, L, x));
+    C.pose(a, o.take ? 7 : 6, d);
+    if (o.beat) await $(o.beat(C, a, d, o.at));
+    C.pose(a, a.carry ? 7 : 6, d);
+    await $(C.wait(o.stay || 900));
+    if (Math.abs(x - from) > 4) await $(C.walk(a, L, from));
+    await routeStepOut(X, a, near.s);
+  }))));
 }
 const reach = async (C, a, d, ms) => { C.pose(a, 7, d); return C.wait(ms); };
-// Water from the jug into the saucers beside the figure.
+// Pleased with what it sees: two small hops where it stands.
+const glad = async (run, C, a, d) => { C.pose(a, 6, d); if (!(await C.wait(900))) return false; bob(run, a, [0, -5, 0, -4, 0], 700); return C.wait(1500); };
+// The jug lifted over the nearest saucer and tipped: the water falls from its
+// spout onto the cotton.
+const JUG_AT = 12, SPOUT = 24; // px: the jug's top as it is carried; the spout tipped, from the figure's middle
+const saucerSide = ({ box }) => (s) => (s < 0 ? box.x + 20 - SPOUT : box.x + box.w - 20 + SPOUT);
 async function pour(run, C, a, d) {
-  if (!(await reach(C, a, d, 500))) return false;
-  for (let k = 0; k < 4; k++) {
-    puff(run, a.x + d * 20, a.y - 18, { n: 3, spread: 6, colour: "#7fbdf0", dy: 8, ms: 500 });
-    if (!(await C.wait(420))) return false;
-  }
-  return true;
+  const S = sprites();
+  if (!(await C.wait(400))) return false;
+  C.pose(a, 10, d); hold(a, S.jug, -8, 20);
+  if (!(await C.wait(350))) return false;
+  hold(a, S.jug, -6, 22, 1);
+  const w = wearFrame(a.el, S.water, 36, 7, "water");
+  for (let k = 0; k < 14; k++) { setFrame(w, S.water, k % 2); if (!(await C.wait(150))) break; }
+  w.remove();
+  C.pose(a, 7, d); hold(a, S.jug, JUG_AT);
+  return C.wait(400);
 }
+const looking = (run, o = {}) => ({ who: "child", at: "crib", beat: (C, a, d) => glad(run, C, a, d), ...o });
+const watering = (run) => ({ who: "child", at: "window", spot: saucerSide, take: (a) => hold(a, sprites().jug, JUG_AT), beat: (C, a, d) => pour(run, C, a, d) });
 const SCENE = {
   // the small hours: the grandmother looks in, at the wheat or the table
   async quiet(run, ctx, p) {
     await visit(run, ctx, { who: "grandmother", at: p.table ? "table" : "window", stay: 3600 });
   },
   async lead(run, ctx, p, D) {
-    const put = () => { diaryMark(D, "santon"); set(run, "crib", { santons: santonCount(ctx, D.st) }); };
-    if (p.turn === "santon") {
-      await visit(run, ctx, {
-        who: "child", at: "crib", side: CRIB_X[SANTON_ORDER[leadDay(ctx)]] < CRIB_STABLE_X ? 1 : -1, after: put,
-        beat: async (C, a, d) => { if (!(await reach(C, a, d, 900))) return false; put(); return C.wait(900); },
-      });
-    } else await visit(run, ctx, { who: "child", at: "window", carry: "jug", beat: (C, a, d) => pour(run, C, a, d) });
+    if (p.turn === "water") return visit(run, ctx, watering(run));
+    if (p.turn === "look") return visit(run, ctx, looking(run));
+    // the day's santon: carried to its place in the child's hands, lowered and let go there
+    const S = sprites(), name = SANTON_ORDER[leadDay(ctx)], sp = S[`santon-${name}`], [px0, top] = santonAt(S, name), LIFT = 8;
+    const put = () => { diaryMark(D, "santon"); change(run, "crib", { santons: santonCount(ctx, D.st) }, name); };
+    const low = S.child.h - (CRIB.h - top); // its top in the child's box when it stands on the moss
+    return visit(run, ctx, {
+      who: "child", at: "crib", side: CRIB_X[name] < CRIB_STABLE_X ? -1 : 1, inFront: true, after: put,
+      spot: ({ box }) => (s) => box.x + px0 + sp.w / 2 + s * (HAND + sp.w / 2 - FIG),
+      take: (a, d) => { const e = hold(a, sp, low - LIFT); if (d < 0) e.firstChild.style.transform = "scaleX(-1)"; }, // never its mirror image
+      beat: async (C, a, d) => {
+        if (!(await C.wait(400))) return false;
+        const e = a.el.querySelector('[data-look="prop"]');
+        if (!(await C.move(e, [{ transform: "translateY(0px)" }, { transform: `translateY(${LIFT}px)` }], 450, "ease-in-out"))) return false;
+        letGo(a); a.carry = null; put();
+        if (!(await reach(C, a, d, 500))) return false;
+        C.pose(a, 6, d);
+        return C.wait(900);
+      },
+    });
   },
   async ready(run, ctx, p, D) {
-    if (p.turn === "angel" || D.st.cloths) {
-      const hang = () => { diaryMark(D, "angel"); set(run, "crib", { angel: true }); };
-      await visit(run, ctx, { who: "child", at: "crib", after: hang, beat: async (C, a, d) => { if (!(await reach(C, a, d, 1100))) return false; hang(); return C.wait(1000); } });
-    } else await bringCloths(run, ctx, D);
+    if (p.turn === "cloths") return bringCloths(run, ctx, D);
+    if (p.turn === "water") return visit(run, ctx, watering(run));
+    if (p.turn === "look") return visit(run, ctx, looking(run));
+    if (p.turn === "pile") return visit(run, ctx, { who: "grandmother", at: "table", beat: (C, a, d) => C.hold([[a, [7, 6], d]], 2600, 650) }); // the pile smoothed
+    // the angel: held up beside the stable, it goes up on its thread to its place above
+    const S = sprites(), hang = () => { diaryMark(D, "angel"); change(run, "crib", { angel: true }, "angel"); }, mid = ANGEL_AT[0] + S.angel.w / 2;
+    return visit(run, ctx, {
+      who: "child", at: "crib", after: hang, spot: ({ box }) => (s) => box.x + mid + s * 34, take: (a) => hold(a, S.angel, 6, HAND - 4),
+      beat: async (C, a, d, at) => {
+        if (!(await C.wait(300))) return false;
+        C.pose(a, 10, d); hold(a, S.angel, -14, HAND - 4);
+        if (!(await C.wait(400))) return false;
+        const from = onActor(a, [HAND - 4 + S.angel.w / 2, -14 + S.angel.h]);
+        letGo(a); a.carry = null;
+        if (!(await C.toss(S.angel, 0, from, { x: at.box.x + mid, y: at.box.y + ANGEL_AT[1] + S.angel.h }, 0, 1000))) return false;
+        hang();
+        if (!(await C.wait(500))) return false;
+        return glad(run, C, a, d);
+      },
+    });
   },
+  // Each step is marked as it shows; begun again, the laying goes on from there.
   async lay(run, ctx, p, D) {
-    const done = () => { diaryMark(D, "laid"); set(run, "window", { sill: false }); setTable(run, { cloths: 3, folded: false, wheat: true, candles: true, lit: true }); };
-    if (D.st.laid) { await visit(run, ctx, { who: "grandmother", at: "table", stay: 3000 }); return; }
-    await visit(run, ctx, {
-      who: "grandmother", at: "table", after: done,
+    const step = (mark, v, data) => { diaryMark(D, mark, v); change(run, "table", data); };
+    const spread = (k) => step("spread", k, { cloths: k, pile: 3 - k });
+    const wheat = () => { step("wheat", true, { wheat: true }); change(run, "window", { sill: false, sun: false }); };
+    const candles = () => step("candles", true, { candles: true, lit: true });
+    if (D.st.candles) return visit(run, ctx, { who: "grandmother", at: "table", stay: 3000 }, looking(run));
+    return visit(run, ctx, {
+      who: "grandmother", at: "table", after: () => { spread(3); wheat(); candles(); },
       beat: async (C, a, d) => {
         C.pose(a, 7, d);
-        for (const cloths of [1, 2, 3]) { setTable(run, { cloths, folded: cloths < 3 }); if (!(await C.wait(1300))) return false; }
-        set(run, "window", { sill: false }); setTable(run, { wheat: true });
-        if (!(await C.wait(1100))) return false;
-        setTable(run, { candles: true });
-        if (!(await C.wait(700))) return false;
-        done();
-        return C.wait(800);
+        if (!(await C.wait(400))) return false;
+        for (let k = (D.st.spread || 0) + 1; k <= 3; k++) { spread(k); C.pose(a, 7, d); if (!(await C.wait(900))) return false; C.pose(a, 6, d); if (!(await C.wait(350))) return false; }
+        C.pose(a, 7, d);
+        if (!D.st.wheat) { wheat(); if (!(await C.wait(1100))) return false; }
+        candles();
+        return C.wait(1100);
       },
     });
   },
   async supper(run, ctx, p, D) {
-    if (p.turn === "shepherds") { await walk(run, ctx); return; }
-    const all = () => { diaryMark(D, "served"); setTable(run, { dishes: 13 }); };
-    if (D.st.served) { await Promise.all([visit(run, ctx, { who: "grandmother", at: "table", stay: 2600 }), visit(run, ctx, { who: "child", at: "table", side: -run.npSide, stay: 2600 })]); return; }
-    await visit(run, ctx, {
-      who: "grandmother", at: "table", carry: "plate", after: all,
+    if (p.turn === "shepherds") return walk(run, ctx, D);
+    if (p.turn === "table") return visit(run, ctx, { who: "grandmother", at: "table", stay: 2600 }, { who: "child", at: "table", side: run.npSide, stay: 2600 });
+    const serve = (n) => { diaryMark(D, "dishes", n); change(run, "table", { dishes: n }); };
+    return visit(run, ctx, {
+      who: "grandmother", at: "table", after: () => serve(13), take: (a) => hold(a, sprites().plate, 10),
       beat: async (C, a, d) => {
-        C.pose(a, 7, d);
-        for (const dishes of [4, 9, 13]) { setTable(run, { dishes }); if (!(await C.wait(1200))) return false; }
-        propDrop(a);
-        all();
+        for (const n of [4, 9, 13]) if (n > (D.st.dishes || 0)) { serve(n); if (!(await C.wait(1200))) return false; }
+        letGo(a); a.carry = null;
         return true;
       },
     });
   },
   // the night of the 24th, after midnight: home again, the child at the crib
   async return(run, ctx) {
-    await Promise.all([visit(run, ctx, { who: "child", at: "crib", stay: 3400 }), visit(run, ctx, { who: "grandmother", at: "table", side: -run.npSide, stay: 3400 })]);
+    await visit(run, ctx, { who: "child", at: "crib", stay: 3400 }, { who: "grandmother", at: "table", stay: 3400 });
   },
   async feast(run, ctx, p) {
-    if (p.turn === "crib") await visit(run, ctx, { who: "child", at: "crib", stay: 3000 });
-    else await Promise.all([visit(run, ctx, { who: "grandmother", at: "table", stay: 3000 }), visit(run, ctx, { who: "child", at: "table", side: -run.npSide, stay: 3000 })]);
+    if (p.turn === "crib") await visit(run, ctx, looking(run));
+    else await visit(run, ctx, { who: "grandmother", at: "table", stay: 3000 }, { who: "child", at: "table", side: run.npSide, stay: 3000 });
   },
   async keep(run, ctx, p) {
-    if (p.turn === "water") await visit(run, ctx, { who: "child", at: "table", carry: "jug", beat: (C, a, d) => pour(run, C, a, d) });
-    else await visit(run, ctx, { who: "grandmother", at: "table", beat: async (C, a, d) => { if (!(await reach(C, a, d, 800))) return false; run.wear(a.el, sprites().plate, 16, 20, "prop"); return C.wait(500); } });
+    if (p.turn === "look") await visit(run, ctx, looking(run));
+    else await visit(run, ctx, { who: "grandmother", at: "table", beat: async (C, a, d) => { if (!(await reach(C, a, d, 800))) return false; hold(a, sprites().plate, 10); a.carry = 8; return C.wait(500); } });
   },
 };
-// The grandmother takes the folded cloths from the cupboard to the table.
+// The grandmother takes the folded cloths from the cupboard to the table. The
+// pile taken is marked at once: whatever stops her then, it lies on the table.
 async function bringCloths(run, ctx, D) {
   if (!(await run.settle(1500))) return;
   const S = sprites(), from = legAt(run, "cupboard"), to = legAt(run, "table"), side = run.npSide;
-  const done = () => { diaryMark(D, "cloths"); set(run, "cupboard", { open: 0 }); setTable(run, { folded: true }); };
+  const lay = () => { change(run, "cupboard", { open: 0 }); change(run, "table", { pile: 3 }); };
   const look = LOOKS.of(ctx, { indoor: !!(from && to) });
   await castPass(run, { side, legs: from && to ? [from.leg, to.leg] : null, speed: 54, stand: 6 }, async (C, legs) => {
-    const a = C.actor(S.grandmother, "grandmother", { dress: (el) => dress(run, el, look, "grandmother") });
-    if (!legs) { done(); await C.stroll(a, side, 7000); return; }
-    const d = side > 0 ? 1 : -1, x0 = beside(from, -d), x1 = beside(to, -d);
-    await routeStepIn({ C, L: from.leg }, a, d > 0 ? from.leg.x0 : from.leg.x1, d, 600);
-    if (!(await C.walk(a, from.leg, x0))) return;
-    if (!(await reach(C, a, x0 < from.box.x ? 1 : -1, 800))) return;
-    set(run, "cupboard", { open: 2 });
-    run.wear(a.el, S.folded, 6, 18, "prop");
-    if (!(await C.wait(500))) return;
-    C.pose(a, 6, d);
-    if (from.leg.c.el !== to.leg.c.el) {
-      const start = x1 < from.box.x ? to.leg.x1 : to.leg.x0;
-      if (!(await C.jump(a, start, to.leg.y, 34))) return;
-      C.land(a, to.leg);
+    const a = C.actor(S.grandmother, WHO.grandmother.name, { dress: (el) => dress(run, el, look, "grandmother") });
+    if (!legs) { diaryMark(D, "cloths"); lay(); await C.stroll(a, side, 7000); return; }
+    const end = (L, s) => (s < 0 ? L.x0 : L.x1), one = from.leg.c.el === to.leg.c.el;
+    const A = standAt(from.leg, -side, sideOf(from.box)), B = standAt(to.leg, from.box.x < to.box.x ? -1 : 1, sideOf(to.box));
+    await routeStepIn({ C, L: from.leg }, a, end(from.leg, A.s), -A.s, 600);
+    await $(C.walk(a, from.leg, A.x));
+    await $(reach(C, a, -A.s, 800));
+    diaryMark(D, "cloths");
+    change(run, "cupboard", { open: 2 });
+    hold(a, S.armful, 6); a.carry = 8;
+    await $(C.wait(900));
+    change(run, "cupboard", { open: 0 });
+    if (!one) { // out of that card's room and into the table's
+      await $(C.walk(a, from.leg, end(from.leg, A.s)));
+      await routeStepOut({ C, L: from.leg }, a, A.s);
+      await routeStepIn({ C, L: to.leg }, a, end(to.leg, B.s), -B.s, 600, to.leg.y, 7);
     }
-    if (!(await C.walk(a, to.leg, x1))) return;
-    if (!(await reach(C, a, x1 < to.box.x ? 1 : -1, 800))) return;
-    propDrop(a);
-    done();
-    C.pose(a, 6, d);
-    if (!(await C.wait(900))) return;
-    await routeStepOut({ C, L: to.leg }, a, d);
+    await $(C.walk(a, to.leg, B.x));
+    await $(reach(C, a, -B.s, 600));
+    letGo(a); a.carry = null;
+    lay();
+    await $(C.wait(700));
+    C.pose(a, 6, -B.s);
+    await $(C.wait(700));
+    await routeStepOut({ C, L: to.leg }, a, B.s);
   });
+  if (D.st.cloths) lay();
 }
-// The shepherds on their way, out of doors: the piper ahead, the cart with the
-// lamb behind him, a shepherd with his crook after it. Cloaks and ribbons blow
-// in the wind; the weather's looks on the way.
+// The shepherds on their way, out of doors: the piper ahead, a shepherd with
+// his crook, and last the one who pulls the cart, so that nobody walks over
+// the lamb. BACK: how far each keeps behind the piper, px. Cloaks and ribbons
+// blow in the wind; the weather's looks on the way.
+const ORDER = ["piper", "shepherd", "carter"], BACK = [0, 50, 118];
 const UMBRELLA_AT = { shepherd: [8, -20], carter: [48, -20] };
-async function walk(run, ctx) {
+// How often a walk along legs, its jumps and its leap off the screen pass in
+// front of a box of the home (pure): legs { x0, x1, y }, boxes { x, y, w, h },
+// a figure WIDE × TALL px about the point it walks on.
+const WIDE = 76, TALL = 50;
+function crossings(legs, boxes, vw) {
+  const last = legs[legs.length - 1], d = legDir(last), path = [];
+  const hop = (a, b, lift) => { for (let k = 0; k <= 12; k++) { const t = k / 12; path.push([a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - lift * 4 * t * (1 - t)]); } };
+  legs.forEach((L, g) => {
+    hop({ x: L.x0, y: L.y }, { x: L.x1, y: L.y }, 0);
+    const N = legs[g + 1];
+    if (N) hop({ x: L.x1, y: L.y }, { x: N.x0, y: N.y }, 30 + Math.abs(N.x0 - L.x1) * 0.15);
+  });
+  hop({ x: last.x1, y: last.y }, { x: d > 0 ? vw + WIDE : -WIDE, y: last.y + 100 }, 90);
+  return path.filter(([x, y]) => boxes.some((b) => x + WIDE / 2 > b.x && x - WIDE / 2 < b.x + b.w && y > b.y && y - TALL < b.y + b.h)).length;
+}
+// The way through the village, never in front of the home's things: over cards
+// that hold none of them, else along one such card, else (null) along the
+// bottom of the screen.
+function wayOut(run, side) {
+  const H = run.np, used = Object.values(H.on), boxes = Object.keys(HTML).map((id) => propLive(H[id]) && firstBox(H[id])).filter(Boolean), clear = (legs) => legs && !crossings(legs, boxes, innerWidth);
+  const free = DECOR.forPass(run.owner).filter((c) => !used.includes(c.el) && c.room >= 66);
+  const legs = free.length > 1 && routeVia(run, { cards: free, side, max: 3, pad: 42, tries: 16, score: (l) => 3 - crossings(l, boxes, innerWidth), enough: 3 });
+  if (clear(legs)) return legs;
+  return byTop(free, (c) => c.width >= 260).map((c) => [cardLeg(c, side, 42)]).find(clear) || null;
+}
+async function walk(run, ctx, D) {
   if (!(await run.settle(1500))) return;
-  const S = sprites(), look = LOOKS.of(ctx), windy = windOf(ctx) >= 2 ? "Wind" : "", side = run.npSide, k = look.hurry ? LOOKS.HURRY : 1;
-  // the way through the village: cards that hold none of the home's things, when there are two
-  const all = DECOR.forPass(run.owner), used = Object.values(run.np.on), free = all.filter((c) => !used.includes(c.el) && c.room >= 66);
-  const legs = routeVia(run, { cards: free.length > 1 ? free : all, side, room: 66, max: 3 });
+  const S = sprites(), look = LOOKS.of(ctx), windy = windOf(ctx) >= 2 ? "Wind" : "", side = D.walks % 2 ? -1 : 1, k = look.hurry ? LOOKS.HURRY : 1, legs = wayOut(run, side);
+  D.walks = (D.walks || 0) + 1; // the next one comes from the other side
   await castPass(run, { side, legs, speed: 40 * k, cycle: 640 / k, stand: 6 }, async (C, L) => {
-    const M = ["piper", "carter", "shepherd"].map((who) => ({
+    const M = ORDER.map((who) => ({
       who,
       a: C.actor(S[who + windy], who, {
         dress: (el) => LOOKS.dress(run, el, look, {
@@ -601,8 +747,10 @@ async function walk(run, ctx) {
       }
       return true;
     };
-    const stops = L ? [{ leg: 0, x: (L[0].x0 + L[0].x1) / 2 + 30 * legDir(L[0]), action: notes }] : [];
-    await groupPass(C, L, M, { side, gap: 62, stops, stand: 6, beat: "lead" });
+    // they stop for a tune where the card has room for all three; on a short one the piper plays as he goes
+    const len = L ? Math.abs(L[0].x1 - L[0].x0) : 0, room = len >= BACK[2];
+    const stops = L ? [{ leg: 0, x: L[0].x0 + legDir(L[0]) * (room ? Math.max(BACK[2], len / 2 + 30) : len / 2), cue: !room, action: notes }] : [];
+    await groupPass(C, L, M, { side, stops, stand: 6, beat: "lead", lag: (i) => (BACK[i] / M[0].a.speed) * 1000, spot: (s, m, i) => trailSpot(L, s.leg, s.x, BACK[i]) });
   });
   await run.sleep(600);
 }
@@ -638,7 +786,7 @@ defineSeason({
     decor: { name: "the crib", id: "crib", min: 1 },
   },
   internals: {
-    ART, NP_PAL, WHEAT, WHEAT_H, SAUCER, SANTON_LIST, SANTON_ORDER, STABLE, ANGEL, TABLE, CANDLE, DESSERTS, DISH_AT, DISH_KEEP, CRIB_X, CRIB_STABLE_X,
+    ART, NP_PAL, WHEAT, WHEAT_H, SAUCER, SANTON_LIST, SANTON_ORDER, STABLE, ANGEL, TABLE, CLOTH, FOLDED, CANDLE, DESSERTS, DISH_AT, DISH_KEEP, CRIB_X, CRIB_STABLE_X, THYME_AT, BACK, ORDER, standAt, crossings,
     CUPBOARD, PEOPLE, WALKERS, SKY, plan, wheatStep, santonCount, windowFrame, dishesAfter, SCENES: ["quiet", "lead", "ready", "lay", "supper", "return", "feast", "keep"],
   },
 });

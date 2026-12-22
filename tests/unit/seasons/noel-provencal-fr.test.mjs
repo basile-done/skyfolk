@@ -9,7 +9,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "noel-provencal-fr";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, WHEAT, WHEAT_H, SANTON_ORDER, STABLE, TABLE, CANDLE, DESSERTS, DISH_AT, DISH_KEEP, plan, wheatStep, santonCount, windowFrame } = I;
+const { ART, WHEAT, WHEAT_H, SANTON_ORDER, STABLE, CLOTH, CANDLE, DESSERTS, DISH_AT, DISH_KEEP, plan, wheatStep, santonCount, windowFrame } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk"];
 const RISING = [null, true, false];
@@ -40,12 +40,6 @@ describe(`${ID} on the calendar`, () => {
     assert.deepEqual(at("2027-12-27"), [ID, "after"]);
     assert.equal(at("2027-12-28"), null);
     assert.equal(at("2027-12-24", { seasons: { ...only(ID).seasons, [ID]: false } }), null);
-  });
-  test("with noel-fr on 22–26 December both are due: they take turns", () => {
-    for (let y = 2027; y <= 2031; y++) for (let d = 22; d <= 26; d++) {
-      const due = T.resolveAll(T.DAY.num(y, 12, d), [S, T.season("noel-fr")]).map((b) => b.id).sort();
-      assert.deepEqual(due, ["noel-fr", ID], `${y} ${d}`);
-    }
   });
 });
 
@@ -83,7 +77,7 @@ describe(`${ID}: the manger`, () => {
   test("empty on every lead day and on the 24th, in every phase, until midnight; filled from the small hours of the 25th to the 27th", () => {
     for (const phase of PHASES) for (const rising of RISING) for (const [part, o] of EVERY) {
       const want = part === "after" || (part === "day" && o.dayIndex === 1);
-      for (const st of [{}, { santon: true, angel: true, served: true }]) assert.equal(plan(ctx(part, phase, { ...o, rising }), st).infant, want, `${part} ${JSON.stringify(o)} ${phase} ${rising}`);
+      for (const st of [{}, { santon: true, angel: true, cloths: true, dishes: 13 }]) assert.equal(plan(ctx(part, phase, { ...o, rising }), st).infant, want, `${part} ${JSON.stringify(o)} ${phase} ${rising}`);
     }
   });
   test("both sides of midnight: the evening of the 24th is empty, the small hours that follow (the 25th) are filled", () => {
@@ -111,6 +105,7 @@ describe(`${ID}: the story`, () => {
     for (const phase of PHASES) assert.equal(plan(ctx("lead", phase, { ...LEAD(2), rising: false })).scene, "lead");
     assert.deepEqual([0, 1, 2].map((n) => plan(ctx("lead", "morning", LEAD(2)), {}, n).turn), ["santon", "water", "santon"]);
     assert.equal(plan(ctx("lead", "morning", LEAD(2))).table, null);
+    assert.deepEqual([0, 1].map((n) => plan(ctx("lead", "morning", LEAD(2)), { santon: true }, n).turn), ["look", "water"], "once it is set, the crib is looked at");
   });
   test("24 December: ready by day, the cloths laid at dusk, the desserts and the shepherds in the evening", () => {
     assert.equal(plan(ctx("day", "night", { ...D24, rising: true })).scene, "quiet");
@@ -118,13 +113,43 @@ describe(`${ID}: the story`, () => {
       const p = plan(ctx("day", phase, D24));
       assert.deepEqual([p.scene, p.table.cloths, p.cupboard, p.sill], ["ready", 0, 1, true]);
     }
-    const dusk = plan(ctx("day", "dusk", D24)), laid = plan(ctx("day", "dusk", D24), { laid: true });
+    const turns = (st) => [0, 1, 2].map((n) => plan(ctx("day", "morning", D24), st, n).turn);
+    assert.deepEqual([turns({}), turns({ angel: true }), turns({ cloths: true }), turns({ angel: true, cloths: true })],
+      [["angel", "cloths", "angel"], ["look", "cloths", "look"], ["angel", "water", "angel"], ["look", "water", "pile"]], "nothing done is done again");
+    const dusk = plan(ctx("day", "dusk", D24)), laid = plan(ctx("day", "dusk", D24), { spread: 3, wheat: true, candles: true });
     assert.deepEqual([dusk.scene, dusk.table.cloths, dusk.table.wheat, dusk.sill], ["lay", 0, false, true]);
     assert.deepEqual([laid.table.cloths, laid.table.wheat, laid.table.candles, laid.table.lit, laid.table.dishes, laid.sill], [3, true, true, true, 0, false]);
-    const served = { served: true };
+    const served = { dishes: 13 };
     assert.deepEqual([0, 1].map((n) => plan(ctx("day", "night", D24), {}, n).turn), ["serve", "serve"], "the dishes first");
-    assert.deepEqual([0, 1].map((n) => plan(ctx("day", "night", D24), served, n).turn), ["serve", "shepherds"]);
+    assert.deepEqual([0, 1].map((n) => plan(ctx("day", "night", D24), served, n).turn), ["table", "shepherds"]);
     assert.equal(plan(ctx("day", "night", D24), served).table.dishes, 13);
+  });
+  test("a beat broken off goes on from what was seen: each cloth, the wheat, the dishes, the pile taken", () => {
+    const dusk = (st) => { const p = plan(ctx("day", "dusk", D24), st); return [p.table.cloths, p.table.pile, p.table.wheat, p.table.candles, p.sill]; };
+    assert.deepEqual(dusk({}), [0, 3, false, false, true]);
+    assert.deepEqual(dusk({ spread: 2 }), [2, 1, false, false, true]);
+    assert.deepEqual(dusk({ spread: 3, wheat: true }), [3, 0, true, false, false]);
+    const eve = plan(ctx("day", "night", D24), { dishes: 9 }, 1);
+    assert.deepEqual([eve.turn, eve.table.dishes], ["serve", 9]);
+    const day = plan(ctx("day", "morning", D24), { cloths: true });
+    assert.deepEqual([day.cupboard, day.table.pile], [0, 3], "out of the cupboard, on the table");
+  });
+  test("a figure stands beside what it tends, on the other side where the card has no room", () => {
+    const L = { x0: 24, x1: 366 }, box = { x: 246, w: 132 }, at = (s) => (s < 0 ? box.x - 18 : box.x + box.w + 18);
+    assert.deepEqual(I.standAt(L, 1, at), { s: -1, x: 228, turned: true });
+    assert.deepEqual(I.standAt(L, -1, at), { s: -1, x: 228, turned: false });
+    assert.deepEqual(I.standAt({ x0: 24, x1: 800 }, 1, at), { s: 1, x: 396, turned: false });
+  });
+  test("the cart with the lamb goes last, and nobody's place on the way reaches it", () => {
+    assert.deepEqual(I.ORDER, ["piper", "shepherd", "carter"]);
+    const half = I.ORDER.map((n) => ART[n].frames[0][0].length + 2); // half an outlined figure, px
+    I.BACK.slice(1).forEach((b, i) => assert.ok(b - I.BACK[i] >= half[i] + half[i + 1], `${I.ORDER[i + 1]} keeps clear`));
+  });
+  test("a way that passes in front of the home's things is known, its jumps and the leap at its end too", () => {
+    const L = (x0, x1, y) => ({ x0, x1, y }), box = { x: 300, y: 200, w: 100, h: 80 };
+    assert.equal(I.crossings([L(40, 200, 500), L(230, 600, 600)], [box], 800), 0);
+    assert.ok(I.crossings([L(40, 200, 280), L(500, 600, 280)], [box], 800) > 0, "a jump across it");
+    assert.ok(I.crossings([L(40, 200, 260)], [box], 800) > 0, "the leap off the screen");
   });
   test("25 December: the table again, the wheat among the thirteen dishes, in every phase", () => {
     assert.equal(plan(ctx("day", "night", { ...D25, rising: true })).scene, "return");
@@ -160,13 +185,16 @@ describe(`${ID}: sprites and content`, () => {
     assert.equal(DISH_AT.length, 13);
     for (const [n, list] of Object.entries(DISH_KEEP)) assert.equal(new Set(list).size, +n);
   });
-  test("three white cloths, each smaller than the one below", () => {
-    assert.equal(TABLE.length, 4);
-    const hem = (g, ch) => g.reduce((low, r, y) => (r.includes(ch) ? y : low), 0);
-    const wide = (g, ch) => Math.max(...g.map((r) => (r.includes(ch) ? r.lastIndexOf(ch) - r.indexOf(ch) : 0)));
-    const top = TABLE[3];
-    assert.ok(hem(top, "H") > hem(top, "h") && hem(top, "h") > hem(top, "n"), "each hem higher than the one below");
-    assert.ok(wide(top, "H") > wide(top, "h") && wide(top, "h") > wide(top, "n"), "each narrower");
+  test("three white cloths, each smaller than the one below, so all three hems show", () => {
+    assert.equal(CLOTH.length, 3);
+    const hem = (g) => g.reduce((low, r, y) => (/[^.]/.test(r) ? y : low), 0);
+    const wide = (g) => Math.max(...g.map((r) => r.replace(/\./g, "").length));
+    assert.ok(hem(CLOTH[0]) > hem(CLOTH[1]) && hem(CLOTH[1]) > hem(CLOTH[2]), "each hem higher than the one below");
+    assert.ok(wide(CLOTH[0]) > wide(CLOTH[1]) && wide(CLOTH[1]) > wide(CLOTH[2]), "each narrower");
+  });
+  test("no thyme stands behind the shepherd's sheep", () => {
+    const [l, r] = [(I.CRIB_X.shepherd + 8) * 2, (I.CRIB_X.shepherd + 16) * 2], w = (ART.thyme.frames[0][0].length + 2) * 2;
+    for (const x of I.THYME_AT) assert.ok(x + w <= l || x >= r, `thyme at ${x}`);
   });
   test("a candle flame is one still picture, unlit or lit", () => {
     assert.equal(CANDLE.length, 2);
