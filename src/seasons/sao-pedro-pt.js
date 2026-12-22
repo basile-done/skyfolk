@@ -347,7 +347,7 @@ async function walkTo(X, m, L, x, f = F.stand) {
   pose(X, m, f);
   return true;
 }
-const leave = (X, m, d) => { put(m); return X.C.exit(m.a, d); };
+const goOff = (X, m, d) => { put(m); return X.C.exit(m.a, d); };
 
 // The route of the street: the cards without the fire, the table or the stand
 // while two or more are left.
@@ -398,7 +398,7 @@ async function atTable(X, guests) {
     await $(X.C.exit(g.a, T.d));
   }
   await wait(X, 600);
-  return leave(X, server, T.d);
+  return goOff(X, server, T.d);
 }
 // ---- the fire: one grown-up, over it from well outside the glow
 const RUN_UP = 44;
@@ -413,7 +413,7 @@ async function jumpFire(X) {
   X.C.land(m.a, L);
   pose(X, m, F.stand, d);
   await wait(X, 500);
-  return leave(X, m, d);
+  return goOff(X, m, d);
 }
 // ---- the file: couples with lit arches, then the crowd in scarves
 async function figureOf(X, M) {
@@ -429,7 +429,7 @@ async function figureOf(X, M) {
 }
 async function file(X, legs) {
   const { C, P, side } = X, speed = P.scene === "amanhecer" ? 44 : 62, M = [], offs = [];
-  const add = (kind, off, more = {}) => { const m = Object.assign(member(X, kind, { speed }), more); M.push(m); offs.push(off); return m; };
+  const add = (kind, off, more = {}) => { const m = Object.assign(member(X, kind, kind === "tricana" ? { speed, name: "tricana" } : { speed }), more); M.push(m); offs.push(off); return m; };
   for (let j = 0; j < P.pairs; j++) {
     add("tricana", j * 76, { pair: true });
     arch1(X, add("rapaz", j * 76 + 30, { pair: true, walkFrame: F.stand }));
@@ -465,7 +465,7 @@ const SCENES = {
     await wait(X, 800);
     pose(X, m, F.stand, -d);
     await wait(X, 1500);
-    return leave(X, m, -d);
+    return goOff(X, m, -d);
   },
   async enfeitar(X) {
     const cards = X.st.swags.map((el) => passCard(X.run, el)).filter(Boolean);
@@ -486,7 +486,7 @@ const SCENES = {
       } else await wait(X, 500);
     }
     diaryMark(X.D, "hung");
-    return Promise.all([leave(X, m, d), leave(X, kid, d)]);
+    return Promise.all([goOff(X, m, d), goOff(X, kid, d)]);
   },
   async mesa(X) {
     const b = propLive(X.st.d.mesa) && firstBox(X.st.d.mesa), c = b && passCard(X.run, X.st.mesa);
@@ -505,8 +505,8 @@ const SCENES = {
     await walkTo(X, kid, L, T.guest);
     await wait(X, 1800);
     pose(X, kid, F.stand, T.d);
-    await $(leave(X, kid, T.d));
-    return leave(X, m, T.d);
+    await $(goOff(X, kid, T.d));
+    return goOff(X, m, T.d);
   },
   acender: (X) => atTable(X, X.seq % 2 ? ["adepta", "adepto"] : ["adepto", "adepta"]),
   async amanhecer(X) {
@@ -523,7 +523,7 @@ const SCENES = {
     await wait(X, 2500);
     if (propLive(X.st.d.fogo)) { await emberSet(X.run, X.st.d.fogo, "ash"); diaryMark(X.D, "ash"); }
     await wait(X, 1000);
-    return leave(X, m, T.d);
+    return goOff(X, m, T.d);
   },
   async varrer(X) {
     const els = [X.st.d.fogo && X.st.fogo, ...X.st.swags.filter((el) => el !== X.st.trono && el !== X.st.mesa)].filter(Boolean), cards = [...new Set(els)].map((el) => passCard(X.run, el)).filter(Boolean).slice(0, 3);
@@ -569,7 +569,7 @@ const SCENES = {
     pose(X, m, F.stand, side);
     pose(X, kid, F.stand, side);
     await wait(X, 300);
-    await Promise.all([leave(X, kid, side), X.C.wait(250).then(() => leave(X, m, side))]);
+    await Promise.all([goOff(X, kid, side), X.C.wait(250).then(() => goOff(X, m, side))]);
     return true;
   },
 };
