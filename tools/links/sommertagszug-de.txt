@@ -1,0 +1,13 @@
+Small hours: a grown-up winds a stick by the door | sommertagszug-de:day,clear-night,night,rising,cool,6
+Dawn: a child winds paper round a stick | sommertagszug-de:day,sunny,dawn,cool,7
+Morning: two children put pretzels on their sticks | sommertagszug-de:day,partlycloudy,morning,mild,12
+Afternoon, partly cloudy: the parade and the dance | sommertagszug-de:day,partlycloudy,afternoon,mild,14
+Afternoon, sun: the green cone wins at once | sommertagszug-de:day,sunny,afternoon,warm,22
+Afternoon, snow: the straw cone holds out | sommertagszug-de:day,snowy,afternoon,freezing,-2
+Afternoon, rain: umbrellas, the contest is long | sommertagszug-de:day,rainy,afternoon,cool,8
+Afternoon, storm: everyone hurries | sommertagszug-de:day,lightning-rainy,afternoon,cool,8
+Afternoon, wind: ribbons stream | sommertagszug-de:day,windy,afternoon,mild,13
+Afternoon, fog | sommertagszug-de:day,fog,afternoon,cold,3
+Afternoon, heat | sommertagszug-de:day,sunny,afternoon,hot,32
+Dusk: a child stands the stick by the door | sommertagszug-de:day,sunny,dusk,mild,12
+Evening: a last bite, good night to the green cone | sommertagszug-de:day,clear-night,night,cool,7
