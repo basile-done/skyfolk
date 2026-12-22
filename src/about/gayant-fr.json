@@ -1,0 +1,127 @@
+{
+  "id": "gayant-fr",
+  "summary": "The Fêtes de Gayant are the three days when Douai's family of wicker giants comes out: the knight Gayant, his wife Marie Cagenon and their children Jacquot, Fillon and baby Binbin. Carried by porters hidden inside, they walk and dance through the town from the Sunday after 5 July. Children are lifted to kiss Binbin. On Tuesday night the crowd escorts them home and tries to keep them out a little longer.",
+  "scenes": {
+    "asleep": "The doors of the giants' house are shut and the street is quiet. In Douai the house stands in rue de Lambres, and the family leaves it on the Sunday after 5 July. This quiet moment is the show's own.",
+    "waiting": "The fair is up, with a stall and a roundabout on the cards, and a child looks up at the shut doors of the giants' house. In Douai the fair and other festivities open about a week before the giants come out. The child at the door is the show's own.",
+    "fairlamps": "The lamps of the fair glow on the cards while the doors of the giants' house stay shut. The fair on the Place du Barlet opens about a week before the giants come out. The lamps in the evening are the show's own.",
+    "sortie": "The doors open and out come a drummer, the hobby-horse and the five giants, each on its porters' feet. Monsieur Gayant, a knight eight and a half metres tall with his lance, is carried by six porters hidden under his wicker skirt. On Sunday morning the family leaves early for the town hall.",
+    "rigodon": "The giants turn and bow, and sweets are thrown: their dance, the rigodon, is danced in the town hall courtyard to the tune of Gayant. Then a small child is lifted to kiss Binbin, the baby giant; it is said to protect a child's eyes, and it is their first Gayant.",
+    "procession": "The great procession: a man dressed as a fool rides a wicker hobby-horse draped in red and green, which bucks and keeps the way clear. The child giants go in front and their parents, Monsieur Gayant and Marie Cagenon, close the procession.",
+    "walk": "On Monday the giants walk the streets of the town and its districts. Binbin, said by one source to be the liveliest, trots up to a doorway far too low for him, tries it and trots on. The plain door is the show's own.",
+    "lanterns": "Children carry paper lanterns from the giants' house through the streets behind the band. In 2026 the Monday of Gayant ended with such a lantern walk behind the town band.",
+    "faircall": "The giants call at the fair, turning and bowing in the street while the stall and the roundabout stand on the cards. On Tuesday they visit old people's homes and the fair before the evening, when they are walked home.",
+    "rentree": "The going home, la rentrée: at their door the two parents pretend to go in, then turn back and dance once more. The crowd boos the pretence and cheers the dance, to keep the feast going a little longer. At last all go in and the doors shut.",
+    "after": "The giants' doors are shut and a feather lies on the cobbles; the fair is still up. In Douai the fair goes on for some days, and the festivities close around 14 July. The feather is the show's own."
+  },
+  "days": [
+    {
+      "match": {
+        "part": "lead"
+      },
+      "phases": {
+        "small": "asleep",
+        "dawn": "waiting",
+        "morning": "waiting",
+        "afternoon": "waiting",
+        "dusk": "fairlamps",
+        "night": "fairlamps"
+      }
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 0
+      },
+      "phases": {
+        "small": "asleep",
+        "dawn": "asleep",
+        "morning": [
+          "sortie",
+          "rigodon"
+        ],
+        "afternoon": "procession",
+        "dusk": "asleep",
+        "night": "asleep"
+      },
+      "title": "Le dimanche de Gayant: the Sunday of the giants"
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 1
+      },
+      "phases": {
+        "small": "asleep",
+        "dawn": "asleep",
+        "morning": "walk",
+        "afternoon": "walk",
+        "dusk": "lanterns",
+        "night": "lanterns"
+      },
+      "title": "Le lundi de Gayant: the Monday walks"
+    },
+    {
+      "match": {
+        "part": "day",
+        "day": 2
+      },
+      "phases": {
+        "small": "asleep",
+        "dawn": "asleep",
+        "morning": "faircall",
+        "afternoon": "faircall",
+        "dusk": "rentree",
+        "night": "rentree"
+      },
+      "title": "La rentrée: the giants go home"
+    },
+    {
+      "match": {
+        "part": "after"
+      },
+      "phases": {
+        "all": "after"
+      }
+    }
+  ],
+  "weather": {
+    "rain": "In rain the porters carry on, the people watching put up umbrellas and the feathers on Marie Cagenon's hat droop: the show's own.",
+    "storm": "In a storm the porters carry on and everyone hurries; umbrellas go up and Marie Cagenon's feathers droop: the show's own.",
+    "snow": "Snow settles on the hats, helmets and heads in the street: the show's own.",
+    "fog": "In fog the people in the street and on the cards carry a small glow: the show's own.",
+    "hot": "In the heat a porter ducks out from under a skirt to mop his brow and another ducks in: the show's own."
+  },
+  "sources": [
+    {
+      "publisher": "French Ministry of Culture",
+      "title": "Les fêtes de Gayant à Douai (inventory of intangible cultural heritage)",
+      "url": "https://culture.gouv.fr/Media/Thematiques/Patrimoine-culturel-immateriel/Files/Fiches-inventaire-du-PCI/Douai"
+    },
+    {
+      "publisher": "French Ministry of Culture",
+      "title": "Fêtes de Gayant (programme 2026)",
+      "url": "https://www.culture.gouv.fr/w/372539/evenement/18402547/fetes-de-gayant"
+    },
+    {
+      "publisher": "Ville de Douai",
+      "title": "Douai notre ville no. 274, été 2026",
+      "url": "https://www.douai.fr/sites/default/files/2026-06/20260601_COM_douainotreville274_ete_SPCO_WEB.pdf"
+    },
+    {
+      "publisher": "Routard",
+      "title": "Fêtes de Gayant à Douai",
+      "url": "https://www.routard.com/fr/agenda/a/fetes-de-gayant-a-douai"
+    },
+    {
+      "publisher": "Paris ZigZag",
+      "title": "Fêtes de Gayant 2026 à Douai",
+      "url": "https://www.pariszigzag.fr/lille-actu/fetes-de-gayant-douai/"
+    },
+    {
+      "publisher": "Routard",
+      "title": "Les géants du Nord",
+      "url": "https://www.routard.com/fr/mag/reportage/a/les-geants-du-nord"
+    }
+  ]
+}

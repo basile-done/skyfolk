@@ -1,0 +1,16 @@
+Lead, morning: the fair up, a child looks up at the shut doors | gayant-fr:lead,sunny,morning,19
+Lead, dusk: the fair's lamps, the doors shut | gayant-fr:lead,clear-night,dusk,17
+Sunday morning: out of the house, drum and hobby-horse | gayant-fr:day,sunny,morning,19
+Sunday afternoon: the great procession, the hobby-horse bucks | gayant-fr:day,sunny,afternoon,22
+Sunday evening: the doors shut | gayant-fr:day,clear-night,night,rising:0,15
+Monday: the walk, Binbin tries a low door | gayant-fr:day:1,sunny,afternoon,21
+Monday evening: lanterns behind the band | gayant-fr:day:1,clear-night,night,rising:0,17
+Tuesday: the giants call at the fair | gayant-fr:day:2,sunny,afternoon,22
+Tuesday dusk: the walk home, feints at the door | gayant-fr:day:2,cloudy,dusk,18
+Tuesday night: in at last, the doors shut | gayant-fr:day:2,clear-night,night,rising:0,16
+After: the fair goes on, a feather on the cobbles | gayant-fr:after,sunny,morning,18
+Sunday, rain: umbrellas, Marie's feathers droop | gayant-fr:day,rainy,afternoon,15
+Sunday, wind: the cape streams, the windmill spins | gayant-fr:day,windy,afternoon,17
+Sunday, heat: a porter ducks out to mop his brow | gayant-fr:day,sunny,afternoon,hot,33
+Sunday, snow | gayant-fr:day,snowy,afternoon,freezing,-3
+Small hours: the doors shut | gayant-fr:day:1,clear-night,night,rising,14
