@@ -14,14 +14,15 @@
 // scarf thrown back to the table, the things set out before dawn, the tiptoe
 // at dawn, the lunch being carried in and the rest.
 // The game must read as a game: feet only, a loose bow with big loops, the
-// tied one laughing and holding the sweets or presents in every tied frame,
-// everyone untied before the scene ends, never anyone alone and tied. No
-// church, no drink, no meat.
+// sweets or presents in the tied one's lap or hand in every tied frame, and
+// laughter as soon as the mother's surprise or the father's scolding is over
+// (every other tied frame laughs), everyone untied before the scene ends,
+// never anyone alone and tied. No church, no drink, no meat.
 //
 // The story, by ctx.which (3 Detinjci, 2 Materice, 1 Oci) and phase (plan()
 // decides; the unit tests pin it down):
 //   small hours: ready (the gifts, then the scarf, are laid on the table).
-//   dawn: creep (those who tie tiptoe with the scarf to those who sleep).
+//   dawn: creep (those who tie tiptoe with the scarf up behind the others).
 //   morning: children / mother / father (the game).
 //   afternoon: lunch on Materice, else rest.
 //   dusk and evening: rest (the scarf and the gifts on the table).
@@ -135,7 +136,7 @@ function adult(f, o) {
 }
 const PEOPLE = {
   mother: { style: "bun", gift: "plate", map: { H: "a", J: "A", L: "E", M: "D", F: "W", V: "Q" } },
-  father: { man: true, gift: "parcel", map: { H: "k", J: "e", L: "N", M: "G", F: "b", V: "a" } },
+  father: { gift: "parcel", map: { H: "k", J: "e", L: "N", M: "G", F: "b", V: "a" } },
   neighbour: { style: "scarf", gift: "cakes", carries: true, map: { H: "B", J: "i", L: "N", M: "G", F: "a", V: "a" } },
 };
 const grownUp = (who) => tint(Array.from({ length: 22 }, (_, f) => adult(f, PEOPLE[who])), PEOPLE[who].map);
@@ -147,20 +148,21 @@ const K = {
   rest: 14, hold: 15, asleep: 16, freeOffer: 17, free: 18, holdLaugh: 19,
 };
 TIED.child = [K.tied, K.offer, K.offer2];
+const KID_SEATED = [K.sit, K.rest, K.asleep, K.freeOffer, K.free, ...TIED.child];
 const KID_HEAD = {
   n: ["..HHH..", ".HHHHH.", ".HHsss.", ".Hsksk.", ".Hssss.", "..sqs.."],
   l: ["..HHH..", ".HHHHH.", ".HHksk.", ".Hssss.", ".Hsqnq.", "..ssq.."],
   a: ["..HHH..", ".HHHHH.", ".HHsss.", ".Hssss.", ".Hkskk.", "..sss.."],
 };
 function child(f, o) {
-  const bound = TIED.child.includes(f), seated = bound || [K.sit, K.rest, K.asleep, K.freeOffer, K.free].includes(f);
+  const bound = TIED.child.includes(f), seated = KID_SEATED.includes(f);
   const headAt = (g, x, y, face) => {
     putOn(g, KID_HEAD[face], x, y);
     if (o.tails) { px(g, x, y + 2, "p"); px(g, x - 1, y + 3, "H"); px(g, x - 1, y + 4, "H"); px(g, x, y + 4, "H"); }
   };
   if (seated) {
     const g = grid(27, 19), [P, H, V] = pen(g), asleep = f === K.asleep, down = asleep || f === K.rest;
-    const laugh = [K.offer, K.offer2, K.freeOffer, K.free].includes(f), up = f === K.offer2 ? 1 : 0;
+    const laugh = bound || f === K.freeOffer || f === K.free, up = f === K.offer2 ? 1 : 0;
     V(0, 7, 18, "l"); V(1, 7, 18, "a"); H(0, 2, 7, "l"); H(1, 9, 14, "l"); V(8, 15, 18, "a"); // the little chair
     headAt(g, asleep ? 3 : 2, (asleep ? 3 : 2) - up, asleep ? "a" : laugh ? "l" : "n");
     rect(g, 3, 7, 8, 13, "J");
@@ -288,6 +290,17 @@ const HAND = {
   hold: [19, 10], small: [18, 18], tie: [21, 17], // a child: the same three
 };
 
+// Where sweat starts, by the pose: px from the frame's middle towards the way
+// the figure faces, and from its top (just before the face). A seated head is
+// at the back of its frame, a kneeling one low and forward.
+const BROW = {
+  grownUp: { stand: [10, 10], sit: [4, 12], kneel: [14, 24] },
+  child: { stand: [10, 8], sit: [-6, 8], kneel: [12, 20] },
+};
+const browOf = (who, f) => (PEOPLE[who]
+  ? BROW.grownUp[SEATED.includes(f) ? "sit" : f === F.kneel ? "kneel" : "stand"]
+  : BROW.child[KID_SEATED.includes(f) ? "sit" : f === K.kneel ? "kneel" : "stand"]);
+
 // ---- the plan (pure; the unit tests pin it down)
 // → { scene, which, lamp (the table lamp lit), asleep (the children asleep at
 // rest), snow, umbrella (the neighbour from outside; rain wins over frost) }.
@@ -308,8 +321,8 @@ const ROOM = {
   children: { w: 264, table: 230, girl: 30, mom: 70, boy: 126, dad: 166 },
   mother: { w: 266, table: 34, mother: 96, boy: 138, girl: 172, door: 244, neighbour: 224 },
   father: { w: 244, table: 34, father: 96, girl: 138, mom: 174, boy: 208 },
-  creep: { w: 244, table: 34, sleeper: 96, first: 146, second: 180, third: 212 },
-  creep3: { w: 254, table: 34, sleeper: 94, sleeper2: 132, first: 180, second: 212 }, // Detinjci: the parents come to the sleeping children
+  creep: { w: 244, table: 34, seat: 96, first: 146, second: 180, third: 212 },
+  creep3: { w: 254, table: 34, seat: 94, seat2: 132, first: 180, second: 212 }, // Detinjci: the parents come up behind the two children
   ready: { w: 176, table: 88, giver: 40, maker: 136 },
   lunch: { w: 204, lunch: 72, mother: 164 },
   rest: { w: 240, table: 34, father: 96, girl: 150, boy: 154, mother: 210 },
@@ -320,9 +333,12 @@ const roomOf = (p) => ROOM[p.scene === "creep" && p.which === 3 ? "creep3" : p.s
 // The box the furniture stands in, px, its foot SINK px into the card: the
 // height of the tallest thing, the door (30 rows and its outline, doubled).
 const ROOM_H = 64, SINK = 2;
-// What the furniture covers of the card above when the room starts at x, turned round (flip) or not.
-const pieces = (at) => [["table", 64, 40], ["door", 38, 64], ["lunch", 140, 60]].filter(([k]) => at[k] != null).map(([k, w, h]) => ({ x: at[k] - w / 2, w, h }));
-const roomCost = (c, at, x, flip) => pieces(at).reduce((s, q) => s + inkCost(c, x + (flip ? at.w - q.x - q.w : q.x), q.w, q.h - SINK), 0);
+// What the room covers of the card above when it starts at x, turned round
+// (flip) or not: the furniture, and at half its weight each place a figure
+// keeps for most of the scene (seated, most of them).
+const FURNITURE = { table: [64, 40], door: [38, 64], lunch: [140, 60] }, PLACE = [40, 44];
+const pieces = (at) => Object.keys(at).filter((k) => k !== "w").map((k) => { const [w, h] = FURNITURE[k] || PLACE; return { x: at[k] - w / 2, w, h, k: FURNITURE[k] ? 1 : 0.5 }; });
+const roomCost = (c, at, x, flip) => pieces(at).reduce((s, q) => s + q.k * inkCost(c, x + (flip ? at.w - q.x - q.w : q.x), q.w, q.h - SINK), 0);
 // The best place for the room on card c: { x, flip, cost }.
 function roomPlace(c, at) {
   const lo = Math.ceil(c.left + 4), hi = Math.floor(c.left + c.width - 4 - at.w);
@@ -335,10 +351,12 @@ function roomPlace(c, at) {
 }
 // The home card: only among those a figure can stand on with the whole room
 // (never the stand-in cards of a single row right under the weather strip);
-// the one it had, else the first in the upper part of the screen. None: null.
-function homeCard(run, w) {
-  const fit = upperCards(DECOR.forPass(run.owner).filter((c) => c.room >= ROOM_H - SINK), w + 8, 0.85);
-  const c = fit.find((k) => k.el === run.mt.home) || blankFirst(fit, { w, up: ROOM_H - SINK })[0] || null;
+// the one it had, else, in the upper part of the screen, the one where the
+// room covers least. None: null.
+function homeCard(run, at) {
+  const fit = upperCards(DECOR.forPass(run.owner).filter((c) => c.room >= ROOM_H - SINK), at.w + 8, 0.85);
+  const cost = new Map(fit.map((c) => [c, roomPlace(c, at).cost]));
+  const c = fit.find((k) => k.el === run.mt.home) || blankFirst(fit.sort((a, b) => cost.get(a) - cost.get(b)), { w: at.w, up: ROOM_H - SINK })[0] || null;
   run.mt.home = c && c.el;
   return c;
 }
@@ -376,13 +394,13 @@ function roomTo(run, f, ms = 350) {
 }
 
 // ---- the people
-const indoors = (run, el) => LOOKS.dress(run, el, LOOKS.of(run.ctx(), { indoor: true })); // no glow of their own: the lamp is the light
+const indoors = (run, el, brow) => LOOKS.dress(run, el, LOOKS.of(run.ctx(), { indoor: true }), { brow }); // no glow of their own: the lamp is the light
 // One sequence's cast on the home card, or, when there is none, along the
 // bottom edge of the screen with its furniture beside it: script(C, T). Every
 // place in T is in room px and every facing as in the unturned room (1 right).
 async function stage(run, p, f0, script) {
   if (!(await run.settle(1500))) return;
-  const at = roomOf(p), card = homeCard(run, at.w), d = card && roomOn(run, p, card, f0), b = d && firstBox(d);
+  const at = roomOf(p), card = homeCard(run, at), d = card && roomOn(run, p, card, f0), b = d && firstBox(d);
   if (!b) dropRoom(run); // no card for it: never a second room at the top
   const S = sprites(), leg = b ? cardLeg(card, 1, 4) : null, flip = !!b && d.data.flip;
   const x0 = b ? b.x : Math.round((innerWidth - at.w) / 2), y = leg ? leg.y : innerHeight - 2;
@@ -407,13 +425,15 @@ async function stage(run, p, f0, script) {
         for (const k of Object.keys(o)) if (fixed[k]) { C.pose(fixed[k], o[k], 1); if (soft) fade(fixed[k], 0.3, 1, 350); }
       },
       put: (who, spot, dir, frame, o = {}) => {
-        const a = C.actor(S[who], o.name || who, { dress: o.dress || ((el) => indoors(run, el)) });
+        const brow = [...browOf(who, frame)], a = C.actor(S[who], o.name || who, { dress: (el) => { if (o.dress) o.dress(el); indoors(run, el, brow); } });
+        a.who = who;
+        a.brow = brow; // the sweat reads it at every drop: pose keeps it at the head
         C.place(a, X(spot), y, D(dir));
         C.pose(a, frame, D(dir));
         fade(a, 0, 1, 450);
         return a;
       },
-      pose: (a, frame, dir) => C.pose(a, frame, dir ? D(dir) : a.d),
+      pose: (a, frame, dir) => { a.brow.splice(0, 2, ...browOf(a.who, frame)); C.pose(a, frame, dir ? D(dir) : a.d); },
       // walk to spot, then stand in frame facing dir
       go: async (a, spot, frame, dir) => { await $(C.walk(a, leg, X(spot))); T.pose(a, frame, dir); },
       wait: (ms) => $(C.wait(ms)),
@@ -525,7 +545,6 @@ async function mother(run, ctx, p) {
     const nb = T.put("neighbour", "door", -1, F.stand, { dress: (el) => {
       if (p.snow) run.wear(el, sprites().neighbourSnow, null, null, "snow");
       else if (p.umbrella) run.wear(el, sharedArt().umbrella, UMBRELLA_AT[0], UMBRELLA_AT[1], "umbrella");
-      indoors(run, el);
     } });
     await T.wait(700);
     nb.el.querySelectorAll('[data-look="umbrella"]').forEach((u) => run.fx(u, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }));
@@ -609,7 +628,7 @@ async function father(run, ctx, p) {
   });
 }
 // The small hours: one of those who will be tied lays their gift on the
-// table; one of those who will tie lays the scarf beside it.
+// table and turns away; then one of those who will tie lays the scarf beside it.
 const READY = { 3: ["girl", "mother"], 2: ["mother", "girl"], 1: ["father", "mother"] };
 const GIFT_KEY = { 3: "sweets", 2: "plate", 1: "parcel" };
 async function ready(run, ctx, p) {
@@ -625,7 +644,7 @@ async function ready(run, ctx, p) {
     gift.remove();
     T.set({ table: tableFrame(p.which, { gifts: true, lamp: true }) });
     await T.wait(600);
-    T.pose(a, still(who));
+    await T.go(a, at.giver - 10, still(who), -1); // back to the table: the scarf is not for these eyes
     await T.go(b, "maker", out(who2), -1);
     scarf.remove();
     scarf = T.hold(b, "scarf", hand(who2));
@@ -635,25 +654,23 @@ async function ready(run, ctx, p) {
     T.set({ table: tableFrame(p.which, { gifts: true, cord: 1, lamp: true }) });
     await T.wait(500);
     T.pose(b, still(who2));
-    nod(run, a, 700);
-    await T.wait(1500);
     nod(run, b, 700);
-    await T.wait(3500);
+    await T.wait(4000);
   });
 }
-// Dawn: those who tie tiptoe with the scarf towards those still asleep, stop
-// short and hush.
+// Dawn: those who will be tied sit turned to the table; those who tie tiptoe
+// up behind them with the scarf, stop short and hush.
 const CREEP = { 3: ["mother", "father"], 2: ["boy", "girl"], 1: ["girl", "mother", "boy"] };
 async function creep(run, ctx, p) {
   await stage(run, p, { table: tableFrame(p.which, { gifts: true }) }, async (C, T) => {
     const at = roomOf(p), names = CREEP[p.which], still = (w) => (PEOPLE[w] ? F.stand : K.stand);
-    const sleepers = p.which === 3 ? [T.put("girl", "sleeper", 1, K.asleep), T.put("boy", "sleeper2", 1, K.asleep)] : [T.put(p.which === 2 ? "mother" : "father", "sleeper", 1, F.asleep)];
+    const seated = p.which === 3 ? [T.put("girl", "seat", -1, K.rest), T.put("boy", "seat2", -1, K.rest)] : [T.put(p.which === 2 ? "mother" : "father", "seat", -1, F.rest)];
     const spots = ["first", "second", "third"], tiers = names.map((w, i) => T.put(w, at[spots[i]] + 24, -1, still(w)));
     T.hold(tiers[0], "scarf", PEOPLE[names[0]] ? "stand" : "small");
     await T.wait(1000);
     await Promise.all(tiers.map((a, i) => { a.speed = 14; return T.go(a, spots[i], still(names[i]), -1); }));
     for (let k = 0; k < 7; k++) {
-      nod(run, k % 2 ? tiers[(k >> 1) % tiers.length] : sleepers[(k >> 1) % sleepers.length], 900);
+      nod(run, k % 2 ? tiers[(k >> 1) % tiers.length] : seated[(k >> 1) % seated.length], 900);
       await T.wait(1200);
     }
   });
@@ -718,5 +735,5 @@ defineSeason({
     actor: { name: "the mother", select: '[data-sf-actor="mother"]' },
     decor: { name: "the table", id: "room", min: 1 },
   },
-  internals: { ART, F, K, TIED, HAND, LUNCH_ON, ROOM_H, SCENES, ROOM, plan, tableFrame, sprites },
+  internals: { ART, F, K, TIED, HAND, BROW, LUNCH_ON, ROOM_H, SCENES, ROOM, plan, tableFrame, sprites },
 });

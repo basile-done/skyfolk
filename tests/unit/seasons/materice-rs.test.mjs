@@ -4,15 +4,16 @@
 // scene each plays by the phase of the day; the neighbour's snow and
 // umbrella; the sprite rules (every frame of a sprite the same size, known
 // palette letters); the scarf on the tied frames only, and the whole gift in
-// every one of them; a gift in a hand before the body, never behind it; the
-// dishes of the meatless lunch; and the furniture inside its box.
+// every one of them, the tied one laughing but for the surprise and the
+// scolding; a gift in a hand before the body, never behind it; the sweat at the
+// face of a figure that stands, sits or kneels; the dishes of the meatless lunch; and the furniture inside its box.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const ID = "materice-rs";
 const S = T.season(ID);
-const { ART, F, K, TIED, HAND, LUNCH_ON, ROOM, ROOM_H, SCENES, plan, tableFrame } = S.internals;
+const { ART, F, K, TIED, HAND, BROW, LUNCH_ON, ROOM, ROOM_H, SCENES, plan, tableFrame } = S.internals;
 const iso = (s) => T.DAY.num(...s.split("-").map(Number));
 const beat = (s) => { const b = T.resolveDate(iso(s), [S]); return b && [b.id, b.part, b.which]; };
 const plus = (s, n) => { const [y, m, d] = T.DAY.ymd(iso(s) + n); return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; };
@@ -124,13 +125,31 @@ describe("materice-rs: the art", () => {
     assert.ok(TIED.grownUp.includes(F.scold) && TIED.grownUp.includes(F.door2));
   });
   test("the frames the browser test takes for tied", () => assert.deepEqual([[...TIED.grownUp].sort((a, b) => a - b), TIED.child], [[11, 12, 13, 16, 17, 18], [10, 11, 12]]));
-  test("the tied one has the whole gift in every tied frame, the scolding father too, and before being tied", () => {
+  test("the tied one has the whole gift in every tied frame, the scolding father and the neighbour too, and before being tied", () => {
     const [plate, parcel, treat] = [ART.plate, ART.parcel, ART.sweets].map((a) => a.frames[0]);
+    const cakes = ["..zz.zz..", ".zzmmzzm.", "mmmmmmmmm", "nnnnnnnnn", ".nnnnnnn."];
+    for (const i of TIED.grownUp) assert.ok(find(ART.neighbour.frames[i], cakes, 2), `the neighbour's cakes ${i}`);
     for (const i of [F.sit, F.away, F.asleep, F.free, ...TIED.grownUp]) {
       assert.ok(find(ART.mother.frames[i], plate, 2), `the plate ${i}`);
       assert.ok(find(ART.father.frames[i], parcel, 2), `the parcel ${i}`);
     }
     for (const who of ["girl", "boy"]) for (const i of [K.sit, K.freeOffer, ...TIED.child]) assert.ok(find(ART[who].frames[i], treat, 1), `${who} the treat ${i}`);
+  });
+  test("the tied one laughs in every tied frame but the surprise and the scolding", () => {
+    // an open mouth with teeth, on the laughing heads only
+    const laughs = (f) => /qnq/.test(f.join("|"));
+    for (const who of ["mother", "father", "neighbour"]) for (const i of TIED.grownUp) assert.equal(laughs(ART[who].frames[i]), ![F.surprised, F.scold].includes(i), `${who} ${i}`);
+    for (const who of ["girl", "boy"]) for (const i of TIED.child) assert.ok(laughs(ART[who].frames[i]), `${who} ${i}`);
+  });
+  test("the sweat starts just before the face, standing, sitting or kneeling", () => {
+    const poses = [["mother", BROW.grownUp, F], ["father", BROW.grownUp, F], ["girl", BROW.child, K], ["boy", BROW.child, K]];
+    for (const [who, brow, P] of poses) for (const [pose, [dx, dy]] of Object.entries(brow)) {
+      const f = ART[who].frames[P[pose]], x = f[0].length / 2 + dx / 2, y = Math.round(dy / 2) - 1; // art px, without the outline
+      const row = [y - 1, y, y + 1].flatMap((j) => [...f[j]].flatMap((ch, i) => (ch === "s" && Math.abs(i - x) < 7 ? [i] : [])));
+      assert.ok(row.length, `${who} ${pose}: beside the face`);
+      const gap = x - Math.max(...row);
+      assert.ok(gap >= 0 && gap <= 5, `${who} ${pose}: ${gap} before the face`);
+    }
   });
   test("the children who tie have nothing in hand until it is given to them", () => {
     const treat = ART.sweets.frames[0];

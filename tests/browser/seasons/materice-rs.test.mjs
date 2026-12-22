@@ -4,7 +4,7 @@
 // tied, pays and is untied, then a neighbour at the door, and the scarf ends
 // on the table; Oci's father scolds, pays and is untied; nobody is ever alone
 // and tied, or still tied at the end; the small hours lay the gift and then
-// the scarf out, dawn ties nobody, the mother sits down to the lunch, the
+// the scarf out, dawn ties nobody and nobody sleeps through it, the mother sits down to the lunch, the
 // evening rests by the lamp; the neighbour's snow, and her umbrella put away;
 // and with one row of cards the whole room stands along the bottom of the
 // screen, once. Scrolling, dialogs, keep-clear and teardown: the conformance
@@ -23,7 +23,7 @@ const TIED = { grownUp: [11, 12, 13, 16, 17, 18], child: [10, 11, 12] }; // the 
 // Watch one sequence, until its figures are gone (at most ms) → what was
 // seen, each thing's changes in order: frames (by actor), table, door and
 // lunch (the furniture's frames on a card), tossed (what was thrown); alone: a tied figure seen with
-// nobody else there; umbrella: her umbrella's opacity; decor: a room on a
+// nobody else to be seen (opacity over 0.5); umbrella: her umbrella's opacity; decor: a room on a
 // card was seen; furniture: the most pieces seen along the bottom.
 const watch = (p, ms = 45000) => p.evaluate(async ({ ms, TIED }) => {
   const KIDS = ["girl", "boy"];
@@ -33,12 +33,13 @@ const watch = (p, ms = 45000) => p.evaluate(async ({ ms, TIED }) => {
   let any = false, gone = 0;
   while (performance.now() - t0 < ms && gone < 6) {
     const all = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")], people = all.filter((a) => a.dataset.sfActor !== "furniture");
+    const visible = people.filter((a) => +getComputedStyle(a).opacity > 0.5);
     if (people.length) { any = true; gone = 0; } else if (any) gone++;
     for (const a of people) {
       const name = a.dataset.sfActor, img = a.querySelector("img.st"), m = img && /translateX\((-?[\d.]+)px\)/.exec(img.style.transform);
       const f = m ? Math.round(-m[1] / parseFloat(a.style.width)) : 0;
       add((o.frames[name] ||= []), f);
-      if ((KIDS.includes(name) ? TIED.child : TIED.grownUp).includes(f) && people.length < 2) o.alone = true;
+      if ((KIDS.includes(name) ? TIED.child : TIED.grownUp).includes(f) && visible.length < 2 && visible.includes(a)) o.alone = true;
       if (a.querySelector('[data-look="snow"]')) o.snow = true;
       const u = a.querySelector('[data-look="umbrella"]');
       if (u) o.umbrella.push(+getComputedStyle(u).opacity);
@@ -53,8 +54,8 @@ const watch = (p, ms = 45000) => p.evaluate(async ({ ms, TIED }) => {
 // Do the wanted values come in this order in list (others between them allowed)?
 const inOrder = (list, want) => { let i = 0; for (const v of list) if (v === want[i]) i++; return i === want.length; };
 const freed = (w, who, kind) => { const f = w.frames[who], tied = TIED[kind]; assert.ok(f.some((v) => tied.includes(v)), `${who} was tied: ${f}`); assert.ok(!tied.includes(f.at(-1)), `${who} is untied at the end: ${f}`); };
-const F = { sit: 9, away: 10, kneel: 8, stand: 6, surprised: 11, offer: 12, freeLaugh: 14, door: 16, scold: 18, asleep: 20, free: 21 };
-const K = { kneel: 8, sit: 9, tied: 10, offer: 11, hold: 15, asleep: 16, freeOffer: 17, free: 18 };
+const F = { sit: 9, away: 10, kneel: 8, stand: 6, surprised: 11, offer: 12, freeLaugh: 14, rest: 15, door: 16, scold: 18, asleep: 20, free: 21 };
+const K = { kneel: 8, sit: 9, tied: 10, offer: 11, rest: 14, hold: 15, asleep: 16, freeOffer: 17, free: 18 };
 const table = (which, cord, gifts, lamp) => [3, 2, 1].indexOf(which) * 12 + cord * 4 + (gifts ? 1 : 0) + (lamp ? 2 : 0);
 const FAMILY = ["boy", "father", "girl", "mother"];
 
@@ -120,14 +121,22 @@ describe("materice-rs", () => {
     }, { mode: "window", cfg: cfg(date, { condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
   }
 
-  h.test("dawn: the parents tiptoe to the sleeping children, nobody is tied", async (p) => {
+  h.test("dawn on Detinjci: the parents tiptoe up behind the children, who sit awake, nobody is tied", async (p) => {
     await seen(p, actor("father"));
     const w = await watch(p);
     assert.deepEqual(w.names, FAMILY);
-    assert.deepEqual([w.frames.girl, w.frames.boy], [[K.asleep], [K.asleep]]);
+    assert.deepEqual([w.frames.girl, w.frames.boy], [[K.rest], [K.rest]]);
     assert.ok(![...w.frames.mother, ...w.frames.father].some((f) => TIED.grownUp.includes(f)));
     assert.equal(w.table.at(-1), table(3, 0, 1), "the saved sweets on the table");
   }, { mode: "window", cfg: cfg("2027-12-19", { condition: "partlycloudy", phase: "dawn" }), timeout: 90000 });
+
+  h.test("dawn on Oci: the father sits awake, his back to the three who tiptoe up", async (p) => {
+    await seen(p, actor("father"));
+    const w = await watch(p);
+    assert.deepEqual(w.names, FAMILY);
+    assert.deepEqual(w.frames.father, [F.rest]);
+    assert.ok(![...w.frames.mother, ...w.frames.father].some((f) => TIED.grownUp.includes(f)));
+  }, { mode: "window", cfg: cfg("2028-01-02", { condition: "partlycloudy", phase: "dawn" }), timeout: 90000 });
 
   h.test("the evening: the family at rest by the lit lamp, the children asleep, the scarf by the plate", async (p) => {
     await seen(p, actor("boy"));
