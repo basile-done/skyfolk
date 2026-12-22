@@ -12,7 +12,7 @@ here? Go to the [Quick start](#quick-start).
 
 - **The sky is your real weather.** Clouds, rain, snow, fog, stars and storms
   follow your weather entity, the temperature and the time of day.
-- **Holidays come to life.** Around holidays, 136 small pixel-art shows
+- **Holidays come to life.** Around holidays, 147 small pixel-art shows
   play on the dashboard cards: presents by the tree at Christmas, the ball
   dropping at New Year, trick-or-treating at Halloween, the egg hunt at
   Easter. There is also a snowman for snowy days, and fireflies for clear,
@@ -25,7 +25,7 @@ here? Go to the [Quick start](#quick-start).
 | Calendar | Holiday shows | Regional shows |
 | --- | --- | --- |
 | Netherlands (`netherlands`) | 20 | 10 |
-| Germany (`germany`) | 25 | 13 |
+| Germany (`germany`) | 36 | 23 |
 | United States (`usa`) | 30 | 20 |
 | Romania (`romania`) | 26 | 8 |
 | France (`france`) | 8 | 0 |
@@ -475,6 +475,7 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `karneval-de` | Karneval: ties cut, street parades, Rosenmontag, the straw doll taken away, purses washed on Ash Wednesday | Thursday before Lent to Ash Wednesday (Western Easter − 52 to − 46) |
 | `fastnacht-de` | Fasnet (Baden-Württemberg and Bavarian Swabia): carved wooden masks, the nightshirt parade and the fools' tree on Thursday, the children's carnival, the fools' leap on Monday, purses washed on Ash Wednesday | Wednesday before Lent to Ash Wednesday (days Western Easter − 52 to − 47) |
 | `funkenfeuer-de` | Funkenfeuer (Baden-Württemberg and Bavaria, around Lake Constance, in Upper Swabia and the Allgäu): a tower of wood round a fir trunk goes up on Saturday, a small fire for the children on Sunday afternoon, the torch walk at dusk and the great fire | Saturday and first Sunday of Lent (day Western Easter − 42) |
+| `sommertagszug-de` | Sommertagszug (the old Electoral Palatinate, in Baden-Württemberg, Rhineland-Palatinate and Hesse): sticks wound in coloured paper with a pretzel on top, the children's parade behind a band, the straw Winter and the green Summer, Summer the winner | Laetare Sunday (Western Easter − 21) |
 | `osterbrunnen-de` | Osterbrunnen (Franconian Switzerland in Bavaria): the village well dressed with a green crown and painted eggs, and visitors who come to see it | Good Friday to the Sunday after Easter (day Easter Sunday, Western date) |
 | `osterraederlauf-de` | Osterräderlauf (Lügde in North Rhine-Westphalia): oak wheels packed with straw on Saturday, then rolled burning down the hill on the evening of Easter Sunday | Holy Saturday and Easter Sunday (Western date) |
 | `ostern-de` | Ostern: twigs hung with painted eggs, the Easter fire on Saturday evening, the hare hiding eggs at dawn and the children's hunt | Good Friday to Easter Monday (days Easter Sunday and Monday, Western date) |
@@ -482,13 +483,23 @@ goes under `shows: holidays:`, the snowman's and the fireflies' under
 | `vatertag-de` | Vatertag, Father's Day on Ascension Day: an outing with a handcart, a picnic in the green and the way home by lantern | Ascension Day (Western Easter + 39) |
 | `eisheilige-de` | Eisheilige: a gardener reads the thermometer each morning and covers the pots on a frosty night; the plants go out after Cold Sophie (the same show as the Dutch IJsheiligen) | 11–16 May (days 11–15 May) |
 | `kindertag-de` | Kindertag, Children's Day (the eastern states): a kite, bubbles, hopscotch, balloons (the same show as the Romanian 1 Iunie) | 1 Jun |
+| `geissbock-de` | Geißbockversteigerung (Lambrecht and Deidesheim in Rhineland-Palatinate): the newest married couple sets out before dawn with a billy goat, hands it over at the edge of the wood, walks it to Deidesheim, and it is sold at auction from the town hall stairway in the evening | Whit Tuesday (Western Easter + 51) |
 | `fronleichnam-de` | Fronleichnam, Corpus Christi (Baden-Württemberg, Bavaria, Hesse, North Rhine-Westphalia, Rhineland-Palatinate and Saarland): petals plucked and sorted by colour the day before, a carpet of flowers laid at sunrise between young birches, the procession under its canopy crossing it | The day before and Corpus Christi, the day at dawn and in the morning only (day Western Easter + 60) |
+| `brunnenfest-de` | Brunnenfest (Wunsiedel in Bavaria): the fountains wound with greens and flowers, a wreath and small lamps, lit at nightfall, musicians walking from fountain to fountain, the dressed fountains visited on the Sunday | Saturday and Sunday (day the Saturday before St John's Day, 17–23 Jun) |
 | `siebenschlaefer-de` | Siebenschläfertag: a dormouse lays today's sky out as a seven-week forecast | 27 Jun |
+| `schwoermontag-de` | Schwörmontag (Ulm in Baden-Württemberg): a raft built before dawn, people looking up at the Schwörhaus balcony in the morning, the Nabada of home-made rafts and boats down the Danube in the afternoon, the raft dried in the evening | The second-to-last Monday of July (18–24 Jul) |
 | `friedensfest-de` | Friedensfest (Augsburg in Bavaria): the long table carried onto the square before dawn, the city sharing the food it brought, the children's living peace sign in the afternoon, the table cleared and carried away | 8 Aug |
 | `mariae-himmelfahrt-de` | Mariä Himmelfahrt, the Assumption (Bavaria and Saarland): herbs gathered and bound round a tall mullein the day before, the bundles carried to church to be blessed, the bundle hung up to dry the day after | 14–16 Aug (day 15 Aug) |
+| `lambertusfest-de` | Lambertusfest (Münster and the Münsterland in North Rhine-Westphalia): a pyramid of green branches hung with lanterns, children dancing round it in a ring, the farmer in his blue smock sharing out apples | 17 Sep, at dusk and at night only |
+| `festzug-muenchen-de` | Münchner Festzug (Munich in Bavaria): on Saturday the Münchner Kindl ahead of brewery horse teams and garlanded barrel wagons, on Sunday the costume parade with musicians, dancers and a flag thrower | The Saturday after 15 Sep and the Sunday |
 | `weltkindertag-de` | Weltkindertag, World Children's Day (the western states and Thuringia): the same show as Kindertag | 20 Sep |
 | `erntedank-de` | Erntedank, harvest thanksgiving: the harvest crown bound from four grains and trimmed with flowers and ribbons the day before, the crown on the farm wagon, the procession and the gifts, the crown on the square | Saturday and first Sunday of October (day the first Sunday of October) |
+| `kirchweih-de` | Kirchweih (Bavaria): the tree wreathed and raised with poles on Saturday, couples dancing round it on Sunday and Monday, the fair "buried" with comic sobs on Monday night | Saturday to Monday (days the third Sunday of October and the Monday) |
 | `leonhardifahrt-de` | Leonhardifahrt (Upper Bavaria): manes plaited and bells hung at dawn, painted wagons drawn by four horses climbing round St Leonard's chapel on its hill, the whips cracked in rhythm, the horses fed and blanketed at night | 6 Nov |
+| `martensmann-de` | Martensmann (Schleswig-Holstein and Mecklenburg-Vorpommern): a barrel of red wine loaded on a coach in Lübeck, the road by way of Schönberg and Rehna with children running after it, the barrel handed over in Schwerin | 9–11 Nov |
+| `martinisingen-de` | Martinisingen (Lower Saxony and Bremen): children with lanterns, one a beet with a friendly face, singing at the doors and given sweets, biscuits, apples and nuts | 10 Nov, at dusk and at night only |
+| `wolfauslassen-de` | Wolfauslassen (the Bavarian Forest in Bavaria): young people with great cowbells at their hips ringing in step behind the herdsman from house to house, until the householder pays | 10 Nov, at dusk and at night only |
+| `advent-de` | Advent: one more candle lit on the wreath of fir on each Sunday, one flame on the first, four on the last | The four Sundays of Advent |
 | `martinstag-de` | Martinstag: lanterns, a goose, St Martin on the white horse at the head of the walk, the bonfire where he shares his cloak, bread men (also in the Dutch calendar) | 10–11 Nov (day 11 Nov) |
 | `nikolaus-de` | Nikolaus: two boots polished and set out on the eve, filled in the night, found in the morning, then St Nicholas in bishop's cloak and mitre calls with his book and gives each child a small bag | 5–6 Dec (day 6 Dec) |
 | `weihnachten-de` | Weihnachten: the Advent wreath and calendar, baking, the tree dressed on the 24th, children waiting at the closed door until the candles are lit, the goose on the 25th | 22–26 Dec (days 24–26 Dec) |

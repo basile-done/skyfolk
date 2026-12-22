@@ -170,7 +170,8 @@ describe("loading the calendar files", () => {
     assert.equal(count("martinstag-de"), 1);
     assert.equal(count("ijsheiligen-nl"), 1);
     assert.equal(T.season("martinstag-de"), before, "the same season object");
-    const c = card({ shows: { cultures: ["germany", "netherlands"] }, preview: { date: "2027-11-11" } });
+    // Martensmann (regional, 9 to 11 November) is switched off: only Martinstag is due.
+    const c = card({ shows: { cultures: ["germany", "netherlands"], holidays: { "martensmann-de": false } }, preview: { date: "2027-11-11" } });
     c._sc = { condition: "cloudy", band: "cool", phase: "dusk" };
     assert.deepEqual(T.dueBeats(c).map((b) => b.id), ["martinstag-de"]);
   });
