@@ -9,18 +9,18 @@
     }
   ],
   "scenes": {
-    "school": "A teacher and a child carry in a young tree, three children take turns with a spade taller than the smallest, the teacher lets the tree down into the hole and the earth goes back round its roots. Then all gather round it. Schools have kept Arbor Day since 1882. The sapling looks a little unsure at first; in wind it is held, then tied. The watering can, the stake and whatever changes with the weather are the show's own.",
+    "school": "A teacher and a child carry in a young tree, the children take turns with a spade taller than the smallest, two pairs of hands let the tree down into the hole and the earth goes back round its roots. Then all gather round it. Schools have kept Arbor Day since 1882. The sapling looks a little unsure at first; in wind it is held, then tied. The watering can, the stake and whatever changes with the weather are the show's own.",
     "town": "A grown-up reads from a sheet of paper while a neighbour brings a tree and plants it on public ground, as towns do when they read a proclamation. Then a child is handed a seedling in a small pot to take home. Now and then the child reads a poem to the tree; one source says children read poems at these ceremonies.",
     "doorstep": "A child brings a seedling to the door, where it goes into a small hole under the lamp, with a grown-up to help. Young trees given away on Arbor Day are meant to be taken home and planted. The planters commit to caring for their tree; how the show does that is its own.",
     "alone": "The new tree stands alone on its mound of fresh earth. A small bird tries the top twig, flies off and tries again. The quiet hours after planting are the show's own."
   },
   "weather": {
-    "rain": "The planters wear hooded raincoats and nobody waters; the rain does it.",
-    "storm": "Hoods up and a quicker step: the tree goes in all the same and is tied to its stake, and nobody waters.",
-    "snow": "The ground is hard, so the spade takes more strokes, and a blanket of dead leaves goes round the stem.",
-    "freezing": "A late frost: the earth is hard and a blanket of dead leaves goes round the stem.",
-    "hot": "In the heat the watering can comes twice.",
-    "fog": "The planting goes on in the fog, with a soft glow round the planters."
+    "rain": "Nobody waters: the rain does it. Whoever comes to plant wears a hooded raincoat.",
+    "storm": "Nobody waters in a storm. Whoever comes to plant wears a hooded raincoat and hurries.",
+    "snow": "The ground is hard, nobody waters, and a blanket of dead leaves goes round the stem.",
+    "freezing": "A late frost: the earth is hard, nobody waters, and a blanket of dead leaves goes round the stem.",
+    "hot": "In the heat whoever plants a tree waters it twice, and the watering can stays ready beside a tree left alone.",
+    "fog": "Whoever comes to plant in the fog has a soft glow round them."
   },
   "sources": [
     { "publisher": "Arbor Day Foundation", "title": "The History of Arbor Day", "url": "https://www.arborday.org/celebrate/history.cfm" },

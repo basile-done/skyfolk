@@ -34,6 +34,7 @@ describe("Arbor Day on the calendar", () => {
   test("the United States calendar, nationwide, also National Arbor Day", () => {
     assert.deepEqual(S.cultures, ["usa"]);
     assert.deepEqual(S.region, ["nationwide"]);
+    assert.deepEqual(S.aka, ["National Arbor Day"]);
   });
   test("through the card with the others switched off; seasons: { 'arbor-day-us': false } turns it off", () => {
     const go = (cfg) => { const b = T.seasonFor(card({ ...cfg, preview: { date: "2027-04-30" } })); return b && [b.id, b.part]; };
@@ -94,7 +95,7 @@ describe("Arbor Day: the tree is planted in every weather", () => {
     for (const phase of ["morning", "afternoon", "dusk", "night"]) {
       const windy = I.plan(at({ phase, family: "partly", condition: "windy" })), calm = I.plan(at({ phase }));
       assert.ok(I.swingOf(windy, false) > I.swingOf(calm, false), phase);
-      assert.ok(I.swingOf(windy, true) <= 2, phase);
+      assert.ok(I.swingOf(windy, true) <= 2, phase); // tied, or held in the hands
     }
   });
   test("the raincoat's hood is of the raincoat's colour, round every head", () => {

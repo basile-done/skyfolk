@@ -1,4 +1,4 @@
-morning: a teacher and a child carry the sapling in, three dig in turns with the tall spade, the teacher sets it in, all gather round | arbor-day-us:day,sunny,morning,16
+morning: a teacher and a child carry the sapling in, three dig in turns with the tall spade, two pairs of hands set it in, all gather round | arbor-day-us:day,sunny,morning,16
 morning, windy: the sapling held, then tied to a stake | arbor-day-us:day,windy,morning,14
 morning, rain: hooded raincoats, drops on the leaves, nobody waters | arbor-day-us:day,rainy,morning,10
 morning, snow: hard earth, chips from the spade, a blanket of leaves, snow on heads | arbor-day-us:day,snowy,morning,freezing,-3
