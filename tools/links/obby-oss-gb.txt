@@ -1,0 +1,12 @@
+Small hours: townspeople stand and sing | obby-oss-gb:day,clear-night,night,rising,cool,7
+Dawn: greenery carried along, a player tries notes | obby-oss-gb:day,sunny,dawn,cool,8
+Morning: the red-masked 'Oss dances behind its Teaser | obby-oss-gb:day,sunny,morning,mild,14
+Afternoon: the blue-masked 'Oss with its followers | obby-oss-gb:day,partlycloudy,afternoon,mild,16
+Dusk: the 'Oss goes home through its stable door | obby-oss-gb:day,sunny,dusk,cool,11
+Evening: the 'Oss goes home | obby-oss-gb:day,clear-night,night,cool,9
+Rain: wet shine, singer under an umbrella | obby-oss-gb:day,rainy,morning,cool,10
+Storm: pennants stream | obby-oss-gb:day,lightning-rainy,afternoon,mild,13
+Wind: pennants stream | obby-oss-gb:day,windy,morning,cool,11
+Snow: snow on heads and on the 'Oss | obby-oss-gb:day,snowy,morning,freezing,-3
+Fog: a soft glow about the followers | obby-oss-gb:day,fog,afternoon,cool,7
+Heat: sunglasses and sweat | obby-oss-gb:day,sunny,afternoon,hot,33
