@@ -1,6 +1,7 @@
 // Osmi mart on the mock dashboard: the stall and its seller at each time of
 // day, flowers bought and carried home, the red carnation, the evening
-// window, the weather touches, where the figures stand, and no cards.
+// window, the man's bunch for the colleague, the weather touches, where the
+// figures stand, and no cards.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -72,9 +73,25 @@ describe("Osmi mart", () => {
 
   h.test("afternoon, a later sequence: a red carnation goes from the young woman to the older one", async (p) => {
     await install(p);
-    await until(p, () => __seen("young").some((a) => a.querySelector('[data-look="prop"] img')), null, 30000);
+    await until(p, () => __seen("young").some((a) => { const i = a.querySelector('[data-look="prop"]'); return i && parseFloat(i.style.width) < 16; }), null, 60000);
     await until(p, () => __seen("older").some((a) => { const i = a.querySelector('[data-look="prop"]'); return i && parseFloat(i.style.width) < 16; }), null, 60000);
   }, { mode: "window", cfg: cfg({ phase: "afternoon" }), timeout: 120000 });
+
+  h.test("morning, a later sequence: a man buys a bunch and hands it to the colleague, once in the window", async (p) => {
+    await install(p);
+    // every man actor that ever appears
+    await p.evaluate(() => {
+      window.__men = new Set();
+      setInterval(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="man"]').forEach((a) => __men.add(a)), 100);
+    });
+    await until(p, () => __holds("man"), null, 60000);
+    await until(p, () => __holds("colleague") && __seen("man").length === 1 && !__holds("man"), null, 20000);
+    await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="man"]'), null, 20000);
+    // the next sequence: the older woman buys, and the man does not come back
+    await until(p, () => __holds("older"), null, 60000);
+    await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="older"]'), null, 40000);
+    assert.equal(await p.evaluate(() => __men.size), 1);
+  }, { mode: "window", cfg: cfg(), timeout: 180000 });
 
   h.test("dusk: the stall sold down, its lamp lit, a bunch carried home", async (p) => {
     await install(p);
@@ -88,6 +105,8 @@ describe("Osmi mart", () => {
     await until(p, () => __holds("young"), null, 20000);
     await until(p, () => __seen("seller").some((a) => a.querySelector('[data-look="prop"]')), null, 30000);
     await until(p, () => !__stall().querySelector("[data-seller]"), null, 5000);
+    // the date keeps that she has gone, for the evening's next windows
+    assert.equal(await p.evaluate(() => sfTest.SHOW.run.owner.osDate.st.gone), true);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
 
   h.test("rain: umbrellas for the buyer and the seller, drops on the awning", async (p) => {

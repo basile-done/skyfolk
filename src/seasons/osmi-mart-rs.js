@@ -12,8 +12,9 @@
 //   home   afternoon: the fullest hour; a single red carnation
 //   last   dusk: the stall sells down under its lamp
 //   close  evening: the stall shut, a lit window with a vase (the show's own)
-// The first sequence of a scene is always its main one. The date remembers
-// how full the stall got before the morning, so it never empties again early.
+// The first sequence of a scene is its main one until it has played. The date
+// remembers how full the stall got before the morning, so it never empties
+// again early, and that the seller left in the evening, so she stays gone.
 
 // ---- art
 const OM_PAL = {
@@ -47,7 +48,6 @@ function figure(p, f) {
   if (p.style === "bun") for (let y = 0; y <= 2; y++) h(2, 3, y, p.h);
   if (p.style === "short") { dot(6, 3, p.h); dot(5, 6, "s"); }
   // coat and apron
-  h(6, 7, 7, "s");
   h(5, 8, 7, p.j); h(6, 7, 7, "s");
   for (let y = 8; y <= (p.style === "short" ? 12 : 14); y++) h(4, 9, y, p.j);
   if (p.style === "short") for (let y = 13; y <= 14; y++) h(4, 9, y, p.t);
@@ -166,30 +166,37 @@ const sprites = lazyArt(ART);
 const SCENE_NAMES = ["setup", "open", "buy", "home", "last", "close"];
 // How full the stall stands, by the time of day.
 const LEVELS = [1, 2, 3, 3, 2, 0];
-// → { scene, level (the stall), lamp }. st: what the date has seen (level:
-// the fullest the stall got before the morning).
+// → { scene, level (the stall), lamp, gone (the seller has left the shut
+// stall) }. st: what the date has seen (level: the fullest the stall got
+// before the morning; gone: the seller set off in the evening).
 function plan(ctx, st = {}) {
-  const c = cell(ctx);
-  const level = c <= 1 ? Math.min(3, Math.max(LEVELS[c], (st && st.level) || 0)) : LEVELS[c];
-  return { scene: SCENE_NAMES[c], level, lamp: ctx.phase === "dusk" || ctx.phase === "night" || ctx.family === "fog" };
+  const c = cell(ctx), s = st || {};
+  const level = c <= 1 ? Math.min(3, Math.max(LEVELS[c], s.level || 0)) : LEVELS[c];
+  return { scene: SCENE_NAMES[c], level, lamp: ctx.phase === "dusk" || ctx.phase === "night" || ctx.family === "fog", gone: c === 5 && !!s.gone };
 }
 // Where the figures stand beside the stall's box (stall and seller) on its
 // card: the open side is the one with more room (equal: right). → { open (1
 // right, -1 left), seller, buyer, friend (a second figure, further out), far
-// (the open end of the card), room (px on the open side) }, all centres.
+// (the open end of the card), room (px on the open side), edge (the box's
+// end on the open side) }, all centres.
 function places(card, box) {
   const L = card.left, R = card.left + card.width;
   const right = R - (box.x + box.w), left = box.x - L;
   const open = right >= left ? 1 : -1;
   const edge = open > 0 ? box.x + box.w : box.x;
   const far = open > 0 ? R - 18 : L + 18;
-  return { open, seller: edge - open * 16, buyer: edge + open * 24, friend: edge + open * 68, far, room: Math.max(right, left) };
+  return { open, seller: edge - open * 16, buyer: edge + open * 24, friend: edge + open * 68, far, room: Math.max(right, left), edge };
 }
+// Where a figure walking home from the open end (P.far) lands on card c
+// (l, r), and whether that is out on the open side, so the hop to it never
+// passes back over the stall.
+const landAt = (c, P) => Math.min(c.r - 18, Math.max(c.l + 18, P.far));
+const homeSide = (c, P) => (landAt(c, P) - P.edge) * P.open >= 40;
 
 // ---- the stall on its card
 const BOX_W = 120, BOX_H = 60, SELLER_X = 88, STALL_X = 36;
 // The box's picture from its data: the stall, and the seller on the open side.
-function boxHtml(S, d, w) {
+function boxHtml(S, d) {
   const open = d.open, sx = open > 0 ? SELLER_X : 0, tx = open > 0 ? 0 : STALL_X;
   let h = d.lamp ? steadyGlowHtml(54, tx + 42, 22, { opacity: 0.75 }) : "";
   h += frameHtml(S.stall, stallFrame(d.level, d.v, false), tx, BOX_H - S.stall.h, { attrs: `data-level="${d.level}" data-stall` });
@@ -197,8 +204,9 @@ function boxHtml(S, d, w) {
     const y = BOX_H - S.seller.h, o = { flip: open < 0, attrs: "data-seller" };
     h += frameHtml(S.seller, d.pose, sx, y, o);
     if (d.v === 2) h += frameHtml(S.sellerSnow, d.pose, sx, y, { flip: open < 0, attrs: "data-snow" });
-    if (d.hot) h += frameHtml(S.sellerShades, d.pose, sx, y, { flip: open < 0, attrs: "data-shades" });
-    if (d.v === 1 && d.pose !== F.offer && d.pose !== F.bend) h += frameHtml(S.shade, 0, sx - 3, 0, { attrs: "data-umbrella" });
+    // under her umbrella (kept up through a hand-over) no dark glasses
+    if (d.hot && d.v !== 1) h += frameHtml(S.sellerShades, d.pose, sx, y, { flip: open < 0, attrs: "data-shades" });
+    if (d.v === 1) h += frameHtml(S.shade, 0, sx - 3, 0, { attrs: "data-umbrella" });
   }
   return h;
 }
@@ -212,9 +220,30 @@ function draw(run, S, el, d) {
   }
 }
 const stallData = (ctx, p) => ({
-  level: p.level, lamp: p.lamp, wind: windOf(ctx), hot: ctx.band === "hot",
+  level: p.level, lamp: p.lamp, look: lookOf(p), wind: windOf(ctx), hot: ctx.band === "hot",
   v: ctx.family === "rain" || ctx.family === "storm" ? 1 : ctx.family === "snow" ? 2 : 0,
 });
+// The stall's level and lamp as one key: a change of either cross-fades.
+const lookOf = (d) => `${d.level}${d.lamp ? 1 : 0}`;
+// Redraw the stall with data; a new level or lamp fades in over ms while the
+// old picture fades out (never a dip or a cut). → a Promise (the fade).
+function restock(run, S, d, data, ms = 2000) {
+  const look = lookOf({ ...d.data, ...data });
+  if (d.data.look === look) { set({ run, S, d, V: run.om }, data); return Promise.resolve(true); }
+  if (d === run.om.still) {
+    const old = d.el.cloneNode(true);
+    delete old.dataset.sfStill;
+    d.el.before(old);
+    Object.assign(d.data, data, { look });
+    draw(run, S, d.el, d.data);
+    const o = { duration: ms, easing: "ease-in-out", fill: "forwards" };
+    run.fx(d.el, [{ opacity: 0 }, { opacity: 1 }], o);
+    const gone = () => { old.remove(); return true; };
+    return run.fx(old, [{ opacity: 1 }, { opacity: 0 }], o).finished.then(gone, gone);
+  }
+  Object.assign(d.data, data);
+  return fadeFrame(run, d, look, ms, "look");
+}
 // The card for the stall: the widest with room over it for it and a buyer
 // at either end; else one wide enough with the stall held at its left end.
 function stallCard(cards) {
@@ -233,8 +262,7 @@ function stallOn(run, S, ctx, p) {
   const V = run.om, data = stallData(ctx, p);
   let d = propLive(V.stall);
   if (d) {
-    const changed = d.data.level !== data.level;
-    propSet(run, d, { ...data, seller: !V.gone, pose: F.stand }, changed);
+    restock(run, S, d, { ...data, seller: !V.gone, pose: F.stand });
     return d;
   }
   const pick = stallCard(DECOR.forDecor(run.owner));
@@ -261,11 +289,12 @@ function stallStage(run, S, ctx, p) {
     run.stage.appendChild(el);
     V.still = { el, data: {} };
   }
-  Object.assign(V.still.data, stallData(ctx, p), { seller: !V.gone, pose: F.stand, open: 1 });
-  draw(run, S, V.still.el, V.still.data);
+  const data = { ...stallData(ctx, p), seller: !V.gone, pose: F.stand, open: 1 };
+  if (V.still.data.look == null) { Object.assign(V.still.data, data); draw(run, S, V.still.el, V.still.data); }
+  else restock(run, S, V.still, data);
   return V.still;
 }
-// Change the standing picture (a pose, a bucket more).
+// Change the standing picture (a pose, the seller in or out).
 function set(X, data) {
   const { run, S, d } = X;
   if (d === X.V.still) { Object.assign(d.data, data); draw(run, S, d.el, d.data); }
@@ -387,7 +416,7 @@ async function fetch1(X, C, to) {
   face(C, a, -P.open, F.bend);
   await $(C.wait(900));
   letGo(a);
-  set(X, { level: to });
+  restock(X.run, S, X.d, { level: to }, 500);
   diaryMark(D, "level", to);
   await $(C.wait(700));
   set(X, { seller: true });
@@ -444,7 +473,8 @@ const SCENES = {
       hold(a, X.S.pail, PAIL_AT);
       set(X, { seller: false });
       V.gone = true;
-      if (X.L.c) { await go(C, a, X.L, X.P.seller + X.P.open * Math.max(0, Math.min(60, (X.P.far - X.P.seller) * X.P.open))); return away(C, a, X.P.open); }
+      diaryMark(X.D, "gone");
+      if (X.L.c) { await go(C, a, X.L, X.P.far); return away(C, a, X.P.open); }
       return go(C, a, X.L, C.vw + a.w);
     };
     // on the stall's own card (or along the bottom) the walker is gone first
@@ -535,11 +565,11 @@ function windowLeg(cards, V, stallBox) {
   return { c, x0: lo, x1: hi, y: c.top - (c.cap ? 2 : 0), d, stop, from: d > 0 ? Math.max(lo, stop - 170) : Math.min(hi, stop + 170) };
 }
 const legOf = (c) => ({ c, x0: c.l + 18, x1: c.r - 18, y: c.top - (c.cap ? 2 : 0) });
-// The card to walk home on (lower, or past the open end) and another one for
-// a passer-by.
-function waysOn(cards, V, c0, open) {
+// The card to walk home on (lower, or past the open end, and landed on out
+// on the open side of the stall) and another one for a passer-by.
+function waysOn(cards, V, c0, P) {
   const free = cards.filter((c) => c.el !== V.el && c.el !== V.winEl && c.top < innerHeight * 0.9 && c.r - c.l >= 100 && (c.room == null || c.room >= 44));
-  const next = blankFirst(free.filter((c) => c.top - c0.top > 50 || (open > 0 ? c.l >= c0.r - 10 : c.r <= c0.l + 10))
+  const next = blankFirst(free.filter((c) => (c.top - c0.top > 50 || (P.open > 0 ? c.l >= c0.r - 10 : c.r <= c0.l + 10)) && homeSide(c, P))
     .sort((a, b) => Math.abs(a.top - c0.top) - Math.abs(b.top - c0.top) || Math.abs(a.l - c0.l) - Math.abs(b.l - c0.l)), { w: 32, up: 44 })[0] || null;
   const other = free.find((c) => c !== next) || null;
   return { next: next && legOf(next), other: other && legOf(other) };
@@ -572,23 +602,26 @@ async function play(run, ctx) {
   if (!(await run.settle(1500))) return;
   const D = diaryOf(run, "osDate");
   const p = plan(ctx, D.st);
-  if (p.scene !== "close") V.gone = false;
+  V.gone = p.gone;
   const d = stallOn(run, S, ctx, p) || stallStage(run, S, ctx, p);
   if (d !== V.still && V.still) { V.still.el.remove(); V.still = null; }
+  // a new time of day: the stall's change has faded in before anyone comes
+  if (d.fading && !(await d.fading)) return;
   if (p.scene === "close") windowOn(run, S, ctx);
   const cards = DECOR.forPass(run.owner);
   const box = d === V.still ? { x: 8, w: BOX_W, card: { left: 0, width: innerWidth } } : firstBox(d);
   if (!box) return;
   const P = places(box.card, box), c0 = d !== V.still && cards.find((c) => c.el === box.card.el);
   const L = c0 ? { c: c0, x0: c0.l, x1: c0.r, y: c0.top - (c0.cap ? 2 : 0) } : { c: null, x0: 0, x1: innerWidth, y: innerHeight - 2 };
-  const ways = c0 ? waysOn(cards, V, c0, P.open) : { next: null, other: null };
+  const ways = c0 ? waysOn(cards, V, c0, P) : { next: null, other: null };
   const winLeg = p.scene === "close" ? windowLeg(cards, V, d !== V.still ? box : null) : null;
-  const main = !V.n[p.scene];
-  V.n[p.scene] = (V.n[p.scene] || 0) + 1;
-  const X = { run, ctx, S, look, V, D, d, P, L, ...ways, winLeg, seq: V.n[p.scene] - 1 };
+  // the main sequence stays first until it has played to its end
+  const seq = V.n[p.scene] || 0, main = !seq;
+  const X = { run, ctx, S, look, V, D, d, P, L, ...ways, winLeg, seq };
   await castPass(run, { side: -P.open, legs: c0 ? [L] : null, stand: F.stand, halt: () => set(X, { seller: !V.gone, pose: F.stand }) }, async (C) => {
     const beat = SCENES[p.scene](X, C, main);
     await Promise.all([beat, p.level && p.scene !== "setup" ? extras(X, C) : true]);
+    V.n[p.scene] = seq + 1;
     await $(C.wait(600));
   });
 }
@@ -611,5 +644,5 @@ defineSeason({
     actor: { name: "the young woman", select: '[data-sf-actor="young"]' },
     decor: { name: "the flower stall", id: "stall", min: 1 },
   },
-  internals: { ART, PEOPLE, WHO, F, STALL, BOUQUET, WINDOW, SCENES: SCENE_NAMES, LEVELS, BOX_W, BOX_H, stallFrame, plan, places },
+  internals: { ART, PEOPLE, F, STALL, SCENES: SCENE_NAMES, LEVELS, BOX_W, BOX_H, stallFrame, plan, places, landAt, homeSide },
 });

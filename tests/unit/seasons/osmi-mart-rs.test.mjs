@@ -38,6 +38,11 @@ describe("the story", () => {
     assert.equal(I.plan(ctx(DAY[4]), { level: 3 }).level, 2);
     assert.equal(I.plan(ctx(DAY[5]), { level: 3 }).level, 0);
   });
+  test("the seller who left in the evening stays gone for the rest of it", () => {
+    assert.equal(I.plan(ctx(DAY[5])).gone, false);
+    assert.equal(I.plan(ctx(DAY[5]), { level: 3, gone: true }).gone, true);
+    assert.equal(I.plan(ctx(DAY[0]), { gone: true }).gone, false);
+  });
   test("the lamp is lit from dusk and in fog", () => {
     assert.deepEqual(DAY.map((d) => I.plan(ctx(d)).lamp), [true, false, false, false, true, true]);
     assert.equal(I.plan(ctx({ family: "fog" })).lamp, true);
@@ -56,6 +61,23 @@ describe("the story", () => {
       assert.ok(p.far >= card.left && p.far <= card.left + card.width);
       assert.ok((p.far - p.buyer) * open > -50);
     }
+  });
+  test("the walk home lands out on the stall's open side, with the stall at either end and in the middle", () => {
+    const card = { left: 32, width: 384 };
+    const lower = [{ l: 0, r: 200 }, { l: 120, r: 330 }, { l: 448, r: 619 }, { l: 32, r: 416 }, { l: 300, r: 700 }];
+    for (const x of [40, 204, 296]) {
+      const box = { x, w: I.BOX_W }, P = I.places(card, box);
+      let ways = 0;
+      for (const c of lower) {
+        if (!I.homeSide(c, P)) continue;
+        ways++;
+        const at = I.landAt(c, P), a = Math.min(P.far, at), b = Math.max(P.far, at);
+        assert.ok(b <= box.x || a >= box.x + box.w, `box at ${x}, card ${c.l}..${c.r}: the hop passes over the stall`);
+      }
+      assert.ok(ways > 0, `a way home with the box at ${x}`);
+    }
+    // open to the left: a lower card off to the right is no way home
+    assert.equal(I.homeSide({ l: 448, r: 619 }, I.places(card, { x: 204, w: I.BOX_W })), false);
   });
 });
 
