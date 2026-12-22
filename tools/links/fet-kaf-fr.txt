@@ -1,0 +1,17 @@
+Night: the kabar, a ring with the barrel drum on its side, the flat rattle, the singer and dancers; a soft glow | fet-kaf-fr:day,clear-night,night,rising:0,24
+Dusk: the kabar, everyone answering the singer | fet-kaf-fr:day,sunny,dusk,27,warm
+Morning: the parade, drummers first, then the flat rattles and people | fet-kaf-fr:day,sunny,morning,27,warm
+Afternoon: food stalls with dishes, a cook behind, people tasting | fet-kaf-fr:day,partlycloudy,afternoon,28,warm
+Dawn: one person walks, pauses, walks on | fet-kaf-fr:day,sunny,dawn,rising,23
+Small hours: one quiet walker with a glow | fet-kaf-fr:day,clear-night,night,rising,21
+Night, rain: the ring under umbrellas, musicians and dancers bare-headed | fet-kaf-fr:day,rainy,night,rising:0,22
+Dusk, storm: umbrellas, slower steps | fet-kaf-fr:day,lightning-rainy,dusk,22
+Night, snow and frost: snow on heads and drum, breath | fet-kaf-fr:day,snowy,night,rising:0,freezing,-3
+Night, hot: dark glasses | fet-kaf-fr:day,clear-night,night,rising:0,hot,33
+Dusk, fog: a soft glow around the ring | fet-kaf-fr:day,fog,dusk,14
+Dusk, windy: the kabar in the wind | fet-kaf-fr:day,windy,dusk,24
+Morning, rain: walkers with free hands under umbrellas, players bare-headed | fet-kaf-fr:day,rainy,morning,22
+Morning, snow: snow on heads, caps on the cards | fet-kaf-fr:day,snowy,morning,freezing,-2
+Afternoon, rain: the stalls, tasters under umbrellas | fet-kaf-fr:day,rainy,afternoon,23
+Afternoon, windy: the awnings flutter | fet-kaf-fr:day,windy,afternoon,24
+Morning, exceptional: the parade hurries without stopping | fet-kaf-fr:day,exceptional,morning,20
