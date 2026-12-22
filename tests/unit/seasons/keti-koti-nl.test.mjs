@@ -97,9 +97,16 @@ describe("the sprites", () => {
       for (const fr of f) assert.deepEqual([fr.length, fr[0].length], [f[0].length, f[0][0].length], k);
     }
   });
-  test("skin of several tones, and garland colours without the flag's", () => {
+  test("skin of several tones", () => {
     const skins = new Set(["auntie", "neighbour", "man", "child"].map((k) => [..."1234"].find((c) => I.ART[k].frames[4].join("").includes(c))));
     assert.ok(skins.size >= 3);
-    for (const c of I.LINKS) assert.ok(!["e", "n", "w", "r", "y"].includes(c), c);
+  });
+  test("garland, paper strips, beads and necklace colours: many, none of four kept out", () => {
+    const used = (k) => new Set(I.ART[k].frames.flatMap((f) => [...f.join("")]).filter((c) => c !== "."));
+    const sets = { garland: used("garland"), paper: used("paper"), beads: new Set([...used("beads")].filter((c) => c !== "m")), necklace: used("necklace"), letters: new Set([...I.STRIPS, ...I.BEAD_C]) };
+    for (const [k, set] of Object.entries(sets)) {
+      assert.ok(set.size >= 4, k);
+      for (const c of set) assert.ok(!["e", "z", "n", "w", "r", "y"].includes(c), `${k}: ${c}`);
+    }
   });
 });

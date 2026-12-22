@@ -14,12 +14,12 @@ const KK_PAL = {
   m: "#f4ead0", x: "#8f99a4", X: "#c3cad2", z: "#3f8a55",
 };
 const F = { STAND: 4, REACH: 5, BOW: 6, JUMP: 7, SIT: 8 };
-// A woman, 16 × 24, facing right: a folded head cloth with two small points,
+// A woman, 16 × 24, facing right: a head cloth in one soft fold, its tip leaning back,
 // a short jacket ending under the bust and a wide long skirt in a print.
 function womanRows(c, pose, step) {
   const g = grid(16, 24), [P, H] = pen(g), low = pose === F.SIT ? 4 : 0, bow = pose === F.BOW ? 1 : 0;
   const top = low + bow;
-  P(4, top, c.cloth); P(11, top, c.cloth); H(4, 6, top + 1, c.cloth); H(9, 11, top + 1, c.cloth); H(4, 11, top + 2, c.cloth); H(5, 10, top + 3, c.print);
+  H(3, 4, top, c.cloth); H(4, 10, top + 1, c.cloth); H(4, 11, top + 2, c.cloth); H(5, 10, top + 3, c.print);
   for (let y = 4; y <= 7; y++) H(6 + bow, y === 7 ? 9 + bow : 10 + bow, top + y, c.skin);
   P(9 + bow, top + 5, "k"); P(5, top + 4, c.cloth); P(5, top + 5, c.cloth);
   for (let y = 8; y <= 11; y++) H(y === 8 ? 6 : 5, y === 8 ? 9 : 10, low + y, c.jacket);
@@ -134,11 +134,11 @@ function wallRows(win) {
 }
 const WINDOWS = ["day", "night", "rain", "snow", "fog"];
 const WALL = WINDOWS.map(wallRows);
-// The garland, 46 × 9, many colours link to link: a short chain on the table,
+// The garland, 46 × 9, many colours strip to strip: a few strips on the table,
 // hanging from one end, up.
-const LINKS = ["p", "O", "T", "u", "C", "O", "p", "C", "u", "T"];
+const STRIPS = ["p", "O", "T", "u", "C", "O", "p", "C", "u", "T"];
 function garlandRows(k) {
-  const g = grid(46, 30), at = (i, x, y) => { const c = LINKS[i % LINKS.length]; hl(g, x, x + 1, y, c); hl(g, x, x + 1, y + 1, c); };
+  const g = grid(46, 30), at = (i, x, y) => { const c = STRIPS[i % STRIPS.length]; hl(g, x, x + 1, y, c); hl(g, x, x + 1, y + 1, c); };
   if (k === 0) for (let i = 0; i < 6; i++) at(i, 20 + i * 2, 19 + (i % 2));
   if (k === 1) { for (let i = 0; i < 12; i++) at(i, 1 + i, 1 + Math.round(i * 1.6)); }
   if (k === 2) for (let i = 0; i < 22; i++) at(i, 1 + i * 2, 1 + Math.round(5 * Math.sin((Math.PI * i) / 21)));
@@ -152,7 +152,7 @@ const LEANING = [["..b.", "..n.", ".nnn", ".nin", ".nin", ".nnn", "..n.", "..b."
 const BEAD_C = ["p", "O", "T", "u", "C"];
 const BEADS = [1, 2, 3, 4, 5].map((n) => { const g = grid(9, 4); hl(g, 0, 8, 2, "m"); for (let i = 0; i < n; i++) { px(g, i * 2, 1, BEAD_C[i]); px(g, i * 2, 2, BEAD_C[i]); } return out(g); });
 const NECKLACE = [["p.....C", ".O...u.", "..TOp.."]];
-const LINK_STRIP = [1, 2, 3, 4].map((n) => { const g = grid(8, 3); for (let i = 0; i < n; i++) { hl(g, i * 2, i * 2 + 1, 0, LINKS[i]); hl(g, i * 2, i * 2 + 1, 1, LINKS[i]); } return out(g); });
+const STRIP_ROW = [1, 2, 3, 4].map((n) => { const g = grid(8, 3); for (let i = 0; i < n; i++) { hl(g, i * 2, i * 2 + 1, 0, STRIPS[i]); hl(g, i * 2, i * 2 + 1, 1, STRIPS[i]); } return out(g); });
 const NOTE = [["..kk", "..k.", "..k.", "kkk.", "kk.."]];
 const STEAM = [[".i.", "i..", ".i."]];
 const PIECE = [["my", "ym"]];
@@ -163,7 +163,7 @@ const ART = {
   childSnow: { frames: snowTop(CHILD, { rel: true }), ring: false, pal: KK_PAL },
   parasol: flat(PARASOL), wreath: flat([wreathRows()]), plinth: flat(PLINTH), pot: flat(POT), bowl: flat(BOWL), lamp: flat(LAMP),
   table: flat(TABLE), wall: flat(WALL), garland: flat(GARLAND), basket: flat(BASKET), cloth: flat(CLOTH), leaning: flat(LEANING),
-  beads: flat(BEADS), necklace: flat(NECKLACE), links: flat(LINK_STRIP), note: flat(NOTE), steam: flat(STEAM), piece: flat(PIECE),
+  beads: flat(BEADS), necklace: flat(NECKLACE), paper: flat(STRIP_ROW), note: flat(NOTE), steam: flat(STEAM), piece: flat(PIECE),
 };
 const sprites = lazyArt(ART);
 
@@ -256,7 +256,10 @@ const HOLD = { wreath: { man: [12, 14] }, bowl: { auntie: [20, 22], neighbour: [
 const holdBowl = (S, a, name) => wearFrame(a.el, S.bowl, HOLD.bowl[name][0], HOLD.bowl[name][1], "bowl");
 const unpin = (a, look) => a.el.querySelectorAll(`[data-look="${look}"]`).forEach((e) => e.remove());
 
-// ---- decorations: one card each, kept for the window
+// ---- decorations: one card each, kept for the window. The table, with its
+// lamps, never shares a card with the plinth: on a dashboard with a single
+// card it takes it from the afternoon on, and the plinth goes.
+const shared = (d, e) => boxesOf(d).some((b) => boxesOf(e).some((c) => c.card.el === b.card.el));
 const redraw = (d) => d && !d.dead && DECOR.redraw(d);
 function pickOne(cards, set, avoid, w) {
   const wide = keepChoice(cards, set, 1, (c) => c.width >= w && !avoid.has(c.el));
@@ -275,22 +278,11 @@ function decorate(run, S, K) {
       box.el.innerHTML = frameHtml(S.wall, WINDOWS.indexOf(V.window), 0, 0)
         + frameHtml(S.garland, V.garland, 2, 2, { attrs: 'data-k="garland"' })
         + (V.pot === "cooking" || V.pot === "lid" ? `<div style="position:absolute;left:48px;top:40px;width:36px;height:4px;background:#5b6068"></div>` : "")
-        + frameHtml(S.pot, V.pot === "lid" ? 1 : V.pot === "cooking" ? 0 : 3, 52, V.pot === "empty" ? 20 : 18, { attrs: 'data-k="pot"' })
+        + frameHtml(S.pot, V.pot === "lid" ? 1 : V.pot === "cooking" ? 0 : 3, 52, V.pot === "empty" ? 22 : 18, { attrs: 'data-k="pot"' })
         + (V.pot === "lid" && K.ctx.part === "lead" ? [0, 6].map((y) => frameHtml(S.bowl, 1, 38, 30 - y)).join("") : "")
         + (V.basket ? frameHtml(S.basket, 0, 56, 46, { attrs: 'data-k="basket"' }) : "")
         + (K.ctx.part === "day" ? frameHtml(S.cloth, 0, 22, 34, { attrs: 'data-k="cloth"' }) + frameHtml(S.leaning, 0, 86, 34, { attrs: 'data-k="leaning"' }) : "")
         + (V.lamp ? steadyGlowHtml(36, 82, 34) : "") + frameHtml(S.lamp, lamp, 78, 26, { attrs: 'data-k="lamp"' });
-    },
-    grow: fadeIn, leave: fadeOut,
-  });
-  if (hasPlinth(K.ctx) && !propLive(K.plinth)) K.plinth = run.decorate({
-    id: "plinth", zone: "top-right", w: S.plinth.w, h: S.plinth.h, inset: 8, sink: 2,
-    pick: (cards) => pickOne(cards, K.plinthSet, K.tableSet, 200),
-    keep: () => hasPlinth(run.ctx()),
-    draw: (box) => {
-      const V = now();
-      box.el.dataset.wreath = V.wreath ? 1 : 0;
-      box.el.innerHTML = frameHtml(S.plinth, (V.wreath ? 1 : 0) + (V.snow ? 2 : 0), 0, 0);
     },
     grow: fadeIn, leave: fadeOut,
   });
@@ -304,6 +296,17 @@ function decorate(run, S, K) {
         + frameHtml(S.pot, V.lid ? (V.snow ? 2 : 1) : 0, 30, y - S.pot.h + 2, { attrs: 'data-k="pot"' })
         + [8, 64].map((x, i) => frameHtml(S.bowl, V.empty && i ? 1 : 0, x, y - S.bowl.h + 4, { attrs: 'data-k="bowl"' })).join("")
         + [-1, 78].map((x) => (V.lamp ? steadyGlowHtml(34, x + 6, y - 10) : "") + frameHtml(S.lamp, V.lamp ? 0 : 1, x, y - S.lamp.h + 2, { attrs: 'data-k="lamp"' })).join("");
+    },
+    grow: fadeIn, leave: fadeOut,
+  });
+  if (hasPlinth(K.ctx) && !propLive(K.plinth)) K.plinth = run.decorate({
+    id: "plinth", zone: "top-right", w: S.plinth.w, h: S.plinth.h, inset: 8, sink: 2,
+    pick: (cards) => (hasTable(run.ctx()) ? keepChoice(cards, K.plinthSet, 1, (c) => c.width >= 160 && !K.tableSet.has(c.el)).filter((c) => !K.tableSet.has(c.el)) : pickOne(cards, K.plinthSet, K.tableSet, 200)),
+    keep: () => hasPlinth(run.ctx()) && !(hasTable(run.ctx()) && shared(K.plinth, K.table)),
+    draw: (box) => {
+      const V = now();
+      box.el.dataset.wreath = V.wreath ? 1 : 0;
+      box.el.innerHTML = frameHtml(S.plinth, (V.wreath ? 1 : 0) + (V.snow ? 2 : 0), 0, 0);
     },
     grow: fadeIn, leave: fadeOut,
   });
@@ -331,7 +334,7 @@ async function stage(run, S, K, which, script) {
       B = { x: x - p.w / 2, w: p.w };
       if (which === "home") {
         wearFrame(p.el, S.garland, 2, 2, "garland", V.garland);
-        wearFrame(p.el, S.pot, 52, V.pot === "empty" ? 20 : 18, "pot", V.pot === "lid" ? 1 : V.pot === "cooking" ? 0 : 3);
+        wearFrame(p.el, S.pot, 52, V.pot === "empty" ? 22 : 18, "pot", V.pot === "lid" ? 1 : V.pot === "cooking" ? 0 : 3);
       }
       if (which === "table") {
         wearFrame(p.el, S.pot, 30, 2 - S.pot.h, "pot", V.lid ? (V.snow ? 2 : 1) : 0);
@@ -355,7 +358,7 @@ async function stage(run, S, K, which, script) {
         return a;
       },
       // every figure hops out where it stands: nobody walks past anyone
-      leave: () => Promise.all(C.actors.filter((a) => a !== K.prop && a.el.isConnected).map((a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y - 14), opacity: 0 }], 600))),
+      leave: () => Promise.all(C.actors.filter((a) => a !== K.prop && a.el.isConnected).map((a) => fadeUp(C, a))),
     };
     await script(G);
   });
@@ -363,18 +366,37 @@ async function stage(run, S, K, which, script) {
 const toss = (G, sp, from, to, o = {}) => $(G.C.toss(sp, o.f || 0, from, to, o.lift != null ? o.lift : 18, o.ms || 800));
 const handOf = (a, name) => ({ x: a.x + a.d * 12, y: a.y - a.h + KINDS[name].hand + 6 });
 const poseAll = (G, list, f) => list.forEach((a) => a && G.C.pose(a, f));
-function steamUp(run, G, x, y, n) {
-  for (let i = 0; i < n; i++) rise(run, run.stage, sprites().steam, x + (i - n / 2) * 6, y, { delay: i * 350, up: 16, ms: 1600, clear: true });
+// Steam from the pot's rim, rising inside the decoration's own box (kept
+// under the keep-clear line there) or on its picture without cards.
+function steamUp(run, G, K, which, n) {
+  const S = sprites(), parent = G.box ? G.box.el : K.prop && K.prop.el.fl;
+  if (!parent) return;
+  const y0 = which === "table" ? (G.box ? G.box.h - S.table.h : 0) + 2 - S.pot.h : 18, x = which === "table" ? 44 : 66;
+  for (let i = 0; i < n; i++) rise(run, parent, S.steam, x + (i - (n - 1) / 2) * 5, y0 + 5, { delay: i * 350, up: 16, ms: 1600, dx: (i - (n - 1) / 2) * 2 });
 }
+const fadeUp = (C, a) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y - 14), opacity: 0 }], 600);
 const notes = (run, a, n) => { for (let i = 0; i < n; i++) rise(run, run.stage, sprites().note, a.x + (i % 2 ? 8 : -8), a.y - 62, { delay: i * 600, clear: true }); };
 const potAt = (G) => ({ x: G.box ? G.B.x + 66 : G.B.x + G.B.w / 2, y: G.y - (G.box ? 36 : 20) });
+
+// The walk's route: each leg runs on to its card's far end (26 px in), or
+// up to the next card's start when the next leg goes the same way, so the
+// hops between cards are short and the walk on the cards is long.
+const walked = (legs) => legs.reduce((s, L) => s + Math.abs(L.x1 - L.x0), 0);
+function lengthen(legs) {
+  (legs || []).forEach((L, g) => {
+    const d = legDir(L), N = legs[g + 1], far = d > 0 ? L.c.r - 26 : L.c.l + 26;
+    const want = !N ? far : legDir(N) === d ? N.x0 - d * 24 : L.x1, x = d > 0 ? Math.min(want, far) : Math.max(want, far);
+    if ((x - L.x1) * d > 0) L.x1 = x;
+  });
+  return legs;
+}
 
 const SCENES = {
   paper: (run, S, K) => stage(run, S, K, "home", async (G) => {
     const C = G.C, a = await G.join("auntie", { indoor: true });
     if (!a) return;
-    const strip = wearFrame(a.el, S.links, 20, 24, "links");
-    for (let i = 0; i < 4; i++) { setFrame(strip, S.links, i); C.pose(a, i % 2 ? F.BOW : F.REACH); await $(C.wait(1400)); }
+    const strip = wearFrame(a.el, S.paper, 20, 24, "paper");
+    for (let i = 0; i < 4; i++) { setFrame(strip, S.paper, i); C.pose(a, i % 2 ? F.BOW : F.REACH); await $(C.wait(1400)); }
     if (cell(K.ctx) === 1) {
       const m = await G.join("man", { indoor: true });
       if (m) { wearFrame(m.el, S.basket, 14, 20, "basket"); await $(C.wait(1500)); unpin(m, "basket"); C.pose(m, F.BOW); await $(C.wait(900)); C.pose(m, F.STAND); }
@@ -404,7 +426,7 @@ const SCENES = {
     for (let i = 0; i < 3 && a; i++) {
       C.pose(a, F.REACH);
       await toss(G, S.piece, handOf(a, "auntie"), p);
-      steamUp(run, G, p.x, p.y - 8, V.steam);
+      steamUp(run, G, K, "home", V.steam);
       C.pose(a, F.STAND);
       await $(C.wait(700));
     }
@@ -418,7 +440,7 @@ const SCENES = {
     poseAll(G, [a, m], F.SIT);
     if (c) {
       for (let i = 0; i < 3; i++) { C.pose(c, i % 2 ? F.STAND : F.REACH); await $(C.wait(700)); }
-      await $(C.move(c.el, [{ ...C.at(c, c.x, c.y), opacity: 1 }, { ...C.at(c, c.x, c.y - 14), opacity: 0 }], 600));
+      await $(fadeUp(C, c));
       c.el.remove();
     }
     await $(C.wait(6000));
@@ -429,9 +451,12 @@ const SCENES = {
     if (!a) return;
     for (let i = 0; i < 4; i++) { C.pose(a, i % 2 ? F.BOW : F.REACH); await $(C.wait(1300)); }
     C.pose(a, F.STAND);
+    const leaning = G.box && G.box.el.querySelector('[data-k="leaning"]');
+    if (leaning) leaning.style.visibility = "hidden";
     holdParasol(run, S, a, stateOf(K.ctx), K.ctx);
     await $(C.wait(4000));
     unpin(a, "parasol");
+    if (leaning) leaning.style.visibility = "";
     await $(C.wait(1500));
     await G.leave();
   }),
@@ -472,16 +497,18 @@ const SCENES = {
     const a = await G.join("auntie"), c = await G.join("child"), n = await G.join("neighbour");
     // the next card, without a decoration, for the neighbour's bowl
     const busy = [K.plinth, K.table].flatMap(boxesOf).map((b) => b.card.el);
-    let to = null;
-    for (const k of G.card && n ? DECOR.forPass(run.owner) : []) {
-      if (busy.includes(k.el) || k.room < ROOM) continue;
-      to = visitSpots(n, G.B, G.card, k);
-      if (to) break;
-    }
+    const far = (v) => Math.hypot(v.guest - n.x, v.card.top - G.card.top);
+    const to = (G.card && n ? DECOR.forPass(run.owner) : []).filter((k) => !busy.includes(k.el) && k.room >= ROOM)
+      .map((k) => visitSpots(n, G.B, G.card, k)).filter(Boolean).sort((u, v) => far(u) - far(v))[0] || null;
     let m = null;
     const g = to && { c: to.card, y: to.card.top - (to.card.cap ? 2 : 0) };
     if (to) { m = member(run, S, C, K.ctx, "man"); await $(C.drop(m, g, to.host, Math.sign(to.guest - to.host))); }
-    if (a) { C.pose(a, F.REACH); steamUp(run, G, p.x, p.y - 8, V.steam); await toss(G, S.piece, p, handOf(a, "auntie")); }
+    const pot = G.box ? G.box.el.querySelector('[data-k="pot"]') : K.prop && K.prop.el.querySelector('[data-look="pot"]');
+    if (a) {
+      if (V.lid) setFrame(pot, S.pot, 0);
+      C.pose(a, F.REACH); steamUp(run, G, K, "table", V.steam); await toss(G, S.piece, p, handOf(a, "auntie"));
+      if (V.lid) setFrame(pot, S.pot, V.snow ? 2 : 1);
+    }
     if (n) {
       await toss(G, S.bowl, a ? handOf(a, "auntie") : p, handOf(n, "neighbour"));
       holdBowl(S, n, "neighbour");
@@ -513,24 +540,26 @@ const SCENES = {
   table: (run, S, K) => supper(run, S, K, false),
   supper: (run, S, K) => supper(run, S, K, true),
   walk: async (run, S, K) => {
-    const ctx = K.ctx, side = K.n % 2 ? 1 : -1, busy = [K.plinth, K.table].flatMap(boxesOf).map((b) => b.card.el);
+    const ctx = K.ctx, side = (K.walks = (K.walks || 0) + 1) % 2 ? 1 : -1, busy = [K.plinth, K.table].flatMap(boxesOf).map((b) => b.card.el);
     const free = DECOR.forPass(run.owner).filter((c) => !busy.includes(c.el) && c.room >= ROOM);
-    let legs = routeVia(run, { cards: free, side, max: 3 });
-    const long = (l) => l.reduce((s, g) => s + Math.abs(g.x1 - g.x0), 0);
-    if (legs && legs.length > 2 && long(legs) > 950) legs = legs.slice(0, 2);
-    const speed = legs ? Math.max(65, long(legs) / 15) : 65;
+    const legs = lengthen(routeVia(run, { cards: free, side, max: 4, tries: 8, score: walked, enough: Infinity }));
+    // a slow, even walk of 15 s or more on the cards, never much past 20 s
+    const speed = Math.min(70, Math.max(legs ? 32 : 28, (legs ? walked(legs) : innerWidth + 48) / (legs ? 20 : 16))), k = lookOf(ctx).hurry ? LOOKS.HURRY : 1;
     return castPass(run, { legs, side, speed, cycle: 560, stand: F.STAND, jump: F.JUMP }, async (C) => {
       const M = ["auntie", "neighbour", "man", "child"].map((name) => {
         const a = member(run, S, C, ctx, name, { hurry: true });
-        a.speed = speed * (lookOf(ctx).hurry ? LOOKS.HURRY : 1);
+        a.speed = speed * k;
+        a.cycle = Math.round((560 * 65) / speed / k);
         return { a, name };
       });
       const sway2 = async () => {
         M.forEach((m, i) => notes(run, m.a, m.name === "auntie" ? 3 : i < 2 ? 2 : 0));
         M.forEach((m) => bob(run, m.a, [0, -3, 0, -3, 0], 1800));
-        await C.wait(2200);
+        return C.wait(2200);
       };
-      const stops = legs ? [{ leg: legs.length - 1, x: (legs[legs.length - 1].x0 + legs[legs.length - 1].x1 * 2) / 3, action: sway2 }] : [{ leg: 0, x: innerWidth * 0.6, action: sway2 }];
+      // the sway at the end of the last leg, where everyone hops out in
+      // place: nobody leaves in a leap over the other cards
+      const stops = legs ? [{ leg: legs.length - 1, x: legs[legs.length - 1].x1, action: sway2, end: (m) => fadeUp(C, m.a) }] : [{ leg: 0, x: innerWidth * 0.6, action: sway2 }];
       await groupPass(C, legs, M, { side, gap: legs ? 46 : 52, stops, stand: F.STAND });
     });
   },
@@ -591,5 +620,5 @@ defineSeason({
     actor: { name: "a woman in the walk", select: '[data-sf-actor="auntie"]' },
     decor: { name: "the table with the pot", id: "table", min: 1 },
   },
-  internals: { ART, KK_PAL, F, KINDS, HOLD, LINKS, sceneOf, stateOf, slotsFor, visitSpots, hasPlinth, hasTable, isHome },
+  internals: { ART, KK_PAL, F, KINDS, HOLD, STRIPS, BEAD_C, sceneOf, stateOf, slotsFor, visitSpots, hasPlinth, hasTable, isHome },
 });

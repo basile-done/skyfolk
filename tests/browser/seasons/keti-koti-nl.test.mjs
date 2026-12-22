@@ -29,9 +29,17 @@ describe("Keti Koti", () => {
     await until(p, () => T.decor("plinth")[0].dataset.wreath === "1", null, 40000);
   }, opt(`${ID}:day`));
 
-  h.test("1 July, afternoon: the women walk with parasols; the table stands", async (p) => {
+  h.test("1 July, afternoon: the women walk with parasols over the cards; the table stands", async (p) => {
     await until(p, () => T.decor("table").length === 1, null, 20000);
-    await until(p, () => ["auntie", "neighbour"].every((n) => document.querySelector(`#skyfolk-show [data-sf-actor="${n}"] [data-look="parasol"]`)), null, 40000);
+    // each woman, with her parasol, walks farther than a card is wide (the walk; at the table they stand)
+    await until(p, () => ["auntie", "neighbour"].map((n) => {
+      const a = document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`);
+      if (!a || !a.querySelector('[data-look="parasol"]')) return false;
+      const x = a.getBoundingClientRect().left;
+      a.kkPath = (a.kkPath || 0) + Math.abs(x - (a.kkLast ?? x));
+      a.kkLast = x;
+      return a.kkPath > 300;
+    }).every(Boolean), null, 40000);
   }, opt(`${ID}:day`, { phase: "afternoon" }));
 
   h.test("1 July, evening: the meal with bowls by lamplight", async (p) => {
