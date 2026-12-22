@@ -1,0 +1,11 @@
+Dusk: the ring round the pyramid, the last two lanterns hung, a child calling | lambertusfest-de:day,sunny,dusk,rising:0,18
+Dusk, later: all six lanterns lit, the ring stepping | lambertusfest-de:day,partlycloudy,dusk,rising:0,16
+Evening: the farmer beckons, a child follows, apples for everyone | lambertusfest-de:day,clear-night,night,rising:0,12
+Small hours: the unlit pyramid and the farmer alone | lambertusfest-de:day,clear-night,night,rising,9
+Rain: hoods, capped lanterns, an umbrella for the caller | lambertusfest-de:day,rainy,dusk,rising:0,13
+Storm: quicker small steps, the lanterns in among the branches | lambertusfest-de:day,lightning-rainy,night,rising:0,14
+Windy evening: branches and lanterns sway | lambertusfest-de:day,windy,night,rising:0,12
+Fog at dusk: wide soft halos | lambertusfest-de:day,fog,dusk,rising:0,8
+Snow: white on branches, hoods and caps | lambertusfest-de:day,snowy,night,rising:0,-2
+Freezing dusk: scarves and breath | lambertusfest-de:day,sunny,dusk,rising:0,-8
+Hot evening: slower steps | lambertusfest-de:day,sunny,night,rising:0,34
