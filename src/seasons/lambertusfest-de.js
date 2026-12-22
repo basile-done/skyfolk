@@ -7,21 +7,23 @@
 //   evening    all six lanterns lit; the farmer walks inside the ring and
 //              beckons, one child follows him a few steps and comes back; then
 //              he sets his basket down and every child gets an apple.
-//   small hours (after solar midnight: the next date already) the dressed
-//              pyramid unlit and the farmer alone, seeing that all is in order;
-//              no children (the show's own scene).
+//   small hours (from midnight: the date's first hours, before its dusk) the
+//              dressed pyramid stands ready with no lanterns yet (they are
+//              the children's own, brought at dusk) and the farmer alone sees
+//              that all is in order; no children (the show's own scene).
 // The ring, the pyramid, the farmer and the apples are one decoration, so they
 // keep their places wherever on a card it stands; without a card that can hold
 // it the same group stands at the bottom of the screen.
 // Weather (the show's own): hoods in rain and storms (the caller takes an
-// umbrella at dusk), in wind the ring holds tighter (smaller, lower steps) and
-// the lanterns swing, wider halos in fog, snow on heads and branches, scarves
+// umbrella at dusk), in wind the ring holds tighter (the children lean in
+// towards the pyramid, with smaller, lower steps) and the lanterns and the
+// pyramid sway at the wind's level (the shared sway), wider halos in fog, snow on heads and branches, scarves
 // in the cold, sweat in the heat. Every lantern is a steady glow: it is lit or
 // not, and nothing flickers. Without a card the group stays at the bottom of
 // the screen from one sequence to the next and fades out with the window.
 
 // ---- art
-const LF_PAL = { ...PAL, E: "#2f6b34", p: "#b068c8", O: "#ff9a2e", t: "#1f9a96", m: "#e0a81f", c: "#e2c48f", z: "#a8988a", q: "#4a78c4" };
+const LF_PAL = { ...PAL, E: "#2f6b34", p: "#b068c8", O: "#ff9a2e", t: "#1f9a96", m: "#e0a81f", c: "#e2c48f", q: "#4a78c4" };
 
 // The pyramid: a narrow pointed wooden frame, two poles crossing at the top
 // and running down its sides, dressed in tiers of green branches and late
@@ -45,10 +47,10 @@ function pyramidRows(h) {
 }
 const PYRAMID = pyramidRows(37), PYRAMID_S = pyramidRows(29);
 
-// A lantern, 6 × 8: frames 0 orange, 1 yellow, 2 red, 3 unlit; 4–7 the same
-// under a little rain cap.
+// A lantern, 6 × 8, always lit: frames 0 orange, 1 yellow, 2 red; 3–5 the
+// same under a little rain cap.
 const lanternRows = (c, core) => ["..kk..", ".kkkk.", `.${c}${c}${c}${c}.`, `${c}${c}${core}${core}${c}${c}`, `${c}${c}${core}${core}${c}${c}`, `${c}${c}${c}${c}${c}${c}`, `.${c}${c}${c}${c}.`, "..kk.."];
-const LANTERN_TINTS = [["O", "y"], ["y", "n"], ["r", "O"], ["z", "z"]];
+const LANTERN_TINTS = [["O", "y"], ["y", "n"], ["r", "O"]];
 const LANTERN = [...LANTERN_TINTS.map(([c, k]) => lanternRows(c, k)), ...LANTERN_TINTS.map(([c, k]) => fr(lanternRows(c, k), { 0: "aaaaaa" }))];
 
 // A child, 11 × 16, arms out to the neighbours. Frames: 0 standing in the
@@ -178,14 +180,16 @@ function plan(ctx, st = {}) {
     snow: look.acc === "snow",
     scarves: ctx.band === "cold" || ctx.band === "freezing",
     stepMs: quick ? 420 : ctx.band === "hot" ? 800 : 620,
-    // in wind (and storms) the ring holds tighter: smaller, lower steps
+    // in wind (and storms) the ring holds tighter: the children lean in
+    // towards the pyramid (deg), with smaller, lower steps
+    lean: wind >= 3 ? 10 : tight ? 7 : 0,
     stepPx: tight ? 2 : 4,
     hop: tight ? 1 : 3,
     stamp: ctx.band === "freezing",
     splash: f === "rain" || storm,
     sway: wind >= 2 ? wind : 0,
     halo: f === "fog" ? 46 : ctx.phase === "night" && (f === "clear" || f === "partly") ? 26 : 32,
-    caps: f === "rain",
+    caps: f === "rain" || storm,
     tuck: storm ? 2 : 0,
     beckonMs: f === "exceptional" ? 900 : 1600,
   };
@@ -235,22 +239,26 @@ function html(S, data) {
     + frameHtml(pyr, 0, 0, 0) + (p.snow ? frameHtml(snow, 0, 0, 0, { attrs: 'data-look="snow"' }) : "") + "</div>";
   const lamp = S.lantern;
   HANG[tall ? "tall" : "low"].forEach(([dx, up], i) => {
-    // by dusk the two in LAST are not up yet
-    if (data.lit === 4 && LAST.includes(i)) return;
-    const lit = data.lit > 0, tint = i % 3;
+    // none in the small hours (the children bring them at dusk); by dusk
+    // the two in LAST are not up yet
+    if (!data.lit || (data.lit === 4 && LAST.includes(i))) return;
+    const tint = i % 3;
     const x = C + dx * (p.tuck ? 0.7 : 1) - lamp.w / 2, y = h - up - lamp.h / 2;
-    out += `<div data-lf="lantern" data-i="${i}" data-lit="${lit ? 1 : 0}" style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${lamp.w}px;height:${lamp.h}px;transform-origin:50% 0;z-index:3">`
-      + (lit ? steadyGlowHtml(p.halo, lamp.w / 2, lamp.h / 2, { opacity: 0.85 }) : "") + frameHtml(lamp, (lit ? tint : 3) + (p.caps ? 4 : 0), 0, 0) + "</div>";
+    out += `<div data-lf="lantern" data-i="${i}" data-lit="1" style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${lamp.w}px;height:${lamp.h}px;transform-origin:50% 0;z-index:3">`
+      + steadyGlowHtml(p.halo, lamp.w / 2, lamp.h / 2, { opacity: 0.85 }) + frameHtml(lamp, tint + (p.caps ? 3 : 0), 0, 0) + "</div>";
   });
-  const figure = (key, sp, x, y, f, face, overlays, kind, extra = "") => `<div data-lf="${kind}" data-key="${key}" style="position:absolute;left:0;top:${y}px;width:${sp.w}px;height:${sp.h}px;transform:translate(${Math.round(x)}px,0px);z-index:4">`
-    + `<div class="face" style="${flip(face)}">${frameHtml(sp, f, 0, 0)}${overlays.map(([look, s]) => frameHtml(s, f, 0, 0, { attrs: `data-look="${look}"` })).join("")}</div>${extra}</div>`;
+  // lean: degrees the figure leans about its feet (the ring in the wind)
+  const figure = (key, sp, x, y, f, face, overlays, kind, extra = "", lean = 0) => `<div data-lf="${kind}" data-key="${key}" style="position:absolute;left:0;top:${y}px;width:${sp.w}px;height:${sp.h}px;transform:translate(${Math.round(x)}px,0px);z-index:4">`
+    + (lean ? `<div data-lf="lean" style="position:absolute;inset:0;transform-origin:50% 100%;transform:rotate(${lean}deg)">` : "")
+    + `<div class="face" style="${flip(face)}">${frameHtml(sp, f, 0, 0)}${overlays.map(([look, s]) => frameHtml(s, f, 0, 0, { attrs: `data-look="${look}"` })).join("")}</div>${lean ? "</div>" : ""}${extra}</div>`;
   if (p.kids) L.kids.forEach((k, j) => {
     const key = `k${j}`, sp = S[`child${j % 3}`];
     const over = [p.hoods && ["hood", S.childHood], p.snow && ["snow", S.childSnow], p.scarves && ["scarf", S.childScarf]].filter(Boolean);
     const f = data.frame[key] != null ? data.frame[key] : CHILD_FR.stand;
     // the apple is held up only in the apple frame
     const apple = `<div data-lf="apple" style="position:absolute;left:${data.faces[key] < 0 ? 0 : 18}px;top:-2px;width:${S.apple.w}px;height:${S.apple.h}px;opacity:${data.held[key] && f === CHILD_FR.apple ? 1 : 0}">${frameHtml(S.apple, 0, 0, 0)}</div>`;
-    out += figure(key, sp, data.x[key], h - KID_H + 2, f, data.faces[key] || 1, over, "kid", apple);
+    // in the wind each side leans in towards the pyramid
+    out += figure(key, sp, data.x[key], h - KID_H + 2, f, data.faces[key] || 1, over, "kid", apple, -k.side * (p.lean || 0));
   });
   if (p.farmer) {
     const over = [p.hoods && ["hood", S.farmerHood], p.snow && ["snow", S.farmerSnow]].filter(Boolean);
@@ -288,16 +296,19 @@ function groupOn(run, S, p) {
     id: "ring", zone: "centre-top", at: 0.5, w: widthOf(n), h, inset: 6, sink: 2,
     data: { ...fresh(n, h, p), card: card.el },
     pick: (cards, me) => cards.filter((c) => c.el === me.data.card).slice(0, 1),
-    draw: (box) => { box.el.innerHTML = html(S, box.data); sway_(run, box.el, box.data.p); },
+    draw: (box) => { box.el.innerHTML = html(S, box.data); sway_(box.el, box.data.p); },
     grow: (box) => settleIn(run, box, { ms: 500 }),
   });
   return (run.lfGroup = d);
 }
-// Branches and lanterns in the wind (the glow moves with its lantern, steady).
-function sway_(run, root, p) {
+// Branches and lanterns in the wind, at the wind's own level (the shared
+// sway): each lantern about its top (the glow moves with it, steady), the
+// pyramid a little about its foot (a stiff frame: a quarter of the angle).
+function sway_(root, p) {
   if (!p.sway) return;
-  const s = WIND_SWAY[p.sway];
-  root.querySelectorAll('[data-lf="lantern"]').forEach((el, i) => run.fx(el, [{ transform: "rotate(-3deg)" }, { transform: "rotate(3deg)" }], { duration: s.ms, iterations: Infinity, direction: "alternate", delay: -i * 170, easing: "ease-in-out" }));
+  root.querySelectorAll('[data-lf="lantern"]').forEach((el) => sway(el, p.sway));
+  const pyr = root.querySelector('[data-lf="pyramid"]');
+  if (pyr) sway(pyr, p.sway, { k: 0.25 });
 }
 // The same group without a card: fixed at the bottom middle of the screen.
 // It is made once a window and kept from one sequence to the next (as the
@@ -315,7 +326,7 @@ function stageGroup(run, S, p) {
   const place = () => { const { x, y } = at(); el.style.transform = `translate(${x}px,${y}px)`; };
   const G = {
     data, el, root: () => el, origin: () => ({ ...at(), card: null }),
-    redraw: () => { place(); el.fl.innerHTML = html(S, data); sway_(run, el, data.p); },
+    redraw: () => { place(); el.fl.innerHTML = html(S, data); sway_(el, data.p); },
   };
   G.redraw();
   run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: STAGE_FADE, easing: "ease-out" });
@@ -385,11 +396,16 @@ async function ringSteps(run, G, p, steps) {
   const back = await Promise.all(kids.map((c) => go(run, G, c.key, c.x, 200)));
   return !back.includes(false);
 }
+// Two notes, each rising from a singer's head on either side of the pyramid.
+// They are put in the group itself (its box on the card, or the group at the
+// bottom of the screen), in its own px: the core keeps them under the
+// keep-clear line from where the box stands (rise in a decoration).
 function notes(run, S, ctx, G) {
-  const b = G.origin();
-  if (!b) return;
-  const sp = ctx.dark ? S.noteLight : S.note;
-  for (const [i, dx] of [-34, 30].entries()) rise(run, run.stage, sp, b.x + layout(G.data.n).C + dx, b.y + G.data.h - KID_H - 2, { delay: i * 700, up: 26, clear: true });
+  const r = G.root();
+  if (!r || !G.data.p.kids) return;
+  const sp = ctx.dark ? S.noteLight : S.note, kids = kidKeys(G);
+  const singers = [kids.find((k) => k.side < 0 && k.i === 0), kids.find((k) => k.side > 0 && k.i === Math.min(1, G.data.n - 1))];
+  singers.forEach((c, i) => rise(run, r, sp, G.data.x[c.key] + KW / 2 + c.side * 4, G.data.h - KID_H + 6, { delay: i * 700, up: 26, dx: c.side * 6, cls: "lf-note" }));
 }
 function breathe(run, G, ctx) {
   const b = G.origin();
@@ -427,7 +443,7 @@ async function hangLanterns(run, S, G, D) {
     const to = { x: C + dx * (G.data.p.tuck ? 0.7 : 1) - lamp.w / 2, y: G.data.h - up - lamp.h / 2 }, from = { x: near(c) + KW / 2 - lamp.w / 2 - c.side * 6, y: G.data.h - KID_H - 8 };
     const root = q(G, '[data-lf="group"]');
     if (!root) continue;
-    root.insertAdjacentHTML("beforeend", `<div data-lf="carried" data-lit="1" style="position:absolute;left:0;top:0;width:${lamp.w}px;height:${lamp.h}px;z-index:6;transform:translate(${Math.round(from.x)}px,${Math.round(from.y)}px)">${steadyGlowHtml(G.data.p.halo, lamp.w / 2, lamp.h / 2, { opacity: 0.85 })}${frameHtml(lamp, (i % 3) + (G.data.p.caps ? 4 : 0), 0, 0)}</div>`);
+    root.insertAdjacentHTML("beforeend", `<div data-lf="carried" data-lit="1" style="position:absolute;left:0;top:0;width:${lamp.w}px;height:${lamp.h}px;z-index:6;transform:translate(${Math.round(from.x)}px,${Math.round(from.y)}px)">${steadyGlowHtml(G.data.p.halo, lamp.w / 2, lamp.h / 2, { opacity: 0.85 })}${frameHtml(lamp, (i % 3) + (G.data.p.caps ? 3 : 0), 0, 0)}</div>`);
     const el = root.lastElementChild;
     run.fx(el, [{ transform: `translate(${Math.round(from.x)}px,${Math.round(from.y)}px)` }, { transform: `translate(${Math.round(from.x)}px,${Math.round(from.y)}px)`, offset: 0.45 }, { transform: `translate(${Math.round(to.x)}px,${Math.round(to.y)}px)` }], { duration: 1600, delay: j * 200, fill: "forwards", easing: "ease-in-out" });
   }
@@ -547,7 +563,10 @@ async function call(run, S, ctx, legs, side) {
     if (look.slip && Math.abs(L.x1 - x0) > 160) { C.pose(a, 4, side); if (!(await C.wait(600))) return; }
     for (let k = 0; k < 2; k++) {
       C.pose(a, 5, side);
-      rise(run, run.stage, ctx.dark ? S.noteLight : S.note, a.x + side * 12, L.y - KID_H, { clear: true, up: 24, dx: side * 10 });
+      // the note rises from the caller's mouth, in the caller's own box,
+      // and no higher than the keep-clear line
+      const ns = ctx.dark ? S.noteLight : S.note;
+      rise(run, a.el, ns, a.w / 2 + side * 8, 8, { up: Math.max(0, Math.min(24, Math.floor(L.y - a.h + 10 - ns.h - KEEP.y))), dx: side * 10, cls: "lf-note" });
       if (!(await C.wait(900))) return;
       C.pose(a, 6, side);
       if (!(await C.move(a.el, [at(a.x), { ...at(a.x), transform: C.at(a, a.x, L.y - 8).transform }, at(a.x)], 420))) return;

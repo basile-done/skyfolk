@@ -34,6 +34,7 @@ describe("the scenes", () => {
     assert.equal(I.sceneOf(ctx({ phase: "night", rising: true })), "small");
     for (const phase of ["dawn", "morning", "afternoon"]) assert.equal(I.sceneOf(ctx({ phase })), null, phase);
     const s = I.plan(ctx({ phase: "night", rising: true }));
+    // the small hours come before the date's dusk: no lanterns are up yet
     assert.deepEqual([s.kids, s.farmer, s.lit], [false, true, 0]);
   });
   test("four lanterns at dusk until the date has seen the last two hung; six in the evening", () => {
@@ -56,6 +57,11 @@ describe("the scenes", () => {
     const windy = at("partly", { condition: "windy" });
     assert.ok(windy.stepPx < at("clear").stepPx && windy.hop < at("clear").hop, "windy");
     assert.ok(at("storm").hop < at("clear").hop, "storm");
+    // drawn: the ring leans in, harder in a storm; the lanterns sway at the wind's own level
+    assert.equal(at("clear").lean, 0);
+    assert.ok(windy.lean > 0 && at("storm").lean > windy.lean, "lean");
+    assert.deepEqual([at("clear").sway, windy.sway, at("storm").sway], [0, 2, 3]);
+    assert.equal(at("storm").caps, true);
     for (const family of ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"]) assert.equal(at(family).kids, true, family);
   });
 });

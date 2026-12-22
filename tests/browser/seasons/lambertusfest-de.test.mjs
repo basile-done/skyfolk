@@ -10,6 +10,7 @@ import { until, only } from "../lib/helpers.mjs";
 const h = harness();
 const ID = "lambertusfest-de";
 const cfg = (wx) => ({ ...only(ID), seasonal_preview: `${ID}:day`, preview: { date: "2026-12-01", temperature: 12, condition: "sunny", ...wx } });
+const WINDY = cfg({ condition: "windy", phase: "night", rising: false });
 const DUSK = cfg({ phase: "dusk", rising: false }), NIGHT = cfg({ condition: "clear-night", phase: "night", rising: false }), SMALL = cfg({ condition: "clear-night", phase: "night", rising: true });
 const install = (p) => p.evaluate(() => {
   window.__group = () => document.querySelector('[data-lf="group"]');
@@ -26,6 +27,13 @@ describe("Lambertusfest", () => {
     assert.equal(await count(p, '[data-lf="pyramid"]'), 1);
     assert.equal(await count(p, '[data-lf="farmer"]'), 0);
     assert.equal(await lit(p), 4);
+    // the song's notes rise from the singers' heads, within the group's own height
+    await until(p, () => [...document.querySelectorAll(".lf-note")].some((n) => __group().parentNode.contains(n)), null, 20000);
+    const nt = await p.evaluate(() => {
+      const g = __group().getBoundingClientRect(), n = [...document.querySelectorAll(".lf-note")].find((e) => __group().parentNode.contains(e)).getBoundingClientRect();
+      return { g: [g.top, g.bottom], n: [n.top, n.bottom] };
+    });
+    assert.ok(nt.n[1] <= nt.g[1] - 20 && nt.n[0] >= nt.g[0] - 30, JSON.stringify(nt));
     await until(p, () => !!document.querySelector('[data-sf-actor="caller"]'), null, 20000);
     await until(p, () => __all('[data-lf="lantern"][data-lit="1"]').length === 6, null, 40000);
   }, { mode: "window", cfg: DUSK, timeout: 90000 });
@@ -47,6 +55,7 @@ describe("Lambertusfest", () => {
     await until(p, () => __all('[data-lf="farmer"]').length === 1, null, 20000);
     assert.equal(await count(p, '[data-lf="kid"]'), 0);
     assert.equal(await lit(p), 0);
+    assert.equal(await count(p, '[data-lf="lantern"]'), 0, "no lanterns before the date's dusk");
     const x = await p.evaluate(() => __x(__all('[data-lf="farmer"]')[0]));
     await until(p, (x) => Math.abs(__x(__all('[data-lf="farmer"]')[0]) - x) > 40, x, 30000);
     assert.equal(await p.evaluate(() => document.querySelectorAll('[data-sf-actor="caller"]').length), 0);
@@ -78,6 +87,27 @@ describe("Lambertusfest", () => {
     assert.ok(k.calls >= 2, `two sequences: ${JSON.stringify(k)}`);
     assert.deepEqual([k.gone, k.faded], [0, 0], JSON.stringify(k));
   }, { mode: "window", cfg: DUSK, query: { tiles: 0 }, timeout: 120000 });
+
+  h.test("wind: the ring leans in towards the pyramid and the lanterns sway at the wind's level", async (p) => {
+    await install(p);
+    await until(p, () => __all('[data-lf="kid"]').length >= 2, null, 20000);
+    const r = await p.evaluate(() => {
+      const g = __group().getBoundingClientRect(), mid = (g.left + g.right) / 2;
+      const kids = __all('[data-lf="kid"]').map((k) => {
+        const lean = k.querySelector('[data-lf="lean"]'), m = lean && new DOMMatrixReadOnly(getComputedStyle(lean).transform);
+        const deg = m ? (Math.atan2(m.b, m.a) * 180) / Math.PI : 0, b = k.getBoundingClientRect();
+        return { left: (b.left + b.right) / 2 < mid, deg };
+      });
+      const turnOf = (f) => { const m = /rotate\((-?[\d.]+)deg/.exec(f.transform || ""); return m ? Math.abs(parseFloat(m[1])) : 0; };
+      const turns = __all('[data-lf="lantern"]').map((l) => Math.max(0, ...l.getAnimations().flatMap((a) => a.effect.getKeyframes().map(turnOf))));
+      const pyr = __all('[data-lf="pyramid"]')[0].getAnimations().length;
+      return { kids, turns, pyr };
+    });
+    // leaning in: the left side's tops turn right (clockwise), the right side's left
+    for (const k of r.kids) assert.ok(k.left ? k.deg >= 5 : k.deg <= -5, JSON.stringify(r.kids));
+    assert.ok(r.turns.length === 6 && r.turns.every((d) => d >= 8), JSON.stringify(r.turns));
+    assert.ok(r.pyr >= 1, "the pyramid sways");
+  }, { mode: "window", cfg: WINDY, timeout: 60000 });
 
   for (const [n, name, viewport, query] of [[3, "a phone's card", { width: 390, height: 844 }, { cols: 1 }], [2, "a narrower card", { width: 1280, height: 800 }, { cols: 2 }], [1, "the smallest size", { width: 220, height: 700 }, { tiles: 0 }]]) {
     h.test(`${name}, ${n} a side: no child's box on a neighbour's at any step`, async (p) => {
