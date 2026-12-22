@@ -1,0 +1,35 @@
+{
+  "id": "omelette-de-bessieres-fr",
+  "summary": "On Easter Monday the town of Bessières, near Toulouse, cooks a giant omelette of 15,000 eggs in a pan four metres wide, over a bonfire in the square, and shares it free with everyone. A brotherhood, the Knights of the Giant Omelette, has done it since 1973.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Easter Monday",
+      "phases": { "small": "ready", "dawn": "setup", "morning": "cook", "afternoon": "serve", "dusk": "empty", "night": "rest" }
+    }
+  ],
+  "scenes": {
+    "ready": "The great pan waits clean on a low iron stand. A cook in a tall white hat wipes it, and where the table has room a volunteer brings another crate of eggs. This quiet scene is the show's own, as is the stand.",
+    "setup": "Embers glow under the clean pan. Volunteers in yellow and white set out bowls on the long table and a cook tries the long pole in the empty pan. This start of the day is the show's own.",
+    "cook": "Volunteers in yellow and white crack eggs, the heap of shells grows, and a bowl is poured into the pan. Two cooks in tall white hats stir with long poles, and the first free plate goes out. The embers and stand are the show's own.",
+    "serve": "The golden omelette is stirred, carried to the table and handed out free, and the pan gets emptier with every tray. Where there is no table, a plate is taken at the pan. The tray and the guests are the show's own way of drawing the sharing.",
+    "empty": "The pan stands empty and is wiped clean while the shell heap stays. A volunteer stacks the empty crates and a child waves, where the table has room. This end of the day is the show's own.",
+    "rest": "In the evening the pan is clean over grey ash beside the heap of shells. A cook gives it a last wipe and a volunteer sweeps the step, where there is room. This scene is the show's own."
+  },
+  "weather": {
+    "rain": "In rain, the show's own: guests come under umbrellas, and a little pale steam rises at the foot of the stand.",
+    "storm": "In a storm, the show's own: guests come under umbrellas, the jumps are quicker and the steam leans with the wind.",
+    "snow": "In snow, the show's own: snow lies on the cards, on the figures' heads and on the heap of shells, while the pan stays warm and clear.",
+    "fog": "In fog, the show's own: the figures carry a soft lantern glow and the pan steams more.",
+    "exceptional": "In extreme weather, the show's own: the jumps are quicker and the omelette is still cooked.",
+    "freezing": "In hard frost, the show's own: the figures' breath shows and the pan steams more.",
+    "cold": "In the cold, the show's own: the pan steams more.",
+    "cool": "In cool air, the show's own: the pan steams more.",
+    "hot": "In the heat, the show's own: guests wear sunglasses and the cooks and volunteers sweat."
+  },
+  "sources": [
+    { "publisher": "The Local France", "title": "Flying bells and giant omelettes: 8 ways the French celebrate Easter", "url": "https://www.thelocal.fr/20190415/6-ways-the-french-celebrate-easter" },
+    { "publisher": "National Geographic Traveller (UK)", "title": "Experience the festival of the giant omelette", "url": "https://www.nationalgeographic.com/travel/article/experience-the-festival-of-the-giant-omelette" },
+    { "publisher": "The Connexion", "title": "Easter traditions across France: from rattles and hooded processions to giant omelettes", "url": "https://www.connexionfrance.com/news/easter-traditions-across-france-from-rattles-and-hooded-processions-to-giant-omelettes/719591" }
+  ]
+}
