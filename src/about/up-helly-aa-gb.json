@@ -1,0 +1,35 @@
+{
+  "id": "up-helly-aa-gb",
+  "summary": "Up Helly Aa is the fire festival of Lerwick in Shetland, held on the last Tuesday of January. From early morning a squad in Viking dress, led by the Guizer Jarl, marches through the town with a wooden longship, the galley. After dark the street lights go out, nearly a thousand guizers light their torches and follow the galley through the streets, and at the end they throw the torches into it.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "Up Helly Aa, the last Tuesday of January",
+      "phases": { "small": "board", "dawn": "march", "morning": "bill", "afternoon": "visits", "dusk": "junior", "night": ["procession", "ring", "burning", "halls"] }
+    }
+  ],
+  "scenes": {
+    "board": "A tall painted board stands in the street and one early walker stops to look. The festival's notice, the Bill, is put up at six in the morning, as the organisers describe it. It carries local jokes and satire, so the card draws a picture of its own and no words.",
+    "march": "The chief stands at the helm of a dragon-prowed longship as his squad marches it along the cards. The squad's real suits are new and secret each year, so these are plain helmets, tunics and cloaks in the show's own colours, and the galley is left in plain wood.",
+    "bill": "The galley stops and the squad steps up to the painted board, looks up at it and sings. The organisers say the squad stops at the Market Cross to view the Bill and sing its praises. The picture on the board is the show's own.",
+    "visits": "The chief and some of his squad call where children come out to meet them. By day the squad visits the primary schools, the hospital, the care homes and the museum. The building and the children here are the show's own drawing.",
+    "junior": "Children with torches walk behind a small galley of their own. One source says a junior procession sets out in the late afternoon and burns a small galley; the card shows the walk and not the burning.",
+    "procession": "A long column of torch-bearers follows the longship, the chief at its helm, while more torches flow along other cards. In Lerwick the street lights are switched off and the guizers draw the galley through the dark streets with their torches.",
+    "ring": "The chief steps down and stands well clear. The torch-bearers ring the ship, sing, and throw their torches into it in slow arcs; it catches and burns with a steady glow. This is how the procession ends at the burning site.",
+    "burning": "The longship burns with a steady, warm glow while the ring stands well back and sings. The torch-bearers circle the galley and sing the Up Helly Aa song; how long they watch on the card is the show's own.",
+    "halls": "Only embers are left, and a hall shows its lit windows while late walkers pass. The squads go from hall to hall through the night, each with its own act; what goes on inside is not shown."
+  },
+  "weather": {
+    "rain": "Hoods go up, onlookers put up umbrellas, the street shines wet and the burning ship steams.",
+    "storm": "Everyone hurries, cloaks and torch flames stream back, and the burning ship still glows.",
+    "snow": "Snow lies on helmets, hats, the board and the galley until the fire takes it.",
+    "fog": "The torches and the ship make wide soft glows in the murk.",
+    "freezing": "Frost whitens the galley and the board, and breath shows in the air.",
+    "warm": "The torch-bearers stand a little farther back from the ship.",
+    "hot": "The torch-bearers stand farther back from a smaller glow, and people sweat or wear shades."
+  },
+  "sources": [
+    { "publisher": "Up Helly Aa Committee", "title": "Up Helly Aa Day", "url": "https://uphellyaa.org/about-up-helly-aa/up-helly-aa-day" },
+    { "publisher": "Wikipedia", "title": "Up Helly Aa", "url": "https://en.wikipedia.org/wiki/Up_Helly_Aa" }
+  ]
+}

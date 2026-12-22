@@ -1,0 +1,13 @@
+Small hours: the painted board and one early walker | up-helly-aa-gb:day,clear-night,night,rising,3
+Dawn: the squad sets out with the galley | up-helly-aa-gb:day,partlycloudy,dawn,rising,3
+Morning: the squad at the painted board | up-helly-aa-gb:day,sunny,morning,rising,5
+Morning snow: snow on the galley, board and helmets | up-helly-aa-gb:day,snowy,morning,rising,freezing,-3
+Afternoon: the visit, children come out | up-helly-aa-gb:day,cloudy,afternoon,5
+Dusk: children and the small galley | up-helly-aa-gb:day,clear-night,dusk,4
+Evening: the river of torches behind the galley | up-helly-aa-gb:day,clear-night,night,rising:0,4
+Evening rain: hoods, umbrellas and wet streets | up-helly-aa-gb:day,rainy,night,rising:0,5
+Evening storm: streaming flames, a hurry | up-helly-aa-gb:day,lightning-rainy,night,rising:0,4
+Evening wind: cloaks and flames stream | up-helly-aa-gb:day,windy,night,rising:0,4
+Evening fog: wide glows | up-helly-aa-gb:day,fog,night,rising:0,3
+Evening heat: the ring stands farther back | up-helly-aa-gb:day,clear-night,night,rising:0,hot,32
+Evening snow: a white ship before it burns | up-helly-aa-gb:day,snowy,night,rising:0,freezing,-4
