@@ -324,10 +324,12 @@ function redraw(G) {
 // ---- the couple and the goat
 const lxAt = (G, lx) => G.x + (G.mirror ? G.W - lx : lx); // local x → screen
 const toBox = (G) => (G.mirror ? 1 : -1); // the facing that looks at the box
+// the three who walk: their names on the stage and their step
+const GB_WALKERS = { goat: { name: "goat", cycle: 420 }, husband: { name: "husband", cycle: 520 }, wife: { name: "wife", cycle: 520 } };
 function actors(X, C, who) {
   const { run, P, S, look } = X, out = {};
   for (const name of who) {
-    const a = (out[name] = C.actor(S[name === "goat" ? "goat" : name], name, { speed: P.speed, cycle: name === "goat" ? 420 : 520 }));
+    const w = GB_WALKERS[name], a = (out[name] = C.actor(S[name], w.name, { speed: P.speed, cycle: w.cycle }));
     if (name === "goat") LOOKS.dress(run, a.el, look, { strips: { snow: S.snowGoat }, mouth: [18, 14], sweat: false });
     else LOOKS.dress(run, a.el, look, { umbrella: [-3, -20], strips: { snow: name === "wife" ? S.snowWife : S.snow, shades: name === "wife" ? null : S.shades }, mouth: [6, 14] });
     a.strips = a.el.querySelectorAll("img.st");
