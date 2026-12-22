@@ -483,7 +483,8 @@ async function sharing(run, ctx, p, D) {
     const cx = Math.round(box.x + box.w / 2), floor = lg.y, at = placesAt(lg, cx);
     const P = actorOf(C, run, look, "parent"), Q = actorOf(C, run, look, "partner"), K = actorOf(C, run, look, "child");
     tableTo(run, WHOLE);
-    if (!(await all([come(C, lg, P, lg.c.l + 16, at.parent), come(C, lg, Q, lg.c.r - 16, at.partner), come(C, lg, K, lg.c.l + 16, at.child, 500)]))) return false;
+    const from = Math.max(lg.c.l + 16, at.child - 60), to = Math.min(lg.c.r - 16, at.partner + 60); // near by: two sharings fit in a minute
+    if (!(await all([come(C, lg, P, from, at.parent), come(C, lg, Q, to, at.partner), come(C, lg, K, from, at.child, 500)]))) return false;
     // cut, one slice more than there are people, and the extra one set aside
     if (!(await C.hold([[P, GIVE, 1], [Q, STAND, -1], [K, STAND, 1]], 900))) return false;
     tableTo(run, CUT);
