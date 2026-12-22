@@ -13,5 +13,7 @@
 14 Jan dawn: the tray comes out of the oven | srpska-nova-godina-rs:day,partlycloudy,dawn,cold,-2
 14 Jan morning: small round breads on a tray set on the table | srpska-nova-godina-rs:day,sunny,morning,cool,2
 14 Jan afternoon: the breads on the table; the oak ends on the embers | srpska-nova-godina-rs:day,cloudy,afternoon,cool,3
-14 Jan dusk: the square empty, the stage coming down | srpska-nova-godina-rs:day,partlycloudy,dusk,cold,0
-14 Jan evening: the square empty, one lamp | srpska-nova-godina-rs:day,clear-night,night,rising:0,cold,-2
+14 Jan dusk: the stage coming down, then the empty square | srpska-nova-godina-rs:day,partlycloudy,dusk,cold,0
+14 Jan evening: the stage carried off, a lit house and one lamp | srpska-nova-godina-rs:day,clear-night,night,rising:0,cold,-2
+13 Jan afternoon, fog: the lamps lit by day, in wide halos, while the stage goes up | srpska-nova-godina-rs:lead,fog,afternoon,cold,-1
+14 Jan small hours, snow: snow on the embracing pairs and on the children | srpska-nova-godina-rs:day,snowy,night,rising:1,freezing,-6

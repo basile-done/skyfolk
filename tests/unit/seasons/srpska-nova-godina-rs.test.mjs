@@ -1,7 +1,7 @@
 // Srpska nova godina: the window on the calendar (13 January the welcome,
 // 14 January the day, nothing before or after), the scene each part and
 // phase plays, what the sky asks of the crowd, the crowd's layout, and the
-// art and content rules (steady lamps, embers only on the hearth, seven
+// art and content rules (steady lamps, embers only on the hearth, three
 // small round breads on the tray, a stage with no words).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "srpska-nova-godina-rs";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, SN_PAL, SCENES, TRAY, BUN, HEARTH, STAGE, HUGS, STAND, plan, skyOf, crowdLayout } = I;
+const { ART, SN_PAL, SCENES, TRAY, BUN, KIDS, HOME_KID, HEARTH, STAGE, HUGS, STAND, SQUARE, KNOT, plan, skyOf, crowdLayout } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
 const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
@@ -70,13 +70,23 @@ describe("srpska-nova-godina-rs: the story", () => {
       assert.equal(s.breath, band === "freezing" || band === "cold", band);
     }
   });
-  test("the crowd: two rows, many people, only the front row in front of the stage, all inside the box", () => {
-    const list = crowdLayout(312, 92, 106, { right: 4 });
-    assert.ok(list.length >= 25, `${list.length}`);
-    assert.ok(list.some((q) => q.kid != null), "children too");
-    assert.ok(list.filter((q) => q.back).every((q) => q.x >= 106), "no back row over the players");
-    assert.ok(list.every((q) => q.x >= 0 && q.x + 20 <= 312 && q.y >= 0));
+  test("the crowd: two rows, many people, only children in front of the stage, all inside the box", () => {
+    const { w, h } = SQUARE, x0 = 106, list = crowdLayout(w, h, x0, { right: 4 });
+    assert.ok(list.length >= 20, `${list.length}`);
+    assert.ok(list.filter((q) => q.x < x0).length >= 4, "someone stands before the stage");
+    for (const q of list.filter((v) => v.x < x0)) {
+      assert.notEqual(q.kid, undefined, "a child, so the players are seen");
+      assert.ok(q.y >= h / 2 && q.x + 20 <= x0, "low, and clear of the grown-ups");
+    }
+    assert.ok(list.every((q) => q.x >= 0 && q.x + (q.kid != null ? 20 : 24) <= w && q.y >= 12), "inside, with room for an umbrella");
+    assert.ok(list.some((q) => q.back) && list.some((q) => q.kid == null && !q.back), "two rows");
     assert.ok(new Set(list.map((q) => q.k).filter((k) => k != null)).size >= 6, "many coats");
+  });
+  test("the square and the knots stay low: about 60 px over their card, under the buttons above", () => {
+    for (const b of [SQUARE, ...KNOT]) assert.ok(b.h <= 66, `${b.w} x ${b.h}`);
+    assert.ok(SQUARE.w <= 280);
+    assert.ok(KNOT.at(-1).w <= 70 && !KNOT.at(-1).house, "a small one for a small gap");
+    for (const k of ["stage", "house", "post", "room", "range"]) assert.ok((ART[k].frames[0].length + 2) * 2 <= 64, k);
   });
 });
 
@@ -88,18 +98,40 @@ describe("srpska-nova-godina-rs: the art and the content rules", () => {
       for (const ch of new Set(f.join(""))) assert.ok(ch === "." || (v.pal || SN_PAL)[ch], `${k}: ${ch}`);
     }
   });
-  test("walkers have all their frames; an embrace holds two people", () => {
-    for (const k of ["side0", "side6", "woman", "man", "homeKid"]) assert.equal(ART[k].frames.length, 8, k);
+  test("walkers have all their frames, and both legs move in a walk", () => {
+    for (const k of ["side0", "side6", "woman", "man", "homeKid", "kid0", "kid1", "kid2"]) {
+      const f = ART[k].frames;
+      assert.equal(f.length, 8, k);
+      assert.equal(new Set(f.slice(0, 4).map((x) => x.join("/"))).size, 4, `${k}: four different steps`);
+      assert.ok(f.slice(0, 4).every((x) => x.join("/") !== f[STAND].join("/")), `${k}: no stand among them`);
+    }
     assert.equal(STAND, 6);
-    for (const h of HUGS) assert.equal(h[0].length, 16);
+    assert.ok([...KIDS, HOME_KID].every((f) => f[7].join() !== f[STAND].join()), "a child's stamp");
   });
-  test("seven small round breads on the tray, with no mark on them", () => {
-    assert.equal(BUN.length, 7);
+  test("an embrace holds two people: two caps, two pairs of boots", () => {
+    for (const h of HUGS) {
+      assert.equal(h[0].length, 16);
+      const caps = [...h[2]].filter((c) => c !== ".");
+      assert.notEqual(caps[0], caps.at(-1), "two caps");
+      assert.ok(h.at(-1).split(".").filter((x) => x.includes("k")).length >= 2, "boots");
+    }
+  });
+  test("the crowd's snow: a layer for every grown-up, child and embracing pair", () => {
+    for (const k of ["front0", "back3", "side7", "kid0", "kid1", "kid2", "hugs"]) {
+      const snow = ART[`${k}Snow`];
+      assert.equal(snow.frames.length, ART[k].frames.length, k);
+      assert.ok(snow.frames.every((f) => /n/.test(f.join(""))), k);
+    }
+  });
+  test("three small round breads on the tray, with no mark on them, smaller than a head", () => {
+    assert.deepEqual([BUN[0].length, BUN.length], [5, 4]);
     assert.deepEqual([...new Set(BUN.join(""))].filter((c) => c !== ".").sort(), ["C", "G", "H"]);
-    const crust = BUN.join("").replace(/[^H]/g, "").length * 7;
-    assert.equal(TRAY.join("").replace(/[^H]/g, "").length <= crust, true);
-    assert.equal(TRAY[0].length, 40);
-    assert.ok(TRAY.join("").includes("M"), "a metal tray");
+    const at = [];
+    for (let y = 0; y + BUN.length <= TRAY.length; y++) for (let x = 0; x + 5 <= TRAY[0].length; x++) if (BUN.every((r, j) => TRAY[y + j].slice(x, x + 5) === r)) at.push(x);
+    assert.equal(at.length, 3);
+    assert.ok(at.every((x, i) => !i || x - at[i - 1] >= 6), "side by side, each on its own");
+    assert.equal(TRAY.join("").replace(/[^CGH]/g, "").length, 3 * BUN.join("").replace(/\./g, "").length, "nothing else baked on it");
+    assert.ok(TRAY[0].length <= 20 && TRAY.join("").includes("M"), "a metal tray a person can carry");
   });
   test("embers only on the hearth; the oven shows no flame", () => {
     assert.ok(HEARTH.every((f) => f.join("").includes("E")));

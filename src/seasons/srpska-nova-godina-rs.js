@@ -22,11 +22,13 @@
 //     with a family still up, a clock just past twelve); dawn and morning
 //     bake (the tray out of the range and onto the table); afternoon table
 //     (the breads shared; the oak ends on the embers); dusk and night
-//     takedown (the square empty, the stage coming down).
+//     takedown (the stage coming down, then the empty square).
+// What a date has seen stays (diaryOf): the stage is built once and taken
+// down once, the trays stay on the table, the oak on the embers.
 // Weather: rain and storm open umbrellas over the crowd and the walkers;
 // snow lies on heads and the lamps wear halos; fog lights the lamps by day;
 // wind swings the lamps; a hard frost makes people stamp, and breath shows
-// in the cold. Indoor scenes take only the heat's sweat.
+// in the cold; children and embracing pairs have the same weather. Indoor scenes take only the heat's sweat.
 
 // ---- art
 const SN_PAL = {
@@ -56,7 +58,7 @@ const L_SLIP = [".LL....LL.", "LL......LL", "BB......BB", ".........."];
 const L_STAMP = ["..LL..LL..", "..LL..LLL.", "..LL...BBB", ".BBB......"];
 // Frames: walk 0–3, jump 4, slip 5, stand 6, stamp 7.
 const figure = (view) => [...L_WALK, L_JUMP, L_SLIP, L_STAND, L_STAMP].map((legs) => [...HEADS[view], ...TORSO[view], ...legs]);
-const STAND = 6, SLIP = 5;
+const STAND = 6;
 // Coats and caps, the same five for every view.
 const LOOK = [
   { Q: "t", H: "r", A: "a", S: "y" }, { Q: "r", H: "J", A: "k", S: "w" }, { Q: "h", H: "f", A: "b", S: "r" },
@@ -73,12 +75,16 @@ const BARE = {
 const indoorFigure = (view, k) => coat(figure(view).map((f) => [...BARE[view], ...f.slice(6)]), k);
 // At home: the woman (her hair in a bun), the man, and a child, 8 × 13.
 const HOME = { woman: indoorFigure("side", 4).map((f) => dots(f, [[1, 3, "a"], [1, 4, "a"]])), man: indoorFigure("side", 6) };
-// A child, 8 × 13: stand and stamp.
+// A child, 8 × 13, in the same eight frames as a grown-up.
 const KID_TOP = ["...PP...", ".HHHHHH.", "HHHHHHHH", ".ssssss.", ".skssks.", ".ssssss.", ".SSSSSS.", "QQQSSQQQ", "sQQQQQQs", ".QQQQQQ."];
-const KID_LEGS = [[".LL..LL.", ".LL..LL.", "BBB..BBB"], [".LL..LLB", ".LL...BB", "BBB....."]];
-const KIDS = [1, 2, 4].map((k) => KID_LEGS.map((l) => coatOne([...KID_TOP, ...l], k)));
-// (the same eight frames as a grown-up: walk 0–3, jump 4, slip 5, stand 6, stamp 7)
-const HOME_KID = [0, 1, 0, 1, 1, 1, 0, 1].map((i) => coatOne(["........", "..AAAA..", ".AAAAAA.", ...KID_TOP.slice(3), ...KID_LEGS[i]], 2));
+const KID_WIDE = [".LL..LL.", "LL....LL", "BB....BB"], KID_STAND = [".LL..LL.", ".LL..LL.", "BBB..BBB"];
+const KID_LEGS = [
+  KID_WIDE, ["..LLLL..", "..LLL...", "..BBB..."], ["..LL.LL.", ".LL...LL", ".BB...BB"], ["..LLLL..", "...LLL..", "...BBB.."],
+  KID_WIDE, KID_WIDE, KID_STAND, [".LL..LLB", ".LL...BB", "BBB....."],
+];
+const kidFrames = (top, k) => coat(KID_LEGS.map((l) => [...top, ...l]), k);
+const KIDS = [1, 2, 4].map((k) => kidFrames(KID_TOP, k));
+const HOME_KID = kidFrames(["........", "..AAAA..", ".AAAAAA.", ...KID_TOP.slice(3)], 2);
 // Two people embracing, 16 × 17: side figures face to face, an arm of each round the other.
 function embrace(a, b) {
   const rows = stamp(stamp(blank(16, 17), PEOPLE.side[a][STAND], 0, 0), mirror(PEOPLE.side[b][STAND]), 6, 0).map((r) => r.split(""));
@@ -96,39 +102,37 @@ const PLAYERS = [
   stamp(PEOPLE.front[1][STAND], ["rwrwrwr", "rwrwrwr", "rwrwrwr", "s.....s"], 1, 8),
   stamp(PEOPLE.front[6][STAND], ["......l", ".....l.", "..bbl..", ".bblbb.", ".bbbbb.", "..bbb.."], 2, 6),
 ];
-// The stage, 64 × 42 in four stages of building: 0 floor, 1 and posts, 2 and
-// roof, 3 and the backdrop curtain and its lamps (lit or not, 3 and 4). No
-// words, no flags.
+// The stage, 54 × 29 (low: the square stays under a card's buttons), in four
+// steps of building: 0 floor, 1 and posts, 2 and roof, 3 and the backdrop
+// curtain and its lamps (lit or not, 3 and 4). No words, no flags.
 function stage(k) {
-  const g = grid(64, 42), [P, H, V] = pen(g);
-  if (k >= 3) for (let x = 3; x <= 60; x++) V(x, 5, 27, x % 6 < 3 ? "J" : "j");
-  if (k >= 1) for (const x of [1, 2, 61, 62]) V(x, 3, 27, x % 2 ? "M" : "I");
-  if (k >= 2) { H(0, 63, 0, "M"); H(0, 63, 1, "I"); H(0, 63, 2, "I"); for (let x = 2; x < 62; x += 6) { P(x + 1, 1, "M"); P(x + 3, 1, "M"); } }
-  if (k >= 3) for (let x = 6; x <= 58; x += 10) { H(x, x + 2, 3, "k"); H(x, x + 2, 4, k === 4 ? "F" : "I"); }
-  H(0, 63, 28, "l"); H(0, 63, 29, "W"); H(0, 63, 30, "a");
-  for (let x = 1; x <= 62; x++) V(x, 31, 41, x % 16 < 2 ? "M" : "I");
+  const g = grid(54, 29), [P, H, V] = pen(g);
+  if (k >= 3) for (let x = 3; x <= 50; x++) V(x, 3, 20, x % 6 < 3 ? "J" : "j");
+  if (k >= 1) for (const x of [1, 2, 51, 52]) V(x, 3, 20, x % 2 ? "M" : "I");
+  if (k >= 2) { H(0, 53, 0, "M"); H(0, 53, 1, "I"); H(0, 53, 2, "I"); for (let x = 2; x < 52; x += 6) { P(x + 1, 1, "M"); P(x + 3, 1, "M"); } }
+  if (k >= 3) for (const x of [4, 18, 33, 47]) { H(x, x + 2, 3, "k"); H(x, x + 2, 4, k === 4 ? "F" : "I"); }
+  H(0, 53, 21, "l"); H(0, 53, 22, "W"); H(0, 53, 23, "a");
+  for (let x = 1; x <= 52; x++) V(x, 24, 28, x % 17 < 2 ? "M" : "I");
   return out(g);
 }
 const STAGE = [0, 1, 2, 3, 4].map(stage);
 // A plank and a pole carried by the builders, 22 × 3.
 const PLANK = [["llllllllllllllllllllll", "WWWWWWWWWWWWWWWWWWWWWW", "aaaaaaaaaaaaaaaaaaaaaa"], ["MMMMMMMMMMMMMMMMMMMMMM", "IIIIIIIIIIIIIIIIIIIIII", "......................"]];
-// Lamp posts, 6 wide (the square's taller, a knot's lower: the lamps' glows
-// stay inside their boxes), and a bulb, 3 × 4: 0 off, 1 lit.
-const post = (h) => [[".IIII.", ".IMMI.", ...Array(h - 4).fill("..MI.."), ".IIII.", "IIIIII"]];
+// A lamp post, 6 × 27, and a bulb, 3 × 4: 0 off, 1 lit.
+const POST = [".IIII.", ".IMMI.", ...Array(23).fill("..MI.."), ".IIII.", "IIIIII"];
 const BULB = [[".k.", "III", "MMM", ".I."], [".k.", "FFF", "FnF", ".F."]];
-// A town house, 34 × 30: a pitched roof, two windows and a door; 0 dark, 1 windows lit.
+// A town house, 28 × 27: a pitched roof, two windows and a door; 0 dark, 1 windows lit.
 function house(lit) {
-  const g = grid(34, 30), [P, H, V] = pen(g);
-  for (let y = 0; y < 10; y++) H(16 - Math.round(y * 1.75), 17 + Math.round(y * 1.75), y, y === 9 ? "X" : "x");
-  for (let y = 10; y < 30; y++) H(2, 31, y, "D");
-  for (let y = 1; y < 8; y++) H(24, 26, y, "X");
-  for (const [x0, y0] of [[5, 13], [22, 13], [14, 3]]) {
-    const w = y0 === 3 ? 5 : 7, h = y0 === 3 ? 5 : 8;
+  const g = grid(28, 27), [P, H, V] = pen(g);
+  for (let y = 0; y < 9; y++) H(13 - Math.round(y * 1.6), 14 + Math.round(y * 1.6), y, y === 8 ? "X" : "x");
+  for (let y = 9; y < 27; y++) H(2, 25, y, "D");
+  for (let y = 1; y < 7; y++) H(20, 21, y, "X");
+  for (const [x0, y0, w, h] of [[4, 12, 6, 7], [18, 12, 6, 7], [12, 3, 4, 4]]) {
     for (let y = y0; y < y0 + h; y++) H(x0, x0 + w - 1, y, lit ? (y < y0 + 2 ? "F" : "y") : "J");
     V(x0 + (w >> 1), y0, y0 + h - 1, "a"); H(x0, x0 + w - 1, y0 + (h >> 1), "a"); H(x0 - 1, x0 + w, y0 + h, "W");
   }
-  for (let y = 18; y < 30; y++) H(13, 19, y, "a");
-  P(18, 24, "y");
+  for (let y = 17; y < 27; y++) H(11, 16, y, "a");
+  P(15, 22, "y");
   return out(g);
 }
 const HOUSE = [house(false), house(true)];
@@ -137,15 +141,13 @@ const UMB = [{ U: "x" }, { U: "m" }, { U: "f" }, { U: "h" }].map((m) => tint([[
   "......kk......", "....UUUUUU....", "..UUUUUUUUUU..", ".UUUUUUUUUUUU.", "UUUUUUUUUUUUUU", "U.U.UUkkUU.U.U", "......k.......", "......k.......", "......k.......",
 ]], m)[0]);
 
-// The small round bread, 9 × 7 and the tray of seven of them, 40 × 15: the
-// back row three, the front row four, on a metal tray with a rim. No mark
-// on the bread (the sources describe none).
-const BUN = ["..CGGGC..", ".GGHHGGG.", "GHHHGGGGC", "GHGGGGGGC", "GGGGGGGCC", "CGGGGGCCC", ".CCCCCCC."];
+// The small round bread, 5 × 4, and a metal tray with one row of three of
+// them, 19 × 6, as it is carried and as it stands on the table. No mark on
+// the bread (the sources describe none).
+const BUN = [".GHG.", "GHGGG", "GGGGC", ".CCC."];
 function tray() {
-  let g = blank(40, 15).map((r, y) => (y === 4 || y === 13 ? "M".repeat(40) : y > 4 && y < 13 ? `M${"i".repeat(38)}M` : r));
-  g[14] = `.${"I".repeat(38)}.`;
-  for (const x of [6, 16, 26]) g = stamp(g, BUN, x, 0);
-  for (const x of [1, 11, 21, 31]) g = stamp(g, BUN, x, 6);
+  let g = [...blank(19, 4), "M".repeat(19), `.${"I".repeat(17)}.`];
+  for (const x of [1, 7, 13]) g = stamp(g, BUN, x, 0);
   return g;
 }
 const TRAY = tray();
@@ -162,22 +164,24 @@ function range(open) {
   return out(g);
 }
 const RANGE = [range(false), range(true)];
-// The table, 48 × 14, with a white cloth and a red edge; and the tray's plate of one bread, BUN.
+// The table, 48 × 14, with a white cloth and a red edge.
 const TABLE = [
   "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww", "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn", "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
   "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr", "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww", ...Array(9).fill(`...aa${".".repeat(38)}aa...`),
 ];
 // The hearth on the other card, 30 × 14: 0 embers, 1 with the last of the
-// oak branch laid on them (twigs, brown dry leaves).
+// oak branch laid on them: two short ends of log, sawn across (a pale cut
+// face with a ring), and a dry oak leaf still on its twig.
+const LOG_END = [".aaaaaaaaDD.", "abbabbbbDllD", "abbbbabbDlWD", ".aaaaaaaaDD."];
+const OAK_LEAF = ["..c.c...", ".cccccc.", "abbbbbbc", ".cccccc.", "..c.c..."];
 function hearth(oak) {
   const g = grid(30, 14), [P, H] = pen(g);
   H(3, 26, 12, "M"); H(2, 27, 13, "I");
   H(6, 23, 11, "A"); H(8, 21, 10, "E"); H(11, 18, 9, "E"); for (const x of [9, 13, 16, 20]) P(x, 10, "F");
-  if (oak) {
-    H(4, 22, 7, "a"); H(9, 27, 8, "b"); H(14, 20, 6, "a");
-    for (const [x, y] of [[2, 4], [8, 2], [15, 3], [22, 1], [26, 4]]) { H(x + 1, x + 2, y, "c"); H(x, x + 3, y + 1, "b"); H(x + 1, x + 2, y + 2, "c"); P(x + 2, y + 3, "a"); }
-  }
-  return out(g);
+  if (!oak) return out(g);
+  let rows = stamp(out(g), mirror(LOG_END), 3, 6);
+  rows = stamp(rows, LOG_END, 15, 6);
+  return stamp(rows, OAK_LEAF, 14, 1);
 }
 const HEARTH = [hearth(false), hearth(true)];
 // A lit room seen through its window, 44 × 30: a wall clock just past
@@ -201,8 +205,8 @@ const snowOf = (frames) => SN(snowTop(frames, { rel: true }), { ring: false });
 const ART = {
   ...Object.fromEntries(Object.keys(HEADS).flatMap((v) => LOOK.map((_, k) => [`${v}${k}`, SN(PEOPLE[v][k])]))),
   ...Object.fromEntries(Object.keys(HEADS).flatMap((v) => LOOK.map((_, k) => [`${v}${k}Snow`, snowOf(PEOPLE[v][k])]))),
-  ...Object.fromEntries(KIDS.map((f, k) => [`kid${k}`, SN(f)])),
-  woman: SN(HOME.woman), man: SN(HOME.man), homeKid: SN(HOME_KID), hugs: SN(HUGS), players: SN(PLAYERS), stage: SN(STAGE), plank: SN(PLANK), post: SN(post(38)), lowPost: SN(post(27)), bulb: SN(BULB),
+  ...Object.fromEntries(KIDS.flatMap((f, k) => [[`kid${k}`, SN(f)], [`kid${k}Snow`, snowOf(f)]])),
+  woman: SN(HOME.woman), man: SN(HOME.man), homeKid: SN(HOME_KID), hugs: SN(HUGS), hugsSnow: snowOf(HUGS), players: SN(PLAYERS), stage: SN(STAGE), plank: SN(PLANK), post: SN([POST]), bulb: SN(BULB),
   house: SN(HOUSE), umbrella: SN(UMB), tray: SN([TRAY]), bun: SN([BUN]), range: SN(RANGE), table: SN([TABLE]), hearth: SN(HEARTH), room: SN(ROOM),
 };
 const sprites = lazyArt(ART);
@@ -229,109 +233,109 @@ function skyOf(ctx) {
 
 // ---- layout (pure): the people of a crowd in a box of width w and height h.
 // x, y: the top-left of each picture; k: which coat; view; flip. The back
-// row stands a little higher and is drawn first; from x0 (past the stage,
-// where only the front row stands).
-const PW = 24, PH = 38, KW = 20, KH = 30;
+// row stands a little higher and is drawn first. Before x0 (the stage) only
+// children stand, low enough that the players are seen over them.
+const PW = 24, PH = 38, KW = 20, KH = 30, BACK = 7;
 function crowdLayout(w, h, x0 = 0, o = {}) {
-  const list = [], views = ["back", "side", "back", "front", "side", "back"];
-  const row = (from, to, dy, step, back, seed) => {
-    for (let x = from, i = 0; x + PW <= to; x += step, i++) {
-      const n = i + seed, kid = !back && n % 6 === 4, view = views[n % views.length];
-      list.push(kid ? { kid: n % 3, x: x + 2, y: h - KH - dy, back } : { view, k: (n * 3 + (back ? 1 : 0)) % LOOK.length, x, y: h - PH - dy - (n % 3 === 1 ? 2 : 0), flip: view === "side" && n % 2 === 0, back, n });
+  const list = [], views = ["back", "side", "back", "front", "side", "back"], end = w - (o.right || 0);
+  const kid = (n, x) => list.push({ kid: n % 3, x, y: h - KH - (n % 2 ? 1 : 0), n });
+  const row = (from, dy, step, back, seed) => {
+    for (let x = from, i = 0; x + PW <= end; x += step, i++) {
+      const n = i + seed, view = views[n % views.length];
+      if (!back && n % 6 === 4) kid(n, x + 2);
+      else list.push({ view, k: (n * 3 + (back ? 1 : 0)) % LOOK.length, x, y: h - PH - dy - (n % 3 === 1 ? 2 : 0), flip: view === "side" && n % 2 === 0, back, n });
     }
   };
-  row(x0 + 6, w - (o.right || 0), 11, 17, true, 2);
-  row(0, w - (o.right || 0), 0, 16, false, 0);
+  row(x0 + 6, BACK, 17, true, 2);
+  for (let x = 4, i = 0; x + KW <= x0; x += 20, i++) kid(i, x);
+  row(x0, 0, 16, false, 0);
   return list;
 }
 
 // ---- the decorations
 const glow = (size, x, y, o) => steadyGlowHtml(size, x, y, { opacity: 0.55, ...o });
+// The glow maker of a box: a glow smaller where it would reach over the
+// keep-clear line (a box lowered onto a card right under the strip).
+const glowIn = (box) => (size, x, y, o) => glow(Math.max(14, Math.min(size, Math.floor((box.y + y - KEEP.y) * 1.85))), x, y, o);
 // A string of lamps between (x0, y0) and (x1, y1), sagging, with a bulb every ~24 px.
-function stringHtml(S, x0, y0, x1, y1, lit, halo, w, h, sag = 12) {
+function stringHtml(S, lamp, x0, y0, x1, y1, lit, halo, w, h, sag = 12) {
   const n = Math.max(2, Math.round((x1 - x0) / 24));
   const at = (t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 4 * sag * t * (1 - t)];
   let html = `<svg width="${w}" height="${h}" style="position:absolute;left:0;top:0;overflow:visible"><path d="M${x0} ${y0} Q${(x0 + x1) / 2} ${(y0 + y1) / 2 + 2 * sag} ${x1} ${y1}" fill="none" stroke="#6b6f7a" stroke-width="1.5"/></svg>`;
   for (let i = 1; i < n; i++) {
-    const [x, y] = at(i / n), bx = Math.round(x - 5), by = Math.round(y);
-    html += `<div data-bulb style="position:absolute;left:${bx}px;top:${by}px;width:10px;height:12px">${lit ? (halo ? glow(38, 5, 8, { opacity: 0.45 }) : "") + glow(22, 5, 8, { opacity: 0.85 }) : ""}${frameHtml(S.bulb, lit ? 1 : 0, 0, 0)}</div>`;
+    const [x, y] = at(i / n), bx = Math.round(x - 5), by = Math.round(y), g = (size, o) => lamp(size, bx + 5, by + 8, o);
+    if (lit) html += (halo ? g(38, { opacity: 0.45, attrs: "data-halo" }) : "") + g(22, { opacity: 0.85, attrs: "data-lit" });
+    html += `<div data-bulb style="position:absolute;left:${bx}px;top:${by}px;width:10px;height:12px">${frameHtml(S.bulb, lit ? 1 : 0, 0, 0)}</div>`;
   }
   return html;
 }
-// One person of a crowd (with its umbrella, snow, stamping).
-function personHtml(S, q, sky, i) {
-  if (q.kid != null) return frameHtml(S[`kid${q.kid}`], 0, q.x, q.y, { attrs: `data-kid data-i="${i}"` });
-  const sp = S[`${q.view}${q.k}`];
-  let html = `<div data-p data-i="${i}" data-x="${q.x}" data-y="${q.y}" style="position:absolute;left:${q.x}px;top:${q.y}px;width:${sp.w}px;height:${sp.h}px">${frameHtml(sp, STAND, 0, 0, { cls: "sn-body", flip: q.flip })}`;
-  if (sky.snow) html += frameHtml(S[`${q.view}${q.k}Snow`], STAND, 0, 0, { flip: q.flip });
-  if (sky.umbrellas && i % 3 === 0) html += frameHtml(S.umbrella, (i / 3) % 4, -4, -12, { attrs: "data-umbrella" });
+// One person of a crowd, or an embracing pair (sprite key, frame f), with
+// its umbrella and snow; it stamps and breathes in liven() and breathe().
+function figureHtml(S, key, f, q, sky, umb, attrs) {
+  const sp = S[key];
+  let html = `<div ${attrs} data-x="${q.x}" data-y="${q.y}" style="position:absolute;left:${q.x}px;top:${q.y}px;width:${sp.w}px;height:${sp.h}px;transform-origin:50% 100%">${frameHtml(sp, f, 0, 0, { cls: "sn-body", flip: q.flip })}`;
+  if (sky.snow) html += frameHtml(S[`${key}Snow`], f, 0, 0, { flip: q.flip, attrs: "data-snow" });
+  if (sky.umbrellas && umb >= 0) html += frameHtml(S.umbrella, umb % 4, (sp.w - S.umbrella.w) / 2, q.kid != null ? -16 : -12, { attrs: "data-umbrella" });
   return `${html}</div>`;
 }
-// The square: the stage (k 0–4), its players, the lamp posts and strings,
-// and the crowd (data.crowd: "none", "wait", or "embrace").
+// The crowd of list, moved dx along; embrace: some neighbours of the front
+// row embrace.
+function crowdHtml(S, list, dx, w, h, sky, embrace) {
+  let html = "", skip = false;
+  list.forEach((q0, i) => {
+    const q = { ...q0, x: q0.x + dx }, next = list[i + 1];
+    if (skip) { skip = false; return; }
+    if (embrace && !q.back && q.kid == null && q.n % 4 === 1 && next && next.kid == null) {
+      html += figureHtml(S, "hugs", (q.n >> 2) % 4, { x: q.x, y: h - S.hugs.h }, sky, q.n >> 2, "data-hug");
+      skip = true;
+    } else html += figureHtml(S, q.kid != null ? `kid${q.kid}` : `${q.view}${q.k}`, STAND, q, sky, i % 3 ? -1 : i / 3, q.kid != null ? "data-p data-kid" : "data-p");
+  });
+  return html;
+}
+// The square: the stage (k -1 none, 0–4), its players, the lamp post and
+// strings, and the crowd (or, without one, a house; data.crowd: "none", "wait", or "embrace").
 function squareDraw(box) {
-  const S = sprites(), D = box.data, sky = D.sky, w = D.w, h = D.h, st = S.stage, lit = D.lamps;
+  const S = sprites(), glow = glowIn(box), D = box.data, sky = D.sky, w = D.w, h = D.h, st = S.stage, lit = D.lamps, crowd = D.crowd !== "none";
   const stx = 2, sty = h - st.h, pole = S.post, py = h - pole.h;
   let html = "";
-  if (D.crowd !== "none") html += glow(Math.min(150, Math.round(w * 0.7)), Math.round(w * 0.6), h - 24, { opacity: 0.45 });
-  if (D.k >= 0) html += frameHtml(st, D.k >= 3 && lit && D.crowd !== "none" ? 4 : Math.min(3, D.k), stx, sty, { attrs: `data-stage="${D.k}"` });
-  if (D.crowd !== "none") {
-    if (lit) html += glow(70, stx + st.w / 2, sty + 28, { opacity: 0.6 });
-    const floor = sty + 58;
-    [0, 1, 2].forEach((i) => { const sp = S.players; html += frameHtml(sp, i, stx + 14 + i * 38, floor - sp.h + 2, { attrs: `data-player="${i}"` }); });
-    html += frameHtml(pole, 0, w - pole.w, py) + stringHtml(S, stx + st.w - 6, sty + 6, w - pole.w / 2, py + 4, lit, sky.halo, w, h);
-    html += stringHtml(S, stx + 4, sty + 4, stx + st.w - 6, sty + 4, lit, sky.halo, w, h, 2);
+  if (crowd) html += glow(120, Math.round(w * 0.65), h - 24, { opacity: 0.45 });
+  if (D.k >= 0) html += frameHtml(st, D.k >= 3 && lit && crowd ? 4 : Math.min(3, D.k), stx, sty, { attrs: `data-stage="${D.k}"` });
+  if (crowd) {
+    if (lit) html += glow(60, stx + st.w / 2, sty + 30, { opacity: 0.6 });
+    for (let i = 0; i < 3; i++) html += frameHtml(S.players, i, stx + 10 + i * 34, sty + 46 - S.players.h, { attrs: `data-player="${i}"` });
+    html += frameHtml(pole, 0, w - pole.w, py) + crowdHtml(S, crowdLayout(w, h, st.w - 6, { right: 4 }), 0, w, h, sky, D.crowd === "embrace");
+    html += stringHtml(S, glow, stx + st.w - 4, sty + 2, w - pole.w / 2, py + 1, lit, sky.halo, w, h, 1.5); // over the heads
   } else if (D.post) {
+    const hs = S.house, hx = w - pole.w - hs.w - 14;
+    if (D.k < 0 || hx > stx + st.w) html += (lit ? glow(80, hx + hs.w / 2, h - 28, { opacity: 0.45 }) : "") + frameHtml(hs, lit ? 1 : 0, hx, h - hs.h, { attrs: `data-house="${lit ? 1 : 0}"` });
     html += frameHtml(pole, 0, w - pole.w - 4, py) + (lit ? glow(sky.halo ? 60 : 44, w - pole.w / 2 - 4, py + 6, { opacity: 0.9 }) : "") + frameHtml(S.bulb, lit ? 1 : 0, w - pole.w / 2 - 9, py + 1);
-  }
-  if (D.crowd !== "none") {
-    const list = crowdLayout(w, h, st.w - 26, { right: 4 });
-    const embraced = D.crowd === "embrace";
-    let skip = 0;
-    list.forEach((q, i) => {
-      if (skip) { skip--; return; }
-      if (embraced && !q.back && q.kid == null && q.n % 4 === 1 && q.x + 34 <= w) {
-        html += frameHtml(S.hugs, (q.n >> 2) % 4, q.x, h - S.hugs.h, { attrs: "data-hug" });
-        skip = 1;
-        return;
-      }
-      html += personHtml(S, q, sky, i);
-    });
   }
   box.el.innerHTML = html;
 }
-// A knot of the square on another card (or the quiet street): a lit house, a
-// lamp post, a string between, and (data.crowd) people.
+// A knot of the square on another card (or the quiet street): a lamp post,
+// where there is room a lit house (data.house) with a string to it, and
+// (data.crowd) people.
 function knotDraw(box) {
-  const S = sprites(), D = box.data, sky = D.sky, w = D.w, h = D.h, hs = S.house, pole = S.lowPost, lit = D.lamps;
-  const hx = w - hs.w, hy = h - hs.h, py = h - pole.h;
-  let html = (lit ? glow(90, hx + hs.w / 2, h - 30, { opacity: 0.45 }) : "") + frameHtml(hs, lit ? 1 : 0, hx, hy, { attrs: `data-house="${lit ? 1 : 0}"` });
+  const S = sprites(), glow = glowIn(box), D = box.data, sky = D.sky, w = D.w, h = D.h, hs = S.house, pole = S.post, lit = D.lamps;
+  const hx = w - hs.w, hy = h - hs.h, py = h - pole.h, crowd = D.crowd !== "none";
+  let html = D.house ? (lit ? glow(80, hx + hs.w / 2, h - 28, { opacity: 0.45 }) : "") + frameHtml(hs, lit ? 1 : 0, hx, hy, { attrs: `data-house="${lit ? 1 : 0}"` }) : "";
   html += frameHtml(pole, 0, 0, py);
-  if (D.crowd === "none" && lit) html += glow(sky.halo ? 56 : 40, pole.w / 2, py + 4, { opacity: 0.9 }) + frameHtml(S.bulb, 1, pole.w / 2 - 5, py + 1);
-  if (D.crowd !== "none") {
-    const embraced = D.crowd === "embrace";
-    let skip = 0;
-    crowdLayout(w - 16, h, 0, { right: 8 }).forEach((q, i) => {
-      if (skip) { skip--; return; }
-      const at = { ...q, x: q.x + 10 };
-      if (embraced && !q.back && q.kid == null && q.n % 4 === 1) { html += frameHtml(S.hugs, (q.n >> 2) % 4, at.x, h - S.hugs.h, { attrs: "data-hug" }); skip = 1; return; }
-      html += personHtml(S, at, sky, i);
-    });
-    html += stringHtml(S, pole.w / 2, py + 2, hx + 18, hy + 11, lit, sky.halo, w, h, 2); // over the heads
-  }
+  if (crowd) html += crowdHtml(S, crowdLayout(w - 12, h, 0, { right: D.house ? 8 : 0 }), 12, w, h, sky, D.crowd === "embrace");
+  if (crowd && D.house) html += stringHtml(S, glow, pole.w / 2, py + 1, hx + 16, hy + 8, lit, sky.halo, w, h, 1.5); // over the heads
+  else html += `${lit ? glow(sky.halo ? 56 : 40, pole.w / 2, py + 6, { opacity: 0.9 }) : ""}<div data-bulb style="position:absolute;left:${pole.w / 2 - 5}px;top:${py + 1}px;width:10px;height:12px">${frameHtml(S.bulb, lit ? 1 : 0, 0, 0)}</div>`;
   box.el.innerHTML = html;
 }
 // Small motions after each draw: bulbs swing in the wind, a few people sway,
 // stamp in a hard frost.
 function liven(run, box) {
-  const S = sprites(), D = box.data, sky = D.sky;
+  const D = box.data, sky = D.sky;
   if (sky.wind >= 2) box.el.querySelectorAll("[data-bulb]").forEach((b) => sway(b, sky.wind, { origin: "50% 0", k: 2 }));
   box.el.querySelectorAll("[data-p]").forEach((el, j) => {
     const body = el.querySelector(".sn-body img");
-    if (sky.stamp && j % 3 === 0 && body) run.loop(body, S.front0.w, 700 + (j % 4) * 90, 2, STAND);
+    if (sky.stamp && j % 3 === 0 && body) run.loop(body, parseFloat(el.style.width), 700 + (j % 4) * 90, 2, STAND);
     else if (j % 4 === 1) run.fx(el, [{ transform: "translateY(0)" }, { transform: "translateY(-2px)" }, { transform: "translateY(0)" }], { duration: 1500 + (j % 5) * 260, iterations: Infinity, easing: "ease-in-out" });
   });
-  if (D.crowd === "embrace") box.el.querySelectorAll("[data-hug]").forEach((el, j) => run.fx(el, [{ transform: "rotate(-2deg)" }, { transform: "rotate(2deg)" }], { duration: 1600 + j * 200, iterations: Infinity, direction: "alternate", easing: "ease-in-out", transformOrigin: "50% 100%" }));
+  if (D.crowd === "embrace") box.el.querySelectorAll("[data-hug]").forEach((el, j) => run.fx(el, [{ transform: "rotate(-2deg)" }, { transform: "rotate(2deg)" }], { duration: 1600 + j * 200, iterations: Infinity, direction: "alternate", easing: "ease-in-out" }));
 }
 // Breath in the cold: now and then from someone in the crowd.
 function breathe(run, d) {
@@ -339,7 +343,7 @@ function breathe(run, d) {
     if (d.dead || d.leaving || run.dead) return;
     const b = firstBox(d);
     if (b && d.data.sky.breath && d.data.crowd !== "none" && DECOR.state === "shown") {
-      const people = [...b.el.querySelectorAll("[data-p]")];
+      const people = [...b.el.querySelectorAll("[data-p],[data-hug]")];
       for (let i = 0; i < 2 && people.length; i++) {
         const el = people[Math.floor(Math.random() * people.length)];
         breath(run, b.x + +el.dataset.x + 16, b.y + +el.dataset.y + 14, { parent: d.g, ms: 900 });
@@ -356,54 +360,75 @@ function leastCovered(cards, w, up) {
   const need = spotNeed({ w, up }), cost = new Map(cards.map((c) => [c, blankCost(c, need)]));
   return blankFirst(cards.slice().sort((a, b) => cost.get(a) - cost.get(b) || b.width - a.width), { w, up });
 }
-// The cards: the square's (the widest upper card with room for it), then up
-// to two others for the knots of crowd, the room and the embers.
+// The square's box and a knot's: with a house, or small, without one. They
+// stay low (about 60 px over the card), under the buttons a card above has.
+const SQUARE = { w: 272, h: 64 }, KNOT = [{ w: 126, h: 62, house: true }, { w: 68, h: 62, house: false }];
+const KEYS = ["square", "knot", "knot2", "kitchen", "hearth", "room"];
+// The square's card: the widest upper card with room for it. A new one takes
+// everything down.
 function places(run) {
   const W = run.sn, all = DECOR.forDecor(run.owner);
   if (W.home && all.some((c) => c.el === W.home && Math.abs(c.width - W.homeW) < 12)) return W;
-  for (const k of ["square", "knot", "knot2", "kitchen", "hearth", "room"]) { if (W[k]) DECOR.retire(W[k]); W[k] = null; }
-  const up = upperCards(all, 120, 0.85), roomy = up.filter((c) => (c.room == null || c.room >= 90) && c.width >= 200);
-  const home = leastCovered(roomy.length ? roomy : up, 260, 86)[0] || null;
-  const others = leastCovered(up.filter((c) => !home || c.el !== home.el), 150, 70);
+  tidy(run, []);
+  const up = upperCards(all, 120, 0.85), roomy = up.filter((c) => (c.room == null || c.room >= 72) && c.width >= 200);
+  const home = leastCovered(roomy.length ? roomy : up, SQUARE.w, SQUARE.h - 3)[0] || null;
   W.home = home ? home.el : null;
   W.homeW = home ? home.width : 0;
-  W.others = others.slice(0, 2).map((c) => ({ el: c.el, width: c.width }));
   return W;
 }
+// Another card for the first of sizes that covers (next to) nothing drawn
+// there, the empty edge of a dial's picture at most, else (must) the last
+// size where it covers the least. → { el, width, size } or null.
+function otherCard(run, sizes, must) {
+  const W = run.sn, taken = KEYS.map((k) => propLive(W[k], true) && firstBox(W[k])).filter(Boolean).map((b) => b.card.el);
+  const cards = upperCards(DECOR.forDecor(run.owner), 120, 0.85).filter((c) => c.el !== W.home && !taken.includes(c.el));
+  for (const size of sizes) {
+    const w = size.w, up = size.h - 3, need = spotNeed({ w, up }), list = leastCovered(cards, w, up);
+    const words = (c) => ({ ...c, ink: Array.isArray(c.ink) ? c.ink.filter((q) => q.k >= 1) : c.ink }); // and buttons: never those
+    const c = list.find((k) => blankCost(k, need) <= 0.06 * w * up && !blankCost(words(k), need)) || (must && size === sizes[sizes.length - 1] && list[0]);
+    if (c) return { el: c.el, width: c.width, size };
+  }
+  return null;
+}
+// The decoration `key`, made on card el, or as it stands with new data: a
+// change of what it shows (another scene, another weather) cross-fades.
 function cardBox(run, key, el, cardW, o) {
-  const W = run.sn;
-  if (propLive(W[key], true)) {
-    Object.assign(W[key].data, o.data);
-    DECOR.redraw(W[key]);
-    return W[key];
+  const W = run.sn, d = propLive(W[key], true);
+  if (d) {
+    if (Object.keys(o.data).some((k) => JSON.stringify(d.data[k]) !== JSON.stringify(o.data[k]))) { Object.assign(d.data, o.data); fadeFrame(run, d, (d.data.turn || 0) + 1, 900, "turn"); }
+    return d;
   }
   if (!el) return null;
   const w = Math.min(o.w, Math.floor(cardW) - 8);
   return (W[key] = run.decorate({
-    id: o.id || key, zone: o.zone || "centre-top", at: o.at, w, h: o.h, inset: 4, sink: o.sink != null ? o.sink : 3,
+    id: o.id || key, zone: o.zone || "centre-top", w, h: o.h, inset: 4, sink: 3,
     data: { ...o.data, w, h: o.h }, pick: onCardEl(el), grow: fadeIn,
     draw: (box) => { o.draw(box); if (o.after) o.after(box); },
   }));
 }
 function squareOn(run, ctx, p, data) {
   const W = places(run), fresh = !propLive(W.square, true);
-  const d = cardBox(run, "square", W.home, W.homeW, { w: 320, h: 92, draw: squareDraw, after: (b) => liven(run, b), data: { sky: skyOf(ctx), lamps: p.lamps, ...data } });
+  const d = cardBox(run, "square", W.home, W.homeW, { ...SQUARE, draw: squareDraw, after: (b) => liven(run, b), data: { sky: skyOf(ctx), lamps: p.lamps, ...data } });
   if (d && fresh) breathe(run, d);
   return d;
 }
+// Up to max knots; a second one only where it covers nothing.
 function knotsOn(run, ctx, p, data, max = 2) {
-  const W = places(run);
-  return W.others.slice(0, max).map((c, i) => {
-    const key = i ? "knot2" : "knot", fresh = !propLive(W[key], true);
-    const d = cardBox(run, key, c.el, c.width, { id: "knot", w: 170, h: 72, draw: knotDraw, after: (b) => liven(run, b), zone: i ? "top-left" : "top-right", data: { sky: skyOf(ctx), lamps: p.lamps, ...data } });
-    if (d && fresh) breathe(run, d);
-    return d;
-  });
+  const W = places(run), list = [];
+  for (const key of ["knot", "knot2"].slice(0, max)) {
+    const live = propLive(W[key], true), at = live ? {} : otherCard(run, KNOT, key === "knot");
+    if (!at) break;
+    const size = live ? live.data : at.size;
+    const d = cardBox(run, key, at.el, at.width, { id: "knot", w: size.w, h: size.h, draw: knotDraw, after: (b) => liven(run, b), zone: key === "knot" ? "top-right" : "top-left", data: { sky: skyOf(ctx), lamps: p.lamps, house: size.house, ...data } });
+    if (d && !live) breathe(run, d);
+    if (d) list.push(d);
+  }
+  return list;
 }
 // What this sequence's scene does not use goes.
 function tidy(run, keep) {
   const W = run.sn;
-  for (const k of ["square", "knot", "knot2", "kitchen", "hearth", "room"]) if (W[k] && !keep.includes(k)) { if (propLive(W[k], true)) DECOR.retire(W[k]); W[k] = null; }
+  for (const k of KEYS) if (W[k] && !keep.includes(k)) { if (propLive(W[k], true)) DECOR.retire(W[k]); W[k] = null; }
 }
 // Where a decoration's box is: { el, x, w, b } or null.
 function spot(d) {
@@ -417,35 +442,30 @@ function legAt(run, s, h) {
 }
 
 // ---- the people who walk
-const FIT = { umbrella: [4, -14], mouth: [6, 12], glow: 70 };
-const ARRIVAL = { name: "neighbour" }; // the arrivals' actor name, written as `name: "neighbour"` for the self-test descriptor's check
+const FIT = { umbrella: [4, -14], mouth: [6, 12] }; // no lantern glow: the square has its lamps, and one would wash the crowd out
 const walkerSprite = (k) => sprites()[`side${k}`];
 const dress = (run, el, look, k) => LOOKS.dress(run, el, look, { ...FIT, strips: { snow: sprites()[`side${k}Snow`] } });
 const indoor = (run, el, ctx) => LOOKS.dress(run, el, LOOKS.of(ctx, { indoor: true }), {});
 
+// What this date has seen: the steps the stage has gone up (-1 none … 3) or
+// come down, the trays on the table, the embraces, the oak on the embers.
+const seenOn = (run) => diaryOf(run, "sngSeen", { st: { up: -1, down: 3, trays: 0, embraced: false, oak: false } });
+
 // Late arrivals walk in to the edge of the crowd, stand with it, and at the
-// end walk off the way they came (embraceIt: two of them meet and embrace).
-async function arrivals(run, ctx, d, coats, o = {}) {
+// end walk off the way they came.
+async function arrivals(run, ctx, d, coats) {
   if (!(await run.settle(1500))) return;
-  const S = sprites(), look = LOOKS.of(ctx), s = spot(d), L = legAt(run, s, walkerSprite(0).h + 20), k = look.hurry ? LOOKS.HURRY : 1;
+  const S = sprites(), look = LOOKS.of(ctx), s = spot(d), L = legAt(run, s, S.side0.h + 20), k = look.hurry ? LOOKS.HURRY : 1;
   await castPass(run, { side: run.snSide, legs: L ? [L] : null, speed: 50 * k, cycle: 480 / k, stand: STAND }, async (C) => {
-    const A = coats.map((c) => C.actor(walkerSprite(c), ARRIVAL.name, { dress: (el) => dress(run, el, look, c) }));
+    const A = coats.map((c) => C.actor(walkerSprite(c), "neighbour", { dress: (el) => dress(run, el, look, c) }));
     if (!L) {
       await Promise.all(A.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, run.snSide, 9000))));
       return;
     }
     const from = run.snSide > 0 ? L.x0 : L.x1, dir = run.snSide > 0 ? 1 : -1;
-    const stops = A.map((_, i) => onLeg(L, o.hug ? s.x + s.w * 0.72 + (i ? dir : -dir) * 9 : s.x + s.w * (0.55 + i * 0.17)));
+    const stops = A.map((_, i) => onLeg(L, s.x + s.w * (0.55 + i * 0.17)));
     const go = await Promise.all(A.map((a, i) => C.wait(i * 800).then((ok) => ok && C.drop(a, L, from, dir)).then((ok) => ok && C.walk(a, L, stops[i])).then((ok) => ok && (C.pose(a, STAND, stops[i] < s.x + s.w / 2 ? 1 : -1), true))));
-    if (!go.every(Boolean)) return;
-    if (o.hug && A.length === 2) {
-      A.forEach((a, i) => C.pose(a, STAND, i ? -dir : dir));
-      if (!(await C.wait(900))) return;
-      const at = actorAt(A[0].el), at2 = actorAt(A[1].el);
-      if (at && at2) { puff(run, (at.x + at2.x) / 2, at.y - 34, { n: 5, spread: 20, colour: "#ffd98a" }); }
-      await Promise.all(A.map((a, i) => bob(run, a, [0, i ? -5 : 5, i ? -6 : 6, i ? -5 : 5, 0], 2600, "X").finished));
-    }
-    if (!(await C.wait(5000))) return;
+    if (!go.every(Boolean) || !(await C.wait(5000))) return;
     await Promise.all(A.map((a, i) => C.wait(i * 500).then((ok) => ok && C.walk(a, L, from)).then((ok) => ok && C.exit(a, -dir))));
   });
 }
@@ -467,31 +487,34 @@ async function welcome(run, ctx, p) {
 }
 async function midnight(run, ctx, p) {
   tidy(run, ["square", "knot", "room"]);
-  const d = squareOn(run, ctx, p, { k: 4, crowd: run.sn.embraced ? "embrace" : "wait", post: false });
-  const [knot] = knotsOn(run, ctx, p, { crowd: run.sn.embraced ? "embrace" : "wait" }, 1);
-  const W = places(run), other = W.others[1];
+  const seen = seenOn(run), crowd = seen.st.embraced ? "embrace" : "wait";
+  const d = squareOn(run, ctx, p, { k: 4, crowd, post: false }), [knot] = knotsOn(run, ctx, p, { crowd }, 1);
   // the one small beat: a family still up, the clock just past twelve
-  if (other) cardBox(run, "room", other.el, other.width, { w: sprites().room.w, h: sprites().room.h, draw: (box) => { box.el.innerHTML = glow(80, box.data.w / 2, box.data.h / 2, { opacity: 0.5 }) + frameHtml(sprites().room, 0, 0, 0); }, data: {} });
-  run.later(3500, () => {
-    run.sn.embraced = true;
+  const rm = sprites().room, other = propLive(run.sn.room, true) ? {} : otherCard(run, [rm], true);
+  if (other) cardBox(run, "room", other.el, other.width, { w: rm.w, h: rm.h, draw: (box) => { box.el.innerHTML = glowIn(box)(80, box.data.w / 2, box.data.h / 2, { opacity: 0.5 }) + frameHtml(rm, 0, 0, 0); }, data: {} });
+  if (!seen.st.embraced) run.later(3500, () => {
+    diaryMark(seen, "embraced");
     for (const x of [d, knot]) if (x && !x.dead) fadeFrame(run, x, "embrace", 1200, "crowd");
   });
-  await arrivals(run, ctx, d, [2, 7], { hug: true });
+  await arrivals(run, ctx, d, [2, 7]);
   await run.sleep(1500);
 }
-// The builders carry planks and poles across the square's card: up (dk 1) or down (dk -1).
-async function builders(run, ctx, p, from, to, dk) {
+// Two builders carry planks and poles across the square's card, and the
+// stage goes a step up (dk 1, key "up") or down (dk -1, "down") at each trip.
+// Halted by a scroll it stays as it stands, and the next pass goes on from
+// there. Once it is up, they carry the last things in.
+async function builders(run, ctx, p, key, to, dk) {
   tidy(run, ["square", "knot", "knot2"]);
-  const d = squareOn(run, ctx, p, { k: from, crowd: "none", post: true });
+  const seen = seenOn(run), d = squareOn(run, ctx, p, { k: seen.st[key], crowd: "none", post: true });
   knotsOn(run, ctx, p, { crowd: "none" });
   if (!(await run.settle(1500))) return;
-  const S = sprites(), look = LOOKS.of(ctx), s = spot(d), L = legAt(run, s, walkerSprite(0).h + 14), k = look.hurry ? LOOKS.HURRY : 1;
-  let stageK = from;
-  const step = () => { if (stageK !== to && d && !d.dead) { stageK += dk; setDecor(d, "k", stageK); } };
+  const S = sprites(), look = LOOKS.of(ctx), s = spot(d), L = legAt(run, s, S.side0.h + 14), k = look.hurry ? LOOKS.HURRY : 1;
+  const step = () => { if (seen.st[key] !== to && d && !d.dead) { diaryMark(seen, key, seen.st[key] + dk); setDecor(d, "k", seen.st[key]); } };
   await castPass(run, { side: -1, legs: L ? [L] : null, speed: 46 * k, cycle: 520 / k, stand: STAND }, async (C) => {
     const A = [0, 6].map((c) => C.actor(walkerSprite(c), "worker", { dress: (el) => dress(run, el, look, c) }));
+    const load = (a, i) => wearFrame(a.el, S.plank, -10, 14, "plank", i);
     if (!L) {
-      A.forEach((a, i) => wearFrame(a.el, S.plank, -10, 14, "plank", i));
+      A.forEach(load);
       await Promise.all(A.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, -1, 9000))));
       return;
     }
@@ -499,117 +522,125 @@ async function builders(run, ctx, p, from, to, dk) {
     await Promise.all(A.map(async (a, i) => {
       await $(C.wait(i * 2200));
       await $(C.drop(a, L, right, -1));
-      let held = dk > 0 ? wearFrame(a.el, S.plank, -10, 14, "plank", i) : null;
+      let held = dk > 0 ? load(a, i) : null;
       for (let trip = 0; trip < 2; trip++) {
         await $(C.walk(a, L, onLeg(L, near + i * 30)));
         C.pose(a, STAND, -1);
         await $(C.wait(600));
-        if (held) { held.remove(); held = null; } else held = wearFrame(a.el, S.plank, -10, 14, "plank", i);
+        if (held) { held.remove(); held = null; } else held = load(a, i);
         step();
         await $(C.wait(500));
         await $(C.walk(a, L, right));
-        if (dk > 0 && trip === 0) held = wearFrame(a.el, S.plank, -10, 14, "plank", 1 - i);
-        if (dk < 0 && held) { held.remove(); held = null; }
+        if (trip) break; // off with the last plank (down) or empty-handed (up)
+        if (held) { held.remove(); held = null; } else held = load(a, 1 - i);
       }
       await $(C.exit(a, 1));
     }));
   });
-  while (d && !d.dead && stageK !== to && !run.dead) { step(); if (!(await run.sleep(900))) return; }
   await run.sleep(1500);
 }
-const setup = (run, ctx, p) => builders(run, ctx, p, 0, 3, 1);
-const takedown = (run, ctx, p) => builders(run, ctx, p, 3, 0, -1);
+const setup = (run, ctx, p) => builders(run, ctx, p, "up", 3, 1);
+// the stage comes down once; then the square is empty but for a passer-by
+const takedown = (run, ctx, p) => (seenOn(run).st.down < 0 ? street(run, ctx, p) : builders(run, ctx, p, "down", -1, -1));
 
-// The kitchen: the range on the left, the table on the right; data.door (the
-// oven), data.tray (on the table), data.range (drawn at all).
-const TABLE_X = 58;
+// The kitchen: the range on the left, the table on the right, on a narrow
+// card a little in front of the range (tableX: in a box w px wide); data.door
+// (the oven), data.trays (on the table: the right one first), data.range
+// (drawn at all).
+const KITCHEN_W = 158, TRAY_AT = [54, 6];
+const tableX = (w) => Math.min(58, w - sprites().table.w);
 function kitchenDraw(box) {
-  const S = sprites(), D = box.data, h = D.h, t = S.table;
-  let html = D.lamps ? glow(80, box.data.w / 2, h - 30, { opacity: 0.4 }) : "";
+  const S = sprites(), D = box.data, h = D.h, t = S.table, tx = tableX(D.w);
+  let html = D.lamps ? glowIn(box)(80, D.w / 2, h - 30, { opacity: 0.4 }) : "";
   if (D.range) html += frameHtml(S.range, D.door ? 1 : 0, 0, h - S.range.h, { attrs: `data-range="${D.door ? 1 : 0}"` });
-  html += frameHtml(t, 0, TABLE_X, h - t.h);
-  if (D.tray) html += frameHtml(S.tray, 0, TABLE_X + Math.round((t.w - S.tray.w) / 2), h - t.h - S.tray.h + 8, { attrs: "data-tray" });
+  html += frameHtml(t, 0, tx, h - t.h, { attrs: "data-table" });
+  for (let i = 0; i < D.trays; i++) html += frameHtml(S.tray, 0, tx + TRAY_AT[i], h - t.h - S.tray.h + 6, { attrs: "data-tray" });
   box.el.innerHTML = html;
 }
 function kitchenOn(run, p, data) {
   const W = places(run);
-  return cardBox(run, "kitchen", W.home, W.homeW, { w: TABLE_X + 100, h: 62, draw: kitchenDraw, data: { lamps: p.lamps, ...data } });
+  return cardBox(run, "kitchen", W.home, W.homeW, { w: KITCHEN_W, h: 62, draw: kitchenDraw, data: { lamps: p.lamps, ...data } });
 }
 function steam(run, d, x) {
   const b = d && !d.dead && firstBox(d);
   if (b && DECOR.state === "shown") puff(run, b.x + x, b.y + b.h - 46, { n: 3, spread: 30, dy: -14, ms: 1500, colour: "#f4f1ea", parent: d.g });
 }
-// The morning: a woman takes the tray of small round breads out of the oven
-// and sets it on the table; it steams.
+// The morning: a woman takes a tray of small round breads out of the oven,
+// carries it before her and sets it on the table; it steams. Two trays fill
+// the table; the ones after that she carries on out.
 async function bake(run, ctx, p) {
   tidy(run, ["kitchen"]);
-  const d = kitchenOn(run, p, { range: true, door: false, tray: false });
+  const seen = seenOn(run), n = seen.st.trays, d = kitchenOn(run, p, { range: true, door: false, trays: n });
   if (!(await run.settle(1500))) return;
-  const S = sprites(), s = spot(d), L = legAt(run, s, walkerSprite(0).h + 14);
+  const S = sprites(), s = spot(d), L = legAt(run, s, S.side0.h + 14);
+  let held = null;
+  const put = () => { held.remove(); held = null; if (n < TRAY_AT.length) { diaryMark(seen, "trays", n + 1); setDecor(d, "trays", n + 1); } };
   await castPass(run, { side: 1, legs: L ? [L] : null, speed: 46, cycle: 520, stand: STAND }, async (C) => {
     const a = C.actor(S.woman, "baker", { dress: (el) => indoor(run, el, ctx) });
-    const carry = () => wearFrame(a.el, S.tray, -28, 12, "tray", 0);
+    const carry = () => wearFrame(a.el, S.tray, 17, 12, "tray", 0); // before her, on her hand
     if (!L) { carry(); return C.stroll(a, run.snSide, 9000); }
-    const atRange = onLeg(L, s.x + 58), atTable = onLeg(L, s.x + TABLE_X + 84);
-    await $(C.drop(a, L, Math.max(L.x0, L.x1), -1));
-    await $(C.walk(a, L, atRange));
+    const tx = tableX(s.w), right = Math.max(L.x0, L.x1);
+    await $(C.drop(a, L, right, -1));
+    await $(C.walk(a, L, onLeg(L, s.x + 58)));
     C.pose(a, STAND, -1);
     await $(C.wait(800));
     setDecor(d, "door", true);
     await $(C.wait(900));
-    let held = carry();
+    held = carry();
     await $(C.wait(1400));
     setDecor(d, "door", false);
-    await $(C.walk(a, L, atTable));
-    C.pose(a, STAND, -1);
-    await $(C.wait(700));
-    held.remove();
-    setDecor(d, "tray", true);
-    for (let i = 0; i < 4; i++) { steam(run, d, TABLE_X + 30 + i * 12); await $(C.wait(1100)); }
-    await $(C.walk(a, L, Math.max(L.x0, L.x1)));
+    if (n < TRAY_AT.length) {
+      await $(C.walk(a, L, onLeg(L, s.x + tx + TRAY_AT[n] - 5)));
+      C.pose(a, STAND, 1);
+      await $(C.wait(700));
+      put();
+      for (let i = 0; i < 4; i++) { steam(run, d, tx + TRAY_AT[n] + 8 + i * 7); await $(C.wait(1100)); }
+    }
+    await $(C.walk(a, L, right));
     await $(C.exit(a, 1));
+    held = null;
   });
-  if (d && !d.dead) setDecor(d, "tray", true);
+  // halted on the way: the oven shut, the tray where she was taking it
+  if (held) put();
+  if (d) setDecor(d, "door", false);
   await run.sleep(1800);
 }
-// The afternoon: the breads on the table, a grown-up hands one to a child. On
-// another card, with no one on it, the last ends of the oak go on the embers.
+// The afternoon: the breads on the table, a grown-up beside it hands one to
+// a child. On another card, with no one on it, the last ends of the oak go
+// on the embers.
 async function table(run, ctx, p) {
   tidy(run, ["kitchen", "hearth"]);
-  const d = kitchenOn(run, p, { range: false, door: false, tray: true });
-  const W = places(run), other = W.others[0];
-  let oak = null;
-  if (other) {
-    oak = cardBox(run, "hearth", other.el, other.width, { w: sprites().hearth.w + 30, h: 44, data: { oak: false }, draw: (box) => {
-      const sp = sprites().hearth, D = box.data;
-      box.el.innerHTML = steadyGlowHtml(56, D.w / 2, D.h - 10, { opacity: 0.8 }) + frameHtml(sp, D.oak ? 1 : 0, (D.w - sp.w) / 2, D.h - sp.h, { attrs: `data-oak="${D.oak ? 1 : 0}"` });
-    } });
-  }
+  const seen = seenOn(run), d = kitchenOn(run, p, { range: false, door: false, trays: TRAY_AT.length });
+  const sp = sprites().hearth, size = { w: sp.w + 30, h: 44 }, other = propLive(run.sn.hearth, true) ? {} : otherCard(run, [size], true);
+  const oak = other && cardBox(run, "hearth", other.el, other.width, { ...size, data: { oak: seen.st.oak }, draw: (box) => {
+    const D = box.data;
+    box.el.innerHTML = steadyGlowHtml(56, D.w / 2, D.h - 10, { opacity: 0.8 }) + frameHtml(sp, D.oak ? 1 : 0, (D.w - sp.w) / 2, D.h - sp.h, { attrs: `data-oak="${D.oak ? 1 : 0}"` });
+  } });
   if (!(await run.settle(1500))) return;
-  const S = sprites(), s = spot(d), L = legAt(run, s, walkerSprite(0).h + 14);
-  if (oak) run.later(4000, () => { if (oak && !oak.dead) fadeFrame(run, oak, true, 1500, "oak"); });
+  const S = sprites(), s = spot(d), L = legAt(run, s, S.side0.h + 14);
+  if (oak && !seen.st.oak) run.later(4000, () => { if (!oak.dead) { diaryMark(seen, "oak"); fadeFrame(run, oak, true, 1500, "oak"); } });
   await castPass(run, { side: 1, legs: L ? [L] : null, speed: 46, cycle: 520, stand: STAND }, async (C) => {
     const m = C.actor(S.man, "family", { dress: (el) => indoor(run, el, ctx) });
     const k = C.actor(S.homeKid, "family", { dress: (el) => indoor(run, el, ctx) });
     if (!L) { await C.stroll(m, run.snSide, 9000); return; }
-    const xm = onLeg(L, s.x + TABLE_X - 8), xk = onLeg(L, s.x + TABLE_X + 108);
-    await $(C.drop(m, L, Math.min(L.x0, L.x1), 1));
+    const left = Math.min(L.x0, L.x1), edge = s.x + tableX(s.w);
+    const xk = onLeg(L, edge - 42), xm = onLeg(L, Math.max(edge - 10, xk + 30));
+    await $(C.drop(m, L, left, 1));
     await $(C.walk(m, L, xm));
     C.pose(m, STAND, 1);
-    await $(C.drop(k, L, Math.max(L.x0, L.x1), -1));
+    await $(C.drop(k, L, left, 1));
     await $(C.walk(k, L, xk));
-    C.pose(k, 0, -1);
-    await $(C.wait(1200));
-    const bun = wearFrame(m.el, S.bun, 14, 14, "bun", 0);
+    C.pose(k, STAND, 1);
+    await $(C.wait(700));
+    const bun = wearFrame(m.el, S.bun, 15, 16, "bun", 0);
+    await $(C.wait(1000));
+    C.pose(m, STAND, -1);
     await $(C.wait(900));
-    await $(C.walk(m, L, onLeg(L, xk - 22)));
-    C.pose(m, STAND, 1);
-    await $(C.wait(600));
     bun.remove();
-    wearFrame(k.el, S.bun, -4, 8, "bun", 0);
+    wearFrame(k.el, S.bun, 11, 14, "bun", 0);
     bob(run, k, [0, -4, 0, -4, 0], 800);
     await $(C.wait(2600));
-    await Promise.all([C.walk(m, L, Math.min(L.x0, L.x1)).then((ok) => ok && C.exit(m, -1)), C.walk(k, L, Math.max(L.x0, L.x1)).then((ok) => ok && C.exit(k, 1))]);
+    await Promise.all([C.walk(k, L, left).then((ok) => ok && C.exit(k, -1)), C.wait(700).then((ok) => ok && C.walk(m, L, left)).then((ok) => ok && C.exit(m, -1))]);
   });
   await run.sleep(1500);
 }
@@ -620,7 +651,6 @@ async function srpskaNovaGodina(run, ctx) {
   run.sn = run.sn || {};
   run.snSide = -(run.snSide || -1); // alternate the side arrivals come from
   const p = plan(ctx);
-  if (p.scene !== "midnight") run.sn.embraced = false;
   if (!(await run.settle(1500))) return;
   await PLAY[p.scene](run, ctx, p);
 }
@@ -640,8 +670,8 @@ defineSeason({
   selftest: {
     part: "lead",
     weather: { condition: "clear-night", phase: "night" },
-    actor: { name: "a neighbour", select: '[data-sf-actor="neighbour"]' },
+    actor: { name: "neighbour", select: '[data-sf-actor="neighbour"]' },
     decor: { name: "the square", id: "square", min: 1 },
   },
-  internals: { ART, SN_PAL, SCENES, PEOPLE, LOOK, HUGS, STAGE, TRAY, BUN, RANGE, HEARTH, ROOM, TABLE, STAND, PW, PH, plan, skyOf, crowdLayout },
+  internals: { ART, SN_PAL, SCENES, PEOPLE, LOOK, HUGS, STAGE, TRAY, BUN, KIDS, HOME_KID, HEARTH, STAND, SQUARE, KNOT, plan, skyOf, crowdLayout },
 });
