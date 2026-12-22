@@ -60,7 +60,7 @@ describe("weather", () => {
     for (const part of ["lead", "day", "after"]) for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const [phase, rising] of CELLS) {
       const p = I.plan(ctx(part, { family, condition, band, phase, rising }));
       assert.equal(typeof p.scene, "string");
-      assert.equal(p.hood, ["rain", "storm", "exceptional"].includes(family));
+      assert.equal(p.hood, p.scene !== "carving" && ["rain", "storm", "exceptional"].includes(family));
       assert.equal(p.snow, family === "snow");
     }
   });
@@ -73,16 +73,52 @@ describe("weather", () => {
     assert.equal(fog.search, clear.search + 1);
     assert.ok(fog.glow.size > clear.glow.size && fog.glow.op < clear.glow.op);
   });
+  test("indoors nobody hurries, slips or wears a hood, whatever the weather", () => {
+    for (const [family, condition] of Object.entries(FAMILIES)) for (const band of BANDS) for (const phase of ["dawn", "morning", "afternoon"]) {
+      const p = I.plan(ctx("lead", { family, condition, band, phase }));
+      assert.deepEqual([p.hurry, p.slip, p.hood], [false, false, false], `${family} ${band}`);
+    }
+    assert.equal(I.plan(ctx("lead", { family: "storm" })).hurry, true, "outside at the window");
+  });
+  test("a slip on ice outside when it is freezing and dry, never in snow or milder", () => {
+    assert.equal(I.plan(ctx("day", { band: "freezing" })).slip, true);
+    assert.equal(I.plan(ctx("day", { band: "freezing", family: "snow", condition: "snowy" })).slip, false);
+    assert.equal(I.plan(ctx("day", { band: "cold" })).slip, false);
+  });
+});
+
+describe("places", () => {
+  test("whatever the room, two or three children, the donkey and the neighbour each stand on a place of their own", () => {
+    const seen = new Set();
+    for (let room = 0; room <= 700; room++) {
+      const at = I.placesOf(room);
+      if (!at) { seen.add("none"); continue; }
+      const xs = [at.donkey, ...at.kids, ...(at.neighbour ? [at.neighbour] : [])].sort((a, b) => a - b);
+      assert.ok(at.kids.length >= 2 && xs.every((x) => x <= room), `${room}: ${xs}`);
+      assert.ok(xs.every((x, i) => !i || x - xs[i - 1] >= 40), `${room}: ${xs}`);
+      assert.equal(at.kids[0] - at.donkey, I.LEAD, "the first child is the lead rope's length from the donkey");
+      seen.add(`${at.kids.length}${at.neighbour ? "+neighbour" : ""}`);
+    }
+    assert.deepEqual([...seen], ["none", "2", "2+neighbour", "3+neighbour"]);
+  });
+  test("a street is the card and its neighbours in the same row, small gaps only", () => {
+    const c = (el, l, r, top) => ({ el, l, r, top });
+    const cards = [c("a", 16, 162, 251), c("b", 170, 316, 251), c("c", 332, 478, 252), c("far", 520, 640, 251), c("low", 170, 316, 349)];
+    const s = I.streetOf(cards, "b");
+    assert.deepEqual([s.l, s.r, s.y, s.cards.map((k) => k.el).sort().join()], [28, 466, 251, "a,b,c"]);
+    assert.deepEqual([I.streetOf(cards, "low").l, I.streetOf(cards, "low").r], [182, 304]);
+    assert.equal(I.streetOf(cards, "none"), null);
+  });
 });
 
 describe("the art", () => {
   const A = I.ART, size = (n) => [A[n].frames[0][0].length, A[n].frames[0].length, A[n].frames.length];
   test("sizes; strips on the ringed grid of their figure", () => {
-    assert.deepEqual(size("lantern"), [14, 14, 8]);
-    assert.deepEqual(size("donkey"), [30, 22, 7]);
-    assert.deepEqual(size("bun"), [7, 5, 1]);
-    assert.deepEqual(size("dune"), [48, 22, 6]);
+    assert.deepEqual(size("donkey"), [30, 25, 9]);
+    assert.deepEqual(size("bun"), [5, 3, 1]);
+    assert.deepEqual(size("dune"), [44, 25, 2]);
     for (const n of [0, 1, 2]) {
+      assert.deepEqual(size(`lantern${n}`), [14, 14, 8]);
       for (const [body, strip] of [[`kid${n}`, `hood${n}`], [`free${n}`, `freeHood${n}`], [`kid${n}`, "kidSnow"], [`free${n}`, "freeSnow"]]) {
         const [w, h, f] = size(body);
         assert.deepEqual(size(strip), [w + 2, h + 2, f], strip);
@@ -97,18 +133,40 @@ describe("the art", () => {
     }
   });
   test("the lantern is a beet: leaves on top, a root below, lit cuts, a different cut each", () => {
-    for (const f of A.lantern.frames) {
+    for (const f of A.lantern0.frames) {
       assert.match(f[0], /e/);
       assert.match(f[13], /l/);
       assert.ok(f.join("").includes("F"));
       assert.ok(f.join("").includes("M") && f.join("").includes("H"));
     }
-    assert.equal(new Set(A.lantern.frames.map((f) => f.join(""))).size, 8);
+    assert.equal(new Set(A.lantern0.frames.map((f) => f.join(""))).size, 8);
   });
   test("the donkey is grey with two long ears and nothing on its back", () => {
     for (const f of A.donkey.frames) assert.doesNotMatch(f.join(""), /[rubyv]/);
-    const top = A.donkey.frames[0][0].replace(/\./g, "");
-    assert.equal(top, "kk", "the two ear tips are its highest point");
+    const stand = A.donkey.frames[I.DK.stand], tip = stand.findIndex((r) => /[^.]/.test(r));
+    assert.equal(stand[tip].replace(/\./g, ""), "kk", "the two ear tips are its highest point");
+    const ear = stand[tip].indexOf("k");
+    assert.ok([1, 2, 3, 4, 5].every((y) => stand[tip + y][ear] === "D"), "ears at least six px long");
+  });
+  test("lying low the donkey is hidden by the dune; with its head up only the ears show over it", () => {
+    const top = (f) => f.length - f.findIndex((r) => /[^.]/.test(r)); // px above the ground
+    const dune = A.dune.frames[0], crest = dune.length - dune.findIndex((r) => r[22] === "T");
+    assert.ok(top(A.donkey.frames[I.DK.low]) < crest);
+    const over = top(A.donkey.frames[I.DK.peek]) - crest;
+    assert.ok(over >= 4 && over <= 7, `${over}`);
+  });
+  test("the arm round the lantern in wind is a sleeve of the child's coat with a hand at its end", () => {
+    for (const f of I.HELD.slice(I.KINDS.length)) {
+      assert.ok((f.join("").match(/Q/g) || []).length >= 15, "the sleeve");
+      assert.match(f[7], /s\.?$/, "the hand on the far side");
+    }
+    for (const f of I.HELD.slice(0, I.KINDS.length)) assert.doesNotMatch(f.join(""), /Q/);
+  });
+  test("carving, the knife's tip reaches the last column of the child's frame, where the beet stands", () => {
+    for (const f of [...I.KF.carve, ...I.KF.hollow]) assert.ok(I.FREE[f].some((r) => r[15] === "w"), `frame ${f}`);
+  });
+  test("the bun is smaller than a child's head", () => {
+    assert.ok(I.BUN[0].length < 6 && I.BUN.length <= 3);
   });
   test("no saint, rider, paper lantern, horse, goose or flame among the sprites", () => {
     for (const n of Object.keys(A)) assert.doesNotMatch(n, /saint|martin|bishop|soldier|cloak|rider|horse|goose|paper|fire|candle|flag/i);
