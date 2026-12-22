@@ -135,11 +135,16 @@ const KIDS = { k0: sheet((f) => child(f, { A: "a", J: "y", L: "u", s: "x" })), k
 // King Vaval on a pole between two Touloulous in black and white: a patched
 // rag doll with a small crown and no face. 0–3 walk, 6 stand. low: held
 // lower (a storm).
+// Each bearer's arm on the pole is its own line: the copied figure loses the
+// arm on that side (the back one's front arm, the front one's rear arm) and
+// the bag.
+const BAG = [[13, 14], [14, 14], [13, 15], [14, 15]];
+const FRONT_ARM = [[12, 9], [12, 10], [13, 11], [13, 12], [13, 13], ...BAG], REAR_ARM = [[5, 9], [5, 10], [4, 11], [4, 12], [4, 13], ...BAG];
 function vaval(f, low) {
   const g = grid(46, 34), a = lady(DRESS.bw, f < 4 ? f : 6), dy = low ? 4 : 0;
-  const put = (rows, x, y) => rows.forEach((r, j) => [...r].forEach((ch, i) => ch !== "." && px(g, x + i, y + j, ch)));
-  put(a, 0, 10);
-  put(a, 28, 10);
+  const put = (rows, x, y, skip = []) => rows.forEach((r, j) => [...r].forEach((ch, i) => ch !== "." && !skip.some(([sx, sy]) => sx === i && sy === j) && px(g, x + i, y + j, ch)));
+  put(a, 0, 10, FRONT_ARM);
+  put(a, 28, 10, REAR_ARM);
   for (let y = 9 + dy; y <= 25; y++) hl(g, 22, 23, y, "b");
   for (const [x0, x1] of [[13, 21], [31, 24]]) { line(g, x0, 19, x1, 23, "Q"); line(g, x0, 20, x1, 24, "Q"); px(g, x1, 23, "n"); px(g, x1, 24, "n"); } // gloved hands on the pole
   const doll = ["..G.G.G..", "..GGGGG..", "..CCCCC..", "..CCCCC..", "..CCCCC..", "...CCC...", "..RRyTT..", ".RRRyTTT.", "R.RyyRT.T", "C.eeeuu.C", "..eeeuu..", "..e...u..", "..a...a.."];
@@ -149,7 +154,7 @@ function vaval(f, low) {
 const VAVAL = sheet((f) => vaval(f, false), 8), VAVAL_LOW = sheet((f) => vaval(f, true), 8);
 
 // Things: a lamp on a post, a short pennant post (by the wind), a dance-floor
-// strip, the cake table (0 whole, 1 a slice out), a slice, the paper crown, a
+// strip, the cake table (0 whole, 1 a slice out), a slice, a
 // dress on a stand (0 plain, 1 a ribbon on, 2 turned), a curtain, a cart.
 const LAMP = [["..kkk..", ".kyyyk.", ".kyyyk.", "..kkk..", "...k...", "...k...", "...k...", "...k...", "...k...", "...k...", "...k...", "...k...", "...k...", "...k...", "..kkk.."]];
 function pennants(wind, cols) {
@@ -164,7 +169,6 @@ const FLOOR = [Array.from({ length: 3 }, (_, y) => (y === 0 ? "l".repeat(60) : y
 function table(cut) {
   const g = grid(26, 14);
   hl(g, 8, 17, 2, "G"); hl(g, 6, 19, 3, "y"); hl(g, 5, 20, 4, "l"); hl(g, 5, 20, 5, "l"); hl(g, 5, 20, 6, "b");
-  px(g, 9, 2, "r"); px(g, 13, 2, "e"); px(g, 16, 2, "r");
   if (cut) { for (let y = 2; y <= 6; y++) hl(g, 17, 20, y, "."); for (let y = 3; y <= 6; y++) px(g, 16, y, "C"); }
   hl(g, 0, 25, 7, "n"); hl(g, 0, 25, 8, "n"); hl(g, 1, 24, 9, "C");
   for (let y = 10; y <= 13; y++) { px(g, 3, y, "a"); px(g, 22, y, "a"); }
@@ -172,9 +176,8 @@ function table(cut) {
 }
 const TABLE = [table(false), table(true)];
 const SLICE = [["ylll.", "lllll", "nnnnn"]];
-const CROWN = [["G.G.G", "GGGGG"]];
 function dressStand(f) {
-  const g = grid(20, 26), a = lady({ H: ".", D: "P", T: "n", G: ".", V: "." }, f === 2 ? 1 : 6);
+  const g = grid(20, 26), a = lady({ H: ".", D: "P", T: "n", G: ".", V: ".", L: "." }, f === 2 ? 1 : 6);
   for (let y = 9; y <= 22; y++) [...a[y]].forEach((ch, x) => ch !== "." && ch !== "M" && ch !== "G" && px(g, x + 1, y - 2, ch));
   hl(g, 9, 10, 5, "b"); hl(g, 9, 10, 6, "b"); for (let y = 21; y <= 24; y++) hl(g, 9, 10, y, "b"); hl(g, 5, 14, 25, "a");
   if (f >= 1) { hl(g, 7, 12, 11, "G"); px(g, 8, 12, "G"); px(g, 11, 12, "G"); px(g, 7, 13, "G"); px(g, 12, 13, "G"); }
@@ -209,9 +212,10 @@ const ART = {
   jefarin: A(JE), vaval: A(VAVAL), vavalLow: A(VAVAL_LOW), cart: A(CART),
   k0: A(KIDS.k0), k1: A(KIDS.k1),
   lamp: A(LAMP), pennMix: A(PENNANTS.mix), pennRed: A(PENNANTS.red), pennBw: A(PENNANTS.bw), floor: A(FLOOR, { ring: false }),
-  table: A(TABLE), slice: A(SLICE), crown: A(CROWN), dress: A(DRESS_F), curtain: A(CURTAIN), note: A(NOTE, { ring: false }),
+  table: A(TABLE), slice: A(SLICE), dress: A(DRESS_F), curtain: A(CURTAIN), note: A(NOTE, { ring: false }),
   ladySnow: strip(snowTop(LADY.pink, { rel: true })), jeSnow: strip(snowTop(JE, { rel: true })), manSnow: strip(snowTop(MAN_PLAIN, { rel: true })),
-  kidSnow: strip(snowTop(KIDS.k0, { rel: true })), vavalSnow: strip(snowTop(VAVAL, { rel: true })),
+  // Vaval: snow on the doll and on both bearers' hoods (their tops at row 10)
+  kidSnow: strip(snowTop(KIDS.k0, { rel: true })), vavalSnow: strip(snowTop(VAVAL, { maxRow: 12 })), vavalLowSnow: strip(snowTop(VAVAL_LOW, { maxRow: 12 })),
   manShades: strip(shadesOn(MAN_PLAIN, eyes([5]))),
 };
 for (const [who, wears] of Object.entries(MEN)) SKINS.forEach((s, i) => {
@@ -239,12 +243,13 @@ function rowOf(ctx) {
 }
 const dressOf = (row, scene) => (scene === "redblack" || scene === "redball" ? "red" : scene === "vaval" ? "bw" : "pink");
 // → { row, cell, scene, opener, now, stage (what stands on the card), indoor,
-// dress, wind }. st: what the date has seen ({ n: scenes played to the end,
+// dress, wind }. st: what the date has seen ({ turns: scenes of a cell that
+// takes turns played to the end (Sunday afternoon's own count),
 // cake: a slice cut, ribbon: the ribbon on }).
 function plan(ctx, st) {
   st = st || {};
   const row = rowOf(ctx), c = cell(ctx), v = SCENES[row][c], list = Array.isArray(v);
-  const opener = list ? v[0] : null, scene = list ? v[1] : v, now = list && !((st.n | 0) % 2) ? opener : scene;
+  const opener = list ? v[0] : null, scene = list ? v[1] : v, now = list && !((st.turns | 0) % 2) ? opener : scene;
   return { row, cell: c, scene, opener, now, stage: list ? "jefarin" : scene, indoor: INDOOR.has(now), dress: dressOf(row, now), wind: windOf(ctx) };
 }
 const sceneOf = (ctx, st) => plan(ctx, st).now;
@@ -259,7 +264,7 @@ function layout(P, st) {
   switch (P.stage) {
     case "ball": case "redball": return { W: 176, props: [{ sp: "floor", lx: 116, floor: true }], res: [drum, { key: "horn", sp: "horn1", lx: 46, d: 1 }, { key: "man", sp: P.stage === "redball" ? "manRed2" : "man0", lx: 76, d: 1 }] };
     case "cake": return { W: 132, props: [{ sp: "table", lx: 36, f: st.cake ? 1 : 0 }], res: [{ key: "host", sp: "host1", lx: 82, d: -1 }] };
-    case "dress": return { W: 112, props: [{ sp: "curtain", lx: 16 }, { sp: "dress", lx: 40, f: st.ribbon ? 1 : 0, key: "dress" }], res: [{ key: "seam", sp: "seam2", lx: 88, d: -1 }] };
+    case "dress": return { W: 112, props: [{ sp: "curtain", lx: 16 }, { sp: "dress", lx: 40, f: st.ribbon ? 1 : 0, key: "dress" }], res: [{ key: "seam", sp: "seam2", lx: 76, d: -1 }] };
     case "arrive": case "home": return { W: 80, props: [lamp(62)], res: [{ ...drum, lx: 24 }] };
     case "jefarin": return { W: 132, props: [], res: [{ key: "kid0", sp: "k0", lx: 22, d: 1, kid: true }, { key: "je", sp: "jefarin", lx: 66, d: 1, je: true }] };
     case "parade": return { W: 72, props: [penn(56, "pennMix")], res: [drum] };
@@ -281,7 +286,7 @@ function drawStage(box, S, ctx) {
   let html = "";
   for (const p of L.props) {
     const sp = S[p.sp], f = p.wind ? d.wind : p.key === "dress" ? d.dressF : p.f || 0;
-    if (p.lamp && lampsLit(ctx)) html += steadyGlowHtml(36, (flip ? W - p.lx : p.lx), STAGE_H - sp.h + 8, { opacity: 0.55, attrs: "data-lamp-glow" });
+    if (p.lamp && lampsLit(ctx)) html += steadyGlowHtml(LAMP_GLOW, (flip ? W - p.lx : p.lx), STAGE_H - sp.h + 8, { opacity: 0.8, attrs: "data-lamp-glow" });
     html += frameHtml(sp, f, x(p.lx, sp.w), STAGE_H - (p.floor ? 4 : sp.h), { flip, attrs: `data-prop="${p.sp}"` });
   }
   const wet = look.acc === "umbrella", rest = (r) => (r.je && wet ? ACT : STAND);
@@ -371,7 +376,7 @@ async function onStage(X, script, o = {}) {
     return await castPass(run, { legs: leg ? [leg] : null, stand: STAND, speed: X.speed, cycle: X.cycle }, async (C) => {
       const at = { ...P0, L, C, leg, d }, things = {};
       if (!at.box) for (const p of L.props) {
-        const lit = p.lamp && lampsLit(X.ctx), t = C.actor(S[p.sp], p.sp, { dress: (el) => { if (lit) el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(36, S[p.sp].w / 2, 8, { opacity: 0.55, attrs: "data-lamp-glow" })); } });
+        const lit = p.lamp && lampsLit(X.ctx), t = C.actor(S[p.sp], p.sp, { dress: (el) => { if (lit) el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(LAMP_GLOW, S[p.sp].w / 2, 8, { opacity: 0.8, attrs: "data-lamp-glow" })); } });
         C.place(t, at.sx(p.lx), at.y, 1);
         C.pose(t, p.wind ? X.P.wind : p.key === "dress" ? (X.st.ribbon ? 1 : 0) : p.f || 0, 1);
         things[p.sp] = t;
@@ -383,7 +388,7 @@ async function onStage(X, script, o = {}) {
         DECOR.redraw(d);
       };
       at.take = (key, look, f = STAND) => {
-        const r = L.res.find((q) => q.key === key), a = figure(X, C, r.sp, { name: nameOf(r), look: look || (X.P.indoor ? X.inLook : X.look) });
+        const r = L.res.find((q) => q.key === key), a = figure(X, C, r.sp, { name: nameOf(r), look: look || (X.P.indoor ? X.inLook : X.look), glow: 0 });
         C.place(a, at.sx(r.lx), at.y, r.d * at.M);
         C.pose(a, f, r.d * at.M);
         if (at.box) { taken.push(key); d.data.away[key] = true; DECOR.redraw(d); }
@@ -412,11 +417,15 @@ const speeds = (look, v) => { const k = look.hurry ? LOOKS.HURRY : 1; return { s
 const UMB = { lady: [14, -6], jefarin: [10, -16], kid: [2, -20], adult: [-14, -14] };
 const umbOf = (kind) => (kind.startsWith("drum") || kind.startsWith("horn") || kind.startsWith("vaval") || kind === "cart" ? null
   : kind.startsWith("lady") ? UMB.lady : kind === "jefarin" ? UMB.jefarin : kind === "k0" || kind === "k1" ? UMB.kid : UMB.adult);
-// One actor in the weather's look. kind: a sprite name; o.name, o.look.
+// One actor in the weather's look. kind: a sprite name; o.name, o.look,
+// o.glow (its size; 0: none). A figure who comes and goes glows less than the
+// lamp (LAMP_GLOW); one of the stage's figures never glows, taken as an actor
+// or standing in the decoration.
+const FIGURE_GLOW = 30, LAMP_GLOW = 48;
 function figure(X, C, kind, o = {}) {
   const { run, S } = X, sp = S[kind], look = o.look || X.look, covered = kind.startsWith("lady") || kind === "jefarin" || kind.startsWith("vaval");
   const kid = kind === "k0" || kind === "k1", cart = kind === "cart";
-  const snow = kind.startsWith("lady") ? "ladySnow" : kind === "jefarin" ? "jeSnow" : kind.startsWith("vaval") ? "vavalSnow" : kid ? "kidSnow" : "manSnow";
+  const snow = kind.startsWith("lady") ? "ladySnow" : kind === "jefarin" ? "jeSnow" : kind === "vavalLow" ? "vavalLowSnow" : kind === "vaval" ? "vavalSnow" : kid ? "kidSnow" : "manSnow";
   return C.actor(sp, o.name || kind, {
     ...(cart ? { cycle: CART_CYCLE / (look.hurry ? LOOKS.HURRY : 1) } : {}),
     dress: (el) => {
@@ -424,7 +433,7 @@ function figure(X, C, kind, o = {}) {
       LOOKS.dress(run, el, look, {
         umbrella: umbOf(kind),
         strips: { snow: S[snow], shades: covered || kid ? null : S.manShades },
-        glow: 60, mouth: covered || kid ? null : [4, 10],
+        glow: o.glow === undefined ? FIGURE_GLOW : o.glow, mouth: covered || kid ? null : [4, 10],
       });
     },
   });
@@ -483,20 +492,27 @@ async function cakeScene(X) {
     C.place(g, sx(116), y, -M);
     C.pose(g, STAND, -M);
     await $(C.move(g.el, [{ ...C.at(g, g.x, y), opacity: 0 }, { ...C.at(g, g.x, y), opacity: 1 }], 700));
-    await $(C.hold([[host, [ACT, STAND]]], 1500, 350));
+    await $(C.hold([[host, [ACT, STAND]]], 1500, 350)); // he cuts, facing the table
     at.frame("table", 1);
     diaryMark(D, "cake"); // the slice is cut where it can be seen
-    const slice = wearFrame(g.el, S.slice, 20, 22, "slice");
+    // he turns to the guest with the slice in his hand; the guest takes it
+    C.pose(host, ACT, M);
+    const held = wearFrame(host.el, S.slice, 20, 22, "slice");
+    await $(C.wait(900));
     C.pose(g, ACT, -M);
+    await $(C.wait(400));
+    held.remove();
+    const slice = wearFrame(g.el, S.slice, 20, 22, "slice");
+    C.pose(host, STAND, M);
     await $(C.wait(1200));
-    const crown = wearFrame(g.el, S.crown, 8, -4, "crown"); // the charm found: the crown
+    // the charm found: a gold sparkle and a little hop
     puff(run, g.x, y - 50, { n: 5, spread: 14, colour: TL_PAL.G, ms: 900 });
     bob(run, g, [0, -5, 0], 450);
-    await $(C.hold([[host, [ACT, STAND]]], 1800, 300));
-    await $(C.wait(800));
+    await $(C.wait(2600));
     await $(C.move(g.el, [{ ...C.at(g, g.x, y), opacity: 1 }, { ...C.at(g, g.x, y), opacity: 0 }], 700));
     slice.remove();
-    crown.remove();
+    C.pose(host, STAND, -M); // back to the table
+    await $(C.wait(600));
   });
 }
 
@@ -590,7 +606,7 @@ async function jefarinScene(X) {
     C.pose(k1, STAND, -M);
     await $(C.move(k1.el, [{ ...C.at(k1, k1.x, y), opacity: 0 }, { ...C.at(k1, k1.x, y), opacity: 1 }], 600));
     for (let i = 0; i < 5; i++) {
-      C.pose(je, i % 2 && !wet ? STAND : ACT, M);
+      C.pose(je, i % 2 && !wet ? STAND : ACT, i % 2 ? M : -M); // he turns to the child who hops
       C.pose(k0, i % 2 ? STAND : ACT, M);
       C.pose(k1, i % 2 ? ACT : STAND, -M);
       bob(X.run, i % 2 ? k1 : k0, [0, -10, 0], 600);
@@ -602,6 +618,7 @@ async function jefarinScene(X) {
     await $(C.wait(1500));
     C.pose(je, ACT, M);
     await $(C.wait(1200));
+    C.pose(je, wet ? ACT : STAND, M); // as he stands on the card
     await $(C.move(k1.el, [{ ...C.at(k1, k1.x, y), opacity: 1 }, { ...C.at(k1, k1.x, y), opacity: 0 }], 600));
   });
 }
@@ -633,8 +650,29 @@ async function walkScene(X) {
   const cards = walkCards(run, d).filter((c) => c.room >= 70);
   let legs = routeVia(run, { side, room: 70, max: 3, cards });
   if (!legs && cards.length === 1 && d && firstBox(d) && cards[0].width >= 220) legs = [cardLeg(cards[0], side, 26)];
-  const kinds = walkersOf(P, ctx, phone);
+  // The float only rolls: on the cards it goes along one leg alone (the
+  // first, else the longest; none shorter than 90 px), fading in at its
+  // start and out at its end, never dropping in or hopping; along the bottom
+  // edge it leads the group, which crosses the screen without a hop.
+  let kinds = walkersOf(P, ctx, phone);
+  const len = (L) => Math.abs(L.x1 - L.x0), ROLL_MIN = 90;
+  const float = legs && kinds.some((q) => q.kind === "cart") ? (len(legs[0]) >= ROLL_MIN ? legs[0] : legs.reduce((a, b) => (len(b) > len(a) ? b : a))) : null;
+  if (legs) kinds = kinds.filter((q) => q.kind !== "cart");
+  const roll = float && len(float) >= ROLL_MIN ? float : null;
   return castPass(run, { legs, side, stand: STAND, ...speeds(X.look, P.now === "vaval" ? 34 : 46) }, async (C) => {
+    let rolling = null;
+    if (roll) {
+      const cart = figure(X, C, "cart", { name: "float" }), dir = legDir(roll), y = roll.y;
+      C.place(cart, roll.x0, y, dir);
+      C.pose(cart, STAND, dir);
+      rolling = (async () => {
+        if (!(await C.move(cart.el, [{ ...C.at(cart, roll.x0, y), opacity: 0 }, { ...C.at(cart, roll.x0, y), opacity: 1 }], 600))) return false;
+        if (!(await C.walk(cart, roll, roll.x1))) return false;
+        return C.move(cart.el, [{ ...C.at(cart, cart.x, y), opacity: 1 }, { ...C.at(cart, cart.x, y), opacity: 0 }], 600);
+      })();
+      // the group drops in once the float is a gap ahead
+      if (!(await C.wait(600 + (56 / speeds(X.look, 46).speed) * 1000))) return;
+    }
     const M = kinds.map((k) => ({ a: figure(X, C, k.kind, { name: k.name }) }));
     const k = legs ? Math.min(1, legs.length - 1) : 0, L = legs ? legs[k] : edgeLeg(side);
     const stops = [{ leg: k, x: legs ? onLeg(L, (L.x0 + L.x1) / 2 + legDir(L) * 30) : innerWidth / 2, action: async () => {
@@ -646,6 +684,7 @@ async function walkScene(X) {
     } }];
     if (kinds.some((q) => q.name === "horn")) (async () => { while (!C.done && !C.halted && !run.dead) { notes(X, M.filter((m, i) => kinds[i].name === "horn").map((m) => m.a)); if (!(await run.sleep(900))) return; } })();
     await groupPass(C, legs, M, { side, stops, stand: STAND, formation: "trail", gap: 56, wait: 20000 });
+    if (rolling) await rolling;
   });
 }
 
@@ -657,7 +696,7 @@ async function play(run, ctx) {
   const X = { run, S, ctx, P, D, W, st: D.st, side: W.pass++ % 2 ? -1 : 1, phone: innerWidth < 600, look, inLook: LOOKS.of(ctx, { indoor: true }), ...speeds(look, 40) };
   if (!(await run.settle(1500))) return;
   const ok = await PLAY[P.now](X);
-  if (ok !== false && !run.halted) diaryMark(D, "n", (D.st.n | 0) + 1); // seen to the end
+  if (ok !== false && !run.halted && P.opener) diaryMark(D, "turns", (D.st.turns | 0) + 1); // a turn seen to the end
   await run.sleep(1200 + Math.random() * 800);
 }
 

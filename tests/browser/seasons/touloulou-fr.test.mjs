@@ -52,9 +52,10 @@ describe("touloulou-fr", () => {
     await frame(p, "table", 1);
   }, { mode: "window", cfg: cfg("lead", "sunny", "morning", { rising: true }), query: { tiles: "0", stack: "0" }, timeout: 90000 });
 
-  h.test("Friday morning: the cake, a slice cut and the charm found", async (p) => {
+  h.test("Friday morning: the cake, a slice cut and handed from the host to the guest", async (p) => {
     await seen(p, actor("guest"));
-    await until(p, (s) => !!document.querySelector(`${s} [data-look="crown"]`), actor("guest"), 30000);
+    await until(p, (s) => !!document.querySelector(`${s} [data-look="slice"]`), actor("host"), 30000);
+    await until(p, (s) => !!document.querySelector(`${s} [data-look="slice"]`), actor("guest"), 30000);
     await until(p, () => T.decor("tl-stage").some((b) => /translateX\(-\d/.test(b.querySelector('[data-prop="table"] img').style.transform)), null, 15000);
   }, { mode: "window", cfg: cfg("lead", "sunny", "morning", { rising: true }), timeout: 90000 });
 

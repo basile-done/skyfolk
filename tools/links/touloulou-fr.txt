@@ -7,7 +7,7 @@ Saturday, dawn: a Touloulou walks home | touloulou-fr:lead:1,sunny,dawn,rising,2
 Saturday, night, phone: the ball on one column | touloulou-fr:lead:1,clear-night,night,rising:0,26
 Sunday, afternoon: the parade of Touloulous, Jé farin standing | touloulou-fr:day,sunny,afternoon,28
 Sunday, afternoon, rain: umbrellas on the parade and on Jé farin | touloulou-fr:day,rainy,afternoon,24
-Sunday, dusk: the parade by lamplight | touloulou-fr:day,partlycloudy,dusk,24
+Sunday, dusk: the parade at dusk | touloulou-fr:day,partlycloudy,dusk,24
 Sunday, afternoon, storm: a hurried parade | touloulou-fr:day,lightning-rainy,afternoon,24
 Monday, afternoon: the drum and the horn | touloulou-fr:day:1,cloudy,afternoon,24
 Tuesday, morning: Touloulous in red and black | touloulou-fr:day:2,sunny,morning,26

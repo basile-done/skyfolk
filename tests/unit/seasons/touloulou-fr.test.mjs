@@ -48,12 +48,13 @@ describe("the story", () => {
     ]);
   });
   test("Sunday afternoon: the parade and Jé farin in turn, by the scenes seen; one stage for both", () => {
-    assert.deepEqual([0, 1, 2, 3].map((n) => I.sceneOf(ctx(), { n })), ["parade", "jefarin", "parade", "jefarin"]);
+    assert.deepEqual([0, 1, 2, 3].map((turns) => I.sceneOf(ctx(), { turns })), ["parade", "jefarin", "parade", "jefarin"]);
+    assert.equal(I.sceneOf(ctx(), { n: 5 }), "parade", "the morning's scenes do not count");
     assert.equal(I.plan(ctx(), { n: 0 }).stage, "jefarin");
   });
   test("children stand and play on Sunday afternoon only, never in the small hours", () => {
-    for (const r of ROWS) for (const [phase, rising] of CELLS) for (const n of [0, 1]) {
-      const c = ctx({ ...r, phase, rising }), p = I.plan(c, { n });
+    for (const r of ROWS) for (const [phase, rising] of CELLS) for (const turns of [0, 1]) {
+      const c = ctx({ ...r, phase, rising }), p = I.plan(c, { turns });
       const kids = I.layout(p, {}).res.some((q) => q.kid) || p.now === "jefarin";
       assert.equal(kids, r.dayIndex === 0 && !r.part && phase === "afternoon", `${p.row} ${phase}`);
     }
@@ -87,10 +88,14 @@ describe("the figures", () => {
     const skin = new Set(["s", "x", "z"]);
     // the strips a covered figure can wear (snow; no shades on a covered face) and the shared umbrella
     for (const k of ["lady_pink", "lady_red", "lady_bw", "jefarin"]) assert.ok(I.umbOf(k), `${k} carries the umbrella in the rain`);
-    const all = [...COVERED, "ladySnow", "jeSnow", "vavalSnow"].map((k) => [k, I.ART[k] && I.ART[k].frames]).concat([["UMBRELLA", [T.UMBRELLA]]]);
+    const all = [...COVERED, "ladySnow", "jeSnow", "vavalSnow", "vavalLowSnow"].map((k) => [k, I.ART[k] && I.ART[k].frames]).concat([["UMBRELLA", [T.UMBRELLA]]]);
     for (const [k, frames] of all) {
       assert.ok(frames, k);
-      for (const c of keys(frames)) assert.ok(!skin.has(c), `${k}: ${c}`);
+      for (const c of keys(frames)) {
+        assert.ok(!skin.has(c), `${k}: ${c}`);
+        // by colour too: no other key painted in a skin tone
+        if (c !== ".") assert.ok(![...skin].some((s) => I.TL_PAL[s].toLowerCase() === String(I.TL_PAL[c]).toLowerCase()), `${k}: ${c} is a skin colour`);
+      }
     }
     assert.ok(keys(I.ART.man0.frames).has("s"), "the check sees skin where there is some");
   });
