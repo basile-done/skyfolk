@@ -1,0 +1,14 @@
+Small hours: a crate carried to the bare stall, one watching, the pole bare, a lamp | dia-di-rincon-nl:day,clear-night,night,rising,24
+Dawn: people and a drummer gather by the bare pole; jug and cups on the stall, the stage waiting | dia-di-rincon-nl:day,sunny,dawn,rising,24
+Morning: the pennant goes up, clapping, drum, scraper and conch | dia-di-rincon-nl:day,sunny,morning,27,warm
+Morning, phone (shoot at 390) | dia-di-rincon-nl:day,sunny,morning,27,warm
+Afternoon: the Simadan lines, forward and back | dia-di-rincon-nl:day,partlycloudy,afternoon,29,warm
+Afternoon, phone (shoot at 390) | dia-di-rincon-nl:day,sunny,afternoon,29,warm
+Dusk: the Simadan under the lamps | dia-di-rincon-nl:day,partlycloudy,dusk,26
+Evening: players on the stage, pairs dancing, a child, a buyer, lamps | dia-di-rincon-nl:day,clear-night,night,rising:0,25
+Morning, rain: pennant hanging, umbrellas over the onlookers | dia-di-rincon-nl:day,rainy,morning,24
+Afternoon, windy: pennant streaming, sorghum swaying | dia-di-rincon-nl:day,windy,afternoon,27
+Morning, snow: snow on heads, awning | dia-di-rincon-nl:day,snowy,morning,freezing,-2
+Afternoon, hot: sweat | dia-di-rincon-nl:day,sunny,afternoon,hot,35
+Morning, fog: lamps lit | dia-di-rincon-nl:day,fog,morning,20
+Morning, storm: quicker, pennant straight out | dia-di-rincon-nl:day,lightning-rainy,morning,24
