@@ -1,0 +1,11 @@
+Morning: villagers look over the row of decorated horses | strao-nl:day,sunny,morning,6
+Morning, phone: the row and the jurors | strao-nl:day,partlycloudy,morning,5
+Morning, rain: umbrellas over the villagers, ribbons hang | strao-nl:day,rainy,morning,6
+Noon hour: the riders in the surf, the horn | strao-nl:day,sunny,afternoon,noon,6
+Noon hour, windy: ribbons stream | strao-nl:day,windy,afternoon,noon,7
+Noon hour, storm: more foam, the same water | strao-nl:day,lightning-rainy,afternoon,noon,6
+Noon hour, snow: snow on caps and backs | strao-nl:day,snowy,afternoon,noon,-3
+Noon hour, freezing: breath | strao-nl:day,clear-night,afternoon,noon,-6
+Afternoon: the surf first, then home behind the band | strao-nl:day,cloudy,afternoon,8
+Afternoon, fog: the horn's arcs, then the ride home | strao-nl:day,fog,afternoon,3
+Afternoon, hot: shades | strao-nl:day,sunny,afternoon,31
