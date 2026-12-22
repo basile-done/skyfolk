@@ -1,0 +1,14 @@
+30 June, small hours: paper links at home | keti-koti-nl:lead,clear-night,night,rising,8
+30 June, morning: the garland is fastened up | keti-koti-nl:lead,sunny,morning,10
+30 June, afternoon, rain: the pot cooks, rain at the window | keti-koti-nl:lead,rainy,afternoon,11
+30 June, evening: the covered pot and the lamp | keti-koti-nl:lead,clear-night,night,rising:0,8
+1 July, small hours: the head cloth by the lamp | keti-koti-nl:day,clear-night,night,rising,8
+1 July, dawn: waiting with the wreath | keti-koti-nl:day,sunny,dawn,10
+1 July, morning: the wreath is laid | keti-koti-nl:day,sunny,morning,16
+1 July, afternoon: the walk with white parasols | keti-koti-nl:day,sunny,afternoon,18
+1 July, afternoon, hot: the walk | keti-koti-nl:day,sunny,afternoon,hot,31
+1 July, dusk: the meal by lamplight | keti-koti-nl:day,sunny,dusk,14
+1 July, evening: supper | keti-koti-nl:day,clear-night,night,rising:0,12
+1 July, rain: umbrellas and parasols at the plinth | keti-koti-nl:day,rainy,morning,9
+1 July, snow: the wreath | keti-koti-nl:day,snowy,morning,-3
+1 July, windy dusk | keti-koti-nl:day,windy,dusk,12
