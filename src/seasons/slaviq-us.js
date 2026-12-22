@@ -5,8 +5,9 @@
 // drop in beside a house, walk on to the room of the next one, sing there
 // while the star keeps turning, are offered food by the woman of the house
 // and leave again. In the morning the star rests against the porch and the
-// woman of the house sweeps the step and lays the table. In the small hours
-// and at dawn the star rests and she is alone with the covered table.
+// woman of the house sweeps (beside the porch where it has a card of its
+// own, else in the room) and lays the table. In the small hours and at dawn
+// the star rests and she is alone with the covered table.
 // The star has eight points in coloured tinsel and a plain cream
 // middle; it turns in even steps and never changes brightness.
 // Where they stand: the porch and the room on two cards, or both on one
@@ -14,7 +15,8 @@
 // The table is at the far end of the room from where the line comes in.
 // Weather: umbrellas outdoors in rain and storm (the bearer's hands are
 // full), snow on heads and roof, breath in the freezing band, a hurried
-// walk in a storm, the tinsel tails follow the wind.
+// walk in a storm, the tinsel tails follow the wind. In the room nobody
+// wears anything for the weather.
 
 // ---- art
 const SQ_PAL = {
@@ -50,13 +52,16 @@ function starRows(f, n = STAR_N) {
   }).join(""));
 }
 const STAR = Array.from({ length: STAR_FRAMES }, (_, f) => starRows(f));
-// Tinsel tails under the star: 0 hanging, 1 stirring, 2 streaming, 3 flat out.
-const TAILS = [
-  [".....", "..R.Y", "..R.Y", "..R.Y", "..R.Y", "....."],
-  [".....", "..RY.", ".R.Y.", ".RY..", "R.Y..", "....."],
-  [".....", "RRYY.", "R.Y..", "..RY.", ".....", "....."],
-  ["RYRY.", "YRY..", ".....", ".....", ".....", "....."],
-];
+// Tinsel tails hung from the star's lower rim, one strand in each colour
+// (12 × 9, the star's middle over column 8): 0 hanging, 1 stirring, 2
+// streaming, 3 flat out, blown back the more the wind blows.
+const TAILS = [0, 0.3, 0.8, 1.6].map((slope) => {
+  const g = Array.from({ length: 9 }, () => Array(12).fill("."));
+  [5, 7, 9, 11].forEach((x0, i) => {
+    for (let y = 0; y < 9; y++) { const x = x0 - Math.round(slope * y); if (x >= 0) g[y][x] = TINSEL[i]; }
+  });
+  return g.map((r) => r.join(""));
+});
 
 // ---- the figures, facing right. Frames: 0–3 walking, 4 jumping, 5
 // standing, 6 singing (mouth open), 7 holding a treat or reaching.
@@ -225,15 +230,34 @@ function choosePlace(run) {
   if (one) return { mode: "one", room: one.el, porch: one.el, dir: flip, size: sizeFor(Math.min(SIZES.full, one.width - PORCH_W - 14)) };
   return { mode: "edge", dir: flip, size: sizeFor(innerWidth - PORCH_W - 12) || "small" };
 }
-// The porch and the room as decorations; each made once, then set anew.
+// Frame f of sp in holder, a box of frame layers. With from (the frame shown
+// before) the new frame fades in over the old one and the old one then fades
+// away, so a lamp lit or the star taken from the porch never changes in a
+// cut; done() once the old one is gone.
+function swapIn(run, holder, sp, f, flip, from, done) {
+  const html = (k) => frameHtml(sp, k, 0, 0, { flip, attrs: `data-sq-f="${k}"` });
+  if (from == null || from === f) { holder.innerHTML = html(f); return; }
+  holder.innerHTML = html(from) + html(f);
+  const [old, now] = holder.children;
+  run.fx(now, [{ opacity: 0 }, { opacity: 1 }], { duration: 800, easing: "ease-out", fill: "both" });
+  run.fx(old, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, delay: 800, fill: "both" }).finished.then(() => { old.remove(); if (done) done(); }, () => {});
+}
+// The porch and the room as decorations; each made once, then set anew
+// (from: the frame it showed, while the change fades in).
 function decorate(run, st, id, key, el, o) {
   if (!propLive(st[key])) {
     st[key] = run.decorate({
-      id, zone: o.zone, w: o.w, h: o.h, inset: 3, sink: 2, pick: onCardEl(el), data: { f: o.f, flip: o.flip },
-      draw: (box) => { box.el.innerHTML = frameHtml(o.sp, box.data.f, 0, 0, { flip: box.data.flip }); },
+      id, zone: o.zone, w: o.w, h: o.h, inset: 3, sink: 2, pick: onCardEl(el), data: { f: o.f, flip: o.flip, from: null }, ...(o.follow ? { follow: o.follow } : {}),
+      draw: (box) => {
+        const D = box.data, from = D.from;
+        swapIn(run, box.el, o.sp, D.f, D.flip, box.first ? null : from, () => { if (D.from === from) D.from = null; });
+      },
       grow: fadeIn, leave: fadeOut,
     });
-  } else propSet(run, st[key], { f: o.f, flip: o.flip }, false);
+  } else {
+    const D = st[key].data;
+    if (D.f !== o.f || D.flip !== o.flip) propSet(run, st[key], { f: o.f, flip: o.flip, from: D.f !== o.f && D.flip === o.flip ? D.f : null }, false);
+  }
   return st[key];
 }
 // The two boxes stand apart (on one card they may not find room).
@@ -242,8 +266,12 @@ const apart = (a, b) => a.x + a.w + 4 <= b.x || b.x + b.w + 4 <= a.x || Math.abs
 // (then the sequence plays on the bottom edge).
 function onCards(run, st, S, P, pf, rf) {
   const roomSp = S[`room${P.size[0].toUpperCase()}${P.size.slice(1)}`];
-  decorate(run, st, "slaviq-porch", "porchD", P.porch, { zone: (P.mode === "one") === (P.dir > 0) ? "top-right" : "top-left", w: PORCH_W, h: PORCH_H, sp: S.porch, f: pf, flip: false });
-  decorate(run, st, "slaviq-room", "roomD", P.room, { zone: P.mode === "one" ? (P.dir > 0 ? "top-right" : "top-left") : "centre-top", w: SIZES[P.size], h: ROOM_H, sp: roomSp, f: rf, flip: P.dir < 0 });
+  // on one card the room leads and the porch keeps beside it, past the
+  // table's end (it may take the other side where that fits better)
+  const one = P.mode === "one", porch = () => decorate(run, st, "slaviq-porch", "porchD", P.porch, { zone: one === (P.dir > 0) ? "top-right" : "top-left", w: PORCH_W, h: PORCH_H, sp: S.porch, f: pf, flip: false, follow: one ? st.roomD : null });
+  if (!one) porch();
+  decorate(run, st, "slaviq-room", "roomD", P.room, { zone: one ? (P.dir > 0 ? "top-left" : "top-right") : "centre-top", w: SIZES[P.size], h: ROOM_H, sp: roomSp, f: rf, flip: P.dir < 0 });
+  if (one) porch();
   const pb = firstBox(st.porchD), rb = firstBox(st.roomD), cards = DECOR.forPass(run.owner);
   const pc = cards.find((c) => c.el === P.porch), rc = cards.find((c) => c.el === P.room);
   if (!pb || !rb || !pc || !rc || !apart(pb, rb)) return null;
@@ -265,6 +293,25 @@ function onCards(run, st, S, P, pf, rf) {
   }
   return { at, entry, porchLeg, porchSpot, tied: true };
 }
+// A picture of the bottom edge: a box at (x, y) holding its frame layers,
+// fading in as it is made; set anew with a fade (edgeSet), faded away and
+// removed (edgeAway).
+function edgePiece(run, sp, f, x, y, name) {
+  const el = document.createElement("div");
+  el.dataset.sq = name; el.dataset.sqF = String(f);
+  el.style.cssText = `position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;width:${sp.w}px;height:${sp.h}px`;
+  swapIn(run, el, sp, f, false, null);
+  run.stage.appendChild(el);
+  run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: "ease-out", fill: "both" });
+  return el;
+}
+function edgeSet(run, el, sp, f) {
+  const from = +el.dataset.sqF;
+  if (from === f) return;
+  el.dataset.sqF = String(f);
+  swapIn(run, el, sp, f, false, from);
+}
+const edgeAway = (el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 // The same along the bottom of the screen: the porch beyond the table's end,
 // the table standing on the edge, the line in from the other side.
 function onEdge(run, st, S, P, pf, table) {
@@ -272,14 +319,15 @@ function onEdge(run, st, S, P, pf, table) {
   const px = d > 0 ? innerWidth - PORCH_W - 4 : 4, x0 = d > 0 ? Math.max(0, px - W - 4) : px + PORCH_W + 4;
   const key = `${innerWidth},${innerHeight},${d}`;
   if (st.edgeKey !== key) {
-    st.edge?.forEach((el) => el.remove());
+    // made faded in; after a resize the old ones fade away as the new come
+    st.edge?.forEach(edgeAway);
     const t = SLOTS[P.size].table, tx = d > 0 ? x0 + t : x0 + W - t - S.table.w;
-    st.edge = [frameEl(S.porch, pf, px, innerHeight - PORCH_H, { attrs: 'data-sq="porch"' }), frameEl(S.table, table, tx, innerHeight - S.table.h, { attrs: 'data-sq="table"' })];
-    st.edge.forEach((el) => run.stage.appendChild(el));
+    st.edge = [edgePiece(run, S.porch, pf, px, innerHeight - PORCH_H, "porch"), edgePiece(run, S.table, table, tx, innerHeight - S.table.h, "table")];
+    if (!st.edgeEnd) { st.edgeEnd = true; run.atEnd(() => Promise.all((st.edge || []).map(edgeAway))); }
     st.edgeKey = key;
   }
-  setFrame(st.edge[0], S.porch, pf);
-  setFrame(st.edge[1], S.table, table);
+  edgeSet(run, st.edge[0], S.porch, pf);
+  edgeSet(run, st.edge[1], S.table, table);
   const at = (kind) => ({ c: null, x: x0 + slotX(P.size, kind, d), y });
   const porchSpot = { c: null, x: at("host").x, y, toPorch: d, none: true }; // she keeps her place by the table
   return { at, entry: { c: null, x: d > 0 ? -40 : innerWidth + 40, y }, porchLeg: null, porchSpot, tied: false };
@@ -299,7 +347,9 @@ function makeFigure(run, C, S, ctx, kind, look, speed) {
   LOOKS.dress(run, a.el, look, { umbrella: D.umbrella, strips: { snow: S[D.snow] }, mouth: D.mouth });
   a.strips = a.el.querySelectorAll("img.st");
   if (kind === "bearer") {
-    const tails = wearFrame(a.el, S.tails, 32, 40, "tails", tailOf(ctx));
+    // behind the star, from its lower rim (the star's middle is at 40, 20;
+    // its body reaches 10 px down from there)
+    const tails = wearFrame(a.el, S.tails, 23, 26, "tails", tailOf(ctx));
     const star = wearFrame(a.el, S.star, 21, 1, "star", 0);
     run.loop(star.querySelector("img"), S.star.w, 400 * STAR_FRAMES, STAR_FRAMES);
     if (look.glow) a.el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(58, 42, 22, { opacity: 0.6, attrs: 'data-look="halo"' }));
@@ -320,8 +370,11 @@ function note(run, S, a) {
 
 // ---- the visit: the whole story of the afternoon and after, once
 async function starring(run, C, S, ctx, P, G) {
-  const out = LOOKS.of(ctx), d = P.dir, speed = out.hurry ? 70 * LOOKS.HURRY * 1.2 : 84;
-  const host = makeFigure(run, C, S, ctx, "host", G.tied ? LOOKS.of(ctx, { indoor: true }) : out, speed);
+  // with no porch card the line drops straight into the room: indoors from
+  // the first frame, as the woman of the house always is in the room
+  const inside = LOOKS.of(ctx, { indoor: true }), out = G.tied && !G.porchLeg ? inside : LOOKS.of(ctx);
+  const d = P.dir, speed = out.hurry ? 70 * LOOKS.HURRY * 1.2 : 84;
+  const host = makeFigure(run, C, S, ctx, "host", G.tied ? inside : out, speed);
   await $(fadeUpAt(C, host, G.at("host"), -d));
   if (G.tied) LOOKS.inside(host.el);
   const line = lineOf(P.size).map((kind) => ({ kind, a: makeFigure(run, C, S, ctx, kind, out, speed) }));
@@ -361,24 +414,31 @@ async function starring(run, C, S, ctx, P, G) {
   }
   await $(C.wait(1200));
   C.pose(host, 5, -d);
-  // on to the next house: the last in goes first
+  // on to the next house: the last in goes first, the sweet put away as
+  // each turns to go
   for (const m of [...line].reverse()) {
-    const { a } = m;
+    const { a } = m, treat = a.el.querySelector('[data-look="treat"]');
+    if (treat) run.fx(treat, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
     LOOKS.inside(a.el, false);
     const gone = G.tied ? C.exit(a, -d) : C.walk(a, null, G.entry.x, speed * 1.4);
     if (m.kind === "bearer") await $(gone);
     else await $(C.wait(G.tied ? 500 : 650));
   }
+  // and the woman of the house goes back to her own work, faded out
+  await $(C.move(host.el, [{ ...C.at(host, host.x, host.y), opacity: 1 }, { ...C.at(host, host.x, host.y), opacity: 0 }], 600));
 }
 
 // ---- the quiet hours
 async function rest(run, C, S, ctx, P, G, scene) {
-  const d = P.dir, p = G.porchSpot;
-  const host = makeFigure(run, C, S, ctx, "host", LOOKS.of(ctx), 60);
+  const d = P.dir, p = G.porchSpot, early = scene === "porch" || (scene === "rest" && ctx.phase === "dawn");
+  // outdoors only beside the porch (two cards) or on the bottom edge; where
+  // her first place is in the room she is indoors from the first frame
+  const outside = early && !p.none, look = G.tied && !outside ? LOOKS.of(ctx, { indoor: true }) : LOOKS.of(ctx);
+  const host = makeFigure(run, C, S, ctx, "host", look, 60);
   const home = G.at("host");
   const stepIn = () => { if (G.tied) LOOKS.inside(host.el); };
-  if (scene === "porch" || (scene === "rest" && ctx.phase === "dawn")) {
-    // out beside the porch first
+  if (early) {
+    // out beside the porch first (where there is one)
     const spot = p.none ? home : p;
     await $(fadeUpAt(C, host, spot, p.toPorch, 5));
     if (scene === "porch") {
@@ -395,16 +455,21 @@ async function rest(run, C, S, ctx, P, G, scene) {
     await $(fadeUpAt(C, host, home, d, 5));
     stepIn();
   }
-  // at the table: the cloth straightened, or a plate set down
-  for (let k = 0; k < 3; k++) {
+  // at the table: the cloth straightened, or a plate set down, with a look
+  // back across the room between; a long beat, so that she is seldom away
+  for (let k = 0; k < 9; k++) {
+    if (k % 3 === 2) {
+      C.pose(host, 5, -d);
+      await $(C.wait(1500));
+      C.pose(host, 5, d);
+      await $(C.wait(600));
+      continue;
+    }
     C.pose(host, 7, d);
     await $(C.wait(1100));
     C.pose(host, 5, d);
     await $(C.wait(700));
   }
-  C.pose(host, 5, -d);
-  await $(C.wait(1500));
-  C.pose(host, 5, d);
   await $(C.wait(1200));
   await $(C.move(host.el, [{ ...C.at(host, host.x, host.y), opacity: 1 }, { ...C.at(host, host.x, host.y), opacity: 0 }], 600));
 }
@@ -418,7 +483,7 @@ async function play(run, ctx) {
   const lamp = lampsLit(ctx), pf = porchFrame(scene !== "starring", lamp, ctx.family === "snow"), table = tableOf(scene);
   let G = P.mode === "edge" ? null : onCards(run, st, S, P, pf, roomFrame(table, lamp));
   if (!G) {
-    for (const k of ["porchD", "roomD"]) { if (propLive(st[k])) DECOR.remove(st[k]); st[k] = null; }
+    for (const k of ["porchD", "roomD"]) { if (propLive(st[k])) DECOR.remove(st[k], true); st[k] = null; }
     if (P.mode !== "edge") P = st.place = { mode: "edge", dir: P.dir, size: sizeFor(innerWidth - PORCH_W - 12) || "small" };
     G = onEdge(run, st, S, P, pf, table);
   }

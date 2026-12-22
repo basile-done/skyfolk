@@ -1,7 +1,7 @@
 // Slaviq on the mock dashboard: the visit (the line beside the porch, the
 // room with the singing and the food), the porch in the morning, the covered
-// table in the quiet hours, rain, the bottom edge without cards, a phone and
-// the real dates. Scrolling, dialogs and teardown: the conformance suites.
+// table in the quiet hours, rain, one usable card (morning and visit), the
+// bottom edge without cards, a phone and the real dates. Scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -21,7 +21,8 @@ const install = (p) => p.evaluate(() => {
   window.__shownLook = (name, look) => __look(name, look).filter((e) => getComputedStyle(e).visibility !== "hidden").length;
   window.__body = (name) => __seen(name).map((a) => __frame(a.querySelector("img.st")))[0];
   window.__box = (id) => T.decor(id)[0];
-  window.__pic = (id) => __frame(__box(id).querySelector("img"));
+  // the frame shown: the top layer (a change fades in over the old one)
+  window.__pic = (id) => __frame([...__box(id).querySelectorAll("img")].at(-1));
   window.__line = ["bearer", "woman", "kid", "man"];
   window.__inRoom = () => [...__line, "host"].every((n) => __seen(n).length && __seen(n)[0].hasAttribute("data-sf-indoor"));
   // the pairs of figures whose boxes meet
@@ -30,6 +31,15 @@ const install = (p) => p.evaluate(() => {
     return f.flatMap((a, i) => f.slice(i + 1).filter((b) => a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && Math.abs(a.r.bottom - b.r.bottom) < 20).map((b) => `${a.n}/${b.n}`));
   };
 });
+
+// One usable card: two full-width tiles, the second narrowed below what the
+// porch needs, then the windows started afresh on the new layout.
+const ONE = { tiles: "2", cols: "1", sections: "1", stack: "0", gap: "90" };
+const oneCard = async (p) => {
+  await p.evaluate(() => { sfTest.SHOW.stop(); mock.tiles[1].style.width = "120px"; });
+  await until(p, () => sfTest.DECOR.state === "shown" && sfTest.DECOR.cards.length === 2 && sfTest.DECOR.cards[1].width < 200, null, 20000);
+  await p.evaluate(() => sfTest.SHOW.arm(0));
+};
 
 describe("Slaviq", () => {
   h.test("the visit: the star turns, the line comes into the room, sings, is fed and leaves", async (p) => {
@@ -97,6 +107,40 @@ describe("Slaviq", () => {
     assert.deepEqual(await p.evaluate(() => __meet()), []);
     assert.equal(await p.evaluate(() => T.decor("slaviq-porch").length), 0);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon" }), query: { tiles: "0", stack: "0" }, timeout: 100000 });
+
+  h.test("one usable card: porch and room apart on it, the line and the woman of the house in the room, indoors", async (p) => {
+    await install(p);
+    await oneCard(p);
+    await until(p, () => __box("slaviq-porch") && __box("slaviq-room") && __seen("host").length, null, 30000);
+    assert.equal(await p.evaluate(() => {
+      const a = __rect(__box("slaviq-porch")), b = __rect(__box("slaviq-room"));
+      return a.right + 2 <= b.left || b.right + 2 <= a.left;
+    }), true, "the porch and the room apart");
+    assert.equal(await p.evaluate(() => __shownLook("host", "snow")), 0, "no snow on her in the room");
+    await until(p, () => __seen("bearer").length, null, 30000);
+    assert.equal(await p.evaluate(() => __shownLook("bearer", "snow")), 0, "the line drops into the room indoors");
+    await until(p, () => __inRoom(), null, 40000);
+    assert.equal(await p.evaluate(() => {
+      const r = __rect(__box("slaviq-room"));
+      return [...__line, "host"].every((n) => { const q = __rect(__seen(n)[0]); return q.left >= r.left - 1 && q.right <= r.right + 1; });
+    }), true, "all inside the room's box");
+    assert.equal(await p.evaluate(() => {
+      const r = __rect(__box("slaviq-porch"));
+      return [...__line, "host"].some((n) => __seen(n).some((a) => { const q = __rect(a); return q.right > r.left && q.left < r.right; }));
+    }), false, "nobody on the porch");
+    assert.deepEqual(await p.evaluate(() => __meet()), []);
+    assert.deepEqual(await p.evaluate(() => [...__line, "host"].map((n) => __shownLook(n, "snow"))), [0, 0, 0, 0, 0], "nothing for the weather in the room");
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "afternoon", temperature: -12 }), query: ONE, timeout: 100000 });
+
+  h.test("one usable card, the morning: she sweeps in the room with nothing on for the snow", async (p) => {
+    await install(p);
+    await oneCard(p);
+    await until(p, () => __seen("host").length, null, 30000);
+    assert.equal(await p.evaluate(() => __shownLook("host", "snow")), 0);
+    await until(p, () => [6, 8].includes(__body("host")), null, 20000);
+    assert.equal(await p.evaluate(() => __shownLook("host", "snow")), 0);
+    assert.equal(await p.evaluate(() => { const r = __rect(__box("slaviq-room")), q = __rect(__seen("host")[0]); return q.left >= r.left - 1 && q.right <= r.right + 1; }), true, "in the room");
+  }, { mode: "window", cfg: cfg({ condition: "snowy", phase: "morning", temperature: -9 }), query: ONE, timeout: 90000 });
 
   h.test("on its real dates, 9 January 2027 plays", async (p) => {
     await until(p, () => sfTest.SHOW.run && sfTest.SHOW.run.ctx().season === "slaviq-us", null, 20000);
