@@ -1,13 +1,14 @@
 // Flama del Canigó: its dates (two days before 23 June, 23 and 24 June), a
-// scene for every part and phase, the weather's choices, and the art: the
-// ring never over the fire, no red, the path on the mountain.
+// scene for every part and phase, the weather's choices, the way up the path
+// and the relay's hand-overs, and the art: clear ground between the ring and
+// the fire, no red, the path on the mountain, one bearer from gate to top.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card, only } from "../env.mjs";
 
 const ID = "flamme-du-canigou-fr";
 const S = T.season(ID), I = S.internals;
-const { ART, FC_PAL, PATH, FIRE_Y, FIRES, topAt, plan } = I;
+const { ART, FC_PAL, PATH, HEAD, PEOPLE, FIRE_X, FIRE_Y, FIRE_FOOT, FIRES, HAND, topAt, plan, pathFrames, handOvers } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const base = { family: "clear", band: "mild", condition: "sunny", rising: null, temperature: 20 };
 const PHASES = ["night", "dawn", "morning", "afternoon", "dusk", "night"];
@@ -57,6 +58,34 @@ describe(`${ID}: the story`, () => {
   });
 });
 
+describe(`${ID}: the way of the flame`, () => {
+  const at = (k) => /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(k.transform).slice(1).map(Number);
+  const spot = ([x, y]) => [(x + 1) * 2, (y + HEAD + 1) * 2];
+  test("a small figure walks the whole path, point by point, up and down", () => {
+    const top = PATH.length - 1;
+    for (const [from, to] of [[0, top], [top, 0], [4, 0]]) {
+      const kf = pathFrames(from, to);
+      assert.deepEqual(at(kf[0]), spot(PATH[from]));
+      assert.deepEqual(at(kf[kf.length - 1]), spot(PATH[to]));
+      for (let i = Math.min(from, to); i <= Math.max(from, to); i++) assert.ok(kf.some((k) => String(at(k)) === String(spot(PATH[i]))), `passes point ${i}`);
+      assert.ok(kf.every((k, i) => !i || k.offset >= kf[i - 1].offset), "in order");
+      assert.deepEqual([kf[0].offset, kf[kf.length - 1].offset], [0, 1]);
+    }
+    assert.deepEqual(at(pathFrames(top, top)[0]), spot(PATH[top]), "standing at the summit");
+  });
+  test("every hand-over is further from the mountain than the one before, with room for who waits", () => {
+    for (let run = 60; run <= 600; run += 10) for (const next of [0, 90, 200, 340]) {
+      const spots = handOvers(run, next);
+      assert.ok(spots.length >= 1);
+      assert.equal(spots.length, next || run >= 130 ? 2 : 1, `${run}, ${next}`);
+      spots.forEach(([leg, px], i) => {
+        assert.ok(px >= 0 && px + HAND <= (leg ? next : run), `${run}, ${next}: hand-over ${i} on its card`);
+        if (i && spots[i - 1][0] === leg) assert.ok(px > spots[i - 1][1] + HAND, `${run}, ${next}: further on`);
+      });
+    }
+  });
+});
+
 describe(`${ID}: the art`, () => {
   const rows = (name) => ART[name].frames;
   test("every frame is rectangular and every colour is in the palette", () => {
@@ -68,16 +97,53 @@ describe(`${ID}: the art`, () => {
       }
     }
   });
-  test("no red anywhere, so no red and yellow stripes", () => {
-    for (const [name, a] of Object.entries(ART)) assert.ok(!a.frames.some((f) => f.some((r) => /[rd]/.test(r))), name);
-  });
-  test("no dancer and no hand is ever over the fire", () => {
-    for (const key of ["ring", "ringSnow"]) {
-      const top = FIRE_Y - 14, left = (rows(key)[0][0].length - rows("fire")[0][0].length) / 2;
-      for (const dancers of rows(key)) for (const fire of FIRES) fire.forEach((r, y) => [...r].forEach((ch, x) => {
-        if (ch !== ".") assert.equal(dancers[y + top][x + left], ".", `${key} at ${x},${y}`);
-      }));
+  test("no red in any colour drawn, so no red and yellow stripes", () => {
+    const hsv = (hex) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), v = Math.max(r, g, b), c = v - Math.min(r, g, b);
+      const h = !c ? 0 : v === r ? ((g - b) / c) * 60 : v === g ? 120 + ((b - r) / c) * 60 : 240 + ((r - g) / c) * 60;
+      return [(h + 360) % 360, v ? c / v : 0, v / 255];
+    };
+    // (brick is a dull brown-red of hue 13 and up; the outline and the darks are below the brightness)
+    const red = (hex) => { const [h, s, v] = hsv(hex); return (h <= 11 || h >= 345) && s > 0.45 && v > 0.35; };
+    assert.ok(red("#d63a33") && red("#8e2320") && red("#c8102e"), "the test knows red");
+    for (const [name, a] of Object.entries(ART)) {
+      const pal = { ...FC_PAL, ...a.pal };
+      for (const ch of new Set(a.frames.flat().join(""))) if (ch !== ".") assert.ok(!red(pal[ch]), `${name}: ${ch} ${pal[ch]}`);
     }
+    for (const c of Object.values(PEOPLE)) for (const k of ["H", "J", "P"]) assert.ok(!red(c[k]));
+  });
+  test("clear ground all round the fire: five art pixels at least between it and every dancer and hand, in every frame", () => {
+    const cells = (rows, dx = 0, dy = 0) => rows.flatMap((r, y) => [...r].flatMap((ch, x) => (ch === "." ? [] : [[x + dx, y + dy]])));
+    const fires = FIRES.slice(0, 5).map((f) => cells(f, FIRE_X, FIRE_Y - FIRE_FOOT));
+    for (const key of ["ring", "ringSnow"]) for (const [k, f] of rows(key).entries()) for (const fire of fires) {
+      let near = Infinity;
+      for (const [x, y] of cells(f)) for (const [a, b] of fire) near = Math.min(near, Math.max(Math.abs(x - a), Math.abs(y - b)));
+      assert.ok(near - 1 - 2 >= 5, `${key} ${k}: ${near - 3} clear pixels between the outlines`);
+    }
+  });
+  test("the green lies under the whole ring, the fire in its middle", () => {
+    const g = rows("green")[0];
+    for (const f of rows("ring")) assert.equal(f.length, g.length);
+    assert.ok(/^[^.]+$/.test(g[FIRE_Y].slice(FIRE_X, FIRE_X + 14)));
+  });
+  test("one bearer from the gate to the window to the top: the same clothes and hair", () => {
+    for (const k of ["runA", "runB"]) for (const part of ["Window", "Top"]) {
+      const a = ART[k + part], body = ART[`${k}Hold`];
+      assert.deepEqual([a.pal.J, a.pal.H], [body.pal.J, body.pal.H], k + part);
+    }
+    const hair = (n) => rows(n)[0].join("").split("H").length;
+    assert.ok(hair("runBWindow") > hair("runAWindow") && hair("runBTop") > hair("runATop"), "long hair stays long");
+  });
+  test("the heap grows by a step with every bundle", () => {
+    const n = rows("heap").map((f) => f.join("").replace(/\./g, "").length);
+    assert.equal(n.length, 4);
+    assert.ok(n.every((v, i) => !i || v > n[i - 1]), n.join());
+  });
+  test("the mist keeps to the mountain's outline, in no straight bars", () => {
+    rows("mist")[0].forEach((r, y) => {
+      [...r].forEach((ch, x) => { if (ch !== ".") assert.ok(y - HEAD >= topAt(x) - 1, `${x},${y}`); });
+      assert.ok(!/[^.]{24}/.test(r), `row ${y}`);
+    });
   });
   test("the fire's states: laid without flame, flames, a smaller wet fire, embers", () => {
     const lit = (f) => f.join("").replace(/[^EF]/g, "").length;
@@ -91,7 +157,7 @@ describe(`${ID}: the art`, () => {
     assert.ok(PATH.every((p, i) => !i || p[1] < PATH[i - 1][1]), "always up");
   });
   test("the lantern holds a flame, and the bundles carry ribbons of mixed plain colours", () => {
-    assert.ok(rows("lantern")[0].join("").includes("F"));
+    for (const n of ["lantern", "mini", "runAWindow", "runBWindow", "runBTop"]) assert.ok(rows(n)[0].join("").includes("F"), n);
     const ribbons = rows("bundle").map((f) => [...new Set(f.join(""))].find((c) => "unteqp".includes(c)));
     assert.ok(new Set(ribbons).size >= 4);
   });
