@@ -1,0 +1,39 @@
+{
+  "id": "epiphany-us",
+  "summary": "On Epiphany, 6 January, also called Theophany, the Greek Orthodox community of Tarpon Springs, Florida, blesses the waters; the feast marks the baptism of Jesus. A white dove is released, a wooden cross is thrown into Spring Bayou, and dozens of teenage boys dive for it. The finder is said to be blessed for a year. The community was founded by sponge divers from Greece.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "6 January: Epiphany",
+      "phases": {
+        "small": "night",
+        "dawn": "daybreak",
+        "morning": "boats",
+        "afternoon": ["dive", "docks", "dove"],
+        "dusk": "lamps",
+        "night": "lamps"
+      },
+      "noon": "dove"
+    }
+  ],
+  "scenes": {
+    "boats": "Two white and blue sponge boats lie at a dock and someone walks along the planks. Tarpon Springs' Greek Orthodox community was founded by sponge divers from Greece; this morning picture of their boats is the show's own.",
+    "dove": "A young woman on the dock, drawn in a plain dark robe, lifts her hands and a white dove flies up over the water. In Tarpon Springs a young woman releases a white dove before the dive; one source says it stands for the Holy Spirit. The show plays this in the hour after solar noon and in turns later in the afternoon.",
+    "dive": "Boys in shirts and shorts wait in small rowing boats. A plain cross falls through the air, they dive together, and one comes up holding it high above his head. In Tarpon Springs boys of 16 to 18 dive into Spring Bayou for a wooden cross, and whoever brings it up is said to be blessed for a year. The show does not draw the throwing.",
+    "docks": "People sit at a table with food on the dock while one plays a small stringed instrument. One source says that after the blessings the day goes on at the Sponge Docks with food and music. The people and the instrument are the show's own.",
+    "lamps": "Lamps burn on the dock between two sponge boats, and two people stand by the water. A quiet scene of the show's own for the end of the day, not a custom.",
+    "night": "One sponge boat, one lamp and someone sitting on the dock above the dark water. A quiet scene of the show's own for the small hours, not a custom.",
+    "daybreak": "A sponge boat and a small rowing boat rest by the dock while someone stands looking out. A quiet scene of the show's own for dawn, not a custom."
+  },
+  "weather": {
+    "rain": "In rain whoever is at leisure on the dock holds an umbrella.",
+    "storm": "In a storm the water rolls fast, the boats rock hard, and whoever is at leisure on the dock holds an umbrella.",
+    "snow": "In snow the boats are capped with white, and so are the dock and the people resting on it.",
+    "fog": "In fog the water turns pale grey, and any lamps on the dock are lit.",
+    "freezing": "In freezing weather breath shows from people on the dock."
+  },
+  "sources": [
+    { "publisher": "WUSF", "title": "Teen, 18, emerges with the cross at Tarpon Springs' Epiphany celebration", "url": "https://www.wusf.org/arts-culture/2026-01-06/teen-18-emerges-with-the-cross-at-tarpon-springs-epiphany-celebration" },
+    { "publisher": "Wikipedia", "title": "Epiphany (holiday)", "url": "https://en.wikipedia.org/wiki/Epiphany_(holiday)" }
+  ]
+}

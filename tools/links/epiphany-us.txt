@@ -1,0 +1,11 @@
+6 Jan, small hours: one boat, a lamp, someone sitting | epiphany-us:day,clear-night,night,rising,cool,8
+6 Jan, dawn: the dock at daybreak | epiphany-us:day,partlycloudy,dawn,cool,9
+6 Jan, morning: sponge boats at the dock | epiphany-us:day,sunny,morning,mild,16
+6 Jan, after solar noon: the dove rises (then the dive) | epiphany-us:day,sunny,afternoon,noon,mild,18
+6 Jan, afternoon: the dive, the cross held high | epiphany-us:day,sunny,afternoon,mild,18
+6 Jan, rain: the dive in rain | epiphany-us:day,rainy,afternoon,mild,14
+6 Jan, snow: sponge boats in snow | epiphany-us:day,snowy,morning,freezing,-6
+6 Jan, fog: sponge boats in fog | epiphany-us:day,fog,morning,cold,3
+6 Jan, storm: the dive in a storm | epiphany-us:day,lightning-rainy,afternoon,cool,10
+6 Jan, dusk: lamps by the water | epiphany-us:day,cloudy,dusk,mild,14
+6 Jan, evening: lamps by the water | epiphany-us:day,clear-night,night,cool,10
