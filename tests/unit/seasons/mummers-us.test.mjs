@@ -70,6 +70,13 @@ describe("the story", () => {
     assert.equal(I.hits(legs, { x: 340, y: 240, w: 20, h: 20 }), true, "under the jump");
     assert.equal(I.hits(legs, { x: 60, y: 100, w: 96, h: 52 }), true, "under the drop in");
     assert.equal(I.hits(legs, { x: 650, y: 320, w: 96, h: 52 }), true, "under the jump off");
+    assert.equal(I.hits(legs, { x: 1100, y: 320, w: 96, h: 52 }, 80, 1280), true, "under the leap off, on its way to the screen's edge");
+    assert.equal(I.hits([leg(600, 400, 300), leg(300, 100, 300)], { x: 1100, y: 320, w: 96, h: 52 }, 80, 1280), false, "behind a leap off to the left edge");
+  });
+  test("the roof is only as tall as who stands under it: lower without the comic", () => {
+    assert.ok(I.coverH(false) < I.coverH(true));
+    assert.equal(I.ART.awningLow.frames[0].length, 36);
+    assert.equal(I.ART.awning.frames[0].length, 46);
   });
   test("the stop: at least as far along as the last walker needs", () => {
     const legs = [{ x0: 0, x1: 100 }, { x0: 500, x1: 300 }];
@@ -94,6 +101,17 @@ describe("the sprites", () => {
         assert.equal(f[5].slice(5, 11), `${skin}${skin}MM${skin}${skin}`, k);
       }
     }
+  });
+  test("snow on the tall feather piece lies on its coloured rays, where white shows", () => {
+    let n = 0;
+    I.FAN_SNOW.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "n") { n++; assert.ok("mi".includes(I.FAN[y - 1][x - 1]), `${x},${y}`); } }));
+    assert.ok(n >= 10, `${n} flakes`);
+  });
+  test("the comic sweats and breathes from his own face, behind his middle and under the canopies", () => {
+    const f = I.ART.comic.frames[0], w = (f[0].length + 2) * 2, at = ([dx, dy]) => [Math.floor((w / 2 + dx) / 2) - 1, Math.floor(dy / 2) - 1];
+    const [bx, by] = at(I.COMIC_FACE.brow), [mx, my] = at(I.COMIC_FACE.mouth);
+    assert.equal(f[by][bx], "s", "the brow is skin");
+    assert.ok("sM".includes(f[my][mx]), "the mouth is on the face");
   });
   test("the instruments are in the players' frames", () => {
     const has = (k, ch) => I.ART[k].frames.every((f) => f.join("").includes(ch));

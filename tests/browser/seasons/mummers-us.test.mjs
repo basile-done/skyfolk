@@ -1,5 +1,6 @@
 // mummers-us on the mock dashboard: the band and the watchers in the morning;
-// the comic behind the band in the afternoon; nobody on the watchers' place;
+// the comic behind the band in the afternoon; nobody on the watchers' place
+// or over the huge costume; the bottom of the screen without cards;
 // the small hours without a child or the tall feather pieces; under the
 // awning in the rain; wind, snow, the phone. Scrolling, dialogs, keep-clear
 // and teardown: the conformance suites.
@@ -42,10 +43,54 @@ describe("mummers-us", () => {
     assert.equal(over, 0);
   }, { mode: "window", cfg: cfg("sunny", "morning"), timeout: 90000 });
 
-  h.test("afternoon: the comic follows the band; the huge costume stands far off", async (p) => {
+  h.test("afternoon: the comic follows the band; the huge costume stands far off and nobody walks, drops or leaps over it", async (p) => {
     for (const k of [...PLAYERS, "comic"]) await seen(p, actor(k), 30000);
     await until(p, () => T.decor("mm-far").length === 1, null, 15000);
-  }, { mode: "window", cfg: cfg("partlycloudy", "afternoon"), timeout: 90000 });
+    // 40 s: the rest of this sequence and the next ones, from the other side
+    const r = await p.evaluate(async () => {
+      let n = 0, samples = 0;
+      for (let t = 0; t < 40000; t += 100) {
+        const far = T.decor("mm-far")[0];
+        if (far) {
+          const b = far.getBoundingClientRect();
+          samples++;
+          for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) {
+            if (+getComputedStyle(a).opacity < 0.5) continue;
+            const q = a.getBoundingClientRect();
+            if (q.left < b.right - 2 && q.right > b.left + 2 && q.top < b.bottom - 2 && q.bottom > b.top + 2) n++;
+          }
+        }
+        await new Promise((res) => setTimeout(res, 100));
+      }
+      return { n, samples };
+    });
+    assert.ok(r.samples > 300, `the huge costume stood throughout: ${JSON.stringify(r)}`);
+    assert.equal(r.n, 0, `nobody over the huge costume: ${JSON.stringify(r)}`);
+  }, { mode: "window", cfg: cfg("partlycloudy", "afternoon"), timeout: 120000 });
+
+  h.test("no cards: the band walks along the bottom of the screen, one after another", async (p) => {
+    for (const k of PLAYERS) await seen(p, actor(k), 30000);
+    const r = await p.evaluate(async (names) => {
+      const out = { low: true, apart: true };
+      for (let t = 0; t < 6000; t += 200) {
+        const xs = [];
+        for (const k of names) {
+          const a = document.querySelector(`#skyfolk-show [data-sf-actor="${k}"]`);
+          if (!a || +getComputedStyle(a).opacity < 0.5) continue;
+          const q = a.getBoundingClientRect();
+          if (q.right < 0 || q.left > innerWidth) continue;
+          if (Math.abs(q.bottom - innerHeight) > 6) out.low = false;
+          xs.push(q.left);
+        }
+        xs.sort((a, b) => a - b);
+        if (xs.some((x, i) => i && x - xs[i - 1] < 20)) out.apart = false;
+        await new Promise((res) => setTimeout(res, 200));
+      }
+      return out;
+    }, PLAYERS);
+    assert.deepEqual(r, { low: true, apart: true });
+    assert.equal(await p.evaluate(() => T.decor("mm-stand").length), 0, "no card for the watchers");
+  }, { mode: "window", cfg: cfg("sunny", "morning"), query: { tiles: "0", stack: "0" }, timeout: 60000 });
 
   h.test("small hours: a rack with two feather pieces, one watcher and no child; the players without them", async (p) => {
     await stand(p);
