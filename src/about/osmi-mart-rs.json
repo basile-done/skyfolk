@@ -1,6 +1,6 @@
 {
   "id": "osmi-mart-rs",
-  "summary": "On 8 March, International Women's Day (Osmi mart), flowers are given to women: stalls are heaped with bouquets, the streets are full of them, and roses are bought most. The red carnation was long the flower of the day. The day's workplace celebrations come from socialist times. The day stands for women's equal rights.",
+  "summary": "Across Serbia, on 8 March, International Women's Day (Osmi mart), flowers are given to women: stalls are heaped with bouquets, the streets are full of them, and roses are bought most. By one account, the red carnation was long the flower of the day, handed out at workplace celebrations in socialist times. The day stands for women's equal rights.",
   "days": [
     {
       "match": {
@@ -18,7 +18,7 @@
     }
   ],
   "scenes": {
-    "give": "Flowers grow on the cards and open through the day. A woman waits on one card, a different one each time: one in a shawl, one in a coat, one with a book. A child brings her flowers and a drawing, there is one hug and one heart, and she holds a tulip. Flowers are given to women on this day; the child and the drawing are the show's own scene.",
+    "give": "Flowers grow on the cards and open through the day. A woman waits on one card, a different one each time: one in a shawl, one in a coat, one with a book. A child brings her flowers and a drawing, there is one hug and one heart, and she holds a tulip; then, except in heat, the child walks on along the cards with the bouquet. Flowers are given to women on this day; the child and the drawing are the show's own scene.",
     "night": "After dark the flowers on the cards close. A jar of flowers and a drawing wait on a card in a soft glow, and a child tiptoes past. This night scene is the show's own."
   },
   "weather": {
@@ -27,8 +27,8 @@
     "snow": "In snow each flower wears a small cap of snow.",
     "freezing": "In a frost the bouquet is wrapped in paper and the child's breath shows.",
     "hot": "In heat the open flowers droop until the child waters them.",
-    "clear": "On a bright day that is mild or warmer, bees visit the open flowers.",
-    "partly": "On a bright day that is mild or warmer, bees visit the open flowers."
+    "clear": "On a clear day that is not cold, bees visit the open flowers, though not at dawn; in heat the flowers droop until the child waters them.",
+    "partly": "On a bright day that is mild or warmer, bees visit the open flowers, though not at dawn; in wind petals blow across the screen instead, and in heat the flowers droop until the child waters them."
   },
   "sources": [
     {
