@@ -1,0 +1,15 @@
+Morning: the wedding party in file, often over two cards: banner, big drum, bride between horned lads, horse and cart | procka-rs:day,sunny,morning,rising,8
+Morning, windy: the banner streams | procka-rs:day,windy,morning,rising,8
+Morning rain: collars up, the drum under a cloth between beats | procka-rs:day,rainy,morning,rising,6
+Morning snow, hard frost: snow on heads, breath, covered drum | procka-rs:day,snowy,morning,rising,freezing,-4
+Morning heat: a slower file, sweat, no sunglasses on masks | procka-rs:day,sunny,morning,hot,33
+Afternoon: the drum decked at the gate while the party dances round | procka-rs:day,partlycloudy,afternoon,11
+Afternoon rain: the round dance with collars up | procka-rs:day,rainy,afternoon,6
+Dusk: a torch whirled before each house, one after another | procka-rs:day,clear-night,dusk,7
+Dusk snow, hard frost: collars, white heads, breath, the light on snow | procka-rs:day,snowy,dusk,freezing,-3
+Dusk fog: the torches in the fog | procka-rs:day,fog,dusk,5
+Evening: the torches in circles of light, the drummer walks home | procka-rs:day,clear-night,night,rising:0,6
+Evening snow: the light on patches of snow | procka-rs:day,snowy,night,rising:0,freezing,-3
+Small hours: an empty mask hung on a fence, the drum by the door | procka-rs:day,clear-night,night,rising,4
+Dawn: the same still picture, a neighbour passing | procka-rs:day,sunny,dawn,rising,5
+Windy dusk: the flame leans, steady | procka-rs:day,windy,dusk,8
