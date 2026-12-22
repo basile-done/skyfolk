@@ -1,0 +1,14 @@
+Small hours: the hostess sets the glass jug by the well, the table bare | vodeni-ponedeljak-rs:day,clear-night,night,rising,8
+Dawn: the white cloth is spread and the gifts are laid | vodeni-ponedeljak-rs:day,sunny,dawn,rising,9
+Morning: carriage with bells, jug dipped and tipped over the laughing girl, flower, egg and cakes | vodeni-ponedeljak-rs:day,sunny,morning,mild,14
+Afternoon: the round with a short round dance, then the older man's bucket at the doorstep | vodeni-ponedeljak-rs:day,partlycloudy,afternoon,mild,17
+Dusk: the carriage drives home, flowers on every lapel | vodeni-ponedeljak-rs:day,partlycloudy,dusk,rising:0,13
+Evening: the drive home by lantern glow | vodeni-ponedeljak-rs:day,clear-night,night,rising:0,9
+Rain: an umbrella over the two, the same few drops | vodeni-ponedeljak-rs:day,rainy,morning,cool,10
+Storm: no music, no dance, everyone hurries | vodeni-ponedeljak-rs:day,lightning-rainy,afternoon,12
+Snow: snow on the hats, the well and the table | vodeni-ponedeljak-rs:day,snowy,morning,cold,0
+Frost: the jug breaks a skin of ice on the bucket, collars up, a dance to warm up | vodeni-ponedeljak-rs:day,sunny,morning,freezing,-6
+Hot: the girl asks for more drops | vodeni-ponedeljak-rs:day,sunny,morning,hot,31
+Windy and cold: collars up, hats held, the cloth flaps, the dance | vodeni-ponedeljak-rs:day,windy,morning,cold,7
+Fog: lantern glow by day | vodeni-ponedeljak-rs:day,fog,morning,cool,8
+Phone width, morning: the sprinkle and the gifts on a narrow card | vodeni-ponedeljak-rs:day,sunny,morning,mild,13
