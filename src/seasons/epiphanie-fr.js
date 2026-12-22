@@ -317,8 +317,9 @@ function plan(ctx, n = 0, st = {}) {
 // (one of the two at a time; the other's box draws nothing). The table's box
 // is as wide as its people need, or as its card where that is narrower, and
 // lower (low) where the card has less room above it: the window sits deeper
-// behind the table. The shop likes a wide card (wide), room to walk up to it.
-const BOX = { table: { w: 188, least: 112, h: 72, low: 64 }, shop: { w: 92, least: 92, wide: 280, h: 64, low: 64 } };
+// behind the table. In a frost the shop likes
+// a wide card, with room for a slip on the way to it.
+const BOX = { table: { w: 188, least: 112, h: 72, low: 64 }, shop: { w: 92, least: 92, h: 64, low: 64 } };
 const TABLE_W = 96, TABLE_H = 64, WIN_W = 60;
 const drawTable = (box) => {
   const S = sprites(), d = box.data, x = Math.round((box.w - TABLE_W) / 2), wx = Math.round((box.w - WIN_W) / 2);
@@ -338,7 +339,7 @@ function prop(run, id, data) {
   if (propLive(W[id])) { propSet(run, W[id], data); return W[id]; }
   if (data.f == null) return null;
   const choose = (cards, w) => pickCard(cards, w, { room: size.h }) || pickCard(cards, w, { room: size.low }) || pickCard(cards, w);
-  const all = DECOR.forDecor(run.owner), card = (size.wide && choose(all, size.wide)) || choose(all, size.w + 12) || choose(all, size.least + 8);
+  const all = DECOR.forDecor(run.owner), card = (id === "shop" && run.ctx().band === "freezing" && choose(all, 280)) || choose(all, size.w + 12) || choose(all, size.least + 8);
   const w = card ? Math.min(size.w, Math.floor(card.width) - 8) : size.least;
   const h = card && card.room < size.h ? size.low : size.h;
   W[`${id}El`] = card && card.el;
