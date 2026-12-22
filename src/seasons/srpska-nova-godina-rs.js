@@ -24,7 +24,11 @@
 //     (the breads shared; the oak ends on the embers); dusk and night
 //     takedown (the stage coming down, then the empty square).
 // What a date has seen stays (diaryOf): the stage is built once and taken
-// down once, the trays stay on the table, the oak on the embers.
+// down once, the trays stay on the table, the oak on the embers. Where the
+// card has no room to walk on, the people pass along the bottom of the
+// screen and the stage and the trays go on all the same.
+// Only the square (or the kitchen) must stand; the rest of the town (a
+// knot, the room, the hearth) is left out where it would cover something.
 // Weather: rain and storm open umbrellas over the crowd and the walkers;
 // snow lies on heads and the lamps wear halos; fog lights the lamps by day;
 // wind swings the lamps; a hard frost makes people stamp, and breath shows
@@ -32,8 +36,8 @@
 
 // ---- art
 const SN_PAL = {
-  ...PAL, P: "#e9e4da", t: "#2f8f86", h: "#d39a2c", m: "#4766a8", f: "#4f8a58", c: "#a5704a", z: "#8b93a6", q: "#8a4f8c", i: "#c8ccd4", I: "#4a4e59",
-  J: "#2b2f45", j: "#3a3f5e", W: "#8a6b4a", M: "#9aa1ab", G: "#d99a45", H: "#f4cc7c", C: "#a9682c", x: "#c85a4a", X: "#8c3b33", D: "#d8c9ae", E: "#ff9a3c", F: "#ffd98a", A: "#8f8a84",
+  ...PAL, ...EMBER, P: "#e9e4da", t: "#2f8f86", h: "#d39a2c", m: "#4766a8", f: "#4f8a58", c: "#a5704a", z: "#8b93a6", q: "#8a4f8c", i: "#c8ccd4", I: "#4a4e59",
+  J: "#2b2f45", j: "#3a3f5e", W: "#8a6b4a", M: "#9aa1ab", G: "#d99a45", H: "#f4cc7c", C: "#a9682c", x: "#c85a4a", X: "#8c3b33", D: "#d8c9ae",
 }; // coats t h m f c z q and PAL r; J j the stage's backdrop, W wood, M metal, G H C bread crust, light and shade, x X roof, D house wall, E F A embers and ash
 
 // A person in winter clothes, 10 × 17: P pompom, H cap, A hair, S scarf,
@@ -59,20 +63,22 @@ const L_STAMP = ["..LL..LL..", "..LL..LLL.", "..LL...BBB", ".BBB......"];
 // Frames: walk 0–3, jump 4, slip 5, stand 6, stamp 7.
 const figure = (view) => [...L_WALK, L_JUMP, L_SLIP, L_STAND, L_STAMP].map((legs) => [...HEADS[view], ...TORSO[view], ...legs]);
 const STAND = 6;
-// Coats and caps, the same five for every view.
+// Coats and caps, the same eight for every view. No red cap under the white
+// pompom, and no pale scarf under a face: neither may recall a gift-bringer.
 const LOOK = [
-  { Q: "t", H: "r", A: "a", S: "y" }, { Q: "r", H: "J", A: "k", S: "w" }, { Q: "h", H: "f", A: "b", S: "r" },
-  { Q: "m", H: "h", A: "l", S: "r" }, { Q: "q", H: "t", A: "a", S: "w" }, { Q: "f", H: "w", A: "k", S: "h" }, { Q: "c", H: "m", A: "b", S: "y" }, { Q: "z", H: "q", A: "k", S: "t" },
+  { Q: "t", H: "z", A: "a", S: "y" }, { Q: "r", H: "J", A: "k", S: "m" }, { Q: "h", H: "f", A: "b", S: "r" },
+  { Q: "m", H: "h", A: "l", S: "r" }, { Q: "q", H: "t", A: "a", S: "h" }, { Q: "f", H: "w", A: "k", S: "h" }, { Q: "c", H: "m", A: "b", S: "y" }, { Q: "z", H: "q", A: "k", S: "t" },
 ].map((m) => ({ L: "J", B: "k", P: "P", ...m }));
 const coat = (frames, k) => tint(frames, LOOK[k]);
-const coatOne = (rows, k) => coat([rows], k)[0];
 const PEOPLE = Object.fromEntries(Object.keys(HEADS).map((v) => [v, LOOK.map((_, k) => coat(figure(v), k))]));
-// The same figure indoors, bareheaded: its own hair, no cap (side and front).
+// The same figure indoors, bareheaded (its own hair, no cap) and without
+// the scarf: the coat's colour is a jumper's (side and front).
 const BARE = {
   side: ["..........", "..AAAAAA..", "..AAAAAAA.", "..AAssss..", "..Asssks..", "...ssss..."],
   front: ["..........", "..AAAAAA..", ".AAAAAAAA.", ".Asssssss.", "..skssks..", "..ssssss.."],
 };
-const indoorFigure = (view, k) => coat(figure(view).map((f) => [...BARE[view], ...f.slice(6)]), k);
+const atHome = (frames, k) => tint(frames, { ...LOOK[k], S: LOOK[k].Q });
+const indoorFigure = (view, k) => atHome(figure(view).map((f) => [...BARE[view], ...f.slice(6)]), k);
 // At home: the woman (her hair in a bun), the man, and a child, 8 × 13.
 const HOME = { woman: indoorFigure("side", 4).map((f) => dots(f, [[1, 3, "a"], [1, 4, "a"]])), man: indoorFigure("side", 6) };
 // A child, 8 × 13, in the same eight frames as a grown-up.
@@ -82,9 +88,9 @@ const KID_LEGS = [
   KID_WIDE, ["..LLLL..", "..LLL...", "..BBB..."], ["..LL.LL.", ".LL...LL", ".BB...BB"], ["..LLLL..", "...LLL..", "...BBB.."],
   KID_WIDE, KID_WIDE, KID_STAND, [".LL..LLB", ".LL...BB", "BBB....."],
 ];
-const kidFrames = (top, k) => coat(KID_LEGS.map((l) => [...top, ...l]), k);
+const kidFrames = (top, k, dress = coat) => dress(KID_LEGS.map((l) => [...top, ...l]), k);
 const KIDS = [1, 2, 4].map((k) => kidFrames(KID_TOP, k));
-const HOME_KID = kidFrames(["........", "..AAAA..", ".AAAAAA.", ...KID_TOP.slice(3)], 2);
+const HOME_KID = kidFrames(["........", "..AAAA..", ".AAAAAA.", ...KID_TOP.slice(3)], 2, atHome);
 // Two people embracing, 16 × 17: side figures face to face, an arm of each round the other.
 function embrace(a, b) {
   const rows = stamp(stamp(blank(16, 17), PEOPLE.side[a][STAND], 0, 0), mirror(PEOPLE.side[b][STAND]), 6, 0).map((r) => r.split(""));
@@ -99,7 +105,7 @@ const HUGS = [[0, 1], [2, 4], [3, 6], [5, 7]].map(([a, b]) => embrace(a, b));
 // The players on the stage, 10 × 17: a singer at a microphone stand, an accordion, a guitar.
 const PLAYERS = [
   stamp(PEOPLE.front[4][STAND], [".k", "kk", ".M", ".M", ".M", ".M", ".M", ".M", ".M", ".M"], 7, 6),
-  stamp(PEOPLE.front[1][STAND], ["rwrwrwr", "rwrwrwr", "rwrwrwr", "s.....s"], 1, 8),
+  stamp(PEOPLE.front[1][STAND], ["khkhkhk", "khkhkhk", "khkhkhk", "s.....s"], 1, 8),
   stamp(PEOPLE.front[6][STAND], ["......l", ".....l.", "..bbl..", ".bblbb.", ".bbbbb.", "..bbb.."], 2, 6),
 ];
 // The stage, 54 × 29 (low: the square stays under a card's buttons), in four
@@ -190,12 +196,13 @@ function room() {
   const g = grid(44, 30), [P, H, V] = pen(g);
   for (let y = 0; y < 30; y++) H(0, 43, y, y < 2 || y > 27 ? "a" : "D");
   for (const x of [0, 1, 42, 43]) V(x, 0, 29, "a");
+  for (const [y, w] of [[2, 9], [3, 8], [4, 6], [5, 5], [6, 4], [7, 3], [8, 3], [9, 2]]) { H(2, 1 + w, y, "x"); H(42 - w, 41, y, "x"); } // drawn-back curtains
   for (const [y, a, b] of [[3, 19, 24], [4, 18, 25], [5, 17, 26], [6, 17, 26], [7, 17, 26], [8, 17, 26], [9, 18, 25], [10, 19, 24]]) H(a, b, y, "n");
   V(21, 5, 7, "k"); P(22, 6, "k"); P(23, 5, "k"); P(24, 4, "k"); P(21, 3, "a"); P(21, 8, "k"); P(17, 7, "k"); P(26, 7, "k");
   let rows = out(g);
-  rows = stamp(rows, coatOne([...BARE.side, ...TORSO.side], 1), 3, 11);
-  rows = stamp(rows, coatOne([...BARE.front, ...TORSO.front], 4), 17, 12);
-  rows = stamp(rows, mirror(coatOne([...BARE.side, ...TORSO.side], 2)), 31, 11);
+  rows = stamp(rows, atHome([[...BARE.side, ...TORSO.side]], 1)[0], 3, 11);
+  rows = stamp(rows, atHome([[...BARE.front, ...TORSO.front]], 4)[0], 17, 12);
+  rows = stamp(rows, mirror(atHome([[...BARE.side, ...TORSO.side]], 2)[0]), 31, 11);
   return stamp(rows, ["wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww", "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr", "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww", ...Array(5).fill(`..aa${".".repeat(32)}aa..`)], 2, 21);
 }
 const ROOM = [room()];
@@ -256,16 +263,18 @@ function crowdLayout(w, h, x0 = 0, o = {}) {
 const glow = (size, x, y, o) => steadyGlowHtml(size, x, y, { opacity: 0.55, ...o });
 // The glow maker of a box: a glow smaller where it would reach over the
 // keep-clear line (a box lowered onto a card right under the strip).
-const glowIn = (box) => (size, x, y, o) => glow(Math.max(14, Math.min(size, Math.floor((box.y + y - KEEP.y) * 1.85))), x, y, o);
-// A string of lamps between (x0, y0) and (x1, y1), sagging, with a bulb every ~24 px.
-function stringHtml(S, lamp, x0, y0, x1, y1, lit, halo, w, h, sag = 12) {
+const glowFit = (box, size, y) => Math.max(14, Math.min(size, Math.floor((box.y + y - KEEP.y) * 1.85)));
+const glowIn = (box) => (size, x, y, o) => glow(glowFit(box, size, y), x, y, o);
+// A string of lamps between (x0, y0) and (x1, y1), sagging, with a bulb every ~24 px;
+// the glow hangs on its bulb and swings with it.
+function stringHtml(S, box, x0, y0, x1, y1, lit, halo, w, h, sag = 12) {
   const n = Math.max(2, Math.round((x1 - x0) / 24));
   const at = (t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 4 * sag * t * (1 - t)];
   let html = `<svg width="${w}" height="${h}" style="position:absolute;left:0;top:0;overflow:visible"><path d="M${x0} ${y0} Q${(x0 + x1) / 2} ${(y0 + y1) / 2 + 2 * sag} ${x1} ${y1}" fill="none" stroke="#6b6f7a" stroke-width="1.5"/></svg>`;
   for (let i = 1; i < n; i++) {
-    const [x, y] = at(i / n), bx = Math.round(x - 5), by = Math.round(y), g = (size, o) => lamp(size, bx + 5, by + 8, o);
-    if (lit) html += (halo ? g(38, { opacity: 0.45, attrs: "data-halo" }) : "") + g(22, { opacity: 0.85, attrs: "data-lit" });
-    html += `<div data-bulb style="position:absolute;left:${bx}px;top:${by}px;width:10px;height:12px">${frameHtml(S.bulb, lit ? 1 : 0, 0, 0)}</div>`;
+    const [x, y] = at(i / n), bx = Math.round(x - 5), by = Math.round(y), g = (size, o) => glow(glowFit(box, size, by + 8), 5, 8, o);
+    const light = lit ? (halo ? g(38, { opacity: 0.45, attrs: "data-halo" }) : "") + g(22, { opacity: 0.85, attrs: "data-lit" }) : "";
+    html += `<div data-bulb style="position:absolute;left:${bx}px;top:${by}px;width:10px;height:12px">${light}${frameHtml(S.bulb, lit ? 1 : 0, 0, 0)}</div>`;
   }
   return html;
 }
@@ -304,11 +313,11 @@ function squareDraw(box) {
     if (lit) html += glow(60, stx + st.w / 2, sty + 30, { opacity: 0.6 });
     for (let i = 0; i < 3; i++) html += frameHtml(S.players, i, stx + 10 + i * 34, sty + 46 - S.players.h, { attrs: `data-player="${i}"` });
     html += frameHtml(pole, 0, w - pole.w, py) + crowdHtml(S, crowdLayout(w, h, st.w - 6, { right: 4 }), 0, w, h, sky, D.crowd === "embrace");
-    html += stringHtml(S, glow, stx + st.w - 4, sty + 2, w - pole.w / 2, py + 1, lit, sky.halo, w, h, 1.5); // over the heads
+    html += stringHtml(S, box, stx + st.w - 4, sty + 2, w - pole.w / 2, py + 1, lit, sky.halo, w, h, 1.5); // over the heads
   } else if (D.post) {
     const hs = S.house, hx = w - pole.w - hs.w - 14;
     if (D.k < 0 || hx > stx + st.w) html += (lit ? glow(80, hx + hs.w / 2, h - 28, { opacity: 0.45 }) : "") + frameHtml(hs, lit ? 1 : 0, hx, h - hs.h, { attrs: `data-house="${lit ? 1 : 0}"` });
-    html += frameHtml(pole, 0, w - pole.w - 4, py) + (lit ? glow(sky.halo ? 60 : 44, w - pole.w / 2 - 4, py + 6, { opacity: 0.9 }) : "") + frameHtml(S.bulb, lit ? 1 : 0, w - pole.w / 2 - 9, py + 1);
+    html += frameHtml(pole, 0, w - pole.w - 4, py) + (lit ? glow(sky.halo ? 60 : 44, w - pole.w / 2 - 4, py + 6, { opacity: 0.9 }) : "") + frameHtml(S.bulb, lit ? 1 : 0, w - pole.w / 2 - 9, py + 1, { attrs: "data-post-lamp" });
   }
   box.el.innerHTML = html;
 }
@@ -321,12 +330,12 @@ function knotDraw(box) {
   let html = D.house ? (lit ? glow(80, hx + hs.w / 2, h - 28, { opacity: 0.45 }) : "") + frameHtml(hs, lit ? 1 : 0, hx, hy, { attrs: `data-house="${lit ? 1 : 0}"` }) : "";
   html += frameHtml(pole, 0, 0, py);
   if (crowd) html += crowdHtml(S, crowdLayout(w - 12, h, 0, { right: D.house ? 8 : 0 }), 12, w, h, sky, D.crowd === "embrace");
-  if (crowd && D.house) html += stringHtml(S, glow, pole.w / 2, py + 1, hx + 16, hy + 8, lit, sky.halo, w, h, 1.5); // over the heads
-  else html += `${lit ? glow(sky.halo ? 56 : 40, pole.w / 2, py + 6, { opacity: 0.9 }) : ""}<div data-bulb style="position:absolute;left:${pole.w / 2 - 5}px;top:${py + 1}px;width:10px;height:12px">${frameHtml(S.bulb, lit ? 1 : 0, 0, 0)}</div>`;
+  if (crowd && D.house) html += stringHtml(S, box, pole.w / 2, py + 1, hx + 16, hy + 8, lit, sky.halo, w, h, 1.5); // over the heads
+  else html += `${lit ? glow(sky.halo ? 56 : 40, pole.w / 2, py + 6, { opacity: 0.9 }) : ""}${frameHtml(S.bulb, lit ? 1 : 0, pole.w / 2 - 5, py + 1, { attrs: "data-post-lamp" })}`;
   box.el.innerHTML = html;
 }
-// Small motions after each draw: bulbs swing in the wind, a few people sway,
-// stamp in a hard frost.
+// Small motions after each draw: the bulbs on the strings swing in the wind
+// (a post's lamp is fixed), a few people sway, stamp in a hard frost.
 function liven(run, box) {
   const D = box.data, sky = D.sky;
   if (sky.wind >= 2) box.el.querySelectorAll("[data-bulb]").forEach((b) => sway(b, sky.wind, { origin: "50% 0", k: 2 }));
@@ -377,15 +386,15 @@ function places(run) {
   return W;
 }
 // Another card for the first of sizes that covers (next to) nothing drawn
-// there, the empty edge of a dial's picture at most, else (must) the last
-// size where it covers the least. → { el, width, size } or null.
-function otherCard(run, sizes, must) {
+// there, the empty edge of a dial's picture at most; null where every card
+// has words or a control in the way. → { el, width, size } or null.
+function otherCard(run, sizes) {
   const W = run.sn, taken = KEYS.map((k) => propLive(W[k], true) && firstBox(W[k])).filter(Boolean).map((b) => b.card.el);
   const cards = upperCards(DECOR.forDecor(run.owner), 120, 0.85).filter((c) => c.el !== W.home && !taken.includes(c.el));
   for (const size of sizes) {
     const w = size.w, up = size.h - 3, need = spotNeed({ w, up }), list = leastCovered(cards, w, up);
     const words = (c) => ({ ...c, ink: Array.isArray(c.ink) ? c.ink.filter((q) => q.k >= 1) : c.ink }); // and buttons: never those
-    const c = list.find((k) => blankCost(k, need) <= 0.06 * w * up && !blankCost(words(k), need)) || (must && size === sizes[sizes.length - 1] && list[0]);
+    const c = list.find((k) => blankCost(k, need) <= 0.06 * w * up && !blankCost(words(k), need));
     if (c) return { el: c.el, width: c.width, size };
   }
   return null;
@@ -412,11 +421,11 @@ function squareOn(run, ctx, p, data) {
   if (d && fresh) breathe(run, d);
   return d;
 }
-// Up to max knots; a second one only where it covers nothing.
+// Up to max knots, each only where it covers nothing.
 function knotsOn(run, ctx, p, data, max = 2) {
   const W = places(run), list = [];
   for (const key of ["knot", "knot2"].slice(0, max)) {
-    const live = propLive(W[key], true), at = live ? {} : otherCard(run, KNOT, key === "knot");
+    const live = propLive(W[key], true), at = live ? {} : otherCard(run, KNOT);
     if (!at) break;
     const size = live ? live.data : at.size;
     const d = cardBox(run, key, at.el, at.width, { id: "knot", w: size.w, h: size.h, draw: knotDraw, after: (b) => liven(run, b), zone: key === "knot" ? "top-right" : "top-left", data: { sky: skyOf(ctx), lamps: p.lamps, house: size.house, ...data } });
@@ -435,6 +444,14 @@ function spot(d) {
   const b = propLive(d, true) && firstBox(d);
   return b ? { el: b.card.el, x: b.x, w: b.w, b } : null;
 }
+// The way off a leg: towards the nearer side of the screen (1 right, -1
+// left; `middle` on a card in the middle), so that nobody leaves by a jump
+// across the whole dashboard; and the leg's end on that side.
+function wayOut(L, middle) {
+  const off = (L.c.l + L.c.r - innerWidth) / 2;
+  return Math.abs(off) < 40 ? middle : Math.sign(off);
+}
+const endOf = (L, side) => Math[side > 0 ? "max" : "min"](L.x0, L.x1);
 // The leg across a decoration's card for a figure h px tall, or null.
 function legAt(run, s, h) {
   const c = s && DECOR.forPass(run.owner).find((k) => k.el === s.el && k.room >= h);
@@ -452,7 +469,7 @@ const indoor = (run, el, ctx) => LOOKS.dress(run, el, LOOKS.of(ctx, { indoor: tr
 const seenOn = (run) => diaryOf(run, "sngSeen", { st: { up: -1, down: 3, trays: 0, embraced: false, oak: false } });
 
 // Late arrivals walk in to the edge of the crowd, stand with it, and at the
-// end walk off the way they came.
+// end walk off.
 async function arrivals(run, ctx, d, coats) {
   if (!(await run.settle(1500))) return;
   const S = sprites(), look = LOOKS.of(ctx), s = spot(d), L = legAt(run, s, S.side0.h + 20), k = look.hurry ? LOOKS.HURRY : 1;
@@ -462,11 +479,11 @@ async function arrivals(run, ctx, d, coats) {
       await Promise.all(A.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, run.snSide, 9000))));
       return;
     }
-    const from = run.snSide > 0 ? L.x0 : L.x1, dir = run.snSide > 0 ? 1 : -1;
+    const dir = run.snSide > 0 ? 1 : -1, from = endOf(L, -dir), out = wayOut(L, -dir);
     const stops = A.map((_, i) => onLeg(L, s.x + s.w * (0.55 + i * 0.17)));
     const go = await Promise.all(A.map((a, i) => C.wait(i * 800).then((ok) => ok && C.drop(a, L, from, dir)).then((ok) => ok && C.walk(a, L, stops[i])).then((ok) => ok && (C.pose(a, STAND, stops[i] < s.x + s.w / 2 ? 1 : -1), true))));
     if (!go.every(Boolean) || !(await C.wait(5000))) return;
-    await Promise.all(A.map((a, i) => C.wait(i * 500).then((ok) => ok && C.walk(a, L, from)).then((ok) => ok && C.exit(a, -dir))));
+    await Promise.all(A.map((a, i) => C.wait(i * 500).then((ok) => ok && C.walk(a, L, endOf(L, out))).then((ok) => ok && C.exit(a, out))));
   });
 }
 
@@ -490,7 +507,7 @@ async function midnight(run, ctx, p) {
   const seen = seenOn(run), crowd = seen.st.embraced ? "embrace" : "wait";
   const d = squareOn(run, ctx, p, { k: 4, crowd, post: false }), [knot] = knotsOn(run, ctx, p, { crowd }, 1);
   // the one small beat: a family still up, the clock just past twelve
-  const rm = sprites().room, other = propLive(run.sn.room, true) ? {} : otherCard(run, [rm], true);
+  const rm = sprites().room, other = propLive(run.sn.room, true) ? {} : otherCard(run, [rm]);
   if (other) cardBox(run, "room", other.el, other.width, { w: rm.w, h: rm.h, draw: (box) => { box.el.innerHTML = glowIn(box)(80, box.data.w / 2, box.data.h / 2, { opacity: 0.5 }) + frameHtml(rm, 0, 0, 0); }, data: {} });
   if (!seen.st.embraced) run.later(3500, () => {
     diaryMark(seen, "embraced");
@@ -499,42 +516,54 @@ async function midnight(run, ctx, p) {
   await arrivals(run, ctx, d, [2, 7]);
   await run.sleep(1500);
 }
-// Two builders carry planks and poles across the square's card, and the
-// stage goes a step up (dk 1, key "up") or down (dk -1, "down") at each trip.
-// Halted by a scroll it stays as it stands, and the next pass goes on from
-// there. Once it is up, they carry the last things in.
+// Two builders carry planks and poles to or from the stage, and it goes a
+// step up (dk 1, key "up") or down (dk -1, "down") at each trip; a plank
+// comes and goes with its bearer, off the card and back on. Halted by a
+// scroll it stays as it stands, and the next pass goes on from there. Once
+// it is up, they carry the rest past it.
 async function builders(run, ctx, p, key, to, dk) {
   tidy(run, ["square", "knot", "knot2"]);
-  const seen = seenOn(run), d = squareOn(run, ctx, p, { k: seen.st[key], crowd: "none", post: true });
+  const seen = seenOn(run), d = squareOn(run, ctx, p, { k: seen.st[key], crowd: "none", post: true }), done = () => seen.st[key] === to;
   knotsOn(run, ctx, p, { crowd: "none" });
   if (!(await run.settle(1500))) return;
   const S = sprites(), look = LOOKS.of(ctx), s = spot(d), L = legAt(run, s, S.side0.h + 14), k = look.hurry ? LOOKS.HURRY : 1;
-  const step = () => { if (seen.st[key] !== to && d && !d.dead) { diaryMark(seen, key, seen.st[key] + dk); setDecor(d, "k", seen.st[key]); } };
+  const step = () => { if (d && !d.dead && !done()) { diaryMark(seen, key, seen.st[key] + dk); setDecor(d, "k", seen.st[key]); } };
+  // with nobody at the stage: the same step, softly, and marked too where no
+  // card carries a stage, so that the evening still ends
+  const passing = () => { if (!done() && (!d || DECOR.state === "shown")) { diaryMark(seen, key, seen.st[key] + dk); fadeFrame(run, d, seen.st[key], 900, "k"); } };
+  const past = dk > 0 && done();
   await castPass(run, { side: -1, legs: L ? [L] : null, speed: 46 * k, cycle: 520 / k, stand: STAND }, async (C) => {
     const A = [0, 6].map((c) => C.actor(walkerSprite(c), "worker", { dress: (el) => dress(run, el, look, c) }));
-    const load = (a, i) => wearFrame(a.el, S.plank, -10, 14, "plank", i);
+    const load = (a, i) => wearFrame(a.el, S.plank, -10, 14, "plank", i % 2);
     if (!L) {
       A.forEach(load);
-      await Promise.all(A.map((a, i) => C.wait(i * 900).then((ok) => ok && C.stroll(a, -1, 9000))));
+      await Promise.all(A.map((a, i) => C.wait(i * 900).then((ok) => ok && (C.wait(4500).then((go) => go && passing()), C.stroll(a, -1, 9000)))));
       return;
     }
-    const right = Math.max(L.x0, L.x1), near = onLeg(L, s.x + 90);
+    const out = wayOut(L, 1), end = endOf(L, out), near = onLeg(L, s.x + 90);
     await Promise.all(A.map(async (a, i) => {
       await $(C.wait(i * 2200));
-      await $(C.drop(a, L, right, -1));
-      let held = dk > 0 ? load(a, i) : null;
-      for (let trip = 0; trip < 2; trip++) {
+      if (past) {
+        load(a, i);
+        await $(C.drop(a, L, endOf(L, -out), out));
+        await $(C.walk(a, L, end));
+        return C.exit(a, out);
+      }
+      for (let trip = 0; trip < 2 && !done(); trip++) {
+        let held = dk > 0 ? load(a, i + trip) : null;
+        await $(C.drop(a, L, end, -out));
         await $(C.walk(a, L, onLeg(L, near + i * 30)));
         C.pose(a, STAND, -1);
         await $(C.wait(600));
-        if (held) { held.remove(); held = null; } else held = load(a, i);
-        step();
+        if (!done()) {
+          if (held) { held.remove(); held = null; } else held = load(a, i + trip);
+          step();
+        }
         await $(C.wait(500));
-        await $(C.walk(a, L, right));
-        if (trip) break; // off with the last plank (down) or empty-handed (up)
-        if (held) { held.remove(); held = null; } else held = load(a, 1 - i);
+        await $(C.walk(a, L, end));
+        await $(C.exit(a, out));
+        if (held) held.remove(); // out of sight
       }
-      await $(C.exit(a, 1));
     }));
   });
   await run.sleep(1500);
@@ -551,15 +580,15 @@ const KITCHEN_W = 158, TRAY_AT = [54, 6];
 const tableX = (w) => Math.min(58, w - sprites().table.w);
 function kitchenDraw(box) {
   const S = sprites(), D = box.data, h = D.h, t = S.table, tx = tableX(D.w);
-  let html = D.lamps ? glowIn(box)(80, D.w / 2, h - 30, { opacity: 0.4 }) : "";
+  let html = "";
   if (D.range) html += frameHtml(S.range, D.door ? 1 : 0, 0, h - S.range.h, { attrs: `data-range="${D.door ? 1 : 0}"` });
   html += frameHtml(t, 0, tx, h - t.h, { attrs: "data-table" });
   for (let i = 0; i < D.trays; i++) html += frameHtml(S.tray, 0, tx + TRAY_AT[i], h - t.h - S.tray.h + 6, { attrs: "data-tray" });
   box.el.innerHTML = html;
 }
-function kitchenOn(run, p, data) {
+function kitchenOn(run, data) {
   const W = places(run);
-  return cardBox(run, "kitchen", W.home, W.homeW, { w: KITCHEN_W, h: 62, draw: kitchenDraw, data: { lamps: p.lamps, ...data } });
+  return cardBox(run, "kitchen", W.home, W.homeW, { w: KITCHEN_W, h: 62, draw: kitchenDraw, data });
 }
 function steam(run, d, x) {
   const b = d && !d.dead && firstBox(d);
@@ -570,17 +599,19 @@ function steam(run, d, x) {
 // the table; the ones after that she carries on out.
 async function bake(run, ctx, p) {
   tidy(run, ["kitchen"]);
-  const seen = seenOn(run), n = seen.st.trays, d = kitchenOn(run, p, { range: true, door: false, trays: n });
+  const seen = seenOn(run), n = seen.st.trays, d = kitchenOn(run, { range: true, door: false, trays: n });
   if (!(await run.settle(1500))) return;
   const S = sprites(), s = spot(d), L = legAt(run, s, S.side0.h + 14);
   let held = null;
   const put = () => { held.remove(); held = null; if (n < TRAY_AT.length) { diaryMark(seen, "trays", n + 1); setDecor(d, "trays", n + 1); } };
+  // no room to walk on the card: the tray is there once she has passed by
+  const passing = () => { if (n < TRAY_AT.length && (!d || DECOR.state === "shown")) { diaryMark(seen, "trays", n + 1); fadeFrame(run, d, n + 1, 900, "trays"); } };
   await castPass(run, { side: 1, legs: L ? [L] : null, speed: 46, cycle: 520, stand: STAND }, async (C) => {
     const a = C.actor(S.woman, "baker", { dress: (el) => indoor(run, el, ctx) });
     const carry = () => wearFrame(a.el, S.tray, 17, 12, "tray", 0); // before her, on her hand
-    if (!L) { carry(); return C.stroll(a, run.snSide, 9000); }
-    const tx = tableX(s.w), right = Math.max(L.x0, L.x1);
-    await $(C.drop(a, L, right, -1));
+    if (!L) { carry(); C.wait(4500).then((ok) => ok && passing()); return C.stroll(a, run.snSide, 9000); }
+    const tx = tableX(s.w), out = wayOut(L, 1);
+    await $(C.drop(a, L, endOf(L, 1), -1));
     await $(C.walk(a, L, onLeg(L, s.x + 58)));
     C.pose(a, STAND, -1);
     await $(C.wait(800));
@@ -596,8 +627,8 @@ async function bake(run, ctx, p) {
       put();
       for (let i = 0; i < 4; i++) { steam(run, d, tx + TRAY_AT[n] + 8 + i * 7); await $(C.wait(1100)); }
     }
-    await $(C.walk(a, L, right));
-    await $(C.exit(a, 1));
+    await $(C.walk(a, L, endOf(L, out)));
+    await $(C.exit(a, out));
     held = null;
   });
   // halted on the way: the oven shut, the tray where she was taking it
@@ -610,8 +641,8 @@ async function bake(run, ctx, p) {
 // on the embers.
 async function table(run, ctx, p) {
   tidy(run, ["kitchen", "hearth"]);
-  const seen = seenOn(run), d = kitchenOn(run, p, { range: false, door: false, trays: TRAY_AT.length });
-  const sp = sprites().hearth, size = { w: sp.w + 30, h: 44 }, other = propLive(run.sn.hearth, true) ? {} : otherCard(run, [size], true);
+  const seen = seenOn(run), d = kitchenOn(run, { range: false, door: false, trays: TRAY_AT.length });
+  const sp = sprites().hearth, size = { w: sp.w + 4, h: 40 }, other = propLive(run.sn.hearth, true) ? {} : otherCard(run, [size]);
   const oak = other && cardBox(run, "hearth", other.el, other.width, { ...size, data: { oak: seen.st.oak }, draw: (box) => {
     const D = box.data;
     box.el.innerHTML = steadyGlowHtml(56, D.w / 2, D.h - 10, { opacity: 0.8 }) + frameHtml(sp, D.oak ? 1 : 0, (D.w - sp.w) / 2, D.h - sp.h, { attrs: `data-oak="${D.oak ? 1 : 0}"` });
@@ -623,7 +654,7 @@ async function table(run, ctx, p) {
     const m = C.actor(S.man, "family", { dress: (el) => indoor(run, el, ctx) });
     const k = C.actor(S.homeKid, "family", { dress: (el) => indoor(run, el, ctx) });
     if (!L) { await C.stroll(m, run.snSide, 9000); return; }
-    const left = Math.min(L.x0, L.x1), edge = s.x + tableX(s.w);
+    const left = endOf(L, -1), out = wayOut(L, -1), off = endOf(L, out), edge = s.x + tableX(s.w);
     const xk = onLeg(L, edge - 42), xm = onLeg(L, Math.max(edge - 10, xk + 30));
     await $(C.drop(m, L, left, 1));
     await $(C.walk(m, L, xm));
@@ -640,7 +671,7 @@ async function table(run, ctx, p) {
     wearFrame(k.el, S.bun, 11, 14, "bun", 0);
     bob(run, k, [0, -4, 0, -4, 0], 800);
     await $(C.wait(2600));
-    await Promise.all([C.walk(k, L, left).then((ok) => ok && C.exit(k, -1)), C.wait(700).then((ok) => ok && C.walk(m, L, left)).then((ok) => ok && C.exit(m, -1))]);
+    await Promise.all([C.walk(k, L, off).then((ok) => ok && C.exit(k, out)), C.wait(700).then((ok) => ok && C.walk(m, L, off)).then((ok) => ok && C.exit(m, out))]);
   });
   await run.sleep(1500);
 }

@@ -15,11 +15,11 @@
   ],
   "scenes": {
     "street": "Before dawn on the 13th a street is quiet: a house with lit windows, a lamp post, and one person passing. A winter scene of the show's own.",
-    "setup": "Two people carry planks and poles across a card and a stage goes up, step by step; once it stands it stays, and they bring the last things. In Belgrade a concert is held on the square that evening; how the stage is built is the show's own.",
-    "welcome": "A crowd in winter coats fills the square under strings of steady lamps, with three players on a stage and, where there is room, more people and lit houses on other cards, while late arrivals walk in. On the evening of 13 January people gather in squares, restaurants and homes to welcome the Serbian New Year; in Belgrade a concert is held on the square.",
-    "midnight": "At midnight many on the square embrace under the lamps. On another card, where there is one, a family is still up in a lit room with a clock just past twelve: one source says the new year should be met awake. The embraces and the room are the show's own.",
+    "setup": "Two people carry planks and poles across a card and a stage goes up, step by step; once it stands it stays, and they carry the rest past. It is for the welcome of the evening; the building of it is the show's own.",
+    "welcome": "A crowd in winter coats fills the square under strings of steady lamps, with three players on a stage and, where there is room, more people and lit houses on other cards, while late arrivals walk in. On the evening of 13 January people gather in squares, restaurants and homes to welcome the Serbian New Year; one source tells of a concert on a square in Belgrade in 2025. The lamps, the houses and the players' instruments are the show's own.",
+    "midnight": "At midnight a few pairs on the square embrace under the lamps. On another card, where there is room, a family is still up in a lit room with a clock just past twelve: one source says the new year should be met awake. The embraces and the room are the show's own.",
     "bake": "A woman takes a tray of small round breads out of the oven, carries it to the table and sets it down. On 14 January small breads called vasilica are baked, named after St Basil the Great, whose day it is. The look of the breads, the woman and her oven are the show's own.",
-    "table": "The breads are on the table and a grown-up hands one to a child, which is the show's own. On another card, where there is one, the last short ends of the oak are laid on the embers: in some regions what is left of the badnjak, the Christmas oak, is burned on this day.",
+    "table": "The breads are on the table and a grown-up hands one to a child, which is the show's own. On another card, where there is room, the last short ends of the oak are laid on the embers: in some regions what is left of the badnjak, the Christmas oak, is burned on this day.",
     "takedown": "The lamps of the welcome are gone and two people carry the stage away piece by piece, until the square is empty but for a passer-by: the day closes the Christmas season. Taking the stage down is the show's own."
   },
   "weather": {
@@ -33,7 +33,7 @@
   "sources": [
     { "publisher": "021.rs / RTS", "title": "Danas doček Nove godine po julijanskom kalendaru, ovo su običaji (13 Jan 2025)", "url": "https://www.021.rs/info/srbija/398651/danas-docek-nove-godine-po-julijanskom-kalendaru-ovo-su-obicaji" },
     { "publisher": "N1 Srbija", "title": "Danas se obeležava Mali Božić (14 Jan 2025)", "url": "https://n1info.rs/magazin/lifestyle/danas-se-obelezava-mali-bozic-koji-obicaji-se-vezuju-za-ovaj-praznik/" },
-    { "publisher": "Večernje novosti" },
+    { "publisher": "Večernje novosti", "url": "https://www.novosti.rs/drustvo/vesti/1449723/spektakl-beogradu-srpska-nova-godina-docekana-vatromet-beogradu-vodi-koncert-trgu-republike-video-foto" },
     { "publisher": "Wikipedia", "title": "Serbian Christmas traditions", "url": "https://en.wikipedia.org/wiki/Serbian_Christmas_traditions" },
     { "publisher": "Kurir", "title": "Danas slavimo Svetog Vasilija Velikog (14 Jan 2018)", "url": "https://www.kurir.rs/vesti/drustvo/2975685/sutra-slavimo-svetog-vasilija-velikog-na-mali-bozic-odmah-uzmite-kasiku-meda-a-ponoc-obavezno-docekajte-budni" }
   ]

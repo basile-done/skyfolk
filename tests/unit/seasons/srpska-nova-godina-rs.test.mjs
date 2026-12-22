@@ -10,7 +10,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "srpska-nova-godina-rs";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, SN_PAL, SCENES, TRAY, BUN, KIDS, HOME_KID, HEARTH, STAGE, HUGS, STAND, SQUARE, KNOT, plan, skyOf, crowdLayout } = I;
+const { ART, SN_PAL, SCENES, TRAY, BUN, KIDS, HOME_KID, HEARTH, STAGE, HUGS, STAND, SQUARE, KNOT, PEOPLE, LOOK, plan, skyOf, crowdLayout } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const FAMILIES = ["clear", "partly", "cloudy", "rain", "storm", "snow", "fog", "exceptional"];
 const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
@@ -82,11 +82,15 @@ describe("srpska-nova-godina-rs: the story", () => {
     assert.ok(list.some((q) => q.back) && list.some((q) => q.kid == null && !q.back), "two rows");
     assert.ok(new Set(list.map((q) => q.k).filter((k) => k != null)).size >= 6, "many coats");
   });
-  test("the square and the knots stay low: about 60 px over their card, under the buttons above", () => {
-    for (const b of [SQUARE, ...KNOT]) assert.ok(b.h <= 66, `${b.w} x ${b.h}`);
-    assert.ok(SQUARE.w <= 280);
-    assert.ok(KNOT.at(-1).w <= 70 && !KNOT.at(-1).house, "a small one for a small gap");
-    for (const k of ["stage", "house", "post", "room", "range"]) assert.ok((ART[k].frames[0].length + 2) * 2 <= 64, k);
+  test("every picture of the square fits its low box, with the people and an umbrella over them", () => {
+    const tall = (k) => (ART[k].frames[0].length + 2) * 2, wide = (k) => (ART[k].frames[0][0].length + 2) * 2;
+    for (const k of ["stage", "post", "house"]) for (const b of k === "stage" ? [SQUARE] : KNOT) assert.ok(tall(k) <= b.h, `${k}: ${tall(k)} px in ${b.h}`);
+    assert.ok(wide("stage") + wide("post") + 100 <= SQUARE.w, "room for a crowd beside the stage");
+    for (const b of KNOT) {
+      const people = crowdLayout(b.w - 12, b.h, 0, { right: b.house ? 8 : 0 });
+      assert.ok(people.length >= 3 && people.every((q) => q.y >= 12), `${b.w} px: ${people.length}`);
+      if (b.house) assert.ok(wide("post") + wide("house") <= b.w, "the post beside the house");
+    }
   });
 });
 
@@ -108,6 +112,13 @@ describe("srpska-nova-godina-rs: the art and the content rules", () => {
     assert.equal(STAND, 6);
     assert.ok([...KIDS, HOME_KID].every((f) => f[7].join() !== f[STAND].join()), "a child's stamp");
   });
+  test("no cap, coat or scarf recalls a gift-bringer: no red cap, no pale scarf under a face", () => {
+    for (const [k, m] of LOOK.entries()) {
+      assert.ok(!"rxX".includes(m.H), `coat ${k}: a red cap`);
+      assert.ok(!"wnPi".includes(m.S), `coat ${k}: a white scarf`);
+    }
+    for (const v of ["front", "back", "side"]) for (const f of PEOPLE[v]) assert.ok(f.every((rows) => !/[rxX]/.test(rows[1])), `${v}: red right under the pompom`);
+  });
   test("an embrace holds two people: two caps, two pairs of boots", () => {
     for (const h of HUGS) {
       assert.equal(h[0].length, 16);
@@ -124,7 +135,8 @@ describe("srpska-nova-godina-rs: the art and the content rules", () => {
     }
   });
   test("three small round breads on the tray, with no mark on them, smaller than a head", () => {
-    assert.deepEqual([BUN[0].length, BUN.length], [5, 4]);
+    const head = (rows) => Math.max(...rows.slice(2, 6).map((x) => x.replace(/\./g, "").length)); // the cap and the face
+    for (const f of [PEOPLE.front[0][STAND], ART.woman.frames[STAND], HOME_KID[STAND]]) assert.ok(BUN[0].length < head(f) && BUN.length < 6, `a head ${head(f)} wide`);
     assert.deepEqual([...new Set(BUN.join(""))].filter((c) => c !== ".").sort(), ["C", "G", "H"]);
     const at = [];
     for (let y = 0; y + BUN.length <= TRAY.length; y++) for (let x = 0; x + 5 <= TRAY[0].length; x++) if (BUN.every((r, j) => TRAY[y + j].slice(x, x + 5) === r)) at.push(x);
