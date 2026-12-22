@@ -1,13 +1,13 @@
 Small hours: the gate shut, the householder with a lantern fills the bowl | korindjanje-rs:day:0,clear-night,night,rising:1,cold,1
-Afternoon: the children come to a gate, a short song | korindjanje-rs:day:0,sunny,afternoon,cool,5
+Afternoon: the children walk along the street to a gate, a short song | korindjanje-rs:day:0,sunny,afternoon,cool,5
 Dusk: the lit gate, the song, the bag held out | korindjanje-rs:day:0,partlycloudy,dusk,cold,3
-Evening: one more gate, then home with the full bag | korindjanje-rs:day:0,clear-night,night,rising:0,cold,2
+Evening: one more gate, then home, in at their own gate with the full bag | korindjanje-rs:day:0,clear-night,night,rising:0,cold,2
 Rain: umbrellas at the gate | korindjanje-rs:day:0,rainy,dusk,cool,6
 Snow: snow on hats and roofs | korindjanje-rs:day:0,snowy,dusk,freezing,-4
 Fog: the window lit in the afternoon | korindjanje-rs:day:0,fog,afternoon,cold,2
-Wind: scarf ends stream | korindjanje-rs:day:0,windy,afternoon,cool,7
+Wind: scarf ends and notes stream the same way | korindjanje-rs:day:0,windy,afternoon,cool,7
 Storm: a hurry and a short song | korindjanje-rs:day:0,lightning-rainy,dusk,cool,8
 Exceptional weather: one gate | korindjanje-rs:day:0,exceptional,afternoon,cool,8
-Heat: the gate left open, sunglasses | korindjanje-rs:day:0,sunny,afternoon,hot,33
+Heat: the gate left open on the yard, sunglasses | korindjanje-rs:day:0,sunny,afternoon,hot,33
 Small hours in snow: a shawl over the householder's head | korindjanje-rs:day:0,snowy,night,rising:1,freezing,-3
 Small hours, warm: the householder at the first gate only, the other shut | korindjanje-rs:day:0,clear-night,night,rising:1,warm,22

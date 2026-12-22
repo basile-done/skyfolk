@@ -2,7 +2,8 @@
 // scene of every time of day (no children in the small hours, one householder
 // at one gate), the bag that only fills, the evening's way home to the other
 // gate, the places beside a gate at the left end, the middle and the
-// right end of a card, the weather's plan and the sprite rules.
+// right end of a card, wherever a gate slides on the narrowest card, the
+// bowl that stays full, the weather's plan and the sprite rules.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -70,13 +71,21 @@ describe("the story by time of day", () => {
     for (const c of all) {
       const p = I.plan(c);
       if (p.scene === "ready") assert.deepEqual([I.gateRest(p, 0), I.gateRest(p, 1)], [I.READY[0], 0], `${c.family} ${c.band}`);
-      else if (p.scene) assert.deepEqual([I.gateRest(p, 0), I.gateRest(p, 1)], p.open ? [1, 1] : [0, 0], `${c.family} ${c.band} ${c.phase}`);
+      else if (p.scene) assert.deepEqual([I.gateRest(p, 0), I.gateRest(p, 1)], p.open ? [I.YARD, I.YARD] : [0, 0], `${c.family} ${c.band} ${c.phase}`);
     }
   });
   test("the small hours: the bowl only fills, a walnut at a time, up to the full bowl", () => {
     const inBowl = (f) => [...I.GATE[f][17].slice(44, 51)].filter((c) => c === "b" || c === "f").length;
     const n = [...I.READY, I.LOOK_UP].map(inBowl);
     assert.deepEqual(n, [4, 5, 5, 6, 6, 7, 7]);
+    assert.equal(inBowl(I.FULL), 7);
+  });
+  test("the small hours: once the date has seen the bowl full, every later repeat starts from the full bowl", () => {
+    for (const c of all.filter((c) => c.phase === "night" && c.rising)) {
+      assert.equal(I.gateRest(I.plan(c), 0), I.READY[0]);
+      const p = I.plan(c, { bowl: true });
+      assert.deepEqual([I.gateRest(p, 0), I.gateRest(p, 1)], [I.FULL, 0], `${c.family} ${c.band}`);
+    }
   });
 });
 
@@ -98,9 +107,18 @@ describe("the places beside a gate", () => {
       }
     }
   });
-  test("the narrowest card takes three; a wide one four", () => {
-    assert.equal(I.standing(0, I.MIN_W, I.MIN_W - 122, gw, 30).xs.length, 3);
-    assert.equal(I.standing(0, 370, 370 - 122, gw, 38).xs.length, 4);
+  test("the narrowest card takes all four with the gate at its end, in the rain too", () => {
+    for (const gap of [30, 38]) assert.equal(I.standing(0, I.MIN_W, I.MIN_W - 122, gw, gap).xs.length, 4, `${gap}`);
+  });
+  test("wherever the core slides a gate on the narrowest card, two children or more stand beside it, in the rain too", () => {
+    // the gate's picture slides inside the card's box, 6 px in from each side
+    for (const gap of [30, 38]) for (let gx = 6; gx <= I.MIN_W - 6 - gw; gx++) {
+      const p = I.standing(0, I.MIN_W, gx, gw, gap);
+      assert.ok(p.xs.length >= 2, `${gx} ${gap}: ${p.xs.length}`);
+      for (const x of p.xs) assert.ok(x + p.side * I.STEP >= I.END && x + p.side * I.STEP <= I.MIN_W - I.END, `${gx}: ${x} drops in off the card`);
+    }
+    const mid = Math.round((I.MIN_W - gw) / 2);
+    assert.ok(I.standing(0, I.MIN_W, mid, gw, 38).xs.length >= 2);
   });
 });
 
@@ -116,11 +134,14 @@ describe("the weather", () => {
     assert.ok(p.song < I.plan(ctx()).song);
     assert.equal(p.gifts.length, 4);
   });
-  test("the window is lit at dusk and in fog, not on a clear afternoon or in the small hours", () => {
+  test("the window is lit at dusk and in fog, not on a clear afternoon or in the small hours (the householder stands before it)", () => {
     assert.ok(I.plan(ctx()).lit);
     assert.ok(I.plan(ctx({ phase: "afternoon", family: "fog" })).lit);
     assert.ok(!I.plan(ctx({ phase: "afternoon" })).lit);
-    assert.ok(!I.plan(ctx({ phase: "night", rising: true })).lit);
+    for (const family of FAMILIES) assert.ok(!I.plan(ctx({ family, phase: "night", rising: true })).lit, family);
+  });
+  test("the wind: scarf ends stream and notes drift from windy weather on", () => {
+    assert.deepEqual(["sunny", "windy", "lightning-rainy"].map((condition, i) => I.plan(ctx({ condition, family: ["clear", "cloudy", "storm"][i] })).drift > 0), [false, true, true]);
   });
   test("a shawl over the householder's head in rain, storm and snow", () => {
     assert.deepEqual(FAMILIES.map((family) => I.plan(ctx({ family, phase: "night", rising: true })).shawl), [false, false, false, true, true, true, false, false]);
@@ -145,8 +166,8 @@ describe("the pictures", () => {
       assert.ok(Math.abs(x + 2 + 8 - (2 + 2 * hx)) <= 4 && Math.abs(y + 2 + 2 - (2 + 2 * hy)) <= 6, k);
     }
   });
-  test("eight bags (shut and held open), twelve gates, each different from the next", () => {
-    for (const [list, n] of [[I.BAG, 8], [I.GATE, 12]]) {
+  test("eight bags (shut and held open), thirteen gates, each different from the next", () => {
+    for (const [list, n] of [[I.BAG, 8], [I.GATE, 13]]) {
       assert.equal(list.length, n);
       assert.equal(new Set(list.map((f) => f.join("\n"))).size, n);
     }

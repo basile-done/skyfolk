@@ -9,10 +9,10 @@
     }
   ],
   "scenes": {
-    "ready": "A gate stands shut and a householder with a lantern puts walnuts into a bowl, then looks up at the sky. This quiet moment before the day is the show's own, not a custom: the round itself starts in the afternoon.",
-    "setout": "Children in winter clothes come to a gate with a cloth bag. It opens, they sing, a householder drops a few walnuts into the bag and they go on. The round goes from house to house, from about four in the afternoon until supper.",
+    "ready": "A gate stands shut and a householder with a lantern puts walnuts into a bowl until it is full, then looks up at the sky; once full, the bowl stays full. This quiet moment before the day is the show's own, not a custom: the round itself starts in the afternoon.",
+    "setout": "Children in winter clothes walk along the street with a cloth bag to a gate. It opens, they sing, a householder drops a few walnuts into the bag and they go on. The round goes from house to house, from about four in the afternoon until supper.",
     "gate": "At the lit gate the children sing, shown as notes only, and hold out the bag. Walnuts, dried plums, an apple and a sweet go in. By one account the louder they sing, the more luck they bring to the house.",
-    "next": "The children sing at one more gate, then go on to another gate, their own, set down the full bag, tip out a heap of walnuts, hop and go in. Where only one gate stands, they sing there and walk on, and no homecoming is drawn. Coming home with full bags is part of the custom; how the show draws the homecoming is its own."
+    "next": "The children sing at one more gate, then go on to another gate, their own. It opens, they hold up the full bag, hop and go in at the gate with it. Where only one gate stands, they sing there and walk on, and no homecoming is drawn. Coming home with full bags is part of the custom; how the show draws the homecoming is its own."
   },
   "weather": {
     "rain": "The children go round under umbrellas and sing a shorter song; by one account they used to go whatever the weather.",
@@ -22,8 +22,8 @@
     "exceptional": "Only one gate stands, the children hurry and the song is short; in the evening they sing at it and walk on, with no homecoming.",
     "freezing": "Their breath shows and they rub their hands at the gate.",
     "cold": "They rub their hands at the gate.",
-    "warm": "From the afternoon on the gate is left open.",
-    "hot": "From the afternoon on the gate is left open, and the children wear sunglasses and walk more slowly."
+    "warm": "From the afternoon on the gate is left open on the yard.",
+    "hot": "From the afternoon on the gate is left open on the yard, and the children wear sunglasses and walk more slowly."
   },
   "sources": [
     { "publisher": "N1", "title": "Korinđanje: veseli, stari božićni običaj", "url": "https://n1info.rs/magazin/lifestyle/sta-je-korindjanje-veseli-stari-bozicni-obicaj-u-srbiji/" },

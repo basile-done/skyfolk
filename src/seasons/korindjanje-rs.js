@@ -14,30 +14,33 @@
 //
 // The story, by time of day (plan(); the unit tests pin it down):
 //   ready   the small hours: the gate shut, the householder with a lantern
-//           puts walnuts into a bowl (the show's own); every other gate shut
+//           puts walnuts into a bowl until it is full (the show's own); once
+//           the date has seen it full it stays full; every other gate shut
 //           and empty; no children;
-//   setout  the afternoon: the children come to a gate, a short song, a few
-//           walnuts, and on they go;
+//   setout  the afternoon: the children walk along the card (the street)
+//           to a gate, a short song, a few walnuts, and on they go;
 //   gate    dusk: the gate opens, the song, the bag held out, walnuts, plums,
 //           an apple and a sweet go in;
-//   next    the evening: one more gate, then home to the other gate, where
-//           the full bag is set down and a heap of walnuts tipped out, and
-//           they go in; with one gate only, they sing there and walk on.
-// Dawn and morning play nothing (the part's phases). The bag only fills: what
-// the date has seen is kept on its diary (fill).
+//   next    the evening: one more gate, then home to the other gate, which
+//           opens on the yard; the full bag is held up and they go in at the
+//           opening, the bag with them; with one gate only, they sing there
+//           and walk on.
+// Dawn and morning play nothing (the part's phases). The bag and the bowl
+// only fill: what the date has seen is kept on its diary (fill, bowl).
 //
 // Where they stand (standing()): on the side of the gate with more card, the
 // nearest OFF0 px from it, facing it; the gate's picture is mirrored so that
 // its opening is on that side. They come and go on that side only, so nobody
-// crosses the gate. A card under MIN_W has no gate; without one the gate
-// stands on the bottom edge of the screen.
+// crosses the gate. A card under MIN_W has no gate (MIN_W: two children fit
+// beside a gate wherever on the card it slides); without one the gate stands
+// on the bottom edge of the screen.
 //
 // Weather: umbrellas and a shorter song in rain and storm (wider places); a
 // storm and exceptional weather hurry them; snow on hats and roofs; fog and
-// the dark light the window; scarf ends stream in the wind; hands rubbed in
-// the cold; the gate left open when warm (from the afternoon on); sunglasses
-// and sweat in the heat; in the small hours a shawl over the householder's
-// head in rain, storm and snow.
+// the dark light the window; scarf ends and notes go with the wind; hands
+// rubbed in the cold; the gate left open on the empty yard when warm (from
+// the afternoon on); sunglasses in the heat; in the small hours a shawl over
+// the householder's head in rain, storm and snow.
 
 // ---- art
 const KJ_PAL = {
@@ -120,7 +123,6 @@ const GIFTS = [
   [".bbb.", "bbabb", "bbabb", "bbabb", ".bbb."], ["..a..", ".fff.", "fFfff", "fffff", ".fff."],
   ["..e..", ".rrr.", "rwrrr", "rrrrr", ".r.r."], [".....", "y.r.y", "yrwry", "y.r.y", "....."],
 ];
-const HEAP = [["....bb....", "..babbbb..", ".bbbbabba.", "babbabbbbb", "bbbbbbbabb"]];
 const SCARF = [[".S.", ".S.", ".S.", "..."], ["SSS", "...", "...", "..."]].map((f) => f.map((r) => r.padEnd(3, ".")));
 const NOTE = [
   ["..k..", "..kk.", "..k.k", "..k..", "kkk..", "kkk..", "....."],
@@ -133,11 +135,14 @@ const LANTERN = [".k.", "yyy", "yJy", "yyy"];
 // bowl), 3 her hand out, 4 a wave; 5-11 the small hours, shut, the
 // householder by a bench before the wall with a lantern, the bowl filling:
 // a fresh walnut in the hand (4, 5, 6 in the bowl), put in (5, 6, 7), and
-// 11 looking up at the full bowl.
-const READY = [5, 6, 7, 8, 9, 10], LOOK_UP = 11;
+// 11 looking up at the full bowl (10: her hand at it, FULL); 12 open on the
+// empty yard.
+const READY = [5, 6, 7, 8, 9, 10], FULL = 10, LOOK_UP = 11, YARD = 12;
 const GW = 56, GH = 26;
+// The middle of the gate's opening (css px in the ringed picture, unmirrored).
+const OPENING = 30;
 function gateFrame(f) {
-  const g = grid(GW, GH), [P, H, V] = pen(g);
+  const g = grid(GW, GH), [P, H, V] = pen(g), night = f >= 5 && f !== YARD;
   // the house wall, its roof and one window
   for (let y = 5; y < GH; y++) H(27, 54, y, y >= 23 ? "H" : "h");
   H(27, 55, 2, "X"); H(26, 55, 3, "x"); H(26, 55, 4, "X");
@@ -145,7 +150,7 @@ function gateFrame(f) {
   // the gate: two posts and a little tiled roof
   H(6, 21, 3, "X"); H(3, 24, 4, "x"); H(1, 26, 5, "X");
   for (const x of [2, 24]) { V(x, 6, 25, "Q"); V(x + 1, 6, 25, "P"); }
-  if (f === 0 || f >= 5) {
+  if (f === 0 || night) {
     for (let y = 7; y <= 24; y++) for (let x = 4; x <= 23; x++) P(x, y, x % 5 === 3 || x === 13 ? "Q" : "P");
     H(4, 23, 10, "a"); H(4, 23, 21, "a"); P(11, 16, "y"); P(15, 16, "y");
   } else {
@@ -168,17 +173,17 @@ function gateFrame(f) {
     else if (f === 4) { bowl(10, 18, 6); P(10, 17, "s"); P(17, 15, "d"); P(17, 14, "d"); P(18, 13, "d"); P(18, 12, "s"); P(18, 11, "s"); }
     else { bowl(10, f === 2 ? 17 : 18, 6); P(9, f === 2 ? 17 : 18, "s"); P(18, f === 2 ? 17 : 18, "s"); }
   }
-  if (f >= 5) {
+  if (night) {
     const k = f - 5, inHand = f < LOOK_UP && k % 2 === 0;
     person(29, f === LOOK_UP);
     H(40, 53, 21, "a"); V(41, 22, 25, "a"); V(52, 22, 25, "a");
     bowl(43, 18, f === LOOK_UP ? 7 : 4 + (k >> 1) + (inHand ? 0 : 1));
-    if (inHand) { H(36, 40, 16, "d"); P(41, 16, "s"); P(41, 15, "b"); } else if (f < LOOK_UP) { H(36, 42, 17, "d"); P(43, 17, "s"); } else { P(36, 17, "d"); P(36, 18, "s"); }
+    if (inHand) { H(36, 40, 16, "d"); P(41, 16, "s"); P(41, 15, "b"); } else if (f !== LOOK_UP) { H(36, 42, 17, "d"); P(43, 17, "s"); } else { P(36, 17, "d"); P(36, 18, "s"); }
     P(29, 16, "d"); P(28, 17, "s"); P(28, 18, "k"); H(27, 29, 19, "y"); H(27, 29, 20, "J"); H(27, 29, 21, "y");
   }
   return out(g);
 }
-const GATE = Array.from({ length: LOOK_UP + 1 }, (_, f) => gateFrame(f));
+const GATE = Array.from({ length: YARD + 1 }, (_, f) => gateFrame(f));
 const PANE = Array(7).fill("JJJJJJJJJJ");
 // A shawl over the householder's head in the small hours, in rain, storm and
 // snow (over her picture in frames 5-11, from art pixel 29, 8).
@@ -190,7 +195,7 @@ const ART = {
   ...Object.fromEntries(Object.entries(BODY).map(([n, f]) => [n, art(f)])),
   kidSnow: over(snowTop(BODY.bearer, { rel: true, maxRow: 2 })),
   kidShades: over(shadesOn(BODY.bearer, (f) => [5, 6, 9])),
-  bag: art(BAG), gifts: art(GIFTS), heap: art(HEAP), lantern: art([LANTERN]),
+  bag: art(BAG), gifts: art(GIFTS), lantern: art([LANTERN]),
   ...Object.fromEntries(Object.entries(KIDS).map(([n, k]) => [`${n}Scarf`, art(SCARF, { pal: { ...KJ_PAL, S: KJ_PAL[k.S] } })])),
   note0: art([NOTE[0].map((r) => r.replace(/k/g, "y"))]), note1: art([NOTE[1].map((r) => r.replace(/k/g, "v"))]),
   gate: art(GATE), gateSnow: over(snowTop([GATE[0]], { maxRow: 6 })), pane: over([PANE]), shawl: over([SHAWL]),
@@ -211,15 +216,17 @@ function plan(ctx, st = {}) {
     song: wild ? 2000 : wet ? 3000 : scene === "gate" ? 5000 : 3200,
     gifts: scene === "gate" ? [0, 1, 2, 3] : scene === "next" ? [0, 2] : [0, 0],
     gap: wet ? 38 : 30, hurry: wild, wet, drift: wild ? 18 : windOf(ctx) >= 2 ? 12 : 0, wind: windOf(ctx),
-    lit: f === "fog" || (ci !== 0 && (lampsLit(ctx) || f === "storm")), lantern: scene === "next",
+    // the window lit by fog, dusk, the evening and the storm; not in the small hours, where the householder stands before it
+    lit: ci !== 0 && (f === "fog" || lampsLit(ctx) || f === "storm"), lantern: scene === "next",
     open: ctx.band === "warm" || ctx.band === "hot", cold: ctx.band === "freezing" || ctx.band === "cold",
-    shawl: wet || f === "snow",
+    shawl: wet || f === "snow", bowl: !!st.bowl,
   };
 }
 // The frame gate i rests in for the scene: in the small hours only the first
-// shows the householder (shut, the bowl), every other one is shut and empty;
-// from the afternoon on the gates stand open when warm, else shut.
-const gateRest = (P, i) => (P.scene === "ready" ? (i === 0 ? READY[0] : 0) : P.open ? 1 : 0);
+// shows the householder (shut, the bowl as the date has last seen it), every
+// other one is shut and empty; from the afternoon on the gates stand open on
+// the empty yard when warm, else shut.
+const gateRest = (P, i) => (P.scene === "ready" ? (i === 0 ? (P.bowl ? FULL : READY[0]) : 0) : P.open ? YARD : 0);
 // The evening's way (holds: how many children each gate holds, the one they
 // sing at first): with a second gate that holds any, they sing at the first
 // and go home to the second, as many as the home holds; else they sing at
@@ -230,10 +237,13 @@ function eveningRoute(holds) {
   return { home, n: home ? Math.min(holds[0], holds[1]) : holds[0] };
 }
 // The nearest child's distance from the gate's box, the room kept at the far
-// end (a child drops in STEP px behind its place), and the narrowest card a
-// gate stands on (three children beside it at the card's end).
-const OFF0 = 36, STEP = 30, END = 14, MIN_W = 262;
-const PILE = 22; // more room before the home gate, for the bag set down and the heap beside it
+// end (a child drops in STEP px behind its place), the longest walk along
+// the street in the afternoon, and the narrowest card a gate stands on.
+// The core slides a gate along its card (its frac is a wish), so MIN_W holds
+// two children on the roomier side wherever the gate ends up, in the rain's
+// wider places too: the roomier side has at least (MIN_W - 116) / 2 = 124 px,
+// and two need OFF0 + STEP + END + 38 = 118.
+const OFF0 = 36, STEP = 30, END = 14, STREET = 160, MIN_W = 364;
 // Where up to `want` children stand beside a gate (gx its left edge, gw its
 // width) on a stretch from l to r: on the roomier side, nearest first, gap px
 // apart, facing the gate. → { side (-1 left of it, 1 right), dir, xs }.
@@ -314,12 +324,16 @@ function child(X, i) {
   return m;
 }
 const pose = (X, m, f) => X.C.pose(m.a, f, X.dir);
-// The children come in at their places, the nearest first, each a few steps behind it.
-async function arrive(X) {
-  const { C } = X;
+// The children come in at their places, the nearest first, each a few steps
+// behind it; along the street (the afternoon) they all come in at the far
+// end of the card (of the screen's bottom edge, END px in), at most STREET
+// px past the last place, and walk to the gate one after another.
+async function arrive(X, street) {
+  const { C } = X, last = X.xs[X.xs.length - 1] + X.side * (STEP + STREET), end = X.leg.x0 - (X.leg.c ? 0 : X.side * END);
+  const far = street ? (X.side < 0 ? Math.max(end, last) : Math.min(end, last)) : null;
   await Promise.all(X.M.map(async (m, i) => {
-    await $(C.wait(i * 380));
-    const x = X.xs[i] + X.side * STEP;
+    await $(C.wait(i * (far != null ? 800 : 380)));
+    const x = far != null ? far : X.xs[i] + X.side * STEP;
     if (X.leg.c) await $(C.drop(m.a, X.leg, x, X.dir));
     else { // on the bottom edge: it fades in where it stands, nothing drops from above
       C.place(m.a, x, X.leg.y, X.dir);
@@ -337,11 +351,12 @@ async function depart(X) {
     await $(routeStepOut({ C, L: X.leg }, m.a, X.side, STEP - 4));
   }));
 }
-// A note rising over a singer, every one the same size.
+// A note rising over a singer, every one the same size; in the wind it
+// drifts to the singer's back, the way its scarf ends stream.
 function note(X, m, f) {
   const a = m.a, sp = X.S[`note${f}`], at = actorAt(a.el), y = -2;
   const up = Math.max(4, Math.min(22, at ? at.top + y - sp.h - KEEP.y - 2 : 22));
-  return rise(X.run, a.el, sp, a.w / 2, y, { cls: "sf-note", up, ms: 1700, dx: X.P.drift || (Math.random() - 0.5) * 8 });
+  return rise(X.run, a.el, sp, a.w / 2, y, { cls: "sf-note", up, ms: 1700, dx: X.P.drift ? -X.dir * X.P.drift : (Math.random() - 0.5) * 8 });
 }
 async function sing(X, ms) {
   const { C } = X, n = Math.round(ms / 400);
@@ -391,45 +406,52 @@ async function visit(X) {
   await $(C.walk(bearer.a, X.leg, X.xs[0], 40));
   pose(X, bearer, FR.stand);
 }
-// Home: the full bag set down before the gate, the walnuts beside it, a hop,
-// and they go in: each steps away and fades as from any gate, and the bag and
-// the heap fade out after them.
+// Home: their own gate opens on the yard, the full bag is held up open, the
+// others cheer and hop, and they go in at the gate's opening one after
+// another, the nearest first, the bag on the bearer's hand; the gate shuts
+// after them.
 async function athome(X) {
   const { C, S, run, D } = X, bearer = X.M[0];
-  if (bearer.bag) { bearer.bag.remove(); bearer.bag = null; }
-  X.frame(1);
-  const y = X.leg.y + 2, set = (sp, f, off, attrs) => frameEl(sp, f, X.xs[0] + X.dir * off - sp.w / 2, y - sp.h, { attrs });
-  const things = [set(S.bag, 3, 25, "data-sf-homebag"), set(S.heap, 0, 46, "data-sf-heap")];
-  X.things.push(...things);
-  things.forEach((el, i) => { run.stage.appendChild(el); run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: i * 500, fill: "backwards" }); });
-  await $(C.wait(900));
+  X.frame(YARD);
+  await $(C.wait(350));
+  pose(X, bearer, FR.give);
+  bearer.bag.style.transform = `translate(${BAG_AT.give[0] - BAG_AT.hold[0]}px,${BAG_AT.give[1] - BAG_AT.hold[1]}px)`;
+  setFrame(bearer.bag, S.bag, 7);
   diaryMark(D, "fill", 3);
   for (let k = 0; k < 2; k++) {
-    X.M.forEach((m) => { pose(X, m, FR.cheer); bob(run, m.a, [0, -7, 0]); });
+    X.M.forEach((m) => { if (m !== bearer) pose(X, m, FR.cheer); bob(run, m.a, [0, -7, 0]); });
     await $(C.wait(600));
-    X.M.forEach((m) => pose(X, m, FR.stand));
+    X.M.forEach((m) => m !== bearer && pose(X, m, FR.stand));
     await $(C.wait(500));
   }
-  await $(C.wait(900));
-  await depart(X);
+  pose(X, bearer, FR.stand);
+  bearer.bag.style.transform = "";
+  setFrame(bearer.bag, S.bag, 3);
+  await $(C.wait(400));
+  const door = atGate(X, OPENING, 0).x;
+  await Promise.all(X.M.map(async (m, i) => {
+    await $(C.wait(i * 450));
+    await $(throughDoor(C, m.a, door, false, { L: X.leg, stand: FR.stand }));
+  }));
+  await $(C.wait(500));
   X.frame(X.rest);
-  await Promise.all(things.map((el, i) => fadeThing(run, el, i * 200)));
-}
-// A thing set down fades out (and is gone from then on); once halted or
-// ended it fades out at once. → when done.
-function fadeThing(run, el, delay = 0) {
-  if (el.dataset.out) return Promise.resolve();
-  el.dataset.out = "1";
-  if (run.dead || !el.isConnected) { el.remove(); return Promise.resolve(); }
-  const a = run.fx(el, [{ opacity: +getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 600, delay, fill: "forwards" });
-  return a.finished.then(() => el.remove(), () => el.remove());
 }
 
 // ---- one sequence
 // The small hours: walnuts go into the bowl one by one, each a fresh one, and
-// a look at the sky over the full bowl. No children.
-async function ready(run, frame) {
-  for (const f of READY) { frame(f); if (!(await run.sleep(900))) return; }
+// a look at the sky over the full bowl. Once the date has seen the bowl
+// full (marked as the last walnut goes in), it stays full: her hand at the
+// bowl and a look at the sky. No children.
+async function ready(run, frame, D) {
+  if (D.st.bowl) {
+    for (const [f, ms] of [[FULL, 2200], [LOOK_UP, 2600], [FULL, 2200]]) { frame(f); if (!(await run.sleep(ms))) return; }
+    return;
+  }
+  for (const f of READY) {
+    frame(f);
+    if (f === READY[READY.length - 1]) diaryMark(D, "bowl");
+    if (!(await run.sleep(900))) return;
+  }
   frame(LOOK_UP);
   await run.sleep(2600);
 }
@@ -446,44 +468,42 @@ async function play(run, ctx) {
   const gates = staged ? [staged] : spots;
   const frameOf = (g) => (f) => (g.stage ? (setFrame(g.stage.querySelector("[data-spot]"), S.gate, f), g.stage) : spotFrame(d, g, f));
   gates.forEach((g, i) => frameOf(g)(gateRest(P, i)));
-  if (P.scene === "ready") { await ready(run, frameOf(gates[0])); return run.sleep(1200); }
-  // the gate of this scene: the afternoon takes them in turn; the evening sings at the first
-  const first = P.scene === "setout" ? gates[(k.pass - 1) % gates.length] : gates[0];
-  const place = (g, pile = 0) => {
+  if (P.scene === "ready") { await ready(run, frameOf(gates[0]), D); return run.sleep(1200); }
+  const place = (g) => {
     const c = g.stage ? null : walkable(run, g.el), l = c ? c.l : 0, r = c ? c.r : innerWidth;
-    const at = standing(l, r, g.x0 - pile, g.w + 2 * pile, P.gap, P.kids);
+    const at = standing(l, r, g.x0, g.w, P.gap, P.kids);
     const leg = c ? { c, x0: c.l + END, x1: c.r - END, y: c.top - (c.cap ? 2 : 0) } : { c: null, x0: 0, x1: innerWidth, y: innerHeight - 2 };
     return { ...at, leg: at.side < 0 ? leg : { ...leg, x0: leg.x1, x1: leg.x0 }, gate: g, frame: frameOf(g), rest: gateRest(P, gates.indexOf(g)) };
   };
+  // only a gate with room for a group beside it plays (MIN_W makes that every gate; this keeps it so)
+  const playable = gates.filter((g) => place(g).xs.length >= 2);
+  if (!playable.length) return run.sleep(1500);
+  // the gate of this scene: the afternoon takes them in turn; the evening sings at the first
+  const first = P.scene === "setout" ? playable[(k.pass - 1) % playable.length] : playable[0];
   // the evening: home is the other gate (eveningRoute), and the same children go on to it
   const at = place(first);
   let home = null;
   if (P.scene === "next") {
-    const way = eveningRoute([at.xs.length, ...gates.filter((g) => g !== first).slice(0, 1).map((g) => place(g, PILE).xs.length)]);
-    home = way.home ? gates.find((g) => g !== first) : null;
+    const other = playable.find((g) => g !== first);
+    const way = eveningRoute([at.xs.length, ...(other ? [place(other).xs.length] : [])]);
+    home = way.home ? other : null;
     at.xs = at.xs.slice(0, way.n);
   }
-  if (!at.xs.length) return run.sleep(1500);
-  const X = { run, ctx, S, P, D, look: LOOKS.of(ctx), M: [], things: [], ...at };
-  try {
-    await castPass(run, { legs: staged ? null : [at.leg], speed: P.hurry ? 84 : ctx.band === "hot" ? 44 : 56, cycle: P.hurry ? 320 : 480, stand: FR.stand, jump: 4 }, async (C) => {
-      X.C = C;
-      X.M = X.xs.map((x, i) => child(X, i));
-      await arrive(X);
-      await visit(X);
-      await depart(X);
-      X.frame(X.rest);
-      if (!home) return;
-      // on to their own gate, the other one
-      const to = place(home, PILE);
-      Object.assign(X, to, { xs: to.xs.slice(0, X.M.length) });
-      setFrame(X.M[0].bag, S.bag, 3);
-      await arrive(X);
-      await athome(X);
-    });
-  } finally {
-    X.things.forEach((el) => fadeThing(run, el));
-  }
+  const X = { run, ctx, S, P, D, look: LOOKS.of(ctx), M: [], ...at };
+  await castPass(run, { legs: staged ? null : [at.leg], speed: P.hurry ? 84 : ctx.band === "hot" ? 44 : 56, cycle: P.hurry ? 320 : 480, stand: FR.stand, jump: 4 }, async (C) => {
+    X.C = C;
+    X.M = X.xs.map((x, i) => child(X, i));
+    await arrive(X, P.scene === "setout");
+    await visit(X);
+    await depart(X);
+    X.frame(X.rest);
+    if (!home) return;
+    // on to their own gate, the other one
+    const to = place(home);
+    Object.assign(X, to, { xs: to.xs.slice(0, X.M.length) });
+    await arrive(X);
+    await athome(X);
+  });
   await run.sleep(1200);
 }
 
@@ -504,5 +524,5 @@ defineSeason({
     actor: { name: "the child with the bag", select: '[data-sf-actor="bearer"]' },
     decor: { name: "the gates", id: "gates", min: 1 },
   },
-  internals: { ART, sprites, BODY, FR, ARMS, KIDS, BAG, BAG_AT, GATE, READY, LOOK_UP, SCENE, FILL, plan, gateRest, eveningRoute, standing, OFF0, STEP, END, MIN_W },
+  internals: { ART, sprites, BODY, FR, ARMS, KIDS, BAG, BAG_AT, GATE, READY, LOOK_UP, YARD, FULL, SCENE, FILL, plan, gateRest, eveningRoute, standing, OFF0, STEP, END, STREET, MIN_W },
 });
