@@ -1,15 +1,19 @@
-Small hours: the card and the carnation on the shelf, nobody | mothers-day-us:day,clear-night,night,rising
-Dawn: the child finishes the card, the carnation in a glass | mothers-day-us:day,sunny,dawn
-Morning: the card and the carnation handed over | mothers-day-us:day,sunny,morning
+Small hours: the blank card and the carnation, the child comes to look | mothers-day-us:day,clear-night,night,rising,12
+Dawn: the child draws the heart, the carnation in a glass | mothers-day-us:day,sunny,dawn,14
+Morning: the card and the carnation given (from about 27 s the next time: the child pins it on) | mothers-day-us:day,sunny,morning,18
 Afternoon, mild and sunny: the table in the garden, the bunch arrives | mothers-day-us:day,sunny,afternoon,21
-Dusk: the card on the shelf, the mother and child look | mothers-day-us:day,partlycloudy,dusk
-Evening: the lamp lit over the shelf | mothers-day-us:day,clear-night,night
-Dawn, wind: the glass stands on the card | mothers-day-us:day,windy,dawn
-Morning, rain: umbrellas | mothers-day-us:day,rainy,morning
+Dusk: the card on the shelf, the mother and child look | mothers-day-us:day,partlycloudy,dusk,16
+Evening: the lamp lit over the shelf | mothers-day-us:day,clear-night,night,13
+Dawn, wind: the glass stands on the open card, which flutters | mothers-day-us:day,windy,dawn,13
+Morning, wind: the card flutters in the hands | mothers-day-us:day,windy,morning,15
+Morning, rain: umbrellas beside the faces | mothers-day-us:day,rainy,morning,13
 Morning, snow | mothers-day-us:day,snowy,morning,freezing,-6
 Morning, hot | mothers-day-us:day,sunny,morning,hot,33
-Morning, fog | mothers-day-us:day,fog,morning
-Afternoon, rain: indoors, the flowers arrive under a coat | mothers-day-us:day,rainy,afternoon
-Afternoon, snow: indoors, the flowers under a coat | mothers-day-us:day,snowy,afternoon,freezing,-6
-Afternoon, wind: indoors | mothers-day-us:day,windy,afternoon
-Dusk, storm: the window shows the rain | mothers-day-us:day,lightning-rainy,dusk
+Morning, fog | mothers-day-us:day,fog,morning,12
+Afternoon, rain: indoors, the flowers arrive under a raincoat | mothers-day-us:day,rainy,afternoon,14
+Afternoon, snow: indoors, the flowers under a raincoat | mothers-day-us:day,snowy,afternoon,freezing,-6
+Afternoon, wind: indoors | mothers-day-us:day,windy,afternoon,17
+Afternoon, cloudy: indoors, the window shows clouds | mothers-day-us:day,cloudy,afternoon,17
+Dusk, storm: the window shows the rain | mothers-day-us:day,lightning-rainy,dusk,14
+Evening, rain: a dark wet window | mothers-day-us:day,rainy,night,12
+Evening, wind: a night window, the glass on the open card | mothers-day-us:day,windy-variant,night,12

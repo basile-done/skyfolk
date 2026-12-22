@@ -18,20 +18,20 @@
     }
   ],
   "scenes": {
-    "still": "A folded card with a heart drawn on it stands on a shelf, with a single pink carnation in a glass beside it, and nobody is about. This quiet hour is the show's own.",
+    "still": "A folded card, still blank, stands on a shelf beside a single pink carnation in a glass, and the child comes on tiptoe to look at them and goes again. This quiet hour is the show's own.",
     "finish": "A child at a table draws the heart on a folded card, the tip of the tongue out, while a carnation waits in a glass. Children give their mother a card on this day. When in the day each thing happens is the show's own choice.",
-    "give": "The child brings the mother the card, then a single carnation. She holds the flower, or on every other visit the child pins it on her. Carnations are given to mothers and worn on Mother's Day, and it is one of the biggest days of the year for cards.",
-    "meal": "The family sits at a table with the carnation in the middle, and a grown child arrives holding out a bunch of flowers. Families eat together at home or take the mother out for a meal; flowers and presents are given too. The show keeps the meal at home.",
+    "give": "The child comes with the card held out and a single carnation behind the back. The mother kneels down, takes the card and then the flower; at other times the child pins the carnation on her. Carnations are given to mothers and worn on Mother's Day, and it is one of the biggest days of the year for cards.",
+    "meal": "The family sits at a table with the carnation in the middle, and a grown child arrives and holds out a bunch of flowers to the mother. Families eat together at home or take the mother out for a meal; flowers and presents are given too. The show keeps the meal at home.",
     "shelf": "The card stands on a shelf with the carnation beside it, and the mother and the child come to look. This end to the day is the show's own."
   },
   "weather": {
-    "rain": "In rain, walkers outside carry umbrellas, a window shows the rain, and the grown child brings the bunch of flowers under a coat.",
-    "storm": "In a storm, walkers hurry under umbrellas, a window shows the rain, and the flowers arrive under a coat.",
-    "snow": "In snow, snow settles on the walkers, it falls past the window, and the bunch of flowers arrives under a coat.",
-    "fog": "In fog, the window turns grey and those walking outside carry a lantern glow.",
-    "clear": "On a clear afternoon that is mild, warm or hot, the family's table moves out to the garden.",
-    "partly": "On a partly cloudy afternoon that is mild, warm or hot, the family's table moves out to the garden.",
-    "hot": "In the heat, those on the move sweat or wear dark glasses.",
+    "rain": "In rain, walkers outside carry umbrellas and a window indoors shows the rain. In the afternoon the grown child brings the bunch of flowers under a raincoat.",
+    "storm": "In a storm, walkers outside hurry under umbrellas and a window indoors shows the rain. In the afternoon the flowers arrive under a raincoat.",
+    "snow": "In snow, it settles on those walking outside and falls past the window indoors. In the afternoon the bunch of flowers arrives under a raincoat.",
+    "fog": "In fog, a window indoors turns grey, and those walking outside carry a lantern glow.",
+    "clear": "On a clear afternoon without much wind that is mild, warm or hot, the family's table moves out to the garden.",
+    "partly": "On a partly cloudy afternoon without much wind that is mild, warm or hot, the family's table moves out to the garden.",
+    "hot": "In the heat, those on the move sweat.",
     "freezing": "In a frost, those walking outside breathe clouds of vapour."
   },
   "sources": [
