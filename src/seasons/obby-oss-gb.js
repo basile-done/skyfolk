@@ -286,6 +286,7 @@ function stageFor(run, st, need, atDoor) {
 const onLegs = (run, G, script) => castPass(run, { legs: G.c ? [{ c: G.c, x0: G.a, x1: G.b, y: G.y }] : null }, script);
 
 // ---- figures
+const ACTOR = { name: "oss" }; // for the self-test
 
 function folk(X, C, kind, sheet, name) {
   const { run, S, look, P } = X;
@@ -301,12 +302,12 @@ function folk(X, C, kind, sheet, name) {
   });
 }
 // comes into view where it stands: a fade and a short hop down
-function appear(C, a, x, y, d, f) {
+function comeIntoView(C, a, x, y, d, f) {
   C.place(a, x, y, d); C.pose(a, f, d);
   const at = C.at(a, x, y), up = C.at(a, x, y - 8);
   return C.move(a.el, [{ ...up, opacity: 0 }, { ...at, opacity: 1 }], 450, "ease-out");
 }
-function leave(C, a) {
+function fadeAway(C, a) {
   const at = C.at(a, a.x, a.y), up = C.at(a, a.x, a.y - 10);
   return C.move(a.el, [{ ...at, opacity: 1 }, { ...up, opacity: 0 }], 550, "ease-in");
 }
@@ -340,7 +341,7 @@ async function procession(X, home) {
   const d = atDoor ? (G.door > (G.a + G.b) / 2 ? 1 : -1) : run.pass % 2 ? 1 : -1;
   const at = placeGroup(G.a, G.b, d, n, P.travel, atDoor), x0 = (x) => x - d * at.travel, first = at.travel * 0.6;
   await onLegs(run, G, async (C) => {
-    const oss = C.actor(S[`oss${P.accent}${P.wet ? "Wet" : ""}`], "oss", { n: 5, dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.ossSnow }, brow: [6, 20] }) });
+    const oss = C.actor(S[`oss${P.accent}${P.wet ? "Wet" : ""}`], ACTOR.name, { n: 5, dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.ossSnow }, brow: [6, 20] }) });
     const tea = C.actor(S.teaser, "teaser", { dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.teaserSnow }, mouth: [6, 14] }) });
     const kinds = ["squeeze", "singer", "drum"].slice(0, n);
     const band = kinds.map((k) => folk(X, C, k, `${k}${P.accent}`, "follower"));
@@ -348,8 +349,8 @@ async function procession(X, home) {
     const dance = () => { C.cycle(tea, 7, 2, 620 / P.pace, -d); band.forEach((a) => C.cycle(a, 5, 2, (a.kind === "drum" ? 520 : 760) / P.pace, d)); };
     const rock = (ms) => run.fx(oss.el.sq, [-6, 6, -6].map((r) => ({ transform: `rotate(${r}deg)` })), { duration: ms, iterations: Infinity, easing: "ease-in-out" });
     await $(Promise.all([
-      appear(C, tea, x0(at.teaser), G.y, -d, 6), appear(C, oss, x0(at.oss), G.y, d, OF.side),
-      ...band.map((a, i) => appear(C, a, x0(at.followers[i]), G.y, d, 5)),
+      comeIntoView(C, tea, x0(at.teaser), G.y, -d, 6), comeIntoView(C, oss, x0(at.oss), G.y, d, OF.side),
+      ...band.map((a, i) => comeIntoView(C, a, x0(at.followers[i]), G.y, d, 5)),
     ]));
     music(X, C, () => playing, band.length ? band : [tea]);
     let sway = rock(1500 / P.pace);
@@ -387,25 +388,25 @@ async function procession(X, home) {
       // the Teaser leads it in at the stable door
       dance(); await $(C.wait(700));
       await $(C.walk(tea, null, G.door, 60));
-      await $(leave(C, tea));
+      await $(fadeAway(C, tea));
       sway.cancel();
       C.cycle(oss, 0, 2, 520, d);
       await $(C.move(oss.el, [C.at(oss, oss.x, oss.y), C.at(oss, G.door, oss.y)], Math.max(600, Math.abs(G.door - oss.x) * 16)));
       oss.x = G.door;
-      await $(leave(C, oss));
+      await $(fadeAway(C, oss));
       playing = false;
       diaryMark(D, "home");
       propSet(run, st.door, { f: 0 }, false);
       band.forEach((a) => C.pose(a, 5, -d));
       await $(C.wait(900));
-      await $(Promise.all(band.map(async (a) => { await $(C.walk(a, G.c ? { c: G.c } : null, a.x - d * Math.min(30, Math.max(0, d > 0 ? a.x - 18 - G.a : G.b - a.x - 18)), 30)); return leave(C, a); })));
+      await $(Promise.all(band.map(async (a) => { await $(C.walk(a, G.c ? { c: G.c } : null, a.x - d * Math.min(30, Math.max(0, d > 0 ? a.x - 18 - G.a : G.b - a.x - 18)), 30)); return fadeAway(C, a); })));
     } else {
       dance(); C.cycle(oss, 0, 5, 1300 / P.pace, d);
       await $(C.wait(1200));
       playing = false;
       sway.cancel();
       C.pose(oss, OF.side, d);
-      await $(Promise.all([tea, oss, ...band].map((a) => leave(C, a))));
+      await $(Promise.all([tea, oss, ...band].map((a) => fadeAway(C, a))));
       if (home) { diaryMark(D, "home"); propSet(run, st.door, { f: 0 }, false); }
     }
   });
@@ -418,13 +419,13 @@ async function singing(X) {
   await onLegs(X.run, G, async (C) => {
     const band = [0, 1, 2].map((i) => folk(X, C, "singer", `town${i}`, "towner"));
     const xs = row(G, 3, FOLK_STEP);
-    await $(Promise.all(band.map((a, i) => appear(C, a, xs[i], G.y, 1, 5))));
+    await $(Promise.all(band.map((a, i) => comeIntoView(C, a, xs[i], G.y, 1, 5))));
     let on = true;
     band.forEach((a, i) => C.cycle(a, 5, 2, 900 + i * 130, 1));
     music(X, C, () => on, band);
     await $(C.wait(14000));
     on = false;
-    await $(Promise.all(band.map((a) => leave(C, a))));
+    await $(Promise.all(band.map((a) => fadeAway(C, a))));
   });
 }
 // Dawn: greenery carried along the card while a player tries a few notes.
@@ -434,7 +435,7 @@ async function dressing(X) {
   await onLegs(X.run, G, async (C) => {
     const bear = folk(X, C, "bearer", `bearer${X.P.accent}`, "bearer"), player = folk(X, C, "squeeze", `squeeze${X.P.accent}`, "follower");
     const end = mid + d * 10;
-    await $(Promise.all([appear(C, bear, end - d * (travel + 10), G.y, d, 5), appear(C, player, end + d * 40, G.y, -d, 5)]));
+    await $(Promise.all([comeIntoView(C, bear, end - d * (travel + 10), G.y, d, 5), comeIntoView(C, player, end + d * 40, G.y, -d, 5)]));
     await $(C.walk(bear, G.c ? { c: G.c } : null, end - d * 10, Math.max(12, travel / 5)));
     C.pose(bear, 5, d);
     let on = true;
@@ -444,7 +445,7 @@ async function dressing(X) {
     on = false;
     C.pose(player, 5, -d);
     await $(C.wait(2500));
-    await $(Promise.all([leave(C, bear), leave(C, player)]));
+    await $(Promise.all([fadeAway(C, bear), fadeAway(C, player)]));
   });
 }
 // After the 'Oss is home: two followers stroll away from the door, playing.
@@ -455,14 +456,14 @@ async function quiet(X) {
   await onLegs(X.run, G, async (C) => {
     const band = ["squeeze", "singer"].map((k) => folk(X, C, k, `${k}${X.P.accent}`, "follower"));
     const xs = row(G, 2, FOLK_STEP, away * travel);
-    await $(Promise.all(band.map((a, i) => appear(C, a, xs[i], G.y, away, 5))));
+    await $(Promise.all(band.map((a, i) => comeIntoView(C, a, xs[i], G.y, away, 5))));
     let on = true;
     music(X, C, () => on, band);
     await $(Promise.all(band.map((a, i) => C.walk(a, G.c ? { c: G.c } : null, xs[i] + away * travel, Math.max(8, travel / 9)))));
     band.forEach((a) => C.cycle(a, 5, 2, 900, away));
     await $(C.wait(4000));
     on = false;
-    await $(Promise.all(band.map((a) => leave(C, a))));
+    await $(Promise.all(band.map((a) => fadeAway(C, a))));
   });
 }
 
