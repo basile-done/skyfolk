@@ -1,11 +1,11 @@
-lead morning: a hat gets feathers, a flower, a soft toy | carnaval-de-dunkerque-fr:lead,sunny,morning
+lead morning: a fur coat goes on, the hat gets a feather, a flower, a soft toy | carnaval-de-dunkerque-fr:lead,sunny,morning
 lead before dawn: the hat waits on its stand | carnaval-de-dunkerque-fr:lead,clear-night,night,rising
 day morning: revellers gather and link arms, gull calls | carnaval-de-dunkerque-fr:day,sunny,morning
-day afternoon: drum major and the ranks arm in arm | carnaval-de-dunkerque-fr:day,sunny,afternoon
+day afternoon: the rows behind shove the front ones, then herrings into raised hands | carnaval-de-dunkerque-fr:day,sunny,afternoon
 day afternoon in rain: umbrellas held high | carnaval-de-dunkerque-fr:day,rainy,afternoon
 day afternoon in wind: hats held, feathers fly | carnaval-de-dunkerque-fr:day,windy,afternoon
 day afternoon in snow: the rows go on | carnaval-de-dunkerque-fr:day,snowy,afternoon
-day dusk: the rigodon round the bandstand | carnaval-de-dunkerque-fr:day,sunny,dusk
+day dusk: the rigodon round the bandstand, then kneeling hand in hand | carnaval-de-dunkerque-fr:day,sunny,dusk
 day dusk in frost: steam over the crowd | carnaval-de-dunkerque-fr:day,sunny,dusk,freezing,-6
 day dusk in rain: the rigodon under umbrellas | carnaval-de-dunkerque-fr:day,rainy,dusk
 day evening: the ball, hats going in | carnaval-de-dunkerque-fr:day,clear-night,night

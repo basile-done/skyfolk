@@ -25,8 +25,8 @@
   ],
   "scenes": {
     "waiting": "A shut trunk, a loaded hat on its stand and a gull. The day before the carnival is the show's own: no source read ties any custom to it.",
-    "dressing": "Old clothes spill from a trunk and a hat gets a feather, a flower and a soft toy, then an umbrella goes up. The costume, the clet'che, is put together from old clothes, and the hat is added to from year to year. Doing it on this day is the show's own.",
-    "gather": "Carnavaleux arrive and link arms before the band. Sometimes two call like seagulls and a gull answers: one source describes a contest for the best imitation of a seagull's cry on the morning of the Dunkirk band. The gull's answer is the show's own.",
+    "dressing": "Out of a trunk of old clothes come a fur coat to put on, then a feather, a flower and a soft toy for the hat, and an umbrella goes up. The costume, the clet'che, is put together from old clothes, and the hat is added to from year to year. Doing it on this day is the show's own.",
+    "gather": "Three carnavaleux arrive, one under a tall umbrella, and link arms before the band. Sometimes two call like seagulls and a gull answers: one source describes a contest for the best imitation of a seagull's cry on the morning of the Dunkirk band. The gull's answer is the show's own.",
     "march": "A drum major dressed as a soldier of the old imperial army leads drum, fife and brass, and behind come rows arm in arm. In the chahut, when the brass plays, the rows behind push and the front rows brace to hold them. Bright umbrellas, berguenaeres, ride high on long handles; many men dress as women. The hour is the show's own.",
     "herrings": "From a town hall balcony, smoked herrings in their wrapping fly down to raised hands: the jet de harengs, a nod to the town's fishing past. In Dunkirk the band stops at the town hall for it. Only sleeves and hands are shown, and the time of day is the show's own.",
     "rigodon": "The crowd turns, pressed together, round the musicians on a bandstand: the rigodon, which ends the band. For the last song, to the corsair Jean Bart, the town's hero, the carnavaleux take hands and kneel; one source says they raise their arms. The hour is the show's own.",
@@ -37,7 +37,7 @@
     "rain": "In the rain more umbrellas go up, held just as high (the show's own).",
     "storm": "In a storm the band hurries, umbrellas up, and fewer herrings fly (the show's own).",
     "snow": "Snow settles on the hats and the rows go on (the show's own).",
-    "fog": "In fog the lamps and windows glow (the show's own).",
+    "fog": "In fog the lamps of the bandstand and the windows of the ball glow at dusk and in the evening, as on any day (the show's own).",
     "freezing": "In frost, steam rises over the packed rigodon: one source describes such a cloud in cold weather.",
     "cold": "In cold weather steam rises over the packed rigodon, as one source describes.",
     "hot": "In the heat the revellers sweat (the show's own)."
@@ -46,6 +46,7 @@
     { "publisher": "Wikipédia (fr)", "title": "Carnaval de Dunkerque", "url": "https://fr.wikipedia.org/wiki/Carnaval_de_Dunkerque" },
     { "publisher": "Ministère de la Culture, DRAC Hauts-de-France", "title": "Les carnavals des Hauts-de-France, un patrimoine vivant", "url": "https://www.culture.gouv.fr/regions/drac-hauts-de-france/politique-et-actions-des-services/pole-patrimoines-et-architecture/est-ce-que-t-as-pas-vu-la-bande-les-carnavals-des-hauts-de-france-un-patrimoine-vivant" },
     { "publisher": "Office de tourisme de Dunkerque", "title": "Guide du carnaval de Dunkerque 2024", "url": "https://www.dunkerque-tourisme.fr/app/uploads/dunkerque/2024/01/Guide_Carnaval_Dunkeque_2024.pdf" },
-    { "publisher": "JDS", "title": "Carnaval de Dunkerque 2027 : dates, origine, programme", "url": "https://www.jds.fr/dunkerque/manifestations/carnaval/carnaval-de-dunkerque-179722_A" }
+    { "publisher": "JDS", "title": "Carnaval de Dunkerque 2027 : dates, origine, programme", "url": "https://www.jds.fr/dunkerque/manifestations/carnaval/carnaval-de-dunkerque-179722_A" },
+    { "publisher": "Delta FM", "title": "Début des Trois Joyeuses à Dunkerque : le programme du carnaval pour ce week-end", "url": "https://www.deltafm.fr/debut-des-trois-joyeuses-a-dunkerque-des-evenements-a-cassel-le-portel-le-programme-du-carnaval-pour-ce-week-end" }
   ]
 }
