@@ -355,11 +355,18 @@ const riseAt = (dx) => Math.max(0, Math.round(hillH(dx / 2) * 2) - 1);
 // well (26 px of the card stay free at each end).
 const BERG_W = 2 * (HW + 2), BERG_H = 2 * (HH + 2), WELL_W_PX = 2 * (WW + 2), WELL_H_PX = 2 * (WH + 2), HILL_MIN = 2 * (NEAR + 28), WELL_MIN = 160;
 const phoneOf = () => innerWidth < 600;
+// The hill's card: with no blank spot of its size (it is wide), one of those
+// where it covers the least of the card above, not any of them.
 function hillCard(run, W) {
   const all = DECOR.forDecor(run.owner), kept = W.hillEl && all.find((c) => c.el === W.hillEl);
   if (kept) return kept;
   const own = ownCard(run), spot = { w: BERG_W, up: BERG_H };
-  const c = pickCard(all, BERG_W + 100, { room: BERG_H + 2, own, spot }) || pickCard(all, BERG_W, { room: BERG_H + 2, own, spot }) || pickCard(all, HILL_MIN, { own, spot });
+  const calm = (w) => {
+    const ok = all.filter((k) => k.width >= w && k.el !== own && k.top >= 0 && k.top < innerHeight * 0.75), high = ok.filter((k) => k.room == null || k.room >= BERG_H + 2), list = high.length ? high : ok;
+    const cost = list.map((k) => blankCost(k, spot)), least = Math.min(...cost);
+    return list.filter((k, i) => cost[i] <= least * 1.2);
+  };
+  const pick = (w) => pickCard(calm(w), w, { room: BERG_H + 2, own, spot }), c = pick(BERG_W + 100) || pick(BERG_W) || pick(HILL_MIN);
   if (c) W.hillEl = c.el;
   return c;
 }
