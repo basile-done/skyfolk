@@ -9,13 +9,15 @@
 // (blue dress, black hat, white feathers), Binbin (blue and white, padded
 // bonnet, rattle, toy windmill). Porters' feet show under every wicker hem.
 //   Lead (2 days)  by day the fair is up and a child looks up at the shut
-//                  doors of the giants' house; from dusk the fair's lamps.
+//                  doors of the giants' house; from dusk the fair's lamps,
+//                  and a parent and child on their way home past the doors.
 //   Sunday         morning: out of the house with a drum and the hobby-horse
 //                  (every third sequence, the first of a window among them),
 //                  then the turning, bowing dance, sweets thrown, a child
 //                  lifted to kiss Binbin; afternoon: the procession, the
 //                  hobby-horse ahead bucking people out of the way, the
-//                  parents closing it.
+//                  parents closing it; from dusk the doors are shut and a
+//                  parent and child walk home past them.
 //   Monday         by day the walk, Binbin running ahead to try a door too
 //                  low for him; from dusk children with paper lanterns
 //                  behind the band.
@@ -23,13 +25,14 @@
 //                  walks them home: they feint at the door (boos), dance
 //                  again (cheers), then go in and the doors shut.
 //   After          the fair goes on, the doors are shut, a feather lies in
-//                  the street.
-// The giants' house always stands at the right. When nothing goes on there
-// but the shut doors it is a smaller front, up for a few seconds, and the
-// street stays empty for longer.
+//                  the street; someone walks past and leaves it there.
+// In the small hours and the other dawns a neighbour walks past the shut
+// doors. The giants' house always stands at the right. When nothing goes on
+// there but the shut doors it is a smaller front, up for a few seconds, and
+// the street stays empty for a while after.
 // Weather (the show's own, nothing is recorded): rain: umbrellas in the
 // crowd, Marie's feathers droop; wind: the cape streams and the windmill
-// spins fast; heat: a porter ducks out to mop his brow and another ducks in;
+// spins fast; heat by day: a porter ducks out to mop his brow and another ducks in;
 // snow: snow on heads and hats; night and fog: the people carry a glow. No
 // giant ever slips or falls. No fireworks, no drink, no float with a wheel.
 
@@ -254,7 +257,8 @@ const HORN = [0, 1, 2, 3].map((f) => {
   return out(g);
 });
 // The fool on his wicker hobby-horse, 30 × 24, facing right: cap of red and
-// green with bells, the horse draped in red and green. 0–1 walk, 2 buck.
+// green with bells, the horse draped in red and green. 0–1 walk (FOOL_STEPS),
+// 2 buck.
 function fool(f) {
   const g = grid(30, 24), buck = f === 2, dy = buck ? -1 : f === 1 ? 1 : 0;
   // the fool
@@ -278,7 +282,7 @@ function fool(f) {
   box(g, a, a + 1, buck ? 20 : 21, 22, "c"); box(g, b, b + 1, buck ? 20 : 21, 22, "c"); hl(g, a - 1, a + 1, 23, "k"); hl(g, b, b + 2, 23, "k");
   return out(g);
 }
-const FOOL = [0, 1, 2].map(fool);
+const FOOL = [0, 1, 2].map(fool), FOOL_STEPS = 2;
 // A parent with a small child, 16 × 23: 0–3 walking with the child at the
 // chest, 4 the child lifted up high.
 const PARENT = [0, 1, 2, 3, 4].map((f) => {
@@ -313,10 +317,10 @@ const lanternKid = (who) => [0, 1, 2, 3].map((f) => {
 });
 const SWEET = [["r...r", ".rnr.", ".rrr.", "r...r"], ["u...u", ".unu.", ".uuu.", "u...u"], ["O...O", ".OnO.", ".OOO.", "O...O"]];
 const NOTE = ["...k.", "...kk", "...k.", "...k.", ".yyk.", "yyyk.", ".yy.."];
-// A peacock feather off a cap (Jacquot's), 17 × 8.
-const FEATHER = [["...........jjj...", ".........jjjjjjj.", ".......ejjuuuujje", ".....eejjjuyyujj.", "...eeejjjjuuuujj.", "..aeeeeejjjjjjj..", "aa...e.eeejjj....", "a................"]];
+// A peacock feather off a cap (Jacquot's), 15 × 6, its bare quill to the left.
+const FEATHER = [["..........jjj..", "........ejjuuj.", "......eejjuyuuj", "....eeeejjjuuj.", "..aaeeeejjjj...", "aa............."]];
 // The giants' house, 44 × 68: a plain brick front with tall double doors,
-// shut (0) or open (1).
+// shut (0) or open (1), a lamp on the wall beside them.
 function house(open) {
   const g = grid(44, 68);
   shape(g, 0, [[6, 37], [4, 39], [2, 41], [1, 42]], "a");
@@ -329,6 +333,7 @@ function house(open) {
     for (const x of [11, 24]) for (const y of [15, 34, 52]) { hl(g, x, x + 8, y, "v"); hl(g, x, x + 8, y + 12, "c"); col(g, x, y, y + 12, "v"); col(g, x + 8, y, y + 12, "c"); }
     px(g, 19, 42, "G"); px(g, 24, 42, "G");
   }
+  hl(g, 1, 5, 13, "k"); box(g, 2, 4, 14, 18, "F"); col(g, 3, 15, 17, "L"); hl(g, 1, 5, 19, "k");
   return out(g);
 }
 const HOUSE = [house(false), house(true)];
@@ -340,13 +345,18 @@ const HOUSE_FAR = (() => {
   box(g, 4, 23, 5, 31, "S"); box(g, 6, 21, 7, 31, "D"); col(g, 13, 7, 31, "k"); col(g, 14, 7, 31, "k");
   for (const x of [7, 16]) for (const y of [9, 20]) { hl(g, x, x + 4, y, "v"); hl(g, x, x + 4, y + 8, "c"); col(g, x, y, y + 8, "v"); col(g, x + 4, y, y + 8, "c"); }
   px(g, 12, 19, "G"); px(g, 15, 19, "G");
+  hl(g, 1, 3, 8, "k"); box(g, 1, 3, 9, 11, "F"); px(g, 2, 10, "L"); hl(g, 1, 3, 12, "k");
   return [out(g)];
 })();
-// A plain door far too low for Binbin, 16 × 15.
+// A small house at the street's end, 18 × 24, its plain door (LOW_DOOR_ROWS
+// tall) far too low for Binbin.
+const LOW_DOOR_ROWS = 12;
 const LOW_DOOR = (() => {
-  const g = grid(16, 15);
-  for (let y = 0; y <= 14; y++) for (let x = 0; x <= 15; x++) px(g, x, y, y % 4 === 0 || (x + (y >> 2) * 4) % 8 === 0 ? "S" : "B");
-  box(g, 3, 12, 2, 14, "S"); box(g, 4, 11, 3, 14, "D"); col(g, 6, 4, 13, "c"); col(g, 9, 4, 13, "c"); px(g, 10, 9, "G");
+  const g = grid(18, 24), top = 24 - LOW_DOOR_ROWS;
+  shape(g, 0, [[3, 14], [1, 16], [0, 17]], "a");
+  for (let y = 3; y <= 23; y++) for (let x = 1; x <= 16; x++) px(g, x, y, y % 4 === 0 || (x + (y >> 2) * 4) % 8 === 0 ? "S" : "B");
+  box(g, 6, 11, 5, 8, "S"); box(g, 7, 10, 6, 7, "v");
+  box(g, 4, 13, top - 1, 23, "S"); box(g, 5, 12, top, 23, "D"); col(g, 7, top + 1, 22, "c"); col(g, 10, top + 1, 22, "c"); px(g, 11, 18, "G");
   return [out(g)];
 })();
 // The fair: a stall with a striped awning, and a roundabout (two frames);
@@ -409,8 +419,11 @@ const GIANTS = [KNIGHT.name, "marie", "jacquot", "fillon", "binbin"];
 // One sequence's plan → { scene, opener (plays instead of the scene in the
 // first sequence of a window and every third after it), part, day, wind,
 // cape, droop, heat, fair (null | "day" | "lamps"), crowd (people watching
-// from the cards), feather, lamps, rest (ms of empty street after a scene
-// with the shut doors alone, longest at night and dawn), speed }. Scenes:
+// from the cards), passer (who comes by while the doors are shut: a child by
+// day before, a parent and child in the evening, else a grown-up), mill (ms
+// for a turn of Binbin's windmill), feather, lamps, rest (ms of empty street
+// after a scene with the giants' house alone, longest at night and dawn, and
+// after the walk home), speed }. Scenes:
 // asleep (the doors shut), waiting, fairlamps, sortie, rigodon, procession,
 // walk, lanterns, faircall, rentree, after.
 function plan(ctx) {
@@ -431,9 +444,10 @@ function plan(ctx) {
     : scene === "after" ? (late ? "lamps" : "day") : null;
   const shut = ["asleep", "waiting", "fairlamps", "after"].includes(scene);
   return {
-    scene, opener, part, day, wind, cape: wind >= 2, droop: wet, heat: ctx.band === "hot" && !wet && ctx.family !== "snow",
+    scene, opener, part, day, wind, cape: wind >= 2, mill: wind >= 2 ? 220 : 900, droop: wet, heat: !late && ctx.band === "hot" && !wet && ctx.family !== "snow",
     fair, crowd: part === "day" && scene !== "asleep", feather: scene === "after", lamps: lampsLit(ctx),
-    rest: !shut ? 0 : late || ph === "dawn" ? 14000 : 6000,
+    passer: !shut ? null : scene === "waiting" ? "c0" : scene === "fairlamps" || (scene === "asleep" && late && !small) ? "parent" : scene === "after" ? "p3" : "p1",
+    rest: scene === "rentree" ? 5000 : !shut ? 0 : late || ph === "dawn" ? 10000 : 6000,
     speed: ctx.family === "storm" || ctx.family === "exceptional" ? 120 : 92,
   };
 }
@@ -450,11 +464,12 @@ function lineUp(widths, mid, lo, hi, gap = 10) {
 
 // Where a row of figures (left to right, facing d) stands: lineUp, with room
 // kept beside Gayant for his cape in the wind (behind him) and for the two
-// porters in the heat (swap: 1 ahead of him, -1 behind; 0: none kept).
-const CAPE_ROOM = 26, SWAP_ROOM = 58;
+// porters in the heat (swap: 1 ahead of him, -1 behind; 0: none kept); both
+// behind him: the porters stand before the cape, in one room.
+const CAPE_ROOM = 32, SWAP_ROOM = 58;
 function places(P, list, d, o) {
   const cells = [], pad = (a, s) => {
-    const w = a.name === KNIGHT.name ? (P.cape && s === -d ? CAPE_ROOM : 0) + (P.heat && s === d * (o.swap || 0) ? SWAP_ROOM : 0) : 0;
+    const w = a.name === KNIGHT.name ? Math.max(P.cape && s === -d ? CAPE_ROOM : 0, P.heat && s === d * (o.swap || 0) ? SWAP_ROOM : 0) : 0;
     if (w) cells.push({ w });
   };
   for (const a of list) { pad(a, -1); cells.push({ w: a.w, a }); pad(a, 1); }
@@ -471,16 +486,21 @@ const street = (side, pad = 70) => edgeLeg(side, pad);
 // The sheet of a giant facing d (Gayant's D must read either way), with the
 // wind in his cape and the rain on her feathers.
 const sheetOf = (name, P, d) => (name === "gayant" ? `gayant${P.cape ? "Wind" : ""}${d < 0 ? "L" : ""}` : name === "marie" && P.droop ? "marieWet" : name);
+// Where an umbrella goes on each kind of person: its shaft in a hand, beside
+// the face (the lantern and the lifted child are in the other hand).
+const umbrellaAt = (name) => (/^[pc]\d$/.test(name) ? [4, -14] : /^lanternKid/.test(name) ? [-13, -14] : name === "parent" ? [-12, 4] : null);
 // An actor of the street: a giant (no umbrella, no glow, no sweat: the
 // porters carry on) or a person, who takes the shared looks.
 function figure(C, run, S, ctx, P, name, d = 1) {
   const look = LOOKS.of(ctx), giant = GIANTS.includes(name), key = giant ? sheetOf(name, P, d) : name;
+  // the hobby-horse steps on its two walking frames only, never on the buck
   const a = C.actor(S[key], giant || name === "fool" || name === "porter" || name === "parent" || name === "drummer" || name === "horn" ? name : /^lanternKid/.test(name) ? "lantern-kid" : "watcher", {
+    ...(name === "fool" ? { n: FOOL_STEPS, cycle: 360 } : {}),
     dress: (el) => {
       el.dataset.sfFixed = "";
       const person = !giant;
       LOOKS.dress(run, el, look, {
-        umbrella: person && /^(p\d|c\d|parent|lanternKid\d)$/.test(name) ? [-6, name === "parent" ? 4 : -14] : null,
+        umbrella: umbrellaAt(name),
         strips: { snow: S[`${key}Snow`], shades: S[`${key}Shades`] },
         glow: person && !/^lanternKid/.test(name) ? 56 : 0, sweat: person ? undefined : false,
       });
@@ -492,7 +512,7 @@ function figure(C, run, S, ctx, P, name, d = 1) {
       }
       if (name === "binbin") {
         const m = wearFrame(el, S.windmill, -2, 12, "windmill", 0);
-        run.loop(m.querySelector("img"), S.windmill.w, P.cape ? 220 : 900, 2);
+        run.loop(m.querySelector("img"), S.windmill.w, P.mill, 2);
       }
     },
   });
@@ -566,13 +586,16 @@ async function porterSwap(C, run, S, ctx, P, g, side) {
 }
 
 // The giants' house at the right end of the street (always there); far: the
-// smaller front of the quiet scenes. → { a, x, left, open(o) }
-function houseAt(C, run, S, ctx, far) {
+// smaller front of the quiet scenes; now false: up only from show().
+// → { a, x, left, open(o), show() }
+function houseAt(C, run, S, ctx, far, now = true) {
   const sp = far ? S.houseFar : S.house;
-  const a = C.actor(sp, "house", { dress: (el) => { el.dataset.sfFixed = ""; if (lampsLit(ctx)) run.glow(el, far ? 30 : 44, far ? 8 : 10, far ? 22 : 34); } });
+  const a = C.actor(sp, "house", { dress: (el) => { el.dataset.sfFixed = ""; if (lampsLit(ctx)) run.glow(el, far ? 30 : 44, far ? 7 : 9, far ? 23 : 35); } });
   const x = innerWidth - sp.w / 2 - (innerWidth < 700 ? 2 : 6);
-  stand(C, a, x, 1, 600);
-  return { a, x, left: x - sp.w / 2, open: (on) => C.pose(a, on ? 1 : 0, 1) };
+  let door = 0;
+  const show = () => { const up = stand(C, a, x, 1, 600); C.pose(a, door, 1); return up; };
+  if (now) show(); else { C.place(a, x, floorY(), 1); hidden(a); }
+  return { a, x, show, left: x - sp.w / 2, open: (on) => { door = on ? 1 : 0; C.pose(a, door, 1); } };
 }
 const fadeAway = (C, a, ms = 600) => C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x, a.y), opacity: 0 }], ms).then((ok) => { a.el.style.opacity = "0"; return ok; });
 
@@ -712,7 +735,7 @@ async function procession(run, S, ctx, P, side) {
 
 async function walk(run, S, ctx, P, side) {
   return pass(run, { side, speed: P.speed }, async (C) => {
-    const W = innerWidth, doorX = side > 0 ? W - 22 : 22;
+    const W = innerWidth, dw = S.lowDoor.w / 2, doorX = side > 0 ? W - dw - 3 : dw + 3;
     const door = C.actor(S.lowDoor, "low-door", { dress: (el) => { el.dataset.sfFixed = ""; } });
     stand(C, door, doorX, 1, 500);
     // Binbin runs ahead of the others and tries the door on his own; they
@@ -722,18 +745,19 @@ async function walk(run, S, ctx, P, side) {
     const tiot = async (home) => {
       const quick = Math.max(150, W / 4);
       C.place(b, side > 0 ? -b.w : W + b.w, floorY(), side);
-      if (!(await C.wait(400)) || !(await go(C, run, b, doorX - side * (b.w / 2 + 13), quick))) return false;
+      if (!(await C.wait(400)) || !(await go(C, run, b, doorX - side * (b.w / 2 + dw - 5), quick))) return false;
       // too tall for the door: he leans at it twice
       for (let i = 0; i < 2; i++) {
         b.el.sq.style.transformOrigin = "50% 100%";
-        run.fx(b.el.sq, [{ transform: "translateX(0) rotate(0)" }, { transform: `translateX(${side * 7}px) rotate(${side * 9}deg)`, offset: 0.5 }, { transform: "translateX(0) rotate(0)" }], { duration: 700, easing: "ease-in-out" });
+        run.fx(b.el.sq, [{ transform: "translateX(0) rotate(0)" }, { transform: `translateX(${side * 9}px) rotate(${side * 5}deg)`, offset: 0.5 }, { transform: "translateX(0) rotate(0)" }], { duration: 700, easing: "ease-in-out" });
         if (!(await C.wait(850))) return false;
       }
       face(C, S, P, b, -side);
-      return (await C.wait(500)) && go(C, run, b, home, quick);
+      if (!(await C.wait(500))) return false;
+      fadeAway(C, door, 700); // tried: the street is free for them to go on
+      return go(C, run, b, home, quick);
     };
     await march(C, run, S, P, M, side, () => (P.heat ? swapIn(C, run, S, ctx, P, M, side) : C.wait(900)), { late: 1500, own: { a: b, go: tiot } });
-    await fadeAway(C, door, 500);
   });
 }
 
@@ -772,11 +796,13 @@ async function faircall(run, S, ctx, P, side) {
 
 // Tuesday: the crowd walks them home, close behind. At the door the parents
 // pretend to go in (boos), come back and all dance (cheers), twice; then the
-// family goes in, the crowd comes up to the door, and the doors shut.
+// family goes in, the crowd comes up to the door, and the doors shut. The
+// house is up only from their coming near it, and the game goes briskly: it
+// stands over the end of the last cards.
 // people(f): the watchers on the cards in frame f, with the crowd.
 async function rentree(run, S, ctx, P, people) {
   return pass(run, { side: 1, speed: P.speed }, async (C) => {
-    const W = innerWidth, narrow = W < 700, H = houseAt(C, run, S, ctx), gap = narrow ? 1 : 12;
+    const W = innerWidth, narrow = W < 700, H = houseAt(C, run, S, ctx, false, false), gap = narrow ? 1 : 12;
     H.open(true);
     const G = ["binbin", "jacquot", "fillon", "marie", "gayant"].map((n) => figure(C, run, S, ctx, P, n, 1));
     // the row ends before the house; the crowd takes the room left behind it
@@ -788,6 +814,7 @@ async function rentree(run, S, ctx, P, people) {
     let here = false;
     (async () => { for (let k = 0; !here; k++) { people(k % 2 ? 0 : 4); if (!(await C.wait(800))) return; } })();
     const speed = pace(P) * 1.3;
+    (async () => { if (await C.wait(Math.max(0, ((hi + 6) / speed) * 1000 - 1500))) H.show(); })();
     const came = await Promise.all(all.map((a) => { C.place(a, at.get(a) - hi - 6, floorY(), 1); face(C, S, P, a, 1); return go(C, run, a, at.get(a), speed); }));
     here = true;
     if (!came.every(Boolean)) return;
@@ -795,66 +822,66 @@ async function rentree(run, S, ctx, P, people) {
     const [marie, knight] = [G[3], G[4]], two = [knight, marie], home = two.map((a) => a.x), near = [H.x - 8, H.x - 8 - (knight.w + marie.w) / 2 - 6];
     for (let n = 0; n < 2; n++) {
       // a pretence of going in: he is half inside, in the dark of the door
-      if (!(await Promise.all(two.map((a, i) => { face(C, S, P, a, 1); return go(C, run, a, near[i], 90); }))).every(Boolean)) return;
+      if (!(await Promise.all(two.map((a, i) => { face(C, S, P, a, 1); return go(C, run, a, near[i], 130); }))).every(Boolean)) return;
       cheer(5);
-      if (!(await C.move(knight.el, [{ ...C.at(knight, knight.x, knight.y), opacity: 1 }, { ...C.at(knight, knight.x, knight.y), opacity: 0.55 }], 500))) return;
+      if (!(await C.move(knight.el, [{ ...C.at(knight, knight.x, knight.y), opacity: 1 }, { ...C.at(knight, knight.x, knight.y), opacity: 0.55 }], 400))) return;
       knight.el.style.opacity = ".55";
-      if (!(await C.wait(800))) return;
+      if (!(await C.wait(700))) return;
       knight.el.style.opacity = "";
       // back out, to dance once more
-      if (!(await Promise.all(two.map((a, i) => { face(C, S, P, a, -1); return go(C, run, a, home[i], 90); }))).every(Boolean)) return;
+      if (!(await Promise.all(two.map((a, i) => { face(C, S, P, a, -1); return go(C, run, a, home[i], 130); }))).every(Boolean)) return;
       cheer(4);
-      if (P.heat && !n && !(await porterSwap(C, run, S, ctx, P, knight, 1))) return;
       if (!(await Promise.all(G.map((a, i) => turnBow(C, run, S, P, a, i * 100)))).every(Boolean)) return;
       cheer(0);
     }
     // the last time: in they go, the crowd after them to the door
     cheer(4);
     const inside = await Promise.all([...G.slice().reverse().map(async (a, i) => {
-      if (!(await C.wait(i * 500))) return false;
+      if (!(await C.wait(i * 400))) return false;
       face(C, S, P, a, 1);
-      return (await go(C, run, a, H.x, 130)) && fadeAway(C, a, 350);
-    }), ...F.map(async (a, i) => (await C.wait(2200)) && go(C, run, a, H.left - 16 - (F.length - 1 - i) * 32, 130))]);
+      return (await go(C, run, a, H.x, 170)) && fadeAway(C, a, 350);
+    }), ...F.map(async (a, i) => (await C.wait(1800)) && go(C, run, a, H.left - 16 - (F.length - 1 - i) * 32, 170))]);
     if (!inside.every(Boolean)) return;
     H.open(false);
     people(0);
     F.forEach((a) => C.pose(a, 6, 1));
-    if (!(await C.wait(1600))) return;
+    if (!(await C.wait(1100))) return;
     await Promise.all([H.a, ...F].map((a) => fadeAway(C, a, 700)));
   });
 }
 
-// The doors shut, the house further off. waiting: a child comes up and looks
-// up at them; after: a feather in the street (it skips along in the wind),
-// which lies there a little longer than the house stands.
+// The doors shut, the house further off, and somebody (P.passer) who comes in
+// from its side of the screen, past it, and looks up at the doors. waiting:
+// the child points up at them and goes back; else they walk on down the
+// street. after: a feather lies in their way (it skips along in the wind);
+// they leave it where it is, and it stays a little longer than they do.
 async function doors(run, S, ctx, P) {
-  return pass(run, { side: 1, speed: 55 }, async (C) => {
-    const W = innerWidth, H = houseAt(C, run, S, ctx, true);
+  return pass(run, { side: -1, speed: 70 }, async (C) => {
+    const W = innerWidth, H = houseAt(C, run, S, ctx, true), who = figure(C, run, S, ctx, P, P.passer, -1);
+    C.place(who, W + who.w, floorY(), -1);
     let f = null;
     if (P.feather) {
       f = C.actor(S.feather, "feather", { dress: (el) => { el.dataset.sfFixed = ""; } });
-      const x = H.left - 30;
+      const x = H.left - 50;
       stand(C, f, x, 1, 800);
       if (P.wind >= 2) C.move(f.el, [C.at(f, x, floorY()), C.at(f, x - 20, floorY() - 16), C.at(f, x - 52, floorY()), C.at(f, x - 68, floorY() - 8), C.at(f, x - 90, floorY())], 3200, "ease-in-out", 900).then((ok) => { if (ok) f.x = x - 90; });
     }
+    if (!(await C.wait(700)) || !(await go(C, run, who, H.left - who.w / 2 + 2, 70))) return;
+    const up = P.passer === "parent" ? 0 : 6; // looking up (a parent stands with the child)
+    C.pose(who, up, 1);
+    if (!(await C.wait(1800))) return;
     if (P.scene === "waiting") {
-      const kid = hidden(figure(C, run, S, ctx, P, "c0", 1)), at = H.left - 12;
-      if (!(await C.wait(500))) return;
-      C.place(kid, at - Math.min(200, W * 0.5), floorY(), 1);
-      if (!(await stand(C, kid, kid.x, 1, 300)) || !(await go(C, run, kid, at, 70))) return;
-      C.pose(kid, 6, 1);
-      if (!(await C.wait(1800))) return;
-      C.pose(kid, 7, 1);
+      C.pose(who, 7, 1);
       if (!(await C.wait(1500))) return;
-      C.pose(kid, 6, 1);
-      if (!(await C.wait(1000))) return;
-      fadeAway(C, H.a, 900);
-      if (!(await go(C, run, kid, at - 200, 80))) return;
-      await fadeAway(C, kid, 400);
-    } else {
-      if (!(await C.wait(5000)) || !(await fadeAway(C, H.a, 900))) return;
-      if (f && (await C.wait(4000))) await fadeAway(C, f, 900);
+      C.pose(who, up, 1);
+      if (!(await C.wait(1000)) || !(await go(C, run, who, W + who.w, 80))) return;
+      await fadeAway(C, H.a, 900);
+      return;
     }
+    if (f) { C.pose(who, 0, -1); if (!(await C.wait(1000))) return; } // the feather is seen
+    fadeAway(C, H.a, 900);
+    if (!(await go(C, run, who, -who.w, Math.max(70, W / 13)))) return;
+    if (f && (await C.wait(2500))) await fadeAway(C, f, 900);
   });
 }
 
@@ -886,7 +913,7 @@ function crowdDecor(run, S, ctx) {
     drawn: (b, s) => {
       const ov = acc && S[`${s.who}${acc}`];
       if (ov) b.el.querySelector("[data-spot] > div").insertAdjacentHTML("beforeend", imgHtml(ov, 0, 0, { style: `transform:translateX(${-(s.frame || 0) * ov.w}px)` }));
-      if (look.acc === "umbrella") b.el.insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, s.x0 - b.x - 5, s.y0 - b.y - 16));
+      if (look.acc === "umbrella") b.el.insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, s.x0 - b.x + (s.flip ? S.p0.w - sharedArt().umbrella.w - 4 : 4), s.y0 - b.y - 16));
       if (look.glow) b.el.insertAdjacentHTML("afterbegin", glowHtml(36, s.cx - b.x, s.y0 - b.y + 16));
     },
   });
@@ -913,6 +940,7 @@ async function play(run, ctx) {
   if (!(await run.settle(1500))) return;
   if (P.crowd && (!st.crowd || st.crowd.dead)) st.crowd = crowdDecor(run, S, ctx);
   else if (!P.crowd && st.crowd && !st.crowd.dead) { DECOR.retire(st.crowd); st.crowd = null; }
+  if (P.cape && innerWidth < 360) P.heat = false; // no room for the streaming cape and the porters both
   let over = false;
   if (st.crowd && scene !== "rentree") crowdLife(run, st.crowd, () => over);
   if (scene === "sortie") await sortie(run, S, ctx, P);
@@ -945,5 +973,5 @@ defineSeason({
     flyby: { name: "Monsieur Gayant", select: '[data-sf-actor="gayant"]' },
     decor: { name: "the people watching", id: "crowd", min: 1 },
   },
-  internals: { ART, GIANT, PERSON, CHILD, FOOL, HOUSE, LOW_DOOR, GY_PAL, sprites, plan, lineUp, places, sheetOf, GIANTS },
+  internals: { ART, GIANT, PERSON, CHILD, FOOL, FOOL_STEPS, HOUSE, HOUSE_FAR, LOW_DOOR, LOW_DOOR_ROWS, WINDMILL, CAPE, GY_PAL, sprites, plan, lineUp, places, sheetOf, GIANTS },
 });
