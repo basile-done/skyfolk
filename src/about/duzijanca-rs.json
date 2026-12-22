@@ -1,0 +1,45 @@
+{
+  "id": "duzijanca-rs",
+  "summary": "Dužijanca is the harvest thanksgiving of the Bunjevci and Croats of northern Bačka, kept in Subotica on 15 August. A young couple, the bandaš and bandašica, lead a procession in costume with horses and carriages and hand over a loaf baked from the new wheat; in the evening the bandašica leads a round dance on the square. In the old field custom she plaited a wheat wreath for his hat when the harvest was done.",
+  "days": [
+    {
+      "match": { "part": "lead", "toDay": 2 },
+      "title": "13 August: the wreath",
+      "phases": { "all": "plait" }
+    },
+    {
+      "match": { "part": "lead", "toDay": 1 },
+      "title": "14 August: the new loaf",
+      "phases": { "all": "cooling" }
+    },
+    {
+      "match": { "part": "day" },
+      "title": "Dužijanca Day",
+      "phases": { "small": "stable", "dawn": "peg", "morning": "wreath", "afternoon": "procession", "dusk": "handing", "night": "kolo" }
+    }
+  ],
+  "scenes": {
+    "plait": "A girl stands among stooks of wheat and plaits a wreath of wheat ears. When the last field was cut, the bandašica plaited such a wreath and set it on the bandaš's hat: the sign that the harvest was done. The day and the scene are the show's own.",
+    "cooling": "A loaf of new flour cools on a cloth while a girl fans it, and the finished wreath hangs on its peg. A loaf baked from the new wheat is at the heart of the feast; this scene and its day are the show's own.",
+    "stable": "Before dawn an open carriage and its two horses wait, and a man with a lantern looks them over. Horses and open carriages pass in the day's procession; this quiet hour is the show's own.",
+    "peg": "Standing wheat, and the wreath of wheat ears hung on a peg; a girl comes to look at it. The wreath is from the old harvest custom; this dawn scene is the show's own.",
+    "wreath": "She sets the wheat wreath on the young man's hat, pins a straw ornament on his waistcoat and sets the matching one in her hair. The wreath meant that the harvest was finished. Her white dress with a little gold stitching follows one account of the costume. The day itself begins with a Mass of thanksgiving at which the bread from the new flour is blessed; the Mass is not shown.",
+    "procession": "The bandaš and bandašica walk in front, open carriages and people in their best behind them. A procession in costume, with horses and carriages, crosses the town to the main square. The show draws it along the foot of the screen.",
+    "handing": "The couple carry the loaf of new wheat between them, hold it out and set it on a table covered with a cloth. On the square the bandaš and bandašica hand over a loaf baked from the new wheat: the harvest is in, and the loaf gives thanks for the crop. The show draws nobody receiving it.",
+    "kolo": "The bandašica comes, and a ring of dancers turns round with her. In the evening the Bandašicino kolo, the round dance led by the bandašica, closes the day on the square. In 1911 the parish priest Blaško Rajić made the old family custom a public feast."
+  },
+  "weather": {
+    "rain": "In the rain the loaf is carried under a cloth, the dance and the wreath move under arcades and the carriage hoods go up. The show's own.",
+    "storm": "In a storm the loaf is covered, the dance keeps under the arcades and the walkers hurry under umbrellas. The show's own.",
+    "snow": "Snow lies on hats, shoulders, the table and the carriages. The show's own.",
+    "fog": "In fog a warm lamp glows by the table and the walkers. The show's own.",
+    "partly": "When the wind is up the men hold their hats, the wheat bows and the table cloth lifts. The show's own.",
+    "hot": "In the heat a carriage waits with its horses in the shade of a tree, and the wheat wreath shines. The show's own."
+  },
+  "sources": [
+    { "publisher": "Danas", "title": "Ko je bandašica i kakva je njena uloga u Dužijanci", "url": "https://www.danas.rs/vesti/drustvo/ona-donosi-hleb-od-novog-zita-i-zatvara-ceo-krug-zetve-ko-je-bandasica-i-kakva-je-njena-uloga-u-duzijanci/" },
+    { "publisher": "Večernje novosti", "title": "U slavu završetka žetve: \"Dan Dužijance\" svečano obeležen u Subotici", "url": "https://www.novosti.rs/c/reportaze/vesti/1638267/slavu-zavrsetka-zetve-manifestacija-dan-duzijance-svecano-obelezen-subotici" },
+    { "publisher": "Radio Slobodna Evropa", "title": "Završena Dužijanca, svetkovina žetve na severu Bačke", "url": "https://www.slobodnaevropa.org/a/zavrsena-duzijanca-svetkovina-zetve-na-severu-backe/27181035.html" },
+    { "publisher": "Wikipedia", "title": "Дужијанца", "url": "https://sr.wikipedia.org/wiki/Дужијанца" }
+  ]
+}
