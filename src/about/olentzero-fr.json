@@ -5,7 +5,14 @@
     {
       "match": { "part": "lead" },
       "title": "23 December: a day of the show's own, before Christmas Eve",
-      "phases": { "small": "smoke", "dawn": "smoke", "morning": "stuff", "afternoon": "stuff", "dusk": "stuff", "night": "smoke" }
+      "phases": { "small": "smoke", "dawn": "smoke", "morning": "stuff", "afternoon": "stuff", "dusk": "stuff", "night": "smoke" },
+      "weather": {
+        "rain": "In rain a sheet covers the straw figure and the children who stuff it have umbrellas. The show's own.",
+        "storm": "In a storm a sheet covers the straw figure, and the children and the cat hurry. The show's own.",
+        "exceptional": "In wild weather the children and the cat hurry. The show's own.",
+        "snow": "In snow it lies on the mountain and on the children's heads. The show's own.",
+        "fog": "In fog a soft light goes with the children and with the cat. The show's own."
+      }
     },
     {
       "match": { "part": "day" },
@@ -26,8 +33,8 @@
     "exceptional": "In wild weather everyone hurries, and he still comes down. The show's own.",
     "snow": "In snow it lies on the mountain, the roofs and the heads, and Olentzero comes down through it as through anything. The show's own.",
     "fog": "In fog the litter carries its lamp all day. The show's own.",
-    "freezing": "When it is freezing, breath shows in the air. The show's own.",
-    "hot": "When it is hot, everyone sweats a little. The show's own."
+    "freezing": "When it is freezing, people's breath shows in the air. The show's own.",
+    "hot": "When it is hot, the people sweat a little. The show's own."
   },
   "sources": [
     { "publisher": "Institut culturel basque", "title": "Olentzero", "url": "https://files.eke.eus/pdf/olentzero_3.pdf" },
