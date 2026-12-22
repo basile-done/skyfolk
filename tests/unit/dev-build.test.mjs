@@ -26,7 +26,7 @@ const pageNames = (n) => [n.tag, n.alias, n.layer, `${n.layer}-style`, n.show, n
 const code = (s) => s.replace(/const CHANNELS = \{[\s\S]*?\n\};\n/, "");
 
 describe("dev build", () => {
-  test("both builds load in one page: no registration error, three cards, two editor shells and a today card each, four picker entries", () => {
+  test("both builds load in one page: no registration error, three cards, two editor shells and a today card each, four picker entries, a dashboard each", () => {
     assert.equal(fake.registry.get("skyfolk-card"), T.SkyfolkCard);
     assert.equal(fake.registry.get("weather-background"), T.SkyfolkLegacyAlias, "the alias stays the release card's");
     assert.equal(fake.registry.get("skyfolk-card-dev"), D.SkyfolkCard);
@@ -37,7 +37,10 @@ describe("dev build", () => {
     assert.equal(fake.registry.get("skyfolk-today-card-dev"), D.SkyfolkTodayCard);
     assert.equal(fake.registry.get("skyfolk-today-card-editor"), T.SkyfolkTodayPointer);
     assert.equal(fake.registry.get("skyfolk-today-card-dev-editor"), D.SkyfolkTodayPointer);
-    assert.equal(fake.registry.size, 9, "the dev build registers no alias");
+    assert.equal(fake.registry.get("ll-strategy-dashboard-skyfolk"), T.SkyfolkDashboard);
+    assert.equal(fake.registry.get("ll-strategy-dashboard-skyfolk-dev"), D.SkyfolkDashboard);
+    assert.deepEqual(window.customStrategies.map((s) => s.type), ["skyfolk", "skyfolk-dev"]);
+    assert.equal(fake.registry.size, 11, "the dev build registers no alias");
     assert.deepEqual(window.customCards.map((c) => [c.type, c.name, c.preview]), [["skyfolk-card", "Skyfolk", false], ["skyfolk-today-card", "Skyfolk: what's on today", false], ["skyfolk-card-dev", "Skyfolk (dev)", false], ["skyfolk-today-card-dev", "Skyfolk (dev): what's on today", false]]);
     for (const c of window.customCards) assert.ok(c.description.length > 20 && !/\n/.test(c.description), c.type);
   });

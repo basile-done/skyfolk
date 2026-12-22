@@ -1296,8 +1296,9 @@ the build order.
     no weather pre-fill in the card picker. *Later (6 December 2026):* a
     card the user picks starts with a weather entity written down
     (`getStubConfig`: the first available one by id that gives a
-    temperature, else the first by id); there is still no suggestion for
-    an entity.
+    temperature, else the first by id). *Reversed (22 December 2026):*
+    yes, for a `weather.*` entity (`docs/DECISIONS.md`, "The Skyfolk
+    dashboard").
 13. **The "what's on today" card (#29) in the editor?** *Recommendation:*
     nothing now beyond sharing `agenda()`; that card gets its own design,
     and "Coming up" shows whether the function is right. *Built (0.2.8):*

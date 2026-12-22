@@ -5,8 +5,9 @@
 // and errors, page element ids, CSS keyframe names, SVG mask ids, the
 // self-test file, its global and its panel ids, the show, helper, about and
 // calendar files' prefixes, the visual editor's file and elements (dev/EDITOR.md), and the
-// "what's on today" card's element, picker entry and file, and the mark on
-// the editor's preview frame (framedPage).
+// "what's on today" card's element, picker entry and file, the ready-made
+// dashboard's type, element and entry (card/50-dashboard.js), and the mark
+// on the editor's preview frame (framedPage).
 // There are two builds of the same code (dev/DEVELOPER.md, "Dev build"):
 //   release   dist/skyfolk.js, `npm run build`, card type custom:skyfolk-card
 //   dev       dist-dev/skyfolk-dev.js, `npm run build:dev`, custom:skyfolk-card-dev
@@ -16,7 +17,8 @@
 // What stays shared on purpose: the sf_* address switches (each build acts
 // only on its own cards), the data-sf-perch marker that dashboards put on
 // elements (read-only), Home Assistant's CSS variables on <html> (see
-// SkyfolkCard._remove) and window.customCards (one entry each).
+// SkyfolkCard._remove) window.customCards and
+// window.customStrategies (one entry each per card and dashboard).
 const CHANNEL = "release";
 const BUILD_STAMP = "";
 const CHANNELS = {
@@ -31,6 +33,8 @@ const CHANNELS = {
     editorTag: "skyfolk-card-editor", editorFile: "skyfolk-editor.js", editorForm: "sf-form", editorList: "sf-show-list",
     todayTag: "skyfolk-today-card", todayEditorTag: "skyfolk-today-card-editor", todayFile: "skyfolk-today.js", todayTitle: "Skyfolk: what's on today",
     todayDescription: "Tap it to read what the Skyfolk card plays on the dashboard today, phase by phase.",
+    dashboard: "skyfolk", dashboardTag: "ll-strategy-dashboard-skyfolk",
+    dashboardDescription: "Your rooms under a living weather sky, with the shows around holidays. Kept up to date with your home.",
     frame: "data-skyfolk-frame",
   },
   dev: {
@@ -44,6 +48,8 @@ const CHANNELS = {
     editorTag: "skyfolk-card-dev-editor", editorFile: "skyfolk-dev-editor.js", editorForm: "sf-dev-form", editorList: "sf-dev-show-list",
     todayTag: "skyfolk-today-card-dev", todayEditorTag: "skyfolk-today-card-dev-editor", todayFile: "skyfolk-dev-today.js", todayTitle: "Skyfolk (dev): what's on today",
     todayDescription: "The dev build's \"what's on today\" card, for a test dashboard only.",
+    dashboard: "skyfolk-dev", dashboardTag: "ll-strategy-dashboard-skyfolk-dev",
+    dashboardDescription: "The dev build's ready-made dashboard, for testing only.",
     off: "Skyfolk (dev) is off: this view also has the release card",
     frame: "data-skyfolk-dev-frame",
   },
