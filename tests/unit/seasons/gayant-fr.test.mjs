@@ -80,6 +80,27 @@ describe("the story", () => {
     for (const family of ["rain", "storm", "snow"]) assert.equal(I.plan(ctx({ family, band: "hot" })).heat, false, family);
     assert.ok(I.plan(ctx({ family: "storm" })).speed > I.plan(ctx({})).speed);
   });
+  test("the shut doors alone leave the street empty for a while, longest at night and dawn; a scene with the giants does not", () => {
+    const rest = (o) => I.plan(ctx(o)).rest;
+    for (const [phase, rising] of [["night", true], ["dawn", true], ["night", false]]) assert.ok(rest({ phase, rising }) >= 10000, `${phase} ${rising}`);
+    assert.ok(rest({ part: "after" }) >= 5000 && rest({ part: "after" }) < rest({ part: "after", phase: "night" }));
+    assert.equal(rest({}), 0);
+    assert.equal(rest({ dayIndex: 2, phase: "night", rising: false }), 0);
+  });
+  test("the giants' rows: nobody over another at 1280 and at 390, with room for the cape and for the porters", () => {
+    const W = { gayant: 68, marie: 64, jacquot: 44, fillon: 44, binbin: 44 };
+    assert.deepEqual(Object.keys(W).map((n) => (I.GIANT[n][0][0].length + 2) * 2), Object.values(W), "the widths on screen");
+    for (const vw of [390, 1280]) for (const [cape, heat] of [[false, false], [true, false], [false, true]]) for (const d of [1, -1]) {
+      const list = ["fillon", "marie", "gayant", "jacquot", "binbin"].map((name) => ({ name, w: W[name] }));
+      const at = I.places({ cape, heat }, list, d, { mid: vw / 2, lo: 4, hi: vw - 4, gap: 14, swap: 1 });
+      const gaps = list.slice(1).map((a, i) => at.get(a) - a.w / 2 - at.get(list[i]) - list[i].w / 2), at0 = `${vw} ${cape} ${heat} ${d}: ${gaps}`;
+      assert.ok(gaps.every((g) => g >= 4), at0);
+      assert.ok(at.get(list[0]) - list[0].w / 2 >= 4 && at.get(list[4]) + list[4].w / 2 <= vw - 4, at0);
+      // gaps[1] is on Gayant's left, gaps[2] on his right
+      if (cape) assert.ok(gaps[d > 0 ? 1 : 2] >= 26, `room for the cape behind him, ${at0}`);
+      if (heat) assert.ok(gaps[d > 0 ? 2 : 1] >= 58, `room for the porters ahead of him, ${at0}`);
+    }
+  });
   test("a row of figures stays on a phone, in order", () => {
     const widths = [44, 44, 44, 64, 68];
     for (const W of [320, 390, 1280]) {
@@ -110,10 +131,10 @@ describe("the giants", () => {
   });
   test("Gayant's D reads the right way round facing either way", () => {
     const sheet = (d) => I.GIANT[I.sheetOf("gayant", { cape: false }, d)][0];
-    const shield = (rows) => rows.slice(28, 35).map((r) => r.slice(23, 28).replace(/[^d]/g, "."));
+    const shield = (rows) => rows.slice(28, 35).map((r) => r.slice(22, 28).replace(/[^d]/g, "."));
     const onScreen = (rows) => rows.map((r) => [...r].reverse().join(""));
     assert.equal(I.sheetOf("gayant", { cape: false }, -1), "gayantL");
-    assert.deepEqual(shield(sheet(1)), ["dddd.", "d...d", "d...d", "d...d", "d...d", "d...d", "dddd."]);
+    assert.deepEqual(shield(sheet(1)), ["dddd..", ".d..d.", ".d...d", ".d...d", ".d...d", ".d..d.", "dddd.."]);
     assert.deepEqual(onScreen(shield(sheet(-1))), shield(sheet(1)));
     assert.equal(I.sheetOf("gayant", { cape: true }, -1), "gayantWindL");
     assert.equal(I.sheetOf("marie", { droop: true }, 1), "marieWet");

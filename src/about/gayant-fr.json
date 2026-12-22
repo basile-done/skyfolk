@@ -4,15 +4,15 @@
   "scenes": {
     "asleep": "The doors of the giants' house are shut and the street is quiet. In Douai the house stands in rue de Lambres, and the family leaves it on the Sunday after 5 July. This quiet moment is the show's own.",
     "waiting": "The fair is up, with a stall and a roundabout on the cards, and a child looks up at the shut doors of the giants' house. In Douai the fair and other festivities open about a week before the giants come out. The child at the door is the show's own.",
-    "fairlamps": "The lamps of the fair glow on the cards while the doors of the giants' house stay shut. The fair on the Place du Barlet opens about a week before the giants come out. The lamps in the evening are the show's own.",
-    "sortie": "The doors open and out come a drummer, the hobby-horse and the five giants, each on its porters' feet. Monsieur Gayant, a knight eight and a half metres tall with his lance, is carried by six porters hidden under his wicker skirt. On Sunday morning the family leaves early for the town hall.",
+    "fairlamps": "The lamps of the fair glow on the cards while the doors of the giants' house stay shut. In Douai the fair on the Place du Barlet opens about a week before the giants come out. The lamps in the evening are the show's own.",
+    "sortie": "The doors open and out come a drummer, the hobby-horse and the five giants, their porters' feet showing under the wicker. Monsieur Gayant, a knight eight and a half metres tall with his lance, is carried by six porters hidden under his skirt, each child by one. On Sunday morning the family leaves early for the town hall.",
     "rigodon": "The giants turn and bow, and sweets are thrown: their dance, the rigodon, is danced in the town hall courtyard to the tune of Gayant. Then a small child is lifted to kiss Binbin, the baby giant; it is said to protect a child's eyes, and it is their first Gayant.",
-    "procession": "The great procession: a man dressed as a fool rides a wicker hobby-horse draped in red and green, which bucks and keeps the way clear. The child giants go in front and their parents, Monsieur Gayant and Marie Cagenon, close the procession.",
-    "walk": "On Monday the giants walk the streets of the town and its districts. Binbin, said by one source to be the liveliest, trots up to a doorway far too low for him, tries it and trots on. The plain door is the show's own.",
+    "procession": "The great procession: a man dressed as a fool rides a wicker hobby-horse draped in red and green. It bucks, the people in its way step back with their arms up, and the way is clear. The child giants go in front and their parents, Monsieur Gayant and Marie Cagenon, close the procession.",
+    "walk": "On Monday the giants walk the streets of the town and its districts. Binbin runs ahead to a doorway far too low for him, tries it and goes back to his family. By one source he is the liveliest: he sometimes runs, and the child giants look to get in at doors. The plain door here is the show's own.",
     "lanterns": "Children carry paper lanterns from the giants' house through the streets behind the band. In 2026 the Monday of Gayant ended with such a lantern walk behind the town band.",
     "faircall": "The giants call at the fair, turning and bowing in the street while the stall and the roundabout stand on the cards. On Tuesday they visit old people's homes and the fair before the evening, when they are walked home.",
-    "rentree": "The going home, la rentrée: at their door the two parents pretend to go in, then turn back and dance once more. The crowd boos the pretence and cheers the dance, to keep the feast going a little longer. At last all go in and the doors shut.",
-    "after": "The giants' doors are shut and a feather lies on the cobbles; the fair is still up. In Douai the fair goes on for some days, and the festivities close around 14 July. The feather is the show's own."
+    "rentree": "The going home, la rentrée: the crowd walks the giants home. At their door the family's custom is to pretend to go in, then turn back and dance once more; here the two parents make the pretence. The crowd boos it and cheers the dance, to keep the feast going a little longer. At last all go in and the doors shut.",
+    "after": "The giants' doors are shut and a peacock feather, like the one in Jacquot's cap, lies in the street; the fair is still up. In Douai the fair goes on for some days, and the festivities close around 14 July. The feather is the show's own."
   },
   "days": [
     {
@@ -26,6 +26,13 @@
         "afternoon": "waiting",
         "dusk": "fairlamps",
         "night": "fairlamps"
+      },
+      "weather": {
+        "rain": "By day in rain the child at the giants' door stands under an umbrella: the show's own.",
+        "storm": "By day in a storm the child at the giants' door stands under an umbrella: the show's own.",
+        "snow": "By day in snow it settles on the child at the giants' door: the show's own.",
+        "fog": "In fog a lamp is lit at the giants' house, and the child who comes by day carries a small glow: the show's own.",
+        "hot": "By day in the heat the child at the giants' door wears sunglasses: the show's own."
       }
     },
     {
@@ -44,7 +51,10 @@
         "dusk": "asleep",
         "night": "asleep"
       },
-      "title": "Le dimanche de Gayant: the Sunday of the giants"
+      "title": "Le dimanche de Gayant: the Sunday of the giants",
+      "weather": {
+        "hot": "Sunday, when the giants dance or walk in the procession, a porter ducks out from under Gayant's skirt in the heat to mop his brow, and another ducks in: the show's own."
+      }
     },
     {
       "match": {
@@ -82,15 +92,22 @@
       },
       "phases": {
         "all": "after"
+      },
+      "weather": {
+        "rain": "In rain the giants are indoors, and the fair and the feather stay where they are: the show's own.",
+        "storm": "In a storm the giants are indoors, and the fair and the feather stay where they are: the show's own.",
+        "snow": "In snow the giants are indoors, and the fair and the feather stay where they are: the show's own.",
+        "fog": "In fog a lamp is lit at the giants' house: the show's own.",
+        "hot": "In the heat the giants are indoors, and the fair and the feather stay where they are: the show's own."
       }
     }
   ],
   "weather": {
-    "rain": "In rain the porters carry on, the people watching put up umbrellas and the feathers on Marie Cagenon's hat droop: the show's own.",
-    "storm": "In a storm the porters carry on and everyone hurries; umbrellas go up and Marie Cagenon's feathers droop: the show's own.",
-    "snow": "Snow settles on the hats, helmets and heads in the street: the show's own.",
-    "fog": "In fog the people in the street and on the cards carry a small glow: the show's own.",
-    "hot": "In the heat a porter ducks out from under a skirt to mop his brow and another ducks in: the show's own."
+    "rain": "When the giants are out in rain the porters carry on, the people around them have umbrellas and the feathers on Marie Cagenon's hat droop: the show's own.",
+    "storm": "When the giants are out in a storm they hurry, umbrellas go up around them and the feathers on Marie Cagenon's hat droop: the show's own.",
+    "snow": "When the giants are out in snow it settles on their hats and helmets and on the people's heads: the show's own.",
+    "fog": "In fog the people in the street carry a small glow, and a lamp is lit at the giants' house: the show's own.",
+    "hot": "By day on Monday and Tuesday a porter ducks out from under Gayant's skirt in the heat to mop his brow, and another ducks in: the show's own."
   },
   "sources": [
     {
