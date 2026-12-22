@@ -77,10 +77,38 @@ describe("the story", () => {
     assert.equal(I.slotSide(card, 390, 200), "L");
     assert.equal(I.slotSide(card, 150, 200), "R");
   });
-  test("the procession keeps neighbours apart at one speed", () => {
-    const ws = [I.CART_PX, 28, 28, 104], l = I.lags(ws, I.PARADE_SPEED);
-    assert.equal(l[0], 0);
-    for (let i = 1; i < ws.length; i++) assert.ok(((l[i] - l[i - 1]) / 1000) * I.PARADE_SPEED >= (ws[i - 1] + ws[i]) / 2 + 8, `pair ${i}`);
+  // a sprite's width in px: its art and the 1 px outline, at 2 px a pixel
+  const width = (kind) => (I.ART[kind].frames[0][0].length + 2) * 2;
+  test("the procession keeps neighbours apart at one speed: all five, with the wagon or the rider last", () => {
+    for (const n of [1, 2]) {
+      const ws = I.paradeKinds(n).map(width), l = I.lags(ws, I.PARADE_SPEED);
+      assert.equal(ws.length, 5);
+      assert.equal(l[0], 0);
+      for (let i = 1; i < ws.length; i++) assert.ok(((l[i] - l[i - 1]) / 1000) * I.PARADE_SPEED >= (ws[i - 1] + ws[i]) / 2 + 12 - 1e-9, `pass ${n}, pair ${i}`);
+    }
+    assert.deepEqual([I.paradeKinds(1)[4], I.paradeKinds(2)[4]], ["wagon", "rider"]);
+  });
+  test("along the bottom edge every pair of the procession keeps 12 px apart the whole way, either way", () => {
+    const vw = 390;
+    for (const n of [1, 2]) for (const side of [1, -1]) {
+      const kinds = I.paradeKinds(n), ws = kinds.map(width), l = I.lags(ws, I.PARADE_SPEED), line = I.edgeLine(ws, side, vw);
+      assert.ok(side > 0 ? line.from + Math.max(...ws) / 2 <= 0 && line.to - Math.max(...ws) / 2 >= vw : line.from - Math.max(...ws) / 2 >= vw && line.to + Math.max(...ws) / 2 <= 0, "off screen at both ends");
+      const ms = (Math.abs(line.to - line.from) / I.PARADE_SPEED) * 1000;
+      // each one's centre at time t: on from line.from at its lag, at the speed, until line.to
+      const at = (i, t) => (t < l[i] ? null : line.from + side * Math.min(Math.abs(line.to - line.from), ((t - l[i]) / 1000) * I.PARADE_SPEED));
+      for (let t = 0; t <= l[4] + ms; t += 50) for (let i = 1; i < ws.length; i++) {
+        const a = at(i - 1, t), b = at(i, t);
+        if (a == null || b == null || Math.abs(a - line.to) < 1e-6) continue;
+        const gap = Math.abs(a - b) - (ws[i - 1] + ws[i]) / 2;
+        assert.ok(gap >= 12 - 1e-6, `pass ${n}, side ${side}, ${kinds[i - 1]} and ${kinds[i]} at ${t} ms: ${gap} px`);
+      }
+    }
+  });
+  test("at dawn after the small hours, on the bottom edge the child is with the group", () => {
+    assert.equal(I.bottomChild(I.plan(ctx("dawn"), { atFloat: true })), true);
+    assert.equal(I.bottomChild(I.plan(ctx("dawn"))), true);
+    assert.equal(I.bottomChild(I.plan(small)), false);
+    assert.equal(I.bottomChild(I.plan(small, { atFloat: true })), false);
   });
 });
 
@@ -130,7 +158,7 @@ describe("sprites", () => {
     assert.equal(f[top(I.CART_AT.child + 3)][I.CART_AT.child + 3], "h");
     assert.equal(o[top(I.CART_AT.child + 3) + 1][I.CART_AT.child + 4], "n", "the child's hat");
   });
-  test("a horse wears no glasses and does not sweat: only the rider's eyes", () => {
+  test("a horse wears no glasses and has no breath: only the rider's eyes", () => {
     for (const k of ["rider", "lope"]) for (const f of I.ART[k + "Shades"].frames) assert.equal(f.join("").split("k").length - 1, 3, k);
     assert.equal(I.mouthsOf("rider").length, 1);
     for (const k of ["wagon"]) assert.equal(I.ART[k + "Shades"], undefined, k);

@@ -31,7 +31,7 @@ const art = (frames, o = {}) => ({ frames, pal: PD_PAL, ...o });
 
 // A grown-up (9 × 18) or a child (8 × 13), facing right. legs: 0–3 walk, "jump"
 // or "stand"; arm: "fwd" (on the shaft or the load), "down", "up".
-const HEAD = ["...hhh...", "..hhhhh..", "hhhhhhhhh", "...bss...", "...bsqs..", "....ss..."];
+const HEAD = ["..hhhhh..", "..hhhhh..", "hhhhhhhhh", "...bss...", "...bsqs..", "....ss..."];
 const LEGS = {
   skirt: {
     wide: ["..SSSSS..", ".SSSSSSS.", "..k...k..", ".kk...kk."],
@@ -109,7 +109,7 @@ function wheel(d) {
 }
 
 // A horse in profile (18 × 13), legs: 0–3 walk, "stand". Its eye is "k", not
-// the people's "q": no glasses, breath or sweat on a horse.
+// the people's "q": no glasses or breath on a horse.
 const HORSE_TOP = [
   "..............cc..", ".............mccc.", "............mccckc", "............mccccc",
   "..mmccccccccccc...", ".mmcccccccccccc...", ".m.cccccccccccc...", ".m.ccccccccccc....",
@@ -132,7 +132,7 @@ const band = (which) => WALK.map((leg) => {
 const DRUMMER = band("drum"), HORN = band("horn");
 
 // A rider on a horse (18 × 20).
-const RIDER_TOP = ["....hhh....", "...hhhhh...", ".hhhhhhhhh.", "....bss....", "....bsqs...", ".....ss....", "....MMM....", "...MMMMM...", "...MMMMMss.", "...MMMM....", "...TTTTT...", ".....TT....", ".....TT....", ".....kk...."];
+const RIDER_TOP = ["...hhhhh...", "...hhhhh...", ".hhhhhhhhh.", "....bss....", "....bsqs...", ".....ss....", "....MMM....", "...MMMMM...", "...MMMMMss.", "...MMMM....", "...TTTTT...", ".....TT....", ".....TT....", ".....kk...."];
 const rider = (leg) => stamp(stamp(blank(18, 20), horse(leg), 0, 7), RIDER_TOP, 1, 0);
 const RIDER = WALK.map(rider);
 const LOPE = [rider(0), rider(1)];
@@ -225,7 +225,7 @@ const ART = {
     ...(f.some((r) => eyes(r).length) ? [[`${k}Shades`, art(glasses(f), { ring: false })]] : []),
   ])),
   wheelBig: art([wheel(12)]), wheelMid: art([wheel(8)]), wheelSmall: art([wheel(6)]),
-  penY: art(pennantRows("y")), penT: art(pennantRows("t")), penF: art(pennantRows("F")),
+  penY: art(pennantRows("y")), penF: art(pennantRows("F")),
   fence: art(FENCE), brolly: art([BROLLY]),
 };
 const sprites = lazyArt(ART);
@@ -257,6 +257,14 @@ const slotSide = (card, x, w) => (card.r - (x + w) >= x - card.l ? "R" : "L");
 // neighbours keep 12 px between them at one speed. ws: their widths (px).
 const lags = (ws, speed) => ws.reduce((l, w, i) => (i ? [...l, l[i - 1] + (((ws[i - 1] + w) / 2 + 12) / speed) * 1000] : l), [0]);
 const PARADE_SPEED = 55;
+// The procession of pass n: the wagon and the rider take turns at its end.
+const paradeKinds = (n) => ["cart", "drummer", "horn", "floatRig", n % 2 ? "wagon" : "rider"];
+// Along the bottom edge of a screen vw wide: one starting point off screen
+// for all (lags holds for one shared start) and one end, from side.
+function edgeLine(ws, side, vw) {
+  const pad = Math.max(...ws) / 2 + 4;
+  return side > 0 ? { from: -pad, to: vw + pad } : { from: vw + pad, to: -pad };
+}
 
 // ---- what a figure or a group wears
 // Where each head is, for its umbrella: [art x, the umbrella's top in px];
@@ -274,7 +282,6 @@ function dress(run, el, look, S, kind) {
   else if (acc) run.wear(el, acc, null, null, look.acc);
   const mouths = mouthsOf(kind);
   if (look.breath && mouths.length) follow(run, el, breather(run, mouths, { every: 900 }), 150);
-  if (look.sweat && look.acc !== "shades" && mouths.length) follow(run, el, breather(run, mouths.map(([x, y]) => [x, y - 6]), { every: 1200, fx: sweat }), 150);
 }
 // Wheels pinned on actor el, turning as far as they roll (the sprite is
 // mirrored with its actor, so forward is always clockwise).
@@ -303,12 +310,14 @@ function flutter(run, imgs, wind) {
 }
 
 // ---- the things standing on a card
+// Can the family stand on this card (a stand-in card of one row cannot)?
+const standable = (run, card) => DECOR.forPass(run.owner).some((k) => k.el === card.el && k.room >= 56);
 // One decoration: the float, the arena or the table, with a place beside it
 // (on the side of its card with more room) where the handcart stands.
 function setDecoration(run, S, id, p) {
   const umbrella = LOOKS.of(run.ctx()).acc === "umbrella";
   const setW = SET_W[id], full = setW + GAP + CART_PX;
-  const wide = DECOR.forDecor(run.owner).some((c) => c.width >= full + 8);
+  const wide = DECOR.forPass(run.owner).some((c) => c.room >= 56 && c.width >= full + 8);
   const w = wide ? full : setW, h = id === "table" ? (TABLE_H + 2) * 2 + (umbrella ? 16 : 0) : (FLOAT_H + 2) * 2 + (umbrella ? 16 : 0);
   return run.decorate({
     id, zone: "top-right", w, h, inset: 8, sink: 2,
@@ -343,7 +352,7 @@ function drawSet(run, S, id, box) {
     if (look.acc === "umbrella") html += imgHtml(S.brolly, setX + 4, y - 14, { cls: "brolly" });
     if (plan(ctx).lamp) html += steadyGlowHtml(44, setX + 24, y + 21, { opacity: 0.8 });
   }
-  if (slot && D.parked) {
+  if (slot && D.parked && standable(run, box.card)) {
     const kind = D.child ? "cart" : "cartEarly", sp = S[kind], x = D.side === "L" ? 0 : SET_W[id] + GAP;
     let g = frame(kind, D.f, 0, 0, "pose") + over(kind, D.f, 0, 0, "pose");
     g += imgHtml(S.wheelBig, CART_AT.wheel[0] * 2, CART_AT.wheel[1] * 2);
@@ -378,7 +387,7 @@ function lope(run, S, el) {
   run.fx(el, [to(0, 1), { ...to(far, 1), offset: 0.48 }, { ...to(far, -1), offset: 0.5 }, { ...to(0, -1), offset: 0.98 }, to(0, 1)],
     { duration: 7000, iterations: Infinity, delay: -((document.timeline.currentTime || 0) % 7000) });
 }
-// Breath and sweat of those who stand in a decoration, while it is shown.
+// The breath of those who stand in a decoration, while it is shown.
 function setLife(run, d, id) {
   let n = 0;
   const tick = () => {
@@ -395,7 +404,6 @@ function setLife(run, d, id) {
       if (!at.length) continue;
       const [x, y] = at[n % at.length];
       if (look.breath) breath(run, x, y, { parent: d.g });
-      else if (look.sweat && look.acc !== "shades") sweat(run, x, y - 6, { parent: d.g, n: 1 });
     }
     n++;
     run.later(900, tick);
@@ -432,28 +440,28 @@ async function poses(set, wait, list) {
 // The morning: the procession.
 async function parade(run, ctx, side) {
   const S = sprites(), look = LOOKS.of(ctx), speed = PARADE_SPEED * (look.hurry ? LOOKS.HURRY : 1);
-  const last = run.pass % 2 ? "wagon" : "rider", kinds = ["cart", "drummer", "horn", "floatRig", last];
+  const kinds = paradeKinds(run.pass);
   const legs = routeVia(run, { max: 2, side, pad: CART_PX / 2 + 6, room: 56 });
   await castPass(run, { legs, side, speed, stand: 6 }, async (C) => {
     const make = (kind) => (kind === "cart" ? cartActor(run, C, S, look, "cart") : C.actor(S[kind], kind, {
       cycle: 640,
       dress: (el) => {
         if (kind !== "floatRig" && kind !== "wagon") return dress(run, el, look, S, kind);
-        if (look.acc === "snow") run.wear(el, S[`${kind}Snow`], null, null, "snow");
+        const over = (look.acc === "snow" || look.acc === "shades") && S[kind + (look.acc === "snow" ? "Snow" : "Shades")];
+        if (over) run.wear(el, over, null, null, look.acc);
         if (kind === "wagon") return wheels(run, el, S.wheelMid, WAGON_AT.wheels);
         wheels(run, el, S.wheelSmall, FLOAT_AT.wheels);
-        flutter(run, FLOAT_AT.pennants.map(([x, y], i) => run.wear(el, [S.penY, S.penT][i], (x + 2) * 2, y * 2, "pennant")), windOf(ctx));
+        flutter(run, FLOAT_AT.pennants.map(([x, y], i) => run.wear(el, [S.penY, S.penF][i], (x + 1) * 2, y * 2, "pennant")), windOf(ctx));
       },
     }));
-    const start = lags(kinds.map((kind) => S[kind].w), speed);
+    const ws = kinds.map((kind) => S[kind].w), start = lags(ws, speed), line = edgeLine(ws, side, innerWidth);
     await Promise.all(kinds.map(async (kind, i) => {
-      // along the bottom edge the cart comes on from off screen: the others wait a little longer
-      if (!(await C.wait(start[i] + (!legs && i ? 1000 : 0)))) return false;
+      if (!(await C.wait(start[i]))) return false;
       const a = make(kind);
       if (legs) return walkOff(C, legs, { a });
-      const pad = a.w / 2 + 4;
-      C.place(a, side > 0 ? -pad : innerWidth + pad, innerHeight - 2, side);
-      return C.walk(a, null, side > 0 ? innerWidth + pad : -pad);
+      // along the bottom edge all start from one point, so that the lags hold
+      C.place(a, line.from, innerHeight - 2, side);
+      return C.walk(a, null, line.to);
     }));
   });
 }
@@ -472,11 +480,15 @@ function slotOf(run, d, id) {
 async function gathering(run, ctx, S, d, p, D) {
   const look = LOOKS.of(ctx), slot = slotOf(run, d, p.set), kind = p.child ? "cart" : "cartEarly";
   const speed = 45 * (look.hurry ? LOOKS.HURRY : 1), mark = p.set === "float" ? "atFloat" : "atSupper";
-  const seen = () => {
+  const seen = (child = p.child) => {
     diaryMark(D, mark);
-    if (p.set === "float" && p.child) diaryMark(D, "childAtFloat");
+    if (p.set === "float" && child) diaryMark(D, "childAtFloat");
   };
-  if (!slot) return bottomGathering(run, ctx, S, p, seen);
+  if (!slot) {
+    // the family is on the bottom edge: never parked in the set's box as well
+    if (d && d.data.parked) { d.data.parked = false; DECOR.redraw(d); }
+    return bottomGathering(run, ctx, S, p, seen);
+  }
   const stands = (child) => {
     if (d.data.parked && d.data.child === child) return;
     Object.assign(d.data, { parked: true, child, f: 6 });
@@ -509,21 +521,27 @@ async function gathering(run, ctx, S, d, p, D) {
   await Promise.all([poses(set, (ms) => run.sleep(ms), beats), p.blooms ? blooms(run, ctx, p.blooms, [d]) : true]);
 }
 // No place beside the set (no cards, one row, narrow cards): along the bottom
-// edge to the middle, and there for a while.
+// edge to the middle, and there for a while, then faded out (the next
+// sequence fades it in there again). At dawn after the small hours the
+// child is with them: there is no place for it to run up to.
 async function bottomGathering(run, ctx, S, p, seen) {
-  const look = LOOKS.of(ctx), kind = p.child ? "cart" : "cartEarly", speed = 70 * (look.hurry ? LOOKS.HURRY : 1);
+  const look = LOOKS.of(ctx), child = bottomChild(p), kind = child ? "cart" : "cartEarly", speed = 70 * (look.hurry ? LOOKS.HURRY : 1);
   await castPass(run, { legs: null, speed, stand: 6 }, async (C) => {
-    const a = cartActor(run, C, S, look, kind), x = innerWidth / 2;
+    const a = cartActor(run, C, S, look, kind), x = innerWidth / 2, y = innerHeight - 2;
+    const fade = (o0, o1) => C.move(a.el, [{ ...C.at(a, x, y), opacity: o0 }, { ...C.at(a, x, y), opacity: o1 }], 500);
     if (p.arrived) {
-      C.place(a, x, innerHeight - 2, 1);
+      C.place(a, x, y, 1);
       C.pose(a, 6);
-      await C.move(a.el, [{ ...C.at(a, x, innerHeight - 2), opacity: 0 }, { ...C.at(a, x, innerHeight - 2), opacity: 1 }], 500);
+      if (!(await fade(0, 1))) return;
     } else if (!(await comeIn(C, a, null, -a.w / 2, x, 1))) return;
-    seen();
+    seen(child);
     const set = (f) => { C.pose(a, f); return !C.halted; };
     await Promise.all([poses(set, C.wait, [[7, 1800], [6, 1600], [5, 2000], [6, 2500]]), p.blooms ? blooms(run, ctx, p.blooms, [a.el]) : true]);
+    if (!C.halted) await fade(1, 0);
   });
 }
+// Is the child with the group on the bottom edge?
+const bottomChild = (p) => p.child || p.childComes;
 
 // The afternoon: the family passes by, stops at the rail, waves, goes back.
 async function rodeo(run, ctx, S, d) {
@@ -590,7 +608,9 @@ async function play(run, ctx) {
   if (p.scene === "parade") await parade(run, ctx, run.pass % 2 ? 1 : -1);
   else {
     // the set's box is drawn (a new decoration is measured first), then the family comes
-    for (let t = 0; t < 9 && propLive(d) && !firstBox(d); t++) if (!(await run.sleep(100))) return;
+    // (no card can hold it: no wait)
+    const can = p.set && DECOR.forDecor(run.owner).some((c) => c.width >= SET_W[p.set] + 8);
+    for (let t = 0; t < 9 && can && propLive(d) && !firstBox(d); t++) if (!(await run.sleep(100))) return;
     if (p.scene === "rodeo") await rodeo(run, ctx, S, d);
     else await gathering(run, ctx, S, d, p, D);
   }
@@ -615,6 +635,6 @@ defineSeason({
     actor: { name: "the family with the handcart", select: '[data-sf-actor="cart"]' },
   },
   internals: {
-    ART, plan, bloomCount, slotSide, lags, mouthsOf, SCENES, SETS, SET_W, CART_PX, GAP, CART, CART_EARLY, CART_AT, HEADS, BLOOMS, BLOOM_R, bloomClear, bloomSpot, PARADE_SPEED,
+    ART, plan, bloomCount, slotSide, lags, paradeKinds, edgeLine, bottomChild, sprites, mouthsOf, SCENES, SETS, SET_W, CART_PX, GAP, CART, CART_EARLY, CART_AT, HEADS, BLOOMS, BLOOM_R, bloomClear, bloomSpot, PARADE_SPEED,
   },
 });

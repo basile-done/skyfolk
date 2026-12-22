@@ -1,5 +1,5 @@
 // Pioneer Day on the mock dashboard: one test for each time of day, the
-// storm, a dashboard without cards and the real date.
+// storm, dashboards without cards or with one row of them, and the real date.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -116,13 +116,61 @@ describe("Pioneer Day", () => {
     assert.ok(await p.evaluate(() => !!T.decor("table")[0].querySelector("img.brolly")), "an umbrella over the table");
   }, { mode: "window", cfg: cfg({ condition: "lightning-rainy", phase: "night", rising: false }), timeout: 120000 });
 
-  h.test("no cards at 390 px: the family walks along the bottom of the screen; nothing stands", async (p) => {
-    await until(p, () => {
-      const a = document.querySelector('#skyfolk-show [data-sf-actor="cart"]');
-      return a && a.getBoundingClientRect().bottom > innerHeight - 20;
-    }, null, 30000);
-    assert.equal(await p.evaluate(() => T.decor("table").length), 0);
-  }, { mode: "window", viewport: PHONE, query: { tiles: "0", stack: "0" }, cfg: cfg({ condition: "sunny", phase: "dusk", rising: false }), timeout: 90000 });
+  h.test("no cards at 390 px, evening: the family walks along the bottom to the middle and stands; it leaves by a fade, never cut away; nothing stands on a card", async (p) => {
+    const r = await p.evaluate(async () => {
+      const last = new Map(), cut = [];
+      let mid = false, gone = 0;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 45000 && gone < 2) {
+        for (const e of document.querySelectorAll('#skyfolk-show [data-sf-actor="cart"]')) {
+          const b = e.getBoundingClientRect(), o = +getComputedStyle(e).opacity;
+          last.set(e, o);
+          if (o > 0.9 && b.bottom > innerHeight - 20 && Math.abs((b.left + b.right) / 2 - innerWidth / 2) < 8) mid = true;
+        }
+        for (const [e, o] of last) if (!e.isConnected) { if (o > 0.5) cut.push(o); last.delete(e); gone++; }
+        await T.sleep(40);
+      }
+      return { mid, gone, cut, table: T.decor("table").length };
+    });
+    assert.ok(r.mid, "the group stands in the middle at the bottom");
+    assert.ok(r.gone >= 1, "a sequence ended");
+    assert.deepEqual(r.cut, [], "removed while still shown");
+    assert.equal(r.table, 0);
+  }, { mode: "window", viewport: PHONE, query: { tiles: "0", stack: "0" }, cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 120000 });
+
+  h.test("no cards, dawn after the small hours of the same date: the family comes with its child", async (p) => {
+    const bottom = (p, kind) => until(p, ([kind]) => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="cart"]')].some((e) => {
+      const i = e.querySelector("img.st");
+      return +getComputedStyle(e).opacity > 0.5 && e.getBoundingClientRect().bottom > innerHeight - 20 && i.getAttribute("src") === sfTest.season("pioneer-day-us").internals.sprites()[kind].url;
+    }), [kind], 40000);
+    await bottom(p, "cartEarly");
+    await p.evaluate(() => wb.setPreview({ date: "2026-01-15", condition: "sunny", phase: "dawn", rising: true }));
+    await bottom(p, "cart");
+  }, { mode: "window", viewport: PHONE, query: { tiles: "0", stack: "0" }, cfg: { ...cfg({ condition: "clear-night", phase: "night", rising: true }), breaks: true, play_minutes: 3 }, timeout: 150000 });
+
+  h.test("one row of cards under the strip, dusk and then the evening of the same date: the family is never on view twice", async (p) => {
+    const most = (ms) => p.evaluate(async (ms) => {
+      let most = 0, seen = 0;
+      const t0 = performance.now();
+      while (performance.now() - t0 < ms) {
+        const parked = [...document.querySelectorAll(".parked")].filter((e) => e.getBoundingClientRect().width > 0).length;
+        const walking = [...document.querySelectorAll('#skyfolk-show [data-sf-actor="cart"]')].filter((e) => +getComputedStyle(e).opacity > 0.3).length;
+        most = Math.max(most, parked + walking);
+        seen += parked + walking > 0;
+        await T.sleep(100);
+      }
+      return { most, seen };
+    }, ms);
+    await until(p, () => T.decor("table").length === 1, null, 20000);
+    assert.equal(await p.evaluate(() => !!sfTest.DECOR.cards.standIn), true, "the cards stand in");
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="cart"]'), null, 30000);
+    const dusk = await most(12000);
+    await p.evaluate(() => wb.setPreview({ date: "2026-01-15", condition: "clear-night", phase: "night", rising: false }));
+    await until(p, () => T.decor("table").length === 1 && document.querySelector('#skyfolk-show [data-sf-actor="cart"]'), null, 30000);
+    const night = await most(15000);
+    assert.ok(dusk.seen && night.seen, "the family is on view");
+    assert.deepEqual([dusk.most, night.most], [1, 1], "one family at a time");
+  }, { mode: "window", query: { sections: "4", tiles: "2", stack: "0" }, cfg: { ...cfg({ condition: "partlycloudy", phase: "dusk", rising: false }), breaks: true, play_minutes: 3 }, timeout: 150000 });
 
   h.test("on its real date (24 July 2027, this show alone): the day plays", async (p) => {
     await until(p, () => T.stage(), null, 10000);
