@@ -1,0 +1,15 @@
+Small hours: the card and the carnation on the shelf, nobody | mothers-day-us:day,clear-night,night,rising
+Dawn: the child finishes the card, the carnation in a glass | mothers-day-us:day,sunny,dawn
+Morning: the card and the carnation handed over | mothers-day-us:day,sunny,morning
+Afternoon, mild and sunny: the table in the garden, the bunch arrives | mothers-day-us:day,sunny,afternoon,21
+Dusk: the card on the shelf, the mother and child look | mothers-day-us:day,partlycloudy,dusk
+Evening: the lamp lit over the shelf | mothers-day-us:day,clear-night,night
+Dawn, wind: the glass stands on the card | mothers-day-us:day,windy,dawn
+Morning, rain: umbrellas | mothers-day-us:day,rainy,morning
+Morning, snow | mothers-day-us:day,snowy,morning,freezing,-6
+Morning, hot | mothers-day-us:day,sunny,morning,hot,33
+Morning, fog | mothers-day-us:day,fog,morning
+Afternoon, rain: indoors, the flowers arrive under a coat | mothers-day-us:day,rainy,afternoon
+Afternoon, snow: indoors, the flowers under a coat | mothers-day-us:day,snowy,afternoon,freezing,-6
+Afternoon, wind: indoors | mothers-day-us:day,windy,afternoon
+Dusk, storm: the window shows the rain | mothers-day-us:day,lightning-rainy,dusk

@@ -1,0 +1,59 @@
+{
+  "id": "mothers-day-us",
+  "summary": "Mother's Day, on the second Sunday in May, honours mothers. It began in 1908 as a church service in West Virginia in memory of one woman's mother and became national in 1914. Its flower is the carnation: by custom, pink or another colour is worn for a mother who is living and white for a mother who has died.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Mother's Day",
+      "phases": {
+        "small": "still",
+        "dawn": "finish",
+        "morning": "give",
+        "afternoon": "meal",
+        "dusk": "shelf",
+        "night": "shelf"
+      }
+    }
+  ],
+  "scenes": {
+    "still": "A folded card with a heart drawn on it stands on a shelf, with a single pink carnation in a glass beside it, and nobody is about. This quiet hour is the show's own.",
+    "finish": "A child at a table draws the heart on a folded card, the tip of the tongue out, while a carnation waits in a glass. Children give their mother a card on this day. When in the day each thing happens is the show's own choice.",
+    "give": "The child brings the mother the card, then a single carnation. She holds the flower, or on every other visit the child pins it on her. Carnations are given to mothers and worn on Mother's Day, and it is one of the biggest days of the year for cards.",
+    "meal": "The family sits at a table with the carnation in the middle, and a grown child arrives holding out a bunch of flowers. Families eat together at home or take the mother out for a meal; flowers and presents are given too. The show keeps the meal at home.",
+    "shelf": "The card stands on a shelf with the carnation beside it, and the mother and the child come to look. This end to the day is the show's own."
+  },
+  "weather": {
+    "rain": "In rain, walkers outside carry umbrellas, a window shows the rain, and the grown child brings the bunch of flowers under a coat.",
+    "storm": "In a storm, walkers hurry under umbrellas, a window shows the rain, and the flowers arrive under a coat.",
+    "snow": "In snow, snow settles on the walkers, it falls past the window, and the bunch of flowers arrives under a coat.",
+    "fog": "In fog, the window turns grey and those walking outside carry a lantern glow.",
+    "clear": "On a clear afternoon that is mild, warm or hot, the family's table moves out to the garden.",
+    "partly": "On a partly cloudy afternoon that is mild, warm or hot, the family's table moves out to the garden.",
+    "hot": "In the heat, those on the move sweat or wear dark glasses.",
+    "freezing": "In a frost, those walking outside breathe clouds of vapour."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Mother's Day (United States)",
+      "url": "https://en.wikipedia.org/wiki/Mother%27s_Day_(United_States)"
+    },
+    {
+      "publisher": "Library of Congress",
+      "title": "Today in History, May 9: Mother's Day",
+      "url": "https://www.loc.gov/item/today-in-history/may-09/"
+    },
+    {
+      "publisher": "History.com",
+      "title": "Why Are Carnations the Mother's Day Flower?",
+      "url": "https://www.history.com/articles/mothers-day-carnations"
+    },
+    {
+      "publisher": "National Geographic",
+      "title": "Mother's Day's Surprisingly Dark History",
+      "url": "https://www.nationalgeographic.com/culture/article/150507-mothers-day-history-holidays-anna-jarvis"
+    }
+  ]
+}
