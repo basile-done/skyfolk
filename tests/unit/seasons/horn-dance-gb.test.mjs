@@ -46,20 +46,16 @@ describe("the story", () => {
     assert.deepEqual(scenes({ out: true })[2], ["dance"]);
     assert.deepEqual(scenes({ out: true, in: true })[4], ["rest"]);
   });
-  test("no child in the small hours", () => {
-    assert.equal(I.plan(ctx({ phase: "night", rising: true })).child, false);
-    assert.equal(I.plan(ctx({ phase: "night", rising: false })).child, true);
-  });
-  test("weather: wet cloth in rain and storm, quicker in wild weather, snow, heat and frost", () => {
+  test("weather: wet cloth in rain and storm, quicker in wild weather, a pause in the heat", () => {
     for (const [f, c] of Object.entries(FAMILIES)) {
       const p = I.plan(ctx({ family: f, condition: c }));
       assert.equal(p.wet, f === "rain" || f === "storm", f);
       assert.equal(p.speed > 90, f === "storm" || f === "exceptional", f);
-      assert.equal(p.snow, f === "snow", f);
+      assert.equal(p.beat < 620, f === "storm" || f === "exceptional", f);
       assert.equal(p.scene, "dance", `${f}: no weather cancels the dance`);
     }
     assert.ok(I.plan(ctx({ band: "hot" })).pause > 0);
-    assert.equal(I.plan(ctx({ band: "freezing" })).freezing, true);
+    assert.equal(I.plan(ctx({ band: "mild" })).pause, 0);
     assert.equal(I.plan(ctx({ family: "fog", condition: "fog" })).lamp, true);
     assert.equal(I.plan(ctx()).lamp, false);
   });
@@ -111,6 +107,23 @@ describe("the sprites", () => {
   test("the open church door shows a plain dark opening: nobody in it", () => {
     assert.equal(cellsOf(I.DOOR[2], "sTt").length, 0);
     assert.ok(cellsOf(I.DOOR[2], "I").length > 200);
+  });
+  test("breath and sweat come from each figure's face, not from the horns or what it holds", () => {
+    const sheets = { horns: I.HORNS, plain: I.PLAIN, lantern: I.LANTERN, melodeon: I.MELO, boy: I.BOY, horse: I.HORSE };
+    assert.deepEqual(Object.keys(I.FACE).sort(), Object.keys(sheets).sort());
+    for (const [k, frames] of Object.entries(sheets)) {
+      for (const f of [frames[I.STAND], frames[I.ACT]]) {
+        const w = (f[0].length + 2) * 2, skin = cellsOf(f, "s"), top = Math.min(...skin.map((p) => p.y));
+        const face = skin.filter((p) => p.y <= top + 4);
+        for (const [what, [dx, dy]] of Object.entries(I.FACE[k])) {
+          // the art pixel under the point (one art px is 2 CSS px, the ring adds one)
+          const x = Math.floor((w / 2 + dx) / 2) - 1, y = Math.floor(dy / 2) - 1;
+          const near = Math.min(...face.map((p) => Math.max(Math.abs(p.x - x), Math.abs(p.y - y))));
+          assert.ok(near <= 1, `${k} ${what}: ${near} art px from the face`);
+          assert.ok(!"XYZCcNMmHI".includes(f[y][x]), `${k} ${what}: on "${f[y][x]}"`);
+        }
+      }
+    }
   });
   test("every figure has the stand, beat and jump frames", () => {
     for (const s of [I.HORNS, I.PLAIN, I.MELO, I.BOY, I.HORSE]) assert.equal(s.length, 7);

@@ -179,6 +179,17 @@ const SNOW = { horns: HORNS, plain: PLAIN, lantern: LANTERN, melodeon: MELO, boy
 for (const [k, f] of Object.entries(SNOW)) ART[`${k}Snow`] = { frames: snowTop(f, { maxRow: 14 }), ring: false };
 for (const [k, f, y] of [["melodeon", MELO, 3], ["boy", BOY, 3]]) ART[`${k}Shades`] = { frames: shadesOn(f, () => [y, k === "boy" ? 3 : 4, k === "boy" ? 5 : 7]), ring: false };
 const sprites = lazyArt(ART);
+// Where each figure's mouth and brow are, for breath and sweat: px from the
+// sprite's centre towards the way it faces, and from its top (the face, not
+// the horns or the instrument in front of it).
+const FACE = {
+  horns: { mouth: [-7, 26], brow: [-10, 22] },
+  plain: { mouth: [3, 12], brow: [1, 7] },
+  lantern: { mouth: [3, 12], brow: [1, 7] },
+  melodeon: { mouth: [1, 12], brow: [-3, 7] },
+  boy: { mouth: [1, 10], brow: [-3, 6] },
+  horse: { mouth: [3, 13], brow: [-1, 8] },
+};
 
 // ---- the story's choices (pure; unit-tested)
 function plan(ctx, st = {}) {
@@ -186,9 +197,8 @@ function plan(ctx, st = {}) {
   const scene = k === 0 ? "wait" : k === 1 ? "gather" : k === 2 || k === 3 ? "dance" : "rest";
   const opener = k === 2 && !st.out ? "fetch" : k === 4 && !st.in ? "return" : null;
   return {
-    cell: k, scene, opener, wet, storm, child: k !== 0, windy: windOf(ctx) >= 2, snow: f === "snow",
-    hot: ctx.band === "hot", freezing: ctx.band === "freezing", speed: wild ? 135 : 90, lamp: lampsLit(ctx),
-    pause: ctx.band === "hot" ? 500 : 0, beat: storm || f === "exceptional" ? 420 : 620,
+    scene, opener, wet, windy: windOf(ctx) >= 2, speed: wild ? 135 : 90, lamp: lampsLit(ctx),
+    pause: ctx.band === "hot" ? 500 : 0, beat: wild ? 420 : 620,
   };
 }
 // Widths in px: a dancer with horns 44, the gap between the two front ones
@@ -268,7 +278,8 @@ async function play(run, ctx) {
       const a = C.actor(S[sheet + wet], name);
       a.el.style.opacity = "0";
       C.place(a, -200, -200);
-      LOOKS.dress(run, a.el, look, { strips: { snow: S[`${snow}Snow`], shades: opts.shades && S[opts.shades] }, mouth: [4, Math.round(a.h * 0.4)], brow: [2, Math.round(a.h * 0.3)] });
+      LOOKS.dress(run, a.el, look, { strips: { snow: S[`${snow}Snow`], shades: opts.shades && S[opts.shades] }, ...FACE[snow] });
+      // the snow and the shades step with the body (C.pose steps a.strips)
       a.strips = a.el.querySelectorAll("img.st");
       return a;
     };
@@ -297,8 +308,9 @@ async function play(run, ctx) {
       if (!C.tied) { a.speed = fast; await $(C.walk(a, g, a.x + dir * innerWidth)); gone(a); return; }
       const end = dir > 0 ? g.x1 - a.w / 2 : g.x0 + a.w / 2;
       if ((end - a.x) * dir > 2) await $(C.walk(a, g, end));
+      // off the end a little quicker than those walking up behind it
       C.pose(a, JUMP, dir);
-      await $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + dir * 18, a.y + 26), opacity: 0 }], 360, "ease-in"));
+      await $(C.move(a.el, [{ ...C.at(a, a.x, a.y), opacity: 1 }, { ...C.at(a, a.x + dir * (a.speed * 0.4 + 6), a.y + 26), opacity: 0 }], 360));
       gone(a);
     }));
     // one figure walks the length of the stage and is gone
@@ -393,8 +405,9 @@ async function play(run, ctx) {
         await leave([a], at.g, at.dir);
       })));
       propSet(run, at.d, { f: 0 }, false);
-      if (wait.length) await $(leave(wait, at.g, -at.dir));
       dropDoor(run);
+      // the musicians follow the six, once the door has gone from their way
+      if (wait.length) { await $(C.wait(450)); await $(leave(wait, at.g, at.dir)); }
       await walkOn(await dance());
       return;
     }
@@ -422,23 +435,21 @@ async function play(run, ctx) {
       return;
     }
 
-    // before the fetching and after the return: the shut door
-    const at = C.tied ? doorAt(tall()) : null, g = at ? at.g : G, out = at ? at.dir : side, face = -out;
+    // before the fetching and after the return: the shut door. Nobody turns
+    // to it: everyone looks along the lane (out) or at the musicians.
+    const at = C.tied ? doorAt(tall()) : null, g = at ? at.g : G, out = at ? at.dir : side;
 
     if (what === "wait") {
       const a = make(DANCER.name, "lantern", "lantern");
       a.el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(34, a.w - 6, 22, { opacity: 0.85, attrs: "data-lantern" }));
       const x = at ? beside(at, a.w / 2) : (l + r) / 2;
-      const x0 = Math.max(g.x0 + a.w / 2, Math.min(g.x1 - a.w / 2, x + out * 80));
-      if (C.tied) {
-        await appear(a, g, x0, face);
-        await $(C.walk(a, g, x));
-      } else await appear(a, g, x, face, 0, out);
-      await $(C.hold([[a, ACT, face]], 2200));
-      await $(C.hold([[a, STAND, face]], 2600));
+      // beside the door, looking down the lane, the lantern raised that way
+      await appear(a, g, x, out);
+      await $(C.hold([[a, STAND, out]], 2200));
+      await $(C.hold([[a, ACT, out]], 2600));
       bob(run, a, [0, 2, 0, 2, 0], 900);
-      await $(C.hold([[a, STAND, face]], 2400));
-      await $(C.hold([[a, ACT, face]], 1600));
+      await $(C.hold([[a, STAND, out]], 2400));
+      await $(C.hold([[a, ACT, out]], 1600));
       await $(leave([a], g, out));
       return;
     }
@@ -456,7 +467,7 @@ async function play(run, ctx) {
     for (let i = 0; i < n; i++) {
       const a = plain(i % 2 ? "B" : "W");
       figs.push(a);
-      jobs.push(appear(a, g, spot(i * 30 + 15), face, C.tied ? i * (evening ? 90 : 700) : 0, out));
+      jobs.push(appear(a, g, spot(i * 30 + 15), out, C.tied ? i * (evening ? 90 : 700) : 0));
     }
     const some = wantBand || !!OL;
     const mel = some ? melodeon() : null, kid = some && evening ? boy() : null, hh = some && evening ? horse() : null;
@@ -465,7 +476,7 @@ async function play(run, ctx) {
     for (const a of [mel, kid, hh].filter(Boolean)) {
       if (wantBand && !(a === hh && bandW <= 60)) {
         there.push(a);
-        jobs.push(appear(a, g, spot(px + a.w / 2), face, 0, out));
+        jobs.push(appear(a, g, spot(px + a.w / 2), -out, 0, out));
         px += a.w + (a === mel ? 4 : 0);
       } else if (OL) {
         others.push(a);
@@ -478,7 +489,7 @@ async function play(run, ctx) {
     await $(C.wait(evening ? 4200 : 2600));
     for (const a of figs) nod(run, a, 500);
     await $(C.wait(1200));
-    await $(C.hold(figs.map((a) => [a, [ACT, STAND], face]), 1700, 420));
+    await $(C.hold(figs.map((a) => [a, [ACT, STAND], out]), 1700, 420));
     await $(Promise.all([leave([...figs, ...there], g, out), others.length ? leave(others, OL, out) : true]));
   });
 }
@@ -497,5 +508,5 @@ defineSeason({
     part: "day",
     actor: { name: "a dancer", select: '[data-sf-actor="deerman"]' },
   },
-  internals: { ART, HD_PAL, HORNS, HORNS_LEAN, PLAIN, MELO, BOY, HORSE, DOOR, STAND, ACT, JUMP, plan, arrange, places, longer, MAN, HALF, SIX_W, ALL_W, BAND_W },
+  internals: { ART, HD_PAL, FACE, HORNS, HORNS_LEAN, PLAIN, LANTERN, MELO, BOY, HORSE, DOOR, STAND, ACT, JUMP, plan, arrange, places, longer, MAN, HALF, SIX_W, ALL_W, BAND_W },
 });

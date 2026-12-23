@@ -24,10 +24,10 @@
     }
   ],
   "weather": {
-    "rain": "The cloth goes dark with wet and the steps splash; no umbrellas, as the dancers' hands are full. All weather here is the show's own.",
+    "rain": "The cloth goes dark with wet and the steps splash. All weather here is the show's own.",
     "storm": "Everyone moves quicker, and the hobby horse's tail streams. All weather here is the show's own.",
     "snow": "Snow settles on hats and horns. All weather here is the show's own.",
-    "fog": "A steady lamp burns by the church door. All weather here is the show's own.",
+    "fog": "While the church door is shown, a steady lamp burns by it. All weather here is the show's own.",
     "hot": "The dancers sweat and pause a moment between turns. All weather here is the show's own.",
     "freezing": "Breath shows in the cold air. All weather here is the show's own."
   },
