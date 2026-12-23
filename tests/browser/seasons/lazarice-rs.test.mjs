@@ -20,13 +20,13 @@ const T_OUT = 120000;
 
 // What one sequence shows, sampled until the stage is empty again after
 // someone was seen: who, gifts in the air (hosted: a grown woman there every
-// time; gap: the least space between two figures' middles meanwhile), the
-// basket's frames, notes, the bowl, the dress, gate and door (the yard's
+// time), gap: the least space between two figures' middles over the whole
+// scene, coming and going too ({ px, who }), the basket's frames, notes, the bowl, the dress, gate and door (the yard's
 // frame), the side of the older two the small girls are on, who shook her
 // scarf, and the daughter's sheets.
 const watch = (p, ms = 60000) => p.evaluate(async (ms) => {
   const S = sfTest.season("lazarice-rs").internals.sprites();
-  const out = { who: new Set(), gifts: 0, basket: [], notes: false, bowl: [], dress: [], frames: new Set(), sashed: new Set(), sides: [], shook: new Set(), hosted: true, gap: Infinity, bottom: true };
+  const out = { who: new Set(), gifts: 0, basket: [], notes: false, bowl: [], dress: [], frames: new Set(), sashed: new Set(), sides: [], shook: new Set(), hosted: true, gap: { px: Infinity }, bottom: true };
   const t0 = performance.now(), gifts = new Set();
   const push = (a, v) => { if (v != null && a[a.length - 1] !== v) a.push(v); };
   let seen = false, empty = 0;
@@ -49,10 +49,11 @@ const watch = (p, ms = 60000) => p.evaluate(async (ms) => {
       }
     }
     for (const g of document.querySelectorAll("[data-sf-gift]")) gifts.add(g);
-    if (document.querySelector("[data-sf-gift]")) {
-      if (at.host == null && at.mother == null) out.hosted = false;
-      const xs = Object.values(at).sort((x, y) => x - y);
-      for (let i = 1; i < xs.length; i++) out.gap = Math.min(out.gap, xs[i] - xs[i - 1]);
+    if (document.querySelector("[data-sf-gift]") && at.host == null && at.mother == null) out.hosted = false;
+    const row = Object.entries(at).sort((x, y) => x[1] - y[1]);
+    for (let i = 1; i < row.length; i++) {
+      const px = row[i][1] - row[i - 1][1];
+      if (px < out.gap.px) out.gap = { px, who: `${row[i - 1][0]}, ${row[i][0]}` };
     }
     if (["a", "b", "s1", "s2"].every((k) => k in at)) {
       const f = Math.sign(at.b - at.a), all = (g) => ["s1", "s2"].every((k) => g(at[k]));
@@ -71,6 +72,9 @@ const watch = (p, ms = 60000) => p.evaluate(async (ms) => {
   return { ...out, gifts: gifts.size, who: [...out.who].sort(), sashed: [...out.sashed], shook: [...out.shook].sort(), frames: [...out.frames].sort() };
 }, ms);
 const yard = (p) => until(p, () => T.decor("yard").length === 1, null, 20000);
+// nobody walks into or stands in anybody, from the first one in to the last
+// one out (the morning's passing apart)
+const apart = (o) => assert.ok(o.gap.px >= 17, `${o.gap.who}: ${o.gap.px} px apart`);
 const has = (o, bit) => o.frames.some((f) => f & bit);
 // full-width tiles: a card wide enough for the yard
 const opts = (wx) => ({ mode: "window", cfg: cfg(wx), query: { cols: "1" }, timeout: T_OUT });
@@ -97,6 +101,7 @@ describe("lazarice-rs", () => {
     assert.deepEqual(o.basket, [3, 4, 5, 6], "a step for every gift");
     assert.ok(o.notes);
     assert.ok(!o.sides.includes("gate"), "no passing");
+    apart(o);
   }, opts({ condition: "partlycloudy", phase: "afternoon" }));
 
   h.test("dawn: the daughter comes out bareheaded, the red is tied on, then the headscarf; friends come", async (p) => {
@@ -105,6 +110,7 @@ describe("lazarice-rs", () => {
     assert.deepEqual(o.who, ["a", "daughter", "mother", "s1"]);
     assert.deepEqual(o.sashed, ["bare", "sashed", "dressed"]);
     assert.equal(o.gifts, 1, "the red");
+    apart(o);
   }, opts({ condition: "cloudy", phase: "dawn" }));
 
   h.test("before dawn: the mother alone carries the dress out, hangs it and ties the red to it", async (p) => {
@@ -123,9 +129,10 @@ describe("lazarice-rs", () => {
     assert.deepEqual(o.basket, [6, 3, 7], "eggs in it for every toss");
     assert.equal(o.gifts, 2);
     assert.ok(o.hosted, "the mother is there");
-    assert.ok(o.gap >= 17, `apart: ${o.gap}`);
+    apart(o);
     assert.ok(!o.notes, "no song");
     assert.deepEqual(o.shook, condition === "rainy" ? ["a"] : []);
+    if (condition === "cloudy") apart(await watch(p)); // the next house, the other way round
   }, opts({ condition, phase: "dusk" }));
 
   h.test("the evening: the mother alone, no girl out in the dark; the last eggs into the bowl", async (p) => {
@@ -170,6 +177,7 @@ describe("lazarice-rs", () => {
     assert.ok(!o.sides.length, `${o.sides}`);
     assert.equal(o.gifts, 3);
     assert.deepEqual(o.shook, ["a", "b"]);
+    apart(o);
   }, opts({ condition: "lightning-rainy", phase: "morning" }));
 
   h.test("the yard grows in first, the snow on it only once it stands", async (p) => {

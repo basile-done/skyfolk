@@ -25,11 +25,12 @@
 //                        the older two, eggs, sweets and coins, out again
 //   afternoon    onward  the same without the passing, the basket fuller
 //   dusk         home    the mother waits; the eggs go from the basket into
-//                        a bowl; the friends go, the daughter stays with her
+//                        a bowl; the friends go, the daughter follows her in
 //   evening      rest    the girls are home; the mother shuts the gate and
 //                        lays the last eggs in the bowl
 // No girl is outdoors in the dark, and none is in the yard without a grown-up
-// but for the moment before the door opens to the singers.
+// but for a moment: before the door opens to the singers, or on the way
+// through it before or after her mother.
 // Weather: rain and storm: under the porch, without the passing, the older
 // two shake their headscarves at the gate; a storm or the exceptional: a
 // quicker walk and a short song; wind: the red ends stream and petals blow;
@@ -177,7 +178,7 @@ const MOTHER_PAL = { ...LZ_PAL, K: "#8a4a6a", W: "#e8dcc4", Q: "#4a3a34", A: "#8
 const YW = 84, YH = 36;
 const GATE_X = 7, DOOR_X = 69; // art px, the middles
 const PORCH = [22, 62]; // what its roof covers
-const PANE_AT = [78, 18], BOWL_X = 52, DRESS_X = 36;
+const PANE_AT = [78, 18], BOWL_X = 53, DRESS_X = 36;
 function yardFrame(open, door, blossom) {
   const g = grid(YW, YH), [P, H, V] = pen(g);
   const n12 = (x, y) => Math.abs(Math.imul((x >> 1) * 73856093 ^ (y >> 1) * 19349663, 2654435761) >> 24) % 12; // clumps of two pixels, scattered
@@ -338,7 +339,7 @@ const SPOTS = {
   open: { a: 19, s1: 28, s2: 37, b: 47, host: 63 },
   pass: { a: 26, b: 46, s1: 56, s2: 65, host: 74 },
   porch: { a: 29, s1: 38, s2: 47, b: 56, host: 72 },
-  home: { a: 14, s1: 23, s2: 32, b: 41, mother: 64 },
+  home: { a: 10, s1: 19, s2: 28, b: 37, mother: 64 },
 };
 const GATE_SIDE = { s1: 8, s2: 17 }; // the small two once across
 const BASKETS = { round: [0, 3], onward: [3, 6], home: [6, 7], rest: [1, 0] };
@@ -663,24 +664,24 @@ const BEATS = {
     const { C, S, Y, L, d } = X, wind = X.P.wind;
     const [mother, girl, a, s1] = M;
     C.swap(girl.a, S.bare);
-    if (!(await comeOut(X, mother, 45))) return false;
-    stand(X, mother, d);
-    if (!(await comeOut(X, girl, 60))) return false;
+    // the girl first, on the gate's side, so that nobody has to pass the other later
+    const out = await Promise.all([comeOut(X, girl, 45), C.wait(800).then((ok) => ok && comeOut(X, mother, 61))]);
+    if (!out.every(Boolean)) return false;
+    stand(X, girl, d);
     if (!(await C.wait(400))) return false;
     // the red at the waist, held out and tied on
-    C.pose(mother.a, FR.reach, d);
+    C.pose(mother.a, FR.reach, -d);
     if (!(await C.toss(S.sash, 0, onActor(mother.a, [28, 22]), { x: girl.a.x, y: girl.a.y - 14 }, 10, 560, { wait: 900, attrs: "data-sf-gift" }))) return false;
     C.swap(girl.a, S[wind ? "sashedWind" : "sashed"]);
-    stand(X, mother, d);
+    stand(X, mother, -d);
     if (!(await C.wait(600))) return false;
-    C.pose(mother.a, FR.reach, d);
+    C.pose(mother.a, FR.reach, -d);
     if (!(await C.wait(900))) return false;
     C.swap(girl.a, S[wind ? "bigWind" : "big"]);
-    stand(X, mother, d);
-    C.pose(girl.a, FR.wave, -d);
+    stand(X, mother, -d);
+    C.pose(girl.a, FR.wave, d);
     if (!(await C.wait(700))) return false;
     stand(X, girl, -d);
-    stand(X, mother, -d);
     if (!(await comeIn(X, [a, s1], { a: 15, s1: 24 }, 500))) return false;
     C.pose(a.a, FR.wave, d); C.pose(s1.a, FR.wave, d);
     if (!(await C.walk(girl.a, L, Y.x(34)))) return false;
@@ -694,7 +695,7 @@ const BEATS = {
   round: roundScene,
   onward: roundScene,
   // dusk: the mother waits; the eggs out of the basket into the bowl; the
-  // friends go home and the daughter goes in with her
+  // friends go home and the daughter follows her in
   async home(X, M) {
     const { C, S, Y, P, d } = X, girls = M.filter((m) => m.girl), mother = M.find((m) => m.who === "mother");
     const b = M.find((m) => m.who === "b"), friends = girls.filter((m) => m !== b), spots = SPOTS[P.spots];
@@ -718,8 +719,10 @@ const BEATS = {
     Y.set({ gate: false });
     stand(X, mother, -d);
     if (!(await C.wait(500))) return false;
-    if (!(await throughDoor(C, b.a, Y.x(DOOR_X), false, { L: X.L, stand: FR.stand }))) return false;
-    return goIn(X, mother);
+    // the mother goes in ahead, her daughter close behind her
+    b.basket.style.left = "-10px"; // in the hand away from the door
+    const both = await Promise.all([throughDoor(C, mother.a, Y.x(DOOR_X), false, { L: X.L, stand: FR.stand }), goIn(X, b)]);
+    return both.every(Boolean);
   },
   // the evening: the girls are home; the mother shuts the gate and lays the
   // last eggs from the basket in the bowl
