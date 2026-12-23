@@ -300,7 +300,7 @@ function goOut(X, a) {
 }
 function actor(X, key, name, o = {}) {
   const { C, S, run, look } = X;
-  const a = C.actor(S[key], name, {
+  const a = C.actor(S[key], o.name || name, {
     ...o,
     dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S[o.snow || `${key}Snow`] }, glow: 80, brow: o.brow, mouth: o.mouth || [6, 12] }),
   });
@@ -368,7 +368,7 @@ async function toss(X) {
   const { C, G, S, D, d, run } = X;
   // u: px along the stage from the end he comes in at
   const at = (u) => (d > 0 ? G.a + u : G.b - u), ay = G.y;
-  const man = actor(X, "hold", "athlete", { speed: 30 * X.P.pace, cycle: 420, snow: "athleteSnow", brow: [6, 38], mouth: [6, 42] });
+  const man = actor(X, "hold", null, { name: "athlete", speed: 30 * X.P.pace, cycle: 420, snow: "athleteSnow", brow: [6, 38], mouth: [6, 42] });
   if (!(await comeIn(X, man, at(24), d))) return;
   if (!(await C.hold([[man, 6, d]], 1500))) return;
   if (!(await C.walk(man, leg(G), at(64)))) return;
