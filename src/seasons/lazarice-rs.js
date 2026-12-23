@@ -101,10 +101,9 @@ function girlFrame(size, f, o = {}) {
   P(8 + ox, 3, "k");
   if (sing) { P(8 + ox, 5, "D"); P(9 + ox, 5, "D"); } else P(9 + ox, 5, "s");
   H(6 + ox, 7 + ox, 6, "s"); // the chin and neck
-  // the braid down the back, a red ribbon at its end
-  const braidEnd = big ? 10 : 8;
+  // the braid down the back
+  const braidEnd = big ? 11 : 9;
   for (let y = 6; y <= braidEnd; y++) P(3 + ox, y, "a");
-  P(3 + ox, braidEnd + 1, "R");
   // blouse
   const top = 7, waist = big ? 12 : 9;
   for (let y = top; y < waist; y++) H(4 + ox, 8 + ox, y, "w");
