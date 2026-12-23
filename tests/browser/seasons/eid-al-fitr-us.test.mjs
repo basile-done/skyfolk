@@ -1,7 +1,8 @@
 // Eid al-Fitr on the mock dashboard: what stands on the cards and what plays
 // at each time of day, the visit with its embrace and gift at a relative's
 // house, the visitors' paths, no figure on the house, the umbrellas out of
-// doors and put away at the table, and the walk along the bottom without cards.
+// doors and put away at the table, the table at dusk, and the walk along the
+// bottom without cards or on one row of cards under the strip.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -117,6 +118,30 @@ describe("Eid al-Fitr", () => {
     assert.ok(await p.evaluate(() => __houseFrame() >= 0 && __houseFrame() < 8), "the family's own house");
     assert.ok(await p.evaluate(() => [...T.decor("eid-house")[0].querySelectorAll("img")].some((i) => i.getAttribute("src") === __I.sprites().table.url && new DOMMatrixReadOnly(getComputedStyle(i).transform).m41 === -4 * i.parentElement.offsetWidth)));
   }, { mode: "window", query: { cols: "1" }, cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 150000 });
+
+  h.test("dusk, after the visit: the family at the laid table", async (p) => {
+    await install(p);
+    await until(p, () => ["mum", "dad"].every((n) => __seen(n).some((a) => __body(a) === __I.GF.sit)), null, 80000);
+    assert.ok(await p.evaluate(() => __houseFrame() >= 0 && __houseFrame() < 8), "the family's own house");
+    assert.ok(await p.evaluate(() => [...T.decor("eid-house")[0].querySelectorAll("img")].some((i) => i.getAttribute("src") === __I.sprites().table.url)), "the table");
+  }, { mode: "window", query: { cols: "1" }, cfg: cfg({ condition: "partlycloudy", phase: "dusk" }), timeout: 150000 });
+
+  h.test("one row of cards under the strip: the house on a stand-in card, the family along the bottom edge", async (p) => {
+    await install(p);
+    const r = await p.evaluate(async () => {
+      const tied = new Set(), t0 = performance.now();
+      let hug = false, standIn = false, house = false;
+      while (!hug && performance.now() - t0 < 60000) {
+        for (const a of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) if (+getComputedStyle(a).opacity > 0.05 && "sfTied" in a.dataset) tied.add(a.dataset.sfActor);
+        hug = hug || __seen("hug").length > 0;
+        standIn = standIn || !!sfTest.DECOR.cards.standIn;
+        house = house || !!T.decor("eid-house")[0];
+        await T.sleep(100);
+      }
+      return { hug, standIn, house, tied: [...tied] };
+    });
+    assert.deepEqual(r, { hug: true, standIn: true, house: true, tied: [] });
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon" }), query: { sections: "4", tiles: "1", cols: "1", stack: "0" }, timeout: 120000 });
 
   h.test("rain: the family walks under umbrellas", async (p) => {
     await install(p);
