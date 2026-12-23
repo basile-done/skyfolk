@@ -1,0 +1,12 @@
+Small hours: grown-ups walk in and wait under the dark tower, the pole with loose ribbons | may-day-gb:day,clear-night,night,rising,mild,9
+Dawn: the choir sings on the tower, notes rise, then the bells | may-day-gb:day,sunny,dawn,rising,10
+Morning: the May Queen is crowned, then four children plait the ribbons beside the Jack-in-the-Green | may-day-gb:day,sunny,morning,16
+Afternoon: the Queen watches the children plait the pole, the Jack-in-the-Green walks by | may-day-gb:day,sunny,afternoon,18
+Dusk: the Queen and a friend stop to look up at the plaited pole | may-day-gb:day,partlycloudy,dusk,15
+Evening: a grown-up walks home and looks up at the pole | may-day-gb:day,clear-night,night,rising:0,12
+Afternoon in the rain: hoods, the ribbons hang heavy | may-day-gb:day,rainy,afternoon,13
+Afternoon in the wind: the ribbons stream | may-day-gb:day,windy,afternoon,15
+Afternoon in the snow: snow on heads and on the pole | may-day-gb:day,snowy,afternoon,freezing,-3
+Afternoon in the heat: dark glasses on the grown-ups, a slower dance | may-day-gb:day,sunny,afternoon,hot,33
+Morning in the fog: a steady glow at the foot of the pole | may-day-gb:day,fog,morning,11
+Dawn in a storm: umbrellas under the tower | may-day-gb:day,lightning-rainy,dawn,rising,12

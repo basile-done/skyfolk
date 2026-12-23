@@ -1,0 +1,65 @@
+{
+  "id": "may-day-gb",
+  "summary": "May Day, 1 May, is England's old welcome to summer. Children dance round a maypole holding ribbons that plait down the pole, and in many villages a girl dressed in white is crowned May Queen with flowers. In Oxford a college choir sings from the top of its tower early in the morning.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "1 May, May Day",
+      "phases": {
+        "small": "wait",
+        "dawn": "choir",
+        "morning": "crown",
+        "afternoon": "dance",
+        "dusk": "dusk",
+        "night": "home"
+      }
+    }
+  ],
+  "scenes": {
+    "wait": "Before it is light a few grown-ups walk in, some with blossom behind an ear, and wait under a dark college tower in Oxford, where a crowd gathers on May morning to hear singing from the top. The maypole stands with its ribbons loose. The wait in the small hours is the show's own.",
+    "choir": "A crowd listens below while a choir sings from the top of a college tower in Oxford, with notes rising, and then the bells ring. Singing from the tower is how Oxford greets May morning, a custom believed by one source to go back to 1509.",
+    "crown": "A girl in a plain white dress has a ring of fresh flowers set on her head as May Queen. Then four children take a ribbon each and dance round the maypole, two each way, so the ribbons plait down it. A Jack-in-the-Green, a walking cone of leaves, goes by.",
+    "dance": "Children dance round the maypole, each holding one ribbon, and the plait grows down the pole as they pass one another. The May Queen watches. Beside them walks a Jack-in-the-Green, someone hidden in a tall frame of leaves, as seen in a few towns.",
+    "dusk": "The plaited maypole stands alone. The May Queen, still wearing her flowers, walks by with a friend, and they stop to look up at it. This walk home at dusk is the show's own.",
+    "home": "The plaited maypole stands alone in the evening. A grown-up or two with blossom behind an ear walk home and stop to look up at the ribbons. This walk home is the show's own."
+  },
+  "weather": {
+    "rain": "The show's own: hoods and umbrellas come out, the children plait on and the ribbons hang heavy.",
+    "storm": "The show's own: hoods and umbrellas, a quicker skip, and nobody leaves the pole.",
+    "snow": "The show's own: snow settles on heads, leaves, flowers and tower, and the day goes on.",
+    "fog": "The show's own: a steady glow lies at the foot of the maypole.",
+    "clear": "The show's own: the ribbons fly out a little wider.",
+    "exceptional": "The show's own: the dancers skip quicker.",
+    "hot": "The show's own: grown-ups wear dark glasses and the children skip slower.",
+    "freezing": "The show's own: breath shows in the cold."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "May Day",
+      "url": "https://en.wikipedia.org/wiki/May_Day"
+    },
+    {
+      "publisher": "National Trust",
+      "title": "The history of May Day",
+      "url": "https://www.nationaltrust.org.uk/discover/history/the-history-of-may-day"
+    },
+    {
+      "publisher": "Historic UK",
+      "title": "May Day Celebrations",
+      "url": "https://www.historic-uk.com/CultureUK/May-Day-Celebrations/"
+    },
+    {
+      "publisher": "Calendar Customs",
+      "title": "Oxford May Day Hymn Singing",
+      "url": "https://calendarcustoms.com/articles/oxford-hymn-singing/"
+    },
+    {
+      "publisher": "Calendar Customs",
+      "title": "Hastings Jack-in-the-Green",
+      "url": "https://calendarcustoms.com/articles/hastings-jack-in-the-green/"
+    }
+  ]
+}
