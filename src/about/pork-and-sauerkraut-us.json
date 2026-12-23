@@ -1,0 +1,34 @@
+{
+  "id": "pork-and-sauerkraut-us",
+  "summary": "In Pennsylvania the New Year's Day dinner is pork and sauerkraut, a German custom that came with the settlers whose descendants are the Pennsylvania Dutch, and it is eaten for luck. A pig roots forward with its snout, into the year ahead, while a chicken scratches backward, so no poultry is served that day.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "1 January: New Year's Day",
+      "phases": {
+        "small": "rest",
+        "dawn": "forward",
+        "morning": "forward",
+        "afternoon": "table",
+        "dusk": "rest",
+        "night": "rest"
+      }
+    }
+  ],
+  "scenes": {
+    "forward": "A pig trots along the cards with its snout down, rooting and turning up the earth as it goes. A hen follows, but each time she scratches, her feet send her backward, until she drops off the back of the card. That is the reason people give for the dinner: go into the new year as the pig goes, forward, and not as poultry scratches, backward.",
+    "table": "Someone carries a lidded pot over to the family table, sets it down and sits, with mashed potatoes and applesauce already there. The pot holds pork and sauerkraut, the New Year's Day dinner in Pennsylvania. Sauerkraut is shredded cabbage, salted and left to ferment weeks ahead, and it is eaten for luck too.",
+    "rest": "The pig is asleep on a little straw, facing forward. The hen stays behind it, still facing the other way. The show's own quiet scene for the end of the day and the night."
+  },
+  "weather": {
+    "rain": "In the morning walk the pig turns up dark mud, and the pig and the hen shake off drops.",
+    "storm": "In the morning walk the pig and the hen hurry, turn up dark mud and shake off drops.",
+    "snow": "Snow lies on the backs of the pig and the hen, and in the morning the pig turns up snow.",
+    "freezing": "In the morning walk the breath of the pig and the hen shows in the cold."
+  },
+  "sources": [
+    { "publisher": "Library of Congress", "title": "Ushering in the New Year with Special Foods", "url": "https://blogs.loc.gov/inside_adams/2009/12/ushering-in-the-new-year-with-special-foods/" },
+    { "publisher": "WVIA", "title": "Pork and sauerkraut: a Pennsylvania thing", "url": "https://www.wvia.org/news/local/2023-12-28/pork-and-sauerkraut-a-pennsylvania-thing" },
+    { "publisher": "Carnegie Museum of Natural History", "title": "Pork, Peppermint, and Good Luck", "url": "https://carnegiemnh.org/pork-peppermint-and-good-luck/" }
+  ]
+}
