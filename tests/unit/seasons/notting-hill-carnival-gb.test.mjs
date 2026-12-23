@@ -83,6 +83,19 @@ describe("the story", () => {
   test("the feathers droop in rain and lean in wind", () => {
     assert.deepEqual([0, 1, 2, 3].map(I.plumeOf), ["droop", "up", "lean", "lean"]);
   });
+  test("every child of the band wears its feathered headpiece, up, leaning and drooping", () => {
+    const top = (name) => I.ART[name].frames.map((f) => f.slice(0, 2).join("|"));
+    let n = 0;
+    for (const name of Object.keys(I.ART).filter((k) => /^kid\d(up|lean|droop)\d$/.test(k))) {
+      for (const rows of top(name)) assert.match(rows, /[PYQ]/, name);
+      n++;
+    }
+    assert.equal(n, I.KIDS.length * 3 * 3);
+    for (let k = 0; k < I.KIDS.length; k++) for (let s = 0; s < 3; s++) {
+      assert.notDeepEqual(top(`kid${k}up${s}`), top(`kid${k}lean${s}`), `kid${k} lean`);
+      assert.notDeepEqual(top(`kid${k}up${s}`), top(`kid${k}droop${s}`), `kid${k} droop`);
+    }
+  });
   test("the sprites: every frame of a sheet has one size; the poses a figure takes exist", () => {
     for (const [name, a] of Object.entries(I.ART)) for (const f of a.frames) assert.deepEqual([f.length, f[0].length], [a.frames[0].length, a.frames[0][0].length], name);
     assert.equal(I.ADULT.length, 10);

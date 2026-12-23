@@ -1,5 +1,5 @@
 // Notting Hill Carnival on the mock dashboard: the two processions, what
-// stands on the cards in the quiet hours, rain, and no cards.
+// stands on the cards in the quiet hours, rain, no cards and one card.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -14,7 +14,29 @@ const AM = { phase: "morning", rising: true };
 const install = (p) => p.evaluate(() => {
   window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor="${name}"]`)].filter((a) => +getComputedStyle(a).opacity > 0.5);
   window.__kerb = () => T.decor("nhc-kerb").flatMap((b) => [...b.querySelectorAll("[data-kerb]")].map((e) => e.dataset.kerb));
+  // the figures in sight that overlap a decoration of `ids` or each other
+  window.__hits = (names, ids) => {
+    const list = names.flatMap((n) => __seen(n)).map((a) => [a.dataset.sfActor, a.getBoundingClientRect()]);
+    const boxes = ids.flatMap((id) => T.decor(id).map((b) => [id, b.getBoundingClientRect()])), out = [];
+    const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4;
+    list.forEach(([n, r], i) => {
+      for (const [id, k] of boxes) if (over(r, k)) out.push(`${n}/${id}`);
+      list.slice(i + 1).forEach(([m, q]) => { if (over(r, q)) out.push(`${n}/${m}`); });
+    });
+    return out;
+  };
 });
+const BAND = ["rack", "pusher", "iron", "bell", "tee", "kid", "grown", "child", "tuner", "drummer"];
+// a sample of moments while the scene plays: nobody on a decoration or on another figure
+const clearFor = async (p, ids, n = 12) => {
+  const hits = [];
+  for (let i = 0; i < n; i++) {
+    hits.push(...(await p.evaluate(([names, d]) => __hits(names, d), [BAND, ids])));
+    await p.waitForTimeout(700);
+  }
+  return [...new Set(hits)];
+};
+const ONE = { sections: "2", tiles: "1", cols: "1", stack: "0" }; // one tile under the weather card
 const win = (date, wx, extra = {}) => ({ mode: "window", cfg: cfg(date, wx), timeout: 120000, ...extra });
 
 describe(ID, () => {
@@ -32,17 +54,7 @@ describe(ID, () => {
     await until(p, () => __kerb().join() === "grown,grown", null, 30000);
     await until(p, () => __seen("bell").length === 1, null, 40000);
     await until(p, () => __seen("tee").length >= 2, null, 40000);
-    const hits = await p.evaluate(() => {
-      const names = ["rack", "pusher", "iron", "bell", "tee"], list = names.flatMap((n) => __seen(n)).map((a) => [a.dataset.sfActor, a.getBoundingClientRect()]);
-      const kerb = T.decor("nhc-kerb").map((b) => b.getBoundingClientRect()), out = [];
-      const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4;
-      list.forEach(([n, r], i) => {
-        if (kerb.some((k) => over(r, k))) out.push(`${n}/kerb`);
-        list.slice(i + 1).forEach(([m, s]) => { if (over(r, s)) out.push(`${n}/${m}`); });
-      });
-      return out;
-    });
-    assert.deepEqual(hits, []);
+    assert.deepEqual(await p.evaluate(() => __hits(["rack", "pusher", "iron", "bell", "tee"], ["nhc-kerb"])), []);
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-sf-actor="kid"]').length), 0);
   }, win(MON, AM));
 
@@ -66,8 +78,9 @@ describe(ID, () => {
   h.test("rain: umbrellas for the children and the onlookers, none for the pusher", async (p) => {
     await install(p);
     await until(p, () => T.decor("nhc-kerb").some((b) => b.querySelector("[data-umbrella]")), null, 30000);
-    await until(p, () => __seen("kid").some((a) => a.querySelector('[data-look="umbrella"]')), null, 40000);
+    await until(p, () => __seen("pusher").length === 1, null, 40000);
     assert.equal(await p.evaluate(() => __seen("pusher").some((a) => a.querySelector('[data-look="umbrella"]'))), false);
+    await until(p, () => __seen("kid").some((a) => a.querySelector('[data-look="umbrella"]')), null, 40000);
   }, win(SUN, { condition: "rainy", ...AM }));
 
   h.test("snow: snow on the rack", async (p) => {
@@ -81,4 +94,21 @@ describe(ID, () => {
     await until(p, () => __seen("tee").length >= 1, null, 40000);
     assert.equal(await p.evaluate(() => T.decor("nhc-kerb").length), 0);
   }, win(MON, AM, { query: { tiles: "0", stack: "0" } }));
+
+  h.test("one card: the band passes and nobody stands on the onlookers or on another figure", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("nhc-kerb").length === 1, null, 30000);
+    await until(p, () => __seen("rack").length === 1, null, 40000);
+    assert.deepEqual(await clearFor(p, ["nhc-kerb"]), []);
+    await until(p, () => __seen("tee").length >= 1, null, 40000);
+    assert.deepEqual(await clearFor(p, ["nhc-kerb"]), []);
+  }, win(MON, AM, { query: ONE }));
+
+  h.test("one card, small hours: whoever walks by keeps off the parked rack", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("nhc-rest").length === 1, null, 30000);
+    // a passer-by beside the rack, or a player with a pan along the bottom when the card is no platform
+    await until(p, () => __seen("grown").length + __seen("drummer").length === 1, null, 30000);
+    assert.deepEqual(await clearFor(p, ["nhc-rest"]), []);
+  }, win(SUN, { condition: "clear-night", phase: "night", rising: true }, { query: ONE }));
 });

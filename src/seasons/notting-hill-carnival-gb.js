@@ -23,6 +23,9 @@ const NH_PAL = {
 };
 const SKINS = ["s", "x", "z"]; // one small set shared by every role
 const dressAs = (frames, map, skin) => tint(frames, { ...map, s: skin }, "s");
+// The feather colours keep their letters through the tint (it drops every
+// capital its map does not name).
+const FEATHERS = { P: "P", Y: "Y", Q: "Q" };
 
 // The grown-up, 12 × 18: H hair, J top, T trousers, s skin. Frames: 0–3
 // walk, 4 stand, 5–6 a dance step with one arm raised (left, right), 7–8
@@ -133,7 +136,7 @@ const ART = {
 };
 SKINS.forEach((s, i) => {
   for (const [who, map] of Object.entries(PEOPLE)) ART[who + i] = A(dressAs(who === "pusher" ? PUSHER : ADULT, map, s));
-  KIDS.forEach((map, k) => ["up", "lean", "droop"].forEach((p) => { ART[`kid${k}${p}${i}`] = A(dressAs(kid(p), map, s)); }));
+  KIDS.forEach((map, k) => ["up", "lean", "droop"].forEach((p) => { ART[`kid${k}${p}${i}`] = A(dressAs(kid(p), { ...map, ...FEATHERS }, s)); }));
   ART[`child${i}`] = A(dressAs(kid("none"), PLAIN_KID, s));
 });
 const sprites = lazyArt(ART);
@@ -451,5 +454,5 @@ defineSeason({
     actor: { name: "the pusher of the rack", select: '[data-sf-actor="pusher"]' },
     decor: { name: "the onlookers", id: "nhc-kerb", min: 1 },
   },
-  internals: { ART, NH_PAL, ADULT, PUSHER, RACK, REST, SCENES, MOVING, sprites, plan, sceneOf, unitsOf, kerbOf, freeStretch, plumeOf },
+  internals: { ART, NH_PAL, ADULT, PUSHER, RACK, REST, SCENES, MOVING, sprites, plan, sceneOf, unitsOf, kerbOf, freeStretch, plumeOf, KIDS },
 });
