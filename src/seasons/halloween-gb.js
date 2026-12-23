@@ -330,7 +330,7 @@ function figure(X, kind, name, look) {
   });
 }
 // A figure comes into view where it stands, facing d, and leaves the same way.
-async function appear(C, a, x, y, d) {
+async function comeIn(C, a, x, y, d) {
   C.place(a, x, y, d);
   C.pose(a, FR.stand, d);
   return $(C.move(a.el, [{ ...C.at(a, x, y), opacity: 0 }, { ...C.at(a, x, y), opacity: 1 }], 500));
@@ -358,7 +358,7 @@ async function cut(X, W, a) {
 async function wake(X, W) {
   const { C, run } = X, a = figure(X, "adult", "grownup", X.look), x = places(W.x, W.w, W.s, 1)[0];
   run.wear(a.el, X.S.sack, 18, 22, "sack");
-  await appear(C, a, x, W.y, -W.s);
+  await comeIn(C, a, x, W.y, -W.s);
   await $(C.wait(1500));
   nod(run, a);
   await $(C.wait(1500));
@@ -372,7 +372,7 @@ async function wake(X, W) {
 async function fill(X, W) {
   const { C, run, S } = X, a = figure(X, "adult", "grownup", X.inLook), x = places(W.x, W.w, W.s, 1)[0];
   run.wear(a.el, S.sack, 18, 22, "sack");
-  await appear(C, a, x, W.y, -W.s);
+  await comeIn(C, a, x, W.y, -W.s);
   for (let n = X.P.apples; n < 3; n++) {
     C.pose(a, FR.out, -W.s);
     await $(C.wait(400));
@@ -392,8 +392,8 @@ async function fill(X, W) {
 async function carve(X, W) {
   const { C, S } = X, a = figure(X, "adult", "carver", X.look), k = figure(X, "kid", "watcher", X.look);
   const [ax] = places(W.x, W.w, W.s, 1), kx = ax + W.s * (HALF.adult + 10 + HALF.child);
-  await appear(C, a, ax, W.y, -W.s);
-  await appear(C, k, kx, W.y, -W.s);
+  await comeIn(C, a, ax, W.y, -W.s);
+  await comeIn(C, k, kx, W.y, -W.s);
   for (let i = 0; i < 3; i++) await cut(X, W, a);
   if (X.P.ci === 3 && X.P.neep < 2) { W.set({ neep: 2 }); mark(X, "carved"); }
   nod(X.run, k);
@@ -403,7 +403,7 @@ async function carve(X, W) {
 // Morning at the frame: a grown-up ties the two scones on.
 async function hang(X, W) {
   const { C } = X, a = figure(X, "other", "tier", X.inLook), x = places(W.x, W.w, W.s, 1)[0];
-  await appear(C, a, x, W.y, -W.s);
+  await comeIn(C, a, x, W.y, -W.s);
   C.pose(a, FR.out, -W.s);
   await $(C.wait(1800));
   if (X.P.scone < 1) { W.set({ scone: 1 }); mark(X, "hung"); }
@@ -416,8 +416,8 @@ async function hang(X, W) {
 async function dook(X, W) {
   const { C } = X, k = figure(X, "kid", "dooker", X.inLook), a = figure(X, "other", "minder", X.inLook);
   const kx = places(W.x, W.w, W.s, 1, { first: 4 })[0], ax = kx + W.s * (HALF.child + GAP + HALF.adult);
-  await appear(C, a, ax, W.y, -W.s);
-  await appear(C, k, kx, W.y, -W.s);
+  await comeIn(C, a, ax, W.y, -W.s);
+  await comeIn(C, k, kx, W.y, -W.s);
   await $(C.wait(800));
   for (let i = 0; i < 2; i++) {
     C.pose(k, FR.bent, -W.s);
@@ -437,7 +437,7 @@ async function bite(X, W) {
   const { C, run } = X, x = SCONE_AT.map((col, i) => W.x + 2 * col + 2 + (i ? -15 : 15));
   const order = W.s > 0 ? [1, 0] : [0, 1];
   const kids = order.map((i, n) => ({ a: figure(X, n ? "kidB" : "kid", n ? "biter2" : "biter", X.inLook), x: x[i], d: i ? 1 : -1 }));
-  for (const q of kids) await appear(C, q.a, q.x, W.y, q.d);
+  for (const q of kids) await comeIn(C, q.a, q.x, W.y, q.d);
   for (let n = 0; n < kids.length; n++) {
     const q = kids[n];
     for (let i = 0; i < 2; i++) {
@@ -486,7 +486,7 @@ async function guising(X, W) {
   const xs = places(W.x, W.w, s, 3, { first: 22, step: 34 });
   const first = !run.hg.visited;
   run.hg.visited = true;
-  if (first) await Promise.all(G.map((a, i) => appear(C, a, xs[i], W.y, d)));
+  if (first) await Promise.all(G.map((a, i) => comeIn(C, a, xs[i], W.y, d)));
   else {
     // one after another, from the end of the card (or the screen's edge) on their own side
     const end = W.leg.c ? (s > 0 ? W.r - 14 : W.l + 14) : (s > 0 ? innerWidth + 20 : -20);
@@ -572,8 +572,8 @@ async function play(run, ctx) {
 
 defineSeason({
   id: "halloween-gb",
-  name: "Halloween",
-  aka: ["Hallowe'en"],
+  name: "Hallowe'en",
+  aka: ["Halloween"],
   since: "0.3.4",
   cultures: ["uk"],
   date: DATE.fixed(10, 31),
