@@ -1,0 +1,7 @@
+Morning: the pipe band marches over a card, the house and the hill with their onlookers | braemar-gathering-gb:day,sunny,morning,14
+Afternoon: the athlete heaves the caber over and carries it off | braemar-gathering-gb:day,sunny,afternoon,16
+Afternoon, rain: onlookers in waterproofs under umbrellas, the caber goes on | braemar-gathering-gb:day,rainy,afternoon,9
+Afternoon, snow: snow on heads, roof and hill | braemar-gathering-gb:day,snowy,afternoon,-3
+Morning, fog: the first piper comes a little before the rest | braemar-gathering-gb:day,fog,morning,7
+Afternoon, hot: shades on the onlookers | braemar-gathering-gb:day,sunny,afternoon,31
+Afternoon, storm: a quicker step | braemar-gathering-gb:day,lightning-rainy,afternoon,10

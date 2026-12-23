@@ -1,0 +1,33 @@
+{
+  "id": "braemar-gathering-gb",
+  "summary": "The Braemar Gathering is held on the first Saturday of September in the Scottish village of Braemar. It is a day of Highland games: tossing the caber, throwing the hammer, piping, Highland dancing and a hill race, with massed pipe bands parading through the village.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "The first Saturday of September: the Braemar Gathering",
+      "phases": { "small": null, "dawn": null, "morning": "march", "afternoon": "games", "dusk": null, "night": null }
+    }
+  ],
+  "scenes": {
+    "march": "Pipers and a drummer march in file over a card. Late in the morning and again in the afternoon the massed pipe bands parade through the village to the games park; the show has the morning parade, with a small band. The grey house, the hill and the people watching are the show's own, and so is their dress.",
+    "games": "An athlete holds the caber upright and heaves it end over end; a dancer dances to a piper; runners set off and climb the hill. The heavy events are the heart of the games, Highland dancing is a solo dance to the bagpipes, and a hill race is run. The look of the caber, the hill and the plain check kilts are the show's own, as are the house and the onlookers."
+  },
+  "weather": {
+    "rain": "The organisers say early September can be cold and wet and advise waterproofs: the onlookers wear them under umbrellas. How they look is the show's own.",
+    "storm": "The onlookers wear waterproofs and the figures step more quickly; the games go on (the show's own).",
+    "snow": "Snow lies on the hill, the roof and the heads, the onlookers wear coats and the climbers go more slowly (the show's own).",
+    "fog": "The first piper of the band appears a little before the others (the show's own).",
+    "exceptional": "The onlookers wear waterproofs and the figures step more quickly (the show's own).",
+    "clear": "The organisers say it may be very warm and sunny: the onlookers are in shirt sleeves (how they look is the show's own).",
+    "freezing": "The breath of the figures shows in the cold and the onlookers wear coats (the show's own).",
+    "cold": "The onlookers wear coats (the show's own).",
+    "hot": "The organisers say it may be very warm: the onlookers wear dark glasses (the show's own)."
+  },
+  "sources": [
+    { "publisher": "Braemar Gathering", "title": "About Us", "url": "https://www.braemargathering.org/about-us" },
+    { "publisher": "Historic UK", "title": "Folklore Celebrations and Traditions in September in Britain", "url": "https://www.historic-uk.com/CultureUK/The-Folklore-Year-September/" },
+    { "publisher": "Braemar Gathering", "title": "Competitions and Results", "url": "https://www.braemargathering.org/competitions-results" },
+    { "publisher": "Braemar Gathering", "title": "FAQs", "url": "https://www.braemargathering.org/faqs" },
+    { "publisher": "Braemar Gathering", "title": "Visitor Information", "url": "https://www.braemargathering.org/visitors" }
+  ]
+}
