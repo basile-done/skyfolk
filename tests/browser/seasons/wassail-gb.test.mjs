@@ -1,6 +1,6 @@
 // Wassailing on the mock dashboard: the villagers round the tree and the
 // toast hung in the evening, the tree at either end of its card, dusk without
-// toast, the small hours, rain, a phone and no cards.
+// toast, the small hours, rain, a phone, one row of cards and no cards.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -93,13 +93,15 @@ describe("Wassailing", () => {
     assert.ok(r.most >= 3, JSON.stringify(r));
   }, { mode: "window", cfg: cfg(EVENING), viewport: PHONE, timeout: 90000 });
 
-  h.test("no cards: one tree fixed along the bottom, the villagers beside it", async (p) => {
-    await install(p);
-    await until(p, () => !!document.querySelector("#skyfolk-show .wa-ground[data-sf-fixed]"), null, 30000);
-    await until(p, () => __seen().length >= 1, null, 30000);
-    const r = await p.evaluate(() => __paths(14000));
-    assert.deepEqual(r.bad, []);
-    assert.ok(r.most >= 4, JSON.stringify(r));
-    assert.equal(await p.evaluate(() => T.decor("tree").length), 0, "not shown twice");
-  }, { mode: "window", cfg: cfg(EVENING), viewport: PHONE, query: { tiles: "0", stack: "0" }, timeout: 90000 });
+  for (const [name, query] of [["no cards", { tiles: "0", stack: "0" }], ["one row of cards", { sections: "1", tiles: "2", stack: "0" }]]) {
+    h.test(`${name}: one tree fixed along the bottom, the villagers beside it`, async (p) => {
+      await install(p);
+      await until(p, () => !!document.querySelector("#skyfolk-show .wa-ground[data-sf-fixed]"), null, 30000);
+      await until(p, () => __seen().length >= 1, null, 30000);
+      const r = await p.evaluate(() => __paths(14000));
+      assert.deepEqual(r.bad, []);
+      assert.ok(r.most >= 4, JSON.stringify(r));
+      assert.equal(await p.evaluate(() => T.decor("tree").length), 0, "not shown twice");
+    }, { mode: "window", cfg: cfg(EVENING), viewport: PHONE, query, timeout: 90000 });
+  }
 });

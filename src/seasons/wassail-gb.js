@@ -72,7 +72,7 @@ function person(o) {
     if (o.item === "toast") { h(hx, hx + 2, hy - 2, "C"); h(hx, hx + 2, hy - 1, "g"); h(hx, hx + 2, hy, "g"); h(hx, hx + 2, hy + 1, "C"); p(hx, hy, "s"); }
   } else { // the singer: hands together, a small note when the head goes back
     arm([[7, y], [8, y + 1], [9, y + 2]]);
-    if (pose === "reach") { v(13, y - 4, y - 1, "k"); h(11, 12, y - 1, "k"); h(11, 12, y, "k"); p(14, y - 3, "k"); }
+    if (pose === "reach") { v(13, y - 5, y - 3, "H"); p(12, y - 3, "H"); p(14, y - 5, "H"); }
   }
   return g.map((r) => r.join(""));
 }
@@ -238,13 +238,17 @@ function bottomTree(run, S, st) {
 }
 
 // ---- the people
-const NAME = { bearerBare: "villager" };
+// the actors' names (data-sf-actor)
+const WHO = {
+  bearer: { name: "bearer" }, bearerBare: { name: "villager" }, panner: { name: "panner" },
+  lidder: { name: "lidder" }, singer: { name: "singer" }, child: { name: "child" },
+};
 const PANS = ["panner", "lidder", "child"];
 function villager(C, S, run, look, kind, speed) {
   const holds = kind === "bearer" || kind === "singer";
-  return C.actor(S[kind], NAME[kind] || kind, {
+  return C.actor(S[kind], WHO[kind].name, {
     speed, cycle: look.hurry ? 340 : 480,
-    dress: (el) => LOOKS.dress(run, el, look, { umbrella: holds ? [-1, -20] : null, strips: { snow: S[kind + "Snow"] }, mouth: [5, 13] }),
+    dress: (el) => LOOKS.dress(run, el, look, { umbrella: holds ? [1, -20] : null, strips: { snow: S[kind + "Snow"] }, mouth: [5, 13] }),
   });
 }
 const every = (C, list, ms, ms1 = 420) => $(C.hold(list.map((m) => [m.a, m.frames, -m.side]), ms, ms1));

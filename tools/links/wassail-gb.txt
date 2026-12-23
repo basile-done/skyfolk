@@ -8,6 +8,3 @@
 17 Jan, dusk, windy | wassail-gb:day,windy,dusk,8
 17 Jan, dusk, fog | wassail-gb:day,fog,dusk,3
 17 Jan, evening, hot: the same winter clothes, small drops | wassail-gb:day,clear-night,night,rising:0,hot,31
-Preview, dawn: one villager looks the tree over | wassail-gb:day,sunny,dawn,rising,1
-Preview, morning: a grown-up and a child at the tree | wassail-gb:day,sunny,morning,4
-Preview, afternoon: two arrive early with pans | wassail-gb:day,partlycloudy,afternoon,6
