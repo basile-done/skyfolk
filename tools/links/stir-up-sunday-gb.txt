@@ -1,0 +1,13 @@
+Small hours: the cat asleep in the dark kitchen | stir-up-sunday-gb:day,clear-night,night,rising,cold,3
+Dawn: the empty bowl carried to the table | stir-up-sunday-gb:day,partlycloudy,dawn,cool,6
+Morning: fruit, peel, breadcrumbs, spice and sugar come out | stir-up-sunday-gb:day,sunny,morning,cool,8
+Afternoon: each stirs in turn with eyes shut, then the coin | stir-up-sunday-gb:day,cloudy,afternoon,cool,8
+Dusk: the covered pot steams, the clock goes round | stir-up-sunday-gb:day,clear-night,dusk,cool,6
+Evening: the pot put away on the shelf | stir-up-sunday-gb:day,clear-night,night,rising:0,cold,3
+Rain in the window | stir-up-sunday-gb:day,rainy,afternoon,cool,7
+Storm in the window | stir-up-sunday-gb:day,lightning-rainy,afternoon,cool,8
+Snow and frost in the window | stir-up-sunday-gb:day,snowy,afternoon,freezing,-4
+Fog, the lamp lit | stir-up-sunday-gb:day,fog,morning,cold,2
+Wind: the branch and leaves | stir-up-sunday-gb:day,windy,afternoon,cool,9
+Exceptional: a brown haze | stir-up-sunday-gb:day,exceptional,morning,mild,14
+Heat: a drop on each brow | stir-up-sunday-gb:day,sunny,afternoon,hot,31
