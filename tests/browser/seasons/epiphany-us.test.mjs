@@ -1,57 +1,136 @@
-// Epiphany in Tarpon Springs on the mock dashboard: the dive (boys in small
-// boats, the cross falling, the finder holding it high), the dove, the docks,
-// and the sponge boats in the morning. Scrolling, dialogs and teardown: the
+// Epiphany in Tarpon Springs on the mock dashboard: the dove, the dive (the
+// cross only ever falling or in the finder's hand), the docks, the quiet
+// scenes, the water that stays between sequences, and where it goes when a
+// low weather strip scrolls or the screen turns. Dialogs and teardown: the
 // conformance suite.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
-import { until, only } from "../lib/helpers.mjs";
+import { until, only, frames } from "../lib/helpers.mjs";
 
 const h = harness();
 const ID = "epiphany-us";
 const actor = (name) => `#skyfolk-show [data-sf-actor="${name}"]`;
 const count = (p, name) => p.locator(actor(name)).count();
 const on = (extra) => ({ ...only(ID), preview: { date: "2027-01-06", condition: "sunny", ...extra } });
+const WAIT = 60000;
+
+// In the page: what is on view, sampled on every frame into window.film
+// until stop() is true (a string of a function), at most ms. Each row: t, the
+// visible things by name ([middle x, top, bottom, opacity, z] each).
+const film = (p, stop, ms = 60000) => p.evaluate(([stopSrc, ms]) => new Promise((done) => {
+  const stop = eval(stopSrc), rows = [], t0 = performance.now();
+  const tick = () => {
+    const row = { t: performance.now() - t0, all: {} };
+    for (const e of document.querySelectorAll("#skyfolk-show [data-sf-actor]")) {
+      const o = +getComputedStyle(e).opacity;
+      if (o < 0.05) continue;
+      const q = __rect(e);
+      (row.all[e.dataset.sfActor] ||= []).push([(q.left + q.right) / 2 - innerWidth / 2, q.top - innerHeight, q.bottom - innerHeight, o, +e.style.zIndex]);
+    }
+    rows.push(row);
+    if (stop(row, rows) || row.t > ms) done(rows); else requestAnimationFrame(tick);
+  };
+  tick();
+}), [stop, ms]);
+const n = (row, name) => (row.all[name] || []).length;
 
 describe(ID, () => {
-  h.test("the afternoon: boys in three boats, the cross falls, they dive, one holds it high", async (p) => {
-    await until(p, (s) => document.querySelectorAll(s).length === 6, actor("diver"), 20000);
-    assert.equal(await count(p, "row"), 3);
-    assert.equal(await count(p, "cross"), 0, "no cross before it is in the air");
-    assert.equal(await count(p, "finder"), 0);
-    await until(p, (s) => document.querySelector(s), actor("cross"), 15000);
-    const high = await p.evaluate((s) => innerHeight - __rect(document.querySelector(s)).bottom, actor("cross"));
-    assert.ok(high > 40, `the cross is in the air, ${high} px up`);
-    await until(p, (s) => document.querySelector(s), actor("finder"), 20000);
-    assert.equal(await count(p, "cross"), 0, "the cross is only in his hand now");
-    const water = await p.evaluate(() => { const r = [...document.querySelectorAll("#skyfolk-show .ep-water")].map((e) => __rect(e)); return [r.length, Math.max(...r.map((q) => q.bottom)), r[0].width, innerWidth, innerHeight]; });
-    assert.deepEqual(water, [2, water[4], water[3], water[3], water[4]], "water across the bottom of the screen");
-  }, { mode: "window", cfg: on({ phase: "afternoon" }), timeout: 90000 });
+  h.test("the afternoon in its order: the dove, then the dive, then the docks", async (p) => {
+    const rows = await film(p, "(r) => !!r.all.table", 100000), first = (name) => rows.findIndex((r) => n(r, name));
+    const order = ["dove", "diver", "cross", "finder", "table"].map(first);
+    assert.ok(order.every((v, i) => v >= 0 && (!i || v > order[i - 1])), `the first frames of the dove, the boys, the cross, the finder, the table: ${order}`);
+    // the cross: one at most, only in the air or in his hand, and never seen
+    // from the splash until he has it, nor without him afterwards
+    assert.ok(rows.every((r) => n(r, "cross") + n(r, "finder") <= 1), "one cross at most");
+    const cross = rows.flatMap((r, i) => (n(r, "cross") ? [i] : [])), held = rows.flatMap((r, i) => (n(r, "finder") ? [i] : []));
+    assert.equal(cross.at(-1) - cross[0] + 1, cross.length, "it falls once");
+    assert.ok(cross.at(-1) < held[0], "he has it only after it went under");
+    assert.equal(held.at(-1) - held[0] + 1, held.length, "and holds it until the scene fades");
+    // it goes under the front waves, from the side, in front of the back ones
+    const pos = cross.map((i) => rows[i].all.cross[0]), z = await p.evaluate(() => [...document.querySelectorAll("#skyfolk-show .ep-water")].map((e) => +e.style.zIndex));
+    assert.ok(pos[0][0] > pos.at(-1)[0] + 50, "a low arc from the side");
+    assert.ok(pos.at(-1)[1] >= -30, `under the front waves at the end (its top ${pos.at(-1)[1]} px from the bottom of the screen)`);
+    assert.ok(z[0] < pos.at(-1)[4] && pos.at(-1)[4] < z[1], "between the back and the front waves");
+    // every boy moves towards the place where it went in
+    const from = rows[cross[0]].all.diver.map((d) => Math.abs(d[0])), wet = rows.slice(cross.at(-1), held[0]).filter((r) => n(r, "diver") === 6);
+    assert.equal(from.length, 6);
+    const last = wet.at(-1).all.diver.map((d) => Math.abs(d[0]));
+    last.forEach((x, i) => assert.ok(x < from[i] - 15, `boy ${i}: from ${from[i]} to ${x} px from the place`));
+    assert.equal(await count(p, "row"), 2);
+  }, { mode: "window", cfg: on({ phase: "afternoon" }), timeout: 150000 });
 
-  h.test("from solar noon: the white dove rises from the young woman's hands", async (p) => {
-    await until(p, (s) => document.querySelector(s), actor("dove"), 20000);
-    const y = () => p.evaluate((s) => { const e = document.querySelector(s); return e ? __rect(e).top : null; }, actor("dove"));
-    const y0 = await y();
-    await until(p, ([s, t]) => { const e = document.querySelector(s); return e && __rect(e).top < t - 40; }, [actor("dove"), y0], 10000);
-    assert.equal(await count(p, "bearer"), 1);
-    assert.equal(await count(p, "cross"), 0);
+  h.test("the white dove rises from the young woman's hands, clear of her, and is gone in the air", async (p) => {
+    const rows = (await film(p, "(r, all) => !r.all.dove && all.some((q) => q.all.dove)")).filter((r) => n(r, "dove"));
+    const tops = rows.map((r) => r.all.dove[0][1]);
+    assert.ok(tops[0] - Math.min(...tops) > 120, `it climbs ${tops[0] - Math.min(...tops)} px`);
+    assert.ok(rows.every((r) => n(r, "bearer") === 1 && !n(r, "cross")));
+    assert.ok(rows.at(-1).all.dove[0][3] < 0.4, "it fades in flight");
   }, { mode: "window", cfg: on({ phase: "afternoon", noon: true }), timeout: 90000 });
 
   h.test("the morning: two sponge boats at the dock, no cross and no divers", async (p) => {
-    await until(p, (s) => document.querySelectorAll(s).length === 2, actor("sponge"), 20000);
+    await until(p, (s) => document.querySelectorAll(s).length === 2, actor("sponge"), WAIT);
     assert.equal(await count(p, "folk"), 1);
     assert.equal(await count(p, "diver") + await count(p, "cross") + await count(p, "finder"), 0);
   }, { mode: "window", cfg: on({ phase: "morning" }) });
 
-  h.test("later in the afternoon: food and music on the docks, umbrellas in rain", async (p) => {
-    await until(p, (s) => document.querySelector(s), actor("table"), 60000);
+  h.test("the evening: lamps by the water, and the same scene stays on view from one sequence to the next", async (p) => {
+    await until(p, (s) => document.querySelectorAll(s).length === 2, actor("lamp"), WAIT);
+    await until(p, () => +getComputedStyle(document.querySelector("#skyfolk-show .ep-bayou")).opacity > 0.99);
+    const r = await p.evaluate(async (s) => {
+      const lamp = document.querySelector(s), water = document.querySelector("#skyfolk-show .ep-water"), out = { min: 1, gone: 0, other: 0 }, t0 = performance.now();
+      while (performance.now() - t0 < 25000) { // over the 12 s sequence and the pause after it
+        const o = [document.querySelector("#skyfolk-show .ep-bayou"), document.querySelector(s)].map((e) => (e ? +getComputedStyle(e).opacity : 0));
+        if (performance.now() - t0 > 1000) out.min = Math.min(out.min, ...o);
+        if (!lamp.isConnected || !water.isConnected) out.gone++;
+        out.other += document.querySelectorAll('#skyfolk-show :is([data-sf-actor="diver"],[data-sf-actor="dove"],[data-sf-actor="cross"],[data-sf-actor="finder"])').length;
+        await T.sleep(50);
+      }
+      return out;
+    }, actor("lamp"));
+    assert.deepEqual(r, { min: 1, gone: 0, other: 0 }, "nothing fades or is drawn anew; no dove, boy or cross");
+  }, { mode: "window", cfg: on({ phase: "night", rising: false }), timeout: 90000 });
+
+  h.test("later in the afternoon: food and music on the docks, umbrellas in rain; the water never left", async (p) => {
+    await until(p, () => document.querySelector("#skyfolk-show .ep-water"), null, WAIT);
+    await p.evaluate(() => { window.water0 = document.querySelector("#skyfolk-show .ep-water"); });
+    await until(p, (s) => document.querySelector(s), actor("table"), 100000);
     assert.equal(await count(p, "folk"), 4);
     assert.equal(await p.locator('#skyfolk-show [data-look="umbrella"]').count(), 4);
-  }, { mode: "window", cfg: on({ phase: "afternoon", condition: "rainy" }), timeout: 120000 });
+    assert.ok(await p.evaluate(() => water0.isConnected && +getComputedStyle(water0.closest(".ep-bayou")).opacity > 0.99), "the water of the first scene");
+  }, { mode: "window", cfg: on({ phase: "afternoon", condition: "rainy" }), timeout: 150000 });
 
-  h.test("phone width: the three boats fit the screen", async (p) => {
-    await until(p, (s) => document.querySelectorAll(s).length === 3, actor("row"), 20000);
-    const r = await p.evaluate((s) => [...document.querySelectorAll(s)].map((e) => { const q = __rect(e); return q.left >= 0 && q.right <= innerWidth; }), actor("row"));
-    assert.deepEqual(r, [true, true, true]);
-  }, { mode: "window", viewport: PHONE, cfg: on({ phase: "afternoon" }) });
+  // [the water's bottom, the strip's top and bottom, the screen's height]
+  const lie = () => { const w = __rect(document.querySelector("#skyfolk-show .ep-water")), s = __rect(wb.shadowRoot.querySelector("ha-card")); return { top: w.top, bottom: w.bottom, strip: [s.top, s.bottom], vh: innerHeight, on: +getComputedStyle(document.querySelector("#skyfolk-show .ep-bayou")).opacity }; };
+  h.test("a low weather strip: the water stands above it, and after a scroll it leaves the strip and stands clear again", async (p) => {
+    await until(p, (s) => document.querySelectorAll(s).length === 2, actor("sponge"), WAIT);
+    await until(p, () => +getComputedStyle(document.querySelector("#skyfolk-show .ep-bayou")).opacity > 0.99);
+    const a = await p.evaluate(lie);
+    assert.ok(a.strip[0] > a.vh / 2 && a.bottom <= a.strip[0] && a.bottom > a.strip[0] - 6, `just above the strip: ${JSON.stringify(a)}`);
+    await p.evaluate((s) => { window.boat0 = document.querySelector(s); scrollBy(0, 60); }, actor("sponge"));
+    await frames(p, 2);
+    const moved = await p.evaluate(lie);
+    assert.ok(moved.strip[0] <= a.strip[0] - 50, "the strip scrolled");
+    await until(p, (src) => { const q = eval(src)(); return q.on < 0.05 || q.bottom <= q.strip[0]; }, `(${lie})`, 5000);
+    await until(p, (src) => { const q = eval(src)(); return q.on > 0.99 && (q.bottom <= q.strip[0] || q.top >= q.strip[1]); }, `(${lie})`, 5000);
+    assert.ok(await p.evaluate(() => boat0.isConnected), "the scene went on, not over again");
+  }, { mode: "window", viewport: { width: 1280, height: 560 }, cfg: on({ phase: "morning" }), query: { above: "16" }, timeout: 90000 });
+
+  const fits = ([s, k]) => { const r = [...document.querySelectorAll(s)].map((e) => __rect(e)), w = __rect(document.querySelector("#skyfolk-show .ep-water")); return r.length === k && r.every((q) => q.left >= 0 && q.right <= innerWidth && q.bottom > innerHeight - 40 && q.bottom < innerHeight + 10) && Math.abs(w.bottom - innerHeight) < 1 && w.width === innerWidth; };
+  h.test("a turned phone and a browser bar that folds: the same boats, on the bottom of the new screen", async (p) => {
+    await until(p, (s) => document.querySelectorAll(s).length === 2, actor("sponge"), WAIT);
+    assert.ok(await p.evaluate(fits, [actor("sponge"), 2]), "390 x 844");
+    await p.evaluate((s) => { window.boat0 = document.querySelector(s); }, actor("sponge"));
+    for (const [width, height] of [[844, 390], [390, 844], [390, 700], [390, 780], [844, 390]]) {
+      await p.setViewportSize({ width, height });
+      await until(p, fits, [actor("sponge"), 2], 5000);
+    }
+    assert.ok(await p.evaluate(() => boat0.isConnected), "carried along, not drawn anew");
+  }, { mode: "window", viewport: { width: 390, height: 844 }, cfg: on({ phase: "morning" }), timeout: 90000 });
+
+  h.test("phone width: the dive fits the screen, boats and boys alike", async (p) => {
+    await until(p, ([boys, boats]) => document.querySelectorAll(boys).length === 6 && document.querySelectorAll(boats).length === 2, [actor("diver"), actor("row")], WAIT);
+    const r = await p.evaluate((s) => [...document.querySelectorAll(s)].map((e) => { const q = __rect(e); return q.left >= 0 && q.right <= innerWidth; }), `${actor("row")}, ${actor("diver")}`);
+    assert.deepEqual(r, Array(8).fill(true));
+  }, { mode: "window", viewport: { ...PHONE, width: 320 }, cfg: on({ phase: "afternoon" }) });
 });
