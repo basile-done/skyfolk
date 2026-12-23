@@ -33,7 +33,7 @@ function ossFrame(view, drop = 0, jaw = 0, flat = false) {
     if (i === 0) H(15, 16, y, "R");
     if (i === h - 6) H(16 - half + 1, 15 + half - 1, y, "K");
   }
-  P(14, rim - 4, "K"); P(17, rim - 4, "K"); H(14, 17, rim - 2, "R");
+  P(14, rim - 4, "K"); P(17, rim - 4, "K");
   const hy = flat ? rim + 3 : rim;
   if (view === "side") {
     // the small horse's head on its neck, out in front
@@ -95,8 +95,9 @@ function held(f, kind, beat) {
     P(13, 10, "s"); P(4, 9, "s");
   } else if (kind === "bearer") {
     V(12, 8, 14, "a");
-    for (const [y, a, b] of [[0, 11, 13], [1, 10, 14], [2, 9, 15], [3, 10, 15], [4, 9, 14], [5, 11, 15], [6, 10, 14], [7, 11, 13]]) H(a, b, y, y % 2 ? "E" : "e");
-    P(11, 2, "y"); P(14, 4, "W"); P(12, 6, "y");
+    // the bunch over the hand and ahead of the face (columns 6 to 11 from row 4)
+    for (const [y, a, b] of [[0, 11, 13], [1, 10, 14], [2, 11, 15], [3, 12, 15], [4, 12, 15], [5, 12, 15], [6, 12, 15], [7, 12, 14]]) H(a, b, y, y % 2 ? "E" : "e");
+    P(12, 1, "y"); P(14, 4, "W"); P(13, 6, "y");
   }
 }
 function crowd(kind, o = {}) {
@@ -149,8 +150,13 @@ const BOUGHS = [(() => {
   for (const [x, y, c] of [[5, 3, "y"], [10, 2, "W"], [14, 5, "y"], [8, 6, "W"]]) P(x, y, c);
   return out(g);
 })()];
-// A plain dark umbrella, the shared one's shape.
-const BROLLY = UMBRELLA.map((row) => row.replace(/u/g, "k").replace(/v/g, "J"));
+// A plain dark umbrella, the shared one's shape with a longer shaft, so the
+// canopy stays over the head while the shaft ends in the hand.
+const BROLLY = [...UMBRELLA, UMBRELLA[UMBRELLA.length - 1], UMBRELLA[UMBRELLA.length - 1]].map((row) => row.replace(/u/g, "k").replace(/v/g, "J"));
+// Where it is pinned on a 36 px figure: the shaft (column 8) down art column
+// 13, just ahead of the face (columns 6 to 11), ending at row 13 by the hand
+// (12, 14); the canopy's lowest row above the hair (row 2).
+const BROLLY_AT = [10, -10];
 // Two plain music notes, 5 × 7.
 const NOTE = [["..yy.", "..y.y", "..y..", "..y..", ".yy..", "yyy..", ".y..."], ["..yyy", "..y.y", "..y.y", "..y.y", ".yy.y", "yy.yy", "...y."]];
 
@@ -315,7 +321,7 @@ function folk(X, C, kind, sheet, name) {
         glow: P.glow ? 60 : 0, mouth: [6, 16],
       });
       // the rain's umbrella, plain and dark like the town's own
-      if (look.acc === "umbrella" && kind === "singer") run.wear(el, S.brolly, 0, -10, "umbrella");
+      if (look.acc === "umbrella" && kind === "singer") run.wear(el, S.brolly, BROLLY_AT[0], BROLLY_AT[1], "umbrella");
     },
   });
 }
@@ -359,7 +365,7 @@ async function procession(X, home) {
   const d = atDoor ? (G.door > (G.a + G.b) / 2 ? 1 : -1) : run.pass % 2 ? 1 : -1;
   const at = placeGroup(G.a, G.b, d, n, P.travel, atDoor), x0 = (x) => x - d * at.travel, first = at.travel * 0.6;
   await onLegs(run, G, async (C) => {
-    const oss = C.actor(S[`oss${P.accent}${P.wet ? "Wet" : ""}`], ACTOR.name, { n: 5, dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.ossSnow }, brow: [6, 20] }) });
+    const oss = C.actor(S[`oss${P.accent}${P.wet ? "Wet" : ""}`], ACTOR.name, { n: 5, dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.ossSnow }, sweat: false }) });
     const tea = C.actor(S.teaser, "teaser", { dress: (el) => LOOKS.dress(run, el, look, { strips: { snow: S.teaserSnow }, mouth: [6, 14] }) });
     const kinds = ["squeeze", "singer", "drum"].slice(0, n);
     const band = kinds.map((k) => folk(X, C, k, `${k}${P.accent}`, "follower"));
@@ -519,5 +525,5 @@ defineSeason({
     actor: { name: "the 'Oss", select: '[data-sf-actor="oss"]' },
     decor: { name: "the stable door", id: "door", min: 1 },
   },
-  internals: { ART, OSS, OF, TEASER, FOLLOWERS, TOWNS, SCENES, plan, widthFor, fitFollowers, placeGroup, freeSpans, pickSpan, sceneOf: (ctx, st) => { const p = plan(ctx, st); return p.opener || p.scene; } },
+  internals: { ART, BROLLY, BROLLY_AT, OSS, OF, TEASER, FOLLOWERS, TOWNS, SCENES, plan, widthFor, fitFollowers, placeGroup, freeSpans, pickSpan, sceneOf: (ctx, st) => { const p = plan(ctx, st); return p.opener || p.scene; } },
 });

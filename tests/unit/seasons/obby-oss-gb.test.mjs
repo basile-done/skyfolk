@@ -34,8 +34,8 @@ describe("the story", () => {
     assert.deepEqual(CELLS.map((_, i) => I.sceneOf(ctx(i))), ["singing", "dressing", "red", "blue", "home", "home"]);
     assert.deepEqual(CELLS.map((_, i) => I.sceneOf(ctx(i), { home: true })), ["singing", "dressing", "red", "blue", "quiet", "quiet"]);
   });
-  test("one colour a scene: red in the morning, blue from the afternoon", () => {
-    assert.equal(I.plan(ctx(2)).accent, "Red");
+  test("one colour a scene: red at dawn and in the morning, blue from the afternoon", () => {
+    for (const i of [1, 2]) assert.equal(I.plan(ctx(i)).accent, "Red");
     for (const i of [3, 4, 5]) assert.equal(I.plan(ctx(i)).accent, "Blue");
   });
   test("the stable door stands open only while the 'Oss is out", () => {
@@ -48,6 +48,7 @@ describe("the story", () => {
       assert.equal(p.scene, "red", family);
       assert.equal(p.pace > 1, family === "storm" || family === "exceptional", family);
       assert.equal(p.wet, family === "rain" || family === "storm", family);
+      assert.equal(p.travel, family === "storm" || family === "exceptional" ? 30 : 60, family);
     }
   });
   test("the shared glow is for the dawn and the day's scenes, not the small hours' singers", () => {
@@ -69,6 +70,24 @@ describe("the colours", () => {
     for (const k of ["maypole", "door", "boughs", "brolly", "teaser", "town0", "town1", "town2"]) {
       I.ART[k].frames.forEach((frame, f) => assert.deepEqual(at(frame), [], `${k} ${f}`));
     }
+  });
+});
+
+describe("what they hold", () => {
+  // figure art pixel (c, r) sits at px 2(c + 1), 2(r + 1); so does the umbrella's, plus where it is pinned
+  const pins = () => {
+    const [x, y] = I.BROLLY_AT, out = [];
+    I.BROLLY.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== ".") out.push([(x + 2 * (c + 1)) / 2 - 1, (y + 2 * (r + 1)) / 2 - 1, r]); }));
+    return out;
+  };
+  test("the umbrella leaves the whole face clear and its shaft ends at the hand", () => {
+    const face = (c, r) => c >= 5 && c <= 12 && r >= 2 && r <= 8; // the face, the hair and a pixel's outline round them
+    for (const [c, r] of pins()) assert.ok(!face(c, r), `umbrella over the face at ${c},${r}`);
+    const shaft = pins().filter(([, , r]) => r > 5), end = shaft.reduce((m, p) => (p[1] > m[1] ? p : m));
+    assert.ok(Math.abs(end[0] - 12) <= 1 && end[1] >= 12 && end[1] <= 14, `shaft ends at ${end[0]},${end[1]}`);
+  });
+  test("the bough is held ahead of the bearer's face", () => {
+    for (const frame of I.FOLLOWERS.bearer) for (let r = 4; r <= 7; r++) for (let c = 6; c <= 11; c++) assert.ok(/[sk]/.test(frame[r][c]), `bough at ${c},${r}`);
   });
 });
 

@@ -9,4 +9,4 @@ Storm: pennants stream | obby-oss-gb:day,lightning-rainy,afternoon,mild,13
 Wind: pennants stream | obby-oss-gb:day,windy,morning,cool,11
 Snow: snow on heads and on the 'Oss | obby-oss-gb:day,snowy,morning,freezing,-3
 Fog: a soft glow about the followers | obby-oss-gb:day,fog,afternoon,cool,7
-Heat: sunglasses and sweat | obby-oss-gb:day,sunny,afternoon,hot,33
+Heat: sunglasses on the followers | obby-oss-gb:day,sunny,afternoon,hot,33

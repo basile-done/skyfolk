@@ -24,12 +24,12 @@
     "quiet": "With the 'Oss gone home and the door shut, two followers in white stroll along, playing softly. The show's own quiet end to the day."
   },
   "weather": {
-    "rain": "In rain the 'Oss shines wet, a singer holds an umbrella and the pennants hang; the weather looks are the show's own.",
+    "rain": "In rain the pennants hang; when the 'Oss is out it shines wet, and the singers hold umbrellas. The weather looks are the show's own.",
     "storm": "In a storm the pennants stream and the dance is shorter and quicker. The show's own.",
     "snow": "In snow, snow lies on heads and on the 'Oss. The show's own.",
     "fog": "In fog the followers carry a soft glow. The show's own.",
     "freezing": "When it is freezing, breath shows. The show's own.",
-    "hot": "When it is hot, followers wear sunglasses and sweat shows. The show's own."
+    "hot": "When it is hot, the followers and townspeople wear sunglasses. The show's own."
   },
   "sources": [
     { "publisher": "Wikipedia", "title": "'Obby 'Oss festival", "url": "https://en.wikipedia.org/wiki/%27Obby_%27Oss_festival" },
