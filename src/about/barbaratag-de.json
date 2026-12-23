@@ -1,0 +1,49 @@
+{
+  "id": "barbaratag-de",
+  "summary": "Barbaratag, St Barbara's Day on 4 December, is kept in Germany with a quiet home custom: a few bare twigs of cherry or another fruit tree are cut and stood in a vase indoors. They should flower by Christmas Eve, and blossom then is said to bring luck for the new year. The legend tells that a cherry twig caught in Barbara's dress on her way to prison, and that she kept it in water, where it flowered.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "4 December: the twigs are brought in",
+      "phases": {
+        "small": "ready",
+        "dawn": "cut",
+        "morning": "cut",
+        "afternoon": "tag",
+        "dusk": "water",
+        "night": "sill"
+      }
+    }
+  ],
+  "scenes": {
+    "ready": "The bare cherry tree stands in the dark, and somebody fills an empty vase by the window with water. The twigs are not cut yet. This quiet moment before the day is the show's own.",
+    "cut": "Somebody cuts three bare twigs from the cherry tree in the cold garden, carries them to the window and stands them in the vase, stems cut at a slant. Cherry is the usual choice; apple, plum, hazel or forsythia are used too. Later the same day they only look after the vase.",
+    "tag": "A small tag is hung on each twig. In parts of Westphalia every twig is given the name of someone in the family; an older custom had young women name them after their suitors. The show writes no names on the tags.",
+    "water": "As the light goes, the vase is topped up from a jug. The twigs are kept in water somewhere light and cool, and the water is changed every few days; the topping up on this evening is the show's own.",
+    "sill": "Somebody stands by the dark window with the vase on the sill, and one bud swells a little. The twigs stay bare today: they should flower by Christmas Eve, twenty days later, which is said to bring luck for the new year."
+  },
+  "weather": {
+    "clear": "A clear sky shows behind the window, with stars at night.",
+    "rain": "Rain runs down outside the window, and at the tree an umbrella goes up.",
+    "storm": "Rain drives past the window, and whoever is out at the tree hurries.",
+    "snow": "Snow falls outside the glass and settles on the ledge and on the bare tree.",
+    "fog": "The window turns pale with fog.",
+    "cloudy": "A grey sky shows behind the window.",
+    "freezing": "Out at the tree the breath shows in the frost.",
+    "hot": "In the heat the work out of doors is sweaty; the custom goes on as ever."
+  },
+  "sources": [
+    {
+      "publisher": "Wikipedia",
+      "title": "Barbarazweig",
+      "url": "https://de.wikipedia.org/wiki/Barbarazweig"
+    },
+    {
+      "publisher": "Heidelberg24",
+      "title": "Barbarazweige als Brauch: was sich hinter der Tradition verbirgt",
+      "url": "https://www.heidelberg24.de/verbraucher/barbarazweige-als-brauch-was-sich-hinter-der-tradition-verbirgt-zr-94063864.html"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+4 Dec, small hours: the bare tree, the empty vase is filled | barbaratag-de:day,clear-night,night,rising
+4 Dec, dawn: twigs cut from the tree | barbaratag-de:day,cloudy,dawn,rising
+4 Dec, morning: twigs cut, carried to the window, stood in the vase | barbaratag-de:day,sunny,morning
+4 Dec, snowy morning: snow on the tree and outside the glass | barbaratag-de:day,snowy,morning,freezing,-6
+4 Dec, rainy morning: umbrella at the tree, rain on the window | barbaratag-de:day,rainy,morning
+4 Dec, windy morning: the tree sways | barbaratag-de:day,windy,morning
+4 Dec, stormy morning: a quicker walk | barbaratag-de:day,lightning-rainy,morning
+4 Dec, hot morning: no snow claimed | barbaratag-de:day,sunny,morning,hot,33
+4 Dec, afternoon: a tag on each twig | barbaratag-de:day,cloudy,afternoon
+4 Dec, sunny afternoon | barbaratag-de:day,sunny,afternoon
+4 Dec, dusk: the vase is topped up | barbaratag-de:day,partlycloudy,dusk
+4 Dec, evening: the dark window, warm glow, one bud swells | barbaratag-de:day,clear-night,night,rising:0
+4 Dec, foggy evening | barbaratag-de:day,fog,night,rising:0
+4 Dec, snowy evening | barbaratag-de:day,snowy,night,rising:0,freezing,-5
+4 Dec, phone 390: cutting and placing | barbaratag-de:day,sunny,morning
+4 Dec, phone 390: the tags | barbaratag-de:day,cloudy,afternoon
+4 Dec, phone 390: the night window | barbaratag-de:day,clear-night,night,rising:0
+4 Dec, one column of cards (shoot with cols 1) | barbaratag-de:day,sunny,morning
+4 Dec, three cards a row (shoot with cols 3) | barbaratag-de:day,cloudy,afternoon
+4 Dec, no cards (mock tiles=0; the browser test "no cards" plays it): along the bottom edge with the vase | barbaratag-de:day,sunny,afternoon
