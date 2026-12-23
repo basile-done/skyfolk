@@ -1,0 +1,378 @@
+// wassail-gb: Wassailing (Somerset and Devon, 17 January, Old Twelfth Night; one day: villagers walk into the orchard at dusk, and in the evening gather round the biggest bare apple tree, sing, bang pots and pans and hang toast in its branches)
+//
+// One big apple tree stands on a card for the window, with a robin on a low
+// limb, and up to two small bare trees on other cards. Each sequence is one
+// scene for the time of day: the villagers come onto the tree's card from
+// its two ends, stand beside the tree (never in front of it), and leave the
+// way they came. A slice of toast hung in the evening stays on the tree for
+// that date (the date's diary). Without a card to stand on, the whole scene
+// is along the bottom of the screen. The research says nothing about the
+// weather: what each weather changes is the show's own.
+
+// ---- the parts: the one place for their lengths and phases
+const WA_PARTS = { lead: { days: 0 }, day: { phases: ["dusk", "night"] }, after: { days: 0 } };
+
+// ---- art
+const WA_PAL = {
+  ...PAL,
+  B: "#8a5a34", L: "#c0905e", D: "#62402a", f: "#dbeaf8", // bark, its lit edge, its shade, rime
+  R: "#b5452e", T: "#2f7f78", M: "#c99a2e", P: "#7a4f8c", J: "#4a5570", H: "#3d6aa8", G: "#c8463a", // coats, legs, knit hats
+  S: "#c9d1d8", Q: "#9aa4b0", m: "#8a93a8", // steel, its shade, the sound mark
+  C: "#8b4a1e", g: "#e8a94c", O: "#e8672c", // crust, toast, the robin's breast
+};
+
+// A person facing right on a 16 × 19 grid (the child: 12 × 14).
+// o: coat, hat; item ("pan" | "lids" | "toast" | "none" | "song" | "kid"); pose
+// ("stand" | "jump" | "raise" | "strike" | "reach" | "rub"); legs [a, b].
+function person(o) {
+  const kid = o.item === "kid", g = grid(kid ? 12 : 16, kid ? 14 : 19), [p, h, v] = pen(g), pose = o.pose || "stand";
+  const top = kid ? 1 : 2, face = kid ? 3 : 4, coat = top + face + 1, hem = coat + (kid ? 3 : 5), foot = kid ? 13 : 18;
+  h(3, 6, top - 1, o.hat); h(2, 7, top, o.hat); p(4, top - 2 < 0 ? 0 : top - 2, "n");
+  for (let y = top + 1; y <= top + face; y++) h(2, 7, y, "s");
+  v(2, top + 1, top + 2, "a");
+  const eye = top + (kid ? 1 : 2);
+  p(6, eye, "k");
+  if (pose === "reach" && o.item === "song") p(7, eye + 1, "k");
+  if ((pose === "strike" || pose === "raise") && o.item === "song") p(7, eye + 2, "k");
+  for (let y = coat; y <= hem; y++) { h(2, 7, y, o.coat); p(2, y, "k"); }
+  h(2, 7, coat, "w"); p(2, coat + 1, "w"); // the scarf
+  const [a, b] = o.legs || [0, 0];
+  if (pose === "jump") { h(3, 6, hem + 1, "J"); h(2, 3, hem + 2, "J"); h(6, 7, hem + 2, "J"); h(1, 3, hem + 3, "k"); h(6, 8, hem + 3, "k"); }
+  else {
+    for (let y = hem + 1; y < foot; y++) { const t = (y - hem - 1) / Math.max(1, foot - hem - 2); h(3 + Math.round(a * t), 4 + Math.round(a * t), y, "J"); h(5 + Math.round(b * t), 6 + Math.round(b * t), y, "J"); }
+    h(3 + a, 4 + a, foot, "k"); h(5 + b, 7 + b, foot, "k");
+  }
+  const y = coat + 1; // the shoulder
+  const arm = (pts) => pts.forEach(([x, yy], i) => p(x, yy, i === pts.length - 1 ? "s" : o.coat));
+  if (kid) {
+    const up = pose === "raise" ? -2 : pose === "strike" ? 1 : 0;
+    arm([[6, y], [7, y + 1], [8, y + 1]]);
+    h(8, 10, y + 2, "Q"); h(8, 10, y + 3, "S"); p(7, y + 2, "k");
+    v(9, y + up - 1, y + up + 1, "l");
+    if (pose === "strike") { p(11, y, "m"); p(11, y + 3, "m"); }
+    return g.map((r) => r.join(""));
+  }
+  if (pose === "rub") { arm([[7, y], [8, y + 1], [9, y + 1], [10, y]]); p(11, y, "s"); return g.map((r) => r.join("")); }
+  if (o.item === "pan") {
+    arm([[6, y + 1], [8, y + 3], [9, y + 3]]);
+    h(8, 9, y + 3, "k"); h(10, 13, y + 2, "Q"); h(10, 13, y + 3, "S"); h(10, 13, y + 4, "Q");
+    const [hx, hy] = pose === "raise" || pose === "reach" ? [10, y - 3] : pose === "strike" ? [11, y] : [10, y - 1];
+    arm([[7, y], [8, y], [hx - 1, hy + 1], [hx, hy + 1]]);
+    v(hx + 1, hy - 1, hy + 1, "l"); h(hx, hx + 2, hy - 2, "l");
+    if (pose === "strike") { p(14, y - 1, "m"); p(15, y - 2, "m"); p(15, y + 1, "m"); }
+  } else if (o.item === "lids") {
+    const lid = (cy) => { h(10, 13, cy, "S"); h(9, 14, cy + 1, "Q"); p(11, cy - 1, "k"); };
+    const apart = pose === "raise" || pose === "reach", hit = pose === "strike";
+    arm([[7, y], [8, y], [9, apart ? y - 2 : y]]);
+    arm([[6, y + 1], [8, y + 3], [9, apart ? y + 4 : y + 2]]);
+    if (apart) { lid(y - 3); lid(y + 4); } else if (hit) { lid(y); h(9, 14, y + 2, "Q"); h(10, 13, y + 3, "S"); p(11, y + 4, "k"); p(15, y - 2, "m"); p(15, y + 4, "m"); } else { lid(y - 1); lid(y + 3); }
+  } else if (o.item === "toast" || o.item === "none") {
+    const [hx, hy] = pose === "reach" ? [13, y - 3] : [11, y + 1];
+    if (pose === "reach") arm([[7, y], [9, y - 1], [11, y - 2], [hx, hy]]); else arm([[7, y], [8, y + 1], [9, y + 1], [10, hy]]);
+    if (o.item === "toast") { h(hx, hx + 2, hy - 2, "C"); h(hx, hx + 2, hy - 1, "g"); h(hx, hx + 2, hy, "g"); h(hx, hx + 2, hy + 1, "C"); p(hx, hy, "s"); }
+  } else { // the singer: hands together, a small note when the head goes back
+    arm([[7, y], [8, y + 1], [9, y + 2]]);
+    if (pose === "reach") { v(13, y - 4, y - 1, "k"); h(11, 12, y - 1, "k"); h(11, 12, y, "k"); p(14, y - 3, "k"); }
+  }
+  return g.map((r) => r.join(""));
+}
+// frames: 0–3 walk, 4 jump, 5 stand, 6 raise, 7 strike, 8 reach, 9 rub
+const POSE = { jump: 4, stand: 5, raise: 6, strike: 7, reach: 8, rub: 9 };
+const walkers = (o) => [[-1, 1], [0, 0], [1, -1], [0, 0]].map((legs) => person({ ...o, legs }))
+  .concat(["jump", "stand", "raise", "strike", "reach", "rub"].map((pose) => person({ ...o, pose })));
+const PEOPLE = {
+  bearer: walkers({ item: "toast", coat: "R", hat: "H" }),
+  bearerBare: walkers({ item: "none", coat: "R", hat: "H" }),
+  panner: walkers({ item: "pan", coat: "T", hat: "G" }),
+  lidder: walkers({ item: "lids", coat: "M", hat: "P" }),
+  singer: walkers({ item: "song", coat: "P", hat: "M" }),
+  child: walkers({ item: "kid", coat: "G", hat: "T" }),
+};
+
+// A bare apple tree: short thick trunk, a low wide crown of crooked limbs.
+// Limbs are [thickness, points…] on a w × h grid.
+function treeRows(w, h, limbs) {
+  const g = grid(w, h), [p] = pen(g);
+  for (const [t, ...pts] of limbs) for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n), y = Math.round(y0 + ((y1 - y0) * k) / n);
+      for (let j = 0; j < t; j++) {
+        if (t > 3) p(x + j - (t >> 1), y, j === 0 ? "L" : j === t - 1 ? "D" : "B");
+        else p(x, y + j, j === 0 ? (t > 1 ? "L" : "B") : j === t - 1 ? "D" : "B");
+      }
+    }
+  }
+  return g.map((r) => r.join(""));
+}
+const BIG = treeRows(38, 29, [
+  [6, [19, 28], [19, 21], [18, 17]],
+  [2, [16, 20], [9, 15], [5, 14], [0, 13]], [2, [21, 20], [28, 15], [32, 14], [37, 13]],
+  [2, [17, 18], [13, 13], [10, 8], [5, 5]], [2, [19, 17], [18, 11], [20, 6], [18, 1]], [2, [20, 18], [25, 13], [28, 7], [33, 4]],
+  [1, [10, 8], [11, 3]], [1, [13, 13], [6, 10], [1, 7]], [1, [9, 15], [4, 18]], [1, [18, 11], [14, 6], [15, 2]],
+  [1, [20, 6], [24, 2]], [1, [28, 7], [27, 2]], [1, [25, 13], [32, 9], [36, 8]], [1, [28, 15], [33, 19]], [1, [5, 5], [2, 2]], [1, [33, 4], [36, 1]],
+]).map((r, y) => (y === 28 ? r.slice(0, 14) + "DBBLBBBBDD" + r.slice(24) : r));
+const SMALL = treeRows(20, 18, [
+  [4, [10, 17], [10, 12]], [2, [9, 12], [4, 9], [0, 8]], [2, [11, 12], [15, 9], [19, 8]],
+  [1, [9, 11], [6, 5], [3, 2]], [1, [10, 11], [10, 5], [11, 0]], [1, [11, 11], [14, 5], [17, 2]], [1, [6, 5], [7, 1]], [1, [14, 5], [13, 2]],
+]);
+// 0 bare, 1 rimed, 2 snowed: the top pixel of every run turns pale
+const coated = (rows, ch, every) => rows.map((r, y) => [...r].map((c, x) => (c !== "." && (!y || rows[y - 1][x] === ".") && (x + y) % every === 0 ? ch : c)).join(""));
+const TREE_FRAMES = [BIG, coated(BIG, "f", 2), coated(BIG, "n", 1)];
+const SMALL_FRAMES = [SMALL, coated(SMALL, "f", 2), coated(SMALL, "n", 1)];
+// the robin facing left: 0 awake, 1 asleep and fluffed, 2 flat to the limb, 3 head turned
+const ROBIN = [
+  [".aa....", "akaa...", "yOOaaa.", ".OOaaaa", "..k.k.."],
+  [".......", "..aaa..", ".akaaa.", "aOOaaaa", ".OOOaa."],
+  [".......", ".......", "akaaa..", "yOOaaaa", ".OOaaa."],
+  ["..aa...", "..aaky.", ".OOaaa.", ".OOaaaa", "..k.k.."],
+];
+const TOAST = [["..G..", "..G..", ".CCC.", "CgggC", "CgggC", "CCCCC"]];
+
+const art = (frames, o) => ({ frames, pal: WA_PAL, ...o });
+const ART = {
+  ...Object.fromEntries(Object.entries(PEOPLE).map(([k, f]) => [k, art(f)])),
+  ...Object.fromEntries(Object.entries(PEOPLE).map(([k, f]) => [k + "Snow", art(snowTop(f, { rel: true }), { ring: false })])),
+  tree: art(TREE_FRAMES), small: art(SMALL_FRAMES), robin: art(ROBIN), toast: art(TOAST),
+};
+const sprites = lazyArt(ART);
+
+// ---- the story's choices (pure; unit-tested)
+// One scene per time of day (cell: the small hours, dawn, morning,
+// afternoon, dusk, the evening).
+const SCENE_OF = ["quiet", "dawn", "look", "ready", "arrive", "sing"];
+// who comes, the one who matters most first (a narrow card keeps the first)
+const CAST = {
+  quiet: ["bearerBare"], dawn: ["panner"], look: ["bearerBare", "child"], ready: ["panner", "lidder"],
+  arrive: ["bearer", "panner", "lidder", "singer", "child"], sing: ["bearer", "panner", "lidder", "singer", "child"],
+};
+const SLICES = 3;
+const sceneOf = (ctx) => SCENE_OF[cell(ctx)];
+// st: what the date has seen ({ toast: [slot, …] })
+function plan(ctx, st = {}) {
+  const f = ctx.family, scene = sceneOf(ctx), toast = st.toast || [];
+  return {
+    scene, cast: CAST[scene], toast, tie: scene === "sing" && toast.length < SLICES,
+    frame: f === "snow" ? 2 : ctx.band === "freezing" ? 1 : 0,
+    robin: f === "rain" || WILD(f) ? 2 : scene === "quiet" ? 1 : 0,
+    wind: windOf(ctx), rub: ctx.band === "freezing",
+  };
+}
+// The standing places beside a tree box [tx, tx + tw] on a ground from l to
+// r: their centres, the nearest first, `TREE_GAP` out from the box and then
+// every `STEP`, none reaching past an end.
+const HALF = 18, TREE_GAP = 18, STEP = 38, TREE_W = 80;
+function spots(l, r, tx, tw = TREE_W) {
+  const out = { "-1": [], 1: [] };
+  for (let x = tx - TREE_GAP; x - HALF >= l - 0.5 && out[-1].length < 5; x -= STEP) out[-1].push(x);
+  for (let x = tx + tw + TREE_GAP; x + HALF <= r + 0.5 && out[1].length < 5; x += STEP) out[1].push(x);
+  return out;
+}
+// Who stands where: side by side in turn, the roomier side first; k counts
+// outward from the tree on its side. → [{ kind, side, k, x }]
+function places(kinds, sp, first = 1) {
+  const big = sp[1].length === sp[-1].length ? first : sp[1].length > sp[-1].length ? 1 : -1;
+  const n = { "-1": 0, 1: 0 }, out = [];
+  let turn = big;
+  for (const kind of kinds) {
+    const side = n[turn] < sp[turn].length ? turn : -turn;
+    if (n[side] >= sp[side].length) break;
+    out.push({ kind, side, k: n[side], x: sp[side][n[side]] });
+    n[side]++;
+    turn = -turn;
+  }
+  return out;
+}
+// the slice's place on the tree: the bearer's limb (0 left, 1 right), the other, the middle
+const slotFor = (side, hung) => [side < 0 ? 0 : 1, side < 0 ? 1 : 0, 2].find((s) => !hung.includes(s));
+
+// ---- the tree, its robin and its toast
+const SLOT = [[4, 29], [62, 29], [32, 37]];
+// d: { frame, robin, rside (the robin's limb: -1 left, 1 right), toast, wind }
+function treeHtml(S, d) {
+  let h = frameHtml(S.tree, d.frame, 0, 0, { cls: "wa-tree" });
+  for (const s of d.toast) h += frameHtml(S.toast, 0, SLOT[s][0], SLOT[s][1], { cls: "wa-toast", attrs: `data-slot="${s}"` });
+  return h + frameHtml(S.robin, d.robin, d.rside < 0 ? 18 : TREE_W - 18 - S.robin.w, 22, { cls: "wa-robin", flip: d.rside < 0 });
+}
+function drawTree(S, el, d) {
+  el.innerHTML = treeHtml(S, d);
+  for (const t of el.querySelectorAll(".wa-toast")) if (d.wind) sway(t, d.wind, { origin: "50% 0" });
+}
+// unit and browser tests place the tree: at (0 left … 1 right), kept there
+const FORCE = { at: null };
+function layTree(run, st, S) {
+  return run.decorate({
+    id: "tree", zone: "centre-top", at: FORCE.at != null ? FORCE.at : 0.5, slide: FORCE.at == null, w: TREE_W, h: S.tree.h, sink: 2, inset: 4, data: { ...st.data },
+    pick: (cards) => (st.bottom ? [] : cards.filter((c) => c.el === st.cardEl)),
+    draw: (box) => drawTree(S, box.el, box.data), grow: fadeIn, leave: fadeOut,
+  });
+}
+function layOrchard(run, st, S, ctx) {
+  const chosen = new Set();
+  return run.decorate({
+    id: "orchard", zone: "top-right", w: S.small.w, h: S.small.h, sink: 2, inset: 14, data: { frame: plan(ctx).frame },
+    pick: (cards) => (st.bottom ? [] : keepChoice(cards.filter((c) => c.el !== st.cardEl && c.width >= 90), chosen, 2)),
+    draw: (box) => { box.el.innerHTML = frameHtml(S.small, box.data.frame, 0, 0); }, grow: fadeIn, leave: fadeOut,
+  });
+}
+// the tree's picture changes (never a dip: nothing blinks)
+function setTree(run, st, S, change) {
+  Object.assign(st.data, change);
+  if (st.bottomEl) drawTree(S, st.bottomEl, st.data);
+  else propSet(run, st.tree, change, false);
+}
+const treeEl = (st) => st.bottomEl || (propLive(st.tree) && firstBox(st.tree) ? firstBox(st.tree).el : null);
+// No card to stand on: the tree along the bottom of the screen, fixed.
+function bottomTree(run, S, st) {
+  if (!st.bottomEl) {
+    const el = document.createElement("div");
+    el.className = "wa-ground";
+    el.dataset.sfFixed = "";
+    el.style.cssText = `position:absolute;left:calc(50vw - ${TREE_W / 2}px);top:calc(100vh - ${S.tree.h}px);width:${TREE_W}px;height:${S.tree.h}px`;
+    run.stage.appendChild(el);
+    run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 900 });
+    run.atEnd(() => run.fx(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }).finished.catch(() => {}));
+    st.bottomEl = el;
+  }
+  drawTree(S, st.bottomEl, st.data);
+}
+
+// ---- the people
+const NAME = { bearerBare: "villager" };
+const PANS = ["panner", "lidder", "child"];
+function villager(C, S, run, look, kind, speed) {
+  const holds = kind === "bearer" || kind === "singer";
+  return C.actor(S[kind], NAME[kind] || kind, {
+    speed, cycle: look.hurry ? 340 : 480,
+    dress: (el) => LOOKS.dress(run, el, look, { umbrella: holds ? [-1, -20] : null, strips: { snow: S[kind + "Snow"] }, mouth: [5, 13] }),
+  });
+}
+const every = (C, list, ms, ms1 = 420) => $(C.hold(list.map((m) => [m.a, m.frames, -m.side]), ms, ms1));
+const posed = (M, f) => M.map((m) => ({ a: m.a, side: m.side, frames: f(m) }));
+
+// The beat of each scene, everyone in place.
+const SCENES = {
+  quiet: async (X) => { const { C, M } = X; await every(C, posed(M, () => [POSE.stand]), 1400); await every(C, posed(M, () => [POSE.rub, POSE.stand]), 2800, 500); return every(C, posed(M, () => [POSE.stand]), 1200); },
+  dawn: async (X) => { const { C, M } = X; return every(C, posed(M, () => [POSE.stand]), 4000); },
+  look: async (X) => { const { C, M } = X; return every(C, posed(M, (m) => (m.kind === "child" ? [POSE.stand, POSE.raise] : [POSE.stand])), 4500, 700); },
+  ready: async (X) => { const { C, M } = X; await every(C, posed(M, () => [POSE.stand]), 1200); await every(C, posed(M, () => [POSE.raise]), 800); await every(C, posed(M, () => [POSE.strike]), 600); return every(C, posed(M, () => [POSE.stand]), 1600); },
+  arrive: async (X) => { await song(X, 3500); return bang(X, 1800, 2400); },
+  sing: async (X) => {
+    const { C, M, run, S, st, P } = X;
+    await song(X, 3600);
+    await bang(X, 2200, 1800);
+    const b = M.find((m) => m.kind === "bearer");
+    if (b) {
+      const slot = slotFor(b.side, st.data.toast);
+      C.pose(b.a, POSE.reach, -b.side);
+      setTree(run, st, S, { robin: st.data.robin === 2 ? 2 : 3 });
+      await $(C.wait(900));
+      if (P.tie && slot != null) {
+        const toast = [...st.data.toast, slot];
+        setTree(run, st, S, { toast });
+        diaryMark(st.diary, "toast", toast); // seen: it stays for the date
+        C.swap(b.a, S.bearerBare);
+        const el = treeEl(st), t = el && el.querySelector(`.wa-toast[data-slot="${slot}"]`);
+        if (t) run.fx(t, [{ opacity: 0 }, { opacity: 1 }], { duration: 350 });
+      }
+      await $(C.wait(1300));
+      setTree(run, st, S, { robin: P.robin });
+      C.pose(b.a, POSE.stand, -b.side);
+    }
+    return bang(X, 0, 2600);
+  },
+};
+// the singer sings, the others hold their pans up
+const song = (X, ms) => every(X.C, posed(X.M, (m) => (m.kind === "singer" ? [POSE.reach, POSE.raise] : PANS.includes(m.kind) ? [POSE.raise] : [POSE.stand])), ms, 600);
+// everyone with a pan bangs: in turn for a ms, then together for b
+async function bang(X, a, b) {
+  const sing = (m) => (m.kind === "singer" ? [POSE.reach, POSE.raise] : [POSE.stand]);
+  let i = 0;
+  if (a) await every(X.C, posed(X.M, (m) => (PANS.includes(m.kind) ? (i++ % 2 ? [POSE.strike, POSE.raise] : [POSE.raise, POSE.strike]) : sing(m))), a, 360);
+  return every(X.C, posed(X.M, (m) => (PANS.includes(m.kind) ? [POSE.raise, POSE.strike] : sing(m))), b, 360);
+}
+
+// ---- one sequence: the villagers come, the scene's beat, they leave
+async function show(run, ctx) {
+  const S = sprites(), look = LOOKS.of(ctx);
+  const st = run.wa || (run.wa = { seq: 0, cardEl: null, tree: null, orchard: null, bottom: false, bottomEl: null, data: null, diary: null });
+  if (!(await run.settle(1500))) return;
+  st.diary = diaryOf(run, "waDate");
+  const P = plan(ctx, st.diary.st), first = st.seq++ % 2 ? -1 : 1;
+  const pass = DECOR.forPass(run.owner);
+  // the tree's card: the one it stands on, else one wide enough for people on both sides
+  let card = pass.find((c) => c.el === st.cardEl) || null;
+  if (!card && pass.length) {
+    const own = ownCard(run), wide = blankFirst([...pass].sort((a, b) => b.r - b.l - (a.r - a.l)), { w: TREE_W, up: S.tree.h - 2 });
+    card = pickCard(pass, 236, { own, room: 60 }) || pickCard(pass, 118, { own, room: 60 }) || wide[0];
+  }
+  const standing = !!(propLive(st.tree) && firstBox(st.tree));
+  st.bottom = !card && !standing;
+  if (card) st.cardEl = card.el;
+  if (st.bottomEl && !st.bottom) { st.bottomEl.remove(); st.bottomEl = null; }
+  const rside = st.data ? st.data.rside : -first;
+  st.data = { frame: P.frame, robin: P.robin, rside, toast: P.toast, wind: P.wind };
+  if (st.bottom) bottomTree(run, S, st);
+  if (!propLive(st.tree)) st.tree = layTree(run, st, S);
+  else { Object.assign(st.tree.data, st.data); DECOR.redraw(st.tree); }
+  if (!propLive(st.orchard)) st.orchard = layOrchard(run, st, S, ctx);
+  else { st.orchard.data.frame = P.frame; DECOR.redraw(st.orchard); }
+  // where people stand: beside the tree's real box, on the whole card or the whole screen
+  const box = st.bottom ? { x: innerWidth / 2 - TREE_W / 2, w: TREE_W } : firstBox(st.tree);
+  if (!box || (!st.bottom && !card)) return run.sleep(1500);
+  const l = st.bottom ? 0 : card.l, r = st.bottom ? innerWidth : card.r;
+  const M = places(P.cast, spots(l, r, box.x, box.w), first);
+  if (!M.length) return run.sleep(1500);
+  // the robin takes the limb on the side with fewer people
+  const count = (s) => M.filter((m) => m.side === s).length;
+  if (count(1) !== count(-1)) setTree(run, st, S, { rside: count(1) < count(-1) ? 1 : -1 });
+  const leg = st.bottom ? { c: null, y: innerHeight - 2 } : { c: card, x0: card.l + HALF, x1: card.r - HALF, y: card.top - (card.cap ? 2 : 0) };
+  const g = st.bottom ? null : leg;
+  const end = (s) => (st.bottom ? (s < 0 ? -HALF - 2 : innerWidth + HALF + 2) : s < 0 ? leg.x0 : leg.x1);
+  const speed = Math.max(80, ...M.map((m) => Math.abs(end(m.side) - m.x) / 4)) * (look.hurry ? LOOKS.HURRY : 1);
+  const maxK = Math.max(...M.map((m) => m.k));
+  await castPass(run, { legs: st.bottom ? null : [leg], stand: POSE.stand }, async (C) => {
+    for (const m of M) m.a = villager(C, S, run, look, m.kind, speed);
+    // in from the two ends, the one who stands nearest the tree first
+    await Promise.all(M.map(async (m) => {
+      if (m.k) await $(C.wait(m.k * 850));
+      if (st.bottom) C.place(m.a, end(m.side), leg.y, -m.side);
+      else await $(C.drop(m.a, leg, end(m.side), -m.side));
+      await $(C.walk(m.a, g, m.x));
+      C.pose(m.a, POSE.stand, -m.side);
+    }));
+    if (P.rub && P.scene !== "quiet") await every(C, posed(M, () => [POSE.rub, POSE.stand]), 1200, 400);
+    await SCENES[P.scene]({ run, S, st, P, C, M });
+    // out the way they came, the outermost first
+    await Promise.all(M.map(async (m) => {
+      if (maxK > m.k) await $(C.wait((maxK - m.k) * 850));
+      await $(C.walk(m.a, g, end(m.side)));
+      if (!st.bottom) await $(C.exit(m.a, m.side));
+    }));
+  });
+  await run.sleep(1800);
+}
+
+defineSeason({
+  id: "wassail-gb",
+  name: "Wassailing",
+  aka: ["Old Twelfth Night", "Orchard wassail"],
+  since: "0.3.4",
+  cultures: ["uk"],
+  date: DATE.fixed(1, 17),
+  region: ["Somerset", "Devon"],
+  parts: WA_PARTS,
+  play: show,
+  art: ART,
+  selftest: {
+    part: "day",
+    weather: { condition: "snowy", phase: "dusk" },
+    caps: true,
+    actor: { name: "the one with the toast", select: '[data-sf-actor="bearer"]' },
+    decor: { name: "the apple tree", id: "tree", min: 1 },
+  },
+  internals: {
+    WA_PARTS, ART, sprites, PEOPLE, POSE, TREE_FRAMES, ROBIN, TOAST, SCENE_OF, SCENES, CAST, SLICES, sceneOf, plan,
+    spots, places, slotFor, HALF, TREE_W, SLOT, FORCE,
+  },
+});

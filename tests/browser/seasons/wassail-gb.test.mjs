@@ -1,0 +1,105 @@
+// Wassailing on the mock dashboard: the villagers round the tree and the
+// toast hung in the evening, the tree at either end of its card, dusk without
+// toast, the small hours, rain, a phone and no cards.
+import { describe } from "node:test";
+import assert from "node:assert/strict";
+import { harness, PHONE } from "../lib/browser.mjs";
+import { until, only } from "../lib/helpers.mjs";
+
+const h = harness();
+const ID = "wassail-gb";
+const ON = { ...only(ID), shows: { cultures: ["uk"], holidays: { [ID]: true } } };
+const cfg = (wx) => ({ ...ON, seasonal_preview: `${ID}:day`, preview: { date: "2026-06-01", temperature: 4, ...wx } });
+const EVENING = { condition: "clear-night", phase: "night", rising: false };
+const install = (p, at = null) => p.evaluate((at) => {
+  const I = sfTest.season("wassail-gb").internals;
+  I.FORCE.at = at;
+  window.__seen = (name) => [...document.querySelectorAll(`#skyfolk-show [data-sf-actor${name ? `="${name}"` : ""}]`)].filter((a) => {
+    const r = __rect(a);
+    return +getComputedStyle(a).opacity > 0.5 && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0;
+  });
+  window.__tree = () => { const g = document.querySelector("#skyfolk-show .wa-ground"); return g || (T.decor("tree")[0] || null); };
+  window.__toast = () => (__tree() ? __tree().querySelectorAll(".wa-toast").length : 0);
+  window.__frame = (a) => Math.round(-new DOMMatrixReadOnly(getComputedStyle(a.querySelector("img.st")).transform).m41 / parseFloat(a.style.width));
+  // for ms: overlaps of people standing or walking on the ground, with each other and with the tree
+  window.__paths = async (ms) => {
+    const out = { bad: [], most: 0, struck: false, names: new Set() };
+    for (let t = 0; t < ms; t += 100) {
+      const tree = __tree(), list = __seen().filter((a) => __frame(a) !== 4);
+      out.most = Math.max(out.most, list.length);
+      for (const a of list) {
+        out.names.add(a.dataset.sfActor);
+        if (__frame(a) === 7) out.struck = true;
+        const r = __rect(a), c = (r.left + r.right) / 2;
+        if (tree) { const b = __rect(tree); if (c + 17 > b.left && c - 17 < b.right && r.bottom > b.top + 8) out.bad.push(["tree", a.dataset.sfActor, Math.round(c), Math.round(b.left)]); }
+        for (const o of list) if (o !== a) { const s = __rect(o), d = (s.left + s.right) / 2 - c; if (d >= 0 && d < 30 && Math.abs(s.bottom - r.bottom) < 20) out.bad.push(["pair", a.dataset.sfActor, o.dataset.sfActor, Math.round(d)]); }
+      }
+      await new Promise((res) => setTimeout(res, 100));
+    }
+    return { ...out, bad: out.bad.slice(0, 5), names: [...out.names] };
+  };
+}, at);
+
+describe("Wassailing", () => {
+  h.test("evening: round the tree, the pans struck, a slice of toast hung and kept in the next sequence", async (p) => {
+    await install(p);
+    await until(p, () => __seen().length >= 4, null, 30000);
+    assert.equal(await p.evaluate(() => __toast()), 0, "none before it is hung");
+    await until(p, () => __seen().some((a) => __frame(a) === 7), null, 30000);
+    await until(p, () => __toast() >= 1, null, 30000);
+    await until(p, () => __seen().length === 0, null, 30000);
+    assert.ok(await p.evaluate(() => __toast() >= 1), "it stays in the empty orchard");
+    await until(p, () => __seen().length >= 1, null, 30000);
+    assert.ok(await p.evaluate(() => __toast() >= 1));
+  }, { mode: "window", cfg: cfg(EVENING), timeout: 120000 });
+
+  for (const [name, at] of [["left end", 0], ["middle", 0.5], ["right end", 1]]) {
+    h.test(`the tree at the ${name}: nobody walks or stands on it or on another`, async (p) => {
+      await install(p, at);
+      await until(p, () => __seen().length >= 1, null, 30000);
+      const r = await p.evaluate(() => __paths(22000));
+      assert.deepEqual(r.bad, []);
+      assert.ok(r.most >= 4 && r.struck, JSON.stringify(r));
+    }, { mode: "window", cfg: cfg(EVENING), timeout: 90000 });
+  }
+
+  h.test("dusk: the villagers walk in and bang, and no toast is on the tree", async (p) => {
+    await install(p);
+    await until(p, () => __seen("bearer").length === 1, null, 30000);
+    await until(p, () => __seen().some((a) => __frame(a) === 7), null, 30000);
+    await until(p, () => __seen().length === 0, null, 30000);
+    assert.equal(await p.evaluate(() => __toast()), 0);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dusk" }), timeout: 90000 });
+
+  h.test("small hours: one grown-up, the robin asleep, no child", async (p) => {
+    await install(p);
+    await until(p, () => __seen("villager").length === 1, null, 30000);
+    const r = await p.evaluate(() => __paths(6000));
+    assert.deepEqual(r.names, ["villager"]);
+    assert.equal(await p.evaluate(() => { const b = __tree().querySelector(".wa-robin"), i = b.querySelector("img"); return Math.round(-new DOMMatrixReadOnly(getComputedStyle(i).transform).m41 / parseFloat(b.style.width)); }), 1, "asleep");
+  }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 60000 });
+
+  h.test("rain: two umbrellas, the pans still struck", async (p) => {
+    await install(p);
+    await until(p, () => __seen().filter((a) => a.querySelector('[data-look="umbrella"]')).length === 2, null, 30000);
+    await until(p, () => __seen().some((a) => __frame(a) === 7), null, 30000);
+  }, { mode: "window", cfg: cfg({ ...EVENING, condition: "rainy" }), timeout: 90000 });
+
+  h.test("phone: apart from each other and from the tree", async (p) => {
+    await install(p);
+    await until(p, () => __seen().length >= 1, null, 30000);
+    const r = await p.evaluate(() => __paths(16000));
+    assert.deepEqual(r.bad, []);
+    assert.ok(r.most >= 3, JSON.stringify(r));
+  }, { mode: "window", cfg: cfg(EVENING), viewport: PHONE, timeout: 90000 });
+
+  h.test("no cards: one tree fixed along the bottom, the villagers beside it", async (p) => {
+    await install(p);
+    await until(p, () => !!document.querySelector("#skyfolk-show .wa-ground[data-sf-fixed]"), null, 30000);
+    await until(p, () => __seen().length >= 1, null, 30000);
+    const r = await p.evaluate(() => __paths(14000));
+    assert.deepEqual(r.bad, []);
+    assert.ok(r.most >= 4, JSON.stringify(r));
+    assert.equal(await p.evaluate(() => T.decor("tree").length), 0, "not shown twice");
+  }, { mode: "window", cfg: cfg(EVENING), viewport: PHONE, query: { tiles: "0", stack: "0" }, timeout: 90000 });
+});
