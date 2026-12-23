@@ -1,8 +1,10 @@
 // Matari'i i ni'a on the mock dashboard: the float, the dancers and the table
 // in the afternoon; at dusk the cluster coming up over the sea and the people
 // looking; under cloud no cluster; the evening with its blossoms; the small
-// hours; rain without umbrellas; one card only (no table); a scroll; a narrow
-// screen; the real date.
+// hours before the day; the hour and the weather changing live; rain and storm
+// at the shore; the procession's spacing; dashboards without a card for the
+// float or for the shore; a scroll; a narrow screen; the real date and the day
+// before it.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -14,7 +16,31 @@ const ON = { ...only(ID), shows: { cultures: ["france"], holidays: { [ID]: true 
 const cfg = (wx) => ({ ...ON, seasonal_preview: `${ID}:day`, preview: { date: "2026-10-01", temperature: 26, ...wx } });
 const install = (p) => p.evaluate(() => {
   window.__sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  window.__shore = () => T.decor("matarii-shore")[0] || null;
+  // on a card or, without one, along the bottom; while it cross-fades the new picture (the last)
+  window.__shore = () => T.decor("matarii-shore").pop() || [...document.querySelectorAll('#skyfolk-show [data-sf-actor="shore"] > div')].pop() || null;
+  window.__pictures = () => [...document.querySelectorAll(".mt-shore")].map((e) => e.parentElement);
+  window.__op = (el) => +getComputedStyle(el).opacity;
+  // the procession as it stands: the float and the dancers wholly or partly on screen
+  window.__line = () => [...document.querySelectorAll('#skyfolk-show [data-sf-actor="float"], #skyfolk-show [data-sf-actor="dancer"]')].filter((a) => __op(a) > 0.02).map((a) => { const r = a.getBoundingClientRect(); return { who: a.dataset.sfActor, l: r.left, r: r.right, x: (r.left + r.right) / 2 }; }).filter((r) => r.r > 0 && r.l < innerWidth);
+  // the spacing of the n in sight, sampled for ms, or until the procession is over: the worst overlap of two
+  // boxes, the narrowest and widest gap between neighbours once all are up,
+  // the most in sight, and whether a table that came was still there, whole, at the end
+  window.__watchLine = async (ms, n) => {
+    const o = { overlap: 0, min: 1e9, max: 0, most: 0, frames: [], table: 0, dips: 0, alone: 0 }, t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      const L = __line().sort((a, b) => a.x - b.x), t = T.decor("matarii-table")[0], op = t ? __op(t) * __op(t.parentElement) : 0;
+      if (op < o.table - 0.05) o.dips++;
+      o.table = Math.max(o.table, op);
+      if (o.most && !L.length) break;
+      o.most = Math.max(o.most, L.length);
+      for (let i = 1; i < L.length; i++) o.overlap = Math.max(o.overlap, L[i - 1].r - L[i].l);
+      if (L.length === n && L[0].l >= 0 && L[n - 1].r <= innerWidth) for (let i = 1; i < n; i++) { const g = L[i].l - L[i - 1].r; o.min = Math.min(o.min, g); o.max = Math.max(o.max, g); }
+      if (L.length && !L.some((a) => a.who === "float")) o.alone++;
+      for (const d of document.querySelectorAll('#skyfolk-show [data-sf-actor="dancer"] img.st')) { const m = /translateX\((-?[\d.]+)px\)/.exec(d.style.transform), f = m ? Math.round(-m[1] / d.closest(".a").offsetWidth) : 0; if (!o.frames.includes(f)) o.frames.push(f); }
+      await __sleep(80);
+    }
+    return o;
+  };
   window.__people = () => [...(__shore() ? __shore().querySelectorAll(".mt-p") : [])];
   // the cluster's top and bottom, and the horizon, from the top of the picture
   window.__stars = () => {
@@ -52,11 +78,38 @@ describe("Matari'i i ni'a", () => {
     assert.equal(await p.evaluate(() => __shore()), null, "no shore in the afternoon");
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon" }), timeout: 90000 });
 
+  h.test("the procession: the dancers follow without touching the float or each other, dance in the halt, and leave with it", async (p) => {
+    await install(p);
+    await until(p, () => __line().length > 0, null, 25000);
+    const o = await p.evaluate(() => __watchLine(40000, 3)); // the float and two: a card of this dashboard
+    assert.equal(o.most, 3, JSON.stringify(o));
+    assert.ok(o.overlap <= 0, `nobody runs into another: ${JSON.stringify(o)}`);
+    assert.ok(o.min >= 1 && o.max <= 20, `the spacing holds to the end: ${JSON.stringify(o)}`);
+    assert.ok(o.alone <= 4, `nobody follows nothing: ${JSON.stringify(o)}`);
+    for (const f of [7, 8, 9, 10]) assert.ok(o.frames.includes(f), `the round of the dance: ${o.frames}`);
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("a phone with no card for the float: the table comes to stay, and the stroll keeps its order", async (p) => {
+    await install(p);
+    const o = await p.evaluate(() => __watchLine(40000, 3));
+    assert.equal(o.dips, 0, `a table is never taken back: ${JSON.stringify(o)}`);
+    assert.ok(o.table > 0.95, `the float leaves the table its card: ${JSON.stringify(o)}`);
+    assert.ok(o.most >= 3 && o.overlap <= 0, `nobody inside the float: ${JSON.stringify(o)}`);
+  }, { mode: "window", viewport: PHONE, query: { sections: 2, tiles: 2, stack: 0 }, cfg: cfg({ condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+
+  h.test("no cards on a wide screen: the stroll keeps one spacing from edge to edge", async (p) => {
+    await install(p);
+    await until(p, () => __line().length > 0, null, 25000);
+    const o = await p.evaluate(() => __watchLine(40000, 3));
+    assert.ok(o.most === 3 && o.overlap <= 0 && o.min >= 1 && o.max <= 20, JSON.stringify(o));
+  }, { mode: "window", query: { tiles: 0 }, cfg: cfg({ condition: "sunny", phase: "afternoon" }), timeout: 90000 });
+
   h.test("dusk: the cluster comes up out of the sea, low over it, and the people look and point", async (p) => {
     await install(p);
     await until(p, () => !!__stars(), null, 20000);
     // never seen up before it rises: it starts under the horizon and climbs
     assert.ok(await p.evaluate(() => __stars().top >= __stars().sea - 2), "starts under the sea");
+    assert.ok(await p.evaluate(() => { const g = [...__shore().querySelectorAll(".mt-glint")]; return g.length > 0 && g.every((e) => __op(e) < 0.05); }), "no light on the water before the stars");
     await until(p, () => __stars().top < __stars().sea - 24, null, 15000);
     const s = await p.evaluate(() => __stars());
     assert.ok(s.bottom <= s.sea + 1 && s.sea - s.bottom <= 12, `low over the sea: ${JSON.stringify(s)}`);
@@ -68,6 +121,14 @@ describe("Matari'i i ni'a", () => {
     await p.evaluate(() => { window.__was = __shore(); });
     const gone = await p.evaluate(async () => { let n = 0; for (let t = 0; t < 16000; t += 200) { if (__shore() !== __was || __people().length !== 3 || !__stars()) n++; await __sleep(200); } return n; });
     assert.equal(gone, 0, "nothing vanishes between sequences");
+    assert.ok(await p.evaluate(() => [...__shore().querySelectorAll(".mt-glint")].every((e) => __op(e) > 0.5)), "their light is on the water now");
+    // steady: once up, no change of place, size or light from frame to frame
+    const looks = await p.evaluate(async () => {
+      const seen = new Set();
+      for (let t = 0; t < 4000; t += 50) { const el = __shore().querySelector(".mt-stars"), c = getComputedStyle(el), r = el.getBoundingClientRect(); seen.add([c.opacity, c.filter, r.left, r.top, r.width, el.querySelector("img").style.transform].join(" ")); await __sleep(50); }
+      return [...seen];
+    });
+    assert.equal(looks.length, 1, `no twinkle: ${looks}`);
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dusk" }), timeout: 90000 });
 
   h.test("a scroll during the rise: the picture comes back with the cluster up, not rising again", async (p) => {
@@ -95,18 +156,75 @@ describe("Matari'i i ni'a", () => {
     assert.equal(await p.evaluate(() => document.querySelectorAll('#skyfolk-show [data-look="umbrella"]').length), 0);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "afternoon" }), timeout: 90000 });
 
-  h.test("evening: blossoms on the sand, two sit and one stands, the cluster higher", async (p) => {
+  h.test("evening: a few blossoms on the sand, two sit and one stands, the cluster higher", async (p) => {
     await install(p);
-    await until(p, () => !!__stars() && __shore().querySelectorAll(".mt-blossom").length === 8, null, 20000);
-    const got = await p.evaluate(() => ({ s: __stars(), f: __frames() }));
-    assert.ok(got.s.sea - got.s.bottom >= 6, `higher than at dusk: ${JSON.stringify(got.s)}`);
+    await until(p, () => !!__stars() && __shore().querySelectorAll(".mt-blossom").length >= 3, null, 20000);
+    const got = await p.evaluate((id) => ({ s: __stars(), f: __frames(), dusk: sfTest.season(id).internals.LIFT.rising * 2 - sfTest.season(id).internals.sprites().stars.h / 2 }), ID);
+    assert.ok(got.s.sea - got.s.bottom >= got.dusk + 4, `higher than at dusk (${got.dusk}): ${JSON.stringify(got.s)}`);
     assert.equal(got.f.filter((f) => f === 9 || f === 10).length, 2, `${got.f}`);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: false }), timeout: 90000 });
 
-  h.test("small hours: one person sits on the quiet shore", async (p) => {
+  // the change of hour or weather seen live: the first ms of the new picture
+  const change = async (p, wx) => {
+    await p.evaluate((w) => wb.setPreview(w), { date: "2026-10-01", temperature: 26, ...wx });
+    return p.evaluate(async () => {
+      const was = __pictures()[0], t0 = performance.now(), o = { old: [], now: [], tops: [] };
+      while (performance.now() - t0 < 40000) {
+        const all = __pictures(), now = all[all.length - 1];
+        if (now && now !== was) {
+          o.old.push(all.includes(was) ? +__op(was).toFixed(2) : 0); o.now.push(+__op(now).toFixed(2));
+          const s = now.querySelector(".mt-stars"); if (s) o.tops.push(Math.round(s.firstElementChild.getBoundingClientRect().top - now.getBoundingClientRect().top));
+          if (!all.includes(was) && o.now.length > 200) break;
+        }
+        await __sleep(30);
+      }
+      return o;
+    });
+  };
+  const soft = (o, name) => {
+    assert.ok(o.now.length && o.now[0] < 0.5 && o.old[0] > 0.5, `${name}: the old picture still stands as the new one comes in: ${o.now[0]} / ${o.old[0]}`);
+    for (const k of ["now", "old"]) for (let i = 1; i < o[k].length; i++) assert.ok(Math.abs(o[k][i] - o[k][i - 1]) < 0.4, `${name}: no cut (${k}): ${o[k].slice(0, 80)}`);
+    assert.equal(o.now[o.now.length - 1], 1);
+  };
+  h.test("live: dusk turns to evening, then cloud comes, by cross-fades; the stars climb on from where they were", async (p) => {
     await install(p);
-    await until(p, () => __people().length === 1 && !!__stars(), null, 20000);
+    await until(p, () => !!__stars() && __stars().bottom <= __stars().sea - 5, null, 30000);
+    await until(p, () => __frames().includes(8), null, 20000);
+    const low = await p.evaluate(() => Math.round(__stars().top));
+    const night = await change(p, { condition: "clear-night", phase: "night", rising: false });
+    soft(night, "evening");
+    assert.ok(Math.abs(night.tops[0] - low) <= 1, `the stars start where they stood: ${low} / ${night.tops[0]}`);
+    assert.ok(night.tops[night.tops.length - 1] <= low - 6, `and stand higher in the end: ${low} / ${night.tops[night.tops.length - 1]}`);
+    const cloud = await change(p, { condition: "cloudy", phase: "night", rising: false });
+    soft(cloud, "cloud");
+    assert.equal(await p.evaluate(() => __stars()), null);
+    assert.equal(await p.evaluate(() => __pictures().length), 1, "the old picture is gone");
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dusk" }), timeout: 120000 });
+
+  h.test("no card wide enough: the shore stands whole on the bottom edge and changes by a cross-fade", async (p) => {
+    await install(p);
+    await until(p, () => __people().length === 3 && !!__stars() && __stars().bottom <= __stars().sea - 5, null, 30000);
+    const r = await p.evaluate(() => { const b = document.querySelector(".mt-shore").getBoundingClientRect(); return [b.left, b.right, b.bottom, innerWidth, innerHeight]; });
+    assert.ok(r[0] >= 0 && r[1] <= r[3] && Math.abs(r[2] - r[4]) <= 1, `${r}`);
+    soft(await change(p, { condition: "cloudy", phase: "night", rising: false }), "cloud");
+    assert.equal(await p.evaluate(() => __pictures().length), 1);
+  }, { mode: "window", query: { tiles: 0 }, cfg: cfg({ condition: "sunny", phase: "dusk" }), timeout: 90000 });
+
+  for (const [condition, name] of [["rainy", "rain"], ["lightning-rainy", "a storm"]]) h.test(`${name} at the shore: rings on the sea, cloud, grey sand, everyone stays without umbrellas`, async (p) => {
+    await install(p);
+    await until(p, () => __people().length === 3 && __frames().every((f) => f === 7 || f === 8), null, 20000);
+    const o = await p.evaluate((id) => {
+      const S = sfTest.season(id).internals.sprites(), src = (q) => __shore().querySelector(q).src;
+      return { rings: __shore().querySelectorAll(".mt-ring").length, cloud: __shore().querySelectorAll(".mt-cloud").length, stars: !!__stars(), rough: src(".mt-waves img") === S.rough_grey.url, sand: [...__shore().querySelectorAll("img")].some((i) => i.src === S.sand_grey.url), umbrella: document.querySelectorAll('[data-look="umbrella"]').length };
+    }, ID);
+    assert.deepEqual(o, { rings: 5, cloud: 1, stars: false, rough: condition !== "rainy", sand: true, umbrella: 0 });
+  }, { mode: "window", cfg: cfg({ condition, phase: "dusk" }), timeout: 60000 });
+
+  h.test("small hours, before the day: one person sits on the quiet shore, no cluster and no blossoms yet", async (p) => {
+    await install(p);
+    await until(p, () => __people().length === 1, null, 20000);
     assert.ok([9, 10].includes(await p.evaluate(() => __frames()[0])));
+    assert.deepEqual(await p.evaluate(() => [__stars(), __shore().querySelectorAll(".mt-blossom, .mt-glint").length]), [null, 0]);
     assert.equal(await p.evaluate(() => T.decor("matarii-table").length + __actors("float").length), 0);
   }, { mode: "window", cfg: cfg({ condition: "clear-night", phase: "night", rising: true }), timeout: 90000 });
 
@@ -117,7 +235,14 @@ describe("Matari'i i ni'a", () => {
     assert.ok(r[0] >= 0 && r[1] <= r[2], `${r}`);
   }, { mode: "window", viewport: PHONE, cfg: cfg({ condition: "sunny", phase: "dusk" }), timeout: 90000 });
 
-  h.test("on its real date it plays; the day before it does not", async (p) => {
+  h.test("the day before its date it does not play", async (p) => {
+    await install(p);
+    // longer than any first window takes to begin
+    const seen = await p.evaluate(async () => { let n = 0; for (let t = 0; t < 8000; t += 200) { if (__pictures().length || __line().length || T.decor("matarii-table").length) n++; await __sleep(200); } return n; });
+    assert.equal(seen, 0);
+  }, { mode: "window", cfg: { ...ON, preview: { date: "2027-11-19", condition: "sunny", phase: "dusk", temperature: 26 } }, timeout: 60000 });
+
+  h.test("on its real date it plays", async (p) => {
     await install(p);
     await until(p, () => __people().length === 3, null, 20000);
     assert.equal(await p.evaluate(() => sfTest.SHOW.run.ctx().season), "matarii-i-nia-fr");
