@@ -6,7 +6,7 @@
       "match": {
         "part": "lead"
       },
-      "title": "24 November: the hat is made",
+      "title": "24 November, the day before: the hat is made",
       "phases": {
         "small": "rest",
         "dawn": "setout",
@@ -32,13 +32,13 @@
     }
   ],
   "scenes": {
-    "rest": "In the small hours the hat is no more than a cone of card with a green band, on a table of card, ribbons and paper flowers, a cat asleep beside it, and a young tree waits by a door with its roots wrapped. The show's own quiet scene.",
+    "rest": "In the small hours the hat is no more than a cone of yellow card with a green band, on a table of card, ribbons and paper flowers, a cat asleep beside it, and a young tree waits by a door with its roots wrapped. The show's own quiet scene.",
     "setout": "At dawn a friend brings ribbons to the table where the hat is begun. Friends or workmates make the catherinette's hat beforehand. No source says on which day, so giving it the eve is the show's own choice.",
-    "make": "Round a table of card, ribbons and paper flowers two friends build a tall hat in yellow and green, laughing over the work, and it grows with the trimmings another friend brings. Yellow and green are the traditional colours; no source lists the trimmings, so the flowers and the little bird are the show's own.",
+    "make": "Round a table of card, ribbons and paper flowers two friends build a tall hat in yellow and green, laughing over the work, and it grows with the trimmings another friend brings. The hat is made beforehand; no source says when, so the day before is the show's own choice. Yellow and green are the traditional colours; no source lists the trimmings, so the flowers and the little bird are the show's own.",
     "finish": "By lamplight the friends finish the hat and the little bird goes on top. The hat is made to be as showy as can be. When it is made is not recorded: the show puts it on the day before.",
     "wait": "In the small hours the hat rests on its stand by the window, a cat asleep near it, and the young tree waits by the door with its roots wrapped and the spade beside it. The show's own quiet scene.",
     "early": "At dawn a friend looks in on the young tree by the door, the spade against the wall, while the hat waits on its stand. The show's own scene before the day begins.",
-    "crown": "A friend sets the towering yellow and green hat on the young woman's head and she wears it with a smile while her friends clap; in calm, dry weather another friend brings her flowers, as one source says workmates do. In later passes she walks by with her friends, the hat still on: it is meant to be worn all day.",
+    "crown": "A friend sets the towering yellow and green hat on the young woman's head and she wears it with a smile while her friends clap; in calm, dry weather another friend brings her flowers, as one source says workmates do. From then on the hat stays on: she walks by with her friends, or they gather round her. It is meant to be worn all day.",
     "plant": "A young tree goes into the ground: one friend digs with a spade, another brings the tree, and the woman in the hat comes out to help tread the earth down, as the gardeners' proverb has it that every wood takes root today. Once planted it stays in the ground. In frost or snow an unplanted tree stays by the door, roots wrapped.",
     "evening": "The hat sits on its stand by the window, and the young woman and a friend go to look at the new tree in the lamplight. If a frost kept it from being planted, the tree is still by the door, waiting. The evening is the show's own."
   },

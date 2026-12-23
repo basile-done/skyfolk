@@ -1,8 +1,9 @@
-// Sainte-Catherine on the mock dashboard: the hat set on her head, her friends
-// glad for her, the young tree planted once and staying in the ground, the
+// Sainte-Catherine on the mock dashboard: the hat set on her head once and
+// kept on, her friends glad for her and always with her, the young tree planted once and staying in the ground, the
 // tree left by the door in a freeze and in snow, rain and wind, the lamplit
 // evening, the hat growing the day before, the cat in the small hours, the
-// walk without cards and the real dates.
+// walk without cards, cards too narrow for the planting, what the scenery
+// covers on the demo dashboards, and the real dates.
 // Dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -34,11 +35,13 @@ const install = (p) => p.evaluate((ID) => {
 const came = (p, ms = 40000) => until(p, () => __seen("catherinette").length === 1, null, ms);
 const gone = (p, ms = 60000) => until(p, () => __all("catherinette").length === 0, null, ms);
 const wrapped = (p) => p.evaluate(() => __has("porch", "sapling"));
-// Her friends while she is there: no laugh, no empty hand held out.
+// Her friends while she is there: always one with her, no laugh, no empty
+// hand held out.
 const watchFriends = (p) => p.evaluate((ID) => {
   const { FR } = sfTest.season(ID).internals, HELD = '[data-look="bunch"]', two = ["friend", "gardener"];
   window.__f = __watch({ n: 0, bad: {} }, (o) => {
     if (!__seen("catherinette").length) return;
+    if (!two.some((k) => __seen(k).length)) o.bad.alone = 1;
     for (const a of two.flatMap((k) => __seen(k))) {
       const f = __frame(a);
       o.n++;
@@ -64,6 +67,51 @@ describe("Sainte-Catherine", () => {
     await until(p, () => __seen("catherinette").some((a) => a.querySelector('[data-look="bunch"]')), null, 20000);
     await gone(p);
     await friendsWell(p);
+  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: 120000 });
+
+  h.test("the hat is set down on her head once: it is not thrown, and she keeps it on in every later pass, through a scroll, a new window and the afternoon", async (p) => {
+    await install(p);
+    await watchFriends(p);
+    await p.evaluate(() => {
+      window.__t = __watch({ high: 0, loose: 0, bare: 0, back: 0 }, (o) => {
+        for (const e of __seen("hat")) { o.loose++; o.high = Math.max(o.high, sfTest.DECOR.cards.reduce((m, c) => (c.el === o.card ? c.top : m), 0) - __rect(e).bottom); }
+        if (__all("catherinette").some((a) => __sheet(a) === "wearerBare")) { o.bare++; if (o.worn) o.back++; }
+        if (o.worn && __all("hat").some((e) => e.isConnected && e !== o.hat)) o.back++;
+        o.card = T.decor("sainte-catherine-porch").length ? [...sfTest.DECOR.list.find((d) => d.id === "sainte-catherine-porch").boxes.keys()][0] : o.card;
+      });
+    });
+    await until(p, () => __seen("hat").length === 1, null, 30000);
+    await until(p, () => __seen("catherinette").some((a) => __sheet(a) === "wearerHat") && !__all("hat").length, null, 20000);
+    const r = await p.evaluate(() => { __t.worn = true; return [__t.loose > 10, __t.bare > 10, __t.high]; });
+    assert.deepEqual(r.slice(0, 2), [true, true]);
+    assert.ok(r[2] > 20 && r[2] <= 40, `lifted over her head, no higher: ${r[2]} px above the card`);
+    // cut short by a scroll with the hat on: she comes back in it
+    await p.evaluate(() => T.scrollBy(30));
+    await gone(p);
+    // her friends round her, then a walk by: two passes, each with the hat on
+    for (let i = 0; i < 2; i++) {
+      await until(p, () => __seen("catherinette").some((a) => __sheet(a) === "wearerHat") && __seen("friend").length === 2, null, 40000);
+      await gone(p);
+    }
+    await p.evaluate(() => __restart());
+    await until(p, () => __seen("catherinette").length === 1, null, 40000);
+    await gone(p);
+    await p.evaluate((wx) => wb.setPreview(wx), { ...WX, condition: "cloudy", phase: "afternoon" });
+    await until(p, () => __seen("gardener").length === 1 && __seen("catherinette").length === 1, null, 60000);
+    await p.evaluate((wx) => wb.setPreview(wx), { ...WX, condition: "sunny", phase: "morning" });
+    await gone(p);
+    await until(p, () => __seen("catherinette").length === 1 && !__all("gardener").length, null, 60000);
+    assert.equal(await p.evaluate(() => { __t.stop = true; return __t.back; }), 0, "never bareheaded again, the hat never set on again");
+    await friendsWell(p);
+  }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: 300000 });
+
+  h.test("a scroll before the hat is on: it is set on her head in the next pass", async (p) => {
+    await install(p);
+    await until(p, () => __seen("hat").length === 1, null, 30000);
+    await p.evaluate(() => T.scrollBy(30));
+    await gone(p);
+    await until(p, () => __seen("catherinette").some((a) => __sheet(a) === "wearerBare"), null, 40000);
+    await until(p, () => __seen("catherinette").some((a) => __sheet(a) === "wearerHat"), null, 30000);
   }, { mode: "window", cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: 120000 });
 
   h.test("a grey afternoon: the tree goes in, she and a friend tread the earth with the tree in view between them", async (p) => {
@@ -158,6 +206,14 @@ describe("Sainte-Catherine", () => {
     assert.deepEqual(await p.evaluate(() => [__has("porch", "sapling"), T.decor("sainte-catherine-bed").length]), [true, 0]);
   }, { mode: "window", cfg: cfg("day", { condition: "clear-night", phase: "dusk", temperature: -3 }), timeout: 120000 });
 
+  h.test("snow in the morning: no flowers", async (p) => {
+    await install(p);
+    await p.evaluate(() => { window.__t = __watch({ bunch: 0 }, (o) => { if (document.querySelector('#skyfolk-show [data-look="bunch"]')) o.bunch++; }); });
+    await came(p);
+    await gone(p);
+    assert.equal(await p.evaluate(() => __t.bunch), 0);
+  }, { mode: "window", cfg: cfg("day", { condition: "snowy", phase: "morning", temperature: -1 }), timeout: 90000 });
+
   h.test("rain: the tree goes in, the hat has its umbrella", async (p) => {
     await install(p);
     await until(p, () => __has("bed", "tree"), null, 60000);
@@ -198,7 +254,7 @@ describe("Sainte-Catherine", () => {
   h.test("a change of weather and light: nothing on the cards comes or goes in one frame", async (p) => {
     await install(p);
     await until(p, () => __has("porch", "sapling") && __has("stand", "window"), null, 15000);
-    await p.evaluate(() => T.until(T.decorSettled, 15000, 50));
+    await until(p, () => ["porch", "stand"].every((k) => T.decor(`sainte-catherine-${k}`).every((b) => !b.getAnimations().length)), null, 15000); // their entrance over
     await p.evaluate(() => {
       const op = (e, top) => { let o = 1; for (; e && e !== top.parentNode; e = e.parentNode) o *= +getComputedStyle(e).opacity; return o; };
       let was = null, t = performance.now();
@@ -244,14 +300,17 @@ describe("Sainte-Catherine", () => {
   h.test("the day before: the hat only grows, from a cone to the bird on top, over passes, hours and windows; no friend twice", async (p) => {
     await install(p);
     await p.evaluate(() => {
-      window.__t = __watch({ stages: [], twice: 0 }, (o) => {
-        const v = __v("table", "hat");
+      window.__t = __watch({ stages: [], twice: 0, piles: [] }, (o) => {
+        const v = __v("table", "hat"), n = __v("table", "basket");
+        if (n != null && o.piles[o.piles.length - 1] !== n) o.piles.push(n);
         if (v != null && o.stages[o.stages.length - 1] !== v) o.stages.push(v);
         if (__has("table", "a") && __all("friend").some((a) => ["friendA", "friendC"].includes(__sheet(a)))) o.twice++;
       });
     });
     await until(p, () => __has("table", "a") && __has("table", "c") && __has("table", "hat"), null, 15000);
     await until(p, () => __seen("gardener").length === 1 && __v("table", "hat") === 1, null, 40000);
+    // the next pass has something to show for itself too
+    await until(p, () => __v("table", "basket") === 1, null, 40000);
     await p.evaluate(() => __restart());
     await p.evaluate((wx) => wb.setPreview(wx), { ...WX, condition: "cloudy", phase: "afternoon" });
     await until(p, () => __v("table", "hat") === 2, null, 60000);
@@ -259,8 +318,9 @@ describe("Sainte-Catherine", () => {
     await until(p, () => __v("table", "hat") === 4, null, 60000);
     await p.evaluate(() => __restart());
     await until(p, () => __seen("gardener").length === 1 && __has("table", "hat"), null, 40000);
-    const r = await p.evaluate(() => { __t.stop = true; return [__t.stages, __t.twice]; });
-    assert.deepEqual(r, [[0, 1, 2, 3, 4], 0]);
+    const r = await p.evaluate(() => { __t.stop = true; return [__t.stages, __t.twice, __t.piles]; });
+    assert.deepEqual(r.slice(0, 2), [[0, 1, 2, 3, 4], 0]);
+    assert.deepEqual(r[2], [0, 1, 2, 3].slice(0, r[2].length), "the basket only fills");
   }, { mode: "window", cfg: cfg("lead", { condition: "cloudy", phase: "morning" }), timeout: 240000 });
 
   h.test("390 px: the hat set on her head, inside the screen", async (p) => {
@@ -271,17 +331,19 @@ describe("Sainte-Catherine", () => {
     assert.ok(r[0] >= -1 && r[1] <= r[2] + 1, r.join(" "));
   }, { mode: "window", viewport: PHONE, cfg: cfg("day", { condition: "sunny", phase: "morning" }), timeout: 90000 });
 
-  // Without cards, a whole walk: who came, what they carried, and whether
-  // any figure (with what it carries) ever lay over another.
+  // Without cards, a whole walk: who came, what they carried, and how often
+  // a figure (with what it carries) lay over another, or she was alone or
+  // without her hat.
   const NONE = { tiles: "0", stack: "0" };
   const walk = async (p, first) => {
     await install(p);
     await p.evaluate(() => {
-      window.__t = __watch({ who: {}, carried: {}, over: 0 }, (o) => {
+      window.__t = __watch({ who: {}, carried: {}, over: 0, alone: 0, bare: 0 }, (o) => {
+        if (__seen("catherinette").length) { if (!__seen("friend").length && !__seen("gardener").length) o.alone++; if (/Bare/.test(__sheet(__seen("catherinette")[0]))) o.bare++; }
         const as = [...document.querySelectorAll("#skyfolk-show [data-sf-actor]")].filter((a) => +getComputedStyle(a).opacity > 0.5);
         const rs = as.map((a) => {
           o.who[a.dataset.sfActor] = 1;
-          const all = [a, ...a.querySelectorAll('[data-look="spade"],[data-look="sapling"],[data-look="umbrella"],[data-look="bunch"]')];
+          const all = [a, ...a.querySelectorAll('[data-look="spade"],[data-look="sapling"],[data-look="umbrella"],[data-look="bunch"],[data-look="lantern"]')];
           for (const e of all.slice(1)) o.carried[e.dataset.look] = 1;
           const b = all.map((e) => __rect(e));
           return [Math.min(...b.map((r) => r.left)), Math.max(...b.map((r) => r.right))];
@@ -291,7 +353,7 @@ describe("Sainte-Catherine", () => {
     });
     await until(p, (n) => __seen(n).length === 1, first, 30000);
     await until(p, (n) => __all(n).length === 0, first, 60000);
-    return p.evaluate(() => { __t.stop = true; return [Object.keys(__t.who).sort(), Object.keys(__t.carried).sort(), __t.over]; });
+    return p.evaluate(() => { __t.stop = true; return [Object.keys(__t.who).sort(), Object.keys(__t.carried).sort(), __t.over + __t.alone + __t.bare]; });
   };
   for (const [name, wx, want] of [
     ["snow", { condition: "snowy", phase: "afternoon", temperature: -2 }, []],
@@ -301,13 +363,58 @@ describe("Sainte-Catherine", () => {
     assert.deepEqual(await walk(p, "catherinette"), [["catherinette", "friend", "gardener"], want, 0]);
   }, { mode: "window", cfg: cfg("day", wx), query: NONE, timeout: 120000 });
 
-  h.test("no cards, a rainy evening: she and a friend, each under an umbrella", async (p) => {
-    assert.deepEqual(await walk(p, "catherinette"), [["catherinette", "friend"], ["umbrella"], 0]);
+  h.test("no cards, evening: she walks home in her hat between two friends, a lantern ahead; umbrellas in rain", async (p) => {
+    assert.deepEqual(await walk(p, "catherinette"), [["catherinette", "friend"], ["lantern", "umbrella"], 0]);
   }, { mode: "window", cfg: cfg("day", { condition: "rainy", phase: "dusk" }), query: NONE, timeout: 120000 });
 
   h.test("no cards, small hours: only the cat goes by", async (p) => {
     assert.deepEqual(await walk(p, "cat"), [["cat"], [], 0]);
   }, { mode: "window", cfg: cfg("day", { condition: "clear-night", phase: "night", rising: true }), query: NONE, timeout: 120000 });
+
+  h.test("cards too narrow for the planting, a mild afternoon: they look after the tree by the door, all day long", async (p) => {
+    await install(p);
+    await until(p, () => __has("porch", "sapling"), null, 15000);
+    const w = await p.evaluate(() => Math.max(...sfTest.DECOR.cards.map((c) => c.width)));
+    assert.ok(w < 170, `cards ${w} px wide`);
+    for (let i = 0; i < 2; i++) {
+      await came(p);
+      assert.deepEqual(await p.evaluate(() => [__has("porch", "sapling"), __has("porch", "spade"), T.decor("sainte-catherine-bed").length, __all("young-tree").length]), [true, true, 0, 0]);
+      await gone(p);
+    }
+  }, { mode: "window", cfg: cfg("day", { condition: "cloudy", phase: "afternoon" }), query: { cols: "3", stack: "0" }, timeout: 120000 });
+
+  // What the scenery covers of the page: words, icons and the painted parts
+  // of controls, in the show's own light on the demo dashboards, found here
+  // on its own (not by the core's measure). → [what, share covered %]
+  const covered = (p) => p.evaluate(() => {
+    const ids = sfTest.ids, ours = (n) => n.closest && n.closest(`#${ids.SHOW_ID}, #${ids.DECOR_ID}, #${ids.LAYER_ID}`), range = document.createRange(), page = [], out = [];
+    const under = __rect(wb.shadowRoot.querySelector("ha-card")).bottom;
+    for (const e of T.deepAll((n) => !ours(n))) {
+      for (const t of e.childNodes) if (t.nodeType === 3 && /\S/.test(t.data) && !/^(style|script)$/.test(e.localName)) { range.selectNodeContents(t); page.push([t.data.trim(), range.getBoundingClientRect()]); }
+      const q = __rect(e), cs = getComputedStyle(e);
+      if (e.localName === "svg") { if (q.width <= 48) page.push(["icon", q]); } else if (e.localName !== "ha-card" && e.closest("ha-card") && q.height > 2 && q.height <= 48 && q.width <= 160 && !/^(transparent|rgba\(.*,\s*0\))$/.test(cs.backgroundColor)) page.push([`.${e.className}`, q]);
+    }
+    for (const d of T.deepAll((n) => n.dataset && /^sainte-catherine/.test(n.dataset.sfDecor || ""))) for (const i of d.querySelectorAll("[data-k]:not([data-k=lamp])")) {
+      const a = __rect(i);
+      for (const [what, q] of page) {
+        const w = Math.min(a.right, q.right) - Math.max(a.left, q.left), h = Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top);
+        if (q.top > under && w > 1 && h > 1) out.push([what, Math.round((100 * w * h) / (q.width * q.height))]);
+      }
+    }
+    return out;
+  });
+  const SIZES = [[1280, { width: 1280, height: 800 }], [390, PHONE]], SETS = [
+    ["day", { condition: "partlycloudy", phase: "dusk" }, ["porch", "bed", "stand"]],
+    ["lead", { condition: "cloudy", phase: "morning" }, ["porch", "table"]],
+  ];
+  for (const demo of ["home", "outside", "gallery"]) for (const [width, viewport] of SIZES) for (const [part, wx, wants] of SETS) h.test(`demo ${demo}, ${width} px, the ${part}: what stands on the cards keeps off words, icons and buttons`, async (p) => {
+    await install(p);
+    // standing, their entrance over
+    await until(p, (wants) => wants.every((k) => { const b = T.decor(`sainte-catherine-${k}`); return b.length === 1 && !b[0].getAnimations().length; }), wants, 30000);
+    // no spot is free there for the tree: it may touch one tile's name
+    const most = demo === "outside" ? 20 : 8;
+    assert.deepEqual((await covered(p)).filter(([, share]) => share > most), [], "covered, in %");
+  }, { mode: "window", viewport, query: { demo }, cfg: cfg(part, wx), timeout: 60000 });
 
   for (const [date, part] of [["2027-11-24", "lead"], ["2027-11-25", "day"]]) {
     h.test(`on its real date ${date} (this show alone): the ${part} plays`, async (p) => {

@@ -45,8 +45,22 @@ describe("the story", () => {
     assert.deepEqual(of("day"), ["wait", "early", "crown", "plant", "evening", "evening"]);
     for (const k of [...of("lead"), ...of("day")]) assert.ok(I.SCENES.includes(k), k);
   });
-  test("morning: the hat is set on her head on one pass, she walks in it on the next", () => {
-    assert.deepEqual([0, 1, 2, 3].map((n) => I.plan(ctx(), n).crowning), [true, false, true, false]);
+  test("morning: the hat is set on her head until that has been seen, then never again that day, in any pass, weather or window", () => {
+    assert.deepEqual([0, 1, 2, 3].map((n) => I.plan(ctx(), n).crowning), [true, true, true, true], "not seen yet: a pass cut short comes again");
+    for (const wx of [{}, { family: "rain", condition: "rainy" }, { condition: "windy" }, { family: "snow", condition: "snowy", temperature: -2 }]) for (const phase of CELLS.map((c) => c[0])) for (const n of [0, 1, 2, 3]) {
+      assert.equal(I.plan(ctx({ ...wx, phase }), n, { worn: true }).crowning, false, `${phase} ${n}`);
+    }
+    // something else on every other pass: her friends round her, a walk
+    assert.deepEqual([0, 1, 2, 3].map((n) => I.plan(ctx(), n, { worn: true }).round), [true, false, true, false]);
+  });
+  test("flowers: one bunch a day, in calm, dry weather only", () => {
+    const f = (wx, seen) => I.plan(ctx(wx), 0, seen).flowers;
+    assert.deepEqual([f({}), f({}, { flowers: true })], [true, false]);
+    for (const wx of [{ family: "rain", condition: "rainy" }, { family: "rain", condition: "snowy-rainy" }, { family: "snow", condition: "snowy" }, { condition: "windy" }, { family: "storm", condition: "lightning" }]) assert.equal(f(wx), false, wx.condition);
+  });
+  test("the lights of a room by dusk and night only, a lantern outside in fog too", () => {
+    const at = (phase, family = "clear") => { const p = I.plan(ctx({ phase, family, condition: FAMILIES[family], rising: false })); return [p.room, p.lamp]; };
+    assert.deepEqual([at("morning", "fog"), at("afternoon"), at("dusk"), at("night")], [[false, true], [false, false], [true, true], [true, true]]);
   });
   test("the day before: friends round the table by day, a cat by it in the small hours", () => {
     const at = (phase, rising) => I.plan(ctx({ part: "lead", phase, rising })).table;
@@ -70,6 +84,18 @@ describe("the story", () => {
     const alone = (phase, rising) => { const t = I.plan(ctx({ part: "lead", phase, rising })).table; return [t.stage, t.next]; };
     assert.deepEqual(CELLS.map((c) => alone(...c)), [[0, 0], [0, 0], [0, 1], [1, 2], [3, 4], [3, 4]], "each phase on its own");
   });
+  test("what is brought: onto the hat while it grows in that phase, then into the basket, and with the basket full only a look", () => {
+    let seen = {};
+    const got = [];
+    for (let n = 0; n < 6; n++) {
+      const t = I.plan(ctx({ part: "lead" }), n, seen).table;
+      got.push(t.brings);
+      seen = { stage: t.next, pile: t.pile + (t.brings === "basket" ? 1 : 0) };
+    }
+    assert.deepEqual(got, ["trim", "basket", "basket", "basket", "look", "look"]);
+    assert.equal(I.ART.basket.frames.length, 4, "a picture for each");
+    assert.equal(I.plan(ctx({ part: "lead", phase: "afternoon" }), 0, seen).table.brings, "trim");
+  });
   test("whoever brings things to the table is not one of the two standing at it", () => {
     for (const [phase, rising] of CELLS) for (const n of [0, 1, 2, 3]) {
       const p = I.plan(ctx({ part: "lead", phase, rising }), n);
@@ -90,7 +116,7 @@ describe("the story", () => {
     ["sleet", { family: "rain", condition: "snowy-rainy", band: "cold", temperature: 2 }],
     ["a freeze without snow", { family: "clear", condition: "sunny", band: "freezing", temperature: -4 }],
     ["0 degrees", { band: "cold", temperature: 0 }],
-    ["the freezing band, no temperature known", { band: "freezing", temperature: null }],
+    ["the freezing band, no temperature known", { band: "freezing", temperature: NaN, feelsLike: NaN }],
     ["the freezing band forced over mild air", { band: "freezing", temperature: 9, feelsLike: 8 }],
   ];
   test("frost or snow: no planting in any phase; the tree waits by the door, the spade against the wall", () => {
@@ -101,7 +127,8 @@ describe("the story", () => {
         assert.deepEqual([p.planting, p.planted, p.bed, p.porch.sapling, p.porch.spade], [false, false, null, true, true], `${name} ${phase}`);
       }
     }
-    assert.equal(I.frostOf(ctx({ temperature: null })), false);
+    // the card gives NaN for a weather entity without a temperature
+    assert.equal(I.frostOf(ctx({ temperature: NaN })), false);
     assert.equal(I.frostOf(ctx({ band: "cold", temperature: 1 })), false);
   });
   test("a wind that only makes it feel freezing does not stop the planting", () => {
@@ -140,6 +167,25 @@ describe("the story", () => {
         assert.equal(p.planting && p.frost, false);
       }
   });
+});
+
+describe("what the measure of a card leaves out", () => {
+  // the ink above a card 400 px wide, its top at 200
+  const faces = (...ink) => I.facesOf({ left: 0, width: 400, top: 200, ink: ink.map(([l, t, w, h, k = 1]) => ({ l, t, r: l + w, b: t + h, k })) });
+  const over = (list, x, y) => list.some((q) => q.k === 1 && x > q.l && x < q.r && y > q.t && y < q.b);
+  test("three icons evenly spaced on a line are buttons: between them is no blank spot", () => {
+    const f = faces([60, 160, 20, 20], [180, 160, 20, 20], [300, 160, 20, 20]);
+    for (const x of [15, 130, 250, 365]) assert.ok(over(f, x, 170), `${x}`);
+  });
+  test("tiles in a row, an icon and a name each, leave the space beside the names blank", () => {
+    const f = faces([10, 160, 24, 24], [50, 160, 50, 16], [140, 160, 24, 24], [180, 160, 50, 16], [270, 160, 24, 24], [310, 160, 50, 16]);
+    assert.ok(![110, 125, 250].some((x) => over(f, x, 170)));
+  });
+  test("a bar with a knob on its end is a slider: the rest of its track counts; a bar alone does not go on", () => {
+    assert.ok(over(faces([40, 170, 100, 4], [134, 166, 12, 12]), 300, 172));
+    assert.ok(!over(faces([40, 170, 100, 4]), 300, 172));
+  });
+  test("nothing measured: nothing added", () => assert.deepEqual([I.facesOf({ left: 0, width: 400, top: 200, ink: null }), faces()], [[], []]));
 });
 
 describe("sprite data", () => {
