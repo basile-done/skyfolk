@@ -334,7 +334,7 @@ function onEdge(run, st, S, P, pf, table) {
 
 // ---- the figures
 const DRESS = {
-  bearer: { sp: "bearer", snow: "bearerSnow", mouth: [-2, 30] },
+  bearer: { name: "bearer", sp: "bearer", snow: "bearerSnow", mouth: [-2, 30] },
   woman: { sp: "woman", snow: "womanSnow", umbrella: [6, -22], mouth: [6, 14] },
   man: { sp: "man", snow: "manSnow", umbrella: [6, -22], mouth: [6, 14] },
   kid: { sp: "kid", snow: "kidSnow", umbrella: [2, -22], mouth: [5, 12] },
@@ -342,7 +342,7 @@ const DRESS = {
 };
 function makeFigure(run, C, S, ctx, kind, look, speed) {
   const D = DRESS[kind];
-  const a = C.actor(S[D.sp], kind, { speed, cycle: kind === "kid" ? 400 : 480 });
+  const a = C.actor(S[D.sp], D.name || kind, { speed, cycle: kind === "kid" ? 400 : 480 });
   LOOKS.dress(run, a.el, look, { umbrella: D.umbrella, strips: { snow: S[D.snow] }, mouth: D.mouth });
   if (kind === "bearer") {
     // behind the star, from its lower rim (the star's middle is at 40, 20;
