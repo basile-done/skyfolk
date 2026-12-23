@@ -229,6 +229,15 @@ describe("lazarice-rs", () => {
     for (const [k, gap] of Object.entries(seen)) assert.ok(gap >= 2, `${k}: ${gap} px from the button`);
   }, { ...opts({ condition: "clear-night", phase: "night", rising: false }), query: { demo: "home" }, viewport });
 
+  h.test("a frosty morning: breath drifts before the singers", async (p) => {
+    await until(p, () => document.querySelector("#skyfolk-show .lz-note") && document.querySelector("#skyfolk-show .lz-breath"), null, 40000);
+  }, { ...opts({}), cfg: { ...cfg({ condition: "sunny", phase: "morning" }), preview: { date: "2026-12-01", condition: "sunny", phase: "morning", temperature: -4 } } });
+
+  h.test("a foggy morning: the window is lit by day", async (p) => {
+    await yard(p);
+    assert.ok(await p.evaluate(() => !!document.querySelector('[data-sf-decor="yard"] [data-pane]')));
+  }, opts({ condition: "fog", phase: "morning" }));
+
   h.test("rain: the song is under the porch", async (p) => {
     await yard(p);
     await until(p, () => document.querySelector("#skyfolk-show .lz-note"), null, 30000);
