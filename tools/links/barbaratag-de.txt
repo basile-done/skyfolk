@@ -1,4 +1,4 @@
-4 Dec, small hours: the bare tree, the empty vase is filled | barbaratag-de:day,clear-night,night,rising
+4 Dec, small hours: the bare tree, the empty vase is filled, the jug set down | barbaratag-de:day,clear-night,night,rising
 4 Dec, dawn: twigs cut from the tree | barbaratag-de:day,cloudy,dawn,rising
 4 Dec, morning: twigs cut, carried to the window, stood in the vase | barbaratag-de:day,sunny,morning
 4 Dec, snowy morning: snow on the tree and outside the glass | barbaratag-de:day,snowy,morning,freezing,-6
@@ -8,8 +8,8 @@
 4 Dec, hot morning: no snow claimed | barbaratag-de:day,sunny,morning,hot,33
 4 Dec, afternoon: a tag on each twig | barbaratag-de:day,cloudy,afternoon
 4 Dec, sunny afternoon | barbaratag-de:day,sunny,afternoon
-4 Dec, dusk: the vase is topped up | barbaratag-de:day,partlycloudy,dusk
-4 Dec, evening: the dark window, warm glow, one bud swells | barbaratag-de:day,clear-night,night,rising:0
+4 Dec, dusk: the vase is topped up, the jug set down | barbaratag-de:day,partlycloudy,dusk
+4 Dec, evening: the dark window, the bud at the tip of one twig swells | barbaratag-de:day,clear-night,night,rising:0
 4 Dec, foggy evening | barbaratag-de:day,fog,night,rising:0
 4 Dec, snowy evening | barbaratag-de:day,snowy,night,rising:0,freezing,-5
 4 Dec, phone 390: cutting and placing | barbaratag-de:day,sunny,morning
