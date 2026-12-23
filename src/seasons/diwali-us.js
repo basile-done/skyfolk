@@ -220,7 +220,8 @@ function actor(X, kind) {
 }
 // Something in the hands (the box at the middle, its foot on them).
 const give = (X, a, kind, sp, look, f = 0) => wearFrame(a.el, sp, HOLD[kind][0] - Math.round(sp.w / 2), HOLD[kind][1] - sp.h + 6, look, f);
-const putDown = (a, look) => { const e = a.el.querySelector(`[data-look="${look}"]`); if (e) e.remove(); };
+// Something in the hands that is put down again (propDrop takes it off).
+const pin = (X, a, kind, sp, look) => X.run.wear(a.el, sp, HOLD[kind][0] - Math.round(sp.w / 2), HOLD[kind][1] - sp.h + 6, look);
 const stepIn = (X, a, x, d) => routeStepIn(X, a, x, d, 700, X.L.y, STAND);
 const stepOut = (X, ...list) => Promise.all(list.filter(Boolean).map((a) => X.C.move(a.el, [{ ...X.C.at(a, a.x, a.y), opacity: 1 }, { ...X.C.at(a, a.x, a.y), opacity: 0 }], 600)));
 const wait = (X, ms) => $(X.C.wait(ms));
@@ -287,7 +288,7 @@ const SCENES = {
   async rangoli(X) {
     const { P, S, run, D, st } = X, a = actor(X, "parent"), k = P.C != null ? actor(X, "kid") : null;
     const done = st.rings || 0;
-    if (done < RINGS) give(X, a, "parent", S.bowl, "bowl");
+    if (done < RINGS) pin(X, a, "parent", S.bowl, "bowl");
     await stepIn(X, a, P.B, P.o);
     if (k) await stepIn(X, k, P.C, -P.o);
     for (let i = done + 1; i <= RINGS; i++) {
@@ -300,7 +301,7 @@ const SCENES = {
       X.C.pose(who, STAND, d);
       await wait(X, 300);
     }
-    putDown(a, "bowl");
+    propDrop(a, "bowl");
     await wait(X, 800);
     nod(run, a);
     if (k) nod(run, k);
@@ -322,7 +323,7 @@ const SCENES = {
     const from = D.st.lit || 0;
     if (from < SILL) {
       await wait(X, 500);
-      give(X, a, "parent", S.taper, "taper");
+      pin(X, a, "parent", S.taper, "taper");
       X.C.pose(a, REACH, P.o);
       for (let i = from + 1; i <= SILL; i++) {
         await wait(X, 800);
@@ -330,7 +331,7 @@ const SCENES = {
         diaryMark(D, "lit", i);
         await wait(X, 400);
       }
-      putDown(a, "taper");
+      propDrop(a, "taper");
       X.C.pose(a, STAND, P.o);
     } else {
       X.C.pose(k, REACH, -P.o);
@@ -355,14 +356,14 @@ const SCENES = {
         diaryMark(D, "path", i);
         await wait(X, 450);
       }
-      give(X, a, "parent", S.taper, "taper");
+      pin(X, a, "parent", S.taper, "taper");
       for (let i = (D.st.pathLit || 0) + 1; i <= PATH; i++) {
         await wait(X, 700);
         show(run, X.d, { pathLit: i });
         diaryMark(D, "pathLit", i);
         await wait(X, 300);
       }
-      putDown(a, "taper");
+      propDrop(a, "taper");
       X.C.pose(a, STAND, -P.o);
       await wait(X, 800);
       await stepOut(X, a, k);
