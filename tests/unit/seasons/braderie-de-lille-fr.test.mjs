@@ -83,21 +83,27 @@ describe("the story", () => {
     assert.deepEqual(n({ dayIndex: 0 }), [1, 1, 1, 1, 2, 2]);
     assert.deepEqual(n({ dayIndex: 1 }), [2, 2, 2, 1, 1, 0]);
   });
-  test("where she stands beside a thing: on her side of it, on the other where only that is free, never in front of it where there is room", () => {
-    const R = I.REACH[3], at = (it, others, side, l = 20, r = 340) => I.standBy(l, r, it, [it, ...others], side, R);
-    const clear = ([x, end], it) => (end > 0 ? x + R[0] <= it[0] : x - R[0] >= it[1]);
+  test("where she stands beside a thing: on her side of it, else at its other end, else on the next card, never in front of anything", () => {
+    const R = I.REACH[3], tall = 62, Y = 200;
+    const thing = (l, r, foot = Y + 3, h = 74) => ({ l, r, top: foot - h, foot });
+    const at = (it, others, side, cards = [{ l: 20, r: 340, top: Y }]) => I.standBy(cards, { l: it[0], r: it[1], y: Y }, [thing(...it), ...others], side, R, tall);
     for (const side of [1, -1]) {
       const got = at([120, 240], [], side);
-      assert.deepEqual([got[1], got[2]], [side, 0]);
-      assert.ok(clear(got, [120, 240]), `${got}`);
+      assert.equal(got.end, side);
+      assert.ok(side > 0 ? got.x + R[0] <= 120 : got.x - R[0] >= 240, `${got.x}`);
+      // the diners' table on the right: from either side she stands on the left
+      assert.equal(at([120, 242], [thing(250, 340)], side).end, 1);
+      // a narrow card, the heap at its left end: on the right, whichever way she comes
+      assert.equal(at([24, 146], [], side, [{ l: 20, r: 220, top: Y }]).end, -1);
+      // a stall on the card right below hides nothing up here; a table at the free end does
+      assert.equal(at([120, 240], [thing(20, 118, Y + 60, 68), thing(250, 340)], side).end, 1);
+      // no room beside it: on the next card of the row, not in front of it
+      const next = at([24, 146], [], side, [{ l: 20, r: 160, top: Y }, { l: 168, r: 308, top: Y }]);
+      assert.ok(next.c.l === 168 && next.near && next.x - R[0] >= 146, JSON.stringify(next));
+      // nowhere: she is not put in front of it
+      assert.equal(at([24, 146], [], side, [{ l: 20, r: 160, top: Y }]), null);
+      assert.equal(at([24, 146], [thing(172, 300)], side, [{ l: 20, r: 160, top: Y }, { l: 168, r: 308, top: Y }]), null);
     }
-    // the diners' table on the right: from either side she stands on the left
-    for (const side of [1, -1]) assert.deepEqual(at([120, 242], [[250, 340]], side).slice(1), [1, 0]);
-    // a narrow card, the heap at its left end: on the right, whichever way she comes
-    for (const side of [1, -1]) assert.deepEqual(at([24, 146], [], side, 20, 220).slice(1), [-1, 0]);
-    // no room at all: the end where she covers least, inside the card
-    const tight = at([24, 146], [], 1, 20, 160);
-    assert.ok(tight[0] >= 32 && tight[0] <= 148 && tight[2] > 0, `${tight}`);
   });
   test("by Sunday she carries all three things", () => {
     const has = (o) => I.plan(ctx(o)).has;
@@ -128,24 +134,25 @@ describe("the story", () => {
 describe("the art", () => {
   const A = I.ART, size = (n) => [A[n].frames[0][0].length, A[n].frames[0].length, A[n].frames.length];
   test("sizes and frame counts", () => {
-    for (const n of ["hunter", "hunterLaden", "hunterFull", "holder", "cook"]) {
-      assert.deepEqual(size(n), [18, 22, 12], n);
-      for (const k of ["Snow", "Shades"]) assert.deepEqual(size(n + k), [20, 24, 12], n + k);
+    for (const n of ["hunter", "hunterLaden", "hunterFull", "holder", "holderB", "cook"]) {
+      const f = n.startsWith("holder") ? 13 : 12;
+      assert.deepEqual(size(n), [18, 22, f], n);
+      for (const k of ["Snow", "Shades"]) assert.deepEqual(size(n + k), [20, 24, f], n + k);
     }
     for (const n of ["dinerA", "dinerB"]) assert.deepEqual(size(n), [11, 17, 4], n);
     assert.deepEqual(size("heap"), [54, 40, 8]);
     assert.deepEqual(size("floorLamp")[2], 2);
   });
-  test("a mouth on the smile (frame 8) of the hunter and the stallholder, none on their other faces", () => {
+  test("a mouth on the smile (frame 8, and 12 with his hands on the cloth) of the hunter and the stallholders, none on their other faces", () => {
     const mouth = (n, f) => A[n].frames[f].slice(0, 8).join("").split("d").length - 1;
-    for (const n of ["hunter", "holder"]) for (let f = 0; f < 12; f++) assert.equal(mouth(n, f), f === 8 ? 5 : 0, `${n} ${f}`);
+    for (const n of ["hunter", "holder", "holderB"]) for (let f = 0; f < A[n].frames.length; f++) assert.equal(mouth(n, f), f === 8 || f === 12 ? 5 : 0, `${n} ${f}`);
     // once she has a find she keeps smiling, but for the look up
     for (const n of ["hunterLaden", "hunterFull"]) for (let f = 0; f < 12; f++) assert.equal(mouth(n, f), f === 10 ? 0 : 5, `${n} ${f}`);
   });
   test("the things drawn are these and no others", () => {
     // any new picture must be held against the brief's "must not show" first: no flag, drink, sign or price
-    assert.deepEqual(Object.keys(A).filter((n) => !/(Snow|Shades)$/.test(n)).sort(), ["books", "bowl", "box", "cage", "chair", "chairUp", "chalk", "coin", "cone", "cook", "dinerA", "dinerB", "door",
-      "floorLamp", "heap", "holder", "hunter", "hunterFull", "hunterLaden", "parasol", "pot", "shade", "sheet", "shell", "stall", "table", "tableLamp", "teddy", "torch", "wisp"]);
+    assert.deepEqual(Object.keys(A).filter((n) => !/(Snow|Shades)$/.test(n)).sort(), ["books", "booksB", "bowl", "box", "cage", "chair", "chairUp", "chalk", "coin", "cone", "cook", "dinerA", "dinerB", "door",
+      "floorLamp", "heap", "holder", "holderB", "horse", "hunter", "hunterFull", "hunterLaden", "jug", "parasol", "pot", "redLamp", "shade", "sheet", "shell", "stall", "stallB", "stool", "table", "tableLamp", "teddy", "torch", "wisp"]);
     assert.equal(I.BL_PAL.s, T.PAL.s, "skin is the shared skin");
   });
 });
