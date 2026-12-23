@@ -1,4 +1,4 @@
-Morning: the wedding party in file, often over two cards: banner, big drum, bride between horned lads, horse and cart | procka-rs:day,sunny,morning,rising,8
+Morning: the wedding party in file, often over two cards: banner, big drum, bride between horned lads, horse and carriage | procka-rs:day,sunny,morning,rising,8
 Morning, windy: the banner streams | procka-rs:day,windy,morning,rising,8
 Morning rain: collars up, the drum under a cloth between beats | procka-rs:day,rainy,morning,rising,6
 Morning snow, hard frost: snow on heads, breath, covered drum | procka-rs:day,snowy,morning,rising,freezing,-4
