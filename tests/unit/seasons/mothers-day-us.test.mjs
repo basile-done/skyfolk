@@ -12,7 +12,7 @@ import { T, card, only } from "../env.mjs";
 const ID = "mothers-day-us";
 const S = T.season(ID);
 const I = S.internals;
-const { ART, MD_PAL, SCENE_NAMES, SKIES, SEATS, plan, HEAD, FLOWER, VASE, PIN, BUNCH, CARD, CARD_DONE, HOLDS, TABLE, TABLE_SHORT, CUT, VASE_X, BUNCH_X, SERVED, HANDED, SEATED, KID, KIDSIT, MUM, GROWN, COATED, K, M, G, APART, FIT, pace } = I;
+const { ART, MD_PAL, SCENE_NAMES, SKIES, SEATS, plan, HEAD, FLOWER, VASE, PIN, BUNCH, CARD, CARD_DONE, HOLDS, TABLE, TABLE_SHORT, CUT, VASE_X, BUNCH_X, SERVED, HANDED, SEATED, KID, KIDSIT, MUM, GROWN, COATED, K, M, G, APART, FIT, pace, KIN, tableFrame, BESIDE, NEXT, roomFor } = I;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
 const base = { part: "day", dayIndex: 0, daysToDay: 0, daysFromDay: 0, partDays: 1, family: "clear", condition: "sunny", band: "mild", phase: "morning", rising: true };
@@ -89,6 +89,24 @@ describe("mothers-day-us: the day's story", () => {
       assert.equal(count(g, /y/g) > 0, open, `${name}: sun or moon`);
     }
   });
+  test("a covered or snowy sky is quiet: one bank of cloud, no white shapes between the glazing bars, a few pale flakes", () => {
+    const panes = (name) => ART.window.frames[SKIES.indexOf(name)].slice(2, 14).map((r) => r.slice(3, 15));
+    for (const t of ["day", "low", "night"]) {
+      const bars = count(panes(`${t}-rain`), /[wn]/g); // drops are blue: the white is the bars'
+      const g = panes(`${t}-cloudy`), cloud = t === "night" ? /x/ : /W/;
+      assert.equal(count(g, /[wn]/g), bars, `${t}: no white cloud`);
+      const rows = g.map((r, y) => (cloud.test(r) ? y : -1)).filter((y) => y >= 0);
+      assert.ok(rows.length >= 2 && rows.every((y, i) => y === rows[0] + i), `${t}: one bank (rows ${rows})`);
+      const above = panes(`${t}-snow`).slice(0, -2);
+      assert.ok(count(above, /g/g) >= 3 && count(above, /g/g) <= 5 && above.every((r) => !/n/.test(r)), `${t}: a few pale flakes`);
+    }
+  });
+  test("who looks at the shelf stands free of it and of the others, with room kept for each", () => {
+    const w = (k) => 2 * (ART[k].frames[0][0].length + 2);
+    assert.ok(BESIDE >= w("mother") / 2, "clear of the shelf");
+    assert.ok(NEXT >= (w("mother") + w("child")) / 2, "the child clear of the mother");
+    assert.deepEqual([roomFor(1), roomFor(2)], [BESIDE + 14, BESIDE + NEXT + 14], "and both on the card");
+  });
   test("in a storm walkers hurry", () => {
     assert.ok(pace({ hurry: true }, 50).speed > 1.3 * pace({ hurry: false }, 50).speed);
   });
@@ -101,7 +119,7 @@ describe("mothers-day-us: sprites and content", () => {
       assert.ok(f.every((r) => r.length === v.frames[0][0].length), k);
       for (const ch of new Set(f.join(""))) assert.ok(ch === "." || MD_PAL[ch], `${k}: ${ch}`);
     }
-    assert.deepEqual([KID.length, MUM.length, GROWN.length, KIDSIT.length, TABLE.length, CARD.length], [11, 12, 10, 3, 3, 4]);
+    assert.deepEqual([KID.length, MUM.length, GROWN.length, KIDSIT.length, TABLE.length, TABLE_SHORT.length, CARD.length], [11, 12, 10, 3, 6, 3, 4]);
   });
   // A white head would be the carnation for a mother who has died: every
   // flower's colours are pinks and reds, and nothing pale is among them.
@@ -190,6 +208,14 @@ describe("mothers-day-us: sprites and content", () => {
       assert.equal(count(T[SERVED], /m/g), 0, "no bunch before it arrives");
       for (const g of [T[HANDED], T[SEATED]]) assert.ok(count(cell(g, BUNCH_X, 11), /m/g) > 0, "the bunch beside her after");
       for (const g of T) assert.equal(count(cell(g, VASE_X, 11), /[^.]/g), 0, "room for the glass");
+    }
+    // nothing fixes who is in the family: the seat at the far end changes
+    assert.deepEqual(KIN.map((q) => [q.who, q.x]), [["other", SEATS[0].x], ["other", SEATS[0].x]]);
+    for (const f of [SERVED, HANDED, SEATED]) {
+      const [a, b] = [0, 1].map((kin) => TABLE[tableFrame({ v: 0, kin, f })]);
+      assert.notDeepEqual(a.map((r) => r.slice(0, 10)), b.map((r) => r.slice(0, 10)), `frame ${f}: another one there`);
+      assert.deepEqual(a.map((r) => r.slice(11)), b.map((r) => r.slice(11)), `frame ${f}: the others the same`);
+      assert.equal(tableFrame({ v: 2, kin: 1, f }), f, "the short table has no such seat");
     }
     assert.ok(VASE_X > SEATS[0].x && VASE_X < SEATS[3].x, "in the middle");
   });

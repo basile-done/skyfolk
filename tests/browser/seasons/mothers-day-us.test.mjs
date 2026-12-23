@@ -9,7 +9,9 @@
 // evening the lamp is lit and the mother and the child come to the card on
 // the shelf; in the small hours the child comes alone, the card still blank.
 // Each scene also plays with no cards, with narrow ones, and again after a
-// scroll took its card out of view.
+// scroll took its card out of view; a scroll while the flowers arrive hands
+// nothing over; on narrow cards the two at the shelf stand apart; what is on
+// the shelf is never in somebody's hands along the bottom as well.
 // Scrolling, dialogs, keep-clear and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
@@ -65,6 +67,18 @@ describe("mothers-day-us", () => {
     assert.ok(Math.min(flat.r, vase.r) - Math.max(flat.l, vase.l) >= 12 && vase.b > flat.t && vase.b <= flat.b, `the glass on the flat half: ${JSON.stringify([flat, vase])}`);
     assert.ok(Math.abs(flat.l - card.r) <= 6 && vase.l >= card.r - 4, "which is the card's, beside its drawing");
     assert.ok(await p.evaluate(() => document.querySelector('[data-md="card"]').getAnimations().length > 0), "it flutters");
+    // the card is drawn anew at each stroke: the new one goes on where the old one was, never from the start
+    const jumps = await p.evaluate(async () => {
+      const out = [], t0 = performance.now();
+      let was = document.querySelector('[data-md="card"]');
+      while (performance.now() - t0 < 20000 && out.length < 5) {
+        const c = document.querySelector('[data-md="card"]');
+        if (c && c !== was) { const a = c.getAnimations()[0]; out.push(a ? Math.round(document.timeline.currentTime - a.currentTime) : null); was = c; }
+        await new Promise(requestAnimationFrame);
+      }
+      return out;
+    });
+    assert.ok(jumps.length === 5 && jumps.every((x) => x !== null && Math.abs(x - jumps[0]) <= 1), `one beat over ${jumps.length} redraws: ${jumps}`);
   }, { mode: "window", cfg: cfg("windy", "dawn"), timeout: 60000 });
 
   h.test("morning: the card first, then the carnation, which she keeps; the next time the child pins it on her", async (p) => {
@@ -164,6 +178,34 @@ describe("mothers-day-us", () => {
       await until(p, (sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && T.cards().some((c) => (r.left + r.right) / 2 > c.l && (r.left + r.right) / 2 < c.r); }, sel, 60000).catch(() => assert.fail(`${phase}: ${sel} not seen on a card`));
     }
   }, { mode: "window", viewport: { width: 360, height: 800 }, query: { cols: 2, stack: 0 }, cfg: cfg("sunny", "afternoon", { temperature: 21 }), timeout: 260000 });
+
+  for (const width of [320, 360]) h.test(`dusk on narrow cards (${width} px, two columns): the mother and the child stand apart at the shelf`, async (p) => {
+    await until(p, () => document.querySelector('[data-sf-actor="mother"][data-sf-tied] .md-heart') && document.querySelector('[data-sf-actor="child"][data-sf-tied]'), null, 45000);
+    const [m, c, shelf] = [await boxOf(p, '[data-sf-actor="mother"]'), await boxOf(p, '[data-sf-actor="child"]'), await boxOf(p, '[data-md="shelf"]')];
+    assert.ok(m.l >= shelf.r - 4, `beside the shelf, not before it: ${JSON.stringify([shelf, m])}`);
+    assert.ok(m.r <= c.l + 4 || c.r <= m.l + 4, `apart: ${JSON.stringify([m, c])}`);
+  }, { mode: "window", viewport: { width, height: 800 }, query: { cols: 2, stack: 0 }, cfg: cfg("sunny", "dusk"), timeout: 70000 });
+
+  // One row of cards right under the strip: the thing stands there, and nobody
+  // can walk on its card.
+  for (const [phase, o, who, thing] of [["night", { rising: true }, "child", "shelf"], ["dusk", {}, "child+mother", "shelf"], ["afternoon", {}, "grown", "table"]]) h.test(`one row of cards, ${phase}: ${who} along the bottom, nothing shown twice`, async (p) => {
+    await pic(p, thing);
+    const f = await film(p, 45000, `(o) => { const i = o.findIndex((s) => s.actors === "${who}"); return i >= 0 && o.slice(i).some((s) => !s.actors); }`);
+    assert.ok(f.some((s) => s.actors === who), `${who} come past: ${JSON.stringify(f.at(-1))}`);
+    if (thing === "shelf") assert.ok(f.every((s) => ["child", "mother"].every((w) => !holds(s, w, "card") && !holds(s, w, "flower"))), "the card and the carnation are on the shelf only");
+    else assert.ok(f.some((s) => holds(s, "grown", "bunch")) && f.every((s) => s.table === null || s.table === 0), "the bunch is on its way, and not on the table as well");
+  }, { mode: "window", query: { tiles: 2, stack: 0, cols: 2 }, cfg: cfg("sunny", phase, o), timeout: 80000 });
+
+  h.test("a scroll while the grown child arrives: nobody has the flowers, the chair stays free; then they are brought", async (p) => {
+    await until(p, () => document.querySelector('#skyfolk-show [data-sf-actor="grown"][data-sf-tied] [data-look="coat"]'), null, LATER);
+    await p.evaluate(() => scrollBy(0, 40));
+    await until(p, () => !document.querySelector('#skyfolk-show [data-sf-actor="grown"]'), null, 5000);
+    // until the next one comes: the table as it was
+    let f = await film(p, LATER, (o) => o.some((s) => s.actors === "grown"));
+    assert.ok(f.some((s) => s.table === 0) && f.every((s) => s.table === null || s.table === 0), `the table: ${f.map((s) => s.table)}`);
+    f = await film(p, LATER, (o) => o.some((s) => s.table === 2));
+    assert.ok(f.some((s) => s.table === 1) && f.at(-1).table === 2, "then the flowers are handed over");
+  }, { mode: "window", cfg: cfg("rainy", "afternoon"), timeout: 100000 });
 
   for (const [phase, thing] of [["dawn", "desk"], ["afternoon", "table"], ["dusk", "shelf"]]) h.test(`${phase}: its card scrolled out of view, the scene plays on on another`, async (p) => {
     await pic(p, thing);
