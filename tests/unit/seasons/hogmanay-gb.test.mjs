@@ -1,0 +1,110 @@
+// Hogmanay: 31 December to 2 January (2027 to 2031 and the edge days), the
+// scene of every part and time of day, what stands in the house (never
+// undone, never going back from one hour to the next), no child after
+// midnight, the lengths, and the sprite rules.
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { T } from "../env.mjs";
+
+const ID = "hogmanay-gb";
+const S = T.season(ID);
+const I = S.internals;
+const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
+const CELLS = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
+const ctx = (day, cell, extra = {}) => ({ part: "day", dayIndex: day, phase: CELLS[cell][0], rising: CELLS[cell][1], family: "clear", condition: "sunny", band: "mild", dark: false, ...extra });
+const scenes = (day, st) => CELLS.map((c, k) => I.plan(ctx(day, k), st).scene);
+
+describe("Hogmanay on the calendar", () => {
+  test("31 December to 2 January 2027 to 2031 and into the next year; nothing on 30 December or 3 January", () => {
+    for (let y = 2027; y <= 2031; y++) {
+      assert.equal(beat(y, 12, 30), null, `${y}`);
+      assert.deepEqual(beat(y, 12, 31), [ID, "day", 0], `${y}`);
+      assert.deepEqual(beat(y + 1, 1, 1), [ID, "day", 1], `${y}`);
+      assert.deepEqual(beat(y + 1, 1, 2), [ID, "day", 2], `${y}`);
+      assert.equal(beat(y + 1, 1, 3), null, `${y}`);
+    }
+  });
+  test("the lengths block and the facts the core reads agree: no lead-up, no afterglow", () => {
+    const [m0, d0] = I.WHEN.from, [m1, d1] = I.WHEN.to;
+    assert.deepEqual(S.date.how, ["fixed", m0, d0, m1, d1]);
+    assert.deepEqual([S.parts.lead.days, S.parts.after.days], [I.WHEN.lead, I.WHEN.after]);
+  });
+  test("a Scottish show of the United Kingdom", () => {
+    assert.deepEqual(S.cultures, ["uk"]);
+    assert.deepEqual(S.region, ["Scotland"]);
+    assert.equal(S.name, "Hogmanay");
+    assert.equal(S.since, "0.3.4");
+  });
+});
+
+describe("the scene for every day and time of day", () => {
+  test("31 December: quiet, sweeping, the ash, the new fire, the ring", () => {
+    assert.deepEqual(scenes(0, {}), ["wait", "wait", "sweep", "ashes", "fire", "ring"]);
+  });
+  test("a step the date has seen is not played again", () => {
+    assert.deepEqual(scenes(0, { swept: true, ashes: true, lit: true }), ["wait", "wait", "wait", "wait", "wait", "ring"]);
+  });
+  test("1 January: the visit until the afternoon, then the pie; 2 January: quiet", () => {
+    assert.deepEqual(scenes(1, {}), ["foot", "foot", "foot", "foot", "pie", "pie"]);
+    assert.deepEqual(scenes(2, {}), Array(6).fill("quiet"));
+  });
+  test("the ring, the only scene with a child, plays only on the evening of 31 December", () => {
+    for (let d = 0; d < 3; d++) for (let k = 0; k < 6; k++) assert.equal(I.plan(ctx(d, k)).scene === "ring", d === 0 && k === 5, `${d} ${k}`);
+  });
+});
+
+describe("what stands in the house", () => {
+  const stand = (d, k, st) => I.standOf(ctx(d, k), st);
+  const ORDER = { ash: 0, empty: 1, laid: 2, lit: 3 };
+  test("31 December only goes forward: dust swept, ash out, fire laid, then lit", () => {
+    let last = null;
+    for (let k = 0; k < 6; k++) {
+      const s = stand(0, k, {});
+      if (last) {
+        assert.ok(s.dust <= last.dust, `dust ${k}`);
+        assert.ok(ORDER[s.grate] >= ORDER[last.grate], `grate ${k}`);
+        assert.ok(s.bucket >= last.bucket, `bucket ${k}`);
+      }
+      last = s;
+    }
+    assert.equal(stand(0, 0, {}).grate, "ash");
+    assert.equal(stand(0, 5, {}).grate, "lit");
+  });
+  test("what was done stays done at the same hour", () => {
+    assert.equal(stand(0, 2, { swept: true }).dust, 0);
+    assert.equal(stand(0, 3, { ashes: true }).grate, "laid");
+    assert.equal(stand(0, 4, { lit: true }).grate, "lit");
+  });
+  test("the gifts that landed stay, and by dusk all four are on the table", () => {
+    assert.equal(stand(1, 0, {}).g, 0);
+    assert.equal(stand(1, 2, { g: 2 }).g, 2);
+    assert.equal(stand(1, 4, {}).g, 4);
+    assert.equal(stand(2, 0, {}).g, 4);
+  });
+  test("the pie comes at dusk and stands in the evening, not before and not on the 2nd", () => {
+    assert.equal(stand(1, 4, {}).pie, false);
+    assert.equal(stand(1, 4, { pie: true }).pie, true);
+    assert.equal(stand(1, 5, {}).pie, true);
+    assert.equal(stand(2, 5, {}).pie, false);
+    assert.equal(stand(0, 5, {}).table, false);
+  });
+});
+
+describe("the sprites", () => {
+  test("every person has all the frames, one size each", () => {
+    const need = Math.max(...Object.values(I.FR)) + 1;
+    for (const [name, frames] of Object.entries(I.BODIES)) {
+      assert.equal(frames.length, need, name);
+      for (const f of frames) assert.deepEqual([f.length, f[0].length], [frames[0].length, frames[0][0].length], name);
+    }
+  });
+  test("the visitor is the tallest, the child the shortest", () => {
+    const h = Object.fromEntries(Object.entries(I.BODIES).map(([n, f]) => [n, f[0].length]));
+    assert.ok(Object.entries(h).every(([n, v]) => n === "footer" || v < h.footer));
+    assert.ok(Object.entries(h).every(([n, v]) => n === "child" || v > h.child));
+  });
+  test("the gifts come in one order: coal, shortbread, black bun, bottle", () => {
+    assert.deepEqual(I.GIFTS.map((g) => g[0]), ["coal", "short", "bun", "bottle"]);
+    for (const [name] of I.GIFTS) assert.ok(I.ART[name], name);
+  });
+});
