@@ -1,6 +1,6 @@
 {
   "id": "mothers-day-us",
-  "summary": "Mother's Day, on the second Sunday in May, honours mothers. It began in 1908 as a church service in West Virginia in memory of one woman's mother and became national in 1914. Its flower is the carnation: by custom, pink or another colour is worn for a mother who is living and white for a mother who has died.",
+  "summary": "Mother's Day in the United States, on the second Sunday in May, honours mothers. It began in 1908 as a church service in West Virginia in memory of one woman's mother and became national in 1914. Its flower is the carnation: by custom, pink or another colour is worn for a mother who is living and white for a mother who has died.",
   "days": [
     {
       "match": {
@@ -18,7 +18,7 @@
     }
   ],
   "scenes": {
-    "still": "A folded card, still blank, stands on a shelf beside a single pink carnation in a glass, and the child comes on tiptoe to look at them and goes again. This quiet hour is the show's own.",
+    "still": "A folded card, still blank, stands on a shelf beside a single pink carnation in a glass, and the child comes quietly to look at them and goes again. This quiet hour is the show's own.",
     "finish": "A child at a table draws the heart on a folded card, the tip of the tongue out, while a carnation waits in a glass. Children give their mother a card on this day. When in the day each thing happens is the show's own choice.",
     "give": "The child comes with the card held out and a single carnation behind the back. The mother kneels down, takes the card and then the flower; at other times the child pins the carnation on her. Carnations are given to mothers and worn on Mother's Day, and it is one of the biggest days of the year for cards.",
     "meal": "The family sits at a table with the carnation in the middle, and a grown child arrives and holds out a bunch of flowers to the mother. Families eat together at home or take the mother out for a meal; flowers and presents are given too. The show keeps the meal at home.",
@@ -26,11 +26,11 @@
   },
   "weather": {
     "rain": "In rain, walkers outside carry umbrellas and a window indoors shows the rain. In the afternoon the grown child brings the bunch of flowers under a raincoat.",
-    "storm": "In a storm, walkers outside hurry under umbrellas and a window indoors shows the rain. In the afternoon the flowers arrive under a raincoat.",
+    "storm": "In a storm, walkers outside hurry under umbrellas and a window indoors shows the rain. The card flutters in the wind. In the afternoon the flowers arrive under a raincoat.",
     "snow": "In snow, it settles on those walking outside and falls past the window indoors. In the afternoon the bunch of flowers arrives under a raincoat.",
     "fog": "In fog, a window indoors turns grey, and those walking outside carry a lantern glow.",
-    "clear": "On a clear afternoon without much wind that is mild, warm or hot, the family's table moves out to the garden.",
-    "partly": "On a partly cloudy afternoon without much wind that is mild, warm or hot, the family's table moves out to the garden.",
+    "clear": "On a clear, mild to hot afternoon the family's table stands in the garden. In wind it stays indoors, the card flutters and the glass stands on the card's other half.",
+    "partly": "On a partly cloudy, mild to hot afternoon the family's table stands in the garden. In wind it stays indoors, the card flutters and the glass stands on the card's other half.",
     "hot": "In the heat, those on the move sweat.",
     "freezing": "In a frost, those walking outside breathe clouds of vapour."
   },

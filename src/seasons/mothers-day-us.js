@@ -13,7 +13,7 @@
 //
 // The story, by phase (plan() decides; the unit tests pin it down):
 //   still (the small hours): a blank card and the carnation in a glass on a
-//     shelf; the child comes on tiptoe, looks and goes.
+//     shelf; the child comes quietly, looks and goes.
 //   finish (dawn): the child at a table, the tip of the tongue out, draws
 //     the heart on the card; the carnation waits in its glass.
 //   give (the morning): the child comes with the card held out and the
@@ -28,7 +28,9 @@
 // (no window, a shorter table) where the cards are narrow; its card scrolled
 // away, another in view is chosen; with no card for it, the scene's people
 // walk along the bottom of the screen with what they carry (the card and the
-// carnation are given there too).
+// carnation are given there too). Where the thing stands but its card has no
+// room for walkers (one row right under the strip), they come past along the
+// bottom, and what is on the shelf is not in their hands as well.
 // Weather: LOOKS on whoever walks out of doors (umbrellas, snow on heads,
 // glow, breath, sweat, a hurry in storms). Indoors a window shows the sky; in
 // rain, storm and snow the bunch arrives under a raincoat; in wind the card
@@ -49,6 +51,7 @@ const MD_PAL = {
   E: "#e6a823", F: "#b37c14", // the raincoat and its folds
   G: "#2f6b34", L: "#6cbb57", // leaves in shade and in the light
   D: "#7ea6d8", // the table cloth's stripe
+  W: "#8d99a6", // clouds and snowflakes against a dull sky
   N: "#2e3f74", B: "#3d4560", // the night sky, clear and overcast
   O: "#f0995a", Q: "#6b6f9e", R: "#8f8799", // dawn and dusk: the glow, the blue above it, overcast
 };
@@ -185,16 +188,19 @@ const SEATS = [
   { who: "other", bust: BUST_SHORT, map: { H: "k", C: "x" }, x: 1 }, { who: "child", bust: BUST_KID, map: { H: "a", C: "y" }, x: 11 },
   { who: "grown", bust: BUST_SHORT, map: { H: "k", C: "f" }, x: 32 }, { who: "mother", bust: BUST_LONG, map: { H: "b", C: "j" }, x: 42 },
 ];
+// Who else is there differs from one window of the show to the next (kin):
+// 0 a grown-up, 1 a second child. No family is the family.
+const KIN = [SEATS[0], { who: "other", bust: BUST_KID, map: { H: "k", C: "r" }, x: 1 }];
 const PLATE = [".ZcZ.", "iiiii"];
 const VASE_X = 21, BUNCH_X = 52; // on the table (art px): the carnation's place in the middle, the bunch beside the mother
 const CUT = 10; // the shorter table leaves out its left end and who sits there
 // The table, 64 × 19: the chairs' backs, the busts, a pale striped cloth,
 // legs. Frames: 0 three at the table and the empty chair, 1 the mother holds
 // the bunch, 2 all four, the bunch in a jug.
-function tableArt(f, cut = 0) {
-  const W = 64 - cut, taken = f === 2;
+function tableArt(f, cut = 0, kin = 0) {
+  const W = 64 - cut, taken = f === 2, seats = [KIN[kin], ...SEATS.slice(1)];
   let g = blank(W, 19);
-  for (const q of SEATS) { const on = q.who !== "grown" || taken; g = stamp(g, on ? tint([q.bust], q.map, true)[0] : CHAIR, q.x - cut, on ? 0 : 2); }
+  for (const q of seats) { const on = q.who !== "grown" || taken; g = stamp(g, on ? tint([q.bust], q.map, true)[0] : CHAIR, q.x - cut, on ? 0 : 2); }
   if (f === 1) g = dots(stamp(g, BUNCH.slice(0, 10), BUNCH_X - cut, 1), [[BUNCH_X - cut, 9, "s"], [BUNCH_X - cut + 1, 9, "s"], [BUNCH_X - cut - 1, 10, "j"], [BUNCH_X - cut, 10, "j"]]);
   if (f === 2) g = stamp(g, [...BUNCH.slice(0, 8), "..hhhhhhh..", "..ihhhhhi..", "..iiiiiii.."], BUNCH_X - cut, 0);
   g = stamp(g, ["w".repeat(W), "w".repeat(W)], 0, 11);
@@ -204,7 +210,8 @@ function tableArt(f, cut = 0) {
   for (const q of SEATS) if (q.who !== "grown" || taken) g = stamp(g, PLATE, q.x + 2 - cut, 10);
   return g;
 }
-const TABLE = [0, 1, 2].map((f) => tableArt(f)), TABLE_SHORT = [0, 1, 2].map((f) => tableArt(f, CUT));
+const TABLE = [0, 1].flatMap((kin) => [0, 1, 2].map((f) => tableArt(f, 0, kin))), TABLE_SHORT = [0, 1, 2].map((f) => tableArt(f, CUT));
+const tableFrame = (D, f = D.f) => (D.v === 2 ? f : f + 3 * (D.kin || 0)); // the short table leaves that seat out
 const SERVED = 0, HANDED = 1, SEATED = 2;
 
 // The table the child draws at, 28 × 7, and the shelf unit, 30 × 9.
@@ -232,10 +239,10 @@ function windowArt(name) {
     if (t === "night") { H(9, 10, 2, "y"); H(9, 9, 3, "y"); H(9, 9, 4, "y"); H(9, 10, 5, "y"); P(3, 3, "n"); if (v === "clear") { P(5, 5, "n"); P(2, 9, "n"); P(10, 9, "n"); } }
   }
   const cloud = (x, y, ch) => { H(x + 1, x + 2, y, ch); H(x, x + 4, y + 1, ch); };
-  if (v === "partly") cloud(1, 4, t === "night" ? "x" : "w");
-  if (v === "cloudy") { const ch = t === "night" ? "x" : "w"; cloud(1, 3, ch); cloud(8, 4, ch); cloud(2, 9, ch); cloud(8, 10, ch); }
+  if (v === "partly") cloud(1, 4, t === "night" ? "x" : t === "low" ? "W" : "w");
+  if (v === "cloudy") { const ch = t === "night" ? "x" : "W"; H(1, 12, 1, ch); H(1, 12, 2, ch); H(1, 4, 3, ch); H(8, 12, 3, ch); H(9, 11, 4, ch); } // one low bank, behind the bars
   if (v === "rain") for (const [x, y] of [[2, 2], [5, 4], [9, 3], [11, 5], [3, 9], [8, 10], [10, 9], [5, 11]]) V(x, y - 1, y, "g");
-  if (v === "snow") { for (const [x, y] of [[2, 2], [5, 5], [9, 3], [11, 6], [3, 9], [8, 8], [10, 10], [5, 10]]) P(x, y, "n"); H(1, 12, 12, "n"); }
+  if (v === "snow") { for (const [x, y] of [[3, 2], [10, 4], [4, 9], [9, 10]]) P(x, y, "g"); H(1, 12, 12, "n"); H(2, 4, 11, "n"); H(9, 11, 11, "n"); }
   if (v === "fog") for (const y of [3, 5, 9, 11]) H(y % 4 === 1 ? 1 : 3, y % 4 === 1 ? 9 : 12, y, t === "night" ? "x" : "w");
   if (v === "wind") for (const [x, y] of [[3, 3], [8, 2], [10, 5], [2, 9], [9, 9], [4, 5]]) { H(x, x + 1, y, "L"); P(x - 1, y + 1, "L"); }
   H(0, 13, 0, "w"); H(0, 13, 13, "w"); H(0, 13, 14, "Z"); V(0, 0, 13, "w"); V(13, 0, 13, "w"); V(6, 1, 12, "w"); V(7, 1, 12, "w"); H(1, 12, 7, "w");
@@ -323,10 +330,10 @@ const SHAPES = {
         + frameHtml(S.childsit, D.arm, x, h - S.childsit.h, { attrs: 'data-md="childsit"' }),
     };
   },
-  shelf(S, D) {
+  shelf(S, D) { // D.room: px kept free right of it for who comes to look
     const h = S.vase.h + S.shelf.h, x = leftOf(S, D);
     return {
-      w: x + S.shelf.w, h,
+      w: x + S.shelf.w + D.room, h,
       html: () => roomHtml(S, D, h) + frameHtml(S.shelf, 0, x, h - S.shelf.h, { attrs: 'data-md="shelf"' }) + onTop(S, D, x, h - S.shelf.h + 2, D.card),
     };
   },
@@ -337,26 +344,29 @@ const SHAPES = {
       w: x + T.w + GIVER_W, h,
       html: () => roomHtml(S, D, h)
         + (D.garden ? frameHtml(S.grass, 0, x + (T.w - S.grass.w) / 2, h - S.grass.h, { attrs: 'data-md="grass"' }) : "")
-        + frameHtml(T, D.f, x, y, { attrs: `data-md="table" data-frame="${D.f}"` })
+        + frameHtml(T, tableFrame(D), x, y, { attrs: `data-md="table" data-frame="${D.f}"` })
         + frameHtml(S.vase, 0, x + 2 * (VASE_X - (D.v === 2 ? CUT : 0)), y + 24 - S.vase.h, { attrs: 'data-md="vase"' }),
     };
   },
 };
 const LAYOUTS = { desk: [0, 1], shelf: [0, 1], table: [0, 1, 2] }, INSET = 4;
 // What flutters in the wind (the card on a top, or in a hand): a small skew
-// about its left edge, for as long as it is there.
+// about its left edge, for as long as it is there; its beat is the page's
+// clock, so a card drawn anew goes on where the old one was.
 const flutter = (run, el, ctx) => {
   const w = windOf(ctx);
   if (!el || w < 2) return;
   el.style.transformOrigin = "0 100%";
-  run.fx(el, [{ transform: "skewY(-5deg)" }, { transform: "skewY(5deg)" }], { duration: w > 2 ? 260 : 420, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+  const a = run.fx(el, [{ transform: "skewY(-5deg)" }, { transform: "skewY(5deg)" }], { duration: w > 2 ? 260 : 420, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+  a.startTime = 0;
 };
 // The scene's one thing on its card, the others gone; its data as the plan
 // says now. Its card scrolled out of view (no box): it goes, and a card in
-// view is chosen. → the decoration, or null (no card wide enough).
+// view is chosen; the same when it must keep more or less room free. → the
+// decoration, or null (no card wide enough).
 function scenery(run, id, data = {}) {
   const W = run.md, S = sprites();
-  for (const k of Object.keys(SHAPES)) if (W[k] && (k !== id || W[k].dead || !firstBox(W[k]))) { if (!W[k].dead) DECOR.retire(W[k]); delete W[k]; }
+  for (const k of Object.keys(SHAPES)) if (W[k] && (k !== id || W[k].dead || W[k].data.room !== data.room || !firstBox(W[k]))) { if (!W[k].dead) DECOR.retire(W[k]); delete W[k]; }
   if (!id) return null;
   if (W[id]) {
     Object.assign(W[id].data, data);
@@ -371,7 +381,7 @@ function scenery(run, id, data = {}) {
     return (W[id] = run.decorate({
       id, zone: "centre-top", at: 0.4, ...box, inset: INSET, sink: 2, data: { ...D, el: c.el }, pick: (cards, d) => cards.filter((k) => k.el === d.data.el),
       draw(b) {
-        const lamp = b.data.lamp ? steadyGlowHtml(Math.min(90, b.h + 20), b.w / 2 + 16, b.h / 2 + 6, { attrs: 'data-md="lamp"' }) : "";
+        const lamp = b.data.lamp ? steadyGlowHtml(Math.min(90, b.h + 20), (b.w - (b.data.room || 0)) / 2 + 16, b.h / 2 + 6, { attrs: 'data-md="lamp"' }) : "";
         b.el.innerHTML = lamp + SHAPES[id](S, b.data).html();
         if (b.data.windy) flutter(run, b.el.querySelector('[data-md="card"]'), run.ctx());
       },
@@ -389,7 +399,7 @@ const heartOver = (run, a, y = 10) => rise(run, a.el, sprites().heart, a.w / 2 -
 // name: the actor's on the stage; umbrella: the shaft ends in the hand away from the one they face, beside
 // the head; mouth, brow: where breath and sweat start.
 const FIT = {
-  child: { name: "child", umbrella: [-14, -12], mouth: [6, 14], brow: [4, 8], glow: 60 }, mother: { name: "mother", umbrella: [-12, -10], mouth: [6, 14], brow: [6, 8], glow: 80 },
+  child: { name: "child", umbrella: [-17, -12], mouth: [6, 14], brow: [4, 8], glow: 60 }, mother: { name: "mother", umbrella: [-15, -10], mouth: [6, 14], brow: [6, 8], glow: 80 },
   grown: { name: "grown", mouth: [6, 12], brow: [4, 6], glow: 80 },
 };
 const cast = (run, C, look, who, coat) => {
@@ -449,10 +459,14 @@ const passBy = (run, look, people) => castPass(run, { legs: null, ...pace(look, 
 });
 
 // ---- the scenes
+// Where people stand to look at the shelf (px from its right side), one
+// behind the other, none on top of another; the room its card needs for n.
+const BESIDE = 18, NEXT = 30, roomFor = (n) => BESIDE + NEXT * (n - 1) + 14;
 // To the shelf and away: they walk up beside it, look (a heart: together),
-// and go the way they came. Nobody's card is the shelf's: along the bottom.
+// and go the way they came. No room for them on the shelf's card, or no
+// shelf: along the bottom.
 async function visit(run, ctx, p, who) {
-  const d = scenery(run, "shelf", p), together = who.length > 1;
+  const together = who.length > 1, room = roomFor(who.length), d = scenery(run, "shelf", { ...p, room });
   if (d && (!(await run.sleep(2200)) || !(await run.settle(1500)))) return;
   const box = firstBox(d), leg = box && legOf(run, box.card.el, 46);
   if (d && !box) return void (await run.sleep(300));
@@ -460,27 +474,25 @@ async function visit(run, ctx, p, who) {
     const look = LOOKS.of(ctx);
     return passBy(run, look, (C) => who.map((w, i) => {
       const a = cast(run, C, look, w);
+      if (d) return a; // the card and the carnation are on the shelf
       if (!i && together) { hold(run, ctx, a, "standCard"); hold(run, ctx, a, "standFlower"); a.carry = M.carry; } else if (!i) { hold(run, ctx, a, "childOut"); a.carry = K.carry; }
       return a;
     }));
   }
   const look = LOOKS.of(ctx, { indoor: true });
   await castPass(run, { side: -1, legs: [leg], ...pace(look, together ? 40 : 26) }, async (C) => {
-    const list = who.map((w) => cast(run, C, look, w)), need = together ? 44 : 18;
-    const right = leg.x1 - (box.x + box.w) >= need || leg.x1 - (box.x + box.w) >= box.x - leg.x0, e = right ? 1 : -1, edge = right ? box.x + box.w : box.x;
-    const on = (x) => Math.max(leg.x0, Math.min(leg.x1, x));
-    const spots = who.map((_, i) => on(edge + e * (18 + 26 * i)));
-    for (let i = 0; i < list.length; i++) if (!(await come(C, leg, list[i], on(spots[i] + e * 60), spots[i]))) return;
-    if (!(await C.hold(list.map((a) => [a, K.stand, -e]), together ? 1200 : 2800))) return;
+    const list = who.map((w) => cast(run, C, look, w)), on = (x) => Math.min(leg.x1, x), spots = who.map((_, i) => on(box.x + box.w - room + BESIDE + NEXT * i));
+    for (let i = 0; i < list.length; i++) if (!(await come(C, leg, list[i], on(spots[i] + 60), spots[i]))) return;
+    if (!(await C.hold(list.map((a) => [a, K.stand, -1]), together ? 1200 : 2800))) return;
     if (together) {
       heartOver(run, list[0]);
-      if (!(await C.hold([[list[0], M.take, -e], [list[1], K.stand, -e]], 2600))) return;
+      if (!(await C.hold([[list[0], M.take, -1], [list[1], K.stand, -1]], 2600))) return;
     }
-    await Promise.all(list.map((a, i) => then(C, (list.length - 1 - i) * 500, () => go(C, leg, a, e))));
+    await Promise.all(list.map((a, i) => then(C, (list.length - 1 - i) * 500, () => go(C, leg, a, 1))));
   });
   await run.sleep(1500);
 }
-// The small hours: the blank card and the carnation; the child comes on tiptoe to look.
+// The small hours: the blank card and the carnation; the child comes quietly to look.
 const still = (run, ctx, p) => visit(run, ctx, p, ["child"]);
 // Dusk and the evening: the card and the carnation; the mother and the child come to look.
 const shelf = (run, ctx, p) => visit(run, ctx, p, ["mother", "child"]);
@@ -569,7 +581,7 @@ async function tableTo(run, d, f, ms = 600) {
   setDecor(d, "f", f);
   const t = part(d, "table");
   if (!t) return;
-  const old = frameEl(T, was, parseFloat(t.style.left), parseFloat(t.style.top));
+  const old = frameEl(T, tableFrame(d.data, was), parseFloat(t.style.left), parseFloat(t.style.top));
   t.after(old);
   await run.fx(old, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.catch(() => {});
   old.remove();
@@ -577,14 +589,18 @@ async function tableTo(run, d, f, ms = 600) {
 // The afternoon: the family at the table; the grown child arrives with the
 // bunch, gives it to the mother and sits down.
 async function meal(run, ctx, p) {
-  const d = scenery(run, "table", p), look = LOOKS.of(ctx);
+  const D = diaryOf(run, "mdDate"), kin = run.md.kin != null ? run.md.kin : (run.md.kin = D.st.kin || 0);
+  const d = scenery(run, "table", { ...p, kin }), look = LOOKS.of(ctx);
+  if (d) diaryMark(D, "kin", 1 - kin); // the next window seats somebody else there
   if (!d) return bring(run, ctx, p, look);
   await tableTo(run, d, SERVED, 800);
   if (!(await run.sleep(2000)) || !(await run.settle(1500))) return;
   const box = firstBox(d), leg = box && legOf(run, box.card.el, 50);
   if (!box) return void (await run.sleep(300));
-  if (!leg) await passBy(run, look, (C) => [carrying(run, ctx, C, look, p)]);
-  else await castPass(run, { side: -1, legs: [leg], ...pace(look, p.coat ? 36 : 52) }, async (C) => {
+  // no room on the table's card: the grown child is seen on the way there,
+  // and nobody has the flowers at the table yet
+  if (!leg) return passBy(run, look, (C) => [carrying(run, ctx, C, look, p)]);
+  await castPass(run, { side: -1, legs: [leg], ...pace(look, p.coat ? 36 : 52) }, async (C) => {
     const a = carrying(run, ctx, C, look, p), x = Math.min(leg.x1 + 2, box.x + box.w - GIVER_W + 12);
     if (!(await come(C, leg, a, Math.max(x, Math.min(leg.x1, x + 110)), x))) return;
     if (!p.garden) LOOKS.inside(a.el); // the table is indoors: the snow and the breath stay outside
@@ -599,6 +615,7 @@ async function meal(run, ctx, p) {
     await Promise.all([C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 600), tableTo(run, d, SEATED)]); // sits down on the free chair
   });
   if (run.dead) return;
+  if (d.data.f === SERVED) return void (await run.sleep(300)); // halted (a scroll) before anything was handed over
   await tableTo(run, d, SEATED);
   await run.sleep(3500);
 }
@@ -659,6 +676,6 @@ defineSeason({
   internals: {
     ART, MD_PAL, SCENE_NAMES, SKIES, SEATS, plan, skyOf, sprites,
     HEAD, FLOWER, VASE, PIN, BUNCH, COVER, CARD, CARD_DONE, CARD_HELD, HOLDS, KID, KIDSIT, MUM, GROWN, COATED, TABLE, TABLE_SHORT, CUT, VASE_X, BUNCH_X, SERVED, HANDED, SEATED, K, M, G,
-    APART, FIT, pace, windowArt,
+    APART, FIT, pace, windowArt, KIN, tableFrame, BESIDE, NEXT, roomFor,
   },
 });
