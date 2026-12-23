@@ -140,13 +140,15 @@ describe("the look of each day", () => {
       for (const y of [4, 8]) assert.equal(f[y][x], I.SKINS[2 + i], `a hand at the pole, row ${y}`);
     });
   });
-  test("the couple's faces are open: two eyes on skin, the bride's mouth over a beard along the jaw, no dark glasses for anybody", () => {
+  test("the couple's faces are open: two eyes on skin, the bride's lower face all plain skin under short hair, long hair on both sides of the groom's; no dark glasses for anybody", () => {
     for (const k of I.COUPLE_SKINS) for (const f of [0, 1, I.STAND, I.RAISE]) {
       const c = I.SKINS[k], bride = I.ART[`bride${k}`].frames[f], groom = I.ART[`groom${k}`].frames[f];
       for (const g of [bride, groom]) assert.ok(g[3].includes(`${c}k${c}k${c}`), `${k} ${f}: ${g[3]}`);
-      assert.ok(bride[4].includes(`B${c}d${c}B`), `the smile in the beard: ${bride[4]}`);
-      assert.ok(bride[5].includes("BBB"), bride[5]);
-      assert.ok(!groom.join("").includes("B"), "the groom has none");
+      // the lower face: nothing but skin, two rows of it (a flower may touch its corner)
+      for (const y of [4, 5]) assert.match(bride[y].slice(7, 12), new RegExp(`^${c}{4}[${c}5]$`), `row ${y}: ${bride[y]}`);
+      assert.ok(bride.slice(0, 3).join("").includes("k") && !bride.slice(4).join("").includes("k"), "his hair ends over the jaw");
+      for (let y = 3; y <= 7; y++) assert.deepEqual([groom[y][5], groom[y][12]], ["a", "a"], `her hair on both sides, row ${y}`);
+      assert.equal(groom[12][4], "a", "and down her back");
       assert.ok(bride.join("").includes("m") && !groom.join("").includes("m"), "the veil is the bride's");
     }
     assert.ok(!Object.keys(I.ART).some((n) => /shades/i.test(n)));

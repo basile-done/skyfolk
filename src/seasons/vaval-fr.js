@@ -25,7 +25,7 @@
 
 // ---- art
 const VV_PAL = {
-  ...PAL, x: "#c98d60", z: "#9b633f", q: "#7a4b31", // the skins (with s)
+  ...PAL, x: "#c98d60", z: "#9b633f", q: "#86553a", // the skins (with s)
   // clothes: yellow, green, blue, orange, pink, violet, navy
   1: "#ffc928", 2: "#2fa45a", 3: "#2f7fd6", 4: "#f5802a", 5: "#e85a9b", 6: "#8a5bd0", 7: "#2b3558",
   // red and deep red, white, black, the grey edge of a black thing
@@ -34,7 +34,7 @@ const VV_PAL = {
   U: "#8fbcef", I: "#f29dbb", M: "#8fd6a8", E: "#f4da6a", V: "#e2eeff",
   // the king: paper face, its shade, cheeks, coat, coat shade, gold, gold shade
   F: "#ffcf52", f: "#e8a92e", P: "#f0625a", C: "#3655b8", c: "#263d8a", G: "#ffd23a", h: "#c99316",
-  B: "#4a2c1c", m: "#dbe6f4", t: "#43609f", // the bride's beard and veil, the groom's suit
+  m: "#dbe6f4", t: "#43609f", // the bride's veil, the groom's suit
 };
 const SKINS = ["s", "x", "z", "q"];
 // The skin of the n-th figure: mostly brown ones, one in eight pale.
@@ -91,21 +91,23 @@ const PYJAMA = stripes(TROUSERS), PYJAMA_S = stripes(SKIRTS);
 
 // The couple of the burlesque wedding, both as tall as everyone, on a frame
 // 18 wide (3 more each side, for the veil and the bouquet). The bride is a
-// man: a white dress, a veil from the crown of his head down his back, a
-// short brown beard along the jaw, a smile. The groom is a woman: a dark
-// suit, a white shirt with a bow tie, and long hair down her back.
+// man, told by his short hair, square jaw and broad shoulders: a white dress,
+// a veil pinned at the back of his head and falling down his back, a plain
+// open face like everyone's. The groom is a woman: a dark suit, a white shirt
+// with a bow tie, and long hair on both sides of her face and down her back.
 const PAD = 3, wide = (frames) => frames.map((f) => f.map((r) => ".".repeat(PAD) + r + ".".repeat(PAD)));
 const BRIDE = wide(SKIRTS).map((f) => {
   const g = f.map((r) => [...r]), top = f.findIndex((r) => r.includes("H")), face = f.findIndex((r) => r.includes("sksks"));
-  hl(g, 7, 10, top, "m"); hl(g, 5, 8, top + 1, "m"); // (small letters: tint leaves them)
-  for (let y = top + 1; y <= 15; y++) for (let x = y < 6 ? 4 : y < 12 ? 3 : 2; x <= 6; x++) if (g[y][x] === "." || g[y][x] === "H") g[y][x] = "m";
-  if (face >= 0 && face < 4) { px(g, 7, face + 1, "Y"); px(g, 11, face + 1, "Y"); px(g, 9, face + 1, "d"); hl(g, 8, 10, face + 2, "Y"); }
+  hl(g, 6, 7, top, "m"); hl(g, 5, 6, top + 1, "m"); // (small letters: tint leaves them)
+  for (let y = top + 2; y <= 15; y++) for (let x = y < 6 ? 4 : y < 12 ? 3 : 2; x <= (y < top + 4 ? 5 : 6); x++) if (g[y][x] === "." || g[y][x] === "H") g[y][x] = "m";
+  if (face === 3) { hl(g, 7, 11, 5, "s"); hl(g, 5, 12, 6, "J"); }
   return g.map((r) => r.join(""));
 });
 const GROOM = wide(TROUSERS).map((f) => {
   const g = f.map((r) => [...r]), top = f.findIndex((r) => r.includes("H"));
-  for (let y = top + 2; y <= 10; y++) for (let x = y < 5 ? 5 : 4; x <= 6; x++) if (g[y][x] === "." || g[y][x] === "H" || (y > 5 && x < 6)) g[y][x] = "H";
+  for (let y = top + 2; y <= 12; y++) for (let x = y < 5 ? 5 : 4; x <= 6; x++) if (g[y][x] === "." || g[y][x] === "H" || (y > 5 && x < 6)) g[y][x] = "H";
   for (const [x, y, ch] of [[9, 6, "Z"], [10, 6, "Z"], [9, 7, "X"], [10, 7, "X"], [9, 8, "X"]]) if (g[y][x] === "J") g[y][x] = ch;
+  for (let y = top + 3; y <= 7; y++) if (g[y][12] === "." || g[y][12] === "J") g[y][12] = "H";
   return g.map((r) => r.join(""));
 });
 // The bouquet in the bride's front hand in every frame, its stem on the
@@ -128,12 +130,12 @@ const clothes = (set, body_, skin) => {
 };
 const dressed = (frames, map, skin) => tint(frames, { ...map, s: SKINS[skin] }, "s");
 const COUPLE = {
-  bride: (skin) => bouquet(dressed(BRIDE, { H: "k", J: "W", T: "W", S: "W", Y: "B" }, skin)),
-  groom: (skin) => dressed(GROOM, { H: "k", J: "t", T: "t", S: "k", X: "W", Z: "R" }, skin),
+  bride: (skin) => bouquet(dressed(BRIDE, { H: "k", J: "W", T: "W", S: "W" }, skin)),
+  groom: (skin) => dressed(GROOM, { H: "a", J: "t", T: "t", S: "k", X: "W", Z: "R" }, skin),
 };
 
-// A drum held at the waist: a pale head, a wooden body laced white.
-const DRUM = [".llllll.", "llllllll", "abbbbbba", "awbwbwba", "abwbwbwa", "abbbbbba", ".aaaaaa."];
+// A drum held at the waist: a white head, a wooden body between two light hoops.
+const DRUM = [".nnnnnn.", "llllllll", "abbbbbba", "abbbbbba", "abbbbbba", "llllllll", ".aaaaaa."];
 // The umbrellas, in the day's own colours (the shared one on the bright days).
 const umbrellaIn = (u, v) => UMBRELLA.map((r) => r.replace(/u/g, u).replace(/v/g, v));
 const UMBRELLAS = { bright: UMBRELLA, pj: UMBRELLA, red: umbrellaIn("Q", "R"), mourn: umbrellaIn("K", "W") };
@@ -205,10 +207,10 @@ const FLOATS = { bright: [0, 1].map((s) => bearers("bright", s)), mourn: [0, 1].
 const KING_AT = Object.freeze({ x: (POLE_X[0] - 2) * 2, y: -(BAR_ROW + 5) * 2 });
 // Scraps of paper left lying over the edge of a card, well apart: torn
 // sheets, small squares, a curled streamer. L, a light one, l, its fold; D,
-// a dark one, d, its light edge.
+// a dark one, d, its lighter edge all round (it shows on a dark card too).
 const SCRAPS = [
-  ["....................LLL.............", "...LLLL............L...L............", "..LLLLl.....DD.....L...L....LL......", ".LLLLl......DD......LL.L....LL...dDD", ".LLLl.................L.........dDDD", "..................LLLL.............."],
-  [".....................LL.............", "....dDDD....LL......LLLL......LL....", "...dDDD.....LL.....LL..LL....LL...DD", "..dDDD.............L....LL..LL....DD", "..DDD....................LLLL.......", "...................................."],
+  ["....................LLL.............", "...LLLL............L...L............", "..LLLLl.....dd.....L...L....LL......", ".LLLLl......dD......LL.L....LL...ddd", ".LLLl.................L.........dDDd", "..................LLLL.............."],
+  [".....................LL.............", "....dddd....LL......LLLL......LL....", "...dDDd.....LL.....LL..LL....LL...dd", "..dDDd.............L....LL..LL....dD", "..ddd....................LLLL.......", "...................................."],
 ];
 const PAPER_SINK = 8; // px over the card's edge: half on it, half above
 const PAPER = { red: { L: "R", l: "Q", D: "Q", d: "R" }, mourn: { L: "W", l: "j", D: "K", d: "j" } };
@@ -234,7 +236,7 @@ for (const set of Object.keys(SETS)) {
     }
   });
 }
-// (the couple in the two lighter browns, so that beard, eyes and smile show)
+// (the couple in the two lighter browns, so that eyes and hair show)
 const COUPLE_SKINS = [1, 2];
 for (const who of ["bride", "groom"]) for (const i of COUPLE_SKINS) ART[`${who}${i}`] = A(COUPLE[who](i));
 const sprites = lazyArt(ART);
@@ -394,9 +396,11 @@ async function procession(X, card) {
   const { run, P, side, phone } = X, K = castOf(P, phone);
   const L = card ? cardLeg(card, side, 8) : edgeLeg(side, 60), d = legDir(L), len = Math.abs(L.x1 - L.x0);
   const kinds = fitting(K.street, card ? len : innerWidth * 0.8), back = spacing(kinds);
-  const rush = P.hurry ? LOOKS.HURRY : 1, speed = (card ? (P.slow ? 24 : 34) : P.slow ? 55 : 85) * rush;
+  // (the farewell a little brisker than the other slow walks: its procession is the longest)
+  const pace = !P.slow ? 34 : P.king ? 28 : 24;
+  const rush = P.hurry ? LOOKS.HURRY : 1, speed = (card ? pace : P.slow ? 55 : 85) * rush;
   // the legs keep pace with the street: a slow walk takes slow steps
-  const cycle = (card ? (P.slow ? 1300 : 1000) : P.slow ? 700 : 520) / rush;
+  const cycle = (card ? (P.slow ? (P.king ? 1120 : 1300) : 1000) : P.slow ? 700 : 520) / rush;
   const span = back[back.length - 1] || 0, king = kinds.indexOf("vaval"), KW = 64;
   const front = L.x0 + d * (card
     ? pauseAt(len - (K.sleeper ? 40 : 0), span, king < 0 ? null : back[king], (x) => inkCost(card, L.x0 + d * x - KW / 2, KW, KING_UP))

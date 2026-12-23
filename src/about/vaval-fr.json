@@ -24,16 +24,16 @@
     }
   ],
   "scenes": {
-    "gather": "Drummers and dancers make their way down the street before the king appears. A crowd dancing behind a band on foot is called a vidé, and vidés run through all four days. The sources tell nothing particular of these hours on Sunday, so this quiet start is the show's own.",
+    "gather": "Drummers and dancers make their way down the street before the king appears. This is a vidé, and vidés run through all four days. The sources tell nothing particular of these hours on Sunday, so this quiet start is the show's own.",
     "king": "Vaval, the carnival king, is carried in above the crowd: a giant figure, with dancers and a band on foot around him. On Dimanche gras, the Sunday, he is presented to the public. His reign lasts until Ash Wednesday. The sources tell of the afternoon; that the show keeps him out until dusk is its own.",
-    "vide": "The band walks down the street and the dancers follow it. This is the vidé, a crowd dancing behind a band on foot, which runs through all four days of the carnival. The sources tell nothing particular of Sunday evening.",
+    "vide": "The band walks down the street and the dancers follow it. This is the vidé, which runs through all four days of the carnival. The sources tell nothing particular of Sunday evening, so this scene is the show's own.",
     "pyjamas": "Neighbours dance through the street in their pyjamas behind a drum, and wake one who is still asleep. On Lundi gras the day starts before sunrise: neighbours go through the streets in their pyjamas and wake everyone up.",
     "home": "A few neighbours, still in their pyjamas, walk quietly home after the early parade. The sources tell of pyjamas before sunrise and of weddings in the afternoon; nothing is told of the morning between them, and this walk home is the show's own.",
     "wedding": "A small wedding party passes behind a drum: the bride is a man, with veil and bouquet, and the groom is a woman. These burlesque weddings, with the roles turned round, are the custom of Monday afternoon. The veil and bouquet are told by one source. The show lets the party go on into the evening, which the sources do not tell.",
     "early": "A few people dressed in red are already out. Mardi gras, the Tuesday, is the red day of the carnival. The sources do not give an hour for the first of them, so this early start is the show's own.",
     "red": "Everyone is out in red: dancers follow the band down the street and more people in red stand about. On Mardi gras the carnival-goers wear red. The sources tell of the day; the red evening is the show's own.",
     "mourners": "A few people in black and white walk slowly. On Ash Wednesday Martinique wears these colours, the colours of mourning, for Vaval. The sources tell of the walk later in the day; this quiet one earlier on is the show's own.",
-    "farewell": "Vaval passes once more and people in black and white follow behind him. On Ash Wednesday, when Lent has begun, they walk with him through the streets to say goodbye, for his reign is ending. The carnival ends that evening, when Vaval is burned.",
+    "farewell": "Vaval passes once more and people in black and white follow behind him. On Ash Wednesday, when Lent has begun elsewhere, they walk with him through the streets to say goodbye, for his reign is ending. The carnival ends that evening, when Vaval is burned.",
     "afterred": "The street is empty in the hours before Ash Wednesday's dawn: the red day is over, and only scraps of red paper lie about. Vaval still reigns until the close of the Wednesday. The empty street and the scraps are the show's own; the sources tell nothing of these hours.",
     "street": "The street is empty, with only scraps of black and white paper lying about. Vaval's reign ends at the close of Ash Wednesday. The empty street and the scraps are the show's own quiet ending, not a custom told by the sources."
   },

@@ -5,7 +5,7 @@ Sunday evening: the band and the dancers | vaval-fr:day,clear-night,night,rising
 Monday before sunrise: neighbours in pyjamas dance in behind a drum and wake one more | vaval-fr:day:1,clear-night,night,rising,23
 Monday dawn: the pyjama parade | vaval-fr:day:1,sunny,dawn,rising,22
 Monday morning: a few walk home in pyjamas | vaval-fr:day:1,sunny,morning,26
-Monday afternoon in the usual heat: the small wedding, veil and bouquet, both faces open, the groom with long hair | vaval-fr:day:1,sunny,afternoon,28
+Monday afternoon in the usual heat: the small wedding, veil and bouquet, both faces open, the bride with short hair, the groom with long hair | vaval-fr:day:1,sunny,afternoon,28
 Tuesday morning: a few in red | vaval-fr:day:2,sunny,morning,26
 Tuesday afternoon: everyone in red, on the street and on the cards | vaval-fr:day:2,sunny,afternoon,28,warm
 Tuesday evening: the red crowd | vaval-fr:day:2,clear-night,night,rising:0,24
@@ -22,3 +22,6 @@ Monday afternoon in fog: the wedding, no glow | vaval-fr:day:1,fog,afternoon,20
 Wednesday before sunrise: the street empty after the red day, red paper, no black and white yet | vaval-fr:day:3,clear-night,night,rising,22
 Tuesday afternoon in rain: red umbrellas, on the cards clear of names and icons | vaval-fr:day:2,rainy,afternoon,22
 Wednesday dusk in rain: black and white umbrellas behind the king | vaval-fr:day:3,rainy,dusk,22
+Sunday afternoon in fog: the king through the haze, no glow or lamp | vaval-fr:day,fog,afternoon,22
+Wednesday afternoon in wind: the king sways a little more, black and white behind him | vaval-fr:day:3,windy,afternoon,25
+Sunday afternoon in exceptional weather: the king hurried through, no pause | vaval-fr:day,exceptional,afternoon,25
