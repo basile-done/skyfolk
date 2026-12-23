@@ -8,7 +8,7 @@
 // lights them is not shown.
 //   lead (9 Nov)  Small hours: whole beets wait on a card and a cat sits down
 //                 beside them. Dawn, morning, afternoon: a child hollows out a
-//                 beet and cuts shapes into it at a table, a stage further
+//                 beet and cuts a star into it at a table, a stage further
 //                 each phase. Dusk and night: one finished lantern glows on a
 //                 windowsill and the child comes to look.
 //   day  (10 Nov) Small hours: three lanterns burned low on a doorstep, the
@@ -18,13 +18,13 @@
 //                 goes up to the dune, the others look about. The donkey's
 //                 ears come up over the crest and it walks out from behind;
 //                 a neighbour comes in among the children and hands each a
-//                 bun; the first child takes the donkey's lead rope and they
-//                 all go back together.
+//                 bun; the first child eats its own, takes the donkey's lead rope and they
+//                 all go back together, a figure's width and more apart.
 //   after         none.
-// Weather: in wind each child puts an arm round the lantern and the dune
-// grass leans; in rain hoods go up and the walk goes on; in a storm or
+// Weather: in wind each child cups a hand round the lantern and the dune
+// grass leans over; in rain hoods go up and the walk goes on; in a storm or
 // exceptional weather they hurry and skip the search; in fog the lanterns are
-// wide soft discs and they search twice; snow lies on the dune and on heads;
+// wide soft discs and they search twice, quicker; snow lies on the dune and on heads;
 // on a dry freezing day the last child slips. The indoor carving takes no
 // weather wear and no hurry.
 // Places: a scene plays on one "street", a card and the cards beside it in the
@@ -42,7 +42,8 @@ const SM_PAL = {
 };
 
 // The beet, 11 × 14: leaf stubs, a lid cut off the purple shoulders, the orange
-// body, the root. cuts: [x, y] pixels of the shape cut into it.
+// body, the root. cuts: [x, y] pixels of the shape cut into it, solid shapes that
+// read as no letter from either side.
 const BEET_BODY = [
   "....e.e....", ".....e.....", "...MMMMM...", ".MMMMMMMMM.", ".MMMMMMMMM.", ".HHHHHHHHH.",
   "HHHHHHHHHHH", "HHHHHHHHHHH", "HHHHHHHHHHH", ".HHHHHHHHH.", "..HHHHHHH..", "...HHHHH...", ".....l.....", "......l....",
@@ -50,23 +51,23 @@ const BEET_BODY = [
 const span = (y, ...xs) => xs.map((x) => [x, y]);
 const CUTS = {
   star: [...span(6, 5), ...span(7, 3, 4, 5, 6, 7), ...span(8, 4, 5, 6), ...span(9, 3, 7)],
-  moon: [...span(6, 4, 5, 6), ...span(7, 3, 4), ...span(8, 3, 4), ...span(9, 4, 5, 6)],
+  heart: [...span(6, 3, 4, 6, 7), ...span(7, 3, 4, 5, 6, 7), ...span(8, 3, 4, 5, 6, 7), ...span(9, 4, 5, 6), ...span(10, 5)],
   diamond: [...span(6, 5), ...span(7, 4, 5, 6), ...span(8, 3, 4, 5, 6, 7), ...span(9, 4, 5, 6), ...span(10, 5)],
-  slits: [6, 7, 8, 9].flatMap((y) => span(y, 3, 5, 7)),
+  window: [6, 7, 9, 10].flatMap((y) => span(y, 3, 4, 6, 7)),
 };
 const KINDS = Object.keys(CUTS);
 // cut colour: F lit, L burned low, i dark (unlit); the lid's cut line has it too.
 const beet = (kind, cut = "F") => dots(BEET_BODY, [...CUTS[kind].map(([x, y]) => [x, y, cut]), ...[1, 3, 5, 7, 9].map((x) => [x, 5, cut])]);
 // The held lantern, 14 × 14: the beet with the child's two hands under it;
-// frames 0-3 the four cuts, 4-7 the same against the wind: the sleeve of the
-// child's near arm goes over the shoulder of the beet and the hand cups its
-// far side.
+// frames 0-3 the four cuts, 4-7 the same against the wind: the child's forearm
+// goes round under the beet and the open hand stands up on its far side, the
+// light left clear.
 const held = (kind, shield) => {
   const g = stamp(blank(14, 14), beet(kind), 1, 0);
   if (!shield) return dots(g, [[1, 9, "s"], [2, 10, "s"], [2, 9, "s"], [10, 9, "s"], [9, 10, "s"], [10, 10, "s"]]);
-  const sleeve = [[0, 8], [0, 7], [1, 7], [1, 6], [2, 6], [1, 5], [2, 5], [3, 5], ...[3, 4, 5, 6, 7, 8, 9].flatMap((x) => [[x, 4], [x, 3]]), [10, 4], [10, 5], [11, 5], [11, 4]];
-  return dots(g, [[1, 9, "s"], [2, 10, "s"], [2, 9, "s"], ...sleeve.map(([x, y]) => [x, y, "Q"]), ...[4, 5, 6, 7, 8, 9].map((x) => [x, 5, "k"]),
-    [11, 6, "s"], [12, 6, "s"], [12, 7, "s"], [11, 7, "s"], [12, 8, "s"], [11, 8, "s"], [11, 9, "s"]]);
+  const row = (y, x0, x1, c) => Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, y, c]);
+  return dots(g, [...row(11, 0, 11, "k"), ...row(10, 0, 1, "Q"), ...row(11, 0, 2, "Q"), ...row(12, 0, 11, "Q"), ...row(13, 1, 10, "Q"), ...row(11, 10, 12, "Q"),
+    ...[5, 6, 7, 8, 9, 10].flatMap((y) => [[12, y, "s"], [13, y, "s"]]), [13, 4, "s"], [11, 10, "s"]]);
 };
 const HELD = [...KINDS.map((k) => held(k, false)), ...KINDS.map((k) => held(k, true))];
 
@@ -194,7 +195,7 @@ const duneFrame = (lean, snow) => {
   for (const [x, h] of [[4, 6], [8, 8], [12, 5], [31, 5], [35, 8], [39, 6]]) {
     const y = duneTop(x);
     for (let i = 0; i < h; i++) {
-      const o = lean ? Math.round((i * i) / (h * 1.4)) : 0;
+      const o = lean ? Math.round((i * i) / (h * 0.75)) : 0;
       P(x + o, y - i, "G");
       if (i < h - 1) { P(x - 2 + o + (i > h / 2 && !lean ? -1 : 0), y - i, "J"); P(x + 2 + o + (i > h / 2 && !lean ? 1 : 0), y - i, i % 2 ? "G" : "J"); }
     }
@@ -204,8 +205,9 @@ const duneFrame = (lean, snow) => {
 const DUNE = [duneFrame(false, false), duneFrame(true, false)];
 const DUNE_SNOW = [duneFrame(false, true), duneFrame(true, true)];
 
-// The sweet bun, 5 × 3: a small round brioche, smaller than a child's head.
-const BUN = [".cyc.", "ccccc", ".CCC."];
+// The sweet bun, 5 × 3: a small round brioche, smaller than a child's head;
+// whole, and half eaten.
+const BUN = [[".cyc.", "ccccc", ".CCC."], [".cy..", "ccc..", ".CC.."]];
 
 // A low table with the beet being made, 32 × 24, the beet at the near (left)
 // end: 0 whole, 1 the top cut off and hollowed, 2 one shape cut, 3 finished
@@ -245,17 +247,18 @@ const rowFrame = () => {
   return out(rows.map((r) => [...r]));
 };
 
-// Three whole beets waiting, 36 × 14.
+// Three whole beets waiting, 37 × 20, the leaves still on.
+const LEAVES = ["..J.....J..", ".JeJ.J.JeJ.", ".JeeJeJeeJ.", "..JeeeeeJ..", "...JeeeJ...", "....rer....", "....rrr...."];
 const beetsFrame = () => {
-  let rows = blank(36, 14);
-  const whole = ["..e.ee.e...", "...eeee....", ...BEET_BODY.slice(2, 14)];
-  [[0, 0], [12, 1], [24, 0]].forEach(([x, y]) => { rows = stamp(rows, whole.slice(0, 14 - y), x, y); });
+  let rows = blank(37, 20);
+  const whole = [...LEAVES, ...BEET_BODY.slice(2, 14)];
+  [[0, 0], [13, 1], [26, 0]].forEach(([x, y]) => { rows = stamp(rows, whole.slice(0, 20 - y), x, y); });
   return out(rows.map((r) => [...r]));
 };
 
 // A doorstep with three lanterns burned low, 54 × 26: one left of the door,
 // two right of it.
-const STEP_LANTERNS = [["star", 1], ["moon", 29], ["slits", 42]];
+const STEP_LANTERNS = [["star", 1], ["heart", 29], ["window", 42]];
 const doorFrame = () => {
   const g = grid(54, 26), [P, H, V] = pen(g);
   for (let y = 1; y <= 22; y++) H(15, 26, y, "e"); V(14, 0, 22, "w"); V(27, 0, 22, "w"); H(14, 27, 0, "w");
@@ -292,7 +295,7 @@ const ART = {
   kidSnow: over(snowTop(KID, { rel: true, maxRow: 2 })), freeSnow: over(snowTop(FREE, { rel: true, maxRow: 2 })),
   adult: art(ADULT), adultSnow: over(snowTop(ADULT, { rel: true, maxRow: 2 })),
   donkey: art(DONKEY), donkeySnow: over(snowTop(DONKEY, { maxRow: 12 })), rope: over([ROPE]), dune: art(DUNE), duneSnow: art(DUNE_SNOW),
-  bun: art([BUN]), table: art(TABLE), window: art([windowFrame()]), row: art([rowFrame()]), beets: art([beetsFrame()]),
+  bun: art(BUN), table: art(TABLE), window: art([windowFrame()]), row: art([rowFrame()]), beets: art([beetsFrame()]),
   door: art([doorFrame()]), cat: art(CAT), catSnow: over(snowTop(CAT, { rel: true, maxRow: 3 })),
 };
 const sprites = lazyArt(ART);
@@ -314,20 +317,30 @@ function plan(ctx) {
     hood: !indoor && (f === "rain" || WILD(f)),
     shield: windy, lean: windy, snow: f === "snow", hurry: look.hurry, slip: look.slip,
     search: WILD(f) ? 0 : fog ? 2 : 1, // rounds of the search before the donkey shows
+    pace: fog ? 0.6 : 1, // the looking about, quicker when there are two rounds
     glow: fog ? { size: 64, op: 0.75 } : { size: 40, op: 0.9 },
   };
 }
 // Who plays the walk and where they stand, px from the dune's middle towards
 // the side the children came from, on a street with `room` px on that side:
-// { kids: [the first child's place, …], neighbour (null: none), donkey }, or
-// null (no room for two children and the donkey). Everyone has a place of its
-// own: nobody ever stands on somebody else's.
-const WALK = { donkey: 58, kids: [116, 200, 248], neighbour: 156, close: [116, 162], end: 10 };
+// { kids: [the first child's place, …], neighbour, donkey }, or null (no room
+// for two children, the neighbour and the donkey). Everyone has a place of its
+// own: nobody ever stands on somebody else's. On a short street everybody stands
+// closer up, and the donkey comes only half out from behind the dune.
+const WALK = { donkey: 58, kids: [116, 200, 248], neighbour: 156, short: { donkey: 28, kids: [86, 162], neighbour: 124 }, end: 10 };
 function placesOf(room) {
   const fits = (x) => room >= x + WALK.end, n = WALK.kids.filter(fits).length;
   if (n >= 2) return { donkey: WALK.donkey, kids: WALK.kids.slice(0, n), neighbour: WALK.neighbour };
-  return fits(WALK.close[1]) ? { donkey: WALK.donkey, kids: WALK.close, neighbour: null } : null;
+  return fits(WALK.short.kids[1]) ? WALK.short : null;
 }
+// When each figure sets off for home, ms: from holds how far along the way home
+// each one stands, the furthest first; it waits until the one in front is APART
+// px ahead of it. All walk at one speed, so they stay that far apart.
+const APART = 66;
+const setOff = (from, speed) => {
+  let t = 0;
+  return from.map((x, i) => (t += i ? (Math.max(0, APART - (from[i - 1] - x)) / speed) * 1000 : 0));
+};
 
 // ---- the street: where a scene plays
 const STREET = { gap: 20, pad: 12, far: 380 };
@@ -479,7 +492,7 @@ async function onWay(X, d, actors, script, fits = () => true) {
 // The walk: the lanterns, the search, the donkey out from behind the dune, the
 // buns, and everybody back with the donkey on its lead rope.
 async function walkScene(X) {
-  const { run, S, P } = X, needs = [WALK.kids[2], WALK.kids[1], WALK.close[1]].map((x) => x + WALK.end);
+  const { run, S, P } = X, needs = [WALK.kids[2], WALK.kids[1], WALK.short.kids[1]].map((x) => x + WALK.end);
   const spot = onCardAt(X, "dune", needs, P.lean ? 1 : 0);
   const rope = (donkey) => wearFrame(donkey.el, S.rope, 52, 2 * (DONKEY_MUZZLE + 1), "rope");
   return onWay(X, spot, () => {
@@ -515,44 +528,44 @@ async function walkScene(X) {
     kids.forEach((m, i) => { raise(X, m, false, d); run.later(i * 130, () => bob(run, m.a, [0, -7, 0], 380)); });
     await $(C.wait(800));
     C.pose(donkey, DK.stand, home);
-    const neighbour = at.neighbour ? await buns(X, way, kids, at, X0) : null;
+    const neighbour = await buns(X, way, kids, at, X0);
     // the first child takes the lead rope, and they all go back together
     leadBy(X, first);
     C.pose(first.a, KF.lead, home);
     rope(donkey);
     await $(C.wait(700));
-    // the last child in front, the one with the donkey behind the others
-    const others = [...kids.slice(1).map((m) => m.a).reverse(), ...(neighbour ? [neighbour] : [])];
-    const go = async (a, i) => { await $(C.wait(i * 240)); await $(walkTo(X, a, L, L.x0)); return C.exit(a, home); };
+    // whoever stands furthest along sets off first, the one with the donkey last
+    const order = [...kids.slice(1).map((m) => m.a), neighbour].sort((p, q) => home * (q.x - p.x)), v = first.a.speed;
+    const at0 = setOff([...order, first.a].map((a) => home * a.x), v);
+    const go = async (a, i) => { await $(C.wait(at0[i])); await $(walkTo(X, a, L, L.x0, v)); return C.exit(a, home); };
     const pair = async () => {
       const stop = L.x0 - first.a.x;
-      await $(C.wait(others.length * 240));
-      await $(together([walkTo(X, first.a, L, first.a.x + stop), walkTo(X, donkey, L, donkey.x + stop, first.a.speed)]));
+      await $(C.wait(at0[order.length]));
+      await $(together([walkTo(X, first.a, L, first.a.x + stop), walkTo(X, donkey, L, donkey.x + stop, v)]));
       const far = (home > 0 ? C.vw - donkey.x : -donkey.x) + home * donkey.w; // side by side off the screen
       return together([first.a, donkey].map((a) => C.jump(a, a.x + far, a.y + 100, 90, a === donkey ? DK.jump : KF.lead).then((ok) => $(ok))));
     };
-    return together([...others.map(go), pair()]);
+    return together([...order.map(go), pair()]);
   }, (way) => !!placesOf(way.room));
 }
 const DONKEY_MUZZLE = 8; // the row of the halter on the standing donkey
 // m walks with the lantern in front and the other hand behind it, on the rope.
 function leadBy(X, m) {
-  m.a.el.querySelectorAll('[data-look="bun"]').forEach((e) => e.remove());
   m.a.carry = KF.leadWalk;
   hold(X, m, "chest");
 }
 // One round of the search: the first child goes up to the dune, holds the
-// lantern high, turns and holds it the other way; the others look about in
-// both directions a few steps on.
+// lantern high, turns and holds it the other way; the others look back the
+// way they came, then ahead a few steps on, so no lantern is held into another.
 async function searchRound(X, way, kids, place) {
-  const { C } = X, { d, L } = way, STEP = 34;
-  const look = async (m, dir, ms) => { raise(X, m, true, dir); await $(C.wait(ms)); raise(X, m, false, dir); await $(C.wait(180)); };
+  const { C, P } = X, { d, L } = way, STEP = 34;
+  const look = async (m, dir, ms) => { raise(X, m, true, dir); await $(C.wait(ms * P.pace)); raise(X, m, false, dir); await $(C.wait(180 * P.pace)); };
   await $(together(kids.map(async (m, i) => {
-    const there = i ? onLeg(L, place[i] + d * (i === 1 ? 16 : -14)) : place[0] + d * STEP;
-    await $(C.wait(i * 260));
-    if (i) await look(m, i === 1 ? -d : d, 620);
+    const there = i ? onLeg(L, place[i] + d * (i === 1 ? 24 : -16)) : place[0] + d * STEP;
+    await $(C.wait(i * 260 * P.pace));
+    if (i) await look(m, -d, 620);
     await $(walkTo(X, m.a, L, there));
-    await look(m, i === 2 ? -d : d, 760);
+    await look(m, d, 760);
     if (!i) await look(m, -d, 620);
     await $(walkTo(X, m.a, L, place[i]));
     C.pose(m.a, KF.stand, i ? d : -d);
@@ -589,7 +602,12 @@ async function buns(X, way, kids, at, X0) {
     await give(c, -d);
   }
   kids.forEach((m, i) => run.later(i * 160, () => bob(run, m.a, [0, -2, 0, -2, 0], 700)));
-  await $(C.wait(900));
+  // the first child eats its bun up: both its hands are needed for what follows
+  const bun = kids[0].a.el.querySelector('[data-look="bun"]');
+  await $(C.wait(450));
+  setFrame(bun, S.bun, 1);
+  await $(C.wait(600));
+  bun.remove();
   return n;
 }
 // The row of carved lanterns by day: two children come to look (one where the
@@ -642,7 +660,7 @@ async function carveScene(X) {
 // The lantern on the windowsill: the child comes to look.
 async function windowScene(X) {
   const { P, S } = X, near = S.window.w / 2 + 18, spot = onCardAt(X, "window", [near + 50, near + 14], 0, (box, s) => {
-    box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(P.glow.size + 10, s.x0 - box.x + S.window.w / 2, box.h - S.window.h + 32, { opacity: 0.85 }));
+    box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(P.glow.size + 10, s.x0 - box.x + S.window.w / 2, box.h - S.window.h + 32, { opacity: P.glow.op }));
   });
   return onWay(X, spot, () => [{ a: freeKid(X, 0, 46).a }], async (way) => {
     const { C } = X, { L, d, cx } = way, m = freeKid(X, 0, 46);
@@ -703,5 +721,5 @@ defineSeason({
     actor: { name: "a child with a beet lantern", select: '[data-sf-actor="lantern-child"]' },
     decor: { name: "the dune", id: "dune", min: 1 },
   },
-  internals: { ART, KF, DK, KID, FREE, DONKEY, DUNE, BUN, ROPE, LEAD, HELD, KINDS, TABLE_BEET, WALK, plan, sceneOf, placesOf, streetOf, sprites },
+  internals: { ART, KF, DK, KID, FREE, DONKEY, DUNE, BUN, ROPE, LEAD, HELD, KINDS, TABLE_BEET, WALK, APART, CUTS, plan, sceneOf, placesOf, setOff, streetOf, sprites },
 });

@@ -12,7 +12,7 @@
         "exceptional": "In exceptional weather the child at the window puts up a hood and hurries; the carving indoors keeps its pace.",
         "snow": "Snow settles on the cat and on the child at the window, never on the child carving indoors.",
         "fog": "The lantern on the windowsill glows as a wider, softer disc.",
-        "freezing": "The breath of the child at the window shows in small clouds.",
+        "freezing": "The breath of the child at the window shows in small clouds, and the child slips once on the ice on the way there.",
         "hot": "The child sweats a little."
       }
     },
@@ -24,11 +24,11 @@
   ],
   "scenes": {
     "beets": "Before dawn a few whole beets wait on a card, leaves and all, and a cat comes and sits down beside them. This quiet scene is the show's own. The beets are fodder beets, which children hollow out and carve into lanterns for the Saint-Martin walk.",
-    "carving": "A child stands at a table and hollows out a beet, then cuts shapes into it, a stage further from dawn to afternoon. Lanterns for the walk are carved from fodder beets, and towns show them and pick the best. Carving on the day before, and the table, are the show's own.",
+    "carving": "A child stands at a table and hollows out a beet, cuts a star into it and puts the lid back, a stage further from dawn to afternoon. Lanterns for the walk are carved from fodder beets, and towns give prizes for the best. Carving on the day before, and the table, are the show's own.",
     "windowsill": "One finished beet lantern glows on a windowsill, and a child comes to look at it. The lantern's light is a steady glow. This evening before the walk is the show's own.",
     "doorsteps": "In the small hours three lanterns burned low stand on a doorstep, and a cat comes to sit by them. This is the show's own quiet scene, with no custom behind it.",
-    "row": "By daylight the carved beet lanterns stand in a row, each cut with a different shape, and two children come to look (one where there is little room). Towns in French Flanders put the lanterns on show and give prizes for the best ones. The show draws only the looking, with no judging.",
-    "walk": "Children come in a line, holding up lanterns carved from beets, an arm round them in wind. They search, and a plain grey donkey comes out from behind a dune. A neighbour hands each a sweet bun, and a child leads the donkey home. It recalls the legend of Saint Martin, who lost his donkey in the dunes; the buns, folards or voolaeren, recall his thanks. The donkey's look, its rope, the neighbour and the round bun are the show's own; one source describes three joined balls."
+    "row": "By daylight the carved beet lanterns stand in a row, each cut with a different shape, and two children come to look (one where there is little room). Towns in French Flanders give prizes for the best lanterns; one town's programme also puts them on show, in the days before its walk. The row on this day is the show's own, and no judging is drawn.",
+    "walk": "Children come in a line, holding up lanterns carved from beets, a hand cupped round them in wind. They search, and a plain grey donkey comes out from behind a dune. A neighbour hands each a sweet bun, and a child leads the donkey home. It recalls the legend of Saint Martin, who lost his donkey in the dunes; the buns, folards or voolaeren, recall his thanks. The donkey's look, its rope, the neighbour and the round bun are the show's own; one source describes three joined balls."
   },
   "weather": {
     "rain": "The children put up their hoods; the evening walk goes on.",

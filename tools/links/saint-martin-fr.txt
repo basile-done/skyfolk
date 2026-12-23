@@ -1,6 +1,6 @@
 The walk at dusk: children with beet lanterns, the donkey out from behind the dune, the buns, the donkey led back | saint-martin-fr:day,cloudy,dusk,cool,9
 The walk at night | saint-martin-fr:day,clear-night,night,rising:0,cool,7
-The walk in wind: an arm round each lantern, the grass leans | saint-martin-fr:day,windy,dusk,cool,10
+The walk in wind: a hand cupped round each lantern, the grass leans | saint-martin-fr:day,windy,dusk,cool,10
 The walk in rain: hoods up | saint-martin-fr:day,rainy,dusk,cool,9
 The walk in fog: soft discs, a second search | saint-martin-fr:day,fog,dusk,cool,6
 The walk in snow: snow on the dune and on heads | saint-martin-fr:day,snowy,night,rising:0,freezing,-3
@@ -8,11 +8,11 @@ The walk in a storm: a hurry, no search | saint-martin-fr:day,lightning-rainy,du
 The walk in the heat | saint-martin-fr:day,clear-night,night,rising:0,hot,31
 Morning of the 10th: the carved lanterns in a row | saint-martin-fr:day,sunny,morning,cool,9
 Small hours of the 10th: three lanterns burned low on a doorstep, the cat | saint-martin-fr:day,clear-night,night,rising:1,cold,3
-Eve, small hours: the beets waiting, the cat | saint-martin-fr:lead,clear-night,night,rising:1,cool,6
-Eve, dawn: hollowing the beet | saint-martin-fr:lead,sunny,dawn,cool,7
-Eve, morning: the first shape cut | saint-martin-fr:lead,partlycloudy,morning,mild,11
-Eve, afternoon: the lantern finished | saint-martin-fr:lead,cloudy,afternoon,mild,12
-Eve, dusk: one lantern glows on a windowsill | saint-martin-fr:lead,cloudy,dusk,cool,9
-Eve, night in snow: the windowsill | saint-martin-fr:lead,snowy,night,rising:0,freezing,-2
+The day before, small hours: the beets waiting, the cat | saint-martin-fr:lead,clear-night,night,rising:1,cool,6
+The day before, dawn: hollowing the beet | saint-martin-fr:lead,sunny,dawn,cool,7
+The day before, morning: a star cut | saint-martin-fr:lead,partlycloudy,morning,mild,11
+The day before, afternoon: the lantern finished, its lid back on | saint-martin-fr:lead,cloudy,afternoon,mild,12
+The day before, dusk: one lantern glows on a windowsill | saint-martin-fr:lead,cloudy,dusk,cool,9
+The day before, night in snow: the windowsill | saint-martin-fr:lead,snowy,night,rising:0,freezing,-2
 The walk on a dry freezing night: the last child slips, breath | saint-martin-fr:day,clear-night,night,rising:0,freezing,-6
 The row in a dry frost: a child slips on the way | saint-martin-fr:day,sunny,afternoon,freezing,-4

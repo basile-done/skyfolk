@@ -64,13 +64,14 @@ describe("weather", () => {
       assert.equal(p.snow, family === "snow");
     }
   });
-  test("wind: hands round the lanterns and the grass leans; storm and exceptional: hurry, no search; fog: soft discs and a longer search", () => {
+  test("wind: a hand round the lanterns and the grass leans; storm and exceptional: hurry, no search; fog: soft discs and a second search, both rounds quicker", () => {
     const windy = I.plan(ctx("day", { condition: "windy", family: "cloudy" }));
     assert.deepEqual([windy.shield, windy.lean], [true, true]);
     assert.deepEqual([I.plan(ctx("day")).shield, I.plan(ctx("day")).lean], [false, false]);
     for (const family of ["storm", "exceptional"]) assert.deepEqual([I.plan(ctx("day", { family })).hurry, I.plan(ctx("day", { family })).search], [true, 0]);
     const fog = I.plan(ctx("day", { family: "fog" })), clear = I.plan(ctx("day"));
     assert.equal(fog.search, clear.search + 1);
+    assert.ok(fog.pace < clear.pace);
     assert.ok(fog.glow.size > clear.glow.size && fog.glow.op < clear.glow.op);
   });
   test("indoors nobody hurries, slips or wears a hood, whatever the weather", () => {
@@ -93,13 +94,22 @@ describe("places", () => {
     for (let room = 0; room <= 700; room++) {
       const at = I.placesOf(room);
       if (!at) { seen.add("none"); continue; }
-      const xs = [at.donkey, ...at.kids, ...(at.neighbour ? [at.neighbour] : [])].sort((a, b) => a - b);
+      const xs = [at.donkey, ...at.kids, at.neighbour].sort((a, b) => a - b);
       assert.ok(at.kids.length >= 2 && xs.every((x) => x <= room), `${room}: ${xs}`);
-      assert.ok(xs.every((x, i) => !i || x - xs[i - 1] >= 40), `${room}: ${xs}`);
+      assert.ok(xs.every((x, i) => !i || x - xs[i - 1] >= 38), `${room}: ${xs}`);
       assert.equal(at.kids[0] - at.donkey, I.LEAD, "the first child is the lead rope's length from the donkey");
-      seen.add(`${at.kids.length}${at.neighbour ? "+neighbour" : ""}`);
+      seen.add(`${at.kids.length}, donkey ${at.donkey}`);
     }
-    assert.deepEqual([...seen], ["none", "2", "2+neighbour", "3+neighbour"]);
+    assert.deepEqual([...seen], ["none", "2, donkey 28", "2, donkey 58", "3, donkey 58"]);
+  });
+  test("setting off for home, whoever is in front is well ahead before the next one starts, at any speed", () => {
+    for (const from of [[-116, -156, -200, -248], [-86, -124, -162]].map((l) => l.reverse().map((x) => -x))) for (const speed of [64, 96]) {
+      const t = I.setOff(from, speed);
+      assert.equal(t[0], 0, "the furthest along goes at once");
+      for (let i = 1; i < t.length; i++) assert.ok(from[i - 1] - from[i] + ((t[i] - t[i - 1]) / 1000) * speed >= I.APART - 1e-6, `${speed}: ${t}`);
+    }
+    // a lantern held in the hand behind reaches 38 px back, a bun or a basket 22 px forward
+    assert.ok(I.APART >= 38 + 22);
   });
   test("a street is the card and its neighbours in the same row, small gaps only", () => {
     const c = (el, l, r, top) => ({ el, l, r, top });
@@ -115,7 +125,7 @@ describe("the art", () => {
   const A = I.ART, size = (n) => [A[n].frames[0][0].length, A[n].frames[0].length, A[n].frames.length];
   test("sizes; strips on the ringed grid of their figure", () => {
     assert.deepEqual(size("donkey"), [30, 25, 9]);
-    assert.deepEqual(size("bun"), [5, 3, 1]);
+    assert.deepEqual(size("bun"), [5, 3, 2]);
     assert.deepEqual(size("dune"), [44, 25, 2]);
     for (const n of [0, 1, 2]) {
       assert.deepEqual(size(`lantern${n}`), [14, 14, 8]);
@@ -133,13 +143,25 @@ describe("the art", () => {
     }
   });
   test("the lantern is a beet: leaves on top, a root below, lit cuts, a different cut each", () => {
-    for (const f of A.lantern0.frames) {
+    for (const [i, f] of A.lantern0.frames.entries()) {
       assert.match(f[0], /e/);
-      assert.match(f[13], /l/);
+      if (i < I.KINDS.length) assert.match(f[13], /l/);
       assert.ok(f.join("").includes("F"));
       assert.ok(f.join("").includes("M") && f.join("").includes("H"));
     }
     assert.equal(new Set(A.lantern0.frames.map((f) => f.join(""))).size, 8);
+  });
+  test("no cut reads as a letter: each is the same from both sides and none is open to one side or made of strokes", () => {
+    assert.deepEqual(I.KINDS, ["star", "heart", "diamond", "window"]);
+    for (const [k, cut] of Object.entries(I.CUTS)) {
+      const on = new Set(cut.map(String));
+      assert.ok(cut.every(([x, y]) => on.has(String([10 - x, y]))), `${k}: a mirror image of itself`);
+      assert.ok(cut.length >= 11, `${k}: a solid shape`);
+    }
+  });
+  test("the whole beets of the day before have their leaves on", () => {
+    const [f] = A.beets.frames;
+    assert.ok(f.slice(0, 5).join("").replace(/[^eJ]/g, "").length > 60);
   });
   test("the donkey is grey with two long ears and nothing on its back", () => {
     for (const f of A.donkey.frames) assert.doesNotMatch(f.join(""), /[rubyv]/);
@@ -155,8 +177,10 @@ describe("the art", () => {
     const over = top(A.donkey.frames[I.DK.peek]) - crest;
     assert.ok(over >= 4 && over <= 7, `${over}`);
   });
-  test("the arm round the lantern in wind is a sleeve of the child's coat with a hand at its end", () => {
-    for (const f of I.HELD.slice(I.KINDS.length)) {
+  test("the arm round the lantern in wind is a sleeve of the child's coat, under the beet, with an open hand on the far side; no cut is covered", () => {
+    for (const [i, f] of I.HELD.slice(I.KINDS.length).entries()) {
+      assert.ok(f.slice(0, 10).every((r) => !r.includes("Q")), "the sleeve stays below the light");
+      assert.equal((f.join("").match(/F/g) || []).length, (I.HELD[i].join("").match(/F/g) || []).length);
       assert.ok((f.join("").match(/Q/g) || []).length >= 15, "the sleeve");
       assert.match(f[7], /s\.?$/, "the hand on the far side");
     }
@@ -166,7 +190,10 @@ describe("the art", () => {
     for (const f of [...I.KF.carve, ...I.KF.hollow]) assert.ok(I.FREE[f].some((r) => r[15] === "w"), `frame ${f}`);
   });
   test("the bun is smaller than a child's head", () => {
-    assert.ok(I.BUN[0].length < 6 && I.BUN.length <= 3);
+    const head = I.KID[I.KF.stand].slice(4, 7).map((r) => r.replace(/\./g, "").length); // the rows of the face
+    assert.ok(I.BUN[0][0].length < Math.max(...head) && I.BUN[0].length <= 3);
+    const px = (f) => f.join("").replace(/\./g, "").length;
+    assert.ok(px(I.BUN[1]) < px(I.BUN[0]), "bitten");
   });
   test("no saint, rider, paper lantern, horse, goose or flame among the sprites", () => {
     for (const n of Object.keys(A)) assert.doesNotMatch(n, /saint|martin|bishop|soldier|cloak|rider|horse|goose|paper|fire|candle|flag/i);

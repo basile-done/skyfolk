@@ -39,7 +39,7 @@ describe("La Saint-Martin", () => {
   // Watches one walk from the first child to the last one gone, a sample every
   // 100 ms: what a viewer sees of the search, the finding, the buns and the way back.
   const watch = (p) => p.evaluate(async () => {
-    const S = { kids: 0, raised: 0, raisedBefore: 0, turned: 0, moved: 0, ears: 0, lying: 0, masked: true, outX: [], offered: 0, bunsMax: 0, bunBack: 0, leftAlone: 0, led: 0, ropeGap: [], pileUp: [], neighbour: 0, slip: 0, thrown: 0 };
+    const S = { kids: 0, raised: 0, raisedBefore: 0, turned: 0, moved: 0, ears: 0, lying: 0, masked: true, outX: [], offered: 0, bunsMax: 0, bunBack: 0, leftAlone: 0, led: 0, ropeGap: [], pileUp: [], neighbour: 0, slip: 0, thrown: 0, bitten: 0, bunsLed: 0, homeGap: 999, homePairs: 0, stoodAt: 0 };
     const kids = () => __seen("lantern-child"), t0 = performance.now();
     let still = new Map(), before = [], out = false, gone = 0;
     while (performance.now() - t0 < 60000) {
@@ -52,6 +52,11 @@ describe("La Saint-Martin", () => {
         const gap = Math.abs(now.get(stand[i]) - now.get(stand[j]));
         if (gap < 34) S.pileUp.push([stand[i].dataset.sfActor, stand[j].dataset.sfActor, Math.round(gap)]);
       }
+      // on the way home (the rope is on): the gap between any two who are both walking
+      if (dk && dk.querySelector('[data-look="rope"]')) {
+        const going = all.filter((a) => still.has(a) && Math.abs(still.get(a) - now.get(a)) > 2);
+        for (let i = 0; i < going.length; i++) for (let j = i + 1; j < going.length; j++) { S.homePairs++; S.homeGap = Math.min(S.homeGap, Math.round(Math.abs(now.get(going[i]) - now.get(going[j])))); }
+      } else if (dk && nb) { const s = __rect(T.decor("dune")[0].querySelector("[data-spot]")); S.stoodAt = Math.round(Math.abs(__x(dk) - (s.left + s.right) / 2)); }
       const f = dk ? __body(dk) : null, mask = !!document.querySelector("#skyfolk-show [data-front]");
       if (f === 7) S.lying++;
       if (f === 8) S.ears++;
@@ -65,6 +70,8 @@ describe("La Saint-Martin", () => {
       if ([...document.querySelectorAll("#skyfolk-show > div")].some((e) => !e.dataset.sfActor && !("front" in e.dataset) && e.querySelector("img"))) S.thrown++;
       const buns = k.filter((a) => a.querySelector('[data-look="bun"]'));
       S.bunsMax = Math.max(S.bunsMax, buns.length);
+      if (buns.some((a) => __frame(a.querySelector('[data-look="bun"]')) === 1)) S.bitten++;
+      if (dk && dk.querySelector('[data-look="rope"]')) S.bunsLed = Math.max(S.bunsLed, buns.length);
       for (const a of buns) { const b = __rect(a.querySelector('[data-look="bun"]')), m = (b.left + b.right) / 2, faces = /scaleX\(-1\)/.test(a.querySelector(".fl").style.transform) ? -1 : 1; if ((m - __x(a)) * faces < 0) S.bunBack++; }
       if (k.some((a) => __body(a) === 5)) S.slip++;
       const rope = dk && dk.querySelector('[data-look="rope"]');
@@ -83,14 +90,21 @@ describe("La Saint-Martin", () => {
     assert.ok(Math.max(...S.ropeGap) <= 66 && Math.min(...S.ropeGap) >= 50, `rope: ${Math.min(...S.ropeGap)}-${Math.max(...S.ropeGap)}`);
     assert.ok(S.leftAlone <= 4, `alone: ${S.leftAlone} samples`); // only its tail as it goes off the screen's edge
   };
-  const found = (S) => {
+  // nobody walks on top of anybody else on the way home
+  const apart = (S) => {
+    assert.ok(S.homePairs > 20, `walkers sampled: ${S.homePairs}`);
+    assert.ok(S.homeGap >= 50, `the smallest gap on the way home: ${S.homeGap} px`);
+  };
+  const found = (S, out = 60) => {
     assert.ok(!S.late, "the walk ends");
     assert.ok(S.masked && S.ears > 2, `the ears over the dune: ${S.ears}`);
-    assert.ok(Math.max(...S.outX) - Math.min(...S.outX) > 60, "it walks out from behind the dune");
+    assert.ok(Math.max(...S.outX) - Math.min(...S.outX) > out, "it walks out from behind the dune");
   };
   const given = (S, n) => {
     assert.equal(S.bunsMax, n, "a bun for each child");
     assert.ok(S.offered >= n * 4, `handed over: ${S.offered}`);
+    assert.ok(S.bitten > 0, "the first child eats its bun");
+    assert.equal(S.bunsLed, n - 1, "the others carry theirs home");
     assert.equal(S.thrown, 0, "no bun in the air");
     assert.equal(S.bunBack, 0, "the bun is in front of the child");
   };
@@ -110,8 +124,22 @@ describe("La Saint-Martin", () => {
       found(S);
       assert.ok(S.neighbour > 10, "the neighbour");
       given(S, S.kids);
-      ledBack(S);
+      ledBack(S); apart(S);
     }, { mode: "window", ...o, cfg: cfg(`${ID}:day`, { condition: "cloudy", phase: "dusk" }), timeout: 120000 });
+  }
+
+  // Rows of cards only 250 px long hold the short scene and no more (two children
+  // closer up, the donkey half out from behind the dune), calm and in a storm.
+  for (const [name, condition] of [["at dusk", "cloudy"], ["in a storm", "lightning-rainy"]]) {
+    h.test(`the walk ${name} on a very short row: two children, and still a bun each from the neighbour and the donkey led back`, async (p) => {
+      await install(p);
+      await p.evaluate(() => { for (const g of new Set(mock.tiles.map((t) => t.getRootNode().host))) g.style.width = "250px"; });
+      await until(p, () => __seen("lantern-child").length >= 1, null, 20000);
+      const S = await watch(p);
+      assert.equal(S.kids, 2);
+      assert.ok(S.stoodAt >= 24 && S.stoodAt <= 32, `the donkey ${S.stoodAt} px from the dune's middle: the short scene`);
+      ownPlaces(S); found(S, 30); given(S, 2); ledBack(S); apart(S);
+    }, { mode: "window", viewport: PHONE, cfg: cfg(`${ID}:day`, { condition, phase: "dusk" }), timeout: 120000 });
   }
 
   h.test("the walk in a storm: hoods, no search and no lying in wait, the ears show at once, the donkey still led back", async (p) => {
@@ -119,7 +147,7 @@ describe("La Saint-Martin", () => {
     await until(p, () => __seen("lantern-child").length >= 1, null, 20000);
     const S = await watch(p);
     assert.equal(S.lying + S.raisedBefore, 0, "no search");
-    found(S); ownPlaces(S); given(S, S.kids); ledBack(S);
+    found(S); ownPlaces(S); given(S, S.kids); ledBack(S); apart(S);
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "lightning-rainy", phase: "dusk" }), timeout: 120000 });
 
   h.test("the walk in rain: every child's hood up, no umbrella", async (p) => {
@@ -128,7 +156,7 @@ describe("La Saint-Martin", () => {
     assert.ok(await p.evaluate(() => __seen("lantern-child").every((a) => a.querySelector('[data-look="hood"]') && !a.querySelector('[data-look="umbrella"]'))));
   }, { mode: "window", cfg: cfg(`${ID}:day`, { condition: "rainy", phase: "dusk" }), timeout: 90000 });
 
-  h.test("the walk in wind: an arm round each lantern (the shielded frames), the grass leaning", async (p) => {
+  h.test("the walk in wind: a hand cupped round each lantern (the shielded frames), the grass leaning", async (p) => {
     await install(p);
     await until(p, () => __seen("lantern-child").length >= 2, null, 30000);
     assert.ok(await p.evaluate(() => __seen("lantern-child").every((a) => __frame(a.querySelector('[data-look="lantern"]')) >= 4)));
