@@ -5,118 +5,171 @@
 // afternoon and at dusk only: in every other phase the core plays nothing
 // and nothing waits.
 //   Afternoon  drummers in front (small drums held before the body, hands
-//              on the skin), a shaker and a conch blown, the group in red
-//              and black behind, all in step at a quick walk over the cards;
-//              people by the way clap in time.
+//              on the skin), a shaker, a conch blown, the group in red and
+//              black, all in step at a quick walk over the cards. The passes
+//              differ: who walks where, one or two calls of the conch, the
+//              people by the way clapping or stepping on the spot, on the beat.
 //   Dusk       the same group passes on, the people by the way wave and go
 //              home, one last drum slows and fades, and a street lamp is
 //              left lit over an empty street (the lamp and this ending are
 //              the show's own).
 // Plain everyday clothes; no masks, paint or costumes, and no headwear.
-// Weather (the show's own): umbrellas for those with free hands in rain and
-// storm, a hurried walk in a storm or wild weather, the conch's sound marks
-// blown downwind, snow on heads, footprints, a glow in fog, breath and one
-// slip when freezing, dark glasses in the heat.
+// Weather (the show's own): umbrellas in the hand of those with one free in
+// rain and storm (nobody claps with one), a hurried walk in a storm or wild
+// weather, the conch's sound marks blown downwind, snow on heads, footprints,
+// a glow in fog, breath when freezing (nobody slips), dark glasses in the heat.
 
 // ---- art
+// Three-quarter figures walking to the right; the drum, the shaker and the
+// shell are held out in front, clear of the body.
 const MC_PAL = {
   ...PAL,
-  1: "#6b4029", 2: "#855232", 3: "#a46c45", 4: "#c28d62", 5: "#dcae84", // skins
+  1: "#70432d", 2: "#855232", 3: "#a46c45", 4: "#c28d62", 5: "#dcae84", // skins
+  6: "#955e40", 7: "#a66e49", 8: "#bb8357", 9: "#d0a077", 0: "#e8c19b", // the lit side of each face
+  V: "#5b6b80", // a glint on dark glass
+  E: "#140d0c", // eyes: the same dark pixels on the lit side of every face
   H: "#1d1717", M: "#4a2f1d", G: "#bdb7ae", // hair: black, dark brown, grey
-  K: "#3d363d", // black cloth, a shade off the outline so it reads on a dark card
-  C: "#efe2c4", B: "#9a5f2c", A: "#d9b071", // the drum: skin head, wood, cords
-  P: "#e8928c", Q: "#f4ddc4", R: "#bd7f68", // the conch: lip, shell, whorls
-  F: "#ffe39a", z: "#d9761f",
+  K: "#3d363d", J: "#2a252b", // black cloth, a shade off the outline so it reads on a dark card; its far leg
+  C: "#f6ead0", c: "#d8c096", B: "#a5612b", D: "#733f1a", // the drum: the skin and its edge, wood, staves
+  O: "#c07a2c", m: "#7a4716", // the shaker: a round gourd, its handle and seeds
+  S: "#f8ead2", q: "#b98d66", P: "#ef9a94", R: "#c9655f", // the conch: shell, whorls, the flared lip and its inside
+  j: "#214680", F: "#ffe39a", z: "#d9761f",
 };
-const BW = 16, BH = 22;
+const LIT = { 1: "6", 2: "7", 3: "8", 4: "9", 5: "0" }, FAR = { r: "d", K: "J", u: "j", a: "M", w: "G" };
+const BX = 4, BH = 27; // the back of the body, from the left; rows
+const WIDE = { drum: 21, shaker: 21, conch: 29, walker: 17, look: 18 }; // columns, by what is held
+// The walk, eight frames a cycle (two steps): a planted foot goes back STRIDE
+// px a frame, as far as the body goes forward, so no foot slides.
+const STRIDE = 3, FOOT = [6, 3, 0, -3, -6, -4, 0, 4], LIFT = [0, 0, 0, 0, 1, 3, 3, 1], RISE = [0, 1, 1, 0];
+// How high each of the drummer's hands is over the skin: one comes down as
+// a foot does, the other with the next step.
+const STROKE = [0, 1, 2, 4, 4, 4, 3, 1];
+const CONCH = [
+  "............PP.",
+  "......S..SSPPP.",
+  "...S.SS.SSqSPPP",
+  ".SSqSSSqSSPRRPP",
+  "SSSqSSSqSSPRRRP",
+  ".SSqSSSqSSPRRRP",
+  "....SSSqSSPRRPP",
+  ".......SSSSPPP.",
+  ".........qSPPP.",
+  "............PP.",
+];
 // One person, one pose. o: skin, hair (style), tone (hair colour), top,
-// bottom, skirt (else trousers), short (two px smaller), broad. p: legs
-// ("stand" | "apart" | "liftL" | "liftR" | "tuck"), up (1: the upper body a
-// pixel higher, the step's bounce), arms, hands (the drummer's: [left up,
-// right up]), shake (the shaker's height), inst ("drum" | "shaker" | "conch").
+// bottom, skirt (else trousers), short, broad, role. p: walk (0–7, a frame of
+// the walk), legs ("stand" | "liftA" | "liftB" | "tuck"), up (the upper body
+// a pixel higher), arms, hands (the drummer's: how high over the skin, near
+// and far), shake (0 up, 1 forward and down), hold (an umbrella in the hand).
 function figure(o, p = {}) {
-  const g = grid(BW, BH), [P, H, V] = pen(g), s = o.skin, t = o.top, h = o.tone || "H";
-  const dy = o.short ? 2 : 0, y = 2 + dy - (p.up || 0), l = o.broad ? 4 : 5, r = o.broad ? 11 : 10;
-  // legs: from the hips to the feet on the bottom row
-  const hip = y + 12, foot = BH - 1, legs = p.legs || "stand";
-  const leg = (x, x2, end) => { for (let k = hip; k <= end; k++) { const q = k > hip + 2 ? x2 : x; H(q, q + 1, k, o.skirt ? (k < hip + 4 ? o.bottom : s) : o.bottom); } H(x2, x2 + 1, end, "k"); };
-  if (legs === "apart") { leg(5, 4, foot); leg(9, 10, foot); }
-  else if (legs === "liftL") { leg(5, 5, foot - 2); leg(9, 9, foot); }
-  else if (legs === "liftR") { leg(5, 5, foot); leg(9, 9, foot - 2); }
-  else if (legs === "tuck") { leg(5, 3, foot - 3); leg(9, 11, foot - 3); }
-  else { leg(5, 5, foot); leg(9, 9, foot); }
-  if (o.skirt) for (let k = 0; k < 4; k++) H(k < 2 ? l : l - 1, k < 2 ? r : r + 1, hip + k, o.bottom);
-  // head: a plain face, two eyes
-  H(6, 9, y, s); H(5, 10, y + 1, s); H(5, 10, y + 2, s); H(5, 10, y + 3, s); H(6, 9, y + 4, s); H(7, 8, y + 5, s);
-  P(7, y + 2, "k"); P(9, y + 2, "k");
-  // torso and belt
-  for (let k = 6; k < 12; k++) H(l, r, y + k, t);
-  if (o.skirt) H(l, r, y + 11, "K");
-  // hair
-  if (o.hair === "crop") { H(6, 9, y - 1, h); H(5, 10, y, h); P(5, y + 1, h); }
-  if (o.hair === "round") { H(5, 10, y - 1, h); H(4, 11, y, h); H(4, 5, y + 1, h); P(10, y + 1, h); P(11, y + 1, h); P(4, y + 2, h); P(11, y + 2, h); }
-  if (o.hair === "twists") { H(6, 9, y - 1, h); H(4, 11, y, h); H(4, 5, y + 1, h); P(11, y + 1, h); for (let k = 2; k < 9; k++) { P(4, y + k, h); if (k < 8) P(11, y + k, k % 3 ? h : "."); } }
-  if (o.hair === "bun") { H(6, 7, y - 2, h); H(5, 8, y - 1, h); H(5, 10, y, h); P(5, y + 1, h); P(4, y, h); }
-  if (o.hair === "bob") { H(6, 9, y - 1, h); H(5, 10, y, h); for (let k = 1; k < 5; k++) { P(4, y + k, h); P(11, y + k, h); } P(5, y + 1, h); }
-  // arms (short sleeves) and what the hands hold
-  const arm = (x, from, to) => { V(x, Math.min(from, to), Math.max(from, to), s); P(x, from, t); P(x, from + Math.sign(to - from || 1), t); };
-  const L = l - 1, R = r + 1, sh = y + 6;
-  if (p.inst === "drum") {
-    const [lu, ru] = p.hands || [0, 0];
-    H(5, 10, y + 9, "C"); H(5, 10, y + 10, "C");
-    for (let k = 11; k < 15; k++) H(k > 13 ? 6 : 5, k > 13 ? 9 : 10, y + k, "B");
-    [[5, 11], [6, 12], [7, 13], [8, 12], [9, 11], [10, 12]].forEach(([x, k]) => P(x, y + k, "A"));
-    // a hand on the drum's skin, or lifted clear of it for the next stroke
-    const hand = (x, ax, out, up) => {
-      if (!up) { V(ax, sh, y + 8, t); P(ax, y + 8, s); H(x, x + 1, y + 9, s); return; }
-      V(ax, sh, sh + 1, t); P(out, sh, s); H(out, out + 1, y + 4, s); H(out, out + 1, y + 5, s);
-    };
-    hand(5, L, L - 2, lu); hand(9, R, R + 1, ru);
-  } else if (p.inst === "shaker") {
-    const k = p.shake ? 2 : 0, top = y + k;
-    arm(L, sh, y + 10);
-    V(R, y + 4 + k, sh + 1, s); P(R, sh, t); P(R, sh + 1, t); P(R + 1, y + 4 + k, s);
-    for (let j = 0; j < 4; j++) H(12, 13, top + j, j === 1 || j === 2 ? "A" : "B");
-  } else if (p.inst === "conch") {
-    // held to the mouth, the narrow end at the lips, the open lip forward
-    H(13, 14, y + 2, "R"); H(11, 13, y + 3, "Q"); P(14, y + 3, "P"); H(10, 12, y + 4, "Q"); P(13, y + 4, "R"); H(14, 15, y + 4, "P");
-    H(11, 13, y + 5, "Q"); H(14, 15, y + 5, "P"); H(12, 13, y + 6, "R"); P(14, y + 6, "P");
-    V(L, sh, y + 8, t); H(5, 10, y + 8, s); H(10, 11, y + 5, s); // the far hand under the shell
-    P(R, sh, t); P(R, sh + 1, t); H(R, R + 1, y + 7, s);
+  const g = grid(WIDE[o.role], BH), [P, H] = pen(g), s = o.skin, t = o.top, h = o.tone || "H", walk = p.walk;
+  const y = 2 + (o.short ? 2 : 0) - (p.up || 0), x1 = BX + (o.broad ? 7 : 6), hx = BX + (o.broad ? 1 : 0), hip = y + 14, mid = BX + 3;
+  const dark = String(Math.max(1, +s - 1));
+  // a limb: from (ax, ay) by a joint to (bx, by), w px wide, colour by how far along
+  const limb = (pts, w, col) => {
+    let n = 0;
+    const len = pts.slice(1).reduce((q, b, i) => q + Math.max(Math.abs(b[0] - pts[i][0]), Math.abs(b[1] - pts[i][1])), 0) || 1;
+    pts.slice(1).forEach(([bx, by], i) => {
+      const [ax, ay] = pts[i], k = Math.max(Math.abs(bx - ax), Math.abs(by - ay)) || 1;
+      for (let j = 0; j <= k; j++) { const cx = Math.round(ax + ((bx - ax) * j) / k); H(cx, cx + w - 1, Math.round(ay + ((by - ay) * j) / k), col((n + j) / len)); }
+      n += k;
+    });
+  };
+  // legs, the far one a shade darker: hip, knee, foot
+  const leg = (dx, lift, far) => {
+    const foot = BH - 1 - lift, cloth = far ? FAR[o.bottom] : o.bottom, skin = far ? dark : s, fx = mid + dx;
+    limb([[mid - 1, hip], [Math.round(mid - 1 + dx / 2 + (lift > 1 ? 2 : 0)), Math.round((hip + foot) / 2)], [fx - 1, foot - 1]], o.skirt ? 2 : 3, (k) => (o.skirt && k > 0.2 ? skin : cloth));
+    H(fx - 1, fx + 2, foot, "k");
+  };
+  const legs = walk != null ? [[FOOT[(walk + 4) % 8], LIFT[(walk + 4) % 8]], [FOOT[walk], LIFT[walk]]]
+    : p.legs === "liftA" ? [[2, 0], [-1, 2]] : p.legs === "liftB" ? [[3, 2], [-2, 0]] : p.legs === "tuck" ? [[4, 4], [-4, 3]] : [[2, 0], [-2, 0]];
+  leg(...legs[0], true);
+  leg(...legs[1], false);
+  if (o.skirt) for (let k = 0; k < 5; k++) H(BX - (k > 2 ? 1 : 0), x1 + (k > 1 ? 1 : 0), hip - 1 + k, o.bottom);
+  // the far arm goes behind the body and what is held
+  const arm = (to, far) => {
+    const from = far ? [x1 - 1, y + 8] : [BX + 2, y + 8];
+    const el = [Math.round((from[0] + to[0]) / 2) + (to[0] < from[0] ? -1 : 0), Math.round((from[1] + to[1]) / 2) + 1];
+    if (!far && !p.hold && walk == null && (o.role === "look" || o.role === "walker")) limb([[from[0] + 2, from[1]], [to[0] + 2, to[1] - 2]], 1, () => FAR[t]); // its shade on the shirt
+    limb([from, el, to], 2, (k) => (k < 0.4 ? (far ? FAR[t] : t) : far ? dark : s));
+    H(to[0], to[0] + 1, to[1], far ? dark : s);
+  };
+  // a free arm on the far side swings behind the body
+  const sw = walk != null ? Math.round(FOOT[walk] * 0.6) : 0;
+  if (o.role === "shaker" || (o.role === "walker" && walk != null)) arm([mid + sw + 1, y + 13 - (sw > 1 ? 2 : 0)], true);
+  // torso
+  for (let k = 7; k < 14; k++) H(BX + (k === 7 ? 1 : 0), x1, y + k, t);
+  if (o.skirt) H(BX, x1, y + 13, "K");
+  // head: neck, the lit side of the face forward, two eyes, a mouth
+  H(hx + 2, hx + 4, y + 6, dark);
+  H(hx + 1, hx + 5, y, s);
+  for (let k = 1; k < 5; k++) H(hx, hx + 6, y + k, s);
+  H(hx + 1, hx + 6, y + 5, s);
+  for (let k = 1; k < 6; k++) H(hx + 2, hx + 6, y + k, LIT[s]);
+  for (const ex of [3, 5]) { P(hx + ex, y + 2, "E"); P(hx + ex, y + 3, "E"); }
+  H(hx + 4, hx + 5, y + 5, s);
+  // hair: over the top and the back of the head
+  if (o.hair === "crop") { H(hx + 1, hx + 5, y - 1, h); H(hx, hx + 6, y, h); H(hx, hx + 1, y + 1, h); P(hx, y + 2, h); }
+  if (o.hair === "round") { H(hx + 1, hx + 5, y - 2, h); H(hx - 1, hx + 7, y - 1, h); H(hx - 2, hx + 7, y, h); H(hx - 2, hx + 1, y + 1, h); H(hx - 2, hx, y + 2, h); H(hx - 1, hx, y + 3, h); P(hx + 7, y + 1, h); }
+  if (o.hair === "twists") { H(hx + 1, hx + 5, y - 1, h); H(hx - 1, hx + 6, y, h); for (let k = 1; k < 10; k++) { P(hx - 1, y + k, h); if (k < 9) P(hx, y + k, h); if (k < 8 && k !== 3) P(hx + 1, y + k, h); } }
+  if (o.hair === "bun") { H(hx - 1, hx + 1, y - 2, h); H(hx - 2, hx + 4, y - 1, h); H(hx - 1, hx + 6, y, h); H(hx, hx + 1, y + 1, h); P(hx, y + 2, h); }
+  if (o.hair === "bob") { H(hx + 1, hx + 5, y - 1, h); H(hx - 1, hx + 6, y, h); for (let k = 1; k < 7; k++) H(hx - 1, hx + (k < 5 ? 1 : 0), y + k, h); }
+  // the arms and what the hands hold
+  if (o.role === "drum") {
+    const dx = BX + 6, top = y + 11, [near, far] = p.hands || [0, 0];
+    H(dx + 1, dx + 8, top, "C"); H(dx, dx + 9, top + 1, "C"); H(dx + 1, dx + 8, top + 2, "c"); P(dx, top + 2, "c"); P(dx + 9, top + 2, "c");
+    // the wooden body: cords from the skin's hoop, then plain staves
+    for (let k = 3; k < 9; k++) { const q = k > 6 ? 2 : 1; for (let x = dx + q; x <= dx + 9 - q; x++) P(x, top + k, k < 6 && (x - dx) % 2 ? "c" : (x - dx) % 4 === 2 ? "D" : "B"); }
+    arm([dx + 6, top - 1 - far], true);
+    arm([dx + 2, top - near], false);
+    H(dx + 6, dx + 8, top - far, dark); H(dx + 2, dx + 4, top + 1 - near, s); // the palms
+  } else if (o.role === "shaker") {
+    const [gx, gy] = p.shake ? [BX + 11, y + 6] : [BX + 10, y - 1], hand = p.shake ? [BX + 9, y + 11] : [BX + 9, y + 6];
+    limb([[hand[0] + 1, hand[1] - 1], [gx + 2, gy + 4]], 1, () => "m");
+    [[1, 3], [0, 4], [0, 4], [0, 4], [1, 3]].forEach(([a, b], k) => H(gx + a, gx + b, gy + k, "O"));
+    P(gx + 1, gy + 1, "c"); P(gx + 3, gy + 2, "m"); P(gx + 1, gy + 3, "m");
+    arm(hand, false);
+  } else if (o.role === "conch") {
+    arm([hx + 13, y + 8], true);
+    CONCH.forEach((row, k) => [...row].forEach((ch, x) => { if (ch !== ".") P(hx + 8 + x, y + 1 + k, ch); }));
+    arm([hx + 10, y + 8], false);
   } else {
     const a = p.arms || "down";
-    if (a === "down") { arm(L, sh, y + 10); arm(R, sh, y + 10); }
-    else if (a === "swingA") { arm(L, sh, y + 8); P(L - 1, y + 8, s); arm(R, sh, y + 11); }
-    else if (a === "swingB") { arm(L, sh, y + 11); arm(R, sh, y + 8); P(R + 1, y + 8, s); }
-    else if (a === "up") { V(L, sh, sh + 1, t); V(R, sh, sh + 1, t); V(L - 1, y + 2, sh, s); V(R + 1, y + 2, sh, s); P(L - 1, y + 1, s); P(R + 1, y + 1, s); }
-    else if (a === "clap") { V(L, sh, y + 8, t); V(R, sh, y + 8, t); H(L, 6, y + 9, s); H(9, R, y + 9, s); }
-    else if (a === "clapped") { V(L, sh, y + 8, t); V(R, sh, y + 8, t); H(5, 10, y + 8, s); H(7, 8, y + 7, s); }
-    else if (a === "wave") { arm(L, sh, y + 10); arm(R, sh, y + 1); P(R + 1, y + 1, s); P(R + 1, y, s); }
-    else if (a === "waved") { arm(L, sh, y + 10); arm(R, sh, y + 2); P(R + 1, y + 3, s); P(R + 2, y + 2, s); P(R + 2, y + 1, s); }
+    const free = () => {
+      if (a === "wave") { arm([x1 + 3, y + 2], true); H(x1 + 3, x1 + 4, y, dark); H(x1 + 3, x1 + 5, y + 1, dark); }
+      else if (a === "waved") { arm([x1 + 4, y + 3], true); H(x1 + 5, x1 + 6, y + 1, dark); H(x1 + 4, x1 + 6, y + 2, dark); }
+    };
+    if (p.hold) { free(); arm([x1 + 1, y + 8], false); }
+    else if (a === "clap") { arm([x1 + 3, y + 6], true); H(x1 + 3, x1 + 5, y + 5, dark); arm([x1 + 2, y + 12], false); H(x1 + 2, x1 + 4, y + 11, s); }
+    else if (a === "clapped") { arm([x1 + 3, y + 8], true); arm([x1 + 2, y + 9], false); for (let k = 6; k < 10; k++) { P(x1 + 3, y + k, s); P(x1 + 4, y + k, dark); } }
+    else { free(); arm([walk != null ? mid - 1 - sw : BX + 2, y + 13 - (sw < -1 ? 2 : 0)], false); }
   }
   return out(g);
 }
-// Frames: 0–3 walk (in step: apart, lift, apart, lift, the lifting frames a
-// pixel higher), 4 jump, 5 slip, 6 stand, 7 and 8 the beat on the spot.
-const WALK = 0, JUMP = 4, SLIP = 5, STAND = 6, BEAT_A = 7, BEAT_B = 8;
-const STEPS = [{ legs: "apart" }, { legs: "liftL", up: 1 }, { legs: "apart" }, { legs: "liftR", up: 1 }];
-function sheet(who, role) {
-  const f = (p) => figure(who, p);
-  if (role === "drum") {
-    const h = (i) => ({ inst: "drum", hands: i % 2 ? [0, 1] : [1, 0] });
-    return [...STEPS.map((s, i) => f({ ...s, ...h(i) })), f({ legs: "tuck", inst: "drum" }), f({ legs: "apart", inst: "drum", hands: [1, 1] }), f({ inst: "drum" }), f(h(0)), f(h(1))];
+// Frames: 0–7 the walk, 8 jump, 9 stand, 10 and 11 the beat on the spot. An
+// onlooker: 0 and 1 a wave, 2 and 3 steps on the spot, 9 stands, 10 and 11
+// claps (with an umbrella: steps again, the hand stays on the shaft).
+const WALK = 8, JUMP = 8, STAND = 9, BEAT_A = 10, BEAT_B = 11, STEP_A = 2, STEP_B = 3;
+function sheet(who, hold = false) {
+  const f = (p) => figure(who, { ...p, hold }), role = who.role;
+  if (role === "look") {
+    const step = [f({ legs: "liftA", up: 1 }), f({ legs: "liftB", up: 1 })], still = f({});
+    return [f({ arms: "wave" }), f({ arms: "waved" }), ...step, still, still, still, still, still, still, ...(hold ? step : [f({ arms: "clapped" }), f({ arms: "clap" })])];
   }
-  if (role === "shaker" || role === "conch") {
-    const i = (k) => ({ inst: role, shake: k % 2 });
-    return [...STEPS.map((s, k) => f({ ...s, ...i(k) })), f({ legs: "tuck", ...i(0) }), f({ legs: "apart", ...i(1) }), f(i(0)), f(i(0)), f(i(1))];
-  }
-  if (role === "walker") {
-    const a = ["swingA", "down", "swingB", "down"];
-    return [...STEPS.map((s, k) => f({ ...s, arms: a[k] })), f({ legs: "tuck", arms: "swingA" }), f({ legs: "apart", arms: "up" }), f({}), f({ arms: "up" }), f({ arms: "clapped" })];
-  }
-  // an onlooker: stands, claps (7, 8), waves (0, 1)
-  return [f({ arms: "wave" }), f({ arms: "waved" }), f({}), f({}), f({}), f({}), f({}), f({ arms: "clap" }), f({ arms: "clapped" })];
+  const at = (k) => (role === "drum" ? { hands: [STROKE[k], STROKE[(k + 4) % 8]] } : role === "shaker" ? { shake: k % 4 < 2 ? 1 : 0 } : {});
+  const walk = Array.from({ length: 8 }, (_, k) => f({ walk: k, up: RISE[k % 4], ...at(k) }));
+  return [...walk, f({ legs: "tuck", ...at(0) }), f(role === "drum" ? { hands: [0, 0] } : at(2)), f(at(0)), f(at(4 + (role === "shaker" ? 2 : 0)))];
 }
+// Dark glasses: two lenses with the nose bare between them, a bar and an arm
+// to the ear, and a dull glint, so that they read as glasses on every skin.
+const glasses = (frames) => frames.map((f) => {
+  const g = grid(f[0].length + 2, f.length + 2), y = f.findIndex((r) => r.includes("E")) + 1, x = f[y].indexOf("E") + 1;
+  hl(g, x - 3, x + 3, y, "E");
+  for (const l of [x - 1, x + 2]) { hl(g, l, l + 1, y + 1, "E"); px(g, l, y, "V"); }
+  return out(g);
+});
+// Snow on the hair in flecks, not a white band (bare heads stay bare heads).
+const flakes = (frames) => frames.map((f) => f.map((r) => [...r].map((c, x) => ("1101010"[x % 7] === "1" ? c : ".")).join("")));
 // The group and the people by the way: everyday clothes, the group in red
 // and black, bare heads, varied skin, hair and build.
 const PEOPLE = {
@@ -132,19 +185,21 @@ const PEOPLE = {
   lookB: { role: "look", skin: "4", hair: "crop", tone: "M", top: "u", bottom: "a", broad: true },
   lookC: { role: "look", skin: "1", hair: "bun", tone: "G", top: "w", bottom: "e", skirt: true, short: true, broad: true },
 };
-// The street lamp at dusk, 7 × 24: an iron post, a lit lantern.
-const LAMP = [[".KKKKK.", "KKKKKKK", ".KFFFK.", ".KFFFK.", ".KFFFK.", "..KKK..", ...Array(16).fill("...K..."), "..KKK..", ".KKKKK."]];
-// The conch's call: two arcs of sound, 6 × 9.
-const CALL = [["..z...", "...z..", "z...z.", ".z..z.", ".z..z.", ".z..z.", "z...z.", "...z..", "..z..."]];
+// The street lamp at dusk, 7 × 28: an iron post, a lit lantern.
+const LAMP = [[".KKKKK.", "KKKKKKK", ".KFFFK.", ".KFFFK.", ".KFFFK.", "..KKK..", ...Array(20).fill("...K..."), "..KKK..", ".KKKKK."]];
+// The conch's call: three arcs of sound opening forward, 9 × 11.
+const CALL = [["......z..", ".......z.", "...z....z", "....z...z", "z...z...z", ".z..z...z", "z...z...z", "....z...z", "...z....z", ".......z.", "......z.."]];
+// The fingers round an umbrella's shaft, 4 × 2, by skin.
+const FIST = ["1", "2", "3", "4", "5"].map((c) => [c.repeat(4), c.repeat(4)]);
 
 const A = (frames, o = {}) => ({ frames, pal: MC_PAL, ...o });
-const FRAMES = {}, ART = { lamp: A(LAMP), call: A(CALL, { ring: false }) };
+const FRAMES = {}, ART = { lamp: A(LAMP), call: A(CALL, { ring: false }), fist: A(FIST, { ring: false }) };
 for (const [k, who] of Object.entries(PEOPLE)) {
-  const f = (FRAMES[k] = sheet(who, who.role));
+  const f = (FRAMES[k] = sheet(who));
   ART[k] = A(f);
-  ART[k + "Snow"] = A(snowTop(f, { rel: true }), { ring: false });
-  const plain = sheet({ ...who, skin: "s" }, who.role);
-  ART[k + "Shades"] = A(shadesOn(plain, shadesAt([])), { ring: false });
+  ART[k + "Snow"] = A(flakes(snowTop(f, { rel: true, maxRow: 2, skip: "OmSqPR" })), { ring: false });
+  ART[k + "Shades"] = A(glasses(f), { ring: false });
+  if (who.role === "walker" || who.role === "look") ART[k + "Hold"] = A(sheet(who, true));
 }
 const sprites = lazyArt(ART);
 
@@ -152,39 +207,63 @@ const sprites = lazyArt(ART);
 // The day plays in the afternoon and at dusk; a forced preview after dark
 // shows the dusk story, any other the afternoon's.
 const sceneOf = (ctx) => (ctx.phase === "dusk" || (ctx.phase === "night" && !ctx.rising) ? "passing" : "walk");
-const GROUP = ["drumA", "drumB", "drumC", "shaker", "conch", "walkerA", "walkerB", "walkerC"];
+// The passes take turns, front to back; the drums always lead. rest: the
+// first one after a gap; join: what the people by the way do (by day);
+// calls: how often the conch calls in a row.
+const TURNS = [
+  { group: ["drumA", "drumB", "drumC", "shaker", "conch", "walkerA", "walkerB", "walkerC"], join: "clap", calls: 1 },
+  { group: ["drumB", "drumA", "drumC", "conch", "shaker", "walkerC", "walkerA", "walkerB"], join: "step", calls: 2 },
+  { group: ["drumA", "drumC", "drumB", "conch", "walkerB", "walkerC", "walkerA", "shaker"], rest: "conch", join: "clap", calls: 2 },
+];
 const PHONE_GROUP = ["drumA", "drumB", "shaker", "conch", "walkerA"];
-const ACTORS = { drum: { name: "drummer" }, shaker: { name: "shaker" }, conch: { name: "conch" }, walker: { name: "walker" } };
+const SPEED = 108; // px/s
+// One walk cycle is two steps, eight frames of STRIDE px (two screen px
+// each): the feet go back exactly as fast as the body goes forward.
+const cycleOf = (speed) => (8 * STRIDE * 2 * 1000) / speed;
 // One sequence: { scene, group (front to back), last (the drum that stays
-// behind at dusk), lamp, speed (px/s), cycle (ms a walk cycle), wind }.
-function plan(ctx, phone = false) {
-  const scene = sceneOf(ctx), hurry = LOOKS.of(ctx).hurry ? LOOKS.HURRY : 1;
-  const all = phone ? PHONE_GROUP : GROUP, last = scene === "passing" ? "drumC" : null;
-  return { scene, group: all.filter((k) => k !== last), last, lamp: scene === "passing", speed: 82 * hurry, cycle: 520 / hurry, wind: windOf(ctx) };
+// behind at dusk), lamp, speed (px/s), cycle (ms a walk cycle), wind, join,
+// rest, calls }. turn: which pass of the window it is.
+function plan(ctx, phone = false, turn = 0) {
+  const scene = sceneOf(ctx), T = TURNS[turn % TURNS.length], speed = SPEED * (LOOKS.of(ctx).hurry ? LOOKS.HURRY : 1);
+  const last = scene === "passing" ? "drumC" : null;
+  return { scene, group: T.group.filter((k) => k !== last && (!phone || PHONE_GROUP.includes(k))), last, lamp: scene === "passing", speed, cycle: cycleOf(speed), wind: windOf(ctx), join: scene === "passing" ? "wave" : T.join, rest: T.rest || null, calls: T.calls };
 }
 
 // ---- the people
-const GAP = 32, ROOM = 60;
-const looks = (S, k) => ({ snow: S[k + "Snow"], shades: S[k + "Shades"] });
-function person(X, C, key, name) {
-  const { run, S, look, P } = X, role = PEOPLE[key].role;
-  const a = C.actor(S[key], name || ACTORS[role].name, {
-    cycle: P.cycle,
+const ROOM = 60;
+const ACTORS = { drum: { name: "drummer" }, shaker: { name: "shaker" }, conch: { name: "conch" }, walker: { name: "walker" } };
+// Where an umbrella goes on a figure held in its hand (the top left corner
+// of the picture, px in the figure's box), and the fingers over the shaft.
+function grip(key) {
+  const o = PEOPLE[key], x = BX + (o.broad ? 7 : 6), y = o.short ? 4 : 2;
+  return { umb: [2 * (x + 4) - 18, 2 * (y + 9) - 28], fist: [2 * (x + 2), 2 * (y + 9)] };
+}
+function person(X, C, key, name, speed = X.P.speed) {
+  const { run, S, look, P } = X, role = PEOPLE[key].role, wet = look.acc === "umbrella" && role === "walker";
+  const a = C.actor(S[wet ? key + "Hold" : key], name || ACTORS[role].name, {
+    speed, cycle: cycleOf(speed), n: WALK,
     dress: (el) => {
       // an umbrella only for free hands: none with a drum, shaker or conch
-      LOOKS.dress(run, el, look, { umbrella: role === "walker" ? [-11, -14] : null, strips: looks(S, key), glow: 64, mouth: [3, 13], sweat: false });
-      if (role === "conch") call(run, wearFrame(el, S.call, 28, -12, "call"), P.wind);
+      const at = grip(key), w = parseFloat(el.style.width);
+      LOOKS.dress(run, el, look, { umbrella: wet ? at.umb : null, strips: { snow: S[key + "Snow"], shades: S[key + "Shades"] }, glow: 72, mouth: role === "conch" ? null : [Math.round((BX + 8) * 2 - w / 2), PEOPLE[key].short ? 20 : 16], sweat: false });
+      if (wet) wearFrame(el, S.fist, ...at.fist, "fist", +PEOPLE[key].skin - 1);
+      if (role === "conch") call(run, wearFrame(el, S.call, w - 2, 6, "call"), P);
     },
   });
   return { key, role, a };
 }
-// The conch's call: the arcs show for a moment, again and again, blown
-// downwind when it is windy.
-function call(run, box, wind) {
-  const far = wind >= 2 ? 16 : 6, up = wind >= 2 ? -8 : -2;
-  run.fx(box, [{ opacity: 0, transform: "translate(0px, 0px)" }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.55 }, { opacity: 0, offset: 0.72, transform: `translate(${far}px, ${up}px)` }, { opacity: 0 }], { duration: 2100, iterations: Infinity });
+// The conch's call: the arcs leave the shell's open lip for a moment, once
+// or twice in eight beats of the drums, blown downwind when it is windy.
+function call(run, box, P) {
+  const far = P.wind >= 2 ? 22 : 8, up = P.wind >= 2 ? -10 : 0, kf = [];
+  for (let i = 0; i < P.calls; i++) {
+    const t = i * 0.3;
+    kf.push({ opacity: 0, transform: "translate(0px, 0px)", offset: t }, { opacity: 1, transform: "translate(0px, 0px)", offset: t + 0.04 }, { opacity: 1, offset: t + (P.calls > 1 ? 0.16 : 0.34) }, { opacity: 0, transform: `translate(${far}px, ${up}px)`, offset: t + (P.calls > 1 ? 0.24 : 0.46) });
+  }
+  run.fx(box, [...kf, { opacity: 0, transform: "translate(0px, 0px)", offset: 1 }], { duration: P.cycle * 4, iterations: Infinity });
 }
-// Everyone walking steps to one beat: every walk cycle is set to the same clock.
+// Everyone walking steps to one beat: every walk cycle is set to the same
+// clock, the page's; the people by the way read it too (beatOf).
 function inStep(X, C) {
   const { run } = X;
   const tick = () => {
@@ -194,58 +273,87 @@ function inStep(X, C) {
   };
   tick();
 }
+// The half of the walk cycle now: 0 as the first foot is down, 1 the other.
+const beatOf = (P) => Math.floor((document.timeline.currentTime || 0) / (P.cycle / 2)) % 2;
+// How far each one walks behind the leader, px: side by side without
+// touching, room before the shell's lip for its call, a gap before the rest.
+function spacing(S, P) {
+  let at = 0;
+  return P.group.map((k, i) => {
+    if (i) at += (S[k].w + S[P.group[i - 1]].w) / 2 + 2 + (PEOPLE[k].role === "conch" ? 26 : 0) + (k === P.rest ? 60 : 0);
+    return at;
+  });
+}
 
 // ---- the street: people by the way (and at dusk a lamp), standing on cards
 const LOOKERS = ["lookA", "lookB", "lookC"];
 const lookKey = (ctx) => { const l = LOOKS.of(ctx); return `${l.acc}|${l.glow}`; };
 const streetCards = (run) => byTop(DECOR.forPass(run.owner), (c) => c.room >= ROOM && c.width >= 110 && c.top < innerHeight * 0.92);
+const wetNow = (run) => LOOKS.of(run.ctx()).acc === "umbrella";
 // One decoration of onlookers, one a card. → it, or null without cards.
 function crowdOn(X, side) {
-  const { run, S, phone } = X, cards = blankFirst(streetCards(run), { w: 36, up: 44 }).slice(0, phone ? 2 : 3);
+  const { run, S, phone } = X, cards = blankFirst(streetCards(run), { w: 40, up: 56 }).slice(0, phone ? 2 : 3);
   if (!cards.length) return null;
   const list = cards.map((c, i) => ({ el: c.el, who: LOOKERS[i], frac: [0.72, 0.3, 0.6][i], frame: STAND, flip: side > 0 }));
   return cardSpots(run, "mc-crowd", list, {
-    h: 48, sprite: (box) => S[list.find((s) => s.el === box.card.el).who],
+    h: 58, sprite: (box) => { const { who } = list.find((s) => s.el === box.card.el); return S[wetNow(run) ? who + "Hold" : who]; },
     drawn: (box, s) => {
-      const look = LOOKS.of(run.ctx()), win = box.el.querySelector("[data-spot] > div"), f = s.frame;
+      const look = LOOKS.of(run.ctx()), win = box.el.querySelector("[data-spot] > div"), f = s.frame, p = PEOPLE[s.who];
       const add = (sp) => win.insertAdjacentHTML("beforeend", imgHtml(sp, 0, 0, { style: `transform:translateX(${-f * sp.w}px)` }));
       if (look.acc === "snow") add(S[s.who + "Snow"]);
       if (look.acc === "shades") add(S[s.who + "Shades"]);
-      if (look.acc === "umbrella") box.el.insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, s.x0 - box.x + (s.flip ? 7 : -9), s.y0 - box.y - 14, { attrs: "data-umb" }));
-      if (look.glow) box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(48, s.cx - box.x, s.y0 - box.y + 22, { opacity: 0.35 }));
+      if (look.acc === "umbrella") {
+        const g = grip(s.who), x = s.x0 - box.x, y = s.y0 - box.y;
+        box.el.insertAdjacentHTML("beforeend", imgHtml(sharedArt().umbrella, x, y + g.umb[1], { attrs: "data-umb" }) + frameHtml(S.fist, +p.skin - 1, x, y + g.fist[1], { attrs: "data-fist" }));
+        hands(box, s);
+      }
+      if (look.glow) box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(56, s.cx - box.x, s.y0 - box.y + 28, { opacity: 0.35 }));
       box.el.style.opacity = s.gone ? "0" : "";
     },
   });
 }
-// Frame f for one onlooker, its snow or glasses with it.
-function pose(d, s, f) {
-  const el = spotFrame(d, s, f);
-  if (el) el.querySelectorAll("img").forEach((i) => { i.style.transform = `translateX(${-f * parseFloat(el.style.width)}px)`; });
+// The umbrella and its fingers on the side the onlooker faces.
+function hands(box, s) {
+  const g = grip(s.who), x = s.x0 - box.x, w = (WIDE.look + 2) * 2;
+  for (const [q, at, wide] of [["[data-umb]", g.umb[0], 38], ["[data-fist]", g.fist[0], 8]]) {
+    const el = box.el.querySelector(q);
+    if (el) el.style.left = `${Math.round(x + (s.flip ? w - at - wide : at))}px`;
+  }
+}
+// Frame f for one onlooker, turned to the left or not (flip, when given),
+// its snow, glasses or umbrella with it.
+function pose(d, s, f, flip = s.flip) {
+  const el = spotFrame(d, s, f, flip);
+  if (!el) return;
+  el.querySelectorAll("img").forEach((i) => { i.style.transform = `translateX(${-f * parseFloat(el.style.width)}px)`; });
+  hands(d.boxes.get(s.el), s);
 }
 // The lamp shares the first onlooker's card when the band above it is empty,
 // else takes a card where it is, and slides along it to where it covers least.
 function lampOn(X, crowd) {
   const { run, S } = X, el = crowd && crowd.data.spots[0].el, all = streetCards(run);
-  const c = blankFirst([...all.filter((k) => k.el === el), ...all.filter((k) => k.el !== el)], { w: 14, up: 50 })[0];
+  const c = blankFirst([...all.filter((k) => k.el === el), ...all.filter((k) => k.el !== el)], { w: 14, up: 58 })[0];
   if (!c) return null;
   return cardSpots(run, "mc-lamp", [{ el: c.el, frac: 0.55, frame: 0 }], {
-    h: 52, sprite: () => S.lamp,
-    drawn: (box, s) => box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(56, s.cx - box.x, s.y0 - box.y + 9, { opacity: 0.6, attrs: "data-lamp-glow" })),
+    h: 60, sprite: () => S.lamp,
+    drawn: (box, s) => box.el.insertAdjacentHTML("afterbegin", steadyGlowHtml(64, s.cx - box.x, s.y0 - box.y + 9, { opacity: 0.8, attrs: "data-lamp-glow" })),
   });
 }
-// As the group comes by, each onlooker claps in time (at dusk: waves, then
-// goes home and fades).
-function byTheWay(X, C, lead, crowd) {
-  const { run, P } = X, dusk = P.scene === "passing", half = P.cycle / 2;
+// As the group comes by, each onlooker claps or steps on the spot, on the
+// drums' beat, until the last of the group is past, then looks after it (at
+// dusk: waves, goes home and fades). No clapping with an umbrella in hand.
+function byTheWay(X, C, lead, crowd, length) {
+  const { run, P } = X, dusk = P.scene === "passing", F = dusk ? [0, 1] : P.join === "step" ? [STEP_A, STEP_B] : [BEAT_A, BEAT_B];
   if (!crowd) return;
-  const greet = async (s) => {
-    const [a, b] = dusk ? [0, 1] : [BEAT_A, BEAT_B];
-    for (let i = 0; i < (dusk ? 10 : 18); i++) {
-      pose(crowd, s, i % 2 ? b : a);
-      if (!(await run.sleep(dusk ? half * 1.4 : half))) return;
+  const greet = async (s, d) => {
+    const until = performance.now() + ((length + 160) / P.speed) * 1000;
+    while (performance.now() < until) {
+      pose(crowd, s, F[beatOf(P)], d > 0);
+      const half = P.cycle / 2;
+      if (!(await run.sleep(half - ((document.timeline.currentTime || 0) % half) + 8))) return;
       if (C.halted || crowd.dead) break;
     }
-    pose(crowd, s, STAND);
+    pose(crowd, s, STAND, C.halted ? s.flip : d < 0);
     if (dusk && !C.halted && (await run.sleep(1600)) && !C.halted) goHome(X, crowd, s);
   };
   (async () => {
@@ -254,9 +362,9 @@ function byTheWay(X, C, lead, crowd) {
       if (at) for (const s of crowd.data.spots) {
         if (s.greeted || s.cx == null || Math.abs(at.x - s.cx) > 110 || Math.abs(at.y - s.top) > 12) continue;
         s.greeted = true;
-        greet(s);
+        greet(s, at.d);
       }
-      if (!(await run.sleep(200))) return;
+      if (!(await run.sleep(100))) return;
     }
   })();
 }
@@ -273,18 +381,15 @@ function goHome(X, crowd, s) {
 async function lastDrum(X, C, legs) {
   const { run, P, side } = X;
   if (!(await C.wait(5200))) return false;
-  const m = person(X, C, P.last, "lastdrum"), a = m.a;
+  const speed = P.speed * 0.8, m = person(X, C, P.last, "lastdrum", speed), a = m.a;
   if (legs) {
     const k = Math.min(1, legs.length - 1), Lg = legs[k];
-    X.walking.add(m);
-    const ok = await walkRoute(C, legs, m, k, (Lg.x0 + Lg.x1) / 2, { speed: P.speed * 0.8 });
-    X.walking.delete(m);
-    if (!ok) return false;
+    if (!(await walkRoute(C, legs, m, k, (Lg.x0 + Lg.x1) / 2, { speed }))) return false;
   } else {
     const Lg = edgeLeg(side);
     C.place(a, Lg.x0, Lg.y, side);
     a.el.style.opacity = "";
-    if (!(await C.walk(a, Lg, innerWidth / 2, P.speed))) return false;
+    if (!(await C.walk(a, Lg, innerWidth / 2, speed))) return false;
   }
   const fade = C.move(a.el.sq, [{ opacity: 1 }, { opacity: 0 }], 4200, "linear");
   for (const ms of [P.cycle, P.cycle * 1.6, P.cycle * 2.6]) { // the beat slows
@@ -297,16 +402,17 @@ async function lastDrum(X, C, legs) {
 
 // ---- one pass of the group, over the cards (or along the bottom edge)
 async function groupWalk(X, crowd) {
-  const { run, P, side, look, phone } = X;
+  const { run, S, P, side } = X;
   const want = new Set(crowd ? crowd.data.spots.map((s) => s.el) : []);
-  const legs = routeVia(run, { side, room: ROOM, max: 4, want });
-  return castPass(run, { side, legs, speed: P.speed, cycle: P.cycle }, async (C) => {
+  const legs = routeVia(run, { side, room: ROOM, max: 4, want }), behind = spacing(S, P);
+  // the people by the way turn to where the group comes from
+  if (crowd) for (const s of crowd.data.spots) { const k = legOnCard(legs, s.el); pose(crowd, s, STAND, (k < 0 ? side : legDir(legs[k])) > 0); }
+  return castPass(run, { side, legs, speed: P.speed, cycle: P.cycle, jump: JUMP }, async (C) => {
     const M = P.group.map((k) => person(X, C, k));
     M.forEach((m) => X.walking.add(m));
     inStep(X, C);
-    byTheWay(X, C, M[0], crowd);
-    const slipLeg = look.slip && legs ? legs.findIndex((L) => Math.abs(L.x1 - L.x0) >= 70) : -1;
-    const band = groupPass(C, legs, M, { side, gap: phone ? 28 : GAP, stand: STAND, slip: slipLeg >= 0 && { leg: slipLeg, frame: SLIP, who: (m) => m.role === "walker" } });
+    byTheWay(X, C, M[0], crowd, behind[behind.length - 1]);
+    const band = groupPass(C, legs, M, { side, lag: (i) => (behind[i] / P.speed) * 1000, stand: STAND, maxMs: 60000 });
     await Promise.all([band, P.last ? lastDrum(X, C, legs) : null]);
     if (P.scene === "passing" && !C.halted && crowd) for (const s of crowd.data.spots) goHome(X, crowd, s);
   });
@@ -315,13 +421,12 @@ async function groupWalk(X, crowd) {
 // ---- one sequence
 async function play(run, ctx) {
   const S = sprites(), W = run.mc || (run.mc = { step: 0 }), phone = innerWidth < 600;
-  const side = W.step++ % 2 ? -1 : 1, P = plan(ctx, phone);
+  const turn = W.step++, side = turn % 2 ? -1 : 1, P = plan(ctx, phone, turn);
   const X = { run, S, ctx, P, side, phone, look: LOOKS.of(ctx), walking: new Set() };
   if (!(await run.settle(1500))) return;
   // the lamp stands through the dusk sequences; by day there is none
-  if (!P.lamp && propLive(W.lamp)) await DECOR.retire(W.lamp);
-  const gone = propLive(W.crowd) && W.crowd.data.spots.some((s) => s.gone);
-  if (gone) await DECOR.retire(W.crowd);
+  if (propLive(W.lamp) && !P.lamp) await DECOR.retire(W.lamp);
+  if (propLive(W.crowd) && W.crowd.data.spots.some((s) => s.gone)) await DECOR.retire(W.crowd);
   if (!propLive(W.crowd)) W.crowd = crowdOn(X, side);
   else if (W.look !== lookKey(ctx)) DECOR.redraw(W.crowd);
   W.look = lookKey(ctx);
@@ -349,5 +454,5 @@ defineSeason({
     actor: { name: "a drummer", select: '[data-sf-actor="drummer"]' },
     decor: { name: "the people by the way", id: "mc-crowd", min: 1 },
   },
-  internals: { ART, MC_PAL, PEOPLE, FRAMES, GROUP, PHONE_GROUP, WALK, JUMP, SLIP, STAND, BEAT_A, BEAT_B, figure, sheet, sceneOf, plan, sprites },
+  internals: { ART, MC_PAL, PEOPLE, FRAMES, TURNS, PHONE_GROUP, STRIDE, FOOT, LIFT, STROKE, STEP_A, STEP_B, WALK, JUMP, STAND, BEAT_A, BEAT_B, figure, sheet, sceneOf, plan, grip, sprites },
 });

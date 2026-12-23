@@ -10,7 +10,7 @@ const S = T.season(ID);
 const I = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const ctx = (extra = {}) => ({ part: "day", dayIndex: 0, family: "clear", condition: "sunny", band: "mild", phase: "afternoon", rising: false, wet: 0, ...extra });
-const HAIR = "HMG", SKIN = "12345";
+const HAIR = "HMG", SKIN = "1234567890";
 const PERSONS = Object.keys(I.PEOPLE);
 const role = (r) => PERSONS.filter((k) => I.PEOPLE[k].role === r);
 
@@ -46,16 +46,21 @@ describe("the story", () => {
     assert.equal(I.plan(ctx({ phase: "night", rising: false })).scene, "passing");
     for (const phase of ["dawn", "morning"]) assert.equal(I.plan(ctx({ phase, rising: true })).scene, "walk", `a forced preview in the ${phase} still plays`);
   });
-  test("drummers in front, then the shaker and the conch, the walkers behind; narrow screens keep all four parts", () => {
-    for (const phone of [false, true]) {
-      const g = I.plan(ctx(), phone).group.map((k) => I.PEOPLE[k].role);
-      const first = (r) => g.indexOf(r), lastOf = (r) => g.lastIndexOf(r);
-      assert.equal(g[0], "drum");
+  test("every pass: the drummers in front, then shaker, conch and walkers; narrow screens keep all four parts", () => {
+    for (const phone of [false, true]) for (const turn of [0, 1, 2]) {
+      const p = I.plan(ctx(), phone, turn), g = p.group.map((k) => I.PEOPLE[k].role);
       for (const r of ["drum", "shaker", "conch", "walker"]) assert.ok(g.includes(r), r);
-      assert.ok(lastOf("drum") < first("shaker") && lastOf("drum") < first("conch"), "the drums lead");
-      assert.ok(Math.max(first("shaker"), first("conch")) < first("walker"), "the walkers are behind");
+      assert.ok(g.lastIndexOf("drum") < g.findIndex((r) => r !== "drum"), `turn ${turn}: the drums lead`);
+      assert.equal(new Set(p.group).size, p.group.length, "nobody twice");
+      assert.equal(p.group.length, phone ? 5 : 8);
     }
-    assert.ok(I.plan(ctx(), true).group.length < I.plan(ctx()).group.length);
+  });
+  test("three passes in a row differ in their order, and the conch or the people by the way do something else", () => {
+    const turns = [0, 1, 2].map((t) => I.plan(ctx(), false, t));
+    assert.equal(new Set(turns.map((t) => t.group.join())).size, 3);
+    assert.equal(new Set(turns.map((t) => `${t.join}|${t.calls}`)).size, 3);
+    assert.deepEqual([...new Set(turns.map((t) => t.join))].sort(), ["clap", "step"]);
+    assert.deepEqual(I.plan(ctx(), false, 3), turns[0]);
   });
   test("at dusk one drum stays behind, and the lamp is lit; by day neither", () => {
     const day = I.plan(ctx()), dusk = I.plan(ctx({ phase: "dusk" }));
@@ -65,6 +70,7 @@ describe("the story", () => {
     assert.equal(I.PEOPLE[dusk.last].role, "drum");
     assert.ok(!dusk.group.includes(dusk.last));
     assert.equal(dusk.group.length, day.group.length - 1);
+    assert.equal(dusk.join, "wave");
   });
   test("a storm hurries the walk and the beat with it", () => {
     const calm = I.plan(ctx()), storm = I.plan(ctx({ family: "storm", condition: "lightning-rainy" }));
@@ -74,23 +80,49 @@ describe("the story", () => {
 });
 
 describe("the sprites", () => {
-  test("every person has nine frames of one size; every frame uses the palette", () => {
-    for (const k of PERSONS) {
-      const f = I.ART[k].frames;
-      assert.equal(f.length, 9, k);
-      for (const fr of f) { assert.equal(fr.length, 22, k); for (const r of fr) assert.equal(r.length, 16, k); }
+  const sheets = (k) => [k, `${k}Hold`].filter((n) => I.ART[n]).map((n) => I.ART[n].frames);
+  test("every person has twelve frames of one size; every frame uses the palette", () => {
+    for (const k of PERSONS) for (const f of sheets(k)) {
+      assert.equal(f.length, 12, k);
+      for (const fr of f) { assert.equal(fr.length, 27, k); for (const r of fr) assert.equal(r.length, f[0][0].length, k); }
     }
     for (const [k, d] of Object.entries(I.ART)) for (const f of d.frames) for (const r of f) for (const ch of r) assert.ok(ch === "." || ch in d.pal, `${k}: ${ch}`);
   });
-  test("bare heads: above the eyes there is only hair and skin (and what a hand holds up)", () => {
+  test("bare heads: above the eyes there is only hair and skin", () => {
     for (const k of PERSONS) {
-      const f = I.ART[k].frames[I.STAND], eyes = f.findIndex((r) => r.slice(5, 12).includes("k"));
+      const f = I.ART[k].frames[I.STAND], eyes = f.findIndex((r) => r.includes("E"));
       assert.ok(eyes > 0, k);
-      for (let y = 0; y < eyes; y++) for (const ch of f[y].slice(4, 12)) {
-        // the conch at the mouth reaches up beside the face
-        if (I.PEOPLE[k].role === "conch" && "RQP".includes(ch)) continue;
-        assert.ok(ch === "." || HAIR.includes(ch) || SKIN.includes(ch), `${k}: ${ch} on the head`);
+      for (let y = 0; y < eyes; y++) for (const ch of f[y].slice(2, 12)) assert.ok(ch === "." || HAIR.includes(ch) || SKIN.includes(ch), `${k}: ${ch} on the head`);
+    }
+  });
+  test("eyes: the same dark pixels in every face, at least 3 to 1 against the skin round them, and no whites", () => {
+    const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const shapes = PERSONS.map((k) => {
+      const f = I.ART[k].frames[I.STAND], y = f.findIndex((r) => r.includes("E")), rows = f.filter((r) => r.includes("E")), x = f[y].indexOf("E");
+      for (const row of rows) {
+        const ground = [row[x - 1], row[x + 1], row[x + 3]];
+        for (const ch of ground) {
+          assert.ok(SKIN.includes(ch), `${k}: ${ch} beside an eye`);
+          assert.ok((lum(I.MC_PAL[ch]) + 0.05) / (lum(I.MC_PAL.E) + 0.05) >= 3, `${k}: eyes on ${I.MC_PAL[ch]}`);
+        }
       }
+      return rows.map((r) => [...r].map((c, i) => (c === "E" ? i - x : "")).join("")).join("/");
+    });
+    assert.deepEqual([...new Set(shapes)], ["02/02"]);
+  });
+  test("dark glasses, not a mask: two lenses over the eyes, the face bare between and under them", () => {
+    for (const k of PERSONS) for (const [n, f] of I.ART[`${k}Shades`].frames.entries()) {
+      const rows = f.filter((r) => /[^.]/.test(r));
+      assert.equal(rows.length, 2, `${k}, frame ${n}`);
+      assert.match(rows[1], /^\.+EE\.EE\.+$/, `${k}, frame ${n}: the nose is bare`);
+      const eyes = I.ART[k].frames[n].find((r) => r.includes("E"));
+      [...eyes].forEach((c, x) => { if (c === "E") assert.equal(rows[1][x + 1], "E", `${k}, frame ${n}: a lens over each eye`); });
+    }
+  });
+  test("snow lies on the hair in flecks: no row of it is an unbroken band", () => {
+    for (const k of PERSONS) for (const f of I.ART[`${k}Snow`].frames) {
+      assert.ok(f.some((r) => r.includes("n")), k);
+      assert.ok(f.every((r) => !r.includes("nnn")), k);
     }
   });
   test("the group wears plain red and black; people by the way also other colours", () => {
@@ -101,27 +133,61 @@ describe("the sprites", () => {
     assert.ok(role("look").some((k) => !["r", "K"].includes(I.PEOPLE[k].top)));
   });
   test("varied people: at least four skin tones and four ways of wearing the hair in the group", () => {
-    const group = I.GROUP.map((k) => I.PEOPLE[k]);
+    const group = I.TURNS[0].group.map((k) => I.PEOPLE[k]);
     assert.ok(new Set(group.map((p) => p.skin)).size >= 4);
     assert.ok(new Set(group.map((p) => p.hair)).size >= 4);
   });
-  test("the drum is held before the body and the hands take turns on its skin as they walk", () => {
+  test("the drum: a pale skin over a wooden body, held in front, a hand down on the skin as each foot comes down", () => {
     for (const k of role("drum")) {
-      const p = I.PEOPLE[k], dy = p.short ? 2 : 0;
-      const onSkin = (frame, y) => { const row = I.ART[k].frames[frame][y]; return [row.slice(4, 8).includes(p.skin), row.slice(8, 12).includes(p.skin)]; };
-      const hands = [0, 1, 2, 3].map((f) => onSkin(f, 2 + dy - (f % 2) + 9));
-      assert.deepEqual(hands, [[false, true], [true, false], [false, true], [true, false]], k);
-      for (const f of [0, 1, 2, 3]) assert.ok(I.ART[k].frames[f].join("").includes("CCCC"), `${k}: the skin of the drum in frame ${f}`);
+      const at = (n) => {
+        const f = I.ART[k].frames[n], y = f.findIndex((r) => r.includes("CCCC") || r.includes("cccc")), wood = f.findIndex((r) => r.includes("B"));
+        assert.ok(y > 0 && wood > y, `${k}, frame ${n}: skin over wood`);
+        assert.ok(f[wood].indexOf("B") > f.find((r) => r.includes("E")).lastIndexOf("E"), `${k}, frame ${n}: in front of the body`);
+        // the wood is always three rows under the skin's top row
+        const head = f[wood - 3] + f[wood - 2], w = f[0].length;
+        return [[...head].some((c, i) => c === I.PEOPLE[k].skin && i % w >= 11 && i % w < 15), [...head].some((c, i) => SKIN.includes(c) && i % w >= 15)];
+      };
+      assert.deepEqual(at(0), [true, false], `${k}: the near hand on the first step`);
+      assert.deepEqual(at(4), [false, true], `${k}: the far hand on the next`);
+      assert.deepEqual([at(2), at(6)], [[false, false], [false, false]], `${k}: both clear of it between the steps`);
     }
   });
-  test("the walk bounces in step: the two passing frames stand a pixel higher", () => {
-    for (const k of I.GROUP) {
-      const top = (f) => I.ART[k].frames[f].findIndex((r) => r.slice(5, 11).replace(/\./g, "") !== "");
-      assert.equal(top(1), top(0) - 1, k);
-      assert.equal(top(3), top(2) - 1, k);
+  test("the shell: at the mouth, its pale body and pink lip clear of the blower", () => {
+    const f = I.ART.conch.frames[0], eyes = f.findIndex((r) => r.includes("E")), cols = (chars) => f.flatMap((r) => [...r].map((c, x) => (chars.includes(c) ? x : -1)).filter((x) => x >= 0));
+    const body = Math.max(...cols("rKJkE"));
+    assert.ok(Math.min(...cols("P")) > body + 3, "the lip is out in front");
+    assert.ok(cols("S").length > 40, "a big pale shell");
+    const tip = f.findIndex((r) => r.includes("SSSqSSS"));
+    assert.ok(tip > eyes && tip <= eyes + 4, "its narrow end at the height of the mouth");
+  });
+  test("the shaker swings: up, then forward and down, twice a walk cycle, never against the head", () => {
+    const top = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
+      const f = I.ART.shaker.frames[n], y = f.findIndex((r) => r.includes("OOO"));
+      assert.ok(f[y].indexOf("OOO") > f.find((r) => r.includes("E")).lastIndexOf("E") + 3, `frame ${n}`);
+      return y;
+    });
+    for (const n of [0, 4]) assert.ok(top[n] - top[n + 2] >= 6 && top[n + 1] - top[n + 3] >= 6, `rows ${top}`);
+  });
+  test("no foot slides: the one on the ground goes back as fast as the body goes forward, in calm and storm", () => {
+    for (const k of I.TURNS[0].group) {
+      const foot = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => { const r = I.ART[k].frames[n].at(-1); assert.equal(r.replace(/^\.+|\.+$/g, ""), "kkkk", `${k}, frame ${n}: one foot down`); return r.indexOf("k"); });
+      for (const n of [1, 2, 3, 5, 6, 7]) assert.equal(foot[n - 1] - foot[n], I.STRIDE, `${k}, frame ${n}`);
+    }
+    for (const c of [ctx(), ctx({ family: "storm", condition: "lightning-rainy" })]) {
+      const p = I.plan(c);
+      assert.ok(Math.abs((p.speed * p.cycle) / 8000 - 2 * I.STRIDE) < 0.01, "px a frame");
+      assert.ok(p.speed >= 100, "a quick walk");
     }
   });
-  test("no sprite for a mask, a devil, a king, a whip, a fire, a drink or a flag", () => {
+  test("with an umbrella: one hand forward on the shaft in every frame, and no clapping", () => {
+    for (const k of [...role("walker"), ...role("look")]) {
+      const f = I.ART[`${k}Hold`].frames, p = I.PEOPLE[k], [x, y] = I.grip(k).fist.map((v) => v / 2 - 1);
+      f.forEach((fr, n) => assert.ok([y - 1, y].some((q) => fr[q][x] === p.skin), `${k}, frame ${n}: a hand at the shaft`));
+      if (p.role === "look") for (const n of [I.BEAT_A, I.BEAT_B]) assert.ok([I.STEP_A, I.STEP_B].some((q) => f[q].join() === f[n].join()), `${k}: steps instead of a clap`);
+    }
+    for (const k of ["drumA", "shaker", "conch"]) assert.ok(!I.ART[`${k}Hold`], k);
+  });
+  test("no sprite is named for a mask, a devil, a king, a whip, a fire, a drink or a flag", () => {
     for (const k of Object.keys(I.ART)) assert.doesNotMatch(k, /mask|devil|king|vaval|whip|fire|torch|cup|glass|bottle|flag|hat/i, k);
   });
 });
