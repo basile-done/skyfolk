@@ -383,7 +383,7 @@ async function arrive(C, a, g, V) {
   await $(C.walk(a, g, step));
 }
 // Back off the doorstep the way it came, and down off the card (or off the screen).
-async function leave(C, a, g, V) {
+async function goOut(C, a, g, V) {
   const d = dirOf(V), from = startX(C.run, V, g);
   await $(C.walk(a, g, from));
   if (g) await $(routeStepOut({ C, L: g }, a, -d, 14));
@@ -421,7 +421,7 @@ function glowUp(C, V) {
   if (el) C.run.fx(el, [{ opacity: 0 }, { opacity: el.style.opacity }], { duration: TIMES.light });
 }
 // Marked only while it can be seen.
-const see = (run, D, mark, v) => { if (run.calm()) diaryMark(D, mark, v); };
+const markSeen = (run, D, mark, v) => { if (run.calm()) diaryMark(D, mark, v); };
 
 // ---- the scenes (each inside one castPass)
 const SCENES = {
@@ -438,7 +438,7 @@ const SCENES = {
       V.set({ held: "broom", hf: FR.broom });
       await hostWalk(C, V, 31);
       V.set({ held: null, broom: true, hf: FR.stand, hl: false });
-      see(C.run, D, "broom", true);
+      markSeen(C.run, D, "broom", true);
       await hostWalk(C, V, 38);
     }
   },
@@ -453,7 +453,7 @@ const SCENES = {
       V.set({ dust: left });
       await $(C.wait(TIMES.sweepStep / 2));
     }
-    see(C.run, D, "swept", true);
+    markSeen(C.run, D, "swept", true);
     await hostWalk(C, V, 31);
     V.set({ broom: true, held: null, hf: FR.stand, hl: false });
     await hostWalk(C, V, 38);
@@ -474,7 +474,7 @@ const SCENES = {
     V.set({ door: 0, hl: false, hf: FR.reach });
     await $(C.wait(TIMES.fill));
     V.set({ grate: "laid", hf: FR.stand });
-    see(C.run, D, "ashes", true);
+    markSeen(C.run, D, "ashes", true);
     await $(C.wait(TIMES.settle));
   },
   // 31 Dec dusk: the new fire is lit; hands warmed at a distance.
@@ -484,7 +484,7 @@ const SCENES = {
     await $(C.wait(TIMES.fill));
     V.set({ grate: "lit", hf: FR.stand });
     glowUp(C, V);
-    see(C.run, D, "lit", true);
+    markSeen(C.run, D, "lit", true);
     await $(C.wait(TIMES.light));
     V.set({ hf: FR.rub });
     await $(C.wait(TIMES.settle));
@@ -580,7 +580,7 @@ const SCENES = {
     await $(C.walk(a, g, V.x(6), 45));
     LOOKS.inside(a.el, false);
     V.set({ door: 0 });
-    await leave(C, a, g, V);
+    await goOut(C, a, g, V);
   },
   // 1 Jan dusk and evening: the pie comes to the table; the guest nods.
   async pie(C, V, g, ctx, D) {
@@ -592,7 +592,7 @@ const SCENES = {
       V.set({ held: null, hf: FR.reach });
       await toss(C, V, S.pie, [65, 20], [62, 25]);
       V.set({ pie: true, hf: FR.stand });
-      see(C.run, D, "pie", true);
+      markSeen(C.run, D, "pie", true);
     }
     for (let k = 0; k < 3; k++) {
       await $(C.wait(1600));
@@ -614,7 +614,7 @@ const SCENES = {
       V.set({ hf: FR.wave });
       await $(C.wait(TIMES.wave));
       V.set({ hf: FR.stand });
-      await leave(C, a, g, V);
+      await goOut(C, a, g, V);
     } else if (c === 4) {
       V.set({ hl: false, hf: FR.reach });
       await toss(C, V, S.coal, [78, 20], [87, 27], 12);
