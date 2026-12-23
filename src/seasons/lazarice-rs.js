@@ -20,7 +20,7 @@
 //   dawn         dress   on the porch she ties the red at her daughter's
 //                        waist and puts the headscarf on; friends come to the
 //                        gate and they go out together
-//   morning      round   in at the gate, the lady of the house comes out, the
+//   morning      round   in at the gate as the lady of the house comes out, the
 //                        song, the two small girls pass three times between
 //                        the older two, eggs, sweets and coins, out again
 //   afternoon    onward  the same without the passing, the basket fuller
@@ -608,8 +608,10 @@ const roundScene = async (X, M) => {
   const by = Object.fromEntries(M.map((m) => [m.who, m])), spots = { ...SPOTS[P.spots] };
   basketOn(X, by.b, P.basket[0]);
   if (P.pass) by.b.basket.style.left = "-10px"; // on her far side until the small ones have passed
-  if (!(await comeIn(X, girls, spots))) return false;
-  if (!(await comeOut(X, host, spots.host))) return false;
+  if (P.pass) { // the small ones will stand before the door: she is out before they get there
+    const both = await Promise.all([comeIn(X, girls, spots), C.wait(500).then((ok) => ok && comeOut(X, host, spots.host))]);
+    if (!both.every(Boolean)) return false;
+  } else if (!(await comeIn(X, girls, spots)) || !(await comeOut(X, host, spots.host))) return false;
   C.pose(host.a, FR.sing, host.a.d); // listening, a hand to her heart
   if (!(await sing(X, girls, P.song))) return false;
   if (P.pass && !(await passing(X, by, spots))) return false;

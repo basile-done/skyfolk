@@ -21,12 +21,13 @@ const T_OUT = 120000;
 // What one sequence shows, sampled until the stage is empty again after
 // someone was seen: who, gifts in the air (hosted: a grown woman there every
 // time), gap: the least space between two figures' middles over the whole
-// scene, coming and going too ({ px, who }), the basket's frames, notes, the bowl, the dress, gate and door (the yard's
+// scene, coming and going too ({ px, who }), beside: the least one to the
+// lady of the house, the basket's frames, notes, the bowl, the dress, gate and door (the yard's
 // frame), the side of the older two the small girls are on, who shook her
 // scarf, and the daughter's sheets.
 const watch = (p, ms = 60000) => p.evaluate(async (ms) => {
   const S = sfTest.season("lazarice-rs").internals.sprites();
-  const out = { who: new Set(), gifts: 0, basket: [], notes: false, bowl: [], dress: [], frames: new Set(), sashed: new Set(), sides: [], shook: new Set(), hosted: true, gap: { px: Infinity }, bottom: true };
+  const out = { who: new Set(), gifts: 0, basket: [], notes: false, bowl: [], dress: [], frames: new Set(), sashed: new Set(), sides: [], shook: new Set(), hosted: true, gap: { px: Infinity }, beside: Infinity, bottom: true };
   const t0 = performance.now(), gifts = new Set();
   const push = (a, v) => { if (v != null && a[a.length - 1] !== v) a.push(v); };
   let seen = false, empty = 0;
@@ -53,6 +54,7 @@ const watch = (p, ms = 60000) => p.evaluate(async (ms) => {
     const row = Object.entries(at).sort((x, y) => x[1] - y[1]);
     for (let i = 1; i < row.length; i++) {
       const px = row[i][1] - row[i - 1][1];
+      if (row[i][0] === "host" || row[i - 1][0] === "host") out.beside = Math.min(out.beside, px);
       if (px < out.gap.px) out.gap = { px, who: `${row[i - 1][0]}, ${row[i][0]}` };
     }
     if (["a", "b", "s1", "s2"].every((k) => k in at)) {
@@ -90,6 +92,7 @@ describe("lazarice-rs", () => {
     assert.ok(o.notes, "singing");
     assert.equal(o.gifts, 3, "eggs, sweets, coins");
     assert.ok(o.hosted, "from the lady of the house");
+    assert.ok(o.beside >= 17, `the lady of the house comes out beside the girls, not through them: ${o.beside} px`);
     assert.deepEqual(o.basket, [0, 1, 2, 3]);
     assert.deepEqual(o.sides, ["house", "gate", "house", "gate"], "the small two pass three times between the older two");
     assert.deepEqual(o.shook, [], "nothing to shake out of a dry scarf");
