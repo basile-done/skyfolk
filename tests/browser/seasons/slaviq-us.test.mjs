@@ -92,6 +92,18 @@ describe("Slaviq", () => {
     assert.deepEqual(await p.evaluate(() => ["woman", "kid", "man"].map((n) => __shownLook(n, "umbrella"))), [0, 0, 0]);
   }, { mode: "window", cfg: cfg({ condition: "rainy", phase: "afternoon" }), timeout: 100000 });
 
+  h.test("wind: the tinsel tails stream out of doors and hang in the room", async (p) => {
+    await install(p);
+    // the bearer's tails frame, or null; out: true out of doors, false in the room
+    await p.evaluate(() => { window.__tails = (out) => { const b = __seen("bearer")[0]; return b && b.hasAttribute("data-sf-indoor") !== out ? __frame(b.querySelector('[data-look="tails"] img')) : null; }; });
+    await until(p, () => __tails(true) != null, null, 20000);
+    assert.equal(await p.evaluate(() => __tails(true)), 2, "streaming beside the porch");
+    await until(p, () => __inRoom(), null, 40000);
+    assert.equal(await p.evaluate(() => __tails(false)), 0, "hanging in the room");
+    await until(p, () => __tails(true) != null, null, 30000);
+    assert.equal(await p.evaluate(() => __tails(true)), 2, "streaming again once it leaves");
+  }, { mode: "window", cfg: cfg({ condition: "windy", phase: "afternoon" }), timeout: 120000 });
+
   h.test("a phone: the visit on the cards, apart from each other", async (p) => {
     await install(p);
     await until(p, () => __seen("bearer").length && __seen("host").length, null, 30000);

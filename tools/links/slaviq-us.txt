@@ -9,6 +9,4 @@
 9 Jan, afternoon: a storm, a hurried walk | slaviq-us:day:2,lightning-rainy,afternoon,mild,11
 7 Jan, evening: fog | slaviq-us:day:0,fog,night,rising:0,cold,1
 7 Jan, afternoon: a hot day | slaviq-us:day:0,sunny,afternoon,hot,33
-7 Jan, one usable card (mock tiles=2 cols=1 gap=90, the second tile narrowed; the browser test "one usable card" plays it): porch and room apart on it, everyone in the room indoors | slaviq-us:day:0,snowy,afternoon,freezing,-12
-8 Jan, one usable card (as above): she sweeps in the room, no snow on her | slaviq-us:day:1,snowy,morning,freezing,-9
-7 Jan, no cards (mock tiles=0; the browser test "no cards" plays it): porch, table and the visit on the bottom edge, outdoor looks | slaviq-us:day:0,snowy,afternoon,freezing,-12
+8 Jan, morning in snow: snow on her as she sweeps beside the porch, none once she is at the table | slaviq-us:day:1,snowy,morning,freezing,-9

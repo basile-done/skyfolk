@@ -51,16 +51,18 @@ describe("the star", () => {
     }
     assert.notDeepEqual(I.STAR[0], I.STAR[1]);
   });
-  test("eight points reach out past the body: four long, four short, gaps between", () => {
-    const f = I.STAR[0];
-    const px = (deg, r) => { const a = (deg * Math.PI) / 180; return f[Math.round(mid + r * Math.sin(a))][Math.round(mid + r * Math.cos(a))]; };
-    for (let i = 0; i < 8; i++) {
-      const deg = i * 45;
-      assert.notEqual(px(deg, 7), ".", `point ${i} reaches past the body`);
-      assert.equal(px(deg + 22.5, 7), ".", `a gap after point ${i}`);
-      if (i % 2) assert.equal(px(deg, 8.6), ".", `point ${i} is a short one`);
-      else assert.notEqual(px(deg, 8.6), ".", `point ${i} is a long one`);
-    }
+  test("eight points reach out past the body in every frame: four long, four short, gaps between", () => {
+    I.STAR.forEach((f, k) => {
+      const turn = (k * 180) / I.STAR_FRAMES;
+      const px = (deg, r) => { const a = ((deg + turn) * Math.PI) / 180; return f[Math.round(mid + r * Math.sin(a))][Math.round(mid + r * Math.cos(a))]; };
+      for (let i = 0; i < 8; i++) {
+        const deg = i * 45;
+        assert.notEqual(px(deg, 7), ".", `frame ${k}: point ${i} reaches past the body`);
+        assert.equal(px(deg + 22.5, 7), ".", `frame ${k}: a gap after point ${i}`);
+        if (i % 2) assert.equal(px(deg, 8.6), ".", `frame ${k}: point ${i} is a short one`);
+        else assert.notEqual(px(deg, 8.6), ".", `frame ${k}: point ${i} is a long one`);
+      }
+    });
   });
 });
 

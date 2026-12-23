@@ -15,8 +15,8 @@
 // The table is at the far end of the room from where the line comes in.
 // Weather: umbrellas outdoors in rain and storm (the bearer's hands are
 // full), snow on heads and roof, breath in the freezing band, a hurried
-// walk in a storm, the tinsel tails follow the wind. In the room nobody
-// wears anything for the weather.
+// walk in a storm, the tinsel tails follow the wind out of doors. In the
+// room nobody wears anything for the weather, and the tails hang still.
 
 // ---- art
 const SQ_PAL = {
@@ -208,7 +208,6 @@ const lineOf = (size) => ["bearer", "woman", "kid", "man"].filter((k) => SLOTS[s
 const slotX = (size, kind, dir) => (dir > 0 ? SLOTS[size][kind] : SIZES[size] - SLOTS[size][kind]);
 const sizeFor = (px) => (px >= SIZES.full ? "full" : px >= SIZES.mid ? "mid" : px >= SIZES.small ? "small" : null);
 const PORCH_W = 64, PORCH_H = 72, ROOM_H = 66;
-const tailOf = (ctx) => windOf(ctx);
 
 // ---- the cards
 const fits = (c, w, h) => c.width >= w + 6 && c.room >= h;
@@ -235,7 +234,7 @@ function choosePlace(run) {
 // away, so a lamp lit or the star taken from the porch never changes in a
 // cut; done() once the old one is gone.
 function swapIn(run, holder, sp, f, flip, from, done) {
-  const html = (k) => frameHtml(sp, k, 0, 0, { flip, attrs: `data-sq-f="${k}"` });
+  const html = (k) => frameHtml(sp, k, 0, 0, { flip });
   if (from == null || from === f) { holder.innerHTML = html(f); return; }
   holder.innerHTML = html(from) + html(f);
   const [old, now] = holder.children;
@@ -335,7 +334,7 @@ function onEdge(run, st, S, P, pf, table) {
 
 // ---- the figures
 const DRESS = {
-  bearer: { name: "bearer", sp: "bearer", snow: "bearerSnow", mouth: [-2, 30] },
+  bearer: { sp: "bearer", snow: "bearerSnow", mouth: [-2, 30] },
   woman: { sp: "woman", snow: "womanSnow", umbrella: [6, -22], mouth: [6, 14] },
   man: { sp: "man", snow: "manSnow", umbrella: [6, -22], mouth: [6, 14] },
   kid: { sp: "kid", snow: "kidSnow", umbrella: [2, -22], mouth: [5, 12] },
@@ -343,17 +342,16 @@ const DRESS = {
 };
 function makeFigure(run, C, S, ctx, kind, look, speed) {
   const D = DRESS[kind];
-  const a = C.actor(S[D.sp], D.name || kind, { speed, cycle: kind === "kid" ? 400 : 480 });
+  const a = C.actor(S[D.sp], kind, { speed, cycle: kind === "kid" ? 400 : 480 });
   LOOKS.dress(run, a.el, look, { umbrella: D.umbrella, strips: { snow: S[D.snow] }, mouth: D.mouth });
-  a.strips = a.el.querySelectorAll("img.st");
   if (kind === "bearer") {
     // behind the star, from its lower rim (the star's middle is at 40, 20;
-    // its body reaches 10 px down from there)
-    const tails = wearFrame(a.el, S.tails, 23, 26, "tails", tailOf(ctx));
+    // its body reaches 10 px down from there); they hang still indoors
+    a.wind = windOf(ctx);
+    a.tails = wearFrame(a.el, S.tails, 23, 26, "tails", look.indoor ? 0 : a.wind);
     const star = wearFrame(a.el, S.star, 21, 1, "star", 0);
     run.loop(star.querySelector("img"), S.star.w, 400 * STAR_FRAMES, STAR_FRAMES);
     if (look.glow) a.el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(58, 42, 22, { opacity: 0.6, attrs: 'data-look="halo"' }));
-    tails.dataset.wind = String(tailOf(ctx));
   }
   return a;
 }
@@ -362,6 +360,11 @@ async function fadeUpAt(C, a, at, d, f = 5) {
   C.place(a, at.x, at.y, d);
   C.pose(a, f, d);
   return C.move(a.el, [{ ...C.at(a, at.x, at.y), opacity: 0 }, { ...C.at(a, at.x, at.y), opacity: 1 }], 500);
+}
+// Into the room (all the weather wear put away, the tails hanging) and out.
+function indoors(S, a, inside = true) {
+  LOOKS.inside(a.el, inside);
+  if (a.tails) setFrame(a.tails, S.tails, inside ? 0 : a.wind);
 }
 function note(run, S, a) {
   // from the singer's own box, beside the head
@@ -387,11 +390,12 @@ async function starring(run, C, S, ctx, P, G) {
       await $(C.drop(a, L, L.x0, legDir(L)));
       await $(C.walk(a, L, L.x1));
       await $(legHop(C, a, { c: G.entry.c, x0: G.entry.x, x1: G.entry.x + d, y: G.entry.y }));
+      indoors(S, a);
     } else if (G.tied) await $(C.drop(a, { c: G.entry.c, y: G.entry.y }, G.entry.x, d));
     else C.place(a, G.entry.x, G.entry.y, d);
     await $(C.walk(a, G.tied ? { c: spot.c } : null, spot.x));
     C.pose(a, 5, d);
-    if (G.tied) LOOKS.inside(a.el);
+    if (G.tied) indoors(S, a);
   })));
   if (C.halted || run.dead) return;
   // the singing, the star turning all the while
@@ -419,7 +423,8 @@ async function starring(run, C, S, ctx, P, G) {
   for (const m of [...line].reverse()) {
     const { a } = m, treat = a.el.querySelector('[data-look="treat"]');
     if (treat) run.fx(treat, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
-    LOOKS.inside(a.el, false);
+    // out of doors again, unless the scene has no outdoors (one card)
+    if (!out.indoor) indoors(S, a, false);
     const gone = G.tied ? C.exit(a, -d) : C.walk(a, null, G.entry.x, speed * 1.4);
     if (m.kind === "bearer") await $(gone);
     else await $(C.wait(G.tied ? 500 : 650));
@@ -512,5 +517,5 @@ defineSeason({
     actor: { name: "the star bearer", select: '[data-sf-actor="bearer"]' },
     decor: { name: "the porch", id: "slaviq-porch", min: 1 },
   },
-  internals: { ART, SQ_PAL, STAR, STAR_FRAMES, STAR_N, starRows, PORCH, TABLE_ROWS, TABLE_STATES, SIZES, SLOTS, HALF, PORCH_W, lineOf, slotX, sizeFor, plan, tableOf, porchFrame, roomFrame, sprites, choosePlace },
+  internals: { ART, STAR, STAR_FRAMES, STAR_N, starRows, PORCH, TABLE_ROWS, TABLE_STATES, SIZES, SLOTS, HALF, lineOf, slotX, sizeFor, plan, tableOf, porchFrame, roomFrame },
 });
