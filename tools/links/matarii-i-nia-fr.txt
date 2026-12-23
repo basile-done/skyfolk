@@ -3,15 +3,15 @@ Dusk, clear: people on the shore look east, away from the sunset; the small clus
 Evening: the cluster a little higher, a few blossoms on the sand, two sit | matarii-i-nia-fr:day,clear-night,night,rising:0,25
 Small hours, before the day: one person sits on the quiet shore, no cluster and no blossoms yet | matarii-i-nia-fr:day,clear-night,night,rising,23
 Dusk, partly cloudy: the cluster shown | matarii-i-nia-fr:day,partlycloudy,dusk,27
-Dusk, overcast: cloud hides the cluster, the people still look | matarii-i-nia-fr:day,cloudy,dusk,26
+Dusk, overcast: cloud hides the cluster, the people still look, nobody points | matarii-i-nia-fr:day,cloudy,dusk,26
 Dusk, rain: no umbrellas, darker cloud, rain far out, rings on the sea | matarii-i-nia-fr:day,rainy,dusk,25
 Afternoon, rain: the float and dancers pass, no umbrellas | matarii-i-nia-fr:day,rainy,afternoon,25
 Dusk, storm: a higher swell, dark cloud, the people stay | matarii-i-nia-fr:day,lightning-rainy,dusk,24
 Dusk, fog: banks of mist over a pale sea, the cluster hidden | matarii-i-nia-fr:day,fog,dusk,20
 Evening, snow: white sand, snow on heads, the cluster hidden | matarii-i-nia-fr:day,snowy,night,rising:0,freezing,-4
-Afternoon, snow: the float and the table under snow | matarii-i-nia-fr:day,snowy,afternoon,freezing,-3
-Afternoon, hot: dark glasses on the dancers | matarii-i-nia-fr:day,sunny,afternoon,hot,34
-Dusk, hot: the watchers in the heat | matarii-i-nia-fr:day,sunny,dusk,hot,33
+Afternoon, snow: snow on the float's flowers, on the table and on heads | matarii-i-nia-fr:day,snowy,afternoon,freezing,-3
+Afternoon, hot: the dancers sweat now and then, no dark glasses | matarii-i-nia-fr:day,sunny,afternoon,hot,34
+Dusk, hot: a drop of sweat falls from a watcher now and then | matarii-i-nia-fr:day,sunny,dusk,hot,33
 Dusk, windy: quicker waves | matarii-i-nia-fr:day,windy,dusk,24
 Dusk, freezing and clear: breath in the air, the cluster sharp | matarii-i-nia-fr:day,sunny,dusk,freezing,-5
 Afternoon, windy: the parade goes on as usual | matarii-i-nia-fr:day,windy,afternoon,24

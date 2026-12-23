@@ -151,11 +151,11 @@ function floatArt(f) {
     P(x - 2, y + 1, "G"); P(x + 2, y - 1, "h"); P(x + 1, y + 2, "G");
     bloom(P, x, y, BLOOMS[(i * 2) % 5]);
   }
-  // one great hibiscus standing in the arch: five round petals and its stamen
-  V(23, 17, 20, "G"); V(24, 17, 20, "G"); P(20, 18, "h"); P(21, 19, "h"); P(27, 18, "h"); P(26, 19, "h");
-  for (const [x, y] of [[24, 8], [29, 11], [27, 16], [21, 16], [19, 11]]) disc(x, y, 3, "P");
-  for (const [x, y] of [[24, 8], [29, 11], [27, 16], [21, 16], [19, 11]]) P(x, y, "F");
-  disc(24, 12, 2, "R"); P(24, 12, "Y"); P(25, 11, "Y"); P(26, 10, "Y"); P(27, 9, "Y");
+  // a heap of flowers of every colour under the arch, leaves showing between
+  for (let y = 9; y <= 19; y++) { const w = Math.round(3 + (y - 9) * 0.8); H(24 - w, 24 + w, y, y % 3 ? "G" : "H"); }
+  for (const [x, y, c] of [[24, 9, "O"], [20, 12, "F"], [28, 12, "P"], [16, 16, "R"], [24, 14, "Y"], [32, 16, "F"], [20, 17, "P"], [28, 17, "R"]]) {
+    disc(x, y, 2, c); P(x, y, c === "Y" || c === "O" ? "R" : "Y");
+  }
   // the cart's side, covered in flowers
   H(2, 45, 20, "G");
   for (let y = 21; y <= 25; y++) H(1, 46, y, y % 2 ? "H" : "G");
@@ -216,7 +216,7 @@ const SKY_BANDS = [[6, "a"], [5, "b"], [5, "c"], [3, "d"], [3, "e"], [2, "f"]];
 const SKY_ROWS = SKY_BANDS.flatMap(([n, c], b) => Array.from({ length: n }, (_, i) => [c, i === 0 && b ? SKY_BANDS[b - 1][1] : c]));
 // the eastern sky at dusk: blue, a dull mauve band, blue-grey low down
 const SKY_PAL = {
-  dusk: { a: "#262c5a", b: "#30386a", c: "#434a7a", d: "#645f8a", e: "#535e88", f: "#48557e" },
+  dusk: { a: "#515c90", b: "#5a6698", c: "#666e9f", d: "#7d76a3", e: "#6a779f", f: "#5f6f98" },
   night: { a: "#0b1030", b: "#0f163b", c: "#141d49", d: "#1a2656", e: "#223064", f: "#2c3c72" },
   grey: { a: "#4a5266", b: "#555d70", c: "#626a7c", d: "#6c7384", e: "#767d8c", f: "#808694" },
   greynight: { a: "#1c2030", b: "#222738", c: "#282e40", d: "#2f3548", e: "#373e52", f: "#40475a" },
@@ -239,7 +239,7 @@ function wavesArt(f, rough) {
 }
 const WAVES = [wavesArt(0), wavesArt(1)], ROUGH = [wavesArt(0, true), wavesArt(1, true)];
 const SEA_PAL = {
-  dusk: { h: "#5a6c98", m: "#34508a", d: "#24386a", w: "#8fb0dc" },
+  dusk: { h: "#7186b2", m: "#456398", d: "#385588", w: "#9dbce2" },
   night: { h: "#3d5590", m: "#172a58", d: "#101f46", w: "#5a78b0" },
   grey: { h: "#98a0ac", m: "#56687c", d: "#425366", w: "#aab8c6" },
   greynight: { h: "#56607a", m: "#263246", d: "#1b2536", w: "#5c6a84" },
@@ -307,12 +307,12 @@ const MIST = [(() => {
 })()];
 // loose blossoms lying on the sand (one each, five colours)
 const LOOSE = BLOOMS.map((c) => { const e = c === "Y" ? "R" : "Y"; return [`.${c}.`, `${c}${e}${c}`, `.${c}.`]; });
-const DROP = [["..g..", ".gvg.", ".vvv.", "..v.."]];
 const RING = [["..www..", ".w...w.", "..www.."]];
 
 const art = (frames, p, o) => ({ frames, pal: pal(p), ...o });
 const flat = (frames, p, o) => art(frames, p, { ring: false, ...o });
-const snowOf = (frames) => ({ frames: snowTop(frames, { rel: true, thick: 2 }), pal: MT_PAL, ring: false });
+// maxRow: how far below its top a thing still catches snow (rows)
+const snowOf = (frames, maxRow = 3) => ({ frames: snowTop(frames, { rel: true, thick: 2, maxRow }), pal: MT_PAL, ring: false });
 const PEOPLE = {
   watcher: [WATCHER, LOOK.watcher], other: [OTHER, LOOK.other], child: [CHILD, LOOK.child],
   dancer0: [DANCER, LOOK.dancer0], dancer1: [DANCER_M, LOOK.dancer1], dancer2: [DANCER, LOOK.dancer2],
@@ -320,15 +320,9 @@ const PEOPLE = {
 const ART = {
   ...Object.fromEntries(Object.entries(PEOPLE).map(([k, [f, p]]) => [k, art(f, p)])),
   ...Object.fromEntries(Object.entries(PEOPLE).map(([k, [f]]) => [k + "Snow", snowOf(f)])),
-  // dark glasses on the dancers in the heat
-  ...Object.fromEntries(["dancer0", "dancer1", "dancer2"].map((k) => [k + "Shades", { frames: PEOPLE[k][0].map((f) => {
-    const g = grid(f[0].length + 2, f.length + 2), [, H] = pen(g), y = f.findIndex((r, i) => i < 8 && r.includes("k"));
-    if (y >= 0) { const x = f[y].indexOf("k") + 1; H(x - 2, x + 1, y + 1, "k"); H(x, x + 1, y + 2, "k"); }
-    return out(g);
-  }), pal: MT_PAL, ring: false }])),
   weaver: art(WEAVER, LOOK.weaver), weaverSnow: snowOf(WEAVER),
-  float: art(FLOAT, {}), floatSnow: snowOf(FLOAT),
-  table: art(TABLE, {}), crown: art(CROWN, {}),
+  float: art(FLOAT, {}), floatSnow: snowOf(FLOAT, 20),
+  table: art(TABLE, {}), tableSnow: snowOf(TABLE), crown: art(CROWN, {}),
   ...Object.fromEntries(Object.entries(SKY_PAL).map(([k, p]) => ["sky_" + k, flat(SKY, p)])),
   ...Object.fromEntries(Object.entries(SEA_PAL).map(([k, p]) => ["sea_" + k, flat(SEA, p)])),
   ...Object.fromEntries(Object.entries(SEA_PAL).map(([k, p]) => ["rough_" + k, flat(ROUGH, p)])),
@@ -338,7 +332,7 @@ const ART = {
   stars: flat(STARS, { n: "#ffffff", v: "#a9c6ff" }),
   mist: flat(MIST, { l: "#e8ecf1", m: "#d3dae2" }), curtain: flat(CURTAIN, { r: "#8f98a8" }),
   ...Object.fromEntries(LOOSE.map((f, i) => ["loose" + i, flat([f], {})])),
-  drop: flat(DROP, { g: "#d6efff", v: "#5aa8e8" }), ring: flat(RING, { w: "#c4d6ee" }),
+  ring: flat(RING, { w: "#c4d6ee" }),
 };
 const sprites = lazyArt(ART);
 
@@ -378,10 +372,11 @@ function plan(ctx) {
     freezing: ctx.band === "freezing", hot: ctx.band === "hot" && f !== "rain" && f !== "storm" && f !== "snow",
   };
 }
-// the look of the dancers and the weaver: rain is welcome (no umbrella), nobody hurries or slips
+// the look of the dancers and the weaver: rain is welcome (no umbrella), no
+// dark glasses under a flower crown (sweat shows instead), nobody hurries or slips
 const lookOf = (ctx) => {
   const look = LOOKS.of(ctx);
-  return { ...look, acc: look.acc === "umbrella" ? null : look.acc, hurry: false, slip: false };
+  return { ...look, acc: look.acc === "snow" ? "snow" : null, hurry: false, slip: false };
 };
 
 // ---- the shore picture
@@ -538,7 +533,8 @@ async function watchSea(run, S, M, P, ctx) {
   const beats = [];
   for (let i = 0; i < people.length; i++) beats.push(fresh ? 1600 : 700, () => pose(i, looking(people[i][2])));
   const pointer = people.findIndex((w) => w[2] === 6);
-  if (pointer >= 0) {
+  // nobody points at a cloud: under it they only look
+  if (pointer >= 0 && P.cluster) {
     const who = P.scene === "rising" ? people.length - 1 : pointer;
     beats.push(fresh ? 3000 : 1500, () => pose(who, 8), 3500, () => pose(who, 7));
     if (people.length > 2 && P.scene === "rising") beats.push(1200, () => pose(1, 8), 2500, () => pose(1, 7));
@@ -547,10 +543,14 @@ async function watchSea(run, S, M, P, ctx) {
   // breath in the cold, a drop of sweat in the heat
   if (P.freezing || P.hot) {
     for (let k = 0; k < 5; k++) beats.push(() => {
-      const root = rootOf(M), el = root && root.querySelector(`.mt-p[data-k="${k % people.length}"]`);
-      if (!el) return;
-      if (P.freezing) breath(run, el.offsetLeft + el.offsetWidth - 2, el.offsetTop + 12, { parent: root });
-      else rise(run, root, S.drop, el.offsetLeft + el.offsetWidth - 2, el.offsetTop + 22, { up: 8, dx: 3, ms: 1200 });
+      const i = k % people.length, root = rootOf(M), el = root && root.querySelector(`.mt-p[data-k="${i}"]`);
+      // puff and sweat take places on the screen, not in the picture
+      const o = M.fixed ? M.fixed.getBoundingClientRect() : firstBox(M.shore);
+      if (!el || !o) return;
+      const where = M.fixed ? { fixed: true } : { parent: M.shore.g };
+      const x = o.x + el.offsetLeft, y = o.y + el.offsetTop + (D.frames[i] === 9 || D.frames[i] === 10 ? (el.dataset.who === "child" ? 8 : 12) : 0);
+      if (P.freezing) breath(run, x + 28, y + 13, where);
+      else sweat(run, x + 23, y + 8, where);
     }, 900);
   }
   await run.beats(...beats);
@@ -562,7 +562,8 @@ const TABLE_W = 76, TABLE_H = 48;
 function tableHtml(S, D) {
   const cap = D.snow ? frameHtml(S.weaverSnow, D.hands, 4, TABLE_H - 4 - S.weaver.h, { cls: "mt-cap" }) : "";
   let h = frameHtml(S.weaver, D.hands, 4, TABLE_H - 4 - S.weaver.h, { cls: "mt-weaver" }) + cap
-    + frameHtml(S.table, 0, TABLE_W - S.table.w + 2, TABLE_H - S.table.h);
+    + frameHtml(S.table, 0, TABLE_W - S.table.w + 2, TABLE_H - S.table.h)
+    + (D.snow ? frameHtml(S.tableSnow, 0, TABLE_W - S.table.w + 2, TABLE_H - S.table.h, { cls: "mt-cap" }) : "");
   // finished crowns lie at the far end; the one being woven by the hands
   for (let i = 0; i < D.done; i++) h += frameHtml(S.crown, 3, 52, TABLE_H - S.table.h - 4 - i * 4, { cls: "mt-done" });
   h += D.hands === 2 ? frameHtml(S.crown, 3, 31, TABLE_H - 4 - S.weaver.h + 11, { cls: "mt-crown" })
@@ -611,8 +612,8 @@ async function weave(run, M) {
 function actor(C, run, S, kind, who, look) {
   return C.actor(S[kind], who, {
     speed: 34, cycle: 640,
-    dress: (el) => LOOKS.dress(run, el, who === "float" ? { ...look, acc: look.acc === "snow" ? "snow" : null, sweat: false, breath: false, glow: false } : look,
-      { strips: { snow: S[kind + "Snow"], shades: S[kind + "Shades"] }, glow: 50, mouth: [4, 12], brow: [4, 8] }),
+    dress: (el) => LOOKS.dress(run, el, who === "float" ? { ...look, sweat: false, breath: false, glow: false } : look,
+      { strips: { snow: S[kind + "Snow"] }, glow: 50, mouth: [4, 12], brow: [4, 8] }),
   });
 }
 const DANCERS = ["dancer0", "dancer1", "dancer2"];

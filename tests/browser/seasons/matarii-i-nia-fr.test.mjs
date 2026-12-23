@@ -119,8 +119,22 @@ describe("Matari'i i ni'a", () => {
     assert.equal(await p.evaluate(() => __actors("float").length), 0);
     // the picture stays from one sequence to the next: the same element, the same three
     await p.evaluate(() => { window.__was = __shore(); });
-    const gone = await p.evaluate(async () => { let n = 0; for (let t = 0; t < 16000; t += 200) { if (__shore() !== __was || __people().length !== 3 || !__stars()) n++; await __sleep(200); } return n; });
-    assert.equal(gone, 0, "nothing vanishes between sequences");
+    // through the end of this sequence (everyone at rest) and the start of the next (heads tip back again)
+    const o = await p.evaluate(async () => {
+      const o = { gone: 0, low: 0, rested: false, next: 0 }, t0 = performance.now();
+      while (performance.now() - t0 < 50000 && o.next < 15) {
+        const s = __stars(), f = __frames();
+        if (__shore() !== __was || f.length !== 3 || !s) o.gone++;
+        else if (s.bottom > s.sea - 4) o.low++;
+        if (f.every((x) => x === 6)) o.rested = true;
+        else if (o.rested) o.next++;
+        await __sleep(200);
+      }
+      return o;
+    });
+    assert.equal(o.gone, 0, "nothing vanishes between sequences");
+    assert.ok(o.next >= 15, `the next sequence was seen: ${JSON.stringify(o)}`);
+    assert.equal(o.low, 0, "the cluster rises once: never under the horizon again");
     assert.ok(await p.evaluate(() => [...__shore().querySelectorAll(".mt-glint")].every((e) => __op(e) > 0.5)), "their light is on the water now");
     // steady: once up, no change of place, size or light from frame to frame
     const looks = await p.evaluate(async () => {
@@ -148,6 +162,9 @@ describe("Matari'i i ni'a", () => {
     assert.equal(await p.evaluate(() => __stars()), null);
     assert.equal(await p.evaluate(() => __shore().querySelectorAll(".mt-glint").length), 0, "no light on the water either");
     assert.equal(await p.evaluate(() => __shore().querySelectorAll(".mt-cloud").length), 1);
+    // through the rest of the sequence nobody points at the cloud
+    const pointed = await p.evaluate(async () => { let n = 0; for (let t = 0; t < 30000 && !__frames().every((f) => f === 6); t += 100) { if (__frames().includes(8)) n++; await __sleep(100); } return [n, __frames()]; });
+    assert.deepEqual(pointed, [0, [6, 6, 6]]);
   }, { mode: "window", cfg: cfg({ condition: "cloudy", phase: "dusk" }), timeout: 90000 });
 
   h.test("rain: the float and the dancers go on without umbrellas", async (p) => {
@@ -200,6 +217,69 @@ describe("Matari'i i ni'a", () => {
     assert.equal(await p.evaluate(() => __stars()), null);
     assert.equal(await p.evaluate(() => __pictures().length), 1, "the old picture is gone");
   }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "dusk" }), timeout: 120000 });
+
+  h.test("live: the afternoon turns to dusk: the table goes as the shore fades in, and nothing cuts", async (p) => {
+    await install(p);
+    await until(p, () => T.decor("matarii-table").length === 1 && __op(T.decor("matarii-table")[0]) > 0.95, null, 25000);
+    await p.evaluate(() => { window.__table = T.decor("matarii-table")[0]; wb.setPreview({ date: "2026-10-01", temperature: 26, condition: "sunny", phase: "dusk" }); });
+    const o = await p.evaluate(async () => {
+      const o = { table: [], shore: [], floats: 0 }, t0 = performance.now(), whole = (el) => { let v = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) v *= __op(e); return v; };
+      while (performance.now() - t0 < 45000 && !(o.shore.length > 100 && !__table.isConnected)) {
+        const s = __shore();
+        if (s) { o.shore.push(+whole(s).toFixed(2)); o.table.push(__table.isConnected ? +whole(__table).toFixed(2) : 0); o.floats = Math.max(o.floats, __actors("float").length); }
+        await __sleep(30);
+      }
+      return o;
+    });
+    assert.ok(o.shore.length && o.shore[0] < 0.4 && o.shore[o.shore.length - 1] === 1, `the shore fades in: ${o.shore.slice(0, 60)}`);
+    assert.equal(o.table[o.table.length - 1], 0, "the table is gone");
+    assert.equal(o.floats, 0, "no float while the shore stands");
+    for (const k of ["shore", "table"]) for (let i = 1; i < o[k].length; i++) assert.ok(Math.abs(o[k][i] - o[k][i - 1]) < 0.4, `no cut (${k}): ${o[k].slice(0, 80)}`);
+    o.shore.forEach((v, i) => assert.ok(!(v > 0.95 && o.table[i] > 0.95), "never both in full"));
+  }, { mode: "window", cfg: cfg({ condition: "sunny", phase: "afternoon" }), timeout: 120000 });
+
+  h.test("live: the cloud clears at dusk: the cluster is under the horizon in the new picture and rises from there", async (p) => {
+    await install(p);
+    await until(p, () => __people().length === 3 && __frames().includes(7), null, 25000);
+    const o = await change(p, { condition: "sunny", phase: "dusk" });
+    soft(o, "clear");
+    const s = await p.evaluate(() => __stars());
+    assert.ok(o.tops.length && o.tops[0] >= s.sea - 2, `starts under the horizon (${s.sea}): ${o.tops.slice(0, 10)}`);
+    await until(p, () => __stars().bottom <= __stars().sea - 5, null, 15000);
+  }, { mode: "window", cfg: cfg({ condition: "cloudy", phase: "dusk" }), timeout: 120000 });
+
+  // what comes out by the people: where each particle is seen first and last, from the picture's corner
+  const specks = (p) => p.evaluate(async () => {
+    const seen = new Map(), t0 = performance.now();
+    while (performance.now() - t0 < 60000 && seen.size < 4) {
+      const s = __shore(), o = s && s.getBoundingClientRect();
+      if (s) for (const e of document.querySelectorAll("#skyfolk-show .pt, #skyfolk-decor .pt")) {
+        if (__op(e) < 0.3) continue;
+        const r = e.getBoundingClientRect(), at = [Math.round(r.left - o.left), Math.round(r.top - o.top)];
+        seen.set(e, [seen.has(e) ? seen.get(e)[0] : at, at]);
+      }
+      await __sleep(30);
+    }
+    const heads = __people().map((e) => [parseFloat(e.style.left) + parseFloat(e.style.width) / 2, parseFloat(e.style.top)]);
+    return { seen: [...seen.values()], heads };
+  });
+  // each starts beside a face: ahead of the middle of a head, not under the chin
+  const byFaces = (o) => {
+    assert.ok(o.seen.length >= 4, `seen: ${JSON.stringify(o)}`);
+    for (const [[x, y]] of o.seen) assert.ok(o.heads.some(([hx, hy]) => x >= hx - 6 && x <= hx + 18 && y >= hy && y <= hy + 24), `${x}, ${y}: ${JSON.stringify(o.heads)}`);
+  };
+  for (const [where, query] of [["on a card", {}], ["along the bottom", { tiles: 0 }]]) {
+    h.test(`dusk in the heat, ${where}: sweat runs down from the faces`, async (p) => {
+      await install(p);
+      const o = await specks(p);
+      byFaces(o);
+      assert.ok(o.seen.some(([a, b]) => b[1] > a[1]) && o.seen.every(([a, b]) => b[1] >= a[1]), `it falls: ${JSON.stringify(o.seen)}`);
+    }, { mode: "window", query, cfg: cfg({ condition: "sunny", phase: "dusk", temperature: 34, band: "hot" }), timeout: 100000 });
+    h.test(`dusk in a frost, ${where}: breath at the mouths`, async (p) => {
+      await install(p);
+      byFaces(await specks(p));
+    }, { mode: "window", query, cfg: cfg({ condition: "sunny", phase: "dusk", temperature: -5, band: "freezing" }), timeout: 100000 });
+  }
 
   h.test("no card wide enough: the shore stands whole on the bottom edge and changes by a cross-fade", async (p) => {
     await install(p);

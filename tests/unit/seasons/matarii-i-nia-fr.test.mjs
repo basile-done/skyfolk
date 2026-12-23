@@ -9,6 +9,7 @@ import { T, card } from "../env.mjs";
 const ID = "matarii-i-nia-fr";
 const S = T.season(ID);
 const I = S.internals;
+const ABOUT = JSON.parse(readFileSync(new URL(`../../../src/about/${ID}.json`, import.meta.url), "utf8"));
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const FAMILIES = { clear: "sunny", partly: "partlycloudy", cloudy: "cloudy", rain: "rainy", storm: "lightning-rainy", snow: "snowy", fog: "fog", exceptional: "exceptional" };
 const BANDS = ["freezing", "cold", "cool", "mild", "warm", "hot"];
@@ -67,10 +68,11 @@ describe("the story", () => {
   test("the small hours are before the day: no cluster, no blossoms, one person; the text claims no stars either", () => {
     const P = I.plan(ctx({ phase: "night", rising: true, condition: "clear-night" }));
     assert.deepEqual([P.scene, P.cluster, P.blossoms, P.lift, P.sky], ["watch", false, false, 0, "night"]);
-    const about = JSON.parse(readFileSync(new URL(`../../../src/about/${ID}.json`, import.meta.url), "utf8"));
-    assert.doesNotMatch(about.scenes.watch, /higher|cluster|Pleiades/);
+    assert.doesNotMatch(ABOUT.scenes.watch, /higher|cluster|Pleiades/);
     // the weather lines show all day long: what is only at the shore says when
-    for (const k of ["clear", "cloudy", "rain", "storm", "snow", "fog", "exceptional", "hot"]) assert.match(about.weather[k], /at dusk/i, k);
+    for (const k of ["clear", "cloudy", "rain", "storm", "snow", "fog", "exceptional", "hot"]) assert.match(ABOUT.weather[k], /at dusk/i, k);
+    // and "at night" would take in the small hours, which have no stars to hide
+    for (const [k, line] of Object.entries(ABOUT.weather)) assert.doesNotMatch(line, /at night/, k);
   });
   test("the sky at dusk is the eastern one, away from the sunset: no warm glow in any band", () => {
     for (const k of "abcdef") {
@@ -101,6 +103,13 @@ describe("the story", () => {
       assert.equal(look.hurry || look.slip, false, `${family} ${band}`);
     }
     assert.equal(I.plan(ctx({ family: "rain", condition: "rainy" })).rings, true);
+    // the sources tell only that the rains return: not minding it is the show's own
+    assert.match(ABOUT.weather.rain, /in this show/);
+  });
+  test("the heat: sweat, never dark glasses, on the dancers", () => {
+    const look = I.lookOf(ctx({ band: "hot", phase: "afternoon" }));
+    assert.deepEqual([look.acc, look.sweat], [null, true]);
+    assert.ok(!Object.keys(S.art).some((k) => /shades/i.test(k)));
   });
   test("wind, fog, snow, cold and heat", () => {
     const at = (family, extra = {}) => I.plan(ctx({ family, condition: FAMILIES[family] || family, ...extra }));
@@ -125,14 +134,33 @@ describe("the sprites", () => {
     assert.ok(rows(S.art.stars).length <= 12 && rows(S.art.stars)[0].length <= 16);
     assert.equal(rows(S.art.stars).join("").split("n").length - 1, 7);
   });
-  test("no fire and no ember colours; no drum, carving or flag by name", () => {
+  test("no fire: no glow or ember helper anywhere in the show, no fire colour on the shore; no drum, carving or flag by name", () => {
     for (const k of Object.keys(S.art)) assert.ok(!/fire|ember|flame|drum|tiki|flag|coconut|grass/i.test(k), k);
-    assert.ok(!/EMBER|emberFire|run\.glow/.test(String(S.play)));
+    const code = readFileSync(new URL(`../../../src/seasons/${ID}.js`, import.meta.url), "utf8");
+    assert.equal((code.match(/\b\w*(?:ember(?:s|Fire)\b|glowHtml|bonfire|campfire|flame)|run\.glow/gi) || []).join(), "");
+    // the colours really drawn, of all but the people and the blossoms
+    let seen = 0;
+    for (const [k, a] of Object.entries(S.art)) {
+      if (!/^(sky|sea|rough|waves|sand|cloud)_|^(stars|mist|curtain|ring)$/.test(k)) continue;
+      for (const c of new Set(a.frames.flat().join("").replaceAll(".", ""))) {
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(a.pal[c].slice(i, i + 2), 16)), max = Math.max(r, g, b);
+        seen++;
+        assert.ok(!(r === max && b < max * 0.5), `${k} ${c} ${a.pal[c]}: a warm, saturated colour`);
+      }
+    }
+    assert.ok(seen > 60, `${seen}`);
+  });
+  test("snow lies along the float's arch and on the table, not on heads alone", () => {
+    const columns = (a) => { const f = a.frames[0]; return [...f[0]].filter((_, x) => f.some((r) => r[x] === "n")).length; };
+    assert.ok(columns(S.art.floatSnow) > 40, `${columns(S.art.floatSnow)}`);
+    assert.ok(columns(S.art.tableSnow) >= 38, `${columns(S.art.tableSnow)}`);
   });
   test("the float is heaped with flowers: more bloom than leaf", () => {
     const px = rows(S.art.float).join("");
     const count = (set) => [...px].filter((c) => set.includes(c)).length;
     assert.ok(count("RPYFO") > count("GHh"), `${count("RPYFO")} / ${count("GHh")}`);
+    // a mixed heap: no one colour, so no one bloom, makes up most of it
+    for (const c of "RPYFO") assert.ok(count(c) < count("RPYFO") * 0.35, `${c}: ${count(c)}`);
   });
   test("looking up leaves no gap between face and shirt", () => {
     const f = I.WATCHER[7];
