@@ -151,7 +151,7 @@ function sconeFrame(bitten) {
   const g = grid(7, 16), [P, H, V] = pen(g);
   V(3, 0, 9, "a");
   H(2, 4, 10, "M"); H(1, 5, 11, "M"); H(0, 6, 12, "M"); H(0, 6, 13, "O"); H(0, 6, 14, "O"); H(1, 5, 15, "O");
-  P(1, 13, "M"); P(4, 13, "M");
+  P(1, 13, "M");
   if (bitten) for (const [x, y] of [[4, 12], [5, 12], [6, 12], [3, 13], [4, 13], [5, 13], [6, 13], [3, 14], [4, 14], [5, 14], [6, 14], [4, 15], [5, 15]]) P(x, y, ".");
   return out(g);
 }
@@ -225,7 +225,7 @@ function standing(p, n, turn) {
 // The turns at the door, one a visit.
 const TURNS = ["song", "jig", "juggle"];
 // ---- places (pure)
-const SCONE_AT = [10, 39]; // the art columns of the two strings on the frame
+const SCONE_AT = [8, 41]; // the art columns of the two strings on the frame
 const BOX = { door: { w: 88, h: 60 }, basin: { w: 48, h: 24 }, scones: { w: 100, h: 56 } };
 const HALF = { child: 14, adult: 14 }, GAP = 6;
 // The room the figures of each station need beside it: the three guisers, or a child and a grown-up.
