@@ -4,27 +4,25 @@
   "days": [
     { "match": { "part": "lead" },
       "title": "5 December, the eve of Saint Nicholas' Day",
-      "phases": { "small": "bakery", "dawn": "bakery", "morning": "bakery", "afternoon": "bakery", "dusk": "set", "night": "donkey" } },
+      "phases": { "small": "bakery", "dawn": "bakery", "morning": "bakery", "afternoon": "bakery", "dusk": "set", "night": "donkey" },
+      "weather": { "rain": "By day the baker's window is as on any day. From dusk the shoes stand just inside the open door, the child has an umbrella and the donkey shakes itself on arriving.", "storm": "From dusk the shoes stand just inside the open door, the donkey shakes itself on arriving and everyone walks faster.", "snow": "Snow lies on the baker's awning and on the roof by the door. At night the donkey leaves hoof prints on its way to the door, and the carrot wears a white cap.", "freezing": "By day the baker's window is as on any day. From dusk rime lies on the roof and the step and breath shows in the air, and in the night the glass of milk has a lid of ice." } },
     { "match": { "part": "day" },
       "title": "6 December, Saint Nicholas' Day",
-      "phases": { "small": "donkey", "dawn": "found", "morning": ["found", "brioche"], "afternoon": "visit", "dusk": "home", "night": "home" } }
+      "phases": { "small": "donkey", "dawn": "found", "morning": ["found", "brioche"], "afternoon": "visit", "dusk": "home", "night": "home" },
+      "weather": { "rain": "Before dawn and in the morning the shoes stand just inside the open door; in the evening they are back on their rack. The child has an umbrella and the donkey shakes itself on arriving.", "storm": "Before dawn and in the morning the shoes stand just inside the open door; in the evening they are back on their rack. The donkey shakes itself on arriving and everyone walks faster.", "snow": "The donkey leaves hoof prints in the snow towards the door and they stay all day. Snow lies on heads, on the roof and on the donkey's back.", "freezing": "Before dawn the glass of milk has a lid of ice. Later there is rime on the roof and the step, and breath shows in the air." } }
   ],
   "scenes": {
     "bakery": "A baker sets gingerbread bishops out in a shop window. In Lorraine the windows of pastry cooks and chocolate makers fill with figures of Saint Nicholas and his donkey in the weeks before the day. This one window on the eve is the show's own picture of that.",
-    "set": "A child sets a pair of shoes by the door, then a glass of milk for the saint, a bowl of oats and a carrot for his donkey. Children do this on the evening of 5 December, by the hearth or the door, hoping for presents and sweets in return.",
-    "donkey": "A grey donkey with two baskets comes through the dark and eats the carrot and the oats, while a bishop with his mitre and crook waits a step behind, seen from the back. Saint Nicholas is said to go from house to house with his donkey in the night of 5 to 6 December.",
-    "found": "Where the carrot was lie a gingerbread bishop and an orange, and the bowl of oats is empty. The child comes out and lifts the gingerbread. On the morning of 6 December children find gingerbread in the saint's likeness, an orange or a small toy; an orange was once a rare and costly fruit.",
+    "set": "A child carries a pair of shoes out and sets them by the door, then a glass of milk for the saint, a bowl of oats and a carrot for his donkey. Children do this on the evening of 5 December, by the hearth or the door, hoping for presents and sweets in return.",
+    "donkey": "A grey donkey with two baskets comes through the dark and eats the carrot and the oats set out by the door, while a bishop with his mitre and crook waits a step behind, seen from the back. Saint Nicholas is said to go from house to house with his donkey in the night of 5 to 6 December.",
+    "found": "Where the carrot was lie a gingerbread bishop and an orange, and the bowl of oats is empty. The child comes out, lifts the gingerbread and carries it in, in this show from first light. On the morning of 6 December children find gingerbread in the saint's likeness, an orange or a small toy; an orange was once a rare and costly fruit.",
     "brioche": "A baker sets out little brioche men. In Alsace the day has its own treat, a man-shaped brioche called the Männele in the Bas-Rhin and the Mannala in the Haut-Rhin.",
-    "visit": "Saint Nicholas, in mitre and cope, with his crook and long white beard, comes to the door with his donkey, holds out a gingerbread to the child and walks on. In villages he goes from door to door, and he visits schools; at home an adult of the family sometimes takes the part.",
-    "home": "The shoes are back on their rack, an orange peel lies by the door and hoof prints show on the ground. The child bends to look at the prints. This quiet evening after the feast is the show's own."
+    "visit": "Saint Nicholas, in mitre and cope, with his crook and long white beard, comes to the door with his donkey, gives the child a gingerbread and goes on his way. In villages he goes from door to door, and he visits schools; at home an adult of the family sometimes takes the part.",
+    "home": "The shoes are back on their rack, an orange peel lies by the door and hoof prints lead towards it. The child bends to look at the prints. This quiet evening after the feast is the show's own."
   },
   "weather": {
-    "rain": "In rain the shoes stand just inside the open door, the child takes an umbrella and the donkey shakes itself on arriving.",
-    "storm": "In a storm the shoes stand just inside the door, the donkey shakes itself and everyone walks faster.",
-    "snow": "In snow hoof prints lead to the door, the carrot wears a white cap and snow lies on heads, roofs and the donkey's back.",
     "fog": "In fog the lamp by the door and the baker's window are lit.",
-    "freezing": "In a frost the glass of milk has a skin of ice and breath shows in the air.",
-    "hot": "In the heat the child wears sunglasses."
+    "hot": "Whenever the child is out in the heat, it wears sunglasses."
   },
   "sources": [
     { "publisher": "Ministère de la Culture", "title": "Les fêtes de Saint-Nicolas à Nancy", "url": "https://www.culture.gouv.fr/Media/Thematiques/Patrimoine-culturel-immateriel/Files/Fiches-inventaire-du-PCI/Les-fetes-de-Saint-Nicolas-a-Nancy" },
