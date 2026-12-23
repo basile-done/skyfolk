@@ -1,0 +1,52 @@
+{
+  "id": "groningens-ontzet-nl",
+  "summary": "Groningens Ontzet, usually on 28 August, recalls that the city of Groningen held out against a siege in 1672; people also call it Bommen Berend. A funfair comes, and in the afternoon the traditional inspection of horses, which one source calls the oldest horse event in the country. One source adds music, a market and a children's festival, another trotting races.",
+  "days": [
+    {
+      "match": {
+        "part": "day"
+      },
+      "title": "Groningens Ontzet",
+      "phases": {
+        "small": null,
+        "dawn": null,
+        "morning": [
+          "bells",
+          "fair"
+        ],
+        "afternoon": [
+          "horses",
+          "fair"
+        ],
+        "dusk": null,
+        "night": null
+      }
+    }
+  ],
+  "scenes": {
+    "bells": "A tall church tower rises over two roofs with its bell swinging, and someone stops beside it to look up. One source says the city wakes to the bells of the Martini tower. The tower drawn here is the show's own plain one.",
+    "horses": "On a square with a small crowd, a well-brushed horse is led on a halter up to two judges, stands, and is led back; horses come one at a time. In the afternoon a city square fills for the traditional inspection of horses. The square, people and horses are the show's own.",
+    "fair": "A merry-go-round with wooden horses stands for the funfair: in calm weather it turns with two children riding, and in the morning someone comes to watch. This merry-go-round is the show's own picture. One source also tells of dragon boat races, which the show leaves out."
+  },
+  "weather": {
+    "rain": "In rain people put up umbrellas.",
+    "storm": "In a storm the merry-go-round stands still and empty, and people hold umbrellas.",
+    "exceptional": "In exceptional weather the merry-go-round stands still and empty.",
+    "snow": "In snow, people's heads and the merry-go-round's canopy turn white, and in the morning the roofs too.",
+    "fog": "In fog the lamps of the merry-go-round are lit, and in the morning the windows of the tower.",
+    "hot": "When it is hot the judges, the groom and the passers-by wear dark glasses.",
+    "freezing": "When it is freezing, breath shows in the air."
+  },
+  "sources": [
+    {
+      "publisher": "Kenniscentrum Immaterieel Erfgoed Nederland",
+      "title": "Groningens Ontzet",
+      "url": "https://www.immaterieelerfgoed.nl/nl/groningens-ontzet"
+    },
+    {
+      "publisher": "Wikipedia",
+      "title": "Gronings Ontzet",
+      "url": "https://nl.wikipedia.org/wiki/Gronings_Ontzet"
+    }
+  ]
+}
