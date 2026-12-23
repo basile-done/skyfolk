@@ -32,8 +32,8 @@
   ],
   "scenes": {
     "lowering": "A visitor carries the flag to the pole, runs it quickly to the top and at once lowers it slowly to half-staff. By custom the flag is raised at sunrise in just this way and stays at half-staff until noon.",
-    "visit": "A visitor walks to the headstones, stands with head bowed and goes again. People visit cemeteries and memorials on this day and decorate graves with flowers and small flags. The plain stones, without a name or a sign, are the show's own.",
-    "tend": "A visitor plants a small flag upright by the nearest headstone, lays flowers at its foot and pins a red paper poppy to the coat. Graves have been decorated since the day was called Decoration Day. The poppy is a sign of remembrance taken from a poem about poppies among soldiers' graves.",
+    "visit": "A visitor comes to the headstones, stands with head bowed and goes again. People visit cemeteries and memorials on this day and decorate graves with flowers and small flags. The plain stones, without a name or a sign, are the show's own.",
+    "tend": "A visitor plants a small flag upright by a headstone, lays flowers at its foot and pins a red paper poppy to the coat. What is laid stays there. Decorating graves is what the day began with: it was first called Decoration Day. The poppy is a sign of remembrance taken from a poem about poppies among soldiers' graves.",
     "raise": "In the hour after the sun is at its highest, a visitor raises the flag from half-staff to the top of the pole. By custom it flies at half-staff only until noon and then at the top for the rest of the day, so later in the afternoon it already stands there.",
     "pause": "One visitor is bending to the flowers and another is walking up when both stop, stand quiet with bowed heads and then go on. At three in the afternoon people are asked to pause for a national moment of remembrance. The show keeps it once in the afternoon, not at that hour exactly.",
     "lower": "A visitor lowers the flag into their hands and carries it away without letting it touch the ground. By custom it flies at the top from noon until sunset; the show takes it down at dusk. The visitors who come afterwards find the pole bare.",
@@ -41,8 +41,8 @@
   },
   "weather": {
     "partly": "When it is windy, any flag shown waves faster.",
-    "rain": "Any visitor carries an umbrella and, standing at the stones, holds it over the flowers. Any flag shown hangs still.",
-    "storm": "Any visitor carries an umbrella and, standing at the stones, holds it over the flowers. Any flag shown waves hard.",
+    "rain": "Any visitor carries an umbrella and, standing at a grave with flowers, holds it over them. Any flag shown is still.",
+    "storm": "Any visitor carries an umbrella and, standing at a grave with flowers, holds it over them. Any flag shown waves hard.",
     "snow": "Snow settles on the headstones and on the head of anyone visiting.",
     "freezing": "Any visitor's breath shows in the frost.",
     "hot": "In dry heat any visitor wears dark glasses."

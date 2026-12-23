@@ -11,18 +11,20 @@
 //   dawn       once a date: the visitor carries the flag to the pole, runs it
 //              to the top and at once lowers it to half-staff. Then quiet
 //              visits.
-//   morning    half-staff. Once a window the visitor plants a small flag by
-//              the bare headstone, lays flowers and pins a paper poppy to the
-//              coat. Then quiet visits.
+//   morning    half-staff. The visitor plants a small flag by the nearest bare
+//              headstone, lays flowers and pins a paper poppy to the coat; a
+//              later window's visitor does the next bare stone, if there is
+//              one. What was laid stays for the date. Then quiet visits.
 //   noon       (ctx.noon, the hour after solar noon) once a date the flag
 //              goes from half-staff to the top.
 //   afternoon  top. Once a date two people stop what they are doing and stand
 //              quiet. Then quiet visits.
 //   dusk       once a date the visitor lowers the flag and takes it away.
-// The card's diary keeps where the flag was last seen (helpers/diary.js), so
-// a repeated sequence never drops a flag that has been raised.
+// The card's diary keeps where the flag was last seen and what was laid on the
+// graves (helpers/diary.js), so a repeated sequence never drops a flag that
+// has been raised and never empties a grave.
 // Weather: rain and storms bring an umbrella, held over the flowers at a
-// stone; flags hang still in rain and wave faster in wind and storms; snow on
+// stone; flags are still in rain and wave faster in wind and storms; snow on
 // the stones and the visitor; breath in a frost, dark glasses in dry heat.
 // No hurry and no slip.
 // Without a card to stand on, the same scene stands at the bottom of the
@@ -101,10 +103,11 @@ const POLE = [".yy.", "yyyy", ".yy.", ...Array(34).fill("acc."), ".cc.", "xxxx",
 // The umbrella held upright, and held out tilted over the flowers (its
 // handle's end at the bottom left, in the hand).
 const CANOPY = ["......zzzz......", "...zzzZZZZzzz...", ".zzZZZZZZZZZZzz.", "zZZZZZZZZZZZZZZz", "zzzzzzzzzzzzzzzz", "z..z..z..z..z..z"];
-const UMB_UP = [...CANOPY, ...Array(10).fill("........k.......")];
+const UMB_UP = [".....zzzz.....", "..zzzZZZZzzz..", ".zZZZZZZZZZZz.", "zZZZZZZZZZZZZz", "zzzzzzzzzzzzzz", "z..z..zz..z..z", ...Array(10).fill(".......k......")];
 const UMB_OVER = [...CANOPY, ".......k........", "......k.........", "......k.........", ".....k..........", "....k...........", "...k............", "..k.............", ".k..............", "k..............."];
 
-const sceneSnow = (frames) => snowTop(frames, { maxRow: 3, thick: 2, rel: true });
+// Snow on the head, inside its outline (which stays: a white card is behind it).
+const sceneSnow = (frames) => snowTop(frames, { maxRow: 2, rel: true });
 const eyes = (frames) => shadesOn(frames, (f) => { const y = f.findIndex((r) => /s+ks/.test(r)); return y < 0 ? null : [y, f[y].indexOf("k") - 3, f[y].indexOf("k")]; });
 
 const ART = {
@@ -121,8 +124,8 @@ const ART = {
 const sprites = lazyArt(ART);
 
 // ---- the story's choices (pure; unit-tested)
-// The beats of a phase: `opener` is the one the date sees once (or a window,
-// for the morning's tending), `scene` what follows it. In the afternoon the
+// The beats of a phase: `opener` is the one the date sees once (the morning's
+// tending: once for each bare stone), `scene` what follows it. In the afternoon the
 // opener is the raising, which plays only in the hour after solar noon.
 function plan(ctx) {
   const ph = ctx.phase, noon = ctx.noon === true;
@@ -146,7 +149,7 @@ function flagAt(ctx, at) {
   return "top"; // the afternoon, and dusk until it is taken down
 }
 // What this sequence plays. D: what the date has seen ({ at, paused });
-// tended: whether this window's flag and flowers are down already.
+// tended: no stone is to be dressed now (toTend).
 function beatOf(ctx, D = {}, tended) {
   const ph = ctx.phase, noon = ctx.noon === true;
   if (ph === "night") return "flowers";
@@ -158,27 +161,47 @@ function beatOf(ctx, D = {}, tended) {
   return "visit";
 }
 
+// The graves the morning finds bare, nearest first: `laid` counts what the
+// date has seen put on them, two steps a grave (the flag, then the flowers).
+// 0 bare | 1 flag | 2 flag and flowers, of grave i.
+const graveState = (L, laid, i) => (i >= bareOf(L) ? 2 : Math.max(0, Math.min(2, laid - 2 * i)));
+const bareOf = (L) => (L.gap ? 2 : 1); // one more where the visitor can stand between the stones
+const ALL = 9; // everything laid
+// The grave to dress now, or -1: one begun is finished, else one a window
+// (tended: this window has had its own).
+const toTend = (L, laid, tended) => (laid >= 2 * bareOf(L) || (laid % 2 === 0 && tended) ? -1 : Math.floor(laid / 2));
+
 // ---- the scene: one box, BOX_H px high; GROUND is the ground inside it
-const BOX_H = 84, GROUND = 82, POLE_X = 30, STEP = 40, FIRST = 72;
+const BOX_H = 84, GROUND = 82, POLE_X = 27, STEP = 38, FIRST = 72, GAP = 30, MIN_CARD = 160;
 // The flag's height over the ground (its top edge), px: at the top, at half
 // the pole, and at the height of the visitor's hands.
 const AT = { top: 78, half: 48, down: 26 };
 const flagTop = (pos) => GROUND - AT[pos] - 2;
-// The layout on a card w px wide: how many stones, how much walking room, and
-// the box's width. null: the card is too narrow.
+// The layout on a card w px wide: how many stones, how much walking room, the
+// gap between the first two (where there is room to stand there), and the
+// box's width. null: the card is too narrow.
 function layout(cardW) {
-  const stones = cardW >= 240 ? 3 : 2, base = FIRST + (stones - 1) * STEP + 36, spare = cardW - 8 - base;
-  return spare < 0 ? null : { stones, extra: Math.min(48, Math.floor(spare)), w: base + Math.min(48, Math.floor(spare)) };
+  if (cardW < MIN_CARD) return null;
+  const stones = cardW >= 240 ? 3 : 2, gap = stones > 2 ? GAP : 0, base = FIRST + (stones - 1) * STEP + gap + 34;
+  const extra = Math.min(40, Math.floor(cardW - 8 - base));
+  return { stones, gap, extra, w: base + extra };
 }
-const stickX = (L, i) => FIRST + L.extra + i * STEP; // a grave flag's stick
+const stickX = (L, i) => FIRST + L.extra + i * STEP + (i ? L.gap : 0); // a grave flag's stick
 const POLE_SPOT = POLE_X - 10; // where the visitor works the line (their middle)
-const graveSpot = (L) => stickX(L, 0) - 11; // and plants the flag
-// How fast a flag waves, ms a ripple, by windOf (0: hangs still).
+const FLAG_R = POLE_X + 20; // the right edge of the pole's flag
+// The visitor's places at grave i (their middle, px in the box): `at`, where
+// the flag is planted and the flowers laid (the hand reaches); `rest`, a step
+// back, to stand or bow clear of the grave flag; `from`, where they come in:
+// an umbrella over the head (16 px each side) is clear of the pole's flag.
+function graveSpots(L, i) {
+  const at = stickX(L, i) - 11, rest = at - 6;
+  return { at, rest, from: i ? rest : Math.max(FLAG_R + 16, rest - 48) };
+}
+// How fast a flag waves, ms a ripple, by windOf (0: still).
 const WAVE = [0, 1100, 460, 260];
 
-// d: { stones, extra, pole, flag: "none"|"down"|"half"|"top", g0: 0 bare | 1
-// flag | 2 flag and flowers (the nearest stone), flowersOnly (the night),
-// early (before dawn), snow, wind }
+// d: { stones, gap, extra, pole, flag: "none"|"down"|"half"|"top", laid (what
+// is on the graves: graveState), flowersOnly (the night), snow, wind }
 function drawScene(el, d) {
   const S = sprites(), at = (sp, x, y, o) => frameHtml(sp, 0, x, y, o);
   let h = "";
@@ -187,7 +210,7 @@ function drawScene(el, d) {
     if (d.flag !== "none") h += at(S.flag, POLE_X, flagTop(d.flag), { attrs: `data-flag data-at="${d.flag}"` });
   }
   for (let i = 0; i < d.stones; i++) {
-    const x = stickX(d, i), flag = !d.flowersOnly && (i > 0 || d.g0 >= 1), flowers = i > 0 || (d.flowersOnly ? !d.early : d.g0 >= 2); // before dawn the nearest stone is still bare
+    const x = stickX(d, i), g = graveState(d, d.laid, i), flag = !d.flowersOnly && g >= 1, flowers = g >= 2;
     h += `<div data-grave="${i}" data-flag-set="${flag ? 1 : 0}" data-flowers="${flowers ? 1 : 0}">`
       + at(S.stone, x + 6, GROUND - 2 * 15 - 2) + (d.snow ? at(S.stoneSnow, x + 6, GROUND - 2 * 15 - 4) : "")
       + (flag ? at(S.graveFlag, x - 3, GROUND - 2 * 13 - 2 + 2, { attrs: "data-grave-flag" }) : "")
@@ -201,13 +224,16 @@ function drawScene(el, d) {
 }
 
 // The scene on a card, or at the bottom of the screen without one. →
-// { d (its data), box() → { el, x, y, left } or null, set(data) }
+// { d (its data), box() → { el, x, y, left } or null, set(data): at once,
+// fade(data): by a cross-fade (the time of day or the weather has changed) }
+const FADE = 1500;
 function makeScene(run, data) {
   const cards = DECOR.forPass(run.owner), own = ownCard(run), o = { own, room: 92 };
-  const c = cards.length ? pickCard(cards, 156, o) : null;
+  const c = cards.length ? pickCard(cards, MIN_CARD, o) : null;
+  const differs = (more) => Object.keys(more).some((k) => data[k] !== more[k]);
   if (c) {
     const L = layout(c.width);
-    Object.assign(data, { stones: L.stones, extra: L.extra });
+    Object.assign(data, { stones: L.stones, gap: L.gap, extra: L.extra });
     const deco = run.decorate({
       id: "memorial", zone: "centre-top", at: 0.5, w: L.w, h: BOX_H, inset: 4, sink: 2,
       data,
@@ -220,13 +246,14 @@ function makeScene(run, data) {
         d: data, fixed: false, deco,
         box: () => { const b = firstBox(deco); return b ? { el: b.el, x: b.x, y: b.y, left: b.card.l != null ? b.card.l : b.card.left } : null; },
         els: () => boxesOf(deco).map((b) => b.el),
-        set: (more) => { if (Object.keys(more).some((k) => data[k] !== more[k])) { Object.assign(data, more); DECOR.redraw(deco); } },
+        set: (more) => { if (differs(more)) { Object.assign(data, more); DECOR.redraw(deco); } },
+        fade: (more) => { if (!differs(more)) return true; Object.assign(data, more); return fadeFrame(run, deco, (data.n || 0) + 1, FADE, "n"); },
       };
     }
     DECOR.remove(deco, false);
   }
   const L = layout(Math.min(300, innerWidth));
-  Object.assign(data, { stones: L.stones, extra: L.extra });
+  Object.assign(data, { stones: L.stones, gap: L.gap, extra: L.extra });
   const el = document.createElement("div"), x = Math.round((innerWidth - L.w) / 2), y = innerHeight - BOX_H - 2;
   el.dataset.sfFixed = "";
   el.dataset.memorial = "";
@@ -238,7 +265,20 @@ function makeScene(run, data) {
     d: data, fixed: true,
     box: () => ({ el, x, y, left: 0 }),
     els: () => [el],
-    set: (more) => { if (Object.keys(more).some((k) => data[k] !== more[k])) { Object.assign(data, more); drawScene(el, data); } },
+    set: (more) => { if (differs(more)) { Object.assign(data, more); drawScene(el, data); } },
+    fade: async (more) => {
+      if (!differs(more)) return true;
+      const old = el.cloneNode(true), o = { duration: FADE, easing: "ease-in-out" };
+      delete old.dataset.memorial;
+      el.before(old);
+      Object.assign(data, more);
+      drawScene(el, data);
+      run.fx(el, [{ opacity: 0 }, { opacity: 1 }], o);
+      run.fx(old, [{ opacity: 1 }, { opacity: 0 }], { ...o, fill: "forwards" });
+      await run.sleep(FADE);
+      old.remove();
+      return !run.dead;
+    },
   };
 }
 // Move the pole's flag to pos over ms (through the heights in `via` first):
@@ -279,30 +319,39 @@ function carry(run, a, look, sp, x, y, behind = false) {
   return img;
 }
 const unhold = (a, look) => { const img = a.el.querySelector(`img[data-look="${look}"]`); if (img) img.remove(); };
-// The umbrella: "up" over the head, "over" the flowers in front.
+// The umbrella: "up" over the head, "over" the flowers in front; at the pole
+// held back from the flag: "line" (facing it), "leave" (turning away).
+const UMB_X = { up: -2, line: -8, leave: 4 };
 function umbrella(run, a, how) {
   if (!a.wet) return true;
   if (a.umb === how) return true;
   a.umb = how;
   const S = sprites();
   if (how === "over") carry(run, a, "umbrella", S.umbOver, 22, -10);
-  else carry(run, a, "umbrella", S.umbUp, -8, -12, true);
+  else carry(run, a, "umbrella", S.umbUp, UMB_X[how], -12, true);
   return true;
 }
 const pose = (C, a, f, d = a.d) => { C.pose(a, f, d); return true; };
 // Fade in at x (facing d) and walk to `to`.
-async function arrive(run, C, a, x, to, y, d = 1) {
-  C.place(a, x, y, d);
-  pose(C, a, a.carry ? F.OUT : F.STAND, d);
-  umbrella(run, a, "up");
+async function arrive(run, C, a, x, to, y, o = {}) {
+  C.place(a, x, y, 1);
+  pose(C, a, o.pose != null ? o.pose : a.carry ? F.OUT : F.STAND, 1);
+  umbrella(run, a, o.umb || "up");
   run.fx(a.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700 });
   a.el.style.opacity = "1";
-  if (!(await C.wait(500))) return false;
-  return walk(C, a, to);
+  if (!(await C.wait(to === x && o.pose == null ? 800 : 500))) return false; // no room to walk: quite there first
+  return to === x || walk(C, a, to);
 }
 async function walk(C, a, x, speed = WALK) {
   if (Math.abs(x - a.x) >= 2 && !(await C.walk(a, null, x, speed))) return false;
   return pose(C, a, a.carry ? F.OUT : F.STAND);
+}
+// A step back, still facing the grave.
+async function stepBack(C, a, x) {
+  const x0 = a.x;
+  pose(C, a, F.STAND);
+  a.x = x;
+  return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x, a.y)], 600, "ease-in-out");
 }
 // Turn, walk off and fade away.
 async function walkOff(run, C, a, x) {
@@ -315,13 +364,10 @@ async function walkOff(run, C, a, x) {
 }
 const still = async (C, a, f, ms) => pose(C, a, f) && C.wait(ms);
 
-// Where the person at the stones comes from and goes back to (screen x).
-const spots = (sc, b) => {
-  const L = sc.d, at = b.x + graveSpot(L);
-  // `at`: where the flag is planted and the flowers laid (the hand reaches);
-  // `rest`: a step back, to stand or bow clear of the grave flag
-  const rest = at - 6;
-  return { at, rest, from: Math.max(b.x + 55, rest - 48), pole: b.x + POLE_SPOT, poleFrom: Math.max(b.left + 14, b.x + POLE_SPOT - 26), y: b.y + GROUND };
+// Where people stand and come from (screen x), at grave i and at the pole.
+const spots = (sc, b, i = 0) => {
+  const G = graveSpots(sc.d, i);
+  return { at: b.x + G.at, rest: b.x + G.rest, from: b.x + G.from, pole: b.x + POLE_SPOT, poleFrom: Math.max(b.left + 14, b.x + POLE_SPOT - 26), y: b.y + GROUND };
 };
 
 // Dawn: the flag is carried to the pole, run to the top and at once lowered
@@ -330,7 +376,7 @@ async function lowering(run, C, sc, b, look, D) {
   const S = sprites(), P = spots(sc, b), a = person(run, C, "visitor", VISITOR_NAME.name, look);
   a.carry = F.CARRY;
   carry(run, a, "flag", S.flagHeld, 24, 12);
-  if (!(await arrive(run, C, a, P.poleFrom, P.pole, P.y))) return false;
+  if (!(await arrive(run, C, a, P.poleFrom, P.pole, P.y, { umb: "line" }))) return false;
   if (!(await C.wait(700))) return false;
   // hooked on the line: from here it is on the pole
   unhold(a, "flag");
@@ -344,25 +390,29 @@ async function lowering(run, C, sc, b, look, D) {
   hoist(run, sc, "half", 3200, "top");
   if (!(await C.hold([[a, [F.REACH, F.OUT]]], 3200, 800))) return false;
   if (!(await still(C, a, F.BOW, 3500))) return false;
+  umbrella(run, a, "leave");
   return walkOff(run, C, a, P.poleFrom);
 }
-// Solar noon: from half-staff to the top, where it stays.
-async function raise(run, C, sc, b, look, D, ctx) {
+// Solar noon: from half-staff to the top, where it stays. now: the scene has
+// only just been drawn (a page opened in the hour after noon): the visitor is
+// at the line already, so the flag hangs at half no longer than it must.
+async function raise(run, C, sc, b, look, D, ctx, now) {
   const P = spots(sc, b), a = person(run, C, "visitor", VISITOR_NAME.name, look, { poppy: ctx.phase !== "dawn" });
   sc.set({ flag: "half" });
-  if (!(await arrive(run, C, a, P.poleFrom, P.pole, P.y))) return false;
-  if (!(await still(C, a, F.OUT, 900))) return false;
+  if (now) { if (!(await arrive(run, C, a, P.pole, P.pole, P.y, { umb: "line", pose: F.OUT }))) return false; }
+  else if (!(await arrive(run, C, a, P.poleFrom, P.pole, P.y, { umb: "line" })) || !(await still(C, a, F.OUT, 500))) return false;
   diaryMark(D, "at", "top");
   hoist(run, sc, "top", 3000, "half");
   if (!(await C.hold([[a, [F.REACH, F.OUT]]], 3000, 600))) return false;
-  if (!(await still(C, a, F.STAND, 4000))) return false;
+  if (!(await still(C, a, F.STAND, 5000))) return false;
+  umbrella(run, a, "leave");
   return walkOff(run, C, a, P.poleFrom);
 }
 // Dusk: down to the visitor's hands and taken away, never to the ground.
 async function lower(run, C, sc, b, look, D) {
   const S = sprites(), P = spots(sc, b), a = person(run, C, "visitor", VISITOR_NAME.name, look, { poppy: true });
   sc.set({ flag: "top" });
-  if (!(await arrive(run, C, a, P.poleFrom, P.pole, P.y))) return false;
+  if (!(await arrive(run, C, a, P.poleFrom, P.pole, P.y, { umb: "line" }))) return false;
   if (!(await still(C, a, F.REACH, 800))) return false;
   diaryMark(D, "at", "gone");
   hoist(run, sc, "down", 4200, "top");
@@ -373,28 +423,30 @@ async function lower(run, C, sc, b, look, D) {
   carry(run, a, "flag", S.flagHeld, 24, 12);
   if (!(await C.wait(2500))) return false;
   carry(run, a, "flag", S.flagHeldLeft, 24, 12); // facing left it still reads the right way
+  umbrella(run, a, "leave");
   return walkOff(run, C, a, P.poleFrom);
 }
 // Morning: a small flag upright by the stone, flowers laid, a poppy pinned.
-async function tend(run, C, sc, b, look, st) {
-  const S = sprites(), P = spots(sc, b), a = person(run, C, "visitor", VISITOR_NAME.name, look);
-  sc.set({ g0: 0 });
-  a.carry = F.CARRY;
+// i: the grave. Where the flag stands already (a visit that was cut short)
+// only the flowers are brought: nothing laid is ever taken up again.
+async function tend(run, C, sc, b, look, D, st, i) {
+  const S = sprites(), P = spots(sc, b, i), begun = graveState(sc.d, sc.d.laid, i) === 1, a = person(run, C, "visitor", VISITOR_NAME.name, look);
+  const lay = (n) => { st.tended = true; diaryMark(D, "laid", 2 * i + n); sc.set({ laid: 2 * i + n }); };
+  if (!begun) a.carry = F.CARRY;
   const FLAG_X = 22, HAND_Y = 0, DOWN_Y = 14; // the grave flag in the hand, standing and stooped
-  carry(run, a, "flag", S.graveFlagHeld, FLAG_X, HAND_Y);
+  if (!begun) carry(run, a, "flag", S.graveFlagHeld, FLAG_X, HAND_Y);
   carry(run, a, "flowers", S.flowers, -2, 20);
   if (!(await arrive(run, C, a, P.from, P.at, P.y))) return false;
   if (!(await C.wait(700))) return false;
-  umbrella(run, a, "over");
-  // plant the flag
-  pose(C, a, F.STOOP);
-  carry(run, a, "flag", S.graveFlagHeld, FLAG_X, DOWN_Y);
-  if (!(await C.wait(1400))) return false;
-  unhold(a, "flag");
-  a.carry = 0;
-  st.g0 = 1;
-  sc.set({ g0: 1 });
-  if (!(await still(C, a, F.STAND, 900))) return false;
+  if (!begun) { // plant the flag
+    pose(C, a, F.STOOP);
+    carry(run, a, "flag", S.graveFlagHeld, FLAG_X, DOWN_Y);
+    if (!(await C.wait(1400))) return false;
+    unhold(a, "flag");
+    a.carry = 0;
+    lay(1);
+    if (!(await still(C, a, F.STAND, 900))) return false;
+  }
   // the flowers into the hand, and laid at the foot of the stone
   carry(run, a, "flowers", S.flowers, 22, 16);
   if (!(await still(C, a, F.OUT, 700))) return false;
@@ -402,12 +454,11 @@ async function tend(run, C, sc, b, look, st) {
   carry(run, a, "flowers", S.flowers, 22, 30);
   if (!(await C.wait(1400))) return false;
   unhold(a, "flowers");
-  st.g0 = 2;
-  sc.set({ g0: 2 });
+  lay(2);
+  umbrella(run, a, "over");
   if (!(await still(C, a, F.STAND, 900))) return false;
   // a step back from the grave
-  if (!(await walk(C, a, P.rest, 12))) return false;
-  pose(C, a, F.STAND, 1);
+  if (!(await stepBack(C, a, P.rest))) return false;
   // the paper poppy, pinned to the coat
   carry(run, a, "pin", S.poppy, 20, 16);
   if (!(await still(C, a, F.OUT, 1200))) return false;
@@ -423,7 +474,7 @@ async function tend(run, C, sc, b, look, st) {
 async function visit(run, C, sc, b, look, ctx) {
   const P = spots(sc, b), a = person(run, C, "visitor", VISITOR_NAME.name, look, { poppy: ctx.phase !== "dawn" });
   if (!(await arrive(run, C, a, P.from, P.rest, P.y))) return false;
-  umbrella(run, a, "over");
+  if (graveState(sc.d, sc.d.laid, 0) === 2) umbrella(run, a, "over"); // at dawn there are none yet
   if (!(await still(C, a, F.STAND, 1200))) return false;
   if (!(await still(C, a, F.BOW, 6000))) return false;
   if (!(await still(C, a, F.STAND, 1500))) return false;
@@ -458,33 +509,38 @@ async function pause(run, C, sc, b, look, D) {
 
 // ---- one sequence
 async function play(run, ctx) {
-  const S = sprites(), look = LOOKS.of(ctx);
+  const look = LOOKS.of(ctx);
   const D = diaryOf(run, "memorialDay"), st = run.md || (run.md = {});
   const ph = ctx.phase, noon = ctx.noon === true, night = ph === "night";
-  // the nearest stone is bare until the window's morning visitor has been
-  const bare = !noon && (ph === "dawn" || ph === "morning");
-  if (st.g0 === undefined) st.g0 = bare ? 0 : 2;
-  if (!bare) st.g0 = 2;
-  const now = { pole: !night, flag: flagAt(ctx, D.st.at), g0: st.g0, flowersOnly: night, early: night && ctx.rising === true, snow: ctx.family === "snow", wind: windOf(ctx) };
+  // the graves the morning's visitors dress are bare until they have been
+  const bare = night ? ctx.rising === true : !noon && (ph === "dawn" || ph === "morning");
+  const now = { pole: !night, flag: flagAt(ctx, D.st.at), laid: bare ? D.st.laid || 0 : ALL, flowersOnly: night, snow: ctx.family === "snow", wind: windOf(ctx) };
   if (!(await run.settle(1200))) return;
-  const sc0 = st.sc;
-  if (!sc0 || (!sc0.fixed && (sc0.deco.dead || !sc0.box()))) {
+  const sc0 = st.sc, fresh = !sc0 || (!sc0.fixed && (sc0.deco.dead || !sc0.box()));
+  if (fresh) {
     if (sc0 && !sc0.fixed) DECOR.remove(sc0.deco, false);
     st.sc = makeScene(run, { ...now });
-    if (!(await run.sleep(900))) return;
-  } else sc0.set(now);
-  const sc = st.sc, b = sc.box();
-  const beat = beatOf(ctx, D.st, st.g0 === 2);
+  }
+  const sc = st.sc, i = toTend(sc.d, now.laid, st.tended);
+  const beat = beatOf(ctx, D.st, i < 0);
+  if (fresh ? !(await run.sleep(beat === "raise" ? 300 : 900)) : !(await sc.fade(now))) return;
   // what the date sees of the flag's place as it stands
   if (!night && ph === "morning" && !noon) diaryMark(D, "at", "half");
   else if (!night && !noon && ph === "afternoon") diaryMark(D, "at", "top");
   if (night) diaryMark(D, "at", "none");
-  if (!b || beat === "flowers") return void (await run.sleep(12000));
-  const beats = { lowering: (C) => lowering(run, C, sc, b, look, D), raise: (C) => raise(run, C, sc, b, look, D, ctx), lower: (C) => lower(run, C, sc, b, look, D),
-    tend: (C) => tend(run, C, sc, b, look, st), pause: (C) => pause(run, C, sc, b, look, D), visit: (C) => visit(run, C, sc, b, look, ctx) };
+  if (beat === "flowers") return void (await run.sleep(12000));
+  const beats = { lowering: (C, b) => lowering(run, C, sc, b, look, D), raise: (C, b) => raise(run, C, sc, b, look, D, ctx, fresh), lower: (C, b) => lower(run, C, sc, b, look, D),
+    tend: (C, b) => tend(run, C, sc, b, look, D, st, i), pause: (C, b) => pause(run, C, sc, b, look, D), visit: (C, b) => visit(run, C, sc, b, look, ctx) };
   // a dialog or a scroll while the scene was drawn: no one walks in now
   if (!sc.fixed && !(await run.settle(1200))) return;
-  await castPass(run, { side: 1, legs: sc.fixed ? null : [], jumpMax: 900 }, (C) => beats[beat](C));
+  // and the scene is drawn again where the card is now
+  for (let n = 0; !sc.fixed && DECOR.state !== "shown"; n++) if (n > 30 || !(await run.sleep(50))) return;
+  await castPass(run, {
+    legs: sc.fixed ? null : [],
+    // cut short: the flag's place is the date's, not where a hoist had got to
+    // (the scene is out of sight and is drawn again from this)
+    halt: () => { sc.d.flag = flagAt(run.ctx(), D.st.at); },
+  }, (C) => { const b = sc.box(); return b ? beats[beat](C, b) : false; }); // the scene's place now, after that wait
   await run.sleep(1500);
 }
 
@@ -507,7 +563,7 @@ defineSeason({
     decor: { name: "the flagpole and the headstones", id: "memorial", min: 1 },
   },
   internals: {
-    ART, MD_PAL, FLAG, HAND_FLAG, POLE_FLAG, GRAVE_FLAG, VISITOR, OTHER, STONE, FLOWERS, POLE, POPPY, F, AT, POLE_X, BOX_H, GROUND,
-    plan, flagAt, beatOf, layout, stickX, graveSpot, POLE_SPOT, flagTop, WAVE,
+    ART, MD_PAL, FLAG, HAND_FLAG, VISITOR, STONE, F, AT, POLE_X, FLAG_R,
+    plan, flagAt, beatOf, graveState, bareOf, toTend, ALL, layout, stickX, graveSpots,
   },
 });

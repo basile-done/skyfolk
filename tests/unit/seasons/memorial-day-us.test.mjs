@@ -80,7 +80,44 @@ describe("the story", () => {
     }
     assert.notEqual(I.beatOf(ctx("afternoon"), { at: "half" }, true), "raise", "never later than the noon hour");
   });
-  test("morning tends once a window; the afternoon pauses once a date, not in the noon hour; dusk takes the flag down once", () => {
+  test("the scenes that play are the ones plan names (the about text is held against plan)", () => {
+    const seen = new Set();
+    for (const ph of PHASES) for (const noon of [false, true, null]) for (const rising of [false, true]) {
+      const c = ctx(ph, { noon, rising }), p = I.plan(c), named = [p.opener, p.scene, ...(ph === "afternoon" ? ["visit"] : [])]; // the pause is once a date, then visits
+      const first = new Set();
+      for (const at of [undefined, "none", "half", "top", "gone"]) for (const paused of [undefined, true]) for (const tended of [false, true]) {
+        const b = I.beatOf(c, { at, paused }, tended);
+        assert.ok(named.includes(b), `${ph}, noon ${noon}, ${at}: ${b} is not in ${named}`);
+        first.add(b);
+        seen.add(b);
+      }
+      if (p.opener && !(ph === "afternoon" && !noon)) assert.ok(first.has(p.opener), `${ph}, noon ${noon}: ${p.opener} never plays`);
+    }
+    assert.deepEqual([...seen].sort(), ["flowers", "lower", "lowering", "pause", "raise", "tend", "visit"]);
+  });
+  test("what was laid stays: the graves are dressed one after another, one a window, and never emptied", () => {
+    for (const [w, bare] of [[160, 1], [230, 1], [240, 2], [600, 2]]) {
+      const L = I.layout(w), graves = Array.from({ length: L.stones }, (_, i) => i);
+      assert.equal(I.bareOf(L), bare, `${w}`);
+      assert.equal(I.graveState(L, 0, L.stones - 1), 2, "one grave has its flag and flowers from the start");
+      let laid = 0, was = graves.map((i) => I.graveState(L, laid, i));
+      assert.equal(was.filter((g) => g === 0).length, bare);
+      for (let k = 0; k < bare; k++) { // a window each
+        assert.equal(I.toTend(L, laid, false), k, "the next bare grave");
+        for (let n = 0; n < 2; n++) {
+          laid++;
+          if (n === 0) assert.equal(I.toTend(L, laid, true), k, "a grave begun is finished, also in the same window");
+          const now = graves.map((i) => I.graveState(L, laid, i));
+          assert.ok(now.every((g, i) => g >= was[i]), "nothing is taken away");
+          was = now;
+        }
+        assert.equal(I.toTend(L, laid, true), -1, "then a quiet visit for the rest of the window");
+      }
+      assert.equal(I.toTend(L, laid, false), -1, "nothing left: only visits, in later windows too");
+      assert.ok(graves.every((i) => I.graveState(L, laid, i) === 2 && I.graveState(L, I.ALL, i) === 2));
+    }
+  });
+  test("morning tends when a grave is to be dressed; the afternoon pauses once a date, not in the noon hour; dusk takes the flag down once", () => {
     assert.equal(I.beatOf(ctx("morning"), { at: "half" }, false), "tend");
     assert.equal(I.beatOf(ctx("morning"), { at: "half" }, true), "visit");
     assert.equal(I.beatOf(ctx("afternoon"), { at: "top" }, true), "pause");
@@ -89,15 +126,21 @@ describe("the story", () => {
     assert.equal(I.beatOf(ctx("dusk"), { at: "gone" }, true), "visit");
     assert.equal(I.beatOf(ctx("night"), { at: "top" }, true), "flowers");
   });
-  test("the layout on narrow and wide cards: the visitor's places never reach the flag or a stone", () => {
-    assert.equal(I.layout(150), null);
-    for (const w of [156, 160, 180, 200, 230, 240, 300, 600]) {
+  test("the layout on narrow and wide cards: the visitor's places never reach the flag or a stone, nor does the umbrella", () => {
+    assert.equal(I.layout(159), null);
+    for (let w = 160; w <= 640; w++) {
       const L = I.layout(w);
       assert.ok(L.w + 8 <= w, `${w}`);
       assert.equal(L.stones, w >= 240 ? 3 : 2);
-      const flagRight = I.POLE_X + 18, spot = I.graveSpot(L), rest = spot - 6;
-      assert.ok(rest - 8 >= flagRight - 2, `${w}: the visitor at the stones is clear of the pole's flag`);
-      assert.ok(rest + 12 <= I.stickX(L, 0), `${w}: and, standing back, of the grave flag`);
+      const umb = I.ART.umbUp.frames[0][0].length + 2; // half its width in px, with the outline
+      assert.equal(I.FLAG_R, I.POLE_X + 2 * (I.FLAG[0].length + 2));
+      for (let i = 0; i < I.bareOf(L); i++) {
+        const { at, rest, from } = I.graveSpots(L, i), before = i ? I.stickX(L, i - 1) + 34 : I.FLAG_R;
+        assert.ok(from <= rest && rest < at, `${w}`);
+        assert.ok(from - umb >= I.FLAG_R, `${w}: an umbrella held up is clear of the pole's flag`);
+        assert.ok(from - 14 >= before, `${w}: the visitor is clear of the stone behind them`);
+        assert.ok(rest + 12 <= I.stickX(L, i), `${w}: and, standing back, of the grave flag`);
+      }
       assert.ok(I.stickX(L, L.stones - 1) + 34 <= L.w, `${w}: the last stone is inside the box`);
     }
   });
