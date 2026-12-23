@@ -50,8 +50,25 @@ describe("the story", () => {
       assert.equal(p.wet, family === "rain" || family === "storm", family);
     }
   });
-  test("the small-hours singers stand without a glow", () => {
-    assert.equal(I.plan(ctx(0)).lantern, false);
+  test("the shared glow is for the dawn and the day's scenes, not the small hours' singers", () => {
+    assert.deepEqual(CELLS.map((_, i) => I.plan(ctx(i)).glow), [false, true, true, true, true, true]);
+  });
+});
+
+describe("the colours", () => {
+  // R and M take the scene's red or blue; r, d, u and v are the shared red and blues
+  const ACCENT = /[RMrduv]/;
+  const at = (frame) => frame.flatMap((row, y) => [...row].map((ch, x) => (ACCENT.test(ch) ? [x, y] : null)).filter(Boolean));
+  test("on the 'Oss only the mask carries the red or blue: not its head, mouth or body", () => {
+    const RIM = [13, 13, 13, 13, 13, 18, 23, 24];
+    I.OSS.forEach((frame, f) => {
+      for (const [x, y] of at(frame)) assert.ok(y < RIM[f] && x >= 11 && x <= 20, `frame ${f} at ${x},${y}`);
+    });
+  });
+  test("the pole, the door, the greenery, the umbrella, the Teaser and the townspeople carry neither", () => {
+    for (const k of ["maypole", "door", "boughs", "brolly", "teaser", "town0", "town1", "town2"]) {
+      I.ART[k].frames.forEach((frame, f) => assert.deepEqual(at(frame), [], `${k} ${f}`));
+    }
   });
 });
 
@@ -68,6 +85,20 @@ describe("places", () => {
   });
   test("fewer followers on a short stretch, none for less than the group needs", () => {
     assert.deepEqual([420, 259, 219, 130, 100].map((L) => I.fitFollowers(L, 3)), [3, 2, 1, 0, -1]);
+  });
+  test("the procession plays where the card above leaves its figures clear, the longest such stretch with room for it first", () => {
+    const card = (free) => ({ free, room: 200 }), span = (a, b, c) => ({ a, b, c });
+    const tight = card(20), open = card(120);
+    // the longest stretch is under another card: a shorter one with room above wins
+    assert.equal(I.pickSpan([span(0, 600, tight), span(0, 300, open)], 124, 300).c, open);
+    // room for the group with a follower first, room above second
+    assert.equal(I.pickSpan([span(0, 600, tight), span(0, 200, open)], 124, 300).c, tight);
+    assert.equal(I.pickSpan([span(0, 200, tight), span(0, 150, open)], 124, 300).c, open);
+    // without room above anywhere: the longest
+    assert.equal(I.pickSpan([span(0, 300, tight), span(0, 600, card(10))], 124, 300).b, 600);
+    // a card not measured counts as clear
+    assert.equal(I.pickSpan([span(0, 600, tight), span(0, 300, {})], 124).c.free, undefined);
+    assert.equal(I.pickSpan([span(0, 100, open)], 124), null);
   });
   test("a decoration at the left end, the middle or the right end leaves the wider side free", () => {
     for (const x of [6, 170, 322]) {

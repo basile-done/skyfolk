@@ -5,10 +5,10 @@
 // ---- art
 const OSS_PAL = {
   ...PAL, K: "#17181d", S: "#6e7890", F: "#343849", H: "#282a35", W: "#f4f4ee", R: "#d63a33", M: "#8e2320",
-  c: "#dfe0dc", p: "#efe2c0", D: "#1c1410", G: "#b4ad9f", J: "#8a8478", E: "#2f7a3a", C: "#7a5a3c", B: "#3c4a66",
+  c: "#dfe0dc", p: "#efe2c0", D: "#1c1410", G: "#b4ad9f", J: "#8a8478", E: "#2f7a3a", C: "#7a5a3c", B: "#4a4744",
 };
 const RED = { R: "#d63a33", M: "#8e2320" }, BLUE = { R: "#2f62c4", M: "#1f3f80" };
-const WET = { S: "#b4d2f0", F: "#4f678c" };
+const WET = { S: "#c9ccd0", F: "#5a5d66" };
 
 // The 'Oss, 32 × 30, facing right. Frames: 0 side, 1 side with the jaw open,
 // 2 front, 3 other side, 4 back, 5 and 6 sinking, 7 flat on the ground.
@@ -40,15 +40,15 @@ function ossFrame(view, drop = 0, jaw = 0, flat = false) {
     H(24, 27, hy, "H"); H(25, 28, hy - 1, "H"); H(25, 29, hy - 2, "H");
     for (let y = hy - 5; y <= hy - 3; y++) H(26, 29, y, "H");
     H(26, 29, hy - 5, "S"); P(27, hy - 6, "S"); P(27, hy - 7, "H");
-    H(29, 31, hy - 3, "H"); P(31, hy - 4, "S"); P(30, hy - 4, "S"); P(28, hy - 4, "W"); V(29, hy - 4, hy - 2, "R");
-    if (jaw) { H(29, 31, hy - 2, "R"); H(28, 31, hy - 1, "R"); H(28, 30, hy, "S"); } else { H(29, 31, hy - 2, "S"); H(28, 30, hy - 1, "H"); }
+    H(29, 31, hy - 3, "H"); P(31, hy - 4, "S"); P(30, hy - 4, "S"); P(28, hy - 4, "W"); V(29, hy - 4, hy - 2, "S");
+    if (jaw) { H(29, 31, hy - 2, "J"); H(28, 31, hy - 1, "H"); H(28, 30, hy, "S"); } else { H(29, 31, hy - 2, "S"); H(28, 30, hy - 1, "H"); }
     // the small tail behind
     P(2, rim + 1, "S"); P(1, rim + 2, "S"); V(1, rim + 3, rim + 4, "H"); V(0, rim + 3, rim + 5, "S"); P(2, rim + 2, "H");
   } else if (view === "front") {
     const y = Math.min(rim + 1, 21);
     P(13, y - 2, "S"); P(18, y - 2, "S"); H(13, 18, y - 1, "S");
     for (let k = y; k <= y + 3; k++) { H(13, 18, k, "H"); P(12, k, "S"); P(19, k, "S"); }
-    P(14, y + 1, "W"); P(17, y + 1, "W"); H(14, 17, y + 4, "H"); H(14, 17, y + 5, "S"); H(14, 17, y + 6, "R"); H(14, 17, y + 7, "H");
+    P(14, y + 1, "W"); P(17, y + 1, "W"); H(14, 17, y + 4, "H"); H(14, 17, y + 5, "S"); H(14, 17, y + 6, "J"); H(14, 17, y + 7, "H");
   } else {
     V(15, rim + 2, rim + 10, "S"); V(16, rim + 2, rim + 12, "S"); V(14, rim + 6, rim + 9, "H"); V(17, rim + 6, rim + 9, "H");
   }
@@ -128,10 +128,11 @@ function maypole(f) {
   for (let y = 4; y <= 47; y++) H(8, 9, y, Math.floor(y / 3) % 2 ? "W" : "e");
   H(7, 10, 1, "y"); H(8, 9, 0, "y"); H(8, 9, 2, "y");
   for (let x = 4; x <= 13; x++) { P(x, 9, x % 3 ? "e" : "E"); P(x, 10, "E"); if (x % 3 === 1) P(x, 9, x % 2 ? "W" : "y"); }
-  const cols = ["r", "y", "v", "W"];
+  // pennants in yellow, white and green, the same in every scene
+  const cols = ["y", "W", "e"];
   for (let i = 0; i < 4; i++) {
     for (const side of [-1, 1]) {
-      const c = cols[(i + (side > 0 ? 2 : 0)) % 4];
+      const c = cols[(i + (side > 0 ? 1 : 0)) % 3];
       let x, y;
       if (f === 0) { x = 8.5 + side * (1.5 + i * 0.4); y = 12 + i * 4; } else if (f === 3) { x = 11 + i * 2; y = 9 + i * 2 + (side > 0 ? 3 : 0); } else { x = 8.5 + side * (2 + i * 1.6); y = 11 + i * 3 + ((i + f) % 2); }
       x = Math.round(x);
@@ -148,6 +149,8 @@ const BOUGHS = [(() => {
   for (const [x, y, c] of [[5, 3, "y"], [10, 2, "W"], [14, 5, "y"], [8, 6, "W"]]) P(x, y, c);
   return out(g);
 })()];
+// A plain dark umbrella, the shared one's shape.
+const BROLLY = UMBRELLA.map((row) => row.replace(/u/g, "k").replace(/v/g, "J"));
 // Two plain music notes, 5 × 7.
 const NOTE = [["..yy.", "..y.y", "..y..", "..y..", ".yy..", "yyy..", ".y..."], ["..yyy", "..y.y", "..y.y", "..y.y", ".yy.y", "yy.yy", "...y."]];
 
@@ -161,7 +164,7 @@ const ART = {
   town0: art(TOWNS[0]), town1: art(TOWNS[1]), town2: art(TOWNS[2]),
   folkSnow: over(snowTop(FOLLOWERS.singer, { rel: true })),
   folkShades: over(shadesOn(FOLLOWERS.singer, () => [5, 7, 11])),
-  door: art(DOOR), maypole: art(MAYPOLE), boughs: art(BOUGHS), note: art(NOTE),
+  door: art(DOOR), maypole: art(MAYPOLE), boughs: art(BOUGHS), note: art(NOTE), brolly: art([BROLLY]),
 };
 const sprites = lazyArt(ART);
 
@@ -183,7 +186,7 @@ function plan(ctx, st = {}) {
     travel: wild ? 30 : 60,
     wet: ctx.family === "rain" || ctx.family === "storm",
     wind: windOf(ctx),
-    lantern: scene !== "singing",
+    glow: scene !== "singing",
   };
 }
 
@@ -216,6 +219,20 @@ function freeSpans(l, r, boxes) {
   return list;
 }
 const widest = (list) => list.reduce((best, s) => (!best || s.b - s.a > best.b - best.a ? s : best), null);
+// The 'Oss with its mask stands this high above its card, px.
+const UP = 60;
+// The stretch to play on, of spans [{ a, b, c }] on cards: one `want` px
+// long if any, else `need`; among those the longest on a card with UP px free
+// above it (no card's names under the figures), else the longest. null: none
+// `need` long.
+function pickSpan(spans, need, want = need) {
+  const roomy = (s) => (s.c.free != null ? s.c.free : s.c.room != null ? s.c.room : Infinity) >= UP;
+  for (const L of [want, need]) for (const list of [spans.filter(roomy), spans]) {
+    const s = widest(list.filter((x) => x.b - x.a >= L));
+    if (s) return s;
+  }
+  return null;
+}
 
 // ---- the decorations and the stage
 const ROOM = 72, POLE_ROOM = 106;
@@ -267,8 +284,9 @@ function furnish(run, st, S, P) {
 const onStage = (c) => c.top > 0 && c.top < innerHeight - 4 && c.room >= ROOM;
 const bottomStage = () => ({ c: null, a: 8, b: innerWidth - 8, y: innerHeight - 2, door: null });
 // The stretch a scene plays on: at the door (the side with more room) or the
-// freest stretch of any card; the bottom edge when none is `need` px long.
-function stageFor(run, st, need, atDoor) {
+// best stretch of any card (pickSpan); the bottom edge when none is `need`
+// px long.
+function stageFor(run, st, need, atDoor, want = need) {
   const cards = DECOR.forPass(run.owner).filter(onStage);
   const spans = (c) => freeSpans(c.l + 6, c.r - 6, boxesOn(st, c)).map((s) => ({ ...s, c, y: c.top - (c.cap ? 2 : 0), door: null }));
   if (atDoor) {
@@ -279,8 +297,7 @@ function stageFor(run, st, need, atDoor) {
       if (s && s.b - s.a >= need) return { ...s, door: box.x + box.w / 2 };
     }
   }
-  const s = widest(cards.flatMap(spans));
-  return s && s.b - s.a >= need ? s : bottomStage();
+  return pickSpan(cards.flatMap(spans), need, want) || bottomStage();
 }
 // castPass over one stage: its leg on the card, or none along the bottom.
 const onLegs = (run, G, script) => castPass(run, { legs: G.c ? [{ c: G.c, x0: G.a, x1: G.b, y: G.y }] : null }, script);
@@ -294,10 +311,11 @@ function folk(X, C, kind, sheet, name) {
     n: 4, dress: (el, a) => {
       a.kind = kind;
       LOOKS.dress(run, el, look, {
-        umbrella: kind === "singer" ? [0, -10] : null,
         strips: { snow: S.folkSnow, shades: S.folkShades },
-        glow: P.lantern ? 60 : 0, mouth: [6, 16],
+        glow: P.glow ? 60 : 0, mouth: [6, 16],
       });
+      // the rain's umbrella, plain and dark like the town's own
+      if (look.acc === "umbrella" && kind === "singer") run.wear(el, S.brolly, 0, -10, "umbrella");
     },
   });
 }
@@ -311,10 +329,10 @@ function fadeAway(C, a) {
   const at = C.at(a, a.x, a.y), up = C.at(a, a.x, a.y - 10);
   return C.move(a.el, [{ ...at, opacity: 1 }, { ...up, opacity: 0 }], 550, "ease-in");
 }
-// the Teaser goes backwards, facing the 'Oss
-function backStep(C, a, x1, d, ms) {
+// the Teaser goes backwards, facing the 'Oss, in its dance steps
+function backStep(C, a, x1, d, ms, pace) {
   const x0 = a.x;
-  C.pose(a, -1, -d);
+  C.cycle(a, 7, 2, 620 / pace, -d);
   a.x = x1;
   return C.move(a.el, [C.at(a, x0, a.y), C.at(a, x1, a.y)], ms);
 }
@@ -335,7 +353,7 @@ async function music(X, C, on, from) {
 async function procession(X, home) {
   const { run, P, S, look, st, D } = X;
   const max = innerWidth < 600 ? 2 : 3;
-  const G = (X.G = stageFor(run, st, widthFor(0), home));
+  const G = (X.G = stageFor(run, st, widthFor(0), home, widthFor(1)));
   const atDoor = home && G.door != null;
   const n = Math.max(0, fitFollowers(G.b - G.a, max));
   const d = atDoor ? (G.door > (G.a + G.b) / 2 ? 1 : -1) : run.pass % 2 ? 1 : -1;
@@ -359,7 +377,7 @@ async function procession(X, home) {
       C.cycle(oss, 0, jaws ? 2 : 5, jaws ? 520 : 1500 / P.pace, d);
       return Promise.all([
         C.move(oss.el, [C.at(oss, oss.x, oss.y), C.at(oss, (oss.x = x0(at.oss) + d * frac), oss.y)], ms),
-        backStep(C, tea, x0(at.teaser) + d * frac, d, ms),
+        backStep(C, tea, x0(at.teaser) + d * frac, d, ms, P.pace),
         ...band.map((a, i) => C.walk(a, G.c ? { c: G.c } : null, x0(at.followers[i]) + d * frac, Math.max(4, (Math.abs(x0(at.followers[i]) + d * frac - a.x) * 1000) / ms))),
       ]);
     };
@@ -373,7 +391,7 @@ async function procession(X, home) {
     C.pose(tea, 5, -d); band.forEach((a) => C.pose(a, 5, d));
     C.pose(oss, OF.sink1, d); await $(C.wait(700));
     C.pose(oss, OF.sink2, d); await $(C.wait(700));
-    C.pose(oss, OF.flat, d); st.flat = (st.flat || 0) + 1; await $(C.wait(2500));
+    C.pose(oss, OF.flat, d); await $(C.wait(2500));
     C.pose(oss, OF.sink1, d); await $(C.wait(450));
     C.pose(oss, OF.side, d);
     const up = C.at(oss, oss.x, oss.y - 6), down = C.at(oss, oss.x, oss.y);
@@ -501,5 +519,5 @@ defineSeason({
     actor: { name: "the 'Oss", select: '[data-sf-actor="oss"]' },
     decor: { name: "the stable door", id: "door", min: 1 },
   },
-  internals: { ART, OSS, OF, TEASER, FOLLOWERS, TOWNS, SCENES, plan, widthFor, fitFollowers, placeGroup, freeSpans, sceneOf: (ctx, st) => { const p = plan(ctx, st); return p.opener || p.scene; } },
+  internals: { ART, OSS, OF, TEASER, FOLLOWERS, TOWNS, SCENES, plan, widthFor, fitFollowers, placeGroup, freeSpans, pickSpan, sceneOf: (ctx, st) => { const p = plan(ctx, st); return p.opener || p.scene; } },
 });
