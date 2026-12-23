@@ -147,15 +147,16 @@ function tongue(g, cx, base, top, w, lean) {
 }
 // The fire of the ring, 15 × 12: small flames over crossed logs, in two
 // mirrored shapes, so that the light holds steady as they take turns.
-// Frames 0-3 and 4-7: upright, blown to the right, low (rain), small (heat).
-const TONGUES = [[3, 5, 2], [7, 0, 2], [11, 3, 2]], LOOK = { up: 0, wind: 1, low: 2, small: 3 };
+// Frames 0-4 and 5-9: upright, blown to the right, low (rain, or burning
+// down), small (heat), low in wind.
+const TONGUES = [[3, 5, 2], [7, 0, 2], [11, 3, 2]], LOOK = { up: 0, wind: 1, low: 2, small: 3, lowWind: 4 };
 function flame(mirrored, lean, size) {
   const g = grid(15, 12), base = 10;
   for (const [cx, top, w] of TONGUES) tongue(g, mirrored ? 14 - cx : cx, base, base - Math.round((base - top) * size), w, lean);
   line(g, 1, 9, 13, 11, "q"); line(g, 1, 11, 13, 9, "a"); hl(g, 1, 13, 11, "q");
   return out(g);
 }
-const FIRE = [false, true].flatMap((m) => [flame(m, 0, 1), flame(m, 3, 1), flame(m, 0, 0.45), flame(m, 0, 0.8)]);
+const FIRE = [false, true].flatMap((m) => [flame(m, 0, 1), flame(m, 3, 1), flame(m, 0, 0.45), flame(m, 0, 0.8), flame(m, 2, 0.45)]);
 // The pile alight, the wood still in the picture: 1 the first small flame at
 // the foot she lit (on the left; mirrored when she comes from the right),
 // 2 along the foot, 3 all over. Two shapes, for each lean of the wind.
@@ -203,22 +204,25 @@ const ROOF = (() => {
   for (const x of [1, 22]) for (let y = 4; y < 14; y++) px(g, x, y, "a");
   return out(g);
 })();
-// Herbs in the grass (yellow and white flowers; 1: after the picking), the
-// bunch as it grows in the hand (0-2, loose stems) and tied (3), the garden
-// bed (two rows of greens in soil; 1-3: grey with ash, a third at a time) and
-// a house door in a stone front.
+// Herbs in the grass (yellow and white flowers; 1-3: after one, two and three
+// pickings, each of which takes some of the flowers), the bunch as it grows
+// in the hand (0-2, loose stems) and tied (3), the garden bed (a row of
+// greens in soil, wide and narrow; 1-3: grey with ash, a third at a time)
+// and a house door in a stone front.
 const TUFT = [[".y.....n..", "yey...nen.", ".y..y..n..", ".e.yey.e..", "..e.y..e.y", "m.e.e.meye", "mm.eeem.e.", ".mmeeemem.", "..mmmmmm.."],
-  ["..........", "..........", "..........", "....y.....", "...yey....", "m...e.m...", "mm.eeem.m.", ".mmeeemem.", "..mmmmmm.."]];
+  [".......n..", "......nen.", "....y..n..", "...yey.e..", "....y..e.y", "m...e.meye", "mm.eeem.e.", ".mmeeemem.", "..mmmmmm.."],
+  ["..........", "..........", "....y.....", "...yey....", "....y....y", "m...e.m.ye", "mm.eeem.e.", ".mmeeemem.", "..mmmmmm.."],
+  ["..........", "..........", "..........", "..........", "..........", "m...e.m...", "mm.eeem.m.", ".mmeeemem.", "..mmmmmm.."]];
 const BUNCH = [
   [".........", "....y....", "...yey...", "....e....", "....e....", "....ee...", "....e....", "....e...."],
   ["..y......", ".yey..n..", "..e..nyn.", "..e...e..", "...e.e...", "...eee...", "....e....", "...e.e..."],
   ["..y...n..", ".yey.nyn.", "..e.y.e.y", "n.eyeyeye", "nye.y.ey.", ".ee.eee..", "..eeee...", ".e..e..e."],
   ["..y..n...", ".yeynyny.", "nyeyeeyey", ".eeyeyee.", "..eeeee..", "...rrr...", "...eee...", "..e.e.e.."],
 ];
-const BED = [0, 1, 2, 3].map((ashed) => {
-  const g = grid(26, 11);
-  for (let y = 6; y < 11; y++) for (let x = 0; x < 26; x++) px(g, x, y, x < ashed * 9 && (x * 7 + y * y * 3) % 5 < 3 ? (x + y) % 2 ? "X" : "x" : y % 2 ? "a" : "q");
-  for (let k = 0; k < 5; k++) { const x = 1 + k * 5; [".mm.", "mmem", "emme"].forEach((r, i) => [...r].forEach((ch, d) => { if (ch !== ".") px(g, x + d, 4 + i - (k % 2), ashed * 9 > x + 4 && ch === "m" && (d + i) % 3 === 0 ? "X" : ch); })); }
+const bedArt = (w) => [0, 1, 2, 3].map((ashed) => {
+  const g = grid(w, 11), grey = (ashed * w) / 3;
+  for (let y = 6; y < 11; y++) for (let x = 0; x < w; x++) px(g, x, y, x < grey && (x * 7 + y * y * 3) % 5 < 3 ? (x + y) % 2 ? "X" : "x" : y % 2 ? "a" : "q");
+  for (let k = 0; k < (w - 1) / 5; k++) { const x = 1 + k * 5; [".mm.", "mmem", "emme"].forEach((r, i) => [...r].forEach((ch, d) => { if (ch !== ".") px(g, x + d, 4 + i - (k % 2), grey > x + 3 && ch === "m" && (d + i) % 3 === 0 ? "X" : ch); })); }
   return out(g);
 });
 const DOOR = (() => {
@@ -242,7 +246,7 @@ const ART = {
   ...Object.fromEntries(CAST.map((p) => [`${p.id}Hood`, over(HOOD(RAW[p.id]))])),
   ...Object.fromEntries(CAST.map((p) => [`${p.id}Snow`, over(snowTop(DANCE[p.id], { rel: true }))])),
   bundle: sj([BUNDLE]), pile: sj(PILE), pileSnow: over(snowTop(PILE, { rel: true, maxRow: 12 })), fire: sj(FIRE), burn: sj(BURN), embers: sj([EMBERS]), ash: over([ASH]),
-  tarp: sj([TARP]), roof: sj([ROOF]), tuft: sj(TUFT), bunch: sj(BUNCH), bowl: sj(BOWL), pinch: over([PINCH]), lantern: sj([LANTERN]), bed: sj(BED), door: sj([DOOR]), note: sj([NOTE], { scale: 2 }), spill: sj([SPILL]),
+  tarp: sj([TARP]), roof: sj([ROOF]), tuft: sj(TUFT), bunch: sj(BUNCH), bowl: sj(BOWL), pinch: over([PINCH]), lantern: sj([LANTERN]), bed: sj(bedArt(21)), bedNarrow: sj(bedArt(11)), door: sj([DOOR]), note: sj([NOTE], { scale: 2 }), spill: sj([SPILL]),
 };
 const sprites = lazyArt(ART);
 
@@ -283,18 +287,19 @@ const H = 116, SINK = 4, GROUND = H - SINK; // GROUND: the card's top edge in th
 // and in front the head stays below the fire's foot.
 const RY = 36, CY = GROUND - RY, HEARTH = CY - 4;
 const UP = GROUND - HEARTH; // how far the fire's line lies above the card's top
-// Where the fire stands: in the middle, a little to leeward in wind.
-const fireX = (w, p) => Math.round(w / 2) + (p.wind && w > 170 ? 18 : 0);
-const ringRx = (w, p) => (p && p.wind ? fireX(w, p) - 20 : Math.min(70, (w - 44) / 2));
-const dancersOf = (w, p) => (!p.wind ? 8 : w > 170 ? 4 : 3);
+// The fire is in the middle of the green in every weather, where the grey
+// ring lies the next day.
+const ringRx = (w, p) => (p && p.wind ? w / 2 - 20 : Math.min(70, (w - 44) / 2));
+const dancersOf = (w, p) => (!p.wind ? 8 : w > 170 ? 3 : 2);
 
 // ---- the ring (pure)
 // Where dancer i of n stands at angle turn: around an ellipse rx × ry, the
 // front half (y > 0) nearer the viewer. Without wind a closed ring; with wind
-// an open curve on the windward side (dir: the way the flames lean), swaying.
+// an open curve on the windward side (dir: the way the flames lean), swaying,
+// its few dancers far enough apart to be told from each other.
 // The hop is still where a dancer passes behind or in front of the fire.
 function ringSpot(i, n, turn, rx, ry, dir = 0) {
-  const a = dir ? (dir > 0 ? Math.PI : 0) + ((i - (n - 1) / 2) * 33 * Math.PI) / 180 + 0.1 * Math.sin(turn) : turn + (2 * Math.PI * i) / n;
+  const a = dir ? (dir > 0 ? Math.PI : 0) + ((i - (n - 1) / 2) * (n > 2 ? 48 : 66) * Math.PI) / 180 + 0.1 * Math.sin(turn) : turn + (2 * Math.PI * i) / n;
   const s = Math.sin(a), c = Math.cos(a);
   return { x: rx * c, y: ry * s, front: s >= 0, hop: -2 * Math.abs(Math.sin(4 * turn + i)) * c * c };
 }
@@ -306,31 +311,44 @@ function handLink(a, b) {
   return { x: x0, y: y0, len: Math.hypot(x1 - x0, y1 - y0), deg: (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI, front: a.y + b.y >= 0 };
 }
 
+// A dancer x px from the fire's middle comes and goes on its own side of the
+// fire (in wind the windward one), straight out to the green's edge, half px
+// from the middle: { to: how far, solid: the part of the way before it fades
+// at the edge }. Straight out from a place in the ring never nears the fire.
+function stepAside(x, half, wind) {
+  const to = (wind || x < 0 ? -half : half) - x;
+  return { to, solid: Math.max(0, 1 - EDGE / Math.max(1, Math.abs(to))) };
+}
+const EDGE = 20;
+
 const pos = (x, y, inner, cls = "", style = "") => `<div${cls ? ` class="${cls}"` : ""} style="position:absolute;left:${Math.round(x)}px;top:${Math.round(y)}px;${style}">${inner}</div>`;
 const at = (sp, cx, foot, f = 0, o) => frameHtml(sp, f, cx - sp.w / 2, foot - sp.h, o);
 const grass = (w, top, height) => `<div style="position:absolute;left:4px;width:${w - 8}px;top:${top}px;height:${height}px;border-radius:50%;background:radial-gradient(ellipse,rgba(112,168,72,.92) 0%,rgba(96,150,62,.85) 62%,rgba(96,150,62,0) 72%)"></div>`;
 // The ring's dancers: two copies each, the far half of the ring and the near
 // half (the near ones over the far ones); only the one on its half is shown.
-function ringHtml(S, p, cx, w, layer) {
+// joined: they hold hands (not while they come and go).
+function ringHtml(S, p, cx, w, layer, joined) {
   const n = dancersOf(w, p);
-  let h = "";
+  let h = `<div class="sj-hands" style="position:absolute;left:0;top:0;opacity:${joined ? 1 : 0}">`;
   for (let i = 0; i < n - (p.wind ? 1 : 0); i++) h += `<div data-link="${i}" data-layer="${layer}" style="position:absolute;left:0;top:0;width:100px;height:4px;transform-origin:0 50%;background:linear-gradient(#33201f 0 1px,#f3c39c 1px 3px,#33201f 3px 4px)"></div>`;
+  h += "</div>";
   for (let i = 0; i < n; i++) {
     const c = CAST[i], sp = S[`${c.id}Ring`], f = layer === "front" ? 2 : 0;
     let inner = frameHtml(sp, f, 0, 0, { cls: "sj-step" });
     if (p.wet) inner += frameHtml(S[`${c.id}Hood`], f, 0, 0, { cls: "sj-hood" });
     else if (p.snow) inner += frameHtml(S[`${c.id}Snow`], f, 0, 0, { cls: "sj-hood" });
-    h += `<div data-dancer="${i}" data-layer="${layer}" data-sf-who="${c.id}" style="position:absolute;left:0;top:0;width:${sp.w}px;height:${sp.h}px">${inner}</div>`;
+    h += `<div data-dancer="${i}" data-layer="${layer}" data-sf-who="${c.id}" style="position:absolute;left:0;top:0;width:${sp.w}px;height:${sp.h}px"><div class="sj-walk" style="position:absolute;inset:0">${inner}</div></div>`;
   }
   return `<div class="sj-ring sj-${layer}" style="position:absolute;left:${Math.round(cx)}px;top:${CY}px;width:0;height:0">${h}</div>`;
 }
 // Animate the ring: translate and opacity only, one turn per revMs. A dancer
-// changes copy in one step, never half see-through.
-function ringMove(run, box, p, w) {
+// changes copy in one step, never half see-through. since: when it began to
+// turn (null: it stands still, still forming). → the animations that turn it.
+function ringMove(run, box, p, w, since) {
   const rx = ringRx(w, p), n = dancersOf(w, p), K = 48, dir = p.wind ? 1 : 0, ms = p.revMs;
   const steps = Array.from({ length: K + 1 }, (_, k) => Array.from({ length: n }, (_, i) => ringSpot(i, n, (2 * Math.PI * k) / K, rx, RY, dir)));
-  const o = { duration: ms, iterations: Infinity, delay: -(performance.now() % ms) };
-  const go = (el, kf, on) => { run.fx(el, kf, o); run.fx(el, steps.map((s, k) => ({ opacity: on(s, k) ? 1 : 0, easing: "steps(1,end)" })), o); };
+  const o = { duration: ms, iterations: Infinity, delay: since == null ? 0 : -((performance.now() - since) % ms) }, turn = [];
+  const go = (el, kf, on) => { turn.push(run.fx(el, kf, o), run.fx(el, steps.map((s, k) => ({ opacity: on(s, k) ? 1 : 0, easing: "steps(1,end)" })), o)); };
   for (const el of box.el.querySelectorAll("[data-dancer]")) {
     const i = +el.dataset.dancer, front = el.dataset.layer === "front", spH = parseFloat(el.style.height), spW = parseFloat(el.style.width);
     go(el, steps.map((s) => ({ transform: `translate(${Math.round(s[i].x - spW / 2)}px,${Math.round(s[i].y + s[i].hop - spH + 2)}px)` })), (s) => s[i].front === front);
@@ -350,13 +368,26 @@ function ringMove(run, box, p, w) {
     }
     go(el, links.map((l) => ({ transform: `translate(${l.x.toFixed(1)}px,${(l.y - 2).toFixed(1)}px) rotate(${l.deg.toFixed(1)}deg) scaleX(${(l.len / 100).toFixed(3)})` })), (_, k) => links[k].front === front);
   }
+  if (since == null) turn.forEach((a) => a.pause());
+  return turn;
+}
+// The dancers walk from the green's edge to their places in the ring (from),
+// or from their places off the green (to), each on its own side of the fire.
+function ringWalk(run, box, p, way) {
+  const half = box.w / 2, speed = p.storm ? 90 : p.hot ? 48 : 62;
+  return Promise.all([...box.el.querySelectorAll("[data-dancer]")].map((el) => {
+    const x = new DOMMatrixReadOnly(getComputedStyle(el).transform).e + parseFloat(el.style.width) / 2, { to, solid } = stepAside(x, half, p.wind);
+    const kf = [[0, 1, 0], [to * solid, 1, solid], [to, 0, 1]].map(([d, opacity, offset]) => ({ transform: `translateX(${Math.round(d)}px)`, opacity, offset }));
+    return run.fx(el.querySelector(".sj-walk"), kf, { duration: (Math.abs(to) / speed) * 1000, direction: way === "to" ? "normal" : "reverse", fill: "both" }).finished;
+  })).then(() => true, () => !run.dead);
 }
 // The ring's fire, or its embers, with a glow that never changes.
+// v.low: the flames have burned down, not yet to embers.
 function fireHtml(S, v, p, cx) {
   const glow = (y, size) => steadyGlowHtml(size, cx, y, { opacity: 0.85 });
   if (v.fire === "embers") return glow(HEARTH - 6, 44) + at(S.embers, cx, HEARTH, 0, { cls: "sj-embers" });
-  const k = LOOK[p.fire];
-  return glow(HEARTH - 12, p.glow) + at(S.fire, cx, HEARTH, k, { cls: "sj-fire", attrs: `data-from="${k}"` });
+  const k = LOOK[!v.low ? p.fire : p.wind ? "lowWind" : "low"];
+  return glow(HEARTH - 12, v.low ? Math.min(p.glow, 56) : p.glow) + at(S.fire, cx, HEARTH, k, { cls: "sj-fire", attrs: `data-from="${k}"` });
 }
 // Two shapes of the same flames take turns (frame k and k + half the sheet).
 function flicker(run, el, sp) {
@@ -367,22 +398,22 @@ function flicker(run, el, sp) {
 // was, and on side s of it the herbs, the garden bed or the house.
 function layout(w, s) {
   const half = w / 2;
-  return { ash: half, bed: half + s * (half - 28), door: half + s * (half - 27), tufts: [0, 1, 2].map((k) => half + s * (half - 14 - (k * (half - 50)) / 2)) };
+  return { ash: half, bed: half + s * (half - 2 - (w > 170 ? 23 : 13)), door: half + s * (half - 27), tufts: [0, 1, 2].map((k) => half + s * (half - 14 - (k * (half - 50)) / 2)) };
 }
 // The side of the green with more of the card beside it.
 const roomier = (box) => (box.x - box.card.left > box.card.left + box.card.width - box.x - box.w ? -1 : 1);
 // What stands on the green in scene data v.
 function drawGreen(run, box) {
-  const v = box.data.v, p = v.p, D = v.D, S = sprites(), w = box.w, cx = w / 2, fx = fireX(w, p);
+  const v = box.data.v, p = v.p, D = v.D, S = sprites(), w = box.w, cx = w / 2;
   if (!D.side) D.side = roomier(box);
   const s = D.side, G = layout(w, s);
   let h = v.fire ? grass(w, CY - RY - 8, GROUND - (CY - RY - 8)) : grass(w, GROUND - 17, 20);
   if (v.ash) h += at(S.ash, G.ash, GROUND, 0, { cls: "sj-ash" });
-  if (v.ring) h += ringHtml(S, p, fx, w, "back");
-  if (v.fire) h += fireHtml(S, v, p, fx);
+  if (v.ring) h += ringHtml(S, p, cx, w, "back", box.data.since != null);
+  if (v.fire) h += fireHtml(S, v, p, cx);
   // the canvas is only over the flames: once they are embers it is gone
-  if (p.roof && v.fire === "fire") h += at(S.roof, fx, CY - 1, 0, { cls: "sj-roof" });
-  if (v.ring) h += ringHtml(S, p, fx, w, "front");
+  if (p.roof && v.fire === "fire") h += at(S.roof, cx, CY - 1, 0, { cls: "sj-roof" });
+  if (v.ring) h += ringHtml(S, p, cx, w, "front", box.data.since != null);
   if (v.burn) {
     // from the foot she lit: on her side (v.from), the flames leaning with the wind
     const flip = v.burn < 3 && v.from < 0, f = burnFrame(v.burn, p.wind ? (flip ? -4 : 4) : 0);
@@ -393,26 +424,26 @@ function drawGreen(run, box) {
   }
   if (v.tarp) h += at(S.tarp, cx, GROUND - 3, 0, { cls: "sj-tarp" });
   for (let i = 0; i < (v.spare || 0); i++) h += at(S.bundle, cx + (i % 2 ? 1 : -1) * 46, GROUND - 1 - 10 * (i >> 1), 0, { cls: "sj-spare" });
-  if (v.bed) h += at(S.bed, G.bed, GROUND - 4, D.ashed, { cls: "sj-bed", flip: s < 0, attrs: `data-ashed="${D.ashed}"` });
+  if (v.bed) h += at(w > 170 ? S.bed : S.bedNarrow, G.bed, GROUND - 4, D.ashed, { cls: "sj-bed", flip: s < 0, attrs: `data-ashed="${D.ashed}"` });
   if (v.door) {
     h += at(S.door, G.door, GROUND, 0, { cls: "sj-door" });
     if (D.st.hung) h += at(S.bunch, G.door, GROUND - HUNG, 3, { cls: "sj-hung" });
     if (p.lamps) h += steadyGlowHtml(30, G.door + 17, GROUND - 34, { opacity: 0.8 }) + pos(G.door + 14, GROUND - 37, "", "", "width:6px;height:6px;border-radius:2px;background:#ffd98a;box-shadow:0 0 0 1px #33201f");
   }
   if (v.tufts) G.tufts.forEach((x, i) => {
-    h += at(S.tuft, x, GROUND, D.cut[i] ? 1 : 0, { cls: `sj-tuft${D.cut[i] ? " sj-cut" : ""}` });
-    if (D.cut[i]) return;
+    const cut = D.cut[i] || 0; // how often it was picked from
+    h += at(S.tuft, x, GROUND, cut, { cls: `sj-tuft${cut ? " sj-cut" : ""}`, attrs: `data-cut="${cut}"` });
     const c = p.water === "frost" ? "#ffffff" : "#d6efff";
-    for (const [dx, dy] of [[-6, -13], [5, -15], [1, -9]]) h += pos(x + dx, GROUND + dy, "", "sj-dew", `width:3px;height:3px;border-radius:50%;background:${c};box-shadow:0 0 0 1px rgba(60,110,160,.55)`);
+    for (const [dx, dy] of [[-6, -13], [5, -15], [1, -9]].slice(cut)) h += pos(x + dx, GROUND + dy, "", "sj-dew", `width:3px;height:3px;border-radius:50%;background:${c};box-shadow:0 0 0 1px rgba(60,110,160,.55)`);
   });
   // the picture before, held under the new one while that fades in (growOver)
   const under = box.data.under;
   box.data.under = null;
   box.el.innerHTML = under ? `<div class="sj-under">${under.replace(/class="sj-[^"]*"/g, "")}</div><div class="sj-now">${h}</div>` : h;
   for (const [cls, sp] of [[".sj-fire", S.fire], [".sj-burn", S.burn]]) { const el = box.el.querySelector(cls); if (el) flicker(run, el, sp); }
-  if (v.ring) ringMove(run, box, p, w);
+  box.turn = v.ring ? ringMove(run, box, p, w, box.data.since) : null;
 }
-const keyOf = (v, ring = v.ring) => [v.p.scene, v.level, v.burn, v.fire, !!ring, !!v.tarp, v.p.wet, v.p.snow, v.p.wind, v.p.hot, v.p.lamps, v.p.fog].join();
+const keyOf = (v) => [v.p.scene, v.level, v.burn, v.fire, !!v.low, !!v.tarp, v.p.wet, v.p.snow, v.p.wind, v.p.hot, v.p.lamps, v.p.fog].join();
 // The card for the green: of the cards wide enough, the one where it would
 // cover least of what is drawn above (#81), the top-most of equals. The
 // narrow green (148) where it covers less than half of what the wide one would.
@@ -438,30 +469,76 @@ function growOver(run, d, v, ms) {
   if (!now) return Promise.resolve(true);
   return run.fx(now, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out" }).finished.then(() => { const u = el.querySelector(".sj-under"); if (u) u.remove(); return !run.dead; }, () => !run.dead);
 }
+// The ring forms round the fire that is already there: the dancers walk in
+// from the green's edges, join hands and begin to turn.
+async function ringOn(run, d, v) {
+  if (!d || d.dead) return false;
+  d.data.since = null;
+  d.data.v = v;
+  DECOR.redraw(d);
+  let box = firstBox(d);
+  if (box && box.turn && DECOR.state === "shown") await ringWalk(run, box, v.p, "from");
+  if (run.dead || d.dead) return false;
+  d.data.since = performance.now();
+  box = firstBox(d); // another one after a scroll
+  if (!box || !box.turn) return true;
+  for (const el of box.el.querySelectorAll(".sj-walk")) el.getAnimations().forEach((a) => a.cancel());
+  for (const el of box.el.querySelectorAll(".sj-hands")) { el.style.opacity = 1; run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); }
+  box.turn.forEach((a) => a.play());
+  return true;
+}
+// The ring breaks up: they let go of each other's hands and walk off the
+// green, each on its own side; the fire holds still meanwhile.
+async function ringOff(run, d) {
+  const box = firstBox(d), { p } = d.data.v;
+  d.data.v = { ...d.data.v, ring: false }; // drawn anew meanwhile (a scroll): without the ring
+  if (box && box.turn && DECOR.state === "shown") {
+    box.turn.forEach((a) => a.pause());
+    for (const el of box.el.querySelectorAll(".sj-hands")) el.style.opacity = 0;
+    await ringWalk(run, box, p, "to");
+  }
+  if (box) for (const el of box.el.querySelectorAll(".sj-ring")) el.remove();
+  return !run.dead && !d.dead;
+}
 // The decoration on its card, set to scene data v: made once, then a
-// cross-fade when the scene changes (never a cut), a redraw otherwise. When
-// only the ring joins the fire, the ring alone fades in: the fire holds still.
-function setGreen(run, st, v, ms = 1600) {
-  const d = st.green;
+// cross-fade when the scene changes (never a cut), a redraw otherwise. A
+// cross-fade shows the old picture and the new one over each other, so the
+// ring is never in one: whatever changes (the scene, the part of the day, the
+// date, the weather), the dancers are off the green first, then the pile or
+// the fire changes alone, then a ring forms round what burns now.
+async function setGreen(run, st, v, ms = 1600) {
+  const d = st.green, still = { ...v, ring: false };
   if (d && !d.dead) {
-    const was = d.data.v;
-    if (!d.fading && was.p.scene === v.p.scene && (was.level || was.burn) && (v.level || v.burn) && (was.level !== v.level || was.burn !== v.burn) && !v.tarp) return growOver(run, d, v, ms);
-    if (keyOf(was) !== keyOf(v) && !(v.ring && keyOf(was, true) === keyOf(v))) return fadeFrame(run, d, v, ms, "v");
-    d.data.v = v;
-    DECOR.redraw(d);
-    if (!v.ring || was.ring) return Promise.resolve(true);
-    const box = firstBox(d), rings = box ? [...box.el.querySelectorAll(".sj-ring")] : [];
-    return Promise.all(rings.map((el) => run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out" }).finished)).then(() => true, () => !run.dead);
+    if (d.fading) await d.fading;
+    if (d.data.v.ring) {
+      if (v.ring && keyOf(d.data.v) === keyOf(v)) { d.data.v = v; return true; }
+      if (!(await ringOff(run, d))) return false;
+    }
+    let was = d.data.v;
+    // flames go down before they are embers
+    if (was.fire === "fire" && v.fire === "embers" && !was.low && was.p.fire !== "low") {
+      was = { ...was, low: true };
+      if (!(await fadeFrame(run, d, was, 1000, "v"))) return false;
+    }
+    if (was.p.scene === v.p.scene && (was.level || was.burn) && (v.level || v.burn) && (was.level !== v.level || was.burn !== v.burn) && !v.tarp) {
+      if (!(await growOver(run, d, still, ms))) return false;
+    } else if (keyOf(was) !== keyOf(v)) {
+      if (!(await fadeFrame(run, d, still, ms, "v"))) return false;
+    } else if (!v.ring) {
+      d.data.v = still;
+      DECOR.redraw(d);
+    }
+    return v.ring ? ringOn(run, d, v) : true;
   }
   const own = ownCard(run), cards = DECOR.forDecor(run.owner).filter((c) => c.room >= H - SINK);
   const spot = greenCard(cards, own);
-  if (!spot) return Promise.resolve(true);
+  if (!spot) return true;
   const { card } = spot;
   st.green = run.decorate({
-    id: "feu", zone: "centre-top", w: spot.w, h: H, inset: 4, sink: SINK, data: { v, el: card.el },
+    id: "feu", zone: "centre-top", w: spot.w, h: H, inset: 4, sink: SINK, data: { v: still, el: card.el },
     pick: onCardEl(card.el), grow: fadeIn, leave: fadeOut, draw: (box) => drawGreen(run, box),
   });
-  return Promise.resolve(true);
+  return v.ring ? $(run.sleep(900)).then(() => ringOn(run, st.green, v), () => false) : true;
 }
 const redraw = (st) => { if (st.green && !st.green.dead) DECOR.redraw(st.green); };
 const boxOf = (st) => firstBox(st.green);
@@ -651,13 +728,13 @@ const SCENES = {
       diaryMark(D, "low", false);
       await $(show(X, { fire: "fire", ring: true }));
     }
-    for (let t = 0; t < 28; t++) { // about 14 s of dancing, singing
+    for (let t = 0; t < 24; t++) { // about 12 s of dancing, singing
       if (stale(X)) return;
       await $(run.sleep(500));
       const box = boxOf(st);
       if (!box) continue;
       if (t % 5 === 1 && !p.wet) rise(run, box.el, S.note, box.w / 2 + (t % 2 ? 62 : -62), 34, { up: 14, dx: 8, ms: 1800 });
-      if (p.cold && t % 6 === 3) puff(run, X.fx + (t % 4 ? 56 : -56), box.y + CY - 30, { n: 2, spread: 6, colour: "#eef3fb", parent: st.green.g });
+      if (p.cold && t % 6 === 3) puff(run, X.cx + (t % 4 ? 56 : -56), box.y + CY - 30, { n: 2, spread: 6, colour: "#eef3fb", parent: st.green.g });
     }
     diaryMark(D, "low");
     await $(show(X, { fire: "embers" }));
@@ -667,19 +744,30 @@ const SCENES = {
   async embers(X) {
     if (!X.D.st.jumped) return jumpPair(X);
     const d = X.side, me = villager(X, "me"), him = villager(X, "him");
-    const x = Math.min(roomOn(X, -d, X.fx), 84);
-    await Promise.all([enter(X, him, X.fx - d * x, d), enter(X, me, X.fx - d * (x - LEAP.gap), d)]);
+    const x = Math.min(roomOn(X, -d, X.cx), 84);
+    await Promise.all([enter(X, him, X.cx - d * x, d), enter(X, me, X.cx - d * (x - LEAP.gap), d)]);
     await holdAll(X, [[me, F.pair.lead, d], [him, F.pair.led, d]], 7000);
     return Promise.all([goOff(X, him, -d), goOff(X, me, -d)]);
   },
   // 24 June at dawn: herbs picked in the dew, a few stems from each tuft, then
-  // tied in a bunch. The neighbours come for theirs after her.
+  // tied in a bunch. Two neighbours come for theirs after her; when nothing
+  // is left to pick, one after another passes by with the bunch they have.
   async herbs(X) {
-    const { D, S, C } = X, s = D.side, d = -s, G = layout(X.w, s), at0 = X.cx - X.w / 2;
+    const { D, S, C } = X, s = D.side, d = -s, G = layout(X.w, s), at0 = X.cx - X.w / 2, left = [0, 1, 2].every((i) => (D.cut[i] || 0) < 3);
     const a = villager(X, ["me", "p4", "p6"][D.pass++ % 3]);
     await enter(X, a, at0 + G.tufts[0] + s * 40, d);
     a.carry = F.carry;
     let bunch = null;
+    if (!left) {
+      bunch = hand(a, S.bunch, ...HELD, "bunch", 3);
+      await walkTo(X, a, at0 + G.tufts[1]);
+      bunch.style.top = `${RAISED}px`;
+      await hold(X, a, F.hang, 1800, d);
+      bunch.style.top = `${HELD[1]}px`;
+      await hold(X, a, F.hold, 3500, d);
+      await walkTo(X, a, at0 + G.tufts[0] + s * 30);
+      return goOff(X, a, s);
+    }
     for (let i = 0; i < 3; i++) {
       if (stale(X)) return;
       const x = at0 + G.tufts[i];
@@ -687,7 +775,7 @@ const SCENES = {
       if (bunch) bunch.style.top = `${HELD[1] + 6}px`;
       await hold(X, a, F.crouch, 900, d);
       puff(X.run, x, X.L.y - 10, { n: 3, spread: 10, colour: X.p.water === "frost" ? "#ffffff" : "#cfe6ff" });
-      D.cut[i] = true;
+      D.cut[i] = (D.cut[i] || 0) + 1;
       redraw(X.st);
       if (bunch) { setFrame(bunch, S.bunch, i); bunch.style.top = `${HELD[1]}px`; } else bunch = hand(a, S.bunch, ...HELD, "bunch", 0);
       await hold(X, a, F.hold, 500, d);
@@ -704,23 +792,23 @@ const SCENES = {
     await goOff(X, a, s);
   },
   // 24 June in the morning: cold ash gathered from the ring, then thrown over
-  // the garden handful by handful, a step along the bed each time.
+  // the garden handful by handful, each farther than the last. She stands
+  // between the ring and the bed, on neither.
   async ashes(X) {
-    const { D, S, C } = X, s = D.side, a = villager(X, "me"), half = X.w / 2, step = X.w > 170 ? 16 : 7;
+    const { D, S, C } = X, s = D.side, a = villager(X, "me"), half = X.w / 2, bed = X.w > 170 ? 46 : 26;
     await enter(X, a, X.cx + s * (half + 14), -s);
-    await walkTo(X, a, X.cx + s * 36);
+    await walkTo(X, a, X.cx + s * STAND_AT);
     await hold(X, a, F.crouch, 900, -s);
     puff(X.run, X.cx + s * 14, X.L.y - 6, { n: 4, spread: 12, colour: "#b9b4ab" });
     await hold(X, a, F.crouch, 700, -s);
     const bowl = hand(a, S.bowl, 19, 14, "ash");
     a.carry = F.carry;
     for (let i = 0; i < 3; i++) {
-      if (i) await walkTo(X, a, X.cx + s * (36 + step * i));
       await hold(X, a, F.hold, 500, s);
       C.pose(a, F.reach, s);
       setFrame(bowl, S.bowl, i + 1);
-      const end = half - 8, from = { x: a.x + s * 14, y: a.y - 20 };
-      const falls = [0, 1, 2, 3, 4, 5, 6].map((k) => C.toss(S.pinch, 0, from, { x: X.cx + s * Math.min(end - (k % 2) * 4, (a.x - X.cx) * s + 14 + k * 5), y: X.L.y - 6 - (k % 3) * 3 }, 12 + (k % 3) * 4, 650 + k * 70));
+      const near = half - 2 - bed + (i * bed) / 3, from = { x: a.x + s * 14, y: a.y - 20 };
+      const falls = [0, 1, 2, 3, 4, 5, 6].map((k) => C.toss(S.pinch, 0, from, { x: X.cx + s * (near + 2 + (k * bed) / 24), y: X.L.y - 6 - (k % 3) * 3 }, 12 + (k % 3) * 4 + i * 4, 650 + k * 70));
       await Promise.all(falls.map((f) => $(f)));
       if (D.ashed <= i) { D.ashed = i + 1; redraw(X.st); }
     }
@@ -753,6 +841,8 @@ const SCENES = {
     await goOff(X, a, s);
   },
 };
+// Where she scatters the ash from, px from the middle: between the ring and the bed.
+const STAND_AT = 32;
 // The jump, px from the middle of the embers: the one behind lands and the
 // one in front takes off at a, clear of them; gap: between the two, their
 // inner hands joined; lift: at the highest. The feet leave the ground
@@ -766,17 +856,17 @@ const leapPath = (x0, d) => Array.from({ length: LEAP.n + 1 }, (_, i) => {
 // embers well above them, from the side with more room for the run; a
 // neighbour or two watch from beyond, where there is room for them.
 async function jumpPair(X) {
-  const { C, L, p } = X, d = roomOn(X, -1, X.fx) >= roomOn(X, 1, X.fx) ? 1 : -1, y = L.y - UP;
-  const look = [["p4", 88], ["p6", 114]].filter(([, x]) => x <= roomOn(X, d, X.fx)).map(([id, x]) => ({ a: villager(X, id), x }));
-  await Promise.all(look.map((w) => enter(X, w.a, X.fx + d * w.x, -d)));
-  const back = Math.min(140, roomOn(X, -d, X.fx)), two = [["me", "lead", 0], ["him", "led", LEAP.gap]].map(([id, how, k]) => ({ a: villager(X, id), how, k }));
+  const { C, L, p } = X, d = roomOn(X, -1, X.cx) >= roomOn(X, 1, X.cx) ? 1 : -1, y = L.y - UP;
+  const look = [["p4", 88], ["p6", 114]].filter(([, x]) => x <= roomOn(X, d, X.cx)).map(([id, x]) => ({ a: villager(X, id), x }));
+  await Promise.all(look.map((w) => enter(X, w.a, X.cx + d * w.x, -d)));
+  const back = Math.min(140, roomOn(X, -d, X.cx)), two = [["me", "lead", 0], ["him", "led", LEAP.gap]].map(([id, how, k]) => ({ a: villager(X, id), how, k }));
   const pose = (what, dir = d) => two.forEach((q) => C.pose(q.a, F[what][q.how], dir));
-  await Promise.all(two.map((q) => enter(X, q.a, X.fx - d * (back - LEAP.gap + q.k), d)));
+  await Promise.all(two.map((q) => enter(X, q.a, X.cx - d * (back - LEAP.gap + q.k), d)));
   pose("pair");
   await $(C.wait(900));
   if (stale(X)) return;
   two.forEach((q) => { q.a.carry = F.run[q.how]; });
-  await Promise.all(two.map((q) => cross(X, q.a, X.fx - d * (LEAP.a + q.k), y, p.storm ? 140 : 110)));
+  await Promise.all(two.map((q) => cross(X, q.a, X.cx - d * (LEAP.a + q.k), y, p.storm ? 140 : 110)));
   pose("leap");
   if (p.scene === "embers") diaryMark(X.D, "jumped");
   await Promise.all(two.map((q) => {
@@ -796,17 +886,17 @@ async function jumpPair(X) {
 // The embers of the evening get a new bundle, tossed from beside them; the
 // flames come up again and the neighbour is gone before the ring forms.
 async function feed(X) {
-  const { C, S, L } = X, d = roomOn(X, -1, X.fx) >= roomOn(X, 1, X.fx) ? 1 : -1, y = L.y - UP, a = villager(X, "p5");
+  const { C, S, L } = X, d = roomOn(X, -1, X.cx) >= roomOn(X, 1, X.cx) ? 1 : -1, y = L.y - UP, a = villager(X, "p5");
   load(a, S);
-  await enter(X, a, X.fx - d * 110, d);
-  await cross(X, a, X.fx - d * 54, y);
+  await enter(X, a, X.cx - d * 110, d);
+  await cross(X, a, X.cx - d * 54, y);
   await hold(X, a, F.hold, 500, d);
   C.pose(a, F.reach, d);
   unload(a);
-  await $(C.toss(S.bundle, 0, { x: a.x + d * 24, y: a.y - 14 }, { x: X.fx, y: y - 2 }, 12, 600));
+  await $(C.toss(S.bundle, 0, { x: a.x + d * 24, y: a.y - 14 }, { x: X.cx, y: y - 2 }, 12, 600));
   await $(show(X, { fire: "fire" }));
   await hold(X, a, F.stand, 800, d);
-  await cross(X, a, onLeg(L, X.fx - d * 90), L.y);
+  await cross(X, a, onLeg(L, X.cx - d * 90), L.y);
   await goOff(X, a, -d);
 }
 // Without a card for the green: she strolls along the bottom of the screen
@@ -838,7 +928,7 @@ async function play(run, ctx) {
   if (!box) { await stroll(run, p, side); await run.sleep(1000); return; }
   const card = box.card, y = card.top - (card.cap ? 2 : 0);
   const L = { c: card, x0: card.left + 8, x1: card.left + card.width - 8, y };
-  const X = { ...X0, side, look: LOOKS.of(ctx), key: key(ctx), w: box.w, cx: box.x + box.w / 2, fx: box.x + fireX(box.w, p) };
+  const X = { ...X0, side, look: LOOKS.of(ctx), key: key(ctx), w: box.w, cx: box.x + box.w / 2 };
   await castPass(run, { side, legs: [L], stand: F.stand }, async (C, legs) => SCENES[p.scene]({ ...X, C, L: legs[0] }));
   await run.sleep(1200);
 }
@@ -860,5 +950,5 @@ defineSeason({
     weather: { condition: "clear-night", phase: "night" },
     decor: { name: "the bonfire and the ring of dancers", id: "feu", min: 1 },
   },
-  internals: { ART, CAST, FIRE, BURN, PILE, LOOK, F, sprites, sceneOf, plan, pileAt, ringSpot, handLink, HANDS, ringRx, dancersOf, fireX, layout, LEAP, leapPath, RY, CY, HEARTH, UP, H, GROUND },
+  internals: { ART, CAST, FIRE, BURN, PILE, LOOK, F, sprites, sceneOf, plan, pileAt, ringSpot, handLink, HANDS, ringRx, dancersOf, stepAside, EDGE, layout, STAND_AT, LEAP, leapPath, RY, CY, HEARTH, UP, H, GROUND },
 });

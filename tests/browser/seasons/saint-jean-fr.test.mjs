@@ -17,9 +17,10 @@ const count = (p, sel) => p.evaluate((s) => Math.max(0, ...T.decor("feu").map((b
 // Watch the green frame by frame (in the page, the result in window.seen)
 // until stop() of the page's window.seen holds: every painted pixel of a
 // person (dancers, joined hands, actors) against every pixel of flame and
-// ember, as they are shown at that moment.
+// ember, as they are shown at that moment (the opacity of everything around
+// them counted in: a box that fades shows what is in it faded).
 const watch = (p) => p.evaluate(() => {
-  const seen = (window.seen = { frames: 0, hits: [], checked: 0, over: 0, back: 0, front: 0, faded: 0, fires: [], burns: [], places: {}, glows: new Set(), piles: [], phases: [] });
+  const seen = (window.seen = { frames: 0, hits: [], checked: 0, over: 0, back: 0, front: 0, faded: 0, fires: [], burns: [], low: 0, rings: [], places: {}, glows: new Set(), piles: [], phases: [] });
   const sheets = new Map(), FLAME = ["255,154,60", "255,217,138", "200,75,50"];
   const sheet = (img) => {
     if (!img.complete || !img.naturalWidth) return null;
@@ -50,7 +51,7 @@ const watch = (p) => p.evaluate(() => {
     const boxes = T.decor("feu"), stage = T.stage();
     if (!boxes.length) return;
     seen.frames++;
-    const all = (q) => boxes.flatMap((b) => [...b.querySelectorAll(q)]).filter((e) => opacity(e) > 0.05);
+    const all = (q) => boxes.flatMap((b) => [...b.querySelectorAll(q)]).filter((e) => opacity(e) > 0.02);
     const last = boxes[boxes.length - 1], fire = last.querySelector(".sj-fire") ? "fire" : last.querySelector(".sj-embers") ? "embers" : last.querySelector(".sj-burn") ? "burn" : null;
     note(seen.fires, fire);
     const pile = last.querySelector(".sj-pile"), burn = last.querySelector(".sj-burn");
@@ -58,10 +59,19 @@ const watch = (p) => p.evaluate(() => {
     if (burn) note(seen.burns, +burn.dataset.burn);
     for (const q of [".sj-ash", ".sj-door", ".sj-hung", ".sj-bed", ".sj-tuft"]) for (const e of [last.querySelector(q)].filter(Boolean)) note((seen.places[q] = seen.places[q] || []), Math.round(__rect(e).left - __rect(last).left));
     for (const g of last.querySelectorAll(".glow")) seen.glows.add(`${getComputedStyle(g).animationName} ${getComputedStyle(g).opacity}`);
-    for (const e of last.querySelectorAll("[data-dancer]")) { const o = +getComputedStyle(e).opacity; if (o > 0.01 && o < 0.99) seen.faded++; else if (o > 0.5) seen[e.dataset.layer]++; }
+    if (last.querySelector('.sj-fire[data-from="2"], .sj-fire[data-from="4"]')) seen.low++;
+    // the dancers as shown; see-through only where they come and go, within 20 px of the green's edges
+    // (not while the core fades the whole layer, at a scroll)
+    let whole = 0;
+    const layer = +getComputedStyle(T.capsEl()).opacity === 1;
+    for (const b of boxes) for (const e of b.querySelectorAll("[data-dancer] .sj-step")) {
+      const o = opacity(e), r = __rect(e), g = __rect(b), x = (r.left + r.right) / 2;
+      if (o > 0.98) { whole++; seen[e.closest("[data-dancer]").dataset.layer]++; } else if (layer && o > 0.02 && x > g.left + 21 && x < g.right - 21) seen.faded++;
+    }
+    note(seen.rings, whole);
     const hot = all(".sj-fire img, .sj-embers img, .sj-burn img").map((img) => ({ img, v: view(img), wood: !!img.closest(".sj-burn"), low: !!img.closest(".sj-embers") })).filter((f) => f.v);
     if (!hot.length) return;
-    const people = [...all("[data-dancer] img"), ...(stage ? [...stage.querySelectorAll("[data-sf-actor] img.st")] : []).filter((e) => opacity(e) > 0.05)].map((img) => ({ img, v: view(img) })).filter((q) => q.v);
+    const people = [...all("[data-dancer] img"), ...(stage ? [...stage.querySelectorAll("[data-sf-actor] img.st")] : []).filter((e) => opacity(e) > 0.02)].map((img) => ({ img, v: view(img) })).filter((q) => q.v);
     const links = all("[data-link]").map((e) => { const m = new DOMMatrixReadOnly(getComputedStyle(e).transform), r = __rect(e.parentElement); return { x: r.left + m.e, y: r.top + m.f, a: m.a * 100, b: m.b * 100, c: m.c * 4, d: m.d * 4 }; });
     const name = (e) => { const a = e.closest("[data-sf-actor]"), d = e.closest("[data-dancer]"); return a ? a.dataset.sfActor : `dancer ${d.dataset.dancer}`; };
     for (const f of hot) {
@@ -91,9 +101,15 @@ const clear = (r) => {
   assert.ok(r.frames > 100 && r.checked > 100, `${r.frames} frames, ${r.checked} checks`);
   assert.deepEqual(r.hits, [], "nobody on the flames or the embers");
   assert.ok(r.over >= 5, `the jump goes over the embers (${r.over})`);
-  assert.equal(r.faded, 0, "no dancer half see-through");
+  assert.equal(r.faded, 0, "no dancer see-through but at the green's edge");
   assert.deepEqual(r.glows, ["none 0.85"], "the glow holds still");
+  assert.ok(r.low || r.fires[0] !== "fire", "low flames before the embers");
 };
+// The ring as it turns: n dancers in place, hand in hand.
+const turning = (p, n, more = "", timeout = 60000) => until(p, ([n, more]) => T.decor("feu").some((b) => {
+  const d = b.querySelectorAll(".sj-front [data-dancer]"), hands = b.querySelector(".sj-hands");
+  return d.length === n && hands && +getComputedStyle(hands).opacity === 1 && +getComputedStyle(b).opacity === 1 && (!more || b.querySelector(more)) && T.decor("feu").length === 1;
+}), [n, more], timeout);
 const opts = (part, condition, phase, band) => ({ mode: "window", cfg: cfg(part, condition, phase, band), timeout: 120000 });
 
 describe(ID, () => {
@@ -126,11 +142,40 @@ describe(ID, () => {
       return Math.min(a.right, b.right) - Math.max(a.left, b.left) >= 2 && a.bottom > b.bottom - 16 && a.bottom <= b.bottom + 4;
     }, `${actors("villager")} [data-look="spill"]`, 30000);
     await until(p, () => seen.burns.includes(3), null, 30000);
-    await p.evaluate(() => T.sleep(62000)); // into the next window
-    const r = await result(p);
+    // the next window: the pile still burns
+    await p.evaluate(() => { window.before = sfTest.SHOW.run; });
+    await until(p, () => sfTest.SHOW.run && sfTest.SHOW.run !== window.before && T.decor("feu").some((b) => b.querySelector(".sj-burn")), null, 60000);
+    let r = await p.evaluate(() => window.seen);
     assert.deepEqual([r.piles, r.burns, r.fires], [[9], [1, 2, 3], [null, "burn"]]);
+    // night falls with the show on: the pile burns down, then the ring forms
+    await p.evaluate(() => wb.setPreview({ condition: "clear-night", phase: "night" }));
+    await turning(p, 8);
+    r = await result(p);
+    assert.deepEqual(r.fires.slice(-2), ["burn", "fire"]);
     assert.deepEqual(r.hits, [], "nobody on the flames");
-  }, opts("day:0", "clear-night", "dusk"));
+    assert.equal(r.faded, 0, "no dancer see-through but at the green's edge");
+  }, { ...opts("day:0", "clear-night", "dusk"), cfg: { ...cfg("day:0", "clear-night", "dusk"), breaks: false, test_minute: 20000 }, timeout: 200000 });
+
+  h.test("23 June: the wind gets up in mid-dance, it rains, a scroll, then the 24th begins: nobody on the fire through any change", async (p) => {
+    const now = (o) => p.evaluate((o) => wb.setPreview({ date: "2027-06-23", condition: "clear-night", phase: "night", rising: false, ...o }), o);
+    await watch(p);
+    await turning(p, 8);
+    await now({ condition: "windy" });
+    await turning(p, 3);
+    await now({ condition: "rainy" });
+    await turning(p, 8, ".sj-roof");
+    // a scroll while the next ring forms
+    await now({});
+    await until(p, () => T.decor("feu").length === 1 && T.decor("feu")[0].querySelector(".sj-ring") && !T.decor("feu")[0].querySelector(".sj-hood"), null, 60000);
+    await p.evaluate(() => window.dispatchEvent(new Event("scroll")));
+    await turning(p, 8);
+    await now({ date: "2027-06-24", rising: true });
+    await until(p, () => seen.over > 0, null, 60000);
+    await until(p, (s) => !document.querySelector(s), actors("villager"), 40000);
+    const r = await result(p);
+    clear(r);
+    assert.deepEqual(r.fires, ["fire", "embers"], "the fire burns through it all");
+  }, { mode: "window", cfg: { ...only(ID), preview: { date: "2027-06-23", condition: "clear-night", phase: "night", rising: false } }, timeout: 300000 });
 
   h.test("23 June in the evening: the ring, the jump over the embers, new wood, the ring again; nobody ever on the fire", async (p) => {
     await has(p, ".sj-front [data-dancer]");
@@ -147,21 +192,27 @@ describe(ID, () => {
 
   h.test("23 June in the evening in wind: an open curve to windward, nobody on the fire", async (p) => {
     await has(p, ".sj-front [data-dancer]");
-    assert.equal(await count(p, ".sj-front [data-dancer]"), 4);
+    assert.equal(await count(p, ".sj-front [data-dancer]"), 3);
     await evening(p);
     clear(await result(p));
   }, { ...opts("day:0", "windy", "night"), timeout: 200000 });
 
-  h.test("23 June in the evening in a storm: hoods, a low fire under canvas; the canvas is gone before the jump", async (p) => {
-    await has(p, ".sj-front [data-dancer] .sj-hood");
+  h.test("23 June in a storm: canvas over the unlit pile at dusk; in the evening hoods, a low fire under canvas, gone before the jump", async (p) => {
+    await watch(p);
+    await has(p, ".sj-tarp");
+    await until(p, (s) => document.querySelector(s), actors("villager"), 30000);
+    assert.equal(await count(p, ".sj-burn"), 0, "not lit in the rain");
+    await p.evaluate(() => wb.setPreview({ condition: "lightning-rainy", phase: "night" }));
+    await has(p, ".sj-front [data-dancer] .sj-hood", 60000);
     assert.ok(await count(p, '.sj-fire[data-from="2"]'), "the low fire");
     assert.ok(await count(p, ".sj-roof"), "the canvas");
-    await watch(p);
+    await turning(p, 3);
+    assert.deepEqual(await p.evaluate(() => [seen.burns, seen.fires]), [[], [null, "fire"]]);
     await until(p, (s) => document.querySelector(s), actors("villager"), 60000);
     assert.equal(await count(p, ".sj-roof"), 0, "no canvas over the jump");
     await until(p, (s) => !document.querySelector(s), actors("villager"), 40000);
     clear(await result(p));
-  }, { ...opts("day:0", "lightning-rainy", "night"), timeout: 200000 });
+  }, { ...opts("day:0", "lightning-rainy", "dusk"), timeout: 200000 });
 
   h.test("23 June in the evening on a phone: ring and jump, nobody on the fire", async (p) => {
     await has(p, ".sj-front [data-dancer]");
@@ -197,8 +248,24 @@ describe(ID, () => {
     }, `${actors("villager")} [data-look="bunch"]`);
     assert.deepEqual(frames, [0, 1, 2, 3]);
     assert.equal(await count(p, ".sj-cut"), 3);
+    // a neighbour picks what is left, never from a bare tuft
+    assert.equal(await count(p, '.sj-tuft[data-cut="1"]'), 3);
+    await has(p, '.sj-tuft[data-cut="2"]', 40000);
+    assert.equal(await count(p, '[data-cut="0"]'), 0);
+    assert.ok(await p.evaluate((s) => !!document.querySelector(s), `${actors("neighbour")} [data-look="bunch"]`), "a neighbour with a bunch");
+    await until(p, (s) => !document.querySelector(s), actors("neighbour"), 40000);
+    // once the tufts are bare (the date's diary, as the third picking leaves it) they pass by with the bunch they have
+    await p.evaluate(() => { const d = sfTest.DECOR.list.find((e) => e.id === "feu"); d.data.v.D.cut.fill(3); sfTest.DECOR.redraw(d); });
+    await until(p, (s) => document.querySelector(s), `${actors("neighbour")} [data-look="bunch"]`, 40000);
+    await until(p, (s) => !document.querySelector(s), actors("neighbour"), 40000);
+    assert.equal(await count(p, '[data-cut="3"]'), 3);
     assert.deepEqual((await result(p)).fires, [null], "no second fire");
-  }, opts("day:1", "sunny", "dawn"));
+  }, { ...opts("day:1", "sunny", "dawn"), timeout: 200000 });
+
+  h.test("without a card for the green: she strolls along the bottom with her bundle", async (p) => {
+    await until(p, (s) => { const e = document.querySelector(s); return e && __rect(e).left > 0 && __rect(e).right < innerWidth; }, `${actors("villager")} [data-look="bundle"]`, 30000);
+    assert.equal(await p.evaluate(() => T.decor("feu").length), 0);
+  }, { ...opts("lead", "sunny", "morning"), viewport: { width: 390, height: 800 }, query: { cols: 3, stack: 0 } });
 
   h.test("24 June in the morning: cold ash carried to the garden, the soil grey with it and the bowl empty", async (p) => {
     await has(p, ".sj-bed");

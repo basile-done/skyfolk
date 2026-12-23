@@ -8,7 +8,7 @@ import { T, card, only } from "../env.mjs";
 
 const ID = "saint-jean-fr";
 const S = T.season(ID);
-const { ART, CAST, FIRE, BURN, PILE, LOOK, F, sceneOf, plan, pileAt, ringSpot, handLink, HANDS, ringRx, dancersOf, fireX, layout, LEAP, leapPath, RY, CY, HEARTH, UP, H, GROUND } = S.internals;
+const { ART, CAST, FIRE, BURN, PILE, LOOK, F, sceneOf, plan, pileAt, ringSpot, handLink, HANDS, ringRx, dancersOf, stepAside, EDGE, layout, STAND_AT, LEAP, leapPath, RY, CY, HEARTH, UP, H, GROUND } = S.internals;
 const beat = (y, m, d) => { const b = T.resolveDate(T.DAY.num(y, m, d), [S]); return b && [b.id, b.part, b.dayIndex]; };
 const ctx = (part, dayIndex, phase, o = {}) => ({ part, dayIndex, phase, rising: phase === "dawn" || phase === "morning", family: "clear", condition: "sunny", band: "mild", ...o });
 const PHASES = [["night", true], ["dawn", true], ["morning", true], ["afternoon", false], ["dusk", false], ["night", false]];
@@ -106,7 +106,7 @@ describe("saint-jean-fr: the ring round the fire", () => {
   test("over a whole turn, in every weather and at both widths, no dancer, hood, hat or joined hand comes nearer than a pixel to the flames", () => {
     const N = 192;
     for (const [name, p] of WEATHERS) for (const w of [188, 148]) {
-      const fx = fireX(w, p), n = dancersOf(w, p), rx = ringRx(w, p), dir = p.wind ? 1 : 0;
+      const fx = w / 2, n = dancersOf(w, p), rx = ringRx(w, p), dir = p.wind ? 1 : 0;
       const shapes = [LOOK[p.fire], LOOK[p.fire] + FIRE.length / 2].map((k) => cells(FIRE[k])), fire = laid(shapes[1], fx, HEARTH, 0, laid(shapes[0], fx, HEARTH));
       const wide = laid(shapes[1], fx, HEARTH, 1, laid(shapes[0], fx, HEARTH, 1));
       const who = CAST.map((c) => [0, 1, 2, 3].map((f) => [cells(ART[`${c.id}Ring`].frames[f]), cells(ART[`${c.id}Hood`].frames[f], false)]));
@@ -140,7 +140,15 @@ describe("saint-jean-fr: the ring round the fire", () => {
     for (const w of [188, 148]) for (let k = 0; k < 48; k++) for (let i = 0; i < dancersOf(w, p); i++) {
       const s = ringSpot(i, dancersOf(w, p), (2 * Math.PI * k) / 48, ringRx(w, p), RY, 1);
       assert.ok(s.x + 18 <= -17 - 4, `${w} px: dancer ${i} ends ${(s.x + 18).toFixed()} px from the fire's middle`);
-      assert.ok(fireX(w, p) + s.x - 18 >= 0);
+      assert.ok(w / 2 + s.x - 18 >= 0);
+    }
+  });
+  test("a dancer comes and goes straight out on its own side, see-through at the edge only, never nearer to the fire than its place in the ring", () => {
+    for (const [, p] of WEATHERS) for (const w of [188, 148]) for (let k = 0; k < 48; k++) for (let i = 0; i < dancersOf(w, p); i++) {
+      const { x } = ringSpot(i, dancersOf(w, p), (2 * Math.PI * k) / 48, ringRx(w, p), RY, p.wind ? 1 : 0), { to, solid } = stepAside(x, w / 2, p.wind);
+      assert.equal(Math.abs(x + to).toFixed(3), (w / 2).toFixed(3), "to the green's edge");
+      assert.ok(Math.abs(x) < 1e-9 || Math.sign(to) === Math.sign(x), `from ${x.toFixed()} by ${to.toFixed()}`);
+      assert.ok(Math.abs(x + to * solid) >= Math.min(w / 2 - EDGE, Math.abs(x)) - 1e-9, "solid until the edge");
     }
   });
   test("joined hands run from one dancer's hand to the next", () => {
@@ -169,7 +177,7 @@ describe("saint-jean-fr: the jump", () => {
     }
   });
   test("both land with their feet on the card at every width, also in wind", () => {
-    for (const [, p] of WEATHERS) for (const w of [188, 148]) assert.ok(fireX(w, p) + LEAP.a + LEAP.gap <= w - 4, `${w}`); // the card reaches 4 px past the green, their way ends 8 px in
+    for (const [, p] of WEATHERS) for (const w of [188, 148]) assert.ok(w / 2 + LEAP.a + LEAP.gap <= w - 4, `${w}`); // the card reaches 4 px past the green, their way ends 8 px in
   });
   test("at the highest the couple stay inside the green's box, and hold hands", () => {
     assert.ok(HEARTH + 2 - LEAP.lift - 38 >= 0);
@@ -184,10 +192,28 @@ describe("saint-jean-fr: the green of the 24th", () => {
     for (const w of [188, 148]) for (const s of [1, -1]) {
       const G = layout(w, s), off = (x) => s * (x - w / 2);
       assert.equal(G.ash, w / 2);
-      for (const [x, half] of [[G.bed, 28], [G.door, 26], ...G.tufts.map((t) => [t, 12])]) { assert.ok(off(x) - half >= 18, "clear of the ring's middle"); assert.ok(off(x) + half <= w / 2 + 2, "on the green"); }
+      const bed = cells(ART[w > 170 ? "bed" : "bedNarrow"].frames[0]).w / 2;
+      for (const [x, half] of [[G.bed, bed], [G.door, 26], ...G.tufts.map((t) => [t, 12])]) { assert.ok(off(x) - half >= 18, "clear of the ring's middle"); assert.ok(off(x) + half <= w / 2 + 2, "on the green"); }
     }
     assert.ok(Math.abs(ART.ash.frames[0][0].length - FIRE[0][0].length) <= 8, "no larger than the fire was");
     assert.equal(GROUND, H - 4);
+  });
+  test("she scatters the ash from between the ring and the bed, on neither", () => {
+    // how far a picture reaches from its middle, px
+    const reach = (f) => 2 * Math.max(...f.flatMap((r) => [...r].flatMap((c, x) => (c === "." ? [] : [Math.abs(x + 0.5 - f[0].length / 2) + 0.5]))));
+    const ash = reach(ART.ash.frames[0]), feet = reach(ART.me.frames[F.stand].slice(-4));
+    for (const w of [188, 148]) {
+      const bed = Math.abs(layout(w, 1).bed - w / 2) - cells(ART[w > 170 ? "bed" : "bedNarrow"].frames[0]).w / 2;
+      assert.ok(bed >= ash, `${w} px: the bed begins ${bed} px from the middle, the ring ends at ${ash}`);
+      assert.ok(STAND_AT + feet + 2 <= bed, `${w} px: her feet end at ${STAND_AT + feet + 2}, the bed begins at ${bed}`);
+      assert.ok(STAND_AT - feet >= ash, `${w} px: her feet begin at ${STAND_AT - feet}, the ring ends at ${ash}`);
+    }
+  });
+  test("three pickings: flowers for each of them, none after the third", () => {
+    const flowers = ART.tuft.frames.map((f) => f.join("").replace(/[^yn]/g, "").length);
+    assert.equal(flowers.length, 4);
+    for (let i = 1; i < 4; i++) assert.ok(flowers[i] < flowers[i - 1], String(flowers));
+    assert.equal(flowers[3], 0);
   });
 });
 
@@ -200,7 +226,7 @@ describe("saint-jean-fr: the pictures", () => {
   });
   test("the light holds steady: both shapes of every fire hold the same lit pixels, within one in twenty", () => {
     const light = (f) => f.join("").replace(/[^EFR]/g, "").length;
-    for (const [sheet, n] of [[FIRE, 8], [BURN, 18]]) {
+    for (const [sheet, n] of [[FIRE, 10], [BURN, 18]]) {
       assert.equal(sheet.length, n);
       for (let k = 0; k < n / 2; k++) { const a = light(sheet[k]), b = light(sheet[k + n / 2]); assert.ok(Math.abs(a - b) <= Math.max(a, b) / 20 + 1, `frames ${k} and ${k + n / 2}: ${a} and ${b}`); }
     }
