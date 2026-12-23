@@ -558,6 +558,8 @@ async function show(run, ctx) {
     // redraw meanwhile would show it at once
     if (fresh && !(await run.sleep(1100))) return;
   }
+  // calm again after those waits (no scroll or dialog since), as a card pass needs
+  if (!(await run.settle(1500))) return;
   // The figures stand only on a card characters may use (DECOR.forPass);
   // on a stand-in card (one row of cards right under the strip) the house
   // stands alone and they walk along the bottom edge, as without cards.
