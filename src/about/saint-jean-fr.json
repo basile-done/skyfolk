@@ -14,8 +14,9 @@
         "rain": "In rain the pile is kept under canvas at dusk and lit late; it burns low under a strip of canvas, and the ring dances in hoods. These are the show's own.",
         "storm": "In a storm the pile is lit late and burns low under canvas, and a few dancers in hoods hurry on its windward side. These are the show's own.",
         "snow": "In snow, white settles on hats and heads and on the pile. This is the show's own.",
-        "fog": "In fog the fire's glow spreads wider.",
-        "hot": "In the heat the fire is smaller and the dancers go round more slowly.",
+        "partly": "On a windy evening the dancers keep to the windward side of the fire, in an open curve instead of a ring. This is the show's own.",
+        "fog": "On a foggy evening the fire's glow spreads wider. This is the show's own.",
+        "hot": "On a hot evening the fire is smaller and the dancers go round more slowly. This is the show's own.",
         "freezing": "In hard cold the breath of the villagers shows."
       } },
     { "match": { "part": "day", "day": 1 }, "title": "24 June: herbs and ashes", "phases": { "small": "embers", "dawn": "herbs", "morning": "ashes", "afternoon": "door", "dusk": "door", "night": "door" },
@@ -27,14 +28,14 @@
       } }
   ],
   "scenes": {
-    "gather": "Villagers bring bundles of sticks to a card and toss them on a pile that grows with each; later ones are laid at its foot. In the days before the fire the pyre is built, and in places each person brings a bundle, so that everyone has a part in the common fire. The story's villager is the young woman in the coral dress and straw hat.",
+    "gather": "Villagers bring bundles of sticks to a card and toss them on a pile that grows with each; later ones are laid at its foot. In the days before the fire the pyre is built, and in places each person brings a bundle: by one account, so that everyone has a part in the common fire. The story's villager is the young woman in the coral dress and straw hat.",
     "watch": "The villager looks the pile over by her lantern: the first wood before dawn, the whole pile in the evening. The wood is gathered in the days before the fire; this quiet visit is the show's own.",
     "stands": "The pile stands ready on the green, all but the last bundle, and the villager passes it with her lantern. This quiet hour before the day is the show's own.",
     "crown": "The last bundle is tossed onto the top of the pile and the neighbours raise their arms; later they come and look. The pyre is built of bundles of all kinds of wood that people bring. Saving one bundle for the top is the show's own.",
     "light": "At nightfall the villager holds a burning spill to the foot of the pile; a small flame there grows until the whole pile burns. The fire is lit as night falls on 23 June; it was held to purify and to protect the crops. Who lights it here is the show's own choice.",
-    "dance": "A ring of dancers, hand in hand, circles the fire and sings. When it has burned low, the villager and her partner take a run and jump the embers. The jump was said to cleanse and protect; it is also said that lovers who jump stay in love all year. The new bundle that brings the ring back is the show's own.",
+    "dance": "A ring of dancers, hand in hand, circles the fire and sings. They walk off, and when it has burned low the villager and her partner take a run and jump the embers. The jump was said to cleanse and protect; it is also said that lovers who jump stay in love all year. The new bundle that brings the ring back is the show's own.",
     "embers": "After midnight the fire is a bed of low embers. The villager and her partner jump it once more, then stand by it hand in hand. Jumping the fire once it is low belongs to the evening; this late jump is the show's own.",
-    "herbs": "At dawn the villager picks herbs still wet with dew, a few stems at a time, and ties them in a bunch; neighbours come for theirs. On the morning of the 24th herbs are picked in the dew, before the sun is up, when they are thought to be at their strongest. The grey ring of last night's fire lies beside them.",
+    "herbs": "At dawn the villager picks herbs still wet with dew, a few stems at a time, and ties them in a bunch; neighbours come for theirs. On the morning of the 24th herbs are picked in the dew, before the sun is up; by one account they were thought strongest then. The grey ring of last night's fire lies beside them.",
     "ashes": "In the morning the villager gathers cold ash from the grey ring and scatters it over the garden by the handful. Ashes or embers are collected for the house, the garden and the fields; the cold ash is said to guard them against lightning and fire.",
     "door": "The villager hangs the bunch of herbs at a door, beside the grey ring of the fire. Herbs gathered that morning are kept in the house; in Roussillon, by one account, until the next year. Hanging them at the door is the show's own. The fire is not lit a second time."
   },

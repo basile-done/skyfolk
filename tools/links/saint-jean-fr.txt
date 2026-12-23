@@ -6,16 +6,16 @@
 23 June, morning: the last bundle goes on top | saint-jean-fr:day:0,sunny,morning,22
 23 June, dusk: a spill to the foot of the pile, then it burns | saint-jean-fr:day:0,clear-night,dusk,21
 23 June, dusk, rain: the pile goes under canvas | saint-jean-fr:day:0,rainy,dusk,17
-23 June, evening: the ring round the fire, the jump over the embers (about 21 s), new wood, the ring again | saint-jean-fr:day:0,clear-night,night,rising:0,19
+23 June, evening: the ring forms round the fire, walks off, the jump over the embers (about 24 s), new wood, the ring again | saint-jean-fr:day:0,clear-night,night,rising:0,19
 23 June, evening, cloudy: ring and jump | saint-jean-fr:day:0,cloudy,night,rising:0,18
 23 June, evening, rain: a low fire under a strip of canvas, the ring in hoods | saint-jean-fr:day:0,rainy,night,rising:0,16
-23 June, evening, wind: an open curve to windward of the fire | saint-jean-fr:day:0,windy,night,rising:0,18
+23 June, evening, wind: an open curve to windward of the fire, two dancers on a narrow green | saint-jean-fr:day:0,windy,night,rising:0,18
 23 June, evening, storm: a hurried curve of dancers in hoods, no canvas over the jump | saint-jean-fr:day:0,lightning-rainy,night,rising:0,17
 23 June, evening, snow: white hats, breath | saint-jean-fr:day:0,snowy,night,rising:0,freezing,-2
 23 June, evening, fog: a wide glow | saint-jean-fr:day:0,fog,night,rising:0,15
 23 June, evening, heat: a smaller fire, a slow ring | saint-jean-fr:day:0,clear-night,night,rising:0,hot,31
 24 June, small hours: low embers, one more jump, then they stand by | saint-jean-fr:day:1,clear-night,night,rising,17
-24 June, dawn: herbs picked in the dew stem by stem, then tied | saint-jean-fr:day:1,sunny,dawn,14
+24 June, dawn: herbs picked in the dew stem by stem, then tied; the neighbours take from what is left | saint-jean-fr:day:1,sunny,dawn,14
 24 June, dawn, rain: herbs in the rain | saint-jean-fr:day:1,rainy,dawn,14
 24 June, morning: cold ash scattered on the garden | saint-jean-fr:day:1,sunny,morning,20
 24 June, morning, storm: ash scattered under a dark sky | saint-jean-fr:day:1,lightning-rainy,morning,18
