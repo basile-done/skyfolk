@@ -1,7 +1,7 @@
 // procka-rs: Pročka in Sirinićka Župa (the last Sunday before Lent): a masked wedding party, a round dance and whirled torches
 //
 // Morning: the party walks in file over the cards (banner, big drum, a bride
-// played by a young man, lads in horned masks, a horse with a cart).
+// played by a young man, lads in horned masks, a horse with a carriage).
 // Afternoon: a neighbour decks the drum at a gate while the party dances a
 // round dance. Dusk: at one house after another someone whirls a torch.
 // Evening: the torches stand in circles of light and burn low. The small
@@ -136,9 +136,9 @@ function drummer(i, cover, quiet) {
 }
 const DRUMMER = Array.from({ length: 9 }, (_, i) => drummer(i, false)), DRUMMER_COVERED = Array.from({ length: 9 }, (_, i) => drummer(i, true));
 const DRUMMER_HOME = Array.from({ length: 9 }, (_, i) => drummer(i, false, true));
-const DRUM = (() => { const g = grid(11, 11), [P] = pen(g); drum(P, 0, 0, false); return out(g); })();
+const DRUM = [false, true].map((cover) => { const g = grid(11, 11), [P] = pen(g); drum(P, 0, 0, cover); return out(g); });
 
-// The horse and its cart, 36 × 24, a lad in a horned mask riding: frames 0–3
+// The horse and its carriage, 36 × 24, a lad in a horned mask riding: frames 0–3
 // walk, 4 a hop, 5 a slip, 6 standing (the walk's frames 7 and 8 repeat it).
 function team(i) {
   const g = grid(36, 24), [P, H] = pen(g);
@@ -213,15 +213,15 @@ function gate(f) {
   return out(g);
 }
 const GATE = [gate(0), gate(1)];
-// A picket fence, a mask hung by its cord on one pale: empty, the wood seen
-// through its eyes, a little askew.
-const HUNG = ["h...........", "HH.CCCCCC..h", ".HHCcCCcC.HH", "..FFFFFFHHH.", "..FVFFFVFF..", "..FFFffFFF..", "...FFffFF...", "...ff..ff..."];
+// A picket fence, a mask hung on a long cord over one pale: empty and flat,
+// the wood seen through its eyes, the straps it is tied on with dangling.
+const HUNG = ["h..........h", "HH.CCCCCC.HH", ".HHCcCCcCHH.", "..fFFFFFFf..", "..fVVFFVVf..", "..fFFFFFFf..", "..fFFffFFf..", "..fFFFFFFf..", "..f......f..", "..f......f.."];
 const FENCE = (() => {
   const g = grid(27, 21), [P, H] = pen(g);
   for (const y of [9, 16]) { H(0, 26, y, "V"); H(0, 26, y + 1, "m"); }
   for (let x = 1; x < 27; x += 6) for (let y = 3; y <= 20; y++) { P(x, y, "V"); P(x + 1, y, "m"); }
-  for (const [x, y] of [[13, 1], [12, 2], [14, 2], [11, 3], [15, 3], [10, 4], [16, 4], [10, 5], [16, 5], [10, 6], [16, 6]]) P(x, y, "b");
-  HUNG.forEach((r, y) => [...r].forEach((c, x) => { if (c !== ".") P(x + 7, y + 6, c); }));
+  for (const [x, y] of [[13, 0], [14, 0], [12, 1], [15, 1], [11, 2], [16, 2], [11, 3], [16, 3], [11, 4], [16, 4], [11, 5], [16, 5], [11, 6], [16, 6], [11, 7], [16, 7]]) P(x, y, "b");
+  HUNG.forEach((r, y) => [...r].forEach((c, x) => { if (c !== ".") P(x + 8, y + 7, c); }));
   return out(g);
 })();
 const RIBBON = ["y...y", "yy.yy", ".yQy.", ".Q.Q.", "Q...Q"];
@@ -240,17 +240,19 @@ const BEARER_BODY = HORNA.map((_, i) => {
   person("hat", "G", i).forEach((r, y) => [...r].forEach((c, x) => { if (c !== ".") P(x + 1, y + BEARER_DY, c); }));
   return out(g);
 });
+// Snow on heads stays inside the outline (snowTop's thin cap): on a white card
+// a thicker one would leave the outline's corners standing like small horns.
 const art = (frames, o) => ({ frames, pal: PR_PAL, ...o }), over = (frames) => art(frames, { ring: false });
 const WALKERS = { hornA: HORNA, hornB: HORNB, bride: BRIDE, lad: LAD, neighbour: NEIGH, guest: GUEST, drummer: DRUMMER, drummerCovered: DRUMMER_COVERED, drummerHome: DRUMMER_HOME, team: TEAM };
 const ART = {
   ...Object.fromEntries(Object.entries(WALKERS).map(([k, f]) => [k, art(f)])),
   ...Object.fromEntries(BEARER.map((f, w) => [`bearer${w}`, art(f)])),
-  ...Object.fromEntries(Object.entries({ ...WALKERS, bearer: BEARER_BODY }).map(([k, f]) => [`${k}Snow`, over(snowTop(f, { rel: true, thick: 2 }))])),
+  ...Object.fromEntries(Object.entries({ ...WALKERS, bearer: BEARER_BODY }).map(([k, f]) => [`${k}Snow`, over(snowTop(f, { rel: true }))])),
   collarMan: over(collar(HORNA, 3, 10, 9)), collarDrum: over(collar(DRUMMER, 3, 10, 9)), collarBearer: over(collar(BEARER[1], 4, 11, 21)),
-  drum: art([DRUM]), flame: art(FLAME), stones: art(STONES), house: art(HOUSE), gate: art(GATE), fence: art([FENCE]), ribbon: art([RIBBON]),
+  drum: art(DRUM), flame: art(FLAME), stones: art(STONES), house: art(HOUSE), gate: art(GATE), fence: art([FENCE]), ribbon: art([RIBBON]),
   ...Object.fromEntries(FOLK.flatMap((k, i) => {
     const f = [WHIRLERS[i]], m = f[0][0].length / 2;
-    return [[k, art(f)], [`${k}Snow`, over(snowTop(f, { rel: true, thick: 2 }))], [`${k}Collar`, over(collar(f, m - 3, m + 2, 5))]];
+    return [[k, art(f)], [`${k}Snow`, over(snowTop(f, { rel: true }))], [`${k}Collar`, over(collar(f, m - 3, m + 2, 5))]];
   })),
 };
 const sprites = lazyArt(ART);
@@ -270,6 +272,13 @@ function plan(ctx) {
     speed: ctx.band === "hot" ? 40 : 52,
   };
 }
+// What a standing scene is drawn with: when it no longer holds at the start of
+// a sequence, the scene is drawn anew over itself (turned).
+const wxKey = (p) => `${p.snow ? "snow" : p.collars ? "wet" : "dry"} ${p.wind}`;
+// How many torches stand in the evening: as many as the houses seen at dusk,
+// two at least.
+const YARD = { step: 60, h: 60, sink: 12, min: 2, max: 4 };
+const torchesFor = (houses) => Math.max(YARD.min, Math.min(YARD.max, houses));
 // The torch, px, from the whirler's feet (0, 0), y down. The arm is held out at
 // the side and turns from the shoulder, so the hand goes round a small circle
 // and the flame a wide one, seen at a slant: never over the head, under the
@@ -303,6 +312,11 @@ function ringSpot(s) {
 }
 
 // ---- small helpers
+// What this date has seen: when its evening torches were lit, how many houses
+// its dusk showed, whether the drum has its ribbon.
+const seenOf = (run) => diaryOf(run, "prockaDate", { lit: null, houses: 0, decked: false });
+// A standing decoration after a turn of the weather: a soft change in place.
+const turned = (X, d) => { fadeFrame(X.run, d, wxKey(X.P), 900, "wx"); return d; };
 const hop = (X, m, lift = 8) => X.C.jump(m.a, m.a.x, m.a.y, lift, WF.hop, 420).then((ok) => { if (ok) X.C.pose(m.a, WF.stand); return ok; });
 const mapOf = (X, kind) => (kind === "bearer" ? X.S[`bearer${CLOTH_OF(X.P.wind, 0)}`] : kind === "drummer" && X.P.cover ? X.S.drummerCovered : X.S[kind]);
 function member(X, kind) {
@@ -409,13 +423,13 @@ function gateDecor(X, el) {
 // The road under the dancers: a low oval of trodden earth.
 function roadDecor(X, el, x, w) {
   const { run, st } = X;
-  if (st.road && !st.road.dead) return;
+  if (st.road && !st.road.dead) return void turned(X, st.road);
   st.road = run.decorate({
     id: "road", zone: "top-left", w, h: 28, inset: 0, sink: 8, slide: false,
-    pick: onCardEl(el),
+    pick: onCardEl(el), data: { wx: wxKey(X.P) },
     draw: (box) => {
       const off = Math.round(x - w / 2 - box.x);
-      box.el.innerHTML = `<div data-road style="position:absolute;left:${off}px;top:0;width:${w}px;height:28px;border-radius:50%;background:${X.P.snow ? "#e3e9f2" : "#c2a06f"};opacity:.85"></div>`;
+      box.el.innerHTML = `<div data-road style="position:absolute;left:${off}px;top:0;width:${w}px;height:28px;border-radius:50%;background:${box.ctx.family === "snow" ? "#e3e9f2" : "#c2a06f"};opacity:.85"></div>`;
     },
     grow: fadeIn,
   });
@@ -438,12 +452,12 @@ async function goRound(X, ring, cx, gy, n) {
   return true;
 }
 async function kolo(X) {
-  const { run, st } = X;
+  const { run, st } = X, D = seenOf(run);
   const card = koloCard(run, 280);
   const L = card && cardLeg(card, 1, 20);
   const left = L ? L.x0 : 20, gy = L ? L.y : innerHeight - 8, half = RING.rx + 14;
   const cx = L ? Math.min(L.x1 - half - 20, left + 100 + half) : innerWidth / 2 + 40;
-  if (L) { gateDecor(X, card.el); roadDecor(X, card.el, cx, half * 2 + 36); }
+  if (L) { setDecor(gateDecor(X, card.el), "f", 0); roadDecor(X, card.el, cx, half * 2 + 36); }
   return castPass(run, { side: 1, legs: L ? [L] : null, speed: 70, cycle: 520, stand: WF.stand, jump: WF.hop }, async (C) => {
     X.C = C;
     const at = async (m, x, y, d, ms = 700) => {
@@ -453,29 +467,37 @@ async function kolo(X) {
     };
     const drumm = member(X, "drummer"), bearerM = member(X, "bearer"), ring = RING_OF.map((k) => member(X, k));
     drumm.a.el.style.zIndex = "3";
+    const ribbon = () => wearFrame(drumm.a.el, X.S.ribbon, drumm.a.w - 13, 26, "ribbon");
+    if (D.decked) ribbon();
     flutter(X, bearerM);
     const ry = gy - RING.ry - 1, dx = left + 66;
     await all([...ring.map((m, i) => { const q = ringSpot(-i * RING.gap); m.a.el.style.zIndex = q.y > 0 ? "2" : "1"; return at(m, cx + q.x, ry + q.y, q.d); }),
       at(bearerM, Math.min(cx + half + 26, L ? L.x1 + 6 : innerWidth - 30), gy, -1), at(drumm, dx, gy, L ? -1 : 1)]);
-    // the neighbour comes out of the gate and ties a ribbon on the drum
+    // once a date the neighbour comes out of the gate and ties a ribbon on the
+    // drum; it stays on. The gate is shut again also when a scroll ends it.
     const deck = async () => {
-      const gate1 = st.gate && firstBox(st.gate), n = member(X, "neighbour");
-      if (gate1) { st.gate.data.f = 1; DECOR.redraw(st.gate); }
+      const n = member(X, "neighbour");
+      setDecor(st.gate, "f", 1);
       n.a.el.style.zIndex = "3";
       await at(n, left + 14, gy, 1, 400);
       const beats = safe(() => beat(X, drumm, 6));
       await $(C.walk(n.a, L, dx - 36));
       await $(C.hold([[n.a, WF.join, 1]], 900));
-      wearFrame(drumm.a.el, X.S.ribbon, drumm.a.w - 13, 26, "ribbon");
+      ribbon();
+      D.decked = true;
       await $(C.hold([[n.a, WF.hop, 1]], 500));
       await $(beats);
       await $(C.walk(n.a, L, left + 14));
       await $(C.move(n.a.el, [{ ...C.at(n.a, n.a.x, gy), opacity: 1 }, { ...C.at(n.a, n.a.x, gy), opacity: 0 }], 400));
-      if (gate1) { st.gate.data.f = 0; DECOR.redraw(st.gate); }
       return true;
     };
     // the dance goes on from the start, while the drum is decked and after
-    const music = async () => { if (L) await deck(); C.pose(drumm.a, WF.stand, 1); return $(beat(X, drumm, 18)); };
+    const music = async () => {
+      const tie = L && !D.decked;
+      if (tie) try { await deck(); } finally { setDecor(st.gate, "f", 0); }
+      C.pose(drumm.a, WF.stand, 1);
+      return $(beat(X, drumm, tie ? 18 : 30));
+    };
     await all([safe(music), safe(() => goRound(X, ring, cx, ry, 46))]);
     const leaving = [drumm, bearerM, ...ring];
     await all(leaving.map((m, i) => C.wait(i * 90).then((ok) => ok && C.move(m.a.el, [{ ...C.at(m.a, m.a.x, m.a.y), opacity: 1 }, { ...C.at(m.a, m.a.x, m.a.y), opacity: 0 }], 600))));
@@ -491,7 +513,7 @@ const FEET = LANE.h - LANE.sink;
 const FIRE_GLOW = "radial-gradient(closest-side, rgba(255,168,60,.75), rgba(255,140,40,0))";
 const oval = (x, y, w, h, bg, attrs = "") => `<div ${attrs} style="position:absolute;left:${Math.round(x - w / 2)}px;top:${Math.round(y - h / 2)}px;width:${w}px;height:${h}px;border-radius:50%;background:${bg}"></div>`;
 // The light on the ground, over a patch of snow while it snows.
-const poolHtml = (x, y, w, h, snow) => (snow ? oval(x, y, w, h * 0.8, "radial-gradient(closest-side, #ffffff 70%, #cfdcee)", "data-white") : "")
+const poolHtml = (x, y, w, h, snow) => (snow ? oval(x, y, w, h * 0.8, "radial-gradient(closest-side, #ffffff 62%, #b9cae0 88%, #9db3d0)", "data-white") : "")
   + oval(x, y, w, h, `radial-gradient(closest-side, rgba(255,${snow ? 176 : 156},60,.95), rgba(255,166,64,.6) 60%, rgba(255,160,60,0))`, "data-pool");
 const flameHtml = (S, wind) => steadyGlowHtml(TORCH.glow, 0, 0, { opacity: 0.75, bg: FIRE_GLOW })
   + frameHtml(S.flame, 0, -S.flame.w / 2, -S.flame.h / 2 - 1, { attrs: "data-flame", style: `transform:skewX(${wind > 1 ? -12 : wind === 1 ? -4 : 0}deg)` });
@@ -543,13 +565,16 @@ function houseScene(X, el, i, t0) {
 const laneCards = (run) => DECOR.forDecor(run.owner).filter((c) => c.el !== ownCard(run) && c.width >= LANE.w + 4 && c.top < innerHeight * 0.92);
 function laneDecor(X) {
   const { run, st } = X;
-  if (st.lane && !st.lane.dead) return st.lane;
+  if (st.lane && !st.lane.dead) return turned(X, st.lane);
   const chosen = new Set(), t0 = performance.now();
   st.lane = run.decorate({
     id: "lane", zone: "centre-top", w: LANE.w, h: LANE.h, inset: 2, sink: LANE.sink,
     pick: (cards) => { const ok = new Set(laneCards(run).map((c) => c.el)); return keepChoice(cards.filter((c) => ok.has(c.el)), chosen, LANE.max); },
+    data: { wx: wxKey(X.P) },
     draw: (box) => houseScene(X, box.el, box.i, t0),
   });
+  const D = seenOf(run);
+  D.houses = Math.max(D.houses, boxesOf(st.lane).length);
   return st.lane;
 }
 // Breath in hard frost, sweat in the heat, from those who whirl.
@@ -585,50 +610,82 @@ async function torches(X) {
   return true;
 }
 
-// ---- the evening: one torch for each house, in the middle of the village
-const YARD = { w: 240, h: 60, sink: 12, n: 4 };
-function ringCard(run) {
-  const own = ownCard(run), mid = { x: innerWidth / 2, y: innerHeight * 0.4 };
-  const list = DECOR.forDecor(run.owner).filter((c) => c.el !== own && c.width >= YARD.w + 12 && c.top < innerHeight * 0.9);
+// ---- the evening: a torch for each house, in the middle of the village
+// The card nearest the middle that takes them all, else fewer on a narrower
+// one. → { card, n }; no card: at the bottom of the screen.
+function yardPlace(run) {
+  const own = ownCard(run), mid = { x: innerWidth / 2, y: innerHeight * 0.4 }, most = torchesFor(seenOf(run).houses || laneCards(run).length);
+  const cards = DECOR.forDecor(run.owner).filter((c) => c.el !== own && c.top < innerHeight * 0.9);
   const d = (c) => Math.hypot((c.l + c.r) / 2 - mid.x, c.top - mid.y);
-  return blankFirst(list.slice().sort((p, q) => d(p) - d(q)), { w: YARD.w, up: YARD.h })[0] || null;
+  for (let n = most; n >= YARD.min; n--) {
+    const w = n * YARD.step, list = cards.filter((c) => c.width >= w + 12);
+    if (list.length) return { card: blankFirst(list.sort((p, q) => d(p) - d(q)), { w, up: YARD.h })[0], n };
+  }
+  return { card: null, n: most };
 }
-function circleDecor(X, el) {
-  const { run, S, st } = X;
-  if (st.circles && !st.circles.dead) return st.circles;
+// The dusk's torches, stood in stones, drawn into el; lit when first drawn on
+// this date.
+function yardScene(X, el, n, first) {
+  const { run, S } = X, D = seenOf(run), now = performance.now(), c = run.ctx(), snow = c.family === "snow";
+  if (D.lit == null) D.lit = now;
+  const base = YARD.h - 11, level = burnLevel(now - D.lit), left = Math.max(1, BURN - (now - D.lit)), L = TORCH.stick;
+  const fire = (l) => ({ transform: `translateY(${(-3 - L * l).toFixed(2)}px) scale(${(0.55 + 0.45 * l).toFixed(3)})` }), stick = (l) => ({ transform: `scaleY(${l.toFixed(3)})` });
+  let h = "";
+  for (let k = 0; k < n; k++) h += `<div data-one="${k}" style="position:absolute;left:${(k + 0.5) * YARD.step}px;top:${base}px;width:0;height:0">${poolHtml(0, 0, 60, 24, snow)}`
+    + `<div data-stick style="position:absolute;left:-2px;top:${-L}px;transform-origin:50% 100%;${stickCss(4, PR_PAL.b)};height:${L}px;transform:${stick(level).transform}"></div>`
+    + frameHtml(S.stones, 0, -S.stones.w / 2, -S.stones.h + 4, { flip: k % 2 === 1 })
+    + `<div data-fire style="position:absolute;left:0;top:0;width:0;height:0;transform:${fire(level).transform}">${flameHtml(S, windOf(c))}</div></div>`;
+  el.innerHTML = h;
+  if (first) el.querySelectorAll("[data-one]").forEach((one, k) => {
+    run.fx(one, [{ transform: `translateX(${k < n / 2 ? -40 : 40}px)`, opacity: 0 }, { transform: "translateX(0px)", opacity: 1 }], { duration: 1100, delay: k * 700, easing: "ease-out", fill: "both" });
+  });
+  const down = { duration: left, fill: "both" };
+  el.querySelectorAll("[data-fire]").forEach((e) => run.fx(e, [fire(level), fire(LOW)], down));
+  el.querySelectorAll("[data-stick]").forEach((e) => run.fx(e, [stick(level), stick(LOW)], down));
+}
+function circleDecor(X, el, n) {
+  const { run, st } = X;
+  if (st.circles && !st.circles.dead) return turned(X, st.circles);
   st.circles = run.decorate({
-    id: "circles", zone: "centre-top", w: YARD.w, h: YARD.h, inset: 6, sink: YARD.sink,
-    pick: onCardEl(el),
-    draw: (box) => {
-      // the dusk's torches, stood in stones; lit when first drawn on this date
-      const D = diaryOf(run, "prockaDate", { lit: null }), now = performance.now(), c = run.ctx(), snow = c.family === "snow";
-      if (D.lit == null) D.lit = now;
-      const base = YARD.h - 11, level = burnLevel(now - D.lit), left = Math.max(1, BURN - (now - D.lit)), L = TORCH.stick;
-      const fire = (l) => ({ transform: `translateY(${(-3 - L * l).toFixed(2)}px) scale(${(0.55 + 0.45 * l).toFixed(3)})` }), stick = (l) => ({ transform: `scaleY(${l.toFixed(3)})` });
-      let h = "";
-      for (let k = 0; k < YARD.n; k++) h += `<div data-one="${k}" style="position:absolute;left:${30 + k * 60}px;top:${base}px;width:0;height:0">${poolHtml(0, 0, 60, 24, snow)}`
-        + `<div data-stick style="position:absolute;left:-2px;top:${-L}px;transform-origin:50% 100%;${stickCss(4, PR_PAL.b)};height:${L}px;transform:${stick(level).transform}"></div>`
-        + frameHtml(S.stones, 0, -S.stones.w / 2, -S.stones.h + 4, { flip: k % 2 === 1 })
-        + `<div data-fire style="position:absolute;left:0;top:0;width:0;height:0;transform:${fire(level).transform}">${flameHtml(S, windOf(c))}</div></div>`;
-      box.el.innerHTML = h;
-      if (box.first) box.el.querySelectorAll("[data-one]").forEach((one, k) => {
-        run.fx(one, [{ transform: `translateX(${k < YARD.n / 2 ? -40 : 40}px)`, opacity: 0 }, { transform: "translateX(0px)", opacity: 1 }], { duration: 1100, delay: k * 700, easing: "ease-out", fill: "both" });
-      });
-      const down = { duration: left, fill: "both" };
-      box.el.querySelectorAll("[data-fire]").forEach((e) => run.fx(e, [fire(level), fire(LOW)], down));
-      box.el.querySelectorAll("[data-stick]").forEach((e) => run.fx(e, [stick(level), stick(LOW)], down));
-    },
+    id: "circles", zone: "centre-top", w: n * YARD.step, h: YARD.h, inset: 6, sink: YARD.sink,
+    pick: onCardEl(el), data: { wx: wxKey(X.P) },
+    draw: (box) => yardScene(X, box.el, n, box.first),
   });
   return st.circles;
 }
+// The same torches at the bottom of the screen, there until the scene changes.
+function circleFloor(X, n) {
+  const { run, st } = X, w = n * YARD.step, key = wxKey(X.P), first = !st.floor || !st.floor.isConnected;
+  if (first) {
+    const el = (st.floor = document.createElement("div"));
+    el.dataset.sfFixed = ""; el.dataset.sfActor = "torches";
+    run.stage.appendChild(el);
+  }
+  st.floor.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${YARD.h}px;transform:translate(${Math.round((innerWidth - w) / 2)}px,${innerHeight - YARD.h - 2}px)`;
+  if (first || st.floor.dataset.wx !== key) yardScene(X, st.floor, n, first);
+  st.floor.dataset.wx = key;
+}
+async function floorGone(run, st) {
+  const el = st.floor;
+  st.floor = null;
+  if (!el || !el.isConnected) return;
+  await run.move(el, [{ opacity: 1 }, { opacity: 0 }], 600);
+  el.remove();
+}
 async function circles(X) {
-  const { run, st } = X, card = ringCard(run);
-  if (card) circleDecor(X, card.el);
+  const { run, st } = X, { card, n } = yardPlace(run);
+  if (!card) {
+    // nobody walks here: the way home would lead through the torches
+    circleFloor(X, n);
+    return run.sleep(19000);
+  }
+  await floorGone(run, st);
+  circleDecor(X, card.el, n);
   // the drummer walks home, well away from the torches
   const side = (st.side = -(st.side || 1));
-  const far = DECOR.forPass(run.owner).filter((c) => c.room >= 60 && (!card || (c.el !== card.el && Math.abs(c.top - card.top) > 110)));
+  const far = DECOR.forPass(run.owner).filter((c) => c.room >= 60 && c.el !== card.el && Math.abs(c.top - card.top) > 110);
   const legs = routeVia(run, { cards: far, side, max: 3 });
-  if (!legs && card) return run.sleep(19000);
+  if (!legs) return run.sleep(19000);
   return castPass(run, { side, legs, pad: 26, speed: 34, cycle: 720, stand: WF.stand, jump: WF.hop }, async (C, legs) => {
     X.C = C;
     const m = member(X, "drummer");
@@ -643,13 +700,13 @@ async function circles(X) {
 const STILL = { w: 126, h: 52 };
 function quietDecor(X, el) {
   const { run, S, st } = X;
-  if (st.still && !st.still.dead) return st.still;
+  if (st.still && !st.still.dead) return turned(X, st.still);
   st.still = run.decorate({
     id: "waiting", zone: "top-right", w: STILL.w, h: STILL.h, inset: 14, sink: 3,
-    pick: onCardEl(el),
+    pick: onCardEl(el), data: { wx: wxKey(X.P) },
     draw: (box) => {
       box.el.innerHTML = frameHtml(S.house, 0, STILL.w - S.house.w, STILL.h - S.house.h)
-        + frameHtml(S.drum, 0, STILL.w - S.house.w - S.drum.w + 8, STILL.h - S.drum.h)
+        + frameHtml(S.drum, plan(box.ctx).cover ? 1 : 0, STILL.w - S.house.w - S.drum.w + 8, STILL.h - S.drum.h)
         + frameHtml(S.fence, 0, 0, STILL.h - S.fence.h);
     },
     grow: fadeIn,
@@ -680,6 +737,7 @@ async function play(run, ctx) {
   const S = sprites(), st = run.procka || (run.procka = {}), P = plan(ctx);
   if (!(await run.settle(1500))) return;
   await Promise.all(othersStands(P.scene).filter((k) => st[k] && !st[k].dead).map((k) => DECOR.retire(st[k])));
+  if (P.scene !== "circles") await floorGone(run, st);
   if (run.dead) return;
   await SCENE_PLAY[P.scene]({ run, ctx, P, S, st, look: LOOKS.of(ctx) });
   await run.sleep(1200);
@@ -703,5 +761,5 @@ defineSeason({
     caps: true,
     actor: { name: "the drummer", select: '[data-sf-actor="drummer"]' },
   },
-  internals: { ART, PR_PAL, HORNA, HORNB, BRIDE, BEARER, DRUMMER, DRUMMER_COVERED, TEAM, WHIRLERS, FLAME, FENCE, HUNG, CLOTH, CLOTH_OF, SCENES, TORCH, REACH, torchAt, burnLevel, BURN, LOW, RING, RING_OF, ringSpot, PARTY, SLIPS, STANDS, WF, plan },
+  internals: { ART, PR_PAL, HORNA, HORNB, BRIDE, BEARER, DRUMMER, DRUMMER_COVERED, TEAM, WHIRLERS, FLAME, FENCE, HUNG, CLOTH, CLOTH_OF, SCENES, YARD, torchesFor, wxKey, TORCH, REACH, torchAt, burnLevel, BURN, LOW, RING, RING_OF, ringSpot, PARTY, SLIPS, STANDS, WF, plan },
 });
