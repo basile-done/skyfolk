@@ -1,0 +1,32 @@
+{
+  "id": "halloween-gb",
+  "summary": "Halloween, 31 October, has some of its oldest customs in Scotland. Children go guising: in costume they go from door to door and perform a song or a trick for sweets, carrying lanterns carved from turnips. At home people play dookin' for apples, lifting apples from a basin of water with their teeth.",
+  "days": [
+    {
+      "match": { "part": "day" },
+      "title": "31 October: Halloween",
+      "phases": { "small": "rise", "dawn": "fill", "morning": "ready", "afternoon": "games", "dusk": "guising", "night": "guisingLate" }
+    }
+  ],
+  "scenes": {
+    "rise": "A grown-up with a sack of apples stands by a whole turnip on the doorstep or by the empty basin, and yawns. The turnip will become a lantern and the apples are for dookin'. The quiet hour and the house are the show's own.",
+    "fill": "A grown-up drops apples into the basin one by one, and they float. They are for dookin' for apples. The hour is the show's own.",
+    "ready": "On the doorstep a grown-up hollows the turnip with a small knife while a child watches, and another ties treacle scones on strings to a frame. The turnip will be a neep lantern. The frame and the hour are the show's own.",
+    "games": "The turnip gets triangular eyes and a nose. A child, hands behind the back, dips into the basin and comes up with an apple while a grown-up watches. Two children bite at treacle scones hanging on strings, without their hands. The hour and the frame for the strings are the show's own.",
+    "guising": "Three guisers in home-made costumes and plain masks stand at a door beside a lit turnip lantern. They sing, dance or juggle, and only then are given sweets, fruit and a coin. Such lanterns are said to keep evil spirits away. The house and the choice of turns are the show's own.",
+    "guisingLate": "The guisers go on doing their turns at the door beside the lit neep lantern, and are given something only afterwards. The basin of apples and the bitten scones stand nearby. The house and the hour are the show's own."
+  },
+  "weather": {
+    "rain": "The guisers and whoever is at the doorstep put up umbrellas. This is the show's own, as is all its weather.",
+    "storm": "The guisers hurry along under umbrellas, and do their whole turn. This is the show's own.",
+    "snow": "Snow lies on heads, on the roof and on the cards. This is the show's own.",
+    "fog": "The windows are lit early, and the lantern's glow looks wider when it is lit. This is the show's own.",
+    "exceptional": "The walking figures hurry. This is the show's own.",
+    "freezing": "Breath shows out of doors, and the guisers rub their hands before their turn. This is the show's own.",
+    "hot": "The figures sweat, and the door stands ajar between visits. This is the show's own."
+  },
+  "sources": [
+    { "publisher": "Wikipedia", "title": "Halloween", "url": "https://en.wikipedia.org/wiki/Halloween" },
+    { "publisher": "National Trust for Scotland", "title": "6 Scottish Halloween traditions", "url": "https://www.nts.org.uk/stories/6-scottish-halloween-traditions" }
+  ]
+}
