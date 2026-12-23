@@ -1,7 +1,7 @@
 Morning: the bells ring over the roofs, a grown-up and a child look up | groningens-ontzet-nl:day,sunny,morning,16
 Morning, later: a parent waves at the merry-go-round | groningens-ontzet-nl:day,partlycloudy,morning,15
 Afternoon: a horse led before the judges on the square | groningens-ontzet-nl:day,sunny,afternoon,18
-Afternoon, rain: umbrellas over crowd, judges and groom | groningens-ontzet-nl:day,rainy,afternoon,12
+Afternoon, rain: umbrellas over crowd and judges, the groom hooded | groningens-ontzet-nl:day,rainy,afternoon,12
 Afternoon, storm: the merry-go-round stands, one horse | groningens-ontzet-nl:day,lightning-rainy,afternoon,11
 Afternoon, wind: manes and tails stream | groningens-ontzet-nl:day,windy,afternoon,15
 Afternoon, snow: snow on canopy and heads | groningens-ontzet-nl:day,snowy,afternoon,freezing,-3

@@ -1,8 +1,9 @@
 // Groningens Ontzet on the mock dashboard: the morning (the tower ringing,
 // a grown-up and a child beside it, the merry-go-round with its riders), the
-// afternoon (two judges, horses led up one by one and back, never onto the
-// judges), rain, storm, a scroll, narrow cards, no cards, and the real dates
-// and phases. The shared rules: the conformance suites.
+// afternoon (two judges, horses led up one by one, turned about frame by
+// frame and led back, never onto the judges, in rain neither), the card each
+// decoration chooses, storm, a scroll, every size of the square (360 px
+// too), no cards, and the real dates and phases. The shared rules: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness } from "../lib/browser.mjs";
@@ -28,19 +29,31 @@ const turning = (p, ms) => p.evaluate(async (ms) => {
 // Watch the horses against the judges for ms: the most horses at once, the
 // largest overlap (px) of a horse's box with a judge's, the nearest it came.
 const watch = (p, ms) => p.evaluate(async ([ms, H, J]) => {
-  const out = { most: 0, overlap: -Infinity, coats: new Set() }, t0 = performance.now();
+  const out = { most: 0, overlap: -Infinity, left: Infinity, travel: [Infinity, -Infinity], coats: new Set(), steps: [] }, t0 = performance.now();
   while (performance.now() - t0 < ms) {
     const horses = [...document.querySelectorAll(H)];
     out.most = Math.max(out.most, horses.length);
     for (const a of horses) {
+      const box = a.getBoundingClientRect(), img = a.querySelector("img.st");
+      const f = Math.round(-new DOMMatrixReadOnly(getComputedStyle(img).transform).m41 / a.offsetWidth), step = (a.fl.style.transform.includes("-1") ? "L" : "R") + f;
+      if (out.steps.at(-1) !== step) out.steps.push(step);
       if (+getComputedStyle(a).opacity < 0.5) continue;
+      out.left = Math.min(out.left, box.left);
+      out.travel = [Math.min(out.travel[0], box.left), Math.max(out.travel[1], box.left)];
       out.coats.add(a.querySelector("img").src.slice(-60));
-      for (const j of document.querySelectorAll(J)) out.overlap = Math.max(out.overlap, a.getBoundingClientRect().right - j.getBoundingClientRect().left);
+      for (const j of document.querySelectorAll(`${J}, ${J} [data-look="umbrella"]`)) out.overlap = Math.max(out.overlap, box.right - j.getBoundingClientRect().left);
     }
     await new Promise((r) => requestAnimationFrame(r));
   }
   return { ...out, coats: out.coats.size };
 }, [ms, actor("horse"), actor("judge")]);
+// Every turn from right to left goes through the turning frames in order.
+const turnedWell = (steps) => {
+  const turns = steps.flatMap((s, i) => (s[0] === "L" && i && steps[i - 1][0] === "R" ? [steps.slice(Math.max(0, i - 5), i).join()] : []));
+  assert.ok(turns.length >= 1, `a turn was seen: ${steps.slice(0, 40)}`);
+  for (const t of turns) assert.equal(t, "R9,R10,R11,R12,R13");
+};
+const pose = (p, name, f, ms = 60000) => until(p, ([s, f]) => [...document.querySelectorAll(s)].some((a) => Math.round(-new DOMMatrixReadOnly(getComputedStyle(a.querySelector("img.st")).transform).m41 / a.offsetWidth) === f), [actor(name), f], ms);
 
 describe("Groningens Ontzet", () => {
   h.test("morning: the bell swings, a grown-up and a child come to the tower, the merry-go-round turns through its twelve frames", async (p) => {
@@ -59,6 +72,7 @@ describe("Groningens Ontzet", () => {
 
   h.test("morning: the bells stop and a parent comes to wave at the merry-go-round", async (p) => {
     await seen(p, "parent", 60000);
+    await pose(p, "parent", 7); // the wave
     assert.equal(await p.evaluate(() => T.decor("go-tower")[0].dataset.ring || ""), "");
   }, opt());
 
@@ -70,15 +84,43 @@ describe("Groningens Ontzet", () => {
     assert.equal(r.most, 1, "one by one");
     assert.ok(r.coats >= 2, `coats: ${r.coats}`);
     assert.ok(r.overlap <= 0, `the horse and groom stop short of the judges: ${r.overlap}`);
+    turnedWell(r.steps);
     assert.equal(await p.evaluate(() => T.decor("go-tower").length), 0);
   }, opt({ phase: "afternoon" }));
 
-  h.test("afternoon, rain: umbrellas over the judges and the groom", async (p) => {
+  h.test("afternoon, rain: one umbrella over both judges, none over the groom, and he and the horse stay clear of it", async (p) => {
     await seen(p, "horse");
-    await until(p, (s) => document.querySelectorAll(s).length === 2, `${actor("judge")} [data-look="umbrella"]`, 20000);
-    assert.equal(await none(p, "horse"), 1);
-    assert.ok(await p.evaluate((s) => !!document.querySelector(s), `${actor("horse")} [data-look="umbrella"]`));
+    await until(p, (s) => document.querySelectorAll(s).length === 1, `${actor("judge")} [data-look="umbrella"]`, 20000);
+    const u = await p.evaluate((J) => {
+      const r = document.querySelector(`${J} [data-look="umbrella"]`).getBoundingClientRect();
+      return [...document.querySelectorAll(J)].map((a) => { const q = a.getBoundingClientRect(), x = (q.left + q.right) / 2; return x > r.left && x < r.right; });
+    }, actor("judge"));
+    assert.deepEqual(u, [true, true]);
+    assert.equal(await p.evaluate((s) => document.querySelectorAll(s).length, `${actor("horse")} [data-look="umbrella"]`), 0);
+    const r = await watch(p, 12000);
+    assert.ok(r.overlap <= 0, `overlap ${r.overlap}`);
   }, opt({ phase: "afternoon", condition: "rainy" }));
+
+  // Each decoration stands where it covers least of what is drawn above, of
+  // the cards wide enough and free of the show's others, for the size drawn.
+  for (const [demo, phase] of [["home", "afternoon"], ["home", "morning"], ["gallery", "afternoon"]]) {
+    h.test(`the ${demo} demo, ${phase}: no decoration covers more than it must`, async (p) => {
+      await until(p, () => T.decor("go-fair").length === 1 && T.decor("go-square").length + T.decor("go-tower").length === 1, null, 20000);
+      const bad = await p.evaluate(() => {
+        const K = sfTest.TOOLKIT, D = sfTest.DECOR, extra = { "go-square": 4, "go-tower": 56, "go-fair": 40 }, room = { "go-square": 72 }, out = [];
+        const own = D.list.filter((d) => extra[d.id] && d.boxes.size), on = (d) => [...d.boxes.values()][0].card.el;
+        for (const d of own) {
+          const cost = (c) => K.blankCost(c, K.spotNeed(d)), mine = D.cards.find((c) => c.el === on(d));
+          for (const c of D.cards) {
+            if (c.width < d.w + extra[d.id] || (c.room != null && c.room < (room[d.id] || d.h - 2)) || own.some((e) => e !== d && on(e) === c.el)) continue;
+            if (cost(c) < cost(mine) - 1) out.push(`${d.id}: ${cost(mine)}, but ${cost(c)} at ${Math.round(c.left)},${Math.round(c.top)}`);
+          }
+        }
+        return out;
+      });
+      assert.deepEqual(bad, []);
+    }, opt({ phase }, { query: { demo } }));
+  }
 
   h.test("storm: the merry-go-round stands, nobody rides", async (p) => {
     await until(p, () => T.decor("go-fair").length === 1, null, 20000);
@@ -103,7 +145,31 @@ describe("Groningens Ontzet", () => {
     });
     assert.ok(r.w < 200 && r.apart, JSON.stringify(r));
     await seen(p, "horse");
-  }, opt({ phase: "afternoon" }, { viewport: { width: 390, height: 800 }, query: { cols: "2" } }));
+  }, opt({ phase: "afternoon" }, { viewport: { width: 390, height: 800 }, query: { cols: "2", stack: "0" } }));
+
+  // Half-width cards on phones, and a card that holds the wide square.
+  for (const [what, view, cols, width, sky] of [["360 px, half-width cards", 360, "2", 140, "sunny"], ["360 px, half-width cards, rain", 360, "2", 140, "rainy"], ["1280 px, small tiles", 1280, undefined, 140, "sunny"], ["390 px, half-width cards", 390, "2", 168, "sunny"], ["one wide column", 700, "1", 300, "sunny"]]) {
+    h.test(`${what}: the square is drawn ${width} px wide, the judges on it, and the horse is led up and turned about, all on the screen`, async (p) => {
+      await until(p, () => T.decor("go-square").length === 1, null, 20000);
+      await seen(p, "judge");
+      const q = await p.evaluate((J) => {
+        const r = T.decor("go-square")[0].getBoundingClientRect();
+        return { w: Math.round(r.width), on: [...document.querySelectorAll(J)].every((a) => { const b = a.getBoundingClientRect(); return b.left >= r.left && b.right <= r.right + 1 && Math.abs(b.bottom - r.bottom) < 6; }), left: r.left };
+      }, actor("judge"));
+      assert.equal(q.w, width);
+      assert.ok(q.on, "the judges stand on it");
+      const r = await watch(p, 14000);
+      turnedWell(r.steps);
+      assert.ok(r.left >= 0, `on the screen: ${r.left}`);
+      assert.ok(r.overlap <= 0, `clear of the judges: ${r.overlap}`);
+      assert.ok(r.travel[1] - r.travel[0] >= (width === 140 ? 15 : 28), `led along, not only standing: ${r.travel}`);
+      if (width === 300) assert.ok(r.left >= q.left - 1, `it starts on the paving: ${r.left}, ${q.left}`);
+    }, opt({ phase: "afternoon", condition: sky }, { viewport: { width: view, height: 800 }, query: cols ? { cols, stack: "0" } : { stack: "0" } }));
+  }
+
+  h.test("no cards, morning: the grown-up and the child stop and look up", async (p) => {
+    await pose(p, "child", 6); await pose(p, "grown", 6);
+  }, opt({}, { query: { tiles: "0", stack: "0" } }));
 
   h.test("no cards: the judges and a horse along the bottom edge", async (p) => {
     await seen(p, "horse"); await seen(p, "judge");

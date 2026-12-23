@@ -1,7 +1,8 @@
 // Groningens Ontzet (28 August; the 27th when the 28th is a Sunday): the date
 // on the calendar, morning and afternoon only, what each phase and weather
 // changes, and the sprite rules (the tower's cross, the frame counts, four
-// different horses, no flag, no cannon).
+// different horses each with a halter that shows, the turn about with the
+// groom in front of the horse, the riders' faces, the sprites there are).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { T, card } from "../env.mjs";
@@ -77,16 +78,36 @@ describe("the art", () => {
     assert.deepEqual(size("tower"), [42, 54, 10]); // ringing 0–3, at rest 4; then lit
     assert.deepEqual(size("carousel"), [46, 42, 48]); // 12 turns, × riders, × lit
     assert.deepEqual(size("squareWide"), [148, 22, 3]);
+    assert.deepEqual(size("squareMid"), [104, 22, 3]);
     assert.deepEqual(size("squareNarrow"), [82, 22, 3]);
+    assert.deepEqual(size("squareSmall"), [68, 22, 3]);
     for (const n of ["judgeA", "judgeB", "grown", "parent"]) assert.deepEqual(size(n), [10, 19, 9], n);
     assert.deepEqual(size("child"), [8, 14, 9]);
-    for (let i = 0; i < 4; i++) for (const k of [`rig${i}0`, `rig${i}1`, `rig${i}0Um`, `rig${i}1Um`]) assert.deepEqual(size(k), [41, 22, 9], k);
+    for (let i = 0; i < 4; i++) for (const k of [`rig${i}0`, `rig${i}1`, `rig${i}0Wet`, `rig${i}1Wet`]) assert.deepEqual(size(k), [41, 22, 14], k);
   });
-  test("four different horses, each with two grooms' hands on the rope; the tail streams in the wind", () => {
-    const rigs = [0, 1, 2, 3].map((i) => A[`rig${i}0`].frames[5].join("\n"));
-    assert.equal(new Set(rigs).size, 4);
-    for (const r of rigs) assert.match(r, /r+s|sr|rs/, "the rope ends in his hand");
+  const chroma = (a, b) => Math.hypot(...[1, 3, 5].map((k) => parseInt(I.GO_PAL[a].slice(k, k + 2), 16) - parseInt(I.GO_PAL[b].slice(k, k + 2), 16)));
+  test("four different horses, each with a halter that stands out from its coat and a rope that ends in the groom's hand; the tail streams in the wind", () => {
+    assert.equal(new Set([0, 1, 2, 3].map((i) => A[`rig${i}0`].frames[5].join("\n"))).size, 4);
+    I.HORSES.forEach(([coat, , , halter], i) => {
+      assert.ok(chroma(coat, halter) > 120, `halter on horse ${i}: ${chroma(coat, halter)}`);
+      for (const f of [A[`rig${i}0`].frames[5], A[`rig${i}0Wet`].frames[5]]) assert.ok(f.some((r) => r.slice(27).includes(`${halter}ss`)), `rope to the hand, horse ${i}`);
+    });
     assert.notEqual(A.rig00.frames[5].join(), A.rig01.frames[5].join());
+  });
+  test("four hooves to be seen on every step", () => {
+    for (let k = 0; k < 6; k++) assert.equal([...A.rig00.frames[k][21].slice(0, 27)].filter((c) => c === "k").length, 8, `frame ${k}`);
+  });
+  test("the turn about: the groom goes round in front of the horse a step a frame, whole on every one, and ends where the mirrored rig has him", () => {
+    I.GROOMS.forEach((o, i) => {
+      const at = (rows) => { const xs = rows.flatMap((r) => [...r].flatMap((ch, x) => (ch === o.coat ? [x] : []))); return { n: xs.length, x: xs.reduce((a, b) => a + b, 0) / xs.length }; };
+      const f = A[`rig${i}0`].frames, path = [f[5], ...f.slice(9), f[5].map((r) => [...r].reverse().join(""))].map(at);
+      assert.equal(path.length, I.TURN.length + 2);
+      for (let k = 1; k < path.length; k++) {
+        const step = path[k - 1].x - path[k].x;
+        assert.ok(step > 0 && step <= 7, `groom ${i}, step ${k}: ${step} px`);
+        assert.ok(path[k].n >= path[0].n - 2, `groom ${i} not behind the horse, step ${k}: ${path[k].n} of ${path[0].n}`);
+      }
+    });
   });
   test("the walk frames differ, the standing frames do not", () => {
     const f = A.rig00.frames;
@@ -98,12 +119,17 @@ describe("the art", () => {
     for (let r = 0; r < 12; r++) {
       assert.equal(skin(r), 0, `empty, turn ${r}`);
       assert.ok(skin(12 + r) > 0, `ridden, turn ${r}`);
+      const faces = A.carousel.frames[12 + r].join("\n").split("sks").length - 1;
+      assert.ok(faces >= 2, `at least two of the three faces clear, turn ${r}: ${faces}`);
     }
   });
-  test("the tower carries the plain cross, also under snow; no flag, no cannon, no drink by name", () => {
+  test("the tower carries the plain cross, also under snow", () => {
     for (const f of A.tower.frames) assert.ok(f.slice(0, 3).join("").includes("C"), "the cross");
     const snow = A.towerSnow.frames[0]; // one pixel more each side
     assert.ok(!snow.slice(0, 3).join("").includes("n"), "the cross stays bare");
-    for (const n of Object.keys(A)) assert.doesNotMatch(n, /flag|cannon|soldier|bishop|wreath|beer|wine|rocket|firework/i);
+  });
+  test("nothing is drawn but the tower, the merry-go-round, the square, its people and the horses", () => {
+    const base = (n) => n.replace(/(Snow|Shades|Um|Wet|Wide|Mid|Narrow|Small)$/, "").replace(/^rig.*/, "rig");
+    assert.deepEqual([...new Set(Object.keys(A).map(base))].sort(), ["carousel", "child", "grown", "hand", "judgeA", "judgeB", "parent", "rig", "square", "tower"]);
   });
 });

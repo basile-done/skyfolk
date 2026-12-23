@@ -5,10 +5,12 @@
 //              stop beside it and look up (bells); then a parent waves to the
 //              children on the merry-go-round (fair).
 //   afternoon  on the square (cobbles, a rope, a small crowd) a groom leads a
-//              horse up to two judges, it stands, one notes it down, it is
-//              led back, the next follows (horses); the merry-go-round turns
-//              on another card (fair).
-// Weather: umbrellas in rain and storms; in a storm or exceptional weather the
+//              horse up to two judges, it stands, one notes it down, the pair
+//              turn about (the groom in front, by the head) and go back, the
+//              next follows (horses); the merry-go-round turns on another
+//              card (fair).
+// Weather: umbrellas in rain and storms (one over both judges; the groom has
+// his hood up, a hand free for the horse); in a storm or exceptional weather the
 // merry-go-round stands with nobody on it; manes and tails stream in the wind;
 // snow on the roofs, the canopy and the heads; lamps and windows lit in fog.
 
@@ -22,6 +24,7 @@ const GO_PAL = {
   Z: "#a8a8a6", z: "#d6d6d2", i: "#63615f", // grey
   P: "#2f6f8f", Q: "#4d8a4a", O: "#c9752f", W: "#7a4a86", T: "#54493f", D: "#3a4358", E: "#8a8f96",
   f: "#c9a13a", t: "#6b4a2c", x: "#a9a296",
+  1: "#6d8fa3", 2: "#8b9c72", 3: "#c0956a", 4: "#95809f", 5: "#76809a", 6: "#94836f", 7: "#b07a72", // the onlookers' coats, paler than the groom's
 };
 const A = (frames, o = {}) => ({ frames, pal: GO_PAL, ...o });
 const strip = (frames) => A(frames, { ring: false });
@@ -45,7 +48,7 @@ function person(o) {
     px(g, x0 + 4, 3 + hy, "k");
     if (o.hat) { hl(g, x0, x0 + 4, hy + 1, o.hat); hl(g, x0 + 1, x0 + 3, Math.max(0, hy), o.hat); hl(g, x0 + 4, x0 + 6, 2 + hy, o.hat); }
     for (let y = head; y < waist; y++) hl(g, x0 + 1, x0 + 4, y, o.coat);
-    const hand = o.child ? waist - 1 : waist - 1;
+    const hand = waist - 1;
     leg(g, mid - 1, feet[0], waist, h - 1, o.legs, "k");
     leg(g, mid + 1, feet[1], waist, h - 1, o.legs, "k");
     const sh = head + 1;
@@ -72,8 +75,9 @@ function person(o) {
 // A groom leading a horse on a halter, facing right, 41 × 22: the horse
 // (columns 0–26), the groom ahead of it (columns 30–39), the lead rope from
 // the noseband to his hand. Frames: walk 0–3, 4 jump, 5 standing square,
-// 6–8 standing (the same). o: wind (tail and mane streaming), um (his hand
-// out to the umbrella).
+// 6–8 standing (the same), 9–13 turning about to the left (TURN): the horse
+// from the side to head on and to its other side, the groom passing in front
+// of it, near the viewer, a step a frame. o: wind (tail and mane streaming).
 const HORSE_BODY = [
   ".....................M.M...",
   ".....................XXX...",
@@ -96,13 +100,46 @@ const STREAM = {
   9: "MMHHXXXHHHXXXXXXXXXX.......", 10: "MMXXXXXXXXXXXXXXXXXX.......", 11: "M.XXXXXXXXXXXXXXXXXX.......",
   12: "...XXXXXXXXXXXXXXXX........", 13: "...XXXXXXXXXXXXXXXX........", 14: "....XXXXXXXXXXXXXX.........",
 };
+// The horse half turned to the viewer (20 wide) and head on (9 wide).
+const QUARTER = [
+  ".............M...M..",
+  ".............XMMMX..",
+  ".............XXMXX..",
+  ".............XkHkX..",
+  ".............XXHXX..",
+  ".............XXHXX..",
+  "............MLLLLL..",
+  "............XXaaa...",
+  "...HHHHHHXXXXXaaa...",
+  "..XHHHHXXXXXXXXXXX..",
+  ".MXXXXXXXXXXXXXXXXX.",
+  "MMXXXXXXXXXXXHHXXXX.",
+  "MMXXXXXXXXXXXHHXXXX.",
+  "MMXXXXXXXXXXXXXXXXX.",
+  "MM.XXXXXXXXXXXXXXX..",
+  "MM.XX.MM....XX..XX..",
+  "...XX.MM....XX..XX..",
+  "...XX.MM....XX..XX..",
+  "...XX.MM....XX..XX..",
+  "...XX.MM....XX..XX..",
+  "...nn.MM....nn..nn..",
+  "...kk.kk....kk..kk..",
+];
+const HEAD_ON = [
+  "..M...M..", "..XMMMX..", "..XXMXX..", "..XkHkX..", "..XXHXX..", "..XXHXX..", "..LLLLL..", "...aaa...", "..XaaaX..",
+  ".XXXXXXX.", "XXXXXXXXX", "XXXHHHXXX", "XXXHHHXXX", "XXXXXXXXX", ".XXXXXXX.",
+  ".XX.M.XX.", ".XX.M.XX.", ".XX.M.XX.", ".XX.M.XX.", ".XX.M.XX.", ".nn.k.nn.", ".kk...kk.",
+];
+// Turning about: [the horse's side (1 half right, 0 head on, -1 half left),
+// its left column, the groom's, his step]; the last two mirror the first.
+const TURN = [[1, 2, 25, 0], [0, 15, 22, 1], [0, 16, 15, 2], [0, 17, 9, 0], [-1, 19, 6, 1]];
 const WIND_BODY = HORSE_BODY.map((r, y) => STREAM[y] || r);
 function rigRows(coat, groom, o = {}) {
-  const [X, H, M] = coat;
+  const [X, H, M, L] = coat;
   const body = (o.wind ? WIND_BODY : HORSE_BODY).map((r) => r.replace(/[XHMa]/g, (ch) => ({ X, H, M, a: "K" })[ch]));
   const G = person({ ...groom, arm: null });
   // hips at columns 4, 7, 13, 16; feet per step (the far pair darker)
-  const STEPS = [[2, 9, 11, 18], [4, 7, 13, 16], [6, 5, 15, 14], [4, 7, 13, 16], [3, 7, 13, 16], [4, 7, 13, 16]];
+  const STEPS = [[2, 9, 11, 18], [4, 7, 13, 16], [7, 4, 16, 13], [4, 7, 13, 16], [3, 7, 13, 16], [4, 7, 13, 16]];
   const hips = [4, 7, 13, 16];
   const frame = (k) => {
     const g = grid(41, 22), f = STEPS[k >= 4 ? 5 : k];
@@ -112,32 +149,46 @@ function rigRows(coat, groom, o = {}) {
     for (const x of [f[0], f[0] + 1, f[2], f[2] + 1]) px(g, x, 20, "n"); // white socks
     G[k >= 4 ? 5 : k].forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, 30 + x, 3 + y, ch)));
     // the halter (a noseband and a cheek strap) and the rope to his hand
-    for (const [x, y] of [[24, 4], [24, 5], [23, 6], [23, 3], [22, 2]]) px(g, x, y, "r");
-    line(g, 25, 7, 30, 13, "r"); line(g, 30, 13, 33, 14, "r");
+    for (const [x, y] of [[24, 4], [24, 5], [23, 6], [23, 3], [22, 2]]) px(g, x, y, L);
+    line(g, 25, 7, 30, 13, L); line(g, 30, 13, 33, 14, L);
     px(g, 33, 14, "s"); px(g, 34, 14, "s");
-    if (o.um) { for (const x of [35, 36, 37, 38]) px(g, x, 11, groom.sleeve); px(g, 39, 11, "s"); }
     return out(g);
   };
-  return [0, 1, 2, 3, 0, 5, 5, 5, 5].map(frame);
+  const on = (rows) => rows.map((r) => r.replace(/[XHMaL]/g, (ch) => ({ X, H, M, a: "K", L })[ch]));
+  const turned = ([side, hx, gx, step]) => {
+    const g = grid(41, 22), him = mirror(G[step]);
+    if (side) {
+      const q = side > 0 ? on(QUARTER) : mirror(on(QUARTER));
+      q.forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, hx + x, y, ch)));
+    } else on(HEAD_ON).forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, hx + x, y, ch)));
+    // the rope from under its chin to his hand, he over both
+    const chin = side > 0 ? hx + 15 : side < 0 ? hx + 4 : hx + 4;
+    line(g, chin, 9, gx + 4, 14, L);
+    him.forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, gx + x, 3 + y, ch)));
+    return out(g);
+  };
+  return [...[0, 1, 2, 3, 0, 5, 5, 5, 5].map(frame), ...TURN.map(turned)];
 }
 
-// The merry-go-round (46 × 42): a striped canopy, the middle pole, four
-// wooden horses on theirs going round, two children riding. Frames: the turn
-// (12 steps of 30°) + 12 × (riders aboard) + 24 × (lamps lit).
-const WOODEN = [".......nn.", "......nnnk", "kknnnnnnn.", ".knnOOnn..", ".nnnnnnn..", ".n.n..n.n."];
-const RIDERS = [[".ff.", "fss.", ".sk.", ".PP.", "PPPs", ".DD."], [".tt.", "ttss", "tsk.", ".OO.", "OOOs", ".QQ."]];
+// The merry-go-round (46 × 42): a striped canopy, the middle pole, three
+// white wooden horses on theirs going round, a child riding each. Frames: the
+// turn (12 steps of 30°) + 12 × (riders aboard) + 24 × (lamps lit).
+const WOODEN = ["........nn.", ".......nnkn", "k.....nnnnn", "kknnnnnnn..", ".knnrrnnn..", ".nnnnnnnn..", "..n.n..n.n."];
+// a rider, 6 × 10: the head, the coat, a hand on the pole, a leg down the side
+const RIDER = [".hhhh.", "hhhhss", "hhssks", ".sssss", ".ssss.", ".CCCCs", ".CCCs.", ".CCC..", "..LL..", "..LL..", "..kk.."];
+const RIDERS = [["f", "P", "D"], ["a", "r", "D"], ["k", "O", "u"]].map(([h, C, L]) => RIDER.map((r) => r.replace(/[hCL]/g, (ch) => ({ h, C, L })[ch])));
 function carousel(rot, riders, lit) {
   let g = grid(46, 42);
   px(g, 22, 0, "G"); px(g, 23, 0, "G"); hl(g, 22, 23, 1, "G");
   for (let y = 2; y <= 10; y++) { const half = 3 + Math.round((y - 2) * 2.45); for (let x = 23 - half; x < 23 + half; x++) px(g, x, y, Math.floor((x - 23 + 100 * 5) / 5) % 2 ? "u" : "y"); }
   for (let x = 0; x < 46; x++) { px(g, x, 11, "u"); px(g, x, 12, x % 4 === 1 ? (lit ? "n" : "y") : "u"); if (x % 4 >= 2) px(g, x, 13, "u"); }
-  const mounts = [0, 1, 2, 3].map((k) => { const t = ((rot * 30 + k * 90 + 15) * Math.PI) / 180; return { k, x: Math.round(22.5 + 16 * Math.sin(t)), y: 27 + Math.round(2 * Math.cos(t)), front: Math.cos(t) > 0, fwd: Math.cos(t) > 0 }; });
+  const mounts = [0, 1, 2].map((k) => { const t = ((rot * 30 + k * 120 + 15) * Math.PI) / 180; return { k, t, x: Math.round(22.5 + 16 * Math.sin(t)), y: 28 + Math.round(2 * Math.cos(t)), front: Math.cos(t) > 0 }; }).sort((a, b) => Math.cos(a.t) - Math.cos(b.t));
+  const at = (pic, x0, y0) => pic.forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, x0 + x, y0 + y, ch)));
   const draw = (m) => {
+    const turn = (pic) => (m.front ? pic : mirror(pic));
     for (let y = 14; y <= 36; y++) px(g, m.x, y, "G");
-    const pic = m.fwd ? WOODEN : mirror(WOODEN);
-    const hx = m.x - 4 - (m.fwd ? 0 : 1);
-    pic.forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, hx + x, m.y + y, ch === "n" ? (m.k % 2 ? "x" : "n") : ch === "O" ? "r" : ch)));
-    if (riders && m.k % 2 === 0) { const who = m.fwd ? RIDERS[m.k / 2] : mirror(RIDERS[m.k / 2]); who.forEach((r, y) => [...r].forEach((ch, x) => ch !== "." && px(g, m.x - 2 + x, m.y - 4 + y, ch))); }
+    at(turn(WOODEN), m.x - (m.front ? 4 : 6), m.y);
+    if (riders) at(turn(RIDERS[m.k]), m.x - (m.front ? 3 : 2), m.y - 7);
   };
   mounts.filter((m) => !m.front).forEach(draw);
   for (let y = 14; y <= 36; y++) { hl(g, 21, 24, y, "R"); px(g, 22, y, "G"); }
@@ -175,20 +226,27 @@ function tower(f, lit) {
     for (let y = top; y <= 53; y++) { const h = y - top; const a = Math.max(x0, mid - h), b = Math.min(x1, mid + 1 + h); if (y <= top + 7) hl(g, a, b, y, col); else { hl(g, x0 + 1, x1 - 1, y, "t"); } }
     for (const wx of [x0 + 3, x1 - 4]) for (let y = 47; y <= 50; y++) hl(g, wx, wx + 1, y, lit ? "y" : "g");
   }
-  if (f < 4) {
-    const r = f % 2 ? 4 : 1;
-    for (const d of [-1, 1]) { const x = cx + d * (10 + r); px(g, x, 17, "A"); px(g, x + d, 18, "A"); px(g, x + d, 19, "A"); px(g, x + d, 20, "A"); px(g, x + d, 21, "A"); px(g, x, 22, "A"); }
+  // the sound: a short arc by the belfry and, every other step, a taller one
+  if (f < 4) for (const d of [-1, 1]) {
+    px(g, cx + d * 11, 19, "n"); px(g, cx + d * 12, 20, "n"); px(g, cx + d * 12, 21, "n"); px(g, cx + d * 11, 22, "n");
+    if (f % 2) { px(g, cx + d * 16, 16, "n"); for (let y = 17; y <= 24; y++) px(g, cx + d * (y < 19 || y > 22 ? 17 : 18), y, "n"); px(g, cx + d * 16, 25, "n"); }
   }
   return out(g);
 }
 const TOWER = [0, 1].flatMap((lit) => [0, 1, 2, 3, 4].map((f) => tower(f, lit)));
 
 // The square (cobbles, a rope on posts, a small crowd behind it): w art px,
-// n people. Frames: 0 dry, 1 umbrellas, 2 snow on their heads.
-const COATS = ["P", "Q", "O", "W", "D", "T", "u", "e"], HAIRS = ["t", "f", "k", "a", "E"];
+// n people along the rope and the heads of a second row between them. Frames: 0 dry, 1 umbrellas, 2 snow on their heads.
+const COATS = ["1", "2", "3", "4", "5", "6", "7"], HAIRS = ["t", "f", "k", "a", "E"];
 const JUDGES_PLACE = 27; // art px at the right end, with nobody behind the judges
 function square(w, n, f) {
   const g = grid(w, 22), step = (w - JUDGES_PLACE - 4) / n;
+  for (let i = 0; i < n; i++) { // the second row, looking over
+    const x = Math.round(2 + step * i + (step - 7) / 2 + step / 2), top = 4 + (i % 2), hair = HAIRS[(i * 3 + 2) % HAIRS.length], coat = COATS[(i * 5 + 1) % COATS.length];
+    hl(g, x + 2, x + 4, top, f === 2 ? "n" : hair); hl(g, x + 1, x + 5, top + 1, hair); hl(g, x + 1, x + 5, top + 2, "s"); hl(g, x + 2, x + 4, top + 3, "s");
+    px(g, i > n / 2 ? x + 2 : x + 4, top + 2, "k");
+    for (let y = top + 4; y <= 14; y++) hl(g, x + 1, x + 5, y, coat);
+  }
   for (let i = 0; i < n; i++) {
     const x = Math.round(2 + step * i + (step - 7) / 2), small = i % 4 === 2 ? 3 : i % 3 === 0 ? 0 : 1, top = 6 + small;
     const coat = COATS[(i * 3) % COATS.length], hair = HAIRS[(i * 2 + 1) % HAIRS.length], left = i > n / 2;
@@ -212,10 +270,13 @@ function square(w, n, f) {
   return out(g);
 }
 const SQUARE_WIDE = [0, 1, 2].map((f) => square(148, 11, f));
-const SQUARE_NARROW = [0, 1, 2].map((f) => square(82, 5, f));
+const SQUARE_MID = [0, 1, 2].map((f) => square(104, 7, f)); // where the wide one would cover something
+const SQUARE_NARROW = [0, 1, 2].map((f) => square(82, 5, f)); // a half-width card at 390 px
+const SQUARE_SMALL = [0, 1, 2].map((f) => square(68, 4, f)); // at 360 px, and tiles from 144 px
 
 // ---- the cast
-const HORSES = [["C", "c", "m"], ["Z", "z", "i"], ["X", "H", "M"], ["B", "h", "M"]];
+// coat, its light, mane and tail, and a halter that shows on it
+const HORSES = [["C", "c", "m", "n"], ["Z", "z", "i", "r"], ["X", "H", "M", "n"], ["B", "h", "M", "n"]];
 const GROOMS = [
   { hair: "t", coat: "Q", legs: "D", sleeve: "Q" },
   { hair: "f", coat: "P", legs: "T", sleeve: "P", long: true },
@@ -236,22 +297,22 @@ const body = (name, frames, um) => ({
   [name]: A(frames), [name + "Snow"]: strip(snowTop(frames, { rel: true })), [name + "Shades"]: strip(shadesOn(frames, eyes)),
   ...(um ? { [name + "Um"]: A(um) } : {}),
 });
-// the groom's eye on the rig (columns 28–37): for his shades
-const rigEye = (f) => { for (let y = 0; y < 12; y++) { const x = f[y].indexOf("sks", 30); if (x >= 0) return [y, x, x + 1]; } return null; };
-const RIGS = {};
+// the groom's eye on the rig (the only "sks" there), for his shades: the eye
+// and one pixel towards the ear, on whichever side it is
+const rigEye = (f, i) => { for (let y = 0; y < 12; y++) { const x = f[y].indexOf("sks"); if (x >= 0) return i > 8 ? [y, x + 1, x + 2] : [y, x, x + 1]; } return null; };
+const RIGS = {}, hooded = (o) => ({ ...o, hair: o.coat, hat: null, long: true });
 for (let i = 0; i < 4; i++) for (const w of [0, 1]) {
-  const f = rigRows(HORSES[i], GROOMS[i], { wind: w });
-  RIGS[`rig${i}${w}`] = A(f);
-  RIGS[`rig${i}${w}Um`] = A(rigRows(HORSES[i], GROOMS[i], { wind: w, um: true }));
+  RIGS[`rig${i}${w}`] = A(rigRows(HORSES[i], GROOMS[i], { wind: w }));
+  RIGS[`rig${i}${w}Wet`] = A(rigRows(HORSES[i], hooded(GROOMS[i]), { wind: w }));
 }
 const rig0 = rigRows(HORSES[0], GROOMS[0]);
 const ART = {
-  ...Object.fromEntries(Object.entries(PEOPLE).flatMap(([n, o]) => Object.entries(body(n, person(o), o.arm ? null : person({ ...o, arm: "umbrella" }))))),
+  ...Object.fromEntries(Object.entries(PEOPLE).flatMap(([n, o]) => Object.entries(body(n, person(o), n === "judgeA" ? null : person({ ...o, arm: "umbrella" }))))),
   ...RIGS,
   rigSnow: strip(snowTop(rig0, { rel: true, maxRow: 5 })), rigShades: strip(shadesOn(rig0, rigEye)),
   carousel: A(CAROUSEL), carouselSnow: strip(snowTop([CAROUSEL[0]], { maxRow: 12 })),
   tower: A(TOWER), towerSnow: strip(snowTop([TOWER[4]], { maxRow: 45, skip: "C" })), // the cross stays bare
-  squareWide: A(SQUARE_WIDE), squareNarrow: A(SQUARE_NARROW),
+  squareWide: A(SQUARE_WIDE), squareMid: A(SQUARE_MID), squareNarrow: A(SQUARE_NARROW), squareSmall: A(SQUARE_SMALL),
   hand: strip([["sss", "sss"]]), // on the umbrella's shaft, over it
 };
 const sprites = lazyArt(ART);
@@ -273,15 +334,27 @@ function plan(ctx) {
 // ---- decorations: each on a card of its own, chosen among those it fits
 const OWN = ["square", "tower", "fair"];
 const taken = (G, but) => OWN.filter((k) => k !== but && propLive(G[k])).flatMap((k) => boxesOf(G[k])).map((b) => b.card.el);
-// Among the cards that fit (wide enough, room above), one nothing else of the
-// show stands on; a card that no longer fits after a scroll is left for one
-// that does. None fits: any (a card standing in).
-function choose(G, key, cards, set, w, h) {
-  const wide = cards.filter((c) => c.width >= w), free = wide.filter((c) => !taken(G, key).includes(c.el));
-  const tall = free.filter((c) => c.room == null || c.room >= h);
-  // with no card to itself, the merry-go-round shares a roomy one
-  const rest = key === "square" ? wide : key === "fair" ? wide.filter((c) => c.width >= 2 * w + 180) : [];
-  return keepChoice(tall.length ? tall : free.length ? free : rest, set, 1);
+// Among the cards that hold it (sizes: [its width, the card's], widest first)
+// with h px of room over them, one nothing else of the show stands on, where
+// it covers nothing, else where it covers least, ranked for the size that is
+// then drawn (d.w); a card that no longer fits after a scroll is left for one
+// that does. None free: one with less room, then a shared one.
+function choose(G, key, cards, d, sizes, h) {
+  const set = d.data.cards, off = taken(G, key), free = cards.filter((c) => !off.includes(c.el));
+  const share = key === "square" ? cards : key === "fair" ? cards.filter((c) => c.width >= 2 * sizes[0][1] + 100) : [];
+  for (const pool of [free.filter((c) => c.room == null || c.room >= h), free, share]) {
+    const stay = pool.filter((c) => set.has(c.el) && sizes.some(([w, need]) => w === d.w && c.width >= need));
+    if (stay.length) return keepChoice(stay, set, 1);
+    let best = null;
+    for (const [w, need] of sizes) for (const c of pool) {
+      if (c.width < need) continue;
+      const cost = blankCost(c, spotNeed({ zone: d.zone, h: d.h, sink: d.sink, inset: d.inset, w }));
+      if (!best || cost < best.cost - 0.5) best = { w, cost, cards: [c] };
+      else if (w === best.w && Math.abs(cost - best.cost) <= 0.5) best.cards.push(c);
+    }
+    if (best) { d.w = best.w; return keepChoice(best.cards, set, 1); }
+  }
+  return [];
 }
 const fade = (box) => fadeIn(box, 700);
 function towerDecor(run, S, G) {
@@ -289,7 +362,7 @@ function towerDecor(run, S, G) {
   return run.decorate({
     id: "go-tower", zone: "centre-top", at: 0.6, w: sp.w, h: sp.h, inset: 4, sink: 2,
     data: { cards: new Set(), ring: false, lit: 0, snow: false },
-    pick: (cards, d) => choose(G, "tower", cards, d.data.cards, sp.w + 56, sp.h - 2),
+    pick: (cards, d) => choose(G, "tower", cards, d, [[sp.w, sp.w + 56]], sp.h - 2),
     draw: (box) => {
       const D = box.data, base = D.lit * 5;
       box.el.innerHTML = frameHtml(sp, base + 4, 0, 0, { attrs: 'data-k="tower"' }) + (D.snow ? frameHtml(S.towerSnow, 0, 0, 0) : "");
@@ -304,7 +377,7 @@ function fairDecor(run, S, G) {
   return run.decorate({
     id: "go-fair", zone: "centre-top", at: 0.4, w: sp.w, h: sp.h, inset: 4, sink: 2,
     data: { cards: new Set(), turn: true, lit: 0, snow: false },
-    pick: (cards, d) => choose(G, "fair", cards, d.data.cards, sp.w + 40, sp.h - 2),
+    pick: (cards, d) => choose(G, "fair", cards, d, [[sp.w, sp.w + 40]], sp.h - 2),
     draw: (box) => {
       const D = box.data, base = D.lit * 24 + (D.turn ? 12 : 0);
       box.el.innerHTML = (D.lit ? glowHtml(70, sp.w / 2, 30) : "") + frameHtml(sp, base, 0, 0, { attrs: 'data-k="round"' }) + (D.snow ? frameHtml(S.carouselSnow, 0, 0, 0) : "");
@@ -315,17 +388,12 @@ function fairDecor(run, S, G) {
   });
 }
 function squareDecor(run, S, G) {
-  const wide = S.squareWide, narrow = S.squareNarrow;
+  const sizes = [S.squareWide, S.squareMid, S.squareNarrow, S.squareSmall];
   return run.decorate({
-    id: "go-square", zone: "centre-top", at: 0.5, w: narrow.w, h: narrow.h, inset: 2, sink: 2,
+    id: "go-square", zone: "centre-top", at: 0.5, w: sizes[0].w, h: sizes[0].h, inset: 2, sink: 2,
     data: { cards: new Set(), f: 0 },
-    pick: (cards, d) => {
-      const r = choose(G, "square", cards, d.data.cards, narrow.w + 4, 72);
-      // the wide square where the card holds it, the narrow one else
-      if (r[0]) d.w = r[0].width >= wide.w + 4 ? wide.w : narrow.w;
-      return r;
-    },
-    draw: (box) => { box.el.innerHTML = frameHtml(box.w >= wide.w ? wide : narrow, box.data.f, 0, 0, { attrs: 'data-k="square"' }); },
+    pick: (cards, d) => choose(G, "square", cards, d, sizes.map((sp) => [sp.w, sp.w + 4]), 72),
+    draw: (box) => { box.el.innerHTML = frameHtml(sizes.find((sp) => box.w >= sp.w) || sizes[3], box.data.f, 0, 0, { attrs: 'data-k="square"' }); },
     grow: fade,
   });
 }
@@ -344,10 +412,10 @@ function dressCards(run, S, G, P) {
 // The looks, and under an umbrella the hand closed round its shaft.
 function dress(run, S, el, look, o) {
   LOOKS.dress(run, el, look, o);
-  if (look.acc === "umbrella") run.wear(el, S.hand, o.umbrella[0] + 16, o.hand, "hand");
+  if (look.acc === "umbrella" && o.umbrella) run.wear(el, S.hand, o.umbrella[0] + 16, o.hand, "hand");
 }
-// An actor of one of PEOPLE (or a rig), dressed for the weather. um: where
-// the umbrella goes.
+// An actor of one of PEOPLE, dressed for the weather (the judge with the
+// board has no umbrella of his own: he stands under the other's).
 function figure(run, S, C, ctx, P, kind, name) {
   const look = LOOKS.of(ctx);
   const sheet = P.umbrellas && S[kind + "Um"] ? S[kind + "Um"] : S[kind];
@@ -355,17 +423,18 @@ function figure(run, S, C, ctx, P, kind, name) {
   return C.actor(sheet, name || kind, {
     speed: 44 * P.pace, cycle: 560 / P.pace,
     dress: (el) => dress(run, S, el, look, {
-      umbrella: child ? [-1, -16] : [2, -14], hand: 18,
+      umbrella: !S[kind + "Um"] ? null : child ? [-1, -16] : [2, -14], hand: 18,
       strips: { snow: S[kind + "Snow"], shades: S[kind + "Shades"] },
       glow: 60, mouth: child ? [6, 8] : [8, 8],
     }),
   });
 }
-function horse(run, S, C, ctx, P, i) {
+// The rig of horse i, going at speed px/s, its steps to match.
+function horse(run, S, C, ctx, P, i, speed) {
   const look = LOOKS.of(ctx), key = `rig${i}${P.wind}`;
-  const a = C.actor(S[P.umbrellas ? key + "Um" : key], "horse", {
-    speed: 36 * P.pace, cycle: 640 / P.pace,
-    dress: (el) => dress(run, S, el, look, { umbrella: [62, -8], hand: 23, strips: { snow: S.rigSnow, shades: S.rigShades }, glow: 60, mouth: [38, 12] }),
+  const a = C.actor(S[P.umbrellas ? key + "Wet" : key], "horse", {
+    speed, cycle: Math.round(23000 / speed),
+    dress: (el) => dress(run, S, el, look, { strips: { snow: S.rigSnow, shades: S.rigShades }, glow: 60, mouth: [38, 12] }),
   });
   if (P.cold) follow(run, a.el, breather(run, [13, 12], { every: 1700 }), 150);
   return a;
@@ -388,8 +457,18 @@ async function bellsBeat(run, S, G, ctx, P, side) {
   const L = at && cardLeg(at.c, 1, 4);
   const done = await castPass(run, { side, legs: L ? [L] : null, stand: 5 }, async (C) => {
     const g = figure(run, S, C, ctx, P, "grown"), k = figure(run, S, C, ctx, P, "child");
-    if (!L) {
-      await Promise.all([C.stroll(g, side, 14000 / P.pace), C.wait(900).then((go) => go && C.stroll(k, side, 14000 / P.pace))]);
+    if (!L) { // no cards: along the bottom, they stop and look up as well
+      const y = innerHeight - 2, mid = innerWidth / 2;
+      await Promise.all([[k, mid + side * 12, 0], [g, mid - side * 14, 400]].map(async ([a, x, wait]) => {
+        await $(C.wait(wait));
+        await appear(C, a, x - side * 140, y, side, 5);
+        await $(C.walk(a, null, x));
+        await $(C.wait(300));
+        C.pose(a, 6, side);
+        await $(C.wait(3200 - wait));
+        await $(C.walk(a, null, x + side * 140));
+        await vanish(C, a);
+      }));
       return;
     }
     // the side of the tower with more room
@@ -425,47 +504,54 @@ async function bellsBeat(run, S, G, ctx, P, side) {
 }
 // Afternoon: horses led up to the judges one by one, on the square's card;
 // without cards, along the bottom of the screen.
-const RIG_HALF = 43;
+const RIG_HALF = 43, TURN_AT = 9;
+// Where the judges stand (j), and the horse stops before them, starts and
+// goes back to; its speed: a short way (a half-width card) is walked slower.
 function ground(run, G, P) {
-  const at = cardOf(run, G.square), gap = P.umbrellas ? 34 : 24;
-  if (at) {
-    const { b, c } = at, j1 = b.x + b.w - 13, j0 = j1 - gap;
-    const stop = j0 - 14 - (P.umbrellas ? 10 : 0) - RIG_HALF;
-    // the horse fades in left of the judges, the whole rig on the screen
-    return { L: cardLeg(c, 1, 4), y: cardLeg(c, 1, 4).y, j: [j0, j1], stop: Math.max(c.l + 22, stop), from: Math.min(stop, Math.max(c.l + 30, RIG_HALF + 4, stop - 190)) };
-  }
-  const j1 = Math.round(innerWidth * 0.75), stop = j1 - gap - 14 - RIG_HALF;
-  return { L: null, y: innerHeight - 2, j: [j1 - gap, j1], stop, from: Math.max(RIG_HALF, stop - 190) };
+  const at = cardOf(run, G.square), b = at && at.b, tight = !!b && b.w < 200;
+  // in the wet they share one umbrella
+  const gap = tight || P.umbrellas ? 20 : 24, j1 = b ? b.x + b.w - 13 : Math.round(innerWidth * 0.75);
+  const stop = j1 - gap - (tight ? 12 : 14) - RIG_HALF;
+  // from the square's left end; on a small square from further back, its
+  // hind legs on the card beside the paving, the whole rig on the screen
+  const from = Math.min(stop, !b ? Math.max(RIG_HALF + 2, stop - 160) : tight ? Math.max(RIG_HALF + 2, at.c.l + 28, b.x + 14) : b.x + RIG_HALF);
+  const L = at ? cardLeg(at.c, 1, 4) : null;
+  return { L, y: L ? L.y : innerHeight - 2, j: [j1 - gap, j1], stop, from, back: Math.max(from, stop - 90), speed: Math.min(40, Math.max(14, (stop - from) / 2.2)) * P.pace };
 }
 async function horsesBeat(run, S, G, ctx, P, side) {
-  const g = ground(run, G, P);
+  const g = ground(run, G, P), ms = (x) => (Math.abs(x - g.stop) / g.speed) * 1000;
   return castPass(run, { side, legs: g.L ? [g.L] : null, stand: 5 }, async (C) => {
     const judges = ["judgeA", "judgeB"].map((k) => figure(run, S, C, ctx, P, k, "judge"));
     await Promise.all(judges.map((a, i) => appear(C, a, g.j[i], g.y, -1, 5)));
     for (let n = 0; n < P.horses; n++) {
-      const i = (G.turn = (G.turn == null ? -1 : G.turn) + 1) % 4, a = horse(run, S, C, ctx, P, i);
-      await appear(C, a, g.from, g.y, 1, 5);
+      const i = (G.turn = (G.turn == null ? -1 : G.turn) + 1) % 4, a = horse(run, S, C, ctx, P, i, g.speed);
+      // it comes in sight on its first steps
+      C.place(a, g.from, g.y, 1);
+      const seen = C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], 600);
       await $(C.walk(a, g.L, g.stop));
-      C.pose(a, 5, 1);
-      await $(C.wait(700));
-      C.pose(judges[1], 6, -1);
-      await $(C.wait(600));
-      for (let k = 0; k < 3; k++) { C.pose(judges[0], 8, -1); await $(C.wait(300)); C.pose(judges[0], 5, -1); await $(C.wait(220)); }
+      await $(seen);
+      await $(C.wait(400));
+      if (!P.umbrellas) C.pose(judges[1], 6, -1);
+      await $(C.wait(400));
+      for (let k = 0; k < 3; k++) { C.pose(judges[0], 8, -1); await $(C.wait(280)); C.pose(judges[0], 5, -1); await $(C.wait(200)); }
       C.pose(judges[1], 5, -1);
-      await $(C.wait(500));
-      // turned about, the groom ahead again, and led back
-      await $(C.walk(a, g.L, g.from));
-      await vanish(C, a);
-      a.el.remove();
       await $(C.wait(300));
+      // they turn about, the groom in front of the horse, and he leads it back
+      for (let k = 0; k < TURN.length; k++) { C.pose(a, TURN_AT + k, 1); await $(C.wait(180 / P.pace)); }
+      const gone = C.move(a.el, [{ opacity: 1 }, { opacity: 0 }], 600, "linear", Math.max(0, ms(g.back) - 600));
+      await $(C.walk(a, g.L, g.back, g.speed));
+      await $(gone);
+      a.el.remove();
+      await $(C.wait(200));
     }
     await Promise.all(judges.map((a) => vanish(C, a)));
   });
 }
-// The fair: in the morning a parent comes to wave to the riders.
+// The fair: in the morning a parent comes to wave to the riders; in the
+// afternoon it turns on its own card while the horses are led.
 async function fairBeat(run, S, G, ctx, P, side) {
   const at = P.opener === "bells" && P.turning && cardOf(run, G.fair);
-  if (!at) return run.sleep(1200);
+  if (!at) return run.sleep(P.opener === "bells" ? 1200 : 300);
   const { b, c } = at, L = cardLeg(c, 1, 4), left = b.x - c.l, right = c.r - (b.x + b.w), d = left >= right ? 1 : -1;
   if (Math.max(left, right) < 24) return run.sleep(1200);
   const x = d > 0 ? b.x - 10 : b.x + b.w + 10, end = d > 0 ? Math.max(c.l + 10, x - 120) : Math.min(c.r - 10, x + 120);
@@ -506,5 +592,5 @@ defineSeason({
     actor: { name: "a judge", select: '[data-sf-actor="judge"]' },
     decor: { name: "the square", id: "go-square", min: 1 },
   },
-  internals: { plan, SCENES, ART, sprites, GO_PAL, HORSES },
+  internals: { plan, SCENES, ART, sprites, GO_PAL, HORSES, GROOMS, TURN, choose },
 });
