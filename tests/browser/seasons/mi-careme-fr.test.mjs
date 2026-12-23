@@ -72,6 +72,15 @@ describe("mi-careme-fr", () => {
     assert.equal(seen.left, seen.d > 0, "it faces the way the group comes from");
   }, { mode: "window", cfg: cfg("sunny", "afternoon"), timeout: 150000 });
 
+  h.test("scrolled away from its onlookers, the next pass has people by the way on cards in view", async (p) => {
+    await until(p, () => T.decor("mc-crowd").length >= 1, null, 15000);
+    await until(p, (s) => !!document.querySelector(s), actor("drummer"), 30000);
+    const before = await p.evaluate(() => { const top = scrollY; scrollTo(0, document.scrollingElement.scrollHeight); return [top, scrollY]; });
+    assert.ok(before[1] > before[0] + 300, `the page scrolled: ${before}`);
+    await until(p, () => T.decor("mc-crowd").length === 0 && !document.querySelector("#skyfolk-show [data-sf-actor]"), null, 15000); // the old ones are out of view
+    await until(p, () => T.decor("mc-crowd").some((b) => { const r = b.querySelector("[data-spot]").getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }) && !!document.querySelector('#skyfolk-show [data-sf-actor="drummer"]'), null, 40000);
+  }, { mode: "window", cfg: cfg("sunny", "afternoon"), viewport: { width: 390, height: 500 }, timeout: 120000 });
+
   h.test("dusk: the group passes on, the people go home, the last drum fades and the lamp is left over an empty street", async (p) => {
     await until(p, () => T.decor("mc-lamp").length === 1, null, 15000);
     await until(p, (s) => !!document.querySelector(s), actor("lastdrum"), 30000);

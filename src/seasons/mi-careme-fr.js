@@ -419,14 +419,17 @@ async function groupWalk(X, crowd) {
 }
 
 // ---- one sequence
+// A decoration of the street that stands on no card in view (the page was
+// scrolled away from it) leaves, so that a new one takes cards in view.
+const lost = (d) => propLive(d) && !d.boxes.size;
 async function play(run, ctx) {
   const S = sprites(), W = run.mc || (run.mc = { step: 0 }), phone = innerWidth < 600;
   const turn = W.step++, side = turn % 2 ? -1 : 1, P = plan(ctx, phone, turn);
   const X = { run, S, ctx, P, side, phone, look: LOOKS.of(ctx), walking: new Set() };
   if (!(await run.settle(1500))) return;
   // the lamp stands through the dusk sequences; by day there is none
-  if (propLive(W.lamp) && !P.lamp) await DECOR.retire(W.lamp);
-  if (propLive(W.crowd) && W.crowd.data.spots.some((s) => s.gone)) await DECOR.retire(W.crowd);
+  if (propLive(W.lamp) && (!P.lamp || lost(W.lamp))) await DECOR.retire(W.lamp);
+  if (propLive(W.crowd) && (lost(W.crowd) || W.crowd.data.spots.some((s) => s.gone))) await DECOR.retire(W.crowd);
   if (!propLive(W.crowd)) W.crowd = crowdOn(X, side);
   else if (W.look !== lookKey(ctx)) DECOR.redraw(W.crowd);
   W.look = lookKey(ctx);
