@@ -58,6 +58,16 @@ describe("the story: every part of the day, the two days alike", () => {
     assert.equal(I.plan(ctx(), 390).cast.length, 3, "three on a phone");
     assert.ok(I.plan(ctx(), 390).cast.includes("child") && I.plan(ctx(), 390).cast.includes("elder"));
   });
+  test("on a narrow card: a short wall, fewer pots and lights, one to stand beside her, and the same scenes", () => {
+    for (const c of ALL) {
+      const p = I.plan(c, 390, I.SHORT), whole = I.plan(c, 390);
+      assert.equal(p.scene, whole.scene);
+      assert.ok(p.pots >= 1 && p.pots <= I.potSlots(I.SHORT) - (p.scene === "set" ? 1 : 0));
+      assert.ok(p.candles <= I.candleSlots(I.SHORT) && p.candles > 0 === whole.candles > 0);
+      if (p.scene === "set" || p.scene === "light") assert.deepEqual(p.cast, ["woman", "man"]);
+      assert.equal(p.cast.length > 0, whole.cast.length > 0);
+    }
+  });
   test("the set-down, the light: she is there in the afternoon and at dusk; candles burn only from evening to the small hours", () => {
     for (const c of ALL) {
       const p = I.plan(c);
@@ -83,16 +93,28 @@ describe("weather", () => {
 });
 
 describe("where things stand", () => {
-  test("in every box width the pots and candles stay on the wall, left of the gate, one beside the other", () => {
-    for (let w = 182; w <= 600; w += 7) {
-      const W = I.boxW(w);
-      assert.ok(W <= 240 && W <= w - 10);
-      for (let i = 1; i < 4; i++) assert.ok(I.potX(W, i) >= I.potX(W, i - 1) + 20, `${W}: pots apart`);
-      assert.ok(I.potX(W, 3) + 30 <= W - 60 + 4, `${W}: the pots end before the gate`);
-      const c = [0, 1, 2].map((i) => I.candleX(W, i));
-      assert.equal(new Set(c).size, 3);
-      for (const x of c) assert.ok(x >= 0 && x + 14 <= W - 60 + 4, `${W}: candle ${x}`);
-      assert.ok(I.SPOT.gate(W) > W - 60 && I.SPOT.near(W) < W - 60, `${W}: they stop short of the gate`);
+  test("in every width the pots and candles stay on the wall, between its end pillar and the gate, one beside the other", () => {
+    for (const W of [I.SHORT, 140, 160, 170, I.MIN_FULL, 180, 200, 220, I.FULL]) {
+      const n = I.potSlots(W), wl = W - I.GW;
+      for (let i = 0; i < n; i++) {
+        assert.ok(I.potX(W, i) >= I.PIERW && I.potX(W, i) + I.POTW <= wl, `${W}: pot ${i}`);
+        if (i) assert.ok(I.potX(W, i) >= I.potX(W, i - 1) + 20, `${W}: pots apart`);
+      }
+      const c = Array.from({ length: I.candleSlots(W) }, (_, i) => I.candleX(W, i));
+      c.forEach((x, i) => { assert.ok(x >= I.PIERW && x + I.CANDLEW <= wl, `${W}: candle ${x}`); for (const y of c.slice(0, i)) assert.ok(Math.abs(x - y) >= I.CANDLEW + 4); });
+      assert.deepEqual([I.potSlots(I.SHORT), I.potSlots(I.FULL)], [2, 4]);
+    }
+  });
+  test("they start and end where nothing of them shows: past the pillars by half of the widest figure, pot and umbrella included", () => {
+    const px = (n) => I.ART[n].frames[0][0].length * 2 + 4, half = px("woman") / 2;
+    for (const kind of I.KINDS) {
+      const right = Math.max(half, I.HELD[kind][0] * 2 + px(kind === "child" ? "smallPot" : "pot") - half, ...["front", "shoulder"].map((h) => I.umbrellaAt(kind, h)[0] + 38 - half));
+      const left = Math.max(half, half - I.umbrellaAt(kind, "shoulder")[0]);
+      assert.ok(I.OFF >= right && I.OFF >= left, `${kind}: ${left} ${right}`);
+    }
+    for (const W of [I.SHORT, I.FULL]) {
+      assert.equal(I.EDGES(W)[0] - I.SPOT.start(W), I.OFF);
+      assert.equal(I.SPOT.gate(W) - I.EDGES(W)[1], I.OFF);
     }
   });
 });
@@ -100,7 +122,7 @@ describe("where things stand", () => {
 describe("the art and the content", () => {
   const A = I.ART, size = (n) => [A[n].frames[0][0].length, A[n].frames[0].length, A[n].frames.length];
   test("sizes and frame counts; every row of a frame as wide as the frame", () => {
-    const want = { woman: [18, 23, 15], man: [18, 23, 11], elder: [18, 23, 11], child: [18, 23, 11], pot: [13, 13, 30], candle: [5, 8, 2], gate: [30, 28, 6], wall: [16, 13, 3], path: [16, 2, 2] };
+    const want = { woman: [18, 23, 20], man: [18, 23, 15], elder: [18, 23, 15], child: [18, 23, 15], pot: [13, 13, 45], smallPot: [9, 9, 15], arms: [18, 23, 8], pier: [7, 26, 2], candle: [5, 8, 2], gate: [30, 28, 6], wall: [16, 13, 3], path: [16, 2, 2] };
     for (const [n, w] of Object.entries(want)) {
       assert.deepEqual(size(n), w, n);
       for (const f of A[n].frames) for (const r of f) assert.equal(r.length, w[0], n);
@@ -110,19 +132,49 @@ describe("the art and the content", () => {
     const top = (n) => A[n].frames[6].findIndex((r) => /[^.o]/.test(r));
     assert.ok(top("child") > top("elder") && top("elder") > top("man"));
     assert.ok(A.elder.frames[6].join("").includes("G"));
-    for (const n of ["man", "elder", "child", "woman"]) A[n].frames.slice(0, 11).forEach((f, i) => {
+    for (const n of ["man", "elder", "child", "woman"]) A[n].frames.slice(0, 15).forEach((f, i) => {
       assert.equal(f.filter((r) => r.includes("ssks")).length, 1, `${n} ${i}: one eye`);
       assert.equal(f.filter((r) => /sksks/.test(r)).length, 0, `${n} ${i}: a profile`);
     });
   });
-  test("five colours of chrysanthemum, plain, rimed and under snow, turned away and facing", () => {
+  test("five colours of chrysanthemum, plain, rimed and under snow", () => {
     assert.equal(new Set([0, 1, 2, 3, 4].map((c) => A.pot.frames[I.potFrame(c, 0, 0)].join(""))).size, 5);
-    for (let c = 0; c < 5; c++) {
-      const plain = A.pot.frames[I.potFrame(c, 0, 0)].join(""), turned = A.pot.frames[I.potFrame(c, 1, 0)].join("");
-      const count = (s, ch) => s.split(ch).length - 1;
-      assert.ok(count(turned, "L") > count(plain, "L") + 10, "turned: leaves towards the path");
-      for (const look of [1, 2]) assert.ok(count(A.pot.frames[I.potFrame(c, 0, look)].join(""), "n") > 5);
-    }
+    for (let c = 0; c < 5; c++) for (const look of [1, 2]) for (const turn of [0, 1, 2]) assert.ok(A.pot.frames[I.potFrame(c, turn, look)].join("").split("n").length > 6);
+  });
+  test("the pot turns in three pictures: from its side it is lower, its heads to one side and leaves on the other, and a leaf over the rim goes round", () => {
+    const f = [0, 1, 2].map((t) => A.pot.frames[I.potFrame(4, t, 0)]);
+    const top = (r) => r.findIndex((q) => /[^.]/.test(q)), bloom = (r) => r.slice(0, 9).flatMap((q) => [...q].flatMap((ch, x) => ("RV".includes(ch) ? [x] : [])));
+    const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+    assert.ok(top(f[2]) > top(f[1]) - 1 && top(f[2]) > top(f[0]), "lower from its side");
+    assert.ok(Math.abs(mean(bloom(f[0])) - 6) < 0.5, "a full mound");
+    assert.ok(mean(bloom(f[2])) < mean(bloom(f[1])) && mean(bloom(f[1])) < mean(bloom(f[0])), "the heads come round");
+    const rim = f.map((r) => r[9].search(/[Le]/));
+    assert.equal(rim[0], -1);
+    assert.ok(rim[1] > 0 && rim[2] > rim[1], "the leaf over the rim moves");
+    // no hard line between bloom and leaf: heads among the leaves, leaves among the heads
+    assert.ok(bloom(f[2]).some((x) => x >= 8) && f[2].slice(1, 9).some((q) => /[eL]/.test(q.slice(1, 5))));
+  });
+  test("pots are held: against the body, clear of the feet, a hand on the clay or, under an umbrella, below it; the child's is smaller", () => {
+    I.KINDS.forEach((kind, k) => {
+      const [x, y] = I.HELD[kind], sp = A[kind === "child" ? "smallPot" : "pot"], h = sp.frames[0].length, clay = kind === "child" ? 3 : 4;
+      assert.ok(x <= 10, `${kind}: against the coat`);
+      assert.ok(y + h <= 20, `${kind}: clear of the ground`);
+      const hand = (f) => A.arms.frames[f].flatMap((r, yy) => [...r].flatMap((ch, xx) => (ch === "s" ? [[xx, yy]] : [])));
+      assert.ok(hand(k * 2).length >= 4 && hand(k * 2).every(([hx, hy]) => hx > x && hx < x + sp.frames[0][0].length && hy >= y + h - clay && hy < y + h), `${kind}: a hand on the clay`);
+      assert.ok(hand(k * 2 + 1).some(([hx, hy]) => hy === y + h && hx > x), `${kind}: a hand under it`);
+      const top = A[kind].frames[I.F.HOLD].findIndex((r) => /[^.]/.test(r));
+      assert.ok(y >= top + 4, `${kind}: below the eyes`);
+    });
+  });
+  test("umbrellas are held: a hand at the foot of the shaft, standing, bowing, walking and with a pot", () => {
+    // the shaft: 2 px wide from 18 px in, its foot 2 px above the picture's end
+    const skin = (rows, x, y) => { let n = 0; for (let j = 0; j < 4; j++) for (let i = -1; i <= 1; i++) if ((rows[y - j] || "")[x + i] === "s") n++; return n; };
+    I.KINDS.forEach((kind, k) => {
+      const cell = (how) => { const [x, y] = I.umbrellaAt(kind, how); return [(x + 18) / 2 - 1, (y + 36) / 2 - 2]; };
+      for (const f of [I.F.UWALK, I.F.UWALK + 1, I.F.USTAND, I.F.UBOW]) assert.ok(skin(A[kind].frames[f], ...cell("front")) >= 2, `${kind} ${f}`);
+      assert.ok(skin(A.arms.frames[k * 2 + 1], ...cell("shoulder")) >= 2, `${kind}: against the shoulder`);
+      for (const how of ["front", "shoulder"]) assert.ok(I.umbrellaAt(kind, how)[1] >= -10, "no higher than the gate");
+    });
   });
   test("one candle, held still: unlit and lit only; the flame in the lit one alone", () => {
     assert.equal(A.candle.frames.length, 2);
@@ -131,14 +183,19 @@ describe("the art and the content", () => {
     assert.ok(!SRC.includes("glowHtml(") || !/[^y]glowHtml\(/.test(SRC), "no pulsing glow");
     assert.ok(!SRC.includes("run.glow("));
   });
+  test("a candle has no eyes: no clear pixel between two drawn ones, which the outline would fill with dark", () => {
+    for (const f of A.candle.frames) for (const r of f) assert.ok(!/[^.]\.+[^.]/.test(r), r);
+    // nor in her hands: the glass whole there too
+    for (const k of [I.F.UNLIT, I.F.FLAME, I.F.BOTH]) for (const r of A.woman.frames[k].slice(-5)) assert.match(r.slice(I.CX, I.CX + 5), /^[^.]{5}$/);
+  });
   test("a hand shelters the flame: skin beside it on the near side, on both sides in wind", () => {
     const K = A.woman.frames;
     const flame = (f) => { const pts = []; f.forEach((r, y) => [...r].forEach((c, x) => { if (c === "F" || c === "f") pts.push([x, y]); })); return pts; };
     const skinBeside = (f, side) => flame(f).some(([x, y]) => [1, 2, 3].some((d) => f[y][x + side * d] === "s"));
     assert.equal(flame(K[I.F.UNLIT]).length, 0);
-    assert.ok(skinBeside(K[I.F.LIT], -1) && !skinBeside(K[I.F.LIT], 1));
+    assert.ok(skinBeside(K[I.F.FLAME], -1) && !skinBeside(K[I.F.FLAME], 1));
     assert.ok(skinBeside(K[I.F.BOTH], -1) && skinBeside(K[I.F.BOTH], 1));
-    for (const f of [K[I.F.LIT], K[I.F.BOTH]]) for (const [x] of flame(f)) assert.ok(x >= I.CX && x < I.CX + 5);
+    for (const f of [K[I.F.FLAME], K[I.F.BOTH]]) for (const [x] of flame(f)) assert.ok(x >= I.CX && x < I.CX + 5);
   });
   test("the gate is a gate with nothing like a cross on it: two stone pillars with level caps, bars, an iron arch; open leaves a way in", () => {
     const [shut, , open] = A.gate.frames;

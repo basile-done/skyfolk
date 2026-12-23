@@ -1,5 +1,5 @@
 Morning: a family with pots walks along the wall to the gate | toussaint-fr:day,cloudy,morning,cool,9
-Dawn: two older people with pots | toussaint-fr:day,partlycloudy,dawn,cold,5
+Dawn: an older woman and a man with pots | toussaint-fr:day,partlycloudy,dawn,cold,5
 Afternoon: a pot set down and turned, heads bowed | toussaint-fr:day,cloudy,afternoon,cool,11
 Dusk: a candle lit, the hand round it | toussaint-fr:day,cloudy,dusk,cool,9
 Evening: two by the flowers and lights | toussaint-fr:day,clear-night,night,rising:0,cool,8
@@ -12,3 +12,6 @@ Frost: rimed flowers | toussaint-fr:day,sunny,afternoon,freezing,-3
 Fog: wider candle light | toussaint-fr:day,fog,dusk,cool,7
 Heat: nothing changes | toussaint-fr:day,sunny,afternoon,hot,33
 Sunny morning | toussaint-fr:day,sunny,morning,mild,16
+Rain in the afternoon: an umbrella held over her as she sets the pot down | toussaint-fr:day,rainy,afternoon,cool,9
+Storm at dusk: umbrellas, both hands round the flame | toussaint-fr:day,lightning-rainy,dusk,cool,10
+Rain in the evening: two under umbrellas by the lights | toussaint-fr:day,rainy,night,rising:0,cool,8
