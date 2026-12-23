@@ -15,3 +15,5 @@ Sunny morning | toussaint-fr:day,sunny,morning,mild,16
 Rain in the afternoon: an umbrella held over her as she sets the pot down | toussaint-fr:day,rainy,afternoon,cool,9
 Storm at dusk: umbrellas, both hands round the flame | toussaint-fr:day,lightning-rainy,dusk,cool,10
 Rain in the evening: two under umbrellas by the lights | toussaint-fr:day,rainy,night,rising:0,cool,8
+2 November: the pot set down, as on the first day | toussaint-fr:day:1,cloudy,afternoon,cool,10
+Exceptional weather: three people, no umbrellas, nobody hurries | toussaint-fr:day,exceptional,morning,cool,9

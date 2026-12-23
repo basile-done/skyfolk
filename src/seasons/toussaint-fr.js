@@ -1,10 +1,11 @@
 // toussaint-fr: La Toussaint (France, 1–2 November), a day of mourning, the quietest show: a low wall with an iron gate and a path on one card (at the bottom of the screen without one); in the morning a family of several ages walks along the wall with pots of chrysanthemums and goes in at the gate; in the afternoon a pot is set down and turned to face the path and they stand together a while; at dusk a small candle is lit in a glass and a hand shelters it; in the evening two people stand by steady candles and flowers; in the small hours only the flowers and the lights are there
 //
 // No grave is drawn, no cross, nothing from Halloween, no saints or clergy, no
-// words. Nobody jumps, slips, waves or smiles; the figures are plain and calm,
-// with no sunglasses and no glow of their own. The only light is the candle's,
-// held still. Every time of day, the glass and the hand, the wall and the gate
-// and all the weather behaviour are the show's own.
+// words. Nobody jumps, slips, waves or smiles, and on a scroll, a resize or a
+// dialog they fade where they are, with no hop; the figures are plain and
+// calm, with no sunglasses and no glow of their own. The only light is the
+// candle's, held still. Every time of day, the glass and the hand, the wall
+// and the gate and all the weather behaviour are the show's own.
 
 // ---- palette: PAL plus the show's own colours
 const TS_PAL = {
@@ -193,13 +194,15 @@ function kneelRows(k, mode) {
   }
   // the candle, drawn under the hands
   CANDLE_ROWS[mode === "unlit" ? 0 : 1].forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, CX + x, PH - 8 + y, ch); }));
-  // the near hand upright beside the flame: the palm, the fingers' tips
-  // leaning over, the thumb apart from them
-  line(g, 7, 13, 9, 18, k.shade); line(g, 8, 13, 10, 18, k.shade); H(9, 10, 19, k.shade);
-  V(10, 15, 17, "s"); V(11, 13, 18, "s"); P(12, 13, "s"); P(10, 15, "z"); P(11, 16, "z"); P(11, 19, "z");
+  // the near hand upright beside the flame, hollowed round it: the palm,
+  // the fingers' tips leaning over, a dark line against the coat
+  line(g, 6, 13, 7, 18, k.shade); line(g, 7, 13, 8, 18, k.shade); H(8, 10, 19, k.shade); H(8, 10, 20, k.shade);
+  V(8, 15, 18, "o"); H(9, 10, 13, "o");
+  V(9, 14, 18, "s"); V(10, 14, 18, "s"); V(11, 13, 15, "s"); H(11, 11, 18, "s"); H(12, 13, 13, "s"); P(12, 14, "s");
+  P(10, 16, "z"); P(10, 17, "z"); P(11, 15, "z"); P(12, 14, "z");
   if (mode === "both") {
     // the other arm goes round behind the glass, its hand on the far side
-    V(17, 14, 17, "s"); P(16, 13, "s"); P(17, 13, "s"); P(17, 16, "z"); V(17, 18, 20, k.shade);
+    V(17, 13, 18, "s"); P(16, 12, "s"); P(17, 12, "s"); P(16, 13, "z"); P(17, 16, "z"); V(17, 19, 20, k.shade);
   }
   return out(g);
 }
@@ -219,13 +222,15 @@ const KINDS = Object.keys(PEOPLE);
 const ARMS = KINDS.flatMap((n) => [0, 1].map((rain) => armRows(PEOPLE[n], HELD[n], rain)));
 
 // ---- the gate, 30 × 28 (painted without the outline ring, so the iron bars
-// stay apart): two stone pillars with rounded caps and nothing on top, spear-
-// tipped bars. 0 shut, 1 ajar, 2 open; 3–5 the same with snow on the caps.
+// stay apart): two stone pillars with level caps and nothing on top, spear-
+// tipped bars, the path going on between the pillars. 0 shut, 1 ajar, 2 open; 3–5 the same with snow on the caps.
 function gateRows(open, snow) {
   const g = grid(30, 28), [P, H, V] = pen(g);
   // an iron arch from pillar to pillar, over the way in
   const over = (x) => 5 - Math.round(4 * Math.sin((Math.PI * (x - 5)) / 19));
   for (let x = 6; x <= 23; x++) { P(x, over(x), "I"); if (x === 8 || x === 21) V(x, over(x), over(x) + 2, "I"); }
+  // the path leading in, narrower further on
+  for (let y = 24; y <= 27; y++) for (let x = 33 - y; x <= y - 4; x++) P(x, y, snow ? "n" : (x * 5 + y * y) % 9 ? "P" : "p");
   // the two leaves: shut, ajar, or swung in (narrower, their top falling away)
   const top = (x) => (open === 2 ? 10 + (x < 15 ? x - 6 : 23 - x) : 12 - Math.round(3 * Math.sin((Math.PI * (x - 6)) / 17)));
   const leaves = open === 0 ? [[6, 14], [15, 23]] : open === 1 ? [[6, 12], [17, 23]] : [[6, 10], [19, 23]];
@@ -237,7 +242,7 @@ function gateRows(open, snow) {
     H(a, b, 18, "I"); H(a, b, 24, "I");
   }
   for (const x0 of [0, 24]) {
-    H(x0 + 1, x0 + 4, 0, "o"); H(x0 + 1, x0 + 4, 1, snow ? "n" : "C");
+    H(x0, x0 + 5, 0, "o"); H(x0 + 1, x0 + 4, 1, snow ? "n" : "C");
     for (const y of [2, 3, 4]) { P(x0, y, "o"); H(x0 + 1, x0 + 4, y, snow && y < 4 ? "n" : "C"); P(x0 + 5, y, "o"); }
     P(x0, 1, "o"); P(x0 + 5, 1, "o"); H(x0, x0 + 5, 5, "o");
     for (let y = 6; y <= 27; y++) {
@@ -266,7 +271,7 @@ const WALL = [0, 1, 2].map(wallRows);
 // snow.
 function pierRows(look) {
   const g = grid(7, 26), [P, H] = pen(g);
-  H(1, 5, 0, "o"); H(0, 6, 4, "o"); H(0, 6, 25, "o");
+  H(0, 6, 0, "o"); H(0, 6, 4, "o"); H(0, 6, 25, "o");
   for (const y of [1, 2, 3]) { P(0, y, "o"); H(1, 5, y, look === 2 && y < 3 ? "n" : "C"); P(6, y, "o"); }
   for (let y = 5; y < 25; y++) { P(0, y, "o"); H(1, 5, y, y % 5 === 4 ? "m" : "S"); P(6, y, "o"); }
   return out(g);
@@ -327,12 +332,20 @@ const candleX = (W, i) => (W < MIN_FULL ? [W - GW - CANDLEW, 36][i] : potX(W, 2 
 // What can be seen of the people is the stretch between the pier and the
 // gate's far pillar: they walk out from behind the one and in behind the
 // other, whole and never faded. OFF: how far past an edge nothing shows.
-const EDGES = (W) => [PIERW, W - 12], OFF = 32;
+// The gate's far leaf (LEAF px wide, its bars from LEAF_TOP px down) is in
+// front of whoever goes in.
+const EDGES = (W) => [PIERW, W - 12], OFF = 32, RISE = 4, LEAF = 10, LEAF_TOP = 18;
 const SPOT = {
   start: (W) => PIERW - OFF, gate: (W) => W - 12 + OFF,
   near: (W) => (W < MIN_FULL ? W - 52 : W - 74), // by the gate, in the evening
-  ahead: (W, right) => Math.max(right + 16, W < MIN_FULL ? 0 : W - 98), // on the gate's side of what she kneels at (its right edge)
-  behind: (x) => Math.max(PIERW + 12, x - 24), // behind her, kneeling at x
+  // on the gate's side of what she kneels at (its right edge), never in
+  // front of the gate's near pillar: by the wall, or in the gateway
+  ahead: (W, right) => {
+    const x = Math.max(right + 16, W < MIN_FULL ? 0 : W - 98), wall = W - GW - 10;
+    return x <= wall || x >= W - 38 ? x : right + 8 <= wall ? wall : W - 30;
+  },
+  sill: (W) => W - 46, // in front of the gateway: from here in and RISE px up, further off
+  behind: (x) => Math.max(PIERW + 12, x - 26), // behind her, kneeling at x
 };
 const mx = (flip, W, x, w = 0) => (flip ? W - x - w : x); // a left edge (w) or a centre (0)
 
@@ -371,13 +384,13 @@ function dataFor(st, P) {
   };
 }
 // The card for the piece and its width there: a blank spot above the card for
-// the whole piece, then for the smallest whole one; else the smallest whole
-// one, which covers least of what is above; a narrow card, a short wall.
+// the whole piece, then for the smallest whole one, then for a short wall;
+// without one the smallest whole one on any card, on narrow cards the short.
 // → [card, W] or null.
-function chooseCard(run) {
-  const cards = DECOR.forPass(run.owner), o = { own: ownCard(run), room: 64, tall: BH, spot: null };
+function chooseCard(run, cards = DECOR.forPass(run.owner)) {
+  const o = { own: ownCard(run), room: 64, tall: BH, spot: null };
   const blank = (W) => cards.filter((c) => !blankCost(c, spotNeed({ w: W, up: BH - 2 })));
-  for (const [W, list] of [[FULL, blank(FULL)], [MIN_FULL, blank(MIN_FULL)], [MIN_FULL, cards], [SHORT, blank(SHORT)], [SHORT, cards]]) {
+  for (const [W, list] of [[FULL, blank(FULL)], [MIN_FULL, blank(MIN_FULL)], [SHORT, blank(SHORT)], [MIN_FULL, cards], [SHORT, cards]]) {
     const c = pickCard(list, W + 10, o);
     if (c) return [c, W];
   }
@@ -443,8 +456,9 @@ const SPEED = 22, CYCLE = 900; // px/s, ms a step cycle: a slow walk
 const GAP = 2300; // ms between one walker and the next
 const HEAD = (kind) => (PH - PEOPLE[kind].h) * 2; // px from the frame's top to the hair
 // The umbrella (px of its top left): its shaft in the raised hand in front of
-// the body, or, with a pot in the other arm, against the shoulder.
-const umbrellaAt = (kind, how) => [(how === "front" ? holdAt(PEOPLE[kind])[0] : shaftCol(PEOPLE[kind])) * 2 - 16, HEAD(kind) - 10];
+// the body, or, with a pot in the other arm, against the shoulder; low enough
+// to go behind the pillars whole.
+const umbrellaAt = (kind, how) => [(how === "front" ? holdAt(PEOPLE[kind])[0] : shaftCol(PEOPLE[kind])) * 2 - 16, HEAD(kind) - (isKid(PEOPLE[kind]) ? 10 : 6)];
 function holdUmbrella(a, how) {
   const u = a.umbrella;
   if (!u) return;
@@ -488,14 +502,49 @@ function comeIn(X, a, x) {
   a.el.style.opacity = "1";
   return walkTo(X, a, x);
 }
-// On to where nothing of it shows any more: in at the gate behind the far
-// pillar, or back round the wall's end.
+// On to where nothing of it shows any more: back round the wall's end.
 async function goOff(X, a, x) {
   if (!(await walkTo(X, a, x))) return false;
   a.el.style.opacity = "0";
   return true;
 }
-const gateIn = (X, a) => goOff(X, a, SPOT.gate(X.W));
+// In at the gate: past the near pillar to the gateway, through it (a little
+// up the picture, further off) and on behind the open far leaf and its pillar.
+async function gateIn(X, a) {
+  const { C, W } = X, px = X.flip ? W - (a.x - X.x0) : a.x - X.x0, sill = SPOT.sill(W);
+  if (px < sill && !(await C.walk(a, X.leg, at(X, sill)))) return false;
+  if (px >= sill) C.pose(a, -1, X.dir);
+  const x0 = a.x, y0 = a.y;
+  a.x += 12 * X.dir;
+  a.y -= RISE;
+  const ms = (12 / SPEED) * 1000;
+  // the umbrella dips by as much, to go under the arch
+  if (a.umbrella) C.move(a.umbrella, [{ transform: "translateY(0px)" }, { transform: `translateY(${RISE}px)` }], ms);
+  if (!(await C.move(a.el, [C.at(a, x0, y0), C.at(a, a.x, a.y)], ms))) return false;
+  if (!(await C.walk(a, null, at(X, SPOT.gate(W))))) return false;
+  a.el.style.opacity = "0";
+  return true;
+}
+// The gate's far leaf once more, over the people: a copy of the piece's own,
+// in the window they are seen through.
+function farLeaf(X) {
+  const S = X.S, el = document.createElement("div"), d = X.piece.data, f = (d.look === 2 ? 3 : 0) + d.gate;
+  el.dataset.sfFar = "";
+  el.style.cssText = `position:absolute;z-index:3;overflow:hidden;width:${LEAF}px;height:${BH - LEAF_TOP}px;left:${X.x0 + mx(X.flip, X.W, X.W - 12 - LEAF, LEAF)}px;top:${X.y + 2 - BH + LEAF_TOP}px`;
+  el.innerHTML = frameHtml(S.gate, f, X.flip ? -12 : 12 + LEAF - GW, -LEAF_TOP);
+  X.view.appendChild(el);
+  return el;
+}
+// A scroll, a resize or a dialog: everyone stops and fades where they are.
+// They are taken off the pass's list, whose own way out is a hop upwards;
+// they go with the window they are seen through (toussaint).
+function fadeAway(run, C, far) {
+  const out = (el, ms) => run.fx(el, [{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: ms, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
+  return Promise.all([far && out(far, 150), ...C.actors.splice(0).map((a) => {
+    if (a.walk.length) C.pose(a, standF(a));
+    return out(a.el, 350);
+  })]);
+}
 const after = async (X, ms, fn) => (await X.C.wait(ms)) && fn();
 // Everyone in at the gate, the nearest to it first.
 const allIn = (X, list) => Promise.all(list.slice().sort((a, b) => X.dir * (b.x - a.x)).map((a, i) => after(X, i * 700, () => gateIn(X, a))));
@@ -525,7 +574,7 @@ function company(X, x, right, bowed) {
 // Dawn and morning: along the wall with their pots, in at the gate.
 async function walkIn(X) {
   const cast = X.P.cast.map((k, i) => person(X, k, { colour: i, turn: 0 }));
-  await Promise.all(cast.map((a, i) => after(X, i * GAP, () => comeIn(X, a, SPOT.gate(X.W)))));
+  await Promise.all(cast.map((a, i) => after(X, i * GAP, async () => (await comeIn(X, a, SPOT.sill(X.W))) && gateIn(X, a))));
 }
 // Afternoon: the woman kneels, sets her pot down and turns it to face the
 // path, her hand on it; they stand together a while, then go in. When it
@@ -580,20 +629,22 @@ async function lightOne(X) {
     if (!(await C.wait(5000))) return;
   } else {
     kneel(X, woman, F.UNLIT);
-    if (!(await C.wait(1600))) return;
+    if (!(await C.wait(1500))) return;
     C.pose(woman, P.both ? F.BOTH : F.FLAME, d);
     woman.el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(P.glow, (CX + 3.5) * 2, woman.h - 12, { attrs: "data-light" }));
     const light = woman.el.fl.firstChild;
     C.run.fx(light, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, easing: "ease-in" });
-    if (!(await C.wait(P.both ? 5000 : 3200))) return;
-    // the candle stays where it was lit, and she stands
+    if (!(await C.wait(P.both ? 7000 : 5500))) return;
+    // the candle stays where it was lit, and she stands up from her knees,
+    // clear of it and of whoever is behind her
     st.lit = piece.data.candles = n + 1;
     redraw(piece);
     light.remove();
+    C.place(woman, at(X, Math.max(x - 6, Math.min(x, SPOT.behind(x) + 16))), X.y);
     standUp(X, woman, standF(woman));
     if (!(await C.wait(700))) return;
     C.pose(woman, bowF(woman), d);
-    if (!(await C.wait(3500))) return;
+    if (!(await C.wait(3000))) return;
   }
   await allIn(X, [woman, ...others.map(([a]) => a)]);
 }
@@ -641,11 +692,15 @@ async function toussaint(run, ctx) {
   run.stage.appendChild(view);
   // no hurry, no slip, no shades, no glow of their own
   const look = { ...LOOKS.of(ctx), hurry: false, slip: false, glow: false, sweat: false };
-  await castPass(run, { legs: leg && [leg], speed: SPEED, cycle: CYCLE }, async (C) => {
+  let far = null, gone = null;
+  await castPass(run, { legs: leg && [leg], speed: SPEED, cycle: CYCLE, halt: (C) => { gone = fadeAway(run, C, far); } }, async (C) => {
+    const X = { run, C, S, P, st, look, W, x0, y, leg, view, piece, flip: st.flip, dir: st.flip ? -1 : 1 };
     if (!card) turnWith(C, piece, view);
     if (piece !== was && !(await C.wait(1000))) return; // the wall stands there before anyone comes
-    await SCENES[P.scene]({ run, C, S, P, st, look, W, x0, y, leg, view, piece, flip: st.flip, dir: st.flip ? -1 : 1 });
+    far = farLeaf(X);
+    await SCENES[P.scene](X);
   });
+  await gone;
   view.remove();
   await run.sleep(1500);
 }
@@ -677,6 +732,6 @@ defineSeason({
     decor: { name: "the wall and gate", id: "gate", min: 1 },
   },
   internals: {
-    plan, sceneOf, ART, F, SHEETS, PEOPLE, HELD, KINDS, holdAt, shaftCol, umbrellaAt, potFrame, potX, candleX, potSlots, candleSlots, FULL, MIN_FULL, SHORT, GW, PIERW, POTW, CANDLEW, CX, SPOT, EDGES, OFF,
+    plan, sceneOf, chooseCard, ART, F, SHEETS, PEOPLE, HELD, KINDS, holdAt, shaftCol, umbrellaAt, potFrame, potX, candleX, potSlots, candleSlots, FULL, MIN_FULL, SHORT, GW, PIERW, POTW, CANDLEW, CX, SPOT, EDGES, OFF, RISE, BH, HEAD,
   },
 });

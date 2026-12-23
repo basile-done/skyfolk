@@ -3,7 +3,8 @@
 // the candle lit and sheltered, the evening, the small hours, both dates, the
 // weather, a phone, narrow cards, a dashboard without cards and one scrolled
 // until the card is gone. Everybody comes and goes whole, behind a pillar.
-// Scrolling, dialogs and teardown: the conformance suites.
+// On a scroll, a dialog or a resize they fade where they are, without the
+// shared hop. The rest of scrolling, dialogs and teardown: the conformance suites.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -80,6 +81,10 @@ const watch = (p, fn, ms) => p.evaluate(async ({ fn, ms }) => {
 
 // Everyone leaves, from now on: at every moment each is whole or not there,
 // and is last seen by the pillar at that end, cut at its inner edge.
+const __clear = () => {
+  const g = __rect(__q("[data-gate]")[0]), at = __dir() > 0 ? g.left + 6 : g.right - 6; // the pillar's middle
+  return __people().every((a) => Math.abs(__mid(a) - at) >= 12);
+};
 async function leavesWhole(p, end) {
   const r = await p.evaluate(async (end) => {
     const last = {}, pale = [], edges = __edges(), at = end === "gate" ? __dir() : -__dir();
@@ -114,6 +119,16 @@ describe("La Toussaint", () => {
     const to = await p.evaluate(() => __mid(__all("woman")[0]));
     assert.ok(Math.abs(to - from[2]) < Math.abs(from[0] - from[2]) - 15, `${from[0]} to ${to}, gate ${from[2]}`);
     assert.equal(await p.evaluate(() => __candles()), 0);
+    // through the gateway: a little up the picture, and behind the far leaf
+    const foot = await p.evaluate(() => __rect(__box()).bottom);
+    await until(p, () => __people().some((a) => __dir() * (__mid(a) - __gateMid()) > 4), null, 20000);
+    const thro = await p.evaluate(() => {
+      const a = __people().find((q) => __dir() * (__mid(q) - __gateMid()) > 4), leaf = document.querySelector("#skyfolk-show [data-sf-far]");
+      const g = __rect(__q("[data-gate]")[0]), l = __rect(leaf);
+      return { up: __rect(a).bottom, over: leaf.parentElement === a.parentElement && (+getComputedStyle(leaf).zIndex || 0) > (+getComputedStyle(a).zIndex || 0), off: __dir() > 0 ? g.right - 12 - l.right : l.left - g.left - 12, bars: __frame(leaf.querySelector("img")) === __gate() };
+    });
+    assert.ok(foot - thro.up >= 3 && foot - thro.up <= 5, `${foot - thro.up} px further off`);
+    assert.deepEqual([thro.over, Math.round(thro.off), thro.bars], [true, 0, true], "behind the gate's own far leaf");
     // in at the gate, whole to the last, the oldest one last
     await leavesWhole(p, "gate");
   }, opts({ condition: "cloudy", phase: "morning", rising: true }));
@@ -154,6 +169,7 @@ describe("La Toussaint", () => {
     await install(p);
     await setsDown(p, 3);
     await until(p, () => ["woman", "man", "child"].every((n) => __seen(n).some((a) => __af(a) === 7)), null, 15000);
+    assert.ok(await p.evaluate(__clear), "nobody stands on the gate's near pillar");
     // they stand beside one another, not on one spot
     const x = await p.evaluate(() => __people().map(__mid).sort((a, b) => a - b));
     for (let i = 1; i < x.length; i++) assert.ok(x[i] - x[i - 1] >= 18, `${x}`);
@@ -172,11 +188,27 @@ describe("La Toussaint", () => {
     // both others face her
     const looks = await p.evaluate(() => ["man", "child"].map((n) => { const a = __seen(n)[0], w = __seen("woman")[0]; return a && Math.sign(__mid(w) - __mid(a)) === __facing(a); }));
     assert.deepEqual(looks, [true, true], "they face her");
+    assert.ok(await p.evaluate(__clear), "nobody stands on the gate's near pillar");
     await until(p, () => __seen("woman").some((a) => __af(a) === 18), null, 10000);
+    // the light in her hands: up once, then still, and there to be seen for 5 s
+    const hand = await p.evaluate(async () => {
+      const out = [], t0 = performance.now(), w = __seen("woman")[0];
+      while (__af(w) === 18) {
+        const g = w.querySelector("[data-light]"), s = g && getComputedStyle(g);
+        if (s) out.push([performance.now() - t0, +s.opacity, s.animationName, __rect(g).width]);
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      return { ms: performance.now() - t0, out };
+    });
+    assert.ok(hand.ms > 5000, `sheltered for ${Math.round(hand.ms)} ms`);
+    for (let i = 1; i < hand.out.length; i++) assert.ok(hand.out[i][1] >= hand.out[i - 1][1], "it never dims");
+    assert.deepEqual([...new Set(hand.out.filter((q) => q[0] > 1400).map((q) => q.slice(1).join(" ")))], ["1 none 36"], "and holds still");
     await until(p, () => __candles() === 1, null, 15000);
     const o = await watch(p, () => __q("[data-light]").map((e) => `${getComputedStyle(e).opacity} ${getComputedStyle(e).animationName} ${__rect(e).width}`).join(), 3000);
     assert.equal(new Set(o).size, 1, "the light does not flicker");
     assert.match(o[0], / none 36$/);
+    // she stands up clear of it: the candle stays in view
+    assert.ok(await p.evaluate(() => Math.abs(__mid(__seen("woman")[0]) - __mid(__q("[data-candle]")[0])) >= 14));
     // the candle is in front of the wall, among the pots, short of the gate
     const at = await p.evaluate(() => [__mid(__q("[data-candle]")[0]), __gateMid(), __rect(__box()).left, __rect(__box()).right]);
     assert.ok(at[0] > at[2] && at[0] < at[3]);
@@ -237,19 +269,21 @@ describe("La Toussaint", () => {
     await install(p);
     await until(p, () => __people().length >= 2, null, 30000);
     const r = await p.evaluate(async (frames) => {
-      const grips = [], over = [], own = [];
+      const grips = [], over = [], own = [], top = [], piers = Math.max(...["[data-pier]", "[data-gate]"].map((s) => __rect(__q(s)[0]).top));
       for (let t = 0; t < 30000 && __people().length; t += 80) {
         for (const a of __people()) if (__grip(a) != null) grips.push([__grip(a), a.dataset.sfActor, __af(a)]);
+        for (const u of document.querySelectorAll('#skyfolk-show [data-look="umbrella"]')) if (u.style.visibility !== "hidden" && __people().includes(u.closest("[data-sf-actor]"))) top.push(__rect(u).top + 2 - piers); // 2: its clear border
         const w = __seen("woman")[0];
         // her head: 5 px to her front from the middle of her frame
         if (w && frames.includes(__af(w))) { over.push(__under(__mid(w) - 4 * __dir()).includes("man")); own.push(__grip(w) !== null); }
         await new Promise((res) => setTimeout(res, 80));
       }
-      return { low: grips.sort((a, b) => a[0] - b[0])[0], n: grips.length, over, own };
+      return { low: grips.sort((a, b) => a[0] - b[0])[0], n: grips.length, over, own, top: Math.min(...top) };
     }, frames);
     assert.ok(r.n > 100 && r.low[0] >= 8, `a hand at every shaft: ${r.low}`);
     assert.ok(r.over.length > 10 && r.over.every(Boolean), "his umbrella over her head");
     assert.ok(!r.own.some(Boolean), "hers is put away");
+    assert.ok(r.top >= -1, `no umbrella above the pillars, cut in the open air: ${r.top}`);
   }, opts({ condition, phase, rising: false }));
 
   h.test("storm: three people, not four", async (p) => {
@@ -257,6 +291,47 @@ describe("La Toussaint", () => {
     await until(p, () => __people().length === 3, null, 30000);
     assert.equal(await p.evaluate(() => __all("man").length), 0);
   }, opts({ condition: "lightning-rainy", phase: "morning", rising: true }));
+
+  h.test("exceptional weather: three people with pots, no umbrellas, at the same slow walk", async (p) => {
+    await install(p);
+    await until(p, () => __people().length === 3, null, 30000);
+    assert.deepEqual(await p.evaluate(() => [__all("man").length, document.querySelectorAll('#skyfolk-show [data-look="umbrella"], #skyfolk-show [data-sf-actor] .glow').length, __people().every((a) => !!a.querySelector('[data-look="pot"]'))]), [0, 0, true]);
+    const v = await p.evaluate(async () => { const a = __all("elder")[0], x = __mid(a), t = performance.now(); await new Promise((r) => setTimeout(r, 1500)); return (1000 * Math.abs(__mid(a) - x)) / (performance.now() - t); });
+    assert.ok(v > 15 && v < 30, `${v} px/s`);
+  }, opts({ condition: "exceptional", phase: "morning", rising: true }));
+
+  // A scroll, a dialog, a resize: whoever is there fades in place. Every
+  // frame until they are gone: no one a pixel higher (or moved) than when it
+  // began, and gone within 600 ms.
+  const FADES = [
+    ["a scroll while she shelters the flame", "dusk", () => __seen("woman").some((a) => __af(a) === 18), () => T.scrollBy(30)],
+    ["a dialog as they walk along the wall", "morning", () => __people().length >= 2, () => { wb.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: "weather.home" } })); }],
+    ["a resize as she turns the pot", "afternoon", () => __seen("woman").some((a) => __af(a) === 16), () => { window.dispatchEvent(new Event("resize")); }],
+  ];
+  for (const [what, phase, when, act] of FADES) h.test(`${what}: everyone fades where they are, nobody rises`, async (p) => {
+    await install(p);
+    await until(p, when, null, 40000);
+    const r = await p.evaluate(async (act) => {
+      const all = __people(), box = (a) => { const q = __rect(a); return [q.left, q.top]; }, out = all.map(() => []);
+      const got = new Function(`return (${act})()`)(), t0 = performance.now();
+      const from = all.map(box);
+      let gone = null;
+      while (performance.now() - t0 < 1500 && gone === null) {
+        all.forEach((a, i) => { if (a.isConnected) { const q = box(a); out[i].push([q[0] - from[i][0], q[1] - from[i][1], +getComputedStyle(a).opacity]); } });
+        if (all.every((a) => !a.isConnected || +getComputedStyle(a).opacity < 0.05)) gone = performance.now() - t0;
+        await new Promise((res) => requestAnimationFrame(res));
+      }
+      await got;
+      return { n: all.length, out, gone };
+    }, act.toString());
+    assert.ok(r.n >= 2 && r.gone !== null && r.gone < 600, `${r.n} people, gone after ${r.gone} ms`);
+    for (const o of r.out) {
+      assert.ok(o.length > 3 && o.some((q) => q[2] > 0.1 && q[2] < 0.9), "a fade, not a cut");
+      assert.ok(o.every((q) => Math.abs(q[0]) <= 1), `moved: ${o.map((q) => q[0].toFixed(1))}`);
+      assert.ok(o.every((q) => Math.abs(q[1]) <= 0.5), `rose: ${o.map((q) => q[1].toFixed(1))}`);
+    }
+    await until(p, () => document.querySelectorAll("#skyfolk-show [data-sf-far]").length <= 1, null, 5000);
+  }, opts({ condition: "cloudy", phase, rising: phase === "morning" }));
 
   h.test("snow: the flowers rimed, snow on heads", async (p) => {
     await install(p);

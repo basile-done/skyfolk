@@ -119,6 +119,30 @@ describe("where things stand", () => {
   });
 });
 
+describe("where the others stand, and which card the wall takes", () => {
+  test("whoever is on the gate's side of the woman is clear of the gate's near pillar, and of what she kneels at", () => {
+    for (const W of [I.SHORT, 150, I.MIN_FULL, 190, 210, I.FULL]) {
+      const pillar = [W - I.GW, W - I.GW + 12], rights = [I.potX(W, I.potSlots(W) - 1) + I.POTW, ...Array.from({ length: I.candleSlots(W) }, (_, i) => I.candleX(W, i) + I.CANDLEW)];
+      for (const right of rights) {
+        const x = I.SPOT.ahead(W, right); // his body: 8 px to each side
+        assert.ok(x - 8 >= right, `${W}: ${x} beside ${right}`);
+        assert.ok(x + 8 <= pillar[0] + 2 || x - 8 >= pillar[1] - 2, `${W}: ${x} on the pillar ${pillar}`);
+        assert.ok(x + 8 <= I.EDGES(W)[1], `${W}: ${x} in sight`);
+      }
+    }
+  });
+  test("a short wall on a blank spot before a whole one over a control; a whole one where there is room for it", () => {
+    const c = (top, ink) => ({ el: {}, left: 0, top, width: 400, height: 100, l: 0, r: 400, room: 300, free: 200, ink });
+    const bar = (l, r) => [{ l, r, t: 0, b: 1000, k: 1 }];
+    const pick = (cards) => { const [a, W] = I.chooseCard({ owner: null }, cards); return [cards.indexOf(a), W]; };
+    const near = c(200, bar(0, 400)), some = c(400, bar(150, 400));
+    assert.deepEqual(pick([near, some]), [1, I.SHORT], "beside a control: the short wall, where it covers nothing");
+    assert.deepEqual(pick([near, c(400, bar(190, 400))]), [1, I.MIN_FULL]);
+    assert.deepEqual(pick([near, c(400, [])]), [1, I.FULL]);
+    assert.deepEqual(pick([near]), [0, I.MIN_FULL], "nothing blank: the smallest whole one");
+  });
+});
+
 describe("the art and the content", () => {
   const A = I.ART, size = (n) => [A[n].frames[0][0].length, A[n].frames[0].length, A[n].frames.length];
   test("sizes and frame counts; every row of a frame as wide as the frame", () => {
@@ -173,14 +197,15 @@ describe("the art and the content", () => {
       const cell = (how) => { const [x, y] = I.umbrellaAt(kind, how); return [(x + 18) / 2 - 1, (y + 36) / 2 - 2]; };
       for (const f of [I.F.UWALK, I.F.UWALK + 1, I.F.USTAND, I.F.UBOW]) assert.ok(skin(A[kind].frames[f], ...cell("front")) >= 2, `${kind} ${f}`);
       assert.ok(skin(A.arms.frames[k * 2 + 1], ...cell("shoulder")) >= 2, `${kind}: against the shoulder`);
-      for (const how of ["front", "shoulder"]) assert.ok(I.umbrellaAt(kind, how)[1] >= -10, "no higher than the gate");
+      // (its picture has a 2 px border, the figure's another; the feet are 2 px over the pillars' foot)
+      for (const how of ["front", "shoulder"]) assert.ok(50 - I.umbrellaAt(kind, how)[1] - 2 <= A.pier.frames[0].length * 2 + 2, "no higher than the wall's end pillar, so never cut in the open air");
     });
   });
   test("one candle, held still: unlit and lit only; the flame in the lit one alone", () => {
     assert.equal(A.candle.frames.length, 2);
     assert.ok(!/[Ff]/.test(A.candle.frames[0].join("")));
     assert.ok(/[Ff]/.test(A.candle.frames[1].join("")));
-    assert.ok(!SRC.includes("glowHtml(") || !/[^y]glowHtml\(/.test(SRC), "no pulsing glow");
+    assert.ok(!/\bglowHtml\b|GLOW_PULSE/.test(SRC), "no pulsing glow, under any name");
     assert.ok(!SRC.includes("run.glow("));
   });
   test("a candle has no eyes: no clear pixel between two drawn ones, which the outline would fill with dark", () => {
@@ -212,5 +237,8 @@ describe("the art and the content", () => {
   test("nothing playful: no jump, slip or drop from above, no umbrella thrown, no sunglasses, no sweat", () => {
     for (const bad of ["C.jump(", "C.exit(", "C.drop(", "cardPass(", "slip: true", "shadesOn", "shades:", "C.lob(", "C.toss("]) assert.ok(!SRC.includes(bad), bad);
     assert.ok(SRC.includes("slip: false") && SRC.includes("sweat: false"));
+    // nor out with a hop on a scroll: the pass has a way out of its own (the browser test measures it)
+    assert.match(SRC, /castPass\(run, \{[^\n]*halt: /);
+    assert.equal(SRC.split("castPass(run").length, 2, "one pass, so no other way out");
   });
 });
