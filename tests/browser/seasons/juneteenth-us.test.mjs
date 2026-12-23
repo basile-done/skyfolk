@@ -1,9 +1,10 @@
 // Juneteenth's story on the mock dashboard: the graves in the morning, the
 // red table and the grill, the neighbour's dish and the ball game in the
-// afternoon, the reader at dusk, the lamps and the far festival at night,
+// afternoon (her pot stays on the table), the reader at dusk, the lamps and the far festival at night,
 // the small hours and dawn, rain, snow, heat, frost, storm and fog, a phone,
-// and a layout with no card wide enough, where every scene plays whole on the
-// bottom edge and nobody walks over a picture.
+// and layouts with no card wide enough, where every scene plays whole on the
+// bottom edge and nobody walks over a picture: a scene never splits between
+// cards, or between a card and the edge.
 import { describe } from "node:test";
 import assert from "node:assert/strict";
 import { harness, PHONE } from "../lib/browser.mjs";
@@ -99,24 +100,41 @@ describe("juneteenth-us", () => {
     assert.ok(Math.abs(family[0].x - (side < 0 ? stones.l : stones.r)) < 30, "grandmother nearest");
     assert.equal(await p.evaluate(() => T.decor("table").length + T.decor("grill").length), 0, "no food at the graves");
     assert.equal(await p.$(actor("boy")), null);
+    // where each was last seen, watched from now until all three are gone
+    const leaving = p.evaluate(async (names) => {
+      const out = {};
+      for (const t0 = performance.now(); performance.now() - t0 < 25000; await T.sleep(30)) {
+        const here = names.map((n) => [n, document.querySelector(`#skyfolk-show [data-sf-actor="${n}"]`)]).filter(([, e]) => e && +getComputedStyle(e).opacity > 0.05);
+        if (!here.length) return out;
+        for (const [n, e] of here) { const r = __rect(e); out[n] = r.left + r.width / 2; }
+      }
+      return null;
+    }, ["gran", "mother", "girl"]);
     const w = await watch(p, 9000, ["stones"]);
     assert.ok(keys(w.frames.gran).includes(8), `she tells: ${keys(w.frames.gran)}`);
     assert.ok(w.over.stones <= 0, `nobody on the stones: ${w.over.stones}`);
+    // and they leave again, all three, the way they came
+    const last = await leaving;
+    assert.ok(last, "gone within 25 s");
+    for (const [i, n] of ["gran", "mother", "girl"].entries()) assert.ok((last[n] - family[i].x) * side > 5, `${n} walks away from the stones: ${family[i].x} to ${last[n]}`);
+    assert.equal((await decor(p, "stones")).length, 1, "the stones stay");
   }, { mode: "window", cfg: cfg("sunny", "morning", { rising: true }), timeout: 60000 });
 
-  h.test("afternoon: the red table with the grill beside it; the neighbour brings a dish to the table; then the child bats the parent's pitch on another card", async (p) => {
+  h.test("afternoon: the red table with the grill beside it; the neighbour brings a dish to the table; then the child bats the parent's pitch on the nearest other card", async (p) => {
     await settled(p, "table", "grill");
     const [table] = await decor(p, "table"), [grill] = await decor(p, "grill");
     assert.ok(table.card >= 0 && grill.card === table.card, "both on one card");
     assert.ok(grill.l >= table.r - 2 || grill.r <= table.l + 2, "side by side");
-    assert.ok(table.frame >= 4, `the laid table with its people: ${table.frame}`);
+    assert.ok(table.frame >= 4 && table.frame < 12, `the laid table with its people, no pot on it yet: ${table.frame}`);
     await until(p, (s) => document.querySelector(s)?.querySelector('img[data-look="dish"]'), actor("neighbour"), 15000);
     await standing(p, "neighbour");
     const n = await who(p, "neighbour");
     assert.equal(n.card, table.card);
     assert.ok(Math.min(Math.abs(n.x - table.l), Math.abs(n.x - table.r)) < 30, "at the table's end");
     await until(p, (s) => { const e = document.querySelector(s); return e && !e.querySelector('img[data-look="dish"]'); }, actor("neighbour"), 8000);
+    assert.ok((await decor(p, "table"))[0].frame >= 12, "the pot stands on the table");
     await until(p, (s) => document.querySelector(s), actor("ball"), 30000);
+    assert.ok((await decor(p, "table"))[0].frame >= 12, "and stays");
     const boy = await who(p, "boy"), dad = await who(p, "father");
     assert.ok(boy.card >= 0 && boy.card === dad.card && boy.card !== table.card, `the game on its own card: ${boy.card} ${dad.card} ${table.card}`);
     assert.ok(boy.x < dad.x);
@@ -134,7 +152,8 @@ describe("juneteenth-us", () => {
     await settled(p, "reading", "table");
     const [reading] = await decor(p, "reading"), [table] = await decor(p, "table");
     assert.ok(reading.card >= 0 && reading.card === table.card, "on one card");
-    assert.ok(reading.l >= table.r - 2 || reading.r <= table.l + 2);
+    const gap = Math.max(reading.l - table.r, table.l - reading.r);
+    assert.ok(gap >= 8 && gap <= 12, `close by the table, 10 px off: ${gap}`);
     assert.equal(table.frame, 16, "the table with no one at it, lamps lit");
     assert.ok(table.glows >= 5);
     const w = await watch(p, 8000, ["reading"]);
@@ -147,7 +166,8 @@ describe("juneteenth-us", () => {
     const [table] = await decor(p, "table"), [park] = await decor(p, "park");
     assert.ok([8, 9].includes(table.frame), `people and lamps: ${table.frame}`);
     assert.ok(table.glows >= 5 && table.card >= 0 && park.card >= 0);
-    assert.ok(park.r <= table.l || park.l >= table.r || park.b < table.t, "apart from the table");
+    assert.equal(park.card, table.card, "on one card");
+    assert.ok(park.r <= table.l || park.l >= table.r, "beside the table");
     const w = await watch(p, 12000, ["table", "park"]);
     assert.ok(keys(w.frames.park).length === 2 && keys(w.frames.table).length === 2, JSON.stringify(w.frames));
     assert.ok(keys(w.frames.neighbour).includes(8), "she greets them");
@@ -191,11 +211,23 @@ describe("juneteenth-us", () => {
 
   h.test("on a phone: the table and the grill on cards, whole on the screen", async (p) => {
     await settled(p, "table", "grill");
+    const both = [];
     for (const id of ["table", "grill"]) {
       const [d] = await decor(p, id);
       assert.ok(d.card >= 0 && d.l >= 0 && d.r <= 390, `${id}: ${JSON.stringify(d)}`);
+      both.push(d);
     }
+    assert.equal(both[0].card, both[1].card, "the grill on the table's card");
   }, { mode: "window", viewport: PHONE, cfg: cfg("sunny", "afternoon"), timeout: 60000 });
+
+  h.test("afternoon, rain, later in the day: the neighbour comes by without a pot once hers stands on the table", async (p) => {
+    await until(p, (s) => document.querySelector(s)?.querySelector('img[data-look="dish"]'), actor("neighbour"), 15000);
+    await until(p, (s) => !document.querySelector(s), actor("neighbour"), 20000);
+    await standing(p, "neighbour");
+    const w = await watch(p, 2500, ["table"]);
+    assert.ok(w.seen.neighbour && !w.seen.neighbour.wears.dish, JSON.stringify(w.seen));
+    assert.ok(keys(w.frames.table).every((f) => f >= 20), `the pot is still there: ${keys(w.frames.table)}`);
+  }, { mode: "window", cfg: cfg("rainy", "afternoon"), timeout: 60000 });
 
   // The drops and puffs of the show now: how far each starts from a decoration's foot.
   const marks = (p, id, ms) => p.evaluate(async ([id, ms]) => {
@@ -251,6 +283,27 @@ describe("juneteenth-us", () => {
     const e = document.querySelector(`#skyfolk-show [data-sf-actor="${id}"]`), r = __rect(e);
     return { id, l: r.left, r: r.right, b: r.bottom, fixed: e.hasAttribute("data-sf-fixed"), decor: T.decor(id).length };
   }), ids);
+  // Cards wide enough for one picture but not for the scene: three columns
+  // (114 px) hold the reading's or the grill's, two (175 px) also a ball game.
+  // Nothing of a scene stands on a card then: all of it is on the edge.
+  for (const [cols, phase, pictures, people] of [["3", "dusk", ["table", "reading"], []], ["3", "afternoon", ["table", "grill"], ["neighbour", "father", "boy"]], ["3", "night", ["table", "park"], ["neighbour"]], ["2", "afternoon", ["table", "grill"], ["neighbour", "father", "boy"]]]) {
+    h.test(`a phone with ${cols} columns, ${phase}: a scene that no card holds whole is on the bottom edge, all of it, and so is whoever comes`, async (p) => {
+      await until(p, (ids) => ids.every((id) => document.querySelector(`#skyfolk-show [data-sf-actor="${id}"]`) || T.decor(id).length), pictures, 15000);
+      const feet = await p.evaluate(async ([ms, ids, people]) => {
+        const out = {};
+        for (const t0 = performance.now(); performance.now() - t0 < ms; await T.sleep(100)) {
+          for (const id of ids) if (T.decor(id).length) out[`${id} on a card`] = 1;
+          for (const name of [...ids, ...people]) {
+            const e = document.querySelector(`#skyfolk-show [data-sf-actor="${name}"]`);
+            if (e && +getComputedStyle(e).opacity > 0.9) out[name] = Math.min(out[name] ?? 1e9, Math.round(__rect(e).bottom));
+          }
+        }
+        return out;
+      }, [phase === "afternoon" ? 16000 : 8000, pictures, people]);
+      assert.deepEqual(Object.keys(feet).sort(), [...pictures, ...people].sort(), JSON.stringify(feet));
+      for (const [name, b] of Object.entries(feet)) assert.ok(b > 760, `${name} at the bottom edge (a hop is up to 30 px): ${b}`);
+    }, { mode: "window", viewport: PHONE, query: { cols, stack: "0" }, cfg: cfg(phase === "afternoon" ? "sunny" : "clear-night", phase, { rising: false }), timeout: 60000 });
+  }
   const SCENES = [
     ["morning", {}, ["stones"], ["gran", "mother", "girl"]],
     ["afternoon", {}, ["table", "grill"], ["neighbour", "father", "boy"]],

@@ -1,14 +1,16 @@
-Afternoon: the red table and the grill with its platter of meat, the neighbour with a dish, the ball game | juneteenth-us:day,sunny,afternoon,27
+Afternoon: the red table and the grill with its platter of meat, the neighbour with a covered pot that stays on the table, the ball game | juneteenth-us:day,sunny,afternoon,27
 Morning: grandmother, parent and child at the two stones | juneteenth-us:day,sunny,morning,22
-Dusk: one reads from a sheet of paper, the red table by | juneteenth-us:day,clear-night,dusk,22
+Dusk: one reads from a sheet of paper to two elders and a child, the red table by | juneteenth-us:day,clear-night,dusk,22
 Night: lamps over the table, a neighbour comes by, the park festival far off | juneteenth-us:day,clear-night,night,rising:0,21
 Small hours: the cold grill, a parent with a lantern | juneteenth-us:day,clear-night,night,rising,17
 Dawn: a parent lays the cloth, then brings glasses and a bowl; what is laid stays | juneteenth-us:day,sunny,dawn,16
 Afternoon, rain: covers on the food, umbrellas in hand, no ball game | juneteenth-us:day,rainy,afternoon,18
 Dusk, rain: the reading under umbrellas | juneteenth-us:day,rainy,dusk,17
 Morning, rain: umbrellas at the stones | juneteenth-us:day,pouring,morning,16
-Afternoon, snow, freezing | juneteenth-us:day,snowy,afternoon,freezing,-3
-Afternoon, storm | juneteenth-us:day,lightning-rainy,afternoon,20
-Afternoon, hot | juneteenth-us:day,sunny,afternoon,hot,35
-Afternoon, windy | juneteenth-us:day,windy,afternoon,22
-Night, fog | juneteenth-us:day,fog,night,rising:0,14
+Afternoon, snow, freezing: covers on the food, snow on heads and things, breath, no ball game | juneteenth-us:day,snowy,afternoon,freezing,-3
+Afternoon, storm: covers, umbrellas, the tablecloth flutters, no ball game | juneteenth-us:day,lightning-rainy,afternoon,20
+Afternoon, hot: people sweat | juneteenth-us:day,sunny,afternoon,hot,35
+Afternoon, windy: the tablecloth flutters, the smoke drifts | juneteenth-us:day,windy,afternoon,22
+Night, fog: the lamps over the table | juneteenth-us:day,fog,night,rising:0,14
+Dusk, windy: the paper and the tablecloth flutter | juneteenth-us:day,windy,dusk,20
+Morning, snow, freezing: quiet at the stones, snow on heads and stones | juneteenth-us:day,snowy,morning,freezing,-3

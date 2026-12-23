@@ -16,10 +16,11 @@
 //                they came; nobody crosses the stones.
 //   afternoon    the red table with two elders at it, the grill beside it
 //                (a kettle with its lid closed, a platter of barbecued meat
-//                on its shelf); a neighbour brings a covered dish; a child
-//                bats a ball a parent pitches.
-//   dusk         one reads aloud from a sheet of paper to the others; the
-//                red table stands by.
+//                on its shelf); a neighbour brings a covered pot, which
+//                stays on the table for the date, and comes by again to
+//                greet; a child bats a ball a parent pitches.
+//   dusk         one reads aloud from a sheet of paper to the two elders and
+//                a child; the red table stands by.
 //   night        lamps over the table, a neighbour comes by to say good
 //                night; a park festival far off.
 // Weather: in rain and storm the food goes under clear covers, the jug gets
@@ -29,9 +30,10 @@
 // dusk, at night and in fog; in wind and storm the tablecloth and the paper
 // flutter and the smoke drifts.
 // No figure is at an open fire: the grill's lid is closed, there is no flame.
-// A scene that finds no card wide enough for its picture and the people who
-// come to it plays on the bottom edge of the screen instead, whole: the same
-// people come, stop and go, in the same weather (edgeSpots).
+// A scene stays together: all its pictures and the people who come to them
+// on one card (cardSpots), or, with no card wide enough, all on the bottom
+// edge of the screen, whole, in the same weather (edgeSpots). Only the ball
+// game may move to the nearest card beside, where the table's has no room.
 
 // ---- art
 const JT_PAL = {
@@ -44,6 +46,7 @@ const JT_PAL = {
   R: "#b0302b", D: "#4a5058", E: "#959da6", // the grill's enamel lid, its bowl, its smoke
   M: "#a5521f", N: "#6b3015", // glazed barbecued meat
   S: "#99a0a8", T: "#6f7780", // stones
+  Y: "#ffe7b0", // the light inside the bandstand
 };
 const SKINS = ["x", "z", "q"];
 
@@ -214,6 +217,9 @@ const BERRIES = [ // strawberries heaped in a white bowl
   "..e...e...", ".rrr.rrr..", ".ryr.ryre.", "..r.e.rrrr", ".rrrrr.ry.", "nrnrrnrnrn", "nnnnnnnnnn", ".nnnnnnnn.", "..iiiiii..",
 ];
 const GLASS = ["g.g", "ttt", "ttt", "ggg"], GLASS_EMPTY = ["g.g", "g.g", "g.g", "ggg"];
+// The neighbour's pot as it stands on the table, before the elder's end:
+// yellow enamel, a flat lid and two handles, no red in it.
+const POT = [".lllll.", "kfffffk", ".lfffl."], POT_X = 43;
 // Clear covers over the food (rain, snow): a pale outline, the red seen through.
 function dome(g, x, y, w, h) {
   const list = [];
@@ -226,7 +232,7 @@ const LAMPS_X = [9, 17, 25, 33, 41];
 const sag = (x) => Math.round(1 + 2 * Math.sin((Math.PI * x) / (TABLE_W - 1)));
 // o: set (what the dawn has put on it: 1 the cloth, 2 glasses, 3 a bowl; the
 // day's table has everything), people, food, covered, flutter, umbrella,
-// lamps, turn (the elders lean towards each other).
+// lamps, turn (the elders lean towards each other), pot (the neighbour's).
 function table(o) {
   let g = blank(TABLE_W, TABLE_H);
   const top = 22, cloth = o.food || o.set >= 1; // the table top's row
@@ -251,6 +257,7 @@ function table(o) {
       g = put(g, GLASS, 7, top - 4);
       g = put(g, GLASS, 40, top - 4);
     }
+    if (o.pot) g = put(g, POT, POT_X, top - POT.length);
   } else {
     if (o.set >= 2) for (const x of [4, 10, 37, 43]) g = put(g, GLASS_EMPTY, x, top - 4);
     if (o.set >= 3) g = put(g, ["nnnnnnnnnn", "nnnnnnnnnn", ".nnnnnnnn.", "..iiiiii.."], 20, top - 4);
@@ -275,13 +282,14 @@ function table(o) {
 // tall one. tableLook finds the frame of the look asked for.
 const both = (list, k) => list.flatMap((o) => [o, { ...o, [k]: true }]);
 const LAID = { people: true, food: true };
-const SHORT_LOOKS = [{ set: 0 }, { set: 1 }, { set: 2 }, { set: 3 }, ...both(both(both([LAID], "covered"), "flutter"), "turn")];
-const TALL_LOOKS = [
+const potToo = (list) => [...list, ...list.filter((o) => o.food).map((o) => ({ ...o, pot: true }))];
+const SHORT_LOOKS = potToo([{ set: 0 }, { set: 1 }, { set: 2 }, { set: 3 }, ...both(both(both([LAID], "covered"), "flutter"), "turn")]);
+const TALL_LOOKS = potToo([
   ...both(both([{ ...LAID, covered: true, umbrella: true }, { ...LAID, covered: true, umbrella: true, lamps: true }, { ...LAID, lamps: true }, { ...LAID, covered: true, lamps: true }], "flutter"), "turn"),
   ...both(both([{ food: true, lamps: true }], "covered"), "flutter"),
-];
+]);
 const TABLE = SHORT_LOOKS.map((o) => table(o).slice(TABLE_H - TABLE_DRY)), TABLE_TALL = TALL_LOOKS.map(table);
-const lookKey = (o) => ["people", "food", "covered", "umbrella", "lamps", "flutter", "turn"].map((k) => +!!o[k]).join("") + (o.set || 0);
+const lookKey = (o) => ["people", "food", "covered", "umbrella", "lamps", "flutter", "turn", "pot"].map((k) => +!!o[k]).join("") + (o.set || 0);
 function tableLook(o) {
   const tall = !!(o.umbrella || o.lamps);
   return { sprite: tall ? "tableTall" : "table", frame: (tall ? TALL_LOOKS : SHORT_LOOKS).findIndex((k) => lookKey(k) === lookKey(o)) };
@@ -290,8 +298,9 @@ function tableLook(o) {
 // The grill, 36 wide: a round kettle on thin splayed legs with a wheel, its
 // domed lid closed (a handle on top, a pale rim), a shelf at its side with a
 // platter of barbecued meat, and an uncle beside it who lays a piece on the
-// platter with his tongs (frames: tongs low, a piece lifted). Before the day
-// it stands alone, its shelf bare.
+// platter with his tongs (frames: tongs low, a piece lifted; under a cover the
+// meat stays, and the tongs hang from his hand and swing). Before the day it
+// stands alone, its shelf bare.
 const KETTLE = [
   ".....aaaaa.....", ".....T...T.....", "....RRRRRRR....", "..RRnRRRRRRRR..", ".RRnRRRRRRRRRR.", ".RRRRRRRRRRRRR.", "iiiiiiiiiiiiiii",
   ".DDDDDDDDDDDDD.", "..DDDDDDDDDDD..", "....DDDDDDD....", "....T..T..T....", "...T...T...T...", "..T....T..kkk..", "..T....T..kik..", ".T.....T..kkk..",
@@ -317,6 +326,7 @@ function grill(o) {
   // his front hand over the shelf, low enough to leave his face clear, and the tongs from it
   const hx = COOK_X, hy = shelf - 2;
   g = dots(g, [[COOK_X + 1, hy + 1, "m"], [COOK_X + 1, hy + 2, "."], [COOK_X + 1, hy + 3, "."], [hx, hy, skin]]);
+  if (o.covered) return dots(g, o.up ? [[hx, hy + 1, "T"], [hx, hy + 2, "T"], [hx + 1, hy + 3, "T"], [hx + 1, hy + 4, "T"]] : [[hx, hy + 1, "T"], [hx, hy + 2, "T"], [hx - 1, hy + 3, "T"], [hx - 1, hy + 4, "T"]]);
   return dots(g, o.up
     ? [[hx - 1, hy - 1, "T"], [hx - 2, hy - 2, "T"], [hx - 2, hy - 3, "T"], [hx - 4, hy - 4, "M"], [hx - 3, hy - 4, "N"], [hx - 2, hy - 4, "M"], [hx - 4, hy - 5, "N"], [hx - 3, hy - 5, "M"], [hx - 2, hy - 5, "N"], [hx - 3, hy - 6, "n"]]
     : [[hx - 1, hy - 1, "T"], [hx - 2, hy - 2, "T"], [hx - 3, hy - 1, "T"]]);
@@ -340,12 +350,13 @@ const STONES = [
   "iSSSSSSi....iSSSSSSi..", "TSSSSSST....iSSSSSSi..", "TSSSSSST....TSSSSSST..", "TTTTTTTT....TTTTTTTT..", "e.eeeeee.e..eeeeeeee.e", "eeeeeeeeeeeeeeeeeeeeee",
 ];
 
-// The reading, 44 wide: grandmother and a child seated, facing the reader,
+// The reading, 57 wide: the two elders and a child seated, facing the reader,
 // who holds a sheet of paper up.
 const SEAT_AD = [
   "..HH.HHH....", ".HHHHHHHH...", "..HHHSSSS...", "...HSSSkSS..", "...HHSSSS...", "....SSSS....",
   "...CCCCC....", "..CCCCCCC...", "..CCCCCCS...", "a.CCCCSS....", "a.LLLLLLLL..", "aaaLLLLLLL..", "a.a....SS...", "a.a....SS...", "a.a....BBB..",
 ];
+const SEAT_MAN = fr(SEAT_AD, { 0: "....HHHH....", 1: "...HHHHHH...", 2: "...HHSSSS..." });
 const SEAT_KID = [
   ".HH...HH..", ".HHHHHHH..", "..HHSSSS..", "..HSSSkSS.", "..HHSSSS..", "..CCCC....", ".CCCCCC...", "a.CCCCS...", "a.LLLLLL..", "aaaaaLSS..", "a.a...SS..", "a.a...BB..",
 ];
@@ -353,24 +364,26 @@ const painted = (rows, who) => tint([rows], colours(PEOPLE[who]))[0];
 const paper = (flutter) => [
   "nnnnnnnn", "nTTTTTTn", "nnnnnnnn", "nTTTTTnn", "nnnnnnnn", "nTTTTTTn", "nnnnnnnn", flutter ? "nTTTTnn." : "nTTTTnnn", flutter ? "nnnnn..." : "nnnnnnnn",
 ];
-const READ_W = 44, READ_H = 23, READ_DRY = 19, KID_X = 13, READER_X = 31;
+const READ_W = 57, READ_H = 23, READ_DRY = 19, GRAN_X = 13, KID_X = 26, READER_X = 44;
 // A nod: the head (its first `n` rows) one row lower. A turned head: mirrored.
 const nodding = (rows, n) => [".".repeat(rows[0].length), ...rows.slice(0, n), ...rows.slice(n + 1)];
 const turned = (rows, n) => rows.map((r, i) => (i < n ? mirror([r])[0] : r));
 // o: tell (the reader's free arm lifted wide, grandmother nods), low (the
-// paper lowered, the child turns to grandmother), flutter, umbrella (one wide
-// one over the two who listen, one over the reader)
+// paper lowered, the child turns to grandmother, grandfather nods), flutter,
+// umbrella (one over him, a wide one over the other two, one over the reader)
 function reading(o) {
   let g = blank(READ_W, READ_H);
-  const base = READ_H, P = PEOPLE.mother, gran = PEOPLE.gran.skin;
+  const base = READ_H, P = PEOPLE.mother;
   const reader = left(sheet("mother")[STAND]), ry = base - reader.length;
   if (o.umbrella) {
-    g = brolly(g, BROLLY_WIDE, 1, base - 21, 11, base - 7);
-    g = dots(g, [[9, base - 7, gran], [10, base - 7, gran], [11, base - 7, gran]]);
+    g = brolly(g, BROLLY, 0, base - 20, 11, base - 7);
+    g = brolly(g, BROLLY_WIDE, GRAN_X + 1, base - 21, GRAN_X + 11, base - 7);
+    for (const [x, who] of [[0, "elder"], [GRAN_X, "gran"]]) g = dots(g, [9, 10, 11].map((k) => [x + k, base - 7, PEOPLE[who].skin]));
     g = brolly(g, BROLLY, READER_X, ry - 6, READER_X + 11, ry + 8);
     g = dots(g, [[READER_X + 10, ry + 8, P.skin], [READER_X + 11, ry + 8, P.skin]]);
   }
-  g = put(g, painted(o.tell ? nodding(SEAT_AD, 5) : SEAT_AD, "gran"), 0, base - SEAT_AD.length);
+  g = put(g, painted(o.low ? nodding(SEAT_MAN, 5) : SEAT_MAN, "elder"), 0, base - SEAT_MAN.length);
+  g = put(g, painted(o.tell ? nodding(SEAT_AD, 5) : SEAT_AD, "gran"), GRAN_X, base - SEAT_AD.length);
   g = put(g, painted(o.low ? turned(SEAT_KID, 5) : SEAT_KID, "girl"), KID_X, base - SEAT_KID.length);
   g = put(g, reader, READER_X, ry);
   if (o.tell && !o.umbrella) {
@@ -385,28 +398,39 @@ const READ_LOOKS = [{}, { tell: true }, { low: true }, { flutter: true }];
 const READING = READ_LOOKS.map((o) => reading(o).slice(READ_H - READ_DRY));
 const READING_WET = READ_LOOKS.map((o) => reading({ ...o, umbrella: true }));
 
-// A park festival far off, 34 × 17: trees, a small bandstand with a red and
-// white roof, tiny players and people, small lamps; the players sway to the
-// music and the people before the stand shift (2 frames).
+// A park festival far off, 40 × 20: trees, a bandstand with a red and white
+// roof and light inside, three players on its stage, and people on the grass
+// before it; the players sway to the music and the people shift (2 frames).
 function park(f) {
-  let g = blank(34, 17);
-  const tree = [".eee.", "eeeee", "eeeee", ".eee.", "..a..", "..a.."];
+  let g = blank(40, 20);
+  const tree = ["..ee..", ".eeee.", "eeeeee", "eeeeee", ".eeee.", "..aa..", "..aa.."];
   g = put(g, tree, 0, 11);
-  g = put(g, tree, 29, 11);
-  g = put(g, ["......rr......", "....rrnnrr....", "..rrnnrrnnrr..", "rrnnrrnnrrnnrr"], 10, 3);
+  g = put(g, tree, 34, 11);
+  g = put(g, [".........rr.........", "......rrnnnnrr......", "...rrnnnrrrrnnnrr...", "rrnnnrrrnnnnrrrnnnrr"], 10, 0);
+  g = put(g, Array.from({ length: 10 }, () => "Y".repeat(16)), 12, 4);
   const list = [];
-  for (let y = 7; y < 15; y++) list.push([11, y, "n"], [22, y, "n"]);
-  for (let x = 10; x < 24; x++) list.push([x, 15, "b"], [x, 16, "a"]);
-  // the band on the stage and a few people before it, small
-  [[13, "f"], [17, "v"], [20, "j"]].forEach(([x, c], i) => { const s = (i + f) % 2; list.push([x + s, 11, SKINS[i]], [x, 12, c], [x, 13, c], [x, 14, "k"], [x + 1, 12 + s, "y"]); });
-  [[6, "p"], [8, "w"], [26, "f"], [28, "m"]].forEach(([x, c], i) => { const y = 13 - ((i + f) % 2); list.push([x, y, SKINS[i % 3]], [x, y + 1, c], [x, y + 2, c], [x, 15, c], [x, 16, "k"]); });
-  for (let x = 3; x < 31; x += 3) list.push([x, 9 + ((x / 3) % 2), "y"]);
-  return dots(g, list);
+  for (let y = 4; y < 14; y++) list.push([11, y, "n"], [28, y, "n"]);
+  for (let x = 10; x < 30; x++) for (const [y, c] of [[14, "b"], [15, "b"], [16, "a"], [17, "a"]]) list.push([x, y, c]);
+  g = dots(g, list);
+  // the players: a drum, a horn, a guitar
+  const PLAYERS = [[13, 0, "f", ["..", "yy", "yy"]], [18, 1, "v", ["y.", "y.", ".."]], [23, 2, "j", ["..", "bb", ".."]]];
+  for (const [i, [x, skin, c, thing]] of PLAYERS.entries()) {
+    const s = (i + f) % 2, K = SKINS[skin];
+    g = put(g, [".kk", `.${K}${K}`, `${c}${c}${c}`, `${c}${c}${c}`, `${c}${c}${c}`, "k.k"], x + s, 8);
+    g = put(g, thing, x + s + (i === 1 ? 3 : 1), 10);
+  }
+  // before the stage, larger: they look at the players, backs to us
+  const CROWD = [[7, "p"], [14, "w"], [22, "f"], [30, "m"]];
+  for (const [i, [x, c]] of CROWD.entries()) {
+    const K = SKINS[(i + 1) % 3], y = 13 - ((i + f) % 2);
+    g = put(g, [".kk.", ".kk.", `.${K}${K}.`, `${c}${c}${c}${c}`, `${c}${c}${c}${c}`, `${c}${c}${c}${c}`, ".kk.", ".kk."].slice(0, 20 - y), x, y);
+  }
+  return g;
 }
 const PARK = [park(0), park(1)];
 
 // What walkers carry.
-const DISH = ["....aa....", "..rrrrrr..", ".rrrrrrrr.", "nnnnnnnnnn", ".iiiiiiii."]; // a covered dish
+const DISH = ["....kk....", ".llllllll.", "kffffffffk", ".ffffffff.", ".lffffffl."]; // a covered pot of yellow enamel
 const CLOTH_ROLL = ["nnnnnnnn", "nwwwwwwn", "nnnnnnnn"];
 const LANTERN = [".kk.", "k..k", "kkkk", "kyyk", "kyyk", "kkkk"];
 const GLASSES = ["g.g.g.g", "g.g.g.g", "ggggggg", "aaaaaaa"]; // a tray of glasses
@@ -440,19 +464,20 @@ const CAST = {
   setup: { come: ["mother"] },
   graves: { come: ["gran", "mother", "girl"] },
   cookout: { table: ["gran", "elder"], grill: ["uncle"], come: ["neighbour", "father", "boy"] },
-  reading: { reading: ["gran", "girl", "mother"], come: [] },
+  reading: { reading: ["elder", "gran", "girl", "mother"], come: [] },
   lamps: { table: ["gran", "elder"], come: ["neighbour"] },
 };
-// seen: the marks of the date (diary): seen.set, how much the dawn has set.
+// seen: the marks of the date (diary): seen.set, how much the dawn has set;
+// seen.pot, the neighbour's pot is on the table.
 function plan(ctx, seen = {}) {
-  const f = ctx.family, wet = f === "rain" || f === "storm", snow = f === "snow", ph = ctx.phase;
+  const f = ctx.family, pot = !!(seen && seen.pot), wet = f === "rain" || f === "storm", snow = f === "snow", ph = ctx.phase;
   const w = { wet, snow, covered: wet || snow, umbrella: wet, lamps: lampsLit(ctx), wind: windOf(ctx) };
   if (smallHours(ctx)) return { ...w, scene: "rest", decor: ["grill"] };
   if (ph === "dawn") return { ...w, scene: "setup", decor: ["table", "grill"], set: (seen && seen.set) || 0 };
   if (ph === "morning") return { ...w, scene: "graves", decor: ["stones"] };
-  if (ph === "afternoon") return { ...w, scene: "cookout", decor: ["table", "grill"], game: !wet && !snow };
-  if (ph === "dusk") return { ...w, scene: "reading", decor: ["table", "reading"] };
-  return { ...w, scene: "lamps", decor: ["table", "park"] };
+  if (ph === "afternoon") return { ...w, scene: "cookout", decor: ["table", "grill"], pot, game: !wet && !snow };
+  if (ph === "dusk") return { ...w, scene: "reading", decor: ["table", "reading"], pot };
+  return { ...w, scene: "lamps", decor: ["table", "park"], pot };
 }
 // The picture and frame of each decoration for a plan, at tick n of its life
 // (none: as it is first drawn): the elders look at each other, the tongs
@@ -462,7 +487,7 @@ function lookOf(id, p, n = 0) {
   if (id === "table") {
     if (p.scene === "setup") return tableLook({ set: p.set });
     const people = p.scene !== "reading";
-    return tableLook({ food: true, people, covered: p.covered, umbrella: p.umbrella && people, lamps: p.lamps, flutter, turn: people && n % 6 >= 3 });
+    return tableLook({ food: true, people, covered: p.covered, umbrella: p.umbrella && people, lamps: p.lamps, pot: p.pot, flutter, turn: people && n % 6 >= 3 });
   }
   if (id === "grill") {
     const cook = p.scene === "cookout";
@@ -471,10 +496,6 @@ function lookOf(id, p, n = 0) {
   if (id === "reading") return { sprite: p.umbrella ? "readingWet" : "reading", frame: [0, 1, 1, 0, 2, 2][n % 6] || (flutter ? 3 : 0) };
   return { sprite: id, frame: id === "park" ? Math.floor(n / 2) % 2 : 0 };
 }
-const AT = { table: 0.4, grill: 0.8, stones: 0.85, reading: 0.8, park: 0.7 };
-// The blank spot a card is chosen for: the thing and the people who come to it.
-const SPOT = { stones: { w: 150, up: 42 } };
-
 // ---- places for those who come
 // Room beside a picture for n who come (px): a first place, then one each.
 const FIRST = 17, EACH = 25, HALF = 14;
@@ -504,11 +525,31 @@ function freeSpan(L, boxes) {
   return hi - x > best[1] - best[0] ? [x, hi] : best;
 }
 
-// ---- decorations, and the bottom edge when no card is wide enough
-// The width a card needs for a picture: itself and those who come to it.
-const comes = (id, p) => ((id === "table" && p.scene !== "reading") || (id === "grill" && p.scene === "rest") ? 1 : id === "stones" ? CAST.graves.come.length : 0);
-const needs = (id, p, sp) => sp.w + 12 + besideW(comes(id, p), AWAY[id]);
-const fitsOn = (id, p, sp) => (c) => c.width >= needs(id, p, sp) && c.room >= sp.h - 2;
+// ---- decorations: a scene on one card, or on the bottom edge when none is wide enough
+// How many come to a scene's first picture, and the px between its two.
+const comes = (p) => (p.scene === "reading" ? 0 : p.scene === "graves" ? CAST.graves.come.length : 1);
+const GAP = { grill: 10, reading: 10, park: 30 };
+const EDGE = 6; // px a picture keeps from its card's sides
+// Where a scene's pictures stand on a card W px wide (w: their widths by id),
+// from the card's left side (pure): { need: the width the scene asks for,
+// x: { id: px } as asked, or null on a narrower card, inset: the px the first
+// keeps free at the card's ends for those who come, lo, hi: how far the whole
+// may slide, span: its width, slide: the core may slide it }. The second
+// stands right of the first, so whoever comes has the first's other side.
+function cardSpots(p, w, W) {
+  const [a, b] = p.decor, come = besideW(comes(p), AWAY[a]), span = w[a] + (b ? GAP[b] + w[b] : 0), need = come + span + 2 * EDGE;
+  if (W < need) return { need, x: null };
+  const right = W - EDGE - span;
+  if (!b) {
+    // one picture: at one end while the card has room for them on one side only
+    const slide = W >= need + come, x = slide ? Math.min(right, Math.max(EDGE, W * 0.82 - span / 2)) : right;
+    return { need, x: { [a]: x }, inset: EDGE, lo: slide ? EDGE : right, hi: right, span, slide };
+  }
+  const lo = EDGE + come, x = Math.min(right, Math.max(lo, (W - span) / 2));
+  // the core slides the two together, or the first alone with the second on
+  // either side: only where they cannot meet
+  return { need, x: { [a]: x, [b]: x + w[a] + GAP[b] }, inset: lo, lo, hi: right, span, slide: W >= 2 * lo + w[a] && W >= 2 * EDGE + w[a] + 2 * (w[b] + GAP[b]) };
+}
 const standingDecor = (d) => d && !d.dead && !d.leaving;
 // Where a scene's pictures stand on the bottom edge of a screen vw px wide
 // (w: their widths by id): side by side, never over each other, with room
@@ -521,14 +562,15 @@ function edgeSpots(scene, vw, w) {
   if (scene === "lamps") return { table: fit("table", x0), park: fit("park", x0 + w.table + 90) };
   return { grill: fit("grill", x0), table: fit("table", x0 + w.grill + 6) };
 }
-// A picture as html: the frame, the snow on it, its lamps' glow, the smoke.
+// A picture as html: the frame, the snow on it, its lamps' glow (the far
+// festival's behind it), the smoke.
 function pictureHtml(id, p, look, smoke) {
   const S = sprites(), sp = S[look.sprite], f = look.frame;
-  let html = frameHtml(sp, f, 0, 0);
+  let html = id === "park" && p.lamps ? steadyGlowHtml(76, sp.w / 2, sp.h - 18, { opacity: 0.8 }) : "";
+  html += frameHtml(sp, f, 0, 0);
   if (p.snow) html += frameHtml(S[`${look.sprite}Snow`], f, 0, 0);
   if (id === "grill" && p.scene === "cookout") html += frameHtml(S.smoke, smoke % 3, 17, sp.h - 53);
   if (id === "table" && p.lamps && look.sprite === "tableTall") html += LAMPS_X.map((x) => steadyGlowHtml(24, (x + 1) * 2, (sag(x) + 3) * 2, { opacity: 0.9 })).join("");
-  if (id === "park" && p.lamps) html += steadyGlowHtml(56, sp.w / 2, sp.h - 14, { opacity: 0.8 });
   return html;
 }
 // Take a picture off the bottom edge (faded out).
@@ -541,69 +583,79 @@ function clearEdge(run, id) {
 function retire(run, id) {
   const d = run.jt.D[id];
   delete run.jt.D[id];
-  clearEdge(run, id);
-  if (standingDecor(d)) DECOR.retire(d);
+  return Promise.all([clearEdge(run, id), standingDecor(d) && DECOR.retire(d)]);
 }
 // A scene's picture fixed on the bottom edge of the screen: an entry of
 // run.jt.edge, { el, x, y, w, h, edge: true, … }, a box like a decoration's.
-function onEdge(run, id, p, look, key) {
-  const S = sprites(), sp = S[look.sprite], el = run.actor(sp, id), w = {};
-  for (const k of p.decor) w[k] = S[lookOf(k, p).sprite].w;
-  const x = edgeSpots(p.scene, innerWidth, w)[id], y = innerHeight - sp.h;
+function onEdge(run, id, p) {
+  const look = lookOf(id, p), sp = sprites()[look.sprite], el = run.actor(sp, id);
+  const x = edgeSpots(p.scene, innerWidth, widths(p))[id], y = innerHeight - sp.h;
   el.dataset.sfFixed = "";
   el.style.transform = `translate(${x}px,${y}px)`;
   el.fl.innerHTML = pictureHtml(id, p, look, 0);
   run.fx(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
-  return { el, x, y, w: sp.w, h: sp.h, edge: true, card: null, p, frame: look.frame, smoke: 0, key };
+  return { el, x, y, w: sp.w, h: sp.h, edge: true, card: null, p, frame: look.frame, smoke: 0 };
 }
-const sizeKey = () => `${innerWidth}x${innerHeight}`;
-function stand(run, id, p) {
-  const st = run.jt, S = sprites(), look = lookOf(id, p), sp = S[look.sprite], key = `${look.sprite}:${p.scene}:${p.snow}:${p.lamps}`;
-  const old = st.D[id], cards = DECOR.forDecor(run.owner), fits = cards.some(fitsOn(id, p, sp));
-  if (standingDecor(old) && old.data.key === key && (firstBox(old) || fits)) {
-    if (old.data.frame !== look.frame) { old.data.frame = look.frame; DECOR.redraw(old); }
-    return old;
-  }
-  if (st.edge[id] && !fits && st.edge[id].key === `${key}:${sizeKey()}`) { showFrame(run, id, look, 0); return null; }
-  retire(run, id);
-  if (!fits) {
-    st.edge[id] = onEdge(run, id, p, look, `${key}:${sizeKey()}`);
-    return null;
-  }
-  // the grill and the reader stand by the red table where its card has room
-  const come = besideW(p.scene === "reading" ? 0 : 1);
-  const leader = (id === "grill" || id === "reading") && standingDecor(st.D.table) ? st.D.table : null;
-  const beside = leader && cards.find((c) => leader.data.cards.has(c.el) && c.width >= leader.w + sp.w + 30 + come);
-  // the reading keeps close to the table, 10 px off
-  const at = beside && id === "reading" ? AT.table + ((leader.w + sp.w) / 2 + 10) / beside.width : AT[id];
-  const taken = () => new Set(Object.entries(st.D).filter(([k, d]) => k !== id && !(beside && k === "table") && standingDecor(d)).flatMap(([, d]) => [...d.data.cards]));
-  // where every card is only just wide enough, the picture keeps to one end,
-  // so that those who come have the other
-  const n = comes(id, p), tight = n > 0 && !cards.some((c) => fitsOn(id, p, sp)(c) && c.width >= needs(id, p, sp) + besideW(n, AWAY[id]));
-  return (st.D[id] = run.decorate({
-    id, zone: "centre-top", at: tight ? (id === "table" ? 0 : 1) : at, w: sp.w, h: sp.h, inset: 6, sink: 2,
+const spriteOf = (id, p) => sprites()[lookOf(id, p).sprite];
+const tallest = (p) => Math.max(...p.decor.map((id) => spriteOf(id, p).h));
+const widths = (p) => Object.fromEntries(p.decor.map((id) => [id, spriteOf(id, p).w]));
+// The one card a scene stands on: every picture's pick asks here, so they
+// agree, also when the cards are measured again (st.cards: the chosen one).
+// A card with a blank spot for the whole comes first, else the one where it
+// covers least.
+function sceneCard(run, p, list) {
+  const w = widths(p), h = tallest(p), { need, span } = cardSpots(p, w, Infinity);
+  const fit = list.filter((c) => c.width >= need && c.room >= h - 2), kept = fit.filter((c) => run.jt.cards.has(c.el)).slice(0, 1);
+  if (kept.length) return kept;
+  const spot = { w: p.scene === "graves" ? need : span, up: h }, cost = new Map(fit.map((c) => [c, blankCost(c, spot)]));
+  const best = blankFirst(byTop(fit).sort((a, b) => cost.get(a) - cost.get(b)), spot)[0];
+  if (best) run.jt.cards.add(best.el);
+  return best ? [best] : [];
+}
+// A picture of the scene on its card; the second follows the first.
+function onCard(run, id, p) {
+  const st = run.jt, look = lookOf(id, p), sp = spriteOf(id, p), w = widths(p), first = p.decor[0], leader = id === first ? null : st.D[first];
+  return run.decorate({
+    id, zone: "centre-top", at: 0.5, w: sp.w, h: sp.h, inset: EDGE, sink: 2,
     ...(look.sprite === "grill" && p.scene === "cookout" ? { reach: 10 } : {}), // the smoke, higher than the cook
-    ...(tight ? { slide: false } : {}),
-    ...(beside ? { follow: leader } : {}),
-    data: { cards: new Set(), frame: look.frame, smoke: 0, key },
+    ...(leader ? { follow: leader } : {}),
+    data: { frame: look.frame, smoke: 0 },
     pick: (list, d) => {
-      const ok = fitsOn(id, p, sp);
-      if (beside) return list.filter((c) => leader.data.cards.has(c.el) && ok(c)).map((c) => (d.data.cards.add(c.el), c));
-      const t = taken();
-      const free = keepChoice(list, d.data.cards, 1, (c) => ok(c) && !t.has(c.el), SPOT[id]);
-      // with every fitting card taken, share one rather than leave the scene out
-      return free.length ? free : keepChoice(list, d.data.cards, 1, ok, SPOT[id]);
+      const cards = sceneCard(run, p, list), c = cards[0];
+      if (!c) return cards;
+      const spot = cardSpots(p, w, c.width);
+      // where the core may not slide them, the whole takes the emptiest stretch itself
+      const dx = spot.slide ? 0 : quietX(c, c.left + spot.x[first], spot.span, tallest(p), c.left + spot.lo, c.left + spot.hi).x - c.left - spot.x[first];
+      Object.assign(d, { at: (spot.x[id] + dx + sp.w / 2) / c.width, slide: spot.slide, inset: leader ? EDGE : spot.inset });
+      return cards;
     },
     draw: (box) => { box.el.innerHTML = pictureHtml(id, p, { sprite: look.sprite, frame: box.data.frame }, box.data.smoke); },
     grow: (box) => settleIn(run, box, { ms: 450 }),
     leave: fadeOut,
-  }));
+  });
 }
-// The scene's decorations: the others leave.
-function dressScene(run, p) {
-  const st = run.jt;
-  for (const id of new Set([...Object.keys(st.D), ...Object.keys(st.edge)])) if (!p.decor.includes(id)) retire(run, id);
-  for (const id of p.decor) stand(run, id, p);
+// The scene's pictures, all on one card or all on the bottom edge. When the
+// scene, its look or its place changes, all leave before the new ones come.
+// → false when the window has ended meanwhile
+async function dressScene(run, p) {
+  const st = run.jt, edge = !sceneCard(run, p, DECOR.forDecor(run.owner)).length;
+  const key = [p.scene, ...p.decor.map((id) => lookOf(id, p).sprite), p.snow, p.lamps, edge ? `${innerWidth}x${innerHeight}` : "card"].join(":");
+  if (st.key === key && p.decor.every((id) => (edge ? st.edge[id] : standingDecor(st.D[id])))) {
+    for (const id of p.decor) showFrame(run, id, lookOf(id, p), 0);
+    return true;
+  }
+  const old = new Set([...Object.keys(st.D), ...Object.keys(st.edge)]);
+  if (old.size) {
+    await Promise.all([...old].map((id) => retire(run, id)));
+    if (!(await run.sleep(50))) return false;
+  }
+  st.key = key;
+  st.cards.clear();
+  for (const id of p.decor) {
+    if (edge) st.edge[id] = onEdge(run, id, p);
+    else st.D[id] = onCard(run, id, p);
+  }
+  return true;
 }
 // Show another frame of a picture (and of its smoke), on a card or on the edge.
 function showFrame(run, id, look, smoke) {
@@ -633,7 +685,10 @@ const othersBy = (run, id, box) => Object.keys({ ...run.jt.D, ...run.jt.edge }).
 const MOUTHS = {
   table: { mouth: [[4, 15], [45, 15]], brow: [[0, 18], [49, 18]] },
   grill: { mouth: [[COOK_X + 1, 13]], brow: [[COOK_X + 1, 16]] },
-  reading: { mouth: [[10, 11], [KID_X + 9, 8], [READER_X + 1, 13]], brow: [[11, 13], [KID_X + 9, 10], [READER_X + 10, 15]] },
+  reading: {
+    mouth: [[10, 11], [GRAN_X + 10, 11], [KID_X + 9, 8], [READER_X + 1, 13]],
+    brow: [[11, 13], [GRAN_X + 11, 13], [KID_X + 9, 10], [READER_X + 10, 15]],
+  },
 };
 // One tick of life while a scene is shown: each picture's next frame, the
 // smoke; breath in a frost and sweat in the heat.
@@ -714,16 +769,26 @@ async function poses(C, a, dir, list, ms) {
   }
   return true;
 }
-// The ball game: the parent pitches, the child bats. On a card of its own,
-// or on the free stretch of the bottom edge.
+// The ball game: the parent pitches, the child bats. Where the table is: on
+// the free stretch of the bottom edge or of its card; a card too full for it
+// lends it to the nearest other one.
+const PLAY = 116; // px the two need
 async function ballGame(run) {
-  const used = new Set(["table", "grill"].map((id) => boxOf(run, id)).filter((b) => b && b.card).map((b) => b.card.el));
-  const cards = DECOR.forPass(run.owner).filter((c) => c.width >= 150 && c.room >= 52 && !used.has(c.el));
-  const yard = blankFirst(byTop(cards), { w: 170, up: 38 })[0] || null;
+  const table = boxOf(run, "table");
+  if (!table) return;
+  const pictures = [table, ...othersBy(run, "table", table)];
+  let yard = table.card;
+  const free = (c) => freeSpan(cardLeg(c, 1, 12), c.el === table.card.el ? pictures : []).reduce((a, b) => b - a);
+  if (yard && free(yard) < PLAY) {
+    const cards = DECOR.forPass(run.owner).filter((c) => c.room >= 52 && c.el !== table.card.el && free(c) >= PLAY);
+    const far = (c) => Math.hypot(c.left - table.card.left, c.top - table.card.top);
+    yard = blankFirst(cards.sort((a, b) => far(a) - far(b)), { w: 170, up: 38 })[0];
+    if (!yard) return;
+  }
   await onLine(run, yard, async (C, X) => {
-    const [from, to] = freeSpan(X.L, yard ? [] : Object.values(run.jt.edge));
-    if (to - from < 116) return; // no room to play without standing before the table
-    const mid = yard ? 0 : Math.max(0, (to - from - 200) / 2), lo = from + mid + 22, hi = Math.min(to - 22, lo + 170);
+    const [from, to] = freeSpan(X.L, yard && yard.el !== table.card.el ? [] : pictures), own = yard && yard.el !== table.card.el;
+    if (to - from < PLAY) return; // no room to play without standing before the table
+    const mid = own ? 0 : Math.max(0, (to - from - 200) / 2), lo = from + mid + 22, hi = Math.min(to - 22, lo + 170);
     const bat = actorOf(run, C, "boy", { glow: false }), arm = actorOf(run, C, "father", { sheet: "pitcher", glow: false });
     await Promise.all([routeStepIn(X, bat, lo, 1, 700, X.L.y, BAT_HIGH), routeStepIn(X, arm, hi, -1, 700, X.L.y, GLOVED)]);
     const ball = C.actor(sprites().ball, "ball");
@@ -742,13 +807,13 @@ async function ballGame(run) {
     C.pose(bat, UP, 1);
     C.pose(arm, GLOVED, -1);
     if (!(await C.wait(600))) return;
-    await Promise.all([routeStepOut(X, bat, yard ? -1 : 1, 0), routeStepOut(X, arm, 1, 0)]); // on the edge, away from the table
+    await Promise.all([routeStepOut(X, bat, own ? -1 : 1, 0), routeStepOut(X, arm, 1, 0)]); // beside the table, away from it
     bat.el.style.opacity = arm.el.style.opacity = "0";
   });
 }
 // What the live self-test looks for by name.
 const VISITOR = { name: "neighbour" }, RED_TABLE = { id: "table" };
-// What this date has seen: how much of the table the dawn has set.
+// What this date has seen: how much of the table the dawn has set, the pot.
 const seenToday = (run) => diaryOf(run, "jtDate", {});
 
 const SCENES = {
@@ -779,10 +844,17 @@ const SCENES = {
   cookout: async (run, p) => {
     const tick = linger(run, p, p.game ? 17000 : 9000);
     const wet = LOOKS.of(run.ctx()).acc === "umbrella";
-    // the neighbour comes with a covered dish and sets it down at the table
-    await visit(run, RED_TABLE.id, [VISITOR.name], { umbrella: wet ? [-11, -13] : null, wear: [["dish", 14, 18]] }, async ([a], dir, C) => {
+    // the neighbour comes with a covered pot and sets it on the table, once a
+    // date; later she comes by to greet
+    const brings = !p.pot;
+    await visit(run, RED_TABLE.id, [VISITOR.name], { umbrella: wet ? [-11, -13] : null, wear: brings ? [["dish", 14, 18]] : [] }, async ([a], dir, C) => {
       if (!(await C.wait(700))) return false;
-      propDrop(a, "dish");
+      if (brings) {
+        propDrop(a, "dish");
+        diaryMark(seenToday(run), "pot");
+        p.pot = true; // the scene's own ticks show it from now on
+        showFrame(run, RED_TABLE.id, lookOf(RED_TABLE.id, p, run.jt.tick), 0);
+      }
       return poses(C, a, dir, [TELL, TELL, STAND], 700);
     });
     if (p.game && (await run.sleep(300))) await ballGame(run);
@@ -800,12 +872,12 @@ const SCENES = {
 // ---- one sequence
 async function juneteenth(run, ctx) {
   if (!run.jt) {
-    run.jt = { D: {}, edge: {}, tick: 0 };
+    run.jt = { D: {}, edge: {}, cards: new Set(), key: "", tick: 0 };
     run.atEnd(() => Promise.all(Object.keys(run.jt.edge).map((id) => clearEdge(run, id))));
   }
   const p = plan(ctx, seenToday(run).st);
   if (!(await run.settle(1500))) return;
-  dressScene(run, p);
+  if (!(await dressScene(run, p))) return;
   if (!(await run.sleep(600))) return;
   await SCENES[p.scene](run, p);
 }
@@ -828,7 +900,7 @@ defineSeason({
     decor: { name: "the red table", id: "table", min: 1 },
   },
   internals: {
-    ART, JT_PAL, PEOPLE, CAST, SKINS, TABLE, TABLE_TALL, GRILL, GRILL_WET, STONES, READING, READING_WET, PARK, CAKE, JUG, BERRIES, plan, lookOf, sheet,
-    tableLook, grillLook, edgeSpots, places, freeSpan, BALL_AT, SET_STEPS, STAND, TELL, BAT_HIGH, BAT_SWUNG, HOLD, CATCH, GLOVED,
+    ART, JT_PAL, PEOPLE, CAST, SKINS, TABLE, TABLE_TALL, GRILL, GRILL_WET, STONES, READING, READING_WET, PARK, DISH, POT, CAKE, JUG, BERRIES, plan, lookOf, sheet,
+    tableLook, grillLook, cardSpots, edgeSpots, GAP, MOUTHS, places, freeSpan, BALL_AT, SET_STEPS, STAND, TELL, BAT_HIGH, BAT_SWUNG, HOLD, CATCH, GLOVED,
   },
 });

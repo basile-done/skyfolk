@@ -1,6 +1,6 @@
 // Juneteenth: 19 June (no lead-up, no afterglow), the scene each phase plays,
 // the weather's touches and the content rules (skin and faces drawn, a red
-// table, a sheet of paper for the reader, the grill's lid closed), and where
+// table, a pot that is nothing but a pot, a sheet of paper for the reader, the grill's lid closed), and where
 // people stand: beside the pictures, never on them, on the bottom edge too.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -82,6 +82,24 @@ describe("Juneteenth: the scene per phase and weather", () => {
     assert.deepEqual(I.lookOf("table", I.plan(ctx("dawn"))), table(0), "bare boards on a new date");
     assert.equal(new Set([0, 1, 2, 3].map((n) => table(n).frame)).size, 4);
   });
+  test("the neighbour's pot stays on the table for the date, in the afternoon, at the reading and under the lamps", () => {
+    for (const [phase, o] of [["afternoon", {}], ["afternoon", { family: "rain" }], ["dusk", {}], ["dusk", { family: "snow" }], ["night", { rising: false }], ["night", { rising: false, family: "storm" }]]) {
+      const at = (seen) => { const { sprite, frame } = I.lookOf("table", I.plan(ctx(phase, o), seen)); return I.ART[sprite].frames[frame].join("\n"); };
+      assert.ok(!at({}).includes(I.POT[1]) && at({ pot: true }).includes(I.POT[1]), `${phase} ${o.family || ""}`);
+    }
+  });
+  test("the weather sentences say what the plan does, and speak of food only where food is out", () => {
+    const { weather } = JSON.parse(fs.readFileSync(new URL("../../../src/about/juneteenth-us.json", import.meta.url), "utf8"));
+    for (const family of ["rain", "storm", "snow", "fog"]) {
+      const text = weather[family], p = I.plan(ctx("afternoon", { family, condition: family === "storm" ? "lightning-rainy" : "cloudy" }));
+      assert.equal(/cover/.test(text), p.covered, family);
+      assert.equal(/umbrella/.test(text), p.umbrella, family);
+      assert.equal(/no ball game/.test(text), !p.game, family);
+      assert.equal(/lamps/.test(text), p.lamps, family);
+      assert.equal(/flutter/.test(text), p.wind >= 2, family);
+      if (p.covered) assert.match(text, /where food is out/, `${family}: nothing to cover at the stones or before the day`);
+    }
+  });
   test("cloth and paper flutter in wind and in a storm, not in a breeze", () => {
     const moves = (id, phase, o) => { const p = I.plan(ctx(phase, o)); return I.lookOf(id, p, 1).frame !== I.lookOf(id, p, 0).frame; };
     assert.equal(moves("table", "afternoon", { condition: "windy" }), true);
@@ -107,7 +125,26 @@ describe("Juneteenth: the scene per phase and weather", () => {
 
 describe("Juneteenth: where people stand", () => {
   const L = (vw) => ({ c: null, x0: 14, x1: vw - 14, y: 798 });
-  const W = { table: 104, grill: 76, stones: 48, reading: 92, park: 72 };
+  const W = Object.fromEntries(["table", "grill", "stones", "reading", "park"].map((id) => [id, (I.ART[id].frames[0][0].length + 2) * 2]));
+  const PLANS = [["small hours", "night", { rising: true }], ["dawn", "dawn"], ["morning", "morning"], ["afternoon", "afternoon"], ["dusk", "dusk"], ["night", "night", { rising: false }]];
+  test("a card holds a scene's pictures side by side and a place for whoever comes, wherever they slide; a narrower card holds none of it", () => {
+    for (const [name, phase, o] of PLANS) {
+      const p = I.plan(ctx(phase, o)), [a, b] = p.decor, { need } = I.cardSpots(p, W, 2000);
+      assert.equal(I.cardSpots(p, W, need - 1).x, null, name);
+      for (const width of [need, need + 1, 288, 300, 346, 384, 600].filter((v) => v >= need)) {
+        const { x, lo, hi, span, inset, slide } = I.cardSpots(p, W, width), n = I.CAST[p.scene].come.length && (p.scene === "graves" ? 3 : 1);
+        assert.ok(lo <= x[a] && x[a] <= hi && hi + span <= width - 6, `${name} on ${width}`);
+        if (b) assert.equal(x[b], x[a] + W[a] + I.GAP[b], `${name}: side by side`);
+        // where the core slides them, the second may go on either side: never into the first
+        if (b && slide) for (let v = inset; v <= width - inset - W[a]; v++) assert.ok(v + W[a] + I.GAP[b] + W[b] <= width - 6 || v - I.GAP[b] - W[b] >= 6, `${name} on ${width}: the second beside the first at ${v}`);
+        if (!n) continue;
+        for (const at of [lo, x[a], hi]) {
+          const P = I.places({ x0: 12, x1: width - 12 }, { x: at, w: W[a] }, b ? [{ x: at + W[a] + I.GAP[b], w: W[b] }] : [], n, p.scene === "graves" ? 24 : undefined);
+          assert.equal(P && P.xs.length, n, `${name} on ${width} at ${at}: ${JSON.stringify(P)}`);
+        }
+      }
+    }
+  });
   test("on the bottom edge the pictures never overlap, from 320 px, and whoever comes has a place", () => {
     for (const vw of [320, 360, 390, 480, 800, 1280, 1920]) for (const [scene, ids] of Object.entries({ rest: ["grill"], setup: ["table", "grill"], graves: ["stones"], cookout: ["table", "grill"], reading: ["table", "reading"], lamps: ["table", "park"] })) {
       const at = I.edgeSpots(scene, vw, W), box = ids.map((id) => ({ x: at[id], w: W[id] }));
@@ -116,7 +153,7 @@ describe("Juneteenth: where people stand", () => {
       if (box[1]) assert.ok(box[0].x + box[0].w <= box[1].x || box[1].x + box[1].w <= box[0].x, `${scene} at ${vw}: ${JSON.stringify(box)}`);
       const n = I.CAST[scene].come.length && (scene === "graves" ? 3 : 1);
       if (!n) continue;
-      const P = I.places(L(vw), box[0], box.slice(1), n);
+      const P = I.places(L(vw), box[0], box.slice(1), n, scene === "graves" ? 24 : undefined);
       assert.equal(P && P.xs.length, n, `${scene} at ${vw}: ${JSON.stringify(P)}`);
       if (scene === "cookout") assert.ok(I.freeSpan(L(vw), box).reduce((a, b) => b - a) >= 116, `room to play at ${vw}`);
     }
@@ -138,6 +175,8 @@ describe("Juneteenth: where people stand", () => {
 });
 
 describe("Juneteenth: the drawing", () => {
+  // How many pixels two frames of one size differ in.
+  const differ = (a, b) => a.reduce((n, r, y) => n + [...r].filter((c, x) => c !== b[y][x]).length, 0);
   test("every figure has a skin of the three, a face with an eye on each standing frame, and no frame without it", () => {
     for (const who of [...Object.keys(I.PEOPLE), "pitcher"]) {
       const skin = I.PEOPLE[who === "pitcher" ? "father" : who].skin;
@@ -173,11 +212,41 @@ describe("Juneteenth: the drawing", () => {
     assert.ok(has(I.TABLE[I.tableLook({ food: true, people: true }).frame], ["cccccccc"]));
     for (const set of [0, 1, 2, 3]) assert.ok(!/[tc]/.test(I.TABLE[I.tableLook({ set }).frame].join("")), "no food at dawn");
   });
+  test("the neighbour's pot has a lid and handles, and no red or green in it, in her hands or on the table", () => {
+    for (const rows of [I.DISH, I.POT]) assert.match(rows.join(""), /^[.klf]+$/, "yellow enamel, wood and dark handles only");
+    assert.match(I.DISH[0], /kk/, "the knob");
+    assert.ok([I.DISH[2], I.POT[1]].every((r) => r[0] === "k" && r.at(-1) === "k"), "the handles");
+  });
+  test("under a cover the meat stays on its platter: the cook's tongs never reach into the cover, and still move", () => {
+    for (const [list, umbrella] of [[I.GRILL, false], [I.GRILL_WET, true]]) {
+      const [low, up] = [false, true].map((u) => list[I.grillLook({ cook: true, covered: true, umbrella, up: u }).frame]);
+      const under = (g) => g.map((r) => r.slice(0, 24));
+      const meat = (g) => (g.join("").match(/[MN]/g) || []).length;
+      assert.equal(meat(low), 16);
+      assert.equal(meat(up), 16, "no piece in the air");
+      const [a, b] = [low, up].map(under), shelf = a.findIndex((r) => r.includes("llllllll"));
+      assert.ok(shelf > 0, "the shelf");
+      assert.deepEqual(a.slice(0, shelf), b.slice(0, shelf), "nothing moves inside the cover");
+      assert.ok(!a.slice(0, shelf).some((r) => r.slice(14).includes("T")), "no tongs in it");
+      assert.ok(differ(low, up) >= 4, "they swing");
+    }
+  });
+  test("breath and sweat at the reading and the grill start at a face: its mouth, or beside its brow", () => {
+    for (const [id, pic, people] of [["reading", I.READING[0], 4], ["grill", I.GRILL[I.grillLook({ cook: true }).frame], 1]]) {
+      const M = I.MOUTHS[id], skin = (x, y) => I.SKINS.includes((pic[pic.length - 1 - y] || "")[x]) || (pic[pic.length - 1 - y] || "")[x] === "k";
+      assert.ok(M.mouth.length === people && M.brow.length === people, id);
+      for (const [x, y] of M.mouth) assert.ok([-1, 0, 1, 2].some((d) => skin(x + d, y) || skin(x - d, y)), `${id}: a mouth at ${x}, ${y}`);
+      const eyes = pic.flatMap((r, y) => [...r].flatMap((c, x) => (c === "k" && I.SKINS.includes(r[x - 1]) && I.SKINS.includes(r[x + 1]) ? [[x, pic.length - 1 - y]] : [])));
+      assert.equal(eyes.length, people, `${id}: ${JSON.stringify(eyes)}`);
+      for (const [i, [x, y]] of [...eyes].sort((p, q) => p[0] - q[0]).entries()) {
+        assert.ok(Math.abs(M.mouth[i][0] - x) <= 3 && y - M.mouth[i][1] >= 0 && y - M.mouth[i][1] <= 3, `${id}: mouth ${M.mouth[i]} by the eye ${x}, ${y}`);
+        assert.ok(M.brow[i][0] !== x && Math.abs(M.brow[i][1] - y) <= 3, `${id}: brow ${M.brow[i]} beside the eye ${x}, ${y}`);
+      }
+    }
+  });
   test("the reader holds a sheet of paper with lines, in every frame, wet or dry", () => {
     for (const f of [...I.READING, ...I.READING_WET]) assert.ok(f.filter((r) => r.includes("nTTTT")).length >= 3);
   });
-  // How many pixels two frames of one size differ in.
-  const differ = (a, b) => a.reduce((n, r, y) => n + [...r].filter((c, x) => c !== b[y][x]).length, 0);
   test("the reading moves to be seen: the frames differ by far more than a pixel, wet or dry", () => {
     for (const list of [I.READING, I.READING_WET]) {
       for (const [a, b, least] of [[0, 1, 15], [0, 2, 30], [1, 2, 30]]) assert.ok(differ(list[a], list[b]) >= least, `frames ${a} and ${b}: ${differ(list[a], list[b])}`);
