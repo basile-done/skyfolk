@@ -81,19 +81,19 @@ const MARCHERS = [0, 1, 2, 3, 4, 5, 6];
 const WALKER = MARCHERS.map((i) => tint(STEPS.map((k) => bodyOf(PEOPLE[i], k)), colours(PEOPLE[i])));
 const WALKER_RAIN = MARCHERS.map((i) => tint(STEPS.map((k) => { const g = wide(bodyOf(PEOPLE[i], k), 14, 22); heldUp(g, PEOPLE[i]); return out(g); }), colours(PEOPLE[i]), true));
 
-// Torch bearers: the arm forward, the stick beyond the face, the flame above
-// the head; 0-3 the walk, 4 standing. Flame 0 upright, 1 leaning back (wind),
-// 2 low (rain). The flame is the same in every walk frame: it never flickers.
+// Torch bearers: the arm forward, the stick beyond the face, the flame two
+// rows clear above the head; 0-3 the walk, 4 standing. Flame 0 upright, 1
+// leaning ahead, away from the head (wind), 2 low (rain). The flame is the same in every walk frame: it never flickers.
 const FLAMES = [
   ["..y..", ".fyf.", ".fyyf", "ffyyf", "ffyff", ".fff."],
-  [".....", "y....", "ffy..", ".fyyf", ".ffyf", "..fff"],
+  [".....", "....y", "..yff", "fyyf.", "fyff.", "fff.."],
   [".....", ".....", ".....", "..y..", ".fyf.", ".fff."],
 ];
 function bearerOf(w, legs, flame) {
-  const g = wide(bodyOf(w, legs), 17, 28, 6);
-  limb(g, 6, 15, 12, 14, w.D);
-  block(g, 12, 14, w.S);
-  for (let y = 6; y <= 13; y++) px(g, 13, y, "a");
+  const g = wide(bodyOf(w, legs), 17, 30, 8);
+  limb(g, 6, 17, 12, 16, w.D);
+  block(g, 12, 16, w.S);
+  for (let y = 6; y <= 15; y++) px(g, 13, y, "a");
   FLAMES[flame].forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") px(g, x + 11, y, ch); }));
   return out(g);
 }
@@ -245,7 +245,7 @@ const wood = (y, ch) => y >= 11 && y <= 14 && "ab".includes(ch);
 const SNOW = {
   unit: (x, y, ch) => y <= (x < 12 ? 5 : 2) || wood(y, ch),
   wait: (x, y, ch) => y <= 8 || wood(y, ch),
-  bearer: (x, y, ch) => y >= 6 && y <= 8 && !"yfa".includes(ch),
+  bearer: (x, y, ch) => y >= 8 && y <= 10 && !"yfa".includes(ch),
 };
 for (const [name, a] of Object.entries(ART)) {
   if (!/Rain$|dominoes/.test(name)) ART[`${name}Snow`] = art(snowOn(a.frames, SNOW[name.replace(/\d$/, "")] || ((x, y) => y <= 2)), { ring: false });
@@ -297,32 +297,39 @@ function layout(items, w) {
 }
 // (a picture's width on screen: its frame and the ring round it, 2 px a pixel)
 const item = (fig, sp, o = {}) => ({ fig, sp, w: (ART[sp].frames[0][0].length + 2) * 2, h: (ART[sp].frames[0].length + 2) * 2, drop: 0, gap: GAP, ...o });
-// The rows of each scene, one list per card (the first card first).
+// The figures of each scene: those of its first card, then the ones for
+// other cards. drop: on a narrow card the highest goes first, so the drums
+// outlast the conch, and the song keeps its singer and an answer.
 function rows(scene, P) {
   if (scene === "drums") {
-    const unit = (k, drop) => item("drum", "unit", { variant: k % PAIRS.length, drop });
-    return [
-      [item("conch", "conch"), unit(0, 0), unit(1, 1), unit(2, 2)],
-      [unit(3, 0), unit(4, 1), unit(5, 2)],
-    ];
+    const unit = (k) => item("drum", "unit", { variant: k, drop: k });
+    return [[item("conch", "conch", { drop: 1.5 }), unit(0), unit(1), unit(2)], [unit(3), unit(4), unit(5)]];
   }
   const wet = P.rain ? "Rain" : "";
   if (scene === "bele") {
     const first = [
       item("drum", "unit", { variant: 3, gap: 10 }),
-      item("dancer", "dancer0", { flip: true }), item("dancer", "dancer1", { flip: true, gap: 10, drop: 1 }),
-      item("singer", `singer0${wet}`, { flip: true, drop: 1 }),
-      item("chorus", `singer1${wet}`, { flip: true, drop: 2 }), item("chorus", `singer2${wet}`, { flip: true, drop: 3 }),
+      item("dancer", "dancer0", { flip: true, drop: 2 }), item("dancer", "dancer1", { flip: true, gap: 10 }),
+      item("singer", `singer0${wet}`, { flip: true }),
+      item("chorus", `singer1${wet}`, { flip: true, drop: 1 }), item("chorus", `singer2${wet}`, { flip: true, drop: 3 }),
     ];
-    return P.dominoes ? [first, [item("dominoes", "dominoes")]] : [first];
+    return P.dominoes ? [first, [item("dominoes", "dominoes", { drop: 9 })]] : [first];
   }
   if (scene === "wait") return [[item("waiter", `wait${wet}`)]];
   return [];
 }
-// Which frame a figure shows at the step t of the scene (begun: drums joined).
+// All of them in one line, for a screen without cards: the table a little
+// apart from the song, and the first to go where the line does not fit.
+function oneLine(scene, P) {
+  const [first, ...more] = rows(scene, P);
+  return P.dominoes ? [...first.slice(0, -1), { ...first.at(-1), gap: 48 }, ...more.flat()] : [first, ...more].flat();
+}
+// Which frame a figure shows at the step t of the scene (k: its place in the
+// row; begun: how many drums have joined). The conch opens the day, and is
+// lowered once the drums are all in.
 function frameOf(it, k, t, begun) {
-  if (it.fig === "drum") return it.variant * 3 + (k < begun ? [1, 0, 2, 0][t % 4] : 0);
-  if (it.fig === "conch") return t < 3 ? 0 : (t % 20) < 12 ? (t % 4 < 2 ? 2 : 1) : 1;
+  if (it.fig === "drum") return it.variant * 3 + (it.variant < begun ? [1, 0, 2, 0][t % 4] : 0);
+  if (it.fig === "conch") return t < 3 || begun >= PAIRS.length ? 0 : t % 4 < 2 ? 2 : 1;
   if (it.fig === "singer") return (t % 12) < 6 ? 1 : 0;
   if (it.fig === "chorus") return (t % 12) >= 6 ? 1 : 0;
   if (it.fig === "dancer") return [1, 0, 2, 0][Math.floor((t + (k % 2) * 2) / 2) % 4];
@@ -339,13 +346,13 @@ function drawRow(box) {
   // the row stands where the card above is emptiest (the middle when all is alike)
   const x0 = row[0].x, rw = rowW(row), up = Math.max(...row.map((it) => it.h));
   const off = rw < box.w ? Math.round(quietX(box.card, box.x + x0, rw, up, box.x, box.x + box.w - rw).x - box.x - x0) : 0;
-  let h = "", drum = 0;
+  let h = "";
   for (const [i, it0] of row.entries()) {
     const it = { ...it0, x: it0.x + off };
-    const sp = S[it.sp], y = box.h - sp.h, k = it.fig === "drum" ? d.first + drum++ : i;
-    const f = frameOf(it, k, d.t, d.begun), hold = holdOf(it.sp), snow = d.snow && S[`${it.sp}Snow`];
+    const sp = S[it.sp], y = box.h - sp.h;
+    const f = frameOf(it, i, d.t, d.begun), hold = holdOf(it.sp), snow = d.snow && S[`${it.sp}Snow`];
     if (hold) { const [ux, uy] = holdAt(hold, sp.w, it.flip); h += imgHtml(sharedArt().umbrella, it.x + ux, y + uy, { attrs: "data-umbrella" }); }
-    h += frameHtml(sp, f, it.x, y, { flip: it.flip, attrs: `data-fig="${it.fig}" data-k="${k}" data-i="${i}"` });
+    h += frameHtml(sp, f, it.x, y, { flip: it.flip, attrs: `data-fig="${it.fig}" data-i="${i}"` });
     if (snow) h += frameHtml(snow, f, it.x, y, { flip: it.flip, attrs: `data-snow="${i}"` });
   }
   box.el.innerHTML = h;
@@ -356,9 +363,8 @@ function stepRow(dec, t, begun) {
   Object.assign(dec.data, { t, begun });
   const S = sprites();
   for (const b of boxesOf(dec)) {
-    let drum = 0;
     layout(dec.data.items, b.w).forEach((it, i) => {
-      const f = frameOf(it, it.fig === "drum" ? dec.data.first + drum++ : i, t, begun);
+      const f = frameOf(it, i, t, begun);
       const el = b.el.querySelector(`[data-i="${i}"]`), snow = b.el.querySelector(`[data-snow="${i}"]`);
       if (el) setFrame(el, S[it.sp], f);
       if (snow) setFrame(snow, S[`${it.sp}Snow`], f);
@@ -390,49 +396,57 @@ function inView(d) {
   DECOR.remove(d, false);
   return null;
 }
-// A second row is an extra: only where it covers nothing drawn above its
-// card, with fewer figures where all of them do not fit; no such place, no
-// second row. → { c, items } or null.
+// The rows after the first are extras: only where they cover nothing drawn
+// above their card, with fewer figures where all of them do not fit; no such
+// place, no more rows. → { c, items } or null.
 const quiet = (c, items) => rowW(items) <= c.width - 2 * INSET && blankCost(c, { w: rowW(items), up: Math.max(...items.map((it) => it.h)) }) <= 0.5;
 function quietRow(cards, items) {
-  for (let some = items; ; some = fewer(some)) {
+  for (let some = items; some.length; some = some.length > 1 ? fewer(some) : []) {
     const c = cards.find((k) => quiet(k, some));
     if (c) return { c, items: some };
-    if (some.length < 2) return null;
   }
+  return null;
 }
 // The decorations of a sitting scene, one per card, kept while the scene
-// lasts and their cards are in view (st.rows: one or two).
+// lasts and their cards are in view (st.rows: the first row, then as many
+// more as it takes to seat the others where there is a blank place).
 async function setRows(run, st, P) {
   st.rows = st.rows.map(inView);
   if (!st.rows[0]) await clearRows(st); // the first row went: the scene starts again on the cards in view
   if (run.dead) return;
-  const list = rows(P.scene, P), cards = rowCards(run, ROW_H);
-  let drums = 0;
-  list.forEach((all, n) => {
-    const first = drums, was = st.rows[n], free = cards.filter((k) => !st.rows.some((o) => o && o.data.el === k.el));
-    drums += all.filter((it) => it.fig === "drum").length;
-    let at;
-    if (n) {
-      const here = was && cards.find((k) => k.el === was.data.el);
-      at = here && quiet(here, was.data.items) ? { c: here, items: was.data.items } : was ? null : quietRow(free, all);
-    // the first row wants a card wide enough for all of it
-    } else at = { c: was ? { el: was.data.el } : wideFirst(free, rowW(all) + 2 * INSET)[0], items: all };
-    if (!at || !at.c) { if (was) DECOR.retire(was); st.rows[n] = null; return; }
-    const want = { items: at.items, snow: P.snow, first }, key = JSON.stringify(want);
+  const [all, ...more] = rows(P.scene, P), cards = rowCards(run, ROW_H);
+  const free = () => cards.filter((k) => !st.rows.some((o) => o && o.data.el === k.el));
+  const put = (n, el, items) => {
+    const was = st.rows[n], want = { items, snow: P.snow }, key = JSON.stringify(want);
     if (was) {
       // umbrellas up, snow on: the row changes by a cross-fade
       if (was.data.key !== key) { Object.assign(was.data, want); fadeFrame(run, was, key, 900, "key"); }
       return;
     }
-    const d = run.decorate({
-      id: n ? "drums-2" : "drums", zone: "top", h: ROW_H, inset: INSET, sink: 2,
-      pick: onCardEl(at.c.el), data: { ...want, el: at.c.el, key, t: st.t, begun: st.begun },
+    st.rows[n] = inView(run.decorate({
+      id: n ? `row-${n + 1}` : "row", zone: "top", h: ROW_H, inset: INSET, sink: 2,
+      pick: onCardEl(el), data: { ...want, el, key, t: st.t, begun: st.begun },
       draw: drawRow, grow: (b) => fadeIn(b, 900), leave: fadeOut,
-    });
-    st.rows[n] = inView(d);
-  });
-  while (st.rows.length > list.length) { const d = st.rows.pop(); if (d) DECOR.retire(d); }
+    }));
+  };
+  // the first row wants a card wide enough for all of it
+  const at = st.rows[0] ? st.rows[0].data.el : (wideFirst(free(), rowW(all) + 2 * INSET)[0] || {}).el;
+  if (!at) return;
+  put(0, at, all);
+  let rest = more.flat();
+  const same = (a) => (b) => a.sp === b.sp && a.variant === b.variant, seat = (items) => { rest = rest.filter((it) => !items.some(same(it))); };
+  for (let n = 1; n < st.rows.length; n++) {
+    const was = st.rows[n], c = was && cards.find((k) => k.el === was.data.el), stays = c && was.data.items.every((it) => rest.some(same(it))) && quiet(c, was.data.items);
+    if (stays) { seat(was.data.items); put(n, c.el, was.data.items); } else if (was) { DECOR.retire(was); st.rows[n] = null; }
+  }
+  for (let n = 1; rest.length; n++) {
+    if (st.rows[n]) continue;
+    const q = quietRow(free(), rest);
+    if (!q) break;
+    seat(q.items);
+    put(n, q.c.el, q.items);
+    if (!st.rows[n]) break; // its card is no longer there
+  }
 }
 // The rows fade out; done when they are gone.
 function clearRows(st) {
@@ -445,7 +459,7 @@ function clearRows(st) {
 function nextStep(st, P) {
   const t = st.t++;
   if (P.scene !== "drums") st.begun = 99;
-  else if (t > 6 && t % 3 === 0 && st.begun < 6) st.begun++;
+  else if (t > 6 && t % 3 === 0 && st.begun < PAIRS.length) st.begun++;
   return t;
 }
 // Breath in the cold, sweat in the heat, rain off the skins: now and then
@@ -476,25 +490,24 @@ async function sitting(run, st, P, ms) {
   }
   return true;
 }
-// With no card for it, the same figures along the bottom of the screen, until
-// a scroll brings one into view.
-async function bottomRow(run, st, P, ms) {
-  const S = sprites(), all = rows(P.scene, P), scrolls = run.giftGen;
-  const items = P.scene === "drums" ? all[0] : all.flat();
+// With no card for it, the same figures in one line along the bottom of the
+// screen, as many as fit. They stay until the window ends, the scene or the
+// weather changes, or a scroll brings a card into view.
+async function bottomRow(run, st, P) {
+  const S = sprites(), scrolls = run.giftGen, was = JSON.stringify(P);
   return castPass(run, { legs: null }, async (C) => {
-    let drum = 0;
-    const M = layout(items, innerWidth - 2 * INSET).map((it, i) => {
-      const a = C.actor(S[it.sp], it.fig), hold = holdOf(it.sp), k = it.fig === "drum" ? drum++ : i;
+    const M = layout(oneLine(P.scene, P), innerWidth - 2 * INSET).map((it, i) => {
+      const a = C.actor(S[it.sp], it.fig), hold = holdOf(it.sp);
       C.place(a, INSET + it.x + it.w / 2, innerHeight - 2, it.flip ? -1 : 1);
       if (P.snow && S[`${it.sp}Snow`]) C.wear(a, S[`${it.sp}Snow`], "snow");
       if (hold) umbrellaOn(run, a.el, hold);
-      return { it, a, k };
+      return { it, a, i };
     });
-    const pose = (t) => M.forEach(({ it, a, k }) => C.pose(a, frameOf(it, k, t, st.begun), a.d));
+    const pose = (t) => M.forEach(({ it, a, i }) => C.pose(a, frameOf(it, i, t, st.begun), a.d));
     pose(st.t);
     M.forEach(({ a }) => C.move(a.el, [{ opacity: 0 }, { opacity: 1 }], 700));
     const figs = M.map(({ it, a }) => ({ ...it, x: a.x - a.w / 2, y: a.y - a.h + 2 }));
-    for (let n = Math.round(ms / BEAT); n > 0; n--) {
+    while (run.left() > 0 && run.due() && JSON.stringify(plan(run.ctx())) === was) {
       const t = nextStep(st, P);
       pose(t);
       rowWeather(run, P, figs, t, { fixed: true });
@@ -512,6 +525,17 @@ function umbrellaOn(run, el, hold) {
 
 // ---- the walkers: fade in, walk a path, fade out; nobody jumps
 const fade = (C, a, from, to, ms = 500) => C.move(a.el, [{ opacity: from }, { opacity: to }], ms);
+// A scroll, resize or dialog ends a walk on a card. The shared scene would let
+// its actors hop out; on this day they stand and fade where they are.
+function fadeAway(C) {
+  for (const a of C.actors.splice(0)) {
+    C.pose(a, (a.base || 0) + 4);
+    const gone = () => a.el.remove();
+    C.run.fx(a.el, [{ opacity: +getComputedStyle(a.el).opacity }, { opacity: 0 }], { duration: 350, fill: "forwards" }).finished.then(gone, gone);
+  }
+}
+// The speed along the bottom of the screen, near that on a card: nobody glides.
+const EDGE_SPEED = 44;
 // Walk straight from where a stands to (x, y).
 async function climb(C, a, x, y, speed) {
   const x0 = a.x, y0 = a.y, ms = (Math.hypot(x - x0, y - y0) / speed) * 1000;
@@ -572,10 +596,10 @@ async function march(run, st, P) {
   const S = sprites(), hill = await setHill(run, st, P), b = hill && firstBox(hill);
   if (run.dead || hill === false) return; // the next sequence finds another
   const E = edgeLeg(1, 20), path = b ? hillPath(b) : [[E.x0, E.y], [E.x1, E.y]], x1 = path[path.length - 1][0];
-  const n = innerWidth < 600 ? 5 : 7, speed = (b ? 36 : Math.max(60, innerWidth / 14)) * P.pace;
+  const n = innerWidth < 600 ? 5 : 7, speed = (b ? 36 : EDGE_SPEED) * P.pace;
   // on the hill the line comes by twice, its first walker again once all have set out
   const start = (SPACE * 1000) / speed, round = Math.max(n * start, ((x1 - path[0][0]) * 1000) / speed + 2500);
-  await castPass(run, { legs: b ? [{ c: null, x0: path[0][0], x1, y: path[0][1] }] : null }, async (C) => {
+  await castPass(run, { legs: b ? [{ c: null, x0: path[0][0], x1, y: path[0][1] }] : null, halt: fadeAway }, async (C) => {
     const look = LOOKS.of(run.ctx()), t0 = performance.now();
     await Promise.all(MARCHERS.slice(0, n).map(async (_, k) => {
       const a = C.actor(S[`walker${k}${P.rain ? "Rain" : ""}`], "marcher", {
@@ -593,7 +617,7 @@ async function march(run, st, P) {
   });
 }
 // ---- the torches: a line along one card, then along the next
-const TORCH_H = 62, WIDE = 280;
+const TORCH_H = 66, WIDE = 280;
 function torchPaths(run, dir) {
   const cards = wideFirst(rowCards(run, TORCH_H, DECOR.forPass(run.owner)), WIDE).slice(0, 2).sort((a, b) => a.top - b.top || a.left - b.left);
   return cards.map((c) => { const L = cardLeg(c, dir, 16); return [[L.x0, L.y], [L.x1, L.y]]; });
@@ -603,15 +627,15 @@ async function torches(run, st, P) {
   let paths = torchPaths(run, dir);
   const tied = paths.length > 0;
   if (!tied) { const E = edgeLeg(dir, 20); paths = [[[E.x0, E.y], [E.x1, E.y]]]; }
-  const n = innerWidth < 600 ? 4 : 6, speed = (tied ? 42 : Math.max(60, innerWidth / 14)) * P.pace;
+  const n = innerWidth < 600 ? 4 : 6, speed = (tied ? 42 : EDGE_SPEED) * P.pace;
   st.dir = -st.dir;
-  await castPass(run, { legs: tied ? [{ c: null, x0: paths[0][0][0], x1: paths[0][1][0], y: paths[0][0][1] }] : null }, async (C) => {
+  await castPass(run, { legs: tied ? [{ c: null, x0: paths[0][0][0], x1: paths[0][1][0], y: paths[0][0][1] }] : null, halt: fadeAway }, async (C) => {
     const look = LOOKS.of(run.ctx());
     await Promise.all(BEARER_PEOPLE.slice(0, n).map(async (_, i) => {
       const a = C.actor(S[`bearer${i}`], "torch-bearer", {
         dress: (el) => {
           // no umbrella (the hand holds the torch) and no flickering glow: a still one round the flame
-          LOOKS.dress(run, el, { ...look, acc: look.acc === "snow" ? "snow" : null, glow: false }, { strips: { snow: S[`bearer${i}Snow`] }, mouth: [7, 24] });
+          LOOKS.dress(run, el, { ...look, acc: look.acc === "snow" ? "snow" : null, glow: false }, { strips: { snow: S[`bearer${i}Snow`] }, mouth: [7, 28] });
           el.fl.insertAdjacentHTML("afterbegin", steadyGlowHtml(P.glow, 29, 8, { opacity: 0.8 }));
         },
       });
@@ -653,7 +677,7 @@ async function play(run, ctx) {
   }
   if (P.scene === "march") return march(run, st, P);
   if (P.scene === "torches") return torches(run, st, P);
-  if (!(await sitting(run, st, P, 14000))) await bottomRow(run, st, P, 12000);
+  if (!(await sitting(run, st, P, 14000))) await bottomRow(run, st, P);
 }
 
 defineSeason({
@@ -669,7 +693,7 @@ defineSeason({
   selftest: {
     part: "day",
     weather: { condition: "sunny", phase: "dawn" },
-    decor: { name: "the drummers", id: "drums", min: 1 },
+    decor: { name: "the drummers", id: "row", min: 1 },
   },
-  internals: { sceneOf, plan, SCENES, rows, layout, frameOf, slopeAt, hillPath, ART, PEOPLE, PAIRS, CONCH_BLOWER, SINGERS, DANCERS, TABLE, MARCHERS, BEARER_PEOPLE, HOLD, WAIT_HOLD, VD_PAL },
+  internals: { sceneOf, plan, SCENES, rows, oneLine, layout, frameOf, slopeAt, hillPath, drawHill, ART, PEOPLE, PAIRS, CONCH_BLOWER, SINGERS, DANCERS, TABLE, MARCHERS, BEARER_PEOPLE, HOLD, WAIT_HOLD, VD_PAL },
 });

@@ -54,7 +54,17 @@ describe("the day's scenes", () => {
     assert.equal(p({ family: "storm" }).pace > 1, true);
     assert.equal(p({ band: "freezing" }).breath, true);
     assert.equal(p({ band: "hot" }).sweat, true);
+    for (const family of ["rain", "storm", "snow"]) assert.equal(p({ band: "hot", family }).sweat, false, `no sweat: ${family}`);
     for (const family of ["clear", "rain", "storm", "snow", "fog", "exceptional"]) assert.equal(p({ family }).scene, "bele");
+  });
+  test("the light round a torch flame: wider at night than at dusk, widest in fog", () => {
+    const glow = (phase, family) => I.plan(ctx({ phase, family, rising: false })).glow;
+    assert.ok(glow("night", "clear") > glow("dusk", "clear"));
+    for (const phase of ["dusk", "night"]) assert.ok(glow(phase, "fog") > glow("night", "clear"), phase);
+  });
+  test("the hill road is white in snow, sand-coloured without", () => {
+    const road = (snow) => { const box = { w: 200, h: 24, data: { snow }, el: {} }; I.drawHill(box); return [...new Set([...box.el.innerHTML.matchAll(/data-road[^>]*background:(#\w+)/g)].map((m) => m[1]))]; };
+    assert.deepEqual([road(true), road(false)], [["#f4f7fb"], ["#d2bb8f"]]);
   });
 });
 
@@ -67,7 +77,7 @@ describe("who stands where", () => {
     assert.deepEqual(row("drums", 0, 376).map((i) => i.fig), ["conch", "drum", "drum", "drum"]);
     assert.deepEqual(row("drums", 1, 376).map((i) => i.fig), ["drum", "drum", "drum"]);
   });
-  test("afternoon: the drum, two dancers facing it, the singer and two who answer; dominoes on another card", () => {
+  test("afternoon: the drum, two dancers facing it, the singer and two who answer; dominoes for other cards", () => {
     const first = row("bele", 0, 376);
     assert.deepEqual(first.map((i) => i.fig), ["drum", "dancer", "dancer", "singer", "chorus", "chorus"]);
     for (const it of first.slice(1)) assert.equal(it.flip, true, `${it.fig} faces the drum, to its left`);
@@ -82,7 +92,47 @@ describe("who stands where", () => {
     }
     const narrow = row("bele", 0, 268).map((i) => i.fig);
     assert.ok(narrow.includes("singer") && narrow.includes("chorus") && narrow.includes("drum"), narrow.join());
-    assert.equal(row("drums", 0, 172)[0].fig, "conch");
+    // a singer and an answer outlast the second dancer
+    assert.deepEqual(row("bele", 0, 200).map((i) => i.fig), ["drum", "dancer", "singer", "chorus"]);
+    // the drums outlast the conch
+    assert.deepEqual(row("drums", 0, 200).map((i) => i.fig), ["conch", "drum", "drum"]);
+    assert.deepEqual(row("drums", 0, 164).map((i) => i.fig), ["drum", "drum"]);
+  });
+  // The one line along the bottom of a screen without cards, sw px wide.
+  const line = (scene, sw, o = {}) => { const P = I.plan(ctx({ phase: { drums: "dawn", bele: "afternoon", wait: "night" }[scene], ...o })); return I.layout(I.oneLine(scene, P), sw - 8); };
+  test("without cards on a narrow screen the song stays whole and the dominoes go first", () => {
+    for (const sw of [320, 360, 390]) {
+      const list = line("bele", sw), names = list.map((i) => i.fig);
+      assert.deepEqual(names, ["drum", "dancer", "dancer", "singer", "chorus", "chorus"], `${sw}`);
+      assert.ok(apart(list) && list[0].x >= 0 && list.at(-1).x + list.at(-1).w <= sw - 8, `${sw} fits`);
+    }
+    // where the whole line does not fit, a singer and an answer outlast the second dancer
+    assert.deepEqual(line("bele", 230).map((i) => i.fig), ["drum", "dancer", "singer", "chorus"]);
+    const wide = line("bele", 1280), n = wide.findIndex((i) => i.fig === "dominoes");
+    assert.equal(n, wide.length - 1, "the table last");
+    assert.ok(wide[n].x - (wide[n - 1].x + wide[n - 1].w) >= 40, "and apart from the song");
+  });
+  test("without cards all six drums play where the screen has room, and as many as fit elsewhere", () => {
+    const drums = (sw) => line("drums", sw).filter((i) => i.fig === "drum").map((i) => i.variant);
+    assert.deepEqual([drums(1280), drums(390), drums(320)], [[0, 1, 2, 3, 4, 5], [0, 1, 2, 3], [0, 1, 2]]);
+    for (const sw of [1280, 390, 320]) assert.equal(line("drums", sw)[0].fig, "conch");
+  });
+});
+
+describe("who moves when", () => {
+  const steps = (it, k, begun, from = 0) => Array.from({ length: 40 }, (_, t) => I.frameOf(it, k, t + from, begun));
+  test("the conch sounds until the drums are all in, then rests at the waist", () => {
+    const conch = { fig: "conch" };
+    assert.deepEqual([...new Set(steps(conch, 0, 3, 3))].sort(), [1, 2], "at the lips");
+    assert.deepEqual([...new Set(steps(conch, 0, I.PAIRS.length, 3))], [0], "lowered");
+  });
+  test("the drums join in order; the dancers step to both sides, not in unison; the one waiting lays a hand on the drum now and then", () => {
+    const drum = (variant, begun) => new Set(steps({ fig: "drum", variant }, 0, begun)).size;
+    assert.deepEqual([drum(0, 1), drum(1, 1), drum(4, 5), drum(5, 5)], [3, 1, 3, 1]);
+    const [a, b] = [1, 2].map((k) => steps({ fig: "dancer" }, k, 99));
+    for (const d of [a, b]) assert.deepEqual([...new Set(d)].sort(), [0, 1, 2]);
+    assert.notDeepEqual(a, b);
+    assert.deepEqual([...new Set(steps({ fig: "waiter" }, 0, 99))].sort(), [0, 1]);
   });
 });
 
@@ -168,7 +218,7 @@ describe("the pictures", () => {
     for (const name of ["unit", "conch", "dancer0", "dancer1", "singer0", "singer1", "singer2", "wait", "walker0", "walker6", "bearer0"]) {
       const a = ART[name], snow = ART[`${name}Snow`];
       assert.ok(snow && snow.ring === false && snow.frames.length === a.frames.length, name);
-      const heads = name === "unit" ? [[0, 12, 3], [18, 28, 0]] : [[0, 9, name === "wait" ? 6 : name === "bearer0" ? 6 : 0]];
+      const heads = name === "unit" ? [[0, 12, 3], [18, 28, 0]] : [[0, 9, name === "wait" ? 6 : name === "bearer0" ? 8 : 0]];
       snow.frames.forEach((f, i) => {
         for (const [x0, x1, y0] of heads) {
           assert.ok(where(f, "n", x0 + 1, x1 + 1, y0 + 1, y0 + 3).length >= 5, `${name} ${i}`);
@@ -196,15 +246,17 @@ describe("the pictures", () => {
       assert.ok(Math.max(...where(rest, I.PEOPLE[t].J).map(([x]) => x)) < Math.min(...where(rest, I.PEOPLE[d].J).map(([x]) => x)), `unit ${k}`);
     }
   });
-  test("the only fire is the torches': no flame colour anywhere else, and each flame holds still above the head", () => {
+  test("the only fire is the torches': no flame colour anywhere else, and each flame holds still, well clear of the head", () => {
     for (const [name, a] of Object.entries(ART)) if (!/^bearer\d/.test(name)) for (const f of a.frames) assert.equal(where(f, "f").length, 0, name);
     for (let i = 0; i < 6; i++) {
       const frames = ART[`bearer${i}`].frames;
       for (let v = 0; v < 3; v++) {
         const set = frames.slice(v * 5, v * 5 + 5).map((f) => JSON.stringify(where(f, "fy", 11, 16, 0, 5)));
         assert.equal(new Set(set).size, 1, `bearer ${i} flame ${v} is the same in every step`);
-        const flame = where(frames[v * 5], "f"), head = Math.min(...where(frames[v * 5], "h").concat(where(frames[v * 5], "kx", 0, 9, 6, 10)).map(([, y]) => y));
-        assert.ok(Math.max(...flame.map(([, y]) => y)) < head, `bearer ${i}: the flame is above the head`);
+        // the head: the sprite's hair and face, columns 2-10, from its topmost row
+        const flame = where(frames[v * 5], "fy", 0, 99, 0, 5), head = Math.min(...where(frames[v * 5], "hkx" + SKIN, 2, 10).map(([, y]) => y));
+        assert.ok(flame.length && head - Math.max(...flame.map(([, y]) => y)) >= 3, `bearer ${i} flame ${v}: two clear rows between flame and head`);
+        assert.ok(where(frames[v * 5], "fy", 0, 10, 0, 5).length === 0, `bearer ${i} flame ${v}: not over the head`);
       }
     }
   });
